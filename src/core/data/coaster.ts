@@ -162,5 +162,10 @@ export const COASTER_DRAW = {
   trainUpkeepM: 0.15,
 } as const
 
+/** How far its feet stand to each side under rails so high, metres, as the art draws them: timber on two always, steel on one under rails lower than `one`. */
+export const COASTER_FEET = { timber: { least: 2.42, by: 0.083, most: 5.9 }, steel: { one: 7, by: 0.33, most: 5.45 } } as const
+export const feetApart = (look: CoasterLook, high: number): number =>
+  look === 'steel' ? (high > COASTER_FEET.steel.one ? Math.min(COASTER_FEET.steel.most, high * COASTER_FEET.steel.by) : 0) : Math.min(COASTER_FEET.timber.most, COASTER_FEET.timber.least + COASTER_FEET.timber.by * high)
+
 /** Days a new coaster has been open before the bad news can come. [R325] */
 export const COASTER_ENJOYED_DAYS = 2

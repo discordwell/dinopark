@@ -1,12 +1,11 @@
 import { Cut, define, instance, PI, tile, type V } from '../kit.ts'
-import { K, SECTION, plateOf, rib, round, rungs, shell, stencil, tide } from '../keeper.ts'
+import { K, SECTION, plateOf, rib, round, rungs, shell, tide } from '../keeper.ts'
 
 // The foot of a hatch: the tunnel comes in from +Z, the blind wall at Z -1.5, the ladder up its round well to the pen's
 // grade at Y 6. A lamp in the well's side lights the rungs, so the way up is the bright end of the tunnel.
 const N = 16
 export default define('keeper.shaft', (press, variant) => {
   const plate = Math.floor(variant / 10) % 10
-  const pen = Math.floor(variant / 100)
   const m = new Cut(press)
   const S = SECTION
   // The tunnel's shell turned to run along Z, without its ceiling over the well.
@@ -61,10 +60,7 @@ export default define('keeper.shaft', (press, variant) => {
   m.surface = tile.pond
   m.disc(K.water, 0.1, 0.07, 0.15, 0.8, 0.6, 11, 0.12)
   m.surface = tile.enamel
-  // What is over your head: its plate and its number either side of the ladder.
+  // What is over your head: its plate and its name (nameSpots) either side of the ladder.
   plateOf(m, plate, -0.88, 1.78, -1.46, 0.66)
-  m.surface = tile.kerb
-  stencil(m, String(pen), 0.9, 1.78, -1.47, 0.46 * String(pen).length, 0.6, 0.12)
-  m.surface = tile.enamel
   return instance(m.finish(false))
 }, () => [[0.3, 3.3, 0.4, 3, undefined, 'tunnel']])

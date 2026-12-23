@@ -506,7 +506,7 @@ export function pose(body: Body, bones: readonly T.Bone[], held: Held, e: Entity
       const lie = v[15]!.set(toe.x - socket.x, 0, toe.z - socket.z)
       const most = (thigh + shin + meta) * 0.62, off = lie.length()
       if (off > most) lie.multiplyScalar(most / off)
-      lie.add(socket).setY((0.05 + (socket.y > hip.y ? 0.1 : 0)) * k)
+      lie.add(socket).setY((0.065 + (socket.y > hip.y ? 0.1 : 0)) * k)
       toe.lerp(lie, limp)
     }
     const forward = v[14]!.set(Math.sin(footYaw), 0, Math.cos(footYaw))

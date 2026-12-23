@@ -10,11 +10,15 @@ import type { BreachLevel } from '../../contract/level.ts'
 import type { ParkState, RiskRecord } from '../../contract/park.ts'
 import type { EntityView } from '../../contract/view.ts'
 import type { Collider } from '../geom/shapes.ts'
-import type { Vec2 } from '../geom/vec2.ts'
+import { distance, type Vec2 } from '../geom/vec2.ts'
 import { NIGHT_PLANTS } from '../data/look.ts'
 import * as exact from '../geom/exactMath.ts'
-import { shapeBounds } from '../geom/shapes.ts'
-import { groundAt } from '../ground/world.ts'
+import { collidersIn, createColliderSet } from '../geom/colliders.ts'
+import { shapeBounds, signedDistance } from '../geom/shapes.ts'
+import { groundAt, worldOf } from '../ground/world.ts'
+import { onRectangle } from '../land/bodies.ts'
+import { TOWN_WALL, wallFoot } from './townWall.ts'
+import { FOOTPRINTS } from '../data/footprints.ts'
 import { breachScenery } from '../view/firstPersonView.ts'
 
 /** The park's own bodies, by the start of their ids. Not here: what stands at any height (a building). A wire fence is seen through at any height and dropped over from above its own. */
@@ -64,10 +68,10 @@ function lowWall(level: BreachLevel, e: EntityView, half: readonly [number, numb
 const TORN = {
   tall: 1.5,
   walls: [
-    { a: [-3.6, -0.45], b: [-2.9, 0.2], thickness: 0.8 },
-    { a: [-2.8, 0.4], b: [-2, 1.5], thickness: 0.6 },
-    { a: [3.6, -0.45], b: [2.9, 0.1], thickness: 0.7 },
-    { a: [2.7, 0.2], b: [1.5, 1.6], thickness: 0.35 },
+    { a: [-3.58, -0.68], b: [-3.58, -0.02], thickness: 0.84 },
+    { a: [-2.95, 0.05], b: [-2.05, 1.2], thickness: 0.85 },
+    { a: [3.55, -0.68], b: [3.55, -0.02], thickness: 0.86 },
+    { a: [2.85, 0.1], b: [1.5, 1.55], thickness: 0.42 },
   ],
 } as const
 
@@ -80,23 +84,93 @@ function tornBay(e: EntityView): Collider[] {
   }))
 }
 
+/** The three large buildings' bodies, laid as squares before anybody measured what is drawn (the unseen wall before the lit restaurant, two-3, 1887): what is drawn of each takes their place. */
+const ROUGH = /^(strongpoint|lab|visitorCenter):/
+const ROUGH_DRAWN = /^building:(strongpoint|lab|visitorCenter)/
+
+/**
+ * 2026-12-23 (R319: what is drawn between a knee and a head stops you): the bodies of what stands drawn and had none (a crate, the rounds' box, a gate's piers, a deck's
+ * stair, the works in a mast's foot), by its own footprint (data/footprints.ts, written from the art), where nothing solid stands already.
+ */
+function seenBodies(level: BreachLevel, drawn: readonly EntityView[], solids: readonly Collider[]): Collider[] {
+  const set = createColliderSet(solids.filter((c) => c.blocksMove))
+  // In a pen that stands level the day's exhibit takes the place of the night's own planting (game/scene/exhibits.ts).
+  const sunk = level.land?.pits.filter((p) => p.y < 0) ?? []
+  const planted = (e: EntityView): boolean => !e.asset.startsWith('plant.') || !/^pen:\d+:(tree|\d+)$/.test(e.key) || sunk.some(({ box: b }) => e.at.x > b.min.x && e.at.x < b.max.x && e.at.z > b.min.z && e.at.z < b.max.z)
+  return drawn.filter(planted).flatMap((e) => {
+    const variant = e.variant ? `#${e.variant}` : ''
+    const pose = e.clip === null ? '' : `:${e.clip}`
+    const print = [`${e.asset}${variant}${pose}`, `${e.asset}${variant}`, `${e.asset}${pose}`, e.asset].map((k) => FOOTPRINTS[k]).find((p) => p !== undefined) ?? []
+    const y = e.at.y + (AS_PLACED.test(e.key) ? 0 : groundAt(level, e.at))
+    const [low, high] = [y + 0.5 * e.scale, y + 1.65 * Math.max(1, e.scale)]
+    const has = (p: Vec2): boolean => collidersIn(set, { min: { x: p.x - 0.25, z: p.z - 0.25 }, max: { x: p.x + 0.25, z: p.z + 0.25 } }, (c) => c.band === undefined || (c.band.from < high - 0.4 && c.band.to > low + 0.2)).some((c) => signedDistance(c.shape, p).distance < 0.2)
+    const [cs, sn] = [exact.cos(e.facing), exact.sin(e.facing)]
+    return print.filter(([x0, x1, z0, z1]) => {
+      const [nx, nz] = [Math.max(1, Math.round((x1 - x0) / 0.3)), Math.max(1, Math.round((z1 - z0) / 0.3))]
+      let bare = 0
+      for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
+        const [x, z] = [(x0 + ((i + 0.5) * (x1 - x0)) / nx) * e.scale, (z0 + ((j + 0.5) * (z1 - z0)) / nz) * e.scale]
+        if (!has({ x: e.at.x + x * cs + z * sn, z: e.at.z - x * sn + z * cs })) bare++
+      }
+      return bare > 0.15 * nx * nz
+    }).flatMap((r, i) => onRectangle(r, e.at, e.facing, e.scale).map((shape, k): Collider => ({
+      id: ROUGH_DRAWN.test(e.key) ? `${ROUGH_DRAWN.exec(e.key)![1]}:drawn:${i}` : `seen:${e.key}#${i}${k === 0 ? '' : `:${k}`}`, shape, blocksMove: true, blocksSight: ROUGH_DRAWN.test(e.key),
+      band: { from: y - 0.5, to: ROUGH_DRAWN.test(e.key) ? y + 9 : high },
+    })))
+  })
+}
+/** What hangs over the ground and is met by whoever comes under it on a bank: [x0, x1, z0, z1] of its own frame, and from and to what height over its foot. A deck's floor (two-2, 1479: one stood up under it, head and shoulders through its planks). */
+const OVERHEAD: Readonly<Record<string, readonly (readonly [rect: readonly [number, number, number, number], from: number, to: number])[]>> = {
+  'platform.deck': [[[-5.4, 5.4, -0.8, 2.85], 2.2, 3.8], [[-5.4, 2.1, -2.85, -0.8], 2.2, 3.8]],
+}
+const overhead = (level: BreachLevel, drawn: readonly EntityView[]): Collider[] => drawn.flatMap((e) => (OVERHEAD[e.asset] ?? []).flatMap(([rect, from, to], i) => {
+  const y = e.at.y + (AS_PLACED.test(e.key) ? 0 : groundAt(level, e.at))
+  return onRectangle(rect, e.at, e.facing, e.scale).map((shape, k): Collider => ({ id: `seen:${e.key}:over:${i}${k === 0 ? '' : `:${k}`}`, shape, blocksMove: true, blocksSight: false, lets: 'animal', band: { from: y + from, to: y + to } }))
+}))
+
+/** What the land's scenery has set at its own height already (view/landView.ts); a frame's own things are given flat. */
+const AS_PLACED = /^(?!(station|building|way|lamp:station|room):)/
+
+const HEAVY = 1.5
+/** Whether a point lies on a drawn length of fence. */
+const onLine = (e: EntityView, p: Vec2): boolean => {
+  const [dx, dz] = [p.x - e.at.x, p.z - e.at.z]
+  const [c, s] = [exact.cos(e.facing), exact.sin(e.facing)]
+  return Math.abs(dx * s + dz * c) < 0.5 && Math.abs(dx * c - dz * s) < (e.length ?? 8) / 2 + 0.3
+}
+/** A line of fence as a wall so thick, that ends where the line did: its round ends would have shut the keepers' gate and the chute between two of them. */
+function thickened(s: Extract<Collider['shape'], { kind: 'wall' }>): Collider['shape'] {
+  const long = distance(s.a, s.b)
+  const by = Math.min(0.49, (HEAVY - s.thickness) / 2 / Math.max(1e-6, long))
+  const along = { x: (s.b.x - s.a.x) * by, z: (s.b.z - s.a.z) * by }
+  return { ...s, a: { x: s.a.x + along.x, z: s.a.z + along.z }, b: { x: s.b.x - along.x, z: s.b.z - along.z }, thickness: HEAVY }
+}
+
 /** Which of them are seen through whatever their height. */
 const OPEN = /^(fence|gate|groundFence|mast):/
 
-/** `level` with the height of every drawn thing that has not said its own. */
-export function withHeights(level: BreachLevel, park: ParkState, risk?: RiskRecord): BreachLevel {
-  const colliders = level.geometry.colliders.filter((c) => !/^(hide|torn):/.test(c.id)).map((c): Collider => {
+/** `level` with the height of every drawn thing that has not said its own. `stood`: what the night's frame draws standing still, beside its scenery (the stations, the shelter, the airfield's crate). */
+export function withHeights(level: BreachLevel, park: ParkState, risk?: RiskRecord, stood: readonly EntityView[] = []): BreachLevel {
+  const scenery = breachScenery(level, park, risk)
+  // A moat pen's fence is a wall as thick as this (fence.heavy) where it is drawn as one.
+  const heavy = scenery.entities.filter((e) => e.asset === 'fence.heavy' && e.key.startsWith('pen:'))
+  const colliders = level.geometry.colliders.filter((c) => !/^(hide|torn|seen):/.test(c.id) && !(ROUGH.test(c.id) && stood.length > 0)).map((c): Collider => {
     if (c.band !== undefined) return c
+    if (c.id.startsWith('way:wall:') && c.shape.kind === 'wall') {
+      const { low, high } = wallFoot(c.shape.a, c.shape.b, (p) => groundAt(level, p))
+      return { ...c, band: { from: low - 0.5, to: Math.max(high + 2.6, low + TOWN_WALL.high) } }
+    }
     const tall = BODIES.find(([id]) => id.test(c.id))?.[1]
     if (tall === undefined) return c
     const { min, max } = shapeBounds(c.shape)
     const middle = { x: (min.x + max.x) / 2, z: (min.z + max.z) / 2 }
     if (!OPEN.test(c.id)) return { ...c, blocksSight: true, band: { from: groundAt(level, middle), to: groundAt(level, middle) + tall } }
+    const shape = c.id.startsWith('fence:') && c.shape.kind === 'wall' && heavy.some((h) => onLine(h, middle)) ? thickened(c.shape) : c.shape
     // A fence stands on its pen's wall and a gate at the wall's foot: from the lower ground beside it to over the higher.
     const beside = [[1.2, 0], [-1.2, 0], [0, 1.2], [0, -1.2]].map(([x, z]) => groundAt(level, { x: middle.x + x!, z: middle.z + z! }))
-    return { ...c, band: { from: Math.min(...beside), to: Math.max(...beside) + tall } }
+    // The thick one stands on the wall and not down its face, where the wall itself stops you.
+    return { ...c, shape, band: { from: shape === c.shape ? Math.min(...beside) : Math.max(...beside) - 0.6, to: Math.max(...beside) + tall } }
   })
-  const scenery = breachScenery(level, park, risk)
   const drawn = [...scenery.entities, ...(scenery.life?.laid ?? [])].flatMap((e): Collider[] => {
     if (e.asset === 'fence.broken') return tornBay(e)
     const h = SOFT[e.asset]
@@ -104,5 +178,7 @@ export function withHeights(level: BreachLevel, park: ParkState, risk?: RiskReco
     if (h === undefined || e.key.startsWith('land:') || (e.asset === 'plant.heliconia' && (e.variant ?? 0) < NIGHT_PLANTS.heliconiaLow)) return []
     return [lowWall(level, e, h.half, h.tall)]
   })
-  return { ...level, geometry: { ...level.geometry, colliders: [...colliders, ...drawn] } }
+  const laid = [...colliders, ...drawn]
+  const seen = seenBodies(level, [...scenery.entities, ...(scenery.life?.laid ?? []), ...stood], [...laid, ...worldOf(level).set.colliders.filter((c) => !level.geometry.colliders.includes(c))])
+  return { ...level, geometry: { ...level.geometry, colliders: [...laid, ...seen, ...overhead(level, scenery.entities)] } }
 }

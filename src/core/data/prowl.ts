@@ -140,7 +140,7 @@ export const PROWLERS = {
  */
 export const PROWL_LOOK = {
   /** The owner, 2026-12-22: "too goofy and not horror enough": what has noticed something goes low and still, its eyes on the place; it does not stand up like a meerkat. */
-  clips: { walks: 'walk', goes: 'walk', listens: 'listen', looks: 'guardHatch', sniffs: 'sniff', calls: 'mourn', eats: 'eat', sleeps: 'sleep', guards: 'guardHatch' } as const,
+  clips: { walks: 'walk', goes: 'walk', listens: 'listen', looks: 'guardHatch', sniffs: 'sniff', calls: 'mourn', eats: 'eat', sleeps: 'sleep', guards: 'guardHatch', runs: 'run' } as const,
   /** Listening on its round its head comes up this far into `listen` (0.37 s of it is all the way up) and stays. */
   listensToSeconds: 0.17,
   /** The long call is `mourn` from here on: its head comes up, and the cry holds (art/second-fight: the cry at frame 25 of 64). */
@@ -163,7 +163,7 @@ export const PROWL_VOICES = {
   bark: { level: 1.9, hz: 640, seconds: 0.15, gapSeconds: 0.23 },
   longCall: { level: 1.7, fromHz: 330, toHz: 165, seconds: 1.75 },
   asleep: { level: 1.6, inSeconds: 1.1, outSeconds: 1.6 },
-  /** From a keepers' room, a voice up in the pens is this share as loud. */
-  throughEarth: 0.3,
+  /** From a keepers' room, a voice up in the pens is this share as loud, before what the earth takes of it (WALLED: 9 dB and all that is bright). */
+  throughEarth: 0.85,
   volume: { contact: 0.55, huh: 1, sniff: 0.9, letsGo: 0.8, searches: 1, casts: 0.75, lost: 1, bark: 1, givesUp: 1, asleep: 0.8, step: { walks: 0.8, goes: 1, runs: 1 } },
 } as const

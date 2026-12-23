@@ -206,7 +206,7 @@ export const PEN_GATE = { nightVariant: 100 } as const
  * variant) swings the door open while you stand within `openMetres` of its doorway, so you are not drawn walking
  * through a shut door into it.
  */
-export const STATION_ROOM = { open: 48, openMetres: 4, brass: 100, brassMost: 16, rack: { x: 0.85, z: 2.016 } } as const
+export const STATION_ROOM = { open: 48, openMetres: 4, brass: 100, brassMost: 16, aid: 96, rack: { x: 0.85, z: 2.016 } } as const
 
 /** Round sixteen: the kit's lever (relay.box by night): `variant` + the packs its red lenses show, up to `lenses`. */
 export const LEVER = {

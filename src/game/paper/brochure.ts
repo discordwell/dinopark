@@ -17,7 +17,7 @@ import { INK, LEAST_TYPE, TYPE, linesOf, say, sizeOf, type Set as Setting } from
 import { drawGround, WAY } from './brochure/ground.ts'
 import { cross, deck, fence, gate, hatch, MOAT, outline, shapeOf, stairs, stand } from './brochure/marks.ts'
 import { drawPanel, frame } from './brochure/panel.ts'
-import { drawCable, drawStation } from './brochure/rides.ts'
+import { drawCable, drawStation, drawStop, drawTrack } from './brochure/rides.ts'
 import { wear } from './brochure/wear.ts'
 
 export const SHEET_SHAPE = { width: 1060, height: 620, map: { x: 26, y: 30, w: 840, h: 560 } } as const
@@ -136,7 +136,7 @@ export const brochure: SheetDrawing = {
           y,
           draw: () => {
             const box = stand(c, { asset, turn: 0, pitch: 40, ...(b.kind === 'station' ? { clip: 'staffed' as const } : b.kind === 'visitorCenter' || b.kind === 'laboratory' ? {} : { clip: 'closed' as const }) }, [x, y + (b.kind === 'station' ? 3 : 0)], width)
-            if (b.kind !== 'station') return box
+            if (b.aid !== true) return box
             const mark: Point = [box.x + box.w - 1.5, box.y + 2.5]
             cross(ctx, mark, 4)
             return boxesOf([box, { x: mark[0] - 5, y: mark[1] - 5, w: 10, h: 10 }])
@@ -163,6 +163,9 @@ export const brochure: SheetDrawing = {
       }),
     ].sort((a, b) => a.y - b.y)
     const rides = (paper.rides ?? []).flatMap((ride, r) => ride.posts.flatMap((p, i) => (p.station ? [{ key: `ride:${r}:${i}`, name: ride.name, draw: () => drawStation(c, ride, i) }] : [])))
+    // R326: his coasters' rails under the cables, which hang over them; names keep off both.
+    const tracks = paper.tracks ?? [], run = tracks.flatMap((t) => drawTrack(c, t))
+    for (const [t, track] of tracks.entries()) rides.push({ key: `track:${t}`, name: track.name, draw: () => drawStop(c, track) })
     for (const ride of paper.rides ?? []) drawCable(c, ride)
     const boxes = new Map<string, Box>()
     for (const s of rides) boxes.set(s.key, thing(s.key, 'building', s.draw()))
@@ -170,7 +173,7 @@ export const brochure: SheetDrawing = {
 
     // The animals and their names, each in its own pen's free room.
     for (const p of paper.pens) {
-      const own = things.filter((t) => t.what !== 'animal').map((t) => t.box)
+      const own = [...things.filter((t) => t.what !== 'animal').map((t) => t.box), ...run]
       const put = fillPen(c, p, own)
       if (put.animal) thing(`pen:${p.id}`, 'animal', put.animal)
       words.push(...put.words)
@@ -184,6 +187,7 @@ export const brochure: SheetDrawing = {
       ...paper.paths.map((r) => ({ box: grown(boxesOf([point(at(r.a)), point(at(r.b))]), WAY.path / 2), cost: 0.22 })),
       ...paper.lanes.map((r) => ({ box: grown(boxesOf([point(at(r.a)), point(at(r.b))]), WAY.lane / 2), cost: 0.1 })),
       ...paper.rock.map((q) => ({ box: cellBox(c, q), cost: 0.02 })),
+      ...run.map((box) => ({ box, cost: 0.6 })),
     ]
     const names: { readonly id: string; readonly of: string; readonly set: Setting; readonly plate: boolean }[] = [
       ...paper.places.map((p) => ({ id: p.kind, of: p.kind, plate: p.kind !== 'guardPost', set: p.kind === 'guardPost' ? { text: PLACE[p.kind], font: TYPE.name, size: 12.5 } : { text: PLACE[p.kind], font: TYPE.name, size: 14.5, ink: INK.cream } })),
@@ -384,5 +388,5 @@ function fillPen(c: SheetContext, p: PaperPen, near: readonly Box[]): { readonly
     ctx.fill()
     animal = stand(c, of, [fit.animal.x + fit.animal.w / 2, fit.animal.y + fit.animal.h / 2], fit.animal.w * Math.min(1, drawnScale(p.genes)), { middle: true, line: 0.9 })
   }
-  return { animal, words: fit.block.rows.map((row) => ({ text: row.set.text, of: `pen:${p.id}`, box: say(ctx, c.paper.rides === undefined ? row.set : { ...row.set, halo: hunts(p.species) ? INK.hunter : INK.grazer }, fit.words.x + row.x, fit.words.y + row.y) })) }
+  return { animal, words: fit.block.rows.map((row) => ({ text: row.set.text, of: `pen:${p.id}`, box: say(ctx, c.paper.rides === undefined && c.paper.tracks === undefined ? row.set : { ...row.set, halo: hunts(p.species) ? INK.hunter : INK.grazer }, fit.words.x + row.x, fit.words.y + row.y) })) }
 }

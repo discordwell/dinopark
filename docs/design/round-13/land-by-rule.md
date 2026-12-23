@@ -164,3 +164,15 @@ land leaves their ground level and brings walks to their doors.
 
 Leave out `&night=one`: nothing of this shows. `landOf` returning `null` gives the joined night on flat ground. Any piece can
 be turned off by its number in `src/core/data/land.ts`; `docs/design/03-rulings-from-the-owner.md`, R263, says which.
+
+## What stops you is what is drawn (2026-12-23, R319)
+
+Each of four fresh players lost 15 to 50 seconds to walls nobody could see. `node tools/play/walls.ts` stands a body a quarter metre apart everywhere a person gets to, over the meshes the night
+really draws, and counts where the two disagree: walked through, stopped by nothing, a gap that lets nobody by, a drop with no mark before it. Over twelve grounds it went from 56,846 places to
+10,834, and most of what is left is a hand's breadth beside a rock or a log.
+
+- A shape is worked out once for the wall and the picture: rocks, crates, bales, bridges' ends and rails in `src/core/land/bodies.ts` and `ground.ts`; what else stands by its own footprint,
+  `src/core/data/footprints.ts`, which `node tools/look/footprints.ts` writes from the art. Change the art, and write it again (`src/game/scene/walls.test.ts` says when).
+- An edge no higher than your waist is got up on (`HEIGHTS.clamber`); a higher one is dropped off and not climbed.
+- Two things that stop you stand apart by as much as you are wide (`LAND.passes`), or against one another.
+- The town's wall (`src/core/breach/townWall.ts`) runs from the ends of its gate round the guests' way in to the site's edge, by night alone, and is on the printed map.

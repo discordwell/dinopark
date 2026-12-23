@@ -356,7 +356,8 @@ function asPlaced(game: GameState, view: ScreenView | null): SoundScene {
     visitorCenter: cellCentreWorld(game.park.visitorCenter, level.cellWorldMetres),
     ...postsNear(view, p),
     fallen,
-    feeding: [...eating.values()].map(({ key, at, kind }) => ({ key, at, kind })),
+    // Six metres of earth lie over the keepers' way: what stands at its hatches is heard through the steel (below.ts), and no chewing.
+    feeding: under !== undefined ? [] : [...eating.values()].map(({ key, at, kind }) => ({ key, at, kind })),
     ...holdOf(game),
     jobs: b.relaysOn.filter(Boolean).length,
     // home/rooms: below, its hum, the feet overhead and what lies at a hatch (below.ts).

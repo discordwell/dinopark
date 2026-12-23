@@ -241,7 +241,7 @@ describe('a lamp that comes and goes', () => {
     const at = { x: house.at.x + lamp.at.z, z: house.at.z - lamp.at.x, y: 1.7 }
     const seen = new Set<boolean>()
     for (let t = 0; t < lamp.beat!.every * 30; t += 15) {
-      const lit = inTheLight(level, park, breach.relaysOn, at, t)
+      const lit = inTheLight(level, park, breach, at, t)
       expect(lit).toBe(onTheBeat(lamp.beat, t))
       seen.add(lit)
     }

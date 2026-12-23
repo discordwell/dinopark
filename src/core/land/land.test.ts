@@ -25,7 +25,7 @@ import { animalSeesYou } from '../ground/sight.ts'
 import { PERSON, wayBetween } from '../ground/ways.ts'
 import { groundAt } from '../ground/world.ts'
 import { cellCentreWorld } from '../ids.ts'
-import { crossingAt, footingAt, groundOf, sampleAt, sideOf } from './ground.ts'
+import { crossingAt, footingAt, groundOf, isThick, onCrossing, sampleAt, sideOf, sidesOf, surfaceAt } from './ground.ts'
 import { depthOf, flatKept } from './lay.ts'
 import { along } from './place/cuts.ts'
 import { SIDES, siteOf } from './place/site.ts'
@@ -176,6 +176,37 @@ it('a pen’s big gate opens on earth that goes down into it, and on nothing els
       for (const c of land.crossings.filter((x) => x.kind === 'pipe')) expect(Math.min(distance(c.a, p.gate.at), distance(c.b, p.gate.at)), c.id).toBeGreaterThan(3)
     }
     for (const r of land.runs.filter((x) => x.kind === 'chute')) for (const p of siteOf(act.level, act.park).pens) expect(distance(scale(add(r.a, r.b), 0.5), p.gate.at), r.id).toBeGreaterThan(3)
+  }
+})
+// two-2, 1479: one stood under a bridge's end, where its bank comes up to the planks, and was on top of it; and 1329: one stepped off the end of its rail into the lane.
+it('who stands under a footbridge is under it, and nobody steps off its side over a drop', () => {
+  let asked = 0
+  for (const { act } of nights) {
+    const g = groundOf(act.level.land!)
+    for (const c of act.level.land!.crossings.filter((x) => x.kind === 'deck')) {
+      const l = distance(c.a, c.b)
+      const on = (t: number, side: number): Vec2 => ({ x: c.a.x + (c.b.x - c.a.x) * t - ((c.b.z - c.a.z) / l) * side, z: c.a.z + (c.b.z - c.a.z) * t + ((c.b.x - c.a.x) / l) * side })
+      for (let t = 0.02; t < 1; t += 0.04) {
+        const y = surfaceAt(g, on(t, 0).x, on(t, 0).z)
+        if (y > c.upper - 0.6) continue
+        asked++
+        expect(footingAt(g, on(t, 0), y), c.id).toBeCloseTo(y, 5)
+        for (const s of [-1, 1] as const) {
+          const beside = on(t, s * (c.half + 0.45))
+          if (c.upper - surfaceAt(g, beside.x, beside.z) < 1.4) continue
+          const meets = act.level.land!.crossings.some((o) => o !== c && o.kind === 'deck' && onCrossing({ ...o, half: o.half + 0.2 }, on(t, s * c.half).x, on(t, s * c.half).z) !== null)
+          if (!meets) expect(sidesOf(g, c).some((r) => r.s === s && r.from <= t + 0.03 && r.to >= t - 0.03), `${c.id} at ${t.toFixed(2)}, ${s}`).toBe(true)
+        }
+      }
+    }
+  }
+  expect(asked).toBeGreaterThan(100)
+})
+it('two things that stop you stand apart by as much as you are wide, or against one another', () => {
+  for (const { act, name } of nights) {
+    const hard = act.level.land!.stands.filter((s) => !isThick(s) && s.half === undefined && !/:road:/.test(s.id))
+    const tight = hard.flatMap((a, i) => hard.slice(i + 1).filter((b) => { const d = distance(a.at, b.at) - a.radius - b.radius; return d > 0.15 && d < 0.75 }).map((b) => `${a.id} ${b.id}`))
+    expect(tight, name).toEqual([])
   }
 })
 // Every stand was tried where a road's wall left it no room, so one ran fifty metres with nothing in it.

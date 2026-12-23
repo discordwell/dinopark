@@ -33,7 +33,7 @@ export default define('keeper.corner', (press, variant) => {
   for (const [x, z, w, d] of [[-0.95, 0, 1.2, 1.46], [0, 0, 0.62, 1.46], [0, to * 1.0, 1.46, 1.1]] as const) m.box(K.steel, x, 0.045, z, w, 0.035, d)
   m.box(K.bright, -0.1, 0.066, 0.05 * to, 0.5, 0.006, 0.7)
   m.at([0, 0, 0], -PI / 2, () => {
-    plateOf(m, plate, 0, 1.72, -S.wall + 0.03, 0.7)
+    plateOf(m, plate, 0, 1.64, -S.wall + 0.03, 0.56)
     // The way it goes on, painted under the plate: seen facing +X, +Z lies to the right.
     m.surface = tile.kerb
     const p = (u: number): number => u * to

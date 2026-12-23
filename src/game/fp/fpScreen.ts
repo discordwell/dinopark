@@ -13,7 +13,6 @@ import { createPairing } from './sockets.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import { builderDay, type SceneLighting } from '../../gfx/lighting.ts'
 import { compyPack } from '../../assets/looks/brochure/pack-stock.ts'
-import { landForms } from '../../assets/looks/brochure/land.ts'
 import { flinchHeld } from '../../assets/looks/brochure/index.ts'
 import { createEntityLayer } from '../render/entities.ts'
 import type { MountFirstPerson } from '../screens.ts'
@@ -22,12 +21,13 @@ import { createMovingLights, createNightAir, createNightLight, entityLights, han
 import { createMarks, lampMarks, tagged } from '../scene/marks.ts'
 import { createKerb, reflectorPoints } from '../scene/kerb.ts'
 import { collarPoints, createCables } from '../scene/cable.ts'
-import { createLand, penFloors } from '../scene/land.ts'
+import { createLand } from '../scene/land.ts'
 import { groundOf, surfaceAt } from '../../core/land/ground.ts'
 import { createFenceWire, createRailCap, FENCE_WIRE_NAME, RAIL_CAP_NAME } from '../scene/railCap.ts'
 import { createFarPoints, heliPoints, lampPoints } from '../scene/points.ts'
 import { eyePairs, type Gaze } from '../../assets/looks/brochure/index.ts'
-import { createActors, fallen, spoorStills } from './actors.ts'
+import { createActors, fallen } from './actors.ts'
+import { nightStills } from './stills.ts'
 import { createManFlash } from './manFlash.ts'
 import { createFigures } from './figures.ts'
 import { createNightPrint } from '../scene/print.ts'
@@ -36,11 +36,11 @@ import { createLead } from '../scene/lead.ts'
 import { heldRelays } from '../scene/relayHold.ts'
 import { doorLamps } from '../scene/door.ts'
 import { createRefusalBlink } from '../scene/blink.ts'
-import { exhibitsAtNight, exhibitsOnPaper } from '../scene/exhibits.ts'
-import { arrivalScenery } from '../scene/arrival.ts'
-import { walkNight } from '../scene/walkNight.ts'
-import { ownStills } from '../scene/ownGarden.ts'
+import { exhibitsOnPaper } from '../scene/exhibits.ts'
 import { drawCableways } from '../scene/cableway.ts'
+import { registerAssets } from '../../assets/registry.ts'
+import { nightHead } from '../scene/coasterHead.ts'
+import { drawCoasters, headsOf } from '../scene/coasterNight.ts'
 import { WALK_LIFE_INSTANCED } from '../builder/walkLife.ts'
 import { GARDEN_INSTANCED } from '../../assets/looks/brochure/garden/index.ts'
 import { INSTANCED } from '../render/instanced.ts'
@@ -82,19 +82,10 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   // the assets as they are.
   const { renderer } = stage
   const breach = scenery.key.startsWith('breach:')
-  // art/arrival: the way in stands beyond the south wall, seen over it; it is ground and wrecks, so no kerb runs along it.
-  // art/left, art/crowd, art/land: the day's walk life and meadow, as the night leaves them (walkNight.ts).
-  // art/land: the river's eight curved bank forms, the rest of the night's dressing as it is.
-  // art/exhibits: each pen is its exhibit, each building stands on its court (exhibits.ts).
-  // art/night-life: what the animals left at a broken bay of each loose pen (actors.ts).
-  // Round nine: a banner beside a lit kiosk comes down (walkNight.ts).
-  const walk = breach && scenery.plan?.meadow && scenery.life ? walkNight(scenery.plan.site, scenery.plan.meadow, scenery.entities, scenery.life) : { standing: scenery.entities, laid: [] }
   // A look tool may draw one asset in another's place, to see two sets at the same spots (tools/look/room-frames.ts); play never sets it.
   const art = (window as unknown as { __fpArt?: Readonly<Record<string, AssetName>> }).__fpArt
   const inArt = (views: readonly EntityView[]): readonly EntityView[] => (art ? views.map((e) => (art[e.asset] ? { ...e, asset: art[e.asset]! } : e)) : views)
-  const stillViews = inArt(breach
-    ? spoorStills([...riverForms(exhibitsAtNight(walk.standing, scenery.land === undefined ? scenery.pens : penFloors(scenery.land, scenery.pens))), ...arrivalScenery(walk.standing), ...walk.laid, ...ownStills(scenery.own)], scenery.animals)
-    : scenery.entities)
+  const stillViews = inArt(breach ? nightStills(scenery) : scenery.entities)
   // R242: the night's look over everything drawn (src/game/horror).
   const horrorSize = new T.Vector2(1, 1)
   const horror = breach && scenery.horror ? makeHorror({ camera, root, viewport: horrorSize, still: stillViews, scenery, ...(scenery.paper ? { pens: scenery.paper.pens } : {}) }) : null
@@ -219,7 +210,10 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   const reflectors = night ? [...reflectorPoints(scenery.entities), ...collarPoints(scenery.cables ?? [])] : []
   // R294: his gondolas' stations, towers and cables, culled with the rest.
   const cableways = drawCableways(breach ? scenery.own : undefined)
-  for (const piece of cableways.pieces) sceneryGroup.add(piece)
+  // R326: and his coasters, their trains apart, which are among what moves.
+  registerAssets([nightHead])
+  const coasters = drawCoasters(breach ? scenery.own : undefined), headOn = headsOf(breach ? scenery.own : undefined)
+  for (const piece of [...cableways.pieces, ...coasters.pieces]) sceneryGroup.add(piece)
   const reach = cullSpheres(sceneryGroup)
   // The look's compys draw as one batch for every live one (its compyPack): a feeding party is three draws.
   // An effect (fx.*) shows in the view only in the frame of its event; the layer plays its clip to the end.
@@ -377,7 +371,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
       const unheld = (window as unknown as { __fpNoHeld?: boolean }).__fpNoHeld === true
       const entities = flight(heldRelays(inArt(unheld ? view.entities.filter((e) => e.asset !== 'fx.muzzle') : view.entities), view.holds), frameSeconds, view.camera, view.boarding !== undefined)
       // R238: what lies on the guard post's shelf and is taken from it is the revolver.
-      const his = (e: EntityView): EntityView => (view.hands !== undefined && e.asset === 'fp.pistol' ? { ...e, asset: 'fp.revolver' } : e)
+      const his = (e: EntityView): EntityView => (view.hands !== undefined && e.asset === 'fp.pistol' ? { ...e, asset: 'fp.revolver' } : e.asset === 'coaster.head' ? headOn(e) : e)
       for (const e of horror?.entities?.(entities) ?? entities) (assetSpec(e.asset).pivot === 'eye' ? inEye : inWorld).push(his(e))
       inWorld.push(...shelf.map(his))
       eyeGroup.visible = !unheld
@@ -410,6 +404,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
       if (without !== undefined) {
         for (const [name, group] of [['scenery', sceneryGroup], ['moving', movingGroup], ['held', eyeGroup]] as const) group.visible = !without.includes(name)
         if (land !== null && without.includes('land')) land.group.visible = false
+        if (without.includes('coasters')) for (const piece of coasters.pieces) piece.visible = false
       }
       if (buried) for (const object of movingGroup.children) if (object.visible && object.position.y > roof && !object.name.endsWith('.hatch')) {
         object.visible = false
@@ -436,6 +431,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
           // Branch home/room-art: the keepers' tunnels and rooms are drawn in the night's inks under their own lamps.
           below: buried,
           inRoom: view.room?.inRoom === true,
+          ...(view.room?.behindDoor === undefined ? {} : { behindDoor: view.room.behindDoor }),
           ...(feet === null ? {} : { feet }),
           ...(g === null ? {} : { ground: (x: number, z: number) => surfaceAt(g, x, z) }),
           roofed: view.roofed === true,
@@ -501,6 +497,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
       }
       land?.dispose()
       cableways.dispose()
+      coasters.dispose()
       if (cables) {
         cables.removeFromParent()
         cables.traverse((o) => {
@@ -612,10 +609,4 @@ export function cullSpheres(group: T.Group): { object: T.Object3D; centre: T.Vec
     box.setFromObject(object).getBoundingSphere(sphere)
     return { object, centre: sphere.center.clone(), radius: sphere.radius }
   })
-}
-
-/** art/land at night: the water tiles take their bank forms (`landForms`), keeping their joined sides; nothing else changes. */
-export function riverForms(entities: readonly EntityView[]): EntityView[] {
-  const river = new Map(landForms(entities.filter((e) => e.asset === 'ground.water')).map((e) => [e.key, e]))
-  return entities.map((e) => river.get(e.key) ?? e)
 }

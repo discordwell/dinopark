@@ -28,6 +28,9 @@ import { openingPoint } from '../opening.ts'
 import { clearLine, costFrom, dropField, fieldTo, openNear, warmField, wayPoints } from '../way.ts'
 import { groundAt } from '../../ground/world.ts'
 import { warmWay, wayDown } from '../../ground/ways.ts'
+import { ALONGSIDE } from '../../data/ownNight.ts'
+import { rumblesOf } from '../train.ts'
+import { bigAnswers } from './alongside.ts'
 import { BIG_BODY, bigByNet, bigComesTo, bigGoesRound, bigUnderWay } from './bigWay.ts'
 import { startHeadline } from './spawn.ts'
 
@@ -52,7 +55,7 @@ export function bigOneSetsOut(h: HeadlineState, tick: number): boolean {
 /** It stands there once this near its goal, metres. */
 const ARRIVED = 1.5
 /** The errands on which it is not hunting: it passes by, and sees you only `passingSightMetres` off. */
-export const PASSING: readonly HuntLeg[] = ['leaves', 'about', 'waits', 'crosses']
+export const PASSING: readonly HuntLeg[] = ['leaves', 'about', 'waits', 'crosses', 'train']
 
 const ticks = (seconds: number): number => Math.round(seconds * TICK_HZ)
 /** A way over the grid is about this much longer than the straight line, as the errands' times are judged. */
@@ -83,11 +86,17 @@ export function bigOneLeavesTheDoor(level: BreachLevel, tick: Tick): HeadlineSta
   return { ...home, phase: 'called', at, goal: level.heights === undefined ? home.at : bigByNet(level) ? (bigComesTo(level, leavesFor(level)) ?? offTo(level, at, door, N.about.metres) ?? at) : leavesFor(level), facing: yawTo(door, at), hunt: { leg: 'leaves', sensors: 0, crossed: 0, since: tick } }
 }
 
+/** The way out for a body its size, whole: as it is by the end of the opening, so a night opened from its save goes on as it would have (where it asked in the first seconds after, it went another way). */
+export function wayOutWhole(level: BreachLevel): void {
+  if (!huntsTheNight(level) || !bigByNet(level)) return
+  const out = wayOut(level)
+  warmWay(level, { x: out.x, z: out.z, y: groundAt(level, out) }, Infinity, BIG_BODY)
+}
+
 /** R335: the place nearest `past`, off the door, that it can walk out of to the town's gate and so to anywhere: on exposed it was put down in a pocket and never left it. */
 function putDown(level: BreachLevel, past: Vec2, door: Vec2): Vec2 {
-  const out = wayOut(level)
   // Worked out while the opening plays (warmHome); what is left of it here.
-  warmWay(level, { x: out.x, z: out.z, y: groundAt(level, out) }, Infinity, BIG_BODY)
+  wayOutWhole(level)
   for (let r = 0; r <= 120; r += 6) {
     const round = r === 0 ? 1 : 16
     let best: Vec2 | null = null
@@ -215,7 +224,19 @@ function nextErrand(level: BreachLevel & { readonly way: WayLevel }, b: BreachSt
   // R335: from when you are down in the last of the rooms, or it has crossed your way to it, so that it is there before you.
   if (bigByNet(level) && (last || (jobsLeft(level, b.relaysOn).length === 1 && (b.player.underground !== null || hunt.leg === 'cuts' || hunt.leg === 'stands' || (hunt.leg === 'about' && hunt.crossed >= hunt.sensors))))) return theLastWalk(level, b, h, hunt, events, last)
   const stands = (leg: HuntLeg, seconds: number, facing: number): HeadlineState => ({ ...h, facing, hunt: { ...kept(hunt), leg, since: b.tick, until: tickOf(tick + ticks(seconds)), ...(hunt.you === undefined ? {} : { you: hunt.you }) } })
+  // R326: the train it came to its fence for by day is out: it goes there again, and roars at it as it goes by.
+  const train = !last && PASSING.includes(hunt.leg) ? bigAnswers(level, rumblesOf(level, b), h.at, errandPace('train')) : null
+  if (train !== null && hunt.leg !== 'train' && distance(train.at, you) > N.about.clearMetres) return errand(h, b, 'train', train.at, kept(hunt))
   switch (hunt.leg) {
+    case 'train': {
+      if (train === null) return errand(h, b, 'about', h.at, kept(hunt))
+      const facing = there ? yawTo(h.at, train.train) : h.facing
+      if (hunt.until === undefined && distance(h.at, train.train) <= ALONGSIDE.roars) {
+        events.push({ kind: 'bigOneCalls', from: h.at })
+        return { ...h, facing, hunt: { ...hunt, until: b.tick } }
+      }
+      return facing === h.facing ? h : { ...h, facing }
+    }
     case 'leaves':
       return there || distance(h.at, you) >= N.about.closerMetres ? errand(h, b, 'about', h.at, kept(hunt)) : h
     case 'about': {
@@ -532,10 +553,11 @@ function crossingAhead(level: BreachLevel & { readonly way: WayLevel }, b: Breac
 
 /** The fields the errands read, built a little a tick before they are wanted: where it goes now, then the gate's and each sensor's left. */
 function warmWays(level: BreachLevel, b: BreachState): void {
-  if (bigByNet(level) && jobsLeft(level, b.relaysOn).length <= 1) {
-    const out = wayOut(level)
-    warmWay(level, { x: out.x, z: out.z, y: groundAt(level, out) }, N.last.warms)
-    warmWay(level, { x: out.x, z: out.z, y: groundAt(level, out) }, N.last.warms, BIG_BODY)
+  if (bigByNet(level)) {
+    const out = wayOut(level), gate = { x: out.x, z: out.z, y: groundAt(level, out) }
+    // Its own whole by the end of the opening (warmHome), and again after a night is opened from its save; his once one room is left.
+    warmWay(level, gate, N.last.warms, BIG_BODY)
+    if (jobsLeft(level, b.relaysOn).length <= 1) warmWay(level, gate, N.last.warms)
   }
   let left: number = JOB.warmUnitsPerTick
   const leg = b.headline.hunt?.leg

@@ -25,12 +25,14 @@ import { handOn, lockedOf, nearIt } from './locked.ts'
 import { crankAt, gateAt, hatchAt, hatchOfPen, ladderAt, machineAt, type HatchAt } from './roomPlace.ts'
 import { aloft } from './aloft.ts'
 import * as exact from '../geom/exactMath.ts'
-import { rackAt, rackPoint, refugeDark } from './power.ts'
+import { aidAt, aidPoint, rackAt, rackPoint, refugeDark } from './power.ts'
 
 export type Usable =
   | { readonly kind: 'lever'; readonly relay: LevelRelay; readonly at: Vec3 }
   | { readonly kind: 'rack'; readonly station: SiteCell; readonly at: Vec3 }
   | { readonly kind: 'radio'; readonly at: Vec3 }
+  /** R333: a hut's first-aid box with its dressing in it, while you are hurt. */
+  | { readonly kind: 'aid'; readonly station: SiteCell; readonly at: Vec3 }
   | { readonly kind: 'rounds'; readonly rounds: LooseRounds; readonly at: Vec3 }
   | { readonly kind: 'locked'; readonly thing: LockedThing; readonly at: Vec3 }
   | RoomUsable
@@ -43,6 +45,8 @@ export type UpUsable =
   | { readonly kind: 'cable'; readonly line: number; readonly station: number; readonly at: Vec3 }
   | { readonly kind: 'rungs'; readonly line: number; readonly up: boolean; readonly to: Spot; readonly mast: number | null; readonly at: Vec3 }
   | { readonly kind: 'rope'; readonly line: number; readonly to: Spot; readonly mast: number; readonly at: Vec3 }
+  /** R326: the brake of one of his coasters (train.ts), while its train stands and the brake is full. */
+  | { readonly kind: 'brake'; readonly coaster: number; readonly at: Vec3 }
 /** The keeper rooms' (rooms.ts): a pen's gate, a hatch's wheel (and its lid, once turned), the ladder under one, the all-clear's crank. */
 export type RoomUsable =
   | { readonly kind: 'gate'; readonly x: HatchAt; readonly at: Vec3 }
@@ -51,7 +55,7 @@ export type RoomUsable =
   | { readonly kind: 'crank'; readonly zone: number; readonly at: Vec3 }
 
 /** What `usableOf` reads of the night. */
-export type UsableFrom = Pick<BreachState, 'player' | 'relaysOn' | 'relayProgress' | 'racksTaken' | 'racksLeft' | 'holding' | 'hands' | 'rooms' | 'useHeld' | 'cables'>
+export type UsableFrom = Pick<BreachState, 'player' | 'relaysOn' | 'relayProgress' | 'racksTaken' | 'racksLeft' | 'aidUsed' | 'hurt' | 'holding' | 'hands' | 'rooms' | 'useHeld' | 'cables' | 'coasters'>
 
 /**
  * A lever's bar (src/assets/looks/brochure/lever.ts `leverGrip`, the asset the night draws): across the box's front `z`
@@ -144,12 +148,24 @@ function roomUsable(level: BreachLevel, b: UsableFrom): { readonly u: Usable; re
 /** Looking farther down than this one does not reach for the cable overhead, radians. */
 const ROPE_PITCH = -0.3
 function upUsable(level: BreachLevel, b: UsableFrom): { readonly u: UpUsable; readonly off: number }[] {
-  const lines = level.own?.lines
-  if (lines === undefined || b.cables === undefined) return []
+  if (b.cables === undefined && b.coasters === undefined) return []
+  const lines = b.cables === undefined ? [] : (level.own?.lines ?? [])
   const { player } = b, { at, yaw, up } = player, feet = player.feet ?? groundAt(level, at)
   const out: { readonly u: UpUsable; readonly off: number }[] = []
   const add = (u: UpUsable, off = offLook(at, yaw, u.at)): void => void out.push({ u, off })
   if (up?.on === 'climb') return out
+  if (up === undefined) b.coasters?.forEach((n, coaster) => {
+    const c = level.own!.coasters![coaster]!, s = c.station
+    if (n.phase === 'stands' && Math.abs(feet - s.deck) < 0.6 && gap(at, s.brake.at) < 4) {
+      const pull = (n.pull ?? 0) / JOB.pullSeconds, held = b.useHeld && pull > 0, bar = barOf(s.brake.at, s.brake.facing, at, pull)
+      if (bar !== null && gap(at, bar) <= ARM.metres.lever * (held ? 1.25 : 1)) add({ kind: 'brake', coaster, at: { ...bar, y: bar.y + s.deck } }, held ? -1 : offLook(at, yaw, bar))
+    }
+    for (const l of c.ladders) {
+      const y = groundAt(level, l.foot)
+      if (Math.abs(feet - l.top.y) < 0.6 && gap(at, l.top) <= CLIMBS.reach) add({ kind: 'rungs', line: -1, up: false, to: { ...l.foot, y }, mast: null, at: { x: l.top.x, y: l.top.y + 0.9, z: l.top.z } }, offLook(at, yaw, l.foot))
+      else if (feet < y + 1 && gap(at, l.foot) <= CLIMBS.reach) add({ kind: 'rungs', line: -1, up: true, to: l.top, mast: null, at: { x: l.foot.x + (l.top.x - l.foot.x) * 0.1, y: y + 1.4, z: l.foot.z + (l.top.z - l.foot.z) * 0.1 } })
+    }
+  })
   lines.forEach((c, line) => {
     const n = b.cables![line]!
     if (up?.on === 'tower') {
@@ -198,7 +214,7 @@ export function usableOf(level: BreachLevel, b: UsableFrom): Usable | null {
   const locked = (t: LockedThing): void => {
     const p = handOn(t, at)
     if (nearIt(t, at) > ARM.metres.locked || offLook(at, yaw, p) > radians(ARM.lookDegrees)) return
-    if (t.zone === undefined && level.heights !== undefined && t.what === 'radio' && !clear(level, yourEye(level, b.player), { ...p, y: t.at.y + 0.2 })) return
+    if (t.zone === undefined && level.heights !== undefined && (t.what === 'radio' || t.what === 'aid') && !clear(level, yourEye(level, b.player), { ...p, y: t.at.y + 0.2 })) return
     found.push({ u: { kind: 'locked', thing: t, at: { x: p.x, y: t.at.y, z: p.z } }, off: Math.PI + offLook(at, yaw, p) })
   }
   if (b.player.underground !== null) {
@@ -220,6 +236,12 @@ export function usableOf(level: BreachLevel, b: UsableFrom): Usable | null {
     if (relay.zone !== undefined || b.relaysOn[relay.id] === true || gap(at, relay.box) > ARM.metres.lever + 1.5) continue
     const bar = barFrom(b, relay, at)
     if (bar !== null) add({ kind: 'lever', relay, at: bar }, ARM.metres.lever)
+  }
+  if (b.hurt !== undefined) for (const s of level.stations) {
+    if (s.aid !== true || !aidAt(level, b, s.cell)) continue
+    const p = aidPoint(level, s.cell), at3 = { x: p.x, y: groundAt(level, p) + p.y, z: p.z }
+    if (gap(at, p) > ARM.metres.aid || (level.heights !== undefined && !clear(level, yourEye(level, b.player), at3))) continue
+    add({ kind: 'aid', station: s.cell, at: at3 }, ARM.metres.aid)
   }
   const [lockerWide, lockerHigh, lockerDeep] = assetSpec('station.ammo').size
   for (const s of level.stations) {

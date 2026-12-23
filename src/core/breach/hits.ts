@@ -16,6 +16,7 @@
  * door, whole (R129 (2)).
  */
 import { stoodStill } from './cableways.ts'
+import { stoodAgain } from './train.ts'
 import type { Actor, AnimalTickInput, AnimalTickResult, BreachEvent, BreachState, HeadlineState, Hit } from '../../contract/breach.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { ActorId, MemberId } from '../../contract/ids.ts'
@@ -410,6 +411,7 @@ export function atTheDoorAgain(b: BreachState, level: BreachLevel): BreachState 
     map: b.map === null ? null : { ...b.map, raisedSeconds: 0, circle: null },
     doorSince: b.tick,
     ...(b.cables === undefined ? {} : { cables: stoodStill(b.cables, b.tick) }),
+    ...(b.coasters === undefined ? {} : { coasters: stoodAgain(b.coasters, b.tick) }),
     // lane/way: under the map's night, the door's pistol again and tight bearings (absent on today's night).
     ...(b.mapNight === undefined ? {} : { mapNight: mapNightAtTheDoor(b.mapNight, b.tick) }),
     // R231: every pair on its round again.

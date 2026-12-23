@@ -5,6 +5,7 @@
  * again. The zones are laid in zones.ts; what the pens' animals do about it is animals/holders.ts.
  */
 import { stoodStill } from './cableways.ts'
+import { stoodAgain } from './train.ts'
 import type { Actor, ActorAttention, BreachState, FirstPersonInput, PlayerState } from '../../contract/breach.ts'
 import type { GameEvent } from '../../contract/game.ts'
 import type { Tick } from '../../contract/ids.ts'
@@ -16,6 +17,7 @@ import { TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
 import * as exact from '../geom/exactMath.ts'
 import { add, distance, forward, lerp, right, scale, sub, type Vec2 } from '../geom/vec2.ts'
 import { tickOf } from '../ids.ts'
+import { binds } from './aid.ts'
 import { mend } from './hits.ts'
 import { wrapAngle } from './player.ts'
 import { startRoom } from './room.ts'
@@ -227,7 +229,7 @@ export function stepRooms(level: BreachLevel, before: Pick<BreachState, 'player'
 
   // ---- the room
   const room = zoneBelow(level, s.player)
-  if (room !== undefined) doorsMoved(room, before.player, s.player, events)
+  n = room === undefined ? shutBehind(n) : { ...n, doors: doorsMoved(room, before.player.underground === null ? undefined : n.doors, s.player.at, TICK_SECONDS, events) }
   const isIn = room !== undefined && inTheRoom(room, s.player.at)
   if (isIn) {
     const z = level.rooms.indexOf(room)
@@ -235,11 +237,21 @@ export function stepRooms(level: BreachLevel, before: Pick<BreachState, 'player'
       n = withZone(n, z, { enteredAt: tick })
       events.push({ kind: 'roomEntered' })
     }
-    const mended = mend(s, true)
-    s = mended.state
-    events.push(...mended.events)
+    // Safe there, and with hands of his own, he sees to it himself (aid.ts), and is seen to.
+    if (s.hands !== undefined) s = binds(s)
+    else {
+      const mended = mend(s, true)
+      s = mended.state
+      events.push(...mended.events)
+    }
   }
   return { ...s, rooms: acts.length > 0 ? { ...n, acts } : n }
+}
+
+/** Above ground every door below is shut. */
+function shutBehind(n: RoomsNight): RoomsNight {
+  const { doors: _doors, ...rest } = n
+  return rest
 }
 
 /** Under the lid, where your head comes up level, you look up or down no more than HATCH_PEEK.pitchMost. */
@@ -426,6 +438,7 @@ export function atTheRoomAgain(b: BreachState, level: BreachLevel): BreachState 
     headline: startHeadline(level),
     phase: 'crossing', holding: null, party: [], trail: [], noises: [],
     ...(b.cables === undefined ? {} : { cables: stoodStill(b.cables, b.tick) }),
+    ...(b.coasters === undefined ? {} : { coasters: stoodAgain(b.coasters, b.tick) }),
     map: b.map === null ? null : { ...b.map, raisedSeconds: 0, circle: null },
     doorSince: null,
     // R238: the gun lowered, with the rounds it and the coat had; what lay loose and was taken since lies there again.

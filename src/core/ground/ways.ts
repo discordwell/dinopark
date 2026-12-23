@@ -90,7 +90,8 @@ function build(level: BreachLevel, w: World): Net {
   for (const s of w.surfaces) each(s.box, 0, (k) => {
     const p = at(k)
     if (p.x < s.box.min.x || p.x > s.box.max.x || p.z < s.box.min.z || p.z > s.box.max.z) return
-    extra.push({ y: heightOn(s, p), k, pipe: null })
+    const y = heightOn(s, p)
+    if (y > -Infinity) extra.push({ y, k, pipe: null })
   })
   const crossed = (c: LandCrossing): Bounds => ({ min: { x: Math.min(c.a.x, c.b.x), z: Math.min(c.a.z, c.b.z) }, max: { x: Math.max(c.a.x, c.b.x), z: Math.max(c.a.z, c.b.z) } })
   for (const c of w.land?.land.crossings ?? []) each(crossed(c), c.half, (k) => {
@@ -618,7 +619,7 @@ export function stepToward(level: BreachLevel, g: Gait, from: Spot, to: Spot, me
   if (left <= 1e-6) return { at: from, feet: landed(w, from, from.y, dt), aim: to }
   const by = Math.min(metres, left) / left
   const delta = { x: (aim.x - from.x) * by, z: (aim.z - from.z) * by }
-  const { position } = moveCircle(w.set, from, delta, HEIGHTS.moves, stopsAt(w, from, from.y, HEIGHTS.fits[g.fit].tall, g.bounds))
+  const { position } = moveCircle(w.set, from, delta, HEIGHTS.moves, stopsAt(w, from, from.y, HEIGHTS.fits[g.fit].tall, g.bounds, g.fit !== 'person'))
   return { at: position, feet: landed(w, position, from.y, dt), aim }
 }
 
