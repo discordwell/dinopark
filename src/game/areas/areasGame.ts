@@ -201,7 +201,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   /** The pteranodon the view follows (R275). */
   let watch: number | null = null
   let line$: { who: HeartId | null; text: string; since: number; until: number; by?: WishId; as?: string } | null = fresh_ ? { who: null, text: SAY.landed, since: 0, until: 14 }
-    : night ? { who: null, text: SAY.morning(night.fallen.map((f) => f.name)), since: 0, until: 12 } : null
+    : night ? { who: null, text: SAY.morning(night.fallen), since: 0, until: 12 } : null
   /** What somebody means to say: its words, or, as a function, its words for as long as it is so (R328). */
   type Line = string | (() => string | null)
   interface Said { readonly who: HeartId | null; readonly line: Line; readonly seconds: number; readonly wish?: WishId; readonly by?: WishId; readonly as?: string }
@@ -1505,7 +1505,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     else over_.tip(said ? null : pointedAt(), pointer?.x ?? 0, pointer?.y ?? 0)
     const where = new Map((folk?.at() ?? []).map((p) => [p.party.id, p]))
     const rope = r.escape || control ? null : roped?.hand() ?? null
-    over_.hand(rope?.rows ?? null, null, rope?.at ?? null, rope?.left)
+    over_.hand(rope?.rows ?? null, rope?.foot ?? null, rope?.at ?? null, rope?.left)
     if (roped) roped.card(control || r.escape ? null : ui.panels[1]!.getBoundingClientRect().bottom + 8)
     else if (lines.has(active)) lines.now().card(null)
     over_.frame(whole ? 99 : seconds, (id) => where.get(id) ?? null, said?.at ?? null, (x, y) => [...hud.panels, ...ui.panels, ...breed.panels].some((el) => { const b = el.getBoundingClientRect(); return b.width > 0 && x > b.left - 14 && x < b.right + 14 && y > b.top - 10 && y < b.bottom + 10 }))

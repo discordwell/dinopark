@@ -74,7 +74,8 @@ export function createRideMarks(host: Pick<RideHost, 'overlay' | 'screenOf' | 'c
         e.classList.toggle('bad', m.worth < 0)
         e.classList.toggle('paw', m.picture === 'paw')
         write(e, `${m.picture ? `<svg viewBox="0 0 30 30" aria-hidden="true">${PICTURES[m.picture]}</svg>` : ''}<span>${m.text === undefined ? `${m.worth >= 0 ? '+' : '−'}${Math.abs(m.worth).toFixed(1)}` : esc(m.text)}</span>`)
-        e.style.transform = `translate(${(on.x - 26).toFixed(0)}px, ${(on.y - 10).toFixed(0)}px)`
+        // Its own place first, and then the size it springs to: by `transform` it flew in from the window's corner.
+        e.style.translate = `${(on.x - 26).toFixed(0)}px ${(on.y - 10).toFixed(0)}px`
       }
       keep(marksUp, wanted)
       const named = new Set<number>()

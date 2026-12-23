@@ -16,7 +16,7 @@ import { alongOf } from '../frontback/scenery.ts'
 import { nextCell } from '../frontback/ways.ts'
 import { gateOf, reachShare, restLegs, sightsIn, sightsOf, stepsTo, wordShare, type Furnished, type Sight } from './sights.ts'
 import { readingOf, rideById } from '../frontback/rides.ts'
-import { joinHop, joinTour, putOff } from './ride.ts'
+import { boardsIn, joinHop, joinTour, putOff } from './ride.ts'
 import { pay, penDay, tell, type GaveUp, type Party, type Run, type Thought } from './state.ts'
 
 const roll = (run: Run, label: string): number => createRng(run.seed).fork(label).next()
@@ -111,6 +111,8 @@ function comeIn(run: Run, size: number): void {
   }
   const [least, most] = RUN_GUESTS.legs
   let came = pick(sights)
+  // The last train of the day would be gone before they were there: they come for something else.
+  if (came.line && !boardsIn(run, came.pen, Math.max(0, home[came.front]!) * RUN_GUESTS.ticksACell)) came = pick(sights.filter((s) => s !== came || sights.length === 1))
   const legs = least + rng.int(most - least + 1)
   const wants = RUN_GUESTS.wants[rng.int(RUN_GUESTS.wants.length)]!
   const steps = home[came.front]!
@@ -192,7 +194,7 @@ function nextSight(run: Run, p: Party, not = -1): Sight | null {
     if (s.pen === not || p.seen.includes(s.pen) || run.shut.has(s.pen) || ofDay(run.tick) >= CLOSES + later(s)) continue
     if (s.line && (s.pen === p.missed || offRide(run, p, s.pen))) continue
     const d = stepsTo(run.park, s.front)[p.at]!
-    if (d < 0 || p.legs < d + gate[s.front]! || !byDark(run, d + gate[s.front]!, s)) continue
+    if (d < 0 || p.legs < d + gate[s.front]! || !byDark(run, d + gate[s.front]!, s) || (s.line && !boardsIn(run, s.pen, d * RUN_GUESTS.ticksACell))) continue
     const w = (s.guests / (d + 4)) * (0.6 + 0.8 * roll(run, `party:${p.id}:${p.seen.length}:${s.pen}`))
     if (w > bestW) { bestW = w; best = s }
   }
@@ -282,7 +284,7 @@ function setOut(run: Run, p: Party): boolean {
     const off = by?.line ? offRide(run, p, by.pen) : null
     if (by && off) { if (p.about !== by.pen) { p.about = by.pen; think(run, p, off) } }
     else if (by?.line) {
-      if (roll(run, `party:${p.id}:by:${by.pen}`) < RUN_GUESTS.stopsOnTheWay && p.wants > 1) {
+      if (roll(run, `party:${p.id}:by:${by.pen}`) < RUN_GUESTS.stopsOnTheWay && p.wants > 1 && boardsIn(run, by.pen, 0)) {
         const theirs = p.pen
         p.pen = by.pen
         reach(run, p, by)

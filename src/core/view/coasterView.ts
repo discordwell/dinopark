@@ -4,7 +4,7 @@
  * the words are coasterWords.ts's; the screen is src/game/running/coasterHand.ts.
  */
 import { COASTER } from '../data/coaster.ts'
-import { act, type Refusal } from '../frontback/actions.ts'
+import { act, type Action, type Refusal } from '../frontback/actions.ts'
 import type { Answer } from '../frontback/answers.ts'
 import { endsOfStation, pointAt, runFor, sameEnd, type TrackRun } from '../frontback/coaster.ts'
 import { coasterPrice, needsAt, overOf, setDown, stationCells, stood, stepsOf, trackFault, type SetDown, type Stood } from '../frontback/coasterAct.ts'
@@ -15,11 +15,11 @@ import { stationNear, stationSpots } from '../frontback/lineAct.ts'
 import { KIND, buildingById, cellOf, isPath, penById, xOf, yOf, type CoasterStation, type Drawing, type FbCoaster, type FbPark, type TrackNode, type Turn } from '../frontback/park.ts'
 import { postCells } from '../frontback/lineAct.ts'
 import type { Mark } from '../frontback/rideSight.ts'
-import { drawsOf } from '../running/sights.ts'
+import { drawsOf, gateOf, reachShare, stepsTo } from '../running/sights.ts'
 import { COASTER_HAND, COASTER_REFUSED, COASTER_SAYS, DOES_SAY, THRILL_SAYS, WILL_NOT, WILL_SAY } from './coasterWords.ts'
 import { markSays, sightName, type HandRow, type LineDoes } from './lineView.ts'
 import { LINE_HAND, WORKS_CALLED } from './lineWords.ts'
-import { namesOf } from './runWords.ts'
+import { LONG_WALK, namesOf } from './runWords.ts'
 
 /** What the player holds of a coaster he is laying. */
 export interface CoasterHold {
@@ -126,8 +126,8 @@ export function laidPriceM(park: FbPark, hold: CoasterHold, on: Stood, track: re
   return run ? coasterPrice(park, hold.station, track, run, hold.of ?? null, hold.paper).priceM + on.pathM : 0
 }
 /** What the whole of it does to the park once it is open. */
-export function coasterDoes(park: FbPark, hold: CoasterHold, track: readonly TrackNode[]): LineDoes {
-  const out = act({ ...park, cashM: 1e6 }, { type: 'coaster', do: 'lay', id: hold.of?.id ?? null, station: hold.station!, track, set: { open: true } })
+export function coasterDoes(park: FbPark, lay: Extract<Action, { type: 'coaster'; do: 'lay' }>): LineDoes {
+  const out = act({ ...park, cashM: 1e6 }, lay)
   if (!out.ok) return { guests: 0, loses: [] }
   const was = new Map(reading(park).pens.map((r) => [r.pen.id, r.stars]))
   return { guests: Math.round(drawsOf(out.park) - drawsOf(park)), loses: reading(out.park).pens.filter((r) => r.stars < (was.get(r.pen.id) ?? 0)).map((r) => r.pen.name) }
@@ -149,7 +149,7 @@ function overWhat(park: FbPark, run: TrackRun, from: number, own: number): strin
 
 const row = (icon: HandRow['icon'], text: string, bad = false): HandRow => ({ icon, text, bad })
 /** The lines under the hand: how high and how fast there, who will answer and what for, what it costs; or why it cannot be. */
-export function coasterSays(park: FbPark, hold: CoasterHold, aim: CoasterAim, on: Stood | null, now: CoasterReading | null, before: CoasterReading | null, does: LineDoes): HandRow[] {
+export function coasterSays(park: FbPark, hold: CoasterHold, aim: CoasterAim, on: Stood | null, now: CoasterReading | null, before: CoasterReading | null, does: LineDoes, cashM: number): HandRow[] {
   if (aim.fault) {
     const { code } = aim.fault
     if (hold.station && !aim.add.length && code === 'post') return [row(null, COASTER_HAND.stuck, true)]
@@ -160,10 +160,12 @@ export function coasterSays(park: FbPark, hold: CoasterHold, aim: CoasterAim, on
     if (hold.paper && aim.station && aim.laid && st && !('code' in st)) {
       const { before, after, wrong } = aim.laid, run = runFor({ station: aim.station, track: before })
       const priceM = run ? coasterPrice(park, aim.station, before, run, null, hold.paper).priceM + st.pathM : 0
-      if (!after.length) return [row(null, COASTER_HAND.fits), row('money', priceM <= park.cashM + 1e-9 ? COASTER_HAND.inAll(priceM, does.guests) : COASTER_HAND.short(priceM, park.cashM))]
+      if (!after.length) return [row(null, COASTER_HAND.fits), row('money', priceM <= cashM + 1e-9 ? COASTER_HAND.inAll(priceM, does.guests) : COASTER_HAND.short(priceM, cashM))]
       return [row(null, COASTER_HAND.misfit(Math.max(1, wrong.length)), true), row('money', COASTER_HAND.soFar(priceM))]
     }
-    return [row(null, COASTER_HAND.first), row('money', COASTER_HAND.soFar(COASTER.priceM.station + wayM)), ...(wayM >= 0.25 ? [row(null, LINE_HAND.path(wayM))] : [])]
+    // In the zoo people walk there from the gate and home again.
+    const from = st && !('code' in st) && st.park.buildings.some((b) => b.kind === 'visitorCenter') ? reachShare(stepsTo(st.park, gateOf(st.park))[aim.station!.door]!) : 1
+    return [row(null, COASTER_HAND.first), ...(from < 0.9 ? [row(null, LONG_WALK(1 - from), true)] : []), row('money', COASTER_HAND.soFar(COASTER.priceM.station + wayM)), ...(wayM >= 0.25 ? [row(null, LINE_HAND.path(wayM))] : [])]
   }
   const out: HandRow[] = [], run = now?.run, end = run?.points.at(aim.closes ? -5 : -1), n = hold.before.length
   if (!run || !end || !now) return out
@@ -189,7 +191,7 @@ export function coasterSays(park: FbPark, hold: CoasterHold, aim: CoasterAim, on
     if (what) out.push(row(null, COASTER_HAND.lifted(what)))
   }
   const track = wholeOf(halfOf(hold, on), aim.add) ?? [...hold.before, ...aim.add], priceM = laidPriceM(park, hold, on, track)
-  if (hold.of) { if (aim.closes) out.push(row('money', priceM <= park.cashM + 1e-9 ? COASTER_HAND.change(priceM) : COASTER_HAND.tooDear(priceM, park.cashM), priceM > park.cashM + 1e-9)) } else if (aim.closes) out.push(row('money', priceM <= park.cashM + 1e-9 ? COASTER_HAND.inAll(priceM, does.guests) : COASTER_HAND.short(priceM, park.cashM)))
+  if (hold.of) { if (aim.closes) out.push(row('money', priceM <= cashM + 1e-9 ? COASTER_HAND.change(priceM) : COASTER_HAND.tooDear(priceM, cashM), priceM > cashM + 1e-9)) } else if (aim.closes) out.push(row('money', priceM <= cashM + 1e-9 ? COASTER_HAND.inAll(priceM, does.guests) : COASTER_HAND.short(priceM, cashM)))
   else out.push(row('money', COASTER_HAND.soFar(priceM)))
   if (does.loses.length) out.push(row('eye', LINE_HAND.loses(namesOf(does.loses)), true))
   return out
@@ -239,7 +241,8 @@ export function rideNotes(park: FbPark, r: CoasterReading): readonly RideNote[] 
     const says = markSays(park, m), at = { at: m.at, worth: m.worth, thrill: false, says, mark: m }
     return m.mark === 'sight' ? [{ ...at, from: m.at, to: m.at, kind: 'sight', pops: sightName(park, m) }] : [{ ...at, from: m.from, to: m.to, kind: m.mark, pops: m.mark === 'works' ? WORKS_CALLED[m.what] : '' }]
   })
-  return [...shown, ...r.thrills.map((t) => thrillNote(park, r, t))].sort((a, b) => a.at - b.at)
+  // The tenth of a flock counts next to nothing: it is seen, not told.
+  return [...shown, ...r.thrills.filter((t) => Math.abs(t.worth) >= 0.05).map((t) => thrillNote(park, r, t))].sort((a, b) => a.at - b.at)
 }
 
 /** Squares without a thing that thrills from which the sentence speaks of it. */

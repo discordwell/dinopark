@@ -57,8 +57,10 @@ export async function startAreas(stage: Stage, params: URLSearchParams, page: Ar
   const seed = Number(params.get('seed') ?? 1)
   // `&days=N` opens on the island a scripted player has built in N days, and `&cut=stables` on the night of an area as it
   // stands: looks at what comes later, saved nowhere. `&big=1` has the big one come that evening, and nothing before it.
+  // `&coasters=good`: the zoo left had a scripted player's coaster, whose drawing came along.
   const days = Number(params.get('days') ?? 0), cut = params.get('cut') as HeartId | null
-  let built: Isle | undefined = days > 0 ? playIsle(seed, landingZoo(seed), (params.get('player') ?? 'sensible') as IslePlayer, days, { breeds: (params.get('breeds') ?? 'none') as Breeds }).isle : undefined
+  const zoo = landingZoo(seed, undefined, params.get('coasters') === 'good' ? 'good' : undefined)
+  let built: Isle | undefined = days > 0 ? playIsle(seed, zoo, (params.get('player') ?? 'sensible') as IslePlayer, days, { breeds: (params.get('breeds') ?? 'none') as Breeds }).isle : undefined
   if (built && params.get('big') === '1') built = { ...built, big: { on: built.day + 1, came: null }, lastOver: built.day * DAY_TICKS }
   // `&bred=1`: its animals bred with care, to look at (core/testing/wellBred.ts).
   if (built && params.get('bred') === '1') built = wellBred(built)
@@ -66,7 +68,7 @@ export async function startAreas(stage: Stage, params: URLSearchParams, page: Ar
     registerAssets(heartAssets)
     // With no seed and no days it is the player's own, of the game in this browser, or else the one last played here: the night on what you built.
     const kept = params.get('seed') === null ? opened(islandKept()) ?? isleKept() : null
-    let now = built ?? (kept ? replayIsle(kept.log).isle : undefined) ?? landIsle(seed, landingZoo(seed))
+    let now = built ?? (kept ? replayIsle(kept.log).isle : undefined) ?? landIsle(seed, zoo)
     if (OURS.includes(cut) && !areaOf(now, cut)) now = { ...now, areas: [...now.areas, newArea(seed, cut, 0)] }
     const night = cutArea(now, cut)
     if (night) {
@@ -77,5 +79,5 @@ export async function startAreas(stage: Stage, params: URLSearchParams, page: Ar
   const own = page.save && !built
   const found = own && params.get('seed') === null ? isleKept() : null
   const goOn = found && (await offerRun(WHERE_ISLE(found.log), found.savedAt, Date.now(), () => window.localStorage.removeItem(AREAS_KEY)))
-  playIsleDay(stage, { seed: goOn ? found.log.began.seed : seed, headless: page.headless, zoo: landingZoo(seed), ...(goOn ? { log: found.log } : { isle: built }), ...(own ? { keep: keeper(page.tellNoSave) } : {}) })
+  playIsleDay(stage, { seed: goOn ? found.log.began.seed : seed, headless: page.headless, zoo, ...(goOn ? { log: found.log } : { isle: built }), ...(own ? { keep: keeper(page.tellNoSave) } : {}) })
 }

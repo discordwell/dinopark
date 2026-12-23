@@ -279,8 +279,14 @@ export function setDown(park: FbPark, d: Drawing, station: CoasterStation): SetD
     return run !== null && !overFault(on.park, overOf(run.points.slice(run.pieces[i]!.a, run.pieces[i]!.b + 1)).filter((o) => !ends.has(o.cell)), on.id, crossed, 0.6)
   })
   const wrong = track.flatMap((_, i) => (good[i] ? [] : [i]))
-  if (!wrong.length && !trackFault(on.park, station, track, on.id).fault) return { before: track, after: [], track, wrong }
-  const first = good.indexOf(false) < 0 ? track.length - 2 : good.indexOf(false), last = good.lastIndexOf(false) < 0 ? track.length - 2 : good.lastIndexOf(false)
+  if (!wrong.length) {
+    const { fault, run } = trackFault(on.park, station, track, on.id)
+    if (!fault) return { before: track, after: [], track, wrong }
+    // Each piece fits by itself and the whole does not: it is the one over the square where it fails, as a rule too long a span between two posts.
+    const cell = 'cell' in fault ? fault.cell : -1, at = run ? run.pieces.findIndex((q) => overOf(run.points.slice(q.a, q.b + 1)).some((o) => o.cell === cell)) : -1
+    wrong.push(at < 0 ? track.length - 1 : at)
+  }
+  const first = wrong[0]!, last = wrong.at(-1)!
   // What comes after the last that does not fit begins where that one was to end.
   const after = track.slice(last).filter((t) => t.cell >= 0)
   return { before: track.slice(0, Math.max(0, first)), after: last < track.length - 1 && after.length && after.every((t, i) => i === 0 || shapeOf(after[i - 1]!, t)) ? after : [home], track, wrong }

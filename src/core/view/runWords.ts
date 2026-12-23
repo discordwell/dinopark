@@ -36,6 +36,7 @@ export const WHY_LINE: Readonly<Record<WhyKind, (pen: string) => string>> = {
   far: (p) => `${p} is too far to walk to`,
   full: (p) => `No room to see ${p}`,
   cabins: (p) => `${p} is full: it wants more cabins`,
+  trains: (p) => `${p} is full: it wants one more train`,
   shut: (p) => `${p}’s pen was shut`,
   hurt: (p) => `They talk about ${p} and the hurt`,
   calm: (p) => `${p} is in the papers`,
