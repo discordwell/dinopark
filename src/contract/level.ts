@@ -87,6 +87,8 @@ export interface LevelAnimal {
    * middle then the jobs nearest it, walked in turn (LEADER_PATROL). Absent: it wanders its ground.
    */
   readonly patrol?: readonly Vec2[]
+  /** R343: it got away by day and is out on one of the journey's roads tonight: its pen stands here, and nobody walks this ground for it. Absent: not. */
+  readonly away?: true
 }
 
 export interface LevelPack {

@@ -62,7 +62,7 @@ function roundOf(park: FbPark, from: number, home: number, pens: readonly number
 }
 
 /** One thing the day's bills pay for: $M, and the cell its sum rises from. */
-export interface BillItem { readonly m: number; readonly cell: number }
+export interface BillItem { readonly m: number; readonly cell: number; /** A gondola or a coaster, by the day. */ readonly ride?: true }
 /**
  * What one of the day's rounds costs the zoo by the clock alone, item by item (R327): the yards' feed and wages, the vet for
  * whom no round reaches, and with the first round the other houses and the gondolas. The clock takes these and nothing else,
@@ -76,16 +76,16 @@ export function billOf(run: Pick<Run, 'park' | 'offers'>, round: number): BillIt
     if (first) for (const b of park.buildings) if (b.kind !== 'yard' && b.kind !== 'lab') out.push({ m: FB_BUILDING[b.kind].upkeepM + (b.armoury ? ARMOURY.upkeepM : 0), cell: doorOf(b) })
   }
   // A ride's motor and its men, once a day while it runs.
-  if (first) for (const r of ridesOf(park)) if (r.open) out.push({ m: r.upkeepM, cell: r.stops[0]!.door })
+  if (first) for (const r of ridesOf(park)) if (r.open) out.push({ m: r.upkeepM, cell: r.stops[0]!.door, ride: true })
   return out.filter((b) => b.m > 0)
 }
 /** The next of the day's bills to come and its hour, as the zoo stands; tomorrow's first once today's are paid. Null while there is none. */
-export function nextBill(run: Pick<Run, 'park' | 'offers' | 'tick'>): { readonly hour: number; readonly m: number } | null {
+export function nextBill(run: Pick<Run, 'park' | 'offers' | 'tick'>): { readonly hour: number; readonly m: number; /** What the rides cost to run is in it. */ readonly rides: boolean } | null {
   const t = ofDay(run.tick), at = RUN_KEEPERS.rounds.findIndex((h) => tickAt(h) > t)
   // One that comes to nothing (the afternoon's before there is a yard) is passed over.
   for (const round of at < 0 ? RUN_KEEPERS.rounds.keys() : [...RUN_KEEPERS.rounds.keys()].slice(at).concat(0)) {
-    const m = billOf(run, round).reduce((n, b) => n + b.m, 0)
-    if (m > 0) return { hour: RUN_KEEPERS.rounds[round]!, m }
+    const items = billOf(run, round), m = items.reduce((n, b) => n + b.m, 0)
+    if (m > 0) return { hour: RUN_KEEPERS.rounds[round]!, m, rides: items.some((b) => b.ride) }
   }
   return null
 }

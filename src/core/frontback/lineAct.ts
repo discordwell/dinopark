@@ -343,6 +343,16 @@ export function stationNear(park: FbPark, at: { readonly x: number; readonly y: 
   return { post, fault: postFault(park, post, own, already) ?? { code: 'occupied', cell: corner } }
 }
 
+/** The ground nearest the pointer that takes a station, however far; null where none does. */
+export function stationNearest(park: FbPark, at: { readonly x: number; readonly y: number }, own = -1, already: readonly LinePost[] = []): StationSpot | null {
+  let best: StationSpot | null = null, least = Infinity
+  for (const s of stationSpots(park, own, already)) {
+    const dx = xOf(s.post.corner) + LINE.side / 2 - at.x, dy = yOf(s.post.corner) + LINE.side / 2 - at.y, d = dx * dx + dy * dy + s.wayM
+    if (d < least - 1e-9) { best = s; least = d }
+  }
+  return best
+}
+
 /** Every square a tower could stand on in reach of `from`, for the hand to light before the click. */
 export function squaresInReach(park: FbPark, from: LinePost, high: boolean, own = -1, already: readonly LinePost[] = []): number[] {
   const out: number[] = [], f = postAt(from)

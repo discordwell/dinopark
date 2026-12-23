@@ -26,14 +26,14 @@ import { roadNight } from './road.ts'
 export function cutJourney(isle: Isle): { readonly act: BreachAct; readonly built: NonNullable<ReturnType<typeof cutArea>>['park'] } | null {
   const journey = startJourney(isle)
   const cut = cutArea(isle, journey.areas[0]!)
-  return cut === null ? null : { act: { ...cut.act, journey }, built: cut.park }
+  return cut === null ? null : { act: { ...cut.act, level: awayFrom(cut.act), journey }, built: cut.park }
 }
 
 /** How an area is laid on the journey, by how many he saw to before it. */
 export const layingOf = (j: Journey): Laying => ({ halls: 1, late: lateness(j) })
 
 /** The journey as the leg after this one begins: `to` the goal of the road's end he went in at, or the road out of the area he left. */
-export function legAfter(isle: Pick<Isle, 'seed' | 'areas'>, j: Journey, to: Goal | 'road'): Journey {
+export function legAfter(isle: Pick<Isle, 'seed' | 'areas' | 'lost' | 'day'>, j: Journey, to: Goal | 'road'): Journey {
   const { through: _t, ...rest } = j
   if (to === 'road') return { ...rest, leg: { kind: 'road', road: roadFrom(isle, j) } }
   const area = to as HeartId
@@ -49,7 +49,14 @@ export function layLeg(isle: Cuttable, j: Journey, from: Pick<BreachAct, 'versio
   // The men are the night's, not this area's cut's: nobody waits at its huts, and it takes nobody.
   const { level } = cut.act
   const act: BreachAct = { ...cut.act, seed: from.seed, level: { ...level, detail: { injured: [], culled: [], inRoom: null, scattered: [] }, stations: level.stations.map((s) => ({ ...s, waiting: [] })) } }
-  return { ...withOneNight(act, { built: cut.park, how: layingOf(j) }), journey: j }
+  return { ...withOneNight({ ...act, level: awayFrom(act) }, { built: cut.park, how: layingOf(j) }), journey: j }
+}
+
+/** Those of its own that got away by day are on the roads tonight (R343): their pens stand open, and neither they nor the pair one of them leads walk here. */
+function awayFrom({ level, park }: BreachAct): BreachAct['level'] {
+  const away = new Set(park.pens.filter((p) => p.strayed === true).map((p) => p.id))
+  if (away.size === 0) return level
+  return { ...level, animals: level.animals.map((a) => (away.has(a.pen) && a.state !== 'headline' ? { ...a, away: true as const } : a)), packs: level.packs.filter((p) => !(p.cause.kind === 'fence' && away.has(p.cause.pen))) }
 }
 
 /** Every tick a part of him keeps, moved to the new leg's clock, which begins at nothing. */

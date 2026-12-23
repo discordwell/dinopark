@@ -18,6 +18,7 @@ export const tipHtml = (l: Line): string => `<span class="${tone(l)}">${esc(l.te
 export const BROOD_CSS = `
 .ar .brood{display:flex;align-items:center;gap:7px;width:100%;text-align:left;padding:3px 7px 3px 4px;min-height:36px}
 .ar .brood .ic{width:28px;height:28px;flex:none}.ar .brood .two{display:flex;flex:none}.ar .brood .two .ic:last-child{margin-left:-11px}
+.ar .brood.gone{border:1.5px dashed #12384926;border-radius:7px;box-sizing:border-box;min-height:44px}
 .ar .brood.todo{border-color:var(--gold);box-shadow:inset 0 0 0 1.5px var(--gold)}
 .ar .brood span{flex:1;min-width:0;line-height:1.2}.ar .brood small{display:block;font-weight:600;font-size:12px}
 .ar .small{height:112px;margin:0 -10px;overflow:hidden;border:solid var(--ink);border-width:2px 0;background:radial-gradient(circle at 50% 74%,#fff8d8 0,#d6edb0 58%,#b7dd92);display:flex;align-items:center;justify-content:center}.ar .small img{height:122px}
@@ -31,7 +32,8 @@ export interface YoungUse {
   readonly spare: (a: AreaReading) => readonly number[]
 }
 
-export function youngTab(a: AreaReading, use: YoungUse): string {
+/** `places`: the young by their keys as they lie in the list, null where one has just left. */
+export function youngTab(a: AreaReading, use: YoungUse, places: readonly (number | null)[]): string {
   const b = a.brood!, pens = new Map(a.area.site.pens.map((p) => [p.id, p]))
   const pairs = b.pairs.map((p) => {
     const [x, y] = [pens.get(p.pens[0])!, pens.get(p.pens[1])!], s = pairSays(a, p)
@@ -41,7 +43,7 @@ export function youngTab(a: AreaReading, use: YoungUse): string {
     const n = c.eggs.length, todo = !c.settled
     return `<button class="brood${todo ? ' todo' : ''}" data-b="lamp" data-area="${a.area.id}" data-id="${c.key}"><div class="ic">${EGG}</div><span>${esc(c.parents[0])} and ${esc(c.parents[1])}'s<small class="${todo ? 'good' : 'dim'}">${todo ? `${n} eggs: choose ${c.keep > 1 ? 'two' : 'one'}` : warm >= 1 ? (b.first && c.species !== b.first && b.room > 0 ? `The room left is kept for a ${animalName(b.first).toLowerCase()}` : 'Waiting for room in the yard') : `Hatches ${when((1 - warm) * c.needs)}`}</small>${bar(warm)}</span></button>`
   })
-  const young = b.young.map((y) => { const s: Line = y.grown && y.hides === null ? { good: true, text: 'Grown, and ready to go' } : youngSays(a, y); return `<button class="brood" data-a="inspect" data-kind="young" data-id="${y.young.key}"><div class="ic">${animalHead(y.young.species, y.young.coat, y.young.genes)}</div><span>${esc(y.young.name)} ${use.near(y.young.species, y.young.genes)}<small class="${tone(s)}">${esc(s.text)}</small>${y.grown ? '' : bar(y.age)}</span></button>` })
+  const young = places.map((key) => { const y = b.young.find((q) => q.young.key === key); if (!y) return '<div class="brood gone"></div>'; const s: Line = y.grown && y.hides === null ? { good: true, text: 'Grown, and ready to go' } : youngSays(a, y); return `<button class="brood" data-a="inspect" data-kind="young" data-id="${y.young.key}"><div class="ic">${animalHead(y.young.species, y.young.coat, y.young.genes)}</div><span>${esc(y.young.name)} ${use.near(y.young.species, y.young.genes)}<small class="${tone(s)}">${esc(s.text)}</small>${y.grown ? '' : bar(y.age)}</span></button>` })
   // A clutch every other day is a buyer every other day: those nobody has a use for go with one click.
   const spare = use.spare(a).flatMap((k) => b.young.find((y) => y.young.key === k) ?? []), names = spare.map((y) => y.young.name)
   const sell = spare.length < 2 ? '' : `<button class="tile" data-a="sellSpare"><span>Sell ${esc(spare.length > 3 ? `all ${spare.length} grown` : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`)}</span><span class="pr n good">+${money(spare.reduce((n, y) => n + y.sellsM, 0))}</span></button>`
@@ -51,7 +53,9 @@ export function youngTab(a: AreaReading, use: YoungUse): string {
     return `<button class="brood" data-a="inspect" data-kind="pen" data-id="${x.id}"><span class="two"><div class="ic">${animalHead(x.species, x.coat, x.genes)}</div><div class="ic">${animalHead(y.species, y.coat, y.genes)}</div></span><span>${esc(x.name)}, ${esc(y.name)}<small class="bad">Cannot see each other</small></span></button>`
   })
   const laying = b.pairs.filter((p) => p.lays).length
-  return `<div class="sub">Pairs, ${laying} of ${b.holds.nests} laying</div>${[...pairs, ...apart].join('') || '<div class="dim">Two of a kind that see each other lay here.</div>'}` +
+  // Whom they are to be hidden from, and the click that shows where (breeds-1, breeds-2: rows of hedge and one gap nobody named).
+  const seen = b.pairs.some((p) => p.why === 'hunter') || b.young.some((y) => y.hides !== null)
+  return `<div class="sub">Pairs, ${laying} of ${b.holds.nests} laying</div>${[...pairs, ...apart].join('') || '<div class="dim">Two of a kind that see each other lay here.</div>'}${seen ? '<button class="tile" data-a="hide"><span>Hide them: show me where</span></button>' : ''}` +
     (eggs.length ? `<div class="sub">On the lamp</div>${eggs.join('')}` : '') +
     `<div class="sub">In the yard, ${b.young.length} of ${b.holds.room}</div>${young.join('') || '<div class="dim">Nobody yet.</div>'}${sell}`
 }

@@ -31,6 +31,7 @@ import { cellAt, cellCentreWorld, cellOfWorld, cellX, cellY, tickOf } from '../i
 import { landColliders } from '../land/lay.ts'
 import { createRng } from '../rng.ts'
 import { withFace } from '../breach/nightFace.ts'
+import { withStrays } from '../breach/strays.ts'
 import { metresOf, offLine, pointAlong, ROAD_GROUND, roadLies, type Lies } from './roadLies.ts'
 import { countryOf, roadLand, type Kept } from './roadLand.ts'
 
@@ -39,11 +40,11 @@ const NOWHERE: Vec2 = { x: -600, z: -600 }
 const cell = (x: number, y: number): SiteCell => cellAt(x, y)!
 
 /** The park the road's rules read: the night's own men and books, and nothing built. */
-function wild(park: PublicPark, huts: readonly SiteCell[]): PublicPark {
-  const { own: _o, coasters: _c, grounds: _g, stands: _s, penNights: _n, patrollers: _p, overrunPairs: _r, bunkerDoor: _d, finishedWalk: _f, ...rest } = park
+function wild(park: PublicPark, huts: readonly SiteCell[], spec: RoadSpec): PublicPark {
+  const { own: _o, coasters: _c, grounds: _g, stands: _s, penNights: _n, patrollers: _p, overrunPairs: _r, bunkerDoor: _d, finishedWalk: _f, strays: _t, ...rest } = park
   return {
     ...rest, terrain: park.terrain.map(() => 'open'), pens: [], views: [], walk: [], stops: [], keeperTunnels: [], otherCenters: [], stations: huts,
-    visitorCenter: cell(0, 0), lab: cell(0, 4), bunker: cell(0, 8), strongpoint: cell(0, 12), leader: null,
+    visitorCenter: cell(0, 0), lab: cell(0, 4), bunker: cell(0, 8), strongpoint: cell(0, 12), leader: null, strays: spec.strays,
   }
 }
 
@@ -108,7 +109,7 @@ function edges(): Collider[] {
 export function roadNight(spec: RoadSpec, from: Pick<BreachAct, 'version' | 'seed' | 'park' | 'risk'>): BreachAct {
   const lies = roadLies(spec)
   const huts = hutsOf(spec, lies)
-  const park = wild(from.park, huts)
+  const park = wild(from.park, huts, spec)
   const start = lies.ends[0]!
   const kept: Kept[] = [
     ...lies.ends.flatMap((e) => [{ at: e.at, radius: 9 }, { at: add(e.at, scale(forward(e.yaw), 11)), radius: 5 }]),
@@ -155,7 +156,7 @@ export function roadNight(spec: RoadSpec, from: Pick<BreachAct, 'version' | 'see
   }
   const solid: BreachLevel = { ...bare, geometry: { ...bare.geometry, colliders: [...bare.geometry.colliders, ...landColliders(bare, land)] } }
   const tall = withHeights(solid, park, from.risk)
-  const level: BreachLevel = { ...tall, ...prowlLevelOf(tall, park) }
+  const level: BreachLevel = withStrays({ ...tall, ...prowlLevelOf(tall, park) }, park)
   const actors = spawnActors(level)
   const tick = tickOf(0)
   const base = startBreach(park, from.risk, level)

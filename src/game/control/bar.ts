@@ -2,10 +2,10 @@
  * The control screen's own furniture: along the bottom a card for each unit, the switch between darts and rounds, the one
  * button that sends the guests out; at the top what is out, and what it has cost so far. All of it answers on the press.
  */
-import { ARMS_DOES, ARMS_WORD, CREW_WORD, EVACUATE, GUARDS, LAB_CREW } from '../../core/view/controlWords.ts'
+import { ARMS_DOES, ARMS_WORD, CREW_DOES, CREW_WORD, EVACUATE, EVACUATE_DOES, GUARDS, LAB_CREW } from '../../core/view/controlWords.ts'
 import { CONTROL_TICKS, HELI, ticks } from '../../core/data/control.ts'
 import { billNow, type EscapeResult } from '../../core/control/result.ts'
-import { armed, loose, type Beast, type Escape, type Fate, type Unit } from '../../core/control/state.ts'
+import { about, armed, loose, type Beast, type Escape, type Fate, type Unit } from '../../core/control/state.ts'
 import { clipSeconds, framesOf, type FigureName, type Figures } from './figures.ts'
 import { LOOK, type Tint } from './look.ts'
 
@@ -50,6 +50,9 @@ export const CSS = `
 .ctl-evac{display:flex;align-items:center;gap:calc(12px*var(--u));padding:0 calc(18px*var(--u));border:1px solid ${LOOK.line};background:#0f1618;color:${LOOK.line};font:700 calc(15px*var(--u))/1 ${LOOK.font};letter-spacing:.06em;text-transform:uppercase;cursor:pointer;flex:0 0 auto}
 .ctl-evac svg{width:calc(30px*var(--u));height:calc(34px*var(--u))}
 .ctl-evac:hover{background:#1c2629}
+.ctl-bar [data-tip]{position:relative}
+.ctl-bar [data-tip]:hover::after{content:attr(data-tip) '.';position:absolute;left:0;bottom:calc(100% + 10px);width:230px;box-sizing:border-box;padding:7px 10px;background:#0f1618;border:1px solid ${LOOK.line};color:${LOOK.line};font:600 13px/1.35 system-ui,sans-serif;letter-spacing:0;text-transform:none;text-align:left;pointer-events:none;z-index:4}
+.ctl-bar .ctl-arms [data-tip]:hover::after,.ctl-bar .ctl-evac[data-tip]:hover::after{left:auto;right:0}
 .ctl-evac.on{background:${LOOK.people};color:#0b1012;cursor:default}
 .ctl-out{flex:1 1 0;min-width:0;display:flex;justify-content:center;gap:calc(6px*var(--u));pointer-events:none}
 .ctl-beast{position:relative;flex:0 1 calc(${INSET.w}px*var(--u));min-width:0;overflow:hidden;background:#050708;border:1px solid ${LOOK.out};border-left-width:calc(4px*var(--u));color:${LOOK.out};font-size:calc(12px*var(--u))}
@@ -145,12 +148,14 @@ export function createBar(e: Escape, figures: Figures, numbers: ReadonlyMap<numb
     const words = make('', `<b>${u.kind === 'team' ? TEAM_OF[e.park.buildings.find((b) => b.id === u.building)?.kind ?? ''] ?? CREW_WORD.team : CREW_WORD[u.kind]}${numbers.has(u.id) ? ` <q>${numbers.get(u.id)}</q>` : ''}</b><i></i>`)
     card.append(portrait(figures, name, u.kind === 'team' ? 'ride' : u.kind === 'helicopter' ? 'post' : 'stand', 'crew', 66, 66, u.kind === 'helicopter' ? 100 : 72, SIDE), words)
     card.dataset.unit = String(u.id)
+    card.dataset.tip = CREW_DOES[u.kind]
     bar.append(card)
     cards[u.id] = card
   }
-  const arms = make('ctl-arms', `<span class="stun" title="${ARMS_DOES.stun}">${ICON.dart}${ARMS_WORD.stun}</span><span class="lethal" title="${ARMS_DOES.lethal}">${ICON.round}${ARMS_WORD.lethal}</span>`, 'button')
+  const arms = make('ctl-arms', `<span class="stun" data-tip="${ARMS_DOES.stun}">${ICON.dart}${ARMS_WORD.stun}</span><span class="lethal" data-tip="${ARMS_DOES.lethal}">${ICON.round}${ARMS_WORD.lethal}</span>`, 'button')
   arms.setAttribute('role', 'switch')
-  const evacuate = make('ctl-evac', `${ICON.door}${EVACUATE}`, 'button')
+  const evacuate = make('ctl-evac', `${ICON.door}${EVACUATE}<b></b>`, 'button'), left = evacuate.querySelector('b')!
+  evacuate.dataset.tip = EVACUATE_DOES
   const out = make('ctl-out')
   bar.append(out, arms, evacuate)
   const beasts = e.beasts.map((b) => {
@@ -191,6 +196,9 @@ export function createBar(e: Escape, figures: Figures, numbers: ReadonlyMap<numb
       arms.children[1]!.classList.toggle('on', s.arms === 'lethal')
       arms.setAttribute('aria-checked', String(s.arms === 'lethal'))
       evacuate.classList.toggle('on', s.evacuated)
+      // How many are still to get out, down to none: pressed, it seemed to do nothing for a while (breeds-3).
+      const still = s.evacuated ? String(s.guests.filter(about).length) : ''
+      if (left.textContent !== still) left.textContent = still
       s.beasts.forEach((b, i) => {
         const now = stateOf(b)
         if (beasts[i]!.was === now) return

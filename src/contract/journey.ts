@@ -8,7 +8,7 @@
  */
 import type { Vec2 } from '../core/geom/vec2.ts'
 import type { HeartId } from '../core/data/areas.ts'
-import type { PackSpecies } from './park.ts'
+import type { PackSpecies, ParkStray } from './park.ts'
 import type { LandCharacter } from './land.ts'
 import type { Tick } from './ids.ts'
 
@@ -65,6 +65,8 @@ export interface RoadSpec {
   readonly late: number
   /** The kinds of the island's own that hunt out here (R141). */
   readonly hunters: readonly PackSpecies[]
+  /** Those that got away by day and are met on this road (R331, R343), by name and in their colours. */
+  readonly strays: readonly ParkStray[]
 }
 
 /** One end of a road: the gate he comes out of, or the one he goes in at. */

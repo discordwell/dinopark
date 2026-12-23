@@ -8,6 +8,8 @@ const REST = { most: 40, choice: 12 } as const
 
 const living = (isle: Isle): string[] => [
   ...isle.areas.flatMap((a) => [...a.site.pens, ...(a.brood?.young ?? []), ...(a.sky?.flyers ?? [])].map((x) => x.name)), ...isle.crates.map((c) => c.name),
+  // One that got away is still somebody (R331).
+  ...(isle.lost ?? []).map((l) => l.animal.name),
 ]
 
 /** Every name no other animal is given: those worn on the island, in a pen, the yard, the net or a crate, and those of the lately gone. */
@@ -18,7 +20,7 @@ export function namesWorn(isle: Isle): Set<string> {
 
 /** The island after something was done to it, with the names nobody on it wears any more put with the gone. */
 export function parted(was: Isle, now: Isle): Isle {
-  if (was.areas === now.areas && was.crates === now.crates) return now
+  if (was.areas === now.areas && was.crates === now.crates && was.lost === now.lost) return now
   const here = new Set(living(now)), left = living(was).filter((n) => !here.has(n))
   return left.length ? { ...now, gone: [...(now.gone ?? []).filter((n) => !left.includes(n)), ...left].slice(-REST.most) } : now
 }

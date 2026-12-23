@@ -5,7 +5,7 @@
  */
 import type { Goal, Journey, RoadSpec } from '../../contract/journey.ts'
 import type { Tick } from '../../contract/ids.ts'
-import type { PackSpecies, SpeciesId } from '../../contract/park.ts'
+import type { PackSpecies, ParkStray, SpeciesId } from '../../contract/park.ts'
 import { AREAS, HEART, TOWN, areaSpec, type HeartId } from '../data/areas.ts'
 import { JOURNEY } from '../data/journey.ts'
 import { attentionOf } from '../frontback/attention.ts'
@@ -13,6 +13,7 @@ import { chairIn } from '../areas/bigOne.ts'
 import { kinOf } from '../areas/bred.ts'
 import type { Area, Isle } from '../areas/state.ts'
 import type { Vec2 } from '../geom/vec2.ts'
+import { penId } from '../ids.ts'
 
 /** How much of the player is in an area (JOURNEY.cares). */
 export function caredFor(isle: Pick<Isle, 'bred'>, a: Area): number {
@@ -71,8 +72,17 @@ export function huntersOnIsle(isle: Pick<Isle, 'areas'>): readonly PackSpecies[]
   return own.length > 0 ? own : ['velociraptor']
 }
 
+/** Those that got away by day, each on one of the night's roads, of which there are as many as areas. */
+export function straysOn(isle: Pick<Isle, 'lost' | 'day'>, j: Journey): readonly ParkStray[] {
+  const road = j.seen.length - 1
+  return (isle.lost ?? []).filter((_, i) => i % j.areas.length === road).map(({ key, animal: { species, name, coat, genes }, day, tries }): ParkStray =>
+    ({ pen: penId(AWAY_PEN + key), here: false, name, species, ...(coat ? { coat } : {}), ...(genes ? { genes } : {}), days: isle.day - day, tries }))
+}
+/** A number no pen has, for one whose pen is on no road. */
+const AWAY_PEN = 900
+
 /** The road out of the area he is in, to every place he can still go. */
-export function roadFrom(isle: Pick<Isle, 'seed' | 'areas'>, j: Journey): RoadSpec {
+export function roadFrom(isle: Pick<Isle, 'seed' | 'areas' | 'lost' | 'day'>, j: Journey): RoadSpec {
   const from = j.seen.at(-1)!
-  return { seed: isle.seed * 16 + j.seen.length, from, to: goalsOf(j), late: lateness(j), hunters: huntersOnIsle(isle) }
+  return { seed: isle.seed * 16 + j.seen.length, from, to: goalsOf(j), late: lateness(j), hunters: huntersOnIsle(isle), strays: straysOn(isle, j) }
 }

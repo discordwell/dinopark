@@ -38,12 +38,16 @@ export interface Ride {
   readonly same: string
 }
 
+/** $M a day to run: a line with its cabins, a coaster with its trains. */
+export const lineUpkeepM = (cabins: number): number => LINE_DRAW.upkeepM + LINE_DRAW.cabinUpkeepM * cabins
+export const coasterUpkeepM = (trains: number): number => COASTER_DRAW.upkeepM + COASTER_DRAW.trainUpkeepM * trains
+
 const lines = new WeakMap<FbLine, Ride>(), coasters = new WeakMap<FbCoaster, Ride>()
 function ofLine(l: FbLine): Ride {
   let r = lines.get(l)
   if (!r) lines.set(l, (r = {
     id: l.id, name: l.name, kind: 'line', open: l.open === true, ring: l.ring, seats: LINE_CABINS.seats[l.cabin], cars: l.cabins, standTicks: LINE_CABINS.standTicks, patience: LINE_CARRIES.patience, lineFor: LINE_CARRIES.lineFor, stops: l.posts.flatMap((p, post) => (p.what === 'station' ? [{ post, door: p.door }] : [])),
-    upkeepM: LINE_DRAW.upkeepM + LINE_DRAW.cabinUpkeepM * l.cabins, at: (park, k, clock) => cabinAt(roundFor(park, l), l, k, clock), same: `${JSON.stringify(l.posts)}:${l.cabins}`,
+    upkeepM: lineUpkeepM(l.cabins), at: (park, k, clock) => cabinAt(roundFor(park, l), l, k, clock), same: `${JSON.stringify(l.posts)}:${l.cabins}`,
   }))
   return r
 }
@@ -51,7 +55,7 @@ function ofCoaster(c: FbCoaster): Ride {
   let r = coasters.get(c)
   if (!r) coasters.set(c, (r = {
     id: c.id, name: c.name, kind: 'coaster', open: c.open !== undefined, ring: true, seats: COASTER_RUN.people, cars: c.trains, standTicks: COASTER_RUN.standTicks, patience: Math.round((roundOf(runFor(c)!) / c.trains) * COASTER_RUN.patience), lineFor: COASTER_RUN.lineFor, lastOut: lastOut(runFor(c)!, c.trains), stops: [{ post: 0, door: c.station.door }],
-    upkeepM: COASTER_DRAW.upkeepM + COASTER_DRAW.trainUpkeepM * c.trains,
+    upkeepM: coasterUpkeepM(c.trains),
     at(_, k, clock) { const t = trainAt(runFor(c)!, c.trains, k, clock); return { stand: t.stands ? 0 : null, into: t.into, boards: t.boards, way: 1, turns: false } },
     same: `${JSON.stringify(c.track)}:${c.trains}`,
   }))

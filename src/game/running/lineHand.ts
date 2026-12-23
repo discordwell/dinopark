@@ -9,7 +9,7 @@ import { CABIN_KINDS, CABIN_ROUND, LINE, LINE_CABINS, LINE_DRAW, type CabinKind 
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
 import { cabinsFirst, cabinsMost, headM, lineById, postAt, readLine, ropeAt, ropeOf, type LineReading } from '../../core/frontback/line.ts'
 import type { Mark } from '../../core/frontback/rideSight.ts'
-import { linePrice, postCells, soldM, type LineSet } from '../../core/frontback/lineAct.ts'
+import { linePrice, postCells, soldM, stationNearest, type LineSet } from '../../core/frontback/lineAct.ts'
 import { xOf, yOf, type FbLine, type FbPark, type LinePost } from '../../core/frontback/park.ts'
 import { lineClock } from '../../core/running/clock.ts'
 import { NOTHING_HELD, aimAt, bringTo, crowdOf, drawnPriceM, lineDoes, lineSays, litFor, markSays, readDrawn, rideSentence, settingsFor, sightName, type Aim, type HandRow, type Hold, type LineDoes, type Setting } from '../../core/view/lineView.ts'
@@ -45,6 +45,9 @@ interface Draft extends Hold {
 }
 interface Drag { readonly line: number | null; readonly i: number; readonly fresh: boolean; readonly high: boolean; readonly posts: readonly LinePost[]; /** Its place among `posts`. */ readonly at: number; readonly settings: readonly Setting[]; /** Where the pointer was when this was worked out. */ readonly key: string }
 
+/** What stays drawn as the hand lets go: a line half drawn waits for him, one gone on with is as it stands, and one station by itself is no line and is gone (breeds-1: its chalk stood at a gate for the rest of the game). */
+export const leftDrawn = <D extends Draft>(draft: D, aside: D): D => (draft.of ? aside : draft.posts.length < 2 ? { ...draft, ...NOTHING_HELD, closed: null } : draft)
+
 export function createLineHand(host: OneRideHost): OneRideHand {
   const style = document.createElement('style')
   style.textContent = CSS
@@ -55,7 +58,7 @@ export function createLineHand(host: OneRideHost): OneRideHand {
   let draft: Draft = { ...NOTHING_HELD, closed: null }
   /** What was drawn before a standing line was gone on with: there again after. */
   let aside: Draft = draft
-  const leave = (): void => { inHand = false; if (draft.of) { draft = aside; aimKey = '' } }
+  const leave = (): void => { inHand = false; const next = leftDrawn(draft, aside); if (next !== draft) { draft = next; aimKey = '' } }
   let inHand = false
   let card: number | 'drawn' | null = null
   /** A line's card has just come up: the line is brought out from under it. */
@@ -100,10 +103,11 @@ export function createLineHand(host: OneRideHost): OneRideHand {
     const p = at()
     if (!inHand || !p || !host.pointer().plan) { aim = null; aimKey = ''; return null }
     const key = `${Math.floor(p.x * 2)},${Math.floor(p.y * 2)}:${draft.next}:${JSON.stringify(draft.posts)}`
-    if (key !== aimKey || parkOf !== host.park()) { aimKey = key; parkOf = host.park(); aim = aimAt(parkOf, draft, p) }
+    if (key !== aimKey || parkOf !== host.park()) { aimKey = key; parkOf = host.park(); aimedAt = p; aim = aimAt(parkOf, draft, p) }
     return aim
   }
   let parkOf: FbPark | null = null
+  let aimedAt: { x: number; y: number } | null = null
 
   /** The whole line bought, with what is in the purse; or kept drawn until there is enough. */
   const build = (): void => {
@@ -310,7 +314,7 @@ export function createLineHand(host: OneRideHost): OneRideHand {
     return {
       id: line ? line.id : 'drawn', name: line ? line.name : null, line, reading: r, per: host.per ?? 1, sentence: rideSentence(park, s, r), says: r.marks.map((m) => markSays(park, m)), riding: riding !== null, at: riding, told: riding === null && !inHand,
       before: since(key, r), crowd: crowdOf(r.thrill),
-      build: line || !draft.closed ? null : { priceM: drawnPriceM(park, s.posts, s.ring), paid: drawnPriceM(park, s.posts, s.ring) <= host.cashM() + 1e-9 },
+      build: line || !draft.closed ? null : { priceM: drawnPriceM(park, s.posts, s.ring), paid: drawnPriceM(park, s.posts, s.ring) <= host.cashM() + 1e-9, guests: does(park, s.posts, s.ring).guests },
       backM: park.lineBack && line && park.lineBack.id === line.id && (!line.open || backUntil > clock) ? park.lineBack.priceM : null,
       sellM: !line || (!line.open && park.lineBack?.id === line.id && park.lineBack.was === null) ? null : soldM(line), cabinsMost: line ? cabinsMost(line, r.long) : 0, cabinM: line && line.cabins >= cabinsFirst(r.long) ? LINE_CABINS.priceM : 0, kinds: kinds(), kindM: (k) => (line?.cabins ?? 0) * LINE_CABINS.kindM[k],
       theme: line?.open && theme ? { tag: theme, label: line.theme ? LINE_CARD.themed(SCENE_NAME[line.theme], themeBrings(park, line, line.theme)) : LINE_CARD.theme(line.named ? null : THEME_LINE[theme], SCENE_NAME[theme], themeBrings(park, line, theme)), on: line.theme !== undefined } : null,
@@ -452,7 +456,8 @@ export function createLineHand(host: OneRideHost): OneRideHand {
       const hold: Hold = aim?.fault && aim.station ? { ...draft, next: 'station' } : draft
       const lit = litFor(host.park(), hold)
       // A few squares left in a full park are lit brighter: they are what is looked for.
-      return lit.map((cell) => ({ cell, colour: '#fff8e0', opacity: lit.length < 60 ? 0.6 : 0.3 }))
+      const gold = aim?.fault && aim.station && !aim.onPath && aimedAt ? stationNearest(host.park(), aimedAt, draft.of?.id ?? -1, draft.posts) : null, on = new Set(gold ? postCells(gold.post) : [])
+      return lit.map((cell) => (on.has(cell) ? { cell, colour: '#ffb928', opacity: 0.9, through: true as const } : { cell, colour: '#fff8e0', opacity: lit.length < 60 ? 0.6 : 0.3 }))
     },
     frame(tick, seconds, half, mpp) {
       clock += seconds

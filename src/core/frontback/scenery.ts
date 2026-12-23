@@ -146,10 +146,10 @@ export const nearRail = (pen: FbPen, at: { readonly x: number; readonly z: numbe
   return dx * dx + dz * dz <= SCENERY_DOES.closeM * SCENERY_DOES.closeM
 }
 /** The furniture in a pen, in the order it was laid. */
-export const furnitureOf = (park: Pick<FbPark, 'decor' | 'kind' | 'owner' | 'pens'>, pen: number): readonly FbPiece[] =>
+export const furnitureOf = (park: Pick<FbPark, 'decor' | 'kind' | 'owner' | 'pens' | 'grounds'>, pen: number): readonly FbPiece[] =>
   park.decor?.filter((p) => SCENERY[p.kind].place === 'pen' && penAround(park, p.spot)?.id === pen) ?? []
 /** The kinds of furniture that bring a pen's animal to its rail. */
-export function closeKinds(park: Pick<FbPark, 'decor' | 'kind' | 'owner' | 'pens'>, pen: FbPen): readonly SceneryKind[] {
+export function closeKinds(park: Pick<FbPark, 'decor' | 'kind' | 'owner' | 'pens' | 'grounds'>, pen: FbPen): readonly SceneryKind[] {
   if (!park.decor?.length || penEnds(pen).front < 0) return []
   const near = furnitureOf(park, pen.id).filter((p) => nearRail(pen, middleOf(p)))
   return FURNITURE.filter((k) => near.some((p) => p.kind === k))

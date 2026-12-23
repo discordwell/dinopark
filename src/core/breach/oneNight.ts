@@ -28,6 +28,7 @@ import type { Spot } from '../geom/vec2.ts'
 import { heartOf, housesOf, layHouses } from './houses.ts'
 import { withWay } from './mapNight.ts'
 import { withFace } from './nightFace.ts'
+import { withStrays } from './strays.ts'
 import type { Laying } from '../../contract/journey.ts'
 import type { LaidWith } from '../save.ts'
 import { roadNight } from '../journey/road.ts'
@@ -67,7 +68,9 @@ export const landUnder = (act: BreachAct): LandLevel | undefined => laidOut(act,
 /** `built`: the builder's park the night was cut from, for the names and coats on the printed map. `heart`: what of a ready-built heart stands (null: a night without, for the tools and tests). `how`: as a leg of the journey (R339). */
 export function withOneNight(act: BreachAct, { built, heart = heartOf(act.level, act.park), how }: { readonly built?: MapSource | undefined; readonly heart?: ReturnType<typeof heartOf>; readonly how?: Laying | undefined } = {}): BreachAct {
   const { roomed, tall } = laidOut(act, heart, how)
-  const level: BreachLevel = { ...tall, ...prowlLevelOf(tall, act.park) }
+  // Those that got away by day are out in it too (R331), once the ground and the rounds of the rest are laid; on the journey they are on its roads (R343).
+  const walked: BreachLevel = { ...tall, ...prowlLevelOf(tall, act.park) }
+  const level = how === undefined ? withStrays(walked, act.park) : walked
   const actors = spawnActors(level)
   const fresh = { actors, attention: actors.map(() => IGNORING), headline: startHeadline(level) }
   const { breach: b } = roomed
