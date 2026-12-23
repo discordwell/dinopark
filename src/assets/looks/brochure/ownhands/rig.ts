@@ -191,15 +191,17 @@ export function createHands(press: Press): OwnHandsRig {
     mesh.quaternion.copy(w.turn)
   }
   /** A sleeve from its wrist toward the elbow, out of the frame below on its side. */
-  const dress = (mesh: Object3D, w: Wrist, side: 1 | -1, bent = 0): void => {
+  const dress = (mesh: Object3D, w: Wrist, side: 1 | -1, bent = 0, out = 0): void => {
     const back = v(0, -1, 0).applyQuaternion(w.turn)
-    const shoulder = v(side * 0.3, -0.5, 0.12).sub(w.at)
+    // Gone out to something (`out`), the arm comes up from lower and farther to its side, so that it leaves the frame by its foot soon and does not lie
+    // across the picture like a pipe (two-3, 1028, 1144, 1380).
+    const shoulder = v(side * (0.3 + 0.12 * out), -0.5 - 0.42 * out, 0.12 - 0.12 * out).sub(w.at)
     const metres = shoulder.length()
     const elbow = shoulder.normalize()
     // Mostly on in the line of the hand, for a wrist only bends so far (`bent`: as far as it goes). Reached out past a bent arm's length
     // (a hatch's wheel, the all-clear's), the arm is straight and goes to the shoulder, all the way: its cut end is never in the frame.
-    const out = smooth((metres - 0.52) / 0.2)
-    const dir = back.multiplyScalar((0.62 - 0.42 * bent) * (1 - out)).add(elbow.multiplyScalar(0.75 + 0.2 * bent)).normalize()
+    const straight = smooth((metres - 0.52) / 0.2)
+    const dir = back.multiplyScalar((0.62 - 0.42 * bent) * (1 - straight)).add(elbow.multiplyScalar(0.75 + 0.2 * bent)).normalize()
     mesh.position.copy(w.at).addScaledVector(dir, -0.006)
     mesh.quaternion.setFromUnitVectors(v(0, 1, 0), dir)
     mesh.scale.y = Math.max(1, (metres + 0.05) / SLEEVE)
@@ -395,7 +397,7 @@ export function createHands(press: Press): OwnHandsRig {
       if (seen) {
         left.write(now.pose)
         place(left.mesh, now)
-        dress(cuffs[1], now, -1)
+        dress(cuffs[1], now, -1, 0, h.reach === null ? 0 : clamp(h.reach.share))
       }
 
       // ---- the small things: in the palm, between the fingers, falling

@@ -168,8 +168,10 @@ export interface MapNight {
    * first objective turned first. Absent: not yet.
    */
   readonly lockdown?: { readonly tick: Tick; readonly at: 'airfield' | 'town' }
-  /** The tick the last job was pulled and the gate began to open; open from MAP_LIE.gateOpenSeconds after it. */
+  /** The tick the last job was pulled and the gate began to open; open from MAP_LIE.gateOpenSeconds after it. R335, on the one night: the tick its leaves began to part, as you came to it. */
   readonly gateOpens?: Tick
+  /** R335, the one night: the tick the last all-clear drew its bolts; it stands shut until you come (TOWN_GATE.comes). */
+  readonly gateUnlocked?: Tick
   /**
    * 08 section 2.4: "You can also click to show points of interest": a click (the fire key) with the map up shows or
    * hides the racks with rounds. Kept down and up. Absent: hidden.
@@ -276,7 +278,7 @@ export interface WayView {
    */
   /** R339: through a gate on the journey, `to` where, its leaves coming together behind you, `open` 1 in the piers to 0. Absent: no. */
   readonly shutting?: { readonly to: Goal | 'road'; readonly open: number }
-  readonly leaving?: { readonly seconds: number; readonly open: number; readonly give: number; readonly dark: boolean }
+  readonly leaving?: { readonly seconds: number; readonly open: number; readonly give: number; readonly dark: boolean; /** R335: his look stays the mouse's; and how far the picture has gone to black, 0 to 1. */ readonly free?: true; readonly fade?: number }
   /**
    * R194 (ruling A): each place's name where it stands (WayLevel.signs): the airfield's sign on its apron, on two posts
    * PLACE_SIGNS.postsApart apart (their colliders are the rules'), its face to the way you come (`facing`, a yaw); the
@@ -339,6 +341,8 @@ export interface GateLeave {
   readonly from: { readonly at: Vec2; readonly yaw: number; readonly pitch: number; readonly pace: number }
   /** What was after you as you passed, which hits the shut leaves: the big one, or an animal of a pack. Absent: nothing was. */
   readonly after?: 'headline' | ActorId
+  /** R335, the one night: his feet and his eyes stay his own (GATE_LEAVE.free). Absent: he is walked out and turned round. */
+  readonly free?: true
 }
 
 // ---------------------------------------------------------------- events (for sound)
@@ -363,6 +367,8 @@ export type WayEvent =
   | { readonly kind: 'lockdown'; readonly at: 'airfield' | 'town' }
   /** The last job is pulled: the town's gate starts to open, far off at `at`. */
   | { readonly kind: 'gateOpens'; readonly at: Vec2 }
+  /** R335: the last all-clear has drawn the town's gate's bolts, far off; it opens as you come to it (`gateOpens`). */
+  | { readonly kind: 'gateUnlocks'; readonly at: Vec2 }
   /** R222: you are out through the town's gate and the night is closing (GateLeave). */
   | { readonly kind: 'gatePassed'; readonly at: Vec2 }
   /** R222: its leaves start to slide shut behind you, and meet. */

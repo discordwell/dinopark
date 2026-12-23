@@ -1464,6 +1464,24 @@ function stoop(s: Strike, way: 'down' | 'up'): void {
   breathe({ ...s, t: s.t + v.breathAt }, way === 'up', v.breathSeconds, v.breath, formants, formantQ)
 }
 
+/** You come down off an edge: two boots, the dirt under them, and your breath (VOICES.stoop.land). */
+function land(s: Strike): void {
+  const v = VOICES.stoop.land
+  v.bootHz.forEach((hz, i) => {
+    const t = s.t + i * v.apart
+    const boot = osc(s, 'sine', hz, t, 0.22)
+    boot.frequency.setValueAtTime(hz, t)
+    boot.frequency.exponentialRampToValueAtTime(v.bootToHz, t + 0.2)
+    const e = envelope(s.ctx)
+    strike(e.gain, t, v.boot * (1 - 0.25 * i), 0.004, 0.18)
+    boot.connect(e).connect(s.out)
+    const d = envelope(s.ctx)
+    strike(d.gain, t, v.dirt * (1 - 0.3 * i), 0.003, v.dirtSeconds)
+    noise(s, t, v.dirtSeconds * 1.5).connect(filter(s.ctx, 'lowpass', v.dirtHz, 0.6)).connect(d).connect(s.out)
+  })
+  breathe({ ...s, t: s.t + v.breathAt }, false, v.breathSeconds, v.breath, VOICES.stoop.formants, VOICES.stoop.formantQ)
+}
+
 /** Sound eleven: one beat of your heart (HURT.heart), `peak` of its loudest: the lub, and the softer dub after it. */
 export function heartbeat(s: Strike, peak: number): void {
   const v = HURT.heart
@@ -2021,6 +2039,7 @@ export const VOICE: Readonly<Record<SoundName, Voice>> = {
   'step.crouch': (s) => stepOn(s, 'grass', 'crouch'),
   'step.down': (s) => stoop(into(s, VOICES.stoop.level), 'down'),
   'step.up': (s) => stoop(into(s, VOICES.stoop.level), 'up'),
+  'step.land': (s) => land(into(s, VOICES.stoop.level)),
   'animal.roar': roar,
   'animal.call': (s, kind) => callOf(s, kind ?? 'velociraptor'),
   'animal.hurt': (s, kind) => hurt(into(s, VOICES.hurt.level), kind),

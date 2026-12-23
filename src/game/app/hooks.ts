@@ -222,7 +222,7 @@ export function betweenTicks(view: ScreenView | null, then: PlayerState | null, 
   const at = { ...camera.at, x: camera.at.x - moved('x'), z: camera.at.z - moved('z') }
   const walked = back(then?.walkedMetres ?? 0, camera.walked)
   // R222: out through the town's gate the rules turn your look (GateLeave), not the mouse: it goes between ticks as the walk does.
-  if (view.view.way?.leaving !== undefined) {
+  if (view.view.way?.leaving !== undefined && view.view.way.leaving.free !== true) {
     const turn = then && now ? Math.atan2(Math.sin(now.yaw - then.yaw), Math.cos(now.yaw - then.yaw)) * lag : 0
     return { ...view, view: { ...view.view, camera: { ...camera, at, walked, yaw: camera.yaw - turn, pitch: back(then?.pitch ?? 0, camera.pitch) } } }
   }

@@ -16,7 +16,7 @@ import { HOSTILE } from '../../testing/attention.ts'
 import { buildPark, PLANS, riskOf } from '../../testing/parks.ts'
 import { IGNORING } from './animals/step.ts'
 import { spawnActors } from './animals/spawn.ts'
-import { spineOf } from './shot.ts'
+import { bodyMeets, spineOf } from './shot.ts'
 
 const park = buildPark(PLANS.THRILL_SEEKER)
 const risk = riskOf(PLANS.THRILL_SEEKER)
@@ -144,5 +144,21 @@ describe('R135 (2): a person’s quarter second is allowed for', () => {
 
   it('where it stood half a second before the press is not where it is: a miss', () => {
     expect(crossing(20, 4.4, 2 * AMMO.trailSeconds)).toBe(false)
+  })
+})
+
+// two-2 (1229, 1231): two rounds at arm's length "with the sights on its head" passed a raptor side-on; two-4 (2594): one fired "a good way beside it" killed
+// one that faced him.
+describe('on the one night a round meets the body as long as it is drawn', () => {
+  const eye = { ...corridorBreachState(level).player, at: { x: 0, z: 0 }, yaw: 0, pitch: 0 }
+  const raptor = (at: { x: number; z: number }, facing: number): Actor => ({ ...spawnActors(level)[0]!, kind: 'velociraptor', at, facing, mode: 'prowl' })
+  const aimed = (a: Actor, x: number, y: number, z: number): number | null => bodyMeets({ ...eye, yaw: Math.atan2(-x, -z), pitch: Math.atan2(y - PLAYER.eyeHeight, Math.hypot(x, z)) }, a, a.at, 30)
+  it('its head is hit where it is, side-on at arm\'s length and across the yard', () => {
+    // Facing +X (yaw -90): its head is 1.2 m that way.
+    for (const metres of [1.6, 8]) expect(aimed(raptor({ x: 0, z: -metres }, -Math.PI / 2), 1.2, 1.18, -metres), `${metres} m`).not.toBeNull()
+  })
+  it('its trunk is hit from any side, and beside one that faces you there is nothing', () => {
+    for (const facing of [0, 1, 2, 3, 4, 5]) expect(aimed(raptor({ x: 0, z: -8 }, facing), 0, 0.9, -8)).not.toBeNull()
+    expect(aimed(raptor({ x: 0, z: -8 }, Math.PI), 0.65, 0.9, -8)).toBeNull()
   })
 })

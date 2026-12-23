@@ -177,7 +177,8 @@ export function landFrame(level: BreachLevel, b: BreachState, flat: FirstPersonV
     if (e.asset === 'prop.lamp' && !e.key.startsWith('lamp:station:')) return []
     // The jobs' boxes the land took away stand nowhere.
     if (/^(relay|beacon):/.test(e.key) && level.relays[Number(e.key.split(':')[1])]?.lamps.length === 0) return []
-    return [{ ...e, at: up(e.at, here(e.at)) }]
+    // R335: the big one goes over bridges.
+    return [{ ...e, at: up(e.at, e.key === 'headline' ? (b.headline.feet ?? here(e.at)) : here(e.at)) }]
   })
   const lamps: LampView[] = [
     ...flat.lamps.filter((l) => !WALK_LAMPS.test(l.key)),

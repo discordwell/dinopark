@@ -74,7 +74,7 @@ const moved = <T extends object>(of: T, keys: readonly (keyof T)[], by: number):
 /** What he knows and holds of the map's night, on the next leg: no ring of the last one, no gate, no wreck in view. */
 function nightCarried(n: MapNight, fresh: MapNight, by: number, level: BreachLevel): MapNight {
   const { road, way } = level, town = road?.ends.some((e) => e.to === 'town') === true, now = tickOf(0)
-  const { gateFound: _f, gateOpens: _o, wreckInViewSince: _w, gateInViewSince: _g, lockdown, ...rest } = n
+  const { gateFound: _f, gateOpens: _o, gateUnlocked: _u, wreckInViewSince: _w, gateInViewSince: _g, lockdown, ...rest } = n
   const kept = moved(rest, ['wrecksFound', 'radioAt', 'readAt', 'lessonAt', 'armedAt', 'asksAgainAt'], by)
   return {
     ...kept, bearings: fresh.bearings, newAt: now,
@@ -83,7 +83,8 @@ function nightCarried(n: MapNight, fresh: MapNight, by: number, level: BreachLev
     wrecksFound: kept.wrecksFound ?? tickOf(-1), gateFound: tickOf(-1),
     // What holds the gates he has known since the landing; it is not said again.
     lockdown: { at: lockdown?.at ?? 'town', tick: tickOf((lockdown?.tick ?? by - 3000) - by) },
-    ...(town ? { gateOpens: tickOf(-Math.ceil(MAP_LIE.gateOpenSeconds * TICK_HZ) - 1) } : {}),
+    // R335: the town's opens as he comes up to it.
+    ...(town ? { gateUnlocked: tickOf(-1) } : {}),
   }
 }
 
@@ -95,7 +96,7 @@ export function stepInto(last: BreachAct, fresh: BreachAct): BreachAct {
   // On a road he comes out of its first gate; into an area, in at its own.
   const inAt = road === undefined ? { at: gate.at, yaw: gate.yaw } : road.ends[0]!
   const at = add(inAt.at, scale(forward(inAt.yaw), LEG_GATE.inMetres))
-  const { fireHeld: _h, stoppedMetres: _s, feet: _f, fell: _l, up: _u, stoop: _p, ...body } = was.player
+  const { fireHeld: _h, stoppedMetres: _s, feet: _f, fell: _l, landed: _d, up: _u, stoop: _p, ...body } = was.player
   const player = { ...body, at, yaw: inAt.yaw, pitch: 0, stance: 'walk' as const, underground: null, inside: null, cooldown: 0 }
   const { armed, rounds, withYou, dead, reloads, grabSeen, longerWindow, lostNights, hurt, hurtTold, flares, hands, mapNight, rooms } = was
   const told = rooms?.first ?? last.journey!.told

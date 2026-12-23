@@ -8,6 +8,8 @@
  * clicks) where the map shows them.
  * Fights, racks and the rest are the bot's own (breachBot.ts); only its sense of place is the map's.
  */
+import { fromGateFrame } from '../breach/gateLeave.ts'
+import { TOWN_GATE } from '../data/mapNight.ts'
 import { usableOf } from '../breach/usable.ts'
 import type { BreachState, FirstPersonInput } from '../../contract/breach.ts'
 import { IDLE_INPUT } from '../../contract/breach.ts'
@@ -94,7 +96,12 @@ export function wayGoal(level: BreachLevel, b: BreachState, mind: WayMind | unde
   // R339: on a road, the end of the arm it was told to take, or the first; and through its gate.
   const end = level.road?.ends.find((e) => e.to !== null)
   if (end !== undefined && end.to !== 'town') return { at: { x: end.at.x - forward(end.yaw).x * 3, z: end.at.z - forward(end.yaw).z * 3 }, cell: cellOfWorld(end.at, level.cellWorldMetres)!, why: 'gate' }
-  if (night.gateOpens !== undefined) return { at: way.town.at, cell: way.town.cell, why: 'gate' }
+  if (night.gateOpens !== undefined) {
+    // R335: out is over its line, not before it.
+    const over = b.hands !== undefined && distance(from, way.town.at) < 5 ? fromGateFrame(way, 0, TOWN_GATE.comes.line - 0.15) : way.town.at
+    return { at: over, cell: way.town.cell, why: 'gate' }
+  }
+  if (night.gateUnlocked !== undefined) return { at: way.town.at, cell: way.town.cell, why: 'gate' }
   if (night.lockdown !== undefined) {
     let best: { goal: WayGoal; cost: number } | null = null
     for (const r of night.rings) {

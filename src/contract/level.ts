@@ -28,6 +28,8 @@ import type { RoadLevel } from './journey.ts'
  */
 export type Cause =
   | { readonly kind: 'headline' }
+  /** R334: the raptor that dropped into the command center. */
+  | { readonly kind: 'opening' }
   /** Loose by fence tier or on a tie (r68). */
   | { readonly kind: 'fence'; readonly pen: PenId }
   /** Loose because it was stunned in operations (r72). */

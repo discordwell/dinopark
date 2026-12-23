@@ -552,6 +552,11 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
           // Sound nine: the opening's raptor in your frame, its second before it may catch you (R139).
           coming ??= createComing(ctx, theirs, echoOf('animals'), rng)
           started.push(...coming.update(scene.kind === 'room' ? scene.animals.filter((a) => a.coming !== undefined) : [], listener, now))
+          // R334: the set on the desk asks for the man just taken, whatever stands over it, and what you say when it is over.
+          if (scene.kind === 'room' && scene.speaks) {
+            void speech.prepare()
+            for (const l of speech.update(false, now, until)) started.push({ ...heldAtYou(`voice.say:${l.line}`, 1), at: l.at })
+          }
           break
         case 'night': {
           const tuning = tuningOf(scene)

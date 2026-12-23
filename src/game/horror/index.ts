@@ -475,7 +475,7 @@ export const makeHorror: MakeHorror = (stage) => {
     h.grown = h.last < 0 ? size : h.grown + (size - h.grown) * (1 - Math.exp(-dt * 6))
     frame.scale.copy(r.scale).multiplyScalar(h.grown)
     if (e.key === 'opening:raptor' && desk) {
-      const waits = view?.opening?.beat === 'dome' && e.clip !== 'run'
+      const waits = view?.opening?.perched ?? (view?.opening?.beat === 'dome' && e.clip !== 'run')
       h.perch = Math.min(1, Math.max(0, h.perch + (waits ? (h.last < 0 ? 1 : dt / 0.2) : -dt / 0.28)))
       const k = h.perch * h.perch * (3 - 2 * h.perch)
       const [s, c] = [Math.sin(desk.facing), Math.cos(desk.facing)]
