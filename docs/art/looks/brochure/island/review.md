@@ -1,6 +1,6 @@
 # The island by day
 
-[Proof page](../../../../../look-island.html) · [Screen handoff and sizes](../../brochure.md#the-island) · [First costs](first.csv) · [Final costs](final.csv)
+[Screen handoff and sizes](../../brochure.md#the-island) · [First costs](first.csv) · [Final costs](final.csv)
 
 I photographed the two maps first in the game's dimetric camera. Use **Pair** on any of the 26 views, then click a photograph to see its 1280 × 800 pixels. **Both maps** compares [arrival](arrival-final.png) and [twelve zones](settled-final.png). **Live** opens the moving study. The printed map is seed 2 from the rules lane. The staged numbers show the space needed by the screen. They do not predict a playthrough.
 
@@ -26,7 +26,7 @@ Compare wild and built [grass](grass-final.png) / [Tours](grass-built-final.png)
 
 ## Repeating the measurement
 
-Run `node src/lookspage/island/shots.ts test` for a fresh sequential set under `shots/island`. Append a view key such as `settled` for one frame. The first photographs come from commit `86fa7eb5`. The current art produces the second pass.
+Its page is gone (2026-12-23); `node src/lookspage/island/shots.ts test` made a fresh sequential set under `shots/island`. Append a view key such as `settled` for one frame. The first photographs come from commit `86fa7eb5`. The current art produces the second pass.
 
 The [first settled frame](settled-first.png) cost 194,841 triangles in 125 calls. The [revised frame](settled-final.png) costs **229,124 in 131** including both stencil passes, three zones of each setting, three resorts, seven pens, three tracks, herd marks and visitors. All twelve signs and chips are SVG overlays. Arrival costs **178,151 in 58**. A single mesh per ground, two instanced batches and lighter far animals and exhibits leave room under 420,000 triangles and 313 calls. Check again for larger populations.
 

@@ -9,16 +9,9 @@
  */
 import type { SpeciesId } from '../../contract/park.ts'
 
-/**
- * The island rules' edition: bump it when a rule's code (not a number here) changes what a saved island plays, so a
- * save made under the old rules is refused (src/core/island/save.ts; the stamp also covers every table here).
- */
-export const ISLAND_RULES_EDITION = 3
-
 /** The plant-eaters a zone's herd can be, and the meat-eaters its pack can be (07 rule 4: one herd and one pack a zone). */
 export type PreyKind = 'gallimimus' | 'stegosaurus' | 'triceratops' | 'diplodocus'
 export type HunterKind = 'velociraptor' | 'dilophosaurus' | 'tyrannosaurus'
-export const PREY_KINDS: readonly PreyKind[] = ['gallimimus', 'stegosaurus', 'triceratops', 'diplodocus']
 export const HUNTER_KINDS: readonly HunterKind[] = ['velociraptor', 'dilophosaurus', 'tyrannosaurus']
 export const isHunterKind = (k: SpeciesId): k is HunterKind => (HUNTER_KINDS as readonly SpeciesId[]).includes(k)
 
@@ -26,7 +19,6 @@ export type IslandTerrain = 'grass' | 'forest' | 'scrub' | 'beach' | 'high'
 /** A zone's setting (07 rule 4). [owner] "completely locked down, vehicle tours only, free to roam, free to hunt" */
 export type Setting = 'locked' | 'tours' | 'roam' | 'hunt'
 export const SETTINGS: readonly Setting[] = ['locked', 'tours', 'roam', 'hunt']
-export type OpenSetting = Exclude<Setting, 'locked'>
 
 /** 07 rules 1 and 2, and section 4: the grid, the town, the landing. */
 export const ISLAND_MAP = {
@@ -179,9 +171,6 @@ export const ANIMAL_BAR: readonly { readonly kind: PreyKind | HunterKind; readon
   { kind: 'tyrannosaurus', heads: 1 },
 ]
 
-/** The animals a hunt zone's card can tick "Can be hunted" one at a time (07 rule 13, section 8: the hunter's singles, and the large plant-eaters). [owner] "can toggle individual dinos on/off" */
-export const SINGLE_KINDS: readonly SpeciesId[] = ['dilophosaurus', 'stegosaurus', 'triceratops', 'diplodocus', 'tyrannosaurus']
-
 /**
  * The sign (07 section 6): heads in rows, at most `rows` rows of `perRow`, then "+N". [rows 07's; perRow art's: its sign
  * draws heads in sixes (core sixteen, the island lane's ask; it was 12, a guess nothing else read)]
@@ -244,7 +233,6 @@ export interface IslandReadings {
   readonly signFields: '07' | 'sim'
   readonly armouryRex: '07' | 'sim'
 }
-export const READINGS_07: IslandReadings = { pens: '07', guestEscape: '07', stakeView: '07', signFields: '07', armouryRex: '07' }
 export const READINGS_SIM: IslandReadings = { pens: 'sim', guestEscape: 'sim', stakeView: 'sim', signFields: 'sim', armouryRex: 'sim' }
 /** The reading every island plays (R158, 2026-12-19: "the rules play the simulation's reading"). Undo: READINGS_07. */
 export const ISLAND_READINGS: IslandReadings = READINGS_SIM
@@ -356,12 +344,6 @@ export const ISLAND_ICE = { afterLetter: 3, safariHeads: 6, safariMonths: 3, par
 export const ISLAND_MAMMOTHS = { landMonths: 6, heads: 7, draw: 6 } as const
 
 /**
- * 07 section 9, the morning as built (R136): a pen broken in the night draws nothing (its stars are none) until it is
- * mended, at the end of the `months`-th month after the morning (the island has no keeper's turn of a day). [guess]
- */
-export const ISLAND_MEND = { months: 1 } as const
-
-/**
  * 07 rule 1: what stands when the player lands: the first zone ours, the airstrip, the control room and a resort, paid
  * from the zoo's money (07 section 18, decision 1). [guess, E's]
  */
@@ -374,9 +356,6 @@ export const LANDING = { resorts: 1 } as const
  * most-looked-at zone a unit, and its biggest show a unit. (07 section 18, decision 10)
  */
 export const ISLAND_ATTENTION = { crateStar: 0.7, zooPoint: 1, act: 1, view: 1, lastClickedTie: 0.5 } as const
-
-/** 07 rule 11: the move. [owner] "You are forced to move once the regulatory clock runs out." (theMove.ts holds the clock) */
-export const DAYS_A_MONTH_AT_THE_ZOO = 1
 
 /** 07 rules 16 and 17, for the night (step 2 of 07's build order). [guess] */
 export const ISLAND_NIGHT = {

@@ -259,5 +259,3 @@ export function islandNight(island: Island): IslandNight {
   return { block: w, zones, park, state, placed, left, leader, leaderPen, pens }
 }
 
-/** What `generateBreachLevel` takes, before the cut supplies what the night cannot do without (src/core/testing/cut.ts). */
-export const nightParkOf = (island: Island): ParkState => islandNight(island).state

@@ -5,7 +5,7 @@
  * hunt zone with room, then the restaurant, then sold); the hunter's single shot; guests fill the beds by each zone's
  * rating; upkeep and the breakout bill; attention by view; the letter; the hunter; the Ice Age; the last letter's bell.
  */
-import { BEDS, BUILD, FEES, HUNT, HUNTER, ISLAND_ATTENTION, ISLAND_BRIDGE, ISLAND_ICE, ISLAND_LIGHTS, ISLAND_MAMMOTHS, KEEP, LETTERS, PREY, SIGHTSEERS, ZONE_UPKEEP_M, drawOfKind, eggOfKind, isLargeKind, killOfKind } from '../data/island.ts'
+import { BEDS, BUILD, FEES, HUNT, HUNTER, ISLAND_ATTENTION, ISLAND_BRIDGE, ISLAND_ICE, ISLAND_MAMMOTHS, KEEP, LETTERS, PREY, SIGHTSEERS, ZONE_UPKEEP_M, drawOfKind, eggOfKind, isLargeKind, killOfKind } from '../data/island.ts'
 import { drawOf, isSmallZoo, ridden } from './guests.ts'
 import { herdStep, keepOf, redOf } from './herd.ts'
 import { billOf, hasLooseHunters, ratingOf } from './rating.ts'
@@ -27,22 +27,6 @@ const median = (xs: readonly number[]): number => {
 export function iceMore(island: Island): number {
   const hz = oursOf(island).filter(hasLooseHunters)
   return hz.length ? Math.min(ISLAND_ICE.moreMost, Math.round(median(hz.map((z) => ratingOf(island, z))) / ISLAND_ICE.ratingStep)) : 0
-}
-
-/**
- * 07 section 7, "the assistant's next idea when a letter stalls": the open letter's count has not risen over the last
- * ISLAND_LIGHTS.stallFlatMonths month's ends and is short of its ask, while the beds and the seats are not what holds
- * it (the last month's guests wanted fewer than both): more to see is what would raise it.
- */
-export function letterStalled(island: Pick<Island, 'letters' | 'history' | 'zones' | 'runway'>): boolean {
-  const L = LETTERS[island.letters.open]
-  const h = island.history
-  const k = ISLAND_LIGHTS.stallFlatMonths
-  if (!L || h.length < k) return false
-  const last = h[h.length - 1]!
-  const beds = oursOf(island).reduce((s, z) => s + z.buildings.resorts, 0) * BEDS.resort
-  const seats = island.runway ? BEDS.runwaySeats : BEDS.airstripSeats
-  return last.filled < L.ask && last.filled <= h[h.length - k]!.filled && last.wanted < Math.min(beds, seats)
 }
 
 /** Rule 9 and the Ice Age's floor: the last letter's bell has rung (its date, and its bridge's two months once taken or due). */
