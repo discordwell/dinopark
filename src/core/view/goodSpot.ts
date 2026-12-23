@@ -1,0 +1,47 @@
+/**
+ * Where an animal in hand would do best now: its food brought, a clear view, most guests for the money. The plan marks it in
+ * gold, and what it costs is said, so that nobody hunts for it (zoo-1: "about twenty places" for a dilophosaurus, days 5 to 7).
+ */
+import type { SpeciesId } from '../../contract/park.ts'
+import { act, type Action } from '../frontback/actions.ts'
+import { reading } from '../frontback/hand.ts'
+import type { FbPark, Turn } from '../frontback/park.ts'
+import { penOptions } from '../frontback/players.ts'
+import { STAR_ROUND } from '../frontback/rules.ts'
+import { drawsOf } from '../running/sights.ts'
+import { richOf } from './bestTurn.ts'
+
+export interface GoodSpot {
+  readonly corner: number
+  readonly turn: Turn
+  /** $M with the way to it; the purse may hold less. */
+  readonly priceM: number
+  /** Keepers bring its food there, or none are needed yet. */
+  readonly fed: boolean
+  readonly clear: boolean
+}
+
+/** Places tried. */
+const TRIES = 40
+
+const kept = new WeakMap<FbPark, Map<SpeciesId, GoodSpot | null>>()
+/** The best place for a new one of this kind, whatever the purse holds; null where it fits nowhere. */
+export function goodSpot(park: FbPark, species: SpeciesId): GoodSpot | null {
+  const rich = richOf(park)
+  let of = kept.get(rich)
+  if (!of) kept.set(rich, (of = new Map()))
+  const was = of.get(species)
+  if (was !== undefined) return was
+  const now = drawsOf(rich)
+  let top: GoodSpot | null = null, best = -Infinity
+  for (const a of penOptions(rich, [species], () => 'wire', TRIES, false, false) as Extract<Action, { type: 'pen' }>[]) {
+    const out = act(rich, a)
+    if (!out.ok) continue
+    const mine = reading(out.park).pens.find((p) => p.pen.id === rich.nextId)!
+    const fed = rich.round < STAR_ROUND.kept || mine.kept, clear = rich.round < STAR_ROUND.unspoilt || !mine.spoiledBy.length
+    const worth = (fed ? 1e6 : 0) + (clear ? 1e5 : 0) + (1000 * (drawsOf(out.park) - now)) / Math.max(out.priceM, 1)
+    if (worth > best) { best = worth; top = { corner: a.corner, turn: a.turn, priceM: out.priceM, fed, clear } }
+  }
+  of.set(species, top)
+  return top
+}

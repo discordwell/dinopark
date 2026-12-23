@@ -8,7 +8,7 @@ import { cornerAt, fitCorners, heldAction, heldCorner, sideOfHeld, towersOpened,
 
 let last: { readonly of: FbPark; readonly rich: FbPark } | null = null
 /** The park with money for anything: a place is as good when the purse is short. One value for as long as what stands is the same, so that what is worked out of it is kept. */
-function richOf(park: FbPark): FbPark {
+export function richOf(park: FbPark): FbPark {
   if (last && last.of.kind === park.kind && last.of.pens === park.pens && last.of.round === park.round && last.of.bought === park.bought && last.of.sale === park.sale) return last.rich
   last = { of: park, rich: { ...park, cashM: 1e6 } }
   return last.rich

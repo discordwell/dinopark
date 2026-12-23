@@ -5,11 +5,11 @@
  * src/core/view/lineView.ts reads and decides nothing.
  */
 import { lineInk } from '../../assets/looks/brochure/gondola/index.ts'
-import { LINE_INKS, LINE_TUNES, type CabinKind } from '../../core/data/gondola.ts'
+import { LINE_INKS, LINE_NAME_MAX, LINE_TUNES, type CabinKind } from '../../core/data/gondola.ts'
 import type { LineReading, Mark } from '../../core/frontback/line.ts'
 import type { FbLine } from '../../core/frontback/park.ts'
 import { CABIN_NAME, LINE_CARD, TUNE_NAME, fareSum } from '../../core/view/lineWords.ts'
-import { createPanel, esc, money } from '../builder/panels.ts'
+import { createPanel, esc, marksWhole, money } from '../builder/panels.ts'
 
 const CSS = `
 .run-line{left:8px;width:300px;padding:0;overflow:hidden;isolation:isolate;background:none!important}
@@ -58,6 +58,9 @@ const CSS = `
 .run-line-far .strip{display:block;width:100%;height:34px;overflow:visible}
 .run-line-far>div{display:flex;gap:12px;font:700 12px system-ui,sans-serif;color:#45616a}
 .run-line-far b{font-size:16px;color:#123849;margin-left:5px;font-variant-numeric:tabular-nums}
+.run-line-far p{margin:2px 0 0;font-size:12px;line-height:1.25;color:#45616a}
+.run-line .full{padding:0 9px 6px;font-size:12px;color:#c0341f;position:relative}
+.run-line .full[hidden]{display:none}
 .run-line button.wanted{box-shadow:inset 0 0 0 3px var(--gold)}
 `
 
@@ -128,8 +131,8 @@ function stripSvg(r: LineReading, says: readonly string[], riding: number | null
 }
 
 /** The ride so far and its three numbers, small: under the tiles while a line is drawn. */
-export const soFar = (r: LineReading, says: readonly string[]): string =>
-  `<div class="run-line-far">${stripSvg(r, says, null)}<div><span>${esc(LINE_CARD.view)}<b>${r.view.toFixed(1)}</b></span><span>${esc(LINE_CARD.thrill)}<b>${r.thrill.toFixed(1)}</b></span></div></div>`
+export const soFar = (r: LineReading, says: readonly string[], crowd: string): string =>
+  `<div class="run-line-far">${stripSvg(r, says, null)}<div><span>${esc(LINE_CARD.view)}<b>${r.view.toFixed(1)}</b></span><span>${esc(LINE_CARD.thrill)}<b>${r.thrill.toFixed(1)}</b></span></div><p>${esc(crowd)}</p></div>`
 
 export interface LineCard {
   readonly el: HTMLElement
@@ -157,7 +160,11 @@ export function createLineCard(overlay: HTMLElement, on: LineCardHandlers): Line
   const top = div('top'), live = div('live'), glass = div('glass'), paper = div('paper'), skip = Object.assign(document.createElement('button'), { className: 'skip', textContent: LINE_CARD.skip })
   skip.dataset.action = 'skip'
   glass.append(skip)
-  el.append(top, live, glass, paper)
+  const full = Object.assign(div('full'), { textContent: LINE_CARD.full, hidden: true })
+  el.append(top, full, live, glass, paper)
+  marksWhole(el)
+  el.addEventListener('beforeinput', (e) => { if (e.target instanceof HTMLInputElement && e.target.maxLength > 0 && e.data) full.hidden = e.target.value.length - ((e.target.selectionEnd ?? 0) - (e.target.selectionStart ?? 0)) + e.data.length <= e.target.maxLength })
+  el.addEventListener('focusout', () => { full.hidden = true })
   el.addEventListener('change', (e) => {
     if (e.target instanceof HTMLInputElement) on.rename(e.target.value)
     else if (e.target instanceof HTMLSelectElement && e.target.dataset.set) on.act('set', { set: e.target.dataset.set, value: e.target.value } as unknown as DOMStringMap)
@@ -186,7 +193,7 @@ export function createLineCard(overlay: HTMLElement, on: LineCardHandlers): Line
       const id = line ? line.id : 'drawn'
       if (id !== shown) { shown = id; sure = false; top.dataset.html = '' }
       const typing = document.activeElement === top.querySelector('input')
-      if (!typing) set(top, `${line ? `<input maxlength="16" value="${esc(line.name)}" aria-label="Name" spellcheck="false">` : `<b>${esc(LINE_CARD.drawn)}</b>`}<button class="ghost" data-action="x" aria-label="Close">&#10005;</button>`)
+      if (!typing) set(top, `${line ? `<input maxlength="${LINE_NAME_MAX}" value="${esc(line.name)}" aria-label="Name" spellcheck="false">` : `<b>${esc(LINE_CARD.drawn)}</b>`}<button class="ghost" data-action="x" aria-label="Close">&#10005;</button>`)
       el.classList.toggle('flat', !window_)
       const riding = v.riding !== null
       skip.hidden = !riding

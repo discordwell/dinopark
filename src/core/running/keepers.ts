@@ -62,25 +62,48 @@ function roundOf(park: FbPark, from: number, home: number, pens: readonly number
   return route
 }
 
-export function keepersTick(run: Run): void {
-  const { park } = run
-  const t = ofDay(run.tick)
-  if (park.round >= STAR_ROUND.kept && RUN_KEEPERS.rounds.some((h) => tickAt(h) === t)) {
-    const fed = feeds(park)
-    for (const y of yardsOf(park)) {
-      const door = doorOf(y)
-      if (!run.offers) spend(run, FB_BUILDING[y.kind].upkeepM / RUN_KEEPERS.rounds.length, door)
-      const route = roundOf(park, door, door, fed.get(y.id) ?? [])
-      if (route.length) run.keepers.push({ id: run.nextKeeper++, yard: y.id, route: [{ cell: door, feeds: -1 }, ...route], i: 0, step: 0, feedUntil: 0 })
-    }
-    // Whom no round reaches the vet sees to, at the same hours. (An area of the island has an account of its own: areas/run.ts.)
-    if (!run.offers) for (const p of reading(park).pens) if (p.lack === 'bowl') spend(run, RUN_KEEPERS.vetM / RUN_KEEPERS.rounds.length, penEnds(p.pen).front >= 0 ? penEnds(p.pen).front : p.pen.corner)
-    if (!run.offers && t === tickAt(RUN_KEEPERS.rounds[0])) {
-      for (const b of park.buildings) if (b.kind !== 'yard' && b.kind !== 'lab') spend(run, FB_BUILDING[b.kind].upkeepM + (b.armoury ? ARMOURY.upkeepM : 0), doorOf(b))
-    }
+/** One thing the day's bills pay for: $M, and the cell its sum rises from. */
+export interface BillItem { readonly m: number; readonly cell: number }
+/**
+ * What one of the day's rounds costs the zoo by the clock alone, item by item (R327): the yards' feed and wages, the vet for
+ * whom no round reaches, and with the first round the other houses and the gondolas. The clock takes these and nothing else,
+ * and what stands under it names the same sum before it goes. (An area of the island has an account of its own: areas/run.ts.)
+ */
+export function billOf(run: Pick<Run, 'park' | 'offers'>, round: number): BillItem[] {
+  const { park } = run, out: BillItem[] = [], first = round === 0
+  if (park.round >= STAR_ROUND.kept && !run.offers) {
+    for (const y of yardsOf(park)) out.push({ m: FB_BUILDING[y.kind].upkeepM / RUN_KEEPERS.rounds.length, cell: doorOf(y) })
+    for (const p of reading(park).pens) if (p.lack === 'bowl') out.push({ m: RUN_KEEPERS.vetM / RUN_KEEPERS.rounds.length, cell: penEnds(p.pen).front >= 0 ? penEnds(p.pen).front : p.pen.corner })
+    if (first) for (const b of park.buildings) if (b.kind !== 'yard' && b.kind !== 'lab') out.push({ m: FB_BUILDING[b.kind].upkeepM + (b.armoury ? ARMOURY.upkeepM : 0), cell: doorOf(b) })
   }
   // A gondola's motor and its men, once a day while it runs.
-  if (t === tickAt(RUN_KEEPERS.rounds[0])) for (const l of park.lines ?? []) if (l.open) spend(run, LINE_DRAW.upkeepM + LINE_DRAW.cabinUpkeepM * l.cabins, doorsOfLine(l)[0]!)
+  if (first) for (const l of park.lines ?? []) if (l.open) out.push({ m: LINE_DRAW.upkeepM + LINE_DRAW.cabinUpkeepM * l.cabins, cell: doorsOfLine(l)[0]! })
+  return out.filter((b) => b.m > 0)
+}
+/** The next of the day's bills to come and its hour, as the zoo stands; tomorrow's first once today's are paid. Null while there is none. */
+export function nextBill(run: Pick<Run, 'park' | 'offers' | 'tick'>): { readonly hour: number; readonly m: number } | null {
+  const t = ofDay(run.tick), at = RUN_KEEPERS.rounds.findIndex((h) => tickAt(h) > t)
+  // One that comes to nothing (the afternoon's before there is a yard) is passed over.
+  for (const round of at < 0 ? RUN_KEEPERS.rounds.keys() : [...RUN_KEEPERS.rounds.keys()].slice(at).concat(0)) {
+    const m = billOf(run, round).reduce((n, b) => n + b.m, 0)
+    if (m > 0) return { hour: RUN_KEEPERS.rounds[round]!, m }
+  }
+  return null
+}
+
+export function keepersTick(run: Run): void {
+  const { park } = run
+  const t = ofDay(run.tick), round = RUN_KEEPERS.rounds.findIndex((h) => tickAt(h) === t)
+  if (round >= 0) {
+    if (park.round >= STAR_ROUND.kept) {
+      const fed = feeds(park)
+      for (const y of yardsOf(park)) {
+        const door = doorOf(y), route = roundOf(park, door, door, fed.get(y.id) ?? [])
+        if (route.length) run.keepers.push({ id: run.nextKeeper++, yard: y.id, route: [{ cell: door, feeds: -1 }, ...route], i: 0, step: 0, feedUntil: 0 })
+      }
+    }
+    for (const b of billOf(run, round)) spend(run, b.m, b.cell)
+  }
   let gone = false
   for (const k of run.keepers) {
     if (run.tick < k.feedUntil) continue

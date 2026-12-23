@@ -8,12 +8,16 @@ import { act, type Action } from '../frontback/actions.ts'
 import { preview } from '../frontback/hand.ts'
 import { penOptions } from '../frontback/players.ts'
 import { shownPalette } from '../view/fbView.ts'
-import { handSays, threatView } from '../view/runView.ts'
+import { readDrawn } from '../view/lineView.ts'
+import { billRows, handSays, threatView } from '../view/runView.ts'
 import { BACK_HOME } from '../view/runWords.ts'
 import { DAY_TICKS, ofDay, tickAt } from './clock.ts'
+import { readLine } from '../frontback/line.ts'
+import { createRng } from '../rng.ts'
+import { LINE_BUILDER } from './lineBuilders.ts'
 import { HURRIED, PERSON, playRunning } from './play.ts'
 import { settled } from './rounds.ts'
-import { enter, runs, tickRun } from './step.ts'
+import { enter, runs, startRun, tickRun } from './step.ts'
 import { cashOf, type Run } from './state.ts'
 
 describe('a party’s money', () => {
@@ -80,6 +84,46 @@ describe('an animal at half its price', () => {
   }, 60_000)
 })
 
+// zoo-1, zoo-2, zoo-3: $2M to $3.4M went as the second letter was opened, and $0.2M to $1M every morning, with nothing said (R327).
+it('lets no money go between two clicks that did not stand on the screen before it went', () => {
+  let fell = 0
+  for (const [seed, player] of [[2, 'careful'], [3, 'careless']] as const) {
+    const { entries } = playRunning(seed, player, { leaves: true, lines: 'good' })
+    const run = startRun({ seed, endsAt: 3 })
+    for (const e of entries) {
+      while (run.tick < e.tick && runs(run)) {
+        const had = cashOf(run), told = run.told, shown = billRows(run).reduce((n, r) => n + r.m, 0)
+        tickRun(run)
+        const came = run.events.slice(run.events.length - (run.told - told)).reduce((n, x) => n + (x.kind === 'pay' || x.kind === 'party' ? x.m : 0), 0)
+        const gone = had + came - cashOf(run)
+        if (gone > 1e-6) fell++
+        expect(gone).toBeLessThanOrEqual(shown + 1e-6)
+      }
+      const had = cashOf(run)
+      enter(run, e)
+      if (e.kind === 'open') expect(cashOf(run)).toBeCloseTo(had, 6)
+    }
+  }
+  expect(fell).toBeGreaterThan(10)
+}, 120_000)
+
+// zoo-1, step 274: drawn at View 4.3 it rode at 3.6. The stations' trees and paths were not in what the hand read.
+it('reads a gondola in the hand as it will ride', () => {
+  let looked = 0
+  for (const seed of [2, 4, 6, 7]) for (const days of [3, 5]) {
+    const { run } = playRunning(seed, 'optimiser', { days }), park = { ...run.park, cashM: 60 }
+    for (const builder of ['good', 'careless'] as const) {
+      const a = LINE_BUILDER[builder](park, createRng(seed).fork('x'), 30)
+      if (a?.type !== 'line' || a.do !== 'lay') continue
+      const out = act(park, a)
+      if (!out.ok) continue
+      looked++
+      expect(readDrawn(park, a.posts, a.ring)!.view).toBe(readLine(out.park, out.park.lines!.at(-1)!).view)
+    }
+  }
+  expect(looked).toBeGreaterThan(8)
+}, 120_000)
+
 // play-run-3, step 107: "The path said 157 guests this way today, and the top said 90."
 it('counts nobody twice on a path, on the way there and on the way back', () => {
   const { run } = playRunning(3, 'follower', { days: 3 })
@@ -94,6 +138,29 @@ it('says what an escape cost as the control screen counted it', () => {
   expect(BACK_HOME(home, () => '')).toContain('$150K')
   expect(BACK_HOME({ ...home, billM: 2.9 }, () => '')).toContain('$2.9M')
 })
+
+// zoo-3, step 687: Clover was named, "only wire holds it", and wired; Juniper came.
+it('says who will be the next once the fence it speaks of is bought', () => {
+  let told = 0
+  for (const seed of [1, 2, 3, 4, 5, 6]) for (const days of [4, 6]) {
+    const { run } = playRunning(seed, 'follower', { days }), t = threatView(run, RUN_ESCAPE.restSeconds), next = / it would be (.+)’s turn/.exec(t?.says ?? '')?.[1]
+    if (!next || t!.pen === null) continue
+    run.park = { ...run.park, cashM: 50 }
+    run.flowM = 0
+    expect(enter(run, { tick: run.tick, kind: 'act', action: { type: 'fence', id: t!.pen, fence: 'electric' } })).toBe(true)
+    expect(run.park.pens.find((p) => p.id === threatView(run, RUN_ESCAPE.restSeconds)!.pen)!.name).toBe(next)
+    told++
+  }
+  expect(told).toBeGreaterThan(1)
+}, 120_000)
+
+// zoo-3: an electric fence for a pen that lay broken took its mending from $1.4M to $2.0M.
+it('asks no more for a mend because of a fence bought since', () => {
+  const { run } = playRunning(2, 'optimiser', { days: 5 }), pen = run.park.pens.find((p) => p.fence === 'wire')!
+  const broken = { ...run.park, broken: [pen.id], cashM: 50 }, wired = act(broken, { type: 'fence', id: pen.id, fence: 'electric' })
+  const priceOf = (p: typeof broken): number => { const out = act(p, { type: 'mend', id: pen.id }); return out.ok ? out.priceM : NaN }
+  expect(wired.ok && priceOf({ ...wired.park, broken: [pen.id], cashM: 50 })).toBeCloseTo(priceOf(broken), 9)
+}, 60_000)
 
 describe('the small escapes', () => {
   // play-run-2 and play-run-3: THREAT had named Basil, Juniper or Fennel; Bramble and Moss got out.

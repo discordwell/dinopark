@@ -3,8 +3,8 @@
  * the last of it taken back. The hand asks these same functions before the click, so nothing is refused that it has not
  * said: where a post can stand (`postFault`), how far the next can be (`reaches`), what the cable clears (`cableFault`).
  */
-import { CABIN_KINDS, CABIN_ROUND, LINE, LINE_CABINS, LINE_DRAW, LINE_INKS, LINE_TUNES, ROOF_M, type CabinKind, type LineInk, type LineTune } from '../data/gondola.ts'
-import { NAME_MAX, type Tag } from '../data/frontBack.ts'
+import { CABIN_KINDS, CABIN_ROUND, LINE, LINE_CABINS, LINE_DRAW, LINE_INKS, LINE_NAME_MAX, LINE_TUNES, ROOF_M, type CabinKind, type LineInk, type LineTune } from '../data/gondola.ts'
+import type { Tag } from '../data/frontBack.ts'
 import { cachedField, type Laid, type Outcome, type Refusal } from './actions.ts'
 import { cabinsFirst, cabinsMost, headM, lineById, postAt, readLine, readLines, ropeOf, ropeAt, spanOf, type Drawn } from './line.ts'
 import { H, KIND, TURNS, W, buildingById, cellOf, draftOf, endsOf, inParcel, isPath, isSolid, squareCells, xOf, yOf, type Draft, type FbLine, type FbPark, type LinePost, type Turn } from './park.ts'
@@ -252,7 +252,7 @@ export function lineAct(park: FbPark, action: LineAction, { lay, finish }: Tools
 /** A line with what is set on it; null for a name no board takes. */
 function dressed(l: FbLine, set: LineSet): FbLine | null {
   const name = set.name?.trim()
-  if (name !== undefined && (!name || name.length > NAME_MAX * 2)) return null
+  if (name !== undefined && (!name || name.length > LINE_NAME_MAX)) return null
   const ink = { ...l.ink, ...set.ink }
   if (!Object.values(ink).every((x) => (LINE_INKS as readonly LineInk[]).includes(x))) return null
   if (set.tune !== undefined && !LINE_TUNES.includes(set.tune)) return null

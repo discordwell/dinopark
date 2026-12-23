@@ -173,7 +173,8 @@ export function crew(e: Escape, u: Unit): void {
       if (!loose(b) && b.mood !== 'asleep') { u.aim = null; go(u, 'stand'); return }
       const reach = ARMS[u.kind === 'keepers' ? 'stun' : e.arms].metres * 0.86
       if (soonerAboard(u, b.shown, reach)) { go(u, 'board', e.tick + ticks(TEAM.aboard)); return }
-      if (u.kind === 'team' && b.seen && far(u.at, b.at) < reach && clear(e.ground, u.at, b.at)) { u.mode = 'stand'; return }
+      // One that sleeps is walked up to and roped: they had stood at a dart's reach of it while it slept its time out (zoo-2, steps 1236 to 1246).
+      if (u.kind === 'team' && b.mood !== 'asleep' && b.seen && far(u.at, b.at) < reach && clear(e.ground, u.at, b.at)) { u.mode = 'stand'; return }
       if (moveOn(e, u, b.shown, 'foot', u.kind === 'keepers' ? KEEPERS.foot : TEAM.foot, 3)) u.mode = 'stand'
       return
     }
@@ -204,6 +205,7 @@ export function crew(e: Escape, u: Unit): void {
           go(u, 'load', e.tick + ticks(TEAM.ropes))
           return
         }
+        if (u.kind === 'team' && b.mood === 'asleep' && far(u.at, b.at) >= KEEPERS.loadM && !e.units.some((o) => o.beast === b.id)) { u.mode = 'walk'; return }
         const reach = ARMS[u.kind === 'keepers' ? 'stun' : e.arms].metres
         if (b.seen && (far(u.at, b.at) > reach * 0.95 || !clear(e.ground, u.at, b.at))) u.mode = 'walk'
         else if (!b.seen && far(u.at, b.shown) > 12) u.mode = 'walk'

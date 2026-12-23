@@ -298,17 +298,6 @@ export const LETTER: Readonly<Record<PartyId, { readonly from: string; readonly 
   underwriters: { from: 'The underwriters', says: 'Fill the park for the float.' },
 }
 
-/**
- * A small line under a letter's sentence, where the sentence names something the player has not met (round
- * fifteen: stranger I lost 25 minutes and the round to "a scene", never told what one was: 176 to 255).
- */
-export const LETTER_NOTE: Readonly<Partial<Record<PartyId, string>>> = {
-  // R148: towers open in Series B (TOWER.round); the letter that opens them says what makes one and where it is made.
-  // Round twenty: what three of a kind is (stranger R never found one), and where to look: a platform's card says how near
-  // it is (TOWER_SHORT). Round twenty-one: three lines on art's tall sheet (FB_VIEW.tallNoteChars); it took four.
-  // Round twenty-three: stranger Y could not read "mark" in "three of one mark"; the kinds are named as the advisor names them.
-  investors: `New: a platform that sees three of a kind, like three hunters, can be a themed viewing tower, ${Math.round(SCENE_BONUS * 100)}% more guests. Click a platform to see.`,
-}
 
 /** The buttons: run the day, open a letter, the two answers to a siren, the hand's turn. */
 export const BUTTON = {
@@ -347,15 +336,9 @@ export const TOWER_SEES = (t: { readonly tag: Tag | null; readonly animals: read
     : `Sees ${namesSaid(t.animals)}: ${t.animals.length === 5 ? 'five' : 'three'} ${SCENE_NAME[t.tag]}.${t.sharedWith ? ` Two are ${t.sharedWith}’s tower’s too, so each draws three quarters.` : ''}`
 
 /** A mark as the kinds that have it. */
-const TOWER_KIND: Readonly<Record<Tag, string>> = { hunter: 'hunter', grazer: 'plant-eater', large: 'large animal', colossal: 'giant', jurassic: 'Jurassic animal', cretaceous: 'Cretaceous animal' }
-/** Round twenty: a plain platform's card, how near it is to a tower: what it sees of the mark it sees most of. */
-export const TOWER_SHORT = (have: number, tag: Tag): string =>
-  have >= 2 ? `Its platform sees two kinds of ${TOWER_KIND[tag]}. With a third in sight a button here makes it a themed tower: more guests for all three.`
-    : `A platform that sees three kinds of ${TOWER_KIND[tag]} can be made a themed tower, with a button here: more guests for all three.`
-
-/** Round twenty: the advisor, while a held pen's spot would let a platform become a tower (null: the held pen's own). */
-export const TOWER_OPENS = (name: string | null): string =>
-  `Placed here, ${name === null ? 'its own' : `${name}’s`} platform could become a themed tower.`
+export const TOWER_KIND: Readonly<Record<Tag, string>> = { hunter: 'hunter', grazer: 'plant-eater', large: 'large animal', colossal: 'giant', jurassic: 'Jurassic animal', cretaceous: 'Cretaceous animal' }
+/** A plain platform's card where it is one kind short of a tower (R328: not a word of it before). The zoo's says which animal and where instead (view/towerSays.ts). */
+export const TOWER_SHORT = (tag: Tag): string => `Its platform sees two kinds of ${TOWER_KIND[tag]}. With a third in sight a button here makes it a themed tower: more guests for all three.`
 
 /** A certified station's word on its card, before the heavy weapons it holds (s.11). */
 export const ARMOURY_WORD = 'armoury'

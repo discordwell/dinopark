@@ -15,7 +15,7 @@ import { cabinsFirst, cabinsMost, headM, lineById, postAt, readLine, ropeAt, rop
 import { linePrice, postCells, soldM, type LineSet } from '../../core/frontback/lineAct.ts'
 import { xOf, yOf, type FbLine, type FbPark, type LinePost } from '../../core/frontback/park.ts'
 import { lineClock } from '../../core/running/ride.ts'
-import { NOTHING_HELD, aimAt, bringTo, drawnPriceM, lineDoes, lineSays, litFor, markSays, readDrawn, rideSentence, settingsFor, sightName, type Aim, type HandRow, type Hold, type LineDoes, type Setting } from '../../core/view/lineView.ts'
+import { NOTHING_HELD, aimAt, bringTo, crowdOf, drawnPriceM, lineDoes, lineSays, litFor, markSays, readDrawn, rideSentence, settingsFor, sightName, type Aim, type HandRow, type Hold, type LineDoes, type Setting } from '../../core/view/lineView.ts'
 import { LINE_CARD, LINE_HAND, LINE_TILES, POST_SAYS, THEME_LINE, WORKS_CALLED } from '../../core/view/lineWords.ts'
 import { SCENE_NAME } from '../../core/view/fbWords.ts'
 import { createGondolaScene, type DrawnLine, type GondolaScene } from '../builder/gondolaScene.ts'
@@ -165,7 +165,7 @@ export function createLineHand(host: LineHost): LineHand {
     if (!of) readKept.set(park, (of = new Map()))
     const key = `${line?.id ?? draft.of?.id}:${line?.cabin}:${line?.cabins}:${line?.fareM}:${line?.theme}:${ring}:${JSON.stringify(posts)}`
     let r = of.get(key)
-    if (r === undefined) of.set(key, (r = line ? readLine(park, { ...line, posts, ring }) : readDrawn(park, posts, ring, draft.of)))
+    if (r === undefined) of.set(key, (r = readDrawn(park, posts, ring, line ?? draft.of)))
     return r
   }
 
@@ -315,7 +315,10 @@ export function createLineHand(host: LineHost): LineHand {
     host.play('line.tower', 1, { count: posts.length })
     if (!a.closes) return
     inHand = false
-    if (paid) return build()
+    // What is added to a standing line is built by the click that ends it, as the hand has said. A new one lies whole on the
+    // ground, still only drawn, until "Build it" on its card: with the money there it had been paid the moment its last station
+    // was set, and without it had asked (zoo-2, $13.7M).
+    if (draft.of) return build()
     card = 'drawn'
     host.opened()
   }
@@ -423,19 +426,24 @@ export function createLineHand(host: LineHost): LineHand {
     const theme = r.themes[0]
     return {
       line, reading: r, per: host.per ?? 1, sentence: rideSentence(park, s, r), says: r.marks.map((m) => markSays(park, m)), riding, told: riding === null && !inHand,
-      before: since(key, r), crowd: r.thrill <= 3.6 ? LINE_CARD.families : r.thrill >= 5.4 ? LINE_CARD.bold : LINE_CARD.between,
+      before: since(key, r), crowd: crowdOf(r.thrill),
       build: line || !draft.closed ? null : { priceM: drawnPriceM(park, s.posts, s.ring), paid: drawnPriceM(park, s.posts, s.ring) <= host.cashM() + 1e-9 },
       backM: park.lineBack && line && park.lineBack.id === line.id && (!line.open || backUntil > clock) ? park.lineBack.priceM : null,
       sellM: !line || (!line.open && park.lineBack?.id === line.id && park.lineBack.was === null) ? null : soldM(line), cabinsMost: line ? cabinsMost(line, r.long) : 0, cabinM: line && line.cabins >= cabinsFirst(r.long) ? LINE_CABINS.priceM : 0, kinds: kinds(), kindM: (k) => (line?.cabins ?? 0) * LINE_CABINS.kindM[k],
-      theme: line?.open && theme ? { tag: theme, label: line.theme ? THEME_LINE[line.theme] : LINE_CARD.theme(SCENE_NAME[theme]), on: line.theme !== undefined } : null,
+      theme: line?.open && theme ? { tag: theme, label: line.theme ? LINE_CARD.themed(SCENE_NAME[line.theme], themeBrings(park, line, line.theme)) : LINE_CARD.theme(line.named ? null : THEME_LINE[theme], SCENE_NAME[theme], themeBrings(park, line, theme)), on: line.theme !== undefined } : null,
       cashM: host.cashM(), hint: !knows, onward: line !== null && !line.ring && riding === null && picked !== null && (picked === 0 || picked === line.posts.length - 1), tower: tower ? { n: picked!, high: tower.high, raiseM: LINE.priceM.high - LINE.priceM.low } : null,
       carries: ((c) => c && LINE_CARD.carries(c.guests, c.pen))(line && host.carried(line.id)),
     }
   }
+  /** Guests a day a theme adds, here. */
+  const themeBrings = (park: FbPark, line: FbLine, theme: NonNullable<FbLine['theme']>): number => {
+    const { theme: _, ...bare } = line
+    return Math.round((readLine(park, { ...bare, theme }).guests - readLine(park, bare).guests) / (host.per ?? 1))
+  }
   /** What the line drawn so far is worth, the post in hand with it. */
   const farNow = (): string => {
     const s = shape(), r = s && s.posts.length > 1 ? read(s.posts, s.ring, null) : null
-    return r ? soFar(r, r.marks.map((m) => markSays(host.park(), m))) : ''
+    return r ? soFar(r, r.marks.map((m) => markSays(host.park(), m)), crowdOf(r.thrill)) : ''
   }
   /** What was last done can be taken back for so many seconds. */
   let halfNow = 0, clock = 0, backUntil = 0, backOf: unknown = null

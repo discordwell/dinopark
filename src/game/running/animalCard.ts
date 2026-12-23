@@ -16,7 +16,7 @@ import type { PenLook } from '../../core/frontback/park.ts'
 import { PEN_WORDS } from '../../core/view/gardenWords.ts'
 import { CARD_WORDS } from '../../core/view/runWords.ts'
 import { clearOf } from '../builder/boxPlace.ts'
-import { createPanel, esc, money } from '../builder/panels.ts'
+import { createPanel, esc, marksWhole, money } from '../builder/panels.ts'
 import { picture } from './overheads.ts'
 
 export const CARD_CSS = `
@@ -139,6 +139,7 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
   glass.dataset.action = 'closer'
   const paper = Object.assign(document.createElement('div'), { className: 'paper' })
   el.append(top, live, glass, paper)
+  marksWhole(el)
   el.addEventListener('change', (e) => {
     if (e.target instanceof HTMLInputElement && pen !== null) on.rename(pen, e.target.value)
   })

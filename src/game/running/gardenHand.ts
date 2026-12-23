@@ -14,11 +14,10 @@ import { readLines } from '../../core/frontback/line.ts'
 import { KIND, TURNS, cellOf, isPath, xOf, yOf, type FbPark, type FbPiece, type Turn } from '../../core/frontback/park.ts'
 import { SH, SW, cellOfSpot, cornerSpot, hasCome, kindOn, laidOn, middleOf, penAround, refusedAt, spanOf, spotAt, spotUnder, spotsOf, statueOf, sxOf, syOf, unfit, walkRuns, worthM } from '../../core/frontback/pieces.ts'
 import { STAR_ROUND } from '../../core/frontback/rules.ts'
-import { railOf } from '../../core/frontback/scenery.ts'
-import { screenFor } from '../../core/frontback/screen.ts'
+
 import type { Run } from '../../core/running/state.ts'
 import { besideTheWay, middleOfSpot, towardWalk } from '../../core/view/gardenRow.ts'
-import { pieceSays, pieceUnder, plantSays, small } from '../../core/view/gardenView.ts'
+import { darkWalk, goldRow, pieceSays, pieceUnder, plantSays, small } from '../../core/view/gardenView.ts'
 import { DRAW_HINT, FIELD_HINT, INK_NAME, IN_A_PEN, LOOK_NAME, NEW, NOT_HERE, PIECE_BUTTON, PIECE_NAME, TAKE_UP } from '../../core/view/gardenWords.ts'
 import type { HandLine } from '../../core/view/runView.ts'
 import { drawTo } from '../builder/isoPointer.ts'
@@ -85,6 +84,8 @@ const EVERY: Readonly<Partial<Record<SceneryKind, number>>> = { flowers: 1, hedg
 const MOST = 160
 /** Pixels at the window's right that the money, the clock and the wishes take. */
 const PANELS = 220
+/** Metres off a gold spot a hedge in hand still goes on it. */
+const GOLD_PULLS = 9
 /** Spots round the pointer whose ground is shown free. */
 const NEAR = 4
 
@@ -114,7 +115,8 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
   let turn: Turn = 'south'
   /** The player turned it himself: else it looks to the nearest walk. */
   let turned = false
-  const look = new Map<SceneryKind, number>(), colour = new Map<SceneryKind, number>([['hedge', 0], ['flowers', 2], ['bench', 1], ['lamp', 1], ['wall', 5], ['stall', 2], ['fountain', 5], ['arch', 2], ['rack', 2]])
+  // A statue in its animal's own colours, until another look is chosen.
+  const look = new Map<SceneryKind, number>([['statue', 2]]), colour = new Map<SceneryKind, number>([['hedge', 0], ['flowers', 2], ['bench', 1], ['lamp', 1], ['wall', 5], ['stall', 2], ['fountain', 5], ['arch', 2], ['rack', 2]])
   let whose: number | null = null
   /** A press that draws: the spots it has crossed. */
   let line: { i: number; j: number }[] | null = null
@@ -208,7 +210,10 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
     const on = line ? undefined : laidOn(park.decor, SCENERY[kind].place === 'works').get(spotUnder(point.x, point.z))
     if (on && last?.ids.includes(on.id)) return null
     const rowed = line !== null && line.length > 1 && EVERY[kind] !== undefined
-    const one = rowed ? null : single(park, kind, point)
+    // Where the gold is, the piece goes on it: a spot is a few pixels from high up, and the hand had slid past them (zoo-2, 25 tries).
+    const gold = !moving && (kind === 'hedge' || kind === 'wall' || kind === 'trees') ? goldRow(park, point) : null
+    const onGold = !rowed && gold && gold.put[0]?.kind === kind ? gold.put.map((s) => ({ s, d: Math.hypot(middleOfSpot(s.spot).x - point.x, middleOfSpot(s.spot).z - point.z) })).sort((a, b) => a.d - b.d)[0] : undefined
+    const one = rowed ? null : onGold && onGold.d < GOLD_PULLS ? { spot: onGold.s.spot, turn: turned ? turn : onGold.s.turn } : single(park, kind, point)
     const want: InRow[] = rowed ? drawnRow(kind, line!) : one ? [{ ...one, down: false }] : []
     if (!want.length) return null
     const of = kind === 'statue' ? shown(park) : null
@@ -247,8 +252,12 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
     // While something that hides is in hand, every line from a platform to the works stands, and goes as it is cut.
     const minds = mindedIn(after, kind)
     // Where a hedge would do it, in gold: for the platform nearest the pointer that one would help.
-    const near = rowed ? undefined : minds.map((id) => ({ row: screenFor(park, id), at: railOf(park.pens.find((p) => p.id === id)!) })).filter((x) => x.row).sort((a, b) => Math.hypot(a.at.x - point.x, a.at.z - point.z) - Math.hypot(b.at.x - point.x, b.at.z - point.z))[0]
-    for (const s of near?.row?.put ?? []) if (!at.has(s.spot)) marks.push({ cell: cellOfSpot(s.spot) as never, spot: s.spot, colour: '#ffb928', opacity: 0.9 })
+    const left = rowed ? [] : (gold?.put ?? []).filter((s) => !at.has(s.spot))
+    for (const s of left) marks.push({ cell: cellOfSpot(s.spot) as never, spot: s.spot, colour: '#ffb928', opacity: 0.9 })
+    // And the squares they lie in, faintly, to be found from high up.
+    for (const cell of new Set(left.map((s) => cellOfSpot(s.spot)))) marks.push({ cell: cell as never, colour: '#ffb928', opacity: 0.3 })
+    // With a lamp in hand, what is still dark of the walk it would light.
+    if (kind === 'lamp') for (const cell of darkWalk(after, point)?.dark ?? []) marks.push({ cell: cell as never, colour: '#ffb928', opacity: 0.45 })
     // With a roof in hand, the works people look down on from a gondola: where one would help is seen before it is laid.
     if (over) for (const cell of seenFromAbove(after)) marks.push({ cell: cell as never, colour: '#ffb928', opacity: 0.75 })
     const spots = [...at.keys()]

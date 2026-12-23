@@ -79,12 +79,17 @@ export function openLetter(run: Run): boolean {
   // Its day is counted, unless the gate has shut on it.
   const opening = settled(run, { round, deadline: run.park.day + spec.days + (ofDay(run.tick) >= GATE_TO ? 1 : 0), bridged: false, late: false, grantShare: 1 })
   const opened: FbPark = { ...opening, ...projectOf(opening) }
-  const laid = round === STAR_ROUND.kept ? layLanesForStandingPens(opened) : opened
-  if (laid.cashM < opened.cashM) tell(run, { kind: 'lanes', pens: opened.pens.map((p) => p.id), m: opened.cashM - laid.cashM })
-  setPark(run, laid)
+  // The keepers' first lanes, to pens that stood before there were any, are paid out of this letter's own money and not from the
+  // purse, and the letter says so (R327: three of three had lost $2M to $3.4M by opening it, for lanes nobody had asked for).
+  const laid = round === STAR_ROUND.kept ? layLanesForStandingPens({ ...opened, cashM: 1e6 }) : null
+  const lanesM = laid ? 1e6 - laid.cashM : 0
+  if (laid && lanesM > 0) {
+    tell(run, { kind: 'lanes', pens: opened.pens.map((p) => p.id), m: lanesM })
+    setPark(run, { ...laid, cashM: opened.cashM, grantShare: Math.max(0, 1 - lanesM / spec.grantM) })
+  } else setPark(run, opened)
   run.openedOn = run.park.day + 1
   if (round === DAY.firstSirenRound) run.firstEscapeOn = run.openedOn + RUN_ESCAPE.firstDay - 1
-  tell(run, { kind: 'letter', round, grantM: spec.grantM })
+  tell(run, { kind: 'letter', round, grantM: paysM(run.park) })
   return true
 }
 

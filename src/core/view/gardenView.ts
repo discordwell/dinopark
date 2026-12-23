@@ -6,11 +6,12 @@ import { SCENERY, SCENERY_DOES, type SceneryKind, type Worth } from '../data/sce
 import { hypot2 } from '../geom/exactMath.ts'
 import type { Action, Outcome } from '../frontback/actions.ts'
 import { reading } from '../frontback/hand.ts'
-import { isLane, penById, penEnds, type FbPark, type FbPiece } from '../frontback/park.ts'
+import { CELL_WORLD_METRES as M } from '../data/scale.ts'
+import { isLane, penById, penEnds, xOf, yOf, type FbPark, type FbPiece } from '../frontback/park.ts'
 import { hasCome, laidOn, middleOf, penAround, statueOf } from '../frontback/pieces.ts'
 import { act } from '../frontback/actions.ts'
 import { readLines } from '../frontback/line.ts'
-import { alongOf, cellsTo, nearRail, railOf, reaches, seenFrom } from '../frontback/scenery.ts'
+import { alongOf, cellsTo, hiddenBy, nearRail, railOf, reaches, seenFrom } from '../frontback/scenery.ts'
 import { screenFor } from '../frontback/screen.ts'
 import { STAR_ROUND, seenCells } from '../frontback/rules.ts'
 import { drawsOf } from '../running/sights.ts'
@@ -30,6 +31,29 @@ const A_GUEST_M = 0.0155
 const NEAR_M = 72
 
 const line = (icon: HandLine['icon'], text: string, bad = false): HandLine => ({ icon, text, bad })
+
+/** The unlit walk nearest a point: the pen it leads to, its dark squares, how many are lit and how many make it a lit walk. */
+export function darkWalk(park: FbPark, at: { readonly x: number; readonly z: number }): { readonly name: string; readonly dark: readonly number[]; readonly lit: number; readonly wants: number } | null {
+  const home = seenCells(park), { lamp } = alongOf(park)
+  let best: { d: number; name: string; way: readonly number[] } | null = null
+  for (const p of reading(park).pens) {
+    if (!p.seen || p.walk.lit) continue
+    const way = cellsTo(home, penEnds(p.pen).front), d = Math.min(...way.map((c) => hypot2((xOf(c) + 0.5) * M - at.x, (yOf(c) + 0.5) * M - at.z)))
+    // Of two that run together there, the shorter one is sooner done.
+    if (!best || d < best.d - 1e-6 || (Math.abs(d - best.d) < 1e-6 && way.length < best.way.length)) best = { d, name: p.pen.name, way }
+  }
+  return best && { name: best.name, dark: best.way.filter((c) => !lamp[c]), lit: best.way.filter((c) => lamp[c]).length, wants: Math.ceil(best.way.length * SCENERY_DOES.litShare) }
+}
+/** The row that would hide the works from the guests nearest a point, of those something still would help. */
+export function goldRow(park: FbPark, at: { readonly x: number; readonly z: number }): { readonly name: string; readonly put: Decor['put'] } | null {
+  if (park.round < STAR_ROUND.unspoilt) return null
+  let best: { d: number; name: string; put: Decor['put'] } | null = null
+  for (const p of reading(park).pens) {
+    const row = p.kept && p.spoiledBy.length ? screenFor(park, p.pen.id) : null, r = railOf(p.pen), d = hypot2(r.x - at.x, r.z - at.z)
+    if (row && (!best || d < best.d)) best = { d, name: p.pen.name, put: row.put }
+  }
+  return best
+}
 const hiding = (k: SceneryKind): boolean => k === 'hedge' || k === 'wall' || k === 'trees' || k === 'roof'
 
 /** The lines beside scenery in hand: `kind` is what is in hand, `out` what the click would do. */
@@ -63,13 +87,20 @@ export function plantSays(park: FbPark, kind: SceneryKind, action: Decor, out: O
         const high = act({ ...park, cashM: 1e6 }, { ...action, put: put.map((p) => ({ ...p, kind: wall ? ('wall' as const) : ('trees' as const) })) })
         if (high.ok && reading(high.park).pens.some((p) => p.spoiledBy.length < was.get(p.pen.id)!.spoiledBy.length)) said.push(line('eye', GARDEN_SAYS.tooLow(wall), true))
       }
+      // Off the gold: what the gold is for (zoo-2 found it by zooming far in, after 25 tries).
+      const gold = goldRow(park, at), wants = gold?.put[0]?.kind
+      if (gold && wants && said.length === 1) said.push(wants === kind ? line('eye', GARDEN_SAYS.gold(gold.put.length, gold.name)) : line('eye', GARDEN_SAYS.goldOther(wants === 'trees' ? 'trees' : `a ${wants}`, gold.name), true))
     }
   }
   const worth = (SCENERY_DOES.worth as readonly string[]).includes(kind) ? (kind as Worth) : null
   if (worth && put.length) {
     const on = now.filter((p) => p.walk.worth.includes(worth) && !was.get(p.pen.id)!.walk.worth.includes(worth))
     if (on.length) said.push(line('flower', GARDEN_SAYS.seen(names(on.map((p) => p.pen.id)))))
-    else said.push(line('walk', put.some((p) => seenFrom(after, p).length) ? GARDEN_SAYS.seenAlready(kind === 'arch' ? 'an arch' : `a ${PIECE_NAME[kind].toLowerCase()}`) : GARDEN_SAYS.unseen))
+    else {
+      const from = put.flatMap((p) => seenFrom(after, p)), home = seenCells(after), by = hiddenBy(after, put[0]!)
+      const leads = now.some((p) => p.seen && cellsTo(home, penEnds(p.pen).front).some((c) => from.includes(c)))
+      said.push(line('walk', leads ? GARDEN_SAYS.seenAlready(kind === 'arch' ? 'an arch' : `a ${PIECE_NAME[kind].toLowerCase()}`) : from.length ? GARDEN_SAYS.leadsNowhere : by ? GARDEN_SAYS.behind[by] : GARDEN_SAYS.tooFar, !leads))
+    }
   }
   if (kind === 'flowers' && put.length) {
     const by = new Set(put.flatMap((p) => reaches(after, middleOf(p)))), along = alongOf(after), before = alongOf(park)
@@ -92,10 +123,8 @@ export function plantSays(park: FbPark, kind: SceneryKind, action: Decor, out: O
     const lit = now.filter((p) => p.walk.lit && !was.get(p.pen.id)!.walk.lit)
     if (lit.length) said.push(line('heart', GARDEN_SAYS.lit(names(lit.map((p) => p.pen.id)))))
     else {
-      const home = seenCells(after), { lamp } = alongOf(after), by = put.flatMap((p) => reaches(after, middleOf(p)))
-      const short = now.filter((p) => p.seen && !p.walk.lit).map((p) => ({ p, way: cellsTo(home, penEnds(p.pen).front) })).filter((x) => x.way.some((c) => by.includes(c)))
-        .map(({ p, way }) => ({ name: p.pen.name, n: Math.ceil(way.length * SCENERY_DOES.litShare) - way.reduce((n, c) => n + lamp[c]!, 0) })).sort((a, b) => a.n - b.n)[0]
-      said.push(short ? line(null, GARDEN_SAYS.lamps(short.n, short.name)) : line('walk', GARDEN_SAYS.unseen))
+      const by = put.flatMap((p) => reaches(after, middleOf(p))), { lamp } = alongOf(park), way = darkWalk(after, middleOf(put[0]!))
+      said.push(!by.length ? line('walk', GARDEN_SAYS.unseen, true) : by.every((c) => lamp[c]) ? line(null, GARDEN_SAYS.litTwice, true) : way ? line(null, GARDEN_SAYS.lamps(way.name, way.lit, way.wants)) : line(null, GARDEN_SAYS.looks))
     }
   }
   if (SCENERY[kind].place === 'pen' && put[0]) {
@@ -103,6 +132,8 @@ export function plantSays(park: FbPark, kind: SceneryKind, action: Decor, out: O
     if (pen && does) said.push(nearRail(pen, middleOf(put[0])) ? line('heart', GARDEN_SAYS.closeBy(pen.name, does)) : line(null, GARDEN_SAYS.farOff(pen.name, does)))
   }
   said.push(...fromTheLines(park, after))
+  // Something or nothing (zoo-1, zoo-2: "+$0.0M a day" on rocks and trees).
+  if (said.length === 1 && gain === 0 && put.length) said.push(line(null, GARDEN_SAYS.looks))
   return said
 }
 
