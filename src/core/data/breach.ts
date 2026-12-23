@@ -65,6 +65,9 @@ export const SHELTER_STAIR = { footMetres: 7.6 } as const
  * LOOK.lockerBeside), or from inside the station. What the rifle has no room for is left behind: the rack is spent.
  * Undo: `onEntering` true (a rack's rounds come as you enter, R121, as before round nineteen).
  */
+/** R333: about this share of the huts have a dressing in the box on the back wall, straight in from the door: where its lid is, metres from the hut's middle (its front is +z) and over its floor. */
+export const AID = { share: 0.45, box: { x: -1.9, y: 1.5, z: -1.6 } } as const
+
 export const RACK = { besideMetres: 0.9, onEntering: false } as const
 
 /**
@@ -100,6 +103,18 @@ export const SHOT_RADIUS: Readonly<Record<SpeciesId | PackSpecies, number>> = {
   diplodocus: 3,
   tyrannosaurus: 2.2,
 }
+
+/**
+ * 2026-12-23, the one night (src/core/breach/shot.ts `bodyMeets`): a body as long as it is drawn, as shares of its asset's size. A post of
+ * SHOT_RADIUS round its middle took a round fired a good step beside a raptor that faced you (two-4, 2594) and let one through its head at arm's length
+ * as it stood side-on (two-2, 1229 and 1231). `trunk` and `head`: from and to, along the way it faces (of its length) and up (of its height); `wide`: how
+ * thick, of its width; `slack`: metres more all round, for a sight that is held by a hand.
+ */
+export const SHOT_LONG = {
+  trunk: { from: [-0.2, 0.62], to: [0.17, 0.6], wide: 0.46 },
+  head: { from: [0.17, 0.62], to: [0.46, 0.82], wide: 0.24 },
+  slack: 0.06,
+} as const
 
 /**
  * R135 (1), the feel lane's round two (src/core/breach/shot.ts): a round meets an animal's body from its feet to the

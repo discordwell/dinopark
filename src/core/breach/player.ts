@@ -1,4 +1,6 @@
 /** Unit `breach-core`. Walking (r74, r80): stances, sprint time, forest, collisions, tunnels, stations. */
+import { TICK_SECONDS } from '../data/scale.ts'
+import { PROWLERS } from '../data/prowl.ts'
 import type { Actor, BlockerKind, FirstPersonInput, PlayerState, Stance } from '../../contract/breach.ts'
 import type { PenId, SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
@@ -360,4 +362,11 @@ export function stoppedShort(level: BreachLevel, before: PlayerState, after: Pla
   const nearest = near.map((c) => ({ c, d: signedDistance(c.shape, after.at).distance })).sort((a, b) => a.d - b.d)[0]
   const blocker = nearest === undefined ? undefined : blockerKindOf(nearest.c)?.kind
   return { stoppedMetres: now, bump: water ? 'water' : 'solid', ...(blocker === undefined ? {} : { blocker }), ...(blocker === 'penFence' ? { pen: Number(nearest!.c.id.split(':')[1]) } : {}) }
+}
+
+/** R233: going down to a crouch, or getting up from one, over a fifth of a second. */
+export function stooped(was: PlayerState, stance: PlayerState['stance']): { readonly stoop: number } {
+  const step = PROWLERS.stoop.perSecond * TICK_SECONDS
+  const from = was.stoop ?? 0
+  return { stoop: stance === 'crouch' ? Math.min(1, from + step) : Math.max(0, from - step) }
 }

@@ -5,7 +5,12 @@
  */
 export const ROOM_ART = {
   /** The tunnel's section, metres: its inside height and width, one bay's length, its lamps' spacing, how far one hangs under the ceiling. */
-  tunnel: { high: 3, wide: 3.2, bay: 4, lampEvery: 8, lampHangs: 0.315 },
+  tunnel: { high: 3, wide: 3.2, bay: 4, lampEvery: 8, lampHangs: 0.315, /** The pen's sign hangs a second time, half way, in a tunnel of so many bays or more. */ signsAgainBays: 18 },
+  /**
+   * 2026-12-23 (three of four fresh players: "the same bucket, puddle, wheel and poster"): what stands along one tunnel and no other (keeper.along): how many
+   * pieces are the animals' (two a kind) and how many the keepers', and one for each so many metres of a tunnel, so that ten seconds' walk brings something new.
+   */
+  along: { animals: 14, keepers: 9, apartMetres: 36, /** Those with a lamp of their own. */ lit: [1, 15, 17] },
   /** The foot of a hatch: how far its piece reaches from the ladder toward the room, and past it to the blind end. */
   shaft: { toRoom: 2.5, past: 1.5 },
   /**
@@ -20,7 +25,9 @@ export const ROOM_ART = {
    * lid's own frame, the lid's `slope`, how far the knob stands off the hub and over it, its `turns` clockwise; `crank` (keeper.clear): its hub over
    * the floor and out from the piece's own middle, its handle's circle and `turns`. `rung`: the rung of a ladder a hand goes to, over the floor.
    */
-  grip: { wheel: { turns: 0.75, hub: [0, 0.28, 1.38], slope: 0.61, radius: 0.354, knob: 0.13 }, crank: { turns: 3.5, radius: 0.44, hubMetres: 0.8, outMetres: 0.68 }, rungMetres: 1.5 },
+  grip: { wheel: { turns: 0.75, hub: [0, 0.28, 1.38], slope: 0.61, radius: 0.354, knob: 0.13 }, crank: { turns: 3.5, radius: 0.44, hubMetres: 0.8, outMetres: 0.68 }, rungMetres: 1.5,
+    /** Its wheel turned, the hand goes in under the lid's edge (in the lid's own frame) and tries its weight: so far more open, so often. That E lifts it now is said by the hand. */
+    rim: { at: [-0.5, -0.03, 1.8], lifts: 0.022, everySeconds: 1.5 } },
   /** The window in the hatch's lid, in the hatch's frame (kit porthole.ts hatchSight): the eye under it and what it looks at. */
   sight: { eye: [0, 0.25, -0.6], target: [0, 1.029, -0.328] },
   /** The lid's share open: a hand's width, how long it takes to come up to it, and when, E held on, it swings right up. */

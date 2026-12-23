@@ -423,6 +423,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
           // Branch home/room-art: the keepers' tunnels and rooms are drawn in the night's inks under their own lamps.
           below: buried,
           inRoom: view.room?.inRoom === true,
+          ...(view.room?.behindDoor === undefined ? {} : { behindDoor: view.room.behindDoor }),
           ...(feet === null ? {} : { feet }),
           ...(g === null ? {} : { ground: (x: number, z: number) => surfaceAt(g, x, z) }),
           roofed: view.roofed === true,

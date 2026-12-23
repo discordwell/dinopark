@@ -76,6 +76,8 @@ export interface RideCardBase {
   readonly name: string | null
   /** The empty one goes round now. */
   readonly riding: boolean
+  /** How many rode it, of those who want to; '' until it is open. */
+  readonly rode: string
 }
 export interface RideCardHandlers {
   act(action: string, data: DOMStringMap): void

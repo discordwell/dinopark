@@ -35,10 +35,12 @@ describe("the map's night by ear", () => {
     expect(heard({ kind: 'drawn', gun: 'rifle', rounds: 4 })).toEqual(['gun.draw'])
     expect(heard({ kind: 'rifleTaken', rounds: 6 })).toEqual(['rack.take'])
     expect(heard({ kind: 'points', shown: true })).toEqual(['ui.click'])
-    for (const [kind, sound] of [['wrecksFound', 'wreck.creak'], ['gateShut', 'door.barred'], ['gateOpens', 'door.open']] as const) {
+    for (const [kind, sound] of [['wrecksFound', 'wreck.creak'], ['gateShut', 'door.barred'], ['gateUnlocks', 'door.open']] as const) {
       const cues = soundsFor([{ kind, at: { x: 40, z: -12 } }] as unknown as GameEvent[], hearing(5))
       expect(cues.map((c) => [c.sound, c.at?.x, c.at?.z])).toEqual([[sound, 40, -12]])
     }
+    // R335: it opens on its rails and is home in its piers as he comes to it.
+    expect(soundsFor([{ kind: 'gateOpens', at: { x: 40, z: -12 } }] as unknown as GameEvent[], hearing(5)).map((c) => [c.sound, c.at?.x, c.at?.z])).toEqual([['gate.roll', 40, -12], ['gate.slam', 40, -12]])
     expect(soundsFor([{ kind: 'radio', at: { x: 3, z: 4 }, why: 'storm' }] as unknown as GameEvent[], hearing(5)).map((c) => [c.sound, c.at?.x])).toEqual([['radio.chatter', 3]])
     // The lockdown is the character's wordless moment; nothing in the night sounds for it.
     expect(heard({ kind: 'lockdown', at: 'town' })).toEqual([])

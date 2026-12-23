@@ -16,6 +16,7 @@ import { TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
 import * as exact from '../geom/exactMath.ts'
 import { add, distance, forward, lerp, right, scale, sub, type Vec2 } from '../geom/vec2.ts'
 import { tickOf } from '../ids.ts'
+import { binds } from './aid.ts'
 import { mend } from './hits.ts'
 import { wrapAngle } from './player.ts'
 import { startRoom } from './room.ts'
@@ -54,15 +55,16 @@ export function roomsHold(level: BreachLevel, b: UsableFrom, use: boolean): bool
 export const roomsInput = (b: Pick<BreachState, 'rooms'>, input: FirstPersonInput): FirstPersonInput =>
   b.rooms?.move === undefined && b.rooms?.peek === undefined ? input : { ...input, moveX: 0, moveZ: 0, sprint: false }
 
-/** Turning a wheel you took hold of from a step off, you go up to it (ROOM.wheelStandMetres): your feet's own keys come first. */
+/** Turning a wheel or the all-clear's crank you took hold of from a step off, you go up to it (ROOM.wheelStandMetres, machineStandMetres): your feet's own keys come first. */
 export function stepsUp(level: BreachLevel, b: UsableFrom, input: FirstPersonInput): FirstPersonInput {
   if (!input.use || b.rooms === undefined || input.moveX !== 0 || input.moveZ !== 0) return input
   const works = usableOf(level, b)
-  if (works?.kind !== 'wheel') return input
+  if (works?.kind !== 'wheel' && works?.kind !== 'crank') return input
   const { at, yaw } = b.player
-  const off = sub(works.x.h.at, at)
+  // At the machine, to where it is wound from: from beside it or from against it too.
+  const off = sub(works.kind === 'wheel' ? works.x.h.at : level.rooms![works.zone]!.lever.at, at)
   const metres = exact.hypot2(off.x, off.z)
-  if (metres <= ROOM.wheelStandMetres) return input
+  if (metres <= (works.kind === 'wheel' ? ROOM.wheelStandMetres : ROOM.machineStandMetres)) return input
   const [ahead, side] = [forward(yaw), right(yaw)]
   const pace = 0.7 / metres
   return { ...input, sprint: false, moveX: (off.x * side.x + off.z * side.z) * pace, moveZ: (off.x * ahead.x + off.z * ahead.z) * pace }
@@ -234,9 +236,13 @@ export function stepRooms(level: BreachLevel, before: Pick<BreachState, 'player'
       n = withZone(n, z, { enteredAt: tick })
       events.push({ kind: 'roomEntered' })
     }
-    const mended = mend(s, true)
-    s = mended.state
-    events.push(...mended.events)
+    // Safe there, and with hands of his own, he sees to it himself (aid.ts), and is seen to.
+    if (s.hands !== undefined) s = binds(s)
+    else {
+      const mended = mend(s, true)
+      s = mended.state
+      events.push(...mended.events)
+    }
   }
   return { ...s, rooms: acts.length > 0 ? { ...n, acts } : n }
 }

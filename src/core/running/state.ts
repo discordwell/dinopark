@@ -13,6 +13,7 @@ import type { EscapeResult } from '../control/result.ts'
 import type { Case, CaseKind } from '../control/state.ts'
 import type { Lack } from '../frontback/rules.ts'
 import type { Sight } from './sights.ts'
+import type { Stroll } from './stroll.ts'
 import type { SceneryKind, Worth } from '../data/scenery.ts'
 
 /** What a guest thinks, as a value; the words are src/core/view/runWords.ts's. */
@@ -84,6 +85,8 @@ export interface Party {
   spentM: number
   thought: Thought | null
   thoughtAt: number
+  /** Off a ride and about its garden, while it rests (running/stroll.ts). */
+  stroll?: Stroll | undefined
   /** The gondola it waits for or rides in (running/ride.ts): the posts it goes from and to, its cabin, the tick it got on. */
   ride?: PartyRide | undefined
   /** It would not wait for a cabin, and walks till this tick whatever the way. */

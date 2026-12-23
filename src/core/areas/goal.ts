@@ -8,7 +8,9 @@ import type { SpeciesId } from '../../contract/park.ts'
 import { CLUTCH, HATCHERY } from '../data/areas.ts'
 import { FB_SPECIES } from '../data/frontBack.ts'
 import type { Asked } from '../data/breeding.ts'
-import { TRAITS, chances, copiesOf, givesOf, lacks, lacksOf, ofItsKind, shareMet, type Copy, type Genes, type Pair, type Trait } from '../data/genes.ts'
+import { TRAITS, chances, childOf, copiesOf, givesOf, lacks, lacksOf, ofItsKind, shareMet, type Copy, type Genes, type Pair, type Trait } from '../data/genes.ts'
+import { powDyadic } from '../geom/exactMath.ts'
+import { createRng } from '../rng.ts'
 import { forSale, ownedOf, type Owned } from './bred.ts'
 import { hasJar, hasLab, mayNudge, nudged } from './laboratory.ts'
 import type { Isle, Want } from './state.ts'
@@ -60,7 +62,7 @@ export type Step =
   | { readonly kind: 'two' }
   | { readonly kind: 'missing'; readonly what: Missing }
   /** A pair, one egg in `oneIn` being the one; or, with `first`, an egg born with that, which then goes to `then.with`, or, with nobody named there, to another like it. */
-  | { readonly kind: 'pair'; readonly a: Planned; readonly b: Planned; readonly oneIn: number; readonly first: Genes | null; readonly then: { readonly with: Planned | null; readonly oneIn: number } | null; /** What nobody here has yet, besides: the pair is for the rest of it. */ readonly besides: Missing | null; /** What the laboratory would see to for the pair's next clutch (R293), and how many eggs it is one of then. */ readonly help: { readonly what: Asked; readonly oneIn: number } | null }
+  | { readonly kind: 'pair'; readonly a: Planned; readonly b: Planned; readonly oneIn: number; readonly first: Genes | null; readonly then: { readonly with: Planned | null; readonly oneIn: number } | null; /** What nobody here has yet, besides: the pair is for the rest of it. */ readonly besides: Missing | null; /** What the laboratory would see to for the pair's next clutch (R293), and how many eggs it is one of then. */ readonly help: { readonly what: Asked; readonly oneIn: number } | null; /** All of it at once is a long wait: the eggs of theirs that have more of it than anybody here. */ readonly nearer?: { readonly oneIn: number; readonly has: number; readonly of: number } | null }
 
 /** What two parents may give of the traits named, each with its share of the eggs, the likeliest first. */
 function outcomes(want: Genes, a: Genes, b: Genes): readonly { readonly genes: Genes; readonly share: number }[] {
@@ -158,8 +160,93 @@ function worked(isle: Isle, { species, genes: whole }: Want, own: readonly Plann
   // Nothing brings any two of its copies together: the two that carry the most of it.
   const [a, b] = [...own].sort((x, y) => lacksOf(want, x.gives) - lacksOf(want, y.gives))
   const step = (best as { step: Step } | null)?.step
-  if (step?.kind === 'pair') return { ...step, help: helped(isle, step.first ?? want, step.a.gives, step.b.gives) }
+  if (step?.kind === 'pair') return { ...step, help: helped(isle, step.first ?? want, step.a.gives, step.b.gives), nearer: !step.first && step.oneIn > LONG ? nearer(own, whole, step.a.gives, step.b.gives) : null }
   return step ?? { kind: 'pair', a: a!, b: b!, oneIn: 1, first: null, then: null, besides: gap, help: null }
+}
+
+/** The shares of a pair's eggs that carry none, one, two and so on of the copies wanted. Every trait falls by itself. */
+export function carried(want: Genes, a: Genes, b: Genes): readonly number[] {
+  let all = [1]
+  for (const t of named(want)) {
+    const only = { [t]: want[t] } as Genes, four = chances(a, b, t).map((pair) => carries(only, { [t]: pair } as Genes).has), next = Array.from({ length: all.length + 2 }, () => 0)
+    all.forEach((p, n) => { for (const k of four) next[n + k]! += p / 4 })
+    all = next
+  }
+  return all.slice(0, carries(want, {}).of + 1)
+}
+/** One egg in more than this is a long wait. */
+const LONG = 12
+/** Where all of it at once is a long wait: how many eggs of the pair one is that has more of it than anybody here, and how much that is. */
+function nearer(own: readonly Planned[], want: Genes, a: Genes, b: Genes): { readonly oneIn: number; readonly has: number; readonly of: number } | null {
+  const best = Math.max(0, ...own.map((o) => carries(want, o.genes).has)), shares = carried(want, a, b), { of } = carries(want, {})
+  if (best + 1 >= of) return null
+  const p = shares.slice(best + 1).reduce((n, x) => n + x, 0)
+  return p > 0 ? { oneIn: Math.max(1, Math.round(1 / p)), has: best + 1, of } : null
+}
+
+/** Islands gone on with in the head, to say how long the whole will take; the days they are followed; and the animals of the kind he keeps to breed from. */
+const AHEAD = { times: 25, days: 60, keeps: 7 } as const
+const aheads = new Map<string, number | null>()
+/**
+ * About how many days until the one he wants is out of its shell, if he goes on as now (breeds-3: "one in 16, later one in 60, and
+ * nobody told me why it got worse"): of so many ways it may go, by his own animals and the hatchery's own days, the middle one. He puts
+ * the likeliest two together, keeps the nearest egg, and lets it take a pen when it is grown. Null where a thing nobody has is
+ * to be had from nobody yet, so that nobody could say.
+ */
+export function daysLeft(isle: Isle, want: Want): number | null {
+  const own = planned(isle, want.species), goal = want.genes
+  const herd = own.map((o) => ({ g: o.gives, wait: o.wait }))
+  for (const t of named(goal)) for (const copy of new Set(copiesOf(goal, t))) {
+    if (copy === null || own.some((o) => copiesOf(o.gives, t).includes(copy))) continue
+    // One click brings a carrier of it, some two days off.
+    if (whence(isle, want.species, t, copy).from === 'other') return null
+    herd.push({ g: { [t]: t === 'coat' ? [null, copy] : [copy, null] } as Genes, wait: 2 })
+  }
+  if (herd.length < 2) return null
+  const key = `${JSON.stringify(goal)}|${herd.map((h) => `${JSON.stringify(h.g)}${Math.round(h.wait * 2)}`).sort().join()}`, known = aheads.get(key)
+  if (known !== undefined) return known
+  const far = (g: Genes): number => lacksOf(goal, g) + 1.5 * named(goal).filter((t) => copiesOf(goal, t).some((c) => c !== null && !copiesOf(g, t).includes(c))).length
+  const worth = new Map<Genes, Map<Genes, number>>(), shares = new Map<Genes, Map<Genes, number>>()
+  /** How good a pair is: how near its eggs come, those that are nearly it counting for much the most. */
+  const good = (a: Genes, b: Genes): number => {
+    let of = worth.get(a)
+    if (!of) worth.set(a, (of = new Map()))
+    let w = of.get(b)
+    // What neither of them carries their young can never have: such a pair is not put together while another would bring it.
+    if (w === undefined) of.set(b, (w = named(goal).reduce((n, t) => n * (copiesOf(goal, t).some((c) => c !== null && !copiesOf(a, t).includes(c) && !copiesOf(b, t).includes(c)) ? 0.1 : 1) * chances(a, b, t).reduce((m, pair) => m + 1 / powDyadic(3, lacks(copiesOf(goal, t), pair, t) + (copiesOf(goal, t).some((c) => c !== null && !pair.includes(c)) ? 1.5 : 0)), 0) / 4, 1)))
+    return w
+  }
+  /** The share of a pair's eggs that are the one he wants. */
+  const all$ = (a: Genes, b: Genes): number => {
+    let of = shares.get(a)
+    if (!of) shares.set(a, (of = new Map()))
+    let p = of.get(b)
+    if (p === undefined) of.set(b, (p = shareMet(goal, a, b)))
+    return p
+  }
+  const once = (n: number): number => {
+    const rng = createRng(n).fork('ahead'), all = [...herd].sort((x, y) => far(x.g) - far(y.g))
+    for (let day = HATCHERY.seasonDays - HATCHERY.soonDays; day < AHEAD.days; day += HATCHERY.seasonDays) {
+      const ready = all.filter((x) => x.wait <= day)
+      const pairs = ready.flatMap((x, i) => ready.slice(i + 1).map((y) => ({ a: x.g, b: y.g })))
+      const top = (score: (a: Genes, b: Genes) => number): (typeof pairs)[number] | undefined => pairs.reduce<{ pair: (typeof pairs)[number]; w: number } | undefined>((m, pair) => { const w = score(pair.a, pair.b); return w > (m?.w ?? 0) ? { pair, w } : m }, undefined)?.pair
+      // Two pairs lay at once: the one whose eggs come nearest, and the likeliest to have all of it. With the first alone two that wanted for the same one thing were put together for good (played: 22 days said, then "two months" with a nearer parent).
+      const twos = [...new Set([top(good), top(all$)])].flatMap((p) => (p ? [p] : []))
+      for (const { a, b } of twos) {
+        const eggs = Array.from({ length: CLUTCH.eggs }, () => childOf(a, b, rng)).sort((x, y) => far(x) - far(y))
+        if (lacksOf(goal, eggs[0]!) === 0) return day + HATCHERY.hatchDays
+        all.push({ g: eggs[0]!, wait: day + HATCHERY.hatchDays + HATCHERY.growDays })
+      }
+      if (!twos.length) continue
+      all.sort((x, y) => far(x.g) - far(y.g))
+      all.length = Math.min(all.length, AHEAD.keeps)
+    }
+    return AHEAD.days
+  }
+  const days = Array.from({ length: AHEAD.times }, (_, n) => once(n + 1)).sort((x, y) => x - y)[AHEAD.times >> 1]!
+  if (aheads.size > 60) aheads.clear()
+  aheads.set(key, days)
+  return days
 }
 
 /** Traits of `want` that `genes` has not as wanted: what an egg or a parent still wants for. */

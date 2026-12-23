@@ -233,6 +233,14 @@ export const BIG_ONE_NIGHT = {
    * begins again from there, or from where it has heard you since: one who creeps by it is not followed, `passes` times at most; then it leaves. With no such place it
    * can be at before you, it comes to where you were from where it is, at `pace.cuts` while that is over `farMetres` off.
    */
+  /**
+   * R335 (the coordinating session's, 2026-12-23), on the one night in place of `hunts`: the last walk is its. As the last siren sounds it calls, and goes to stand
+   * `ahead` metres down your way out from where you will come up, never within `gateMetres` of the gate; it calls again as you come up, and comes down that way to meet
+   * you, slowly, standing to listen `listenSeconds` every `legMetres`; to `shortMetres` short of where it heard you or, having heard nothing, of where you are; looks round; goes back to stand ahead
+   * of you again; and so on until you are out, it has been driven off, or it has had its bite. It hears a step at `walkMetres`, a run at `runMetres`, a shot or a lid at `shotMetres`. One who lies still beside
+   * the way it goes past. `warms`: places of the way out worked out a tick, from the last zone but one on.
+   */
+  last: { ahead: [45, 95], gateMetres: 24, standSeconds: 3, legMetres: 17, listenSeconds: 2.2, shortMetres: 11, lookSeconds: 5, walkMetres: 16, runMetres: 55, shotMetres: 120, clearMetres: 26, warms: 2500 },
   hunts: { ahead: [50, 120], hearsMetres: 80, gateMetres: 40, standSeconds: 3, shortMetres: 14, farMetres: 70, lookSeconds: 6, passes: 5 },
   /** Its pace on each errand, metres a second (you walk at 3 and sprint at 6), and the most it charges at, whatever its kind: the tyrannosaur's own. */
   pace: { leaves: 4, about: 4, waits: 5, crosses: 3.2, cuts: 5, comes: 2.8, strikes: 5 },

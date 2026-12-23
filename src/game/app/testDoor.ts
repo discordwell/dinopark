@@ -7,6 +7,7 @@
  *   ?park=<name>              a reference park (src/core/testing/referenceParks.ts) on the running clock, B armed
  *   ?park=<name>&attack=1     the opening scene and the breach on it at once
  *   ?park=<name>&attack=door  the breach at the door after the opening scene, the map not yet taken
+ *   ?park=<name>&attack=last  the one night before its last all-clear, in that room (src/core/testing/lastRoom.ts)
  *   ?park=<name>&morning=1    the morning after its night, on a night the door reports (endNight)
  *   ?islandcut=<name>&attack=1|door  a reference island at its cut (src/core/testing/islands.ts), its night from the cut
  *                             or at the door (round twenty: 07's "the test door gains an island at the cut")
@@ -30,6 +31,7 @@ import { BUILDING_SIDE } from '../../core/data/frontBack.ts'
 import { DAY_TICKS } from '../../core/running/clock.ts'
 import type { RunLog, RunStart } from '../../core/running/step.ts'
 import { atTheDoor, cutAt, type Supplied } from '../../core/testing/cut.ts'
+import { atTheLastRoom } from '../../core/testing/lastRoom.ts'
 import { isReferencePark, referencePark } from '../../core/testing/referenceParks.ts'
 import { islandNight } from '../../core/island/night.ts'
 import { REFERENCE_ISLAND_NAMES, referenceIsland, type ReferenceIslandName } from '../../core/testing/islands.ts'
@@ -95,7 +97,7 @@ export function endNight(act: BreachAct, park?: FbPark): EndingAct {
  */
 const tell = (line: string): void => console.info(line)
 
-const DOOR_FORMS = ['1', 'door'] as const
+const DOOR_FORMS = ['1', 'door', 'last'] as const
 type AttackForm = (typeof DOOR_FORMS)[number]
 
 const SUPPLIED_NAMES: Readonly<Record<Supplied['what'], string>> = { pen: 'a first animal', bunker: 'a command center', strongpoint: 'a strongpoint', station: 'a station', walk: 'a walk', view: 'a viewing point' }
@@ -159,5 +161,6 @@ export function openTestDoor(params: URLSearchParams): TestDoor {
     const { act } = nightOf(park, seed as Seed)
     return { ...door, morning: nightReportOf(park, act.level, endNight(act, park).card) }
   }
-  return form === null ? door : { ...door, night: cut(park, seed, form === 'door') }
+  const night = form === null ? undefined : cut(park, seed, form !== '1')
+  return night === undefined ? door : { ...door, night: form === 'last' ? night.then((act) => atTheLastRoom(act)) : night }
 }

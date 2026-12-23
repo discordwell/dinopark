@@ -7,6 +7,7 @@
  * - `bar`: across the shelter by the airfield, shut all night.
  * - `bay`: the treatment bay's in a keepers' room.
  * - `radio`: on a station's bench: nobody.
+ * - `aid`: a hut's first-aid box while you are whole: its lid, and nothing you need (hurt, the hand takes the dressing: aid.ts).
  */
 import type { SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
@@ -18,6 +19,7 @@ import { distance, type Vec2 } from '../geom/vec2.ts'
 import { groundAt } from '../ground/world.ts'
 import { cellCentreWorld } from '../ids.ts'
 import { openingPoint } from './opening.ts'
+import { aidPoint } from './power.ts'
 import { furnitureOf } from './roomFurniture.ts'
 
 /** Where on each the hand goes, in its asset's own frame (src/assets/looks/brochure/assets: building.strongpoint, keeper.bay, station.security). */
@@ -48,6 +50,8 @@ export function lockedOf(level: BreachLevel): readonly LockedThing[] {
     const c = centre(s.cell)
     const p = { x: c.x + PLACES.radio.x, z: c.z + PLACES.radio.z }
     out.push({ id: `radio:${s.cell}`, what: 'radio', at: { x: p.x, y: groundAt(level, c) + PLACES.radio.y, z: p.z }, station: s.cell })
+    const box = aidPoint(level, s.cell)
+    if (s.aid === true) out.push({ id: `aid:${s.cell}`, what: 'aid', at: { x: box.x, y: groundAt(level, c) + box.y, z: box.z }, station: s.cell })
   }
   level.rooms?.forEach((room, zone) => {
     const bay = furnitureOf(room).find((f) => f.kind === 'bay')

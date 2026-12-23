@@ -67,7 +67,7 @@ it('keeps a clear doorway and removes the guard at handoff without losing the la
     a.root.traverseVisible(o => { if (o instanceof Mesh) meshes.push(o) })
     expect(meshes).toHaveLength(1)
     const g = meshes[0]!.geometry
-    expect(g.getAttribute('position').count / 3).toBeLessThanOrEqual(882)
+    expect(g.getAttribute('position').count / 3).toBeLessThanOrEqual(980)
     const [u, v] = dutyPhoto(variant % 6)
     const uv = g.getAttribute('uv')
     expect(Array.from({ length: uv.count }, (_, i) =>

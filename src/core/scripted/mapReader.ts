@@ -8,6 +8,8 @@
  * clicks) where the map shows them.
  * Fights, racks and the rest are the bot's own (breachBot.ts); only its sense of place is the map's.
  */
+import { fromGateFrame } from '../breach/gateLeave.ts'
+import { TOWN_GATE } from '../data/mapNight.ts'
 import { usableOf } from '../breach/usable.ts'
 import type { BreachState, FirstPersonInput } from '../../contract/breach.ts'
 import { IDLE_INPUT } from '../../contract/breach.ts'
@@ -91,7 +93,12 @@ export function wayGoal(level: BreachLevel, b: BreachState, mind: WayMind | unde
   const way = level.way
   if (night === undefined || way === undefined) return null
   const from = believed(b, mind).player.at
-  if (night.gateOpens !== undefined) return { at: way.town.at, cell: way.town.cell, why: 'gate' }
+  if (night.gateOpens !== undefined) {
+    // R335: out is over its line, not before it.
+    const over = b.hands !== undefined && distance(from, way.town.at) < 5 ? fromGateFrame(way, 0, TOWN_GATE.comes.line - 0.15) : way.town.at
+    return { at: over, cell: way.town.cell, why: 'gate' }
+  }
+  if (night.gateUnlocked !== undefined) return { at: way.town.at, cell: way.town.cell, why: 'gate' }
   if (night.lockdown !== undefined) {
     let best: { goal: WayGoal; cost: number } | null = null
     for (const r of night.rings) {

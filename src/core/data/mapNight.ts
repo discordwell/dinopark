@@ -281,6 +281,12 @@ export const TOWN_GATE = {
   way: { half: 6, out: 14 },
   gap: { half: 5.25, deep: 1.1 },
   open: { leavesShown: false as boolean, lamp: 5.6, off: 1.6, power: 10, endSignal: 3.7 as number },
+  /**
+   * R335 (the coordinating session's, 2026-12-23), the one night. Three of four players stood in the open gate and did not know it: "I never saw the gate open for me". So the last
+   * all-clear draws its bolts, and it opens when you come within `metres` of it in the open, before your eyes and loud enough for whatever hunts you, the town's lamps coming on down the road
+   * beyond; and you are out where you walk over its line (`line` metres before it, where the shut leaves' body holds a foot), not somewhere before it. Undo: `on` false.
+   */
+  comes: { on: true as boolean, metres: 36, /** Hidden by something, not before he is this near. */ at: 12, line: 1.3, /** One who has come round by the outside of the wall is out as he stands before it. */ beyond: 4 },
 } as const
 
 /**
@@ -298,7 +304,11 @@ export const TOWN_GATE = {
  *   back `recoil` metres and the lamps under the lintel go out from and to (`dark`, seconds after it).
  * - `lamps`: the town's lamps, `along` its road ([across, out] in the gate's frame) down its open side, coming on one after
  *   another, `every` seconds, from the pass: ahead of you as you come out, on the gate as you look round. None is there before it.
- * Every number [guess]. Undo: `seconds` both 0 (the card on the tick you pass, as before 2026-12-22).
+ * - `free`: R335 (the coordinating session's, 2026-12-23), the one night: "my hands were taken away for the last steps, and the bright card came a second after
+ *   the slam". He walks and looks as he likes, but not back in: `step` metres past the line within `within` seconds whether he goes or stands. The leaves come from
+ *   and to these seconds; what is after him (the big one from `big` metres off) is at them at `hits`, the second time lower; then nothing but the rain and his breath in
+ *   the dark; from `lampsFrom` the town's lamps, one every `every`; the picture goes to black over the last `fade` of `seconds`, and then the card.
+ * Every number [guess]. Undo: `seconds` both 0 (the card on the tick you pass, as before 2026-12-22); `free.on` false.
  */
 export const GATE_LEAVE = {
   seconds: { struck: 4, quiet: 3.3 },
@@ -307,7 +317,8 @@ export const GATE_LEAVE = {
   look: { ahead: 0.45, from: 1.1, to: 1.9, pitch: 0.12, backing: 1.05 },
   after: { big: 30, pack: 20 },
   hit: { at: 2.75, jolt: { big: 0.75, pack: 0.12 }, seconds: 0.55, recoil: 0.45, dark: [[0, 0.12], [0.24, 0.3]] },
-  lamps: { every: 0.17, along: [[-7, -13], [-7, -21], [-7, -29], [-7, -37]] as readonly (readonly [number, number])[] },
+  free: { on: true as boolean, seconds: { struck: 11.5, quiet: 9.5 }, step: 1.3, within: 0.8, /** As far as he may go out there, and to each side. */ road: { out: 16, half: 6 }, leaves: { from: 1.5, to: 3 }, big: 75, hits: [3.7, 5.6], lampsFrom: 7.4, every: 0.5, fade: 1.4 },
+  lamps: { every: 0.17, along: [[-7, -13], [-7, -21], [-7, -29], [-7, -37], [-7, -50], [-7, -66]] as readonly (readonly [number, number])[] },
 } as const
 
 /**

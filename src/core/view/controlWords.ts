@@ -3,6 +3,7 @@
  * gave their animals. Money is a number and people are counted by their pictures.
  */
 import type { UnitKind } from '../control/state.ts'
+import { BILL } from '../data/control.ts'
 import { BUTTON } from './fbWords.ts'
 
 export const CREW_WORD: Readonly<Record<UnitKind, string>> = { keepers: 'Keepers', team: 'Station', helicopter: 'Helicopter' }
@@ -14,5 +15,13 @@ export const GUARDS = 'Guards'
 export const ARMS_WORD = { stun: BUTTON.stun, lethal: BUTTON.lethal } as const
 /** What each does, with the pointer left on it: four players asked why the one that loses the animal costs more. */
 export const ARMS_DOES = { stun: 'Puts it to sleep, for keepers to lead home', lethal: 'Quicker and from further off. You pay for the animal' } as const
+/** What each unit does, with the pointer left on it (co-new-2 never learned what the lab's truck does that the keepers do not). */
+export const CREW_DOES: Readonly<Record<UnitKind, string>> = {
+  keepers: 'Two on a cart nobody hears. They lead home what is calm, and fetch what sleeps. They dart small ones only',
+  team: 'Four with guns, by truck. They put any of them to sleep, and rope it, slower than keepers do',
+  helicopter: 'Four with guns, set down wherever you say',
+}
+/** And what the alarm does and costs. */
+export const EVACUATE_DOES = `Everybody leaves by the gate. Each guest sent home costs $${Math.round(BILL.sentHome * 1000)}K`
 /** The owner's, 2026-12-19, of the full one: "You can trigger a full evacuation alarm". */
 export const EVACUATE = 'Evacuate'

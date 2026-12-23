@@ -37,6 +37,8 @@ export interface Puppet {
 }
 
 /** The day's own fall or hold, kept: the body lies as that rig lies. */
+/** Down for good, once it lies: what the day's rig holds stiff in the air goes slack (two-3, 1300 to 1302: "its feet and tail stick up stiffly"). */
+const SLACK = /^(death|save|struggle)/
 const FOLLOWED = /^(death|knockdown|stun|save|struggle|dartFall|sleep|seize|rise|stunned|hurt|stumble)/
 
 /** A hunter's holds; a kind's own (`Build.holds`) stand before them. */
@@ -288,6 +290,8 @@ export function pose(body: Body, bones: readonly T.Bone[], held: Held, e: Entity
     hip.y += Math.min(0, build.hipX + 0.68 * build.leg.thick - hip.y) * lies
   }
 
+  const limp = e.clip !== null && SLACK.test(e.clip) ? lies * lies : 0
+
   // The head: aimed first, then held.
   const gazeYou = looks || (!build.gentle && (name === 'warn' || name === 'coil' || name === 'spring'))
   const hinge = v[5]!.set(0, build.hinge[0] + H.up * k, build.hinge[1] + H.ahead * k)
@@ -456,6 +460,17 @@ export function pose(body: Body, bones: readonly T.Bone[], held: Held, e: Entity
     const swing = Math.sin(now * (speed > 0.5 ? (TAU * speed) / Math.max(stride, 0.1) / 1 : 0.8) + held.seed * 11 - i * 0.7) * sway * (0.4 + i * 0.5)
     const turn = q[8]!.setFromEuler(euler.set(H.tail + 0.05 - 0.02 * i, late + swing + 0.5 * shove * hitSide * (i * 0.4), 0, 'YXZ'))
     if (f > 0) turn.slerp(q[9]!.copy(back).multiply(q[2]!.setFromEuler(euler.set(-0.05 * i, 0.12 * i * (held.seed - 0.5), 0))), f)
+    if (limp > 0) {
+      // Its own weight brings each length of it to the ground.
+      const run = v[14]!.copy(span(chain[i]!, i < 3 ? chain[i + 1]! : chain[2], v[12]!)).multiplyScalar(i < 3 ? 1 : -1).applyQuaternion(turn)
+      const long = run.length()
+      const sinks = clamp(((0.07 - 0.012 * i) * k - from.y) / Math.max(long, 1e-6), -0.75, 0.75)
+      const flat = Math.hypot(run.x, run.z)
+      if (flat > 1e-4) {
+        const lie = v[15]!.set((run.x / flat) * Math.sqrt(1 - sinks * sinks), sinks, (run.z / flat) * Math.sqrt(1 - sinks * sinks))
+        turn.premultiply(q[9]!.setFromUnitVectors(run.multiplyScalar(1 / long), lie).slerp(q[10]!.identity(), 1 - limp))
+      }
+    }
     set(chain[i]!, from, turn)
     if (i < 3) from = from.add(span(chain[i]!, chain[i + 1]!, v[12]!).applyQuaternion(turn))
   }
@@ -486,6 +501,14 @@ export function pose(body: Body, bones: readonly T.Bone[], held: Held, e: Entity
       footYaw *= 1 - f
       heel += (0.7 - heel) * f
     }
+    if (limp > 0) {
+      // The upper leg falls across the lower one, both bent and on the ground, no farther off than a leg is long.
+      const lie = v[15]!.set(toe.x - socket.x, 0, toe.z - socket.z)
+      const most = (thigh + shin + meta) * 0.62, off = lie.length()
+      if (off > most) lie.multiplyScalar(most / off)
+      lie.add(socket).setY((0.065 + (socket.y > hip.y ? 0.1 : 0)) * k)
+      toe.lerp(lie, limp)
+    }
     const forward = v[14]!.set(Math.sin(footYaw), 0, Math.cos(footYaw))
     if (f > 0) forward.lerp(v[15]!.set(0, 0, 1).applyQuaternion(back), f).normalize()
     const upward = v[15]!.set(0, 1, 0)
@@ -495,6 +518,7 @@ export function pose(body: Body, bones: readonly T.Bone[], held: Held, e: Entity
     const gap = v[17]!.copy(ankle).sub(socket)
     const most = (thigh + shin) * 0.985
     if (gap.length() > most) ankle.copy(socket).addScaledVector(gap.normalize(), most)
+    if (limp > 0) ankle.y += (Math.max(0.05 * k, Math.min(ankle.y, toe.y + 0.12 * k)) - ankle.y) * limp
     const knee = v[18]!
     joint(socket, ankle, thigh, shin, forward, knee)
     limb(bones[bone]!, socket, knee, forward)

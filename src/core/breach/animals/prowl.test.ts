@@ -61,7 +61,7 @@ function watched(name: ReferenceParkName, metres: number, like: (first: Actor, s
       const spot = { x: first.at.x - Math.sin(first.facing) * metres, z: first.at.z - Math.cos(first.facing) * metres }
       const top = { ...spot, y: groundAt(act.level, spot) + PROWLERS.eyes.you.crouch }
       if (!fitsAt(worldOf(act.level), spot, groundAt(act.level, spot), 0.6, 1.72) || !like(first, second, act, spot)) continue
-      if (inTheLight(act.level, act.park, act.breach.relaysOn, top, act.breach.tick) || !clear(act.level, eyeOf(act.level, first), top)) continue
+      if (inTheLight(act.level, act.park, act.breach, top, act.breach.tick) || !clear(act.level, eyeOf(act.level, first), top)) continue
       return { act, pack, spot }
     }
   }

@@ -122,12 +122,13 @@ export function followOn(level: BreachLevel, a: Actor, mind: PairMind, i: number
   if (gap <= stops) return inMode({ ...a, facing: turn(a.facing, yawOf(a.at, f.at)) }, { does: 'looks', since: since('looks'), stage: 3 })
   const pace = gap > F.pace.farMetres ? F.pace.far : F.pace.near
   let way = a.prowl?.way ?? []
-  // It goes by its ears: where the hum is now, asked once a second.
-  if (way.length === 0 || ((tick as number) + (a.id as number) * 7) % TICK_HZ === 0) {
+  // It goes by its ears: where the hum is now, asked once a second. A way it has not got (`[]`) is not asked for again before that: asked
+  // every tick, it was 40 ms of each one while a pen lay between them (2026-12-23).
+  if (a.prowl?.way === undefined || ((tick as number) + (a.id as number) * 7) % TICK_HZ === 0) {
     const p = openNear(level, fitOf(a.kind), { x: to.x, z: to.z, y: groundAt(level, to) }, 7)
     way = p === null ? [] : (wayBetween(level, HUNTER(a.kind), spotOf(level, a), p, PROWLERS.looksFor)?.at.slice(1) ?? [])
   }
-  if (way.length === 0) return inMode({ ...a, facing: turn(a.facing, yawOf(a.at, to)) }, { does: 'looks', since: since('looks'), stage: 3 })
+  if (way.length === 0) return inMode({ ...a, facing: turn(a.facing, yawOf(a.at, to)) }, { does: 'looks', since: since('looks'), stage: 3, way: [] })
   const on = walk(a, way, pace), does = pace > F.pace.near ? 'goes' : 'walks'
   return inMode(on.a, { does, since: since(does), way: on.way })
 }

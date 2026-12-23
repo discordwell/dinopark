@@ -10,18 +10,20 @@
 import type { Seed } from '../../contract/ids.ts'
 import type { GameState } from '../../contract/game.ts'
 import type { LevelPack } from '../../contract/level.ts'
-import type { PackSpecies, ParkStand, ParkState, SpeciesId } from '../../contract/park.ts'
+import type { PackSpecies, ParkStand, ParkState, ParkStray, SpeciesId } from '../../contract/park.ts'
+import { penId } from '../ids.ts'
 import { startBreach } from '../breach/start.ts'
 import { HEART, NURSERY, type HeartId } from '../data/areas.ts'
 import { ROUNDS } from '../data/frontBack.ts'
 import { PACKS } from '../data/species.ts'
 import { act, type PlaceableBuilding } from '../frontback/actions.ts'
 import { parkStateOf } from '../frontback/night.ts'
-import { H, KIND, TURNS, W, buildingsOf, cellOf, cheb, doorOf, squareCells, type FbGround, type FbPark } from '../frontback/park.ts'
+import { H, KIND, TURNS, W, buildingsOf, cellOf, cheb, doorOf, squareCells, type FbGround, type FbPark, type FbPen } from '../frontback/park.ts'
 import { uncoveredPath } from '../frontback/rules.ts'
 import { newRisk } from '../park/newPark.ts'
 import { cutAt, type Cut } from '../testing/cut.ts'
 import { breedOf } from './bred.ts'
+import { emptyOf, emptyPens } from './empty.ts'
 import { coveredBy } from './net.ts'
 import { LENT_M, pieceCells } from './site.ts'
 import { areaOf, type Area, type Isle } from './state.ts'
@@ -90,15 +92,25 @@ function standPen(park: FbPark, species: SpeciesId, near: number): FbPark {
   return park
 }
 
-/** The area's site as the night's park: its ranges as grounds, and every building the night cannot do without. */
-export function nightPark(area: Area): FbPark {
+/** A number no pen has, for one that is out and whose pen is not on this ground. */
+const STRAY_PEN = 900
+/** Everyone who got away by day and is out still (R331), by name and with its record, as the night on this area is told of them. */
+export function straysOf(isle: Cuttable, area: Area): ParkStray[] {
+  return (isle.lost ?? []).map((l): ParkStray => {
+    const own = l.from.area === area.id ? emptyOf(area.site, l.from.pen) : undefined, here = own !== undefined && own.empty.pen.name === l.animal.name, { species, name, coat, genes } = l.animal
+    return { pen: penId(here ? l.from.pen : STRAY_PEN + l.key), here, name, species, ...(coat ? { coat } : {}), ...(genes ? { genes } : {}), days: isle.day === undefined ? 0 : isle.day - l.day, tries: l.tries }
+  })
+}
+
+/** The area's site as the night's park: its ranges as grounds, and every building the night cannot do without. `empty`: the pens whose animal is out, which stand as they did. */
+export function nightPark(area: Area, empty: readonly FbPen[] = []): FbPark {
   const ranges = new Map(area.ranges.map((r) => [r.id, r]))
   const grounds: FbGround[] = area.site.grounds.flatMap((g) => {
     const r = ranges.get(g.id)
     const lives = r?.pack ?? r?.prey
     return lives ? [{ ...g, use: r!.hunted ? 'hunt' as const : 'safari' as const, species: lives.kind, head: lives.n, name: 'the open range' }] : []
   })
-  let park: FbPark = { ...area.site, cashM: LENT_M, round: ROUNDS.length - 1, grounds }
+  let park: FbPark = { ...area.site, cashM: LENT_M, round: ROUNDS.length - 1, grounds, pens: [...area.site.pens, ...empty].sort((p, q) => p.id - q.id) }
   const door = doorOf(buildingsOf(park, 'visitorCenter')[0]!)
   // Today's night is led by a pen's animal: an area of ranges alone lends one of its herd a pen.
   if (!park.pens.length) park = standPen(park, grounds[0]?.species ?? 'gallimimus', door)
@@ -116,15 +128,17 @@ export function nightPark(area: Area): FbPark {
 
 export interface AreaNight { readonly heart: HeartId; readonly park: FbPark; readonly state: ParkState }
 /** What of the island a night on one of its areas is cut from. */
-export type Cuttable = Pick<Isle, 'seed' | 'areas' | 'bred'>
+export type Cuttable = Pick<Isle, 'seed' | 'areas' | 'bred'> & Partial<Pick<Isle, 'lost' | 'day'>>
 export function areaNight(isle: Cuttable, heart: HeartId): AreaNight | null {
   const area = areaOf(isle, heart)
   if (!area) return null
-  const laid = nightPark(area)
+  const strays = straysOf(isle, area), out = new Set(strays.filter((s) => s.here).map((s) => s.pen as number))
+  const laid = nightPark(area, emptyPens(area.site).filter((g) => out.has(g.id)).map((g) => g.empty.pen))
   const park: FbPark = { ...laid, pens: laid.pens.map((p) => { const breed = p.genes && breedOf(isle.bred, p.species, p.genes)?.name; return breed ? { ...p, breed } : p }) }
   // "Oh we had to turn back": what flies on this island met the helicopters, whichever area the night is on (08 section 6.2).
   const aviary = isle.areas.some((a) => a.sky && a.sky.flyers.length > 0)
-  return { heart, park, state: { ...parkStateOf(park), stands: standsOf(area), ...(aviary ? { aviary: true as const } : {}) } }
+  const state = parkStateOf(park)
+  return { heart, park, state: { ...state, pens: state.pens.map((p) => (out.has(p.id) ? { ...p, strayed: true as const } : p)), stands: standsOf(area), ...(aviary ? { aviary: true as const } : {}), ...(strays.length ? { strays } : {}) } }
 }
 
 /**
@@ -148,7 +162,8 @@ const huntersOf = (a: Area): PackSpecies[] => [...new Set([...a.site.pens.flatMa
  * the area's own kinds, turn about, or of the island's where nothing in the area hunts in packs; a range's pack is its own kind.
  */
 function ownPacks(isle: Cuttable, area: Area, packs: readonly LevelPack[]): readonly LevelPack[] {
-  const here = huntersOf(area), own = here.length ? here : [...new Set(isle.areas.flatMap(huntersOf))]
+  // One that got away hunts too, wherever its pen is, and leads a pack of its kind (R331, breach/strays.ts).
+  const out = (isle.lost ?? []).flatMap((l) => hunterOf(l.animal.species)), here = [...new Set([...out, ...huntersOf(area)])], own = here.length ? here : [...new Set(isle.areas.flatMap(huntersOf))]
   if (!own.length) return packs
   let n = 0
   return packs.map((p) => {

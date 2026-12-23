@@ -16,6 +16,7 @@ import * as exact from '../geom/exactMath.ts'
 import { alongWay, goesUp, groundOf, noise, sampleAt, sideOf, surfaceAt, surfaceKind, upLampOf, type Ground } from '../land/ground.ts'
 import { ownRoofs } from './ownView.ts'
 import { entity, v3 } from './parkPlan.ts'
+import { nameSpots } from './roomPieces.ts'
 import { signpostsOf } from './signposts.ts'
 
 const within = (land: LandLevel, p: { readonly x: number; readonly z: number }): boolean =>
@@ -77,6 +78,7 @@ export function landScenery(level: BreachLevel, flat: SceneryView): SceneryView 
     entities,
     land,
     ...(signposts === undefined ? {} : { signposts }),
+    ...(level.rooms === undefined || level.paper === undefined ? {} : { namesBelow: nameSpots(level) }),
     railCaps: (flat.railCaps ?? []).flatMap((c) => capsOnLand(land, g, c)),
     cables: [],
     gatePosts: (flat.gatePosts ?? []).map((p) => ({ ...p, y: surfaceAt(g, p.x, p.z) })),
@@ -185,10 +187,11 @@ export function landFrame(level: BreachLevel, b: BreachState, flat: FirstPersonV
     if (assetSpec(e.asset).pivot === 'eye' || e.key.startsWith('actor:') || FROM_EYE.test(e.key) || OWN_HEIGHT.test(e.key)) return [e]
     if (!within(land, e.at)) return [e]
     // The lamps are the land's own; a station stands where the rim takes it in.
-    if (e.asset === 'prop.lamp' && !e.key.startsWith('lamp:station:')) return []
+    if (e.asset === 'prop.lamp' && !/^(lamp:station:|way:town:)/.test(e.key)) return []
     // The jobs' boxes the land took away stand nowhere.
     if (/^(relay|beacon):/.test(e.key) && level.relays[Number(e.key.split(':')[1])]?.lamps.length === 0) return []
-    return [{ ...e, at: up(e.at, here(e.at)) }]
+    // R335: the big one goes over bridges.
+    return [{ ...e, at: up(e.at, e.key === 'headline' ? (b.headline.feet ?? here(e.at)) : here(e.at)) }]
   })
   const lamps: LampView[] = [
     ...flat.lamps.filter((l) => !WALK_LAMPS.test(l.key)),

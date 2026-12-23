@@ -26,6 +26,8 @@ export const FIELD_HINT = 'Drag to fill a field.'
 
 /** What the thing in hand would do here. */
 export const GARDEN_SAYS = {
+  /** What came along from the zoo, or is only moved. */
+  free: 'No charge',
   hides: (names: string): string => `Hides the works from the guests at ${names}.`,
   hidesSome: (names: string): string => `The guests at ${names} see less of the works. Go on.`,
   /** The gold spots, seen from the piece in hand: what they take, and for whom. */
@@ -53,7 +55,11 @@ export const GARDEN_SAYS = {
   litTwice: 'A lamp lights these squares already.',
   closeBy: (name: string, does: string): string => `${name} will ${does} here, right at the rail.`,
   farOff: (name: string, does: string): string => `${name} will ${does} here, a long way from the rail.`,
-  fromLine: (line: string, by: number): string => `From ${line}: View ${by > 0 ? '+' : '−'}${Math.abs(by).toFixed(1)}`,
+  /** Beside a ride: that its riders see it, that they would with a few beds more, and that people walk about in it when they come off. */
+  ridersSee: (ride: string): string => `The riders of ${ride} see it.`,
+  ridersWould: (ride: string): string => `Four beds together here, and the riders of ${ride} see a garden.`,
+  afterRide: (ride: string): string => `People walk about here after ${ride}.`,
+  fromRide:(ride: string, what: 'View' | 'Thrill', by: number): string => `From ${ride}: ${what} ${by > 0 ? '+' : '−'}${Math.abs(by).toFixed(1)}`,
 } as const
 /** What its animal does at each piece in a pen. */
 export const COMES_TO = { rack: 'eat', pool: 'drink', shade: 'rest', post: 'scratch' } as const

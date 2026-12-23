@@ -40,20 +40,20 @@ const ending: EndingAct = {
 }
 
 describe('cards', () => {
-  test('the ending card names the share and every death', () => {
+  // R335 (two-3): no word of a company nobody had told the player of, on any night's card.
+  test('the ending card names every death, and no money', () => {
     const v = cardView(ending)
     if (v.card !== 'ending') throw new Error(`got the ${v.card} card`)
-    expect(v.score).toContain('25%')
+    expect(v.score).toBeNull()
+    expect(JSON.stringify(v)).not.toMatch(/IPO|\$|%/)
     expect(v.deaths.join(' ')).toContain('Okafor')
     expect(viewOf(ending, IDLE_UI, [])).toEqual({ screen: 'card', view: v })
   })
 
   // R223 (night-step-51 to -53: "a picture of a helicopter flying", where they had left on foot and seen only wrecks).
-  test("the card of a night left by the town's gate says so to its picture, with a morning after it or none; another's does not", () => {
-    for (const morning of [true, false]) {
-      expect(cardView({ ...ending, card: { ...ending.card, out: 'town' } }, morning)).toMatchObject({ card: 'ending', ending: 'escape', out: 'town' })
-      expect(cardView(ending, morning)).not.toHaveProperty('out')
-    }
+  test("the card of a night left by the town's gate says so to its picture, another's does not", () => {
+    expect(cardView({ ...ending, card: { ...ending.card, out: 'town' } })).toMatchObject({ card: 'ending', ending: 'escape', out: 'town' })
+    expect(cardView(ending)).not.toHaveProperty('out')
   })
 
   test('a relay turning on and a station save make their sounds', () => {
@@ -132,7 +132,7 @@ describe('the IPO card (r58, r59)', () => {
 })
 
 describe('the ending card (r94, r87)', () => {
-  test('r94, r87: each death names its cause, a cull death says so, and a sold park keeps its share line', () => {
+  test('r94, r87: each death names its cause, a cull death says so, and nothing is said of the park sold', () => {
     const v = cardView({
       ...ending,
       card: {
@@ -152,18 +152,18 @@ describe('the ending card (r94, r87)', () => {
     })
     if (v.card !== 'ending') throw new Error(`got the ${v.card} card`)
     // R160: a cull death named on the card is the claw's man, taken in your frame.
-    expect(v.deaths).toEqual(['Okafor died: the headline.', 'Reyes was taken by the claw.'])
-    expect(v.score).toContain('0%')
+    expect(v.deaths).toEqual(['Okafor died: the big one.', 'Reyes was taken by the claw.'])
+    expect(v.score).toBeNull()
     // 05 section 6: the fates of the living are deleted.
     expect([...v.lines, ...v.deaths].join(' ')).not.toContain('Dana')
-    // Found by play: each member was listed twice ("Okafor: died", then "Okafor died: the headline.").
+    // Found by play: each member was listed twice ("Okafor: died", then "Okafor died: the big one.").
     for (const name of ['Okafor', 'Reyes']) expect([...v.lines, ...v.deaths].filter((l) => l.includes(name))).toHaveLength(1)
   })
 
   // Look round twenty-two (gameplay's Addendum 21 (g); local-5: "Okafor and Marsh 'died at the control room'. I saw nothing
   // of this."): only a fall the night showed is named. R160 (stranger T: "One more died out of view."): the rest are not
   // counted either; what the cut cost is the morning's to say.
-  test('names only the dead whose fall was shown and counts no one out of view, on both cards', () => {
+  test('names only the dead whose fall was shown and counts no one out of view', () => {
     const card = {
       ...ending.card,
       fates: [
@@ -176,20 +176,9 @@ describe('the ending card (r94, r87)', () => {
     } as typeof ending.card
     const v = cardView({ ...ending, card })
     if (v.card !== 'ending') throw new Error(`got the ${v.card} card`)
-    expect(v.deaths).toEqual(['Reyes died: the headline.'])
-    // Look round thirty, step 6 (Addendum 30 (4): "Lindqvist died at the station", a place the night never named): the
-    // night's card says what the player saw, as the other card does: no place.
-    const night = cardView({ ...ending, card }, true)
-    if (night.card !== 'ending') throw new Error(`got the ${night.card} card`)
-    expect(night.deaths).toEqual(['Reyes died: the headline.'])
+    expect(v.deaths).toEqual(['Reyes died: the big one.'])
     // Look round twenty-three: each named line has its man's face beside it.
     expect(v.faces).toEqual([memberId(2)])
-    expect(night.faces).toEqual([memberId(2)])
-  })
-
-  test('r94: an escape shows the IPO valuation', () => {
-    const v = cardView(ending)
-    expect(v.lines.join(' ')).toContain('$900M')
   })
 
   test('05 section 6: the card says nothing of saves, of nights begun again or of how long the breach took', () => {
@@ -197,7 +186,7 @@ describe('the ending card (r94, r87)', () => {
     if (v.card !== 'ending') throw new Error(`got the ${v.card} card`)
     expect(v.title).toMatch(/^\w+$/)
     expect(v.lines).toHaveLength(1)
-    expect(v.lines.join(' ')).not.toMatch(/save|again|took/i)
+    expect(v.lines.join(' ')).not.toMatch(/\bsaves?\b|again|minutes/i)
   })
 })
 

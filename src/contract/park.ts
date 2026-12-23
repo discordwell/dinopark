@@ -33,6 +33,8 @@ export interface PenState {
   readonly coat?: string
   /** What its animal was born with (R290, core/data/genes.ts; drawn from `lookOf`); absent: a plain one. */
   readonly genes?: Genes
+  /** R331: its animal got away by day and has not come home: the pen stands empty at the cut, and the animal is out, whatever its fence. */
+  readonly strayed?: true
   // derived (src/core/park/facts.ts): cells, gate (r13), habitat (r14), hungry (r15),
   // defect = defectRoll(mapSeed, id) < 0.35 and not inspected (r17)
 }
@@ -126,6 +128,21 @@ export interface ParkStand {
   readonly inside: string
 }
 
+/** One of the island's own out on the island when the night comes, by name and with its record (R331). */
+export interface ParkStray {
+  /** What the night calls it by, where a pen's number stands for a pen's animal: its own pen where that is on this ground (`PenState.strayed`), else a number no pen has. */
+  readonly pen: PenId
+  /** Its own pen is on this ground. */
+  readonly here: boolean
+  readonly name: string
+  readonly species: SpeciesId
+  readonly coat?: string
+  readonly genes?: Genes
+  /** Days it has been out, and how often men went for it in vain. */
+  readonly days: number
+  readonly tries: number
+}
+
 export interface ParkState {
   readonly version: 1
   readonly rulesVersion: string
@@ -192,6 +209,8 @@ export interface ParkState {
   readonly coasters?: readonly OwnCoaster[]
   /** home/heart-cliffs (R275): pteranodons are kept somewhere on the island at the cut, whichever area the night is on. Absent on every other park. */
   readonly aviary?: true
+  /** R331: every animal of the island's that got away by day and is out still. Absent: nobody is. */
+  readonly strays?: readonly ParkStray[]
   /**
    * R150 (core round eleven): the exhibit animal the player gave most attention by day (named, painted, moved,
    * looked at, a tower built on it; core's `leaderOf`), for the night to make its big one; null when the player did

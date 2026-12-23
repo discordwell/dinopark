@@ -571,6 +571,8 @@ export const VOICES = {
   stoop: {
     level: 0.5, formants: [480, 1100], formantQ: 2.6,
     down: { clothHz: 1500, cloth: 0.55, clothSeconds: 0.26, footHz: 74, foot: 0.7, footAt: 0.17, breathAt: 0.24, breathSeconds: 0.75, breath: 0.8 },
+    /** Off an edge: both boots, one after the other, the ground giving under them, and the breath knocked out. [guess] */
+    land: { bootHz: [96, 78], bootToHz: 44, boot: 1.5, apart: 0.055, dirtHz: 620, dirt: 0.9, dirtSeconds: 0.16, breathAt: 0.07, breathSeconds: 0.34, breath: 1.3 },
     up: { clothHz: 2300, cloth: 0.5, clothSeconds: 0.2, footHz: 112, foot: 0.5, footAt: 0.12, breathAt: 0.02, breathSeconds: 0.42, breath: 0.7 },
   },
   /** A member of the detail shouting: a man's voice, two syllables. */

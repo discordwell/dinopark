@@ -5,7 +5,7 @@
  * glide at once.
  */
 import { describe, expect, it } from 'vitest'
-import { glideOn, type Glide } from './glide.ts'
+import { framing, glideOn, type Glide } from './glide.ts'
 
 const from = { target: { x: 0, z: 0 }, step: 6 }
 const to = { target: { x: 100, z: 50 }, step: 4 }
@@ -27,4 +27,15 @@ describe("the view's glide", () => {
     expect(end.glide).toBeNull()
     expect(end.view).toEqual(to)
   })
+})
+
+// co-new-2, steps 104 to 117: "The way the view and the open card slide while you are clicking on the card."
+it('stays where it is when only a panel comes or grows, and follows the park when that does', () => {
+  const ask = { hall: null, ground: [0, 0, 5, 5], again: '', room: 216, top: 110 }
+  const first = framing(null, ask, false)
+  expect(first.go).toBe(true)
+  expect(framing(first.framed, { ...ask, top: 146 }, false).go).toBe(false)
+  expect(framing(first.framed, { ...ask, room: 320 }, false).go).toBe(false)
+  expect(framing(first.framed, { ...ask, ground: [0, 0, 9, 5] }, false).go).toBe(true)
+  expect(framing(first.framed, { ...ask, ground: [0, 0, 9, 5] }, true).go).toBe(false)
 })

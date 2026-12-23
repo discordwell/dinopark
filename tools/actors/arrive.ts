@@ -77,7 +77,7 @@ function firstSave(park: ReferenceParkName): Found | null {
       hurt ||= next.events.some((e) => e.kind === 'hurt')
       const save = next.events.find((e): e is Saves => e.kind === 'guardSaves')
       if (save && save.by !== 'headline' && state.act === 'breach') {
-        const kind = state.breach.actors[save.by]?.kind
+        const kind = state.breach.actors[save.by as number]?.kind
         if (kind === 'velociraptor' || kind === 'dilophosaurus') return { park, profile: `${profile}${standHurt ? ', standing once hurt' : ''}`, before: state, input: step.input, save }
       }
       state = next.state

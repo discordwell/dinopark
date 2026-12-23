@@ -206,7 +206,7 @@ describe.each(REFERENCE_PARK_NAMES)('the lie on %s', (name) => {
     const ended = out.ended!
     if (ended.act !== 'ending') throw new Error('not the ending')
     expect(ended.card.out).toBe('town')
-    const morning = cardView(ended, true)
+    const morning = cardView(ended)
     expect(morning.card === 'ending' ? morning.lines : []).toEqual(["You got out through the town's gate."])
     for (const card of [cardView(ended), morning]) expect(JSON.stringify(card)).not.toMatch(/helicopter/i)
   })
