@@ -255,6 +255,7 @@ export const ASSETS = [
   { name: 'line.cabin', size: [2.5, 3.5, 3.3], pivot: 'base', clips: ['on', 'open', 'dead', 'hold'], what: 'A gondola cabin one stands in, in the player’s colours.' },
   // R326: a car of his coaster at night, its wheels on the rails at y 0, and the head of his own animal that the front one wears: `on` its lamps burn, `dead` they do not.
   { name: 'coaster.car', size: [1.6, 1.2, 2.6], pivot: 'base', clips: ['on', 'dead'], what: 'A car of his coaster, empty, its bars down, in the player’s colours.' },
+  { name: 'coaster.brake', size: [1.3, 1.9, 0.7], pivot: 'base', clips: ['hold'], what: 'The brake of his coaster: a bar between two posts, drawn down with both hands, and the gauge of its air. `hold`: how far down it is, 0 to 1.' },
   { name: 'coaster.head', size: [1.6, 2, 2.2], pivot: 'base', clips: [], what: "The head of one of the player's own animals on the front car." },
   { name: 'prop.flowerbed', size: [5, 1.3, 1.8], pivot: 'base', clips: [], what: 'A raised ribbon of marigolds and scarlet flowers on the walk.' },
   { name: 'prop.flags', size: [5, 5.5, 1.7], pivot: 'base', clips: ['flutter'], what: 'Twin swallowtails and a string of pennants beside the walk.' },

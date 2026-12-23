@@ -1,5 +1,8 @@
-/** The gondolas on the brochure sheet (brochure.ts): the cable from post to post with its cabins on it, its towers, and its stations under their striped roofs, in the line's own colours. */
-import type { PaperRide } from '../../../contract/paper.ts'
+/**
+ * The gondolas on the brochure sheet (brochure.ts): the cable from post to post with its cabins on it, its towers, and its stations under their striped roofs, in the line's own colours;
+ * and the coasters (R326): the rails on their sleepers as they run, and the station's striped awning.
+ */
+import type { PaperRide, PaperTrack } from '../../../contract/paper.ts'
 import { lineInk } from '../../../assets/looks/brochure/gondola/index.ts'
 import type { Box, SheetContext } from '../sheet.ts'
 import { INK } from './ink.ts'
@@ -60,4 +63,53 @@ export function drawStation({ ctx, at }: SheetContext, ride: PaperRide, i: numbe
   ctx.fillStyle = lineInk[ride.ink.lamps]; ctx.fill(); ctx.lineWidth = 0.8; ctx.stroke()
   ctx.restore()
   return { x: x - ROOF - 0.6, y: y - ROOF * 0.62 - 1.6, w: ROOF * 2 + 1.2, h: ROOF * 1.52 + 2.2 }
+}
+
+/** Half the way between the two rails, from one sleeper to the next, and how far a sleeper sticks out past a rail. */
+const GAUGE = 1.7, SLEEPERS = 5.2, OUT = 1.5
+
+/** The rails of a coaster; and where they run, a box about each few of their places. */
+export function drawTrack({ ctx, at }: SheetContext, track: PaperTrack): Box[] {
+  const p = track.at.map(at), n = p.length, rail = lineInk[track.ink.rails], wood = lineInk[track.ink.posts]
+  const way = (i: number): readonly [number, number] => { const a = p[(i + n - 1) % n]!, b = p[(i + 1) % n]!, l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / l, (b[1] - a[1]) / l] }
+  const line = (off: number): void => {
+    ctx.beginPath()
+    p.forEach(([x, y], i) => { const [ux, uy] = way(i); (i ? ctx.lineTo : ctx.moveTo).call(ctx, x - uy * off, y + ux * off) })
+    ctx.closePath()
+  }
+  ctx.save()
+  ctx.lineJoin = ctx.lineCap = 'round'
+  line(0)
+  ctx.strokeStyle = INK.cream; ctx.lineWidth = (GAUGE + OUT) * 2 + 1.4; ctx.stroke()
+  // The sleepers, evenly along it.
+  ctx.lineCap = 'butt'
+  let left = 0
+  p.forEach((a, i) => {
+    const b = p[(i + 1) % n]!, l = Math.hypot(b[0] - a[0], b[1] - a[1]), [ux, uy] = l > 0 ? [(b[0] - a[0]) / l, (b[1] - a[1]) / l] : [0, 0]
+    let m = left
+    for (; m < l; m += SLEEPERS) {
+      const [x, y] = [a[0] + ux * m, a[1] + uy * m], w = GAUGE + OUT
+      for (const [ink, width] of [[INK.navy, 2.4], [wood, 1.3]] as const) { ctx.beginPath(); ctx.moveTo(x - uy * w, y + ux * w); ctx.lineTo(x + uy * w, y - ux * w); ctx.strokeStyle = ink; ctx.lineWidth = width; ctx.stroke() }
+    }
+    left = m - l
+  })
+  for (const s of [-1, 1]) for (const [ink, width] of [[INK.navy, 2], [rail, 1.1]] as const) { line(GAUGE * s); ctx.strokeStyle = ink; ctx.lineWidth = width; ctx.stroke() }
+  ctx.restore()
+  return p.map(([x, y]) => ({ x: x - GAUGE - OUT, y: y - GAUGE - OUT, w: (GAUGE + OUT) * 2, h: (GAUGE + OUT) * 2 }))
+}
+
+/** Its station: the awning's stripes across the rails. */
+export function drawStop({ ctx, at }: SheetContext, track: PaperTrack): Box {
+  const { at: mid, out } = track.station, L = 13, W = 7, cloth = lineInk[track.ink.train]
+  const [x, y] = at(mid), [ax, ay] = at({ x: mid.x + out.x * 10, z: mid.z + out.z * 10 }), l = Math.hypot(ax - x, ay - y) || 1, [ux, uy] = [(ax - x) / l, (ay - y) / l]
+  const to = (u: number, v: number): [number, number] => [x + ux * u - uy * v, y + uy * u + ux * v]
+  const box = (u0: number, u1: number): void => { ctx.beginPath(); ctx.moveTo(...to(u0, -W)); ctx.lineTo(...to(u1, -W)); ctx.lineTo(...to(u1, W)); ctx.lineTo(...to(u0, W)); ctx.closePath() }
+  ctx.save()
+  for (let i = 0; i < 7; i++) { box(-L + (i * 2 * L) / 7, -L + ((i + 1) * 2 * L) / 7); ctx.fillStyle = i % 2 ? INK.cream : cloth; ctx.fill() }
+  box(-L, L)
+  ctx.strokeStyle = INK.navy; ctx.lineWidth = 1.3; ctx.stroke()
+  ctx.beginPath(); ctx.moveTo(...to(-L, 0)); ctx.lineTo(...to(L, 0)); ctx.lineWidth = 0.7; ctx.stroke()
+  ctx.restore()
+  const corners = [to(-L, -W), to(L, -W), to(L, W), to(-L, W)], xs = corners.map((c) => c[0]), ys = corners.map((c) => c[1])
+  return { x: Math.min(...xs) - 1, y: Math.min(...ys) - 1, w: Math.max(...xs) - Math.min(...xs) + 2, h: Math.max(...ys) - Math.min(...ys) + 2 }
 }

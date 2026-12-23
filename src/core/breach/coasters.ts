@@ -274,18 +274,18 @@ export function coasterWayOf(of: OwnCoaster, level: BreachLevel, park: ParkState
   }
 }
 
-/** Rails beside the walk and round its head, each at the height of what it runs along, open where the ladder comes up. */
-export function walkRails(c: Pick<CoasterWay, 'path' | 'long' | 'walk' | 'top' | 'ladders'>): (Run & { readonly low: number; readonly high: number })[] {
+/** Rails beside the walk and round its head, each at the height of what it runs along, open where the ladder comes up; `of`: beside which length of the walk, or round its head (the number of its places). */
+export function walkRails(c: Pick<CoasterWay, 'walk' | 'top' | 'ladders'>): (Run & { readonly low: number; readonly high: number; readonly of: number })[] {
   const { at, half, side } = c.walk, by = half + 0.05, down = c.ladders[1]
   // At each place of the walk, a step out over its outer side: square to the way it runs.
   const outer = at.map((p, i) => scale(rightOf(normalize(sub(at[Math.min(at.length - 1, i + 1)]!, at[Math.max(0, i - 1)]!))), side))
   const runs = at.slice(1).flatMap((q, i) => {
     const p = at[i]!, [low, high] = [Math.min(p.y, q.y), Math.max(p.y, q.y)], along = (k: 1 | -1): Run => ({ a: add(p, scale(outer[i]!, by * k)), b: add(q, scale(outer[i + 1]!, by * k)) })
-    return [along(-1), ...(down === undefined || Math.abs(down.top.y - (low + high) / 2) > (high - low) / 2 + 0.3 ? [along(1)] : parted(along(1), down.foot, 0.55))].map((r) => ({ ...r, low, high }))
+    return [along(-1), ...(down === undefined || Math.abs(down.top.y - (low + high) / 2) > (high - low) / 2 + 0.3 ? [along(1)] : parted(along(1), down.foot, 0.55))].map((r) => ({ ...r, low, high, of: i }))
   })
   const { a, b, half: H } = c.top, y = c.top.at.y, u = normalize(sub(b, a)), n = scale(rightOf(u), side), t = H + 0.05, head = at.at(-1)!
   const round: Run[] = [{ a: add(head, scale(n, by)), b: add(a, scale(n, t)) }, { a: add(a, scale(n, t)), b: add(b, scale(n, t)) }, { a: add(a, scale(n, -t)), b: add(b, scale(n, -t)) }, ...(down === undefined ? [{ a: add(b, scale(n, t)), b: add(b, scale(n, -t)) }] : parted({ a: add(b, scale(n, t)), b: add(b, scale(n, -t)) }, down.foot, 0.55))]
-  return [...runs, ...round.map((r) => ({ ...r, low: y, high: y }))]
+  return [...runs, ...round.map((r) => ({ ...r, low: y, high: y, of: at.length }))]
 }
 
 /** What of a coaster stops a body or an eye. */

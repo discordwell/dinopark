@@ -16,7 +16,7 @@ import * as exact from '../geom/exactMath.ts'
 import { distance } from '../geom/vec2.ts'
 import { hash } from '../land/ground.ts'
 import { onRails } from '../breach/coasters.ts'
-import { brakeDown, coastersOf, onHigh, outOf, trainFronts, trainLit } from '../breach/train.ts'
+import { brakeDown, coastersOf, hearsFar, onHigh, outOf, trainFronts, trainLit } from '../breach/train.ts'
 import { clear, yourEye } from '../ground/sight.ts'
 import { overTheMist } from './cableView.ts'
 import { entity, v3 } from './parkPlan.ts'
@@ -43,12 +43,12 @@ export function coasterEntities(level: BreachLevel, b: BreachState): EntityView[
         const car = entity(`own:car:${i}:${k}:${j}`, 'coaster.car', at, { ...pose, variant: carVariant(j === 0, COASTER_LOOKS.indexOf(look), inks) })
         return j === 0 && c.of.head !== undefined ? [car, entity(`own:head:${i}:${k}`, 'coaster.head', at, { ...pose, clip: null, variant: i })] : [car]
       }),
-      entity(`own:brake:${i}`, 'relay.box', v3(c.station.brake.at.x, c.station.deck, c.station.brake.at.z), { facing: c.station.brake.facing, variant: 10, clip: 'hold', clipTime: brakeDown(n, b.tick) }),
+      entity(`own:brake:${i}`, 'coaster.brake', v3(c.station.brake.at.x, c.station.deck, c.station.brake.at.z), { facing: c.station.brake.facing, clip: 'hold', clipTime: brakeDown(n, b.tick) }),
     ]
   })
 }
 
-const POINT = { from: 24, to: 170 } as const
+const POINT = { from: 24, to: 170, high: 260 } as const
 
 /** The lamp over the brake, which burns all night; and on the train that is out one before it and one behind. */
 export function coasterLamps(level: BreachLevel, b: BreachState): LampView[] {
@@ -60,13 +60,25 @@ export function coasterLamps(level: BreachLevel, b: BreachState): LampView[] {
     const lamps: LampView[] = [{ key: `lamp:own:brake:${i}`, at: v3(s.lamp.x, s.lamp.y, s.lamp.z), lightY: s.lamp.y + 0.5, colour: 0xffd7a0, on: true, light: { power: 6, pool: 'sodium' }, ...far(s.lamp) }]
     if (!trainLit(n, b.tick)) return lamps
     const front = trainFronts(c, n, b.tick)[outOf(c, n)]!
-    // Low before the bow: what is over it, his own animal's jaws, is lit from beneath.
-    for (const [key, m, up, power, pool] of [['front', front + 1.9, 0.5, 6.5, 'torch'], ['mid', front - 3 * K.car.apart, 1.7, 3.2, 'street'], ['back', front - (c.of.cars - 1) * K.car.apart - 1.5, 0.7, 2.2, 'ember']] as const) {
+    // Low in the bow: what is over it, his own animal's jaws, is lit from beneath and no more.
+    for (const [key, m, up, power, pool] of [['front', front + 1.05, 0.3, 6, 'torch'], ['mid', front - 4 * K.car.apart, 0.9, 2.6, 'street'], ['back', front - (c.of.cars - 1) * K.car.apart - 1.5, 0.7, 2.2, 'ember']] as const) {
       const p = onRails(c, m), at = v3(p.x, p.y + up, p.z)
       lamps.push({ key: `lamp:own:train:${i}:${key}`, at: v3(p.x, p.y, p.z), lightY: at.y, colour: key === 'back' ? 0xff5a3c : 0xffd7a0, on: true, light: { power, pool }, ...(key === 'mid' ? {} : far(at)) })
     }
     return lamps
   })
+}
+
+/** The night's lamps as he has them from the head of the climb: each that burns is a point of light, as far as the park goes. */
+export function lampsFromHigh(level: BreachLevel, b: BreachState, lamps: readonly LampView[]): readonly LampView[] {
+  if (onHigh(level, b.player) < 0.5) return lamps
+  const eye = yourEye(level, b.player)
+  return lamps.map((l) => { const d = distance(l.at, eye); return l.on && l.far !== true && d > POINT.from && d < POINT.high ? { ...l, far: true, lightY: l.lightY ?? l.at.y } : l })
+}
+/** And its sounds: what is farther off than a few steps comes up to him louder. */
+export function heardFromHigh<T extends { readonly at?: Vec3 | null; readonly volume: number }>(level: BreachLevel, b: BreachState, cues: readonly T[]): T[] {
+  const far = hearsFar(level, b.player)
+  return far === 1 ? [...cues] : cues.map((c) => (c.at != null && distance(c.at, b.player.at) > 9 ? { ...c, volume: c.volume * far } : c))
 }
 
 const share = (x: number): number => Math.min(1, Math.max(0, x))

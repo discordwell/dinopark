@@ -151,7 +151,7 @@ export const COASTER_STANDS = {
   /** Its legs: along the track, and out from it. */
   legs: { along: [-10.4, -3.5, 3.5, 10.4], out: [-1.7, 1.9, 8.1], radius: 0.24 },
   /** Where the brake stands and the front car of the train with it, along the track; and how far out from it the brake. */
-  brake: { along: 7.2, out: 2.4 },
+  brake: { along: 9, out: 2.35 },
   front: 8.5,
   /** From one car's middle to the next, and how long, wide and high one is. */
   car: { apart: 2.7, long: 2.4, wide: 1.5, high: 0.95 },

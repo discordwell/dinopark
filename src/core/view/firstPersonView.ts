@@ -74,7 +74,8 @@ import { cutOff, nightFacts } from '../breach/ending.ts'
 import { containStakes } from '../ratings/stakes.ts'
 import * as exact from '../geom/exactMath.ts'
 import { cableEntities, cableLamps, carriedEye, ownMoments } from './cableView.ts'
-import { coasterEntities, coasterLamps, coasterMoments, seesOver } from './trainView.ts'
+import { coasterEntities, coasterLamps, coasterMoments, heardFromHigh, lampsFromHigh, seesOver } from './trainView.ts'
+import { hearsFar } from '../breach/train.ts'
 import { pensOfPacks } from '../breach/animals/alongside.ts'
 import { houseLamps, houseMoments, houseMovers, houseOutlines, houses, roofsOf, staysByHouses, underRoof } from './builtView.ts'
 import { inArea } from '../../level/built.ts'
@@ -900,7 +901,8 @@ function prowlHeard(level: BreachLevel, b: BreachState, seconds: number): Openin
   if (b.prowl === undefined || b.player.underground !== null) return []
   const out: OpeningMoment[] = []
   const minds = new Map(b.prowl.map((m) => [m.pack, m]))
-  const S = PROWLERS.stepsHeardMetres
+  // R326: from up on the climb of his coaster farther still.
+  const far = b.coasters === undefined ? 1 : hearsFar(level, b.player), S = { walks: PROWLERS.stepsHeardMetres.walks * far, goes: PROWLERS.stepsHeardMetres.goes * far }
   const V = PROWL_VOICES.volume
   for (const a of b.actors) {
     const mind = a.pack === null || a.mode === 'dead' ? undefined : minds.get(a.pack)
@@ -909,7 +911,7 @@ function prowlHeard(level: BreachLevel, b: BreachState, seconds: number): Openin
     const beat = (every: number, key: string, sound: OpeningMoment['cue']['sound'], volume: number): void => {
       const t = seconds + a.id * 0.13
       const k = Math.floor(t / every)
-      if (t - k * every < Math.min(WARNING.momentWindow, every)) out.push({ key: `${key}:actor:${a.id}:${k}`, cue: { sound, at: on(a.at, feetOf(level, a)), volume } })
+      if (t - k * every < Math.min(WARNING.momentWindow, every)) out.push({ key: `${key}:actor:${a.id}:${k}`, cue: { sound, at: on(a.at, feetOf(level, a)), volume: volume * far } })
     }
     if (mind.knows === 'coming') {
       if (a.mode === 'stalk' && metres <= S.goes + 8) beat(PROWL_LOOK.stepMetres.runs / speedOf(a.kind), 'step', 'animal.step', V.step.runs)
@@ -2167,12 +2169,12 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     // Round nineteen (05 rule 3, art/stun): hurt, the hands and the rifle wear the kit's blood (HURT_HELD.variant).
     // Look round twenty-nine: the pistol's hands hurt are their own variant on from the pistol's (art/checkpoint: 4, hurt 6).
     entities: hurt.hurt ? entities.map((e) => (e.key === 'held:hands' || e.key === 'held:rifle' ? { ...e, variant: (e.variant === PISTOL_HELD.hands ? PISTOL_HELD.hands : 0) + HURT_HELD.variant } : e)) : entities,
-    lamps,
+    lamps: b.coasters === undefined ? lamps : lampsFromHigh(level, b, lamps),
     lighting: 'breachNight',
     rain: !belowRoom(level, b) && !underRoof(level, b),
     ...(!belowRoom(level, b) && underRoof(level, b) ? { roofed: true as const } : {}),
     hud,
-    sounds: sounds(events, b, level),
+    sounds: b.coasters === undefined ? sounds(events, b, level) : heardFromHigh(level, b, sounds(events, b, level)),
     moments: [...truceMoments(b), ...footfalls(b, entities, b.player.at, seconds), ...prowlHeard(level, b, seconds), ...roomMoments(level, b, seconds), ...(level.houses === undefined || belowRoom(level, b) ? [] : houseMoments(level, b)), ...ownMoments(level, b, seconds), ...coasterMoments(level, b, seconds)],
     ...((b.cables === undefined && b.coasters === undefined) || b.player.underground !== null ? {} : { over: seesOver(level, b) }),
     glints,
