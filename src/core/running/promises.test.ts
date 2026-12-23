@@ -8,7 +8,7 @@ import { act, type Action } from '../frontback/actions.ts'
 import { preview } from '../frontback/hand.ts'
 import { penOptions } from '../frontback/players.ts'
 import { shownPalette } from '../view/fbView.ts'
-import { aimAt, lineSays, readDrawn } from '../view/lineView.ts'
+import { aimAt, lineDoes, lineGain, lineSays, readDrawn } from '../view/lineView.ts'
 import { postFault, stationNearest } from '../frontback/lineAct.ts'
 import { lineUpkeepM } from '../frontback/rides.ts'
 import { billRows, handSays, threatView } from '../view/runView.ts'
@@ -217,6 +217,9 @@ it('says what is in the way of a station wherever it refuses one, and has the ne
   expect(refused).toBeGreaterThan(5)
 })
 
+/** What the ground a line takes costs by itself (a tree that hid a lane): the hand counts it, the line's own gain does not. */
+const GROUND = 20
+
 // co-new-2: food and wages went from $200K to $920K with the gondola, and nothing said so before it was bought nor after.
 it('names the rides in the bill they are in, and says what one costs by the day before it is paid for', () => {
   let billed = 0
@@ -231,6 +234,9 @@ it('names the rides in the bill they are in, and says what one costs by the day 
     expect(after.rides).toBe(true)
     expect(before.rides).toBe(park.lines?.some((l) => l.open) ?? false)
     expect(after.m - before.m).toBeCloseTo(lineUpkeepM(line.cabins), 6)
+    // And the guests its card then counts are those the hand had promised: +79 before the click had read 41 after it.
+    const does = lineDoes(park, a.posts, a.ring)
+    if (!does.loses.length) expect(Math.abs(lineGain(out.park, line) - does.guests)).toBeLessThanOrEqual(GROUND)
     billed++
   }
   expect(billed).toBeGreaterThan(0)
