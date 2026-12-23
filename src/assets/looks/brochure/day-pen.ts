@@ -18,6 +18,9 @@ const sizes: Record<Resident, [near: number, map: number, long: number, wide: nu
 
 type Point = { x: number; z: number }
 
+/** Metres one of a kind takes as the plan draws it: ahead of its middle close in, and to each side from afar. Nearer to its fence than that it is drawn smaller. */
+export const animalRoom = (species: Resident): readonly [long: number, wide: number] => { const [near, map, long, wide] = sizes[species]; return [long * near, wide * map] }
+
 /** Apply to the plan's roaming outline before handing it to the entity
  * layer. Keep the walking surface, path and clip. A staged arrival can
  * opt out of the turn. Hand-feeding uses its own reach across the rail. */

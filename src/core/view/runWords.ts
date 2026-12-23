@@ -103,6 +103,7 @@ export const DOING_SAYS: Readonly<Record<Doing, string>> = {
   tramps: 'Up and down its fence, head low',
   sleeps: 'Asleep',
   hides: 'Keeping away from everybody',
+  beside: 'Off after the train!',
 }
 
 /** The same while it is still on its way there. */
@@ -128,6 +129,7 @@ export const RAIL_SAYS: Readonly<Record<Doing, readonly ((pen: string) => string
   tramps: [() => 'I would not go in there.', (p) => `${p} doesn’t like us.`],
   sleeps: [() => 'Shh.', () => 'It snores!'],
   hides: [(p) => `Where is ${p}?`, () => 'It doesn’t want to come out.'],
+  beside: [(p) => `Go on, ${p}! Get them!`, () => 'It wants to win.', () => 'Did you see that?'],
 }
 
 /** The first star of the first animal, once: what it is for, and that there are two more (three players did not know what a letter was). */

@@ -38,6 +38,8 @@ export interface TrainNow {
   /** Squares along the track where its front is, and metres a second there. */
   readonly s: number
 }
+/** The key of the empty one that goes round first: it goes by the page's time, the clock paused or not. */
+export const TEST_TRAIN = 'test'
 export interface CoasterHand extends OneRideHand { trains(): readonly TrainNow[] }
 
 const TILE_ICON = '<svg viewBox="0 0 36 36" aria-hidden="true"><path d="M2 31V22Q8 4 15 15T27 25T34 12V31Z" fill="#fff5d5"/><path d="M6 31V16M12 31V13M18 31V19M24 31V25M30 31V21M6 24L12 31M12 22L18 31" stroke="#c98a4c" stroke-width="1.600"/><path d="M2 22Q8 4 15 15T27 25T34 12" fill="none" stroke="#ed4034" stroke-width="3"/><rect x="4" y="7" width="8" height="5" rx="2" fill="#ffb928" stroke="#123849" stroke-width="1.500" transform="rotate(-38 8 9)"/></svg>'
@@ -46,7 +48,7 @@ const iconOf = (c: FbCoaster): string => TILE_ICON.replace('#ed4034', lineInk[c.
 
 const NOTHING_DONE: LineDoes = { guests: 0, loses: [] }
 /** A test ride takes no longer than so many seconds, however long the track; and metres of half height its window shows. */
-const RIDE = { seconds: 26, half: 34 }
+const RIDE = { seconds: 26, half: 34, slow: 0.6 }
 const BOARDS_WITHIN = 240
 /** Pixels off the track a press still takes it. */
 const GRAB = 16
@@ -512,7 +514,9 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
         const s = shape(), piece = test.till !== null, run = piece ? hold.station && runFor({ station: hold.station, track: hold.before }) : s?.reading.run
         if (!run || (!piece && !s)) test = null
         else {
-          test.t += seconds * (piece ? 10 : Math.max(10, run.ticks / RIDE.seconds))
+          // Slower where an animal answers: that is what one wants to see.
+          const there = !piece && s!.reading.answers.some((a) => test!.s > a.from - 0.6 && test!.s < a.to + 1)
+          test.t += seconds * (piece ? 10 : Math.max(10, run.ticks / RIDE.seconds) * (there ? RIDE.slow : 1))
           test.s = pointAtTick(run, test.t).s
           if (!piece) {
             const notes = notesOf(s!.on.park, s!.reading)
@@ -530,7 +534,7 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
       const keys = scene.frame({ park, coasters: shown, drawn, resting, clock: rides, test: test ? { coaster: test.id, s: test.s } : null, half, mpp }, seconds)
       running = [
         ...shown.filter((c) => !resting.has(c.id)).flatMap((c) => { const run = runFor(c)!, { answers } = readCoaster(park, c)!; return Array.from({ length: c.trains }, (_, k) => ({ k, t: trainAt(run, c.trains, k, rides) })).filter(({ t }) => !t.stands).map(({ k, t }): TrainNow => ({ key: `${c.id}:${k}`, run, answers, s: t.s })) }),
-        ...(test ? ((s) => (s && test!.till === null ? [{ key: 'test', run: s.reading.run, answers: s.reading.answers, s: test!.s }] : []))(shape()) : []),
+        ...(test ? ((s) => (s && test!.till === null ? [{ key: TEST_TRAIN, run: s.reading.run, answers: s.reading.answers, s: test!.s }] : []))(shape()) : []),
       ]
       return { still: scene.still, moving: scene.moving, keys }
     },

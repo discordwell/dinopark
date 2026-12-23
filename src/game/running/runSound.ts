@@ -32,6 +32,8 @@ export interface RunSound {
   play(sound: SoundName, volume?: number, more?: Pick<SoundCue, 'count'> & { readonly at?: { x: number; z: number } }): void
   /** An animal calls to the people at its rail, from where it is. */
   call(species: SpeciesId, x: number, z: number): void
+  /** One cries out at a train, louder: a roar, or its call. */
+  cry(species: SpeciesId, how: 'roar' | 'call', x: number, z: number): void
   dispose(): void
 }
 
@@ -100,6 +102,7 @@ export function createRunSound(headless: boolean): RunSound | null {
       calledAt = now
       asked.push({ sound: 'animal.call', at: { x, y: 2, z }, volume: 0.4, by })
     },
+    cry: (by, how, x, z) => void asked.push({ sound: how === 'roar' ? 'animal.roar' : 'animal.call', at: { x, y: 2, z }, volume: how === 'roar' ? 0.7 : 0.6, by }),
     dispose() {
       mute.remove()
       player.dispose()

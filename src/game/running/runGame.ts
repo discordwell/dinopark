@@ -781,7 +781,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     }
     const ghost = free && held && frame.hand ? { hand: handKey(held, turn), corner: frame.hand.corner } : null
     const t = ofDay(run.tick)
-    const poses = animals.frame(run, life)
+    const poses = animals.frame(run, life, rides.trains(), seconds)
     const called = animals.called()
     // Before the people: whoever rides sits where his cabin is now.
     if (!free) rides.putDown()
@@ -790,6 +790,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     pictures(life, called.map((c) => c.pen))
     // It calls to the people at its rail, heard while it is on the screen.
     for (const c of called) if (screen.screenOf(c.x, c.z)) sound?.call(penById(park, c.pen)!.species, c.x, c.z)
+    for (const c of animals.cries()) if (screen.screenOf(c.x, c.z)) sound?.cry(penById(park, c.pen)!.species, c.how, c.x, c.z)
     const crossed = free && !held ? crossedOut(park, inspecting, base.need) : []
     const planting = free ? garden.frame(screen.pointer()) : null
     garden.card()
