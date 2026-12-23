@@ -64,7 +64,7 @@ function isAndHas(species: SpeciesId, g: Genes, met: readonly Trait[]): readonly
     if (!met.includes(t) || !g[t]) continue
     if (t === 'coat') {
       const [body, back] = g.coat!.map((c) => (c ? COPY_NAME[c] : null))
-      if (body && body === back) is.push(body); else has.push(body && back ? `a ${body} body and a ${back} back` : body ? `a ${body} body` : `a ${back} back`)
+      if (body && body === back) is.push(body); else if (body || back) has.push(body && back ? `a ${body} body and a ${back} back` : body ? `a ${body} body` : `a ${back} back`)
     } else if (shown(g, t).length === 2 && t in SCALES) is.push(`of middling ${t === 'temper' ? 'temper' : t === 'voice' ? 'voice' : t}`)
     else for (const s of shown(g, t)) (IS.has(s.copy) ? is : has).push(copySays(species, s.copy, s.n))
   }
