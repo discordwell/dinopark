@@ -105,6 +105,7 @@ export function towerAt(isle: Isle, area: HeartId, id: number): { readonly says:
   return t?.tag ? { says: KIND_SEEN[t.tag], guests: Math.round(out.wanted) } : null
 }
 
+const nthOf = (a: AreaReading, pen: number): number => a.site.pens.find((p) => p.pen.id === pen)?.nth ?? 1
 /** The animal of a clicked pen, as its card says it: the zoo's own card, with the island's numbers and its purse. */
 export function animalOf(r: IsleRun, area: HeartId, pen: number, doing: { readonly what: Doing; readonly there: boolean } | null): AnimalView | null {
   const run = walkOf(r, area), at = areaOf(r.isle, area)
@@ -124,7 +125,7 @@ export function animalOf(r: IsleRun, area: HeartId, pen: number, doing: { readon
     tower: v.tower.offer && !tower ? { sees: near.length ? ANIMAL_NOTE.near(near) : null, sharedWith: null, offer: null } : v.tower,
     towerBrings: tower?.guests ?? 0,
     notes: [
-      ...(own.zoo ? [{ good: null, text: ANIMAL_NOTE.zoo }] : []), ...(row?.newCoat ? [{ good: true, text: ANIMAL_NOTE.coat }] : []), ...(read.brood ? parentSays(read, pen) : []),
+      ...(own.zoo ? [{ good: null, text: ANIMAL_NOTE.zoo }] : []), ...(row?.newCoat ? [{ good: true, text: ANIMAL_NOTE.coat }] : []), ...(row?.breed && nthOf(read, pen) > 1 ? [{ good: true, text: ANIMAL_NOTE.breed(row.breed) }] : []), ...(read.brood ? parentSays(read, pen) : []),
       ...(read.ride?.saddled.includes(pen) ? [{ good: true, text: ANIMAL_NOTE.saddle }] : []), ...(tower ? [{ good: null, text: ANIMAL_NOTE.sees(tower.says) }] : []),
     ],
     crateM: MOVE_IN.crateM,

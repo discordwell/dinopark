@@ -292,8 +292,10 @@ export function broodStep(area: Area, read: BroodReading, tally: Tally): Area {
 export function coatShare(area: Area, pen: Pick<FbPen, 'id' | 'species' | 'coat'>, nth: number): number {
   if (nth < 2 || !isMixed(pen.coat)) return 1
   if (area.site.pens.some((p) => p.id !== pen.id && p.species === pen.species && p.coat === pen.coat && p.id < pen.id)) return 1
-  return 1 / NOVELTY[Math.min(nth, NOVELTY.length) - 1]!
+  return asFirst(nth)
 }
+/** What makes the so-manieth of its kind draw as the first of them. */
+export const asFirst = (nth: number): number => 1 / NOVELTY[Math.min(nth, NOVELTY.length) - 1]!
 
 /** What a player does with a young one, by its key; null where it cannot be done. */
 export function withYoung(area: Area, key: number, change: (y: Young) => Young | null): Area | null {

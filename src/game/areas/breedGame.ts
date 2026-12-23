@@ -79,8 +79,8 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
   // The strip lies on the page's floor: a card, or what the hand says, is over it.
   overlay.append(style, sheet)
   overlay.prepend(strip)
-  /** `wantSaid`: he has been asked what he would make, once. */
-  let page: Page | null = null, draft: Want | null = null, why: string | null = null, wantSaid = false
+  /** `wantSaid`: he has been asked what he would make, once; `shownSaid`: how many young ones were told of for their looks alone. */
+  let page: Page | null = null, draft: Want | null = null, why: string | null = null, wantSaid = false, shownSaid = 0
   /** On the board, who was pressed once to be sent; in the laboratory, the jar and the egg in hand; the name being typed for a breed. */
   let sure: string | null = null, jar: Asked | null = null, egg: { readonly area: HeartId; readonly clutch: number; readonly egg: number } | null = null, naming = '', familyOf: SpeciesId | null = null
   const { isle } = on, bred = () => isle().bred
@@ -343,14 +343,24 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
         case 'hatched': {
           on.float(h.area, `${h.name} hatched`, true)
           on.sound('island.young')
-          const look = rowsOf(h.species, h.genes, met())
-          if (!wantSaid && !bred().want) { wantSaid = true; on.say(NURSE, SAY_BREED.want(h.name), 13) }
-          else on.say(NURSE, `${h.name} has hatched. ${look.length ? `${lookSays(h.species, h.genes, met())}.` : `${h.parents[0]} and ${h.parents[1]} can be proud.`}`, 6)
+          // She speaks when it is news: the first of all, the nearest yet to the one he drew, the first few to show anything. The rest is a word over the yard.
+          const { want } = bred(), near = towards(want, h.species, h.genes)
+          const best = Math.max(0, ...ownedOf(i, HATCHERY.growDays).filter((o) => o.name !== h.name).map((o) => towards(want, o.species, o.genes)?.has ?? 0))
+          if (!wantSaid && !want) { wantSaid = true; on.say(NURSE, SAY_BREED.want(h.name), 13) }
+          else if (near && !near.it && near.has > best) on.say(NURSE, SAY_BREED.nearest(h.name, want!.name, lookSays(h.species, h.genes, met())), 8)
+          else if (!near && shownSaid < 2 && rowsOf(h.species, h.genes, met()).length) { shownSaid++; on.say(NURSE, `${h.name} has hatched. ${lookSays(h.species, h.genes, met())}.`, 6) }
           const b = areaOf(i, h.area)?.brood, room = readingOf(h.area)?.brood?.holds.room ?? NURSERY.room
           if (b && b.young.length >= room) on.once(`full:${Math.floor(i.day / 7)}`, NURSE, SAY_BROOD.full, 6)
           return true
         }
-        case 'grown': on.float(h.area, `${h.name} is grown`, true); on.once('grown', NURSE, SAY_BROOD.grown(h.name), 9); return true
+        case 'grown': {
+          on.float(h.area, `${h.name} is grown`, true)
+          if (on.once('grown', NURSE, SAY_BROOD.grown(h.name), 9)) return true
+          // Somebody asked for one like it: said once for each letter.
+          const o = bred().orders.map((x) => ({ x, go: mayGo(i, x).find((g) => g.who.name === h.name && g.who.at.kind === 'young') })).filter((q) => q.go && (q.go.share === 1 || q.x.wants.length > 1)).sort((p, q) => sentM(q.x, q.go!.who, q.go!.share) - sentM(p.x, p.go!.who, p.go!.share))[0]
+          if (o) on.once(`fits:${o.x.key}`, null, SAY_ORDER.fits(h.name, ORDER_FROM[o.x.id]!.from), 8)
+          return true
+        }
         case 'got': { const g = bred().got.at(-1); on.sound('verdict.met'); on.say(NURSE, SAY_BREED.got(h.name, g?.want.name ?? h.name), 12); draft = null; return true }
         case 'jar': tellJar(h.jar); return true
         case 'order': {
@@ -394,6 +404,10 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
     hint() {
       const i = isle(), a = areaOf(i, on.active())
       if (!a) return false
+      // What the hall of the hatchery has besides nests, once there is an egg to use it on; and a family that has earned a name.
+      if (hasLab(i) && i.areas.some((x) => x.brood?.clutches.some((c) => !c.settled)) && on.once('lab', NURSE, SAY_LAB.open, 12)) return true
+      const kin = breedToName(i, HATCHERY.growDays)
+      if (kin && on.once(`family:${kin.species}:${kin.shows.map((s) => s[1]).join()}`, NURSE, SAY_BREEDS.ready(kin.who.map((o) => o.name)), 10)) return true
       const none = !i.areas.some((x) => x.brood)
       if (none && i.cashM < NURSERY.priceM + 1) return false
       const { pens } = a.site, seers = pens.flatMap((p) => pens.filter((q) => q.id > p.id && q.species === p.species && mayPair(a, p, q)).map((q) => [p, q] as const))

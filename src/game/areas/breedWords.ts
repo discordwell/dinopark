@@ -177,6 +177,7 @@ export const SAY_BREED = {
   lamp: { title: (a: string, b: string): string => `${a} and ${b}'s`, keep: 'Keep this one', others: (paid: string, n: number): string => (n === 1 ? `The other goes to another park, for ${paid}.` : `The others go to other parks, ${paid} each.`), twice: 'Two of these may stay.', waits: 'Choose any time today, or I shall.' },
   swap: (name: string): string => `It takes ${name}'s pen and ${name}'s mate. ${name} goes into a crate.`,
   nurse: (n: number, paid: string): string => `You were busy, so I chose. ${n === 1 ? 'The other went' : 'The others went'} to another park for ${paid}.`,
+  nearest: (name: string, called: string, looks: string): string => `${name} is out. ${looks}: the nearest we have been to ${called}.`,
   got: (name: string, called: string): string => `Here it is. ${name} is the ${called} you drew. I have put it on the wall.`,
 } as const
 
@@ -247,6 +248,7 @@ export const WHOM_SAYS = (w: Whom): string => (w === 'any' ? 'Any kind' : w === 
 export const SAY_ORDER = {
   first: (from: string): string => `There is a letter for us that is not from the council. ${from} would like to buy an animal, and says which.`,
   sent: (name: string): string => `${name} is packed, with a label and a blanket.`,
+  fits: (name: string, from: string): string => `${name} is grown, and just what ${from.charAt(0).toLowerCase()}${from.slice(1)} wrote for. The letter is on the board.`,
   none: 'Nobody here shows that yet.',
   over: (m: string): string => `${m} over its price`,
   empty: 'Nobody has written today. There is post in the morning.',
@@ -260,6 +262,8 @@ export const SAY_LAB = {
   dart: 'What, you thought we could clone dinosaurs with zero idea of what we’re doing? Oh, no no no. They say biology is like throwing darts blindfolded but we know at least something!',
   extra: (what: string): string => `Now where did that come from? It has ${what} as well. I did not write that.`,
   far: 'The laboratory is in the hatchery, with a drawer for each of these.',
+  /** The hatchery is ours, and an egg is on a lamp. */
+  open: 'That long table in my hall is the laboratory. Six colours in jars, and more as ours show them. Take a jar and an egg, and it is written in before it hatches.',
   noEggs: 'No egg is on a lamp. The next clutch can be written in.',
   write: (days: number): string => `It lies a day longer: ${days} in all.`,
   borrowed: (species: SpeciesId): string => `No ${animalName(species).toLowerCase()} has it by nature. It costs more.`,

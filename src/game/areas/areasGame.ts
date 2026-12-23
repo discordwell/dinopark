@@ -47,7 +47,7 @@ import type { Stage } from '../../gfx/stage.ts'
 import { builtEntities, penEntities } from '../builder/fbScene.ts'
 import { LETTER_CSS } from '../builder/letterCss.ts'
 import { looseAt } from '../builder/loose.ts'
-import { mountOverlay, money, moneyDelta } from '../builder/panels.ts'
+import { esc, mountOverlay, money, moneyDelta } from '../builder/panels.ts'
 import type { Rect } from '../builder/boxPlace.ts'
 import { openControl, type ControlView } from '../control/controlScreen.ts'
 import { createAnimalCard } from '../running/animalCard.ts'
@@ -127,6 +127,8 @@ const ASKS_SHARE = 0.15
 const yardOf = (a: Pick<Area, 'nursery'> | undefined): number => (a?.nursery ? a.nursery.corner + W + 1 : cellOf(14, 9))
 /** Seconds a line stands before another may take its place: a long one as long as it takes to read. */
 const READ = 4
+/** Seconds with nobody speaking before advice nobody asked for. */
+const BREATH = 5
 const readFor = (text: string): number => Math.max(READ, text.length / FB_VIEW.readCharsPerSecond)
 /** How much higher a young one calls, in cents. */
 const YOUNG_CENTS = 900
@@ -191,7 +193,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     : night ? { who: null, text: SAY.morning(night.fallen.map((f) => f.name)), since: 0, until: 12 } : null
   const waiting: { who: HeartId | null; text: string; seconds: number; wish?: WishId; by?: WishId }[] = []
   let floats: { x: number; z: number; text: string; good: boolean; age: number }[] = []
-  let clock = 0
+  let clock = 0, lastSaid = -BREATH
   const said = new Set<string>()
   /** The day each area came to be too safe to be a thrill. */
   const tooSafe = new Map<HeartId, number>()
@@ -200,6 +202,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   const heard = new Map<HeartId, number>()
   /** The control screen, from the chair's turn to its turn back; seconds of play since the last escape was over. */
   let control: ControlView | null = null
+  let greeted = false
   let quiet = Math.max(0, r.tick - r.isle.lastOver) / RUN_CLOCK.ticksASecond
   let rain = 0, dryAt = -1
   let over = false
@@ -228,7 +231,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   /** `wish`: the wish it asks for, dropped if it is met while the line waits; `by`: the wish it speaks of, for who says it. */
   const say = (who: HeartId | null, text: string, seconds = 6, wish?: WishId, by = wish): void => {
     // A line stands long enough to be read before another takes its place.
-    if (line$ && line$.text !== text && clock < Math.min(line$.until, line$.since + readFor(line$.text))) { if (!waiting.some((w) => w.text === text)) waiting.push({ who, text, seconds, ...(wish ? { wish } : {}), ...(by ? { by } : {}) }); return }
+    if (hud.slows() || (line$ && line$.text !== text && clock < Math.min(line$.until, line$.since + readFor(line$.text)))) { if (!waiting.some((w) => w.text === text)) waiting.push({ who, text, seconds, ...(wish ? { wish } : {}), ...(by ? { by } : {}) }); return }
     line$ = { who, text, since: clock, until: clock + seconds, ...(by ? { by } : {}) }
     sound('advisor.say', 0.8)
   }
@@ -851,6 +854,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         if (row.dark) lines.push('<span class="good">Under the net: it cannot get out</span>', '<span class="bad">and guests see half of it</span>')
         if (row.loud) lines.push(`<span class="bad">${row.loud === 'strip' ? 'In earshot of the planes' : 'In earshot of the guns'}</span>`)
         if (row.newCoat) lines.push('<span class="good">Nobody has seen a coat like it: it draws as a first</span>')
+        else if (row.breed && fresh.nth > 1) lines.push(`<span class="good">A ${esc(row.breed)}: it draws as a first</span>`)
         else if (fresh.nth > 1) lines.push(`<span class="dim">The ${fresh.nth === 2 ? 'second' : 'third'} here draws less</span>`)
         const rated = readIsle(r.isle).areas.find((q) => q.area.id === active)!.rating
         if (read.rating < rated && read.rating <= 3) lines.push(`<span class="bad">${SAY.lessSafe(rated, read.rating)}</span>`)
@@ -1151,8 +1155,9 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       opened = true
       scene.look(view)
       if (fresh_ || night) glide = { from: view, to: scene.over('landing', aspect(), PALETTE_SHARE), t: -0.9, seconds: 2.4 }
-      if (fresh_) letterUp()
     }
+    // The first letter comes when it has been said where we are, or as soon as something stands.
+    if (fresh_ && !greeted && (clock > readFor(SAY.landed) + 1 || r.isle.areas[0]!.site.pens.length > 0)) { greeted = true; letterUp() }
     const life = runClock(seconds)
     news()
     draw(seconds, life)
@@ -1226,12 +1231,14 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     letter.style.visibility = window_ && window_.top < by.bottom && window_.left < by.right && window_.right > by.left ? 'hidden' : ''
     if (window_ && shownPen) scene.closeUp(shownPen.id, window_)
 
-    // Lines wait for one another.
+    // One voice at a time (R310): a letter that comes is read before anything more is said, and lines wait for one another.
+    if (hud.slows() && line$ && clock > line$.since + readFor(line$.text)) line$ = null
     if (line$ && (clock >= line$.until || (waiting.length && clock > line$.since + readFor(line$.text)))) line$ = null
     // A wish done while its line waited is not said.
     while (waiting.length && waiting[0]!.wish !== undefined && waiting[0]!.wish !== wishNow(isle, waiting[0]!.who!)?.id) waiting.shift()
-    if (!line$ && waiting.length) { const w = waiting.shift()!; line$ = { who: w.who, text: w.text, since: clock, until: clock + w.seconds, ...(w.by ? { by: w.by } : {}) }; sound('advisor.say', 0.8) }
-    if (!line$ && !r.escape) hint(read)
+    if (line$) lastSaid = clock
+    if (!line$ && !hud.slows() && waiting.length) { const w = waiting.shift()!; line$ = { who: w.who, text: w.text, since: clock, until: clock + w.seconds, ...(w.by ? { by: w.by } : {}) }; sound('advisor.say', 0.8) }
+    if (!line$ && !r.escape && !hud.slows() && clock > lastSaid + BREATH) hint(read)
     floats = floats.map((f) => ({ ...f, age: f.age + seconds })).filter((f) => f.age < 2.6)
 
     const { strip, ask } = askOf(isle), was = isle.nights.at(-1), threat = threatOf(r, quiet)

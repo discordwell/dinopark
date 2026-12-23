@@ -297,8 +297,8 @@ describe('the laboratory', () => {
 })
 
 describe('a breed', () => {
-  it('may be named once three of a kind share four things, and whoever shows them is one', () => {
-    const genes: Genes = { size: ['big', null], marking: ['spots', null], temper: ['gentle', null], voice: ['deep', null] }
+  it('may be named once enough of a kind share enough, and whoever shows it is one', () => {
+    const genes: Genes = { size: ['big', null], marking: ['spots', null], temper: ['gentle', null] }
     let isle = settled(pairOn('triceratops', genes, genes))
     expect(breedToName(isle, HATCHERY.growDays)).toBeNull()
     isle = outBeside({ ...isle, crates: [{ key: 9, species: 'triceratops', name: 'Cas', genes: { ...genes, build: ['lean', null] }, who: 99 }] }, 9)
@@ -307,6 +307,15 @@ describe('a breed', () => {
     isle = done(isle, { do: 'breed', species: b.species, shows: b.shows, name: 'Titan' })
     expect(isle.bred.breeds[0]!.name).toBe('Titan')
     expect(breedToName(isle, HATCHERY.growDays)).toBeNull()
+  })
+  // R311: before it, whoever bred toward a goal ended the hour with fewer guests than one who never bred.
+  it('is something people come for: named, the second of it draws as the first', () => {
+    const genes: Genes = { size: ['big', null], marking: ['spots', null], temper: ['gentle', null] }
+    const isle = settled(pairOn('triceratops', genes, genes)), guests = (i: Isle): number[] => readIsle(i).areas[0]!.pens.map((p) => p.guests)
+    const [first, second] = guests(isle), named = done(isle, { do: 'breed', species: 'triceratops', shows: [['size', 'big'], ['marking', 'spots'], ['temper', 'gentle']], name: 'Titan' })
+    expect(second).toBeLessThan(first! * 0.7)
+    expect(guests(named)[0]).toBeCloseTo(first!)
+    expect(guests(named)[1]! / second!).toBeCloseTo(2)
   })
 })
 

@@ -10,7 +10,7 @@ import { DRAWN, copiesOf, givesOf, lacksOf, ofItsKind, type Genes, type Pair, ty
 import { TURNS, cellOf, type FbPen } from '../frontback/park.ts'
 import type { Rng } from '../rng.ts'
 import { sentM, tryAct, type AreaAct } from './acts.ts'
-import { forSale, ownedOf, type Owned } from './bred.ts'
+import { breedToName, forSale, ownedOf, type Owned } from './bred.ts'
 import { nextStep } from './goal.ts'
 import { mayPair, nurseKeeps } from './hatchery.ts'
 import { hasJar, hasLab, mayNudge, writeM } from './laboratory.ts'
@@ -193,5 +193,8 @@ export function breederClick(isle: Isle, how: Breeds, rng: Rng, tries: number): 
     return { do: 'egg', area: a.id, clutch: c.key, egg: how === 'goal' ? nurseKeeps(c, isle.bred.want).find((i) => left.includes(i))! : left[rng.int(left.length)]! }
   }
   if (how === 'goal' && !isle.bred.want && isle.bred.clutches > 0) { const act = draws(isle, rng); if (act) return act }
+  // A family that shares enough is given its name the day it does.
+  const family = how === 'goal' ? breedToName(isle, HATCHERY.growDays) : null
+  if (family) return { do: 'breed', species: family.species, shows: family.shows, name: `Dream${isle.bred.breeds.length + 1}` }
   return grown(isle, how, rng, tries) ?? (how === 'goal' ? pairs(isle, rng, tries) ?? helps(isle, rng, tries) : null)
 }
