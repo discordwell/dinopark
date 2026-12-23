@@ -95,6 +95,8 @@ export const ARM = {
   heldDegrees: 75,
   /** The keeper rooms' things are as wide as you: worked with any of them in the frame. */
   roomDegrees: 48,
+  /** And how wide each is to either side of its middle, metres. */
+  half: { wheel: 0.45, crank: 0.55, ladder: 0.35, gate: 0.5 },
 } as const
 
 /**

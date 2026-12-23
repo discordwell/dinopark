@@ -95,9 +95,9 @@ export const PROWLERS = {
      * the rest after a bite) or is about to, it steps from side to side before you, `sidleMetres` each way, `sidleSeconds` a side, at `sidlePace`;
      * coiled, it creeps so at `coilPace`. What it can reach with its teeth it bites, open ground or not (`overMetres`).
      */
-    sidleMetres: 1.5, sidleSeconds: 1.2, sidlePace: 2, coilPace: 0.75, overMetres: 2.6, neckMetres: 1,
+    sidleMetres: 1.5, sidleSeconds: 1.2, sidlePace: 2, coilPace: 0.75, keepsMetres: 2.4, overMetres: 2.6, neckMetres: 1,
     /** Its blood had, it is off at this pace for so long, and does not stand beside you or stroll away (one-2, 385 s). */
-    offSeconds: 4, offPace: 5.5,
+    offSeconds: 4, offPace: 5.5, offMetres: 18,
   },
   /** Giving up: the long call's seconds. */
   givesUp: { callSeconds: 1.8 },

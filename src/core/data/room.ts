@@ -34,6 +34,12 @@ export const ROOM = {
   /** [09] rule 2, 08 section 5.3: "Turning the wheel takes time, about 3 seconds". It keeps its turn when let go. Undo: 0 (a press opens it). */
   wheelSeconds: 3,
   /**
+   * 2026-12-23 (one-2, 545 to 550: E pressed at a hatch in the middle of the picture, a step too far off, a raptor behind him): the wheel is taken from
+   * this far, and the hands bring you up to `wheelStandMetres` from the hatch's middle as they turn it.
+   */
+  wheelReachMetres: 3.8,
+  wheelStandMetres: 2,
+  /**
    * [guess] With the wheel turned the hatch opens a hand's width first (09 rule 2: "it opens a hand's width to listen"); E
    * still held this long after, or pressed again, takes you down the ladder (from below: up it). Undo: 0 (straight through).
    */

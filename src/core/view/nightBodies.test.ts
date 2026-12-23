@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { Actor } from '../../contract/breach.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { distance, forward } from '../geom/vec2.ts'
-import { groundAt } from '../ground/world.ts'
+import { groundAt, isEdge } from '../ground/world.ts'
 import { lineReach } from '../ground/sight.ts'
 import { yawOf } from '../breach/animals/prowlRounds.ts'
 import { oneNight, stepNight } from '../testing/oneNight.ts'
@@ -37,7 +37,7 @@ describe.each(['compact', 'sprawling', 'exposed'] as const)('%s', (park) => {
         const at = { x: to.x + ((from.x - to.x) / far) * 0.5, z: to.z + ((from.z - to.z) / far) * 0.5 }
         const a = { at, feet: groundAt(level, at), facing: yawOf(at, to), kind: 'velociraptor', mode: 'prowl' } as const
         const drawn = noseClear(level, a, at)
-        const reach = lineReach(level, { ...drawn, y: a.feet + 1.2 }, forward(a.facing), 0, 3, (c) => c.blocksMove, false)
+        const reach = lineReach(level, { ...drawn, y: a.feet + 1.2 }, forward(a.facing), 0, 3, (c) => c.blocksMove && !isEdge(c), false)
         if (reach < 3) asked++
         expect(reach).toBeGreaterThan(1.2)
       }

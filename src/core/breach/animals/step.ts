@@ -682,7 +682,7 @@ function fodderStep(t: Tick, given: Actor, alerted: readonly PackId[]): Actor {
       // a striker out of your view comes straight at you instead, to its leap; the others wait inside your frame's edge.
       const far = distance(a.at, t.player.at) > FODDER.circleMetres + ARRIVED
       const straight = (t.growls && striker && !far && !viewed) || !open
-      const { spot, inSight } = straight ? { spot: t.player.at, inSight: false } : striker && !far ? showSpot(t, a) : { spot: edgeSpot(t, a, striker ? FODDER.circleMetres : FODDER.closeMetres, !striker && (t.growls || peeking(t, a))), inSight: false }
+      const { spot, inSight } = straight ? { spot: paces && open ? beforeYou(t, a) : t.player.at, inSight: false } : striker && !far ? showSpot(t, a) : { spot: edgeSpot(t, a, striker ? FODDER.circleMetres : FODDER.closeMetres, !striker && (t.growls || peeking(t, a))), inSight: false }
       // In your frame it keeps its walk on top of yours, so a player walking away is still overtaken at a walk.
       const there = distance(a.at, spot) <= ARRIVED
       // There, or as near as it gets to you, it goes from side to side.
@@ -745,12 +745,21 @@ function fodderStep(t: Tick, given: Actor, alerted: readonly PackId[]): Actor {
   }
 }
 
+/** On its own side of you, a spring off (PROWLERS.hunt.keepsMetres): a raptor come up behind stood in the player's own place, growling, for two seconds. */
+function beforeYou(t: Tick, a: Actor): Vec2 {
+  const gap = distance(a.at, t.player.at)
+  const { keepsMetres } = PROWLERS.hunt
+  return gap <= EPSILON ? add(t.player.at, scale(forward(t.player.yaw), -keepsMetres)) : add(t.player.at, scale(sub(a.at, t.player.at), keepsMetres / gap))
+}
+
 /** One tick of its stepping from side to side round you about `about` (PROWLERS.hunt), each of a pair at its own time; held by something, it goes the other way. */
 function sidling(t: Tick, a: Actor, about: Vec2, pace: number): Actor {
-  const { sidleMetres, sidleSeconds } = PROWLERS.hunt
-  const out = sub(about, t.player.at)
-  const r = exact.hypot2(out.x, out.z)
-  if (r <= EPSILON) return a
+  const { sidleMetres, sidleSeconds, keepsMetres } = PROWLERS.hunt
+  const from = sub(about, t.player.at)
+  const gap = exact.hypot2(from.x, from.z)
+  // Never on top of you: it gives itself room for its spring.
+  const r = Math.max(gap, keepsMetres)
+  const out = gap <= EPSILON ? scale(forward(t.player.yaw), -r) : scale(from, r / gap)
   const turn = Math.floor((t.input.tick as number) / (sidleSeconds * TICK_HZ) + (a.id as number) * 0.5)
   const to = (side: number): Vec2 => {
     const [c, s] = [exact.cos((side * sidleMetres) / r), exact.sin((side * sidleMetres) / r)]

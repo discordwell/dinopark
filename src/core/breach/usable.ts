@@ -90,27 +90,34 @@ function roomUsable(level: BreachLevel, b: UsableFrom): { readonly u: Usable; re
   if (b.rooms === undefined || b.rooms.move !== undefined || b.rooms.peek !== undefined) return []
   const { at, yaw } = b.player
   const found: { readonly u: Usable; readonly off: number }[] = []
-  const add = (u: Usable, under: number, held: boolean): void => {
-    const off = held ? -1 : gap(at, u.at) < under ? 0 : offLook(at, yaw, u.at)
+  // `half`: how wide the thing itself is to each side: any of it in the frame is it in the frame (2026-12-23: one-2, 721, bitten pressing E at a
+  // wheel at the frame's edge; one-3, 469, at the siren).
+  const add = (u: Usable, half: number, held: boolean): void => {
+    const off = held ? -1 : Math.max(0, offLook(at, yaw, u.at) - exact.atan2(half, gap(at, u.at)))
     if (off <= radians(ARM.roomDegrees)) found.push({ u, off })
   }
   const zone = machineAt(level, b)
   if (zone !== null) {
     const face = crankAt(level.rooms![zone]!)
-    add({ kind: 'crank', zone, at: { x: face.x, y: ROOM_LOOK.leverKeyMetres, z: face.z } }, 0, b.useHeld && b.rooms.zones[zone]!.lever > 0)
+    add({ kind: 'crank', zone, at: { x: face.x, y: ROOM_LOOK.leverKeyMetres, z: face.z } }, ARM.half.crank, b.useHeld && b.rooms.zones[zone]!.lever > 0)
   }
   const x = hatchAt(level, b.player)
   if (x !== null) {
     const night = b.rooms.zones[x.zone]!
     const turning = b.useHeld && (night.wheels[x.hatch]! > 0 || night.hatches[x.hatch]!.state === 'ajar')
-    if (b.player.underground === null) add({ kind: 'wheel', x, at: { x: x.h.at.x, y: groundAt(level, x.h.at) + ROOM_LOOK.wheelKeyMetres, z: x.h.at.z } }, ROOM.hatchBodyMetres + 0.3, turning)
+    if (b.player.underground === null) {
+      // Not from behind its block, with nothing but concrete before you (one-3, 382 to 385).
+      const out = gap(x.h.gate.at, x.h.at)
+      const before = ((at.x - x.h.at.x) * (x.h.gate.at.x - x.h.at.x) + (at.z - x.h.at.z) * (x.h.gate.at.z - x.h.at.z)) / Math.max(out, 1e-6)
+      if (before > ROOM.hatchBlock.deepMetres / 2 - ROOM.hatchBlock.behindMetres) add({ kind: 'wheel', x, at: { x: x.h.at.x, y: groundAt(level, x.h.at) + ROOM_LOOK.wheelKeyMetres, z: x.h.at.z } }, ARM.half.wheel, turning)
+    }
     else {
       const rungs = ladderAt(x.h)
-      add({ kind: 'ladder', x, at: { x: rungs.x, y: 0, z: rungs.z } }, 0, turning)
+      add({ kind: 'ladder', x, at: { x: rungs.x, y: 0, z: rungs.z } }, ARM.half.ladder, turning)
     }
   }
   const g = gateAt(level, b.player)
-  if (g !== null) add({ kind: 'gate', x: g, at: { x: g.h.gate.at.x, y: groundAt(level, g.h.gate.outside) + ROOM_LOOK.gateKeyMetres, z: g.h.gate.at.z } }, 0.5, false)
+  if (g !== null) add({ kind: 'gate', x: g, at: { x: g.h.gate.at.x, y: groundAt(level, g.h.gate.outside) + ROOM_LOOK.gateKeyMetres, z: g.h.gate.at.z } }, ARM.half.gate, false)
   return found
 }
 

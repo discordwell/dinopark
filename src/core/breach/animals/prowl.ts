@@ -160,7 +160,7 @@ export function thinkProwl(level: BreachLevel, input: AnimalTickInput, minds: re
     if (pair.length === 0) return m
     // While one of them is on the man who stepped in, the pair thinks no further; but the other, which lets you be, goes (it turned about every
     // tick, half the one and half the other: scripted nights, 2026-12-23).
-    if (pair.some((a) => a.busy !== undefined)) return m.knows === 'coming' && pair.some((a) => (a.standoff ?? 0) < 0) ? { ...calmed(m), knows: 'givingUp', since: input.tick } : m
+    if (pair.some((a) => a.busy !== undefined)) return m.knows === 'coming' && pair.some((a) => (a.standoff ?? 0) < 0) ? { ...calmed(m), knows: 'givingUp', since: input.tick, sensed: { ...player.at, y: feetOf(level, player) } } : m
     return stepMind(level, input, m, pair, { player, speed, hidden, inLight, eyes, events, sounds, loud, called: called.get(m.pack) })
   })
   // A bark brings the nearest other calm pair within reach to look.
@@ -234,7 +234,7 @@ function stepMind(level: BreachLevel, input: AnimalTickInput, m: PairMind, pair:
   const spot = (p: Vec2): Spot => inside(level, pen, { ...p, y: distance(p, player.at) < 3 ? here.y : groundAt(level, p) })
   const letBe = pair.some((a) => (a.standoff ?? 0) < 0)
   // It has had its blood, or has given you up for a while (FODDER.standoffSeconds): back to its round, and it minds nothing till then.
-  if (letBe) return m.knows === 'givingUp' ? resting(level, round, m, pair, tick) : m.knows === 'unaware' ? onRound(level, round, m, pair, tick, events) : { ...calmed(m), knows: 'givingUp', since: tick }
+  if (letBe) return m.knows === 'givingUp' ? resting(level, round, m, pair, tick) : m.knows === 'unaware' ? onRound(level, round, m, pair, tick, events) : { ...calmed(m), knows: 'givingUp', since: tick, sensed: here }
 
   // ---- its eyes
   const coming = m.knows === 'coming'
@@ -347,9 +347,25 @@ function calmed(m: PairMind): PairMind {
 /** Whether it walks a round now: that is its habit, or it slept or ate in its pen and is up. */
 const walksRound = (round: ProwlRound, m: Pick<PairMind, 'up'>): boolean => round.habit === 'rounds' || m.up === true
 
+/** It has just had its blood (YOU_HURT.packLetsBeSeconds): for these seconds it only gets away from you. */
+const offNow = (a: Actor): boolean => (a.standoff ?? 0) < P.hunt.offSeconds - YOU_HURT.packLetsBeSeconds
+
+/** Where it gets away to from `you`: open ground a run off, away from you or as near to that as there is. */
+function awayFrom(level: BreachLevel, a: Actor, you: Vec2, pen: Bounds | null): Spot | null {
+  const out = distance(a.at, you) < 0.1 ? { x: 0, z: 1 } : scale(sub(a.at, you), 1 / distance(a.at, you))
+  for (const degrees of [0, 40, -40, 80, -80]) {
+    const [c, s] = [exact.cos(degrees * DEGREES), exact.sin(degrees * DEGREES)]
+    const to = add(a.at, scale({ x: out.x * c - out.z * s, z: out.x * s + out.z * c }, P.hunt.offMetres))
+    const spot = openNear(level, fitOf(a.kind), inside(level, pen, { ...to, y: groundAt(level, to) }), 5)
+    if (spot !== null && distance(spot, a.at) > P.hunt.offMetres / 3) return spot
+  }
+  return null
+}
+
 /** Walking back: once the first of the pair is on its round, or home, it is on its round again. */
 function resting(level: BreachLevel, round: ProwlRound, m: PairMind, pair: readonly Actor[], tick: Tick): PairMind {
   const first = pair[0]!
+  if (pair.some(offNow)) return m
   const along = walksRound(round, m) ? nearestAlong(round.ring, spotOf(level, first)) : 0
   const to = walksRound(round, m) ? slotOf(round, along, 0) : homeSpot(level, round, first, tick)
   return distance(first.at, to) <= 1.5 ? { ...m, knows: 'unaware', since: tick, along } : m
@@ -707,24 +723,30 @@ function go(level: BreachLevel, a: Actor, spots: readonly { readonly at: Spot; r
 
 function homeOn(level: BreachLevel, a: Actor, mind: PairMind, round: ProwlRound, i: number, tick: Tick, begun: boolean): Actor {
   const was = a.prowl
-  // It has just had its blood (YOU_HURT.packLetsBeSeconds): off, at a run, with no call and no look back.
-  const off = (a.standoff ?? 0) < P.hunt.offSeconds - YOU_HURT.packLetsBeSeconds
+  // Its blood had, it is off at a run, with no call and no look back.
+  const off = offNow(a)
   if (begun && mind.senser !== undefined && !off) {
     // The long call, the other beside it with its head up.
     return inMode(a, { does: a.id === mind.senser ? 'calls' : 'listens', since: tick, until: after(tick, P.givesUp.callSeconds) })
   }
   if (was !== undefined && was.until !== undefined && (was.does === 'calls' || was.does === 'listens') && tick < was.until) return inMode(a, was)
+  if (off && was?.does === 'goes' && was.way !== undefined && was.way.length > 0) {
+    const on = down(level, a, was.way, P.hunt.offPace, P.turn.quick, tick)
+    return inMode(on.a, { ...was, way: on.way })
+  }
+  const flees = off && mind.sensed !== undefined ? awayFrom(level, a, mind.sensed, penOf(level, round)) : null
+  if (flees !== null) return inMode(a, { does: 'goes', since: tick, way: wayTo(level, a, flees, false) })
   const to = walksRound(round, mind) ? slotOf(round, nearestAlong(round.ring, spotOf(level, a)), 0) : homeSpot(level, round, a, tick)
   // Home, or as near as it gets, before its mate is: it stands and looks about, and is not heard walking on the spot (one-4, 405 to 520 s).
   if (distance(a.at, to) <= 0.6 || (was?.does === 'listens' && was.until !== undefined && tick < was.until)) {
     const into = ((tick as number) - ((was?.does === 'listens' ? was.since : tick) as number)) / TICK_HZ
     return inMode({ ...a, facing: turned(a.facing, yawOf(to, a.at) + (into % 6 < 3 ? 0.7 : -0.7), P.turn.easy) }, doing(a, 'listens', tick, was?.until === undefined ? {} : { until: was.until }))
   }
-  if ((was?.does !== 'walks' && was?.does !== 'goes') || was.way === undefined || (was.does === 'goes') !== off) {
+  if (was?.does !== 'walks' || was.way === undefined) {
     const way = wayTo(level, a, to)
-    return inMode(a, way.length === 0 ? { does: 'listens', since: tick, until: after(tick, 3) } : { does: off ? 'goes' : 'walks', since: tick, way })
+    return inMode(a, way.length === 0 ? { does: 'listens', since: tick, until: after(tick, 3) } : { does: 'walks', since: tick, way })
   }
-  const on = down(level, a, was.way, off ? P.hunt.offPace : P.round.pace * (i === 0 ? 1.1 : 1.2), off ? P.turn.quick : P.turn.easy, tick)
+  const on = down(level, a, was.way, P.round.pace * (i === 0 ? 1.1 : 1.2), P.turn.easy, tick)
   return inMode(on.a, on.way.length === 0 ? { does: 'listens', since: tick, until: after(tick, 3) } : { ...was, way: on.way })
 }
 

@@ -13,7 +13,7 @@ import { HUNTER_SIGHT } from '../data/animals.ts'
 import { ALL_CLEAR, HATCH_PEEK, HATCH_WATCH, KEEPER_EARS, LADDER, ROOM, ROOM_MOVES } from '../data/room.ts'
 import { TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
 import * as exact from '../geom/exactMath.ts'
-import { add, distance, forward, lerp, scale, type Vec2 } from '../geom/vec2.ts'
+import { add, distance, forward, lerp, right, scale, sub, type Vec2 } from '../geom/vec2.ts'
 import { tickOf } from '../ids.ts'
 import { mend } from './hits.ts'
 import { wrapAngle } from './player.ts'
@@ -52,6 +52,20 @@ export function roomsHold(level: BreachLevel, b: UsableFrom, use: boolean): bool
 /** On a ladder, under a lid or in a gate your feet are not your own: the look is. */
 export const roomsInput = (b: Pick<BreachState, 'rooms'>, input: FirstPersonInput): FirstPersonInput =>
   b.rooms?.move === undefined && b.rooms?.peek === undefined ? input : { ...input, moveX: 0, moveZ: 0, sprint: false }
+
+/** Turning a wheel you took hold of from a step off, you go up to it (ROOM.wheelStandMetres): your feet's own keys come first. */
+export function stepsUp(level: BreachLevel, b: UsableFrom, input: FirstPersonInput): FirstPersonInput {
+  if (!input.use || b.rooms === undefined || input.moveX !== 0 || input.moveZ !== 0) return input
+  const works = usableOf(level, b)
+  if (works?.kind !== 'wheel') return input
+  const { at, yaw } = b.player
+  const off = sub(works.x.h.at, at)
+  const metres = exact.hypot2(off.x, off.z)
+  if (metres <= ROOM.wheelStandMetres) return input
+  const [ahead, side] = [forward(yaw), right(yaw)]
+  const pace = 0.7 / metres
+  return { ...input, sprint: false, moveX: (off.x * side.x + off.z * side.z) * pace, moveZ: (off.x * ahead.x + off.z * ahead.z) * pace }
+}
 
 /** How far a move has gone, 0 to 1. */
 export const moveShare = (move: RoomMove, tick: number): number => {
@@ -206,7 +220,7 @@ export function stepRooms(level: BreachLevel, before: Pick<BreachState, 'player'
     }
   } else {
     // Left part open and walked away from, a lid falls shut.
-    for (const h of hatchesOf(level)) if (n.zones[h.zone]!.hatches[h.hatch]!.state === 'ajar' && distance(s.player.at, h.h.at) > ROOM.reachMetres) lid(h, 'shut')
+    for (const h of hatchesOf(level)) if (n.zones[h.zone]!.hatches[h.hatch]!.state === 'ajar' && distance(s.player.at, h.h.at) > ROOM.wheelReachMetres) lid(h, 'shut')
   }
 
   // ---- the room

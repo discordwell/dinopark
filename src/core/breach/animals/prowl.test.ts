@@ -140,7 +140,7 @@ describe('R232: what it knows', () => {
     const { act, pack, spot } = watched('compact', 9)
     let a = put(act, spot, false)
     const still = new Map<number, number>()
-    let [longest, bitten] = [0, -1]
+    let [longest, bitten, nearest] = [0, -1, Infinity]
     for (let i = 0; i < 40 * TICK_HZ && (bitten < 0 || i < bitten + 4 * TICK_HZ); i++) {
       const was = a
       const s = step(a)
@@ -152,12 +152,15 @@ describe('R232: what it knows', () => {
         const stands = distance(x.at, spot) < 9 && x.mode !== 'leap' && distance(x.at, before.at) < 0.01
         still.set(x.id as number, stands ? (still.get(x.id as number) ?? 0) + 1 : 0)
         longest = Math.max(longest, still.get(x.id as number)!)
+        if (x.mode !== 'leap' && bitten < 0) nearest = Math.min(nearest, distance(x.at, spot))
       }
     }
     expect(bitten).toBeGreaterThan(0)
     expect(longest / TICK_HZ).toBeLessThan(1)
-    // Off: each has gone from you by a run's length, whatever stands in its way.
-    for (const x of pairOf(a, pack)) expect(distance(x.at, spot)).toBeGreaterThan(6)
+    // Before its spring it keeps a spring off, not in your own place.
+    expect(nearest).toBeGreaterThan(1.5)
+    // Off: each has gone from you by a run's length.
+    for (const x of pairOf(a, pack)) expect(distance(x.at, spot)).toBeGreaterThan(9)
   })
   it('one who is gone from where it had him is looked for there, then given up with a long call, and it goes back to its round', () => {
     const { act, pack, spot } = watched('compact', 14)

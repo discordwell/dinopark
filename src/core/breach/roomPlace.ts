@@ -254,7 +254,7 @@ type You = Pick<PlayerState, 'at' | 'underground'>
 /** The hatch whose wheel you can work from its pen, or whose ladder you stand at the foot of; null with none. */
 export function hatchAt(level: BreachLevel, player: You): HatchAt | null {
   const below = player.underground === null ? null : hatchOfPen(level, player.underground)
-  const near = hatchesOf(level).filter((x) => (player.underground === null || x.zone === below?.zone) && distance(player.at, x.h.at) <= ROOM.reachMetres)
+  const near = hatchesOf(level).filter((x) => (player.underground === null || x.zone === below?.zone) && distance(player.at, x.h.at) <= (player.underground === null ? ROOM.wheelReachMetres : ROOM.reachMetres))
   return near.sort((a, b) => distance(player.at, a.h.at) - distance(player.at, b.h.at))[0] ?? null
 }
 
