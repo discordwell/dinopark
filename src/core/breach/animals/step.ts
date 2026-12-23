@@ -32,7 +32,7 @@ import { PROWLERS } from '../../data/prowl.ts'
 import { HEIGHTS } from '../../data/ground.ts'
 import { animalSeesYou, lineReach, youSee } from '../../ground/sight.ts'
 import { feetOf, floorAt, groundAt, inTheWay, landed, moveBody, spotOf, worldOf } from '../../ground/world.ts'
-import { fitOf, HUNTER, netOf, stepToward, walksStraight } from '../../ground/ways.ts'
+import { comesTo, fitOf, HUNTER, netOf, stepToward, walksStraight } from '../../ground/ways.ts'
 import * as exact from '../../geom/exactMath.ts'
 import { holderHome, holderOf, inHeldPen, keptPenOf } from '../roomPlace.ts'
 import { farCorner, inPen as standsInPen, keptPlace, largeMinds } from './holders.ts'
@@ -685,8 +685,8 @@ function fodderStep(t: Tick, given: Actor, alerted: readonly PackId[]): Actor {
       const { spot, inSight } = straight ? { spot: paces && open ? beforeYou(t, a) : t.player.at, inSight: false } : striker && !far ? showSpot(t, a) : { spot: edgeSpot(t, a, striker ? FODDER.circleMetres : FODDER.closeMetres, !striker && (t.growls || peeking(t, a))), inSight: false }
       // In your frame it keeps its walk on top of yours, so a player walking away is still overtaken at a walk.
       const there = distance(a.at, spot) <= ARRIVED
-      // There, or as near as it gets to you, it goes from side to side.
-      const beside = paces && (there || (!open && distance(a.at, t.player.at) <= 2 * PROWLERS.hunt.overMetres))
+      // There, or with no way to you, it goes from side to side.
+      const beside = paces && (there || (!open && distance(a.at, t.player.at) <= FODDER.stalkMetres && !comesTo(t.level, HUNTER(a.kind), spotOf(t.level, a), spotOf(t.level, t.player))))
       const moved = beside ? sidling(t, sensed, there ? spot : a.at, PROWLERS.hunt.sidlePace) : there ? sensed : walkTo(t, sensed, clearOf(t, spot), inSight ? Math.min(FODDER.showSpeed + t.playerSpeed, speedOf(a.kind)) : speedOf(a.kind))
       const waits = t.growls && !striker && !far ? { how: there ? ('edge' as const) : ('circle' as const), side: sideOf(t, spot) } : undefined
       return withWaits({ ...moved, facing: yawTo(moved.at, t.player.at), shown, timer: unseen }, waits)

@@ -566,13 +566,11 @@ export function wayBetween(level: BreachLevel, g: Gait, from: Spot, to: Spot, mo
 /** The last ways found, by the nodes they lead from and to and nothing else, so what is kept never shows (a night saved and gone on with is the same night). */
 const found = new WeakMap<Net, Map<string, Found>>()
 
-/** Where an animal at `from` walks to next on its way to `to`: the place itself where it walks straight to it. */
-export function aimFor(level: BreachLevel, g: Gait, from: Spot, to: Spot): Spot {
-  const net = netOf(level)
-  if (walksStraight(net, g, from, to)) return to
+/** The way an animal takes from `from` to `to`, found once for the nodes it leads between; null where either stands on none. */
+function keptWay(net: Net, g: Gait, from: Spot, to: Spot): Found | null {
   const start = beginsAt(net, g, from)
   const goal = nodeNear(net, g.fit, to, 6)
-  if (start === -1 || goal === -1) return to
+  if (start === -1 || goal === -1) return null
   let kept = found.get(net)
   if (kept === undefined) found.set(net, (kept = new Map()))
   const key = `${g.fit}${g.bounds ? 'b' : ''}${g.ways === true ? 'w' : ''}:${start}:${goal}`
@@ -582,7 +580,22 @@ export function aimFor(level: BreachLevel, g: Gait, from: Spot, to: Spot): Spot 
     if (kept.size > 400) kept.clear()
     kept.set(key, way)
   }
-  return way.nodes.length < 2 ? nodeCentre(net, start) : nodeCentre(net, way.nodes[legFrom(net, g, from, way.nodes, 0)]!)
+  return way
+}
+
+/** Whether an animal at `from` has a way to `to`, or to beside it. */
+export function comesTo(level: BreachLevel, g: Gait, from: Spot, to: Spot): boolean {
+  const net = netOf(level)
+  return walksStraight(net, g, from, to) || keptWay(net, g, from, to)?.there === true
+}
+
+/** Where an animal at `from` walks to next on its way to `to`: the place itself where it walks straight to it. */
+export function aimFor(level: BreachLevel, g: Gait, from: Spot, to: Spot): Spot {
+  const net = netOf(level)
+  if (walksStraight(net, g, from, to)) return to
+  const way = keptWay(net, g, from, to)
+  if (way === null) return to
+  return way.nodes.length < 2 ? nodeCentre(net, way.nodes[0]!) : nodeCentre(net, way.nodes[legFrom(net, g, from, way.nodes, 0)]!)
 }
 
 /** One tick of an animal's walk of `metres` toward `to`: where it is and which way it goes; null where it stands there already. `facing`: the way it went a tick ago, which it keeps in the air. */
