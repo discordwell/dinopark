@@ -35,12 +35,12 @@ import { rackRifle } from '../breach/hands.ts'
 import { litAt } from '../breach/sight.ts'
 import { inLampLight, inTheLight } from '../breach/wayLamps.ts'
 import { comingUp, handsInput, pulledBy, shotCells, sprungBack, stepOwnHands, takeLoose, tryLocked } from '../breach/ownHands.ts'
-import { takeAid } from '../breach/aid.ts'
+import { stepBinding, takeAid } from '../breach/aid.ts'
 import { takeFlares, throwFlare } from '../breach/flare.ts'
 import { postsOf } from '../breach/posts.ts'
 import { groundAhead, shotMeets, sightOnMiddle } from '../breach/shot.ts'
-import { eyeHeightOf, lineReach, topOfYou, yourEye, youSee } from '../ground/sight.ts'
-import { feetOf } from '../ground/world.ts'
+import { clear, eyeHeightOf, lineReach, topOfYou, yourEye, youSee } from '../ground/sight.ts'
+import { feetOf, groundAt } from '../ground/world.ts'
 import { HEIGHTS } from '../data/ground.ts'
 import { ARM } from '../data/ownHands.ts'
 import { AMMO, DOOR, HELI_BOARD, HOLDS, JOB, MAP, PLAYER, RACK, WAKE } from '../data/breach.ts'
@@ -143,7 +143,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   // lane/no-screen (R238): with your own hands the hammer falls on nothing first; they change guns at the click (stepOwnHands).
   if (b.hands !== undefined) {
     b = stepOwnHands({ ...b, player }, input, {
-      busy: waking || b.boarding !== undefined || atJob || lowered,
+      busy: waking || b.boarding !== undefined || atJob || lowered || b.hands.binding !== undefined,
       moving: player.walkedMetres > before.walkedMetres,
       pressed,
       seed: level.seed,
@@ -312,6 +312,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   const mended = mend(b, inside !== null && inside !== level.strongpoint && level.stations.some((s) => s.cell === inside && s.aid === undefined) && !refugeDark(level, b.relaysOn, inside), mindedNow(b))
   b = mended.state
   events.push(...mended.events)
+  b = stepBinding(b, events)
 
   // ---- relays (r77, R19) and the strongpoint door (r75)
   const onBefore = b.relaysOn
@@ -439,7 +440,7 @@ function answerUse(level: BreachLevel, b: BreachState, events: GameEvent[]): Bre
   if (at === null) return b
   if (refugeDark(level, b.relaysOn, at)) events.push({ kind: 'stationDead', station: at, relay: null })
   // lane/no-screen (R237): with your own hands only a hand on an empty rack says it is empty, not a hand on nothing.
-  else if (inside !== null && (b.hands === undefined || (rackAt(level, b, inside) === 0 && distance(rackPoint(level, inside), player.at) <= ARM.metres.rack))) events.push({ kind: 'rackEmpty', station: inside })
+  else if (inside !== null && (b.hands === undefined || (rackAt(level, b, inside) === 0 && atTheCase(level, b, inside)))) events.push({ kind: 'rackEmpty', station: inside })
   return b
 }
 
@@ -468,6 +469,12 @@ function takeRack(level: BreachLevel, b: BreachState, station: SiteCell, events:
   if (firstRifle && next.mapNight?.gun === 'rifle') events.push({ kind: 'rifleTaken', rounds: next.rounds })
   // lane/no-screen (R238): it comes up into the hands as any change of guns does.
   return next.hands !== undefined && next.mapNight !== undefined && next.mapNight.gun !== b.mapNight?.gun ? { ...next, hands: comingUp(next.hands, next.mapNight.gun) } : next
+}
+
+/** Whether a hand would reach a station's case from here, and not through the hut's wall (playtest two-4, 1856: "the hand feels an empty rack through the wall"). */
+function atTheCase(level: BreachLevel, b: BreachState, station: SiteCell): boolean {
+  const p = rackPoint(level, station)
+  return distance(p, b.player.at) <= ARM.metres.rack && (level.heights === undefined || clear(level, yourEye(level, b.player), { ...p, y: groundAt(level, p) + 1 }))
 }
 
 /** The nearest point of a cell to `at`: where you stand at its door. */

@@ -128,6 +128,11 @@ export interface HandsTick {
 /** The tick's input as your hands allow it: no run with the gun at the eye or the cylinder open, and no paper up while either is asked for. */
 export function handsInput(b: Pick<BreachState, 'hands'>, given: FirstPersonInput): FirstPersonInput {
   if (b.hands === undefined) return given
+  // R333: both hands at a dressing. You may walk with it, and that is all.
+  if (b.hands.binding !== undefined) {
+    const { map: _map, aim: _aim, open: _open, swap: _swap, ...feet } = given
+    return { ...feet, sprint: false, use: false, fire: false }
+  }
   // 2026-12-23 (playtest one-1 pressed the key for a third of a second: "the magazine shows for a blink"): a look begun is a look had.
   // The gun stays out until it has been looked into (LOOK_IN.lookSeconds), unless your hands or your legs are wanted for something else.
   const { open, looked } = b.hands

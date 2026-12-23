@@ -16,6 +16,7 @@ import { TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
 import * as exact from '../geom/exactMath.ts'
 import { add, distance, forward, lerp, right, scale, sub, type Vec2 } from '../geom/vec2.ts'
 import { tickOf } from '../ids.ts'
+import { binds } from './aid.ts'
 import { mend } from './hits.ts'
 import { wrapAngle } from './player.ts'
 import { startRoom } from './room.ts'
@@ -234,9 +235,13 @@ export function stepRooms(level: BreachLevel, before: Pick<BreachState, 'player'
       n = withZone(n, z, { enteredAt: tick })
       events.push({ kind: 'roomEntered' })
     }
-    const mended = mend(s, true)
-    s = mended.state
-    events.push(...mended.events)
+    // Safe there, and with hands of his own, he sees to it himself (aid.ts), and is seen to.
+    if (s.hands !== undefined) s = binds(s)
+    else {
+      const mended = mend(s, true)
+      s = mended.state
+      events.push(...mended.events)
+    }
   }
   return { ...s, rooms: acts.length > 0 ? { ...n, acts } : n }
 }

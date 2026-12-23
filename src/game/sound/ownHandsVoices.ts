@@ -4,7 +4,7 @@
  */
 import type { SoundName } from '../../contract/view.ts'
 import { HANDS_SOUND as H } from '../../core/data/ownHandsSound.ts'
-import { between, envelope, filter, gain, noise, osc, type Strike, strike, swell } from './synth.ts'
+import { between, envelope, filter, gain, noise, osc, type Strike, strike, swell, tremolo } from './synth.ts'
 
 const into = (s: Strike, level: number): Strike => {
   const g = gain(s.ctx, level)
@@ -72,7 +72,17 @@ function cases(s: Strike): void {
   }
 }
 
-export type HandsCue = Extract<SoundName, `revolver.${string}` | 'magazine.out' | 'magazine.in' | 'rounds.take' | 'rounds.box' | 'lever.stick' | 'lever.give'>
+export type HandsCue = Extract<SoundName, `revolver.${string}` | 'magazine.out' | 'magazine.in' | 'rounds.take' | 'rounds.box' | 'lever.stick' | 'lever.give' | 'aid.wind' | 'aid.tight'>
+
+/** Cloth drawn over cloth: air through a band that rises, its threads in it. */
+function drawnCloth(s: Strike, [low, high]: readonly [number, number], q: number, seconds: number, much: number, threadHz: number, thread: number): void {
+  const e = envelope(s.ctx)
+  swell(e.gain, s.t, much, seconds * 0.35, seconds, seconds * 0.45)
+  const band = filter(s.ctx, 'bandpass', low, q)
+  band.frequency.setValueAtTime(low, s.t)
+  band.frequency.exponentialRampToValueAtTime(high, s.t + seconds)
+  noise(s, s.t, seconds).connect(band).connect(tremolo(s, threadHz, thread, seconds, 'triangle')).connect(e).connect(s.out)
+}
 
 export const HANDS_VOICE: Readonly<Record<HandsCue, (s: Strike) => void>> = {
   'revolver.shot': (s) => shot(into(s, H.shot.level)),
@@ -121,6 +131,18 @@ export const HANDS_VOICE: Readonly<Record<HandsCue, (s: Strike) => void>> = {
     const [s, v] = [into(given, H.carton.level), H.carton]
     knock(s, v.card.hz, v.card.seconds, v.card.gain, v.card.q)
     for (let i = 0; i < v.rattles; i++) knock(later(s, 0.08 + i * v.apart + s.rng() * 0.03), between(s.rng, v.hz), 0.04, v.gain, v.q)
+  },
+  'aid.wind': (given) => {
+    const [s, v] = [into(given, H.wind.level), H.wind]
+    drawnCloth(s, v.hz, v.q, v.seconds, v.gain, v.threadHz, v.thread)
+  },
+  'aid.tight': (given) => {
+    const [s, v] = [into(given, H.tight.level), H.tight]
+    drawnCloth(s, v.tearHz, 1.1, v.tearSeconds, v.tear, 90, 0.8)
+    knock(later(s, v.snapAt), v.snapHz, 0.07, v.snap, 1.4)
+    const e = envelope(s.ctx)
+    swell(e.gain, s.t + v.teeth.at, v.teeth.gain, v.teeth.seconds * 0.25, v.teeth.seconds, v.teeth.seconds * 0.4)
+    noise(s, s.t + v.teeth.at, v.teeth.seconds).connect(filter(s.ctx, 'bandpass', v.teeth.hz, v.teeth.q)).connect(e).connect(s.out)
   },
   'lever.stick': (given) => {
     const [s, v] = [into(given, H.stick.level), H.stick]

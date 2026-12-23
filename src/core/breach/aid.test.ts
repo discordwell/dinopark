@@ -1,6 +1,8 @@
 /** R333: what is lit on a hut is what is inside it, and the dressing in it is taken by hand, once. */
 import { describe, expect, it } from 'vitest'
 import type { BreachAct } from '../../contract/game.ts'
+import { BINDING } from '../data/ownHands.ts'
+import { TICK_HZ } from '../data/scale.ts'
 import { advanceGame } from '../game.ts'
 import { groundAt } from '../ground/world.ts'
 import { cellCentreWorld } from '../ids.ts'
@@ -33,16 +35,23 @@ describe('R333: the huts of the one night', () => {
     let act: BreachAct = { ...begun, breach: { ...b, hurt: { at: b.tick, by: 'fall' as const }, actors: b.actors.map((a) => ({ ...a, mode: 'dead' as const })), player: { ...b.player, at, feet: groundAt(level, at) } } }
     let mind = FRESH_MIND
     let took: { readonly tick: number; readonly near: number } | undefined
-    for (let t = 0; t < 20 * 30 && took === undefined; t++) {
+    let mended: number | undefined
+    const said: string[] = []
+    for (let t = 0; t < 20 * TICK_HZ && mended === undefined; t++) {
       const step = nextBreachStep(act, NIGHT_PLAYERS.skilled, 'escape', 'skilled', mind)
       mind = step.mind
-      const r = advanceGame(act, { act: 'breach', input: step.input })
+      const r = advanceGame(act, { act: 'breach', input: { ...step.input, ...(took === undefined ? {} : { fire: true, sprint: true }) } })
       if (!r.ok || r.state.act !== 'breach') throw new Error('the night went on without him')
       act = r.state
-      if (act.breach.hurt === undefined) took = { tick: t, near: Math.hypot(act.breach.player.at.x - c.x, act.breach.player.at.z - c.z) }
+      said.push(...r.events.flatMap((e) => (e.kind === 'binds' ? [e.did] : e.kind === 'shot' || e.kind === 'mended' ? [e.kind] : [])))
+      if (took === undefined && act.breach.aidUsed !== undefined) took = { tick: t, near: Math.hypot(act.breach.player.at.x - c.x, act.breach.player.at.z - c.z) }
+      if (act.breach.hurt === undefined) mended = t
     }
     expect(took?.near).toBeLessThan(2.6)
     expect(act.breach.aidUsed).toEqual([hut.cell])
     expect(stationHolds(level, act.breach, hut.cell)).toBe(false)
+    // It goes on with both his hands, however he pulls the trigger, and he is whole as its end is pulled tight.
+    expect((mended! - took!.tick) / TICK_HZ).toBeCloseTo(BINDING.seconds * BINDING.tightAt, 0)
+    expect(said).toEqual([...Array.from({ length: BINDING.turns }, () => 'wind'), 'tight', 'mended'])
   })
 })

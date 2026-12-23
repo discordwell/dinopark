@@ -1,16 +1,17 @@
 /**
  * R333 (2026-12-23; three of four fresh players walked to hut after hut for a lit roof sign and found nothing they could use): what is lit on a
  * hut is what is inside it. Rounds lie in its case (power.ts rackAt); a dressing hangs in a white box on its back wall, straight in from the
- * door, in some of the huts, and is used once (power.ts aidAt). Whoever is hurt takes it by hand. A hut with neither is a dark house.
+ * door, in some of the huts, and is used once (power.ts aidAt). Whoever is hurt takes it by hand and winds it on (BINDING). A hut with neither is a dark house.
  */
 import type { BreachState } from '../../contract/breach.ts'
 import type { GameEvent } from '../../contract/game.ts'
 import type { SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import { AID } from '../data/breach.ts'
+import { BINDING } from '../data/ownHands.ts'
+import { TICK_HZ } from '../data/scale.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
 import { cellCentreWorld } from '../ids.ts'
-import { mend } from './hits.ts'
 import { usableOf } from './usable.ts'
 
 /** The night's huts with their dressings laid: about `AID.share` of them, far apart, those without rounds first and one that has both. */
@@ -33,15 +34,32 @@ export function withAid(level: BreachLevel): BreachLevel {
   return { ...level, stations: level.stations.map((s) => ({ ...s, aid: chosen.includes(s.cell) })) }
 }
 
-/** Use at a hut's box, hurt: the dressing is on and the box is empty for the night. Null: it is not what use works now. */
+/** Use at a hut's box, hurt: the dressing is out of it for the night and goes on (stepBinding). Null: it is not what use works now. */
 export function takeAid(level: BreachLevel, b: BreachState, events: GameEvent[]): BreachState | null {
   const u = usableOf(level, b)
-  if (u?.kind !== 'aid') return null
-  const { state, events: said } = mend(b, true)
-  // The blood is let stand its least seconds first (YOU_HURT.leastSeconds): the hand stays on the box.
-  if (said.length === 0) return state
-  events.push(...said)
+  if (u?.kind !== 'aid' || b.hands === undefined) return null
+  events.push({ kind: 'tried', what: 'aid', at: u.at })
   // He has seen it empty: his hand does not go back to it (locked.ts).
-  const hands = state.hands === undefined ? undefined : { ...state.hands, tried: [...(state.hands.tried ?? []), `aid:${u.station}`] }
-  return { ...state, aidUsed: [...(b.aidUsed ?? []), u.station], ...(hands === undefined ? {} : { hands }) }
+  return binds({ ...b, aidUsed: [...(b.aidUsed ?? []), u.station], hands: { ...b.hands, tried: [...(b.hands.tried ?? []), `aid:${u.station}`] } })
+}
+
+/** Hurt, and with hands of your own: you begin to wind a dressing round your arm, from a hut's box or, in a keepers' room, your own coat. One begun goes on. */
+export const binds = (b: BreachState): BreachState => (b.hurt === undefined || b.hands === undefined || b.hands.binding !== undefined ? b : { ...b, hands: { ...b.hands, binding: 0 } })
+
+const TICKS = Math.round(BINDING.seconds * TICK_HZ)
+const windAt = Array.from({ length: BINDING.turns }, (_, i) => Math.round((BINDING.from + ((BINDING.to - BINDING.from) * i) / BINDING.turns) * TICKS))
+const tightAt = Math.round(BINDING.tightAt * TICKS)
+
+/** One tick of a dressing going on: heard at each turn, and as its end is pulled tight you are mended. */
+export function stepBinding(b: BreachState, events: GameEvent[]): BreachState {
+  if (b.hands?.binding === undefined) return b
+  const { binding, ...hands } = b.hands
+  const at = binding + 1
+  if (windAt.includes(at)) events.push({ kind: 'binds', did: 'wind' })
+  if (at < tightAt) return { ...b, hands: { ...hands, binding: at } }
+  if (at > tightAt) return { ...b, hands: at >= TICKS ? hands : { ...hands, binding: at } }
+  events.push({ kind: 'binds', did: 'tight' })
+  const { hurt, ...well } = b
+  if (hurt !== undefined) events.push({ kind: 'mended', why: 'station' })
+  return { ...well, hands: { ...hands, binding: at, bound: true } }
 }

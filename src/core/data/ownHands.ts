@@ -135,3 +135,10 @@ export const LOOSE = {
  * That is what it costs you; `REVOLVER.heardCells` is what it tells the park.
  */
 export const EARS_RING = { db: -13, holdSeconds: 0.5, backSeconds: 2.6 } as const
+
+/**
+ * R333 (2026-12-23; two of the four fresh players never knew that a hut had mended them, and one looked for a box in four): a dressing is seen and felt going on. The gun is let
+ * down and the right hand winds it round the left forearm, `turns` times in `seconds`; at `tightAt` of that the end is pulled tight, and the blood goes from your eyes. It is
+ * done once begun: you may walk, not run, and nothing else, so it wants a quiet place.
+ */
+export const BINDING = { seconds: 3, turns: 4, from: 0.2, to: 0.78, tightAt: 0.84 } as const

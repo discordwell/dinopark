@@ -1,5 +1,6 @@
 import { Euler, Group, type BufferAttribute, type Mesh, Matrix4, type Object3D, Quaternion, Vector3 } from 'three'
 import type { OwnHands, Reach } from '../../../../contract/ownHands.ts'
+import { BINDING } from '../../../../core/data/ownHands.ts'
 import { Cut, PI, random, tau, tile, type Press, type V } from '../ink.ts'
 import { blend, createHand, HAND, handFrame, type HandPose } from './hand.ts'
 import { createRevolver, CYLINDER, CRANE, HAMMER, MUZZLE, OPENS, SIGHT_LINE, TRIGGER } from './revolver.ts'
@@ -99,6 +100,37 @@ function smears(press: Press): { hand: Mesh; cuff: Mesh } {
 }
 
 /**
+ * R333: a dressing round the left forearm, one long strip wound from the wrist toward the elbow, each turn half over the last. In the sleeve's own frame (elbow along +Y);
+ * drawn as far as it has been wound (BINDING, src/core/data/ownHands.ts).
+ */
+const WRAP = { turns: 4, sides: 10, from: 0.052, to: 0.148, wide: 0.034 } as const
+const wrapAt = (share: number, over = 0): V => {
+  const a = 0.6 + tau * WRAP.turns * share, y = WRAP.from + (WRAP.to - WRAP.from) * share, r = 0.0385 + (y - 0.05) * 0.055 + 0.0016 * share + over
+  return [Math.sin(a) * r, y, Math.cos(a) * r * 0.93]
+}
+function dressing(press: Press): { strip: Mesh; roll: Mesh } {
+  const m = new Cut(press)
+  m.surface = tile.enamel
+  const n = WRAP.turns * WRAP.sides, half = WRAP.wide / 2
+  for (let i = 0; i < n; i++) {
+    const [a, b] = [wrapAt(i / n), wrapAt((i + 1) / n)]
+    const at = (p: V, up: number): V => [p[0], p[1] + up, p[2]]
+    // A dark edge where each turn lies over the last, and what comes through the first ones.
+    const soaked = i % WRAP.sides === 2 || i % WRAP.sides === 3
+    m.quad(soaked && i < n * 0.8 ? '#a4574a' : soaked ? '#c79c8a' : i % 3 ? '#d6d0bb' : '#c8c1a9', at(a, -half), at(b, -half), at(b, half * 0.72), at(a, half * 0.72))
+    m.quad('#8f8a78', at(a, half * 0.72), at(b, half * 0.72), at(b, half), at(a, half))
+  }
+  const strip = m.finish(false)
+  strip.frustumCulled = false
+  const c = new Cut(press)
+  c.surface = tile.enamel
+  c.lathe((i, j) => (j === 1 ? (i % 2 ? '#d6d0bb' : '#c8c1a9') : '#b3ac95'), [[-0.0171, 0.001, 0.001], [-0.017, 0.022, 0.022], [0.017, 0.022, 0.022], [0.0171, 0.001, 0.001]], 9, false)
+  const roll = c.finish(false)
+  roll.frustumCulled = false
+  return { strip, roll }
+}
+
+/**
  * The shot's own light, seen from behind the gun: a ball of burning gas torn off the muzzle, white in the middle and gone to a dirty red at its
  * edge, no side of it like another. (It had rays, all round: a sun in a comic.)
  */
@@ -175,7 +207,11 @@ export function createHands(press: Press): OwnHandsRig {
   const blood = smears(press)
   right.mesh.add(blood.hand)
   cuffs[0].add(blood.cuff)
-  root.add(right.mesh, left.mesh, ...cuffs)
+  const wrap = dressing(press)
+  wrap.strip.name = 'dressing'
+  const wrapped = wrap.strip.geometry.getAttribute('position').count
+  cuffs[1].add(wrap.strip)
+  root.add(right.mesh, left.mesh, ...cuffs, wrap.roll)
   const palmed = createPieces(press, 6, cutRound)
   const inFingers = createPieces(press, 1, cutRound)
   const fired = createPieces(press, 6, cutCase)
@@ -342,7 +378,11 @@ export function createHands(press: Press): OwnHandsRig {
       let want: Wrist | null = null
       let near = 0.075
       let palmful = 0
-      if (h.took !== null && h.took.seconds < 1.05) {
+      if (h.binding !== null && h.binding < 0.97) {
+        // The forearm held up across you, the hand shut on the pain of it.
+        want = held(v(0.012, -0.012 + 0.006 * Math.sin(s * 9), -0.35), v(0.66, 0.42, -0.3), v(-0.25, -0.5, 0.8), blend(HAND.rest, HAND.fist, 0.55 + 0.45 * between(h.binding, 0.74, 0.84)))
+        near = 0.1
+      } else if (h.took !== null && h.took.seconds < 1.05) {
         // Brought up before the eye with what it took lying in it, looked at, and away into the coat.
         const t = h.took.seconds
         const show = held(v(-0.085, -0.17, -0.33), v(0.55, 0.42, -0.72), v(0.05, 0.92, 0.42), HAND.cup)
@@ -396,6 +436,31 @@ export function createHands(press: Press): OwnHandsRig {
         left.write(now.pose)
         place(left.mesh, now)
         dress(cuffs[1], now, -1)
+      }
+
+      // ---- a dressing: the right hand goes round the arm with the roll, and pulls its end tight
+      const wound = h.binding === null ? (h.bound ? 1 : 0) : between(h.binding, BINDING.from, BINDING.to)
+      wrap.strip.visible = seen && wound > 0
+      wrap.strip.geometry.setDrawRange(0, Math.ceil((wound * wrapped) / 12) * 12)
+      wrap.roll.visible = false
+      if (h.binding !== null && h.drawn < 0.05) {
+        const t = h.binding
+        const share = Math.min(wound, 0.999)
+        cuffs[1].updateMatrix()
+        const roll = v(...wrapAt(share, 0.02)).applyMatrix4(cuffs[1].matrix)
+        const pulled = between(t, BINDING.to, BINDING.tightAt) * (1 - between(t, 0.88, 1))
+        const grips = held(roll.clone().add(v(0.07 + 0.06 * pulled, -0.055 + 0.05 * pulled, 0.05)), v(-0.72, 0.5, -0.42), v(-0.35, -0.75, -0.3), pulled > 0 ? blend(HAND.pinch, HAND.fist, pulled) : HAND.pinch)
+        const away = held(v(0.27, -0.42, -0.2), v(-0.25, 0.55, -0.8), v(-0.8, 0.1, 0.3), HAND.rest)
+        const here = between(t, 0.06, 0.2) * (1 - between(t, 0.9, 1))
+        const at: Wrist = { at: away.at.lerp(grips.at, here), turn: away.turn.slerp(grips.turn, here), pose: blend(HAND.rest, grips.pose, here) }
+        right.mesh.visible = cuffs[0].visible = true
+        right.write(at.pose)
+        place(right.mesh, at)
+        dress(cuffs[0], at, 1, 0.4)
+        wrap.roll.visible = here > 0.5 && wound < 1
+        wrap.roll.position.copy(roll)
+        wrap.roll.quaternion.copy(cuffs[1].quaternion)
+        wrap.roll.scale.set(1.05 - 0.6 * wound, 1, 1.05 - 0.6 * wound)
       }
 
       // ---- the small things: in the palm, between the fingers, falling

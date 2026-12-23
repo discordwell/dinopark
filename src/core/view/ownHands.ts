@@ -10,7 +10,7 @@ import type { BreachAct, GameEvent } from '../../contract/game.ts'
 import type { BreachState } from '../../contract/breach.ts'
 import type { OwnHands, OwnHandsView, WorldReach } from '../../contract/ownHands.ts'
 import type { EntityView, FirstPersonView, Keycap } from '../../contract/view.ts'
-import { LOOK_IN, REVOLVER, SWAP } from '../data/ownHands.ts'
+import { BINDING, LOOK_IN, REVOLVER, SWAP } from '../data/ownHands.ts'
 import { AMMO, JOB } from '../data/breach.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { aimOf, pulledBy } from '../breach/ownHands.ts'
@@ -92,7 +92,7 @@ export function ownHandsOf(act: BreachAct, view: FirstPersonView): OwnHandsView 
   const waking = b.wokeAt !== undefined && b.tick - b.wokeAt < 60
   return {
     gun,
-    drawn: paper || waking || b.leaving !== undefined ? 0 : swapped,
+    drawn: paper || waking || b.leaving !== undefined || h.binding !== undefined ? 0 : swapped,
     raised: h.raised,
     aim: aimOf(b),
     hammer: h.hammer,
@@ -104,8 +104,10 @@ export function ownHandsOf(act: BreachAct, view: FirstPersonView): OwnHandsView 
     loading: gun === 'revolver' ? loading : null,
     loose: h.loose,
     magazine: gun === 'rifle' && h.open > 0 ? { out: h.open, rounds: b.rounds, holds: AMMO.doorRifle.holds } : null,
-    reach: paper || h.open > 0 || h.raised > 0.5 ? null : reachOf(act, caps, view.hud.hold, view.opening?.doorShut ?? null),
+    reach: paper || h.binding !== undefined || h.open > 0 || h.raised > 0.5 ? null : reachOf(act, caps, view.hud.hold, view.opening?.doorShut ?? null),
     took: took === null || took > 1.2 || h.took === undefined ? null : { seconds: took, what: h.took.what, rounds: h.took.rounds },
+    binding: h.binding === undefined ? null : h.binding / (BINDING.seconds * TICK_HZ),
+    bound: h.bound === true,
     walk: { metres: b.player.walkedMetres, pace: h.stir < 0.15 ? 'still' : b.player.stance === 'sprint' ? 'run' : b.player.stance === 'crouch' ? 'crouch' : 'walk' },
     low: b.player.stoop ?? 0,
     seconds: b.tick / TICK_HZ,

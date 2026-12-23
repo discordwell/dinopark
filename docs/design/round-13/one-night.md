@@ -114,6 +114,8 @@ Two more whole nights were then played on the real screen, compact and exposed, 
   in from the door. Each on all four sides, lit while it is there, told apart at 45 m and as two colours at 90; the lamp over the door is cold for a dressing. A hut with neither
   is a dark house, its lamp post out, and it no longer shows whoever stands by it. About 0.45 of the huts have a dressing (`AID`, `src/core/breach/aid.ts`). It is taken by hand,
   hurt, once. Standing on a hut's ground mends nobody any more. The printed map has a red cross on the huts that have one.
+- **Being bandaged is something you do and see** (`BINDING`): the gun goes down, your right hand winds the cloth round your left forearm, four turns in three seconds, the end is pulled
+  tight and the red goes. You can walk meanwhile and nothing else. Your sleeve wears it for the rest of the night. In a keepers' room, safe, you do the same by yourself.
 - **One thing for each 36 m of a tunnel that no other tunnel of its zone has** (`alongOf`, `keeper.along`): nearest the pen what its animal is given or left (seed, fern, a horn, a
   prop under a cracked roof, meat on a rail), then the keepers' own (a bicycle, a painted wall, a birthday). One tunnel has amber lamps and the next cold tubes.
 - **A pen has one name**, on its gate, its door below, the board, the signs and the foot of its ladder, as on the map. Its number is gone.
