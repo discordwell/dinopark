@@ -22,7 +22,7 @@ function byItsLamp(m: Cut) {
   band([wide, 0, front], [wide, 0, back])
   const lid = (x: number, z: number, yaw: number): void => m.at([x, 0.6, z], yaw, () => {
     m.at([0, 0, 0], 0, () => {
-      m.disc(ink, 0, 0, 0, 0.45, 0.45, 10)
+      m.disc(ink, 0, 0, 0, 0.45, 0.45, 8)
       m.disc('#dfe4cf', 0, 0.004, 0, 0.36, 0.36, 10)
       m.disc(ink, 0, 0.008, 0, 0.2, 0.2, 6)
     }, 1, 0, PI / 2)

@@ -131,4 +131,20 @@ describe('the all-clear among several rooms', () => {
     expect(under(1, [0]).variant).toBe(zones.length + 10 + 100)
     expect([under(0, []).clip, under(0, [0]).clip]).toEqual(['on', 'dead'])
   })
+
+  // Fresh player one-3, 2026-12-23: "a ratchet and a heavy clunk" far off after the first siren sent him back across the hall to see what had opened.
+  it("signalled, the bolt that falls is heard at the machine and seen there, and only then counted aloud", () => {
+    const z = level.rooms!.findIndex((r) => r.hatches.length > 1)
+    const lever = level.rooms![z]!.lever
+    let p = placed(roomed, lever.at, true)
+    p = { ...p, act: { ...p.act, breach: { ...p.act.breach, player: { ...p.act.breach.player, yaw: lever.facing, underground: level.rooms![z]!.hatches[0]!.pen }, mapNight: { ...p.act.breach.mapNight!, lockdown: { tick: p.act.breach.tick, at: 'town' as const } } } } }
+    for (let i = 0; i < (ALL_CLEAR.seconds + 2) * 30 && !p.events.some((e) => e.kind === 'allClear'); i++) p = tick({ ...p, events: [] }, { ...IDLE_INPUT, use: true })
+    const { sounds, entities } = breachView(p.act, p.events)
+    const bolt = sounds.find((c) => c.sound === 'clear.bolt')!
+    const machine = entities.find((e) => e.asset === ART.clear)!
+    expect(bolt.at).not.toBeNull()
+    expect(Math.hypot(bolt.at!.x - machine.at.x, bolt.at!.z - machine.at.z)).toBeLessThan(ROOM.leverOffWallMetres + 0.5)
+    expect(sounds.some((c) => c.sound === 'job.done')).toBe(false)
+    expect(sounds.find((c) => c.line === 'you.one')!.after!).toBeGreaterThan(bolt.after!)
+  })
 })
