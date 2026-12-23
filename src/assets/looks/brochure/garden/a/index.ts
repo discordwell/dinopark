@@ -142,8 +142,9 @@ export const garden: GardenHand = {
     for (let i = -10; i <= 10; i += 2) m.box(i % 4 ? '#6ab35a' : '#a1d66c', i, 6.71, 0, 0.08, 0.06, 23.4)
     for (const x of [-6, 0, 6]) for (const z of [-6, 0, 6]) spray(m, x, 6.72, z, 0.6, 0.45, 5)
     const edge = (x: number, z: number) => {
-      m.box(warmWood, x, 6.76, z, x === 0 ? 0.34 : 23.7, 0.23, z === 0 ? 23.7 : 0.34)
-      for (const q of [-8, 0, 8]) m.box(leaf, x === 0 ? q : x, 7.08, z === 0 ? q : z, 0.5, 0.56, 0.32)
+      const alongZ = x !== 0
+      m.box(warmWood, x, 6.76, z, alongZ ? 0.34 : 23.7, 0.23, alongZ ? 23.7 : 0.34)
+      for (const q of [-8, 0, 8]) m.box(leaf, alongZ ? x : q, 7.08, alongZ ? q : z, 0.5, 0.56, 0.32)
     }
     if (!joins.north) edge(0, -11.85)
     if (!joins.south) edge(0, 11.85)
@@ -175,6 +176,8 @@ export const garden: GardenHand = {
   trees(m, look) {
     if (look === 1) {
       m.lathe((_, j) => j ? warmWood : wood, [[0, 0.42, 0.42], [5.4, 0.2, 0.2, 0.14, 0]], 6, false)
+      m.disc(darkLeaf, 0, 7.98, 0, 1.65, 1.65, 8, 0.2)
+      m.disc(lightLeaf, 0, 8.14, 0, 1.12, 1.12, 8, 0.16)
       for (let i = 0; i < 6; i++) {
         const [s, c] = arc(i, 6)
         m.beam(leaf, [0.12, 4.8, 0], [s * 2.65, 7.95, c * 2.65], 0.23, 0.18)
@@ -235,7 +238,8 @@ export const garden: GardenHand = {
     m.box(paper, 0, 2.35, 1.91, 4.82, 0.18, 0.16)
     m.box(warmWood, 0, 2.1, 1.56, 4.76, 0.5, 0.5)
     m.box(paper, 0, 4.25, 0, 5.02, 0.18, 4.02)
-    for (let i = -2; i < 2; i++) m.box(i % 2 ? colour : paper, i + 0.5, 4.12, 0, 1.18, 0.32, 4.08)
+    const trade = look === 0 ? blue : look === 1 ? red : gold
+    for (let i = -2; i < 2; i++) m.box(i % 2 ? trade : paper, i + 0.5, 4.12, 0, 1.18, 0.32, 4.08)
     for (const x of [-2.18, 2.18]) m.post(ink, x, 2.3, 1.5, 0.12, 4.1, 0.1)
     if (look === 0) {
       for (const x of [-1.35, 0, 1.35]) {
