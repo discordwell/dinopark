@@ -11,7 +11,7 @@ import { assetSpec } from '../../contract/asset-names.ts'
 import { LAND } from '../data/land.ts'
 import type { Vec2 } from '../geom/vec2.ts'
 import * as exact from '../geom/exactMath.ts'
-import { groundOf, noise, sampleAt, sideOf, surfaceAt, surfaceKind, type Ground } from '../land/ground.ts'
+import { goesUp, groundOf, noise, sampleAt, sideOf, surfaceAt, surfaceKind, upLampOf, type Ground } from '../land/ground.ts'
 import { entity, v3 } from './parkPlan.ts'
 import { signpostsOf } from './signposts.ts'
 
@@ -194,7 +194,7 @@ const WALK_LAMPS = /^lamp:\d+$/
 const FROM_EYE = /:(muzzle|tracer|spark|blood)$/
 
 /** What gives its own height already: the keeper rooms' pieces, above and below (roomView.ts), and the houses (builtView.ts). */
-const OWN_HEIGHT = /^(zone\d|room:|built:|lamp:(bed|mast|built):)/
+const OWN_HEIGHT = /^(zone\d|room:|built:|lamp:(bed|hatch|mast|built):)/
 
 /** The frame on the land. `flat` has its animals (and their eyes) and its camera at their heights already (firstPersonView). */
 export function landFrame(level: BreachLevel, b: BreachState, flat: FirstPersonView): FirstPersonView {
@@ -213,6 +213,11 @@ export function landFrame(level: BreachLevel, b: BreachState, flat: FirstPersonV
   const lamps: LampView[] = [
     ...flat.lamps.filter((l) => !WALK_LAMPS.test(l.key)),
     ...land.lamps.map((l, i): LampView => ({ key: `lamp:land:${i}`, at: v3(l.at.x, here(l.at) + assetSpec('prop.lamp').size[1], l.at.z), lightY: here(l.at) + LAND.lamp.head, colour: 0xffd7a0, on: l.on, lead: i })),
+    ...land.ways.filter(goesUp).map((w): LampView => {
+      const at = upLampOf(w)
+      const y = here(at) + LAND.up.lamp.high
+      return { key: `lamp:${w.id}`, at: v3(at.x, y, at.z), lightY: y, colour: 0x9fe8b4, on: true, light: { power: LAND.up.lamp.power, pool: 'exit' } }
+    }),
   ]
   const posts = land.lamps.map((l, i) => entity(`lamp:land:${i}`, 'prop.lamp', v3(l.at.x, here(l.at), l.at.z), { clip: l.on ? 'on' : 'dead' }))
   return {
