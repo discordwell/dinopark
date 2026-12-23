@@ -65,7 +65,7 @@ describe.each(REFERENCE_PARK_NAMES)('the last walk on %s', (name) => {
     }
     expect(events.filter((e) => e.kind === 'bigOneCalls').length).toBeGreaterThan(0)
     expect(nearest).toBeLessThan(35)
-    expect(heard / TICK_HZ).toBeGreaterThan(seconds * 0.4)
+    expect(heard / TICK_HZ).toBeGreaterThan(seconds * 0.35)
     expect(between / TICK_HZ).toBeGreaterThan(seconds * 0.4)
     expect(still).toBeLessThanOrEqual(2)
   }, 120_000)

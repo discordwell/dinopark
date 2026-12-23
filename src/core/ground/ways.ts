@@ -618,7 +618,7 @@ export function stepToward(level: BreachLevel, g: Gait, from: Spot, to: Spot, me
   if (left <= 1e-6) return { at: from, feet: landed(w, from, from.y, dt), aim: to }
   const by = Math.min(metres, left) / left
   const delta = { x: (aim.x - from.x) * by, z: (aim.z - from.z) * by }
-  const { position } = moveCircle(w.set, from, delta, HEIGHTS.moves, stopsAt(w, from, from.y, HEIGHTS.fits[g.fit].tall, g.bounds))
+  const { position } = moveCircle(w.set, from, delta, HEIGHTS.moves, stopsAt(w, from, from.y, HEIGHTS.fits[g.fit].tall, g.bounds, g.fit !== 'person'))
   return { at: position, feet: landed(w, position, from.y, dt), aim }
 }
 
