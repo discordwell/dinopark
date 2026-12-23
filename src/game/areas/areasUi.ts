@@ -46,6 +46,8 @@ export interface UiModel {
   readonly active: HeartId
   /** The whole island is in view, not one area's ground. */
   readonly whole: boolean
+  /** The area for sale the view is down in; null in one of ours. */
+  readonly looking: HeartId | null
   readonly tab: Tab
   readonly tool: Tool | null
   readonly inspect: Inspect | null
@@ -236,8 +238,8 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     `<button class="tile ${cls}${sameTool(m.tool, t) ? ' on' : ''}${priceM !== null && priceM > m.isle.cashM ? ' poor' : ''}" data-a="hold" data-v='${JSON.stringify(t)}' title="${esc(name)}"><div class="ic">${icon}</div><span>${esc(name)}</span>${priceM === null ? '' : `<span class="pr n">$${priceM.toFixed(0)}M</span>`}</button>`
 
   const drawTools = (m: UiModel): void => {
-    hidden(tools, m.whole)
-    if (m.whole) return
+    hidden(tools, m.whole || m.looking !== null)
+    if (m.whole || m.looking) return
     const a = m.reading.areas.find((x) => x.area.id === m.active)
     if (!a) return hidden(tools, true)
     const has: [Tab, string][] = [['animals', 'Animals'], ['build', 'Build'], ['range', 'Range'], ...(m.active === 'stables' ? [['loop', 'Loop'] as [Tab, string]] : []), ...(a.sky ? [['net', 'Net'] as [Tab, string]] : []), ...(a.brood ? [['young', 'Young'] as [Tab, string]] : [])]
@@ -306,13 +308,15 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
   }
 
   const drawWishes = (m: UiModel): void => {
-    const shown = m.whole ? m.wishes : m.wishes.filter((w) => w.heart === m.active)
+    const shown = m.whole ? m.wishes : m.wishes.filter((w) => w.heart === m.active && !m.looking)
     hidden(wish, shown.length === 0)
     wish.style.top = `${Math.round(m.under + 10)}px`
     set(wish, shown.map((w) => `<div class="w" data-a="wish" data-v="${w.heart}" style="cursor:pointer"><div class="ic">${HERO[w.heart]}</div><span><small>${askerOf(w.heart, w.id)}</small>${esc(WISH_SHORT[w.id])}${w.need === null ? '' : `: <b class="n">${Math.floor(w.have ?? 0)} of ${w.need}</b>`}</span><em class="n">+$${w.paysM}M</em></div>`).join(''))
   }
 
   const drawHome = (m: UiModel): void => {
+    const priceM = m.looking && areaPriceM(m.isle, m.looking)
+    if (m.looking && priceM !== null) return set(home, `<button data-a="whole"><div class="ic">${ISLAND}</div>Island</button><b>${esc(areaSpec(m.looking).name)}</b><button class="on" data-a="buy" data-v="${m.looking}" ${priceM > m.isle.cashM ? 'disabled' : ''}>Buy it, $${priceM}M</button>`)
     set(home, m.whole ? `<div class="ic" style="padding-left:6px">${ISLAND}</div><b>The island</b>` : `<button data-a="whole"><div class="ic">${ISLAND}</div>Island</button><b>${esc(areaSpec(m.active).name)}</b>`)
   }
 
@@ -354,7 +358,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
       }
       const at = m.toScreen(TOWN.x, TOWN.z)
       pin('town', `area${m.isle.town ? '' : ' wild'}`, `<div class="nm">${m.isle.town ? 'Our town' : 'The town'}</div>${m.isle.town ? '' : `<button data-a="town" ${TOWN.priceM > m.isle.cashM ? 'disabled' : ''}>Buy it, $${TOWN.priceM}M</button>`}`, { x: at.x, y: at.y + (m.isle.town ? 47 : 64) })
-    } else {
+    } else if (!m.looking) {
       const a = m.reading.areas.find((x) => x.area.id === m.active), s = areaSpec(m.active)
       const on3 = (x: number, z: number, y = 0): { x: number; y: number } => m.toScreen(s.x + x, s.z + z, y)
       if (a) {
@@ -405,7 +409,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     const s = areaSpec(m.active)
     let html = '', at: { x: number; y: number } | null = null
     const x = '<button class="x" data-a="x" aria-label="Close">✕</button>'
-    if (a && i && !m.whole) {
+    if (a && i && !m.whole && !m.looking) {
       const place = (cx: number, cz: number): void => { at = m.toScreen(s.x + cx * 24, s.z + cz * 24) }
       if (i.kind === 'young' && a.brood) {
         place(17, 7)

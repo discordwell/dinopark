@@ -251,7 +251,7 @@ function choose(isle: Isle, player: IslePlayer): AreaAct | null {
   if (nursery) { const act = seeOff(isle, nursery, rng, tries >> 2); if (act) return act }
   // With the next area a few days' money off and the last one under way, it saves for that and nothing else.
   const next = nextArea(isle), last = isle.areas.at(-1)!
-  const ready = !!next && isle.crates.length < 4 && (last.id === 'landing' ? last.site.pens.length >= 3 : (isle.wishes[last.id] ?? 0) >= 2)
+  const ready = !!next && isle.crates.length < 4 && (last.id === 'landing' ? last.site.pens.length >= 3 : (isle.wishes[last.id] ?? 0) >= 2 || isle.day - last.since >= 4)
   if (player === 'sensible' && ready && isle.cashM < next.priceM + 3 && isle.cashM + SAVES * (r.takesM - r.costsM) >= next.priceM + 3) return null
   if (r.heldBy === 'beds') return isle.cashM >= resortPriceM(isle) + 1 ? pays(beds(isle, rng, tries)) : null
   if (r.heldBy === 'seats') { const p = PLANES.bigger[isle.planes]; return p && isle.cashM >= p.priceM ? { do: 'planes' } : null }

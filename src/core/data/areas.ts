@@ -415,10 +415,10 @@ export const LETTERS: readonly { readonly id: LetterId; readonly ask: number; re
   { id: 'tourism', ask: 100, days: 9, paysM: 18 },
   { id: 'paper', ask: 140, days: 9, paysM: 16 },
   { id: 'investors', ask: 190, days: 10, paysM: 22 },
-  { id: 'airline', ask: 270, days: 14, paysM: 30 },
+  { id: 'airline', ask: 270, days: 12, paysM: 30 },
   // Those of the hour's second half (R281): the last is more than any one plane, bed or animal gives.
   { id: 'television', ask: 330, days: 12, paysM: 32 },
-  { id: 'cruise', ask: 400, days: 12, paysM: 38 },
+  { id: 'cruise', ask: 400, days: 14, paysM: 38 },
   { id: 'record', ask: 500, days: 16, paysM: 50 },
 ]
 /** A letter's date missed: more days once, and less money when it is met. [zoo] */

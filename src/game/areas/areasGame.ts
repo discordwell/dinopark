@@ -324,7 +324,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     owed += seconds * ticks
     while (owed >= 1 && isleRuns(r)) { tickIsle(r); owed--; comes() }
     if (!isleRuns(r)) owed = 0
-    if (r.isle.cashM < 0) once('debt', null, SAY.debt)
+    if (r.isle.cashM < 0) once('debt', null, r.isle.loanM < loanMostM(r.isle) ? SAY.debt : SAY.debtFull)
     return paused ? 0 : (seconds * ticks) / RUN_CLOCK.ticksASecond
   }
   const finish = (result: EscapeResult): void => {
@@ -1118,7 +1118,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const g = pointer && scene.groundAt(pointer.x, pointer.y)
     const wishes: Wish[] = HEARTS.flatMap((h) => { const w = wishNow(isle, h); return w ? [w] : [] })
     const model: UiModel = {
-      isle, reading: read, active, whole, tab, tool, inspect, wishes, line: line$, watching: watch, under: right,
+      isle, reading: read, active, whole, looking: looking && areaOf(isle, looking) ? null : looking, tab, tool, inspect, wishes, line: line$, watching: watch, under: right,
       tip: now.lines.length && pointer && !press?.moved || (now.lines.length && tool?.kind === 'range' && pointer) ? { ...pointer!, off: 22 + (tool && partOf(tool) ? (partSide(partOf(tool)!.part) * M * 0.72 * innerHeight) / (2 * view.half) : 0), lines: few(now.lines), bad: now.bad } : null,
       hoverArea: g && whole ? hoverArea(g) : null,
       floats: floats.map((f) => { const p = scene.toScreen(f.x, f.z, 12); return { ...p, text: f.text, good: f.good, age: f.age } }),
