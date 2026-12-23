@@ -10,6 +10,7 @@ import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import { GONDOLA } from '../../assets/looks/brochure/gondola/index.ts'
 import { lineById } from '../../core/frontback/line.ts'
 import { penById, penEnds, sideOf, xOf, yOf, type FbPark } from '../../core/frontback/park.ts'
+import { LINE_CABINS } from '../../core/data/gondola.ts'
 import { middleOf } from '../../core/frontback/pieces.ts'
 import { nextCell } from '../../core/frontback/ways.ts'
 import { sightsIn, stepsTo } from '../../core/running/sights.ts'
@@ -49,7 +50,7 @@ interface Figure {
   facing: number
 }
 interface Drawn {
-  readonly figures: readonly Figure[]
+  figures: readonly Figure[]
 }
 
 export interface PartyAt {
@@ -190,13 +191,22 @@ export function createPeople(seat: (line: number, cabin: number, k: number) => {
           drawn.set(p.id, (d = { figures }))
           while (people.length < pool) people.push(HIDDEN)
         }
+        // Of a crowd too large to draw whole, whoever rides over it or waits on the deck to is drawn, in place of some who stand at a rail behind others.
+        if ((p.doing === 'ride' || (p.doing === 'wait' && p.ride)) && !d.figures.length) {
+          const from = run.parties.filter((q) => q.doing === 'look' && drawn.get(q.id)?.figures.length).sort((q, r) => r.slot - q.slot)[0]
+          if (from) {
+            const theirs = drawn.get(from.id)!
+            d.figures = theirs.figures.map((f, k): Figure => { const to = aim(run, p, k, frac); return { slot: f.slot, x: to.x, y: to.y, z: to.z, facing: to.facing ?? 0 } })
+            theirs.figures = []
+          }
+        }
         // Off in a jeep or in a saddle: they are drawn there (game/areas/herds.ts), and stand here again when they are back.
         const away = p.doing === 'look' && sightsIn(run).find((s) => s.pen === p.pen)?.aboard === true
         d.figures.forEach((f, k) => {
           if (away) return
           const to = aim(run, p, k, frac)
-          // In a cabin they go with it; else they close on their place.
-          const near = p.doing === 'ride' && Math.hypot(to.x - f.x, to.z - f.z) < M * 0.7 ? 1 : close
+          // In a cabin they go with it, from when they are in it or it leaves, at any speed of the clock; else they close on their place.
+          const near = p.doing === 'ride' && (Math.hypot(to.x - f.x, to.z - f.z) < M * 0.2 || run.tick - p.ride!.on >= LINE_CABINS.standTicks - 5) ? 1 : close
           const dx = (to.x - f.x) * near, dz = (to.z - f.z) * near
           f.x += dx
           f.y += (to.y - f.y) * near

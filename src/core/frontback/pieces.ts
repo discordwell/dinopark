@@ -174,6 +174,8 @@ export function unfit(park: Ground, p: Placed): Unfit | null {
       continue
     }
     if (t === 'water' || t === 'ridge') return { code: 'ground', cell }
+    // A gondola's tower has the middle of its square; what is laid round its foot stays there.
+    if (k === KIND.building && !(spotBit(s) & MIDDLE) && park.lines?.some((l) => l.posts.some((q) => q.what === 'mast' && q.cell === cell))) continue
     if (k === KIND.pen || k === KIND.building || k === KIND.plot) return { code: 'occupied', cell }
     if (ways.taken[cell]! & spotBit(s)) return { code: 'way', cell }
   }

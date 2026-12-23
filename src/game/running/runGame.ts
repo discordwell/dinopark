@@ -454,6 +454,10 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       tab = 'rides'
     },
     covered: (x, y) => screen.covered(x, y),
+    carried(line) {
+      const to = [...(run.past.at(-1)?.carried?.get(line) ?? [])].sort((a, b) => b[1] - a[1])[0]
+      return to ? { guests: to[1], pen: penById(run.park, to[0])?.name ?? lineById(run.park, to[0])?.name ?? '' } : null
+    },
   })
   const setSpeed = (i: number): void => {
     paused = false

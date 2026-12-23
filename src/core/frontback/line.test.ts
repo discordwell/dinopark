@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { LINE, LINE_DRAW, RIDE_SEES } from '../data/gondola.ts'
-import { cornerSpot } from './pieces.ts'
+import { SW, cornerSpot } from './pieces.ts'
 import { act } from './actions.ts'
 import { reading } from './hand.ts'
 import { cabinAt, roundOf } from './cabins.ts'
@@ -128,10 +128,11 @@ describe('what riders see', () => {
     expect(seen).toContain('garden')
   })
 
-  it('built over a hedge pays for it, and taken back sets it out again', () => {
-    const hedged = done(park, { type: 'decor', put: [{ kind: 'hedge', spot: cornerSpot(cellOf(16, 6)), turn: 'south', look: 0, ink: 0 }], take: [] })
+  it('built over a hedge pays for it, leaves what stands round a tower\'s foot, and taken back sets it out again', () => {
+    const at = cornerSpot(cellOf(16, 6)), hedge = (spot: number) => ({ kind: 'hedge' as const, spot, turn: 'south' as const, look: 0, ink: 0 })
+    const hedged = done(park, { type: 'decor', put: [hedge(at), hedge(at + SW + 1)], take: [] })
     const built = done(hedged, { type: 'line', do: 'lay', id: null, posts: over, ring: false })
-    expect(built.decor).toEqual([])
+    expect(built.decor!.map((p) => p.spot)).toEqual([at])
     const back = done(built, { type: 'line', do: 'back' })
     expect(back.decor).toEqual(hedged.decor)
     expect(back.cashM).toBeCloseTo(hedged.cashM, 9)

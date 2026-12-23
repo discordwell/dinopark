@@ -223,8 +223,8 @@ export function createGondolaScene(): GondolaScene {
     seat(line, cabin, k) {
       const l = places.get(line), at = l?.at[cabin]
       if (!l || !at || !model) return null
-      const seats = gondola.seats[l.look], p = seats[k % seats.length]!, s = scaleOf(model.half), u = p.x * s, v = p.z * s
-      return { x: at.x + Math.cos(at.facing) * u + Math.sin(at.facing) * v, y: at.y + (l.look === 'chair' ? gondola.chairM : -GONDOLA.hangM) * s, z: at.z - Math.sin(at.facing) * u + Math.cos(at.facing) * v, facing: at.facing + p.facing }
+      const p = gondola.seat(l.look, k, at.facing, scaleOf(model.half))
+      return { x: at.x + p.x, y: at.y + p.y, z: at.z + p.z, facing: p.facing }
     },
     testAt: () => tested,
     dispose() {
