@@ -140,6 +140,7 @@ export const HEARD_WORDS: Readonly<Record<string, string>> = {
   'step.sprint': 'your running footsteps',
   'step.crouch': 'your soft footsteps',
   'step.down': 'you getting down: cloth, a knee, a breath let out',
+  'step.land': 'you coming down hard on both feet, the breath knocked out of you',
   'step.up': 'you getting to your feet: cloth, a breath in',
   'step.walk:water': 'your footsteps wading',
   'step.sprint:water': 'your running footsteps, splashing',

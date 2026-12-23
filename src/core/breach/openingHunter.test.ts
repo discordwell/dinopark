@@ -1,0 +1,98 @@
+/**
+ * R334: the first half minute of the one night, whatever a player does in it. The careful player of four "was caught twice, any move was punished and I learned nothing"
+ * (two-1, 007 to 036); another froze by luck (two-2).
+ */
+import { describe, expect, test } from 'vitest'
+import { IDLE_INPUT, type BreachEvent, type FirstPersonInput } from '../../contract/breach.ts'
+import type { BreachAct } from '../../contract/game.ts'
+import type { Seed } from '../../contract/ids.ts'
+import { OPENING_HUNT as H } from '../data/opening.ts'
+import { TICK_HZ } from '../data/scale.ts'
+import { nightOf } from '../frontback/night.ts'
+import { distance, type Vec2 } from '../geom/vec2.ts'
+import { stepNight } from '../testing/oneNight.ts'
+import { referencePark } from '../testing/referenceParks.ts'
+import { breachView } from '../view/firstPersonView.ts'
+import { spoken } from '../view/speech.ts'
+import { atTheDoorAgain } from './hits.ts'
+import { withOneNight } from './oneNight.ts'
+import { openingPoint, planPoint } from './opening.ts'
+
+const { park, seed } = referencePark('compact')
+const cut: BreachAct = withOneNight(nightOf(park, seed as Seed).act as BreachAct)
+const { level } = cut
+const yawTo = (a: Vec2, b: Vec2): number => Math.atan2(-(b.x - a.x), -(b.z - a.z))
+/** To the tunnel's mouth, down it, and use held at the door. */
+const out = (act: BreachAct, how: Partial<FirstPersonInput>): FirstPersonInput => {
+  const b = act.breach, here = planPoint(level, b.player.at)
+  if (b.opening?.beat === 'door') return { ...IDLE_INPUT, use: true }
+  return { ...IDLE_INPUT, yawDelta: yawTo(b.player.at, here.v > 23 && Math.abs(here.u) > 0.3 ? openingPoint(level, { u: 0, v: 24 }) : level.opening.door) - b.player.yaw, moveZ: 1, ...how }
+}
+
+interface Played { readonly act: BreachAct; readonly events: readonly { readonly at: number; readonly e: BreachEvent }[]; readonly nearest: number }
+function play(seconds: number, way: (act: BreachAct, t: number) => FirstPersonInput): Played {
+  let act = cut, nearest = Infinity
+  const events: { at: number; e: BreachEvent }[] = []
+  for (let i = 0; i < seconds * TICK_HZ && act.breach.opening !== null; i++) {
+    const r = stepNight(act, way(act, i / TICK_HZ))
+    act = r.act
+    events.push(...r.events.map((e) => ({ at: i / TICK_HZ, e: e as BreachEvent })))
+    if (act.breach.opening?.raptor) nearest = Math.min(nearest, distance(act.breach.opening.raptor.at, act.breach.player.at))
+  }
+  return { act, events, nearest }
+}
+const does = (p: Played, what: string): number => p.events.filter(({ e }) => e.kind === 'domeHunter' && e.what === what).length
+const saves = (p: Played) => p.events.flatMap(({ e }) => (e.kind === 'guardSaves' ? [e] : []))
+
+describe('the raptor in the room sees what moves and goes past what is still', () => {
+  test('one who touches nothing has it before his face, and it goes by', () => {
+    const p = play(40, () => IDLE_INPUT)
+    expect(p.nearest).toBeLessThan(2)
+    expect(does(p, 'huh')).toBe(0)
+    expect(saves(p)).toEqual([])
+  })
+  test('one who moves and stops has its head up at him, and it lets him go; each time', () => {
+    const p = play(30, (_a, t) => (t > 7 && t % 5 < 0.4 ? { ...IDLE_INPUT, moveZ: -1 } : IDLE_INPUT))
+    expect(does(p, 'huh')).toBeGreaterThan(1)
+    expect(does(p, 'letsGo')).toBe(does(p, 'huh'))
+    expect(saves(p)).toEqual([])
+  })
+  test('one who goes on moving costs a guard his life, once, and is told why; nobody is caught, whatever he does after', () => {
+    const p = play(40, (_a, t) => ({ ...IDLE_INPUT, moveX: t % 2 < 1 ? 1 : -1 }))
+    const [save, ...more] = saves(p)
+    expect(more).toEqual([])
+    expect(p.act.breach.opening!.deaths).toBe(0)
+    expect(p.act.breach.dead).toEqual([save!.member])
+    const said = p.events.flatMap(({ e }) => spoken(p.act, [e], []).flatMap((c) => c.line ?? []))
+    // The man the claw took is asked for by name before that, and the guard called by his.
+    expect(said.filter((l) => /^(call|lost|you\.moved)/.test(l)).map((l) => l.split('.').slice(0, 2).join('.'))).toEqual([`call.${level.detail.inRoom}`, `lost.${save!.member}`, 'you.moved'])
+    // And seen down once he lies in the frame, not held fighting for ever.
+    expect(p.act.breach.hits[0]!.seenAt).toBeDefined()
+  })
+  test('who runs shuts the door on it, and who creeps out behind its back; nobody dies for either', () => {
+    for (const p of [play(40, (a, t) => (t < 4.8 ? IDLE_INPUT : out(a, { sprint: true }))), play(40, (a, t) => (t < 4.8 ? IDLE_INPUT : out(a, {})))]) {
+      expect(p.act.breach.opening).toBeNull()
+      expect(p.events.some(({ e }) => e.kind === 'doorSlam')).toBe(true)
+      expect(p.act.breach.dead).toEqual([])
+    }
+  })
+  test('the guard lost here stays lost when the night begins again', () => {
+    const after = play(60, (a, t) => (t < 14 ? { ...IDLE_INPUT, moveX: t % 2 < 1 ? 1 : -1 } : out(a, {})))
+    expect(after.act.breach.opening).toBeNull()
+    const [gone] = after.act.breach.dead
+    expect(after.act.breach.withYou).not.toContain(gone)
+    const again = atTheDoorAgain(after.act.breach, level)
+    expect(again.dead).toEqual([gone])
+    expect(again.withYou).not.toContain(gone)
+  })
+})
+
+test('nothing of it goes through the eye: drawn, it keeps off you as it goes round and as it comes', () => {
+  let act = cut
+  for (let i = 0; i < 16 * TICK_HZ; i++) {
+    act = stepNight(act, i > 12 * TICK_HZ ? { ...IDLE_INPUT, moveZ: -1 } : IDLE_INPUT).act
+    const v = breachView(act, []), r = v.entities.find((e) => e.key === 'opening:raptor')
+    if (r === undefined || act.breach.opening?.thrown !== undefined || act.breach.opening?.fallen !== undefined) continue
+    expect(Math.hypot(r.at.x - v.camera.at.x, r.at.z - v.camera.at.z), `${(i / TICK_HZ).toFixed(1)} s`).toBeGreaterThan(H.asideMetres - 0.15)
+  }
+})

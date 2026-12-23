@@ -8,7 +8,7 @@ import type { BreachLevel } from '../../contract/level.ts'
 import type { BreachState } from '../../contract/breach.ts'
 import type { GateLeave, MapNight, MapNightView, WayLevel, WaySign, WayView } from '../../contract/way.ts'
 import { drawnBearings, radioWhy } from '../breach/mapNight.ts'
-import { lampsOut, leavesGive, leavesOpen, leavingFor } from '../breach/gateLeave.ts'
+import { lampsOut, leavesGive, leavesOpen, leavingFade, leavingFor } from '../breach/gateLeave.ts'
 import { rackAt } from '../breach/power.ts'
 import { LESSON, LOCKDOWN, lockdownLine, MAP_LIE, PLACE_SIGNS, RADIO } from '../data/mapNight.ts'
 import { ZONE_NAME } from '../data/room.ts'
@@ -131,7 +131,7 @@ export function checkpointSceneOf(act: BreachAct): WayView['scene'] {
 /** WayView.leaving (R222): the town's gate as it shuts behind you. */
 function leavingViewOf(b: BreachState, l: GateLeave): NonNullable<WayView['leaving']> {
   const seconds = leavingFor(b, l)
-  return { seconds, open: leavesOpen(seconds), give: leavesGive(b, l, seconds), dark: lampsOut(b, l, seconds) }
+  return { seconds, open: leavesOpen(l, seconds), give: leavesGive(b, l, seconds), dark: lampsOut(b, l, seconds), ...(l.free === true ? { free: true as const, fade: leavingFade(l, seconds) } : {}) }
 }
 
 /** FirstPersonView.way: the things in the level, the prompt, the lowered gun and the gun, and the scene while it plays. */

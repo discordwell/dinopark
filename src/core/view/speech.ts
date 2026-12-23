@@ -42,6 +42,9 @@ export function spoken(act: BreachAct, events: readonly GameEvent[], cues: reado
         if (open >= 0) out[open] = { ...out[open]!, after: done + 0.3 }
         break
       }
+      case 'deskAsks':
+        out.push(say(`call.${e.member}.${e.asks}`, 0, { x: e.at.x, y: 1, z: e.at.z }))
+        break
       case 'radio':
         out.push(say(`radio.${e.why}`, SPEECH.radioAfter, { x: e.at.x, y: 1, z: e.at.z }))
         break
@@ -76,7 +79,9 @@ export function spoken(act: BreachAct, events: readonly GameEvent[], cues: reado
         if (from) out.push(say(`shout.${e.member}`, (shot?.after ?? 0) + SPEECH.shoutAfter, from.at))
         const lost = down + SPEECH.lostAfter
         out.push(say(`lost.${e.member}`, lost))
-        each('still', lost + secondsOf(`lost.${e.member}`) + SPEECH.stillAfter)
+        // R334: in the control room nobody has answered yet; what you say is what it cost him.
+        if (e.by === 'opening') out.push(say('you.moved', lost + secondsOf(`lost.${e.member}`) + SPEECH.movedAfter))
+        else each('still', lost + secondsOf(`lost.${e.member}`) + SPEECH.stillAfter)
         break
       }
     }

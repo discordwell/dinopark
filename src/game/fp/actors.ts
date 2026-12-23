@@ -220,6 +220,15 @@ export function createActors(pens: SceneryView['animals'] = [], horror: HorrorLo
       }
       if (marked && e.key.endsWith(':rifle')) instance.root.visible = false
       if (e.key.startsWith('opening:') && isAnimal(e.asset)) {
+        // R334: the raptor a guard's shot takes off you is his scene's, as any that strikes in the night.
+        const on = [...saves.values()].findLast((x) => x.by === e.key)
+        if (on) {
+          if (on.animal === undefined) on.struck = drawnBefore.get(e.key) ?? on.stood ?? null
+          on.animal = instance
+          playSave(on, sceneSeconds(on), eye)
+        }
+        const at = instance.root
+        drawn.set(e.key, { x: at.position.x, y: at.position.y, z: at.position.z, yaw: at.rotation.y })
         // The bite poses the large one when the small one comes: both are whole only then.
         if (e.key === 'opening:small' && bite && large) horror?.animal(largeAs ?? e, large)
         if (e.key !== 'opening:large' || !bite) horror?.animal(e, instance)
@@ -241,6 +250,8 @@ export function createActors(pens: SceneryView['animals'] = [], horror: HorrorLo
       if (doing !== undefined && doing !== 'comes' && e.clip !== 'death') {
         const shown = gaits.place(e, instance, now, true)
         rises.place(shown, instance, now, false, PROWL_LOOK.easesSeconds)
+        // As any other: not through your eye, whatever it is about (two-2, 043 and 1626).
+        giveGround(e, instance, eye)
         const at = instance.root
         drawn.set(e.key, { x: at.position.x, y: at.position.y, z: at.position.z, yaw: at.rotation.y })
         if (looking.has(e.key)) {

@@ -79,7 +79,9 @@ export function createBareHud(overlay: HTMLElement): Hud {
   const still = () => typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
   return {
-    draw(view: FirstPersonView, frameSeconds, dark = 0) {
+    draw(view: FirstPersonView, frameSeconds, waking = 0) {
+      // R335: out, the picture goes to black before the card.
+      const dark = Math.max(waking, (view.way?.leaving?.fade ?? 0) / 1.6)
       show(el.dark, dark > 0)
       if (dark > 0) el.dark.style.opacity = Math.min(1, dark * 1.6).toFixed(2)
       if (view.guardSave) scenes.set(view.guardSave.member, view.guardSave.scene)
