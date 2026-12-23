@@ -21,15 +21,13 @@ import { JOIN } from '../frontback/pieces.ts'
 import { shapeBounds, signedDistance, type Collider, type Shape } from '../geom/shapes.ts'
 import { distance, type Spot, type Vec2 } from '../geom/vec2.ts'
 import { groundAt } from '../ground/world.ts'
-import { isReached, leadsBack, nodeCentre, netOf, PERSON, reached, wayBetween, type Gait } from '../ground/ways.ts'
+import { isReached, leadsBack, nodeCentre, netOf, reached, wayBetween } from '../ground/ways.ts'
 import { cellCentreWorld } from '../ids.ts'
 import { hash } from '../land/ground.ts'
 import { levelNav } from '../../level/geometry.ts'
 import { openingPoint } from './opening.ts'
-import { rackPoint } from './power.ts'
+import { DROPS, onGround, sentTo } from './wayThrough.ts'
 import { flatPosts, lineSpots } from './cableways.ts'
-import { PLAYER } from '../data/breach.ts'
-import { ROOM } from '../data/room.ts'
 
 // ---------------------------------------------------------------- what of a piece is solid
 
@@ -221,20 +219,6 @@ function standing(bare: BreachLevel, pieces: readonly NightPiece[]): BreachLevel
 
 // ---------------------------------------------------------------- 3. nowhere shut off
 
-/** A person who does not mind a drop. */
-const DROPS: Gait = { ...PERSON, drops: true }
-const onGround = (level: BreachLevel, p: Vec2): Spot => ({ x: p.x, z: p.z, y: groundAt(level, p) })
-
-/** Everywhere the night sends him: each keepers' gate, hatch and station, the radio, the town's gate. */
-export function sentTo(level: BreachLevel): readonly { readonly at: Vec2; readonly within: number }[] {
-  const hatches = (level.rooms ?? []).flatMap((r) => r.hatches)
-  return [
-    ...hatches.map((h) => ({ at: h.at, within: ROOM.reachMetres })),
-    ...hatches.filter((h) => h.fence === 'whole').map((h) => ({ at: h.gate.outside, within: 1.5 })),
-    ...level.stations.map((s) => ({ at: rackPoint(level, s.cell), within: PLAYER.relayReachMetres })),
-    ...(level.way === undefined ? [] : [{ at: level.way.airfield.radio, within: 3 }, { at: level.way.town.at, within: 3 }]),
-  ]
-}
 
 interface Ways { readonly level: BreachLevel; readonly start: Spot; readonly gates: readonly (readonly [Spot, Spot])[]; readonly seen: Uint8Array }
 function waysOf(level: BreachLevel): Ways {

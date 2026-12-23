@@ -328,7 +328,7 @@ function beginsAt(net: Net, g: Gait, from: Spot): number {
 
 const AROUND = [[1, 0, 10], [-1, 0, 10], [0, 1, 10], [0, -1, 10], [1, 1, 14], [1, -1, 14], [-1, 1, 14], [-1, -1, 14]] as const
 
-/** How a body goes: its build, whether it takes an edge in a bound, whether a person may drop off one, whether it keeps to the ways. */
+/** How a body goes: its build, whether it takes an edge in a bound, whether a person may drop off one and get up on what is no higher than his waist (HEIGHTS.clamber), whether it keeps to the ways. */
 export interface Gait {
   readonly fit: Fit
   readonly bounds: boolean
@@ -353,7 +353,7 @@ function stepTo(net: Net, g: Gait, n: number, m: number): number {
   const cells = net.cols * net.rows
   if ((net.open[m]! & bit) === 0) return -1
   const rise = net.y[m]! - net.y[n]!
-  if (!g.bounds) return rise < 0 && leapClear(net, g, n, m) ? m : -1
+  if (!g.bounds) return rise <= HEIGHTS.clamber.metres - 0.05 && leapClear(net, g, n, m) ? m : -1
   if (n >= cells || Math.abs(rise) > HEIGHTS.bound.most) return -1
   // Up out of a pen, or into it from the wall's foot outside: its wall holds.
   if (rise > 0 && a !== 0 && b !== a) return -1
