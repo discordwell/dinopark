@@ -10,9 +10,9 @@ import type { LandCharacter, LandLevel, LandRun, LandWay, LandZone } from '../..
 import type { BreachLevel } from '../../contract/level.ts'
 import type { ParkState } from '../../contract/park.ts'
 import { LAND } from '../data/land.ts'
-import { cos, sin } from '../geom/exactMath.ts'
 import { createColliderSet } from '../geom/colliders.ts'
 import { shapeBounds, signedDistance, type Collider, type Shape } from '../geom/shapes.ts'
+import { standBodies, thingPieces } from './bodies.ts'
 import { add, distance, scale, type Vec2 } from '../geom/vec2.ts'
 import { cellCentreWorld } from '../ids.ts'
 import type { SiteCell } from '../../contract/ids.ts'
@@ -172,13 +172,6 @@ export function flatKept(_level: BreachLevel, land: LandLevel, c: Collider): boo
   return pit === undefined || open === undefined || !open.includes(sideOf(pit, middle))
 }
 
-/** The body of a stand on the land from outside: how round it is on the ground. */
-const bodyOf = (at: Vec2, yaw: number, half: number, radius: number): Shape => {
-  if (half === 0) return { kind: 'circle', center: at, radius }
-  const u = { x: cos(yaw), z: -sin(yaw) }
-  return { kind: 'wall', a: add(at, scale(u, -half)), b: add(at, scale(u, half)), thickness: radius * 2 }
-}
-
 /** Everything the land stands, as bodies: each hides what is behind it from its foot up to its top (`band`, world metres). */
 export function landColliders(level: BreachLevel, land: LandLevel): Collider[] {
   const g = groundOf(land)
@@ -194,15 +187,16 @@ export function landColliders(level: BreachLevel, land: LandLevel): Collider[] {
   const out: Collider[] = []
   for (const s of land.stands) {
     if (isThick(s)) out.push(body(s.id, { kind: 'circle', center: s.at, radius: s.radius * 0.85 }, s.at, s.top, { blocksMove: false, soft: LAND.thicketMetres }))
-    else out.push(body(s.id, bodyOf(s.at, s.yaw, s.half ?? 0, s.kind === 'rock' ? s.radius * 0.92 : s.radius), s.at, s.top))
+    else standBodies(s).forEach((p, i) => out.push(body(i === 0 ? s.id : `${s.id}#${i}`, p.shape, s.at, p.to ?? s.top, p.from === undefined ? {} : { band: { from: foot(s.at) + p.from, to: foot(s.at) + (p.to ?? s.top) } })))
   }
-  for (const t of land.things) {
-    const b = LAND.things[t.asset]
-    if (b !== null) out.push(body(t.id, bodyOf(t.at, t.facing, b.half, b.radius), t.at, b.top))
-  }
+  for (const t of land.things) thingPieces(t.asset, t.at, t.facing).forEach((p, i) => out.push(body(i === 0 ? t.id : `${t.id}#${i}`, p.shape, t.at, LAND.things[t.asset]?.top ?? 0)))
   for (const r of land.runs) {
     const mid = scale(add(r.a, r.b), 0.5)
-    if (r.kind === 'hedge') out.push(body(r.id, { kind: 'wall', a: r.a, b: r.b, thickness: r.half * 2 }, mid, r.top))
+    // Its body ends where its leaves do: a wall's own round ends would stand half a metre past them.
+    if (r.kind === 'hedge') {
+      const inward = scale({ x: r.b.x - r.a.x, z: r.b.z - r.a.z }, Math.min(0.49, (r.half - 0.1) / distance(r.a, r.b)))
+      out.push(body(r.id, { kind: 'wall', a: add(r.a, inward), b: add(r.b, scale(inward, -1)), thickness: r.half * 2 }, mid, r.top))
+    }
     if (r.kind === 'rail') out.push(post(`${r.id}:a`, r.a, 0.18), post(`${r.id}:b`, r.b, 0.18))
     if (r.kind === 'slip') out.push(body(r.id, { kind: 'wall', a: r.a, b: r.b, thickness: 0.2 }, mid, r.top, { blocksSight: false, lets: 'person' }))
   }

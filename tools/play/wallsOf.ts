@@ -42,7 +42,7 @@ export const WALLS = {
 } as const
 
 /** What is walked through and is no wall, whatever it is drawn as. */
-const SOFT = /^(ground\.|plant\.(meadow|rosette|heliconia)|animal\.|person\.|prop\.(flags|half-mast|carcass|debris|spoor|trample|wreath|balloons|keycap|rounds|rifle|flare|fall|left|repair|welcome|plot)|garden\.(flowers|trees)|marker\.|fx\.|fp\.|held)/
+const SOFT = /^(ground\.|plant\.(meadow|rosette|heliconia)|animal\.|person\.|prop\.(half-mast|carcass|debris|spoor|trample|wreath|balloons|keycap|rounds|rifle|flare|fall|left|repair|welcome|plot)|garden\.(flowers|trees)|marker\.|fx\.|fp\.|held)/
 /** Surfaces of the land's picture and of the look's that are air, water, ground or leaves. */
 const LEAVES = new Set<number>([ink.sedge, ink.brook, ink.brush, ink.garden, ink.water, ink.sky, ink.breath, ink.skyline, ink.lagoon, ink.moat])
 const GROUND = new Set<number>([ink.lawn, ink.walk, ink.land])
@@ -190,7 +190,8 @@ function placed(e: EntityView): Soup {
   return { what: e.asset, at: out, box }
 }
 
-const solidOf = (land: LandLevel | undefined, id: string): string => {
+const solidOf = (land: LandLevel | undefined, whole: string): string => {
+  const id = whole.startsWith('land:') ? whole.replace(/#\d+$/, '') : whole
   const s = land?.stands.find((q) => `land:${q.id}` === id) ?? land?.runs.find((q) => `land:${q.id}` === id)
   if (s !== undefined) return `land:${s.kind}`
   const t = land?.things.find((q) => `land:${q.id}` === id)

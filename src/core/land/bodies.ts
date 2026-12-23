@@ -1,0 +1,152 @@
+/**
+ * What of the land stops a body, as it is drawn (2026-12-23; R319: what is drawn between a knee and a head stops you, and nothing else does). The shapes a
+ * rock, a bridge's end and an edge's bollards have are worked out here once, for the walls (lay.ts, ground.ts) and for the picture (src/game/scene/land.ts) alike;
+ * a pile of boxes, a skip or a hut is a block as long and as deep as its picture. `node tools/play/walls.ts` counts where the two still disagree.
+ */
+import type { LandStand } from '../../contract/land.ts'
+import { NIGHT_BODIES } from '../data/level.ts'
+import { LAND } from '../data/land.ts'
+import { cos, sin } from '../geom/exactMath.ts'
+import type { Shape } from '../geom/shapes.ts'
+import type { Vec2 } from '../geom/vec2.ts'
+import { hash } from './ground.ts'
+
+/** A piece of a thing in its own frame, and between what heights over its foot (absent: from the ground to the thing's own top). */
+interface Piece { readonly shape: Shape; readonly from?: number; readonly to?: number }
+
+const line = (ax: number, az: number, bx: number, bz: number, half: number): Shape => ({ kind: 'wall', a: { x: ax, z: az }, b: { x: bx, z: bz }, thickness: 2 * half })
+const round = (x: number, z: number, radius: number): Shape => ({ kind: 'circle', center: { x, z }, radius })
+
+/** A block `x` to each side along its own X and `z` deep to each: one rounded length of wall, or two side by side where it is deep, so its corners stand near where they are drawn. */
+function block(x: number, z: number): Piece[] {
+  if (z > x) return block(z, x).map(({ shape }) => ({ shape: shape.kind === 'wall' ? { ...shape, a: { x: shape.a.z, z: shape.a.x }, b: { x: shape.b.z, z: shape.b.x } } : shape }))
+  const r = z <= 0.5 ? z : z / 2
+  const long = Math.max(0.01, x - r + (z <= 0.5 ? 0.1 : 0))
+  return z <= 0.5 ? [{ shape: line(-long, 0, long, 0, r) }] : [-1, 1].map((s) => ({ shape: line(-long, s * (z - r), long, s * (z - r), r) }))
+}
+
+/** The walls of a hut round its room. */
+function hut(x0: number, x1: number, z0: number, z1: number, thick: number): Piece[] {
+  const h = thick / 2
+  const at = [[x0 + h, z0 + h], [x1 - h, z0 + h], [x1 - h, z1 - h], [x0 + h, z1 - h]] as const
+  return at.map(([ax, az], i) => { const [bx, bz] = at[(i + 1) % 4]!; return { shape: line(ax, az, bx, bz, h) } })
+}
+
+/** One bed of a boulder: a tilted slab of stone from one height to the next, each set in from the one under it and turned on it. */
+export interface Bed {
+  readonly from: number
+  readonly to: number
+  readonly x: number
+  readonly z: number
+  readonly wide: number
+  /** Each corner's distance from its middle, a share of `wide`; and the first one's way. */
+  readonly corners: readonly number[]
+  readonly turn: number
+}
+
+/** A boulder of the zoo's own rockwork, by where it stands. */
+export function bedsOf(s: Pick<LandStand, 'at' | 'radius' | 'top'>): readonly Bed[] {
+  let n = 0
+  const r = (): number => hash(Math.round(s.at.x * 97) + 31 * n++, Math.round(s.at.z * 97))
+  const beds = s.top > 1.9 ? 4 : 3
+  const out: Bed[] = []
+  let [from, wide, x, z] = [-0.8, s.radius, 0, 0]
+  for (let b = 0; b < beds; b++) {
+    const to = b === beds - 1 ? s.top : s.top * ((b + 0.85 + 0.3 * r()) / beds)
+    out.push({ from, to, x, z, wide, corners: Array.from({ length: 6 + Math.floor(r() * 3) }, () => 0.92 + 0.16 * r()), turn: r() * 6.28 })
+    const next = wide * (0.8 + 0.12 * r())
+    // Set back within the one under it: nothing of a rock hangs over a foot.
+    x += (r() - 0.5) * 1.6 * (wide - next)
+    z += (r() - 0.5) * 1.6 * (wide - next)
+    wide = next
+    from = to - 0.12
+  }
+  return out
+}
+
+/** A feed bale, as the keepers stack them. */
+export const BALE = { long: 1.15, high: 0.62, deep: 0.8 } as const
+
+/** How a pile of boxes or bales is laid: the height of its lower course, how many boxes in a row, and the one gone from the upper row; and how many courses of bales. */
+export function coursesOf(s: Pick<LandStand, 'at' | 'half' | 'radius' | 'top'>): { readonly first: number; readonly boxes: number; readonly gap: number | null; readonly courses: number } {
+  const boxes = Math.max(1, Math.round((2 * (s.half ?? 0)) / 1.25) + 1)
+  return { first: s.top > 1.5 ? s.top * 0.52 : s.top, boxes, gap: boxes < 2 ? null : Math.floor(hash(Math.round(s.at.x * 97), Math.round(s.at.z * 97) + 7) * boxes), courses: Math.max(1, Math.round(s.top / BALE.high)) }
+}
+
+/** What a zone's tall mark stands on (src/game/scene/landPieces.ts `mark`): the ribs of its gate, a trunk's foot, a pillar's, a hopper's legs and ladder, a pump's lattice and trough, a digger. */
+function markBodies(of: LandStand['of']): Piece[] {
+  switch (of) {
+    case 'garden': return [-1.7, 0, 1.7].flatMap((z) => [-1, 1].map((s) => ({ shape: round(s * 3.38, z + 0.08, 0.36) })))
+    case 'wood': return [{ shape: round(0, 0, 0.72) }]
+    case 'quarry': return [{ shape: round(0, 0, 1.98), to: 1.5 }, { shape: round(0.2, 0, 1.75), from: 1.4 }]
+    case 'works': return [
+      ...[-1.4, 1.4].flatMap((x) => [-1.4, 1.4].map((z) => ({ shape: round(x, z, 0.12) }))),
+      // Its braces, as far as they are lower than a head.
+      ...[-1, 1].flatMap((s) => [{ shape: line(s * 1.4, -1.4, s * 1.37, -0.5, 0.06) }, { shape: line(-1.4, s * 1.4, -0.5, s * 1.37, 0.06) }]),
+      { shape: line(-0.24, 1.72, 0.24, 1.72, 0.06) },
+    ]
+    case 'water': return [...hut(-1.33, 1.33, -1.33, 1.33, 0.16), ...block(1.3, 0.5).map((p) => ({ shape: moved(p.shape, 0, 1.9), to: 0.62 }))]
+    default: return block(1.26, 1.62)
+  }
+}
+const moved = (s: Shape, x: number, z: number): Shape => {
+  const by = (p: Vec2): Vec2 => ({ x: p.x + x, z: p.z + z })
+  return s.kind === 'circle' ? { ...s, center: by(s.center) } : s.kind === 'wall' ? { ...s, a: by(s.a), b: by(s.b) } : { ...s, min: by(s.min), max: by(s.max) }
+}
+
+/** What a stand is on the ground, in its own frame. */
+function ofStand(s: LandStand): Piece[] {
+  const half = s.half ?? 0
+  const r = s.radius
+  switch (s.kind) {
+    case 'rock': return bedsOf(s).map((b, i) => ({ shape: round(b.x, b.z, b.wide * 0.95), from: i === 0 ? -0.5 : b.from, to: b.to }))
+    case 'crates': {
+      const { first, boxes, gap } = coursesOf(s)
+      const reach = half + 0.87 * r
+      if (first === s.top) return block(reach, 0.96 * r)
+      const wide = (2 * reach) / boxes
+      // The upper course stands to either side of the box that is gone from it.
+      const upper = ([[-reach, gap === null ? reach : -reach + gap * wide], ...(gap === null ? [] : [[-reach + (gap + 1) * wide, reach]])] as [number, number][]).filter(([a, b]) => b - a > 0.3)
+      return [...block(reach, 0.96 * r).map((p) => ({ ...p, from: -0.5, to: first })), ...upper.flatMap(([a, b]) => block((b - a) / 2, 0.92 * r).map((p) => ({ shape: moved(p.shape, (a + b) / 2, 0), from: first - 0.1, to: s.top })))]
+    }
+    case 'slab': return block(half + 0.76 * r, 0.9 * r)
+    case 'stack': {
+      // One bale is gone from its upper course.
+      const top = BALE.high * (coursesOf(s).courses - 1)
+      return [...block(1.19, 0.84).map((p) => ({ ...p, from: -0.5, to: top })), { shape: line(-0.78, -0.42, 0.78, -0.42, 0.41), from: top - 0.1, to: s.top }, { shape: round(-0.6, 0.42, 0.46), from: top - 0.1, to: s.top }]
+    }
+    case 'skip': return block(half + r, 1.06 * r)
+    case 'shed': return hut(-0.86 * r - 0.04, 0.86 * r + 0.04, -0.72 * r - 0.04, 0.72 * r + 0.1, 0.4)
+    case 'log': return block(half, 0.95 * r)
+    case 'seat': return block(half + 0.16, 1.05 * r)
+    case 'mark': return markBodies(s.of)
+    default: return half === 0 ? [{ shape: round(0, 0, r) }] : [{ shape: line(-half, 0, half, 0, r) }]
+  }
+}
+
+/** The bodies of the park's own pieces on the land: a kiosk's walls, a table with its four stools, a finger post, a jeep. */
+export function thingBodies(asset: keyof typeof LAND.things): readonly Piece[] {
+  const S = NIGHT_BODIES.stall
+  switch (asset) {
+    case 'prop.ices': return hut(S.x0, S.x1, S.z0, S.z1, S.thickness)
+    case 'prop.parasol': return [{ shape: round(0, 0, 1.03) }, { shape: line(-1.48, 0, 1.48, 0, 0.41) }, { shape: line(0, -1.48, 0, 1.48, 0.41) }]
+    case 'prop.sign.pip': return [{ shape: round(0, 0, 0.16) }]
+    case 'prop.jeep': return block(1.27, 2.2)
+    case 'prop.flags': return [-1, 1].map((s) => ({ shape: round(s * NIGHT_BODIES.flags.x, 0, NIGHT_BODIES.flags.radius) }))
+    default: {
+      const b = LAND.things[asset]
+      return b === null ? [] : [{ shape: b.half === 0 ? round(0, 0, b.radius) : line(-b.half, 0, b.half, 0, b.radius) }]
+    }
+  }
+}
+
+/** A shape of a thing's own frame where the thing stands, turned by `yaw` as three.js turns it. */
+function set(shape: Shape, at: Vec2, yaw: number): Shape {
+  const [c, s] = [cos(yaw), sin(yaw)]
+  const p = (q: Vec2): Vec2 => ({ x: at.x + q.x * c + q.z * s, z: at.z - q.x * s + q.z * c })
+  return shape.kind === 'circle' ? { ...shape, center: p(shape.center) } : shape.kind === 'wall' ? { ...shape, a: p(shape.a), b: p(shape.b) } : shape
+}
+
+const placed = (pieces: readonly Piece[], at: Vec2, yaw: number): readonly Piece[] => pieces.map((q) => ({ ...q, shape: set(q.shape, at, yaw) }))
+export const standBodies = (s: LandStand): readonly Piece[] => placed(ofStand(s), s.at, s.kind === 'rock' ? 0 : s.yaw)
+export const thingPieces = (asset: keyof typeof LAND.things, at: Vec2, facing: number): readonly Piece[] => placed(thingBodies(asset), at, facing)
