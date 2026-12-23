@@ -8,7 +8,8 @@
 import type { BreachLevel } from '../../contract/level.ts'
 import type { ParkState } from '../../contract/park.ts'
 import { SITE } from '../data/scale.ts'
-import { add, distance, forward, right, scale, type Vec2 } from '../geom/vec2.ts'
+import { add, distance, forward, right, scale, type Bounds, type Vec2 } from '../geom/vec2.ts'
+import { boundsOf } from '../land/place/site.ts'
 import { signedDistance, type Collider } from '../geom/shapes.ts'
 import { cellX, cellY } from '../ids.ts'
 import { buildingCells } from '../park/footprint.ts'
@@ -26,6 +27,12 @@ export function wallFoot(a: Vec2, b: Vec2, ground: (p: Vec2) => number): { reado
   const n = { x: -(b.z - a.z) / l, z: (b.x - a.x) / l }
   const y = [0, 0.5, 1].flatMap((t) => [-1, 1].map((s) => ground({ x: a.x + (b.x - a.x) * t + n.x * s, z: a.z + (b.z - a.z) * t + n.z * s })))
   return { low: Math.min(...y), high: Math.max(...y) }
+}
+
+/** The ground inside a wall that is laid: nothing is dug there, or a drain's bore comes out behind the gate (a furnished zoo's did: one crept in from a pen and was shut in with the town). */
+export function townGround(level: Pick<BreachLevel, 'geometry'>): Bounds[] {
+  const ends = level.geometry.colliders.flatMap((c) => (c.id.startsWith('way:wall:') && c.shape.kind === 'wall' ? [c.shape.a, c.shape.b] : []))
+  return ends.length === 0 ? [] : [boundsOf(ends.map((p) => ({ min: p, max: p })))]
 }
 
 export function townWall(level: BreachLevel, park: ParkState): Collider[] {

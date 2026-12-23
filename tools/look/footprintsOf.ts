@@ -6,8 +6,9 @@ import { assetSpec, type AssetName } from '../../src/contract/asset-names.ts'
 
 /** What stands still in the night and had no body, or one unlike its picture, as the night poses it. */
 const DRAWN: readonly { readonly asset: AssetName; readonly variant?: number; readonly clip?: string; /** A place on the floor inside it, where it is gone into by a door drawn shut. */ readonly inside?: readonly [x: number, z: number]; /** And that door, which opens as one comes. */ readonly door?: Rect; /** Only so near its middle: a tree's trunk. */ readonly trunk?: number }[] = [
-  { asset: 'station.security', inside: [-0.6, 1], door: [-2.8, -1.1, 0.4, 3] }, { asset: 'station.ammo' }, { asset: 'station.checkpoint' }, { asset: 'prop.crate' }, { asset: 'prop.radio' }, { asset: 'prop.bench' }, { asset: 'prop.bin' },
-  { asset: 'prop.lamp' }, { asset: 'prop.mast' }, { asset: 'platform.deck' }, { asset: 'platform.deck', variant: 1 }, { asset: 'building.strongpoint', clip: 'closed' }, { asset: 'building.lab' }, { asset: 'building.visitor-center' },
+  // Lit it is furnished otherwise than dark.
+  ...(['staffed', 'empty'] as const).map((clip) => ({ asset: 'station.security' as const, clip, inside: [-0.6, 1] as const, door: [-2.8, -1.1, 0.4, 3] as const })), { asset: 'station.ammo' }, { asset: 'station.checkpoint' }, { asset: 'prop.crate' }, { asset: 'prop.radio' }, { asset: 'prop.bench' }, { asset: 'prop.bin' },
+  { asset: 'prop.lamp' }, { asset: 'platform.deck' }, { asset: 'platform.deck', variant: 1 }, { asset: 'building.strongpoint', clip: 'closed' }, { asset: 'building.lab' }, { asset: 'building.visitor-center' },
   { asset: 'gate.containment', clip: 'closed' }, { asset: 'gate.pen', clip: 'open' }, { asset: 'gate.pen', clip: 'closed' }, { asset: 'keeper.bed' }, { asset: 'vehicle.helicopter-wreck' }, { asset: 'vehicle.helicopter-wreck', variant: 1 },
   { asset: 'prop.sign.exhibit' }, { asset: 'prop.sign.regulation' }, { asset: 'prop.flowerbed' }, { asset: 'prop.jeep', clip: 'wreck' },
   { asset: 'plant.sea-almond', trunk: 0.4 }, { asset: 'plant.areca', trunk: 0.4 }, { asset: 'garden.pool' },
@@ -16,7 +17,8 @@ const C = 0.1
 const [KNEE, HEAD] = [0.5, 1.65]
 /** Half as wide as what gets into a corner of it. */
 const BODY = 0.3
-const LEAVES = new Set<number>([ink.sedge, ink.brush, ink.garden, ink.water, ink.sky])
+/** Leaves, water, sky, and the flat painting a building far off is lost behind (frontage.ts). */
+const LEAVES = new Set<number>([ink.frontage, ink.sedge, ink.brush, ink.garden, ink.water, ink.sky])
 
 type Rect = readonly [x0: number, x1: number, z0: number, z1: number]
 

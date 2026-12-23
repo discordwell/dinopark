@@ -18,6 +18,7 @@ import { flatKept, landColliders, landOf } from '../land/lay.ts'
 import { decodeSave } from '../save.ts'
 import { IGNORING } from './animals/step.ts'
 import { withAid } from './aid.ts'
+import { wayOutWhole } from './animals/bigOneNight.ts'
 import { startMinds } from './animals/prowl.ts'
 import { prowlLevelOf } from './animals/prowlRounds.ts'
 import { startCables } from './ride.ts'
@@ -26,7 +27,9 @@ import { withBodies } from './bodies.ts'
 import { withHeights } from './heights.ts'
 import { breachView } from '../view/firstPersonView.ts'
 import type { MapSource } from '../../contract/paper.ts'
-import type { Spot } from '../geom/vec2.ts'
+import type { EntityView } from '../../contract/view.ts'
+import { atan2 } from '../geom/exactMath.ts'
+import type { Spot, Vec2 } from '../geom/vec2.ts'
 import { heartOf, housesOf, layHouses } from './houses.ts'
 import { withWay } from './mapNight.ts'
 import { townWall } from './townWall.ts'
@@ -34,6 +37,9 @@ import { withFace } from './nightFace.ts'
 import { withStrays } from './strays.ts'
 import { cableTops, withCableways } from './cableways.ts'
 import { ownAbout, ownLamps, ownOpened, ownStands, topsOf, withOwnPieces } from './ownScenery.ts'
+
+/** A thing of the rooms' above ground as its picture has it (view/roomView.ts draws it only near you), on flat ground yet. */
+const standing = (asset: 'keeper.bed', at: Vec2, facing: number): EntityView => ({ key: `room:${asset}:${at.x},${at.z}`, asset, at: { x: at.x, y: 0, z: at.z }, facing, scale: 1, length: null, clip: null, clipTime: 0, tint: 'none' })
 
 /** The one night's ground with everything that stands on it, at its height: the map's night with its rooms, the heart's houses, the land, and what the player built for pleasure. */
 function laidOut(act: BreachAct, heart: ReturnType<typeof heartOf>): { readonly roomed: BreachAct; readonly tall: BreachLevel } {
@@ -51,6 +57,8 @@ function laidOut(act: BreachAct, heart: ReturnType<typeof heartOf>): { readonly 
     const his = ownStands(grounded)
     // What the night's frame draws standing still beside its scenery, on flat ground yet: the stations and their boxes, the shelter, the airfield's radio, the town's gate.
     const stood = breachView(roomed, []).entities.filter((e) => /^(station:|building:strongpoint|way:(checkpoint|gate|radio|wreck)|lamp:station:)/.test(e.key))
+    // And the lamp posts by the hatches.
+    for (const h of (roomed.level.rooms ?? []).flatMap((r) => r.hatches)) if (h.bed !== undefined) stood.push(standing('keeper.bed', h.bed, atan2(h.at.x - h.bed.x, h.at.z - h.bed.z)))
     const { level: tall, traps } = ownOpened(withHeights(withCableways(his, act.park, [...topsOf(his), ...cableTops(act.park, his.cellWorldMetres)]), act.park, act.risk, stood))
     return { roomed, tall, traps }
   }
@@ -85,7 +93,9 @@ export function withOneNight(act: BreachAct, { built, heart = heartOf(act.level,
 export function oneNightAgain(saved: BreachAct, built?: MapSource): BreachAct {
   const actors = spawnActors(saved.level)
   const cut: BreachAct = { ...saved, breach: { ...saved.breach, actors, attention: actors.map(() => IGNORING), headline: startHeadline(saved.level) } }
-  return { ...withOneNight(cut, { built }), breach: saved.breach }
+  const again = withOneNight(cut, { built })
+  if (saved.breach.opening === null) wayOutWhole(again.level)
+  return { ...again, breach: saved.breach }
 }
 
 /** A night as `encodeSave` wrote it, laid again as it was left; null where this build cannot open it. */

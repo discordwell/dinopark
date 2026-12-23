@@ -83,11 +83,17 @@ export function bigOneLeavesTheDoor(level: BreachLevel, tick: Tick): HeadlineSta
   return { ...home, phase: 'called', at, goal: level.heights === undefined ? home.at : bigByNet(level) ? (bigComesTo(level, leavesFor(level)) ?? offTo(level, at, door, N.about.metres) ?? at) : leavesFor(level), facing: yawTo(door, at), hunt: { leg: 'leaves', sensors: 0, crossed: 0, since: tick } }
 }
 
+/** The way out for a body its size, whole: as it is by the end of the opening, so a night opened from its save goes on as it would have (where it asked in the first seconds after, it went another way). */
+export function wayOutWhole(level: BreachLevel): void {
+  if (!huntsTheNight(level) || !bigByNet(level)) return
+  const out = wayOut(level)
+  warmWay(level, { x: out.x, z: out.z, y: groundAt(level, out) }, Infinity, BIG_BODY)
+}
+
 /** R335: the place nearest `past`, off the door, that it can walk out of to the town's gate and so to anywhere: on exposed it was put down in a pocket and never left it. */
 function putDown(level: BreachLevel, past: Vec2, door: Vec2): Vec2 {
-  const out = wayOut(level)
   // Worked out while the opening plays (warmHome); what is left of it here.
-  warmWay(level, { x: out.x, z: out.z, y: groundAt(level, out) }, Infinity, BIG_BODY)
+  wayOutWhole(level)
   for (let r = 0; r <= 120; r += 6) {
     const round = r === 0 ? 1 : 16
     let best: Vec2 | null = null

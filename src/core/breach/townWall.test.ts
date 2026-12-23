@@ -21,7 +21,7 @@ import { withOneNight } from './oneNight.ts'
 const nights: readonly (readonly [string, () => BreachAct])[] = [
   ...(['compact', 'sprawling', 'exposed'] as const).map((name) => [name, () => oneNight(name)] as const),
   ...[1, 2, 3].map((seed) => [`built ${seed}`, () => withOneNight(atTheDoor(builtWayPark(seed)!.today))] as const),
-  ...[5, 8].map((seed) => [`a furnished zoo ${seed}`, () => withOneNight(atTheDoor(nightOf(furnished(playRunning(seed as Seed, 'careful', { days: 9, leaves: true, lines: 'good' }).run.park), seed as Seed).act))] as const),
+  ...[5, 8, 9].map((seed) => [`a furnished zoo ${seed}`, () => withOneNight(atTheDoor(nightOf(furnished(playRunning(seed as Seed, 'careful', { days: 9, leaves: true, lines: 'good' }).run.park), seed as Seed).act))] as const),
   // Where the wall went up over a bank one had ducked under it.
   ['the landing of island 7', () => withOneNight(atTheDoor(cutArea(playIsle(7, landingZoo(7), 'sensible', 22).isle, 'landing')!.act))],
 ]
