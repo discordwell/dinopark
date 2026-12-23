@@ -29,6 +29,7 @@ import { openingPoint } from './opening.ts'
 import { yawTo } from './room.ts'
 import { usableOf } from './usable.ts'
 import { houseMovers } from '../view/builtView.ts'
+import { breachView } from '../view/firstPersonView.ts'
 import { houseLampsOf, inTheLight, onTheBeat } from './wayLamps.ts'
 
 /** The hearts whose nights are written: every one that has pieces. */
@@ -185,6 +186,18 @@ describe('a heart by night', () => {
       expect(Math.sin(looks(toward(2, 0)))).toBeCloseTo(1, 3)
       expect(Math.sin(looks(toward(-2, 0)))).toBeCloseTo(-1, 3)
     }
+  })
+
+  it('draws what moves in a piece at its own height, down in the gorge too', () => {
+    // The land lifted it by the floor under it, five metres into the ground: the wall where it hung stood bare.
+    const { level, breach } = night.aviary!
+    const house = level.houses!.houses.find((x) => x.plan === 'gorge')!
+    const i = planOf(house).movers!.findIndex((m) => m.what === 'flyer')
+    const { at, base } = planOf(house).movers![i]!
+    const near = placed(house, { x: at.x, z: at.z + 2.4 })
+    const { feet: _f, ...player } = breach.player
+    const frame = breachView({ ...night.aviary!, breach: { ...breach, doorSince: null, player: { ...player, at: near, feet: -2.7 } } }, [])
+    expect(frame.entities.find((e) => e.key === `mover:${house.key}:${i}`)!.at.y).toBeCloseTo(base!, 6)
   })
 
   it('puts the landing\'s way off by air beside its own strip', () => {
