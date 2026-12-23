@@ -1,0 +1,317 @@
+/**
+ * The night's look (R242): whole in every clip the rules
+ * can ask of an animal, and a hunter's feet stay where they fall while its body goes over them.
+ */
+import * as T from 'three'
+import { describe, expect, it } from 'vitest'
+import { getAsset } from '../../assets/registry.ts'
+import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
+import type { AssetInstance } from '../../contract/assets.ts'
+import type { EntityView, FirstPersonView } from '../../contract/view.ts'
+import type { Does } from '../../contract/prowl.ts'
+import { CHOMP } from '../../core/data/opening.ts'
+import { PROWL_LOOK } from '../../core/data/prowl.ts'
+import { groundOf, surfaceAt } from '../../core/land/ground.ts'
+import { coatInk } from '../../assets/looks/brochure/index.ts'
+import { cellCentreWorld } from '../../core/ids.ts'
+import { breachScenery, breachView } from '../../core/view/firstPersonView.ts'
+import { nightAtTheDoor } from '../../../tools/play/night.ts'
+import { beastBones } from './beast.ts'
+import { HORNED } from './beasts.ts'
+import { BONE, cutBody } from './body.ts'
+import { earth } from './earth.ts'
+import { makeHorror } from './index.ts'
+import { plateSpots } from './namePlates.ts'
+import { roofBy } from './rain.ts'
+import { RAPTOR } from './species.ts'
+
+const animal = (asset: AssetName, z: number, clip: EntityView['clip'], clipTime: number, facing = Math.PI): EntityView =>
+  ({ key: 'actor:1', asset, at: { x: 0, y: 0, z }, facing, clip, clipTime, scale: 1, length: null, tint: 'none' })
+const view = (struck: readonly string[] = []): FirstPersonView =>
+  ({ camera: { at: { x: 0, y: 1.65, z: 0 }, yaw: Math.PI, pitch: 0, fovDegrees: 52, walked: 0, hitSecondsAgo: null }, entities: [], lamps: [], lighting: 'breachNight', rain: true, hud: {}, sounds: [], moments: [], glints: [], struck } as unknown as FirstPersonView)
+
+function look() {
+  const camera = new T.PerspectiveCamera(52, 16 / 9, 0.09, 34)
+  camera.position.set(0, 1.65, 0)
+  camera.lookAt(0, 1.65, 10)
+  camera.updateMatrixWorld(true)
+  const root = new T.Group()
+  return { root, horror: makeHorror({ camera, root, viewport: new T.Vector2(320, 180), still: [], scenery: {} }) }
+}
+const put = (a: AssetInstance, e: EntityView): void => {
+  a.root.position.set(e.at.x, e.at.y, e.at.z)
+  a.root.rotation.set(0, e.facing, 0)
+  if (e.clip) a.setPose(e.clip, e.clipTime)
+}
+const bodyIn = (root: T.Object3D): T.SkinnedMesh => {
+  let found: T.SkinnedMesh | undefined
+  root.traverse((o) => void ((o as T.SkinnedMesh).isSkinnedMesh && (found = o as T.SkinnedMesh)))
+  if (!found) throw new Error('no body was drawn')
+  return found
+}
+
+describe('the horror look', () => {
+  for (const asset of ['animal.velociraptor', 'animal.dilophosaurus', 'animal.apex', 'animal.triceratops', 'animal.stegosaurus', 'animal.diplodocus', 'animal.gallimimus', 'animal.compy'] as const)
+    it(`draws ${asset} whole in every clip it has, and hit in the middle of it`, () => {
+      const { root, horror } = look()
+      const a = getAsset(asset, assetSpec(asset).size, 0, 'breach')
+      root.add(a.root)
+      let now = 0
+      for (const clip of a.clips)
+        for (let i = 0; i <= 12; i++) {
+          now += 1 / 30
+          const e = animal(asset, 8, clip as EntityView['clip'], (a.clipLength(clip) * i) / 12)
+          horror.begin(view(i === 6 ? ['actor:1'] : []), now)
+          put(a, e)
+          horror.animal(e, a)
+          horror.frame({ view: view(), seconds: now, interior: false, below: false, feet: 0, flash: 0 })
+          root.updateMatrixWorld(true)
+          root.traverse((o) => {
+            const all = (o as T.SkinnedMesh).isSkinnedMesh ? [o.matrixWorld, ...(o as T.SkinnedMesh).skeleton.bones.map((b) => b.matrixWorld)] : [o.matrixWorld]
+            for (const m of all) if (!m.elements.every(Number.isFinite)) throw new Error(`${clip} at ${i} of 12: ${o.name || o.type} is nowhere`)
+          })
+        }
+      horror.dispose()
+      a.dispose()
+    })
+
+  it("plants a walking hunter's feet: one that is down does not slide as the body goes over it", () => {
+    const { root, horror } = look()
+    const a = getAsset('animal.velociraptor', assetSpec('animal.velociraptor').size, 0, 'breach')
+    root.add(a.root)
+    const last = [new T.Vector3(), new T.Vector3()]
+    let planted = 0
+    let slid = 0
+    for (let i = 0; i < 150; i++) {
+      const now = i / 30
+      const e = animal('animal.velociraptor', 4 + now * 1.6, 'walk', now, 0)
+      horror.begin(view(), now)
+      put(a, e)
+      horror.animal(e, a)
+      const body = bodyIn(root)
+      ;[BONE.toesL, BONE.toesR].forEach((bone, side) => {
+        const at = new T.Vector3().applyMatrix4(body.skeleton.bones[bone]!.matrixWorld).applyMatrix4(body.matrixWorld)
+        if (i > 30 && at.y < 0.004 && last[side]!.y < 0.004) {
+          planted++
+          slid = Math.max(slid, Math.hypot(at.x - last[side]!.x, at.z - last[side]!.z))
+        }
+        last[side]!.copy(at)
+      })
+    }
+    // Most frames of a walk have a foot down, and it is where it was the frame before; the body went 5 cm in each.
+    expect(planted).toBeGreaterThan(100)
+    expect(slid).toBeLessThan(0.01)
+    horror.dispose()
+    a.dispose()
+  })
+
+  it("plants a large plant-eater's feet too, and has two of them on the ground at the least as it walks", () => {
+    const { root, horror } = look()
+    const a = getAsset('animal.triceratops', assetSpec('animal.triceratops').size, 0, 'breach')
+    root.add(a.root)
+    const last = [0, 1, 2, 3].map(() => new T.Vector3())
+    const { legs } = beastBones(HORNED)
+    let [slid, mostUp, planted] = [0, 0, 0]
+    for (let i = 0; i < 240; i++) {
+      const now = i / 30
+      const e = animal('animal.triceratops', 4 + now * 1.1, 'walk', now, 0)
+      horror.begin(view(), now)
+      put(a, e)
+      horror.animal(e, a)
+      const body = bodyIn(root)
+      let up = 0
+      last.forEach((was, k) => {
+        const at = new T.Vector3().applyMatrix4(body.skeleton.bones[legs + 3 * k + 2]!.matrixWorld).applyMatrix4(body.matrixWorld)
+        if (at.y > 0.02) up++
+        if (i > 30 && at.y < 0.004 && was.y < 0.004) {
+          planted++
+          slid = Math.max(slid, Math.hypot(at.x - was.x, at.z - was.z))
+        }
+        was.copy(at)
+      })
+      if (i > 30) mostUp = Math.max(mostUp, up)
+    }
+    expect(planted).toBeGreaterThan(300)
+    expect(slid).toBeLessThan(0.02)
+    expect(mostUp).toBeLessThan(3)
+    horror.dispose()
+    a.dispose()
+  })
+
+  it('has every animal of his wear the coat he painted it, and no other', () => {
+    for (const asset of ['animal.stegosaurus', 'animal.triceratops', 'animal.diplodocus', 'animal.gallimimus', 'animal.velociraptor'] as const) {
+      const { root, horror } = look()
+      const a = getAsset(asset, assetSpec(asset).size, 0, 'breach')
+      root.add(a.root)
+      const e = animal(asset, 8, 'idle', 0)
+      put(a, e)
+      const worn = (coats: Record<string, string>): readonly number[] => {
+        horror.begin({ ...view(), coats } as FirstPersonView, 0)
+        horror.animal(e, a)
+        return ((bodyIn(root).material as T.ShaderMaterial).uniforms.dye!.value as T.Vector4).toArray()
+      }
+      const slate = new T.Color().setStyle(coatInk.slate, T.LinearSRGBColorSpace)
+      expect(worn({ 'actor:1': 'slate' })).toEqual([slate.r, slate.g, slate.b, 1])
+      expect(worn({ 'actor:2': 'slate' })[3]).toBe(0)
+      horror.dispose()
+      a.dispose()
+    }
+  })
+
+  it('hangs the name he gave each animal on its pen: its deck, and its gate where that still stands, as the printed map calls it', () => {
+    for (const park of ['compact', 'sprawling', 'exposed'] as const) {
+      const { act } = nightAtTheDoor(park, undefined, { way: 'map', night: 'one' })
+      const { pens } = act.level.paper!
+      const { entities } = breachScenery(act.level, act.park, act.risk)
+      const spots = plateSpots(entities, pens)
+      for (const p of pens.filter((x) => x.kind === 'pen' && x.name !== null)) {
+        const mine = spots.filter((s) => s.name === p.name)
+        expect([park, p.name, mine.filter((s) => s.on === 'gate').map((s) => s.by.key)]).toEqual([park, p.name, entities.some((e) => e.key === `pen:${p.id}:gate`) ? [`pen:${p.id}:gate`] : []])
+        // (A deck the houses or the land took away has no board to hang one over.)
+        expect(mine.filter((s) => s.on === 'board').length).toBeLessThanOrEqual(p.front === null ? 0 : 1)
+      }
+      expect(spots.filter((s) => s.on === 'board').length).toBeGreaterThan(pens.filter((x) => x.kind === 'pen' && x.front !== null).length / 2)
+      // No board says two names.
+      expect(new Set(spots.filter((s) => s.on === 'board').map((s) => s.by.key)).size).toBe(spots.filter((s) => s.on === 'board').length)
+    }
+  }, 180_000)
+
+  /** How far a hunter's face is turned from the way its body lies, in radians, over ten seconds. */
+  const faceOff = (e: (seconds: number) => EntityView, seen: (seconds: number) => FirstPersonView, seconds: number): number => {
+    const { root, horror } = look()
+    const a = getAsset('animal.velociraptor', assetSpec('animal.velociraptor').size, 0, 'breach')
+    root.add(a.root)
+    let most = 0
+    for (let i = 0; i < seconds * 30; i++) {
+      const now = i / 30
+      horror.begin(seen(now), now)
+      put(a, e(now))
+      horror.animal(e(now), a)
+      const body = bodyIn(root)
+      const way = new T.Vector3(0, 0, 1).transformDirection(body.skeleton.bones[BONE.head]!.matrixWorld)
+      most = Math.max(most, Math.abs(Math.atan2(way.x, way.z)))
+    }
+    horror.dispose()
+    a.dispose()
+    return most
+  }
+
+  it('watches you from side on without turning its face round over its own back', () => {
+    for (const side of [1, -1])
+      expect(faceOff((s) => animal('animal.velociraptor', 8, 'watch', s, (side * Math.PI) / 2), () => ({ ...view(), glints: [{ key: 'actor:1', kind: 'watching' }] }) as unknown as FirstPersonView, 10)).toBeLessThan(Math.PI / 2)
+  })
+
+  it("keeps its face to the small one while its jaws are shut on it, in the opening's kill", () => {
+    const from = CHOMP.biteSeconds + 0.1
+    const killing = (s: number) => ({ ...view(), opening: { beat: 'outside', bite: { seconds: from + s } } }) as unknown as FirstPersonView
+    const large = (s: number): EntityView => ({ ...animal('animal.velociraptor', 8, 'attack', s, -Math.PI / 2), key: 'opening:large' })
+    expect(faceOff(large, killing, 0.8)).toBeLessThan(0.6)
+  })
+
+  it('backs off from you a step at a time, and turns to run', () => {
+    // Seen in play: one that kept its distance ahead of a running player slid backwards at a sprint, its face to him, its legs out sideways.
+    const goes = (metresASecond: number): number => {
+      const { root, horror } = look()
+      const a = getAsset('animal.velociraptor', assetSpec('animal.velociraptor').size, 0, 'breach')
+      root.add(a.root)
+      for (let i = 0; i < 45; i++) {
+        const e = animal('animal.velociraptor', 6 + (metresASecond * i) / 30, metresASecond > 2 ? 'run' : 'walk', i / 30)
+        horror.begin(view(), i / 30)
+        put(a, e)
+        horror.animal(e, a)
+      }
+      const along = new T.Vector3(0, 0, 1).transformDirection(bodyIn(root).matrixWorld).z
+      horror.dispose()
+      a.dispose()
+      return along
+    }
+    expect(goes(1)).toBeLessThan(-0.7)
+    expect(goes(5)).toBeGreaterThan(0.7)
+  })
+
+  it('lies on the ground when it is down, not over it', () => {
+    const { root, horror } = look()
+    const a = getAsset('animal.velociraptor', assetSpec('animal.velociraptor').size, 0, 'breach')
+    root.add(a.root)
+    const length = a.clipLength('death')
+    for (let i = 0; i < 45; i++) {
+      // The rules' clock runs a death as time remaining: 0 is down.
+      const e = animal('animal.velociraptor', 6, 'death', Math.max(0, length - i / 30), 0)
+      horror.begin(view(), i / 30)
+      put(a, e)
+      horror.animal(e, a)
+    }
+    const body = bodyIn(root)
+    body.skeleton.update()
+    // Its thickest part, on the ground or a hand above it: half of it is under the line through its hips.
+    const heights = Array.from({ length: body.geometry.getAttribute('position').count }, (_, i) => body.getVertexPosition(i, new T.Vector3()).applyMatrix4(body.matrixWorld).y).sort((x, y) => x - y)
+    expect(heights[0]).toBeGreaterThan(-0.05)
+    expect(heights[heights.length >> 1]).toBeLessThan(0.32)
+    horror.dispose()
+    a.dispose()
+  })
+})
+
+// R267: in the fog a hunter is a shape, and what it is doing is told by where its head is. The day's clips had none of these.
+it("a prowling hunter's body says what it is doing: head level as it walks, up to listen, low on your track, at the ground on your scent", () => {
+  const hinge = cutBody(RAPTOR).bind[BONE.head]!
+  const headOf = (does: Does): number => {
+    const { root, horror } = look()
+    const a = getAsset('animal.velociraptor', assetSpec('animal.velociraptor').size, 0, 'breach')
+    root.add(a.root)
+    const [clip, speed] = [PROWL_LOOK.clips[does], does === 'walks' ? 1.7 : does === 'goes' ? 3 : 0]
+    let y = 0
+    for (let i = 0; i <= 90; i++) {
+      const e = { ...animal('animal.velociraptor', 8 - speed * (i / 30), clip, (i / 30) % a.clipLength(clip)) }
+      horror.begin({ ...view(), prowls: { [e.key]: does } }, i / 30)
+      put(a, e)
+      horror.animal(e, a)
+      root.updateMatrixWorld(true)
+      // The skull's middle, over the last second.
+      const mesh = bodyIn(root)
+      const at = hinge.clone().applyMatrix4(mesh.skeleton.bones[BONE.head]!.matrixWorld).applyMatrix4(mesh.matrixWorld)
+      if (i > 60) y += at.y / 30
+    }
+    horror.dispose()
+    a.dispose()
+    return y
+  }
+  const [walks, goes, listens, looks, sniffs, guards, calls] = (['walks', 'goes', 'listens', 'looks', 'sniffs', 'guards', 'calls'] as const).map(headOf) as [number, number, number, number, number, number, number]
+  expect(listens).toBeGreaterThan(walks + 0.15)
+  expect(calls).toBeGreaterThan(listens)
+  expect(goes).toBeLessThan(walks - 0.1)
+  expect(looks).toBeLessThan(walks - 0.05)
+  expect(sniffs).toBeLessThan(goes - 0.2)
+  expect(guards).toBeLessThan(looks)
+})
+
+it('the look reads the ground the feet walk on, and knows its roofs', () => {
+  const { act } = nightAtTheDoor('compact', undefined, { way: 'map', night: 'one' })
+  const scenery = breachScenery(act.level, act.park, act.risk)
+  const ground = earth(scenery)
+  const land = groundOf(act.level.land!)
+  const data = ground.map.value.image.data as Uint16Array
+  const { width } = ground.map.value.image
+  const { min } = act.level.land!.bounds
+  for (const [x, z] of [[351, 34], [420, 300], [600, 200], [245, 108], [330, 260]] as const) {
+    const k = (Math.floor(z - min.z) * width + Math.floor(x - min.x)) * 4
+    expect(T.DataUtils.fromHalfFloat(data[k]!)).toBeCloseTo(surfaceAt(land, Math.floor(x) + 0.5, Math.floor(z) + 0.5), 1)
+  }
+  const roof = scenery.roofs!.find((r) => r.max.x - r.min.x > 6 && r.max.z - r.min.z > 6)!
+  expect(ground.roofOver((roof.min.x + roof.max.x) / 2, (roof.min.z + roof.max.z) / 2)).toBeGreaterThanOrEqual(roof.top)
+  expect(ground.roofOver(600, 200)).toBeNull()
+  ground.dispose()
+})
+
+it('finds the roof you stand under among what the night draws, so no rain falls inside a station', () => {
+  // Seen in play on compact: streaks in front of a station's inside wall.
+  const { act } = nightAtTheDoor('compact', undefined, { way: 'map', night: 'one' })
+  expect(act.level.stations.length).toBeGreaterThan(0)
+  for (const { cell } of act.level.stations) {
+    const { x, z } = cellCentreWorld(cell, act.level.cellWorldMetres)
+    const inside = { ...act, breach: { ...act.breach, player: { ...act.breach.player, at: { x, z } } } }
+    const roof = roofBy(breachView(inside, []).entities, { x, z })
+    expect(roof, `station:${cell}`).not.toBeNull()
+    expect(Math.hypot(roof!.at.x - x, roof!.at.z - z)).toBeLessThan(assetSpec(roof!.asset).size[2] / 2)
+  }
+})

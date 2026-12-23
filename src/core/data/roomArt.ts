@@ -1,0 +1,52 @@
+/**
+ * Branch home/room-art, 2026-12-22: how the keeper area is drawn (src/core/view/roomPieces.ts): its tunnels, doors, lamps,
+ * the climb of a hatch's ladder, and where the room's furniture goes. The places the rules know are ROOM's
+ * (src/core/data/room.ts); nothing here changes what a player can do. All [mine]; every number may be turned.
+ */
+export const ROOM_ART = {
+  /** The tunnel's section, metres: its inside height and width, one bay's length, its lamps' spacing, how far one hangs under the ceiling. */
+  tunnel: { high: 3, wide: 3.2, bay: 4, lampEvery: 8, lampHangs: 0.315 },
+  /** The foot of a hatch: how far its piece reaches from the ladder toward the room, and past it to the blind end. */
+  shaft: { toRoom: 2.5, past: 1.5 },
+  /**
+   * The pressure door where a tunnel meets the room: it stands wide open while you are within `open` metres of it and is
+   * shut again by `shut`, so it swings to behind you whichever way you go; metres to its side count `aside` times over, past
+   * `lane`, so it does not stir as you walk along the wall. It is heard to start, and to come home, at `stirs` open.
+   */
+  door: { open: 2.4, shut: 4.2, aside: 2.5, lane: 0.8, stirs: 0.02 },
+  /** The all-clear stands this far out from its wall by its own origin (keeper.clear: its back at Z -0.70). */
+  clearBack: 0.7,
+  /**
+   * The knobs your free hand goes round with (roomView.ts roomReachOf), as the art has them, metres. `wheel` (zone.hatch): its hub in the
+   * lid's own frame, the lid's `slope`, how far the knob stands off the hub and over it, its `turns` clockwise; `crank` (keeper.clear): its hub over
+   * the floor and out from the piece's own middle, its handle's circle and `turns`. `rung`: the rung of a ladder a hand goes to, over the floor.
+   */
+  grip: { wheel: { turns: 0.75, hub: [0, 0.28, 1.38], slope: 0.61, radius: 0.354, knob: 0.13 }, crank: { turns: 3.5, radius: 0.44, hubMetres: 0.8, outMetres: 0.68 }, rungMetres: 1.5 },
+  /** The window in the hatch's lid, in the hatch's frame (kit porthole.ts hatchSight): the eye under it and what it looks at. */
+  sight: { eye: [0, 0.25, -0.6], target: [0, 1.029, -0.328] },
+  /** The lid's share open: a hand's width, how long it takes to come up to it, and when, E held on, it swings right up. */
+  lid: { ajar: 0.03, seconds: 0.25, swingsAt: 0.4 },
+  /** Lights under the ground: amber lamps in the dark, no fog bank, no mist, a weaker light at the eye. */
+  light: { ambient: 0.07, lambert: 0.03, eye: 0.34, bank: 0, dyed: 0.85 },
+} as const
+
+export type FurnitureKind = 'bay' | 'rack' | 'board' | 'bench' | 'lockers' | 'stores' | 'trolley'
+
+/**
+ * What stands in a room (src/core/breach/roomFurniture.ts): each kind's width along its wall, how deep it stands into the
+ * room (0 hangs on the wall), how far it lies behind the wall (the bay's room behind its glass), and what it stands near.
+ * Laid in this order, each at the nearest free place to that; a kind no wall has room for is left out. [mine] all.
+ */
+export const FURNITURE = {
+  kinds: {
+    bay: { wide: 8, deep: 0, behind: 5.2, by: 'far' },
+    board: { wide: 3.4, deep: 0, behind: 0, by: 'lever' },
+    rack: { wide: 3.6, deep: 0.8, behind: 0, by: 'bay' },
+    bench: { wide: 3, deep: 0.95, behind: 0, by: 'lever' },
+    lockers: { wide: 3.2, deep: 0.65, behind: 0, by: 'mouth' },
+    stores: { wide: 2.4, deep: 1.1, behind: 0, by: 'bay' },
+    trolley: { wide: 2, deep: 1.05, behind: 0, by: 'mouth' },
+  },
+  /** Kept free, metres: at a corner, either side of a mouth's middle, back from the all-clear's hold place, round the machine, between two pieces, and from the bay to a tunnel's middle. */
+  clear: { corner: 0.5, mouth: 2.1, lever: 1.4, machine: 0.35, between: 0.3, tunnel: 1.9 },
+} as const satisfies { readonly kinds: Readonly<Record<FurnitureKind, { readonly wide: number; readonly deep: number; readonly behind: number; readonly by: 'far' | 'lever' | 'bay' | 'bench' | 'mouth' }>>; readonly clear: Readonly<Record<string, number>> }

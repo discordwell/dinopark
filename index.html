@@ -49,6 +49,10 @@
       .lock .speed span { min-width: 3.5em; text-align: left; }
       /* Look round twenty-nine (R182 (3)): the box that draws each animal's sound on its side (src/game/fp/soundMarks.ts); it takes clicks too. */
       .lock .sounds { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 6px; font: 14px system-ui, sans-serif; pointer-events: auto; }
+      .lock .keys { display: grid; grid-template-columns: auto auto; justify-content: center; gap: 3px 14px; margin: 10px 0; font: 14px system-ui, sans-serif; text-align: left; }
+      .lock .keys[hidden] { display: none; }
+      .lock .keys dt { font-weight: 600; text-align: right; }
+      .lock .keys dd { margin: 0; }
       .lock .sounds input { accent-color: #ffd23f; }
 
       .placeholder { position: absolute; top: 16px; left: 16px; max-width: 420px; }

@@ -46,7 +46,7 @@ import { looseAt, withLoose } from './loose.ts'
 import { screenFor } from '../../core/frontback/screen.ts'
 import { HEDGE_FIRST } from '../../core/view/gardenWords.ts'
 import { SHELF_CSS, shelfTiles, tabOpen, tabRow, type PaletteTab, type Shelf, type ShelfTab } from './shelves.ts'
-import { createTopDownScene, type CellMark, type PlanFrame } from './topDownScene.ts'
+import { createTopDownScene, type CellMark, type DayGround, type PlanFrame } from './topDownScene.ts'
 import type { Walker } from './crowd.ts'
 import type { AnimalPose } from './roam.ts'
 
@@ -409,7 +409,7 @@ export interface WatchRoom {
   readonly top: number
 }
 
-export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: HTMLElement; readonly room?: () => WatchRoom }, on: FbHandlers): FbScreen {
+export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: HTMLElement; readonly room?: () => WatchRoom; readonly land?: (park: FbPark) => DayGround | null }, on: FbHandlers): FbScreen {
   const { overlay } = host
   const unmount = mountOverlay(overlay)
   const style = document.createElement('style')
@@ -1691,6 +1691,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
         coats: coatsShown(m.park),
         ghost: m.running?.garden ? m.running.garden.ghost : ghost,
         pens: fbPenPlans(m.park),
+        land: host.land?.(m.park) ?? null,
         marks: m.running?.garden ? [...marks, ...m.running.garden.marks] : marks,
         opening: host.room ? fbBuilt(m.park) : fbOpening(m.park),
         // art/morning2: the opening frames the park in the room beside the palette; the morning's, the whole park.

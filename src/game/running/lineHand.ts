@@ -414,8 +414,8 @@ export function createLineHand(host: LineHost): LineHand {
       line, reading: r, sentence: rideSentence(park, s, r), says: r.marks.map((m) => markSays(park, m)), riding, told: riding === null && !inHand,
       before: since(key, r), crowd: r.thrill <= 3.6 ? LINE_CARD.families : r.thrill >= 5.4 ? LINE_CARD.bold : LINE_CARD.between,
       build: line || !draft.closed ? null : { priceM: drawnPriceM(park, s.posts, s.ring), paid: drawnPriceM(park, s.posts, s.ring) <= host.cashM() + 1e-9 },
-      backM: park.lineBack && line && park.lineBack.id === line.id && (line.open ? backUntil > clock : park.lineBack.was !== null) ? park.lineBack.priceM : null,
-      sellM: line ? soldM(line) : 0, cabinsMost: line ? cabinsMost(line, r.long) : 0, cabinM: line && line.cabins >= cabinsFirst(r.long) ? LINE_CABINS.priceM : 0, kinds: kinds(), kindM: (k) => (line?.cabins ?? 0) * LINE_CABINS.kindM[k],
+      backM: park.lineBack && line && park.lineBack.id === line.id && (!line.open || backUntil > clock) ? park.lineBack.priceM : null,
+      sellM: !line || (!line.open && park.lineBack?.id === line.id && park.lineBack.was === null) ? null : soldM(line), cabinsMost: line ? cabinsMost(line, r.long) : 0, cabinM: line && line.cabins >= cabinsFirst(r.long) ? LINE_CABINS.priceM : 0, kinds: kinds(), kindM: (k) => (line?.cabins ?? 0) * LINE_CABINS.kindM[k],
       theme: line?.open && theme ? { tag: theme, label: line.theme ? THEME_LINE[line.theme] : LINE_CARD.theme(SCENE_NAME[theme]), on: line.theme !== undefined } : null,
       cashM: host.cashM(), onward: line !== null && !line.ring && riding === null && picked !== null && (picked === 0 || picked === line.posts.length - 1), tower: tower ? { n: picked!, high: tower.high, raiseM: LINE.priceM.high - LINE.priceM.low } : null, carries: null,
     }
@@ -530,12 +530,12 @@ export function createLineHand(host: LineHost): LineHand {
         return { rows, ...spot(post, drag.posts[drag.at - 1] ?? drag.posts[drag.at + 1]) }
       }
       if (!inHand) return null
-      const a = aimNow(), post = a?.add.at(-1)
+      const a = aimNow()
       if (!a) return null
-      const posts = [...draft.posts, ...a.add], ring = a.closes === 'ring'
+      const posts = [...draft.posts, ...a.add], ring = a.closes === 'ring', post = ring ? posts[0] : a.add.at(-1)
       const rows = lineSays(park, draft, a, a.fault ? null : readDrawn(park, posts, ring, draft.of), readDrawn(park, draft.posts, false, draft.of), a.closes && !a.fault ? gained(park, posts, ring) : 0)
       if (!draft.posts.length && !a.fault) rows.unshift({ icon: null, text: LINE_HAND.first, bad: false })
-      return { rows, ...(post ? spot(post, posts[posts.length - 2]) : { at: null, left: false }) }
+      return { rows, ...(post ? spot(post, posts.at(ring ? -1 : -2)) : { at: null, left: false }) }
     },
     marks() {
       if (drag) return [...new Set(drag.settings.flatMap((x) => x.cells))].map((cell) => ({ cell, colour: '#fff8e0', opacity: 0.34 }))

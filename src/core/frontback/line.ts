@@ -69,6 +69,14 @@ export const isClose = (h: number): boolean => h < RIDE_SEES.closeM
 /** Where a rider's eyes are, in metres of the walked world (hides.ts). */
 const eyeAt = (p: RopeAt): Point3 => ({ x: p.x * CELL_WORLD_METRES, y: p.h - LINE.hangM + 1.4, z: p.y * CELL_WORLD_METRES })
 
+/** The park as if no gondola stood in it, its paths as they are: what the night is cut from until it has a use for one (11 section 6). */
+export function withoutLines(park: FbPark): FbPark {
+  if (!park.lines?.length) return park
+  const { lines, lineBack: _, ...rest } = park, ids = new Set(lines.map((l) => l.id)), kind = park.kind.slice(), owner = park.owner.slice()
+  for (let c = 0; c < kind.length; c++) if (ids.has(owner[c]!)) { kind[c] = KIND.free; owner[c] = -1 }
+  return { ...rest, kind, owner }
+}
+
 // ------------------------------------------------------------------ what can be seen
 
 export type SightKind = 'animal' | 'herd' | 'water' | 'woods' | 'rocks' | Worth
@@ -185,7 +193,7 @@ export interface LineReading {
   readonly long: number
   readonly view: number
   readonly thrill: number
-  /** People it carries an hour, both ways together. */
+  /** People it can take up an hour. */
   readonly riders: number
   readonly marks: readonly Mark[]
   readonly thrills: readonly ThrillMark[]
@@ -312,9 +320,12 @@ export function roundTicks(line: Shape, long: number): number {
 export const cabinsFirst = (long: number): number => Math.max(LINE_CABINS.first, Math.ceil(long / LINE_CABINS.firstFor - 1e-6))
 /** Cabins a line of so much cable can have. */
 export const cabinsMost = (line: Shape, long: number): number => Math.max(cabinsFirst(long), Math.floor((long * (line.ring ? 1 : 2)) / LINE_CABINS.aCabin))
-/** People carried an hour, both ways together: `hourTicks` the running clock's. */
+/**
+ * People who can ride for the ride, an hour (`hourTicks` the running clock's): a cabinful for each time a cabin sets out. On a
+ * line that goes there and back nearly all of them get on at the end nearer the gate, and cabins come home half empty.
+ */
 export const ridersAnHour = (line: Pick<FbLine, 'posts' | 'ring' | 'cabin' | 'cabins'>, long: number, hourTicks: number): number =>
-  Math.round((line.cabins * LINE_CABINS.seats[line.cabin] * hourTicks * (line.ring ? 1 : 2)) / roundTicks(line, long))
+  Math.round((line.cabins * LINE_CABINS.seats[line.cabin] * hourTicks) / roundTicks(line, long))
 
 /** Ticks an hour of the open day (RUN_CLOCK.hourTicks), and the hours a line carries. */
 const HOUR_TICKS = 70

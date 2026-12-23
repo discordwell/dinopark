@@ -3,6 +3,7 @@
  * frame's view: which half you are in, how grown the park is, how many guests are on the walk, which
  * animals are where and what you are standing on. Pure: the same state hears the same scene.
  */
+import type { Surface } from './voices.ts'
 import type { Below } from './below.ts'
 import type { Actor, ActorAttention, BreachState, Framed } from '../../contract/breach.ts'
 import type { BreachAct, GameState } from '../../contract/game.ts'
@@ -14,9 +15,13 @@ import { distance, type Vec2 } from '../../core/geom/vec2.ts'
 import { OPENING, OPENING_PLAN } from '../../core/data/opening.ts'
 import { openingPoint } from '../../core/breach/opening.ts'
 import { breathingOf } from '../../core/breach/breath.ts'
+import { faced } from '../../core/breach/nightFace.ts'
 import { PLAN_LOOK } from '../../core/data/planLook.ts'
 import { COMING_SOUND, DAY_BED, GROWTH, HOMEWARD, ISLAND_BED, RAIN, WALLED } from '../../core/data/sound.ts'
 import { lineOfSight } from '../../core/geom/ray.ts'
+import { youSee } from '../../core/ground/sight.ts'
+import { feetOf } from '../../core/ground/world.ts'
+import { footingOf, rings } from '../../core/ground/ways.ts'
 import { levelColliders } from '../../level/geometry.ts'
 import { cellCentreWorld, cellOfWorld, cellX, cellY } from '../../core/ids.ts'
 import { doorOpen, holdSecondsOf } from '../../core/breach/power.ts'
@@ -41,6 +46,8 @@ export interface HeardAnimal {
    * sight (R59), or `roused` by a loud act (a shot, a horn, a sprint: R61, R73). R153: a flare's `lured` went with flares.
    */
   readonly stirred?: 'found' | 'roused'
+  /** R267: one of a prowling pair that is not coming (yet): `about` you, looking or searching for you, or `round`, on its own business. A line waits for either (SPEECH_SOUND.yields). */
+  readonly prowls?: 'about' | 'round'
   /** Round three: crouched to leap (FODDER.crouchSeconds), the last moment before it strikes. */
   readonly crouching?: boolean
   /** Round six (05 rule 6): its pack called by a job's horn (attention by 'relay'), awake or not before it. */
@@ -131,7 +138,7 @@ export type SoundScene =
    */
   | { readonly kind: 'hold'; readonly animals?: readonly HeardAnimal[] }
   /** The dome and the tunnel after the claw: the claw's animal and the raptor, where they are. */
-  | { readonly kind: 'room'; readonly animals: readonly HeardAnimal[]; readonly breathing?: Breathing }
+  | { readonly kind: 'room'; readonly animals: readonly HeardAnimal[]; readonly breathing?: Breathing; readonly speaks?: true }
   /** Outside at night. */
   | {
       readonly kind: 'night'
@@ -145,11 +152,13 @@ export type SoundScene =
       /** Sound sixteen (RAIN): it rains (the storm night); set only while RAIN.on. */
       readonly rain?: boolean
       readonly player: Vec2
-      readonly surface: 'paving' | 'grass'
+      readonly surface: Surface
       readonly animals: readonly HeardAnimal[]
       /** The nearest living hunter, in metres (Infinity with none). */
       readonly hunterMetres: number
       readonly visitorCenter: Vec2 | null
+      /** The dead lamps' posts within `POSTS_METRES` of you, for the drowned speaker (hush.ts). */
+      readonly posts?: readonly Vec2[]
       /** The animals that have fallen, so a death is heard in the voice of the one that died. */
       readonly fallen?: readonly HeardAnimal[]
       /** R89, R91: the animals eating with their heads down, a pack as one (feeding.ts). */
@@ -162,6 +171,8 @@ export type SoundScene =
       readonly hurt?: number
       /** R224: your breathing as you run and as you get your breath back (winded.ts); absent at ease. */
       readonly breathing?: Breathing
+      /** R264: the night with a face (nightFace.ts): its recordings are fetched as it begins (R239, speech.ts), and it says less (R244, hush.ts). Absent: today's night. */
+      readonly speaks?: true
       /** Sound eight, R152: the way out from the frame every door relay is on; sound nine: the helicopter's flight in (wayOut.ts). */
       readonly wayOut?: Flight
       readonly solo?: NightPart
@@ -260,9 +271,13 @@ export function sceneOf(game: GameState, view: ScreenView | null): SoundScene {
       const coming = o.raptorFramed === undefined ? undefined : comingOf(Math.max(0, distance(o.raptor.at, b.player.at) - OPENING.raptorReachMetres) / OPENING.raptorSpeed, o.raptorFramed)
       inside.push({ ...animal(o.raptor.at, o.raptor.kind), key: 'opening:raptor', ...(coming !== undefined ? { coming } : {}) })
     }
-    return { kind: 'room', animals: inside, ...breathOfYou(b) }
+    return { kind: 'room', animals: inside, ...breathOfYou(b), ...(faced(b) ? { speaks: true as const } : {}) }
   }
-  const animals: HeardAnimal[] = b.actors.filter((a) => a.mode !== 'dead').map((a) => actorHeard(a, b.attention[a.id], b.tick, b.player.at))
+  const animals: HeardAnimal[] = b.actors.filter((a) => a.mode !== 'dead').map((a) => {
+    const knows = a.pack === null ? undefined : b.prowl?.find((m) => m.pack === a.pack)?.knows
+    const prowls = knows === undefined || knows === 'coming' || a.prowl?.does === 'sleeps' ? undefined : knows === 'curious' || knows === 'searching' || knows === 'guarding' ? ('about' as const) : ('round' as const)
+    return { ...actorHeard(a, b.attention[a.id], b.tick, b.player.at), ...(prowls === undefined ? {} : { prowls }) }
+  })
   const fallen: HeardAnimal[] = b.actors.filter((a) => a.mode === 'dead').map((a) => animal(a.at, a.kind))
   const hl = b.headline
   // Sound seven: the big one stunned lies 'away' where a man's shot put it down, and is heard there until it is up.
@@ -292,31 +307,38 @@ export function sceneOf(game: GameState, view: ScreenView | null): SoundScene {
   // Sound fifteen (WALLED): each animal near enough to matter with something that blocks sight between it and you.
   const colliders = levelColliders(level)
   for (const [i, a] of animals.entries()) {
-    if (Math.hypot(a.at.x - p.x, a.at.z - p.z) <= WALLED.metres && !lineOfSight(colliders, p, a.at)) animals[i] = { ...a, walled: true }
+    if (Math.hypot(a.at.x - p.x, a.at.z - p.z) <= WALLED.metres && !(level.heights === undefined ? lineOfSight(colliders, p, a.at) : youSee(level, b.player, a))) animals[i] = { ...a, walled: true }
   }
   const cell = cellOfWorld(p, level.cellWorldMetres)
   const hunterMetres = animals.reduce((near, a) => (a.hunts ? Math.min(near, Math.hypot(a.at.x - p.x, a.at.z - p.z)) : near), Infinity)
   const eating = new Map<string, Eating & { readonly metres: number }>()
   b.actors.forEach((a, id) => {
-    if (!eatingNow(a.mode, b.attention[id])) return
+    // home/rooms (R235): a pen's animal asleep, on its round or lying at a hatch is in the mode of one at its food, and is not.
+    if (!eatingNow(a.mode, b.attention[id]) || (a.penned !== undefined && a.penned !== 'eats')) return
     const key = a.pack === null ? `actor:${id}` : `pack:${a.pack}`
     const metres = Math.hypot(a.at.x - p.x, a.at.z - p.z)
     const best = eating.get(key)
     if (!best || metres < best.metres) eating.set(key, { key, at: a.at, kind: a.kind, metres })
   })
+  const under = view?.screen === 'firstPerson' && view.view.room?.below === true ? view.view.room : undefined
   return {
     kind: 'night',
     tick: b.tick as number,
+    ...(faced(b) ? { speaks: true as const } : {}),
     ...(RAIN.on ? { rain: true } : {}),
     player: p,
-    surface: cell !== null && PAVED.has(level.grid[cell] ?? 'open') ? 'paving' : 'grass',
+    // Branch home/room-art: under the ground, the steel walk of a tunnel and the room's concrete.
+    surface: under !== undefined ? (under.inRoom ? 'paving' : 'grille') : (level.heights === undefined ? cell !== null && PAVED.has(level.grid[cell] ?? 'open') : rings(footingOf(level, p, feetOf(level, b.player)))) ? 'paving' : 'grass',
     animals,
     hunterMetres,
     visitorCenter: cellCentreWorld(game.park.visitorCenter, level.cellWorldMetres),
+    ...postsNear(view, p),
     fallen,
     feeding: [...eating.values()].map(({ key, at, kind }) => ({ key, at, kind })),
     ...holdOf(game),
     jobs: b.relaysOn.filter(Boolean).length,
+    // home/rooms: below, its hum, the feet overhead and what lies at a hatch (below.ts).
+    ...(under !== undefined ? { below: { inRoom: under.inRoom, hatches: under.at ?? [] } } : {}),
     ...(b.hurt ? { hurt: (b.tick - b.hurt.at) / TICK_HZ } : {}),
     ...breathOfYou(b),
     // Sound thirteen (round nineteen's HELI_BOARD): and the seconds since you began to board it.
@@ -333,6 +355,14 @@ function wayOutOf(shelter: Vec2, view: ScreenView | null): Flight {
   const entities = view?.screen === 'firstPerson' ? view.view.entities : []
   const heli = entities.find((e) => e.asset === 'vehicle.helicopter')
   return padOf(heli?.at ?? { x: shelter.x, y: 0, z: shelter.z }, entities.find((e) => e.asset === 'building.strongpoint')?.facing ?? 0)
+}
+
+const POSTS_METRES = 24
+/** The dead lamps near you, from the frame's lamps; nothing with none, or with no frame. */
+function postsNear(view: ScreenView | null, player: Vec2): { readonly posts?: readonly Vec2[] } {
+  if (view?.screen !== 'firstPerson') return {}
+  const posts = view.view.lamps.filter((l) => !l.on && Math.abs(l.at.x - player.x) < POSTS_METRES && Math.abs(l.at.z - player.z) < POSTS_METRES).map((l) => ({ x: l.at.x, z: l.at.z }))
+  return posts.length > 0 ? { posts } : {}
 }
 
 /** Round three, R115: the hold counting this tick, if any: at a relay its box and its progress over its whole hold. */

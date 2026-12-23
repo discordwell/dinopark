@@ -1,3 +1,4 @@
+import type { BreachAct } from '../../contract/game.ts'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
@@ -40,8 +41,18 @@ describe('the test door', () => {
     expect(door('islandcut=thin&attack=door&fight=wound').night?.breach.fight).toBe('wound')
     expect(door('park=compact&attack=door').night?.breach.fight).toBeUndefined()
     const b = door('park=compact&fight=wound')
-    expect(b.cut(b.park!.park, b.park!.seed, true).breach.fight).toBe('wound')
+    expect((b.cut(b.park!.park, b.park!.seed, true) as BreachAct).breach.fight).toBe('wound')
   })
+  // home/night-rules, 2026-12-22 (R260 to R263): `&night=one` with `&way=map` lays the whole night, its land, its keeper rooms and its hunters' rounds; alone, or without it, nothing of it is there.
+  it.each(['compact', 'sprawling', 'exposed'])('lays the one night with &way=map&night=one: %s', (park) => {
+    const { level } = door(`park=${park}&attack=door&way=map&night=one`).night!
+    expect([level.heights, level.land !== undefined, level.rooms !== undefined, level.prowl !== undefined, level.houses !== undefined]).toEqual([true, true, true, true, park === 'compact'])
+  })
+  it.each(['park=compact&attack=door&way=map', 'park=compact&attack=door&night=one', 'park=compact&attack=door&way=map&prowl=1&rooms=1&room=1&world=land'])('and nothing of it at %s', (address) => {
+    const { level } = door(address).night!
+    expect([level.heights, level.land, level.rooms, level.prowl, level.houses]).toEqual([undefined, undefined, undefined, undefined, undefined])
+  })
+
   // lane/way, 2026-12-19 (R173 (1)): `&way=map` sets the map's night on every night the door makes, with &fight= or without, and nothing else does.
   // One night a test: eight in one ran past its 30 s on a machine under load, for four builders in one day (2026-12-22).
   it.each(['park=compact&attack=door&way=map', 'park=sprawling&attack=1&way=map', 'islandcut=thin&attack=door&way=map'])('sets the map\'s night with &way=map: %s', (address) => {
@@ -60,7 +71,7 @@ describe('the test door', () => {
   })
   it('sets the map\'s night on the cut a builder\'s park makes with &way=map', () => {
     const b = door('park=compact&way=map')
-    expect(b.cut(b.park!.park, b.park!.seed, true).breach.way).toBe('map')
+    expect((b.cut(b.park!.park, b.park!.seed, true) as BreachAct).breach.way).toBe('map')
   })
 
   // The coordinator on 80d13720: ?park=compact, one more part staked, no cut. The test page promises the
@@ -95,6 +106,16 @@ describe('the test door', () => {
     expect(said.join(' ')).not.toMatch(/\(\d+, \d+\)/)
   })
 
+  // home/one-night, 2026-12-22 (R264, R266).
+  it('gives the one night its face, all of it, and no other night any of it', () => {
+    const faced = door('park=compact&attack=door&way=map&night=one').night!
+    expect([faced.breach.hands, faced.level.paper, faced.level.loose].every((x) => x !== undefined)).toBe(true)
+    for (const q of ['park=compact&attack=door&way=map', 'park=compact&attack=door&night=one', 'park=compact&attack=door&way=map&face=one']) {
+      const plain = door(q).night!
+      expect([plain.breach.hands, plain.level.paper, plain.level.loose]).toEqual([undefined, undefined, undefined])
+    }
+  }, 120_000)
+
   // Round twenty-two: at ?park=compact&attack=door the night's first frame carried "Test door: N ends the night here,
   // escaped by the helicopter, ..." until the first click, telling a tester how the night ends before they had moved.
   it('puts no words on the game\'s screen at any address the test page links, its keys pressed', () => {
@@ -125,7 +146,7 @@ describe('the test door', () => {
     }
     expect(touched).toEqual([])
     // Every night the page links is made (about 25): 22 s alone, over 30 s on a loaded machine.
-  }, 180_000)
+  }, 600_000)
 
   it('has the test page say what each reference park\'s and island\'s night adds, as the night adds it', () => {
     const page = readFileSync(join(import.meta.dirname, '..', '..', '..', 'public', 'test', 'index.html'), 'utf8')
@@ -150,7 +171,7 @@ describe('the test door', () => {
   // the bell still ahead. A night the morning follows tells how it ended, its dead by name, and the button.
   it('ends a night the morning follows on a card with no sale, share, saves or survivors', () => {
     const d = door('park=compact')
-    const ended = endNight(d.cut(d.park!.park, d.park!.seed, true), d.park!.park)
+    const ended = endNight(d.cut(d.park!.park, d.park!.seed, true) as BreachAct, d.park!.park)
     // Round twenty: an escape, the one ending a player can reach while contain is not offered (R153).
     expect(ended.card.ending).toBe('escape')
     const lost = ended.card.fates.filter((f) => f.fate === 'died' || f.fate === 'culled').map((f) => f.name)

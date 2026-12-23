@@ -728,12 +728,13 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     const t = ofDay(run.tick)
     const poses = animals.frame(run, life)
     const called = animals.called()
+    // Before the people: whoever rides sits where his cabin is now.
+    if (!free) gondola.putDown()
+    const also = gondola.frame(run.tick + (runs(run) && !paused ? Math.min(1, owed) : 0), seconds, screen.half(), screen.metresPerPixel(), !paused && lineClock(run.tick) > lineClock(run.tick - 1))
     const seen = people.frame(run, paused ? 0 : Math.min(1, owed), life, new Set(called.map((c) => c.pen)))
     pictures(life, called.map((c) => c.pen))
     // It calls to the people at its rail, heard while it is on the screen.
     for (const c of called) if (screen.screenOf(c.x, c.z)) sound?.call(penById(park, c.pen)!.species, c.x, c.z)
-    if (!free) gondola.putDown()
-    const also = gondola.frame(run.tick + (runs(run) && !paused ? Math.min(1, owed) : 0), seconds, screen.half(), screen.metresPerPixel(), !paused && lineClock(run.tick) > lineClock(run.tick - 1))
     const crossed = free && !held ? crossedOut(park, inspecting, base.need) : []
     const planting = free ? garden.frame(screen.pointer()) : null
     garden.card()

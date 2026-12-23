@@ -14,6 +14,7 @@ import { flowAct, flowAnswer, flowAt, flowRead, flowReplay, flowRunDay, flowStar
 import { FB_IDLE, cornerAt, fbFrame, heldAction, keptInHand, penClickedThrough, screenAdvice, shownGain, sideOfHeld, towerTurn, viewsSpoiled, type HandGain, type Held } from '../../core/view/fbView.ts'
 import type { Stage } from '../../gfx/stage.ts'
 import { fbGuests } from '../builder/fbScene.ts'
+import type { DayLand } from '../builder/topDownScene.ts'
 import { mountFbScreen, type FbPhase, type PenSign, type WatchRoom } from '../builder/fbScreen.ts'
 import { ESC_PUTS_DOWN } from '../../core/view/fbWords.ts'
 import { createBuilderSound } from '../sound/builderSound.ts'
@@ -51,6 +52,8 @@ export interface FbHooks {
   waiting(): number | null
   /** Moves the clock on, for a headless check. */
   step(seconds: number): void
+  /** Glides the view to a ground point (tools/look/day-land.ts). */
+  look(x: number, z: number, step: number): void
   /** One click as the rules take it (a scripted player's), recorded like the player's own. */
   act(action: Action): boolean
   /**
@@ -79,6 +82,8 @@ export interface FbOptions {
   readonly watch?: boolean
   /** While watched: the pixels at the window's left and top the page over it keeps (the move's chat; its bar and captions); the zoo is framed beside and below them. */
   readonly watchRoom?: () => WatchRoom
+  /** R263: the park's ground with height, on the test page's `&night=one` only (builder/dayLand.ts). */
+  readonly land?: DayLand
 }
 
 /** A ghost as a frame draws it: what is in hand turned as it is (handKey), and the corner it stands on. */
@@ -140,7 +145,7 @@ export function startFbGame(stage: Stage, seed: number, options: FbOptions = {})
   document.body.append(overlay)
   // Round five (sound lane): the builder heard, every frame, through the page's one engine.
   const sound = options.watch ? null : createBuilderSound(options.headless ?? false)
-  const screen = mountFbScreen({ stage, overlay, room: options.watch ? options.watchRoom : undefined }, {
+  const screen = mountFbScreen({ stage, overlay, room: options.watch ? options.watchRoom : undefined, ...(options.land ? { land: options.land.of } : {}) }, {
     pick(cell) {
       if (flow.beat.kind !== 'build' || options.watch) return
       if (!held) {
@@ -362,6 +367,7 @@ export function startFbGame(stage: Stage, seed: number, options: FbOptions = {})
     signs: () => screen.signs(),
     waiting: () => (flow.beat.kind === 'day' && flow.beat.waiting ? flow.beat.waiting.pen : null),
     step: advance,
+    look: (x, z, step) => screen.look(x, z, step),
     hand: () => lastHand,
     act: doAct,
   }
@@ -374,6 +380,7 @@ export function startFbGame(stage: Stage, seed: number, options: FbOptions = {})
     hooks,
     dispose() {
       cancelAnimationFrame(raf)
+      options.land?.dispose()
       if (drawing && gl instanceof WebGL2RenderingContext) gl.deleteSync(drawing)
       sound?.dispose()
       screen.dispose()

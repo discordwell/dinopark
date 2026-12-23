@@ -6,7 +6,7 @@
  * A headless page never opens this, so a scripted run neither reads nor writes storage.
  */
 import type { GameState } from '../../contract/game.ts'
-import { decodeSave, encodeSave, worthKeeping, type DecodedSave } from '../../core/save.ts'
+import { decodeSave, encodeSave, worthKeeping, type DecodedSave, type LayAgain } from '../../core/save.ts'
 
 const RUN_KEY = 'dinopark.run'
 const PROBE_KEY = 'dinopark.probe'
@@ -32,14 +32,15 @@ export interface Saving {
   clear(): void
 }
 
-export function openSaving(onFail: () => void): Saving {
+/** `lay`: how a save of the one night is laid again, on a page that opens it. */
+export function openSaving(onFail: () => void, lay?: LayAgain): Saving {
   const key = RUN_KEY
   const store = storage()
   let works = store !== null
   const read = (): DecodedSave | null => {
     const text = store?.getItem(key) ?? null
     if (text === null) return null
-    const decoded = decodeSave(text)
+    const decoded = decodeSave(text, lay)
     // Since round twelve the park is built by the new rules (app/fbGame.ts) and only the night is
     // saved here: a run saved in the old builder is refused in plain words (continue.ts) and removed.
     const found: DecodedSave = decoded.ok && decoded.game.act !== 'breach' ? { ok: false, reason: 'otherRules' } : decoded

@@ -110,3 +110,22 @@ either (`huntsTheNight`). `withBigOne` in `mapNight.ts` chooses the animal.
   every plain night of a park with no tyrannosaur out changes.
 - `level.headline` is not the big one. Ask `level.bigOne` for its kind.
 - Numbers and what was tried: `docs/design/round-10/big-one.md`. Undo: `BIG_ONE_NIGHT.on` false.
+
+## R231 to R233: the pairs prowl (`&way=map&night=one`, 2026-12-22)
+
+Joined by `home/night-rules`: `docs/design/round-13/night-rules.md` (one mind, over ground with heights, the pens' pairs too).
+
+Laid by the coordinating session's prowl lane on `home/prowl`, which starts from `home/big-one`. Design, numbers and how it
+was measured: `docs/design/round-11/prowl.md`. What a pack is while it does not hunt you is no longer this page's: a round, a
+mind and five states, in `src/core/breach/animals/prowl.ts` and `prowlRounds.ts`. Once a pair is sure of you, everything
+here holds as it did (`fodderStep` in `step.ts`: the stalk, the growl, the leap, `YOU_HURT.packLetsBeSeconds`).
+
+- **The seam in `step.ts`** is two places: `stepAnimals` puts the pair's own attention over the sight clock's and the loud
+  acts', and `fodderStep` hands an animal to `prowlOn` while its pair is not `coming`. A new minded animal (a room's holder)
+  belongs beside them, not inside `attend`.
+- **`Actor.mode` has a new value, `prowl`**: not eating, not hunting. Code that asks for `feeding` to mean "asleep to you"
+  does not see a walking pair. `attention` stays `ignoring` until the pair is sure; ask `BreachState.prowl` for the rest.
+- **What lies.** `inside` counts a station's whole cell, 24 m across: a player crouched behind the sign beside a station is
+  in the refuge, and a searching pair walks past him at 3 m. Do not read that as hiding.
+- `jobWakes` and `sirenWakes` ask for feeding packs and do nothing to a prowling one. Both are off or silent on the map's night.
+- Undo: leave the switch out. Nothing reads the fields without it.

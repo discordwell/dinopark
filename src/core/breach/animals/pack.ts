@@ -29,7 +29,7 @@ import { FODDER, HUNTER_SIGHT, SMALL, STRIKE_WARNING, TRUCE, WOUND } from '../..
 import { NIGHT_PRINT } from '../../data/look.ts'
 import { PLAYER } from '../../data/breach.ts'
 import { TICK_HZ, TICK_SECONDS } from '../../data/scale.ts'
-import { lineOfSight } from '../../geom/ray.ts'
+import { openBetween } from '../../ground/sight.ts'
 import { distance, type Vec2 } from '../../geom/vec2.ts'
 import { levelColliders } from '../../../level/geometry.ts'
 import { huntsBySight } from '../sight.ts'
@@ -276,7 +276,7 @@ function stepPair(level: BreachLevel, input: AnimalTickInput, _pack: PackId, pai
   const avenges = members[0]?.turned?.avenges
   const easy = (prey.empty || prey.hurt) && !safe(input)
   const colliders = levelColliders(level)
-  const seesYou = members.some((a) => distance(a.at, input.player.at) <= WOUND.riseMetres && lineOfSight(colliders, a.at, input.player.at))
+  const seesYou = members.some((a) => distance(a.at, input.player.at) <= WOUND.riseMetres && openBetween(level, a.at, input.player.at, 1.2))
   const facing = (a: Actor): number => yawTo(a.at, input.player.at)
   const rising = (a: Actor): [Actor, ActorAttention] => [
     { ...a, mode: 'stalk', timer: 0, facing: facing(a), turned: { phase: 'rise', since: tick, ...(avenges === undefined ? {} : { avenges }), ...refusedSo(a.turned?.refused) } },
@@ -367,7 +367,7 @@ function wellInFrame(p: AnimalTickInput['player'], at: Vec2): boolean {
  */
 export function seenTurning(level: BreachLevel, p: Pick<AnimalTickInput['player'], 'at' | 'yaw'>, at: Vec2): boolean {
   if (distance(at, p.at) > NIGHT_PRINT.far) return false
-  return Math.abs(turnFrom(p.yaw, yawTo(p.at, at))) <= (NIGHT_PRINT.fovDegrees * Math.PI) / 360 && lineOfSight(levelColliders(level), at, p.at)
+  return Math.abs(turnFrom(p.yaw, yawTo(p.at, at))) <= (NIGHT_PRINT.fovDegrees * Math.PI) / 360 && openBetween(level, at, p.at, 1.2)
 }
 
 /** The world yaw that faces from `a` to `b` (as step.ts's). */

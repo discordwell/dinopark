@@ -315,6 +315,8 @@ export function stationSpots(park: FbPark, own = -1, already: readonly LinePost[
 
 /** Squares off the pointer a station may stand and still be the one pointed at. */
 const NEAR = 4.2
+/** What $1M of path to its stairs weighs against a square nearer the pointer: it stands by a path there is, if one is near. */
+const WAY = 7
 /**
  * The station the hand holds with the pointer at `at`: on a path, beside it with its door there if it can; on open ground,
  * about the pointer, its path laid as far as it needs. The nearest that fits; none within a few squares is said as such.
@@ -327,7 +329,7 @@ export function stationNear(park: FbPark, at: { readonly x: number; readonly y: 
     const mx = xOf(corner) + LINE.side / 2 - at.x, my = yOf(corner) + LINE.side / 2 - at.y, d = mx * mx + my * my
     if (d > NEAR * NEAR) continue
     const dx = xOf(door) + 0.5 - at.x, dy = yOf(door) + 0.5 - at.y
-    const rank = (onPath ? dx * dx + dy * dy + 0.3 * d : d) + 2 * s.wayM
+    const rank = (onPath ? dx * dx + dy * dy + 0.3 * d : d) + WAY * s.wayM
     if (rank < bestRank - 1e-9) { best = s; bestRank = rank }
   }
   if (best) return { post: best.post, fault: null }

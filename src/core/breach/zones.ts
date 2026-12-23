@@ -1,0 +1,493 @@
+/**
+ * Unit `breach-core`, home/rooms, 2026-12-22 (R234, R235; docs/design/round-11/rooms.md): the park's pens in zones, each with a keeper
+ * room under its middle, a tunnel to each of its pens' hatches and the all-clear inside; and what spends the night in
+ * each pen. Laid once, inside `withWay(act, 'map', { rooms: true })` (mapNight.ts), after the map's night's own things and before its
+ * approaches, lamps and bodies, so all of those are made for the zones. Pure: the same park and seed give the same zones.
+ */
+import type { BreachAct } from '../../contract/game.ts'
+import type { PackId, PenId, RelayId, SiteCell } from '../../contract/ids.ts'
+import type { BreachLevel, LevelAnimal, LevelPack, LevelRelay } from '../../contract/level.ts'
+import type { PackSpecies, PenState } from '../../contract/park.ts'
+import type { PenHold, PenKept, ZoneHatch, ZoneRoom } from '../../contract/room.ts'
+import type { WayLevel } from '../../contract/way.ts'
+import type { HeartGate } from '../../contract/houses.ts'
+import { KEEPER_GATE, PEN_WAYS, ROOM, ZONES } from '../data/room.ts'
+import { SPECIES } from '../data/species.ts'
+import { TOWN_GATE } from '../data/mapNight.ts'
+import { createRng } from '../rng.ts'
+import { add, distance, scale, sub, type Bounds, type Vec2 } from '../geom/vec2.ts'
+import { shapeBounds, signedDistance, type Collider } from '../geom/shapes.ts'
+import type { NavGrid } from '../geom/nav.ts'
+import { cellCentreWorld, cellOfWorld } from '../ids.ts'
+import { gateInside, levelColliders, levelNav } from '../../level/geometry.ts'
+import { relayBox } from '../../level/pads.ts'
+import { regionAt } from './bodies.ts'
+import { gateFrame } from './gateWay.ts'
+import { penSquare, ringLength } from './roomPlace.ts'
+import { leverOf, mainGate, yawTo, zoneFences } from './room.ts'
+
+const middleOf = (b: Bounds): Vec2 => ({ x: (b.min.x + b.max.x) / 2, z: (b.min.z + b.max.z) / 2 })
+const clampTo = (p: Vec2, b: Bounds): Vec2 => ({ x: Math.min(b.max.x, Math.max(b.min.x, p.x)), z: Math.min(b.max.z, Math.max(b.min.z, p.z)) })
+const shrink = (b: Bounds, by: number): Bounds => ({ min: { x: b.min.x + by, z: b.min.z + by }, max: { x: b.max.x - by, z: b.max.z - by } })
+const meanOf = (ps: readonly Vec2[]): Vec2 => ({ x: ps.reduce((s, p) => s + p.x, 0) / ps.length, z: ps.reduce((s, p) => s + p.z, 0) / ps.length })
+
+// ---------------------------------------------------------------- which pens make a zone
+
+/** How many zones a park of `pens` pens has (ZONES). */
+export function zonesFor(pens: number): number {
+  if (pens === 0) return 0
+  return Math.max(1, Math.min(Math.floor(pens / ZONES.leastPens), Math.max(ZONES.least, Math.min(ZONES.most, Math.round(pens / ZONES.pensPerZone)))))
+}
+
+/**
+ * The points in `k` groups, each of ZONES.leastPens to mostPens where there are enough, near together: from each point in turn as
+ * the first middle, the farthest from those chosen as the next, every point to its nearest middle, then one point moved
+ * or two changed over while that brings the groups closer; the closest of all of those. Indices, group by group.
+ */
+export function groupsOf(points: readonly Vec2[], k: number): number[][] {
+  const n = points.length
+  if (k <= 1) return n === 0 ? [] : [points.map((_, i) => i)]
+  const spread = (of: readonly number[]): number => {
+    let total = 0
+    for (let g = 0; g < k; g++) {
+      const mine = points.filter((_, i) => of[i] === g)
+      const over = Math.max(0, mine.length - ZONES.mostPens) + Math.max(0, ZONES.leastPens - mine.length)
+      total += over * 1e7
+      if (mine.length === 0) continue
+      const c = meanOf(mine)
+      for (const p of mine) total += (p.x - c.x) * (p.x - c.x) + (p.z - c.z) * (p.z - c.z)
+    }
+    return total
+  }
+  let best: { of: number[]; cost: number } | null = null
+  for (let first = 0; first < n; first++) {
+    const seeds = [first]
+    while (seeds.length < k) {
+      const gap = (i: number): number => Math.min(...seeds.map((s) => distance(points[i]!, points[s]!)))
+      seeds.push(points.reduce((far, _, i) => (gap(i) > gap(far) ? i : far), 0))
+    }
+    let of = points.map((p) => seeds.reduce((near, s, g) => (distance(p, points[s]!) < distance(p, points[seeds[near]!]!) ? g : near), 0))
+    let cost = spread(of)
+    for (let better = true; better; ) {
+      better = false
+      const tries: number[][] = []
+      for (let i = 0; i < n; i++) {
+        for (let g = 0; g < k; g++) if (g !== of[i]) tries.push(of.map((x, j) => (j === i ? g : x)))
+        for (let j = i + 1; j < n; j++) if (of[i] !== of[j]) tries.push(of.map((x, l) => (l === i ? of[j]! : l === j ? of[i]! : x)))
+      }
+      for (const t of tries) {
+        const c = spread(t)
+        if (c < cost - 1e-6) [of, cost, better] = [t, c, true]
+      }
+    }
+    if (best === null || cost < best.cost - 1e-6) best = { of, cost }
+  }
+  return Array.from({ length: k }, (_, g) => points.flatMap((_, i) => (best!.of[i] === g ? [i] : []))).filter((g) => g.length > 0)
+}
+
+/** The straight way from `from` through every point, each next the nearest, to `to`, metres. */
+export function tourOf(from: Vec2, points: readonly Vec2[], to: Vec2): number {
+  let left = [...points]
+  let at = from
+  let metres = 0
+  while (left.length > 0) {
+    const next = left.reduce((a, b) => (distance(at, b) < distance(at, a) ? b : a))
+    metres += distance(at, next)
+    at = next
+    left = left.filter((p) => p !== next)
+  }
+  return metres + distance(at, to)
+}
+
+// ---------------------------------------------------------------- what spends the night in each pen
+
+/** A pen as its night is chosen: its species, what may be done with it, and why. */
+interface PenChoice {
+  readonly animal: LevelAnimal
+  readonly pen: PenState
+  /** Its own hunters' packs, the nearest its middle first. */
+  readonly own: readonly LevelPack[]
+  /** A pack of the park's grounds that may come in, the nearest first. */
+  readonly near: readonly LevelPack[]
+  readonly big: boolean
+  readonly given?: PenHold
+}
+
+const isHunter = (s: string): boolean => s === 'velociraptor' || s === 'dilophosaurus'
+/** A pen anyone can walk into: nothing in it, or nothing that minds you. */
+const open = (h: PenHold): boolean => h === 'out' || h === 'kept'
+
+/** The nights a pen can have, given its animal and what today's night did to it. */
+function nightsOf(p: PenChoice): readonly PenHold[] {
+  const { animal } = p
+  // Laid by hand, its night came with the place.
+  if (p.given !== undefined) return [p.given]
+  const role = SPECIES[animal.species].breach.role.kind
+  if (p.big) return ['out']
+  // 07's den: its own animal lies dead in it, the pair that broke in feeding over it, or gone from it.
+  if (animal.night === 'den') return ['feeding', 'out']
+  if (isHunter(animal.species)) {
+    // The headline's animal is the one that broke in on you: it is not in its pen.
+    if (animal.state === 'headline') return p.near.length > 0 ? ['out', 'feeding'] : ['out']
+    const kept: PenHold[] = p.own.length > 0 || animal.state === 'held' ? ['held', 'asleep'] : []
+    return [...kept, ...(animal.state === 'held' ? [] : ['out' as const]), ...(p.near.length > 0 && p.own.length === 0 ? ['feeding' as const] : [])]
+  }
+  if (role === 'gentle') return ['kept', 'held', 'asleep']
+  if (role === 'flock') return p.near.length > 0 ? ['kept', 'feeding'] : ['kept']
+  // A large animal that got out broke its fence, and roams; one held today cannot be out.
+  return animal.state === 'held' ? ['held', 'asleep'] : ['held', 'asleep', 'out']
+}
+
+/**
+ * R235: what each pen of a zone holds: of every way its pens can stand, the one with two ways in that differ, no more than one pen
+ * open to anyone (and that only where this night's draw says the zone has one), something on its round, and the fewest
+ * packs brought in from outside; what is left equal, the seed decides.
+ */
+function holdsOf(pens: readonly PenChoice[], seed: number, zone: number): readonly PenHold[] {
+  const rng = createRng(seed).fork(`rooms:${zone}`)
+  const wantsOpen = rng.fork('open').next() < PEN_WAYS.openShare
+  const taste = pens.map((p) => new Map(nightsOf(p).map((h) => [h, rng.fork(`${p.animal.pen}:${h}`).next() * 6] as const)))
+  const cost = (holds: readonly PenHold[]): number => {
+    const kinds = new Set(holds)
+    const opens = holds.filter(open).length
+    const held = holds.filter((h) => h === 'held').length
+    return (
+      (kinds.size < 2 && held === 0 ? 200 : 0) + (opens === holds.length ? 120 : 0) + Math.max(0, opens - 1) * 60 +
+      (wantsOpen ? (opens === 0 ? 10 : 0) : opens * 40) + (held === 0 ? 15 : (held - 1) * 8) - kinds.size * 6 +
+      holds.reduce((s, h, i) => s + (h === 'feeding' ? 8 : 0) + taste[i]!.get(h)!, 0)
+    )
+  }
+  let best: { holds: PenHold[]; cost: number } | null = null
+  const walk = (holds: PenHold[]): void => {
+    if (holds.length === pens.length) {
+      const c = cost(holds)
+      if (best === null || c < best.cost) best = { holds, cost: c }
+      return
+    }
+    for (const h of nightsOf(pens[holds.length]!)) walk([...holds, h])
+  }
+  walk([])
+  return best!.holds
+}
+
+// ---------------------------------------------------------------- where the gate, the hatch and the room stand
+
+/** Whether the walking grid passes at `p` itself, in the region of the night's door. */
+function walkable(nav: NavGrid, door: number, p: Vec2): boolean {
+  const i = Math.floor((p.x - nav.origin.x) / nav.cellSize)
+  const j = Math.floor((p.z - nav.origin.z) / nav.cellSize)
+  if (i < 0 || j < 0 || i >= nav.cols || j >= nav.rows) return false
+  const k = j * nav.cols + i
+  return !nav.blocked[k] && nav.region[k] === door
+}
+
+/** A pen's keeper's gate and the hatch inside it: the place along its fence nearest the room whose outside the night's door is walked to from, clear of the big gate and of anything solid. */
+function gateAndHatch(level: BreachLevel, nav: NavGrid, door: number, sq: Bounds, said: HeartGate | undefined, big: { readonly at: Vec2; readonly out: Vec2 }, room: Bounds): { readonly hatch: Vec2; readonly gate: ZoneHatch['gate'] } {
+  if (said !== undefined) return { hatch: said.hatch, gate: { at: said.gate, facing: yawTo(said.gate, add(said.gate, said.out)), inside: add(said.gate, scale(said.out, -KEEPER_GATE.stepMetres)), outside: add(said.gate, scale(said.out, KEEPER_GATE.stepMetres)) } }
+  const m = level.cellWorldMetres
+  const toward = middleOf(room)
+  // A ladder comes down outside the room's walls, at the end of a tunnel.
+  const above = shrink(room, -3)
+  const overRoom = (p: Vec2): boolean => p.x > above.min.x && p.x < above.max.x && p.z > above.min.z && p.z < above.max.z
+  const box = shrink(sq, -4)
+  const things = level.geometry.colliders.filter((c) => {
+    if (!c.blocksMove || c.id.startsWith('fence:') || c.id.startsWith('gate:')) return false
+    const b = shapeBounds(c.shape)
+    return b.max.x > box.min.x && b.min.x < box.max.x && b.max.z > box.min.z && b.min.z < box.max.z
+  })
+  const clearOf = (p: Vec2, metres: number): boolean => things.every((c) => signedDistance(c.shape, p).distance > metres)
+  const sides = [
+    { out: { x: 0, z: -1 }, a: sq.min, b: { x: sq.max.x, z: sq.min.z } },
+    { out: { x: 0, z: 1 }, a: { x: sq.min.x, z: sq.max.z }, b: sq.max },
+    { out: { x: -1, z: 0 }, a: sq.min, b: { x: sq.min.x, z: sq.max.z } },
+    { out: { x: 1, z: 0 }, a: { x: sq.max.x, z: sq.min.z }, b: sq.max },
+  ]
+  let best: { at: Vec2; out: Vec2; hatch: Vec2; cost: number } | null = null
+  for (const s of sides) {
+    const long = distance(s.a, s.b)
+    const u = scale(sub(s.b, s.a), 1 / long)
+    for (let d = ROOM.hatchInsetMetres; d <= long - ROOM.hatchInsetMetres; d += ZONES.gateStepMetres) {
+      // The whole gate in one cell's edge of the fence, so one edge holds its gap (zoneFences).
+      const k = Math.floor(d / m)
+      const along = Math.min((k + 1) * m - KEEPER_GATE.widthMetres, Math.max(k * m + KEEPER_GATE.widthMetres, d))
+      const at = add(s.a, scale(u, along))
+      // Not in the bay the big gate hangs in either: that bay is laid as the gate's (zoneFences), with no gap for this one.
+      if (big.out.x === s.out.x && big.out.z === s.out.z && distance(at, big.at) < Math.max(KEEPER_GATE.clearOfGateMetres, (m + KEEPER_GATE.widthMetres) / 2)) continue
+      const hatch = clampTo(add(at, scale(s.out, -ROOM.hatchInsetMetres)), shrink(sq, ROOM.hatchInsetMetres))
+      const reached = walkable(nav, door, add(at, scale(s.out, KEEPER_GATE.stepMetres + 1)))
+      const cost = distance(at, toward) + (reached ? 0 : 1000) + (overRoom(hatch) ? 500 : 0) + (clearOf(hatch, 2) && clearOf(add(at, scale(s.out, -KEEPER_GATE.stepMetres)), 0.8) ? 0 : 300) + (clearOf(add(at, scale(s.out, KEEPER_GATE.stepMetres)), 0.8) ? 0 : 300)
+      if (best === null || cost < best.cost) best = { at, out: s.out, hatch, cost }
+    }
+  }
+  const { at, out, hatch } = best!
+  return { hatch, gate: { at, facing: yawTo(at, add(at, out)), inside: add(at, scale(out, -KEEPER_GATE.stepMetres)), outside: add(at, scale(out, KEEPER_GATE.stepMetres)) } }
+}
+
+/** The mast's foot over a zone's room: a clear corner of the open cell nearest its pens' middle that the night's door is walked to from, and that cell. */
+function mastOf(level: BreachLevel & { readonly way: WayLevel }, nav: NavGrid, door: number, middle: Vec2, pens: ReadonlySet<SiteCell>, taken: ReadonlySet<SiteCell>): { readonly at: Vec2; readonly cell: SiteCell } | null {
+  const m = level.cellWorldMetres
+  const found = level.grid
+    .map((kind, c) => ({ kind, cell: c as SiteCell, at: cellCentreWorld(c as SiteCell, m) }))
+    .filter(({ kind, cell, at }) => (kind === 'open' || kind === 'path') && !pens.has(cell) && !taken.has(cell) && cell !== level.door && cell !== level.strongpointStep &&
+      Math.abs(gateFrame(level.way, at).out) > TOWN_GATE.way.out && regionAt(nav, at) === door)
+    .sort((a, b) => distance(a.at, middle) - distance(b.at, middle) || a.cell - b.cell)[0]
+  if (found === undefined) return null
+  return { cell: found.cell, at: relayBox(levelColliders(level), level.grid, found.cell, null, m) }
+}
+
+/** How near two tunnels' middles may pass: their walls (ROOM_LOOK's 3.2 m) apart. */
+const TUNNELS_APART = 4
+
+/** The least distance between two axis-aligned segments. */
+function gapBetween(a: readonly [Vec2, Vec2], b: readonly [Vec2, Vec2]): number {
+  const span = (s: readonly [Vec2, Vec2], k: 'x' | 'z'): readonly [number, number] => [Math.min(s[0][k], s[1][k]), Math.max(s[0][k], s[1][k])]
+  const apart = (p: readonly [number, number], q: readonly [number, number]): number => Math.max(0, p[0] - q[1], q[0] - p[1])
+  const dx = apart(span(a, 'x'), span(b, 'x'))
+  const dz = apart(span(a, 'z'), span(b, 'z'))
+  return Math.max(dx, dz)
+}
+
+/**
+ * The tunnels from a room's walls to its hatches: each leaves a wall square, turns once at most and ends under its hatch; of the
+ * places it can leave by, the shortest whose way keeps clear of the room, of the other tunnels and of their mouths.
+ */
+export function tunnelsOf(room: Bounds, hatches: readonly Vec2[]): readonly Pick<ZoneHatch, 'mouth' | 'bend'>[] {
+  const order = hatches.map((_, i) => i).sort((a, b) => distance(hatches[a]!, middleOf(room)) - distance(hatches[b]!, middleOf(room)) || a - b)
+  const out: Pick<ZoneHatch, 'mouth' | 'bend'>[] = new Array(hatches.length)
+  const laid: (readonly [Vec2, Vec2])[] = []
+  for (const i of order) {
+    const h = hatches[i]!
+    let best: { way: Pick<ZoneHatch, 'mouth' | 'bend'>; legs: (readonly [Vec2, Vec2])[]; cost: number } | null = null
+    const tryIt = (mouth: Vec2, bend: Vec2 | undefined, outward: boolean): void => {
+      const legs: (readonly [Vec2, Vec2])[] = bend === undefined ? [[mouth, h]] : [[mouth, bend], [bend, h]]
+      const through = bend === undefined ? 0 : gapBetween([bend, h], [room.min, room.max]) < TUNNELS_APART / 2 ? 1 : 0
+      const near = legs.reduce((n, l) => n + laid.filter((o) => gapBetween(l, o) < TUNNELS_APART).length, 0)
+      const short = bend === undefined ? 0 : (distance(mouth, bend) < TUNNELS_APART ? 1 : 0) + (distance(bend, h) < TUNNELS_APART ? 1 : 0)
+      const cost = legs.reduce((s, [a, b]) => s + distance(a, b), 0) + (outward ? 0 : 1e5) + through * 1e4 + near * 1e3 + short * 200 + (bend === undefined ? 0 : 4)
+      if (best === null || cost < best.cost - 1e-9) best = { way: bend === undefined ? { mouth } : { mouth, bend }, legs, cost }
+    }
+    for (const side of [room.min.x, room.max.x]) {
+      const out_ = side === room.min.x ? h.x < side : h.x > side
+      const from = room.min.z + 3
+      const to = room.max.z - 3
+      if (h.z >= from && h.z <= to) tryIt({ x: side, z: h.z }, undefined, out_)
+      for (let z = from; z <= to + 1e-9; z += 1) tryIt({ x: side, z }, { x: h.x, z }, out_)
+    }
+    for (const side of [room.min.z, room.max.z]) {
+      const out_ = side === room.min.z ? h.z < side : h.z > side
+      const from = room.min.x + 3
+      const to = room.max.x - 3
+      if (h.x >= from && h.x <= to) tryIt({ x: h.x, z: side }, undefined, out_)
+      for (let x = from; x <= to + 1e-9; x += 1) tryIt({ x, z: side }, { x, z: h.z }, out_)
+    }
+    const chosen = best! as { way: Pick<ZoneHatch, 'mouth' | 'bend'>; legs: (readonly [Vec2, Vec2])[] }
+    out[i] = chosen.way
+    laid.push(...chosen.legs)
+  }
+  return out
+}
+
+/** The closed loop the pencil draws round a zone: the hull of its pens' squares grown by ZONES.loopOutMetres, its corners cut. */
+export function loopRound(squares: readonly Bounds[]): readonly Vec2[] {
+  const grown = squares.map((s) => shrink(s, -ZONES.loopOutMetres)).flatMap((b) => [b.min, { x: b.max.x, z: b.min.z }, b.max, { x: b.min.x, z: b.max.z }])
+  const pts = [...grown].sort((a, b) => a.x - b.x || a.z - b.z)
+  const cross = (o: Vec2, a: Vec2, b: Vec2): number => (a.x - o.x) * (b.z - o.z) - (a.z - o.z) * (b.x - o.x)
+  const half = (of: readonly Vec2[]): Vec2[] => {
+    const h: Vec2[] = []
+    for (const p of of) {
+      while (h.length >= 2 && cross(h[h.length - 2]!, h[h.length - 1]!, p) <= 0) h.pop()
+      h.push(p)
+    }
+    return h.slice(0, -1)
+  }
+  const hull = [...half(pts), ...half([...pts].reverse())]
+  return hull.flatMap((p, i) => {
+    const before = hull[(i + hull.length - 1) % hull.length]!
+    const after = hull[(i + 1) % hull.length]!
+    const cut = (to: Vec2): Vec2 => add(p, scale(sub(to, p), Math.min(ZONES.loopCornerMetres, distance(p, to) * 0.4) / distance(p, to)))
+    return [cut(before), cut(after)]
+  })
+}
+
+/** What a pen's animals keep to: the square of their round inside its fence, the seconds of it with its stops, and where they lie or eat. */
+function keptIn(sq: Bounds, hatch: Vec2, gate: Vec2, pack: PackId | null, hold: PenHold): PenKept {
+  const W = pack === null ? PEN_WAYS.large : PEN_WAYS.pair
+  const inner = shrink(sq, Math.min(W.insetMetres, (sq.max.x - sq.min.x) / 2 - 6))
+  const ring = [inner.min, { x: inner.max.x, z: inner.min.z }, inner.max, { x: inner.min.x, z: inner.max.z }]
+  // Beside the hatch along the fence, on the pen's middle's side and a little further in: seen from outside, and not in the way in.
+  const off = hold === 'feeding' ? PEN_WAYS.feedsMetres : PEN_WAYS.liesMetres
+  const inward = scale(sub(hatch, gate), 1 / Math.max(1e-6, distance(hatch, gate)))
+  const side = { x: -inward.z, z: inward.x }
+  const to = sub(middleOf(sq), hatch)
+  const s = to.x * side.x + to.z * side.z >= 0 ? 1 : -1
+  const far = pack === null ? off + 2 : off
+  const at = clampTo(add(hatch, add(scale(side, s * far * 0.96), scale(inward, far * 0.28))), shrink(sq, 3))
+  return { pack, ring, roundSeconds: ringLength(ring) / W.pace + ring.length * W.stopSeconds, at }
+}
+
+// ---------------------------------------------------------------- the level
+
+export interface LaidZones {
+  readonly level: BreachLevel & { readonly way: WayLevel; readonly rooms: readonly ZoneRoom[] }
+}
+
+/**
+ * The level with its zones: their rooms, hatches and gates, the pens' fences as each night of a pen has them, the packs and
+ * animals where they spend it, and one job a zone in place of the park's sensors, whose boxes go. Null for a park with
+ * no pen, or none whose middle can be walked to: the night then keeps its sensors.
+ */
+export function layZones(act: Pick<BreachAct, 'park'>, given: BreachLevel & { readonly way: WayLevel }): (BreachLevel & { readonly way: WayLevel }) | null {
+  const { park } = act
+  const m = given.cellWorldMetres
+  if (given.animals.length === 0) return null
+  const pens = [...given.animals].sort((a, b) => a.pen - b.pen)
+  const squares = pens.map((p) => penSquare(p.cells, m))
+  const mids = squares.map(middleOf)
+  const doorAt = cellCentreWorld(given.door, m)
+  // As many as the pens make, fewer (never under ZONES.least) while the straight way from the airstrip's radio through them to the town's gate is long.
+  let count = zonesFor(pens.length)
+  const middles = (k: number): Vec2[] => groupsOf(mids, k).map((g) => meanOf(g.map((i) => mids[i]!)))
+  while (count > ZONES.least && tourOf(given.way.airfield.radio, middles(count), given.way.town.at) > ZONES.tourMetres) count--
+  const zonesPens = groupsOf(mids, count)
+    .sort((a, b) => distance(meanOf(a.map((i) => mids[i]!)), doorAt) - distance(meanOf(b.map((i) => mids[i]!)), doorAt) || a[0]! - b[0]!)
+
+  // The sensors' boxes go, and every pen's fence stands while the places are chosen (a gate's outside, a mast's foot).
+  const noBoxes = given.geometry.colliders.filter((c) => !c.id.startsWith('relay:'))
+  const bare: BreachLevel = { ...given, geometry: { ...given.geometry, colliders: noBoxes } }
+  const nav = levelNav(bare)
+  const door = regionAt(nav, doorAt)
+
+  // ---- what each pen holds
+  const packAt = (p: LevelPack): Vec2 => p.at ?? cellCentreWorld(p.cell, m)
+  const grounds = given.packs.filter((p) => isHunter(p.species) && p.truce !== true && p.den === undefined && p.cause.kind === 'ground')
+  const mayTake = Math.floor(grounds.length / 2)
+  const taken = new Set<PackId>()
+  const choiceOf = (i: number): PenChoice => {
+    const animal = pens[i]!
+    const near = (a: LevelPack, b: LevelPack): number => distance(packAt(a), mids[i]!) - distance(packAt(b), mids[i]!) || a.id - b.id
+    return {
+      animal,
+      pen: park.pens.find((x) => x.id === animal.pen)!,
+      own: given.packs.filter((p) => (p.cause.kind === 'fence' || p.cause.kind === 'stun') && p.cause.pen === animal.pen).sort(near),
+      near: taken.size >= mayTake ? [] : grounds.filter((p) => !taken.has(p.id)).sort(near),
+      big: given.bigOne?.pen === animal.pen,
+      ...(given.houses?.gates[animal.pen] === undefined ? {} : { given: given.houses.gates[animal.pen]!.hold }),
+    }
+  }
+
+  const packs = new Map<PackId, LevelPack>(given.packs.map((p) => [p.id, p]))
+  const animals = new Map<PenId, LevelAnimal>(given.animals.map((a) => [a.pen, a]))
+  const penCellsAll = new Set(given.animals.flatMap((a) => a.cells))
+  const masts = new Set<SiteCell>()
+  let nextPack = Math.max(-1, ...given.packs.map((p) => p.id as number)) + 1
+  const rooms: ZoneRoom[] = []
+  const moved = new Set<PackId>()
+
+  for (const group of zonesPens) {
+    const z = rooms.length
+    const middle = meanOf(group.map((i) => mids[i]!))
+    const mast = mastOf(bare as BreachLevel & { readonly way: WayLevel }, nav, door, middle, penCellsAll, masts)
+    if (mast === null) return null
+    masts.add(mast.cell)
+    const roomBox: Bounds = { min: sub(mast.at, ROOM.half), max: add(mast.at, ROOM.half) }
+    const choices = group.map(choiceOf)
+    const holds = holdsOf(choices, given.seed, z)
+    const hatches = group.map((i, k): ZoneHatch => {
+      const c = choices[k]!
+      const hold = holds[k]!
+      const sq = squares[i]!
+      const { animal } = c
+      const role = SPECIES[animal.species].breach.role.kind
+      const { hatch, gate } = gateAndHatch(bare, nav, door, sq, given.houses?.gates[c.pen.id], mainGate(gateInside(park, c.pen), m), roomBox)
+      const broken = hold === 'out' && (c.big || (role === 'large' && animal.state === 'loose'))
+      // The pair that keeps it, or eats in it; a hunter held today as one exhibit is a pair as every pen of its kind is.
+      let pack: LevelPack | undefined
+      if (isHunter(animal.species) && (hold === 'held' || hold === 'asleep')) {
+        pack = c.own[0] ?? { id: nextPack++ as PackId, cell: animal.cells[0]!, species: animal.species as PackSpecies, behaviour: 'feeding', strength: SPECIES[animal.species].breach.strength, count: 2, cause: { kind: 'fence', pen: animal.pen } }
+      } else if (hold === 'feeding') {
+        pack = given.packs.find((p) => p.den === animal.pen) ?? choiceOf(i).near[0]
+        if (pack === undefined) throw new Error(`zones: no pair to feed in pen ${animal.pen}`)
+        taken.add(pack.id)
+      }
+      const keeps = hold === 'held' || hold === 'asleep' || hold === 'feeding' ? keptIn(sq, hatch, gate.at, pack?.id ?? null, hold) : undefined
+      if (pack !== undefined && keeps !== undefined) {
+        const { truce: _t, den: _d, ...rest } = pack
+        packs.set(pack.id, { ...rest, behaviour: 'feeding', cell: cellOfWorld(keeps.at, m) ?? animal.cells[0]!, at: keeps.at, ...(hold === 'feeding' ? { den: animal.pen } : {}) })
+        moved.add(pack.id)
+      }
+      const { patrol: _p, night: _n, ...own } = animal
+      if ((role === 'large' || role === 'gentle') && (hold === 'held' || hold === 'asleep')) animals.set(animal.pen, { ...own, state: 'held' })
+      else if (isHunter(animal.species) && animal.state === 'held') animals.set(animal.pen, { ...own, state: 'loose' })
+      else if (hold === 'feeding' && role === 'flock') animals.set(animal.pen, { ...own, state: 'loose', night: 'den' })
+      else if (hold === 'kept') animals.set(animal.pen, { ...own, state: 'loose' })
+      return {
+        pen: animal.pen, hold, at: hatch, facing: yawTo(hatch, gate.at), mouth: hatch, gate, fence: broken ? 'broken' : 'whole',
+        ...(broken ? {} : { bed: keeps?.at ?? keptIn(sq, hatch, gate.at, null, 'asleep').at }),
+        ...(keeps === undefined ? {} : { keeps }),
+        ...(keeps === undefined || keeps.pack === null ? {} : { holder: { pack: keeps.pack, ring: keeps.ring, roundSeconds: keeps.roundSeconds } }),
+      }
+    })
+    const tunnels = tunnelsOf(roomBox, hatches.map((h) => h.at))
+    const joined = hatches.map((h, k): ZoneHatch => ({ ...h, ...tunnels[k]! }))
+    const zoneSquares = group.map((i) => squares[i]!)
+    const zone: Bounds = { min: { x: Math.min(...zoneSquares.map((s) => s.min.x)), z: Math.min(...zoneSquares.map((s) => s.min.z)) }, max: { x: Math.max(...zoneSquares.map((s) => s.max.x)), z: Math.max(...zoneSquares.map((s) => s.max.z)) } }
+    rooms.push({ zone, room: { at: mast.at, half: ROOM.half }, mast, lever: leverOf(mast.at, joined.map((h) => h.mouth)), hatches: joined, job: z as RelayId, loop: loopRound(zoneSquares) })
+  }
+
+  // ---- the fences: whole pens as built with their keeper's gates; a broken one as today's night left it
+  const whole = rooms.flatMap((r) => r.hatches.filter((h) => h.fence === 'whole'))
+  const wholePens = new Set(whole.map((h) => h.pen as number))
+  const kept = noBoxes.filter((c) => {
+    const [kind, pen] = c.id.split(':')
+    return !((kind === 'fence' || kind === 'gate') && wholePens.has(Number(pen)))
+  })
+  const stands = (id: string, center: Vec2, radius: number): Collider => ({ id, shape: { kind: 'circle', center, radius }, blocksMove: true, blocksSight: false })
+  const things = rooms.flatMap((r, z) => [stands(`mast:${z}`, r.mast.at, ROOM.mastBodyMetres), ...r.hatches.map((h, i) => stands(`hatch:${z}:${i}`, h.at, ROOM.hatchBodyMetres))])
+  const colliders = [...kept, ...zoneFences({ park, level: given }, { hatches: whole }), ...things]
+
+  // ---- any other pack that fed inside a whole pen goes out of it, to the nearest open cell outside every pen
+  const wholeCells = new Set(given.animals.filter((a) => wholePens.has(a.pen as number)).flatMap((a) => a.cells))
+  for (const pack of given.packs) {
+    if (moved.has(pack.id) || !wholeCells.has(pack.cell)) continue
+    const from = packAt(pack)
+    const to = given.grid
+      .map((kind, c) => ({ kind, cell: c as SiteCell }))
+      .filter(({ kind, cell }) => (kind === 'open' || kind === 'path' || kind === 'forest') && !penCellsAll.has(cell) && !masts.has(cell) && cell !== given.door)
+      .sort((a, b) => distance(cellCentreWorld(a.cell, m), from) - distance(cellCentreWorld(b.cell, m), from) || a.cell - b.cell)[0]!.cell
+    const { at: _at, den: _den, truce: _truce, ...rest } = pack
+    packs.set(pack.id, { ...rest, ...(pack.truce === true && pack.den === undefined ? { truce: true as const } : {}), cell: to })
+  }
+
+  // ---- the ground of each large animal: none for one held; a gentle one its own pen; the rest never inside a whole pen
+  const territories = given.territories.flatMap((t): { pen: PenId; cells: readonly SiteCell[] }[] => {
+    const h = rooms.flatMap((r) => r.hatches).find((x) => x.pen === t.pen)
+    if (h?.keeps !== undefined) return []
+    if (h?.hold === 'kept') return []
+    return [{ ...t, cells: t.cells.filter((c) => !wholeCells.has(c)) }]
+  })
+  for (const h of rooms.flatMap((r) => r.hatches)) {
+    const a = animals.get(h.pen)!
+    if (h.hold === 'kept' && SPECIES[a.species].breach.role.kind === 'gentle') territories.push({ pen: h.pen, cells: a.cells })
+  }
+
+  // ---- the jobs: one a zone, its all-clear; each walk lamp a sensor lit is the nearest zone's now
+  const lamps = given.relays.flatMap((r) => r.lamps)
+  const nearestZone = (c: SiteCell): number => rooms.reduce((best, r, z) => (distance(cellCentreWorld(c, m), r.mast.at) < distance(cellCentreWorld(c, m), rooms[best]!.mast.at) ? z : best), 0)
+  const relays = rooms.map((r, z): LevelRelay => ({ id: r.job, cell: r.mast.cell, view: null, pen: null, kind: 'moment', zone: z, box: r.mast.at, lamps: lamps.filter((c) => nearestZone(c) === z) }))
+  const stations = given.stations.map((s) => {
+    const { poweredBy: _p, ...rest } = s
+    return rest
+  })
+  return {
+    ...given,
+    rooms,
+    relays,
+    doorRelays: relays.map((r) => r.id),
+    stations,
+    tour: { ...given.tour, waypoints: [...given.tour.waypoints.filter((w) => !('relay' in w)), ...relays.map((r) => ({ relay: r.id }))] },
+    animals: given.animals.map((a) => animals.get(a.pen)!),
+    packs: [...packs.values()].sort((a, b) => a.id - b.id),
+    territories,
+    geometry: { ...given.geometry, colliders },
+  }
+}

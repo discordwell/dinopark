@@ -135,6 +135,8 @@ export function lineSays(park: FbPark, hold: Hold, aim: Aim, reading: LineReadin
   if (aim.closes === 'ring') out.push(row(null, LINE_HAND.ring))
   if (aim.closes && reading) out.push(row('money', priceM <= park.cashM + 1e-9 ? LINE_HAND.inAll(priceM, gain) : LINE_HAND.short(priceM, park.cashM), false))
   else out.push(row('money', LINE_HAND.soFar(priceM)))
+  const wayM = aim.add.reduce((n, p) => n + doorPathM(park, p), 0)
+  if (wayM >= 0.25) out.push(row(null, LINE_HAND.path(wayM)))
   const more = aim.add.length - (aim.closes === 'ring' ? 0 : 1)
   if (more > 0) out.push(row(null, LINE_HAND.far(more)))
   if (reading) {

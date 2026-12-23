@@ -51,15 +51,25 @@ try {
     await page.evaluate(() => { const w = window as unknown as Page; for (let k = 0; k < 10 && !w.__dino; k++) w.__areas?.step(0.1) })
     if (i % 3 === 0) await shot(`break-${String(i).padStart(2, '0')}`)
   }
+  // The one night is laid in a worker (src/game/app/cutNight.ts): some seconds, the picture failing meanwhile.
+  await page.waitForFunction(() => (window as unknown as Page).__dino?.ready === true)
   const door = await page.evaluate(() => (window as unknown as Page).__dino!.state().game) as BreachAct
   const session = createSession(door)
-  const inputs: FirstPersonInput[] = []
+  // Everything held is said each tick, for what is not said stays held; and a map that is up comes down by its key.
+  const inputs: { readonly hold: FirstPersonInput; readonly m: boolean }[] = []
   let mind = FRESH_MIND
   while (session.game.act === 'breach' && inputs.length < 60 * 60 * 30) {
     const s = nextBreachStep(session.game as BreachAct, NIGHT_PLAYERS[who], 'escape', who, mind)
     mind = s.mind
-    inputs.push(s.input)
-    session.act({ hold: s.input })
+    const now = session.game
+    const hold = { aim: false, open: false, ...s.input, map: s.input.map === true }
+    const m = !hold.map && now.act === 'breach' && (now.breach.map?.raisedSeconds ?? 0) > 0
+    inputs.push({ hold, m })
+    session.act({ hold })
+    if (m) {
+      session.input.press('KeyM', false)
+      session.input.release('KeyM')
+    }
     session.tick()
   }
   console.log(`the night: ${(inputs.length / 1800).toFixed(1)} minutes, then ${session.game.act}`)
@@ -67,7 +77,11 @@ try {
     const act = await page.evaluate((part) => {
       const w = window as unknown as Page
       w.__blind = true
-      for (const hold of part) { w.__dino!.act({ hold }); w.__dino!.step(1 / 30) }
+      for (const { hold, m } of part) {
+        w.__dino!.act({ hold })
+        if (m) for (const type of ['keydown', 'keyup']) window.dispatchEvent(new KeyboardEvent(type, { code: 'KeyM' }))
+        w.__dino!.step(1 / 30)
+      }
       w.__blind = false
       w.__dino!.step(0)
       return w.__dino!.state().game.act

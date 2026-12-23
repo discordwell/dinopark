@@ -2,11 +2,11 @@
 import { describe, expect, it } from 'vitest'
 import { LINE_CABINS } from '../data/gondola.ts'
 import { act, type Action } from '../frontback/actions.ts'
-import { readLines } from '../frontback/line.ts'
-import { stationNear } from '../frontback/lineAct.ts'
+import { readLines, withoutLines } from '../frontback/line.ts'
+import { lineCells, stationNear } from '../frontback/lineAct.ts'
 import { towersToward } from '../frontback/lineWay.ts'
 import { nightOf } from '../frontback/night.ts'
-import { cellOf, newFbPark, penEnds, type FbPark, type LinePost } from '../frontback/park.ts'
+import { KIND, cellOf, newFbPark, penEnds, type FbPark, type LinePost } from '../frontback/park.ts'
 import { zooLeft } from '../areas/zoo.ts'
 import { landIsle } from '../areas/acts.ts'
 import type { Seed } from '../../contract/ids.ts'
@@ -99,9 +99,11 @@ describe('a gondola in the running zoo', () => {
   })
 })
 
-it('a park with a gondola is cut to its night as any other', () => {
-  const park = done(farPark(), lay())
-  expect(() => nightOf(park, 3 as Seed)).not.toThrow()
+it('the night finds open ground where a gondola stood, and is cut as any other', () => {
+  const park = done(farPark(), lay()), at = lineCells(park.lines![0]!)
+  const dark = withoutLines(park)
+  expect(at.every((c) => park.kind[c] === KIND.building && dark.kind[c] === KIND.free)).toBe(true)
+  expect(nightOf(park, 3 as Seed)).toEqual(nightOf(dark, 3 as Seed))
 })
 
 it('its cabins, colours, name and tune go to the island in a crate, and nothing of the ground', () => {

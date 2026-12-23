@@ -8,6 +8,7 @@
  * clicks) where the map shows them.
  * Fights, racks and the rest are the bot's own (breachBot.ts); only its sense of place is the map's.
  */
+import { usableOf } from '../breach/usable.ts'
 import type { BreachState, FirstPersonInput } from '../../contract/breach.ts'
 import { IDLE_INPUT } from '../../contract/breach.ts'
 import type { BreachAct } from '../../contract/game.ts'
@@ -19,11 +20,9 @@ import { MAP, PLAYER } from '../data/breach.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { distance, sub, add, type Vec2 } from '../geom/vec2.ts'
 import { cellCentreWorld } from '../ids.ts'
-import { lineOfSight } from '../geom/ray.ts'
-import { levelColliders } from '../../level/geometry.ts'
 import { drawnBearings } from '../breach/mapNight.ts'
 import { wrapAngle } from '../breach/player.ts'
-import { costFrom, fieldTo } from '../breach/way.ts'
+import { costTo, inSight } from './feet.ts'
 
 /** What the map-reading player holds in its head between ticks (BotMind.way). */
 export interface WayMind {
@@ -80,7 +79,7 @@ export interface WayGoal {
 }
 
 /** Walking cost from where it believes it stands to `to`. */
-const costTo = (level: BreachLevel, from: Vec2, to: Vec2): number => costFrom(level, fieldTo(level, to, 1), from)
+const costFor = (level: BreachLevel, b: BreachState, from: Vec2, to: Vec2): number => costTo(level, b, from, to, 1)
 
 /**
  * What the map says to go to: the town's gate once it is open; the nearest job ringed and not crossed once the
@@ -100,7 +99,7 @@ export function wayGoal(level: BreachLevel, b: BreachState, mind: WayMind | unde
       const relay = level.relays.find((x) => x.id === r.job)
       if (relay === undefined) continue
       // Walking to two jobs alike far, a step toward one makes the other the nearer: it keeps the one it chose.
-      const cost = relay.cell === mind?.aim ? -1 : costTo(level, from, relay.box)
+      const cost = relay.cell === mind?.aim ? -1 : costFor(level, b, from, relay.box)
       if (best === null || cost < best.cost) best = { goal: { at: relay.box, cell: relay.cell, why: 'relay' }, cost }
     }
     return best?.goal ?? { at: way.town.at, cell: way.town.cell, why: 'gate' }
@@ -111,7 +110,7 @@ export function wayGoal(level: BreachLevel, b: BreachState, mind: WayMind | unde
     ...(night.gateFound === undefined ? [{ at: way.town.at, cell: way.town.cell, why: 'gate' as const }] : []),
   ]
   if (options.length === 0) return null
-  return options.reduce((a, g) => (costTo(level, from, g.at) < costTo(level, from, a.at) ? g : a))
+  return options.reduce((a, g) => (costFor(level, b, from, g.at) < costFor(level, b, from, a.at) ? g : a))
 }
 
 /**
@@ -141,7 +140,7 @@ function racksInSight(level: BreachLevel, b: BreachState): SiteCell[] {
   const m = level.cellWorldMetres
   return level.stations.filter((s) => s.rounds > 0).map((s) => s.cell).filter((c) => {
     const at = cellCentreWorld(c, m)
-    return distance(at, b.player.at) <= MAP_LIE.findMetres && lineOfSight(levelColliders(level), b.player.at, at)
+    return distance(at, b.player.at) <= MAP_LIE.findMetres && inSight(level, b, { at })
   })
 }
 
@@ -201,7 +200,7 @@ export function mapReading(act: BreachAct, profile: BreachProfile, given: WayMin
   const nowhere = !objectiveNew && mind.readAt >= 0 && mind.walked < r.legMetres && (stuck || long)
   const goal = wayGoal(level, b, mind)
   const arrived = !objectiveNew && goal !== null && mind.readAt >= 0 && mind.walked >= r.stuckMetres && distance(believed(b, mind).player.at, goal.at) <= r.seesGoalMetres / 2 &&
-    !(distance(b.player.at, goal.at) <= r.seesGoalMetres && lineOfSight(levelColliders(level), b.player.at, goal.at))
+    !(distance(b.player.at, goal.at) <= r.seesGoalMetres && inSight(level, b, goal))
   const tightFor = nowhere ? { readTight: 'stuck' as const } : arrived ? { readTight: 'arrived' as const } : {}
   if ((due || arrived) && !threat && !waiting && !fresh) return { input: { ...IDLE_INPUT, map: true }, mind: { ...mind, readingSince: tick, ...tightFor } }
   return { input: null, mind }
@@ -210,5 +209,7 @@ export function mapReading(act: BreachAct, profile: BreachProfile, given: WayMin
 /** R178 (1): at the airstrip's radio, a player that has not tried it presses use once. */
 export function radioPress(level: BreachLevel, b: BreachState, mind: WayMind | undefined): boolean {
   const way = level.way
-  return way !== undefined && mind !== undefined && !mind.radioed && b.mapNight?.wrecksFound !== undefined && distance(b.player.at, way.airfield.radio) <= PLAYER.useRangeMetres
+  if (way === undefined || mind === undefined || mind.radioed || b.mapNight?.wrecksFound === undefined) return false
+  // lane/no-screen (R237): with its own hands, once its hand is out to it.
+  return b.hands === undefined ? distance(b.player.at, way.airfield.radio) <= PLAYER.useRangeMetres : usableOf(level, b)?.kind === 'radio'
 }

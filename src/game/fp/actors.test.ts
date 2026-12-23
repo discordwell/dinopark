@@ -17,6 +17,7 @@ import { SAVE, SCENE_HOLD } from '../../core/data/breach.ts'
 import { guardSceneOf } from '../../core/guardScene.ts'
 import { memberId } from '../../core/ids.ts'
 import { stunBeats } from '../../assets/looks/brochure/stun.ts'
+import type { HorrorLook } from '../horror/look.ts'
 import { createActors, fallen, farFlash, spoorStills, stanceOf } from './actors.ts'
 import { cellAt, penId } from '../../core/ids.ts'
 
@@ -40,6 +41,19 @@ function place(actors: ReturnType<typeof createActors>, e: EntityView): AssetIns
 }
 
 describe('the night animals', () => {
+  // home/one-night, 2026-12-22: a pair on its round was drawn in its day's body, blue and orange, under every lamp it walked by: a prowling
+  // animal's drawing ends before the look of horror was handed it, and only one that came at you wore its own.
+  it('hands the look every animal, whatever it is doing', () => {
+    const drawn: string[] = []
+    const look = { begin: () => {}, struck: () => true, person: () => {}, animal: (e: EntityView) => void drawn.push(e.key) } as unknown as HorrorLook
+    const actors = createActors([], look)
+    const does = ['walks', 'goes', 'listens', 'looks', 'sniffs', 'calls', 'eats', 'sleeps', 'guards', 'comes'] as const
+    actors.begin({ ...view([]), prowls: Object.fromEntries(does.map((d, i) => [`actor:${i}`, d])) }, 0)
+    does.forEach((_, i) => place(actors, animal(`actor:${i}`, 'animal.velociraptor', i * 2, 12, 0, 'walk')))
+    place(actors, animal('actor:20', 'animal.stegosaurus', -9, 14, 0, 'idle'))
+    expect(drawn.sort()).toEqual([...does.map((_, i) => `actor:${i}`), 'actor:20'].sort())
+  })
+
   it('reads each pair from its own head, so two neighbours cannot trade eyes', () => {
     const actors = createActors()
     // Two raptors side by side 10 m ahead (+Z), both facing you; only the right one has noticed you and warns.

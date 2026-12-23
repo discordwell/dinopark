@@ -83,7 +83,8 @@ export interface LineCardView {
   readonly build: { readonly priceM: number; readonly paid: boolean } | null
   /** What a click can still take back whole, $M, or null. */
   readonly backM: number | null
-  readonly sellM: number
+  /** What it brings sold; null while taking it back brings all of it. */
+  readonly sellM: number | null
   readonly cabinsMost: number
   readonly cabinM: number
   readonly kinds: readonly CabinKind[]
@@ -206,7 +207,7 @@ export function createLineCard(overlay: HTMLElement, on: LineCardHandlers): Line
           `<span>${esc(LINE_CARD.partCabins)}</span>${inks('cabins')}<span>${esc(LINE_CARD.partTowers)}</span>${inks('towers')}<span>${esc(LINE_CARD.partLamps)}</span>${inks('lamps')}` +
           row(LINE_CARD.tune, `<select data-set="tune">${LINE_TUNES.map((t) => `<option value="${t}" ${t === line.tune ? 'selected' : ''}>${esc(TUNE_NAME[t])}</option>`).join('')}</select>`) + '</div>' +
           (v.theme ? `<div class="do"><button data-action="theme" class="${v.theme.on ? 'on' : 'wanted'}">${esc(v.theme.label)}</button></div>` : '') +
-          `<div class="do">${v.backM !== null ? `<button data-action="back">${esc(LINE_CARD.back)} ${v.backM < 0 ? '−' : '+'}${money(Math.abs(v.backM))}</button>` : ''}<button data-action="sell" class="${sure ? 'sure' : ''}">${esc(sure ? LINE_CARD.sure : LINE_CARD.sell)} +${money(v.sellM)}</button></div>` +
+          `<div class="do">${v.backM !== null ? `<button data-action="back">${esc(LINE_CARD.back)} ${v.backM < 0 ? '−' : '+'}${money(Math.abs(v.backM))}</button>` : ''}${v.sellM === null ? '' : `<button data-action="sell" class="${sure ? 'sure' : ''}">${esc(sure ? LINE_CARD.sure : LINE_CARD.sell)} +${money(v.sellM)}</button>`}</div>` +
           `<div class="dim">${line.best > 0 ? esc(LINE_CARD.best(line.best)) + '.' : ''} ${v.carries ? esc(v.carries) + '.' : ''}</div>`
       }
       set(paper, stripSvg(r, v.says, v.riding) + nums + said + does + tower + onward + drag + settings)

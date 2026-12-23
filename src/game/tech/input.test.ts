@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { IDLE_INPUT } from '../../contract/breach.ts'
-import { createInput, firstPersonOf, LOOK_SPEED } from './input.ts'
+import { IDLE_INPUT, type BreachState } from '../../contract/breach.ts'
+import { breachInput, createInput, firstPersonOf, LOOK_SPEED } from './input.ts'
 
 const idle = { ...IDLE_INPUT, interact: false }
 
@@ -148,5 +148,44 @@ describe('the map key', () => {
     expect(input.take().mapInjected).toBeUndefined()
     input.act({ map: true })
     expect(input.take()).toMatchObject({ map: true, mapInjected: true })
+  })
+})
+
+describe('R233: C under the prowling night', () => {
+  const b = { prowl: [], map: null } as unknown as BreachState
+  const crouched = (input: ReturnType<typeof createInput>, night: BreachState = b): boolean => breachInput(night, input.take()).crouch
+  it('a tap keeps you down until the next tap, or a run; held, you are down as long as it is held', () => {
+    const input = createInput()
+    const tap = (): void => { input.press('KeyC', false); crouched(input); crouched(input); input.release('KeyC') }
+    tap()
+    expect(crouched(input)).toBe(true)
+    tap()
+    expect(crouched(input)).toBe(false)
+    tap()
+    input.press('ShiftLeft', false)
+    expect(crouched(input)).toBe(false)
+    input.release('ShiftLeft')
+    expect(crouched(input)).toBe(false)
+    input.press('KeyC', false)
+    for (let i = 0; i < 20; i++) expect(crouched(input)).toBe(true)
+    input.release('KeyC')
+    expect(crouched(input)).toBe(false)
+  })
+  // Found playing it (2026-12-22): crouched by a tap on the way to the ladder, E took you up to the lid and at once down again, every time.
+  it('a tap does not hold on a ladder or under a lid, where C means down again', () => {
+    const input = createInput()
+    input.press('KeyC', false); input.take(); input.release('KeyC')
+    expect(crouched(input)).toBe(true)
+    expect(crouched(input, { ...b, rooms: { zones: [], peek: { zone: 0, hatch: 0, since: 0 } } } as unknown as BreachState)).toBe(false)
+    input.press('KeyC', false)
+    expect(crouched(input, { ...b, rooms: { zones: [], peek: { zone: 0, hatch: 0, since: 0 } } } as unknown as BreachState)).toBe(true)
+  })
+  it('without the prowl a tap is what it always was', () => {
+    const input = createInput()
+    const today = { map: null } as unknown as BreachState
+    input.press('KeyC', false)
+    expect(crouched(input, today)).toBe(true)
+    input.release('KeyC')
+    expect(crouched(input, today)).toBe(false)
   })
 })

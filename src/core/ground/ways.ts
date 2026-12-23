@@ -1,0 +1,833 @@
+/**
+ * Unit `ground`. The walking net of the one night (`BreachLevel.heights`; docs/design/round-13/night-rules.md): a node every
+ * half metre for the ground and one more for every floor, stair, bridge and culvert over or under it, open where a body of
+ * each build fits (HEIGHTS.fits). The hunters walk it, their rounds are laid over it, the scripted players find their way by
+ * it and the tools ask it what can be reached. A person takes a step up and no more; a hunter takes a cut's edge in a bound,
+ * and comes up any but a pen's own wall, which holds what is in it.
+ */
+import type { Actor } from '../../contract/breach.ts'
+import type { BreachLevel } from '../../contract/level.ts'
+import type { LandCrossing, LandLevel } from '../../contract/land.ts'
+import { HEIGHTS } from '../data/ground.ts'
+import * as exact from '../geom/exactMath.ts'
+import { SITE } from '../data/scale.ts'
+import { collidersIn } from '../geom/colliders.ts'
+import { shapeBounds, signedDistance, type Collider } from '../geom/shapes.ts'
+import { distance, type Bounds, type Spot, type Vec2 } from '../geom/vec2.ts'
+import { crossingAt, isThick, onCrossing, sampleAt } from '../land/ground.ts'
+import { heightOn } from '../../level/built.ts'
+import { floorAt, inTheWay, isBore, isEdge, landed, roofAt, stopsAt, worldOf, type World } from './world.ts'
+import { moveCircle } from '../geom/move.ts'
+
+export type Fit = keyof typeof HEIGHTS.fits
+const FITS: readonly Fit[] = ['person', 'small', 'big']
+const BIT: Readonly<Record<Fit, number>> = { person: 1, small: 2, big: 4 }
+
+/** How a kind goes about: a dilophosaurus is too big for a door. */
+export const fitOf = (kind: Actor['kind']): Fit => (kind === 'dilophosaurus' ? 'big' : 'small')
+
+/** What the ground is, for the pace on it, a step's sound and which way one walks. */
+export type Footing = 'paving' | 'gravel' | 'earth' | 'planks' | 'grass' | 'mud' | 'water' | 'thicket'
+const FOOTING: readonly Footing[] = ['paving', 'gravel', 'earth', 'planks', 'grass', 'mud', 'water', 'thicket']
+/** From here on it is rough going: off the ways. */
+const ROUGH = 4
+
+export interface Net {
+  readonly origin: Vec2
+  readonly cols: number
+  readonly rows: number
+  /** Per node: its height, its cell, the next node of its cell (-1: none), and a bit for each build it is open to. The first cols x rows are the ground's own. */
+  readonly y: Float32Array
+  readonly cell: Int32Array
+  readonly next: Int32Array
+  readonly open: Uint8Array
+  /** Per cell: what its ground is (FOOTING), and the sunk pen whose wall is round it (its id + 1; 0: none). */
+  readonly footing: Uint8Array
+  readonly pen: Uint16Array
+  /** Which of those pens (by the same number) are shut for the night, 1 each: no hunter goes in or out of one, by a gate, a ramp or over its wall. */
+  readonly shut: Uint8Array
+  /** The nodes over a cell's own ground there are, 0 where a cell has none, so most cells are asked once. */
+  readonly nodes: number
+  readonly world: World
+  /** Which bounds between a node and one beside it have been looked at, and whether nothing stands over the edge (`leapClear`). */
+  readonly leaps: Map<number, boolean>
+}
+
+const memo = new WeakMap<World, Net>()
+
+export function netOf(level: BreachLevel): Net {
+  const w = worldOf(level)
+  let net = memo.get(w)
+  if (net === undefined) memo.set(w, (net = build(level, w)))
+  return net
+}
+
+const S = HEIGHTS.net
+
+function build(level: BreachLevel, w: World): Net {
+  const { min, max } = level.geometry.bounds
+  const cols = Math.ceil((max.x - min.x) / S)
+  const rows = Math.ceil((max.z - min.z) / S)
+  const cells = cols * rows
+  const at = (k: number): Vec2 => ({ x: min.x + ((k % cols) + 0.5) * S, z: min.z + (Math.floor(k / cols) + 0.5) * S })
+  const each = (b: Bounds, by: number, visit: (k: number) => void): void => {
+    const i0 = Math.max(0, Math.floor((b.min.x - by - min.x) / S))
+    const i1 = Math.min(cols - 1, Math.floor((b.max.x + by - min.x) / S))
+    const j0 = Math.max(0, Math.floor((b.min.z - by - min.z) / S))
+    const j1 = Math.min(rows - 1, Math.floor((b.max.z + by - min.z) / S))
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) visit(j * cols + i)
+  }
+  // ---- heights: the ground's own, then what lies over or under it
+  const ground = new Float32Array(cells)
+  if (w.land !== null) {
+    for (let k = 0; k < cells; k++) {
+      const p = at(k)
+      const s = sampleAt(w.land, p.x, p.z)
+      ground[k] = s.out < 0 ? s.floor : s.top
+    }
+  }
+  const extra: { y: number; k: number; pipe: LandCrossing | null }[] = []
+  for (const s of w.surfaces) each(s.box, 0, (k) => {
+    const p = at(k)
+    if (p.x < s.box.min.x || p.x > s.box.max.x || p.z < s.box.min.z || p.z > s.box.max.z) return
+    extra.push({ y: heightOn(s, p), k, pipe: null })
+  })
+  const crossed = (c: LandCrossing): Bounds => ({ min: { x: Math.min(c.a.x, c.b.x), z: Math.min(c.a.z, c.b.z) }, max: { x: Math.max(c.a.x, c.b.x), z: Math.max(c.a.z, c.b.z) } })
+  for (const c of w.land?.land.crossings ?? []) each(crossed(c), c.half, (k) => {
+    const p = at(k)
+    if (onCrossing(c, p.x, p.z) !== null) extra.push({ y: c.kind === 'deck' ? c.upper : c.lower, k, pipe: c.kind === 'pipe' ? c : null })
+  })
+  const nodes = cells + extra.length
+  const y = new Float32Array(nodes)
+  y.set(ground)
+  const cell = new Int32Array(nodes)
+  const next = new Int32Array(nodes).fill(-1)
+  for (let k = 0; k < cells; k++) cell[k] = k
+  extra.forEach((e, i) => {
+    const n = cells + i
+    y[n] = e.y
+    cell[n] = e.k
+    next[n] = next[e.k]!
+    next[e.k] = n
+  })
+
+  // ---- who fits: nothing solid in the way, and room overhead
+  const open = new Uint8Array(nodes).fill(7)
+  const tallest = Math.max(...FITS.map((f) => HEIGHTS.fits[f].radius))
+  // Which nodes are on a crossing, the bank under a bridge's end among them: there its own sides alone stand in the way, and no edge of the cut it crosses.
+  const onOne = new Map<number, string>()
+  const own = (n: number, k: number): string | null => {
+    if (w.land === null) return null
+    let id = onOne.get(n)
+    if (id === undefined) {
+      const c = crossingAt(w.land, at(k), y[n]!)?.crossing
+      onOne.set(n, (id = c === undefined ? '' : `${c.kind}:${c.id}:`))
+    }
+    return id === '' ? null : id
+  }
+  for (const c of w.set.colliders) {
+    if (!c.blocksMove) continue
+    const edge = isEdge(c)
+    const bore = isBore(c)
+    each(shapeBounds(c.shape), tallest, (k) => {
+      let gap = NaN
+      for (let n = k; n !== -1; n = next[n]!) {
+        if (open[n] === 0) continue
+        if (Number.isNaN(gap)) {
+          gap = signedDistance(c.shape, at(k)).distance
+          if (gap >= tallest) return
+        }
+        const mine = own(n, k)
+        if (bore ? mine === null || !c.id.startsWith(mine) : mine !== null && (edge || mine.startsWith('pipe:'))) continue
+        for (const f of FITS) {
+          if (edge ? f !== 'person' : c.lets === 'person' && f === 'person') continue
+          const body = HEIGHTS.fits[f]
+          if (gap < body.radius && (open[n]! & BIT[f]) !== 0 && (bore || inTheWay(c, y[n]!, body.tall))) open[n]! &= ~BIT[f]
+        }
+      }
+    })
+  }
+  // A step under another node of its cell is the same place to stand: the higher one is it; and what is low overhead stops the tall.
+  for (let k = 0; k < cells; k++) {
+    if (next[k] === -1) continue
+    const here: number[] = []
+    for (let n = k; n !== -1; n = next[n]!) here.push(n)
+    for (const n of here) {
+      if (here.some((m) => m !== n && y[m]! > y[n]! + 1e-6 && y[m]! <= y[n]! + HEIGHTS.step + 1e-6)) open[n] = 0
+      if (w.land === null) continue
+      const roof = roofAt(w.land, at(k), y[n]!)
+      for (const f of FITS) if (roof < y[n]! + HEIGHTS.fits[f].tall) open[n]! &= ~BIT[f]
+    }
+  }
+  return { origin: min, cols, rows, y, cell, next, open, ...footings(level, w, cols, rows, at, each), nodes, world: w, leaps: new Map() }
+}
+
+/** What each cell's ground is, and which sunk pen it lies in. */
+function footings(level: BreachLevel, w: World, cols: number, rows: number, at: (k: number) => Vec2, each: (b: Bounds, by: number, visit: (k: number) => void) => void): Pick<Net, 'footing' | 'pen' | 'shut'> {
+  const footing = new Uint8Array(cols * rows)
+  const pen = new Uint16Array(cols * rows)
+  const shut = new Uint8Array(1 + Math.max(0, ...level.animals.map((a) => (a.pen as number) + 1)))
+  for (const r of level.rooms ?? []) for (const h of r.hatches) if (h.fence === 'whole' && h.hold !== 'out') shut[(h.pen as number) + 1] = 1
+  const kind = (f: Footing): number => FOOTING.indexOf(f)
+  const m = level.cellWorldMetres
+  const paved: ReadonlySet<string> = new Set(['path', 'gate', 'station', 'strongpoint', 'bunker', 'glass'])
+  const land: LandLevel | undefined = level.land
+  const [paving, gravel, earth, grass, mud, water, thicket] = [kind('paving'), kind('gravel'), kind('earth'), kind('grass'), kind('mud'), kind('water'), kind('thicket')]
+  for (let k = 0; k < footing.length; k++) {
+    const p = at(k)
+    const cx = Math.floor(p.x / m)
+    const cz = Math.floor(p.z / m)
+    footing[k] = paved.has(level.grid[cz * SITE.width + cx] ?? 'open') ? paving : grass
+  }
+  if (land === undefined || w.land === null) return { footing, pen, shut }
+  const g = w.land
+  const homes = level.houses?.area ?? []
+  const inHomes = (p: Vec2): boolean => homes.some((b) => p.x >= b.min.x && p.x <= b.max.x && p.z >= b.min.z && p.z <= b.max.z)
+  each(land.bounds, 0, (k) => {
+    const p = at(k)
+    if (!inHomes(p)) footing[k] = sampleAt(g, p.x, p.z).out < 0 ? gravel : grass
+  })
+  for (const pit of land.pits) if (pit.pen !== undefined) each(pit.box, 0, (k) => {
+    const p = at(k)
+    const cut = sampleAt(g, p.x, p.z).out < 0
+    if (cut) footing[k] = mud
+    if (cut && pit.y < 0) pen[k] = (pit.pen as number) + 1
+  })
+  // The ways, the guests' last so a walk's paving is over a track that joins it.
+  const order = ['track', 'road', 'steps', 'drive', 'walk', 'stream'] as const
+  for (const of of order) for (const way of land.ways) {
+    if (way.kind !== of) continue
+    for (let i = 0; i + 1 < way.at.length; i++) {
+      const [ax, az, ay] = way.at[i]!
+      const [bx, bz, by] = way.at[i + 1]!
+      const [ux, uz] = [bx - ax, bz - az]
+      const l2 = Math.max(1e-9, ux * ux + uz * uz)
+      const reach = way.half + (of === 'stream' ? 0.6 : 0)
+      each({ min: { x: Math.min(ax, bx), z: Math.min(az, bz) }, max: { x: Math.max(ax, bx), z: Math.max(az, bz) } }, reach, (k) => {
+        const p = at(k)
+        const t = Math.max(0, Math.min(1, ((p.x - ax) * ux + (p.z - az) * uz) / l2))
+        const [ex, ez] = [p.x - ax - ux * t, p.z - az - uz * t]
+        if (ex * ex + ez * ez > reach * reach) return
+        const s = sampleAt(g, p.x, p.z)
+        const cut = s.out < 0
+        if (of === 'stream' ? Math.abs((cut ? s.floor : s.top) - (ay + (by - ay) * t)) >= 1 : of === 'walk' || of === 'drive' ? cut : of !== 'track' && !cut) return
+        footing[k] = of === 'walk' ? paving : of === 'track' ? earth : of === 'stream' ? water : gravel
+      })
+    }
+  }
+  for (const s of land.stands) if (isThick(s)) each({ min: { x: s.at.x - s.radius, z: s.at.z - s.radius }, max: { x: s.at.x + s.radius, z: s.at.z + s.radius } }, 0, (k) => {
+    if (distance(at(k), s.at) < s.radius) footing[k] = thicket
+  })
+  return { footing, pen, shut }
+}
+
+// ---------------------------------------------------------------- reading it
+
+export const nodeCentre = (net: Net, n: number): Spot => {
+  const k = net.cell[n]!
+  return { x: net.origin.x + ((k % net.cols) + 0.5) * S, z: net.origin.z + (Math.floor(k / net.cols) + 0.5) * S, y: net.y[n]! }
+}
+
+/** What the ground is under feet at height `feet` over `p`: planks on a floor or a bridge over it, mud in a culvert. */
+export function footingOf(level: BreachLevel, p: Vec2, feet: number): Footing {
+  const net = netOf(level)
+  const k = cellAt(net, p)
+  if (k < 0) return 'grass'
+  if (net.next[k] !== -1 && Math.abs(net.y[k]! - feet) > HEIGHTS.step) return feet > net.y[k]! ? 'planks' : 'mud'
+  return FOOTING[net.footing[k]!]!
+}
+
+/** Whether a step there rings (paving, gravel, planks), for its sound and how far it is heard. */
+export const rings = (f: Footing): boolean => f === 'paving' || f === 'gravel' || f === 'planks'
+
+function cellAt(net: Net, p: Vec2): number {
+  const i = Math.floor((p.x - net.origin.x) / S)
+  const j = Math.floor((p.z - net.origin.z) / S)
+  return i < 0 || j < 0 || i >= net.cols || j >= net.rows ? -1 : j * net.cols + i
+}
+
+/** The node of a cell open to `bit` (0: any, open or not) whose height is nearest `y`, within `step`; -1 for none. */
+function nodeIn(net: Net, k: number, y: number, bit: number, step: number = HEIGHTS.step): number {
+  let best = -1
+  for (let n = k; n !== -1; n = net.next[n]!) {
+    const off = Math.abs(net.y[n]! - y)
+    if ((bit !== 0 && (net.open[n]! & bit) === 0) || off > step + 1e-6) continue
+    if (best === -1 || off < Math.abs(net.y[best]! - y)) best = n
+  }
+  return best
+}
+
+/** The open node nearest a place, on its own floor or within `off` metres of it up or down; -1 for none within `reach` metres. */
+export function nodeNear(net: Net, fit: Fit, at: Spot, reach = 2, off = NEAR_FLOOR, ok: (n: number) => boolean = () => true): number {
+  const bit = BIT[fit]
+  const gi = Math.floor((at.x - net.origin.x) / S)
+  const gj = Math.floor((at.z - net.origin.z) / S)
+  const span = Math.ceil(reach / S)
+  let best = -1
+  let bestD = Infinity
+  for (let ring = 0; ring <= span && best === -1; ring++) {
+    for (let j = gj - ring; j <= gj + ring; j++) for (let i = gi - ring; i <= gi + ring; i++) {
+      if (Math.max(Math.abs(i - gi), Math.abs(j - gj)) !== ring || i < 0 || j < 0 || i >= net.cols || j >= net.rows) continue
+      const n = nodeIn(net, j * net.cols + i, at.y, bit, off)
+      if (n === -1) continue
+      const d = distance(nodeCentre(net, n), at)
+      if (d < bestD && ok(n)) [best, bestD] = [n, d]
+    }
+  }
+  return best
+}
+
+/** Whether nothing solid stands at height `y` along a short line, by `radius`: a rail, a fence; an edge is no such thing. */
+function openAlong(net: Net, g: Gait, a: Vec2, b: Vec2, y: number, radius: number): boolean {
+  const steps = Math.max(1, Math.ceil(distance(a, b) / (S / 2)))
+  const { tall } = HEIGHTS.fits[g.fit]
+  const stands = (c: Collider): boolean => !isEdge(c) && !isBore(c) && !(c.lets === 'person' && !g.bounds) && inTheWay(c, y, tall)
+  for (let i = 1; i <= steps; i++) {
+    const p = { x: a.x + ((b.x - a.x) * i) / steps, z: a.z + ((b.z - a.z) * i) / steps }
+    if (collidersIn(net.world.set, { min: { x: p.x - radius, z: p.z - radius }, max: { x: p.x + radius, z: p.z + radius } }, stands).some((c) => signedDistance(c.shape, p).distance < radius)) return false
+  }
+  return true
+}
+/** Whether a bound, or a drop, from a node to the one beside it goes through no floor between the two, and over nothing that stands on the edge: a bridge's planks, its rail, a fence. */
+function leapClear(net: Net, g: Gait, n: number, m: number): boolean {
+  const by = net.cell[m]! - net.cell[n]!
+  const row = Math.round(by / net.cols)
+  const key = (n * 9 + (row + 1) * 3 + by - row * net.cols + 1) * 5 + BIT[g.fit]
+  const known = net.leaps.get(key)
+  if (known !== undefined) return known
+  const [low, high] = [Math.min(net.y[n]!, net.y[m]!), Math.max(net.y[n]!, net.y[m]!)]
+  let clear = true
+  for (let q = net.cell[net.y[n]! > net.y[m]! ? m : n]!; q !== -1; q = net.next[q]!) if (net.y[q]! > low + HEIGHTS.step && net.y[q]! <= high + HEIGHTS.step && q !== n && q !== m) clear = false
+  clear &&= openAlong(net, g, nodeCentre(net, n), nodeCentre(net, m), high, Math.min(HEIGHTS.fits[g.fit].radius, 0.3))
+  net.leaps.set(key, clear)
+  return clear
+}
+/**
+ * The open node of a body's own cell: the floor it is on; or, of what takes an edge in a bound, the floor it comes to: it is in
+ * the air at an edge, or on the half of a cell that is not as high as its middle. -1 where it stands nearer something than it fits.
+ */
+function ownNode(net: Net, g: Gait, from: Spot): number {
+  const k = cellAt(net, from)
+  if (k === -1) return -1
+  const on = nodeIn(net, k, from.y, BIT[g.fit])
+  if (on !== -1 || !g.bounds || nodeIn(net, k, from.y, 0) !== -1) return on
+  const comes = nodeIn(net, k, from.y, BIT[g.fit], HEIGHTS.bound.most)
+  return comes !== -1 && openAlong(net, g, from, nodeCentre(net, comes), Math.max(from.y, net.y[comes]!), 0.05) ? comes : -1
+}
+/** The node a body that walks from `from` begins at: its own, or the nearest with nothing between. */
+function beginsAt(net: Net, g: Gait, from: Spot): number {
+  const own = ownNode(net, g, from)
+  if (own !== -1) return own
+  const clear = (n: number): boolean => openAlong(net, g, from, nodeCentre(net, n), Math.max(from.y, net.y[n]!), 0.05)
+  for (const [off, ok] of [[NEAR_FLOOR, clear], ...(g.bounds ? [[HEIGHTS.bound.most, clear] as const] : []), [NEAR_FLOOR, undefined]] as const) {
+    const n = nodeNear(net, g.fit, from, 3, off, ok)
+    if (n !== -1) return n
+  }
+  return -1
+}
+
+const AROUND = [[1, 0, 10], [-1, 0, 10], [0, 1, 10], [0, -1, 10], [1, 1, 14], [1, -1, 14], [-1, 1, 14], [-1, -1, 14]] as const
+
+/** How a body goes: its build, whether it takes an edge in a bound, whether a person may drop off one, whether it keeps to the ways. */
+export interface Gait {
+  readonly fit: Fit
+  readonly bounds: boolean
+  readonly drops?: boolean
+  readonly ways?: boolean
+}
+/** A place asked for by a height a little off its floor's is still that floor. */
+const NEAR_FLOOR = 2 * HEIGHTS.step + 0.3
+
+export const HUNTER = (kind: Actor['kind'], ways = false): Gait => ({ fit: fitOf(kind), bounds: true, ...(ways ? { ways } : {}) })
+export const PERSON: Gait = { fit: 'person', bounds: false }
+
+/** The node one step on from `n` in cell `m`, or -1: within a step of it; else, a hunter's bound or a person's drop between one ground and the other. */
+function stepTo(net: Net, g: Gait, n: number, m: number): number {
+  const bit = BIT[g.fit]
+  const [a, b] = [net.pen[net.cell[n]!]!, net.pen[m]!]
+  // A zoo's wall holds what is in it, and what is kept in it keeps others out.
+  if (a !== b && g.fit !== 'person' && (net.shut[a] === 1 || net.shut[b] === 1)) return -1
+  const found = nodeIn(net, m, net.y[n]!, bit)
+  const near = found !== -1 && g.fit === 'person' && g.ways === true && Math.abs(net.y[found]! - net.y[n]!) > HEIGHTS.netStep ? -1 : found
+  if (near !== -1 || (!g.bounds && g.drops !== true)) return near
+  const cells = net.cols * net.rows
+  if ((net.open[m]! & bit) === 0) return -1
+  const rise = net.y[m]! - net.y[n]!
+  if (!g.bounds) return rise < 0 && leapClear(net, g, n, m) ? m : -1
+  if (n >= cells || Math.abs(rise) > HEIGHTS.bound.most) return -1
+  // Up out of a pen, or into it from the wall's foot outside: its wall holds.
+  if (rise > 0 && a !== 0 && b !== a) return -1
+  return leapClear(net, g, n, m) ? m : -1
+}
+
+/** Every node a step from `n`, with its cost: ten a cell straight, fourteen across a corner that is open both ways. */
+function around(net: Net, g: Gait, n: number, visit: (m: number, cost: number) => void): void {
+  const k = net.cell[n]!
+  const i = k % net.cols
+  const j = (k - i) / net.cols
+  for (const [di, dj, cost] of AROUND) {
+    if (i + di < 0 || j + dj < 0 || i + di >= net.cols || j + dj >= net.rows) continue
+    const c = k + di + dj * net.cols
+    const m = stepTo(net, g, n, c)
+    if (m === -1) continue
+    if (cost === 14 && (stepTo(net, g, n, k + di) === -1 || stepTo(net, g, n, k + dj * net.cols) === -1)) continue
+    const rise = Math.abs(net.y[m]! - net.y[n]!)
+    visit(m, (g.ways === true && m < net.cols * net.rows && net.footing[c]! >= ROUGH ? cost * HEIGHTS.rough : cost) + (rise > HEIGHTS.step ? 40 + rise * 20 : 0))
+  }
+}
+
+/**
+ * Whether a body walks straight from one place to another: open nodes under it all the way, each a step from the last. Every
+ * cell the line crosses is asked, however little of it: what is straight from here is straight from every place on the line, so
+ * nothing that walks by it turns back halfway.
+ */
+export function walksStraight(net: Net, g: Gait, from: Spot, to: Spot): boolean {
+  const [x0, z0, dx, dz] = [(from.x - net.origin.x) / S, (from.z - net.origin.z) / S, (to.x - from.x) / S, (to.z - from.z) / S]
+  let [i, j] = [Math.floor(x0), Math.floor(z0)]
+  const [il, jl] = [Math.floor(x0 + dx), Math.floor(z0 + dz)]
+  if (Math.min(i, j, il, jl) < 0 || Math.max(i, il) >= net.cols || Math.max(j, jl) >= net.rows) return false
+  let node = ownNode(net, g, from)
+  if (node !== -1 && !isOn(net, node, from)) return false
+  const [si, sj] = [dx > 0 ? 1 : -1, dz > 0 ? 1 : -1]
+  // How far along the line, 0 to 1, it next goes into another column, and another row; and what a whole cell is of it.
+  let tx = dx === 0 ? Infinity : ((dx > 0 ? i + 1 : i) - x0) / dx
+  let tz = dz === 0 ? Infinity : ((dz > 0 ? j + 1 : j) - z0) / dz
+  while (node !== -1 && (i !== il || j !== jl)) {
+    if ((tx <= tz && i !== il) || j === jl) {
+      i += si
+      tx += Math.abs(1 / dx)
+    } else {
+      j += sj
+      tz += Math.abs(1 / dz)
+    }
+    node = stepTo(net, g, node, j * net.cols + i)
+  }
+  // There, and not on the floor over it or under it.
+  return node !== -1 && Math.abs(net.y[node]! - to.y) <= NEAR_FLOOR
+}
+
+// ---------------------------------------------------------------- the way between two places
+
+/** The search's own ground, one for every net: stamped, never cleared. */
+interface Scratch {
+  stamp: Int32Array
+  done: Int32Array
+  cost: Float64Array
+  from: Int32Array
+  turn: number
+  heap: Float64Array
+  what: Int32Array
+}
+let scratch: Scratch | null = null
+function scratchFor(n: number): Scratch {
+  if (scratch === null || scratch.stamp.length < n) scratch = { stamp: new Int32Array(n), done: new Int32Array(n), cost: new Float64Array(n), from: new Int32Array(n), turn: 0, heap: new Float64Array(4096), what: new Int32Array(4096) }
+  scratch.turn++
+  return scratch
+}
+
+/** How many nodes an animal's search looks at before it takes the nearest it has found. */
+const MOST = 24000
+
+interface Found {
+  /** The nodes from start to goal, or to the nearest place to it that can be walked to. */
+  readonly nodes: readonly number[]
+  readonly there: boolean
+  readonly cost: number
+}
+
+/** The cheapest way over the net from one node to another; where there is none, to the node found nearest it in plan. */
+function search(net: Net, g: Gait, start: number, goal: number, most: number): Found {
+  const s = scratchFor(net.nodes)
+  const turn = s.turn
+  const to = nodeCentre(net, goal)
+  const straight = (n: number): number => {
+    const p = nodeCentre(net, n)
+    const [dx, dz] = [Math.abs(p.x - to.x) / S, Math.abs(p.z - to.z) / S]
+    return 10 * Math.max(dx, dz) + 4 * Math.min(dx, dz)
+  }
+  let size = 0
+  const push = (n: number, key: number): void => {
+    if (size === s.heap.length) {
+      const heap = new Float64Array(size * 2)
+      heap.set(s.heap)
+      const what = new Int32Array(size * 2)
+      what.set(s.what)
+      s.heap = heap
+      s.what = what
+    }
+    let c = size++
+    while (c > 0) {
+      const p = (c - 1) >> 1
+      if (s.heap[p]! <= key) break
+      s.heap[c] = s.heap[p]!
+      s.what[c] = s.what[p]!
+      c = p
+    }
+    s.heap[c] = key
+    s.what[c] = n
+  }
+  const pop = (): number => {
+    const top = s.what[0]!
+    const key = s.heap[--size]!
+    const n = s.what[size]!
+    let c = 0
+    while (2 * c + 1 < size) {
+      let l = 2 * c + 1
+      if (l + 1 < size && s.heap[l + 1]! < s.heap[l]!) l++
+      if (key <= s.heap[l]!) break
+      s.heap[c] = s.heap[l]!
+      s.what[c] = s.what[l]!
+      c = l
+    }
+    s.heap[c] = key
+    s.what[c] = n
+    return top
+  }
+  s.stamp[start] = turn
+  s.cost[start] = 0
+  s.from[start] = -1
+  push(start, straight(start))
+  let near = start
+  let nearBy = straight(start)
+  let looked = 0
+  while (size > 0) {
+    const n = pop()
+    if (s.done[n] === turn) continue
+    s.done[n] = turn
+    if (n === goal) {
+      near = goal
+      break
+    }
+    if (++looked > most) break
+    const left = straight(n)
+    if (left < nearBy) [near, nearBy] = [n, left]
+    around(net, g, n, (m, c) => {
+      if (s.done[m] === turn) return
+      const cost = s.cost[n]! + c
+      if (s.stamp[m] === turn && cost >= s.cost[m]!) return
+      s.stamp[m] = turn
+      s.cost[m] = cost
+      s.from[m] = n
+      push(m, cost + straight(m))
+    })
+  }
+  const nodes: number[] = []
+  for (let n = near; n !== -1; n = s.from[n]!) nodes.push(n)
+  return { nodes: nodes.reverse(), there: near === goal, cost: s.cost[near]! }
+}
+
+export interface Way {
+  /** Places a body walks straight between, the first where it stands, the last where it was asked to go (or as near as it gets). */
+  readonly at: readonly Spot[]
+  readonly there: boolean
+  readonly metres: number
+}
+
+/** Whether a body in a node's cell stands on its floor, and is not still on or beside the end of a bridge it leaps from. */
+function isOn(net: Net, n: number, at: Spot): boolean {
+  const { land } = net.world
+  return Math.abs(net.y[n]! - at.y) <= HEIGHTS.step || land === null || [[0, 0], [S, 0], [-S, 0], [0, S], [0, -S]].every(([x, z]) => crossingAt(land, { x: at.x + x!, z: at.z + z! }, at.y)?.over !== true)
+}
+
+/** Down a way that was found, the farthest node from `k` on that a body at `here` walks straight to. Kept to the ways, a leg is no longer than it takes to stay on them. */
+function legFrom(net: Net, g: Gait, here: Spot, nodes: readonly number[], k: number): number {
+  let far = k + 1
+  // Brushing against something it stands in no cell of its way, and at an edge it is not on its floor yet: there first.
+  if (k === 0 && (cellAt(net, here) !== net.cell[nodes[0]!] || !isOn(net, nodes[0]!, here)) && !walksStraight(net, g, here, nodeCentre(net, nodes[1]!))) return 0
+  for (let step = 24; step >= 1; step = Math.floor(step / 2)) {
+    while (far + step < nodes.length && (g.ways !== true || far + step - k <= 14) && walksStraight(net, g, here, nodeCentre(net, nodes[far + step]!))) far += step
+  }
+  return far
+}
+
+/** The way a body walks from one place to another. Null where neither stands on the net. */
+export function wayBetween(level: BreachLevel, g: Gait, from: Spot, to: Spot, most = Infinity): Way | null {
+  const net = netOf(level)
+  if (g.ways !== true && walksStraight(net, g, from, to)) return { at: [from, to], there: true, metres: distance(from, to) }
+  const start = beginsAt(net, g, from)
+  const goal = nodeNear(net, g.fit, to, 6)
+  if (start === -1 || goal === -1) return null
+  const found = search(net, g, start, goal, most)
+  const out: Spot[] = [from]
+  for (let k = 0; k < found.nodes.length - 1; ) {
+    k = legFrom(net, g, out[out.length - 1]!, found.nodes, k)
+    out.push(nodeCentre(net, found.nodes[k]!))
+  }
+  if (found.there) {
+    const before = out[out.length - 2]
+    if (before !== undefined && walksStraight(net, g, before, to)) out[out.length - 1] = to
+    else if (distance(out[out.length - 1]!, to) > 1e-6 && walksStraight(net, g, out[out.length - 1]!, to)) out.push(to)
+  }
+  return { at: out, there: found.there, metres: out.reduce((t, p, i) => (i === 0 ? 0 : t + distance(out[i - 1]!, p)), 0) }
+}
+
+/** The last ways found, by the nodes they lead from and to and nothing else, so what is kept never shows (a night saved and gone on with is the same night). */
+const found = new WeakMap<Net, Map<string, Found>>()
+
+/** Where an animal at `from` walks to next on its way to `to`: the place itself where it walks straight to it. */
+export function aimFor(level: BreachLevel, g: Gait, from: Spot, to: Spot): Spot {
+  const net = netOf(level)
+  if (walksStraight(net, g, from, to)) return to
+  const start = beginsAt(net, g, from)
+  const goal = nodeNear(net, g.fit, to, 6)
+  if (start === -1 || goal === -1) return to
+  let kept = found.get(net)
+  if (kept === undefined) found.set(net, (kept = new Map()))
+  const key = `${g.fit}${g.bounds ? 'b' : ''}${g.ways === true ? 'w' : ''}:${start}:${goal}`
+  let way = kept.get(key)
+  if (way === undefined) {
+    way = search(net, g, start, goal, MOST)
+    if (kept.size > 400) kept.clear()
+    kept.set(key, way)
+  }
+  return way.nodes.length < 2 ? nodeCentre(net, start) : nodeCentre(net, way.nodes[legFrom(net, g, from, way.nodes, 0)]!)
+}
+
+/** One tick of an animal's walk of `metres` toward `to`: where it is and which way it goes; null where it stands there already. `facing`: the way it went a tick ago, which it keeps in the air. */
+export function stepToward(level: BreachLevel, g: Gait, from: Spot, to: Spot, metres: number, dt: number, facing: number): { readonly at: Vec2; readonly feet: number; readonly aim: Spot } | null {
+  if (distance(from, to) <= 1e-6 && Math.abs(from.y - to.y) <= HEIGHTS.step) return null
+  const w = worldOf(level)
+  // Off an edge it goes on the way it leapt until it lands: thinking again in the air it hung there, half in each of two ways.
+  const leaps = g.bounds && Math.abs(floorAt(w, from, from.y) - from.y) > 0.6
+  const aim = leaps ? { x: from.x - exact.sin(facing), z: from.z - exact.cos(facing), y: to.y } : aimFor(level, g, from, to)
+  const left = distance(from, aim)
+  if (left <= 1e-6) return { at: from, feet: landed(w, from, from.y, dt), aim: to }
+  const by = Math.min(metres, left) / left
+  const delta = { x: (aim.x - from.x) * by, z: (aim.z - from.z) * by }
+  const { position } = moveCircle(w.set, from, delta, HEIGHTS.moves, stopsAt(w, from, from.y, HEIGHTS.fits[g.fit].tall, g.bounds))
+  return { at: position, feet: landed(w, position, from.y, dt), aim }
+}
+
+// ---------------------------------------------------------------- everything within reach
+
+/** Every node a body gets to from a place, 1 each. `doors`: pairs of places one is taken between (the keepers' gates). */
+export function reached(level: BreachLevel, g: Gait, from: Spot, doors: readonly (readonly [Spot, Spot])[] = []): Uint8Array {
+  const net = netOf(level)
+  const seen = new Uint8Array(net.nodes)
+  const start = beginsAt(net, g, from)
+  if (start === -1) return seen
+  seen[start] = 1
+  const queue = [start]
+  const add = (m: number): void => {
+    if (seen[m] === 1) return
+    seen[m] = 1
+    queue.push(m)
+  }
+  const step = (n: number, k: number): void => {
+    const m = stepTo(net, g, n, k)
+    if (m !== -1) add(m)
+  }
+  const through = new Map<number, number>()
+  for (const [a, b] of doors) {
+    const [x, y] = [nodeNear(net, g.fit, a, 2), nodeNear(net, g.fit, b, 2)]
+    if (x === -1 || y === -1) continue
+    through.set(x, y)
+    through.set(y, x)
+  }
+  for (let head = 0; head < queue.length; head++) {
+    // Straight steps are enough: a corner is only crossed where both ways round it are open.
+    const n = queue[head]!
+    const k = net.cell[n]!
+    const i = k % net.cols
+    if (i > 0) step(n, k - 1)
+    if (i < net.cols - 1) step(n, k + 1)
+    if (k >= net.cols) step(n, k - net.cols)
+    if (k < net.cols * (net.rows - 1)) step(n, k + net.cols)
+    const m = through.get(n)
+    if (m !== undefined) add(m)
+  }
+  return seen
+}
+
+/**
+ * Every node a body gets to one of `goals` from, 1 each: `reached` the other way round. With it a place one drops into and does not
+ * get out of is found (src/core/testing/landReach.ts). `doors`: pairs of nodes one is taken between (the keepers' gates).
+ */
+export function leadsBack(level: BreachLevel, g: Gait, goals: readonly Spot[], doors: readonly (readonly [Spot, Spot])[] = []): Uint8Array {
+  const net = netOf(level)
+  const seen = new Uint8Array(net.nodes)
+  const queue: number[] = []
+  const add = (n: number): void => {
+    if (n === -1 || seen[n] === 1) return
+    seen[n] = 1
+    queue.push(n)
+  }
+  for (const p of goals) add(nodeNear(net, g.fit, p, 3))
+  const through = new Map<number, number[]>()
+  for (const [a, b] of doors) {
+    const [x, y] = [nodeNear(net, g.fit, a, 2), nodeNear(net, g.fit, b, 2)]
+    if (x === -1 || y === -1) continue
+    through.set(x, [...(through.get(x) ?? []), y])
+    through.set(y, [...(through.get(y) ?? []), x])
+  }
+  for (let head = 0; head < queue.length; head++) {
+    const m = queue[head]!
+    const k = net.cell[m]!
+    const i = k % net.cols
+    const j = (k - i) / net.cols
+    for (const [di, dj] of AROUND) {
+      if (di !== 0 && dj !== 0) continue
+      if (i + di < 0 || j + dj < 0 || i + di >= net.cols || j + dj >= net.rows) continue
+      for (let n = k + di + dj * net.cols; n !== -1; n = net.next[n]!) if (seen[n] === 0 && (net.open[n]! & BIT[g.fit]) !== 0 && stepTo(net, g, n, k) === m) add(n)
+    }
+    for (const n of through.get(m) ?? []) add(n)
+  }
+  return seen
+}
+
+/** Whether `at` is among what `reached` found: a node of it within `metres` on its own floor. */
+export function isReached(level: BreachLevel, seen: Uint8Array, at: Spot, metres = 1): boolean {
+  const net = netOf(level)
+  const span = Math.ceil(metres / S)
+  const gi = Math.floor((at.x - net.origin.x) / S)
+  const gj = Math.floor((at.z - net.origin.z) / S)
+  for (let j = Math.max(0, gj - span); j <= Math.min(net.rows - 1, gj + span); j++) for (let i = Math.max(0, gi - span); i <= Math.min(net.cols - 1, gi + span); i++) {
+    for (let n = j * net.cols + i; n !== -1; n = net.next[n]!) if (seen[n] === 1 && Math.abs(net.y[n]! - at.y) <= 2 * HEIGHTS.step) return true
+  }
+  return false
+}
+
+/** The open place nearest `p` within `metres`, on the floor nearest `p.y`; null when there is none. `among`: only what `reached` found. */
+export function openNear(level: BreachLevel, fit: Fit, p: Spot, metres: number, among?: Uint8Array): Spot | null {
+  const net = netOf(level)
+  const span = Math.ceil(metres / S)
+  const gi = Math.floor((p.x - net.origin.x) / S)
+  const gj = Math.floor((p.z - net.origin.z) / S)
+  let best: Spot | null = null
+  let bestD = Infinity
+  for (let ring = 0; ring <= span; ring++) {
+    if ((ring - 1) * S > bestD) break
+    for (let j = gj - ring; j <= gj + ring; j++) for (let i = gi - ring; i <= gi + ring; i++) {
+      if (Math.max(Math.abs(i - gi), Math.abs(j - gj)) !== ring || i < 0 || j < 0 || i >= net.cols || j >= net.rows) continue
+      for (let n = j * net.cols + i; n !== -1; n = net.next[n]!) {
+        if ((net.open[n]! & BIT[fit]) === 0 || (among !== undefined && among[n] !== 1)) continue
+        const c = nodeCentre(net, n)
+        const d = distance(c, p) + 1.5 * Math.max(0, Math.abs(c.y - p.y) - HEIGHTS.step)
+        if (d < bestD && distance(c, p) <= metres) [best, bestD] = [c, d]
+      }
+    }
+  }
+  return best
+}
+
+// ---------------------------------------------------------------- a field to one place, for whoever asks the way there again and again
+
+/** The walking cost to one place, settled outward only as far as it has been asked. */
+interface Field {
+  readonly goal: number
+  readonly g: Gait
+  readonly cost: Float32Array
+  readonly settled: Uint8Array
+  heap: Float64Array
+  what: Int32Array
+  size: number
+}
+const fields = new WeakMap<Net, Field[]>()
+const FIELDS_KEPT = 20
+
+function fieldTo(net: Net, g: Gait, goal: number): Field {
+  let kept = fields.get(net)
+  if (kept === undefined) fields.set(net, (kept = []))
+  const at = kept.findIndex((f) => f.goal === goal && f.g.fit === g.fit && f.g.ways === g.ways)
+  if (at >= 0) {
+    const [f] = kept.splice(at, 1)
+    kept.push(f!)
+    return f!
+  }
+  const old = kept.length >= FIELDS_KEPT ? kept.shift() : undefined
+  const f: Field = old === undefined
+    ? { goal, g, cost: new Float32Array(net.nodes).fill(Infinity), settled: new Uint8Array(net.nodes), heap: new Float64Array(4096), what: new Int32Array(4096), size: 0 }
+    : { ...old, goal, g, size: 0 }
+  if (old !== undefined) {
+    f.cost.fill(Infinity)
+    f.settled.fill(0)
+  }
+  f.cost[goal] = 0
+  pushTo(f, goal, 0)
+  kept.push(f)
+  return f
+}
+
+function pushTo(f: Field, n: number, key: number): void {
+  if (f.size === f.heap.length) {
+    const heap = new Float64Array(f.size * 2)
+    heap.set(f.heap)
+    const what = new Int32Array(f.size * 2)
+    what.set(f.what)
+    f.heap = heap
+    f.what = what
+  }
+  let c = f.size++
+  while (c > 0) {
+    const p = (c - 1) >> 1
+    if (f.heap[p]! <= key) break
+    f.heap[c] = f.heap[p]!
+    f.what[c] = f.what[p]!
+    c = p
+  }
+  f.heap[c] = key
+  f.what[c] = n
+}
+
+function popFrom(f: Field): number {
+  const top = f.what[0]!
+  const key = f.heap[--f.size]!
+  const n = f.what[f.size]!
+  let c = 0
+  while (2 * c + 1 < f.size) {
+    let l = 2 * c + 1
+    if (l + 1 < f.size && f.heap[l + 1]! < f.heap[l]!) l++
+    if (key <= f.heap[l]!) break
+    f.heap[c] = f.heap[l]!
+    f.what[c] = f.what[l]!
+    c = l
+  }
+  f.heap[c] = key
+  f.what[c] = n
+  return top
+}
+
+function settle(net: Net, f: Field, node: number): boolean {
+  while (f.settled[node] === 0) {
+    if (f.size === 0) return false
+    const n = popFrom(f)
+    if (f.settled[n] === 1) continue
+    f.settled[n] = 1
+    around(net, f.g, n, (m, c) => {
+      const cost = f.cost[n]! + c
+      if (cost < f.cost[m]!) {
+        f.cost[m] = cost
+        pushTo(f, m, cost)
+      }
+    })
+  }
+  return true
+}
+
+/** The metres a person walks from one place to another by the ways, Infinity where there is none; and the next place on it to walk straight to. */
+export function onwardTo(level: BreachLevel, from: Spot, to: Spot, ahead = 16): { readonly metres: number; readonly aim: Spot } | null {
+  const net = netOf(level)
+  const g: Gait = { ...PERSON, ways: true }
+  const start = beginsAt(net, g, from)
+  const goal = nodeNear(net, g.fit, to, 6)
+  if (start === -1 || goal === -1) return null
+  const f = fieldTo(net, g, goal)
+  if (!settle(net, f, start)) return null
+  let n = start
+  let far = -1
+  for (let k = 0; k < ahead && n !== goal; k++) {
+    let best = n
+    around(net, g, n, (m) => {
+      if (f.settled[m] === 1 && f.cost[m]! < f.cost[best]!) best = m
+    })
+    if (best === n) break
+    n = best
+    // The farthest it walks straight to, whatever lies off its line before that: stopped at the first that was not, it turned back and forth across one spot.
+    if (far === -1 || walksStraight(net, g, from, nodeCentre(net, n))) far = n
+  }
+  const aim = far === -1 ? to : far === goal && walksStraight(net, g, from, to) ? to : nodeCentre(net, far)
+  return { metres: (f.cost[start]! / 10) * S, aim }
+}
+
+/** Feet put down on the net's floor nearest a height. */
+export const onFloor = (level: BreachLevel, p: Vec2, near: number): Spot => ({ x: p.x, z: p.z, y: floorAt(worldOf(level), p, near) })

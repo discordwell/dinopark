@@ -209,7 +209,7 @@ export const BIG_ONE_NIGHT = {
    * As control comes back it is walking off from its bite: this many metres from the door, on the opening's line or the
    * nearest to it that is open that far (`turnsDegrees` off it), its back to you; it minds you only within `sightMetres`.
    */
-  leaves: { metres: 32, turnsDegrees: [0, 20, -20, 40, -40, 60, -60, 80, -80], sightMetres: 6 },
+  leaves: { metres: 32, turnsDegrees: [0, 20, -20, 40, -40, 60, -60, 80, -80], sightMetres: 6, /** Where the post's yard is walled (an area's heart), it is this far off at most, beyond the wall. */ beyondMetres: 90 },
   /**
    * About: it keeps this far from you, past the far shapes' reach (FAR_SHAPES.toMetres, 110), until a sensor is done, then
    * nearer; when you come within `tooNear` or leave it `behind` more than that, it walks to another place that far off, by
