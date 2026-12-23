@@ -4,20 +4,23 @@
  * the pages are breedUi.ts. One page is open at a time, and none opens by itself.
  */
 import type { SpeciesId } from '../../contract/park.ts'
-import { HATCHERY, NURSERY, type HeartId } from '../../core/data/areas.ts'
+import { HATCHERY, LAB, NURSERY, type HeartId } from '../../core/data/areas.ts'
 import { FB_SPECIES } from '../../core/data/frontBack.ts'
-import { COPIES, DRAWN, TRAITS, ofItsKind, withCopies, type Copy, type Genes, type Pair, type Trait } from '../../core/data/genes.ts'
-import type { AreaAct } from '../../core/areas/acts.ts'
-import { ownedOf, type Owned } from '../../core/areas/bred.ts'
+import { COPIES, DRAWN, TRAITS, ofItsKind, shown, withCopies, type Copy, type Genes, type Pair, type Trait } from '../../core/data/genes.ts'
+import type { Asked } from '../../core/data/breeding.ts'
+import { sentM, type AreaAct } from '../../core/areas/acts.ts'
+import { breedOf, breedToName, generationOf, kinOf, ownedOf, type Owned } from '../../core/areas/bred.ts'
 import { nextStep, towards } from '../../core/areas/goal.ts'
 import { mayPair } from '../../core/areas/hatchery.ts'
+import { hasLab, isBorrowed, mayNudge, twinM, writeM, written } from '../../core/areas/laboratory.ts'
+import { isWhom, mayGo } from '../../core/areas/orders.ts'
 import { readIsle, type AreaReading } from '../../core/areas/reading.ts'
-import { areaOf, type Happened, type Isle, type Want } from '../../core/areas/state.ts'
+import { areaOf, type Happened, type Isle, type Jar, type Want } from '../../core/areas/state.ts'
 import { penById } from '../../core/frontback/park.ts'
 import { esc, money } from '../builder/panels.ts'
 import { SAY_BROOD } from './broodWords.ts'
-import { SAY_BREED, calledBy, lookSays, rowsOf } from './breedWords.ts'
-import { BREED_CSS, bornHtml, clicked, lampHtml, matchHtml, nearHtml, pairsNow, stripHtml, tinned, wantHtml } from './breedUi.ts'
+import { COPY_NAME, ORDER_FROM, SAY_BREED, SAY_BREEDS, SAY_LAB, SAY_ORDER, calledBy, copySays, lookSays, rowsOf } from './breedWords.ts'
+import { BREED_CSS, bookHtml, bornHtml, clicked, familyHtml, labHtml, lampHtml, matchHtml, nearHtml, ordersHtml, pairsNow, stripHtml, tinned, wantHtml, type Tab } from './breedUi.ts'
 import type { Portraits } from './portrait.ts'
 
 /** The nurse speaks for every nursery, wherever it stands. */
@@ -32,8 +35,12 @@ export interface BreedHost {
   readonly sound: (name: 'ui.click' | 'ui.card' | 'ui.refuse' | 'island.coin' | 'island.young' | 'ui.pick' | 'verdict.met', volume?: number) => void
   readonly float: (area: HeartId, text: string, good: boolean) => void
   readonly portraits: Portraits
+  /** The view goes to an animal of his, wherever it is. */
+  readonly find: (at: Owned['at']) => void
 }
-type Page = { readonly kind: 'lamp'; readonly area: HeartId; readonly clutch: number } | { readonly kind: 'want' } | { readonly kind: 'match'; readonly area: HeartId; readonly a: number; readonly b: number }
+/** What a breed shows, as a record to be drawn or named by. */
+const genesOfShown = (shows: readonly Asked[]): Genes => Object.fromEntries(shows.map(([t, c]) => [t, [c, c]])) as unknown as Genes
+type Page = { readonly kind: 'lamp'; readonly area: HeartId; readonly clutch: number } | { readonly kind: 'book'; readonly tab: Tab } | { readonly kind: 'match'; readonly area: HeartId; readonly a: number; readonly b: number }
 
 export interface BreedGame {
   /** One of the island's events: true when it was breeding's to tell. */
@@ -59,6 +66,8 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
   overlay.append(style, sheet, strip)
   /** `wantSaid`: he has been asked what he would make, once. */
   let page: Page | null = null, draft: Want | null = null, why: string | null = null, wantSaid = false
+  /** On the board, who was pressed once to be sent; in the laboratory, the jar and the egg in hand; the name being typed for a breed. */
+  let sure: string | null = null, jar: Asked | null = null, egg: { readonly area: HeartId; readonly clutch: number; readonly egg: number } | null = null, naming = ''
   const { isle } = on, bred = () => isle().bred
   /** Traits named to him: those met, and those of the animal he wants. */
   const met = (): readonly Trait[] => { const { met: m, want } = bred(); return want ? TRAITS.filter((t) => m.includes(t) || want.genes[t] !== undefined) : m }
@@ -83,7 +92,8 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
   const open = (p: Page | null): void => {
     page = p
     why = null
-    if (p?.kind === 'want') { draft = bred().want ?? draft ?? blank(); named = !!bred().want }
+    sure = null
+    if (p?.kind === 'book' && p.tab === 'want') { draft = bred().want ?? draft ?? blank(); named = !!bred().want }
     if (p) on.sound('ui.card', 0.7)
   }
   /** `named`: he has typed a name of his own; until then what is drawn is called by what one sees first. */
@@ -118,7 +128,47 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
         break
       }
       case 'why': why = why === d.v ? null : d.v!; break
-      case 'want': open({ kind: 'want' }); break
+      case 'want': open({ kind: 'book', tab: 'want' }); break
+      case 'page': open({ kind: 'book', tab: d.v as Tab }); break
+      case 'send': {
+        const key = `${d.order}:${d.at}`, from = JSON.parse(d.at!) as Owned['at'], who = ownedOf(isle(), HATCHERY.growDays).find((o) => JSON.stringify(o.at) === d.at)
+        // An animal goes for good: a second press.
+        if (sure !== key) { sure = key; on.sound('ui.click'); break }
+        sure = null
+        if (who && on.act({ do: 'send', order: Number(d.order), from })) { on.sound('island.coin'); on.say(null, SAY_ORDER.sent(who.name), 6); tellJars() }
+        break
+      }
+      case 'wantThis': {
+        // What somebody asks for is a thing to breed: the page opens with it drawn.
+        const o = bred().orders.find((x) => x.key === Number(d.order))
+        if (!o) break
+        const kinds = kindsHere(), species = kinds.find((k) => isWhom(o.whom, k) && o.wants.every((w) => ofItsKind(k, w[0]).includes(w[1]) || w[0] === 'coat')) ?? kinds.find((k) => isWhom(o.whom, k)) ?? blank().species
+        const genes = Object.fromEntries(o.wants.map(([t, c]) => [t, [c, c]])) as unknown as Genes
+        page = { kind: 'book', tab: 'want' }
+        draft = { species, genes, name: calledBy(genes) }
+        named = false
+        on.sound('ui.card', 0.7)
+        break
+      }
+      case 'jar': jar = jar?.[1] === d.v ? null : [d.t as Trait, d.v as Copy]; on.sound('ui.click'); break
+      case 'labEgg': egg = { area: d.area as HeartId, clutch: Number(d.clutch), egg: Number(d.egg) }; on.sound('ui.click'); break
+      case 'write': {
+        if (!jar || !egg || !on.act({ do: 'write', ...egg, what: jar })) break
+        on.sound('ui.pick')
+        const e = areaOf(isle(), egg.area)?.brood?.clutches.find((c) => c.key === egg!.clutch), x = e?.eggs[egg.egg]
+        if (e && x?.extra) on.say(NURSE, SAY_LAB.extra(shown(x.genes, x.extra).map((v) => copySays(e.species, v.copy, v.n)).join(' and ')), 9)
+        jar = null
+        egg = null
+        break
+      }
+      case 'nudge': if (page?.kind === 'match' && on.act({ do: 'nudge', area: page.area, a: page.a, b: page.b, what: [d.t as Trait, d.v as Copy] })) on.sound('ui.pick'); break
+      case 'twin': { const area = on.active(), p = penById(areaOf(isle(), area)!.site, Number(d.id)); if (p && on.act({ do: 'twin', area, pen: p.id })) { on.sound('ui.pick'); on.say(NURSE, SAY_LAB.twin(p.name, LAB.twinDays), 7) } break }
+      case 'fly': { const at = JSON.parse(d.at!) as Owned['at']; open(null); on.find(at); break }
+      case 'nameBreed': {
+        const b = breedToName(isle(), HATCHERY.growDays)
+        if (b && on.act({ do: 'breed', species: b.species, shows: b.shows, name: naming || calledBy(genesOfShown(b.shows)) })) { on.sound('verdict.met'); on.say(NURSE, SAY_BREEDS.named(bred().breeds.at(-1)!.name), 8); naming = '' }
+        break
+      }
       case 'idea': if (draft) { redraw(idea(draft.species)); on.sound('ui.click') } break
       case 'kind': if (draft) { draft = { ...draft, species: d.v as SpeciesId }; on.sound('ui.click') } break
       case 'copy': if (draft) { redraw(clicked(draft.genes, d.t as Trait, d.v as Copy)); on.sound('ui.click') } break
@@ -136,7 +186,7 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
     if (t && !(t instanceof HTMLButtonElement && t.disabled) && !(t instanceof HTMLInputElement)) clickOn(t)
   }
   overlay.addEventListener('click', onClick)
-  sheet.addEventListener('input', (e) => { if (e.target instanceof HTMLInputElement && draft) { named = true; draft = { ...draft, name: e.target.value } } })
+  sheet.addEventListener('input', (e) => { if (e.target instanceof HTMLInputElement && e.target.dataset.b === 'breedName') naming = e.target.value.trim(); else if (e.target instanceof HTMLInputElement && draft) { named = true; draft = { ...draft, name: e.target.value } } })
   sheet.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter' && e.target instanceof HTMLInputElement) e.target.blur(); if (e.key === 'Escape') open(null) })
   for (const kind of ['pointerdown', 'wheel'] as const) for (const el of [sheet, strip]) el.addEventListener(kind, (e) => e.stopPropagation())
 
@@ -152,6 +202,38 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
     el.innerHTML = html
     el.scrollTop = top
   }
+  const labOf = (area: HeartId, a: Owned, b: Owned): Parameters<typeof matchHtml>[7] => {
+    if (!hasLab(isle()) || a.at.kind !== 'pen' || b.at.kind !== 'pen') return null
+    const ids = [a.at.pen, b.at.pen], c = areaOf(isle(), area)?.brood?.courting.find((x) => ids.includes(x.a) && ids.includes(x.b))
+    return { nudge: c?.nudge ?? null, may: mayNudge(a.genes, b.genes, met()), priceM: LAB.nudgeM, affordable: isle().cashM >= LAB.nudgeM }
+  }
+  const board = () => bred().orders.map((o) => ({ o, who: mayGo(isle(), o).map((w) => ({ who: w.who, share: w.share, paysM: sentM(o, w.who, w.share) })).sort((x, y) => y.share - x.share || y.paysM - x.paysM) }))
+  const ordersPage = (): string => ordersHtml(board(), sure)
+  const eggsNow = () => isle().areas.flatMap((a) => (a.brood?.clutches ?? []).flatMap((clutch) => clutch.eggs.map((_, i) => ({ area: a.id, clutch, egg: i }))))
+  const labPage = (names: readonly Trait[]): string => {
+    const eggs = eggsNow(), at = egg && eggs.find((e) => e.area === egg!.area && e.clutch.key === egg!.clutch && e.egg === egg!.egg && !e.clutch.eggs[e.egg]!.wrote), g = at?.clutch.eggs[at.egg]?.genes
+    const to = jar && g ? written(g, jar) : null
+    return labHtml({
+      has: hasLab(isle()), jars: bred().jars, jar, eggs, on: at ?? null,
+      after: at && jar && to && to !== g ? { genes: to, priceM: writeM(at.clutch.species, jar), days: at.clutch.needs + LAB.writeDays, affordable: isle().cashM >= writeM(at.clutch.species, jar), borrowed: isBorrowed(at.clutch.species, jar) } : null,
+    }, names, picture)
+  }
+  const familyPage = (): string => {
+    const i = isle(), own = ownedOf(i, HATCHERY.growDays), here = new Map(own.map((o) => [o.who, o])), { kin } = bred()
+    // Those raised here with their parents' line, and nobody who has no part in it.
+    const shows = new Set<number>()
+    const take = (who: number): void => { if (shows.has(who)) return; shows.add(who); for (const p of kinOf(bred(), who)?.of ?? []) take(p) }
+    for (const k of kin) if (k.of) take(k.who)
+    const b = breedToName(i, HATCHERY.growDays)
+    if (b && !naming) naming = calledBy(genesOfShown(b.shows))
+    return familyHtml(kin.filter((k) => shows.has(k.who)).slice(-42).map((k) => ({ k, row: generationOf(bred(), k.who), now: here.get(k.who) })), b ? { names: b.who.map((o) => o.name), says: SAY_BREEDS.ready(b.who.map((o) => o.name)) } : null,
+      bred().breeds.map((breed) => ({ breed, n: own.filter((o) => breedOf(bred(), o.species, o.genes)?.name === breed.name).length })), naming, picture)
+  }
+  /** Which pages there are: each from the time there is something on it. */
+  const tabs = (): readonly { tab: Tab; n: number }[] => {
+    const { orders, lastOrder, jars } = bred()
+    return [{ tab: 'want', n: 0 }, ...(lastOrder > 0 ? [{ tab: 'orders' as const, n: orders.filter((o) => mayGo(isle(), o).length > 0).length }] : []), ...(jars.length ? [{ tab: 'lab' as const, n: 0 }] : []), ...(wantOpen() ? [{ tab: 'family' as const, n: breedToName(isle(), HATCHERY.growDays) ? 1 : 0 }] : [])]
+  }
   const pageHtml = (): readonly [string, string] | null => {
     if (!page) return null
     const { want } = bred(), names = met()
@@ -159,17 +241,32 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
       const { clutch } = page, c = areaOf(isle(), page.area)?.brood?.clutches.find((x) => x.key === clutch)
       return c ? ['breed lampcard', lampHtml(c, names, want, picture)] : null
     }
-    if (page.kind === 'want') {
+    if (page.kind === 'book' && page.tab !== 'want') return ['breed book', bookHtml(page.tab, tabs(), page.tab === 'orders' ? ordersPage() : page.tab === 'lab' ? labPage(names) : familyPage())]
+    if (page.kind === 'book') {
       if (!draft) return null
       const kinds = kindsHere(), pinned = !!want && JSON.stringify(want) === JSON.stringify(draft)
       const step = Object.keys(draft.genes).length ? nextStep(isle(), pinned ? want! : draft) : null
-      return ['breed wantpage', wantHtml(draft, names, picture, pinned, step, kinds.includes(draft.species) ? kinds : [...kinds, draft.species], why, false)]
+      return ['breed book', bookHtml('want', tabs(), wantHtml(draft, names, picture, pinned, step, kinds.includes(draft.species) ? kinds : [...kinds, draft.species], why, bred().jars.length > 0))]
     }
     const a = penOwned(page.area, page.a), b = penOwned(page.area, page.b), now = readingOf(page.area)?.brood
     if (!a || !b || !now) return null
     const mate = pairsNow(now, page.a)
-    return ['breed match', matchHtml(a, b, inSight(page.area, page.a).map((o) => ({ o, now: o.at.kind === 'pen' && o.at.pen === mate })), names, want, picture, mate === page.b)]
+    return ['breed match', matchHtml(a, b, inSight(page.area, page.a).map((o) => ({ o, now: o.at.kind === 'pen' && o.at.pen === mate })), names, want, picture, mate === page.b, labOf(page.area, a, b))]
   }
+
+  const twinButton = (area: HeartId, pen: number): string => {
+    const p = penById(areaOf(isle(), area)!.site, pen)!, m = twinM(p.species)
+    return `<button class="wide" data-b="twin" data-id="${pen}" ${isle().cashM >= m ? '' : 'disabled'} title="${esc(SAY_LAB.twin(p.name, LAB.twinDays))}">A twin of it ${money(m)}</button>`
+  }
+  /** The first jar opens the laboratory's door, and she says where that is; the rest are quietly put with it. */
+  const tellJar = (j: Jar): void => {
+    const what = COPY_NAME[j.copy]
+    if (j.of === null) { on.say(NURSE, SAY_LAB.jarSent(what), 9); return }
+    const kin = bred().kin.findLast((k) => k.name === j.of), shows = kin ? copySays(kin.species, j.copy, 2) : what
+    if (bred().jars[0] === j || bred().jars.length === 1) on.say(NURSE, hasLab(isle()) ? SAY_LAB.jarHere(j.of, shows) : SAY_LAB.jarFar(j.of, shows), 13)
+  }
+  let jarsSeen = bred().jars.length
+  const tellJars = (): void => { for (const j of bred().jars.slice(jarsSeen)) if (j.of === null) tellJar(j); jarsSeen = bred().jars.length }
 
   return {
     tell(h) {
@@ -196,6 +293,13 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
         }
         case 'grown': on.float(h.area, `${h.name} is grown`, true); on.once('grown', NURSE, SAY_BROOD.grown(h.name), 9); return true
         case 'got': { const g = bred().got.at(-1); on.sound('verdict.met'); on.say(NURSE, SAY_BREED.got(h.name, g?.want.name ?? h.name), 12); draft = null; return true }
+        case 'jar': tellJar(h.jar); return true
+        case 'order': {
+          const o = bred().orders.find((x) => x.key === h.key)
+          if (o && h.key === 1) on.say(null, SAY_ORDER.first(ORDER_FROM[o.id]!.from), 11)
+          on.sound('ui.card', 0.6)
+          return true
+        }
         default: return false
       }
     },
@@ -208,13 +312,13 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
       const { want } = bred(), shows = !quiet && (want !== null || (wantOpen() && !whole))
       strip.hidden = !shows
       if (!shows) return
-      strip.dataset.b = 'want'
-      set(strip, 'breed wantstrip', want ? stripHtml(want, nextStep(isle(), want), met(), picture) : '<div class="tx"><b>The animal I want</b>Draw it, and the nurse says who to put with whom.</div>')
+            set(strip, 'breed wantstrip', stripHtml(want, want && nextStep(isle(), want), met(), picture, tabs().filter((t) => t.tab !== 'want')))
       strip.style.right = '8px'
       strip.style.top = `${Math.round(right + 10)}px`
     },
     born: (species, genes) => bornHtml(species, genes, met(), bred().want, why),
-    mates: (area, pen) => (bred().clutches > 0 && inSight(area, pen).length ? `<button class="wide" data-b="match" data-id="${pen}">Beside its mate<small>What may come of them</small></button>` : ''),
+    mates: (area, pen) => (bred().clutches > 0 && inSight(area, pen).length ? `<button class="wide" data-b="match" data-id="${pen}">Beside its mate<small>What may come of them</small></button>` : '') +
+      (hasLab(isle()) && areaOf(isle(), area)?.brood ? twinButton(area, pen) : ''),
     forSale(species, genes) {
       const rows = rowsOf(species, genes, met()), n = nearHtml(towards(bred().want, species, genes))
       return rows.length ? `<small class="dim">${esc(rows.map((r) => r.text).join(', '))} ${n}</small>` : ''

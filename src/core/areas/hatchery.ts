@@ -9,12 +9,14 @@
 import type { SpeciesId } from '../../contract/park.ts'
 import { EGGS, HATCHERY, HEART, MEETS, NURSERY, PEN, type HeartId } from '../data/areas.ts'
 import { isMixed } from '../data/coatMix.ts'
-import { COPIES, bornCoat, childOf, copiesOf, lacksOf, ofItsKind, shown, statsOf, withCopies, type Copy, type Genes, type Trait } from '../data/genes.ts'
+import { CLUTCH, COPIES, bornCoat, childOf, copiesOf, lacksOf, ofItsKind, shown, statsOf, withCopies, type Copy, type Genes, type Trait } from '../data/genes.ts'
 import { FB_SPECIES, NAME_MAX, NOVELTY } from '../data/frontBack.ts'
 import type { ParkReading } from '../frontback/rules.ts'
 import { sideOf, squareCells, type FbPen } from '../frontback/park.ts'
 import { createRng, type Rng } from '../rng.ts'
+import type { Asked } from '../data/breeding.ts'
 import { enrolled } from './bred.ts'
+import { nudged, samples, withJars } from './laboratory.ts'
 import { screens, sees } from './sight.ts'
 import { freeName, groundOf, nurseryCells, pieceCells } from './site.ts'
 import type { Area, Bred, Brood, Clutch, Egg, Happened, Want, Young } from './state.ts'
@@ -68,6 +70,9 @@ export interface BroodReading {
   /** Guests a day who come for the young. */
   readonly wanted: number
 }
+
+/** The part of a day each step moves a brood on by. */
+export const STEP = 1 / HATCHERY.hours.length
 
 /** What houses a brood: the hatchery's three long houses, hall and yard, or one nursery. */
 export type Housing = Readonly<Pick<typeof HATCHERY | typeof NURSERY, 'nests' | 'lamps' | 'room'>>
@@ -130,10 +135,11 @@ export function readBrood(area: Area, site: ParkReading): BroodReading | null {
   let taken = 0
   const pairRows = pairs.map((ids): PairReading => {
     const [a, b] = ids, p = at.get(a)!, q = at.get(b)!
-    const why = parentOf.get(a)!.hunter !== null || parentOf.get(b)!.hunter !== null ? 'hunter' as const
-      : !p.kept || !q.kept ? 'hungry' as const : taken >= holds.nests ? 'nests' as const : brood.clutches.length >= holds.lamps ? 'lamps' as const : null
-    if (why === null) taken++
     const days = brood.courting.find((c) => c.a === a && c.b === b)?.days ?? HATCHERY.soonDays
+    // They wait for a lamp only once they are ready to lay.
+    const why = parentOf.get(a)!.hunter !== null || parentOf.get(b)!.hunter !== null ? 'hunter' as const
+      : !p.kept || !q.kept ? 'hungry' as const : taken >= holds.nests ? 'nests' as const : days + STEP >= HATCHERY.seasonDays && brood.clutches.length >= holds.lamps ? 'lamps' as const : null
+    if (why === null) taken++
     const [s, t] = [p, q].map((x) => statsOf(x.pen.species, x.pen.genes, isHunter(x.pen.species))) as [ReturnType<typeof statsOf>, ReturnType<typeof statsOf>]
     return { pens: ids, species: p.pen.species, lays: why === null, why, inDays: HATCHERY.seasonDays - days, eggs: Math.max(s.eggs, t.eggs), keep: Math.max(s.keep, t.keep) }
   })
@@ -170,24 +176,27 @@ const shows = (eggs: readonly Genes[], t: Trait): boolean => eggs.some((g) => sh
 /**
  * What a pair's clutch holds: a child of the two in each shell. The island's first clutch differs in size alone, so that the
  * first choice has a difference anybody sees; the next has a marking in it; and each after that shows one trait nobody has
- * named yet, if any is left (11 section 7: one new thing at a time). Past that a clutch has now and then a copy of its own.
+ * named yet, if any is left (11 section 7: one new thing at a time). And any egg has now and then a copy of its own kind's
+ * that neither parent has.
  */
-export function clutchOf(species: SpeciesId, a: Genes, b: Genes, n: number, bred: Bred, rng: Rng): { readonly eggs: readonly Genes[]; readonly met: Trait | null } {
+export function clutchOf(species: SpeciesId, a: Genes, b: Genes, n: number, bred: Bred, rng: Rng, nudge?: Asked): { readonly eggs: readonly Genes[]; readonly met: Trait | null } {
   const next = MEETS.find((t) => !bred.met.includes(t)) ?? null
   if (bred.clutches === 0) {
     const one = childOf(a, b, rng), sizes = [COPIES.size[0], null, COPIES.size[1]] as const, turn = rng.int(3)
     return { eggs: Array.from({ length: n }, (_, i) => withCopies(one, 'size', [sizes[(i + turn) % 3]!, null])), met: next }
   }
-  let eggs = Array.from({ length: n }, () => childOf(a, b, rng))
+  let eggs = Array.from({ length: n }, () => { const g = childOf(a, b, rng); return nudge ? nudged(g, a, b, nudge) : g })
   const put = (t: Trait): void => { const i = rng.int(n), copy = naturally(species, t, rng); eggs = eggs.map((g, k) => (k === i ? given(g, t, copy) : g)) }
-  if (next) { if (!shows(eggs, next)) put(next) } else if (rng.next() < EGGS.luck) { const t = MEETS[rng.int(MEETS.length)]!; put(t) }
+  eggs = eggs.map((g) => { if (rng.next() >= EGGS.luck) return g; const t = MEETS[rng.int(MEETS.length)]!; return given(g, t, naturally(species, t, rng)) })
+  if (next && !shows(eggs, next)) put(next)
   return { eggs, met: next }
 }
 
 /** The eggs the nurse keeps when nobody has chosen: those nearest to what is wanted, of its kind; else those that show the most. */
 export function nurseKeeps(clutch: Clutch, want: Want | null): readonly number[] {
   const wanted = want && want.species === clutch.species ? want : null
-  const worth = (e: Egg): number => (wanted ? -100 * lacksOf(wanted.genes, e.genes) : 0) + (Object.keys(e.genes) as Trait[]).reduce((n, t) => n + shown(e.genes, t).reduce((m, s) => m + s.n, 0), 0)
+  // What was paid for in the laboratory is never sent away.
+  const worth = (e: Egg): number => (e.wrote ? 1000 : 0) + (wanted ? -100 * lacksOf(wanted.genes, e.genes) : 0) + (Object.keys(e.genes) as Trait[]).reduce((n, t) => n + shown(e.genes, t).reduce((m, s) => m + s.n, 0), 0)
   const left = clutch.eggs.map((e, i) => ({ i, w: worth(e) })).filter((x) => !clutch.kept.includes(x.i)).sort((x, y) => y.w - x.w || x.i - y.i)
   return [...clutch.kept, ...left.slice(0, clutch.keep - clutch.kept.length).map((x) => x.i)]
 }
@@ -197,8 +206,6 @@ export function settledWith(clutch: Clutch, kept: readonly number[]): { readonly
   return { clutch: { ...clutch, eggs, kept: eggs.map((_, i) => i), settled: true }, paidM: (clutch.eggs.length - eggs.length) * eggPriceM(clutch.species) }
 }
 
-/** The part of a day each step moves a brood on by. */
-export const STEP = 1 / HATCHERY.hours.length
 /** What a step of one area's brood reads and changes of the whole island. */
 export interface Tally { bred: Bred; readonly seed: number; readonly day: number; readonly worn: Set<string>; paidM: number; readonly happened: Happened[] }
 /** One step of a brood's life. `worn` holds every name on the island, and takes the names given here. */
@@ -210,16 +217,23 @@ export function broodStep(area: Area, read: BroodReading, tally: Tally): Area {
   const courting = read.pairs.map((p) => {
     const [a, b] = p.pens, first = tally.bred.clutches === 0 ? HATCHERY.seasonDays - HATCHERY.soonDays - EGGS.firstDays : 0
     const days = HATCHERY.seasonDays - p.inDays + (p.lays ? STEP : 0)
-    if (days + first < HATCHERY.seasonDays) return { a, b, days }
+    const paid = was.courting.find((c) => c.a === a && c.b === b)?.nudge
+    if (days + first < HATCHERY.seasonDays) return { a, b, days, ...(paid ? { nudge: paid } : {}) }
     const key = next++, one = pen(a), other = pen(b)
-    const { eggs, met } = clutchOf(p.species, one.genes ?? {}, other.genes ?? {}, p.eggs, tally.bred, createRng(seed).fork(`clutch:${id}:${key}`))
-    laid.push({ key, species: p.species, parents: [one.name, other.name], of: [one.who ?? 0, other.who ?? 0], eggs: eggs.map((genes) => ({ genes })), keep: p.keep, kept: [], settled: false, days: 0, needs: HATCHERY.hatchDays })
+    // The island's first is three to choose one from, whatever its parents' throats.
+    const usual = tally.bred.clutches === 0 ? CLUTCH : p
+    const { eggs, met } = clutchOf(p.species, one.genes ?? {}, other.genes ?? {}, usual.eggs, tally.bred, createRng(seed).fork(`clutch:${id}:${key}`), paid)
+    laid.push({ key, species: p.species, parents: [one.name, other.name], of: [one.who ?? 0, other.who ?? 0], eggs: eggs.map((genes) => ({ genes })), keep: usual.keep, kept: [], settled: false, days: 0, needs: HATCHERY.hatchDays })
     tally.bred = { ...tally.bred, clutches: tally.bred.clutches + 1, met: met ? [...tally.bred.met, met] : tally.bred.met }
     happened.push({ kind: 'laid', area: id, key, species: p.species, parents: [one.name, other.name], ...(met ? { met } : {}) })
     return { a, b, days: 0 }
   })
   const young: Young[] = was.young.map((y) => {
-    if (y.days < HATCHERY.growDays && y.days + STEP >= HATCHERY.growDays) happened.push({ kind: 'grown', area: id, key: y.key, name: y.name, species: y.species })
+    if (y.days < HATCHERY.growDays && y.days + STEP >= HATCHERY.growDays) {
+      happened.push({ kind: 'grown', area: id, key: y.key, name: y.name, species: y.species })
+      // Raised here and shown fully: a sample for the drawer (R293).
+      tally.bred = withJars(tally.bred, samples(tally.bred, y.genes, y.name), happened)
+    }
     return { ...y, days: y.days + STEP }
   })
   for (const c of was.clutches) {

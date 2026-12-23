@@ -15,7 +15,7 @@ import type { Turn } from '../frontback/park.ts'
 import type { HunterKind, PreyKind } from './island.ts'
 // The hatchery's own numbers are the island's rules too: a save carries their stamp with the rest (save.ts).
 export { HATCHERY } from './hatchery.ts'
-export { EGGS, MARKET, MEETS, NURSERY } from './breeding.ts'
+export { BOARD, BREED, EGGS, LAB, MARKET, MEETS, NURSERY, ORDERS_MORE, ORDERS_ONE } from './breeding.ts'
 export { CLUTCH, TRAIT_DOES } from './genes.ts'
 
 /** Names for the island's animals once the zoo's thirty are worn (frontBack.ts ANIMAL_NAMES): five areas and a hatchery want more of them than a zoo does. */
