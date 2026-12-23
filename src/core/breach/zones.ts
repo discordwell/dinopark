@@ -328,7 +328,7 @@ function keptIn(sq: Bounds, hatch: Vec2, gate: Vec2, pack: PackId | null, hold: 
 /** The same in a stall of an area's heart: round inside its walls, lying where its straw is. */
 function keptInStall(s: HeartStall, pack: PackId | null): PenKept {
   const W = pack === null ? PEN_WAYS.large : PEN_WAYS.pair
-  const { min, max } = shrink(s.box, HEART_ZONE.insetMetres)
+  const { min, max } = shrink(s.walks ?? s.box, HEART_ZONE.insetMetres)
   const ring = [min, { x: max.x, z: min.z }, max, { x: min.x, z: max.z }]
   return { pack, ring, roundSeconds: ringLength(ring) / W.pace + ring.length * W.stopSeconds, at: s.bed }
 }

@@ -75,10 +75,13 @@ export function landOf(level: BreachLevel, park: ParkState): LandLevel | null {
   const furniture = furnish(site, tiles, dug, [...lines, ...streams, ...drains.ways], crossings, solids, zones)
   const runs = [...drains.runs, ...runsOf(site, dug, [...lines, ...streams, ...drains.ways], crossings, zones, furniture, solids)]
   const { min, max } = site.bounds
+  // What a heart digs in its own ground (`HousesLevel.pits`), beside the rule's own cuts.
+  const own = level.houses?.pits ?? []
   const bare: LandLevel = {
     bounds: site.bounds, sheet: site.bounds,
     rim: [min, { x: max.x, z: min.z }, max, { x: min.x, z: max.z }],
-    pits: dug.pits, ways: lain, crossings, clearings: [...site.spots, ...furniture.clearings], pads: site.pads, level: dug.level, ramps: dug.ramps, mounds: furniture.mounds,
+    pits: [...dug.pits, ...own.map((p, i) => ({ id: `heart:${i}`, box: p.box, y: p.y, round: p.round }))], ways: lain, crossings, clearings: [...site.spots, ...furniture.clearings], pads: site.pads, level: dug.level, mounds: furniture.mounds,
+    ramps: [...dug.ramps, ...own.flatMap((p, i) => (p.slopes ?? []).map((q, k) => ({ id: `heart:${i}:${k}`, pit: `heart:${i}`, head: [q.head.x, q.head.z, 0] as const, foot: [q.foot.x, q.foot.z, p.y] as const, half: q.half, ...(q.fallen === undefined ? {} : { fallen: q.fallen }) })))],
     stands: [...furniture.marks, ...furniture.beds], runs, things: furniture.things, lamps: furniture.lamps, zones, haha: dug.haha,
     stops: [
       ...crossings.filter((c) => c.kind === 'deck').map((c) => ({ at: { x: (c.a.x + c.b.x) / 2, z: (c.a.z + c.b.z) / 2 }, why: 'bridge' as const })),

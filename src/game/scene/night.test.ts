@@ -2,7 +2,7 @@
 import { describe, expect, test } from 'vitest'
 import type { EntityView } from '../../contract/view.ts'
 import { HAND_LAMP } from '../../core/data/look.ts'
-import { handLamps } from './night.ts'
+import { handLamps, underGround } from './night.ts'
 import { handLampPrint } from './marks.ts'
 
 const station = (clip: EntityView['clip'], facing: number, clipTime: number): EntityView =>
@@ -35,5 +35,16 @@ describe('hand-lamp', () => {
     expect(value(HAND_LAMP.nearFrom - 1)).toBe(0)
     expect(value((HAND_LAMP.nearFrom + HAND_LAMP.nearFull) / 2)).toBeGreaterThan(0)
     expect(value((HAND_LAMP.nearFrom + HAND_LAMP.nearFull) / 2)).toBeLessThan(value(HAND_LAMP.nearFull + 1))
+  })
+})
+
+describe('a light under the ground', () => {
+  test('is one with a metre of ground over it: a lamp on a sunk floor burns in the open, a keeper room\'s under it does not', () => {
+    const gorge = (x: number): number => (x < 100 ? -5.4 : 0)
+    expect(underGround([50, -2.5, 0], gorge)).toBe(false)
+    expect(underGround([150, -3, 0], gorge)).toBe(true)
+    expect(underGround([50, -8.4, 0], gorge)).toBe(true)
+    // A flare thrown down into a sunk pen lay lit and lit nothing.
+    expect(underGround([20, -2.9, 0], () => -3)).toBe(false)
   })
 })

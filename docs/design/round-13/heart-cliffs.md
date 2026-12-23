@@ -124,8 +124,8 @@ For whoever makes hearts into places one sneaks through. What the day hands over
 | `lookout` | 2 by 2 cells | 15 m deck | four legs to stand between, a stair at its back, a deck that sees all and is seen |
 | `net` | the cells it covers | 52 m at the masts | its shape is the masts'; the names of those who lived in it |
 
-Today's nights take them as solid blocks (the gorge with a rail round its lip and the dark inside), and cut on every seed
-tried (three seeds, thirty months, plain and map: `tools/areas/nights.ts`). The net is told and not drawn.
+On the one night they are places one goes through since 2026-12-23: [heart-houses.md](heart-houses.md) says what each is and what of the
+following is not made. The older nights take them as solid blocks (the gorge with a rail round its lip and the dark inside).
 
 **What this area is at night.** The one place that was roofed. By day the player paid, square by square, for ground where
 nothing could get out; at night the net is torn, and what he hung is what he sneaks under.

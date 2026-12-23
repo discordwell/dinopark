@@ -52,8 +52,9 @@ function stood(s: ParkStand, night: PieceNight, m: number): Heart {
     houses: night.houses.map((h) => ({ key: `${s.key}:${h.key}`, plan: h.plan, at: at(h.at), turn: ((h.turn + f.turn) % 4) as House['turn'] })),
     rounds: (night.rounds ?? []).slice(0, own ? undefined : 1).map((r) => ({ ...r, stops: r.stops.map((p) => ({ ...p, at: { ...at(p.at), y: p.at.y }, looks: p.looks.map((l) => l + turnOf(f)) })) })),
     feeds: own ? (night.feeds ?? []).map((p) => ({ ...at(p), y: p.y })) : [],
-    stalls: own ? (night.stalls ?? []).map((x) => ({ ...x, key: `${s.key}:${x.key}`, box: box(x.box), gate: at(x.gate), out: step(x.out), hatch: at(x.hatch), bed: at(x.bed) })) : [],
+    stalls: own ? (night.stalls ?? []).map((x) => ({ ...x, key: `${s.key}:${x.key}`, box: box(x.box), ...(x.walks === undefined ? {} : { walks: box(x.walks) }), gate: at(x.gate), out: step(x.out), hatch: at(x.hatch), bed: at(x.bed) })) : [],
     cartridges: own ? (night.cartridges ?? []).map((c) => ({ ...c, at: at(c.at) })) : [],
+    pits: (night.pits ?? []).map((p) => ({ ...p, box: box(p.box), ...(p.slopes === undefined ? {} : { slopes: p.slopes.map((q) => ({ ...q, head: at(q.head), foot: at(q.foot) })) }) })),
     ...(own && night.mast !== undefined ? { mast: at(night.mast) } : {}),
   }
 }
@@ -66,9 +67,10 @@ function heartOfPieces(stands: readonly ParkStand[], m: number): Heart | null {
   })
   if (parts.length === 0) return null
   const mast = parts.find((p) => p.mast !== undefined)?.mast
+  const pits = parts.flatMap((p) => p.pits ?? [])
   return {
     pens: {}, gates: {}, area: parts.flatMap((p) => p.area), doors: parts.flatMap((p) => p.doors), houses: parts.flatMap((p) => p.houses),
-    rounds: parts.flatMap((p) => p.rounds), feeds: parts.flatMap((p) => p.feeds), stalls: parts.flatMap((p) => p.stalls ?? []), cartridges: parts.flatMap((p) => p.cartridges ?? []), ...(mast === undefined ? {} : { mast }),
+    rounds: parts.flatMap((p) => p.rounds), feeds: parts.flatMap((p) => p.feeds), stalls: parts.flatMap((p) => p.stalls ?? []), cartridges: parts.flatMap((p) => p.cartridges ?? []), ...(pits.length === 0 ? {} : { pits }), ...(mast === undefined ? {} : { mast }),
   }
 }
 
@@ -83,7 +85,7 @@ export function heartOf(level: BreachLevel, park: Pick<ParkState, 'stands'>): He
 }
 
 /** What the level says of it. */
-export const housesOf = ({ area, doors, houses, rounds, feeds, gates, mast, stalls, cartridges }: Heart): HousesLevel => ({ area, doors, houses, rounds, feeds, gates, ...(cartridges === undefined ? {} : { cartridges }), ...(mast === undefined ? {} : { mast }), ...(stalls === undefined ? {} : { stalls }) })
+export const housesOf = ({ area, doors, houses, rounds, feeds, gates, mast, stalls, cartridges, pits }: Heart): HousesLevel => ({ area, doors, houses, rounds, feeds, gates, ...(cartridges === undefined ? {} : { cartridges }), ...(pits === undefined ? {} : { pits }), ...(mast === undefined ? {} : { mast }), ...(stalls === undefined ? {} : { stalls }) })
 
 /** The middle of a collider. */
 function middleOf(c: Collider): Vec2 {

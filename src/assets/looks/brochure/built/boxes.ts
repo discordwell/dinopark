@@ -2,6 +2,7 @@
 import type { Part } from '../../../../contract/houses.ts'
 import { gold, ink, paper, random, tile, type Cut } from '../ink.ts'
 import { heartBlock } from './hearts.ts'
+import { ledgeBlock, netBlock } from './places.ts'
 import { cream, deep, steel, teal } from './walls.ts'
 
 type BoxPart = Extract<Part, { readonly k: 'box' }>
@@ -167,6 +168,10 @@ export function block(m: Cut, p: BoxPart, seed: number): void {
         m.at([run * 0.18, h, 0], 0.4, () => m.box('#6f5538', 0, 0.1, 0, 1.5, 0.1, 0.3), 1, 0.2)
         m.at([-run * 0.2, h, 0.1], -0.7, () => m.box('#93a5a3', 0, 0.14, 0, 0.9, 0.24, 0.5), 1, -0.15)
       })
+    case 'net':
+      return m.at([x, y, z], 0, () => netBlock(m, w, h, d, seed))
+    case 'ledge':
+      return m.at([x, y, z], 0, () => ledgeBlock(m, w, h, d, seed))
     case 'rock':
       return along(() => m.lathe('#6b6f60', [[0, run / 2, deepIn / 2], [h * 0.5, run * 0.44, deepIn * 0.46], [h, run * 0.24, deepIn * 0.22]], 8))
     case 'drum':

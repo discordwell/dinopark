@@ -105,14 +105,15 @@ if (args.includes('--states')) {
   await driveBuild(3600, async (page, url) => {
     await write()
     await page.setViewportSize({ width, height })
-    for (const [i, [name]] of shots.entries()) {
+    for (const [i, [name, state]] of shots.entries()) {
       // The browser keeps the last few pages' scenes: let them go before they fill the machine.
       if (i % 6 === 5) await page.goto('about:blank').then(() => page.waitForTimeout(1500))
       await page.goto(url(`index.html?headless=1&seed=1&state=look-states/night-${park}-${name}.json`))
       await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0 })
       // The map in the hands is printed a moment after the page is ready.
       await page.waitForFunction(() => (window as unknown as { __paperLook?: unknown }).__paperLook !== undefined, undefined, { timeout: 0 })
-      await page.evaluate(() => window.__dino!.step(0.5))
+      // Half a second for what comes into the picture by itself; whoever crouches holds no key here, and would stand up in it.
+      await page.evaluate((s) => window.__dino!.step(s), state.breach.player.stance === 'crouch' ? 0 : 0.5)
       await page.screenshot({ path: join(out, `${name}.jpg`), type: 'jpeg', quality: 88, timeout: 300_000 })
       const cost = await page.evaluate(() => (window as unknown as { __fpCost?: () => { calls: number; triangles: number } }).__fpCost?.() ?? null)
       const ms = timed === 0 ? null : await page.evaluate((n) => {

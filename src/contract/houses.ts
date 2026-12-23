@@ -27,6 +27,8 @@ export type FloorSkin = 'boards' | 'tiles' | 'concrete' | 'grate' | 'paving' | '
 export type BoxSkin = 'counter' | 'planter' | 'thicket' | 'plinth' | 'crates' | 'steel' | 'tank' | 'shelf' | 'container' | 'skip' | 'rock' | 'drum' | 'panel'
   /** The hearts': bales, a bed, a mattress on its side, cases in a heap, a trough, a cloth that hangs, painted board (a wing, an arch), a chimney, a pool in its rim. */
   | 'hay' | 'bed' | 'mattress' | 'cases' | 'trough' | 'cloth' | 'wing' | 'hearth' | 'pool'
+  /** The cliffs': what is left of the net (a sheet lying in folds, or hanging where it is taller than it lies), a shelf of the gorge's own rock. */
+  | 'net' | 'ledge'
 
 /** What fills an opening: `glass` is seen through and stops you, `broken` is seen through and its hole passed where it reaches the floor, `shut` a shut door, `mesh` bars, `leaf` a half door drawn as it swings (a stall's). */
 export type Fill = 'open' | 'glass' | 'broken' | 'mesh' | 'shut' | 'leaf'
@@ -60,9 +62,11 @@ export type Part =
 
 export type PropName =
   | 'jeep' | 'jeepUp' | 'pump' | 'saddle' | 'saddleBig' | 'sofa' | 'porter' | 'seats' | 'wardrobe' | 'bath' | 'gunRack' | 'carcass' | 'lounger' | 'palm' | 'mounting' | 'wheels' | 'chandelier' | 'grille' | 'stove' | 'antlerTree' | 'longTable'
+  | 'nest' | 'nestRock' | 'eggTable' | 'hut' | 'ball' | 'log' | 'bowl' | 'crag' | 'cragMast' | 'hung' | 'spyglass'
   | 'table' | 'tableOver' | 'bench' | 'stall' | 'bin' | 'mount' | 'skeleton' | 'rack' | 'cart' | 'cage' | 'urn' | 'turnstile' | 'lampPost' | 'vending' | 'barrier' | 'ferry'
 export type DressName =
   | 'headBig' | 'headSmall' | 'headHorns' | 'horns' | 'bridles' | 'harness' | 'number' | 'smear' | 'claws' | 'rug' | 'hides' | 'hotelSign' | 'gunSign' | 'treat' | 'halfDoor' | 'windsock' | 'planeTail' | 'planeNose' | 'propeller' | 'runwayLight' | 'keys' | 'liftFrame' | 'strawHeap' | 'beam' | 'vane'
+  | 'chick' | 'eggSign' | 'eggShells' | 'wingDead' | 'ropes'
   | 'shards' | 'leaves' | 'cables' | 'paper' | 'poster' | 'menu' | 'awning' | 'lampOut' | 'pipes' | 'planks' | 'canopy' | 'drip' | 'streamer' | 'shopSign' | 'reptileSign' | 'foodSign' | 'staffSign' | 'arrowsSign'
 
 /** A lamp of a plan: where it hangs, how high, and whether it still burns. A hunter sees you far in its light (HUNTER_SIGHT). */
@@ -89,10 +93,13 @@ export interface Beat {
   readonly at?: number
 }
 
-/** A thing of a plan that moves by the clock and nothing else: it stops nobody (what stops you under it is a part). */
+/** A thing of a plan that moves by the clock, or by how near you are, and by nothing else: it stops nobody (what stops you under it is a part). */
 export interface Mover {
-  /** `lift`: a lift's two leaves that shut on a case and part again, by `beat`. `belt`: cases going round on a belt. `swings`: something hung, swinging a little. */
-  readonly what: 'lift' | 'belt' | 'swings'
+  /**
+   * `lift`: a lift's two leaves that shut on a case and part again, by `beat`. `belt`: cases going round on a belt. `swings`: something hung, swinging a
+   * little. `flyer`: the head of a pteranodon that hangs asleep, `young`: a hatchling; each turns to look at whoever comes close.
+   */
+  readonly what: 'lift' | 'belt' | 'swings' | 'flyer' | 'young'
   readonly at: Vec2
   readonly turn: number
   readonly base?: number
@@ -144,6 +151,8 @@ export interface HeartStall {
   readonly key: string
   /** The ground it is kept on, inside its walls. */
   readonly box: Bounds
+  /** The part of that it walks round once something has got it up; absent, all of it. */
+  readonly walks?: Bounds
   /** Its half door or its cage's gate, and the way out through it, a unit step. */
   readonly gate: Vec2
   readonly out: Vec2
@@ -152,6 +161,17 @@ export interface HeartStall {
   readonly bed: Vec2
   /** `mount`: the nearest of the player's own large animals that carries riders, brought in for the night and asleep; `sleepers`, `eaters`: a pair of the park's hunters that got in. Where the park has none, it stands shut and empty. */
   readonly who: 'mount' | 'sleepers' | 'eaters'
+}
+
+/**
+ * A hollow of a piece: ground dug down to `y`, walled all round (src/contract/land.ts LandPit), and the earth it is walked into by, each a slope from
+ * its `head` on the wall's line to its `foot` inside. One drops in anywhere and comes out by a slope or by a plan's own stair.
+ */
+export interface HeartPit {
+  readonly box: Bounds
+  readonly y: number
+  readonly round: number
+  readonly slopes?: readonly { readonly head: Vec2; readonly foot: Vec2; readonly half: number; readonly fallen?: true }[]
 }
 
 /** What one piece of a heart is at night (src/core/data/houses/hearts), in the piece's own frame: metres from the corner of its cells, its front at +z. */
@@ -165,6 +185,7 @@ export interface PieceNight {
   /** The foot of the mast over the keepers' room, where this piece has it. */
   readonly mast?: Vec2
   readonly cartridges?: readonly Cartridges[]
+  readonly pits?: readonly HeartPit[]
 }
 
 /** Rounds left lying on a ground floor of a heart: a reason to go in (the night whose hands take rounds up lays them, `BreachLevel.houses`). */
@@ -189,9 +210,10 @@ export interface Heart {
   readonly rounds: readonly GivenRound[]
   readonly feeds: readonly Spot[]
   readonly cartridges?: readonly Cartridges[]
+  readonly pits?: readonly HeartPit[]
 }
 
-/** An area's ready-built heart (`BreachLevel.houses`): houses laid by hand on ground kept level at 0. */
+/** An area's ready-built heart (`BreachLevel.houses`): houses laid by hand on ground kept level at 0 but for its own pits. */
 export interface HousesLevel {
   /** The ground it takes: whatever the night laid here before is gone (the pens and their fences stay), and the land lays nothing. */
   readonly area: readonly Bounds[]
@@ -206,4 +228,5 @@ export interface HousesLevel {
   readonly mast?: Vec2
   readonly stalls?: readonly HeartStall[]
   readonly cartridges?: readonly Cartridges[]
+  readonly pits?: readonly HeartPit[]
 }

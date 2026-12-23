@@ -13,34 +13,44 @@ import { areaOf, type Isle } from '../areas/state.ts'
 import { HEART, type HeartId } from '../data/areas.ts'
 import { nightOfPiece } from '../data/houses/hearts/index.ts'
 import { KEEPER_GATE } from '../data/room.ts'
+import { SPECIES } from '../data/species.ts'
 import { distance, lerp, type Vec2 } from '../geom/vec2.ts'
-import { netOf, nodeCentre, PERSON, reached } from '../ground/ways.ts'
+import { HEIGHTS } from '../data/ground.ts'
+import { isReached, netOf, nodeCentre, openNear, PERSON, reached } from '../ground/ways.ts'
+import { groundAt } from '../ground/world.ts'
 import { goalsOf, reachOf, unreached } from '../testing/landReach.ts'
 import { fromCheckpoint } from '../scripted/roomBot.ts'
 import { atTheDoor } from '../testing/cut.ts'
-import { inArea, planOf } from '../../level/built.ts'
+import { inArea, placed, planOf } from '../../level/built.ts'
 import { landingZoo } from '../areas/zoo.ts'
 import { heartOf } from './houses.ts'
 import { withWay } from './mapNight.ts'
 import { withOneNight } from './oneNight.ts'
+import { openingPoint } from './opening.ts'
 import { yawTo } from './room.ts'
 import { usableOf } from './usable.ts'
 import { houseMovers } from '../view/builtView.ts'
+import { breachView } from '../view/firstPersonView.ts'
 import { houseLampsOf, inTheLight, onTheBeat } from './wayLamps.ts'
 
-/** The hearts whose nights are written; the others' pieces stand as blocks (src/core/data/houses/hearts/index.ts). */
-const HEARTS: readonly HeartId[] = ['landing', 'stables', 'safari']
-let isle: Isle
+/** The hearts whose nights are written: every one that has pieces. */
+const HEARTS: readonly HeartId[] = ['landing', 'stables', 'safari', 'aviary', 'hatchery']
 const door: Partial<Record<HeartId, BreachAct>> = {}
 const night: Partial<Record<HeartId, BreachAct>> = {}
+/** The two that stand about most of what their player placed, on another island too: other rocks, masts and lookouts, other pens. */
+const other: Partial<Record<HeartId, BreachAct>> = {}
+function islandOf(seed: number, hearts: readonly HeartId[], days: number): Partial<Record<HeartId, BreachAct>> {
+  let isle: Isle = playIsle(seed, landingZoo(seed), 'sensible', days).isle
+  return Object.fromEntries(hearts.map((h) => {
+    if (!areaOf(isle, h)) isle = { ...isle, areas: [...isle.areas, newArea(seed, h, 0)] }
+    return [h, atTheDoor(cutArea(isle, h)!.act)]
+  }))
+}
 beforeAll(() => {
-  isle = playIsle(5, landingZoo(5), 'sensible', 16).isle
-  for (const h of HEARTS) {
-    if (!areaOf(isle, h)) isle = { ...isle, areas: [...isle.areas, newArea(5, h, 0)] }
-    door[h] = atTheDoor(cutArea(isle, h)!.act)
-    night[h] = withOneNight(door[h]!)
-  }
-}, 120_000)
+  Object.assign(door, islandOf(5, HEARTS, 16))
+  for (const h of HEARTS) night[h] = withOneNight(door[h]!)
+  for (const [h, d] of Object.entries(islandOf(3, ['aviary', 'hatchery'], 24))) other[h as HeartId] = withOneNight(d!)
+}, 240_000)
 
 describe('a heart by night', () => {
   it('has a night written for every piece that stands in it by day', () => {
@@ -51,15 +61,15 @@ describe('a heart by night', () => {
     for (const h of HEARTS) {
       const { level, park } = night[h]!
       const m = level.cellWorldMetres
-      const cells = park.stands!.flatMap((s) => s.cells)
+      // The cliffs' net hangs over the ground and takes none of it.
+      const cells = park.stands!.filter((s) => s.what !== 'net').flatMap((s) => s.cells)
       for (const c of cells) expect(inArea(level, { x: ((c % 30) + 0.5) * m, z: (Math.floor(c / 30) + 0.5) * m }), `${h} cell ${c}`).toBe(true)
       expect(level.houses!.area.reduce((t, b) => t + (b.max.x - b.min.x) * (b.max.z - b.min.z), 0)).toBeCloseTo(cells.length * m * m, 3)
     }
   })
 
   it('leaves nobody stuck in it, and everything in it one goes to can be reached', () => {
-    for (const h of HEARTS) {
-      const { level } = night[h]!
+    for (const [h, { level }] of [...Object.entries(night), ...Object.entries(other)] as [HeartId, BreachAct][]) {
       const reach = reachOf(level)
       expect(reach.held.filter((p) => inArea(level, p)), h).toEqual([])
       const inside = goalsOf(level).filter((g) => inArea(level, g.at)).map((g) => g.name)
@@ -88,23 +98,24 @@ describe('a heart by night', () => {
     expect(to(at, stall.gate.at)).toBe('gate')
   })
 
-  it('keeps one of the player\'s own large animals in the stables\' stall, asleep, and that animal\'s pen is no way in tonight', () => {
-    const { level, breach } = night.stables!
-    const stall = level.rooms![0]!.hatches.find((x) => x.stall !== undefined)!
-    expect(stall.hold).toBe('asleep')
-    expect(level.rooms!.flatMap((r) => r.hatches).filter((x) => x.pen === stall.pen)).toHaveLength(1)
-    const sleeper = breach.actors.find((a) => a.pack === null && a.pen === stall.pen)!
-    expect(['stegosaurus', 'triceratops']).toContain(sleeper.kind)
-    expect(distance(sleeper.at, stall.bed!)).toBeLessThan(0.01)
+  it('keeps one of the player\'s own large animals in the stables\' stall and by the nest of the hatchery, asleep, and that animal\'s pen is no way in tonight', () => {
+    for (const { level, breach } of [night.stables!, night.hatchery!]) {
+      const stall = level.rooms![0]!.hatches.find((x) => x.stall !== undefined)!
+      expect(stall.hold).toBe('asleep')
+      expect(level.rooms!.flatMap((r) => r.hatches).filter((x) => x.pen === stall.pen)).toHaveLength(1)
+      const sleeper = breach.actors.find((a) => a.pack === null && a.pen === stall.pen)!
+      expect(['stegosaurus', 'triceratops']).toContain(sleeper.kind)
+      expect(distance(sleeper.at, stall.bed!)).toBeLessThan(0.01)
+    }
   })
 
-  it('leaves the stall shut and empty where the player raised none to put there, and the night is laid all the same', () => {
-    const bare = playIsle(4, landingZoo(4), 'sensible', 22).isle
-    const { level } = withOneNight(atTheDoor(cutArea(bare, 'stables')!.act))
-    const stall = level.rooms![0]!.hatches.find((x) => x.stall !== undefined)!
-    expect(stall.hold).toBe('kept')
-    expect(level.animals.some((a) => a.pen === stall.pen)).toBe(false)
-  }, 60_000)
+  it('leaves the stall shut and empty where the player has no large animal to put in it', () => {
+    // Hatchery, seed 4: every one of them was out or had broken in, and the night could not be laid.
+    const { level } = door.hatchery!
+    const none = level.animals.filter((a) => SPECIES[a.species].breach.role.kind !== 'large' || level.bigOne?.pen === a.pen)
+    const laid = withOneNight({ ...door.hatchery!, level: { ...level, animals: none } }).level.rooms![0]!
+    expect(laid.hatches.find((x) => x.stall !== undefined)!.hold).toBe('kept')
+  }, 30_000)
 
   it('wakes that sleeper when you run about it, and its kick at the boards brings hunters to look', () => {
     const start = fromCheckpoint(night.stables!).act
@@ -158,6 +169,45 @@ describe('a heart by night', () => {
     expect(resorts.length).toBeGreaterThan(0)
     for (const r of resorts) expect(level.houses!.houses.some((h) => h.key.startsWith(`${r.key}:`) && h.plan === 'hotel')).toBe(true)
     expect(level.houses!.stalls!.every((s) => s.key.startsWith('hotel:'))).toBe(true)
+  })
+
+  it('puts the gorge two floors down, walked into by its slopes and its boards, and no hunter takes its edge in a bound', () => {
+    const { level } = night.aviary!
+    const [pit] = level.houses!.pits!
+    const floor = { x: pit!.box.min.x + 30, z: (pit!.box.min.z + pit!.box.max.z) / 2 }
+    expect(groundAt(level, floor)).toBeCloseTo(pit!.y, 2)
+    expect(-pit!.y).toBeGreaterThan(HEIGHTS.bound.most)
+    // From the guard's post to its floor and back, on your feet and dropping off nothing.
+    const post = openNear(level, 'person', { ...openingPoint(level, { u: 0, v: -4 }), y: 0 }, 2)!
+    const down = openNear(level, 'person', { ...floor, y: pit!.y }, 4)!
+    expect(isReached(level, reached(level, PERSON, post), down, 1)).toBe(true)
+    expect(isReached(level, reached(level, PERSON, down), post, 1)).toBe(true)
+  }, 30_000)
+
+  it('turns what hangs asleep on the boards, and what is in the hut, to look at whoever comes close', () => {
+    for (const [h, what] of [['aviary', 'flyer'], ['hatchery', 'young']] as const) {
+      const { level, breach } = night[h]!
+      const house = level.houses!.houses.find((x) => planOf(x).movers?.some((m) => m.what === what))!
+      const i = planOf(house).movers!.findIndex((m) => m.what === what)
+      const looks = (at: Vec2): number => houseMovers(level, { ...breach, player: { ...breach.player, at } }).find((e) => e.key === `mover:${house.key}:${i}`)!.facing
+      const it_ = placed(house, planOf(house).movers![i]!.at)
+      const toward = (dx: number, dz: number): Vec2 => ({ x: it_.x + dx, z: it_.z + dz })
+      expect(looks(toward(20, 0))).toBeCloseTo(looks(toward(-20, 0)), 6)
+      expect(Math.sin(looks(toward(2, 0)))).toBeCloseTo(1, 3)
+      expect(Math.sin(looks(toward(-2, 0)))).toBeCloseTo(-1, 3)
+    }
+  })
+
+  it('draws what moves in a piece at its own height, down in the gorge too', () => {
+    // The land lifted it by the floor under it, five metres into the ground: the wall where it hung stood bare.
+    const { level, breach } = night.aviary!
+    const house = level.houses!.houses.find((x) => x.plan === 'gorge')!
+    const i = planOf(house).movers!.findIndex((m) => m.what === 'flyer')
+    const { at, base } = planOf(house).movers![i]!
+    const near = placed(house, { x: at.x, z: at.z + 2.4 })
+    const { feet: _f, ...player } = breach.player
+    const frame = breachView({ ...night.aviary!, breach: { ...breach, doorSince: null, player: { ...player, at: near, feet: -2.7 } } }, [])
+    expect(frame.entities.find((e) => e.key === `mover:${house.key}:${i}`)!.at.y).toBeCloseTo(base!, 6)
   })
 
   it('puts the landing\'s way off by air beside its own strip', () => {

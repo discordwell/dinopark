@@ -50,9 +50,11 @@ function cliffStands(area: Area): ParkStand[] {
   const { sky, site } = area
   if (!sky) return []
   const one = (key: string, what: string, c: number, side: number, rest: Pick<ParkStand, 'turn' | 'walls' | 'storeys' | 'highM' | 'inside'>): ParkStand => ({ key, what, cells: squareCells(c, side)!, x: c % W, y: Math.floor(c / W), w: side, d: side, ...rest })
+  // A rock looks one way as well as another, so no two beside each other look the same.
+  const faces = (c: number): ParkStand['turn'] => TURNS[(3 * (c % W) + Math.floor(c / W)) % TURNS.length]!
   const rocks = site.terrain.flatMap((t, c) => (t !== 'ridge' ? [] : [sky.masts.includes(c)
-    ? one(`mast${c}`, 'mast', c, 1, { turn: 'south', walls: 'solid', storeys: 0, highM: HEAD_M, inside: `a rock ${CRAG_M} m high to go round, rungs up the mast on it, ropes that run from its head` })
-    : one(`crag${c}`, 'crag', c, 1, { turn: 'south', walls: 'solid', storeys: 0, highM: CRAG_M, inside: 'a rock to go round or press against, a ledge halfway up' })]))
+    ? one(`mast${c}`, 'mast', c, 1, { turn: faces(c), walls: 'solid', storeys: 0, highM: HEAD_M, inside: `a rock ${CRAG_M} m high to go round, rungs up the mast on it, ropes that run from its head` })
+    : one(`crag${c}`, 'crag', c, 1, { turn: faces(c), walls: 'solid', storeys: 0, highM: CRAG_M, inside: 'a rock to go round or press against, a ledge halfway up' })]))
   const decks = sky.lookouts.map((l) => one(`lookout${l.id}`, 'lookout', l.corner, 2, { turn: l.turn, walls: 'solid', storeys: 1, highM: DECK_M, inside: 'four legs to stand between, a stair up its back, a deck in the open that sees the whole area and is seen from it' }))
   const under = coveredBy(sky.masts), xs = under.map((c) => c % W), ys = under.map((c) => Math.floor(c / W))
   const x = Math.min(...xs), y = Math.min(...ys)
