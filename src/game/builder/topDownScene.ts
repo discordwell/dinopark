@@ -406,7 +406,7 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
         // Out of its pen it is still as large as the plan draws it (loose.ts).
         const home = byKey.get(animalKey(e.key))
         if (!home) return e
-        const d = penDisplay(home.species, home, { x: home.x + home.span / 2, z: home.z + home.span / 2, facing: e.facing }, h, true)
+        const d = penDisplay(home.species, home, { x: home.x + home.span / 2, z: home.z + home.span / 2, facing: e.facing }, h, true, e.scale)
         return { ...e, scale: e.scale * d.scale, variant: d.variant, clipTime: time }
       }
       const lived = poses?.get(e.key)
@@ -417,12 +417,12 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
       }
       const pose = roam(pen, time)
       if (e.clip === 'stunned') {
-        const d = penDisplay(pen.species, pen, { ...e.at, facing: e.facing }, h, true)
+        const d = penDisplay(pen.species, pen, { ...e.at, facing: e.facing }, h, true, e.scale)
         return { ...e, scale: e.scale * d.scale, variant: d.variant }
       }
       // R50: an animal fed by hand stands at its deck's fence, eating, at one steady size whatever its hidden walk.
       if (pen.feeding) {
-        const d = penDisplay(pen.species, pen, { x: pen.x + pen.span / 2, z: pen.z + pen.span / 2, facing: 0 }, h, true)
+        const d = penDisplay(pen.species, pen, { x: pen.x + pen.span / 2, z: pen.z + pen.span / 2, facing: 0 }, h, true, e.scale)
         const fed = feedingPose(pen, assetSpec(e.asset).size[2] * e.scale * d.scale)
         if (fed) {
           fedAt.set(e.key, fed)
@@ -430,7 +430,7 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
         }
       }
       fedAt.delete(e.key)
-      const d = penDisplay(pen.species, pen, pose, h)
+      const d = penDisplay(pen.species, pen, pose, h, false, e.scale)
       return { ...e, scale: e.scale * d.scale, variant: d.variant, at: { x: pose.x, y: e.at.y, z: pose.z }, facing: d.facing, clip: pose.clip, clipTime: pose.clip === 'walk' ? time * d.walkRate : time }
     })
   }

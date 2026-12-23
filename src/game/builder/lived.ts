@@ -15,7 +15,7 @@ export interface Body { readonly x: number; readonly z: number; readonly long: n
 
 /** It where its day has it, at the size the plan draws at `half` metres of half height. */
 export function livedAt(e: EntityView, pen: PenPlan, lived: AnimalPose, half: number, time: number): { readonly entity: EntityView; readonly body: Body } {
-  const d = penDisplay(pen.species, pen, lived, half, lived.held), size = assetSpec(e.asset).size, scale = e.scale * d.scale
+  const d = penDisplay(pen.species, pen, lived, half, lived.held, e.scale), size = assetSpec(e.asset).size, scale = e.scale * d.scale
   const goes = lived.clip === 'walk' || lived.clip === 'run'
   return {
     entity: { ...e, scale, variant: d.variant, at: { x: lived.x, y: e.at.y, z: lived.z }, facing: d.facing, clip: lived.clip, clipTime: goes ? time * d.walkRate : time },

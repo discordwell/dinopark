@@ -643,8 +643,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   /** A pen in the hand with its animal in it, as large as the plan draws one there and in its own coat: who it is, before the click. */
   const penInHand = (species: SpeciesId, genes: Genes | undefined, corner: number, ok: boolean): EntityView[] => {
     const own = { species, ...(genes ? { genes } : {}) }, span = sideOf(own) * M, pen = { x: xOf(corner) * M, z: yOf(corner) * M, span }
-    const d = penDisplay(species, pen, { x: pen.x + span / 2, z: pen.z + span / 2, facing: 0.5 }, view.half)
-    return ghost(penEntities({ id: 998, corner, ...own, turn, fence: 'wire' }), ok).map((e) => (!e.asset.startsWith('animal.') ? e : { ...e, scale: d.scale * drawnScale(genes), facing: d.facing, variant: d.variant, ...(ok ? { tint: 'none' as const, clip: 'idle' as const, clipTime: 0 } : {}) }))
+    const d = penDisplay(species, pen, { x: pen.x + span / 2, z: pen.z + span / 2, facing: 0.5 }, view.half, false, drawnScale(genes))
+    return ghost(penEntities({ id: 998, corner, ...own, turn, fence: 'wire' }), ok).map((e) => (!e.asset.startsWith('animal.') ? e : { ...e, scale: e.scale * d.scale, facing: d.facing, variant: d.variant, ...(ok ? { tint: 'none' as const, clip: 'idle' as const, clipTime: 0 } : {}) }))
   }
 
   const routeOf = (cells: readonly number[], parent: Int16Array, y: number): { x: number; z: number; y: number }[] | null => {

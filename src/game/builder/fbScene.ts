@@ -20,6 +20,7 @@ import { siteGateZ } from '../../assets/looks/brochure/arrival.ts'
 import { BUILDING_SIDE, FB_SPECIES, type BuildingKind, type FenceKind, type Tag } from '../../core/data/frontBack.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import { PLAN_LOOK } from '../../core/data/planLook.ts'
+import { drawnScale, lookOf } from '../../core/data/genes.ts'
 import { SPECIES } from '../../core/data/species.ts'
 import { FB_VIEW } from '../../core/data/fbLook.ts'
 import { HERD_NAME } from '../../core/view/fbWords.ts'
@@ -139,7 +140,7 @@ export function towerLook(species: SpeciesId, t: TowerLook): number {
  * and at the middle of the front and back sides art/back's gates in place of one bay each, the viewing
  * deck outside the front; the animal at its middle.
  */
-export function penEntities(p: Pick<FbPen, 'id' | 'corner' | 'species' | 'turn' | 'fence'>, tint: EntityView['tint'] = 'none', broken = false, mending = false, tower: TowerLook | null = null): EntityView[] {
+export function penEntities(p: Pick<FbPen, 'id' | 'corner' | 'species' | 'turn' | 'fence' | 'genes'>, tint: EntityView['tint'] = 'none', broken = false, mending = false, tower: TowerLook | null = null): EntityView[] {
   const side = sideOf(p)
   const { x: x0, z: z0, span } = penSquare(p)
   const fence = FENCE_ASSET[p.fence]
@@ -188,7 +189,7 @@ export function penEntities(p: Pick<FbPen, 'id' | 'corner' | 'species' | 'turn' 
     const variant = piece.asset === 'gate.pen' ? FB_VIEW.bareLintel + fbPenNumber(p.id) : piece.variant
     out.push({ ...piece, tint, variant })
   }
-  out.push(entity(`pen:${p.id}:animal`, SPECIES[p.species].asset, v3(x0 + span / 2, 0, z0 + span / 2), { clip: 'idle', tint }))
+  out.push(entity(`pen:${p.id}:animal`, SPECIES[p.species].asset, v3(x0 + span / 2, 0, z0 + span / 2), { clip: 'idle', tint, ...(p.genes ? { traits: lookOf(p.species, p.genes), scale: drawnScale(p.genes) } : {}) }))
   return out
 }
 

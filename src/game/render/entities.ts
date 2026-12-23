@@ -10,6 +10,7 @@ import type { EntityView } from '../../contract/view.ts'
 import { poseShadow } from '../../assets/looks/brochure/motion.ts'
 import { WARNING } from '../../core/data/look.ts'
 import { TICK_HZ } from '../../core/data/scale.ts'
+import { cutKey } from '../../core/data/genes.ts'
 import { createInstancedScenery, INSTANCED, type InstancedScenery } from './instanced.ts'
 
 export interface EntityLayer {
@@ -65,6 +66,8 @@ interface Entry {
   readonly length: number | null
   readonly instance: AssetInstance
   readonly variant: number
+  /** What its body was cut by: an animal of its own that has changed is cut again. */
+  readonly cut: string
   /** True when the root already covers `length` with bays, so only y and z scale. */
   readonly laid: boolean
   /** A one-shot's clip and how far it has played. */
@@ -95,13 +98,13 @@ export function createEntityLayer(parent: Object3D, { shareStill = false, prepar
     const spec = assetSpec(e.asset)
     const variant = e.variant ?? 0
     if (!shareStill || e.clip !== null) {
-      const instance = seeThrough(e, getAsset(e.asset, spec.size, variant, look))
+      const instance = seeThrough(e, getAsset(e.asset, spec.size, variant, look, e.traits))
       prepare?.(instance.root, e.asset)
-      return { asset: e.asset, variant, length: e.length, instance, laid: false }
+      return { asset: e.asset, variant, cut: cutKey(e.traits), length: e.length, instance, laid: false }
     }
     const template = templateOf(e)
     const still = (root: Object3D): AssetInstance => ({ root, clips: [], setPose() {}, clipLength: () => 0, dispose() {} })
-    if (spec.pivot !== 'span' || e.length === null) return { asset: e.asset, variant, length: e.length, instance: still(template.root.clone()), laid: false }
+    if (spec.pivot !== 'span' || e.length === null) return { asset: e.asset, variant, cut: '', length: e.length, instance: still(template.root.clone()), laid: false }
     const bays = Math.max(1, Math.round(e.length / spec.size[0]))
     const bay = e.length / bays
     const row = new Group()
@@ -111,7 +114,7 @@ export function createEntityLayer(parent: Object3D, { shareStill = false, prepar
       piece.scale.x = bay / spec.size[0]
       row.add(piece)
     }
-    return { asset: e.asset, variant, length: e.length, instance: still(row), laid: true }
+    return { asset: e.asset, variant, cut: '', length: e.length, instance: still(row), laid: true }
   }
   const remove = (key: string): void => {
     const entry = live.get(key)
@@ -134,7 +137,7 @@ export function createEntityLayer(parent: Object3D, { shareStill = false, prepar
       for (const e of entities) {
         seen.add(e.key)
         let entry = live.get(e.key)
-        if (entry && (entry.asset !== e.asset || entry.variant !== (e.variant ?? 0) || (entry.laid && entry.length !== e.length))) {
+        if (entry && (entry.asset !== e.asset || entry.variant !== (e.variant ?? 0) || (e.clip !== null && entry.cut !== cutKey(e.traits)) || (entry.laid && entry.length !== e.length))) {
           remove(e.key)
           entry = undefined
         }

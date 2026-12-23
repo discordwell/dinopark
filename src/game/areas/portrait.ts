@@ -7,7 +7,7 @@ import { setCoat } from '../../assets/looks/brochure/index.ts'
 import { getAsset } from '../../assets/registry.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { SpeciesId } from '../../contract/park.ts'
-import { SIZE_DRAWN, bornCoat, drawnScale, lookKey, type Genes } from '../../core/data/genes.ts'
+import { SIZE_DRAWN, bornCoat, drawnScale, lookKey, lookOf, type Genes } from '../../core/data/genes.ts'
 import { SPECIES } from '../../core/data/species.ts'
 
 const W = 360, H = 270
@@ -29,7 +29,7 @@ export function createPortraits(renderer: WebGLRenderer): Portraits {
   scene.add(new HemisphereLight('#ffffff', '#c4d6e3', Math.PI))
   let left = A_FRAME
   const draw = (species: SpeciesId, genes: Genes, coat: string | null): string => {
-    const spec = assetSpec(SPECIES[species].asset), body = getAsset(SPECIES[species].asset, spec.size)
+    const spec = assetSpec(SPECIES[species].asset), body = getAsset(SPECIES[species].asset, spec.size, 0, 'builder', lookOf(species, genes))
     setCoat(body, coat)
     body.setPose('idle', 0.4)
     body.root.scale.setScalar(drawnScale(genes))

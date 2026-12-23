@@ -84,7 +84,10 @@ export const lookOf = (species: SpeciesId, g: Genes | undefined): Look => ({
   crowns: shown(g, 'crown').map((s) => ({ what: s.copy as Crown, n: s.n, own: OWN_CROWN[species] === s.copy })),
   throat: count(g, 'brood', 'red'), glow: count(g, 'glow', 'pale'),
 })
-/** The size it is drawn at, of its kind's: a stand-in until its body is made, and the same at night (a fifth at most, R295). */
+/** What a body is cut by: two looks with the same are one body, however large it is, stands or sounds. '' for a kind's own. */
+export const cutKey = (l: Look | undefined): string =>
+  l ? `/${l.build}/${l.markings.map((m) => `${m.what}${m.n}`).join('+')}/${l.crowns.map((c) => `${c.what}${c.n}`).join('+')}/${l.throat}${l.glow}` : ''
+/** The size it is drawn at, of its kind's, by day and at night (a fifth at most, R295). */
 export const SIZE_DRAWN = 0.09
 export const drawnScale = (g: Genes | undefined): number => 1 + SIZE_DRAWN * along(g, 'size')
 
