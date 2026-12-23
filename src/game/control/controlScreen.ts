@@ -50,8 +50,8 @@ export interface ControlView {
   dispose(): void
 }
 
-/** How long the bill counts up and stands before the chair turns, in seconds. */
-const BILL = { counts: 1.1, stands: 2.9 } as const
+/** How long the bill stands before the chair turns, in seconds. */
+const BILL = { stands: 2.9 } as const
 /** Once nothing is loose: seconds before the rest is hurried, and how much. */
 const QUICK = { after: 1.5, rate: 3 } as const
 /** Pixels a unit or an animal is taken from. */
@@ -294,7 +294,6 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
     k.setTransform(ratio, 0, 0, ratio, 0, 0)
     picture.draw(k, e, Math.min(1, acc * CONTROL_TICKS), clock, hand(), shown())
     bar.sync(e, held ?? chosen)
-    bar.uncover([...e.beasts.filter((b) => b.fate === null).map((b) => onScreen(lens, b.seen ? b.at : b.shown)), ...e.units.filter((x) => x.mode !== 'post').map((x) => onScreen(lens, x.at)), ...(held !== null && point ? [point] : [])])
     bar.roll(e, clock - rolled)
     rolled = clock
   }
@@ -380,7 +379,7 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
       } else if (beat === 'bill') {
         acc = 1
         paint()
-        bar.bill(result!, t / BILL.counts)
+        bar.bill(result!)
         if (t >= BILL.stands) {
           beat = 'back'
           t = 0
@@ -398,7 +397,7 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
     holds: () => beat === 'back',
     hushes: true,
     rendered() {
-      sound.frame(e, 0.016, middle, width / lens.k, beat !== 'fight')
+      sound.frame(e, 0.016, middle, width / lens.k, beat)
       if (!waiting) return
       waiting = false
       t = 0

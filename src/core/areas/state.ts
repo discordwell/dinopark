@@ -208,6 +208,8 @@ export interface Isle {
   readonly big: { readonly on: number; readonly came: number | null } | null
   /** What has been bred, and what is wanted (R290 to R293). */
   readonly bred: Bred
+  /** The names of animals sold, lost or dead, the latest last: no newcomer is given one for a long while (names.ts). */
+  readonly gone?: readonly string[]
 }
 
 /** Something that happened as the clock ran, for the screen to say where it happened. */

@@ -5,16 +5,18 @@
 import type { HeartId } from '../../core/data/areas.ts'
 import { LETTERS, MOVE_IN, areaSpec } from '../../core/data/areas.ts'
 import { TOWER } from '../../core/data/frontBack.ts'
+import type { Genes } from '../../core/data/genes.ts'
 import { RUN_ESCAPE } from '../../core/data/running.ts'
 import { tryAct } from '../../core/areas/acts.ts'
 import { breedOf } from '../../core/areas/bred.ts'
 import { nextOut, talkOf, threatOn } from '../../core/areas/escapes.ts'
-import { readIsle } from '../../core/areas/reading.ts'
+import { readIsle, type AreaReading } from '../../core/areas/reading.ts'
 import { comingTo, walkOf, type IsleRun } from '../../core/areas/run.ts'
-import { areaOf, type Isle } from '../../core/areas/state.ts'
+import { areaOf, type Area, type Isle } from '../../core/areas/state.ts'
+import type { SpeciesId } from '../../contract/park.ts'
 import { gateSigns, mendOrder } from '../../core/frontback/view.ts'
 import { penById, penEnds, xOf, yOf } from '../../core/frontback/park.ts'
-import { restless } from '../../core/running/escapes.ts'
+import { restlessAll } from '../../core/running/escapes.ts'
 import { animalView, type AnimalView, type CalendarDay, type Doing, type Why } from '../../core/view/runView.ts'
 import { THREAT_SAYS, WHY_LINE } from '../../core/view/runWords.ts'
 import type { Party as Paper } from '../../assets/looks/brochure/ui/letters.ts'
@@ -46,17 +48,43 @@ export function calendarOf(r: IsleRun, behind = 3, ahead = 3): CalendarDay[] {
   })
 }
 
-/** Better or worse than last night, and what holds the rest back. */
-export function whyOf(r: IsleRun): Why {
+/**
+ * Better or worse than last night, and what holds the rest back. That an area is too safe to be a thrill (the owner's band, 3
+ * to 7) is said on the day it comes to be so, kept in `safe`, and not while people talk of somebody hurt: it stood for a week
+ * over a landing two had been carried from (isle-1, isle-3).
+ */
+export function whyOf(r: IsleRun, safe: Map<HeartId, number> = new Map()): Why {
   const { isle } = r, was = isle.nights.at(-1), more = was ? isle.guests - was.beds : 0
   const talk = talkOf(isle, r.tick) - 1, read = readIsle(isle)
   // The area whose safety keeps the most guests away, where it keeps away enough to say so.
-  const kept = read.areas.map((a) => ({ a, lost: (a.wanted / a.comfort) * (1 - a.comfort) })).sort((p, q) => q.lost - p.lost)[0]
+  const hurt = talk < 0
+  // Past the middle of the scale it is safety that keeps them away, before it the want of it (KEPT_AWAY).
+  const dull = (a: AreaReading): boolean => a.rating >= 5 && a.comfort < 1
+  for (const a of read.areas) if (!dull(a)) safe.delete(a.area.id)
+  const kept = read.areas.map((a) => ({ a, lost: (a.wanted / a.comfort) * (1 - a.comfort) })).filter(({ a, lost }) => {
+    if (lost < 6 || !dull(a)) return lost >= 6
+    if (hurt) return false
+    if (!safe.has(a.area.id)) safe.set(a.area.id, isle.day)
+    return safe.get(a.area.id) === isle.day
+  }).sort((p, q) => q.lost - p.lost)[0]
   return {
     ahead: Math.abs(more) >= 2 ? more : null, pen: null, kind: null,
     text: Math.abs(talk) > 0.04 && isle.talk?.name ? WHY_LINE[talk < 0 ? 'hurt' : 'calm'](isle.talk.name)
-      : read.heldBy === 'wanted' && kept && kept.lost >= 6 ? KEPT_AWAY(areaSpec(kept.a.area.id).name, Math.round(kept.lost), kept.a.rating) : HELD_BY(read),
+      : read.heldBy === 'wanted' && kept ? KEPT_AWAY(areaSpec(kept.a.area.id).name, Math.round(kept.lost), kept.a.rating) : HELD_BY(read),
   }
+}
+
+/** One of the heads over an area on the whole island: an animal of the player's to be found there (`pen`), or so many of a kind. */
+export interface Head { readonly species: SpeciesId | 'pteranodon'; readonly coat: string | undefined; readonly genes?: Genes | undefined; readonly name: string; readonly pen: number | null; readonly n: number }
+/** The most heads over one area, each an animal by itself; with more, one for each kind. */
+const HEADS = 7
+/** Everything that lives in an area: those bought and hatched as well as those from the zoo, what flies, and the herds on its ranges. */
+export function headsOf(a: Area): Head[] {
+  const pens = a.site.pens.map((p): Head => ({ species: p.species, coat: p.coat, genes: p.genes, name: p.name, pen: p.id, n: 1 }))
+  const kinds = [...new Set(pens.map((p) => p.species))].map((k) => { const of = pens.filter((p) => p.species === k); return of.length === 1 ? of[0]! : { ...of[0]!, name: of.map((p) => p.name).join(', '), pen: null, n: of.length } })
+  const herds = a.ranges.flatMap((r) => [r.prey, r.pack].flatMap((h): Head[] => (h ? [{ species: h.kind, coat: undefined, name: '', pen: null, n: h.n }] : [])))
+  const flyers = a.sky?.flyers ?? []
+  return [...(pens.length > HEADS ? kinds : pens), ...(flyers.length ? [{ species: 'pteranodon' as const, coat: flyers[0]!.coat, name: flyers.map((f) => f.name).join(', '), pen: null, n: flyers.length }] : []), ...herds]
 }
 
 export interface IsleThreat { readonly needle: number; readonly at: { readonly area: HeartId; readonly pen: number } | null; readonly says: string }
@@ -66,7 +94,7 @@ export function threatOf(r: IsleRun, quiet: number): IsleThreat | null {
   if (!next) return { needle: 0, at: null, says: THREAT_SAYS.none([]) }
   const { site } = areaOf(r.isle, next.area)!, [pen] = next.case.pens as [number]
   const rest = quiet < RUN_ESCAPE.restSeconds * 0.5 && r.isle.outs > 0
-  return { needle: threatOn(r.isle, quiet), at: { area: next.area, pen }, says: THREAT_SAYS[rest ? 'rest' : restless(site, pen)](next.case.pens.map((id) => penById(site, id)!.name)) }
+  return { needle: threatOn(r.isle, quiet), at: { area: next.area, pen }, says: THREAT_SAYS[rest ? 'rest' : restlessAll(site, next.case.pens) ?? 'both'](next.case.pens.map((id) => penById(site, id)!.name)) }
 }
 
 /** What a tower at this pen's front would see on the island, and the guests that brings; null where it would see no three. */

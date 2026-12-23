@@ -14,13 +14,13 @@ import { buildingsOf, penById, type FbPark, type FbPen } from '../frontback/park
 import { createRng } from '../rng.ts'
 import { ofDay, tickAt } from '../running/clock.ts'
 import { breakOut, endEscape, likelies, type Likely } from '../running/escapes.ts'
-import { namesWorn } from './acts.ts'
 import { enrolled } from './bred.ts'
-import { freeName } from './site.ts'
 import { fieldOf } from './night.ts'
+import { namesWorn, parted } from './names.ts'
 import { roadHops, underNet } from './reading.ts'
 import type { IsleRun } from './run.ts'
 import { moves, tell, walkOf } from './run.ts'
+import { freeName } from './site.ts'
 import { withArea, areaOf, type Area, type Isle } from './state.ts'
 
 /** What people say of the last escape, on the island as in the zoo: 1 when nobody speaks of it. */
@@ -110,13 +110,15 @@ export function escapeOver(r: IsleRun, result: EscapeResult): boolean {
   r.escape = null
   // The site's purse is the island's: the bill is all that was in it.
   moves(r, run.park.cashM)
-  // In a lost one's pen stands somebody else: with its own name, its own look, and no past here.
+  // In a lost one's pen stands somebody else: with its own name, its own look, and no past here. The lost one's name rests a while (names.ts).
   const lost = result.animals.filter((a) => a.fate === 'dead' || a.fate === 'gone').map((a) => a.pen)
+  const before = areaOf(r.isle, escape.area)!
+  r.isle = parted(r.isle, withArea(r.isle, { ...before, site: { ...run.park, cashM: 0, pens: run.park.pens.filter((p) => !lost.includes(p.id)) } }))
   let { bred } = r.isle
-  const before = areaOf(r.isle, escape.area)!, worn = namesWorn(r.isle)
+  const worn = namesWorn(r.isle)
   const pens = run.park.pens.map((p): FbPen => {
     if (!lost.includes(p.id)) return p
-    const old = before.site.pens.find((q) => q.id === p.id)!, name = freeName(worn, r.isle.seed + r.tick + p.id), own = bornWith(r.isle.seed, `after:${r.tick}:${p.id}`, p.species, true)
+    const old = before.site.pens.find((q) => q.id === p.id)!, name = freeName(worn, r.isle.seed + r.isle.outs * 11 + p.id), own = bornWith(r.isle.seed, `after:${r.tick}:${p.id}`, p.species, true)
     // A pen built for one that is small all over holds no larger one.
     const genes = penLess(old.genes) ? withCopies(own, 'size', copiesOf(old.genes!, 'size')) : own, coat = bornCoat(genes)
     const k = enrolled(bred, { name, species: p.species, genes, of: null, born: r.isle.day + 1 })

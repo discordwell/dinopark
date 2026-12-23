@@ -1,7 +1,7 @@
 /** Every hatchery and nursery on the island a step on (HATCHERY.hours): run.ts calls it at each of them. */
-import { namesWorn } from './acts.ts'
 import type { Passed } from './day.ts'
 import { broodStep, type Tally } from './hatchery.ts'
+import { namesWorn } from './names.ts'
 import { readIsle } from './reading.ts'
 import { withArea, type Isle } from './state.ts'
 

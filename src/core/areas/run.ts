@@ -27,6 +27,7 @@ import { guns, heldFor, leaseTakes, letterDue, lettersMet, night, wishesMet, typ
 import { escapeOver, isOut, talkOf } from './escapes.ts'
 import { ordersCome } from './orders.ts'
 import { readIsle, type AreaReading, type IsleReading } from './reading.ts'
+import { parted } from './names.ts'
 import { withArea, type Area, type Happened, type Isle } from './state.ts'
 import { areaRun, offersOf, setOut } from './walks.ts'
 import type { HeartId } from '../data/areas.ts'
@@ -139,6 +140,12 @@ const GUNS = tickAt(ISLE_DAY.guns)
 const BROODS: ReadonlySet<number> = new Set(HATCHERY.hours.map(tickAt))
 const PAYS: readonly number[] = ISLE_DAY.pays.map(tickAt)
 
+/** What goes out next today for keepers, the lease and the bank, $M, and at what hour; null once the day is paid for. */
+export function billsNext(r: IsleRun): { readonly hour: number; readonly m: number } | null {
+  const i = PAYS.findIndex((at) => at > ofDay(r.tick))
+  return i < 0 ? null : { hour: ISLE_DAY.pays[i]!, m: (heldFor(r.isle) + readIsle(r.isle).areas.reduce((n, a) => n + a.costsM, 0)) / PAYS.length }
+}
+
 /** A plane down: it brings, or takes home, a share of the difference between those who are here and those who would come. */
 function plane(r: IsleRun): void {
   const gap = comingTo(r) - r.isle.guests
@@ -201,7 +208,7 @@ export type IsleEntry = { readonly tick: number } & (
 export function actOn(r: IsleRun, act: AreaAct): AreaOutcome {
   const out = areaAct(r.isle, act)
   if (!out.ok) return out
-  r.isle = out.isle
+  r.isle = parted(r.isle, out.isle)
   take(r, wishesMet(r.isle))
   walked(r)
   return out

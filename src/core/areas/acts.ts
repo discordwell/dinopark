@@ -15,6 +15,7 @@ import { NO_BRED, enrolled, forSale, ownedOf, renamed, type Owned } from './bred
 import { hasJar, hasLab, mayNudge, twinM, writeEgg, writeM, written } from './laboratory.ts'
 import { fills, orderPaysM } from './orders.ts'
 import { goodName, isGrown, isGreat, isHunter, mayPair, settledWith, withYoung, youngPriceM } from './hatchery.ts'
+import { namesWorn } from './names.ts'
 import { coveredBy, givenMasts, roomOf, ropeTo, shadeOf, stairOf, takesMast } from './net.ts'
 import { RANGE_FENCE, atJeepGate, fenceSides, rectCells, reshaped, touching } from './range.ts'
 import { readIsle, type IsleReading } from './reading.ts'
@@ -149,11 +150,6 @@ export function landIsle(seed: number, zoo: ZooLeft): Isle {
 
 /** The most the bank lends now: more for each letter met. */
 export const loanMostM = (isle: Isle): number => LOAN.mostM[Math.min(LOAN.mostM.length - 1, isle.letter.decided.filter((d) => d.how !== 'missed').length)]!
-
-/** Every name an animal on the island wears, in its pen or its crate. */
-export const namesWorn = (isle: Isle): Set<string> => new Set([
-  ...isle.areas.flatMap((a) => [...a.site.pens, ...(a.brood?.young ?? []), ...(a.sky?.flyers ?? [])].map((x) => x.name)), ...isle.crates.map((c) => c.name),
-])
 
 /** What a lot costs: the egg's price a head. */
 export const lotPriceM = (kind: PreyKind | HunterKind): number => LOTS.find((l) => l.kind === kind)!.heads * (isHunterKind(kind) ? HUNTER[kind].eggM : PREY[kind].eggM)

@@ -63,7 +63,8 @@ export function newArea(seed: number, id: HeartId, since: number): Area {
   // The net's first pteranodons take the first ids of the site, and the first of the zoo's names; the island gives them others (acts.ts).
   const flyers = Array.from({ length: h.net?.flyers ?? 0 }, (_, i) => ({ id: site.nextId + i, name: freeName(new Set(site.pens.map((p) => p.name)), seed + 5 + i) }))
   const sky = h.net ? { masts: h.net.masts.map(([x, y]) => cellOf(x, y)), flyers, lookouts: [] } : null
-  return { id, site: { ...site, nextId: site.nextId + flyers.length, cashM: 0 }, resorts, ranges: [], ride: null, sky, since, ...(h.pieces.some((p) => p.what === 'nursery') ? { brood: NO_BROOD } : {}) }
+  // What came with the heart was not placed by the player: his first pen beside another is still to come (park.ts nearSpot).
+  return { id, site: { ...site, nextId: site.nextId + flyers.length, cashM: 0, nearSpot: null }, resorts, ranges: [], ride: null, sky, since, ...(h.pieces.some((p) => p.what === 'nursery') ? { brood: NO_BROOD } : {}) }
 }
 
 /** The cells of an area's own grounds (its resorts and ranges) and of its loop, which no other thing may stand on. */

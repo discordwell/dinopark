@@ -4,7 +4,7 @@ import type { IsleReading } from '../../core/areas/reading.ts'
 import type { Sight } from '../../core/areas/ride.ts'
 import type { IsleLog } from '../../core/areas/run.ts'
 import type { Show } from '../../core/areas/net.ts'
-import { NET, type AreaId, type HeartId, type LetterId, type WishId } from '../../core/data/areas.ts'
+import { NET, RATING, type AreaId, type HeartId, type LetterId, type WishId } from '../../core/data/areas.ts'
 import type { Tag } from '../../core/data/frontBack.ts'
 import { KIND, isPath, type FbPark } from '../../core/frontback/park.ts'
 import { animalName } from '../../core/view/fbWords.ts'
@@ -48,7 +48,7 @@ export const ANIMAL_NOTE = {
   saddle: 'The grooms can saddle it.',
   coat: 'Nobody has seen a coat like it: it draws as a first.',
   sees: (what: string): string => `A tower here would see ${what}.`,
-  near: (names: readonly string[]): string => `From its platform you also see ${names.slice(0, 3).join(', ')}. A tower wants three that go together.`,
+  near: (names: readonly string[]): string => `From its platform you also see ${names.slice(0, 3).join(', ')}. With three kinds that go together, like three hunters, a button here makes it a themed tower: more guests for all three.`,
   loud: (by: 'strip' | 'guns'): string => (by === 'strip' ? 'The planes scare it off its front.' : 'The guns scare it off its front.'),
   walk: (back: number): string => `${Math.round(back * 100)}% turn back: too far from their beds and from the road.`,
 } as const
@@ -134,17 +134,19 @@ export const HELD_BY = (r: IsleReading): string => {
 /** Guests an area's safety keeps from coming: they like it from 3 to 7 of 10 (RATING.comfort, the owner's band). */
 export const KEPT_AWAY = (area: string, guests: number, rating: number): string => `${guests} guests keep away: ${area.replace(/^The /, 'the ')} is ${rating < 5 ? 'not safe enough' : 'too safe to be a thrill'}, ${rating} of 10`
 
-/** What a refusal says at the pointer: two or three words. `site` names what is in the way. */
-export const REFUSED = (r: AreaRefusal, site?: FbPark): string => {
+/** What a refusal says at the pointer: a few words. `site` names what is in the way; `anyWay`: the hand has tried every way round there (R312). */
+export const REFUSED = (r: AreaRefusal, site?: FbPark, anyWay = false): string => {
+  if (anyWay && (r.code === 'front-blocked' || r.code === 'back-blocked')) return 'It wants a free square before it for guests, and one behind for keepers'
+  if (anyWay && r.code === 'door-blocked') return 'It wants a free square before its door'
   if (site && r.code === 'ground') { const t = site.terrain[r.cell]; return t === 'water' ? 'In the water' : t === 'ridge' ? 'On the rocks' : t === 'forest' ? 'In the trees' : 'Not on this ground' }
-  if (site && r.code === 'occupied') { const k = site.kind[r.cell]!; return isPath(k) ? "On the guests' path" : k === KIND.lane ? "On the keepers' lane" : 'Something stands here' }
+  if (site && r.code === 'occupied') { const k = site.kind[r.cell]!; return isPath(k) ? "On the guests' path" : k === KIND.lane ? "On the keepers' lane" : 'Something stands in the way' }
   switch (r.code) {
     case 'cash': return `Needs ${money(r.priceM)}`
-    case 'occupied': case 'touches-pen': return r.code === 'occupied' ? 'Something stands here' : 'Too near a pen'
+    case 'occupied': case 'touches-pen': return r.code === 'occupied' ? 'Something stands here' : 'Leave one free square between two pens'
     case 'ground': return 'Not on this ground'
-    case 'front-blocked': return 'Its front is shut in'
-    case 'back-blocked': return 'Its back is shut in'
-    case 'door-blocked': return 'Its door is shut in'
+    case 'front-blocked': return 'No free square before it for guests. Turn it (R)'
+    case 'back-blocked': return 'No free square behind it for keepers. Turn it (R)'
+    case 'door-blocked': return 'No free square before its door. Turn it (R)'
     case 'no-path': return 'No path can reach it'
     case 'no-lane': return 'No keeper can reach it'
     case 'off-site': case 'parcel-closed': return 'Not our land'
@@ -219,10 +221,25 @@ export const SAY = {
   starved: (n: number, what: string): string => `${n} ${what} starved. They ate faster than the herd breeds.`,
   tooMany: (what: string, nights: number): string => (nights <= 0 ? `Too many ${what} for this herd: some starve tonight.` : `Too many ${what} for this herd: some starve in ${nights} nights.`),
   dearer: (byM: number): string => `Once it is ours the others cost $${byM}M more.`,
+  /** Over the purse, until they are paid: three players were in debt by them before they knew there were any (2026-12-22). */
+  billsAt: (hour: number): string => `Bills at ${hour}:00`,
+  billsTake: (m: number, hour: number): string => `The bills at ${hour}:00 take ${money(m)}, more than this leaves`,
+  leaseIs: (m: number, share: number, over: number): string => `$${m}M, and ${Math.round(share * 100)}% of what comes in over $${over}M: it moves with every guest`,
+  givenStands: 'It came with the island, and stays where it is.',
   crosses: (riders: number): string => (riders > 0 ? `It would cross the loop: ${riders} fewer ${riders === 1 ? 'rider' : 'riders'}` : 'It would cross the riding loop'),
   inView: (names: readonly string[]): string => `Those who come to see ${names.length > 2 ? `${names.slice(0, 2).join(', ')} and ${names.length - 2} more` : names.join(' and ')} would look at it`,
   noKeepers: 'No keeper yard feeds it here',
-  farKeepers: (steps: number, reach: number): string => `Not fed: keepers ${steps} squares off, and they carry food ${reach}`,
+  farKeepers: (steps: number, reach: number): string => `Not fed: keepers ${steps} squares off, and they carry its food ${reach}`,
+  fedFrom: (steps: number, reach: number): string => `Fed from ${steps} squares off. They carry its food ${reach}`,
+  /** The one thing that would mend a place (R312). */
+  /** Safety, where a hunter in the hand takes from it: which way is good, and what adds to it. */
+  lessSafe: (from: number, to: number): string => `Less safe here: ${from} to ${to} of 10. Under 3 guests keep away. A station adds ${RATING.station[0]}`,
+  toLight: 'The dark ground is out of their reach, the light is not',
+  yardNearer: 'No free ground here is in their reach. A keeper yard nearer would do',
+  works: 'Guests see the works from its front',
+  worksAll: 'Guests see the works from its front. Three squares off they do not',
+  turnFed: 'Turned another way it is fed (R)',
+  turnClear: 'Turned another way they do not (R)',
   farGrooms: (steps: number, reach: number): string => `No saddle: ${steps} squares from the grooms, and they walk ${reach}`,
   missesGate: 'The jeeps cannot get in: take in their gate',
   onlyJeeps: 'Only where the jeeps go',

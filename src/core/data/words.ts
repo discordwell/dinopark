@@ -716,6 +716,7 @@ export const WORDS_JUDGED: readonly string[] = `
   lost as began
   where stands carried start nothing offer fits cash before ends sent letters stars
   loose over wire wall
+  plant eater button
 `.split(/\s+/).filter((w) => w.length > 0)
 
 
