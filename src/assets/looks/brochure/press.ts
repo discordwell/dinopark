@@ -28,6 +28,8 @@ export interface Lighting extends LightControls {
   /** Up to 16 world-space [x,y,z,power] tuples. Pass [] to turn all off. */
   lamps?: readonly Light[]
   time?: number
+  /** By day: what the evening's wash (src/game/running/dusk.ts) leaves of each ink, so that what shines of itself is not dimmed with the rest. */
+  wash?: V
   /** Drawing buffer size in physical pixels. */
   viewport?: [number, number]
 }
@@ -80,6 +82,7 @@ function printShop(night: boolean) {
   const lamps = Array.from({ length: lampSlots }, () => new T.Vector4(0, 0, 0, 0))
   const falloff = lamps.map(() => new T.Vector4())
   const tint = lamps.map(() => new T.Vector4())
+  const wash = new T.Vector3(1, 1, 1)
   const sun = new T.Vector3(-0.49, 0.55, 0.71).normalize()
   const model = structuredClone(nightDefaults)
   const lightUniforms = {
@@ -101,6 +104,7 @@ function printShop(night: boolean) {
     uniforms: {
       ...Object.fromEntries(Object.entries(maps).map(([k, value]) => [k, { value }])),
       sun: { value: sun },
+      wash: { value: wash },
       site: { value: site },
       printInk,
       ...lightUniforms,
@@ -232,6 +236,7 @@ function printShop(night: boolean) {
       uniform vec3 sun;
       #ifndef NIGHT
       uniform float time;
+      uniform vec3 wash;
       ${markGLSL}
       #endif
       ${fieldsGLSL}
@@ -324,7 +329,7 @@ function printShop(night: boolean) {
           // An animal of its own (bodies/markings.ts): its markings, its red throat, its pale belly.
           int worn=int(wear.w+.5);
           if(worn==${WEAR.throat}) base=vec3(1.,.13,.1);
-          else if(worn==${WEAR.shines}) base=vec3(.93,1.,.86);
+          else if(worn==${WEAR.shines}) base=mix(vec3(.62,1.,.74)/wash,vec3(.94,1.,.88),smoothstep(.55,.95,wash.r));
           else if(worn>0) base=mix(base,peltDark(base),peltMark(wear.xyz,worn));
           if(kind==${tile.flushed}) base=vec3(1.,.09,.03)*(.8+.2*base.g);
           if(kind==${tile.shade}) {
@@ -748,6 +753,7 @@ function printShop(night: boolean) {
   let sources: readonly Light[] = []
   function setLights(state: Lighting) {
     if (state.sun) sun.set(...state.sun).normalize()
+    if (state.wash) wash.set(...state.wash)
     adjust(model, state)
     if (state.print !== undefined) printInk.value = state.print
     if (state.viewport) viewport.set(...state.viewport)

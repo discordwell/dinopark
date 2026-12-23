@@ -169,6 +169,8 @@ export interface SoundCue {
    * opening's pair at its bite: the large one's roar, the small one's death). Absent: the nearest.
    */
   readonly by?: SpeciesId | PackSpecies
+  /** Cents its caller's voice is bent by, as it was born (genes.ts voiceCents), where the scene does not know which animal it is. */
+  readonly cents?: number
   /** Sound sixteen: how far a thing is along, 0 to 1, where its sound follows it (the hatch wheel's turn: its ratchet tightens). */
   readonly share?: number
 }

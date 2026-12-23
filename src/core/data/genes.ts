@@ -84,6 +84,9 @@ export const lookOf = (species: SpeciesId, g: Genes | undefined): Look => ({
   crowns: shown(g, 'crown').map((s) => ({ what: s.copy as Crown, n: s.n, own: OWN_CROWN[species] === s.copy })),
   throat: count(g, 'brood', 'red'), glow: count(g, 'glow', 'pale'),
 })
+/** Cents a voice is bent by, from high to deep: under a third of an octave, so a kind is still known by it. */
+const VOICE_CENTS = [360, 180, 0, -200, -420] as const
+export const voiceCents = (g: Genes | undefined): number => VOICE_CENTS[along(g, 'voice') + 2] ?? 0
 /** What a body is cut by: two looks with the same are one body, however large it is, stands or sounds. '' for a kind's own. */
 export const cutKey = (l: Look | undefined): string =>
   l ? `/${l.build}/${l.markings.map((m) => `${m.what}${m.n}`).join('+')}/${l.crowns.map((c) => `${c.what}${c.n}`).join('+')}/${l.throat}${l.glow}` : ''

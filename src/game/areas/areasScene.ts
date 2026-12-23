@@ -315,6 +315,7 @@ export function createAreasScene(stage: Stage): AreasScene {
     closeUp(pen, box) {
       const st = stages.get(shownNow ?? 'landing'), a = st?.animalAt(pen)
       if (!st || !a || box.width < 8 || box.height < 8) return
+      st.watch(pen)
       const hidden = [...st.boards(), over3d].filter((o) => o.visible)
       for (const o of hidden) o.visible = false
       drawWindow(stage, lens, a, box)

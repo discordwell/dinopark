@@ -61,6 +61,10 @@ export interface AreaStage {
   bind(): void
   /** Where a pen's animal stands now, and how large it is drawn. */
   animalAt(pen: number): Body | null
+  /** Its card's window looks at this pen's animal this frame: in the next it is drawn in full, however far off the view is. */
+  watch(pen: number): void
+  /** The animals that shine of themselves at dusk, where they stand, and how far their light falls. */
+  shining(): readonly { readonly x: number; readonly z: number; readonly r: number }[]
   /** Where the cliffs' pteranodons are (R275), in the site's metres; none elsewhere. */
   flyers(): readonly { readonly id: number; readonly x: number; readonly y: number; readonly z: number }[]
   /** What the pteranodons were heard doing since it was last asked. */
@@ -148,6 +152,8 @@ export function createAreaStage(heart: AreaReading['area']['id']): AreaStage {
   let seated: readonly Object3D[] = []
   let field: ReturnType<ReturnType<typeof areaDay>>['field'] | null = null
   let bodies = new Map<string, Body>()
+  let watched: string | null = null
+  let lights: { x: number; z: number; r: number }[] = []
 
   return {
     root,
@@ -166,6 +172,9 @@ export function createAreaStage(heart: AreaReading['area']['id']): AreaStage {
       const byKey = new Map(plans.map((p) => [p.animal, p]))
       const standing_ = (about?.out ?? []).reduce((all, pen) => withLoose(all, site, pen), entityFor.entities)
       bodies = new Map()
+      lights = []
+      const close = watched
+      watched = null
       const posed = standing_.map((e) => {
         const pen = byKey.get(e.key)
         if (!pen) {
@@ -180,7 +189,8 @@ export function createAreaStage(heart: AreaReading['area']['id']): AreaStage {
           const called = to && open && callers.has(pen.pen as number) ? callPose(pen, time, lived, to) : null
           const at = livedAt(e, pen, called ?? lived, half, time)
           bodies.set(e.key, at.body)
-          return at.entity
+          if (e.traits?.glow) lights.push({ x: at.body.x, z: at.body.z, r: at.body.long * (0.45 + 0.2 * e.traits.glow) })
+          return e.key === close ? { ...at.entity, variant: 0 } : at.entity
         }
         const pose = roam(pen, time)
         const d = penDisplay(pen.species, pen, pose, half, false, e.scale)
@@ -229,6 +239,8 @@ export function createAreaStage(heart: AreaReading['area']['id']): AreaStage {
       if (seat) { glow.position.set(seat.x, PLAN_LOOK.glow.y, seat.z); const s = Math.max(1, seat.span / M); glow.scale.set(s, 1, s) }
     },
     animalAt: (pen) => bodies.get(`pen:${pen}:animal`) ?? null,
+    watch(pen) { watched = `pen:${pen}:animal` },
+    shining: () => lights,
     flyers: () => cliffs?.all() ?? [],
     heard: () => cliffs?.heard() ?? [],
     boards: () => seated,

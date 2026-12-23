@@ -397,9 +397,11 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
   // never past its fence; the night keeps true scale (fpScreen never comes here).
   let poses: ReadonlyMap<string, AnimalPose> | undefined
   const animals = new Map<string, Body>()
+  let watched: string | null = null
   const amble = (entities: readonly EntityView[], pens: readonly PenPlan[]): readonly EntityView[] => {
     const byKey = new Map(pens.map((p) => [p.animal, p]))
-    const h = halfHeight(pointer.view().step)
+    const h = halfHeight(pointer.view().step), near = watched
+    watched = null
     return entities.map((e) => {
       const pen = byKey.get(e.key)
       if (!pen) {
@@ -413,7 +415,8 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
       if (lived) {
         const at = livedAt(e, pen, lived, h, time)
         animals.set(e.key, at.body)
-        return at.entity
+        // The one its card's window looks at is drawn in full, however far off the view is.
+        return e.key === near ? { ...at.entity, variant: 0 } : at.entity
       }
       const pose = roam(pen, time)
       if (e.clip === 'stunned') {
@@ -632,6 +635,7 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
     closeUp(pen, box) {
       const a = animals.get(pen)
       if (!a || box.width < 8 || box.height < 8) return
+      watched = pen
       const hidden = [...[...stillRoot.children, ...movingRoot.children].filter((o) => SEATED.has(o.name)), markGroup, ...(extraShown ? [extraShown] : [])].filter((o) => o.visible)
       for (const o of hidden) o.visible = false
       drawWindow(stage, lens, a, box)

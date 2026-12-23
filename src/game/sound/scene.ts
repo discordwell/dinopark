@@ -36,6 +36,8 @@ export interface HeardAnimal {
   readonly key?: string
   /** 0 to 1, the same for a whole pack all night: its own voice, a little higher or lower, rougher or smoother than another pack's. */
   readonly voice?: number
+  /** Cents its own voice is bent by, as it was born (genes.ts voiceCents). */
+  readonly cents?: number
   /**
    * Round three: what has stirred it against you, while it warns or comes: `found` you by its own
    * sight (R59), or `roused` by a loud act (a shot, a horn, a sprint: R61, R73). R153: a flare's `lured` went with flares.
