@@ -1,0 +1,19 @@
+seed 14 firstTimer: NOT OUT at 45.2
+  zones 0:mast 165,132 hatches 4/out/whole gate 223,240 at 223,247; 6/held/whole gate 166,192 at 166,199; 100S/asleep/whole gate 112,180 at 110,179
+        1:mast 341,269 hatches 3/held/whole gate 367,192 at 367,185; 5/kept/whole gate 264,343 at 257,343; 7/asleep/whole gate 384,295 at 391,295
+        2:mast 620,293 hatches 8/held/whole gate 610,312 at 610,319; 10/out/whole gate 648,367 at 655,367; 12/out/broken gate 619,192 at 619,185
+  43.2 crossing 388.7,303.8,-1.9 crouch under null r6 done 100 near trice:home@394,304 {}
+  43.4 crossing 388.7,303.8,-1.9 crouch under null r6 done 100 near trice:home@394,304 {}
+  43.5 crossing 388.7,303.8,-1.9 crouch under null r6 done 100 near trice:home@394,304 {}
+  43.7 crossing 388.7,303.8,-1.9 crouch under null r6 done 100 near trice:home@394,304 {}
+  43.9 crossing 388.7,303.8,-1.9 crouch under null r6 done 100 near trice:home@394,304 {}
+  44.0 crossing 388.7,303.8,-1.9 crouch under null r6 done 100 near trice:home@394,304 dilop:prowl@379,286 dilop:prowl@377,283 {}
+  44.2 crossing 388.7,303.8,-1.9 crouch under null r6 done 100 near trice:home@394,304 dilop:prowl@377,284 dilop:prowl@379,285 {}
+  44.4 crossing 388.7,303.8,-1.9 crouch under null r6 done 100 near trice:home@394,304 {}
+  44.5 crossing 388.7,303.8,-1.9 crouch under null r6 done 100 near trice:home@394,304 {}
+  44.7 crossing 388.7,303.8,-1.9 crouch under null r6 done 100 near trice:home@394,304 {}
+  44.9 crossing 388.7,303.8,-1.9 crouch under null r6 done 100 near trice:home@394,304 {}
+  45.0 crossing 388.7,303.8,-1.9 crouch under null r6 done 100 near trice:home@394,304 {}
+  45.2 crossing 388.7,303.8,-1.9 crouch under null r6 done 100 near trice:home@394,304 {}
+  45.4 crossing 388.7,303.8,-1.9 crouch under null r6 done 100 near trice:home@394,304 {}
+  every 2 min: 0.2 bunker 338.0,36.0,0.0 | 2.2 crossing 157.2,77.3,0.0 | 4.2 crossing 201.6,139.0,0.0 | 6.2 crossing 264.1,324.1,0.4 | 8.2 crossing 395.6,348.7,-1.4 | 10.2 crossing 388.7,303.8,-1.9 | 12.2 crossing 388.7,303.8,-1.9 | 14.2 crossing 388.7,303.8,-1.9 | 16.2 crossing 388.7,303.8,-1.9 | 18.2 crossing 388.7,303.8,-1.9 | 20.2 crossing 388.7,303.8,-1.9 | 22.2 crossing 388.7,303.8,-1.9 | 24.2 crossing 388.7,303.8,-1.9 | 26.2 crossing 388.7,303.8,-1.9 | 28.2 crossing 388.7,303.8,-1.9 | 30.2 crossing 388.7,303.8,-1.9 | 32.2 crossing 388.7,303.8,-1.9 | 34.2 crossing 388.7,303.8,-1.9 | 36.2 crossing 388.7,303.8,-1.9 | 38.2 crossing 388.7,303.8,-1.9 | 40.2 crossing 388.7,303.8,-1.9 | 42.2 crossing 388.7,303.8,-1.9 | 44.2 crossing 388.7,303.8,-1.9

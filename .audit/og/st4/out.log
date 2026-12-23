@@ -1,0 +1,5 @@
+seed 14 sneak: out at 29.9
+seed 7 sneak: NOT OUT at 45.2
+seed 14 firstTimer: out at 23.6
+seed 7 firstTimer: NOT OUT at 45.2
+grep: /home/user/homejobs/out/og-st4/out.log: input file is also the output
