@@ -43,7 +43,7 @@ await driveBuild(1500, async (page, url) => {
     await page.evaluate((lit) => void ((globalThis as { __fpLit?: boolean }).__fpLit = lit), args.includes('--lit'))
     level = (await page.evaluate(() => (window as unknown as { __dino: DinoHooks }).__dino.state().game as BreachAct)).level
     // The first words over the picture go once the map has been up and down.
-    for (const map of more === '' ? [true, false, true, false] : []) now = await go({ map }, map ? 1 : 60)
+    for (const map of more === '' ? [false, true, false, true, false] : []) now = await go({ map }, map ? 3 : 60)
     if (more !== '') now = await go({}, 5)
     return level!.own!.coasters![0]!
   }
