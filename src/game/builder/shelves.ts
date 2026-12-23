@@ -67,7 +67,7 @@ export const SHELF_CSS = `
 .fb-tabs button{flex:1 1 auto;padding:5px 3px;font-size:13px}
 .fb-tabs button.wanted{box-shadow:inset 0 0 0 3px var(--gold);animation:fb-want 1.6s ease-in-out infinite}
 .fb-pal .dp-tile svg{width:36px;height:36px;flex:none}
-.fb-pal .dp-tiles.two{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.fb-pal .dp-tiles.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
 .fb-pal .two .dp-tile{min-height:0;padding:4px 2px 3px;display:flex;flex-direction:column;align-items:center;gap:1px;text-align:center}
 .fb-pal .two .dp-tile svg{width:30px;height:28px}
 .fb-pal .two .dp-tile .nm{display:block;width:100%;line-height:1.1}

@@ -90,6 +90,8 @@ const handKey = (held: Held, turn: Turn): string => `${JSON.stringify(held)}:${t
 /** CSS pixels round a guest's feet inside which a click is on them. */
 const GUEST_PICK = 13
 const M = CELL_WORLD_METRES
+/** The zoom step the view goes in to, or nearer, as the garden is opened for the first time (PLAN_LOOK.zoomSteps). */
+const GARDEN_STEP = 4
 /** Seconds between two escapes the test page asks for. */
 const ASKED_GAP = 6
 /** Seconds of rain after an escape in it is over. */
@@ -340,6 +342,12 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       tab = t
       garden.putDown()
       sound?.play('ui.click', 0.6)
+      // The first time, in to where a hedge is seen for one: the zoo opens so wide that a spot is a few pixels.
+      const last = run.park.pens.at(-1)
+      if (t !== 'garden' || saidOnce.has('garden') || !last) return
+      saidOnce.add('garden')
+      const at = cellCentre(penEnds(last).front)
+      screen.look(at.x, at.z, GARDEN_STEP)
     },
     shelf(of, action, data) {
       if (of !== 'garden' || !building()) return

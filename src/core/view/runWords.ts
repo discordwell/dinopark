@@ -94,6 +94,7 @@ export const DOING_SAYS: Readonly<Record<Doing, string>> = {
   drinks: 'Having a drink',
   eats: 'Eating',
   rests: 'Resting in the shade',
+  scratches: 'Having a good scratch',
   shows: 'Looking at the people',
   paces: 'Pacing the back fence, hungry',
   sleeps: 'Asleep',
@@ -105,6 +106,7 @@ export const GOING_SAYS: Readonly<Partial<Record<Doing, string>>> = {
   drinks: 'Off for a drink',
   eats: 'Coming for its food',
   rests: 'Off to the shade',
+  scratches: 'Off for a scratch',
   shows: 'Coming over to look',
   sleeps: 'Off to bed',
 }
@@ -116,6 +118,7 @@ export const RAIL_SAYS: Readonly<Record<Doing, readonly ((pen: string) => string
   drinks: [() => 'It’s drinking! Quick, a picture.', (p) => `Thirsty, ${p}?`],
   eats: [() => 'So that is what they feed it.', () => 'Look at it go!'],
   rests: [() => 'Is it asleep?', () => 'It does nothing. I love it.'],
+  scratches: [() => 'Oh, that’s the spot.', (p) => `${p} has an itch!`],
   shows: [() => 'It looked right at me!', (p) => `Hello, ${p}!`, () => 'It waved! With its tail.'],
   paces: [() => 'Up and down, up and down.', (p) => `Poor ${p}. When did it eat?`],
   sleeps: [() => 'Shh.', () => 'It snores!'],

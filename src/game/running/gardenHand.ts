@@ -88,7 +88,7 @@ const CSS = `
 .run-piece .do button{flex:1;min-height:28px;white-space:nowrap}
 .gd-pick{display:flex;flex-wrap:wrap;gap:5px;padding:2px 1px}
 .gd-pick button{padding:3px 7px;font-size:12px;min-height:26px}
-.gd-pick button.ink{width:25px;height:25px;min-height:0;padding:0;border-radius:50%;border:2px solid var(--ink)}
+.gd-pick button.ink{width:23px;height:23px;min-height:0;padding:0;border-radius:50%;border:2px solid var(--ink)}
 .gd-pick button.ink.on{outline:3px solid var(--gold);outline-offset:1px}
 .gd-hint{font-size:12px;color:var(--dim);display:flex;align-items:center;gap:6px}
 .gd-hint kbd{font:700 11px system-ui;border:1.5px solid var(--ink);border-radius:4px;padding:0 5px;color:var(--ink)}

@@ -5,7 +5,7 @@ const count = (n: number, one: string, many = `${one}s`): string => `${n} ${n ==
 
 export const PIECE_NAME: Readonly<Record<SceneryKind, string>> = {
   flowers: 'Flowers', hedge: 'Hedge', trees: 'Trees', bench: 'Bench', lamp: 'Lamp', wall: 'Painted wall', stall: 'Stall', fountain: 'Fountain', arch: 'Arch',
-  topiary: 'Hedge beast', statue: 'Statue', roof: 'Planted roof', rack: 'Feeding rack', pool: 'Pool', shade: 'Shade tree', post: 'Scratching post',
+  topiary: 'Hedge beast', statue: 'Statue', roof: 'Planted roof', rack: 'Feeding rack', pool: 'Pool', shade: 'Shade tree', post: 'Scratch post',
 }
 /** Its styles, in the order they are drawn. */
 export const LOOK_NAME: Readonly<Partial<Record<SceneryKind, readonly string[]>>> = {
