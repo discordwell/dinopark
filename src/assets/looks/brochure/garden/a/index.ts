@@ -88,14 +88,13 @@ function runWall(m: Cut, joins: Joins, look: number, colour: string) {
 
 function flower(m: Cut, x: number, z: number, y: number, colour: string, turn: number) {
   m.box(leaf, x, y * 0.46, z, 0.06, y * 0.92, 0.06)
-  // Broad, almost graphic heads survive the five-pixel view. The petals are a shallow star over a darker leaf disc.
-  m.disc('#3c9a4a', x, y, z, 0.23, 0.19, 6)
-  m.disc(colour, x, y + 0.045, z, 0.2, 0.16, 6)
-  for (let i = 0; i < 5; i++) {
-    const [s, c] = arc(i + turn, 5)
+  // A shallow graphic head gives a whole bed a readable colour block at map scale.
+  m.disc(colour, x, y + 0.04, z, 0.2, 0.16, 5)
+  for (let i = 0; i < 3; i++) {
+    const [s, c] = arc(i * 1.7 + turn, 5)
     m.tri(colour, [x, y + 0.05, z], [x + s * 0.24, y + 0.06, z + c * 0.24], [x + s * 0.1, y + 0.2, z + c * 0.1])
   }
-  m.disc(gold, x, y + 0.2, z, 0.075, 0.075, 5)
+  m.disc(gold, x, y + 0.2, z, 0.065, 0.065, 3)
 }
 
 function plank(m: Cut, x: number, y: number, z: number, w: number, d: number, colour: string) {
@@ -165,10 +164,10 @@ export const garden: GardenHand = {
     m.box(gold, -2.66, 0.56, 0, 0.16, 0.12, 5.45)
     m.box(gold, 2.66, 0.56, 0, 0.16, 0.12, 5.45)
     const r = random(inkSeed(colour, 419))
-    for (let i = 0; i < 28; i++) {
+    for (let i = 0; i < 24; i++) {
       const x = -2.15 + r() * 4.3, z = -2.15 + r() * 4.3
       flower(m, x, z, 0.7 + r() * 0.18, colour, r() * 2)
-      if (i % 3 === 0) spray(m, x + 0.1, 0.48, z - 0.04, 0.2, 0.24, 4)
+      if (i % 4 === 0) spray(m, x + 0.1, 0.48, z - 0.04, 0.2, 0.24, 4)
     }
     m.shadowShape((c) => c.box(ink, 0, 0.34, 0, 5.5, 0.68, 5.5))
   },
@@ -181,6 +180,7 @@ export const garden: GardenHand = {
         m.beam(leaf, [0.12, 4.8, 0], [s * 2.65, 7.95, c * 2.65], 0.23, 0.18)
         m.tri(darkLeaf, [0.12, 7.75, 0], [s * 2.9, 8.08, c * 2.9], [s * 2.28 - c * 0.62, 8.95, c * 2.28 + s * 0.62])
         m.tri(lightLeaf, [s * 2.65, 7.95, c * 2.65], [s * 2.2 - c * 0.5, 8.86, c * 2.2 + s * 0.5], [s * 1.82, 8.15, c * 1.82])
+        m.tri(leaf, [s * 2.4, 8.02, c * 2.4], [s * 1.35 - c * 0.7, 8.72, c * 1.35 + s * 0.7], [s * 1.05, 8.1, c * 1.05])
       }
       for (let i = 0; i < 4; i++) shrub(m, Math.sin(i * 2.2) * 1.4, 0, Math.cos(i * 2.2) * 1.4, 0.52, 0.72, leaf)
     } else {
@@ -307,7 +307,9 @@ export const garden: GardenHand = {
         m.beam(leaf, [x, y - 0.2, 0], [x + 0.9, 6.25 + Math.sin(Math.min(1, t + 0.1) * Math.PI) * 1.95, 0], 0.34, 0.28)
         if (i % 2 === 0) blossom(m, x, y + 0.16, 0, colour, 0.34)
       }
-      m.box(leaf, 0, 6.15, 0, 9.7, 0.42, 0.34)
+      m.box(leaf, 0, 6.15, 0, 9.7, 0.58, 0.42)
+      m.beam(lightLeaf, [-4.8, 6.4, 0.24], [0, 8.0, 0.24], 0.16, 0.12)
+      m.beam(lightLeaf, [0, 8.0, 0.24], [4.8, 6.4, 0.24], 0.16, 0.12)
     }
     m.shadowShape((c) => { c.box(ink, -5.2, 3.2, 0, 1.1, 6.4, 1.1); c.box(ink, 5.2, 3.2, 0, 1.1, 6.4, 1.1); c.box(ink, 0, 7.1, 0, 10.6, 0.6, 0.5) })
   },
@@ -349,13 +351,13 @@ export const garden: GardenHand = {
     if (look === 0) {
       m.lathe((_, j) => j ? stone : stoneShade, [[0, 5.5, 5.5], [0.28, 5.4, 5.4], [0.62, 4.8, 4.8], [0.85, 4.35, 4.35]], 14)
       m.surface = tile.pond
-      m.disc(blue, 0, 0.82, 0, 4.12, 4.12, 20, 0.1)
+      m.disc(blue, 0, 0.94, 0, 4.12, 4.12, 20, 0.1)
       m.surface = tile.enamel
       for (let i = 0; i < 6; i++) { const [s, c] = arc(i, 6); spray(m, s * 4.8, 0.66, c * 4.8, 0.34, 0.5, 4) }
     } else {
       m.lathe((_, j) => j ? blue : gold, [[0, 5.5, 5.5], [0.3, 5.45, 5.45], [0.7, 4.7, 4.7]], 16, false)
       m.surface = tile.pond
-      m.disc(blue, 0, 0.78, 0, 4.35, 4.35, 20, 0.04)
+      m.disc(blue, 0, 0.88, 0, 4.35, 4.35, 20, 0.04)
       m.surface = tile.enamel
       for (const [x, z] of [[-2.2, -1.3], [2.25, 1.4], [-0.8, 2.4]] as const) {
         m.disc(lime, x, 0.76, z, 0.32, 0.22, 6)
