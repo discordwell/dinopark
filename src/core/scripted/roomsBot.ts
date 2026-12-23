@@ -196,6 +196,21 @@ export function roomsStep(level: BreachLevel, b: BreachState, given: RoomsMind |
     return { mind, input: toward(b, belowTo(level, zone, b.player.at, mind.hatch)) }
   }
 
+  // ---- stopped by something solid for long, outside a pen or in one (the landing, seeds 7 and 14: the end of a drain's wall, a sleeper across its line)
+  if ((b.player.stoppedMetres ?? 0) >= ROUND.stoppedMetres && mind.round === undefined) {
+    // Reading the map again (mapReader.ts) puts most of it right. Stopped at one place still: back and to a side, another side each time.
+    if (mind.pressed === undefined || distance(mind.pressed.at, b.player.at) > ROUND.placeMetres) mind = { ...mind, pressed: { at: b.player.at, since: tick } }
+    else if (tick - mind.pressed.since > ROUND.afterSeconds * TICK_HZ) {
+      const { pressed: _there, ...rest } = mind
+      mind = { ...rest, round: { yaw: b.player.yaw + Math.PI + [0.6, -0.6, 1.3, -1.3][Math.floor(tick / 7) % 4]!, until: tick + ROUND.seconds * TICK_HZ } }
+    }
+  }
+  if (mind.round !== undefined) {
+    if (tick < mind.round.until) return { mind, input: { ...IDLE_INPUT, moveZ: 1, yawDelta: turn(b.player.yaw, mind.round.yaw) } }
+    const { round: _done, ...rest } = mind
+    mind = rest
+  }
+
   // ---- in a pen: out of it if it is done here, down its hatch if it came for it
   const pen = level.rooms!.flatMap((r, z) => r.hatches.map((h, i) => ({ h, z, i }))).find(({ h }) => within(b.player.at, squareOf(level, h)))
   const forIt = pen !== undefined && aim === pen.z && rooms.zones[pen.z]!.thrownAt === undefined
@@ -222,19 +237,6 @@ export function roomsStep(level: BreachLevel, b: BreachState, given: RoomsMind |
   }
 
   // ---- outside: choose the pen, walk to it, wait at its gate, go in
-  if ((b.player.stoppedMetres ?? 0) >= ROUND.stoppedMetres && mind.round === undefined) {
-    // Reading the map again (mapReader.ts) puts most of it right. Stopped at one place still: back and to a side, another side each time.
-    if (mind.pressed === undefined || distance(mind.pressed.at, b.player.at) > ROUND.placeMetres) mind = { ...mind, pressed: { at: b.player.at, since: tick } }
-    else if (tick - mind.pressed.since > ROUND.afterSeconds * TICK_HZ) {
-      const { pressed: _there, ...rest } = mind
-      mind = { ...rest, round: { yaw: b.player.yaw + Math.PI + [0.6, -0.6, 1.3, -1.3][Math.floor(tick / 7) % 4]!, until: tick + ROUND.seconds * TICK_HZ } }
-    }
-  }
-  if (mind.round !== undefined) {
-    if (tick < mind.round.until) return { mind, input: { ...IDLE_INPUT, moveZ: 1, yawDelta: turn(b.player.yaw, mind.round.yaw) } }
-    const { round: _done, ...rest } = mind
-    mind = rest
-  }
   if (aim === null) return { mind, input: null }
   if (mind.zone !== aim || mind.leaving === true || mind.hatch < 0) mind = { zone: aim, hatch: choose(level, b, aim, way, mind.zone === aim ? mind.shunned : []), shunned: mind.zone === aim ? mind.shunned : [] }
   const h = level.rooms![aim]!.hatches[mind.hatch]!

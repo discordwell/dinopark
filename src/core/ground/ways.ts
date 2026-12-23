@@ -387,7 +387,7 @@ export function walksStraight(net: Net, g: Gait, from: Spot, to: Spot): boolean 
   const [il, jl] = [Math.floor(x0 + dx), Math.floor(z0 + dz)]
   if (Math.min(i, j, il, jl) < 0 || Math.max(i, il) >= net.cols || Math.max(j, jl) >= net.rows) return false
   let node = ownNode(net, g, from)
-  if (node !== -1 && !isOn(net, node, from)) return false
+  if (node !== -1 && (!isOn(net, node, from) || inMouth(net, node, from))) return false
   const [si, sj] = [dx > 0 ? 1 : -1, dz > 0 ? 1 : -1]
   // How far along the line, 0 to 1, it next goes into another column, and another row; and what a whole cell is of it.
   let tx = dx === 0 ? Infinity : ((dx > 0 ? i + 1 : i) - x0) / dx
@@ -527,6 +527,15 @@ export interface Way {
 function isOn(net: Net, n: number, at: Spot): boolean {
   const { land } = net.world
   return Math.abs(net.y[n]! - at.y) <= HEIGHTS.step || land === null || [[0, 0], [S, 0], [-S, 0], [0, S], [0, -S]].every(([x, z]) => crossingAt(land, { x: at.x + x!, z: at.z + z! }, at.y)?.over !== true)
+}
+
+/**
+ * Whether a body still stands between a culvert's walls where its cell's middle is out of it already: they stop it, and nothing of
+ * the net does (the landing, seed 7: a scripted player leaned on the end of a drain's wall for the rest of its night).
+ */
+function inMouth(net: Net, n: number, at: Spot): boolean {
+  const { land } = net.world
+  return land !== null && crossingAt(land, at, at.y)?.over === false && crossingAt(land, nodeCentre(net, n), net.y[n]!)?.over !== false
 }
 
 /** Down a way that was found, the farthest node from `k` on that a body at `here` walks straight to. Kept to the ways, a leg is no longer than it takes to stay on them. */
