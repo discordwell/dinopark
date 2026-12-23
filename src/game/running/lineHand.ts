@@ -42,6 +42,8 @@ export interface LineHost {
   /** The other cards give way. */
   opened(): void
   covered(x: number, y: number): boolean
+  /** The most a line carried to one place yesterday: guests, and the pen's name (none: home); null when it carried nobody. */
+  carried(line: number): { readonly guests: number; readonly pen: string } | null
 }
 
 export interface LineHand {
@@ -417,7 +419,8 @@ export function createLineHand(host: LineHost): LineHand {
       backM: park.lineBack && line && park.lineBack.id === line.id && (!line.open || backUntil > clock) ? park.lineBack.priceM : null,
       sellM: !line || (!line.open && park.lineBack?.id === line.id && park.lineBack.was === null) ? null : soldM(line), cabinsMost: line ? cabinsMost(line, r.long) : 0, cabinM: line && line.cabins >= cabinsFirst(r.long) ? LINE_CABINS.priceM : 0, kinds: kinds(), kindM: (k) => (line?.cabins ?? 0) * LINE_CABINS.kindM[k],
       theme: line?.open && theme ? { tag: theme, label: line.theme ? THEME_LINE[line.theme] : LINE_CARD.theme(SCENE_NAME[theme]), on: line.theme !== undefined } : null,
-      cashM: host.cashM(), onward: line !== null && !line.ring && riding === null && picked !== null && (picked === 0 || picked === line.posts.length - 1), tower: tower ? { n: picked!, high: tower.high, raiseM: LINE.priceM.high - LINE.priceM.low } : null, carries: null,
+      cashM: host.cashM(), onward: line !== null && !line.ring && riding === null && picked !== null && (picked === 0 || picked === line.posts.length - 1), tower: tower ? { n: picked!, high: tower.high, raiseM: LINE.priceM.high - LINE.priceM.low } : null,
+      carries: ((c) => c && LINE_CARD.carries(c.guests, c.pen))(line && host.carried(line.id)),
     }
   }
   /** What the line drawn so far is worth, the post in hand with it. */

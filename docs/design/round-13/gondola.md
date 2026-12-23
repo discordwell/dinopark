@@ -131,7 +131,8 @@ Seven parks by hand: scripted zoos of all four builders and three seeds, from th
 year, and the test park `sprawling`; at half built and again at the end. What that changed: the line glides out from under
 its card; a ring's price stands in the hand too; the towers' shadows fell at the park's corner; a station says what its path
 costs and keeps to a path there is; *Take it back* had run out before the test ride ended; a line put away is opened; a tower
-took the hedge that hid the works and said nothing; the sounds were 11 to 17 decibels over the builder's own; *Riders an hour*
+took the hedge that hid the works and said nothing; of a large crowd the riders were not drawn, or hidden
+under their cabin's roof; the sounds were 11 to 17 decibels over the builder's own; *Riders an hour*
 said twice what a line carries.
 
 ## 6. Not here yet
