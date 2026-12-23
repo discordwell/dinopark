@@ -1,0 +1,105 @@
+// A whole night across the island on the page itself (R339): its screen, its sounds' cues, its legs laid in the worker while he walks, played by the
+// scripted player (src/core/scripted/driverBot.ts), whose code is put into the page and reads the page's own state. What the natively played nights
+// (tools/play/journey.ts) cannot show: that every leg mounts and draws, how long that holds a frame, and that nothing on the page breaks.
+//
+//   pnpm vite build && pnpm vite preview --port 4173 &      (HAND_CHANNEL=chromium where only the full browser is installed)
+//   node tools/play/journeyPage.ts http://127.0.0.1:4173/ OUT [--query='seed=1&days=22'] [--policy=sneak|driver] [--minutes=90] [--every=20]
+//   --every=N   a picture every N seconds of the night; one more at each gate, at the wheel and on the card
+//
+// A line a leg, its minutes, hurts, how long the page stood still as it came on, and every error the page gave. Exit 1 when it does not come out.
+import { mkdirSync } from 'node:fs'
+import { chromium, type Page } from 'playwright'
+import { build } from 'vite'
+
+const [url, out] = process.argv.slice(2)
+if (url === undefined || out === undefined) throw new Error('node tools/play/journeyPage.ts URL OUT')
+const flags = new Map(process.argv.slice(4).map((a) => { const k = a.indexOf('='); return [a.slice(2, k < 0 ? undefined : k), k < 0 ? '' : a.slice(k + 1)] }))
+const query = flags.get('query') ?? 'seed=1&days=22', policy = flags.get('policy') ?? 'driver', most = Number(flags.get('minutes') ?? 90), every = Number(flags.get('every') ?? 20)
+mkdirSync(out, { recursive: true })
+
+/** The scripted player as one script, `window.Bot`. */
+async function botScript(): Promise<string> {
+  const made = await build({ configFile: false, logLevel: 'error', build: { write: false, minify: false, lib: { entry: new URL('../../src/core/scripted/driverBot.ts', import.meta.url).pathname, formats: ['iife'], name: 'Bot' } } })
+  const [first] = (Array.isArray(made) ? made : [made]) as { output: { code?: string }[] }[]
+  return first!.output.find((o) => o.code !== undefined)!.code!
+}
+
+interface Said { readonly act: string; readonly leg: string; readonly tick: number; readonly hurts: number; readonly again: number; readonly jeep: string; readonly waits: boolean; readonly stood: number; readonly slowest: number; readonly at: readonly [number, number]; readonly ran: number; readonly card: string | null }
+
+/** Plays up to `ticks` ticks in the page, a picture drawn every tenth; stops where a leg ends, begins, or the night does. */
+const played = (page: Page, ticks: number, drives: boolean): Promise<Said> => page.evaluate(([ticks, drives]) => {
+  const dino = window.__dino!, w = window as unknown as { Bot: { FRESH_DRIVER: unknown; nextDriverStep(act: unknown, skill: number, mind: unknown, drives: boolean): { input: object; mind: unknown } }; __mind?: unknown; __leg?: string; __told?: { hurts: number; again: number } }
+  const told = (w.__told ??= { hurts: 0, again: 0 })
+  let stood = 0, slowest = 0, ran = 0
+  const say = (waits: boolean): Said => {
+    const game = dino.state().game
+    if (game.act !== 'breach') return { act: game.act, leg: w.__leg ?? '', tick: 0, ...told, jeep: '', waits, stood, slowest, at: [0, 0], ran, card: game.act === 'ending' ? (game.card.out ?? game.card.ending) : null }
+    const { breach: b, journey: j } = game, n = b.jeeps?.[0]
+    return { act: 'breach', leg: w.__leg ?? '', tick: b.tick, hurts: told.hurts, again: told.again, jeep: n === undefined ? 'none' : n.dead !== undefined ? 'dead' : n.runs ? 'runs' : 'waits', waits: waits || j?.through !== undefined, stood, slowest, at: [Math.round(b.player.at.x), Math.round(b.player.at.z)], ran, card: null }
+  }
+  for (; ran < ticks; ran++) {
+    const game = dino.state().game
+    if (game.act !== 'breach') return say(false)
+    const j = game.journey, leg = j === undefined ? 'one' : `${j.seen.length}:${j.leg.kind === 'area' ? j.leg.area : `road to ${j.leg.road.to.join('/')}`}`
+    if (leg !== w.__leg) {
+      w.__leg = leg
+      w.__mind = w.Bot.FRESH_DRIVER
+      // The leg's first frame: everything of it is made in it.
+      const t = performance.now()
+      dino.step(1 / 30)
+      stood = performance.now() - t
+      return say(false)
+    }
+    const { through } = j ?? {}
+    // Between two legs he walks on in the dark; not laid yet, the page is given real time to be told so.
+    if (through !== undefined && game.breach.tick - through.at > 90) return say(true)
+    const before = game.breach, step = through === undefined ? w.Bot.nextDriverStep(game, 0.7, w.__mind, drives) : { input: { moveZ: 1, moveX: 0, yawDelta: 0, pitchDelta: 0, sprint: false, crouch: false, use: false, map: false }, mind: w.__mind }
+    w.__mind = step.mind
+    dino.act({ hold: { map: false, ...step.input } })
+    const t = performance.now()
+    dino.step(1 / 30, ran % 10 === 9)
+    slowest = Math.max(slowest, performance.now() - t)
+    const now = dino.state().game
+    if (now.act === 'breach') { if (now.breach.hits.length > before.hits.length) told.hurts += now.breach.hits.length - before.hits.length; if (now.breach.reloads > before.reloads) told.again++ }
+  }
+  return say(false)
+}, [ticks, drives] as const)
+
+const browser = await chromium.launch({ channel: process.env.HAND_CHANNEL || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] })
+const page = await browser.newPage({ viewport: { width: 640, height: 400 } })
+page.setDefaultTimeout(600_000)
+const errors: string[] = []
+page.on('pageerror', (e) => { errors.push(e.message); console.log(`PAGE ERROR ${e.message}`) })
+page.on('console', (m) => { if (m.type() === 'error') console.log(`console ${m.text()}`) })
+const bot = await botScript()
+await page.goto(`${url}?areas=1&${query}&cut=landing&journey=1&headless=1`)
+await page.waitForFunction(() => window.__dino !== undefined, undefined, { timeout: 600_000 })
+await page.addScriptTag({ content: bot })
+let shots = 0
+const shoot = async (name: string): Promise<void> => void (await page.screenshot({ path: `${out}/${String(shots++).padStart(3, '0')}-${name}.jpg`, type: 'jpeg', quality: 70 }))
+let ticks = 0, legTicks = 0, leg = '', jeep = '', hurts = 0, waited = 0, last: Said | null = null, drawn = 0
+const from = Date.now()
+for (;;) {
+  const s = await played(page, every * 30, policy === 'driver')
+  ticks += s.ran
+  legTicks += s.ran
+  if (s.act !== 'breach') { await page.evaluate(() => window.__dino!.step(1)); await shoot('card'); console.log(`${leg}: ${(legTicks / 1800).toFixed(1)} min, ${s.hurts - hurts} hurts`); last = s; break }
+  if (s.leg !== leg) {
+    if (leg !== '') console.log(`${leg}: ${(legTicks / 1800).toFixed(1)} min, ${s.hurts - hurts} hurts`)
+    ;[leg, legTicks, hurts, jeep] = [s.leg, 0, s.hurts, '']
+    console.log(`-- ${leg}: its first frame took ${s.stood.toFixed(0)} ms${waited > 0 ? `; he waited ${(waited / 1000).toFixed(1)} s for it` : ''}; ${((Date.now() - from) / 1000).toFixed(0)} s of ours`)
+    waited = 0
+    // Come in, and look.
+    await shoot(leg.replace(/[^a-z]+/g, '-').slice(0, 30))
+    continue
+  }
+  if (s.waits) { const t = Date.now(); await page.waitForTimeout(150); await page.evaluate(() => window.__dino!.step(1 / 30)); waited += Date.now() - t; if (waited > 120_000) { console.log('the next leg never came'); break } continue }
+  if (s.jeep !== jeep) { if (jeep !== '') { console.log(`   ${(legTicks / 30).toFixed(0)} s the jeep ${s.jeep}`); await shoot(`jeep-${s.jeep}`) } jeep = s.jeep }
+  if (++drawn % 1 === 0) { await page.evaluate(() => window.__dino!.step(0)); await shoot(`${(legTicks / 30).toFixed(0)}s`) }
+  if (legTicks % (30 * 120) < every * 30) console.log(`   ${(legTicks / 30).toFixed(0)} s at ${s.at.join(',')}, slowest tick ${s.slowest.toFixed(0)} ms, ${s.hurts} hurts, ${s.again} begun again`)
+  if (ticks > most * 1800) { console.log(`NOT OUT in ${most} min, on ${leg} at ${s.at.join(',')}`); break }
+}
+const outOf = last !== null && last.act === 'ending'
+console.log(outOf ? `OUT by ${last!.card} after ${(ticks / 1800).toFixed(1)} min of the night, ${last!.hurts} hurts, ${last!.again} begun again; ${errors.length} errors on the page` : `it did not come out; ${errors.length} errors`)
+await browser.close()
+process.exit(outOf && errors.length === 0 ? 0 : 1)

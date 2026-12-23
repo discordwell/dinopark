@@ -454,7 +454,7 @@ export function createApp(stage: Stage, options: { readonly headless: boolean; r
       if (result?.ok) unsaved = true
       return result
     },
-    step: (seconds) => loop.advance(seconds),
+    step: (seconds, drawn) => loop.advance(seconds, drawn),
   }
   const replace = (next: GameState): void => {
     session.replace(next)

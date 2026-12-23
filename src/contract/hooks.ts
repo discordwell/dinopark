@@ -29,8 +29,8 @@ export interface DinoHooks {
   view(): ScreenView
   /** Applies or holds one input. For a discrete act it returns the advance's verdict; otherwise null. */
   act(input: DinoAct): Advance | null
-  /** Advances the game clock by `seconds` (whole 30 Hz ticks) and draws one frame. */
-  step(seconds: number): void
+  /** Advances the game clock by `seconds` (whole 30 Hz ticks) and draws one frame; none with `draw` false, for a tool that plays a long night. */
+  step(seconds: number, draw?: boolean): void
 }
 
 declare global {
