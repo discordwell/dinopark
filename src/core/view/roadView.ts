@@ -3,7 +3,7 @@
  * signpost where its arms part, a board an arm. The rest of it is the land's (landView.ts).
  */
 import type { RoadLevel } from '../../contract/journey.ts'
-import type { EntityView, SignpostView } from '../../contract/view.ts'
+import type { EntityView, SceneryView, SignpostView } from '../../contract/view.ts'
 import type { WayView } from '../../contract/way.ts'
 import { fromGateFrame } from '../breach/gateLeave.ts'
 import { GATE_NAMES } from '../data/journey.ts'
@@ -34,6 +34,15 @@ export function shutLeaves(road: RoadLevel, way: Pick<WayView, 'shutting'>): Ent
   const { shutting } = way, end = shutting && road.ends.find((e) => e.to === shutting.to)
   return end === undefined || shutting === undefined ? [] : leavesOf('road:gate', end, shutting.open)
 }
+
+/** The smoke over the areas it goes to (R341), each as far past its gate as the area's middle is, and none over one that is as it was. */
+const PAST_GATE = 250
+export const smokeOver = (road: RoadLevel): NonNullable<SceneryView['smoke']> => road.ends.slice(1).flatMap((e, i) => {
+  const bad = road.spec.bad[i] ?? 0
+  // Its gate's face looks along the road, into this leg: past it is the other way.
+  const at = { x: e.at.x + exact.sin(e.yaw) * PAST_GATE, z: e.at.z + exact.cos(e.yaw) * PAST_GATE }
+  return bad < 1 ? [] : [{ at: v3(at.x, 0, at.z), strength: Math.min(3, bad) as 1 | 2 | 3 }]
+})
 
 /** The post at the fork: a board for each arm, turned the way that arm sets out, and one back the way he came. */
 export function forkSignpost(road: RoadLevel, heightAt: (p: Vec2) => number): SignpostView[] {

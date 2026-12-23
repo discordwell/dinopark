@@ -35,6 +35,7 @@ import { namePlates } from './namePlates.ts'
 import { layBy } from './lies.ts'
 import { heldFor, pose, seedOf, type Held, type Puppet } from './pose.ts'
 import { jaws } from './skull.ts'
+import { smokes } from './smoke.ts'
 import { signposts } from './signposts.ts'
 import { FRILL, PICKER, RAPTOR, RUNNER } from './species.ts'
 import { storm } from './storm.ts'
@@ -92,7 +93,8 @@ export const makeHorror: MakeHorror = (stage) => {
   const blood = createBlood(stainHide.material)
   const plates = stage.pens ? namePlates(still, stage.pens) : null
   const signs = stage.scenery.signposts ? signposts(stage.scenery.signposts) : null
-  world.add(eyes.object, blood.object, ...(plates ? [plates.object] : []), ...(signs ? [signs.object] : []))
+  const smoke = stage.scenery.smoke?.length ? smokes(stage.scenery.smoke) : null
+  world.add(eyes.object, blood.object, ...(smoke ? [smoke.object] : []), ...(plates ? [plates.object] : []), ...(signs ? [signs.object] : []))
 
   const cut = new Map<string, Body>()
   const cutBeasts = new Map<string, Body<Beast>>()
@@ -296,6 +298,7 @@ export const makeHorror: MakeHorror = (stage) => {
     light: weather.light,
     frame(at) {
       weather.frame(at)
+      smoke?.frame(camera.position, now, view?.room?.below === true)
       eyes.set(pairs)
       blood.frame(now)
     },
@@ -305,6 +308,7 @@ export const makeHorror: MakeHorror = (stage) => {
       weather.dispose()
       plates?.dispose()
       signs?.dispose()
+      smoke?.dispose()
       eyes.dispose()
       blood.dispose()
       stainHide.material.dispose()

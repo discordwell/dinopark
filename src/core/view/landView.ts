@@ -16,7 +16,7 @@ import { goesUp, groundOf, noise, sampleAt, sideOf, surfaceAt, surfaceKind, upLa
 import { ownRoofs } from './ownView.ts'
 import { entity, v3 } from './parkPlan.ts'
 import { signpostsOf } from './signposts.ts'
-import { forkSignpost } from './roadView.ts'
+import { forkSignpost, smokeOver } from './roadView.ts'
 
 const within = (land: LandLevel, p: { readonly x: number; readonly z: number }): boolean =>
   p.x >= land.bounds.min.x && p.x <= land.bounds.max.x && p.z >= land.bounds.min.z && p.z <= land.bounds.max.z
@@ -67,6 +67,7 @@ export function landScenery(level: BreachLevel, flat: SceneryView): SceneryView 
     entities,
     land,
     ...(signposts === undefined ? {} : { signposts }),
+    ...(level.road === undefined ? {} : { smoke: smokeOver(level.road) }),
     railCaps: (flat.railCaps ?? []).flatMap((c) => capsOnLand(land, g, c)),
     cables: [],
     gatePosts: (flat.gatePosts ?? []).map((p) => ({ ...p, y: surfaceAt(g, p.x, p.z) })),

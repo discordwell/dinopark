@@ -736,6 +736,8 @@ export interface SceneryView {
   readonly isle?: IslePaper
   /** The land's signposts with the names of places on their boards, on the one night (src/core/view/signposts.ts); absent: the day's own signs. */
   readonly signposts?: readonly SignpostView[]
+  /** R341, on a road of the journey: the smoke over the areas it goes to, on their bearings, by how bad each is. */
+  readonly smoke?: readonly { readonly at: Vec3; readonly strength: 1 | 2 | 3 }[]
   /** R242, R264: the night's look of horror over everything drawn (src/game/horror). Absent: today's. */
   readonly horror?: true
 }
