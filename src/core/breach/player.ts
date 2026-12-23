@@ -330,7 +330,10 @@ export function stoppedShort(level: BreachLevel, before: PlayerState, after: Pla
   if (!above || asked <= 0 || went >= asked / 2) return { stoppedMetres: undefined, bump: null }
   const was = before.stoppedMetres ?? 0
   const now = was + asked
-  if (Math.floor(now / PLAYER.strideMetres) === Math.floor(was / PLAYER.strideMetres) && was > 0) return { stoppedMetres: now, bump: null }
+  // On ground with heights the first knock is for one who is stopped, not for a tick's catch on the joint of two walls he slides along (2026-12-23: five knocks a
+  // second down a culvert).
+  const first = level.heights === undefined ? was === 0 : was < PLAYER.knockMetres && now >= PLAYER.knockMetres
+  if (Math.floor(now / PLAYER.strideMetres) === Math.floor(was / PLAYER.strideMetres) && !first) return { stoppedMetres: now, bump: null }
   const reach = PLAYER.radius + PLAYER.strideMetres / 2
   const world = level.heights === undefined ? null : worldOf(level)
   const near = collidersIn(world?.set ?? levelColliders(level), { min: { x: after.at.x - reach, z: after.at.z - reach }, max: { x: after.at.x + reach, z: after.at.z + reach } }, world === null ? blocksMove : stopsAt(world, after.at, feetOf(level, after), after.stance === 'crouch' ? HEIGHTS.you.crouch : HEIGHTS.you.stand))
