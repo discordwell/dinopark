@@ -6,17 +6,17 @@
 import { COASTER } from '../data/coaster.ts'
 import { act, type Action, type Refusal } from '../frontback/actions.ts'
 import type { Answer } from '../frontback/answers.ts'
-import { endsOfStation, pointAt, runFor, sameEnd, type TrackRun } from '../frontback/coaster.ts'
+import { endsOfStation, longOf, pointAt, runFor, sameEnd, type TrackRun } from '../frontback/coaster.ts'
 import { coasterPrice, needsAt, overOf, setDown, stationCells, stood, stepsOf, trackFault, type SetDown, type Stood } from '../frontback/coasterAct.ts'
 import { readCoaster, stirs, type CoasterReading, type ThrillAt } from '../frontback/coasterRead.ts'
-import { comesHome, goalOf, headOf, nextPieces, wayHome, wayTo, wholeOf, type Half, type Next } from '../frontback/coasterWay.ts'
+import { blockedBy, comesHome, fitted, goalOf, goesOn, headOf, nextPieces, wayHome, wayTo, wholeOf, type Half, type Next } from '../frontback/coasterWay.ts'
 import { reading } from '../frontback/hand.ts'
 import { stationNear, stationSpots } from '../frontback/lineAct.ts'
 import { KIND, buildingById, cellOf, isPath, penById, xOf, yOf, type CoasterStation, type Drawing, type FbCoaster, type FbPark, type TrackNode, type Turn } from '../frontback/park.ts'
 import { postCells } from '../frontback/lineAct.ts'
 import type { Mark } from '../frontback/rideSight.ts'
 import { drawsOf, gateOf, reachShare, stepsTo } from '../running/sights.ts'
-import { COASTER_HAND, COASTER_REFUSED, COASTER_SAYS, DOES_SAY, THRILL_SAYS, WILL_NOT, WILL_SAY } from './coasterWords.ts'
+import { COASTER_BLOCKED, COASTER_HAND, COASTER_REFUSED, COASTER_SAYS, DOES_SAY, THRILL_SAYS, WILL_NOT, WILL_SAY } from './coasterWords.ts'
 import { markSays, sightName, type HandRow, type LineDoes } from './lineView.ts'
 import { coasterUpkeepM } from '../frontback/rides.ts'
 import { LINE_HAND, WORKS_CALLED } from './lineWords.ts'
@@ -59,18 +59,51 @@ export interface CoasterAim {
   readonly fault: Refusal | null
   /** A drawing where it would lie: as far as it fits from the station on, the rest of it, and what does not fit. */
   readonly laid?: SetDown
+  /** *Bring it home* was pressed: the whole way there, wherever the pointer is. */
+  readonly asked?: true
+  /** The piece pointed at is a dead end, and `fault` is why: nothing could follow it. Laid higher or lower something could, if so. */
+  readonly dead?: 'higher' | 'lower' | 'ends'
+  /** Nothing can follow the last piece laid, and `fault` is why: so many pieces back something can (`litForCoaster` lights it), 0 for none. */
+  readonly stuck?: number
+  /** Laid on what is left once the last `pieces` are given up, since nothing can follow them. */
+  readonly back?: { readonly before: readonly TrackNode[]; readonly pieces: number }
 }
 
 /** Squares off the pointer the end of a piece may lie and still be the one pointed at; and how far off the hand looks for a way of several. */
 const SNAP = 1.15, FAR = 14
-const nextKept = new WeakMap<readonly TrackNode[], { readonly key: string; readonly park: FbPark; readonly next: readonly Next[] }>()
-/** The pieces that can be laid on now, remembered while the pointer moves over them. */
-export function nextFor(hold: CoasterHold, on: Stood): readonly Next[] {
+/** The pieces that can be laid on now: those something can follow, and the dead ends (co-new-1 laid two and stood there for forty steps). */
+interface NextUp { readonly live: readonly Next[]; readonly dead: readonly Next[] }
+const nextKept = new WeakMap<readonly TrackNode[], { readonly key: string; readonly park: FbPark; readonly next: NextUp }>()
+/** The same, remembered while the pointer moves over them. */
+export function nextFor(hold: CoasterHold, on: Stood): NextUp {
   const key = `${hold.wish}:${hold.after.length}:${hold.station!.corner}`, kept = nextKept.get(hold.before)
   if (kept && kept.key === key && kept.park === on.park) return kept.next
-  const next = nextPieces(on.park, halfOf(hold, on), hold.wish)
+  const half = halfOf(hold, on), all = nextPieces(on.park, half, hold.wish), live = all.filter((n) => n.closes || goesOn(on.park, { ...half, before: [...half.before, n.to] }))
+  const next = { live, dead: all.filter((n) => !live.includes(n)) }
   nextKept.set(hold.before, { key, park: on.park, next })
   return next
+}
+/** The most pieces given up for a way on. */
+const BACK = 12
+interface WayBack { readonly before: readonly TrackNode[]; readonly pieces: number; readonly next: readonly Next[] }
+const backKept = new WeakMap<readonly TrackNode[], { readonly key: string; readonly park: FbPark; readonly back: WayBack | null }>()
+/** Where nothing can follow the last piece: as few pieces back as something else can than what lay there. */
+function wayBack(hold: CoasterHold, on: Stood): WayBack | null {
+  const key = `${hold.wish}:${hold.after.length}:${hold.station!.corner}`, kept = backKept.get(hold.before)
+  if (kept && kept.key === key && kept.park === on.park) return kept.back
+  let back: WayBack | null = null
+  for (let pieces = 1; !back && pieces <= Math.min(BACK, hold.before.length); pieces++) {
+    const before = hold.before.slice(0, -pieces), was = hold.before.at(-pieces)!, next = nextFor({ ...hold, before }, on).live.filter((n) => n.to.cell !== was.cell || n.to.way !== was.way)
+    if (next.length) back = { before, pieces, next }
+  }
+  backKept.set(hold.before, { key, park: on.park, back })
+  return back
+}
+/** A dead end laid at another height that something could follow. */
+function otherHeight(on: Stood, half: Half, { shape, to }: Next): 'higher' | 'lower' | 'ends' {
+  const { rise, fall } = stepsOf(longOf(headOf(half).way, shape)), from = headOf(half).up, ups = Array.from({ length: rise + fall + 1 }, (_, i) => from - fall + i).filter((u) => u !== to.up).sort((a, b) => Math.abs(a - to.up) - Math.abs(b - to.up))
+  const up = ups.find((u) => { const f = fitted(on.park, half, shape, u, true); return f && !f.fault && goesOn(on.park, { ...half, before: [...half.before, f.to] }) })
+  return up === undefined ? 'ends' : up > to.up ? 'higher' : 'lower'
 }
 
 /** What a click at `at` (squares on the plan) would lay. */
@@ -87,31 +120,55 @@ export function aimCoaster(park: FbPark, hold: CoasterHold, at: { readonly x: nu
   }
   const on = groundOf(park, hold)
   if (!on) return null
-  const half = halfOf(hold, on), goal = goalOf(half), next = nextFor(hold, on), away = (n: TrackNode): number => { const dx = xOf(n.cell) + 0.5 - at.x, dy = yOf(n.cell) + 0.5 - at.y; return Math.sqrt(dx * dx + dy * dy) }
+  const half = halfOf(hold, on), goal = goalOf(half), { live, dead } = nextFor(hold, on), away = (n: TrackNode): number => { const dx = xOf(n.cell) + 0.5 - at.x, dy = yOf(n.cell) + 0.5 - at.y; return Math.sqrt(dx * dx + dy * dy) }
   // On what it is to come to: home, by as many pieces as that takes.
   const atGoal = hold.after.length ? away(goal) < 0.75 : stationCells(hold.station).includes(under)
   if (atGoal && (hold.before.length > 1 || hold.after.length)) {
-    const one = next.find((n) => n.closes), way = one ? [one.to] : wayHome(on.park, half)
+    const one = live.find((n) => n.closes), way = one ? [one.to] : wayHome(on.park, half)
     return { station: null, add: way ?? [], closes: way !== null, fault: way ? null : { code: 'half-track' } }
   }
-  let best: Next | null = null, d = Infinity
-  for (const n of next) { const x = away(n.to); if (x < d - 1e-9) { d = x; best = n } }
-  if (best && d <= SNAP) return { station: null, add: [best.to], closes: best.closes, fault: null }
+  const nearest = (of: readonly Next[]): { readonly n: Next | null; readonly d: number } => of.reduce<{ n: Next | null; d: number }>((a, n) => { const d = away(n.to); return d < a.d - 1e-9 ? { n, d } : a }, { n: null, d: Infinity })
+  const best = nearest(live), end = nearest(dead)
+  const deadEnd = (add: readonly TrackNode[], last?: Next): CoasterAim => ({ station: null, add, closes: false, fault: blockedBy(on.park, { ...half, before: [...half.before, ...add] }), dead: last ? otherHeight(on, half, last) : 'ends' })
+  if (end.n && end.d <= SNAP && end.d < best.d) return deadEnd([end.n.to], end.n)
+  if (best.n && best.d <= SNAP) return { station: null, add: [best.n.to], closes: best.n.closes, fault: null }
+  if (!live.length) {
+    // Nothing leads on: what does, a few pieces back, is lit, and a click there takes those pieces up for it.
+    const back = wayBack(hold, on), to = back && nearest(back.next)
+    if (back && to?.n && to.d <= SNAP) return { station: null, add: [to.n.to], closes: to.n.closes, fault: null, back: { before: back.before, pieces: back.pieces } }
+    return { station: null, add: [], closes: false, fault: blockedBy(on.park, half), stuck: back?.pieces ?? 0 }
+  }
   // Farther than one piece goes: the pieces to there, as a path lays itself.
   const head = headOf(half)
   if (away(head) > 1.6 && away(head) <= FAR) {
     const way = wayTo(on.park, half, under, hold.wish)
-    if (way?.length) return { station: null, add: way, closes: sameEnd(way.at(-1)!, goal), fault: null }
+    if (way?.length) { const closes = sameEnd(way.at(-1)!, goal); return closes || goesOn(on.park, { ...half, before: [...half.before, ...way] }) ? { station: null, add: way, closes, fault: null } : deadEnd(way) }
   }
-  if (best) return { station: null, add: [best.to], closes: best.closes, fault: null }
-  return { station: null, add: [], closes: false, fault: { code: 'post', cell: head.cell } }
+  return { station: null, add: [best.n!.to], closes: best.n!.closes, fault: null }
 }
 
 /** The squares to light: where a station fits, or where the next piece can end. */
 export function litForCoaster(park: FbPark, hold: CoasterHold): readonly number[] {
   if (!hold.station) return [...new Set(stationSpots(park).flatMap((s) => postCells(s.post)))]
   const on = groundOf(park, hold)
-  return on ? nextFor(hold, on).map((n) => n.to.cell) : []
+  if (!on) return []
+  const { live } = nextFor(hold, on)
+  return (live.length ? live : wayBack(hold, on)?.next ?? []).map((n) => n.to.cell)
+}
+
+/** What a piece would strike, or the edge it would cross, as the hand says it. */
+function inTheWay(park: FbPark, hold: CoasterHold, fault: Refusal, own: number): string {
+  if (fault.code === 'off-site' || fault.code === 'parcel-closed' || fault.code === 'post') return COASTER_BLOCKED[fault.code]
+  if (fault.code !== 'low' && fault.code !== 'tall') return COASTER_BLOCKED.other
+  const { cell } = fault, need = needsAt(park, cell, own), k = park.kind[cell]!
+  if (fault.code === 'tall') return COASTER_BLOCKED.tall
+  if (stationCells(hold.station!).includes(cell)) return COASTER_BLOCKED.station
+  if ('m' in need && need.m < fault.needM - 0.01) {
+    const other = (park.coasters ?? []).find((c) => c.id !== own && runFor(c)!.points.some((p) => cellOf(Math.floor(p.x), Math.floor(p.y)) === cell))
+    return other ? COASTER_BLOCKED.track(other.name) : COASTER_BLOCKED.own
+  }
+  const pen = penById(park, park.owner[cell]!), house = buildingById(park, park.owner[cell]!)
+  return COASTER_BLOCKED.low(pen ? pen.name : house ? WORKS_CALLED[house.kind] : isPath(k) ? 'the walk' : k === KIND.lane ? WORKS_CALLED.lane : 'the rocks')
 }
 
 // ------------------------------------------------------------------ what it is worth
@@ -153,7 +210,9 @@ const row = (icon: HandRow['icon'], text: string, bad = false): HandRow => ({ ic
 export function coasterSays(park: FbPark, hold: CoasterHold, aim: CoasterAim, on: Stood | null, now: CoasterReading | null, before: CoasterReading | null, does: LineDoes, cashM: number): HandRow[] {
   if (aim.fault) {
     const { code } = aim.fault
-    if (hold.station && !aim.add.length && code === 'post') return [row(null, COASTER_HAND.stuck, true)]
+    const why = on && (aim.dead || aim.stuck !== undefined) ? inTheWay(on.park, hold, aim.fault, on.id) : ''
+    if (aim.dead) return [row(null, COASTER_HAND.dead(why), true), row(null, COASTER_HAND.deadBut[aim.dead])]
+    if (aim.stuck !== undefined) return [row(null, COASTER_HAND.stuck(why), true), row(null, COASTER_HAND.wayBack(aim.stuck))]
     if (!hold.station && code === 'half-track') return [row(null, COASTER_HAND.shutIn, true)]
     return [row(null, !hold.station && code === 'occupied' ? 'No room for a station here.' : COASTER_REFUSED[code] ?? '', true)]
   }
@@ -171,8 +230,9 @@ export function coasterSays(park: FbPark, hold: CoasterHold, aim: CoasterAim, on
   }
   const out: HandRow[] = [], run = now?.run, end = run?.points.at(aim.closes ? -5 : -1), n = hold.before.length
   if (!run || !end || !now) return out
-  if (aim.closes) out.push(row(null, hold.after.length ? COASTER_HAND.joins : COASTER_HAND.home))
+  if (aim.closes) out.push(row(null, `${hold.after.length ? COASTER_HAND.joins : COASTER_HAND.home}${aim.asked || laidPriceM(park, hold, on, wholeOf(halfOf(hold, on), aim.add) ?? aim.add) > cashM + 1e-9 ? '' : ` ${COASTER_HAND.click}`}`))
   else out.push(row(null, `${COASTER_HAND.high(Math.round(end.h), kmh(end.v))}${aim.add.length > 1 ? `. ${COASTER_HAND.far(aim.add.length)}` : ''}`))
+  if (aim.back) out.push(row(null, COASTER_HAND.instead(aim.back.pieces)))
   // Who answers, the most of it first.
   const was = new Map((before?.answers ?? []).map((a) => [a.pen, a]))
   const news = now.answers.map((a) => ({ a, by: a.worth - (was.get(a.pen)?.worth ?? 0) })).filter((x) => x.by >= 0.05).sort((x, y) => y.by - x.by)

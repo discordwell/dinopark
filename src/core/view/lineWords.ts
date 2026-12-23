@@ -129,7 +129,9 @@ export const LINE_CARD = {
   best: (v: number): string => `Best View it ever had: ${v.toFixed(1)}`,
   sell: 'Sell', sure: 'Sure? Sell', back: 'Take it back',
   partCabins: 'Cabins', partTowers: 'Towers', partLamps: 'Lamps',
-  brings: (n: number): string => `${n} guests a day come for it`,
+  brings: (n: number): string => `${n} guests a day want to ride it`,
+  /** And how many did: yesterday, if it ran the whole of it, and today up to now. */
+  rode: (yesterday: number | null, today: number): string => (yesterday === null ? `Today ${today} have so far` : `Yesterday ${yesterday} did, today ${today} so far`),
   would: (n: number): string => `+${n} guests a day`,
   carries: (n: number, whom: string): string => (whom ? `It took ${n} on their way to ${whom} yesterday` : `It took ${n} home yesterday`),
   families: 'Families love it. Too tame for the bold.', bold: 'The bold love it. Too much for families.', between: 'Too much for families, too tame for the bold.',

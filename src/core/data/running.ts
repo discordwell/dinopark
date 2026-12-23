@@ -7,7 +7,7 @@
  */
 
 /** One more whenever a rule in src/core/running changes what a tick or an act does with these numbers unchanged. */
-export const RUN_EDITION = 6
+export const RUN_EDITION = 7
 
 export const RUN_CLOCK = {
   /** Ticks of the rules in a second of play at the first speed. */
@@ -52,6 +52,18 @@ export const RUN_GUESTS = {
   stopsOnTheWay: 0.5,
 } as const
 
+/** What people do who have come off a ride (running/stroll.ts). [guess] */
+export const RUN_STROLL = {
+  /** Metres from the foot of the stairs that still count as beside the ride. */
+  within: 84,
+  /** Ticks before each thing, and at the stairs where there is none. */
+  stands: 24,
+  watches: 34,
+  /** The things a party goes to, at most; and one party in so many stays to watch where there is nothing. */
+  most: 3,
+  watchers: 2,
+} as const
+
 export const RUN_DRAW = {
   /** Ticks for a pen's draw to go from nothing to what its stars promise: word gets round over five hours. */
   riseTicks: 350,
@@ -59,6 +71,8 @@ export const RUN_DRAW = {
   fallTicks: 140,
   /** The share of its draw a new pen has at once. */
   first: 0.2,
+  /** And a new coaster: the zoo has watched it being built. */
+  firstLoud: 0.6,
   /**
    * What those who came for a pen say of it: the share of the last few who got to see it. At nobody the pen draws
    * `least` of its stars' guests, at everybody all of them.

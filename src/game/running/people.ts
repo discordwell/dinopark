@@ -19,6 +19,7 @@ import { middleOf } from '../../core/frontback/pieces.ts'
 import { nextCell } from '../../core/frontback/ways.ts'
 import { sightsIn, stepsTo } from '../../core/running/sights.ts'
 import type { Party, Run } from '../../core/running/state.ts'
+import { strollAt } from '../../core/running/stroll.ts'
 import type { GuestView } from '../../contract/view.ts'
 import { cellCentre } from '../builder/fbScene.ts'
 import type { Walker } from '../builder/crowd.ts'
@@ -102,6 +103,13 @@ export function createPeople(seat: (line: number, cabin: number, k: number) => {
       const side = 2 + (p.id % 5) * 1.15 + (k === 1 ? 1.6 : 0)
       const back = k * 1.9
       return { x: a.x + (b.x - a.x) * t - dz * side - dx * back, y: 0, z: a.z + (b.z - a.z) * t + dx * side - dz * back, facing: null }
+    }
+    if (p.doing === 'rest' && p.stroll) {
+      // About the garden by the ride's stairs: each party a little apart, its people side by side before a thing and one after another between two.
+      const at = strollAt(park, p.at, p.stroll, run.tick + frac), n = (p.id % 5) - 2, ax = -at.dz, az = at.dx
+      if (at.walks) return { x: at.x + ax * n * 1.1 - at.dx * k * 1.9, y: 0, z: at.z + az * n * 1.1 - at.dz * k * 1.9, facing: null }
+      const out = p.stroll.pieces.length ? 0 : -4 - (p.id % 3) * 2, across = n * (p.stroll.pieces.length ? 1.9 : 3.4) + (k - 1) * 1.5
+      return { x: at.x + ax * across + at.dx * out, y: 0, z: at.z + az * across + at.dz * out, facing: Math.atan2(at.dx, at.dz) }
     }
     if (p.doing === 'rest') {
       // On the bench, its people side by side; more than it holds stand about it, and on a garden's edge they sit anywhere.
@@ -195,8 +203,8 @@ export function createPeople(seat: (line: number, cabin: number, k: number) => {
           drawn.set(p.id, (d = { figures }))
           while (people.length < pool) people.push(HIDDEN)
         }
-        // Of a crowd too large to draw whole, whoever rides over it or waits on the deck to is drawn, in place of some who stand at a rail behind others.
-        if ((p.doing === 'ride' || (p.doing === 'wait' && p.ride)) && !d.figures.length) {
+        // Of a crowd too large to draw whole, whoever rides over it, waits on the deck to, is on the way there or about its garden after is drawn, in place of some who stand at a rail behind others.
+        if (!d.figures.length && (p.doing === 'ride' || (p.doing === 'wait' && p.ride) || p.stroll || (p.doing === 'walk' && p.pen >= 0 && rideById(run.park, p.pen)))) {
           const from = run.parties.filter((q) => q.doing === 'look' && drawn.get(q.id)?.figures.length).sort((q, r) => r.slot - q.slot)[0]
           if (from) {
             const theirs = drawn.get(from.id)!
