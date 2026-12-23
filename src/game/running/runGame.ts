@@ -41,7 +41,8 @@ import { createDusk, type Light } from './dusk.ts'
 import { createAnimalCard } from './animalCard.ts'
 import { createLife } from './life.ts'
 import { screenFor } from '../../core/frontback/screen.ts'
-import { HEDGE_NEED } from '../../core/view/gardenWords.ts'
+import { attentionOrder } from '../../core/frontback/attention.ts'
+import { HEDGE_NEED, STATUE_FIRST } from '../../core/view/gardenWords.ts'
 import { createGardenHand } from './gardenHand.ts'
 import { createHud, letterNote, newsNote, stampNote } from './hud.ts'
 import { createOverheads } from './overheads.ts'
@@ -535,6 +536,11 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
         break
       case 'morning':
         options.onLog?.(logOf())
+        // The second month of the closing year: something to leave behind.
+        if (run.stage === 'closing' && run.move && run.move.month >= 1 && !run.park.decor?.some((p) => p.kind === 'statue')) {
+          const star = penById(run.park, attentionOrder(run.park)[0]?.pen ?? -1)
+          if (star) once('statue', STATUE_FIRST(star.name), FB_VIEW.reactSeconds * 2)
+        }
         if (e.day === 2) once('click', RUN_FIRST.click, FB_VIEW.reactSeconds * 2)
         break
       case 'pay':
@@ -650,7 +656,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   }
 
   /** What stands on the palette's own tabs now: each tab's owner adds his shelf here and answers its clicks in the screen's `shelf`. */
-  const shelvesNow = (park: FbPark): readonly Shelf[] => [garden.shelf(hedgeWanted(park) ? 'hedge' : null)]
+  const shelvesNow = (park: FbPark): readonly Shelf[] => [garden.shelf(hedgeWanted(park) ? 'hedge' : saidOnce.has('statue') && !park.decor?.some((p) => p.kind === 'statue') ? 'statue' : null)]
 
   const draw = (seconds: number, life: number, news: readonly Timed<RunEvent>[]): void => {
     const free = building()

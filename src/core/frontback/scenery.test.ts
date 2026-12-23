@@ -1,11 +1,15 @@
 import { describe, expect, test } from 'vitest'
+import type { Seed } from '../../contract/ids.ts'
 import type { Terrain } from '../../contract/park.ts'
 import { SCENERY, SCENERY_DOES } from '../data/scenery.ts'
 import { act, type Action, type Put } from './actions.ts'
 import { reading } from './hand.ts'
 import { KIND, N, cellOf, isLane, penEnds, xOf, yOf, type FbPark, type Turn } from './park.ts'
-import { boxesOf, cellOfSpot, cornerSpot, joinsOf, kindOn, spotAt, sxOf, syOf } from './pieces.ts'
-import { newFbPark } from './park.ts'
+import { boxesOf, cellOfSpot, cornerSpot, joinsOf, kindOn, spotAt, sxOf, syOf, unfit } from './pieces.ts'
+import { newFbPark, type FbPiece } from './park.ts'
+import { morningAfter } from './morning.ts'
+import { nightOf, parkStateOf } from './night.ts'
+import { referencePark } from '../testing/referenceParks.ts'
 import { screenFor } from './screen.ts'
 import { worksInView, worksMask } from './rules.ts'
 
@@ -143,3 +147,17 @@ test('the assistant finds the row that hides the works from a pen, and it does',
   expect(row!.put.length).toBeLessThan(16)
   expect(seen(out.park, front)).toEqual([])
 })
+
+test('the night is cut on a park with scenery and dressed pens as on the same park without, and the morning keeps them', () => {
+  const { park, seed } = referencePark('compact')
+  const own = Array.from({ length: N * 16 }, (_, spot) => put(spot % 3 ? 'hedge' : 'trees', spot)).filter((p) => !unfit(park, p)).filter((_, i) => i % 7 === 0).slice(0, 200)
+  const decor: FbPiece[] = own.map(({ of: _, ...p }, i) => ({ ...p, id: i + 1, day: 0 }))
+  const furnished: FbPark = { ...park, decor, nextPiece: 201, pens: park.pens.map((p) => ({ ...p, look: { fence: 1, ground: 2, plants: 3, sign: 1 } })) }
+  expect(decor.length).toBeGreaterThan(100)
+  expect(parkStateOf(furnished)).toEqual(parkStateOf(park))
+  const cut = nightOf(furnished, seed as Seed).act
+  if (cut.act !== 'breach') throw new Error('no breach')
+  expect(cut).toEqual(nightOf(park, seed as Seed).act)
+  const morning = morningAfter(furnished, { ending: 'escape', broken: [furnished.pens[0]!.id], fallen: [] })
+  expect(morning.decor).toEqual(decor)
+}, 120_000)

@@ -168,8 +168,7 @@ function giveUp(run: Run, p: Party, why: GaveUp): void {
 /** Ticks people stay out longer on a lit way (R300). */
 const later = (way?: Pick<Furnished, 'lit'>): number => (way?.lit ? SCENERY_DOES.litTicks : 0)
 /** Whether so many cells can still be walked, with a look on the way, before night falls. */
-const byDark = (run: Run, cells: number, way?: Furnished): boolean =>
-  ofDay(run.tick) + cells * RUN_GUESTS.ticksACell + (way?.rests ?? 0) * SCENERY_DOES.restTicks + RUN_GUESTS.lookTicks[2] <= OPEN_TICKS + later(way)
+const byDark = (run: Run, cells: number, way?: Pick<Furnished, 'lit'>): boolean => ofDay(run.tick) + cells * RUN_GUESTS.ticksACell + RUN_GUESTS.lookTicks[2] <= OPEN_TICKS + later(way)
 
 /** What a party would see next: near, well thought of, not seen yet, and within its legs with the way home kept. */
 function nextSight(run: Run, p: Party, not = -1): Sight | null {
@@ -179,7 +178,7 @@ function nextSight(run: Run, p: Party, not = -1): Sight | null {
   for (const s of sightsOf(run.park)) {
     if (s.pen === not || p.seen.includes(s.pen) || run.shut.has(s.pen) || ofDay(run.tick) >= CLOSES + later(s)) continue
     const d = stepsTo(run.park, s.front)[p.at]!
-    if (d < 0 || p.legs < d + gate[s.front]! || !byDark(run, d + gate[s.front]!, { rests: 0, lit: s.lit })) continue
+    if (d < 0 || p.legs < d + gate[s.front]! || !byDark(run, d + gate[s.front]!, s)) continue
     const w = (s.guests / (d + 4)) * (0.6 + 0.8 * roll(run, `party:${p.id}:${p.seen.length}:${s.pen}`))
     if (w > bestW) { bestW = w; best = s }
   }
@@ -296,7 +295,11 @@ function passes(run: Run, p: Party): boolean {
   p.seat = seat
   p.since = 0
   p.legs += SCENERY_DOES.restLegs
-  p.until = run.tick + SCENERY_DOES.restTicks
+  // With the light going they only catch their breath: what is left of the day once they have been there and home.
+  const to = p.pen < 0 ? null : sightsOf(run.park).find((s) => s.pen === p.pen), home = stepsTo(run.park, gateOf(run.park))
+  const walk = to ? Math.max(0, stepsTo(run.park, to.front)[p.at]!) + home[to.front]! : home[p.at]!
+  const spare = OPEN_TICKS + later(to ?? undefined) - ofDay(run.tick) - walk * RUN_GUESTS.ticksACell - RUN_GUESTS.lookTicks[2]
+  p.until = run.tick + Math.max(1, Math.min(SCENERY_DOES.restTicks, spare))
   return true
 }
 

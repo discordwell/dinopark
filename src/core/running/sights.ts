@@ -62,7 +62,8 @@ export const restLegs = (way: Furnished): number => way.rests * SCENERY_DOES.res
 /** The share of parties whose legs last to a platform `steps` from the gate and home again; none where no day is long enough. */
 export function reachShare(steps: number, way: Furnished = BARE): number {
   const [least, most] = RUN_GUESTS.legs
-  if (GATE_FROM + 2 * steps * RUN_GUESTS.ticksACell + way.rests * SCENERY_DOES.restTicks > OPEN_TICKS + (way.lit ? SCENERY_DOES.litTicks : 0)) return 0
+  // Sitting down never makes a pen too far: those pressed for time get up sooner (guests.ts).
+  if (GATE_FROM + 2 * steps * RUN_GUESTS.ticksACell > OPEN_TICKS + (way.lit ? SCENERY_DOES.litTicks : 0)) return 0
   return Math.min(1, Math.max(0, (most + restLegs(way) - 2 * steps + 1) / (most - least + 1)))
 }
 

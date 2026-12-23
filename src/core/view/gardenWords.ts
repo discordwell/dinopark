@@ -71,6 +71,9 @@ export const HEDGE_NEED = (pen: string): string => `Guests at ${pen}’s rail ca
 /** The pen's own look, on its animal's card (R301). */
 export const PEN_WORDS = { open: 'Its pen', fence: 'Fence', ground: 'Ground', plants: 'Plants', sign: 'Sign' } as const
 
+/** The assistant in the closing year, once, while there is no statue yet: money without a use, and goodbye. */
+export const STATUE_FIRST = (name: string): string => `We will not be here long. A statue of ${name} would be, and they would come to see it.`
+
 /** What a guest says of something by the walk. */
 export const PRETTY_SAYS: Readonly<Record<'fountain' | 'arch' | 'topiary' | 'garden', string>> = {
   fountain: 'I want to put my feet in it.', arch: 'Stand under it. I’ll take a picture.', topiary: 'Somebody cut that with scissors?', garden: 'It smells of summer here.',
