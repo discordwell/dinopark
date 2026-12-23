@@ -11,6 +11,8 @@ import {
   KIND, animalPriceM, cheb, draftOf, endsOf, groundTakes, inParcel, isLane, isSolid, landNamed, penEnds, ringOf, sideOf, squareCells,
   type Draft, type FbBuilding, type FbPark, type FbPen, type FbPlot, type Turn,
 } from './park.ts'
+import { lineById } from './line.ts'
+import { lineAct, lineCells, linesClear, sellLine, type LineAction } from './lineAct.ts'
 import { attackOn, nextPart, nightAhead, pickUpCuts, projectOf, stakeFault, waitOf } from './iceAge.ts'
 import { STAR_ROUND, brokenThing, mendPriceM, mendTurns, readPark } from './rules.ts'
 import { fieldOf, layRoute, prune, routeTo, type Field, type Mode } from './ways.ts'
@@ -45,6 +47,8 @@ export type Action =
   | { readonly type: 'paint'; readonly id: number; readonly coat: string }
   /** R150: the screen opened an exhibit animal's card. Free; it changes nothing but the animal's attention. */
   | { readonly type: 'look'; readonly id: number }
+  /** R288: a gondola built, changed, dressed, or its last change taken back (lineAct.ts). Sold as anything is, by its id. */
+  | LineAction
 
 /** Why a click is refused. Every refusal carries one as a value; the screen owns its picture and words (R118 (1)). */
 export type Refusal =
@@ -74,12 +78,18 @@ export type Refusal =
   | { readonly code: 'walls-in' }
   /** R148: a tower with no pack of its own in view (`want` 3), or a second tier with no five of its mark in the wider view (`want` 5). */
   | { readonly code: 'no-view'; readonly want: 3 | 5 }
+  /** R288, a gondola: the next post is out of the cable's reach; a cabin would strike the house on `cell`; it does not go from a station to a station; and a house that would stand in a standing line's way. */
+  | { readonly code: 'span'; readonly cell: number }
+  | { readonly code: 'house'; readonly cell: number }
+  | { readonly code: 'half-line' }
+  | { readonly code: 'under-line'; readonly cell: number }
 
 /** Every refusal code, for the screen's test that its table has an entry for each (R118 (1)). */
 const REFUSAL_CODE_SET: Readonly<Record<Refusal['code'], true>> = {
   'not-yet': true, 'off-site': true, 'parcel-closed': true, ground: true, occupied: true, 'touches-pen': true,
   'front-blocked': true, 'back-blocked': true, 'door-blocked': true, 'no-path': true, 'no-lane': true, cash: true,
   fixed: true, unknown: true, 'not-a-station': true, same: true, name: true, over: true, 'not-broken': true, lacks: true, 'walls-in': true, 'no-view': true,
+  span: true, house: true, 'half-line': true, 'under-line': true,
 }
 export const REFUSAL_CODES = Object.keys(REFUSAL_CODE_SET) as Refusal['code'][]
 
@@ -156,9 +166,11 @@ function vacate(draft: Draft, id: number): void {
   for (let c = 0; c < draft.owner.length; c++) if (draft.owner[c] === id) { draft.kind[c] = KIND.free; draft.owner[c] = -1 }
 }
 
-function finish(draft: Draft, priceM: number, laid: Laid): Outcome {
+function finish(draft: Draft, priceM: number, laid: Laid, line = false): Outcome {
   if (priceM > draft.cashM + 1e-9) return refuse({ code: 'cash', priceM, cashM: draft.cashM })
   draft.cashM -= priceM
+  // What was last done to a gondola can be taken back until anything else is done.
+  if (!line && draft.lineBack) draft.lineBack = undefined
   Object.assign(draft, projectOf(draft))
   // Core round thirteen: the first act that leaves the plot named marks the round it was named in (park.ts landNamed).
   if (draft.landNamed === null && landNamed(draft)) draft.landNamed = draft.round
@@ -236,7 +248,7 @@ const ATTENDED: Partial<Readonly<Record<Action['type'], AttentionAct>>> = { rena
 export function act(park: FbPark, action: Action): Outcome {
   const out = rule(park, action)
   const did = ATTENDED[action.type]
-  if (!out.ok || !did || !('id' in action) || !park.pens.some((p) => p.id === action.id)) return out
+  if (!out.ok || !did || !('id' in action) || action.id === null || !park.pens.some((p) => p.id === action.id)) return out
   const was = out.park.attention[action.id] ?? { named: 0, painted: 0, moved: 0, looked: 0, tower: 0 }
   return { ...out, park: { ...out.park, attention: { ...out.park.attention, [action.id]: { ...was, [did]: was[did] + 1 } } } }
 }
@@ -272,6 +284,8 @@ function rule(park: FbPark, action: Action): Outcome {
       if ('code' in stood) return refuse(stood)
       draft.buildings.push(b)
       draft.nextId++
+      const under = linesClear(draft)
+      if (under) return refuse(under)
       return finish(draft, spec.priceM + stood.priceM, stood.laid)
     }
     case 'move': {
@@ -299,10 +313,13 @@ function rule(park: FbPark, action: Action): Outcome {
       if ('code' in stood) return refuse(stood)
       draft.buildings.push(moved)
       draft.buildings.sort((p, q) => p.id - q.id)
+      const under = linesClear(draft)
+      if (under) return refuse(under)
       return finish(draft, MOVE.priceM + stood.priceM, stood.laid)
     }
     case 'sell': {
       const pen = park.pens.find((p) => p.id === action.id)
+      if (!pen && lineById(park, action.id)) return sellLine(park, action.id, finish)
       if (!pen) return park.buildings.some((b) => b.id === action.id) ? refuse({ code: 'fixed' }) : refuse({ code: 'unknown', id: action.id })
       const draft = draftOf(park)
       vacate(draft, pen.id)
@@ -385,6 +402,7 @@ function rule(park: FbPark, action: Action): Outcome {
       draft.pens = draft.pens.map((p) => (p.id === pen.id ? { ...p, coat } : p))
       return finish(draft, 0, NONE)
     }
+    case 'line': return lineAct(park, action, { lay: (draft, target) => lay(draft, park, 'path', target, action.do === 'lay' ? lineCells(action) : []), finish: (draft, priceM, laid) => finish(draft, priceM, laid, true) })
     case 'look': {
       if (!park.pens.some((p) => p.id === action.id)) return refuse({ code: 'unknown', id: action.id })
       return { ok: true, park, priceM: 0, laid: NONE }

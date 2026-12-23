@@ -1,0 +1,139 @@
+/**
+ * Every number of the gondola (docs/design/11-something-to-build.md section 2, R288). The rules that read them live in
+ * src/core/frontback/line.ts and src/core/running/ride.ts; the words are src/core/view/lineWords.ts's.
+ *
+ * A length is in squares (24 m of the walked world), a height in metres of it. [11] is written in the design; everything
+ * else is a guess until tools/play/lines.ts or a player has tried it.
+ */
+
+/** The colours a part of a line can have: the brochure's own inks, by the name the art keeps them under. */
+export const LINE_INKS = ['red', 'gold', 'blue', 'mint', 'cream', 'lime', 'orange', 'sea'] as const
+export type LineInk = (typeof LINE_INKS)[number]
+export const LINE_TUNES = ['none', 'waltz', 'march', 'lullaby', 'calypso'] as const
+export type LineTune = (typeof LINE_TUNES)[number]
+/** Closed cabins come with the line; the others one at a time, by letter (LINE_CABINS). */
+export const CABIN_KINDS = ['closed', 'chair', 'glass'] as const
+export type CabinKind = (typeof CABIN_KINDS)[number]
+
+export const LINE = {
+  /** It comes with the second letter. [11] */
+  round: 1,
+  /** Squares a span reaches at most, middle to middle. [11] */
+  reach: 8,
+  /** A station's side. [11] */
+  side: 2,
+  /** $M: a station, a tower low and high, a square of cable. [11] */
+  priceM: { station: 3, low: 0.5, high: 1, cable: 0.1 },
+  /** $M to set a standing tower somewhere else, and a station. */
+  moveM: { mast: 0.2, station: 1 },
+  /** A line sold, and a piece of one taken down, gives this share of what it cost. [11] */
+  sellShare: 0.5,
+  /** Metres of cable from the ground at a station and at a tower, low and high; and how far below it a cabin's floor hangs. */
+  headM: { station: 10, low: 15, high: 27 },
+  hangM: 4,
+  /** What the ridge under a tower adds. */
+  ridgeM: 6,
+  /** Metres the longest span's middle hangs below a straight line; a shorter one by the square of its length. */
+  sagM: 5,
+  /** Metres a cabin's floor keeps over a roof. */
+  clearM: 1,
+  /** The least squares of cable a line has. */
+  least: 4,
+} as const
+
+/** Metres to the top of what stands on the plan, as the plan draws it: what a cabin has to pass over. */
+export const ROOF_M = { visitorCenter: 14, lab: 10, yard: 8, station: 8, control: 12, shelter: 21 } as const
+
+export const RIDE_SEES = {
+  /** Squares to each side a cabin sees at a low tower's height and at a high one's; between them, between. [11] */
+  near: 2,
+  far: 5,
+  /** Below this height of cable (metres) a cabin passes close. */
+  closeM: 20,
+  /** What each thing adds to the View: an animal passed close and seen from above, a herd, water, trees, rocks, a statue or a garden. */
+  animal: { close: 1.4, far: 1 },
+  herd: { close: 1.8, far: 1.4 },
+  water: { close: 0.7, far: 0.4 },
+  woods: { close: 0.5, far: 0.3 },
+  rocks: { close: 0.5, far: 0.3 },
+  /** Squares off water, trees and rocks can be and still be seen, close and from above. */
+  land: { near: 1, far: 2.5 },
+  /** The second of a kind, and the rest. [11: "a second of a kind counts half"] */
+  again: [1, 0.5, 0.25],
+  /** A sight an older line already shows. [11] */
+  sold: 0.5,
+  /** Keepers' works under a cabin: squares off the line they show at, close and from above; what a house of them takes away, and a lane by the square. */
+  works: { near: 0.4, far: 1.4, house: 0.7, lane: 0.12, laneMost: 0.6 },
+  /** Squares with nothing new before it is dull, and what each one more takes away. [11: five] */
+  dullAfter: 5,
+  dull: 0.12,
+  dullMost: 0.8,
+  /** Ending on the best of them. */
+  finale: 0.4,
+  most: 10,
+} as const
+
+export const RIDE_THRILL = {
+  base: 1,
+  /** Close over an animal's pen: a hunter, a large hunter, a large plant-eater, any other. */
+  over: { hunter: 1.4, largeHunter: 2.4, large: 0.8, other: 0.4 },
+  /** A high span of this many squares or more, and what it adds; and each fall from a high tower to a low one. */
+  longFrom: 6,
+  long: 0.7,
+  fall: 0.4,
+  /** What the cabin adds. */
+  cabin: { closed: 0, chair: 2, glass: 1 },
+  most: 10,
+} as const
+
+export const RIDE_TASTE = {
+  /** Families ride up to about here, the bold from about here; the rest ride anything. [11] */
+  families: 4,
+  bold: 5,
+  /** Between a whole crowd and none of it, about each of the two. */
+  soft: 0.6,
+  /** Of ten parties: families, the bold, and those who do not mind. */
+  share: { families: 0.5, bold: 0.25, any: 0.25 },
+} as const
+
+export const LINE_DRAW = {
+  /** Guests a day for each point of View. [11: about 20] */
+  aPoint: 20,
+  /** What fewer or more come at a fare: free, at half its worth and under, at its worth, and at twice it (none). [11] */
+  free: 1.2,
+  good: 1.1,
+  fair: 1,
+  /** A line changed so that it shows something new is news for so many days, and draws this much more. [11] */
+  newsDays: 3,
+  news: 0.15,
+  /** $M a ride is worth to a rider, for each point of View and of Thrill. */
+  worthM: { view: 0.0008, thrill: 0.0004 },
+  /** The fare's steps, $M. */
+  fareStepM: 0.001,
+  /** $M a day it costs to run: a line, and each cabin. */
+  upkeepM: 0.25,
+  cabinUpkeepM: 0.02,
+  /** Three animals of one sort under one line, and a name for it: guests more. */
+  theme: 0.1,
+} as const
+
+export const LINE_CABINS = {
+  /** Cabins that come with a line, what one more costs, and the squares of cable each needs. */
+  first: 4,
+  priceM: 0.3,
+  aCabin: 2,
+  /** People a cabin holds. */
+  seats: { closed: 8, chair: 4, glass: 6 },
+  /** $M to change a line's cabins for another kind, each. */
+  kindM: { closed: 0.1, chair: 0.1, glass: 0.4 },
+  /** Ticks of the running clock a cabin takes over a square, and stands at a station. */
+  ticksACell: 6,
+  standTicks: 14,
+} as const
+
+export const LINE_CARRIES = {
+  /** Steps of a guest's legs a ride costs: on and off. [11: "squares ridden cost the legs nothing"] */
+  legs: 2,
+  /** Ticks a party waits for a cabin before it gives up. */
+  patience: 160,
+} as const

@@ -9,6 +9,7 @@ import {
 } from '../data/frontBack.ts'
 import { H, KIND, W, buildingsOf, cheb, doorOf, isLane, isPath, penEnds, xOf, yOf, type FbBuilding, type FbPark, type FbPen } from './park.ts'
 import { stepsFrom } from './ways.ts'
+import { readLines } from './line.ts'
 import * as exact from '../geom/exactMath.ts'
 
 /** The round each star and the towers (R148; `scenes` in the code) come into force (04 5). */
@@ -265,6 +266,7 @@ export function readPark(park: FbPark): ParkReading {
   })
   const herd = park.herd ? readHerd(park, steps, seenSet, works) : null
   if (herd) guests += herd.guests
+  for (const l of readLines(park).values()) guests += l.guests
   const breaches = breachesOf(park)
   const total = Math.round(guests)
   return { pens, towers, herd, guests: total, breaches, counted: breaches.length ? 0 : total }

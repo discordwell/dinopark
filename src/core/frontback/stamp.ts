@@ -6,6 +6,7 @@
  * left out.
  */
 import * as TABLES from '../data/frontBack.ts'
+import * as GONDOLA from '../data/gondola.ts'
 
 const NOT_RULES = new Set(['FB_PLAYERS', 'ANIMAL_NAMES'])
 
@@ -26,7 +27,7 @@ export function stampOf(tables: Readonly<Record<string, unknown>> = TABLES): str
 }
 
 /** The stamp of the rules this build plays. */
-export const FB_RULES_STAMP = stampOf()
+export const FB_RULES_STAMP = stampOf({ ...TABLES, ...GONDOLA })
 
 /** Whether a run saved under `stamp` plays under this build's rules. */
 export const sameRules = (stamp: string | undefined): boolean => stamp === FB_RULES_STAMP

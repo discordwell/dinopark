@@ -6,7 +6,8 @@
  * are part of that value: nothing outside this folder writes to them.
  */
 import type { SpeciesId, Terrain } from '../../contract/park.ts'
-import { ADVISOR, BRIDGE, BUILDING_SIDE, FB_GROUND, FB_SITE, FB_SPECIES, LAND, ROUNDS, START, type AttentionAct, type BuildingKind, type FenceKind, type GroundUse } from '../data/frontBack.ts'
+import { ADVISOR, BRIDGE, BUILDING_SIDE, FB_GROUND, FB_SITE, FB_SPECIES, LAND, ROUNDS, START, type AttentionAct, type BuildingKind, type FenceKind, type GroundUse, type Tag } from '../data/frontBack.ts'
+import type { CabinKind, LineInk, LineTune } from '../data/gondola.ts'
 import { generateTerrain } from '../park/site.ts'
 
 export const W = FB_SITE.width
@@ -163,6 +164,46 @@ export interface PastBreakout {
   readonly billM: number
 }
 
+/**
+ * What holds a gondola's cable up (11 section 2, R288): a station, two squares by two, its door a path cell beside the
+ * side it faces; or a tower on one square, low or high. The cable and its cabins stand on nothing: they are worked out
+ * from these (line.ts).
+ */
+export type LinePost =
+  | { readonly what: 'station'; readonly corner: number; readonly turn: Turn; readonly door: number }
+  | { readonly what: 'mast'; readonly cell: number; readonly high: boolean }
+
+export interface FbLine {
+  readonly id: number
+  /** In the order the cable runs. The first is a station; so is the last, but in a ring, which goes on from the last to the first. */
+  readonly posts: readonly LinePost[]
+  readonly ring: boolean
+  readonly name: string
+  /** The player gave the name. */
+  readonly named?: true
+  readonly cabin: CabinKind
+  readonly cabins: number
+  /** The colours of its cabins, its towers and its lamps, and its tune: they change no number. */
+  readonly ink: { readonly cabins: LineInk; readonly towers: LineInk; readonly lamps: LineInk }
+  readonly tune: LineTune
+  /** $M a ride, as the player set it; absent, what the ride is worth. */
+  readonly fareM?: number
+  /** Three of a sort under it, and named for them. */
+  readonly theme?: Tag
+  /** $M that went into it as it stands: what a sale gives a share of. */
+  readonly costM: number
+  /** The most View it ever had, and the day it last showed something new (its first among them). */
+  readonly best: number
+  readonly news: number
+}
+
+/** The last thing done to a line, while nothing else has been done since: taken back whole (act 'line', `do: 'back'`). */
+export interface LineBack {
+  readonly id: number
+  readonly was: FbLine | null
+  readonly priceM: number
+}
+
 /** An animal that goes for less than its own price for a while (src/core/running/offers.ts). */
 export interface Sale {
   readonly species: SpeciesId
@@ -242,6 +283,9 @@ export interface FbPark {
   readonly fallen: readonly Fallen[]
   /** One animal at another price than its own, until it is put in a pen. */
   readonly sale?: Sale | undefined
+  /** The gondolas, in the order they were built; absent in a park that never had one. */
+  readonly lines?: readonly FbLine[]
+  readonly lineBack?: LineBack | undefined
 }
 
 export const cellOf = (x: number, y: number): number => (x < 0 || y < 0 || x >= W || y >= H ? -1 : y * W + x)

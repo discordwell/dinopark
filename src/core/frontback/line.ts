@@ -1,0 +1,358 @@
+/**
+ * The gondola as the rules read it (11 section 2, R288): where its cable hangs, what a cabin passes and how well it sees
+ * it, and what that is worth. The View is the sum of its marks: each different thing seen adds, keepers' works and dull
+ * stretches take away, and every mark has its place on the ride, so no number on the screen is without its reason.
+ *
+ * Lengths are in squares along the cable from the first station; a point is in squares on the plan, its height in metres.
+ */
+import { CABIN_KINDS, LINE, LINE_CABINS, LINE_DRAW, RIDE_SEES, RIDE_TASTE, RIDE_THRILL, type CabinKind } from '../data/gondola.ts'
+import { FB_BUILDING, FB_SPECIES, TAGS, type BuildingKind, type Tag } from '../data/frontBack.ts'
+import type { SpeciesId } from '../../contract/park.ts'
+import { hides } from './cabinSight.ts'
+import { H, KIND, W, buildingById, isLane, sideOf, xOf, yOf, type FbLine, type FbPark, type LinePost } from './park.ts'
+
+// ------------------------------------------------------------------ the cable
+
+export interface At { readonly x: number; readonly y: number }
+/** Where the cable passes over a post: the middle of its ground. */
+export const postAt = (p: LinePost): At => (p.what === 'station' ? { x: xOf(p.corner) + LINE.side / 2, y: yOf(p.corner) + LINE.side / 2 } : { x: xOf(p.cell) + 0.5, y: yOf(p.cell) + 0.5 })
+export const headM = (park: Pick<FbPark, 'terrain'>, p: LinePost): number =>
+  p.what === 'station' ? LINE.headM.station : (p.high ? LINE.headM.high : LINE.headM.low) + (park.terrain[p.cell] === 'ridge' ? LINE.ridgeM : 0)
+
+const apart = (a: At, b: At): number => Math.sqrt((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y))
+/** Squares from one post to another, middle to middle. */
+export const spanOf = (a: LinePost, b: LinePost): number => apart(postAt(a), postAt(b))
+
+export interface Span { readonly from: number; readonly to: number; /** Squares along the cable where it begins, and how many it has. */ readonly s: number; readonly long: number; readonly a: At; readonly b: At; readonly ha: number; readonly hb: number }
+export interface Rope { readonly spans: readonly Span[]; readonly long: number }
+
+type Shape = Pick<FbLine, 'posts' | 'ring'>
+export function ropeOf(park: Pick<FbPark, 'terrain'>, line: Shape): Rope {
+  const spans: Span[] = []
+  let s = 0
+  const n = line.posts.length
+  for (let i = 0; i < (line.ring ? n : n - 1); i++) {
+    const a = line.posts[i]!, b = line.posts[(i + 1) % n]!, long = spanOf(a, b)
+    spans.push({ from: i, to: (i + 1) % n, s, long, a: postAt(a), b: postAt(b), ha: headM(park, a), hb: headM(park, b) })
+    s += long
+  }
+  return { spans, long: s }
+}
+
+export interface RopeAt extends At { /** Metres of cable over the ground. */ readonly h: number; readonly span: number }
+/** The cable `s` squares along it. */
+export function ropeAt(rope: Rope, s: number): RopeAt {
+  let i = 0
+  while (i < rope.spans.length - 1 && s > rope.spans[i + 1]!.s) i++
+  const q = rope.spans[i]!
+  const t = q.long > 0 ? Math.min(1, Math.max(0, (s - q.s) / q.long)) : 0
+  const sag = LINE.sagM * (q.long / LINE.reach) * (q.long / LINE.reach)
+  return { x: q.a.x + (q.b.x - q.a.x) * t, y: q.a.y + (q.b.y - q.a.y) * t, h: q.ha + (q.hb - q.ha) * t - sag * 4 * t * (1 - t), span: i }
+}
+
+/** Squares between two samples of a ride. */
+const STEP = 0.25
+export interface Sample extends RopeAt { readonly s: number }
+export function samplesOf(rope: Rope): Sample[] {
+  const out: Sample[] = []
+  const n = Math.max(1, Math.ceil(rope.long / STEP))
+  for (let i = 0; i <= n; i++) { const s = (rope.long * i) / n; out.push({ ...ropeAt(rope, s), s }) }
+  return out
+}
+
+/** How high the cable hangs between a low tower (0) and a high one (1). */
+const upOf = (h: number): number => Math.min(1, Math.max(0, (h - LINE.headM.low) / (LINE.headM.high - LINE.headM.low)))
+export const isClose = (h: number): boolean => h < RIDE_SEES.closeM
+/** Where a rider's eyes are. */
+const eyeM = (h: number): number => h - LINE.hangM + 1.4
+
+// ------------------------------------------------------------------ what can be seen
+
+export type SightKind = 'animal' | 'herd' | 'water' | 'woods' | 'rocks' | 'statue' | 'garden'
+/** A thing that counts when a cabin sees it: where it stands, in squares. `sort`: things of one sort are each other's second. */
+export interface Thing {
+  readonly key: string
+  readonly kind: SightKind
+  readonly sort: string
+  /** The pen it lives in, or null. */
+  readonly pen: number | null
+  readonly species: SpeciesId | null
+  readonly boxes: readonly (readonly [number, number, number, number])[]
+  /** Metres over the ground where it is looked at. */
+  readonly topM: number
+}
+
+const things = new WeakMap<FbPark, readonly Thing[]>()
+/** Everything in the park a rider could count. What the player sets out for show (gardens, statues) joins here. */
+export function thingsOf(park: FbPark): readonly Thing[] {
+  let out = things.get(park)
+  if (out) return out
+  const list: Thing[] = park.pens.map((p) => {
+    const side = sideOf(p.species), x = xOf(p.corner), y = yOf(p.corner)
+    return { key: `pen:${p.id}`, kind: 'animal', sort: p.species, pen: p.id, species: p.species, boxes: [[x, y, x + side, y + side]], topM: 2 }
+  })
+  const land = (kind: 'water' | 'woods' | 'rocks', terrain: string): void => {
+    const boxes: [number, number, number, number][] = []
+    for (let c = 0; c < W * H; c++) if (park.terrain[c] === terrain && (terrain !== 'forest' || park.kind[c] === KIND.free)) boxes.push([xOf(c), yOf(c), xOf(c) + 1, yOf(c) + 1])
+    if (boxes.length) list.push({ key: kind, kind, sort: kind, pen: null, species: null, boxes, topM: kind === 'water' ? 0 : 5 })
+  }
+  land('water', 'water')
+  land('woods', 'forest')
+  land('rocks', 'ridge')
+  if (park.herd) list.push({ key: `pen:${park.herd.id}`, kind: 'herd', sort: 'herd', pen: park.herd.id, species: null, boxes: park.herd.cells.map((c) => [xOf(c), yOf(c), xOf(c) + 1, yOf(c) + 1] as const), topM: 2 })
+  things.set(park, (out = list))
+  return out
+}
+
+const gapTo = (p: At, [x0, y0, x1, y1]: readonly [number, number, number, number]): number => {
+  const dx = Math.max(x0 - p.x, 0, p.x - x1), dy = Math.max(y0 - p.y, 0, p.y - y1)
+  return Math.sqrt(dx * dx + dy * dy)
+}
+
+// ------------------------------------------------------------------ the marks
+
+/** One thing a ride shows, where it shows it best. */
+export interface SightMark {
+  readonly mark: 'sight'
+  readonly thing: Thing
+  readonly at: number
+  /** What it adds to the View. */
+  readonly worth: number
+  /** Passed low and near. */
+  readonly close: boolean
+  /** Straight over it. */
+  readonly over: boolean
+  /** Which of its sort it is on this ride, from 1; and whether an older line shows it already. */
+  readonly nth: number
+  readonly sold: boolean
+}
+/** Keepers' works that show. */
+export interface WorksMark {
+  readonly mark: 'works'
+  readonly at: number
+  readonly from: number
+  readonly to: number
+  readonly worth: number
+  readonly cell: number
+  readonly what: BuildingKind | 'lane'
+}
+/** A stretch with nothing new. */
+export interface DullMark { readonly mark: 'dull'; readonly at: number; readonly from: number; readonly to: number; readonly worth: number }
+/** The best of them last. */
+export interface FinaleMark { readonly mark: 'finale'; readonly at: number; readonly worth: number; readonly thing: Thing }
+export type Mark = SightMark | WorksMark | DullMark | FinaleMark
+
+/** What adds to the Thrill, and where. */
+export interface ThrillMark { readonly why: 'over' | 'long' | 'fall' | 'cabin'; readonly at: number; readonly worth: number; readonly pen: number | null }
+
+export interface LineReading {
+  /** The line's id, or -1 for one that is only drawn. */
+  readonly id: number
+  readonly long: number
+  readonly view: number
+  readonly thrill: number
+  /** People it carries an hour, both ways together. */
+  readonly riders: number
+  readonly marks: readonly Mark[]
+  readonly thrills: readonly ThrillMark[]
+  /** Animals near enough that something hides. */
+  readonly hidden: readonly { readonly pen: number; readonly at: number }[]
+  /** What makes the ride, and what does it most harm; null when nothing does. */
+  readonly best: SightMark | null
+  readonly worst: WorksMark | DullMark | null
+  /** $M a ride is worth to a rider, and what is asked. */
+  readonly worthM: number
+  readonly fareM: number
+  /** Of ten who might, how many would ride it at its Thrill (0 to 1, against a gentle line's). */
+  readonly taste: number
+  /** Guests a day it brings. */
+  readonly guests: number
+  /** The sorts three different animals under it share. */
+  readonly themes: readonly Tag[]
+}
+
+const land = (k: SightKind): k is 'water' | 'woods' | 'rocks' => k === 'water' || k === 'woods' || k === 'rocks'
+const round2 = (n: number): number => Math.round(n * 100) / 100
+
+/** The sights of a ride, each once where it is seen best, in the order the line comes to them, before they are weighed against each other. */
+function looks(park: FbPark, samples: readonly Sample[]): { seen: Omit<SightMark, 'nth' | 'sold'>[]; hidden: { pen: number; at: number }[] } {
+  const seen: Omit<SightMark, 'nth' | 'sold'>[] = [], hidden: { pen: number; at: number }[] = []
+  for (const thing of thingsOf(park)) {
+    let top: { sample: Sample; gap: number; close: boolean; rank: number } | null = null
+    let behind: Sample | null = null
+    for (const sample of samples) {
+      const up = upOf(sample.h), close = isClose(sample.h)
+      const near = land(thing.kind) ? RIDE_SEES.land.near : RIDE_SEES.near, far = land(thing.kind) ? RIDE_SEES.land.far : RIDE_SEES.far
+      const reach = near + (far - near) * up
+      let gap = Infinity, box = thing.boxes[0]!
+      for (const b of thing.boxes) { const g = gapTo(sample, b); if (g < gap) { gap = g; box = b } }
+      if (gap > reach) continue
+      const middle = { x: (box[0] + box[2]) / 2, y: (box[1] + box[3]) / 2 }
+      // Close before far, over it before beside it, and over its middle before its edge.
+      const rank = (close ? 0 : 100) + gap * 4 + 0.1 * apart(sample, middle)
+      if (top && rank >= top.rank) continue
+      if (hides(park, { x: sample.x, y: sample.y, h: eyeM(sample.h) }, { ...middle, h: thing.topM }, box)) { behind ??= sample; continue }
+      top = { sample, gap, close, rank }
+    }
+    if (!top) { if (behind && thing.pen !== null) hidden.push({ pen: thing.pen, at: behind.s }); continue }
+    const each = thing.kind === 'animal' ? RIDE_SEES.animal : thing.kind === 'herd' ? RIDE_SEES.herd : thing.kind === 'water' ? RIDE_SEES.water : thing.kind === 'woods' ? RIDE_SEES.woods : RIDE_SEES.rocks
+    seen.push({ mark: 'sight', thing, at: top.sample.s, worth: top.close ? each.close : each.far, close: top.close, over: top.gap === 0 })
+  }
+  return { seen: seen.sort((a, b) => a.at - b.at || (a.thing.key < b.thing.key ? -1 : 1)), hidden }
+}
+
+const works = new WeakMap<FbPark, readonly { readonly cell: number; readonly what: BuildingKind | 'lane'; readonly id: number }[]>()
+function worksOf(park: FbPark): readonly { readonly cell: number; readonly what: BuildingKind | 'lane'; readonly id: number }[] {
+  let out = works.get(park)
+  if (!out) {
+    const list: { cell: number; what: BuildingKind | 'lane'; id: number }[] = []
+    for (let c = 0; c < W * H; c++) {
+      const k = park.kind[c]!
+      // A lane that dives under a path does not show.
+      if (isLane(k) && k !== KIND.under) list.push({ cell: c, what: 'lane', id: -1 })
+      else if (k === KIND.building) { const b = buildingById(park, park.owner[c]!); if (b && FB_BUILDING[b.kind].works) list.push({ cell: c, what: b.kind, id: b.id }) }
+    }
+    works.set(park, (out = list))
+  }
+  return out
+}
+
+/** The keepers' works a ride shows: each house once, where it is nearest; each stretch of lane by its length. */
+function spoils(park: FbPark, samples: readonly Sample[]): WorksMark[] {
+  const houses = new Map<number, { at: number; gap: number; cell: number; what: BuildingKind; from: number; to: number }>()
+  const lanes: { from: number; to: number; cell: number }[] = []
+  let open: { from: number; to: number; cell: number } | null = null
+  for (const p of samples) {
+    const reach = RIDE_SEES.works.near + (RIDE_SEES.works.far - RIDE_SEES.works.near) * upOf(p.h)
+    let lane = -1
+    for (const w of worksOf(park)) {
+      const box = [xOf(w.cell), yOf(w.cell), xOf(w.cell) + 1, yOf(w.cell) + 1] as const
+      const gap = gapTo(p, box)
+      if (gap > reach || (w.what === 'lane' && lane >= 0)) continue
+      if (hides(park, { x: p.x, y: p.y, h: eyeM(p.h) }, { x: box[0] + 0.5, y: box[1] + 0.5, h: w.what === 'lane' ? 0.5 : 4 }, box)) continue
+      if (w.what === 'lane') { lane = w.cell; continue }
+      const h = houses.get(w.id)
+      if (!h) houses.set(w.id, { at: p.s, gap, cell: w.cell, what: w.what, from: p.s, to: p.s })
+      else { h.to = p.s; if (gap < h.gap) { h.gap = gap; h.at = p.s; h.cell = w.cell } }
+    }
+    if (lane < 0) { open = null; continue }
+    if (open) open.to = p.s
+    else lanes.push((open = { from: p.s, to: p.s, cell: lane }))
+  }
+  const w = RIDE_SEES.works
+  return [
+    ...[...houses.values()].map((h): WorksMark => ({ mark: 'works', at: h.at, from: h.from, to: h.to, worth: -w.house, cell: h.cell, what: h.what })),
+    ...lanes.map((l): WorksMark => ({ mark: 'works', at: (l.from + l.to) / 2, from: l.from, to: l.to, worth: -round2(Math.min(w.laneMost, w.lane * Math.max(1, l.to - l.from))), cell: l.cell, what: 'lane' })),
+  ].sort((a, b) => a.at - b.at)
+}
+
+/** How much people want to see it: what makes one sight the best of a ride. */
+const wonder = (m: Pick<SightMark, 'thing' | 'worth'>): number => m.worth * (m.thing.species ? FB_SPECIES[m.thing.species].crowd : m.thing.kind === 'herd' ? 500 : 40)
+
+const ramp = (x: number, from: number, to: number): number => Math.min(1, Math.max(0, (x - from) / (to - from)))
+/** The share of parties that would ride at a Thrill: families to about 4, the bold from about 5, some whatever it is. */
+export function tasteOf(thrill: number): number {
+  const { families, bold, soft, share } = RIDE_TASTE
+  const all = share.families * (1 - ramp(thrill, families - soft, families + soft)) + share.bold * ramp(thrill, bold - soft, bold + soft) + share.any
+  return all / (share.families + share.any)
+}
+
+/** What fewer or more ride at a fare, against what the ride is worth to them. [11: good value at half its worth, refused above twice, free always taken] */
+export function fareShare(fareM: number, worthM: number): number {
+  if (fareM <= 0) return LINE_DRAW.free
+  if (worthM <= 0) return 0
+  const f = fareM / worthM
+  return f <= 0.5 ? LINE_DRAW.good : f <= 1 ? LINE_DRAW.good + (LINE_DRAW.fair - LINE_DRAW.good) * (f - 0.5) * 2 : Math.max(0, LINE_DRAW.fair * (2 - f))
+}
+
+/** Ticks a cabin takes from one end to the other and back, or once round a ring, its stands among them. */
+export function roundTicks(line: Shape, long: number): number {
+  const stations = line.posts.filter((p) => p.what === 'station').length
+  const [ways, stands] = line.ring ? [1, stations] : [2, 2 * (stations - 1)]
+  return Math.max(1, Math.round(ways * long * LINE_CABINS.ticksACell) + stands * LINE_CABINS.standTicks)
+}
+/** Cabins a line of so much cable can have. */
+export const cabinsMost = (line: Shape, long: number): number => Math.max(LINE_CABINS.first, Math.floor((long * (line.ring ? 1 : 2)) / LINE_CABINS.aCabin))
+/** People carried an hour, both ways together: `hourTicks` the running clock's. */
+export const ridersAnHour = (line: Pick<FbLine, 'posts' | 'ring' | 'cabin' | 'cabins'>, long: number, hourTicks: number): number =>
+  Math.round((line.cabins * LINE_CABINS.seats[line.cabin] * hourTicks * (line.ring ? 1 : 2)) / roundTicks(line, long))
+
+/** Ticks an hour of the open day (RUN_CLOCK.hourTicks), and the hours a line carries. */
+const HOUR_TICKS = 70
+const OPEN_HOURS = 10
+
+/** What reads a line that stands or one only drawn. */
+export type Drawn = Pick<FbLine, 'posts' | 'ring' | 'cabin' | 'cabins'> & Partial<Pick<FbLine, 'id' | 'fareM' | 'news' | 'theme'>>
+export const asDrawn = (posts: readonly LinePost[], ring: boolean): Drawn => ({ posts, ring, cabin: CABIN_KINDS[0], cabins: LINE_CABINS.first })
+
+export function readLine(park: FbPark, line: Drawn): LineReading {
+  const rope = ropeOf(park, line)
+  const samples = samplesOf(rope)
+  const { seen, hidden } = looks(park, samples)
+  // What the lines that stood before it show already.
+  const older = new Set<string>()
+  for (const l of park.lines ?? []) if (l.id < (line.id ?? Infinity)) for (const m of readLines(park).get(l.id)!.marks) if (m.mark === 'sight') older.add(m.thing.key)
+  const count = new Map<string, number>()
+  const sights = seen.map((m): SightMark => {
+    const nth = (count.get(m.thing.sort) ?? 0) + 1, sold = older.has(m.thing.key)
+    count.set(m.thing.sort, nth)
+    return { ...m, nth, sold, worth: round2(m.worth * RIDE_SEES.again[Math.min(nth, RIDE_SEES.again.length) - 1]! * (sold ? RIDE_SEES.sold : 1)) }
+  })
+  const marks: Mark[] = [...sights, ...spoils(park, samples)]
+  // Nothing new for a while: between the stations, whatever is seen again.
+  const fresh = [0, ...sights.map((m) => m.at), rope.long]
+  for (let i = 1; i < fresh.length; i++) {
+    const from = fresh[i - 1]!, to = fresh[i]!, over = to - from - RIDE_SEES.dullAfter
+    if (over > 0.5) marks.push({ mark: 'dull', at: (from + to) / 2, from, to, worth: -round2(Math.min(RIDE_SEES.dullMost, RIDE_SEES.dull * over)) })
+  }
+  const best = sights.reduce<SightMark | null>((a, b) => (!a || wonder(b) > wonder(a) ? b : a), null)
+  const live = sights.filter((m) => m.thing.pen !== null)
+  // Both ends of a line that goes there and back are an end.
+  if (best && live.length > 1 && best.thing.pen !== null && (best === live.at(-1) || (!line.ring && best === live[0]))) marks.push({ mark: 'finale', at: best.at, worth: RIDE_SEES.finale, thing: best.thing })
+  marks.sort((a, b) => a.at - b.at)
+  const view = Math.min(RIDE_SEES.most, Math.max(0, round2(marks.reduce((n, m) => n + m.worth, 0))))
+  const bad = marks.filter((m): m is WorksMark | DullMark => m.mark === 'works' || m.mark === 'dull')
+  const worst = bad.reduce<WorksMark | DullMark | null>((a, b) => (!a || b.worth < a.worth ? b : a), null)
+
+  const thrills: ThrillMark[] = []
+  const T = RIDE_THRILL
+  for (const m of sights) {
+    if (!m.close || !m.over || !m.thing.species) continue
+    const { tags } = FB_SPECIES[m.thing.species], hunter = tags.includes('hunter'), large = tags.includes('large')
+    thrills.push({ why: 'over', at: m.at, worth: hunter ? (large ? T.over.largeHunter : T.over.hunter) : large ? T.over.large : T.over.other, pen: m.thing.pen })
+  }
+  for (const q of rope.spans) {
+    const a = line.posts[q.from]!, b = line.posts[q.to]!
+    if (a.what === 'mast' && b.what === 'mast' && a.high && b.high && q.long >= T.longFrom) thrills.push({ why: 'long', at: q.s + q.long / 2, worth: T.long, pen: null })
+    if ((a.what === 'mast' && a.high) !== (b.what === 'mast' && b.high)) thrills.push({ why: 'fall', at: q.s + q.long / 2, worth: T.fall, pen: null })
+  }
+  if (T.cabin[line.cabin] > 0) thrills.push({ why: 'cabin', at: 0, worth: T.cabin[line.cabin], pen: null })
+  thrills.sort((a, b) => a.at - b.at)
+  const thrill = Math.min(T.most, round2(T.base + thrills.reduce((n, t) => n + t.worth, 0)))
+
+  const species = new Set(sights.flatMap((m) => (m.thing.species ? [m.thing.species] : [])))
+  const themes = TAGS.filter((t) => [...species].filter((s) => FB_SPECIES[s].tags.includes(t)).length >= 3)
+  const riders = ridersAnHour(line, rope.long, HOUR_TICKS)
+  const worthM = view * LINE_DRAW.worthM.view + thrill * LINE_DRAW.worthM.thrill
+  const fareM = line.fareM ?? Math.max(0, Math.round(worthM / LINE_DRAW.fareStepM)) * LINE_DRAW.fareStepM
+  const taste = tasteOf(thrill)
+  const news = line.news !== undefined && park.day - line.news < LINE_DRAW.newsDays ? 1 + LINE_DRAW.news : 1
+  const theme = line.theme && themes.includes(line.theme) ? 1 + LINE_DRAW.theme : 1
+  const wanted = LINE_DRAW.aPoint * view * taste * fareShare(fareM, worthM) * news * theme
+  return { id: line.id ?? -1, long: rope.long, view, thrill, riders, marks, thrills, hidden, best, worst, worthM, fareM, taste, guests: Math.round(Math.min(wanted, riders * OPEN_HOURS)), themes }
+}
+
+const readings = new WeakMap<FbPark, Map<number, LineReading>>()
+/** Every line of the park, by its id: each read after the ones that stood before it. */
+export function readLines(park: FbPark): ReadonlyMap<number, LineReading> {
+  let out = readings.get(park)
+  if (!out) {
+    readings.set(park, (out = new Map()))
+    for (const l of park.lines ?? []) out.set(l.id, readLine(park, l))
+  }
+  return out
+}
+export const lineById = (park: Pick<FbPark, 'lines'>, id: number): FbLine | undefined => park.lines?.find((l) => l.id === id)
+/** The doors guests get on and off at, in the order the line comes to them. */
+export const doorsOf = (line: Shape): number[] => line.posts.flatMap((p) => (p.what === 'station' ? [p.door] : []))
+export type { CabinKind }

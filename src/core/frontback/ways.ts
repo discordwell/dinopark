@@ -120,6 +120,8 @@ export function prune(draft: Draft): void {
     if (g.front >= 0) climb(keepPath, draft.pathParent, g.front)
     if (g.back >= 0) climb(keepLane, draft.laneParent, g.back)
   }
+  // A gondola's station keeps the path at its door.
+  for (const l of draft.lines ?? []) for (const p of l.posts) if (p.what === 'station') climb(keepPath, draft.pathParent, p.door)
   for (const b of draft.buildings) {
     const door = doorOf(b)
     if (door < 0) continue
