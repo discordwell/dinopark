@@ -2,6 +2,7 @@
 import * as exact from '../geom/exactMath.ts'
 import { add, distance, scale, sub, type Vec2 } from '../geom/vec2.ts'
 
+export const unit = (v: Vec2): Vec2 => scale(v, 1 / Math.max(1e-9, exact.hypot2(v.x, v.z)))
 /** The yaw that looks along a step (as PlayerState.yaw). */
 export const yawAlong = (d: Vec2): number => exact.atan2(-d.x, -d.z) + 0
 

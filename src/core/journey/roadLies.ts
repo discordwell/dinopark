@@ -9,7 +9,7 @@ import { add, distance, scale, sub, type Bounds, type Vec2 } from '../geom/vec2.
 import * as exact from '../geom/exactMath.ts'
 import { createRng, type Rng } from '../rng.ts'
 import { placeOnIsle } from './place.ts'
-import { evenly, metresOf, offLine, pointAlong, yawAlong } from './roadLine.ts'
+import { evenly, metresOf, offLine, pointAlong, unit, yawAlong } from './roadLine.ts'
 
 const L = ROAD_LIES
 
@@ -27,7 +27,6 @@ export interface Lies {
   readonly bridges: readonly { readonly at: Vec2; readonly along: Vec2 }[]
 }
 
-const unit = (v: Vec2): Vec2 => scale(v, 1 / Math.max(1e-9, exact.hypot2(v.x, v.z)))
 const turned = (v: Vec2, a: number): Vec2 => ({ x: v.x * exact.cos(a) - v.z * exact.sin(a), z: v.x * exact.sin(a) + v.z * exact.cos(a) })
 const side = (v: Vec2): Vec2 => ({ x: -v.z, z: v.x })
 
