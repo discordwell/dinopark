@@ -4,7 +4,7 @@
  *
  * `rows`: kinds, by commas. `of`: what each column has, by commas; a point joins traits and a name twice is two copies, as in
  * `plain,stripes,stripes.stripes,frill.frill.moss|rust`. `clip`, `t`, `turn` (degrees), `w`, `h`: the square; `zoom`: a glass on it;
- * `aim`: how far toward its nose the square looks, in its own lengths.
+ * `aim` and `up`: how far toward its nose and how high the square looks, in its own lengths and heights.
  */
 import * as T from 'three'
 import { getAsset } from '../../assets/registry.ts'
@@ -25,7 +25,7 @@ const rows = q.get('rows') === 'all' ? KINDS : ((q.get('rows') ?? 'triceratops,v
 const columns = (q.get('of') ?? 'plain,stripes,stripes.stripes').split(',')
 const card = q.get('card') === '1', half = card ? 27 : num('half', 27), zoom = num('zoom', 1)
 const W = num('w', card ? 268 : 240), H = num('h', card ? 150 : 180)
-const aim = num('aim', 0)
+const aim = num('aim', 0), up = num('up', 0.4)
 const clip = q.get('clip') ?? 'walk', t = num('t', 0.5), turn = (num('turn', 45) * Math.PI) / 180
 
 /** 'stripes.stripes.moss|rust' as genes: each name goes to its own trait, the coat by its two sides. */
@@ -81,7 +81,7 @@ rows.forEach((species, row) => columns.forEach((of, column) => {
   if (card) view = viewOfBody({ x: 0, z: 0, long: size[2] * scale, tall: size[1] * scale }, Math.max(1, 1.6 / (W / H))) as typeof view
   applyIso(camera, view, W / H)
   // The window is 800 pixels high, and this square is as much of it as fits.
-  if (!card) { const k = (H / 800) * halfHeight(view.step) / zoom, w = (k * W) / H; Object.assign(camera, { top: k, bottom: -k, left: -w, right: w }); const to = asset.root.rotation.y, reach = aim * size[2] * scale; camera.position.x += Math.sin(to) * reach; camera.position.z += Math.cos(to) * reach; camera.position.y += size[1] * scale * 0.4; camera.updateProjectionMatrix(); camera.updateMatrixWorld() }
+  if (!card) { const k = (H / 800) * halfHeight(view.step) / zoom, w = (k * W) / H; Object.assign(camera, { top: k, bottom: -k, left: -w, right: w }); const to = asset.root.rotation.y, reach = aim * size[2] * scale; camera.position.x += Math.sin(to) * reach; camera.position.z += Math.cos(to) * reach; camera.position.y += size[1] * scale * up; camera.updateProjectionMatrix(); camera.updateMatrixWorld() }
   const [x, y] = [column * W, (rows.length - 1 - row) * H]
   renderer.setViewport(x, y, W, H)
   renderer.setScissor(x, y, W, H)

@@ -164,6 +164,8 @@ export class Cut {
     const from = this.pelt!.length - 3 * corners.length
     corners.forEach((c, i) => c.forEach((v, j) => (this.pelt![from + 3 * i + j] = v)))
   }
+  /** The corners of what was grown on it after its own cut. */
+  crowned: readonly [first: number, last: number] = [0, 0]
   /** How far behind its own zero it reaches. */
   behind(): number {
     let z = 0
@@ -299,6 +301,7 @@ export class Cut {
     geo.setAttribute('uv', new T.Float32BufferAttribute(this.uv, 2))
     if (this.pelt) {
       geo.userData.pelt = this.pelt
+      geo.userData.crowned = this.crowned
       geo.userData.half = this.pelt.reduce((w, x, i) => (i % 3 ? w : Math.max(w, x)), 0)
     }
     geo.computeVertexNormals()

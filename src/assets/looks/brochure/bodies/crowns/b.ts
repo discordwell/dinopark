@@ -22,14 +22,16 @@ interface Skull {
   readonly dark: string
   readonly main: string
   readonly light: string
+  /** How much larger than its skull asks for: a small head on a great body still carries a crown one can see. */
+  readonly great?: number
   /** Horns lie back on what runs and hunts; on what stands its ground they come forward. */
   readonly horns: 'forward' | 'back'
 }
 const SKULLS: Record<SpeciesId, Skull> = {
   gallimimus: { w: 0.19, top: 0.235, brow: 0.12, nape: -0.13, back: 0.17, dark: '#39233c', main: '#ff5323', light: paper, horns: 'back' },
-  stegosaurus: { w: 0.36, top: 0.39, brow: 0.36, nape: -0.16, back: 0.29, dark: '#663569', main: red, light: gold, horns: 'forward' },
-  triceratops: { w: 0.62, top: 0.67, brow: 0.62, nape: -0.05, back: 0.72, dark: '#17575c', main: '#fa5334', light: gold, horns: 'forward' },
-  diplodocus: { w: 0.48, top: 0.5, brow: 0.56, nape: -0.18, back: 0.42, dark: '#29428a', main: '#ff8a1f', light: gold, horns: 'back' },
+  stegosaurus: { w: 0.36, top: 0.39, brow: 0.36, nape: -0.16, back: 0.29, dark: '#663569', main: red, light: gold, great: 1.15, horns: 'forward' },
+  triceratops: { w: 0.62, top: 0.67, brow: 0.62, nape: -0.05, back: 0.72, dark: '#17575c', main: '#fa5334', light: gold, great: 0.86, horns: 'forward' },
+  diplodocus: { w: 0.48, top: 0.5, brow: 0.56, nape: -0.18, back: 0.42, dark: '#29428a', main: '#ff8a1f', light: gold, great: 1.45, horns: 'back' },
   dilophosaurus: { w: 0.19, top: 0.2, brow: 0.12, nape: -0.1, back: 0.16, dark: '#231e37', main: '#14bdc4', light: gold, horns: 'back' },
   velociraptor: { w: 0.19, top: 0.205, brow: 0.12, nape: -0.1, back: 0.16, dark: '#231e37', main: '#ff793a', light: gold, horns: 'back' },
   tyrannosaurus: { w: 0.78, top: 0.85, brow: 0.62, nape: -0.32, back: 0.56, dark: '#3f293d', main: red, light: gold, horns: 'back' },
@@ -58,7 +60,7 @@ function tube(m: Cut, path: readonly V[], radii: readonly number[], inks: readon
 
 /** A blade that starts between the eyes and is swept back past the nape, its trailing edge cut in three. */
 function crest(m: Cut, k: Skull, n: Copies): void {
-  const h = k.w * (n === 2 ? 3.1 : 1.55), back = k.w * (n === 2 ? 2.7 : 1.3), thick = k.w * 0.24
+  const g = k.great ?? 1, h = g * k.w * (n === 2 ? 3.1 : 1.55), back = g * k.w * (n === 2 ? 2.7 : 1.3), thick = k.w * 0.24
   const foot = (t: number): V => [0, lerp(k.top, k.back, t) - 0.07 * k.w, lerp(k.brow, k.nape, t)]
   // The leading edge rises and lies over; the trailing one comes down in steps.
   const lead = (t: number): V => { const f = foot(0); return [0, f[1] + h * Math.sin(t * 1.35) * 1.02, f[2] + 0.18 * k.w * Math.sin(3.1 * t) - (back + (k.brow - k.nape)) * t ** 1.7] }
@@ -86,22 +88,23 @@ function crest(m: Cut, k: Skull, n: Copies): void {
 }
 
 function horns(m: Cut, k: Skull, n: Copies): void {
-  const l = k.w * (n === 2 ? 3.1 : 1.5), r = k.w * (n === 2 ? 0.3 : 0.24)
+  const g = k.great ?? 1, l = g * k.w * (n === 2 ? 3 : 1.5), r = k.w * (n === 2 ? 0.42 : 0.3)
   m.surface = tile.tooth
-  const bone = ['#ce995f', cream, cream, paper, paper]
+  const bone = ['#a8703f', '#ce995f', cream, cream, paper, paper]
   for (const s of sides) {
-    const at: V = [s * k.w * 0.58, k.top - 0.16 * k.w, lerp(k.brow, k.nape, k.horns === 'back' ? 0.35 : 0.1)]
+    const at: V = [s * k.w * 0.56, k.top - 0.2 * k.w, lerp(k.brow, k.nape, k.horns === 'back' ? 0.4 : 0.25)]
+    // One long bow: out of the brow, over, and up again at the tip.
     const path: V[] = k.horns === 'forward'
-      ? [[0, 0, 0], [0.16, 0.2, 0.12], [0.36, 0.34, 0.36], [0.46, 0.5, 0.66], [0.4, 0.78, 0.96]]
-      : [[0, 0, 0], [0.12, 0.24, -0.06], [0.26, 0.42, -0.26], [0.34, 0.5, -0.56], [0.28, 0.66, -0.92]]
-    tube(m, path.map(([x, y, z]): V => [at[0] + s * x * l * 0.8, at[1] + y * l, at[2] + z * l]), [r, r * 0.86, r * 0.62, r * 0.36, 0], bone)
+      ? [[0, 0, 0], [0.12, 0.15, 0.05], [0.29, 0.28, 0.17], [0.44, 0.38, 0.36], [0.52, 0.52, 0.58], [0.5, 0.76, 0.76]]
+      : [[0, 0, 0], [0.08, 0.2, -0.03], [0.19, 0.39, -0.16], [0.28, 0.49, -0.37], [0.31, 0.54, -0.62], [0.26, 0.66, -0.9]]
+    tube(m, path.map(([x, y, z]): V => [at[0] + s * x * l * 0.84, at[1] + y * l, at[2] + z * l]), [r * 1.05, r * 0.95, r * 0.78, r * 0.58, r * 0.34, 0], bone, 7)
   }
   m.surface = tile.hide
 }
 
 /** A shield of bone that stands up from the back of the skull, its rim cut in points. */
 function frill(m: Cut, k: Skull, n: Copies): void {
-  const R = k.w * (n === 2 ? 2.75 : 1.65), count = n === 2 ? 13 : 9, span = 1.97
+  const R = (k.great ?? 1) * k.w * (n === 2 ? 2.75 : 1.65), count = n === 2 ? 13 : 9, span = 1.97
   const c: V = [0, lerp(k.top, k.back, 1) - 0.62 * k.w, k.nape]
   const at = (i: number, r: number, off = 0): V => {
     const t = -span + (2 * span * i) / (count - 1), [s, u] = [Math.sin(t), Math.cos(t)]
@@ -166,8 +169,8 @@ interface Throat { readonly rings: readonly Ring[]; /** Which way along the neck
 const NECKS: Record<SpeciesId, Throat> = {
   gallimimus: { rings: [{ at: [0, 0.98, 0.37], w: 0.14, h: 0.15 }, { at: [0, 0.78, 0.33], w: 0.14, h: 0.14 }, { at: [0, 0.56, 0.33], w: 0.15, h: 0.16 }], back: [0, -1, -0.28], up: [0, 0, -1], long: 0.42 },
   stegosaurus: { rings: [{ at: [0, -0.24, 1.14], w: 0.31, h: 0.31 }, { at: [0, -0.18, 0.78], w: 0.37, h: 0.38 }, { at: [0, -0.1, 0.42], w: 0.43, h: 0.44 }], back: [0, 0.18, -1], up: [0, 1, 0], long: 0.86 },
-  triceratops: { rings: [{ at: [0, 0.04, 0.44], w: 0.78, h: 0.74 }, { at: [0, 0.02, 0.14], w: 0.8, h: 0.8 }, { at: [0, 0, -0.16], w: 0.86, h: 0.86 }], back: [0, 0.1, -1], up: [0, 1, 0], long: 1.15 },
-  diplodocus: { rings: [{ at: [0, 0, 1.86], w: 0.67, h: 0.71 }, { at: [0, 0, 0.93], w: 0.77, h: 0.82 }, { at: [0, 0, 0], w: 0.9, h: 0.95 }], back: [0, 0, -1], up: [0, 1, 0], long: 1.5 },
+  triceratops: { rings: [{ at: [0, 0.04, 0.44], w: 0.78, h: 0.74 }, { at: [0, 0.03, 0.16], w: 0.93, h: 0.93 }, { at: [0, 0.02, -0.14], w: 1.0, h: 1.05 }], back: [0, 0.1, -1], up: [0, 1, 0], long: 1.15 },
+  diplodocus: { rings: [{ at: [0, 0, 8.74], w: 0.32, h: 0.34 }, { at: [0, 0, 8.1], w: 0.34, h: 0.36 }, { at: [0, 0, 7.4], w: 0.37, h: 0.39 }], back: [0, 0, -1], up: [0, 1, 0], long: 1.25 },
   dilophosaurus: { rings: [{ at: [0, 0.32, 0.86], w: 0.155, h: 0.18 }, { at: [0, 0.23, 0.76], w: 0.165, h: 0.21 }, { at: [0, 0.1, 0.62], w: 0.2, h: 0.24 }], back: [0, -0.2, -1], up: [0, 0.94, -0.34], long: 0.36 },
   velociraptor: { rings: [{ at: [0, 0.37, 0.9], w: 0.128, h: 0.15 }, { at: [0, 0.29, 0.78], w: 0.132, h: 0.18 }, { at: [0, 0.16, 0.67], w: 0.16, h: 0.19 }], back: [0, -0.2, -1], up: [0, 0.94, -0.34], long: 0.36 },
   tyrannosaurus: { rings: [{ at: [0, 4.42, 2.78], w: 0.62, h: 0.76 }, { at: [0, 4.2, 2.4], w: 0.75, h: 0.92 }, { at: [0, 3.86, 2.0], w: 0.78, h: 0.98 }], back: [0, -0.3, -1], up: [0, 0.94, -0.34], long: 1.35 },
@@ -180,20 +183,22 @@ function ruff(m: Cut, kind: SpeciesId, n: Copies): void {
   const rows = n === 2 ? rings : rings.slice(0, 2)
   m.surface = tile.hide
   rows.forEach(({ at, w, h }, row) => {
-    const count = n === 2 ? 11 : 9
+    const count = n === 2 ? 9 : 7
     for (let i = 0; i < count; i++) {
       // Round from one side of the throat over the nape to the other.
       const t = -2.3 + (4.6 * (i + (row % 2) * 0.5)) / (count - (row % 2 ? 0 : 1)), s = Math.sin(t), c = Math.cos(t)
       const out = x.clone().multiplyScalar(s).addScaledVector(u, c), side = x.clone().multiplyScalar(c).addScaledVector(u, -s)
-      const l = long * (n === 2 ? 1 : 0.56) * (0.72 + 0.28 * c) * (i % 2 ? 0.88 : 1) * (0.86 + row * 0.12)
+      const l = long * (n === 2 ? 0.92 : 0.54) * (0.74 + 0.26 * c) * (0.8 + row * 0.14)
       const foot = new T.Vector3(...at).addScaledVector(x, s * w * 0.94).addScaledVector(u, c * h * 0.94)
       const p = (along: number, off: number, wide: number): V => foot.clone().addScaledVector(b, along * l).addScaledVector(out, off * l).addScaledVector(side, wide * l).toArray() as V
-      const wide = 0.17 * (11 / count)
-      const [heel, left, right, rib, tip] = [p(-0.04, -0.03, 0), p(0.42, 0.2, -wide), p(0.42, 0.2, wide), p(0.46, 0.33, 0), p(1, 0.4 + 0.05 * Math.sin(5 * i), 0)]
-      const [a, z] = row === rows.length - 1 ? [k.main, k.light] : row === 0 ? [k.dark, k.main] : [i % 2 ? k.main : k.dark, k.light]
-      m.tri(a, heel, rib, left); m.tri(a, heel, right, rib)
-      m.tri(z, left, rib, tip); m.tri(z, rib, right, tip)
-      m.tri(k.dark, heel, left, tip); m.tri(k.dark, heel, tip, right)
+      // A broad vane, roofed over its quill, its end turned out: dark by the skin, bright, and pale at the edge.
+      const wide = ((w + h) * 1.9) / count / l
+      // Each lies over its neighbour on one side and under it on the other, as slates do.
+      const [heel, l1, r1, q1, l2, r2, q2, tip] = [p(-0.06, -0.04, 0), p(0.34, 0.05, -wide * 1.1), p(0.34, 0.17, wide * 1.1), p(0.34, 0.19, 0), p(0.72, 0.17, -wide), p(0.72, 0.29, wide), p(0.72, 0.33, 0), p(1, 0.46, 0)]
+      const inks = row === 0 ? [k.dark, k.dark, k.main] : row === 1 && n === 2 ? [k.dark, k.main, k.light] : [k.main, k.main, k.light]
+      m.tri(inks[0]!, heel, q1, l1); m.tri(inks[0]!, heel, r1, q1)
+      m.quad(inks[1]!, l1, q1, q2, l2); m.quad(inks[1]!, q1, r1, r2, q2)
+      m.tri(inks[2]!, l2, q2, tip); m.tri(inks[2]!, q2, r2, tip)
     }
   })
 }

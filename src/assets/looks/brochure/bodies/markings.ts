@@ -11,7 +11,7 @@ import { BufferAttribute, type Mesh } from 'three'
 import type { Look as Traits } from '../../../../core/data/genes.ts'
 import type { Press } from '../ink.ts'
 
-export const WEAR = { none: 0, stripes: 1, spots: 2, back: 3, dark: 4, throat: 5, shines: 6 } as const
+export const WEAR = { none: 0, stripes: 1, spots: 2, back: 3, dark: 4, throat: 5, shines: 6, crown: 7 } as const
 export type Wear = (typeof WEAR)[keyof typeof WEAR]
 
 export interface Piece {
@@ -67,6 +67,9 @@ export function dress(traits: Traits, span: Span, pieces: readonly Piece[]): voi
     if (!raw) continue
     delete geometry.userData.pelt
     const n = raw.length / 3, out = new Float32Array(n * 4)
+    // What has been grown on it is all of its second colour, whichever way its facets face (coats.ts).
+    const [first, last] = (geometry.userData.crowned as readonly [number, number] | undefined) ?? [0, 0]
+    for (let i = first; i < last; i++) out[4 * i + 3] = WEAR.crown
     const onHide = (i: number): boolean => i < n && (raw[3 * i] !== 0 || raw[3 * i + 1] !== 0 || raw[3 * i + 2] !== 0)
     // Two facets at a time: hide is cut in squares, and what is worn changes at a square's edge and not across it.
     for (let f = 0; f < n; f += onHide(f) ? 6 : 3) {
