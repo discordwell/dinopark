@@ -1,4 +1,5 @@
 /** Every word the areas' screen says. No coined word stands without the thing it names; the people who run a heart speak for it. */
+import type { Says } from '../app/gameSave.ts'
 import { KEY } from '../../core/view/keyNames.ts'
 import type { AreaRefusal } from '../../core/areas/acts.ts'
 import { emptyOf } from '../../core/areas/empty.ts'
@@ -27,6 +28,9 @@ export const WHERE_ISLE = ({ isle, tick }: Pick<IsleRun, 'isle' | 'tick'>): stri
 }
 /** Where a game left in the night stands. */
 export const WHERE_NIGHT = ({ isle }: Pick<IsleRun, 'isle'>): string => `The island, the night of day ${isle.day + 1}`
+/** What the title and the list of games say of either. */
+export const SAYS_ISLE = (r: Pick<IsleRun, 'isle' | 'tick'>): Says => ({ where: WHERE_ISLE(r), ...(r.isle.guests > 0 ? { guests: `${r.isle.guests} guests` } : {}) })
+export const SAYS_NIGHT = (r: Pick<IsleRun, 'isle'>): Says => ({ where: WHERE_NIGHT(r) })
 
 /** What each party says as its letter opens, under its ask. */
 export const LETTER_SAYS: Readonly<Record<LetterId, string>> = {

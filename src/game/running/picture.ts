@@ -2,13 +2,13 @@
 import { drawnWhole } from '../tech/drawnWhole.ts'
 import type { Stage } from '../../gfx/stage.ts'
 
-/** What the stage's canvas shows now in `box` of the page, as a data address. */
-export function pictureIn(stage: Stage, box: { readonly x: number; readonly y: number; readonly width: number; readonly height: number }): string {
+/** What the stage's canvas shows now in `box` of the page, as a data address; `wide`: a small one, so many pixels across. */
+export function pictureIn(stage: Stage, box: { readonly x: number; readonly y: number; readonly width: number; readonly height: number }, wide?: number): string {
   const { domElement: canvas } = stage.renderer, scale = canvas.width / innerWidth, out = document.createElement('canvas')
-  out.width = Math.round(box.width * scale)
-  out.height = Math.round(box.height * scale)
+  out.width = Math.round(wide ?? box.width * scale)
+  out.height = Math.round((out.width * box.height) / box.width)
   out.getContext('2d')!.drawImage(canvas, box.x * scale, box.y * scale, out.width, out.height, 0, 0, out.width, out.height)
-  return out.toDataURL('image/jpeg', 0.9)
+  return out.toDataURL('image/jpeg', wide ? 0.72 : 0.9)
 }
 /** The size of a ride's photograph, in pixels of the page. */
 const PRINT = { width: 324, height: 216 }

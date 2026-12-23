@@ -32,6 +32,8 @@ const CONTROL = { x: 1.42, y: EYE + 0.06, z: 1.72, turn: Math.PI + 0.52, tall: 0
 export interface Turn {
   /** Draws the room at `t` seconds of the turn (backwards when `back`), under the two glasses. */
   draw(renderer: WebGLRenderer, t: number, back: boolean): void
+  /** Draws it from the chair before the builder's monitor, `back` from it: 0 with its glass filling the view, 1 sat back; `seconds` for what never keeps still. */
+  sit(renderer: WebGLRenderer, back: number, seconds: number): void
   fit(width: number, height: number): void
   dispose(): void
 }
@@ -305,6 +307,16 @@ export function createTurn(host: HTMLElement, builder: HTMLElement, control: HTM
     camera.rotation.set(-0.075 * back * (1 - into) - 0.03 * Math.sin(Math.PI * round), turn, 0.02 * Math.sin(Math.PI * round), 'YXZ')
     camera.updateMatrixWorld()
   }
+  const show = (renderer: WebGLRenderer, seconds: number): void => {
+    const was = { auto: renderer.autoClear, shadows: renderer.shadowMap.enabled }
+    renderer.autoClear = true
+    renderer.shadowMap.enabled = false
+    made.blink.forEach((m, i) => { m.visible = (Math.floor(seconds * 7) * 13 + i * 5) % 11 > 2 })
+    renderer.render(made.scene, camera)
+    renderer.autoClear = was.auto
+    renderer.shadowMap.enabled = was.shadows
+    css.render(glasses, camera)
+  }
   return {
     draw(renderer, seconds, back) {
       const t = back ? TURN_SECONDS - seconds : seconds
@@ -319,14 +331,18 @@ export function createTurn(host: HTMLElement, builder: HTMLElement, control: HTM
       // A glass seen in the room is a glass in a dark room.
       const near = [1 - ease(t, BEATS.back), ease(t, BEATS.into)]
       shade.forEach((s, i) => { s.style.opacity = String(0.16 * (1 - near[i]!)) })
-      const was = { auto: renderer.autoClear, shadows: renderer.shadowMap.enabled }
-      renderer.autoClear = true
-      renderer.shadowMap.enabled = false
-      made.blink.forEach((m, i) => { m.visible = (Math.floor(seconds * 7) * 13 + i * 5) % 11 > 2 })
-      renderer.render(made.scene, camera)
-      renderer.autoClear = was.auto
-      renderer.shadowMap.enabled = was.shadows
-      css.render(glasses, camera)
+      show(renderer, seconds)
+    },
+    sit(renderer, back, seconds) {
+      const near = facing(BUILDER, 0), seat = facing(BUILDER, 0.66), k = back * back * (3 - 2 * back)
+      camera.position.copy(near.at.lerp(seat.at, k))
+      // Somebody sits there: a breath, and the weight on one arm or the other.
+      camera.position.y += k * (0.045 + 0.004 * Math.sin(seconds * 1.3) * COMFORT.shake)
+      camera.position.x += k * (0.1 + 0.012 * Math.sin(seconds * 0.31) * COMFORT.shake)
+      camera.rotation.set(-0.07 * k, 0.02 * k, 0, 'YXZ')
+      camera.updateMatrixWorld()
+      noise.style.opacity = '0'
+      show(renderer, seconds)
     },
     fit(w, h) {
       width = w

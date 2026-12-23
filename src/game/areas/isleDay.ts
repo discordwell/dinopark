@@ -15,7 +15,9 @@ import { heartAssets } from '../../assets/looks/brochure/areas/nightHeart.ts'
 import { registerAssets } from '../../assets/registry.ts'
 import type { Stage } from '../../gfx/stage.ts'
 import { keptBy, layNightLeft, layOneNight, nightReportOf, playNight, whileItIsLaid } from '../app/nightPage.ts'
+import type { Photo, Says } from '../app/gameSave.ts'
 import { hasNowBeen } from '../front/settings.ts'
+import { SAYS_ISLE, SAYS_NIGHT } from './areasWords.ts'
 import { openAreas, type AreasHooks } from './areasGame.ts'
 
 declare global {
@@ -25,8 +27,10 @@ declare global {
 /** Where the island is kept while it is played, and the night on it: both as text (gameSave.ts `Stands`). */
 export interface IsleKeeper {
   readonly works: () => boolean
-  readonly island: (isle: string) => void
-  readonly night: (isle: string, night: string) => void
+  readonly island: (isle: string, says: Says) => void
+  readonly night: (isle: string, night: string, says: Says) => void
+  /** What it looks like, each morning. */
+  readonly picture?: (photo: Photo) => void
 }
 
 export interface IsleDayStart {
@@ -51,7 +55,7 @@ export function playIsleDay(stage: Stage, start: IsleDayStart): void {
   const textOf = (isle: IsleAsLeft): string => encodeIsle(isle, Date.now())
   let game: AreasHooks | null = null
   const play = (from: Pick<IsleDayStart, 'zoo' | 'isle' | 'left'>): void => {
-    game = openAreas(stage, { seed: start.seed, headless: start.headless, ...from, ...(keep ? { onKeep: (isle) => keep.island(textOf(isle)) } : {}), towerTold: start.towerTold, onCut: toNight })
+    game = openAreas(stage, { seed: start.seed, headless: start.headless, ...from, ...(keep ? { onKeep: (isle) => keep.island(textOf(isle), SAYS_ISLE(isle.run)), onPicture: keep.picture } : {}), towerTold: start.towerTold, onCut: toNight })
     window.__areas = game
   }
   const toNight = (r: IsleRun): void => {
@@ -65,19 +69,19 @@ export function playIsleDay(stage: Stage, start: IsleDayStart): void {
   }
   /** The night cut from the island `r`, new or as it was left, on the area's `park`, and the morning after it. */
   const playTheNight = (r: IsleRun, night: BreachAct, park: FbPark, byClick: boolean): void => {
-    const isle = textOf({ run: r })
+    const isle = textOf({ run: r }), says = SAYS_NIGHT(r)
     let after: IsleAsLeft | null = null
     const app = playNight(stage, night, {
       headless: start.headless,
       byClick,
-      saving: keep && keptBy((act) => keep.night(isle, encodeNight(act, Date.now())), keep.works),
+      saving: keep && keptBy((act) => keep.night(isle, encodeNight(act, Date.now()), says), keep.works),
       morning: {
         ended(level, card) {
           const report = nightReportOf(park, level, card)
           enterIsle(r, { tick: r.tick, kind: 'morning', report })
           if (!start.headless) hasNowBeen('through')
           after = { run: r, night: report }
-          keep?.island(textOf(after))
+          keep?.island(textOf(after), SAYS_ISLE(r))
           return []
         },
         go() {

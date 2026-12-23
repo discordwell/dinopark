@@ -73,7 +73,8 @@ import { createBreedGame } from './breedGame.ts'
 import { createPortraits } from './portrait.ts'
 import { mid, nurseryPiece, rangeFence, resortPiece } from './areaEntities.ts'
 import { createAreaGarden, type AreaGarden } from './areaGarden.ts'
-import { photograph } from '../running/picture.ts'
+import { photograph, pictureIn } from '../running/picture.ts'
+import type { Photo } from '../app/gameSave.ts'
 import { createAreaLines, type AreaLines } from './areaLine.ts'
 import type { Shelf } from '../builder/shelves.ts'
 import type { Held } from './areaStage.ts'
@@ -103,6 +104,8 @@ export interface AreasStart {
   readonly towerTold?: boolean
   /** Hears what to keep: after each act, at each dawn, and as the page goes. */
   readonly onKeep?: (isle: IsleAsLeft) => void
+  /** Hears what it looks like each morning, and as he comes to it. */
+  readonly onPicture?: ((photo: Photo) => void) | undefined
   /** The big one has come: the night is ahead on this island. */
   readonly onCut?: (r: IsleRun) => void
 }
@@ -230,6 +233,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   let quiet = Math.max(0, r.tick - r.isle.lastOver) / RUN_CLOCK.ticksASecond
   let rain = 0, dryAt = -1
   let over = false
+  /** The game's picture is to be taken with the next frame. */
+  let pictured = true
   /** The view as it was before an animal looked at, or one that got out, took it. */
   let before: IslandView | null = null
   /** The area and the shelf that were open when an escape took the view to another. */
@@ -327,6 +332,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       case 'dawn':
         sound('park.chime', 0.7)
         morning = undefined
+        pictured = true
         keep()
         break
       case 'dusk': if (h.day === 1) once('night', null, SAY.night); break
@@ -1361,7 +1367,9 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     return null
   }
 
-  const step = (seconds: number): void => {
+  const step = (passed: number): void => {
+    // Under the title or a page nothing goes on: the picture stands.
+    const seconds = isStopped() ? 0 : passed
     clock += seconds
     if (control && control.frame(seconds) === 'closed') {
       control.dispose()
@@ -1453,6 +1461,11 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       if (shownPen?.genes && lived?.doing(shownPen.id)?.what !== 'sleeps') cues.push({ sound: 'animal.call', at: null, volume: 0.28, by: shownPen.species, cents: voiceCents(shownPen.genes) })
     }
     for (const c of lived?.cries() ?? []) cues.push({ sound: c.how === 'roar' ? 'animal.roar' : 'animal.call', at: { x: areaSpec(active).x + c.x, y: 2, z: areaSpec(active).z + c.z }, volume: 0.6, by: penById(areaOf(isle, active)!.site, c.pen)!.species })
+    if (pictured && start.onPicture && !glide && !control) {
+      pictured = false
+      const seen = pictureIn(stage, { x: 0, y: 0, width: innerWidth, height: innerHeight }, 640)
+      start.onPicture({ seen, whole: seen })
+    }
     // The camera by the track goes off.
     const snap = roped?.snap()
     if (snap) roped!.took(snap.id, photograph(stage, (box) => scene.closeUp(snap.at, box)))
