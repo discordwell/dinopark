@@ -165,9 +165,8 @@ test('the night\'s big one, if its pen answered, goes to where it stood by day a
   expect(p.act.breach.headline.hunt?.leg).not.toBe('train')
 
   // With one room left and his way to it crossed, it goes to stand before him there (R335), train or no train.
-  const one = { ...start, phase: 'crossing' as const, relaysOn: start.relaysOn.map((_, k) => k > 0), headline: { ...start.headline, phase: 'called' as const, at: from, feet: from.y, goal: from, unseenFor: 0, hunt: { leg: 'train' as const, since: start.tick, sensors: 2, crossed: 2 } } }
-  let q = letOff({ act: { ...his, breach: one }, events: [], ended: null })
-  for (let k = 0; k < 3 * TICK_HZ; k++) q = tick(q, IDLE_INPUT)
+  const one = { ...start, phase: 'crossing' as const, relaysOn: start.relaysOn.map((_, k) => k > 0), coasters: [{ phase: 'runs' as const, since: start.tick, first: 0, runs: 1 }], player: { ...start.player, at: openingPoint(level, { u: 0, v: -4 }), feet: 0 }, headline: { ...start.headline, phase: 'called' as const, at: from, feet: from.y, goal: from, unseenFor: 0, hunt: { leg: 'train' as const, since: start.tick, sensors: 2, crossed: 2 } } }
+  const q = goes({ act: { ...his, breach: one }, events: [], ended: null }, 3 * TICK_HZ)
   expect([train(q).phase, q.act.breach.headline.hunt?.leg]).toEqual(['runs', 'cuts'])
 }, 240_000)
 
