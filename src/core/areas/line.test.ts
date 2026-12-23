@@ -4,7 +4,7 @@ import type { SpeciesId } from '../../contract/park.ts'
 import type { Action } from '../frontback/actions.ts'
 import { postAt, spanOf } from '../frontback/line.ts'
 import { lineFault, postCells, stationSpots } from '../frontback/lineAct.ts'
-import { KIND, TURNS, cellOf, squareCells, type LinePost } from '../frontback/park.ts'
+import { TURNS, cellOf, squareCells, type LinePost } from '../frontback/park.ts'
 import { createRng } from '../rng.ts'
 import { DAY_TICKS } from '../running/clock.ts'
 import { goodLine } from '../running/lineBuilders.ts'
@@ -75,7 +75,8 @@ describe('a gondola over an area', () => {
     expect(stood.length).toBeGreaterThan(0)
     const dark = nightPark(areaOf(hung, 'landing')!)
     expect(dark.lines).toBeUndefined()
-    expect(stood.filter((c) => dark.kind[c] !== KIND.free)).toEqual([])
+    // What the night stands of its own may stand there.
+    expect(stood.filter((c) => dark.owner[c] === built.lines![0]!.id || dark.kind[c] === built.kind[c])).toEqual([])
     expect(cutArea(hung, 'landing')).not.toBeNull()
   })
 
