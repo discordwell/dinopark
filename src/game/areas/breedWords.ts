@@ -36,7 +36,9 @@ export function copySays(species: SpeciesId, copy: Copy, n: 1 | 2): string {
 }
 /** The same after 'Nobody here': 'is a little big', 'has a striped tail tip'. */
 const IS: ReadonlySet<Copy> = new Set<Copy>(['small', 'big', 'gentle', 'fierce', 'lean', 'stout'])
-const does = (species: SpeciesId, copy: Copy, n: 1 | 2): string => (copy === 'back' && n === 1 ? 'is dark over the tail' : `${IS.has(copy) ? 'is' : 'has'} ${copySays(species, copy, n)}`)
+/** Said with 'is': 'is small', 'is spotted all over', 'is dark over the tail'; the rest it has. */
+const saidWithIs = (copy: Copy, n: 1 | 2): boolean => IS.has(copy) || (copy === 'back' && n === 1) || ((copy === 'stripes' || copy === 'spots') && n === 2)
+const does = (species: SpeciesId, copy: Copy, n: 1 | 2): string => `${saidWithIs(copy, n) ? 'is' : 'has'} ${copySays(species, copy, n)}`
 /** A copy by itself, for a jar or a button: 'stripes', 'frill', 'small'. */
 export const COPY_NAME: Readonly<Record<Copy, string>> = {
   small: 'small', big: 'big', sand: 'sandy', rust: 'red', moss: 'green', slate: 'violet', ochre: 'yellow', ash: 'white', stripes: 'stripes', spots: 'spots', back: 'dark back', mask: 'mask',
@@ -65,7 +67,7 @@ function isAndHas(species: SpeciesId, g: Genes, met: readonly Trait[]): readonly
       const [body, back] = g.coat!.map((c) => (c ? COPY_NAME[c] : null))
       if (body && body === back) is.push(body); else if (body || back) has.push(body && back ? `a ${body} body and a ${back} back` : body ? `a ${body} body` : `a ${back} back`)
     } else if (shown(g, t).length === 2 && t in SCALES) is.push(`of middling ${t === 'temper' ? 'temper' : t === 'voice' ? 'voice' : t}`)
-    else for (const s of shown(g, t)) (IS.has(s.copy) || (s.copy === 'back' && s.n === 1) ? is : has).push(copySays(species, s.copy, s.n))
+    else for (const s of shown(g, t)) (saidWithIs(s.copy, s.n) ? is : has).push(copySays(species, s.copy, s.n))
   }
   return [is, has]
 }
