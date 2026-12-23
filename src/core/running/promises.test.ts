@@ -8,10 +8,11 @@ import { act, type Action } from '../frontback/actions.ts'
 import { preview } from '../frontback/hand.ts'
 import { penOptions } from '../frontback/players.ts'
 import { shownPalette } from '../view/fbView.ts'
-import { aimAt, lineSays, readDrawn } from '../view/lineView.ts'
+import { aimAt, lineDoes, lineGain, lineSays, readDrawn } from '../view/lineView.ts'
 import { postFault, stationNearest } from '../frontback/lineAct.ts'
 import { lineUpkeepM } from '../frontback/rides.ts'
-import { billRows, handSays, threatView } from '../view/runView.ts'
+import { billRows, handSays, shortOf, threatView } from '../view/runView.ts'
+import { drawsOf } from './sights.ts'
 import { BACK_HOME } from '../view/runWords.ts'
 import { DAY_TICKS, ofDay, tickAt } from './clock.ts'
 import { readLine } from '../frontback/line.ts'
@@ -19,7 +20,7 @@ import { nextBill } from './keepers.ts'
 import { createRng } from '../rng.ts'
 import { LINE_BUILDER } from './lineBuilders.ts'
 import { HURRIED, PERSON, playRunning } from './play.ts'
-import { settled } from './rounds.ts'
+import { askOf, settled } from './rounds.ts'
 import { enter, runs, startRun, tickRun } from './step.ts'
 import { cashOf, type Run } from './state.ts'
 
@@ -217,6 +218,9 @@ it('says what is in the way of a station wherever it refuses one, and has the ne
   expect(refused).toBeGreaterThan(5)
 })
 
+/** What the ground a line takes costs by itself (a tree that hid a lane): the hand counts it, the line's own gain does not. */
+const GROUND = 20
+
 // co-new-2: food and wages went from $200K to $920K with the gondola, and nothing said so before it was bought nor after.
 it('names the rides in the bill they are in, and says what one costs by the day before it is paid for', () => {
   let billed = 0
@@ -231,7 +235,23 @@ it('names the rides in the bill they are in, and says what one costs by the day 
     expect(after.rides).toBe(true)
     expect(before.rides).toBe(park.lines?.some((l) => l.open) ?? false)
     expect(after.m - before.m).toBeCloseTo(lineUpkeepM(line.cabins), 6)
+    // And the guests its card then counts are those the hand had promised: +79 before the click had read 41 after it.
+    const does = lineDoes(park, a.posts, a.ring)
+    if (!does.loses.length) expect(Math.abs(lineGain(out.park, line) - does.guests)).toBeLessThanOrEqual(GROUND)
     billed++
   }
   expect(billed).toBeGreaterThan(0)
+})
+
+// Played by hand, 2026-12-23: the morning after five guests were hurt he said "That should do. Now let them come", and 719 came of the 1040 asked.
+it('does not say that it will do on a day the talk of the hurt keeps them away', () => {
+  let looked = 0
+  for (const seed of [2, 3, 4, 5]) {
+    const { run } = playRunning(seed, 'follower', { days: 4 }), ask = askOf(run), draws = drawsOf(run.park)
+    if (ask === null || draws < ask || draws * 0.7 >= ask) continue
+    looked++
+    const morning: Run = { ...run, talk: { share: -0.3, from: run.tick, ticks: 2 * DAY_TICKS, pen: run.park.pens[0]!.id, name: 'Bramble' }, today: { ...run.today, guests: 0 } }
+    expect(shortOf(morning, null)).toMatch(/Bramble/)
+  }
+  expect(looked).toBeGreaterThan(0)
 })

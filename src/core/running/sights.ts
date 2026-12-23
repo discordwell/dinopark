@@ -149,10 +149,10 @@ export function drawsOf(park: FbPark): number {
   for (const s of sightsOf(park)) n += s.guests * wordShare(reachShare(home[s.front]!, s))
   return n
 }
-/** The walk from the gate to a pen's platform, square by square; none where no path leads there. */
+/** The walk from the gate to a pen's platform, square by square and on foot all the way, gondola or none; none where no path leads there. */
 export function wayTo(park: FbPark, pen: number): readonly number[] {
   const s = sightsOf(park).find((x) => x.pen === pen)
-  return s ? cellsTo(stepsTo(park, gateOf(park)), s.front) : []
+  return s ? cellsTo(stepsTo(park, gateOf(park), true), s.front) : []
 }
 /** The share of those who would come for one pen that can walk to it. */
 export function walkTo(park: FbPark, pen: number): number {

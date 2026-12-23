@@ -809,7 +809,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   const quietLine = (need: string): string | null => {
     if (need !== 'open' || run.stage !== 'rounds' || run.park.over || run.park.record.length === 0 || askOf(run) !== null) return null
     const b = betweenAsks(run)
-    return NOBODY_ASKS[b?.kind === 'sealed' || b?.kind === 'none' ? b.kind : 'met']
+    // "They have what they asked for" stood over an ask that had been missed (played by hand, 2026-12-23).
+    return NOBODY_ASKS[b?.kind === 'sealed' || b?.kind === 'none' ? b.kind : run.park.record.at(-1)!.met ? 'met' : 'missed']
   }
 
   const draw = (seconds: number, life: number, news: readonly Timed<RunEvent>[]): void => {
@@ -848,8 +849,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       }),
       ...(kind ? { suggested: gold?.fed ? squareCells(gold.corner, sideOf(kind)) ?? [] : [] } : {}),
       line: unfed ? YARD_FIRST(animalName(kind!).toLowerCase(), FB_SPECIES[kind!].reach) : walk < 0.9 ? LONG_WALK(1 - walk, run.park.round >= LINE.round)
-        // In the closing year nobody asks for more guests: only what is wrong with a pen comes before the packing.
-        : closingShown && run.stage === 'closing' && (need.kind === 'open' || reasonOf(need) !== null) ? packSays(run) : needSays(),
+        // In the closing year nobody asks for more guests: only what is wrong with a pen comes before the packing. Nor does he say beside the notice what stands on it.
+        : closingShown && run.stage === 'closing' && (need.kind === 'open' || reasonOf(need) !== null) ? (hud.slows() ? '' : packSays(run)) : needSays(),
     }
     const ghost = free && held && frame.hand && hover !== null ? { hand: handKey(held, turn), corner: frame.hand.corner, cell: hover } : null
     const t = ofDay(run.tick)
