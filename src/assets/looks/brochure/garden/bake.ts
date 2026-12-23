@@ -15,7 +15,7 @@ const NAMES = ['position', 'normal', 'paint', 'uv'] as const
 
 /** How each kind holds itself when it is to be looked at: a clip and its moment. */
 const HOLDS: Readonly<Partial<Record<SpeciesId, readonly [string, number]>>> = {
-  tyrannosaurus: ['roar', 0.9], velociraptor: ['leap', 0.35], dilophosaurus: ['roar', 0.8], gallimimus: ['run', 0.2],
+  tyrannosaurus: ['roar', 0.9], velociraptor: ['warn', 0.6], dilophosaurus: ['warn', 0.6], gallimimus: ['run', 0.2],
 }
 
 export interface Cast {

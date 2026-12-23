@@ -34,7 +34,7 @@ export interface RunDayStart {
   readonly park: string | null
   /** `&escape=<kind>`: escapes of that kind alone, one after another (the test page). */
   readonly escape?: string | null
-  /** `&built=<days>`: the zoo as a scripted builder leaves it after so many days, to go on from (the test page). */
+  /** `&built=<days>`: the zoo as a scripted builder leaves it after so many days, unfurnished, to go on from (the test page). */
   readonly built?: number | null
 }
 
@@ -150,7 +150,7 @@ export async function playRunDay(stage: Stage, start: RunDayStart): Promise<void
 
   if (start.built) {
     const { playRunning } = await import('../../core/running/play.ts')
-    const { run, entries } = playRunning(start.seed, 'optimiser', { days: start.built })
+    const { run, entries } = playRunning(start.seed, 'optimiser', { days: start.built, gardens: 'none' })
     works = false
     return play(rules, { seed: start.seed, endsAt: rules.endsAt, entries, tick: run.tick })
   }

@@ -11,7 +11,7 @@ import { act, type Action, type Outcome, type Put } from '../../core/frontback/a
 import { attentionOrder } from '../../core/frontback/attention.ts'
 import { reading } from '../../core/frontback/hand.ts'
 import { KIND, TURNS, cellOf, isPath, xOf, yOf, type FbPark, type FbPiece, type Turn } from '../../core/frontback/park.ts'
-import { SH, SW, cellOfSpot, cornerSpot, kindOn, middleOf, penAround, refusedAt, spanOf, spotAt, spotUnder, spotsOf, statueOf, sxOf, syOf, unfit, walkRuns, worthM } from '../../core/frontback/pieces.ts'
+import { SH, SW, cellOfSpot, cornerSpot, kindOn, laidOn, middleOf, penAround, refusedAt, spanOf, spotAt, spotUnder, spotsOf, statueOf, sxOf, syOf, unfit, walkRuns, worthM } from '../../core/frontback/pieces.ts'
 import { STAR_ROUND } from '../../core/frontback/rules.ts'
 import { railOf } from '../../core/frontback/scenery.ts'
 import { screenFor } from '../../core/frontback/screen.ts'
@@ -196,6 +196,9 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
   const planned = (point: Point): NonNullable<typeof plan> | null => {
     if (held === null || held === 'take') return null
     const park = host.park(), kind = held
+    // Over what was laid a moment ago nothing is in hand: it would only say that something stands there.
+    const on = line ? undefined : laidOn(park.decor, SCENERY[kind].place === 'works').get(spotUnder(point.x, point.z))
+    if (on && last?.ids.includes(on.id)) return null
     const rowed = line !== null && line.length > 1 && EVERY[kind] !== undefined
     const one = rowed ? null : single(park, kind, point)
     const want = rowed ? drawnRow(kind, line!) : one ? [one] : []

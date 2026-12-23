@@ -27,7 +27,7 @@ export interface ScenerySpec {
    * sight read it, and whoever lays the night over the park can. A `run` is as deep as this and joins what is beside it.
    */
   readonly body: { readonly w: number; readonly d: number; readonly from: number; readonly to: number } | null
-  /** Set beside another of its kind it joins on to it, as a hedge does: straight, corner, tee and cross. */
+  /** Set beside another of its kind it joins on to it: a hedge or a wall straight, at a corner, a tee or a cross; beds and roofs into one field. */
   readonly run?: true
   /** Styles and colours to choose from (the screen's to draw); no number changes with them. */
   readonly looks: number
@@ -35,7 +35,7 @@ export interface ScenerySpec {
 }
 
 export const SCENERY: Readonly<Record<SceneryKind, ScenerySpec>> = {
-  flowers: { priceM: 0.03, round: 0, place: 'open', spots: [1, 1], body: null, looks: 1, inks: 6 },
+  flowers: { priceM: 0.03, round: 0, place: 'open', spots: [1, 1], body: null, run: true, looks: 1, inks: 6 },
   hedge: { priceM: 0.05, round: 0, place: 'open', spots: [1, 1], body: { w: 6, d: 2.4, from: 0, to: 2.8 }, run: true, looks: 1, inks: 6 },
   trees: { priceM: 0.1, round: 0, place: 'open', spots: [1, 1], body: { w: 5.4, d: 5.4, from: 0, to: 9 }, looks: 4, inks: 1 },
   bench: { priceM: 0.05, round: 0, place: 'open', spots: [1, 1], body: null, looks: 1, inks: 6 },
@@ -44,8 +44,8 @@ export const SCENERY: Readonly<Record<SceneryKind, ScenerySpec>> = {
   stall: { priceM: 0.8, round: 1, place: 'open', spots: [1, 1], body: { w: 5, d: 4, from: 0, to: 4.6 }, looks: 3, inks: 6 },
   fountain: { priceM: 1.2, round: 1, place: 'open', spots: [2, 2], body: { w: 10, d: 10, from: 0, to: 1.1 }, looks: 2, inks: 6 },
   arch: { priceM: 0.8, round: 2, place: 'walk', spots: [2, 1], body: null, looks: 2, inks: 6 },
-  topiary: { priceM: 0.6, round: 2, place: 'open', spots: [1, 1], body: { w: 3.4, d: 5, from: 0, to: 5 }, looks: 4, inks: 1 },
-  statue: { priceM: 1.5, round: 2, place: 'open', spots: [2, 2], body: { w: 5, d: 5, from: 0, to: 9 }, looks: 3, inks: 1 },
+  topiary: { priceM: 0.6, round: 2, place: 'open', spots: [1, 1], body: { w: 4, d: 5.6, from: 0, to: 6 }, looks: 4, inks: 1 },
+  statue: { priceM: 1.5, round: 2, place: 'open', spots: [2, 2], body: { w: 7, d: 7, from: 0, to: 11 }, looks: 3, inks: 1 },
   roof: { priceM: 0.3, round: 2, place: 'works', spots: [4, 4], body: { w: 24, d: 24, from: 5.6, to: 6.6 }, run: true, looks: 1, inks: 1 },
   rack: { priceM: 0.2, round: 1, place: 'pen', spots: [1, 1], body: null, looks: 1, inks: 6 },
   pool: { priceM: 0.4, round: 0, place: 'pen', spots: [2, 2], body: null, looks: 2, inks: 1 },

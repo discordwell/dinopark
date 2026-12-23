@@ -56,7 +56,7 @@ export function gardenAssets(animals: ReadonlyMap<string, LitDef>): readonly Lit
     drawn('garden.hedge', (m, _look, col, joins) => garden.hedge(m, joins, col)),
     drawn('garden.wall', (m, look, col, joins) => garden.wall(m, joins, look, col)),
     drawn('garden.roof', (m, _look, _col, joins) => garden.roof(m, joins)),
-    drawn('garden.flowers', (m, _look, col) => garden.flowers(m, col)),
+    drawn('garden.flowers', (m, _look, col, joins) => garden.flowers(m, joins, col)),
     drawn('garden.trees', (m, look) => garden.trees(m, look)),
     drawn('garden.bench', (m, _look, col) => garden.bench(m, col)),
     drawn('garden.stall', (m, look, col) => garden.stall(m, look, col)),
@@ -78,7 +78,7 @@ export function gardenAssets(animals: ReadonlyMap<string, LitDef>): readonly Lit
     define('garden.topiary', (press, variant) => {
       const m = new Cut(press), greens = garden.leaves.map(hex)
       garden.tub(m)
-      const { geometry } = cast(press, animals, TOPIARY[Math.floor(variant / 96) % TOPIARY.length]!, null, 5.6, 4.6, 0.7, ([r, g, b], tri) => {
+      const { geometry } = cast(press, animals, TOPIARY[Math.floor(variant / 96) % TOPIARY.length]!, null, 7.4, 5.4, 0.7, ([r, g, b], tri) => {
         // Leaves: the hide's own light and shade in four greens, a leaf here and there a step lighter or darker.
         const l = 0.29 * r + 0.59 * g + 0.12 * b, k = Math.min(3, Math.max(0, Math.floor(l * 3.4) + [0, 1, 0, -1, 0, 0, 1][(tri * 7919) % 7]!))
         return greens[k]!
@@ -88,8 +88,8 @@ export function gardenAssets(animals: ReadonlyMap<string, LitDef>): readonly Lit
     define('garden.statue', (press, variant) => {
       const m = new Cut(press), s = readStatue(variant)
       garden.plinth(m, s.look)
-      for (let q = 0; q < 4; q++) m.at([0, 0, 0], (q * Math.PI) / 2, () => lettering(m, s.name, 0, 1.3, 2.49, Math.min(3.5, s.name.length * 0.62), 0.62, ink))
-      const { geometry } = cast(press, animals, s.species, s.coat, 8.6, 6.4, 2.4)
+      for (let q = 0; q < 4; q++) m.at([0, 0, 0], (q * Math.PI) / 2, () => lettering(m, s.name, 0, 1.75, 3.27, Math.min(4.9, s.name.length * 0.84), 0.86, ink))
+      const { geometry } = cast(press, animals, s.species, s.coat, 11.5, 8.4, 3.2)
       return instance(both(press, m, new Mesh(geometry, press.stock)))
     }),
   ]

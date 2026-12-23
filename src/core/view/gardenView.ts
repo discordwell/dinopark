@@ -99,7 +99,7 @@ export function pieceUnder(park: FbPark, x: number, z: number): FbPiece | null {
   const under = laidOn(decor), over = laidOn(decor, true)
   // The plan is seen along one line, 30 degrees down from the south-east: what stands y metres up covers the ground this far behind it.
   const BACK = 1.2247
-  for (let y = 9; y >= 0; y -= 0.5) {
+  for (let y = 11; y >= 0; y -= 0.5) {
     const px = x + BACK * y, pz = z + BACK * y, spot = Math.floor(px / 6) + Math.floor(pz / 6) * 120
     if (px < 0 || pz < 0 || px >= 720 || pz >= 480) continue
     const p = under.get(spot)
@@ -111,7 +111,7 @@ export function pieceUnder(park: FbPark, x: number, z: number): FbPiece | null {
 }
 /** How high each is drawn, for a click on it. */
 const TALL: Readonly<Record<SceneryKind, number>> = {
-  flowers: 1, hedge: 2.8, trees: 8, bench: 1.6, lamp: 6, wall: 4.6, stall: 5, fountain: 3.5, arch: 7, topiary: 4.5, statue: 8, roof: 6.5, rack: 3, pool: 0.5, shade: 8, post: 4,
+  flowers: 1, hedge: 2.8, trees: 8, bench: 1.6, lamp: 6, wall: 4.6, stall: 5, fountain: 3.5, arch: 7, topiary: 5.5, statue: 10, roof: 6.5, rack: 3, pool: 0.5, shade: 8, post: 4,
 }
 
 export interface PieceView {

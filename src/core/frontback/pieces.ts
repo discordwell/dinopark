@@ -240,7 +240,7 @@ export function carried(decor: readonly FbPiece[] | undefined, was: FbPen, now: 
 // ---------------------------------------------------------------- hedges and walls that join
 
 export const JOIN = { north: 1, east: 2, south: 4, west: 8 } as const
-/** Which sides a hedge, a wall or a roof goes on at: those where another of its kind stands; alone, or at an end, straight through. */
+/** Which sides a piece goes on at: those where another of its kind stands. A hedge or a wall alone, or at an end, goes straight through. */
 export function joinsOf(p: Placed, at: (spot: number) => SceneryKind | undefined): number {
   const [w, d] = SCENERY[p.kind].spots
   let mask = 0
@@ -249,7 +249,7 @@ export function joinsOf(p: Placed, at: (spot: number) => SceneryKind | undefined
     const n = spotAt(x, y)
     if (n >= 0 && at(n) === p.kind) mask |= JOIN[side]
   }
-  if (SCENERY[p.kind].place === 'works') return mask
+  if (SCENERY[p.kind].place === 'works' || !SCENERY[p.kind].body) return mask
   if (mask === 0) return lengthwise(p.turn) ? JOIN.north | JOIN.south : JOIN.east | JOIN.west
   if (mask === JOIN.north || mask === JOIN.south) return JOIN.north | JOIN.south
   if (mask === JOIN.east || mask === JOIN.west) return JOIN.east | JOIN.west
