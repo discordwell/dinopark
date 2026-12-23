@@ -22,6 +22,7 @@ import { withWay } from '../../core/breach/mapNight.ts'
 import { withOneNight } from '../../core/breach/oneNight.ts'
 import { atTheDoor } from '../../core/testing/cut.ts'
 import { OURS, type HeartId } from '../../core/data/areas.ts'
+import type { Breeds } from '../../core/areas/breeders.ts'
 import type { IslePlayer } from '../../core/areas/players.ts'
 import { WHERE_ISLE } from './areasWords.ts'
 import { playIsleDay } from './isleDay.ts'
@@ -56,7 +57,7 @@ export async function startAreas(stage: Stage, params: URLSearchParams, page: Ar
   // `&days=N` opens on the island a scripted player has built in N days, and `&cut=stables` on the night of an area as it
   // stands: looks at what comes later, saved nowhere. `&big=1` has the big one come that evening, and nothing before it.
   const days = Number(params.get('days') ?? 0), cut = params.get('cut') as HeartId | null
-  let built: Isle | undefined = days > 0 ? playIsle(seed, landingZoo(seed), (params.get('player') ?? 'sensible') as IslePlayer, days).isle : undefined
+  let built: Isle | undefined = days > 0 ? playIsle(seed, landingZoo(seed), (params.get('player') ?? 'sensible') as IslePlayer, days, { breeds: (params.get('breeds') ?? 'none') as Breeds }).isle : undefined
   if (built && params.get('big') === '1') built = { ...built, big: { on: built.day + 1, came: null }, lastOver: built.day * DAY_TICKS }
   if (cut !== null) {
     registerAssets(heartAssets)

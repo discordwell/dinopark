@@ -6,7 +6,8 @@
 import type { SpeciesId } from '../../contract/park.ts'
 import { NURSERY } from '../../core/data/areas.ts'
 import { OWN_CROWN, SCALES, TRAITS, shown, statsOf, type Copy, type Crown, type Genes, type Scale, type Trait } from '../../core/data/genes.ts'
-import type { Step } from '../../core/areas/goal.ts'
+import type { Asked, Whom } from '../../core/data/breeding.ts'
+import type { Missing, Step } from '../../core/areas/goal.ts'
 import { animalName } from '../../core/view/fbWords.ts'
 import { cap, coatSays } from './broodWords.ts'
 
@@ -60,7 +61,7 @@ export const lookSays = (species: SpeciesId, g: Genes, met: readonly Trait[]): s
 export interface Figure { readonly key: 'guests' | 'food' | 'temper' | 'pen' | 'eggs'; readonly name: string; readonly way: -1 | 0 | 1; readonly good: boolean; readonly why: string }
 export function figuresOf(species: SpeciesId, g: Genes, hunts: boolean, met: readonly Trait[]): Figure[] {
   const s = statsOf(species, g, hunts), way = (n: number): -1 | 0 | 1 => (n > 1.001 ? 1 : n < 0.999 ? -1 : 0)
-  const kind = animalName(species)
+  const kind = animalName(species).toLowerCase()
   /** The traits that move it, each by itself. */
   const by = (of: 'guests' | 'food' | 'out'): string => TRAITS.flatMap((t) => {
     if (!g[t]) return []
@@ -87,21 +88,24 @@ export const TRAIT_FOR: Readonly<Record<Trait, string>> = {
 const NUMBER = ['', 'every egg', 'one egg in two', 'one egg in three', 'one egg in four', 'one egg in five', 'one egg in six', 'one egg in seven', 'one egg in eight', 'one egg in nine', 'one egg in ten']
 export const oneIn = (n: number): string => NUMBER[n] ?? `one egg in ${n < 40 ? n : Math.round(n / 10) * 10}`
 
-/** The next step toward the animal he wants, in a line; `short`: that step alone, without the one after it. */
-export function stepSays(s: Step, species: SpeciesId, met: readonly Trait[], short = false): string {
-  const kind = animalName(species)
+/** The next step toward the animal he wants, in a line; `short`: that step alone, without the one after it. `lab`: the hatchery is ours, and the laboratory in it. */
+export function stepSays(s: Step, species: SpeciesId, met: readonly Trait[], lab: boolean, short = false): string {
+  const kind = animalName(species).toLowerCase()
+  const lacks = (m: Missing): string => {
+    const what = m.trait === 'coat' ? `any ${COPY_NAME[m.copy]} on it` : copySays(species, m.copy, 1), none = `Nobody here has ${what} yet.`
+    return m.from === 'sale' ? `The ${kind} for sale has ${what}. Buy it.` : m.from === 'jar' ? `${none} The laboratory can write it${lab ? '' : ', once the hatchery is ours'}.`
+      : m.from === 'kind' ? `${none} One for sale may, some day soon.` : `No ${kind} has ${what} by nature. Raise somebody who shows it all over, and the laboratory can write it.`
+  }
   switch (s.kind) {
     case 'here': return `${s.who.name} is the one.`
     case 'two': return `It takes two. Buy a ${kind}.`
-    case 'missing': {
-      const what = s.what.trait === 'coat' ? `any ${COPY_NAME[s.what.copy]} on it` : copySays(species, s.what.copy, 1)
-      return s.what.from === 'sale' ? `The ${kind} for sale now has ${what}. Buy it.` : s.what.from === 'kind' ? `Nobody here has ${what} yet. There is another ${kind} for sale every other day.` : `No ${kind} has ${what} by nature. The laboratory can write it.`
-    }
+    case 'missing': return lacks(s.what)
     case 'pair': {
-      const pair = `${s.a.name} with ${s.b.name}`
-      if (!s.first) return `${pair}: ${oneIn(s.oneIn)}.`
+      const pair = `${s.a.name} with ${s.b.name}`, besides = s.besides && !short ? ` ${lacks(s.besides)}` : ''
+      if (!s.first) return `${s.besides ? 'For the rest of it, ' : ''}${pair}: ${oneIn(s.oneIn)}.${besides}`
       const first = lookSays(species, s.first, [...met, ...(Object.keys(s.first) as Trait[])]), look = first.charAt(0).toLowerCase() + first.slice(1)
-      return `First one that is ${look}: ${pair}, ${oneIn(s.oneIn)}.${s.then && !short ? ` Then ${s.then.with.name === s.a.name || s.then.with.name === s.b.name ? `back with ${s.then.with.name}` : `with ${s.then.with.name}`}: ${oneIn(s.then.oneIn)}.` : ''}`
+      const to = s.then?.with
+      return `First ${s.then && !to ? 'two that are' : 'one that is'} ${look}: ${pair}, ${oneIn(s.oneIn)}.${s.then && !short ? ` Then ${to ? to.name === s.a.name || to.name === s.b.name ? `back with ${to.name}` : `with ${to.name}` : 'those two together'}: ${oneIn(s.then.oneIn)}.` : ''}${besides}`
     }
   }
 }
@@ -141,3 +145,87 @@ export const calledBy = (g: Genes): string => {
   for (const t of ['glow', 'marking', 'crown', 'coat', 'temper', 'voice', 'size', 'build', 'brood'] as const) for (const s of shown(g, t)) if (CALLED[s.copy]) return CALLED[s.copy]!
   return 'Dream'
 }
+
+// ---------------------------------------------------------------- orders (R292): who asks, and why
+
+/** Whoever asks for one thing, by what it is; and for two or three, by the order's own name. Each has a reason, and is a person. */
+export const ORDER_FROM: Readonly<Record<string, { readonly from: string; readonly says: string }>> = {
+  small: { from: 'A seaside hotel', says: 'The last one we had did not fit in the lift.' },
+  big: { from: 'The state fair', says: 'We pay by the yard. Bring yards.' },
+  stripes: { from: 'A football club', says: 'We are the Tigers. Something has to run out before the match.' },
+  spots: { from: 'Fire Station Nine', says: 'Our dalmatian has retired. He was very good.' },
+  back: { from: 'The harbour police', says: 'Dark on top, please. From above, the gulls should think it is a wave.' },
+  mask: { from: 'The opera house', says: 'There is a ball in act two, and everybody comes masked.' },
+  crest: { from: 'A hat shop', says: 'For the window. It need not wear a hat, only look as if it had one.' },
+  horns: { from: 'A cattle baron', says: 'My father had the widest horns in the county over his gate. I want them walking about.' },
+  frill: { from: 'The theatre royal', says: 'We are doing a queen with a great collar, and the actress has a cold.' },
+  plates: { from: 'The armour museum', says: 'Nobody looks at the suits any more. They would look at this.' },
+  ruff: { from: 'A portrait painter', says: 'I only paint ruffs. I have run out of dukes.' },
+  high: { from: 'The town choir', says: 'We have lost a soprano. The spring concert is on Sunday.' },
+  deep: { from: 'The lighthouse', says: 'The foghorn is broken and the parts are in Norway.' },
+  gentle: { from: 'Sunnyside home', says: 'Something to look at that looks back kindly.' },
+  fierce: { from: 'A scrapyard', says: 'Burglars. Twice. The dog helped them carry.' },
+  lean: { from: 'A dog track', says: 'The greyhounds have stopped trying.' },
+  stout: { from: 'A ski village', says: 'To pull the sleigh down the main street, and be patted.' },
+  red: { from: 'The bird society', says: 'We were told it has a red breast. Do not tell our members the rest.' },
+  sand: { from: 'A desert hotel', says: 'It should match the dunes. Everything here has to.' },
+  rust: { from: 'A duchess', says: 'Something red, to go with the carpet.' },
+  moss: { from: 'A golf club', says: 'Green, so that it does not show on the ninth.' },
+  slate: { from: 'A lavender farm', says: 'Violet. People will think they have been in the sun.' },
+  ochre: { from: 'A taxi firm', says: 'Yellow. We will put a sign on its back.' },
+  ash: { from: 'A bride', says: 'White. My mother has said yes to everything else.' },
+  petting: { from: "A children's farm", says: 'Small and gentle. The last one sat on the tea tent.' },
+  museum: { from: 'The history museum', says: 'Big and stout, to stand by the door. The bones have been a disappointment.' },
+  circus: { from: 'A circus', says: 'Spotted, and good with people. The clowns are frightened already.' },
+  chase: { from: 'A stunt school', says: 'A striped one, lean and quick. They have to believe it could catch them.' },
+  burglars: { from: 'A bank', says: 'Fierce, with a voice one hears through a vault door.' },
+  jungle: { from: 'A botanical garden', says: 'Striped and big, to stand among the bamboo. We have rather a lot of bamboo.' },
+  masque: { from: 'A smuggler', says: 'Small, with a mask. For my nephew. He likes masks.' },
+  duel: { from: 'A fencing school', says: 'A great frill and a temper. We have grown careless about our guard.' },
+  knights: { from: 'A castle', says: 'Plates like a gatehouse and a dark back. The moat is empty and people ask.' },
+  racing: { from: 'A racing stable', says: 'Lean, with stripes one can tell from the stand.' },
+  quartet: { from: 'A string quartet', says: 'Small, with a high voice. Our cellist will not hear of a singer.' },
+  saddle: { from: 'Our own head groom', says: 'Big and gentle. A friend of mine has a school for nervous riders.' },
+  trophy: { from: 'The big game hunter', says: 'Fierce, with a ruff like a lord mayor. I want to be looked at like that at breakfast.' },
+  film: { from: 'A film company', says: 'Big, striped, and a voice that rattles the cinema. It is the villain.' },
+  bedtime: { from: "Children's television", says: 'Small, gentle and spotted. It says good night to four million people.' },
+  opera: { from: 'The opera house', says: 'Deep, stout and big. We have a dragon to cast, and the tenor does not want to share.' },
+  coronation: { from: 'A small kingdom', says: 'A big one with a great frill, and gentle: the king is nine.' },
+  cartoon: { from: 'A cartoonist', says: 'A great crest, spots, and a squeak. My publisher says nobody would believe it.' },
+  aquarium: { from: 'The deep sea aquarium', says: 'A spotted one with a high voice, to call the visitors in. We have no money. We have something that shines, in a jar.' },
+}
+/** What an order asks for, as a person says it: 'small and gentle', 'striped all over'. */
+export function askedSays(species: SpeciesId, wants: readonly Asked[]): string {
+  const w = wants.map(([t, c]) => (t === 'coat' ? COPY_NAME[c] : t === 'crown' ? `${MANY.has(c as Crown) ? '' : 'a '}great ${CROWN[c as Crown]}` : copySays(species, c, 2)))
+  return w.length > 1 ? `${w.slice(0, -1).join(', ')} and ${w.at(-1)}` : w[0]!
+}
+export const WHOM_SAYS = (w: Whom): string => (w === 'any' ? 'Any kind' : w === 'hunter' ? 'A hunter' : w === 'grazer' ? 'A plant-eater' : cap(`a ${animalName(w).toLowerCase()}`))
+export const SAY_ORDER = {
+  first: (from: string): string => `There is a letter for us that is not from the council. ${from} would like to buy an animal, and says which.`,
+  sent: (name: string): string => `${name} is packed, with a label and a blanket.`,
+  none: 'Nobody here shows that yet.',
+  over: (m: string): string => `${m} over its price`,
+  little: (m: string): string => `A little of it pays half. All of it: ${m} over its price.`,
+  empty: 'Nobody has written today. There is post in the morning.',
+} as const
+export const SAY_LAB = {
+  /** The first jar, before and after the hatchery is ours. */
+  jarFar: (name: string, what: string): string => `${name} shows ${what} as plainly as can be, so I took a swab. There is a laboratory at the hatchery with a drawer for just this. Then it can be written into any egg.`,
+  jarHere: (name: string, what: string): string => `${name} shows ${what} as plainly as can be, so I took a swab. It is in the drawer now. Pick an egg, and we can write it in.`,
+  jarSent: (what: string): string => `A jar came with the thank-you letter: ${what}. It shines when the light is off.`,
+  // Owner's wording, 2026-12-17, kept verbatim (docs/owner-notes.md): what the laboratory says of itself.
+  dart: 'What, you thought we could clone dinosaurs with zero idea of what we’re doing? Oh, no no no. They say biology is like throwing darts blindfolded but we know at least something!',
+  extra: (what: string): string => `Now where did that come from? It has ${what} as well. I did not write that.`,
+  far: 'The laboratory is in the hatchery, with a drawer for each of these.',
+  noEggs: 'No egg is on a lamp. The next clutch can be written in.',
+  write: (days: number): string => `It lies a day longer: ${days} in all.`,
+  borrowed: (species: SpeciesId): string => `No ${animalName(species).toLowerCase()} has it by nature. It costs more.`,
+  twin: (name: string, days: number): string => `Another ${name}, the same to the last scale. ${days} days on the lamp.`,
+  nudge: (what: string): string => `The next clutch takes ${what} wherever a parent has it.`,
+} as const
+/** A sample's label. */
+export const jarSays = (t: Trait, c: Copy): string => (t === 'coat' ? `${COPY_NAME[c]} coat` : COPY_NAME[c])
+export const SAY_BREEDS = {
+  ready: (names: readonly string[]): string => `${names.slice(0, 3).join(', ')}. Three, and anybody would know them for a family. A breed ought to have a name.`,
+  named: (name: string): string => `The ${name}. I have had it painted on the door.`,
+} as const

@@ -273,7 +273,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         if (h.how !== 'more') letterUp()
         break
       }
-      case 'laid': case 'nurse': case 'hatched': case 'grown': case 'got': breed.tell(h); break
+      case 'laid': case 'nurse': case 'hatched': case 'grown': case 'got': case 'jar': case 'order': breed.tell(h); break
       case 'wish':
         // What was asked for is done: the asking gives way.
         if (line$?.by === h.id) line$ = null
@@ -406,9 +406,9 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (!p || !a?.brood) return
     const species = 'pen' in p.part ? p.part.pen : null
     const lone = species && a.brood.parents.find((q) => q.mate === null && q.pen !== p.ignore && a.area.site.pens.some((o) => o.id === q.pen && o.species === species))
-    if (lone) once('gold', active, SAY_BROOD.gold(whoIs(a, lone.pen)), 9)
+    if (lone) once('gold', 'hatchery', SAY_BROOD.gold(whoIs(a, lone.pen)), 9)
     const hunter = huntersOf(a.area).find((h) => h.species !== species && h.id !== p.ignore)
-    if (hunter) once('red', active, SAY_BROOD.red(whoIs(a, hunter.id)), 9)
+    if (hunter) once('red', 'hatchery', SAY_BROOD.red(whoIs(a, hunter.id)), 9)
   }
 
   const hold = (t: Tool | null): void => {
@@ -475,7 +475,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
           if (!doAct({ do: 'young', area, key: id, to: 'crate' })) break
           hold({ kind: 'crate', key })
           tab = 'animals'
-          once('crateYoung', area, SAY_BROOD.crate(r.isle.crates.at(-1)!.name), 9)
+          once('crateYoung', 'hatchery', SAY_BROOD.crate(r.isle.crates.at(-1)!.name), 9)
           sound('island.crate')
           break
         }
@@ -548,6 +548,10 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   const breed = createBreedGame(overlay, {
     isle: () => r.isle, active: () => active, act: (a) => doAct(a), say: (who, text, seconds) => say(who, text, seconds), once, sound,
     float: (id, text, good) => float(localOf(id, yardOf(areaOf(r.isle, id))), text, good), portraits: createPortraits(stage.renderer),
+    find(at) {
+      if (at.kind === 'pen') find(at.area, at.pen)
+      else if (at.kind === 'young') { setActive(at.area); glideTo({ ...localOf(at.area, yardOf(areaOf(r.isle, at.area))), half: FOUND * 1.9 }, 1.1); inspect = { kind: 'young', id: at.key } } else { tab = 'animals'; hold({ kind: 'crate', key: at.key }) }
+    },
   })
   const card = createAnimalCard(overlay, {
     rename: (id, name) => void site$({ type: 'rename', id, name }),

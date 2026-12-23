@@ -3,11 +3,12 @@
  * functions of the island alone.
  */
 import type { SpeciesId } from '../../contract/park.ts'
-import { MARKET, type HeartId } from '../data/areas.ts'
-import { bornWith, type Genes, type Trait } from '../data/genes.ts'
-import type { Bred, Isle, Kin } from './state.ts'
+import { BREED, MARKET, type HeartId } from '../data/areas.ts'
+import type { Asked } from '../data/breeding.ts'
+import { bornWith, copiesOf, shown, type Genes, type Trait } from '../data/genes.ts'
+import type { Bred, Breed, Isle, Kin } from './state.ts'
 
-export const NO_BRED: Bred = { met: [], clutches: 0, want: null, got: [], kin: [], bought: {} }
+export const NO_BRED: Bred = { met: [], clutches: 0, want: null, got: [], kin: [], orders: [], filled: 0, lastOrder: 0, jars: [], breeds: [], bought: {} }
 
 /** The animal of a kind that is for sale now: somebody already, with what it was born with. Another stands in its place every other day, or once it is bought. */
 export const forSale = (isle: Pick<Isle, 'seed' | 'day' | 'bred'>, species: SpeciesId): Genes =>
@@ -53,3 +54,25 @@ export function ownedOf(isle: Isle, grow: number): readonly Owned[] {
 }
 
 export const hasMet = (bred: Bred, t: Trait): boolean => bred.met.includes(t)
+
+/** Whether an animal is one of a breed: of its kind, and it shows all that the breed does. */
+export const breedOf = (bred: Bred, species: SpeciesId, genes: Genes): Breed | undefined => bred.breeds.find((b) => b.species === species && b.shows.every(([t, c]) => copiesOf(genes, t).includes(c)))
+/**
+ * Animals of a kind that share enough to be a breed and have no name for it yet: what they share, and who they are. Of the
+ * traits met only, since a name is given to what one sees.
+ */
+export function breedToName(isle: Isle, grow: number): { readonly species: SpeciesId; readonly shows: readonly Asked[]; readonly who: readonly Owned[] } | null {
+  const own = ownedOf(isle, grow), { met } = isle.bred
+  const shows = (a: Owned): readonly Asked[] => met.flatMap((t) => shown(a.genes, t).map((s): Asked => [t, s.copy]))
+  for (const species of new Set(own.map((a) => a.species))) {
+    const all = own.filter((a) => a.species === species && !breedOf(isle.bred, species, a.genes)).map((a) => ({ a, shows: shows(a) })).filter((x) => x.shows.length >= BREED.traits)
+    for (const x of all) for (const y of all) {
+      if (x === y) continue
+      const both = x.shows.filter((w) => y.shows.some((v) => v[0] === w[0] && v[1] === w[1]))
+      if (both.length < BREED.traits) continue
+      const who = all.filter((z) => both.every((w) => z.shows.some((v) => v[0] === w[0] && v[1] === w[1]))).map((z) => z.a)
+      if (who.length >= BREED.animals) return { species, shows: both, who }
+    }
+  }
+  return null
+}

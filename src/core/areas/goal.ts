@@ -8,6 +8,7 @@ import type { SpeciesId } from '../../contract/park.ts'
 import { HATCHERY } from '../data/areas.ts'
 import { TRAITS, chances, copiesOf, lacks, lacksOf, ofItsKind, shareMet, type Copy, type Genes, type Pair, type Trait } from '../data/genes.ts'
 import { forSale, ownedOf, type Owned } from './bred.ts'
+import { hasJar } from './laboratory.ts'
 import type { Isle, Want } from './state.ts'
 
 const named = (want: Genes): Trait[] => TRAITS.filter((t) => want[t] !== undefined)
@@ -30,15 +31,19 @@ export function carries(want: Genes, have: Genes): { readonly has: number; reado
 export const towards = (want: Want | null, species: SpeciesId, genes: Genes): { readonly has: number; readonly of: number; readonly it: boolean } | null =>
   (!want || want.species !== species ? null : { ...carries(want.genes, genes), it: lacksOf(want.genes, genes) === 0 })
 
-/** A copy nobody of the kind here has, and where one is to be had: the one for sale has it, bought ones of this kind may, or it is another kind's. */
-export interface Missing { readonly trait: Trait; readonly copy: Copy; readonly from: 'sale' | 'kind' | 'other' }
+/**
+ * A copy nobody of the kind here has, and where one is to be had: the one for sale has it; the laboratory has a sample; bought
+ * ones of this kind may bring it; or it is another kind's, and wants a sample first.
+ */
+export interface Missing { readonly trait: Trait; readonly copy: Copy; readonly from: 'sale' | 'jar' | 'kind' | 'other' }
+const EASE: readonly Missing['from'][] = ['sale', 'jar', 'kind', 'other']
 export type Step =
   | { readonly kind: 'here'; readonly who: Owned }
   /** Fewer than two of the kind. */
   | { readonly kind: 'two' }
   | { readonly kind: 'missing'; readonly what: Missing }
-  /** A pair, one egg in `oneIn` being the one; or, with `first`, an egg born with that, which then goes to `then`. */
-  | { readonly kind: 'pair'; readonly a: Owned; readonly b: Owned; readonly oneIn: number; readonly first: Genes | null; readonly then: { readonly with: Owned; readonly oneIn: number } | null }
+  /** A pair, one egg in `oneIn` being the one; or, with `first`, an egg born with that, which then goes to `then.with`, or, with nobody named there, to another like it. */
+  | { readonly kind: 'pair'; readonly a: Owned; readonly b: Owned; readonly oneIn: number; readonly first: Genes | null; readonly then: { readonly with: Owned | null; readonly oneIn: number } | null; /** What nobody here has yet, besides: the pair is for the rest of it. */ readonly besides: Missing | null }
 
 /** What two parents may give of the traits named, each with its share of the eggs, the likeliest first. */
 function outcomes(want: Genes, a: Genes, b: Genes): readonly { readonly genes: Genes; readonly share: number }[] {
@@ -47,7 +52,7 @@ function outcomes(want: Genes, a: Genes, b: Genes): readonly { readonly genes: G
     const four = chances(a, b, t).flatMap(([p, q]): Pair[] => (t === 'coat' ? [[p, q], [q, p]] : [[p, q], [p, q]]))
     const kinds = new Map<string, { pair: Pair; n: number }>()
     for (const c of four) {
-      const pair: Pair = t === 'coat' ? c : [...c].sort((x, y) => (x ?? '~').localeCompare(y ?? '~')) as unknown as Pair, key = pair.join()
+      const pair: Pair = t === 'coat' ? c : (c[0] === null || (c[1] !== null && c[1] < c[0]) ? [c[1], c[0]] : c), key = pair.join()
       const k = kinds.get(key)
       if (k) k.n++; else kinds.set(key, { pair, n: 1 })
     }
@@ -70,33 +75,38 @@ export function nextStep(isle: Isle, want: Want): Step {
   if (!s || s.kind === 'missing') m.set(want, (s = worked(isle, want, all.filter((o) => o.species === want.species))))
   return s
 }
-function worked(isle: Isle, { species, genes: want }: Want, own: readonly Owned[]): Step {
-  const it = own.find((o) => lacksOf(want, o.genes) === 0)
+function worked(isle: Isle, { species, genes: whole }: Want, own: readonly Owned[]): Step {
+  const it = own.find((o) => lacksOf(whole, o.genes) === 0)
   if (it) return { kind: 'here', who: it }
-  for (const t of named(want)) for (const copy of copiesOf(want, t)) {
-    if (copy === null || own.some((o) => copiesOf(o.genes, t).includes(copy))) continue
-    return { kind: 'missing', what: { trait: t, copy, from: copiesOf(forSale(isle, species), t).includes(copy) ? 'sale' : ofItsKind(species, t).includes(copy) ? 'kind' : 'other' } }
-  }
+  const missing = named(whole).flatMap((trait) => copiesOf(whole, trait).flatMap((copy): Missing[] => (copy === null || own.some((o) => copiesOf(o.genes, trait).includes(copy)) ? []
+    : [{ trait, copy, from: copiesOf(forSale(isle, species), trait).includes(copy) ? 'sale' : hasJar(isle.bred, [trait, copy]) ? 'jar' : ofItsKind(species, trait).includes(copy) ? 'kind' : 'other' }])))
+    .sort((x, y) => EASE.indexOf(x.from) - EASE.indexOf(y.from))
+  // What one click brings comes first; else the rest of it is bred meanwhile.
+  const gap = missing[0] ?? null, want = Object.fromEntries(Object.entries(whole).filter(([t]) => !missing.some((m) => m.trait === t))) as Genes
+  if (gap && (gap.from === 'sale' || !named(want).length || own.some((o) => lacksOf(want, o.genes) === 0))) return { kind: 'missing', what: gap }
   if (own.length < 2) return { kind: 'two' }
   let best: { step: Step; eggs: number } | null = null
-  const least = Math.min(...own.map((o) => lacksOf(want, o.genes)))
+  // How far one is from it: the copies it lacks, and more for each thing it has no copy of at all, which no mate like it could give.
+  const far = (g: Genes): number => lacksOf(want, g) + 1.5 * named(want).filter((t) => copiesOf(want, t).some((c) => c !== null && !copiesOf(g, t).includes(c))).length
+  const least = Math.min(...own.map((o) => far(o.genes)))
   const mates = (g: Genes, not: readonly Owned[]): { with: Owned; share: number } | null => own.filter((o) => !not.includes(o)).map((o) => ({ with: o, share: shareMet(want, g, o.genes) })).reduce<{ with: Owned; share: number } | null>((x, y) => (y.share > (x?.share ?? 0) ? y : x), null)
   const offer = (step: Step, eggs: number): void => { if (!best || eggs < best.eggs - 1e-9) best = { step, eggs } }
   own.forEach((a, i) => own.slice(i + 1).forEach((b) => {
     const p = shareMet(want, a.genes, b.genes)
-    if (p > 0) offer({ kind: 'pair', a, b, oneIn: Math.round(1 / p), first: null, then: null }, 1 / p)
+    if (p > 0) offer({ kind: 'pair', a, b, oneIn: Math.round(1 / p), first: null, then: null, besides: gap }, 1 / p)
     for (const o of outcomes(want, a.genes, b.genes)) {
       const left = lacksOf(want, o.genes)
       if (left === 0) continue
-      const m = mates(o.genes, [])
-      if (m) offer({ kind: 'pair', a, b, oneIn: Math.round(1 / o.share), first: o.genes, then: { with: m.with, oneIn: Math.round(1 / m.share) } }, (1 / o.share + 1 / m.share) / WORTH)
+      const m = mates(o.genes, []), like = shareMet(want, o.genes, o.genes)
+      if (like > 0) offer({ kind: 'pair', a, b, oneIn: Math.round(1 / o.share), first: o.genes, then: { with: null, oneIn: Math.round(1 / like) }, besides: gap }, (2 / o.share + 1 / like) / WORTH)
+      if (m) offer({ kind: 'pair', a, b, oneIn: Math.round(1 / o.share), first: o.genes, then: { with: m.with, oneIn: Math.round(1 / m.share) }, besides: gap }, (1 / o.share + 1 / m.share) / WORTH)
       // Further off than two steps: whoever brings the most of it together first.
-      else if (left < least) offer({ kind: 'pair', a, b, oneIn: Math.round(1 / o.share), first: o.genes, then: null }, 200 * left + 1 / o.share)
+      else if (like === 0 && far(o.genes) < least - 1e-9) offer({ kind: 'pair', a, b, oneIn: Math.round(1 / o.share), first: o.genes, then: null, besides: gap }, 200 * far(o.genes) + 1 / o.share)
     }
   }))
   // Nothing brings any two of its copies together: the two that carry the most of it.
   const [a, b] = [...own].sort((x, y) => lacksOf(want, x.genes) - lacksOf(want, y.genes))
-  return (best as { step: Step } | null)?.step ?? { kind: 'pair', a: a!, b: b!, oneIn: 1, first: null, then: null }
+  return (best as { step: Step } | null)?.step ?? { kind: 'pair', a: a!, b: b!, oneIn: 1, first: null, then: null, besides: gap }
 }
 
 /** Traits of `want` that `genes` has not as wanted: what an egg or a parent still wants for. */

@@ -8,7 +8,8 @@
 import type { SpeciesId } from '../../contract/park.ts'
 import type { CaseKind } from '../control/state.ts'
 import { AREAS, DEARER, HEARTS, WILDS, areaSpec, type AreaId, type HeartId, type LetterId, type WishId } from '../data/areas.ts'
-import type { Genes, Trait } from '../data/genes.ts'
+import type { Asked, Whom } from '../data/breeding.ts'
+import type { Copy, Genes, Trait } from '../data/genes.ts'
 import type { HunterKind, PreyKind } from '../data/island.ts'
 import type { Attention, FbPark, Turn } from '../frontback/park.ts'
 import type { Talk } from '../running/state.ts'
@@ -38,9 +39,9 @@ export interface Range {
 }
 
 /** Two pens of a kind that see each other, by id, and the days gone toward their next clutch (hatchery.ts). */
-export interface Courting { readonly a: number; readonly b: number; readonly days: number }
+export interface Courting { readonly a: number; readonly b: number; readonly days: number; /** Paid for: in their next clutch this trait takes this copy wherever a parent has it (R293). */ readonly nudge?: Asked }
 /** What the lamp shows through one shell. */
-export interface Egg { readonly genes: Genes }
+export interface Egg { readonly genes: Genes; /** The laboratory wrote in it: what, and what came besides. */ readonly wrote?: Trait; readonly extra?: Trait }
 /**
  * A pair's eggs on the lamp (R291): three, of which the player keeps one, or the nurse does when they are due. `of` is who the
  * parents are, by their numbers among the island's kin; `kept` the ones chosen so far, by their place, until `keep` are and the
@@ -81,6 +82,12 @@ export interface Nursery { readonly id: number; readonly corner: number; readonl
 export interface Want { readonly species: SpeciesId; readonly name: string; readonly genes: Genes }
 /** Somebody of the island's, for its family: who its parents were, by their numbers; null for one bought or brought. */
 export interface Kin { readonly who: number; readonly name: string; readonly species: SpeciesId; readonly genes: Genes; readonly of: readonly [number, number] | null; readonly born: number }
+/** An order on the board (orders.ts): who asks is `id`, in the screen's words. */
+export interface Order { readonly key: number; readonly id: string; readonly whom: Whom; readonly wants: readonly Asked[]; readonly gives?: Asked }
+/** A sample in the drawer, and whose it was; nobody's for one that was sent. */
+export interface Jar { readonly trait: Trait; readonly copy: Copy; readonly of: string | null }
+/** A breed he named: what every one of it shows. */
+export interface Breed { readonly name: string; readonly species: SpeciesId; readonly shows: readonly Asked[] }
 /** What the player has of breeding over the whole island. */
 export interface Bred {
   /** Traits he has met, in the order he met them: only these are named on a card. */
@@ -91,6 +98,12 @@ export interface Bred {
   /** Those he wanted and got: which it was, and the day. */
   readonly got: readonly { readonly want: Want; readonly who: number; readonly day: number }[]
   readonly kin: readonly Kin[]
+  readonly orders: readonly Order[]
+  /** Orders filled, and the last one's key. */
+  readonly filled: number
+  readonly lastOrder: number
+  readonly jars: readonly Jar[]
+  readonly breeds: readonly Breed[]
   /** Animals of each kind bought here so far: who is for sale next turns on it. */
   readonly bought: Readonly<Partial<Record<SpeciesId, number>>>
 }
@@ -212,6 +225,10 @@ export type Happened =
   /** Nobody chose, and the nurse did: so many went to other parks. */
   | { readonly kind: 'nurse'; readonly area: HeartId; readonly key: number; readonly n: number; readonly paidM: number }
   | { readonly kind: 'hatched'; readonly area: HeartId; readonly key: number; readonly who: number; readonly name: string; readonly species: SpeciesId; readonly genes: Genes; readonly parents: readonly [string, string] }
+  /** A new order on the board. */
+  | { readonly kind: 'order'; readonly key: number }
+  /** A sample put in the drawer. */
+  | { readonly kind: 'jar'; readonly jar: Jar }
   /** The one he wanted is here. */
   | { readonly kind: 'got'; readonly area: HeartId; readonly who: number; readonly name: string }
   | { readonly kind: 'grown'; readonly area: HeartId; readonly key: number; readonly name: string; readonly species: SpeciesId }
