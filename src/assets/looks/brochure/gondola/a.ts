@@ -8,22 +8,15 @@ const steel = '#5f7880'
 const paleGlass = '#a9e6e1'
 
 function roofPanel(m: Cut, c: LineInks) {
-  // A four-sided tent roof reads as a ride canopy from the whole park.  Its
-  // raised ridge gives it a silhouette unlike the zoo's square buildings.
-  const e = 17.2, z = 14.2, y = 14.5
-  const ridge: V[] = [[-8.2, 19.4, 0], [8.2, 19.4, 0]]
-  m.quad(c.cabins, [-e, y, -z], [e, y, -z], ridge[1]!, ridge[0]!)
-  m.quad(c.cabins, [e, y, z], [-e, y, z], ridge[0]!, ridge[1]!)
-  m.quad(c.cabins, [e, y, -z], [e, y, z], ridge[1]!, [8.2, 19.4, 0])
-  m.quad(c.cabins, [-e, y, z], [-e, y, -z], [-8.2, 19.4, 0], ridge[0]!)
-  // A cream stripe catches the brochure light on the two long slopes.
-  m.quad(paper, [-e + 1.2, y + 0.03, -z + 0.7], [e - 1.2, y + 0.03, -z + 0.7], [7.3, 19.1, 0], [-7.3, 19.1, 0])
-  m.quad(paper, [e - 1.2, y + 0.03, z - 0.7], [-e + 1.2, y + 0.03, z - 0.7], [-7.3, 19.1, 0], [7.3, 19.1, 0])
-  m.box(c.towers, 0, 19.45, 0, 17.4, 0.55, 0.75)
-  for (const s of [-1, 1]) {
-    m.box(c.towers, s * 17.1, 14.35, 0, 0.7, 0.9, 28.2)
-    m.box(c.towers, 0, 14.35, s * 14.05, 33.6, 0.9, 0.7)
-  }
+  // A low-poly pavilion roof reads as a ride canopy from the whole park.
+  // The rounded octagon and raised fin give it a silhouette unlike a zoo house.
+  m.lathe(
+    (_, row) => row === 0 ? c.towers : row === 1 ? c.cabins : row === 2 ? paper : c.cabins,
+    [[14.2, 17.8, 14.4], [14.75, 17.8, 14.4], [15.55, 15.8, 12.8], [18.55, 10.6, 8.2], [19.85, 4.6, 3.5], [20.15, 0.65, 0.5]],
+    12,
+  )
+  m.post(c.towers, 0, 20.85, 0, 0.28, 1.45, 0.12, 8)
+  m.disc(c.lamps, 0, 21.62, 0, 0.78, 0.78, 10)
 }
 
 function station(m: Cut, c: LineInks): void {
@@ -152,6 +145,11 @@ function shell(m: Cut, c: LineInks, glassy: boolean) {
     m.box(paper, x, -2.05, z, 0.22, 0.22, 0.22)
   }
   m.box(c.cabins, 0, -1.18, 0, 2.15, 0.25, 2.65)
+  // A pale belt is the second colour of the classic closed shell.  It remains
+  // legible when the cabin is only a few pixels wide in the park view.
+  m.box(paper, 0, -2.58, 2.17, 2.82, 0.2, 0.14)
+  m.box(paper, 0, -2.58, -2.17, 2.82, 0.2, 0.14)
+  for (const sx of [-1, 1]) m.box(paper, sx * 1.62, -2.58, 0, 0.14, 0.2, 3.95)
   m.box(c.lamps, 0, -3.03, 2.47, 0.62, 0.42, 0.14)
   if (glassy) {
     for (const sz of [-1, 1]) m.box(mint, 0, -2.95, sz * 2.19, 2.62, 0.82, 0.12)
