@@ -43,6 +43,7 @@ export const LINE_HAND = {
   soFar: (m: number): string => `${sum(m)} so far`,
   inAll: (m: number, guests: number): string => `${sum(m)} in all, +${guests} guests a day`,
   short: (m: number, have: number): string => `${sum(m)} in all. We have ${sum(have)}: it stays drawn till then.`,
+  path: (m: number): string => `${sum(m)} of it is a path to its stairs`,
   back: 'Right click takes the last one back.',
   moves: (m: number): string => (m > 0 ? `${sum(m)} to set it here` : m < 0 ? `${sum(-m)} back` : 'It costs nothing here'),
   more: (n: number): string => `with ${n} more ${n === 1 ? 'tower' : 'towers'}`,
