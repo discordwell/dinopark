@@ -74,7 +74,11 @@ const list = (w: readonly string[]): string => (w.length > 1 ? `${w.slice(0, -1)
 /** The same as one line: 'Small, with a striped tail tip'; 'Like any other' where it shows nothing. */
 export const lookSays = (species: SpeciesId, g: Genes, met: readonly Trait[]): string => { const [is, has] = isAndHas(species, g, met); return is.length || has.length ? cap(is.length && has.length ? `${list(is)}, with ${list(has)}` : list(is.length ? is : has)) : 'Like any other' }
 /** And after 'one that': 'is small, with a striped tail tip', 'has a striped tail tip'. */
-const thatSays = (species: SpeciesId, g: Genes): string => { const [is, has] = isAndHas(species, g, TRAITS); return is.length ? `is ${list(is)}${has.length ? `, with ${list(has)}` : ''}` : `has ${list(has)}` }
+const thatSays = (species: SpeciesId, g: Genes): string => {
+  // One to breed from may carry its colour at either end.
+  const colours = [...new Set((g.coat ?? []).flatMap((c) => (c ? [COPY_NAME[c]] : [])))], [is, looks] = isAndHas(species, g, TRAITS.filter((t) => t !== 'coat')), has = [...(colours.length ? [`some ${colours.join(' and some ')} on it`] : []), ...looks]
+  return is.length ? `is ${list(is)}${has.length ? `, with ${list(has)}` : ''}` : `has ${list(has)}`
+}
 
 /** The five figures against the usual animal of its kind: which way each points, whether that is good, and why. */
 export interface Figure { readonly key: 'guests' | 'food' | 'temper' | 'pen' | 'eggs'; readonly name: string; readonly way: -1 | 0 | 1; readonly good: boolean; readonly why: string }
@@ -123,9 +127,10 @@ export function stepSays(s: Step, species: SpeciesId, lab: boolean, short = fals
     case 'pair': {
       const small = [s.a, s.b].filter((o) => o.wait > 0), one = small[0]
       const pair = `${s.a.name} with ${s.b.name}${one ? `, once ${small.length > 1 ? 'both are' : one.at.kind === 'egg' ? 'that is hatched and' : `${one.name} is`} grown` : ''}`, besides = s.besides && !short ? ` ${lacks(s.besides)}` : ''
-      if (!s.first) return `${s.besides ? 'For the rest of it, ' : ''}${pair}: ${oneIn(s.oneIn)}.${besides}`
+      const help = s.help && !short ? ` The laboratory can make that ${oneIn(s.help.oneIn)}.` : ''
+      if (!s.first) return `${s.besides ? 'For the rest of it, ' : ''}${pair}: ${oneIn(s.oneIn)}.${help}${besides}`
       const that = thatSays(species, s.first), to = s.then?.with
-      return `First ${s.then && !to ? `two like this: one that ${that}` : `one that ${that}`}. ${pair}, ${oneIn(s.oneIn)}.${s.then && !short ? ` Then ${to ? to.name === s.a.name || to.name === s.b.name ? `back with ${to.name}` : `with ${to.name}` : 'those two together'}: ${oneIn(s.then.oneIn)}.` : ''}${besides}`
+      return `First ${s.then && !to ? `two like this: one that ${that}` : `one that ${that}`}. ${pair}, ${oneIn(s.oneIn)}.${help}${s.then && !short ? ` Then ${to ? to.name === s.a.name || to.name === s.b.name ? `back with ${to.name}` : `with ${to.name}` : 'those two together'}: ${oneIn(s.then.oneIn)}.` : ''}${besides}`
     }
   }
 }

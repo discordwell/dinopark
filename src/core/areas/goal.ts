@@ -6,9 +6,10 @@
  */
 import type { SpeciesId } from '../../contract/park.ts'
 import { CLUTCH, HATCHERY } from '../data/areas.ts'
+import type { Asked } from '../data/breeding.ts'
 import { TRAITS, chances, copiesOf, lacks, lacksOf, ofItsKind, shareMet, type Copy, type Genes, type Pair, type Trait } from '../data/genes.ts'
 import { forSale, ownedOf, type Owned } from './bred.ts'
-import { hasJar, hasLab } from './laboratory.ts'
+import { hasJar, hasLab, mayNudge, nudged } from './laboratory.ts'
 import type { Isle, Want } from './state.ts'
 
 const named = (want: Genes): Trait[] => TRAITS.filter((t) => want[t] !== undefined)
@@ -46,7 +47,7 @@ export type Step =
   | { readonly kind: 'two' }
   | { readonly kind: 'missing'; readonly what: Missing }
   /** A pair, one egg in `oneIn` being the one; or, with `first`, an egg born with that, which then goes to `then.with`, or, with nobody named there, to another like it. */
-  | { readonly kind: 'pair'; readonly a: Planned; readonly b: Planned; readonly oneIn: number; readonly first: Genes | null; readonly then: { readonly with: Planned | null; readonly oneIn: number } | null; /** What nobody here has yet, besides: the pair is for the rest of it. */ readonly besides: Missing | null }
+  | { readonly kind: 'pair'; readonly a: Planned; readonly b: Planned; readonly oneIn: number; readonly first: Genes | null; readonly then: { readonly with: Planned | null; readonly oneIn: number } | null; /** What nobody here has yet, besides: the pair is for the rest of it. */ readonly besides: Missing | null; /** What the laboratory would see to for the pair's next clutch (R293), and how many eggs it is one of then. */ readonly help: { readonly what: Asked; readonly oneIn: number } | null }
 
 /** What two parents may give of the traits named, each with its share of the eggs, the likeliest first. */
 function outcomes(want: Genes, a: Genes, b: Genes): readonly { readonly genes: Genes; readonly share: number }[] {
@@ -64,6 +65,22 @@ function outcomes(want: Genes, a: Genes, b: Genes): readonly { readonly genes: G
     if (all.length > 60) all = all.sort((x, y) => y.share - x.share).slice(0, 60)
   }
   return all
+}
+
+/** What a nudge of the pair's next clutch would do most for this: null where the laboratory is not ours, or it would do little. */
+function helped(isle: Isle, goal: Genes, a: Genes, b: Genes): { readonly what: Asked; readonly oneIn: number } | null {
+  if (!hasLab(isle)) return null
+  const met = (t: Trait, pair: Pair): boolean => lacks(copiesOf(goal, t), pair, t) === 0
+  let top: { what: Asked; share: number } | null = null
+  for (const what of mayNudge(a, b, isle.bred.met)) {
+    const [t] = what
+    if (!named(goal).includes(t)) continue
+    const rest = shareMet(Object.fromEntries(Object.entries(goal).filter(([k]) => k !== t)) as Genes, a, b)
+    const four = chances(a, b, t).flatMap(([p, q]) => (t === 'coat' ? [[p, q], [q, p]] : [[p, q], [p, q]]) as Pair[]).map((pair) => copiesOf(nudged({ [t]: pair } as Genes, a, b, what), t))
+    const share = (rest * four.filter((pair) => met(t, pair)).length) / 8
+    if (share > (top?.share ?? 0)) top = { what, share }
+  }
+  return top && top.share > shareMet(goal, a, b) * 1.4 ? { what: top.what, oneIn: Math.round(1 / top.share) } : null
 }
 
 /** One that waits a step for a parent is worth it only where that is a good deal shorter. */
@@ -108,20 +125,22 @@ function worked(isle: Isle, { species, genes: whole }: Want, own: readonly Plann
   own.forEach((a, i) => own.slice(i + 1).forEach((b) => {
     const late = Math.max(a.wait, b.wait) * EGGS_A_DAY
     const p = shareMet(want, a.genes, b.genes)
-    if (p > 0) offer({ kind: 'pair', a, b, oneIn: Math.round(1 / p), first: null, then: null, besides: gap }, 1 / p + late)
+    if (p > 0) offer({ kind: 'pair', a, b, oneIn: Math.round(1 / p), first: null, then: null, besides: gap, help: null }, 1 / p + late)
     for (const o of outcomes(want, a.genes, b.genes)) {
       const left = lacksOf(want, o.genes)
       if (left === 0) continue
-      const m = mates(o.genes, []), like = shareMet(want, o.genes, o.genes)
-      if (like > 0) offer({ kind: 'pair', a, b, oneIn: Math.round(1 / o.share), first: o.genes, then: { with: null, oneIn: Math.round(1 / like) }, besides: gap }, (GENERATION + 2 / o.share + 1 / like) / WORTH + late)
-      if (m) offer({ kind: 'pair', a, b, oneIn: Math.round(1 / o.share), first: o.genes, then: { with: m.with, oneIn: Math.round(1 / m.share) }, besides: gap }, (GENERATION + 1 / o.share + 1 / m.share) / WORTH + late)
+      const m = mates(o.genes, []), like = shareMet(want, o.genes, o.genes), share = shareMet(o.genes, a.genes, b.genes)
+      if (like > 0) offer({ kind: 'pair', a, b, oneIn: Math.round(1 / share), first: o.genes, then: { with: null, oneIn: Math.round(1 / like) }, besides: gap, help: null }, (GENERATION + 2 / share + 1 / like) / WORTH + late)
+      if (m) offer({ kind: 'pair', a, b, oneIn: Math.round(1 / share), first: o.genes, then: { with: m.with, oneIn: Math.round(1 / m.share) }, besides: gap, help: null }, (GENERATION + 1 / share + 1 / m.share) / WORTH + late)
       // Further off than two steps: whoever comes nearer to it the soonest, the rest of the way reckoned half as fast.
-      if (far(o.genes) < least - 1e-9) offer({ kind: 'pair', a, b, oneIn: Math.round(1 / o.share), first: o.genes, then: null, besides: gap }, (2 * (GENERATION + 1 / o.share + late) * least) / (least - far(o.genes)))
+      if (far(o.genes) < least - 1e-9) offer({ kind: 'pair', a, b, oneIn: Math.round(1 / share), first: o.genes, then: null, besides: gap, help: null }, (2 * (GENERATION + 1 / share + late) * least) / (least - far(o.genes)))
     }
   }))
   // Nothing brings any two of its copies together: the two that carry the most of it.
   const [a, b] = [...own].sort((x, y) => lacksOf(want, x.genes) - lacksOf(want, y.genes))
-  return (best as { step: Step } | null)?.step ?? { kind: 'pair', a: a!, b: b!, oneIn: 1, first: null, then: null, besides: gap }
+  const step = (best as { step: Step } | null)?.step
+  if (step?.kind === 'pair') return { ...step, help: helped(isle, step.first ?? want, step.a.genes, step.b.genes) }
+  return step ?? { kind: 'pair', a: a!, b: b!, oneIn: 1, first: null, then: null, besides: gap, help: null }
 }
 
 /** Traits of `want` that `genes` has not as wanted: what an egg or a parent still wants for. */
