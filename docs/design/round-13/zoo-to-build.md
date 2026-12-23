@@ -174,6 +174,14 @@ Scripted zoos, seeds 101 to 124, before and after (`tools/play/running.ts --leav
 
 What is less at the end is the buses' month and the animals a second buyer asks for.
 
+The last head measures the same.
+
+From a fourth fresh player, handed a zoo on its ninth day, and from the whole zoo played by hand twice: a station that is refused says what is in
+its way and shows the nearest ground that takes one; *List* puts away an open card instead of opening unseen beside it; the view follows the
+ground and no longer slides when a line comes under the calendar; "The way round to Juniper is 31 squares" shows that way when it is pointed at;
+what a gondola or a coaster costs by the day is said in the hand, on its card and in the bill; the control screen's crews and its alarm say what
+they do when pointed at; on a day the talk of the hurt keeps people away he says so in the morning, and of a missed ask that it was missed.
+
 One who leaves in the second month may do so before his second escape (R284 brought two before the island was named).
 
 ## 8. Not done, or not known
