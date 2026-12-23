@@ -52,8 +52,8 @@ const played = (page: Page, ticks: number, drives: boolean): Promise<Said> => pa
       return say(false)
     }
     const { through } = j ?? {}
-    // Between two legs he walks on in the dark; not laid yet, the page is given real time to be told so.
-    if (through !== undefined && game.breach.tick - through.at > 90) return say(true)
+    // Between two legs he walks on in the dark, a tick at a time, and the page is given real time to be told of the next.
+    if (through !== undefined && ran > 0) return say(true)
     const before = game.breach, step = through === undefined ? w.Bot.nextDriverStep(game, 0.7, w.__mind, drives) : { input: { moveZ: 1, moveX: 0, yawDelta: 0, pitchDelta: 0, sprint: false, crouch: false, use: false, map: false }, mind: w.__mind }
     w.__mind = step.mind
     // What is held stays held until it is let go: all of it is said each tick.
@@ -84,14 +84,14 @@ async function spent(): Promise<string> {
   const { profile } = await cdp!.send('Profiler.stop')
   const self = new Map<string, number>(), names = new Map(profile.nodes.map((n) => [n.id, `${n.callFrame.functionName || '(anonymous)'} ${n.callFrame.url.split('/').pop()}:${n.callFrame.lineNumber}`]))
   profile.samples?.forEach((id, i) => { const k = names.get(id) ?? '?'; self.set(k, (self.get(k) ?? 0) + (profile.timeDeltas?.[i] ?? 0) / 1000) })
-  return [...self].sort((a, b) => b[1] - a[1]).slice(0, 16).map(([k, ms]) => `      ${ms.toFixed(0)} ms ${k}`).join('\n')
+  return [...self].sort((a, b) => b[1] - a[1]).slice(0, 24).map(([k, ms]) => `      ${ms.toFixed(0)} ms ${k}`).join('\n')
 }
 await page.goto(`${url}?areas=1&${query}&cut=landing&journey=1&headless=1`)
 await page.waitForFunction(() => window.__dino !== undefined, undefined, { timeout: 600_000 })
 await page.addScriptTag({ content: bot })
 let shots = 0
 const shoot = async (name: string): Promise<void> => void (await page.screenshot({ path: `${out}/${String(shots++).padStart(3, '0')}-${name}.jpg`, type: 'jpeg', quality: 70 }))
-let ticks = 0, legTicks = 0, leg = '', jeep = '', hurts = 0, waited = 0, last: Said | null = null
+let ticks = 0, legTicks = 0, leg = '', jeep = '', hurts = 0, waited = 0, last: Said | null = null, dark = 0
 const from = Date.now()
 for (;;) {
   const s = await played(page, every * 30, policy === 'driver')
@@ -102,14 +102,14 @@ for (;;) {
     if (leg !== '') console.log(`${leg}: ${(legTicks / 1800).toFixed(1)} min, ${s.hurts - hurts} hurts`)
     ;[leg, legTicks, hurts, jeep] = [s.leg, 0, s.hurts, '']
     console.log(`-- ${leg}: its first frame took ${s.stood.toFixed(0)} ms${waited > 0 ? `; he waited ${(waited / 1000).toFixed(1)} s for it` : ''}; ${((Date.now() - from) / 1000).toFixed(0)} s of ours`)
-    waited = 0
+    ;[waited, dark] = [0, 0]
     if (profiling) { console.log(await spent()); profiling = false }
     // Come in, and look.
     await shoot(leg.replace(/[^a-z]+/g, '-').slice(0, 30))
     continue
   }
   if (s.waits && cdp && !profiling) { await cdp.send('Profiler.start'); profiling = true }
-  if (s.waits) { const t = Date.now(); await page.waitForTimeout(150); await page.evaluate(() => window.__dino!.step(1 / 30)); waited += Date.now() - t; if (waited > 120_000) { console.log('the next leg never came'); break } continue }
+  if (s.waits) { const t = Date.now(); await page.waitForTimeout(30); if (++dark > 90) waited += Date.now() - t; if (waited > 120_000) { console.log('the next leg never came'); break } continue }
   if (s.jeep !== jeep) { if (jeep !== '') { console.log(`   ${(legTicks / 30).toFixed(0)} s the jeep ${s.jeep}`); await shoot(`jeep-${s.jeep}`) } jeep = s.jeep }
   if (s.slowest > 700) console.log(`   ${(legTicks / 30).toFixed(0)} s a tick of ${s.slowest.toFixed(0)} ms at ${(s.slowAt / 30).toFixed(0)} s`)
   await page.evaluate(() => window.__dino!.step(0))
