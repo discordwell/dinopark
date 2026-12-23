@@ -708,10 +708,10 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     return (join >= 0 ? [join, ...order] : order).map((c) => ({ ...mid(c), y }))
   }
 
-  /** What a square of ground and all that stands on it cover on the page, with the row round it where its ways and their prices are. */
   /** Round the pointer, for a piece small beside its words. */
   const around = (p: { x: number; y: number }): Rect => ({ left: p.x - 26, top: p.y - 26, right: p.x + 26, bottom: p.y + 26 })
   const panelsNow = (): Rect[] => [...hud.panels, ...ui.panels, ...breed.panels].map((p) => p.getBoundingClientRect())
+  /** What a square of ground and all that stands on it cover on the page, with the row round it where its ways and their prices are. */
   const onPage = (corner: number, side: number): Rect => {
     const s = areaSpec(active), at = [-1, side + 1].flatMap((i) => [-1, side + 1].flatMap((j) => [0, TALL].map((y) => scene.toScreen(s.x + (xOf(corner) + i) * M, s.z + (yOf(corner) + j) * M, y))))
     return { left: Math.min(...at.map((p) => p.x)), right: Math.max(...at.map((p) => p.x)), top: Math.min(...at.map((p) => p.y)), bottom: Math.max(...at.map((p) => p.y)) }
