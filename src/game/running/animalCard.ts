@@ -218,6 +218,9 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
       } else lies = null
       // The window onto the animal is a hole in the card: over a list, the list showed where he should be (isle-2).
       x = clearOf(x, y, w, h, clear.map((panel) => panel.getBoundingClientRect()), innerWidth)
+      // Beside the Garden's tall list it stands over where the advisor speaks: above him then, or he lies on the pen's inks and on Sell (the whole zoo by hand).
+      const said = document.querySelector('.dp-advisor')?.getBoundingClientRect()
+      if (said && said.width > 0 && x < said.right && x + w > said.left && y + h > said.top) y = said.top - h - 8
       el.style.left = `${Math.round(x)}px`
       el.style.top = `${Math.round(Math.max(8, y))}px`
       glass.style.top = `${live.offsetTop + 2}px`
