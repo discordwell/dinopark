@@ -166,7 +166,7 @@ const isCoasters = (c: Pick<Collider, 'id'>): boolean => c.id.startsWith('coaste
 const boxOf = (p: Vec2, q: Vec2): Bounds => ({ min: { x: Math.min(p.x, q.x), z: Math.min(p.z, q.z) }, max: { x: Math.max(p.x, q.x), z: Math.max(p.z, q.z) } })
 const box = (p: Vec2, q: Vec2): Shape => ({ kind: 'box', ...boxOf(p, q) })
 /** The ground a station's platform and its stair stand on, in its own frame: along the rails, and out from them. */
-const onPlan = (s: Pick<Plan, 'at' | 'out' | 'front'>, along: number, out: number): Vec2 => add(s.at, add(scale(s.out, along), scale(s.front, out)))
+export const onPlan = (s: Pick<Plan, 'at' | 'out' | 'front'>, along: number, out: number): Vec2 => add(s.at, add(scale(s.out, along), scale(s.front, out)))
 
 /** The flat footprints of his coasters, station, stair, feet and ladders, for what the night lays before the land. */
 export const flatCoasters = (level: BreachLevel, park: ParkState): Collider[] => (park.coasters ?? []).flatMap((of): Collider[] => {

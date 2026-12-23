@@ -11,8 +11,10 @@ import type { Tick } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { CoasterNight, CoasterWay } from '../../contract/ownPark.ts'
 import { JOB } from '../data/breach.ts'
-import { COASTER_RUNS as R, ON_HIGH } from '../data/ownNight.ts'
+import { COASTER_HEARD, COASTER_RUNS as R, ON_HIGH } from '../data/ownNight.ts'
 import { TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
+import { distance, type Vec2 } from '../geom/vec2.ts'
+import type { MadeSound } from '../../contract/prowl.ts'
 import type { Rumble } from './animals/alongside.ts'
 import { onCoaster, onRails } from './coasters.ts'
 import { pulledBy, sprungBack } from './ownHands.ts'
@@ -103,6 +105,14 @@ export function rumblesOf(level: BreachLevel, b: Pick<BreachState, 'coasters' | 
     return { coaster, at: { x: p.x, z: p.z, y: p.y }, way: p.way, speed: n.phase === 'runs' ? p.v : 0, m, moves: n.phase === 'runs', since: n.since, runs: n.runs, stair: c.station.stair.foot }
   })
 }
+
+/** What is left of the noise he makes while a train of his goes by near him (COASTER_HEARD.drowns), as far as an animal's ears go; a shot is a shot. */
+export const drowned = (sounds: readonly MadeSound[], trains: readonly Rumble[] | undefined, at: Vec2): readonly MadeSound[] =>
+  trains?.some((t) => t.moves && distance(t.at, at) < COASTER_HEARD.drowns) === true ? sounds.map((s) => (s.kind === 'shot' || s.kind === 'horn' ? s : { ...s, metres: s.metres * COASTER_HEARD.leaves })) : sounds
+/** Whether he stands in the light of the lamp over a brake. */
+export const inBrakeLight = (level: BreachLevel, you: { readonly at: Vec2; readonly feet?: number }): boolean =>
+  coastersOf(level).some(({ station: s }) => Math.abs((you.feet ?? -9) - s.deck) < 0.7 && distance(s.lamp, you.at) < LAMP_SHOWS)
+const LAMP_SHOWS = 4.5
 
 /** How high he stands on a coaster of his, 0 on its platform and under, 1 near the head of its climb. */
 export const onHigh = (level: BreachLevel, you: Parameters<typeof onCoaster>[1]): number => Math.min(1, Math.max(0, (onCoaster(level, you) - ON_HIGH.from) / (ON_HIGH.to - ON_HIGH.from)))

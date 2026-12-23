@@ -185,8 +185,8 @@ export const COASTER_RUNS = {
   darkSeconds: 3,
 } as const
 
-/** R326: how far off the train is heard by an animal as it goes by. */
-export const COASTER_HEARD = { train: 58 } as const
+/** R326: how far off the train is heard by an animal as it goes by; and how near him it `drowns` the noise he makes, and what it `leaves` of how far that carries. */
+export const COASTER_HEARD = { train: 58, drowns: 24, leaves: 0.3 } as const
 
 /**
  * R326: who goes with the train (animals/alongside.ts). One that ran beside it by day hears it farther off (`ran`), is before it at the place where it ran by day if it can
