@@ -81,5 +81,6 @@ cuts them again as it crosses the 135 m step, as it always did. No graphics card
 - The rules of the night do not read size: a big one is hit and hears as its kind does. 11 section 6 gives that to the lane that
   joins the night.
 - A painted hunter nobody bred (the zoo's) is still not among the strewn packs; that is the night as it is at the plain address.
-- Herds on the range, and the animals under riders, are their kind's own.
-- The brochure's pictures and the statues of the scenery lane do not ask for `traits` yet. `getAsset` takes them.
+- The animals under riders are their kind's own: a saddle is cut for a plain back, and plates or a ruff would stand through it.
+- A statue of one of his animals (`home/scenery`) has its coat and not yet its crown: `getAsset` takes the `traits` there too.
+- With one copy the difference is small on purpose; on a raptor from the whole island's height it is not seen, and its card says it.
