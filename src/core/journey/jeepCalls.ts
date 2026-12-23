@@ -46,20 +46,24 @@ export function followMotor(level: BreachLevel, tick: Tick, motor: Motor | undef
   const free = (m: PairMind): boolean => roundOf(level, m.pack)?.pen === undefined && (pairs.get(m.pack)?.length ?? 0) > 0 && !pairs.get(m.pack)!.some((a) => a.busy !== undefined || (a.standoff ?? 0) < 0)
   const spot = (p: Vec2): Spot => ({ x: p.x, z: p.z, y: groundAt(level, p) })
   const goes = motor !== undefined && motor.dead === undefined
+  // "Hide fairly quickly once you get out": for so long after it stops it is the jeep they look at, its lamps in their eyes, and nobody who gets down from it unless he walks into them.
+  const dazzled = motor?.dead !== undefined && motor.dead < JEEP.smash.soonest
   const lets = (m: PairMind, knows: PairMind['knows']): PairMind => { const { follows: _f, until: _u, ...rest } = m; return { ...rest, knows, since: tick } }
   const next = minds.map((m): PairMind => {
     const pair = pairs.get(m.pack) ?? []
     if (!byMotor(m)) {
       // One that comes at him in it, while it goes, runs with it.
-      if (m.knows === 'coming' && goes && motor.his && motor.pace > 1.5 && free(m)) return joins(m, tick, spot(motor.at), true)
+      if (m.knows === 'coming' && motor?.his === true && (goes ? motor.pace > 1.5 : dazzled) && free(m)) return joins(m, tick, spot(motor.at), true)
       return m
     }
     if (motor === undefined) { say(m, 'givesUp'); return lets(m, 'givingUp') }
     // On his feet again and seen: it is he they want.
     // Their eyes are on the jeep: one who has got out of its light is seen by them only close by.
-    if (onFoot && m.sure >= 1 - 1e-9) { const seer = pair.find((a) => eyes.has(a.id) && (inLight || distance(a.at, you) <= JEEP.smash.sees)); if (seer !== undefined) { say(m, 'bark', seer); return { ...lets(m, 'coming'), senser: seer.id, sure: 1 } } }
-    if (motor.struck >= JEEP.smash.blows) return search(lets(m, 'searching'), spot(motor.at), pair)
-    const k = m.follows!.rank ?? 0, side = { x: -motor.ahead.z, z: motor.ahead.x }, gap = near(pair, motor.at)
+    if (onFoot && m.sure >= 1 - 1e-9) { const seer = pair.find((a) => eyes.has(a.id) && (dazzled ? distance(a.at, you) <= JEEP.smash.bumps : inLight || distance(a.at, you) <= JEEP.smash.sees)); if (seer !== undefined) { say(m, 'bark', seer); return { ...lets(m, 'coming'), senser: seer.id, sure: 1 } } }
+    const k = m.follows!.rank ?? 0
+    // It is dark and still at last: the first of them looks about for whoever was in it, and the rest go home.
+    if (motor.struck >= JEEP.smash.blows) { if (k === 0) return search(lets(m, 'searching'), spot(motor.at), pair); say(m, 'givesUp'); return lets(m, 'givingUp') }
+    const side = { x: -motor.ahead.z, z: motor.ahead.x }, gap = near(pair, motor.at)
     if (goes) {
       // They have run themselves out, or it is near its end, or a large one is in the way: they hang back, and lose it by degrees.
       const ran = ((tick as number) - (m.since as number)) / TICK_HZ, back = ran > J.seconds || motor.left < J.last || motor.held === true
@@ -68,7 +72,7 @@ export function followMotor(level: BreachLevel, tick: Tick, motor: Motor | undef
     }
     // It stands. None of them is at it before he has had time to be somewhere else.
     const left = Math.max(0.5, JEEP.smash.soonest - motor.dead!)
-    const pace = Math.min(7.5, Math.max(2.2, motor.dead! >= JEEP.smash.soonest ? 7.5 : gap / left))
+    const pace = Math.min(7.5, Math.max(0.6, motor.dead! >= JEEP.smash.soonest ? 7.5 : gap / left))
     return { ...m, follows: { ...m.follows!, at: spot(motor.at), side, pace, near: true } }
   })
   if (motor === undefined || (motor.dead ?? 0) > 6 || motor.struck > 0) return next

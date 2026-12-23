@@ -129,7 +129,7 @@ export const JEEP = {
   /** It stands at what stops it this far short; its motor dies so long after. */
   stop: { short: 5.2, dies: 0.9 },
   /** What comes to it once it stands: none of them is there sooner than this after it stopped, so that whoever gets down and goes has time. They strike it every so often, so many times, its lamps out at these blows, and then look about. */
-  smash: { soonest: 12, every: 0.8, blows: 12, dark: [3, 6], reach: 3.1, /** On their way to it they see somebody out of its light from no farther. */ sees: 6.5 },
+  smash: { soonest: 14, every: 0.8, blows: 12, dark: [3, 6], reach: 3.1, /** On their way to it they see somebody out of its light from no farther. */ sees: 6.5, /** and before `soonest` nobody, but whom they walk into. */ bumps: 2.6 },
   /** The one time something stands across the road: how far ahead it steps out, how near the jeep comes to it, and how long it looks into the lamps. */
   across: { ahead: 36, short: 8.5, comes: 1.9, looks: 3.4, goes: 3, off: 8 },
 } as const
