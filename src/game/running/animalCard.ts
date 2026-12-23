@@ -15,7 +15,7 @@ import { CARD_WORDS } from '../../core/view/runWords.ts'
 import { createPanel, esc, money } from '../builder/panels.ts'
 import { picture } from './overheads.ts'
 
-const CSS = `
+export const CARD_CSS = `
 .run-animal{width:272px;padding:0;overflow:hidden;isolation:isolate;background:none!important}
 .run-animal[hidden]{display:none!important}
 .run-animal .run-count.good{color:#007b4f}.run-animal .run-count.bad{color:#b3261e}
@@ -77,7 +77,7 @@ const isCoat = (name: string): name is Coat => Object.hasOwn(coatInk, name)
 
 export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): AnimalCard {
   const style = document.createElement('style')
-  style.textContent = CSS
+  style.textContent = CARD_CSS
   overlay.append(style)
   /** What was pressed once and wants a second press: selling a named animal is not one slip away (stranger L, N). */
   let sure: 'sell' | null = null
