@@ -1,0 +1,41 @@
+/**
+ * What a frame of the running zoo costs: node tools/play/frameCost.ts '<query>' ['<query>' ...]   on a machine with a browser and a build
+ *
+ * Each query is a zoo of the test page ('day=run&seed=5&played=careful&days=12&escape=none&coasters=good'), run to about noon:
+ * the draw calls and triangles of one frame, and the page's own milliseconds a frame with nothing drawn, four times over. A
+ * graphics card's work is not in them.
+ */
+import type { RunHooks } from '../../src/game/running/runGame.ts'
+import { driveBuild } from '../drive.ts'
+
+type Counted = Window & { __run?: RunHooks; __drawn?: { calls: number; tris: number; mute: boolean } }
+await driveBuild(3400 + (process.pid % 300), async (page, url) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.addInitScript(() => {
+    const n = ((window as Counted).__drawn = { calls: 0, tris: 0, mute: false })
+    for (const name of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced'] as const) {
+      const was = WebGL2RenderingContext.prototype[name] as (...a: number[]) => void
+      ;(WebGL2RenderingContext.prototype as unknown as Record<string, unknown>)[name] = function (this: WebGL2RenderingContext, ...a: number[]) {
+        n.calls++
+        n.tris += ((name.startsWith('drawE') ? a[1]! : a[2]!) * (name.endsWith('Instanced') ? a.at(-1)! : 1)) / 3
+        if (!n.mute) was.apply(this, a)
+      }
+    }
+  })
+  for (const query of process.argv.slice(2)) {
+    await page.goto(url(`index.html?${query}&headless=1`))
+    await page.waitForFunction(() => (window as Counted).__run !== undefined, undefined, { timeout: 300_000 })
+    console.log(query, await page.evaluate(() => {
+      const w = window as Counted, run = w.__run!, n = w.__drawn!
+      n.mute = true
+      run.skip(380)
+      for (let i = 0; i < 20; i++) run.step(0.1)
+      const own = [0, 1, 2, 3].map(() => { const from = performance.now(); for (let i = 0; i < 90; i++) run.step(1 / 60); return +((performance.now() - from) / 90).toFixed(2) })
+      n.mute = false
+      n.calls = n.tris = 0
+      run.step(1 / 60)
+      const { park, parties } = run.run()
+      return JSON.stringify({ calls: n.calls, triangles: Math.round(n.tris), ownMs: own, pens: park.pens.length, parties: parties.length, pieces: park.coasters?.map((c) => [c.track.length, c.trains]) ?? [] })
+    }))
+  }
+})
