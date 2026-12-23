@@ -52,7 +52,7 @@ export function openGamesPage(games: Games, playing: Slot | null, full = false):
       const g = all[i]
       if (!g) return `<li><div class="pic none">${W.empty}</div><b></b><button class="go" data-a="begin" data-n="${n}">${W.begin}</button><label class="file" tabindex="0">${W.put}<input type="file" accept=".json,application/json" data-n="${n}"></label></li>`
       const mine = n === playing
-      return `<li${mine ? ' class="on"' : ''}><div class="pic"${g.photo ? ` style="background-image:url(${g.photo.whole})"` : ''}></div><b>${esc(g.says?.where ?? '')}</b><small>${esc([g.says?.guests, ago(Date.now() - g.savedAt)].filter(Boolean).join(' · '))}</small>${
+      return `<li${mine ? ' class="on"' : ''}><div class="pic"${g.photo ? ` style="background-image:url(${g.photo.whole})"` : ''}></div><b>${esc(g.says?.where ?? W.unsaid[g.stands.at])}</b><small>${esc([g.says?.guests, ago(Date.now() - g.savedAt)].filter(Boolean).join(' · '))}</small>${
         sure === n ? `<small>${W.sure}</small><button class="bad" data-a="gone" data-n="${n}">${W.yes}</button><button data-a="keep">${W.no}</button>`
           : `<button class="go" data-a="${mine ? 'close' : 'open'}" data-n="${n}">${mine ? W.playing : W.open}</button><button data-a="file" data-n="${n}">${W.out}</button><button class="bad" data-a="away" data-n="${n}">${W.away}</button>`}</li>`
     }).join('')}</ul></div>`

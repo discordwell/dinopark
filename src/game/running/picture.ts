@@ -7,7 +7,7 @@ export function pictureIn(stage: Stage, box: { readonly x: number; readonly y: n
   const { domElement: canvas } = stage.renderer, scale = canvas.width / innerWidth, out = document.createElement('canvas')
   out.width = Math.round(wide ?? box.width * scale)
   out.height = Math.round((out.width * box.height) / box.width)
-  out.getContext('2d')!.drawImage(canvas, box.x * scale, box.y * scale, out.width, out.height, 0, 0, out.width, out.height)
+  out.getContext('2d')!.drawImage(canvas, box.x * scale, box.y * scale, box.width * scale, box.height * scale, 0, 0, out.width, out.height)
   return out.toDataURL('image/jpeg', wide ? 0.72 : 0.9)
 }
 /** The size of a ride's photograph, in pixels of the page. */

@@ -170,6 +170,8 @@ export interface FbScreen {
 const CSS = `
 .fb-pal{top:8px;left:8px;width:196px;padding:8px;display:flex;flex-direction:column;gap:4px}
 .fb-pal .dp-tile{min-height:44px}
+/* A name is never cut: a long one takes a second line. */
+.fb-pal .dp-tile .nm>b{white-space:normal;overflow-wrap:anywhere;line-height:1.15}
 .fb-pal .dp-tile .ic{width:36px;height:36px}
 .fb-pal .dp-tile .pr{font-variant-numeric:tabular-nums;color:var(--dim);font-weight:600}
 .fb-pal .dp-tile.saving{background:linear-gradient(90deg,#ffd98a var(--has),#fffaea var(--has))}
@@ -221,7 +223,6 @@ ${LETTER_CSS}.fb-marks{position:absolute;inset:0;pointer-events:none}
 .fb-tower-move{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:visible}
 .fb-tower-edge svg{display:block;width:100%;height:100%;overflow:visible}
 .fb-lost svg{height:1.6em;width:1.6em;flex:none}
-@container page (max-width:1100px){.fb-pal{width:170px}.fb-pal .dp-tile{gap:5px;padding-right:5px}.fb-pal .dp-tile .ic{width:30px;height:30px}}
 `
 
 /** The hand's turn picture: the pen from above, its front (pale, the deck) on the side it faces, its back (brown, the keeper gate) opposite. */
@@ -689,7 +690,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       `<button class="dp-tile${t.id === held ? ' on' : ''}${t.hinted && t.id !== held ? ' wanted' : ''}${filled(t) ? ' saving' : ''}"${filled(t)} data-action="hold" data-id="${t.id}" ${t.affordable ? '' : 'disabled'} title="${esc(t.part.type === 'pen' ? tileTitle(t.part.species) : t.name)}">` +
       `${tileIcon(t)}<span class="nm"><b>${esc(t.name)}</b><span class="sub"><span class="pr">${t.fullM === null ? '' : `<s>${money(t.fullM)}</s> `}${money(t.priceM)}</span></span></span></button>`).join('')
     // The hand's turn, as a picture: the pen from above, its pale front where the deck and the gate sign go.
-    const turn = m.held ? `<button class="turn" data-action="turn" title="${esc(`${BUTTON.turn} (${KEY.turn})`)}"><span class="pic" style="transform:scale(1,.58) rotate(${TURN_DEG[m.turn] + 45}deg)">${TURN_SVG}</span><b>${esc(BUTTON.turn)}</b><kbd>R</kbd></button>` : ''
+    const turn = m.held ? `<button class="turn" data-action="turn" title="${esc(`${BUTTON.turn} (${KEY.turn})`)}"><span class="pic" style="transform:scale(1,.58) rotate(${TURN_DEG[m.turn] + 45}deg)">${TURN_SVG}</span><b>${esc(BUTTON.turn)}</b><kbd>${esc(KEY.turn)}</kbd></button>` : ''
     // From the licence the palette holds more than a column of full tiles: each goes to one line, so the
     // Turn tile stays on the window (round thirteen's r3 frames: it was cut off under the shelter).
     // The Ice Age project's tile (04 8.3): its next part, never how many are left. While nothing is staked it waits

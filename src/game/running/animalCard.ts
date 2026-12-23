@@ -21,7 +21,7 @@ import { createPanel, esc, marksWhole, money } from '../builder/panels.ts'
 import { picture } from './overheads.ts'
 
 export const CARD_CSS = `
-.run-animal{width:272px;padding:0;overflow:hidden;isolation:isolate;background:none!important}
+.run-animal{z-index:3;width:272px;padding:0;overflow:hidden;isolation:isolate;background:none!important}
 .run-animal[hidden]{display:none!important}
 .run-animal .run-count.good{color:#007b4f}.run-animal .run-count.bad{color:#b3261e}
 .run-animal .top{position:relative;display:flex;align-items:center;gap:6px;padding:7px 8px 6px}
@@ -231,6 +231,8 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
       // While its pen is being dressed the card is about nothing else.
       if (opened) set(paper, `<div class="do">${pens}</div>`)
       else set(paper, `${near ? `<div class="does">${esc(v.does)}</div>` : ''}<div class="row">${stars}<span class="run-count">${esc(v.count)}</span></div>${held}${coats}<div class="do">${does}${born?.mates ?? ''}</div>${born?.shows ?? ''}${v.tower.sees ? `<div class="run-count">${esc(v.tower.sees)}</div>` : ''}${(v.notes ?? []).map((n) => `<div class="run-count${n.good === null ? '' : n.good ? ' good' : ' bad'}">${esc(n.text)}</div>`).join('')}<div class="quote">${v.quote ? `&ldquo;${esc(v.quote)}&rdquo;` : ''}</div>`)
+      // Never taller than the window over the advisor's line: what is more scrolls under the name and the window on it.
+      paper.style.maxHeight = px(Math.max(160 * words(), innerHeight - 16 - ADVISOR * words() - paper.offsetTop * words()))
       const w = wideOf(el), h = tall(el)
       let x = near || !at ? 8 : Math.min(innerWidth - w - 8, Math.max(8, at.x + 10))
       const foot = innerHeight - h - ADVISOR * words()
@@ -262,7 +264,7 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
       el.style.left = px(x)
       el.style.top = px(Math.max(8, y))
       // What is more than the window holds there scrolls under the buttons.
-      paper.style.maxHeight = docked ? px(Math.max(180 * words(), innerHeight - 8 - topRoom - paper.offsetTop * words())) : ''
+      if (docked) paper.style.maxHeight = px(Math.max(180 * words(), innerHeight - 8 - topRoom - paper.offsetTop * words()))
       glass.style.top = `${live.offsetTop + 2}px`
     },
     dispose() {

@@ -11,6 +11,8 @@ export const TITLE_WORDS = {
 export const GAMES_WORDS = {
   title: 'Your games',
   close: 'Back',
+  /** Of one kept by a version that said nothing of it. */
+  unsaid: { zoo: 'A zoo', island: 'The island', night: 'The island, by night' },
   open: 'Open',
   playing: 'This one',
   out: 'Save as a file',

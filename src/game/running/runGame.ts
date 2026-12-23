@@ -104,6 +104,8 @@ export interface RunHooks {
   screenAt(cell: number): { x: number; y: number } | null
   /** The view brought to a party, one in a cabin too, `step` near. */
   watch(party: number, step: number): boolean
+  /** The view brought to so many metres east and south of the middle of what he built, `step` near. */
+  look(east: number, south: number, step: number): void
   /** The zoo as it stands: as the player sees it now, and the whole of what he built, as pictures; null with nothing drawn. */
   photo(): ZooPhoto | null
 }
@@ -1088,6 +1090,10 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       const p = people.at().find((x) => x.party.id === id)
       if (p) screen.look(p.x - p.y * Math.sqrt(1.5), p.z - p.y * Math.sqrt(1.5), step)
       return p !== undefined
+    },
+    look(east, south, step) {
+      const cells = [...run.park.kind.keys()].filter((c) => run.park.kind[c] === KIND.pen), middle = (of: (c: number) => number): number => (cells.reduce((s, c) => s + of(c), 0) / Math.max(1, cells.length)) * M
+      screen.look(middle(xOf) + east, middle(yOf) + south, step)
     },
   }
   return {

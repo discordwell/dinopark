@@ -25,8 +25,10 @@ export const plateStyle = `
 @keyframes plate-comes{from{opacity:0;transform:translate(-50%,-47%)}}
 .plate>svg{position:absolute;inset:0;width:100%;height:100%}
 .plate .in{position:absolute;left:${(plateRoom.x / 5.6).toFixed(2)}%;top:${(plateRoom.y / 5.2).toFixed(2)}%;width:${(plateRoom.w / 5.6).toFixed(2)}%;height:${(plateRoom.h / 5.2).toFixed(2)}%;display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:1.7cqw;font:700 2.75cqw/1.3 system-ui,sans-serif;text-align:center}
-.plate .in p{margin:0;font:700 3.75cqw/1.2 Georgia,serif}
-.plate .in small{display:block;font:600 2.4cqw/1.35 system-ui,sans-serif;color:#45616a;margin-top:.4cqw}
+.plate .in p{margin:0;font:700 4.5cqw/1.2 Georgia,serif}
+/* Where there is room beside it, it stands to one side of what he comes back to. */
+@container page (min-width:1000px){.plate-back .plate{left:max(300px,27%)}}
+.plate .in small{display:block;font:600 2.9cqw/1.35 system-ui,sans-serif;color:#45616a;margin-top:.4cqw}
 .plate button{font:700 2.9cqw/1.2 system-ui,sans-serif;color:#123849;background:#fffaea;border:.42cqw solid #123849;border-radius:1.8cqw;padding:1.35cqw 1.4cqw;cursor:pointer;box-shadow:.3cqw .55cqw 0 rgb(3 38 51 / .3)}
 .plate button:hover{background:#ffe9b0}
 .plate button.go{font-size:4.1cqw;padding:1.7cqw;background:#ffb928}
