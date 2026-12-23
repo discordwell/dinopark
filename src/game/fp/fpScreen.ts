@@ -408,7 +408,8 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
         const carriedNow = [...movingLights(entities), ...actors.lights(), ...manFlash.frame(actors.shots(), time)]
         // R102: the opening's room and tunnel keep their paper print.
         const opening = view.opening?.beat === 'dome' || view.opening?.beat === 'tunnel'
-        const feet = scenery.land === undefined || buried ? null : surfaceAt(groundOf(scenery.land), camera.position.x, camera.position.z)
+        const g = scenery.land === undefined ? null : groundOf(scenery.land)
+        const feet = g === null || buried ? null : surfaceAt(g, camera.position.x, camera.position.z)
         // lane/no-screen: your own shot lights what an old gun's did (brief.ts reads the held rifle's fire).
         const shot = own?.flash() ?? null
         const firing: EntityView[] = shot === null || shot > 0.3 ? [] : [{ key: 'held:rifle', asset: 'fp.rifle', at: { x: 0, y: 0, z: 0 }, facing: 0, clip: 'fire', clipTime: shot, scale: 1, length: null, tint: 'none' }]
@@ -422,6 +423,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
           below: buried,
           inRoom: view.room?.inRoom === true,
           ...(feet === null ? {} : { feet }),
+          ...(g === null ? {} : { ground: (x: number, z: number) => surfaceAt(g, x, z) }),
           roofed: view.roofed === true,
           // A look tool may draw the shot without its light, to show what it adds (tools/look/far.ts); play never sets it.
           flash: shotLight,

@@ -60,6 +60,8 @@ export interface NightFrame {
   readonly flash?: number
   /** The land world (LAND_LOOK): the height of the feet, which the low mist lies at. Absent: the flat night. */
   readonly feet?: number
+  /** The land world: the height of the ground at a place, which says what light is under it. Absent: level at 0. */
+  readonly ground?: (x: number, z: number) => number
   /** A look's own lamps and light over the night's (src/game/horror/look.ts); none today. */
   readonly look?: Pick<HorrorLook, 'lamps' | 'light'> & { readonly at: HorrorFrame }
 }
@@ -186,7 +188,7 @@ export function createNightLight(viewport: T.Vector2, scenery: readonly EntityVi
         node.material = Array.isArray(node.material) ? node.material.map((m) => patch(m, asset)) : patch(node.material, asset)
       })
     },
-    frame(lamps, brief, eye, time, moving = [], { interior = false, below = false, inRoom = false, roofed = false, flash = 0, feet, look } = {}) {
+    frame(lamps, brief, eye, time, moving = [], { interior = false, below = false, inRoom = false, roofed = false, flash = 0, feet, look, ground = () => 0 } = {}) {
       // Coming in from the rain the eye takes half a second to lose the light of the sky.
       const goes = roofed ? UNDER_ROOF.share : 0
       under = { at: time, share: under === null ? goes : under.share + (goes - under.share) * Math.min(1, Math.max(0, time - under.at) / UNDER_ROOF.seconds) }
@@ -195,7 +197,7 @@ export function createNightLight(viewport: T.Vector2, scenery: readonly EntityVi
         .filter((l) => l.on)
         .map((l): Light => l.light !== undefined ? [l.at.x, l.lightY ?? P.lampHeight, l.at.z, l.light.power, undefined, l.light.pool] : l.key.startsWith('lamp:bed:') ? [l.at.x, l.lightY ?? P.lampHeight, l.at.z, P.power.bedLamp, undefined, 'sodium'] : [l.at.x, l.lightY ?? P.lampHeight, l.at.z, l.key.startsWith('lamp:station') ? P.power.stationLamp : l.way ? P.power.wayLamp : P.power.walkLamp])
         .concat(carried, moving, lit(banners, time))
-        .filter((l) => l[1] < UNDER_METRES === below && !(inRoom && l[5] === 'tunnel' && flat(l) > TUNNEL_SHUT_METRES ** 2))
+        .filter((l) => underGround(l, ground) === below && !(inRoom && l[5] === 'tunnel' && flat(l) > TUNNEL_SHUT_METRES ** 2))
         .sort((a, b) => flat(a) - flat(b))
       lights.length = 0
       if (!below) for (const b of brief) lights.push([b.at.x, b.at.y, b.at.z, b.power])
@@ -221,8 +223,9 @@ const UNDER_ROOF = { share: 0.92, seconds: 0.5 } as const
 
 const posed = new T.Object3D()
 
-/** A light lower than this is under the ground (a keeper's tunnel or room). */
+/** A light this far under the ground over it is a keeper's tunnel's or room's; one down in a sunk pen or a gorge is not. */
 const UNDER_METRES = -1
+export const underGround = ([x, y, z]: readonly [number, number, number, ...unknown[]], ground: (x: number, z: number) => number): boolean => y < ground(x, z) + UNDER_METRES
 /** From the room, a tunnel's lamp farther than this is behind its door. */
 const TUNNEL_SHUT_METRES = 6
 const TUNNEL_LAMPS = 6
