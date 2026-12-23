@@ -254,14 +254,14 @@ function heldIn(w: Ways): Spot[] {
   return out
 }
 
-/** The level with every place the night sends him to reached and left as it would be without his things: what stands across the only way is broken. `traps`: what he may still fall into and not walk out of. */
+/** The level with every place the night sends him to reached and left as it would be without his things: what stands across the only way is broken. `traps`: what he may still fall into and not walk out of, and any such place he still does not get to. */
 export function ownOpened(level: BreachLevel): { readonly level: BreachLevel; readonly traps: readonly Spot[] } {
   if (level.own === undefined) return { level, traps: [] }
   const goals = sentTo(level), bare = bareOf(level)
   let now = level, without: Ways | null = null, traps: readonly Spot[] = []
   for (let n = 0; n < 12; n++) {
     const w = waysOf(now), lost = goals.filter((g) => !gets(w, g)), held = heldIn(w)
-    traps = held.length < HELD ? [] : held
+    traps = [...(held.length < HELD ? [] : held), ...lost.map((g) => onGround(now, g.at))]
     // Asked only once something is amiss: the net without his things is another whole net.
     const free = lost.length === 0 && held.length < HELD ? null : (without ??= waysOf(bare))
     if (free === null) break
@@ -276,7 +276,7 @@ export function ownOpened(level: BreachLevel): { readonly level: BreachLevel; re
   }
   return { level: now, traps }
 }
-/** What of his stands so near a trap that the night found no ground for the steps or the ramp up out of it: down before it is dug again. */
+/** What of his stands so near a trap that the night found no ground for a road to it or for steps up out of it: down before it is dug again. */
 export function ownAbout(level: BreachLevel, traps: readonly Spot[], metres: number): number[] {
   return (level.own?.pieces ?? []).filter((p) => p.pen === undefined && p.dug !== true && traps.some((t) => Math.abs(t.x - p.x) < metres && Math.abs(t.z - p.z) < metres)).map((p) => p.id)
 }

@@ -1,5 +1,10 @@
 import { expect, test } from 'vitest'
 import { advanceBreach } from '../acts/breach.ts'
+import { areaAct, landIsle } from '../areas/acts.ts'
+import { cutArea } from '../areas/night.ts'
+import type { Isle } from '../areas/state.ts'
+import type { Action } from '../frontback/actions.ts'
+import { cellOf } from '../frontback/park.ts'
 import { IDLE_INPUT } from '../../contract/breach.ts'
 import type { NightPiece } from '../../contract/ownPark.ts'
 import type { SceneryKind } from '../data/scenery.ts'
@@ -93,4 +98,16 @@ test('what the night digs beside his garden has its way up: nobody falls in and 
   const { pieces } = level.own!
   expect(pieces.filter((p) => p.dug).length).toBeGreaterThan(0)
   expect(pieces.filter((p) => p.broken).length).toBeLessThan(pieces.length / 12)
+}, 240_000)
+
+// Found on the island's landing: his garden and his gondola had left the road to one pen's keepers' gate no ground, and nobody got to its hatch.
+test('a hatch his things leave the night no road to gets its road', () => {
+  const done = (isle: Isle, action: Action): Isle => { const out = areaAct(isle, { do: 'site', area: 'landing', action }); if (!out.ok) throw new Error(JSON.stringify(out.refusal)); return { ...out.isle, cashM: 900 } }
+  let isle: Isle = { ...landIsle(1, { cashM: 900, crates: [] }), cashM: 900 }
+  for (const [species, x, y] of [['stegosaurus', 14, 2], ['gallimimus', 19, 2], ['triceratops', 23, 2], ['dilophosaurus', 8, 3]] as const) isle = done(isle, { type: 'pen', species, corner: cellOf(x, y), turn: 'north', fence: 'wire' })
+  isle = done(isle, { type: 'line', do: 'lay', id: null, ring: false, posts: [{ what: 'station', corner: 27, turn: 'west', door: 56 }, { what: 'mast', cell: 142, high: false }, { what: 'mast', cell: 45, high: false }, { what: 'station', corner: 101, turn: 'south', door: 162 }] })
+  isle = { ...isle, areas: isle.areas.map((a) => ({ ...a, site: furnished(a.site) })) }
+  const { level } = withOneNight(cutArea(isle, 'landing')!.act)
+  expect(level.own!.lines).toHaveLength(1)
+  expect(unreached(level, reachOf(level))).toEqual([])
 }, 240_000)

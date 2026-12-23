@@ -9,6 +9,8 @@ stands him at those metres, looking that many degrees round from north, that hig
 
 A park with nothing of his has the night it had, tick for tick: five nights of 14,400 ticks compared with the commit before this.
 
+An area of the island with a gondola and a garden is cut the same way (tried on the landing, the stables, the safari, the aviary and the hatchery with the full garden: every place is reached).
+
 ## His scenery
 
 It stands where he put it, to the metre, solid at the heights it is drawn at (`src/core/breach/ownScenery.ts`, numbers in `src/core/data/ownNight.ts`).
@@ -27,7 +29,7 @@ Nobody is shut in by it, in four steps:
 1. Before the night is laid, a hedge or a wall that shuts ground in is torn open where the way through is shortest.
 2. The land digs nothing near a piece and keeps its ground level.
 3. What stands across the only way to a hatch, a gate, a station, the radio or the town is broken.
-4. Where his things left a yard or a court no ground for its ramp or its steps, those about it lie down and the night is dug again (`ownAbout`).
+4. Where his things left a yard or a court no ground for its ramp or its steps, or a hatch no road, those about it lie down and the night is dug again (`ownAbout`).
    Scripted nights found this: three of twelve never ended. In eight zoos of eighteen one could drop in and not walk out. Now one is left, a court
    beside the guard's post whose way out is its keepers' gate, and in one a drain leads into a pen one way.
 
