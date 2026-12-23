@@ -456,6 +456,8 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
       // Two that like each other, and a hunter looks on: nothing would come of a nursery, and she says so before one is paid for as well as after.
       const w = none || a.brood?.clutches.length === 0 ? watched[0] : undefined
       if (w?.by) return ask(`watched:${w.by.p.id}:${w.by.hunter}`, SAY_BREED.watched(w.pq[0].name, w.pq[1].name, penById(a.site, w.by.hunter!)?.name ?? 'The pack on the range', w.by.p.name, none), 13, () => { const now = areaOf(isle(), a.id), p = now && penById(now.site, w.by!.p.id); return !now || !p || watcherOf(now, p) === null })
+      const apart = a.brood?.clutches.length === 0 && !seers.length ? pens.flatMap((p) => pens.filter((q) => q.id > p.id && q.species === p.species).map((q) => [p, q] as const))[0] : undefined
+      if (apart) return ask(`apart:${apart[0].id}:${apart[1].id}`, SAY_BREED.apart(apart[0].name, apart[1].name), 11, () => { const now = areaOf(isle(), a.id), [p, q] = apart.map((o) => now && penById(now.site, o.id)); return !now || !p || !q || mayPair(now, p, q) })
       return none && !i.crates.length && pens.length > 3 && !seers.length && on.once('nursery', NURSE, SAY_BREED.noPair, 11)
     },
     wants: () => on.heard('nursery') && !isle().areas.some((x) => x.brood),
