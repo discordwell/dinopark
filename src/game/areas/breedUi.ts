@@ -99,7 +99,8 @@ export const BREED_CSS = `
 .kin{position:absolute;width:88px;height:84px;padding:2px!important;text-align:center;font-size:12px!important;line-height:1.1;display:flex;flex-direction:column;align-items:center}.kin img,.kin .ic{height:56px;max-width:84px;object-fit:contain}.kin .ic svg{height:52px;width:52px}.kin.gone{opacity:.5}
 .name3{display:flex;gap:10px;align-items:center;background:#ffe5a3;border:2px solid #123849;border-radius:9px;padding:7px 11px;margin-bottom:9px;font-weight:600}.name3 input{font:700 16px system-ui;width:110px;padding:2px 7px;border:1.5px solid #123849;border-radius:7px;background:#fffaea;text-transform:uppercase}
 /* its strip */
-.wantstrip{z-index:auto;width:206px;box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden}
+.wantstrip{z-index:auto;width:206px;box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden auto;scrollbar-width:thin}
+.wantstrip>*{flex-shrink:0}
 .wantstrip:hover{border-color:#ffb928}
 .wantstrip .more{display:flex;flex-direction:column;gap:3px;padding:0 6px 6px}.wantstrip .more button{text-align:left;font-size:13px;display:flex}.wantstrip .more em{margin-left:auto;font-style:normal;background:#1fae5d;color:#fff;border-radius:9px;padding:0 7px;font-size:12px}
 .wantstrip .pic{height:96px;border-radius:9px 9px 0 0;background:radial-gradient(circle at 50% 70%,#fff,#dff3c8 60%,#bfe3a0);display:flex;justify-content:center;overflow:hidden}.wantstrip .pic img{height:112px;margin-top:-6px}.wantstrip.small .pic{height:44px}.wantstrip.small .pic img{height:56px}
