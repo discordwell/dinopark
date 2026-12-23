@@ -1,0 +1,45 @@
+answers 6:velociraptor 156-371 4:diplodocus 231-260 12:dilophosaurus 377-417 packs 3<6 4<6 5<6 6<6 7<6 8<6 9<6 10<6 11<6 12<6 13<6 14<12
+0s m 9 v 0.0 y 6 |  | diplodocus4:walks 311
+3s m 9 v 0.0 y 6 |  | diplodocus4:walks 306
+3.7 off at 472,396,6
+3.7 goes at 472,396,6
+6s m 13 v 5.2 y 6 | 8Rlow:following/runs@64+runs@64 you 68 ; 11R:following/runs@38+runs@37 you 31 | diplodocus4:walks 294
+9s m 27 v 5.2 y 8 | 8Rlow:following/runs@71+runs@71 you 89 ; 11R:following/runs@32+runs@30 you 10 | diplodocus4:walks 276
+12s m 43 v 5.2 y 11 | 8Rlow:following/runs@80+runs@79 you 110 ; 11R:following/runs@27+runs@25 you 11 | diplodocus4:walks 262
+15s m 58 v 5.2 y 15 | 8Rlow:following/looks@81+looks@88 you 121 ; 11R:following/runs@22+runs@19 you 32 | diplodocus4:walks 252
+18s m 74 v 5.2 y 19 | 8Rlow:following/looks@72+looks@78 you 121 ; 11R:following/runs@16+runs@16 you 52 | diplodocus4:walks 240
+21s m 90 v 5.2 y 20 | 8Rlow:following/looks@61+looks@67 you 121 ; 11R:following/runs@10+runs@11 you 73 ; 13Rlow:following/runs@72+runs@72 you 127 | diplodocus4:walks 224
+21.4 falls at 394,420,20
+24s m 108 v 8.2 y 18 | 8Rlow:following/looks@47+looks@51 you 121 ; 11R:following/runs@6+runs@9 you 92 ; 13Rlow:following/looks@53+looks@57 you 123 | diplodocus4:walks 204
+27s m 138 v 15.0 y 8 | 8R:following/runs@18+runs@19 you 121 ; 11R:following/runs@10+runs@20 you 107 ; 13R:following/runs@23+runs@24 you 122 | diplodocus4:walks 168
+30s m 181 v 15.8 y 5 | 8R:following/runs@10+runs@13 you 124 ; 11R:following/runs@29+runs@40 you 117 ; 13R:following/runs@6+runs@8 you 125 ; 14Rlow:following/runs@161+runs@164 you 92 | diplodocus4:walks 119
+33s m 226 v 13.6 y 8 | 8R:following/runs@33+runs@36 you 130 ; 11R:following/runs@52+runs@64 you 123 ; 13R:following/runs@28+runs@30 you 132 ; 14Rlow:following/runs@135+runs@138 you 84 | diplodocus4:walks 71
+36s m 263 v 12.1 y 9 | 8R:following/runs@45+runs@50 you 135 ; 11R:following/runs@64+runs@76 you 127 ; 13R:following/runs@40+runs@45 you 140 ; 14Rlow:following/looks@126+looks@126 you 84 | diplodocus4:walks 53
+39s m 298 v 11.5 y 9 | 8R:following/runs@43+runs@49 you 145 ; 11R:following/runs@55+runs@66 you 132 ; 13R:following/runs@41+runs@46 you 150 ; 14Rlow:following/looks@93+looks@93 you 84 | diplodocus4:walks 82
+42s m 332 v 10.9 y 9 | 8R:following/runs@60+runs@64 you 151 ; 11R:following/runs@63+runs@65 you 140 ; 13R:following/runs@54+runs@60 you 147 ; 14R:following/runs@61+looks@62 you 87 | diplodocus4:walks 113
+42.6 falls at 427,306,9
+45s m 366 v 11.9 y 7 | 8R:following/runs@73+runs@77 you 137 ; 11R:following/runs@90+runs@95 you 150 ; 13R:following/runs@68+runs@73 you 134 ; 14R:following/looks@35+looks@35 you 84 | diplodocus4:listens 146
+48s m 402 v 11.8 y 6 | 8R:following/runs@88+runs@93 you 125 ; 11R:following/runs@106+runs@117 you 136 ; 13R:following/runs@83+runs@89 you 122 ; 14R:following/runs@17+runs@16 you 82 | diplodocus4:walks 186
+51s m 436 v 11.2 y 6 | 8R:following/runs@104+runs@108 you 115 ; 11R:following/runs@120+runs@130 you 124 ; 13R:following/runs@99+runs@104 you 113 ; 14R:following/runs@39+runs@39 you 88 | diplodocus4:walks 225
+54s m 461 v 10.8 y 6 | 8R:following/runs@104+runs@109 you 99 ; 11R:following/runs@122+runs@131 you 114 ; 13R:following/runs@99+runs@105 you 94 ; 14:givingUp/calls@63+listens@63 you 92 | diplodocus4:walks 246
+56.3 stands at 515,380,6
+57s m 468 v 0.0 y 6 | 8Rwaits:following/runs@88+runs@93 you 80 ; 11Rwaits:following/runs@107+runs@118 you 97 ; 13Rwaits:following/runs@85+runs@89 you 74 ; 14:givingUp/walks@74+walks@74 you 96 | diplodocus4:walks 255
+60s m 468 v 0.0 y 6 | 8Rwaits:following/runs@76+runs@77 you 61 ; 11Rwaits:following/runs@89+runs@99 you 76 ; 13Rwaits:following/runs@71+runs@75 you 54 | diplodocus4:walks 262
+63s m 468 v 0.0 y 6 | 8Rwaits:following/runs@61+runs@61 you 41 ; 11Rwaits:following/runs@74+runs@82 you 55 ; 13Rwaits:following/runs@57+runs@61 you 34 | diplodocus4:walks 268
+66s m 468 v 0.0 y 6 | 8Rwaits:following/goes@48+goes@48 you 26 ; 11Rwaits:following/runs@63+runs@69 you 36 ; 13Rwaits:following/goes@46+goes@47 you 18 | diplodocus4:walks 275
+69s m 468 v 0.0 y 6 | 8Rwaits:following/looks@42+looks@44 you 20 ; 11Rwaits:following/goes@48+runs@54 you 21 ; 13Rwaits:following/looks@42+looks@43 you 11 | diplodocus4:walks 282
+72s m 468 v 0.0 y 6 | 8Rwaits:following/looks@42+looks@44 you 20 ; 11Rwaits:following/looks@42+goes@44 you 15 ; 13Rwaits:following/looks@42+looks@43 you 11 | diplodocus4:walks 289
+75s m 468 v 0.0 y 6 | 8Rwaits:following/looks@42+looks@44 you 20 ; 11Rwaits:following/looks@42+looks@44 you 15 ; 13Rwaits:following/looks@42+looks@43 you 11 | diplodocus4:walks 296
+78s m 468 v 0.0 y 6 | 8Rwaits:following/looks@42+looks@44 you 20 ; 11Rwaits:following/looks@42+looks@44 you 15 ; 13Rwaits:following/looks@42+looks@43 you 11 | diplodocus4:walks 301
+81s m 468 v 0.0 y 6 | 8Rwaits:following/looks@42+looks@44 you 20 ; 11Rwaits:following/looks@42+looks@44 you 15 ; 13Rwaits:following/looks@42+looks@43 you 11 | diplodocus4:walks 304
+84s m 468 v 0.0 y 6 | 8Rwaits:following/looks@42+looks@44 you 20 ; 11Rwaits:following/looks@42+looks@44 you 15 ; 13Rwaits:following/looks@42+looks@43 you 11 | diplodocus4:walks 308
+87s m 468 v 0.0 y 6 | 8Rwaits:following/looks@42+looks@44 you 20 ; 11Rwaits:following/looks@42+looks@44 you 15 ; 13Rwaits:following/looks@42+looks@43 you 11 | diplodocus4:walks 311
+90s m 468 v 0.0 y 6 | 8Rwaits:following/looks@42+looks@44 you 20 ; 11Rwaits:following/looks@42+looks@44 you 15 ; 13Rwaits:following/looks@42+looks@43 you 11 | diplodocus4:walks 314
+93s m 468 v 0.0 y 6 | 8Rwaits:following/looks@42+looks@44 you 20 ; 11Rwaits:following/looks@42+looks@44 you 15 ; 13Rwaits:following/looks@42+looks@43 you 11 | diplodocus4:walks 318
+96s m 468 v 0.0 y 6 | 8Rwaits:following/looks@42+looks@44 you 20 ; 11Rwaits:following/looks@42+looks@44 you 15 ; 13Rwaits:following/looks@42+looks@43 you 11 | diplodocus4:walks 322
+99s m 468 v 0.0 y 6 | 8:searching/looks@42+looks@44 you 20 ; 11Rwaits:following/looks@42+looks@44 you 15 ; 13:givingUp/calls@42+listens@43 you 11 | diplodocus4:walks 326
+102s m 468 v 0.0 y 6 | 8:coming/stalk@35+stalk@36 you 14 ; 11:givingUp/calls@42+listens@44 you 15 ; 13:givingUp/walks@44+walks@45 you 13 | diplodocus4:walks 330
+105s m 468 v 0.0 y 6 | 8:coming/leap@40+stalk@39 you 4 ; 11:givingUp/walks@38+walks@40 you 16 ; 13:givingUp/walks@49+walks@50 you 18 | diplodocus4:walks 334
+105.2 {"kind":"hurt","by":26,"at":{"x":474.12400688150376,"z":391.7817480585201},"first":true}
+108s m 468 v 0.0 y 6 | 8:givingUp/goes@35+goes@35 you 12 ; 11:givingUp/walks@33+walks@34 you 18 ; 13:givingUp/walks@53+walks@56 you 23 | diplodocus4:walks 330
+ms a tick 1.67 slowest 146 {"hands":4,"coaster":5,"prowl":42,"tell":1,"leap":1,"hurt":1}

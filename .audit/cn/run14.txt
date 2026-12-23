@@ -1,0 +1,46 @@
+answers 9:dilophosaurus 183-346 7:velociraptor 293-414 5:diplodocus 439-483 packs 4<7 5<16 6<7 7<16 8<7 9<16 10<7 11<16 12<7 13<16 14<7 15<16 16<18
+0s m 9 v 0.0 y 6 |  | diplodocus5:walks 155
+3s m 9 v 0.0 y 6 |  | diplodocus5:walks 147
+3.7 off at 441,348,6
+3.7 goes at 441,348,6
+6s m 13 v 5.2 y 6 |  | diplodocus5:walks 145
+9s m 27 v 5.2 y 8 |  | diplodocus5:walks 150
+12s m 43 v 5.2 y 13 |  | diplodocus5:walks 156
+15s m 58 v 5.2 y 19 |  | diplodocus5:walks 162
+18s m 74 v 5.2 y 24 |  | diplodocus5:walks 169
+21s m 90 v 5.2 y 26 |  | diplodocus5:walks 176
+21.0 falls at 516,372,26
+24s m 111 v 14.8 y 15 |  | diplodocus5:walks 184
+27s m 145 v 19.6 y 4 |  | diplodocus5:walks 175
+30s m 191 v 19.2 y 3 |  | diplodocus5:walks 123
+33s m 243 v 15.3 y 9 |  | diplodocus5:walks 64
+36s m 288 v 14.5 y 9 |  | diplodocus5:guards 36
+36.8 falls at 396,299,9
+39s m 332 v 15.1 y 7 | 13c:following/looks@48+looks@46 you 135 | diplodocus5:guards 76
+42s m 374 v 13.0 y 9 | 13c:following/goes@53+goes@50 you 131 | diplodocus5:guards 86
+45s m 411 v 12.0 y 9 | 12R:following/runs@59+runs@58 you 147 ; 13:visits/walks@74+walks@71 you 127 | diplodocus5:guards 58
+48s m 444 v 9.6 y 12 | 12R:following/runs@52+runs@48 you 128 ; 13:visits/walks@85+walks@83 you 125 | diplodocus5:guards 26
+49.4 falls at 375,327,12
+51s m 469 v 10.0 y 11 | 12R:following/runs@54+runs@50 you 107 ; 13:visits/walks@95+walks@94 you 125 | diplodocus5:guards 9
+53.7 stands at 392,339,9
+54s m 478 v 0.0 y 9 | 12Rwaits:following/runs@44+runs@38 you 86 ; 13:visits/walks@99+walks@100 you 126 | diplodocus5:walks 13
+57s m 478 v 0.0 y 9 | 12Rwaits:following/runs@23+runs@17 you 66 ; 13:visits/walks@97+walks@96 you 126 | diplodocus5:walks 10
+60s m 478 v 0.0 y 9 | 12Rwaits:following/runs@3+runs@4 you 47 ; 13:visits/walks@93+walks@92 you 125 | diplodocus5:walks 15
+63s m 478 v 0.0 y 9 | 12Rwaits:following/runs@17+runs@24 you 29 ; 13:visits/walks@90+walks@89 you 124 | diplodocus5:walks 23
+66s m 478 v 0.0 y 9 | 12Rwaits:following/runs@38+goes@44 you 21 ; 13:visits/walks@87+listens@87 you 124 | diplodocus5:walks 30
+69s m 478 v 0.0 y 9 | 12Rwaits:following/goes@51+looks@52 you 20 ; 13:visits/listens@86+listens@87 you 124 | diplodocus5:walks 38
+72s m 478 v 0.0 y 9 | 12Rwaits:following/looks@55+looks@52 you 20 ; 13:visits/listens@86+listens@87 you 124 | diplodocus5:walks 45
+75s m 478 v 0.0 y 9 | 12Rwaits:following/looks@55+looks@52 you 20 ; 13:visits/listens@86+listens@87 you 124 | diplodocus5:walks 52
+78s m 478 v 0.0 y 9 | 12Rwaits:following/looks@55+looks@52 you 20 ; 13:visits/listens@86+listens@87 you 124 | diplodocus5:walks 60
+81s m 478 v 0.0 y 9 | 12Rwaits:following/looks@55+looks@52 you 20 ; 13:givingUp/walks@85+walks@85 you 122 | diplodocus5:walks 67
+84s m 478 v 0.0 y 9 | 12Rwaits:following/looks@55+looks@52 you 20 ; 13:givingUp/walks@82+walks@83 you 118 | diplodocus5:walks 75
+87s m 478 v 0.0 y 9 | 12Rwaits:following/looks@55+looks@52 you 20 ; 13:givingUp/walks@80+walks@81 you 114 | diplodocus5:walks 82
+90s m 478 v 0.0 y 9 | 12Rwaits:following/looks@55+looks@52 you 20 ; 13:givingUp/walks@79+walks@80 you 111 | diplodocus5:walks 84
+93s m 478 v 0.0 y 9 | 12Rwaits:following/looks@55+looks@52 you 20 ; 13:givingUp/walks@79+walks@81 you 109 | diplodocus5:walks 85
+96s m 478 v 0.0 y 9 | 12Rwaits:following/looks@55+looks@52 you 20 ; 13:givingUp/walks@81+listens@82 you 108 | diplodocus5:walks 86
+99s m 478 v 0.0 y 9 | 12:searching/looks@55+looks@52 you 20 ; 13:givingUp/listens@82+listens@82 you 109 | diplodocus5:walks 88
+102s m 478 v 0.0 y 9 | 12:coming/stalk@46+stalk@45 you 9 ; 13:givingUp/listens@82+listens@82 you 109 | diplodocus5:walks 89
+105s m 478 v 0.0 y 9 | 12:coming/crouch@45+stalk@45 you 4 ; 13:givingUp/listens@82+listens@82 you 109 | diplodocus5:walks 91
+108.0 {"kind":"hurt","by":34,"at":{"x":437.7584760725572,"z":351.4169174523622},"first":true}
+108s m 478 v 0.0 y 9 | 12:givingUp/goes@45+goes@48 you 1 ; 13:givingUp/listens@82+listens@82 you 109 | diplodocus5:walks 94
+ms a tick 3.42 slowest 206 {"hands":4,"coaster":6,"prowl":12,"tell":2,"leap":3,"strikeOff":2,"hurt":1}
