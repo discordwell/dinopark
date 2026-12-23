@@ -8,7 +8,8 @@ import { reading } from '../frontback/hand.ts'
 import { penById, penEnds, type FbPark, type FbPiece } from '../frontback/park.ts'
 import { laidOn, middleOf, penAround, statueOf } from '../frontback/pieces.ts'
 import { act } from '../frontback/actions.ts'
-import { alongOf, cellsTo, nearRail, reaches, seenFrom } from '../frontback/scenery.ts'
+import { alongOf, cellsTo, nearRail, railOf, reaches, seenFrom } from '../frontback/scenery.ts'
+import { screenFor } from '../frontback/screen.ts'
 import { STAR_ROUND, seenCells } from '../frontback/rules.ts'
 import { drawsOf } from '../running/sights.ts'
 import type { Run } from '../running/state.ts'
@@ -22,6 +23,9 @@ export type Decor = Extract<Action, { readonly type: 'decor' }>
 export const small = (m: number): string => (Math.abs(m) < 0.995 ? `$${Math.round(m * 1000)}K` : `$${m.toFixed(1)}M`)
 /** $M a day the zoo takes for each guest more (runView.ts's own measure). */
 const A_GUEST_M = 0.0155
+
+/** Metres from a platform within which what is in hand is meant for its guests. */
+const NEAR_M = 72
 
 const line = (icon: HandLine['icon'], text: string, bad = false): HandLine => ({ icon, text, bad })
 const hiding = (k: SceneryKind): boolean => k === 'hedge' || k === 'wall' || k === 'trees' || k === 'roof'
@@ -43,13 +47,19 @@ export function plantSays(park: FbPark, kind: SceneryKind, action: Decor, out: O
   const { put } = action
   if (hiding(kind) && park.round >= STAR_ROUND.unspoilt) {
     const saw = now.filter((p) => was.get(p.pen.id)!.spoiledBy.length > 0)
-    const freed = saw.filter((p) => !p.spoiledBy.length), less = saw.filter((p) => p.spoiledBy.length && p.spoiledBy.length < was.get(p.pen.id)!.spoiledBy.length)
+    const freed = saw.filter((p) => !p.spoiledBy.length), less = saw.filter((p) => p.spoiledBy.length && p.spoiledBy.length < was.get(p.pen.id)!.spoiledBy.length && screenFor(after, p.pen.id))
     if (freed.length) said.push(line('view', GARDEN_SAYS.hides(names(freed.map((p) => p.pen.id)))))
     else if (less.length) said.push(line('eye', GARDEN_SAYS.hidesSome(names(less.map((p) => p.pen.id)))))
-    else if (kind === 'hedge' && saw.length && put.length) {
+    else if (kind !== 'roof' && saw.length && put.length) {
       // As high as a wall it would have done: say so, and not that the place is wrong.
-      const high = act({ ...park, round: Math.max(park.round, SCENERY.wall.round), cashM: 1e6 }, { ...action, put: put.map((p) => ({ ...p, kind: 'wall' as const })) })
-      if (high.ok && reading(high.park).pens.some((p) => p.spoiledBy.length < was.get(p.pen.id)!.spoiledBy.length)) said.push(line('eye', GARDEN_SAYS.tooLow, true))
+      const high = kind === 'hedge' ? act({ ...park, round: Math.max(park.round, SCENERY.wall.round), cashM: 1e6 }, { ...action, put: put.map((p) => ({ ...p, kind: 'wall' as const })) }) : null
+      if (high?.ok && reading(high.park).pens.some((p) => p.spoiledBy.length < was.get(p.pen.id)!.spoiledBy.length)) said.push(line('eye', GARDEN_SAYS.tooLow, true))
+      else {
+        // By a platform with the works at its own foot, nothing would: he is not left trying piece after piece.
+        const at = middleOf(put[0]!), far = (p: (typeof saw)[number]): number => { const r = railOf(p.pen); return Math.hypot(r.x - at.x, r.z - at.z) }
+        const near = saw.reduce((a, b) => (far(b) < far(a) ? b : a))
+        if (far(near) < NEAR_M && !screenFor(park, near.pen.id)) said.push(line('eye', GARDEN_SAYS.nothingWould(near.pen.name), true))
+      }
     }
   }
   const worth = (SCENERY_DOES.worth as readonly string[]).includes(kind) ? (kind as Worth) : null

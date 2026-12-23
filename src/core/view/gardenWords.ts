@@ -29,7 +29,7 @@ export const GARDEN_SAYS = {
   hides: (names: string): string => `Hides the works from the guests at ${names}.`,
   hidesSome: (names: string): string => `The guests at ${names} see less of the works. Go on.`,
   tooLow: 'Too low for this. A painted wall or trees would do.',
-  hidesNothing: 'Hides nothing here.',
+  nothingWould: (name: string): string => `Nothing will hide the works from ${name}’s rail. Its pen has to move.`,
   seen: (names: string): string => `People see it on the way to ${names}.`,
   seenAlready: (what: string): string => `This walk has ${what} already.`,
   unseen: 'No walk goes by here.',
