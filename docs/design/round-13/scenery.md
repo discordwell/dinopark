@@ -1,6 +1,6 @@
 # Scenery with a use
 
-Behind `?day=run` (`home/scenery`, 2026-12-23; rulings R299 to R301; what it builds is section 3 of
+Behind `?day=run` and on its island (`home/scenery`, 2026-12-23; rulings R299 to R301; what it builds is section 3 of
 [11](../11-something-to-build.md)). The owner: "I would like options to customize and build", and "If they want to paint
 their pen, even if they want to paint their dinosaurs".
 
@@ -51,6 +51,10 @@ number changes or is shown.
 **What the zoo dresses itself with** (beds, flags, parasols along the paths) stays as the plain start, and steps aside where the
 player has put something of his. Nothing else moves for it.
 
+**On the island** every area of the player's with an animal in it has the same tab, hand, pieces and words: the garden goes where
+the zoo goes. What he laid in the suburb stays there with the pens. `?areas=1&seed=5&days=4` opens on it; Sorrel's guests at the
+landing see a lane there, and two hedges on the gold ground give the star back.
+
 ## 2. The rules
 
 `src/core/frontback`: `pieces.ts` (spots, where a piece may stand, what of it is solid, the joins), `hides.ts` (what stands
@@ -97,4 +101,4 @@ their light and shade in four greens.
 ## 5. Not here yet
 
 - What each piece is at night (11 section 6).
-- The island's areas take the act and draw the pieces, but have no Garden tab of their own.
+- The scripted players of the island lay no garden, so what one is worth there is not measured. The rules are the zoo's own.
