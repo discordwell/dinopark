@@ -12,7 +12,7 @@ import { reading } from '../frontback/hand.ts'
 import { towersToward } from '../frontback/lineWay.ts'
 import { H, W, cellOf, isPath, penById, xOf, yOf, type FbLine, type FbPark, type LinePost } from '../frontback/park.ts'
 import { statueOf } from '../frontback/pieces.ts'
-import { BROUGHT_TO, LINE_HAND, LINE_REFUSED, MARK_SAYS, RIDE_SAYS, HERD_CALLED, SIGHT_CALLED, STATUE_CALLED, WORKS_CALLED } from './lineWords.ts'
+import { BROUGHT_TO, LINE_CARD, LINE_HAND, LINE_REFUSED, MARK_SAYS, RIDE_SAYS, HERD_CALLED, SIGHT_CALLED, STATUE_CALLED, WORKS_CALLED } from './lineWords.ts'
 import { namesOf } from './runWords.ts'
 
 /** What the player holds of a line he is drawing: the posts he has clicked, and what the next click puts down on open ground. */
@@ -33,6 +33,8 @@ export interface Aim {
   readonly fault: Refusal | null
   /** What the fault is about: the post in hand is a station. */
   readonly station: boolean
+  /** A tower was in hand, over a path: a station there is what the click would mean. */
+  readonly onPath?: true
 }
 
 /** Squares off the pointer a tower may stand and still be the one pointed at. */
@@ -70,9 +72,9 @@ export function aimAt(park: FbPark, hold: Hold, at: { readonly x: number; readon
     return { add: way ?? [], closes: 'ring', fault: way ? null : { code: 'span', cell: under }, station: true }
   }
   if (!last || next === 'station' || isPath(park.kind[under]!)) {
-    const s = stationNear(park, at, own, posts)
-    if (!s) return { add: [], closes: null, fault: { code: 'occupied', cell: under }, station: true }
-    if (!last || s.fault) return { add: [s.post], closes: null, fault: s.fault, station: true }
+    const s = stationNear(park, at, own, posts), tower = last !== undefined && next !== 'station' ? ({ onPath: true } as const) : {}
+    if (!s) return { add: [], closes: null, fault: { code: 'occupied', cell: under }, station: true, ...tower }
+    if (!last || s.fault) return { add: [s.post], closes: null, fault: s.fault, station: true, ...tower }
     const way = towersToward(park, last, s.post, next === 'high', own, posts)
     return { add: [...(way ?? []), s.post], closes: 'station', fault: way ? null : { code: 'span', cell: under }, station: true }
   }
@@ -128,19 +130,23 @@ export function sightName(park: FbPark, { thing }: Pick<SightMark, 'thing'>): st
   return STATUE_CALLED((piece && statueOf(park, piece)?.name) ?? '')
 }
 
+/** Whom a ride of this Thrill is for (tasteOf): said while it is drawn, not after it is paid (zoo-3 raised every tower and had fewer guests for it). */
+export const crowdOf = (thrill: number): string => (thrill <= 3.6 ? LINE_CARD.families : thrill >= 5.4 ? LINE_CARD.bold : LINE_CARD.between)
+
 export interface HandRow { readonly icon: 'view' | 'eye' | 'money' | null; readonly text: string; readonly bad: boolean }
 /** The lines under the hand: the price, what this click would show, what it would spoil; or why it cannot be. */
 export function lineSays(park: FbPark, hold: Hold, aim: Aim, reading: LineReading | null, before: LineReading | null, does: LineDoes): HandRow[] {
   const row = (icon: HandRow['icon'], text: string, bad = false): HandRow => ({ icon, text, bad })
   if (aim.fault) {
     const { code } = aim.fault
-    return [row(null, aim.station && code === 'occupied' ? 'No room for a station here.' : LINE_REFUSED[code] ?? '', true)]
+    return [row(null, aim.onPath ? LINE_HAND.onPath : aim.station && code === 'occupied' ? 'No room for a station here.' : LINE_REFUSED[code] ?? '', true)]
   }
   const posts = [...hold.posts, ...aim.add], priceM = drawnPriceM(park, posts, aim.closes === 'ring', hold.of)
   const out: HandRow[] = []
   if (aim.closes === 'ring') out.push(row(null, LINE_HAND.ring))
   if (aim.closes && reading) out.push(row('money', priceM <= park.cashM + 1e-9 ? LINE_HAND.inAll(priceM, does.guests) : LINE_HAND.short(priceM, park.cashM), false))
   else out.push(row('money', LINE_HAND.soFar(priceM)))
+  if (aim.closes && reading) out.push(row(null, `${LINE_CARD.thrill} ${reading.thrill.toFixed(1)}. ${crowdOf(reading.thrill)}`), row(null, hold.of ? LINE_HAND.builds : LINE_HAND.whole))
   if (does.loses.length) out.push(row('eye', LINE_HAND.loses(namesOf(does.loses)), true))
   const wayM = aim.add.reduce((n, p) => n + doorPathM(park, p), 0)
   if (wayM >= 0.25) out.push(row(null, LINE_HAND.path(wayM)))

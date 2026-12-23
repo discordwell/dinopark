@@ -139,6 +139,29 @@ it('says what an escape cost as the control screen counted it', () => {
   expect(BACK_HOME({ ...home, billM: 2.9 }, () => '')).toContain('$2.9M')
 })
 
+// zoo-3, step 687: Clover was named, "only wire holds it", and wired; Juniper came.
+it('says who will be the next once the fence it speaks of is bought', () => {
+  let told = 0
+  for (const seed of [1, 2, 3, 4, 5, 6]) for (const days of [4, 6]) {
+    const { run } = playRunning(seed, 'follower', { days }), t = threatView(run, RUN_ESCAPE.restSeconds), next = / it would be (.+)’s turn/.exec(t?.says ?? '')?.[1]
+    if (!next || t!.pen === null) continue
+    run.park = { ...run.park, cashM: 50 }
+    run.flowM = 0
+    expect(enter(run, { tick: run.tick, kind: 'act', action: { type: 'fence', id: t!.pen, fence: 'electric' } })).toBe(true)
+    expect(run.park.pens.find((p) => p.id === threatView(run, RUN_ESCAPE.restSeconds)!.pen)!.name).toBe(next)
+    told++
+  }
+  expect(told).toBeGreaterThan(1)
+}, 120_000)
+
+// zoo-3: an electric fence for a pen that lay broken took its mending from $1.4M to $2.0M.
+it('asks no more for a mend because of a fence bought since', () => {
+  const { run } = playRunning(2, 'optimiser', { days: 5 }), pen = run.park.pens.find((p) => p.fence === 'wire')!
+  const broken = { ...run.park, broken: [pen.id], cashM: 50 }, wired = act(broken, { type: 'fence', id: pen.id, fence: 'electric' })
+  const priceOf = (p: typeof broken): number => { const out = act(p, { type: 'mend', id: pen.id }); return out.ok ? out.priceM : NaN }
+  expect(wired.ok && priceOf({ ...wired.park, broken: [pen.id], cashM: 50 })).toBeCloseTo(priceOf(broken), 9)
+}, 60_000)
+
 describe('the small escapes', () => {
   // play-run-2 and play-run-3: THREAT had named Basil, Juniper or Fennel; Bramble and Moss got out.
   it('are of the animal THREAT named the tick before', () => {

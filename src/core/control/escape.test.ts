@@ -57,6 +57,30 @@ describe('a small escape', () => {
     expect(back).toBe(0)
   })
 
+  // zoo-2, steps 1236 to 1246: the lab's car stood by Karen, asleep, at a dart's reach, till she woke.
+  it("has the men who are sent to an animal asleep walk up to it and rope it", () => {
+    let slept = 0, roped = 0
+    for (const { park, c } of each(['hunter'], PARKS, [1, 2, 3])) {
+      const e = startEscape(park, c), men = e.units.find((u) => u.kind === 'team')
+      if (!men) continue
+      // The keepers are kept at home, so that nobody else fetches it.
+      for (const u of e.units) if (u !== men) u.grounded = true
+      while (!e.over && e.tick < 1800) {
+        const b = e.beasts[0]!
+        if (e.tick % 20 === 0 && b.fate === null) giveOrder(e, { kind: 'send', unit: men.id, aim: { beast: b.id } })
+        if (b.mood === 'asleep' && b.fate === null) { slept++; break }
+        stepEscape(e)
+      }
+      const b = e.beasts[0]!
+      if (b.mood !== 'asleep' || men.grounded) continue
+      const wakes = b.wakesAt
+      while (!e.over && e.tick < wakes && b.fate === null) stepEscape(e)
+      if (b.fate === 'carried') roped++
+    }
+    expect(slept).toBeGreaterThan(3)
+    expect(roped / slept).toBeGreaterThan(0.8)
+  }, 60_000)
+
   it('is over by itself when nobody touches anything, and never runs past its time', () => {
     for (const r of played('idle', ORDER, PARKS, [5])) expect(r.seconds).toBeLessThanOrEqual(LASTS.most + 2)
   })

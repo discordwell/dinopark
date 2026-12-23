@@ -457,15 +457,16 @@ interface Upgrade {
   readonly shares: string | null
 }
 const towersOf = new WeakMap<FbPark, Map<number, Upgrade>>()
+/** `lit`: the zoo's, whose ground lights up for a tower with an animal in hand; the island's does not. */
 /** What a pen's platform could be made into and what that brings, worked out once for each park: the card asks at every frame. */
-function towerOf(park: FbPark, pen: number): Upgrade {
+function towerOf(park: FbPark, pen: number, lit: boolean): Upgrade {
   let known = towersOf.get(park)
   if (!known) towersOf.set(park, (known = new Map()))
   let out = known.get(pen)
   if (!out) {
     const rich = { ...park, cashM: 1e6 }, card = towerCard(rich, pen), built = card.offer ? act(rich, { type: 'tower', id: pen }) : null
     // A plain platform speaks of a tower only where some ground would make it one now, and says which.
-    const tower = card.offer || penById(park, pen)?.tower ? card : { ...card, sees: towerNext(rich, pen) }
+    const tower = !lit || card.offer || penById(park, pen)?.tower ? card : { ...card, sees: towerNext(rich, pen) }
     known.set(pen, (out = { tower, brings: built?.ok ? Math.round(drawsOf(built.park) - drawsOf(park)) : 0, shares: built?.ok ? towerCard(built.park, pen).sharedWith : null }))
   }
   return out
@@ -483,7 +484,7 @@ export function animalView(run: Run, pen: number, doing: { readonly what: Doing;
   // Of a pen that lacks something they say so; else what they see it do.
   const lines = doing?.there && says.held.icon !== 'eye' ? RAIL_SAYS[doing.what] : []
   const quote = first ? (lines.length ? lines[first.id % lines.length]!(p.name) : guestSays(run, first).text) : null
-  const { tower, brings, shares } = towerOf(run.park, pen)
+  const { tower, brings, shares } = towerOf(run.park, pen, run.offers === null)
   const fenceM = FB_FENCE.electric.priceM - FB_FENCE[p.fence].priceM
   return {
     pen, name: p.name, species: p.species, coat: p.coat ?? null, look: p.look ?? null, does: doing ? (doing.there ? null : GOING_SAYS[doing.what]) ?? DOING_SAYS[doing.what] : '', stars: sign?.stars ?? 0,

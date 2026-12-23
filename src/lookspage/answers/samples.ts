@@ -4,7 +4,7 @@ import { getAsset } from '../../assets/registry.ts'
 import { lookStock, worldLights, coatInk, setCoat, penDisplay, shadowPass, type Coat } from '../../assets/looks/brochure/index.ts'
 import { parties, stationery, seal, guestsMark, dater } from '../../assets/looks/brochure/ui/letters.ts'
 import { NIGHT_PRINT as P } from '../../core/data/look.ts'
-import { LETTER_NOTE } from '../../core/view/fbWords.ts'
+import { TOWER_WORDS } from '../../core/view/runWords.ts'
 import { applyIso, createIsoCamera, stepFor } from '../../gfx/rigs/iso.ts'
 import type { NightPrint } from '../../game/scene/print.ts'
 import type { Model } from './views.ts'
@@ -120,7 +120,7 @@ export async function sampleLetters() {
       ctx.fillText('1,280', x + 70, y + 142)
       if (tall) {
         ctx.font = 'bold 13px Arial, sans-serif'
-        const note = LETTER_NOTE[party] ?? 'Count both gates at closing time. Include guests still on the viewing platforms.'
+        const note = party === 'investors' ? TOWER_WORDS.note('a gallimimus', 'grazer') : 'Count both gates at closing time. Include guests still on the viewing platforms.'
         const lines: string[] = []
         let line = ''
         for (const word of note.split(' ')) {

@@ -46,6 +46,8 @@ export interface Advisor {
   react(text: string, seconds: number, delay?: number, face?: Face): void
   /** A reaction is up, or its beat before it: the instruction is not seen. */
   reacting(): boolean
+  /** Its words, or null. */
+  reaction(): string | null
   /** Puts the reaction away, so the instruction (or silence) shows at once. */
   hush(): void
   /** Moves the reactions' clocks on. */
@@ -116,6 +118,7 @@ export function createAdvisor(overlay: HTMLElement): Advisor {
       show()
     },
     reacting: () => reaction !== null && time < reaction.until,
+    reaction: () => (reaction !== null && time < reaction.until ? reaction.text : null),
     hush() {
       reaction = null
       show()

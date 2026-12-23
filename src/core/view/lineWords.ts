@@ -49,6 +49,11 @@ export const LINE_HAND = {
   path: (m: number): string => `${sum(m)} of it is a path to its stairs`,
   loses: (names: string): string => `It takes what hides the works from ${names}`,
   back: 'Right click takes the last one back.',
+  /** Where a tower is in hand over a path: what would stand there is a station, and it has no room (zoo-3: "No room for a station here", placing a tower). */
+  onPath: 'No tower stands on a path, and a last station has no room here. The lit squares take a tower.',
+  /** What the click that ends a new line does, and that ends what is added to a standing one: the first is still only drawn. */
+  whole: 'Then it is whole, still only drawn. You build it on its card.',
+  builds: 'This click builds it.',
   moves: (m: number): string => (m > 0 ? `${sum(m)} to set it here` : m < 0 ? `${sum(-m)} back` : 'It costs nothing here'),
   more: (n: number): string => `with ${n} more ${n === 1 ? 'tower' : 'towers'}`,
   hides: (names: string): string => `Trees or roofs hide ${names}`,
@@ -121,7 +126,11 @@ export const LINE_CARD = {
   brings: (n: number): string => `${n} guests a day come for it`,
   carries: (n: number, whom: string): string => (whom ? `It took ${n} on their way to ${whom} yesterday` : `It took ${n} home yesterday`),
   families: 'Families love it. Too tame for the bold.', bold: 'The bold love it. Too much for families.', between: 'Too much for families, too tame for the bold.',
-  theme: (tag: string): string => `Name it for the ${tag}`,
+  /** What the theme does, before it is pressed and after: "Name it for the large ones" had been pressed by three players, and none saw a change. */
+  theme: (name: string | null, tag: string, more: number): string => `${name === null ? `Theme it: the ${tag}` : `Call it ${name}`}${more > 0 ? `, +${more} guests a day` : ''}`,
+  themed: (tag: string, more: number): string => `Themed: the ${tag} ✓${more > 0 ? ` +${more} guests a day` : ''}`,
+  /** Under a name that takes no more letters. */
+  full: 'That is all the board has room for.',
   down: 'Take it down', low: 'Low', high: 'High', onward: 'Go on from here',
 } as const
 

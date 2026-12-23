@@ -28,7 +28,8 @@ const CSS = `
 .run-hand svg{width:19px;height:19px;flex:none}
 .run-tip{position:absolute;left:0;top:0;max-width:230px;background:#123849;color:#fff8e0;border-radius:9px;padding:6px 10px;font:600 13px/1.3 system-ui,sans-serif;box-shadow:2px 3px 0 #03263355;pointer-events:none}
 .run-tip[hidden]{display:none}
-.run-flash{position:absolute;left:0;top:0;width:26px;height:26px;margin:-13px;animation:run-flash .26s ease-out both}
+/* A guest's camera: small, white and over their heads. Large and edged with gold it was taken for something in the grass to be clicked (zoo-2, five times). */
+.run-flash{position:absolute;left:0;top:0;width:16px;height:16px;margin:-22px -8px 0;animation:run-flash .26s ease-out both}
 @keyframes run-flash{from{scale:.3;opacity:1}35%{scale:1.15;opacity:1}to{scale:.8;opacity:0}}
 `
 
@@ -54,7 +55,7 @@ const PICTURE: Readonly<Record<Exclude<SaysIcon, null>, string>> = {
 export const picture = (icon: SaysIcon): string => (icon === null ? '' : `<svg viewBox="0 0 30 30" aria-hidden="true">${PICTURE[icon]}</svg>`)
 
 const COIN = '<svg viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="12" fill="#ffca28" stroke="#123849" stroke-width="2.400"/><path d="M18.500 10.500c-1-1.600-7-2-7 1.200 0 3.600 7.400 2 7.400 5.800 0 3.400-6.600 3-7.800 1M15 7v16" fill="none" stroke="#123849" stroke-width="2.200" stroke-linecap="round"/></svg>'
-const FLASH = '<svg viewBox="-13 -13 26 26" aria-hidden="true"><path d="M0-12L2.500-2.500L12 0L2.500 2.500L0 12L-2.500 2.500L-12 0L-2.500-2.500Z" fill="#fff" stroke="#ffe9a8" stroke-width="1.500"/></svg>'
+const FLASH = '<svg viewBox="-13 -13 26 26" aria-hidden="true"><path d="M0-12L2.500-2.500L12 0L2.500 2.500L0 12L-2.500 2.500L-12 0L-2.500-2.500Z" fill="#fff" stroke="#bfe4ff" stroke-width="1"/></svg>'
 
 const THOUGHT_ICON: Readonly<Partial<Record<Thought, Exclude<SaysIcon, null>>>> = { lovely: 'heart', pretty: 'flower', hungry: 'bowl', works: 'eye', same: 'same', far: 'far', full: 'full', shut: 'shut', scared: 'out', rode: 'ride', tame: 'tame', wild: 'wild', dear: 'dear' }
 const bubble = (t: Thought): string => {
@@ -97,8 +98,8 @@ export interface Overheads {
   /** Somebody takes a picture (world metres). */
   flash(x: number, z: number): void
   say(line: { readonly icon: SaysIcon; readonly text: string } | null): void
-  /** `seconds` of the page; `at` where a party stands, `said` where the line stands (world metres), or null. */
-  frame(seconds: number, at: (id: number) => { x: number; z: number } | null, said: { x: number; z: number; y?: number } | null, covered: (x: number, y: number) => boolean): void
+  /** `seconds` of the page; `at` where a party stands, `said` where the line stands (world metres), or null; `names`: the animals' boards on the page, which no thought lies over. */
+  frame(seconds: number, at: (id: number) => { x: number; z: number } | null, said: { x: number; z: number; y?: number } | null, covered: (x: number, y: number) => boolean, names?: readonly { readonly left: number; readonly top: number; readonly width: number; readonly height: number }[]): void
   dispose(): void
 }
 
@@ -195,14 +196,17 @@ export function createOverheads(overlay: HTMLElement, toScreen: (x: number, z: n
       saidEl.hidden = next === null
       saidEl.innerHTML = next ? `${picture(next.icon)}<span>${esc(next.text)}</span>` : ''
     },
-    frame(seconds, at, said, covered) {
+    frame(seconds, at, said, covered, names = []) {
       for (let i = thoughts.length - 1; i >= 0; i--) {
         const t = thoughts[i]!
         t.left -= seconds
         const now = at(t.id)
         if (now) { t.x = now.x; t.z = now.z }
         if (t.left <= 0) { t.el.remove(); thoughts.splice(i, 1); continue }
-        const p = toScreen(t.x, t.z, 3)
+        const head = toScreen(t.x, t.z, 3)
+        // Under an animal's name rather than over it (zoo-1, zoo-2: on a busy day no name could be read).
+        const board = head && names.find((b) => head.x + BUBBLE.half > b.left && head.x - BUBBLE.half < b.left + b.width && head.y > b.top && head.y - BUBBLE.height < b.top + b.height)
+        const p = head && board ? { x: head.x, y: board.top + board.height + BUBBLE.height + 2 } : head
         t.at = p && !covered(p.x, p.y - 20) ? p : null
         place(t.el, t.at, 0)
       }
