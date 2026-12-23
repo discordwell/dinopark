@@ -6,7 +6,7 @@
  */
 import {
   Color, DoubleSide, Group, HemisphereLight, LinearFilter, Mesh, OrthographicCamera as OrthoLens, PlaneGeometry, Scene, ShaderMaterial, Vector3, WebGLRenderTarget,
-  type Light, type OrthographicCamera,
+  type Light, type Object3D, type OrthographicCamera,
 } from 'three'
 import { lookStock, shadowPass } from '../../assets/looks/brochure/index.ts'
 import { areaPiece } from '../../assets/looks/brochure/areas/hearts.ts'
@@ -87,6 +87,8 @@ export interface AreasScene {
   readonly over3d: Group
   /** An animal goes by road from one area to another, in a crate with its name on it. */
   send(from: HeartId, to: HeartId, name: string): void
+  /** Checks only: what each part of the frame is, by drawing it once more without it. */
+  parts(): readonly { readonly part: string; readonly calls: number; readonly triangles: number }[]
   /** Draw calls and triangles of the last frame, and what the pictures hold, for the account. */
   cost(): { readonly calls: number; readonly triangles: number; readonly pictures: number; readonly pictureMB: number }
   dispose(): void
@@ -371,6 +373,24 @@ export function createAreasScene(stage: Stage): AreasScene {
     toScreen: (x, z, y = 0) => isoScreenAt(camera, innerWidth, innerHeight, x - base.x, z - base.z, y),
     groundAt(px, py) { const g = isoGroundAt(camera, innerWidth, innerHeight, px, py); return g && { x: g.x + base.x, z: g.z + base.z } },
     stageOf: (id) => stages.get(id),
+    parts() {
+      const drawn = (): { calls: number; triangles: number } => { stage.render(); return { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles } }
+      const st = stages.get(shownNow ?? 'landing')!, of = new Map<string, Object3D[]>()
+      const take = (name: string, o: Object3D): void => void of.set(name, [...(of.get(name) ?? []), o])
+      for (const o of st.root.children) take(o.name || 'the rest of the area', o)
+      for (const o of island.children) take(o.name || (o === plane.root || jeeps.some((j) => j.root === o) || vans.some((v) => v.asset === o) ? 'plane, jeeps, crates' : [...pictures.values()].some((p) => p.mesh === o) ? 'the other areas, as pictures' : 'the island: its ground, woods and shore'), o)
+      take('the island: its ground, woods and shore', made!.shade.mesh)
+      const all = drawn()
+      const rows = [...of].map(([part, objects]) => {
+        const seen = objects.filter((o) => o.visible)
+        for (const o of seen) o.visible = false
+        const less = drawn()
+        for (const o of seen) o.visible = true
+        return { part, calls: all.calls - less.calls, triangles: all.triangles - less.triangles }
+      })
+      drawn()
+      return rows
+    },
     cost: () => ({ ...last, pictures: pictures.size, pictureMB: [...pictures.values()].reduce((n, p) => n + (p.target.width * p.target.height * 4) / 1048576, 0) }),
     dispose() {
       for (const s of stages.values()) s.dispose()

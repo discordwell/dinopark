@@ -72,6 +72,8 @@ export interface AreaStage {
 export function createAreaStage(heart: AreaReading['area']['id']): AreaStage {
   const root = new Group()
   const stillRoot = new Group(), flowerRoot = new Group(), movingRoot = new Group(), heldRoot = new Group(), pieceRoot = new Group()
+  // Named for the account of a frame (areasScene.ts parts).
+  stillRoot.name = 'what stands'; flowerRoot.name = 'flowers and stones'; movingRoot.name = 'what moves'; pieceRoot.name = 'the heart and resorts'
   stillRoot.add(pieceRoot)
   root.add(stillRoot, flowerRoot, movingRoot, heldRoot)
   const layer = createEntityLayer(stillRoot, { shareStill: true, instanced: PLAN_INSTANCED, patchMetres: PLAN_LOOK.patchMetres })
@@ -135,6 +137,7 @@ export function createAreaStage(heart: AreaReading['area']['id']): AreaStage {
     old?.mesh.removeFromParent()
     old?.dispose()
     const p = shadowPass([of])
+    p.mesh.name = 'shadows'
     root.add(p.mesh)
     return p
   }

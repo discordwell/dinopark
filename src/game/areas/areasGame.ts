@@ -95,6 +95,7 @@ export interface AreasHooks {
   /** Checks only: stands the view, with no glide. */
   look(v: IslandView): void
   cost(): ReturnType<ReturnType<typeof createAreasScene>['cost']>
+  parts(): ReturnType<ReturnType<typeof createAreasScene>['parts']>
   dispose(): void
 }
 
@@ -1208,6 +1209,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     enter,
     look(v) { opened = true; glide = null; view = v },
     cost: () => scene.cost(),
+    parts: () => scene.parts(),
     dispose() {
       cancelAnimationFrame(raf)
       over = true

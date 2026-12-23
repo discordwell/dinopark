@@ -1,0 +1,67 @@
+// What a frame of the island costs, and what in it is dearest. On a machine with a browser:
+//   node tools/areas/cost.ts 'seed=2&days=22' 'whole' 'landing' 'stables:120' ...      (views as shots.ts takes them)
+// It makes a build of its own with every function's name kept, runs the island at noon, and prints for each view: the draw
+// calls and triangles of each part of the frame (the frame drawn once more without it), the page's own milliseconds a
+// frame with nothing drawn (a graphics card's work is not in them), and the functions those milliseconds are spent in.
+import { keepPointerInPage } from '../proof/pagePointer.ts'
+import { spawn, spawnSync } from 'node:child_process'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { chromium } from 'playwright'
+import { AREAS } from '../../src/core/data/areas.ts'
+
+const [query = 'seed=2&days=22', ...asked] = process.argv.slice(2), views = asked.length ? asked : ['whole', ...AREAS.filter((a) => a.priceM !== null).map((a) => a.id)]
+const dist = mkdtempSync(join(tmpdir(), 'cost-'))
+const built = spawnSync('pnpm', ['exec', 'vite', 'build', '--minify', 'false', '--outDir', dist, '--emptyOutDir'], { stdio: ['ignore', 'ignore', 'inherit'] })
+if (built.status !== 0) throw new Error('the build failed')
+const port = 5200 + Math.floor(process.pid % 700)
+const server = spawn('pnpm', ['exec', 'vite', 'preview', '--outDir', dist, '--host', '127.0.0.1', '--port', String(port), '--strictPort', '--bypass-lock'], { stdio: 'ignore' })
+await new Promise((r) => setTimeout(r, 2500))
+const browser = await chromium.launch({ channel: process.env.HAND_CHANNEL || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] })
+type Page = Window & { __areas: import('../../src/game/areas/areasGame.ts').AreasHooks; __blind?: boolean }
+try {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
+  await page.addInitScript(keepPointerInPage)
+  // While the page is blind the calls that draw do nothing: what is left is the page's own work.
+  await page.addInitScript(() => {
+    const w = window as unknown as Page
+    for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced'] as const) {
+      const was = WebGL2RenderingContext.prototype[k] as (...a: unknown[]) => void
+      ;(WebGL2RenderingContext.prototype as unknown as Record<string, unknown>)[k] = function (this: WebGL2RenderingContext, ...a: unknown[]) { if (!w.__blind) was.apply(this, a) }
+    }
+  })
+  page.setDefaultTimeout(600_000)
+  page.on('pageerror', (e) => console.log(`PAGE ERROR ${e.message}`))
+  await page.goto(`http://127.0.0.1:${port}/?areas=1&headless=1&${query}`)
+  await page.waitForFunction(() => '__areas' in window)
+  // To noon, when most people are on their feet.
+  await page.evaluate(() => { const w = window as unknown as Page; w.__blind = true; for (let i = 0; i < 400 && !w.__areas.control(); i++) w.__areas.step(0.1); if (w.__areas.run().escape) w.__areas.answer(); w.__blind = false })
+  const cdp = await page.context().newCDPSession(page)
+  await cdp.send('Profiler.enable')
+  await cdp.send('Profiler.setSamplingInterval', { interval: 200 })
+  for (const v of views) {
+    const [name, half, at] = v.split(':') as [string, string?, string?]
+    const a = AREAS.find((x) => x.id === name), [px, pz] = at ? at.split(',').map(Number) as [number, number] : [360, 240]
+    const seen = await page.evaluate(({ a, half, px, pz }) => {
+      const g = (window as unknown as Page).__areas
+      if (a) { g.enter(a.id); g.look({ x: a.x + px, z: a.z + pz, half: half ?? 300 }) } else g.look({ x: 1450, z: 900, half: half ?? 1050 })
+      for (let i = 0; i < 8; i++) g.step(0.1)
+      return { cost: g.cost(), parts: g.parts(), people: [...g.run().walks.values()].reduce((n, w) => n + w.run.parties.reduce((k, p) => k + p.size, 0), 0) }
+    }, { a: a ? { id: a.id, x: a.x, z: a.z } : null, half: half ? Number(half) : null, px, pz })
+    console.log(`\n## ${v}: ${seen.cost.calls} draw calls, ${seen.cost.triangles.toLocaleString('en')} triangles, ${seen.cost.pictures} pictures of ${seen.cost.pictureMB.toFixed(0)} MB, ${seen.people} guests on their feet`)
+    for (const p of [...seen.parts].sort((x, y) => y.triangles - x.triangles)) console.log(`- ${p.part}: ${p.calls} calls, ${p.triangles.toLocaleString('en')} triangles`)
+    const FRAMES = 90
+    await cdp.send('Profiler.start')
+    const ms = await page.evaluate((n) => { const w = window as unknown as Page; w.__blind = true; const t = performance.now(); for (let i = 0; i < n && !w.__areas.control(); i++) w.__areas.step(1 / 60); w.__blind = false; return (performance.now() - t) / n }, FRAMES)
+    const { profile } = await cdp.send('Profiler.stop')
+    const total = profile.timeDeltas!.reduce((n, d) => n + d, 0), self = new Map<string, number>(), nodes = new Map(profile.nodes.map((n) => [n.id, n]))
+    profile.samples!.forEach((id, i) => { const { callFrame: c } = nodes.get(id)!, key = `${c.functionName || '(a function with no name)'} ${c.url.split('/').pop()}:${c.lineNumber + 1}`; self.set(key, (self.get(key) ?? 0) + profile.timeDeltas![i]!) })
+    console.log(`the page's own work: ${ms.toFixed(1)} ms a frame; of it`)
+    for (const [f, d] of [...self].sort((x, y) => y[1] - x[1]).slice(0, 14)) console.log(`  ${((d / total) * ms).toFixed(2)} ms ${f}`)
+  }
+} finally {
+  await browser.close()
+  server.kill()
+  rmSync(dist, { recursive: true, force: true })
+}
