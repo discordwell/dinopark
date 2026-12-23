@@ -211,6 +211,7 @@ describe('a coat of two', () => {
     expect(givesOf({ genes: { size: ['big', null], coat: ['moss', null] }, coat: 'ash' })).toEqual({ size: ['big', null], coat: ['ash', 'ash'] })
     expect(givesOf({ genes: { coat: ['moss', null] }, coat: 'moss+' })).toEqual({ coat: ['moss', null] })
     expect(givesOf({})).toEqual({})
+    expect(givesOf({ genes: { coat: ['moss', null] } })).toEqual({ coat: ['moss', null] })
   })
 
   it('makes a second of a kind draw as a first, once', () => {
