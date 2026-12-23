@@ -61,6 +61,7 @@ import { createLife } from '../running/life.ts'
 import { createOverheads } from '../running/overheads.ts'
 import { createPeople } from '../running/people.ts'
 import { createVoice } from '../running/voice.ts'
+import { words } from '../front/words.ts'
 import { mountCorner } from '../sound/corner.ts'
 import { isStopped } from '../front/stopped.ts'
 import { hasNowBeen } from '../front/settings.ts'
@@ -243,7 +244,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   let staying: number | null = null
 
   const aspect = (): number => innerWidth / Math.max(1, innerHeight)
-  const wholeIsle = (): IslandView => scene.whole(aspect(), ASKS_SHARE)
+  const wholeIsle = (): IslandView => scene.whole(aspect(), ASKS_SHARE * words())
   let view = wholeIsle()
   let glide: { from: IslandView; to: IslandView; t: number; seconds: number } | null = null
   const glideTo = (to: IslandView, seconds = GLIDE): void => { glide = { from: view, to, t: 0, seconds } }
@@ -478,7 +479,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const owned = areaOf(r.isle, id)
     staying = null
     looking = !owned && OURS.includes(id as HeartId) ? id as HeartId : null
-    if (owned) { setActive(id as HeartId); glideTo(scene.over(id, aspect(), PALETTE_SHARE)) } else glideTo({ ...scene.over(id, aspect(), 0), half: scene.over(id, aspect(), 0).half * 1.7 })
+    if (owned) { setActive(id as HeartId); glideTo(scene.over(id, aspect(), PALETTE_SHARE * words())) } else glideTo({ ...scene.over(id, aspect(), 0), half: scene.over(id, aspect(), 0).half * 1.7 })
     inspect = asked = null
     sound('ui.pick', 0.6)
   }
@@ -569,7 +570,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       const h = id as HeartId
       setActive(h)
       wishSaid.set(h, r.isle.wishes[h] ?? 0)
-      glideTo(scene.over(id, aspect(), PALETTE_SHARE), 1.6)
+      glideTo(scene.over(id, aspect(), PALETTE_SHARE * words()), 1.6)
       sayWish(h)
       if (HEARTS.every((x) => areaOf(r.isle, x))) once('wild', null, SAY.wild, 11)
     },
@@ -679,7 +680,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     clear(cells, edge) {
       // The middle of these cells brought to the middle of what the panels leave of the window.
       const s = areaSpec(active), at = cells.map(mid), x = s.x + at.reduce((n, p) => n + p.x, 0) / at.length, z = s.z + at.reduce((n, p) => n + p.z, 0) / at.length
-      const to = scene.groundAt((edge + innerWidth * (1 - ASKS_SHARE)) / 2, innerHeight * 0.54)
+      const to = scene.groundAt((edge + innerWidth * (1 - ASKS_SHARE * words())) / 2, innerHeight * 0.54)
       if (to) glideTo({ x: view.x + x - to.x, z: view.z + z - to.z, half: view.half }, 0.7)
     },
     opened() { tool = null; inspect = asked = null; garden.hand.putDown(); tab = 'rides' },
@@ -1383,7 +1384,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (!opened) {
       opened = true
       scene.look(view)
-      if (fresh_ || night) glide = { from: view, to: scene.over('landing', aspect(), PALETTE_SHARE), t: -0.9, seconds: 2.4 }
+      if (fresh_ || night) glide = { from: view, to: scene.over('landing', aspect(), PALETTE_SHARE * words()), t: -0.9, seconds: 2.4 }
     }
     // The first letter comes when it has been said where we are, and not over the ground while a crate is being set down.
     if (fresh_ && !greeted && clock > readFor(SAY.landed) + 1 && (!tool || clock > GREETS)) { greeted = true; letterUp() }

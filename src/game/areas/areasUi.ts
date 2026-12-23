@@ -168,7 +168,8 @@ const CSS = `
 .ar .say .t{background:var(--stock);border:2px solid var(--ink);border-radius:14px;padding:8px 14px;font-weight:600;font-size:15px;box-shadow:2px 3px 0 #0326334d;margin-bottom:5px;text-wrap:balance;max-width:440px}
 .ar .say .t.long{max-width:600px;font-size:14px}
 .ar .say .t b{display:block;font:700 13px Georgia,serif;color:#136372}
-.ar .wish{right:8px;width:206px;box-sizing:border-box;padding:7px 9px;display:flex;flex-direction:column;gap:7px}
+.ar .wish{right:8px;width:206px;box-sizing:border-box;padding:7px 9px;display:flex;flex-direction:column;gap:7px;overflow-y:auto;scrollbar-width:thin}
+.ar .wish>*{flex-shrink:0}
 .ar .wish .w{display:flex;gap:7px;align-items:center;font-size:13px;line-height:1.25}
 .ar .wish .w .ic{width:28px;height:28px;flex:none}
 .ar .wish .w>span{flex:1}
@@ -224,6 +225,12 @@ const CSS = `
 .ar .acct table{border-collapse:collapse;width:100%}.ar .acct td{padding:1px 2px}.ar .acct td.n{text-align:right}
 .ar .acct small{display:block;font-size:11.5px;line-height:1.25}
 .ar .acct tr.sum td{border-top:1.5px solid var(--ink);font-weight:800}
+/* In a small window, or with large words: what stands at the left keeps clear of the strip of days, and the signs over the island of each other. */
+@container page (max-width:1100px){
+  .ar .home{flex-wrap:wrap;max-width:178px;gap:0 6px}
+  .ar .tools{top:120px;max-height:calc(100% - 212px)}
+  .ar .area{scale:.82;transform-origin:50% 100%}.ar .area.sale{transform-origin:50% 0}
+}
 `
 
 const ISLAND = `<svg viewBox="0 0 32 32"><path d="M2 20Q5 11 14 9T29 14Q32 21 22 25T4 25Z" fill="#a5de5d" stroke="#123849" stroke-width="2"/><path d="M9 17l5 3 6-4 5 2" fill="none" stroke="#fff5d5" stroke-width="2.4"/><circle cx="20" cy="13" r="2.6" fill="#ed4034"/></svg>`
@@ -429,6 +436,8 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     hidden(wish, shown.length + lost.length === 0)
     wish.classList.toggle('aside', m.tool !== null && !m.whole)
     wish.style.top = px(m.under + 10)
+    // Down to the corner's buttons, and what is more scrolls.
+    wish.style.maxHeight = px(Math.max(90 * words(), innerHeight - m.under - 10 - 50 * words()))
     set(wish, lost.map(lostRow).join('') + shown.map((w) => `<div class="w" data-a="wish" data-v="${w.heart}" style="cursor:pointer"><div class="ic">${HERO[w.heart]}</div><span><small>${askerOf(w.heart, w.id)}</small>${esc(WISH_SHORT[w.id])}${w.need === null ? '' : `: <b class="n">${Math.floor(w.have ?? 0)} of ${w.need}</b>`}</span><em class="n">+$${w.paysM}M</em></div>`).join(''))
   }
 

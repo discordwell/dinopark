@@ -41,6 +41,10 @@ const faultsOn = (page: Page): Promise<Fault[]> => page.evaluate(() => {
     if (r.width < 1 || r.height < 1) continue
     const at = [el, el.parentElement, el.parentElement?.parentElement].map((x) => (x?.className && typeof x.className === 'string' ? `.${x.className.split(' ')[0]}` : (x?.tagName.toLowerCase() ?? ''))).reverse().join(' ')
     const say = (what: 'out of the window' | 'cut' | 'under'): void => { faults.push({ what, text: text.slice(0, 60), at }) }
+    // What is on a screen that stands in a room is seen as far off as that.
+    let far = false
+    for (let up: HTMLElement | null = el; up; up = up.parentElement) if (getComputedStyle(up).transform.startsWith('matrix3d')) far = true
+    if (far || el.closest('.run-float,.float')) continue
     let box = { left: 0, top: 0, right: innerWidth, bottom: innerHeight }, scrolls = false, cut = false
     for (let up: HTMLElement | null = el; up && up !== document.body; up = up.parentElement) {
       const s = getComputedStyle(up), b = up.getBoundingClientRect()
