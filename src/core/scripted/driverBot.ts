@@ -21,7 +21,7 @@ import { FRESH_SNEAK, nextSneakStep, type SneakMind } from './sneakBot.ts'
 
 export const DRIVER = {
   /** Not at the wheel after so long, he lets it be; how far off the road he hides, and for how long, seconds and metres. */
-  tries: 240, hides: 24, hidden: 26,
+  tries: 240, hides: 26, hidden: 28, runs: 7,
   /** He hears the big one from this far, and gets off its way, out of its sight and down, no farther off than this; and goes on once it is past so far. */
   big: { hears: 46, off: 20, clear: 38, waits: 60, goes: 40 },
 } as const
@@ -100,8 +100,10 @@ export function nextDriverStep(act: BreachAct, skill: number, given: DriverMind,
       const to = all.find((p) => openAhead(level, b, p)) ?? all[0]!
       return sneaks({ ...mind, down: { at: tick, to } }, walks(level, act, to))
     }
-    const there = distance(b.player.at, mind.down.to) < 3
-    if (tick - mind.down.at > DRIVER.hidden * TICK_HZ) return sneaks(over)
+    const there = distance(b.player.at, mind.down.to) < 3, since = tick - mind.down.at
+    if (since > DRIVER.hidden * TICK_HZ) return sneaks(over)
+    // They were beside it a moment ago: he runs for it, whoever is about, and only then thinks of being seen.
+    if (!there && since < DRIVER.runs * TICK_HZ) return { input: { ...walks(level, act, mind.down.to), sprint: true, crouch: false }, mind }
     return sneaks(mind, there ? { ...IDLE_INPUT, crouch: true } : walks(level, act, mind.down.to))
   }
   const since = mind.since ?? tick
