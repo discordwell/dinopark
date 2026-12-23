@@ -1,0 +1,149 @@
+/**
+ * How the scripted players breed (docs/design/11 section 4): one toward an animal he has drawn, one who takes whatever comes,
+ * and one not at all. Read by players.ts, which has them build and spend; here is what they do with a nursery, the eggs on
+ * its lamp, a grown one, the board and the laboratory. They see what the screen shows and no more.
+ */
+import { HATCHERY, LAB, NURSERY } from '../data/areas.ts'
+import type { Asked } from '../data/breeding.ts'
+import { FB_SPECIES } from '../data/frontBack.ts'
+import { DRAWN, copiesOf, lacksOf, ofItsKind, type Genes, type Pair, type Trait } from '../data/genes.ts'
+import { TURNS, cellOf } from '../frontback/park.ts'
+import type { Rng } from '../rng.ts'
+import { sentM, tryAct, type AreaAct } from './acts.ts'
+import { forSale, ownedOf, type Owned } from './bred.ts'
+import { nextStep } from './goal.ts'
+import { mayPair, nurseKeeps } from './hatchery.ts'
+import { hasJar, hasLab, mayNudge, writeM } from './laboratory.ts'
+import { mayGo } from './orders.ts'
+import { readIsle } from './reading.ts'
+import type { Area, Isle } from './state.ts'
+
+/** Toward an animal of his own; whatever comes; never. */
+export type Breeds = 'goal' | 'random' | 'none'
+
+const own = (isle: Isle): readonly Owned[] => ownedOf(isle, HATCHERY.growDays)
+const nurseryAreas = (isle: Isle): readonly Area[] => isle.areas.filter((a) => a.brood)
+
+/** An animal of a kind he has two of, with two things anybody would see: what a person draws on the page. */
+function draws(isle: Isle, rng: Rng): AreaAct | null {
+  const pairs = readIsle(isle).areas.flatMap((a) => a.brood?.pairs.filter((p) => p.lays) ?? [])
+  if (!pairs.length) return null
+  const species = pairs[rng.int(pairs.length)]!.species, left: Trait[] = DRAWN.filter((t) => t !== 'coat'), out: { [t in Trait]?: Pair } = {}
+  for (let n = 2; n > 0; n--) { const t = left.splice(rng.int(left.length), 1)[0]!, of = ofItsKind(species, t), c = of[rng.int(of.length)]!; out[t] = [c, c] }
+  return { do: 'want', want: { species, name: 'Dream', genes: out as Genes } }
+}
+
+/** A nursery where two of a kind already stand in sight of each other, or a second of one is worth buying. */
+function builds(isle: Isle, rng: Rng, tries: number): AreaAct | null {
+  if (nurseryAreas(isle).length || isle.cashM < NURSERY.priceM + 4) return null
+  let top: { act: AreaAct; worth: number } | null = null
+  for (const a of isle.areas) {
+    if (!a.site.pens.some((p, i) => a.site.pens.slice(i + 1).some((q) => q.species === p.species && mayPair(a, p, q)))) continue
+    for (let i = 0; i < tries; i++) {
+      const act: AreaAct = { do: 'nursery', area: a.id, corner: cellOf(rng.int(27), rng.int(17)), turn: TURNS[rng.int(4)]! }, t = tryAct(isle, act)
+      if (!t.ok) continue
+      const worth = t.after.areas.find((x) => x.area.id === a.id)!.brood!.pairs.filter((p) => p.lays).length * 4 + t.wanted - t.priceM * 0.3
+      if (worth > 0 && (!top || worth > top.worth)) top = { act, worth }
+    }
+  }
+  return top?.act ?? null
+}
+
+/** A grown one: into a pen in sight of a mate where it brings the wanted one nearer, to whoever asks for one like it, or sold. */
+function grown(isle: Isle, how: Breeds, rng: Rng, tries: number): AreaAct | null {
+  const { want } = isle.bred
+  for (const a of nurseryAreas(isle)) for (const y of a.brood!.young) {
+    if (y.days < HATCHERY.growDays) continue
+    if (how === 'goal' && want?.species === y.species) {
+      // Better than one that stands here: it takes a place beside them, and later the worst is let go.
+      const pens = a.site.pens.filter((p) => p.species === y.species), worst = Math.max(0, ...pens.map((p) => lacksOf(want.genes, p.genes ?? {})))
+      if (pens.length < 4 && (lacksOf(want.genes, y.genes) < worst || pens.length < 2)) return { do: 'young', area: a.id, key: y.key, to: 'crate' }
+    }
+    const order = isle.bred.orders.map((o) => ({ o, go: mayGo(isle, o).find((g) => g.who.who === y.who) })).filter((x) => x.go).sort((x, z) => sentM(z.o, z.go!.who, z.go!.share) - sentM(x.o, x.go!.who, x.go!.share))[0]
+    if (order) return { do: 'send', order: order.o.key, from: order.go!.who.at }
+    return { do: 'young', area: a.id, key: y.key, to: how === 'random' && rng.int(3) === 0 && a.site.pens.filter((p) => p.species === y.species).length < 3 ? 'crate' : 'sell' }
+  }
+  // One bred here in its crate stands beside its kind.
+  const crate = isle.crates.find((c) => c.raised)
+  if (!crate) return null
+  let top: { act: AreaAct; worth: number } | null = null
+  for (const a of nurseryAreas(isle)) for (let i = 0; i < tries * 2; i++) {
+    const act: AreaAct = { do: 'uncrate', area: a.id, crate: crate.key, corner: cellOf(rng.int(28), rng.int(18)), turn: TURNS[rng.int(4)]! }, t = tryAct(isle, act)
+    if (!t.ok) continue
+    const after = t.isle.areas.find((x) => x.id === a.id)!, mine = after.site.pens.at(-1)!
+    const mates = after.site.pens.filter((p) => p.id !== mine.id && p.species === mine.species && mayPair(after, p, mine)).length, fed = t.after.areas.find((x) => x.area.id === a.id)!.site.pens.find((p) => p.pen.id === mine.id)!.kept
+    const worth = mates * 3 + (fed ? 4 : 0) + t.wanted * 0.3 - t.priceM * 0.4
+    if (!top || worth > top.worth) top = { act, worth }
+  }
+  return top?.act ?? null
+}
+
+/** The two that carry him nearest put together, and one too many of the kind sent off or sold. */
+function pairs(isle: Isle): AreaAct | null {
+  const { want } = isle.bred
+  if (!want) return null
+  const step = nextStep(isle, want)
+  if (step.kind === 'missing' && step.what.from === 'sale') return null
+  for (const a of nurseryAreas(isle)) {
+    const pens = a.site.pens.filter((p) => p.species === want.species)
+    if (step.kind === 'pair' && step.a.at.kind === 'pen' && step.b.at.kind === 'pen' && step.a.at.area === a.id && step.b.at.area === a.id) {
+      const p = pens.find((q) => q.who === step.a.who), q = pens.find((x) => x.who === step.b.who), read = readIsle(isle).areas.find((x) => x.area.id === a.id)!.brood!
+      if (p && q && mayPair(a, p, q) && !read.pairs.some((x) => x.pens.includes(p.id) && x.pens.includes(q.id))) return { do: 'pair', area: a.id, a: p.id, b: q.id }
+    }
+    if (pens.length >= 4) {
+      const worst = [...pens].sort((x, y) => lacksOf(want.genes, y.genes ?? {}) - lacksOf(want.genes, x.genes ?? {}) || x.id - y.id)[0]!, at = own(isle).find((o) => o.who === worst.who)!
+      const o = isle.bred.orders.find((x) => mayGo(isle, x).some((g) => g.who === at))
+      return o ? { do: 'send', order: o.key, from: at.at } : { do: 'site', area: a.id, action: { type: 'sell', id: worst.id } }
+    }
+  }
+  return null
+}
+
+/** What is wanted and nobody has, bought where it is for sale; written into the best egg; the pair nudged. */
+function helps(isle: Isle, rng: Rng, tries: number): AreaAct | null {
+  const { want } = isle.bred
+  if (!want) return null
+  for (const a of nurseryAreas(isle)) {
+    const pens = a.site.pens.filter((p) => p.species === want.species)
+    const step = nextStep(isle, want)
+    if ((step.kind === 'two' || (step.kind === 'missing' && step.what.from === 'sale')) && pens.length < 4 && isle.cashM > FB_SPECIES[want.species].priceM * 2 + 6 && lacksOf(want.genes, forSale(isle, want.species)) > 0) {
+      for (let i = 0; i < tries; i++) {
+        const act: AreaAct = { do: 'site', area: a.id, action: { type: 'pen', species: want.species, corner: cellOf(rng.int(28), rng.int(18)), turn: TURNS[rng.int(4)]!, fence: 'wire' } }, t = tryAct(isle, act)
+        if (!t.ok) continue
+        const after = t.isle.areas.find((x) => x.id === a.id)!, mine = after.site.pens.at(-1)!
+        if (pens.length === 0 || pens.some((p) => mayPair(after, p, mine))) return act
+      }
+    }
+    if (!hasLab(isle)) continue
+    for (const c of a.brood!.clutches) {
+      if (c.species !== want.species || c.settled || isle.cashM < LAB.borrowM + 8) continue
+      const i = nurseKeeps(c, want)[0]!, e = c.eggs[i]!
+      if (e.wrote) continue
+      const what = (Object.keys(want.genes) as Trait[]).flatMap((t) => copiesOf(want.genes, t).flatMap((copy): Asked[] => (copy !== null && copiesOf(e.genes, t).filter((x) => x === copy).length < copiesOf(want.genes, t).filter((x) => x === copy).length && hasJar(isle.bred, [t, copy]) ? [[t, copy]] : [])))[0]
+      if (what && writeM(c.species, what) < isle.cashM) return { do: 'write', area: a.id, clutch: c.key, egg: i, what }
+    }
+    const read = readIsle(isle).areas.find((x) => x.area.id === a.id)!.brood!, p = read.pairs.find((x) => x.species === want.species && x.lays)
+    if (p && isle.cashM > LAB.nudgeM + 8 && !a.brood!.courting.find((c) => c.a === p.pens[0] && c.b === p.pens[1])?.nudge) {
+      const [x, y] = p.pens.map((id) => a.site.pens.find((q) => q.id === id)!.genes ?? {}) as [Genes, Genes]
+      const may = mayNudge(x, y, Object.keys(want.genes) as Trait[]).find(([t, c]) => copiesOf(want.genes, t).includes(c))
+      if (may) return { do: 'nudge', area: a.id, a: p.pens[0], b: p.pens[1], what: may }
+    }
+  }
+  return null
+}
+
+/** The next click of one who breeds, before he sees to anything else; null: nothing to do with it now. */
+export function breederClick(isle: Isle, how: Breeds, rng: Rng, tries: number): AreaAct | null {
+  if (how === 'none') return null
+  const nest = builds(isle, rng, tries)
+  if (nest) return nest
+  for (const a of nurseryAreas(isle)) for (const c of a.brood!.clutches) if (!c.settled && c.days > 0) {
+    const left = c.eggs.map((_, i) => i).filter((i) => !c.kept.includes(i))
+    // One toward a goal writes in the egg before he keeps it.
+    const write = how === 'goal' && c.days < 0.5 ? helps(isle, rng, tries) : null
+    if (write?.do === 'write') return write
+    return { do: 'egg', area: a.id, clutch: c.key, egg: how === 'goal' ? nurseKeeps(c, isle.bred.want).find((i) => left.includes(i))! : left[rng.int(left.length)]! }
+  }
+  if (how === 'goal' && !isle.bred.want && isle.bred.clutches > 0) { const act = draws(isle, rng); if (act) return act }
+  return grown(isle, how, rng, tries) ?? (how === 'goal' ? pairs(isle) ?? helps(isle, rng, tries) : null)
+}
