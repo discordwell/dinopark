@@ -1051,9 +1051,11 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     draw(seconds, paused || !runs(run) ? 0 : (seconds * ticks) / RUN_CLOCK.ticksASecond, news)
     if (pictured && options.onPicture && !control && !options.headless) {
       pictured = false
-      const photo = photoOf(480, 640)
-      stage.render()
-      options.onPicture(photo)
+      drawnWhole(() => {
+        const photo = photoOf(480, 640)
+        stage.render()
+        options.onPicture!(photo)
+      })
     }
     giveEscape()
     if (over) return
@@ -1086,7 +1088,12 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     control: () => control,
     speed: setSpeed,
     screenAt: screen.screenAt,
-    photo: () => (options.headless ? null : photoOf()),
+    photo() {
+      if (options.headless) return null
+      let photo: ZooPhoto | null = null
+      drawnWhole(() => { photo = photoOf() })
+      return photo
+    },
     watch(id, step) {
       const p = people.at().find((x) => x.party.id === id)
       if (p) screen.look(p.x - p.y * Math.sqrt(1.5), p.z - p.y * Math.sqrt(1.5), step)
