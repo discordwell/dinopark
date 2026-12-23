@@ -15,7 +15,14 @@ import { MAP_LIE } from '../data/mapNight.ts'
 import { doorRelaysOf } from './power.ts'
 import { hidesAName } from './ringSight.ts'
 import { beforeTheGatesName } from './wayBodies.ts'
-import type { Vec2 } from '../geom/vec2.ts'
+import type { PlanLamp } from '../../contract/houses.ts'
+import type { Spot, Vec2 } from '../geom/vec2.ts'
+import { BIG_ONE_NIGHT } from '../data/animals.ts'
+import { LAND } from '../data/land.ts'
+import { PEN_WAYS, ROOM_LOOK } from '../data/room.ts'
+import { clear } from '../ground/sight.ts'
+import { groundAt } from '../ground/world.ts'
+import { inArea, placed, planOf } from '../../level/built.ts'
 import { cellAt, cellOfWorld, cellX, cellY } from '../ids.ts'
 import { lampSpot, pavedLayout } from '../view/dressing.ts'
 import * as exact from '../geom/exactMath.ts'
@@ -118,14 +125,67 @@ const standingLamps = new WeakMap<BreachLevel, ReturnType<typeof walkAndLamps>>(
  * count the whole 24 m cell such a lamp stands in, or ever could: a player crouched on black grass was "in the light".
  */
 export function inLampLight(level: BreachLevel, park: ParkState, relaysOn: readonly boolean[], at: Vec2, metres: number): boolean {
+  const all = standingOf(level, park)
+  const near = (l: Vec2): boolean => exact.hypot2(l.x - at.x, l.z - at.z) <= metres
+  if (all.stationLamps.some(near)) return true
+  return all.lamps.some((l) => near(l.at) && burns(level, relaysOn, l.cell))
+}
+
+function standingOf(level: BreachLevel, park: ParkState): ReturnType<typeof walkAndLamps> {
   let all = standingLamps.get(level)
   if (all === undefined) {
     const every = walkAndLamps(level, park)
     standingLamps.set(level, (all = { ...every, lamps: every.lamps.filter((l) => lampStands(level, l.cell, l.at)) }))
   }
-  const near = (l: Vec2): boolean => exact.hypot2(l.x - at.x, l.z - at.z) <= metres
-  if (all.stationLamps.some(near)) return true
-  return all.lamps.some((l) => near(l.at) && (level.way?.lamps?.includes(l.cell) === true || level.relays.some((r) => relaysOn[r.id] === true && r.lamps.includes(l.cell))))
+  return all
+}
+
+const burns = (level: BreachLevel, relaysOn: readonly boolean[], cell: SiteCell): boolean =>
+  level.way?.lamps?.includes(cell) === true || level.relays.some((r) => relaysOn[r.id] === true && r.lamps.includes(cell))
+
+/** A lamp of the one night: its light's own height, how far from under it one stands lit, and the walk lamp's cell where a job turns it on (absent: it burns all night). */
+interface NightLamp {
+  readonly at: Spot
+  readonly reach: number
+  readonly cell?: SiteCell
+}
+const nightLamps = new WeakMap<BreachLevel, readonly NightLamp[]>()
+
+/** Every lamp of the one night that burns or can: the stations', the walk's or the land's own, the houses', and the heat lamps over the pens' beds. */
+function lampsOf(level: BreachLevel, park: ParkState): readonly NightLamp[] {
+  let lamps = nightLamps.get(level)
+  if (lamps === undefined) {
+    const on = (p: Vec2, over: number): Spot => ({ x: p.x, z: p.z, y: groundAt(level, p) + over })
+    const all = standingOf(level, park)
+    lamps = [
+      ...all.stationLamps.map((l) => ({ at: on(l, LAND.lamp.head), reach: BIG_ONE_NIGHT.lampMetres })),
+      ...(level.land === undefined
+        ? all.lamps.filter((l) => !inArea(level, l.at)).map((l) => ({ at: on(l.at, LAND.lamp.head), reach: BIG_ONE_NIGHT.lampMetres, cell: l.cell }))
+        : level.land.lamps.filter((l) => l.on).map((l) => ({ at: on(l.at, LAND.lamp.head), reach: LAND.lamp.metres }))),
+      ...houseLampsOf(level).filter((l) => l.on).map((l) => ({ at: { x: l.at.x, z: l.at.z, y: l.y - 0.2 }, reach: l.reach })),
+      ...(level.rooms ?? []).flatMap((r) => r.hatches.flatMap((h) => (h.bed === undefined ? [] : [{ at: on(h.bed, ROOM_LOOK.bedLampMetres), reach: PEN_WAYS.bedLitMetres }]))),
+    ]
+    nightLamps.set(level, lamps)
+  }
+  return lamps
+}
+
+/** R220 on a night with heights: whether you stand in the light of a lamp that burns, with nothing between it and the top of you. */
+export function inTheLight(level: BreachLevel, park: ParkState, relaysOn: readonly boolean[], top: Spot): boolean {
+  return lampsOf(level, park).some((l) => exact.hypot2(l.at.x - top.x, l.at.z - top.z) <= l.reach && l.at.y > top.y - 1 && (l.cell === undefined || burns(level, relaysOn, l.cell)) && clear(level, l.at, top))
+}
+
+export interface HouseLamp extends PlanLamp {
+  readonly key: string
+}
+const houseLampMemo = new WeakMap<object, readonly HouseLamp[]>()
+
+/** Every lamp of the houses, where it hangs in the world. */
+export function houseLampsOf(level: Pick<BreachLevel, 'houses'>): readonly HouseLamp[] {
+  if (level.houses === undefined) return []
+  let lamps = houseLampMemo.get(level.houses)
+  if (lamps === undefined) houseLampMemo.set(level.houses, (lamps = level.houses.houses.flatMap((h) => (planOf(h).lamps ?? []).map((l, i) => ({ ...l, at: placed(h, l.at), key: `${h.key}:${i}` })))))
+  return lamps
 }
 
 /** The walk points (in site metres) that see no burning lamp in what the view draws (`on` lamps at `at`): the check over parks. */

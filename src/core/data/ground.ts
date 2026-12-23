@@ -1,0 +1,35 @@
+/**
+ * The one table of what a height does (src/core/ground, `BreachLevel.heights`): what a foot takes in its stride, how tall you
+ * are and each kind of hunter is where it has to fit, how a body falls and climbs. Metres and metres a second. Joined from
+ * the land's (home/world-land) and the houses' (home/world-levels) on 2026-12-22; [guess] every number. Read only under
+ * `BreachLevel.heights`.
+ */
+export const HEIGHTS = {
+  /** What a foot takes in its stride, up or down: a kerb, a stair's tread, a carousel's platform. */
+  step: 0.45,
+  /** The step, up or down, a scripted player's way counts on: on a slope the ground a hand's breadth lower down makes the lip that much higher. */
+  netStep: 0.36,
+  /** How tall you are where you have to fit, standing and crouched: a crouch goes through a culvert and under a low deck. */
+  you: { stand: 1.72, crouch: 1.15 },
+  /**
+   * Who fits where: how wide and how tall each is for the ways it takes. A raptor goes in at doors and up a guests' stair and not
+   * into a culvert; a dilophosaurus keeps to the open, looks in at the windows and does not go under a low bridge.
+   */
+  fits: {
+    person: { radius: 0.35, tall: 1.15 },
+    small: { radius: 0.4, tall: 1.55 },
+    big: { radius: 1.05, tall: 2.9 },
+  },
+  /** The walking net's cell. */
+  net: 0.5,
+  /** As what an animal moves along a way found by its `fits`: as wide as it is and it is held at every rail's end the way passes, half a cell off the line. */
+  moves: 0.15,
+  /** You go off an edge at this pace; past `loud` metres of it you are heard landing as a run's footfall is. */
+  fall: { speed: 7.5, loud: 1.2 },
+  /** A hunter takes a cut's edge in one bound, up or down, at this pace, and none higher than `most`; a pen's own wall it does not come up. */
+  bound: { speed: 9, most: 4.6 },
+  /** Past this far over or under you (feet to feet) nothing bites. */
+  bite: 1.3,
+  /** Off the ways (grass, mud, water, brush) an animal on its round and a scripted player count a metre as this many. */
+  rough: 1.7,
+} as const

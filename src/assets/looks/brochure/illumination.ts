@@ -17,17 +17,25 @@ export const nightDefaults = {
    */
   lamp: { reach: 9, spread: 0.14, cap: 2.2, wrap: 0.08 },
   /** The light the eye carries: power at the frame's centre, falling off by `spread` toward its edge, faded from `from` to `by` metres. */
-  eye: { power: 0.72, spread: 7, from: 2, by: 16 },
+  // `widens`: nearer than this many metres what your eyes make out is as wide as the view, and not a disc on a wall (0: always the same).
+  eye: { power: 0.72, spread: 7, from: 2, by: 16, widens: 0 },
   /** A lamp's glow in the air between it and the eye: strength per unit power, how fast it narrows off the ray (white, red), faded from `from` to `by` metres. */
   glow: { strength: 0.055, white: 1.85, red: 2.9, from: 8, by: 32 },
   /** Highlights of lamps on wet ground within `within` metres: exponent and strength. */
   wet: { exponent: 63, strength: 0.41, within: 14 },
   /** Low layer around the knees, separate from the distant bank. */
-  mist: { height: 0.85, sharpness: 0.65, from: 6, by: 20, strength: 0.065 },
+  mist: { height: 0.85, sharpness: 0.65, from: 6, by: 20, strength: 0.065, pool: 0 },
   /** Round eleven: wet lawn catching the mist at a grazing look (LAWN_SHEEN in src/core/data/look.ts). */
   sheen: { ...LAWN_SHEEN },
+  /**
+   * R265: rain on what stands in it: the share of `wetSheen` on everything but the ground (`film`), and on your hands and what is in
+   * them (`held`), with the sky's own light on those (`fill`), which hang too far off the middle for the light you carry. 0: dry, as today.
+   */
+  rain: { film: 0, held: 0, fill: 0 },
   /** Optional diffuse fill at the player's feet. */
   feet: 0,
+  /** Branch home/room-art: how much of a surface's own colour a coloured lamp's light takes, 0 its grey alone (the night) to 1. */
+  dyed: 0,
 }
 type Model = typeof nightDefaults
 export interface LightControls {
@@ -42,7 +50,9 @@ export interface LightControls {
   wet?: Partial<Model['wet']>
   mist?: Partial<Model['mist']>
   sheen?: Partial<Model['sheen']>
+  rain?: Partial<Model['rain']>
   feet?: number
+  dyed?: number
   /** Disable paper, edge and RGB555 for a scene that applies them in its own print pass. */
   print?: boolean
 }
@@ -50,10 +60,10 @@ export interface LightControls {
 /** Mutate the uniform values in place. Existing materials keep their references. */
 export function adjust(model: Model, state: LightControls) {
   if (state.interior !== undefined) model.interior = state.interior
-  for (const key of ['ambient', 'lambert', 'feet'] as const)
+  for (const key of ['ambient', 'lambert', 'feet', 'dyed'] as const)
     if (state[key] !== undefined) model[key] = state[key]
   if (state.toward) model.toward = [...state.toward]
-  for (const key of ['lamp', 'glow', 'wet', 'mist', 'sheen'] as const)
+  for (const key of ['lamp', 'glow', 'wet', 'mist', 'sheen', 'rain'] as const)
     if (state[key]) Object.assign(model[key], state[key])
   if (typeof state.eye === 'number') model.eye.power = state.eye
   else if (state.eye) Object.assign(model.eye, state.eye)
@@ -69,14 +79,15 @@ export function adjust(model: Model, state: LightControls) {
 export const fogGLSL = `
 struct BrochureFog { float near, far, bank, sharpness, at; vec3 colour; };
 struct BrochureLamp { float reach, spread, cap, wrap; };
-struct BrochureEye { float power, spread, from, by; };
+struct BrochureEye { float power, spread, from, by, widens; };
 struct BrochureWet { float within, exponent, strength; };
 struct BrochureGlow { float strength, red, white, from, by; };
-struct BrochureMist { float height, sharpness, from, by, strength; };
+struct BrochureMist { float height, sharpness, from, by, strength, pool; };
 struct BrochureSheen { float strength, grazing, from, by; };
+struct BrochureRain { float film, held, fill; };
 struct BrochureModel {
   bool interior;
-  float ambient, lambert, feet;
+  float ambient, lambert, feet, dyed;
   vec3 toward;
   BrochureFog fog;
   BrochureLamp lamp;
@@ -85,6 +96,7 @@ struct BrochureModel {
   BrochureGlow glow;
   BrochureMist mist;
   BrochureSheen sheen;
+  BrochureRain rain;
 };
 uniform BrochureModel dp;
 float fogAmount(float r) { return smoothstep(dp.fog.near,dp.fog.far,r); }
@@ -167,7 +179,7 @@ void illuminate(vec3 world, vec3 n, vec3 eye, float distanceToEye, float wet, in
   float lambert=max(0.,dot(n,normalize(dp.toward)));
   light=dp.interior?.036+.081*lambert:dp.ambient+dp.lambert*lambert;
   bounce=vec3(0.); shine=vec3(0.); glow=vec3(0.);
-  bool water=kind==${tile.water} || kind==${tile.pond};
+  bool water=kind==${tile.water} || kind==${tile.pond} || kind==${tile.brook};
   float crest=0.;
   if(water) crest=sin(world.z*21.+world.x*2.+time*2.)+
                   .72*sin(world.z*32.-world.x*3.7-time)+.49*sin(world.x*7.+world.z*9.);
@@ -217,17 +229,37 @@ void illuminate(vec3 world, vec3 n, vec3 eye, float distanceToEye, float wet, in
     }
   }
   spot=(gl_FragCoord.xy-.5*viewport)/viewport.y;
-  float torch=dp.eye.power*exp(-dot(spot,spot)*dp.eye.spread)*(max(0.,dot(-eye,n))+reflective)*(1.-smoothstep(dp.eye.from,dp.eye.by,distanceToEye));
+  float narrow=dp.eye.spread*mix(.12,1.,smoothstep(0.,max(.001,dp.eye.widens),distanceToEye));
+  float torch=dp.eye.power*exp(-dot(spot,spot)*narrow)*(max(0.,dot(-eye,n))+reflective)*(1.-smoothstep(dp.eye.from,dp.eye.by,distanceToEye));
   if(!dp.interior) {
     // The low edge of the existing eye light returns from paving and mud.
     // Keep it attached to the sight, even where a run has no working lamp.
     vec2 aim=spot+vec2(.035,.195);
-    float pool=max(0.,1.-dot(aim,aim)*dp.eye.spread*.45);
+    float pool=max(0.,1.-dot(aim,aim)*narrow*.45);
     float fill=dp.eye.power*pool*pool*(.39+.72*max(0.,dot(-eye,n))+reflective);
     float low=max(torch*.75,fill*(1.-smoothstep(dp.eye.from,min(10.,dp.eye.by),distanceToEye)));
     torch=mix(torch,low,smoothstep(.59,.91,distanceToEye));
     torch*=1.-.8*smoothstep(.09,.37,bounce.r-bounce.b);
   }
   light+=torch+dp.feet*max(n.y,0.)*(1.-smoothstep(0.,4.,distanceToEye));
+}
+const vec3 skylight=vec3(.52,.70,.80);
+// What a wet surface gives back: the cold sky along the edges that turn from you, broken by grain (0 to 1), the light you carry,
+// and the nearest lamps, sharp. The night's hides and what stands in the rain with them share it (R265).
+vec3 wetSheen(vec3 world, vec3 n, vec3 eye, float torch, float grain){
+  float facing=clamp(dot(-eye,n),0.,1.), side=1.-facing, sky=max(0.,n.y);
+  vec3 wet=skylight*(.295*side*side*(.24+sky)+.083*sky*sky);
+  wet+=vec3(.75,.91,1.)*pow(facing,39.)*.23*torch;
+  for(int i=0;i<min(5,lightCount(world.y));i++) {
+    vec3 delta=lamps[i].xyz-world;
+    float rr=dot(delta,delta);
+    float q=1.-rr*falloff[i].x;
+    if(q>0.){
+      float h=max(0.,dot(normalize(normalize(delta)-eye),n));
+      wet+=tint[i].rgb*(.25*pow(h,34.)+.38*pow(h,119.))*q*min(1.,falloff[i].y);
+    }
+  }
+  float strip=smoothstep(.3,.86,reflect(eye,n).y);
+  return wet+skylight*(strip*(.101+.118*smoothstep(.28,.86,grain))+.035*sky);
 }
 `

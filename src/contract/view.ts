@@ -6,6 +6,9 @@
  *
  * World positions are metres: x east, y up, z south.
  */
+import type { Vec2 } from '../core/geom/vec2.ts'
+import type { Does } from './prowl.ts'
+import type { LandLevel } from './land.ts'
 import type { AssetName, ClipName } from './asset-names.ts'
 import type { PlacedBuilding, Refusal, RegulationOverlay } from './builder.ts'
 import type { FenceTier, PackSpecies, SpeciesId, Terrain } from './park.ts'
@@ -16,7 +19,9 @@ import type { Rounds } from './park.ts'
 import type { MapNoteKind, OpeningBeat } from './breach.ts'
 import type { BreachLevel } from './level.ts'
 import type { RoomView } from './room.ts'
+import type { OwnHandsView } from './ownHands.ts'
 import type { DayReport } from './operations.ts'
+import type { ParkPaper } from './paper.ts'
 import type { Gun, MapNightView, WayView } from './way.ts'
 
 export interface Vec3 {
@@ -68,6 +73,11 @@ export interface LampView {
    * its tunnels', under the ground). Absent: a post's lantern, NIGHT_PRINT.lampHeight over the ground.
    */
   readonly lightY?: number
+  /**
+   * Round eleven, the built world (src/contract/houses.ts): a house's lamp's own light: its power (NIGHT_PRINT.power's scale;
+   * below 0 red) and the shape of its pool. Absent: as its key says.
+   */
+  readonly light?: { readonly power: number; readonly pool?: 'sodium' | 'torch' | 'street' | 'hall' }
 }
 
 /** Sounds to start this frame. Built from the events of the last advance. */
@@ -140,9 +150,20 @@ export type SoundName =
   // From below, an animal's feet overhead and one at a hatch through the steel are the engine's own (scene `below`).
   | 'gate.clack' | 'hatch.ratchet' | 'hatch.ajar' | 'hatch.open' | 'ladder.climb' | 'room.hum' | 'lever.clunk' | 'alarm.dies'
   | 'dart.pop' | 'dart.reload' | 'animal.stumble' | 'animal.slur' | 'animal.overhead' | 'hatch.rumble'
+  // home/rooms, 2026-12-22 (R235, R236): the all-clear's siren wound by hand (`share` its note), its steady note, and a pen's sleeper: its breath, and its sigh as it stirs.
+  | 'clear.siren' | 'clear.steady' | 'animal.sleep' | 'animal.sigh'
+  // Branch home/room-art: a tunnel's pressure door, water falling in a tunnel, the bay's monitor.
+  | 'bulkhead.open' | 'bulkhead.shut' | 'room.drip' | 'room.monitor'
   | 'chair.roll' | 'truck.arrive' | 'rotor.pass' | 'gates.shut' | 'gates.open'
   // R222: the town's gate shutting behind you: its leaves rolling, meeting, and what was after you against them: a large animal, a pack.
   | 'gate.roll' | 'gate.slam' | 'gate.hit' | 'gate.claws'
+  // R232 (`&night=one`): what a prowling pair says (src/game/sound/prowlVoices.ts).
+  | 'animal.contact' | 'animal.huh' | 'animal.sniff' | 'animal.snort' | 'animal.seek' | 'animal.bark' | 'animal.longCall' | 'animal.asleep'
+  // lane/no-screen, 2026-12-22 (R238): the revolver, your hands on it, the rounds you pick up, and a lever's bar that fights back.
+  | 'revolver.shot' | 'revolver.click' | 'revolver.cock' | 'revolver.open' | 'revolver.shut' | 'revolver.cases' | 'revolver.round'
+  | 'magazine.out' | 'magazine.in' | 'rounds.take' | 'rounds.box' | 'lever.stick' | 'lever.give'
+  // lane/no-screen (R239): a line spoken aloud (`SoundCue.line`): the player's, a guard's, the radio's.
+  | 'voice.say'
 
 export interface SoundCue {
   readonly sound: SoundName
@@ -168,6 +189,8 @@ export interface SoundCue {
   readonly by?: SpeciesId | PackSpecies
   /** Sound sixteen: how far a thing is along, 0 to 1, where its sound follows it (the hatch wheel's turn: its ratchet tightens). */
   readonly share?: number
+  /** lane/no-screen (R239): on `voice.say`, the line spoken (src/core/data/speech.ts, by its id). */
+  readonly line?: string
 }
 
 // ---------------------------------------------------------------- first person: the breach
@@ -233,7 +256,7 @@ export interface MapMarker {
 
 /** Round fifteen (05 section 6): one keycap of FirstPersonView.keycaps. `hold`: the key is held, not pressed once. */
 export interface Keycap {
-  readonly keys: readonly ('E' | 'M' | 'W' | 'Shift')[]
+  readonly keys: readonly ('E' | 'M' | 'W' | 'Shift' | 'C' | 'S')[]
   readonly at: Vec3 | null
   /** A key to be held: drawn with the word Hold and how far the hold has gone (look round thirty). */
   readonly hold?: true
@@ -434,7 +457,7 @@ export interface FirstPersonView {
   readonly camera: CameraView
   /** R224: absent while your breath is easy. */
   readonly breathing?: Breathing
-  /** lane/room (src/contract/room.ts): prototype 1's zone room behind `&room=1`. Absent on every other night. */
+  /** The one night (src/contract/room.ts): the zone's room you are under, or the nearest. Absent on every other night. */
   readonly room?: RoomView
   /**
    * Round nineteen, step 5 (BreachState.boarding): seconds since you reached the helicopter's pad, of `of`
@@ -531,6 +554,11 @@ export interface FirstPersonView {
    */
   readonly turned?: { readonly [key: string]: TurnedView }
   /**
+   * R232 (`&night=one`): each animal of a prowling pair, by entity key: what it is doing while it is not coming at you, or
+   * 'comes'. It is drawn as the rules have it, its body and head where they face, never turned to you by the view.
+   */
+  readonly prowls?: { readonly [key: string]: Does | 'comes' }
+  /**
    * Look round nineteen (05 rule 3; the owner, 2026-12-19: "yes you can take a hit yourself."): you are hurt, and the
    * next hit that lands brings a man's scene or ends the night; `seconds` since the hit that hurt you. The HUD rims the
    * frame in blood (hurt.ts). Absent: well.
@@ -570,6 +598,11 @@ export interface FirstPersonView {
    * `boarding` and `hud.jobs` are absent and the arrow is not drawn.
    */
   readonly way?: WayView
+  /**
+   * lane/no-screen, 2026-12-22 (R237; src/contract/ownHands.ts): the night with nothing drawn over the picture: your own hands,
+   * and no screen draws `hud`, keycaps, prompts or marks. Absent: the night as it was.
+   */
+  readonly hands?: OwnHandsView
 }
 
 /**
@@ -609,12 +642,16 @@ export interface RailCap {
    * the cap alone (a rail, glass, a gate, the site's edge).
    */
   readonly wire?: 'mesh' | 'strands'
+  /** The land world (src/contract/land.ts): how high its foot stands. Absent: 0. */
+  readonly foot?: number
 }
 
 /** R214: a post of a gate in a ground's fence, at the end of a leaf by the gap: it stands RAIL_CAP.gatePost high, its lamp lit. */
 export interface GatePost {
   readonly x: number
   readonly z: number
+  /** The land (src/contract/land.ts): the height of the ground it stands on. Absent: 0. */
+  readonly y?: number
 }
 
 /**
@@ -648,6 +685,14 @@ export interface SceneryView {
    * the map's night, so no banner or bunting stands before them.
    */
   readonly life?: { readonly laid: readonly EntityView[]; readonly down: readonly string[] }
+  /** The land world (src/contract/land.ts): the ground itself, drawn by src/game/scene/land.ts in place of the lawn. Absent: the flat night. */
+  readonly land?: LandLevel
+  /** What keeps the rain off among the houses (`BreachLevel.houses`): each roof and upper floor from above, and its height. Absent: none. */
+  readonly roofs?: readonly { readonly min: Vec2; readonly max: Vec2; readonly top: number }[]
+  /** home/paper-map (src/contract/paper.ts): the printed map in the hands, in place of the builder's picture on `fp.map`. Absent: today's map. */
+  readonly paper?: ParkPaper
+  /** R242, R264: the night's look of horror over everything drawn (src/game/horror). Absent: today's. */
+  readonly horror?: true
 }
 
 // ---------------------------------------------------------------- the builder

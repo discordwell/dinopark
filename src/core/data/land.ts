@@ -1,0 +1,208 @@
+import type { LandCharacter, LandStand } from '../../contract/land.ts'
+
+/**
+ * The land's one table of constants (src/contract/land.ts). Every number a [guess] of the lane's, tried by playing,
+ * reversible; read only under `BreachLevel.land`. Metres, metres a second and shares.
+ */
+export const LAND = {
+  /** The grids' step. The rules and the picture read the same grids. */
+  step: 1,
+  /** A cut's floor: a keeper stands in it and a guest over it; a standing man's eye (1.65) is under its edge. */
+  cutMetres: 2.4,
+  /** Spoil: level ground this far out from a way or a cut, then up as the zone's own banks go (LAND_CHARACTERS); a bank cut in steps has them `step` high; `steepest`: no steeper anywhere than a person walks up (HEIGHTS.step a half metre of the walking net). */
+  bank: { shoulder: 0.8, step: 0.95, steepest: 0.8 },
+  /** A pen's floor is not a floor but ground: low swells `rise` high every `every` metres, level by its wall, its hatch, its gate and on a round. */
+  swell: { rise: 1.9, every: 12, level: 4 },
+  /** A keepers' road: half its width, and the longest it is dug (metres of price); where none that wide fits, a passage half as wide and not so long; then a court of the gate's own with steps. */
+  lane: { half: 2.5, most: 260, narrow: { half: 1.2, most: 60 } },
+  /** The ways up out of a yard: half their width and how long, the first that fits. */
+  flight: { ramp: { half: 2.6, metres: [12, 9.5, 7.5] }, steps: { half: 1.15, metres: [5.4, 4.4, 3.6] } },
+  /** The earth behind a pen's big gate goes down at `slope`, `half` to each side, the first of them that keeps `clear` metres off its hatch and keepers' gate; where a wall has fallen in, at `fallen`. */
+  ramp: { gate: [{ slope: 0.27, half: 2.8 }, { slope: 0.4, half: 2.4 }, { slope: 0.55, half: 2 }], clear: 2.4, fallen: 0.5 },
+  /** Half the width of each way, metres; `gap`: a track's way out through a bank. */
+  half: { walk: 2.6, drive: 2.3, track: 1.3, gap: 1.1 },
+  /** The river: half its bed, and how deep the bed lies. */
+  streamHalf: 2.4,
+  streamBed: -2.6,
+  /** By the lines a player goes by across a zone: something to get behind within `near` metres, or after `every` metres without it one is put, `clear` metres off every such line. */
+  cover: { near: 2.3, every: 4, clear: 0.85 },
+  /** A pen's drain: how long its bore may be, how long its ditch, and how far its end keeps from the pen's hatch and ramps. */
+  drain: { metres: [9, 11, 13, 15, 17, 20], ditch: 11, apart: 6 },
+  /** Hedges: across a walk one every `every` metres, `past` its middle, from alternate sides; along it `out` metres off its edge, `long` at a time. */
+  hedge: { every: 13, past: 0.9, reach: 5.4, out: 1.5, long: 8, half: 0.55, top: 2.15 },
+  /** The posts of a slip, middle to middle: a person's 0.7 m goes between, a hunter's 0.8 does not. */
+  slip: { every: 0.92, post: 0.09, top: 2.6 },
+  /** The mouth of a feed chute through a fence: this high, so who creeps goes under its flap. */
+  chuteMetres: 1.3,
+  /** A zone's longest keepers' road is barred by a slip where it is longer than this. */
+  slipFrom: 16,
+  /** The feed on its rail: how high the rail is, and how long. */
+  rail: { top: 3.3, long: 16 },
+  /** The zone's own tall thing: its foot's radius, and how high it hides what is behind it (its foot alone). */
+  mark: { radius: 1.7, top: 2.2 },
+  /** Things over the banks and in the pens: one tried every so many metres; the share of them tried in a pen, in a yard. */
+  over: { every: 5.4, pen: 0.74, yard: 0.5 },
+  /** Hills in a pen, one for so many square metres: their radius and rise. */
+  hills: { each: 1000, radius: [8, 14], rise: [1.5, 2.7] },
+  /** The site's own ridges, a hill a cell of them. */
+  ridge: { radius: 17, rise: 2.6 },
+  /** Tracks: the share of the ways that would close a ring that are laid, and of the ways out to a walk past the first two. */
+  tracks: { rings: 0.3, gaps: 0.42 },
+  /** The ground's own roll under the walks and, lower, under the tracks: a rise every `every` metres, `over` metres from what stays level. */
+  roll: { walk: 2.4, track: 0.9, every: 38, over: 11 },
+  /** What it costs a line to cross what is laid already, times its own metres. */
+  price: { road: 5, stream: 3.5, walk: 1.6 },
+  /** Along a way, something to get behind every so many metres, on one side and then the other. */
+  beside: { walk: 5.4, drive: 5.8, track: 5.8, stream: 6.5, road: 7 },
+  /** The bodies of the park's own pieces (LandThing): half its length along its own X, its radius round that, and the height it hides up to; no body: walked through. */
+  things: {
+    'prop.ices': { half: 1.1, radius: 1.45, top: 4 },
+    'prop.parasol': { half: 0, radius: 1.85, top: 0 },
+    'prop.bench': { half: 0.75, radius: 0.32, top: 0 },
+    'prop.bin': { half: 0.55, radius: 0.55, top: 1.1 },
+    'prop.sign.pip': { half: 0.6, radius: 0.2, top: 0 },
+    'prop.sign.exhibit': { half: 0.9, radius: 0.3, top: 1.35 },
+    'prop.flags': null,
+    'prop.jeep': { half: 0, radius: 1.5, top: 1.7 },
+    'prop.crate': { half: 0, radius: 0.72, top: 1.15 },
+    'prop.carcass': null,
+    'prop.balloons': null,
+  },
+  /** The bodies of the keepers' hatch (its concrete block, `back` metres behind the wheel toward the fence), the mast's foot and a lamp's post. */
+  hatch: { back: 1.05, half: 1.2, radius: 0.7, top: 1.15 },
+  mast: 1.7,
+  post: 0.28,
+  /** A station is a refuge this far from its middle: its hut and its porch. */
+  stationMetres: 5.5,
+  /** The rock past the rim: it starts at the rim and goes up at `slope` to `high`. */
+  cliff: { slope: 2.1, high: 6.5, every: 5, rough: 1.3 },
+  /** The stream's banks: up from its bed at this slope. */
+  streamSlope: 0.62,
+  /** Water stands this deep over a stream's bed. */
+  waterMetres: 0.32,
+  /** An edge higher over your feet than this is not stepped up; lower, it is ground. */
+  stepUp: 0.45,
+  /** Dropping off an edge: metres a second down, and past `loud` metres the landing is heard as a run is. */
+  drop: { speed: 7.5, loud: 1.2 },
+  /**
+   * 09 rule 3 ("a wheel or a gate in its pen"), 10 section 2 ("the all-clear ... slow and loud"): how far off a pair on its
+   * round hears a hatch come open and the lever go over. It comes to see: to the pen's keepers' gate, to the mast.
+   */
+  clank: { hatch: 30, lever: 60 },
+  /** The eye's height standing, crouched and in a culvert; it moves between them at `ease` metres a second. */
+  eye: { stand: 1.65, crouch: 0.95, pipe: 0.8, ease: 4 },
+  /** What an animal looks for: the top of your head, a hand under the eye's height. */
+  headUnderEye: 0.1,
+  /** A hunter's eye over its feet. */
+  hunterEye: 1.35,
+  /** Climbing at a grade of 1 would leave this share of your pace; a stair or a bank between. */
+  climb: { share: 0.45, least: 0.55 },
+  /** The share of the pace each ground leaves (`LandSurface`). */
+  pace: { paving: 1, gravel: 1, earth: 0.92, grass: 0.78, mud: 0.78, water: 0.6, thicket: 0.6, planks: 1 },
+  /**
+   * A pack on its round sees ahead: past `near` metres only within `half` degrees of the way it faces. Nearer, all round (it
+   * hears you breathe). In its sight you have `rate` times less long than before one at its food: it rises at 1.1 s, turns at 3.7.
+   */
+  view: { half: 75, near: 5, rate: 1.35 },
+  /** Standing upright on a crest `over` metres or more above the animal, you are seen from this much farther in the dark. */
+  skyline: { over: 1.2, share: 1.5 },
+  /** In a thicket you are hidden from anything farther than this. */
+  thicketMetres: 3.5,
+  /** A lamp's pool: how far from its foot you stand lit, with nothing between you and its head. */
+  lamp: { metres: 8.5, head: 4.6 },
+  /** The culvert's inside height. */
+  pipeHigh: 1.35,
+  /** A footbridge's rail over its planks: seen through, not climbed. */
+  railHigh: 1.1,
+  /** A footbridge longer than `from` metres is boarded up to its rail for `long` metres of every `every`, on one hand and then the other; its rails begin `open` metres in from each end. */
+  boards: { from: 9, long: 3.4, every: 7, open: 0.8 },
+  /** How thick a footbridge's planks and beams are, over the head of whoever goes under it. */
+  deckThick: 0.25,
+  /** A flock in a sunk pen bolts from you at this many metres, and stays in its pen. */
+  flockMetres: 13,
+} as const
+
+/** How the night's print takes the land (src/game/scene/night.ts): what is not the flat night's. [guess], judged on the screen. */
+export const LAND_LOOK = {
+  /** The low mist lies at the feet's own height and fills every cut below them (`pool`: 1 all of it), so a pit's floor is seen from its edge. */
+  mist: { over: 0.2, strength: 0.085, from: 5, by: 18, pool: 1 },
+  /** The sky's own light, and what a slope turned to it takes more than one turned away: the ground's shape without a lamp. */
+  ambient: 0.016,
+  lambert: 0.075,
+  /** A walk lamp's power where the land puts it. */
+  lampPower: 11,
+} as const
+
+/** How deep each fence's pen is sunk behind its wall, by tier (src/core/data/parts.ts FENCES): a wire pen, an electric one, a moated one. */
+export const PEN_DEPTH: Readonly<Record<1 | 2 | 3, number>> = { 1: 2.1, 2: 2.4, 3: 3 }
+
+type Beside = Pick<LandStand, 'kind' | 'radius' | 'half' | 'top'> & { readonly inner: number; readonly share: number }
+type Over = Pick<LandStand, 'kind'> & { readonly share: number }
+
+/**
+ * What each zone is made of (`LandCharacter`): the banks' make; what stands beside its walks and tracks, across them, a
+ * share each; what stands over its banks; and how many trees. Every one is something the player placed that kind of place for.
+ */
+export const LAND_CHARACTERS: Readonly<Record<LandCharacter, {
+  /** Spoil: up at `slope` to a crest of `crest` to `crest + more`, a lump every `every` metres; the share of it cut in steps, and gathered in heaps. */
+  readonly bank: { readonly slope: number; readonly crest: number; readonly more: number; readonly every: number; readonly steps: number; readonly heaps: number }
+  readonly walk: readonly Beside[]
+  readonly track: readonly Beside[]
+  /** What stands past the middle of a walk, from one side and then the other, over your head where it can be: one every `every` metres. */
+  readonly across: Omit<Beside, 'share'> & { readonly every: number }
+  readonly over: readonly Over[]
+  /** The share of its walks' sides with a hedge along them. */
+  readonly hedges: number
+}>> = {
+  garden: {
+    bank: { slope: 0.7, crest: 2.3, more: 0.6, every: 15, steps: 0, heaps: 0 },
+    walk: [{ kind: 'seat', radius: 0.3, half: 1.5, top: 1.02, inner: 1.7, share: 0.2 }, { kind: 'bed', radius: 0.8, half: 1.6, top: 1.12, inner: 1.7, share: 0.5 }, { kind: 'thicket', radius: 1.4, top: 1.5, inner: 1.7, share: 0.3 }],
+    track: [{ kind: 'thicket', radius: 1.5, top: 1.6, inner: 0.9, share: 0.7 }, { kind: 'rock', radius: 1, top: 1.4, inner: 1, share: 0.3 }],
+    across: { kind: 'bed', radius: 0.8, half: 1.6, top: 1.12, inner: 0.2, every: 0 },
+    over: [{ kind: 'thicket', share: 0.84 }, { kind: 'tree', share: 0.07 }, { kind: 'rock', share: 0.09 }],
+    hedges: 0.5,
+  },
+  wood: {
+    bank: { slope: 0.55, crest: 2.5, more: 1.4, every: 21, steps: 0, heaps: 0.15 },
+    walk: [{ kind: 'log', radius: 0.45, half: 1.9, top: 1.02, inner: 1.5, share: 0.35 }, { kind: 'seat', radius: 0.3, half: 1.5, top: 1.02, inner: 1.7, share: 0.12 }, { kind: 'thicket', radius: 1.5, top: 1.6, inner: 1.6, share: 0.35 }, { kind: 'rock', radius: 1, top: 1.5, inner: 1.8, share: 0.18 }],
+    track: [{ kind: 'log', radius: 0.45, half: 2.1, top: 1.02, inner: 0.9, share: 0.5 }, { kind: 'thicket', radius: 1.5, top: 1.6, inner: 0.9, share: 0.5 }],
+    across: { kind: 'log', radius: 0.85, half: 2.4, top: 1.85, inner: -0.7, every: 17 },
+    over: [{ kind: 'tree', share: 0.27 }, { kind: 'thicket', share: 0.53 }, { kind: 'rock', share: 0.2 }],
+    hedges: 0,
+  },
+  quarry: {
+    bank: { slope: 0.95, crest: 3.6, more: 1.6, every: 17, steps: 0.9, heaps: 0 },
+    walk: [{ kind: 'slab', radius: 0.7, half: 1.3, top: 1.35, inner: 1.7, share: 0.45 }, { kind: 'rock', radius: 1.2, top: 1.9, inner: 1.8, share: 0.35 }, { kind: 'seat', radius: 0.3, half: 1.5, top: 1.02, inner: 1.7, share: 0.2 }],
+    track: [{ kind: 'rock', radius: 1.2, top: 1.9, inner: 1, share: 0.6 }, { kind: 'slab', radius: 0.7, half: 1.3, top: 1.35, inner: 0.9, share: 0.4 }],
+    across: { kind: 'slab', radius: 0.8, half: 1.7, top: 2, inner: -0.6, every: 15 },
+    over: [{ kind: 'rock', share: 0.7 }, { kind: 'slab', share: 0.15 }, { kind: 'thicket', share: 0.12 }, { kind: 'tree', share: 0.03 }],
+    hedges: 0,
+  },
+  works: {
+    bank: { slope: 0.82, crest: 2.8, more: 0.3, every: 30, steps: 0, heaps: 0 },
+    walk: [{ kind: 'crates', radius: 0.8, half: 0.6, top: 1.9, inner: 1.8, share: 0.42 }, { kind: 'stack', radius: 0.95, top: 1.3, inner: 1.8, share: 0.28 }, { kind: 'skip', radius: 0.85, half: 1.05, top: 1.35, inner: 1.8, share: 0.3 }],
+    track: [{ kind: 'crates', radius: 0.8, half: 0.6, top: 1.9, inner: 1, share: 0.5 }, { kind: 'stack', radius: 0.95, top: 1.3, inner: 1, share: 0.5 }],
+    across: { kind: 'crates', radius: 0.85, half: 1.6, top: 2.1, inner: -0.6, every: 15 },
+    over: [{ kind: 'thicket', share: 0.56 }, { kind: 'crates', share: 0.2 }, { kind: 'rock', share: 0.18 }, { kind: 'tree', share: 0.06 }],
+    hedges: 0,
+  },
+  water: {
+    bank: { slope: 0.62, crest: 2.2, more: 0.8, every: 16, steps: 0, heaps: 0 },
+    walk: [{ kind: 'reeds', radius: 1.5, top: 2.1, inner: 1.6, share: 0.5 }, { kind: 'rock', radius: 1.1, top: 1.6, inner: 1.8, share: 0.25 }, { kind: 'seat', radius: 0.3, half: 1.5, top: 1.02, inner: 1.7, share: 0.25 }],
+    track: [{ kind: 'reeds', radius: 1.5, top: 2.1, inner: 0.8, share: 0.65 }, { kind: 'log', radius: 0.42, half: 1.9, top: 0.98, inner: 0.9, share: 0.35 }],
+    across: { kind: 'reeds', radius: 1.9, top: 2.2, inner: -0.5, every: 12 },
+    over: [{ kind: 'reeds', share: 0.6 }, { kind: 'thicket', share: 0.25 }, { kind: 'rock', share: 0.1 }, { kind: 'tree', share: 0.05 }],
+    hedges: 0,
+  },
+  heaps: {
+    bank: { slope: 0.72, crest: 3.4, more: 1.2, every: 18, steps: 0, heaps: 1 },
+    walk: [{ kind: 'rock', radius: 1.15, top: 1.7, inner: 1.8, share: 0.5 }, { kind: 'thicket', radius: 1.4, top: 1.5, inner: 1.7, share: 0.3 }, { kind: 'log', radius: 0.45, half: 1.9, top: 1.02, inner: 1.5, share: 0.2 }],
+    track: [{ kind: 'rock', radius: 1.15, top: 1.7, inner: 1, share: 0.6 }, { kind: 'thicket', radius: 1.4, top: 1.5, inner: 0.9, share: 0.4 }],
+    across: { kind: 'rock', radius: 1.9, top: 2.5, inner: -0.4, every: 15 },
+    over: [{ kind: 'thicket', share: 0.56 }, { kind: 'rock', share: 0.4 }, { kind: 'tree', share: 0.04 }],
+    hedges: 0,
+  },
+}
+
+/** What stands in a sunk pen, whatever its zone is made of: the rock, planting and trunks its animals have by day. */
+export const PEN_OVER: readonly Over[] = [{ kind: 'rock', share: 0.26 }, { kind: 'thicket', share: 0.5 }, { kind: 'log', share: 0.12 }, { kind: 'tree', share: 0.12 }]

@@ -22,9 +22,12 @@ import { assetLights } from '../../assets/registry.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { EntityView, LampView } from '../../contract/view.ts'
 import { CLOSED_CENTER, DRESSING, HAND_LAMP, HELD_LIGHT, MUZZLE_FLASH, NIGHT_PRINT, PISTOL_HELD, REFLECTIVE, WET_GROUND } from '../../core/data/look.ts'
+import { ROOM_ART } from '../../core/data/roomArt.ts'
+import { LAND_LOOK } from '../../core/data/land.ts'
 import { rainfall } from '../../gfx/lighting.ts'
 import type { BriefLight } from './brief.ts'
 import type { HandLamp } from './marks.ts'
+import type { HorrorFrame, HorrorLook } from '../horror/look.ts'
 
 const P = NIGHT_PRINT
 const f = (n: number) => n.toFixed(4)
@@ -47,8 +50,16 @@ export interface NightLight {
  */
 export interface NightFrame {
   readonly interior?: boolean
+  /** Branch home/room-art: the eye is under the ground, in a keeper's tunnel or room (ROOM_ART.light): only lights down there. */
+  readonly below?: boolean
+  /** And in the room itself: the lamps down its tunnels, shut behind their doors, give up their slots to the room's own. */
+  readonly inRoom?: boolean
   /** Look round eighteen: the muzzle's flash this frame, 0 to 1 (brief.ts createMuzzleFlash, MUZZLE_FLASH). */
   readonly flash?: number
+  /** The land world (LAND_LOOK): the height of the feet, which the low mist lies at. Absent: the flat night. */
+  readonly feet?: number
+  /** A look's own lamps and light over the night's (src/game/horror/look.ts); none today. */
+  readonly look?: Pick<HorrorLook, 'lamps' | 'light'> & { readonly at: HorrorFrame }
 }
 
 /** Look round eighteen (MUZZLE_FLASH): the eye's light and the fog's near edge with the flash at `k`, 0 the night's own. */
@@ -58,6 +69,13 @@ export function flashLight(k: number): { eye: { power: number; spread: number; b
   const mix = (a: number, b: number) => a + (b - a) * Math.min(1, Math.max(0, k))
   return { eye: { power: mix(E.power, F.eyePower), spread: mix(E.spread, F.eyeSpread), by: mix(E.by, F.eyeBy) }, fog: { near: mix(nightDefaults.fog.near, F.fogNear) } }
 }
+
+/** The land world's own light (LAND_LOOK): the sky's, which gives a slope its shape, and the mist at the feet's height, lying in every cut. */
+const landLight = (feet: number) => ({
+  ambient: LAND_LOOK.ambient,
+  lambert: LAND_LOOK.lambert,
+  mist: { height: feet + LAND_LOOK.mist.over, strength: LAND_LOOK.mist.strength, from: LAND_LOOK.mist.from, by: LAND_LOOK.mist.by, pool: LAND_LOOK.mist.pool },
+})
 
 /** What every patched material reads, shared by reference. */
 type Uniforms = ReturnType<typeof lookStock>['lightUniforms'] & {
@@ -165,20 +183,24 @@ export function createNightLight(viewport: T.Vector2, scenery: readonly EntityVi
         node.material = Array.isArray(node.material) ? node.material.map((m) => patch(m, asset)) : patch(node.material, asset)
       })
     },
-    frame(lamps, brief, eye, time, moving = [], { interior = false, flash = 0 } = {}) {
+    frame(lamps, brief, eye, time, moving = [], { interior = false, below = false, inRoom = false, flash = 0, feet, look } = {}) {
       const flat = ([x, , z]: Light) => (x - eye.x) ** 2 + (z - eye.z) ** 2
       const near = lamps
         .filter((l) => l.on)
-        .map((l): Light => [l.at.x, l.lightY ?? P.lampHeight, l.at.z, l.key.startsWith('lamp:station') ? P.power.stationLamp : l.key.startsWith('lamp:room:') ? P.power.roomLamp : l.way ? P.power.wayLamp : P.power.walkLamp])
+        .map((l): Light => l.light !== undefined ? [l.at.x, l.lightY ?? P.lampHeight, l.at.z, l.light.power, undefined, l.light.pool] : l.key.startsWith('lamp:bed:') ? [l.at.x, l.lightY ?? P.lampHeight, l.at.z, P.power.bedLamp, undefined, 'sodium'] : [l.at.x, l.lightY ?? P.lampHeight, l.at.z, l.key.startsWith('lamp:station') ? P.power.stationLamp : l.way ? P.power.wayLamp : P.power.walkLamp])
         .concat(carried, moving, lit(banners, time))
+        .filter((l) => l[1] < UNDER_METRES === below && !(inRoom && l[5] === 'tunnel' && flat(l) > TUNNEL_SHUT_METRES ** 2))
         .sort((a, b) => flat(a) - flat(b))
       lights.length = 0
-      for (const b of brief) lights.push([b.at.x, b.at.y, b.at.z, b.power])
-      lights.push(...near)
+      if (!below) for (const b of brief) lights.push([b.at.x, b.at.y, b.at.z, b.power])
+      // A tunnel's far lamps are small in the frame: past the nearest few the room at its end has their slots.
+      let down = 0
+      lights.push(...(below ? near.filter((l) => l[5] !== 'tunnel' || ++down <= TUNNEL_LAMPS) : near))
       lights.length = Math.min(lights.length, lampSlots)
       // Nearest the eye first, so the held pieces' few (HELD_LIGHT) are the nearest; the world sums them all in any order.
       lights.sort((a, b) => (a[0] - eye.x) ** 2 + (a[1] - eye.y) ** 2 + (a[2] - eye.z) ** 2 - ((b[0] - eye.x) ** 2 + (b[1] - eye.y) ** 2 + (b[2] - eye.z) ** 2))
-      shop.setLights({ ...P.lighting, ...flashLight(interior ? 0 : flash), lamps: lights, time, viewport: [viewport.x, viewport.y], interior })
+      const base = { ...P.lighting, ...(feet === undefined ? {} : landLight(feet)), ...(below ? underLight(flash) : openAir(interior ? 0 : flash)), interior }
+      shop.setLights({ ...(look ? look.light(base, look.at) : base), lamps: look ? look.lamps(lights, look.at) : lights, time, viewport: [viewport.x, viewport.y] })
     },
     dispose() {
       for (const m of clones) m.dispose()
@@ -189,6 +211,24 @@ export function createNightLight(viewport: T.Vector2, scenery: readonly EntityVi
 }
 
 const posed = new T.Object3D()
+
+/** A light lower than this is under the ground (a keeper's tunnel or room). */
+const UNDER_METRES = -1
+/** From the room, a tunnel's lamp farther than this is behind its door. */
+const TUNNEL_SHUT_METRES = 6
+const TUNNEL_LAMPS = 6
+/** The night's own air, given back on coming up (setLights keeps what it was last told), with the shot's flash at `k`. */
+function openAir(k: number) {
+  const { eye, fog } = flashLight(k)
+  const N = nightDefaults
+  return { ambient: N.ambient, lambert: N.lambert, mist: { strength: N.mist.strength }, dyed: N.dyed, eye, fog: { ...fog, bank: N.fog.bank } }
+}
+/** The light under the ground (ROOM_ART.light): the lamps' own, no bank of fog and no mist, a weaker light at the eye. */
+function underLight(flash: number) {
+  const { eye, fog } = flashLight(flash)
+  const L = ROOM_ART.light
+  return { ambient: L.ambient, lambert: L.lambert, mist: { strength: 0 }, dyed: L.dyed, eye: { ...eye, power: Math.max(L.eye, eye.power - nightDefaults.eye.power + L.eye) }, fog: { ...fog, bank: L.bank } }
+}
 
 /** The banners' torches not in their dip this moment: each dips for a moment every few seconds, out of step with the next. */
 function lit(banners: readonly { light: Light; index: number }[], time: number): Light[] {
@@ -253,7 +293,9 @@ export function handLamps(entities: readonly EntityView[]): HandLamp[] {
 }
 
 // R214: and the town's gate, whose lamps light its way once it stands open.
-const MOVING_LIGHTS = new Set(['building.strongpoint', 'building.bunker', 'vehicle.helicopter', 'relay.box', 'station.ammo', 'station.security', 'gate.containment'])
+const MOVING_LIGHTS = new Set(['building.strongpoint', 'building.bunker', 'vehicle.helicopter', 'relay.box', 'station.ammo', 'station.security', 'gate.containment', 'keeper.clear',
+  // The keepers' lamps, drawn with the zone you are under (home/rooms).
+  'keeper.lamp', 'keeper.shaft', 'keeper.door', 'keeper.hall', 'keeper.bay', 'keeper.rack', 'keeper.bench'])
 
 interface Kind {
   /** Lit by the model; otherwise the material's own colour is inked as it is (a glow, a screen). */

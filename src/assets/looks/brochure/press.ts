@@ -134,13 +134,13 @@ function printShop(night: boolean) {
           // Walkable undergrowth folds under the approaching player. Work
           // per vertex in world metres so a leaf can bend while its stem
           // stays put, including on instanced or scaled clumps.
-          if(paint.w==${tile.brush}. || paint.w==${tile.garden}.) {
+          if(paint.w==${tile.brush}. || paint.w==${tile.garden}. || paint.w==${tile.sedge}.) {
             // Pen gardens share the plan's surveyed vertices. Fold them
             // below the waist before applying the usual response to a step.
             if(paint.w==${tile.garden}.) world.y=mix(transform[3].y,world.y,.33);
             vec2 offset=world.xz-cameraPosition.xz;
             float yieldToStep=1.-smoothstep(.78,2.18,length(offset));
-            float height=world.y-transform[3].y;
+            float height=world.y-(paint.w==${tile.sedge}. ? uv.x : transform[3].y);
             world.y-=height*.87*yieldToStep;
             world.xz+=offset*min(1.,height)*.46*yieldToStep;
           }
@@ -215,7 +215,7 @@ function printShop(night: boolean) {
           }
           // The water and bank stay at grade over the full meadow at grazing angles.
           if(paint.w==${tile.water}. || paint.w==${tile.bank}.) gl_Position.z-=.0095;
-          else if(gl_Position.w>${print.snap.beyondMetres} && paint.w!=2. && paint.w!=3. && paint.w!=14. && paint.w!=${tile.socket}. && paint.w!=${tile.track}. && paint.w!=${tile.kerb}. && paint.w!=${tile.paving}.) {
+          else if(gl_Position.w>${print.snap.beyondMetres} && paint.w!=2. && paint.w!=3. && paint.w!=14. && paint.w!=${tile.socket}. && paint.w!=${tile.track}. && paint.w!=${tile.kerb}. && paint.w!=${tile.paving}. && paint.w!=${tile.land}.) {
             vec2 grid=viewport*${print.snap.perPixel / 2}.;
             gl_Position.xy=floor(gl_Position.xy/gl_Position.w*grid+.5)/grid*gl_Position.w;
           }
@@ -271,6 +271,9 @@ function printShop(night: boolean) {
             base+=.38*(texture2D(pen,world.xz/24.).r-.502);
           #endif
         }
+        #ifdef NIGHT
+        if(kind==${tile.land}) base*=.62+.62*texture2D(lawn,world.xz/12.).g;
+        #endif
         if(kind==2 || kind==${tile.glade} || kind==${tile.summit} || kind==${tile.slope}) {
           #ifdef NIGHT
             vec3 blades=texture2D(lawn,world.xz/12.).rgb;
@@ -436,8 +439,8 @@ function printShop(night: boolean) {
             dirt*=1.+(cut-.80)*(1.-smoothstep(.9,2.3,distanceToEye));
           }
           bool pavingStone=kind==3;
-          bool earth=kind==2||kind==${tile.paddock};
-          bool water=kind==${tile.pond}||kind==${tile.water}||kind==${tile.moat};
+          bool earth=kind==2||kind==${tile.paddock}||kind==${tile.land};
+          bool water=kind==${tile.pond}||kind==${tile.water}||kind==${tile.moat}||kind==${tile.brook};
           if(pavingStone||earth||water||kind==${tile.bank}) dirt=.74;
           // The sealed service side of the station. Repeat its wayfinding
           // shield between real seams, on both faces of the wall.
@@ -500,7 +503,10 @@ function printShop(night: boolean) {
           float light;
           vec3 bounce, shine, glow;
           vec2 spot;
-          float reflective=timber ? .68 : kerb ? .95 : kind==${tile.track} ? .34 : .16*guide;
+          // R265: in the rain nothing shines of itself but what is lit: the paints that by today's night give back more than falls on
+          // them (so that they are found in the dark) give back a share of that.
+          float dull=dp.rain.film>0. ? .38 : 1.;
+          float reflective=timber ? .68*dull : kerb ? .95 : kind==${tile.track} ? .34 : .16*guide;
           illuminate(world,n,eye,distanceToEye,wet>.01?wet:0.,kind,reflective,light,bounce,shine,glow,spot);
           // Baked pool from the emergency strips, shared across the seam
           // at dome Z +8 / tunnel Z -12. No extra far light or lamp slot.
@@ -564,7 +570,7 @@ function printShop(night: boolean) {
           // Leave the paper treatment on held kit. Only leaflet and red
           // enamel occur both in the hand and further out in the scene.
           float colour=dp.interior?0.:(kind==15||kind==11?smoothstep(.59,.91,distanceToEye):1.);
-          if(kind==15) light+=mix(.41,.20,colour);
+          if(kind==15) light+=mix(.41,.20,colour)*dull;
           // Edited by look (round thirty, 2026-12-20, step 5: "bright silver filling the lower right quarter in the dark"):
           // a held piece drawn with LOOK_HELD_TONE (night.ts, PISTOL_HELD.tone) takes that share of its light. Round
           // thirty-one, step 6: taken after the held kit's paper lift just above (+.41 on the leaflet tile the pistol and
@@ -576,13 +582,13 @@ function printShop(night: boolean) {
           // Galvanised faces hold a sky reflection across the fog bank.
           // The ordinary radial cut still takes the last three metres.
           if(kind==${tile.armour}) {
-            light+=.48+.14*n.y+.06*abs(n.z);
+            light+=(.48+.14*n.y+.06*abs(n.z))*(dull<1.?.24:1.);
             fog*=.24+.76*smoothstep(dp.fog.far-3.,dp.fog.far,distanceToEye);
           }
-          if(kind==11) light+=.81;
+          if(kind==11) light+=.81*dull;
           if(kind==${tile.security}||kind==${tile.shutter}) light+=.22;
           if(kind==${tile.security} && printUV.x<0. && printUV.y>.41) light+=.7;
-          if(kind==${tile.awning}) light+=.27;
+          if(kind==${tile.awning}) light+=.27*dull;
           if(kind==${tile.conduit}) {
             float pulse=arcOn;
             base=mix(base,vec3(.63,.39,1.),pulse);
@@ -592,21 +598,34 @@ function printShop(night: boolean) {
           if(timber) {
             float dry=1.-smoothstep(9.,16.,distanceToEye);
             // A pale rubbed edge catches the broad falloff of the hand light.
-            light+=dp.eye.power*.25*dry;
+            light+=dp.eye.power*.25*dry*dull;
             fog*=.12;
           }
           vec3 paint=mix(printInk?copy(stock*light):vec3(stock*light),signal*(.018+light*.78)*dirt*1.62,scarlet);
           // Weathered local colour in the pools. Even the park's scarlet
           // roofs print as iron oxide. Reserve pure red for a working light.
+          vec3 body=vec3(stock);
           if(colour>0. && !animal) {
-            vec3 pigment=mix(vec3(luma(base)),base,.74)*vec3(.89,.98,.84);
-            pigment=mix(pigment,vec3(.68,.196,.116),scarlet*.83);
+            vec3 pigment=mix(vec3(luma(base)),base,dull<1.?.56:.74)*vec3(.89,.98,.84);
+            pigment=mix(pigment,dull<1.?vec3(.40,.15,.105):vec3(.68,.196,.116),scarlet*.83);
+            if(timber && dull<1.) pigment=mix(vec3(luma(pigment)),pigment,.35)*vec3(.86,.98,1.02);
             float value=stock/max(.015,luma(base));
             paint=mix(paint,pigment*value*min(1.23,light),colour);
+            // Branch home/room-art: under the keepers' lamps a coloured light falls on the paint, not on its grey (0 outside).
+            body=mix(body,pigment*value,dp.dyed);
             if(kind==11 && scarlet>.65) paint=signal*light*.8;
             if(kind==${tile.awning} && base.b>base.r) paint*=vec3(.95,1.57,1.69);
             // High water catches the same luminous air as the silhouette.
-            if(water) {
+            if(kind==${tile.brook}) {
+              // A stream over stones: short flecks that lie across its run and go with it, and the sky low along it.
+              vec2 q=world.xz;
+              float bend=sin(q.x*.35+q.y*.22)+.7*sin(q.y*.41-q.x*.17);
+              float a=sin(q.x*3.1+q.y*1.7+bend*2.1-time*1.3), b=sin(q.y*5.3-q.x*2.2+bend*1.4+time*.9);
+              float c=sin((q.x+q.y)*1.13+time*.4), d=sin(q.x*7.7-q.y*6.1+3.*c);
+              float fleck=smoothstep(1.62,2.45,a+b+.8*c+.45*d);
+              paint+=vec3(.17,.52,.52)*(.066+.03*a+.02*d)*(1.-smoothstep(.04,.6,-eye.y));
+              paint+=vec3(.6,.82,.76)*fleck*(.05+.55*light);
+            } else if(water) {
               float swell=sin(world.x*1.61+world.z*.73-.7*time);
               float ripple=sin(world.z*8.9+world.x*.96+time+1.64*swell);
               float white=smoothstep(1.53,1.91,ripple+swell);
@@ -643,7 +662,9 @@ function printShop(night: boolean) {
           if(kind==6)paint=vec3(1.,.065,.015);
           if(kind==8)paint=vec3(2.);
           // Black sky. Only a thin, lit layer of mist hangs around knee height.
-          float mist=exp(-abs(world.y-dp.mist.height)*dp.mist.sharpness)*smoothstep(dp.mist.from,dp.mist.by,distanceToEye);
+          // Over land with height (dp.mist.pool) it fills what lies below it.
+          float over=world.y-dp.mist.height;
+          float mist=exp(-mix(abs(over),max(0.,over),dp.mist.pool)*dp.mist.sharpness)*smoothstep(dp.mist.from,dp.mist.by,distanceToEye);
           ${coatGLSL}
           vec3 low=vec3(.59,.88,.79)*dp.mist.strength*mist;
           // Round eleven, the black meadow: wet lawn at a grazing look catches the mist bank, in its blades.
@@ -653,12 +674,21 @@ function printShop(night: boolean) {
             vec3 blades=texture2D(lawn,world.xz/12.).rgb;
             low+=blades*(.35+.9*blades.g)*dp.sheen.strength*grazing*smoothstep(dp.sheen.from,dp.sheen.by,distanceToEye);
           }
+          // Bare ground is wet too, in its own colour.
+          if(kind==${tile.land}) low+=base*dp.sheen.strength*.7*pow(1.-clamp(dot(-eye,n),0.,1.),dp.sheen.grazing)*smoothstep(dp.sheen.from,dp.sheen.by,distanceToEye);
           #ifdef NIGHT_BODY
           // NIGHT_BODY: the mist's light laid on its surface is what gave it the band's own grey; it cuts that too.
           if(animal) low*=1.-smoothstep(${f(body.fromMetres)},${f(body.fullMetres)},distanceToEye)*${f(body.clear)};
           #endif
           if(timber) low*=.12;
-          vec3 surface=paint+bounce*max(.121,stock)+shine+low;
+          vec3 surface=paint+bounce*max(vec3(.121),body)+shine+low;
+          // R265: the same rain on everything (illumination.ts wetSheen); the ground's own wet is its highlights' and the print's.
+          #ifdef LOOK_HELD
+          if(dp.rain.held>0.) surface+=wetSheen(world,n,eye,.4,dirt)*dp.rain.held+base*skylight*dp.rain.fill*(.45+.55*max(0.,n.y));
+          #else
+          if(dp.rain.film>0. && !animal && !water && kind!=${tile.land} && world.y>.14 && distanceToEye<18.)
+            surface+=wetSheen(world,n,eye,0.,dirt)*dp.rain.film*(1.-smoothstep(9.,18.,distanceToEye))*(1.-smoothstep(.9,1.5,light));
+          #endif
           ${smearGLSL}
           // Backlit indicators. Keep the gaps dark under a torch and
           // lift the filament through the first bank of fog.
@@ -775,7 +805,9 @@ function printShop(night: boolean) {
       falloff[i]!.set(inverseReach**2, peak*pulse, spread*model.lamp.spread/.14, width/(air*air))
       const colour = tint[i]!
       const glow = model.glow.strength * Math.min(4, Math.abs(power))*pulse
-      if (pool === 'sodium') colour.set(1, .79, .43, glow)
+      if (pool === 'sodium' || pool === 'tunnel') colour.set(1, .79, .43, glow)
+      else if (pool === 'hall') colour.set(1, .84, .55, glow)
+      else if (pool === 'street') colour.set(1, .84, .54, glow)
       else if (pool === 'torch') colour.set(1, .76, .48, glow)
       else if (pool === 'arc') colour.set(.55, .29, 1, glow)
       else if (power < 0) colour.set(...print.signal, glow)

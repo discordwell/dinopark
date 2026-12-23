@@ -1,7 +1,7 @@
 /**
- * lane/room, 2026-12-20: the scripted player of prototype 1 (src/contract/room.ts), for the checks each step of it ends
- * in (src/core/breach/room.test.ts) and the measured nights (tools/room-ways.ts). It knows the level: it walks the nav
- * grid to a point above ground, straight below ground, holds and presses E, waits, and shoots what it is told to. It is
+ * lane/room, 2026-12-20: a hand for the keeper rooms (src/contract/room.ts), for the checks each step of them ends in
+ * (src/core/breach/rooms.test.ts) and for bringing a night to a moment (tools/rooms). It knows the level: it finds its way
+ * to a point above ground, straight below ground, holds and presses E, waits, and shoots what it is told to. It is
  * an instrument, not a player's model: it reads no map and never gets lost.
  */
 import { IDLE_INPUT, type FirstPersonInput } from '../../contract/breach.ts'
@@ -9,7 +9,9 @@ import type { BreachAct, GameEvent } from '../../contract/game.ts'
 import type { ActorId } from '../../contract/ids.ts'
 import { advanceBreach } from '../acts/breach.ts'
 import { wrapAngle } from '../breach/player.ts'
-import { fieldTo, nextPoint } from '../breach/way.ts'
+import { crankAt, gateAt, hatchAt, ladderAt, machineAt } from '../breach/roomPlace.ts'
+import { onward } from './feet.ts'
+import { AIM } from '../data/ownHands.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
 import { nextOpeningInput } from './breachBot.ts'
@@ -61,22 +63,31 @@ export function walkTo(p: Played, goal: Vec2, opts: { readonly within?: number; 
   for (let i = 0; i < (opts.seconds ?? 300) * TICK_HZ; i++) {
     if (s.ended !== null || distance(s.act.breach.player.at, goal) <= within || opts.until?.(s)) return s
     const b = s.act.breach
-    const aim = b.player.underground !== null || opts.straight === true ? goal : nextPoint(s.act.level, fieldTo(s.act.level, goal, 1), b.player.at, goal)
-    s = tick(s, toward(s, aim, { sprint: opts.sprint === true, crouch: opts.crouch === true }))
+    const aim = b.player.underground !== null || opts.straight === true ? { at: goal, low: false } : onward(s.act.level, b, goal, 1)
+    s = tick(s, toward(s, aim.at, { sprint: opts.sprint === true && !aim.low, crouch: opts.crouch === true || aim.low }))
   }
   return s
+}
+
+/** E held, turned to the thing of a room within reach, for the free hand goes only to what one looks at (usable.ts). */
+export function using({ act: { level, breach: b } }: Played): FirstPersonInput {
+  const zone = machineAt(level, b)
+  const hatch = hatchAt(level, b.player)?.h
+  const thing = hatch === undefined ? gateAt(level, b.player)?.h.gate.at : b.player.underground === null ? hatch.at : ladderAt(hatch)
+  const yaw = zone !== null ? yawTo(b.player.at, crankAt(level.rooms![zone]!)) : thing === undefined || distance(b.player.at, thing) < 0.1 ? b.player.yaw : yawTo(b.player.at, thing)
+  return { ...IDLE_INPUT, use: true, yawDelta: wrapAngle(yaw - b.player.yaw) }
 }
 
 /** `seconds` of `input` (idle when absent). */
 export function hold(p: Played, seconds: number, input: Partial<FirstPersonInput> = {}): Played {
   let s = p
-  for (let i = 0; i < Math.round(seconds * TICK_HZ); i++) s = tick(s, { ...IDLE_INPUT, ...input })
+  for (let i = 0; i < Math.round(seconds * TICK_HZ); i++) s = tick(s, { ...(input.use === true ? using(s) : IDLE_INPUT), ...input })
   return s
 }
 
 /** E pressed once: one tick held, one let go. */
 export function press(p: Played): Played {
-  return tick(tick(p, { ...IDLE_INPUT, use: true }), IDLE_INPUT)
+  return tick(tick(p, using(p)), IDLE_INPUT)
 }
 
 /** Waits (standing, idle) until `ready` holds, at most `seconds`. */
@@ -86,7 +97,7 @@ export function waitUntil(p: Played, ready: (p: Played) => boolean, seconds: num
   return s
 }
 
-/** Turns to `actor` and fires once it stands within `metres`, at most `seconds`; a round each press, the rate allowing. */
+/** Turns to `actor`, the gun at the eye, and fires once it stands within `metres`, at most `seconds`; a round each press, the rate allowing. */
 export function shoot(p: Played, actor: ActorId, metres: number, seconds: number): Played {
   let s = p
   for (let i = 0; i < seconds * TICK_HZ && s.ended === null; i++) {
@@ -95,7 +106,7 @@ export function shoot(p: Played, actor: ActorId, metres: number, seconds: number
     const b = s.act.breach
     const yaw = yawTo(b.player.at, a.at)
     const near = distance(b.player.at, a.at) <= metres
-    s = tick(s, { ...IDLE_INPUT, yawDelta: wrapAngle(yaw - b.player.yaw), pitchDelta: -b.player.pitch, fire: near && b.player.cooldown === 0 && Math.abs(wrapAngle(yaw - b.player.yaw)) < 0.01 })
+    s = tick(s, { ...IDLE_INPUT, yawDelta: wrapAngle(yaw - b.player.yaw), pitchDelta: -b.player.pitch, aim: true, fire: near && b.player.cooldown === 0 && Math.abs(wrapAngle(yaw - b.player.yaw)) < 0.01 && (b.hands === undefined || (b.hands.raised >= AIM.atEye && b.hands.pull === undefined)) })
   }
   return s
 }

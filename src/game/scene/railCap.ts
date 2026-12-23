@@ -23,13 +23,13 @@ export function createRailCap(caps: readonly RailCap[]): T.Mesh | null {
     m.compose(new T.Vector3(x, y, z), q.setFromAxisAngle(up, turn), new T.Vector3(sx, sy, sz))
     parts.push(box.clone().applyMatrix4(m))
   }
-  for (const { a, b, y, across, posts } of caps) {
+  for (const { a, b, y, across, posts, foot = 0 } of caps) {
     const length = Math.hypot(b.x - a.x, b.z - a.z)
     const turn = Math.atan2(b.x - a.x, b.z - a.z)
-    add((a.x + b.x) / 2, y, (a.z + b.z) / 2, turn, across, RAIL_CAP.thick, length + RAIL_CAP.post)
+    add((a.x + b.x) / 2, foot + y, (a.z + b.z) / 2, turn, across, RAIL_CAP.thick, length + RAIL_CAP.post)
     // Look round twenty-seven (RAIL_CAP.waterPosts): a bank's cap sits on posts along it, not only at its ends.
     const n = posts === undefined ? 1 : Math.max(1, Math.round(length / posts))
-    for (let i = 0; i <= n; i++) add(a.x + ((b.x - a.x) * i) / n, y / 2, a.z + ((b.z - a.z) * i) / n, turn, across, y + RAIL_CAP.thick / 2, RAIL_CAP.post)
+    for (let i = 0; i <= n; i++) add(a.x + ((b.x - a.x) * i) / n, foot + y / 2, a.z + ((b.z - a.z) * i) / n, turn, across, y + RAIL_CAP.thick / 2, RAIL_CAP.post)
   }
   box.dispose()
   const merged = merge(parts)
@@ -67,10 +67,10 @@ export function createFenceWire(caps: readonly RailCap[], posts: readonly GatePo
     if (these.length === 0) continue
     const position: number[] = []
     const uv: number[] = []
-    for (const { a, b, y } of these) {
+    for (const { a, b, y, foot = 0 } of these) {
       const length = Math.hypot(b.x - a.x, b.z - a.z)
       const corner = (t: number, h: number) => {
-        position.push(a.x + (b.x - a.x) * t, h, a.z + (b.z - a.z) * t)
+        position.push(a.x + (b.x - a.x) * t, foot + h, a.z + (b.z - a.z) * t)
         uv.push(length * t, h)
       }
       // Two triangles from the ground to the cap.
@@ -107,9 +107,9 @@ export function createFenceWire(caps: readonly RailCap[], posts: readonly GatePo
     const stems: T.BufferGeometry[] = []
     const lamps: T.BufferGeometry[] = []
     const m = new T.Matrix4()
-    for (const { x, z } of posts) {
-      stems.push(box.clone().applyMatrix4(m.makeScale(P.width, P.height, P.width).setPosition(x, P.height / 2, z)))
-      lamps.push(box.clone().applyMatrix4(m.makeScale(P.lamp, P.lamp, P.lamp).setPosition(x, P.height + P.lamp / 2, z)))
+    for (const { x, z, y = 0 } of posts) {
+      stems.push(box.clone().applyMatrix4(m.makeScale(P.width, P.height, P.width).setPosition(x, y + P.height / 2, z)))
+      lamps.push(box.clone().applyMatrix4(m.makeScale(P.lamp, P.lamp, P.lamp).setPosition(x, y + P.height + P.lamp / 2, z)))
     }
     box.dispose()
     const v = RAIL_CAP.value

@@ -5,8 +5,8 @@
  * in the world. The app renders the stage after each draw.
  */
 import * as T from 'three'
-import { assetSpec } from '../../contract/asset-names.ts'
-import type { EntityView, LightingPreset, SoundCue } from '../../contract/view.ts'
+import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
+import type { EntityView, LightingPreset, RailCap, SoundCue } from '../../contract/view.ts'
 import { HANDS, HURT_HELD, MAP_FACE, MOVING_REACH, NIGHT_PRINT } from '../../core/data/look.ts'
 import { createPairing } from './sockets.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
@@ -21,6 +21,8 @@ import { createMovingLights, createNightAir, createNightLight, entityLights, han
 import { createMarks, tagged } from '../scene/marks.ts'
 import { createKerb, reflectorPoints } from '../scene/kerb.ts'
 import { collarPoints, createCables } from '../scene/cable.ts'
+import { createLand, penFloors } from '../scene/land.ts'
+import { groundOf, surfaceAt } from '../../core/land/ground.ts'
 import { createFenceWire, createRailCap, FENCE_WIRE_NAME, RAIL_CAP_NAME } from '../scene/railCap.ts'
 import { createFarPoints, heliPoints } from '../scene/points.ts'
 import { eyePairs } from '../../assets/looks/brochure/index.ts'
@@ -41,12 +43,16 @@ import { INSTANCED } from '../render/instanced.ts'
 import { createNightEye, type ProbeEye } from './eye.ts'
 import { createCheckpoint } from './checkpoint.ts'
 import { createDeathBeat } from './death.ts'
-import { createHud } from './hud.ts'
+import { createHud, type Hud } from './hud.ts'
+import { createBareHud } from './bareHud.ts'
+import { createLean, createOwnHandsLayer, type OwnHandsLayer } from './ownHands.ts'
 import { createArming, createDrawing, createHeldOverWorld } from './held.ts'
 import { createFlight } from './flight.ts'
 import { heave } from './heave.ts'
 import { createMapFace } from './mapFace.ts'
+import { makeHorror } from '../horror/index.ts'
 import { parkPicture, type ParkPicture } from '../builder/parkPicture.ts'
+import type { FirstPersonView } from '../../contract/view.ts'
 
 /** Scenery farther than this is hidden; the fog has swallowed it anyway. */
 const DRAW_METRES: Readonly<Record<LightingPreset, number>> = { breachNight: NIGHT_PRINT.drawMetres, consoleDusk: 220, builderDay: 400 }
@@ -78,10 +84,16 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   // art/night-life: what the animals left at a broken bay of each loose pen (actors.ts).
   // Round nine: a banner beside a lit kiosk comes down (walkNight.ts).
   const walk = breach && scenery.plan?.meadow && scenery.life ? walkNight(scenery.plan.site, scenery.plan.meadow, scenery.entities, scenery.life) : { standing: scenery.entities, laid: [] }
-  const stillViews = breach
-    ? spoorStills([...riverForms(exhibitsAtNight(walk.standing, scenery.pens)), ...arrivalScenery(walk.standing), ...walk.laid], scenery.animals)
-    : scenery.entities
-  const printer = breach ? createNightPrint(renderer) : null
+  // A look tool may draw one asset in another's place, to see two sets at the same spots (tools/look/room-frames.ts); play never sets it.
+  const art = (window as unknown as { __fpArt?: Readonly<Record<string, AssetName>> }).__fpArt
+  const inArt = (views: readonly EntityView[]): readonly EntityView[] => (art ? views.map((e) => (art[e.asset] ? { ...e, asset: art[e.asset]! } : e)) : views)
+  const stillViews = inArt(breach
+    ? spoorStills([...riverForms(exhibitsAtNight(walk.standing, scenery.land === undefined ? scenery.pens : penFloors(scenery.land, scenery.pens))), ...arrivalScenery(walk.standing), ...walk.laid], scenery.animals)
+    : scenery.entities)
+  // R242: the night's look over everything drawn (src/game/horror).
+  const horrorSize = new T.Vector2(1, 1)
+  const horror = breach && scenery.horror ? makeHorror({ camera, root, viewport: horrorSize, still: stillViews, scenery, ...(scenery.paper ? { pens: scenery.paper.pens } : {}) }) : null
+  const printer = breach ? createNightPrint(renderer, horror?.grade) : null
   const night = printer ? createNightLight(printer.viewport, stillViews) : null
   // R57, R79: each light drawn by its kind (marks.ts); the helicopter's running lights far off are points (points.ts).
   const marks = printer ? createMarks(printer) : null
@@ -156,7 +168,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   const points = printer ? createFarPoints(printer.viewport, printer.depth) : null
   // art/night-life: the eyes on you are a level pair read from each animal's own posed head (actors.ts).
   const eyes = printer ? eyePairs(printer.viewport, printer.depth) : null
-  const actors = createActors(scenery.animals)
+  const actors = createActors(scenery.animals, horror)
   // A member drawn for a hit he lived stays put, and is not taken away while you look at him (figures.ts, round six).
   const figures = createFigures()
   const movingLights = createMovingLights()
@@ -170,21 +182,26 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   // The walk's life and the meadow's flowers are drawn instanced by asset and variant, as the builder draws them.
   const still = createEntityLayer(sceneryGroup, { shareStill: true, prepare, look, instanced: new Set([...INSTANCED, ...WALK_LIFE_INSTANCED, 'plant.meadow']) })
   still.sync(stillViews)
+  // The land (src/contract/land.ts): the ground itself, with its walls, water, rock and bridges, in place of the lawn, made round the eye as it goes.
+  const land = scenery.land === undefined ? null : createLand(scenery.land)
+  if (land !== null) root.add(land.group)
   const kerb = night ? createKerb(scenery.entities) : null
   if (kerb && night) {
     night.apply(kerb, 'kerb')
     sceneryGroup.add(kerb)
   }
   // Look round twenty-six (stranger U: "Fences at night are invisible walls"): the pale caps along what stops the walk.
-  const railCap = night ? createRailCap(scenery.railCaps ?? []) : null
-  if (railCap && night) {
-    night.apply(railCap, RAIL_CAP_NAME)
+  // On the land a cap is cut wherever its ground steps, thousands a park: laid by squares of ground, and those past the fog not drawn.
+  const caps = scenery.land === undefined ? [scenery.railCaps ?? []] : bySquare(scenery.railCaps ?? [])
+  const railCaps = night ? caps.flatMap((c) => createRailCap(c) ?? []) : []
+  for (const railCap of railCaps) {
+    night!.apply(railCap, RAIL_CAP_NAME)
     sceneryGroup.add(railCap)
   }
   // R213, R214: the fences' wire under their caps, and the posts and lamps of a ground's gates.
-  const fenceWire = night ? createFenceWire(scenery.railCaps ?? [], scenery.gatePosts ?? []) : null
-  if (fenceWire && night) {
-    night.apply(fenceWire, FENCE_WIRE_NAME)
+  const fenceWires = night ? caps.flatMap((c, i) => createFenceWire(c, i === 0 ? (scenery.gatePosts ?? []) : []) ?? []) : []
+  for (const fenceWire of fenceWires) {
+    night!.apply(fenceWire, FENCE_WIRE_NAME)
     sceneryGroup.add(fenceWire)
   }
   // R79: each relay's lead from its box to the first lamp it powers.
@@ -203,7 +220,9 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
     prepare?.(root, asset)
     if (asset === 'fp.map') mapFace.attach(root)
   }
-  const moving = createEntityLayer(movingGroup, { prepare: movingPrepare, look, packs: breach ? { 'animal.compy': compyPack } : {}, oneShots: (e) => e.key.startsWith('fx:'), placed: breach ? actors.placed : undefined })
+  // Branch home/room-art: the keeper room under you comes among the moving things; its bays and lamps share one built piece each,
+  // so going down builds a few dozen pieces and not some hundreds, and a wall is laid in bays, not stretched.
+  const moving = createEntityLayer(movingGroup, { shareStill: (asset) => asset.startsWith('keeper.'), prepare: movingPrepare, look, packs: breach && !horror ? { 'animal.compy': compyPack } : {}, oneShots: (e) => e.key.startsWith('fx:'), placed: breach ? actors.placed : undefined })
   // Look round twenty (05 rule 3): the shot of the man who saves you flashes at his muzzle (manFlash.ts).
   const manFlash = createManFlash(movingGroup, look, prepare)
   // R42, R56: the map in your hands carries the park's picture on its face (mapFace.ts).
@@ -212,6 +231,19 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   // art/exhibits: the paper shows each pen as the exhibit built by day.
   const plan = scenery.plan && { ...scenery.plan, entities: exhibitsOnPaper(scenery.plan.entities, scenery.pens) }
   const mapFace = createMapFace(() => (plan ? (picture = parkPicture(renderer, plan, { width: MAP_FACE.picture[0], height: MAP_FACE.picture[1] }, { northUp: MAP_FACE.northUp })) : null), plan?.site.cellWorldMetres ?? CELL_WORLD_METRES)
+  // home/paper-map (R240): the printed map in the hands, where the level has one: loaded only then, and until it
+  // is printed the night holds today's.
+  let paper: import('../paper/held.ts').HeldPaper | null = null
+  let gone = false
+  if (scenery.paper) {
+    const survey = scenery.paper
+    void import('../paper/held.ts').then(async ({ sheetOf, createHeldPaper }) => {
+      const made = await sheetOf(renderer, survey)
+      if (gone) return
+      mapFace.printed(made.canvas)
+      paper = createHeldPaper(renderer.domElement, made)
+    })
+  }
   // The map's face as drawn, for the look tools (.audit and tools/look); play never reads it.
   ;(window as unknown as { __fpMapFace?: unknown }).__fpMapFace = () => mapFace.canvas.toDataURL()
   ;(window as unknown as { __fpMapKnot?: unknown }).__fpMapKnot = () => mapFace.knot()
@@ -262,7 +294,11 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   const keyed = new Set<string>()
   ;(window as unknown as { __fpHeard?: unknown }).__fpHeard = () => heard.splice(0)
   const eyeOn = createNightEye(camera)
-  const hud = createHud(overlay, host)
+  // lane/no-screen (R237): the night with no screen has its own hands and next to nothing over the picture; which night this is
+  // the first frame says (FirstPersonView.hands).
+  let hud: Hud | null = null
+  let own: OwnHandsLayer | null = null
+  const lean = createLean()
   // R80: after a death the last sight is drawn again, turned to what killed you, then a red beat (death.ts).
   const death = createDeathBeat()
   const checkpoint = createCheckpoint()
@@ -273,6 +309,8 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   // R95(c): the next stop of the man's route leads with a larger mark (lead.ts).
   const lead = createLead(scenery.plan?.site.cellWorldMetres ?? CELL_WORLD_METRES)
 
+  /** What moves on the ground, hidden while the eye is under it. */
+  const overhead = new Set<T.Object3D>()
   let lighting: { preset: LightingPreset; scene: SceneLighting | NightAir } | null = null
   let time = 0
   let hurtSince: number | null = null
@@ -285,7 +323,10 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
       // falls for you; the view is the rules' eye and the mouse's alone.
       // Actors round twenty (R179 (2)): the checkpoint's scene moves the eye to the booth's counter and plays the hands'
       // pickups there; the pistol and the map stand on the booth until their grips (checkpoint.ts).
-      const { view, shelf } = checkpoint(dying.view, frameSeconds)
+      const staged = checkpoint(dying.view, frameSeconds)
+      const { shelf } = staged
+      const view = paper ? withPaperHeld(staged.view) : staged.view
+      paper?.frame(staged.view, frameSeconds)
       // Round nineteen (05 rule 3, art/stun): the hit that hurt you flinches the held pieces for HURT_HELD.flinchSeconds
       // on the frame clock (the kit's flinchHeld on the group under the eye, identity from then on); a page opened on a
       // hurt already old does not flinch, and a man's scene never hurts you.
@@ -310,17 +351,27 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
       }
       // A look tool (tools/look/frames.ts) may stand the eye elsewhere to judge the dressing; play never sets it.
       // Look round twenty-three: the camera is the rules' eye, unbobbed and unshaken, so the sight is the round's line (eye.ts).
-      eyeOn(eye, (window as unknown as { __fpEye?: ProbeEye }).__fpEye)
+      // lane/no-screen (R237): your weight goes on to a lever's bar and down with it, and your eye with it; no round is fired then.
+      const bent = lean(view.hands ?? null, eye.at, frameSeconds)
+      eyeOn(bent === null ? eye : { ...eye, at: { x: eye.at.x + bent.x, y: eye.at.y + bent.y, z: eye.at.z + bent.z } }, (window as unknown as { __fpEye?: ProbeEye }).__fpEye)
 
+      // lane/no-screen (R237): your own hands, but through the guard post's scene, whose clips have theirs until the gun is in them (R271).
+      if (view.hands !== undefined) own ??= createOwnHandsLayer(eyeGroup, (rig) => {
+        night?.apply(rig, 'fp.own')
+        overWorld.over(rig)
+      })
+      own?.draw(staged.hands ?? (view.hands === undefined || view.way?.scene != null ? null : view.hands), camera, frameSeconds)
       const inEye: EntityView[] = []
       const inWorld: EntityView[] = []
       // Reading the night: a relay held part way poses its box and beacon at the hold's share (relayHold.ts).
       // A look tool (tools/look/shot-share.ts) may draw the frame without your hands, rifle and muzzle flash, to count
       // what of an animal they cover; play never sets it.
       const unheld = (window as unknown as { __fpNoHeld?: boolean }).__fpNoHeld === true
-      const entities = flight(heldRelays(unheld ? view.entities.filter((e) => e.asset !== 'fx.muzzle') : view.entities, view.holds), frameSeconds, view.camera, view.boarding !== undefined)
-      for (const e of entities) (assetSpec(e.asset).pivot === 'eye' ? inEye : inWorld).push(e)
-      inWorld.push(...shelf)
+      const entities = flight(heldRelays(inArt(unheld ? view.entities.filter((e) => e.asset !== 'fx.muzzle') : view.entities), view.holds), frameSeconds, view.camera, view.boarding !== undefined)
+      // R238: what lies on the guard post's shelf and is taken from it is the revolver.
+      const his = (e: EntityView): EntityView => (view.hands !== undefined && e.asset === 'fp.pistol' ? { ...e, asset: 'fp.revolver' } : e)
+      for (const e of horror?.entities?.(entities) ?? entities) (assetSpec(e.asset).pivot === 'eye' ? inEye : inWorld).push(his(e))
+      inWorld.push(...shelf.map(his))
       eyeGroup.visible = !unheld
       actors.begin(view, time)
       // A member dead for you lies as the prone cut, with his mark and his rifle once he is down (actors.ts).
@@ -328,20 +379,54 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
       held.sync(drawing(arming(inEye, frameSeconds), frameSeconds).map((e) => eased(e, frameSeconds)))
 
       const far = DRAW_METRES[view.lighting]
-      for (const { object, centre, radius } of reach) object.visible = centre.distanceTo(camera.position) - radius < far
+      // Branch home/room-art: under the ground nothing on it is drawn: what a hatch's window shows is its own picture.
+      const buried = view.room?.below === true
+      const roof = UNDER_METRES - (view.room?.deeper ?? 0)
+      for (const { object, centre, radius } of reach) object.visible = centre.distanceTo(camera.position) - radius < far && !(buried && centre.y > roof)
+      // Below ground the keepers' room is its own space: the yard's floor over it is not drawn from under it.
+      if (land !== null) {
+        if (!buried) land.follow(camera.position.x, camera.position.z)
+        land.group.visible = !buried
+      }
       if (night) hideFarMoving(movingGroup, camera.position)
+      for (const object of overhead) object.visible = true
+      overhead.clear()
+      // A look tool may leave a part of the picture out, to find what it costs (tools/look/night-cost.ts); play never sets it.
+      const without = (window as unknown as { __fpWithout?: readonly string[] }).__fpWithout
+      if (without !== undefined) {
+        for (const [name, group] of [['scenery', sceneryGroup], ['moving', movingGroup], ['held', eyeGroup]] as const) group.visible = !without.includes(name)
+        if (land !== null && without.includes('land')) land.group.visible = false
+      }
+      if (buried) for (const object of movingGroup.children) if (object.visible && object.position.y > roof && !object.name.endsWith('.hatch')) {
+        object.visible = false
+        overhead.add(object)
+      }
 
       // A hand-lamp behind shutters is only a mark (R88).
       const lamps = view.lamps.filter((l) => !l.key.startsWith('handlamp:'))
       if (night) {
         const carriedNow = [...movingLights(entities), ...actors.lights(), ...manFlash.frame(actors.shots(), time)]
         // R102: the opening's room and tunnel keep their paper print.
-        night.frame(lamps, brief.frame(view, camera.position, time), camera.position, time, carriedNow, {
-          // lane/room: under the zone's room, its tunnels and room keep the paper print as the opening's do.
-          interior: view.opening?.beat === 'dome' || view.opening?.beat === 'tunnel' || view.room?.below === true,
+        const opening = view.opening?.beat === 'dome' || view.opening?.beat === 'tunnel'
+        const feet = scenery.land === undefined || buried ? null : surfaceAt(groundOf(scenery.land), camera.position.x, camera.position.z)
+        // lane/no-screen: your own shot lights what an old gun's did (brief.ts reads the held rifle's fire).
+        const shot = own?.flash() ?? null
+        const firing: EntityView[] = shot === null || shot > 0.3 ? [] : [{ key: 'held:rifle', asset: 'fp.rifle', at: { x: 0, y: 0, z: 0 }, facing: 0, clip: 'fire', clipTime: shot, scale: 1, length: null, tint: 'none' }]
+        const shown = firing.length === 0 ? view.entities : [...view.entities, ...firing]
+        const shotLight = (window as unknown as { __fpNoFlash?: boolean }).__fpNoFlash === true ? 0 : flash(shown)
+        const at = { view, seconds: time, interior: opening || buried, below: buried, feet: feet ?? 0, flash: shotLight }
+        horrorSize.copy(printer!.viewport)
+        night.frame(lamps, brief.frame({ ...view, entities: shown }, camera.position, time), camera.position, time, carriedNow, {
+          interior: opening,
+          // Branch home/room-art: the keepers' tunnels and rooms are drawn in the night's inks under their own lamps.
+          below: buried,
+          inRoom: view.room?.inRoom === true,
+          ...(feet === null ? {} : { feet }),
           // A look tool may draw the shot without its light, to show what it adds (tools/look/far.ts); play never sets it.
-          flash: (window as unknown as { __fpNoFlash?: boolean }).__fpNoFlash === true ? 0 : flash(view.entities),
+          flash: shotLight,
+          ...(horror ? { look: { lamps: horror.lamps, light: horror.light, at } } : {}),
         })
+        horror?.frame(at)
         // A look tool may draw the frame without its marks, to find them by difference (tools/look/errand-marks.ts); play never sets it.
         const unmarked = (window as unknown as { __fpNoMarks?: boolean }).__fpNoMarks === true
         // A look tool may draw the frame without the jobs' lights, to find them by difference (tools/look/job-light-frames.ts); play never sets it.
@@ -351,19 +436,21 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
         const mapUp = (view.hud.map?.raisedSeconds ?? 0) > 0
         marks?.set(unmarked ? [] : [...stillMarks, ...movingMarks(entities).filter(tagged)], camera, time, unmarked ? {} : { handLamps: handLamps(view.entities), reflectors, doorLamps: doorLamps(view.entities), lead: mapUp ? null : led, jobLights: noJobLights ? [] : (view.jobLights ?? []), mends: view.mends ?? [], animals: view.entities })
         points?.set(heliPoints(entities, camera.position), time)
-        eyes?.set(actors.pairs())
+        eyes?.set(horror ? horror.gazes(actors.pairs()) : actors.pairs())
       }
       if (view.refused) mapFace.ask(view.refused)
       // Look round twenty-two (R152): the first time the map is up, its jobs pulse one by one with the door's sockets.
       const raisedMap = view.entities.find((e) => e.key === 'held:map' && e.at.y === MAP_FACE.lift)
       const pair = pairing(raisedMap ? raisedMap.clipTime : null, view.hud.jobs)
       if (view.hud.map && (view.entities.some((e) => e.key === 'held:map') || shelf.some((e) => e.asset === 'fp.map'))) mapFace.draw(view.hud.map, pair)
+      hud ??= view.hands === undefined ? createHud(overlay, host) : createBareHud(overlay)
       hud.draw(view, frameSeconds, dying.red, dying.line, dying.woke, pair?.socket ?? null)
       heard.push(...live.sounds.map((s) => ({ ...s, time })))
       for (const m of live.moments) if (!keyed.has(m.key)) keyed.add(m.key) && heard.push({ ...m.cue, time })
     },
     dispose() {
-      hud.dispose()
+      hud?.dispose()
+      own?.dispose()
       lighting?.scene.dispose()
       still.dispose()
       if (kerb) {
@@ -371,12 +458,12 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
         kerb.geometry.dispose()
         ;(kerb.material as T.Material).dispose()
       }
-      if (railCap) {
+      for (const railCap of railCaps) {
         railCap.removeFromParent()
         railCap.geometry.dispose()
         ;(railCap.material as T.Material).dispose()
       }
-      if (fenceWire) {
+      for (const fenceWire of fenceWires) {
         fenceWire.removeFromParent()
         fenceWire.traverse((o) => {
           if (!(o instanceof T.Mesh)) return
@@ -384,6 +471,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
           ;(o.material as T.Material).dispose()
         })
       }
+      land?.dispose()
       if (cables) {
         cables.removeFromParent()
         cables.traverse((o) => {
@@ -392,10 +480,13 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
           ;(o.material as T.Material).dispose()
         })
       }
+      horror?.dispose()
       moving.dispose()
       manFlash.dispose()
       held.dispose()
       overWorld.dispose()
+      gone = true
+      paper?.dispose()
       mapFace.dispose()
       picture?.dispose()
       eyeGroup.removeFromParent()
@@ -417,6 +508,31 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
       scene.background = before.background
     },
   }
+}
+
+/** Things that run from `a` to `b`, by the 48 metre square of ground their middle lies in. */
+function bySquare(runs: readonly RailCap[]): RailCap[][] {
+  const out = new Map<string, RailCap[]>()
+  for (const c of runs) {
+    const key = `${Math.floor((c.a.x + c.b.x) / 96)},${Math.floor((c.a.z + c.b.z) / 96)}`
+    const had = out.get(key)
+    if (had === undefined) out.set(key, [c])
+    else had.push(c)
+  }
+  return [...out.values()]
+}
+
+/** Branch home/room-art: what stands lower than this is under the ground. */
+const UNDER_METRES = -1
+
+/**
+ * home/paper-map (R240): the frame while the printed map is the hands' own (src/game/paper/held.ts): the night draws no map
+ * of its own outside the checkpoint's scene, and the lesson's two small drawings are the pen's, on the paper.
+ */
+function withPaperHeld(view: FirstPersonView): FirstPersonView {
+  const map = view.hud.map
+  const entities = view.way?.scene == null ? view.entities.filter((e) => e.key !== 'held:map') : view.entities
+  return map?.way?.lesson === true ? { ...view, entities, hud: { ...view.hud, map: { ...map, way: { ...map.way, lesson: false } } } } : { ...view, entities }
 }
 
 /**

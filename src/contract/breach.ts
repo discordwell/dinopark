@@ -9,7 +9,9 @@ import type { Cause } from './level.ts'
 import type { PackSpecies, SpeciesId } from './park.ts'
 import type { ClipName } from './asset-names.ts'
 import type { GateLeave, Gun, MapNight, Way, WayEvent } from './way.ts'
-import type { RoomEvent, RoomNight } from './room.ts'
+import type { RoomEvent, RoomsEvent, RoomsNight } from './room.ts'
+import type { MadeSound, PairMind, ProwlEvent, Prowling } from './prowl.ts'
+import type { HandsState, LooseRounds } from './ownHands.ts'
 
 /** One tick of first-person input, in the breach. */
 export interface FirstPersonInput {
@@ -35,6 +37,12 @@ export interface FirstPersonInput {
   readonly map?: boolean
   /** Round twenty-four (Addendum 25): pressed since the previous tick, throw a flare (FLARE). Absent: not pressed. */
   readonly flare?: boolean
+  /** lane/no-screen (R238): held, the gun up at the eye. Read only under `BreachState.hands`. Absent: at the hip. */
+  readonly aim?: boolean
+  /** lane/no-screen (R238): held, the cylinder (or the rifle's magazine) out to be looked into, and loose rounds loaded. Absent: shut. */
+  readonly open?: boolean
+  /** lane/no-screen (R238): pressed since the previous tick, the other gun. Absent: not pressed. */
+  readonly swap?: boolean
 }
 
 /** Round twenty-four (Addendum 25, flares come back, red): a thrown flare burning where it lies until `until`. */
@@ -85,6 +93,12 @@ export interface PlayerState {
   readonly fireHeld?: true
   /** Metres of asked travel stopped short in a row (`blocked`, sound's ask of 03:40Z). Absent: the last step went. */
   readonly stoppedMetres?: number
+  /** R233 (`&night=one`): how far down you are, 0 standing to 1 crouched: your eye sinks with it (shot.ts eyeHeightOf). Absent: 0. */
+  readonly stoop?: number
+  /** How high your feet stand, world metres (src/core/ground, 0 the guests' ground), on a night with heights. Absent: on the ground where you are. */
+  readonly feet?: number
+  /** Off an edge: the metres you have fallen so far. Absent: you stand on something. */
+  readonly fell?: number
 }
 
 /** What an actor is doing (section 10). Every actor is in exactly one state. */
@@ -98,6 +112,8 @@ export type ActorMode =
    * shot has stunned, down where it met him; `timer` is the seconds until it is on its feet (SAVE.stunSeconds and its rise).
    */
   | 'stunned'
+  /** R231 (`&night=one`): one of a prowling pair that is neither eating nor coming at you; `Actor.prowl` says what it is doing. */
+  | 'prowl'
 
 /** R139: a stretch an animal stood in your frame: `seconds` long, its last tick `at`. */
 export interface Framed {
@@ -109,6 +125,8 @@ export interface Actor {
   readonly id: ActorId
   readonly kind: SpeciesId | PackSpecies
   readonly at: Vec2
+  /** How high its feet stand, world metres, as yours (PlayerState.feet). Absent: on the ground where it is. */
+  readonly feet?: number
   readonly facing: number
   readonly mode: ActorMode
   /** Seconds in this mode, or until it ends; the mode says which. */
@@ -131,6 +149,17 @@ export interface Actor {
    * cell to site cell. Gone once it is home, or a shot or a horn calls it. Absent: not sent.
    */
   readonly sent?: Vec2
+  /**
+   * home/rooms (R235, src/core/breach/animals/holders.ts): what an animal the night of rooms steps is doing, for the view
+   * and the ear: it lies asleep, eats with its head down, walks its fence's round, stands at a corner of it listening, or
+   * lies at a hatch. Absent: anything else, as every other night.
+   */
+  readonly penned?: 'lies' | 'eats' | 'walks' | 'listens' | 'guards'
+  /**
+   * home/rooms (R235; 09 rule 7): it saw you go down, or the siren called it to the hatch it lives beside: it waits here, at that hatch
+   * (`zone`, `hatch`), until it senses you again or `until`. Absent: it waits nowhere.
+   */
+  readonly watches?: { readonly zone: number; readonly hatch: number; readonly at: Vec2; readonly until: Tick }
   /**
    * Round nine (the standoff): seconds a fodder animal has hunted you without reaching you, counting up;
    * past FODDER.standoffSeconds it gives up and goes back to its food, and the count runs from minus
@@ -199,6 +228,8 @@ export interface Actor {
    * and cries (`cry`), then rises and comes whatever the rifle holds (`avenges`). Absent: whole, or today's fight.
    */
   readonly turned?: Turned
+  /** R231: what one of a prowling pair is doing while it is not coming at you. Absent without `&night=one`, and while it comes. */
+  readonly prowl?: Prowling
 }
 
 /** lane/pack, 2026-12-19: a turned pair's phase (Actor.turned). */
@@ -346,6 +377,8 @@ export interface Noise {
   readonly kind: NoiseKind
   readonly at: Vec2
   readonly cells: number
+  /** home/rooms (R236): a call of a zone's all-clear, whose siren is heard by itself: no job's horn sounds for it. */
+  readonly siren?: true
 }
 
 /** What a save stores; a reload restores it whole (r83, r86). */
@@ -388,6 +421,8 @@ export interface Hit {
    * fatal hit.
    */
   readonly fell?: { readonly at: Vec2; readonly yaw: number }
+  /** How high it happened (your feet), on a night with heights. Absent: on the ground. */
+  readonly feet?: number
   /**
    * Asked by actors (2026-12-18 05:28Z): what struck, the landing's `by`, written by `resolveHits` on
    * every hit (member's or yours, died or not). Optional only because saves from before it lack it.
@@ -551,7 +586,7 @@ export interface BreachState extends BreachSnapshot {
    * 05 rule 6: a pulled job's horn, calling the packs that were in its earshot one at a time: at `at`, `left`
    * blasts still to sound, the next at tick `next`. Absent: no horn sounding.
    */
-  readonly horn?: { readonly at: Vec2; readonly left: number; readonly next: Tick }
+  readonly horn?: { readonly at: Vec2; readonly left: number; readonly next: Tick; /** home/rooms: how far it carries; absent, a job's horn (JOB.earshotMetres). */ readonly metres?: number }
   /**
    * 05 rules 6 and 7 (asked by look, 21:54Z): the jobs pulled, in the order pulled, each with the packs its horn
    * called (its red lamps at the pull): the shelter's sockets fill in this order. Kept through a night begun again
@@ -602,14 +637,22 @@ export interface BreachState extends BreachSnapshot {
   readonly way?: Way
   /** lane/way (src/contract/way.ts): the map's night's own state, present exactly when `way` is 'map'. */
   readonly mapNight?: MapNight
-  /** lane/room, 2026-12-20 (src/contract/room.ts): the room's own state, present exactly when `BreachLevel.room` is. */
-  readonly room?: RoomNight
+  /** home/rooms, 2026-12-22 (src/contract/room.ts): the zones' rooms, present exactly when `BreachLevel.rooms` is. */
+  readonly rooms?: RoomsNight
   /**
    * R215 (2026-12-21): the quiet's clock (src/core/breach/animals/quiet.ts): the tick since which nothing has been near you
    * or awake to you, how many pairs the quiet has sent this night, and, in the last `QUIET_SENDS.aheadSeconds` before one
    * is sent, where you stood as they began: where it will be sent. Absent while `QUIET_SENDS` is off for the night.
    */
-  readonly quiet?: { readonly since: Tick; readonly sent: number; readonly toward?: Vec2 }
+  readonly quiet?: { readonly since: Tick; readonly sent: number; readonly toward?: Vec2; /** R256: the place you have been about, and since when (PROWLERS.linger). */ readonly about?: { readonly at: Vec2; readonly since: Tick }; /** Where you were a few seconds ago, for which way you are walking (PROWLERS.visits). */ readonly walked?: { readonly at: Vec2; readonly since: Tick }; /** How many pairs in a row had no way to come. */ readonly missed?: number }
+  /** R231, R232: what each prowling pair knows of you, present exactly when `BreachLevel.prowl` is. */
+  readonly prowl?: readonly PairMind[]
+  /**
+   * lane/no-screen, 2026-12-22 (R237, R238; src/contract/ownHands.ts): the night with nothing drawn over the picture, and its
+   * revolver: your hands' own state, the one field that night is read from. Laid by `withFace` (src/core/breach/nightFace.ts),
+   * which the one night calls. Absent: the night as it was, to the hash.
+   */
+  readonly hands?: HandsState
 }
 
 /**
@@ -696,8 +739,16 @@ export interface CompanionSignal {
 export type BreachEvent =
   /** `bigOne`: the round hit the big one (05 rule 8); `hit` is then null. */
   /** `gun`, `rounds` (lane/way): under the map's night, the gun that fired and the rounds left in it after; absent on today's night (the rifle). */
-  | { readonly kind: 'shot'; readonly from: Vec2; readonly to: Vec2; readonly hit: ActorId | null; readonly bigOne?: true; readonly gun?: Gun; readonly rounds?: number }
-  | { readonly kind: 'dryFire' }
+  /** `heavy` (lane/no-screen, R238): the .44 revolver's. */
+  | { readonly kind: 'shot'; readonly from: Vec2; readonly to: Vec2; readonly hit: ActorId | null; readonly bigOne?: true; readonly gun?: Gun; readonly rounds?: number; readonly heavy?: true }
+  | { readonly kind: 'dryFire'; readonly heavy?: true }
+  /**
+   * lane/no-screen (R238): what your hands did this tick, for the ear: the hammer drawn back; the cylinder (or the rifle's
+   * magazine, `gun`) out and shut; the fired cases dropped (`count`); a round pushed home; a lever's bar sticking and giving.
+   */
+  | { readonly kind: 'hands'; readonly did: 'cock' | 'open' | 'shut' | 'cases' | 'round' | 'stick' | 'give'; readonly gun: Gun; readonly count?: number }
+  /** lane/no-screen (R238): loose rounds or a carton taken by hand. */
+  | { readonly kind: 'roundsTaken'; readonly what: LooseRounds['what']; readonly rounds: number; readonly at: Vec2 }
   /** `by` (asked by sound, 2026-12-18 20:31Z): your shot, or a member who stepped in (R123's scene ending). Absent: yours. */
   | { readonly kind: 'actorDown'; readonly actor: ActorId; readonly by?: 'you' | 'member' }
   | { readonly kind: 'packAlerted'; readonly pack: PackId }
@@ -763,7 +814,7 @@ export type BreachEvent =
    * completes. `at` its lever; `packs` the red lamps it showed, the packs its horn now calls one at a time (0:
    * the horn calls nothing, the first job's always); `done` the sockets filled now, `needed` K.
    */
-  | { readonly kind: 'jobPulled'; readonly job: RelayId; readonly at: Vec2; readonly packs: number; readonly done: number; readonly needed: number }
+  | { readonly kind: 'jobPulled'; readonly job: RelayId; readonly at: Vec2; readonly packs: number; readonly done: number; readonly needed: number; /** home/rooms: the job is a zone's all-clear (LevelRelay.zone): its siren is its own event. */ readonly zone?: number }
   /** 05 rule 11 (asked by sound): the last socket is filled and the shelter's door opens; `at` the shelter. Sent with `doorOpen`. */
   | { readonly kind: 'lastSocket'; readonly at: Vec2 }
   | { readonly kind: 'doorOpen' }
@@ -896,6 +947,9 @@ export type BreachEvent =
   /** lane/way, 2026-12-19: the map's night's events (src/contract/way.ts), sent only under it. */
   | WayEvent
   | RoomEvent
+  /** R232: what a prowling pair does that is seen and heard, sent only under `&night=one`. */
+  | ProwlEvent
+  | RoomsEvent
 
 // ---------------------------------------------------------------- the seam between breach-core and breach-animals
 
@@ -931,8 +985,13 @@ export interface AnimalTickInput {
    * clock runs back while you move away from it, seen or not. Absent: as if you stood still.
    */
   readonly from?: Vec2
+  /** home/rooms: the zones' state (BreachState.rooms). Absent: a night without them. */
+  readonly rooms?: RoomsNight
   /** R59: the player stands in a powered lamp's light (a lamp of a relay that is on, R57): hunters see them from farther. */
   readonly lit: boolean
+  /** R232: each prowling pair's mind as the last tick left it, and what you did this tick that can be heard. Absent without `&night=one`. */
+  readonly prowl?: readonly PairMind[]
+  readonly sounds?: readonly MadeSound[]
   /** R220: the same as the picture shows it, in the light of a lamp that burns, asked by the map's night's big one alone. Absent: `lit`. */
   readonly inLight?: () => boolean
   /**
@@ -973,6 +1032,8 @@ export interface AnimalTickResult {
   readonly actors: readonly Actor[]
   readonly attention: readonly ActorAttention[]
   readonly headline: HeadlineState
+  /** R232: each prowling pair's mind after this tick (`AnimalTickInput.prowl`). Absent without `&night=one`. */
+  readonly prowl?: readonly PairMind[]
   /** Lethal hits that land this tick (r84). breach-core gives each to a member or the player. */
   readonly hits: readonly { readonly by: ActorId | 'headline'; readonly at: Vec2; readonly cause: Cause; readonly large: boolean }[]
   readonly events: readonly BreachEvent[]

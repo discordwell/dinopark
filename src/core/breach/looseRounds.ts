@@ -1,0 +1,63 @@
+/**
+ * lane/no-screen, 2026-12-22 (R238): the revolver's rounds lying in the night (LOOSE): by the guard post on the first walk,
+ * by the jobs the gate waits for, by a wreck and by the town's gate; each on open ground beside the thing, where you come to it, and in
+ * nobody's way. Laid once, from the level alone (`withNoScreen`), the same on every machine.
+ */
+import type { BreachLevel } from '../../contract/level.ts'
+import type { LooseRounds } from '../../contract/ownHands.ts'
+import { LOOSE } from '../data/ownHands.ts'
+import { levelColliders } from '../../level/geometry.ts'
+import { collidersIn } from '../geom/colliders.ts'
+import { signedDistance } from '../geom/shapes.ts'
+import { moveCircle } from '../geom/move.ts'
+import { add, forward, right, scale, sub, type Vec2 } from '../geom/vec2.ts'
+import { cellOfWorld } from '../ids.ts'
+import { doorRelaysOf } from './power.ts'
+
+/** Whether rounds can lie at `p`, seen and walked to from `from`: on the site, nothing within a hand's width that stops a walk, nothing between. */
+function lies(level: BreachLevel, p: Vec2, from: Vec2): boolean {
+  if (cellOfWorld(p, level.cellWorldMetres) === null) return false
+  const set = levelColliders(level)
+  const r = 0.45
+  if (collidersIn(set, { min: { x: p.x - r, z: p.z - r }, max: { x: p.x + r, z: p.z + r } }, (c) => c.blocksMove).some((c) => signedDistance(c.shape, p).distance < r)) return false
+  return !moveCircle(set, from, sub(p, from), 0.2).touched
+}
+
+/** The night's loose rounds, in the order their ids run. */
+export function layLooseRounds(level: BreachLevel): readonly LooseRounds[] {
+  const way = level.way
+  if (way === undefined) return []
+  const out: LooseRounds[] = []
+  const [near, far] = LOOSE.offMetres
+  /** The first of `spots` where `n` rounds can lie, a carton when there are as many as one holds. */
+  const lay = (n: number, spots: readonly { readonly at: Vec2; readonly from: Vec2 }[]): void => {
+    if (n <= 0) return
+    const spot = spots.find((s) => lies(level, s.at, s.from))
+    if (spot === undefined) return
+    out.push({ id: out.length, at: spot.at, facing: (out.length * 2.399) % (2 * Math.PI), what: n >= LOOSE.box ? 'box' : 'rounds', rounds: n })
+  }
+  // On the first walk, a little to the side of the way you face as control comes back.
+  const back = way.checkpoint.back
+  if (back !== null) lay(LOOSE.firstWalk, [[4.2, -0.75], [4.2, 0.75], [3.2, -0.7], [5.5, -0.7], [2.4, 0]].map(([ahead, side]) => ({ at: add(back.at, add(scale(forward(back.yaw), ahead!), scale(right(back.yaw), side!))), from: back.at })))
+  // By each job the gate waits for, before its box and to one side, seen from its lever.
+  doorRelaysOf(level).forEach((id, i) => {
+    const r = level.relays.find((x) => x.id === id)!
+    // A box's front is local +Z: the yaw that looks out of it.
+    const out2 = (r.facing ?? 0) + Math.PI
+    const stand = add(r.box, scale(forward(out2), 1.3))
+    lay(LOOSE.atJobs[i % LOOSE.atJobs.length]!, [near, far].flatMap((m) => [1, -1].map((s) => ({ at: add(stand, add(scale(right(out2), s * m), scale(forward(out2), 0.4))), from: stand }))))
+  })
+  // By the wreck nearer the radio, on the radio's side of it; and by the town's gate, on the park's side.
+  const { radio, wrecks } = way.airfield
+  const wreck = [...wrecks].sort((a, b) => dist2(a.at, radio) - dist2(b.at, radio))[0]
+  if (wreck !== undefined) {
+    const to = sub(radio, wreck.at)
+    const d = Math.max(1e-6, Math.sqrt(to.x * to.x + to.z * to.z))
+    lay(LOOSE.atWreck, [3.4, 4.2, 5].filter((m) => m < d).map((m) => ({ at: add(wreck.at, scale(to, m / d)), from: radio })))
+  }
+  const gate = way.town
+  lay(LOOSE.atGate, [3, -3, 4.5, -4.5, 1.5, -1.5].map((s) => ({ at: add(gate.at, add(scale(right(gate.gate.yaw), s), scale(forward(gate.gate.yaw), 0.6))), from: add(gate.at, scale(forward(gate.gate.yaw), 1.2)) })))
+  return out
+}
+
+const dist2 = (a: Vec2, b: Vec2): number => (a.x - b.x) * (a.x - b.x) + (a.z - b.z) * (a.z - b.z)

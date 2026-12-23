@@ -7,7 +7,8 @@ import { PACKS, SPECIES } from '../../data/species.ts'
 import { actorId, cellCentreWorld } from '../../ids.ts'
 import { distance, type Vec2 } from '../../geom/vec2.ts'
 import * as exact from '../../geom/exactMath.ts'
-import { holderSpot } from '../roomPlace.ts'
+import { holderSpot, keptPenOf, layAt, onRound } from '../roomPlace.ts'
+import { prowlStart, roundOf } from './prowlRounds.ts'
 
 /** Large animals hold -1 rounds: rifle fire does not stop them (r81). */
 export const UNSTOPPABLE = -1
@@ -28,7 +29,7 @@ export function spawnActors(level: BreachLevel): Actor[] {
     actors.push({
       id: nextId(),
       kind: animal.species,
-      at: animal.state === 'held' ? heldHome(level, animal.pen) : penCentre(level, animal.pen),
+      at: keptAt(level, animal.pen) ?? (animal.state === 'held' ? heldHome(level, animal.pen) : penCentre(level, animal.pen)),
       facing: 0,
       // Round twenty (07 rule 17): a den's animal lies dead in its pen, the pair that broke in feeding over it.
       mode: animal.night === 'den' ? 'dead' : animal.state === 'held' ? 'home' : 'wander',
@@ -47,6 +48,8 @@ export function spawnActors(level: BreachLevel): Actor[] {
         at: feedingSpot(level, pack, i),
         facing: 0,
         mode: 'feeding',
+        // R231: one that walks a round starts the night somewhere on it.
+        ...(roundOf(level, pack.id)?.habit === 'rounds' ? { ...prowlStart(roundOf(level, pack.id)!, i), mode: 'prowl' as const } : {}),
         timer: 0,
         rounds: FODDER.roundsToDrop,
         pack: pack.id,
@@ -56,6 +59,12 @@ export function spawnActors(level: BreachLevel): Actor[] {
     }
   }
   return actors
+}
+
+/** home/rooms: where a large animal of a zone's pen spends the start of its night: on its round, or lying at its bed. Null for any other. */
+function keptAt(level: BreachLevel, pen: PenId): Vec2 | null {
+  const kept = keptPenOf(level, { pack: null, pen })
+  return kept === null ? null : kept.at.hold === 'held' ? onRound(kept.at, 0, 0).at : layAt(kept.at, 0)
 }
 
 /** At home: the big one's pen (05 rule 8), or with none the headline's. */

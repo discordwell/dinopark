@@ -6,6 +6,11 @@ export interface Vec2 {
   readonly z: number
 }
 
+/** A place with the height one stands at there, world metres (0: the guests' ground): the same spot can be on a bridge and under it. */
+export interface Spot extends Vec2 {
+  readonly y: number
+}
+
 /** An axis-aligned rectangle on the ground plane. */
 export interface Bounds {
   readonly min: Vec2

@@ -16,9 +16,10 @@
  *                             BreachState.fight, the one field it is read from; B's cut on that page too
  *   ...&way=map               any night above under the map's night (lane/way, 2026-12-19; R173, docs/design/08): no lead,
  *                             the held map, the checkpoint and its pistol, the lie; BreachState.way; combines with &fight=
- *   ...&way=map&room=1        prototype 1 (lane/room, 2026-12-20; R188 (2), docs/design/09 section 14 step 7): one zone's
- *                             room behind the map's night, its ring the night's one objective; BreachLevel.room; without
- *                             &way=map it does nothing
+ *   ...&way=map&night=one     the one night a player sneaks through (R260 to R267, docs/design/round-13/one-night.md): the
+ *                             park's own hunters walk rounds and know only what they saw and heard, every zone has its keeper
+ *                             room under its pens, the ground has height and houses, and nothing is drawn over the picture (the
+ *                             revolver, voices, the printed map, the look of horror); without &way=map it does nothing
  *
  * Armed, B in the builder cuts to the attack on the park as it stands, through the core's `nightOf`
  * (Shift+B: at the door). In any night the door opened (or B, or the cut on a page the door opened), N
@@ -41,7 +42,8 @@ import { REFERENCE_ISLAND_NAMES, referenceIsland, type ReferenceIslandName } fro
 import { newRisk } from '../../core/park/newPark.ts'
 import { withFight } from '../../core/breach/animals/pack.ts'
 import { withWay } from '../../core/breach/mapNight.ts'
-import { withRoom } from '../../core/breach/room.ts'
+import { withOneNight } from '../../core/breach/oneNight.ts'
+import { layOneNight } from './cutNight.ts'
 import type { FbSaving } from './fbSaving.ts'
 import type { Saving } from './saving.ts'
 
@@ -59,7 +61,7 @@ export interface TestDoor {
   /** The night's save: never written by a test. */
   readonly nightSaving: Saving
   /** The night on `park` now, as B makes it, with what the door had to say about it. */
-  cut(park: FbPark, seed: number, door: boolean): BreachAct
+  cut(park: FbPark, seed: number, door: boolean): BreachAct | Promise<BreachAct>
   /**
    * Arms B (Shift+B: at the door) on the builder; `cut` is called with `door`. What the door did goes to the
    * console, never to the screen (round twenty-two): public/test/ says each door's keys beside its link.
@@ -112,15 +114,17 @@ export function openTestDoor(params: URLSearchParams, own: { readonly night: Sav
   const name = params.get('park')
   // lane/pack, 2026-12-19: the second fight, set where each night is made (builder's 13:31Z), never on the plain address.
   // lane/way, 2026-12-19 (R173 (1)): the map's night, set in the same place and the same way, never on the plain address.
-  // lane/room, 2026-12-20 (R188 (2)): prototype 1's room, laid on the map's night only, never on the plain address.
-  const roomed = (act: BreachAct): BreachAct => (params.get('room') === '1' ? withRoom(act) : act)
-  const fought = (act: BreachAct): BreachAct => roomed(withWay(params.get('fight') === 'wound' ? withFight(act, 'wound') : act, params.get('way') === 'map' ? 'map' : undefined))
-  const cut = (park: FbPark, seed: number, door: boolean): BreachAct => {
+  // R260: the one night is laid in the same place, never on the plain address; `built`: the builder's park it was cut from, where there is one.
+  const hurt = (act: BreachAct): BreachAct => (params.get('fight') === 'wound' ? withFight(act, 'wound') : act)
+  const one = params.get('way') === 'map' && params.get('night') === 'one'
+  const opened = (act: BreachAct, built?: FbPark): BreachAct => (one ? withOneNight(hurt(act), { built }) : params.get('way') === 'map' ? withWay(hurt(act), 'map') : hurt(act))
+  const bare = (park: FbPark, seed: number, door: boolean): BreachAct => {
     const { act, supplied } = nightOf(park, seed as Seed)
     const line = suppliedLine(supplied)
     if (line) tell(line)
-    return fought(door ? atTheDoor(act) : act)
+    return door ? atTheDoor(act) : act
   }
+  const cut = (park: FbPark, seed: number, door: boolean): BreachAct => opened(bare(park, seed, door), park)
 
   let night: BreachAct | undefined
   let park: TestDoor['park']
@@ -133,10 +137,11 @@ export function openTestDoor(params: URLSearchParams, own: { readonly night: Sav
     // the reference parks go). Its night has no morning: the ending card's button loads the page again.
     if (!(REFERENCE_ISLAND_NAMES as readonly string[]).includes(island)) throw new Error(`Test door: no reference island named ${island}; try ${REFERENCE_ISLAND_NAMES.join(', ')}.`)
     const game = referenceIsland(island as ReferenceIslandName)
-    const { act, supplied } = cutAt({ version: 1, act: 'build', seed: game.seed as Seed, park: islandNight(game.island).state, risk: newRisk(), round: 'seriesA' })
+    const block = islandNight(game.island)
+    const { act, supplied } = cutAt({ version: 1, act: 'build', seed: game.seed as Seed, park: block.state, risk: newRisk(), round: 'seriesA' })
     const line = suppliedLine(supplied)
     if (line) tell(line)
-    night = fought(form === 'door' ? atTheDoor(act) : act)
+    night = opened(form === 'door' ? atTheDoor(act) : act, block.park)
   } else if (name !== null) {
     if (!isReferencePark(name)) throw new Error(`Test door: no reference park named ${name}; try compact, sprawling or exposed.`)
     // The park as saved at its cut (src/core/data/parks, 07 step 9: tools/reference-parks-save.ts --check holds it to
@@ -163,7 +168,7 @@ export function openTestDoor(params: URLSearchParams, own: { readonly night: Sav
     } else if (saved?.ok) {
       // A night saved in this browser: the attack again from its cut.
       const { act } = cutAt(saved.game)
-      night = fought(form === 'door' ? atTheDoor(act) : act)
+      night = opened(form === 'door' ? atTheDoor(act) : act)
     } else tell('Test door: there is no saved run in this browser to attack. B is armed on this new run.')
   }
 
@@ -175,7 +180,8 @@ export function openTestDoor(params: URLSearchParams, own: { readonly night: Sav
     // Only the own run (attack=key) is saved, and only until the cut.
     builderSaving: name === null && form === 'key' ? own.builder : null,
     nightSaving: neverSaved,
-    cut,
+    // From the builder the one night is laid off the page, as the game's own cut will lay it (cutNight.ts).
+    cut: (park, seed, door) => (one ? layOneNight(hurt(bare(park, seed, door)), park) : cut(park, seed, door)),
     arm(onB) {
       let used = false
       const onKey = (e: KeyboardEvent): void => {

@@ -115,6 +115,14 @@ export const flightFragment = `
   if(kind==${tile.aircraft}) {
     float diffuse=.73+.28*dot(n,normalize(vec3(.3,1.,.6)));
     float air=.32*fog+.68*smoothstep(34.,100.,distanceToEye);
+    // In the one night's rain its paint shines of itself no more than anything's: what stands wrecked before you is lit by what falls on it.
+    if(dp.rain.film>0.) {
+      float light; vec3 bounce, shine, glow; vec2 spot;
+      illuminate(world,n,eye,distanceToEye,.5,kind,.16,light,bounce,shine,glow,spot);
+      vec3 wreck=base*(light+bounce+.06+.13*max(0.,n.y))+shine+glow+vec3(.05,.08,.1)*pow(1.-max(0.,dot(-eye,n)),3.);
+      outputInk(mix(wreck,haze,air),1.,air);
+      return;
+    }
     outputInk(mix(base*diffuse,haze,air),1.,air);
     return;
   }
