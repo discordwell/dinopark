@@ -87,8 +87,8 @@ export const TRAIT_FOR: Readonly<Record<Trait, string>> = {
 const NUMBER = ['', 'every egg', 'one egg in two', 'one egg in three', 'one egg in four', 'one egg in five', 'one egg in six', 'one egg in seven', 'one egg in eight', 'one egg in nine', 'one egg in ten']
 export const oneIn = (n: number): string => NUMBER[n] ?? `one egg in ${n < 40 ? n : Math.round(n / 10) * 10}`
 
-/** The next step toward the animal he wants, in a line. */
-export function stepSays(s: Step, species: SpeciesId, met: readonly Trait[]): string {
+/** The next step toward the animal he wants, in a line; `short`: that step alone, without the one after it. */
+export function stepSays(s: Step, species: SpeciesId, met: readonly Trait[], short = false): string {
   const kind = animalName(species)
   switch (s.kind) {
     case 'here': return `${s.who.name} is the one.`
@@ -101,7 +101,7 @@ export function stepSays(s: Step, species: SpeciesId, met: readonly Trait[]): st
       const pair = `${s.a.name} with ${s.b.name}`
       if (!s.first) return `${pair}: ${oneIn(s.oneIn)}.`
       const first = lookSays(species, s.first, [...met, ...(Object.keys(s.first) as Trait[])]), look = first.charAt(0).toLowerCase() + first.slice(1)
-      return `First one that is ${look}: ${pair}, ${oneIn(s.oneIn)}.${s.then ? ` Then ${s.then.with.name === s.a.name || s.then.with.name === s.b.name ? `back with ${s.then.with.name}` : `with ${s.then.with.name}`}: ${oneIn(s.then.oneIn)}.` : ''}`
+      return `First one that is ${look}: ${pair}, ${oneIn(s.oneIn)}.${s.then && !short ? ` Then ${s.then.with.name === s.a.name || s.then.with.name === s.b.name ? `back with ${s.then.with.name}` : `with ${s.then.with.name}`}: ${oneIn(s.then.oneIn)}.` : ''}`
     }
   }
 }
@@ -131,3 +131,13 @@ export const SAY_BREED = {
   lamp: { title: (a: string, b: string): string => `${a} and ${b}'s`, keep: 'Keep this one', others: (paid: string, n: number): string => (n === 1 ? `The other goes to another park, for ${paid}.` : `The others go to other parks, ${paid} each.`), twice: 'Two of these may stay.', waits: 'Choose any time today, or I shall.' },
   full: `The yard holds ${NURSERY.room}. Somebody grown has to go before the next hatches.`,
 } as const
+
+/** A name for what he draws until he gives one: by the first thing anybody would see of it. */
+const CALLED: Readonly<Partial<Record<Copy, string>>> = {
+  stripes: 'Tiger', spots: 'Domino', mask: 'Bandit', back: 'Dusk', frill: 'Duchess', horns: 'Duke', crest: 'Dandy', plates: 'Knight', ruff: 'Lion',
+  rust: 'Ember', moss: 'Clover', slate: 'Violet', ochre: 'Sunny', ash: 'Ghost', sand: 'Dune', pale: 'Lantern', fierce: 'Fury', gentle: 'Lamb', deep: 'Thunder', high: 'Piper', small: 'Button', big: 'Titan', stout: 'Barrel', lean: 'Arrow', red: 'Robin',
+}
+export const calledBy = (g: Genes): string => {
+  for (const t of ['glow', 'marking', 'crown', 'coat', 'temper', 'voice', 'size', 'build', 'brood'] as const) for (const s of shown(g, t)) if (CALLED[s.copy]) return CALLED[s.copy]!
+  return 'Dream'
+}

@@ -806,7 +806,7 @@ export function curl(baby: AssetInstance): AssetInstance {
   head.rotation.set(1.05, 0, 0)
   head.position.z -= .03
   tail.rotation.x = -1.95
-  tail.scale.z = 1.5
+  tail.scale.set(1.25, 1.25, 1.9)
   for (const foot of baby.root.children) if (foot !== body) { foot.position.set(0, .13, .1); foot.scale.setScalar(.8) }
   return baby
 }
