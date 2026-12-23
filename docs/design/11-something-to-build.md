@@ -35,7 +35,8 @@ The park's one idea is that a pen has a front for guests and a back for keepers.
 to thread a line over a park that is already full, with towers only on free squares, so that riders pass many different
 animals and few keeper yards.
 
-Built (R296 to R298): [`round-13/gondola.md`](round-13/gondola.md).
+Built (R296 to R298): [`round-13/gondola.md`](round-13/gondola.md); over the island's areas too (R310,
+[`round-13/isle-of-breeds.md`](round-13/isle-of-breeds.md)), where the herds on open ground are among what a ride shows.
 
 **Laying it.** Tab *Rides*, *Gondola*. Click by a path to stand a station (2 by 2, its door on the path, or on one that lays
 itself); then towers, each on one free square (trees go, a ridge or water is allowed; never a pen, a path or a lane); then
@@ -101,7 +102,8 @@ Built (R299 to R301): [`round-13/scenery.md`](round-13/scenery.md); the kinds co
 
 **Hiding.** Guests lose a star where they can see the works, and nobody could do anything about it but move the pen. Now a hedge,
 a tree row or a painted wall between the platform and the lane hides it, and a planted roof over a yard is the only thing that
-hides it from a high cabin. It is worked out from real lines of sight, not from a radius, so clutter wins nothing.
+hides it from a high cabin. It is worked out from real lines of sight, not from a radius, so clutter wins nothing. On the island
+the same hedge hides one animal from another: a mother no hunter looks at lays (R310).
 
 **Resting.** A bench, a garden (four beds by one stretch of walk) or a stall gives legs back, so guests see one more pen before they go home.
 
@@ -144,7 +146,7 @@ or born (R303).
 | Brood | a pink throat, then a red one | two may be kept from a clutch | the mother eats more |
 | Glow | a pale belly, then one that shines at dusk | guests in the evening | fewer before noon; from the laboratory only |
 
-Each about a tenth to a quarter, half of it for one copy. **His:** "slightly different stats". The card shows five figures with
+Each about a tenth to a quarter; half of it for one copy, and of its guests three tenths, since people come for what they can see (R311). **His:** "slightly different stats". The card shows five figures with
 an arrow against the usual animal of its kind: guests, food, temper, pen, eggs. No percentages, no letters, no word for a gene
 that the player has not met.
 
@@ -166,12 +168,12 @@ be had that is the player's to take: the dealer finds it for the day after, or t
 **What it is for.** Three things at once, so that no animal is simply best:
 
 - *Orders*, three on a board, no due date, each from somebody with a reason: a children's farm wants something small and gentle;
-  a film company wants a big striped hunter with a deep voice. One trait pays about $6M over the animal's price, two $14M, three $30M, half of it
-  for a little (R305). One of the three can always be filled from what he has.
+  a film company wants a big striped hunter with a deep voice. One trait pays about $7M over the animal's price, two $18M, three $36M, half of it
+  for a little (R305, R311). One of the three can always be filled from what he has.
 - *The island's hearts want different animals*: the stables gentle and big, the open range two founders whose coat the whole
   herd wears, the resorts high voices, the hunting lodge fierce with a great crown.
-- *Showing off*: three of a kind that share four traits may be given a breed's name, which goes on signs, crates, the brochure
-  and the map. A wall of portraits in the hall draws the family.
+- *Showing off*: three of a kind that share three traits may be given a breed's name, and then each of them, up to four, draws as
+  the first of its kind does (R311). The name is on their cards, in what guests say and on the printed map. A wall of portraits in the hall draws the family.
 
 Paint stays free, and shows in the young. Orders and samples count what an animal was born with. Nothing dies of age, and nothing is said
 about relatives.
@@ -230,7 +232,9 @@ player opens it, and a morning without one is his own (R308); the zoo's rows are
 | the closing year | a statue of the one he cared for most; at the move, a photograph of all of it | money without a use; and it is goodbye |
 | the island's first morning | a nursery; the first clutch differs in size alone | animals come out of their crates |
 | the second clutch | a tail tip, and the rule in one sentence | it is there to be seen |
+| two at the rail that a hunter looks at | a hedge between them, by the nurse and in the hand | she will not lay in its sight |
 | the first order, the first jar | the laboratory's door | there is something to write |
+| the first morning, for one who wants it | the *Rides* tab, with the crate of cabins that came along | a line he knows, over new ground |
 
 ## 8. How we know
 
@@ -258,6 +262,7 @@ night in this code) is with this session, not in the repository.
 | breeding | home/one-isle | `src/core/data/genes.ts`, `src/core/areas/hatchery.ts` and `broods.ts`, nursery, eggs, card, pinned animal, orders, laboratory | `genes.ts`: the record of section 4 |
 | bodies | home/one-isle | how traits are drawn by day, on the card, in the egg, on the map; then at night | |
 | the zoo with both (built) | gondola, scenery | when each comes, money, letters, scripted players | |
+| the island with all of it (built) | breeding, bodies, the zoo with both | what each is worth in an hour, one voice at a time | |
 | the night uses it | the joined night | section 6 | |
 
 One act in `src/core/frontback/actions.ts` serves the zoo and every area. The rope and the cabins occupy no square. A line is a
