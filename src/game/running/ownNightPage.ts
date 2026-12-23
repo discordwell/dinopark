@@ -6,7 +6,7 @@
  */
 import type { BreachAct } from '../../contract/game.ts'
 import type { Seed } from '../../contract/ids.ts'
-import { withoutLines } from '../../core/frontback/line.ts'
+import { withoutRides } from '../../core/frontback/rides.ts'
 import { nightOf } from '../../core/frontback/night.ts'
 import type { FbPark } from '../../core/frontback/park.ts'
 import { playRunning, type Builder } from '../../core/running/play.ts'
@@ -49,5 +49,5 @@ export async function openOwnNight(stage: Stage, q: URLSearchParams, headless: b
     app.hooks.step(0)
     app.hooks.ready = true
   }
-  whileItIsLaid(layOneNight(from === 'room' ? cut : atTheDoor(cut), withoutLines(park)), start)
+  whileItIsLaid(layOneNight(from === 'room' ? cut : atTheDoor(cut), withoutRides(park)), start)
 }

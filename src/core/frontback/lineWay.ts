@@ -5,7 +5,8 @@
  */
 import { LINE } from '../data/gondola.ts'
 import { cableFault, postFault, reaches } from './lineAct.ts'
-import { postAt, thingsOf } from './line.ts'
+import { postAt } from './line.ts'
+import { thingsOf } from './rideSight.ts'
 import { KIND, W, H, cellOf, isLane, type FbPark, type LinePost } from './park.ts'
 
 /** What a tower, a square of cable, a square of works crossed weigh in the choosing, and what a new animal under a span takes off. */

@@ -13,7 +13,9 @@ import { along, bornCoat, statsOf, type Stats } from '../data/genes.ts'
 import { HUNTER, PREY } from '../data/island.ts'
 import { LINE_DRAW } from '../data/gondola.ts'
 import { reading as readSite } from '../frontback/hand.ts'
-import { doorsOf, readLinesAs } from '../frontback/line.ts'
+import { readCoastersAs } from '../frontback/coasterRead.ts'
+import { readLinesAs } from '../frontback/line.ts'
+import { readingOf, ridesOf } from '../frontback/rides.ts'
 import { N, buildingsOf, cellOf, cheb, isPath, penEnds, sideOf, squareCells, squareGap, xOf, yOf, type FbGround, type FbPen, type Turn } from '../frontback/park.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import type { Lack, ParkReading } from '../frontback/rules.ts'
@@ -121,7 +123,7 @@ export interface DeckRow {
   readonly walk: number
 }
 
-/** A gondola that is open: the station nearest their beds, those who come to ride it, and what each pays. */
+/** A ride that is open, a gondola or a coaster: the station nearest their beds, those who come to ride it, and what each pays. */
 export interface LineRow extends DeckRow { readonly feeM: number }
 /** A place at the nursery's rail: the path cell guests stand on, which way they look, and those who come to it. */
 export interface RailRow extends DeckRow { readonly look: readonly [number, number] }
@@ -288,7 +290,10 @@ function readArea(area: Area, drawn: SpeciesId | null, breeds: readonly Breed[])
     const b = p.genes && breedOf({ breeds }, p.species, p.genes), n = b ? counted.get(b.name) ?? 0 : 0
     if (b && n < BREED.most) { ofBreed.set(p.id, b.name); counted.set(b.name, n + 1) }
   }
-  const site = readSite(area.site), rides = area.site.lines?.length ? readLinesAs(area.site, lent(area)) : null
+  const rides = ridesOf(area.site)
+  // What a ride shows here, and who answers it, turns on what the site alone does not know: read first, so that everybody after has it.
+  if (rides.length) { const about = lent(area); readLinesAs(area.site, about); readCoastersAs(area.site, about) }
+  const site = readSite(area.site)
   const loud = loudCells(area)
   const { steps, door } = setsOut(area)
   const pens = site.pens.map((p): PenRow => {
@@ -306,8 +311,8 @@ function readArea(area: Area, drawn: SpeciesId | null, breeds: readonly Breed[])
   const sky = readSky(area), brood = readBrood(area, site, drawn)
   const decks = sky ? decksOf(sky, steps) : []
   const rail = brood ? railOf(area, brood, steps) : []
-  const lines = (area.site.lines ?? []).filter((l) => l.open).map((l): LineRow => {
-    const front = doorsOf(l).filter((d) => steps[d]! >= 0).sort((p, q) => steps[p]! - steps[q]!)[0] ?? -1, r = rides!.get(l.id)!, walk = front >= 0 ? reachShare(steps[front]!) : 0
+  const lines = rides.filter((l) => l.open).map((l): LineRow => {
+    const front = l.stops.map((s) => s.door).filter((d) => steps[d]! >= 0).sort((p, q) => steps[p]! - steps[q]!)[0] ?? -1, r = readingOf(area.site, l.id)!, walk = front >= 0 ? reachShare(steps[front]!) : 0
     return { id: l.id, front, walk, guests: (r.guests / PEN.per) * wordShare(walk) * (front >= 0 ? 1 : 0), feeM: r.fareM * PEN.per }
   })
   const riders = ride ? Math.min(ride.wanted, ride.saddles) : 0
@@ -327,7 +332,7 @@ function readArea(area: Area, drawn: SpeciesId | null, breeds: readonly Breed[])
     + area.resorts.length * RESORT.upkeepM + area.ranges.length * RANGE.upkeepM + (area.ride ? RIDE.upkeepM : 0) + (area.nursery ? NURSERY.upkeepM : brood ? HATCHERY.upkeepM : 0)
     + b.filter((x) => x.kind === 'station').length * HOLD.station + b.filter((x) => x.kind === 'yard').length * HOLD.yard + b.filter((x) => x.armoury).length * HOLD.armoury
     + site.pens.reduce((n, p) => n + big(p.pen.species) * statsOf(p.pen.species, p.pen.genes, false).food + (p.lack === 'bowl' ? HOLD.vetM : 0), 0)
-    + (area.site.lines ?? []).reduce((n, l) => n + LINE_DRAW.upkeepM + l.cabins * LINE_DRAW.cabinUpkeepM, 0)
+    + rides.reduce((n, l) => n + l.upkeepM, 0)
     + (sky ? sky.cells.length * NET.upkeepM.cell + area.sky!.flyers.length * NET.upkeepM.flyer + area.sky!.lookouts.length * NET.upkeepM.lookout : 0)
   const r = { area, site, pens, resorts, ranges, ride, sky, lines, decks, brood, rail, riders, rideFront, homes: door, rating, comfort, wanted: plain * comfort, costsM, plain, feesM }
   kept.set(area, { drawn, breeds, r })

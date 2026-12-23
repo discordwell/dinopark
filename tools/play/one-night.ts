@@ -32,7 +32,7 @@ import { distance } from '../../src/core/geom/vec2.ts'
 import { FRESH_SNEAK, nextSneakStep } from '../../src/core/scripted/sneakBot.ts'
 import { FRESH_RIDER, nextRiderStep } from '../../src/core/scripted/riderBot.ts'
 import { nightOf } from '../../src/core/frontback/night.ts'
-import { withoutLines } from '../../src/core/frontback/line.ts'
+import { withoutRides } from '../../src/core/frontback/rides.ts'
 import { playRunning } from '../../src/core/running/play.ts'
 import { furnished } from '../../src/core/testing/ownZoo.ts'
 import { FRESH_MIND, nextBreachStep } from '../../src/core/scripted/breachBot.ts'
@@ -125,7 +125,7 @@ export function startOf(place: string, seed: number | undefined): { readonly act
     const { park } = playRunning(n, who, { days, leaves: true, lines: 'good' }).run
     if ((park.lines ?? []).length === 0) return null
     const full = furnished(park), without = LEFT_OUT, his = { ...full, decor: (full.decor ?? []).filter((p) => !without.includes(p.kind)) }
-    return { act: withOneNight(atTheDoor(nightOf(place === 'bare' ? withoutLines({ ...park, decor: [] }) : without.includes('lines') ? withoutLines(his) : his, n as Seed).act)), seed: n }
+    return { act: withOneNight(atTheDoor(nightOf(place === 'bare' ? withoutRides({ ...park, decor: [] }) : without.includes('lines') ? withoutRides(his) : his, n as Seed).act)), seed: n }
   }
   if (place !== 'built') return nightAtTheDoor(place, seed, { way: 'map', night: 'one' })
   const park = seed === undefined ? null : builtWayPark(seed)

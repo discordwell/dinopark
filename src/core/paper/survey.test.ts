@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 import type { Seed } from '../../contract/ids.ts'
 import type { PaperPen, ParkPaper } from '../../contract/paper.ts'
 import { withOneNight } from '../breach/oneNight.ts'
-import { withoutLines } from '../frontback/line.ts'
+import { withoutRides } from '../frontback/rides.ts'
 import { nightOf } from '../frontback/night.ts'
 import type { Vec2 } from '../geom/vec2.ts'
 import { groundOf } from '../land/ground.ts'
@@ -79,7 +79,7 @@ describe.each(nights)('the survey of $name', ({ park, night, paper }) => {
 
 describe('a park with a gondola in it', () => {
   const zoo = playRunning(5, 'careful', { days: 9, leaves: true, lines: 'good' }).run.park
-  const night = withOneNight(atTheDoor(nightOf(zoo, 5 as Seed).act), { built: withoutLines(zoo) }), { rides, ...rest } = night.level.paper!
+  const night = withOneNight(atTheDoor(nightOf(zoo, 5 as Seed).act), { built: withoutRides(zoo) }), { rides, ...rest } = night.level.paper!
 
   it('has it on its map as part of the park: its name, its colours and its posts, where they stand at night', () => {
     expect(rides!.map((r) => [r.name, r.ink])).toEqual(zoo.lines!.map((l) => [l.name, l.ink]))
@@ -92,6 +92,6 @@ describe('a park with a gondola in it', () => {
 
   it('and nothing else on the sheet is changed by it', () => {
     const { own: _own, ...park } = night.park
-    expect(surveyOf({ ...night.level, own: undefined }, park, withoutLines(zoo))).toEqual(rest)
+    expect(surveyOf({ ...night.level, own: undefined }, park, withoutRides(zoo))).toEqual(rest)
   })
 })

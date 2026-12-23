@@ -74,13 +74,13 @@ interface Ways {
 }
 const waysKept = new WeakMap<Uint8Array, Ways>()
 /** The spots of the cells ways run over that are theirs, worked out once for as long as the ground stays as it is. */
-function waysOf(park: Pick<FbPark, 'kind' | 'pens' | 'buildings' | 'herd' | 'grounds' | 'lines'>): Ways {
+function waysOf(park: Pick<FbPark, 'kind' | 'pens' | 'buildings' | 'herd' | 'grounds' | 'lines' | 'coasters'>): Ways {
   let out = waysKept.get(park.kind)
   if (out) return out
   const taken = new Uint16Array(W * H), walk = new Uint16Array(W * H)
   const hall = park.buildings.find((b) => b.kind === 'visitorCenter')?.id
   const doors = new Map(park.buildings.map((b) => [doorOf(b), b]))
-  const stations = (park.lines ?? []).flatMap((l) => l.posts.flatMap((p) => (p.what === 'station' ? [p] : [])))
+  const stations: { readonly turn: Turn; readonly door: number }[] = [...(park.lines ?? []).flatMap((l) => l.posts.flatMap((p) => (p.what === 'station' ? [p] : []))), ...(park.coasters ?? []).map((c) => c.station)]
   for (let c = 0; c < W * H; c++) {
     const k = park.kind[c]!
     if (!isPath(k) && !isLane(k)) continue

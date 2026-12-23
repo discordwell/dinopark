@@ -18,6 +18,8 @@ export interface AnimalPose {
   readonly clip: ClipName
   /** It stands turned to something: drawn facing just that way, not in profile. */
   readonly held: boolean
+  /** Seconds into its clip, where the screen's own time will not do: a swing of a tail, a charge. */
+  readonly time?: number
 }
 
 /** Seconds of walking between rests. */

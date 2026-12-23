@@ -50,6 +50,8 @@ export const LEAVING = 'They hear we are leaving'
 export const CLOSING_LINE = 'The animals and the money go with us. The pens stay.'
 /** The same with a gondola standing (R288). */
 export const CLOSING_LINE_TOO = 'The animals, the money and the gondola’s cabins go with us. The pens stay.'
+/** The same with a coaster (R325): it is not lost. */
+export const CLOSING_LINE_DRAWN = (coaster: string): string => `The animals and the money go with us, and ${coaster} on paper: over there we can build it again.`
 
 /** What a guest thinks. */
 export const GUEST_SAYS = {
@@ -106,6 +108,7 @@ export const DOING_SAYS: Readonly<Record<Doing, string>> = {
   tramps: 'Up and down its fence, head low',
   sleeps: 'Asleep',
   hides: 'Keeping away from everybody',
+  beside: 'Off after the train!',
 }
 
 /** The same while it is still on its way there. */
@@ -131,6 +134,7 @@ export const RAIL_SAYS: Readonly<Record<Doing, readonly ((pen: string) => string
   tramps: [() => 'I would not go in there.', (p) => `${p} doesn’t like us.`],
   sleeps: [() => 'Shh.', () => 'It snores!'],
   hides: [(p) => `Where is ${p}?`, () => 'It doesn’t want to come out.'],
+  beside: [(p) => `Go on, ${p}! Get them!`, () => 'It wants to win.', () => 'Did you see that?'],
 }
 
 /** The first star of the first animal, once: what it is for, and that there are two more (three players did not know what a letter was). */
@@ -278,6 +282,7 @@ export const THREAT_SAYS: Readonly<Record<Restless | 'none' | 'rest' | 'both', (
   /** After an animal behind wire: what an electric fence round it would change (zoo-3 wired Clover and met Juniper; zoo-2: "what did the electric fence do for me?"). */
   fenced: (next) => (next === null ? ' An electric one would make that half as likely.' : ` Behind an electric one it would be ${next}’s turn.`),
   hungry: (p) => `Next to try the fence: ${both(p)}. Hungry ones do.`,
+  stirred: (p) => `Next to try the fence: ${both(p)}. The trains have ${p.length > 1 ? 'them' : 'it'} all stirred up.`,
   hunter: (p) => `Next to try the fence: ${both(p)}. ${p.length > 1 ? 'They hunt' : 'It hunts'}, and only wire holds ${p.length > 1 ? 'them' : 'it'}.`,
   wire: (p) => `Next to try the fence: ${both(p)}. Only wire holds ${p.length > 1 ? 'them' : 'it'}.`,
   strong: (p) => `Next to try the fence: ${both(p)}. Electric fences halve the chance. None takes it away.`,

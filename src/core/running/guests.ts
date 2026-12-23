@@ -15,7 +15,7 @@ import { SCENERY_DOES } from '../data/scenery.ts'
 import { alongOf } from '../frontback/scenery.ts'
 import { nextCell } from '../frontback/ways.ts'
 import { gateOf, reachShare, restLegs, sightsIn, sightsOf, stepsTo, wordShare, type Furnished, type Sight } from './sights.ts'
-import { lineById, readLines } from '../frontback/line.ts'
+import { readingOf, rideById } from '../frontback/rides.ts'
 import { joinHop, joinTour, putOff } from './ride.ts'
 import { pay, penDay, tell, type GaveUp, type Party, type Run, type Thought } from './state.ts'
 
@@ -157,7 +157,7 @@ function goHome(run: Run, p: Party, thought: Thought = 'home'): void {
 
 function giveUp(run: Run, p: Party, why: GaveUp): void {
   const pen = p.pen
-  if (lineById(run.park, pen)) p.missed = pen
+  if (rideById(run.park, pen)) p.missed = pen
   if (pen === p.came) {
     penDay(run.today, pen).gaveUp[why] += p.size
     answer(run, p, false)
@@ -180,6 +180,9 @@ const byDark = (run: Run, cells: number, way?: Pick<Furnished, 'lit'>): boolean 
 /** Where a party goes home to; the way in where its own door is no longer on a path. */
 const homeOf = (run: Run, p: Party): number => (isPath(run.park.kind[p.home]!) ? p.home : gateOf(run.park))
 
+/** Why a party would not ride that one. */
+const offRide = (run: Run, p: Party, ride: number): 'tame' | 'wild' | null => putOff(run, p, readingOf(run.park, ride)!.thrill, rideById(run.park, ride)!.kind === 'coaster')
+
 /** What a party would see next: near, well thought of, not seen yet, and within its legs with the way home kept. */
 function nextSight(run: Run, p: Party, not = -1): Sight | null {
   if (p.wants <= 0) return null
@@ -187,7 +190,7 @@ function nextSight(run: Run, p: Party, not = -1): Sight | null {
   let best: Sight | null = null, bestW = 0
   for (const s of sightsIn(run)) {
     if (s.pen === not || p.seen.includes(s.pen) || run.shut.has(s.pen) || ofDay(run.tick) >= CLOSES + later(s)) continue
-    if (s.line && (s.pen === p.missed || putOff(run, p, readLines(run.park).get(s.pen)!.thrill))) continue
+    if (s.line && (s.pen === p.missed || offRide(run, p, s.pen))) continue
     const d = stepsTo(run.park, s.front)[p.at]!
     if (d < 0 || p.legs < d + gate[s.front]! || !byDark(run, d + gate[s.front]!, s)) continue
     const w = (s.guests / (d + 4)) * (0.6 + 0.8 * roll(run, `party:${p.id}:${p.seen.length}:${s.pen}`))
@@ -200,7 +203,7 @@ function nextSight(run: Run, p: Party, not = -1): Sight | null {
 function reach(run: Run, p: Party, s: Sight): void {
   if (run.shut.has(s.pen) || run.escape?.case.pens.includes(s.pen)) return giveUp(run, p, 'shut')
   if (s.line) {
-    const line = lineById(run.park, s.pen)
+    const line = rideById(run.park, s.pen)
     const got = line ? joinTour(run, p, line) : 'shut'
     if (got !== 'waits') giveUp(run, p, got)
     return
@@ -245,7 +248,7 @@ function rode(run: Run, p: Party): void {
   p.seen.push(line)
   p.wants--
   if (line === p.came) answer(run, p, true)
-  const r = readLines(run.park).get(line)
+  const r = readingOf(run.park, line)
   think(run, p, r && r.fareM > r.worthM * 1.2 ? 'dear' : r?.worst?.mark === 'works' && p.id % 3 === 0 ? 'works' : 'rode')
   p.about = line
   const next = nextSight(run, p)
@@ -276,7 +279,7 @@ function setOut(run: Run, p: Party): boolean {
   if (sight) {
     // A platform on the way, not seen yet: half of them stop.
     const by = sightsIn(run).find((s) => s.front === p.at && s.pen !== p.pen && s.pen !== p.missed && !p.seen.includes(s.pen) && !run.shut.has(s.pen))
-    const off = by?.line ? putOff(run, p, readLines(park).get(by.pen)!.thrill) : null
+    const off = by?.line ? offRide(run, p, by.pen) : null
     if (by && off) { if (p.about !== by.pen) { p.about = by.pen; think(run, p, off) } }
     else if (by?.line) {
       if (roll(run, `party:${p.id}:by:${by.pen}`) < RUN_GUESTS.stopsOnTheWay && p.wants > 1) {

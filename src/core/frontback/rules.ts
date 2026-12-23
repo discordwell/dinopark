@@ -9,6 +9,7 @@ import {
 } from '../data/frontBack.ts'
 import { H, KIND, W, buildingsOf, cheb, doorOf, isLane, isPath, penEnds, xOf, yOf, type FbBuilding, type FbPark, type FbPen, type Turn } from './park.ts'
 import { stepsFrom } from './ways.ts'
+import { readCoasters } from './coasterRead.ts'
 import { readLines } from './line.ts'
 import * as exact from '../geom/exactMath.ts'
 import { LOOKS, type SceneryKind } from '../data/scenery.ts'
@@ -284,6 +285,7 @@ export function readPark(park: FbPark): ParkReading {
   const herd = park.herd ? readHerd(park, steps, seenSet, works) : null
   if (herd) guests += herd.guests
   for (const l of park.lines ?? []) if (l.open) guests += readLines(park).get(l.id)!.guests
+  for (const c of park.coasters ?? []) if (c.open !== undefined) guests += readCoasters(park).get(c.id)!.guests
   const breaches = breachesOf(park)
   const total = Math.round(guests)
   return { pens, towers, herd, guests: total, breaches, counted: breaches.length ? 0 : total }

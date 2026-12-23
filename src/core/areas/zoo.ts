@@ -1,18 +1,19 @@
 /**
  * What the zoo hands the island at the move (R273): its money, its animals in crates by name and coat with what each was
- * born with (R290) and what the player had done with it, its gondola's cabins, colours, name and tune (R288), and the kinds
+ * born with (R290) and what the player had done with it, its gondola's cabins, colours, name and tune (R288), its coasters on paper (R325), and the kinds
  * of escape it had met. And, for looking at the island by itself, the zoo a scripted
  * player leaves: one played on the same running clock, through its closing year, so that it lands with what a player lands with.
  */
 import type { CaseKind } from '../control/state.ts'
 import { genesOf } from '../data/genes.ts'
 import type { FbPark } from '../frontback/park.ts'
+import { drawingsLeft } from '../frontback/coasterAct.ts'
 import { crateOf } from '../frontback/lineAct.ts'
 import { playRunning, type Builder } from '../running/play.ts'
 import type { ZooLeft } from './state.ts'
 
 export const zooLeft = (park: FbPark, cashM: number, met: readonly CaseKind[] = []): ZooLeft => ({
-  cashM, met, ...((c) => (c ? { gondola: c } : {}))(crateOf(park)),
+  cashM, met, ...((c) => (c ? { gondola: c } : {}))(crateOf(park)), ...((d) => (d.length ? { drawings: d } : {}))(drawingsLeft(park)),
   crates: park.pens.map((p) => ({ species: p.species, name: p.name, ...(p.coat ? { coat: p.coat } : {}), genes: genesOf(p, park.mapSeed, p.id), ...(park.attention[p.id] ? { care: park.attention[p.id]! } : {}) })),
 })
 

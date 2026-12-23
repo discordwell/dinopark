@@ -42,3 +42,14 @@ export const ARRIVAL_SHARE: readonly number[] = (() => {
   const sum = raw.reduce((n, w) => n + w, 0)
   return raw.map((w) => w / sum)
 })()
+
+/** The rides start a little before the gate opens and stand from nightfall to the morning: the ticks they run in a day. */
+const RIDES_FROM = GATE_FROM - 30
+export const RIDE_TICKS = OPEN_TICKS - RIDES_FROM
+/** Ticks the rides have run by `tick`; fractions pass through, for the screen between ticks. */
+export function lineClock(tick: number): number {
+  const day = Math.floor(tick / DAY_TICKS)
+  return day * RIDE_TICKS + Math.min(RIDE_TICKS, Math.max(0, tick - day * DAY_TICKS - RIDES_FROM))
+}
+/** Of those, the ones in which a train still sets out for a last time: it is home when the gate has shut and everybody turns for home. */
+export const RIDES_TILL = CLOSES - RIDES_FROM

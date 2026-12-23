@@ -99,6 +99,7 @@ function aboutOf(area: Pick<Area, 'id' | 'ride' | 'site'> & Partial<Area>): Abou
       ...(yard ? yard.room : []), ...(sky ? coveredBy(sky.masts) : []),
     ]),
     herds: ranges.flatMap((r) => { const lives = r.prey ?? r.pack, ground = area.site.grounds.find((g) => g.id === r.id); return lives && ground ? [{ id: r.id, species: lives.kind, cells: ground.cells }] : [] }),
+    ...(sky?.flyers.length ? { net: { cells: [...coveredBy(sky.masts)], flyers: sky.flyers.map((f) => f.name) } } : {}),
   }
   abouts.set(area, out)
   return out

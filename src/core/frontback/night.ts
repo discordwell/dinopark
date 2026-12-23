@@ -37,8 +37,8 @@ import { cutAt, type Cut } from '../testing/cut.ts'
 import { BUILDING_SIDE, type FenceKind } from '../data/frontBack.ts'
 import { leaderOf } from './attention.ts'
 import { groundsAtCut } from './grounds.ts'
-import { withoutLines } from './line.ts'
-import { ownCells, ownParkOf } from './ownPark.ts'
+import { ownCells, ownCoastersOf, ownParkOf } from './ownPark.ts'
+import { withoutRides } from './rides.ts'
 import { reading } from './hand.ts'
 import type { NightReport } from './morning.ts'
 import { KIND, N, W, buildingsOf, cheb, doorOf, doorSide, isLane, isPath, penEnds, squareCells, type FbBuilding, type FbPark } from './park.ts'
@@ -149,7 +149,7 @@ function dryWays(park: FbPark): Terrain[] {
 
 /** The FbPark as the old core's ParkState, before the cut supplies anything. */
 export function parkStateOf(built: FbPark): ParkState {
-  const park = withoutLines(built)
+  const park = withoutRides(built)
   const leader = leaderOf(park)
   const vc = buildingsOf(park, 'visitorCenter')[0]!
   const lab = buildingsOf(park, 'lab')[0]!
@@ -177,7 +177,7 @@ export function parkStateOf(built: FbPark): ParkState {
   const bunker = controls[0] ? doorSide(controls[0]) : near()
   if (bunker !== null) for (const on of [taken, supplied]) on.add(bunker)
   const strongpoint = shelter ? doorSide(shelter) : near()
-  const own = ownParkOf(built)
+  const own = ownParkOf(built), coasters = ownCoastersOf(built)
   return {
     version: 1,
     rulesVersion: RULES_VERSION,
@@ -204,6 +204,7 @@ export function parkStateOf(built: FbPark): ParkState {
     nextId,
     leader: leader === null ? null : penId(leader),
     ...(own === undefined ? {} : { own }),
+    ...(coasters === undefined ? {} : { coasters }),
     // 06 rule 2: the park's open grounds as the cut gives them, for the night to walk and the band to read (gameplay's ask, 04:40Z).
     grounds: groundsAtCut(park).map((g) => ({ id: g.id, name: g.name, cells: g.cells.map(cell), front: cell(g.front), back: g.back >= 0 ? cell(g.back) : null, head: g.head, hunter: g.hunter, ...(g.hunter && isPackSpecies(g.species) ? { species: g.species } : {}), out: g.out === 'out' })),
   }

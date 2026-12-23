@@ -8,6 +8,7 @@ import type { Run } from './state.ts'
 import { RUN_DRAW, RUN_GUESTS } from '../data/running.ts'
 import { LINE_CARRIES } from '../data/gondola.ts'
 import { readLines } from '../frontback/line.ts'
+import { readingOf, ridesOf } from '../frontback/rides.ts'
 import { GATE_FROM, OPEN_TICKS } from './clock.ts'
 
 export interface Sight {
@@ -24,7 +25,7 @@ export interface Sight {
   /** Its platform's tower (R148), and the parties it holds. */
   readonly tower: 3 | 5 | null
   readonly room: number
-  /** It is a gondola, ridden and not looked at: its id is the line's, its front a station's door. */
+  /** It is a ride, a gondola or a coaster, and not looked at: its id is the ride's, its front a station's door. */
   readonly line?: true
   /** On the island: $M a guest pays for what it came for; and that who takes it is away with it (a jeep, a saddle) and not at a rail. */
   readonly feeM?: number
@@ -50,10 +51,11 @@ export function sightsOf(park: FbPark): readonly Sight[] {
       pen: p.pen.id, front: penEnds(p.pen).front, stars: p.stars, lack: p.lack, guests: p.guests, nth: p.nth, tower: p.pen.tower ?? null, room: RUN_GUESTS.room[p.pen.tower ?? 'plain'], rests: p.walk.rests, lit: p.walk.lit,
     }))
     if (park.herd && r.herd && r.herd.seen) pens.push({ pen: park.herd.id, front: park.herd.front, stars: r.herd.stars, lack: r.herd.lack, guests: r.herd.guests, nth: 1, tower: null, room: RUN_GUESTS.room[5], rests: 0, lit: false })
-    if (park.lines?.length) {
+    const rides = ridesOf(park)
+    if (rides.length) {
       const home = stepsTo(park, gateOf(park))
-      for (const l of park.lines) {
-        const doors = l.posts.flatMap((p) => (p.what === 'station' && home[p.door]! >= 0 ? [p.door] : [])).sort((a, b) => home[a]! - home[b]!), read = readLines(park).get(l.id)!
+      for (const l of rides) {
+        const doors = l.stops.flatMap((p) => (home[p.door]! >= 0 ? [p.door] : [])).sort((a, b) => home[a]! - home[b]!), read = readingOf(park, l.id)!
         if (l.open && doors.length && read.guests > 0) pens.push({ pen: l.id, front: doors[0]!, stars: 3, lack: null, guests: read.guests, nth: 1, tower: null, room: 0, rests: 0, lit: false, line: true })
       }
     }

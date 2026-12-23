@@ -1,6 +1,6 @@
 // The gondola's pieces by the day's own light and camera: look-gondola.html?view=line|station|towers|cabins
 //   &half= half the view's height in metres, &x= &z= its middle, &t= seconds, &inks=red,cream,gold (cabins, towers, lamps)
-// Writes nothing; tools/look/gondola-sheet.ts photographs it.
+// Writes nothing; tools/look/ride-sheet.ts photographs it.
 import * as T from 'three'
 import { batchCopies, guestScale, lookStock, shadowPass } from '../../assets/looks/brochure/index.ts'
 import { Cut, instance } from '../../assets/looks/brochure/ink.ts'

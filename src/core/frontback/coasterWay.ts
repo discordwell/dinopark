@@ -1,0 +1,199 @@
+/**
+ * Where the next piece of a coaster can go, and the way it would find by itself (11 section 2b, R324). The hand proposes: a
+ * piece goes as near to the height the player wishes as what stands there and the train allow; pointed farther than one piece
+ * reaches it lays several, as a path lays itself; and *Bring it home* is the same search with the station for its end. It
+ * finds the plainest way, so that there is something to better.
+ */
+import { COASTER, COASTER_CLEAR } from '../data/coaster.ts'
+import type { Refusal } from './actions.ts'
+import { SHAPES, endOf, endsOfStation, lineOf, longOf, runFor, sameEnd, shapeOf, type PieceShape } from './coaster.ts'
+import { crossedBy, groundOf, needsAt, overFault, overOf, stationCells, stepsOf, type Crossed } from './coasterAct.ts'
+import { H, KIND, W, xOf, yOf, cellOf, type Chalk, type FbPark, type TrackNode, type Way8 } from './park.ts'
+
+/** What is laid from the station on, what it is to come to, and the standing coaster it is a change of. */
+export type Half = Pick<Chalk, 'station' | 'before' | 'after' | 'of'>
+export const headOf = (h: Pick<Half, 'station' | 'before'>): TrackNode => h.before.at(-1) ?? endsOfStation(h.station).out
+/** The end the track is to come to: the station's mouth, or where the rest of it begins. */
+export const goalOf = (h: Pick<Half, 'station' | 'after'>): TrackNode => h.after[0] ?? endsOfStation(h.station).home
+/** The whole track, once the last piece laid comes to the rest of it; null before. */
+export const wholeOf = (h: Half, add: readonly TrackNode[] = []): readonly TrackNode[] | null => {
+  const all = [...h.before, ...add], goal = goalOf(h)
+  return all.length && sameEnd(all.at(-1)!, goal) ? [...all, ...h.after.slice(1)] : null
+}
+
+const STATION_TALL = 15
+const crossedKept = new WeakMap<readonly TrackNode[], { readonly park: FbPark; readonly after: readonly TrackNode[]; readonly crossed: Crossed }>()
+/** The track that stands already, the other coasters' and this one's own two halves. */
+function crossedIn(park: FbPark, h: Half): Crossed {
+  const kept = crossedKept.get(h.before)
+  if (kept && kept.park === park && kept.after === h.after) return kept.crossed
+  const all = new Map(crossedBy(park, h.of ?? -1)), ahead = headOf(h).cell, goal = goalOf(h).cell
+  const add = (cell: number, low: number, high: number): void => { if (cell !== ahead && cell !== goal) all.set(cell, [...(all.get(cell) ?? []), { low, high }]) }
+  const ends = new Set(stationCells(h.station))
+  for (const o of overOf(runFor({ station: h.station, track: h.before })?.points ?? [])) if (!ends.has(o.cell)) add(o.cell, o.low, o.high)
+  for (let i = 1; i < h.after.length; i++) {
+    const a = h.after[i - 1]!, p = shapeOf(a, h.after[i]!)
+    if (p) for (const o of overOf(lineOf(a, p, h.after[i]!.up))) if (!ends.has(o.cell)) add(o.cell, o.low, o.high)
+  }
+  for (const c of ends) add(c, 0, STATION_TALL)
+  crossedKept.set(h.before, { park, after: h.after, crossed: all })
+  return all
+}
+
+export interface Fit { readonly to: TrackNode; readonly fault: Refusal | null }
+/**
+ * The piece `shape` laid on, as near to the height `wish` as it may be: within what a train climbs and falls, over what stands
+ * there. With a fault where it cannot go at any height.
+ */
+export function fitted(park: FbPark, h: Half, shape: PieceShape, wish: number, exact = false): Fit | null {
+  const from = headOf(h), flat = endOf(from, shape)
+  if (!flat) return null
+  const { rise, fall } = stepsOf(longOf(from.way, shape)), least = Math.max(COASTER.up.least, from.up - fall), most = Math.min(COASTER.up.most, from.up + rise)
+  const ends = new Set(stationCells(h.station)), crossed = crossedIn(park, h), own = h.of ?? -1
+  const ups = Array.from({ length: most - least + 1 }, (_, i) => least + i).sort((a, b) => Math.abs(a - wish) - Math.abs(b - wish) || b - a)
+  let why: Refusal | null = null
+  for (const up of exact ? ups.filter((u) => u === wish) : ups) {
+    const to = { ...flat, up }, run = runFor({ station: h.station, track: [...h.before, to] })!, q = run.pieces.at(-1)!
+    const fault = overFault(park, overOf(run.points.slice(q.a, q.b + 1)).filter((o) => !(ends.has(o.cell) && (o.cell === from.cell || o.cell === flat.cell))), own, crossed, 0.3)
+    if (!fault) { const ground = groundOf(park, { ...run, whole: false }, own, h.station); return { to, fault: ground.fault } }
+    why ??= fault
+  }
+  return { to: { ...flat, up: ups[0] ?? from.up }, fault: exact && !why ? { code: 'steep', cell: flat.cell } : why }
+}
+
+export interface Next { readonly shape: PieceShape; readonly to: TrackNode; /** It brings the track to its goal. */ readonly closes: boolean }
+/** Every piece that can be laid on now, at about the height wished. The one that comes to the goal is laid at the goal's own height. */
+export function nextPieces(park: FbPark, h: Half, wish: number): readonly Next[] {
+  const from = headOf(h), goal = goalOf(h), out: Next[] = []
+  for (const shape of SHAPES[from.way]!) {
+    const flat = endOf(from, shape)
+    if (!flat) continue
+    if (flat.cell === goal.cell) {
+      if (flat.way !== goal.way) continue
+      const f = fitted(park, h, shape, goal.up, true)
+      if (f && !f.fault) out.push({ shape, to: f.to, closes: true })
+      continue
+    }
+    const f = fitted(park, h, shape, wish)
+    if (f && !f.fault) out.push({ shape, to: f.to, closes: false })
+  }
+  return out
+}
+
+/** Squares a piece passes over from where it begins. */
+const feet = new Map<string, readonly { readonly dx: number; readonly dy: number; readonly from: number; readonly to: number }[]>()
+function footOf(way: Way8, p: PieceShape): readonly { readonly dx: number; readonly dy: number; readonly from: number; readonly to: number }[] {
+  const key = `${way}:${p.dx},${p.dy},${p.by}`
+  let out = feet.get(key)
+  if (!out) {
+    const x = W >> 1, y = H >> 1, long = longOf(way, p)
+    feet.set(key, (out = overOf(lineOf({ cell: cellOf(x, y), way, up: 1 }, p, 1)).map((o) => ({ dx: xOf(o.cell) - x, dy: yOf(o.cell) - y, from: o.from / long, to: o.to / long }))))
+  }
+  return out
+}
+
+/** What a piece, and a curve taken tight, weigh beside a square of track. */
+const WEIGHS = { piece: 0.35, tight: 0.7, curve: 0.25, high: 0.05 }
+interface Step { readonly at: TrackNode; readonly cost: number; readonly bare: number; readonly was: Step | null; done: boolean }
+/**
+ * The plainest way from where the track ends to `to`: a square, or an end with its way and height. `cruise`: the height it
+ * goes at between. Null where there is none.
+ */
+function searched(park: FbPark, h: Half, to: { readonly cell: number; readonly end?: TrackNode }, cruise: number, wish: number): TrackNode[] | null {
+  const own = h.of ?? -1, crossed = crossedIn(park, h), start = headOf(h), goal = goalOf(h), ends = new Set(stationCells(h.station)), S = COASTER.stepM
+  const best = new Map<number, Step>(), heap: Step[] = []
+  const push = (s: Step): void => {
+    heap.push(s)
+    for (let i = heap.length - 1; i > 0;) { const p = (i - 1) >> 1; if (heap[p]!.cost <= heap[i]!.cost) break; [heap[p], heap[i]] = [heap[i]!, heap[p]!]; i = p }
+  }
+  const pop = (): Step | undefined => {
+    const top = heap[0], end = heap.pop()
+    if (heap.length && end) {
+      heap[0] = end
+      for (let i = 0;;) { const l = 2 * i + 1, r = l + 1; let m = i; if (l < heap.length && heap[l]!.cost < heap[m]!.cost) m = l; if (r < heap.length && heap[r]!.cost < heap[m]!.cost) m = r; if (m === i) break; [heap[m], heap[i]] = [heap[i]!, heap[m]!]; i = m }
+    }
+    return top
+  }
+  const needs = new Map<number, number>()
+  const need = (c: number): number => { let m = needs.get(c); if (m === undefined) { const n = needsAt(park, c, own); needs.set(c, (m = 'code' in n ? Infinity : n.m)) } return m }
+  const heur = (c: number): number => { const dx = Math.abs(xOf(c) - xOf(to.cell)), dy = Math.abs(yOf(c) - yOf(to.cell)); return Math.max(dx, dy) }
+  push({ at: start, cost: heur(start.cell), bare: 0, was: null, done: false })
+  for (let guard = 0; guard < 9000; guard++) {
+    const s = pop()
+    if (!s) return null
+    if (s.done) continue
+    s.done = true
+    const end = to.end
+    if (s.was && s.at.cell === to.cell && (!end || (s.at.way === end.way && s.at.up === end.up))) {
+      const out: TrackNode[] = []
+      for (let k: Step = s; k.was; k = k.was) out.unshift(k.at)
+      return out
+    }
+    for (const shape of SHAPES[s.at.way]!) {
+      const flat = endOf(s.at, shape)
+      if (!flat || (flat.cell === goal.cell && !(end && flat.way === end.way))) continue
+      const last = flat.cell === to.cell, long = longOf(s.at.way, shape), { rise, fall } = stepsOf(long)
+      const aims = end && last ? [end.up] : [last ? wish : cruise]
+      for (const aim of aims) {
+        let up = Math.min(s.at.up + rise, Math.max(s.at.up - fall, aim, COASTER.up.least))
+        const foot = footOf(s.at.way, shape)
+        let bare = s.bare, ok = true
+        // As high as what it goes over wants, if it can be.
+        for (let tries = 0; tries < 3; tries++) {
+          ok = true
+          for (const f of foot) {
+            const c = cellOf(xOf(s.at.cell) + f.dx, yOf(s.at.cell) + f.dy)
+            if (c < 0) { ok = false; break }
+            if (ends.has(c) && (c === start.cell || c === goal.cell) && (c === s.at.cell || c === flat.cell)) continue
+            const a = (s.at.up + (up - s.at.up) * f.from) * S, b = (s.at.up + (up - s.at.up) * f.to) * S, low = Math.min(a, b), high = Math.max(a, b)
+            let m = need(c) + (up !== s.at.up ? 0.9 : 0)
+            for (const x of crossed.get(c) ?? []) if (low < x.high + COASTER_CLEAR.track && high > x.low - COASTER_CLEAR.track) m = Math.max(m, x.high + COASTER_CLEAR.track)
+            if (low < m - 0.2) { ok = false; break }
+          }
+          if (ok || up >= s.at.up + rise || (end && last)) break
+          up++
+        }
+        if (!ok || (end && last && up !== end.up)) continue
+        for (const f of foot) { const c = cellOf(xOf(s.at.cell) + f.dx, yOf(s.at.cell) + f.dy); bare = park.kind[c] === KIND.free || (own >= 0 && park.owner[c] === own) ? 0 : bare + (f.to - f.from) * long }
+        if (bare > COASTER.post - 0.3) continue
+        const cost = s.cost - heur(s.at.cell) + long + WEIGHS.piece + (shape.by === 2 || shape.by === -2 ? (long < 2 ? WEIGHS.tight : WEIGHS.curve) : 0) + WEIGHS.high * up * long + heur(flat.cell)
+        const key = (flat.cell * 8 + flat.way) * 12 + up, known = best.get(key)
+        if (known && known.cost <= cost + 1e-9) continue
+        if (known) known.done = true
+        const next: Step = { at: { ...flat, up }, cost, bare, was: s, done: false }
+        best.set(key, next)
+        push(next)
+      }
+    }
+  }
+  return null
+}
+
+/** Whether pieces laid on one after another stand as they are. */
+function stands(park: FbPark, h: Half, add: readonly TrackNode[]): boolean {
+  const run = runFor({ station: h.station, track: [...h.before, ...add] })
+  if (!run) return false
+  const from = run.pieces[h.before.length]?.a ?? 0, ends = new Set(stationCells(h.station)), over = overOf(run.points.slice(from)).filter((o) => !ends.has(o.cell))
+  if (overFault(park, over, h.of ?? -1, crossedIn(park, h), 0.9)) return false
+  // Its own new pieces over each other.
+  for (let i = 0; i < over.length; i++) for (let j = i + 1; j < over.length; j++) { const a = over[i]!, b = over[j]!; if (a.cell === b.cell && b.from - a.to > 1 && b.low < a.high + COASTER_CLEAR.track - 1 && b.high > a.low - COASTER_CLEAR.track + 1) return false }
+  return !groundOf(park, { ...run, whole: false }, h.of ?? -1, h.station).fault
+}
+
+/** The pieces that take the track to a square farther off, or null. */
+export function wayTo(park: FbPark, h: Half, cell: number, wish: number): readonly TrackNode[] | null {
+  for (const cruise of [wish, 3, 5, 7]) {
+    const way = searched(park, h, { cell }, cruise, wish)
+    if (way && stands(park, h, way)) return way
+  }
+  return null
+}
+/** *Bring it home*: the pieces that take it to the station, or to the rest of a standing one; the lowest that clears everything. */
+export function wayHome(park: FbPark, h: Half): readonly TrackNode[] | null {
+  const end = goalOf(h)
+  for (const cruise of [2, 1, 3, 4, 5, 6, 8]) {
+    const way = searched(park, h, { cell: end.cell, end }, cruise, end.up)
+    if (way && stands(park, h, way)) return way
+  }
+  return null
+}

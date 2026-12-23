@@ -122,7 +122,7 @@ function laidBy(decor: readonly FbPiece[] | undefined): Laid {
 }
 
 /** What `hides` reads of a park. */
-export type Seen = Pick<FbPark, 'mapSeed' | 'terrain' | 'kind' | 'owner' | 'buildings' | 'decor' | 'lines'>
+export type Seen = Pick<FbPark, 'mapSeed' | 'terrain' | 'kind' | 'owner' | 'buildings' | 'decor' | 'lines' | 'coasters'>
 
 /** What stands on a cell and stops a look: a building whole, a ridge, a wood nothing was cleared from, what the player laid. Pens are looked through. */
 export function bodiesOn(park: Seen, cell: number): readonly Body[] {
@@ -132,8 +132,8 @@ export function bodiesOn(park: Seen, cell: number): readonly Body[] {
 function landOn(park: Seen, cell: number): readonly Body[] {
   const k = park.kind[cell]!, t = park.terrain[cell]
   if (k === KIND.building) {
-    // One looks between the legs of a gondola's towers and under its decks.
-    if (park.lines?.some((l) => l.id === park.owner[cell])) return NONE
+    // One looks between the legs of a gondola's towers and under its decks, and through a coaster's.
+    if (park.lines?.some((l) => l.id === park.owner[cell]) || park.coasters?.some((c) => c.id === park.owner[cell])) return NONE
     const b = park.buildings.find((x) => x.id === park.owner[cell])
     const side = b ? BUILDING_SIDE : 1, corner = b ? b.corner : cell
     const x0 = xOf(corner) * M, z0 = yOf(corner) * M
