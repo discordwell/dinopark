@@ -20,6 +20,8 @@ import { landIsle, loanMostM, resortPriceM, tryAct, type AreaAct, type Tried } f
 import { bigNow } from '../../core/areas/bigOne.ts'
 import { dueOut, roadTo } from '../../core/areas/escapes.ts'
 import { fieldOf } from '../../core/areas/night.ts'
+import { bestWay, viewsLost, waysAt, type IsleWay } from '../../core/areas/facing.ts'
+import { litGround, type Lit } from '../../core/frontback/facing.ts'
 import { fitCells, fitCorners, partSide, type Part } from '../../core/areas/fits.ts'
 import { LENT_M, groundOf, newArea } from '../../core/areas/site.ts'
 import { loudCells, readIsle, viewCells, type AreaReading } from '../../core/areas/reading.ts'
@@ -618,7 +620,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (t.kind === 'move') { const p = area.site.pens.find((q) => q.id === t.id); return p ? { part: { pen: p.species }, ignore: p.id } : { part: { building: true }, ignore: t.id } }
     return null
   }
-  const actOf = (t: Tool, corner: number): AreaAct | null => {
+  const actOf = (t: Tool, corner: number, way = turn): AreaAct | null => {
+    const turn = way
     const area = active
     if (t.kind === 'crate') return { do: 'uncrate', area, crate: t.key, corner, turn }
     if (t.kind === 'pen') return { do: 'site', area, action: { type: 'pen', species: t.species, corner, turn, fence: 'wire' } }
@@ -631,7 +634,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
 
   interface HandNow { readonly key: string; readonly act: AreaAct | null; readonly tried: Tried | null; readonly held: Held | null; readonly lines: readonly string[]; readonly bad: boolean; readonly washes: readonly Wash[]; readonly three: { readonly root: Object3D; dispose(): void } | null; readonly stretch: readonly number[] | null; /** The ground it is about: its first cell and how many squares it is across. */ readonly ground: readonly [number, number] | null }
   let hand: HandNow | null = null
-  let fits: { key: string; corners: readonly number[]; cells: readonly number[] } | null = null
+  let fits: { key: string; at: ReadonlyMap<Turn, readonly number[]>; corners: readonly number[]; lit: Lit } | null = null
   const NONE: HandNow = { key: '', act: null, tried: null, held: null, lines: [], bad: false, washes: [], three: null, stretch: null, ground: null }
 
   const money2 = (t: Extract<Tried, { ok: true }>): string => `<span class="n">${t.priceM >= 0 ? money(t.priceM) : `+${money(-t.priceM)}`}</span>`
@@ -645,11 +648,11 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     return out
   }
   /** What the click would cost what stands already: riders, where a path or a lane would cross the loop, and those whose guests would see it. */
-  const spoils = (before: AreaReading, after: AreaReading, own: number): string[] => {
-    const out: string[] = []
-    const was = before.ride, now = after.ride
+  const spoils = (t: Extract<Tried, { ok: true }>, own: number): string[] => {
+    const out: string[] = [], ride = (read: typeof t.after) => read.areas.find((q) => q.area.id === active)!.ride
+    const was = ride(t.before), now = ride(t.after)
     if (was && now && now.crossings > was.crossings) out.push(`<span class="bad">${SAY.crosses(Math.round(Math.min(was.wanted, was.saddles) - Math.min(now.wanted, now.saddles)))}</span>`)
-    const seen = after.site.pens.filter((p) => p.pen.id !== own && p.lack === 'eye' && before.site.pens.find((q) => q.pen.id === p.pen.id)?.lack === null).map((p) => p.pen.name)
+    const seen = viewsLost(t, active, own)
     if (seen.length) out.push(`<span class="bad">${SAY.inView(seen)}</span>`)
     return out
   }
@@ -677,7 +680,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   const updateHand = (): void => {
     const area = areaOf(r.isle, active), hover = cellAt(pointer), mpp = (2 * view.half) / Math.max(1, innerHeight)
     if (!tool || !area || view.half > WHOLE_FROM) { if (hand !== NONE) { hand?.three?.dispose(); hand = NONE } return }
-    const key = `${JSON.stringify(tool)}:${turn}:${hover}:${from}:${line.length}:${Math.round(r.isle.cashM * 2)}:${area.site.nextId}:${area.ranges.length}:${area.sky ? `${area.sky.masts.length}/${area.sky.lookouts.length}/${area.sky.flyers.length}` : ''}:${mpp.toFixed(2)}`
+    const key = `${JSON.stringify(tool)}:${turned ? turn : '*'}:${hover}:${from}:${line.length}:${Math.round(r.isle.cashM * 2)}:${area.site.nextId}:${area.ranges.length}:${area.sky ? `${area.sky.masts.length}/${area.sky.lookouts.length}/${area.sky.flyers.length}` : ''}:${mpp.toFixed(2)}`
     if (hand?.key === key) return
     hand?.three?.dispose()
     const washes: Wash[] = []
@@ -727,11 +730,16 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const shade = area.sky ? shadeOf(area) : null
     if (shade) washes.push({ cells: coveredBy(area.sky!.masts), colour: 'lookout' in p.part ? '#1fb6e0' : '#0c3f52', opacity: 'lookout' in p.part ? 0.2 : 0.26, size: 1 })
     const side = partSide(p.part)
-    // A lookout faces the net wherever it is held, until the player turns it himself.
+    // A lookout faces the net wherever it is held, until the player turns it himself; anything else takes the way that works best there (R312).
     if ('lookout' in p.part && !turned && hover !== null) turn = facesNet(area, hover, p.ignore) ?? turn
-    const fk = `${JSON.stringify(p)}:${turn}:${area.site.nextId}:${area.site.pens.length}:${area.resorts.length}:${area.ranges.map((r) => groundOf(area, r.id)!.cells.length).join()}:${area.ride?.length}`
-    if (fits?.key !== fk) { const corners = fitCorners(area, p.part, turn, p.ignore); fits = { key: fk, corners, cells: fitCells(corners, side) } }
-    washes.push({ cells: fits.cells, colour: '#fff7c9', opacity: 0.3 })
+    const turnsItself = !turned && !('lookout' in p.part), turns = turnsItself ? TURNS : [turn]
+    const fk = `${JSON.stringify(p)}:${turns.join()}:${area.site.nextId}:${area.site.pens.length}:${area.resorts.length}:${area.ranges.map((r) => groundOf(area, r.id)!.cells.length).join()}:${area.ride?.length}`
+    if (fits?.key !== fk) {
+      const at = new Map(turns.map((t) => [t, fitCorners(area, p.part, t, p.ignore)])), corners = [...new Set([...at.values()].flat())]
+      fits = { key: fk, at, corners, lit: 'pen' in p.part ? litGround(area.site, side, FB_SPECIES[p.part.pen].reach, (t) => at.get(t)!, turns) : { near: fitCells(corners, side), far: [] } }
+    }
+    // Light where it would be fed, dark where it fits and no keeper walks so far with its food.
+    washes.push({ cells: fits.lit.near, colour: '#fff7c9', opacity: 0.36 }, { cells: fits.lit.far, colour: '#0c3f52', opacity: 0.24 })
     if ('resort' in p.part || 'pen' in p.part) { loudWash(loud.strip); loudWash(loud.guns) }
     const nests = area.brood ? readIsle(r.isle).areas.find((q) => q.area.id === active)! : null
     const heldPen = (after: Area | null, cells: readonly number[]) => ('pen' in p.part ? { species: p.part.pen, id: p.ignore >= 0 ? p.ignore : after ? area.site.nextId : -1, cells } : null)
@@ -745,6 +753,9 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       let top = 2.6
       for (const c of fits.corners) { const d = Math.max(Math.abs(xOf(c) - want.x), Math.abs(yOf(c) - want.y)) + 0.01 * (Math.abs(xOf(c) - want.x) + Math.abs(yOf(c) - want.y)); if (d < top) { top = d; corner = c } }
     }
+    const ownId = p.ignore >= 0 ? p.ignore : area.site.nextId, held_ = tool
+    const waysOf = (turns: readonly Turn[]): IsleWay[] => waysAt(r.isle, active, ownId, (t) => actOf(held_, corner, t)!, turns)
+    if (turnsItself) turn = bestWay(waysOf(turns.filter((t) => fits!.at.get(t)!.includes(corner))), turn)?.turn ?? turn
     const act = actOf(tool, corner)!
     // Short of the money, the hand still says what the place is worth: a player saves for a place, not for a price.
     const asked = tryAct(r.isle, act), short = !asked.ok && asked.refusal.code === 'cash'
@@ -764,8 +775,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       three = { root: deck.root, dispose: () => deck.dispose() }
       washes.push({ cells: fanOf({ corner, turn }).filter((c) => shade?.[c]), colour: '#ffd23f', opacity: 0.42, size: 1 })
     }
-    const lines: string[] = [], here = readIsle(r.isle).areas.find((q) => q.area.id === active)!
-    if (!t.ok) lines.push(`<span class="bad">${REFUSED(t.refusal, areaOf(r.isle, active)?.site)}</span>`)
+    const lines: string[] = []
+    if (!t.ok) lines.push(`<span class="bad">${REFUSED(t.refusal, areaOf(r.isle, active)?.site, turnsItself)}</span>`)
     else {
       const read = t.after.areas.find((q) => q.area.id === active)!
       const fresh = 'pen' in p.part ? read.site.pens.find((q) => q.pen.id === (p.ignore >= 0 ? p.ignore : area.site.nextId)) : null
@@ -783,8 +794,11 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         three = handPreview(placement, mpp)
         // In the hatchery what it is to the nests comes first.
         lines.push(money2(t), ...(read.brood ? penLines(readIsle(r.isle).areas.find((q) => q.area.id === active)!, read, fresh.pen.id).map(tipHtml) : []), ...worth(t).slice(0, read.brood ? 2 : 4))
-        if (fresh.lack === 'bowl') lines.push(`<span class="bad">${fresh.keeperSteps >= 0 ? SAY.farKeepers(fresh.keeperSteps, FB_SPECIES[fresh.pen.species].reach) : SAY.noKeepers}</span>`)
-        if (fresh.lack === 'eye') lines.push('<span class="bad">Guests see the works from its front</span>')
+        // What it lacks, and the one thing that would give it: another way round where the player holds it to this one, else other ground.
+        const other = turnsItself || fresh.lack === null ? null : bestWay(waysOf(TURNS), turn), reach = FB_SPECIES[fresh.pen.species].reach
+        if (fresh.lack === 'bowl') lines.push(`<span class="bad">${fresh.keeperSteps >= 0 ? SAY.farKeepers(fresh.keeperSteps, reach) : SAY.noKeepers}</span>`, other?.fed ? SAY.turnFed : fits.lit.near.length ? SAY.toLight : SAY.yardNearer)
+        else lines.push(`<span class="dim">${SAY.fedFrom(fresh.keeperSteps, reach)}</span>`)
+        if (fresh.lack === 'eye') lines.push(`<span class="bad">${turnsItself || !other?.clear ? SAY.worksAll : SAY.works}</span>`, ...(other?.clear ? [SAY.turnClear] : []))
         if (row.walk < 0.9) lines.push(`<span class="bad">${Math.round((1 - row.walk) * 100)}% would turn back: a long walk from their beds</span>`)
         if (row.dark) lines.push('<span class="good">Under the net: it cannot get out</span>', '<span class="bad">and guests see half of it</span>')
         if (row.loud) lines.push(`<span class="bad">${row.loud === 'strip' ? 'In earshot of the planes' : 'In earshot of the guns'}</span>`)
@@ -816,7 +830,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         }
       }
     }
-    if (t.ok) lines.push(...spoils(here, t.after.areas.find((q) => q.area.id === active)!, p.ignore >= 0 ? p.ignore : area.site.nextId))
+    if (t.ok) lines.push(...spoils(t, ownId))
     if (short && t.ok) lines[0] = `<span class="bad">${REFUSED((asked as Extract<Tried, { ok: false }>).refusal)}</span>`
     done({ act, tried: t, lines, bad: !t.ok || short, three, ground: [corner, side], held: { entities, pieces, coat: tool.kind === 'crate' ? r.isle.crates.find((q) => q.key === (tool as { key: number }).key)?.coat : tool.kind === 'move' ? area.site.pens.find((q) => q.id === p.ignore)?.coat : undefined } })
   }

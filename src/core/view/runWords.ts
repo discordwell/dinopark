@@ -147,8 +147,17 @@ export const HAND_SAYS = {
   brings: (m: number): string => `${m < 0 ? '−' : '+'}$${Math.abs(m).toFixed(1)}M a day`,
   fed: 'Keepers can feed it here.',
   hungry: 'No keeper gets here: it would go hungry.',
+  /** The same with the numbers, and the one thing that would mend it: the light ground is what they reach. */
+  tooFar: (steps: number, reach: number): string => `Hungry: ${steps} squares from the keepers, and they carry its food ${reach}.`,
+  toLight: 'The dark ground is out of their reach, the light is not.',
+  yardNearer: 'No free ground is in their reach. A keeper yard nearer would do.',
   clear: 'A clear view.',
   works: 'Guests would see the works.',
+  /** Where no turn helps: what does. */
+  worksAll: 'Guests would see the works. Three squares off they do not.',
+  /** Turned by the player so, and another way would do. */
+  turnFed: 'Turned another way it is fed (R).',
+  turnClear: 'Turned another way they do not (R).',
   again: (animal: string, share: number): string => `We have a ${animal}: another draws ${Math.round(share * 100)}%.`,
   feeds: (names: string): string => `Feeds ${names}.`,
   feedsNone: 'Feeds nobody new here.',
@@ -162,11 +171,17 @@ export const REFUSED_WHY: Readonly<Record<'off-site' | 'parcel-closed' | 'ground
   ground: 'It wants flat, dry ground.',
   occupied: 'Something stands here.',
   'touches-pen': 'Leave a row of ground between two pens.',
-  'front-blocked': 'No room for guests at its front. Turn it.',
-  'back-blocked': 'No room for keepers at its back. Turn it.',
-  'door-blocked': 'No room before its door. Turn it.',
+  'front-blocked': 'No room for guests at its front. Turn it (R).',
+  'back-blocked': 'No room for keepers at its back. Turn it (R).',
+  'door-blocked': 'No room before its door. Turn it (R).',
   'no-path': 'No way for a path to its front.',
   'no-lane': 'No way for a keepers’ lane to its back.',
+}
+/** The same where no way round will do, and the hand has tried them all (R312). */
+export const REFUSED_ALL: Readonly<Partial<Record<keyof typeof REFUSED_WHY, string>>> = {
+  'front-blocked': 'It wants a free square before it for guests, and one behind for keepers.',
+  'back-blocked': 'It wants a free square before it for guests, and one behind for keepers.',
+  'door-blocked': 'It wants a free square before its door.',
 }
 export const TOO_DEAR = (needM: number, haveM: number): string => `$${needM.toFixed(1)}M with the way to it. We have $${haveM.toFixed(1)}M.`
 

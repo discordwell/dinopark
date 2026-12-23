@@ -25,6 +25,7 @@ import { cashOf, type Run, type RunEvent, type Timed } from '../../core/running/
 import { drawsOf, gateOf, walkTo } from '../../core/running/sights.ts'
 import { animalView, askView, byNow, calendarOf, closingView, crossedOut, gateSays, guestSays, handSays, offerView, pathSays, shortOf, threatView, whyToday, type Says } from '../../core/view/runView.ts'
 import { BACK_HOME, CLOSING_LINE, FIRST_STAR_IS, IS_OUT, LONG_WALK, NO_DICE_MEANS, POINTED, RUN_FIRST, RUN_NEED, SALE_FULL, SALE_SAYS, STAMP_UNDER, THREAT_IS, WITH_THE_POST, asName, namesOf } from '../../core/view/runWords.ts'
+import { bestTurn } from '../../core/view/bestTurn.ts'
 import { FB_IDLE, fbFrame, heldAction, heldCorner, letterNote as noteOf, penClickedThrough, saleSign, screenAdvice, sectionsOpening, shutOf, towerCard, towerTurn, type FbFrame, type Held } from '../../core/view/fbView.ts'
 import { reading } from '../../core/frontback/hand.ts'
 import { LETTER, MENDED_NOW, STAR_EARNED, animalName, nearMissNeeds } from '../../core/view/fbWords.ts'
@@ -105,6 +106,11 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   let clock = 0
   let held: Held | null = null
   let turn: Turn = FB_IDLE.turn
+  /** What the player has turned himself: it keeps his way round for as long as it is in the hand (R312). */
+  let turned: Held | null = null
+  const gain = (before: FbPark, after: FbPark): number => drawsOf(after) - drawsOf(before)
+  /** The hand turns what it holds to the way that works best at a spot, until the player turns it. */
+  const turnsItself = (): boolean => held !== null && turned !== held
   let inspecting: number | null = null
   let naming: number | null = null
   let builtUnder: number | null = null
@@ -252,6 +258,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       // What is built is what the picture on screen shows (stranger N): the drawn ghost's corner, or, with none drawn of
       // what is in hand, the one the click itself would show.
       const park = parkNow()
+      if (turnsItself() && shown?.hand !== handKey(held, turn)) turn = bestTurn(park, held, cell, turn, gain)
       const drawn = shown !== null && shown.hand === handKey(held, turn) ? shown.corner : heldCorner(park, held, cell, turn)
       const action = heldAction(held, drawn, turn)
       const through = penClickedThrough({ ...run.park, cashM: cashOf(run) }, held, action, cell)
@@ -290,6 +297,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     turn() {
       if (control) return
       turn = TURNS[(TURNS.indexOf(turn) + 1) % 4]!
+      turned = held
     },
     putDown() {
       if (control) return
@@ -609,6 +617,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     if (at !== builtUnder) builtUnder = null
     const hover = builtUnder === null ? at : null
     const park = parkNow()
+    if (free && held && hover !== null && turnsItself()) turn = bestTurn(park, held, hover, turn, gain)
     const base = fbFrame(park, { held: free ? held : null, turn, hover })
     // The pen in hand where few could walk to it: said while it is there, before the click.
     const pr = base.hand?.preview
@@ -636,7 +645,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     const phase: FbPhase = run.escape ? { kind: 'out', pens: run.escape.case.pens } : run.cut ? { kind: 'end' } : park.over ? { kind: 'build', open: true } : { kind: 'build' }
     screen.draw({
       park, frame, phase, inspecting, guests: seen.guests, held: free ? held : null, turn, naming: inspecting === null ? null : naming, morning: false,
-      running: { panels: hud.panels, keepers: seen.keepers, life, arriving: t > GATE_FROM - 40 && t < GATE_TO, poses, cashM: cashOf(run), crossed, gain: (before, after) => drawsOf(after) - drawsOf(before) },
+      running: { panels: hud.panels, keepers: seen.keepers, life, arriving: t > GATE_FROM - 40 && t < GATE_TO, poses, cashM: cashOf(run), crossed, gain, anyWay: turnsItself() },
     }, seconds)
     // The clicked pen's animal: its card, and the window in it (drawn after the frame).
     const shownPen = free && !held && inspecting !== null ? penById(park, inspecting) : undefined
@@ -646,7 +655,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     // What the click would do, under the ground it would do it to.
     const inHand = free && frame.hand ? frame.hand : null
     const cornerAt = (i: number, j: number): { x: number; y: number } | null => (inHand ? screen.screenOf((xOf(inHand.corner) + i * inHand.side) * M, (yOf(inHand.corner) + j * inHand.side) * M) : null)
-    over_.hand(inHand ? handSays(run, park, inHand) : null, cornerAt(1, 1), cornerAt(1, 0))
+    over_.hand(inHand ? handSays(run, park, inHand, turnsItself()) : null, cornerAt(1, 1), cornerAt(1, 0))
     if (stamped && clock > stamped.until) stamped = null
     const closing = closingShown ? closingView(run) : null
     const shut = shutOf(park)

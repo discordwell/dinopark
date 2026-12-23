@@ -8,7 +8,8 @@ import { FB_FENCE, FB_SPECIES, MOVE, NOVELTY, ROUNDS, type PartyId } from '../da
 import { MOVE_CLOCK } from '../data/theMove.ts'
 import { RUN_CLOCK, RUN_OFFERS } from '../data/running.ts'
 import { act } from '../frontback/actions.ts'
-import { isPath, penById, type FbPark } from '../frontback/park.ts'
+import { TURNS, cellOf, isPath, penById, xOf, yOf, type FbPark } from '../frontback/park.ts'
+import { bestWay } from '../frontback/facing.ts'
 import { reading } from '../frontback/hand.ts'
 import { monthsLeft, stageOf } from '../frontback/move.ts'
 import { ARRIVAL_SHARE, CLOSES, DAY_TICKS, GATE_FROM, GATE_TO, ofDay } from '../running/clock.ts'
@@ -20,9 +21,10 @@ import { drawsOf, gateOf, sightsIn, sightsOf, stepsTo, walkTo, wordShare } from 
 import { cashOf, type DayTally, type GaveUp, type Offer, type Party, type Run } from '../running/state.ts'
 import type { Need } from '../frontback/players.ts'
 import { STAR_ROUND } from '../frontback/rules.ts'
+import { litFor, waysHere } from './bestTurn.ts'
 import { towerCard, viewsSpoiled, type FbFrame, type HandFrame, type TowerCard } from './fbView.ts'
 import { animalName } from './fbWords.ts'
-import { CARD_WORDS, DOING_SAYS, GOING_SAYS, GUEST_SAYS, HAND_SAYS, HELD_BY, LEAVING, OFFER_SAYS, PATH_SAYS, PEN_SAYS, RAIL_SAYS, REFUSED_WHY, SHORT_DRAW, THREAT_SAYS, TOO_DEAR, WHY_LINE, WOULD_BRING, namesOf } from './runWords.ts'
+import { CARD_WORDS, DOING_SAYS, GOING_SAYS, GUEST_SAYS, HAND_SAYS, HELD_BY, LEAVING, OFFER_SAYS, PATH_SAYS, PEN_SAYS, RAIL_SAYS, REFUSED_ALL, REFUSED_WHY, SHORT_DRAW, THREAT_SAYS, TOO_DEAR, WHY_LINE, WOULD_BRING, namesOf } from './runWords.ts'
 
 /** What an animal is called on its sign; the herd by its kind. */
 export const nameOf = (park: FbPark, pen: number): string => penById(park, pen)?.name ?? (park.herd?.id === pen ? 'The mammoths' : '')
@@ -409,6 +411,9 @@ export function animalView(run: Run, pen: number, doing: { readonly what: Doing;
 
 // ---------------------------------------------------------------- what is in hand, before the click
 
+/** The cell the pointer would be on for the hand to stand where it does. */
+const middleCell = (h: HandFrame): number => cellOf(xOf(h.corner) + (h.side >> 1), yOf(h.corner) + (h.side >> 1))
+
 /** $M a day the zoo takes for each guest more: the gate, and the stalls after the looks a guest has (measured, tools/play/running.ts). */
 const A_GUEST_M = 0.0155
 
@@ -419,14 +424,17 @@ export interface HandLine {
   readonly bad: boolean
 }
 
-/** The lines beside what is in hand (R259): the click's price whole and what it brings a day, who feeds it, what is seen; or why the place is refused. */
-export function handSays(run: Run, park: FbPark, hand: HandFrame): HandLine[] {
+/**
+ * The lines beside what is in hand (R259): the click's price whole and what it brings a day, who feeds it, what is seen; or why the
+ * place is refused. `anyWay`: the hand has tried every way round there (R312), so what it lacks no turn would give it.
+ */
+export function handSays(run: Run, park: FbPark, hand: HandFrame, anyWay = false): HandLine[] {
   const { preview: pr, held } = hand
   const line = (icon: HandLine['icon'], text: string, bad = false): HandLine => ({ icon, text, bad })
   if (!pr.ok) {
     const r = pr.refusal
     if (r.code === 'cash') return [line('money', TOO_DEAR(r.priceM, r.cashM), true)]
-    const why = (REFUSED_WHY as Partial<Record<string, string>>)[r.code]
+    const why = ((anyWay ? REFUSED_ALL : {}) as Partial<Record<string, string>>)[r.code] ?? (REFUSED_WHY as Partial<Record<string, string>>)[r.code]
     return why ? [line(null, why, true)] : []
   }
   if (held.kind === 'stake') return []
@@ -436,8 +444,15 @@ export function handSays(run: Run, park: FbPark, hand: HandFrame): HandLine[] {
   const mine = pr.reading.pens.find((p) => p.pen.id === id)
   const names = (ids: readonly number[]): string => namesOf(ids.map((x) => nameOf(pr.after, x)))
   if (mine) {
-    if (park.round >= STAR_ROUND.kept) out.push(mine.kept ? line('bowl', HAND_SAYS.fed) : line('bowl', HAND_SAYS.hungry, true))
-    if (park.round >= STAR_ROUND.unspoilt) out.push(mine.spoiledBy.length ? line('eye', HAND_SAYS.works, true) : line('view', HAND_SAYS.clear))
+    // What another way round would give it, where the player holds it to this one.
+    const best = anyWay ? null : bestWay(waysHere(park, held, middleCell(hand), (a, b) => drawsOf(b) - drawsOf(a)), hand.turn)
+    if (park.round >= STAR_ROUND.kept) {
+      const reach = FB_SPECIES[mine.pen.species].reach
+      out.push(mine.kept ? line('bowl', HAND_SAYS.fed) : line('bowl', mine.keeperSteps >= 0 ? HAND_SAYS.tooFar(mine.keeperSteps, reach) : HAND_SAYS.hungry, true))
+      if (!mine.kept) out.push(line(null, best?.fed ? HAND_SAYS.turnFed : litFor(park, held, TURNS).near.length ? HAND_SAYS.toLight : HAND_SAYS.yardNearer))
+    }
+    if (park.round >= STAR_ROUND.unspoilt) out.push(mine.spoiledBy.length ? line('eye', anyWay ? HAND_SAYS.worksAll : HAND_SAYS.works, true) : line('view', HAND_SAYS.clear))
+    if (mine.spoiledBy.length && best?.clear) out.push(line(null, HAND_SAYS.turnClear))
     if (held.kind === 'part' && mine.nth > 1) out.push(line('same', HAND_SAYS.again(animalName(mine.pen.species).toLowerCase(), NOVELTY[Math.min(mine.nth, NOVELTY.length) - 1]!), true))
   } else out.push(pr.feeds.length ? line('bowl', HAND_SAYS.feeds(names(pr.feeds))) : line('bowl', HAND_SAYS.feedsNone, true))
   const spoilt = park.round >= STAR_ROUND.unspoilt ? viewsSpoiled(park, pr, held.kind === 'moving' ? held.id : null) : []
