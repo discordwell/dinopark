@@ -100,7 +100,10 @@ THREAT reads the same chance (`breakoutChance`), so the animal it names is still
   while only the hatchery had nests; at that, a nursery on the first morning gives a raptor sold at $17.5M every second day (R305).
 - "Not at all" builds no nursery, but buys the hatchery like the rest and has its clutches.
 
-What a frame costs: COST
+What a frame costs (`node tools/areas/cost.ts 'seed=3&days=16&breeds=goal' whole landing hatchery`): the landing 301 draws, 415,000 triangles and
+10.1 ms of the page's own work; the whole island 290, 401,000 and 4.7 ms. `home/one-isle` at the same seed and day has 219, 354,000 and 7.3 ms, and
+210, 342,000 and 5.9 ms, but its scripted player has built another island (more guests, fewer pens and keepers), so the difference is not breeding's
+alone. A nursery with its ground, its eggs and three young is 8,900 triangles. A portrait is drawn once for each look and kept.
 
 ## 5. Played by hand
 
