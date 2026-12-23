@@ -51,14 +51,14 @@ export function plantSays(park: FbPark, kind: SceneryKind, action: Decor, out: O
     if (freed.length) said.push(line('view', GARDEN_SAYS.hides(names(freed.map((p) => p.pen.id)))))
     else if (less.length) said.push(line('eye', GARDEN_SAYS.hidesSome(names(less.map((p) => p.pen.id)))))
     else if (kind !== 'roof' && saw.length && put.length) {
-      // As high as a wall it would have done: say so, and not that the place is wrong.
-      const high = kind === 'hedge' ? act({ ...park, round: Math.max(park.round, SCENERY.wall.round), cashM: 1e6 }, { ...action, put: put.map((p) => ({ ...p, kind: 'wall' as const })) }) : null
-      if (high?.ok && reading(high.park).pens.some((p) => p.spoiledBy.length < was.get(p.pen.id)!.spoiledBy.length)) said.push(line('eye', GARDEN_SAYS.tooLow, true))
-      else {
-        // By a platform with the works at its own foot, nothing would: he is not left trying piece after piece.
-        const at = middleOf(put[0]!), far = (p: (typeof saw)[number]): number => { const r = railOf(p.pen); return Math.hypot(r.x - at.x, r.z - at.z) }
-        const near = saw.reduce((a, b) => (far(b) < far(a) ? b : a))
-        if (far(near) < NEAR_M && !screenFor(park, near.pen.id)) said.push(line('eye', GARDEN_SAYS.nothingWould(near.pen.name), true))
+      // By a platform with the works at its own foot nothing would: he is not left trying piece after piece.
+      const at = middleOf(put[0]!), far = (p: (typeof saw)[number]): number => { const r = railOf(p.pen); return Math.hypot(r.x - at.x, r.z - at.z) }
+      const near = saw.reduce((a, b) => (far(b) < far(a) ? b : a))
+      if (far(near) < NEAR_M && !screenFor(park, near.pen.id)) said.push(line('eye', GARDEN_SAYS.nothingWould(near.pen.name), true))
+      else if (kind === 'hedge') {
+        // As high as a wall it would have done: say so, and not that the place is wrong.
+        const high = act({ ...park, round: Math.max(park.round, SCENERY.wall.round), cashM: 1e6 }, { ...action, put: put.map((p) => ({ ...p, kind: 'wall' as const })) })
+        if (high.ok && reading(high.park).pens.some((p) => p.spoiledBy.length < was.get(p.pen.id)!.spoiledBy.length)) said.push(line('eye', GARDEN_SAYS.tooLow, true))
       }
     }
   }

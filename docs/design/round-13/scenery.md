@@ -24,7 +24,9 @@ A path or a pen laid over scenery takes it up and pays for it, before the click,
 they see our lanes and yards. A hedge between would hide them." With the hedge in hand every line from a platform to a lane
 or a yard is drawn in red, and goes as the hedge cuts it. Where a hedge would do it the ground is gold. The hand says for
 whom: "The guests at Rook see less of the works. Go on.", then "Hides the works from the guests at Rook." with what the star
-brings a day. Where nothing would (a lane at the platform's own foot) he says to move the pen, as before.
+brings a day. Where nothing
+would (a lane at the platform's own foot, one pen in three) the hand says so by that rail: "Nothing will hide the works from Rook's
+rail. Its pen has to move." A fresh player had tried a wall there twice and been told nothing.
 
 **What each is for**
 
