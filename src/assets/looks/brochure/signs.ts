@@ -150,7 +150,7 @@ function worksPlate(m: Cut, animal: Portrait, name: string, need: Stars) {
 
 export function namedBoard(press: Press, variant: number) {
   const { name, animal, stars, pennant: flag, need, look } = readGate(variant)
-  const { field, line } = (look && PEN_LOOKS.sign[look]) || { field: sea, line: gold }
+  const own = look ? PEN_LOOKS.sign[look] : null, { field, line, ground } = own ? { ...own, ground: own.field } : { field: sea, line: gold, ground: ink }
   const clips = { idle: 1, earn: 0.58 }
   if (press.night && animal === 'mammoth') return invisiblePivot(press, clips)
   const m = new Cut(press)
@@ -172,7 +172,7 @@ export function namedBoard(press: Press, variant: number) {
   function print() {
     m.panel(field, 0.05, 1.63, 0.12, 7.61, 3.14)
     m.panel(line, 0.05, 1.77, 0.13, 7.57, 2.99)
-    m.panel(ink, 0.05, 1.72, 0.15, 7.33, 2.82)
+    m.panel(ground, 0.05, 1.72, 0.15, 7.33, 2.82)
     m.panel(paper, 1.31, m.night ? 1.72 : 2.42, 0.17, 4.77, m.night ? 2.82 : 1.42)
     lettering(
       m,
