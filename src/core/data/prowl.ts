@@ -90,8 +90,12 @@ export const PROWLERS = {
   hunt: { standMetres: 30, crouchMetres: 13, lit: 1.4, losesSeconds: 2.5, barkSeconds: 1.6, runHeardMetres: 24 },
   /** Giving up: the long call's seconds. */
   givesUp: { callSeconds: 1.8 },
-  /** R215 under the prowl (QUIET_SENDS says when and how far off): the pace a pair comes by at, how long it stands there, and how far it may live from you. */
-  visits: { pace: 2.4, standSeconds: 9, fromMetres: 240 },
+  /**
+   * R215 under the prowl (QUIET_SENDS says how far off): the pace a pair comes by at, how long it stands there, and how far it may live from you.
+   * After `afterSeconds` with none within `nearMetres`, and to where your walk of the last `overSeconds` will have taken you by then, `aheadMetres` on
+   * at most: sent to where you stood (until 2026-12-22, after 100 s) it never met one who kept walking, and a park's width was four minutes of rain.
+   */
+  visits: { pace: 2.4, standSeconds: 9, fromMetres: 240, afterSeconds: 50, nearMetres: 34, overSeconds: 8, aheadMetres: 90 },
   /** What stops its body as it walks, metres round its middle; how many places of the net it looks at for a way before it takes the nearest it has found; how near its pen's wall it comes. */
   bodyMetres: 0.4,
   looksFor: 24000,

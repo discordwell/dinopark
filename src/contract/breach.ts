@@ -644,7 +644,7 @@ export interface BreachState extends BreachSnapshot {
    * or awake to you, how many pairs the quiet has sent this night, and, in the last `QUIET_SENDS.aheadSeconds` before one
    * is sent, where you stood as they began: where it will be sent. Absent while `QUIET_SENDS` is off for the night.
    */
-  readonly quiet?: { readonly since: Tick; readonly sent: number; readonly toward?: Vec2; /** R256: the place you have been about, and since when (PROWLERS.linger). */ readonly about?: { readonly at: Vec2; readonly since: Tick } }
+  readonly quiet?: { readonly since: Tick; readonly sent: number; readonly toward?: Vec2; /** R256: the place you have been about, and since when (PROWLERS.linger). */ readonly about?: { readonly at: Vec2; readonly since: Tick }; /** Where you were a few seconds ago, for which way you are walking (PROWLERS.visits). */ readonly walked?: { readonly at: Vec2; readonly since: Tick } }
   /** R231, R232: what each prowling pair knows of you, present exactly when `BreachLevel.prowl` is. */
   readonly prowl?: readonly PairMind[]
   /**
