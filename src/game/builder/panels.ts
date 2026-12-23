@@ -3,6 +3,7 @@
  * that sets its HTML only when it changes (so buttons survive redraws), and the overlay's pointer
  * rule. The panels hold the edges of the window; the park is the picture.
  */
+import { px } from '../front/words.ts'
 import type { StaffView } from '../../contract/view.ts'
 import { detail, stationFrame } from '../../assets/looks/brochure/ui/detail.ts'
 
@@ -161,7 +162,7 @@ export const PANEL_CSS = `
 .dp-mended i{display:block;width:16px;height:16px;border-radius:50%;background:#8b3dff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M14.5 3.5a5 5 0 0 0-4.7 6.6L3.6 16.3a2 2 0 0 0 2.8 2.8l6.2-6.2a5 5 0 0 0 6.6-4.7l-3 3-2.8-.7-.7-2.8z' fill='%23fff5d5'/%3E%3C/svg%3E") center/11px no-repeat}
 .dp-label.alarm,.dp-label.need{background:var(--alert);color:#fff;border:1.5px solid var(--ink)}
 
-@media (max-width:1100px),(max-height:620px){
+@container page (max-width:1100px) or (max-height:620px){
   .dp-panel{font-size:12px}
   .dp-left,.dp-right{width:248px;max-height:calc(100% - 16px);z-index:3}
   /* Between the folded drawers' headings (Build, Numbers), never under them. */
@@ -220,7 +221,7 @@ export const PANEL_CSS = `
 .dp-beat .dp-advisor{opacity:0;transition:opacity .3s}
 .dp-full{position:fixed;z-index:9;background:#123849;color:#fff5d5;border-radius:7px;padding:4px 9px;font:600 12.5px/1.3 system-ui,sans-serif;pointer-events:none}.dp-full[hidden]{display:none}
 .dp-turn{display:none}
-@media (orientation:portrait) and (max-width:600px){
+@container page (orientation:portrait) and (max-width:600px){
   .dp-turn{display:flex;position:fixed;inset:0;z-index:20;align-items:center;justify-content:center;text-align:center;background:var(--ink);color:var(--stock);font:700 18px/1.4 system-ui,sans-serif;pointer-events:auto}
 }
 @media (pointer:coarse){
@@ -287,8 +288,8 @@ function tellsFull(overlay: HTMLElement): () => void {
     if (!(box instanceof HTMLInputElement) || !e.data || !isFull(box, e.data)) return
     const at = box.getBoundingClientRect()
     note.textContent = `The board takes ${box.maxLength} letters.`
-    note.style.left = `${Math.round(at.left)}px`
-    note.style.top = `${Math.round(at.bottom + 4)}px`
+    note.style.left = px(at.left)
+    note.style.top = px(at.bottom + 4)
     note.hidden = false
     clearTimeout(gone)
     gone = window.setTimeout(hide, 3500)

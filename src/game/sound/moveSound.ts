@@ -1,14 +1,14 @@
 /** Unit `shell`. The move's last card heard (src/game/move/moveScreen.ts): the letter's own sound as it comes, and the zoo's bed on under it. */
 import type { FbPark } from '../../core/frontback/park.ts'
 import { fbSceneOf } from './dayScene.ts'
-import { mountMute, rememberedMute } from './mute.ts'
+import { mountCorner } from './corner.ts'
 import { createSoundPlayer } from './sound.ts'
 
 /** Until it is disposed; none headless. */
 export function createMoveSound(headless: boolean, park: FbPark): { dispose(): void } | null {
   if (headless) return null
-  const player = createSoundPlayer(rememberedMute())
-  const mute = mountMute(player)
+  const player = createSoundPlayer()
+  const corner = mountCorner(player)
   const scene = fbSceneOf({ park, dayShare: null, card: true, morning: false, framed: null })
   let raf = 0
   // Fed every frame, so the bed keeps going.
@@ -20,7 +20,7 @@ export function createMoveSound(headless: boolean, park: FbPark): { dispose(): v
   return {
     dispose() {
       cancelAnimationFrame(raf)
-      mute.remove()
+      corner.remove()
       player.dispose()
     },
   }

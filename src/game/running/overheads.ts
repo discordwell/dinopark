@@ -3,6 +3,8 @@
  * turn from a pen, a few at a time; the money that comes in at the gate and the stalls and goes out at the yards; and
  * the one line said by the guest, the path or the gate the player clicked, which follows whoever says it.
  */
+import { px, tall, wide, words } from '../front/words.ts'
+import { COMFORT } from '../../core/view/comfort.ts'
 import { PAW } from './rideCard.ts'
 import type { HandLine, SaysIcon } from '../../core/view/runView.ts'
 import type { Thought } from '../../core/running/state.ts'
@@ -145,7 +147,7 @@ export function createOverheads(overlay: HTMLElement, toScreen: (x: number, z: n
   const till = new Map<string, { x: number; z: number; m: number; left: number }>()
   const place = (e: HTMLElement, p: { x: number; y: number } | null, dy: number): void => {
     e.style.visibility = p ? '' : 'hidden'
-    if (p) e.style.transform = `translate(${p.x.toFixed(0)}px, ${(p.y + dy).toFixed(0)}px)`
+    if (p) e.style.transform = `translate(${px(p.x)}, ${px(p.y + dy)})`
   }
 
   return {
@@ -177,21 +179,21 @@ export function createOverheads(overlay: HTMLElement, toScreen: (x: number, z: n
       const html = lines.map((l) => `<div class="${l.bad ? 'bad' : ''}">${l.icon === 'money' ? COIN : picture(l.icon)}<span>${esc(l.text)}</span></div>`).join('') +
         (asks.length ? `<div class="asks">${asks.map((a) => `<button data-action="${a.action}" class="${a.main ? 'main' : ''}">${esc(a.says)}</button>`).join('')}</div>` : '')
       if (html !== handHtml) handEl.innerHTML = handHtml = html
-      const w = handEl.offsetWidth, h = handEl.offsetHeight
-      const under = foot && foot.y + 12 + h < innerHeight - ADVISOR ? { x: foot.x - w / 2, y: foot.y + 12 } : null
+      const w = wide(handEl), h = tall(handEl)
+      const under = foot && foot.y + 12 + h < innerHeight - (ADVISOR * words()) ? { x: foot.x - w / 2, y: foot.y + 12 } : null
       const panels = boxesOf(`${TOP}, ${RIGHT}, .fb-pal`)
       const over = (p: { x: number; y: number }, b: Box): boolean => p.x < b.x1 && p.x + w > b.x0 && p.y < b.y1 && p.y + h > b.y0
-      const fits = (p: { x: number; y: number }): boolean => p.x > 8 && p.x + w < innerWidth - 8 && p.y + h < innerHeight - ADVISOR && (clearOf === null || !over(p, clearOf))
+      const fits = (p: { x: number; y: number }): boolean => p.x > 8 && p.x + w < innerWidth - 8 && p.y + h < innerHeight - (ADVISOR * words()) && (clearOf === null || !over(p, clearOf))
       const first = under ?? (side ? { x: left ? side.x - 14 - w : side.x + 14, y: side.y - h / 2 } : { x: at.x - w / 2, y: at.y })
       // Else beside the ground on its right or its left, else on the far side of the good spot.
       const beside = side && foot ? [{ x: side.x + 14, y: side.y - h / 2 }, { x: 2 * foot.x - side.x - 14 - w, y: side.y - h / 2 }] : []
       const places = [first, ...beside, ...(clearOf ? [{ x: clearOf.x0 - w - 8, y: first.y }, { x: first.x, y: clearOf.y0 - h - 8 }] : [])].filter(fits)
       const to = places.find((p) => !panels.some((b) => over(p, b))) ?? places[0] ?? first
-      let x = Math.min(innerWidth - w - 8, Math.max(8, to.x)), y = Math.min(innerHeight - ADVISOR - h, Math.max(8, to.y))
+      let x = Math.min(innerWidth - w - 8, Math.max(8, to.x)), y = Math.min(innerHeight - (ADVISOR * words()) - h, Math.max(8, to.y))
       // Clear of what stands at the window's top and right, not behind it.
       for (const b of boxesOf(TOP)) if (x < b.x1 && x + w > b.x0 && y < b.y1) y = b.y1 + 6
       for (const b of boxesOf(RIGHT)) if (over({ x, y }, b)) x = b.x0 - w - 6
-      handEl.style.transform = `translate(${x.toFixed(0)}px, ${y.toFixed(0)}px)`
+      handEl.style.transform = `translate(${px(x)}, ${px(y)})`
     },
     thoughtAt(x, y) {
       // The last drawn lies on top.
@@ -202,19 +204,19 @@ export function createOverheads(overlay: HTMLElement, toScreen: (x: number, z: n
       tipEl.hidden = text === null
       if (text === null) return
       if (tipEl.textContent !== text) tipEl.textContent = text
-      const w = tipEl.offsetWidth, h = tipEl.offsetHeight
-      const top = y + 18 + h < innerHeight - 1.6 * ADVISOR ? y + 18 : y - h - 12
+      const w = wide(tipEl), h = tall(tipEl)
+      const top = y + 18 + h < innerHeight - 1.6 * (ADVISOR * words()) ? y + 18 : y - h - 12
       let left = Math.min(innerWidth - w - 8, x + 16)
       // Beside the money and the clock, never under or over them: what is said of the dial is read with the dial (candidate 104: half of it lay behind the panel).
       for (const b of boxesOf(RIGHT)) if (left + w > b.x0 && left < b.x1 && top < b.y1 && top + h > b.y0) left = b.x0 - w - 8
-      tipEl.style.transform = `translate(${Math.max(8, left).toFixed(0)}px, ${top.toFixed(0)}px)`
+      tipEl.style.transform = `translate(${px(Math.max(8, left))}, ${px(top)})`
     },
     flash(x, z) {
       const p = toScreen(x, z, 4)
-      if (!p) return
+      if (!p || COMFORT.flash < 1) return
       const e = Object.assign(document.createElement('div'), { className: 'run-flash' })
       e.innerHTML = FLASH
-      e.style.transform = `translate(${p.x.toFixed(0)}px, ${p.y.toFixed(0)}px)`
+      e.style.transform = `translate(${px(p.x)}, ${px(p.y)})`
       el.append(e)
       flashes.push({ el: e, left: 0.26 })
     },
@@ -264,9 +266,9 @@ export function createOverheads(overlay: HTMLElement, toScreen: (x: number, z: n
         const p = toScreen(said.x, said.z, said.y ?? 4)
         saidEl.style.visibility = p ? '' : 'hidden'
         if (p) {
-          const w = saidEl.offsetWidth, h = saidEl.offsetHeight
-          saidEl.style.left = `${Math.min(innerWidth - w - 8, Math.max(8, p.x - w / 2)).toFixed(0)}px`
-          saidEl.style.top = `${Math.max(8, p.y - h - 16).toFixed(0)}px`
+          const w = wide(saidEl), h = tall(saidEl)
+          saidEl.style.left = px(Math.min(innerWidth - w - 8, Math.max(8, p.x - w / 2)))
+          saidEl.style.top = px(Math.max(8, p.y - h - 16))
         }
       }
     },

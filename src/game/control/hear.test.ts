@@ -12,7 +12,7 @@ afterEach(() => {
 // isle-1 and isle-2, 2026-12-22: "the murmur of guests started about sixty times in two seconds" as the chair turned back.
 it('leaves the page to the builder while the chair turns back, and is still heard', async () => {
   const scenes: string[] = [], cues: string[] = []
-  vi.doMock('../sound/engine.ts', () => ({ createEngine: () => ({ update: (s: SoundScene) => { scenes.push(s.kind); return [] }, cue: (c: { sound: string }) => { cues.push(c.sound); return null }, setMuted() {}, setEars() {}, dispose() {} }) }))
+  vi.doMock('../sound/engine.ts', () => ({ createEngine: () => ({ update: (s: SoundScene) => { scenes.push(s.kind); return [] }, cue: (c: { sound: string }) => { cues.push(c.sound); return null }, setLoud() {}, setEars() {}, dispose() {} }) }))
   const gestures = new Map<string, () => void>()
   vi.stubGlobal('window', { addEventListener: (type: string, f: () => void) => gestures.set(type, f), removeEventListener() {} })
   vi.stubGlobal('navigator', { userActivation: { isActive: true } })

@@ -3,6 +3,8 @@
  * drawn in a row, turned, coloured, taken up again. What it shows is the act done to a copy, as the builder's own hand
  * does. What is laid in rows stays in hand until it is put down; of the rest one is set, as a pen is.
  */
+import { px, tall, wide, words } from '../front/words.ts'
+import { KEY } from '../../core/view/keyNames.ts'
 import { GARDEN_INKS, gardenPiece } from '../../assets/looks/brochure/garden/index.ts'
 import type { SoundName } from '../../contract/view.ts'
 import type { EntityView } from '../../contract/view.ts'
@@ -342,7 +344,7 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
         under = picks(held, lookOf(held), inkOf(held))
         if (held === 'statue') { const now = shown(park); under += `<div class="gd-pick">${park.pens.map((p) => `<button class="${p.id === now ? 'on' : ''}" data-action="whose" data-i="${p.id}">${esc(p.name)}</button>`).join('')}</div>` }
         const every = EVERY[held]
-        under += `<div class="gd-hint">${every ? esc(held === 'flowers' ? FIELD_HINT : DRAW_HINT) : ''}${SCENERY[held].run || held === 'flowers' ? '' : `<kbd>R</kbd> ${esc(PIECE_BUTTON.turn)}`}</div>`
+        under += `<div class="gd-hint">${every ? esc(held === 'flowers' ? FIELD_HINT : DRAW_HINT) : ''}${SCENERY[held].run || held === 'flowers' ? '' : `<kbd>${esc(KEY.turn)}</kbd> ${esc(PIECE_BUTTON.turn)}`}</div>`
       }
       return { tab: 'garden', small: true, tiles, ...(under ? { under } : {}) }
     },
@@ -433,11 +435,11 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
       panel.set(`<div class="row">${GARDEN_ICON[p.kind]}<b>${esc(v.name)}</b><button class="ghost" data-action="x" aria-label="Close">&#10005;</button></div>${v.says ? `<div class="says">${esc(v.says)}</div>` : ''}${picks(p.kind, p.look, p.ink)}` +
         `<div class="row do">${fixed ? '' : `<button data-action="turn">${esc(PIECE_BUTTON.turn)}</button>`}<button data-action="move">${esc(PIECE_BUTTON.move)}</button><button data-action="take">${esc(PIECE_BUTTON.take(v.backM))}</button></div>`)
       const at = host.screenOf(m.x + 4, m.z - 4, 3)
-      const w = panel.el.offsetWidth, h = panel.el.offsetHeight
+      const w = wide(panel.el), h = tall(panel.el)
       // At its right, or at its left where the panels at the window's right end begin.
-      const x = at?.x ?? innerWidth / 2, right = x + 14 + w < innerWidth - PANELS ? x + 14 : x - w - 44
-      panel.el.style.left = `${Math.min(innerWidth - w - 8, Math.max(8, right)).toFixed(0)}px`
-      panel.el.style.top = `${Math.min(innerHeight - h - 90, Math.max(150, (at?.y ?? innerHeight / 2) - h / 2)).toFixed(0)}px`
+      const x = at?.x ?? innerWidth / 2, right = x + 14 + w < innerWidth - PANELS * words() ? x + 14 : x - w - 44
+      panel.el.style.left = px(Math.min(innerWidth - w - 8, Math.max(8, right)))
+      panel.el.style.top = px(Math.min(innerHeight - h - 90 * words(), Math.max(150 * words(), (at?.y ?? innerHeight / 2) - h / 2)))
     },
     dispose() {
       panel.dispose()

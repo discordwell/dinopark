@@ -54,7 +54,7 @@ export async function driveBuild(
     const pageFailure = new Promise<never>((_, reject) => (failed = reject))
     page.on('pageerror', (error) => failed(new Error(`page error: ${error.message}`)))
     page.on('console', (message) => {
-      if (message.type() === 'error') failed(new Error(`console error: ${message.text()}`))
+      if (message.type() === 'error') failed(new Error(`console error: ${message.text()} ${message.location().url}`))
     })
     await Promise.race([task(page, (file) => base + file), pageFailure])
   } catch (error) {

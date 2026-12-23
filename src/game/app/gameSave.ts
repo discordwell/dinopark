@@ -1,8 +1,9 @@
 /**
- * The one save of the whole game in this browser's storage (R313), by where the player is: his zoo with its closing year and its
- * last card, his island, or the night on it. Each place keeps all it needs and nothing of the place before, so there is never a
- * second save to disagree with it. What an island or a night is written as is theirs (core/keep/isleKeep.ts, core/save.ts): here they are
- * text, and nothing of either is loaded with the page. All of it outlives an update (R337): how is core/keep/keep.ts's to say.
+ * The three games this browser keeps (R313, R337), each in one save, by where the player is in it: his zoo with its closing year and its
+ * last card, his island, or the night on it. Each place keeps all it needs and nothing of the place before, so there is never a second save of a
+ * game to disagree with it. What an island or a night is written as is theirs (core/keep/isleKeep.ts, nightKeep.ts): here they are text, and nothing
+ * of either is loaded with the page. All of it outlives an update: how is core/keep/keep.ts's to say. Beside each lies its photograph and the
+ * line that says where it stands, so that the title and the list of games open none of them to show them.
  *
  * Every access can throw (a private window, site data off, a full quota): the game then plays on without saving, `works` turns
  * false and `onFail` is called once.
@@ -10,7 +11,13 @@
 import type { ZooKept } from '../../core/keep/zooKeep.ts'
 import type { RunLog } from '../../core/running/step.ts'
 
-const KEY = 'dinopark.game'
+export type Slot = 1 | 2 | 3
+export const SLOTS: readonly Slot[] = [1, 2, 3]
+/** The first is where the one game was kept before there were three. */
+const keyOf = (n: Slot): string => (n === 1 ? 'dinopark.game' : `dinopark.game.${n}`)
+const picturesOf = (n: Slot): string => `dinopark.picture.${n}`
+/** The game played last. */
+const LAST = 'dinopark.last'
 /** What was found and could not be opened lies here, the last of it, for a version that can. */
 const ASIDE = 'dinopark.game.aside'
 /** 2: a zoo as it stands. 1 was a zoo's log alone, under the stamp of its rules. */
@@ -23,64 +30,94 @@ export type Stands =
   | { readonly at: 'zoo'; readonly zoo: ZooKept }
   /** `encodeIsle`'s text. */
   | { readonly at: 'island'; readonly isle: string }
-  /** The island at its cut, which the morning after goes on from, and `encodeSave`'s text of the night. */
+  /** The island at its cut, which the morning after goes on from, and `encodeNight`'s text of the night. */
   | { readonly at: 'night'; readonly isle: string; readonly night: string }
 /** And what a file may hold besides: a zoo from before FORMAT 2, its log and the stamp of the rules it was made under. */
 export type Left = Stands | { readonly at: 'zoo'; readonly log: RunLog; readonly rules: unknown }
+/** What is said of a game without opening it: where it stands, and who came to it. Absent in one from before it was kept. */
+export interface Says { readonly where: string; readonly guests?: string }
+/** Two photographs, as data addresses: as he saw it last, and the whole of it. */
+export interface Photo { readonly seen: string; readonly whole: string }
 
-export type Found = { readonly ok: true; readonly stands: Left; readonly savedAt: number } | { readonly ok: false }
+export type Found = { readonly ok: true; readonly stands: Left; readonly savedAt: number; readonly says?: Says } | { readonly ok: false }
 
+/** One of the three. */
+export interface Game {
+  readonly n: Slot
+  readonly stands: Left
+  readonly savedAt: number
+  readonly says: Says | undefined
+  readonly photo: Photo | null
+}
+/** The one that is played: everything it writes is its own. */
 export interface GameSave {
-  /** What the page found as it opened; null when there was none. One that is no save at all is already put aside. */
-  readonly found: Found | null
+  readonly n: Slot
+  readonly works: boolean
+  put(stands: Stands, says?: Says): void
+  picture(photo: Photo): void
+}
+export interface Games {
+  /** In their places; null where there is none. Read afresh at each call. */
+  all(): readonly (Game | null)[]
+  /** The one played last, or the newest there is. */
+  last(): Game | null
+  /** The place that is played in, whether or not there is a game in it yet. */
+  readonly lastPlace: Slot
   /** An older game's save lies in this browser. */
   readonly older: boolean
-  /** False when storage is blocked or has refused a write: the run then lives only in this page. */
+  /** Something lay in the last one's place that is no game at all. */
+  readonly spoilt: boolean
+  /** False when storage is blocked or has refused a write: a game then lives only in this page. */
   readonly works: boolean
-  put(stands: Stands): void
-  clear(): void
-  /** What was found cannot be opened: out of the way of the new game, and not lost. */
-  putAside(): void
+  play(n: Slot): GameSave
+  /** Thrown away for good. */
+  clear(n: Slot): void
+  /** It cannot be opened: out of the way of a new game, and not lost. */
+  putAside(n: Slot): void
+  /** A game as the text of a file, and one put in a place from such a text; false where it is none. */
+  file(n: Slot): string | null
+  putIn(n: Slot, text: string): boolean
 }
 
-export const encodeGame = (stands: Stands, savedAt: number): string => JSON.stringify({ game: FORMAT, savedAt, stands })
+export const encodeGame = (stands: Stands, savedAt: number, says?: Says): string => JSON.stringify({ game: FORMAT, savedAt, ...(says ? { says } : {}), stands })
 
 /** Never throws. What a zoo, an island or a night holds is asked when it is opened. */
 export function decodeGame(text: string): Found {
   try {
-    const { game, rules, savedAt, stands } = JSON.parse(text) as { game?: unknown; rules?: unknown; savedAt?: unknown; stands?: { at?: unknown; isle?: unknown; night?: unknown; zoo?: Partial<ZooKept>; log?: Partial<RunLog> } }
+    const { game, rules, savedAt, stands, says } = JSON.parse(text) as { game?: unknown; rules?: unknown; savedAt?: unknown; says?: Says; stands?: { at?: unknown; isle?: unknown; night?: unknown; zoo?: Partial<ZooKept>; log?: Partial<RunLog> } }
     if ((game !== FORMAT && game !== 1) || typeof savedAt !== 'number' || !stands) return { ok: false }
+    const said = typeof says?.where === 'string' ? { says: { where: says.where, ...(typeof says.guests === 'string' ? { guests: says.guests } : {}) } } : {}
     if (stands.at === 'zoo' && game === 1) return Array.isArray(stands.log?.entries) ? { ok: true, stands: { at: 'zoo', log: stands.log as RunLog, rules }, savedAt } : { ok: false }
     const fits = stands.at === 'zoo' ? typeof stands.zoo?.run === 'object' : typeof stands.isle === 'string' && (stands.at === 'island' || (stands.at === 'night' && typeof stands.night === 'string'))
-    return fits ? { ok: true, stands: stands as Stands, savedAt } : { ok: false }
+    return fits ? { ok: true, stands: stands as Stands, savedAt, ...said } : { ok: false }
   } catch {
     return { ok: false }
   }
 }
 
-/** The island of the game saved in this browser, for the test page: read, and nothing written. */
-export function islandKept(): string | null {
-  try {
-    const text = window.localStorage.getItem(KEY)
-    const found = text === null ? null : decodeGame(text)
-    return found?.ok && found.stands.at !== 'zoo' ? found.stands.isle : null
-  } catch {
-    return null
-  }
+const isPicture = (v: unknown): v is string => typeof v === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v)
+const photoOf = (text: string | null): Photo | null => {
+  try { const p = JSON.parse(text ?? 'null') as Photo | null; return p && isPicture(p.seen) && isPicture(p.whole) ? { seen: p.seen, whole: p.whole } : null } catch { return null }
 }
 
-export function openGameSave(onFail: () => void): GameSave {
+/** The island of the game played last in this browser, for the test page: read, and nothing written. */
+export function islandKept(): string | null {
+  const last = openGames(() => {}).last()
+  return last && last.stands.at !== 'zoo' ? last.stands.isle : null
+}
+
+export function openGames(onFail: () => void): Games {
   let store: Storage | null = null
-  let text: string | null = null
-  let older = false
   let works = true
+  let older = false
+  let spoilt = false
   try {
     store = window.localStorage
-    text = store.getItem(KEY)
     older = OLDER.some((k) => store!.getItem(k) !== null)
   } catch {
     works = false
   }
+  const read = (key: string): string | null => { try { return store?.getItem(key) ?? null } catch { return null } }
   const attempt = (write: (s: Storage) => void): void => {
     if (!store || !works) return
     try {
@@ -90,20 +127,57 @@ export function openGameSave(onFail: () => void): GameSave {
       onFail()
     }
   }
-  const found = text === null ? null : decodeGame(text)
-  const putAside = (): void => {
-    if (text === null || !store) return
-    // One too large to be had twice is let go before the new game is kept from being saved.
-    try { store.removeItem(KEY); store.setItem(ASIDE, text) } catch { /* it is gone, then */ }
+  const game = (n: Slot): Game | null => {
+    const text = read(keyOf(n)), found = text === null ? null : decodeGame(text)
+    return found?.ok ? { n, stands: found.stands, savedAt: found.savedAt, says: found.says, photo: photoOf(read(picturesOf(n))) } : null
   }
-  if (found?.ok === false) putAside()
+  const all = (): readonly (Game | null)[] => SLOTS.map(game)
+  /** Thrown away while its page was still up, which would write it down once more as it goes. */
+  const cleared = new Set<Slot>()
+  const putAside = (n: Slot): void => {
+    const text = read(keyOf(n))
+    if (text === null) return
+    // One too large to be had twice is let go before the new game is kept from being saved.
+    try { store!.removeItem(keyOf(n)); store!.removeItem(picturesOf(n)); store!.setItem(ASIDE, text) } catch { /* it is gone, then */ }
+  }
+  // What is no save at all makes room at once.
+  for (const n of SLOTS) if (read(keyOf(n)) !== null && game(n) === null) { spoilt = true; putAside(n) }
   if (!works) onFail()
   return {
-    found,
-    older,
+    all, older, spoilt,
+    get lastPlace() { return SLOTS.find((n) => String(n) === read(LAST)) ?? 1 },
     get works() { return works },
-    put: (stands) => attempt((s) => s.setItem(KEY, encodeGame(stands, Date.now()))),
-    clear: () => attempt((s) => s.removeItem(KEY)),
+    last() {
+      const there = all().filter((g) => g !== null), n = Number(read(LAST))
+      return there.find((g) => g.n === n) ?? there.sort((a, b) => b.savedAt - a.savedAt)[0] ?? null
+    },
+    play(n) {
+      cleared.delete(n)
+      attempt((s) => s.setItem(LAST, String(n)))
+      return {
+        n,
+        get works() { return works },
+        put: (stands, says) => cleared.has(n) ? undefined : attempt((s) => s.setItem(keyOf(n), encodeGame(stands, Date.now(), says))),
+        // A picture that finds no room is no reason to say that nothing is saved.
+        picture: (photo) => { try { if (works && !cleared.has(n)) store?.setItem(picturesOf(n), JSON.stringify(photo)) } catch { /* the last one stays */ } },
+      }
+    },
+    clear: (n) => { cleared.add(n); attempt((s) => { s.removeItem(keyOf(n)); s.removeItem(picturesOf(n)) }) },
     putAside,
+    file(n) {
+      const text = read(keyOf(n))
+      return text === null ? null : JSON.stringify({ dinopark: 1, game: text, picture: photoOf(read(picturesOf(n))) })
+    },
+    putIn(n, text) {
+      try {
+        const file = JSON.parse(text) as { dinopark?: unknown; game?: unknown; picture?: unknown }
+        if (file.dinopark !== 1 || typeof file.game !== 'string' || !decodeGame(file.game).ok) return false
+        const photo = photoOf(JSON.stringify(file.picture ?? null))
+        attempt((s) => { s.setItem(keyOf(n), file.game as string); if (photo) s.setItem(picturesOf(n), JSON.stringify(photo)); else s.removeItem(picturesOf(n)) })
+        return works
+      } catch {
+        return false
+      }
+    },
   }
 }

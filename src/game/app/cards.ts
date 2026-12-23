@@ -26,7 +26,7 @@ const list = (className: string, items: readonly string[]): HTMLUListElement => 
  */
 const CARD_CSS = `
 .card[data-card]{--stock:#fff5d5;--ink:#123849;--sea:#136372;--gold:#ffb928;--alert:#ed4034;--dim:rgba(18,56,73,.62);
-  background:var(--stock);color:var(--ink);border:2px solid var(--ink);border-radius:12px;box-shadow:4px 5px 0 rgba(6,60,68,.34);padding:22px 26px 20px;font:15px/1.45 system-ui,sans-serif;width:min(640px,92vw)}
+  background:var(--stock);color:var(--ink);border:2px solid var(--ink);border-radius:12px;box-shadow:4px 5px 0 rgba(6,60,68,.34);padding:22px 26px 20px;font:15px/1.45 system-ui,sans-serif;width:min(640px,92cqw)}
 .card[data-card] h1{font-size:30px;font-weight:900;font-style:italic;line-height:1.05;color:var(--sea);margin:0 0 10px}
 .card[data-card] h2{font-size:15px;font-weight:800;color:var(--sea);margin:12px 0 2px;text-transform:none;letter-spacing:0}
 .card[data-card='demoDay'][data-outcome='failed'] h1,.card[data-card='ipo'][data-outcome='bridge'] h1,.card[data-card='ipo'][data-outcome='sold'] h1{color:var(--alert)}
@@ -41,7 +41,7 @@ const CARD_CSS = `
 .card .print svg{display:block;width:100%;height:100%}
 .card .beside{display:flex;gap:18px;align-items:flex-start}
 .card .beside>.copy{flex:1;min-width:0}
-@media (max-width:620px){.card .beside{flex-direction:column}}
+@container page (max-width:620px){.card .beside{flex-direction:column}}
 .card[data-card] button.primary:focus-visible{outline:3px solid var(--gold)}
 `
 

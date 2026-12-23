@@ -1,49 +1,17 @@
 /**
  * Unit `fp-view`. Look round twenty-nine (R182 (3), 08 section 10.1): a setting, off by default, that draws each animal's
  * sound as a small mark at the frame's edge on the side it came from, nearer larger; his side's answer to the
- * accessibility guidelines, and not a danger glow: paper-pale, never red, and never on unless the player turns it on (a
- * box on the sign Esc brings up, kept in this browser). Read from the frame's own sounds (FirstPersonView.sounds, each
+ * accessibility guidelines, and not a danger glow: paper-pale, never red, and never on unless the player turns it on
+ * (front/settingsPage.ts). Read from the frame's own sounds (FirstPersonView.sounds, each
  * placed where its animal is), the same places the play tool's `op=heard` gives a side and a nearness for.
  * Numbers in SOUND_MARKS (src/core/data/look.ts).
  */
 import type { FirstPersonView } from '../../contract/view.ts'
 import { SOUND_MARKS } from '../../core/data/look.ts'
-
-const KEY = 'dinopark.soundMarks'
-/** The setting for this page: off until the box is ticked, or this browser ticked it before. */
-let on = false
-
-function stored(): boolean {
-  try {
-    return window.localStorage.getItem(KEY) === '1'
-  } catch {
-    return false
-  }
-}
+import { settings } from '../front/settings.ts'
 
 /** Whether sounds are drawn. */
-export const soundMarksOn = (): boolean => on
-
-/** The box on the sign (beside the look speed), set to what this browser chose (when `keep`), off otherwise. */
-export function soundMarksControl(keep: boolean): HTMLElement {
-  const label = document.createElement('label')
-  label.className = 'sounds'
-  const box = document.createElement('input')
-  box.type = 'checkbox'
-  on = keep && stored()
-  box.checked = on
-  box.addEventListener('change', () => {
-    on = box.checked
-    if (!keep) return
-    try {
-      window.localStorage.setItem(KEY, on ? '1' : '0')
-    } catch {
-      // Unstored, it still holds for this page.
-    }
-  })
-  label.append(box, 'Show sounds')
-  return label
-}
+export const soundMarksOn = (): boolean => settings().soundMarks
 
 /** Whether a sound is an animal's own (its call, step, hiss, the pack's chatter), the ones the setting draws. */
 const animal = (sound: string): boolean => sound.startsWith('animal.') || sound.startsWith('pack.')

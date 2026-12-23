@@ -67,6 +67,7 @@ import { createPeople } from './people.ts'
 import { createRunSound } from './runSound.ts'
 import { createVoice } from './voice.ts'
 import { drawnWhole } from '../tech/drawnWhole.ts'
+import { isAlive, isStopped } from '../front/stopped.ts'
 
 export interface RunGameOptions {
   readonly start: RunStart
@@ -75,6 +76,8 @@ export interface RunGameOptions {
   readonly headless?: boolean
   /** Hears the zoo after each act, at each dawn and as the page goes, for the save. */
   readonly onKeep?: (zoo: ZooAsLeft) => void
+  /** Two small pictures of it, each morning and as a pen is built: what the title and the list of games show it by. */
+  readonly onPicture?: (photo: ZooPhoto) => void
   /** The cut has come (04 8.3): the night is ahead on this park. */
   readonly onCut?: (run: Run) => void
   /** The player has left the zoo, or the year ran out: the island is next. */
@@ -101,6 +104,8 @@ export interface RunHooks {
   screenAt(cell: number): { x: number; y: number } | null
   /** The view brought to a party, one in a cabin too, `step` near. */
   watch(party: number, step: number): boolean
+  /** The view brought to so many metres east and south of the middle of what he built, `step` near. */
+  look(east: number, south: number, step: number): void
   /** The zoo as it stands: as the player sees it now, and the whole of what he built, as pictures; null with nothing drawn. */
   photo(): ZooPhoto | null
 }
@@ -178,6 +183,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   /** How hard it rains, and when it stops. */
   let rain = 0, dryAt = -1
   let acted = false
+  /** The game's picture is to be taken again with the next frame. */
+  let pictured = options.left !== undefined
   let over = false
   /** The zoo has been on this page. */
   let drawn = false
@@ -216,6 +223,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       return false
     }
     acted = true
+    if (action.type === 'pen') pictured = true
     // What the click earned, said once: a star more on a standing pen, or the first pen's.
     const was = new Map(reading(before).pens.map((r) => [r.pen.id, r.stars]))
     const now = reading(run.park).pens
@@ -670,6 +678,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
         break
       case 'morning':
         keep()
+        pictured = true
         if (e.day === 2) once('click', RUN_FIRST.click, FB_VIEW.reactSeconds * 2)
         break
       case 'pay':
@@ -729,6 +738,19 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     if (!run.escape || control || runs(run) || !controls) return
     control = controls.openControl({ stage, overlay }, { ...run.park, cashM: cashOf(run) }, run.escape.case, finish, { left, ordered: keep })
     left = undefined
+  }
+
+  /** The zoo as it is seen now and the whole of it, each as large as it is drawn or so many pixels across. The frame is to be drawn again after. */
+  const photoOf = (whole?: number, wide?: number): ZooPhoto => {
+    stage.render()
+    const seen = pictureIn(stage, { x: 0, y: 0, width: innerWidth, height: innerHeight }, wide)
+    // The whole of it: everything that stands, in the plan's own slant (30 degrees down, from the south-east).
+    const cells = [...run.park.kind.keys()].filter((c) => run.park.kind[c] !== KIND.free), xs = cells.map(xOf), ys = cells.map(yOf)
+    const x0 = Math.min(...xs), x1 = Math.max(...xs) + 1, y0 = Math.min(...ys), y1 = Math.max(...ys) + 1
+    const aspect = 1.6, height = Math.min(innerHeight, innerWidth / aspect), box = new DOMRect(0, 0, height * aspect, height)
+    const across = (x1 - x0 + (y1 - y0)) * M * Math.SQRT1_2
+    screen.closeUp({ x: ((x0 + x1) / 2) * M, y: 0, z: ((y0 + y1) / 2) * M, half: Math.max(across / 4 + 14, across / 2 / aspect + 10) }, box)
+    return { seen, whole: pictureIn(stage, box, whole) }
   }
 
   // ---------------------------------------------------------------- a frame
@@ -946,13 +968,15 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
 
   /** Ticks a second now: the speed, slowed while a letter is read, none while paused. */
   const rate = (): number => {
-    if (paused || control) return 0
+    if (paused || control || isStopped()) return 0
     // People are seen to run, whatever the speed, before the chair turns.
     if (run.escape) return RUN_CLOCK.ticksASecond
     const chosen = RUN_CLOCK.speeds[speed]!
     return (hud.slows() ? (chosen > 1 ? 1 : RUN_CLOCK.letterSpeed) : chosen) * RUN_CLOCK.ticksASecond
   }
   const advance = (seconds: number): void => {
+    // Under the title or a page nothing happens and nobody speaks; the ground, the water and what flies over it go on.
+    if (isStopped() && !control) return draw(seconds, isAlive() ? seconds : 0, [])
     clock += seconds
     if (control && control.frame(seconds) === 'closed') {
       control.dispose()
@@ -965,7 +989,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     }
     const ticks = rate()
     if (runs(run)) {
-      if (!paused) quiet += seconds
+      if (!paused && !isStopped()) quiet += seconds
       owed += seconds * ticks
       while (owed >= 1 && runs(run)) { tickRun(run); owed--; escapes() }
       if (!runs(run)) owed = 0
@@ -1025,6 +1049,12 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     // On the first afternoon, as soon as the dial stands there with nothing else being said (zoo-2: it stood for a day and a half without a word).
     if (ofDay(run.tick) > OPEN_TICKS / 2 && run.park.pens.length > 0 && chat.length === 0 && screen.reacting() === null && !screen.speaks()) once('threat', THREAT_IS, FB_VIEW.reactSeconds * 1.5)
     draw(seconds, paused || !runs(run) ? 0 : (seconds * ticks) / RUN_CLOCK.ticksASecond, news)
+    if (pictured && options.onPicture && !control && !options.headless) {
+      pictured = false
+      const photo = photoOf(480, 640)
+      stage.render()
+      options.onPicture(photo)
+    }
     giveEscape()
     if (over) return
     if (run.cut) { over = true; options.onCut?.(run) }
@@ -1056,22 +1086,15 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     control: () => control,
     speed: setSpeed,
     screenAt: screen.screenAt,
-    photo() {
-      if (options.headless) return null
-      stage.render()
-      const seen = pictureIn(stage, { x: 0, y: 0, width: innerWidth, height: innerHeight })
-      // The whole of it: everything that stands, in the plan's own slant (30 degrees down, from the south-east).
-      const cells = [...run.park.kind.keys()].filter((c) => run.park.kind[c] !== KIND.free), xs = cells.map(xOf), ys = cells.map(yOf)
-      const x0 = Math.min(...xs), x1 = Math.max(...xs) + 1, y0 = Math.min(...ys), y1 = Math.max(...ys) + 1
-      const aspect = 1.6, height = Math.min(innerHeight, innerWidth / aspect), box = new DOMRect(0, 0, height * aspect, height)
-      const across = (x1 - x0 + (y1 - y0)) * M * Math.SQRT1_2
-      screen.closeUp({ x: ((x0 + x1) / 2) * M, y: 0, z: ((y0 + y1) / 2) * M, half: Math.max(across / 4 + 14, across / 2 / aspect + 10) }, box)
-      return { seen, whole: pictureIn(stage, box) }
-    },
+    photo: () => (options.headless ? null : photoOf()),
     watch(id, step) {
       const p = people.at().find((x) => x.party.id === id)
       if (p) screen.look(p.x - p.y * Math.sqrt(1.5), p.z - p.y * Math.sqrt(1.5), step)
       return p !== undefined
+    },
+    look(east, south, step) {
+      const cells = [...run.park.kind.keys()].filter((c) => run.park.kind[c] === KIND.pen), middle = (of: (c: number) => number): number => (cells.reduce((s, c) => s + of(c), 0) / Math.max(1, cells.length)) * M
+      screen.look(middle(xOf) + east, middle(yOf) + south, step)
     },
   }
   return {

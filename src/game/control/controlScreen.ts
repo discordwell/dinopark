@@ -5,6 +5,9 @@
  * `openControl` is the one call: a host with the picture it is to turn away from, a park, a case (core/control/cases.ts),
  * and what to do with the result. The running zoo calls it (src/game/running/runGame.ts), and nothing else.
  */
+import { words } from '../front/words.ts'
+import { COMFORT } from '../../core/view/comfort.ts'
+import { isStopped } from '../front/stopped.ts'
 import { CONTROL_TICKS } from '../../core/data/control.ts'
 import { giveOrder, resumeEscape, startEscape, stepEscape, type Fight } from '../../core/control/escape.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
@@ -142,7 +145,8 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
   const fit = (): void => {
     width = window.innerWidth
     height = window.innerHeight
-    u = Math.max(0.6, Math.min(width / 1280, height / 760))
+    // Its own glass is drawn to the window, and its words with it as large as the player asks for.
+    u = Math.max(0.6, Math.min(width / 1280, height / 760)) * words()
     root.style.setProperty('--u', String(u))
     box = { x: 26 * u, y: 40 * u, w: width - 52 * u, h: height - 92 * u - 60 * u }
     show(lensOf(e, box, NEAREST * u))
@@ -327,13 +331,15 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
         snow.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;pointer-events:none'
         root.append(snow)
       }
-      const k = snow.getContext('2d')!, how = Math.min(1, (t - GOES.breaks) / (GOES.black - GOES.breaks - 0.15))
+      const k = snow.getContext('2d')!, how = Math.min(1, (t - GOES.breaks) / (GOES.black - GOES.breaks - 0.15)), jolt = (px: number): string => ((Math.random() - 0.5) * px * how * COMFORT.shake).toFixed(1)
       k.clearRect(0, 0, 192, 108)
+      // With the flashes made fewer it goes dark in bands, and does not snow.
       for (let y = 0; y < 108; y += 2) {
+        if (COMFORT.flash < 1) { if (y / 108 < how) { k.fillStyle = `rgba(5,7,8,${0.35 + 0.6 * how})`; k.fillRect(0, y, 192, 2) } continue }
         if (Math.random() > how * 1.25) continue
         for (let x = 0; x < 192; x += 3) { k.fillStyle = `rgba(${Math.random() < 0.5 ? '5,7,8' : '180,196,198'},${0.35 + 0.6 * how})`; k.fillRect(x, y, 3, 2) }
       }
-      root.style.transform = `translate(${((Math.random() - 0.5) * 26 * how).toFixed(1)}px, ${((Math.random() - 0.5) * 10 * how).toFixed(1)}px)`
+      root.style.transform = `translate(${jolt(26)}px, ${jolt(10)}px)`
     }
     if (t < GOES.black) return false
     dark = true
@@ -348,7 +354,8 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
   /** The way back waits for one frame of the host as the result leaves it. */
   let waiting = false
   return {
-    frame(seconds) {
+    frame(passed) {
+      const seconds = isStopped() ? 0 : passed
       if (closed) return 'closed'
       clock += seconds
       t += seconds

@@ -8,6 +8,8 @@
  *
  * The screen computes no rule: it draws the frame `fbFrame` makes from the core lane's functions.
  */
+import { px, tall, wide, words } from '../front/words.ts'
+import { KEY } from '../../core/view/keyNames.ts'
 import { Group, type Object3D } from 'three'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { EntityView, GuestView } from '../../contract/view.ts'
@@ -167,7 +169,13 @@ export interface FbScreen {
 
 const CSS = `
 .fb-pal{top:8px;left:8px;width:196px;padding:8px;display:flex;flex-direction:column;gap:4px}
+.fb-pal{max-height:calc(100% - 16px);overflow-y:auto;scrollbar-width:thin}
+.fb-pal>*{flex-shrink:0}
+/* What the thing in hand can be stays in view, however long the list over it is. */
+.fb-pal .under{position:sticky;bottom:-8px;margin:0 -8px -8px;padding:4px 8px 8px;display:flex;flex-direction:column;gap:4px;background:var(--stock,#fff5d5);z-index:1}
 .fb-pal .dp-tile{min-height:44px}
+/* A name is never cut: a long one takes a second line. */
+.fb-pal .dp-tile .nm>b{white-space:normal;overflow-wrap:anywhere;line-height:1.15}
 .fb-pal .dp-tile .ic{width:36px;height:36px}
 .fb-pal .dp-tile .pr{font-variant-numeric:tabular-nums;color:var(--dim);font-weight:600}
 .fb-pal .dp-tile.saving{background:linear-gradient(90deg,#ffd98a var(--has),#fffaea var(--has))}
@@ -219,7 +227,6 @@ ${LETTER_CSS}.fb-marks{position:absolute;inset:0;pointer-events:none}
 .fb-tower-move{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:visible}
 .fb-tower-edge svg{display:block;width:100%;height:100%;overflow:visible}
 .fb-lost svg{height:1.6em;width:1.6em;flex:none}
-@media (max-width:1100px){.fb-pal{width:170px}}
 `
 
 /** The hand's turn picture: the pen from above, its front (pale, the deck) on the side it faces, its back (brown, the keeper gate) opposite. */
@@ -503,8 +510,8 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       towerEdgeKey = key
       towerEdge.innerHTML = `<svg viewBox="-15 -15 30 30" aria-hidden="true"><path d="M13 -5L22 0L13 5Z" fill="#123849" transform="rotate(${angle.toFixed(0)})"/><circle r="12" fill="${far.colour}" stroke="#123849" stroke-width="2.5"/><path d="${far.icon}" fill="#123849"/></svg>`
     }
-    towerEdge.style.left = `${at.x.toFixed(0)}px`
-    towerEdge.style.top = `${at.y.toFixed(0)}px`
+    towerEdge.style.left = px(at.x)
+    towerEdge.style.top = px(at.y)
     edgeAt = squareCells(far.corner, side) ?? []
     towerEdge.hidden = false
   }
@@ -677,7 +684,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     const shelf = shelves.find((s) => s.tab === openTab)
     if (shelf) {
       pal.el.classList.remove('many')
-      pal.set(`${row}<div class="dp-tiles${shelf.small ? ' small' : ''}">${shelfTiles(shelf)}</div>${shelf.under ?? ''}`)
+      pal.set(`${row}<div class="dp-tiles${shelf.small ? ' small' : ''}">${shelfTiles(shelf)}</div>${shelf.under ? `<div class="under">${shelf.under}</div>` : ''}`)
       return
     }
     // A part the purse does not reach yet fills as the money comes in: something to watch while saving
@@ -687,7 +694,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       `<button class="dp-tile${t.id === held ? ' on' : ''}${t.hinted && t.id !== held ? ' wanted' : ''}${filled(t) ? ' saving' : ''}"${filled(t)} data-action="hold" data-id="${t.id}" ${t.affordable ? '' : 'disabled'} title="${esc(t.part.type === 'pen' ? tileTitle(t.part.species) : t.name)}">` +
       `${tileIcon(t)}<span class="nm"><b>${esc(t.name)}</b><span class="sub"><span class="pr">${t.fullM === null ? '' : `<s>${money(t.fullM)}</s> `}${money(t.priceM)}</span></span></span></button>`).join('')
     // The hand's turn, as a picture: the pen from above, its pale front where the deck and the gate sign go.
-    const turn = m.held ? `<button class="turn" data-action="turn" title="${esc(BUTTON.turn)} (R)"><span class="pic" style="transform:scale(1,.58) rotate(${TURN_DEG[m.turn] + 45}deg)">${TURN_SVG}</span><b>${esc(BUTTON.turn)}</b><kbd>R</kbd></button>` : ''
+    const turn = m.held ? `<button class="turn" data-action="turn" title="${esc(`${BUTTON.turn} (${KEY.turn})`)}"><span class="pic" style="transform:scale(1,.58) rotate(${TURN_DEG[m.turn] + 45}deg)">${TURN_SVG}</span><b>${esc(BUTTON.turn)}</b><kbd>${esc(KEY.turn)}</kbd></button>` : ''
     // From the licence the palette holds more than a column of full tiles: each goes to one line, so the
     // Turn tile stays on the window (round thirteen's r3 frames: it was cut off under the shelter).
     // The Ice Age project's tile (04 8.3): its next part, never how many are left. While nothing is staked it waits
@@ -717,8 +724,8 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
         `<div class="row">${armoury && (!b.armoury || price > 0) ? `<button data-action="certify" data-id="${b.id}" class="${certifySure === b.id ? 'sure' : ''}">${esc(certifySure === b.id ? BUTTON.certifySure : BUTTON.certify)} ${money(price)}</button>` : ''}${moveButton(b.id)}</div>`)
     }
     const at = scene.toScreen((xOf(b.corner) + 2) * M, yOf(b.corner) * M) ?? { x: innerWidth / 2, y: innerHeight / 2 }
-    card.el.style.left = `${Math.min(innerWidth - 216, Math.max(8, at.x + 8))}px`
-    card.el.style.top = `${Math.min(innerHeight - 120, Math.max(topRoom(), at.y - 40))}px`
+    card.el.style.left = px(Math.min(innerWidth - 216 * words(), Math.max(8, at.x + 8)))
+    card.el.style.top = px(Math.min(innerHeight - 120 * words(), Math.max(topRoom(), at.y - 40)))
   }
 
   // Each gate sign's name is a button over the board (R111: "if players want to name their dinosaurs, we
@@ -771,10 +778,10 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       }
       // The badge hangs at the board's right end: the button reaches over it, a board's height more.
       const box = d ? { left: d.left, top: d.top, width: Math.max(w, d.width) + (sign?.lack ? d.height : 0), height: Math.max(FB_VIEW.nameMinPixels, d.height) } : { left: at.x - w / 2, top: at.y - h / 2, width: w, height: h }
-      el.style.left = `${box.left}px`
-      el.style.top = `${box.top}px`
-      el.style.width = `${box.width}px`
-      el.style.height = `${box.height}px`
+      el.style.left = px(box.left)
+      el.style.top = px(box.top)
+      el.style.width = px(box.width)
+      el.style.height = px(box.height)
     })
     // R136: the days until each broken pen's turn, on its board's hammer (the board's left end) as drawn now.
     const turns = new Map(m.frame.mends.filter((r) => r.days !== null).map((r) => [r.pen, r.days!]))
@@ -788,9 +795,9 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       daysChips[k++] = chip
       chip.hidden = false
       chip.textContent = String(d)
-      chip.style.left = `${box.left + box.height * FB_VIEW.daysAlong}px`
-      chip.style.top = `${box.top}px`
-      chip.style.fontSize = `${Math.max(FB_VIEW.lostMinPixels, box.height * FB_VIEW.lostOfBoard)}px`
+      chip.style.left = px(box.left + box.height * FB_VIEW.daysAlong)
+      chip.style.top = px(box.top)
+      chip.style.fontSize = px(Math.max(FB_VIEW.lostMinPixels * words(), box.height * FB_VIEW.lostOfBoard))
     }
     for (; k < daysChips.length; k++) daysChips[k]!.hidden = true
     // R137: the lost's sign the size of the boards as drawn now, so it reads at every zoom.
@@ -836,11 +843,11 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
         el.innerHTML = `${RIBBON_SVG}<span>${esc(names.join(' · '))}</span>`
         el.setAttribute('aria-label', names.join(', '))
       }
-      el.style.left = `${top.x}px`
-      el.style.top = `${top.y}px`
-      el.style.fontSize = `${Math.max(FB_VIEW.lostMinPixels, boardHeight * FB_VIEW.lostOfBoard)}px`
+      el.style.left = px(top.x)
+      el.style.top = px(top.y)
+      el.style.fontSize = px(Math.max(FB_VIEW.lostMinPixels * words(), boardHeight * FB_VIEW.lostOfBoard))
       // Never over a panel (the seventeenth play: three names across the top strip's line).
-      el.hidden = covered(top.x, top.y - el.offsetHeight / 2, el.offsetWidth / 2)
+      el.hidden = covered(top.x, top.y - tall(el) / 2, wide(el) / 2)
     })
     // Core round nine's open grounds (the test parks'): one board at each gate, its name and head, the hammer while broken.
     const grounds = shown ? m.park.grounds : []
@@ -860,11 +867,11 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
         el.innerHTML = `${broken ? HAMMER_SVG : ''}<span>${esc(g.name)}</span><b>${g.head}</b>`
         el.setAttribute('aria-label', `${g.name}, ${g.head}${broken ? `, ${BROKEN_LABEL}` : ''}`)
       }
-      el.style.left = `${top.x}px`
-      el.style.top = `${top.y}px`
-      el.style.fontSize = `${Math.max(FB_VIEW.lostMinPixels, boardHeight * FB_VIEW.lostOfBoard)}px`
+      el.style.left = px(top.x)
+      el.style.top = px(top.y)
+      el.style.fontSize = px(Math.max(FB_VIEW.lostMinPixels * words(), boardHeight * FB_VIEW.lostOfBoard))
       // Never over a panel (the seventeenth play: the hunting ground's board lay across the palette's raptor).
-      el.hidden = covered(top.x, top.y - el.offsetHeight / 2, el.offsetWidth / 2)
+      el.hidden = covered(top.x, top.y - tall(el) / 2, wide(el) / 2)
     })
     if (lostShown !== null && (!shown || m.inspecting !== null)) lostShown = null
     lostCard.el.hidden = lostShown === null
@@ -877,8 +884,8 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
         lines.map((l) => `<div class="row lost">${esc(l)}</div>`).join(''))
     }
     const top = flagTop(lostShown)
-    lostCard.el.style.left = `${Math.min(innerWidth - 216, Math.max(8, (top?.x ?? innerWidth / 2) + 12))}px`
-    lostCard.el.style.top = `${Math.min(innerHeight - 140, Math.max(70, (top?.y ?? innerHeight / 2) - 10))}px`
+    lostCard.el.style.left = px(Math.min(innerWidth - 216 * words(), Math.max(8, (top?.x ?? innerWidth / 2) + 12)))
+    lostCard.el.style.top = px(Math.min(innerHeight - 140 * words(), Math.max(70, (top?.y ?? innerHeight / 2) - 10)))
   }
   // R148: the land for sale: a click on its sign (art/zoo's SALE board, the price over it) buys it, or the board
   // says in three words why not.
@@ -907,10 +914,10 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     const w = Math.max(FB_VIEW.nameMinPixels, d?.width ?? saleSize[0] / scene.metresPerPixel())
     const h = Math.max(FB_VIEW.nameMinPixels, d?.height ?? foot.y - top.y)
     const left = d ? d.left : foot.x - w / 2, upper = d ? d.top : foot.y - h
-    saleButton.style.left = `${left}px`
-    saleButton.style.top = `${upper}px`
-    saleButton.style.width = `${w}px`
-    saleButton.style.height = `${h}px`
+    saleButton.style.left = px(left)
+    saleButton.style.top = px(upper)
+    saleButton.style.width = px(w)
+    saleButton.style.height = px(h)
     saleButton.hidden = covered(left + w / 2, upper + h / 2, w / 2)
   }
   const onName = (e: MouseEvent) => {
@@ -979,8 +986,8 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       const h = FB_VIEW.brushPixels, sweep = FB_VIEW.brushSweepPixels
       // Two strokes, left to right and back, the bristles at the animal's middle.
       const x = at.x + sweep * Math.cos(Math.PI * 2 * t + Math.PI)
-      el.style.left = `${(x - h * 0.2).toFixed(0)}px`
-      el.style.top = `${(at.y - h).toFixed(0)}px`
+      el.style.left = px(x - h * 0.2)
+      el.style.top = px(at.y - h)
       el.style.transform = `rotate(${(18 * Math.sin(Math.PI * 2 * t)).toFixed(0)}deg)`
       el.style.transformOrigin = `${(h * 0.2).toFixed(0)}px ${h}px`
     }

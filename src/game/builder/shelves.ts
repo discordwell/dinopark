@@ -82,4 +82,13 @@ export const SHELF_CSS = `
 .fb-pal .small .dp-tile .nm{display:block;width:100%;line-height:1.1}
 .fb-pal .small .dp-tile .nm b{display:block;font-size:11px;white-space:nowrap;overflow:visible}
 .fb-pal .small .dp-tile .sub{display:block;font-size:11px;justify-content:center;text-align:center}
+/* In a small window, or with large words: everything a little smaller, and each name whole. */
+@container page (max-width:1100px){
+  .fb-pal{width:174px}
+  .fb-pal .dp-tile{gap:5px;padding-right:5px}
+  .fb-pal .dp-tile .ic,.fb-pal .dp-tile svg{width:28px;height:28px}
+  .fb-pal .dp-tile .nm{font-size:12.5px;letter-spacing:-.01em}
+  .fb-pal .small .dp-tile .nm b,.fb-pal .small .dp-tile .sub{font-size:10px;letter-spacing:-.02em}
+  .fb-tabs button{flex:1 1 auto}
+}
 `
