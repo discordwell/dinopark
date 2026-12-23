@@ -74,7 +74,7 @@ import { footOf, mountAreasUi, type Inspect, type Tab, type Tool, type UiModel }
 import { ANIMAL_PLURAL, GUESTS_AT_ONCE, REFUSED, SAY, SIGHT_NAME, STAMPED, VIEW_NAME, WISH_MET, WISH_SAYS } from './areasWords.ts'
 import { huntersOf } from '../../core/areas/hatchery.ts'
 import { SAY_BROOD, others, pairSays, penLines, whoIs } from './broodWords.ts'
-import { nestWashes } from './broodHand.ts'
+import { RED, nestWashes } from './broodHand.ts'
 import { tipHtml } from './broodUi.ts'
 import { lookoutPiece } from './cliffs.ts'
 import { facesNet, lookoutLines, mastInHand } from './cliffHand.ts'
@@ -394,7 +394,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   /** A loop half drawn waits for the player to come back to it. */
   /** Everything but the line's own hand. */
   const putDownAll = (): void => { garden.hand.putDown(); tool = null; from = null }
-  const putDown = (): void => { garden.hand.putDown(); if (lines.has(active)) lines.now().putDown(); turned = false; tool = null; from = null; for (const told of [SAY.loop, SAY.range, SAY.give]) hush(told) }
+  const putDown = (): void => { garden.hand.putDown(); if (lines.has(active)) lines.now().putDown(); turned = false; tool = null; from = null; for (const told of [SAY.loop, SAY.range, SAY.give, ...(lesson ? [lesson] : [])]) hush(told); lesson = null }
 
   const enter = (id: AreaId): void => {
     const owned = areaOf(r.isle, id)
@@ -440,15 +440,18 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (areaOf(r.isle, active)?.site.pens.some((p) => p.id === pen)) enterNow({ tick: r.tick, kind: 'act', act: { do: 'site', area: active, action: { type: 'look', id: pen } } })
   }
 
-  /** The first time the hatchery's ground is washed gold or red, its nurse says which is whose. */
+  /** The first time the ground is washed gold or red, the nurse says which is whose; it is not said on once the hand is empty. */
+  let lesson: string | null = null
   const nestsLesson = (t: Tool): void => {
     const p = partOf(t), a = readIsle(r.isle).areas.find((q) => q.area.id === active)
     if (!p || !a?.brood) return
     const species = 'pen' in p.part ? p.part.pen : null
     const lone = species && a.brood.parents.find((q) => q.mate === null && q.pen !== p.ignore && a.area.site.pens.some((o) => o.id === q.pen && o.species === species))
-    if (lone) once('gold', 'hatchery', SAY_BROOD.gold(whoIs(a, lone.pen)), 9)
+    const tell = (key: string, text: string): void => { if (once(key, 'hatchery', text, 9)) lesson = text }
+    if (lone) tell('gold', SAY_BROOD.gold(whoIs(a, lone.pen)))
+    // What the ground shows, and only then (broodHand.ts).
     const hunter = huntersOf(a.area).find((h) => h.species !== species && h.id !== p.ignore)
-    if (hunter) once('red', 'hatchery', SAY_BROOD.red(whoIs(a, hunter.id)), 9)
+    if (hunter && nestWashes(a, null, species ? { species, id: p.ignore, cells: [] } : null).some((w) => w.colour === RED)) tell('red', SAY_BROOD.red(whoIs(a, hunter.id)))
   }
 
   const hold = (t: Tool | null): void => {

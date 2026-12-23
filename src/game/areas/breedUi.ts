@@ -101,7 +101,7 @@ export const BREED_CSS = `
 .wantstrip:hover{border-color:#ffb928}
 .wantstrip .more{display:flex;flex-direction:column;gap:3px;padding:0 6px 6px}.wantstrip .more button{text-align:left;font-size:13px;display:flex}.wantstrip .more em{margin-left:auto;font-style:normal;background:#1fae5d;color:#fff;border-radius:9px;padding:0 7px;font-size:12px}
 .wantstrip .pic{height:96px;border-radius:9px 9px 0 0;background:radial-gradient(circle at 50% 70%,#fff,#dff3c8 60%,#bfe3a0);display:flex;justify-content:center;overflow:hidden}.wantstrip .pic img{height:112px;margin-top:-6px}
-.wantstrip .tx{padding:5px 9px;font-size:13px;line-height:1.3}.wantstrip .tx b{font:700 15px Georgia,serif;display:block}.wantstrip .say{cursor:pointer;padding:0 9px 8px}
+.wantstrip .tx{padding:5px 9px;font-size:13px;line-height:1.3}.wantstrip .tx b{font:700 15px Georgia,serif;display:block}.wantstrip .nigh{display:flex;gap:6px;align-items:center;font-size:12.5px;font-weight:600;color:#45616a}.wantstrip .say{cursor:pointer;padding:0 9px 8px}
 /* two side by side */
 .match{left:50%;top:50%;transform:translate(-50%,-50%);width:720px}
 .match .two{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:2px 14px 6px}.match .one{border:2px solid #12384933;border-radius:10px;padding:6px 9px;background:#fffaea}
@@ -196,11 +196,11 @@ export function wantHtml(d: Want, met: readonly Trait[], picture: Picture, pinne
 }
 
 /** The strip at the window's edge: the animal he wants and the next step to it, and under it the book's other pages. */
-export const stripHtml = (w: Want | null, step: Step | null, picture: Picture, tabs: readonly { readonly tab: Tab; readonly n: number }[], hall: boolean, hand: number, way = ''): string => {
+export const stripHtml = (w: Want | null, step: Step | null, picture: Picture, tabs: readonly { readonly tab: Tab; readonly n: number }[], hall: boolean, hand: number, way = '', near: { readonly name: string; readonly t: NonNullable<ReturnType<typeof towards>> } | null = null): string => {
   const ask = w ? askButton(w.species, step, hand) : ''
   const more = tabs.length ? `<div class="more">${tabs.map((t) => `<button data-b="page" data-v="${t.tab}">${TAB[t.tab]}${t.n ? ` <em>${t.n}</em>` : ''}</button>`).join('')}</div>` : ''
   // The doors stand still over the sentence, which is long one day and short the next.
-  return `<div data-b="want" style="cursor:pointer">${w && step ? `<div class="pic">${img(picture(w.species, w.genes))}</div>` : ''}<div class="tx"><b>${w && step ? esc(w.name) : TAB.want}</b></div></div>${more}` +
+  return `<div data-b="want" style="cursor:pointer">${w && step ? `<div class="pic">${img(picture(w.species, w.genes))}</div>` : ''}<div class="tx"><b>${w && step ? esc(w.name) : TAB.want}</b>${near ? `<span class="nigh">${esc(near.name)} ${nearHtml(near.t)}</span>` : ''}</div></div>${more}` +
     `<div data-b="want" class="tx say">${w && step ? `${esc(stepSays(step, w.species, hall, true))}${ask ? `<div style="margin-top:5px">${ask}</div>` : way}` : 'Draw it, and the nurse says who to put with whom.'}</div>`
 }
 

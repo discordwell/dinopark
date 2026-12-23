@@ -66,7 +66,9 @@ export const yardChip = (a: AreaReading): { readonly html: string; readonly warn
     const p = b.pairs.find((q) => q.lays) ?? b.pairs[0]!
     return { warn: !p.lays, html: `<span>${esc(pairSays(a, p).text)}</span>` }
   }
-  if (!b.young.length && b.watched === null) return null
+  // A hunter that looks in is news only to those of another kind.
+  const own = b.watched === null ? undefined : a.area.site.pens.find((p) => p.id === b.watched)?.species
+  if (!b.young.length && (b.watched === null || !(b.clutches.some((c) => c.clutch.species !== own) || b.pairs.some((p) => p.lays && p.species !== own)))) return null
   const from = b.young.find((y) => y.hides !== null)?.hides ?? null, hides = from !== null
   return { warn: hides, html: `<span class="n">${b.young.length === 0 ? `${esc(cap(whoIs(a, b.watched!)))} looks into the yard` : hides ? `The young hide from ${esc(whoIs(a, from))}` : YARD_SAYS(b)}</span>` }
 }

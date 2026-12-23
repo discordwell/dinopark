@@ -285,6 +285,12 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
     const pair = readingOf(a.area)?.brood?.pairs.find((r) => r.pens.includes(p.id) && r.pens.includes(q.id))
     return pair?.lays ? says(WAY_SAYS.laying(when(pair.inDays)), 'good') : pair ? says(pairSays(readingOf(a.area)!, pair).text, 'bad') : `<div style="margin-top:5px"><button data-b="putTogether" data-area="${a.area}" data-x="${p.id}" data-y="${q.id}">${WAY_SAYS.together}</button></div>`
   }
+  /** Of all that live, lie or stand in crates here, the one that has most of what he drew. */
+  const nearest = (): { readonly name: string; readonly t: NonNullable<ReturnType<typeof towards>> } | null => {
+    const { want } = bred()
+    if (!want) return null
+    return ownedOf(isle(), HATCHERY.growDays).flatMap((o) => { const t = towards(want, o.species, o.genes); return t && t.has > 0 ? [{ name: o.name, t }] : [] }).sort((p, q) => q.t.has - p.t.has)[0] ?? null
+  }
   /** Which pages there are: each from the time there is something on it. */
   const tabs = (): readonly { tab: Tab; n: number }[] => {
     const { orders, lastOrder, jars } = bred()
@@ -383,7 +389,7 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
       strip.hidden = !shows
       if (!shows) return
       const step = want && nextStep(isle(), want)
-      set(strip, 'breed wantstrip', stripHtml(want, step, picture, tabs().filter((t) => t.tab !== 'want'), hasLab(isle()), isle().cashM, step ? wayHtml(step) : ''))
+      set(strip, 'breed wantstrip', stripHtml(want, step, picture, tabs().filter((t) => t.tab !== 'want'), hasLab(isle()), isle().cashM, step ? wayHtml(step) : '', nearest()))
       // Over the whole island the asks fill the right side: it stands at the left, where an area's tools would be.
       strip.style.left = whole ? '8px' : ''
       strip.style.right = whole ? '' : '8px'
