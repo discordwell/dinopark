@@ -400,13 +400,14 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
       if (!shows) return
       const step = want && nextStep(isle(), want)
       set(strip, 'breed wantstrip', stripHtml(want, step, picture, tabs().filter((t) => t.tab !== 'want'), hasLab(isle()), isle().cashM, step ? wayHtml(step) : '', nearest()))
-      // Over the whole island the asks fill the right side: it stands at the left, where an area's tools would be.
+      // Over the whole island the asks fill the right side, and the areas' names the rest: it stands on the sea at the lower left.
       strip.style.left = whole ? '8px' : ''
       strip.style.right = whole ? '' : '8px'
-      // Over the island's names when all of it is in view, and under a card and the hand's words in an area.
+      // Over a name that comes there as the view goes in, and under a card and the hand's words in an area.
       strip.style.zIndex = whole ? '2' : ''
       const top = whole ? 62 : Math.round(right + 10)
-      strip.style.top = `${top}px`
+      strip.style.top = whole ? '' : `${top}px`
+      strip.style.bottom = whole ? '10px' : ''
       // Under a letter there is less room for it: it ends over the sound's buttons.
       strip.style.maxHeight = `${Math.max(90, innerHeight - top - 62)}px`
     },

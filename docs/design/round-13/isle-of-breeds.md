@@ -117,3 +117,40 @@ $2M, writing $6M, borrowing $10M, as they were.
 **A gondola** (`node tools/areas/lines.ts 1-6 8,16`): a good line over an area costs $7M to $10M and brings 2 to 8 guests who stay; a new
 animal there costs $25M to $44M and brings 2 to 7. A keepers' yard that feeds one more pen, near $6M, beats both where there is one to
 be had. On one island of the six none was worth laying.
+
+## 6. Played by hand
+
+Seed 7, from the landing, by the page's own mouse and keys, with the clock stopped to choose. The animal I drew on day 3 was
+**Bandit**: a blue velociraptor, violet down its back, with a dark mask and a triceratops's great frill. The minutes are the
+clock's at the first speed.
+
+| Minute | Day | What there was to want | How near |
+|---|---|---|---|
+| 0 to 4 | 1, 2 | Eight crates, the council's letter, a nursery between two raptors; three eggs that evening; the hatchery | the first young one, a little small |
+| 5 | 3 | The page: Bandit drawn, named, pinned. Violet written into an egg | none of it yet |
+| 7 to 10 | 4 to 6 | A painter wants a ruff; a gondola from the hotel over three pens; larger planes; Gravel, violet back and dark rings: "the nearest we have been" | 2 of 5 |
+| 14 | 8 | Fennel got out, five hurt. The yard full, Saffron sold | 2 of 5 |
+| 18 | 10 | The open range; an egg with a dark mask all over | 3 of 5 |
+| 20 | 11, 12 | Rusty hatched. Clover took Sorrel's place, and Sorrel went to the painter for $11.9M. The stables, and a loop | 3 of 5 |
+| 25 | 14 | Rusty grown: the mask's jar, by itself. Three that anybody would know for a family: **the Bandit** is a breed. The fourth letter met | 3 of 5, and three of them |
+| 36 | 20 | The cliffs. Puddle's red throat: four eggs, two may stay. Everything but the frill, in every egg | the frill, which a triceratops must lend |
+
+Asked every ten minutes "is there an animal you invented, how near is it, what would you do next", there was an answer each time.
+What I wanted at the end was a triceratops with a frill, for the jar; I had never wanted a triceratops before.
+
+**Mended because of this hour:**
+
+- **Letting an animal with a look loose on a range stopped the game** (day 9). The herd's drawing read its kind back out of a key
+  that had the look in it. It is on `main` too, from candidate 97 on (`herds.test.ts`).
+- A diplodocus let loose was a herd of one that no other kind could join and no dealer would add to (section 2).
+- The nurse promised eggs that a hunter's look prevented; now she names who looks at whom, and a hedge in the hand says it helps.
+- The nursery's red ground covered the landing; the yard said "Gravel looks in" of its own kind; "hatched" was said every other day.
+- The strip pointed at a pair and gave no way to put them together; it has the button, and says who is nearest.
+- "No velociraptor has a small frill by nature" was all the page said of the frill. Now it names whose it is, who here has a little
+  of it, and the dealer can be asked for one.
+- Selling a grown one took two clicks every other day. Those nobody has a use for go together with one, by name: none that comes
+  nearer to the animal he wants, that an order asks for, or that is one of a breed.
+- The egg just written in was gone from the page; it is held to the light, and says when it hatches.
+- A young one's card and a sheet lay over the strip and over each other; the view could be dragged out to where there is only sea.
+
+`tools/areas/monkey.ts` came of the first of these: a hand that knows nothing clicks all over the page and prints what stops it.
