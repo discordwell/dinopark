@@ -15,6 +15,7 @@ import { TICK_SECONDS } from '../../data/scale.ts'
 import { distance, type Vec2 } from '../../geom/vec2.ts'
 import { aloft } from '../aloft.ts'
 import { isUp, keptPenOf, layAt, onRound, penGround, within } from '../roomPlace.ts'
+import { trainPlace, type Rumble } from './alongside.ts'
 import { speedOf } from './spawn.ts'
 import { setLooking } from './prowl.ts'
 
@@ -42,10 +43,12 @@ export interface KeptPlace {
   readonly toward?: Vec2
 }
 
-/** A pen's large animal as it waits at a hatch, or as its pen's night has it: lying, on its round. Null for any other animal, a pair's with them. */
-export function keptPlace(level: BreachLevel, rooms: RoomsNight | undefined, a: Actor, tick: number): KeptPlace | null {
+/** A pen's large animal as it goes to its fence for a train (R326), waits at a hatch, or as its pen's night has it: lying, on its round. Null for any other animal, a pair's with them. */
+export function keptPlace(level: BreachLevel, rooms: RoomsNight | undefined, a: Actor, tick: number, trains?: readonly Rumble[]): KeptPlace | null {
   if (level.rooms === undefined || rooms === undefined || a.pack !== null) return null
   const pace = speedOf(a.kind)
+  const beside = trainPlace(level, trains, a)
+  if (beside !== null) return beside
   if (a.watches !== undefined && tick < a.watches.until) return { at: a.watches.at, pace: Math.min(pace, 5), does: 'guards', toward: level.rooms[a.watches.zone]!.hatches[a.watches.hatch]!.at }
   const pen = keptPenOf(level, a)
   if (pen === null) return null

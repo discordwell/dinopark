@@ -1,5 +1,5 @@
 import { walkLamp } from '../fixtures.ts'
-import { SET } from '../../../../core/view/opening.ts'
+import { SET } from '../../../../core/view/openingSet.ts'
 import {
   define,
   Cut,

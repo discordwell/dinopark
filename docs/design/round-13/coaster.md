@@ -86,7 +86,7 @@ number is in `src/core/data/coaster.ts`.
   since nobody is there in the first hours. Nobody comes for a train that will have gone, and the guests promised are at most four fifths of the day's seats.
 - **A station far from the gate** is said to be one as it is set: people walk there and home again. The hand does not refuse it.
 - **For the night** `ParkState.coasters` holds the track to the metre, its chains, its posts, where each train stands and who answered along which stretch
-  (`src/contract/ownPark.ts` OwnCoaster). Nothing reads it yet: a zoo with a coaster is cut to the night it would have without, but for that record.
+  (`src/contract/ownPark.ts` OwnCoaster): [`coaster-night.md`](coaster-night.md).
 
 With no coaster in a park nothing changes: sixteen scripted zoos played to the boat are the same with and without this branch.
 
@@ -174,7 +174,6 @@ One of two fresh players who were handed a zoo laid a coaster unasked ("Best thi
 
 ## 7. Not here yet
 
-- The night (11 section 2b, R326).
 - Nobody yet has changed one after riding it, or laid a second: the question for the next players.
 - Brachiosaurus: no such animal in the game.
 - Loops, and pieces with a brake or a push of their own.

@@ -58,7 +58,9 @@ const faultsOn = (page: Page): Promise<Fault[]> => page.evaluate(() => {
     const over = document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2)
     if (over && over.tagName !== 'CANVAS' && !el.contains(over) && !over.contains(el) && getComputedStyle(el).pointerEvents !== 'none') {
       const a = el.closest('.overlay>*'), b = over.closest('.overlay>*')
-      if (a !== b) say('under')
+      // A sheet that fills the window lies over the rest by being one.
+      const sheet = b?.getBoundingClientRect(), fills = sheet && sheet.width * sheet.height > 0.4 * innerWidth * innerHeight
+      if (a !== b && !fills) say('under')
     }
   }
   return faults
@@ -82,7 +84,7 @@ await driveBuild(3400, async (page, url) => {
       }, [saves[part] ?? null, words, part === 'settings' || part === 'night'] as const)
       await page.goto(url('index.html'))
       await page.waitForFunction(() => '__run' in window || '__areas' in window || '__dino' in window)
-      await page.waitForTimeout(2500)
+      await page.waitForTimeout(part === 'move' ? 9000 : 2500)
       if (part === 'first') { await page.mouse.click(width / 2, height * 0.7); await page.waitForTimeout(1500) }
       if (part === 'settings') { await page.locator('.corner .gear').click(); await page.locator('.set').waitFor() }
       let shots = 0
@@ -103,9 +105,12 @@ await driveBuild(3400, async (page, url) => {
       await look('it opens')
       // Whatever can be pressed, each once, by the words on it.
       const pressed = new Set<string>()
+      let sheets = 0
       for (let i = 0; i < PRESSES; i++) {
         const next = await page.evaluate((done) => {
           for (const b of document.querySelectorAll<HTMLElement>('button,[role=button],[data-act],[data-kind]')) {
+            // One further down a card that scrolls is as good as one in view.
+            b.scrollIntoView({ block: 'nearest' })
             const r = b.getBoundingClientRect(), id = `${b.className}|${(b.getAttribute('aria-label') ?? b.textContent ?? '').trim().slice(0, 40)}`
             if (done.includes(id) || r.width < 4 || r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight || (b as HTMLButtonElement).disabled) continue
             const x = (r.left + r.right) / 2, y = (r.top + r.bottom) / 2, top = document.elementFromPoint(x, y)
@@ -113,7 +118,17 @@ await driveBuild(3400, async (page, url) => {
           }
           return null
         }, [...pressed])
-        if (!next) break
+        if (!next) {
+          // A sheet may lie over the rest: shut, and on with what is under it.
+          const shut = await page.evaluate(() => {
+            const b = [...document.querySelectorAll<HTMLElement>('button')].filter((x) => /^(✕|×|x|close|done|back)$/i.test((x.textContent ?? '').trim()) || /^close$/i.test(x.getAttribute('aria-label') ?? '')).find((x) => { const r = x.getBoundingClientRect(); return r.width > 4 && document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2)?.closest('button') === x })
+            b?.click()
+            return b !== undefined
+          })
+          if (!shut || ++sheets > 8) break
+          await page.waitForTimeout(500)
+          continue
+        }
         pressed.add(next.id)
         if (SKIPS.test(next.id)) continue
         await page.mouse.click(next.x, next.y)

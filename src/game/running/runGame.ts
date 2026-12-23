@@ -401,6 +401,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     },
     nameSign(pen) {
       if (!building() || held) return
+      // One card at a time: a ride's stood on beside it, and over its cross in a small window.
+      rides.close()
       inspecting = pen
       naming = pen
       asked = null
@@ -554,6 +556,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     const p = penById(run.park, pen)
     if (!p || !building()) return
     held = null
+    rides.close()
     inspecting = pen
     asked = null
     look(pen)
@@ -567,7 +570,9 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       if (!p) return
       const side = sideOf(p)
       screen.look((xOf(p.corner) + side / 2) * M, (yOf(p.corner) + side / 2) * M)
-      if (building() && !held) inspecting = pen
+      if (!building() || held) return
+      rides.close()
+      inspecting = pen
     },
     threat() {
       const t = threatView(run, quiet)
@@ -1051,9 +1056,11 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     draw(seconds, paused || !runs(run) ? 0 : (seconds * ticks) / RUN_CLOCK.ticksASecond, news)
     if (pictured && options.onPicture && !control && !options.headless) {
       pictured = false
-      const photo = photoOf(480, 640)
-      stage.render()
-      options.onPicture(photo)
+      drawnWhole(() => {
+        const photo = photoOf(480, 640)
+        stage.render()
+        options.onPicture!(photo)
+      })
     }
     giveEscape()
     if (over) return
@@ -1086,7 +1093,12 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     control: () => control,
     speed: setSpeed,
     screenAt: screen.screenAt,
-    photo: () => (options.headless ? null : photoOf()),
+    photo() {
+      if (options.headless) return null
+      let photo: ZooPhoto | null = null
+      drawnWhole(() => { photo = photoOf() })
+      return photo
+    },
     watch(id, step) {
       const p = people.at().find((x) => x.party.id === id)
       if (p) screen.look(p.x - p.y * Math.sqrt(1.5), p.z - p.y * Math.sqrt(1.5), step)

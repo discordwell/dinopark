@@ -12,6 +12,8 @@
 // R287, R294: `--places=own` is scripted builders' zoos with gondolas and all of the garden in them, `bare` the same zoos with none of it: what the
 // night takes of what he built. `--policy=rider` is the sneaker who rides once where it saves him enough of the way, `rides` one who rides at the
 // first station near. `--without=lamp,lines` leaves those out of `own`.
+// R326: `--places=coaster` is scripted zoos with a coaster too, `--policy=sender` the sneaker who once lets its train off and goes on his way, `climber` one who looks about from
+// the head of its climb first; `--without=coaster` takes it away again.
 //
 //   node tools/play/one-night.ts --policy=sneak [--places=compact,sprawling,exposed,built] [--seeds=1-10]
 //        [--minutes=40] [--jobs=6] [--json] [--trace]
@@ -31,6 +33,7 @@ import { TICK_HZ } from '../../src/core/data/scale.ts'
 import { distance } from '../../src/core/geom/vec2.ts'
 import { FRESH_SNEAK, nextSneakStep } from '../../src/core/scripted/sneakBot.ts'
 import { FRESH_RIDER, nextRiderStep } from '../../src/core/scripted/riderBot.ts'
+import { FRESH_SENDER, nextSenderStep } from '../../src/core/scripted/senderBot.ts'
 import { nightOf } from '../../src/core/frontback/night.ts'
 import { withoutRides } from '../../src/core/frontback/rides.ts'
 import { playRunning } from '../../src/core/running/play.ts'
@@ -70,6 +73,8 @@ export interface NightRow {
   readonly behindOwn: number
   /** His rides: minutes aboard, times it died between towers, times something went along below, and hurts from the lever until a minute after he got off. */
   readonly ride: { readonly minutes: number; readonly died: number; readonly followed: number; readonly hurts: number } | null
+  /** The train let off: at what minute, how many pairs ran with it, how many came to see, the minutes a hunter was within MEET.near while it was out, and hurts from then until a minute after it was home. */
+  readonly sent: { readonly at: number; readonly ran: number; readonly came: number; readonly near: number; readonly hurts: number } | null
   /** Seconds from a pair's bark to its first blow, each. */
   readonly barkToBlow: readonly number[]
 }
@@ -101,6 +106,20 @@ function rider(always: boolean): NightPolicy {
     },
   }
 }
+/** The sneaker who lets the train of his own coaster off once (R326). */
+function sender(climbs: boolean): NightPolicy {
+  return {
+    name: climbs ? 'climber' : 'sender', sees: 'the whole state', reactionMs: 0,
+    play(night, most) {
+      let mind = FRESH_SENDER
+      while (!night.over && night.tick < most) {
+        const step = nextSenderStep(night.state as BreachAct, NIGHT_PLAYERS.firstTimer, mind, climbs)
+        mind = step.mind
+        night.act(actionsOf(step.input), 1)
+      }
+    },
+  }
+}
 /** The first-timer who runs whenever he may. */
 function runner(): NightPolicy {
   return {
@@ -120,6 +139,12 @@ function runner(): NightPolicy {
 const LEFT_OUT: readonly string[] = (process.argv.find((a) => a.startsWith('--without='))?.slice(10) ?? '').split(',')
 
 export function startOf(place: string, seed: number | undefined): { readonly act: BreachAct; readonly seed: number } | null {
+  if (place === 'coaster') {
+    const n = seed ?? 1, [who, days] = ([['careful', 11], ['optimiser', 14], ['follower', 16]] as const)[n % 3]!
+    const { park } = playRunning(n, who, { days, leaves: true, lines: 'good', coasters: 'good' }).run
+    if (!park.coasters?.length) return null
+    return { act: withOneNight(atTheDoor(nightOf(LEFT_OUT.includes('coaster') ? { ...park, coasters: [] } : park, n as Seed).act)), seed: n }
+  }
   if (place === 'own' || place === 'bare') {
     const n = seed ?? 1, [who, days] = ([['careful', 9], ['optimiser', 12], ['follower', 14]] as const)[n % 3]!
     const { park } = playRunning(n, who, { days, leaves: true, lines: 'good' }).run
@@ -146,6 +171,7 @@ export function playedNight(policy: NightPolicy, place: string, seedArg: number 
   const only = (l: BreachAct['level'], own: boolean): BreachAct['level'] => ({ ...l, geometry: { ...l.geometry, colliders: own ? l.geometry.colliders.filter((c) => /^(own|line):/.test(c.id)) : [] } })
   const worlds = door.act.level.own === undefined ? null : { land: only(door.act.level, false), own: only(door.act.level, true) }
   let rode: { ticks: number; died: number; followed: number; hurts: number; off: number } | null = null
+  let sent: { at: number; ran: Set<PackId>; came: Set<PackId>; near: number; hurts: number; home: number | null } | null = null
   let last = { x: 0, z: 0 }
   const worse = (pack: PackId | null, how: MeetingEnd): void => {
     const m = pack === null ? undefined : open.get(pack)
@@ -192,6 +218,15 @@ export function playedNight(policy: NightPolicy, place: string, seedArg: number 
       rode.ticks++
       rode.off = tick
       if (b.prowl?.some((m) => m.follows !== undefined) === true) rode.followed = 1
+    }
+    if (b.coasters !== undefined) {
+      if (events.some((e) => e.kind === 'coaster' && e.what === 'goes')) sent ??= { at: tick, ran: new Set(), came: new Set(), near: 0, hurts: 0, home: null }
+      if (sent !== null) {
+        if (sent.home === null && events.some((e) => e.kind === 'coaster' && e.what === 'stands')) sent.home = tick
+        for (const m of b.prowl ?? []) if (m.runs !== undefined) (m.runs.ran ? sent.ran : sent.came).add(m.pack)
+        if (sent.home === null && out && [...pairs.values()].flat().some((a) => distance(a.at, p.at) <= MEET.near)) sent.near++
+        if (sent.home === null || tick - sent.home < 60 * TICK_HZ) sent.hurts += events.filter((e) => e.kind === 'hurt').length
+      }
     }
     if (rode !== null) for (const e of events) {
       if (e.kind === 'cable' && e.what === 'dies') rode.died++
@@ -249,12 +284,13 @@ export function playedNight(policy: NightPolicy, place: string, seedArg: number 
   return {
     place, seed: door.seed, policy: policy.name, minutes: r2(s.minutes), ended: s.ended, meetings, hurts: s.hurts.length, menLost: s.menLost.length, nightsLost: s.deaths, shots, unwarned,
     behindOwn: r2(behind / TICK_HZ / 60), ride: rode === null ? null : { minutes: r2((rode as { ticks: number }).ticks / TICK_HZ / 60), died: (rode as { died: number }).died, followed: (rode as { followed: number }).followed, hurts: (rode as { hurts: number }).hurts },
+    sent: ((x: { at: number; ran: Set<PackId>; came: Set<PackId>; near: number; hurts: number } | null) => (x === null ? null : { at: r2(x.at / TICK_HZ / 60), ran: x.ran.size, came: x.came.size, near: r2(x.near / TICK_HZ / 60), hurts: x.hurts }))(sent),
     nearMinutes: r2(near / TICK_HZ / 60), lowShare: r2(low / Math.max(1, near)), crouchShare: r2(crouched / Math.max(1, near)), barkToBlow,
   }
 }
 
 export function nightTable(rows: readonly NightRow[]): string {
-  const out = [`place | nights | out | minutes (median) | meetings a night | ${ENDS.join(' | ')} | hurts | men | nights lost | shots | no warning | min near, low, crouched | bark to blow (median s) | min behind his own | rides: nights, min, died, followed, hurts`]
+  const out = [`place | nights | out | minutes (median) | meetings a night | ${ENDS.join(' | ')} | hurts | men | nights lost | shots | no warning | min near, low, crouched | bark to blow (median s) | min behind his own | rides: nights, min, died, followed, hurts | train let off: nights, ran, came, min near, hurts`]
   const mean = (xs: readonly number[]): string => (xs.reduce((a, b) => a + b, 0) / Math.max(1, xs.length)).toFixed(2)
   const median = (xs: readonly number[]): number => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)] ?? NaN
   for (const place of [...new Set(rows.map((r) => r.place)), 'all']) {
@@ -266,12 +302,13 @@ export function nightTable(rows: readonly NightRow[]): string {
       mean(mine.map((r) => r.hurts)), mean(mine.map((r) => r.menLost)), mean(mine.map((r) => r.nightsLost)), mean(mine.map((r) => r.shots)), mine.reduce((t, r) => t + r.unwarned, 0),
       `${mean(mine.map((r) => r.nearMinutes))}, ${mean(mine.map((r) => r.lowShare))}, ${mean(mine.map((r) => r.crouchShare))}`, median(mine.flatMap((r) => r.barkToBlow)).toFixed(1), mean(mine.map((r) => r.behindOwn)),
       ((rides) => `${rides.length}, ${mean(rides.map((r) => r.minutes))}, ${rides.reduce((t, r) => t + r.died, 0)}, ${rides.reduce((t, r) => t + r.followed, 0)}, ${mean(rides.map((r) => r.hurts))}`)(mine.flatMap((r) => (r.ride === null ? [] : [r.ride]))),
+      ((off) => `${off.length}, ${mean(off.map((r) => r.ran))}, ${mean(off.map((r) => r.came))}, ${mean(off.map((r) => r.near))}, ${mean(off.map((r) => r.hurts))}`)(mine.flatMap((r) => (r.sent == null ? [] : [r.sent]))),
     ].join(' | '))
   }
   return out.join('\n')
 }
 
-export const policyOf = async (name: string): Promise<NightPolicy> => (name === 'sneak' ? sneaker() : name === 'rider' || name === 'rides' ? rider(name === 'rides') : name === 'runner' ? runner() : policyNamed(name))
+export const policyOf = async (name: string): Promise<NightPolicy> => (name === 'sneak' ? sneaker() : name === 'rider' || name === 'rides' ? rider(name === 'rides') : name === 'sender' || name === 'climber' ? sender(name === 'climber') : name === 'runner' ? runner() : policyNamed(name))
 export const seedsOf = (text: string): (number | undefined)[] => text === '-' ? [undefined] : text.split(',').flatMap((part) => {
   const [from, to] = part.split('-').map(Number)
   return to === undefined ? [from!] : Array.from({ length: to - from! + 1 }, (_, i) => from! + i)

@@ -33,7 +33,7 @@ const CSS = `
 .mv .card .print svg{display:block;width:auto;max-width:100%;height:auto;max-height:calc(100cqh - 300px);margin:0 auto;border-radius:8px}
 .mv .card p{margin:0;font-size:16px}
 .mv .card p.things{font-size:14px;line-height:1.3;color:#45616a}
-.mv .card .go{align-self:flex-end}
+.mv .card .go{align-self:flex-end;position:sticky;bottom:0;z-index:1}
 .mv .card .photo{align-self:center;padding:9px 9px 26px;background:#fffdf4;border-radius:3px;box-shadow:0 1px 0 #03263322,2px 5px 12px #03263355;transform:rotate(-1.6deg);animation:mv-photo .6s cubic-bezier(.2,1.1,.4,1) both}
 .mv .card .photo img{display:block;width:100%;max-width:min(400px,calc((100cqh - 400px)*1.6));aspect-ratio:1.6;object-fit:cover}
 @keyframes mv-photo{from{transform:translateY(-26px) rotate(-7deg);opacity:0}to{transform:rotate(-1.6deg);opacity:1}}

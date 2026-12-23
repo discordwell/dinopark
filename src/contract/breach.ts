@@ -5,7 +5,8 @@
  */
 import type { Vec3 } from './view.ts'
 import type { Hum } from '../core/breach/animals/follows.ts'
-import type { Aloft, CableEvent, CableNight } from './ownPark.ts'
+import type { Rumble } from '../core/breach/animals/alongside.ts'
+import type { Aloft, CableEvent, CableNight, CoasterEvent, CoasterNight } from './ownPark.ts'
 import type { Spot, Vec2 } from '../core/geom/vec2.ts'
 import type { ActorId, MemberId, PackId, PenId, RelayId, SiteCell, Tick } from './ids.ts'
 import type { Cause } from './level.ts'
@@ -162,7 +163,7 @@ export interface Actor {
    * and the ear: it lies asleep, eats with its head down, walks its fence's round, stands at a corner of it listening, or
    * lies at a hatch. Absent: anything else, as every other night.
    */
-  readonly penned?: 'lies' | 'eats' | 'walks' | 'listens' | 'guards'
+  readonly penned?: 'lies' | 'eats' | 'walks' | 'listens' | 'guards' | 'runs'
   /**
    * home/rooms (R235; 09 rule 7): it saw you go down, or the siren called it to the hatch it lives beside: it waits here, at that hatch
    * (`zone`, `hatch`), until it senses you again or `until`. Absent: it waits nowhere.
@@ -320,9 +321,10 @@ export interface HeadlineState {
  * - 'waits': going to, or standing at, one side of your way ahead; 'crosses': walking across it, not hunting you.
  * - 'cuts': after the last sensor, going to a place on your way to the gate; 'stands': there, looking down your way;
  *   'comes': down your way to near where you were; 'looks': round the place, or round where a charge lost you.
+ * - 'train': going to, or standing at, the fence where it came to the train of his coaster by day (R326), while that is out.
  * - 'gone': turned by three hits, fed or stunned, or it gave you up: at rest or going home until a sensor calls it again.
  */
-export type HuntLeg = 'leaves' | 'about' | 'waits' | 'crosses' | 'cuts' | 'stands' | 'comes' | 'looks' | 'gone'
+export type HuntLeg = 'leaves' | 'about' | 'waits' | 'crosses' | 'train' | 'cuts' | 'stands' | 'comes' | 'looks' | 'gone'
 
 export interface BigHunt {
   readonly leg: HuntLeg
@@ -333,7 +335,7 @@ export interface BigHunt {
   readonly since: Tick
   readonly sets?: Tick
   readonly by?: Tick
-  /** Standing: the tick it stands until; 'gone': the tick until which it hears no sensor. */
+  /** Standing: the tick it stands until; 'gone': the tick until which it hears no sensor; 'train': the tick it roared at it. */
   readonly until?: Tick
   /** 'waits', 'crosses': where it crosses your way, and the far side it walks to. */
   readonly over?: { readonly at: Vec2; readonly to: Vec2 }
@@ -677,6 +679,8 @@ export interface BreachState extends BreachSnapshot {
   readonly rooms?: RoomsNight
   /** R294: his gondolas as they run tonight, in the order of `BreachLevel.own.lines`. Absent: he built none. */
   readonly cables?: readonly CableNight[]
+  /** R326: his coasters as they stand or run tonight, in the order of `BreachLevel.own.coasters`. Absent: he built none. */
+  readonly coasters?: readonly CoasterNight[]
   /**
    * R215 (2026-12-21): the quiet's clock (src/core/breach/animals/quiet.ts): the tick since which nothing has been near you
    * or awake to you, how many pairs the quiet has sent this night, and, in the last `QUIET_SENDS.aheadSeconds` before one
@@ -1004,6 +1008,7 @@ export type BreachEvent =
   /** R232: what a prowling pair does that is seen and heard, sent only under `&night=one`. */
   | ProwlEvent
   | CableEvent
+  | CoasterEvent
   /** R294: you came down off a height that hurts, so many metres: hurt as by a bite, and nobody can take it for you. */
   | { readonly kind: 'fell'; readonly at: Vec2; readonly metres: number }
   /** You came down off an edge, `metres`, hurt by it or not: heard and felt. */
@@ -1053,6 +1058,8 @@ export interface AnimalTickInput {
   readonly sounds?: readonly MadeSound[]
   /** R294: the cabins of his gondola whose motor runs, or that hang dead (animals/follows.ts). Absent: he built none. */
   readonly hums?: readonly Hum[]
+  /** R326: his coasters' trains, out or home (animals/alongside.ts). Absent: he built none. */
+  readonly trains?: readonly Rumble[]
   /** R220: the same as the picture shows it, in the light of a lamp that burns, asked by the map's night's big one alone. Absent: `lit`. */
   readonly inLight?: () => boolean
   /**

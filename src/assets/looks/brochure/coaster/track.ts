@@ -1,4 +1,5 @@
 import { ink, paper, type Cut, type V } from '../ink.ts'
+import { feetApart } from '../../../../core/data/coaster.ts'
 import { COASTER_ART, type CoasterHand, type TrackSpot } from './seam.ts'
 
 const gauge = COASTER_ART.gaugeM
@@ -111,10 +112,10 @@ export const bent: CoasterHand['bent'] = (m, style, spot, ground, { posts, rails
   const foot = (x: number): V => [at[0] - Math.cos(yaw) * x, ground, at[2] + Math.sin(yaw) * x]
   if (style === 'steel') {
     const crown = across(spot, 0, -1.53)
-    const spread = Math.min(5.45, h * 0.33)
+    const spread = feetApart(style, h)
     const socket = (p: V) => m.at(p, yaw, () => m.box(ink, 0, 0.37, 0, 2.52, 0.82, 2.52))
     m.beam(rails, across(spot, -1.2, -1.44), across(spot, 1.2, -1.44), 1.02, 1.42)
-    if (h > 7) {
+    if (spread > 0) {
       const fork = between(foot(0), crown, Math.min(0.7, 13 / h))
       for (const s of sides) {
         socket(foot(s * spread))
@@ -129,7 +130,7 @@ export const bent: CoasterHand['bent'] = (m, style, spot, ground, { posts, rails
     return
   }
 
-  const spread = Math.min(5.9, 2.42 + 0.083 * h)
+  const spread = feetApart(style, h)
   m.beam(posts, across(spot, -2.86, -1.06), across(spot, 2.86, -1.06), 0.8, 0.84)
   const leg = (s: number, t: number) => between(foot(s * spread), across(spot, s * 2.07, -1.06), t)
   const levels = Math.max(1, Math.min(4, Math.round(h / 9)))

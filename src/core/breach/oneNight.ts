@@ -21,6 +21,7 @@ import { withAid } from './aid.ts'
 import { startMinds } from './animals/prowl.ts'
 import { prowlLevelOf } from './animals/prowlRounds.ts'
 import { startCables } from './ride.ts'
+import { startCoasters } from './train.ts'
 import { spawnActors, startHeadline } from './animals/spawn.ts'
 import { withBodies } from './bodies.ts'
 import { withHeights } from './heights.ts'
@@ -35,6 +36,7 @@ import { townWall } from './townWall.ts'
 import { withFace } from './nightFace.ts'
 import { withStrays } from './strays.ts'
 import { cableTops, withCableways } from './cableways.ts'
+import { clearWalks, railTops, withCoasters } from './coasters.ts'
 import { ownAbout, ownLamps, ownOpened, ownStands, topsOf, withOwnPieces } from './ownScenery.ts'
 
 /** A thing of the rooms' above ground as its picture has it (view/roomView.ts draws it only near you), on flat ground yet. */
@@ -53,12 +55,12 @@ function laidOut(act: BreachAct, heart: ReturnType<typeof heartOf>): { readonly 
     const land = laid === null || housed.own === undefined ? laid : { ...laid, lamps: [...laid.lamps, ...ownLamps(housed)] }
     const grounded: BreachLevel = land === null ? housed : { ...housed, land, geometry: { ...housed.geometry, colliders: [...housed.geometry.colliders.filter((c) => flatKept(housed, land, c)), ...landColliders(housed, land)] } }
     // What the player built for pleasure (R287): at the heights it stands at, and torn open where it stood across the only way.
-    const his = ownStands(grounded)
+    const his = ownStands(grounded, act.park)
     // What the night's frame draws standing still beside its scenery, on flat ground yet: the stations and their boxes, the shelter, the airfield's radio, the town's gate.
     const stood = breachView(roomed, []).entities.filter((e) => /^(station:|building:strongpoint|way:(checkpoint|gate|radio|wreck)|lamp:station:)/.test(e.key))
     // And the lamp posts by the hatches.
     for (const h of (roomed.level.rooms ?? []).flatMap((r) => r.hatches)) if (h.bed !== undefined) stood.push(standing('keeper.bed', h.bed, atan2(h.at.x - h.bed.x, h.at.z - h.bed.z)))
-    const { level: tall, traps } = ownOpened(withHeights(withCableways(his, act.park, [...topsOf(his), ...cableTops(act.park, his.cellWorldMetres)]), act.park, act.risk, stood))
+    const { level: tall, traps } = ownOpened(clearWalks(withHeights(withCoasters(withCableways(his, act.park, [...topsOf(his), ...railTops(his, act.park), ...cableTops(act.park, his.cellWorldMetres)]), act.park), act.park, act.risk, stood)))
     return { roomed, tall, traps }
   }
   let { roomed, tall, traps } = lay()
@@ -84,7 +86,7 @@ export function withOneNight(act: BreachAct, { built, heart = heartOf(act.level,
   const fresh = { actors, attention: actors.map(() => IGNORING), headline: startHeadline(level) }
   const { breach: b } = roomed
   const breach: BreachState = { ...b, ...fresh, prowl: startMinds(level, b.tick)!, save: { ...b.save, snapshot: { ...b.save.snapshot, ...fresh } } }
-  const cables = startCables(level, b.tick)
-  const night = withFace({ ...roomed, level, breach: cables === undefined ? breach : { ...breach, cables } }, built)
+  const cables = startCables(level, b.tick), coasters = startCoasters(level, b.tick)
+  const night = withFace({ ...roomed, level, breach: { ...breach, ...(cables === undefined ? {} : { cables }), ...(coasters === undefined ? {} : { coasters }) } }, built)
   return { ...night, ground: fnv1a(JSON.stringify(night.level)) }
 }

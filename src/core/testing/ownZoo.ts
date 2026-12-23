@@ -5,9 +5,10 @@
  */
 import { SCENERY, type SceneryKind } from '../data/scenery.ts'
 import { act, type Put } from '../frontback/actions.ts'
-import { KIND, N, isLane, isPath, penEnds, sideOf, type FbPark, type Turn } from '../frontback/park.ts'
+import { KIND, N, isLane, isPath, penById, penEnds, sideOf, type FbPark, type Turn } from '../frontback/park.ts'
 import { cornerSpot, refusedAt, spotAt, sxOf, syOf, walkRuns } from '../frontback/pieces.ts'
 import { traffic } from '../running/gardener.ts'
+import { readCoasters } from '../frontback/coasterRead.ts'
 
 const piece = (kind: SceneryKind, spot: number, turn: Turn = 'south', more: Partial<Put> = {}): Put => ({ kind, spot, turn, look: 0, ink: 0, ...more })
 
@@ -56,6 +57,18 @@ export function furnished(given: FbPark): FbPark {
     for (const [kind, i, j] of [['shade', 2, 2], ['pool', side - 5, 3], ['rack', 3, side - 4], ['post', side - 3, side - 3]] as const) park = laid(park, piece(kind, spotAt(sxOf(c) + i, syOf(c) + j)))
   }
   return park
+}
+
+/** The park with the head of an animal that answers it on the front car of each coaster that has none: a hunter's before another's. */
+export function headed(park: FbPark): FbPark {
+  let out = park
+  for (const c of park.coasters ?? []) {
+    if (c.head) continue
+    const ran = readCoasters(out).get(c.id)!.answers.map((a) => penById(out, a.pen)).filter((p) => p !== undefined), of = ran.find((p) => p.species === 'velociraptor' || p.species === 'dilophosaurus' || p.species === 'tyrannosaurus') ?? ran[0] ?? out.pens.find((p) => p.species === 'velociraptor') ?? out.pens[0]
+    const next = of && act(out, { type: 'coaster', do: 'set', id: c.id, set: { head: of.id } })
+    if (next?.ok) out = next.park
+  }
+  return out
 }
 
 /** The park with a closed ring of hedges round a block of its cells, a spot out from it: a zone somebody walled shut. */

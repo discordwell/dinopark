@@ -12,6 +12,7 @@ import { BUMP, HURT, PACK_HEARD, PACK_RISE, SAVE_SOUND, TOWN_GATE_SOUND, VOICES,
 import { CELL_WORLD_METRES } from '../data/scale.ts'
 import { ALL_CLEAR, ROOM } from '../data/room.ts'
 import { cableCues } from './cableView.ts'
+import { coasterCues } from './trainView.ts'
 import { cue } from './daySounds.ts'
 import type { Spot, Vec2 } from '../geom/vec2.ts'
 import { cellCentreWorld } from '../ids.ts'
@@ -411,6 +412,9 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
       return [cue('player.hurt'), cue('step.bump.wall')]
     case 'cable':
       return cableCues(event)
+    // R326: his coaster's.
+    case 'coaster':
+      return coasterCues(event)
     // Mended: in a lit station at once, or after the quiet stretch (HURT.station, HURT.quiet).
     case 'mended':
       return [cue(event.why === 'station' ? 'player.mend.station' : 'player.mend.quiet')]

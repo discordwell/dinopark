@@ -23,6 +23,8 @@ import { doorOpen, holdSecondsOf, jobsLeft, wayOut, packsInEarshot, rackAt, rack
 import { insideOf, movePlayer, stopAtBodies, stoppedShort } from '../breach/player.ts'
 import { aloft } from '../breach/aloft.ts'
 import { cableHolds, fallen, hornHeard, humsOf, inCabinLight, stepCables, upStep } from '../breach/ride.ts'
+import { drowned, inBrakeLight, rumblesOf } from '../breach/train.ts'
+import { trainWakes } from '../breach/animals/alongside.ts'
 import { advanceOpening } from '../breach/opening.ts'
 import { detailAtDoor } from '../breach/party.ts'
 import { pickUpMap, stepMap } from '../breach/map.ts'
@@ -208,6 +210,9 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   b = { ...b, noises }
   // home/rooms (R235): what the pens' animals hear of you, before they step.
   if (b.rooms !== undefined) b = stepPens(level, act.breach.player, b, events)
+  // R326: and of the train of his coaster.
+  const trains = rumblesOf(level, b)
+  b = trainWakes(level, b, trains, events)
 
   // ---- R30: once you have the map, or restart at the door, no pack hunts you until you leave the
   // door's cell or 10 seconds pass
@@ -249,9 +254,10 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     doorGrace: doorGrace || waking,
     lit,
     // R232: a prowling pair hears what you did this tick.
-    ...(b.prowl === undefined ? {} : { prowl: b.prowl, sounds: [...soundsOf(level, before, player, b.rooms?.acts ?? [], events, shotFrom, blast === null ? null : { at: blast.at, metres: blast.metres ?? JOB.earshotMetres }), ...hornHeard(events)] }),
+    ...(b.prowl === undefined ? {} : { prowl: b.prowl, sounds: [...drowned(soundsOf(level, before, player, b.rooms?.acts ?? [], events, shotFrom, blast === null ? null : { at: blast.at, metres: blast.metres ?? JOB.earshotMetres }), trains, player.at), ...hornHeard(events)] }),
     ...(b.cables === undefined ? {} : { hums: humsOf(level, b)! }),
-    ...(huntsTheNight(level) || b.prowl !== undefined ? { inLight: () => (level.heights === undefined ? inLampLight(level, act.park, b.relaysOn, player.at, BIG_ONE_NIGHT.lampMetres) : inCabinLight(b) || inTheLight(level, act.park, b, topOfYou(level, player), b.tick)) } : {}),
+    ...(trains === undefined ? {} : { trains }),
+    ...(huntsTheNight(level) || b.prowl !== undefined ? { inLight: () => (level.heights === undefined ? inLampLight(level, act.park, b.relaysOn, player.at, BIG_ONE_NIGHT.lampMetres) : inCabinLight(b) || inBrakeLight(level, b.player) || inTheLight(level, act.park, b, topOfYou(level, player), b.tick)) } : {}),
     ...(b.longerWindow === true ? { longerWindow: true } : {}),
     ...(shield ? { shielded: true } : {}),
     landing: landingNow(b),
