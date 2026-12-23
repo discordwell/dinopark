@@ -5,7 +5,7 @@ import type { BreachLevel } from '../../contract/level.ts'
 import { blockerKindOf, levelColliders } from '../../level/geometry.ts'
 import { GROUND, PLAYER } from '../data/breach.ts'
 import { BODY } from '../data/animals.ts'
-import { BITE } from '../data/opening.ts'
+import { assetSpec } from '../../contract/asset-names.ts'
 import { SPECIES } from '../data/species.ts'
 import { cellCentreWorld, cellOfWorld } from '../ids.ts'
 import { moveCircle, type Blocks } from '../geom/move.ts'
@@ -291,10 +291,17 @@ export function wrapAngle(a: number): number {
   return w > Math.PI ? w - turn : w
 }
 
-/** Round eleven (BODY): how far from a living animal's middle its body stops you; 0 for one that does not. */
-export function bodyMetres(kind: Actor['kind']): number {
-  if (kind === 'velociraptor' || kind === 'dilophosaurus') return BODY[kind]
-  return kind !== 'compy' && SPECIES[kind].breach.role.kind === 'large' ? BITE.lengthMetres[kind] * BODY.largeShare : 0
+/**
+ * Round eleven (BODY): how far from its middle line a living animal's body stops you, and how far that line runs before and behind its middle; null for one that does not. A
+ * large one is as long and as wide as it is drawn: a circle half its length round it, till 2026-12-23, was three metres of nothing to either side of a sleeping triceratops,
+ * between it and a rock (two-4 pushed at it for fifty seconds, 1409 to 1458).
+ */
+export function bodyOf(kind: Actor['kind']): { readonly wide: number; readonly half: number } | null {
+  if (kind === 'velociraptor' || kind === 'dilophosaurus') return { wide: BODY[kind], half: 0 }
+  if (kind === 'compy' || SPECIES[kind].breach.role.kind !== 'large') return null
+  const [across, , long] = assetSpec(kind === 'tyrannosaurus' ? 'animal.apex' : `animal.${kind}`).size
+  const wide = across / 2 + BODY.largeOver
+  return { wide, half: long / 2 - wide }
 }
 
 /**
@@ -306,14 +313,17 @@ export function stopAtBodies(level: BreachLevel, before: Vec2, after: Vec2, acto
   for (const a of actors) {
     // One on another floor, or over a cut's edge, is not in your way.
     if (a.mode === 'dead' || (feet !== undefined && Math.abs(feetOf(level, a) - feet) > HEIGHTS.you.stand)) continue
-    const r = bodyMetres(a.kind)
-    if (r === 0) continue
-    const limit = r + PLAYER.radius
-    const gap = distance(at, a.at)
-    const was = distance(before, a.at)
+    const body = bodyOf(a.kind)
+    if (body === null) continue
+    const limit = body.wide + PLAYER.radius
+    const along = scale(forward(a.facing), body.half)
+    const nearest = (p: Vec2): Vec2 => (body.half === 0 ? a.at : closestOn(sub(a.at, along), add(a.at, along), p))
+    const [spine, spineWas] = [nearest(at), nearest(before)]
+    const gap = distance(at, spine)
+    const was = distance(before, spineWas)
     if (gap >= limit || gap >= was) continue
-    const out = gap > 1e-9 ? scale(sub(at, a.at), 1 / gap) : scale(sub(before, a.at), 1 / Math.max(was, 1e-9))
-    const target = add(a.at, scale(out, Math.min(limit, was)))
+    const out = gap > 1e-9 ? scale(sub(at, spine), 1 / gap) : scale(sub(before, spineWas), 1 / Math.max(was, 1e-9))
+    const target = add(spine, scale(out, Math.min(limit, was)))
     const world = feet === undefined ? null : worldOf(level)
     at = moveCircle(world?.set ?? levelColliders(level), before, sub(target, before), PLAYER.radius, world === null ? blocksMove : stopsAt(world, before, feet!, HEIGHTS.you.crouch)).position
   }

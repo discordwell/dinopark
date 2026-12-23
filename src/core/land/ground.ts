@@ -475,7 +475,7 @@ function underDeck(g: Shape, c: LandCrossing): Collider[] {
   const l = sqrt(ux * ux + uz * uz)
   const on = (t: number, s: number): Vec2 => ({ x: c.a.x + ux * t - (uz / l) * s, z: c.a.z + uz * t + (ux / l) * s })
   const under = c.upper - LAND.deckThick
-  const wall = (id: string, a: Vec2, b: Vec2): Collider => ({ id: `under:${c.id}:${id}`, shape: { kind: 'wall', a, b, thickness: 0.1 }, blocksMove: true, blocksSight: false, band: { from: c.lower - 1, to: c.upper } })
+  const wall = (id: string, a: Vec2, b: Vec2): Collider => ({ id: `under:${c.id}:${id}`, shape: { kind: 'wall', a, b, thickness: 0.1 }, blocksMove: true, blocksSight: false, lets: 'animal', band: { from: c.lower - 1, to: c.upper } })
   const legs = trestlesOf(c).flatMap((t, i) => [-1, 1].map((s): Collider => ({ id: `under:${c.id}:leg:${i}${s < 0 ? 'a' : 'b'}`, shape: { kind: 'circle', center: on(t, s * (c.half + 0.18)), radius: 0.16 }, blocksMove: true, blocksSight: false, band: { from: c.lower - 1, to: under } })))
   // By squares of its floor below: a wall between one that leaves room and one beside it, on ground that goes on into it, that leaves none (where a cut's edge stands, it stops you).
   const [n, m] = [max(1, Math.ceil(l / 0.4)), max(2, Math.ceil((2 * c.half) / 0.5))]

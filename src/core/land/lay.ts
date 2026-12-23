@@ -13,7 +13,7 @@ import { LAND } from '../data/land.ts'
 import { createColliderSet } from '../geom/colliders.ts'
 import { shapeBounds, signedDistance, type Collider, type Shape } from '../geom/shapes.ts'
 import { standBodies, thingPieces } from './bodies.ts'
-import { add, distance, scale, type Bounds, type Vec2 } from '../geom/vec2.ts'
+import { add, distance, scale, type Vec2 } from '../geom/vec2.ts'
 import { cellCentreWorld } from '../ids.ts'
 import type { SiteCell } from '../../contract/ids.ts'
 import { groundOf, isThick, outOfBox, sampleAt, sideOf } from './ground.ts'
@@ -22,7 +22,7 @@ import { drainsOf } from './place/drains.ts'
 import { furnish, runsOf, scattered, zoneAt } from './place/dress.ts'
 import { layDoors, layTracks, layWalks, rolled, streamsOf, type Paths } from './place/paths.ts'
 import { Tiles } from './place/route.ts'
-import { boundsOf, siteOf, type Site, type SitePen } from './place/site.ts'
+import { decksOf, siteOf, type Site, type SitePen } from './place/site.ts'
 import { waysAcross } from './place/across.ts'
 
 /** What of the flat night never stands on the land: the river is waded, and what grew or stood along the walk is laid again. */
@@ -102,18 +102,6 @@ export function landOf(level: BreachLevel, park: ParkState): LandLevel | null {
   const ways = zones.map((_, i) => waysAcross(site, level, stood, dug, drains, solids, i))
   planted.cover(ways.flat().map((w) => w.at))
   return { ...stood, stands: [...bare.stands, ...planted.stands], zones: zones.map((z, i) => ({ ...z, ways: ways[i]! })) }
-}
-
-/** The ground each viewing deck stands over, from leg to leg. */
-function decksOf(solids: readonly Collider[]): Bounds[] {
-  const legs = new Map<string, Bounds>()
-  for (const c of solids) {
-    const deck = /^view:\d+:/.exec(c.id)?.[0]
-    if (deck === undefined) continue
-    const [b, had] = [shapeBounds(c.shape), legs.get(deck)]
-    legs.set(deck, had === undefined ? b : boundsOf([had, b]))
-  }
-  return [...legs.values()]
 }
 
 /**

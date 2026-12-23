@@ -378,9 +378,10 @@ export function scattered(site: Site, land: LandLevel, solids: ColliderSet): Pla
     if (!inside(site.bounds, s.at, -2.5) || site.kept.some((k) => inside(k, s.at, 2.5))) return false
     if (s.kind === 'tree' && site.cables.some(([a, b]) => fromSegment([a.x, a.z], [b.x, b.z], s.at) < CABLE.treesM)) return false
     const spine = spineOf(s)
-    // Between two things that stop you there is room for you, or they would look as if there were (two-3, 1069; two-4, 231): leaves are pushed through.
-    const room = isThick(s) ? 0 : LAND.passes - 0.4
     const road = own >= 0 && land.ways[own]!.kind === 'road'
+    // Between two things that stop you there is room for you, or they would look as if there were (two-3, 1069; two-4, 231): leaves are pushed through, and in a keepers' road
+    // a thing stands against its wall.
+    const room = isThick(s) || road ? 0 : LAND.passes - 0.4
     for (const q of spine) {
       if (Math.abs(sampleAt(g, q.x, q.z).out) < (road ? -0.15 : 0.95) + s.radius || shelf.meets(q, s.radius + room)) return false
       const k = node(q)

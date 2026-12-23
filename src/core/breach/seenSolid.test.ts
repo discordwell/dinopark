@@ -70,9 +70,9 @@ describe("a tunnel's pressure door", () => {
       for (const side of [-1, 1]) {
         expect(clearBelow(room, of(0, side * 0.75))).toBe(true)
         expect(clearBelow(room, of(0, side * 1.1))).toBe(false)
-        for (const on of [0.9, 1.5, 2.3]) expect(clearBelow(room, of(on, side * 1.2)), `pen ${h.pen}, ${on} m in`).toBe(true)
+        for (const on of [0.9, 1.5, 2.3]) expect(clearBelow(room, of(on, side * 1.05)), `pen ${h.pen}, ${on} m in`).toBe(true)
         // Straight at the frame from the room, and from the tunnel along its wall.
-        for (const [from, way] of [[of(-1, side * 1.35), 1], [of(3, side * 1.2), -1]] as const) {
+        for (const [from, way] of [[of(-1, side * 1.35), 1], [of(3, side * 1.05), -1]] as const) {
           let at = from
           for (let t = 0; t < 2.5; t += TICK_SECONDS) at = walkBelow(room, at, { x: u.x * way * 3 * TICK_SECONDS, z: u.z * way * 3 * TICK_SECONDS })
           expect(((at.x - a.x) * u.x + (at.z - a.z) * u.z) * way, `pen ${h.pen}, ${side}, ${way}`).toBeGreaterThan(1)
