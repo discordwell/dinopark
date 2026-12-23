@@ -65,7 +65,9 @@ export interface BreedGame {
 export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame {
   const style = Object.assign(document.createElement('style'), { textContent: BREED_CSS })
   const sheet = Object.assign(document.createElement('div'), { className: 'breed' }), strip = Object.assign(document.createElement('div'), { className: 'breed wantstrip' })
-  overlay.append(style, sheet, strip)
+  // The strip lies on the page's floor: a card, or what the hand says, is over it.
+  overlay.append(style, sheet)
+  overlay.prepend(strip)
   /** `wantSaid`: he has been asked what he would make, once. */
   let page: Page | null = null, draft: Want | null = null, why: string | null = null, wantSaid = false
   /** On the board, who was pressed once to be sent; in the laboratory, the jar and the egg in hand; the name being typed for a breed. */
@@ -230,7 +232,7 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
     return labHtml({
       has: hasLab(isle()), jars: [...bred().jars, ...COPIES.coat.filter((c) => !bred().jars.some((j) => j.copy === c)).map((copy) => ({ trait: 'coat' as const, copy, of: null }))], jar, eggs, on: at ?? null,
       after: at && jar && to && to !== g ? { genes: to, priceM: writeM(at.clutch.species, jar), days: at.clutch.needs + LAB.writeDays, affordable: isle().cashM >= writeM(at.clutch.species, jar), borrowed: isBorrowed(at.clutch.species, jar) } : null,
-    }, names, picture, on.portraits.curled)
+    }, names, picture, on.portraits.curled, bred().want)
   }
   const familyPage = (): string => {
     const i = isle(), own = ownedOf(i, HATCHERY.growDays), here = new Map(own.map((o) => [o.who, o])), { kin } = bred()
@@ -292,7 +294,10 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
           on.float(h.area, c && c.eggs.length > 1 ? `${c.eggs.length} eggs` : 'An egg', true)
           on.sound('island.young', 0.5)
           if (h.met === 'size') on.once('laid', NURSE, SAY_BREED.first(h.parents[0], h.parents[1]), 11)
-          else if (h.met) on.say(NURSE, h.met === 'marking' ? SAY_BREED.rule : SAY_BREED.met[h.met], 11)
+          else if (h.met && c) {
+            const { met: t } = h, copy = c.eggs.flatMap((e) => shown(e.genes, t))[0]?.copy
+            if (copy) on.say(NURSE, t === 'marking' ? SAY_BREED.rule : SAY_BREED.met(h.species, t, copy), 11)
+          }
           return true
         }
         case 'nurse': on.float(h.area, `+${money(h.paidM)}`, true); on.once('nurse', NURSE, SAY_BREED.nurse(h.n, money(h.paidM)), 8); return true
@@ -327,7 +332,7 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
       const { want } = bred(), shows = !quiet && (want !== null || (wantOpen() && !whole))
       strip.hidden = !shows
       if (!shows) return
-            set(strip, 'breed wantstrip', stripHtml(want, want && nextStep(isle(), want), met(), picture, tabs().filter((t) => t.tab !== 'want'), hasLab(isle()), isle().cashM))
+            set(strip, 'breed wantstrip', stripHtml(want, want && nextStep(isle(), want), picture, tabs().filter((t) => t.tab !== 'want'), hasLab(isle()), isle().cashM))
       // Over the whole island the asks fill the right side: it stands at the left, where an area's tools would be.
       strip.style.left = whole ? '8px' : ''
       strip.style.right = whole ? '' : '8px'

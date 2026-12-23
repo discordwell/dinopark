@@ -57,8 +57,24 @@ export function rowsOf(species: SpeciesId, g: Genes, met: readonly Trait[]): Row
   })
 }
 const MIDDLE: Readonly<Record<Scale, string>> = { size: 'Of middling size, from a small and a big one', voice: 'A middling voice, from a high and a deep one', temper: 'Of middling temper, from a gentle and a fierce one', build: 'Of middling build, from a lean and a stout one' }
-/** The same as one line: 'small, with a striped tail tip'; 'like any other' where it shows nothing. */
-export const lookSays = (species: SpeciesId, g: Genes, met: readonly Trait[]): string => rowsOf(species, g, met).map((r, i) => (i ? r.text.charAt(0).toLowerCase() + r.text.slice(1) : r.text)).join(', ') || 'Like any other'
+/** What an animal is and what it has, as a person says it: [['a little small'], ['a spotted tail tip', 'green down its back']]. */
+function isAndHas(species: SpeciesId, g: Genes, met: readonly Trait[]): readonly [readonly string[], readonly string[]] {
+  const is: string[] = [], has: string[] = []
+  for (const t of TRAITS) {
+    if (!met.includes(t) || !g[t]) continue
+    if (t === 'coat') {
+      const [body, back] = g.coat!.map((c) => (c ? COPY_NAME[c] : null))
+      if (body && body === back) is.push(body); else has.push(body && back ? `a ${body} body and a ${back} back` : body ? `a ${body} body` : `a ${back} back`)
+    } else if (shown(g, t).length === 2 && t in SCALES) is.push(`of middling ${t === 'temper' ? 'temper' : t === 'voice' ? 'voice' : t}`)
+    else for (const s of shown(g, t)) (IS.has(s.copy) ? is : has).push(copySays(species, s.copy, s.n))
+  }
+  return [is, has]
+}
+const list = (w: readonly string[]): string => (w.length > 1 ? `${w.slice(0, -1).join(', ')} and ${w.at(-1)}` : w[0] ?? '')
+/** The same as one line: 'Small, with a striped tail tip'; 'Like any other' where it shows nothing. */
+export const lookSays = (species: SpeciesId, g: Genes, met: readonly Trait[]): string => { const [is, has] = isAndHas(species, g, met); return is.length || has.length ? cap(is.length && has.length ? `${list(is)}, with ${list(has)}` : list(is.length ? is : has)) : 'Like any other' }
+/** And after 'one that': 'is small, with a striped tail tip', 'has a striped tail tip'. */
+const thatSays = (species: SpeciesId, g: Genes): string => { const [is, has] = isAndHas(species, g, TRAITS); return is.length ? `is ${list(is)}${has.length ? `, with ${list(has)}` : ''}` : `has ${list(has)}` }
 
 /** The five figures against the usual animal of its kind: which way each points, whether that is good, and why. */
 export interface Figure { readonly key: 'guests' | 'food' | 'temper' | 'pen' | 'eggs'; readonly name: string; readonly way: -1 | 0 | 1; readonly good: boolean; readonly why: string }
@@ -92,7 +108,7 @@ const NUMBER = ['', 'every egg', 'one egg in two', 'one egg in three', 'one egg 
 export const oneIn = (n: number): string => NUMBER[n] ?? `one egg in ${n < 40 ? n : Math.round(n / 10) * 10}`
 
 /** The next step toward the animal he wants, in a line; `short`: that step alone, without the one after it. `lab`: the hatchery is ours, and the laboratory in it. */
-export function stepSays(s: Step, species: SpeciesId, met: readonly Trait[], lab: boolean, short = false): string {
+export function stepSays(s: Step, species: SpeciesId, lab: boolean, short = false): string {
   const kind = animalName(species).toLowerCase()
   const lacks = (m: Missing): string => {
     const is = m.trait === 'coat' ? `has any ${COPY_NAME[m.copy]} on it` : does(species, m.copy, 1), none = `Nobody here ${is} yet.`
@@ -105,11 +121,11 @@ export function stepSays(s: Step, species: SpeciesId, met: readonly Trait[], lab
     case 'two': return `It takes two. Buy a ${kind}.`
     case 'missing': return lacks(s.what)
     case 'pair': {
-      const pair = `${s.a.name} with ${s.b.name}`, besides = s.besides && !short ? ` ${lacks(s.besides)}` : ''
+      const small = [s.a, s.b].filter((o) => o.at.kind === 'young' && !o.at.grown).map((o) => o.name)
+      const pair = `${s.a.name} with ${s.b.name}${small.length ? `, once ${small.join(' and ')} ${small.length > 1 ? 'are' : 'is'} grown` : ''}`, besides = s.besides && !short ? ` ${lacks(s.besides)}` : ''
       if (!s.first) return `${s.besides ? 'For the rest of it, ' : ''}${pair}: ${oneIn(s.oneIn)}.${besides}`
-      const first = lookSays(species, s.first, [...met, ...(Object.keys(s.first) as Trait[])]), look = first.charAt(0).toLowerCase() + first.slice(1)
-      const to = s.then?.with
-      return `First ${s.then && !to ? 'two that are' : 'one that is'} ${look}: ${pair}, ${oneIn(s.oneIn)}.${s.then && !short ? ` Then ${to ? to.name === s.a.name || to.name === s.b.name ? `back with ${to.name}` : `with ${to.name}` : 'those two together'}: ${oneIn(s.then.oneIn)}.` : ''}${besides}`
+      const that = thatSays(species, s.first), to = s.then?.with
+      return `First ${s.then && !to ? `two like this: one that ${that}` : `one that ${that}`}. ${pair}, ${oneIn(s.oneIn)}.${s.then && !short ? ` Then ${to ? to.name === s.a.name || to.name === s.b.name ? `back with ${to.name}` : `with ${to.name}` : 'those two together'}: ${oneIn(s.then.oneIn)}.` : ''}${besides}`
     }
   }
 }
@@ -124,16 +140,13 @@ export const SAY_BREED = {
   rule: 'One of these has a mark on its tail. It got that from one parent. Put two like it together, and one egg in four is marked all over.',
   /** After the first one kept: the page of the animal he wants. */
   want: (name: string): string => `${name} is out of its shell. What would you make next, if you could choose? Draw me the animal, and I will tell you who to put with whom.`,
-  met: {
-    size: '', marking: '',
-    crown: 'One of these holds its head higher than its parents. That runs in families too.',
-    coat: 'There is a colour in that shell no tin gave it. What a brush puts on stays on the one you painted. This will be handed down.',
-    temper: 'Listen to that one kick. Fierce parents, fierce young, and fences are only fences.',
-    voice: 'Somebody is calling in there, and I know that voice. It will have it all its life.',
-    brood: 'A red throat, that one. They lay four, and a red one lets you keep two.',
-    build: 'Heavy, this egg. Stout ones eat, and every other park wants them.',
-    glow: 'Put out the lamp a moment. It shines by itself.',
-  } as Readonly<Record<Trait, string>>,
+  /** A trait nobody had named till now, as it shows in one of the shells: said once of each. */
+  met: (species: SpeciesId, t: Trait, c: Copy): string => t === 'crown' ? `One of these has more to show for itself than either parent: ${copySays(species, c, 1)}. That runs in families too.`
+    : t === 'coat' ? `There is ${COPY_NAME[c]} in one of those shells, and no tin gave it that. What a brush puts on stays on the one you painted. This will be handed down.`
+      : c === 'fierce' ? 'Listen to that one kick. Fierce parents, fierce young, and a fence is only a fence.' : c === 'gentle' ? 'One of these has not moved since it was laid. It is asleep. Gentle ones let themselves be ridden, and leave a fence alone.'
+        : c === 'deep' ? 'Something in there is humming, and the table hums with it. A deep voice is heard a long way off, by its young and by whoever wants to sleep.' : c === 'high' ? 'Somebody is singing in there already. People will want a window over that one.'
+          : t === 'brood' ? 'One of these has a red throat coming. They lay four, and one that is red all through lets you keep two.'
+            : c === 'stout' ? 'It takes two of us to turn this one. Stout ones eat for it, and every other park wants them.' : c === 'lean' ? 'This one weighs nothing at all. Lean ones eat little, and fetch little.' : 'Put out the lamp a moment. It shines by itself.',
   swap: (name: string): string => `It takes ${name}'s pen and ${name}'s mate. ${name} goes into a crate.`,
   nurse: (n: number, paid: string): string => `You were busy, so I chose. ${n === 1 ? 'The other went' : 'The others went'} to another park for ${paid}.`,
   got: (name: string, called: string): string => `Here it is. ${name} is the ${called} you drew. I have put it on the wall.`,
@@ -226,7 +239,8 @@ export const SAY_LAB = {
   write: (days: number): string => `It lies a day longer: ${days} in all.`,
   borrowed: (species: SpeciesId): string => `No ${animalName(species).toLowerCase()} has it by nature. It costs more.`,
   twin: (name: string, days: number): string => `Another ${name}, the same to the last scale. ${days} days on the lamp.`,
-  nudge: (what: string): string => `The next clutch takes ${what} wherever a parent has it.`,
+  /** Paid for: the pair's next clutch, all of it. */
+  nudge: (what: string): string => `Every egg of the next clutch: ${what}.`,
 } as const
 /** A sample's label. */
 export const jarSays = (t: Trait, c: Copy): string => (t === 'coat' ? `${COPY_NAME[c]} coat` : COPY_NAME[c])
