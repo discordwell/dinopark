@@ -1,6 +1,6 @@
 /** Every word of the hatchery's screen (R277, R278): what the hand says before a click, the young's tab and card, what its head nurse tells. */
 import type { SpeciesId } from '../../contract/park.ts'
-import { HATCHERY } from '../../core/data/areas.ts'
+import { HATCHERY, NURSERY } from '../../core/data/areas.ts'
 import { coatParts, isMixed } from '../../core/data/coatMix.ts'
 import { isHunter, type BroodReading, type PairReading, type YoungReading } from '../../core/areas/hatchery.ts'
 import type { AreaReading } from '../../core/areas/reading.ts'
@@ -36,10 +36,10 @@ export function penLines(before: AreaReading, after: AreaReading, id: number): L
   if (me.hunter !== null) out.push(bad(`${whoIs(after, me.hunter)} can see it: it would lay nothing here`))
   if (pair) {
     const mate = whoIs(after, pair.pens[0] === id ? pair.pens[1] : pair.pens[0])
-    if (pair.lays) out.push(good(`It sees ${mate}: an egg every ${HATCHERY.seasonDays} days`))
+    if (pair.lays) out.push(good(`It sees ${mate}: eggs every ${HATCHERY.seasonDays} days`))
     else if (pair.why === 'hungry') out.push(dim(`It sees ${mate}: they lay once keepers feed them both`))
-    else if (pair.why === 'nests') out.push(bad(`It sees ${mate}, but all three houses are taken`))
-    else if (pair.why === 'lamps') out.push(bad(`It sees ${mate}, but no lamp is free for an egg`))
+    else if (pair.why === 'nests') out.push(bad(`It sees ${mate}, but every nest is taken`))
+    else if (pair.why === 'lamps') out.push(bad(`It sees ${mate}, but no lamp is free`))
     else if (me.hunter === null) out.push(bad(`${mate} is in sight of a hunter, and will not sit`))
   } else if (me.unseen !== null) out.push(bad(`${whoIs(after, me.unseen)} cannot see it from there`))
   else if (me.hunter === null) out.push(dim('Alone. Two of a kind that see each other lay eggs'))
@@ -58,8 +58,8 @@ export function others(before: AreaReading, after: AreaReading, id = -1): Line[]
   for (const p of was.pairs) if (!p.pens.includes(id)) {
     const q = now.pairs.find((x) => same(x, p))
     if (p.lays && !q) out.push(bad(`${both(before, p)} could not see each other`))
-    else if (p.lays && q && !q.lays) out.push(bad(q.why === 'hungry' ? `${both(after, p)} would go hungry, and stop laying` : q.why === 'nests' ? `${both(after, p)} would lose their house` : `${both(after, p)} would see it, and stop laying`))
-    else if (!p.lays && q?.lays) out.push(good(p.why === 'hungry' ? `Feeds ${both(after, p)}: they lay` : p.why === 'nests' ? `${both(after, p)} would have a house, and lay` : `Hides ${both(after, p)} from the hunter: they lay`))
+    else if (p.lays && q && !q.lays) out.push(bad(q.why === 'hungry' ? `${both(after, p)} would go hungry, and stop laying` : q.why === 'nests' ? `${both(after, p)} would lose their nest` : `${both(after, p)} would see it, and stop laying`))
+    else if (!p.lays && q?.lays) out.push(good(p.why === 'hungry' ? `Feeds ${both(after, p)}: they lay` : p.why === 'nests' ? `${both(after, p)} would have a nest, and lay` : `Hides ${both(after, p)} from the hunter: they lay`))
   }
   if (id < 0) for (const p of now.pairs) if (p.lays && !was.pairs.some((x) => same(x, p))) out.push(good(`${both(after, p)} would lay`))
   if (id < 0 && was.watched !== null && now.watched === null) out.push(good('Nothing that hunts could see the yard'))
@@ -69,9 +69,9 @@ export function others(before: AreaReading, after: AreaReading, id = -1): Line[]
 /** A pair in the young's tab: how long until its egg, or what stops it. */
 export const pairSays = (a: AreaReading, p: PairReading): Line => {
   const hunted = p.pens.map((id) => a.brood!.parents.find((q) => q.pen === id)!).find((q) => q.hunter !== null)
-  return p.lays ? good(`An egg ${when(p.inDays)}`)
+  return p.lays ? good(`Eggs ${when(p.inDays)}`)
     : p.why === 'hunter' ? bad(`${whoIs(a, hunted!.hunter!)} can see ${whoIs(a, hunted!.pen)}`)
-      : p.why === 'hungry' ? bad('Not fed: no keepers reach them both') : p.why === 'lamps' ? bad('No lamp free for an egg') : bad('Every house is taken')
+      : p.why === 'hungry' ? bad('Not fed: no keepers reach them both') : p.why === 'lamps' ? bad('No lamp is free') : bad('Every nest is taken')
 }
 
 /** A pen's card: what it is to the nests. */
@@ -79,7 +79,7 @@ export function parentSays(a: AreaReading, id: number): Line[] {
   const b = a.brood!, me = b.parents.find((p) => p.pen === id), pair = b.pairs.find((p) => p.pens.includes(id))
   if (!me) return []
   const out: Line[] = []
-  if (pair) { const s = pairSays(a, pair); out.push({ ...s, text: `With ${whoIs(a, pair.pens[0] === id ? pair.pens[1] : pair.pens[0])}. ${s.text}.` }, dim('Their young wear the colours of both.')) }
+  if (pair) { const s = pairSays(a, pair); out.push({ ...s, text: `With ${whoIs(a, pair.pens[0] === id ? pair.pens[1] : pair.pens[0])}. ${s.text}.` }) }
   else if (me.unseen !== null) out.push(bad(`${whoIs(a, me.unseen)} is here, and the two cannot see each other.`))
   else out.push(dim('No other of its kind here.'))
   if (b.young.some((y) => y.calls === id)) out.push(good('It calls to the young in the yard.'))
@@ -93,15 +93,9 @@ export const youngSays = (a: AreaReading, y: YoungReading): Line =>
 export const YARD_SAYS = (b: BroodReading): string => `${b.young.length} young, ${Math.round(b.wanted)} guests${b.room <= 0 ? ', full' : ''}`
 
 export const SAY_BROOD = {
-  laid: (a: string, b: string, species: SpeciesId): string => `${a} and ${b} have laid. A ${animalName(species)}, if I keep it warm.`,
-  hatched: (name: string, species: SpeciesId, coat: string | undefined, from: readonly [string, string]): string => {
-    const p = seen(coat)
-    const from2 = p.body && p.back && p.body !== p.back ? `${cap(p.body)} like ${from[0]}, with ${from[1]}'s ${p.back} down its back.` : p.back && !p.body ? `It has ${from[1]}'s ${p.back} down its back.` : p.body && !p.back ? `${cap(p.body)} like ${from[0]}.` : p.body ? `${cap(p.body)}, like them both.` : `${from[0]} and ${from[1]} can be proud.`
-    return `${name} has hatched! ${from2}`
-  },
+  about: `Two of a kind that see each other lay here, ${NURSERY.nests} pairs at a time. The lamp keeps the eggs warm, and the yard holds ${NURSERY.room} young ones.`,
   gold: (name: string): string => `Gold is the ground ${name} can see. Stand it there and the two will lay.`,
   red: (name: string): string => `Red is the ground ${name} can see. My houses, a wood or anything you build throws a shadow in it.`,
-  paint: 'Paint two parents two colours, and their young wear both.',
   grown: (name: string): string => `${name} is grown. Stand it in a pen, here or in another area, or let a buyer have it.`,
   full: 'The yard is full. The next egg waits until somebody leaves.',
   crate: (name: string): string => `${name} is in its crate. Stand it here, or in any other area: it goes by road.`,

@@ -154,7 +154,7 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
     k.save()
     k.setTransform(ratio, 0, 0, ratio, 0, 0)
     for (const p of park.pens) {
-      const s = sideOf(p.species) * CELL_WORLD_METRES
+      const s = sideOf(p) * CELL_WORLD_METRES
       const m = onScreen(lens, { x: xOf(p.corner) * CELL_WORLD_METRES + s / 2, y: yOf(p.corner) * CELL_WORLD_METRES + s / 2 })
       if (!out.has(p.id)) {
         k.imageSmoothingQuality = 'high'

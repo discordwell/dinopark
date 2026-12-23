@@ -32,7 +32,7 @@ export function rectCells(a: number, b: number): number[] {
 /** A cell a fence may take in: open ground, wood or water that nothing stands on or runs over, a cell clear of every pen, and off the loop. */
 export function rangeTakes(area: Area): (c: number) => boolean {
   const nearPens = new Set<number>()
-  for (const p of area.site.pens) for (const c of ringOf(p.corner, sideOf(p.species))) nearPens.add(c)
+  for (const p of area.site.pens) for (const c of ringOf(p.corner, sideOf(p))) nearPens.add(c)
   const { site } = area
   // The jeeps' gate is what a range is for; the riders' are not.
   const jeeps = new Set(HEART[area.id].jeepGate?.flatMap(([x, y]) => [cellOf(x, y), cellOf(x, y + 1)]) ?? [])

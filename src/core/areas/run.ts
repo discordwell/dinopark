@@ -109,7 +109,9 @@ export function tickIsle(r: IsleRun): void {
     take(r, wishesMet(r.isle))
   }
   if (BROODS.has(t)) {
-    take(r, broods(r.isle))
+    const b = broods(r.isle)
+    take(r, b)
+    if (b.paidM) moves(r, b.paidM)
     // An egg laid or a call heard can be what the head nurse asked for.
     take(r, wishesMet(r.isle))
   }

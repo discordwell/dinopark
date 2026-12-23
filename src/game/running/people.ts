@@ -201,7 +201,7 @@ export function createPeople(): People {
 function towards(park: FbPark, pen: number, from: { x: number; z: number }): { x: number; z: number } {
   const p = penById(park, pen)
   if (!p) return { x: 0, z: -1 }
-  const side = sideOf(p.species)
+  const side = sideOf(p)
   const dx = (xOf(p.corner) + side / 2) * M - from.x, dz = (yOf(p.corner) + side / 2) * M - from.z
   // Straight at the fence: the nearer of the two ways.
   return Math.abs(dx) > Math.abs(dz) ? { x: Math.sign(dx), z: 0 } : { x: 0, z: Math.sign(dz) }

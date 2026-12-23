@@ -302,7 +302,7 @@ describe('the letter that opens the towers', () => {
       // No palette tile is lit: the pen is the park's own.
       expect(f.palette.some((t) => t.hinted)).toBe(false)
       const pen = penById(park, f.needPen!)!
-      expect(f.towerMove.from).toEqual(squareCells(pen.corner, sideOf(pen.species)))
+      expect(f.towerMove.from).toEqual(squareCells(pen.corner, sideOf(pen)))
       expect(f.towerMove.seen.length).toBeGreaterThan(0)
       // Round twenty-four: the turn's picture runs round the pen's own fence from its gate to the gate the turn makes.
       expect(f.towerMove.gates.from).toBe(penEnds(pen).front)
@@ -496,7 +496,7 @@ describe('a shut park, at the place', () => {
     const shut = shutOf(park)!
     expect(shut.section).toBe('s7')
     expect([...shut.cells].sort()).toEqual([...uncoveredPath(park)].sort())
-    const gap = (p: (typeof park.pens)[number]) => Math.min(...(squareCells(p.corner, sideOf(p.species)) ?? []).flatMap((c) => shut.cells.map((d) => Math.hypot(xOf(c) - xOf(d), yOf(c) - yOf(d)))))
+    const gap = (p: (typeof park.pens)[number]) => Math.min(...(squareCells(p.corner, sideOf(p)) ?? []).flatMap((c) => shut.cells.map((d) => Math.hypot(xOf(c) - xOf(d), yOf(c) - yOf(d)))))
     const nearest = park.pens.reduce((a, b) => (gap(b) < gap(a) ? b : a))
     expect(gap(park.pens.find((p) => p.id === shut.pen)!)).toBe(gap(nearest))
     expect(SHUT_LINE.s7(nearest.name, { short: 0, shelter: true, armouryM: null })).toContain(nearest.name)

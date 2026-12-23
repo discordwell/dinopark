@@ -124,25 +124,27 @@ export const bornCoat = (g: Genes | undefined): string | undefined => coatOf({ b
 
 /** How many traits a bought animal differs in, by the draw: none, one, two or three, one copy each. */
 const BOUGHT = [0.12, 0.45, 0.33, 0.1] as const
-/** How often each is the one, against the others. No bought animal has a colour or a glow that is not its kind's. */
-const OFTEN: Readonly<Record<Trait, number>> = { size: 3, coat: 0, marking: 4, crown: 3, voice: 2, temper: 2, build: 2, brood: 1, glow: 0 }
+/** How often each is the one, against the others. */
+const OFTEN: Readonly<Record<Trait, number>> = { size: 3, coat: 2, marking: 4, crown: 3, voice: 2, temper: 2, build: 2, brood: 1, glow: 0 }
 
 /**
  * What an animal nobody bred was born with, from the seed and its key (its pen's id in the zoo): one or two traits, a
- * little of each. Animals bought in the zoo differ by it from the first day, and nobody says a word of it.
+ * little of each. Animals bought in the zoo differ by it from the first day, and nobody says a word of it; a colour, which
+ * the zoo would have to show, only one bought on the island has (`colours`), and only down its back.
  */
-export function bornWith(seed: number, key: number | string, species: SpeciesId): Genes {
+export function bornWith(seed: number, key: number | string, species: SpeciesId, colours = false): Genes {
   const rng = createRng(seed).fork(`born:${species}:${key}`)
   let roll = rng.next(), n = 0
   while (n < BOUGHT.length - 1 && roll >= BOUGHT[n]!) roll -= BOUGHT[n++]!
-  const left = TRAITS.filter((t) => OFTEN[t] > 0)
+  const left = TRAITS.filter((t) => OFTEN[t] > 0 && (colours || t !== 'coat'))
   const out: { [T in Trait]?: Pair } = {}
   for (; n > 0; n--) {
     let at = rng.next() * left.reduce((m, t) => m + OFTEN[t], 0), i = 0
     while (i < left.length - 1 && at >= OFTEN[left[i]!]) at -= OFTEN[left[i++]!]
     const [t] = left.splice(i, 1) as [Trait]
     const of = ofItsKind(species, t)
-    out[t] = [of[rng.int(of.length)]!, null]
+    const copy = of[rng.int(of.length)]!
+    out[t] = t === 'coat' ? [null, copy] : [copy, null]
   }
   return out as Genes
 }
@@ -220,6 +222,9 @@ export const TRAIT_DOES = {
   /** Of a day's guests: many more at dusk, some fewer before noon. */
   glow: { guests: 0.1 },
 } as const
+/** Squares a pen's side is less for an animal small all over; no pen is under three. */
+export const penLess = (g: Genes | undefined): 0 | 1 => (g?.size && along(g, 'size') === -2 ? 1 : 0)
+
 /** An animal's figures against the usual one of its kind: 1 is the same. */
 export interface Stats {
   readonly guests: number
@@ -251,7 +256,7 @@ export function statsOf(species: SpeciesId, g: Genes | undefined, hunts: boolean
     food: 1 + S.food * half(size) + B.food * half(build) + (TRAIT_DOES.brood.food * throat) / 2,
     out: Math.max(0.2, 1 + S.out * half(size) + TRAIT_DOES.crown.out * crown + T.out * half(temper)),
     sells: 1 + B.sells * half(build),
-    pen: size === -2 ? 1 : 0,
+    pen: penLess(g),
     eggs: CLUTCH.eggs + (throat > 0 ? 1 : 0), keep: throat > 1 ? 2 : CLUTCH.keep,
   }
 }

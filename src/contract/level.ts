@@ -9,6 +9,7 @@
  * metres for walking: colliders and a nav grid spec, built at `cellWorldMetres` per cell.
  */
 import type { Collider } from '../core/geom/shapes.ts'
+import type { Genes } from '../core/data/genes.ts'
 import type { Bounds, Vec2 } from '../core/geom/vec2.ts'
 import type { MemberId, PackId, PenId, RelayId, RiskActIndex, SiteCell, ViewId } from './ids.ts'
 import type { PackSpecies, SpeciesId } from './park.ts'
@@ -66,6 +67,8 @@ export interface LevelAnimal {
   readonly cells: readonly SiteCell[]
   /** R150: the coat its pen's animal was painted by day (PenState.coat); absent: as it came. */
   readonly coat?: string
+  /** What its pen's animal was born with (PenState.genes); absent: a plain one. */
+  readonly genes?: Genes
   /**
    * Round twenty (07 rule 17, build step 4): on an island's night, the pen's state as its rules read it
    * (ParkState.penNights): `held` (state 'held'), `out` (state 'loose': its animal ranges), `den` (state 'loose': its
