@@ -24,7 +24,7 @@ import { distance, forward, sub, add, type Vec2 } from '../geom/vec2.ts'
 import { cellCentreWorld, cellOfWorld } from '../ids.ts'
 import { drawnBearings } from '../breach/mapNight.ts'
 import { wrapAngle } from '../breach/player.ts'
-import { offLine } from '../journey/roadLies.ts'
+import { offLine } from '../journey/roadLine.ts'
 import type { RoadLevel } from '../../contract/journey.ts'
 import { costTo, inSight } from './feet.ts'
 

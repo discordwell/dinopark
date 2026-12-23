@@ -15,7 +15,7 @@ import { distance, type Vec2 } from '../geom/vec2.ts'
 import { groundAt } from '../ground/world.ts'
 import { lampsOf, onJeep, seatedShare, wantOf } from '../journey/jeep.ts'
 import { entity, v3 } from './parkPlan.ts'
-import { pointAlong } from '../journey/roadLies.ts'
+import { pointAlong } from '../journey/roadLine.ts'
 
 const facingOf = (yaw: number): number => exact.atan2(-exact.sin(yaw), -exact.cos(yaw))
 /** Farther than this none of it is in the frame but its lamps. */

@@ -12,7 +12,8 @@ import { add, distance, scale, type Vec2 } from '../geom/vec2.ts'
 import * as exact from '../geom/exactMath.ts'
 import { standOf } from '../land/place/dress.ts'
 import { createRng } from '../rng.ts'
-import { evenly, metresOf, offLine, pointAlong, ROAD_GROUND, type Lies } from './roadLies.ts'
+import { ROAD_GROUND, type Lies } from './roadLies.ts'
+import { evenly, metresOf, offLine, pointAlong } from './roadLine.ts'
 
 const L = ROAD_LIES
 

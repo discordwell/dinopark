@@ -24,7 +24,7 @@ import type { HeartId } from '../data/areas.ts'
 import { gone, roadFrom, startJourney } from './areas.ts'
 import { worsened } from './worse.ts'
 import { roadNight } from './road.ts'
-import { offLine } from './roadLies.ts'
+import { offLine } from './roadLine.ts'
 
 /** The night across the island at its cut: the first of its areas, one hall in it. Null where the island has no such area. */
 export function cutJourney(isle: Isle): { readonly act: BreachAct; readonly built: NonNullable<ReturnType<typeof cutArea>>['park'] } | null {

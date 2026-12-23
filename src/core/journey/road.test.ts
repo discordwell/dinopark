@@ -13,7 +13,7 @@ import { onwardTo } from '../ground/ways.ts'
 import { oneNight } from '../testing/oneNight.ts'
 import { onJeep } from './jeep.ts'
 import { roadNight } from './road.ts'
-import { metresOf, offLine, pointAlong } from './roadLies.ts'
+import { metresOf, offLine, pointAlong } from './roadLine.ts'
 
 const TO: readonly (readonly Goal[])[] = [['stables', 'aviary', 'hatchery'], ['safari', 'hatchery'], ['town']]
 const specOf = (seed: number): RoadSpec => ({ seed, from: seed % 2 === 0 ? 'landing' : 'aviary', to: TO[seed % TO.length]!.filter((g) => g !== (seed % 2 === 0 ? 'landing' : 'aviary')), late: seed % 4, bad: [1, 2, 3], hunters: ['velociraptor'], wild: 'triceratops', strays: [] })

@@ -18,7 +18,7 @@ import { openNear } from '../ground/ways.ts'
 import { add, distance, scale, type Vec2 } from '../geom/vec2.ts'
 import * as exact from '../geom/exactMath.ts'
 import type { Motor } from './jeepCalls.ts'
-import { metresOf, offLine, pointAlong, yawAlong } from './roadLies.ts'
+import { metresOf, offLine, pointAlong, yawAlong } from './roadLine.ts'
 import { inLampsOf } from './roadJeeps.ts'
 
 export const startJeeps = (road: Pick<RoadLevel, 'jeeps'>): readonly JeepNight[] => road.jeeps.map((j) => ({ at: j.at, yaw: j.yaw, runs: false, turned: 0, struck: 0 }))

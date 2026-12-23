@@ -10,7 +10,8 @@ import { JEEP, ROAD_JEEPS as J, ROAD_LIES } from '../data/journey.ts'
 import { add, distance, scale, type Vec2 } from '../geom/vec2.ts'
 import * as exact from '../geom/exactMath.ts'
 import { createRng } from '../rng.ts'
-import { metresOf, offLine, pointAlong, yawAlong, type Lies } from './roadLies.ts'
+import type { Lies } from './roadLies.ts'
+import { metresOf, offLine, pointAlong, yawAlong } from './roadLine.ts'
 
 export interface JeepsLaid {
   readonly jeeps: readonly RoadJeep[]
