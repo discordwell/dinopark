@@ -14,6 +14,12 @@ interface Shadows {
   shade(root: T.Object3D, width: number, length: number): void
 }
 
+/** Whether the lid over your eyes (`lid`, RoomView.lid) covers the picture at `x`, `y` from its middle, in heights of it: the steel the grade below lays there. */
+export function underLid(lid: number, x: number, y: number): boolean {
+  const bow = 0.16 * x * x
+  return lid > 0 && Math.max(y - (0.5 - 0.36 * lid - bow), -0.5 + 0.31 * lid - bow * 0.7 - y) > 0
+}
+
 export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 'light' | 'grade' | 'frame' | 'dispose'> {
   const { lightUniforms: u } = lookStock('breach')
   // The print stock is shared across visits, including nights without this look.
