@@ -139,7 +139,7 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
     const { met, want } = bred()
     if (page.kind === 'lamp') {
       const { clutch } = page, c = areaOf(isle(), page.area)?.brood?.clutches.find((x) => x.key === clutch)
-      return c ? ['breed lampcard', lampHtml(c, met, want, picture)] : null
+      return c ? ['breed lampcard', lampHtml(c, met, want, on.portraits.curled)] : null
     }
     if (page.kind === 'want') {
       if (!draft) return null

@@ -4,7 +4,8 @@
  */
 import * as T from 'three'
 import type { SpeciesId } from '../../../../../contract/park.ts'
-import { arc, brick, cream, gold, ink, paper, red, tile, type Cut, type V } from '../../ink.ts'
+import type { Look as Traits } from '../../../../../core/data/genes.ts'
+import { arc, cream, gold, paper, red, tile, type Cut, type V } from '../../ink.ts'
 import type { Copies, CrownHand } from './seam.ts'
 
 const sides = [-1, 1] as const
@@ -144,7 +145,8 @@ function leaf(m: Cut, [x, y, z]: V, h: number, lean: number, k: Skull, wide: num
 }
 
 /** The line of a back: where along each piece, and how high its top is there. */
-const BACKS: Record<SpeciesId, { readonly trunk: readonly (readonly [number, number])[]; readonly tail: readonly (readonly [number, number])[]; readonly size: number; readonly wide: number; readonly pairs?: boolean }> = {
+interface Back { readonly trunk: readonly (readonly [number, number])[]; readonly tail: readonly (readonly [number, number])[]; readonly size: number; readonly wide: number }
+const BACKS: Record<SpeciesId, Back> = {
   gallimimus: { trunk: [[0.62, 0.4], [0.32, 0.45], [0, 0.46], [-0.32, 0.41], [-0.62, 0.3]], tail: [[-0.3, 0.2], [-0.64, 0.14], [-1.0, 0.12]], size: 0.3, wide: 0.8 },
   stegosaurus: { trunk: [], tail: [], size: 0, wide: 1 },
   triceratops: { trunk: [[1.0, 0.94], [0.5, 1.05], [-0.02, 1.12], [-0.56, 1.14], [-1.1, 1.02], [-1.6, 0.76]], tail: [[-0.3, 0.42], [-0.84, 0.16], [-1.36, -0.16]], size: 0.72, wide: 0.86 },
@@ -154,8 +156,8 @@ const BACKS: Record<SpeciesId, { readonly trunk: readonly (readonly [number, num
   tyrannosaurus: { trunk: [[1.9, 4.65], [1.4, 4.52], [0.85, 4.6], [0.25, 4.66], [-0.35, 4.62], [-0.95, 4.48], [-1.5, 4.24]], tail: [[-0.25, 0.7], [-0.85, 0.52], [-1.45, 0.34], [-2.05, 0.16]], size: 0.86, wide: 0.76 },
 }
 
-function plates(trunk: Cut, tail: Cut, kind: SpeciesId, n: Copies): void {
-  const { trunk: on, tail: behind, size, wide } = BACKS[kind], k = SKULLS[kind], h = size * (n === 2 ? 1.42 : 0.72)
+function plates(trunk: Cut, tail: Cut, { trunk: on, tail: behind, size, wide }: Back, k: Skull, n: Copies): void {
+  const h = size * (n === 2 ? 1.42 : 0.72)
   const all = on.length + behind.length
   const grown = (i: number): number => h * (0.42 + 0.58 * Math.sin((Math.PI * (i + 1.1)) / (all + 1.2)))
   trunk.surface = tail.surface = tile.hide
@@ -177,8 +179,7 @@ const NECKS: Record<SpeciesId, Throat> = {
 }
 
 /** Rows of long feathers that stand off the neck and lie back over the shoulders, longest at the nape. */
-function ruff(m: Cut, kind: SpeciesId, n: Copies): void {
-  const { rings, back, up, long } = NECKS[kind], k = SKULLS[kind]
+function ruff(m: Cut, { rings, back, up, long }: Throat, k: Skull, n: Copies): void {
   const b = new T.Vector3(...back).normalize(), u = new T.Vector3(...up).normalize(), x = new T.Vector3(1, 0, 0)
   const rows = n === 2 ? rings : rings.slice(0, 2)
   m.surface = tile.hide
@@ -210,8 +211,22 @@ export const hand: CrownHand = {
     else if (what === 'horns') horns(m, k, n)
     else frill(m, k, n)
   },
-  plates,
-  ruff,
+  plates: (trunk, tail, kind, n) => plates(trunk, tail, BACKS[kind], SKULLS[kind], n),
+  ruff: (m, kind, n) => ruff(m, NECKS[kind], SKULLS[kind], n),
 }
-void ink
-void brick
+
+/**
+ * A young one's (areas/hatchery.ts): the same crowns, small, on the one small body all kinds have in the nursery. What its
+ * kind has by nature it has already; bred for more of it, the young one shows that too.
+ */
+export function little(t: Traits | undefined, kind: SpeciesId, on: { readonly head: Cut; readonly trunk: Cut; readonly tail: Cut }, poll: number, reach: number, bare: boolean): void {
+  const k: Skull = { ...SKULLS[kind], w: 0.15, top: 0.18, brow: 0.08, nape: -0.09, back: 0.1, great: 1 }
+  for (const { what, n } of t?.crowns ?? []) {
+    if (what === 'crest') crest(on.head, { ...k, great: 0.6 }, n)
+    else if (what === 'horns') horns(on.head, { ...k, great: 0.5 }, n)
+    else if (what === 'frill') frill(on.head, { ...k, great: 0.68 }, n)
+    else if (what === 'plates') plates(on.trunk, on.tail, { trunk: [[0.1, 0.18], [-0.02, 0.21], [-0.14, 0.22], [-0.25, 0.19]], tail: [[-0.1, 0.1], [-0.2, 0.09]], size: kind === 'stegosaurus' ? 0.24 : 0.17, wide: 0.8 }, k, n)
+    else if (bare) ruff(on.trunk, { rings: [{ at: [0, poll * 0.78, reach - 0.055], w: 0.1, h: 0.1 }, { at: [0, poll * 0.5, reach - 0.09], w: 0.12, h: 0.12 }, { at: [0, poll * 0.2, reach - 0.12], w: 0.14, h: 0.14 }], back: [0, -1, -0.35], up: [0, 0, -1], long: 0.17 }, k, n)
+    else ruff(on.trunk, { rings: [{ at: [0, 0.04, 0.17], w: 0.17, h: 0.17 }, { at: [0, 0.03, 0.12], w: 0.2, h: 0.2 }, { at: [0, 0.02, 0.06], w: 0.225, h: 0.225 }], back: [0, 0, -1], up: [0, 1, 0], long: 0.2 }, k, n)
+  }
+}

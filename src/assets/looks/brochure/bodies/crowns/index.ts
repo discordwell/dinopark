@@ -5,6 +5,7 @@ import { hand as b } from './b.ts'
 import { throat } from '../throat.ts'
 import { grow } from './seam.ts'
 
+export { little } from './b.ts'
 export { taller } from './seam.ts'
 /** While two hands draw them side by side: which one the page asks for (look-bodies.html?hand=a). */
 export const drawn = { by: 'b' as 'a' | 'b' }

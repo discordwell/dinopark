@@ -4,11 +4,13 @@
  *
  * `rows`: kinds, by commas. `of`: what each column has, by commas; a point joins traits and a name twice is two copies, as in
  * `plain,stripes,stripes.stripes,frill.frill.moss|rust`. `clip`, `t`, `turn` (degrees), `w`, `h`: the square; `zoom`: a glass on it;
+ * `young=1`: the nursery's young; `young=egg`: curled as in their shells.
  * `aim` and `up`: how far toward its nose and how high the square looks, in its own lengths and heights.
  */
 import * as T from 'three'
 import { getAsset } from '../../assets/registry.ts'
-import { lookStock, penDisplay, setCoat, shadowPass } from '../../assets/looks/brochure/index.ts'
+import { lookStock, penDisplay, pressOf, setCoat, shadowPass } from '../../assets/looks/brochure/index.ts'
+import { curl, hatchling } from '../../assets/looks/brochure/areas/hatchery.ts'
 import { drawn } from '../../assets/looks/brochure/bodies/crowns/index.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
@@ -67,12 +69,14 @@ rows.forEach((species, row) => columns.forEach((of, column) => {
   const span = Number(q.get('pen') ?? SPECIES[species].builder.side) * 24
   const pen = { x: -span / 2, z: -span / 2, span }
   const d = penDisplay(species, pen, { x: 0, z: 0, facing: turn }, half)
-  const asset: AssetInstance = getAsset(name, size, d.variant, 'builder', plain ? undefined : lookOf(species, genes))
+  const young = q.get('young')
+  const asset: AssetInstance = young ? hatchling(pressOf('builder', plain ? undefined : lookOf(species, genes)), species) : getAsset(name, size, d.variant, 'builder', plain ? undefined : lookOf(species, genes))
   setCoat(asset, coatText(genes))
-  const scale = d.scale * drawnScale(genes)
+  const scale = (young ? 15 : d.scale) * drawnScale(genes)
   asset.root.scale.setScalar(scale)
   asset.root.rotation.y = q.has('turn') ? turn : d.facing
   asset.setPose(asset.clips.includes(clip) ? clip : 'idle', t)
+  if (young === 'egg') curl(asset)
   const scene = new T.Scene()
   scene.add(asset.root)
   const shade = shadowPass([asset.root])

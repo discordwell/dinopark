@@ -3,7 +3,8 @@
  * wears, drawn once from its side on a clear ground and kept. A few are drawn in a frame at most; until then a page has none.
  */
 import { Box3, HemisphereLight, OrthographicCamera, Scene, Vector3, WebGLRenderTarget, type WebGLRenderer } from 'three'
-import { setCoat } from '../../assets/looks/brochure/index.ts'
+import { curl, hatchling } from '../../assets/looks/brochure/areas/hatchery.ts'
+import { pressOf, setCoat } from '../../assets/looks/brochure/index.ts'
 import { getAsset } from '../../assets/registry.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { SpeciesId } from '../../contract/park.ts'
@@ -21,6 +22,8 @@ export interface Portraits {
   frame(): void
   /** The picture's address, or null until it is drawn. `coat`: what it wears, else what it was born with. */
   of(species: SpeciesId, genes: Genes, coat?: string | null): string | null
+  /** The one in an egg, as the lamp shows it through the shell: the young one it will be, curled. */
+  curled(species: SpeciesId, genes: Genes): string | null
   dispose(): void
 }
 
@@ -28,14 +31,15 @@ export function createPortraits(renderer: WebGLRenderer): Portraits {
   const scene = new Scene(), lens = new OrthographicCamera(), kept = new Map<string, string>()
   scene.add(new HemisphereLight('#ffffff', '#c4d6e3', Math.PI))
   let left = A_FRAME
-  const draw = (species: SpeciesId, genes: Genes, coat: string | null): string => {
-    const spec = assetSpec(SPECIES[species].asset), body = getAsset(SPECIES[species].asset, spec.size, 0, 'builder', lookOf(species, genes))
+  const draw = (species: SpeciesId, genes: Genes, coat: string | null, inShell = false): string => {
+    const spec = assetSpec(SPECIES[species].asset), look = lookOf(species, genes)
+    const body = inShell ? curl(hatchling(pressOf('builder', look), species)) : getAsset(SPECIES[species].asset, spec.size, 0, 'builder', look)
     setCoat(body, coat)
-    body.setPose('idle', 0.4)
+    if (!inShell) body.setPose('idle', 0.4)
     body.root.scale.setScalar(drawnScale(genes))
     scene.add(body.root)
     // One frame for all sizes of a kind, so that a big one is seen to be big.
-    const [wide, high, long] = spec.size, most = 1 + 2 * SIZE_DRAWN
+    const [wide, high, long] = inShell ? [0.5, 0.82, 0.5] : spec.size, most = 1 + 2 * SIZE_DRAWN
     const box = new Box3(new Vector3(-wide / 2, 0, -long / 2), new Vector3(wide / 2, high, long / 2)), mid = box.getCenter(new Vector3())
     lens.position.copy(mid).addScaledVector(FROM, 200)
     lens.lookAt(mid)
@@ -76,6 +80,14 @@ export function createPortraits(renderer: WebGLRenderer): Portraits {
       if (had || left <= 0) return had ?? null
       left--
       const url = draw(species, genes, coat)
+      kept.set(key, url)
+      return url
+    },
+    curled(species, genes) {
+      const key = `egg|${species}|${bornCoat(genes) ?? ''}|${lookKey(genes)}`, had = kept.get(key)
+      if (had || left <= 0) return had ?? null
+      left--
+      const url = draw(species, genes, bornCoat(genes) ?? null, true)
       kept.set(key, url)
       return url
     },
