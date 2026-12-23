@@ -27,7 +27,7 @@ import { BACK_HOME, BILL_NEXT, CLOSING_LINE, FIRST_STAR_IS, IS_OUT, LANES_PAID, 
 import { bestTurn, litFor } from '../../core/view/bestTurn.ts'
 import { goodSpot } from '../../core/view/goodSpot.ts'
 import { towerNeed, towerNote } from '../../core/view/towerSays.ts'
-import { NOTHING_SPOKEN, spokenNext } from '../../core/view/voice.ts'
+import { NOTHING_SPOKEN, reasonOf, spokenNext } from '../../core/view/voice.ts'
 import { FB_IDLE, fbFrame, heldAction, heldCorner, penClickedThrough, saleSign, screenAdvice, sectionsOpening, shutOf, towerCard, towerTurn, type FbFrame, type Held } from '../../core/view/fbView.ts'
 import { reading } from '../../core/frontback/hand.ts'
 import { LETTER, MENDED_NOW, STAR_EARNED, animalName, nearMissNeeds } from '../../core/view/fbWords.ts'
@@ -830,7 +830,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       }),
       ...(kind ? { suggested: gold?.fed ? squareCells(gold.corner, sideOf(kind)) ?? [] : [] } : {}),
       line: unfed ? YARD_FIRST(animalName(kind!).toLowerCase(), FB_SPECIES[kind!].reach) : walk < 0.9 ? LONG_WALK(1 - walk, run.park.round >= LINE.round)
-        : closingShown && run.stage === 'closing' && (need.kind === 'open' || need.kind === 'land' || need.kind === 'save') ? packSays(run) : needSays(),
+        // In the closing year nobody asks for more guests: only what is wrong with a pen comes before the packing.
+        : closingShown && run.stage === 'closing' && (need.kind === 'open' || reasonOf(need) !== null) ? packSays(run) : needSays(),
     }
     const ghost = free && held && frame.hand && hover !== null ? { hand: handKey(held, turn), corner: frame.hand.corner, cell: hover } : null
     const t = ofDay(run.tick)
