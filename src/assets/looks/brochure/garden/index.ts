@@ -19,10 +19,12 @@ import type { LitDef } from '../lights.ts'
 import { readName, wreathName } from '../signs.ts'
 import { cast } from './bake.ts'
 import { garden } from './hand.ts'
-import { GARDEN_INKS, type Joins } from './seam.ts'
+import { GARDEN_INKS, lampLight, type Joins } from './seam.ts'
 import { heap, hedgeTorn, wallTorn } from './torn.ts'
 
 export { GARDEN_INKS } from './seam.ts'
+/** The light of one of the player's lamps on the ground at dusk, where its glass is coloured. */
+export const lampInk = (p: Pick<FbPiece, 'ink'>): { readonly ink?: string } => { const ink = lampLight(GARDEN_INKS[p.ink % 6]!); return ink ? { ink } : {} }
 
 const joinsIn = (mask: number): Joins => ({ north: (mask & JOIN.north) > 0, east: (mask & JOIN.east) > 0, south: (mask & JOIN.south) > 0, west: (mask & JOIN.west) > 0 })
 /** A variant is look * 96 + ink * 16 + joins. */

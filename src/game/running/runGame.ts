@@ -33,6 +33,7 @@ import { reading } from '../../core/frontback/hand.ts'
 import { LETTER, MENDED_NOW, STAR_EARNED, animalName, nearMissNeeds } from '../../core/view/fbWords.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import type { Stage } from '../../gfx/stage.ts'
+import { lampInk } from '../../assets/looks/brochure/garden/index.ts'
 import { cellCentre } from '../builder/fbScene.ts'
 import { mountFbScreen, shutLine, type FbPhase } from '../builder/fbScreen.ts'
 import { landingOf } from '../../core/frontback/move.ts'
@@ -744,7 +745,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       for (const b of park.buildings) lights.push({ x: (xOf(b.corner) + 1) * M, z: (yOf(b.corner) + 1) * M, r: b.kind === 'visitorCenter' ? 44 : 32 })
       for (const p of park.pens) lights.push({ ...cellCentre(Math.max(0, penEnds(p).front)), r: 20 })
       // The player's own lamps, twice each: they are the brightest thing on the walk.
-      for (const p of park.decor ?? []) if (p.kind === 'lamp') lights.push({ ...middleOf(p), r: 19 }, { ...middleOf(p), r: 8 })
+      for (const p of park.decor ?? []) if (p.kind === 'lamp') lights.push({ ...middleOf(p), r: 19, ...lampInk(p) }, { ...middleOf(p), r: 8, ...lampInk(p) })
       lightsKept.set(park, (out = lights))
     }
     return out

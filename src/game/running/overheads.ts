@@ -27,7 +27,7 @@ const CSS = `
 .run-hand div{display:flex;align-items:center;gap:6px;white-space:nowrap}
 .run-hand .bad{color:#c0341f}
 .run-hand svg{width:19px;height:19px;flex:none}
-.run-tip{position:absolute;left:0;top:0;z-index:5;max-width:250px;background:#123849;color:#fff8e0;border-radius:9px;padding:6px 10px;font:600 13px/1.3 system-ui,sans-serif;box-shadow:2px 3px 0 #03263355;pointer-events:none}
+.run-tip{position:absolute;left:0;top:0;z-index:7;max-width:250px;background:#123849;color:#fff8e0;border-radius:9px;padding:6px 10px;font:600 13px/1.3 system-ui,sans-serif;box-shadow:2px 3px 0 #03263355;pointer-events:none}
 .run-tip[hidden]{display:none}
 /* A guest's camera: small, white and over their heads. Large and edged with gold it was taken for something in the grass to be clicked (zoo-2, five times). */
 .run-flash{position:absolute;left:0;top:0;width:16px;height:16px;margin:-22px -8px 0;animation:run-flash .26s ease-out both}

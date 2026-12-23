@@ -8,19 +8,18 @@ import { ISLE_ESCAPE, areaSpec, type HeartId } from '../data/areas.ts'
 import { RUN_CLOCK, RUN_ESCAPE } from '../data/running.ts'
 import { ORDER, caseOf, nextCase, type Weigh } from '../control/cases.ts'
 import type { EscapeResult } from '../control/result.ts'
-import type { Case, CaseKind } from '../control/state.ts'
-import { bornCoat, bornWith, copiesOf, penLess, withCopies } from '../data/genes.ts'
+import type { Case, CaseKind, Fate } from '../control/state.ts'
 import { buildingsOf, penById, type FbPark, type FbPen } from '../frontback/park.ts'
 import { createRng } from '../rng.ts'
 import { ofDay, tickAt } from '../running/clock.ts'
 import { breakOut, endEscape, likelies, type Likely } from '../running/escapes.ts'
-import { enrolled } from './bred.ts'
+import { leftEmpty } from './empty.ts'
+import { gotAway } from './lost.ts'
 import { fieldOf } from './night.ts'
-import { namesWorn, parted } from './names.ts'
+import { parted } from './names.ts'
 import { roadHops, underNet } from './reading.ts'
 import type { IsleRun } from './run.ts'
 import { moves, tell, walkOf } from './run.ts'
-import { freeName } from './site.ts'
 import { withArea, areaOf, type Area, type Isle } from './state.ts'
 
 /** What people say of the last escape, on the island as in the zoo: 1 when nobody speaks of it. */
@@ -110,29 +109,16 @@ export function escapeOver(r: IsleRun, result: EscapeResult): boolean {
   r.escape = null
   // The site's purse is the island's: the bill is all that was in it.
   moves(r, run.park.cashM)
-  // In a lost one's pen stands somebody else: with its own name, its own look, and no past here. The lost one's name rests a while (names.ts).
-  const lost = result.animals.filter((a) => a.fate === 'dead' || a.fate === 'gone').map((a) => a.pen)
-  const before = areaOf(r.isle, escape.area)!
-  r.isle = parted(r.isle, withArea(r.isle, { ...before, site: { ...run.park, cashM: 0, pens: run.park.pens.filter((p) => !lost.includes(p.id)) } }))
-  let { bred } = r.isle
-  const worn = namesWorn(r.isle)
-  const pens = run.park.pens.map((p): FbPen => {
-    if (!lost.includes(p.id)) return p
-    const old = before.site.pens.find((q) => q.id === p.id)!, name = freeName(worn, r.isle.seed + r.isle.outs * 11 + p.id), own = bornWith(r.isle.seed, `after:${r.tick}:${p.id}`, p.species, true)
-    // A pen built for one that is small all over holds no larger one.
-    const genes = penLess(old.genes) ? withCopies(own, 'size', copiesOf(old.genes!, 'size')) : own, coat = bornCoat(genes)
-    const k = enrolled(bred, { name, species: p.species, genes, of: null, born: r.isle.day + 1 })
-    worn.add(name)
-    bred = k.bred
-    return { ...p, name, genes, who: k.who, ...(coat ? { coat } : {}) }
-  })
-  const site = { ...run.park, cashM: 0, pens }
-  const brood = before.brood && { ...before.brood, courting: before.brood.courting.filter((c) => !lost.includes(c.a) && !lost.includes(c.b)) }
+  // A lost one's pen stands empty until the player has somebody move in, and one that got away is out on the island (R331).
+  const before = areaOf(r.isle, escape.area)!, pensOf = (fate: Fate): FbPen[] => result.animals.flatMap((a) => (a.fate === fate ? before.site.pens.filter((p) => p.id === a.pen) : []))
+  const gone = pensOf('gone'), left = [...gone, ...pensOf('dead')], ids = left.map((p) => p.id)
+  const brood = before.brood && { ...before.brood, courting: before.brood.courting.filter((c) => !ids.includes(c.a) && !ids.includes(c.b)) }
+  const area = left.reduce((a, p) => leftEmpty(a, p, r.isle.day), { ...before, site: { ...run.park, cashM: 0 }, ...(brood ? { brood } : {}) })
   r.isle = {
-    ...withArea(r.isle, { ...before, site, ...(brood ? { brood } : {}) }), bred, talk: run.talk, lastOver: r.tick,
+    ...parted(r.isle, gotAway(withArea(r.isle, area), before, gone)), talk: run.talk, lastOver: r.tick,
     shut: [...r.isle.shut.filter((s) => s.area !== escape.area), ...[...run.shut].map(([pen, until]) => ({ area: escape.area, pen, until }))],
   }
-  run.park = site
+  run.park = area.site
   tell(r, { kind: 'back', area: escape.area, result })
   return true
 }

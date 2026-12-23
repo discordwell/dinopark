@@ -144,11 +144,19 @@ export function stepSays(s: Step, species: SpeciesId, lab: boolean, short = fals
       if (s.besides && short && (s.besides.from === 'sale' || s.besides.from === 'kind')) return lacks(s.besides)
       const first = s.besides && !short ? `${lacks(s.besides)} Meanwhile, ` : ''
       const help = s.help && !short ? ` The laboratory can make that ${oneIn(s.help.oneIn)}.` : ''
+      // The chance of all of it at once gets smaller the more is asked for: beside it stands the egg that comes nearer (breeds-1, breeds-3: "one in 16", then "one in 60", after things had got better).
+      if (!s.first && s.nearer) return `${first}${pair}: ${oneIn(s.nearer.oneIn)} has ${s.nearer.has} of its ${s.nearer.of} marks, nearer than anybody here. All of it at once is ${oneIn(s.oneIn)}.${help}`
       if (!s.first) return `${first}${pair}: ${oneIn(s.oneIn)}.${help}`
       const that = thatSays(species, s.first), to = s.then?.with
       return `${first}${first ? 'first' : 'First'} ${s.then && !to ? `two like this: one that ${that}` : `one that ${that}`}. ${pair}, ${oneIn(s.oneIn)}.${help}${s.then && !short ? ` Then ${to ? to.name === s.a.name || to.name === s.b.name ? `back with ${to.name}` : `with ${to.name}` : 'those two together'}: ${oneIn(s.then.oneIn)}.` : ''}`
     }
   }
+}
+
+/** How long the whole of it will take as he is going (goal.ts daysLeft), and why it is longer than it was: who has gone since. */
+export const DAYS_LEFT = (days: number, was: { readonly days: number; readonly gone: string } | null): string => {
+  const n = days >= 60 ? 'two months or more' : days >= 28 ? 'a month or so' : `${days} days`
+  return `All of it: about ${n}, as we are going.${was ? ` It was ${was.days} with ${was.gone} here.` : ''}`
 }
 
 /** What a guest at the rail says of one of a breed. */
@@ -186,7 +194,7 @@ export const SAY_BREED = {
           : t === 'brood' ? 'One of these has a red throat coming. They lay four, and one that is red all through lets you keep two.'
             : c === 'stout' ? 'It takes two of us to turn this one. Stout ones eat for it, and every other park wants them.' : c === 'lean' ? 'This one weighs nothing at all. Lean ones eat little, and fetch little.' : 'Put out the lamp a moment. It shines by itself.',
   lamp: { title: (a: string, b: string): string => `${a} and ${b}'s`, keep: 'Keep this one', others: (paid: string, n: number): string => (n === 1 ? `The other goes to another park, for ${paid}.` : `The others go to other parks, ${paid} each.`), twice: 'Two of these may stay.', waits: 'Choose any time today, or I shall.' },
-  swap: (name: string): string => `It takes ${name}'s pen and ${name}'s mate. ${name} goes into a crate.`,
+  swap: (name: string): string => `It takes ${name}'s pen, with the fence round it, and ${name}'s mate. ${name} goes into a crate.`,
   nurse: (n: number, paid: string): string => `You were busy, so I chose. ${n === 1 ? 'The other went' : 'The others went'} to another park for ${paid}.`,
   nearest: (name: string, called: string, looks: string): string => `${name} is out. ${looks}: the nearest we have been to ${called}.`,
   got: (name: string, called: string): string => `Here it is. ${name} is the ${called} you drew. I have put it on the wall.`,
@@ -275,6 +283,8 @@ export const SAY_LAB = {
   far: 'The laboratory is in the hatchery, with a drawer for each of these.',
   /** The hatchery is ours, and an egg is on a lamp. */
   open: 'That long table in my hall is the laboratory. Six colours in jars, and more as ours show them. Take a jar and an egg, and it is written in before it hatches.',
+  /** Before it is paid for (breeds-2: "$10M for a shining belly: did it work?"). */
+  oneGlow: 'By itself that is only pale. Of two that have it, one egg in four shines at dusk.',
   noEggs: 'No egg is on a lamp. The next clutch can be written in.',
   write: (days: number): string => `It lies a day longer: ${days} in all.`,
   done: (days: number): string => `That is written in. ${days === 1 ? 'Tomorrow' : `In ${days} days`} we shall see it.`,

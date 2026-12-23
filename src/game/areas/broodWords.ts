@@ -78,6 +78,14 @@ export const screenedSays = (a: Area, s: ReturnType<typeof screened>): Line[] =>
   return [...s.hid.map((h) => good(`Hides ${name(h.pen)} from ${name(h.hunter)}`)), ...s.parted.map(([p, q]) => bad(`${name(p)} and ${name(q)} could not see each other`))]
 }
 
+/** Whether a hunter would still see them through what is laid and what is in hand; `of`: a pen, or null for the yard; `noRow`: nothing one could lay there would shut it out and leave every two of a kind in sight of each other. */
+export const gapSays = (a: Area, hunter: number, of: number | null, open: boolean, noRow: boolean): Line => {
+  const name = (id: number): string => a.site.pens.find((p) => p.id === id)?.name ?? 'the pack on the range', whom = of === null ? 'the yard' : name(of)
+  return !open ? good(`${name(hunter)} would not see ${whom}`) : noRow ? bad(`No row keeps ${name(hunter)} from ${whom}: move one of them`) : bad(`${name(hunter)} still sees ${whom}, along the red`)
+}
+
+export const ON_THE_VIOLET: Line = { good: null, text: 'On the violet spots it stops that' }
+
 /** A pair in the young's tab: how long until its egg, or what stops it. */
 export const pairSays = (a: AreaReading, p: PairReading): Line => {
   const hunted = p.pens.map((id) => a.brood!.parents.find((q) => q.pen === id)!).find((q) => q.hunter !== null)
@@ -101,7 +109,7 @@ export function parentSays(a: AreaReading, id: number): Line[] {
 
 export const youngSays = (a: AreaReading, y: YoungReading): Line =>
   y.hides !== null ? bad(`Hiding in the hut: ${whoIs(a, y.hides)} can see the yard`)
-    : y.grown ? dim('Grown. Guests look past it now') : good(`Grown ${when((1 - y.age) * HATCHERY.growDays)}`)
+    : y.grown ? dim('Grown: people came to see it small. It wants a pen, or a buyer') : good(`Grown ${when((1 - y.age) * HATCHERY.growDays)}`)
 
 export const YARD_SAYS = (b: BroodReading): string => `${b.young.length} young, ${Math.round(b.wanted)} guests${b.room <= 0 ? ', full' : ''}`
 

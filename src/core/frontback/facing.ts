@@ -12,6 +12,8 @@ export interface Way {
   readonly turn: Turn
   /** The pens the click leaves fed: its own, or those a yard feeds; for a resort what it looks out on. */
   readonly fed: number
+  /** On the island: pairs that lay more, or fewer, for it. */
+  readonly nests?: number
   /** Guests at its front see no lane, yard or station. */
   readonly clear: boolean
   /** What stands already and would lose its view or its riders by it. */
@@ -27,6 +29,7 @@ const ALIKE = { guests: 0.5, priceM: 0.05 } as const
 /** Whether `a` works better than `b`: less than nothing, more than nothing, or alike. */
 export function better(a: Way, b: Way): number {
   if (a.fed !== b.fed) return a.fed - b.fed
+  if ((a.nests ?? 0) !== (b.nests ?? 0)) return (a.nests ?? 0) - (b.nests ?? 0)
   if (a.clear !== b.clear) return a.clear ? 1 : -1
   if (a.spoils !== b.spoils) return b.spoils - a.spoils
   if (Math.abs(a.guests - b.guests) > ALIKE.guests) return a.guests - b.guests

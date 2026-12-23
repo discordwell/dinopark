@@ -166,6 +166,11 @@ export const CARD_WORDS = {
   towerDoes: (guests: number): string => (guests > 0 ? `${guests} more guests a day.` : 'No more guests for it.'),
   crate: 'Crate it up',
   crateDoes: 'To stand in another area.',
+  /** With an electric fence round it (breeds-2: $3M gone without a word). */
+  crateFenced: 'To another area, its fence with it.',
+  unfence: 'Take it down?',
+  /** Under the price of an animal whose fence was paid for. */
+  withFence: 'With its fence',
 } as const
 
 /**
@@ -271,9 +276,9 @@ const both = (names: readonly string[]): string => names.join(' and ')
 export const IS_OUT = (names: readonly string[]): string => `${both(names)} ${names.length > 1 ? 'are' : 'is'} out!`
 /**
  * The advisor as the chair turns back: what became of each animal, who was hurt and what it cost (three strangers looked
- * for a stun's price in the day's sum). `newcomer`: the name of the animal that has a lost one's pen now.
+ * for a stun's price in the day's sum). `newcomer`: the name of the animal that has a lost one's pen now; null on the island, where it stands empty (R331).
  */
-export const BACK_HOME = (r: EscapeResult, newcomer: (pen: number) => string): string => {
+export const BACK_HOME = (r: EscapeResult, newcomer: (pen: number) => string | null): string => {
   const of = (fates: readonly Fate[]): string[] => r.animals.filter((a) => fates.includes(a.fate)).map((a) => a.name)
   const are = (names: readonly string[]): string => (names.length > 1 ? 'are' : 'is')
   const home = of(['home', 'carried']), shot = of(['shot'])
@@ -281,7 +286,7 @@ export const BACK_HOME = (r: EscapeResult, newcomer: (pen: number) => string): s
   return [
     ...(home.length ? [`${both(home)} ${are(home)} home${hurt ? '.' : ', and nobody was hurt.'}`] : []),
     ...(shot.length ? [`${both(shot)} ${are(shot)} home, with a bullet in it.`] : []),
-    ...r.animals.filter((a) => a.fate === 'dead' || a.fate === 'gone').map((a) => `${a.name} ${a.fate === 'dead' ? 'is dead' : 'got away'}. ${newcomer(a.pen)} has the pen now.`),
+    ...r.animals.filter((a) => a.fate === 'dead' || a.fate === 'gone').map((a) => { const now = newcomer(a.pen); return `${a.name} ${a.fate === 'dead' ? 'is dead' : 'got away'}. ${now === null ? 'Its pen stands empty.' : `${now} has the pen now.`}` }),
     ...(r.hurt ? [`${count(r.hurt, 'guest was', 'guests were')} hurt.`] : []),
     ...(r.menHurt ? [`${count(r.menHurt, 'of ours was', 'of ours were')} hurt.`] : []),
     `That cost ${sum(r.billM)}.`,

@@ -5,7 +5,7 @@
 import { ARMS_DOES, ARMS_WORD, CREW_WORD, EVACUATE, GUARDS, LAB_CREW } from '../../core/view/controlWords.ts'
 import { CONTROL_TICKS, HELI, ticks } from '../../core/data/control.ts'
 import { billNow, type EscapeResult } from '../../core/control/result.ts'
-import { armed, loose, type Beast, type Escape, type Fate, type Unit } from '../../core/control/state.ts'
+import { about, armed, loose, type Beast, type Escape, type Fate, type Unit } from '../../core/control/state.ts'
 import { clipSeconds, framesOf, type FigureName, type Figures } from './figures.ts'
 import { LOOK, type Tint } from './look.ts'
 
@@ -150,7 +150,7 @@ export function createBar(e: Escape, figures: Figures, numbers: ReadonlyMap<numb
   }
   const arms = make('ctl-arms', `<span class="stun" title="${ARMS_DOES.stun}">${ICON.dart}${ARMS_WORD.stun}</span><span class="lethal" title="${ARMS_DOES.lethal}">${ICON.round}${ARMS_WORD.lethal}</span>`, 'button')
   arms.setAttribute('role', 'switch')
-  const evacuate = make('ctl-evac', `${ICON.door}${EVACUATE}`, 'button')
+  const evacuate = make('ctl-evac', `${ICON.door}${EVACUATE}<b></b>`, 'button'), left = evacuate.querySelector('b')!
   const out = make('ctl-out')
   bar.append(out, arms, evacuate)
   const beasts = e.beasts.map((b) => {
@@ -191,6 +191,9 @@ export function createBar(e: Escape, figures: Figures, numbers: ReadonlyMap<numb
       arms.children[1]!.classList.toggle('on', s.arms === 'lethal')
       arms.setAttribute('aria-checked', String(s.arms === 'lethal'))
       evacuate.classList.toggle('on', s.evacuated)
+      // How many are still to get out, down to none: pressed, it seemed to do nothing for a while (breeds-3).
+      const still = s.evacuated ? String(s.guests.filter(about).length) : ''
+      if (left.textContent !== still) left.textContent = still
       s.beasts.forEach((b, i) => {
         const now = stateOf(b)
         if (beasts[i]!.was === now) return
