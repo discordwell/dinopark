@@ -101,12 +101,12 @@ export function enter(run: Run, e: Entry): boolean {
   }
 }
 
-/** The run a log leaves: every tick run again, each entry at its own. */
-export function replay(log: RunLog, start: RunStart = { seed: log.seed, endsAt: log.endsAt }): Run {
+/** The run a log leaves: every tick run again, each entry at its own. `refused` hears of each the rules do not take: under those it was made by there is none. */
+export function replay(log: RunLog, start: RunStart = { seed: log.seed, endsAt: log.endsAt }, refused?: (e: Entry, run: Run) => void): Run {
   const run = startRun(start)
   for (const e of log.entries) {
     while (run.tick < e.tick && runs(run)) tickRun(run)
-    enter(run, e)
+    if (!enter(run, e)) refused?.(e, run)
   }
   while (run.tick < log.tick && runs(run)) tickRun(run)
   return run

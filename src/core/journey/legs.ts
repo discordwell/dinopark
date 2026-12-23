@@ -52,16 +52,20 @@ export function legAfter(isle: Pick<Isle, 'seed' | 'areas' | 'lost' | 'day'>, j:
   return { ...rest, seen: [...j.seen, area], leg: { kind: 'area', area } }
 }
 
-/** The leg `j.leg` laid fresh, nobody on it yet. `from`: the leg before, for the night's men and books. */
-export function layLeg(isle: Cuttable, j: Journey, from: Pick<BreachAct, 'version' | 'seed' | 'park' | 'risk'>): BreachAct {
+/** The leg `j.leg` laid fresh, nobody on it yet: from the island and the journey and nothing else, so that a night left on it is laid again the same. */
+export function layLeg(isle: Cuttable, j: Journey): BreachAct {
   const { leg } = j
-  if (leg.kind === 'road') return { ...roadNight(leg.road, from), journey: j }
+  // The men and the books are the night's: those of its first area's cut.
+  const first = cutArea(isle, j.areas[0]!)
+  if (first === null) throw new Error(`the night has no ${j.areas[0]}`)
+  if (leg.kind === 'road') return { ...roadNight(leg.road, first.act), journey: j }
+  const how = layingOf(isle, j)
+  if (how.chair === true) return { ...withOneNight({ ...first.act, level: awayFrom(first.act) }, { built: first.park, how }), journey: j }
   const cut = cutArea(isle, leg.area)
   if (cut === null) throw new Error(`the night has no ${leg.area}`)
-  // The men are the night's, not this area's cut's: nobody waits at its huts, and it takes nobody.
+  // Nobody waits at its huts, and it takes nobody.
   const { level } = cut.act
-  const act: BreachAct = { ...cut.act, seed: from.seed, level: { ...level, detail: { injured: [], culled: [], inRoom: null, scattered: [] }, stations: level.stations.map((s) => ({ ...s, waiting: [] })) } }
-  const how = layingOf(isle, j)
+  const act: BreachAct = { ...cut.act, seed: first.act.seed, level: { ...level, detail: { injured: [], culled: [], inRoom: null, scattered: [] }, stations: level.stations.map((s) => ({ ...s, waiting: [] })) } }
   return { ...withOneNight({ ...act, level: worsened(awayFrom(act), act.park, how.late) }, { built: cut.park, how }), journey: j }
 }
 
@@ -153,7 +157,7 @@ export function journeyToward(isle: Pick<Isle, 'seed' | 'areas' | 'lost' | 'day'
 
 /** The next leg, laid and stepped into: for the scripted players and whoever has the time. */
 export function nextLeg(isle: Isle, act: BreachAct): BreachAct {
-  return stepInto(act, layLeg(isle, legAfter(isle, remembering(act), act.journey!.through!.to), act))
+  return stepInto(act, layLeg(isle, legAfter(isle, remembering(act), act.journey!.through!.to)))
 }
 
 /** The night with its first `n` legs taken as walked, by the first arm of each road, armed as at the guard post: for the test page and the tools. */

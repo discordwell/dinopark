@@ -6,15 +6,15 @@
 import type { BreachAct } from '../../contract/game.ts'
 import { chairIn } from '../../core/areas/bigOne.ts'
 import { cutArea } from '../../core/areas/night.ts'
-import { replayIsle, type IsleEntry, type IsleLog, type IsleRun } from '../../core/areas/run.ts'
-import { decodeIsle, encodeIsle } from '../../core/areas/save.ts'
+import { enterIsle, type IsleRun } from '../../core/areas/run.ts'
+import { encodeIsle, openIsle, type IsleAsLeft } from '../../core/keep/isleKeep.ts'
 import type { Isle, ZooLeft } from '../../core/areas/state.ts'
 import type { FbPark } from '../../core/frontback/park.ts'
-import { encodeSave } from '../../core/save.ts'
+import { encodeNight, journeyIn } from '../../core/keep/nightKeep.ts'
 import { heartAssets } from '../../assets/looks/brochure/areas/nightHeart.ts'
 import { registerAssets } from '../../assets/registry.ts'
 import type { Stage } from '../../gfx/stage.ts'
-import { cutJourney, journeyOn, keptBy, layingOf, layNightLeft, layOneNight, legsOf, morningsOf, nightReportOf, playNight, whileItIsLaid } from '../app/nightPage.ts'
+import { cutJourney, journeyOn, keptBy, layLegLeft, layNextLeg, layNightLeft, layOneNight, legsOf, morningsOf, nightReportOf, playNight, whileItIsLaid } from '../app/nightPage.ts'
 import { openAreas, type AreasHooks } from './areasGame.ts'
 
 declare global {
@@ -34,72 +34,68 @@ export interface IsleDayStart {
   /** The zoo it is landed with, or the island it goes on from. */
   readonly zoo: ZooLeft
   readonly isle?: Isle | undefined
-  readonly log?: IsleLog | undefined
-  /** `encodeSave`'s text of the night it was left in the middle of; `log` is then the island at its cut. */
+  readonly left?: IsleAsLeft | undefined
+  /** `encodeNight`'s text of the night it was left in the middle of; `left` is then the island at its cut. */
   readonly night?: string | undefined
   readonly keep?: IsleKeeper | undefined
   /** The tower was spoken of in the zoo. */
   readonly towerTold?: boolean
 }
 
-/** An island as it was kept, or null where this build's rules are others. */
-export function isleLeft(text: string): IsleLog | null {
-  const opened = decodeIsle(text)
-  return opened.ok ? opened.log : null
-}
+export { openIsle }
 
 export function playIsleDay(stage: Stage, start: IsleDayStart): void {
   registerAssets(heartAssets)
   const { keep } = start
-  const textOf = (log: IsleLog): string => encodeIsle(log, Date.now())
+  const textOf = (isle: IsleAsLeft): string => encodeIsle(isle, Date.now())
   let game: AreasHooks | null = null
-  const play = (from: Pick<IsleDayStart, 'zoo' | 'isle' | 'log'>): void => {
-    game = openAreas(stage, { seed: start.seed, headless: start.headless, ...from, ...(keep ? { onLog: (log) => keep.island(textOf(log)) } : {}), towerTold: start.towerTold, onCut: toNight })
+  const play = (from: Pick<IsleDayStart, 'zoo' | 'isle' | 'left'>): void => {
+    game = openAreas(stage, { seed: start.seed, headless: start.headless, ...from, ...(keep ? { onKeep: (isle) => keep.island(textOf(isle)) } : {}), towerTold: start.towerTold, onCut: toNight })
     window.__areas = game
   }
-  const toNight = (r: IsleRun, log: IsleLog): void => {
+  const toNight = (r: IsleRun): void => {
     if (!start.headless) void Promise.resolve(stage.renderer.domElement.requestPointerLock()).catch(() => {})
     // R339: across the island, or the landing alone.
     const far = journeyOn() ? cutJourney(r.isle) : null
     const { act, park } = far === null ? cutArea(r.isle, chairIn(r.isle))! : { act: far.act, park: far.built }
     // The glass of the control screen is black by now.
-    const laid = layOneNight(act, park, far === null ? undefined : layingOf(r.isle, far.act.journey!))
-    whileItIsLaid(laid, (night) => playTheNight(log, night, () => park, !start.headless), true)
+    whileItIsLaid(far === null ? layOneNight(act, park) : layNextLeg(r.isle, far.act.journey!), (night) => playTheNight(r, night, park, !start.headless), true)
     game?.dispose()
     game = null
     window.__areas = undefined
   }
-  /** The night cut from the island as `log` leaves it, new or as it was left, on the area's `park`, and the morning after it. */
-  const playTheNight = (log: IsleLog, night: BreachAct, park: () => FbPark, byClick: boolean): void => {
-    const isle = textOf(log)
-    let after: IsleLog | null = null
+  /** The night cut from the island `r`, new or as it was left, on the area's `park`, and the morning after it. */
+  const playTheNight = (r: IsleRun, night: BreachAct, park: FbPark, byClick: boolean): void => {
+    const isle = textOf({ run: r })
+    let after: IsleAsLeft | null = null
     const app = playNight(stage, night, {
       headless: start.headless,
       byClick,
-      ...(night.journey === undefined ? {} : { legs: legsOf(replayIsle(log).isle) }),
-      saving: keep && keptBy((act) => keep.night(isle, encodeSave(act, Date.now())), keep.works),
+      ...(night.journey === undefined ? {} : { legs: legsOf(r.isle) }),
+      saving: keep && keptBy((act) => keep.night(isle, encodeNight(act, Date.now())), keep.works),
       morning: {
         ended(level, card, journey) {
-          const [first, ...others] = journey === undefined ? [] : morningsOf(replayIsle(log).isle, journey, card)
-          const over: IsleEntry = { tick: log.tick, kind: 'morning', ...(first === undefined ? { report: nightReportOf(park(), level, card) } : { report: first.report, others }) }
-          after = { ...log, entries: [...log.entries, over] }
+          // R339: of every area the night went through.
+          const [first, ...others] = journey === undefined ? [] : morningsOf(r.isle, journey, card)
+          const report = first?.report ?? nightReportOf(park, level, card)
+          enterIsle(r, { tick: r.tick, kind: 'morning', report, ...(others.length === 0 ? {} : { others }) })
+          after = { run: r, night: report }
           keep?.island(textOf(after))
           return []
         },
         go() {
           app.dispose()
           window.__dino = undefined
-          if (after) play({ zoo: start.zoo, log: after })
+          if (after) play({ zoo: start.zoo, left: after })
         },
       },
     })
   }
-  const { log, night } = start
-  if (!log || night === undefined) return play(start)
-  // One this build cannot open is lost with its rules: the evening it was cut from is played again, and cuts to a new one.
-  const parkOf = (): FbPark => {
-    const { isle } = replayIsle(log)
-    return cutArea(isle, chairIn(isle))!.park
-  }
-  whileItIsLaid(layNightLeft(night), (left) => (left ? playTheNight(log, left, parkOf, false) : play(start)), true)
+  const { left, night } = start
+  if (!left || night === undefined) return play(start)
+  // One this build can make nothing of is lost: the evening it was cut from is played again, and cuts to a new one.
+  const { isle } = left.run, { act, park } = cutArea(isle, chairIn(isle))!
+  // A night kept from before there was a journey (R339) is on the landing alone, and is played there to its end.
+  const journey = journeyIn(night, isle)
+  whileItIsLaid(journey === null ? layNightLeft(night, act, park) : layLegLeft(night, isle, journey), (laid) => (laid ? playTheNight(left.run, laid, park, false) : play(start)), true)
 }

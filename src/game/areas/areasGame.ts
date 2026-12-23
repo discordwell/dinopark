@@ -31,7 +31,8 @@ import { loudCells, readIsle, viewCells, type AreaReading } from '../../core/are
 import { coveredBy, fanOf, shadeOf } from '../../core/areas/net.ts'
 import { atJeepGate, jeepGateCells, rangeLand, rectCells, reshaped } from '../../core/areas/range.ts'
 import { readRide, rideAim, rideGates, rideOn } from '../../core/areas/ride.ts'
-import { billsNext, enterIsle, isleRuns, replayIsle, startIsle, tickIsle, walkOf, type IsleEntry, type IsleLog, type IsleRun } from '../../core/areas/run.ts'
+import { billsNext, enterIsle, isleRuns, startIsle, tickIsle, walkOf, type IsleEntry, type IsleRun } from '../../core/areas/run.ts'
+import type { IsleAsLeft } from '../../core/keep/isleKeep.ts'
 import { areaOf, areaPriceM, nextArea, type Area, type Happened, type Isle, type Lost, type ZooLeft } from '../../core/areas/state.ts'
 import { wishNow, type Wish } from '../../core/areas/wishes.ts'
 import { commander } from '../../core/control/commanders.ts'
@@ -94,18 +95,18 @@ export interface AreasStart {
   readonly zoo: ZooLeft
   /** An island to open on: one a scripted player built, or a save run on from its last dawn. Absent: the landing. */
   readonly isle?: Isle | undefined
-  readonly log?: IsleLog | undefined
+  /** An island as it was left, to go on from. */
+  readonly left?: IsleAsLeft | undefined
   /** The assistant has said his piece about towers in the zoo this island was landed from. */
   readonly towerTold?: boolean
   /** Hears what to keep: after each act, at each dawn, and as the page goes. */
-  readonly onLog?: (log: IsleLog) => void
+  readonly onKeep?: (isle: IsleAsLeft) => void
   /** The big one has come: the night is ahead on this island. */
-  readonly onCut?: (r: IsleRun, log: IsleLog) => void
+  readonly onCut?: (r: IsleRun) => void
 }
 export interface AreasHooks {
   isle(): Isle
   run(): IsleRun
-  log(): IsleLog
   view(): IslandView
   /** Checks only: an act as the player would make it, any entry of a log, the clock on with nothing drawn, the one that is out brought home by a scripted hand. */
   act(a: AreaAct): boolean
@@ -164,13 +165,13 @@ type Asked = { readonly kind: 'guest'; readonly id: number } | { readonly kind: 
 
 export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   const canvas = stage.renderer.domElement
-  const r: IsleRun = start.log ? replayIsle(start.log) : startIsle(start.isle ?? landIsle(start.seed, start.zoo))
-  let entries: IsleEntry[] = [...(start.log?.entries ?? [])]
-  const fresh_ = !start.log && !start.isle
+  const r: IsleRun = start.left?.run ?? startIsle(start.isle ?? landIsle(start.seed, start.zoo))
+  const fresh_ = !start.left && !start.isle
   /** The night just played, when this is the morning after it. */
-  const lastDone = start.log?.entries.at(-1), night = lastDone?.kind === 'morning' ? lastDone.report : null
-  const logOf = (): IsleLog => ({ began: r.began, entries, tick: r.tick, ...(r.escape && !r.cut ? (control ? { fight: control.fight() } : unfinished ? { fight: unfinished } : {}) : {}) })
-  const keep = (): void => start.onLog?.(logOf())
+  const night = start.left?.night ?? null
+  /** Until that morning's first tick. */
+  let morning = start.left?.night
+  const keep = (): void => start.onKeep?.({ run: r, fight: r.escape && !r.cut ? control?.fight() ?? unfinished : undefined, night: morning })
 
   const overlay = Object.assign(document.createElement('div'), { className: 'overlay' })
   document.body.append(overlay)
@@ -220,7 +221,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   /** The control screen, from the chair's turn to its turn back; seconds of play since the last escape was over. */
   let control: ControlView | null = null
   /** An escape a reload came in the middle of, until the chair has turned to it again. */
-  let unfinished = r.escape ? start.log?.fight : undefined
+  let unfinished = r.escape ? start.left?.fight : undefined
   let greeted = false
   let quiet = Math.max(0, r.tick - r.isle.lastOver) / RUN_CLOCK.ticksASecond
   let rain = 0, dryAt = -1
@@ -321,7 +322,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     switch (h.kind) {
       case 'dawn':
         sound('park.chime', 0.7)
-        entries = []
+        morning = undefined
         keep()
         break
       case 'dusk': if (h.day === 1) once('night', null, SAY.night); break
@@ -387,7 +388,6 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   // ---------------------------------------------------------------- the clock, the zoo's (R272)
   const enterNow = (e: IsleEntry): boolean => {
     if (!enterIsle(r, e)) return false
-    entries.push(e)
     keep()
     return true
   }
@@ -426,7 +426,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   const giveEscape = (): void => {
     if (control || over || isleRuns(r)) return
     // The big one comes the same way, and does not turn back.
-    const cut = r.cut ? (): void => { over = true; start.onCut?.(r, logOf()) } : undefined
+    const cut = r.cut ? (): void => { over = true; start.onCut?.(r) } : undefined
     if (cut && (!r.escape || start.headless)) return cut()
     if (!r.escape || start.headless) return
     control = openControl({ stage, overlay }, fieldOf(areaOf(r.isle, r.escape.area)!), r.escape.case, finish, { big: cut, left: unfinished, ordered: keep })
@@ -1581,11 +1581,10 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   return {
     isle: () => r.isle,
     run: () => r,
-    log: logOf,
     view: () => view,
     act: (a) => doAct(a),
     enterLog: (e) => enterNow({ ...e, tick: r.tick }),
-    skip(ticks) { for (let i = 0; i < ticks && isleRuns(r); i++) { tickIsle(r); if (ofDay(r.tick) === 0) entries = [] } },
+    skip(ticks) { for (let i = 0; i < ticks && isleRuns(r); i++) tickIsle(r) },
     answer() { if (r.escape && !control) finish(resultOf(playEscape(fieldOf(areaOf(r.isle, r.escape.area)!), r.escape.case, commander('good')))) },
     control: () => control,
     speed: setSpeed,

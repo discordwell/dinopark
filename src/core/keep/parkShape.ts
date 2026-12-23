@@ -1,0 +1,86 @@
+/** The shapes (shape.ts) of a park as it is kept: the zoo's, and each area's site on the island. How to change one: keep.ts. */
+import type { SpeciesId, Terrain } from '../../contract/park.ts'
+import { COASTER_LOOKS } from '../data/coaster.ts'
+import { ATTENTION, FB_BUILDING, FB_FENCE, FB_SPECIES, TAGS, type Tag } from '../data/frontBack.ts'
+import { COPIES, TRAITS, type Copy, type CopyOf, type Genes, type Pair, type Trait } from '../data/genes.ts'
+import { CABIN_KINDS, LINE_INKS, LINE_TUNES } from '../data/gondola.ts'
+import { SCENERY } from '../data/scenery.ts'
+import {
+  N, TURNS, type Attack, type Attention, type BestDay, type Chalk, type CoasterBack, type CoasterHead, type CoasterStation, type Drawing, type Fallen, type FbBuilding, type FbCoaster, type FbGround, type FbHerd, type FbLine,
+  type FbPark, type FbPen, type FbPiece, type FbPlot, type LineBack, type LinePost, type PastBreakout, type PenLook, type RoundRecord, type Sale, type Security, type TrackNode,
+} from '../frontback/park.ts'
+import { bool, cellsOf, digits, either, flag, list, maybe, namedCells, namesOf, notKept, num, oneOf, orNull, pair, priced, recordOf, str, thing, whole, type Maybe, type Shape } from './shape.ts'
+
+export const species: Shape<SpeciesId> = namesOf<SpeciesId>(FB_SPECIES)
+export const turn = oneOf(...TURNS)
+export const fence = namesOf(FB_FENCE)
+const ink = oneOf(...LINE_INKS)
+const tune = oneOf(...LINE_TUNES)
+
+const pairOf = <T extends Trait>(t: T): Maybe<Pair<CopyOf<T>>> => { const copy = orNull(oneOf<string>(...COPIES[t])); return maybe(pair(copy, copy)) as Maybe<Pair<CopyOf<T>>> }
+export const genes: Shape<Genes> = thing<Genes>({ size: pairOf('size'), coat: pairOf('coat'), marking: pairOf('marking'), crown: pairOf('crown'), voice: pairOf('voice'), temper: pairOf('temper'), build: pairOf('build'), brood: pairOf('brood'), glow: pairOf('glow') })
+export const trait = oneOf(...TRAITS)
+export const copy: Shape<Copy> = oneOf(...Object.values(COPIES).flat() as Copy[])
+
+export const penLook: Shape<PenLook> = thing<PenLook>({ fence: num, ground: num, plants: num, sign: num })
+export const attention: Shape<Attention> = thing<Attention>({ named: num, painted: num, moved: num, looked: num, tower: num } satisfies Record<keyof typeof ATTENTION, Shape<number>>)
+
+const pen = thing<FbPen>({
+  id: num, species, corner: num, turn, fence, name: str, named: flag, tower: maybe(oneOf(3, 5)), coat: maybe(str), genes: maybe(genes), who: maybe(num), breed: notKept, zoo: flag,
+  look: maybe(penLook), casts: maybe(list(num)),
+})
+const building = thing<FbBuilding>({ id: num, kind: namesOf(FB_BUILDING), corner: num, turn, armoury: bool, weapons: num })
+const piece = thing<FbPiece>({
+  id: num, kind: namesOf(SCENERY), spot: num, turn, look: num, ink: num, day: num,
+  of: maybe(thing<NonNullable<FbPiece['of']>>({ pen: num, species, name: str, coat: maybe(str), genes: maybe(genes) })), came: flag,
+})
+
+/** What a piece is given back for when it cannot stay: all of its price. */
+export const pieceM = (p: FbPiece): number => (p.came ? 0 : SCENERY[p.kind].priceM)
+
+const cells = list(num)
+const roundRecord = thing<RoundRecord>({ round: num, firstDeadline: bool, met: bool, bridged: bool, late: bool, day: num, guests: num })
+const plot = thing<FbPlot>({ id: num, part: num, corner: num, side: num, day: num })
+const herd = thing<FbHerd>({ id: num, day: num, cells, front: num, back: num })
+const ground = thing<FbGround>({ id: num, use: oneOf('safari', 'hunt'), species, head: num, name: str, cells, fence, front: num, back: num, empty: maybe(thing<NonNullable<FbGround['empty']>>({ pen, since: num })) })
+const bestDay = thing<BestDay>({ day: num, guests: num })
+const attack = thing<Attack>({
+  by: oneOf('part', 'pickUp', 'bell'), round: num, day: num, parts: num, wait: num, security: list(namesOf<Security>({ stations: 1, armouries: 1, moats: 1, kept: 1 })), pens: num, ending: orNull(oneOf('contain', 'escape')),
+})
+const fallen = thing<Fallen>({ name: str, building: num, cut: flag })
+const breakout = thing<PastBreakout>({ day: num, round: num, pen: num, team: num, rounds: oneOf('stun', 'lethal'), steps: num, billM: num })
+const sale = thing<Sale>({ species, priceM: num })
+
+const linePost: Shape<LinePost> = either<'what', LinePost>('what', {
+  station: thing<Extract<LinePost, { what: 'station' }>>({ what: oneOf('station'), corner: num, turn, door: num }),
+  mast: thing<Extract<LinePost, { what: 'mast' }>>({ what: oneOf('mast'), cell: num, high: bool }),
+})
+const lineInks = thing<FbLine['ink']>({ cabins: ink, towers: ink, lamps: ink })
+const line = thing<FbLine>({
+  id: num, posts: whole(linePost), ring: bool, name: str, named: flag, cabin: oneOf(...CABIN_KINDS), cabins: num, ink: lineInks, tune, fareM: maybe(num), theme: maybe(oneOf<Tag>(...TAGS)), costM: num, open: flag, best: num, news: num,
+})
+const lineBack = thing<LineBack>({ id: num, was: orNull(line), priceM: num, decor: maybe(list(piece)) })
+export const lineCrate = { name: str, named: flag, ink: lineInks, tune, cabin: oneOf(...CABIN_KINDS), cabins: num, best: num }
+
+const way = oneOf(0, 1, 2, 3, 4, 5, 6, 7)
+const node = thing<TrackNode>({ cell: num, way, up: num })
+const station = thing<CoasterStation>({ corner: num, turn, door: num, flip: bool })
+const head = thing<CoasterHead>({ pen: num, species, name: str, coat: maybe(str), genes: maybe(genes) })
+const coasterInks = thing<FbCoaster['ink']>({ train: ink, rails: ink, posts: ink })
+const coasterLook = oneOf(...COASTER_LOOKS)
+const coaster = thing<FbCoaster>({
+  id: num, station, track: whole(node), name: str, named: flag, look: coasterLook, ink: coasterInks, tune, trains: num, head: maybe(head), camera: maybe(num), fareM: maybe(num), costM: num, open: maybe(num), best: num, news: num,
+})
+export const drawing = thing<Drawing>({ id: num, name: str, flip: bool, track: whole(thing<Drawing['track'][number]>({ x: num, y: num, way, up: num })), look: coasterLook, ink: coasterInks, tune, head: maybe(head), thrill: num })
+const chalk = thing<Chalk>({ station, before: whole(node), after: whole(node), of: maybe(num), paper: maybe(num) })
+const coasterBack = thing<CoasterBack>({ id: num, was: orNull(coaster), priceM: num, decor: maybe(list(piece)) })
+
+export const parkShape: Shape<FbPark> = thing<FbPark>({
+  stands: notKept, about: notKept,
+  mapSeed: num, terrain: namedCells(namesOf<Terrain>({ open: 1, forest: 1, ridge: 1, water: 1 }), N), pens: list(priced(pen, (p) => FB_SPECIES[p.species].priceM + FB_FENCE[p.fence].priceM), 'animal'), buildings: list(priced(building, (b) => FB_BUILDING[b.kind].priceM), 'building'),
+  kind: cellsOf(Uint8Array, N), owner: cellsOf(Int16Array, N), pathParent: cellsOf(Int16Array, N), laneParent: cellsOf(Int16Array, N),
+  cashM: num, day: num, round: num, deadline: num, bridged: bool, late: bool, grantShare: num, nextId: num, record: list(roundRecord), breakouts: list(breakout), over: bool, project: bool, letter: orNull(num), herd: orNull(herd),
+  nearSpot: orNull(num), bought: num, landNamed: orNull(num), attention: recordOf(digits, attention) as Shape<FbPark['attention']>, grounds: list(ground), best: orNull(bestDay), plots: list(plot), attack: orNull(attack),
+  broken: list(num), fallen: list(fallen), sale: maybe(sale), lines: maybe(list(priced(line, (l) => l.costM), 'gondola')), lineBack: maybe(lineBack), coasters: maybe(list(priced(coaster, (c) => c.costM), 'coaster')), coasterBack: maybe(coasterBack), chalk: maybe(chalk), drawings: maybe(list(drawing)),
+  sightlines: flag, decor: maybe(list(priced(piece, pieceM), 'piece')), shed: maybe(list(namesOf(SCENERY))), nextPiece: maybe(num),
+})

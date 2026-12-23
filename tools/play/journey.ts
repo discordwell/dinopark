@@ -9,10 +9,10 @@
 import { spawn } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { availableParallelism } from 'node:os'
+import { deserialize, serialize } from 'node:v8'
 import type { BreachAct } from '../../src/contract/game.ts'
 import { advanceBreach } from '../../src/core/acts/breach.ts'
 import { playIsle } from '../../src/core/areas/play.ts'
-import { decodeIsle, encodeIsle } from '../../src/core/areas/save.ts'
 import type { Isle } from '../../src/core/areas/state.ts'
 import { landingZoo } from '../../src/core/areas/zoo.ts'
 import { withOneNight } from '../../src/core/breach/oneNight.ts'
@@ -67,10 +67,10 @@ function things(l: BreachLevel): readonly Vec2[] {
 }
 
 function isleOf(seed: number, days: number, keep: string | undefined): Isle {
-  const file = keep === undefined ? null : `${keep}/isle-${seed}-${days}.json`
-  if (file !== null && existsSync(file)) { const o = decodeIsle(readFileSync(file, 'utf8')); if (o.ok) return o.log.began }
+  const file = keep === undefined ? null : `${keep}/isle-${seed}-${days}.bin`
+  if (file !== null && existsSync(file)) return deserialize(readFileSync(file)) as Isle
   const { isle } = playIsle(seed, landingZoo(seed), 'sensible', days, { desk: 'good' })
-  if (file !== null) { mkdirSync(keep!, { recursive: true }); writeFileSync(file, encodeIsle({ began: isle, entries: [], tick: 0 }, 0)) }
+  if (file !== null) { mkdirSync(keep!, { recursive: true }); writeFileSync(file, serialize(isle)) }
   return isle
 }
 

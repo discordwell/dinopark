@@ -31,6 +31,7 @@ import { add, distance, forward, scale, type Vec2 } from '../geom/vec2.ts'
 import { cellAt, cellCentreWorld, cellOfWorld, cellX, cellY, tickOf } from '../ids.ts'
 import { landColliders } from '../land/lay.ts'
 import { createRng } from '../rng.ts'
+import { fnv1a } from '../save.ts'
 import { withNoScreen } from '../breach/ownHands.ts'
 import { withStrays } from '../breach/strays.ts'
 import { NOWHERE } from './byRoad.ts'
@@ -189,9 +190,10 @@ export function roadNight(spec: RoadSpec, from: Pick<BreachAct, 'version' | 'see
     way: 'map' as const, mapNight: startMapNight(tick, spec.seed), prowl: startMinds(level, tick)!, jeeps: startJeeps(road),
   }
   // Its hands and its look, and no printed map of its own: on a road the island's sheet is the one that comes up (R342).
-  const act = withNoScreen({ version: from.version, act: 'breach', seed: from.seed, park, risk: from.risk, level, breach, laidOn: { level: STUB, road: spec } })
+  const act = withNoScreen({ version: from.version, act: 'breach', seed: from.seed, park, risk: from.risk, level, breach })
   const found = act.level.loose ?? []
-  return { ...act, level: { ...act.level, loose: [...found, ...jeeps.rounds.map((r, i) => ({ id: found.length + i, at: r.at, facing: i * 2.1, what: 'rounds' as const, rounds: r.n }))] } }
+  const whole = { ...act.level, loose: [...found, ...jeeps.rounds.map((r, i) => ({ id: found.length + i, at: r.at, facing: i * 2.1, what: 'rounds' as const, rounds: r.n }))] }
+  return { ...act, level: whole, ground: fnv1a(JSON.stringify(whole)) }
 }
 
 /** It is about from the first: it has heard the last siren, and is between him and the town. */
@@ -200,6 +202,3 @@ function outOnTheRoad(level: BreachLevel, tick: Tick): HeadlineState {
   const home = startHeadline(level), at = putDown(level, home.at, level.spawn.at)
   return { ...home, at, facing: level.spawn.yaw, phase: 'called', goal: at, hunt: { leg: 'about', sensors: 0, crossed: 0, since: tick } }
 }
-
-/** What a save writes in a road's place: its spec says all of it (src/core/save.ts). */
-const STUB = { road: true } as unknown as BreachLevel

@@ -7,11 +7,13 @@
  * (plainAddress.test.ts).
  */
 import type { Run } from '../../core/running/state.ts'
-import { replay, type RunLog, type RunStart } from '../../core/running/step.ts'
+import type { RunStart } from '../../core/running/step.ts'
+import { keepZoo, openZoo, openZooLog, type ZooAsLeft } from '../../core/keep/zooKeep.ts'
+import { goneLine } from '../../core/view/keptWords.ts'
 import { WHERE_RUN } from '../../core/view/runWords.ts'
 import type { Stage } from '../../gfx/stage.ts'
 import { offerRun, refusedRun } from '../app/continue.ts'
-import { openGameSave, type GameSave, type Stands } from '../app/gameSave.ts'
+import { openGameSave, type GameSave, type Left } from '../app/gameSave.ts'
 import type { IsleKeeper } from '../areas/isleDay.ts'
 import { startRunGame, type RunGame, type RunGameOptions, type RunHooks } from './runGame.ts'
 
@@ -70,11 +72,11 @@ const keeperIn = (save: GameSave): IsleKeeper => ({
 export async function playGame(stage: Stage, start: RunDayStart): Promise<void> {
   const save = start.save ? openGameSave(start.tellNoSave) : null
   const keep = save ? keeperIn(save) : undefined
-  const zoo = (from: RunStart, log?: RunLog): void => {
+  const zoo = (from: RunStart, left?: ZooAsLeft): void => {
     const game = playZoo(stage, {
-      start: from, log, headless: start.headless,
+      start: from, left, headless: start.headless,
       // A zoo with nothing done in it is not worth a question on the next visit.
-      onLog: (l) => { if (l.entries.length) save?.put({ at: 'zoo', log: l }) },
+      onKeep: (z) => { if (z.entries?.length !== 0) save?.put({ at: 'zoo', zoo: keepZoo(z) }) },
       onMoved: (run) => void toIsland(stage, run, start.headless, keep, game),
     })
   }
@@ -86,24 +88,29 @@ export async function playGame(stage: Stage, start: RunDayStart): Promise<void> 
 }
 
 /** Offers the game as it was left, and opens it there. False: a new one is wanted, or this build cannot open that one. */
-async function goesOn(stage: Stage, start: RunDayStart, stands: Stands, savedAt: number, save: GameSave, keep: IsleKeeper, zoo: (from: RunStart, log: RunLog) => void): Promise<boolean> {
+async function goesOn(stage: Stage, start: RunDayStart, stands: Left, savedAt: number, save: GameSave, keep: IsleKeeper, zoo: (from: RunStart, left: ZooAsLeft) => void): Promise<boolean> {
   const offer = (where: string): Promise<boolean> => offerRun(where, savedAt, Date.now(), () => save.clear())
-  if (stands.at === 'zoo') {
-    const { log } = stands
-    const run = replay(log)
-    const animals = run.park.pens.length
-    if (!(await offer(run.move ? WHERE_RUN.closing(run.move.month, animals) : WHERE_RUN.zoo(run.park.day + 1, animals)))) return false
-    zoo({ seed: log.seed, endsAt: log.endsAt }, log)
-    return true
-  }
-  const [{ isleLeft, playIsleDay }, { WHERE_ISLE, WHERE_NIGHT }] = await Promise.all([import('../areas/isleDay.ts'), import('../areas/areasWords.ts')])
-  const log = isleLeft(stands.isle)
-  if (!log) {
-    save.clear()
+  const tooOld = async (): Promise<false> => {
+    save.putAside()
     await refusedRun()
     return false
   }
-  if (!(await offer(stands.at === 'night' ? WHERE_NIGHT(log) : WHERE_ISLE(log)))) return false
-  playIsleDay(stage, { seed: log.began.seed, headless: start.headless, zoo: { cashM: 0, crates: [] }, log, ...(stands.at === 'night' ? { night: stands.night } : {}), keep })
+  /** What an update could not leave as it was, said once the game is on the page. */
+  const said = (gone: Parameters<typeof goneLine>[0]): void => { const line = goneLine(gone); if (line) start.tell(line) }
+  if (stands.at === 'zoo') {
+    const left = 'log' in stands ? openZooLog(stands.log, stands.rules) : openZoo(stands.zoo)
+    if (!left) return tooOld()
+    const { run } = left, animals = run.park.pens.length
+    if (!(await offer(run.move ? WHERE_RUN.closing(run.move.month, animals) : WHERE_RUN.zoo(run.park.day + 1, animals)))) return false
+    zoo({ seed: run.seed, endsAt: run.endsAt }, left)
+    said(left.gone)
+    return true
+  }
+  const [{ openIsle, playIsleDay }, { WHERE_ISLE, WHERE_NIGHT }] = await Promise.all([import('../areas/isleDay.ts'), import('../areas/areasWords.ts')])
+  const left = openIsle(stands.isle)
+  if (!left) return tooOld()
+  if (!(await offer(stands.at === 'night' ? WHERE_NIGHT(left.run) : WHERE_ISLE(left.run)))) return false
+  playIsleDay(stage, { seed: left.run.isle.seed, headless: start.headless, zoo: { cashM: 0, crates: [] }, left, ...(stands.at === 'night' ? { night: stands.night } : {}), keep })
+  said(left.gone)
   return true
 }

@@ -7,15 +7,15 @@ import { playIsle } from '../areas/play.ts'
 import type { Isle } from '../areas/state.ts'
 import { landingZoo } from '../areas/zoo.ts'
 import { advanceBreach } from '../acts/breach.ts'
-import { nightLeft, withOneNight } from '../breach/oneNight.ts'
+import { withOneNight } from '../breach/oneNight.ts'
+import { encodeNight, journeyIn, openNight } from '../keep/nightKeep.ts'
 import { nightLost } from '../breach/hits.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { distance, forward } from '../geom/vec2.ts'
-import { encodeSave } from '../save.ts'
 import { atTheDoor } from '../testing/cut.ts'
 import { goalsOf, startJourney } from './areas.ts'
 import { legOver } from './clock.ts'
-import { cutJourney, headedFor, layingOf, nextLeg } from './legs.ts'
+import { cutJourney, headedFor, layingOf, layLeg, nextLeg } from './legs.ts'
 import { morningsOf } from './morning.ts'
 
 const step = (act: BreachAct, input = IDLE_INPUT): BreachAct => {
@@ -80,7 +80,9 @@ describe('the night across the island', () => {
   it('goes on after a save on any leg, the same to the last bit', () => {
     let act = road
     for (let i = 0; i < 90; i++) act = step(act, { ...IDLE_INPUT, moveZ: 1 })
-    const back = nightLeft(encodeSave(act, 0))!
+    const text = encodeNight(act, 0), journey = journeyIn(text, isle)!
+    const back = openNight(text, layLeg(isle, journey))!
+    expect(back.ground, 'the ground laid again from the island and the journey').toBe(act.ground)
     expect(back.journey).toEqual(act.journey)
     expect(back.level.geometry).toEqual(act.level.geometry)
     let [a, c] = [act, back]

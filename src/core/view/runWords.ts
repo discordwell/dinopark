@@ -368,6 +368,7 @@ export const NEWS = 'News with the post.'
 /** The advisor while nobody asks for anything: on the evening an ask was met, while a letter lies there, and on a day without one. */
 export const NOBODY_ASKS = {
   met: 'They have what they asked for.',
+  missed: 'They go without, and take their money back. The next will ask again.',
   sealed: 'The letter can wait. What else would you like here?',
   none: 'Nobody wants anything today. Build what you like.',
 } as const

@@ -17,7 +17,7 @@ export function legsOf(isle: Isle): LegsHook {
     const key = `${j.seen.length}:${j.leg.kind}:${to}`
     if (ahead?.key === key) return
     const mine: { readonly key: string; act: BreachAct | null } = (ahead = { key, act: null })
-    void layNextLeg(isle, journeyToward(isle, act, to), act).then((laid) => { mine.act = laid })
+    void layNextLeg(isle, journeyToward(isle, act, to)).then((laid) => { mine.act = laid })
   }
   return {
     ahead: lay,

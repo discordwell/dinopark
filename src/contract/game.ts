@@ -84,10 +84,10 @@ export interface BreachAct extends ActBase {
   readonly level: BreachLevel
   readonly breach: BreachState
   /**
-   * The one night (src/core/breach/oneNight.ts): the level it was laid on, and the builder's park whose names and coats its map has. A save writes
-   * these in place of the ground, the rounds and the map (src/core/save.ts), which its load lays again. Absent: the level is as the cut made it.
+   * The one night (src/core/breach/oneNight.ts): a print of its `level`. A save keeps this in place of the ground, which is laid again from the
+   * island (src/core/keep/nightKeep.ts), and knows by it whether it is the same. Absent: the level is as the cut made it.
    */
-  readonly laidOn?: { readonly level: BreachLevel; readonly built?: MapSource; /** How it was laid, where that was not as any night (R339, R341). */ readonly how?: Laying; /** It is a road, laid from this and from nothing of `level`. */ readonly road?: RoadSpec }
+  readonly ground?: string
   /** The night across the island (R339, src/contract/journey.ts): which leg of it this level is. Absent: a night of one level. */
   readonly journey?: Journey
 }

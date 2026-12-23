@@ -16,10 +16,9 @@ import { registerAssets } from '../../assets/registry.ts'
 import { landIsle } from '../../core/areas/acts.ts'
 import { cutArea } from '../../core/areas/night.ts'
 import { playIsle } from '../../core/areas/play.ts'
-import { decodeIsle } from '../../core/areas/save.ts'
+import { openIsle, type IsleOpened } from '../../core/keep/isleKeep.ts'
 import { newArea } from '../../core/areas/site.ts'
 import { areaOf, type Isle } from '../../core/areas/state.ts'
-import { replayIsle } from '../../core/areas/run.ts'
 import { atTheDoor } from '../../core/testing/cut.ts'
 import { wellBred } from '../../core/testing/wellBred.ts'
 import { OURS, type HeartId } from '../../core/data/areas.ts'
@@ -40,11 +39,8 @@ function keeper(tellNoSave: () => void): IsleKeeper {
   }
   return { works: () => works, island, night: island }
 }
-const opened = (text: string | null): (ReturnType<typeof decodeIsle> & { ok: true }) | null => {
-  const isle = text === null ? null : decodeIsle(text)
-  return isle?.ok ? isle : null
-}
-function isleKept(): ReturnType<typeof opened> {
+const opened = (text: string | null): IsleOpened | null => (text === null ? null : openIsle(text))
+function isleKept(): IsleOpened | null {
   try { return opened(window.localStorage.getItem(AREAS_KEY)) } catch { return null }
 }
 
@@ -69,7 +65,7 @@ export async function startAreas(stage: Stage, params: URLSearchParams, page: Ar
     registerAssets(heartAssets)
     // With no seed and no days it is the player's own, of the game in this browser, or else the one last played here: the night on what you built.
     const kept = params.get('seed') === null ? opened(islandKept()) ?? isleKept() : null
-    let now = built ?? (kept ? replayIsle(kept.log).isle : undefined) ?? landIsle(seed, zoo)
+    let now = built ?? kept?.run.isle ?? landIsle(seed, zoo)
     if (OURS.includes(cut) && !areaOf(now, cut)) now = { ...now, areas: [...now.areas, newArea(seed, cut, 0)] }
     // `&journey=1`: the night across the island from its first area on (R339), whichever `cut` names.
     const isle = now, far = journeyOn(params) ? cutJourney(isle) : null
@@ -88,6 +84,6 @@ export async function startAreas(stage: Stage, params: URLSearchParams, page: Ar
   }
   const own = page.save && !built
   const found = own && params.get('seed') === null ? isleKept() : null
-  const goOn = found && (await offerRun(WHERE_ISLE(found.log), found.savedAt, Date.now(), () => window.localStorage.removeItem(AREAS_KEY)))
-  playIsleDay(stage, { seed: goOn ? found.log.began.seed : seed, headless: page.headless, zoo, ...(goOn ? { log: found.log } : { isle: built }), ...(own ? { keep: keeper(page.tellNoSave) } : {}) })
+  const goOn = found && (await offerRun(WHERE_ISLE(found.run), found.savedAt, Date.now(), () => window.localStorage.removeItem(AREAS_KEY)))
+  playIsleDay(stage, { seed: goOn ? found.run.isle.seed : seed, headless: page.headless, zoo, ...(goOn ? { left: found } : { isle: built }), ...(own ? { keep: keeper(page.tellNoSave) } : {}) })
 }

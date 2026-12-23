@@ -23,20 +23,31 @@ function offThePage<T>(ask: LayAsk, here: () => Promise<T>): Promise<T> {
   }).catch(here)
 }
 
+const asked = (cut: BreachAct, built?: MapSource): LayAsk => ({ cut, ...(built === undefined ? {} : { built: { pens: built.pens, grounds: built.grounds, terrain: built.terrain, kind: Array.from(built.kind) } }) })
+/** What of the island a leg is laid from, and nothing that cannot be sent. */
+const isleAsked = ({ seed, areas, bred, lost, day }: Cuttable, journey: Journey): LayAsk => ({ isle: { seed, areas, bred, ...(lost === undefined ? {} : { lost }), ...(day === undefined ? {} : { day }) }, journey })
+
 /** The one night laid on a cut. */
-export function layOneNight(cut: BreachAct, built?: MapSource, how?: Laying): Promise<BreachAct> {
-  const plain = built === undefined ? undefined : { pens: built.pens, grounds: built.grounds, terrain: built.terrain, kind: Array.from(built.kind) }
-  return offThePage({ cut, ...(plain === undefined ? {} : { built: plain }), ...(how === undefined ? {} : { how }) }, async () => (await import('../../core/breach/oneNight.ts')).withOneNight(cut, { built, how }))
-}
+export const layOneNight = (cut: BreachAct, built?: MapSource, how?: Laying): Promise<BreachAct> =>
+  offThePage({ ...asked(cut, built), ...(how === undefined ? {} : { how }) }, async () => (await import('../../core/breach/oneNight.ts')).withOneNight(cut, { built, how }))
 
-/** A leg of the journey laid while he is still on the one before (R339). `from`: that one. */
-export function layNextLeg(isle: Cuttable, journey: Journey, { version, seed, park, risk }: BreachAct): Promise<BreachAct> {
-  const from = { version, seed, park, risk }, { seed: isleSeed, areas, bred, lost, day } = isle
-  return offThePage({ isle: { seed: isleSeed, areas, bred, ...(lost === undefined ? {} : { lost }), ...(day === undefined ? {} : { day }) }, journey, from }, async () => (await import('../../core/journey/legs.ts')).layLeg(isle, journey, from))
-}
+/** A leg of the night across the island (R339): its first, or one laid while he is still on the leg before. */
+export const layNextLeg = (isle: Cuttable, journey: Journey): Promise<BreachAct> =>
+  offThePage(isleAsked(isle, journey), async () => (await import('../../core/journey/legs.ts')).layLeg(isle, journey))
 
-/** A night left in this browser (`encodeSave`'s text), laid again as it stood (R313); null where this build cannot open it. */
-export const layNightLeft = (saved: string): Promise<BreachAct | null> => offThePage({ saved }, async () => (await import('../../core/breach/oneNight.ts')).nightLeft(saved))
+/** A night left in this browser (`encodeNight`'s text), on the cut it was laid on, as it stood (R313, R337); null where this build can make nothing of it. */
+export const layNightLeft = (left: string, cut: BreachAct, built: MapSource): Promise<BreachAct | null> =>
+  offThePage({ ...asked(cut, built), left }, async () => {
+    const [{ withOneNight }, { openNight }] = await Promise.all([import('../../core/breach/oneNight.ts'), import('../../core/keep/nightKeep.ts')])
+    return openNight(left, withOneNight(cut, { built }))
+  })
+
+/** The same for a night left on a leg of the journey: `journey` is the one written with it (nightKeep.ts `journeyIn`). */
+export const layLegLeft = (left: string, isle: Cuttable, journey: Journey): Promise<BreachAct | null> =>
+  offThePage({ ...isleAsked(isle, journey), left }, async () => {
+    const [{ layLeg }, { openNight }] = await Promise.all([import('../../core/journey/legs.ts'), import('../../core/keep/nightKeep.ts')])
+    return openNight(left, layLeg(isle, journey))
+  })
 
 /** Seconds the picture takes to go. */
 const GOES = 0.9

@@ -1,0 +1,65 @@
+/** The shapes (shape.ts) of the island as it is kept, with everybody on it. How to change one: keep.ts. */
+import type { IsleRun } from '../areas/run.ts'
+import {
+  NO_BROOD, type Area, type Bred, type Breed, type Brood, type Clutch, type Courting, type Crate, type Egg, type Flyer, type Head, type Isle, type Jar, type Kin, type LetterOutcome, type Lookout, type Lost, type Night, type Nursery, type Order, type Range,
+  type Resort, type Sky, type Want, type Young,
+} from '../areas/state.ts'
+import { HEART, WISHES, type HeartId, type LetterId, type SpotId } from '../data/areas.ts'
+import type { Asked, Whom } from '../data/breeding.ts'
+import { FB_SPECIES } from '../data/frontBack.ts'
+import type { HunterKind, PreyKind } from '../data/island.ts'
+import type { LineCrate } from '../frontback/lineAct.ts'
+import { attention, copy, drawing, fence, genes, lineCrate, parkShape, penLook, species, trait, turn } from './parkShape.ts'
+import { caseKind, caseShape, talk, walkShape, type WalkKept } from './runShape.ts'
+import { bool, flag, later, list, mapOf, maybe, namesOf, num, oneOf, orNull, pair, priced, recordOf, str, thing, whole, type Shape } from './shape.ts'
+
+const heart: Shape<HeartId> = namesOf<HeartId>(HEART)
+const hunter = namesOf<HunterKind>({ velociraptor: 1, dilophosaurus: 1, tyrannosaurus: 1 })
+const prey = namesOf<PreyKind>({ gallimimus: 1, stegosaurus: 1, triceratops: 1, diplodocus: 1 })
+const headOf = <K extends string>(kind: Shape<K>): Shape<Head<K> | null> => orNull(thing<Head<K>>({ kind, n: num }))
+const asked: Shape<Asked> = pair(trait, copy)
+
+const resort = thing<Resort>({ id: num, corner: num, side: num, turn, given: bool })
+const range = thing<Range>({ id: num, prey: headOf(prey), pack: headOf(hunter), keep: orNull(num), founders: maybe(list(genes)), hunted: bool })
+const courting = thing<Courting>({ a: num, b: num, days: num, nudge: maybe(asked) })
+const egg = thing<Egg>({ genes, wrote: maybe(trait), extra: maybe(trait) })
+const names2 = pair(str, str)
+const clutch = thing<Clutch>({ key: num, species, parents: names2, of: pair(num, num), eggs: whole(egg), keep: num, kept: whole(num), settled: bool, days: num, needs: num })
+const young = thing<Young>({ key: num, who: num, species, name: str, coat: maybe(str), genes, parents: names2, days: num })
+const brood = later(thing<Brood>({ courting: list(courting), clutches: list(clutch), young: list(young), sold: list(thing<Brood['sold'][number]>({ species, days: num })), away: num, next: num }), NO_BROOD)
+const nursery = thing<Nursery>({ id: num, corner: num, turn })
+const sky = thing<Sky>({ masts: list(num), flyers: list(thing<Flyer>({ id: num, name: str, coat: maybe(str) })), lookouts: list(thing<Lookout>({ id: num, corner: num, turn })) })
+const area = thing<Area>({
+  id: heart, site: parkShape, resorts: list(resort), ranges: list(range), ride: orNull(whole(num)), sky: orNull(sky), shot: maybe(recordOf(hunter, num)), since: num, brood: maybe(brood), nursery: maybe(nursery),
+})
+const animal = { species, name: str, coat: maybe(str), genes: maybe(genes), who: maybe(num), zoo: flag, care: maybe(attention), look: maybe(penLook), casts: maybe(list(num)), raised: flag, fence: maybe(fence) }
+const crate = thing<Crate>({ key: num, ...animal, at: maybe(heart) })
+const lost = thing<Lost>({
+  key: num, animal: thing<Lost['animal']>(animal), from: thing<Lost['from']>({ area: heart, pen: num }), day: num, due: num,
+  seen: orNull(thing<NonNullable<Lost['seen']>>({ at: namesOf<SpotId>({ lake: 1, road: 1, beach: 1, rocks: 1, woods: 1, town: 1 }), day: num })), sent: orNull(num), tries: num,
+})
+
+const want = thing<Want>({ species, name: str, genes })
+const whom: Shape<Whom> = oneOf<Whom>('any', 'hunter', 'grazer', ...(Object.keys(FB_SPECIES) as (keyof typeof FB_SPECIES)[]))
+const kin = thing<Kin>({ who: num, name: str, species, genes, of: orNull(pair(num, num)), born: num })
+const order = thing<Order>({ key: num, id: str, whom, wants: whole(asked), gives: maybe(asked) })
+const jar = thing<Jar>({ trait, copy, of: orNull(str) })
+const breed = thing<Breed>({ name: str, species, shows: whole(asked) })
+const bred = thing<Bred>({
+  met: list(trait), clutches: num, want: later(orNull(want), null), got: list(thing<Bred['got'][number]>({ want, who: num, day: num })), kin: list(kin), asked: later(orNull(thing<NonNullable<Bred['asked']>>({ species, what: asked, on: num })), null),
+  orders: list(order), filled: num, lastOrder: num, wrote: maybe(list(str)), jars: list(jar), breeds: list(breed), bought: recordOf(species, num),
+})
+
+const letter = namesOf<LetterId>({ council: 1, tourism: 1, paper: 1, investors: 1, airline: 1, television: 1, cruise: 1, record: 1 })
+export const isleShape: Shape<Isle> = thing<Isle>({
+  seed: num, day: num, cashM: num, loanM: num, guests: num, planes: num, town: bool, areas: list(area), crates: list(priced(crate, (c) => FB_SPECIES[c.species].priceM), 'animal'), nextCrate: num, gondola: maybe(thing<LineCrate>(lineCrate)), drawings: maybe(list(drawing)),
+  letter: thing<Isle['letter']>({ open: num, by: num, late: bool, decided: list(thing<LetterOutcome>({ id: letter, day: num, how: oneOf('met', 'late', 'missed') })) }),
+  wishes: recordOf(namesOf<HeartId>(WISHES), num), asks: recordOf(heart, num), nights: list(thing<Night>({ day: num, beds: num, inM: num, outM: num })), shut: list(thing<Isle['shut'][number]>({ area: heart, pen: num, until: num })),
+  talk: later(orNull(talk), null), met: list(caseKind), outs: num, lastOut: later(orNull(thing<NonNullable<Isle['lastOut']>>({ area: heart, pen: num })), null), lastOver: num, big: orNull(thing<NonNullable<Isle['big']>>({ on: num, came: orNull(num) })), bred, gone: maybe(list(str)), lost: maybe(list(lost)), lostKeys: maybe(num),
+})
+
+/** What of the island's clock is kept: what has happened has been shown. */
+export type IsleKept = Omit<IsleRun, 'walks' | 'began' | 'events' | 'told'> & { readonly walks: ReadonlyMap<HeartId, WalkKept> }
+export const isleRunShape: Shape<IsleKept> = thing<IsleKept>({
+  isle: isleShape, tick: num, inM: num, outM: num, cut: bool, escape: orNull(thing<NonNullable<IsleRun['escape']>>({ area: heart, case: caseShape, tick: num })), walks: mapOf(heart, walkShape),
+})

@@ -1,17 +1,15 @@
 /**
- * The island on the zoo's clock (R272): one tick of everything, and what a save is. The clock, its hours, its night and its
+ * The island on the zoo's clock (R272): one tick of everything. The clock, its hours, its night and its
  * speeds are the zoo's (src/core/running/clock.ts, data/running.ts); each area's guests and keepers walk by the zoo's own
  * rules on that area's site (walks.ts). The money is one: it comes in as guests leave their beds and reach what they came
  * for, and goes out as the keepers set out and at nightfall.
  *
- * An IsleRun is changed in place, tick by tick, by this file, escapes.ts and bigOne.ts alone. It is a function of the
- * island at its last dawn and of what was done since, each with its tick, so a save is those two: nobody is on their feet
- * at dawn, and an hour of play is one short text.
+ * An IsleRun is changed in place, tick by tick, by this file, escapes.ts and bigOne.ts alone. What of it a save keeps is
+ * core/keep/isleKeep.ts's.
  */
 import { HATCHERY, ISLE_DAY, LOAN, LOST } from '../data/areas.ts'
 import { RUN_ESCAPE } from '../data/running.ts'
 import type { Case } from '../control/state.ts'
-import type { Fight } from '../control/escape.ts'
 import type { EscapeResult } from '../control/result.ts'
 import type { NightReport } from '../frontback/morning.ts'
 import { mendTurns } from '../frontback/rules.ts'
@@ -49,16 +47,19 @@ export interface IsleRun {
   escape: { readonly area: HeartId; readonly case: Case; readonly tick: number } | null
   /** The big one has come: the night is ahead, and the clock is over once what is out has been seen. */
   cut: boolean
-  /** The island as it was when this day began: a save's first half. */
+  /** The island as it was when this day began, or as the page opened on it: what the day has changed is told against it, and no rule reads it. */
   began: Isle
   readonly events: (Happened & { readonly tick: number })[]
   told: number
 }
 
 /** An island at a dawn, set going. */
-export function startIsle(isle: Isle): IsleRun {
-  const r: IsleRun = { isle, tick: isle.day * DAY_TICKS, walks: new Map(), inM: 0, outM: 0, escape: null, cut: false, began: isle, events: [], told: 0 }
+export const startIsle = (isle: Isle): IsleRun => isleAt({ isle, tick: isle.day * DAY_TICKS, inM: 0, outM: 0, escape: null, cut: false })
+/** An island at any hour (keep/isleKeep.ts), with those on their feet in each area as they were. */
+export function isleAt(at: Pick<IsleRun, 'isle' | 'tick' | 'inM' | 'outM' | 'escape' | 'cut'>, walks: ReadonlyMap<string, Partial<Run>> = new Map()): IsleRun {
+  const r: IsleRun = { ...at, walks: new Map(), began: at.isle, events: [], told: 0 }
   walked(r)
+  for (const [id, { run }] of r.walks) Object.assign(run, walks.get(id))
   return r
 }
 
@@ -232,24 +233,4 @@ export function enterIsle(r: IsleRun, e: IsleEntry): boolean {
     case 'big': return bigComes(r)
     case 'morning': return morningAfterBig(r, e.report, e.others)
   }
-}
-
-/** What is kept of an island in play: the island at its last dawn, what was done since, and the tick it stood at. */
-export interface IsleLog {
-  readonly began: Isle
-  readonly entries: readonly IsleEntry[]
-  readonly tick: number
-  /** The escape on the control screen, left in the middle of it. */
-  readonly fight?: Fight
-}
-
-/** The island a log leaves. */
-export function replayIsle(log: IsleLog): IsleRun {
-  const r = startIsle(log.began)
-  for (const e of log.entries) {
-    while (r.tick < e.tick && isleRuns(r)) tickIsle(r)
-    enterIsle(r, e)
-  }
-  while (r.tick < log.tick && isleRuns(r)) tickIsle(r)
-  return r
 }

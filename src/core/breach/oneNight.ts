@@ -15,7 +15,7 @@ import type { BreachAct } from '../../contract/game.ts'
 import type { LandLevel } from '../../contract/land.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import { flatKept, landColliders, landOf } from '../land/lay.ts'
-import { decodeSave } from '../save.ts'
+import { fnv1a } from '../save.ts'
 import { IGNORING } from './animals/step.ts'
 import { startMinds } from './animals/prowl.ts'
 import { prowlLevelOf } from './animals/prowlRounds.ts'
@@ -30,8 +30,6 @@ import { withWay } from './mapNight.ts'
 import { withFace } from './nightFace.ts'
 import { withStrays } from './strays.ts'
 import type { Laying } from '../../contract/journey.ts'
-import type { LaidWith } from '../save.ts'
-import { roadNight } from '../journey/road.ts'
 import { GATE_NAMES } from '../data/journey.ts'
 import { byRoad } from '../journey/byRoad.ts'
 import { darkened, deadOf, thrownDown } from '../journey/worse.ts'
@@ -82,19 +80,6 @@ export function withOneNight(act: BreachAct, { built, heart = heartOf(act.level,
   const { breach: b } = roomed
   const breach: BreachState = { ...b, ...fresh, prowl: startMinds(level, b.tick)!, save: { ...b.save, snapshot: { ...b.save.snapshot, ...fresh } } }
   const cables = startCables(level, b.tick)
-  return withFace({ ...roomed, level, breach: cables === undefined ? breach : { ...breach, cables }, laidOn: { level: act.level, ...(built === undefined ? {} : { built: { pens: built.pens, grounds: built.grounds, terrain: built.terrain, kind: Array.from(built.kind) } }), ...(how === undefined ? {} : { how }) } }, built)
-}
-
-/** A night whose save left out what was laid on it (`BreachAct.laidOn`): laid again on the level it has, its state as it was saved. */
-export function oneNightAgain(saved: BreachAct, { built, how, road }: LaidWith): BreachAct {
-  if (road !== undefined) return { ...roadNight(road, saved), breach: saved.breach, ...(saved.journey === undefined ? {} : { journey: saved.journey }) }
-  const actors = spawnActors(saved.level)
-  const cut: BreachAct = { ...saved, breach: { ...saved.breach, actors, attention: actors.map(() => IGNORING), headline: startHeadline(saved.level) } }
-  return { ...withOneNight(cut, { built, how }), breach: saved.breach }
-}
-
-/** A night as `encodeSave` wrote it, laid again as it was left; null where this build cannot open it. */
-export function nightLeft(text: string): BreachAct | null {
-  const opened = decodeSave(text, oneNightAgain)
-  return opened.ok && opened.game.act === 'breach' ? opened.game : null
+  const night = withFace({ ...roomed, level, breach: cables === undefined ? breach : { ...breach, cables } }, built)
+  return { ...night, ground: fnv1a(JSON.stringify(night.level)) }
 }
