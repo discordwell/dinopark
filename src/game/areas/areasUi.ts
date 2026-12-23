@@ -4,6 +4,7 @@
  * beside what they are about, and small signs that stand over the ground. An animal's card is the zoo's
  * (running/animalCard.ts). It draws the model and hands back clicks; no rule is here.
  */
+import { px, tall, wide, words } from '../front/words.ts'
 import { animalHead } from '../../assets/looks/brochure/island/portraits.ts'
 import { buildIcon } from '../../assets/looks/brochure/island/icons.ts'
 import { LOOKOUT_ICON, MAST_ICON, NET_ICON, flyerHead } from '../../assets/looks/brochure/areas/cliffs/icons.ts'
@@ -34,6 +35,7 @@ import { BROOD_CSS, EGG, lampChip, yardChip, youngCard, youngTab, type YoungUse 
 import { SAY_BROOD } from './broodWords.ts'
 import { LOST_CSS, emptyCard, lostRow, spotAt } from './lostUi.ts'
 import { ANIMAL_PLURAL, HEART_SAYS, SAY, SIGHT_NAME, VIEW_NAME, WILD_SAYS, WISH_SHORT, askerOf, showsSay } from './areasWords.ts'
+import { KEY } from '../../core/view/keyNames.ts'
 
 export type Tab = 'animals' | 'build' | 'range' | 'loop' | 'net' | 'young' | 'garden' | 'rides'
 export type Tool =
@@ -166,7 +168,8 @@ const CSS = `
 .ar .say .t{background:var(--stock);border:2px solid var(--ink);border-radius:14px;padding:8px 14px;font-weight:600;font-size:15px;box-shadow:2px 3px 0 #0326334d;margin-bottom:5px;text-wrap:balance;max-width:440px}
 .ar .say .t.long{max-width:600px;font-size:14px}
 .ar .say .t b{display:block;font:700 13px Georgia,serif;color:#136372}
-.ar .wish{right:8px;width:206px;box-sizing:border-box;padding:7px 9px;display:flex;flex-direction:column;gap:7px}
+.ar .wish{right:8px;width:206px;box-sizing:border-box;padding:7px 9px;display:flex;flex-direction:column;gap:7px;overflow-y:auto;scrollbar-width:thin}
+.ar .wish>*{flex-shrink:0}
 .ar .wish .w{display:flex;gap:7px;align-items:center;font-size:13px;line-height:1.25}
 .ar .wish .w .ic{width:28px;height:28px;flex:none}
 .ar .wish .w>span{flex:1}
@@ -222,6 +225,12 @@ const CSS = `
 .ar .acct table{border-collapse:collapse;width:100%}.ar .acct td{padding:1px 2px}.ar .acct td.n{text-align:right}
 .ar .acct small{display:block;font-size:11.5px;line-height:1.25}
 .ar .acct tr.sum td{border-top:1.5px solid var(--ink);font-weight:800}
+/* In a small window, or with large words: what stands at the left keeps clear of the strip of days, and the signs over the island of each other. */
+@container page (max-width:1100px){
+  .ar .home{flex-wrap:wrap;max-width:178px;gap:0 6px}
+  .ar .tools{top:120px;max-height:calc(100% - 212px)}
+  .ar .area{scale:.82;transform-origin:50% 100%}.ar .area.sale{transform-origin:50% 0}
+}
 `
 
 const ISLAND = `<svg viewBox="0 0 32 32"><path d="M2 20Q5 11 14 9T29 14Q32 21 22 25T4 25Z" fill="#a5de5d" stroke="#123849" stroke-width="2"/><path d="M9 17l5 3 6-4 5 2" fill="none" stroke="#fff5d5" stroke-width="2.4"/><circle cx="20" cy="13" r="2.6" fill="#ed4034"/></svg>`
@@ -384,7 +393,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
       if (a.ride) body += rideRows(a)
     }
     const turns = m.tool && ['crate', 'pen', 'building', 'resort', 'nursery', 'move', 'lookout'].includes(m.tool.kind)
-    set(tools, `<div class="tabs">${has.map(([v, n]) => `<button data-a="tab" data-v="${v}" class="${m.tab === v ? 'on' : v === m.wanted ? 'wanted' : ''}">${n}</button>`).join('')}</div>${body}${turns ? `<div class="foot">${m.room ? `<div class="room${m.room.good ? ' good' : ''}">${esc(m.room.text)}${m.room.good ? '<button data-a="showRoom">Show me</button>' : m.room.button ? `<button data-a="makeRoom">${esc(m.room.button)}</button>` : ''}</div>` : ''}<button class="tile turn" data-a="turn"><div class="ic">${TURN}</div><span>Turn it</span><kbd>R</kbd></button></div>` : ''}`)
+    set(tools, `<div class="tabs">${has.map(([v, n]) => `<button data-a="tab" data-v="${v}" class="${m.tab === v ? 'on' : v === m.wanted ? 'wanted' : ''}">${n}</button>`).join('')}</div>${body}${turns ? `<div class="foot">${m.room ? `<div class="room${m.room.good ? ' good' : ''}">${esc(m.room.text)}${m.room.good ? '<button data-a="showRoom">Show me</button>' : m.room.button ? `<button data-a="makeRoom">${esc(m.room.button)}</button>` : ''}</div>` : ''}<button class="tile turn" data-a="turn"><div class="ic">${TURN}</div><span>Turn it</span><kbd>${esc(KEY.turn)}</kbd></button></div>` : ''}`)
   }
 
   /** A lot of one kind for a range, and why it would do badly there. */
@@ -426,7 +435,9 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     const shown = m.whole ? m.wishes : m.wishes.filter((w) => w.heart === m.active && !m.looking), lost = (m.isle.lost ?? []).filter((l) => m.whole || l.seen)
     hidden(wish, shown.length + lost.length === 0)
     wish.classList.toggle('aside', m.tool !== null && !m.whole)
-    wish.style.top = `${Math.round(m.under + 10)}px`
+    wish.style.top = px(m.under + 10)
+    // Down to the corner's buttons, and what is more scrolls.
+    wish.style.maxHeight = px(Math.max(90 * words(), innerHeight - m.under - 10 - 50 * words()))
     set(wish, lost.map(lostRow).join('') + shown.map((w) => `<div class="w" data-a="wish" data-v="${w.heart}" style="cursor:pointer"><div class="ic">${HERO[w.heart]}</div><span><small>${askerOf(w.heart, w.id)}</small>${esc(WISH_SHORT[w.id])}${w.need === null ? '' : `: <b class="n">${Math.floor(w.have ?? 0)} of ${w.need}</b>`}</span><em class="n">+$${w.paysM}M</em></div>`).join(''))
   }
 
@@ -453,7 +464,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     if (e.className !== cls) e.className = cls
     set(e, html)
     for (const [k, v] of Object.entries(attrs)) if (e.dataset[k] !== v) e.dataset[k] = v
-    const left = `${Math.round(at.x)}px`, top = `${Math.round(at.y)}px`
+    const left = px(Math.round(at.x)), top = px(Math.round(at.y))
     if (e.style.left !== left) e.style.left = left
     if (e.style.top !== top) e.style.top = top
   }
@@ -613,11 +624,11 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     set(card, html)
     const p = at as { x: number; y: number }
     // Beside the panels down the window's right side, never over them.
-    const left = Math.max(248, Math.min(innerWidth - 222 - card.offsetWidth, p.x + 10))
-    card.style.left = `${left}px`
+    const left = Math.max(248 * words(), Math.min(innerWidth - 222 * words() - wide(card), p.x + 10))
+    card.style.left = px(left)
     // Clear of the calendar, which hangs from the middle of the window's top (running/hud.ts).
-    const highest = Math.abs(left + 123 - innerWidth / 2) < 293 + 130 ? 172 : 66
-    card.style.top = `${Math.max(highest, Math.min(innerHeight - card.offsetHeight - 10, p.y - 30))}px`
+    const highest = (Math.abs(left + 123 * words() - innerWidth / 2) < (293 + 130) * words() ? 172 : 66) * words()
+    card.style.top = px(Math.max(highest, Math.min(innerHeight - tall(card) - 10, p.y - 30)))
   }
 
   return {
@@ -629,10 +640,10 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
         const cls = `tip${m.tip.bad ? ' no' : ''}`
         if (tip.className !== cls) tip.className = cls
         set(tip, m.tip.lines.map((l) => `<div>${l}</div>`).join(''))
-        const to = besideHand(tip.offsetWidth, tip.offsetHeight, m.tip.held, m.tip.clear, { w: innerWidth, h: innerHeight }, tipSide)
+        const to = besideHand(wide(tip), tall(tip), m.tip.held, m.tip.clear, { w: innerWidth, h: innerHeight }, tipSide)
         tipSide = to.side
-        tip.style.left = `${Math.round(to.x)}px`
-        tip.style.top = `${Math.round(to.y)}px`
+        tip.style.left = px(Math.round(to.x))
+        tip.style.top = px(Math.round(to.y))
       } else tipSide = 0
     },
     account() { acctOpen = !acctOpen },

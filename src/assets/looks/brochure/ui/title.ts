@@ -1,0 +1,91 @@
+/** The game’s name as the park’s own sign, and the plate it stands on for whoever comes back (R336): drawn by the design model, 2026-12-23. Flat inks (print.ts), no fonts, no ids. */
+import { brick, cream, dot, gold, lemon, line, mint, navy, path, red, sea, svg, teal } from './print.ts'
+
+// The top of the O doubles as the dinosaur's shoulder.
+const shoulder = 'M348 224C348 175 371 146 415 144C459 142 482 168 482 218'
+const letters = [
+  // D
+  'M27 198Q26 188 38 185L80 177C127 167 151 190 151 245Q151 319 87 339L38 352Q26 355 27 344Q33 269 27 198Z' +
+  'M73 214V304C102 298 107 276 107 247Q107 204 73 214Z',
+  // I
+  'M158 177Q157 168 168 167L196 162Q206 160 206 170Q201 239 206 308Q207 317 197 319L168 325Q158 327 158 317Q162 246 158 177Z',
+  // N
+  'M217 169Q217 161 226 160L252 157Q260 156 264 163L300 229L297 162Q296 153 306 152L331 150Q340 149 340 158Q336 226 340 292Q341 300 331 301L306 303Q297 304 293 296L256 228L259 301Q260 309 250 311L225 315Q215 316 216 307Q221 237 217 169Z',
+  // O
+  shoulder + 'C482 268 459 296 415 298C371 300 348 274 348 224Z' +
+  'M415 178C399 179 394 196 394 222Q394 266 415 265C431 264 436 246 436 220Q436 177 415 178Z',
+  // P
+  'M491 155Q490 146 500 146H550Q605 146 605 198Q605 249 551 249H536L539 285Q540 294 530 294L500 293Q490 293 491 284Q496 218 491 155Z' +
+  'M536 178V217H544Q565 217 565 197Q565 178 544 178Z',
+  // A
+  'M593 285Q614 230 631 159Q634 149 643 150L675 152Q685 152 687 162Q701 228 721 297Q724 308 714 307L684 304Q676 303 675 295L673 280L638 277L635 291Q634 299 626 298L599 296Q590 295 593 285Z' +
+  'M643 247L670 249L656 189Z',
+  // R
+  'M731 166Q730 156 740 157L791 162Q846 167 846 216Q846 246 822 254Q831 284 850 316Q856 328 843 326L812 320Q803 319 800 312L781 259L775 258L778 306Q779 315 769 313L740 309Q730 308 731 299Q735 231 731 166Z' +
+  'M775 193V230L784 231Q804 233 804 215Q804 196 784 194Z',
+  // K
+  'M861 180Q860 169 870 171L895 175Q905 176 904 186L902 238Q917 211 928 189Q932 180 941 182L966 187Q978 189 972 199L938 257Q954 305 972 342Q978 355 964 352L935 345Q925 343 922 335L902 276L905 328Q906 338 895 335L870 330Q860 328 861 319Q865 251 861 180Z',
+].join('')
+
+const sky = 'M289 224A211 211 0 0 1 711 224Z'
+const sunrise =
+  path(cream, sky, 24) + path(cream, sky, 13, cream) +
+  path(gold,
+    'M500 224L306 141A211 211 0 0 1 325 106ZM500 224L359 67A211 211 0 0 1 387 46Z' +
+    'M500 224L436 23A211 211 0 0 1 476 14ZM525 107L504 13A211 211 0 0 1 547 18Z' +
+    'M500 224L575 27A211 211 0 0 1 609 43ZM500 224L646 72A211 211 0 0 1 671 100Z' +
+    'M500 224L687 126A211 211 0 0 1 699 154Z')
+
+// The ticket hall's red plates and teal profile, facing into PARK.
+const dinosaur =
+  path(red, 'M390 198Q351 189 342 146L377 132Q358 111 365 84L400 91Q393 63 414 45L465 65L429 187Z', 8) +
+  path(teal, 'M362 229C423 144 353 46 490 46Q530 46 551 70L608 65Q636 62 638 93Q639 111 623 117Q608 139 565 137L526 134Q511 134 503 153L455 233Z', 9) +
+  path(cream, 'M421 227Q482 162 482 100L617 116Q605 136 565 133L526 129Q508 128 499 151L449 233Z') +
+  path(sea, 'M385 193L395 145Q409 169 440 185Z') +
+  path(mint, 'M408 109Q417 56 482 57Q432 67 408 109Z') +
+  dot(mint, 430, 116, 6) + dot(mint, 422, 129, 4) + dot(mint, 439, 127, 3) +
+  path(navy, 'M459 91Q512 114 623 97Q506 137 459 91Z') +
+  dot(navy, 491, 78, 10) + dot(cream, 494, 75, 3) +
+  path(navy, 'M603 90Q605 79 617 84Q618 91 603 90')
+
+// The lower curve rises more steeply to give the D and K room to flare.
+const board = 'M10 195Q10 176 32 172Q500 83 968 172Q990 176 990 195V381Q990 404 965 397Q500 279 35 397Q10 404 10 381Z'
+const face = 'M17 197Q17 182 34 179Q500 90 966 179Q983 182 983 197V360Q983 380 963 375Q500 257 37 375Q17 380 17 360Z'
+const arch =
+  path(cream, board, 25) + path(cream, board, 14, cream) +
+  path(red, 'M17 280H983V379Q983 395 963 390Q500 272 37 390Q17 395 17 379Z') +
+  path(brick, 'M37 379Q500 261 963 379V390Q500 272 37 390Z') +
+  path(navy, face)
+
+const word =
+  path(navy, shoulder + 'Z', 18) +
+  '<g transform="translate(0 9)">' + path(gold, letters) + '</g>' +
+  path(cream, letters)
+
+const title =
+  '<g transform="translate(6 0)">' + sunrise +
+  '<g transform="translate(0 44)">' + arch + '</g>' +
+  dinosaur +
+  '<g transform="translate(0 44)">' + word + '</g></g>'
+
+export const name = svg(1012, 459, title)
+
+export const plateRoom = { x: 64, y: 241, w: 432, h: 250 }
+
+const panel = 'M36 170H524V474Q524 504 489 504H71Q36 504 36 474Z'
+const post =
+  path(sea, 'M19 222H52V489H19Z', 4) +
+  path(teal, 'M21 246H42V476H21Z') +
+  line(mint, 4, 'M26 270V452') +
+  line(sea, 3, 'M36 270V452') +
+  path(gold, 'M13 232H57V255Q57 261 51 261H19Q13 261 13 255ZM13 470Q13 464 19 464H51Q57 464 57 470V492H13Z', 4) +
+  line(lemon, 3, 'M18 469H42M18 250V255') +
+  dot(navy, 35, 251, 4) + dot(cream, 34, 250, 1.5) +
+  dot(navy, 35, 479, 4) + dot(cream, 34, 478, 1.5) +
+  path(red, 'M11 490H58V504Q58 511 51 511H18Q11 511 11 504Z', 4) +
+  path(brick, 'M13 500H56V504Q56 509 51 509H18Q13 509 13 504Z')
+
+export const plate = svg(560, 520,
+  path(navy, panel, 23) + line(teal, 15, panel) + path(cream, panel, 5) +
+  post + '<g transform="translate(560 0) scale(-1 1)">' + post + '</g>' +
+  '<g transform="translate(7 1) scale(.5395)">' + title + '</g>')

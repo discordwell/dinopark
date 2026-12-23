@@ -4,6 +4,7 @@
  * laid out from: numbers with their change, rows of settings, colours, the fare. A gondola's own paper is lineCard.ts's, a
  * coaster's coasterCard.ts's.
  */
+import { px, words } from '../front/words.ts'
 import { lineInk } from '../../assets/looks/brochure/gondola/index.ts'
 import { LINE_INKS, LINE_NAME_MAX, LINE_TUNES, type LineInk, type LineTune } from '../../core/data/gondola.ts'
 import type { RideReading } from '../../core/frontback/rideSight.ts'
@@ -11,7 +12,7 @@ import { LINE_CARD, TUNE_NAME, fareSum } from '../../core/view/lineWords.ts'
 import { createPanel, esc, marksWhole, money } from '../builder/panels.ts'
 
 const CSS = `
-.run-ride{left:8px;width:300px;padding:0;overflow:hidden;isolation:isolate;background:none!important}
+.run-ride{left:8px;z-index:3;width:300px;padding:0;overflow:hidden;isolation:isolate;background:none!important}
 .run-ride[hidden]{display:none!important}
 .run-ride .top{display:flex;align-items:center;gap:6px;padding:7px 8px 6px}
 .run-ride input{font:700 16px system-ui,sans-serif;flex:1;min-width:0;padding:3px 6px;border:1.5px solid var(--ink);border-radius:6px;background:#fffaea;color:var(--ink)}
@@ -27,7 +28,8 @@ const CSS = `
 .run-ride .pop em{font-style:normal;color:#0b6b3a}.run-ride .pop.bad em{color:#c0341f}
 @keyframes line-pop{0%{opacity:0;scale:.3}14%{opacity:1;scale:1.08}22%{scale:1}78%{opacity:1;translate:0 -14px}100%{opacity:0;translate:0 -30px}}
 .run-ride .skip{position:absolute;right:6px;top:6px;pointer-events:auto;font-size:12px;padding:2px 9px;background:#fff8e0e0}
-.run-ride .paper{position:relative;padding:7px 10px 10px;display:flex;flex-direction:column;gap:7px}
+.run-ride .paper{position:relative;box-sizing:border-box;overflow-y:auto;padding:7px 10px 10px;display:flex;flex-direction:column;gap:7px}
+.run-ride .paper>*{flex-shrink:0}
 .run-ride .strip{display:block;width:100%;height:46px;overflow:visible}
 .run-ride .strip g[data-action]{cursor:pointer}
 .run-ride .nums{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.3fr);gap:5px}
@@ -69,6 +71,8 @@ export const CROSSED = '<rect width="30" height="30" rx="6" fill="#ed4034"/><pat
 export const PAW = '<rect width="30" height="30" rx="6" fill="#ff9a3a"/><path d="M15 27c-3 0-4-4-3-8L6 8c-1-3 2-4 3-1l5 7V4c0-3 3-3 3 0v10l5-7c1-3 4-2 3 1l-6 11c1 4-1 8-4 8z" fill="#123849"/>'
 export const markPicture = (good: boolean, picture = good ? EYE : CROSSED): string => `<svg viewBox="0 0 30 30" aria-hidden="true">${picture}</svg>`
 
+/** What the advisor's line takes at the window's foot, and the strip of days at its head. */
+const ADVISOR = 84, STRIP = 118
 export interface RideCardBase {
   /** The ride it is of, or one that is only drawn. */
   readonly id: number | 'drawn'
@@ -165,8 +169,12 @@ export function createRideCard<V extends RideCardBase>(overlay: HTMLElement, on:
       el.classList.toggle('flat', !window_)
       skip.hidden = !v.riding
       set(paper, write(v, sure))
-      const h = el.offsetHeight
-      el.style.top = `${Math.round(Math.max(8, Math.min(topRoom, innerHeight - h - 8)))}px`
+      // Under the list of rides while there is room there, and beside it when there is none: over it, the list was seen through the window onto the ride.
+      const whole = (paper.offsetTop + paper.scrollHeight + 4) * words(), under = topRoom + whole <= innerHeight - 8, list = under ? undefined : overlay.querySelector('.fb-pal')?.getBoundingClientRect()
+      const most = innerHeight - 16 - (list ? ADVISOR * words() : 0)
+      paper.style.maxHeight = whole > most ? px(most - paper.offsetTop * words()) : ''
+      el.style.left = px(list ? list.right + 8 : 8 * words())
+      el.style.top = px(list ? Math.max(8, Math.min(STRIP * words(), 8 + most - whole)) : Math.max(8, Math.min(topRoom, innerHeight - whole - 8)))
       glass.style.top = `${live.offsetTop + 2}px`
     },
     pop(text, worth, at, picture) {

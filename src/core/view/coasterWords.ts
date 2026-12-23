@@ -2,6 +2,7 @@
  * The coaster's words (11 section 2b, R324): few, and each naming the animal and the place. What the hand says before a click,
  * the test ride's one sentence, what a mark on its strip is, and what its riders say.
  */
+import { KEY } from './keyNames.ts'
 import { COASTER, type AnswerKind } from '../data/coaster.ts'
 import type { Refusal } from '../frontback/actions.ts'
 import type { Silent } from '../frontback/answers.ts'
@@ -25,10 +26,10 @@ export const COASTER_TILES = {
   build: 'Build it',
   set: 'Set it down',
   thrill: (n: number): string => `Thrill ${n.toFixed(1)}`,
-  keys: 'Wheel, or E and Q: higher and lower.',
+  get keys() { return `Wheel, or ${KEY.trackUp} and ${KEY.trackDown}: higher and lower.` },
   back: 'Right click takes the last piece back.',
   turn: 'R sends the train the other way.',
-  turnPaper: 'R turns it. What does not fit is red: you lay that yourself.',
+  get turnPaper() { return `${KEY.turn} turns it. What does not fit is red: you lay that yourself.` },
   paper: 'On paper',
   half: 'half its price',
 } as const

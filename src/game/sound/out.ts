@@ -1,7 +1,7 @@
 /**
  * Unit `shell`. Sound fifteen, step 2 (EARS_OUT): what the sound is played into, speakers or headphones, and how a placed
  * sound is put round you for each: on speakers the engine's two ears (engine.ts place, held.ts), on headphones Web Audio's
- * head-related panner at the sound's place round your head. Remembered in this browser; `?ears=` in the address wins.
+ * head-related panner at the sound's place round your head. A setting (front/settings.ts); `?ears=` in the address wins.
  */
 import { BEHIND, EARS_OUT, PLACE } from '../../core/data/sound.ts'
 
@@ -50,27 +50,10 @@ export function moveBehind(b: Behind, back: number, now: number, glide: number):
   return behindWay === 'pinna' ? 1 - (1 - BEHIND.dryShare) * back : 1
 }
 
-const KEY = 'dinopark.ears'
-
-/** The mode this browser chose last, or the address's, or the default. */
-export function rememberedEars(): EarsMode {
-  try {
-    const asked = new URLSearchParams(location.search).get('ears')
-    if (asked === 'speakers' || asked === 'headphones') return asked
-    const kept = localStorage.getItem(KEY)
-    if (kept === 'speakers' || kept === 'headphones') return kept
-  } catch {
-    // No address or no storage (a tool, a browser that keeps nothing): the default.
-  }
-  return EARS_OUT.defaultMode
-}
-
-export function keepEars(mode: EarsMode): void {
-  try {
-    localStorage.setItem(KEY, mode)
-  } catch {
-    // A browser that keeps nothing still plays this visit so.
-  }
+/** What the address asks for (`?ears=`), before what this browser keeps (front/settings.ts). */
+export function askedEars(): EarsMode | null {
+  const asked = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('ears')
+  return asked === 'speakers' || asked === 'headphones' ? asked : null
 }
 
 /**

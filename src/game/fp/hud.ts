@@ -90,7 +90,7 @@ body:has(.fp-hud) .help{background:rgba(3,7,7,${BREACH_HUD.promptPlate});padding
    it stands where the lesson does, under the faces row and above the paper (lineLow). */
 .fp-hud .lesson.low p{top:calc(50% + ${BREACH_HUD.saidBelowSight}px)}
 /* Look round twenty-nine, R181 (3): the first hurt's line, once, low in the middle, clear of the lesson and the sight. */
-.fp-hud .told{position:absolute;left:50%;bottom:24vh;transform:translateX(-50%);width:min(620px,calc(100% - 32px));text-align:center;background:rgba(3,7,7,${BREACH_HUD.promptPlate});padding:8px 14px;border-radius:2px;text-transform:none;letter-spacing:.02em;font-weight:400;font-size:16px}
+.fp-hud .told{position:absolute;left:50%;bottom:24cqh;transform:translateX(-50%);width:min(620px,calc(100% - 32px));text-align:center;background:rgba(3,7,7,${BREACH_HUD.promptPlate});padding:8px 14px;border-radius:2px;text-transform:none;letter-spacing:.02em;font-weight:400;font-size:16px}
 .fp-hud .fly{position:absolute;left:0;top:0}
 .fp-hud .fly svg{display:block;position:absolute;transform:translate(-50%,-50%)}
 /* Round fifteen (05 section 6): a keycap on what it works (keycaps.ts). */

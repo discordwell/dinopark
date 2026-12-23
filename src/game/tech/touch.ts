@@ -21,7 +21,7 @@ const BUTTONS = [
 
 const CSS = `
 .touch{position:fixed;inset:0;z-index:4;pointer-events:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;font:600 14px system-ui,sans-serif;color:#fff}
-.touch .tip{position:absolute;left:50%;top:30%;transform:translateX(-50%);width:max-content;max-width:80vw;text-align:center;background:rgb(20 32 28 / .88);color:#fff6c8;padding:8px 14px;border-radius:6px}
+.touch .tip{position:absolute;left:50%;top:30%;transform:translateX(-50%);transform-origin:0 0;scale:var(--words,1);width:max-content;max-width:80vw;text-align:center;background:rgb(20 32 28 / .88);color:#fff6c8;padding:8px 14px;border-radius:6px}
 .touch .stick{position:absolute;width:${STICK_PX * 2}px;height:${STICK_PX * 2}px;margin:-${STICK_PX}px 0 0 -${STICK_PX}px;border:2px solid rgb(255 255 255 / .35);border-radius:50%}
 .touch .stick div{position:absolute;left:${STICK_PX - 20}px;top:${STICK_PX - 20}px;width:40px;height:40px;border-radius:50%;background:rgb(255 255 255 / .45)}
 .touch button{position:absolute;pointer-events:auto;touch-action:none;width:68px;height:68px;border-radius:50%;border:2px solid rgb(255 255 255 / .5);background:rgb(8 14 18 / .55);color:inherit;font:inherit}

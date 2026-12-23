@@ -130,7 +130,8 @@ export interface Engine {
   update(scene: SoundScene, listener: Listener | null, now: number): readonly HeldStart[]
   /** Starts a cue at `now`; returns how it was heard (null when it was dropped as a repeat). */
   cue(cue: SoundCue, scene: SoundScene, listener: Listener | null, now: number): Heard | null
-  setMuted(muted: boolean, now: number): void
+  /** How loud all of it is, and each sort of it (front/settings.ts), 0 to 1. */
+  setLoud(all: number, loud: Readonly<Record<Loud, number>>, now: number): void
   /** lane/no-screen (R239): fetches the spoken lines now and settles when they are here, for a render that cannot wait for them as it goes. */
   voices(): Promise<void>
   /** Sound fifteen (EARS_OUT): speakers or headphones, for every sound placed from now. */
@@ -187,6 +188,12 @@ export type Part = 'voices' | 'animals' | 'body' | 'bed' | 'world'
 export const partOf = (sound: string): Part =>
   sound === 'voice.say' ? 'voices' : /^(animal|pack|big)\./.test(sound) ? 'animals' : /^(step|player|revolver|rifle|pistol|rounds|magazine|breath|map)\./.test(sound) ? 'body' : 'world'
 
+/** What a player can make louder or softer by itself (R338). */
+export type Loud = 'voices' | 'animals' | 'music' | 'rest'
+export const LOUDS: readonly Loud[] = ['voices', 'animals', 'music', 'rest']
+export const loudOf = (sound: string): Loud =>
+  /^(voice|advisor|radio)\.|^(member\.(shout|die)|park\.(gasp|crowd|ambience)|coaster\.scream)$/.test(sound) ? 'voices' : /^(animal|pack|big|sky)\./.test(sound) ? 'animals' : /^(verdict|move|sting)\.|^(line\.(tune|open)|park\.(chime|star|plot))$/.test(sound) ? 'music' : 'rest'
+
 /** `only`: everything goes as it does and one part of it is let through, for a measure; play never asks. */
 export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed: number, only?: Part): Engine {
   const rng = seeded(seed)
@@ -226,28 +233,35 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
     return g
   }
   const cues = bus(MIX.buses.cues)
+  const each = (into: AudioNode): Record<Loud, GainNode> => Object.fromEntries(LOUDS.map((k) => { const g = gain(ctx, 1); g.connect(into); return [k, g] })) as Record<Loud, GainNode>
+  /** Every cue goes through the loudness of its sort, and so does its echo. */
+  const loud = each(cues), echo = each(reverb)
+  /** And the tune, which is no cue. */
+  const music = gain(ctx, 1)
+  music.connect(world)
   /** Where what the engine keeps sounding itself goes: your breath and what you hold are yours, a run in your frame an animal's. */
   const cuesOf = (part: Part): AudioNode => {
-    if (only === undefined) return cues
+    const sort = loud[part === 'voices' || part === 'animals' ? part : 'rest']
+    if (only === undefined) return sort
     const g = gain(ctx, only === part ? 1 : 0)
-    g.connect(cues)
+    g.connect(sort)
     return g
   }
   const [mine, theirs, spokenInto] = [cuesOf('body'), cuesOf('animals'), cuesOf('voices')]
   /** And their echo with them. */
-  const echoOf = (part: Part): AudioNode => (only === undefined || only === part ? reverb : gain(ctx, 0))
+  const echoOf = (part: Part): AudioNode => (only === undefined || only === part ? echo[part === 'voices' || part === 'animals' ? part : 'rest'] : gain(ctx, 0))
   // A pack hissing round you: every hiss through one compressor, so one near hiss is the loudest
   // thing in its moment and six at once are a pack, not a wall.
   const P = MIX.pack
   const pack = new DynamicsCompressorNode(ctx, { threshold: P.thresholdDb, knee: P.kneeDb, ratio: P.ratio, attack: P.attack, release: P.release })
-  pack.connect(gain(ctx, P.makeup)).connect(cues)
+  pack.connect(gain(ctx, P.makeup)).connect(loud.animals)
   /** Your death, over the ducked world. */
   const top = gain(ctx, MIX.buses.cues)
   top.connect(master)
   /** Sound thirteen: the followers' chuckles and feet, through one gain, so a sound that holds the air cuts any on their way. */
   const followers = gain(ctx, 1)
-  followers.connect(cues)
-  const intoOf = (sound: SoundCue['sound']): AudioNode => (sound === 'animal.hiss' ? pack : OVER_THE_DUCK.has(sound) ? top : sound === 'pack.follow' ? followers : cues)
+  followers.connect(loud.animals)
+  const intoOf = (sound: SoundCue['sound']): AudioNode => (sound === 'animal.hiss' ? pack : OVER_THE_DUCK.has(sound) ? top : sound === 'pack.follow' ? followers : loud[loudOf(sound)])
   /**
    * The sounds that step aside for others (NIGHT_ORDER): the horn and the siren. Each sounding one plays through a gain of
    * its own ahead of its place, so its echo in the night steps aside with it (round four: a far siren is mostly echo, and a
@@ -255,15 +269,17 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
    */
   const stepsAside: Record<'horn' | 'siren', GainNode[]> = { horn: [], siren: [] }
   const ASIDE: Partial<Record<SoundCue['sound'], 'horn' | 'siren'>> = { 'job.horn': 'horn', 'night.siren': 'siren' }
-  const buses = { tune: bus(MIX.buses.tune), day: bus(MIX.buses.day), night: bus(MIX.buses.night), room: bus(MIX.buses.room) }
+  const buses = { tune: ((g) => { g.disconnect(); g.connect(music); return g })(bus(MIX.buses.tune)), day: bus(MIX.buses.day), night: bus(MIX.buses.night), room: bus(MIX.buses.room) }
   if (only !== undefined && only !== 'bed') for (const b of Object.values(buses)) b.disconnect()
   /**
    * Round five: the cues heard by day go through a gain of their own, so the cut stops them with the day
    * (a verdict's phrase, a set-down still ringing) as a thing cut off; a new one takes the next day's.
    */
-  let dayCues = gain(ctx, 1)
-  dayCues.connect(cues)
-  buses.tune.connect(gain(ctx, PLACE.wetNear)).connect(reverb)
+  const throughDay = (): { readonly all: GainNode; readonly loud: Record<Loud, GainNode> } => { const all = gain(ctx, 1); all.connect(cues); return { all, loud: each(all) } }
+  let dayCues = throughDay()
+  /** How loud each sort is now. */
+  let level: Readonly<Record<Loud, number>> = { voices: 1, animals: 1, music: 1, rest: 1 }
+  buses.tune.connect(gain(ctx, PLACE.wetNear)).connect(echo.music)
 
   let listener: Listener | null = null
   let ears: EarsMode = EARS_OUT.defaultMode
@@ -271,13 +287,13 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
    * The node a sound at `at` plays into, carrying its volume, distance, side and the space's share of it. Sound fifteen:
    * `walled`, heard round a wall (WALLED); on headphones put round your head by the head-related panner (out.ts).
    */
-  function place(cue: SoundCue, into: AudioNode = cues, law?: Law, walled = false): { readonly node: AudioNode; readonly heard: Heard } {
+  function place(cue: SoundCue, into: AudioNode = loud[loudOf(cue.sound)], law?: Law, walled = false): { readonly node: AudioNode; readonly heard: Heard } {
     const heard = hearCue(cue, listener, law)
     const input = gain(ctx, heard.gain * (walled && cue.at && listener ? 10 ** (WALLED.db / 20) : 1) * (only !== undefined && partOf(cue.sound) !== only ? 0 : 1))
     const wet = cue.at && listener ? PLACE.wetNear + (PLACE.wetFar - PLACE.wetNear) * Math.min(1, heard.metres / PLACE.wetMetres) : PLACE.wetUnplaced
     // The space holds up with distance as the voice falls away: the reverb falls as the square root of the voice.
     const share = cue.volume > 0 ? heard.gain / cue.volume : 1
-    const send = (k: number): void => void input.connect(gain(ctx, (wet * k) / Math.sqrt(Math.max(share, 1e-4)))).connect(reverb)
+    const send = (k: number): void => void input.connect(gain(ctx, (wet * k) / Math.sqrt(Math.max(share, 1e-4)))).connect(echo[loudOf(cue.sound)])
     if (!cue.at || !listener) {
       send(1)
       input.connect(into)
@@ -404,11 +420,12 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
       returns.day.gain.cancelScheduledValues(now)
       returns.day.gain.setValueAtTime(returns.day.gain.value, now)
       returns.day.gain.linearRampToValueAtTime(0, now + MIX.declick)
-      dayCues.gain.cancelScheduledValues(now)
-      dayCues.gain.setValueAtTime(dayCues.gain.value, now)
-      dayCues.gain.linearRampToValueAtTime(0, now + MIX.declick)
-      dayCues = gain(ctx, 1)
-      dayCues.connect(cues)
+      const { gain: down } = dayCues.all
+      down.cancelScheduledValues(now)
+      down.setValueAtTime(down.value, now)
+      down.linearRampToValueAtTime(0, now + MIX.declick)
+      dayCues = throughDay()
+      for (const k of LOUDS) dayCues.loud[k].gain.value = level[k]
     }
   }
   // Sound sixteen (ROOM_SOUND): from below, under prototype 1's room: its hum while you are in it, the feet overhead, and an
@@ -438,7 +455,7 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
     }
     const heard = scene && below ? belowClock.update(below, scene.player, scene.animals, now) : { steps: [], atHatch: [] }
     for (const a of heard.steps) {
-      const { node, heard: h } = place({ sound: 'animal.overhead', at: { x: a.at.x, y: 0, z: a.at.z }, volume: R.overhead.volume }, cues)
+      const { node, heard: h } = place({ sound: 'animal.overhead', at: { x: a.at.x, y: 0, z: a.at.z }, volume: R.overhead.volume })
       overheadOf({ ctx, out: node, t: now, rng }, a.kind)
       started.push({ ...heldAt('animal.overhead', h), ...(a.key ? { who: a.key } : {}) })
     }
@@ -454,7 +471,7 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
       const was = rumbles.get(key)
       if (was && now < was.until) continue
       if (was) cut(was, now, R.rumble.inSeconds)
-      const { node, heard: h } = place({ sound: 'hatch.rumble', at: { x: a.at.x, y: 0, z: a.at.z }, volume: 1 }, cues)
+      const { node, heard: h } = place({ sound: 'hatch.rumble', at: { x: a.at.x, y: 0, z: a.at.z }, volume: 1 })
       const level = gain(ctx, R.rumble.level)
       level.connect(node)
       rumbles.set(key, { level, sources: rumbleOf({ ctx, out: level, t: now, rng }, a.kind, R.rumble.heldSeconds), until: now + R.rumble.heldSeconds - R.rumble.outSeconds, heard: h })
@@ -585,7 +602,7 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
               if (now < (telling.get(pack) ?? -Infinity)) continue
               telling.set(pack, now + PACK_VOICE.tell.seconds)
               const cue: SoundCue = { sound: 'animal.hiss', at: { x: a.at.x, y: 0, z: a.at.z }, volume: 2 }
-              const { node, heard } = place(cue, cues)
+              const { node, heard } = place(cue)
               tellOf(animalStrike({ ctx, out: node, t: now, rng }, a), a.kind)
               holdFor('animal.tell', now, heard.metres, now)
               started.push({ ...heldAt('animal.tell', heard), ...(a.key ? { who: a.key } : {}) })
@@ -792,8 +809,8 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
       }
       const byDay = scene.kind === 'day' || scene.kind === 'island'
       const seen = byDay && cue.at ? onScreen(scene, cue.at) : null
-      const dayInto = byDay ? (seen ? new StereoPannerNode(ctx, { pan: seen.pan * 0.8 }) : dayCues) : null
-      if (dayInto && dayInto !== dayCues) dayInto.connect(dayCues)
+      const dayInto = byDay ? (seen ? new StereoPannerNode(ctx, { pan: seen.pan * 0.8 }) : dayCues.loud[loudOf(cue.sound)]) : null
+      if (dayInto && seen) dayInto.connect(dayCues.loud[loudOf(cue.sound)])
       // Sound fifteen: an animal's sound from where it is, round a wall when one stands between (WALLED); its own clock of prowling hears it.
       const owner = scene.kind === 'night' && cue.at ? animalAt(scene, cue.at, cue.by) : null
       if (owner?.key) prowl.heard(owner.key, at)
@@ -880,8 +897,12 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
       return count !== undefined ? { ...heard, as: String(count) } : heard
     },
     voices: () => speech.prepare(),
-    setMuted(muted, now) {
-      mute.gain.setTargetAtTime(muted ? 0 : 1, now, MIX.declick)
+    setLoud(all, sorts, now) {
+      // As the ear counts it: half the way down is half as loud.
+      const by = (v: number): number => v * v
+      mute.gain.setTargetAtTime(by(all), now, MIX.declick)
+      level = { voices: by(sorts.voices), animals: by(sorts.animals), music: by(sorts.music), rest: by(sorts.rest) }
+      for (const k of LOUDS) for (const g of [loud[k], echo[k], dayCues.loud[k], ...(k === 'music' ? [music] : [])]) g.gain.setTargetAtTime(level[k], now, MIX.declick)
     },
     setEars(mode) {
       ears = mode
