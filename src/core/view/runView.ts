@@ -88,7 +88,7 @@ export function betweenAsks(run: Run): Between | null {
   if (run.stage !== 'rounds' || run.park.over) return null
   if (run.sealed) return { kind: 'sealed', party: ROUNDS[run.sealed.round]!.partyId, opensOn: run.sealed.opensOn }
   // The stamp's own day is the party's still.
-  return run.letterAt !== null && run.park.round >= 0 && (run.park.record.at(-1)?.day ?? run.park.day + 1) <= run.park.day && ofDay(run.tick) > RUN_LETTERS.postTicks ? { kind: 'none', best: Math.max(run.today.guests, run.park.best?.guests ?? 0) } : null
+  return run.letterAt !== null && (run.park.record.at(-1)?.day ?? run.park.day + 1) <= run.park.day && ofDay(run.tick) >= RUN_LETTERS.postTicks ? { kind: 'none', best: Math.max(run.today.guests, run.park.best?.guests ?? 0) } : null
 }
 
 /** One day on the calendar: gone, today, or to come. */
