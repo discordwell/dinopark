@@ -70,6 +70,8 @@ export interface Party {
   /** The kinds of things worth seeing it has passed, the last piece of them, and whether it has bought at a stall by the walk. */
   readonly pretty: Worth[]
   piece: number
+  /** The piece it sits on or by, while it rests. */
+  seat: number
   bought: boolean
   spentM: number
   thought: Thought | null

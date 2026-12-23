@@ -45,7 +45,7 @@ export function dayPlanner(site: Site): (still: readonly EntityView[], pens: rea
     const own = groundOf(meadow), over = meadow?.over ?? []
     if (over.length && (stepped?.of !== own || stepped.over !== meadow!.over)) stepped = { of: own, over, day: { flowers: clearOf(own.flowers, over), life: clearOf(own.life, over), flags: clearOf(own.flags, over) } }
     const day = over.length ? stepped!.day : own
-    const key = `${still.map((e) => `${e.key}@${e.at.x},${e.at.z}:${e.variant ?? 0}`).join('|')}#${pens.map((p) => `${p.pen}:${p.species}:${p.x},${p.z},${p.span}:${p.feeding?.x},${p.feeding?.z}`).join('|')}#${day.life.length}:${day.flowers.length}:${over.length ? day.life.map((e) => e.key).join('|') : ''}`
+    const key = `${still.map((e) => `${e.key}@${e.at.x},${e.at.z}:${e.variant ?? 0}`).join('|')}#${pens.map((p) => `${p.pen}:${p.species}:${p.x},${p.z},${p.span}:${p.feeding?.x},${p.feeding?.z}:${p.look?.ground},${p.look?.plants}`).join('|')}#${day.life.length}:${day.flowers.length}:${over.length ? day.life.map((e) => e.key).join('|') : ''}`
     if (last?.key === key) return last
     const terrain = still.filter((e) => SHAPES_GROUND.has(e.asset))
     const fieldKey = terrain.map((e) => `${e.asset}@${e.at.x},${e.at.z}`).join('|')

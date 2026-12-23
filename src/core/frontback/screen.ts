@@ -11,11 +11,12 @@ import { SW, refusedAt, spotAt, sxOf, syOf } from './pieces.ts'
 
 type Decor = Extract<Action, { readonly type: 'decor' }>
 
-const kept = new WeakMap<FbPark, Map<number, Decor | null>>()
-/** The act that would hide the works from pen `id`'s guests, or null: they see none, or nothing would. Remembered per park. */
+const kept = new WeakMap<Uint8Array, { readonly decor: FbPark['decor']; readonly round: number; readonly of: Map<number, Decor | null> }>()
+/** The act that would hide the works from pen `id`'s guests, or null: they see none, or nothing would. Remembered while the ground stays as it is, whatever the purse holds. */
 export function screenFor(park: FbPark, id: number): Decor | null {
-  let of = kept.get(park)
-  if (!of) kept.set(park, (of = new Map()))
+  let known = kept.get(park.kind)
+  if (!known || known.decor !== park.decor || known.round !== park.round) kept.set(park.kind, (known = { decor: park.decor, round: park.round, of: new Map() }))
+  const { of } = known
   let out = of.get(id)
   if (out === undefined) of.set(id, (out = (['hedge', 'wall', 'trees'] as const).filter((k) => SCENERY[k].round <= park.round).map((k) => rowOf(park, id, k)).find((a) => a !== null) ?? null))
   return out

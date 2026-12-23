@@ -40,6 +40,7 @@ import { openControl, type ControlView } from '../control/controlScreen.ts'
 import { createDusk, type Light } from './dusk.ts'
 import { createAnimalCard } from './animalCard.ts'
 import { createLife } from './life.ts'
+import { screenFor } from '../../core/frontback/screen.ts'
 import { HEDGE_NEED } from '../../core/view/gardenWords.ts'
 import { createGardenHand } from './gardenHand.ts'
 import { createHud, letterNote, newsNote, stampNote } from './hud.ts'
@@ -201,7 +202,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
    */
   const parkNow = (): FbPark => {
     const cash = cashOf(run)
-    const key = `${prices(run.park).filter((p) => p <= cash).length}:${garden.holding() ? Math.floor(cash * 20) : held ? Math.floor(cash) : ''}`
+    const key = `${prices(run.park).filter((p) => p <= cash).length}:${garden.holding() ? (cash < 5 ? cash.toFixed(1) : Math.floor(cash)) : held ? Math.floor(cash) : ''}`
     if (!read || read.of !== run.park || read.key !== key) read = { of: run.park, key, park: { ...run.park, cashM: cash } }
     return read.park
   }
@@ -369,7 +370,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     park: () => parkNow(), run: () => run, act: doAct, play: (s, v) => sound?.play(s, v), screenOf: (x, z, y) => screen.screenOf(x, z, y),
   })
   /** The hedge is named while guests see the works and nothing of the player's hides any yet. */
-  const hedgeWanted = (park: FbPark): boolean => reading(park).pens.some((p) => p.lack === 'eye') && !park.decor?.some((p) => p.kind === 'hedge' || p.kind === 'wall' || p.kind === 'trees')
+  const hedgeWanted = (park: FbPark): boolean => reading(park).pens.some((p) => p.lack === 'eye' && screenFor(park, p.pen.id)) && !park.decor?.some((p) => p.kind === 'hedge' || p.kind === 'wall' || p.kind === 'trees')
 
   const people = createPeople()
   const animals = createLife()
@@ -384,6 +385,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     mend: (pen) => void doAct({ type: 'mend', id: pen }),
     tower: (pen) => void doAct({ type: 'tower', id: pen }),
     fence: (pen) => void doAct({ type: 'fence', id: pen, fence: 'electric' }),
+    dress: (pen, look) => void doAct({ type: 'dress', id: pen, look }),
     closer: () => screen.stayWith(inspecting),
     close() {
       inspecting = null
@@ -668,7 +670,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
         return hinted === p.hinted ? p : { ...p, hinted }
       }),
       ...(named ? { suggested: named } : {}),
-      line: walk < 0.9 ? LONG_WALK(1 - walk) : closingShown && run.stage === 'closing' && (base.need.kind === 'open' || base.need.kind === 'land' || base.need.kind === 'save') ? CLOSING_LINE : (base.need.kind === 'open' ? shortOf(run, more) : base.need.kind === 'eye' ? HEDGE_NEED(penById(park, base.need.pen)?.name ?? '') : null) ?? RUN_NEED[base.need.kind] ?? base.line,
+      line: walk < 0.9 ? LONG_WALK(1 - walk) : closingShown && run.stage === 'closing' && (base.need.kind === 'open' || base.need.kind === 'land' || base.need.kind === 'save') ? CLOSING_LINE : (base.need.kind === 'open' ? shortOf(run, more) : base.need.kind === 'eye' && screenFor(park, base.need.pen) ? HEDGE_NEED(penById(park, base.need.pen)?.name ?? '') : null) ?? RUN_NEED[base.need.kind] ?? base.line,
     }
     const ghost = free && held && frame.hand ? { hand: handKey(held, turn), corner: frame.hand.corner } : null
     const t = ofDay(run.tick)
@@ -711,6 +713,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     for (const p of people.at()) if (p.party.thought && p.party.thought !== 'home' && run.tick - p.party.thoughtAt < 3 && !thought.has(p.party.id * 100 + p.party.seen.length)) {
       thought.add(p.party.id * 100 + p.party.seen.length)
       over_.think({ id: p.party.id, thought: p.party.thought, x: p.x, z: p.z })
+      if (p.party.thought === 'pretty' && p.party.id % 2 === 0) flashes.push({ x: p.x, z: p.z, in: 0.3 })
     }
     const said = saidNow()
     if (!said) asked = null

@@ -13,10 +13,11 @@ import { reading } from '../../core/frontback/hand.ts'
 import { KIND, TURNS, isPath, xOf, yOf, type FbPark, type FbPiece, type Turn } from '../../core/frontback/park.ts'
 import { SH, SW, cellOfSpot, cornerSpot, kindOn, middleOf, penAround, refusedAt, spanOf, spotAt, spotUnder, spotsOf, statueOf, sxOf, syOf, unfit, walkRuns, worthM } from '../../core/frontback/pieces.ts'
 import { STAR_ROUND } from '../../core/frontback/rules.ts'
+import { railOf } from '../../core/frontback/scenery.ts'
 import { screenFor } from '../../core/frontback/screen.ts'
 import type { Run } from '../../core/running/state.ts'
 import { pieceSays, pieceUnder, plantSays, small } from '../../core/view/gardenView.ts'
-import { DRAW_HINT, FIELD_HINT, INK_NAME, LOOK_NAME, NOT_HERE, PIECE_BUTTON, PIECE_NAME, TAKE_UP } from '../../core/view/gardenWords.ts'
+import { DRAW_HINT, FIELD_HINT, INK_NAME, IN_A_PEN, LOOK_NAME, NOT_HERE, PIECE_BUTTON, PIECE_NAME, TAKE_UP } from '../../core/view/gardenWords.ts'
 import type { HandLine } from '../../core/view/runView.ts'
 import { drawTo } from '../builder/isoPointer.ts'
 import { createPanel, esc } from '../builder/panels.ts'
@@ -216,7 +217,9 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
     // While something that hides is in hand, every line from a platform to the works stands, and goes as it is cut.
     const hidesWorks = kind === 'hedge' || kind === 'wall' || kind === 'trees'
     const minds = hidesWorks && park.round >= STAR_ROUND.unspoilt ? reading(after).pens.filter((p) => p.kept && p.spoiledBy.length).map((p) => p.pen.id) : []
-    if (minds.length && !rowed) for (const s of screenFor(park, minds[0]!)?.put ?? []) if (!at.has(s.spot)) marks.push({ cell: cellOfSpot(s.spot) as never, spot: s.spot, colour: '#ffb928', opacity: 0.6 })
+    // Where a hedge would do it, in gold: for the platform nearest the pointer that one would help.
+    const near = rowed ? undefined : minds.map((id) => ({ row: screenFor(park, id), at: railOf(park.pens.find((p) => p.id === id)!) })).filter((x) => x.row).sort((a, b) => Math.hypot(a.at.x - point.x, a.at.z - point.z) - Math.hypot(b.at.x - point.x, b.at.z - point.z))[0]
+    for (const s of near?.row?.put ?? []) if (!at.has(s.spot)) marks.push({ cell: cellOfSpot(s.spot) as never, spot: s.spot, colour: '#ffb928', opacity: 0.6 })
     const spots = [...at.keys()]
     const foot = spots.length ? { x0: Math.min(...spots.map(sxOf)) * 6, x1: (Math.max(...spots.map(sxOf)) + 1) * 6, z0: Math.min(...spots.map(syOf)) * 6, z1: (Math.max(...spots.map(syOf)) + 1) * 6 } : null
     plan = { key, of: park, kind, action, out, now: { ghost, marks, after, crossed: minds, lines: put.length ? plantSays(park, kind, action, out) : [], foot } }
@@ -277,8 +280,9 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
     shelf(wanted) {
       const park = host.park(), kinds = ready(park)
       const tile = (id: Held, name: string, price: string, shut = false): Shelf['tiles'][number] => ({ id, name, icon: GARDEN_ICON[id], price, on: held === id, ...(wanted === id && held !== id ? { wanted: true } : {}), ...(shut ? { shut: true } : {}) })
-      const tiles = kinds.map((k) => tile(k, PIECE_NAME[k], small(SCENERY[k].priceM), SCENERY[k].priceM > park.cashM + 1e-9))
-      if (park.decor?.length) tiles.push(tile('take', TAKE_UP, ''))
+      const all = kinds.map((k) => tile(k, PIECE_NAME[k], small(SCENERY[k].priceM), SCENERY[k].priceM > park.cashM + 1e-9))
+      const first = kinds.findIndex((k) => SCENERY[k].place === 'pen')
+      const tiles = [...all.slice(0, first), ...(park.decor?.length ? [tile('take', TAKE_UP, '')] : []), ...all.slice(first).map((t, i) => (i ? t : { ...t, under: IN_A_PEN }))]
       let under = ''
       if (held && held !== 'take') {
         under = picks(held, lookOf(held), inkOf(held))
@@ -286,7 +290,7 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
         const every = EVERY[held]
         under += `<div class="gd-hint">${every ? esc(held === 'flowers' ? FIELD_HINT : DRAW_HINT) : ''}${SCENERY[held].run || held === 'flowers' ? '' : `<kbd>R</kbd> ${esc(PIECE_BUTTON.turn)}`}</div>`
       }
-      return { tab: 'garden', two: true, tiles, ...(under ? { under } : {}) }
+      return { tab: 'garden', small: true, tiles, ...(under ? { under } : {}) }
     },
     holding: () => held,
     pressed(action, data) {

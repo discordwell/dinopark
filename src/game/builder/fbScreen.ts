@@ -43,6 +43,7 @@ import type { Stage } from '../../gfx/stage.ts'
 import { ADVISOR_CSS, createAdvisor } from './advisor.ts'
 import { createPanel, esc, money, mountOverlay } from './panels.ts'
 import { looseAnimal } from './loose.ts'
+import { screenFor } from '../../core/frontback/screen.ts'
 import { HEDGE_FIRST } from '../../core/view/gardenWords.ts'
 import { SHELF_CSS, shelfTiles, tabOpen, tabRow, type PaletteTab, type Shelf, type ShelfTab } from './shelves.ts'
 import { createTopDownScene, type CellMark } from './topDownScene.ts'
@@ -1004,7 +1005,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     const shelf = shelves.find((s) => s.tab === openTab)
     if (shelf) {
       pal.el.classList.remove('many')
-      pal.set(`${row}<div class="dp-tiles${shelf.two ? ' two' : ''}">${shelfTiles(shelf)}</div>${shelf.under ?? ''}`)
+      pal.set(`${row}<div class="dp-tiles${shelf.small ? ' small' : ''}">${shelfTiles(shelf)}</div>${shelf.under ?? ''}`)
       return
     }
     // On the running clock a part the purse does not reach yet fills as the money comes in: something to watch while saving
@@ -1421,9 +1422,9 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   const ownerSaid = new Set<OwnerMoment>()
   const lacksSaid = new Set<Exclude<Lack, null>>()
   /** A lack's first time on a sign; `shown`: its line has stood (a line kept off it by another, the owner's, is named again at the next part). */
-  let intro: { lack: Exclude<Lack, null>; name: string; park: FbPark; from: number; shown: boolean } | null = null
-  /** Where hedges can be had (the running zoo, R299) the crossed eye is met with one, not with a pen moved. */
-  const introSays = (i: { readonly lack: Exclude<Lack, null>; readonly name: string }): string => (i.lack === 'eye' && runningPart?.shelves?.some((s) => s.tab === 'garden') ? HEDGE_FIRST(i.name) : LACK_FIRST[i.lack](i.name))
+  let intro: { lack: Exclude<Lack, null>; name: string; pen: number; park: FbPark; from: number; shown: boolean } | null = null
+  /** Where hedges can be had (the running zoo, R299) and one would do, the crossed eye is met with it, not with a pen moved. */
+  const introSays = (i: NonNullable<typeof intro>): string => (i.lack === 'eye' && runningPart?.shelves?.some((s) => s.tab === 'garden') && screenFor(i.park, i.pen) ? HEDGE_FIRST(i.name) : LACK_FIRST[i.lack](i.name))
   let sirenShown: number | null = null
   let lanesLaidFor = -1
   let lanesSaidAt = -1
@@ -1535,7 +1536,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       // After the cut every lack has been met and named: the morning after does not name them again.
       if (!intro && m.phase.kind === 'build' && m.park.attack === null) {
         const first = f.signs.find((x) => x.lack !== null && !lacksSaid.has(x.lack))
-        if (first?.lack) intro = { lack: first.lack, name: first.name, park: m.park, from: clock, shown: false }
+        if (first?.lack) intro = { lack: first.lack, name: first.name, pen: first.pen, park: m.park, from: clock, shown: false }
       }
       // It leaves at the first part taken in hand once it has been said (the coordinator, 08:58Z (d): the clone
       // line covered the map while the player worked), and waits while a part is in hand.

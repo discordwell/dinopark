@@ -51,7 +51,7 @@ export const picture = (icon: SaysIcon): string => (icon === null ? '' : `<svg v
 const COIN = '<svg viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="12" fill="#ffca28" stroke="#123849" stroke-width="2.400"/><path d="M18.500 10.500c-1-1.600-7-2-7 1.200 0 3.600 7.400 2 7.400 5.800 0 3.400-6.600 3-7.800 1M15 7v16" fill="none" stroke="#123849" stroke-width="2.200" stroke-linecap="round"/></svg>'
 const FLASH = '<svg viewBox="-13 -13 26 26" aria-hidden="true"><path d="M0-12L2.500-2.500L12 0L2.500 2.500L0 12L-2.500 2.500L-12 0L-2.500-2.500Z" fill="#fff" stroke="#ffe9a8" stroke-width="1.500"/></svg>'
 
-const THOUGHT_ICON: Readonly<Partial<Record<Thought, Exclude<SaysIcon, null>>>> = { lovely: 'heart', hungry: 'bowl', works: 'eye', same: 'same', far: 'far', full: 'full', shut: 'shut', scared: 'out' }
+const THOUGHT_ICON: Readonly<Partial<Record<Thought, Exclude<SaysIcon, null>>>> = { lovely: 'heart', pretty: 'heart', hungry: 'bowl', works: 'eye', same: 'same', far: 'far', full: 'full', shut: 'shut', scared: 'out' }
 const bubble = (t: Thought): string => {
   const icon = THOUGHT_ICON[t]
   return icon ? `<svg viewBox="-3 -3 36 42" aria-hidden="true"><path d="M11 30l4 8l4-8z" fill="#123849"/><rect x="-2.500" y="-2.500" width="35" height="35" rx="8" fill="#123849"/>${PICTURE[icon]}</svg>` : ''

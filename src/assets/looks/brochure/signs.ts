@@ -6,6 +6,7 @@ import { residentOrder, type Resident } from './exhibits.ts'
 import { Cut, PI, arc, gold, ink, instance, paper, red, sea, tile, type V, type Press } from './ink.ts'
 import { lettering } from './lettering.ts'
 import { profile } from './plaque.ts'
+import { PEN_LOOKS } from './pen-look.ts'
 
 export type Stars = 0 | 1 | 2 | 3
 // Eight base-42 sorts plus six bits for portrait, sockets and flag fit in
@@ -29,10 +30,13 @@ const broken = sorts.length ** 8 * 64
 const landed = 2 * broken
 type Portrait = Resident | 'mammoth'
 
+// R301: the player's own board stands three such ranges further on for each of its looks (pen-look.ts), under 2 ** 53.
+const own = 3 * broken
+
 /** Omit the pennant when this round asks nothing more of the pen. */
-export function gateSign(animal: Portrait, name: string, stars: Stars, pennant = true) {
+export function gateSign(animal: Portrait, name: string, stars: Stars, pennant = true, look = 0): number {
   const portrait = animal === 'mammoth' ? landed : residentOrder.indexOf(animal) * 4
-  return wreathName(name) * 64 + (pennant ? 0 : 32) + portrait + stars
+  return look * own + wreathName(name) * 64 + (pennant ? 0 : 32) + portrait + stars
 }
 
 export function wreathName(name: string) {
@@ -55,7 +59,8 @@ export function readName(type: number) {
   return name.trim() || 'PIP'
 }
 
-export function readGate(variant: number) {
+export function readGate(all: number) {
+  const look = Math.floor(Math.abs(all) / own), variant = Math.abs(all) - look * own
   const v = Math.abs(variant) % broken
   const name = readName(Math.floor(v / 64))
   const stars = (v % 4) as Stars
@@ -65,6 +70,7 @@ export function readGate(variant: number) {
     animal: variant >= landed ? 'mammoth' as const : residentOrder[Math.floor((v % 32) / 4)]!,
     stars: fallen ? (0 as const) : stars,
     pennant: fallen ? stars !== 3 : v % 64 < 32,
+    ...(look ? { look } : {}),
     ...(fallen ? { need: stars } : {}),
   }
 }
@@ -143,7 +149,8 @@ function worksPlate(m: Cut, animal: Portrait, name: string, need: Stars) {
 }
 
 export function namedBoard(press: Press, variant: number) {
-  const { name, animal, stars, pennant: flag, need } = readGate(variant)
+  const { name, animal, stars, pennant: flag, need, look } = readGate(variant)
+  const { field, line } = (look && PEN_LOOKS.sign[look]) || { field: sea, line: gold }
   const clips = { idle: 1, earn: 0.58 }
   if (press.night && animal === 'mammoth') return invisiblePivot(press, clips)
   const m = new Cut(press)
@@ -163,8 +170,8 @@ export function namedBoard(press: Press, variant: number) {
   }
   m.box(ink, shift, 1.68, 0, 7.88, 3.36, 0.22)
   function print() {
-    m.panel(sea, 0.05, 1.63, 0.12, 7.61, 3.14)
-    m.panel(gold, 0.05, 1.77, 0.13, 7.57, 2.99)
+    m.panel(field, 0.05, 1.63, 0.12, 7.61, 3.14)
+    m.panel(line, 0.05, 1.77, 0.13, 7.57, 2.99)
     m.panel(ink, 0.05, 1.72, 0.15, 7.33, 2.82)
     m.panel(paper, 1.31, m.night ? 1.72 : 2.42, 0.17, 4.77, m.night ? 2.82 : 1.42)
     lettering(
@@ -177,7 +184,7 @@ export function namedBoard(press: Press, variant: number) {
       m.night ? 1.53 : 1.07,
       ink,
     )
-    for (const [i, c] of [ink, gold, paper].entries())
+    for (const [i, c] of [ink, line, paper].entries())
       round(m, c, -2.43, 1.71, 0.2 + i * 0.02, 1.71 - i * 0.145)
     if (!m.night) {
       for (const s of [-1, 1]) {

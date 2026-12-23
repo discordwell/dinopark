@@ -6,10 +6,13 @@
  * The window is a hole in the card: the plan is drawn once more under it, close to the animal (FbScreen.closeUp).
  */
 import { coatInk, type Coat } from '../../assets/looks/brochure/index.ts'
+import { PEN_LOOKS } from '../../assets/looks/brochure/pen-look.ts'
 import { glyph } from '../../assets/looks/brochure/ui/icons.ts'
 import { FB_PLAYERS } from '../../core/data/frontBack.ts'
 import { BUTTON, MENDS_IN, MEND_NOW } from '../../core/view/fbWords.ts'
 import type { AnimalView } from '../../core/view/runView.ts'
+import type { PenLook } from '../../core/frontback/park.ts'
+import { PEN_WORDS } from '../../core/view/gardenWords.ts'
 import { CARD_WORDS } from '../../core/view/runWords.ts'
 import { createPanel, esc, money } from '../builder/panels.ts'
 import { picture } from './overheads.ts'
@@ -36,6 +39,10 @@ const CSS = `
 .run-animal .coats{gap:5px}
 .run-animal button.coat{width:24px;height:24px;min-width:0;padding:0;border-radius:50%;border:2px solid var(--ink);box-shadow:none}
 .run-animal button.coat.on{outline:3px solid var(--gold);outline-offset:1px;opacity:1}
+.run-animal .look{gap:5px;margin:1px 0}
+.run-animal .look i{width:52px;font:600 12px system-ui,sans-serif;color:#45616a}
+.run-animal .look button.ink{width:23px;height:23px;min-height:0;padding:0;border-radius:6px;border:2px solid var(--ink);opacity:1}
+.run-animal .look button.ink.on{outline:3px solid var(--gold);outline-offset:1px}
 .run-animal .do{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .run-animal .do button{min-height:30px;line-height:1.15;padding:4px 6px}
 .run-animal .do .wide{grid-column:1/3}
@@ -52,6 +59,8 @@ export interface AnimalCardHandlers {
   mend(pen: number): void
   tower(pen: number): void
   fence(pen: number): void
+  /** R301: the pen's own look: one of its four choices changed. */
+  dress(pen: number, look: PenLook): void
   /** The window clicked: the view goes in to the animal and stays with it, or back out. */
   closer(): void
   close(): void
@@ -69,6 +78,16 @@ export interface AnimalCard {
 /** Pixels at the window's foot where the advisor speaks. */
 const ADVISOR = 84
 
+const PLAIN: PenLook = { fence: 0, ground: 0, plants: 0, sign: 0 }
+/** Each choice's swatches, two inks each: the pen as it comes first. */
+const two = (a: string, b: string): string => `linear-gradient(135deg,${a} 50%,${b} 50%)`
+const PARTS: readonly (readonly [keyof PenLook, readonly string[]])[] = [
+  ['fence', PEN_LOOKS.fence.map((l) => (l ? two(l.post, l.band) : two('#fff5d5', '#136372')))],
+  ['ground', PEN_LOOKS.ground.map((l) => (l ? two(l.floor, l.bed) : two('#fff5d5', '#b2d839')))],
+  ['plants', PEN_LOOKS.plants.map((l) => (l ? two(l.leaves[1], l.flower) : two('#fff5d5', '#458859')))],
+  ['sign', PEN_LOOKS.sign.map((l) => (l ? two(l.field, l.line) : two('#136372', '#ffb928')))],
+]
+
 const isCoat = (name: string): name is Coat => Object.hasOwn(coatInk, name)
 
 export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): AnimalCard {
@@ -79,6 +98,9 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
   let sure: 'sell' | null = null
   let pen: number | null = null
   let named = false
+  /** The pen's own look is laid open on the card, and what it wears. */
+  let opened = false
+  let worn: PenLook = PLAIN
   /** Where the card lies, and for what place of its pen on the page: it grows and shrinks downward from there, never from under the hand. */
   let lies: { y: number; at: number } | null = null
   const panel = createPanel(overlay, 'run-animal', (action, data) => {
@@ -91,6 +113,8 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
     else if (action === 'mend') on.mend(pen)
     else if (action === 'tower') on.tower(pen)
     else if (action === 'fence') on.fence(pen)
+    else if (action === 'pen') opened = !opened
+    else if (action === 'dress') on.dress(pen, { ...worn, [data.of as keyof PenLook]: Number(data.i) })
     else if (action === 'sell') {
       if (sure === 'sell') { sure = null; on.sell(pen) } else sure = 'sell'
     }
@@ -147,12 +171,15 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
       const stars = v.broken ? '' : `<span class="stars" aria-label="${v.stars} stars">${[0, 1, 2].map((i) => (i < v.stars ? '<b>&#9733;</b>' : '&#9734;')).join('')}</span>`
       const held = `<div class="run-held">${picture(v.held.icon)}<span>${esc(v.broken && v.mendsIn !== null ? MENDS_IN(v.mendsIn) : v.held.text)}</span></div>`
       const coats = `<div class="row coats">${FB_PLAYERS.coats.filter(isCoat).map((c) => `<button class="coat${v.coat === c ? ' on' : ''}" data-action="paint" data-coat="${c}" style="background:${coatInk[c]}" aria-label="${c}" ${v.coat === c ? 'disabled' : ''}></button>`).join('')}</div>`
+      worn = v.look ?? PLAIN
+      const pens = `<button class="wide own${opened ? ' on' : ''}" data-action="pen">${esc(PEN_WORDS.open)}</button>` + (opened ? PARTS.map(([of, inks]) => `<div class="row wide look"><i>${esc(PEN_WORDS[of])}</i>${inks.map((c, i) => `<button class="ink${worn[of] === i ? ' on' : ''}" data-action="dress" data-of="${of}" data-i="${i}" style="background:${c}" aria-label="${esc(PEN_WORDS[of])} ${i + 1}" ${worn[of] === i ? 'disabled' : ''}></button>`).join('')}</div>`).join('') : '')
       const does = [
         v.mend ? `<button class="wide wanted" data-action="mend" ${v.mend.affordable ? '' : 'disabled'}>${esc(MEND_NOW)} ${money(v.mend.priceM)}</button>` : '',
         v.tower.offer ? `<button class="wide${v.towerWanted ? ' wanted' : ''}" data-action="tower" ${v.tower.offer.affordable ? '' : 'disabled'}>${esc(v.tower.offer.label)} ${money(v.tower.offer.priceM)}<small>${esc(CARD_WORDS.towerDoes(v.towerBrings))}</small>${v.towerShares ? `<small>${esc(CARD_WORDS.towerShares(v.towerShares))}</small>` : ''}</button>` : '',
         v.fence ? `<button class="wide" data-action="fence" ${v.fence.affordable ? '' : 'disabled'}>${esc(CARD_WORDS.fence)} ${money(v.fence.priceM)}<small>${esc(CARD_WORDS.fenceDoes)}</small></button>`
           // Bought, it keeps its place: the row went, the card jumped, and the next click fell through to the ground (play-run-2).
           : v.fenced ? `<button class="wide" disabled>${esc(CARD_WORDS.fence)} &#10003;<small>${esc(CARD_WORDS.fenceDoes)}</small></button>` : '',
+        pens,
         `<button data-action="move">${esc(BUTTON.moveSure)} ${money(v.moveM)}</button>`,
         `<button data-action="sell" class="${sure === 'sell' ? 'sure' : ''}">${esc(sure === 'sell' ? BUTTON.sellSure : BUTTON.sell)} +${money(v.sellM)}</button>`,
       ].join('')

@@ -769,7 +769,7 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
  */
 /** art/morning2: standing wire at the wide plan's distance is the far variant, under a key of its own. */
 function farWire(e: EntityView): EntityView {
-  return e.asset === 'fence.wire' ? { ...e, variant: PLAN_LOOK.farPlan.wireVariant, key: `${e.key}:far` } : e
+  return e.asset === 'fence.wire' ? { ...e, variant: (e.variant ?? 0) >= 200 ? e.variant! + 100 : PLAN_LOOK.farPlan.wireVariant, key: `${e.key}:far` } : e
 }
 
 function openGround(meadow: MeadowView | undefined): (x: number, z: number, radius: number) => boolean {

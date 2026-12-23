@@ -30,6 +30,7 @@ import { createRng } from '../../core/rng.ts'
 import { enterCost } from '../../core/frontback/ways.ts'
 import { mendTurns, type Lack } from '../../core/frontback/rules.ts'
 import { checkpointOf } from '../../core/frontback/checkpoint.ts'
+import { fenceVariant } from '../../assets/looks/brochure/pen-look.ts'
 import { gardenPiece } from '../../assets/looks/brochure/garden/index.ts'
 import { SCENERY, SPOT } from '../../core/data/scenery.ts'
 import { treesStanding } from '../../core/frontback/hides.ts'
@@ -109,9 +110,9 @@ export function fbPenEnds(p: Pick<FbPen, 'id' | 'corner' | 'species' | 'turn'>, 
  * A pen broken in the night hangs art's broken board (`brokenSign`): tipped, every socket empty, and the
  * need that keeps it from mending, or none when it mends at the day's end (04 8.5).
  */
-export function gateSignEntity(p: Pick<FbPen, 'id' | 'corner' | 'species' | 'turn' | 'name'>, stars: Stars, lack: Lack, broken = false): EntityView {
+export function gateSignEntity(p: Pick<FbPen, 'id' | 'corner' | 'species' | 'turn' | 'name' | 'look'>, stars: Stars, lack: Lack, broken = false): EntityView {
   const gate = fbPenEnds(p).pieces.find((e) => e.asset === 'gate.pen')!
-  const variant = broken ? brokenSign(p.species, p.name, lack) : gateSign(p.species, p.name, stars, lack !== null)
+  const variant = broken ? brokenSign(p.species, p.name, lack) : gateSign(p.species, p.name, stars, lack !== null, p.look?.sign)
   return entity(`pen:${p.id}:sign`, 'prop.sign.gate', v3(gate.at.x, gate.at.y + FB_VIEW.signLift, gate.at.z), { facing: gate.facing, clip: 'idle', variant })
 }
 
@@ -145,7 +146,7 @@ export function towerLook(species: SpeciesId, t: TowerLook): number {
  * and at the middle of the front and back sides art/back's gates in place of one bay each, the viewing
  * deck outside the front; the animal at its middle.
  */
-export function penEntities(p: Pick<FbPen, 'id' | 'corner' | 'species' | 'turn' | 'fence'>, tint: EntityView['tint'] = 'none', broken = false, mending = false, tower: TowerLook | null = null): EntityView[] {
+export function penEntities(p: Pick<FbPen, 'id' | 'corner' | 'species' | 'turn' | 'fence' | 'look'>, tint: EntityView['tint'] = 'none', broken = false, mending = false, tower: TowerLook | null = null): EntityView[] {
   const side = sideOf(p.species)
   const { x: x0, z: z0, span } = penSquare(p)
   const fence = FENCE_ASSET[p.fence]
@@ -169,7 +170,8 @@ export function penEntities(p: Pick<FbPen, 'id' | 'corner' | 'species' | 'turn' 
     const at = (metres: number) => v3(lay.start[0] + lay.dir[0] * metres, 0, lay.start[1] + lay.dir[1] * metres)
     const run = (key: string, a: number, b: number) => {
       if (b - a < bay / 2) return
-      out.push(entity(`pen:${p.id}:fence:${name}${key}`, fence, at((a + b) / 2), { facing: lay.facing, length: b - a, tint }))
+      // The instanced bays are laid again when their keys change, so a look is in the key.
+      out.push(entity(`pen:${p.id}:fence:${name}${key}${p.look?.fence ? `:look${p.look.fence}` : ''}`, fence, at((a + b) / 2), { facing: lay.facing, length: b - a, tint, ...(p.look?.fence && p.fence !== 'moat' ? { variant: fenceVariant(p.look.fence) } : {}) }))
     }
     if (name !== front && name !== back) {
       run('', 0, span)
@@ -532,6 +534,7 @@ export function fbPenPlans(park: FbPark): PenPlan[] {
     pen: p.id as PenId,
     species: p.species,
     ...penSquare(p),
+    ...(p.look ? { look: p.look } : {}),
     tier: FENCE_TIER[p.fence],
     hungry: r.get(p.id)?.lack === 'bowl',
     watched: false,
@@ -544,7 +547,7 @@ export function fbPenPlans(park: FbPark): PenPlan[] {
   }))
 }
 
-export const fbExhibits = (park: FbPark): ExhibitRecord[] => park.pens.map((p) => ({ pen: p.id as PenId, species: p.species as SpeciesId, ...penSquare(p), feeding: null }))
+export const fbExhibits = (park: FbPark): ExhibitRecord[] => park.pens.map((p) => ({ pen: p.id as PenId, species: p.species as SpeciesId, ...penSquare(p), ...(p.look ? { look: p.look } : {}), feeding: null }))
 
 /**
  * Each lane cell's steps from where its lane begins (a yard's or the lab's door), -1 off the lane: the

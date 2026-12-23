@@ -110,7 +110,7 @@ function comeIn(run: Run, size: number): void {
   }
   const p: Party = {
     id, size, at: gate, to: gate, step: 0, of: 1, doing: 'walk', until: 0, slot: 0, pen: came.pen, came: came.pen, answered: false, seen: [],
-    wants, legs, since: 0, pretty: [], piece: -1, bought: false, spentM: 0, thought: null, thoughtAt: 0,
+    wants, legs, since: 0, pretty: [], piece: -1, seat: -1, bought: false, spentM: 0, thought: null, thoughtAt: 0,
   }
   run.parties.push(p)
   const half = Math.floor((ofDay(run.tick) * 2) / RUN_CLOCK.hourTicks)
@@ -293,7 +293,7 @@ function passes(run: Run, p: Party): boolean {
   const seat = by.rest[p.id % by.rest.length]!
   if (!by.stall.includes(seat)) use(seat)
   p.doing = 'rest'
-  p.piece = seat
+  p.seat = seat
   p.since = 0
   p.legs += SCENERY_DOES.restLegs
   p.until = run.tick + SCENERY_DOES.restTicks

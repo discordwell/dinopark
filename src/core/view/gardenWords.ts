@@ -4,8 +4,8 @@ import { SCENERY_DOES, type SceneryKind } from '../data/scenery.ts'
 const count = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`
 
 export const PIECE_NAME: Readonly<Record<SceneryKind, string>> = {
-  flowers: 'Flowers', hedge: 'Hedge', trees: 'Trees', bench: 'Bench', lamp: 'Lamp', wall: 'Painted wall', stall: 'Stall', fountain: 'Fountain', arch: 'Arch',
-  topiary: 'Hedge beast', statue: 'Statue', roof: 'Planted roof', rack: 'Feeding rack', pool: 'Pool', shade: 'Shade tree', post: 'Scratch post',
+  flowers: 'Flowers', hedge: 'Hedge', trees: 'Trees', bench: 'Bench', lamp: 'Lamp', wall: 'Wall', stall: 'Stall', fountain: 'Fountain', arch: 'Arch',
+  topiary: 'Topiary', statue: 'Statue', roof: 'Roof', rack: 'Rack', pool: 'Pool', shade: 'Shade', post: 'Post',
 }
 /** Its styles, in the order they are drawn. */
 export const LOOK_NAME: Readonly<Partial<Record<SceneryKind, readonly string[]>>> = {
@@ -16,6 +16,8 @@ export const LOOK_NAME: Readonly<Partial<Record<SceneryKind, readonly string[]>>
 export const INK_NAME = ['White', 'Gold', 'Red', 'Pink', 'Violet', 'Blue'] as const
 
 export const TAKE_UP = 'Take up'
+/** Over the tiles that stand inside a pen. */
+export const IN_A_PEN = 'In a pen'
 export const PIECE_BUTTON = { turn: 'Turn', move: 'Move', take: (m: string): string => `Take up +${m}` } as const
 
 /** Under the tiles, while something is in hand. */
@@ -65,6 +67,9 @@ export const PIECE_SAYS = {
 export const HEDGE_FIRST = (pen: string): string => `From ${pen}’s rail they see our lanes and yards. A hedge between would hide them.`
 /** His need while a view is spoilt, after that. */
 export const HEDGE_NEED = (pen: string): string => `Guests at ${pen}’s rail can see the works. Hide them behind a hedge, or move the pen.`
+
+/** The pen's own look, on its animal's card (R301). */
+export const PEN_WORDS = { open: 'Its pen', fence: 'Fence', ground: 'Ground', plants: 'Plants', sign: 'Sign' } as const
 
 /** What a guest says of something by the walk. */
 export const PRETTY_SAYS: Readonly<Record<'fountain' | 'arch' | 'topiary' | 'garden', string>> = {
