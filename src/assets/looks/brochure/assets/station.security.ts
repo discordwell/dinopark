@@ -54,10 +54,12 @@ function lampAt(t: number): V {
   return [.85 - 1.04 * Math.cos(phase), 1.99 + .088 * Math.sin(phase * 4) - .034 * Math.cos(phase * 7), 1.72]
 }
 
-/** The rounds on the rack of a brass variant (100 and up, 24 to a shelf of the armoury); undefined for the others. */
+/** Of a brass variant: rounds are held and none is shown (2026-12-23, STATION_HOLDS in src/core/view/ownHands.ts). */
+const HOLDS = 17
+/** The rounds on the rack of a brass variant (100 and up, 24 to a shelf of the armoury), HOLDS among them; undefined for the others. */
 function roundsOf(member: number): number | undefined {
   const count = (member - 100) % 24
-  return member >= 100 && member < 196 && count <= 16 ? count : undefined
+  return member >= 100 && member < 196 && count <= HOLDS ? count : undefined
 }
 
 export default define('station.security', (press, member) => {
@@ -430,7 +432,7 @@ function nightShift(m: Cut, staffed: boolean, waiting = false, member = 0, certi
   })
   m.surface = tile.enamel
   if (staffed && rounds !== undefined) {
-    brassRack(m, rounds, group)
+    brassRack(m, rounds === HOLDS ? 0 : rounds, group, rounds > 0)
     dispatch(m, member)
   } else if (staffed) {
     // Keep a person-width of clear light behind the cap, also at a

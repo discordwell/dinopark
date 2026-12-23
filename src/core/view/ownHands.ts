@@ -103,14 +103,24 @@ export function ownHandsOf(act: BreachAct, view: FirstPersonView): OwnHandsView 
 const OLD_HELD = new Set(['held:hands', 'held:pistol', 'held:rifle'])
 const overTheWorld = (e: EntityView): boolean => OLD_HELD.has(e.key) || e.asset === 'fx.tracer' || e.asset === 'fx.muzzle'
 
-/** The breach's frame with nothing on it but the world and your hands, and what is said in it. Any other night's frame is as it was. */
 /**
  * An empty locker stands open with its shelves bare. Shut, it wears three painted rounds on its door, and with nothing written they
  * were read as three rounds in it (the play of 2026-12-22: two in three lockers are empty).
  */
 const LOCKER_BARE = 15
-const shownAsItIs = (e: EntityView): EntityView => (e.asset === 'station.ammo' && e.clip === 'closed' ? { ...e, clip: 'open', variant: LOCKER_BARE } : e)
+/**
+ * A station that holds rounds says so by its light alone (R226). Its window counted them in cartridges half a metre high, 1 to 16 of them on a shelf of
+ * 24; to a fresh player of 2026-12-23 they were brass "as big as my arm" on the counter, and she pressed E at them three times.
+ */
+const STATION_HOLDS = 17
+const shownAsItIs = (e: EntityView): EntityView => {
+  if (e.asset === 'station.ammo' && e.clip === 'closed') return { ...e, clip: 'open', variant: LOCKER_BARE }
+  const shown = e.variant ?? 0
+  const rounds = (shown - 100) % 24
+  return e.asset === 'station.security' && shown >= 100 && rounds > 0 && rounds < STATION_HOLDS ? { ...e, variant: shown - rounds + STATION_HOLDS } : e
+}
 
+/** The breach's frame with nothing on it but the world and your hands, and what is said in it. Any other night's frame is as it was. */
 export function withoutScreen(act: BreachAct, view: FirstPersonView, events: readonly GameEvent[]): FirstPersonView {
   const hands = ownHandsOf(act, view)
   if (hands === null) return view
