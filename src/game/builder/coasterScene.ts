@@ -165,6 +165,7 @@ export function createCoasterScene(): CoasterScene {
     let at = s - back
     // Behind the middle of the station is the end of the track that comes home to it.
     if (at < 0) at = run.whole ? at + run.long : 0
+    else if (at > run.long && run.whole) at -= run.long
     const spots = spotsFor(run), p = pointAt(run, at), { points } = run
     let i = 0, j = points.length - 1
     while (j - i > 1) { const m = (i + j) >> 1; if (points[m]!.s <= at) i = m; else j = m }

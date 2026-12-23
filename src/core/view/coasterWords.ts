@@ -1,0 +1,157 @@
+/**
+ * The coaster's words (11 section 2b, R324): few, and each naming the animal and the place. What the hand says before a click,
+ * the test ride's one sentence, what a mark on its strip is, and what its riders say.
+ */
+import { COASTER, type AnswerKind } from '../data/coaster.ts'
+import type { Refusal } from '../frontback/actions.ts'
+import type { Silent } from '../frontback/answers.ts'
+import { of } from './lineWords.ts'
+
+const sum = (m: number): string => `$${m.toFixed(1)}M`
+const more = (n: number): string => `${n < 0 ? '−' : '+'}${Math.abs(n).toFixed(1)}`
+
+/** The assistant, once: on the first morning nobody asks for anything, or once the money lies about. */
+export const COASTER_COMES = 'There is room for something loud. A coaster, say. It is under Rides, and you lay it piece by piece.'
+
+export const COASTER_TILES = {
+  start: 'Coaster',
+  more: 'One more coaster',
+  go: 'Go on laying',
+  home: 'Bring it home',
+  build: 'Build it',
+  set: 'Set it down',
+  thrill: (n: number): string => `Thrill ${n.toFixed(1)}`,
+  keys: 'Wheel, or E and Q: higher and lower.',
+  back: 'Right click takes the last piece back.',
+  turn: 'R sends the train the other way.',
+  paper: 'On paper',
+  half: 'half its price',
+} as const
+
+export const COASTER_HAND = {
+  first: 'Its station: beside a path. R sends the train the other way.',
+  next: 'Point where the next piece should end. The wheel lifts it.',
+  high: (m: number, kmh: number): string => `${m} m up, ${kmh} km/h`,
+  chain: (m: number): string => `A chain pulls it up: ${sum(m)}`,
+  lifted: (over: string): string => `As low as it goes over ${over}`,
+  soFar: (m: number): string => `${sum(m)} so far`,
+  inAll: (m: number, guests: number): string => `${sum(m)} in all, +${guests} guests a day`,
+  short: (m: number, have: number): string => `${sum(m)} in all. We have ${sum(have)}: it stays drawn till then.`,
+  far: (n: number): string => `${n} pieces to there`,
+  home: 'Home again.',
+  joins: 'Back on the track.',
+  rough: (worth: number): string => `Too fast for so tight a curve: Thrill ${more(worth)}. Take it wider, or higher up.`,
+  stirs: (name: string): string => `${name} will try the fence sooner for it`,
+  change: (m: number): string => (m > 0 ? `${sum(m)} for this change` : m < 0 ? `${sum(-m)} back` : 'It costs nothing'),
+  stuck: 'No piece fits from here. Right click takes the last one back.',
+  misfit: (n: number): string => (n === 1 ? 'One piece does not fit here. You lay it.' : `${n} pieces do not fit here. You lay those.`),
+  fits: 'All of it fits.',
+} as const
+
+/** Before the click: what an animal will do, and what that adds. */
+export const WILL_SAY: Readonly<Record<AnswerKind, (name: string, worth: number) => string>> = {
+  races: (n, w) => `${n} will run beside this: Thrill ${more(w)}`,
+  roars: (n, w) => `${n} will come and roar at this: Thrill ${more(w)}`,
+  charges: (n, w) => `${n} will charge along with this: Thrill ${more(w)}`,
+  swings: (n, w) => `${n} will swing its tail at this: Thrill ${more(w)}`,
+  peers: (n, w) => `${n} will look in at the riders: Thrill ${more(w)}`,
+  runs: (n, w) => `${n} will run along with this: Thrill ${more(w)}`,
+  flies: (n, w) => `${n} will fly beside this: Thrill ${more(w)}`,
+  looks: (n, w) => `${n} will look up: Thrill ${more(w)}`,
+}
+/** One that is close by and will do nothing, and what would change that. */
+export const WILL_NOT: Readonly<Record<Silent, (name: string) => string>> = {
+  hungry: (n) => `${n} is hungry and will not come`,
+  broken: (n) => `${of(n)} pen is broken`,
+  far: (n) => `${n} stands too far in. A rack or a pool by this fence would bring it.`,
+  high: (n) => `Too high for ${n}. Lower, it would come.`,
+  low: (n) => `Too low for ${n}. Higher, it would look in.`,
+}
+/** The same once it is there, for the marks and the sentence. */
+export const DOES_SAY: Readonly<Record<AnswerKind, (name: string, squares: number) => string>> = {
+  races: (n, s) => (s >= 2 ? `${n} racing the train for ${Math.round(s)} squares` : `${n} racing the train`),
+  roars: (n) => `${n} roaring at the train`,
+  charges: (n) => `${n} charging along with it`,
+  swings: (n) => `${n} swinging its tail at it`,
+  peers: (n) => `${n} looking in at the riders`,
+  runs: (n) => `${n} running along with it`,
+  flies: (n) => `${n} flying beside it`,
+  looks: (n) => `${n} looking up`,
+}
+
+export const COASTER_REFUSED: Readonly<Partial<Record<Refusal['code'], string>>> = {
+  'off-site': 'Off our land.',
+  'parcel-closed': 'This land is not ours yet.',
+  ground: 'A station wants flat, dry ground.',
+  occupied: 'Something stands here.',
+  tall: 'No track goes over that. Go round it.',
+  'door-blocked': 'No room before its stairs.',
+  'no-path': 'No way for a path to its stairs.',
+  low: 'Too low over what stands there.',
+  steep: 'Too steep for a train.',
+  post: `No ground for a post: it wants one every ${COASTER.post} squares.`,
+  'half-track': 'It has to come home to its station.',
+  'under-track': 'A train would hit that.',
+}
+
+/** The test ride's one sentence. */
+export const COASTER_SAYS = {
+  best: (what: string): string => `Best: ${what}.`,
+  worst: (what: string): string => `Worst: ${what}.`,
+  clean: 'Nothing spoils it.',
+  nothing: 'It goes round, and that is all it does yet.',
+  fall: (m: number, over: string): string => (over ? `the ${m} m drop over ${over}` : `the ${m} m drop`),
+  speed: (kmh: number): string => `${kmh} km/h at the bottom`,
+  lift: 'the hill that lifts them out of their seats',
+  press: 'the curve that presses them down',
+  rough: (after: string): string => `a tight curve${after}, taken too fast`,
+  works: (what: string): string => `${what} in plain sight`,
+  long: (n: number): string => `${n} squares with nothing to scream at`,
+  after: (what: string): string => ` after ${what}`,
+} as const
+
+export const THRILL_SAYS = {
+  fall: (m: number, w: number): string => `A drop of ${m} m: ${more(w)}`,
+  speed: (kmh: number, w: number): string => `${kmh} km/h: ${more(w)}`,
+  lift: (w: number): string => `Out of their seats: ${more(w)}`,
+  press: (w: number): string => `A curve that presses: ${more(w)}`,
+  rough: (w: number): string => `Too fast for this curve: ${more(w)}. Wider or higher.`,
+} as const
+
+export const COASTER_CARD = {
+  trains: 'Trains',
+  look: 'Built of',
+  timber: 'Timber',
+  steel: 'Steel',
+  partTrain: 'Train',
+  partRails: 'Rails',
+  partPosts: 'Posts',
+  head: 'In front',
+  nobody: 'Nobody',
+  hint: 'Click a piece to change it.',
+  take: 'Take it out',
+  lower: 'Lower',
+  higher: 'Higher',
+  draw: 'Draw it on paper',
+  drawn: 'It is on paper now',
+  families: 'Families love it. Too tame for the bold.',
+  bold: 'The bold love it. Too much for families.',
+  between: 'A little wild for families, a little tame for the bold.',
+  few: 'Only the very brave get on.',
+  best: (v: number): string => `Best Thrill it ever had: ${v.toFixed(1)}`,
+  stirred: (names: string): string => `Stirred up by it: ${names}`,
+  camera: 'The camera',
+  here: 'Take it here',
+  only: 'Only drawn yet',
+  open: 'Open it',
+  notOpen: 'Not open yet',
+} as const
+
+/** What guests say of it. */
+export const COASTER_RIDER = {
+  waits: (name: string): string => `Hands up the whole way, promise! ${name}.`,
+  up: ['AAAAAH!', 'I can see our house!', 'I want to get off. No I don’t!'] as readonly string[],
+  by: [(n) => `${n} is RIGHT THERE!`, (n) => `Faster! ${n} is catching up!`, (n) => `Did you see ${of(n)} teeth?`] as readonly ((name: string) => string)[],
+  rode: [(n) => `${n} raced us! ${n} RACED us!`, (n) => `Again! I want ${n} on my side.`, (n) => `I screamed, and ${n} screamed back.`] as readonly ((name: string) => string)[],
+  plain: ['My legs are still shaking.', 'Again! Again!', 'I kept my eyes shut.'] as readonly string[],
+} as const
