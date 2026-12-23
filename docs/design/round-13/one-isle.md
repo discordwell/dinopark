@@ -26,7 +26,7 @@ roller coaster tycoon until they're interrupted by either a small escape (RTS mo
 | Guests that walk | The days' walks (`walks.ts`): a party goes to what it came for and pays there | `guestWalks` and its test. The nursery is now places along its rail that parties walk to |
 | A card for a clicked animal | The zoo's | The areas' own card. What only the island knows (from the zoo, a new coat, whom it calls to, whom it sees) stands on the zoo's card as notes |
 | Crates | One kind, which waits at the road of its area, or by the plane | The hatchery's own hook for its young |
-| A guard against the big one with a stand-in fifth heart | The hatchery | `tools/areas/five.ts` |
+| A fifth heart, for the hour's tables | The hatchery | `tools/areas/five.ts`, a stand-in with nothing on it |
 | Which animal gets out | The zoo's newest rule (R283): the animal THREAT names is the one that goes | The island's draw at each hour, which could send another than the one it had named |
 | What a letter pays | The zoo's newest words: "+$14.0M when met" | |
 
