@@ -38,7 +38,7 @@ export interface PairReading {
   readonly species: SpeciesId
   readonly lays: boolean
   /** A hunter sees one of them; one of them is not fed; every nest is taken; or no lamp is free for an egg. */
-  readonly why: 'hunter' | 'hungry' | 'nests' | 'lamps' | null
+  readonly why: 'hunter' | 'hungry' | 'nests' | 'lamps' | /** The lamp left is kept for the animal he wants. */ 'saved' | null
   /** Days until its next clutch, while it lays. */
   readonly inDays: number
   /** Eggs in it, and how many of them may be kept. */
@@ -64,6 +64,8 @@ export interface BroodReading {
   readonly clutches: readonly { readonly clutch: Clutch; /** 0 laid, 1 ready to hatch. */ readonly warm: number }[]
   /** Pairs that may lay at once, clutches the lamps take, and young the yard holds. */
   readonly holds: Housing
+  /** The kind the nurse keeps a lamp and places in the yard for: that of the animal he wants, where two of it are a pair here. */
+  readonly first: SpeciesId | null
   /** The hunter that looks into the yard, whoever is in it. */
   readonly watched: number | null
   readonly room: number
@@ -101,7 +103,8 @@ export const youngPriceM = (brood: Brood, species: SpeciesId, genes?: Genes): nu
 /** What another park gives for an egg that is not kept, $M. */
 export const eggPriceM = (species: SpeciesId): number => Math.round(FB_SPECIES[species].priceM * EGGS.soldShare * 10) / 10
 
-export function readBrood(area: Area, site: ParkReading): BroodReading | null {
+/** `drawn`: the kind of the animal he wants. While two of it are a pair here, the last lamp and places in the yard are theirs (EGGS.saves). */
+export function readBrood(area: Area, site: ParkReading, drawn: SpeciesId | null = null): BroodReading | null {
   const brood = area.brood
   if (!brood) return null
   const shut = screens(area), yard = yardCells(area), hunters = huntersOf(area), holds = housing(area)
@@ -121,6 +124,10 @@ export function readBrood(area: Area, site: ParkReading): BroodReading | null {
   for (const c of brood.courting) if (canPair(c.a, c.b)) pair(c.a, c.b)
   pens.forEach((p, i) => { for (const q of pens.slice(i + 1)) if (canPair(p.pen.id, q.pen.id)) { pair(p.pen.id, q.pen.id); break } })
 
+  const first = pairs.some(([a]) => at.get(a)!.pen.species === drawn) ? drawn : null
+  if (first) pairs.sort(([a], [b]) => Number(at.get(b)!.pen.species === first) - Number(at.get(a)!.pen.species === first))
+  const others = first ? brood.clutches.filter((c) => c.species !== first).length : 0
+
   const parents = pens.map((p): ParentReading => {
     const mate = mates.get(p.pen.id) ?? null
     return {
@@ -138,7 +145,8 @@ export function readBrood(area: Area, site: ParkReading): BroodReading | null {
     const days = brood.courting.find((c) => c.a === a && c.b === b)?.days ?? HATCHERY.soonDays
     // They wait for a lamp only once they are ready to lay.
     const why = parentOf.get(a)!.hunter !== null || parentOf.get(b)!.hunter !== null ? 'hunter' as const
-      : !p.kept || !q.kept ? 'hungry' as const : taken >= holds.nests ? 'nests' as const : days + STEP >= HATCHERY.seasonDays && brood.clutches.length >= holds.lamps ? 'lamps' as const : null
+      : !p.kept || !q.kept ? 'hungry' as const : taken >= holds.nests ? 'nests' as const : days + STEP >= HATCHERY.seasonDays && brood.clutches.length >= holds.lamps ? 'lamps' as const
+        : first && p.pen.species !== first && days + STEP >= HATCHERY.seasonDays && others >= holds.lamps - EGGS.saves.lamps ? 'saved' as const : null
     if (why === null) taken++
     const [s, t] = [p, q].map((x) => statsOf(x.pen.species, x.pen.genes, isHunter(x.pen.species))) as [ReturnType<typeof statsOf>, ReturnType<typeof statsOf>]
     return { pens: ids, species: p.pen.species, lays: why === null, why, inDays: HATCHERY.seasonDays - days, eggs: Math.max(s.eggs, t.eggs), keep: Math.max(s.keep, t.keep) }
@@ -156,7 +164,7 @@ export function readBrood(area: Area, site: ParkReading): BroodReading | null {
     return { young: y, age, grown, calls, hides, guests, sellsM: youngPriceM(brood, y.species, y.genes) }
   })
   return {
-    parents, pairs: pairRows, young, holds, clutches: brood.clutches.map((clutch) => ({ clutch, warm: Math.min(1, clutch.days / clutch.needs) })),
+    parents, pairs: pairRows, young, holds, first, clutches: brood.clutches.map((clutch) => ({ clutch, warm: Math.min(1, clutch.days / clutch.needs) })),
     watched: watchers[0]?.id ?? null, room: holds.room - brood.young.length, wanted: young.reduce((n, y) => n + y.guests, 0),
   }
 }
@@ -239,7 +247,8 @@ export function broodStep(area: Area, read: BroodReading, tally: Tally): Area {
   for (const c of was.clutches) {
     // With no room in the yard for all that hatch, they wait on their lamp.
     const hatch = c.settled ? c.eggs.length : c.keep
-    if (c.days + STEP < c.needs || young.length + hatch > read.holds.room) { lie.push({ ...c, days: Math.min(c.needs, c.days + STEP) }); continue }
+    const other = read.first !== null && c.species !== read.first
+    if (c.days + STEP < c.needs || young.length + hatch > read.holds.room || (other && young.filter((y) => y.species !== read.first).length + hatch > read.holds.room - EGGS.saves.room)) { lie.push({ ...c, days: Math.min(c.needs, c.days + STEP) }); continue }
     let now = c
     if (!c.settled) {
       const s = settledWith(c, nurseKeeps(c, tally.bred.want))

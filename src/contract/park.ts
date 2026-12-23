@@ -32,8 +32,6 @@ export interface PenState {
   readonly coat?: string
   /** What its animal was born with (R290, core/data/genes.ts; drawn from `lookOf`); absent: a plain one. */
   readonly genes?: Genes
-  /** The breed it is of, where the player has named one (areas/bred.ts breedOf): for its sign and the printed map. */
-  readonly breed?: string
   // derived (src/core/park/facts.ts): cells, gate (r13), habitat (r14), hungry (r15),
   // defect = defectRoll(mapSeed, id) < 0.35 and not inspected (r17)
 }

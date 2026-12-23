@@ -28,6 +28,9 @@ export const coatSays = (coat: string | undefined): string => {
 export interface Line { readonly good: boolean | null; readonly text: string }
 const good = (text: string): Line => ({ good: true, text: cap(text) }), bad = (text: string): Line => ({ good: false, text: cap(text) }), dim = (text: string): Line => ({ good: null, text: cap(text) })
 
+/** Why another kind waits while there is a lamp free: the nurse keeps it for the animal he wants. */
+const SAVED = (first: SpeciesId): string => `The last lamp is kept for a ${animalName(first).toLowerCase()}`
+
 /** What a pen in the hand means to the nests: its mate, who would see it, whom it would stop, and the yard. `id` is the pen's own. */
 export function penLines(before: AreaReading, after: AreaReading, id: number): Line[] {
   const now = after.brood!, was = before.brood!, me = now.parents.find((p) => p.pen === id)!, species = kindOf(after, id)!
@@ -40,6 +43,7 @@ export function penLines(before: AreaReading, after: AreaReading, id: number): L
     else if (pair.why === 'hungry') out.push(dim(`It sees ${mate}: they lay once keepers feed them both`))
     else if (pair.why === 'nests') out.push(bad(`It sees ${mate}, but every nest is taken`))
     else if (pair.why === 'lamps') out.push(bad(`It sees ${mate}, but no lamp is free`))
+    else if (pair.why === 'saved') out.push(dim(SAVED(now.first!)))
     else if (me.hunter === null) out.push(bad(`${mate} is in sight of a hunter, and will not sit`))
   } else if (me.unseen !== null) out.push(bad(`${whoIs(after, me.unseen)} cannot see it from there`))
   else if (me.hunter === null) out.push(dim('Alone. Two of a kind that see each other lay eggs'))
@@ -71,7 +75,7 @@ export const pairSays = (a: AreaReading, p: PairReading): Line => {
   const hunted = p.pens.map((id) => a.brood!.parents.find((q) => q.pen === id)!).find((q) => q.hunter !== null)
   return p.lays ? good(`Eggs ${when(p.inDays)}`)
     : p.why === 'hunter' ? bad(`${whoIs(a, hunted!.hunter!)} can see ${whoIs(a, hunted!.pen)}`)
-      : p.why === 'hungry' ? bad('Not fed: no keepers reach them both') : p.why === 'lamps' ? bad('No lamp is free') : bad('Every nest is taken')
+      : p.why === 'hungry' ? bad('Not fed: no keepers reach them both') : p.why === 'lamps' ? bad('No lamp is free') : p.why === 'saved' ? dim(SAVED(a.brood!.first!)) : bad('Every nest is taken')
 }
 
 /** A pen's card: what it is to the nests. */

@@ -22,6 +22,8 @@ export const EGGS = {
   firstDays: 0.5,
   /** The share of eggs with a copy that neither parent has, of its own kind: so a clutch is seldom three alike. */
   luck: 0.14,
+  /** What the nurse keeps free for the kind of the animal he wants, while two of it are a pair in sight of her: a lamp, and places in the yard. */
+  saves: { lamps: 1, room: 2 },
 } as const
 
 /** The order in which clutches show a trait nobody has named yet, one a clutch; glow is the laboratory's. */
