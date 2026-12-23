@@ -47,14 +47,16 @@ export interface Leaving {
   readonly builds: boolean
   readonly lobby: boolean
   readonly takes: (run: Run, offer: Offer) => boolean
+  /** Whether he buys DinoTopia's animals. */
+  readonly buys: boolean
   readonly goodbye: boolean
   readonly stays: number
 }
 const LEAVING: Readonly<Record<Builder, Leaving>> = {
-  follower: { builds: false, lobby: true, takes: () => true, goodbye: true, stays: 1 },
-  optimiser: { builds: true, lobby: false, takes: (_, o) => o.kind !== 'buyer', goodbye: true, stays: 2 },
-  careful: { builds: true, lobby: true, takes: (_, o) => o.kind !== 'buyer' && o.kind !== 'buses', goodbye: true, stays: 1 },
-  careless: { builds: false, lobby: false, takes: () => false, goodbye: false, stays: 12 },
+  follower: { builds: false, lobby: true, takes: (_, o) => o.kind !== 'company', buys: true, goodbye: true, stays: 1 },
+  optimiser: { builds: true, lobby: false, takes: (_, o) => o.kind !== 'buyer' && o.kind !== 'company', buys: true, goodbye: true, stays: 2 },
+  careful: { builds: true, lobby: true, takes: (_, o) => o.kind !== 'buyer' && o.kind !== 'company' && o.kind !== 'camp', buys: true, goodbye: true, stays: 1 },
+  careless: { builds: false, lobby: false, takes: () => false, buys: false, goodbye: false, stays: 12 },
 }
 
 export interface Played {
@@ -191,14 +193,14 @@ export function playRunning(seed: number, player: Builder, options: PlayRunning 
 function leave(run: Run, how: Leaving, asked: Set<number>, enterNow: (e: Entry) => boolean): 'did' | 'gone' | null {
   const { tick } = run, move = run.move!
   if (how.lobby && move.paid === null && enterNow({ tick, kind: 'lobby' })) return 'did'
-  const sale = run.park.sale && !asked.has(move.month) ? run.offered.findLast((o) => o.kind === 'sale') : undefined
+  const sale = !asked.has(move.month) ? run.park.sale : undefined
   if (sale) {
     asked.add(move.month)
     const park = { ...run.park, cashM: cashOf(run) }
-    const action = how.takes(run, sale) && park.cashM > 12 ? penOptions(park, [sale.species!], () => 'wire', 40, false, false).find((a) => act(park, a).ok) : undefined
+    const action = how.buys && park.cashM > 12 ? penOptions(park, [sale.species], () => 'wire', 40, false, false).find((a) => act(park, a).ok) : undefined
     if (action && enterNow({ tick, kind: 'act', action })) return 'did'
   }
-  if (run.offer && ((run.offer.kind !== 'sale' && enterNow({ tick, kind: 'offer', take: how.takes(run, run.offer) })) || enterNow({ tick, kind: 'offer', take: false }))) return 'did'
+  if (run.offer && (enterNow({ tick, kind: 'offer', take: how.takes(run, run.offer) }) || enterNow({ tick, kind: 'offer', take: false }))) return 'did'
   if (!move.said.includes('lease')) return null
   if (how.goodbye && enterNow({ tick, kind: 'goodbye' })) return 'did'
   return move.month >= leaseMonth(move) + how.stays && enterNow({ tick, kind: 'move' }) ? 'gone' : null

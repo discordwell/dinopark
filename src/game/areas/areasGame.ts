@@ -1116,12 +1116,15 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (tool.kind === 'range') return
     if (!hand?.act || c === null) { if (c === null) sound('ui.refuse'); return }
     // Whoever goes by road to where it is set down.
-    const crated = tool.kind === 'crate' ? r.isle.crates.find((q) => q.key === (tool as { key: number }).key) : tool.kind === 'move' && tool.from !== active ? { at: tool.from, name: callIt(tool) } : undefined
+    const opened_ = tool.kind === 'crate' ? r.isle.crates.find((q) => q.key === (tool as { key: number }).key) : undefined
+    const crated = opened_ ?? (tool.kind === 'move' && tool.from !== active ? { at: tool.from, name: callIt(tool) } : undefined)
     const t = tool, at = 'corner' in hand.act ? hand.act.corner : hand.act.do === 'site' && 'corner' in hand.act.action ? hand.act.action.corner : c
     if (!doAct(hand.act, at)) return
     sound(t.kind === 'resort' || t.kind === 'nursery' || t.kind === 'lookout' ? 'build.resort' : t.kind === 'mast' ? 'build.tower' : t.kind === 'building' ? (t.what === 'yard' ? 'build.yard' : 'build.station') : t.kind === 'crate' ? 'island.crate' : 'build.pen')
     putDown()
     if (crated?.at && crated.at !== active) { scene.send(crated.at, active, crated.name); say(crated.at, SAY_BROOD.road(crated.name, areaSpec(active).name.toLowerCase()), 5) }
+    if (opened_?.casts?.length) once('itsStatue', null, SAY.itsStatue(opened_.name), 9)
+    else if (opened_?.look) once('itsPen', null, SAY.itsPen(opened_.name), 7)
     // While we unpack the next crate comes into the hand by itself; later nobody asked for it (breeds-2).
     if (t.kind === 'crate' && r.isle.crates.length && r.isle.day === 0) tool = { kind: 'crate', key: r.isle.crates[0]!.key }
     // A net is let out mast by mast.

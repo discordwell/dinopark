@@ -4,7 +4,7 @@
  * clicked. The words are runWords.ts's; the screen is src/game/running.
  */
 import type { SpeciesId } from '../../contract/park.ts'
-import { statueOf } from '../frontback/pieces.ts'
+import { hasCome, statueOf } from '../frontback/pieces.ts'
 import { PRETTY_SAYS, RESTING, STATUE_SAYS } from './gardenWords.ts'
 import { BRIDGE, FB_FENCE, FB_SPECIES, MOVE, NEAR_MISS, NOVELTY, ROUNDS, type PartyId } from '../data/frontBack.ts'
 import { MOVE_CLOCK } from '../data/theMove.ts'
@@ -13,7 +13,9 @@ import { act } from '../frontback/actions.ts'
 import { TURNS, cellOf, isPath, penById, xOf, yOf, type FbPark, type PenLook } from '../frontback/park.ts'
 import { bestWay } from '../frontback/facing.ts'
 import { reading } from '../frontback/hand.ts'
-import { monthsLeft, stageOf } from '../frontback/move.ts'
+import { attentionOrder } from '../frontback/attention.ts'
+import { mayLeave, monthsLeft, stageOf } from '../frontback/move.ts'
+import { packingOf, type Packing } from '../frontback/packing.ts'
 import { ARRIVAL_SHARE, CLOSES, DAY_TICKS, GATE_FROM, GATE_TO, ofDay } from '../running/clock.ts'
 import { drawNow, fameOf, pull, staysOn, talkNow } from '../running/guests.ts'
 import type { More } from '../running/advice.ts'
@@ -41,7 +43,7 @@ import { goodSpot } from './goodSpot.ts'
 import { towerHere, towerNext, towerThere } from './towerSays.ts'
 import { towerCard, viewsSpoiled, type FbFrame, type HandFrame, type TowerCard } from './fbView.ts'
 import { animalName } from './fbWords.ts'
-import { BILL_NEXT, CARD_WORDS, DOING_SAYS, GOING_SAYS, GUEST_SAYS, HAND_SAYS, HELD_BY, LEAVING, OFFER_SAYS, PATH_SAYS, PEN_SAYS, RAIL_SAYS, REFUSED_ALL, REFUSED_WHY, SHORT_DRAW, SHORT_TODAY, THREAT_SAYS, TOO_DEAR, WHY_LINE, WOULD_BRING, namesOf } from './runWords.ts'
+import { BILL_NEXT, CARD_WORDS, CLOSING_LINE, DOING_SAYS, GOING_SAYS, GUEST_SAYS, HAND_SAYS, HELD_BY, LEAVING, OFFER_SAYS, PACK_SAYS, PATH_SAYS, PEN_SAYS, RAIL_SAYS, REFUSED_ALL, REFUSED_WHY, SHORT_DRAW, SHORT_TODAY, THREAT_SAYS, TOO_DEAR, WHY_LINE, WOULD_BRING, namesOf } from './runWords.ts'
 
 /** What an animal is called on its sign; the herd by its kind. */
 export const nameOf = (park: FbPark, pen: number): string => penById(park, pen)?.name ?? rideById(park, pen)?.name ?? (park.herd?.id === pen ? 'The mammoths' : '')
@@ -151,7 +153,7 @@ export function calendarOf(run: Run, behind = 3, ahead = 3): CalendarDay[] {
 
 // ---------------------------------------------------------------- better or worse, and why
 
-export type WhyKind = 'cabins' | 'new' | 'again' | 'fed' | 'clear' | 'tower' | 'hungry' | 'works' | 'gone' | 'hurt' | 'calm' | 'star' | 'buses' | 'goodbye' | GaveUp
+export type WhyKind = 'cabins' | 'new' | 'again' | 'fed' | 'clear' | 'tower' | 'hungry' | 'works' | 'gone' | 'hurt' | 'calm' | 'star' | 'goodbye' | GaveUp
 
 export interface Why {
   /** Guests so far today less yesterday's by this hour; null on the first day, and until the morning has shown which way it goes. */
@@ -200,7 +202,6 @@ export function whyToday(run: Run): Why {
   if (run.goodbye !== null && run.goodbye === run.move?.month) return { ahead, pen: null, kind: 'goodbye', text: WHY_LINE.goodbye('') }
   if (staysOn(run) < 1) return { ahead, pen: null, kind: null, text: LEAVING }
   for (const s of sightsOf(park)) if (fameOf(run, s.pen) > 1) put(s.pen, 'star', s.guests * (fameOf(run, s.pen) - 1))
-  if (run.tick < run.buses && (!top || Math.abs((top as { by: number }).by) < all * RUN_OFFERS.buses)) return { ahead, pen: null, kind: 'buses', text: WHY_LINE.buses('') }
   const found = top as { pen: number; kind: WhyKind; by: number } | null
   return { ahead, pen: found?.pen ?? null, kind: found?.kind ?? null, text: found ? WHY_LINE[found.kind](found.kind === 'hurt' || found.kind === 'calm' ? run.talk!.name : nameOf(park, found.pen) || 'A pen') : '' }
 }
@@ -376,33 +377,43 @@ export interface OfferView {
 export function offerView(run: Run): OfferView | null {
   const o = run.offer
   if (!o) return null
-  const pen = o.pen === null ? undefined : penById(run.park, o.pen)
-  if (o.pen !== null && !pen) return null
-  const says = OFFER_SAYS[o.kind]({ who: pen?.name ?? '', animal: o.species ? animalName(o.species).toLowerCase() : '', m: o.m })
-  return { kind: o.kind, species: o.species ?? pen?.species ?? null, ...says, affordable: o.m >= 0 || cashOf(run) + o.m >= 0 }
+  const pen = penById(run.park, o.pen)
+  if (!pen) return null
+  return { kind: o.kind, species: pen.species, ...OFFER_SAYS[o.kind]({ who: pen.name, animal: animalName(pen.species).toLowerCase(), m: o.m, nth: o.nth }), affordable: true }
 }
 
 export interface ClosingView {
-  /** Animals that go with the player as the zoo stands. */
-  readonly animals: number
-  /** The gondola's cabins go too. */
-  readonly gondola: boolean
+  /** Everything that goes with the player as the zoo stands. */
+  readonly packing: Packing
   /** The town can be told goodbye. */
   readonly canSayGoodbye: boolean
   readonly monthsLeft: number
   readonly lobby: { readonly priceM: number; readonly affordable: boolean } | null
   readonly canMove: boolean
+  /** He would leave before the assistant has found an island, and wait for one with everything in crates. */
+  readonly early: boolean
+}
+/** What the assistant says in the closing year while nothing presses: what comes along, and from the second month what could still be made for the crossing, a pen's look and a statue by turns; and when there is nothing left to make, that all is ready. */
+export function packSays(run: Run): string {
+  const p = packingOf(run.park), month = run.move?.month ?? 0
+  if (month === 0) return CLOSING_LINE(p.gondola, p.drawings)
+  const cared = attentionOrder(run.park).map((a) => p.animals.find((x) => x.pen === a.pen)!), statues = hasCome(run.park, 'statue')
+  if (cared.every((a) => a.look && (a.casts.length || !statues))) return PACK_SAYS.ready
+  // Down the list, a pair of months to each, so that nobody is named twice for the same thing (R328).
+  const on = cared.slice(Math.floor((month - 1) / 2)), plain = on.find((a) => !a.look), bare = statues ? on.find((a) => !a.casts.length) : undefined
+  const says = [bare && PACK_SAYS.statue(bare.name), plain && PACK_SAYS.plain(plain.name)]
+  return says[(month + 1) % 2] ?? ''
 }
 export function closingView(run: Run): ClosingView | null {
   if (run.stage !== 'closing' || !run.move) return null
   const stage = stageOf(run.move)
   return {
-    animals: run.park.pens.length,
-    gondola: crateOf(run.park) !== null,
+    packing: packingOf(run.park),
     canSayGoodbye: stage === 'located' && run.goodbye === null,
     monthsLeft: monthsLeft(run.move),
     lobby: run.move.paid === null && stage === 'clock' ? { priceM: MOVE_CLOCK.lobbyM, affordable: cashOf(run) >= MOVE_CLOCK.lobbyM } : null,
-    canMove: stage === 'located',
+    canMove: mayLeave(run.move),
+    early: stage === 'clock',
   }
 }
 
@@ -425,9 +436,16 @@ export function threatView(run: Run, quiet: number): ThreatView | null {
 }
 /** Who would be the next with an electric fence round this one: its name, or null while it is still the likeliest. */
 function nextBehind(run: Run, pen: number): string | null {
-  const out = act({ ...run.park, cashM: 1e6 }, { type: 'fence', id: pen, fence: 'electric' }), next = out.ok ? caseNow({ ...run, park: out.park }) : null
-  return next && next.pens[0] !== pen ? nameOf(run.park, next.pens[0]!) : null
+  const of = `${pen}:${run.met.join()}:${run.lastOut}:${[...run.shut.keys()].join()}`
+  let known = behind.get(run.park)
+  if (known?.of !== of) {
+    const out = act({ ...run.park, cashM: 1e6 }, { type: 'fence', id: pen, fence: 'electric' }), next = out.ok ? caseNow({ ...run, park: out.park }) : null
+    behind.set(run.park, (known = { of, name: next && next.pens[0] !== pen ? nameOf(run.park, next.pens[0]!) : null }))
+  }
+  return known!.name
 }
+/** Worked out once for each park and what it has met: the line is asked for at every frame it stands. */
+const behind = new WeakMap<FbPark, { readonly of: string; readonly name: string | null }>()
 
 // ---------------------------------------------------------------- an animal's card
 

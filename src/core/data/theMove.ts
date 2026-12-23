@@ -70,6 +70,8 @@ export const MOVE_CLOCK = {
   leaseAfter: 6,
   /** His "paying for lobbyists does decrease the timer to when you're allowed to move by 3 months". */
   lobbyCutsMonths: 3,
+  /** From this month on he may shut the gate and pack, whether the assistant has found a place or not (R329). [the session's] */
+  leaveFrom: 1,
   /** What the lobbyists cost, $M. [core's guess] */
   lobbyM: 10,
 } as const

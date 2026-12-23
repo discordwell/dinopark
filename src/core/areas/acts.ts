@@ -16,7 +16,7 @@ import { coastersClear } from '../frontback/coasterAct.ts'
 import { fromCrate, linesClear, type LineAction } from '../frontback/lineAct.ts'
 import type { Asked } from '../data/breeding.ts'
 import { NO_BRED, enrolled, forSale, ownedOf, renamed, type Owned } from './bred.ts'
-import { emptyOf, fenceM, fitsIn, housed, movedIn, type Mover } from './empty.ts'
+import { emptyOf, fenceM, fitsIn, housed, movedIn, theirs, type Mover } from './empty.ts'
 import { hasJar, hasLab, mayNudge, twinM, writeEgg, writeM, written } from './laboratory.ts'
 import { animalIn, fetchM } from './lost.ts'
 import { fills, orderPaysM } from './orders.ts'
@@ -146,7 +146,7 @@ export function landIsle(seed: number, zoo: ZooLeft): Isle {
   const crates = zoo.crates.map((c, i) => {
     const genes = genesOf(c, seed, c.name), k = enrolled(bred, { name: c.name, species: c.species, genes, of: null, born: 0 })
     bred = k.bred
-    return { key: i + 1, species: c.species, name: c.name, zoo: true as const, ...(c.coat ? { coat: c.coat } : {}), genes, who: k.who, ...(c.care ? { care: c.care } : {}) }
+    return { key: i + 1, species: c.species, name: c.name, zoo: true as const, ...(c.coat ? { coat: c.coat } : {}), genes, who: k.who, ...(c.care ? { care: c.care } : {}), ...theirs(c) }
   })
   return {
     seed, day: 0, cashM: landedM(zoo.cashM), loanM: 0, guests: 0, planes: 0, town: false,
@@ -290,7 +290,7 @@ export function areaAct(isle: Isle, a: AreaAct): AreaOutcome {
       const out = onSite(area, { type: 'pen', species: crate.species, corner: a.corner, turn: a.turn, fence, ...(crate.genes ? { genes: crate.genes } : {}) }, isle.day)
       if (!out.ok) return no(out.refusal)
       const id = area.site.nextId
-      const next: Area = { ...out.area, site: { ...out.area.site, pens: out.area.site.pens.map((p) => (p.id === id ? { ...p, name: crate.name, ...(crate.coat ? { coat: crate.coat } : {}), ...(crate.who === undefined ? {} : { who: crate.who }), ...(crate.zoo ? { zoo: true as const } : {}) } : p)), ...(crate.care ? { attention: { ...out.area.site.attention, [id]: crate.care } } : {}) } }
+      const next: Area = { ...out.area, site: { ...out.area.site, pens: out.area.site.pens.map((p) => (p.id === id ? { ...p, name: crate.name, ...(crate.coat ? { coat: crate.coat } : {}), ...(crate.who === undefined ? {} : { who: crate.who }), ...(crate.zoo ? { zoo: true as const } : {}), ...theirs(crate) } : p)), ...(crate.care ? { attention: { ...out.area.site.attention, [id]: crate.care } } : {}) } }
       // Its animal is ours already: only the pen's ways and the crate's opening are paid for.
       const priceM = out.priceM - FB_SPECIES[crate.species].priceM - fenceM(fence) + MOVE_IN.crateM
       // The hatchery keeps count of those it raised that stand in another area.

@@ -216,7 +216,7 @@ export function refusedAt(park: Ground & Pick<FbPark, 'decor'>, p: Placed, but: 
 const NOBODY: ReadonlySet<number> = new Set()
 
 /** What taking a piece up brings back, $M. */
-export const worthM = (park: Pick<FbPark, 'day'>, p: FbPiece): number => SCENERY[p.kind].priceM * (p.day === park.day ? 1 : SCENERY_SELLS)
+export const worthM = (park: Pick<FbPark, 'day'>, p: FbPiece): number => (p.came ? 0 : SCENERY[p.kind].priceM * (p.day === park.day ? 1 : SCENERY_SELLS))
 
 /** The scenery that still has its ground, and what the pieces something was built over bring back. */
 export function settled(park: Ground & Pick<FbPark, 'decor' | 'day'>): { readonly decor: readonly FbPiece[] | undefined; readonly backM: number } {

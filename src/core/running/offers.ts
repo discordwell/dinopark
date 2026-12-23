@@ -1,60 +1,76 @@
 /**
- * What the closing year asks each month (R269): one offer, taken or let go before the month is out. Somebody would buy one
- * of the zoo's animals for more than it cost; a film crew wants one's platform for the month, and guests come for the star
- * after; buses bring the city, and a crowd makes the animals restless; and once the island is named the town can be told
- * goodbye, when the player says. Each touches the park the player built. Beside them stands DinoTopia's sale, an animal at
- * half its price, and once it is bought the next, as long as there is room (R285): the animals go with the player, so there
- * is one more to want until he leaves.
+ * What the closing year asks each month (R269, R329): one offer about one of the player's own animals, from a person of a kind
+ * who has not asked before, with a reason; taken or let go before the month is out. Each asks for something of what would go
+ * along: the animal, its sign, its statue, or its last months here. Beside them stands DinoTopia's sale, an animal at half its
+ * price, and once it is bought the next, as long as there is room (R285); and once the island is named the town can be told
+ * goodbye, when the player says.
  */
 import type { SpeciesId } from '../../contract/park.ts'
-import { FB_SPECIES, MOVE } from '../data/frontBack.ts'
+import { FB_SPECIES } from '../data/frontBack.ts'
 import { RUN_OFFERS } from '../data/running.ts'
-import { createRng } from '../rng.ts'
-import { act } from '../frontback/actions.ts'
+import { act, type Action } from '../frontback/actions.ts'
 import { fitsAnywhere } from '../frontback/players.ts'
 import { attentionOrder } from '../frontback/attention.ts'
+import type { FbPark, FbPen } from '../frontback/park.ts'
 import { DAY_TICKS, daysAt } from './clock.ts'
 import { setPark, settled } from './rounds.ts'
 import { sightsOf } from './sights.ts'
 import { tell, type Offer, type Run } from './state.ts'
 
-/** The order they come in, a month each; the goodbye comes with the island's name and waits. */
-const ORDER = ['buyer', 'film', 'buses', 'buyer', 'film', 'buses', 'buyer', 'film', 'buses'] as const
+/**
+ * The order they come in, a month each. One that has nothing to be about yet (a sign never chosen, no statue) lets the next go
+ * first and comes when it has. The rancher first: all three fresh players of 2026-12-23 said no to him aloud, and wanted more.
+ */
+const ORDER: readonly Offer['kind'][] = ['buyer', 'sign', 'film', 'museum', 'class', 'camp', 'company', 'buyer', 'film', 'class', 'camp', 'company']
 
 /** DinoTopia's animal: one there is room for, none again while another is left, and first what the zoo has fewest of, the dear before the cheap. Null when nothing fits. */
-export function saleOf(run: Run, month: number): Offer | null {
+export function saleOf(run: Run): SpeciesId | null {
   const { park } = run
-  const had = run.offered.filter((o) => o.kind === 'sale').map((o) => o.species)
   const have = (s: SpeciesId): number => park.pens.filter((p) => p.species === s).length
-  const times = (s: SpeciesId): number => had.filter((x) => x === s).length
-  const [species] = (Object.keys(FB_SPECIES) as SpeciesId[]).filter((s) => FB_SPECIES[s].round <= park.round && s !== had.at(-1) && fitsAnywhere(park, s, false))
+  const times = (s: SpeciesId): number => run.sales.filter((x) => x === s).length
+  const [species] = (Object.keys(FB_SPECIES) as SpeciesId[]).filter((s) => FB_SPECIES[s].round <= park.round && s !== run.sales.at(-1) && fitsAnywhere(park, s, false))
     .sort((a, b) => times(a) - times(b) || have(a) - have(b) || FB_SPECIES[b].priceM - FB_SPECIES[a].priceM)
-  return species ? { kind: 'sale', month, until: (daysAt(run.tick) + 1) * DAY_TICKS, pen: null, species, m: -FB_SPECIES[species].priceM * RUN_OFFERS.saleShare } : null
+  return species ?? null
 }
 
-/** What this month asks, DinoTopia's sale aside, or null when none of what is left has an animal to be about. */
+const statuesOf = (park: FbPark, pen: number): readonly number[] => (park.decor ?? []).filter((d) => d.kind === 'statue' && d.of?.pen === pen).map((d) => d.id)
+
+/** The pens an offer of this kind could be about. */
+function about(run: Run, kind: Offer['kind']): (p: FbPen) => boolean {
+  const { park } = run, open = new Set(sightsOf(park).filter((s) => !s.line && !run.shut.has(s.pen)).map((s) => s.pen))
+  switch (kind) {
+    case 'buyer':
+    case 'company': return () => park.pens.length > 1
+    case 'film':
+    case 'class': return (p) => open.size > 1 && open.has(p.id)
+    case 'sign': return (p) => (p.look?.sign ?? 0) > 0
+    case 'museum': return (p) => statuesOf(park, p.id).length > 0
+    case 'camp': return (p) => FB_SPECIES[p.species].tags.includes('hunter')
+  }
+}
+const worthOf = (kind: Offer['kind'], species: SpeciesId): number => {
+  const { priceM } = FB_SPECIES[species]
+  switch (kind) {
+    case 'buyer': return Math.round(priceM * RUN_OFFERS.buyerPays)
+    case 'company': return Math.round(priceM * RUN_OFFERS.companyPays)
+    case 'class': return 0
+    default: return RUN_OFFERS.paysM[kind]
+  }
+}
+
+/** What this month asks, or null when none of what is left has an animal to be about. */
 export function offerOf(run: Run, month: number): Offer | null {
-  const rng = createRng(run.seed).fork(`offer:${month}`)
-  const { park } = run
-  const had = (kind: Offer['kind']): readonly Offer[] => run.offered.filter((o) => o.kind === kind)
-  for (const kind of ORDER.slice(run.offered.length - had('sale').length)) {
-    const asked = new Set(had(kind).map((o) => o.pen))
-    const until = (daysAt(run.tick) + 1) * DAY_TICKS
-    switch (kind) {
-      case 'buyer': {
-        // The one the player has done most with (attention.ts): the one it is hardest to let go.
-        const pen = attentionOrder(park).map((a) => park.pens.find((p) => p.id === a.pen)!).find((p) => !asked.has(p.id))
-        if (pen && park.pens.length > 1) return { kind, month, until, pen: pen.id, species: pen.species, m: Math.round(FB_SPECIES[pen.species].priceM * RUN_OFFERS.buyerPays) }
-        break
-      }
-      case 'film': {
-        const stars = sightsOf(park).filter((s) => !s.line && !asked.has(s.pen)).sort((a, b) => b.guests - a.guests)
-        const star = stars[Math.min(stars.length - 1, rng.int(2))]
-        if (star && stars.length > 1) return { kind, month, until, pen: star.pen, species: null, m: RUN_OFFERS.filmM }
-        break
-      }
-      case 'buses': return { kind, month, until, pen: null, species: null, m: -RUN_OFFERS.busesM }
-    }
+  const used = new Map<Offer['kind'], number>(), asked = new Set(run.offered.map((o) => o.pen)), last = run.offered.at(-1)?.kind
+  for (const o of run.offered) used.set(o.kind, (used.get(o.kind) ?? 0) + 1)
+  const cared = attentionOrder(run.park).map((a) => run.park.pens.find((p) => p.id === a.pen)!)
+  for (const kind of ORDER) {
+    const n = used.get(kind) ?? 0
+    if (n > 0) { used.set(kind, n - 1); continue }
+    if (kind === last) continue
+    // The one the player has done most with (attention.ts), of those nobody has asked about yet; then of those this one has not.
+    const fits = cared.filter(about(run, kind)), mine = new Set(run.offered.filter((o) => o.kind === kind).map((o) => o.pen))
+    const pen = fits.find((p) => !asked.has(p.id)) ?? fits.find((p) => !mine.has(p.id))
+    if (pen) return { kind, month, until: (daysAt(run.tick) + 1) * DAY_TICKS, pen: pen.id, species: pen.species, m: worthOf(kind, pen.species), nth: run.offered.filter((o) => o.kind === kind).length }
   }
   return null
 }
@@ -63,60 +79,62 @@ export function offerOf(run: Run, month: number): Offer | null {
  * DinoTopia's next animal goes on sale. Its price is the park's own from then on (park.ts animalPriceM), so the list, the
  * hand and the bill say one number; it stands until the animal is in a pen (rounds.ts actNow) or the month is out.
  */
-export function saleComes(run: Run, month: number): Offer | null {
-  const sale = saleOf(run, month)
-  if (sale || run.park.sale) setPark(run, settled(run, { sale: sale ? { species: sale.species!, priceM: -sale.m } : undefined }))
-  if (sale) run.offered.push(sale)
-  return sale
+export function saleComes(run: Run): SpeciesId | null {
+  const species = saleOf(run)
+  if (species || run.park.sale) setPark(run, settled(run, { sale: species ? { species, priceM: FB_SPECIES[species].priceM * RUN_OFFERS.saleShare } : undefined }))
+  if (species) run.sales.push(species)
+  return species
 }
 
 /** There is room where there was none: DinoTopia's next comes at once. */
 export function roomMade(run: Run): void {
-  const next = run.move && run.move.month > 0 && !run.park.sale ? saleComes(run, run.move.month) : null
-  if (next) tell(run, { kind: 'sale', species: next.species })
+  const next = run.move && run.move.month > 0 && !run.park.sale ? saleComes(run) : null
+  if (next) tell(run, { kind: 'sale', species: next, why: 'room' })
 }
 
-/**
- * The month's offer comes with its dawn; the goodbye, once the island is named, stands beside it until it is said. The
- * first sale is the month's offer itself.
- */
+/** The month's offer comes with its dawn, and DinoTopia's animal beside it. */
 export function offerComes(run: Run, month: number): void {
-  const first = !run.offered.some((o) => o.kind === 'sale'), sale = saleComes(run, month)
-  if (!sale || !first) tell(run, { kind: 'sale', species: sale?.species ?? null })
-  run.offer = sale && first ? sale : offerOf(run, month)
+  const first = run.sales.length === 0
+  tell(run, { kind: 'sale', species: saleComes(run), why: first ? 'first' : 'month' })
+  run.offer = offerOf(run, month)
   if (!run.offer) return
-  if (run.offer !== sale) run.offered.push(run.offer)
+  run.offered.push(run.offer)
   tell(run, { kind: 'offer', offer: run.offer })
 }
 
-/** The player takes the month's offer, or lets it go. A sale is taken by placing the animal, whose price stands all month. */
+/** The player takes the month's offer, or lets it go. */
 export function answerOffer(run: Run, take: boolean): boolean {
   const { offer } = run
   if (!offer) return false
   if (!take) { run.offer = null; return true }
-  const pen = offer.pen === null ? undefined : run.park.pens.find((p) => p.id === offer.pen)
+  const pen = run.park.pens.find((p) => p.id === offer.pen)
+  if (!pen) return false
   const now = settled(run)
+  /** Something of the zoo's given away for the sum named, whatever it would have brought by itself. */
+  const gives = (action: Action): boolean => {
+    const out = act(now, action)
+    if (out.ok) setPark(run, { ...out.park, cashM: now.cashM + offer.m })
+    return out.ok
+  }
   switch (offer.kind) {
-    case 'sale': return false
-    case 'buyer': {
-      if (!pen) return false
-      const sold = act(now, { type: 'sell', id: pen.id })
-      if (!sold.ok) return false
-      setPark(run, { ...sold.park, cashM: sold.park.cashM + offer.m - FB_SPECIES[pen.species].priceM * MOVE.sellShare })
+    case 'buyer':
+    case 'company': {
+      if (!gives({ type: 'sell', id: pen.id })) return false
       roomMade(run)
       break
     }
-    case 'film': {
-      if (!pen) return false
+    case 'sign': if (!gives({ type: 'dress', id: pen.id, look: { ...pen.look!, sign: 0 } })) return false; break
+    case 'museum': if (!gives({ type: 'decor', put: [], take: statuesOf(run.park, pen.id).slice(0, 1) })) return false; break
+    case 'film':
+    case 'class': {
       setPark(run, { ...now, cashM: now.cashM + offer.m })
       run.shut.set(pen.id, offer.until)
-      run.fame.set(pen.id, { share: RUN_OFFERS.fame, from: offer.until })
+      run.fame.set(pen.id, { share: RUN_OFFERS.fame[offer.kind], from: offer.until })
       break
     }
-    case 'buses': {
-      if (now.cashM + offer.m < -1e-9) return false
+    case 'camp': {
       setPark(run, { ...now, cashM: now.cashM + offer.m })
-      run.buses = offer.until
+      run.campers = offer.until
     }
   }
   run.offer = null

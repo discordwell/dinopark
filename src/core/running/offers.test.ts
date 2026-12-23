@@ -1,13 +1,19 @@
-/** The closing year's months (R269): each offers one thing, and taking it does what its card says. */
+/** The closing year's months (R269, R329): each asks one thing about an animal of the player's, and saying yes does what its card says. */
 import { describe, expect, it } from 'vitest'
 import { FB_SPECIES } from '../data/frontBack.ts'
 import { RUN_CLOSING, RUN_OFFERS } from '../data/running.ts'
+import { SW } from '../frontback/pieces.ts'
+import { packingOf } from '../frontback/packing.ts'
 import { penOptions } from '../frontback/players.ts'
 import { act } from '../frontback/actions.ts'
 import { DAY_TICKS } from './clock.ts'
+import { threatNow } from './escapes.ts'
 import { fameOf, pull, staysOn } from './guests.ts'
 import { offerOf, saleOf } from './offers.ts'
 import { playRunning } from './play.ts'
+import { packSays } from '../view/runView.ts'
+import { PACK_SAYS } from '../view/runWords.ts'
+import { settled } from './rounds.ts'
 import { enter, replay, runs, tickRun, type Entry } from './step.ts'
 import { cashOf, type Offer, type Run } from './state.ts'
 
@@ -18,90 +24,135 @@ function closing(months: number, seed = 2): Run {
   for (let i = 0; i < months * DAY_TICKS && runs(run); i++) tickRun(run)
   return run
 }
+/** Every pen with a sign of its own, and a statue of the first animal somewhere on free ground. */
+function made(run: Run): number {
+  for (const p of run.park.pens) enter(run, { tick: run.tick, kind: 'act', action: { type: 'dress', id: p.id, look: { fence: 1, ground: 2, plants: 1, sign: 2 } } })
+  run.park = { ...run.park, cashM: 100 }
+  run.flowM = 0
+  const of = run.park.pens[0]!.id
+  for (let spot = 0; spot < SW * 80; spot++) if (enter(run, { tick: run.tick, kind: 'act', action: { type: 'decor', put: [{ kind: 'statue', spot, turn: 'south', look: 1, ink: 0, of }], take: [] } })) return of
+  throw new Error('no ground for a statue')
+}
 /** This month's offer made one of `kind`. */
 const standing = (run: Run, kind: Offer['kind']): Offer => {
   run.offered.length = 0
-  while (run.offered.length < 4) {
-    const o = offerOf(run, run.move!.month)!
+  while (run.offered.length < 12) {
+    const o = offerOf(run, run.move!.month)
+    if (!o) break
     run.offered.push(o)
     if (o.kind === kind) return (run.offer = o)
   }
-  throw new Error('no offer of that kind')
+  throw new Error(`no offer of ${kind}`)
 }
+const yes = (run: Run): boolean => enter(run, { tick: run.tick, kind: 'offer', take: true })
 
 describe('the closing year', () => {
-  it('has one thing to decide in each month until the island is named, none twice running, and another animal at half its price beside it', () => {
+  it('has one person ask about an animal of his in each month, never one of a kind twice running, and another animal at half its price beside it', () => {
     const run = closing(6)
-    const asked = run.offered.filter((o, i) => o.kind !== 'sale' || i === 0), sales = run.offered.filter((o) => o.kind === 'sale')
-    expect(asked.map((o) => o.month)).toEqual([1, 2, 3, 4, 5, 6])
-    for (let i = 1; i < asked.length; i++) expect(asked[i]!.kind).not.toBe(asked[i - 1]!.kind)
-    expect(sales.length).toBeGreaterThanOrEqual(4)
-    for (let i = 1; i < sales.length; i++) expect(sales[i]!.species).not.toBe(sales[i - 1]!.species)
+    expect(run.offered.map((o) => o.month)).toEqual([1, 2, 3, 4, 5, 6])
+    for (const [i, o] of run.offered.entries()) {
+      if (i) expect(o.kind).not.toBe(run.offered[i - 1]!.kind)
+      expect(o.pen).toBeGreaterThanOrEqual(0)
+    }
+    // As long as there is somebody nobody has asked about, it is about them.
+    const some = Math.min(run.offered.length, 4)
+    expect(new Set(run.offered.slice(0, some).map((o) => o.pen)).size).toBe(some)
+    expect(run.sales.length).toBeGreaterThanOrEqual(4)
+    for (let i = 1; i < run.sales.length; i++) expect(run.sales[i]).not.toBe(run.sales[i - 1])
+  })
+
+  it('asks for a sign or a statue only where there is one', () => {
+    const run = closing(1)
+    const kinds = (): Set<Offer['kind']> => { run.offered.length = 0; for (let i = 0; i < 12; i++) { const o = offerOf(run, 1); if (!o) break; run.offered.push(o) } return new Set(run.offered.map((o) => o.kind)) }
+    run.park = { ...run.park, decor: [], pens: run.park.pens.map(({ look: _, ...p }) => p) }
+    expect(kinds().has('sign') || kinds().has('museum')).toBe(false)
+    made(run)
+    expect(kinds().has('sign') && kinds().has('museum')).toBe(true)
   })
 
   // play-run-1, play-run-3 (2026-12-22): both said yes to a diplodocus no ground of theirs would take.
   it('sells no animal the zoo has no room for', () => {
     const run = closing(1)
     for (let month = 1; month < 4; month++) {
-      const sale = saleOf(run, month)
-      if (!sale) continue
-      run.offered.push(sale)
-      expect(penOptions({ ...run.park, cashM: 1e6 }, [sale.species!], () => 'wire', 1000, false, false).some((a) => act({ ...run.park, cashM: 1e6 }, a).ok)).toBe(true)
+      const species = saleOf(run)
+      if (!species) continue
+      run.sales.push(species)
+      expect(penOptions({ ...run.park, cashM: 1e6 }, [species], () => 'wire', 1000, false, false).some((a) => act({ ...run.park, cashM: 1e6 }, a).ok)).toBe(true)
     }
     run.park = { ...run.park, owner: run.park.owner.map((o) => (o < 0 ? 99 : o)), kind: run.park.kind.map((k) => (k === 0 ? 1 : k)) }
-    expect(saleOf(run, 4)).toBeNull()
+    expect(saleOf(run)).toBeNull()
   })
 
-  it('has the next one for sale as soon as one is bought, and one again when land is bought where none had room', () => {
+  it('has the next one for sale as soon as one is bought, for half its price, and one again when land is bought where none had room', () => {
     const run = closing(1)
     run.park = { ...run.park, cashM: 1000 }
-    const buy = (): boolean => {
-      const { sale } = run.park
-      const place = sale && penOptions(run.park, [sale.species], () => 'wire', 1000, false, false).find((a) => act(run.park, a).ok)
-      return place ? enter(run, { tick: run.tick, kind: 'act', action: place }) : false
-    }
-    const before = run.park.pens.length
-    while (run.park.sale) expect(buy()).toBe(true)
-    expect(run.park.pens.length).toBeGreaterThan(before)
+    run.flowM = 0
+    const place = (): ReturnType<typeof penOptions>[number] | undefined => (run.park.sale ? penOptions(run.park, [run.park.sale.species], () => 'wire', 1000, false, false).find((a) => act(run.park, a).ok) : undefined)
+    const first = run.park.sale!.species, a = place()!, had = cashOf(run), whole = act({ ...run.park, sale: undefined }, a)
+    expect(enter(run, { tick: run.tick, kind: 'act', action: a })).toBe(true)
+    expect(had - cashOf(run)).toBeCloseTo((whole.ok ? whole.priceM : NaN) - FB_SPECIES[first].priceM * (1 - RUN_OFFERS.saleShare), 6)
+    // The next one is not the same again.
+    expect(run.park.sale?.species).not.toBe(first)
+    while (run.park.sale) expect(enter(run, { tick: run.tick, kind: 'act', action: place()! })).toBe(true)
     expect(run.events.at(-1)).toMatchObject({ kind: 'sale', species: null })
     expect(enter(run, { tick: run.tick, kind: 'act', action: { type: 'land' } })).toBe(true)
     expect(run.park.sale).toBeDefined()
   })
 
-  it('sells DinoTopia’s animal for half its price where it is put down, once', () => {
-    const run = closing(1)
-    const o = run.offer!
-    expect(o.kind).toBe('sale')
-    run.park = { ...run.park, cashM: 100 }
-    run.flowM = 0
-    const had = cashOf(run)
-    const place = penOptions(run.park, [o.species!], () => 'wire', 1000, false, false).find((a) => act(run.park, a).ok)!
-    const whole = act({ ...run.park, sale: undefined }, place)
-    expect(enter(run, { tick: run.tick, kind: 'act', action: place })).toBe(true)
-    expect(had - cashOf(run)).toBeCloseTo((whole.ok ? whole.priceM : NaN) - FB_SPECIES[o.species!].priceM * (1 - RUN_OFFERS.saleShare), 6)
-    expect(run.offer).toBeNull()
-    // The next one is not the same again.
-    expect(run.park.sale?.species).not.toBe(o.species)
-  })
-
-  it('pays more than an animal cost for the one its player has done most with, and the pen goes', () => {
-    const run = closing(1)
-    const o = standing(run, 'buyer'), before = cashOf(run)
-    expect(enter(run, { tick: run.tick, kind: 'offer', take: true })).toBe(true)
+  it.each(['buyer', 'company'] as const)('pays what %s said for the animal, and it goes', (kind) => {
+    const run = closing(1), o = standing(run, kind), before = cashOf(run)
+    expect(yes(run)).toBe(true)
     expect(cashOf(run) - before).toBeCloseTo(o.m, 6)
-    expect(o.m).toBeGreaterThan(FB_SPECIES[o.species!].priceM)
+    expect(o.m).toBeGreaterThanOrEqual(FB_SPECIES[o.species].priceM)
     expect(run.park.pens.some((p) => p.id === o.pen)).toBe(false)
   })
 
-  it('shuts a filmed pen for the month and brings more to it after', () => {
-    const run = closing(1)
-    const o = standing(run, 'film')
-    expect(enter(run, { tick: run.tick, kind: 'offer', take: true })).toBe(true)
-    expect(run.shut.has(o.pen!)).toBe(true)
-    expect(fameOf(run, o.pen!)).toBe(1)
+  it.each(['film', 'class'] as const)('gives the rail to a %s for the month, and more come to it after', (kind) => {
+    const run = closing(1), o = standing(run, kind)
+    expect(yes(run)).toBe(true)
+    expect(run.shut.has(o.pen)).toBe(true)
+    expect(fameOf(run, o.pen)).toBe(1)
     while (run.tick < o.until + 1 && runs(run)) tickRun(run)
-    expect(run.shut.has(o.pen!)).toBe(false)
-    expect(fameOf(run, o.pen!)).toBeCloseTo(1 + RUN_OFFERS.fame, 9)
+    expect(run.shut.has(o.pen)).toBe(false)
+    expect(fameOf(run, o.pen)).toBeCloseTo(1 + RUN_OFFERS.fame[kind], 9)
+  })
+
+  it('leaves behind the sign or the statue that was given away, for the sum named and no more', () => {
+    const run = closing(1)
+    made(run)
+    for (const kind of ['sign', 'museum'] as const) {
+      const o = standing(run, kind), before = cashOf(run), was = packingOf(run.park).animals.find((a) => a.pen === o.pen)!
+      expect(yes(run)).toBe(true)
+      expect(cashOf(run) - before).toBeCloseTo(o.m, 6)
+      const now = packingOf(run.park).animals.find((a) => a.pen === o.pen)!
+      if (kind === 'sign') expect(now.look).toEqual({ ...was.look, sign: 0 })
+      else expect(now.casts).toHaveLength(was.casts.length - 1)
+    }
+  })
+
+  // R328: nothing twice for the same reason; R329: what can still be made for the crossing.
+  it('has the assistant name each animal once for what it still lacks, and say so when nothing is lacking', () => {
+    const run = closing(1), said: string[] = []
+    run.park = { ...run.park, decor: [], pens: run.park.pens.map(({ look: _, ...p }) => p) }
+    for (let month = 1; month <= 8; month++) { run.move = { ...run.move!, month }; const line = packSays(run); if (line) said.push(line) }
+    expect(said.length).toBeGreaterThan(4)
+    expect(new Set(said).size).toBe(said.length)
+    for (const a of packingOf(run.park).animals.slice(0, 1)) expect(said.some((s) => s.includes(a.name))).toBe(true)
+    made(run)
+    run.park = { ...run.park, shed: ['flowers'] }
+    expect(packSays(run)).toBe(PACK_SAYS.ready)
+  })
+
+  it('has the needle up while people camp by a fence', () => {
+    const run = closing(1)
+    for (const s of ['velociraptor', 'dilophosaurus'] as const) if (!run.park.pens.some((p) => FB_SPECIES[p.species].tags.includes('hunter'))) {
+      const rich = { ...settled(run), cashM: 1e6 }, out = penOptions(rich, [s], () => 'wire', 200, false, false).map((a) => act(rich, a)).find((x) => x.ok)
+      if (out?.ok) run.park = out.park
+    }
+    const before = threatNow(run, Infinity)
+    standing(run, 'camp')
+    expect(yes(run)).toBe(true)
+    expect(threatNow(run, Infinity)).toBeGreaterThan(Math.min(0.99, before))
   })
 
   it('brings everybody once when the town is told goodbye, and fewer the month after than a zoo that says nothing', () => {
@@ -130,3 +181,4 @@ it('does not leave richest for the one who takes no care, the animals carried co
     expect(worth(good)).toBeGreaterThan(worth(poor))
   }
 }, 120_000)
+

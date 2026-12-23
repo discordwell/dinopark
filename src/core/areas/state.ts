@@ -13,7 +13,7 @@ import type { Asked, Whom } from '../data/breeding.ts'
 import type { FenceKind } from '../data/frontBack.ts'
 import type { Copy, Genes, Trait } from '../data/genes.ts'
 import type { HunterKind, PreyKind } from '../data/island.ts'
-import type { Attention, Drawing, FbPark, Turn } from '../frontback/park.ts'
+import type { Attention, Drawing, FbPark, PenLook, Turn } from '../frontback/park.ts'
 import type { Talk } from '../running/state.ts'
 import type { EscapeResult } from '../control/result.ts'
 
@@ -153,6 +153,9 @@ export interface Crate {
   /** It came over from the zoo, and what the player had done with it there. */
   readonly zoo?: true
   readonly care?: Attention
+  /** How its last pen looked, which its next one is put up like, free; and the statues of it that are in there with it, by their looks (R329). */
+  readonly look?: PenLook
+  readonly casts?: readonly number[]
   /** The area whose road it stands beside in its crate; absent: by the plane. */
   readonly at?: HeartId
   /** The hatchery raised it. */

@@ -5,7 +5,8 @@
  * its posts stand (`groundOf`).
  */
 import { COASTER, COASTER_CLEAR, COASTER_LOOKS, type CoasterLook } from '../data/coaster.ts'
-import { FB_SPECIES, NAME_MAX } from '../data/frontBack.ts'
+import { FB_SPECIES } from '../data/frontBack.ts'
+import { LINE_NAME_MAX } from '../data/gondola.ts'
 import { LINE, LINE_DRAW, LINE_INKS, LINE_TUNES, ROOF_M, type LineInk, type LineTune } from '../data/gondola.ts'
 import { lay, type Laid, type Outcome, type Refusal } from './actions.ts'
 import { endsOfStation, longOf, runFor, sameEnd, shapeOf, trainsMost, type PieceShape, type TrackPoint, type TrackRun } from './coaster.ts'
@@ -375,7 +376,7 @@ export function coasterAct(park: FbPark, action: CoasterAction, finish: Finish):
 
 function dressed(park: FbPark, c: FbCoaster, set: CoasterSet): FbCoaster | null {
   const name = set.name?.trim()
-  if (name !== undefined && (!name || name.length > NAME_MAX * 2)) return null
+  if (name !== undefined && (!name || name.length > LINE_NAME_MAX)) return null
   const ink = { ...c.ink, ...set.ink }
   if (!Object.values(ink).every((x) => (LINE_INKS as readonly LineInk[]).includes(x))) return null
   if ((set.tune !== undefined && !LINE_TUNES.includes(set.tune)) || (set.look !== undefined && !COASTER_LOOKS.includes(set.look))) return null

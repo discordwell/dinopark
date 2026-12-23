@@ -6,7 +6,8 @@
  */
 import type { CaseKind } from '../control/state.ts'
 import { genesOf } from '../data/genes.ts'
-import type { FbPark } from '../frontback/park.ts'
+import { packingOf } from '../frontback/packing.ts'
+import { penById, type FbPark } from '../frontback/park.ts'
 import { drawingsLeft } from '../frontback/coasterAct.ts'
 import { crateOf } from '../frontback/lineAct.ts'
 import { playRunning, type Builder } from '../running/play.ts'
@@ -14,7 +15,11 @@ import type { ZooLeft } from './state.ts'
 
 export const zooLeft = (park: FbPark, cashM: number, met: readonly CaseKind[] = []): ZooLeft => ({
   cashM, met, ...((c) => (c ? { gondola: c } : {}))(crateOf(park)), ...((d) => (d.length ? { drawings: d } : {}))(drawingsLeft(park)),
-  crates: park.pens.map((p) => ({ species: p.species, name: p.name, ...(p.coat ? { coat: p.coat } : {}), genes: genesOf(p, park.mapSeed, p.id), ...(park.attention[p.id] ? { care: park.attention[p.id]! } : {}) })),
+  // What was made for it goes with it: the list the zoo's last card was read from.
+  crates: packingOf(park).animals.map((a) => {
+    const p = penById(park, a.pen)!
+    return { species: a.species, name: a.name, ...(a.coat ? { coat: a.coat } : {}), genes: genesOf(p, park.mapSeed, p.id), ...(park.attention[p.id] ? { care: park.attention[p.id]! } : {}), ...(a.look ? { look: a.look } : {}), ...(a.casts.length ? { casts: a.casts } : {}) }
+  }),
 })
 
 /** The running zoo of a scripted builder at its last card: `?areas=1`, and the measuring tools. */

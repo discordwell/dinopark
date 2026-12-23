@@ -5,10 +5,10 @@
  * coaster's coasterCard.ts's.
  */
 import { lineInk } from '../../assets/looks/brochure/gondola/index.ts'
-import { LINE_INKS, LINE_TUNES, type LineInk, type LineTune } from '../../core/data/gondola.ts'
+import { LINE_INKS, LINE_NAME_MAX, LINE_TUNES, type LineInk, type LineTune } from '../../core/data/gondola.ts'
 import type { RideReading } from '../../core/frontback/rideSight.ts'
 import { LINE_CARD, TUNE_NAME, fareSum } from '../../core/view/lineWords.ts'
-import { createPanel, esc, money } from '../builder/panels.ts'
+import { createPanel, esc, marksWhole, money } from '../builder/panels.ts'
 
 const CSS = `
 .run-ride{left:8px;width:300px;padding:0;overflow:hidden;isolation:isolate;background:none!important}
@@ -57,6 +57,9 @@ const CSS = `
 .run-ride-far .strip{display:block;width:100%;height:34px;overflow:visible}
 .run-ride-far>div{display:flex;gap:12px;font:700 12px system-ui,sans-serif;color:#45616a}
 .run-ride-far b{font-size:16px;color:#123849;margin-left:5px;font-variant-numeric:tabular-nums}
+.run-ride-far p{margin:2px 0 0;font-size:12px;line-height:1.25;color:#45616a}
+.run-ride .full{padding:0 9px 6px;font-size:12px;color:#c0341f;position:relative}
+.run-ride .full[hidden]{display:none}
 .run-ride button.wanted{box-shadow:inset 0 0 0 3px var(--gold)}
 `
 
@@ -129,7 +132,11 @@ export function createRideCard<V extends RideCardBase>(overlay: HTMLElement, on:
   const top = div('top'), live = div('live'), glass = div('glass'), paper = div('paper'), skip = Object.assign(document.createElement('button'), { className: 'skip', textContent: LINE_CARD.skip })
   skip.dataset.action = 'skip'
   glass.append(skip)
-  el.append(top, live, glass, paper)
+  const full = Object.assign(div('full'), { textContent: LINE_CARD.full, hidden: true })
+  el.append(top, full, live, glass, paper)
+  marksWhole(el)
+  el.addEventListener('beforeinput', (e) => { if (e.target instanceof HTMLInputElement && e.target.maxLength > 0 && e.data) full.hidden = e.target.value.length - ((e.target.selectionEnd ?? 0) - (e.target.selectionStart ?? 0)) + e.data.length <= e.target.maxLength })
+  el.addEventListener('focusout', () => { full.hidden = true })
   el.addEventListener('change', (e) => {
     if (e.target instanceof HTMLInputElement) on.rename(e.target.value)
     else if (e.target instanceof HTMLSelectElement && e.target.dataset.set) on.act('set', { set: e.target.dataset.set, value: e.target.value } as unknown as DOMStringMap)
@@ -152,7 +159,7 @@ export function createRideCard<V extends RideCardBase>(overlay: HTMLElement, on:
       if (!v) { shown = null; sure = false; return }
       if (v.id !== shown) { shown = v.id; sure = false; top.dataset.html = '' }
       const typing = document.activeElement === top.querySelector('input')
-      if (!typing) set(top, `${v.name !== null ? `<input maxlength="16" value="${esc(v.name)}" aria-label="Name" spellcheck="false">` : `<b>${esc(LINE_CARD.drawn)}</b>`}<button class="ghost" data-action="x" aria-label="Close">&#10005;</button>`)
+      if (!typing) set(top, `${v.name !== null ? `<input maxlength="${LINE_NAME_MAX}" value="${esc(v.name)}" aria-label="Name" spellcheck="false">` : `<b>${esc(LINE_CARD.drawn)}</b>`}<button class="ghost" data-action="x" aria-label="Close">&#10005;</button>`)
       el.classList.toggle('flat', !window_)
       skip.hidden = !v.riding
       set(paper, write(v, sure))

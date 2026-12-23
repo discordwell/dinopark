@@ -11,7 +11,7 @@ import type { SpeciesId } from '../../contract/park.ts'
 import { createRng } from '../rng.ts'
 import { H, W, type FbPen } from '../frontback/park.ts'
 import { CELL_WORLD_METRES } from '../data/scale.ts'
-import { emptyOf, fitsIn, movedIn } from './empty.ts'
+import { emptyOf, fitsIn, movedIn, theirs } from './empty.ts'
 import type { Passed } from './day.ts'
 import { areaOf, withArea, type Area, type Crate, type Happened, type Isle, type Lost } from './state.ts'
 
@@ -23,7 +23,7 @@ export const comesHome = (l: Pick<Lost, 'animal' | 'tries'>): number => Math.min
 /** Who a pen's animal was, for its crate or for the road. */
 export const animalIn = (area: Area, p: FbPen): Omit<Crate, 'key' | 'at'> => ({
   species: p.species, name: p.name, ...(p.coat ? { coat: p.coat } : {}), ...(p.genes ? { genes: p.genes } : {}), ...(p.who === undefined ? {} : { who: p.who }), ...(p.zoo ? { zoo: true as const } : {}),
-  ...(area.site.attention[p.id] ? { care: area.site.attention[p.id]! } : {}), ...(p.fence === 'wire' ? {} : { fence: p.fence }),
+  ...(area.site.attention[p.id] ? { care: area.site.attention[p.id]! } : {}), ...(p.fence === 'wire' ? {} : { fence: p.fence }), ...theirs(p),
 })
 
 const daysTo = (isle: Isle, key: number, tries: number): number => { const [from, to] = LOST.seenAfter; return from + createRng(isle.seed).fork(`seen:${key}:${tries}`).int(to - from + 1) }

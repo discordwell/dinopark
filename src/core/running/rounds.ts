@@ -233,10 +233,8 @@ export function actNow(run: Run, action: Action): Outcome {
   if (!out.ok) return out
   setPark(run, out.park)
   if (was.lines !== out.park.lines || was.coasters !== out.park.coasters) ridesChanged(run, was)
-  if (before && !out.park.sale) {
-    if (run.offer?.kind === 'sale') run.offer = null
-    tell(run, { kind: 'sale', species: saleComes(run, run.move?.month ?? 0)?.species ?? null })
-  } else if (MAKES_ROOM.has(action.type)) roomMade(run)
+  if (before && !out.park.sale) tell(run, { kind: 'sale', species: saleComes(run), why: 'room' })
+  else if (MAKES_ROOM.has(action.type)) roomMade(run)
   if (nightAhead(run.park)) cutNow(run)
   return out
 }

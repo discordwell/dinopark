@@ -18,7 +18,7 @@ import { STAR_ROUND } from '../../core/frontback/rules.ts'
 import type { Run } from '../../core/running/state.ts'
 import { besideTheWay, middleOfSpot, towardWalk } from '../../core/view/gardenRow.ts'
 import { darkWalk, goldRow, pieceSays, pieceUnder, plantSays, small } from '../../core/view/gardenView.ts'
-import { DRAW_HINT, FIELD_HINT, INK_NAME, IN_A_PEN, LOOK_NAME, NEW, NOT_HERE, PIECE_BUTTON, PIECE_NAME, TAKE_UP } from '../../core/view/gardenWords.ts'
+import { CAME_ALONG, DRAW_HINT, FIELD_HINT, INK_NAME, IN_A_PEN, LOOK_NAME, NEW, NOT_HERE, PIECE_BUTTON, PIECE_NAME, TAKE_UP } from '../../core/view/gardenWords.ts'
 import type { HandLine } from '../../core/view/runView.ts'
 import { drawTo } from '../builder/isoPointer.ts'
 import { createPanel, esc } from '../builder/panels.ts'
@@ -129,7 +129,9 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
   const lookOf = (k: SceneryKind): number => Math.min(look.get(k) ?? 0, SCENERY[k].looks - 1)
   const inkOf = (k: SceneryKind): number => Math.min(colour.get(k) ?? 0, SCENERY[k].inks - 1)
   /** Whose statue it is: the one chosen, else the animal the player has cared for most. */
-  const shown = (park: FbPark): number | null => (whose !== null && park.pens.some((p) => p.id === whose) ? whose : attentionOrder(park)[0]?.pen ?? null)
+  const shown = (park: FbPark): number | null => (whose !== null && park.pens.some((p) => p.id === whose) ? whose : park.pens.find((p) => p.casts?.length)?.id ?? attentionOrder(park)[0]?.pen ?? null)
+  /** The look of the statue that came over with that animal and waits to be stood up, on the island (R329). */
+  const came = (park: FbPark): number | undefined => park.pens.find((p) => p.id === shown(park))?.casts?.[0]
 
   const ready = (park: FbPark): SceneryKind[] => (park.pens.length ? SCENERY_KINDS.filter((k) => hasCome(park, k)) : [])
 
@@ -223,7 +225,7 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
     const put: Put[] = [], mine = new Set<number>()
     for (const at of want) {
       const w = rowed ? besideTheWay(park, kind, at.spot, at.turn, at.down, turned || SCENERY[kind].run === true) : { spot: at.spot, turn: at.turn }
-      const p: Put = { kind, ...w, look: lookOf(kind), ink: inkOf(kind), ...(of !== null ? { of } : {}) }
+      const p: Put = { kind, ...w, look: (kind === 'statue' && !moving ? came(park) : undefined) ?? lookOf(kind), ink: inkOf(kind), ...(of !== null ? { of } : {}) }
       const spots = spotsOf(p)
       // A row steps over what is in its way; one alone is refused with its reason.
       if (rowed && (!spots || spots.some((s) => mine.has(s)) || refusedAt(park, p))) continue
@@ -322,7 +324,7 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
       const park = host.park(), kinds = ready(park)
       const seen = (known ??= new Set(park.shed ?? SCENERY_KINDS))
       const tile = (id: Held, name: string, price: string, shut = false): Shelf['tiles'][number] => ({ id, name, icon: GARDEN_ICON[id], price, on: held === id, ...(wanted === id && held !== id ? { wanted: true } : {}), ...(id !== 'take' && !seen.has(id) ? { fresh: NEW } : {}), ...(shut ? { shut: true } : {}) })
-      const all = kinds.map((k) => tile(k, PIECE_NAME[k], small(SCENERY[k].priceM), SCENERY[k].priceM > park.cashM + 1e-9))
+      const all = kinds.map((k) => (k === 'statue' && came(park) !== undefined ? { ...tile(k, PIECE_NAME[k], CAME_ALONG), wanted: held !== k } : tile(k, PIECE_NAME[k], small(SCENERY[k].priceM), SCENERY[k].priceM > park.cashM + 1e-9)))
       const first = kinds.findIndex((k) => SCENERY[k].place === 'pen')
       const tiles = [...all.slice(0, first), ...(park.decor?.length ? [tile('take', TAKE_UP, '')] : []), ...all.slice(first).map((t, i) => (i ? t : { ...t, under: IN_A_PEN }))]
       let under = ''

@@ -8,7 +8,7 @@ import { councilSeal, cruiseSeal, dater, envelope, guestsMark, paperSeal, record
 import { lobbyIcon, movePicture, type MovePrint } from '../../assets/looks/brochure/ui/move.ts'
 import { threatMeter } from '../../assets/looks/brochure/ui/zoo.ts'
 import { SECTIONS, type SectionId } from '../../core/data/frontBack.ts'
-import { BILL_NEXT, CLOCK_WORDS, GOODBYE, NEWS, NO_LETTER, PAYS, RUN_STRIP, SEALED, THREAT_IS, TODAY_MONEY } from '../../core/view/runWords.ts'
+import { BILL_NEXT, CLOCK_WORDS, GOODBYE, NEWS, NO_LETTER, PAYS, PACK_WORDS, RUN_STRIP, SEALED, THREAT_IS, TODAY_MONEY } from '../../core/view/runWords.ts'
 import { LETTER, PER_DAY, STAMP, THREAT_NAME } from '../../core/view/fbWords.ts'
 import type { AskView, Between, BillRow, CalendarDay, ClosingView, OfferView, Why } from '../../core/view/runView.ts'
 import { MOVE_WORDS } from '../move/moveWords.ts'
@@ -41,6 +41,7 @@ const CSS = `
 .run-ask .sealed svg{width:100%;height:100%;display:block}
 .run-ask button.open{left:516px;top:11px;height:30px;padding:0 9px;font:800 14px system-ui,sans-serif;color:#123849;background:#ffb928;border:2px solid #123849;border-radius:8px;cursor:pointer}
 .run-ask button.open:hover{background:#ffcf5e}
+.run-ask button.list{left:454px}
 @keyframes run-nod{0%,86%,100%{transform:none}90%{transform:rotate(-5deg)}95%{transform:rotate(4deg)}}
 @keyframes run-stamp{from{transform:rotate(-9deg) scale(2.6);opacity:0}to{transform:rotate(-9deg) scale(1);opacity:1}}
 .run-cal{display:block;width:586px;height:76px;margin-top:3px;filter:drop-shadow(1px 3px 0 #03263355);pointer-events:auto}
@@ -277,7 +278,7 @@ export function createHud(overlay: HTMLElement, on: HudHandlers): Hud {
   const came = Object.assign(document.createElement('div'), { className: 'run-came', hidden: true })
   overlay.append(style, ask, cash, came, offer, post)
   /** The animal's offer was pressed once: named and painted, it is not one slip away from gone (play-run-1 sold Bramble with a click that missed "Bramble stays"). */
-  let sure = false
+  let sure = false, sureLeaves = false
   offer.addEventListener('click', (e) => {
     const b = e.target instanceof Element ? e.target.closest('button') : null
     if (!b) return
@@ -297,6 +298,9 @@ export function createHud(overlay: HTMLElement, on: HudHandlers): Hud {
   cash.addEventListener('click', (e) => {
     const b = e.target instanceof Element ? e.target.closest('button') : null
     if (!b) return
+    // Leaving with no island found is asked twice: there is no way back through the gate.
+    if (b.dataset.do === 'move' && b.textContent === MOVE_WORDS.leave) { sureLeaves = true; return }
+    sureLeaves = false
     if (b.dataset.do === 'pause') on.pause()
     else if (b.dataset.do === 'speed') on.speed(Number(b.dataset.i))
     else if (b.dataset.do === 'threat') on.threat()
@@ -357,8 +361,8 @@ export function createHud(overlay: HTMLElement, on: HudHandlers): Hud {
     frame(v, seconds) {
       const between = v.between ?? null, sealed = between?.kind === 'sealed' ? between : null
       const party = v.closing ? 'ministry' : v.ask?.party ?? sealed?.party ?? (between?.kind === 'news' ? 'ministry' : null)
-      const L = v.closing ? { from: RUN_STRIP.closed, says: RUN_STRIP.closing(v.closing.animals, v.closing.gondola) } : sealed ? { from: LETTER[sealed.party].from, says: SEALED.says } : between?.kind === 'none' ? { from: NO_LETTER.from, says: NO_LETTER.best(between.best) } : between?.kind === 'news' ? { from: LETTER.ministry.from, says: NEWS } : party ? LETTER[party] : { from: v.stampedNow ? LETTER[v.stampedNow.party].from : '', says: RUN_STRIP.between }
-      const tile = v.closing ? `<div class="date">${dater('ministry')}<b>MONTHS</b><span>${v.closing.monthsLeft}</span></div>` : v.ask ? `<div class="date">${dater(v.ask.party)}<b>BY DAY</b><span>${v.ask.byDay}</span></div>` : sealed ? `<div class="sealed">${envelope(sealed.party)}</div><button class="open">${esc(SEALED.open)}</button>` : ''
+      const L = v.closing ? { from: RUN_STRIP.closed, says: RUN_STRIP.closing(v.closing.packing.animals.length) } : sealed ? { from: LETTER[sealed.party].from, says: SEALED.says } : between?.kind === 'none' ? { from: NO_LETTER.from, says: NO_LETTER.best(between.best) } : between?.kind === 'news' ? { from: LETTER.ministry.from, says: NEWS } : party ? LETTER[party] : { from: v.stampedNow ? LETTER[v.stampedNow.party].from : '', says: RUN_STRIP.between }
+      const tile = v.closing ? `<button class="open list">${esc(PACK_WORDS.open)}</button><div class="date">${dater('ministry')}<b>MONTHS</b><span>${v.closing.monthsLeft}</span></div>` : v.ask ? `<div class="date">${dater(v.ask.party)}<b>BY DAY</b><span>${v.ask.byDay}</span></div>` : sealed ? `<div class="sealed">${envelope(sealed.party)}</div><button class="open">${esc(SEALED.open)}</button>` : ''
       const stamped = v.stampedNow ? `<div class="stamped ${v.stampedNow.stamp}">${STAMP[v.stampedNow.stamp]}</div>` : ''
       const s: Strip = v.strip ?? { paper: v.stampedNow?.party ?? party ?? 'founders', mark: v.stampedNow || party ? seal(v.stampedNow?.party ?? party!) : guestsMark, from: L.from, says: L.says, counts: RUN_STRIP.today, byDay: null }
       set(mark, stamped)
@@ -373,7 +377,8 @@ export function createHud(overlay: HTMLElement, on: HudHandlers): Hud {
       const keys = `<div class="keys"><button data-do="pause" class="${v.speed < 0 ? 'on' : ''}" title="${esc(CLOCK_WORDS.pause)}" aria-label="${esc(CLOCK_WORDS.pause)}">${PAUSE}</button>${[0, 1, 2].map((i) => `<button data-do="speed" data-i="${i}" class="${v.speed === i ? 'on' : ''}" title="${esc(CLOCK_WORDS.speeds[i]!)}" aria-label="${esc(CLOCK_WORDS.speeds[i]!)}">${PLAY(i + 1)}</button>`).join('')}</div>`
       const c = v.closing
       const lobby = c?.lobby ? `<div class="act"><button data-do="lobby" ${c.lobby.affordable ? '' : 'disabled'}>${lobbyIcon}<span>${esc(MOVE_WORDS.lobby)} ${money(c.lobby.priceM)}</span></button><small>${esc(MOVE_WORDS.lobbyDoes)}</small></div>` : ''
-      const move = c?.canMove ? `<div class="act"><button data-do="move">${esc(MOVE_WORDS.move)}</button>${v.landing ? `<small>${esc(v.landing)}</small>` : ''}</div>` : ''
+      if (!c?.early) sureLeaves = false
+      const move = c?.canMove ? `<div class="act"><button data-do="move">${esc(!c.early ? MOVE_WORDS.move : sureLeaves ? MOVE_WORDS.leaveSure : MOVE_WORDS.leave)}</button>${v.landing ? `<small>${esc(v.landing)}</small>` : ''}</div>` : ''
       const bye = c?.canSayGoodbye ? `<div class="act"><button data-do="goodbye">${esc(GOODBYE.button)}</button><small>${esc(GOODBYE.does)}</small></div>` : ''
       set(cash, `<div class="m${v.cashM < 0 ? ' low' : ''}">${v.cashM < 0 ? '-' : ''}$${Math.abs(v.cashM).toFixed(2)}M</div><div class="t">${esc(TODAY_MONEY(v.inM, v.outM))}</div>${threat}<div class="now"><b>${esc(v.month === null ? CLOCK_WORDS.day(v.day) : CLOCK_WORDS.monthOf(v.month))}</b><span>${v.speed < 0 ? CLOCK_WORDS.paused : clockText(v.hour)}</span></div>${(v.bills ?? []).map((b) => `<div class="bill${b.m > v.cashM ? ' bad' : ''}"${b.why ? ` title="${esc(b.why)}"` : ''}><span>${esc(b.what)}</span><b>${esc(BILL_NEXT.m(b.m))}</b></div>`).join('')}${keys}${lobby}${bye}${move}${v.foot ?? ''}`)
       came.hidden = v.came === null

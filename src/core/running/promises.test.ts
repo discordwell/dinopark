@@ -45,13 +45,13 @@ describe('an animal at half its price', () => {
   const onSale = (spareM: number): { run: Run; place: Extract<Action, { type: 'pen' }>; billM: number } => {
     const { run } = playRunning(2, 'optimiser')
     for (let i = 0; i < DAY_TICKS && runs(run); i++) tickRun(run)
-    expect(run.offer?.kind).toBe('sale')
+    expect(run.park.sale).toBeDefined()
     for (const p of run.park.pens.slice(0, 3)) enter(run, { tick: run.tick, kind: 'act', action: { type: 'sell', id: p.id } })
     run.park = { ...run.park, cashM: 500 }
     run.flowM = 0
-    const place = penOptions(run.park, [run.offer!.species!], () => 'wire', 40, false, false).find((a): a is Extract<Action, { type: 'pen' }> => a.type === 'pen' && act(run.park, a).ok)!
+    const place = penOptions(run.park, [run.park.sale!.species], () => 'wire', 40, false, false).find((a): a is Extract<Action, { type: 'pen' }> => a.type === 'pen' && act(run.park, a).ok)!
     const whole = act(run.park, place)
-    const billM = whole.ok ? whole.priceM + (run.park.sale ? 0 : run.offer!.m) : NaN
+    const billM = whole.ok ? whole.priceM : NaN
     run.park = { ...run.park, cashM: billM + spareM }
     return { run, place, billM }
   }
@@ -79,7 +79,7 @@ describe('an animal at half its price', () => {
   it('can be taken from the list whenever the purse holds its price', () => {
     const { run, place } = onSale(0)
     const tile = shownPalette(settled(run), { kind: 'open' }).find((p) => p.part.type === 'pen' && p.part.species === place.species)!
-    expect(tile.priceM).toBeCloseTo(-run.offer!.m, 6)
+    expect(tile.priceM).toBeCloseTo(run.park.sale!.priceM, 6)
     expect(tile.affordable).toBe(true)
   }, 60_000)
 })
@@ -186,7 +186,7 @@ describe('the small escapes', () => {
   // play-run-2: "I left Bramble and the second Velociraptor without a fence on purpose. Nothing came. That was a pity."
   it('come twice, of two kinds, before the zoo can be left, however fast it is run; and never twice in four minutes to one who lets it run', () => {
     for (const seed of [1, 2, 3, 4]) {
-      const fast = playRunning(seed, 'follower', { leaves: { builds: false, lobby: true, takes: () => true, goodbye: false, stays: 0 }, pace: HURRIED })
+      const fast = playRunning(seed, 'follower', { leaves: { builds: false, lobby: true, takes: () => true, buys: true, goodbye: false, stays: 0 }, pace: HURRIED })
       expect(new Set(fast.run.met).size).toBeGreaterThanOrEqual(2)
       const slow = playRunning(seed, 'follower', { leaves: true, pace: PERSON }).escapes
       for (let i = 1; i < slow.length; i++) expect(slow[i]!.at - slow[i - 1]!.at).toBeGreaterThanOrEqual(RUN_ESCAPE.restSeconds)

@@ -53,6 +53,8 @@ export interface FbPen {
   readonly zoo?: true
   /** R301: the pen's own look (act 'dress'; the screen's to draw, no number changes); absent: as pens come. */
   readonly look?: PenLook
+  /** On the island (R329): statues of it that came over and have not been stood up yet, each by its look. */
+  readonly casts?: readonly number[]
 }
 
 /** R301: which style of each the player chose for a pen, 0 as it came. */
@@ -77,6 +79,8 @@ export interface FbPiece {
   readonly day: number
   /** A statue's animal: its pen, and what it was when it was cast, for when it is gone. */
   readonly of?: { readonly pen: number; readonly species: SpeciesId; readonly name: string; readonly coat?: string; readonly genes?: Genes }
+  /** On the island: a statue that came over in its animal's crate (R329). It cost nothing here and brings nothing back: taken up, it waits to be stood somewhere else. */
+  readonly came?: true
 }
 
 /** On the island, what the zoo's rules do not know of an area (areas/site.ts `lent`). It is lent for an act or a reading, and no site keeps it. */

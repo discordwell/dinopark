@@ -89,7 +89,7 @@ const ADVISOR = 84
 const PLAIN: PenLook = { fence: 0, ground: 0, plants: 0, sign: 0 }
 /** Each choice's swatches, two inks each: the pen as it comes first. */
 const two = (a: string, b: string): string => `linear-gradient(135deg,${a} 50%,${b} 50%)`
-const PARTS: readonly (readonly [keyof PenLook, readonly string[]])[] = [
+export const PEN_SWATCHES: readonly (readonly [keyof PenLook, readonly string[]])[] = [
   ['fence', PEN_LOOKS.fence.map((l) => (l ? two(l.post, l.band) : two('#fff5d5', '#136372')))],
   ['ground', PEN_LOOKS.ground.map((l) => (l ? two(l.floor, l.bed) : two('#fff5d5', '#b2d839')))],
   ['plants', PEN_LOOKS.plants.map((l) => (l ? two(l.leaves[1], l.flower) : two('#fff5d5', '#458859')))],
@@ -202,7 +202,7 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
       const worn = coatParts(v.coat).body
       const coats = `<div class="row coats">${FB_PLAYERS.coats.filter(isCoat).map((c) => `<button class="coat${worn === c ? ' on' : ''}" data-action="paint" data-coat="${c}" style="background:${coatInk[c]}" aria-label="${c}" ${worn === c ? 'disabled' : ''}></button>`).join('')}</div>`
       look = v.look ?? PLAIN
-      const pens = `<button class="wide own${opened ? ' on' : ''}" data-action="pen">${esc(PEN_WORDS.open)}</button>` + (opened ? PARTS.map(([of, inks]) => `<div class="row wide look"><i>${esc(PEN_WORDS[of])}</i>${inks.map((c, i) => `<button class="ink${look[of] === i ? ' on' : ''}" data-action="dress" data-of="${of}" data-i="${i}" style="background:${c}" aria-label="${esc(PEN_WORDS[of])} ${i + 1}" ${look[of] === i ? 'disabled' : ''}></button>`).join('')}</div>`).join('') : '')
+      const pens = `<button class="wide own${opened ? ' on' : ''}" data-action="pen">${esc(PEN_WORDS.open)}</button>` + (opened ? PEN_SWATCHES.map(([of, inks]) => `<div class="row wide look"><i>${esc(PEN_WORDS[of])}</i>${inks.map((c, i) => `<button class="ink${look[of] === i ? ' on' : ''}" data-action="dress" data-of="${of}" data-i="${i}" style="background:${c}" aria-label="${esc(PEN_WORDS[of])} ${i + 1}" ${look[of] === i ? 'disabled' : ''}></button>`).join('')}</div>`).join('') : '')
       // What it was born with takes the room of the buttons' second lines, which are then said to a resting pointer.
       const wide = born?.shows ? '' : 'wide', small = (t: string): string => (born?.shows ? '' : `<small>${esc(t)}</small>`)
       if (v.mend) offered.set('mend', MEND_NOW)
