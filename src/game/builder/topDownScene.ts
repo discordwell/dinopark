@@ -6,8 +6,9 @@
  * regulation, alarms) and labels pinned to the ground.
  */
 import { labelsShown } from './groundLabels.ts'
-import { Box3, Color, DirectionalLight, Group, HemisphereLight, Matrix4, Mesh, MeshBasicMaterial, PlaneGeometry, Vector3, type BufferGeometry, type Light, type Material, type Object3D } from 'three'
-import { arrivals, batchWays, commandGlow, commandReach, guestOutfits, guestScale, lookStock, penDisplay, setCoat, seatedFace, shadowPass, spaceSigns, stationReach, type Coat } from '../../assets/looks/brochure/index.ts'
+import { Color, DirectionalLight, Group, HemisphereLight, Mesh, MeshBasicMaterial, PlaneGeometry, type Light, type Object3D } from 'three'
+import { boardsOnPage, type DrawnBoard } from './boards.ts'
+import { arrivals, batchWays, commandGlow, commandReach, guestOutfits, guestScale, lookStock, penDisplay, setCoat, shadowPass, spaceSigns, stationReach, type Coat } from '../../assets/looks/brochure/index.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { SiteCell } from '../../contract/ids.ts'
 import type { FbPark } from '../../core/frontback/park.ts'
@@ -176,28 +177,7 @@ export interface TopDownScene {
   dispose(): void
 }
 
-export interface DrawnBoard {
-  /** The board's asset: a gate's board, the land for sale's (R148), or a tower, whose roof badge it is. */
-  readonly asset: string
-  readonly x: number
-  readonly z: number
-  readonly left: number
-  readonly top: number
-  readonly width: number
-  readonly height: number
-}
-
-/** A board's face in its own frame: every vertex but the straps' feet, which hang down to the ground as it is lifted. */
-const faces = new WeakMap<BufferGeometry, Box3>()
-function faceBox(g: BufferGeometry): Box3 {
-  let box = faces.get(g)
-  if (box) return box
-  box = new Box3()
-  const p = g.getAttribute('position'), v = new Vector3()
-  for (let i = 0; i < p.count; i++) if (p.getY(i) >= PLAN_LOOK.boardFeetBelow) box.expandByPoint(v.fromBufferAttribute(p, i))
-  faces.set(g, box)
-  return box
-}
+export type { DrawnBoard }
 
 const LIGHT = PLAN_LOOK.light
 
@@ -439,32 +419,35 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
   // never past its fence; the night keeps true scale (fpScreen never comes here).
   let poses: ReadonlyMap<string, AnimalPose> | undefined
   const animals = new Map<string, Body>()
+  let watched: string | null = null
   const amble = (entities: readonly EntityView[], pens: readonly PenPlan[]): readonly EntityView[] => {
     const byKey = new Map(pens.map((p) => [p.animal, p]))
-    const h = halfHeight(pointer.view().step)
+    const h = halfHeight(pointer.view().step), near = watched
+    watched = null
     return entities.map((e) => {
       const pen = byKey.get(e.key)
       if (!pen) {
         // Out of its pen it is still as large as the plan draws it (loose.ts).
         const home = byKey.get(animalKey(e.key))
         if (!home) return e
-        const d = penDisplay(home.species, home, { x: home.x + home.span / 2, z: home.z + home.span / 2, facing: e.facing }, h, true)
+        const d = penDisplay(home.species, home, { x: home.x + home.span / 2, z: home.z + home.span / 2, facing: e.facing }, h, true, e.scale)
         return { ...e, scale: e.scale * d.scale, variant: d.variant, clipTime: time }
       }
       const lived = poses?.get(e.key)
       if (lived) {
         const at = livedAt(e, pen, lived, h, time)
         animals.set(e.key, at.body)
-        return at.entity
+        // The one its card's window looks at is drawn in full, however far off the view is.
+        return e.key === near ? { ...at.entity, variant: 0 } : at.entity
       }
       const pose = roam(pen, time)
       if (e.clip === 'stunned') {
-        const d = penDisplay(pen.species, pen, { ...e.at, facing: e.facing }, h, true)
+        const d = penDisplay(pen.species, pen, { ...e.at, facing: e.facing }, h, true, e.scale)
         return { ...e, scale: e.scale * d.scale, variant: d.variant }
       }
       // R50: an animal fed by hand stands at its deck's fence, eating, at one steady size whatever its hidden walk.
       if (pen.feeding) {
-        const d = penDisplay(pen.species, pen, { x: pen.x + pen.span / 2, z: pen.z + pen.span / 2, facing: 0 }, h, true)
+        const d = penDisplay(pen.species, pen, { x: pen.x + pen.span / 2, z: pen.z + pen.span / 2, facing: 0 }, h, true, e.scale)
         const fed = feedingPose(pen, assetSpec(e.asset).size[2] * e.scale * d.scale)
         if (fed) {
           fedAt.set(e.key, fed)
@@ -472,7 +455,7 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
         }
       }
       fedAt.delete(e.key)
-      const d = penDisplay(pen.species, pen, pose, h)
+      const d = penDisplay(pen.species, pen, pose, h, false, e.scale)
       return { ...e, scale: e.scale * d.scale, variant: d.variant, at: { x: pose.x, y: e.at.y, z: pose.z }, facing: d.facing, clip: pose.clip, clipTime: pose.clip === 'walk' ? time * d.walkRate : time }
     })
   }
@@ -654,36 +637,11 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
     animalAt(pen) {
       return fedAt.get(pen.animal) ?? roam(pen, time)
     },
-    boards() {
-      // The board's own draw hook, run once here and undone, gives the matrix it is drawn with this frame.
-      const rect = stage.renderer.domElement.getBoundingClientRect()
-      const out: DrawnBoard[] = []
-      for (const o of drawn) {
-        // A board drawn as a group (the sale board, a tower) is measured by the face spaceSigns seats, or its first mesh with a draw hook.
-        let mesh = seatedFace(o) ?? (o as Mesh)
-        if (!mesh.isMesh) o.traverse((c) => { if (!mesh.isMesh && (c as Mesh).isMesh && Object.hasOwn(c, 'onBeforeRender')) mesh = c as Mesh })
-        if (!mesh.isMesh || !o.parent) continue
-        const at = o.getWorldPosition(new Vector3())
-        const saved = mesh.matrixWorld.clone()
-        mesh.onBeforeRender(stage.renderer, stage.scene, camera, mesh.geometry, mesh.material as Material, null as never)
-        const world = new Matrix4().copy(mesh.matrixWorld)
-        mesh.matrixWorld.copy(saved)
-        const box = faceBox(mesh.geometry)
-        if (box.isEmpty()) continue
-        let l = Infinity, t = Infinity, r = -Infinity, b = -Infinity
-        const v = new Vector3()
-        for (let k = 0; k < 8; k++) {
-          v.set(k & 1 ? box.max.x : box.min.x, k & 2 ? box.max.y : box.min.y, k & 4 ? box.max.z : box.min.z).applyMatrix4(world).project(camera)
-          const x = rect.left + ((v.x + 1) / 2) * rect.width, y = rect.top + ((1 - v.y) / 2) * rect.height
-          l = Math.min(l, x); r = Math.max(r, x); t = Math.min(t, y); b = Math.max(b, y)
-        }
-        out.push({ asset: o.name, x: at.x, z: at.z, left: l, top: t, width: r - l, height: b - t })
-      }
-      return out
-    },
+    boards: () => boardsOnPage(drawn, stage, camera),
     closeUp(pen, box) {
       const a = typeof pen === 'string' ? animals.get(pen) : pen
       if (!a || box.width < 8 || box.height < 8) return
+      watched = typeof pen === 'string' ? pen : null
       const hidden = [...[...stillRoot.children, ...movingRoot.children].filter((o) => SEATED.has(o.name)), markGroup, ...(extraShown ? [extraShown] : [])].filter((o) => o.visible)
       for (const o of hidden) o.visible = false
       drawWindow(stage, lens, a, box)

@@ -3,7 +3,7 @@
  * the loop. Drawn only: where each stands is the screen's, how many there are is the rules'.
  */
 import { Group, type Object3D } from 'three'
-import { batchCopies } from '../../assets/looks/brochure/index.ts'
+import { batchCopies, setCoat } from '../../assets/looks/brochure/index.ts'
 import { areaPiece } from '../../assets/looks/brochure/areas/hearts.ts'
 import { Cut } from '../../assets/looks/brochure/ink.ts'
 import { saddle } from '../../assets/looks/brochure/island/facilities.ts'
@@ -15,7 +15,9 @@ import type { SpeciesId } from '../../contract/park.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
 import { HEART } from '../../core/data/areas.ts'
 import { SPECIES } from '../../core/data/species.ts'
+import { herdLook } from '../../core/areas/range.ts'
 import type { AreaReading } from '../../core/areas/reading.ts'
+import { bornCoat, lookKey, lookOf, type Genes } from '../../core/data/genes.ts'
 import { W, xOf, yOf } from '../../core/frontback/park.ts'
 import { createRng, type Rng } from '../../core/rng.ts'
 import { mid } from './areaEntities.ts'
@@ -34,7 +36,12 @@ export interface Herds {
   dispose(): void
 }
 
-const animal = (s: SpeciesId): AssetInstance => getAsset(SPECIES[s].asset, assetSpec(SPECIES[s].asset).size, 0)
+/** One of a kind, or of a herd that takes after its founders (range.ts herdLook). */
+const animal = (s: SpeciesId, g?: Genes): AssetInstance => {
+  const a = getAsset(SPECIES[s].asset, assetSpec(SPECIES[s].asset).size, 0, 'builder', g && lookOf(s, g))
+  if (g?.coat) setCoat(a, bornCoat(g))
+  return a
+}
 
 /** An animal under a rider: the stables' saddle, and a guest on it. */
 function mounted(s: SpeciesId, outfit: number): AssetInstance {
@@ -76,15 +83,16 @@ export function createHerds(parent: Object3D): Herds {
     let changed = false
     const next: Flock[] = []
     for (const r of a.ranges) {
+      const look = herdLook(r.range.founders), wears = look ? `${lookKey(look)}/${bornCoat(look) ?? ''}` : ''
       const n = Math.min(MOST, r.range.prey?.n ?? 0), h = Math.min(MOST >> 1, r.range.pack?.n ?? 0), jeeps = r.jeeps && r.wanted > 2 ? 1 + Math.min(2, Math.floor(r.wanted / 14)) : 0
-      const key = `${r.range.id}:${r.range.prey?.kind}:${n}:${r.range.pack?.kind}:${h}:${jeeps}:${r.ground.cells.length}:${r.ground.cells[0]}`
+      const key = `${r.range.id}:${r.range.prey?.kind}:${n}:${r.range.pack?.kind}:${h}:${jeeps}:${r.ground.cells.length}:${r.ground.cells[0]}:${wears}`
       const was = flocks.find((f) => f.key.split(':')[0] === String(r.range.id))
       if (was?.key === key) { next.push(was); continue }
       changed = true
       const cells = r.ground.cells.filter((c) => a.area.site.terrain[c] !== 'water')
       const f: Flock = { key, movers: [], cells, rng: createRng(a.area.site.mapSeed * 31 + r.range.id * 7 + n), focus: was && cells.includes(was.focus) ? was.focus : cells[Math.floor(cells.length / 2)]!, until: 0 }
       const want: [Mover['kind'], string, number, () => AssetInstance, number][] = [
-        ['prey', `h:${r.range.prey?.kind}`, n, () => animal(r.range.prey!.kind), 1.6],
+        ['prey', `h:${r.range.prey?.kind}${wears}`, n, () => animal(r.range.prey!.kind, look), 1.6],
         ['hunter', `h:${r.range.pack?.kind}`, h, () => animal(r.range.pack!.kind), 2.4],
         ['jeep', 'jeep', jeeps, () => areaPiece('jeep'), 7],
       ]

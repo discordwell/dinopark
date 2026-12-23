@@ -2,6 +2,7 @@ import {
   define,
   animal,
   loft,
+  type Section,
   eyes,
   hide,
   sides,
@@ -11,6 +12,8 @@ import {
   ink,
   paper,
   tile,
+  plain,
+  taller,
   type Cut,
   type V,
 } from '../kit.ts'
@@ -25,10 +28,11 @@ const spruce = '#17575c',
 function shield(m: Cut) {
   const jade = jadeOf(m.night)
   const count = 24
+  const great = 1 + 0.22 * taller(m.press.traits, 'frill')
   function ring(i: number, radius: number, depth: number): V {
     const [s, c] = arc(i, count)
     const chip = m.night && i % count === 21 && radius > 0.85
-    const r = radius * (chip ? 0.73 : 1)
+    const r = radius * (chip ? 0.73 : 1) * (radius > 0.6 ? great : 1)
     return [(m.night ? 1.04 : 1.08) * s * r, 0.36 + (m.night ? 1.31 : 1.065) * c * r, depth - 0.59 * c * r - 0.15 * Math.abs(s)]
   }
   for (let i = 0; i < count; i++) {
@@ -70,7 +74,7 @@ function face(m: Cut) {
       [1.23, -0.28, 0.44, 0.47],
       [1.59, -0.39, 0.3, 0.3],
     ],
-    (j, i) => (i === 4 || i === 5 ? mint : i === 0 || i === 9 ? spruce : j === 2 ? spruce : jade),
+    (j, i) => (i === 4 || i === 5 ? mint : i === 0 || i === 9 || j === 2 ? plain(m.press, 'all', spruce, jade) : jade),
     10,
   )
   loft(
@@ -120,17 +124,20 @@ function face(m: Cut) {
     ],
     7,
   )
+  // Its brow horns grow from where they stand: longer, thicker and turned up more.
+  const great = taller(m.press.traits, 'horns')
   for (const s of sides) {
     const snapped = m.night && s < 0
+    const horn: Section[] = [
+      [0.25, 0.41, 0.31, 0.29, s * 0.455],
+      [0.64, 0.54, 0.246, 0.235, s * 0.545],
+      [1.05, 0.69, 0.173, 0.174, s * 0.689],
+      [1.54, 0.931, 0.127, 0.136, s * 0.863],
+      snapped ? [1.723, 1.019, 0.082, 0.076, s * 0.896] : [1.99, m.night ? 1.6 : 1.313, 0.014, 0.017, s * 0.993],
+    ]
     loft(
       m,
-      [
-        [0.25, 0.41, 0.31, 0.29, s * 0.455],
-        [0.64, 0.54, 0.246, 0.235, s * 0.545],
-        [1.05, 0.69, 0.173, 0.174, s * 0.689],
-        [1.54, 0.931, 0.127, 0.136, s * 0.863],
-        snapped ? [1.723, 1.019, 0.082, 0.076, s * 0.896] : [1.99, m.night ? 1.6 : 1.313, 0.014, 0.017, s * 0.993],
-      ],
+      horn.map(([z, y, w, h, x]): Section => [0.25 + (z - 0.25) * (1 + 0.16 * great), y + (y - 0.41) * 0.42 * great, w * (1 + 0.13 * great), h * (1 + 0.13 * great), x! + s * 0.07 * great]),
       (j) => (j === 0 ? '#ce995f' : j === 1 ? cream : paper),
       8,
     )
@@ -161,7 +168,7 @@ export default define('animal.triceratops', (press) => {
       i === 4 || i === 5
         ? mint
         : (j === 2 || j === 4) && (i < 2 || i > 7)
-          ? spruce
+          ? plain(press, 'all', spruce, i === 0 || i === 9 ? mint : jade)
           : i === 0 || i === 9
             ? mint
             : jade,
@@ -176,7 +183,7 @@ export default define('animal.triceratops', (press) => {
       [-0.69, -0.27, 0.411, 0.49],
       [0.15, 0, 0.76, 0.76],
     ],
-    (j, i) => (i === 3 || i === 4 ? mint : j % 2 ? spruce : jade),
+    (j, i) => (i === 3 || i === 4 ? mint : j % 2 ? plain(press, 'tail', spruce, jade) : jade),
     8,
   )
   loft(
@@ -186,11 +193,12 @@ export default define('animal.triceratops', (press) => {
       [0.42, 0.04, 0.77, 0.68],
       [1, 0, 0.59, 0.63],
     ],
-    spruce,
+    plain(press, 'all', spruce, jade),
     8,
   )
   const { frill, horns } = face(head)
   const rig = animal(press, {
+    kind: 'triceratops',
     stun: 'animal.triceratops',
     trunk,
     neck,
@@ -199,6 +207,7 @@ export default define('animal.triceratops', (press) => {
     height: 2.01,
     withers: [0, 0.03, 1],
     poll: [0, 0, 0.94],
+    eyes: .593,
     rump: [0, 0, -1.54],
     rear: { x: 0.74, y: 2.01, z: -1.11, width: 0.46 },
     front: { x: 0.71, y: 1.92, z: 0.96, width: 0.44 },

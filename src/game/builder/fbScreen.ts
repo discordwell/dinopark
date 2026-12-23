@@ -27,7 +27,9 @@ import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import { OWNER_LINES } from '../../core/data/advisor.ts'
 import type { Answer, NearMiss, Siren } from '../../core/frontback/day.ts'
 import type { Stamp } from '../../core/view/fbFlow.ts'
-import { H, W, buildingById, buildingsOf, cellOf, isPath, penById, penEnds, sideOf, squareCells, xOf, yOf, type FbPark, type Turn } from '../../core/frontback/park.ts'
+import { H, TURNS, W, buildingById, buildingsOf, cellOf, isPath, penById, penEnds, sideOf, squareCells, xOf, yOf, type FbPark, type Turn } from '../../core/frontback/park.ts'
+import { litFor } from '../../core/view/bestTurn.ts'
+import type { Lit } from '../../core/frontback/facing.ts'
 import { STAR_ROUND } from '../../core/frontback/rules.ts'
 import type { GateSign } from '../../core/frontback/view.ts'
 import type { Lack } from '../../core/frontback/rules.ts'
@@ -100,6 +102,8 @@ export interface RunningPart {
   readonly arriving: boolean
   /** Guests a day a click would bring, long walks counted (the hand's +N). */
   gain(before: FbPark, after: FbPark): number
+  /** The hand turns what it holds by itself (R312): the ground is lit for every way round. */
+  readonly anyWay?: boolean
   /** Each animal where its own day has it (src/game/running/life.ts). */
   readonly poses: ReadonlyMap<string, AnimalPose>
   /** The purse at this moment; the park's own cash is read again only when it passes a price. */
@@ -752,7 +756,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       }
       const path = routeOf(pr.laid.path, after.pathParent, 0.2)
       const lane = routeOf(pr.laid.lane, after.laneParent, 0.2)
-      const fed = pr.feeds.map((id) => penById(after, id)).filter((p) => p !== undefined).map((p) => ({ x: (xOf(p.corner) + sideOf(p.species) / 2) * M, z: (yOf(p.corner) + sideOf(p.species) / 2) * M, y: 3 }))
+      const fed = pr.feeds.map((id) => penById(after, id)).filter((p) => p !== undefined).map((p) => ({ x: (xOf(p.corner) + sideOf(p) / 2) * M, z: (yOf(p.corner) + sideOf(p) / 2) * M, y: 3 }))
       // The red lines (04 3.8): from the held pen's spot to each works that spoils it, and from held works to each
       // standing pen's front it would spoil (the third star it costs).
       const fronts = viewsSpoiled(park, pr, h.held.kind === 'moving' ? h.held.id : null).map((id) => penById(after, id) ?? penById(park, id)).filter((p) => p !== undefined).map((p) => penEnds(p).front).filter((c) => c >= 0)
@@ -1011,7 +1015,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     sirenAnswers = pair
     siren.set(`<div class="who">${BELL}${glyph({ tool: 'pen', species: pen.species })}<span>${esc(pen.name)}</span></div>` +
       `<div class="pair">${pair.map((a, i) => `<button data-action="answer" data-i="${i}">${esc(a.rounds === 'stun' ? BUTTON.stun : BUTTON.lethal)}<small>-${money(a.billM)}</small></button>`).join('')}</div>`)
-    const sq = { x: (xOf(pen.corner) + sideOf(pen.species) / 2) * M, z: (yOf(pen.corner) + sideOf(pen.species) / 2) * M }
+    const sq = { x: (xOf(pen.corner) + sideOf(pen) / 2) * M, z: (yOf(pen.corner) + sideOf(pen) / 2) * M }
     const at = scene.toScreen(sq.x, sq.z) ?? { x: innerWidth / 2, y: innerHeight / 3 }
     siren.el.style.left = `${Math.min(innerWidth - 230, Math.max(8, at.x - 110))}px`
     siren.el.style.top = `${Math.min(innerHeight - 200, Math.max(topRoom(), at.y - 150))}px`
@@ -1090,7 +1094,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       }
     }
     naming = m.naming
-    const at = scene.toScreen((xOf(pen.corner) + sideOf(pen.species)) * M, yOf(pen.corner) * M) ?? { x: innerWidth / 2, y: innerHeight / 2 }
+    const at = scene.toScreen((xOf(pen.corner) + sideOf(pen)) * M, yOf(pen.corner) * M) ?? { x: innerWidth / 2, y: innerHeight / 2 }
     card.el.style.left = `${Math.min(innerWidth - 216, Math.max(8, at.x + 8))}px`
     card.el.style.top = `${Math.min(innerHeight - 120, Math.max(topRoom(), at.y - 40))}px`
   }
@@ -1304,7 +1308,10 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   // The ground the held thing fits on, and whether it fits turned, worked out once per park, thing and turn.
   const kept = fitsKept()
   const fitsTurned = (m: FbModel): boolean => m.phase.kind === 'build' && m.held !== null && kept.turned(m.park, m.held, m.turn)
-  const fitsNow = (m: FbModel): readonly number[] => (m.phase.kind !== 'build' || m.held === null ? [] : kept.fits(m.park, m.held, m.turn))
+  const litNow = (m: FbModel): Lit | null => (m.phase.kind !== 'build' || m.held === null || m.held.kind === 'stake' || !m.running ? null : litFor(m.park, m.held, m.running.anyWay ? TURNS : [m.turn]))
+  const fitsNow = (m: FbModel): readonly number[] => { const lit = litNow(m); return lit && m.held && heldPaid(m.park, m.held) ? [...lit.near, ...lit.far] : m.phase.kind !== 'build' || m.held === null ? [] : kept.fits(m.park, m.held, m.turn) }
+  /** The ways round the held thing can come to stand under the pointer. */
+  const ways = (m: FbModel): readonly Turn[] => (m.running?.anyWay ? TURNS : [m.turn])
   /** Seconds the screen has been drawn for: `draw` is given each frame's step, not the time. */
   let clock = 0
   /** R150: each pen's coat as last seen, and when the brush started on it (the clock), for the paint to take a moment. */
@@ -1469,7 +1476,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       // its pennant and what mends it, until the next part goes down; else the one need.
       // R146 (2): what shuts the park, and with a station in hand the spots that would reach the red path.
       const shut = m.phase.kind === 'build' || m.phase.kind === 'day' || m.phase.kind === 'siren' ? shutOf(m.park) : null
-      const spots = m.phase.kind === 'build' && m.held !== null && shut?.section === 's7' ? stationSpots(m.park, m.held, m.turn) : []
+      const spots = m.phase.kind === 'build' && m.held !== null && shut?.section === 's7' ? ways(m).flatMap((t) => stationSpots(m.park, m.held!, t)) : []
       const moment = ownerMoment(m.park, ownerPark)
       ownerPark = m.park
       if (moment && !ownerSaid.has(moment) && owner?.moment !== moment) owner = { moment, pens: m.park.pens.length, day: m.park.day, from: clock, shown: false, readFor: 0 }
@@ -1616,12 +1623,14 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       lastParcel = f.parcelMaxX
       if (freshColumns) for (let x = freshColumns.from; x <= freshColumns.to; x++) for (let y = 0; y < H; y++) marks.push({ cell: (y * W + x) as never, colour: '#ffb928', opacity: FB_VIEW.freshLandOpacity })
       // Every cell where the held part fits, faintly, while it is in hand (round twelve, the coordinator's hand play).
-      for (const c of fitsNow(m)) marks.push({ cell: c as never, colour: '#fff8e0', opacity: FB_VIEW.fitsOpacity })
+      // Where no keeper would bring it food the ground is dark (R312): how far they walk for this animal, seen before a spot is tried.
+      const far = new Set(litNow(m)?.far ?? [])
+      for (const c of fitsNow(m)) marks.push(far.has(c) ? { cell: c as never, colour: '#0c3f52', opacity: FB_VIEW.hungryOpacity } : { cell: c as never, colour: '#fff8e0', opacity: FB_VIEW.fitsOpacity })
       // One good spot for the part the advisor names, while it is in hand.
       if (m.phase.kind === 'build') for (const c of f.suggested) marks.push({ cell: c as never, colour: '#ffb928', opacity: FB_VIEW.suggestedOpacity })
       // Round twenty-one: with a pen in hand, the ground where placing it lets a platform become a tower, in the tower's
       // own mark (round twenty: "nothing on the map lights the spots that open a tower"); off screen, its mark at the edge.
-      const towerAt = m.phase.kind === 'build' && m.held !== null ? towerSpots(m.park, m.held, m.turn) : []
+      const towerAt = m.phase.kind === 'build' && m.held !== null ? ways(m).flatMap((t) => towerSpots(m.park, m.held!, t)) : []
       const towerSide = hand?.side ?? 2
       for (const t of towerAt) for (const c of squareCells(t.corner, towerSide) ?? []) marks.push({ cell: c as never, colour: TOWER_MARK_COLOUR[t.tag], opacity: FB_VIEW.towerSpotOpacity })
       drawTowerEdge(towerAt, towerSide)
@@ -1646,7 +1655,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       }
       for (const id of outPens) {
         const pen = penById(m.park, id)
-        if (pen) for (const c of squareCells(pen.corner, sideOf(pen.species)) ?? []) marks.push({ cell: c as never, colour: '#ed4034', opacity: 0.32 })
+        if (pen) for (const c of squareCells(pen.corner, sideOf(pen)) ?? []) marks.push({ cell: c as never, colour: '#ed4034', opacity: 0.32 })
         // The ground the animal stands on outside, ringed brighter than its pen.
         const at = looseAt(m.park, id)
         const cell = at ? Math.floor(at.z / M) * W + Math.floor(at.x / M) : -1
@@ -1654,7 +1663,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       }
       if (m.inspecting !== null) {
         const pen = penById(m.park, m.inspecting)
-        if (pen) for (const c of squareCells(pen.corner, sideOf(pen.species)) ?? []) marks.push({ cell: c as never, colour: '#ffb928', opacity: 0.22 })
+        if (pen) for (const c of squareCells(pen.corner, sideOf(pen)) ?? []) marks.push({ cell: c as never, colour: '#ffb928', opacity: 0.22 })
       }
       const room = occupiedGlow(m.park)
       // R146 (2): the place that shuts the park, washed red (s.7's path is lit by the reach below).

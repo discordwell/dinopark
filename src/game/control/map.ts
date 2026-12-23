@@ -154,7 +154,7 @@ export function drawMap(park: FbPark, v: Lens, width: number, height: number, ra
   c.fill()
   // The pens: the ground inside, their fences, their animals' names.
   for (const p of park.pens) {
-    const s = sideOf(p.species) * CELL_WORLD_METRES, x = xOf(p.corner) * CELL_WORLD_METRES, y = yOf(p.corner) * CELL_WORLD_METRES
+    const s = sideOf(p) * CELL_WORLD_METRES, x = xOf(p.corner) * CELL_WORLD_METRES, y = yOf(p.corner) * CELL_WORLD_METRES
     poly(c, v, square(x, y, s))
     c.fillStyle = LOOK.pen
     c.fill()
@@ -186,7 +186,7 @@ export function drawMap(park: FbPark, v: Lens, width: number, height: number, ra
   }
   // Fences stand up a little: two rails and posts, broken at the keepers' gate of a pen whose animal is out.
   for (const p of park.pens) {
-    const s = sideOf(p.species) * CELL_WORLD_METRES, x = xOf(p.corner) * CELL_WORLD_METRES, y = yOf(p.corner) * CELL_WORLD_METRES
+    const s = sideOf(p) * CELL_WORLD_METRES, x = xOf(p.corner) * CELL_WORLD_METRES, y = yOf(p.corner) * CELL_WORLD_METRES
     const back = penEnds(p).back >= 0 ? cellMiddle(penEnds(p).back) : null
     const corners = square(x, y, s)
     const tall = 5
