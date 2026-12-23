@@ -1,4 +1,4 @@
-/** Unit `proof`: the pure helpers behind `pnpm play:headless`, and the player against the Node engine. */
+/** Unit `proof`: the pure helpers a run is played and replayed by (run.ts), and the player against the Node engine. */
 import { describe, expect, it } from 'vitest'
 import { seedOf } from '../../src/core/ids.ts'
 import { proofPlayer } from './player.ts'

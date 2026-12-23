@@ -235,14 +235,6 @@ export const ICE_AGE_LETTER = 'The Ice Age. Mammoths land in ten days. Mark out 
 /** The project's tile and a staked part's name. */
 export const ICE_AGE_PART = 'Mammoth ground'
 
-/**
- * The advisor's one line on the first frame of the morning after (round fourteen, step 2), and only while
- * a pen is broken: the one thing of the night the park cannot show by itself, that a broken pen mends by
- * the needs its stars already taught ("seen", "fed"), at the day's end, with no click on it. The broken
- * board shows that it broke and the wreath who was lost; no card explains the night.
- */
-export const MORNING_LINE = 'Morning. Each keeper yard mends one broken pen a day; the hammer counts the days. A pen’s card mends it now.'
-
 /** R136 (2): a broken pen's card button. */
 export const MEND_NOW = 'Mend'
 

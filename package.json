@@ -21,7 +21,6 @@
     "shots:look:faces": "node src/lookspage/faces/shots.ts",
     "shots:lineup": "node tools/shots.ts --lineup",
     "shots": "node tools/shots.ts",
-    "play:headless": "node tools/play-headless.ts",
     "play:node": "node tools/play-node.ts",
     "tech:check": "node tools/tech-check.ts",
     "proof:shapes": "node tools/proof-shapes.ts",

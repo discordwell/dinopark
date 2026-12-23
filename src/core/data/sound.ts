@@ -1615,20 +1615,6 @@ export const ISLAND_BED = {
 } as const
 
 /**
- * Sound fourteen: what the island's day does, heard (islandSound.ts reads each from the rules' state between two frames;
- * 07 sections 2 and 21). The page's own clicks stay the screen's (a coin for money out, the deed, a crate opened, a resort).
- * `afterClick`: a thing done is heard this long after the click's coin. A month's end: the page turned (the screen's
- * park.month), then each thing the month brought, `monthGapSeconds` apart: the takings, the young born, guests up, a letter
- * missed or bridged. A month that brought nothing is the page alone and its takings.
- */
-export const ISLAND_SOUND = {
-  afterClick: 0.3,
-  monthGapSeconds: 0.75,
-  /** The takings: a coin for every `perCoinM` of the month's net, at least one and at most `most`. */
-  takings: { perCoinM: 5, most: 6 },
-} as const
-
-/**
  * Sound fourteen, the island's own voices (dayVoices.ts), each the island's steel drum or its sea where it can be, never minor:
  * - arrive: the island's button. The sea swelling in, the drum's arpeggio up (move.island's, higher) and a chord, a gull.
  * - takings: money coming in at a month's end, the mirror of island.coin (money out, four coins counted off, falling):
