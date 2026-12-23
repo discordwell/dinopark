@@ -25,7 +25,7 @@ An animal the player bred or designed looks like nobody else's by day, and it is
 | Red throat | a fold under the jaw; two copies a hanging bag | the same, dark red |
 | Glow | a pale belly; from dusk a cold light on the ground under it | the one light that comes nearer, gone at 20 m |
 | Temper | fierce: head low, tail up, tramps along the rail; gentle: head up, comes to people | the same bearing at rest and at a walk; its warnings are its kind's |
-| Voice | 360 cents up to 420 down: in its pen, as it calls, and once as its card opens | not heard yet (see below) |
+| Voice | 360 cents up to 420 down: in its pen, as it calls, and once as its card opens | the same bend, on every sound it makes |
 
 The young one in the yard has all of it already, small. An egg on the lamp shows that young one curled in its shell. Heads on
 cards, crates and in the shop wear the crown and the marking; so does the board over a gate, the control room's screen, the
@@ -75,7 +75,6 @@ cuts them again as it crosses the 135 m step, as it always did. No graphics card
 
 ## Known, and left
 
-- A voice bends every sound an animal makes by day. At night `HeardAnimal.cents` is there and nothing fills it in.
 - The rules of the night do not read size: a big one is hit and hears as its kind does. 11 section 6 gives that to the lane that
   joins the night.
 - A painted hunter nobody bred (the zoo's) is still not among the strewn packs; that is the night as it is at the plain address.

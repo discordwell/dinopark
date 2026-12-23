@@ -86,9 +86,10 @@ export const lookOf = (species: SpeciesId, g: Genes | undefined): Look => ({
   crowns: shown(g, 'crown').map((s) => ({ what: s.copy as Crown, n: s.n, own: OWN_CROWN[species] === s.copy })),
   throat: count(g, 'brood', 'red'), glow: count(g, 'glow', 'pale'),
 })
-/** Cents a voice is bent by, from high to deep: under a third of an octave, so a kind is still known by it. */
+/** Cents a voice is bent by, from high to deep: a third of an octave or so at most, and a kind is still known by it. */
 const VOICE_CENTS = [360, 180, 0, -200, -420] as const
-export const voiceCents = (g: Genes | undefined): number => VOICE_CENTS[along(g, 'voice') + 2] ?? 0
+export const centsOf = (l: Pick<Look, 'voice'>): number => VOICE_CENTS[l.voice + 2] ?? 0
+export const voiceCents = (g: Genes | undefined): number => centsOf({ voice: along(g, 'voice') })
 /** One of its blood: of everything it shows fully, a little. */
 export const aLittle = (l: Look): Look => {
   const half = (n: number): number => Math.sign(n)

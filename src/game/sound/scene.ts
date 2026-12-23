@@ -26,6 +26,7 @@ import { levelColliders } from '../../level/geometry.ts'
 import { cellCentreWorld, cellOfWorld, cellX, cellY } from '../../core/ids.ts'
 import { doorOpen, holdSecondsOf } from '../../core/breach/power.ts'
 import { HOLDS, SAVE } from '../../core/data/breach.ts'
+import { centsOf } from '../../core/data/genes.ts'
 import { TICK_HZ } from '../../core/data/scale.ts'
 import type { Eating } from './feeding.ts'
 import type { Flight } from './wayOut.ts'
@@ -251,6 +252,14 @@ const breathOfYou = (b: BreachState): { readonly breathing?: Breathing } => {
 }
 
 export function sceneOf(game: GameState, view: ScreenView | null): SoundScene {
+  const scene = asPlaced(game, view)
+  if (scene.kind !== 'night' && scene.kind !== 'room') return scene
+  // R307: one that was bred has its own voice in the dark as in its pen; what it was born with is on the frame's drawing of it.
+  const born = new Map(view?.screen === 'firstPerson' ? view.view.entities.flatMap((e) => (e.traits ? [[e.key, centsOf(e.traits)] as const] : [])) : [])
+  return born.size ? { ...scene, animals: scene.animals.map((a) => { const cents = born.get(a.key ?? ''); return cents ? { ...a, cents } : a }) } : scene
+}
+
+function asPlaced(game: GameState, view: ScreenView | null): SoundScene {
   if (game.act === 'ending') return { kind: 'quiet', card: true }
   if (game.act !== 'breach') {
     const pens = game.park.pens.map((p) => {
