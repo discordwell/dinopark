@@ -66,6 +66,10 @@ The whole order, as a player meets it:
 - **A piece in hand says what it does to a gondola.** "From The High Line: View +0.3", or in red when a tree would hide an animal
   from a low cabin. A statue, a fountain, an arch, a topiary beast or a garden in reach of the cable adds, a roof over a lane or
   a yard under it gives back what that took away, and a hedge there does nothing: a cabin sees over it.
+- **A roof hides what is under it from every cabin.** While one is in hand every square of works that riders look down on is
+  gold, over all the open lines, and goes as it is covered. By lines of sight alone a cabin had looked in under the roof's edge
+  wherever the cable sagged, so that three roofs over the three squares seen gave nothing. In a scripted zoo seven squares
+  ($2.1M) took one line from View 5.7 to 6.5, and four another from 4.1 to 4.6.
 - **An animal is looked at where its own things are.** A rack, a pool, a shade tree or a post within a square of a low cable adds
   0.3 to the View, once a pen, and the ride says it: "Best: low over Bramble at its rack." On the screen the animal trots there
   when the keepers come, and the cabins pass over it.
