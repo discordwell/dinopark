@@ -181,8 +181,8 @@ const badAt = (park: FbPark, line: Shape, m: Extract<Mark, { mark: 'works' | 'du
 /** "Best: low over Rook. Worst: the keeper yard after the third tower." */
 export function rideSentence(park: FbPark, line: Shape, r: LineReading): string {
   if (!r.best) return RIDE_SAYS.nothing
-  const best = goodAt(park, line, r.best), ends = r.marks.some((m) => m.mark === 'finale')
-  return `${RIDE_SAYS.best(ends ? RIDE_SAYS.end(best) : best)} ${r.worst ? RIDE_SAYS.worst(badAt(park, line, r.worst)) : RIDE_SAYS.clean}`
+  const best = goodAt(park, line, r.best), ends = r.marks.some((m) => m.mark === 'finale'), end = r.best.at * 2 < r.long ? RIDE_SAYS.start : RIDE_SAYS.end
+  return `${RIDE_SAYS.best(ends ? end(best) : best)} ${r.worst ? RIDE_SAYS.worst(badAt(park, line, r.worst)) : RIDE_SAYS.clean}`
 }
 
 /** What a mark of the strip says when it is pointed at. */

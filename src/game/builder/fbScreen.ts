@@ -178,6 +178,8 @@ export interface FbScreen {
   staysWith(): number | null
   /** Glides the view to a point of the ground, zoomed in to `step` or nearer. */
   look(x: number, z: number, step?: number): void
+  /** Glides it, at its zoom, so that the middle of these cells comes to the middle of the room right of `edge` pixels. */
+  lookClear(cells: readonly number[], edge: number): void
   /** Round twenty-four: each pen's gate board as the last frame drew it, in CSS pixels (the move's answers stand by them); or each tower's roof badge. */
   signs(of?: 'prop.sign.gate' | 'platform.tower'): readonly PenSign[]
   /** R137: whether one of the lost's cards is open (its sign clicked), for the sound. */
@@ -593,10 +595,10 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
    * the palette and below the strip, not the window's own middle. Stranger R (timeline 08:14, 08:35): picking a card
    * slid the view to its lit ground, and that ground lay under the left panel; a ghost there hid its price.
    */
-  const glideClear = (cells: readonly number[]): void => {
+  const glideClear = (cells: readonly number[], edge = 0): void => {
     const xs = cells.map((c) => cellCentre(c))
     const x = xs.reduce((a, c) => a + c.x, 0) / xs.length, z = xs.reduce((a, c) => a + c.z, 0) / xs.length
-    const left = pal.el.hidden ? 0 : Math.max(0, pal.el.getBoundingClientRect().right)
+    const left = Math.max(edge, pal.el.hidden ? 0 : pal.el.getBoundingClientRect().right)
     const top = strip.hidden ? 0 : Math.max(0, strip.getBoundingClientRect().bottom)
     const want = { x: (left + innerWidth) / 2 - innerWidth / 2, y: (top + innerHeight) / 2 - innerHeight / 2 }
     // The screen's pixels per ground metre at this zoom, read off the view (a metre east and a metre south).
@@ -1720,6 +1722,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     stayWith: (pen) => scene.stayWith(pen === null ? null : `pen:${pen}:animal`),
     staysWith: () => { const k = scene.staysWith(); return k === null ? null : Number(k.split(':')[1]) },
     look: (x, z, step = Infinity) => scene.glide(x, z, step, FB_VIEW.glideSeconds),
+    lookClear: glideClear,
     screenAt(cell) {
       const c = cellCentre(cell)
       return scene.toScreen(c.x, c.z) ?? null

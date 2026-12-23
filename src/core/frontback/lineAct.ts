@@ -276,14 +276,17 @@ export function crateOf(park: Pick<FbPark, 'lines'>): LineCrate | null {
 /** The first line laid where it was carried to opens with them: handed to the act `line` as its `set`. */
 export const fromCrate = (c: LineCrate): LineSet => ({ name: c.name, ink: c.ink, tune: c.tune, cabin: c.cabin, open: true })
 
-/** A line sold: half of what went into it, its ground free, the path only it used taken up. */
+/** $M a line brings when it is sold: half of what went into it, and all of it before it has opened. */
+export const soldM = (l: FbLine): number => cents(l.costM * (l.open ? LINE.sellShare : 1))
+
+/** A line sold: its ground free, the path only it used taken up. */
 export function sellLine(park: FbPark, id: number, finish: Tools['finish']): Outcome {
   const l = lineById(park, id)!
   const draft = draftOf(park)
   lift(draft, id)
   draft.lines = park.lines!.filter((x) => x.id !== id)
   prune(draft)
-  return finish(draft, -cents(l.costM * LINE.sellShare), NONE)
+  return finish(draft, -soldM(l), NONE)
 }
 
 // ------------------------------------------------------------------ where the hand would put things

@@ -80,6 +80,7 @@ export const RIDE_SAYS = {
   above: (name: string): string => `${name} from up there`,
   water: (whose: string): string => (whose ? `low over the water at ${of(whose)}` : 'low over the water'),
   end: (what: string): string => `${what}, right at the end`,
+  start: (what: string): string => `${what}, first thing`,
   dull: 'nothing new',
   after: (what: string, n: number): string => `${what} after the ${nth(n)} tower`,
   leaving: (what: string): string => `${what} on the way out of the station`,
@@ -99,7 +100,7 @@ export const MARK_SAYS = {
 export const LINE_CARD = {
   view: 'View', thrill: 'Thrill', riders: 'Riders an hour',
   ride: 'Ride it', again: 'Ride it again', skip: 'Skip', open: 'Open it', notOpen: 'Not open yet',
-  drag: 'Drag a tower to move it, or the cable to add one. Click its last station to go on from there.',
+  drag: 'Drag a tower to move it, or the cable to add one.', extend: 'Click its last station to go on from there.', drawn: 'Only drawn yet',
   fare: 'Fare', cabins: 'Cabins', tune: 'Tune',
   fair: 'Fair', good: 'Good value!', dear: 'A bit dear', refused: 'Nobody pays that', free: 'Everybody rides',
   best: (v: number): string => `Best View it ever had: ${v.toFixed(1)}`,

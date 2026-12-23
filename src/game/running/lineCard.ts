@@ -181,7 +181,7 @@ export function createLineCard(overlay: HTMLElement, on: LineCardHandlers): Line
       const id = line ? line.id : 'drawn'
       if (id !== shown) { shown = id; sure = false; top.dataset.html = '' }
       const typing = document.activeElement === top.querySelector('input')
-      if (!typing) set(top, `${line ? `<input maxlength="16" value="${esc(line.name)}" aria-label="Name" spellcheck="false">` : `<b>${esc(LINE_CARD.notOpen)}</b>`}<button class="ghost" data-action="x" aria-label="Close">&#10005;</button>`)
+      if (!typing) set(top, `${line ? `<input maxlength="16" value="${esc(line.name)}" aria-label="Name" spellcheck="false">` : `<b>${esc(LINE_CARD.drawn)}</b>`}<button class="ghost" data-action="x" aria-label="Close">&#10005;</button>`)
       el.classList.toggle('flat', !window_)
       const riding = v.riding !== null
       skip.hidden = !riding
@@ -193,7 +193,7 @@ export function createLineCard(overlay: HTMLElement, on: LineCardHandlers): Line
       const does = v.build
         ? `<div class="do"><button data-action="build" class="open" ${v.build.paid ? '' : 'disabled'}>${esc('Build it')} ${money(v.build.priceM)}</button></div>`
         : riding ? '' : `<div class="do"><button data-action="ride">${esc(v.before ? LINE_CARD.again : LINE_CARD.ride)}</button>${line && !line.open ? `<button data-action="open" class="open">${esc(LINE_CARD.open)}</button>` : ''}</div>`
-      const drag = v.told && !tower && !onward ? `<div class="dim">${esc(LINE_CARD.drag)}</div>` : ''
+      const drag = v.told && !tower && !onward ? `<div class="dim">${esc(LINE_CARD.drag)}${line && !line.ring ? ` ${esc(LINE_CARD.extend)}` : ''}</div>` : ''
       let settings = ''
       if (line && v.told) {
         const f = r.worthM > 0 ? r.fareM / r.worthM : 0
