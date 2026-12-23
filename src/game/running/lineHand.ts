@@ -441,7 +441,7 @@ export function createLineHand(host: OneRideHost): OneRideHand {
       const a = aimNow()
       if (!a) return null
       const posts = [...draft.posts, ...a.add], ring = a.closes === 'ring', post = ring ? posts[0] : a.add.at(-1)
-      const rows = lineSays(park, draft, a, a.fault ? null : readDrawn(park, posts, ring, draft.of), readDrawn(park, draft.posts, false, draft.of), a.closes && !a.fault ? does(park, posts, ring) : NOTHING_DONE)
+      const rows = lineSays(park, draft, a, a.fault ? null : readDrawn(park, posts, ring, draft.of), readDrawn(park, draft.posts, false, draft.of), a.closes && !a.fault ? does(park, posts, ring) : NOTHING_DONE, host.cashM())
       if (!draft.posts.length && !a.fault) rows.unshift({ icon: null, text: LINE_HAND.first, bad: false })
       return { rows, ...(post ? spot(post, posts.at(ring ? -1 : -2)) : { at: null, left: false }) }
     },

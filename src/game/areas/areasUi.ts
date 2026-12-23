@@ -307,7 +307,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     if (m.whole || m.looking) return
     const a = m.reading.areas.find((x) => x.area.id === m.active)
     if (!a) return hidden(tools, true)
-    const has: [Tab, string][] = [['animals', 'Animals'], ['build', 'Build'], ['range', 'Range'], ...(m.active === 'stables' ? [['loop', 'Loop'] as [Tab, string]] : []), ...(a.sky ? [['net', 'Net'] as [Tab, string]] : []), ...(a.brood ? [['young', 'Young'] as [Tab, string]] : []), ...(a.area.site.pens.length ? [['garden', 'Garden'] as [Tab, string]] : []), ...(a.area.site.pens.length > 2 || a.area.site.lines?.length ? [['rides', 'Rides'] as [Tab, string]] : [])]
+    const has: [Tab, string][] = [['animals', 'Animals'], ['build', 'Build'], ['range', 'Range'], ...(m.active === 'stables' ? [['loop', 'Loop'] as [Tab, string]] : []), ...(a.sky ? [['net', 'Net'] as [Tab, string]] : []), ...(a.brood ? [['young', 'Young'] as [Tab, string]] : []), ...(a.area.site.pens.length ? [['garden', 'Garden'] as [Tab, string]] : []), ...(a.area.site.pens.length > (a.sky ? 0 : 2) || m.isle.drawings?.length || a.area.site.lines?.length || a.area.site.coasters?.length ? [['rides', 'Rides'] as [Tab, string]] : [])]
     let body = ''
     if (m.tab === 'animals') {
       const held = m.tool?.kind === 'crate' ? m.isle.crates.find((c) => c.key === (m.tool as { key: number }).key) : undefined

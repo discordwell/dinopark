@@ -7,7 +7,7 @@ import { LINE_CABINS, LINE_CARRIES, RIDE_TASTE } from '../data/gondola.ts'
 import type { FbPark } from '../frontback/park.ts'
 import { readingOf, rideById, ridesOf, type Ride } from '../frontback/rides.ts'
 import { createRng } from '../rng.ts'
-import { lineClock } from './clock.ts'
+import { lineClock, ofDay, rideTickOf } from './clock.ts'
 import { linksOf } from './sights.ts'
 import { pay, penDay, type Party, type Run } from './state.ts'
 
@@ -24,10 +24,16 @@ export function putOff(run: Pick<Run, 'seed'>, p: Pick<Party, 'id' | 'size'>, th
   return t === 'family' && thrill > RIDE_TASTE.families + 0.5 ? 'wild' : t === 'bold' && thrill < RIDE_TASTE.bold - 0.5 ? 'tame' : null
 }
 
+/** Whether somebody who is at a ride in so many ticks can still get on today. */
+export function boardsIn(run: Pick<Run, 'park' | 'tick'>, id: number, ticks: number): boolean {
+  const last = rideById(run.park, id)?.lastOut
+  return last === undefined || rideTickOf(ofDay(run.tick) + ticks) < last - 6
+}
+
 /** Puts a party in the line for a cabin at the station whose door it stands at, to ride for the ride. */
 export function joinTour(run: Run, p: Party, line: Ride): 'waits' | 'full' | 'shut' {
   const stations = line.stops, here = stations.findIndex((s) => s.door === p.at)
-  if (here < 0) return 'shut'
+  if (here < 0 || !boardsIn(run, line.id, 0)) return 'shut'
   if (crowded(run, line, stations[here]!.post, line.lineFor.tour)) return 'full'
   // To the end it is farther from; round and back where the line is a ring.
   const to = line.ring ? here : here >= stations.length / 2 ? 0 : stations.length - 1

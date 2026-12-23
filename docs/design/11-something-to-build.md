@@ -101,9 +101,13 @@ A coaster anybody has built before is hills and curves. This one is laid among l
 is the one idea; everything below serves it. So the best coaster is not the highest one. It is the one that runs low for four
 squares along Karen's long fence with Karen beside it.
 
+Built (2026-12-23), in the zoo and over the island's areas: [`round-13/coaster.md`](round-13/coaster.md). Where playing it showed something
+better than this section first said, the lines below say what is built.
+
 **Laying it, piece by piece.** A station stands by a path, as a gondola's does. From the end of the track the squares the next piece
-can end on are lit: ahead, a gentle curve or a tight one to either side. Pointing shows the piece, the wheel (and two keys) raises
-or lowers its end, a click lays it, right click takes the last one back. There is no list of parts to choose from. **Every piece
+can end on are ringed: ahead, a gentle curve or a tight one to either side. Pointing shows the piece, the wheel (and two keys) sets the
+height he wishes the track at, to which it climbs or falls as steeply as a train may, a click lays it, right click takes the last one back.
+Pressed and pulled, the track lays itself along behind the pointer. There is no list of parts to choose from. **Every piece
 answers at once**: a ghost of the train runs over what has just been laid at the speed it would have, and the chalk is coloured
 by that speed. Height becomes speed and friction eats it. Where the train would not get over a rise the hand puts a chain under
 it and says what that costs, so nothing is refused for physics. Posts stand on free ground at most six squares apart; a track may
@@ -111,7 +115,7 @@ run low along a fence, cross any pen, path or lane above their heads, and go thr
 *Bring it home* proposes the rest: the plainest way, so that there is something to better. Like a line it is **chalk until it
 arrives**, kept half drawn, free to rub out, paid whole; afterwards pieces are taken out of the middle and laid anew at a small fee.
 
-**How each kind answers**, once for a ride, when the train passes close (two squares):
+**How each kind answers**, once for a ride, when the train passes close (one square off its fence; two where something of its own stands there):
 
 | | |
 |---|---|
@@ -141,9 +145,9 @@ best mark a camera takes the riders' **photograph**, hands up, the animal behind
 the camera.
 
 **When.** On the first morning on which nobody wants anything, or once $30M lies about with every kind bought that can be, whichever is first; the
-assistant says it once. About $40M for a first good one (guess: station and train $8M, track $0.6M a square and $0.3M more for each step of
-height, chain $1M a square). It earns, for the same money, about what the best animal does in a good player's hand and half of that in a
-careless one's (guess).
+assistant says it once. About $30M to $40M for a first good one (station and train $8M, track $0.6M a square and $0.1M more for each step of
+height, chain $0.6M a square, a further train $2.5M). It earns, for the same money, about what the best animals still to be had do in a good
+player's hand and half of that in a careless one's (measured: `tools/play/coasters.ts`).
 
 **It is not lost at the move** (R325). The second player minded leaving the pens, because they were what he had painted. So the coaster's
 **drawing** goes along: the train, the name, the colours, and the whole track on paper. On the island the drawing can be set down and
