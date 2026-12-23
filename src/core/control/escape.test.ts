@@ -38,6 +38,25 @@ describe('a small escape', () => {
     }
   })
 
+  // isle-3, 2026-12-22: "The keepers set out after him, turned round, came back and set out again", and he was out at the gate.
+  it("sends the keepers after what runs without their turning back for a cart nobody sees: it is with them", () => {
+    let back = 0, chased = 0
+    for (const { park, c } of each(['runner'], PARKS, [1, 2, 3])) {
+      const e = startEscape(park, c), keepers = e.units[0]!
+      giveOrder(e, { kind: 'send', unit: 0, aim: { beast: 0 } })
+      while (!e.over && e.tick < 900) {
+        const on = keepers.mode === 'walk' || keepers.mode === 'board', from = keepers.at, goal = e.beasts[0]!.shown
+        stepEscape(e)
+        if (!on) continue
+        chased++
+        // A tick on which they went away from it by more than they would round a corner.
+        if (keepers.mode === 'board' && far(keepers.at, goal) > far(from, goal) + 0.3) back++
+      }
+    }
+    expect(chased).toBeGreaterThan(100)
+    expect(back).toBe(0)
+  })
+
   it('is over by itself when nobody touches anything, and never runs past its time', () => {
     for (const r of played('idle', ORDER, PARKS, [5])) expect(r.seconds).toBeLessThanOrEqual(LASTS.most + 2)
   })

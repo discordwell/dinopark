@@ -207,7 +207,7 @@ export function cutOf(park: FbPark): CutPark {
       breakouts: park.breakouts.filter((b) => b.pen === p.pen.id).map((b) => ({ day: b.day, answer: b.rounds })),
       fence: p.pen.fence,
       turn: p.pen.turn,
-      cells: squareCells(p.pen.corner, sideOf(p.pen.species))!,
+      cells: squareCells(p.pen.corner, sideOf(p.pen))!,
       ...penEnds(p.pen),
       stars: p.stars,
       seen: p.seen,
@@ -298,7 +298,7 @@ function headlineOf(park: FbPark): number | null {
   for (const p of park.pens) {
     if (!best) { best = p; continue }
     const menace = SPECIES[p.species].builder.menace - SPECIES[best.species].builder.menace
-    const side = sideOf(p.species) - sideOf(best.species)
+    const side = sideOf(p) - sideOf(best)
     if (menace > 0 || (menace === 0 && (side > 0 || (side === 0 && p.id < best.id)))) best = p
   }
   return best?.id ?? null

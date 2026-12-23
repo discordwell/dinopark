@@ -5,6 +5,8 @@
  */
 import { AdditiveBlending, CanvasTexture, CircleGeometry, Color, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MultiplyBlending, PlaneGeometry, ShaderMaterial, SRGBColorSpace, type Scene } from 'three'
 
+import { lookStock } from '../../assets/looks/brochure/index.ts'
+
 /** The wash at an hour: what the day's colours are multiplied by. */
 const WASH: readonly (readonly [number, string])[] = [
   [0, '#4a63a8'], [4.5, '#4a63a8'], [6, '#c79bb0'], [7, '#ffe6c4'], [8.5, '#ffffff'],
@@ -38,8 +40,11 @@ export interface Light {
 }
 
 export interface Dusk {
-  /** The hour on the zoo's clock, 0 to 24, what gives light on the ground, and how hard it rains, 0 to 1, `seconds` after the last frame. */
-  frame(hour: number, lights: readonly Light[], rain: number, seconds: number): void
+  /**
+   * The hour on the zoo's clock, 0 to 24, what gives light on the ground, and how hard it rains, 0 to 1, `seconds` after the
+   * last frame; `shining`: animals that give a light of their own (genes.ts, glow), where they stand now.
+   */
+  frame(hour: number, lights: readonly Light[], rain: number, seconds: number, shining?: readonly Light[]): void
   dispose(): void
 }
 
@@ -97,8 +102,29 @@ void main(){vec3 w=pow(wash,vec3(1./2.2));float s=wet>0.?(strokes(gl_FragCoord.x
     scene.add(pools)
   }
 
+  // An animal's own light is cold where a lamp's is warm, and goes where it goes.
+  const cold = new MeshBasicMaterial({ map: texture, color: '#3affc0', blending: AdditiveBlending, transparent: true, depthTest: false, depthWrite: false, toneMapped: false, opacity: 0 })
+  let own: InstancedMesh | null = null
+  const shine = (shining: readonly Light[], lit: number): void => {
+    if (shining.length && (own?.instanceMatrix.count ?? 0) < shining.length) {
+      own?.removeFromParent()
+      own?.dispose()
+      own = new InstancedMesh(disc, cold, shining.length + 4)
+      own.renderOrder = 9001
+      own.frustumCulled = false
+      scene.add(own)
+    }
+    if (!own) return
+    own.count = shining.length
+    own.visible = lit > 0 && shining.length > 0
+    if (!own.visible) return
+    shining.forEach((l, i) => own!.setMatrixAt(i, m.makeScale(l.r, 1, l.r).setPosition(l.x, 0.6, l.z)))
+    own.instanceMatrix.needsUpdate = true
+    cold.opacity = lit * 0.75
+  }
+
   return {
-    frame(hour, lights, rain, seconds) {
+    frame(hour, lights, rain, seconds, shining = []) {
       washAt(hour, wash)
       if (rain > 0) wash.multiply(from.set('#ffffff').lerp(to.set('#93a3b5'), rain))
       const { uniforms } = quad.material as ShaderMaterial
@@ -109,6 +135,8 @@ void main(){vec3 w=pow(wash,vec3(1./2.2));float s=wet>0.?(strokes(gl_FragCoord.x
       if (lit > 0) lay(lights)
       material.opacity = lit * 0.7
       if (pools) pools.visible = lit > 0
+      shine(shining, lit)
+      lookStock('builder').setLights({ wash: [wash.r ** (1 / 2.2), wash.g ** (1 / 2.2), wash.b ** (1 / 2.2)] })
     },
     dispose() {
       quad.removeFromParent()
@@ -116,8 +144,12 @@ void main(){vec3 w=pow(wash,vec3(1./2.2));float s=wet>0.?(strokes(gl_FragCoord.x
       ;(quad.material as ShaderMaterial).dispose()
       pools?.removeFromParent()
       pools?.dispose()
+      own?.removeFromParent()
+      own?.dispose()
       disc.dispose()
       material.dispose()
+      cold.dispose()
+      lookStock('builder').setLights({ wash: [1, 1, 1] })
       texture.dispose()
     },
   }

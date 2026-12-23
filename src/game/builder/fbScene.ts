@@ -20,6 +20,7 @@ import { siteGateZ } from '../../assets/looks/brochure/arrival.ts'
 import { BUILDING_SIDE, FB_SPECIES, type BuildingKind, type FenceKind, type Tag } from '../../core/data/frontBack.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import { PLAN_LOOK } from '../../core/data/planLook.ts'
+import { drawnScale, lookOf } from '../../core/data/genes.ts'
 import { SPECIES } from '../../core/data/species.ts'
 import { FB_VIEW } from '../../core/data/fbLook.ts'
 import { HERD_NAME } from '../../core/view/fbWords.ts'
@@ -78,7 +79,7 @@ function fill(asset: AssetName, cells: number): number {
 export const penSquare = (p: Pick<FbPen, 'corner' | 'species'>): { x: number; z: number; span: number } => ({
   x: xOf(p.corner) * M,
   z: yOf(p.corner) * M,
-  span: sideOf(p.species) * M,
+  span: sideOf(p) * M,
 })
 
 /**
@@ -90,7 +91,7 @@ export function fbPenEnds(p: Pick<FbPen, 'id' | 'corner' | 'species' | 'turn'>, 
   const t = turnIndex(p.turn)
   const sq = penSquare(p)
   const ends = artEnds({ ...sq, species: p.species, pen: p.id }, t, 'builder', open)
-  const rules = endsOf(p.corner, sideOf(p.species), p.turn)
+  const rules = endsOf(p.corner, sideOf(p), p.turn)
   const want = centre(rules.front)
   const dx = want.x - ends.front.cell.x, dz = want.z - ends.front.cell.z
   if (dx === 0 && dz === 0) return ends
@@ -110,10 +111,10 @@ export function fbPenEnds(p: Pick<FbPen, 'id' | 'corner' | 'species' | 'turn'>, 
  * A pen broken in the night hangs art's broken board (`brokenSign`): tipped, every socket empty, and the
  * need that keeps it from mending, or none when it mends at the day's end (04 8.5).
  */
-export function gateSignEntity(p: Pick<FbPen, 'id' | 'corner' | 'species' | 'turn' | 'name' | 'look'>, stars: Stars, lack: Lack, broken = false): EntityView {
+export function gateSignEntity(p: Pick<FbPen, 'id' | 'corner' | 'species' | 'turn' | 'name' | 'look' | 'genes'>, stars: Stars, lack: Lack, broken = false): EntityView {
   const gate = fbPenEnds(p).pieces.find((e) => e.asset === 'gate.pen')!
   const variant = broken ? brokenSign(p.species, p.name, lack) : gateSign(p.species, p.name, stars, lack !== null, p.look?.sign)
-  return entity(`pen:${p.id}:sign`, 'prop.sign.gate', v3(gate.at.x, gate.at.y + FB_VIEW.signLift, gate.at.z), { facing: gate.facing, clip: 'idle', variant })
+  return entity(`pen:${p.id}:sign`, 'prop.sign.gate', v3(gate.at.x, gate.at.y + FB_VIEW.signLift, gate.at.z), { facing: gate.facing, clip: 'idle', variant, ...(p.genes ? { traits: lookOf(p.species, p.genes) } : {}) })
 }
 
 /**
@@ -146,8 +147,8 @@ export function towerLook(species: SpeciesId, t: TowerLook): number {
  * and at the middle of the front and back sides art/back's gates in place of one bay each, the viewing
  * deck outside the front; the animal at its middle.
  */
-export function penEntities(p: Pick<FbPen, 'id' | 'corner' | 'species' | 'turn' | 'fence' | 'look'>, tint: EntityView['tint'] = 'none', broken = false, mending = false, tower: TowerLook | null = null): EntityView[] {
-  const side = sideOf(p.species)
+export function penEntities(p: Pick<FbPen, 'id' | 'corner' | 'species' | 'turn' | 'fence' | 'look' | 'genes'>, tint: EntityView['tint'] = 'none', broken = false, mending = false, tower: TowerLook | null = null): EntityView[] {
+  const side = sideOf(p)
   const { x: x0, z: z0, span } = penSquare(p)
   const fence = FENCE_ASSET[p.fence]
   const bay = assetSpec(fence).size[0]
@@ -196,7 +197,7 @@ export function penEntities(p: Pick<FbPen, 'id' | 'corner' | 'species' | 'turn' 
     const variant = piece.asset === 'gate.pen' ? FB_VIEW.bareLintel + fbPenNumber(p.id) : piece.variant
     out.push({ ...piece, tint, variant })
   }
-  out.push(entity(`pen:${p.id}:animal`, SPECIES[p.species].asset, v3(x0 + span / 2, 0, z0 + span / 2), { clip: 'idle', tint }))
+  out.push(entity(`pen:${p.id}:animal`, SPECIES[p.species].asset, v3(x0 + span / 2, 0, z0 + span / 2), { clip: 'idle', tint, ...(p.genes ? { traits: lookOf(p.species, p.genes), scale: drawnScale(p.genes) } : {}) }))
   return out
 }
 
@@ -370,7 +371,7 @@ function joinMask(c: number, joins: (n: number) => boolean): number {
 /** The pen standing on each cell. */
 function penOfCells(park: FbPark): Map<number, FbPen> {
   const out = new Map<number, FbPen>()
-  for (const p of park.pens) for (const c of squareCells(p.corner, sideOf(p.species)) ?? []) out.set(c, p)
+  for (const p of park.pens) for (const c of squareCells(p.corner, sideOf(p)) ?? []) out.set(c, p)
   return out
 }
 
@@ -476,7 +477,7 @@ export function fbEntities(park: FbPark, skip = -1, laneShown: (cell: number) =>
     if (!pen) out.push(entity(`terrain:${c}`, 'ground.forest', v3(w.x, LAYER.terrain, w.z)))
     const trees = forestTrees(park.mapSeed, c as SiteCell, 'none', pen ? PLAN_LOOK.treesPerPenForestCell : PLAN_LOOK.treesPerForestCell)
     const stand = park.decor?.length && !pen ? new Set(treesStanding(park, c).map((t) => `${t.x},${t.z}`)) : null
-    out.push(...(pen ? trees.filter((e) => e.at.z - yOf(pen.corner) * M > sideOf(pen.species) * M * PLAN_LOOK.pondReach) : stand ? trees.filter((e) => stand.has(`${e.at.x},${e.at.z}`)) : trees))
+    out.push(...(pen ? trees.filter((e) => e.at.z - yOf(pen.corner) * M > sideOf(pen) * M * PLAN_LOOK.pondReach) : stand ? trees.filter((e) => stand.has(`${e.at.x},${e.at.z}`)) : trees))
   })
 
   const read = new Map(reading(park).pens.map((r) => [r.pen.id, r]))
@@ -706,7 +707,7 @@ export function fbGuests(park: FbPark, seconds: number): { x: number; z: number;
     const route = pathTo(park, front).map(centre)
     if (route.length === 0) continue
     const n = Math.min(Math.max(1, Math.round(p.guests * FB_VIEW.guestsDrawnPer)), FB_VIEW.guestsDrawnMax)
-    const mid = { x: (xOf(p.pen.corner) + sideOf(p.pen.species) / 2) * M, z: (yOf(p.pen.corner) + sideOf(p.pen.species) / 2) * M }
+    const mid = { x: (xOf(p.pen.corner) + sideOf(p.pen) / 2) * M, z: (yOf(p.pen.corner) + sideOf(p.pen) / 2) * M }
     for (let i = 0; i < n && out.length < FB_VIEW.guestsDrawnMax; i++, k++) {
       const rng = createRng(park.mapSeed).fork(`guest:${p.pen.id}:${i}`)
       const start = rng.next() * FB_VIEW.daySeconds * 0.5

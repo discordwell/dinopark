@@ -31,6 +31,8 @@ export interface Sight {
   readonly aboard?: true
   /** No platform stands there: they stand along a rail beside the path and look over it this way, squares x and y. */
   readonly look?: readonly [number, number]
+  /** On the island: the share more who come for it in the afternoon, and half as many fewer in the morning (a belly that shines). */
+  readonly dusk?: number
   /** What guests call it, where it is no animal with a name. */
   readonly name?: string
   /** How often those who come sit down on the way (R300), and whether that way is lit. */

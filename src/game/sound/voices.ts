@@ -239,7 +239,7 @@ const hiss: Voice = (s, kind) => {
 }
 
 /** Round three: how much higher a pack's own voice is (its `bend`, in cents, as a ratio for its noises' bands). */
-const higher = (s: Strike): number => 2 ** ((((s.who ?? 0.5) - 0.5) * 2 * PACK_VOICE.cents) / 1200)
+const higher = (s: Strike): number => 2 ** ((((s.who ?? 0.5) - 0.5) * 2 * PACK_VOICE.cents + (s.cents ?? 0)) / 1200)
 /** And how much faster its throat rattles. */
 const rougher = (s: Strike): number => 1 + ((s.who ?? 0.5) - 0.5) * 2 * PACK_VOICE.rattleShare
 

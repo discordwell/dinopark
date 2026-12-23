@@ -9,6 +9,7 @@ import { FB_BUILDING, FB_SPECIES } from '../data/frontBack.ts'
 import { TURNS, cellOf, xOf, yOf } from '../frontback/park.ts'
 import { createRng, type Rng } from '../rng.ts'
 import { animalPriceM, areaAct, loanMostM, lotPriceM, resortPriceM, tryAct, type AreaAct, type Tried } from './acts.ts'
+import { breederClick, type Breeds } from './breeders.ts'
 import { nestsWorth, nextPen, seeOff } from './breeder.ts'
 import { isHunter } from './hatchery.ts'
 import { skyClick } from './cliffPlayers.ts'
@@ -221,7 +222,13 @@ function forWish(isle: Isle, area: Area, wish: WishId, rng: Rng, tries: number):
  * The next click of a player, or null when it would sooner wait. All but the zookeeper choose with what the bank would
  * lend in their hand, borrow for what they chose, and pay back when money lies idle.
  */
-export function nextClick(isle: Isle, player: IslePlayer): AreaAct | null {
+export function nextClick(isle: Isle, player: IslePlayer, breeds: Breeds = 'none'): AreaAct | null {
+  // What the nursery wants comes before anything else a click could do, with what the bank would lend in hand as for the rest.
+  if (breeds !== 'none') {
+    const act = breederClick({ ...isle, cashM: isle.cashM + loanMostM(isle) - isle.loanM }, breeds, createRng(isle.seed).fork(`breeds:${isle.day}:${isle.bred.clutches}:${isle.bred.kin.length}:${Math.round(isle.cashM)}`), TRIES[player])
+    const out = act && areaAct(isle, act)
+    if (act && out && (out.ok || out.refusal.code === 'cash')) return out.ok ? act : { do: 'loan', take: true }
+  }
   if (player === 'zookeeper') {
     // He borrows for beds alone, as the assistant says.
     const short = readIsle(isle).heldBy === 'beds' && isle.cashM < resortPriceM(isle) + 1 && isle.loanM + LOAN.stepM <= loanMostM(isle)
@@ -247,7 +254,7 @@ function choose(isle: Isle, player: IslePlayer): AreaAct | null {
     const c = moreToSee(isle, rng, tries, 0)
     if (c?.act.do === 'uncrate') return pays(c)
   }
-  const nursery = isle.areas.find((a) => a.brood)
+  const nursery = isle.areas.find((a) => a.id === 'hatchery')
   if (nursery) { const act = seeOff(isle, nursery, rng, tries >> 2); if (act) return act }
   // With the next area a few days' money off and the last one under way, it saves for that and nothing else.
   const next = nextArea(isle), last = isle.areas.at(-1)!

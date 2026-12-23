@@ -5,7 +5,7 @@ import { stamp } from './effects.ts'
 import { residentOrder, type Resident } from './exhibits.ts'
 import { Cut, PI, arc, gold, ink, instance, paper, red, sea, tile, type V, type Press } from './ink.ts'
 import { lettering } from './lettering.ts'
-import { profile } from './plaque.ts'
+import { profile, profileOf } from './plaque.ts'
 import { PEN_LOOKS } from './pen-look.ts'
 
 export type Stars = 0 | 1 | 2 | 3
@@ -193,6 +193,7 @@ export function namedBoard(press: Press, variant: number) {
       }
     }
     profile(m, animal, -2.39, 1.68, 0.26, 0.092, 0.106)
+    profileOf(m, animal, press.traits, -2.39, 1.68, 0.26, 0.092, 0.106)
     if (!m.night && stars < 3 && flag) m.at([1.15, 0, 0], 0, () => pennant(m, need ?? stars))
   }
   m.at([shift, 0, 0], 0, print)

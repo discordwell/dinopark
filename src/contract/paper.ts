@@ -11,6 +11,7 @@
  * built: no fence is broken, nothing the night left is on it, and nothing on it says what the night holds.
  */
 import type { OwnLine } from './ownPark.ts'
+import type { Genes } from '../core/data/genes.ts'
 import type { Vec2 } from '../core/geom/vec2.ts'
 import type { FbPark } from '../core/frontback/park.ts'
 import type { SpeciesId } from './park.ts'
@@ -35,6 +36,8 @@ export interface PaperPen {
   readonly head?: number
   /** The coat the player painted it by day; absent: as it came. */
   readonly coat?: string
+  /** What it was born with; absent: a plain one. */
+  readonly genes?: Genes
   readonly fence: PaperFence
   /** Its public front: the viewing deck's middle, and the way from it to the pen. `tower`: raised to a themed tower. Null: nobody built it. */
   readonly front: { readonly at: Vec2; readonly to: Vec2; readonly tower: boolean } | null

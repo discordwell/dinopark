@@ -11,6 +11,10 @@ the lamps, three days in the yard, the nest work done four times a day, and the 
 Sections 4, 7 and the hour's table below were written when the island counted months of a minute, and say months. The numbers in force
 are in `src/core/data/hatchery.ts`.
 
+**Since breeding came to the whole island** ([breeding.md](breeding.md)) this heart is the large nursery: three nests, six lamps, a yard of six, and the
+only laboratory. A pair lays three eggs of which one is kept; a coat is one copy of each parent's and never their paint (R303, where this
+page says a young one takes both parents' paints); and a hunter's young fetches 0.7 of its price, not 1.25 (R305).
+
 ## 1. The heart
 
 | Piece | Squares | Stands | Floors | High | Inside |

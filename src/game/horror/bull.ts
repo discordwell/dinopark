@@ -2,6 +2,11 @@ import * as T from 'three'
 import type { AssetInstance } from '../../contract/assets.ts'
 import { CHOMP } from '../../core/data/opening.ts'
 import type { EntityView } from '../../contract/view.ts'
+import { fillTrunk, girthOf } from '../../assets/looks/brochure/bodies/build.ts'
+import { SKULLS, grown, taller } from '../../assets/looks/brochure/bodies/crowns/index.ts'
+import { horns } from '../../assets/looks/brochure/bodies/crowns/shapes.ts'
+import { SPANS, dress } from '../../assets/looks/brochure/bodies/markings.ts'
+import type { Look as Traits } from '../../core/data/genes.ts'
 import { Cut, loft, type Press } from '../../assets/looks/brochure/ink.ts'
 import { ease } from '../../assets/looks/brochure/motion.ts'
 import { hide } from './wetSkin.ts'
@@ -9,13 +14,14 @@ import { jaws } from './skull.ts'
 
 // Keep the skull socket used by stageBite. The massive neck runs forward
 // into a shelf of bone at the back of the head, with slack skin under it.
-export function bull(root: T.Object3D, press: Press) {
+export function bull(root: T.Object3D, stock: Press, look?: Traits) {
+  const press: Press = look ? { ...stock, traits: look } : stock
   const skull = root.getObjectByName('skull')!
   const chin = skull.children[0]!
   const trunk = skull.parent!,
     rig = trunk.parent!
   const counter = trunk.children.find((child) => child !== skull)!
-  const { head, jaw } = jaws(press, true)
+  const { head, jaw } = jaws(stock, true, false, look)
   const m = new Cut(press)
   m.surface = hide
   const umber = '#493632',
@@ -92,7 +98,18 @@ export function bull(root: T.Object3D, press: Press) {
       )
     }
   }
+  // Its crown stands on the day's skull, whose place and turn the night's is given; it is one more piece.
+  const plume = new Cut(press)
+  if (look) {
+    grown(press, 'tyrannosaurus', { head: plume, neck: m, trunk: m, tail: new Cut(press) })
+    const brow = taller(look, 'horns')
+    if (brow) horns(plume, { ...SKULLS.tyrannosaurus, great: 0.62 }, brow)
+    fillTrunk(m, girthOf(look), 3.3, 1.2, 2.7)
+  }
   const body = m.finish()
+  if (look) dress(look, SPANS.tyrannosaurus, [{ mesh: body, where: 'trunk', from: 0 }])
+  const crown = plume.vertexCount ? plume.finish() : null
+  if (crown) body.add(crown)
   const tail = new T.Mesh((counter as T.Mesh).geometry, press.stock)
   const support = new T.Group()
   const tip = new T.Vector3(),
@@ -144,6 +161,11 @@ export function bull(root: T.Object3D, press: Press) {
         up.set(0, floor + 0.02 - low, 0).applyQuaternion(inverse.invert())
         head.position.addScaledVector(up, 1 / Math.max(0.001, root.scale.y))
       }
+    }
+    if (crown) {
+      crown.position.copy(head.position)
+      crown.quaternion.copy(head.quaternion)
+      crown.scale.copy(skull.scale)
     }
   }
 }

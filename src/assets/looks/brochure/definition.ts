@@ -1,7 +1,8 @@
 import { BufferGeometry, Float32BufferAttribute, Mesh } from 'three'
 import { withLights, type Fixtures, type LitDef } from './lights.ts'
 import { assetSpec, type AssetName } from '../../../contract/asset-names.ts'
-import type { AssetInstance } from '../../../contract/assets.ts'
+import type { AssetInstance, Look } from '../../../contract/assets.ts'
+import type { Look as Traits } from '../../../core/data/genes.ts'
 import { instance, tile, type Press } from './ink.ts'
 import { distant, distantResident } from './distant.ts'
 import { nightCoat } from './living.ts'
@@ -18,13 +19,19 @@ export function invisiblePivot(press: Press, lengths: Record<string,number> = {}
 
 export const nightOnly = invisiblePivot
 
+/** The shop a body of an animal of its own is cut in: the look's, knowing whose body it is. */
+export const pressOf = (look: Look, traits?: Traits): ReturnType<typeof lookStock> & Press => {
+  const shop = lookStock(look)
+  return traits ? Object.assign(Object.create(shop) as typeof shop, { traits }) : shop
+}
+
 /** Keep the public dimensions in the contract and the ink supply at scene scope. */
 export function define(name: AssetName, build: (press: Press, variant: number) => AssetInstance, lights?: Fixtures): LitDef {
   return withLights({
     name,
     size: assetSpec(name).size,
-    make(variant = 0, look = 'builder') {
-      const asset = build(lookStock(look), variant)
+    make(variant = 0, look = 'builder', traits) {
+      const asset = build(pressOf(look, traits), variant)
       if (look === 'builder' && variant === distantResident && name.startsWith('animal.')) return distant(asset)
       if (look === 'breach' && asset.root.visible) {
         if (name.startsWith('animal.')) nightCoat(asset.root, tile.pelt)

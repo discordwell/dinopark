@@ -2,6 +2,7 @@ import type { LitDef, Light } from './looks/brochure/index.ts'
 import { BoxGeometry, Mesh, MeshStandardMaterial } from 'three'
 import type { AssetName } from '../contract/asset-names.ts'
 import type { AssetDef, AssetInstance, Look, Size } from '../contract/assets.ts'
+import type { Look as Traits } from '../core/data/genes.ts'
 import { brochure } from './looks/brochure/index.ts'
 import { gardenAssets } from './looks/brochure/garden/index.ts'
 import { nightCabin } from './looks/brochure/gondola/night.ts'
@@ -53,9 +54,9 @@ export function listAssets(): AssetDef[] {
  * An instance of the named asset, or a labelled placeholder box of `size` while no asset of that
  * name is registered yet. Only names on the list in src/contract/asset-names.ts are accepted.
  */
-export function getAsset(name: AssetName, size: Size, variant = 0, look: Look = 'builder'): AssetInstance {
+export function getAsset(name: AssetName, size: Size, variant = 0, look: Look = 'builder', traits?: Traits): AssetInstance {
   const def = registry.get(name)
-  if (def) return def.make(variant, look)
+  if (def) return def.make(variant, look, traits)
   const instance = makePlaceholder(name, size)
   placeholders.add(instance)
   return instance

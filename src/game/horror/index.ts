@@ -13,19 +13,23 @@
  * - What a round does (pose.ts, hide.ts, blood.ts); what eyes give back of your light (eyes.ts).
  */
 import * as T from 'three'
-import { animalGaze, coatInk, type Coat } from '../../assets/looks/brochure/index.ts'
+import { animalGaze, coatInk, setCoat, type Coat } from '../../assets/looks/brochure/index.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import type { EntityView, FirstPersonView } from '../../contract/view.ts'
+import { coatParts } from '../../core/data/coatMix.ts'
+import { bornScale, cutKey } from '../../core/data/genes.ts'
 import { EYES, NIGHT_PRINT } from '../../core/data/look.ts'
+import type { SpeciesId } from '../../contract/park.ts'
 import { CHOMP } from '../../core/data/opening.ts'
+import { SPECIES } from '../../core/data/species.ts'
 import { createBlood } from './blood.ts'
 import { beastBones, carriedFor, cutBeast, poseBeast, type Beast, type BeastPuppet, type Carried } from './beast.ts'
 import { HORNED, LONGNECK, PLATED } from './beasts.ts'
 import { BONE, BONES, cutBody, ringAt, type Body, type Build } from './body.ts'
 import { bull, seized } from './bull.ts'
 import { createEyes, type EyePair } from './eyes.ts'
-import { hide, type HideUniforms } from './hide.ts'
+import { hide, wear, type HideUniforms } from './hide.ts'
 import type { HorrorLook, MakeHorror } from './look.ts'
 import { namePlates } from './namePlates.ts'
 import { heldFor, pose, seedOf, type Held, type Puppet } from './pose.ts'
@@ -36,6 +40,8 @@ import { wetSkin } from './wetSkin.ts'
 
 const BUILDS: Readonly<Record<string, Build>> = { 'animal.velociraptor': RAPTOR, 'animal.dilophosaurus': FRILL, 'animal.gallimimus': RUNNER, 'animal.compy': PICKER }
 const BEASTS: Readonly<Record<string, Beast>> = { 'animal.stegosaurus': PLATED, 'animal.triceratops': HORNED, 'animal.diplodocus': LONGNECK }
+/** Whose bodies are bred, and so come in kinds of their own (own.ts); the small ones are nobody's. */
+const KIND: Readonly<Record<string, SpeciesId | undefined>> = Object.fromEntries(Object.values(SPECIES).map((s) => [s.asset, s.id]))
 /** Past the fog (storm.ts, `far`) nothing of a body is drawn but what is nearer than its middle. */
 const FOG_METRES = 26
 /** The flock stops feeding and looks at you from this near; it runs when the rules say. */
@@ -131,14 +137,17 @@ export const makeHorror: MakeHorror = (stage) => {
     return mesh
   }
 
-  const hunterOf = (instance: AssetInstance, asset: string): Hunter => {
+  const hunterOf = (instance: AssetInstance, { asset, traits }: EntityView): Hunter => {
     let d = hunters.get(instance)
     if (d) return d
-    let body = cut.get(asset)
-    if (!body) cut.set(asset, (body = cutBody(BUILDS[asset]!)))
+    // Two that are cut alike share a skin; one of its own has its own.
+    const kind = KIND[asset], as = asset + cutKey(traits)
+    let body = cut.get(as)
+    if (!body) cut.set(as, (body = cutBody(BUILDS[asset]!, kind && { kind, look: traits })))
     const { material, own } = hide(body.build.mark.ink)
+    if (kind) wear(own, kind, traits)
     const mesh = skinned(body.geometry, material, BONES)
-    const { head, jaw } = body.build.skull ? jaws(press, false, asset === 'animal.dilophosaurus') : { head: null, jaw: null }
+    const { head, jaw } = body.build.skull ? jaws(press, false, asset === 'animal.dilophosaurus', traits) : { head: null, jaw: null }
     if (head) put(head)
     // The day's legs are drawn in pairs, thigh, shin and foot.
     const pairsOf: T.InstancedMesh[] = []
@@ -179,18 +188,20 @@ export const makeHorror: MakeHorror = (stage) => {
     }
   }
 
-  /** The coat the player gave it by day on its own hide (R257), and its kind's mark in the same paint, or in the kind's own. */
+  /** The coat the player gave it by day, or the two it hatched in, on its own hide (R257, R278), and its kind's mark in the same paint, or in the kind's own. */
   const ink = new T.Color()
+  const worn = (key: string): string | undefined => view?.coats?.[key] ?? (globalThis as { __fpCoats?: FirstPersonView['coats'] }).__fpCoats?.[key]
   const dye = (key: string, own: HideUniforms, mark: number): void => {
-    const name = view?.coats?.[key] ?? (globalThis as { __fpCoats?: FirstPersonView['coats'] }).__fpCoats?.[key]
-    if (name === undefined || !Object.hasOwn(coatInk, name)) {
-      own.dye.value.w = 0
-      own.markInk.value.setHex(mark, T.LinearSRGBColorSpace)
-      return
+    const { body, back } = coatParts(worn(key))
+    const put = (to: T.Vector4, name: string | null): boolean => {
+      const known = name !== null && Object.hasOwn(coatInk, name)
+      if (known) ink.setHex(parseInt(coatInk[name as Coat].slice(1), 16), T.LinearSRGBColorSpace)
+      to.set(ink.r, ink.g, ink.b, known ? 1 : 0)
+      return known
     }
-    ink.setHex(parseInt(coatInk[name as Coat].slice(1), 16), T.LinearSRGBColorSpace)
-    own.dye.value.set(ink.r, ink.g, ink.b, 1)
-    own.markInk.value.copy(ink).multiplyScalar(0.62)
+    own.markInk.value.setHex(mark, T.LinearSRGBColorSpace)
+    if (put(own.dye.value, body)) own.markInk.value.copy(ink).multiplyScalar(0.62)
+    put(own.dyeBack.value, back)
   }
 
   /** A day's mesh in the wet hide. The fog's far silhouettes swap materials in and out, so it is put on every frame. */
@@ -266,7 +277,7 @@ export const makeHorror: MakeHorror = (stage) => {
         if (!seen) return
         if (e.asset === 'animal.apex') {
           let b = bulls.get(instance)
-          if (!b) bulls.set(instance, (b = bull(r, press)))
+          if (!b) bulls.set(instance, (b = bull(r, press, e.traits)))
           const bite = e.key === 'opening:large' && view?.opening?.bite ? view.opening.bite.seconds - CHOMP.biteSeconds : undefined
           b(e, now, now - (hitAt.get(e.key) ?? -Infinity), 6 * seedOf(e.key), bite, (view?.guardSave?.by ?? view?.intercept?.by) === e.key)
         }
@@ -322,7 +333,7 @@ export const makeHorror: MakeHorror = (stage) => {
   function hunt(entity: EntityView, instance: AssetInstance, build: Build, seen: boolean): void {
     const e = killing(entity)
     const r = instance.root
-    const d = hunterOf(instance, e.asset)
+    const d = hunterOf(instance, e)
     let h = held.get(e.key)
     if (!h) held.set(e.key, (h = heldFor(e.key)))
     if (!seen) {
@@ -344,6 +355,7 @@ export const makeHorror: MakeHorror = (stage) => {
     const marks = wounds.get(e.key)
     d.own.wounds.value.forEach((w, i) => (marks?.[i] ? w.copy(marks[i]!) : w.set(0, 0, 0, 0)))
     dye(e.key, d.own, build.mark.ink)
+    if (d.head) setCoat({ root: d.head }, worn(e.key))
     headAt.multiplyMatrices(frame.matrixWorld, d.bones[BONE.head]!.matrixWorld)
     if (d.head && d.jaw && build.skull) {
       // The skull on its hinge: the bone's matrix carries the cut's own space, so back to the hinge first.
@@ -361,9 +373,11 @@ export const makeHorror: MakeHorror = (stage) => {
     const r = instance.root
     let g = grazers.get(e.key)
     if (!g) {
-      let body = cutBeasts.get(e.asset)
-      if (!body) cutBeasts.set(e.asset, (body = cutBeast(build)))
+      const kind = KIND[e.asset]!, as = e.asset + cutKey(e.traits)
+      let body = cutBeasts.get(as)
+      if (!body) cutBeasts.set(as, (body = cutBeast(build, { kind, look: e.traits })))
       const { material, own } = hide(build.markInk)
+      wear(own, kind, e.traits)
       grazers.set(e.key, (g = { body, material, own, mesh: skinned(body.geometry, material, beastBones(build).count), held: carriedFor(e.key) }))
     }
     if (!seen) {
@@ -446,7 +460,7 @@ export const makeHorror: MakeHorror = (stage) => {
     else h.heading += Math.atan2(Math.sin(want - h.heading), Math.cos(want - h.heading)) * (1 - Math.exp(-dt * (h.follow > 0 ? 24 : 7)))
     frame.position.copy(r.position)
     frame.rotation.set(r.rotation.x, h.heading, r.rotation.z, 'YXZ')
-    const size = e.clip !== null && TOUCHING.test(e.clip) ? 1 : build.grow
+    const size = e.clip !== null && TOUCHING.test(e.clip) ? 1 / bornScale(e.traits) : build.grow
     h.grown = h.last < 0 ? size : h.grown + (size - h.grown) * (1 - Math.exp(-dt * 6))
     frame.scale.copy(r.scale).multiplyScalar(h.grown)
     if (e.key === 'opening:raptor' && desk) {
