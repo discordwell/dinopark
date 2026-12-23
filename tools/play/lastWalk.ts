@@ -20,16 +20,19 @@ import { BIG_ONE_NIGHT } from '../../src/core/data/animals.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
 import { distance, type Vec2 } from '../../src/core/geom/vec2.ts'
 import { clear, eyeOf, yourEye } from '../../src/core/ground/sight.ts'
-import { nightLeft } from '../../src/core/breach/oneNight.ts'
-import { encodeSave } from '../../src/core/save.ts'
+import type { BreachAct } from '../../src/contract/game.ts'
+import { decodeSave, encodeSave } from '../../src/core/save.ts'
 import { createNightPlay } from './nightPlay.ts'
 import { policyOf, seedsOf, startOf } from './one-night.ts'
 
 interface Row { place: string; seed: number; ended: string | null; minutes: number; big: string | null; from: number; walk: number; near: number; heard: number; seen: number; between: number; charges: number; blows: number; after: boolean; treads: number }
 const r1 = (n: number): number => Math.round(n * 10) / 10
 
+/** A night this tool kept at its last job, whole. */
+function keptIn(file: string): BreachAct | null { const opened = decodeSave(readFileSync(file, 'utf8')); return opened.ok && opened.game.act === 'breach' ? opened.game : null }
+
 async function played(policyName: string, place: string, seedArg: number | undefined, minutes: number, say: boolean): Promise<Row | null> {
-  const kept = place.endsWith('.json') ? nightLeft(readFileSync(place, 'utf8')) : null
+  const kept = place.endsWith('.json') ? keptIn(place) : null
   const door = kept !== null ? { act: kept, seed: kept.seed as number } : startOf(place, seedArg)
   if (door === null) return null
   const policy = await policyOf(policyName)

@@ -16,8 +16,9 @@ import type { Seed } from '../src/contract/ids.ts'
 import { bigNow, chairIn } from '../src/core/areas/bigOne.ts'
 import { cutArea } from '../src/core/areas/night.ts'
 import { playIsle } from '../src/core/areas/play.ts'
-import { enterIsle, isleRuns, startIsle, tickIsle, type IsleEntry, type IsleLog } from '../src/core/areas/run.ts'
-import { encodeIsle } from '../src/core/areas/save.ts'
+import { enterIsle, isleRuns, startIsle, tickIsle, type IsleRun } from '../src/core/areas/run.ts'
+import { encodeIsle } from '../src/core/keep/isleKeep.ts'
+import { keepZoo, zooOf } from '../src/core/keep/zooKeep.ts'
 import { dueOut } from '../src/core/areas/escapes.ts'
 import { landingZoo } from '../src/core/areas/zoo.ts'
 import { advanceBreach } from '../src/core/acts/breach.ts'
@@ -25,8 +26,7 @@ import { withOneNight } from '../src/core/breach/oneNight.ts'
 import { resumeEscape, type Fight } from '../src/core/control/escape.ts'
 import { DAY_TICKS } from '../src/core/running/clock.ts'
 import { playRunning } from '../src/core/running/play.ts'
-import type { RunLog } from '../src/core/running/step.ts'
-import { encodeSave } from '../src/core/save.ts'
+import { encodeNight } from '../src/core/keep/nightKeep.ts'
 import { FRESH_SNEAK, nextSneakStep } from '../src/core/scripted/sneakBot.ts'
 import { NIGHT_PLAYERS } from '../src/core/testing/night.ts'
 import type { AreasHooks } from '../src/game/areas/areasGame.ts'
@@ -51,26 +51,22 @@ const same = (a: unknown, b: unknown, what: string): void => check(JSON.stringif
 
 const SEED = 5
 const zoo = playRunning(SEED, 'careful', { leaves: true })
-const zooLog = (upTo: number): RunLog => {
+const zooAt = (upTo: number): Stands => {
   const entries = zoo.entries.slice(0, upTo)
-  return { seed: SEED, endsAt: 3, entries, tick: upTo < zoo.entries.length ? entries.at(-1)!.tick : zoo.run.tick }
+  return { at: 'zoo', zoo: keepZoo(zooOf({ seed: SEED, endsAt: 3, entries, tick: upTo < zoo.entries.length ? entries.at(-1)!.tick : zoo.run.tick })) }
 }
 /** An island a scripted player built, on the morning after `days`. */
 const island = (days: number) => playIsle(SEED, landingZoo(SEED), 'sensible', days).isle
-/** Its log at the first escape after, or at the big one. */
-function until(kind: 'out' | 'big'): IsleLog {
+/** Its clock at the first escape after, or at the big one. */
+function until(kind: 'out' | 'big'): IsleRun {
   const isle = island(kind === 'big' ? 16 : 6)
   const r = startIsle(kind === 'big' ? { ...isle, big: { on: isle.day + 1, came: null }, lastOver: isle.day * DAY_TICKS } : isle)
-  let entries: IsleEntry[] = []
   for (let quiet = 240; ; quiet += 1 / 30) {
-    const day = r.began
     tickIsle(r)
-    if (r.began !== day) entries = []
     const out = kind === 'big' ? (bigNow(r, quiet) ? ({ tick: r.tick, kind: 'big' } as const) : null) : ((c) => c && ({ tick: r.tick, kind: 'out', ...c } as const))(dueOut(r, quiet))
     if (!out || !enterIsle(r, out)) continue
-    entries.push(out)
     while (kind === 'big' && isleRuns(r)) tickIsle(r)
-    return { began: r.began, entries, tick: r.tick }
+    return r
   }
 }
 
@@ -133,7 +129,7 @@ await driveBuild(3000, async (page, url) => {
     check((await page.locator('#status').count()) === 0, 'a new browser is told nothing')
     const first = zoo.entries.find((e) => e.kind === 'act')!
     check(await page.evaluate((e) => (window as Win).__run!.enter(e), first) || true, 'something is built')
-    await lay(stands({ at: 'zoo', log: zooLog(12) }))
+    await lay(stands(zooAt(12)))
     await goOn(/The zoo, day \d+, with \d+ animal/)
     await page.waitForFunction(() => (window as Win).__run !== undefined)
     await zooOn(4)
@@ -148,7 +144,7 @@ await driveBuild(3000, async (page, url) => {
     console.log('escape')
     const at = zoo.entries.findIndex((e) => e.kind === 'out')
     const out = zoo.entries[at] as Extract<(typeof zoo.entries)[number], { kind: 'out' }>
-    await lay(stands({ at: 'zoo', log: zooLog(at + 1) }))
+    await lay(stands(zooAt(at + 1)))
     await goOn(/The zoo, day/)
     await throughAnEscape(zooOn, /The zoo, day/, () => page.evaluate(() => { const { park } = (window as Win).__control!.escape(); return { ...park, kind: Array.from(park.kind), owner: Array.from(park.owner), pathParent: Array.from(park.pathParent), laneParent: Array.from(park.laneParent) } }) as never, out.case)
     await zooOn(150)
@@ -157,7 +153,7 @@ await driveBuild(3000, async (page, url) => {
 
   if (wanted('move')) {
     console.log('move')
-    await lay(stands({ at: 'zoo', log: zooLog(zoo.entries.length) }))
+    await lay(stands(zooAt(zoo.entries.length)))
     for (const time of ['first', 'after a reload']) {
       await goOn(/The zoo, (day|month)/)
       await page.locator('.mv .card').waitFor()
@@ -174,17 +170,16 @@ await driveBuild(3000, async (page, url) => {
 
   if (wanted('island')) {
     console.log('island')
-    const log = until('out')
-    const out = log.entries.at(-1) as Extract<IsleEntry, { kind: 'out' }>
-    await lay(stands({ at: 'island', isle: encodeIsle(log, Date.now()) }))
+    const run = until('out')
+    await lay(stands({ at: 'island', isle: encodeIsle({ run }, Date.now()) }))
     await goOn(/The island, day/)
-    await throughAnEscape(isleOn, /The island, day/, () => page.evaluate(() => { const { park } = (window as Win).__control!.escape(); return { ...park, kind: Array.from(park.kind), owner: Array.from(park.owner), pathParent: Array.from(park.pathParent), laneParent: Array.from(park.laneParent) } }) as never, out.case)
+    await throughAnEscape(isleOn, /The island, day/, () => page.evaluate(() => { const { park } = (window as Win).__control!.escape(); return { ...park, kind: Array.from(park.kind), owner: Array.from(park.owner), pathParent: Array.from(park.pathParent), laneParent: Array.from(park.laneParent) } }) as never, run.escape!.case)
   }
 
   const evening = wanted('night') || wanted('morning') ? until('big') : null
   if (wanted('night')) {
     console.log('night')
-    await lay(stands({ at: 'island', isle: encodeIsle(evening!, Date.now()) }))
+    await lay(stands({ at: 'island', isle: encodeIsle({ run: evening! }, Date.now()) }))
     await goOn(/The island, day/)
     while (!(await page.evaluate(() => (window as Win).__dino?.ready === true))) { await isleOn(0.5); await page.waitForTimeout(200) }
     check((await kept())?.at === 'island' || (await kept())?.at === 'night', 'the island gives way to the night')
@@ -193,7 +188,7 @@ await driveBuild(3000, async (page, url) => {
     await page.waitForFunction(() => (window as Win).__dino?.ready === true)
     const left = (await kept()) as Extract<Stands, { at: 'night' }>
     check(left.at === 'night', 'it was kept as a night')
-    const was = (JSON.parse(left.night) as { state: BreachAct }).state.breach
+    const was = (JSON.parse(left.night) as Pick<BreachAct, 'breach'>).breach
     const now = await page.evaluate(() => { const g = (window as Win).__dino!.state().game; return g.act === 'breach' ? { tick: g.breach.tick, at: g.breach.player.at, yaw: g.breach.player.yaw, rounds: g.breach.rounds, actors: g.breach.actors.map((a) => [a.at.x, a.at.z]) } : null })
     check(was.tick > 24 * 30 - 5, `left ${(was.tick / 30).toFixed(0)} seconds into it`)
     console.log(`  a night's save is ${Math.round(left.night.length / 1000)} kB beside ${Math.round(left.isle.length / 1000)} of the island`)
@@ -203,9 +198,7 @@ await driveBuild(3000, async (page, url) => {
 
   if (wanted('morning')) {
     console.log('morning')
-    const r = startIsle(evening!.began)
-    for (const e of evening!.entries) { while (r.tick < e.tick) tickIsle(r); enterIsle(r, e) }
-    const { act: cut, park } = cutArea(r.isle, chairIn(r.isle))!
+    const { isle: there } = evening!, { act: cut, park } = cutArea(there, chairIn(there))!
     let act = withOneNight(cut, { built: park })
     let mind = FRESH_SNEAK
     const most = act.breach.tick + 45 * 60 * 30
@@ -217,8 +210,8 @@ await driveBuild(3000, async (page, url) => {
       act = next.state
     }
     check(act.breach.leaving !== undefined, `a scripted player is at the town's gate at ${(act.breach.tick / 1800).toFixed(1)} minutes`)
-    const isle = encodeIsle(evening!, Date.now())
-    await lay(stands({ at: 'night', isle, night: encodeSave({ ...act, seed: act.seed as Seed }, Date.now()) }))
+    const isle = encodeIsle({ run: evening! }, Date.now())
+    await lay(stands({ at: 'night', isle, night: encodeNight({ ...act, seed: act.seed as Seed }, Date.now()) }))
     await goOn(/the night of day/)
     await page.waitForFunction(() => (window as Win).__dino?.ready === true)
     await page.mouse.click(480, 200)
@@ -226,12 +219,12 @@ await driveBuild(3000, async (page, url) => {
     check((await page.evaluate(() => (window as Win).__dino!.state().game.act)) === 'ending', 'the ending card')
     await page.evaluate(() => (window as Win).__dino!.step(1))
     const after = (await kept()) as Extract<Stands, { at: 'island' }>
-    check(after.at === 'island' && after.isle.includes('"kind":"morning"'), 'the morning is kept as the card comes up')
+    check(after.at === 'island' && after.isle.includes('"night":{"ending"'), 'the morning is kept as the card comes up')
     await goOn(/The island, day/)
     await page.waitForFunction(() => (window as Win).__areas !== undefined)
     await isleOn(1)
     const day = await page.evaluate(() => (window as Win).__areas!.isle().day)
-    check(day === evening!.began.day + 1, `a reload on the card opens the morning of day ${day + 1}`)
+    check(day === there.day + 1, `a reload on the card opens the morning of day ${day + 1}`)
   }
   console.log('all of it goes on from where it was left')
 })

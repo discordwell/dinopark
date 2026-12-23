@@ -1,0 +1,153 @@
+/**
+ * A night in a save, and out of one (keep.ts): what was done in it and what is in it, and nothing of the ground, which is laid again from the
+ * island it was cut from (written whole a night is 3.2 MB, and a browser keeps about 5). On the ground it was left on it goes on to the bit.
+ * Where the ground is another now, laid by a newer version, all he has done and has on him stands, he stands where he stood or as near as one
+ * can, and what is alive is back at its place, as when a night begins again in a room (breach/rooms.ts atTheRoomAgain).
+ *
+ * A field that must be there (none with a `?`) is named below, and `tsc` fails until a new one is: a night from before it has the fresh night's.
+ */
+import { IDLE_INPUT, type Actor, type BreachSnapshot, type BreachState, type PlayerState } from '../../contract/breach.ts'
+import type { BreachAct } from '../../contract/game.ts'
+import type { BreachLevel } from '../../contract/level.ts'
+import type { HandsState } from '../../contract/ownHands.ts'
+import type { RoomsNight, ZoneNight } from '../../contract/room.ts'
+import type { MapNight } from '../../contract/way.ts'
+import { advanceBreach } from '../acts/breach.ts'
+import { insideOf, movePlayer } from '../breach/player.ts'
+import { clearBelow, zoneBelow } from '../breach/roomPlace.ts'
+import { PLAYER } from '../data/breach.ts'
+import { HEIGHTS } from '../data/ground.ts'
+import { TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
+import { distance } from '../geom/vec2.ts'
+import { openNear } from '../ground/ways.ts'
+import { fitsAt, floorAt, groundAt, worldOf } from '../ground/world.ts'
+import { keepNegativeZero, restoreNegativeZero } from '../save.ts'
+import { KEPT } from './keep.ts'
+
+export const encodeNight = (act: BreachAct, savedAt: number): string => JSON.stringify({ night: 1, kept: KEPT, ground: act.ground, savedAt, breach: act.breach }, keepNegativeZero)
+
+// ---------------------------------------------------------------- what an older night lacks
+
+/** Every field of T that is always there. */
+type Always<T> = { readonly [K in keyof T as Record<never, never> extends Pick<T, K> ? never : K]: 1 }
+const NIGHT: Always<BreachState> = {
+  tick: 1, player: 1, armed: 1, rounds: 1, withYou: 1, waiting: 1, dead: 1, relaysOn: 1, relayProgress: 1, racksTaken: 1, racksLeft: 1, headline: 1, actors: 1, attention: 1, save: 1, hits: 1, reloads: 1, phase: 1, holding: 1, ending: 1,
+  nextId: 1, noises: 1, opening: 1, party: 1, trail: 1, companion: 1, useHeld: 1, map: 1,
+}
+const YOU: Always<PlayerState> = { at: 1, yaw: 1, pitch: 1, stance: 1, sprintLeft: 1, underground: 1, inside: 1, walkedMetres: 1, cooldown: 1 }
+const ACTOR: Always<Actor> = { id: 1, kind: 1, at: 1, facing: 1, mode: 1, timer: 1, rounds: 1, pack: 1, pen: 1, cause: 1 }
+const HANDS: Always<HandsState> = { chambers: 1, turned: 1, loose: 1, raised: 1, steady: 1, hammer: 1, stir: 1, kick: 1, open: 1, looked: 1, taken: 1 }
+const ROOMS: Always<RoomsNight> = { zones: 1 }
+const ZONE: Always<ZoneNight> = { stirred: 1, risen: 1, wheels: 1, hatches: 1, lever: 1, gates: 1 }
+const WAY: Always<MapNight> = { bearings: 1, gun: 1, rings: 1, newAt: 1, upSeconds: 1 }
+/** The names of all of it, for old.ts. */
+export const NIGHT_IS = JSON.stringify([NIGHT, YOU, ACTOR, HANDS, ROOMS, ZONE, WAY])
+/** What the one night always has, though other nights do without: one that lacks it is from before it. */
+const ORGANS = ['hands', 'rooms', 'stirs', 'prowl', 'mapNight', 'way', 'quiet'] as const satisfies readonly (keyof BreachState)[]
+
+const filled = <T extends object>(was: T, fresh: T | undefined, always: Always<T>): T => {
+  const lacks = fresh ? (Object.keys(always) as (keyof T)[]).filter((k) => was[k] === undefined) : []
+  return lacks.length ? { ...was, ...(Object.fromEntries(lacks.map((k) => [k, fresh![k]])) as Partial<T>) } : was
+}
+/** The night as it was, with what it had not from the same night fresh laid. */
+function asOfToday(read: BreachState, fresh: BreachState): BreachState {
+  const was = filled(read, fresh, NIGHT)
+  return {
+    ...was, player: filled(was.player, fresh.player, YOU), actors: was.actors.map((a) => filled(a, fresh.actors[a.id] ?? fresh.actors[0], ACTOR)),
+    ...Object.fromEntries(ORGANS.flatMap((k) => (was[k] === undefined && fresh[k] !== undefined ? [[k, fresh[k]]] : []))),
+    ...(was.hands ? { hands: filled(was.hands, fresh.hands, HANDS) } : {}),
+    ...(was.rooms ? { rooms: { ...filled(was.rooms, fresh.rooms, ROOMS), zones: was.rooms.zones.map((z, i) => filled(z, fresh.rooms?.zones[i], ZONE)) } } : {}),
+    ...(was.mapNight ? { mapNight: filled(was.mapNight, fresh.mapNight, WAY) } : {}),
+  }
+}
+
+// ---------------------------------------------------------------- on another ground
+
+/** Metres off where he stood that he may be stood again, before the night's beginning is nearer to it than his own place. */
+const NEAR = 30
+/** You where you stood, on today's ground: in the room or the tunnel you were in, or on the nearest open place; out of a cabin and off a ladder. */
+function standing(level: BreachLevel, you: PlayerState, start: PlayerState): PlayerState {
+  const { up: _up, fell: _fell, feet, stoppedMetres: _stopped, ...rest } = you, room = zoneBelow(level, you)
+  if (room) return { ...rest, at: clearBelow(room, you.at) ? you.at : room.room.at, inside: null }
+  const world = worldOf(level), y = feet ?? groundAt(level, you.at), floor = floorAt(world, you.at, y)
+  if (Math.abs(floor - y) <= HEIGHTS.step && fitsAt(world, you.at, floor, PLAYER.radius, HEIGHTS.you.stand)) return { ...rest, underground: null, feet: floor, inside: insideOf(level, you.at) }
+  const near = openNear(level, 'person', { ...you.at, y }, NEAR)
+  if (!near) return { ...start, yaw: you.yaw }
+  const at = { x: near.x, z: near.z }
+  return { ...rest, underground: null, at, feet: near.y, inside: insideOf(level, at) }
+}
+/** Whether you can take some steps from there. */
+const goes = (level: BreachLevel, you: PlayerState): boolean => [[0, 1], [0, -1], [1, 0], [-1, 0]].some(([moveX, moveZ]) => {
+  let to = you
+  for (let i = 0; i < TICK_HZ; i++) to = movePlayer(level, to, { ...IDLE_INPUT, moveX: moveX!, moveZ: moveZ! }, TICK_SECONDS).player
+  return distance(to.at, you.at) > 0.8
+})
+
+const byPlace = <T>(was: readonly T[], fresh: readonly T[]): readonly T[] => fresh.map((f, i) => was[i] ?? f)
+
+function onOtherGround(was: BreachState, act: BreachAct): BreachState {
+  const { level, breach: fresh } = act
+  // Still in its first scene: that begins again.
+  if (was.phase === 'bunker') return fresh
+  const you = standing(level, was.player, fresh.player), player = goes(level, you) ? you : { ...fresh.player, yaw: was.player.yaw }
+  const actors = fresh.actors.map((a): Actor => {
+    const then = was.actors[a.id]
+    if (then === undefined || then.kind !== a.kind || then.pack !== a.pack) return a
+    return then.mode === 'dead' ? { ...a, ...then } : { ...a, ...(then.damaged ? { damaged: true as const } : {}) }
+  })
+  const lives = { actors, attention: fresh.attention, headline: { ...fresh.headline, ...(was.headline.damaged ? { damaged: true as const } : {}) } }
+  const jobs = { relaysOn: byPlace(was.relaysOn, fresh.relaysOn), relayProgress: byPlace(was.relayProgress, fresh.relayProgress) }
+  const { horn: _horn, spell: _spell, leadHeld: _lead, shotTrail: _trail, doorSince: _door, boarding: _board, flare: _flare, longerWindow: _longer, ...rest } = was
+  const { rooms, mapNight } = was, zones = fresh.rooms?.zones.map((f, i): ZoneNight => {
+    const z = rooms?.zones[i]
+    // A pen's animals that had got up are back in it, and up; the ground they walk is today's.
+    return z ? { ...z, wheels: byPlace(z.wheels, f.wheels), hatches: byPlace(z.hatches, f.hatches), gates: byPlace(z.gates, f.gates), stirred: byPlace(z.stirred, f.stirred), risen: f.risen.map((r, k) => (level.rooms![i]!.hatches[k]!.keeps === undefined ? null : z.risen[k] ?? r)) } : f
+  })
+  const { move: _move, peek: _peek, acts: _acts, last, ...kept } = rooms ?? { zones: [] }
+  const snapshot = (s: BreachSnapshot): BreachSnapshot => ({ ...s, ...lives, ...jobs, player: standing(level, s.player, fresh.player) })
+  return {
+    ...rest, ...lives, ...jobs, player, holding: null, noises: [], party: [], trail: [], companion: fresh.companion,
+    save: { at: was.save.at, snapshot: snapshot(was.save.snapshot) },
+    ...(was.cut ? { cut: { ...was.cut, player: standing(level, was.cut.player, fresh.player) } } : {}),
+    ...(zones ? { rooms: { ...kept, zones, ...(last && last.zone < zones.length ? { last: { ...last, snapshot: snapshot(last.snapshot) } } : {}) } } : {}),
+    ...(fresh.prowl ? { prowl: fresh.prowl.map((m) => ({ ...m, since: was.tick })) } : {}),
+    ...(fresh.cables ? { cables: fresh.cables } : {}),
+    ...(was.stirs ? { stirs: { since: was.stirs.since, waits: was.stirs.waits, count: was.stirs.count, used: was.stirs.used, last: was.stirs.last } } : {}),
+    ...(was.quiet ? { quiet: { since: was.tick, sent: was.quiet.sent } } : {}),
+    ...(mapNight ? { mapNight: { ...mapNight, rings: mapNight.rings.map((r) => (r.job === undefined ? r : { ...r, cell: level.relays.find((q) => q.id === r.job)?.cell ?? r.cell })) } } : {}),
+  }
+}
+
+// ---------------------------------------------------------------- opened
+
+/** Whether today's rules can play it: some seconds of it. */
+function plays(act: BreachAct): boolean {
+  let at = act
+  for (let i = 0; i < 3 * TICK_HZ; i++) {
+    const next = advanceBreach(at, IDLE_INPUT)
+    if (!next.ok) return false
+    // Over within them, as one left at the town's gate is.
+    if (next.state.act !== 'breach') return true
+    at = next.state
+  }
+  return [at.breach.player, ...at.breach.actors].every((b) => Number.isFinite(b.at.x) && Number.isFinite(b.at.z))
+}
+
+/** A night as it was left, on `laid`: the same night fresh laid by today's rules on the island it was cut from. Null where this build can make nothing of it. */
+export function openNight(text: string, laid: BreachAct): BreachAct | null {
+  try {
+    const file = JSON.parse(text, restoreNegativeZero) as { night?: number; ground?: string; breach?: BreachState; state?: { breach?: BreachState } }
+    // One from before nights were written so held the whole act.
+    const read = file.night === undefined ? file.state?.breach : file.breach
+    if (typeof read?.tick !== 'number' || !read.player || !Array.isArray(read.actors)) return null
+    const was = asOfToday(read, laid.breach)
+    const ways = [...(file.ground !== undefined && file.ground === laid.ground ? [(): BreachState => was] : []), (): BreachState => onOtherGround(was, laid)]
+    for (const way of ways) {
+      try {
+        const act = { ...laid, breach: way() }
+        if (plays(act)) return act
+      } catch { /* on ground of today's, then */ }
+    }
+  } catch { /* no night at all */ }
+  return null
+}

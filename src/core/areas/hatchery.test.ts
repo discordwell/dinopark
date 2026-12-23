@@ -10,11 +10,12 @@ import { areaAct, landIsle, tryAct, type AreaAct } from './acts.ts'
 import { broods } from './broods.ts'
 import { wishesMet } from './day.ts'
 import { readIsle } from './reading.ts'
-import { decodeIsle, encodeIsle } from './save.ts'
+import { encodeIsle, openIsle } from '../keep/isleKeep.ts'
 import { screens, seenFrom, sees } from './sight.ts'
 import { newArea } from './site.ts'
 import { areaOf, type Isle, type Young } from './state.ts'
 import { wishNow } from './wishes.ts'
+import { startIsle } from './run.ts'
 
 const seeds = Array.from({ length: 12 }, (_, i) => i + 1)
 /** An island with a hatchery, rich, on open ground with no wood, water or rock. */
@@ -266,11 +267,10 @@ describe('its nurse and its save', () => {
   })
 
   it('comes back from a save with every egg and young one, and plays on the same', () => {
-    const text = (i: Isle): string => encodeIsle({ began: i, entries: [], tick: 0 }, 0)
-    const isle = days(paired(), 5), back = decodeIsle(text(isle))
-    if (!back.ok) throw new Error(back.why)
-    expect(back.log.began).toEqual(isle)
-    expect(text(days(isle, 3))).toBe(text(days(back.log.began, 3)))
+    const text = (i: Isle): string => encodeIsle({ run: startIsle(i) }, 0)
+    const isle = days(paired(), 5), back = openIsle(text(isle))!.run.isle
+    expect(back).toEqual(isle)
+    expect(text(days(isle, 3))).toBe(text(days(back, 3)))
   })
 
   it('shows a hunter\'s ground with the shadows of the houses in it', () => {

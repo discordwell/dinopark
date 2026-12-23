@@ -9,9 +9,10 @@ import { playRunning } from '../running/play.ts'
 import { cashOf } from '../running/state.ts'
 import { enter, runs, tickRun } from '../running/step.ts'
 import { areaAct, landIsle, tryAct, type AreaAct } from './acts.ts'
-import { decodeIsle, encodeIsle } from './save.ts'
+import { encodeIsle, openIsle } from '../keep/isleKeep.ts'
 import { areaOf, type Isle } from './state.ts'
 import { zooLeft } from './zoo.ts'
+import { startIsle } from './run.ts'
 
 const LOOK = { fence: 1, ground: 3, plants: 2, sign: 2 } as const
 const done = (isle: Isle, a: AreaAct): Isle => { const out = areaAct(isle, a); if (!out.ok) throw new Error(JSON.stringify(out.refusal)); return out.isle }
@@ -39,9 +40,8 @@ it('goes in the crate, over the sea and into the first pen, and the statue is st
   // The crates hold what the list on the last card says, and so does the save.
   const list = packingOf(run.park), zoo = zooLeft(run.park, moved!.cashM, run.met)
   expect(zoo.crates.map((c) => [c.name, c.look ?? null, c.casts ?? []])).toEqual(list.animals.map((a) => [a.name, a.look, a.casts]))
-  const landed = landIsle(run.seed, zoo), kept = decodeIsle(encodeIsle({ began: landed, entries: [], tick: 0 }, 1))
-  if (!kept.ok) throw new Error(kept.why)
-  let isle: Isle = { ...kept.log.began, cashM: 200 }
+  const landed = landIsle(run.seed, zoo), kept = openIsle(encodeIsle({ run: startIsle(landed) }, 1))!.run.isle
+  let isle: Isle = { ...kept, cashM: 200 }
   expect(isle.crates).toEqual(landed.crates)
 
   const crate = isle.crates.find((c) => c.name === first!.name)!, plain = isle.crates.find((c) => c.name === second!.name)!

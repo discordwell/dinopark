@@ -17,14 +17,18 @@ function offThePage<T>(ask: LayAsk, here: () => Promise<T>): Promise<T> {
   }).catch(here)
 }
 
-/** The one night laid on a cut. */
-export function layOneNight(cut: BreachAct, built?: MapSource): Promise<BreachAct> {
-  const plain = built === undefined ? undefined : { pens: built.pens, grounds: built.grounds, terrain: built.terrain, kind: Array.from(built.kind) }
-  return offThePage({ cut, ...(plain === undefined ? {} : { built: plain }) }, async () => (await import('../../core/breach/oneNight.ts')).withOneNight(cut, { built }))
-}
+const asked = (cut: BreachAct, built?: MapSource): LayAsk => ({ cut, ...(built === undefined ? {} : { built: { pens: built.pens, grounds: built.grounds, terrain: built.terrain, kind: Array.from(built.kind) } }) })
 
-/** A night left in this browser (`encodeSave`'s text), laid again as it stood (R313); null where this build cannot open it. */
-export const layNightLeft = (saved: string): Promise<BreachAct | null> => offThePage({ saved }, async () => (await import('../../core/breach/oneNight.ts')).nightLeft(saved))
+/** The one night laid on a cut. */
+export const layOneNight = (cut: BreachAct, built?: MapSource): Promise<BreachAct> =>
+  offThePage(asked(cut, built), async () => (await import('../../core/breach/oneNight.ts')).withOneNight(cut, { built }))
+
+/** A night left in this browser (`encodeNight`'s text), on the cut it was laid on, as it stood (R313, R337); null where this build can make nothing of it. */
+export const layNightLeft = (left: string, cut: BreachAct, built: MapSource): Promise<BreachAct | null> =>
+  offThePage({ ...asked(cut, built), left }, async () => {
+    const [{ withOneNight }, { openNight }] = await Promise.all([import('../../core/breach/oneNight.ts'), import('../../core/keep/nightKeep.ts')])
+    return openNight(left, withOneNight(cut, { built }))
+  })
 
 /** Seconds the picture takes to go. */
 const GOES = 0.9
