@@ -371,10 +371,21 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
   window.addEventListener('wheel', onWheel, { capture: true, passive: false })
   window.addEventListener('keydown', onKey)
 
-  let doesKept: { of: FbPark; track: readonly TrackNode[]; does: LineDoes } | null = null
-  const does = (park: FbPark, track: readonly TrackNode[]): LineDoes => {
-    if (doesKept?.of !== park || doesKept.track !== track) doesKept = { of: park, track, does: host.does?.({ type: 'coaster', do: 'lay', id: hold.of?.id ?? null, station: hold.station!, track, set: { open: true } }) ?? coasterDoes(park, hold, track) }
+  let doesKept: { of: FbPark; aim: CoasterAim; does: LineDoes } | null = null
+  /** What the click would do to the guests, where it makes the track whole: the last piece, or a drawing all of which fits. */
+  const does = (park: FbPark, a: CoasterAim, all: readonly TrackNode[] | null): LineDoes => {
+    const station = hold.station ?? a.station, track = hold.station ? all : a.laid?.before
+    if (a.fault || !a.closes || !station || !track) return NOTHING_DONE
+    if (doesKept?.of !== park || doesKept.aim !== a) {
+      const lay = { type: 'coaster', do: 'lay', id: hold.of?.id ?? null, station, track, set: { open: true }, ...(hold.paper ? { paper: hold.paper.id } : {}) } as const
+      doesKept = { of: park, aim: a, does: host.does?.(lay) ?? coasterDoes(park, lay) }
+    }
     return doesKept.does
+  }
+  /** The lowest place in the window of a drawing where it would lie. */
+  const footOf = (track: readonly TrackNode[]): { x: number; y: number } | null => {
+    const at = track.map((t) => host.screenOf((xOf(t.cell) + 1) * M, (yOf(t.cell) + 1) * M, 0)).filter((p) => p !== null), xs = at.map((p) => p.x)
+    return at.length ? { x: (Math.min(...xs) + Math.max(...xs)) / 2, y: Math.max(...at.map((p) => p.y)) } : null
   }
   const dressOf = (c: FbCoaster): string => JSON.stringify([c.track, c.look, c.ink, c.head, c.camera])
   /** What the camera of a coaster has before it as a train's middle passes: the riders, and who runs beside them. */
@@ -528,7 +539,7 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
       if (!a) return null
       const on = groundOf(park, hold), all = on && hold.station ? wholeOf(halfOf(hold, on), a.add) : null, track = on && hold.station && a.add.length ? all ?? withAdd(hold.before, a.add) : null
       const now = on && track ? read(on, track) : null, was = on && hold.before.length ? read(on, hold.before) : null
-      const rows: HandRow[] = coasterSays(park, hold, a, on, now, was, a.closes && !a.fault && all ? does(park, all) : NOTHING_DONE)
+      const rows: HandRow[] = coasterSays(park, hold, a, on, now, was, does(park, a, all), host.cashM())
       // Out of the way he is going: under the ring where the track runs across the window, beside it where it runs up or down.
       const run = now?.run, i = run ? run.pieces[hold.before.length + a.add.length - 1]?.b : undefined, end = run && i !== undefined ? run.points[i]! : null
       if (end) {
@@ -537,7 +548,7 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
         return { rows, at: at_ && { x: at_.x + (left ? -34 : 34), y: at_.y }, left, foot: across && at_ ? { x: at_.x, y: at_.y + 16 } : null }
       }
       const st = a.station
-      return { rows, at: st ? host.screenOf((xOf(st.corner) + 2) * M, yOf(st.corner) * M, 6) : host.pointer().plan ? { x: host.pointer().x + 14, y: host.pointer().y } : null, left: false, foot: st ? host.screenOf((xOf(st.corner) + 2) * M, (yOf(st.corner) + 2) * M, 0) : null }
+      return { rows, at: st ? host.screenOf((xOf(st.corner) + 2) * M, yOf(st.corner) * M, 6) : host.pointer().plan ? { x: host.pointer().x + 14, y: host.pointer().y } : null, left: false, foot: a.laid ? footOf(a.laid.track) : st ? host.screenOf((xOf(st.corner) + 2) * M, (yOf(st.corner) + 2) * M, 0) : null }
     },
     marks() {
       if (!inHand) return []

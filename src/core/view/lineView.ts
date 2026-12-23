@@ -130,8 +130,8 @@ export function sightName(park: FbPark, { thing }: Pick<SightMark, 'thing'>): st
 }
 
 export interface HandRow { readonly icon: 'view' | 'eye' | 'paw' | 'money' | null; readonly text: string; readonly bad: boolean }
-/** The lines under the hand: the price, what this click would show, what it would spoil; or why it cannot be. */
-export function lineSays(park: FbPark, hold: Hold, aim: Aim, reading: LineReading | null, before: LineReading | null, does: LineDoes): HandRow[] {
+/** The lines under the hand: the price, what this click would show, what it would spoil; or why it cannot be. `cashM` is what he has: an area's own purse holds nothing. */
+export function lineSays(park: FbPark, hold: Hold, aim: Aim, reading: LineReading | null, before: LineReading | null, does: LineDoes, cashM: number): HandRow[] {
   const row = (icon: HandRow['icon'], text: string, bad = false): HandRow => ({ icon, text, bad })
   if (aim.fault) {
     const { code } = aim.fault
@@ -140,7 +140,7 @@ export function lineSays(park: FbPark, hold: Hold, aim: Aim, reading: LineReadin
   const posts = [...hold.posts, ...aim.add], priceM = drawnPriceM(park, posts, aim.closes === 'ring', hold.of)
   const out: HandRow[] = []
   if (aim.closes === 'ring') out.push(row(null, LINE_HAND.ring))
-  if (aim.closes && reading) out.push(row('money', priceM <= park.cashM + 1e-9 ? LINE_HAND.inAll(priceM, does.guests) : LINE_HAND.short(priceM, park.cashM), false))
+  if (aim.closes && reading) out.push(row('money', priceM <= cashM + 1e-9 ? LINE_HAND.inAll(priceM, does.guests) : LINE_HAND.short(priceM, cashM), false))
   else out.push(row('money', LINE_HAND.soFar(priceM)))
   if (does.loses.length) out.push(row('eye', LINE_HAND.loses(namesOf(does.loses)), true))
   const wayM = aim.add.reduce((n, p) => n + doorPathM(park, p), 0)
