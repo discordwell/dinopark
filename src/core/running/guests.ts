@@ -196,8 +196,7 @@ function nextSight(run: Run, p: Party, not = -1): Sight | null {
     if (s.line && (s.pen === p.missed || offRide(run, p, s.pen))) continue
     const d = stepsTo(run.park, s.front)[p.at]!
     if (d < 0 || p.legs < d + gate[s.front]! || !byDark(run, d + gate[s.front]!, s) || (s.line && !boardsIn(run, s.pen, d * RUN_GUESTS.ticksACell))) continue
-    // A coaster is heard all over the zoo: whoever is inside already goes there sooner than to one more pen, and most of all while it is new.
-    const w = (s.guests / (d + 4)) * (s.loud ? RUN_GUESTS.loud * (s.loud === 'new' ? RUN_GUESTS.loudNew : 1) : 1) * (0.6 + 0.8 * roll(run, `party:${p.id}:${p.seen.length}:${s.pen}`))
+    const w = (s.guests / (d + 4)) * (0.6 + 0.8 * roll(run, `party:${p.id}:${p.seen.length}:${s.pen}`))
     if (w > bestW) { bestW = w; best = s }
   }
   return best

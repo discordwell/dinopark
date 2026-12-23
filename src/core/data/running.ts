@@ -50,10 +50,6 @@ export const RUN_GUESTS = {
   wants: [1, 2, 2, 3, 3, 4],
   /** The chance a party stops at a platform it passes on its way to another. */
   stopsOnTheWay: 0.5,
-  /** How much sooner whoever is inside goes to a coaster than to a pen as far off that draws as many; and again while it is new, for so many days. */
-  loud: 2.5,
-  loudNew: 2,
-  newDays: 2,
 } as const
 
 /** What people do who have come off a ride (running/stroll.ts). [guess] */
