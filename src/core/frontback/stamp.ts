@@ -21,13 +21,13 @@ function fnv1a(text: string): string {
 }
 
 /** The stamp of a set of tables (the module's own by default), keys in a fixed order. */
-export function stampOf(tables: Readonly<Record<string, unknown>> = TABLES): string {
+export function stampOf(tables: Readonly<Record<string, unknown>> = { ...TABLES, ...GONDOLA }): string {
   const keys = Object.keys(tables).filter((k) => !NOT_RULES.has(k)).sort()
   return fnv1a(JSON.stringify(keys.map((k) => [k, tables[k]])))
 }
 
 /** The stamp of the rules this build plays. */
-export const FB_RULES_STAMP = stampOf({ ...TABLES, ...GONDOLA })
+export const FB_RULES_STAMP = stampOf()
 
 /** Whether a run saved under `stamp` plays under this build's rules. */
 export const sameRules = (stamp: string | undefined): boolean => stamp === FB_RULES_STAMP

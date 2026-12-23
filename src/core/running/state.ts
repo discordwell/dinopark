@@ -31,6 +31,11 @@ export type Thought =
   | 'shut'
   /** An animal is loose close by. */
   | 'scared'
+  /** Off the gondola: what they saw from it; too tame for them, too wild, too dear; and tired of waiting for a cabin. */
+  | 'rode'
+  | 'tame'
+  | 'wild'
+  | 'dear'
   /** Done, and going home. */
   | 'home'
 
@@ -47,7 +52,7 @@ export interface Party {
   /** Ticks walked of the `of` this step takes. */
   step: number
   of: number
-  doing: 'walk' | 'look' | 'wait'
+  doing: 'walk' | 'look' | 'wait' | 'ride'
   /** The tick the look or the wait ends. */
   until: number
   /** Its place at the platform or in the line for it. */
@@ -65,6 +70,25 @@ export interface Party {
   spentM: number
   thought: Thought | null
   thoughtAt: number
+  /** The gondola it waits for or rides in (running/ride.ts): the posts it goes from and to, its cabin, the tick it got on. */
+  ride?: PartyRide | undefined
+  /** It would not wait for a cabin any longer, and walks the rest. */
+  onFoot?: true
+  /** The gondola its thought is about. */
+  about?: number
+}
+
+export interface PartyRide {
+  readonly line: number
+  readonly from: number
+  readonly to: number
+  /** -1 while it waits, and once it is off again. */
+  readonly cabin: number
+  /** For the ride itself, not to get somewhere. */
+  readonly tour: boolean
+  readonly on: number
+  /** The ride is over and not yet spoken of. */
+  readonly done?: true
 }
 
 export interface Keeper {
@@ -107,6 +131,8 @@ export interface DayTally {
   readonly pens: Map<number, PenDay>
   /** How many thought what as they left a platform or turned back. */
   readonly thoughts: Partial<Record<Thought, number>>
+  /** Guests each gondola took part of their way, by the pen they went to (-1: home). */
+  carried?: Map<number, Map<number, number>>
 }
 
 /** What draws guests to a pen now: its promise reached so far, and the word of those who came for it (0 to 1). */

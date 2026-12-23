@@ -17,6 +17,12 @@ import type { More } from '../running/advice.ts'
 import { caseNow, restless, threatNow } from '../running/escapes.ts'
 import { askOf } from '../running/rounds.ts'
 import { drawsOf, gateOf, sightsOf, stepsTo, walkTo, wordShare } from '../running/sights.ts'
+import { lineById, readLines, type SightMark } from '../frontback/line.ts'
+import { cabinAt, roundFor } from '../frontback/cabins.ts'
+import type { FbLine } from '../frontback/park.ts'
+import { lineClock } from '../running/ride.ts'
+import { sightName } from './lineView.ts'
+import { RIDER_SAYS } from './lineWords.ts'
 import { cashOf, type DayTally, type GaveUp, type Offer, type Party, type Run } from '../running/state.ts'
 import type { Need } from '../frontback/players.ts'
 import { STAR_ROUND } from '../frontback/rules.ts'
@@ -25,7 +31,7 @@ import { animalName } from './fbWords.ts'
 import { CARD_WORDS, DOING_SAYS, GOING_SAYS, GUEST_SAYS, HAND_SAYS, HELD_BY, LEAVING, OFFER_SAYS, PATH_SAYS, PEN_SAYS, RAIL_SAYS, REFUSED_WHY, SHORT_DRAW, THREAT_SAYS, TOO_DEAR, WHY_LINE, WOULD_BRING, namesOf } from './runWords.ts'
 
 /** What an animal is called on its sign; the herd by its kind. */
-export const nameOf = (park: FbPark, pen: number): string => penById(park, pen)?.name ?? (park.herd?.id === pen ? 'The mammoths' : '')
+export const nameOf = (park: FbPark, pen: number): string => penById(park, pen)?.name ?? lineById(park, pen)?.name ?? (park.herd?.id === pen ? 'The mammoths' : '')
 
 // ---------------------------------------------------------------- the ask, and the day against it
 
@@ -175,7 +181,7 @@ function worstOf(gaveUp: Readonly<Record<GaveUp, number>>): { why: GaveUp; n: nu
 // ---------------------------------------------------------------- what is said by what is clicked
 
 /** The picture beside what is said: a sign's own pennants, and the few a guest has besides. */
-export type SaysIcon = 'path' | 'bowl' | 'eye' | 'view' | 'far' | 'full' | 'shut' | 'same' | 'heart' | 'out' | 'walk' | null
+export type SaysIcon = 'ride' | 'tame' | 'wild' | 'dear' | 'path' | 'bowl' | 'eye' | 'view' | 'far' | 'full' | 'shut' | 'same' | 'heart' | 'out' | 'walk' | null
 export interface Says {
   readonly icon: SaysIcon
   readonly text: string
@@ -185,6 +191,21 @@ export interface Says {
 export function guestSays(run: Run, p: Party): Says {
   const { park } = run
   const name = (pen: number): string => nameOf(park, pen)
+  const ride = p.ride ? lineById(park, p.ride.line) : undefined
+  if (ride && (p.doing === 'wait' || p.doing === 'ride')) {
+    if (p.doing === 'wait') return { icon: 'ride', text: p.ride!.tour ? RIDER_SAYS.waits(ride.name) : RIDER_SAYS.waitsTo(p.pen < 0 ? '' : name(p.pen)) }
+    // What the cabin hangs over just now, by the animals' own names.
+    const over = overNow(run, ride, p)
+    return { icon: 'ride', text: over ? RIDER_SAYS.over[p.id % RIDER_SAYS.over.length]!(over) : RIDER_SAYS.up[p.id % RIDER_SAYS.up.length]! }
+  }
+  if (p.about !== undefined && (p.thought === 'rode' || p.thought === 'tame' || p.thought === 'wild' || p.thought === 'dear' || (p.thought === 'works' && lineById(park, p.about)))) {
+    const r = readLines(park).get(p.about), best = r?.best ? sightName(park, r.best) : ''
+    switch (p.thought) {
+      case 'rode': return { icon: 'ride', text: best ? RIDER_SAYS.rode[p.id % RIDER_SAYS.rode.length]!(best) : RIDER_SAYS.nothing }
+      case 'works': return { icon: 'eye', text: RIDER_SAYS.works }
+      default: return { icon: p.thought, text: RIDER_SAYS[p.thought] }
+    }
+  }
   if (p.doing === 'wait') return { icon: 'full', text: GUEST_SAYS.waiting(name(p.pen)) }
   if (p.doing === 'look') {
     const s = sightsOf(park).find((x) => x.pen === p.pen)
@@ -204,6 +225,13 @@ export function guestSays(run: Run, p: Party): Says {
     }
   }
   return p.pen === p.came && !p.answered ? { icon: 'walk', text: GUEST_SAYS.came(name(p.pen)) } : { icon: 'walk', text: GUEST_SAYS.next(name(p.pen)) }
+}
+
+/** The animal a rider's cabin is over or beside at this tick, by name; '' between them. */
+function overNow(run: Run, line: FbLine, p: Party): string {
+  const at = cabinAt(roundFor(run.park, line), line, p.ride!.cabin, lineClock(run.tick)), r = readLines(run.park).get(line.id)
+  const near = r?.marks.filter((m): m is SightMark => m.mark === 'sight' && m.thing.pen !== null && Math.abs(m.at - at.s) < 2.4).sort((a, b) => Math.abs(a.at - at.s) - Math.abs(b.at - at.s))[0]
+  return near ? sightName(run.park, near) : ''
 }
 
 export interface PenSaysView {

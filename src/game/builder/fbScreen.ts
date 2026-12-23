@@ -44,7 +44,7 @@ import { ADVISOR_CSS, createAdvisor } from './advisor.ts'
 import { createPanel, esc, money, mountOverlay } from './panels.ts'
 import { looseAnimal } from './loose.ts'
 import { SHELF_CSS, shelfTiles, tabOpen, tabRow, type PaletteTab, type Shelf, type ShelfTab } from './shelves.ts'
-import { createTopDownScene, type CellMark } from './topDownScene.ts'
+import { createTopDownScene, type CellMark, type PlanFrame } from './topDownScene.ts'
 import type { Walker } from './crowd.ts'
 import type { AnimalPose } from './roam.ts'
 
@@ -107,6 +107,9 @@ export interface RunningPart {
   /** The palette's tabs beside the animals' (shelves.ts), and the one chosen; absent, the animals alone. */
   readonly shelves?: readonly Shelf[]
   readonly tab?: PaletteTab
+  /** What another module lays on the plan itself (the gondolas), and the squares it lights. */
+  readonly also?: PlanFrame['also']
+  readonly marks?: readonly { readonly cell: number; readonly colour: string; readonly opacity: number }[]
 }
 
 export interface FbHandlers {
@@ -137,6 +140,11 @@ export interface FbHandlers {
   /** R150, round twenty: a pen's animal painted a coat, from the swatches on its card. */
   paint(id: number, coat: string): void
   closeCard(): void
+  /** Right click on the land; true when it was dealt with, else everything in hand is put down. */
+  back?(): boolean
+  /** A press that draws instead of moving the view: whether this one does, and each move of it. */
+  draws?(): boolean
+  drawn?(done: boolean): void
   /** A tab of the palette opened. */
   tab?(tab: PaletteTab): void
   /** A click on a tab's own tile (`action` 'shelf', `data.id`), or on anything it put under them. */
@@ -152,8 +160,14 @@ export interface FbScreen {
   screenAt(cell: number): { x: number; y: number } | null
   /** Where a point of the ground (world metres), `y` metres up, is on the page; null off the view. */
   screenOf(x: number, z: number, y?: number): { x: number; y: number } | null
-  /** A pen's animal drawn close in a box of the page, after the frame (the running zoo's card). */
-  closeUp(pen: number, box: DOMRect): void
+  /** A pen's animal drawn close in a box of the page, after the frame (the running zoo's card); or whatever is at a place in the air. */
+  closeUp(pen: number | { readonly x: number; readonly y: number; readonly z: number; readonly half: number }, box: DOMRect): void
+  /** The ground under the pointer, in metres; half the view's height, and the metres a CSS pixel spans. */
+  point(): { x: number; z: number } | null
+  half(): number
+  metresPerPixel(): number
+  /** A place on the page lies under one of the panels. */
+  covered(x: number, y: number): boolean
   /** The view goes in to a pen's animal and stays with it; null: back to where it was. */
   stayWith(pen: number | null): void
   staysWith(): number | null
@@ -454,7 +468,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   towerMoveArrow.setAttribute('aria-hidden', 'true')
   onLand.append(towerMoveArrow)
   let towerEdgeKey = ''
-  const scene = createTopDownScene(host, { width: W, height: H, cellWorldMetres: M }, (cell) => on.pick(cell))
+  const scene = createTopDownScene(host, { width: W, height: H, cellWorldMetres: M }, (cell) => on.pick(cell), { draws: () => on.draws?.() ?? false, onDraw: (_, done) => on.drawn?.(done) })
   const advisor = createAdvisor(overlay)
 
   // The top strip: the party's mark, its one sentence, guests today against the number asked, the day it is due.
@@ -541,7 +555,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   const canvas = host.stage.renderer.domElement
   const onContext = (e: MouseEvent) => {
     e.preventDefault()
-    on.putDown()
+    if (!on.back?.()) on.putDown()
   }
   canvas.addEventListener('contextmenu', onContext)
   const onKey = (e: KeyboardEvent) => {
@@ -1670,6 +1684,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       const towerSide = hand?.side ?? 2
       for (const t of towerAt) for (const c of squareCells(t.corner, towerSide) ?? []) marks.push({ cell: c as never, colour: TOWER_MARK_COLOUR[t.tag], opacity: FB_VIEW.towerSpotOpacity })
       drawTowerEdge(towerAt, towerSide)
+      for (const x of m.running?.marks ?? []) marks.push(x as CellMark)
       // Round twenty-three: a move the advisor names for a tower, in pictures: the pen lifted where it stands, its ground
       // where the move puts it, and the platform that becomes the tower with the two it already sees, in the tower's mark.
       const tm = m.phase.kind === 'build' ? f.towerMove : null
@@ -1750,7 +1765,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
         wayIn: m.park.pens.length === 0 && m.phase.kind === 'letter',
         arriving: m.running ? m.running.arriving : m.phase.kind === 'day',
         guests: m.guests,
-        ...(m.running ? { keepers: m.running.keepers, life: m.running.life, poses: m.running.poses } : {}),
+        ...(m.running ? { keepers: m.running.keepers, life: m.running.life, poses: m.running.poses, also: m.running.also } : {}),
         commandCenters: [{ x: room.x, z: room.z, span: room.span, corner: room.corner as never, occupied: true, watchMetres: 0 }],
         coverage,
         extra: m.phase.kind === 'build' ? handObject(m.park, hand, scene.metresPerPixel()) ?? crosses(m.park, hand ? [] : m.running?.crossed ?? [], scene.metresPerPixel()) : handObject(m.park, null, 0),
@@ -1758,7 +1773,11 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     },
     hover: () => scene.hover() as number | null,
     screenOf: (x, z, y) => scene.toScreen(x, z, y),
-    closeUp: (pen, box) => scene.closeUp(`pen:${pen}:animal`, box),
+    closeUp: (pen, box) => scene.closeUp(typeof pen === 'number' ? `pen:${pen}:animal` : pen, box),
+    point: () => scene.point(),
+    half: () => scene.half(),
+    metresPerPixel: () => scene.metresPerPixel(),
+    covered: (x, y) => covered(x, y, 4),
     stayWith: (pen) => scene.stayWith(pen === null ? null : `pen:${pen}:animal`),
     staysWith: () => { const k = scene.staysWith(); return k === null ? null : Number(k.split(':')[1]) },
     look: (x, z, step = Infinity) => scene.glide(x, z, step, FB_VIEW.glideSeconds),

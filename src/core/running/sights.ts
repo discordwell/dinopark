@@ -4,6 +4,8 @@ import { reading } from '../frontback/hand.ts'
 import { stepsFrom } from '../frontback/ways.ts'
 import type { Lack } from '../frontback/rules.ts'
 import { RUN_DRAW, RUN_GUESTS } from '../data/running.ts'
+import { LINE_CARRIES } from '../data/gondola.ts'
+import { readLines } from '../frontback/line.ts'
 import { GATE_FROM, OPEN_TICKS } from './clock.ts'
 
 export interface Sight {
@@ -20,6 +22,8 @@ export interface Sight {
   /** Its platform's tower (R148), and the parties it holds. */
   readonly tower: 3 | 5 | null
   readonly room: number
+  /** It is a gondola, ridden and not looked at: its id is the line's, its front a station's door. */
+  readonly line?: true
 }
 
 const kept = new WeakMap<FbPark, readonly Sight[]>()
@@ -32,6 +36,13 @@ export function sightsOf(park: FbPark): readonly Sight[] {
       pen: p.pen.id, front: penEnds(p.pen).front, stars: p.stars, lack: p.lack, guests: p.guests, nth: p.nth, tower: p.pen.tower ?? null, room: RUN_GUESTS.room[p.pen.tower ?? 'plain'],
     }))
     if (park.herd && r.herd && r.herd.seen) pens.push({ pen: park.herd.id, front: park.herd.front, stars: r.herd.stars, lack: r.herd.lack, guests: r.herd.guests, nth: 1, tower: null, room: RUN_GUESTS.room[5] })
+    if (park.lines?.length) {
+      const home = stepsTo(park, gateOf(park))
+      for (const l of park.lines) {
+        const doors = l.posts.flatMap((p) => (p.what === 'station' && home[p.door]! >= 0 ? [p.door] : [])).sort((a, b) => home[a]! - home[b]!), read = readLines(park).get(l.id)!
+        if (l.open && doors.length && read.guests > 0) pens.push({ pen: l.id, front: doors[0]!, stars: 3, lack: null, guests: read.guests, nth: 1, tower: null, room: 0, line: true })
+      }
+    }
     kept.set(park, (out = pens))
   }
   return out
@@ -41,12 +52,56 @@ export const gateOf = (park: FbPark): number => doorOf(park.buildings.find((b) =
 
 const fields = new WeakMap<Uint8Array, Map<number, Int16Array>>()
 /** Path steps from every cell to `cell`, -1 where no path leads; remembered while the ground stays as it is. */
-export function stepsTo(park: FbPark, cell: number): Int16Array {
+export function stepsTo(park: FbPark, cell: number, onFoot = false): Int16Array {
+  const links = onFoot ? [] : linksOf(park)
+  if (links.length) return stepsRiding(park, links, cell)
   let of = fields.get(park.kind)
   if (!of) fields.set(park.kind, (of = new Map()))
   let f = of.get(cell)
   if (!f) of.set(cell, (f = stepsFrom(park, [cell], isPath)))
   return f
+}
+
+/** A gondola that carries people: its stations as posts of the line, with their doors on the path. */
+export interface Link { readonly line: number; readonly stations: readonly { readonly post: number; readonly door: number }[] }
+const NO_LINKS: readonly Link[] = []
+const links = new WeakMap<FbPark, readonly Link[]>()
+/** The lines people take to get somewhere: open, from a door to another, and asking no more than the ride is worth. */
+export function linksOf(park: FbPark): readonly Link[] {
+  if (!park.lines?.length) return NO_LINKS
+  let out = links.get(park)
+  if (!out) {
+    out = park.lines.flatMap((l): Link[] => {
+      const stations = l.posts.flatMap((p, post) => (p.what === 'station' ? [{ post, door: p.door }] : [])), r = readLines(park).get(l.id)!
+      return l.open && stations.length > 1 && r.fareM <= r.worthM + 1e-3 ? [{ line: l.id, stations }] : []
+    })
+    links.set(park, out)
+  }
+  return out
+}
+const ridden = new WeakMap<Uint8Array, Map<string, Int16Array>>()
+/** `stepsTo` where a gondola counts as LINE_CARRIES.steps from any of its doors to any other. */
+function stepsRiding(park: FbPark, of: readonly Link[], cell: number): Int16Array {
+  let by = ridden.get(park.kind)
+  if (!by) ridden.set(park.kind, (by = new Map()))
+  const key = `${cell}:${of.map((l) => l.stations.map((s) => s.door).join()).join('|')}`
+  const known = by.get(key)
+  if (known) return known
+  const steps = new Int16Array(W * H).fill(-1), at: number[][] = [[cell]]
+  for (let d = 0; d < at.length; d++) {
+    for (const c of at[d] ?? []) {
+      if (steps[c]! >= 0 || !isPath(park.kind[c]!)) continue
+      steps[c] = d
+      const x = xOf(c), y = yOf(c)
+      if (x > 0) (at[d + 1] ??= []).push(c - 1)
+      if (x < W - 1) (at[d + 1] ??= []).push(c + 1)
+      if (y > 0) (at[d + 1] ??= []).push(c - W)
+      if (y < H - 1) (at[d + 1] ??= []).push(c + W)
+      for (const l of of) if (l.stations.some((s) => s.door === c)) for (const s of l.stations) if (s.door !== c) (at[d + LINE_CARRIES.steps] ??= []).push(s.door)
+    }
+  }
+  by.set(key, steps)
+  return steps
 }
 
 /** The share of parties whose legs last to a platform `steps` from the gate and home again; none where no day is long enough. */

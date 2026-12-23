@@ -58,7 +58,8 @@ export interface People {
 
 const HIDDEN: Walker = { x: -500, z: -500, facing: 0, variant: 0, hidden: true }
 
-export function createPeople(): People {
+/** `seat`: where the `k`th of a gondola's cabin sits (gondolaScene.ts); null while it is not drawn. */
+export function createPeople(seat: (line: number, cabin: number, k: number) => { x: number; y: number; z: number; facing: number } | null = () => null): People {
   const drawn = new Map<number, Drawn>()
   const free: number[] = []
   let pool = 0
@@ -86,7 +87,12 @@ export function createPeople(): People {
       const back = k * 1.9
       return { x: a.x + (b.x - a.x) * t - dz * side - dx * back, y: 0, z: a.z + (b.z - a.z) * t + dx * side - dz * back, facing: null }
     }
-    const s = sightsOf(park).find((x) => x.pen === p.pen)
+    if (p.doing === 'ride' && p.ride) {
+      // Two parties to a cabin: the second behind the first.
+      const others = run.parties.filter((q) => q.doing === 'ride' && q.ride?.line === p.ride!.line && q.ride.cabin === p.ride!.cabin && q.id < p.id).length
+      return seat(p.ride.line, p.ride.cabin, others * 2 + k) ?? { ...cellCentre(p.at), y: 0, facing: null }
+    }
+    const s = p.ride ? undefined : sightsOf(park).find((x) => x.pen === p.pen)
     const front = cellCentre(s ? s.front : p.at)
     const to = towards(park, p.pen, front)
     // Across the rail: along the fence, left and right of the middle.
@@ -159,15 +165,17 @@ export function createPeople(): People {
         }
         d.figures.forEach((f, k) => {
           const to = aim(run, p, k, frac)
-          const dx = (to.x - f.x) * close, dz = (to.z - f.z) * close
+          // In a cabin they go with it; else they close on their place.
+          const near = p.doing === 'ride' && Math.hypot(to.x - f.x, to.z - f.z) < M * 0.7 ? 1 : close
+          const dx = (to.x - f.x) * near, dz = (to.z - f.z) * near
           f.x += dx
-          f.y += (to.y - f.y) * close
+          f.y += (to.y - f.y) * near
           f.z += dz
           const moving = Math.hypot(dx, dz) > seconds * 1.5
-          if (moving) f.facing = Math.atan2(dx, dz)
+          if (moving && p.doing !== 'ride') f.facing = Math.atan2(dx, dz)
           else if (to.facing !== null) f.facing = to.facing
-          const waving = p.doing === 'look' && ((cheer.has(p.pen) && (p.id + k) % 4 !== 3) || ((p.id + k) % 3 === 0 && p.until - run.tick < 30))
-          people[f.slot] = { x: f.x, y: f.y, z: f.z, facing: f.facing, variant: f.slot, ...(moving || p.doing === 'walk' ? {} : { clip: waving ? ('wave' as const) : ('idle' as const) }) }
+          const waving = (p.doing === 'ride' && (p.id + k + Math.floor(run.tick / 40)) % 3 !== 0) || p.doing === 'look' && ((cheer.has(p.pen) && (p.id + k) % 4 !== 3) || ((p.id + k) % 3 === 0 && p.until - run.tick < 30))
+          people[f.slot] = { x: f.x, y: f.y, z: f.z, facing: f.facing, variant: f.slot, ...((moving && p.doing !== 'ride') || p.doing === 'walk' ? {} : { clip: waving ? ('wave' as const) : ('idle' as const) }) }
         })
         const first = d.figures[0]
         if (first) places.push({ party: p, x: first.x, z: first.z })

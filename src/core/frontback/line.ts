@@ -265,7 +265,7 @@ export function fareShare(fareM: number, worthM: number): number {
   return f <= 0.5 ? LINE_DRAW.good : f <= 1 ? LINE_DRAW.good + (LINE_DRAW.fair - LINE_DRAW.good) * (f - 0.5) * 2 : Math.max(0, LINE_DRAW.fair * (2 - f))
 }
 
-/** Ticks a cabin takes from one end to the other and back, or once round a ring, its stands among them. */
+/** Ticks a cabin takes from one end to the other and back, or once round a ring, its stands among them (cabins.ts goes by the same). */
 export function roundTicks(line: Shape, long: number): number {
   const stations = line.posts.filter((p) => p.what === 'station').length
   const [ways, stands] = line.ring ? [1, stations] : [2, 2 * (stations - 1)]

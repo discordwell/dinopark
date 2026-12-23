@@ -132,8 +132,8 @@ export const LINE_CABINS = {
 } as const
 
 export const LINE_CARRIES = {
-  /** Steps of a guest's legs a ride costs: on and off. [11: "squares ridden cost the legs nothing"] */
-  legs: 2,
+  /** Steps a ride counts as, wherever it goes: up the stairs, the wait, and down again. [11: "squares ridden cost the legs nothing"] */
+  steps: 4,
   /** Ticks a party waits for a cabin before it gives up. */
   patience: 160,
 } as const

@@ -113,6 +113,8 @@ export interface PlanFrame {
   readonly coats?: ReadonlyMap<string, Coat>
   /** Each pen's animal where its own day has it, by entity key (the running zoo's life.ts); absent, it ambles its figure of eight. */
   readonly poses?: ReadonlyMap<string, AnimalPose>
+  /** Things another module lays and moves itself (the gondolas, gondolaScene.ts), shadowed with the rest: made again when a key changes. */
+  readonly also?: { readonly still: Object3D; readonly moving: Object3D; readonly keys: { readonly still: string; readonly moving: string } } | undefined
 }
 
 export interface TopDownScene {
@@ -120,6 +122,10 @@ export interface TopDownScene {
   frame(seconds: number, frame: PlanFrame): void
   /** The site cell under the pointer, or null. */
   hover(): SiteCell | null
+  /** The ground under the pointer, in metres, or null off the site. */
+  point(): { x: number; z: number } | null
+  /** Half the view's height in metres. */
+  half(): number
   /** Where a ground point is on the page in CSS pixels, or null when it is out of view. */
   toScreen(x: number, z: number, y?: number): { x: number; y: number } | null
   /** Glides the view over `seconds` to a ground point, zoomed in to `step` or closer (the beat on an arrival). */
@@ -129,7 +135,7 @@ export interface TopDownScene {
   /** Where the animal of `pen` stands now, as drawn. */
   animalAt(pen: PenPlan): { x: number; z: number }
   /** Draws the animal of a pen once more, close, in a box of the page (CSS pixels): after the frame, on the same canvas. */
-  closeUp(pen: string, box: { readonly left: number; readonly top: number; readonly width: number; readonly height: number }): void
+  closeUp(pen: string | { readonly x: number; readonly y: number; readonly z: number; readonly half: number }, box: { readonly left: number; readonly top: number; readonly width: number; readonly height: number }): void
   /** The view goes in to a pen's animal and stays with it, until the player moves the view or this is given null. */
   stayWith(pen: string | null): void
   /** The pen whose animal the view stays with. */
@@ -519,7 +525,7 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
   }
 
   return {
-    frame(seconds, { entities: placedEntities, pens, marks, labels = [], guests = [], keepers = [], commandCenters = [], opening, meadow, reframe = '', paletteRight = 0, roomTop: top = 0, whole = false, pointing = false, wayIn: firstFrame = false, arriving = false, arrivingEvery = 1, reach = null, coverage = null, pennants = true, dressed = false, extra = null, ghost = [], coats: painted, life = seconds, poses: lived }) {
+    frame(seconds, { entities: placedEntities, pens, marks, labels = [], guests = [], keepers = [], commandCenters = [], opening, meadow, reframe = '', paletteRight = 0, roomTop: top = 0, whole = false, pointing = false, wayIn: firstFrame = false, arriving = false, arrivingEvery = 1, reach = null, coverage = null, pennants = true, dressed = false, extra = null, ghost = [], coats: painted, life = seconds, poses: lived, also }) {
       poses = lived
       const entities = litSeat(dressed ? placedEntities : dressPens(placedEntities, pens, pennants), commandCenters)
       if (extra !== extraShown) {
@@ -577,15 +583,17 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
       coats = painted ?? new Map()
       movers.sync(moving)
       ghostLayer.sync(ghost)
+      if (also && also.still.parent !== stillRoot) { stillRoot.add(also.still); movingRoot.add(also.moving) }
       const flagsChanged = flutter.draw(day.flags, time)
       const crowdChanged = flagsChanged || drawPeople(guests, keepers, arriving && hall ? arrivals(hall.at.x, D, time).filter((_, i) => i % arrivingEvery === 0) : [], entities)
-      if (stillKey !== passes.stillKey) {
-        passes.stillKey = stillKey
+      const allStill = also ? `${stillKey}#${also.keys.still}` : stillKey
+      if (allStill !== passes.stillKey) {
+        passes.stillKey = allStill
         passes.still = swap(passes.still, [stillRoot])
       }
       if (far && !ways) ways = { key: waysKey, batch: batchWays(stillRoot) }
       // An animal's far variant and a gate's plaque are new instances of the same key: the pass follows them.
-      const movingKey = moving.map((e) => `${e.key}@${e.variant ?? 0}`).join('|')
+      const movingKey = moving.map((e) => `${e.key}@${e.variant ?? 0}`).join('|') + (also?.keys.moving ?? '')
       if (movingKey !== passes.movingKey || crowdChanged) {
         passes.movingKey = movingKey
         passes.moving = swap(passes.moving, [movingRoot])
@@ -605,6 +613,8 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
       const h = pointer.hover()
       return h ? cellAt(h.cell.i, h.cell.j) : null
     },
+    point: () => pointer.hover()?.point ?? null,
+    half: () => halfHeight(pointer.view().step),
     toScreen,
     animalAt(pen) {
       return fedAt.get(pen.animal) ?? roam(pen, time)
@@ -637,14 +647,14 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
       return out
     },
     closeUp(pen, box) {
-      const a = animals.get(pen)
-      if (!a || box.width < 8 || box.height < 8) return
+      const at = typeof pen === 'string' ? null : pen, a = typeof pen === 'string' ? animals.get(pen) : null
+      if ((!a && !at) || box.width < 8 || box.height < 8) return
       const { renderer } = stage
       const full = renderer.domElement.getBoundingClientRect()
       const hidden = [...[...stillRoot.children, ...movingRoot.children].filter((o) => SEATED.has(o.name)), markGroup, ...(extraShown ? [extraShown] : [])].filter((o) => o.visible)
       for (const o of hidden) o.visible = false
       const aspect = box.width / box.height
-      applyIso(lens, viewOf(a, Math.max(1, 1.6 / aspect)), aspect)
+      applyIso(lens, a ? viewOf(a, Math.max(1, 1.6 / aspect)) : { target: { x: at!.x + SCREEN_UP.x * at!.y * 1.732, z: at!.z + SCREEN_UP.z * at!.y * 1.732 }, step: stepFor(at!.half) }, aspect)
       const x = box.left - full.left, y = full.bottom - box.top - box.height
       renderer.setViewport(x, y, box.width, box.height)
       renderer.setScissor(x, y, box.width, box.height)

@@ -1,0 +1,497 @@
+/**
+ * The gondola in the player's hand (R288): drawn click by click from a station to a station, its towers dragged where he
+ * wants them, ridden once by an empty cabin before anybody else, opened, dressed and changed again. What a click would do
+ * is asked of src/core/view/lineView.ts and is what the click then does; until the last click it is only chalk and costs
+ * nothing, so it can be drawn long before there is money for it, put down, and gone on with.
+ */
+import type { Object3D } from 'three'
+import { lineInk } from '../../assets/looks/brochure/gondola/index.ts'
+import { CABIN_KINDS, LINE, LINE_CABINS, LINE_DRAW, type CabinKind } from '../../core/data/gondola.ts'
+import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
+import type { Action } from '../../core/frontback/actions.ts'
+import { cabinsMost, headM, lineById, postAt, readLine, ropeAt, ropeOf, type LineReading, type Mark } from '../../core/frontback/line.ts'
+import { linePrice, type LineSet } from '../../core/frontback/lineAct.ts'
+import { xOf, yOf, type FbLine, type FbPark, type LinePost } from '../../core/frontback/park.ts'
+import { lineClock } from '../../core/running/ride.ts'
+import { NOTHING_HELD, aimAt, drawnPriceM, lineSays, litFor, markSays, movedPost, readDrawn, rideSentence, sightName, type Aim, type HandRow, type Hold } from '../../core/view/lineView.ts'
+import { LINE_CARD, LINE_HAND, LINE_TILES, LINE_REFUSED, POST_SAYS, THEME_LINE, WORKS_CALLED } from '../../core/view/lineWords.ts'
+import { SCENE_NAME } from '../../core/view/fbWords.ts'
+import { createGondolaScene, type DrawnLine, type GondolaScene } from '../builder/gondolaScene.ts'
+import { esc, money } from '../builder/panels.ts'
+import type { Shelf, ShelfTile } from '../builder/shelves.ts'
+import type { SoundName } from '../../contract/view.ts'
+import { createLineCard, markPicture, type LineCardView } from './lineCard.ts'
+
+export interface LineHost {
+  readonly overlay: HTMLElement
+  /** The park as the screen reads it, its cash the purse's as it last mattered; and the purse now. */
+  park(): FbPark
+  cashM(): number
+  act(action: Action): boolean
+  play(sound: SoundName, volume?: number): void
+  screenOf(x: number, z: number, y?: number): { x: number; y: number } | null
+  /** The ground under the pointer, metres; null off the site. */
+  point(): { x: number; z: number } | null
+  /** The pointer on the page. */
+  pointer(): { readonly x: number; readonly y: number; readonly plan: boolean }
+  look(x: number, z: number): void
+  /** The other cards give way. */
+  opened(): void
+  covered(x: number, y: number): boolean
+}
+
+export interface LineHand {
+  shelf(): Shelf
+  shelfDid(action: string, data: DOMStringMap): void
+  /** A line is in hand: clicks are its own. */
+  holding(): boolean
+  /** Its card is up. */
+  showing(): boolean
+  /** A click on the land; true when it was the line's. */
+  pick(): boolean
+  /** Right click: the last post back; false with nothing of a line in hand. */
+  back(): boolean
+  putDown(): boolean
+  turn(): boolean
+  /** A press that takes a post up and moves it. */
+  draws(): boolean
+  drawn(done: boolean): void
+  /** A standing line's card opened. */
+  open(id: number): void
+  close(): void
+  /** What stands under the hand this frame, and where. */
+  hand(): { readonly rows: readonly HandRow[]; readonly foot: { x: number; y: number } | null; readonly side: { x: number; y: number } | null } | null
+  marks(): readonly { readonly cell: number; readonly colour: string; readonly opacity: number }[]
+  /** Lays the lines for this frame: `tick` the run's with its fraction. */
+  frame(tick: number, seconds: number, half: number, mpp: number): { readonly still: Object3D; readonly moving: Object3D; readonly keys: { readonly still: string; readonly moving: string } }
+  /** After the plan is drawn: the card, under `top` on the page. */
+  card(top: number): void
+  /** The window on the test cabin: where on the page and what it looks at. */
+  window(): { readonly box: DOMRect; readonly at: { x: number; y: number; z: number; half: number } } | null
+  readonly scene: GondolaScene
+  readonly el: HTMLElement
+  dispose(): void
+}
+
+const CSS = `
+.line-marks{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.line-mark{position:absolute;left:0;top:0;display:flex;align-items:center;gap:3px;font:800 12px system-ui,sans-serif;color:#0b6b3a;background:#fff8e0;border:2px solid #123849;border-radius:10px;padding:0 6px 0 2px;box-shadow:1px 2px 0 #03263355;font-variant-numeric:tabular-nums}
+.line-mark.bad{color:#c0341f;background:#ffe9e2}
+.line-mark svg{width:17px;height:17px}
+.line-mark.new{animation:line-mark .3s cubic-bezier(.3,1.7,.5,1)}
+@keyframes line-mark{from{scale:.3}to{scale:1}}
+.fb-line-next{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;margin-top:2px}
+.fb-line-next button{padding:4px 2px;font-size:12px;line-height:1.15}
+.fb-line-next button small{display:block;font-weight:600;color:#45616a}
+.fb-line-say{font-size:12px;line-height:1.3;color:#45616a;margin-top:2px}
+`
+const TILE_ICON = '<svg viewBox="0 0 36 36" aria-hidden="true"><path d="M2 9L34 5" stroke="#123849" stroke-width="2"/><path d="M18 7v6" stroke="#123849" stroke-width="2.4"/><rect x="8" y="12" width="20" height="17" rx="5" fill="#ed4034" stroke="#123849" stroke-width="2.2"/><path d="M10 15h16v6H10z" fill="#fff5d5" stroke="#123849" stroke-width="1.6"/><path d="M18 15v6" stroke="#123849" stroke-width="1.6"/></svg>'
+const iconOf = (l: FbLine): string => TILE_ICON.replace('#ed4034', lineInk[l.ink.cabins])
+
+/** Squares a second the test cabin rides, and metres of half height its window shows. */
+const RIDE = { squares: 0.95, half: 34 }
+/** Pixels off a tower or a cable a press still takes it. */
+const GRAB = { post: 13, cable: 7 }
+
+interface Draft extends Hold {
+  /** Whole, and waiting for the money. */
+  readonly closed: 'station' | 'ring' | null
+}
+interface Drag { readonly line: number | null; readonly i: number; readonly fresh: boolean; readonly posts: readonly LinePost[]; readonly fault: string | null; readonly at: number }
+
+export function createLineHand(host: LineHost): LineHand {
+  const style = document.createElement('style')
+  style.textContent = CSS
+  host.overlay.append(style)
+  const layer = Object.assign(document.createElement('div'), { className: 'line-marks' })
+  const under = host.overlay.querySelector('.fb-marks')
+  if (under) under.after(layer)
+  else host.overlay.append(layer)
+  const scene = createGondolaScene()
+
+  let draft: Draft = { ...NOTHING_HELD, closed: null }
+  let inHand = false
+  let card: number | 'drawn' | null = null
+  /** The post last picked on the open line. */
+  let picked: number | null = null
+  let drag: Drag | null = null
+  /** The line as it was when a post of it was taken up, and whether the pointer has gone anywhere since. */
+  let dragFrom: readonly LinePost[] = [], moved = false
+  let test: { line: number | null; s: number; seen: number } | null = null
+  /** What the rides before said, by line. */
+  const last = new Map<number | 'drawn', { view: number; thrill: number; riders: number }>()
+  const before = new Map<number | 'drawn', { view: number; thrill: number; riders: number }>()
+  let aim: Aim | null = null, aimKey = ''
+
+  const lines = (): readonly FbLine[] => host.park().lines ?? []
+  const openLine = (): FbLine | null => (typeof card === 'number' ? lineById(host.park(), card) ?? null : null)
+  /** The line the card and the marks are about as it stands this moment, a drag included. */
+  const shape = (): { posts: readonly LinePost[]; ring: boolean; line: FbLine | null } | null => {
+    const line = openLine()
+    if (drag) return { posts: drag.posts, ring: line ? line.ring : draft.closed === 'ring', line }
+    if (line) return { posts: line.posts, ring: line.ring, line }
+    if (inHand && aim && !aim.fault) return { posts: [...draft.posts, ...aim.add], ring: aim.closes === 'ring', line: null }
+    return draft.posts.length ? { posts: draft.posts, ring: draft.closed === 'ring', line: null } : null
+  }
+  const readKept = new WeakMap<FbPark, Map<string, LineReading | null>>()
+  const read = (posts: readonly LinePost[], ring: boolean, line: FbLine | null): LineReading | null => {
+    const park = host.park()
+    let of = readKept.get(park)
+    if (!of) readKept.set(park, (of = new Map()))
+    const key = `${line?.id}:${line?.cabin}:${line?.cabins}:${line?.fareM}:${line?.theme}:${ring}:${JSON.stringify(posts)}`
+    let r = of.get(key)
+    if (r === undefined) of.set(key, (r = line ? readLine(park, { ...line, posts, ring }) : readDrawn(park, posts, ring)))
+    return r
+  }
+
+  const at = (): { x: number; y: number } | null => { const p = host.point(); return p ? { x: p.x / M, y: p.z / M } : null }
+  /** What the hand would do now, worked out again only when the pointer has come to another square or the draft has changed. */
+  const aimNow = (): Aim | null => {
+    const p = at()
+    if (!inHand || !p || !host.pointer().plan) { aim = null; aimKey = ''; return null }
+    const key = `${Math.floor(p.x * 2)},${Math.floor(p.y * 2)}:${draft.next}:${JSON.stringify(draft.posts)}`
+    if (key !== aimKey || parkOf !== host.park()) { aimKey = key; parkOf = host.park(); aim = aimAt(parkOf, draft, p) }
+    return aim
+  }
+  let parkOf: FbPark | null = null
+
+  /** The whole line bought, with what is in the purse; or kept drawn until there is enough. */
+  const build = (): void => {
+    if (!draft.closed) return
+    const { posts, closed } = draft
+    const id = host.park().nextId
+    if (!host.act({ type: 'line', do: 'lay', id: null, posts, ring: closed === 'ring' })) { card = 'drawn'; return }
+    host.play('ui.cash')
+    draft = { ...NOTHING_HELD, closed: null }
+    inHand = false
+    card = id
+    picked = null
+    host.opened()
+    ride()
+  }
+  const ride = (): void => {
+    const s = shape()
+    if (!s || s.posts.length < 2) return
+    const key = card ?? 'drawn', r = read(s.posts, s.ring, s.line)
+    if (last.has(key)) before.set(key, last.get(key)!)
+    if (r) last.set(key, { view: r.view, thrill: r.thrill, riders: r.riders })
+    test = { line: s.line?.id ?? null, s: 0, seen: 0 }
+    host.play('ui.click')
+  }
+  const setLine = (set: LineSet): boolean => typeof card === 'number' && host.act({ type: 'line', do: 'set', id: card, set })
+
+  /** The post or the cable under the pointer, of the line that is open or being drawn. */
+  const grabbed = (): { i: number; fresh: boolean } | null => {
+    const s = shape(), p = host.pointer()
+    if (!s || !p.plan) return null
+    const own = inHand ? draft.posts : s.posts, park = host.park()
+    let best: { i: number; d: number } | null = null
+    own.forEach((post, i) => {
+      const q = postAt(post), foot = host.screenOf(q.x * M, q.y * M, 0), head = host.screenOf(q.x * M, q.y * M, headM(park, post))
+      if (!foot || !head) return
+      const t = Math.max(0, Math.min(1, (p.y - foot.y) / (head.y - foot.y || 1)))
+      const d = Math.hypot(p.x - (foot.x + (head.x - foot.x) * t), p.y - (foot.y + (head.y - foot.y) * t)) * (post.what === 'station' ? 0.45 : 1)
+      if (d < GRAB.post && (!best || d < best.d)) best = { i, d }
+    })
+    if (best) return { i: (best as { i: number }).i, fresh: false }
+    if (inHand) return null
+    const rope = ropeOf(park, s)
+    for (let k = 0; k <= rope.long * 3; k++) {
+      const q = ropeAt(rope, k / 3), on = host.screenOf(q.x * M, q.y * M, q.h)
+      if (on && Math.hypot(on.x - p.x, on.y - p.y) < GRAB.cable) return { i: rope.spans[q.span]!.from, fresh: true }
+    }
+    return null
+  }
+
+  // ---------------------------------------------------------------- the marks over the park
+
+  const marksUp = new Map<string, HTMLElement>()
+  /** Where a mark stands: over the thing seen, on the works that show. */
+  const placeOf = (park: FbPark, m: Mark): { x: number; z: number; y: number } | null => {
+    if (m.mark === 'works') return { x: (xOf(m.cell) + 0.5) * M, z: (yOf(m.cell) + 0.5) * M, y: 4 }
+    if (m.mark !== 'sight') return null
+    const s = shape()
+    if (!s) return null
+    if (m.thing.pen === null) {
+      const p = ropeAt(ropeOf(park, s), m.at)
+      let best = m.thing.boxes[0]!, d = Infinity
+      for (const b of m.thing.boxes) { const dx = (b[0] + b[2]) / 2 - p.x, dy = (b[1] + b[3]) / 2 - p.y; if (dx * dx + dy * dy < d) { d = dx * dx + dy * dy; best = b } }
+      return { x: ((best[0] + best[2]) / 2) * M, z: ((best[1] + best[3]) / 2) * M, y: 3 }
+    }
+    const b = m.thing.boxes[0]!
+    return { x: ((b[0] + b[2]) / 2) * M, z: ((b[1] + b[3]) / 2) * M, y: 16 }
+  }
+  const drawMarks = (): void => {
+    const s = shape(), park = host.park(), r = s && (card !== null || inHand || drag) ? read(s.posts, s.ring, s.line) : null
+    const wanted = new Set<string>()
+    if (r) for (const m of r.marks) {
+      if ((m.mark !== 'sight' && m.mark !== 'works') || (test && m.at > test.s)) continue
+      const p = placeOf(park, m), on = p && host.screenOf(p.x, p.z, p.y)
+      if (!on || host.covered(on.x, on.y)) continue
+      const key = m.mark === 'sight' ? m.thing.key : `works:${m.what}:${m.cell}`
+      wanted.add(key)
+      let e = marksUp.get(key)
+      const html = `${markPicture(m.mark === 'sight')}<span>${m.worth >= 0 ? '+' : '−'}${Math.abs(m.worth).toFixed(1)}</span>`
+      if (!e) {
+        e = Object.assign(document.createElement('div'), { className: `line-mark new${m.mark === 'works' ? ' bad' : ''}` })
+        layer.append(e)
+        marksUp.set(key, e)
+      }
+      if (e.dataset.html !== html) e.innerHTML = e.dataset.html = html
+      e.style.transform = `translate(${(on.x - 26).toFixed(0)}px, ${(on.y - 10).toFixed(0)}px)`
+    }
+    for (const [key, e] of marksUp) if (!wanted.has(key)) { e.remove(); marksUp.delete(key) }
+  }
+
+  // ---------------------------------------------------------------- what is clicked
+
+  const place = (): void => {
+    const a = aimNow()
+    if (!a || a.fault) return host.play('ui.refuse')
+    const posts = [...draft.posts, ...a.add]
+    draft = { ...draft, posts, closed: a.closes, next: a.closes ? 'low' : draft.next === 'station' ? 'low' : draft.next }
+    aimKey = ''
+    host.play(a.station ? 'build.station' : 'ui.place')
+    if (!a.closes) return
+    inHand = false
+    const priceM = drawnPriceM(host.park(), posts, a.closes === 'ring')
+    if (priceM <= host.cashM() + 1e-9) return build()
+    card = 'drawn'
+    host.opened()
+  }
+  const takeUp = (): void => {
+    inHand = true
+    card = null
+    test = null
+    picked = null
+    if (draft.closed) draft = { ...draft, closed: null, posts: draft.closed === 'ring' ? draft.posts : draft.posts.slice(0, -1) }
+    host.opened()
+    host.play('ui.pick')
+  }
+  const NEXT = ['low', 'high', 'station'] as const
+
+  const lineCard = createLineCard(host.overlay, {
+    rename: (name) => void setLine({ name }),
+    act(action, data) {
+      const line = openLine(), s = shape(), r = s && read(s.posts, s.ring, s.line)
+      switch (action) {
+        case 'x':
+          // Put away, it is open: nobody forgets a line behind a shut gate.
+          if (line && !line.open) setLine({ open: true })
+          card = null; test = null; picked = null
+          break
+        case 'ride': return ride()
+        case 'skip': test = null; break
+        case 'open': if (setLine({ open: true })) host.play('build.station'); break
+        case 'build': return build()
+        case 'mark': {
+          const m = r?.marks[Number(data.i)], p = m && placeOf(host.park(), m)
+          if (p) host.look(p.x, p.z)
+          break
+        }
+        case 'fare': if (r) setLine({ fareM: Math.max(0, r.fareM + Number(data.by) * LINE_DRAW.fareStepM) }); break
+        case 'cabins': if (line) setLine({ cabins: line.cabins + Number(data.by) }); break
+        case 'ink': setLine({ ink: { [data.part!]: data.ink } }); break
+        case 'set': setLine({ [data.set!]: data.value }); break
+        case 'theme': if (line && r?.themes[0]) setLine(line.theme ? { theme: null } : { theme: r.themes[0], ...(line.named ? {} : { name: THEME_LINE[r.themes[0]] }) }); break
+        case 'back': if (host.act({ type: 'line', do: 'back' })) { if (!openLine()) card = null; test = null; picked = null } break
+        case 'sell': if (line && host.act({ type: 'sell', id: line.id })) { card = null; test = null; host.play('ui.cash') } break
+        case 'height': {
+          const post = line && picked !== null ? line.posts[picked] : undefined
+          if (line && post?.what === 'mast') host.act({ type: 'line', do: 'lay', id: line.id, ring: line.ring, posts: line.posts.map((p, i) => (i === picked ? { ...post, high: data.high === '1' } : p)) })
+          break
+        }
+        case 'down': if (line && picked !== null && host.act({ type: 'line', do: 'lay', id: line.id, ring: line.ring, posts: line.posts.filter((_, i) => i !== picked) })) picked = null; break
+      }
+    },
+  })
+  const kinds = (): readonly CabinKind[] => CABIN_KINDS.slice(0, 1)
+
+  const cardView = (): LineCardView | null => {
+    const s = shape()
+    // While it is drawn the card shows what it is worth so far; whole or standing, everything.
+    if (!s || (card === null && !inHand && !drag)) return null
+    const r = read(s.posts, s.ring, s.line)
+    if (!r) return null
+    const park = host.park(), key = card ?? 'drawn', { line } = s, riding = test ? test.s : null
+    const tower = line && picked !== null && line.posts[picked]?.what === 'mast' ? (line.posts[picked] as Extract<LinePost, { what: 'mast' }>) : null
+    const theme = r.themes[0]
+    return {
+      line, reading: r, sentence: rideSentence(park, s, r), says: r.marks.map((m) => markSays(park, m)), riding, told: riding === null && !inHand,
+      before: before.get(key) ?? null, crowd: r.thrill <= 3.6 ? LINE_CARD.families : r.thrill >= 5.4 ? LINE_CARD.bold : LINE_CARD.between,
+      build: line || !draft.closed ? null : { priceM: drawnPriceM(park, s.posts, s.ring), paid: drawnPriceM(park, s.posts, s.ring) <= host.cashM() + 1e-9 },
+      backM: park.lineBack && line && park.lineBack.id === line.id && backUntil > clock ? park.lineBack.priceM : null,
+      sellM: line ? line.costM * LINE.sellShare : 0, cabinsMost: line ? cabinsMost(line, r.long) : 0, cabinM: LINE_CABINS.priceM, kinds: kinds(), kindM: (k) => (line?.cabins ?? 0) * LINE_CABINS.kindM[k],
+      theme: line?.open && theme ? { tag: theme, label: line.theme ? THEME_LINE[line.theme] : LINE_CARD.theme(SCENE_NAME[theme]), on: line.theme !== undefined } : null,
+      cashM: host.cashM(), tower: tower ? { n: picked!, high: tower.high, raiseM: LINE.priceM.high - LINE.priceM.low } : null, carries: null,
+    }
+  }
+  /** What was last done can be taken back for so many seconds. */
+  let clock = 0, backUntil = 0, backOf: unknown = null
+  const BACK_SECONDS = 12
+
+  let lastTop = 0
+  return {
+    scene, el: lineCard.el,
+    holding: () => inHand,
+    showing: () => card !== null,
+    shelf() {
+      const park = host.park(), tiles: ShelfTile[] = []
+      const soFar = draft.posts.length ? drawnPriceM(park, draft.posts, draft.closed === 'ring') : 0
+      if (draft.closed) tiles.push({ id: 'build', name: LINE_TILES.build, icon: TILE_ICON, price: money(soFar), shut: soFar > host.cashM() + 1e-9, has: host.cashM() / soFar, wanted: soFar <= host.cashM() })
+      tiles.push({ id: 'lay', name: draft.posts.length ? LINE_TILES.go : lines().length ? LINE_TILES.more : LINE_TILES.start, icon: TILE_ICON, price: draft.posts.length ? LINE_HAND.soFar(soFar) : 'about $8M', on: inHand })
+      for (const l of lines()) { const r = readLine(park, l); tiles.push({ id: `line:${l.id}`, name: l.name, icon: iconOf(l), price: l.open ? LINE_TILES.shows(r.view) : LINE_CARD.notOpen, on: card === l.id }) }
+      const under_ = inHand && draft.posts.length ? `<div class="fb-line-next">${NEXT.map((n) => `<button data-action="next" data-next="${n}" class="${draft.next === n ? 'on' : ''}" title="${esc(POST_SAYS[n])}">${esc(LINE_TILES[n])}<small>${money(LINE.priceM[n])}</small></button>`).join('')}</div><div class="fb-line-say">${esc(LINE_HAND.back)}</div>` : ''
+      return { tab: 'rides', tiles, under: under_ }
+    },
+    shelfDid(action, data) {
+      if (action === 'next' && data.next) { draft = { ...draft, next: data.next as Draft['next'] }; aimKey = ''; host.play('ui.click', 0.6); return }
+      if (action !== 'shelf') return
+      const { id = '' } = data
+      if (id === 'lay') { if (inHand) { inHand = false; host.play('ui.click', 0.6) } else takeUp() }
+      else if (id === 'build') build()
+      else if (id.startsWith('line:')) { const n = Number(id.slice(5)); if (card === n) card = null; else this.open(n) }
+    },
+    pick() {
+      if (inHand) { place(); return true }
+      if (card === null) return false
+      const g = grabbed()
+      if (!g || g.fresh) return false
+      picked = picked === g.i ? null : g.i
+      host.play('ui.click', 0.6)
+      return true
+    },
+    back() {
+      if (!inHand) return false
+      if (!draft.posts.length) { inHand = false; return true }
+      draft = { ...draft, posts: draft.posts.slice(0, -1), closed: null }
+      aimKey = ''
+      host.play('ui.click', 0.7)
+      return true
+    },
+    putDown() {
+      if (drag) { drag = null; return true }
+      if (!inHand) return false
+      inHand = false
+      return true
+    },
+    turn() {
+      if (!inHand) return false
+      draft = { ...draft, next: NEXT[(NEXT.indexOf(draft.next) + 1) % 3]! }
+      aimKey = ''
+      host.play('ui.click', 0.6)
+      return true
+    },
+    draws() {
+      if (test || (card === null && !draft.posts.length)) return false
+      const g = grabbed(), s = shape()
+      if (!g || !s) return false
+      drag = { line: s.line?.id ?? null, i: g.i, fresh: g.fresh, posts: s.posts, fault: null, at: g.i }
+      dragFrom = s.posts
+      moved = false
+      return true
+    },
+    drawn(done) {
+      if (!drag) return
+      const d = drag, park = host.park(), line = d.line === null ? null : lineById(park, d.line) ?? null, p = at()
+      const base = line ? line : { posts: dragFrom, ring: draft.closed === 'ring' }
+      if (p) {
+        const m = movedPost(park, { posts: dragFrom, ring: base.ring }, d.line ?? -1, d.i, p, d.fresh)
+        if (m) { drag = { ...d, posts: m.posts, fault: m.fault ? LINE_REFUSED[m.fault.code] ?? '' : null, at: m.i }; moved = true }
+      }
+      if (!done) return
+      const end = drag
+      drag = null
+      if (!moved) return
+      if (end.fault !== null) return host.play('ui.refuse')
+      if (line) { if (host.act({ type: 'line', do: 'lay', id: line.id, posts: end.posts, ring: line.ring })) { picked = null; host.play('ui.place') } }
+      else { draft = { ...draft, posts: end.posts }; aimKey = ''; host.play('ui.place') }
+    },
+    open(id) {
+      if (!lineById(host.park(), id)) return
+      card = id
+      inHand = false
+      test = null
+      picked = null
+      host.opened()
+      host.play('ui.click', 0.7)
+    },
+    close() { card = null; test = null; picked = null },
+    hand() {
+      const park = host.park()
+      const spot = (post: LinePost): { foot: { x: number; y: number } | null; side: { x: number; y: number } | null } => { const q = postAt(post), r = post.what === 'station' ? 1 : 0.5; return { foot: host.screenOf((q.x + r) * M, (q.y + r) * M), side: host.screenOf((q.x + r) * M, (q.y - r) * M) } }
+      if (drag) {
+        const post = drag.posts[drag.at]!, line = drag.line === null ? null : lineById(park, drag.line) ?? null
+        const rows: HandRow[] = drag.fault !== null ? [{ icon: null, text: drag.fault, bad: true }] : [{ icon: 'money', text: line ? LINE_HAND.moves(linePrice(park, drag.posts, line.ring, line).priceM) : LINE_HAND.soFar(drawnPriceM(park, drag.posts, draft.closed === 'ring')), bad: false }]
+        return { rows, ...spot(post) }
+      }
+      if (!inHand) return null
+      const a = aimNow(), post = a?.add.at(-1)
+      if (!a) return null
+      const posts = [...draft.posts, ...a.add], ring = a.closes === 'ring'
+      const rows = lineSays(park, draft, a, a.fault ? null : readDrawn(park, posts, ring), readDrawn(park, draft.posts, false))
+      if (!draft.posts.length && !a.fault) rows.unshift({ icon: null, text: LINE_HAND.first, bad: false })
+      return { rows, ...(post ? spot(post) : { foot: null, side: null }) }
+    },
+    marks() {
+      if (!inHand || drag) return []
+      return litFor(host.park(), draft).map((cell) => ({ cell, colour: '#fff8e0', opacity: 0.3 }))
+    },
+    frame(tick, seconds, half, mpp) {
+      clock += seconds
+      const park = host.park()
+      if (park.lineBack !== backOf) { backOf = park.lineBack; backUntil = clock + BACK_SECONDS }
+      if (typeof card === 'number' && !openLine()) { card = null; test = null; picked = null }
+      const a = drag ? null : aimNow()
+      const dragged = drag?.line ?? null, line = dragged === null ? null : lineById(park, dragged) ?? null
+      let drawn: DrawnLine | null = null
+      if (drag) drawn = { posts: drag.posts, ring: line ? line.ring : draft.closed === 'ring', ink: line?.ink ?? { cabins: 'red', towers: 'cream', lamps: 'gold' }, cabin: line?.cabin ?? 'closed', inHand: new Set([drag.at]), bad: drag.fault !== null }
+      else if (draft.posts.length || a) {
+        const add = a?.add ?? [], n = draft.posts.length
+        drawn = { posts: [...draft.posts, ...add], ring: draft.closed === 'ring' || a?.closes === 'ring', ink: { cabins: 'red', towers: 'cream', lamps: 'gold' }, cabin: 'closed', inHand: new Set(add.map((_, i) => n + i)), bad: a?.fault != null }
+      }
+      // The empty cabin goes round; each thing it passes counts as it passes.
+      if (test) {
+        const s = shape(), r = s && read(s.posts, s.ring, s.line)
+        if (!s || !r) test = null
+        else {
+          test.s += seconds * RIDE.squares
+          for (; test.seen < r.marks.length && r.marks[test.seen]!.at <= test.s; test.seen++) {
+            const m = r.marks[test.seen]!
+            if (m.mark === 'finale') continue
+            const name = m.mark === 'sight' ? sightName(park, m) : m.mark === 'works' ? WORKS_CALLED[m.what] : LINE_HAND.dull
+            lineCard.pop(name, m.worth, inWindow(m))
+            host.play(m.worth >= 0 ? 'ui.pick' : 'ui.refuse', 0.8)
+          }
+          if (test.s >= r.long + 0.6) { test = null; host.play('verdict.met', 0.5) }
+        }
+      }
+      const shown = lines().filter((l) => l.id !== dragged)
+      const keys = scene.frame({ park, lines: shown, drawn, clock: lineClock(tick), test: test ? { line: test.line, s: Math.min(test.s, 1e6), way: 1 } : null, resting: new Set(lines().filter((l) => !l.open).map((l) => l.id)), half, mpp }, seconds)
+      return { still: scene.still, moving: scene.moving, keys }
+    },
+    card(topRoom) {
+      lastTop = topRoom
+      lineCard.frame(cardView(), lastTop, card !== null && test !== null)
+      drawMarks()
+    },
+    window() {
+      const box = lineCard.window(), p = scene.testAt()
+      return box && p && test ? { box, at: { x: p.x, y: p.y - 5, z: p.z, half: RIDE.half } } : null
+    },
+    dispose() {
+      lineCard.dispose()
+      scene.dispose()
+      layer.remove()
+      style.remove()
+    },
+  }
+
+  /** Where in the test cabin's window a mark is, 0 to 1 each way: the one angle the view ever has. */
+  function inWindow(m: Mark): { x: number; y: number } {
+    const p = placeOf(host.park(), m), c = scene.testAt()
+    if (!p || !c) return { x: 0.5, y: 0.45 }
+    const dx = p.x - c.x, dz = p.z - c.z, dy = p.y - (c.y - 5), k = 172 / (2 * RIDE.half)
+    return { x: 0.5 + ((dx - dz) * Math.SQRT1_2 * k) / 300, y: 0.5 + (((dx + dz) * Math.SQRT1_2 * 0.5 - dy * 0.866) * k) / 172 }
+  }
+}

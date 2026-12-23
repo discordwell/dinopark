@@ -11,6 +11,8 @@ import { leaseMonth } from '../frontback/move.ts'
 import { cheb, isPath, N } from '../frontback/park.ts'
 import { ARRIVAL_SHARE, CLOSES, GATE_TO, OPEN_TICKS, ofDay } from './clock.ts'
 import { gateOf, nextCell, reachShare, sightsOf, stepsTo, wordShare, type Sight } from './sights.ts'
+import { lineById, readLines } from '../frontback/line.ts'
+import { joinHop, joinTour, putOff } from './ride.ts'
 import { pay, penDay, tell, type GaveUp, type Party, type Run, type Thought } from './state.ts'
 
 const roll = (run: Run, label: string): number => createRng(run.seed).fork(label).next()
@@ -172,6 +174,7 @@ function nextSight(run: Run, p: Party, not = -1): Sight | null {
   let best: Sight | null = null, bestW = 0
   for (const s of sightsOf(run.park)) {
     if (s.pen === not || p.seen.includes(s.pen) || run.shut.has(s.pen)) continue
+    if (s.line && putOff(run, p, readLines(run.park).get(s.pen)!.thrill)) continue
     const d = stepsTo(run.park, s.front)[p.at]!
     if (d < 0 || p.legs < d + gate[s.front]! || !byDark(run, d + gate[s.front]!)) continue
     const w = (s.guests / (d + 4)) * (0.6 + 0.8 * roll(run, `party:${p.id}:${p.seen.length}:${s.pen}`))
@@ -183,6 +186,11 @@ function nextSight(run: Run, p: Party, not = -1): Sight | null {
 /** At a pen's platform: up to look, or into the line. */
 function reach(run: Run, p: Party, s: Sight): void {
   if (run.shut.has(s.pen) || run.escape?.case.pens.includes(s.pen)) return giveUp(run, p, 'shut')
+  if (s.line) {
+    const line = lineById(run.park, s.pen)
+    if (!line || !joinTour(run, p, line)) giveUp(run, p, 'shut')
+    return
+  }
   const looking = standing(run, s.pen, 'look')
   if (looking.length < s.room) {
     p.slot = freeSlot(looking)
@@ -212,10 +220,25 @@ function looked(run: Run, p: Party, s: Sight): void {
   p.pen = next ? next.pen : -1
 }
 
+/** Off the cabin at the end of a ride taken for the ride: what they say of it, and what next. */
+function rode(run: Run, p: Party): void {
+  const { line } = p.ride!
+  p.ride = undefined
+  p.seen.push(line)
+  p.wants--
+  if (line === p.came) answer(run, p, true)
+  const r = readLines(run.park).get(line)
+  think(run, p, r && r.fareM > r.worthM * 1.1 ? 'dear' : r?.worst?.mark === 'works' && r.view < 4 ? 'works' : 'rode')
+  p.about = line
+  const next = nextSight(run, p)
+  p.pen = next ? next.pen : -1
+}
+
 /** Sets a party walking from where it stands: along the way to its pen, or home. Gone once at the gate. */
 function setOut(run: Run, p: Party): boolean {
   const { park } = run
   const gate = gateOf(park)
+  if (p.ride?.done) rode(run, p)
   if (!isPath(park.kind[p.at]!)) {
     // The path was taken up under them: over the grass to the nearest there is.
     let to = gate, d = Infinity
@@ -225,7 +248,7 @@ function setOut(run: Run, p: Party): boolean {
     p.of = Math.max(1, d) * RUN_GUESTS.ticksACell
     return true
   }
-  const home = stepsTo(park, gate)
+  const home = stepsTo(park, gate, p.onFoot)
   let sight = p.pen < 0 ? null : sightsOf(park).find((s) => s.pen === p.pen) ?? null
   if (p.pen >= 0 && !sight) giveUp(run, p, 'shut')
   else if (sight && ofDay(run.tick) >= CLOSES) goHome(run, p)
@@ -235,7 +258,18 @@ function setOut(run: Run, p: Party): boolean {
   if (sight) {
     // A platform on the way, not seen yet: half of them stop.
     const by = sightsOf(park).find((s) => s.front === p.at && s.pen !== p.pen && !p.seen.includes(s.pen) && !run.shut.has(s.pen))
-    if (by && standing(run, by.pen, 'look').length < by.room && roll(run, `party:${p.id}:by:${by.pen}`) < RUN_GUESTS.stopsOnTheWay && p.wants > 1) {
+    const off = by?.line ? putOff(run, p, readLines(park).get(by.pen)!.thrill) : null
+    if (by && off) { if (p.about !== by.pen) { p.about = by.pen; think(run, p, off) } }
+    else if (by?.line) {
+      if (roll(run, `party:${p.id}:by:${by.pen}`) < RUN_GUESTS.stopsOnTheWay && p.wants > 1) {
+        const theirs = p.pen
+        p.pen = by.pen
+        reach(run, p, by)
+        p.wants = Math.max(p.wants, 2)
+        detours.set(p, theirs)
+        return true
+      }
+    } else if (by && standing(run, by.pen, 'look').length < by.room && roll(run, `party:${p.id}:by:${by.pen}`) < RUN_GUESTS.stopsOnTheWay && p.wants > 1) {
       // They came for another: the one here is looked at in passing, and theirs next.
       const theirs = p.pen
       p.pen = by.pen
@@ -245,10 +279,11 @@ function setOut(run: Run, p: Party): boolean {
       return true
     }
   }
-  const field = sight ? stepsTo(park, sight.front) : home
+  const field = sight ? stepsTo(park, sight.front, p.onFoot) : home
   if (!sight && p.at === gate) return false
   const to = nextCell(field, p.at, p.id)
   if (to < 0) {
+    if (joinHop(run, p, field)) return true
     if (!sight) return false
     giveUp(run, p, 'shut')
     return true
@@ -270,6 +305,22 @@ export function walkTick(run: Run): void {
   if (ofDay(run.tick) === OPEN_TICKS + (RUN_CLOCK.nightTicks >> 1)) { run.parties = []; return }
   const gone = new Set<Party>()
   for (const p of run.parties) {
+    if (p.doing === 'ride') continue
+    if (p.doing === 'wait' && p.ride) {
+      if (run.tick < p.until) continue
+      const { tour } = p.ride
+      p.ride = undefined
+      p.doing = 'walk'
+      // Tired of waiting: the rest on their own feet, or something else than a ride.
+      if (!tour) p.onFoot = true
+      else { giveUp(run, p, 'full'); const theirs = detours.get(p); if (theirs !== undefined) { detours.delete(p); p.pen = theirs } }
+    }
+    if (p.ride?.done && detours.has(p)) {
+      const theirs = detours.get(p)!
+      detours.delete(p)
+      rode(run, p)
+      if (!p.seen.includes(theirs)) p.pen = theirs
+    }
     if (p.doing === 'look') {
       if (run.tick < p.until) continue
       const s = sightsOf(run.park).find((x) => x.pen === p.pen)
@@ -303,7 +354,7 @@ export function walkTick(run: Run): void {
 export function scatter(run: Run, front: number, cells: number): void {
   const f = stepsTo(run.park, front)
   for (const p of run.parties) {
-    if (p.pen < 0 || f[p.at]! < 0 || f[p.at]! > cells) continue
+    if (p.doing === 'ride' || p.pen < 0 || f[p.at]! < 0 || f[p.at]! > cells) continue
     if (p.pen === p.came || detours.get(p) === p.came) answer(run, p, false)
     detours.delete(p)
     goHome(run, p, 'scared')
@@ -315,6 +366,9 @@ export function sendHome(run: Run): void {
   for (const p of run.parties) {
     if (p.pen < 0) continue
     detours.delete(p)
+    // Whoever hangs over it all is brought down first.
+    if (p.doing === 'ride') p.to = p.at
+    p.ride = undefined
     goHome(run, p, 'scared')
   }
 }

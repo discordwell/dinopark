@@ -293,6 +293,10 @@ export const POINTED = {
     shut: 'The pen was shut.',
     scared: 'They are running from the animal that is out.',
     home: '',
+    rode: 'They liked the ride.',
+    tame: 'They want a wilder ride than this one.',
+    wild: 'Too wild a ride for the little ones.',
+    dear: 'The ride cost more than they thought it worth.',
   } satisfies Readonly<Record<Thought, string>>,
 } as const
 

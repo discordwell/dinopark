@@ -266,7 +266,7 @@ export function readPark(park: FbPark): ParkReading {
   })
   const herd = park.herd ? readHerd(park, steps, seenSet, works) : null
   if (herd) guests += herd.guests
-  for (const l of readLines(park).values()) guests += l.guests
+  for (const l of park.lines ?? []) if (l.open) guests += readLines(park).get(l.id)!.guests
   const breaches = breachesOf(park)
   const total = Math.round(guests)
   return { pens, towers, herd, guests: total, breaches, counted: breaches.length ? 0 : total }

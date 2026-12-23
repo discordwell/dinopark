@@ -16,6 +16,7 @@ import type { FbPark, RoundRecord } from '../frontback/park.ts'
 import { STAR_ROUND, mendTurns } from '../frontback/rules.ts'
 import { DAY_TICKS, OPEN_TICKS, daysAt, ofDay } from './clock.ts'
 import { offerComes, roomMade, saleComes } from './offers.ts'
+import { linesChanged } from './ride.ts'
 import { cashOf, emptyDay, tell, type Run } from './state.ts'
 
 /** The round's ask: the guests its party counts in one day; on a day late, what will do. Null when no party asks. */
@@ -175,10 +176,11 @@ const MAKES_ROOM: ReadonlySet<Action['type']> = new Set(['land', 'sell', 'move']
 
 /** One click as the rules take it, at this tick, with the clock's money. */
 export function actNow(run: Run, action: Action): Outcome {
-  const before = run.park.sale
+  const before = run.park.sale, was = run.park
   const out = act(settled(run), action)
   if (!out.ok) return out
   setPark(run, out.park)
+  if (was.lines !== out.park.lines) linesChanged(run, was)
   if (before && !out.park.sale) {
     if (run.offer?.kind === 'sale') run.offer = null
     tell(run, { kind: 'sale', species: saleComes(run, run.move?.month ?? 0)?.species ?? null })

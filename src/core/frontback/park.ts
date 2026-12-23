@@ -192,6 +192,8 @@ export interface FbLine {
   readonly theme?: Tag
   /** $M that went into it as it stands: what a sale gives a share of. */
   readonly costM: number
+  /** Guests may ride. Until it opens nobody does, and changing it costs no more than what is new in it. */
+  readonly open?: true
   /** The most View it ever had, and the day it last showed something new (its first among them). */
   readonly best: number
   readonly news: number

@@ -204,7 +204,7 @@ try {
   } else if (runningDay) {
     // The zoo on one running clock (R245, docs/design/round-12/running-days.md), from the test page only: loaded here and nowhere else.
     const { playRunDay } = await import('./running/runDay.ts')
-    await playRunDay(stage, { seed, headless, save: plain, tellNoSave, park: params.get('park'), escape: params.get('escape') })
+    await playRunDay(stage, { seed, headless, save: plain, tellNoSave, park: params.get('park'), escape: params.get('escape'), played: params.get('played'), days: Number(params.get('days') ?? 8) })
   } else if (params.get('state') !== null || params.get('fixture') !== null) {
     // Dev and proof tools: a hand-built or saved state of the night or the morning after.
     const start = (await saved(params.get('state'))) ?? (await fixture(params.get('fixture')))

@@ -19,6 +19,8 @@ export interface LineSet {
   readonly cabins?: number
   readonly cabin?: CabinKind
   readonly theme?: Tag | null
+  /** Opened: guests may ride from now on. */
+  readonly open?: true
 }
 export type LineAction =
   /** Built (`id` null) or changed: the whole line as it is to stand. */
@@ -125,6 +127,8 @@ export function linePrice(park: FbPark, posts: readonly LinePost[], ring: boolea
   const cable = cableSquares(park, posts, ring) * LINE.priceM.cable
   const whole = cents(posts.reduce((n, p) => n + priceOf(p), 0) + cable)
   if (!was) return { priceM: whole, costM: whole }
+  // Not open yet, it is still being built: what is new at its price, what is taken away back whole.
+  if (!was.open) return { priceM: cents(whole + extraCabinsM(was) - was.costM), costM: cents(whole + extraCabinsM(was)) }
   const gone = was.posts.filter((p) => !posts.some((q) => same(p, q))), come = posts.filter((p) => !was.posts.some((q) => same(p, q)))
   let priceM = 0
   for (const what of ['mast', 'station'] as const) {
@@ -158,8 +162,9 @@ const shown = (park: FbPark, l: Drawn): string => readLine(park, l).marks.flatMa
 /** The line with its best View and its news as the park stands. */
 function weighed(park: FbPark, l: FbLine, was: FbLine | null, wasPark: FbPark): FbLine {
   const view = readLine(park, l).view
-  const news = was === null || shown(park, l) !== shown(wasPark, was) ? park.day : was.news
-  return { ...l, best: Math.max(was?.best ?? 0, view), news }
+  const news = was === null || !was.open || shown(park, l) !== shown(wasPark, was) ? park.day : was.news
+  // A board keeps what guests have seen: nothing before the first of them rides.
+  return { ...l, best: l.open ? Math.max(was?.best ?? 0, view) : 0, news }
 }
 
 const refuse = (refusal: Refusal): Outcome => ({ ok: false, refusal })
@@ -211,8 +216,10 @@ export function lineAct(park: FbPark, action: LineAction, { lay, finish }: Tools
       const was = lineById(park, action.id)
       if (!was) return refuse({ code: 'unknown', id: action.id })
       const { set } = action
-      const l = dressed(was, set)
-      if (!l) return refuse({ code: 'name' })
+      const plain = dressed(was, set)
+      if (!plain) return refuse({ code: 'name' })
+      const opens = plain.open && !was.open
+      const l = opens ? { ...plain, news: park.day, best: readLine(park, plain).view } : plain
       if (set.cabins !== undefined && (set.cabins < 1 || set.cabins > cabinsMost(was, ropeOf(park, was).long))) return refuse({ code: 'same' })
       const more = l.cabins - was.cabins
       const priceM = cents((more > 0 ? more * LINE_CABINS.priceM : more * LINE_CABINS.priceM * LINE.sellShare) + (l.cabin !== was.cabin ? l.cabins * LINE_CABINS.kindM[l.cabin] : 0))
@@ -249,6 +256,7 @@ function dressed(l: FbLine, set: LineSet): FbLine | null {
   if (set.fareM !== undefined) out.fareM = Math.max(0, Math.round(set.fareM / LINE_DRAW.fareStepM)) * LINE_DRAW.fareStepM
   if (set.cabins !== undefined) out.cabins = set.cabins
   if (set.cabin !== undefined) out.cabin = set.cabin
+  if (set.open) out.open = true
   if (set.theme === null) delete (out as { theme?: Tag }).theme
   else if (set.theme !== undefined) out.theme = set.theme
   return out

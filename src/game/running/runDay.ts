@@ -19,6 +19,7 @@ import type { Stage } from '../../gfx/stage.ts'
 import { firstBuilderScreen, firstScreen } from '../app/continue.ts'
 import type { CaseKind } from '../../core/control/state.ts'
 import { createApp, type App } from '../app/hooks.ts'
+import type { Builder } from '../../core/running/play.ts'
 import { ORDER } from '../../core/control/cases.ts'
 import { startRunGame, type RunGame, type RunHooks } from './runGame.ts'
 
@@ -34,6 +35,9 @@ export interface RunDayStart {
   readonly park: string | null
   /** `&escape=<kind>`: escapes of that kind alone, one after another (the test page). */
   readonly escape?: string | null
+  /** `&played=<builder>&days=<n>`: the zoo as a scripted builder has it on the morning after so many days, to go on from (the test page). */
+  readonly played?: string | null
+  readonly days?: number
 }
 
 declare global {
@@ -64,6 +68,12 @@ function savedLog(): { readonly log: RunLog; readonly savedAt: number } | 'other
 }
 
 export async function playRunDay(stage: Stage, start: RunDayStart): Promise<void> {
+  if (start.played) {
+    const { playRunning } = await import('../../core/running/play.ts')
+    const { run, entries } = playRunning(start.seed, start.played as Builder, { days: start.days ?? 8, leaves: true })
+    window.__run = startRunGame(stage, { start: { seed: start.seed, endsAt: 3 }, log: { seed: start.seed, endsAt: 3, entries, tick: run.tick }, headless: start.headless }).hooks
+    return
+  }
   const named = start.park !== null && isReferencePark(start.park) ? referencePark(start.park) : null
   // The zoo's rounds end where the closure begins; a test park plays the six rounds on to their cut.
   const rules: RunStart = named ? { seed: named.seed, endsAt: null, park: named.park } : { seed: start.seed, endsAt: 3 }

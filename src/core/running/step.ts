@@ -10,6 +10,7 @@ import { FB_RULES_STAMP, stampOf } from '../frontback/stamp.ts'
 import { DAY_TICKS } from './clock.ts'
 import { arrivals, drawTick, walkTick } from './guests.ts'
 import { keepersTick } from './keepers.ts'
+import { rideTick } from './ride.ts'
 import { breakOut, endEscape } from './escapes.ts'
 import { answerOffer, sayGoodbye } from './offers.ts'
 import { actNow, checkMet, datesTick, moveAway, morningNow, payLobby } from './rounds.ts'
@@ -46,6 +47,7 @@ export function tickRun(run: Run): void {
   for (const [pen, until] of run.shut) if (run.tick >= until) run.shut.delete(pen)
   drawTick(run)
   arrivals(run)
+  rideTick(run)
   walkTick(run)
   keepersTick(run)
   checkMet(run)

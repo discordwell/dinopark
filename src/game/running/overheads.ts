@@ -44,6 +44,10 @@ const PICTURE: Readonly<Record<Exclude<SaysIcon, null>, string>> = {
   same: '<rect width="30" height="30" rx="6" fill="#8a7bb0"/><path d="M5 9h12v12H5z" fill="none" stroke="#fff5d5" stroke-width="2.600"/><path d="M12 13h13v12H12z" fill="#fff5d5" stroke="#123849" stroke-width="2"/>',
   heart: '<rect width="30" height="30" rx="6" fill="#2f9e6b"/><path d="M15 25C4 17 5 8 10.500 8c3 0 4.500 3 4.500 3s1.500-3 4.500-3C25 8 26 17 15 25z" fill="#fff5d5" stroke="#123849" stroke-width="2"/>',
   out: '<rect width="30" height="30" rx="6" fill="#ed4034"/><path d="M15 5v13" stroke="#fff5d5" stroke-width="5" stroke-linecap="round"/><circle cx="15" cy="24.500" r="2.800" fill="#fff5d5"/>',
+  ride: '<rect width="30" height="30" rx="6" fill="#2f9e6b"/><path d="M3 7L27 4" stroke="#123849" stroke-width="2"/><path d="M15 6v5" stroke="#123849" stroke-width="2.200"/><rect x="6.500" y="10.500" width="17" height="14" rx="4" fill="#fff5d5" stroke="#123849" stroke-width="2"/><path d="M7 17h16" stroke="#123849" stroke-width="2"/>',
+  tame: '<rect width="30" height="30" rx="6" fill="#8a7bb0"/><path d="M3 9L27 7" stroke="#123849" stroke-width="2"/><rect x="8" y="11" width="14" height="11" rx="3" fill="#fff5d5" stroke="#123849" stroke-width="2"/><path d="M17 25h6l-6 0M22 15h5l-5 5h5" stroke="#fff5d5" stroke-width="2.200" fill="none"/>',
+  wild: '<rect width="30" height="30" rx="6" fill="#e0803a"/><path d="M4 22L12 8L18 18L26 5" stroke="#123849" stroke-width="3" fill="none" stroke-linejoin="round"/><circle cx="21" cy="22" r="5" fill="#fff5d5" stroke="#123849" stroke-width="2"/><path d="M19 24q2-2 4 0" stroke="#123849" stroke-width="1.600" fill="none"/>',
+  dear: '<rect width="30" height="30" rx="6" fill="#e0803a"/><circle cx="15" cy="15" r="9.500" fill="#ffca28" stroke="#123849" stroke-width="2.200"/><path d="M18 11.500c-1-1.500-6-1.700-6 1 0 3 6.200 1.700 6.200 4.800 0 2.900-5.400 2.600-6.500.900M15 8.500v13" fill="none" stroke="#123849" stroke-width="2"/>',
   walk: '<rect width="30" height="30" rx="6" fill="#fff8e0" stroke="#123849" stroke-width="2"/><circle cx="16" cy="7" r="3" fill="#123849"/><path d="M15 11l-2 7l4 3l1 5M13 18l-4 7M15 12l5 4M14 12l-5 4" stroke="#123849" stroke-width="2.400" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
 }
 export const picture = (icon: SaysIcon): string => (icon === null ? '' : `<svg viewBox="0 0 30 30" aria-hidden="true">${PICTURE[icon]}</svg>`)
@@ -51,7 +55,7 @@ export const picture = (icon: SaysIcon): string => (icon === null ? '' : `<svg v
 const COIN = '<svg viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="12" fill="#ffca28" stroke="#123849" stroke-width="2.400"/><path d="M18.500 10.500c-1-1.600-7-2-7 1.200 0 3.600 7.400 2 7.400 5.800 0 3.400-6.600 3-7.800 1M15 7v16" fill="none" stroke="#123849" stroke-width="2.200" stroke-linecap="round"/></svg>'
 const FLASH = '<svg viewBox="-13 -13 26 26" aria-hidden="true"><path d="M0-12L2.500-2.500L12 0L2.500 2.500L0 12L-2.500 2.500L-12 0L-2.500-2.500Z" fill="#fff" stroke="#ffe9a8" stroke-width="1.500"/></svg>'
 
-const THOUGHT_ICON: Readonly<Partial<Record<Thought, Exclude<SaysIcon, null>>>> = { lovely: 'heart', hungry: 'bowl', works: 'eye', same: 'same', far: 'far', full: 'full', shut: 'shut', scared: 'out' }
+const THOUGHT_ICON: Readonly<Partial<Record<Thought, Exclude<SaysIcon, null>>>> = { lovely: 'heart', hungry: 'bowl', works: 'eye', same: 'same', far: 'far', full: 'full', shut: 'shut', scared: 'out', rode: 'ride', tame: 'tame', wild: 'wild', dear: 'dear' }
 const bubble = (t: Thought): string => {
   const icon = THOUGHT_ICON[t]
   return icon ? `<svg viewBox="-3 -3 36 42" aria-hidden="true"><path d="M11 30l4 8l4-8z" fill="#123849"/><rect x="-2.500" y="-2.500" width="35" height="35" rx="8" fill="#123849"/>${PICTURE[icon]}</svg>` : ''
