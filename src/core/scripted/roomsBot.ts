@@ -80,6 +80,8 @@ function clearFor(level: BreachLevel, b: BreachState, h: ZoneHatch, metres: numb
 /** Seconds from a gate's outside to under the lid, and a little over: the gate, the walk in, the wheel, the lid. */
 const IN_SECONDS = 9
 const WALKER_METRES = 21
+/** How long it lets a stall be whose pair it found up. */
+const STALL_UP_SECONDS = 240
 
 /** The hatch of a zone a player that goes in by `way` chooses from where it stands: one that way is, else the one that costs it least. */
 function choose(level: BreachLevel, b: BreachState, zone: number, way: WayIn, shunned: RoomsMind['shunned']): number {
@@ -245,7 +247,17 @@ export function roomsStep(level: BreachLevel, b: BreachState, given: RoomsMind |
     const standing = keepersOf(level, b, h).filter((a) => a.mode !== 'stunned' && a.mode !== 'rest').sort((p, q) => distance(p.at, b.player.at) - distance(q.at, b.player.at))[0]
     if (standing !== undefined && b.rounds > 0) return distance(standing.at, b.player.at) < (standing.pack === null ? 32 : 24) ? { mind, input: null, goal, shoots: standing } : { mind, input: { ...IDLE_INPUT, yawDelta: turn(b.player.yaw, yawTo(b.player.at, standing.at)) } }
   }
-  if ((h.hold === 'held' || isUp(rooms, { zone: aim, hatch: mind.hatch })) && !clearFor(level, b, h, WALKER_METRES, IN_SECONDS)) return { mind, input: { ...IDLE_INPUT, crouch: true, yawDelta: turn(b.player.yaw, yawTo(b.player.at, h.at)) } }
+  const about = (h.hold === 'held' || isUp(rooms, { zone: aim, hatch: mind.hatch })) && !clearFor(level, b, h, WALKER_METRES, IN_SECONDS)
+  if (about && h.stall !== undefined && level.rooms![aim]!.hatches.length > 1) {
+    // No place in a stall is that far from its hatch, so its pair up and about never leaves it clear: another of the zone's ways in
+    // (the cliffs, seed 6: half an hour crouched at a stall's gate).
+    const shunned = [...mind.shunned.filter((s) => s.until > (b.tick as number)), { hatch: mind.hatch, until: (b.tick as number) + STALL_UP_SECONDS * TICK_HZ }]
+    const hatch = choose(level, b, aim, way, shunned)
+    const next = level.rooms![aim]!.hatches[hatch]!
+    const at = next.fence === 'broken' ? next.at : next.gate.outside
+    return { mind: { zone: aim, hatch, shunned }, input: null, goal: { at, cell: cellOfWorld(at, level.cellWorldMetres)! } }
+  }
+  if (about) return { mind, input: { ...IDLE_INPUT, crouch: true, yawDelta: turn(b.player.yaw, yawTo(b.player.at, h.at)) } }
   if (gateAt(level, b.player) !== null) return { mind, input: press(b, g.at) }
   return { mind, input: toward(b, g.at) }
 }
