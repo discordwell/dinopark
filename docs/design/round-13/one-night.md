@@ -119,7 +119,19 @@ the island's landing area, four islands: out in 14 to 21 minutes, the sneaker in
 `node tools/look/night-cost.ts`: the game's own night and the one night open side by side and drawn in turns at eight places on the walks of each park, 1280 by 800, the
 middle time of each, on a rented machine that draws without a graphics card. Read the ratios.
 
-COST
+| The mean of eight places | The game's night | The one night | |
+|---|---|---|---|
+| Compact | 164 ms | 142 ms | 0.87 |
+| Sprawling | 135 | 134 | 0.99 |
+| Exposed | 130 | 146 | 1.13 |
+| All: triangles | 25,800 | 32,800 | 1.27 |
+| All: draw calls | 53 | 44 | 0.83 |
+
+Place by place it goes from two thirds of the older night's time to twice it, the twice at one place of exposed. With one part of the picture left out at a time, of the one night's 141 ms:
+
+| Its ground | What stands on it | Hands and gun | Animals and men | Sky, rain, and the look laid over all |
+|---|---|---|---|---|
+| 63 ms | 18 | 14 | 5 | 49 (with everything else gone) |
 
 The ground is the dearest thing in the picture, near half of the frame: what it covers of the screen, not its triangles. No graphics card has been measured.
 
@@ -139,7 +151,8 @@ worker: the picture goes to snow and bars for as long as it takes (5 s on a rent
 | B in the builder on the test page | opens, laid in the worker, from the control room |
 | The islands thin, rich and fenced at their cut | played by scripts to the end |
 | The areas of the island | the landing: played by scripts to the end; the stables: opens, not played |
-| The running zoo's cut, and the island's | ask `cutNight.ts`, and so play the old night until its line is `true`; not opened with it on |
+| The island's cut with the line `true` | the whole of it on the page: the night laid, played by a script, its card, and the morning after on the same island (`tools/areas/after.ts`) |
+| The running zoo's cut with the line `true` | opens, laid in the worker, with its ground, rooms and hands; not played on from there |
 | A saved one night | kept as the level it was laid on, 0.3 MB for 3.4, and laid again (`src/core/save.ts`, tested) |
 
 ## Known, and left
