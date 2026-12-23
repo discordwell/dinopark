@@ -3,7 +3,7 @@
  * button that sends the guests out; at the top what is out, and what it has cost so far. All of it answers on the press.
  */
 import { ARMS_DOES, ARMS_WORD, CREW_WORD, EVACUATE, GUARDS, LAB_CREW } from '../../core/view/controlWords.ts'
-import { HELI, ticks } from '../../core/data/control.ts'
+import { CONTROL_TICKS, HELI, ticks } from '../../core/data/control.ts'
 import { billNow, type EscapeResult } from '../../core/control/result.ts'
 import { armed, loose, type Beast, type Escape, type Fate, type Unit } from '../../core/control/state.ts'
 import { clipSeconds, framesOf, type FigureName, type Figures } from './figures.ts'
@@ -28,6 +28,7 @@ export const CSS = `
 .ctl-card i s{width:calc(8px*var(--u));height:calc(8px*var(--u));background:${LOOK.crew};border-radius:50%}
 .ctl-card i s.d{background:none;box-shadow:inset 0 0 0 1.5px ${LOOK.out}}
 .ctl-card i u{display:block;width:calc(74px*var(--u));height:calc(5px*var(--u));background:#3a2a08}
+.ctl-card i b{margin:calc(-5px*var(--u)) 0 0 calc(4px*var(--u));font-variant-numeric:tabular-nums;text-transform:none}
 .ctl-card i u em{display:block;height:100%;background:${LOOK.crew}}
 .ctl-card q{quotes:none;display:inline-block;min-width:calc(17px*var(--u));padding:calc(2px*var(--u)) 0;margin-left:calc(2px*var(--u));text-align:center;letter-spacing:0;color:#140c00;background:${LOOK.crew}}
 .ctl-card.on q{color:${LOOK.crew};background:#140c00}
@@ -69,6 +70,8 @@ export const CSS = `
 `
 
 const svg = (body: string, box = '0 0 24 24'): string => `<svg viewBox="${box}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`
+/** Out by the gate, for good: on the camera's picture, on the bill, and over the gate itself while one makes for it. */
+export const GONE_PATH = 'M3 12h15M13 6l6 6-6 6M22 4v16'
 export const ICON = {
   /** Someone lying down. */
   hurt: svg('<circle cx="4.5" cy="15" r="2.5" fill="currentColor" stroke="none"/><path d="M8.5 16.5h12M10 12.5l5 4"/><path d="M18 3v7M14.5 6.5h7" stroke-width="2.6"/>'),
@@ -81,7 +84,7 @@ export const ICON = {
   /** On its way in. */
   led: svg('<path d="M1 12h9M7 8l4 4-4 4M15 20V6M21 20V6M13 10h10M13 15h10"/>'),
   dead: svg('<path d="M5 5l14 14M19 5L5 19"/>'),
-  gone: svg('<path d="M3 12h15M13 6l6 6-6 6M22 4v16"/>'),
+  gone: svg(`<path d="${GONE_PATH}"/>`),
   dart: svg('<path d="M2 8h9M24 8h-13" /><rect x="22" y="5" width="16" height="6" fill="currentColor"/><path d="M38 8h8M46 4v8l6-4z" fill="currentColor"/>', '0 0 54 16'),
   round: svg('<path d="M10 4h22c8 0 12 2 14 4-2 2-6 4-14 4H10z" fill="currentColor"/><path d="M5 4v8" stroke-width="3"/>', '0 0 54 16'),
 } as const
@@ -172,7 +175,7 @@ export function createBar(e: Escape, figures: Figures, numbers: ReadonlyMap<numb
       s.units.forEach((u, i) => {
         const off = u.grounded || !armed(u)
         // One on the road from another area fills as it comes near.
-        const under = u.comesAt > 0 ? `<u><em style="width:${Math.round((25 * s.tick) / u.comesAt) * 4}%"></em></u>` : u.kind === 'helicopter' ? `<u><em style="width:${Math.round((100 * (u.mode === 'fill' ? 1 - (u.until - s.tick) / ticks(HELI.fills) : u.fuel / ticks(HELI.fuel))) / 4) * 4}%"></em></u>` : Array.from({ length: u.men }, (_, k) => `<s${k < u.down ? ' class="d"' : ''}></s>`).join('')
+        const under = u.comesAt > 0 ? `<u><em style="width:${Math.round((25 * s.tick) / u.comesAt) * 4}%"></em></u><b>${Math.ceil((u.comesAt - s.tick) / CONTROL_TICKS)} s</b>` : u.kind === 'helicopter' ? `<u><em style="width:${Math.round((100 * (u.mode === 'fill' ? 1 - (u.until - s.tick) / ticks(HELI.fills) : u.fuel / ticks(HELI.fuel))) / 4) * 4}%"></em></u>` : Array.from({ length: u.men }, (_, k) => `<s${k < u.down ? ' class="d"' : ''}></s>`).join('')
         const key = `${off}|${chosen === u.id}|${under}`
         if (was[i] === key) return
         was[i] = key

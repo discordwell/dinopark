@@ -12,6 +12,7 @@ import { clipSeconds, framesOf } from './figures.ts'
 import { LOOK, type Tint } from './look.ts'
 import { onScreen, type Lens } from '../../core/view/controlFrame.ts'
 import type { Standing } from './map.ts'
+import { GONE_PATH } from './bar.ts'
 
 type Ctx = CanvasRenderingContext2D
 const rgba = (hex: string, a: number): string => `rgba(${parseInt(hex.slice(1, 3), 16)},${parseInt(hex.slice(3, 5), 16)},${parseInt(hex.slice(5, 7), 16)},${a})`
@@ -58,6 +59,9 @@ export function createPicture(numbers: ReadonlyMap<number, string>, lens: () => 
   const was = new Map<string, Spot>()
   const lerp = (key: string, at: Spot, k: number): Spot => { const a = was.get(key); return a && far(a, at) < 12 ? { x: a.x + (at.x - a.x) * k, y: a.y + (at.y - a.y) * k } : at }
   const strideOf = new Map<string, number>()
+  /** The way each that runs has to the gate, worked out again now and then. */
+  const running = new Map<number, { tick: number; way: readonly Spot[] }>()
+  const GONE = new Path2D(GONE_PATH)
   let screamed = -1
 
   /** Worked out once for a square the hand is over, not once a frame. */
@@ -153,6 +157,39 @@ export function createPicture(numbers: ReadonlyMap<number, string>, lens: () => 
           c.lineWidth = 2 * ui
           c.stroke()
         }
+      }
+
+      // ---- where one that runs is making for: the gate the guests came in by, and out of it is gone for good. The sign is the one its camera's picture ends with.
+      const off = e.beasts.filter((b) => loose(b) && b.wild.nature === 'runner'), exit = e.doors[0]!
+      for (const b of off) {
+        const from = b.seen ? lerp('b' + b.id, b.at, k) : b.shown
+        let run = running.get(b.id)
+        if (!run || e.tick - run.tick >= 8) running.set(b.id, (run = { tick: e.tick, way: wayTo(e.ground, 'small', from, exit) }))
+        line(c, v, [from, ...run.way])
+        c.strokeStyle = rgba(LOOK.out, 0.42)
+        c.lineWidth = 1.8 * ui
+        c.setLineDash([3 * ui, 9 * ui])
+        c.lineDashOffset = -now * 30
+        c.stroke()
+        c.setLineDash([])
+      }
+      if (off.length) {
+        const near = Math.max(0, 1 - Math.min(...off.map((b) => far(b.shown, exit))) / 220), p = onScreen(v, exit), s = (15 + 5 * near + near * 2.5 * Math.sin(now * 9)) * ui
+        tags.push(() => {
+          c.save()
+          c.translate(p.x, p.y - 30 * ui)
+          c.fillStyle = rgba(LOOK.glass, 0.85)
+          c.fillRect(-s * 1.2, -s * 1.05, s * 2.4, s * 2.1)
+          c.strokeStyle = rgba(LOOK.out, 0.75 + 0.25 * near)
+          c.lineWidth = 1.5 * ui
+          c.strokeRect(-s * 1.2, -s * 1.05, s * 2.4, s * 2.1)
+          c.scale(s / 12, s / 12)
+          c.translate(-12.5, -12)
+          c.lineWidth = 2.4
+          c.lineCap = c.lineJoin = 'round'
+          c.stroke(GONE)
+          c.restore()
+        })
       }
 
       // ---- where people are sent.
