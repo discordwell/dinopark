@@ -401,6 +401,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     },
     nameSign(pen) {
       if (!building() || held) return
+      // One card at a time: a ride's stood on beside it, and over its cross in a small window.
+      rides.close()
       inspecting = pen
       naming = pen
       asked = null
@@ -554,6 +556,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     const p = penById(run.park, pen)
     if (!p || !building()) return
     held = null
+    rides.close()
     inspecting = pen
     asked = null
     look(pen)
@@ -567,7 +570,9 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       if (!p) return
       const side = sideOf(p)
       screen.look((xOf(p.corner) + side / 2) * M, (yOf(p.corner) + side / 2) * M)
-      if (building() && !held) inspecting = pen
+      if (!building() || held) return
+      rides.close()
+      inspecting = pen
     },
     threat() {
       const t = threatView(run, quiet)
