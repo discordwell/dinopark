@@ -707,6 +707,13 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       return done({ act, tried: t, stretch, lines, bad: hover !== null && !stretch, held: { entities: [], pieces: [], trail: { line: whole, home } } })
     }
     if (tool.kind === 'mast') return done(mastInHand(r.isle, area, hover, washes))
+    // One of ours in its crate held over a range: let loose there, and the herd takes after it.
+    const pasture = tool.kind === 'crate' && hover !== null ? area.ranges.find((q) => groundOf(area, q.id)!.cells.includes(hover)) : undefined
+    if (tool.kind === 'crate' && pasture) {
+      const act: AreaAct = { do: 'found', area: active, range: pasture.id, crate: tool.key }, t = tryAct(r.isle, act), c = r.isle.crates.find((q) => q.key === (tool as { key: number }).key)
+      washes.push({ cells: groundOf(area, pasture.id)!.cells, colour: t.ok ? '#ffd23f' : '#ed4034', opacity: 0.34, size: 1 })
+      return done({ act: t.ok ? act : null, tried: t, bad: !t.ok, lines: t.ok ? [`<span class="good">${SAY.founds(c!.name, (pasture.founders?.length ?? 0) > 0)}</span>`, ...worth(t)] : [`<span class="bad">${t.refusal.code === 'unknown' ? SAY.noHerd : REFUSED(t.refusal)}</span>`] })
+    }
     const p = partOf(tool)
     if (!p) return done({})
     // What lies under the cliffs' net is dark, whatever is in the hand.

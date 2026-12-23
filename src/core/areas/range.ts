@@ -6,6 +6,7 @@
  */
 import { HEART, RANGE, areaSpec, type HeartId } from '../data/areas.ts'
 import { OPEN_GROUND } from '../data/frontBack.ts'
+import { TRAITS, copiesOf, shown, type Copy, type Genes, type Trait } from '../data/genes.ts'
 import { HUNTER, PREY, type HunterKind, type PreyKind } from '../data/island.ts'
 import { H, KIND, N, W, cellOf, ringOf, sideOf, xOf, yOf, type FbGround } from '../frontback/park.ts'
 import { shadeOf } from './net.ts'
@@ -156,3 +157,11 @@ export const rangeName = (area: Area, range: Pick<Range, 'id' | 'hunted'>): stri
 /** The fence every range stands behind, as the night reads it. */
 export const RANGE_FENCE = OPEN_GROUND.fence
 export const ALL_CELLS = N
+
+/** What a herd wears of its founders (R290): one founder's own look; of two, one copy of what each shows, and the coat's body from the first and its back from the other. */
+export function herdLook(founders: readonly Genes[] | undefined): Genes | undefined {
+  const [a, b] = founders ?? []
+  if (!a || !b) return a
+  const first = (g: Genes, t: Trait): Copy | null => shown(g, t)[0]?.copy ?? null
+  return Object.fromEntries(TRAITS.flatMap((t) => { const p = t === 'coat' ? [copiesOf(a, t)[0], copiesOf(b, t)[1] ?? copiesOf(b, t)[0]] : [first(a, t), first(b, t)]; return p[0] === null && p[1] === null ? [] : [[t, p]] })) as Genes
+}

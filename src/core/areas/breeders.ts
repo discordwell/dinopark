@@ -49,6 +49,35 @@ function builds(isle: Isle, rng: Rng, tries: number): AreaAct | null {
   return top?.act ?? null
 }
 
+/** The best place for an animal, from a crate or bought, that has it fed and in sight of its own kind. */
+function beside(isle: Isle, rng: Rng, tries: number, areas: readonly Area[], make: (area: Area, corner: number, turn: (typeof TURNS)[number]) => AreaAct, alone: boolean): AreaAct | null {
+  let top: { act: AreaAct; worth: number } | null = null
+  for (const a of areas) for (let i = 0; i < tries * 2; i++) {
+    const act = make(a, cellOf(rng.int(28), rng.int(18)), TURNS[rng.int(4)]!), t = tryAct(isle, act)
+    if (!t.ok) continue
+    const after = t.isle.areas.find((x) => x.id === a.id)!, mine = after.site.pens.at(-1)!, read = t.after.areas.find((x) => x.area.id === a.id)!
+    const mates = after.site.pens.filter((p) => p.id !== mine.id && p.species === mine.species && mayPair(after, p, mine)).length
+    if (!read.site.pens.find((p) => p.pen.id === mine.id)!.kept || (!alone && !mates)) continue
+    const worth = mates * 3 + t.wanted * 0.3 - t.priceM * 0.4
+    if (!top || worth > top.worth) top = { act, worth }
+  }
+  return top?.act ?? null
+}
+/** Before there is a nursery: two of a kind stood in sight of each other, those he brought before one he buys. */
+function starts(isle: Isle, rng: Rng, tries: number): AreaAct | null {
+  if (nurseryAreas(isle).length) return null
+  const nest = builds(isle, rng, tries)
+  if (nest || isle.areas.some((a) => a.site.pens.some((p, i) => a.site.pens.slice(i + 1).some((q) => q.species === p.species && mayPair(a, p, q))))) return nest
+  const out = (key: number) => (a: Area, corner: number, turn: (typeof TURNS)[number]): AreaAct => ({ do: 'uncrate', area: a.id, crate: key, corner, turn })
+  const stands = new Set(isle.areas.flatMap((a) => a.site.pens.map((p) => p.species)))
+  const mate = isle.crates.find((c) => stands.has(c.species))
+  if (mate) { const act = beside(isle, rng, tries, isle.areas.filter((a) => a.site.pens.some((p) => p.species === mate.species)), out(mate.key), false); if (act) return act }
+  const two = isle.crates.find((c, i) => isle.crates.slice(i + 1).some((d) => d.species === c.species))
+  if (two && !mate) return beside(isle, rng, tries, isle.areas, out(two.key), true)
+  const lone = [...stands].sort((x, y) => FB_SPECIES[x].priceM - FB_SPECIES[y].priceM)[0]
+  return lone && isle.cashM > FB_SPECIES[lone].priceM * 1.4 + NURSERY.priceM + 8 ? beside(isle, rng, tries, isle.areas.filter((a) => a.site.pens.some((p) => p.species === lone)), (a, corner, turn) => ({ do: 'site', area: a.id, action: { type: 'pen', species: lone, corner, turn, fence: 'wire' } }), false) : null
+}
+
 /** A grown one: into a pen in sight of a mate where it brings the wanted one nearer, to whoever asks for one like it, or sold. */
 function grown(isle: Isle, how: Breeds, rng: Rng, tries: number): AreaAct | null {
   const { want } = isle.bred
@@ -66,16 +95,8 @@ function grown(isle: Isle, how: Breeds, rng: Rng, tries: number): AreaAct | null
   // One bred here in its crate stands beside its kind.
   const crate = isle.crates.find((c) => c.raised)
   if (!crate) return null
-  let top: { act: AreaAct; worth: number } | null = null
-  for (const a of nurseryAreas(isle)) for (let i = 0; i < tries * 2; i++) {
-    const act: AreaAct = { do: 'uncrate', area: a.id, crate: crate.key, corner: cellOf(rng.int(28), rng.int(18)), turn: TURNS[rng.int(4)]! }, t = tryAct(isle, act)
-    if (!t.ok) continue
-    const after = t.isle.areas.find((x) => x.id === a.id)!, mine = after.site.pens.at(-1)!
-    const mates = after.site.pens.filter((p) => p.id !== mine.id && p.species === mine.species && mayPair(after, p, mine)).length, fed = t.after.areas.find((x) => x.area.id === a.id)!.site.pens.find((p) => p.pen.id === mine.id)!.kept
-    const worth = mates * 3 + (fed ? 4 : 0) + t.wanted * 0.3 - t.priceM * 0.4
-    if (!top || worth > top.worth) top = { act, worth }
-  }
-  return top?.act ?? null
+  const make = (a: Area, corner: number, turn: (typeof TURNS)[number]): AreaAct => ({ do: 'uncrate', area: a.id, crate: crate.key, corner, turn })
+  return beside(isle, rng, tries, nurseryAreas(isle), make, false) ?? beside(isle, rng, tries, isle.areas, make, true)
 }
 
 /** The two that carry him nearest put together, and one too many of the kind sent off or sold. */
@@ -135,8 +156,8 @@ function helps(isle: Isle, rng: Rng, tries: number): AreaAct | null {
 /** The next click of one who breeds, before he sees to anything else; null: nothing to do with it now. */
 export function breederClick(isle: Isle, how: Breeds, rng: Rng, tries: number): AreaAct | null {
   if (how === 'none') return null
-  const nest = builds(isle, rng, tries)
-  if (nest) return nest
+  const first = starts(isle, rng, tries)
+  if (first) return first
   for (const a of nurseryAreas(isle)) for (const c of a.brood!.clutches) if (!c.settled && c.days > 0) {
     const left = c.eggs.map((_, i) => i).filter((i) => !c.kept.includes(i))
     // One toward a goal writes in the egg before he keeps it.

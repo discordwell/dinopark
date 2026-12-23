@@ -39,6 +39,8 @@ export type AreaAct =
   | { readonly do: 'clear'; readonly area: HeartId; readonly range: number; readonly what: 'prey' | 'pack' }
   /** A lot of animals let loose on a range. */
   | { readonly do: 'lot'; readonly area: HeartId; readonly range: number; readonly kind: PreyKind | HunterKind }
+  /** One of the island's own out of its crate and loose on a range: its herd's kind or the first there, and the herd takes after it. */
+  | { readonly do: 'found'; readonly area: HeartId; readonly range: number; readonly crate: number }
   | { readonly do: 'keep'; readonly area: HeartId; readonly range: number; readonly n: number | null }
   | { readonly do: 'hunt'; readonly area: HeartId; readonly range: number; readonly on: boolean }
   /** The riding loop, whole, from gate to gate; null takes it up. */
@@ -368,10 +370,19 @@ export function areaAct(isle: Isle, a: AreaAct): AreaOutcome {
       const next: Range = isHunterKind(a.kind) ? { ...r, pack: { kind: a.kind, n } } : { ...r, prey: { kind: a.kind, n } }
       return done(withRange(area, next), lotPriceM(a.kind))
     }
+    case 'found': {
+      const r = area.ranges.find((x) => x.id === a.range), c = isle.crates.find((x) => x.key === a.crate)
+      if (!r) return no({ code: 'unknown', id: a.range })
+      if (!c || !(c.species in PREY)) return no({ code: 'unknown', id: a.crate })
+      const kind = c.species as PreyKind
+      if (r.prey && r.prey.kind !== kind) return no({ code: 'other', kind: r.prey.kind })
+      const next: Range = { ...r, prey: { kind, n: (r.prey?.n ?? 0) + 1 }, founders: [...(r.prey ? r.founders ?? [] : []), c.genes ?? {}].slice(-2) }
+      return pay({ ...withArea(isle, withRange(area, next)), crates: isle.crates.filter((x) => x !== c) }, 0)
+    }
     case 'clear': {
       const r = area.ranges.find((x) => x.id === a.range), lives = r?.[a.what]
       if (!r || !lives) return no({ code: 'unknown', id: a.range })
-      return done(withRange(area, { ...r, [a.what]: null }), -(lives.n * (isHunterKind(lives.kind) ? HUNTER[lives.kind] : PREY[lives.kind]).eggM) / 2)
+      return done(withRange(area, { ...(a.what === 'prey' ? leaderless(r) : r), [a.what]: null }), -(lives.n * (isHunterKind(lives.kind) ? HUNTER[lives.kind] : PREY[lives.kind]).eggM) / 2)
     }
     case 'keep': {
       const r = area.ranges.find((x) => x.id === a.range)
@@ -421,6 +432,8 @@ function send(isle: Isle, a: Extract<AreaAct, { do: 'send' }>, pay: Pay): AreaOu
 /** What sending an animal brings, $M: what a buyer gives for one of its kind, and what the order pays for its being the one. */
 export const sentM = (o: Order, who: Pick<Owned, 'species' | 'genes'>, share: number): number => youngPriceM(NO_BROOD, who.species, who.genes) + orderPaysM(o, share)
 
+/** A range whose herd is gone has nobody left to take after. */
+const leaderless = ({ founders: _gone, ...r }: Range): Range => r
 const withRange = (area: Area, r: Range): Area => ({ ...area, ranges: area.ranges.map((x) => (x.id === r.id ? r : x)) })
 
 interface Stood { readonly id: number; readonly site: Area['site']; readonly priceM: number; readonly laid: Laid }
