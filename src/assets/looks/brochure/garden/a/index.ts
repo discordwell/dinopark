@@ -48,8 +48,10 @@ export const garden: GardenHand = {
     const roll = random(7), plain = col === '#fff5d5'
     for (const { alongX, from, to } of arms(joins, 1.2)) {
       bar(m, alongX, from, to, [[1.05, 0], [1.2, 0.5], [1.2, 2.25], [0.82, 2.8]], [LEAF[0], LEAF[1], LEAF[2], LEAF[3]])
-      // Tufts on the faces and the top, so that it is leaves and not a wall.
-      for (let k = 0; k < (to - from) * 4; k++) {
+      // A few large accents keep a long row leafy without turning into noise.
+      // The base profile does most of the work, while these fixed-count marks
+      // keep even a cross under the small-piece triangle budget.
+      for (let k = 0; k < 8; k++) {
         const at = from + 0.2 + roll() * (to - from - 0.4), s = roll() < 0.5 ? -1 : 1, y = 0.5 + roll() * 1.6, d = 0.26 + roll() * 0.18
         const p = (u: number, v: number, out: number): V => (alongX ? [at + u, y + v, s * (1.2 + out)] : [s * (1.2 + out), y + v, at + u])
         const c = roll() < 0.5 ? LEAF[2] : roll() < 0.5 ? LEAF[0] : LEAF[3]
@@ -57,8 +59,7 @@ export const garden: GardenHand = {
         else m.tri(c, p(d, -d * 0.6, 0.02), p(-d, -d * 0.6, 0.02), p(0, d, 0.12))
         const tx = from + 0.3 + roll() * (to - from - 0.6), tz = (roll() - 0.5) * 1.3
         const [x, z] = alongX ? [tx, tz] : [tz, tx]
-        if (k % 3 === 0) m.lathe(roll() < 0.5 ? '#7cc142' : '#b3dc4e', [[2.76, 0.42, 0.42, x, z], [2.98, 0.2, 0.2, x, z]], 5)
-        else if (!plain || k % 3 === 1) flower(m, x, 2.86, z, 0.23, plain ? '#fff5d5' : col)
+        if (!plain || k % 2 === 0) flower(m, x, 2.86, z, 0.23, plain ? '#fff5d5' : col)
       }
     }
     m.shadowShape((c) => { for (const { alongX, from, to } of arms(joins, 1.2)) c.box(dark, alongX ? (from + to) / 2 : 0, 1.4, alongX ? 0 : (from + to) / 2, alongX ? to - from : 2.4, 2.8, alongX ? 2.4 : to - from) })
@@ -114,10 +115,12 @@ export const garden: GardenHand = {
     const roll = random(11)
     m.box(sea, 0, 0.12, 0, 5.8, 0.24, 5.8)
     m.box(LEAF[1], 0, 0.28, 0, 5.4, 0.2, 5.4)
-    for (let j = 0; j < 7; j++) for (let i = 0; i < 7; i++) {
-      const x = (i - 3) * 0.78 + (roll() - 0.5) * 0.3, z = (j - 3) * 0.78 + (roll() - 0.5) * 0.3, h = 0.55 + roll() * 0.35
-      const edge = Math.max(Math.abs(i - 3), Math.abs(j - 3)), c = edge === 3 ? '#fff5d5' : edge === 0 ? gold : col
-      m.lathe((_, k) => (k ? c : roll() < 0.5 ? LEAF[2] : LEAF[3]), [[0.3, 0.2, 0.2, x, z], [h, 0.36, 0.36, x, z], [h + 0.16, 0.18, 0.18, x, z]], 5, false)
+    for (let j = 0; j < 5; j++) for (let i = 0; i < 5; i++) {
+      const x = (i - 2) * 0.9 + (roll() - 0.5) * 0.24, z = (j - 2) * 0.9 + (roll() - 0.5) * 0.24, h = 0.58 + roll() * 0.38
+      const edge = Math.max(Math.abs(i - 2), Math.abs(j - 2)), c = edge === 2 ? '#fff5d5' : edge === 0 ? gold : col
+      // Two rings and no caps keep this bed below 400 triangles while the
+      // bright discs preserve a clear field of flowers from above.
+      m.lathe((_, k) => k ? c : roll() < 0.5 ? LEAF[2] : LEAF[3], [[0.3, 0.2, 0.2, x, z], [h, 0.36, 0.36, x, z]], 5, false)
       m.disc(c === gold ? '#ed4034' : gold, x, h + 0.165, z, 0.17, 0.17, 5)
     }
     m.shadowShape((c) => c.box(dark, 0, 0.35, 0, 5.4, 0.7, 5.4))
