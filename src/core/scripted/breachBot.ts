@@ -170,6 +170,8 @@ export interface BotMind {
   /** lane/no-screen: what its hands went to and since when, and what they gave up (ownHandsBot.ts). Absent: nothing. */
   readonly errand?: { readonly key: string; readonly since: number }
   readonly shunned?: readonly string[]
+  /** The one night: where it last got anywhere, and since when; and, once it has seen it is going nowhere, the way it walks and until when (`unstuck`). */
+  readonly still?: { readonly at: Vec2; readonly since: number; readonly go?: { readonly yaw: number; readonly until: number } }
 }
 
 export const FRESH_MIND: BotMind = { pauseUntil: -1, threatSince: -1, relaysOn: 0, inside: null, downAt: null, emptySince: -1, fought: false, gawked: [], hissed: false, eye: FRESH_EYE, firedAt: -1 }
@@ -558,7 +560,28 @@ function flaring(b: BreachState, input: FirstPersonInput): FirstPersonInput {
   return growled ? { ...input, flare: true } : input
 }
 
-export function nextBreachStep(
+/**
+ * On the one night, between two things it wants as much as each other it turned from one to the other each tick, and stood at one spot for a
+ * quarter of an hour (built park 2: the hatch to its west, a rack to its east). As a person does who finds himself turning about, after some
+ * seconds of it he takes one of them and walks.
+ */
+function unstuck({ level, breach: b }: BreachAct, was: BotMind['still'], step: { readonly input: FirstPersonInput; readonly mind: BotMind }): { readonly input: FirstPersonInput; readonly mind: BotMind } {
+  if (level.heights === undefined) return step
+  const tick = b.tick as number
+  const { input } = step
+  const walks = input.moveZ !== 0 && !input.fire && b.player.underground === null && b.opening === null
+  const still = was === undefined || !walks || distance(b.player.at, was.at) > 1.5 ? { at: b.player.at, since: tick, ...(was?.go === undefined || !walks ? {} : { go: was.go }) } : was
+  const go = still.go !== undefined && tick < still.go.until ? still.go : tick - still.since >= ticksOf(8) ? { yaw: b.player.yaw + input.yawDelta, until: tick + ticksOf(4) } : undefined
+  const mind = { ...step.mind, still: { at: still.at, since: go !== undefined && go !== still.go ? tick : still.since, ...(go === undefined ? {} : { go }) } }
+  return go === undefined || !walks ? { input, mind } : { input: { ...input, yawDelta: turn(b.player.yaw, go.yaw) }, mind }
+}
+
+/** One tick of the scripted player, as `thinks` has it, kept from turning on one spot (`unstuck`). */
+export function nextBreachStep(act: BreachAct, skill: number, atStrongpoint: 'contain' | 'escape' = 'escape', profile: BreachProfile = 'skilled', mind: BotMind = NO_MEMORY): { readonly input: FirstPersonInput; readonly mind: BotMind } {
+  return unstuck(act, mind.still, thinks(act, skill, atStrongpoint, profile, mind))
+}
+
+function thinks(
   act: BreachAct,
   skill: number,
   atStrongpoint: 'contain' | 'escape' = 'escape',
