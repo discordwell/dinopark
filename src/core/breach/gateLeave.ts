@@ -20,6 +20,7 @@ import { groundAt } from '../ground/world.ts'
 import { stride, wrapAngle } from './player.ts'
 import { bigGoes } from './animals/bigWay.ts'
 import { stooped } from './animals/prowl.ts'
+import { IGNORING } from './animals/step.ts'
 import { stepPackAnimals, preyOf } from './animals/pack.ts'
 import { litAt } from './sight.ts'
 
@@ -134,7 +135,20 @@ function heldBack(way: Pick<WayLevel, 'town'>, at: Vec2, kind: keyof typeof BITE
 
 /** Whether the lamps under the lintel are out, at a large one's blow (GATE_LEAVE.hit.dark). */
 export const lampsOut = (b: Pick<BreachState, 'actors'>, l: GateLeave, t: number): boolean =>
-  l.after !== undefined && heavy(b, l.after) && (l.free === true ? t >= GATE_LEAVE.free.hits[0]! : GATE_LEAVE.hit.dark.some(([from, to]) => t - GATE_LEAVE.hit.at >= from! && t - GATE_LEAVE.hit.at < to!))
+  // R335: with the blow, or the slam where nothing is after him, and not on again: the light that comes back is the town's.
+  l.free === true ? t >= (l.after === undefined ? GATE_LEAVE.free.leaves.to : GATE_LEAVE.free.hits[0]!)
+    : l.after !== undefined && heavy(b, l.after) && GATE_LEAVE.hit.dark.some(([from, to]) => t - GATE_LEAVE.hit.at >= from! && t - GATE_LEAVE.hit.at < to!)
+
+/** Every animal where it stands, done with him. */
+function quietBehind(b: BreachState): BreachState {
+  if (b.prowl?.some((m) => m.knows !== 'unaware') !== true && b.headline.phase === 'away') return b
+  const { goal: _g, way: _w, until: _u, ...big } = b.headline
+  return {
+    ...b, headline: { ...big, phase: 'away' }, attention: b.attention.map(() => IGNORING),
+    actors: b.actors.map((a) => (a.mode === 'dead' || a.pack === null ? a : { ...a, mode: 'prowl' as const, timer: 0, prowl: { does: 'listens' as const, since: b.tick } })),
+    ...(b.prowl === undefined ? {} : { prowl: b.prowl.map((m) => ({ pack: m.pack, knows: 'unaware' as const, since: b.tick, sure: 0, along: m.along })) }),
+  }
+}
 
 /** R335: one tick of his own last steps: where he likes, but on out past the line and never back over it. */
 function goesOn(level: GateLevel, before: PlayerState, l: GateLeave, t: number, input: FirstPersonInput): PlayerState {
@@ -164,6 +178,8 @@ export function stepLeave(level: GateLevel, b: BreachState, l: GateLeave, events
   const { fireHeld: _held, stoppedMetres: _stopped, ...body } = before
   const player: PlayerState = l.free === true ? goesOn(level, before, l, t, input) : { ...body, ...pose, inside: null, underground: null, walkedMetres: before.walkedMetres + step, stance: step * TICK_HZ > PLAYER.walk ? 'sprint' : 'walk', cooldown: Math.max(0, before.cooldown - 1) }
   if (Math.floor(player.walkedMetres / PLAYER.strideMetres) > Math.floor(before.walkedMetres / PLAYER.strideMetres)) events.push({ kind: 'footstep', stance: player.stance })
+  // R335: the blows over, what was there stands behind the steel and is not heard again.
+  if (l.free === true && t > (l.after === undefined ? GATE_LEAVE.free.leaves.to : GATE_LEAVE.free.hits.at(-1)!) + 0.6) return { state: quietBehind({ ...b, player, noises: [] }), done: t >= lasts(l) - 1e-9 }
   // The animals go on as they were, against a gate whose leaves stop them (WAY_BODIES.gate); what would land, does not.
   const animals = stepPackAnimals(level, { tick: b.tick, player, from: before.at, shotFrom: null, shotHit: null, noises: [], actors: b.actors, attention: b.attention, headline: b.headline, walkedCells: 0, unarmed: !b.armed, doorGrace: false, lit: litAt(level, player.at), helpless: true }, b.fight, preyOf(b))
   const big = level.bigOne?.species

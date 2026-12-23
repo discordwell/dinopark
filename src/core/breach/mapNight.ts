@@ -687,11 +687,17 @@ function stepLie(level: BreachLevel, way: WayLevel, b: BreachState, night: MapNi
     n = { ...n, [asYouCome ? 'gateUnlocked' : 'gateOpens']: tick }
     changed()
   }
-  if (n.gateOpens === undefined && n.gateUnlocked !== undefined && b.player.underground === null && distance(b.player.at, way.town.gate.at) <= TOWN_GATE.comes.metres) {
+  if (n.gateOpens === undefined && n.gateUnlocked !== undefined && b.player.underground === null && comesToTheGate(level, b, way.town.gate.at)) {
     events.push({ kind: 'gateOpens', at: way.town.gate.at })
     n = { ...n, gateOpens: tick }
   }
   return n
+}
+
+/** R335: whether he is near the gate with it in plain sight, or at it. */
+const comesToTheGate = (level: BreachLevel, b: BreachState, gate: Vec2): boolean => {
+  const gap = distance(b.player.at, gate)
+  return gap <= TOWN_GATE.comes.at || (gap <= TOWN_GATE.comes.metres && openBetween(level, b.player.at, gate, 3.5))
 }
 
 /** R178 (4): the night ends at the town's gate once it stands open and you are at it. */

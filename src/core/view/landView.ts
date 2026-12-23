@@ -173,7 +173,7 @@ export function landFrame(level: BreachLevel, b: BreachState, flat: FirstPersonV
     if (assetSpec(e.asset).pivot === 'eye' || e.key.startsWith('actor:') || FROM_EYE.test(e.key) || OWN_HEIGHT.test(e.key)) return [e]
     if (!within(land, e.at)) return [e]
     // The lamps are the land's own; a station stands where the rim takes it in.
-    if (e.asset === 'prop.lamp' && !e.key.startsWith('lamp:station:')) return []
+    if (e.asset === 'prop.lamp' && !/^(lamp:station:|way:town:)/.test(e.key)) return []
     // The jobs' boxes the land took away stand nowhere.
     if (/^(relay|beacon):/.test(e.key) && level.relays[Number(e.key.split(':')[1])]?.lamps.length === 0) return []
     // R335: the big one goes over bridges.

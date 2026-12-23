@@ -7,7 +7,7 @@ import { IDLE_INPUT, type BreachEvent, type FirstPersonInput } from '../../../co
 import type { BreachAct } from '../../../contract/game.ts'
 import { advanceBreach } from '../../acts/breach.ts'
 import { BIG_ONE_NIGHT as N } from '../../data/animals.ts'
-import { GATE_LEAVE, TOWN_GATE } from '../../data/mapNight.ts'
+import { GATE_LEAVE } from '../../data/mapNight.ts'
 import { TICK_HZ } from '../../data/scale.ts'
 import { distance, type Vec2 } from '../../geom/vec2.ts'
 import { wayDown } from '../../ground/ways.ts'
@@ -103,7 +103,7 @@ describe.each(REFERENCE_PARK_NAMES)('the last walk on %s', (name) => {
     expect(Math.min(...outs)).toBeLessThan(-GATE_LEAVE.free.step - 1)
     // Nothing of a town or a card before the dark is over: its lamps go with the slam and come back late, and the picture is black before the card.
     expect(breachView(act, []).way!.leaving!.fade).toBeGreaterThan(0.8)
-    expect(TOWN_GATE.comes.on).toBe(true)
+    expect(breachView(act, []).moments.map((m) => m.cue.sound).filter((s) => /^(animal|pack)\./.test(s))).toEqual([])
   }, 120_000)
 })
 
