@@ -543,6 +543,10 @@ export const HEART_PIECES: readonly string[] = ['strip', 'hotel', 'resort', 'bar
 /** A floor lies as it was laid; a building's front faces its side. */
 const standFacing = (s: ParkStand): number => (s.walls === 'open' || s.walls === 'rail' ? 0 : { south: 0, east: Math.PI / 2, north: Math.PI, west: -Math.PI / 2 }[s.turn])
 
+/** A level's scenery as the worker that laid the night worked it out (src/game/app/oneNight.worker.ts): the page takes that. */
+const handed = new WeakMap<BreachLevel, SceneryView>()
+export const sceneryMade = (level: BreachLevel, scenery: SceneryView): void => void handed.set(level, scenery)
+
 /**
  * Ground tiles by cell kind and terrain, fences of held pens with their gates, broken fences of
  * loose pens, buildings, stations with the regulation sign, glass tunnels, keeper hatches, trees in
@@ -550,6 +554,8 @@ const standFacing = (s: ParkStand): number => (s.walls === 'open' || s.walls ===
  * (relays, the strongpoint door, animals, people) are in `breachView`.
  */
 export function breachScenery(level: BreachLevel, park: ParkState, risk?: RiskRecord): SceneryView {
+  const had = handed.get(level)
+  if (had !== undefined) return had
   const m = level.cellWorldMetres
   const out: EntityView[] = [siteGround(m)]
   for (const c of level.geometry.colliders) {

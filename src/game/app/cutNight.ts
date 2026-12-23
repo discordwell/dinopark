@@ -20,7 +20,12 @@ function offThePage<T extends BreachAct | null>(ask: LayAsk, here: () => Promise
     worker.onmessage = ({ data: { night, made } }: MessageEvent<Laid>) => {
       worker.terminate()
       if (night === null || made === null) return done(night as T)
-      void import('../../core/ground/made.ts').then(({ haveMade }) => (haveMade(night.level, made), done(night as T)))
+      void Promise.all([import('../../core/ground/made.ts'), import('../../core/breach/posts.ts'), import('../../core/view/firstPersonView.ts')]).then(([{ haveMade }, { postsMade }, { sceneryMade }]) => {
+        haveMade(night.level, made)
+        postsMade(night.level, made.posts)
+        sceneryMade(night.level, made.scenery)
+        done(night as T)
+      })
     }
     worker.onerror = () => (worker.terminate(), fail(new Error('the night could not be laid off the page')))
     worker.postMessage(ask)
