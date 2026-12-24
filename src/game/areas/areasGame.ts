@@ -50,7 +50,8 @@ import { byNow, gateSays, guestSays, pathSays, thoughtSays, type Says } from '..
 import { BACK_HOME, FENCE_HELD, IS_OUT, POINTED } from '../../core/view/runWords.ts'
 import { HEDGE_FIRST } from '../../core/view/gardenWords.ts'
 import { middleOf as middleOfPiece, type StatueOf } from '../../core/frontback/pieces.ts'
-import { LACK_FIRST, animalName } from '../../core/view/fbWords.ts'
+import { HAMMER_SAYS, LACK_FIRST, animalName } from '../../core/view/fbWords.ts'
+import { mendOrder } from '../../core/frontback/view.ts'
 import { towerCard } from '../../core/view/fbView.ts'
 import type { Stage } from '../../gfx/stage.ts'
 import { builtEntities, penEntities } from '../builder/fbScene.ts'
@@ -1427,6 +1428,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (!pen || !read) return null
     const tower = board.asset === 'platform.tower' ? read.towers.find((t) => t.pen === pen.id && (t.shared || t.tag === null)) : undefined
     if (tower) return POINTED.tower(towerCard(area.site, pen.id).sees ?? '')
+    if (area.site.broken.includes(pen.id)) return HAMMER_SAYS(pen.name, mendOrder(area.site).find((m) => m.pen === pen.id)?.days ?? null)
     const lack = read.pens.find((q) => q.pen.id === pen.id)?.lack
     return lack ? LACK_FIRST[lack](pen.name) : null
   }

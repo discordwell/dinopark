@@ -92,6 +92,12 @@ export const WANT_LESS: Readonly<Record<'young' | 'hungry' | 'gone' | 'rating' |
   worse: (n, name) => `${n} fewer than this morning want to come: ${name} is seen less well`,
 }
 
+/** Under the two buttons of a jeep range: what hunting is (breeds-4 left the button alone for seventeen days). `pack`: the hunters on it, by name, and how many he keeps; `headM`: what a guest pays for one. */
+export const HUNT_SAYS = (on: boolean, pack: { readonly name: string; readonly keep: number } | null, headM: number): string =>
+  !pack ? 'Hunting: guests come to shoot, and pay for each head. It wants raptors or other hunters on this range first.'
+    : on ? `Guests shoot the ${pack.name} over the ${pack.keep} you keep, ${money(headM)} each. Fewer come to look, and beds and pens near by mind the guns.`
+      : `Hunting: guests shoot the ${pack.name} over the ${pack.keep} you keep, and pay ${money(headM)} for each. Fewer come to look, and beds and pens near by mind the guns.`
+
 /** Who speaks for a heart, and what each asks for. */
 export const HEAD: Readonly<Record<HeartId, string>> = { landing: 'Hotel manager', stables: 'Head groom', safari: 'Safari guide', aviary: 'Falconer', hatchery: 'Head nurse', high: 'Head keeper', woods: 'Head keeper', townroad: 'Head keeper' }
 /** A wish somebody else asks for, though it is that heart's: the big game hunter who comes by the lodge (the owner's, 2026-12-19). */
