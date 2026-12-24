@@ -229,6 +229,9 @@ export function actOn(r: IsleRun, act: AreaAct): AreaOutcome {
   return out
 }
 
+/** The island as it stands after something set down was turned or taken back, the clock standing (undo.ts). */
+export function restood(r: IsleRun, isle: Isle): void { r.isle = isle; walked(r) }
+
 /** Takes one entry at the run's tick; false when the rules refuse it. */
 export function enterIsle(r: IsleRun, e: IsleEntry): boolean {
   switch (e.kind) {

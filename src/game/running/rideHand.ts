@@ -49,6 +49,8 @@ export interface RideHost {
   /** On the island: how many of the zoo's guests one of its own stands for, in number and in what he pays; and its own account of what an act would do. */
   readonly per?: number
   does?(action: Action): LineDoes
+  /** On the island: how many come to ride one that stands, and what else it is to the place, in words for its card. */
+  here?(ride: number): { readonly guests: number; readonly says: string } | null
 }
 /** What a hand of one kind of ride is lent beside that. */
 export interface OneRideHost extends RideHost {

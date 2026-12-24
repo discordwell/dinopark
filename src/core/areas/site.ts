@@ -9,7 +9,7 @@
  * and a path crosses only at a bridge's price.
  */
 import type { Terrain } from '../../contract/park.ts'
-import { HEART, MORE_NAMES, NURSERY, RESORT, type HeartId } from '../data/areas.ts'
+import { HEART, MORE_NAMES, NURSERY, PEN, RESORT, type HeartId } from '../data/areas.ts'
 import { ANIMAL_NAMES, BUILDING_SIDE, NAME_MAX, ROUNDS } from '../data/frontBack.ts'
 import { act, type Action, type Laid, type Refusal } from '../frontback/actions.ts'
 import { KIND, N, cellOf, doorOf, draftOf, endsOf, squareCells, xOf, yOf, type About, type Draft, type FbBuilding, type FbGround, type FbPark, type Turn } from '../frontback/park.ts'
@@ -99,6 +99,7 @@ function aboutOf(area: Pick<Area, 'id' | 'ride' | 'site'> & Partial<Area>): Abou
       ...(yard ? yard.room : []), ...(sky ? coveredBy(sky.masts) : []),
     ]),
     herds: ranges.flatMap((r) => { const lives = r.prey ?? r.pack, ground = area.site.grounds.find((g) => g.id === r.id); return lives && ground ? [{ id: r.id, species: lives.kind, cells: ground.cells }] : [] }),
+    per: PEN.per,
     ...(sky?.flyers.length ? { net: { cells: [...coveredBy(sky.masts)], flyers: sky.flyers.map((f) => f.name) } } : {}),
   }
   abouts.set(area, out)

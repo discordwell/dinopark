@@ -6,6 +6,7 @@ import { emptyOf } from '../../core/areas/empty.ts'
 import type { Found } from '../../core/areas/places.ts'
 import type { IsleReading } from '../../core/areas/reading.ts'
 import type { Sight } from '../../core/areas/ride.ts'
+import type { Shy } from '../../core/areas/rideHere.ts'
 import type { IsleRun } from '../../core/areas/run.ts'
 import type { Show } from '../../core/areas/net.ts'
 import { PIECE_ID } from '../../core/areas/site.ts'
@@ -17,7 +18,7 @@ import type { Shelf, Tile, Where } from '../../core/areas/where.ts'
 import { KIND, isPath } from '../../core/frontback/park.ts'
 import { daysAt } from '../../core/running/clock.ts'
 import { animalName } from '../../core/view/fbWords.ts'
-import { esc, money } from '../builder/panels.ts'
+import { esc, money, moneyDelta } from '../builder/panels.ts'
 
 export const LETTER_FROM: Readonly<Record<LetterId, string>> = { council: 'Island council', tourism: 'Tourist Board', paper: 'The Sunday paper', investors: 'The investors', airline: 'The airline', television: 'The television people', cruise: 'The cruise line', record: 'The Book of Records' }
 
@@ -311,7 +312,7 @@ export const SHOW_SAYS: Readonly<Record<Show, string>> = { circle: 'circle', han
 /** `Rook`, `Rook and Moss`, `Rook, Moss and Fig`; nothing for none. */
 const inARow = (names: readonly string[]): string => (names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0] ?? '')
 export const showsSay = (shows: readonly Show[]): string => inARow(shows.map((s) => SHOW_SAYS[s]))
-export const VIEW_NAME = (v: string): string => (v === 'herd' ? 'a herd' : v === 'flyers' ? 'the pteranodons' : v === 'water' ? 'water' : v === 'voice' ? 'somebody who sings' : `a ${v}`)
+export const VIEW_NAME = (v: string): string => (v.startsWith('ride:') ? esc(v.slice(5)) : v === 'herd' ? 'a herd' : v === 'flyers' ? 'the pteranodons' : v === 'water' ? 'water' : v === 'voice' ? 'somebody who sings' : `a ${v}`)
 
 /** What stands in each heart, for the card of an area for sale. */
 export const HEART_SAYS: Readonly<Record<HeartId, string>> = {
@@ -413,6 +414,25 @@ export const SAY = {
   wrongMeat: 'It wants triceratops. There is nothing else on that range it will touch.',
   noRooms: 'No rooms for them yet',
   noSeats: 'No seats on the planes for them',
+  /** In red before the click: a resort had been set with its back to everything for $22.4M (day-2, 2026-12-24). */
+  get blindResort() { return `Its windows look out on nothing. ${KEY.turn} turns it` },
+  /** Over what was just set down, while the clock stands (R359). */
+  justSet: { turn: 'Turn it', back: (m: number): string => (Math.abs(m) >= 0.05 ? `Take it back, ${moneyDelta(m)}` : 'Take it back'), no: 'It can stand no other way here' },
+  /** Beside a ride in hand: what it is to the place besides those who ride it (R358), and why hardly anybody would come for it there. */
+  ride: {
+    windows: (rooms: number, m: number): string => `${rooms} rooms would look out on it: ${moneyDelta(m)} a night`,
+    far: (n: number, area: string): string => `${n} more would come the long way to ${area.replace(/^The /, 'the ')} for it`,
+    shy: {
+      path: 'Nobody comes: no path leads to it from their beds',
+      walk: 'Hardly anybody comes: it is too long a walk from their beds',
+      safety: 'Hardly anybody comes: people do not feel safe here',
+      taste: 'Hardly anybody comes: too much for families, too tame for the bold',
+      dull: 'Hardly anybody comes: there is little to see from it, and little to feel',
+    } satisfies Readonly<Record<Shy, string>>,
+    /** On its card, once it stands. */
+    looks: (rooms: number): string => `${rooms} rooms look out on it.`,
+    known: (n: number, area: string): string => `${n} come the long way to ${area.replace(/^The /, 'the ')} for it.`,
+  },
   feeds: (names: readonly string[]): string => (names.length ? `Feeds ${names.join(', ')}` : 'Feeds no one yet'),
   loop: 'Click the way it goes, and end at the blue arch. Right-click takes a stretch back.',
   noWay: 'No way round. Right-click takes a stretch back',

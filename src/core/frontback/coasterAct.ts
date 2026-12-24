@@ -266,6 +266,8 @@ export function placed(d: Pick<Drawing, 'track'>, st: Pick<CoasterStation, 'corn
   const n = EAST[st.turn], x0 = xOf(st.corner), y0 = yOf(st.corner)
   return d.track.map((t) => { const [x, y] = quarter(t.x, t.y, n); return { cell: cellOf(x0 + x, y0 + y), way: ((t.way + 2 * n) % 8) as Way8, up: t.up, ...(t.glass ? { glass: true as const } : {}) } })
 }
+/** On the island: what came along from the zoo, on paper or in pieces, is known there still. */
+export const fromZoo = (park: Pick<FbPark, 'about'>, d: Drawing | undefined): boolean => park.about !== undefined && (d?.zoo === true || d?.shipped === true)
 /** A coaster as it goes on paper. */
 export function drawingOf(c: Omit<FbCoaster, 'id' | 'costM' | 'best' | 'news'>, id: number, thrill: number): Drawing {
   const n = (4 - EAST[c.station.turn]) % 4, x0 = xOf(c.station.corner), y0 = yOf(c.station.corner)
@@ -348,7 +350,7 @@ export function coasterAct(park: FbPark, action: CoasterAction, finish: Finish):
         ? { ...was, station, track, costM, trains: Math.min(was.trains, trainsMost(run)) }
         : {
           id, station, track, name: paper && !(park.coasters ?? []).some((c) => c.name === paper.name) ? paper.name : freeName(park), look: paper?.look ?? 'timber',
-          ink: paper?.ink ?? { train: 'red', rails: 'gold', posts: 'cream' }, tune: paper?.tune ?? 'march', trains: 1, ...(paper?.head ? { head: paper.head } : {}), costM, best: 0, news: park.day,
+          ink: paper?.ink ?? { train: 'red', rails: 'gold', posts: 'cream' }, tune: paper?.tune ?? 'march', trains: 1, ...(paper?.head ? { head: paper.head } : {}), costM, best: 0, news: park.day, ...(fromZoo(park, paper) ? { zoo: true as const } : {}),
         }
       const made = dressed(park, plain, was ? { ...action.set, trains: plain.trains } : { ...action.set, trains })
       if (!made) return refuse({ code: 'name' })

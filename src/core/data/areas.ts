@@ -261,6 +261,13 @@ export const PLANES = { seats: 90, bigger: [{ seats: 180, priceM: 16 }, { seats:
 export const PEN = { per: 20, feeM: 0.063, upkeepM: { small: 0.15, large: 0.3, rex: 1.1 } } as const
 
 /**
+ * What a ride gives the place it stands in, besides those who come to ride it (R358). A resort that looks out on one lets its rooms for more, as
+ * for an animal (RESORT.viewM). And a place is known for the best of its rides: of those a long road keeps away it brings back `knownBy` for
+ * each guest who rides, at most `knownMost`. [tools/areas/rides.ts]
+ */
+export const RIDES_GIVE = { knownBy: 0.05, knownMost: 0.5 } as const
+
+/**
  * An animal costs more for each of its kind on the island already, this share of its price each, and a resort `resortM`
  * more for each one built: "dinosaur eggs are expensive and you're not the only dinosaur park around!" (the owner). It
  * keeps the island's animals many kinds, and its money worth something late. [07: ISLAND_EGGS, by the head]

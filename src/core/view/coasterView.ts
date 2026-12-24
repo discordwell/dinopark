@@ -8,9 +8,9 @@ import { COASTER } from '../data/coaster.ts'
 import { act, type Action, type Refusal } from '../frontback/actions.ts'
 import type { Answer } from '../frontback/answers.ts'
 import { endsOfStation, longOf, pointAt, runFor, sameEnd, type TrackRun } from '../frontback/coaster.ts'
-import { coasterPrice, needsAt, overOf, setDown, stationCells, stood, stepsOf, trackFault, type SetDown, type Stood } from '../frontback/coasterAct.ts'
+import { coasterPrice, fromZoo, needsAt, overOf, setDown, stationCells, stood, stepsOf, trackFault, type SetDown, type Stood } from '../frontback/coasterAct.ts'
 import { readCoaster, stirs, type CoasterReading, type ThrillAt } from '../frontback/coasterRead.ts'
-import { blockedBy, comesHome, fitted, goalOf, goesOn, headOf, nextPieces, wayHome, wayTo, wholeOf, type Half, type Next } from '../frontback/coasterWay.ts'
+import { blockedBy, builds, comesHome, fitted, goalOf, goesOn, headOf, nextPieces, wayHome, wayTo, wholeOf, type Half, type Next } from '../frontback/coasterWay.ts'
 import { reading } from '../frontback/hand.ts'
 import { middleOf } from '../frontback/pieces.ts'
 import { stationNear, stationSpots } from '../frontback/lineAct.ts'
@@ -21,7 +21,7 @@ import { drawsOf, gateOf, reachShare, stepsTo } from '../running/sights.ts'
 import { COASTER_BLOCKED, COASTER_HAND, COASTER_REFUSED, COASTER_SAYS, COASTER_STUCK, DOES_SAY, THRILL_SAYS, WILL_NOT, WILL_SAY } from './coasterWords.ts'
 import { markSays, sightName, thingAt, type HandRow, type LineDoes } from './lineView.ts'
 import { coasterUpkeepM } from '../frontback/rides.ts'
-import { LINE_HAND, WORKS_CALLED } from './lineWords.ts'
+import { CANNOT_STAND, LINE_HAND, WORKS_CALLED } from './lineWords.ts'
 import { LONG_WALK, namesOf } from './runWords.ts'
 import { glassTo, placeBy, placeFault, waysOut } from '../frontback/tunnelWay.ts'
 import { glassBy, glassIn, glassM, inGlassWay, placeAt, sound, trackTunnels } from '../frontback/tunnel.ts'
@@ -162,7 +162,7 @@ function aimOver(park: FbPark, hold: CoasterHold, at: { readonly x: number; read
   const head = headOf(half)
   if (away(head) > 1.6 && away(head) <= FAR) {
     const way = wayTo(on.park, half, under, hold.wish)
-    if (way?.length) { const closes = sameEnd(way.at(-1)!, goal); return closes || goesOn(on.park, { ...half, before: [...half.before, ...way] }) ? { station: null, add: way, closes, fault: null } : deadEnd(way) }
+    if (way?.length) { const closes = sameEnd(way.at(-1)!, goal) && builds(on.park, half, way); return closes || goesOn(on.park, { ...half, before: [...half.before, ...way] }) ? { station: null, add: way, closes, fault: null } : deadEnd(way) }
   }
   return { station: null, add: [best.n!.to], closes: best.n!.closes, fault: null }
 }
@@ -196,7 +196,7 @@ function inTheWay(park: FbPark, hold: CoasterHold, fault: Refusal, own: number):
 
 /** The one being laid as it reads so far; null until a piece of it lies. `track`: what is laid and what is in hand. */
 export function readLaid(hold: CoasterHold, on: Stood, track: readonly TrackNode[]): CoasterReading | null {
-  return hold.station && track.length ? readCoaster(on.park, { station: hold.station, track, ...(hold.of ? { trains: hold.of.trains, ...(hold.of.glass ? { glass: hold.of.glass } : {}) } : {}) }) : null
+  return hold.station && track.length ? readCoaster(on.park, { station: hold.station, track, ...(hold.of ? { trains: hold.of.trains, ...(hold.of.glass ? { glass: hold.of.glass } : {}), ...(hold.of.zoo ? { zoo: true } : {}) } : fromZoo(on.park, hold.paper) ? { zoo: true } : {}) }) : null
 }
 /** What it costs so far, or whole, with the path to its door. */
 export function laidPriceM(park: FbPark, hold: CoasterHold, on: Stood, track: readonly TrackNode[]): number {
@@ -207,7 +207,7 @@ export function laidPriceM(park: FbPark, hold: CoasterHold, on: Stood, track: re
 /** What the whole of it does to the park once it is open. */
 export function coasterDoes(park: FbPark, lay: Extract<Action, { type: 'coaster'; do: 'lay' }>): LineDoes {
   const out = act({ ...park, cashM: 1e6 }, lay)
-  if (!out.ok) return { guests: 0, loses: [] }
+  if (!out.ok) return { guests: 0, loses: [], no: COASTER_REFUSED[out.refusal.code] ?? CANNOT_STAND }
   const was = new Map(reading(park).pens.map((r) => [r.pen.id, r.stars]))
   return { guests: Math.round(drawsOf(out.park) - drawsOf(park)), loses: reading(out.park).pens.filter((r) => r.stars < (was.get(r.pen.id) ?? 0)).map((r) => r.pen.name), cuts: cutBy(park, out.park, out.laid)?.text ?? null }
 }
@@ -253,7 +253,7 @@ export function coasterSays(park: FbPark, hold: CoasterHold, aim: CoasterAim, on
     if (hold.paper && aim.station && aim.laid && st && !('code' in st)) {
       const { before, after, wrong } = aim.laid, run = runFor({ station: aim.station, track: before })
       const priceM = run ? coasterPrice(park, aim.station, before, run, null, hold.paper).priceM + st.pathM : 0
-      if (!after.length) return [row(null, COASTER_HAND.fits), row('money', priceM <= cashM + 1e-9 ? COASTER_HAND.inAll(priceM, does.guests) : COASTER_HAND.short(priceM, cashM))]
+      if (!after.length) return [row(null, COASTER_HAND.fits), does.no ? row(null, does.no, true) : row('money', priceM <= cashM + 1e-9 ? COASTER_HAND.inAll(priceM, does.guests) : COASTER_HAND.short(priceM, cashM)), ...(does.says ?? [])]
       return [row(null, COASTER_HAND.misfit(Math.max(1, wrong.length)), true), row('money', COASTER_HAND.soFar(priceM))]
     }
     // In the zoo people walk there from the gate and home again.
@@ -287,9 +287,9 @@ export function coasterSays(park: FbPark, hold: CoasterHold, aim: CoasterAim, on
     if (what) out.push(row(null, COASTER_HAND.lifted(what)))
   }
   const track = wholeOf(halfOf(hold, on), aim.add) ?? [...hold.before, ...aim.add], priceM = laidPriceM(park, hold, on, track)
-  if (hold.of) { if (aim.closes) out.push(row('money', priceM <= cashM + 1e-9 ? COASTER_HAND.change(priceM) : COASTER_HAND.tooDear(priceM, cashM), priceM > cashM + 1e-9)) } else if (aim.closes) out.push(row('money', priceM <= cashM + 1e-9 ? COASTER_HAND.inAll(priceM, does.guests) : COASTER_HAND.short(priceM, cashM)))
+  if (hold.of) { if (aim.closes) out.push(row('money', priceM <= cashM + 1e-9 ? COASTER_HAND.change(priceM) : COASTER_HAND.tooDear(priceM, cashM), priceM > cashM + 1e-9)) } else if (aim.closes) out.push(does.no ? row(null, does.no, true) : row('money', priceM <= cashM + 1e-9 ? COASTER_HAND.inAll(priceM, does.guests) : COASTER_HAND.short(priceM, cashM)))
   else out.push(row('money', COASTER_HAND.soFar(priceM)))
-  if (aim.closes && !hold.of) out.push(row(null, LINE_HAND.runs(coasterUpkeepM(1))))
+  if (aim.closes && !hold.of) out.push(...(does.says ?? []), row(null, LINE_HAND.runs(coasterUpkeepM(1))))
   out.push(...through)
   if (does.loses.length) out.push(row('eye', LINE_HAND.loses(namesOf(does.loses)), true))
   if (does.cuts) out.push(row('flower', does.cuts, true))

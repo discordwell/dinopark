@@ -16,7 +16,7 @@ import { towersToward } from '../frontback/lineWay.ts'
 import { H, W, buildingById, cellOf, isLane, isPath, penById, xOf, yOf, type FbLine, type FbPark, type LinePost } from '../frontback/park.ts'
 import { middleOf, statueOf } from '../frontback/pieces.ts'
 import { COASTER_HAND, WILL_NOT } from './coasterWords.ts'
-import { BROUGHT_TO, LINE_CARD, LINE_HAND, LINE_REFUSED, LINE_STUCK, LINE_THRILL, MARK_SAYS, RIDE_SAYS, HERD_CALLED, SIGHT_CALLED, STATUE_CALLED, WORKS_CALLED } from './lineWords.ts'
+import { BROUGHT_TO, CANNOT_STAND, LINE_CARD, LINE_HAND, LINE_REFUSED, LINE_STUCK, LINE_THRILL, MARK_SAYS, RIDE_SAYS, HERD_CALLED, SIGHT_CALLED, STATUE_CALLED, WORKS_CALLED } from './lineWords.ts'
 import { namesOf } from './runWords.ts'
 import { mouthsTo, placeBy, placeFault, waysAcross } from '../frontback/tunnelWay.ts'
 import { glassBy, inGlassWay, lineTunnels, mouthsIn, placeAt } from '../frontback/tunnel.ts'
@@ -149,10 +149,10 @@ export function drawnPriceM(park: FbPark, posts: readonly LinePost[], ring: bool
 }
 
 /** What the line does to the park once it stands open: guests a day more, those it carries to a pen too far off among them; and the pens it costs a star, where a tower takes the hedge or the trees that hid the works. */
-export interface LineDoes { readonly guests: number; readonly loses: readonly string[]; /** What it takes up of his planting (cutSays.ts). */ readonly cuts?: string | null }
+export interface LineDoes { readonly guests: number; readonly loses: readonly string[]; /** What it takes up of his planting (cutSays.ts). */ readonly cuts?: string | null; /** The click would be refused, and why: said in the place of a number (day-2 read "+0 guests" there, 2026-12-24). */ readonly no?: string; /** What else it is to the place (areas/rideHere.ts), on the island. */ readonly says?: readonly HandRow[] }
 export function lineDoes(park: FbPark, posts: readonly LinePost[], ring: boolean, of?: FbLine): LineDoes {
   const out = act({ ...park, cashM: 1e6 }, { type: 'line', do: 'lay', id: of?.id ?? null, posts, ring, set: { open: true } })
-  if (!out.ok) return { guests: 0, loses: [] }
+  if (!out.ok) return { guests: 0, loses: [], no: LINE_REFUSED[out.refusal.code] ?? CANNOT_STAND }
   const was = new Map(reading(park).pens.map((r) => [r.pen.id, r.stars]))
   return { guests: Math.round(drawsOf(out.park) - drawsOf(park)), loses: reading(out.park).pens.filter((r) => r.stars < (was.get(r.pen.id) ?? 0)).map((r) => r.pen.name), cuts: cutBy(park, out.park, out.laid)?.text ?? null }
 }
@@ -244,11 +244,12 @@ export function lineSays(park: FbPark, hold: Hold, aim: Aim, reading: LineReadin
   const posts = [...hold.posts, ...aim.add], priceM = drawnPriceM(park, posts, aim.closes === 'ring', hold.of)
   const out: HandRow[] = [...glassRows(park, hold, aim)]
   if (aim.closes === 'ring') out.push(row(null, LINE_HAND.ring))
-  if (aim.closes && reading) out.push(row('money', priceM <= cashM + 1e-9 ? LINE_HAND.inAll(priceM, does.guests) : LINE_HAND.short(priceM, cashM), false))
+  if (aim.closes && reading) out.push(does.no ? row(null, does.no, true) : row('money', priceM <= cashM + 1e-9 ? LINE_HAND.inAll(priceM, does.guests) : LINE_HAND.short(priceM, cashM), false))
   else out.push(row('money', LINE_HAND.soFar(priceM)))
   // First what the click does: a player who meant a tower had set the last station by a walk, and thought his drawing lost (day-2, 2026-12-24).
   if (aim.closes && reading) out.push(row(null, hold.of ? LINE_HAND.builds : LINE_HAND.whole), row(null, `${LINE_CARD.thrill} ${reading.thrill.toFixed(1)}. ${crowdOf(reading.thrill)}`))
   if (aim.closes && reading && !hold.of) out.push(row(null, LINE_HAND.runs(lineUpkeepM(cabinsFirst(reading.long)))))
+  if (aim.closes && !hold.of) out.push(...(does.says ?? []))
   if (does.loses.length) out.push(row('eye', LINE_HAND.loses(namesOf(does.loses)), true))
   if (does.cuts) out.push(row('flower', does.cuts, true))
   const wayM = aim.add.reduce((n, p) => n + doorPathM(park, p), 0)

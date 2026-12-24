@@ -116,7 +116,7 @@ const HOUR_TICKS = 70
 const OPEN_HOURS = 10
 
 /** What reads a line that stands or one only drawn. */
-export type Drawn = Pick<FbLine, 'posts' | 'ring' | 'cabin' | 'cabins'> & Partial<Pick<FbLine, 'id' | 'fareM' | 'news' | 'theme' | 'glass'>>
+export type Drawn = Pick<FbLine, 'posts' | 'ring' | 'cabin' | 'cabins'> & Partial<Pick<FbLine, 'id' | 'fareM' | 'news' | 'theme' | 'glass' | 'zoo'>>
 export const asDrawn = (park: Pick<FbPark, 'terrain'>, posts: readonly LinePost[], ring: boolean): Drawn => ({ posts, ring, cabin: CABIN_KINDS[0], cabins: cabinsFirst(ropeOf(park, { posts, ring }).long) })
 
 export function readLine(park: FbPark, line: Drawn): LineReading {
@@ -154,8 +154,8 @@ export function readLine(park: FbPark, line: Drawn): LineReading {
   const taste = tasteOf(thrill)
   const news = line.news !== undefined && park.day - line.news < LINE_DRAW.newsDays ? 1 + LINE_DRAW.news : 1
   const theme = line.theme && themes.includes(line.theme) ? 1 + LINE_DRAW.theme : 1
-  const wanted = LINE_DRAW.aPoint * view * taste * fareShare(fareM, worthM) * news * theme
-  return { id: line.id ?? -1, long: rope.long, view, thrill, riders, marks, thrills, hidden: behind, best, worst, worthM, fareM, taste, guests: Math.round(Math.min(wanted, riders * OPEN_HOURS)), themes, answers, quiet }
+  const wanted = LINE_DRAW.aPoint * view * taste * fareShare(fareM, worthM) * news * theme * (line.zoo ? 1 + LINE_DRAW.fromZoo : 1)
+  return { id: line.id ?? -1, long: rope.long, view, thrill, riders, marks, thrills, hidden: behind, best, worst, worthM, fareM, taste, guests: Math.round(Math.min(wanted, riders * OPEN_HOURS * (park.about?.per ?? 1))), themes, answers, quiet }
 }
 const NOBODY: { readonly answers: readonly Answer[]; readonly quiet: readonly Quiet[] } = { answers: [], quiet: [] }
 

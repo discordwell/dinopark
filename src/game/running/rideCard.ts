@@ -84,6 +84,8 @@ export interface RideCardBase {
   readonly riding: boolean
   /** How many rode it, of those who want to; '' until it is open. */
   readonly rode: string
+  /** On the island: those who come to ride it there, and what else it is to the place; null in the zoo. */
+  readonly here: { readonly guests: number; readonly says: string } | null
 }
 export interface RideCardHandlers {
   act(action: string, data: DOMStringMap): void
