@@ -258,8 +258,10 @@ export const YARD_FIRST = (animal: string, reach: number): string => `Keepers ca
 export const RUN_NEED: Readonly<Partial<Record<Need['kind'], string>>> = {
   save: 'Save up: the gate pays as they come in.',
   open: 'That should do. Now let them come.',
-  'no-room': 'No room left here. Move a pen, or buy land.',
 }
+/** Nothing more fits: land only while some is for sale (R328: nothing he says cannot be done). */
+export const NO_ROOM = (landForSale: boolean): string => `No room left here. Move a pen, or ${landForSale ? 'buy the land next door' : 'sell one'}.`
+
 
 /** The advisor, with a pen in hand where few could walk to it: the share who would turn back, and what answers it once there is one (`ride`: gondolas have come). */
 export const LONG_WALK = (turnBack: number, ride = false): string => `${turnBack > 0.85 ? 'Hardly anyone would walk that far.' : `A long walk: 1 in ${Math.max(2, Math.round(1 / turnBack))} would turn back before it.`}${ride ? ' A gondola would carry them.' : ''}`

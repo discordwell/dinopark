@@ -87,6 +87,8 @@ export interface RunningPart {
   gain(before: FbPark, after: FbPark): number
   /** The hand turns what it holds by itself (R312): the ground is lit for every way round. */
   readonly anyWay?: boolean
+  /** Where what the assistant asks for is done: these squares, and `there` as the view sets out for them. */
+  readonly asked?: { readonly cells: readonly number[]; there(): void } | null
   /** Each animal where its own day has it (src/game/running/life.ts). */
   readonly poses: ReadonlyMap<string, AnimalPose>
   /** The purse at this moment; the park's own cash is read again only when it passes a price. */
@@ -340,6 +342,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   let towerEdgeKey = ''
   const scene = createTopDownScene(host, { width: W, height: H, cellWorldMetres: M }, (cell) => on.pick(cell), { draws: () => on.draws?.() ?? false, onDraw: (_, done) => on.drawn?.(done) })
   const advisor = createAdvisor(overlay)
+  let askedAt: NonNullable<RunningPart['asked']> | null = null
 
   const pal = createPanel(overlay, 'fb-pal', (action, data) => {
     if (action === 'turn') return on.turn()
@@ -1152,10 +1155,13 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
         : { text: f.line, pic: needPic }
       if (intro && said.text === introSays(intro)) intro.shown = true
       if (said.text === ICE_AGE_LETTER) iceAgeSaid = true
-      if (said.text + said.pic !== lineShown) {
-        lineShown = said.text + said.pic
+      // His need leads there with a click, once nothing is in hand.
+      const leads = said.text === f.line && m.held === null && !!m.running.asked
+      askedAt = m.running.asked ?? null
+      if (`${leads}${said.text}${said.pic}` !== lineShown) {
+        lineShown = `${leads}${said.text}${said.pic}`
         const moment = ownerNow && said.text === ownerNow ? owner?.moment : undefined
-        advisor.instruct({ key: said.text, text: said.text, pic: said.pic, ...(moment ? { close: () => { ownerSaid.add(moment); owner = null } } : {}) })
+        advisor.instruct({ key: said.text, text: said.text, pic: said.pic, go: leads ? () => { if (!askedAt) return; askedAt.there(); if (askedAt.cells.length) glideClear(askedAt.cells) } : null, ...(moment ? { close: () => { ownerSaid.add(moment); owner = null } } : {}) })
       }
       advisor.frame(seconds)
 
