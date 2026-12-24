@@ -112,6 +112,14 @@ export const endRow = (backM: number | null, sellM: number | null, sure: boolean
 
 // ---------------------------------------------------------------- the card
 
+/** Room left under a card as it opens, for the rows a clicked tower or piece of track adds. */
+const PIECE_ROWS = 96
+/**
+ * Whether the card stands beside the list of rides and not under it, `left` being the room under it to spare. It is settled as the card
+ * opens and changes at most once: picked up, a piece of track made the card too long to stand under the list, and let go it was short
+ * enough again, so that it jumped aside and back under the hand (isle-4b, step 1921).
+ */
+export const besideBy = (was: boolean | null, left: number): boolean => (was === null ? left < PIECE_ROWS : was || left < 0)
 /** Pixels the card stands off its place for what the pointer is on: `slipped`, how far the button under it has gone from there with the card in its place; null where it is on no button, or that one is gone. */
 export const liftedBy = (lifted: number, over: boolean, slipped: number | null): number => (over ? slipped ?? lifted : 0)
 
@@ -133,6 +141,8 @@ export function createRideCard<V extends RideCardBase>(overlay: HTMLElement, on:
   let sure = false, shown: number | 'drawn' | null = null
   /** Pixels the card stands off its place for the button under the pointer, until the pointer leaves it. */
   let lifted = 0
+  /** It stands beside the list, settled as it opens. */
+  let beside: boolean | null = null
   const keyOf = (b: HTMLElement): string => JSON.stringify(b.dataset)
   const panel = createPanel(overlay, 'run-ride', (action, data) => {
     if (action === 'sell' && !sure) { sure = true; return }
@@ -170,7 +180,7 @@ export function createRideCard<V extends RideCardBase>(overlay: HTMLElement, on:
     frame(v, topRoom, window_) {
       el.hidden = v === null
       if (!v) { shown = null; sure = false; return }
-      if (v.id !== shown) { shown = v.id; sure = false; top.dataset.html = '' }
+      if (v.id !== shown) { shown = v.id; sure = false; beside = null; top.dataset.html = '' }
       // What the pointer is on stays under it: the words over the buttons grow and shrink with the day, and the next click fell on another (isle-4b, step 1921).
       const under_ = el.matches(':hover') ? el.querySelector<HTMLElement>('.paper button:hover,.paper select:hover') : null, was = under_ && { key: keyOf(under_), y: under_.getBoundingClientRect().top }
       const typing = document.activeElement === top.querySelector('input')
@@ -179,7 +189,7 @@ export function createRideCard<V extends RideCardBase>(overlay: HTMLElement, on:
       skip.hidden = !v.riding
       set(paper, write(v, sure))
       // Under the list of rides while there is room there, and beside it when there is none: over it, the list was seen through the window onto the ride.
-      const whole = (paper.offsetTop + paper.scrollHeight + 4) * words(), under = topRoom + whole <= innerHeight - 8, list = under ? undefined : overlay.querySelector('.fb-pal')?.getBoundingClientRect()
+      const whole = (paper.offsetTop + paper.scrollHeight + 4) * words(), list = !(beside = besideBy(beside, (innerHeight - 8 - topRoom - whole) / words())) ? undefined : overlay.querySelector('.fb-pal')?.getBoundingClientRect()
       const most = innerHeight - 16 - (list ? ADVISOR * words() : 0)
       paper.style.maxHeight = whole > most ? px(most - paper.offsetTop * words()) : ''
       el.style.left = px(list ? list.right + 8 : 8 * words())
