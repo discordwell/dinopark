@@ -77,6 +77,11 @@ describe('the voices of the night, and the animals (R265)', () => {
   it('does not take up a warning again once what it warned of has come', async () => {
     const said = await heard(16, (t) => (t > 2 && t < 6 ? [raptor(-9)] : []), [[1, say('you.hurt')], [4, say('shout.2', { x: 3, y: 1, z: 3 })]])
     expect(said.map((s) => s.key)).toEqual(['voice.say:you.hurt', 'voice.say:you.hurt:stop', 'voice.say:shout.2'])
+    const mended = await heard(16, (t) => (t > 2 && t < 6 ? [raptor(-9)] : []), [[1, say('you.hurt')], [4, { sound: 'player.mend.quiet', at: null, volume: 1 }]])
+    expect(mended.map((s) => s.key)).toEqual(['voice.say:you.hurt', 'voice.say:you.hurt:stop'])
+    // The bite that brings the line does not take it away.
+    const bitten = await heard(6, () => [], [[1, { sound: 'player.hurt', at: null, volume: 1 }], [1, { ...say('you.hurt'), after: 2 }]])
+    expect(bitten.map((s) => s.key)).toEqual(['voice.say:you.hurt'])
   })
 
   it('keeps the men of the roll call apart, however long the first has waited', async () => {

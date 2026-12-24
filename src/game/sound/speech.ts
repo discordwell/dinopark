@@ -19,6 +19,8 @@ export interface Speech {
   prepare(): Promise<void>
   /** `line` is to be said into `s.out` (its place, or `dry` at your own ear) from `s.t` on, or later if an animal has the air then (SPEECH_SOUND.yields). */
   say(line: string, s: Strike, dry: AudioNode): void
+  /** `by`, a sound or a line, is heard at `now`: what still waits and is no more true for it is dropped (SPEECH_SOUND.overtaken). */
+  overtakes(by: string, now: number): void
   /**
    * The clock comes on to `now`, and what is to begin before `until` does. `taken`: an animal has the air. Returns the lines that began and
    * those broken off, as the night's other held sounds report theirs.
@@ -102,9 +104,13 @@ export function createSpeech(ctx: BaseAudioContext, load: (line: string) => Prom
       asked ??= Promise.all(Object.keys(LINES).map((line) => load(line).then((data) => ctx.decodeAudioData(data)).then((buffer) => void said.set(line, buffer)).catch(() => {}))).then(() => {})
       return asked
     },
+    overtakes(by, now) {
+      // What is asked for in the same moment is to be said after it, and stays.
+      queue = queue.filter((w) => w.at > now + 0.2 || V.overtaken[w.line]?.some((b) => by.startsWith(b)) !== true)
+    },
     say(line, s, dry) {
-      const [kind] = line.split('.') as [string]
-      queue = [...queue.filter((w) => V.overtaken[w.line]?.includes(kind) !== true), { line, s, dry, at: s.t, waited: 0 }].sort((a, b) => a.at - b.at)
+      this.overtakes(line, s.t)
+      queue = [...queue, { line, s, dry, at: s.t, waited: 0 }].sort((a, b) => a.at - b.at)
     },
     update(taken, now, until) {
       const out: { line: string; at: number; broken?: true }[] = []
