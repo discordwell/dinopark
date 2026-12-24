@@ -72,7 +72,7 @@ export const WORSE = {
   unsafe: 3,
   safe: 7.5,
   /** The share of its pens that held on the landing and stand open here; of its huts with nothing in them; of its lamps that burn. */
-  open: [0, 0.3, 0.65, 0.9],
+  open: [0, 0.2, 0.45, 0.7],
   dry: [0, 0.25, 0.55, 0.8],
   burns: [1, 0.72, 0.45, 0.22],
   /** How many lie about, and how far apart. */
@@ -85,7 +85,7 @@ export const WORSE = {
 /** Who is out on it (R343). */
 export const ROAD_LIFE = {
   /** Pairs of hunters: one for so many metres of it, and as many more by how late it is; the least and the most. */
-  pairs: { every: 210, late: 0.5, least: 2, most: 6 },
+  pairs: { every: 230, late: 0.35, least: 2, most: 5 },
   /** None lives within this many metres of the gate he comes out of. */
   clearOfStart: 95,
   clearOfBlock: 48,
