@@ -546,13 +546,23 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       return to ? { guests: to[1], pen: penById(run.park, to[0])?.name ?? rideById(run.park, to[0])?.name ?? '' } : null
     },
   })
+  /** While the posters for a night by lamplight are being made the clock stands, and goes on as it was when they are hung or put away. */
+  let composing: { readonly paused: boolean } | null = null
+  /** The clock may go on: not over posters that were made and never hung, before that has been said once. */
+  const mayRun = (): boolean => {
+    if (evening.holds()) { sound?.play('ui.refuse'); return false }
+    composing = null
+    return true
+  }
   const setSpeed = (i: number): void => {
+    if (!mayRun()) return
     paused = false
     speed = i
     hud.hurry()
     sound?.play('ui.click', 0.7)
   }
   const pause = (): void => {
+    if (paused && !mayRun()) return
     paused = !paused
     sound?.play('ui.click', 0.7)
   }
@@ -644,6 +654,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       else sound?.play('ui.refuse')
     },
     pass() {
+      if (!mayRun()) return
       paused = false
       hud.hurry()
       passing = { day: run.park.day, guests: () => run.past.at(-1)?.guests ?? 0, had: cashOf(run) }
@@ -659,6 +670,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       garden.putDown()
       pack.close()
       evening.toggle()
+      if (evening.isOpen()) { composing = { paused }; paused = true }
       sound?.play('ui.card', 0.7)
     },
     move: () => void take({ tick: run.tick, kind: 'move' }),
@@ -987,6 +999,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
 
   const draw = (seconds: number, life: number, news: readonly Timed<RunEvent>[]): void => {
     const free = building()
+    if (composing && !evening.isOpen()) { paused = composing.paused; composing = null }
     const at = screen.hover()
     if (at !== builtUnder) builtUnder = null
     const hover = builtUnder === null ? at : null

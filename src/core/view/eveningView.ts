@@ -56,6 +56,8 @@ export const EVENING_WORDS = {
   more: (n: number): string => `+${people(n)} guests`,
   longer: 'The longer the posters hang, the more come.',
   hang: (m: string): string => `Hang the posters ${m}`,
+  /** The clock is to go on over posters that are made and not hung: a player had missed the button, and waited two months for a night nobody knew of (day-2, 2026-12-24). */
+  notHung: 'These posters are not hung. Hang them, or start the clock once more and there is no such night.',
   short: (m: string, have: string): string => `Posters, lamps and a band are ${m}. We have ${have}.`,
   /** On the poster itself. */
   one: 'ONE NIGHT ONLY',
