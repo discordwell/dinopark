@@ -235,7 +235,7 @@ export function waysToAny(park: FbPark, h: Half, ends: ReadonlyMap<number, reado
   return out
 }
 /** Ends found, and squares looked at, after which it is enough. */
-const ANY = { most: 60, steps: 2600 }
+const ANY = { most: 60, steps: 1500 }
 /** *Bring it home*: the pieces that take it to the station, or to the rest of a standing one; the lowest that clears everything. */
 export function wayHome(park: FbPark, h: Half, cruises: readonly number[] = [2, 1, 3, 4, 5, 6, 8], most?: number): readonly TrackNode[] | null {
   const end = goalOf(h)

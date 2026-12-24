@@ -66,22 +66,35 @@ export function waysAcross(park: FbPark, at: At, own: number): readonly number[]
   const place = placeBy(park, at)
   return place && !placeFault(park, place, 0, own) ? mouthsAt(park, place, at, own).filter((c) => !place.cells.has(c)) : []
 }
-/** Somewhere a tower can take the cable on from a mouth. */
-function goesOnFrom(park: FbPark, b: LinePost, own: number, already: readonly LinePost[]): boolean {
-  const p = postAt(b), r = LINE.reach
-  for (let y = Math.max(0, Math.floor(p.y - r)); y <= p.y + r; y++) for (let x = Math.max(0, Math.floor(p.x - r)); x <= p.x + r; x++) {
-    const cell = cellOf(x, y)
-    if (cell < 0 || (park.kind[cell] !== KIND.free && !(own >= 0 && park.owner[cell] === own))) continue
-    const post: LinePost = { what: 'mast', cell, high: false }
-    if (reaches(b, post) && !cableFault(park, b, post) && !postFault(park, post, own, already)) return true
+/** Squares from a mouth at most a tower stands that is set for its sake: the cable has to come down steeply over a walk. */
+const SERVES = 4.6
+const serversKept = new WeakMap<FbPark, Map<string, readonly LinePost[]>>()
+/** The towers, low before high and near before far, from which a cable comes down to a mouth clear of whoever walks outside the fence. */
+function serversOf(park: FbPark, mouth: number, own: number): readonly LinePost[] {
+  let of = serversKept.get(park)
+  if (!of) serversKept.set(park, (of = new Map()))
+  const key = `${mouth}:${own}`
+  let out = of.get(key)
+  if (out) return out
+  const m: LinePost = { what: 'mouth', cell: mouth }, at = midOf(mouth), all: { post: LinePost; rank: number }[] = []
+  for (let y = Math.max(0, Math.floor(at.y - SERVES)); y <= Math.min(H - 1, at.y + SERVES); y++) for (let x = Math.max(0, Math.floor(at.x - SERVES)); x <= Math.min(W - 1, at.x + SERVES); x++) {
+    const cell = cellOf(x, y), far = gap(at, midOf(cell))
+    if (far > SERVES || (park.kind[cell] !== KIND.free && !(own >= 0 && park.owner[cell] === own))) continue
+    for (const high of [false, true]) {
+      const post: LinePost = { what: 'mast', cell, high }
+      if (postFault(park, post, own) || cableFault(park, post, m)) continue
+      all.push({ post, rank: far + (high ? 1.5 : 0) })
+      break
+    }
   }
-  return false
+  of.set(key, (out = all.sort((p, q) => p.rank - q.rank).map((x) => x.post)))
+  return out
 }
 /** The two mouths, and the towers to the first of them, that bring a cable from `last` through the place at the pointer; or why none does. */
 export function mouthsTo(park: FbPark, last: LinePost, at: At, high: boolean, own: number, already: readonly LinePost[]): { readonly add: readonly LinePost[] } | Refusal {
   const cell = cellOf(Math.floor(at.x), Math.floor(at.y)), place = placeBy(park, at), no = placeFault(park, place, cell, own)
   if (no || !place) return no!
-  const mouths = mouthsAt(park, place, at, own, already), from = postAt(last), found: { a: number; b: number; rank: number }[] = []
+  const mouths = mouthsAt(park, place, at, own, already), from = postAt(last), found: { a: number; b: number; rank: number }[] = [], taken = new Set(already.map((p) => (p.what === 'station' ? -1 : p.cell)))
   let long = false
   for (const a of mouths) for (const b of mouths) {
     if (a === b) continue
@@ -91,26 +104,27 @@ export function mouthsTo(park: FbPark, last: LinePost, at: At, high: boolean, ow
     // Nearest the pointer, and rather in on the side the cable comes from; a mouth inside the fence only where none stands outside.
     const t = Math.min(1, Math.max(0, ((at.x - p.x) * (q.x - p.x) + (at.y - p.y) * (q.y - p.y)) / (l * l))), off = gap(at, { x: p.x + (q.x - p.x) * t, y: p.y + (q.y - p.y) * t })
     if (off > 2.2) continue
-    found.push({ a, b, rank: off * 2.2 + gap(from, p) * 0.5 - gap(from, q) * 0.22 + within * 1.1 })
+    found.push({ a, b, rank: off * 2.2 + gap(from, p) * 0.5 - gap(from, q) * 0.22 + within * 0.5 })
   }
   found.sort((x, y) => x.rank - y.rank || x.a - y.a || x.b - y.b)
+  const serves = (c: number, but: readonly LinePost[]): LinePost | undefined => serversOf(park, c, own).find((t) => t.what === 'mast' && !taken.has(t.cell) && !but.some((x) => x.what !== 'station' && x.cell === t.cell))
   const goes = (A: LinePost, B: LinePost, way: readonly LinePost[]): boolean => {
-    const posts = [last, ...way, A, B], all = lineTunnels(park, { posts, ring: false }, own)
+    const all = lineTunnels(park, { posts: [last, ...way, A, B], ring: false }, own)
     if ('code' in all) { if (all.code === 'glass' && all.why === 'long') long = true; return false }
-    return all.length === 1 && all[0]!.place.key === place.key && goesOnFrom(park, B, own, [...already, ...way, A, B])
+    return all.length === 1 && all[0]!.place.key === place.key && serves((B as { cell: number }).cell, [...way, A]) !== undefined
   }
   let tries = 0
   for (const { a, b } of found) {
+    if (++tries > 40) break
     const A: LinePost = { what: 'mouth', cell: a }, B: LinePost = { what: 'mouth', cell: b }
-    if (!reaches(last, A) || cableFault(park, last, A)) continue
-    if (goes(A, B, [])) return { add: [A, B] }
-    if (++tries > 30) break
-  }
-  tries = 0
-  for (const { a, b } of found) {
-    const A: LinePost = { what: 'mouth', cell: a }, B: LinePost = { what: 'mouth', cell: b }, way = reaches(last, A) ? null : towersToward(park, last, A, high, own, [...already, B])
-    if (way && goes(A, B, way)) return { add: [...way, A, B] }
-    if (++tries > 8) break
+    if (reaches(last, A) && !cableFault(park, last, A)) { if (goes(A, B, [])) return { add: [A, B] }; continue }
+    // By one tower more, that stands where the cable comes down right; or by as many as the way there takes.
+    const by = serversOf(park, a, own).filter((t) => t.what === 'mast' && !taken.has(t.cell)).slice(0, 14)
+    const near = by.filter((t) => reaches(last, t) && !cableFault(park, last, t)).sort((p, q) => gap(from, postAt(p)) - gap(from, postAt(q)))[0]
+    if (near && goes(A, B, [near])) return { add: [near, A, B] }
+    if (near || tries > 10 || !by[0]) continue
+    const way = towersToward(park, last, by[0], high, own, [...already, A, B])
+    if (way && goes(A, B, [...way, by[0]])) return { add: [...way, by[0], A, B] }
   }
   return { code: 'glass', why: found.length ? 'reach' : long ? 'long' : 'mouth', cell }
 }

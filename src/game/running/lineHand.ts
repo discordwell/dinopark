@@ -479,7 +479,7 @@ export function createLineHand(host: OneRideHost): OneRideHand {
       if (!draft.posts.length && !a.fault) rows.unshift({ icon: null, text: LINE_HAND.first, bad: false })
       // Under the glass, never over it.
       const low = post?.what === 'mouth' ? a.add.slice(-2).map((p) => { const q = postAt(p); return host.screenOf((q.x + 1) * M, (q.y + 1) * M, 0) }).filter((p) => p !== null).sort((p, q) => q.y - p.y)[0] : undefined
-      return { rows, ...(post ? spot(post, posts.at(ring ? -1 : -2)) : { at: null, left: false }), ...(low ? { foot: { x: low.x, y: low.y + 18 } } : {}) }
+      return { rows, ...(post ? spot(post, posts.at(ring ? -1 : -2)) : { at: { x: host.pointer().x + 14, y: host.pointer().y }, left: false }), ...(low ? { foot: { x: low.x, y: low.y + 18 } } : {}) }
     },
     marks() {
       if (drag) return [...new Set(drag.settings.flatMap((x) => x.cells))].map((cell) => ({ cell, colour: '#fff8e0', opacity: 0.34 }))

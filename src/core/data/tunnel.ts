@@ -25,7 +25,7 @@ export const TUNNEL = {
   /** Of the usual hang of a cable, what a span has that comes down to a mouth. */
   sag: 0.3,
   /** Metres a cabin's floor keeps over a walk or a lane, and over somebody's pen, on its way down to a mouth. */
-  clearM: { path: 5, pen: 9 },
+  clearM: { path: 4, pen: 9 },
 } as const
 
 /** What each kind does at the glass. */
