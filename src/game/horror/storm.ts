@@ -46,6 +46,8 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
   const shadows = { value: Array.from({ length: 8 }, () => new T.Vector4()) }
   const widths = { value: new Float32Array(8) }
   const count = { value: 0 }
+  /** 1 for each lamp whose glass a player gave a colour (Light, the last of it). */
+  const dyed = { value: new Float32Array(16) }
   return {
     ground,
     clear() {
@@ -70,6 +72,7 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
         n--
       }
       const near = n === lights.length ? lights : lights.slice(0, n)
+      for (let i = 0; i < dyed.value.length; i++) dyed.value[i] = near[i]?.[6] === undefined ? 0 : 1
       // The light a man brings to save you is on his own body (SAVE_LIGHT): in this dark a third of it is him, and all of it a bonfire.
       return near.map((l) => (l.length === 4 && l[3] === SAVE_LIGHT.power ? [l[0], l[1], l[2], l[3] * 0.22] : l))
     },
@@ -149,6 +152,7 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
         lampCount: u.lampCount,
         tint: u.tint,
         falloff: u.falloff,
+        dyed,
       },
       glsl: `
       uniform bool indoors, passage, buried;
@@ -161,6 +165,7 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
       uniform sampler2D textureWear, soil;
       uniform vec4 lamps[16], tint[16];
       uniform vec4 falloff[16];
+      uniform float dyed[16];
       uniform vec4 shadows[8];
       uniform float widths[8];
       vec3 grade(vec3 lit, vec2 uv, vec2 spot, float metres) {
@@ -195,12 +200,14 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
           float open = here.g<pos.y+.4 ? 1. : 0.;
           if(abs(pos.y-here.r)<.16+.012*r && down>.03 && open+here.b>.5 && length(pos.xz-well.xy)>=well.z){
             // What a lamp lights is the lamp's colour, be it grass or trodden earth; what none lights is the sky's.
-            float warm = 0.;
+            // R350: and where a corner of his lies, or under a lamp of his with a colour of its own, the ground keeps its colour: he knows whose corner he is in.
+            float warm = 0., his = keeps(pos.xz);
             for(int i=0;i<min(6,lampCount);i++){
               vec3 d=lamps[i].xyz-pos;
+              his+=1.6*dyed[i]*max(0.,1.-dot(d,d)*falloff[i].x);
               warm+=max(0.,tint[i].r-tint[i].b)*max(0.,1.-dot(d,d)*falloff[i].x);
             }
-            c = mix(y*mix(cold,sodium,smoothstep(0.,.42,warm)),lit,.22)*(1.-.19*edge);
+            c = mix(y*mix(cold,sodium,smoothstep(0.,.42,warm)),lit,mix(.22,.86,min(1.,his)))*(1.-.19*edge);
             c = mix(c, min(c,vec3(.134,.185,.209)), .78*range);
             // Use the low spots in the same wear map as the paving. A
             // lamp only makes a long streak when it is across the water.

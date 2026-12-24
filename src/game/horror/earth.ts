@@ -5,7 +5,8 @@
 import * as T from 'three'
 import type { SceneryView } from '../../contract/view.ts'
 import { random } from '../../assets/looks/brochure/ink.ts'
-import { groundOf, surfaceAt, surfaceKind, type LandSurface } from '../../core/land/ground.ts'
+import { groundOf, pavedAt, surfaceAt, surfaceKind, type LandSurface } from '../../core/land/ground.ts'
+import { cornerGround } from '../scene/cornerGround.ts'
 
 /** Metres to a texel of the lie of the land; texels a side of the grown ground's picture. */
 const STEP = 1
@@ -15,7 +16,7 @@ const SOIL = 256
 const ROUGH: Readonly<Record<LandSurface, number>> = { paving: 0, planks: 0, water: 0, rock: 0.3, gravel: 0.55, earth: 0.8, mud: 0.8, grass: 1, thicket: 1 }
 
 export interface Earth {
-  /** Red: the ground's height; green: the top of the highest roof over it, or -99; blue: how rough it is underfoot, 0 laid to 1 grown. */
+  /** Red: the ground's height; green: the top of the highest roof over it, or -99; blue: how rough it is underfoot, 0 laid to 1 grown; alpha: how much of its own colour it keeps in the dark, 1 where a corner of his lies (R350) and else 0. */
   readonly map: { readonly value: T.DataTexture }
   /** Its least corner, x and z, and one over its size, metres. */
   readonly frame: { readonly value: T.Vector4 }
@@ -28,7 +29,7 @@ export interface Earth {
   dispose(): void
 }
 
-export function earth({ land, roofs = [] }: Pick<SceneryView, 'land' | 'roofs'>): Earth {
+export function earth({ land, roofs = [], corners, pens }: Pick<SceneryView, 'land' | 'roofs' | 'corners' | 'pens'>): Earth {
   const box = land?.bounds ?? { min: { x: 0, z: 0 }, max: { x: 1, z: 1 } }
   // A texel stands on each corner of the land's own squares, so between them it is the ground as it is drawn. In their middles
   // (until 2026-12-23) a bank's crest lay a hand off it, and the look took what lay there for something standing on the ground.
@@ -40,6 +41,7 @@ export function earth({ land, roofs = [] }: Pick<SceneryView, 'land' | 'roofs'>)
   const data = new Uint16Array(cols * rows * 4)
   const none = T.DataUtils.toHalfFloat(-99)
   let kind: LandSurface = 'paving'
+  const own = cornerGround({ ...(corners === undefined ? {} : { corners }), ...(pens === undefined ? {} : { pens }) }), one = T.DataUtils.toHalfFloat(1)
   const roofOver = (x: number, z: number): number | null => roofs.reduce<number | null>((top, r) => (x > r.min.x && x < r.max.x && z > r.min.z && z < r.max.z && (top === null || r.top > top) ? r.top : top), null)
   for (let j = 0, k = 0; j < rows; j++) for (let i = 0; i < cols; i++, k += 4) {
     const [x, z] = [box.min.x + i * STEP, box.min.z + j * STEP]
@@ -48,6 +50,7 @@ export function earth({ land, roofs = [] }: Pick<SceneryView, 'land' | 'roofs'>)
     // What it is made of, every other metre each way.
     if (i % 2 === 0 && j % 2 === 0) kind = g === null || laid(x, z) ? 'paving' : surfaceKind(g, { x, z }, y)
     data[k] = T.DataUtils.toHalfFloat(y)
+    if (own !== null && g !== null && own.at(x, z) && (own.floor(x, z) !== null || pavedAt(g, x, z, 1.7))) data[k + 3] = one
     data[k + 2] = j % 2 === 0 ? T.DataUtils.toHalfFloat(ROUGH[kind]) : data[k + 2 - cols * 4]!
   }
   for (const r of roofs) for (let j = Math.max(0, Math.ceil(r.min.z - box.min.z)); j < Math.min(rows, r.max.z - box.min.z); j++) for (let i = Math.max(0, Math.ceil(r.min.x - box.min.x)); i < Math.min(cols, r.max.x - box.min.x); i++) {
@@ -116,6 +119,7 @@ export const earthGLSL = `
       uniform sampler2D earthMap;
       uniform vec4 earthFrame;
       vec3 lie(vec2 xz){ return texture2D(earthMap,(xz-earthFrame.xy)*earthFrame.zw).rgb; }
+      float keeps(vec2 xz){ return texture2D(earthMap,(xz-earthFrame.xy)*earthFrame.zw).a; }
       vec3 rise(vec2 xz){
         return normalize(vec3(lie(xz-vec2(.8,0.)).r-lie(xz+vec2(.8,0.)).r,1.6,lie(xz-vec2(0.,.8)).r-lie(xz+vec2(0.,.8)).r));
       }`
