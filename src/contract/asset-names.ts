@@ -212,6 +212,8 @@ export const ASSETS = [
   { name: 'keeper.door', size: [3.24, 5, 1], pivot: 'base', clips: ['open'], what: 'The pressure door between a keeper tunnel and its room, +Z to the room, the pen it leads to on a board over it; open 0 shut to 1 up in its wall.' },
   { name: 'keeper.hall', size: [24, 5, 20], pivot: 'base', clips: [], what: "The keeper room's floor and ceiling: wet concrete, a worn painted way, drains, beams, a duct and six shaded lamps." },
   // R354: an area's own hall on the journey, by its place in HALL_IDS (src/core/data/halls.ts; src/assets/looks/brochure/halls).
+  // R354: what happens in a tunnel, laid over a plain bay of it, local +X toward the pen (src/core/view/belowView.ts).
+  { name: 'keeper.happens', size: [4, 3, 3.2], pivot: 'base', clips: ['idle', 'on'], what: 'What happens once in a keeper tunnel: 0 a pipe that bursts, 1 a loudspeaker, 2 a telephone; `on` the seconds since.' },
   { name: 'keeper.own.hall', size: [34, 8, 34], pivot: 'base', clips: ['idle', 'on'], what: "An area's own keepers' hall: floor, ceiling, what stands free in it and its lamps, +Z to its siren. `on`: something stands over its shaft, 0 to 1." },
   { name: 'keeper.own.wall', size: [4, 5, 0.4], pivot: 'span', clips: [], what: "Four metres of that hall's wall, front +Z into it." },
   { name: 'keeper.own.piece', size: [3.4, 3.2, 1.7], pivot: 'base', clips: [], what: "What stands along that hall's walls, back on the wall, front +Z: 10 x the hall and its own number." },

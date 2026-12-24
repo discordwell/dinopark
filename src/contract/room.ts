@@ -12,6 +12,7 @@ import type { HandsState } from './ownHands.ts'
 import type { MapNight } from './way.ts'
 import type { HeartId } from '../core/data/areas.ts'
 import type { HallWork } from '../core/data/halls.ts'
+import type { Happens } from '../core/data/tunnelHappens.ts'
 
 // ---------------------------------------------------------------- the level (laid by layZones, never by the generator)
 
@@ -209,6 +210,16 @@ export interface ZoneNight extends RoomNight {
  */
 export type FirstTime = 'low' | 'hatch' | 'room' | 'eye'
 
+/** R354: something that happens in one of a hall's tunnels: which, how far along it from its door, whether he set out from the door (`out`) or from the ladder; when he came to it, and when it was over by him. */
+export interface TunnelThing {
+  readonly hatch: number
+  readonly what: Happens
+  readonly metres: number
+  readonly out: boolean
+  readonly since?: Tick
+  readonly over?: Tick
+}
+
 /** `BreachState.rooms`, present exactly when `BreachLevel.rooms` is. */
 export interface RoomsNight {
   readonly zones: readonly ZoneNight[]
@@ -225,6 +236,8 @@ export interface RoomsNight {
   readonly acts?: readonly { readonly what: 'gate' | 'wheel' | 'wheelQuiet' | 'lid'; readonly at: Vec2 }[]
   /** How far up each pressure door of the zone you are under is, 0 shut to 1 (roomDoors.ts). Absent: all shut, or you are not below. */
   readonly doors?: readonly number[]
+  /** R354, on the journey: what happens in this area's tunnels, the kinds met tonight, and the tunnel he is in or whose door stands open to him. Absent: he has been in none. */
+  readonly below?: { readonly met: readonly Happens[]; readonly things: readonly TunnelThing[]; readonly at?: number }
   /** The times you have come up out of a hatch. Absent: never. */
   readonly outs?: number
   /** The first times that have been, in their order. Absent: none. */
@@ -250,6 +263,8 @@ export type RoomsEvent =
   /** R354: the thing of a hall under his hand this tick, how far; and done. */
   | { readonly kind: 'hallHold'; readonly what: HallWork; readonly share: number; readonly at: Vec2 }
   | { readonly kind: 'hallDone'; readonly what: HallWork; readonly zone: number; readonly at: Vec2 }
+  /** R354: he has come to something that happens in a tunnel, there. */
+  | { readonly kind: 'tunnel'; readonly what: Happens; readonly at: Vec2 }
   /** With the wind in it the siren's crank is torn out of his hand. */
   | { readonly kind: 'crankTorn'; readonly at: Vec2 }
   /** Signalled: the steady note holds by itself, `done` of `needed`; the town's gate answers from `gate`. */

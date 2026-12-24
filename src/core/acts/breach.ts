@@ -36,6 +36,7 @@ import { stepStirs } from '../breach/stirs.ts'
 import { stepFinds } from '../journey/finds.ts'
 import { roomsHold, roomsInput, stepRooms, stepsUp, windAllClear } from '../breach/rooms.ts'
 import { stepHallWork } from '../breach/hallWork.ts'
+import { stepTunnels } from '../breach/tunnelHappens.ts'
 import { stepPens } from '../breach/animals/holders.ts'
 import { armUnderMap, drawOther, heldMapInput, knocksMap, mapNightOn, mapUpNow, outAtTheGate, stepMapNight } from '../breach/mapNight.ts'
 import { passGate, stepLeave, throughTheGap, underGate } from '../breach/gateLeave.ts'
@@ -142,7 +143,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   if (level.prowl !== undefined && (player.stance === 'crouch') !== (before.stance === 'crouch')) events.push({ kind: 'stooped', down: player.stance === 'crouch' })
   // home/rooms (R234 to R236, src/core/breach/rooms.ts): the zones' gates, hatches and rooms (the one night's).
   if (b.rooms !== undefined) {
-    b = stepRooms(level, act.breach, { ...b, player }, asked, events)
+    b = stepTunnels(level, stepRooms(level, act.breach, { ...b, player }, asked, events), events)
     player = b.player
   }
 

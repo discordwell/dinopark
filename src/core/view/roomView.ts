@@ -24,13 +24,16 @@ import { BOLT_AREAS } from '../data/journey.ts'
 import { PLAYER } from '../data/breach.ts'
 import { ALL_CLEAR, HATCH_PEEK, KEEPER_GATE, LADDER, ROOM, ROOM_LOOK, ROOM_MOVES } from '../data/room.ts'
 import { FURNITURE, HATCH_OPEN, ROOM_ART } from '../data/roomArt.ts'
+import { HAPPENS } from '../data/tunnelHappens.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { WARNING } from '../data/look.ts'
 import { CLEAR_SOUND, KEEPER_SOUND } from '../data/sound.ts'
 import { add, distance, forward, scale, type Vec2 } from '../geom/vec2.ts'
 import { entity, v3 } from './parkPlan.ts'
 import { breathes } from './roomDress.ts'
-import { hallLife, windTurns } from './hallView.ts'
+import { hallLife, hallMoments, windTurns } from './hallView.ts'
+import { lampOut, tunnelMoments, tunnelThings } from './belowView.ts'
+import { inTunnel } from '../breach/tunnelHappens.ts'
 import { hallWorkOf, workHand } from '../breach/hallAt.ts'
 import { ART, FLOOR_Y, dressOf, facingAlong, plateOf, roomDoors, roomLife, roomPieces, shaftOf } from './roomPieces.ts'
 import * as exact from '../geom/exactMath.ts'
@@ -103,6 +106,16 @@ const sunk = (level: BreachLevel, room: ZoneRoom, pieces: readonly EntityView[])
 }
 const insideMemo = new WeakMap<ZoneRoom, EntityView[]>()
 
+/** R354: a tunnel's lamps with those out that the dark coming down it has reached. */
+function darkened(b: BreachState, room: ZoneRoom, inside: readonly EntityView[], key: string): readonly EntityView[] {
+  const below = b.rooms?.below, t = below?.at === undefined ? undefined : below.things.find((x) => x.hatch === below.at && x.what === 'dark' && x.since !== undefined)
+  if (t === undefined || (b.tick - t.since!) / TICK_HZ > HAPPENS.over.dark) return inside
+  const lamp = `${key}:tunnel:${below!.at}:lamp:`
+  return inside.map((e) => (e.key.startsWith(lamp) && e.variant !== 2 && lampOut(b, below!.at!, inTunnel(room, { x: e.at.x, z: e.at.z })?.metres ?? 0, ROOM_ART.tunnel.lampEvery) ? { ...e, variant: LAMP_OUT } : e))
+}
+/** The keepers' lamp with nothing burning in it (keeper.lamp), hanging as it did. */
+const LAMP_OUT = 3
+
 /**
  * What of the zones is drawn this tick: above, the hatches, keeper's gates, beds and masts near enough to be seen (ROOM_LOOK.seenMetres);
  * below, the zone you are under, whole. A mast's lamp burns once its all-clear is signalled.
@@ -120,10 +133,10 @@ export function roomEntities(level: BreachLevel, b: BreachState, journey?: Pick<
       if (under?.zone !== z) return []
       let inside = insideMemo.get(room)
       if (inside === undefined) insideMemo.set(room, (inside = sunk(level, room, roomPieces(level, room, key))))
-      return [...inside, ...sunk(level, room, [
+      return [...darkened(b, room, inside, key), ...sunk(level, room, [
         ...room.hatches.map((h, i) => hatchOf(level, b, h, night, z, i, key, true)),
         ...roomDoors(level, room, b.rooms!.doors, key), ...roomLife(level, room, b.tick / TICK_HZ, night.thrownAt !== undefined, key),
-        ...hallLife(level, b, room, z, key, FLOOR_Y), allClear(level, b, room, night, z, key, journey),
+        ...hallLife(level, b, room, z, key, FLOOR_Y), ...tunnelThings(b, room, key, FLOOR_Y), allClear(level, b, room, night, z, key, journey),
       ])]
     }
     const near = (p: Vec2): boolean => distance(p, b.player.at) <= ROOM_LOOK.seenMetres
@@ -383,6 +396,8 @@ export function roomMoments(level: BreachLevel, b: BreachState, seconds: number)
       return n % 3 === 1 ? null : { sound: 'room.drip', at: v3(p.x + K.drip.metres * exact.cos(turn) * 0.7, FLOOR_Y, p.z + K.drip.metres * exact.sin(turn) * 0.7), volume: 1 }
     })
   }
+  // R354: an area's own hall, and what happens in its tunnels.
+  out.push(...hallMoments(level, b, room, seconds, FLOOR_Y), ...tunnelMoments(level, b, room, FLOOR_Y))
   const bay = furnitureOf(room).find((f) => f.kind === 'bay')
   if (bay !== undefined && breathes(dressOf(level, room)) && inTheRoom(room, p) && distance(bay.at, p) < K.monitor.metres) {
     const inside = { x: bay.at.x - bay.front.x * 2.5, z: bay.at.z - bay.front.z * 2.5 }

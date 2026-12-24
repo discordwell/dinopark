@@ -4,7 +4,8 @@ import type { Room } from './a-common.ts'
 import { hatchery } from './a-hatchery.ts'
 
 import { stables } from './a-stables.ts'
-const rooms: Record<Drawn, Room> = { hatchery, stables, high: hatchery, safari: hatchery, aviary: hatchery }
+import { high, looks } from './a-high.ts'
+const rooms: Record<Drawn, Room> = { hatchery, stables, high, safari: hatchery, aviary: hatchery }
 
 export const handA: HallHand = {
   shell: (m, hall) => rooms[hall].shell(m),
@@ -18,5 +19,5 @@ export const handA: HallHand = {
     return { root: new Group().add(work.root), pose: work.pose }
   },
   thingLamps: (hall, share, since) => rooms[hall].light(share, since),
-  looks() {},
+  looks,
 }

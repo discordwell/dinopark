@@ -350,6 +350,9 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
       return event.share < 0.08 ? [cue('hall.give', ground(event.at))] : []
     case 'hallDone':
       return [cue(({ lamp: 'hall.cord', feed: 'hall.feed', damper: 'hall.damper', hoist: 'hall.hoist', beam: 'hall.beam' } as const)[event.what], ground(event.at))]
+    // R354: heard from what goes on of it (view/belowView.ts).
+    case 'tunnel':
+      return []
     case 'crankTorn':
       return [cue('crank.torn')]
     case 'leverThrown':

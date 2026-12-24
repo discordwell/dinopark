@@ -12,6 +12,7 @@ import type { PackSpecies, ParkStray, SpeciesId } from './park.ts'
 import type { LandCharacter } from './land.ts'
 import type { ActorId, Tick } from './ids.ts'
 import type { FirstTime } from './room.ts'
+import type { Happens } from '../core/data/tunnelHappens.ts'
 import type { LevelAnimal } from './level.ts'
 
 /** Where a road goes: an area he has still to see to, or the town, whose gate is the last. */
@@ -40,6 +41,8 @@ export interface Journey {
   readonly past: readonly LeftArea[]
   /** What he has been told the first time (RoomsNight.first): it is not said again in the next area. */
   readonly told?: readonly FirstTime[]
+  /** R354: what has happened to him in the tunnels (RoomsNight.below): none of it a second time tonight. */
+  readonly below?: readonly Happens[]
   /**
    * He is through the gate at the leg's end, on the way to `to`, since `at`: its leaves shut behind him. He may stand there and look about as long as he likes; once
    * they are shut and he goes on along the road, `goes`, it grows dark, and the next leg begins as soon as it is laid (src/core/journey/legs.ts `nextLeg`). Absent: he is on the leg.

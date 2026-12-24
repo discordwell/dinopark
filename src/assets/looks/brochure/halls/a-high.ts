@@ -1,5 +1,5 @@
 import { BASIN, HALL_WORK } from '../../../../core/data/halls.ts'
-import { Cut, PI, arc, random, tile, type V } from '../ink.ts'
+import { Cut, PI, arc, loft, random, tile, type V } from '../ink.ts'
 import { K, pipe, round, streak, tide } from '../keeper.ts'
 import { bench, clamp, control, flat, gauge, grip, lamp, lit, part, sides, type Room } from './a-common.ts'
 
@@ -147,6 +147,146 @@ function shell(m: Cut) {
     m.disc('#436778',s*2.73,.011,1.82,.72,1.13,10,.41)
   }
   m.surface=tile.enamel
-  m.at([4.12,0,8.24],PI,()=>recorder(m,3,.235))
+  m.at([4.12,0,8.492],PI,()=>recorder(m,3,.13))
 }
 
+// Moving paper between two spools, a brass tracing arm, and a burst of
+// oscillations just before the paper disappears into the take-up reel.
+function recorder(m: Cut, w: number, depth: number) {
+  m.box(K.iron,0,1.73,depth*.48,w,1.57,depth*.94)
+  m.box(verdigris,0,1.69,depth*.95,w-.1,1.36,.046)
+  const z=depth+.028
+  m.panel(K.bone,0,1.66,z,w*.81,.82)
+  for(let i=-3;i<=3;i++) m.panel('#b59c71',0,1.66+i*.11,z+.002,w*.8,.013)
+  let last=1.67
+  for(let i=0;i<32;i++){
+    const x=w*(i/40-.4), h=1.64+Math.sin(i*1.94)*(.041+.296*Math.exp(-(((i-22)/5)**2)))
+    m.quad('#72382b',[x,last-.022,z+.005],[x+w/40,h-.022,z+.005],[x+w/40,h+.022,z+.005],[x,last+.022,z+.005])
+    last=h
+  }
+  for (const s of sides) {
+    m.post(K.steel,s*.41*w,1.64,z,.092,1.06,.092)
+    m.post(K.iron,s*.41*w,2.18,z,.116,.094)
+    m.box(K.bright,s*.26*w,2.28,z,.29,.062,.038)
+  }
+  m.beam(copper,[w*.35,1.16,z+.104],[w*.126,1.89,z+.1],.067)
+  m.post(K.soot,w*.126,1.91,z+.1,.074,.13)
+  m.box(K.iron,0,2.5,z,w,.12,.26)
+  lit(m,()=>m.box('#e9c477',0,2.42,z+.047,w*.66,.051,.09))
+}
+
+function piece(m: Cut, own: number) {
+  if (own===0) {
+    bench(m,0,2.98,.88)
+    recorder(m,2.84,.48)
+    for (let i=0;i<4;i++) pipe(m,i%2?K.bone:K.lagging,-1.23,-.26,1+i%2*.15,.53+.18*Math.floor(i/2),.087)
+    m.box(K.green,.79,1.025,.56,.87,.25,.57)
+    for(let i=0;i<4;i++)m.post(i%2?K.ochre:K.bright,.5+i*.18,1.17,.74,.067,.09)
+  } else if (own===1) {
+    m.box(K.iron,0,1.68,.223,2.06,2.82,.414)
+    for (const s of sides) {
+      gauge(m,.481*s,2.46,.46,.44,s*.74)
+      m.box(K.green,.48*s,1.23,.46,.67,1.31,.073)
+      for(let j=0;j<8;j++)m.panel(K.bone,.484*s,1.73-j*.14,.503,j%2?.26:.38,.028)
+      m.box(copper,.48*s,1.22,.526,.084,1.03,.057)
+    }
+  } else if(own===2) {
+    // A wind vane, stopped under its bell. A broken cup on the table.
+    bench(m,0,2.18,.97)
+    m.post(K.iron,-.21,1.03,.5,.431,.26)
+    m.post(copper,-.21,1.86,.5,.042,1.6)
+    gauge(m,-.21,1.38,.6,.3,1.39)
+    for(let i=0;i<3;i++) m.at([-.21,2.61,.5],2*PI*i/3,()=>{
+      m.box(K.bright,.18,0,0,.37,.042,.043)
+      m.at([.364,0,0],0,()=>m.lathe(K.steel,[[-.11,.035,.035],[0,.125,.125],[.064,.138,.138]],8,false),1,0,PI/2)
+    })
+    m.post(K.bright,.61,1.02,.52,.05,.24,.16)
+    m.box(K.bone,.5,.925,.7,.71,.036,.42)
+    m.beam(K.soot,[.41,.96,.84],[.68,.96,.62],.031)
+  } else {
+    // Climbing irons, lifeline and a single boot beneath them.
+    for(const s of sides) m.box(K.steel,s*.42,2.5,.27,.078,5,.08)
+    for(let i=0;i<14;i++)pipe(m,K.bright,-.44,.44,.34*i+.33,.27,.033,6)
+    for(let k=0;k<4;k++)m.at([.4,1.68,.41+.051*k],0,()=>m.lathe(K.ochre,[[-.032,.257,.624],[.03,.257,.624],[.032,.208,.566],[-.032,.208,.566]],10,false),1,0,PI/2)
+    m.lathe(K.rust,[[.02,.147,.33,-.17,.44],[.17,.144,.29,-.17,.41],[.25,.14,.15,-.17,.27],[.5,.15,.165,-.17,.26]],8)
+    m.disc(black,-.17,.504,.26,.125,.14,8)
+  }
+}
+
+export const high: Room = {
+  shell, wall, piece,
+  lamps: (_, shade) => [
+    lamp(0,4.15,BASIN.z,'sky',3.5 - 3*shade),
+    ...(shade<.62?[lamp(0,1.92,BASIN.z,'sky',1.8)]:[]),
+    lamp(2.36,2.46,6.62,'brood',1.8),
+    ...sides.flatMap(s=>sides.map(t=>lamp(s*5.95,2.48,t*5.99,'sky',1.35))),
+  ],
+  local: own => own===0 ? [lamp(0,2.23,.83,'ember')]:[],
+  work(p) {
+    const root=control('high')
+    part(root,p,[0,0,0],m=>{
+      m.box(K.soot,0,2.52,-.26,1.97,4.94,.43)
+      m.box(verdigris,0,1.35,.02,1.99,1.64,.51)
+      lit(m,()=>m.panel('#5fabc5',0,2.95,-.031,1.78,1.65))
+      for(const s of sides) {
+        m.box(K.steel,s*.899,2.18,.074,.17,3.38,.53)
+        m.box(K.ochre,s*.891,1.5,.332,.074,.89,.027)
+        m.box(copper,s*.68,4.35,-.045,.12,1.28,.136)
+      }
+      m.box(K.steel,0,3.86,.12,1.97,.185,.53)
+      m.box(K.steel,0,2.085,.12,1.97,.185,.53)
+      m.box(K.iron,0,1.41,.29,1.41,1.11,.062)
+      m.box(K.soot,0,1.39,.328,.22,1.07,.033)
+      for(const s of sides) m.beam(K.bone,[s*.28,1.23,.341],[0,1.04,.341],.07,.017)
+      for (const x of [-.52,.52])m.box(K.steel,x,1.41,.351,.066,1.02,.082)
+      pipe(m,K.iron,-1,1,2.37,.35,.045)
+    })
+    const blades = Array.from({length:5},(_,i)=>part(root,p,[0,2.315+i*.328,.13],m=>{
+      m.box('#739690',0,0,0,1.65,.074,.348)
+      m.box(K.bright,0,0,.154,1.66,.086,.056)
+      m.box(K.iron,0,0,-.16,1.66,.074,.026)
+    }))
+    const slider=part(root,p,[0,1.4,.5],m=>{
+      m.box(copper,0,0,-.086,1.22,.17,.163)
+      grip(m,0,0,.395)
+      for(const s of sides)m.box(K.iron,s*.53,0,-.09,.161,.223,.18)
+    })
+    // Each ribbon pivots on the guard bar. The wind has torn the ends apart.
+    const flags=part(root,p,[0,2.37,.38],m=>{
+      for (let i=-2; i<=2; i++){
+        const x=i*.341, l=.78+.23*Math.cos(i*5.9+3*i), s=i%2?-1:1
+        const col=i%2?'#ffc156':'#fff3cb'
+        const point=(k:number,u:number):V=>[x+.08*u+.081*Math.sin(k*1.2+i),-l*k/5,.076*Math.cos(k*2+i)]
+        m.box(col,x,0,0,.178,.125,.125)
+        for (let k=0;k<4;k++)m.quad(col,point(k,-1),point(k,1),point(k+1,1),point(k+1,-1))
+        for(const t of sides)m.tri(col,point(4,t),point(4,0),point(5+t*s*.42,t))
+      }
+    })
+    return { root,pose(share,since) {
+      const shut=since===null ? .42*share : .42+.58*clamp(since/HALL_WORK.runs.damper)
+      for(const b of blades)b.rotation.x=-.085-1.46*shut
+      slider.position.y=1.4-.345*share
+      flags.rotation.x=-1.39*(1-shut)
+      flags.rotation.z=.26*(1-shut)
+    } }
+  },
+  light: (_,since)=>[lamp(-2.54,2.51,6.05,since===null?'sky':'tube',2)],
+}
+
+// Seen from directly underneath. The thick neck enters from the rock,
+// the lower jaw tapers away. One narrow strip of reflected sky in the eye.
+export function looks(m: Cut) {
+  const rows=[[-2.13,.58,.09],[-1.28,.49,.04],[-.8,.655,0],[-.45,.75,.01],[-.19,.576,.045],[.4,.426,.078],[.76,.39,.08],[.97,.21,.07],[1,.06,.06]] as const
+  for(let i=1;i<rows.length;i++) {
+    const [a,r,z]=rows[i-1]!,[b,w,h]=rows[i]!
+    m.quad('#05090e',[a,0,z-r],[b,0,h-w],[b,0,h+w],[a,0,z+r])
+  }
+  for(const s of sides){
+    m.tri('#05090e',[-.8,0,s*.43],[-1.38,0,s*1.22],[-.34,0,s*.68])
+    for(let i=0;i<4;i++) {
+      const x=.02+i*.164, z=s*(.485-i*.036)+.079
+      m.tri('#05090e',[x-.06,0,z-s*.126],[x+.061,0,z-s*.11],[x+.01,0,z+s*.062])
+    }
+    lit(m,()=>m.tri('#d9b972',[-.42,0,s*.78],[-.25,0,s*.64],[-.464,0,s*.661]))
+  }
+}
