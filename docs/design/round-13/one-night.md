@@ -141,6 +141,12 @@ breath for four seconds; then the town's lamps come back one by one, and the pic
 all-clear takes the hand from 2.4 m and the hands bring you up to it. A turned wheel's lid has your fingers under its edge, trying its weight, until E lifts it. The arm goes out from lower down and no longer lies across
 the picture. The dead go slack. A fall is heard in both boots and your breath, and the eye goes down with it. Only a hand at a hut's rack finds it empty.
 
+**Two nights whole by hand on it** (exposed from the claw, 17 minutes; a built zoo from the door, 14 minutes, out with a pair at his heels) showed what no count had: a ladder one walked
+through at a tunnel's end; the guard running to him through the air on a hillside (each is on the ground under him now); the square of the airfield's building, wider than its walls, stopping one on open
+ground; ferns in the open town gate and a boulder on the road beyond; the map's lesson standing over a bite; the card leaving out a man whose name had been cried; and a big one that, leaving the
+guard post by the long way of the ground, came back past the door and bit in the first minute (it goes by a way that keeps off you, judged by what it walks). Who stands in a wall is let out of it:
+dropped off a sunk pen's edge at its corner, a scripted player pushed there for half an hour.
+
 `tools/play/lastWalk.ts` counts the last walk over scripted nights; `?park=<name>&attack=last` opens a test park's night before its last all-clear.
 
 ### What is lit, and what is below (2026-12-23, `home/night-mend-below`, after two-1 to two-4)
