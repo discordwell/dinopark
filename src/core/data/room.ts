@@ -38,6 +38,8 @@ export const ROOM = {
    * this far, and the hands bring you up to `wheelStandMetres` from the hatch's middle as they turn it.
    */
   wheelReachMetres: 3.8,
+  /** 2026-12-24 (new-2, 1433 to 1438: three seconds of E at a hatch, a step too far off, with two coming): E held and looking at one, he walks up to it from so far. */
+  wheelWalkMetres: 8,
   /** 2026-12-23: 2 m, until there the wheel and the hands on it were out at the bottom of a level look. */
   wheelStandMetres: 2.35,
   /**
