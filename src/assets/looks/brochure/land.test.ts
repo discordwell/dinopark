@@ -146,7 +146,9 @@ it('leaves no sand in the middle of four squares of water that meet, and meets t
   for (const e of forms) {
     const { a, p, paint } = source('ground.water', e.variant!)
     for (let i = 0; i < p.count; i += 3) {
-      const [q, r, s] = [0, 1, 2].map((k) => ({ x: p.getX(i + k) + e.at.x - 24, z: p.getZ(i + k) + e.at.z - 24, d: paint.getX(i + k) }))
+      const [q, r, s] = [0, 1, 2].map((k) => ({ x: p.getX(i + k) + e.at.x - 24, z: p.getZ(i + k) + e.at.z - 24, d: paint.getX(i + k), is: paint.getW(i + k) }))
+      // Red is how deep it is, and only on water: on any other surface it is drawn red.
+      for (const v of [q!, r!, s!]) if (v.d > 0.5) expect(v.is).toBe(tile.water)
       const inner = [q!, r!, s!].every((v) => Math.max(Math.abs(v.x), Math.abs(v.z)) <= 12.001)
       if (inner && [q!, r!, s!].some((v) => Math.abs(v.x) < 0.001 && Math.abs(v.z) < 0.001)) middle.add([q!.d, r!.d, s!.d].map((d) => d.toFixed(3)).join())
       if (inner) area += Math.abs((r!.x - q!.x) * (s!.z - q!.z) - (s!.x - q!.x) * (r!.z - q!.z)) / 2
