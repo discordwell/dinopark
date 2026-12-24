@@ -12,7 +12,7 @@ import type { Answer } from '../../core/frontback/answers.ts'
 import { pointAt, pointAtTick, runFor, trainAt, trainsMost, type TrackRun } from '../../core/frontback/coaster.ts'
 import { coasterSoldM, drawingOf, stationCells, stood, type CoasterSet } from '../../core/frontback/coasterAct.ts'
 import { coasterById, readCoasters, stirs, type CoasterReading } from '../../core/frontback/coasterRead.ts'
-import { goalOf, headOf, homeward, wayHome, wholeOf } from '../../core/frontback/coasterWay.ts'
+import { chalkGround, goalOf, headOf, homeward, wayHome, wholeOf } from '../../core/frontback/coasterWay.ts'
 import { TURNS, penById, sideOf, xOf, yOf, type FbCoaster, type FbPark, type TrackNode } from '../../core/frontback/park.ts'
 import { lineClock } from '../../core/running/clock.ts'
 import { NO_COASTER, aimCoaster, cameraAt, coasterDoes, coasterSays, coasterSentence, groundOf, halfOf, laidPriceM, lifted, litForCoaster, readLaid, rideNotes, trackStuck, type CoasterAim, type CoasterHold, type RideNote } from '../../core/view/coasterView.ts'
@@ -493,6 +493,7 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
   const tool: CoasterHand = {
     els: [cardEl.el],
     has: (id) => coasterById(host.park(), id) !== undefined,
+    drawnOn: () => (hold.station && !hold.of ? chalkGround({ station: hold.station, before: whole ?? hold.before, after: whole ? [] : hold.after }) : host.park().chalk ? chalkGround(host.park().chalk!) : []),
     tests: () => test !== null && test.till === null,
     tunes: () => coasters().filter((c) => c.open !== undefined && c.tune !== 'none').map((c) => ({ tune: c.tune, at: middleOf(c) })),
     seat: scene.seat,

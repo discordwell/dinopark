@@ -94,12 +94,16 @@ export interface RideHand {
 }
 /** One kind's own: what the two together ask of each. */
 export interface OneRideHand extends RideHand {
+  /** The squares of what is drawn and not built. */
+  drawnOn(): Iterable<number>
   has(id: number): boolean
   tunes(): readonly Tuned[]
   /** The empty one goes round, and the tunes wait. */
   tests(): boolean
 }
 export interface AllRides extends RideHand {
+  /** The squares of whatever is drawn and not built yet (R360). */
+  drawnOn(): ReadonlySet<number>
   /** Every train that runs now, for the animals beside it. */
   trains(): readonly TrainNow[]
   /** Every home a ride goes through in glass, and what goes through it now (R351). */
@@ -123,6 +127,7 @@ export function createRideHand(host: RideHost): AllRides {
   const now = (): OneRideHand => both.find((h) => h.holding()) ?? both.find((h) => h.showing()) ?? line
 
   return {
+    drawnOn: () => new Set([...line.drawnOn(), ...coaster.drawnOn()]),
     shelf() {
       const a = line.shelf(), b = host.coasters() || host.park().coasters?.length ? coaster.shelf() : null
       if (!b) return a

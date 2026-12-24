@@ -6,7 +6,8 @@ import type { SpeciesId } from '../../contract/park.ts'
 import { act, withLanesToCome, type Action } from '../frontback/actions.ts'
 import { reading } from '../frontback/hand.ts'
 import { viewsLost, worksBy } from '../frontback/laneOff.ts'
-import type { FbPark, Turn } from '../frontback/park.ts'
+import { chalkGround } from '../frontback/coasterWay.ts'
+import { sideOf, squareCells, type FbPark, type Turn } from '../frontback/park.ts'
 import { penOptions } from '../frontback/players.ts'
 import { STAR_ROUND } from '../frontback/rules.ts'
 import { drawsOf } from '../running/sights.ts'
@@ -34,9 +35,11 @@ export function goodSpot(park: FbPark, species: SpeciesId): GoodSpot | null {
   if (!of) kept.set(rich, (of = new Map()))
   const was = of.get(species)
   if (was !== undefined) return was
-  const now = drawsOf(rich)
+  const now = drawsOf(rich), drawn = park.chalk ? chalkGround(park.chalk) : null
   let top: GoodSpot | null = null, best = -Infinity
   for (const a of penOptions(rich, [species], () => 'wire', TRIES, false, false) as Extract<Action, { type: 'pen' }>[]) {
+    // Not under a coaster he has drawn (day-2, 2026-12-24).
+    if (drawn && squareCells(a.corner, sideOf(species))!.some((c) => drawn.has(c))) continue
     const out = act(rich, a)
     if (!out.ok) continue
     const mine = reading(out.park).pens.find((p) => p.pen.id === rich.nextId)!

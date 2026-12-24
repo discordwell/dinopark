@@ -239,7 +239,7 @@ const CSS = `
 .ar .chip.warn{border-color:var(--bad);color:var(--bad)}
 .ar .area{position:absolute;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;gap:3px;pointer-events:auto;cursor:pointer;text-align:center}
 .ar .area .nm{background:var(--stock);border:2px solid var(--ink);border-radius:8px;padding:2px 11px 3px;font:700 16px Georgia,serif;box-shadow:2px 3px 0 #0326334d}
-.ar .area .nm small{display:block;font:700 13px system-ui;line-height:1.25}
+.ar .area .nm small{display:block;font:700 13px system-ui;line-height:1.25}.ar .area .nm small.dim{max-width:290px}
 .ar .area.wild .nm{background:#ffffffb8;border-color:#12384966;color:#123849b0;font-size:13px;padding:0 8px;box-shadow:none}
 .ar .area:hover .nm{border-color:var(--gold)}
 .ar .area.sale{transform:translate(-50%,0)}.ar .area.sale:hover{z-index:3}
@@ -575,7 +575,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
   }
   /** Turned, or taken back whole: what can still be done with a thing just set down. */
   const justSetRow = (m: UiModel, id = m.justSet?.id): string | null => { const s = m.justSet; return !s || s.id !== id ? null : `${s.turns ? `<button data-a="turnSet" data-id="${s.id}">${SAY.justSet.turn} <kbd>${esc(KEY.turn)}</kbd></button>` : ''}<button data-a="takeBack" data-id="${s.id}">${esc(SAY.justSet.back(s.backM))}</button>` }
-  const roadSays = (a: AreaReading): string => `${a.road >= 0.985 ? 'They sleep here.' : `${Math.round((1 - a.road) * 100)}% stay away: it is far from their beds.`}${a.knownFor && a.road < 0.985 ? ` Without ${a.knownFor.name} it would be ${Math.round(((1 - a.road) / (1 - a.knownFor.share)) * 100)}%.` : ''}`
+  const roadSays = (a: AreaReading): string => `${a.road >= 0.985 ? 'They sleep here.' : `${Math.round((1 - a.road) * 100)}% stay away: it is far from their beds.`}${a.knownFor && a.road < 0.985 ? ` People come for ${a.knownFor.name}, or it would be ${Math.round(((1 - a.road) / (1 - a.knownFor.share)) * 100)}%.` : ''}`
 
   const arrow = (n: number): string => (n > 0 ? '<span class="good">▲</span>' : n < 0 ? '<span class="bad">▼</span>' : '')
   const rangeChip = (r: RangeReading): string => {

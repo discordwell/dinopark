@@ -638,7 +638,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const species = 'pen' in p.part ? p.part.pen : null
     const lone = species && a.brood.parents.find((q) => q.mate === null && q.pen !== p.ignore && a.area.site.pens.some((o) => o.id === q.pen && o.species === species))
     const tell = (key: string, text: string): void => { if (once(key, 'hatchery', text, 9)) lesson = text }
-    if (lone) tell('gold', SAY_BROOD.gold(whoIs(a, lone.pen)))
+    if (lone) tell('gold', SAY_BROOD.gold(whoIs(a, lone.pen), a.brood))
     // What the ground shows, and only then (broodHand.ts).
     const hunter = huntersOf(a.area).find((h) => h.species !== species && h.id !== p.ignore)
     if (hunter && nestWashes(a, null, species ? { species, id: p.ignore, cells: [] } : null).some((w) => w.colour === RED)) tell('red', SAY_BROOD.red(whoIs(a, hunter.id)))
@@ -979,7 +979,9 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const p = partOf(t)
     if (!p || 'lookout' in p.part) return null
     const house = t.kind === 'building' ? t.what : 'building' in p.part ? (areaOf(r.isle, active)!.site.buildings.find((b) => b.id === p.ignore)?.kind === 'station' ? 'station' : 'yard') : undefined
-    return { part: p.part, ignore: p.ignore, ...(house ? { kind: house } : {}), act: (area, corner, way) => actOf(t, corner, way, area)! }
+    // Not where he has drawn a ride (day-2, 2026-12-24: the gold for Tumble lay under his coaster).
+    const drawn = lines.has(active) || areaOf(r.isle, active)?.site.chalk ? lines.now().drawnOn() : undefined
+    return { part: p.part, ignore: p.ignore, drawn, ...(house ? { kind: house } : {}), act: (area, corner, way) => actOf(t, corner, way, area)! }
   }
   const seek = createSeek()
   /** Its best place in the area in view, or what would make one; null while that is being looked for. */
@@ -1075,7 +1077,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   const updateHand = (): void => {
     const area = areaOf(r.isle, active), hover = cellAt(pointer), mpp = (2 * view.half) / Math.max(1, innerHeight)
     const held$ = tool && area && !looking && view.half <= WHOLE_FROM ? toPlace(tool) : null
-    const sought = seek.look(r.isle, active, JSON.stringify(tool), held$)
+    const sought = seek.look(r.isle, active, `${JSON.stringify(tool)}:${[...held$?.drawn ?? []].join()}`, held$)
     forTower = tool && held$ ? towerPlace(held$) : null
     place = forTower ? { best: forTower, makes: null, elsewhere: null } : sought
     if (!tool || !area || view.half > WHOLE_FROM) { if (hand !== NONE) { hand?.three?.dispose(); hand = NONE } return }

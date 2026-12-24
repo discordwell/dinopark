@@ -272,6 +272,7 @@ export function guestSays(run: Run, p: Party): Says {
       const at = trainAt(r.run, coaster.trains, p.ride!.cabin, lineClock(run.tick)), by = at.stands ? undefined : r.answers.find((a) => at.s > a.from - 0.5 && at.s < a.to + 0.8)
       return { icon: 'ride', text: by ? W.by[p.id % W.by.length]!(by.name) : W.up[p.id % W.up.length]! }
     }
+    if (coaster.zoo && p.id % 4 === 1) return { icon: 'ride', text: RIDER_SAYS.known(coaster.name) }
     const best = [...r.answers].sort((a, b) => b.worth - a.worth)[p.id % 3 === 2 ? 1 : 0] ?? r.answers[0]
     return { icon: 'ride', text: best && p.id % 5 !== 4 ? W.rode[best.does](best.name) : W.plain[p.id % W.plain.length]! }
   }
@@ -285,7 +286,7 @@ export function guestSays(run: Run, p: Party): Says {
   if (p.about !== undefined && (p.thought === 'rode' || p.thought === 'tame' || p.thought === 'wild' || p.thought === 'dear' || (p.thought === 'works' && rideById(park, p.about)))) {
     const r = readingOf(park, p.about), best = r?.best ? sightName(park, r.best) : ''
     switch (p.thought) {
-      case 'rode': return { icon: 'ride', text: best ? RIDER_SAYS.rode[p.id % RIDER_SAYS.rode.length]!(best) : RIDER_SAYS.nothing }
+      case 'rode': return { icon: 'ride', text: p.id % 4 === 1 && lineById(park, p.about)?.zoo ? RIDER_SAYS.known(lineById(park, p.about)!.name) : best ? RIDER_SAYS.rode[p.id % RIDER_SAYS.rode.length]!(best) : RIDER_SAYS.nothing }
       case 'works': return { icon: 'eye', text: RIDER_SAYS.works }
       default: return { icon: p.thought, text: RIDER_SAYS[p.thought] }
     }
