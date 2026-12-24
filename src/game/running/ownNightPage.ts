@@ -3,7 +3,7 @@
  * with `&gardens=full` for one who furnishes all of it (core/testing/ownZoo.ts). `cut=room` begins in the control room, `cut=door`
  * at the guard's post, `cut=200,310,90` where one stands at those metres, looking that many degrees round from north, and
  * `cut=51,411,135,5.2` that many metres up: on a deck of his gondola. Saved nowhere. `&coasters=good` has him lay a coaster too, its front car with the head of
- * one that answers it, and `&walks=all` every pen dressed with the walk to it: `cut=stair` begins at the foot of its station, `cut=brake` before its brake, `cut=climb` at the head of its climb; and with `&out=12` its train has been out twelve seconds then.
+ * one that answers it, and `&walks=all` every pen dressed with the walk to it, `&moments=all` a statue of each time one was out: `cut=stair` begins at the foot of its station, `cut=brake` before its brake, `cut=climb` at the head of its climb; and with `&out=12` its train has been out twelve seconds then.
  */
 import type { BreachAct } from '../../contract/game.ts'
 import type { Seed } from '../../contract/ids.ts'
@@ -16,7 +16,7 @@ import { tickOf } from '../../core/ids.ts'
 import { playRunning, type Builder } from '../../core/running/play.ts'
 import { FRESH_MIND, nextBreachStep } from '../../core/scripted/breachBot.ts'
 import { atTheDoor } from '../../core/testing/cut.ts'
-import { cornered, furnished, headed } from '../../core/testing/ownZoo.ts'
+import { cornered, furnished, headed, toldOf } from '../../core/testing/ownZoo.ts'
 import { advanceGame } from '../../core/game.ts'
 import type { Stage } from '../../gfx/stage.ts'
 import { layOneNight, whileItIsLaid } from '../app/cutNight.ts'
@@ -27,7 +27,8 @@ export function ownZooOf(q: URLSearchParams): { readonly park: FbPark; readonly 
   const seed = Number(q.get('seed') ?? 5), lines = q.get('lines'), coasters = q.get('coasters')
   const { run } = playRunning(seed, (q.get('played') ?? 'careful') as Builder, { days: Number(q.get('days') ?? 9), leaves: true, ...(lines === 'good' || lines === 'careless' ? { lines } : {}), ...(coasters === 'good' || coasters === 'careless' ? { coasters } : {}), ...(q.get('gardens') === 'none' ? { gardens: 'none' as const } : {}) })
   const own = headed(q.get('gardens') === 'full' ? furnished(run.park) : run.park)
-  return { park: q.get('walks') === 'all' ? cornered(own) : own, seed }
+  const told = q.get('moments') === 'all' ? toldOf(own) : own
+  return { park: q.get('walks') === 'all' ? cornered(told) : told, seed }
 }
 
 /** Where on his coaster a night begins that is cut there: metres, degrees round from north, metres up. */
