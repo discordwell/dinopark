@@ -232,7 +232,8 @@ export default define('prop.jeep', (press) =>
       stranded ? 0.13 : 0,
     )
     }
-    if (stranded) m.at([0, -0.02, 0], 0, whole, 1, -0.1, 0.075)
+    // The corner it is down on rests on the ground.
+    if (stranded) m.at([0, 0.08, 0], 0, whole, 1, -0.1, 0.075)
     else whole()
     m.shadowShape((c) => {
       c.box(ink, 0, 0.875, 0, 2.37, 1.126, 4.22)
