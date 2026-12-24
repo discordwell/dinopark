@@ -162,7 +162,7 @@ export function createGondolaScene(): GondolaScene {
         stoodKey = key
         stood.forEach(drop)
         stood = m.lines.map((l) => {
-          const hung = hungOf(park, l), ways = waysOf(hung, l.ring), ink = inksOf(l.ink), glass = l.glass ? mouthWays(l.posts) : []
+          const hung = hungOf(park, l), ways = waysOf(hung, l.ring), ink = inksOf(l.ink), glass = l.glass ? mouthWays(park, l) : []
           const asset = cut((c) => { l.posts.forEach((p, i) => post(c, p, hung[i]!, ways[i]!, ink, !l.ring && i === l.posts.length - 1)); layFrames(c, park, glass, framesOf(ink), blindsDown(park, l)) }), panes = panesOf(park, glass)
           if (panes) asset.root.add(panes)
           return asset
@@ -207,7 +207,7 @@ export function createGondolaScene(): GondolaScene {
           if (chalkRope) moving.add(chalkRope.root)
           if (chalkGlass) drop(chalkGlass)
           const pairs = mouthsIn(d.posts)
-          chalkGlass = pairs.length ? chalked(cut((c) => layFrames(c, park, mouthWays(d.posts), d.bad ? { frame: '#ed4034', trim: '#ed4034' } : framesOf(ink))), d.chalk ? CHALK.held : 0) : null
+          chalkGlass = pairs.length ? chalked(cut((c) => layFrames(c, park, mouthWays(park, d), d.bad ? { frame: '#ed4034', trim: '#ed4034' } : framesOf(ink))), d.chalk ? CHALK.held : 0) : null
           if (chalkGlass) moving.add(chalkGlass.root)
         }
       } else { if (chalkRope) drop(chalkRope); if (chalkGlass) drop(chalkGlass); chalkRope = chalkGlass = null; chalkRopeKey = '' }

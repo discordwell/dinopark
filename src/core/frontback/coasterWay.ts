@@ -108,7 +108,7 @@ export function blockedBy(park: FbPark, h: Half, pieces = 2): Refusal {
 
 /** Squares a piece passes over from where it begins. */
 const feet = new Map<string, readonly { readonly dx: number; readonly dy: number; readonly from: number; readonly to: number }[]>()
-function footOf(way: Way8, p: PieceShape): readonly { readonly dx: number; readonly dy: number; readonly from: number; readonly to: number }[] {
+export function footOf(way: Way8, p: PieceShape): readonly { readonly dx: number; readonly dy: number; readonly from: number; readonly to: number }[] {
   const key = `${way}:${p.dx},${p.dy},${p.by}`
   let out = feet.get(key)
   if (!out) {
@@ -121,11 +121,13 @@ function footOf(way: Way8, p: PieceShape): readonly { readonly dx: number; reado
 /** What a piece, and a curve taken tight, weigh beside a square of track. */
 const WEIGHS = { piece: 0.35, tight: 0.7, curve: 0.25, high: 0.05 }
 interface Step { readonly at: TrackNode; readonly cost: number; readonly bare: number; readonly was: Step | null; done: boolean }
+/** Many ends at once: those of each square, how far about `cell` they lie, and what to do with the way to one: true to stop there. */
+interface Any { readonly ends: ReadonlyMap<number, readonly TrackNode[]>; readonly wide: number; readonly found: (at: TrackNode, way: readonly TrackNode[]) => boolean }
 /**
  * The plainest way from where the track ends to `to`: a square, or an end with its way and height. `cruise`: the height it
  * goes at between. Null where there is none.
  */
-function searched(park: FbPark, h: Half, to: { readonly cell: number; readonly end?: TrackNode }, cruise: number, wish: number, most = 9000): TrackNode[] | null {
+function searched(park: FbPark, h: Half, to: { readonly cell: number; readonly end?: TrackNode; readonly any?: Any }, cruise: number, wish: number, most = 9000): TrackNode[] | null {
   const own = h.of ?? -1, crossed = crossedIn(park, h), start = headOf(h), goal = goalOf(h), ends = new Set(stationCells(h.station))
   const best = new Map<number, Step>(), heap: Step[] = []
   const push = (s: Step): void => {
@@ -142,7 +144,7 @@ function searched(park: FbPark, h: Half, to: { readonly cell: number; readonly e
   }
   const needs = new Map<number, number>()
   const need = (c: number): number => { let m = needs.get(c); if (m === undefined) { const n = needsAt(park, c, own); needs.set(c, (m = 'code' in n ? Infinity : n.m)) } return m }
-  const heur = (c: number): number => { const dx = Math.abs(xOf(c) - xOf(to.cell)), dy = Math.abs(yOf(c) - yOf(to.cell)); return Math.max(dx, dy) }
+  const heur = (c: number): number => { const dx = Math.abs(xOf(c) - xOf(to.cell)), dy = Math.abs(yOf(c) - yOf(to.cell)); return to.any ? Math.max(0, Math.max(dx, dy) - to.any.wide) : Math.max(dx, dy) }
   push({ at: start, cost: heur(start.cell), bare: 0, was: null, done: false })
   for (let guard = 0; guard < most; guard++) {
     const s = pop()
@@ -150,7 +152,14 @@ function searched(park: FbPark, h: Half, to: { readonly cell: number; readonly e
     if (s.done) continue
     s.done = true
     const end = to.end
-    if (s.was && s.at.cell === to.cell && (!end || (s.at.way === end.way && s.at.up === end.up))) {
+    if (to.any && s.was && to.any.ends.get(s.at.cell)?.some((e) => e.way === s.at.way && e.up === s.at.up)) {
+      const way: TrackNode[] = []
+      for (let k: Step = s; k.was; k = k.was) way.unshift(k.at)
+      if (to.any.found(s.at, way)) return null
+      // On the ground outside a mouth there is no going on but in.
+      if (s.at.up === 0) continue
+    }
+    if (!to.any && s.was && s.at.cell === to.cell && (!end || (s.at.way === end.way && s.at.up === end.up))) {
       const out: TrackNode[] = []
       for (let k: Step = s; k.was; k = k.was) out.unshift(k.at)
       return out
@@ -158,9 +167,11 @@ function searched(park: FbPark, h: Half, to: { readonly cell: number; readonly e
     for (const shape of SHAPES[s.at.way]!) {
       const flat = endOf(s.at, shape)
       if (!flat || (flat.cell === goal.cell && !(end && flat.way === end.way))) continue
-      const last = flat.cell === to.cell, long = longOf(s.at.way, shape), { rise, fall } = stepsOf(long)
-      const aims = end && last ? [end.up] : [last ? wish : cruise]
-      for (const aim of aims) {
+      const last = !to.any && flat.cell === to.cell, long = longOf(s.at.way, shape), { rise, fall } = stepsOf(long)
+      const any = to.any?.ends.get(flat.cell)?.filter((e) => e.way === flat.way).map((e) => e.up) ?? []
+      const aims = end && last ? [end.up] : any.length ? [cruise, ...any] : [last ? wish : cruise]
+      for (const [j, aim] of aims.entries()) {
+        const exact = (end !== undefined && last) || j > 0
         let up = Math.min(s.at.up + rise, Math.max(s.at.up - fall, aim, aim === 0 ? 0 : COASTER.up.least))
         const foot = footOf(s.at.way, shape)
         let bare = s.bare, ok = true
@@ -176,10 +187,10 @@ function searched(park: FbPark, h: Half, to: { readonly cell: number; readonly e
             for (const x of crossed.get(c) ?? []) if (low < x.high + COASTER_CLEAR.track && high > x.low - COASTER_CLEAR.track) m = Math.max(m, x.high + COASTER_CLEAR.track)
             if (low < m - 0.2) { ok = false; break }
           }
-          if (ok || up >= s.at.up + rise || (end && last)) break
+          if (ok || up >= s.at.up + rise || exact) break
           up++
         }
-        if (!ok || (end && last && up !== end.up)) continue
+        if (!ok || (exact && up !== aim)) continue
         for (const f of foot) { const c = cellOf(xOf(s.at.cell) + f.dx, yOf(s.at.cell) + f.dy); bare = park.kind[c] === KIND.free || (own >= 0 && park.owner[c] === own) ? 0 : bare + (f.to - f.from) * long }
         if (bare > COASTER.post - 0.3) continue
         const cost = s.cost - heur(s.at.cell) + long + WEIGHS.piece + (shape.by === 2 || shape.by === -2 ? (long < 2 ? WEIGHS.tight : WEIGHS.curve) : 0) + WEIGHS.high * up * long + heur(flat.cell)
@@ -196,7 +207,7 @@ function searched(park: FbPark, h: Half, to: { readonly cell: number; readonly e
 }
 
 /** Whether pieces laid on one after another stand as they are. */
-function stands(park: FbPark, h: Half, add: readonly TrackNode[]): boolean {
+export function stands(park: FbPark, h: Half, add: readonly TrackNode[]): boolean {
   const run = runFor({ station: h.station, track: [...h.before, ...add] })
   if (!run) return false
   const from = run.pieces[h.before.length]?.a ?? 0, ends = new Set(stationCells(h.station)), over = overOf(run.points.slice(from)).filter((o) => !ends.has(o.cell))
@@ -214,16 +225,17 @@ export function wayTo(park: FbPark, h: Half, cell: number, wish: number): readon
   }
   return null
 }
-/** The pieces that take it down to the mouth of a glass tunnel (R351), or null; none where it is there already. */
-export function wayDown(park: FbPark, h: Half, mouth: TrackNode): readonly TrackNode[] | null {
-  const head = headOf(h)
-  if (head.cell === mouth.cell) return null
-  for (const cruise of [Math.max(1, Math.min(4, head.up)), 1]) {
-    const way = searched(park, h, { cell: mouth.cell, end: mouth }, cruise, 0, 1600)
-    if (way && stands(park, h, way)) return way
-  }
-  return null
+/** The pieces that take it to every one of so many ends, by cell, way and height, as far as a search of some size finds them (R351: the ways into a glass tunnel). */
+export function waysToAny(park: FbPark, h: Half, ends: ReadonlyMap<number, readonly TrackNode[]>, cruise: number): ReadonlyMap<number, readonly TrackNode[]> {
+  const out = new Map<number, readonly TrackNode[]>(), cells = [...ends.keys()]
+  if (!cells.length) return out
+  const mid = (of: (c: number) => number): number => Math.round((Math.min(...cells.map(of)) + Math.max(...cells.map(of))) / 2), cell = cellOf(mid(xOf), mid(yOf))
+  const wide = cells.reduce((w, c) => Math.max(w, Math.abs(xOf(c) - xOf(cell)), Math.abs(yOf(c) - yOf(cell))), 0)
+  searched(park, h, { cell, any: { ends, wide, found: (at, way) => { out.set((at.cell * 8 + at.way) * 12 + at.up, way); return out.size >= ANY.most } } }, cruise, cruise, ANY.steps)
+  return out
 }
+/** Ends found, and squares looked at, after which it is enough. */
+const ANY = { most: 60, steps: 2600 }
 /** *Bring it home*: the pieces that take it to the station, or to the rest of a standing one; the lowest that clears everything. */
 export function wayHome(park: FbPark, h: Half, cruises: readonly number[] = [2, 1, 3, 4, 5, 6, 8], most?: number): readonly TrackNode[] | null {
   const end = goalOf(h)
@@ -260,7 +272,7 @@ export function homeward(park: FbPark, h: Half): { readonly before: readonly Tra
     if (near > h.before.length || far > farMost) return null
     const less = { before: h.before.slice(0, h.before.length - near), after: h.after.slice(far) }
     // Never half a tunnel: one goes whole.
-    if (sound(less.before) !== less.before || soundAfter(less.after) !== less.after) return null
+    if (sound(h.before, less.before.length).length !== less.before.length || soundAfter(h.after, far).length !== less.after.length) return null
     return wayHome(park, { ...h, ...less }, [2, 5], most) ? { ...less, lost: near + far } : null
   }
   for (let lost = 1; lost <= 3; lost++) for (let near = 0; near <= lost; near++) { const found = tried(near, lost - near, 1200); if (found) return found }

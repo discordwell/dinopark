@@ -296,7 +296,7 @@ export function setDown(park: FbPark, d: Drawing, station: CoasterStation): SetD
     return run !== null && !overFault(on.park, overOf(run.points.slice(run.pieces[i]!.a, run.pieces[i]!.b + 1)).filter((o) => !ends.has(o.cell)), on.id, crossed, 0.6)
   })
   // A tunnel stands whole or not at all, with the way down to it and up: where nobody lives under it, all of that is his to lay.
-  for (const { a, b, fault } of trackFaults(on.park, track, track.every((t) => t.cell >= 0) ? runFor({ station, track })?.points ?? null : null, on.id)) if (fault || !good[a] || !good[b]) for (let i = Math.max(0, a - 1); i <= Math.min(track.length - 1, b + 1); i++) good[i] = false
+  for (const { a, b, fault } of trackFaults(on.park, track, track.every((t) => t.cell >= 0) ? runFor({ station, track })?.points ?? null : null, on.id)) if (fault || !good[a] || !good[b]) { const [from, to] = together(track, a); for (let i = from; i <= to; i++) good[i] = false }
   const wrong = track.flatMap((_, i) => (good[i] ? [] : [i]))
   if (!wrong.length) {
     const { fault, run } = trackFault(on.park, station, track, on.id)
@@ -308,8 +308,8 @@ export function setDown(park: FbPark, d: Drawing, station: CoasterStation): SetD
   }
   const first = wrong[0]!, last = wrong.at(-1)!
   // What comes after the last that does not fit begins where that one was to end.
-  const after = soundAfter(track.slice(last).filter((t) => t.cell >= 0))
-  return { before: sound(track.slice(0, Math.max(0, first))), after: last < track.length - 1 && after.length && after.every((t, i) => i === 0 || shapeOf(after[i - 1]!, t)) ? after : [home], track, wrong }
+  const after = soundAfter(track, last).filter((t) => t.cell >= 0)
+  return { before: sound(track, first), after: last < track.length - 1 && after.length && after.every((t, i) => i === 0 || shapeOf(after[i - 1]!, t)) ? after : [home], track, wrong }
 }
 
 // ------------------------------------------------------------------ the act

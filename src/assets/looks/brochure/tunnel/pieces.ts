@@ -8,6 +8,8 @@ const { halfM: half, topM: top, floorM: floor } = TUNNEL_ART
 const vault: readonly (readonly [number, number])[] = [[-half, 0.5], [-half, 4.4], [-half * 0.76, 7.5], [-half * 0.32, 9.1], [half * 0.32, 9.1], [half * 0.76, 7.5], [half, 4.4], [half, 0.5]]
 
 const across = ({ at, right }: TunnelSpot, x: number, y: number): V => [at[0] + right[0] * x, at[1] + y, at[2] + right[2] * x]
+/** A place of the vault: all of it over the sills goes up with the ride. */
+const high = (s: TunnelSpot, [x, y]: readonly [number, number]): V => across(s, x, y > 1 ? y + s.rise : y)
 const between = (a: V, b: V, t: number): V => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]
 
 /** The places a rib stands at: the ends, and about every rib's length between. */
@@ -39,13 +41,13 @@ function frame(m: Cut, spots: readonly TunnelSpot[], { frame: iron, trim }: { fr
     }
   }
   const ribs = ribsOf(spots)
-  for (const r of ribs) for (let i = 1; i < vault.length; i++) bar(m, iron, across(r, ...vault[i - 1]!), across(r, ...vault[i]!), 0.5)
+  for (const r of ribs) for (let i = 1; i < vault.length; i++) bar(m, iron, high(r, vault[i - 1]!), high(r, vault[i]!), 0.5)
   // Three bars along it: the shoulders and the crown.
-  for (let i = 1; i < ribs.length; i++) for (const [x, y] of [vault[1]!, [0, 9.1] as const, vault[6]!]) bar(m, y > 9 ? trim : iron, across(ribs[i - 1]!, x, y), across(ribs[i]!, x, y), y > 9 ? 0.6 : 0.34)
+  for (let i = 1; i < ribs.length; i++) for (const [x, y] of [vault[1]!, [0, 9.1] as const, vault[6]!]) bar(m, y > 9 ? trim : iron, high(ribs[i - 1]!, [x, y]), high(ribs[i]!, [x, y]), y > 9 ? 0.6 : 0.34)
   // Light lies on the panes in slanting strokes.
   for (let i = 1; i < ribs.length; i++) for (const [k, l] of [[1, 2], [5, 6]] as const) {
-    const a = ribs[i - 1]!, b = ribs[i]!, low = (t: number): V => between(across(a, ...vault[k]!), across(b, ...vault[k]!), t), high = (t: number): V => between(across(a, ...vault[l]!), across(b, ...vault[l]!), t)
-    for (const [t, w] of [[0.24, 0.12], [0.44, 0.05]] as const) m.quad('#fffdf2', low(t), low(t + w), high(t + w + 0.16), high(t + 0.16))
+    const a = ribs[i - 1]!, b = ribs[i]!, low = (t: number): V => between(high(a, vault[k]!), high(b, vault[k]!), t), up = (t: number): V => between(high(a, vault[l]!), high(b, vault[l]!), t)
+    for (const [t, w] of [[0.24, 0.12], [0.44, 0.05]] as const) m.quad('#fffdf2', low(t), low(t + w), up(t + w + 0.16), up(t + 0.16))
   }
 }
 
@@ -53,7 +55,7 @@ function panes(spots: readonly TunnelSpot[]): BufferGeometry {
   const p: number[] = [], c: number[] = []
   const shade = [[0.62, 0.9, 0.93], [0.72, 0.94, 0.95], [0.86, 0.98, 0.98], [0.95, 1, 1], [0.86, 0.98, 0.98], [0.72, 0.94, 0.95], [0.62, 0.9, 0.93]]
   for (let i = 1; i < spots.length; i++) for (let k = 1; k < vault.length; k++) {
-    const a = spots[i - 1]!, b = spots[i]!, q = [across(a, ...vault[k - 1]!), across(b, ...vault[k - 1]!), across(b, ...vault[k]!), across(a, ...vault[k]!)] as const
+    const a = spots[i - 1]!, b = spots[i]!, q = [high(a, vault[k - 1]!), high(b, vault[k - 1]!), high(b, vault[k]!), high(a, vault[k]!)] as const
     for (const j of [0, 1, 2, 0, 2, 3]) { p.push(...q[j]!); c.push(...shade[k - 1]!) }
   }
   const g = new BufferGeometry()
@@ -63,16 +65,16 @@ function panes(spots: readonly TunnelSpot[]): BufferGeometry {
   return g
 }
 
-function gate(m: Cut, { at, ahead }: TunnelSpot, { frame: iron, trim }: { frame: string; trim: string }): void {
+function gate(m: Cut, { at, ahead, rise }: TunnelSpot, { frame: iron, trim }: { frame: string; trim: string }): void {
   m.at(at, Math.atan2(ahead[0], ahead[2]), () => {
     // Two piers and a round head over them, thick enough that the fence dies in it.
     for (const s of [-1, 1]) {
-      m.box(paper, s * (half + 1.1), 4.6, 0, 3, 9.2, 4)
-      m.box(iron, s * (half + 1.1), 9.6, 0, 3.6, 0.9, 4.6)
+      m.box(paper, s * (half + 1.1), (9.2 + rise) / 2, 0, 3, 9.2 + rise, 4)
+      m.box(iron, s * (half + 1.1), 9.6 + rise, 0, 3.6, 0.9, 4.6)
       m.box(cream, s * (half + 1.1), 0.7, 0, 3.7, 1.4, 4.7)
-      m.post(trim, s * (half + 1.1), 11.2, 0, 1.1, 2.2, 0.2, 8)
+      m.post(trim, s * (half + 1.1), 11.2 + rise, 0, 1.1, 2.2, 0.2, 8)
     }
-    const n = 10, r = half - 0.4, round = (i: number, by: number, z: number): V => { const a = Math.PI * (1 - i / n); return [Math.cos(a) * by, 7 + Math.sin(a) * by * 0.62, z] }
+    const n = 10, r = half - 0.4, round = (i: number, by: number, z: number): V => { const a = Math.PI * (1 - i / n); return [Math.cos(a) * by, 7 + rise + Math.sin(a) * by * 0.62, z] }
     for (let i = 0; i < n; i++) for (const z of [-2, 2]) {
       const [a, b, c, d] = [round(i, r, z), round(i + 1, r, z), round(i + 1, r + 2.2, z), round(i, r + 2.2, z)]
       if (z > 0) m.quad(i % 2 ? trim : paper, a, b, c, d)
@@ -82,7 +84,7 @@ function gate(m: Cut, { at, ahead }: TunnelSpot, { frame: iron, trim }: { frame:
       m.quad(iron, round(i, r + 2.2, -2), round(i, r + 2.2, 2), round(i + 1, r + 2.2, 2), round(i + 1, r + 2.2, -2))
       m.quad(ink, round(i + 1, r, -2), round(i + 1, r, 2), round(i, r, 2), round(i, r, -2))
     }
-    m.box(gold, 0, 12, 0, 1.6, 1.6, 4.4)
+    m.box(gold, 0, 12 + rise, 0, 1.6, 1.6, 4.4)
   })
 }
 
@@ -90,7 +92,7 @@ function blinds(m: Cut, spots: readonly TunnelSpot[], { trim }: { trim: string }
   const inner = vault.map(([x, y]) => [x * 0.95, y - 0.2] as const)
   for (let i = 1; i < spots.length; i++) for (let k = 1; k < inner.length; k++) {
     const a = spots[i - 1]!, b = spots[i]!
-    m.quad((i + k) % 2 ? cream : trim, across(a, ...inner[k - 1]!), across(b, ...inner[k - 1]!), across(b, ...inner[k]!), across(a, ...inner[k]!))
+    m.quad((i + k) % 2 ? cream : trim, high(a, inner[k - 1]!), high(b, inner[k - 1]!), high(b, inner[k]!), high(a, inner[k]!))
   }
 }
 

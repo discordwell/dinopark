@@ -7,11 +7,11 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { TUNNEL_ART, tunnel, type TunnelInks, type TunnelSpot } from '../../assets/looks/brochure/tunnel/index.ts'
 import type { Cut, V } from '../../assets/looks/brochure/ink.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
-import { cellOf, type FbPark, type LinePost } from '../../core/frontback/park.ts'
-import { mouthWay, mouthsIn, placeAt } from '../../core/frontback/tunnel.ts'
+import { cellOf, type FbLine, type FbPark } from '../../core/frontback/park.ts'
+import { homeOf, lineWays } from '../../core/frontback/tunnel.ts'
 
-type P = { readonly x: number; readonly y: number }
-/** One tunnel's middle line, on the ground. */
+type P = { readonly x: number; readonly y: number; readonly h: number }
+/** One tunnel's middle line, `h` metres up the ride in it. */
 export type GlassWay = readonly P[]
 
 /** The stretches of a track that run in glass, each with the point it begins at. */
@@ -21,18 +21,18 @@ export function glassWays(points: readonly (P & { readonly glass?: true })[]): r
   return out
 }
 /** And of a line's cable. */
-export const mouthWays = (posts: readonly LinePost[]): readonly GlassWay[] => mouthsIn(posts).map((i) => mouthWay((posts[i] as { cell: number }).cell, (posts[i + 1] as { cell: number }).cell))
+export const mouthWays = (park: FbPark, line: Pick<FbLine, 'posts' | 'ring'>): readonly GlassWay[] => lineWays(park, line).map((w) => w.way)
 
 const spotsOf = (way: GlassWay): TunnelSpot[] => way.map((p, i): TunnelSpot => {
   const a = way[Math.max(0, i - 1)]!, b = way[Math.min(way.length - 1, i + 1)]!, l = Math.hypot(b.x - a.x, b.y - a.y) || 1, x = (b.x - a.x) / l, z = (b.y - a.y) / l
-  return { at: [p.x * M, 0, p.y * M], ahead: [x, 0, z], right: [-z, 0, x] }
+  return { at: [p.x * M, 0, p.y * M], ahead: [x, 0, z], right: [-z, 0, x], rise: Math.max(0, p.h - TUNNEL_ART.floorM) }
 })
-const back = (s: TunnelSpot): TunnelSpot => ({ at: s.at, ahead: s.ahead.map((x) => -x) as V, right: s.right.map((x) => -x) as V })
+const back = (s: TunnelSpot): TunnelSpot => ({ at: s.at, rise: s.rise, ahead: s.ahead.map((x) => -x) as V, right: s.right.map((x) => -x) as V })
 
 interface Laid { readonly spots: readonly TunnelSpot[]; readonly gates: readonly [TunnelSpot, TunnelSpot] }
 /** The stretch of a way that lies in somebody's home, a step to each side of its fence, and the two places it crosses that at, each looking in. */
 function laidOf(park: FbPark, way: GlassWay): Laid {
-  const spots = spotsOf(way), home = way.map((p) => placeAt(park, cellOf(Math.floor(p.x), Math.floor(p.y))) !== undefined)
+  const spots = spotsOf(way), cells = homeOf(park, way)?.cells, home = way.map((p) => cells?.has(cellOf(Math.floor(p.x), Math.floor(p.y))) === true)
   const first = home.indexOf(true), last = home.lastIndexOf(true)
   // Over ground where nobody lives (it cannot stand there) all of it is drawn, for the hand to show in red.
   const a = first < 0 ? 0 : Math.max(0, first - 1), b = last < 0 ? way.length - 1 : Math.min(way.length - 1, last + 1)

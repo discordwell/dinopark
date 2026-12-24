@@ -28,7 +28,7 @@ import type { ShelfTile } from '../builder/shelves.ts'
 import { coasterSoFar, createCoasterCard, type CoasterCardView } from './coasterCard.ts'
 import { CROSSED, EYE, PAW } from './rideCard.ts'
 import type { OneRideHand, OneRideHost } from './rideHand.ts'
-import { lessOne, sound, soundAfter, together } from '../../core/frontback/tunnel.ts'
+import { lessOne, soundAfter, together } from '../../core/frontback/tunnel.ts'
 import { TUNNEL_HAND } from '../../core/view/tunnelWords.ts'
 import { glassCard } from '../../core/view/tunnelView.ts'
 import { KEY } from '../../core/view/keyNames.ts'
@@ -503,7 +503,7 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
         case 'co-home': goHome(!homing); host.play('ui.click', 0.6); return
         case 'co-yes': if (homing) lay(); return
         case 'co-glass': return glazes()
-        case 'co-more': setHold({ after: soundAfter(hold.after.slice(1)) }); host.play('ui.click', 0.6); return
+        case 'co-more': setHold({ after: soundAfter(hold.after, 1) }); host.play('ui.click', 0.6); return
         case 'shelf': break
         default: return
       }
@@ -535,7 +535,7 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
       if (!inHand) return false
       if (homing) { goHome(false); return true }
       if (hold.glass) { glazes(); return true }
-      if (hold.before.length) { setHold({ before: sound(lessOne(hold.before)) }); test = null; host.play('ui.click', 0.7) } else if (hold.station && !hold.of) { setHold({ station: null }); host.play('ui.click', 0.7) } else leave()
+      if (hold.before.length) { setHold({ before: lessOne(hold.before) }); test = null; host.play('ui.click', 0.7) } else if (hold.station && !hold.of) { setHold({ station: null }); host.play('ui.click', 0.7) } else leave()
       return true
     },
     putDown() {

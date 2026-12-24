@@ -11,7 +11,9 @@ import type { SpeciesId } from '../../contract/park.ts'
 import { GLASS_ANSWERS, GLASS_TIRES, TUNNEL, type GlassSpec } from '../data/tunnel.ts'
 import { CELL_WORLD_METRES } from '../data/scale.ts'
 import type { Refusal } from './actions.ts'
+import { LINE } from '../data/gondola.ts'
 import { runFor, type TrackPoint } from './coaster.ts'
+import { ropeAt, ropeOf } from './line.ts'
 import { KIND, N, cellOf, squareCells, sideOf, xOf, yOf, type FbCoaster, type FbLine, type FbPark, type GlassDays, type LinePost, type TrackNode } from './park.ts'
 
 // ------------------------------------------------------------------ what one goes through
@@ -62,28 +64,30 @@ export function glassIn(track: readonly TrackNode[]): readonly (readonly [number
   track.forEach((n, i) => { if (!n.glass) return; const last = out.at(-1); if (last?.[1] === i - 1) last[1] = i; else out.push([i, i]) })
   return out
 }
-/** The pieces that go together with piece `i`, from the first to the last: a tunnel with the piece down to its mouth and the piece that comes up out of it; any other alone. */
+/** The first and the last piece of what goes with piece `i`: a tunnel, with the piece down to its mouth and the piece up out of it where those stand on the ground; any other piece alone. */
 export function together(track: readonly TrackNode[], i: number): readonly [number, number] {
-  const of = glassIn(track).find(([a, b]) => i >= a - 1 && i <= b + 1)
-  return of ? [Math.max(0, of[0] - 1), Math.min(track.length - 1, of[1] + 1)] : [i, i]
+  for (const [a, b] of glassIn(track)) {
+    const from = track[a - 1]?.up === 0 ? a - 1 : a, to = track[b]!.up === 0 && b + 1 < track.length ? b + 1 : b
+    if (i >= from && i <= to) return [from, to]
+  }
+  return [i, i]
 }
-/** A track without its last piece, or its last tunnel: nobody stands in the middle of one. */
-export function lessOne(track: readonly TrackNode[]): readonly TrackNode[] {
-  let n = track.length - 1
-  if (track[n]?.glass) while (n > 0 && track[n - 1]!.up === 0) n--
-  return track.slice(0, Math.max(0, n))
+/** A near half of a track, its first `n` pieces or a few less: it never ends in the middle of a tunnel, nor on the ground with none to go into. */
+export function sound(track: readonly TrackNode[], n: number): readonly TrackNode[] {
+  const inside = glassIn(track).find(([a, b]) => n > a && n <= b)
+  let k = inside ? inside[0] : n
+  if (k > 0 && track[k - 1]!.up === 0 && !track[k - 1]!.glass) k--
+  return track.slice(0, Math.max(0, k))
 }
-/** A near half that ends where something can be laid on, a far half that begins so: what of a tunnel was cut in two is gone. */
-export function sound(track: readonly TrackNode[]): readonly TrackNode[] {
-  let n = track.length
-  while (n > 0 && track[n - 1]!.up === 0 && !(track[n - 1]!.glass && n === track.length)) n--
-  return n === track.length ? track : track.slice(0, n)
+/** A far half that begins at the end of piece `n`, or a little on: it never begins in a tunnel, nor on the ground. */
+export function soundAfter(track: readonly TrackNode[], n: number): readonly TrackNode[] {
+  let k = n
+  for (const [a, b] of glassIn(track)) if (k >= a - (track[a - 1]?.up === 0 ? 1 : 0) && k < b) k = b
+  while (k < track.length - 1 && track[k]!.up === 0) k++
+  return track.slice(k)
 }
-export function soundAfter(after: readonly TrackNode[]): readonly TrackNode[] {
-  let n = 0
-  while (n < after.length && after[n]!.up === 0) n++
-  return n ? after.slice(n) : after
-}
+/** A track without its last piece, or its last tunnel. */
+export const lessOne = (track: readonly TrackNode[]): readonly TrackNode[] => sound(track, together(track, track.length - 1)[0])
 
 /** Where a ride runs in glass: through what, from where to where along it, and how much of that is inside. */
 export interface Tunnel {
@@ -94,25 +98,36 @@ export interface Tunnel {
   readonly from: number
   readonly to: number
   readonly long: number
-  readonly points: readonly { readonly x: number; readonly y: number; readonly s: number }[]
+  readonly points: Way
 }
-type Way = readonly { readonly x: number; readonly y: number; readonly s: number }[]
+/** Its middle line: `h` metres over the ground its rails lie, or a cabin's floor hangs. */
+type Way = readonly { readonly x: number; readonly y: number; readonly s: number; readonly h: number }[]
 const under = (p: { readonly x: number; readonly y: number }): number => cellOf(Math.floor(p.x), Math.floor(p.y))
+/** Lower than this over the ground, metres, a tunnel stands on it and in the way of whoever walks there. */
+const LOW = 5
 /** The one place a stretch of ride goes through, and how far; or why there is none. */
 function through(park: FbPark, way: Way, own: number): { readonly place: Place; readonly long: number } | Refusal {
-  const ends = new Set([under(way[0]!), under(way.at(-1)!)]), places = placesOf(park), across = new Map<Place, number>()
+  const places = placesOf(park), across = new Map<Place, number>(), at = under(way[way.length >> 1]!)
+  let low = Infinity
   for (let i = 1; i < way.length; i++) {
     const p = way[i]!, q = way[i - 1]!, c = under({ x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 }), place = places.get(c)
-    if (place && !ends.has(c)) { across.set(place, (across.get(place) ?? 0) + p.s - q.s); continue }
+    if (place) { across.set(place, (across.get(place) ?? 0) + p.s - q.s); low = Math.min(low, p.h); continue }
     if (c < 0) return { code: 'off-site' }
-    if (park.kind[c] !== KIND.free && park.owner[c] !== own) return { code: 'glass', why: 'strikes', cell: c }
+    if (park.kind[c] !== KIND.free && park.owner[c] !== own && p.h < LOW) return { code: 'glass', why: 'strikes', cell: c }
   }
-  // A corner of a second place it only brushes is no second place.
-  const all = [...across].filter(([, long]) => long > 0.12).sort((a, b) => b[1] - a[1]), first = all[0]
-  if (!first) return { code: 'glass', why: 'none', cell: under(way[way.length >> 1]!) }
-  if (all.length > 1) return { code: 'glass', why: 'two', cell: under(way[way.length >> 1]!) }
-  if (first[1] > TUNNEL.most + 1e-6) return { code: 'glass', why: 'long', cell: under(way[way.length >> 1]!) }
-  return { place: first[0], long: first[1] }
+  // A corner of a second place it only brushes is no second place, nor is water before somebody's fence.
+  const met = [...across].filter(([, long]) => long > 0.12).sort((a, b) => b[1] - a[1]), homes = met.filter(([p]) => p.kind !== 'water'), all = homes.length ? homes : met, first = all[0]
+  if (!first) return { code: 'glass', why: 'none', cell: at }
+  if (all.length > 1) return { code: 'glass', why: 'two', cell: at }
+  if (first[1] > TUNNEL.most + 0.1) return { code: 'glass', why: 'long', cell: at }
+  // It goes down among them: over their heads is no tunnel.
+  return low > LOW ? { code: 'glass', why: 'none', cell: at } : { place: first[0], long: first[1] }
+}
+/** What a stretch of ride goes through most of, somebody's home before water; undefined over plain ground. */
+export function homeOf(park: FbPark, way: readonly { readonly x: number; readonly y: number }[]): Place | undefined {
+  const n = new Map<Place, number>()
+  for (const p of way) { const at = placeAt(park, under(p)); if (at) n.set(at, (n.get(at) ?? 0) + (at.kind === 'water' ? 0.01 : 1)) }
+  return [...n].sort((a, b) => b[1] - a[1])[0]?.[0]
 }
 /** The squares a mouth can stand on: free, dry and flat, and nobody's home. */
 export const takesMouth = (park: FbPark, c: number, own = -1): boolean =>
@@ -123,9 +138,7 @@ const waysIn = (track: readonly TrackNode[], points: readonly TrackPoint[]): { r
 /** The tunnels of a track that lies as `points`, or the first thing wrong with one of them. `own`: its ride. */
 export function trackTunnels(park: FbPark, track: readonly TrackNode[], points: readonly TrackPoint[], own: number): readonly Tunnel[] | Refusal {
   // On the ground only in glass and at its mouths.
-  for (const [i, n] of track.entries()) {
-    if (n.glass ? n.up !== 0 || (track[i - 1]?.up ?? 1) !== 0 : n.up === 0 && !track[i + 1]?.glass) return { code: 'steep', cell: n.cell }
-  }
+  for (const [i, n] of track.entries()) if (n.up === 0 && !n.glass && !track[i + 1]?.glass) return { code: 'steep', cell: n.cell }
   const out: Tunnel[] = []
   for (const { i, way } of waysIn(track, points)) {
     const t = laid(park, way, i, own)
@@ -135,7 +148,7 @@ export function trackTunnels(park: FbPark, track: readonly TrackNode[], points: 
   return only(park, out, own)
 }
 function laid(park: FbPark, way: Way, i: number, own: number): Tunnel | Refusal {
-  for (const end of [way[0]!, way.at(-1)!]) if (!takesMouth(park, under(end), own)) return { code: 'glass', why: 'mouth', cell: under(end) }
+  for (const end of [way[0]!, way.at(-1)!]) if (end.h < LOW ? !takesMouth(park, under(end), own) : (placeAt(park, under(end))?.kind ?? 'water') !== 'water') return { code: 'glass', why: 'mouth', cell: under(end) }
   const on = through(park, way, own)
   return 'code' in on ? on : { ride: own, i, ...on, from: way[0]!.s, to: way.at(-1)!.s, points: way }
 }
@@ -162,21 +175,32 @@ export function mouthsIn(posts: readonly LinePost[]): readonly number[] {
 }
 /** The cable from post `i` to the next runs in glass. */
 export const inGlass = (posts: readonly LinePost[], i: number): boolean => posts[i]?.what === 'mouth' && mouthsIn(posts).includes(i)
-const middle = (c: number): { readonly x: number; readonly y: number } => ({ x: xOf(c) + 0.5, y: yOf(c) + 0.5 })
-/** The straight way between two mouths, `s0` squares along the line. */
-export function mouthWay(a: number, b: number, s0 = 0): Way {
-  const p = middle(a), q = middle(b), long = Math.sqrt((p.x - q.x) * (p.x - q.x) + (p.y - q.y) * (p.y - q.y)), n = Math.max(2, Math.ceil(long * 8))
-  return Array.from({ length: n + 1 }, (_, i) => ({ x: p.x + ((q.x - p.x) * i) / n, y: p.y + ((q.y - p.y) * i) / n, s: s0 + (long * i) / n }))
+/** Squares a cable goes on in glass past a mouth that stands inside the fence, at most: it comes down there from over the walk outside. */
+const PAST = 3
+/** The middle line of the glass from mouth `i` to the next, and on to the fence at either end where they stand inside it. */
+function mouthWay(park: FbPark, line: Pick<FbLine, 'posts' | 'ring'>, i: number): Way {
+  const rope = ropeOf(park, line), q = rope.spans[i]!, places = placesOf(park), cell = (p: LinePost): number => (p.what === 'mouth' ? p.cell : -1)
+  const at = (s: number): Way[number] => { const p = ropeAt(rope, s); return { x: p.x, y: p.y, s, h: p.h - LINE.hangM } }
+  const home = (c: number): Place | undefined => { const p = places.get(c); return p && (p.kind === 'pen' || p.kind === 'herd') ? p : undefined }
+  const a = home(cell(line.posts[i]!)), b = home(cell(line.posts[(i + 1) % line.posts.length]!)), step = 1 / 8
+  const out = Array.from({ length: Math.max(2, Math.ceil(q.long / step)) + 1 }, (_, k, all = Math.max(2, Math.ceil(q.long / step))) => at(q.s + (q.long * k) / all))
+  if (a) for (let k = 1; k <= PAST / step; k++) { const p = at(q.s - k * step); out.unshift(p); if (places.get(under(p)) !== a) break }
+  if (b) for (let k = 1; k <= PAST / step; k++) { const p = at(q.s + q.long + k * step); out.push(p); if (places.get(under(p)) !== b) break }
+  return out
 }
-/** The same of a line's cable. `sOf`: where along it each post stands. */
-export function lineTunnels(park: FbPark, posts: readonly LinePost[], sOf: (post: number) => number, own: number): readonly Tunnel[] | Refusal {
-  const out: Tunnel[] = [], pairs = mouthsIn(posts), paired = new Set(pairs.flatMap((i) => [i, i + 1]))
-  for (const [i, p] of posts.entries()) if (p.what === 'mouth') {
+/** The stretches of a line that run in glass, whatever they go through. */
+export const lineWays = (park: FbPark, line: Pick<FbLine, 'posts' | 'ring'>): readonly { readonly i: number; readonly way: Way }[] => mouthsIn(line.posts).map((i) => ({ i, way: mouthWay(park, line, i) }))
+/** The squares one of a line's mouths can stand on: a free one by the fence, or one inside it. */
+export const lineMouth = (park: FbPark, c: number, own = -1): boolean => { const k = placeAt(park, c)?.kind; return k === 'pen' || k === 'herd' || takesMouth(park, c, own) }
+/** The tunnels of a line's cable, or the first thing wrong with one of them. */
+export function lineTunnels(park: FbPark, line: Pick<FbLine, 'posts' | 'ring'>, own: number): readonly Tunnel[] | Refusal {
+  const out: Tunnel[] = [], paired = new Set(mouthsIn(line.posts).flatMap((i) => [i, i + 1]))
+  for (const [i, p] of line.posts.entries()) if (p.what === 'mouth') {
     if (!paired.has(i)) return { code: 'glass', why: 'half', cell: p.cell }
-    if (!takesMouth(park, p.cell, own)) return { code: 'glass', why: 'mouth', cell: p.cell }
+    if (!lineMouth(park, p.cell, own)) return { code: 'glass', why: 'mouth', cell: p.cell }
   }
-  for (const i of pairs) {
-    const [a, b] = [posts[i] as Extract<LinePost, { what: 'mouth' }>, posts[i + 1] as Extract<LinePost, { what: 'mouth' }>], way = mouthWay(a.cell, b.cell, sOf(i)), on = through(park, way, own)
+  for (const { i, way } of lineWays(park, line)) {
+    const on = through(park, way, own)
     if ('code' in on) return on
     out.push({ ride: own, i, ...on, from: way[0]!.s, to: way.at(-1)!.s, points: way })
   }
@@ -206,18 +230,11 @@ export function tunnelsOf(park: FbPark): readonly Tunnel[] {
   else {
     const all: Tunnel[] = [], add = (way: Way, i: number, own: number): void => { const on = through(park, way, own); if (!('code' in on)) all.push({ ride: own, i, ...on, from: way[0]!.s, to: way.at(-1)!.s, points: way }) }
     for (const c of park.coasters ?? []) for (const { i, way } of waysIn(c.track, runFor(c)?.points ?? [])) add(way, i, c.id)
-    for (const l of park.lines ?? []) for (const i of mouthsIn(l.posts)) add(mouthWay((l.posts[i] as { cell: number }).cell, (l.posts[i + 1] as { cell: number }).cell, alongTo(l, i)), i, l.id)
+    for (const l of park.lines ?? []) for (const { i, way } of lineWays(park, l)) add(way, i, l.id)
     out = all
   }
   kept.set(park, out)
   return out
-}
-/** Squares along a line to a post. */
-function alongTo(l: Pick<FbLine, 'posts'>, i: number): number {
-  const at = (p: LinePost): { x: number; y: number } => (p.what === 'station' ? { x: xOf(p.corner) + 1, y: yOf(p.corner) + 1 } : middle(p.cell))
-  let s = 0
-  for (let k = 0; k < i; k++) { const a = at(l.posts[k]!), b = at(l.posts[k + 1]!); s += Math.sqrt((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y)) }
-  return s
 }
 export const tunnelIn = (park: FbPark, key: string, but = -1): Tunnel | undefined => tunnelsOf(park).find((t) => t.place.key === key && t.ride !== but)
 export const tunnelsBy = (park: FbPark, ride: number): readonly Tunnel[] => tunnelsOf(park).filter((t) => t.ride === ride)
@@ -226,9 +243,9 @@ export function glassBy(park: FbPark, cell: number): string {
   const t = tunnelsOf(park).find((x) => x.place.cells.has(cell))
   return t ? [...(park.coasters ?? []), ...(park.lines ?? [])].find((r) => r.id === t.ride)?.name ?? '' : ''
 }
-/** The squares under all glass that stands. */
-export function glassCells(park: FbPark): ReadonlySet<number> {
-  const all = tunnelsOf(park)
+/** The squares under all glass that stands, but that which one of these mouths is of: a cable on its way down to its own strikes nothing. */
+export function glassCells(park: FbPark, mouths: readonly number[] = []): ReadonlySet<number> {
+  const every = tunnelsOf(park), all = mouths.length ? every.filter((t) => !t.points.some((p) => mouths.includes(under(p)))) : every
   if (!all.length) return EMPTY
   let out = cellsKept.get(all)
   if (!out) cellsKept.set(all, (out = new Set(all.flatMap((t) => t.points.map(under)))))

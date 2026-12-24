@@ -89,11 +89,11 @@ export function aimAt(park: FbPark, hold: Hold, at: { readonly x: number; readon
 }
 /** The home one of its own tunnels goes through. */
 function lineTunnelAt(park: FbPark, posts: readonly LinePost[], i: number, own: number): string | null {
-  const all = lineTunnels(park, posts.slice(i, i + 2), () => 0, own)
+  const all = lineTunnels(park, { posts: posts.slice(Math.max(0, i - 1), i + 3), ring: false }, own)
   return 'code' in all ? null : all[0]?.place.key ?? null
 }
 function ownTwice(park: FbPark, posts: readonly LinePost[], own: number): Refusal | null {
-  const all = lineTunnels(park, posts, () => 0, own)
+  const all = lineTunnels(park, { posts, ring: false }, own)
   return 'code' in all ? all : null
 }
 function aimOver(park: FbPark, hold: Hold, at: { readonly x: number; readonly y: number }): Aim | null {
@@ -198,7 +198,7 @@ export const thrillMade = (park: FbPark, r: LineReading, cabin: CabinKind = 'clo
 function glassRows(park: FbPark, hold: Hold, aim: Aim): HandRow[] {
   const pair = aim.add.slice(-2)
   if (pair.length < 2 || pair.some((p) => p.what !== 'mouth')) return []
-  const all = lineTunnels(park, pair, () => 0, ownOf(hold)), t = 'code' in all ? undefined : all[0]
+  const all = lineTunnels(park, { posts: [hold.posts.at(-1)!, ...aim.add].slice(-3), ring: false }, ownOf(hold)), t = 'code' in all ? undefined : all[0]
   if (!t) return []
   const things = t.place.kind === 'pen' ? furnitureOf(park, t.place.id).filter((p) => { const m = middleOf(p); return inGlassWay(park, m.x, m.z, 3, [t]) }) : []
   const row = (text: string, bad = false): HandRow => ({ icon: null, text, bad })

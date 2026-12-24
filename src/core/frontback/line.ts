@@ -8,7 +8,7 @@ import { CABIN_KINDS, LINE, LINE_CABINS, LINE_DRAW, RIDE_TASTE, RIDE_THRILL, typ
 import { GLASS_TIRES, TUNNEL } from '../data/tunnel.ts'
 import { RIDE_TICKS } from '../running/clock.ts'
 import { atTheGlass, type Answer, type Quiet } from './answers.ts'
-import { bearingOf, inGlass } from './tunnel.ts'
+import { bearingOf, inGlass, lineWays } from './tunnel.ts'
 import { FB_SPECIES, TAGS, type Tag } from '../data/frontBack.ts'
 import { xOf, yOf, type FbLine, type FbPark, type LinePost } from './park.ts'
 import { STEP, apart, showsOf, type At, type RideReading, type Sample } from './rideSight.ts'
@@ -58,7 +58,7 @@ export function ropeAt(rope: Rope, s: number): RopeAt {
 export function samplesOf(rope: Rope): Sample[] {
   const out: Sample[] = []
   const n = Math.max(1, Math.ceil(rope.long / STEP))
-  for (let i = 0; i <= n; i++) { const s = (rope.long * i) / n, at = ropeAt(rope, s); out.push({ ...at, s, ...(rope.spans[at.span]!.glass ? { glass: true } : {}) }) }
+  for (let i = 0; i <= n; i++) { const s = (rope.long * i) / n; out.push({ ...ropeAt(rope, s), s }) }
   return out
 }
 
@@ -121,7 +121,8 @@ export const asDrawn = (park: Pick<FbPark, 'terrain'>, posts: readonly LinePost[
 
 export function readLine(park: FbPark, line: Drawn): LineReading {
   const rope = ropeOf(park, line)
-  const samples = samplesOf(rope), bearing = bearingOf(park, line, line.glass ? passesOf(line, rope.long) : 0)
+  const glass = line.posts.some((p) => p.what === 'mouth') ? lineWays(park, line) : []
+  const samples = glass.length ? samplesOf(rope).map((p) => (glass.some(({ way }) => p.s >= way[0]!.s && p.s <= way.at(-1)!.s) ? { ...p, glass: true as const } : p)) : samplesOf(rope), bearing = bearingOf(park, line, line.glass ? passesOf(line, rope.long) : 0)
   // What the lines that stood before it show already.
   const older = new Set<string>()
   for (const l of park.lines ?? []) if (l.id < (line.id ?? Infinity)) for (const m of readLines(park).get(l.id)!.marks) if (m.mark === 'sight') older.add(m.thing.key)
@@ -129,7 +130,7 @@ export function readLine(park: FbPark, line: Drawn): LineReading {
 
   const thrills: ThrillMark[] = []
   const T = RIDE_THRILL
-  const { answers, quiet } = rope.spans.some((q) => q.glass) ? atTheGlass(park, samples.map((p) => ({ ...p, v: 0 })), bearing) : NOBODY
+  const { answers, quiet } = glass.length ? atTheGlass(park, samples.map((p) => ({ ...p, v: 0 })), bearing) : NOBODY
   for (const answer of answers) thrills.push({ why: 'glass', at: answer.at, worth: round2(answer.worth * TUNNEL.lineThrill), pen: answer.pen, answer })
   for (const m of sights) {
     if (!m.close || !m.over || !m.thing.species || m.within) continue

@@ -9,7 +9,7 @@ import { cachedField, type Laid, type Outcome, type Refusal } from './actions.ts
 import { cabinsFirst, cabinsMost, headM, lineById, passesOf, postAt, readLine, readLines, ropeOf, ropeAt, spanOf, type Drawn } from './line.ts'
 import { H, KIND, TURNS, W, buildingById, cellOf, draftOf, endsOf, inParcel, isLane, isPath, isSolid, squareCells, xOf, yOf, type Draft, type FbLine, type FbPark, type LinePost, type Turn } from './park.ts'
 import { TUNNEL } from '../data/tunnel.ts'
-import { glassCells, lineTunnels, mouthWay, mouthsIn, takesMouth, tunnelsBy, wornNow, type Tunnel } from './tunnel.ts'
+import { glassCells, lineMouth, lineTunnels, lineWays, mouthsIn, placeAt, tunnelsBy, wornNow, type Tunnel } from './tunnel.ts'
 import { prune } from './ways.ts'
 
 /** What the player may set on a standing line; the colours, the name and the tune cost nothing and change no number. */
@@ -51,7 +51,8 @@ export function postFault(park: FbPark, p: LinePost, own = -1, already: readonly
   const cells = p.what === 'station' ? squareCells(p.corner, LINE.side) : p.cell >= 0 ? [p.cell] : null
   if (!cells) return { code: 'off-site' }
   const taken = new Set(already.flatMap(postCells))
-  if (p.what === 'mouth' && !(takesMouth(park, p.cell, own) && !taken.has(p.cell) && inParcel(park, p.cell))) return p.cell < 0 ? { code: 'off-site' } : { code: 'glass', why: 'mouth', cell: p.cell }
+  if (p.what === 'mouth' && p.cell >= 0 && placeAt(park, p.cell)?.lives !== undefined && lineMouth(park, p.cell, own) && !taken.has(p.cell)) return null
+  if (p.what === 'mouth' && !(lineMouth(park, p.cell, own) && !taken.has(p.cell) && inParcel(park, p.cell))) return p.cell < 0 ? { code: 'off-site' } : { code: 'glass', why: 'mouth', cell: p.cell }
   for (const c of cells) {
     if (!inParcel(park, c)) return { code: 'parcel-closed', cell: c }
     if (park.about?.kept.has(c)) return { code: 'occupied', cell: c }
@@ -79,7 +80,7 @@ export function cableFault(park: FbPark, a: LinePost, b: LinePost): Refusal | nu
   const own = new Set([...postCells(a), ...postCells(b)])
   // Between two mouths it goes over nothing: whether it may go through there is asked for the whole line (`lineFault`).
   if (rope.spans[0]!.glass) return null
-  const down = a.what === 'mouth' || b.what === 'mouth', roofs = glassCells(park)
+  const down = a.what === 'mouth' || b.what === 'mouth', roofs = glassCells(park, [a, b].flatMap((p) => (p.what === 'mouth' ? [p.cell] : []))), home = new Set([a, b].flatMap((p) => (p.what === 'mouth' ? [placeAt(park, p.cell)?.key] : [])))
   const n = Math.max(1, Math.ceil(rope.long * 6))
   for (let i = 0; i <= n; i++) {
     const p = ropeAt(rope, (rope.long * i) / n)
@@ -88,7 +89,7 @@ export function cableFault(park: FbPark, a: LinePost, b: LinePost): Refusal | nu
     if (c >= 0 && !own.has(c) && roofs.has(c) && p.h - LINE.hangM < TUNNEL.topM + LINE.clearM) return { code: 'house', cell: c }
     // On its way down to a mouth no cabin brushes the hats of those who walk there, nor a back.
     if (down && c >= 0 && !own.has(c)) {
-      const k = park.kind[c]!, needM = isPath(k) || isLane(k) ? TUNNEL.clearM.path : k === KIND.pen || k === KIND.plot ? TUNNEL.clearM.pen : 0
+      const k = park.kind[c]!, needM = home.has(placeAt(park, c)?.key) && placeAt(park, c) ? 0 : isPath(k) || isLane(k) ? TUNNEL.clearM.path : k === KIND.pen || k === KIND.plot ? TUNNEL.clearM.pen : 0
       if (p.h - LINE.hangM < needM) return { code: 'low', cell: c, needM: needM + LINE.hangM }
     }
     if (c < 0 || own.has(c) || park.kind[c] !== KIND.building) continue
@@ -114,7 +115,7 @@ export function lineFault(park: FbPark, posts: readonly LinePost[], ring: boolea
   const rope = ropeOf(park, { posts, ring })
   if (rope.long < LINE.least) return { code: 'half-line' }
   if (!posts.some((p) => p.what === 'mouth')) return null
-  const glass = lineTunnels(park, posts, (i) => rope.spans[i]?.s ?? rope.long, own)
+  const glass = lineTunnels(park, { posts, ring }, own)
   return 'code' in glass ? glass : null
 }
 
@@ -219,9 +220,9 @@ export function lineAct(park: FbPark, action: LineAction, { lay, finish }: Tools
         : { id, posts: action.posts, ring: action.ring, name: freeName(park), cabin: CABIN_KINDS[0], cabins: cabinsFirst(long), ink: { cabins: 'red', towers: 'cream', lamps: 'gold' }, tune: 'waltz', costM, best: 0, news: park.day }
       const made = dressed(plain, action.set ?? {})
       if (!made) return refuse({ code: 'name' })
-      const l = glazed(park, made, was, made.posts.some((p) => p.what === 'mouth') ? lineTunnels(park, made.posts, () => 0, was ? id : -1) as readonly Tunnel[] : [])
+      const l = glazed(park, made, was, made.posts.some((p) => p.what === 'mouth') ? lineTunnels(park, made, was ? id : -1) as readonly Tunnel[] : [])
       for (const c of glassOver(park, l, id)) { draft.kind[c] = KIND.building; draft.owner[c] = id }
-      for (const c of lineCells(l)) { draft.kind[c] = KIND.building; draft.owner[c] = id }
+      for (const c of lineCells(l)) if (draft.kind[c] === KIND.free || draft.owner[c] === id) { draft.kind[c] = KIND.building; draft.owner[c] = id }
       draft.lines = was ? park.lines!.map((x) => (x.id === id ? l : x)) : [...(park.lines ?? []), l]
       const path: number[] = []
       let pathM = 0
@@ -261,7 +262,7 @@ export function lineAct(park: FbPark, action: LineAction, { lay, finish }: Tools
       const draft = draftOf(park)
       lift(draft, lineBack.id)
       draft.lines = lineBack.was ? park.lines!.map((l) => (l.id === lineBack.id ? lineBack.was! : l)) : park.lines!.filter((l) => l.id !== lineBack.id)
-      if (lineBack.was) for (const c of [...lineCells(lineBack.was), ...glassOver({ ...park, kind: draft.kind, owner: draft.owner }, lineBack.was, lineBack.id)]) { draft.kind[c] = KIND.building; draft.owner[c] = lineBack.id }
+      if (lineBack.was) for (const c of [...lineCells(lineBack.was), ...glassOver({ ...park, kind: draft.kind, owner: draft.owner, lines: draft.lines }, lineBack.was, lineBack.id)]) if (draft.kind[c] === KIND.free) { draft.kind[c] = KIND.building; draft.owner[c] = lineBack.id }
       prune(draft)
       if (lineBack.decor) draft.decor = lineBack.decor
       draft.lineBack = undefined
@@ -271,8 +272,8 @@ export function lineAct(park: FbPark, action: LineAction, { lay, finish }: Tools
 }
 
 /** The free squares its glass stands on, water or grass: the squares of a pen stay the pen's. */
-function glassOver(park: Pick<FbPark, 'kind' | 'owner'>, l: Pick<FbLine, 'posts'>, own: number): number[] {
-  return mouthsIn(l.posts).flatMap((i) => mouthWay((l.posts[i] as { cell: number }).cell, (l.posts[i + 1] as { cell: number }).cell)).map((p) => cellOf(Math.floor(p.x), Math.floor(p.y))).filter((c, i, all) => all.indexOf(c) === i && (park.kind[c] === KIND.free || park.owner[c] === own))
+function glassOver(park: FbPark, l: Pick<FbLine, 'posts' | 'ring'>, own: number): number[] {
+  return lineWays(park, l).flatMap((w) => w.way).map((p) => cellOf(Math.floor(p.x), Math.floor(p.y))).filter((c, i, all) => all.indexOf(c) === i && (park.kind[c] === KIND.free || park.owner[c] === own))
 }
 /** A line with what its glass is to those behind it, as of today; none in one that has no tunnel. */
 function glazed(park: FbPark, l: FbLine, was: FbLine | null, tunnels: readonly Tunnel[], blinds?: boolean): FbLine {

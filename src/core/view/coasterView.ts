@@ -102,7 +102,7 @@ function wayBack(hold: CoasterHold, on: Stood): WayBack | null {
   if (kept && kept.key === key && kept.park === on.park) return kept.back
   let back: WayBack | null = null
   for (let pieces = 1; !back && pieces <= Math.min(BACK, hold.before.length); pieces++) {
-    if (sound(hold.before.slice(0, -pieces)).length !== hold.before.length - pieces) continue
+    if (sound(hold.before, hold.before.length - pieces).length !== hold.before.length - pieces) continue
     const before = hold.before.slice(0, -pieces), was = hold.before.at(-pieces)!, next = nextFor({ ...hold, before }, on).live.filter((n) => n.to.cell !== was.cell || n.to.way !== was.way)
     if (next.length) back = { before, pieces, next }
   }
@@ -171,7 +171,7 @@ export function litForCoaster(park: FbPark, hold: CoasterHold, at?: { readonly x
   if (!hold.station) return [...new Set(stationSpots(park).flatMap((s) => postCells(s.post)))]
   const on = groundOf(park, hold)
   if (!on) return []
-  if (hold.glass) return at ? waysOut(on.park, at, on.id) : []
+  if (hold.glass) return at ? waysOut(on.park, halfOf(hold, on), at) : []
   const { live } = nextFor(hold, on)
   return (live.length ? live : wayBack(hold, on)?.next ?? []).map((n) => n.to.cell)
 }

@@ -142,12 +142,12 @@ export interface TrackRun {
 
 type Laid = Pick<FbCoaster, 'station' | 'track'>
 /** Slopes at the ends of the pieces, so that the track rises and falls smoothly and never higher or lower than its ends. */
-function slopesOf(ups: readonly number[], longs: readonly number[], home: boolean): number[] {
+function slopesOf(ups: readonly number[], longs: readonly number[], home: boolean, level?: (node: number) => boolean): number[] {
   const d = longs.map((l, i) => (ups[i + 1]! - ups[i]!) / l), out = [0]
   for (let i = 1; i < ups.length; i++) {
     const a = d[i - 1]!, b = d[i]
-    if (b === undefined) { out.push(home ? 0 : a); continue }
-    if (a * b <= 0) { out.push(0); continue }
+    if (b === undefined) { out.push(home || level?.(i) ? 0 : a); continue }
+    if (a * b <= 0 || level?.(i)) { out.push(0); continue }
     const la = longs[i - 1]!, lb = longs[i]!, wa = 2 * lb + la, wb = lb + 2 * la
     out.push((wa + wb) / (wa / a + wb / b))
   }
@@ -165,7 +165,7 @@ function pathOf(nodes: readonly TrackNode[], s0: number, flatEnd: boolean, flatS
     shapes.push(p)
     curve.push(curveOf(nodes[i - 1]!.way, p))
   }
-  const ups = nodes.map((n) => metresOf(n.up)), slope = slopesOf(ups, curve.map((c) => c.long * M), flatEnd)
+  const ups = nodes.map((n) => metresOf(n.up)), slope = slopesOf(ups, curve.map((c) => c.long * M), flatEnd, nodes.some((n) => n.glass) ? (i) => nodes[i]!.glass !== nodes[i + 1]?.glass : undefined)
   if (!flatStart && curve[0]) slope[0] = (ups[1]! - ups[0]!) / (curve[0].long * M)
   let s = s0
   curve.forEach((c, k) => {
