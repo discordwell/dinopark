@@ -120,7 +120,7 @@ function shaft(m: Cut) {
         m.box(K.steel, 0, 5.2 + j * .842, -d + (d - 1.75) * f + .02, 2 * (w + (1.75 - w) * f), .067, .072)
       }
     })
-    lit(m, () => m.wash('#497fac', '#bfecff', [-1.78, 7.81, -1.78], [1.78, 7.81, -1.78], [1.78, 7.81, 1.78], [-1.78, 7.81, 1.78]))
+    lit(m, () => m.wash('#2c5270', '#7fa9bf', [-1.78, 7.81, -1.78], [1.78, 7.81, -1.78], [1.78, 7.81, 1.78], [-1.78, 7.81, 1.78]))
     for (let i = -4; i <= 4; i++) m.box(K.iron, i * .38, 7.46, 0, .046, .065, 3.51)
     for (const z of [-1.27, -.47, .47, 1.27]) m.box(K.iron, 0, 7.46, z, 3.51, .075, .056)
   })
@@ -211,9 +211,9 @@ function piece(m: Cut, own: number) {
     m.box(K.bone, .5, .925, .7, .71, .036, .42)
     m.beam(K.soot, [.41, .96, .84], [.68, .96, .62], .031)
   } else {
-    // Climbing irons, lifeline and a single boot beneath them.
-    for (const s of sides) m.box(K.steel, s * .42, 2.5, .27, .078, 5, .08)
-    for (let i = 0; i < 14; i++) pipe(m, K.bright, -.44, .44, .34 * i + .33, .27, .033, 6)
+    // A lifeline on its hook and a single boot beneath it. No irons up the wall: below ground a ladder is the way out, and nothing else looks like one.
+    m.box(K.iron, .2, 2.26, .12, 1.5, .16, .1)
+    m.beam(K.steel, [.4, 2.26, .16], [.4, 2.32, .56], .06)
     for (let k = 0; k < 4; k++) m.at([.4, 1.68, .41 + .051 * k], 0, () => m.lathe(K.ochre, [[-.032, .257, .624], [.03, .257, .624], [.032, .208, .566], [-.032, .208, .566]], 10, false), 1, 0, PI / 2)
     m.lathe(K.rust, [[.02, .147, .33, -.17, .44], [.17, .144, .29, -.17, .41], [.25, .14, .15, -.17, .27], [.5, .15, .165, -.17, .26]], 8)
     m.disc(black, -.17, .504, .26, .125, .14, 8)
