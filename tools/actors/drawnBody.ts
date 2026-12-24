@@ -138,7 +138,9 @@ export function outlineOf(skin: Skin, eye: { readonly x: number; readonly y: num
     flat[k + 1] = y
     ;[x0, x1, y0, y1] = [Math.min(x0, x), Math.max(x1, x), Math.min(y0, y), Math.max(y1, y)]
   }
-  ;[x0, x1, y0, y1] = [x0 - margin, x1 + margin, y0 - margin, y1 + margin]
+  // No wider than an eye sees: what of it stands beside the eye would else be laid out over a field.
+  const most = 1.4 * metres
+  ;[x0, x1, y0, y1] = [Math.max(-most, x0 - margin), Math.min(most, x1 + margin), Math.max(-most, y0 - margin), Math.min(most, y1 + margin)]
   const [wide, high] = [Math.ceil((x1 - x0) / cell), Math.ceil((y1 - y0) / cell)]
   const drawn = new Uint8Array(wide * high)
   const near = new Float32Array(wide * high).fill(Infinity)
@@ -147,8 +149,8 @@ export function outlineOf(skin: Skin, eye: { readonly x: number; readonly y: num
     if (Number.isNaN(ax + bx + cx)) continue
     const area = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay)
     if (Math.abs(area) < 1e-12) continue
-    const [i0, i1] = [Math.floor((Math.min(ax, bx, cx) - x0) / cell), Math.floor((Math.max(ax, bx, cx) - x0) / cell)]
-    const [j0, j1] = [Math.floor((Math.min(ay, by, cy) - y0) / cell), Math.floor((Math.max(ay, by, cy) - y0) / cell)]
+    const [i0, i1] = [Math.max(0, Math.floor((Math.min(ax, bx, cx) - x0) / cell)), Math.min(wide - 1, Math.floor((Math.max(ax, bx, cx) - x0) / cell))]
+    const [j0, j1] = [Math.max(0, Math.floor((Math.min(ay, by, cy) - y0) / cell)), Math.min(high - 1, Math.floor((Math.max(ay, by, cy) - y0) / cell))]
     for (let j = j0; j <= j1; j++)
       for (let i = i0; i <= i1; i++) {
         const [x, y] = [x0 + (i + 0.5) * cell, y0 + (j + 0.5) * cell]
