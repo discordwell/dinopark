@@ -141,8 +141,8 @@ export function createRideCard<V extends RideCardBase>(overlay: HTMLElement, on:
   let sure = false, shown: number | 'drawn' | null = null
   /** Pixels the card stands off its place for the button under the pointer, until the pointer leaves it. */
   let lifted = 0
-  /** It stands beside the list, settled as it opens. */
-  let beside: boolean | null = null
+  /** It stands beside the list, settled as it opens; and how high, which goes no lower again while the room it has is the same. */
+  let beside: boolean | null = null, high = { room: '', y: Infinity }
   const keyOf = (b: HTMLElement): string => JSON.stringify(b.dataset)
   const panel = createPanel(overlay, 'run-ride', (action, data) => {
     if (action === 'sell' && !sure) { sure = true; return }
@@ -193,7 +193,9 @@ export function createRideCard<V extends RideCardBase>(overlay: HTMLElement, on:
       const most = innerHeight - 16 - (list ? ADVISOR * words() : 0)
       paper.style.maxHeight = whole > most ? px(most - paper.offsetTop * words()) : ''
       el.style.left = px(list ? list.right + 8 : 8 * words())
-      const y = list ? Math.max(8, Math.min(STRIP * words(), 8 + most - whole)) : Math.max(8, Math.min(topRoom, innerHeight - whole - 8))
+      const room = `${v.id}:${Math.round(topRoom)}:${Math.round(most)}:${!!list}`, fits = (tall: number): number => Math.max(8, list ? Math.min(STRIP * words(), 8 + most - tall) : Math.min(topRoom, innerHeight - tall - 8))
+      high = { room, y: Math.min(fits(whole), high.room === room ? high.y : fits(whole + PIECE_ROWS * words())) }
+      const { y } = high
       el.style.top = px(y)
       const now = was && [...paper.querySelectorAll<HTMLElement>('button,select')].find((b) => keyOf(b) === was.key)
       lifted = liftedBy(lifted, el.matches(':hover'), was && now ? was.y - now.getBoundingClientRect().top : null)
