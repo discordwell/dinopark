@@ -106,7 +106,7 @@ It is the game's own big night since 2026-12-24 (candidate 138): a stranger, far
   same ground again. Between two legs lies a gate, and he
   goes through it himself: it opens as he comes, he walks out between its leaves wherever he fits, two steps past them they shut behind him, and what was close on his heels hits
   them. Out there it stays light for as long as he stands, looks about or turns back. It grows dark once he goes on along the road (a playtester of 2026-12-24 went out by both of
-  its gates "by accident"). The town's gate ends the night in the same way.
+  its gates "by accident"). The town's gate shuts in the same way, and what comes after it is below.
 - **An area** has one hall with tunnels to its eight nearest pens. Come to by road it has no chair of his and no airfield. How far it has gone
   (0 to 3) is its place in his order, a step sooner where it was rated unsafe by day and a step later where it was very safe (`areas.ts` `gone`).
   No more than 7 or 8 pairs of hunters walk free there. Of the huts nearest his ways from the gate to the hatches at least three hold 3 to 5 rounds.
@@ -130,6 +130,9 @@ It is the game's own big night since 2026-12-24 (candidate 138): a stranger, far
   aside it goes no farther than there is room. Once on every drive something large stands in its lamps, never at a bridge. It stops at a tree or a wreck four
   fifths of the way. None of them is at it for fourteen seconds, and then they look for him back along the way it came.
 - **The road to the town** has the opening's animal on it (R335), which waits half way and, not having found him, again before the gate, unless it has bitten him.
+- **Past the town's gate** the ground goes on for 130 m, down into a hollow, and the town is there (R355): `src/core/data/townEnd.ts` has every place and every second of it, `src/core/journey/townEnd.ts` lays it on the road's own
+  land, `src/core/breach/townRoad.ts` says what comes when, `src/core/view/townView.ts` and `src/game/scene/town.ts` show it. It waits for him: the first window is lit when the dark is over and he looks that way. `tools/look/town-frames.ts` photographs any
+  moment of it, with all of his men, one dead or none, and writes states to be played from.
 - **The paper's back** is the island. On a road it is what comes up; in an area, one turn of the wheel towards him at arm's length turns it over.
 
 Not built: the mount; a halt in place of the visitor centre by a later area's gate; a bridge that is out as what stops a jeep (it is drawn); the coaster's train off its brake.
