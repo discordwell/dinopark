@@ -456,8 +456,9 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   })
 
   const garden = createGardenHand(overlay, {
-    park: () => parkNow(), run: () => run, act: doAct, play: (s, v) => sound?.play(s, v), screenOf: (x, z, y) => screen.screenOf(x, z, y),
+    park: () => parkNow(), run: () => run, act: doAct, play: (s, v) => sound?.play(s, v), screenOf: (x, z, y) => screen.screenOf(x, z, y), pageOf: (x, z) => screen.screenOf(x, z), look: (x, z) => screen.look(x, z), covered: (x, y) => screen.covered(x, y),
   })
+
   /** The hedge is named while guests see the works and he has laid none yet, nor a wall. Trees say nothing: a row of blossom by the gate kept it from being named (played by hand, 2026-12-23). */
   const hedgeWanted = (park: FbPark): boolean => reading(park).pens.some((p) => p.lack === 'eye' && screenFor(park, p.pen.id)) && !park.decor?.some((p) => p.kind === 'hedge' || p.kind === 'wall')
 

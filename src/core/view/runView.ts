@@ -41,6 +41,7 @@ import type { Need } from '../frontback/players.ts'
 import { STAR_ROUND } from '../frontback/rules.ts'
 import { litFor, waysHere } from './bestTurn.ts'
 import { goodSpot } from './goodSpot.ts'
+import { blockedBy, nearFit, nearSays } from './nearFit.ts'
 import { towerHere, towerNext, towerThere } from './towerSays.ts'
 import { towerCard, viewsSpoiled, type FbFrame, type HandFrame, type TowerCard } from './fbView.ts'
 import { animalName } from './fbWords.ts'
@@ -585,7 +586,10 @@ export function handSays(run: Run, park: FbPark, hand: HandFrame, anyWay = false
     const r = pr.refusal
     if (r.code === 'cash') return [line('money', TOO_DEAR(r.priceM, r.cashM), true)]
     const why = ((anyWay ? REFUSED_ALL : {}) as Partial<Record<string, string>>)[r.code] ?? (REFUSED_WHY as Partial<Record<string, string>>)[r.code]
-    return why ? [line(null, why, true)] : []
+    if (!why) return []
+    // Where the ground is what refuses it, what is in the way and the nearest ground that would not.
+    const off = r.code === 'off-site' || r.code === 'parcel-closed', near = off || held.kind === 'stake' ? null : nearFit(park, held, middleCell(hand), anyWay ? TURNS : [hand.turn])
+    return [line(null, blockedBy(park, r) ?? why, true), ...(off || held.kind === 'stake' ? [] : [line(null, nearSays(near))])]
   }
   if (held.kind === 'stake') return []
   const gain = Math.round(drawsOf(pr.after) - drawsOf(park))

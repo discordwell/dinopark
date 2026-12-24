@@ -232,6 +232,15 @@ export const REFUSED_ALL: Readonly<Partial<Record<keyof typeof REFUSED_WHY, stri
   'back-blocked': 'It wants a free square before it for guests, and one behind for keepers.',
   'door-blocked': 'It wants a free square before its door.',
 }
+/** What is in the way of what is in hand, by name, and the nearest ground that takes it (view/nearFit.ts). */
+export const IN_THE_WAY = {
+  stands: (thing: string): string => `${thing} is in the way.`,
+  touches: (thing: string): string => `Leave a row of ground between it and ${thing}.`,
+} as const
+export const NEAR_FIT = {
+  at: (off: number): string => `The nearest ground for it is white: ${count(off, 'square')} from here.`,
+  none: 'No ground here takes it now.',
+} as const
 export const TOO_DEAR = (needM: number, haveM: number): string => `$${needM.toFixed(1)}M with the way to it. We have $${haveM.toFixed(1)}M.`
 
 /** The ground a tower's kind is lit in (fbLook.ts TOWER_MARK_COLOUR), by name. */
