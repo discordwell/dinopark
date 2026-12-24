@@ -12,6 +12,8 @@
  */
 import * as T from 'three'
 import type { EntityView, FirstPersonView } from '../../contract/view.ts'
+import { HOLDS } from '../../core/data/nightBodies.ts'
+import { holdOf, type NightDoes } from '../../core/breach/nightBody.ts'
 import { BONE, BONES, type Body, type Hold, type HoldName } from './body.ts'
 
 const TAU = Math.PI * 2
@@ -40,26 +42,6 @@ export interface Puppet {
 /** Down for good, once it lies: what the day's rig holds stiff in the air goes slack (two-3, 1300 to 1302: "its feet and tail stick up stiffly"). */
 const SLACK = /^(death|save|struggle)/
 const FOLLOWED = /^(death|knockdown|stun|save|struggle|dartFall|sleep|seize|rise|stunned|hurt|stumble)/
-
-/** A hunter's holds; a kind's own (`Build.holds`) stand before them. */
-const HOLDS = {
-  ease: { h: 0.93, pitch: 0.02, up: -0.12, ahead: 0.06, lean: 0, gape: 0, still: 0, arm: 0, tail: 0.02 },
-  walk: { h: 0.88, pitch: 0.05, up: -0.2, ahead: 0.1, lean: 0.02, gape: 0, still: 0, arm: 0, tail: 0.03 },
-  look: { h: 0.96, pitch: -0.05, up: 0.02, ahead: 0, lean: 0, gape: 0, still: 0.6, arm: 0, tail: 0.0 },
-  warn: { h: 0.78, pitch: 0.12, up: -0.32, ahead: 0.04, lean: -0.03, gape: 0, still: 1, arm: 0, tail: 0.05 },
-  coil: { h: 0.7, pitch: 0.16, up: -0.34, ahead: 0.04, lean: -0.15, gape: 0, still: 1, arm: 0.12, tail: 0.04 },
-  run: { h: 0.88, pitch: 0.06, up: -0.24, ahead: 0.12, lean: 0.06, gape: 0.05, still: 0, arm: 0.1, tail: -0.02 },
-  spring: { h: 0.86, pitch: 0.04, up: -0.3, ahead: 0.2, lean: 0.12, gape: 0.85, still: 0, arm: 1, tail: 0.05 },
-  feed: { h: 0.78, pitch: 0.44, up: 0, ahead: 0, lean: -0.04, gape: 0.12, still: 0, arm: 0, tail: 0.3 },
-  // What a hunter does that no day's clip has (R267): on your track, its head low and going from side to side; its nose on the ground where you
-  // were; low and still, its eyes on a place; and over a hatch, its head down to the glass.
-  track: { h: 0.84, pitch: 0.17, up: -0.42, ahead: 0.12, lean: 0.04, gape: 0, still: 0, arm: 0, tail: 0.08 },
-  scent: { h: 0.8, pitch: 0.36, up: 0, ahead: 0, lean: -0.02, gape: 0, still: 0.4, arm: 0, tail: 0.24 },
-  stare: { h: 0.8, pitch: 0.1, up: -0.28, ahead: 0.05, lean: -0.03, gape: 0, still: 1, arm: 0, tail: 0.05 },
-  // Its long call, given up: its neck up and out, its throat open, the back as level as it was.
-  call: { h: 0.98, pitch: -0.1, up: 0.13, ahead: -0.04, lean: -0.02, gape: 0.42, still: 1, arm: 0, tail: -0.03 },
-  guard: { h: 0.72, pitch: 0.34, up: 0, ahead: 0, lean: -0.05, gape: 0, still: 0.8, arm: 0, tail: 0.2 },
-} as const satisfies Record<HoldName, Hold>
 
 interface Foot { at: T.Vector3; yaw: number; from: T.Vector3; to: T.Vector3; fromYaw: number; toYaw: number; t: number; seconds: number; swinging: boolean; lift: number }
 
@@ -123,31 +105,11 @@ const ONE = new T.Vector3(1, 1, 1)
 const X = new T.Vector3(1, 0, 0)
 const UP = new T.Vector3(0, 1, 0)
 
-/** What each animal of a prowling pair does (FirstPersonView.prowls), where that is not told by its clip. */
-type Does = NonNullable<FirstPersonView['prowls']>[string]
-const DOING: Readonly<Partial<Record<Does, HoldName>>> = { walks: 'walk', goes: 'track', listens: 'look', looks: 'stare', sniffs: 'scent', guards: 'guard' }
-
-const holdOf = (e: EntityView, looks: boolean, does: Does | undefined): HoldName => {
-  const doing = does === undefined ? undefined : DOING[does]
-  if (doing !== undefined) return doing
-  switch (e.clip) {
-    case 'warn': case 'roar': case 'feint': case 'wait': return 'warn'
-    case 'attack': return 'coil'
-    case 'leap': return 'spring'
-    case 'run': case 'charge': case 'limpRun': return 'run'
-    case 'eat': return 'feed'
-    case 'walk': case 'limp': case 'pace': case 'circleCall': return 'walk'
-    case 'watch': case 'listen': case 'turnCall': return 'look'
-    case 'mourn': return 'call'
-    default: return looks ? 'look' : 'ease'
-  }
-}
-
 /**
  * Places `bones` (matrices in the root's own frame) for this frame. `root` is where the animal stands in the world, `you`
  * the eye, `looks` whether the rules say it looks at you, `does` what the rules have it do on its round, `lie` how high the ground is at a place.
  */
-export function pose(body: Body, bones: readonly T.Bone[], held: Held, e: EntityView, puppet: Puppet, root: T.Object3D, you: { readonly x: number; readonly y: number; readonly z: number }, looks: boolean, now: number, does?: Does, lie: (x: number, z: number) => number = () => 0): void {
+export function pose(body: Body, bones: readonly T.Bone[], held: Held, e: EntityView, puppet: Puppet, root: T.Object3D, you: { readonly x: number; readonly y: number; readonly z: number }, looks: boolean, now: number, does?: NightDoes, lie: (x: number, z: number) => number = () => 0): void {
   const { build, bind } = body
   const k = build.hip / 0.88
   const scale = root.scale.y || 1

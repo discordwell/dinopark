@@ -4,19 +4,20 @@
 //   node tools/actors/true-shot.ts [--kinds=velociraptor,...] [--poses=stands,...] [--metres=2,5,10,20] [--each]
 //
 // The drawn body is the screen's own (drawnBody.ts); the rules' answer is asked for a round flown at every cell of a grid of CELL metres laid over it
-// (src/core/breach/shot.ts bodyMeets, as fireRay asks it). Of the drawn cells, `missed` are those no round meets and that lie more than a HAND
+// (src/core/breach/nightBody.ts roundMeets, as fireRay asks it). Of the drawn cells, `missed` are those no round meets and that lie more than a HAND
 // from one that does; `air`, as a share of the drawn body too, those a round meets more than a HAND outside the drawn body; `far` how far out the
 // farthest is, metres. A row is the worst of its places; --each prints them all.
 import type { Actor, ActorAttention, BreachState } from '../../src/contract/breach.ts'
 import type { BreachAct } from '../../src/contract/game.ts'
 import type { Does, Knows, PairMind } from '../../src/contract/prowl.ts'
-import { bodyMeets } from '../../src/core/breach/shot.ts'
+import { bodyOf, roundMeets, type Seen } from '../../src/core/breach/nightBody.ts'
+import { drawnActor, drawnBigOne } from '../../src/core/view/firstPersonView.ts'
 import { bigOneBody } from '../../src/core/breach/animals/spawn.ts'
 import { FODDER } from '../../src/core/data/animals.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
-import { forward, type Vec2 } from '../../src/core/geom/vec2.ts'
+import { forward, type Spot, type Vec2 } from '../../src/core/geom/vec2.ts'
 import { yourEye } from '../../src/core/ground/sight.ts'
-import { feetOf, groundAt } from '../../src/core/ground/world.ts'
+import { groundAt } from '../../src/core/ground/world.ts'
 import { oneNight } from '../../src/core/testing/oneNight.ts'
 import { drawnNight, outlineOf, type DrawnNight } from './drawnBody.ts'
 
@@ -113,13 +114,8 @@ function staged(stage: Stage, kind: Kind, p: Pose, facing: number, seconds: numb
   return { act: { ...act, breach: { ...b, tick: now, opening: null, player, actors: [body], attention: [attention], prowl: mind } }, body }
 }
 
-/** Whether a round along `way` from `player`'s eye meets `body` as fireRay asks it, the land and the walls left out. */
-export function meets(act: BreachAct, body: Actor, way: { readonly x: number; readonly y: number; readonly z: number }): boolean {
-  const { player } = act.breach
-  const flat = Math.hypot(way.x, way.z)
-  const line = { ...player, yaw: Math.atan2(-way.x, -way.z), pitch: Math.atan2(way.y, flat) }
-  return bodyMeets(line, body, body.at, 60, feetOf(act.level, body) - feetOf(act.level, player)) !== null
-}
+/** The animal as the rules say the picture has it. */
+export const seenBy = (act: BreachAct, body: Actor): Seen => (body.id < 0 ? drawnBigOne(act.level, act.breach) : drawnActor(act.level, act.breach, body))
 
 /** Every cell within `r` cells of a marked one. */
 function grown(cells: Uint8Array, wide: number, high: number, r: number): Uint8Array {
@@ -140,9 +136,12 @@ export interface Told { readonly drawn: number; readonly missed: number; readonl
 export function told(night: DrawnNight, act: BreachAct, body: Actor, cell = CELL): Told | null {
   const skin = night.skin()
   if (skin === null) return null
-  const o = outlineOf(skin, yourEye(act.level, act.breach.player), cell, MARGIN)
+  const eye = yourEye(act.level, act.breach.player)
+  const o = outlineOf(skin, eye, cell, MARGIN)
+  const seen = seenBy(act, body)
+  const meets = (w: Spot): boolean => { const l = Math.hypot(w.x, w.y, w.z); return roundMeets(seen, eye, { x: w.x / l, y: w.y / l, z: w.z / l }, 60) !== null }
   const hit = new Uint8Array(o.drawn.length)
-  for (let j = 0; j < o.high; j++) for (let i = 0; i < o.wide; i++) if (meets(act, body, o.way(i, j))) hit[j * o.wide + i] = 1
+  for (let j = 0; j < o.high; j++) for (let i = 0; i < o.wide; i++) if (meets(o.way(i, j))) hit[j * o.wide + i] = 1
   const r = Math.round(HAND / cell)
   const [nearHit, nearDrawn] = [grown(hit, o.wide, o.high, r), grown(o.drawn, o.wide, o.high, r)]
   let [drawn, missed, air, far] = [0, 0, 0, 0]
@@ -181,6 +180,44 @@ export function place(night: DrawnNight, stage: Stage, clock: { seconds: number 
   return last!
 }
 
+/**
+ * The drawn skin in the frame the rules lay a body in, sliced every `step` metres of its length, for LARGE_BODIES and ASLEEP: ahead, the middle's
+ * height, half the width and the height, and how far off the middle line; then its feet, a row for each quarter.
+ */
+function shape(night: DrawnNight, act: BreachAct, body: Actor, step: number): string {
+  const { at, yaw, scale } = bodyOf(seenBy(act, body), yourEye(act.level, act.breach.player))
+  const out: string[] = []
+  const slabs = new Map<number, [x0: number, x1: number, y0: number, y1: number]>()
+  const feet: [number, number, number][] = []
+  const [sin, cos] = [Math.sin(yaw), Math.cos(yaw)]
+  const parts = night.parts()
+  for (const { leg, corners } of parts)
+    for (let i = 0; i < corners.length; i += 3) {
+      const [dx, dy, dz] = [corners[i]! - at.x, corners[i + 1]! - at.y, corners[i + 2]! - at.z]
+      const [x, y, z] = [(dx * cos - dz * sin) / scale, dy / scale, (dx * sin + dz * cos) / scale]
+      if (leg) {
+        feet.push([x, y, z])
+        continue
+      }
+      const n = Math.round(z / step)
+      const s = slabs.get(n) ?? [Infinity, -Infinity, Infinity, -Infinity]
+      slabs.set(n, [Math.min(s[0], x), Math.max(s[1], x), Math.min(s[2], y), Math.max(s[3], y)])
+    }
+  const r = (v: number): string => String(Math.round(v * 100) / 100)
+  const rows = [...slabs].sort((a, b) => a[0] - b[0])
+  out.push(`rings: [${rows.map(([n, [x0, x1, y0, y1]]) => `[${r(n * step)}, ${r((y0 + y1) / 2)}, ${r((x1 - x0) / 2)}, ${r((y1 - y0) / 2)}]`).join(', ')}]`)
+  out.push(`across: [${rows.map(([, [x0, x1]]) => r((x0 + x1) / 2)).join(', ')}]`)
+  for (const [sx, sz] of [[1, 1], [-1, 1], [1, -1], [-1, -1]] as const) {
+    const zs = feet.map((f) => f[2]).sort((a, b) => a - b), half = zs.length === 0 ? 0 : (zs[0]! + zs[zs.length - 1]!) / 2
+    const its = feet.filter(([x, , z]) => x * sx > 0 && (z - half) * sz > 0)
+    if (its.length === 0) continue
+    const of = (k: 0 | 1 | 2): readonly [number, number] => [Math.min(...its.map((f) => f[k])), Math.max(...its.map((f) => f[k]))]
+    const [x, y, z] = [of(0), of(1), of(2)]
+    out.push(`leg: x ${r(x[0])} to ${r(x[1])}, up to ${r(y[1])}, z ${r(z[0])} to ${r(z[1])}`)
+  }
+  return out.join('\n')
+}
+
 /** The table, printed (true-shot.ts). */
 export function table(args: readonly string[]): void {
   const flag = (name: string): string[] | null => args.find((a) => a.startsWith(`--${name}=`))?.split('=')[1]?.split(',') ?? null
@@ -200,6 +237,10 @@ export function table(args: readonly string[]): void {
         for (const m of metres)
           for (const above of flag('above')?.map(Number) ?? (m >= 5 ? [0, 0.25 * m, -0.15 * m] : [0])) {
             const { act, body } = place(night, stage, clock, kind, pose, degrees, m, above)
+            if (flag('shape') !== null) {
+              console.log(`${kind} ${pose} ${from}\n${shape(night, act, body, Number(flag('shape')![0]))}`)
+              continue
+            }
             const t = told(night, act, body)
             if (t === null) {
               console.log(`${kind} ${pose} ${from} ${m} m: nothing drawn`)

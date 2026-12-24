@@ -17,6 +17,8 @@ export interface DrawnNight {
   frame(act: BreachAct, key: string, seconds: number): FirstPersonView
   /** The skin of what the last frame drew, null where it drew nothing of it. */
   skin(): Skin | null
+  /** The same a part at a time, its legs told from the rest. */
+  parts(): readonly { readonly leg: boolean; readonly corners: Skin }[]
   dispose(): void
 }
 
@@ -46,31 +48,50 @@ export function drawnNight(first: BreachAct): DrawnNight {
       return view
     },
     skin() {
-      const out: number[] = []
+      const all = this.parts()
+      const out = new Float64Array(all.reduce((n, p) => n + p.corners.length, 0))
+      let k = 0
+      for (const { corners } of all) {
+        out.set(corners, k)
+        k += corners.length
+      }
+      return out.length === 0 ? null : out
+    },
+    parts() {
+      const out: { leg: boolean; corners: Skin }[] = []
       const p = new T.Vector3()
       const im = new T.Matrix4()
       root.traverseVisible((o) => {
         const mesh = o as T.Mesh
         if (!mesh.isMesh || own.has(o)) return
-        const { position } = mesh.geometry.attributes
+        const { position, skinIndex } = mesh.geometry.attributes
         if (position === undefined) return
         const index = mesh.geometry.index
         const skinned = (mesh as T.SkinnedMesh).isSkinnedMesh ? (mesh as T.SkinnedMesh) : null
+        // The day's legs are drawn by instances; in a skin of its own the last twelve bones are a large one's legs, those from the ninth a hunter's.
         const many = (mesh as T.InstancedMesh).isInstancedMesh ? (mesh as T.InstancedMesh) : null
+        const bones = skinned?.skeleton.bones.length ?? 0
+        const first = bones === 21 ? 9 : bones - 12
         const corners = Array.from({ length: position.count }, (_, i) => {
           p.fromBufferAttribute(position, i)
           if (skinned) skinned.applyBoneTransform(i, p)
           return p.clone()
         })
+        const [body, legs]: [number[], number[]] = [[], []]
         for (let k = 0; k < (many ? many.count : 1); k++) {
           if (many) many.getMatrixAt(k, im)
           else im.identity()
           im.premultiply(mesh.matrixWorld)
           const world = corners.map((c) => p.copy(c).applyMatrix4(im).toArray())
-          for (let i = 0; i < (index ? index.count : position.count); i++) out.push(...world[index ? index.getX(i) : i]!)
+          for (let i = 0; i < (index ? index.count : position.count); i += 3) {
+            const three = [0, 1, 2].map((j) => (index ? index.getX(i + j) : i + j))
+            const leg = many !== null || (skinned !== null && skinIndex !== undefined && skinIndex.getX(three[0]!) >= first)
+            for (const c of three) (leg ? legs : body).push(...world[c]!)
+          }
         }
+        for (const [leg, of] of [[false, body], [true, legs]] as const) if (of.length > 0) out.push({ leg, corners: Float64Array.from(of) })
       })
-      return out.length === 0 ? null : Float64Array.from(out)
+      return out
     },
     dispose() {
       layer.dispose()

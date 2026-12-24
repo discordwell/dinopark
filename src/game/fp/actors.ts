@@ -19,22 +19,16 @@ import type { AssetInstance } from '../../contract/assets.ts'
 import type { EntityView, FirstPersonView, Glint, OpeningView, SceneryView, TurnedView, Vec3 } from '../../contract/view.ts'
 import { LARGE } from '../../core/data/animals.ts'
 import { AMMO, SAVE, SCENE_HOLD } from '../../core/data/breach.ts'
-import { BODY_ROOM, EYES, FALLEN, FAR_SHAPES, GAIT, GIVE_WAY, GUARD_SCENE, HIT_READ, HOLD, HURT_GAIT, LIFE, MANTLE, NIGHT_BODY, NOTICE, RISE, SAVE_LIGHT, STANCE, TURNED_READ, WATCH, WATCHER, WITNESS } from '../../core/data/look.ts'
+import { EYES, FALLEN, FAR_SHAPES, GAIT, GIVE_WAY, GUARD_SCENE, HIT_READ, HOLD, HURT_GAIT, LIFE, MANTLE, NIGHT_BODY, NOTICE, RISE, SAVE_LIGHT, STANCE, TURNED_READ, WATCH, WATCHER, WITNESS } from '../../core/data/look.ts'
 import { PACKS, SPECIES } from '../../core/data/species.ts'
 import { guardSceneSeconds } from '../../core/guardScene.ts'
 import { PROWL_LOOK } from '../../core/data/prowl.ts'
 import type { HorrorLook } from '../horror/look.ts'
-import { eyeTone, facesYou } from './eyes.ts'
+import { TOWARD_YOU, facesYou, gaveGround } from '../../core/breach/nightBody.ts'
+import { eyeTone } from './eyes.ts'
 import { placeOf, playSave, shotsOf, struggleOf, type Save, type Struck } from './save.ts'
 
 type Species = keyof typeof EYES.assets
-
-/**
- * Clips in which an animal facing you is warning you or coming for you, or has just been killed on
- * you: a leaper a member shoots lands dead at the rules' reach, and drawn there the eye was inside its
- * head (found playing, lane/actors round one).
- */
-const TOWARD_YOU: ReadonlySet<string> = new Set(['warn', 'attack', 'leap', 'charge', 'run'])
 
 const isAnimal = (asset: string): asset is Species => asset in EYES.assets
 
@@ -827,29 +821,10 @@ export function noticeYou(): { place(e: EntityView, instance: AssetInstance, you
  * the drawn animal is moved straight away from the eye until the eye is outside it.
  */
 export function giveGround(e: EntityView, instance: AssetInstance, eye: Vec3): void {
-  const [w, h, l] = assetSpec(e.asset).size
-  const m = BODY_ROOM.marginMetres
-  const hx = (w * e.scale) / 2 + m
-  const hz = (l * e.scale) / 2 + m
-  if (eye.y - e.at.y > h * e.scale + m) return
-  const root = instance.root
-  const dx = eye.x - root.position.x
-  const dz = eye.z - root.position.z
-  // The eye in the animal's own frame (its front is +Z turned by its yaw).
-  const yaw = root.rotation.y
-  const px = dx * Math.cos(yaw) - dz * Math.sin(yaw)
-  const pz = dx * Math.sin(yaw) + dz * Math.cos(yaw)
-  if (Math.abs(px) >= hx || Math.abs(pz) >= hz) return
-  const length = Math.hypot(px, pz)
-  // Straight out from its middle; from the very middle, out through its front.
-  const [vx, vz] = length < 1e-6 ? [0, 1] : [px / length, pz / length]
-  const exit = (p: number, v: number, half: number) => (Math.abs(v) < 1e-9 ? Infinity : ((v > 0 ? half : -half) - p) / v)
-  const by = Math.min(exit(px, vx, hx), exit(pz, vz, hz))
-  // Back into the world: the animal moves by -by along the eye's way out.
-  const wx = vx * Math.cos(yaw) + vz * Math.sin(yaw)
-  const wz = -vx * Math.sin(yaw) + vz * Math.cos(yaw)
-  root.position.x -= wx * by
-  root.position.z -= wz * by
+  const { position, rotation } = instance.root
+  const to = gaveGround(e, position, rotation.y, eye)
+  position.x = to.x
+  position.z = to.z
 }
 
 /** GIVE_WAY: how far the others have stepped out of the line to a member `seconds` into his scene, 0 to 1. */

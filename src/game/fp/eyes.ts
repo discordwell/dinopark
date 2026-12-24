@@ -5,15 +5,10 @@
 import type { EntityView, Glint } from '../../contract/view.ts'
 import { EYES } from '../../core/data/look.ts'
 
+export { facesYou } from '../../core/breach/nightBody.ts'
+
 const STILL: ReadonlySet<string> = new Set(EYES.still)
 const DRESSING: ReadonlySet<string> = new Set(EYES.dressing)
-
-/** Whether an animal at `e` faces `you` within EYES.facingDegrees (its own place: on top of you it does). */
-export function facesYou(e: EntityView, you: { x: number; z: number }): boolean {
-  const to = { x: you.x - e.at.x, z: you.z - e.at.z }
-  const gap = Math.hypot(to.x, to.z)
-  return gap < 1e-6 || (Math.sin(e.facing) * to.x + Math.cos(e.facing) * to.z) / gap >= Math.cos((EYES.facingDegrees * Math.PI) / 180)
-}
 
 /**
  * Round seven (05 rule 4; stranger J: "teal when watching and orange when coming"): what an animal's eyes show you,
