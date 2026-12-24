@@ -28,6 +28,10 @@ export const ADVISOR_CSS = `
 .dp-advisor .say.closes{cursor:pointer;padding-right:34px}
 .dp-advisor .say.closes::after{content:"\\2715";position:absolute;right:10px;top:6px;font-size:15px}
 .dp-advisor .say.closes:hover{border-color:#ffb928}
+/* What he asks for is done somewhere: a click goes there. */
+.dp-advisor .say.goes{cursor:pointer}
+.dp-advisor .say.goes::after{content:" \\25B8";color:#136372}
+.dp-advisor .say.goes:hover{border-color:#ffb928}
 @container page (max-width:1100px) or (max-height:620px){
   .dp-advisor .face{width:40px;height:40px}
   .dp-advisor .say{font-size:13px;padding:6px 10px}
@@ -39,9 +43,9 @@ export interface Advisor {
   /**
    * The round's instruction: shown whenever no reaction is; with `act`, a click on it does that. `pic` is
    * markup drawn before the words (a gate sign's pennant, so the line and the sign are seen to be one). With `close`, a
-   * click on it calls that, and it carries a cross that says so.
+   * click on it calls that, and it carries a cross that says so; with `go`, a click goes to where it is done.
    */
-  instruct(line: AdvisorLine & { readonly pic?: string; readonly close?: () => void }, act?: () => void): void
+  instruct(line: AdvisorLine & { readonly pic?: string; readonly close?: () => void; readonly go?: (() => void) | null }, act?: () => void): void
   /** A reaction shown for `seconds`, after `delay` seconds of silence (a beat), with `face`. A later reaction replaces it. */
   react(text: string, seconds: number, delay?: number, face?: Face): void
   /** A reaction is up, or its beat before it: the instruction is not seen. */
@@ -73,11 +77,13 @@ export function createAdvisor(overlay: HTMLElement): Advisor {
   /** What a click on the instruction does, when it is also a button. */
   let action: (() => void) | null = null
   let close: (() => void) | null = null
+  let go: (() => void) | null = null
   // A click on the line puts a reaction away, so the instruction comes back at once; a click on an instruction with an action does it.
   say.addEventListener('click', () => {
     if (reaction && time >= reaction.from) reaction = null
     else if (action) action()
-    else close?.()
+    else if (close) close()
+    else go?.()
   })
 
   const show = () => {
@@ -102,15 +108,17 @@ export function createAdvisor(overlay: HTMLElement): Advisor {
     say.classList.toggle('long', text.length > 90)
     say.classList.toggle('act', live === null && action !== null)
     say.classList.toggle('closes', live === null && close !== null)
+    say.classList.toggle('goes', live === null && close === null && action === null && go !== null)
   }
 
   return {
     instruct(line, act) {
       instruction = line.text
       pic = line.pic ?? ''
-      if ((act ?? null) !== action) shown = null
+      if ((act ?? null) !== action || !line.go !== !go) shown = null
       action = act ?? null
       close = line.close ?? null
+      go = line.go ?? null
       show()
     },
     react(text, seconds, delay = 0, withFace = 'neutral') {

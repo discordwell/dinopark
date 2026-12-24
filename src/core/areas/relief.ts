@@ -1,0 +1,17 @@
+/** The ground a night would have, for the day to show (game/builder/dayGround.ts): cut as the night is cut, its land laid, read as banks and drops. */
+import { landUnder } from '../breach/oneNight.ts'
+import { reliefOf, type Relief } from '../view/dayRelief.ts'
+import { NO_BRED } from './bred.ts'
+import { areaNight, cutArea, type Cuttable } from './night.ts'
+import type { Area } from './state.ts'
+
+/** An area of an island as it stands. */
+export interface GroundOf { readonly seed: number; readonly area: Area }
+
+/** Null where the ground is level. The riders' way lies as flat as a walk does: under a bank it could not be seen, nor could who rides it (isle-4b: $7.9M of trail, and only its bridges showed). */
+export function reliefUnder({ seed, area }: GroundOf): Relief | null {
+  // The rest of the island has no part in this area's ground, nor what has been bred.
+  const isle: Cuttable = { seed, areas: [area], bred: NO_BRED }
+  const cut = cutArea(isle, area.id), land = cut ? landUnder(cut.act) : undefined
+  return land ? reliefOf(land, area.site, [...(areaNight(isle, area.id)!.state.stands?.flatMap((s) => s.cells) ?? []), ...(area.ride ?? [])]) : null
+}

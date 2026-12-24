@@ -54,7 +54,11 @@ and its name. It never kills a large animal: hurt, that one makes for its pen th
 
 They are met in that order, each kind once before any comes twice, as far as the park has the animals
 (`src/core/control/cases.ts`). The first shows once, by a ghost of the keepers sliding from their card to the animal, how
-a unit is sent; it stops at the first order. No words.
+a unit is sent; it stops at the first order. With it, and only until that first order, each unit calls over its card what
+it is for and what a click does (`CREW_CALLS`; added 2026-12-23: two players found the click by trying, one of them asked
+what the keepers were for, and neither knew whether the number beside the lying figure was hurt or dead: it says *hurt*).
+A click counts from the moment the glass comes up in the chair's turn; one that was on its way as the siren began does nothing in
+the park, and is heard as a dull one (`src/game/control/alarm.ts`).
 
 ## What it teaches for the night, and never says
 
