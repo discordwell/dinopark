@@ -87,7 +87,15 @@ const said = (what: string, c: Count): void => {
 }
 
 /** Behind each shut keepers' gate, a pair outside that has seen him. */
-function atGates(act: BreachAct, c: Count, name: string): void {
+function atGates(begun: BreachAct, c: Count, name: string): void {
+  // Out of the tunnel with his gun and his map first.
+  let act = begun, mind: DriverMind = FRESH_DRIVER
+  for (let t = 0; t < 90 * TICK_HZ && (act.breach.opening !== null || t < 25 * TICK_HZ); t++) {
+    const step = nextDriverStep(act, 0.7, mind, false), next = advanceBreach(act, step.input)
+    mind = step.mind
+    if (!next.ok || next.state.act !== 'breach') break
+    act = next.state
+  }
   const { level, breach } = act, only = arg('trace', '')
   const gates = level.geometry.colliders.filter((x) => /^gate:\d+:shut/.test(x.id) && x.shape.kind === 'wall')
   const pack = breach.prowl!.map((m) => m.pack).find((p) => breach.actors.some((a) => a.pack === p && a.kind === (arg('kind', 'dilophosaurus') as Actor['kind']) && a.mode !== 'dead')) ?? breach.prowl![0]!.pack
