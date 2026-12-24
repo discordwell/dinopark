@@ -1,7 +1,7 @@
 import { Cut, define, instance } from '../kit.ts'
 import { drawn, hallHand } from '../halls/index.ts'
 
-// What stands along the walls of an area's own hall (R352; ../halls/seam.ts): 10 x the hall and the piece's own number.
+// What stands along the walls of an area's own hall (R354; ../halls/seam.ts): 10 x the hall and the piece's own number.
 export default define('keeper.own.piece', (press, variant) => {
   const m = new Cut(press)
   hallHand().piece(m, drawn(Math.floor(variant / 10)), variant % 10)

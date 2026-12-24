@@ -155,7 +155,7 @@ export function startMapNight(tick: Tick, seed: number): MapNight {
  * level's things. The plain address never calls it. Called on a night at its cut or at the door (the opening not yet
  * over); `way` absent leaves the act as it is.
  */
-export function withWay(given: BreachAct, way: Way | undefined, more: { readonly rooms?: boolean; /** One keepers' hall for the whole of it (R339). */ readonly halls?: 1; /** Whose hall that is (R352). */ readonly hall?: HeartId; /** How late he comes to it (R341). */ readonly late?: number } = {}): BreachAct {
+export function withWay(given: BreachAct, way: Way | undefined, more: { readonly rooms?: boolean; /** One keepers' hall for the whole of it (R339). */ readonly halls?: 1; /** Whose hall that is (R354). */ readonly hall?: HeartId; /** How late he comes to it (R341). */ readonly late?: number } = {}): BreachAct {
   if (way === undefined) return given
   const act = withBigOne(given)
   // 08 section 3.3: the night starts with the pistol's rounds (level.start, read where the door's load is: startSneak, doorSnapshot).

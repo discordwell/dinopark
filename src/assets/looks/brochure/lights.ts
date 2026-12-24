@@ -43,7 +43,7 @@ export function worldLights(root: Object3D, lights: readonly Light[] = root.user
  * survives placement, and the first five fields remain the signal API. */
 // Round eleven, the houses (src/contract/houses.ts): `street`, a lantern over paving.
 export type Pool = 'sodium' | 'hall' | 'tunnel' | 'torch' | 'flare' | 'arc' | 'runway' | 'vault' | 'street' | 'ember' | 'exit' | 'cold'
-  // R352, the areas' own halls: a brooding lamp low over a tub, the night sky down a shaft, a bare tube on white tile, a lamp on a swivel, its light far and narrow.
+  // R354, the areas' own halls: a brooding lamp low over a tub, the night sky down a shaft, a bare tube on white tile, a lamp on a swivel, its light far and narrow.
   | 'brood' | 'sky' | 'tube' | 'beam'
 
 // [reach in metres, peak, quadratic spread, air radius in metres].

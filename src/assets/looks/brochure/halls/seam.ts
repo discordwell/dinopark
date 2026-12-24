@@ -1,5 +1,5 @@
 /**
- * R352: what the art of an area's own keepers' hall is made of, for whichever hand draws it (./index.ts says whose is worn). The rules know the plan alone
+ * R354: what the art of an area's own keepers' hall is made of, for whichever hand draws it (./index.ts says whose is worn). The rules know the plan alone
  * (src/core/data/halls.ts HALLS): where the solids stand, how wide the pieces are, where the thing done by hand is. The art stays inside those and draws the rest.
  *
  * A hall's frame: origin on its floor's middle, +Z to the wall its siren stands against, +X to the LEFT of whoever faces the siren. The siren (keeper.clear, 3.3 wide, 4.4 high, its back on

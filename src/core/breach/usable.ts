@@ -59,7 +59,7 @@ export type RoomUsable =
   | { readonly kind: 'wheel'; readonly x: HatchAt; readonly at: Vec3 }
   | { readonly kind: 'ladder'; readonly x: HatchAt; readonly at: Vec3 }
   | { readonly kind: 'crank'; readonly zone: number; readonly at: Vec3 }
-  /** R352: the thing of an area's own hall that is done by hand (hallAt.ts). */
+  /** R354: the thing of an area's own hall that is done by hand (hallAt.ts). */
   | { readonly kind: 'own'; readonly zone: number; readonly at: Vec3 }
 
 /** What `usableOf` reads of the night. */

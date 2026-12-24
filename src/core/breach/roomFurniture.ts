@@ -13,7 +13,7 @@ import { hallBoxes, panelBox, planOf, tunnelLegs } from './roomPlace.ts'
 
 export interface Furniture {
   readonly kind: FurnitureKind | 'own'
-  /** R352, `own`: which of the hall's own pieces. */
+  /** R354, `own`: which of the hall's own pieces. */
   readonly own?: number
   /** The middle of its back, on the wall's line. */
   readonly at: Vec2
@@ -82,7 +82,7 @@ function lay(room: RoomLevel): Furniture[] {
   }
   const toSiren = forward(room.lever.facing)
   const turn: Readonly<Partial<Record<FurnitureKind, StandsBy>>> = F.turns[Math.abs(Math.round(c.x / 12) + 2 * Math.round(c.z / 12)) % F.turns.length]!
-  // R352: a hall of its own has the board of its pens, and then what is its own.
+  // R354: a hall of its own has the board of its pens, and then what is its own.
   const plan = planOf(room), stands = hallBoxes(room), own = plan?.pieces
   const kinds: readonly (readonly [Furniture['kind'], Spec, number?])[] = own === undefined ? (Object.entries(F.kinds) as [FurnitureKind, Spec][]) : [['board', F.kinds.board], ...own.map((p) => ['own', { wide: p.wide, deep: p.deep, behind: 0, by: p.by }, p.own] as const)]
   for (const [kind, spec, which] of kinds) {

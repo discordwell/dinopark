@@ -345,7 +345,7 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     // earth, and a fresh player crossed the hall to see what had opened).
     case 'leverHold':
       return [{ ...cue('hatch.ratchet'), share: event.share }]
-    // R352: the thing of an area's own hall under his hand (heard as it gives), and done.
+    // R354: the thing of an area's own hall under his hand (heard as it gives), and done.
     case 'hallHold':
       return event.share < 0.08 ? [cue('hall.give', ground(event.at))] : []
     case 'hallDone':

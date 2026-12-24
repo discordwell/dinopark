@@ -5,7 +5,7 @@ import { BASIN } from '../../../../core/data/halls.ts'
 /** How high over the floor the grate of the high land's shaft lies. */
 const GRATE = 7.7
 
-// An area's own keepers' hall (R352; ../halls/seam.ts): floor, ceiling and what is fixed in it, one mesh. Its lamps go by the clock and by what stands over its shaft.
+// An area's own keepers' hall (R354; ../halls/seam.ts): floor, ceiling and what is fixed in it, one mesh. Its lamps go by the clock and by what stands over its shaft.
 export default define('keeper.own.hall', (press, variant) => {
   const m = new Cut(press)
   hallHand().shell(m, drawn(variant))

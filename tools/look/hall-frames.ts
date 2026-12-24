@@ -1,5 +1,5 @@
 // Usage: node tools/look/hall-frames.ts OUT [--halls=hatchery,stables,...|landing] [--hand=a] [--eyes=door,ahead,back,thing,...] [--at=rest,held,done:4,sounded:9] [--seed=3] [--days=22] [--size=800x500] [--states] [--meshes]
-// The areas' own keepers' halls (R352, src/core/data/halls.ts) on the built page, photographed from fixed places of a hall's own frame, he stood in it by hand; each with its draw calls and
+// The areas' own keepers' halls (R354, src/core/data/halls.ts) on the built page, photographed from fixed places of a hall's own frame, he stood in it by hand; each with its draw calls and
 // triangles. The area is laid as he comes to it second (src/core/journey/legs.ts); one he does not own, as it stands when it opens.
 //   eyes: `door` a step in from the nearest tunnel's door, looking to the siren; `ahead` from the far end to it; `back` from the siren to the far end; `across` from one side; `thing` what is
 //   done by hand, from two steps; `over` straight up from the middle; `foot` a ladder from its tunnel; `foot-by` from beside it; `pieceN` the Nth thing along its walls; `x,z,y>x,z,y` any place

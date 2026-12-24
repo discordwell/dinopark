@@ -37,7 +37,7 @@ export function dressesOf(level: Pick<BreachLevel, 'rooms' | 'animals'>): readon
       const kinds = room.hatches.flatMap((h) => level.animals.find((a) => a.pen === h.pen)?.species ?? [])
       const count = (s: SpeciesId): number => kinds.filter((k) => k === s).length
       const wants = [...new Set(kinds)].sort((a, b) => count(b) - count(a) || kinds.indexOf(a) - kinds.indexOf(b)).flatMap((s) => OF[s])
-      // R352, on the journey: the two halls that wear the room as it is drawn have a dress each, which the landing's then never has.
+      // R354, on the journey: the two halls that wear the room as it is drawn have a dress each, which the landing's then never has.
       const his = room.hall === undefined ? undefined : FIXED[room.hall]
       worn.push(his ?? [...wants, ...DRESSES].find((d) => !worn.includes(d) && (room.hall === undefined || !Object.values(FIXED).includes(d))) ?? wants[0] ?? 'calf')
     }

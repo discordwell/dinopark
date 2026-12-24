@@ -309,7 +309,7 @@ export const throughHall = (box: Bounds, h: Vec2, { mouth, bend }: Pick<ZoneHatc
   return (bend === undefined ? [[mouth, h] as const] : [[mouth, bend] as const, [bend, h] as const]).some((leg) => gapBetween(leg, [inner.min, inner.max]) <= 0)
 }
 
-/** R352: which way a hall lies: with the wall that has no door where no tunnel then runs through the hall, and they are the shortest. `to`: the hatches of a hall that stands on `box`. Ties go north, south, west, east. */
+/** R354: which way a hall lies: with the wall that has no door where no tunnel then runs through the hall, and they are the shortest. `to`: the hatches of a hall that stands on `box`. Ties go north, south, west, east. */
 function hallFaces(plan: HallPlan | undefined, at: Vec2, hatches: (box: Bounds) => readonly Vec2[]): number {
   const cost = (faces: number): number => {
     const half = halfFacing(plan, faces), box = { min: sub(at, half), max: add(at, half) }, to = hatches(box)
@@ -381,7 +381,7 @@ export interface LaidZones {
  * animals where they spend it, and one job a zone in place of the park's sensors, whose boxes go. Null for a park with
  * no pen, or none whose middle can be walked to: the night then keeps its sensors.
  *
- * `halls` 1 (R339): one zone, its hall in the middle of the area, with a tunnel to every pen near enough (HALL) and to the heart's stalls. `hall`: whose it is (R352).
+ * `halls` 1 (R339): one zone, its hall in the middle of the area, with a tunnel to every pen near enough (HALL) and to the heart's stalls. `hall`: whose it is (R354).
  */
 export function layZones(act: Pick<BreachAct, 'park'>, given: BreachLevel & { readonly way: WayLevel }, halls?: 1, late = 0, hall?: HeartId): (BreachLevel & { readonly way: WayLevel }) | null {
   const { park } = act
@@ -489,7 +489,7 @@ export function layZones(act: Pick<BreachAct, 'park'>, given: BreachLevel & { re
     const mast = heart ? { at: mastAt, cell: cellOfWorld(mastAt, m)! } : mastOf(bare as BreachLevel & { readonly way: WayLevel }, nav, door, middle, penCellsAll, masts)
     if (mast === null) return null
     masts.add(mast.cell)
-    // R352: on the journey no hall has a door in the wall its siren stands against (on one landing of six it stood before one, and that tunnel led nowhere); an area's own is as large as it is.
+    // R354: on the journey no hall has a door in the wall its siren stands against (on one landing of six it stood before one, and that tunnel led nowhere); an area's own is as large as it is.
     const plan = hallOf(hall), corner = plan?.corner ?? 3, faces = hall === undefined ? undefined : hallFaces(plan, mast.at, (box) => [
       ...group.map((i) => gateAndHatch(bare, nav, door, squares[i]!, given.houses?.gates[pens[i]!.pen], mainGate(gateInside(park, park.pens.find((x) => x.id === pens[i]!.pen)!), m), box).hatch), ...stalls.map((s) => s.hatch),
     ])

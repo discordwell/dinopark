@@ -68,7 +68,7 @@ export interface RoomLevel {
   /** One a pen of the zone, in pen id order. */
   readonly hatches: readonly RoomHatch[]
   /**
-   * R352, on the journey: the area whose keepers' hall it is, which is all that says what the hall is (src/core/data/halls.ts); the landing's is the room as every park has it.
+   * R354, on the journey: the area whose keepers' hall it is, which is all that says what the hall is (src/core/data/halls.ts); the landing's is the room as every park has it.
    * Absent: a night of one park, whose rooms are as they were.
    */
   readonly hall?: HeartId
@@ -95,7 +95,7 @@ export interface RoomNight {
   readonly gates: readonly (Tick | null)[]
   /** The tick you last came into the room (it mended you). Absent: never. Below ground PlayerState.underground holds the pen of the hatch you came down by. */
   readonly enteredAt?: Tick
-  /** R352: the thing done by hand in this hall and in no other (HALLS' `work`): how far it is held, 0 to 1, and when it was done. Absent: not touched. */
+  /** R354: the thing done by hand in this hall and in no other (HALLS' `work`): how far it is held, 0 to 1, and when it was done. Absent: not touched. */
   readonly own?: { readonly share: number; readonly done?: Tick }
 }
 
@@ -247,7 +247,7 @@ export type RoomsEvent =
   | { readonly kind: 'clearSiren'; readonly zone: number; readonly share: number; readonly at: Vec2 }
   /** Let go short of the steady note: it runs down. */
   | { readonly kind: 'clearFalls'; readonly zone: number; readonly share: number; readonly at: Vec2 }
-  /** R352: the thing of a hall under his hand this tick, how far; and done. */
+  /** R354: the thing of a hall under his hand this tick, how far; and done. */
   | { readonly kind: 'hallHold'; readonly what: HallWork; readonly share: number; readonly at: Vec2 }
   | { readonly kind: 'hallDone'; readonly what: HallWork; readonly zone: number; readonly at: Vec2 }
   /** With the wind in it the siren's crank is torn out of his hand. */

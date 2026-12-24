@@ -1,5 +1,5 @@
 /**
- * R352: one tick of the thing done by hand in an area's keepers' hall, and what it changes over his head. Held it goes on, let go it falls back, done it is done for the
+ * R354: one tick of the thing done by hand in an area's keepers' hall, and what it changes over his head. Held it goes on, let go it falls back, done it is done for the
  * night. None of it is needed to get out but the damper, which has the siren turning in the wind; each of the others does something for whoever has to come up again:
  *
  * - `lamp`: the young one is warm. What stands over the hatches of the hatchery goes, and its large ones come to no siren (rooms.ts `calledUp`).

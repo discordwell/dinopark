@@ -1,5 +1,5 @@
 /**
- * R352: the areas' own keepers' halls and what happens once a night in a tunnel, by ear (src/game/sound/hallVoices.ts; core/view/hallView.ts, tunnelHappens.ts). Every number [guess],
+ * R354: the areas' own keepers' halls and what happens once a night in a tunnel, by ear (src/game/sound/hallVoices.ts; core/view/hallView.ts, tunnelHappens.ts). Every number [guess],
  * measured (tools/sound/table.ts) and heard by nobody yet.
  *
  * - `beds`: what a hall sounds like by itself, a grain of `seconds` begun again every `every`, so that each runs into the next: lamps and a relay; grain that trickles in a pipe; the wind

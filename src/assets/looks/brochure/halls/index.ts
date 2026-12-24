@@ -1,4 +1,4 @@
-/** R352: whose drawing of the areas' own halls is worn (./seam.ts). A look tool may ask for the other hand's by `globalThis.__hallHand` before the page draws (tools/look/hall-frames.ts). */
+/** R354: whose drawing of the areas' own halls is worn (./seam.ts). A look tool may ask for the other hand's by `globalThis.__hallHand` before the page draws (tools/look/hall-frames.ts). */
 import { HALL_IDS } from '../../../../core/data/halls.ts'
 import type { Drawn, HallHand } from './seam.ts'
 import { handA } from './a.ts'

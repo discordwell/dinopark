@@ -389,7 +389,7 @@ export function windAllClear(level: BreachLevel, b: BreachState, use: boolean, e
       s = { ...s, rooms: withZone(s.rooms!, z, { lever: left }) }
       return
     }
-    // R352: with the wind in it the siren goes no farther than that, and is torn out of his hand.
+    // R354: with the wind in it the siren goes no farther than that, and is torn out of his hand.
     const windy = hallWorkOf(level, z)?.what === 'damper' && !doneIn(level, b, z, 'damper'), most = ALL_CLEAR.seconds * HALL_WORK.wind.winds
     if (windy && zone.lever >= most) {
       events.push({ kind: 'crankTorn', at: room.lever.at })
@@ -429,7 +429,7 @@ function calledUp(level: Zoned, s: BreachState, z: number): BreachState {
   // The golden share: however many hatches a room has, no two of them are left at once.
   const untilAt = (hatch: number): Tick => tickOf(s.tick + ticks(least + (most - least) * (((z * 3 + hatch + 1) * 0.618034) % 1)))
   let out = s
-  // R352: with its young one warm and quiet a large one of the hatchery stays where it is; and nothing leaves its feed for a siren.
+  // R354: with its young one warm and quiet a large one of the hatchery stays where it is; and nothing leaves its feed for a siren.
   const quiet = doneIn(level, s, z, 'lamp')
   level.rooms[z]!.hatches.forEach((h, hatch) => {
     if (h.keeps === undefined || (quiet && h.keeps.pack === null)) return

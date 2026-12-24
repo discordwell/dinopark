@@ -10,7 +10,7 @@ import { TUBS } from '../../../../core/data/halls.ts'
 import type { Light } from '../press.ts'
 import type { Drawn, HallHand, Moving } from './seam.ts'
 
-/** The design model's hand: to be drawn; till then the session's (R352). */
+/** The design model's hand: to be drawn; till then the session's (R354). */
 const group = (...of: readonly Cut[]): { readonly root: Group; readonly parts: Object3D[] } => { const root = new Group(), parts = of.map((c) => c.finish(false)); root.add(...parts); return { root, parts } }
 /** A lever's bar on its stand (b-lib.ts stand): from standing back to laid forward, toward whoever holds it. */
 const levered = (bar: Object3D, x: number, z: number, share: number): void => { bar.position.set(x, 0.55, z); bar.rotation.x = -(0.05 + 1.15 * ease(share)) }

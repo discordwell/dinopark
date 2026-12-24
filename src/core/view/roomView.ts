@@ -312,7 +312,7 @@ export function roomReachOf(level: BreachLevel, b: BreachState, u: RoomUsable): 
     const foot = FLOOR_Y - depthUnder(level, zoneBelow(level, b.player)!)
     return { grip: 'lever', at: v3(u.at.x, foot + G.rungMetres, u.at.z), done: null, strain: 0 }
   }
-  // R352: the cord, the lever, the lamp of an area's own hall: it goes with the hand, and gives with a will.
+  // R354: the cord, the lever, the lamp of an area's own hall: it goes with the hand, and gives with a will.
   if (u.kind === 'own') {
     const own = b.rooms!.zones[u.zone]!.own?.share ?? 0, work = hallWorkOf(level, u.zone)!, at = workHand(level.rooms![u.zone]!, work, b.player.at)
     return { grip: 'lever', at: v3(at.x, FLOOR_Y - depthUnder(level, level.rooms![u.zone]!) + at.y - HALL_PULL[work.what] * own, at.z), done: b.useHeld ? own : null, strain: b.useHeld && work.what !== 'lamp' ? 0.35 : 0 }

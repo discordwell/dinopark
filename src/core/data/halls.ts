@@ -1,5 +1,5 @@
 /**
- * R352, 2026-12-24 (a playtester on the island's night: the hall below ground was "a copy, small letdown", then "a third time the same"): what each area's
+ * R354, 2026-12-24 (a playtester on the island's night: the hall below ground was "a copy, small letdown", then "a third time the same"): what each area's
  * keepers' hall is. A hall is chosen by its area alone and laid with it (src/core/breach/zones.ts, `ZoneRoom.hall`); the landing's is the room every park has
  * (ROOM, FURNITURE), and so is every hall of a night on one park. One table: its plan, what stands in it and the one thing in it that is done by hand.
  *

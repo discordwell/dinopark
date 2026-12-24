@@ -1,5 +1,5 @@
 /**
- * R352: the one thing in an area's keepers' hall that is done by hand (src/core/data/halls.ts `work`), where it is and whether he can reach it. What doing it
+ * R354: the one thing in an area's keepers' hall that is done by hand (src/core/data/halls.ts `work`), where it is and whether he can reach it. What doing it
  * changes is hallWork.ts; it stands apart so that the hand (usable.ts) reads it without the rules.
  */
 import type { BreachState } from '../../contract/breach.ts'

@@ -88,7 +88,7 @@ export const dressOf = (level: BreachLevel, room: RoomLevel): Dress => dressesOf
 
 /** What stands still below: the room's shell, each tunnel with its lamps and the foot of its hatch. `key` begins every key. */
 export function roomPieces(level: BreachLevel, room: RoomLevel, key = 'room'): EntityView[] {
-  // R352: an area's own hall is all its own but the board of its pens; what is not still of it is hallView.ts's.
+  // R354: an area's own hall is all its own but the board of its pens; what is not still of it is hallView.ts's.
   const dress = DRESSES.indexOf(dressOf(level, room)), hall = hallIndex(room)
   const out: EntityView[] = hall === null ? [entity(`${key}:floor`, ART.floor, at3(room.room.at, FLOOR_Y), { variant: dress })] : []
   out.push(...(hall === null ? walls(room, key, dress) : walls(room, key, hall, 'keeper.own.wall')))

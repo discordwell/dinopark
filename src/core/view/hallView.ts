@@ -1,5 +1,5 @@
 /**
- * R352: an area's own keepers' hall in the frame (src/core/data/halls.ts; the art is src/assets/looks/brochure/halls): what of it stands still, and what moves in it: the thing done by
+ * R354: an area's own keepers' hall in the frame (src/core/data/halls.ts; the art is src/assets/looks/brochure/halls): what of it stands still, and what moves in it: the thing done by
  * hand, the young one of the hatchery, what looks down the shaft of the high land. roomPieces.ts lays its doors, its tunnels and its pens' board as every room's.
  */
 import type { BreachState } from '../../contract/breach.ts'

@@ -1,4 +1,4 @@
-/** R352: the areas' own keepers' halls and what happens once in a tunnel (HALL_SOUND, src/core/data/hallSound.ts), each made from the synth's pieces, heard where it is. */
+/** R354: the areas' own keepers' halls and what happens once in a tunnel (HALL_SOUND, src/core/data/hallSound.ts), each made from the synth's pieces, heard where it is. */
 import type { SoundName } from '../../contract/view.ts'
 import { HALL_SOUND as V } from '../../core/data/hallSound.ts'
 import { envelope, filter, gain, noise, osc, type Strike, strike, swell, tremolo, vibrato } from './synth.ts'

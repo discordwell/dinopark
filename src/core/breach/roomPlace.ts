@@ -139,7 +139,7 @@ export function nearestOnSegment(p: Vec2, a: Vec2, b: Vec2): Vec2 {
 /** The distance from `p` to the segment a-b. */
 const toSegment = (p: Vec2, a: Vec2, b: Vec2): number => distance(p, nearestOnSegment(p, a, b))
 
-/** R352: what a hall is that is a room of its own; undefined: the keepers' room as every park has it. */
+/** R354: what a hall is that is a room of its own; undefined: the keepers' room as every park has it. */
 export const planOf = (room: Pick<RoomLevel, 'hall'>): HallPlan | undefined => hallOf(room.hall)
 
 /** The facing (an entity's: local +Z turned) of a hall's own frame, whose +Z goes to its siren. */
