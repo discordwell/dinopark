@@ -15,7 +15,7 @@ const boards = [
 // Draw a course in one or two lengths, leaving the door clear even in the foundation.
 function face(m: Cut, h: TownHouse, r: () => number, seed: number, sunk: number, half: number, front: boolean) {
   const { eaves, door: d } = h
-  const wood = boards[seed % boards.length]!
+  const wood = boards[Math.abs(seed) % boards.length]!
   const stone = h.make === 'steps' ? 1.26 : h.make === 'shop' ? 0.43 : 0.57
   const span = (bottom: number, top: number, draw: (x: number, end: number) => void) => {
     if (front && top > d.y - d.h && bottom < d.y + d.h) {
@@ -138,7 +138,7 @@ function house(m: Cut, h: TownHouse, sunk: number, seed: number) {
       m.panel('#4b4c42', at, d.y, recess + 0.08, 0.08, 2 * d.h)
     }
     m.box(tar, d.x, d.y + d.h + 0.09, recess, 2 * d.w + 0.43, 0.18, 0.21)
-    m.box('#353634', d.x, d.y - d.h - 0.065, 0.13, 2 * d.w + 0.36, 0.13, 0.57)
+    if (h.make !== 'steps') m.box('#353634', d.x, d.y - d.h - 0.065, 0.13, 2 * d.w + 0.36, 0.13, 0.57)
     fittings(m, h, seed)
   })
   for (const s of [-1, 1]) m.at([s * x, 0, 0], s * Math.PI / 2, () => {

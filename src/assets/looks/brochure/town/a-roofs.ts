@@ -132,9 +132,13 @@ export function fittings(m: Cut, h: TownHouse, seed: number) {
   const side = seed % 2 ? 1 : -1
   if (h.make === 'gable' || h.make === 'long') {
     hood(m, d.x, 2.46, 0.91, 1.03)
+    // A gutter falling towards the iron elbow.
+    const end: V = [side * (x + 0.2), e - 0.21, h.make === 'long' ? 0.29 : 0.12]
+    const start: V = h.make === 'long' ? [-end[0], e - 0.13, 0.29] : [end[0], e - 0.13, -2 * h.half.z]
+    m.beam('#373b39', start, end, 0.16)
     const u = side * (x - 0.17)
     m.beam(rust, [u, 0.32, 0.12], [u + 0.06, e - 0.45, 0.12], 0.15)
-    m.beam(iron, [u + 0.06, e - 0.45, 0.12], [side * (x + 0.2), e - 0.1, 0.12], 0.15)
+    m.beam(iron, [u + 0.06, e - 0.45, 0.12], end, 0.15)
     m.beam(iron, [u, 0.32, 0.12], [u, 0.13, 0.42], 0.16)
   } else if (h.make === 'shop') {
     hood(m, -1.2, 2.62, 2.1, 1.46)
@@ -172,12 +176,18 @@ export function fittings(m: Cut, h: TownHouse, seed: number) {
         [x0 + 0.23, 3.21, 1.44], [x0, 3.21, 1.44])
     }
   } else {
-    // Six stone treads run across the face, with the high doorstep to the right.
+    // Six risers across the face, the last one the landing.
+    m.surface = tile.outcrop
+    const rise = (d.y - d.h) / 6
     for (let i = 0; i < 6; i++) {
-      const y = (i + 1) * 0.225
-      m.box(i % 2 ? '#33332e' : '#292d2b', -1.56 + 0.365 * i, y / 2 - 0.25, 0.72, 0.365, y + 0.5, 1.34)
+      const y = (i + 1) * rise, l = -1.74 + i * 0.39, r = i === 5 ? 2.05 : l + 0.39
+      const bottom = i ? i * rise : -0.5
+      m.panel(i % 2 ? '#33332e' : '#292d2b', (l + r) / 2, (y - 0.5) / 2, 1.39, r - l, y + 0.5)
+      m.quad('#4c504e', [l, y, 1.39], [r, y, 1.39], [r, y, 0], [l, y, 0])
+      m.quad(iron, [l, bottom, 0], [l, bottom, 1.39], [l, y, 1.39], [l, y, 0])
     }
-    m.box(wood, 1.13, 0.46, 0.72, 1.84, 1.76, 1.34)
+    m.quad(wood, [2.05, -0.5, 0], [2.05, -0.5, 1.39], [2.05, 6 * rise, 1.39], [2.05, 6 * rise, 0])
+    m.surface = tile.enamel
     m.beam(tar, [-1.67, 1, 1.39], [0.43, 2.24, 1.39], 0.11)
     for (const [u, t] of [[-1.66, 1], [0.43, 2.24], [1.96, 2.24]] as const) m.box(iron, u, t / 2, 1.39, 0.14, t, 0.14)
     m.box(iron, 1.96, 2.24, 0.72, 0.12, 0.12, 1.42)
