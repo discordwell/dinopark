@@ -142,9 +142,8 @@ export function roadNight(spec: RoadSpec, from: Pick<BreachAct, 'version' | 'see
     ...huts.map((c) => ({ at: cellCentreWorld(c, M), radius: 8 })),
     ...lies.bridges.flatMap((b) => [-1, 1].map((s) => ({ at: add(b.at, scale(b.along, s * 11)), radius: 2.5 }))),
   ]
-  const posts = layPosts(lies, huts.map((c) => cellCentreWorld(c, M)))
+  const middles = huts.map((c) => cellCentreWorld(c, M)), jeeps = layJeeps(spec, lies, middles), posts = layPosts(lies, middles, jeeps.blocks)
   kept.push(...posts.map((p) => ({ at: p.at, radius: 2.4 })))
-  const jeeps = layJeeps(spec, lies, huts.map((c) => cellCentreWorld(c, M)))
   const bareLand = roadLand(spec, lies, [...kept, ...jeeps.kept])
   const land = { ...bareLand, stands: [...bareLand.stands, ...jeeps.stands], things: [...bareLand.things, ...jeeps.things, ...posts.map((p, i) => ({ id: `sign:road:${i}`, asset: 'prop.sign.pip' as const, at: p.at, facing: 0 }))] }
   const inside = (c: SiteCell): boolean => cellX(c) >= ROAD_LIES.cells.from && cellX(c) < ROAD_LIES.cells.to && cellY(c) >= ROAD_LIES.cells.top && cellY(c) < ROAD_LIES.cells.bottom
