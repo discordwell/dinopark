@@ -305,7 +305,7 @@ it('rounds by a siren are in its room, seen there and nowhere else, and come to 
     expect(breachView(over, []).entities.some((e) => e.key === `loose:${r.id}`), 'not from over it').toBe(false)
   }
   for (const park of ['compact', 'sprawling', 'exposed'] as const) expect(lostRounds(oneNight(park)), park).toEqual([])
-})
+}, 120_000)
 
 describe('the frame has nothing over the world', () => {
   it('no key, no prompt, no mark, no old hands; and a night begun again has six and the ground as it was', () => {

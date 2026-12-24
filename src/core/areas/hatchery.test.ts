@@ -255,7 +255,7 @@ describe('its nurse and its save', () => {
     isle = read(isle).brood!.young.every((y) => y.calls !== null) ? isle : find(isle, 'triceratops', (i) => read(i).brood!.young.every((y) => y.calls !== null))!
     isle = days(isle, 1)
     expect(wishNow(isle, 'hatchery')).toMatchObject({ id: 'teeth', done: false })
-    isle = days(find(pen(isle, 'velociraptor', 18, 12, 'south'), 'velociraptor', (i) => lays(i, 'velociraptor') && lays(i, 'stegosaurus'))!, 1)
+    isle = days(find(pen(isle, 'velociraptor', 19, 12, 'south'), 'velociraptor', (i) => lays(i, 'velociraptor') && lays(i, 'stegosaurus'))!, 1)
     expect(wishNow(isle, 'hatchery')).toMatchObject({ id: 'away', have: 0, need: 3 })
     isle = days(withYoung(isle, [{}, {}, {}]), HATCHERY.growDays)
     for (const [key, x] of [[100, 8], [101, 14], [102, 20]] as const) {

@@ -10,7 +10,7 @@ import { RUN_ESCAPE } from '../../core/data/running.ts'
 import { crateSellsM, tryAct } from '../../core/areas/acts.ts'
 import { breedOf } from '../../core/areas/bred.ts'
 import { fenceM } from '../../core/areas/empty.ts'
-import { nextOut, roadTo, talkOf, threatOn } from '../../core/areas/escapes.ts'
+import { hasHeldIn, nextOut, restOn, roadTo, talkOf, threatOn } from '../../core/areas/escapes.ts'
 import { readIsle, type AreaReading, type IsleReading } from '../../core/areas/reading.ts'
 import { comingTo, walkOf, type IsleRun } from '../../core/areas/run.ts'
 import { DAY_TICKS, hourAt } from '../../core/running/clock.ts'
@@ -18,9 +18,9 @@ import { areaOf, letterNow, type Area, type Isle } from '../../core/areas/state.
 import type { SpeciesId } from '../../contract/park.ts'
 import { gateSigns, mendOrder } from '../../core/frontback/view.ts'
 import { penById, penEnds, xOf, yOf } from '../../core/frontback/park.ts'
-import { restlessAll } from '../../core/running/escapes.ts'
+import { restlessAll, untried } from '../../core/running/escapes.ts'
 import { animalView, type AnimalView, type CalendarDay, type Doing, type Why } from '../../core/view/runView.ts'
-import { HELD_TODAY, THREAT_SAYS, WHY_LINE, clockText } from '../../core/view/runWords.ts'
+import { HELD_AT, HELD_TODAY, THREAT_SAYS, WHY_LINE, clockText } from '../../core/view/runWords.ts'
 import type { Party as Paper } from '../../assets/looks/brochure/ui/letters.ts'
 import { sealOf, type Sender, type Strip } from '../running/hud.ts'
 import { BREED_QUOTE } from './breedWords.ts'
@@ -126,13 +126,14 @@ export function threatOf(r: IsleRun, quiet: number): IsleThreat | null {
   if (!next) return { needle: 0, at: null, says: THREAT_SAYS.none([]), why: 'none', warns: null }
   const area = areaOf(isle, next.area)!, { site } = area, pens = next.case.pens.map((id) => penById(site, id)!), names = pens.map((p) => p.name)
   const last = isle.holds?.at(-1), kept = last && Math.floor(last.tick / DAY_TICKS) === isle.day ? penById(areaOf(isle, last.area)?.site ?? site, last.pen) : undefined
-  const from = isle.outs > 0 ? RUN_ESCAPE.restSeconds : ISLE_ESCAPE.firstSeconds, rest = isle.outs > 0 && quiet < from * 0.5, why = restlessAll(site, next.case.pens)
+  const from = restOn(isle), rest = isle.outs > 0 && quiet < from * 0.5, why = restlessAll(site, next.case.pens)
   // The one whose fence held today, until somebody else begins: that is what he paid for.
   if (kept && rest) return { needle: threatOn(isle, quiet), at: { area: last!.area, pen: kept.id }, says: HELD_TODAY(kept.name, clockText(hourAt(last!.tick))), why: 'held', warns: null }
   const wired = pens.filter((p) => p.fence === 'wire'), hungry = why === 'hungry', cure = hungry ? 'feed' : wired.length ? 'fence' : roadTo(isle, next.area) > 0 ? 'station' : 'none', at = areaSpec(next.area).name
   return {
     needle: threatOn(isle, quiet), at: { area: next.area, pen: (wired[0] ?? pens[0]!).id }, why: `${next.area}:${next.case.pens.join()}:${cure}`,
-    says: THREAT_NEXT(names, at, rest, cure, fenceM('electric') * wired.length), warns: quiet >= from - BEGINS ? THREAT_WARNS(names, cure, fenceM('electric')) : null,
+    // A fence that held before the first is out gives no rest: who is next is said with it.
+    says: `${kept && isle.outs === 0 ? `${HELD_AT(kept.name, clockText(hourAt(last!.tick)))} ` : ''}${THREAT_NEXT(names, at, rest, cure, fenceM('electric') * wired.length, untried(site, next.case.pens, hasHeldIn(isle, next.area)) !== null)}`, warns: quiet >= from - BEGINS ? THREAT_WARNS(names, cure, fenceM('electric')) : null,
   }
 }
 

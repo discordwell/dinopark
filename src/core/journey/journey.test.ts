@@ -69,6 +69,8 @@ describe('the night across the island', () => {
     const laid = { ...withOneNight(atTheDoor(cut.act), { built: cut.built, how: layingOf(isle, cut.act.journey!) }), journey: cut.act.journey! }
     // Past the guard post, hurt, two rounds fired, one man gone.
     landing = { ...laid, breach: { ...laid.breach, armed: true, opening: null, phase: 'crossing', rounds: 4, map: { raisedSeconds: 0, circle: null, notes: [] }, dead: [2 as never], hits: [{ tick: laid.breach.tick, cause: { kind: 'scatter' }, takenBy: 2 as never, died: true, downAt: laid.breach.tick, seenAt: laid.breach.tick, fell: { at: laid.breach.player.at, yaw: 0 } }], mapNight: { ...laid.breach.mapNight!, armedAt: laid.breach.tick, gateFound: laid.breach.tick, wrecksFound: laid.breach.tick, lockdown: { at: 'town', tick: laid.breach.tick } } } }
+    // He took two rounds, and turned the wheel, long before he goes out by the gate.
+    landing = { ...landing, breach: { ...landing.breach, hands: { ...landing.breach.hands!, took: { tick: landing.breach.tick, what: 'rounds', rounds: 2 }, shotAt: landing.breach.tick } } }
     road = nextLeg(isle, goneOut(landing))
   }, 240_000)
 
@@ -125,6 +127,23 @@ describe('the night across the island', () => {
     expect(road.journey!.before).toBeGreaterThan(0)
     expect(b.mapNight!.rings, 'no ring of the area he left is on this paper').toEqual([])
     expect(road.journey!.past.map((p) => p.area)).toEqual(['landing'])
+  })
+
+  // The clock begins anew on every leg, and a moment that kept the old one's time lay in the future: his hand stood in the picture with two rounds in it from the first gate to
+  // the end of the night, over his sights and the jeep's wheel (playtest far-4, 2026-12-24).
+  it('remembers nothing on the next leg as if it were still to come', () => {
+    const { breach: b } = road, ahead: string[] = []
+    const look = (of: unknown, at: string): void => {
+      if (of === null || typeof of !== 'object') return
+      for (const [k, v] of Object.entries(of)) {
+        if (typeof v === 'number' && /^(tick|at|since|.*(At|Since|Told))$/.test(k) && v > (b.tick as number)) ahead.push(`${at}.${k}: ${v}`)
+        look(v, `${at}.${k}`)
+      }
+    }
+    for (const k of ['hands', 'hurt', 'hits', 'hurtTold', 'player', 'lostNights', 'mapNight'] as const) { look({ [k]: b[k] }, 'breach') }
+    expect(ahead).toEqual([])
+    const { hands } = breachView(road, [])
+    expect([hands?.took, hands?.shot]).toEqual([null, null])
   })
 
   it('goes on after a save on any leg, the same to the last bit', () => {

@@ -34,9 +34,10 @@ export function enterCost(park: Pick<FbPark, 'kind' | 'terrain'> & ParcelOf, mod
 
 /**
  * What a way goes round rather than through a square where the player laid scenery: as if it cost so much more, though it
- * does not. (The lab's own lanes went through the middle of a flower bed laid the day before, by nobody's click.)
+ * does not; five or six squares of either. (The lab's own lanes went through the middle of a flower bed laid the day before, by
+ * nobody's click; the walk to a new pen cut a hedge in two, 2026-12-24.)
  */
-const GOES_ROUND_M = 0.6
+const GOES_ROUND_M = { path: 1, lane: 0.6 } as const
 function gardened(decor: FbPark['decor']): Uint8Array | null {
   if (!decor?.length) return null
   const out = new Uint8Array(N)
@@ -44,12 +45,12 @@ function gardened(decor: FbPark['decor']): Uint8Array | null {
   return out
 }
 
-/** Cheapest routes from every cell of the set `mode` to every cell (Dijkstra, four neighbours). */
-export function fieldOf(park: Pick<FbPark, 'kind' | 'terrain' | 'decor'> & ParcelOf, mode: Mode): Field {
+/** Cheapest routes from every cell of the set `mode` to every cell (Dijkstra, four neighbours). `shy`: squares it goes round as if each cost `m` more (laneOff.ts). */
+export function fieldOf(park: Pick<FbPark, 'kind' | 'terrain' | 'decor'> & ParcelOf, mode: Mode, shy: { readonly cells: Uint8Array; readonly m: number } | null = null): Field {
   const dist = new Float64Array(N).fill(Infinity)
   const prev = new Int32Array(N).fill(-1)
   // What a route is chosen by: its price, and what it would tear up. The same as `dist` where nothing is laid.
-  const garden = gardened(park.decor), rank = garden ? new Float64Array(N).fill(Infinity) : dist
+  const garden = gardened(park.decor), rank = garden || shy ? new Float64Array(N).fill(Infinity) : dist
   let n = 0
   const push = (d: number, i: number): void => {
     let k = n++
@@ -87,7 +88,7 @@ export function fieldOf(park: Pick<FbPark, 'kind' | 'terrain' | 'decor'> & Parce
       const j = ny * W + nx
       const cost = enterCost(park, mode, j)
       if (cost === Infinity) continue
-      const nd = d + cost + (garden?.[j] ? GOES_ROUND_M : 0)
+      const nd = d + cost + (garden?.[j] ? GOES_ROUND_M[mode] : 0) + (shy?.cells[j] ? shy.m : 0)
       if (nd < rank[j]! - 1e-9) { rank[j] = nd; dist[j] = dist[i]! + cost; prev[j] = i; push(nd, j) }
     }
   }
