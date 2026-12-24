@@ -35,7 +35,7 @@ export function movePlayer(level: BreachLevel, player: PlayerState, input: First
 
   // lane/room (src/contract/room.ts): under the room, below ground is the room and its tunnels; you leave it by a hatch (room.ts).
   const below = zoneBelow(level, player)
-  const moved: { readonly at: Vec2; readonly underground: PenId | null; readonly feet?: number; readonly fell?: number } = player.underground === null
+  const moved: { readonly at: Vec2; readonly underground: PenId | null; readonly feet?: number; readonly fell?: number; readonly lip?: number } = player.underground === null
     ? walkAboveGround(level, player, scale(dir, metres), input, dt)
     : below !== undefined
       ? { at: walkBelow(below, player.at, scale(dir, metres)), underground: player.underground }
@@ -43,7 +43,7 @@ export function movePlayer(level: BreachLevel, player: PlayerState, input: First
 
   const inside = moved.underground === null && !aloft(level, moved) ? insideOf(level, moved.at) : null
   const step = distance(player.at, moved.at)
-  const { winded: _was, feet: _feet, fell: _fell, ...body } = player
+  const { winded: _was, feet: _feet, fell: _fell, lip: _lip, ...body } = player
   const next: PlayerState = {
     ...body,
     ...(winded ? { winded } : {}),
@@ -57,6 +57,7 @@ export function movePlayer(level: BreachLevel, player: PlayerState, input: First
     walkedMetres: player.walkedMetres + step,
     ...(moved.feet === undefined ? {} : { feet: moved.feet }),
     ...(moved.fell === undefined ? {} : { fell: moved.fell }),
+    ...(moved.lip === undefined ? {} : { lip: moved.lip }),
   }
   // r89: only walking above ground outside stations counts toward the headline's next strike.
   const counts = moved.underground === null && inside === null && player.underground === null
@@ -116,7 +117,7 @@ export function insideOf(level: BreachLevel, at: Vec2): SiteCell | null {
 
 const blocksMove: Blocks = (c) => c.blocksMove
 
-function walkAboveGround(level: BreachLevel, player: PlayerState, delta: Vec2, input: FirstPersonInput, dt: number): { at: Vec2; underground: PenId | null; feet?: number; fell?: number } {
+function walkAboveGround(level: BreachLevel, player: PlayerState, delta: Vec2, input: FirstPersonInput, dt: number): { at: Vec2; underground: PenId | null; feet?: number; fell?: number; lip?: number } {
   const from = player.at
   // r73: holding use at an open tunnel's hatch or lab door takes you underground.
   if (input.use) {
@@ -133,6 +134,16 @@ function walkAboveGround(level: BreachLevel, player: PlayerState, delta: Vec2, i
   const at = distance(went, from) < 1e-6 && length(delta) > 0 ? (letOut(world, from, was, tall) ?? went) : went
   // Up nothing higher than your waist, where a cut's side has no wall of its own either (a stream's bank by a yard's corner).
   if (underFoot(world, at, was) > was + HEIGHTS.clamber.metres + 1e-6 && underFoot(world, from, was) <= was + HEIGHTS.step) return { at: from, underground: null, feet: settled(world, from, was, dt) }
+  const drops = (p: Vec2): boolean => underFoot(world, p, was) < was - HEIGHTS.lip.from
+  if (player.fell === undefined && !(input.sprint && !input.crouch && player.sprintLeft > 0) && drops(at) && !drops(from)) {
+    const lip = input.moveZ > 0 && Math.abs(input.moveX) <= input.moveZ ? (player.lip ?? 0) + dt : 0
+    if (lip < HEIGHTS.lip.seconds) {
+      // Along it he goes on.
+      const held = [{ x: delta.x, z: 0 }, { x: 0, z: delta.z }].map((d) => clampToBounds(level, slideStep(world.set, from, d, stopsAt(world, from, was, tall)))).filter((p) => !drops(p))
+        .sort((p, q) => distance(q, from) - distance(p, from))[0] ?? from
+      return { at: held, underground: null, feet: settled(world, held, was, dt), lip }
+    }
+  }
   const feet = settled(world, at, was, dt)
   const falling = feet > underFoot(world, at, feet) + HEIGHTS.step
   return { at, underground: null, feet, ...(falling ? { fell: (player.fell ?? 0) + was - feet } : {}) }

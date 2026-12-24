@@ -143,10 +143,15 @@ export function stepAnimals(level: BreachLevel, input: AnimalTickInput): AnimalT
       t.events.push({ kind: 'animalLooks', pack: a.pack, at: a.at, toward: player.at, seconds: TRUCE.lookSeconds })
     }
   }
-  const stepped = input.actors.map((a) => unframed(t, stepActor(t, framing(t, held(t, a)), alerted)))
+  const went = input.actors.map((a) => wild(t, a, unframed(t, stepActor(t, framing(t, held(t, a)), alerted))))
+  const fell = prowl === undefined || prowl === null ? undefined : went.find((a, k) => a.mode === 'dead' && input.actors[k]!.mode !== 'dead' && a.pack !== null)
+  const stepped = fell === undefined ? went : went.map((a) => (a.pack === fell.pack && a.mode !== 'dead' ? { ...a, mateFell: input.tick } : a))
   // On a night with heights each stands on what is under it: a slope walked, an edge taken in a bound.
   const actors = level.heights === undefined ? stepped : stepped.map((a, k): Actor => {
-    const feet = landed(worldOf(level), a.at, feetOf(level, input.actors[k]!), TICK_SECONDS)
+    const stood = feetOf(level, input.actors[k]!), feet = landed(worldOf(level), a.at, stood, TICK_SECONDS)
+    // Leaving what it stood on for something a bound off, it is heard.
+    const goes = floorAt(worldOf(level), a.at, stood) - stood
+    if (a.pack !== null && Math.abs(goes) > BOUND_HEARD && Math.abs(floorAt(worldOf(level), input.actors[k]!.at, stood) - stood) < 0.1) t.events.push({ kind: 'bounds', actor: a.id, at: a.at, metres: Math.abs(goes), down: goes < 0 })
     return a.feet === feet ? a : { ...a, feet }
   })
   const headline = stepHeadline(t, input.headline)
@@ -159,6 +164,8 @@ export function stepAnimals(level: BreachLevel, input: AnimalTickInput): AnimalT
 
 // ---------------------------------------------------------------- the truce (R43, R54, R59)
 
+/** An edge lower than this it steps over, metres. */
+const BOUND_HEARD = 0.9
 /** An actor's attention this tick; an actor the input has none for ignores you (R43). */
 const attentionOf = (t: Tick, a: Actor): ActorAttention => t.attention[a.id] ?? IGNORING
 
@@ -793,6 +800,15 @@ function restless(t: Tick, was: Actor, a: Actor): Actor {
 
 /** Coiled, one of a prowling pair creeps from side to side and does not stand like a stone. */
 const coiled = (t: Tick, a: Actor, prowling: boolean): Actor => (prowling && t.level.heights !== undefined && !t.packSafe ? sidling(t, a, a.at, PROWLERS.hunt.coilPace) : a)
+
+/** The one left of a pair just shot apart: a beat of staring, and then it is no target, whatever it is about (PROWLERS.hunt.wild). */
+function wild(t: Tick, was: Actor, a: Actor): Actor {
+  const W = PROWLERS.hunt.wild
+  if (a.mateFell === undefined || t.level.heights === undefined || t.packSafe || (a.mode !== 'prowl' && a.mode !== 'alert' && a.mode !== 'stalk' && a.mode !== 'crouch')) return a
+  const since = ((t.input.tick as number) - (a.mateFell as number)) / TICK_HZ
+  if (since < W.staresSeconds || since > W.wildSeconds || distance(was.at, a.at) >= W.wildPace * TICK_SECONDS * 0.4 || distance(a.at, t.player.at) > FODDER.circleMetres * 2) return a
+  return { ...sidling(t, { ...a, at: was.at }, was.at, W.wildPace), facing: yawTo(was.at, t.player.at) }
+}
 
 /**
  * It crouches to leap, facing you: R139, R154, unseen lately it tells as it crouches; R182 (1), it growls as it crouches,

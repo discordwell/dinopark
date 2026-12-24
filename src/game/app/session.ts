@@ -30,6 +30,8 @@ export interface Session {
   takeEvents(): GameEvent[]
   /** The test door (app/testDoor.ts): the run replaced by another state, as a new act starts, the screens' UI at rest. */
   replace(next: GameState): void
+  /** The next leg of the night (R339): the same night goes on in it, what is held stays held. */
+  goOn(next: GameState): void
 }
 
 export function createSession(start: GameState, advance: (state: GameState, input: GameInput) => Advance = advanceGame): Session {
@@ -109,6 +111,9 @@ export function createSession(start: GameState, advance: (state: GameState, inpu
       const taken = events
       events = []
       return taken
+    },
+    goOn(next) {
+      game = next
     },
     replace(next) {
       events.push({ kind: 'actChanged', from: game.act, to: next.act })

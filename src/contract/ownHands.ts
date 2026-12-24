@@ -64,6 +64,8 @@ export interface OwnHands {
   /** The rifle's magazine drawn and turned to be looked at: `out` 0 seated to 1 held up beside the gun, its slot showing brass for `rounds` of `holds`. Null: not looking. */
   readonly magazine: { readonly out: number; readonly rounds: number; readonly holds: number } | null
   readonly reach: Reach | null
+  /** R340: in a jeep, where his two hands hold its wheel (eye space), `share` 0 on their way to 1 on it; `key`: the right one is at the key and turns it. Absent: he drives nothing. */
+  readonly wheel?: { readonly left: Vec3; readonly right: Vec3; readonly share: number; readonly key: boolean }
   /** Seconds since the free hand closed on something it took, and what: it comes back toward the coat with it. Null: nothing taken lately. */
   readonly took: { readonly seconds: number; readonly what: 'rounds' | 'box'; readonly rounds: number } | null
   /** A dressing wound round the left forearm by the right hand, 0 to 1 (the gun is away meanwhile); null: none being wound. */

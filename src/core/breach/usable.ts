@@ -25,6 +25,7 @@ import { groundAt } from '../ground/world.ts'
 import { handOn, lockedOf, nearIt } from './locked.ts'
 import { crankAt, gateAt, hatchAt, hatchOfPen, ladderAt, machineAt, type HatchAt } from './roomPlace.ts'
 import { aloft } from './aloft.ts'
+import { jeepUses, type JeepUse } from '../journey/jeep.ts'
 import * as exact from '../geom/exactMath.ts'
 import { aidAt, aidPoint, rackAt, rackPoint, refugeDark } from './power.ts'
 
@@ -38,6 +39,8 @@ export type Usable =
   | { readonly kind: 'locked'; readonly thing: LockedThing; readonly at: Vec3 }
   | RoomUsable
   | UpUsable
+  /** R340: a jeep's door, what it wants, its key (core/journey/jeep.ts). */
+  | { readonly kind: 'jeep'; readonly use: JeepUse; readonly at: Vec3 }
 /**
  * R294, his gondola's (ride.ts): a station's lever (`station` among the line's); a ladder's rungs, at its foot or its head, with where they lead and
  * the tower they leave him on; and from a cabin that hangs dead near a tower, the cable to it.
@@ -56,7 +59,7 @@ export type RoomUsable =
   | { readonly kind: 'crank'; readonly zone: number; readonly at: Vec3 }
 
 /** What `usableOf` reads of the night. */
-export type UsableFrom = Pick<BreachState, 'player' | 'relaysOn' | 'relayProgress' | 'racksTaken' | 'racksLeft' | 'aidUsed' | 'hurt' | 'holding' | 'hands' | 'rooms' | 'useHeld' | 'cables' | 'coasters'>
+export type UsableFrom = Pick<BreachState, 'player' | 'relaysOn' | 'relayProgress' | 'racksTaken' | 'racksLeft' | 'aidUsed' | 'hurt' | 'holding' | 'hands' | 'rooms' | 'useHeld' | 'cables' | 'coasters' | 'jeeps' | 'part'>
 
 /**
  * A lever's bar (src/assets/looks/brochure/lever.ts `leverGrip`, the asset the night draws): across the box's front `z`
@@ -225,6 +228,10 @@ export function usableOf(level: BreachLevel, b: UsableFrom): Usable | null {
   }
   for (const { u, off } of upUsable(level, b)) if (off <= radians(ARM.roomDegrees)) found.push({ u, off })
   if (b.player.up !== undefined || aloft(level, b.player)) return best()
+  const uses = jeepUses(level, b)
+  // At the wheel the hand goes to the key or the door wherever he looks.
+  if (b.player.jeep !== undefined) { const u = uses[0]; return u === undefined ? null : { kind: 'jeep', use: u, at: { x: u.at.x, y: (b.player.feet ?? 0) + u.high, z: u.at.z } } }
+  for (const u of uses) { const off = offLook(at, yaw, u.at); if (off <= radians(ARM.roomDegrees)) found.push({ u: { kind: 'jeep', use: u, at: { x: u.at.x, y: groundAt(level, u.at) + u.high, z: u.at.z } }, off }) }
   for (const t of lockedOf(level)) if (t.zone === undefined) locked(t)
   const add = (u: Usable, metres: number): void => {
     const d = gap(at, u.at)

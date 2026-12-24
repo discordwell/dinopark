@@ -68,7 +68,8 @@ export function endingCard(act: BreachAct): EndingCard {
     fates,
     hits: breach.hits,
     reloads: breach.reloads,
-    breachSeconds: breach.tick * TICK_SECONDS,
+    // The night's clock goes on over the legs of the journey (R339).
+    breachSeconds: ((act.journey?.before ?? 0) + breach.tick) * TICK_SECONDS,
     causedShare: breach.hits.length === 0 ? 1 : caused / breach.hits.length,
     killed: killedByHome(act),
     ...(level.way !== undefined && ending === 'escape' ? { out: 'town' as const } : {}),
@@ -76,7 +77,7 @@ export function endingCard(act: BreachAct): EndingCard {
 }
 
 /** Core round nine's ask 8: the dead of each pack at the end, by the pack's cause (its home), in pack order. */
-function killedByHome({ breach, level }: BreachAct): NonNullable<EndingCard['killed']> {
+export function killedByHome({ breach, level }: Pick<BreachAct, 'breach' | 'level'>): NonNullable<EndingCard['killed']> {
   const out: { cause: Cause; count: number }[] = []
   for (const pack of level.packs) {
     const count = breach.actors.filter((a) => a.pack === pack.id && a.mode === 'dead').length

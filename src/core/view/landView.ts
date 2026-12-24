@@ -18,6 +18,7 @@ import { ownRoofs } from './ownView.ts'
 import { entity, v3 } from './parkPlan.ts'
 import { nameSpots } from './roomPieces.ts'
 import { signpostsOf } from './signposts.ts'
+import { forkSignpost, smokeOver } from './roadView.ts'
 
 const within = (land: LandLevel, p: { readonly x: number; readonly z: number }): boolean =>
   p.x >= land.bounds.min.x && p.x <= land.bounds.max.x && p.z >= land.bounds.min.z && p.z <= land.bounds.max.z
@@ -71,13 +72,15 @@ export function landScenery(level: BreachLevel, flat: SceneryView): SceneryView 
     entities.push({ ...e, at: { ...at, y: at.y + surfaceAt(g, at.x, at.z) } })
   }
   entities.push(...planting(land, g))
-  const signposts = level.paper === undefined ? undefined : signpostsOf(land, level.paper)
+  const gone = new Set(land.gone ?? [])
+  const signposts = level.road !== undefined ? forkSignpost(level.road, (p) => surfaceAt(g, p.x, p.z)) : level.paper === undefined ? undefined : signpostsOf(land, level.paper)
   for (const t of land.things) if (signposts === undefined || t.asset !== 'prop.sign.pip') entities.push(entity(`land:thing:${t.id}`, t.asset, v3(t.at.x, surfaceAt(g, t.at.x, t.at.z), t.at.z), { facing: t.facing, ...(t.asset === 'prop.jeep' ? { clip: 'wreck' as const } : {}) }))
   return {
     ...flat,
-    entities,
+    entities: gone.size === 0 ? entities : entities.filter((e) => !gone.has(e.key)),
     land,
     ...(signposts === undefined ? {} : { signposts }),
+    ...(level.road === undefined ? {} : { smoke: smokeOver(level.road) }),
     ...(level.rooms === undefined || level.paper === undefined ? {} : { namesBelow: nameSpots(level) }),
     railCaps: (flat.railCaps ?? []).flatMap((c) => capsOnLand(land, g, c)),
     cables: [],

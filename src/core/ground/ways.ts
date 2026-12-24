@@ -9,6 +9,7 @@ import type { Actor } from '../../contract/breach.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { LandCrossing, LandLevel } from '../../contract/land.ts'
 import { HEIGHTS } from '../data/ground.ts'
+import { JEEP } from '../data/journey.ts'
 import * as exact from '../geom/exactMath.ts'
 import { SITE } from '../data/scale.ts'
 import { collidersIn } from '../geom/colliders.ts'
@@ -62,6 +63,18 @@ export function netOf(level: BreachLevel): Net {
   let net = memo.get(w)
   if (net === undefined) memo.set(w, (net = build(level, w)))
   return net
+}
+
+/** The net and the ways found on it as they go from the worker that made them to the page (made.ts). */
+export type NetPart = Omit<Net, 'world' | 'leaps'> & { readonly fields: readonly Field[] }
+export function netPart(level: BreachLevel): NetPart {
+  const net = netOf(level), { world: _world, leaps: _leaps, ...part } = net
+  return { ...part, fields: fields.get(net) ?? [] }
+}
+export function netMade(level: BreachLevel, { fields: found, ...part }: NetPart): void {
+  const world = worldOf(level), net: Net = { ...part, world, leaps: new Map() }
+  memo.set(world, net)
+  fields.set(net, [...found])
 }
 
 const S = HEIGHTS.net
@@ -151,6 +164,15 @@ function build(level: BreachLevel, w: World): Net {
           if (gap < body.radius && (open[n]! & BIT[f]) !== 0 && (bore || inTheWay(c, y[n]!, body.tall))) open[n]! &= ~BIT[f]
         }
       }
+    })
+  }
+  // R340: a jeep that waits on a road is no body of the ground's, for it may be driven off; but every way goes round it (one led straight through
+  // it, and a scripted player walked at its tail for an hour).
+  for (const j of level.road?.jeeps ?? []) {
+    const [ax, az] = [-exact.sin(j.yaw), -exact.cos(j.yaw)], [long, wide] = [JEEP.half.long + JEEP.body, JEEP.half.wide + JEEP.body]
+    each({ min: j.at, max: j.at }, long + wide, (k) => {
+      const p = at(k), [x, z] = [p.x - j.at.x, p.z - j.at.z]
+      if (Math.abs(x * ax + z * az) < long && Math.abs(z * ax - x * az) < wide) open[k] = 0
     })
   }
   // A step under another node of its cell is the same place to stand: the higher one is it; and what is low overhead stops the tall.
@@ -334,7 +356,7 @@ function beginsAt(net: Net, g: Gait, from: Spot): number {
 
 const AROUND = [[1, 0, 10], [-1, 0, 10], [0, 1, 10], [0, -1, 10], [1, 1, 14], [1, -1, 14], [-1, 1, 14], [-1, -1, 14]] as const
 
-/** How a body goes: its build, whether it takes an edge in a bound, whether a person may drop off one, whether it keeps to the ways. */
+/** How a body goes: its build, whether it takes an edge in a bound, whether a person may drop off one and get up on what is no higher than his waist (HEIGHTS.clamber), whether it keeps to the ways. */
 export interface Gait {
   readonly fit: Fit
   readonly bounds: boolean
@@ -359,12 +381,34 @@ function stepTo(net: Net, g: Gait, n: number, m: number): number {
   const cells = net.cols * net.rows
   if ((net.open[m]! & bit) === 0) return -1
   const rise = net.y[m]! - net.y[n]!
-  if (!g.bounds) return rise < 0 && leapClear(net, g, n, m) ? m : -1
+  if (!g.bounds) return rise <= HEIGHTS.clamber.metres - 0.05 && leapClear(net, g, n, m) ? m : -1
   if (n >= cells || Math.abs(rise) > HEIGHTS.bound.most) return -1
   // Up out of a pen, or into it from the wall's foot outside: its wall holds.
   if (rise > 0 && a !== 0 && b !== a) return -1
   return leapClear(net, g, n, m) ? m : -1
 }
+
+/**
+ * Where one comes down who walks off an edge: the ground a cell or two past the edge, whose foot stands nearer its wall than a body fits; -1 where the next cell is walked on to, or something
+ * stands on the edge.
+ */
+function fallsTo(net: Net, g: Gait, n: number, di: number, dj: number): number {
+  const k = net.cell[n]!
+  const [i, j] = [k % net.cols, Math.floor(k / net.cols)]
+  for (let t = 1; t <= 3; t++) {
+    const [x, z] = [i + di * t, j + dj * t]
+    if (x < 0 || z < 0 || x >= net.cols || z >= net.rows) return -1
+    const m = z * net.cols + x
+    for (let q = net.next[m]!; q !== -1; q = net.next[q]!) if (net.y[q]! <= net.y[n]! + HEIGHTS.step && net.y[q]! > net.y[m]! + HEIGHTS.step) return -1
+    if (net.y[m]! > net.y[n]! + HEIGHTS.step) return -1
+    if ((net.open[m]! & BIT[g.fit]) === 0) continue
+    return t > 1 && net.y[m]! < net.y[n]! - HEIGHTS.step && openAlong(net, g, nodeCentre(net, n), nodeCentre(net, m), net.y[n]!, Math.min(HEIGHTS.fits[g.fit].radius, 0.3)) ? m : -1
+  }
+  return -1
+}
+
+/** Whether a body steps from one node to the cell beside it. */
+export const stepsTo = (net: Net, g: Gait, n: number, m: number): boolean => stepTo(net, g, n, m) !== -1
 
 /** Every node a step from `n`, with its cost: ten a cell straight, fourteen across a corner that is open both ways. */
 function around(net: Net, g: Gait, n: number, visit: (m: number, cost: number) => void): void {
@@ -646,6 +690,11 @@ export function reached(level: BreachLevel, g: Gait, from: Spot, doors: readonly
   const step = (n: number, k: number): void => {
     const m = stepTo(net, g, n, k)
     if (m !== -1) add(m)
+    else if (g.drops === true) {
+      const by = k - net.cell[n]!
+      const down = fallsTo(net, g, n, Math.abs(by) === 1 ? by : 0, Math.abs(by) === 1 ? 0 : Math.sign(by))
+      if (down !== -1) add(down)
+    }
   }
   const through = new Map<number, number>()
   for (const [a, b] of doors) {
@@ -699,6 +748,11 @@ export function leadsBack(level: BreachLevel, g: Gait, goals: readonly Spot[], d
       if (di !== 0 && dj !== 0) continue
       if (i + di < 0 || j + dj < 0 || i + di >= net.cols || j + dj >= net.rows) continue
       for (let n = k + di + dj * net.cols; n !== -1; n = net.next[n]!) if (seen[n] === 0 && (net.open[n]! & BIT[g.fit]) !== 0 && stepTo(net, g, n, k) === m) add(n)
+      // Off an edge two or three cells away.
+      if (g.drops === true && m < net.cols * net.rows) for (let t = 2; t <= 3; t++) {
+        if (i + di * t < 0 || j + dj * t < 0 || i + di * t >= net.cols || j + dj * t >= net.rows) break
+        for (let n = k + (di + dj * net.cols) * t; n !== -1; n = net.next[n]!) if (seen[n] === 0 && (net.open[n]! & BIT[g.fit]) !== 0 && fallsTo(net, g, n, -di, -dj) === m) add(n)
+      }
     }
     for (const n of through.get(m) ?? []) add(n)
   }

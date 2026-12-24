@@ -21,6 +21,7 @@ import type { OperationsState, OpsRefusal, OpsTickInput } from './operations.ts'
 import type { OpenPark, ParkState, PublicPark, RiskActKind, Rounds, RiskRecord } from './park.ts'
 import type { GateReport, IpoValuation } from './ratings.ts'
 import type { MapSource } from './paper.ts'
+import type { Journey, Laying, RoadSpec } from './journey.ts'
 
 // ---------------------------------------------------------------- the acts
 
@@ -87,6 +88,8 @@ export interface BreachAct extends ActBase {
    * island (src/core/keep/nightKeep.ts), and knows by it whether it is the same. Absent: the level is as the cut made it.
    */
   readonly ground?: string
+  /** The night across the island (R339, src/contract/journey.ts): which leg of it this level is. Absent: a night of one level. */
+  readonly journey?: Journey
 }
 
 /** The ending card (r94). The founder share is only its score line (R1). */

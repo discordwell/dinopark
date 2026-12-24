@@ -11,7 +11,8 @@
 import { BufferAttribute, BufferGeometry, CanvasTexture, Color, Group, LinearFilter, LinearMipmapLinearFilter, Mesh, NoColorSpace, PerspectiveCamera, Scene, ShaderMaterial, Vector2, Vector3, WebGLRenderer, type Texture } from 'three'
 import { lookStock } from '../../assets/looks/brochure/index.ts'
 import { createHand, handFrame, sleeve } from '../../assets/looks/brochure/ownHands.ts'
-import type { ParkPaper } from '../../contract/paper.ts'
+import type { IslePaper, ParkPaper } from '../../contract/paper.ts'
+import { drawIsleMarks, isleMarksKey, islandSheet } from './island.ts'
 import type { FirstPersonView } from '../../contract/view.ts'
 import { MAP_FACE } from '../../core/data/look.ts'
 import { LESSON } from '../../core/data/mapNight.ts'
@@ -33,7 +34,7 @@ export const HOLD = {
   /** One notch of the wheel, of the way from arm's length (0) to the face (1). */
   notch: 0.34,
   /** Seconds it takes to come up and open, to go down, and for the lean to cross most of the way it is asked. */
-  seconds: { up: 0.62, down: 0.3, lean: 0.11 },
+  seconds: { up: 0.62, down: 0.3, lean: 0.11, turn: 0.5 },
   /** Past this much of a lean the mouse is the eyes on the paper. */
   reads: 0.04,
   /** The sheet moves this many window pixels for one of the mouse. */
@@ -167,6 +168,25 @@ export async function sheetOf(renderer: WebGLRenderer, paper: ParkPaper): Promis
   return made
 }
 
+/** A sheet as it is printed: the area he is in, or on the back of it the island (R342). */
+export interface MadeSheet { readonly canvas: HTMLCanvasElement; readonly printed: Printed; readonly drawing: SheetDrawing; readonly isle?: true }
+
+const isles = new WeakMap<IslePaper, MadeSheet>()
+/** The back of the paper, printed once a night. */
+export async function isleOf(renderer: WebGLRenderer, isle: IslePaper): Promise<MadeSheet> {
+  const known = isles.get(isle)
+  if (known) return known
+  await loadFaces([...brochure.faces, ...PEN_FACES])
+  const drawing = islandSheet(isle), pixels = Math.min(SHEET.pixels * 0.75, renderer.capabilities.maxTextureSize)
+  const pause = (): Promise<void> => new Promise((done) => setTimeout(done))
+  // It is drawn in its own measure; what a sheet's drawing is told of a park is not asked.
+  const none = { site: { width: 720, height: 480, cell: 24 } } as ParkPaper
+  const pictures = await drawAhead(renderer, (blank) => void printSheet(drawing, none, blank, 64), pause)
+  const made: MadeSheet = { ...printSheet(drawing, none, pictures, pixels), drawing, isle: true }
+  isles.set(isle, made)
+  return made
+}
+
 export interface HeldPaper {
   /** Draws the sheet as `view` holds it. Call once a frame, after the night is drawn or before: it has its own canvas. */
   frame(view: FirstPersonView, seconds: number): void
@@ -181,8 +201,10 @@ const smooth = (x: number): number => {
   return t * t * (3 - 2 * t)
 }
 
-export function createHeldPaper(night: HTMLCanvasElement, made: { readonly canvas: HTMLCanvasElement; readonly printed: Printed; readonly drawing: SheetDrawing }): HeldPaper {
-  const { shape } = made.drawing
+/** `sheets`: what is on the board, the one on top first; the wheel, turned toward him at arm's length, turns it over (R342). */
+export function createHeldPaper(night: HTMLCanvasElement, sheets: readonly [MadeSheet, ...MadeSheet[]]): HeldPaper {
+  const { shape } = sheets[0].drawing
+  let made: MadeSheet = sheets[0]
   const [W, H] = [shape.width, shape.height]
   const canvas = document.createElement('canvas')
   canvas.className = 'paper-map'
@@ -213,7 +235,8 @@ export function createHeldPaper(night: HTMLCanvasElement, made: { readonly canva
   const marks = page(2048, Math.round((2048 * H) / W))
   const guess = page(512, 512)
   const wet = page(1024, Math.round((1024 * H) / W))
-  const [sheetTexture, marksTexture, guessTexture, wetTexture] = [texture(made.canvas, true), texture(marks.canvas, true), texture(guess.canvas, true), texture(wet.canvas, false)]
+  const prints = sheets.map((s) => texture(s.canvas, true))
+  const [marksTexture, guessTexture, wetTexture] = [texture(marks.canvas, true), texture(guess.canvas, true), texture(wet.canvas, false)]
   const view2 = new Vector2(1, 1)
   const pool = new Vector2(0.9, 0.5)
   const dim = { value: 1 }
@@ -225,7 +248,7 @@ export function createHeldPaper(night: HTMLCanvasElement, made: { readonly canva
     transparent: true,
     premultipliedAlpha: true,
     uniforms: {
-      uSheet: { value: sheetTexture }, uMarks: { value: marksTexture }, uGuess: { value: guessTexture }, uWet: { value: wetTexture },
+      uSheet: { value: prints[0] }, uMarks: { value: marksTexture }, uGuess: { value: guessTexture }, uWet: { value: wetTexture },
       uSize: { value: new Vector2(W, H) }, uView: { value: view2 }, uPool: { value: pool }, uGuessAt: { value: [0, 0, 1, 0] },
       uFold: { value: 0 }, uWave: { value: 0 }, uTime: { value: 0 }, uLight: light, uLamp: lamp, uSharp: { value: -0.7 }, uDim: dim,
     },
@@ -258,6 +281,9 @@ export function createHeldPaper(night: HTMLCanvasElement, made: { readonly canva
   const at = { ...eyes }
   let lean = 0
   let dragging = false
+  /** How far the wheel has gone toward turning it over, and how far it is over, 0 to 1. */
+  let over = 0
+  let turning: number | null = null
   const wanted = (): number => (pressed ? 1 : step)
   const leaned = (): number => Math.max(wanted(), lean)
   const locked = (): boolean => document.pointerLockElement === night
@@ -268,6 +294,13 @@ export function createHeldPaper(night: HTMLCanvasElement, made: { readonly canva
     e.stopImmediatePropagation()
     // A mouse's notch is one step; a trackpad's small moves add up to it.
     const by = clamp(-e.deltaY / (e.deltaMode === 1 ? 3 : 100), -1, 1)
+    // At arm's length already, one notch more turns the sheet over.
+    if (sheets.length > 1 && by < 0 && step === 0 && !pressed) {
+      over += -by
+      if (over >= 0.9 && turning === null) [turning, over] = [0, 0]
+      return
+    }
+    over = 0
     step = clamp(step + by * HOLD.notch, 0, 1)
     if (step < 0.05) step = 0
     if (step > 0.95) step = 1
@@ -333,6 +366,16 @@ export function createHeldPaper(night: HTMLCanvasElement, made: { readonly canva
     const map = view.hud.map
     const night2 = map?.way
     if (!map || !night2) return
+    if (made.isle === true) {
+      u.uGuessAt!.value = [0, 0, 1, 0]
+      if (night2.isle === undefined || marked === isleMarksKey(night2.isle)) return
+      marked = isleMarksKey(night2.isle)
+      const units = marks.canvas.width / W
+      marks.setTransform(units, 0, 0, units, 0, 0)
+      drawIsleMarks(marks, night2.isle)
+      marksTexture.needsUpdate = true
+      return
+    }
     guessNow = guessOf(shape, map)
     taught = night2.lesson ? (taught ?? guessNow) : null
     const key = marksKey(night2) + (taught === null ? '' : 'lesson')
@@ -452,7 +495,20 @@ export function createHeldPaper(night: HTMLCanvasElement, made: { readonly canva
       // At the face, and still, it lies on whole pixels.
       const still = lean === 1 && there
       held.position.set(still ? Math.round(x) : x, still ? Math.round(y) : y, 0)
-      held.scale.setScalar(zoom)
+      // Turned over in the hands: it narrows to its edge, and it is the other side that opens.
+      if (turning !== null) {
+        const was = turning
+        turning = Math.min(1, turning + seconds / HOLD.seconds.turn)
+        if (was < 0.5 && turning >= 0.5) {
+          made = sheets[(sheets.indexOf(made) + 1) % sheets.length]!
+          u.uSheet!.value = prints[sheets.indexOf(made)]
+          marked = guessed = ''
+          ink(view)
+        }
+        if (turning === 1) turning = null
+      }
+      const wide = turning === null ? 1 : Math.max(0.03, Math.abs(Math.cos(Math.PI * smooth(turning))))
+      held.scale.set(zoom * wide, zoom, zoom)
       held.rotation.set(-(HOLD.far.tilt + hung * 0.75) * (1 - near), 0, sway * 0.006 * Math.sin(time * 0.6))
       u.uFold!.value = HOLD.fold.shut + (HOLD.fold.open + (HOLD.fold.near - HOLD.fold.open) * near - HOLD.fold.shut) * open
       u.uWave!.value = 1.5 * sway * open
@@ -488,7 +544,7 @@ export function createHeldPaper(night: HTMLCanvasElement, made: { readonly canva
       window.removeEventListener('mousemove', onMove, true)
       window.removeEventListener('contextmenu', onMenu, true)
       window.removeEventListener('blur', away)
-      for (const t of [sheetTexture, marksTexture, guessTexture, wetTexture]) t.dispose()
+      for (const t of [...prints, marksTexture, guessTexture, wetTexture]) t.dispose()
       sheet.geometry.dispose()
       for (const g of grips) g.traverse((o) => void (o instanceof Mesh && o.geometry.dispose()))
       material.dispose()

@@ -10,11 +10,11 @@ import { enterIsle, type IsleRun } from '../../core/areas/run.ts'
 import { encodeIsle, openIsle, type IsleAsLeft } from '../../core/keep/isleKeep.ts'
 import type { Isle, ZooLeft } from '../../core/areas/state.ts'
 import type { FbPark } from '../../core/frontback/park.ts'
-import { encodeNight } from '../../core/keep/nightKeep.ts'
+import { encodeNight, journeyIn } from '../../core/keep/nightKeep.ts'
 import { heartAssets } from '../../assets/looks/brochure/areas/nightHeart.ts'
 import { registerAssets } from '../../assets/registry.ts'
 import type { Stage } from '../../gfx/stage.ts'
-import { keptBy, layNightLeft, layOneNight, nightReportOf, playNight, whileItIsLaid } from '../app/nightPage.ts'
+import { cutJourney, journeyOn, keptBy, layLegLeft, layNextLeg, layNightLeft, layOneNight, legsOf, morningsOf, nightReportOf, playNight, whileItIsLaid } from '../app/nightPage.ts'
 import type { Photo, Says } from '../app/gameSave.ts'
 import { hasNowBeen } from '../front/settings.ts'
 import { SAYS_ISLE, SAYS_NIGHT } from './areasWords.ts'
@@ -60,25 +60,30 @@ export function playIsleDay(stage: Stage, start: IsleDayStart): void {
   }
   const toNight = (r: IsleRun): void => {
     if (!start.headless) void Promise.resolve(stage.renderer.domElement.requestPointerLock()).catch(() => {})
-    const { act, park } = cutArea(r.isle, chairIn(r.isle))!
+    // R339: across the island, or the landing alone.
+    const far = journeyOn() ? cutJourney(r.isle) : null
+    const { act, park } = far === null ? cutArea(r.isle, chairIn(r.isle))! : { act: far.act, park: far.built }
     // The glass of the control screen is black by now.
-    whileItIsLaid(layOneNight(act, park), (night) => playTheNight(r, night, park, !start.headless), true)
+    whileItIsLaid(far === null ? layOneNight(act, park) : layNextLeg(r.isle, far.act.journey!), (night) => playTheNight(r, night, park, !start.headless), true)
     game?.dispose()
     game = null
     window.__areas = undefined
   }
   /** The night cut from the island `r`, new or as it was left, on the area's `park`, and the morning after it. */
-  const playTheNight = (r: IsleRun, night: BreachAct, park: FbPark, byClick: boolean): void => {
+  const playTheNight = (r: IsleRun, night: BreachAct, park: FbPark, byClick: boolean): Promise<void> => {
     const isle = textOf({ run: r }), says = SAYS_NIGHT(r)
     let after: IsleAsLeft | null = null
     const app = playNight(stage, night, {
       headless: start.headless,
       byClick,
+      ...(night.journey === undefined ? {} : { legs: legsOf(r.isle) }),
       saving: keep && keptBy((act) => keep.night(isle, encodeNight(act, Date.now()), says), keep.works),
       morning: {
-        ended(level, card) {
-          const report = nightReportOf(park, level, card)
-          enterIsle(r, { tick: r.tick, kind: 'morning', report })
+        ended(level, card, journey) {
+          // R339: of every area the night went through.
+          const [first, ...others] = journey === undefined ? [] : morningsOf(r.isle, journey, card)
+          const report = first?.report ?? nightReportOf(park, level, card)
+          enterIsle(r, { tick: r.tick, kind: 'morning', report, ...(others.length === 0 ? {} : { others }) })
           if (!start.headless) hasNowBeen('through')
           after = { run: r, night: report }
           keep?.island(textOf(after), SAYS_ISLE(r))
@@ -91,10 +96,13 @@ export function playIsleDay(stage: Stage, start: IsleDayStart): void {
         },
       },
     })
+    return app.settled
   }
   const { left, night } = start
   if (!left || night === undefined) return play(start)
   // One this build can make nothing of is lost: the evening it was cut from is played again, and cuts to a new one.
-  const { act, park } = cutArea(left.run.isle, chairIn(left.run.isle))!
-  whileItIsLaid(layNightLeft(night, act, park), (laid) => (laid ? playTheNight(left.run, laid, park, false) : play(start)), true)
+  const { isle } = left.run, { act, park } = cutArea(isle, chairIn(isle))!
+  // A night kept from before there was a journey (R339) is on the landing alone, and is played there to its end.
+  const journey = journeyIn(night, isle)
+  whileItIsLaid(journey === null ? layNightLeft(night, act, park) : layLegLeft(night, isle, journey), (laid) => (laid ? playTheNight(left.run, laid, park, false) : play(start)), true)
 }

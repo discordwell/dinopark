@@ -182,6 +182,8 @@ export interface LandLevel {
   /** Places in a pit its floor is kept level: a hatch, a keepers' gate; at height `y` where one is given (the lane's at its gate). */
   readonly level: readonly (Vec2 & { readonly y?: number })[]
   readonly ramps: readonly LandRamp[]
+  /** Scenery left out of the night by its key, so that a way lies open (src/core/breach/opened.ts). Absent: none. */
+  readonly gone?: readonly string[]
   /** Earth heaped on the ground it lies on (a cut's floor where that is a cut): a mound in a pen, a bank thrown up by hand. */
   readonly mounds: readonly { readonly at: Vec2; readonly radius: number; readonly rise: number }[]
   readonly stands: readonly LandStand[]

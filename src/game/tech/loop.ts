@@ -16,8 +16,8 @@ export interface LoopHandlers {
 }
 
 export interface Loop {
-  /** Runs the clock forward by `seconds`: every whole step that is due, then one draw. */
-  advance(seconds: number): void
+  /** Runs the clock forward by `seconds`: every whole step that is due, then one draw; with `draw` false none, and the next draw has that time too. */
+  advance(seconds: number, draw?: boolean): void
 }
 
 /**
@@ -25,15 +25,18 @@ export interface Loop {
  * A headless loop never reads a clock and moves only when `advance` is called.
  */
 export function createLoop(handlers: LoopHandlers, { headless }: { headless: boolean }): Loop {
-  let due = 0
-  const advance = (seconds: number): void => {
+  let due = 0, undrawn = 0
+  const advance = (seconds: number, draw = true): void => {
     if (!(seconds >= 0 && seconds < Infinity)) throw new RangeError(`seconds must be finite and not negative, got ${seconds}`)
     due += seconds
     // The tolerance keeps step(0.1) at three steps although 0.1 / (1 / 30) rounds either way.
     const steps = Math.floor(due / STEP_SECONDS + 1e-9)
     due = Math.max(0, due - steps * STEP_SECONDS)
     for (let k = 0; k < steps; k++) handlers.step(STEP_SECONDS)
-    handlers.render(Math.min(due / STEP_SECONDS, 1), seconds)
+    undrawn += seconds
+    if (!draw) return
+    handlers.render(Math.min(due / STEP_SECONDS, 1), undrawn)
+    undrawn = 0
   }
   if (!headless) {
     let last: number | undefined

@@ -1,0 +1,151 @@
+/**
+ * The night across the island (R339 to R343; docs/design/12-the-night-across-the-island.md): its one table of constants, read only
+ * under `BreachAct.journey`. Every number a [guess] until a tool or a player has tried it. Metres and seconds.
+ */
+
+import type { Goal } from '../../contract/journey.ts'
+
+export const JOURNEY = {
+  /** How many areas the night goes through at most, the landing among them ("up to four areas"). */
+  areas: 4,
+  /** What makes an area one he cared for: what he built, painted, named and bred there, and not what it earned. */
+  cares: { pen: 2, named: 3, painted: 4, bred: 4, zoo: 3, tower: 2, resort: 1.5, range: 3, ride: 3, line: 4, coaster: 6, decor: 0.25, decorMost: 10, attention: 0.2 },
+} as const
+
+/** The one keepers' hall of an area (in place of ZONES' three rooms): the most pens it has a tunnel to, the nearest first, and none farther off than this. */
+export const HALL = {
+  pens: 8,
+  reachMetres: 330,
+} as const
+
+/** What stands on a gate's lintel, by where it leads, nine letters at the most (view/placeName.ts), and `road` on an area's own from inside. The paper has the same words. */
+export const GATE_NAMES: Readonly<Record<Goal | 'road', string>> = {
+  road: 'The road', town: 'Town gate', landing: 'Landing', stables: 'Stables', safari: 'Range', aviary: 'Cliffs', hatchery: 'Hatchery', high: 'High land', woods: 'Old woods', townroad: 'Town road',
+}
+
+/** A gate between a leg and the next (the area's gate on its road, and the road's own ends). */
+export const LEG_GATE = {
+  /** He is through it this far past its line. */
+  pastMetres: 1.1,
+  /** Its leaves come together behind him over this long; no sooner than this does the next leg begin. */
+  shutSeconds: 2.6,
+  /** Where he stands as the next leg begins, metres before its gate's line. */
+  inMetres: 2.6,
+  /** Between them it goes dark before his eyes from and to these seconds after he is through, and clears from and to these of the next leg. */
+  darkens: [1.1, 2.3],
+  clears: [0.5, 2.2],
+  /** Past a road's fork by this much, the area at the end of that arm is laid. */
+  armMetres: 26,
+} as const
+
+/** A road between two areas: how it lies. */
+export const ROAD_LIES = {
+  /** The ground it is laid on, in site cells: across and down, inside the site's 30 by 20. */
+  cells: { from: 4, to: 26, top: 0, bottom: 20 },
+  /** A gate stands this far inside the ground's edge. */
+  gateIn: 5,
+  /** Two arms' ends are no nearer each other than this, round the middle (radians). */
+  apart: 0.95,
+  /** Its fork lies this far along the way from the gate he comes out of to the middle of the ground. */
+  forkShare: 0.72,
+  /** How far its bends go off the straight line, and one for every so many metres. */
+  bends: { off: [12, 30], every: 92 },
+  /** Half its width. */
+  half: 3.1,
+  /** Its ditches: how far out from its edge their middle lies, half their width, how deep, how long a stretch and the gaps between, metres. */
+  ditch: { out: 2.7, half: 0.85, deep: 1.15, long: [34, 62], gap: [10, 26] },
+  /** The river it crosses: half its bed. */
+  river: { half: 3.4 },
+  /** Footpaths off into the country and back: one for so many metres, how far out they go. */
+  tracks: { every: 120, out: [16, 34] },
+  /** Its lamps: one for so many metres, the share that still burns, by how late it is (R341). */
+  lamps: { every: 44, burns: [0.5, 0.36, 0.24, 0.14] },
+  /** What stands along it: something to hide behind on each side every so many metres. */
+  beside: { every: 7.5, out: [0.9, 3.6] },
+  /** What stands over its country: one tried every so many metres, out to this far from the road; the share that stands. */
+  over: { every: 6.2, out: 88, share: 0.62 },
+} as const
+
+/** R341: what an area has lost by the time he comes to it, as it was, hurt, lost, theirs. */
+export const WORSE = {
+  /** By day rated under this it falls a step sooner than its turn; from this on a step later. */
+  unsafe: 3,
+  safe: 7.5,
+  /** The share of its pens that held on the landing and stand open here; of its huts with nothing in them; of its lamps that burn. */
+  open: [0, 0.2, 0.45, 0.7],
+  dry: [0, 0.25, 0.55, 0.8],
+  burns: [1, 0.72, 0.45, 0.22],
+  /** How many lie about, and how far apart. */
+  dead: [0, 3, 7, 12],
+  apart: 22,
+  /** The most pens that may stand open to anyone among a hall's, in place of one. */
+  ways: [1, 2, 3, 4],
+} as const
+
+/** Who is out on it (R343). */
+export const ROAD_LIFE = {
+  /** Pairs of hunters: one for so many metres of it, and as many more by how late it is; the least and the most. */
+  pairs: { every: 230, late: 0.35, least: 2, most: 5 },
+  /** None lives within this many metres of the gate he comes out of. */
+  clearOfStart: 95,
+  clearOfBlock: 48,
+  /** The large one that has the road: its ground is so many squares round a place at this share of an arm. */
+  wild: { at: 0.5, squares: 2, aside: 26 },
+  /** R335: on the road to the town the opening's animal stands at this share of it as he comes out of the last gate. Turned, or having bitten, it is back after so long while the gate is still so far off. */
+  big: { at: 0.5, backSeconds: 45, whileMetres: 150, /** It stands and waits until he is so near, then comes to meet him; having found nobody, it stands next so far short of the gate. */ comesFrom: 75, gateMetres: 45 },
+  /** Its huts: one an arm at about this share of its length, and the rounds in each, by how late it is; nothing: a dark hut. */
+  hut: { at: [0.46, 0.62], rounds: [4, 3, 2, 0] },
+} as const
+
+/**
+ * R340: the jeeps on the road. "Driving is generally going to be a fast way to travel although it might be fairly noticeable" (the owner). Metres,
+ * seconds, metres a second.
+ */
+export const JEEP = {
+  /** Half its length and half its width; the driver's seat and his eye in it, ahead and to the right of its middle, and over the ground; where he stands to get in. */
+  half: { long: 2.25, wide: 1.2 },
+  seat: { ahead: -0.2, right: -0.44, eye: 1.62, low: 1.08 },
+  door: { ahead: -0.25, right: -1.75 },
+  /** How near its side he is to get in, and what lies on the ground for it to take that up; and how near his middle comes to it. */
+  reach: 2.3,
+  body: 0.36,
+  /** Getting in and getting down. */
+  inSeconds: 1.1,
+  outSeconds: 0.8,
+  /** The key: held over so long it catches; at `cough` it dies once and is turned again without letting go; in one that wants something ahead held so long gets him down. */
+  key: { seconds: 2.9, cough: 1.45, givesUp: 1.4 },
+  /** Its paces: driven, held to at the fork so that nobody has to be quick, and backwards; how it gathers and how it slows. */
+  pace: { drives: 9.2, hurries: 11.4, fork: 4, back: 2.2, gathers: 2.6, brakes: 5.4, coasts: 1.5 },
+  /** How far off the middle of the road it goes, and how quickly. */
+  aside: { most: 1.75, pace: 2.1 },
+  /** At a fork a lean of this much takes the arm on that hand; within so many metres before it, it goes no faster than `pace.fork`. */
+  fork: { lean: 0.5, metres: 24, choose: 7 },
+  /** Its lamps: how far they light the road and whoever stands in them, and how wide, radians; and the ground round it. */
+  lamps: { metres: 24, half: 0.34, round: 3.4 },
+  /** What it calls: from how far, starting and running; how many pairs go with it at once; what they keep to its side and behind; how fast they can go. */
+  calls: { starter: 45, metres: 100, pairs: 3, beside: 4.6, behind: 2.4, pace: 11,
+    /** They run beside it for so long, and not over its last metres: then they fall behind at `tired`, and come on after it. Beside a large one that stands before it they keep back so far. */
+    seconds: 12, last: 115, tired: 5, back: 15, /** None joins from nearer than this to where it will stop, once it is near that. */ clear: 45, /** So long after it has stopped nothing goes by it any more. */ after: 75 },
+  /** It stands at what stops it this far short; its motor dies so long after; and ahead, still held, gets him down no sooner than so long after that. */
+  stop: { short: 5.2, dies: 0.9, looks: 2 },
+  /** What comes to it once it stands: none of them is there sooner than this after it stopped, so that whoever gets down and goes has time. They strike it every so often, so many times, its lamps out at these blows, and then look about. */
+  smash: { soonest: 14, every: 0.8, blows: 12, dark: [3, 6], reach: 3.1, /** Then they look about for whoever was in it, so far back along the way it came. */ back: 18, /** On their way to it they see somebody out of its light from no farther. */ sees: 6.5, /** and before `soonest` nobody, but whom they walk into. */ bumps: 2.6 },
+  /** The one time something stands across the road: how far ahead it steps out, how near the jeep comes to it, and how long it looks into the lamps. */
+  across: { ahead: 36, short: 8.5, comes: 1.9, looks: 3.4, goes: 3, off: 8 },
+} as const
+
+/** Which jeeps a road has, by how late it is (R341): how many lie smashed, whether one runs, and what it wants. */
+export const ROAD_JEEPS = {
+  smashed: [1, 2, 3, 4],
+  /** Beside so many of the smashed ones a keeper lies, and by so many of those his rounds. */
+  keeper: 0.6,
+  rounds: { share: 0.4, each: 2 },
+  runs: [1, 1, 0.75, 0.35],
+  wants: [[], ['battery'], ['key', 'battery'], ['key', 'wheel']],
+  /** Where the one that runs stands, metres from the gate he comes out of. */
+  along: [38, 58],
+  /** How far off what it wants lies. */
+  part: [16, 30],
+  /** What stops it, at this share of each arm. */
+  block: [0.8, 0.87],
+} as const

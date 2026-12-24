@@ -9,6 +9,7 @@ import { PROTO_VOICE } from './protoVoices.ts'
 import { PROWL_VOICE } from './prowlVoices.ts'
 import { STIR_VOICE } from './stirVoices.ts'
 import { OWN_VOICE } from './ownVoices.ts'
+import { JEEP_VOICE } from './jeepVoices.ts'
 import { HANDS_VOICE } from './ownHandsVoices.ts'
 import { BUMP, CALLS, CHITTER_CLOSE, FLINCH, LIMP, LIMP_GAIT, DAY_CUES, PACK_CRY, PACK_FLEE, PACK_FOLLOW, PACK_RISE, PACK_WOUND, DAY_VOICES, type Footfall, FOOTFALL_SHAPE, FOOTFALLS, HURT, ISLAND_VOICES, KINDS, MIX, PACK_VOICE, PAIN, PAIN_SHAPE, PROWL, ROOM_SOUND, SAVE_SOUND, STUN_SOUND, VOICES, KEEPER_SOUND } from '../../core/data/sound.ts'
 import { between, filter, formantVoice, envelope, gain, noise, osc, seeded, shaper, type Strike, strike, swell, tremolo, vibrato } from './synth.ts'
@@ -1481,6 +1482,25 @@ function land(s: Strike): void {
   breathe({ ...s, t: s.t + v.breathAt }, false, v.breathSeconds, v.breath, VOICES.stoop.formants, VOICES.stoop.formantQ)
 }
 
+/** A hunter takes an edge: its claws rake off the stone, and it lands on two feet (VOICES.stoop.bounds). */
+function bounds(s: Strike): void {
+  const v = VOICES.stoop.bounds
+  for (let i = 0; i < v.rakes; i++) {
+    const t = s.t + i * v.rakeApart, e = envelope(s.ctx)
+    strike(e.gain, t, v.rake * (1 - 0.2 * i), 0.002, v.rakeSeconds)
+    noise(s, t, v.rakeSeconds * 1.6).connect(filter(s.ctx, 'bandpass', v.rakeHz * (1 - 0.13 * i), 3)).connect(e).connect(s.out)
+  }
+  for (const [at, share] of [[v.landAt, 1], [v.landAt + v.second, 0.7]] as const) {
+    const t = s.t + at, thud = osc(s, 'sine', v.thudHz, t, v.thudSeconds * 1.2), e = envelope(s.ctx), d = envelope(s.ctx)
+    thud.frequency.setValueAtTime(v.thudHz, t)
+    thud.frequency.exponentialRampToValueAtTime(v.thudToHz, t + v.thudSeconds)
+    strike(e.gain, t, v.thud * share, 0.004, v.thudSeconds)
+    thud.connect(e).connect(s.out)
+    strike(d.gain, t, v.dirt * share, 0.003, v.dirtSeconds)
+    noise(s, t, v.dirtSeconds * 1.5).connect(filter(s.ctx, 'lowpass', v.dirtHz, 0.6)).connect(d).connect(s.out)
+  }
+}
+
 /** Sound eleven: one beat of your heart (HURT.heart), `peak` of its loudest: the lub, and the softer dub after it. */
 export function heartbeat(s: Strike, peak: number): void {
   const v = HURT.heart
@@ -1995,6 +2015,7 @@ export function rumbleOf(s: Strike, kind: AnimalKind, seconds: number): AudioSch
 /** Every cue's voice. The animal ones read the kind; the rest ignore it. */
 export const VOICE: Readonly<Record<SoundName, Voice>> = {
   ...OWN_VOICE,
+  ...JEEP_VOICE,
   'ui.click': (s) => click(into(s, DAY_CUES.click.level), null),
   'ui.refuse': (s) => refuse(into(s, DAY_CUES.refuse.level), null),
   'ui.cash': (s) => till(into(s, DAY_CUES.till.level), null),
@@ -2038,6 +2059,7 @@ export const VOICE: Readonly<Record<SoundName, Voice>> = {
   'step.down': (s) => stoop(into(s, VOICES.stoop.level), 'down'),
   'step.up': (s) => stoop(into(s, VOICES.stoop.level), 'up'),
   'step.land': (s) => land(into(s, VOICES.stoop.level)),
+  'animal.bounds': (s) => bounds(into(s, VOICES.stoop.level)),
   'animal.roar': roar,
   'animal.call': (s, kind) => callOf(s, kind ?? 'velociraptor'),
   'animal.hurt': (s, kind) => hurt(into(s, VOICES.hurt.level), kind),

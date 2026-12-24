@@ -523,7 +523,7 @@ function besides(kind: LandWay['kind'], make: (typeof LAND_CHARACTERS)['wood'], 
 }
 
 /** One thing on open ground, by what it is and how big the draw has it. */
-function standOf(kind: LandStand['kind'], size: number, yaw: number): Omit<LandStand, 'id' | 'at'> {
+export function standOf(kind: LandStand['kind'], size: number, yaw: number): Omit<LandStand, 'id' | 'at'> {
   const radius = 1.1 + 0.9 * size
   switch (kind) {
     case 'tree': return { kind, radius: 0.34, top: 9, yaw }

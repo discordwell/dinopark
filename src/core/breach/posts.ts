@@ -6,6 +6,9 @@ import type { Vec2 } from '../geom/vec2.ts'
 
 const memo = new WeakMap<BreachLevel, readonly Vec2[]>()
 
+/** The posts as the worker that laid the night found them. */
+export const postsMade = (level: BreachLevel, posts: readonly Vec2[]): void => void memo.set(level, posts)
+
 /** The posts on `act`'s ground: drawn as `prop.lamp`, keyed `lamp:<cell>`, `lamp:station:<cell>` or `banner:<n>`. */
 export function postsOf(act: BreachAct): readonly Vec2[] {
   const known = memo.get(act.level)

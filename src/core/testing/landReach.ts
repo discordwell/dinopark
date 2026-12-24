@@ -5,15 +5,9 @@
  */
 import type { BreachLevel } from '../../contract/level.ts'
 import { openingPoint } from '../breach/opening.ts'
-import { rackPoint } from '../breach/power.ts'
-import { PLAYER } from '../data/breach.ts'
-import { ROOM } from '../data/room.ts'
+import { DROPS, onGround, sentTo } from '../breach/wayThrough.ts'
 import type { Spot, Vec2 } from '../geom/vec2.ts'
-import { groundAt } from '../ground/world.ts'
-import { isReached, leadsBack, netOf, nodeCentre, openNear, PERSON, reached, type Gait } from '../ground/ways.ts'
-
-/** A person who does not mind a drop. */
-const DROPS: Gait = { ...PERSON, drops: true }
+import { isReached, leadsBack, netOf, nodeCentre, openNear, reached } from '../ground/ways.ts'
 
 export interface Reach {
   /** The open place in reach nearest `p`, within a metre. */
@@ -25,7 +19,7 @@ export interface Reach {
   readonly held: readonly Spot[]
 }
 
-const spot = (level: BreachLevel, p: Vec2): Spot => ({ x: p.x, z: p.z, y: groundAt(level, p) })
+const spot = onGround
 
 export function reachOf(level: BreachLevel): Reach {
   const start = spot(level, openingPoint(level, { u: 0, v: -4 }))
@@ -44,16 +38,8 @@ export function reachOf(level: BreachLevel): Reach {
   }
 }
 
-/** Everywhere the night may send a player, by name: every hatch, keepers' gate and station, the radio and the town's gate. */
-export function goalsOf(level: BreachLevel): readonly { readonly name: string; readonly at: Vec2; readonly within: number }[] {
-  const hatches = (level.rooms ?? []).flatMap((r) => r.hatches)
-  return [
-    ...hatches.map((h) => ({ name: `hatch of pen ${h.pen}`, at: h.at, within: ROOM.reachMetres })),
-    ...hatches.filter((h) => h.fence === 'whole').map((h) => ({ name: `gate of pen ${h.pen}`, at: h.gate.outside, within: 1.5 })),
-    ...level.stations.map((s) => ({ name: `station ${s.cell}`, at: rackPoint(level, s.cell), within: PLAYER.relayReachMetres })),
-    ...(level.way === undefined ? [] : [{ name: 'the radio', at: level.way.airfield.radio, within: 3 }, { name: 'the town’s gate', at: level.way.town.at, within: 3 }]),
-  ]
-}
+/** Everywhere the night may send a player, by name. */
+export const goalsOf = sentTo
 
 /** The goals no place in reach comes near. */
 export const unreached = (level: BreachLevel, reach: Reach): string[] => goalsOf(level).filter((g) => !reach.reaches(g.at, g.within)).map((g) => g.name)

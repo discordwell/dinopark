@@ -6,23 +6,44 @@
 import { COMFORT } from '../../core/view/comfort.ts'
 import type { BreachAct } from '../../contract/game.ts'
 import type { MapSource } from '../../contract/paper.ts'
-import type { LayAsk } from './oneNight.worker.ts'
+import type { Journey, Laying } from '../../contract/journey.ts'
+import type { Cuttable } from '../../core/areas/night.ts'
+import type { Laid, LayAsk } from './oneNight.worker.ts'
 
-/** Asked of the worker; on the page itself where no worker starts. */
-function offThePage<T>(ask: LayAsk, here: () => Promise<T>): Promise<T> {
+/** Whether the game's own big night goes across the island (R339), or stays on the landing: `&journey=1` in the address turns it on, `&journey=0` off, until this does. */
+const JOURNEY_AT_THE_CUT = false
+export const journeyOn = (params: URLSearchParams = new URLSearchParams(location.search)): boolean => (params.has('journey') ? params.get('journey') !== '0' : JOURNEY_AT_THE_CUT)
+
+/** Asked of the worker, with what it worked out of the ground; on the page itself where no worker starts. */
+function offThePage<T extends BreachAct | null>(ask: LayAsk, here: () => Promise<T>): Promise<T> {
   return new Promise<T>((done, fail) => {
     const worker = new Worker(new URL('./oneNight.worker.ts', import.meta.url), { type: 'module' })
-    worker.onmessage = ({ data }: MessageEvent<T>) => (worker.terminate(), done(data))
+    worker.onmessage = ({ data: { night, made } }: MessageEvent<Laid>) => {
+      worker.terminate()
+      if (night === null || made === null) return done(night as T)
+      void Promise.all([import('../../core/ground/made.ts'), import('../../core/breach/posts.ts'), import('../../core/view/firstPersonView.ts')]).then(([{ haveMade }, { postsMade }, { sceneryMade }]) => {
+        haveMade(night.level, made)
+        postsMade(night.level, made.posts)
+        sceneryMade(night.level, made.scenery)
+        done(night as T)
+      })
+    }
     worker.onerror = () => (worker.terminate(), fail(new Error('the night could not be laid off the page')))
     worker.postMessage(ask)
   }).catch(here)
 }
 
 const asked = (cut: BreachAct, built?: MapSource): LayAsk => ({ cut, ...(built === undefined ? {} : { built: { pens: built.pens, grounds: built.grounds, terrain: built.terrain, kind: Array.from(built.kind) } }) })
+/** What of the island a leg is laid from, and nothing that cannot be sent. */
+const isleAsked = ({ seed, areas, bred, lost, day }: Cuttable, journey: Journey): LayAsk => ({ isle: { seed, areas, bred, ...(lost === undefined ? {} : { lost }), ...(day === undefined ? {} : { day }) }, journey })
 
 /** The one night laid on a cut. */
-export const layOneNight = (cut: BreachAct, built?: MapSource): Promise<BreachAct> =>
-  offThePage(asked(cut, built), async () => (await import('../../core/breach/oneNight.ts')).withOneNight(cut, { built }))
+export const layOneNight = (cut: BreachAct, built?: MapSource, how?: Laying): Promise<BreachAct> =>
+  offThePage({ ...asked(cut, built), ...(how === undefined ? {} : { how }) }, async () => (await import('../../core/breach/oneNight.ts')).withOneNight(cut, { built, how }))
+
+/** A leg of the night across the island (R339): its first, or one laid while he is still on the leg before. */
+export const layNextLeg = (isle: Cuttable, journey: Journey): Promise<BreachAct> =>
+  offThePage(isleAsked(isle, journey), async () => (await import('../../core/journey/legs.ts')).layLeg(isle, journey))
 
 /** A night left in this browser (`encodeNight`'s text), on the cut it was laid on, as it stood (R313, R337); null where this build can make nothing of it. */
 export const layNightLeft = (left: string, cut: BreachAct, built: MapSource): Promise<BreachAct | null> =>
@@ -31,15 +52,22 @@ export const layNightLeft = (left: string, cut: BreachAct, built: MapSource): Pr
     return openNight(left, withOneNight(cut, { built }))
   })
 
+/** The same for a night left on a leg of the journey: `journey` is the one written with it (nightKeep.ts `journeyIn`). */
+export const layLegLeft = (left: string, isle: Cuttable, journey: Journey): Promise<BreachAct | null> =>
+  offThePage({ ...isleAsked(isle, journey), left }, async () => {
+    const [{ layLeg }, { openNight }] = await Promise.all([import('../../core/journey/legs.ts'), import('../../core/keep/nightKeep.ts')])
+    return openNight(left, layLeg(isle, journey))
+  })
+
 /** Seconds the picture takes to go. */
 const GOES = 0.9
 
 /**
- * The builder's last picture fuzzes, tears and goes dark while `night` is being laid, and `start` is given it. It covers the page from the
+ * The builder's last picture fuzzes, tears and goes dark while `night` is being laid, and `start` is given it and says when its own first picture is up. It covers the page from the
  * call on, so what stood there is taken off after it and never before: the page's bare ground was seen between the two for a second.
  * `gone`: the picture has gone already (the control screen's glass is black, or there was none), and nothing shows through from the first frame.
  */
-export function whileItIsLaid<T>(night: Promise<T>, start: (act: T) => void, gone = false): void {
+export function whileItIsLaid<T>(night: Promise<T>, start: (act: T) => void | Promise<void>, gone = false): void {
   const over = document.createElement('canvas')
   over.width = 240
   over.height = 150
@@ -72,10 +100,9 @@ export function whileItIsLaid<T>(night: Promise<T>, start: (act: T) => void, gon
   draw()
   void night.then((act) => {
     // The night is mounted under it, and it is gone with the night's first frame.
-    start(act)
-    requestAnimationFrame(() => {
+    void Promise.resolve(start(act)).finally(() => requestAnimationFrame(() => {
       cancelAnimationFrame(frame)
       over.remove()
-    })
+    }))
   })
 }

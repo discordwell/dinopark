@@ -8,6 +8,12 @@ export const HEIGHTS = {
   /** What a foot takes in its stride, up or down: a kerb, a stair's tread, a carousel's platform. */
   step: 0.45,
   /**
+   * 2026-12-24 (new-2, 1325 to 1327: he heard the stones at a drop, let go, stepped back as he turned, and slid over it all the same: "I had heeded the warning"):
+   * the lip of a drop of `from` metres or more holds a walker's foot. Backward and sideways nobody steps over it; ahead it lets go once he has pushed on for
+   * `seconds`. Who runs goes over. Undo: `seconds` 0.
+   */
+  lip: { from: 1.3, seconds: 0.7 },
+  /**
    * 2026-12-23: a cut's edge no higher than your waist is got up on, at this pace, and slower on the way: where a ditch or a ramp runs out its wall was half a metre of grass bank you looked
    * over and could not get up (two-4, 133 to 139 and 2831: "Grass banks that look walkable: some are, some are a wall. I never learned which"). Higher, one drops off it and does not climb it.
    */

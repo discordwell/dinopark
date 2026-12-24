@@ -99,7 +99,7 @@ export interface PairMind {
    * R294, following: which of his lines, and where the cabin was last heard, and on which `side` its door is; how many went by it before this pair (`rank`), for they do not walk on each other; once that has stopped, where it `waits` by the stair, and until when. `saw`: it has had
    * him in its eyes up there; `second`: another pair has gone to the stair for it.
    */
-  readonly follows?: { readonly line: number; readonly at: Spot; readonly side?: Vec2; readonly rank?: number; readonly waits?: Spot; readonly until?: Tick; readonly saw?: true; readonly second?: true }
+  readonly follows?: { readonly line: number; readonly at: Spot; readonly side?: Vec2; readonly rank?: number; readonly waits?: Spot; readonly until?: Tick; readonly saw?: true; readonly second?: true; /** R340, by a jeep's motor: how fast it runs with it now; and `near`: it stands, and they go right up to it. */ readonly pace?: number; readonly near?: true }
   /**
    * R326 (animals/alongside.ts), following too: which of his coasters' trains, where that is or was last heard (`train`, at the tick `heard`), and where on the ground it goes for it (`at`; `aside`, a step
    * square to the rails there). `ran`: it ran beside the train by day and runs beside it now; else it only comes to see. `low`: down at the place where it always ran, it waits for the train. How many

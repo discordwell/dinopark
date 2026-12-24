@@ -7,6 +7,8 @@ import type { Vec3 } from './view.ts'
 import type { Hum } from '../core/breach/animals/follows.ts'
 import type { Rumble } from '../core/breach/animals/alongside.ts'
 import type { Aloft, CableEvent, CableNight, CoasterEvent, CoasterNight } from './ownPark.ts'
+import type { Motor } from '../core/journey/jeepCalls.ts'
+import type { InJeep, JeepEvent, JeepNight, JeepWant } from './journey.ts'
 import type { Spot, Vec2 } from '../core/geom/vec2.ts'
 import type { ActorId, MemberId, PackId, PenId, RelayId, SiteCell, Tick } from './ids.ts'
 import type { Cause } from './level.ts'
@@ -104,10 +106,14 @@ export interface PlayerState {
   readonly feet?: number
   /** Off an edge: the metres you have fallen so far. Absent: you stand on something. */
   readonly fell?: number
+  /** The seconds you have pushed on at the lip of a drop that holds your foot (HEIGHTS.lip). Absent: at none. */
+  readonly lip?: number
   /** 2026-12-23: the tick you last came down off an edge a good way over the ground below, and how far: the eye goes down with it (LANDS). */
   readonly landed?: { readonly at: Tick; readonly metres: number }
   /** R294 (src/contract/ownPark.ts): in a cabin of his gondola, on one of its towers, on a ladder or the cable. Absent: on what the ground's rules know. */
   readonly up?: Aloft
+  /** R340 (src/contract/journey.ts): at the wheel of one of the road's jeeps. Absent: on his feet. */
+  readonly jeep?: InJeep
 }
 
 /** What an actor is doing (section 10). Every actor is in exactly one state. */
@@ -205,6 +211,8 @@ export interface Actor {
    * counts from: each tick you spend in a refuge moves it on one, so the clock stands still there. Absent: it has not.
    */
   readonly toldAt?: Tick
+  /** The one night: the tick the other of its pair fell to a shot. Absent: it has not. */
+  readonly mateFell?: Tick
   /** R182: its growl (`toldAt`) was given in your view, so its bite may come `ANIMAL_UNSEEN.growlSeenSeconds` after. Absent: out of view, or no growl. */
   readonly toldSeen?: true
   /**
@@ -593,6 +601,11 @@ export interface BreachState extends BreachSnapshot {
    * then the night ends. Absent: not boarding.
    */
   readonly boarding?: Tick
+  /** R339: him as he came into this leg of the journey, where a night lost before its hall begins again: his guns and what was in them. Absent: a night of one level, or its first. */
+  readonly arrived?: { readonly snapshot: BreachSnapshot; readonly gun: MapNight['gun']; readonly holstered?: MapNight['holstered']; readonly hands: HandsState }
+  /** R340: the road's jeeps as they are now, and what for one of them he carries. Absent: no road, or none. */
+  readonly jeeps?: readonly JeepNight[]
+  readonly part?: JeepWant
   /** R222: the town's gate is passed and the night is closing (GATE_LEAVE); it ends by itself. Absent: not passed. */
   readonly leaving?: GateLeave
   /** 05 rule 3: a member stepped in and died since the last raptor crouched to leap: the next window is longer. Absent: no. */
@@ -1008,10 +1021,13 @@ export type BreachEvent =
   /** R232: what a prowling pair does that is seen and heard, sent only under `&night=one`. */
   | ProwlEvent
   | CableEvent
+  | JeepEvent
   | CoasterEvent
   /** R294: you came down off a height that hurts, so many metres: hurt as by a bite, and nobody can take it for you. */
   | { readonly kind: 'fell'; readonly at: Vec2; readonly metres: number }
   /** You came down off an edge, `metres`, hurt by it or not: heard and felt. */
+  /** A hunter takes an edge so high in one bound, up it or `down`: its claws leave the stone at `at`, and it lands. */
+  | { readonly kind: 'bounds'; readonly actor: ActorId; readonly at: Vec2; readonly metres: number; readonly down: boolean }
   | { readonly kind: 'landed'; readonly at: Vec2; readonly metres: number }
   | RoomsEvent
 
@@ -1058,6 +1074,8 @@ export interface AnimalTickInput {
   readonly sounds?: readonly MadeSound[]
   /** R294: the cabins of his gondola whose motor runs, or that hang dead (animals/follows.ts). Absent: he built none. */
   readonly hums?: readonly Hum[]
+  /** R340: the jeep whose motor runs, or that has just stopped for good (src/core/journey/jeepCalls.ts). Absent: none is heard. */
+  readonly motor?: Motor
   /** R326: his coasters' trains, out or home (animals/alongside.ts). Absent: he built none. */
   readonly trains?: readonly Rumble[]
   /** R220: the same as the picture shows it, in the light of a lamp that burns, asked by the map's night's big one alone. Absent: `lit`. */

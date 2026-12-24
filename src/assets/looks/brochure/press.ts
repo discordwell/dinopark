@@ -588,7 +588,8 @@ function printShop(night: boolean) {
           // R265: in the rain nothing shines of itself but what is lit: the paints that by today's night give back more than falls on
           // them (so that they are found in the dark) give back a share of that.
           float dull=dp.rain.film>0. ? .38 : 1.;
-          float reflective=timber ? .68*dull : kerb ? .95 : kind==${tile.track} ? .34 : .16*guide;
+          bool lip=kind==${tile.lip};
+          float reflective=timber ? .68*dull : kerb||lip ? .95 : kind==${tile.track} ? .34 : .16*guide;
           illuminate(world,n,eye,distanceToEye,wet>.01?wet:0.,kind,reflective,light,bounce,shine,glow,spot);
           // Baked pool from the emergency strips, shared across the seam
           // at dome Z +8 / tunnel Z -12. No extra far light or lamp slot.
@@ -766,6 +767,18 @@ function printShop(night: boolean) {
           if(animal) low*=1.-smoothstep(${f(body.fromMetres)},${f(body.fullMetres)},distanceToEye)*${f(body.clear)};
           #endif
           if(timber) low*=.12;
+          // 2026-12-24 (new-1, new-2: "never saw a fence or a drop, only posts"): the stone along an open drop is level and wet, so that at a walker's look
+          // the low sky lies along it out of any lamp, broken by the rain that runs over it; what it ends against is dark. No light of its own: turned
+          // up at the sky it gives back what is there, and its side toward the drop a third of that.
+          if(lip) {
+            float grazing=pow(1.-clamp(dot(-eye,n),0.,1.),1.5);
+            vec2 drop=floor(world.xz*30.);
+            float hit=step(.978,fract(sin(dot(drop,vec2(12.98,78.23))+floor(time*7.+fract(sin(dot(drop,vec2(39.3,11.1)))*91.7)*7.)*1.7)*43758.5));
+            float runs=.82+.18*sin(world.x*7.1+world.z*5.3-time*3.1)*sin(world.x*2.3-world.z*3.7+time*1.3);
+            float sky=mix(.34,.20+.62*grazing,smoothstep(.5,.9,n.y));
+            low=max(low*.4,base*vec3(.84,.98,1.)*.46*sky*runs+vec3(.30,.36,.37)*hit*smoothstep(.5,.9,n.y));
+            fog*=.4;
+          }
           vec3 surface=paint+bounce*max(vec3(.121),body)+shine+low;
           // R265: the same rain on everything (illumination.ts wetSheen); the ground's own wet is its highlights' and the print's.
           #ifdef LOOK_HELD
