@@ -48,6 +48,7 @@ import type { ControlView } from '../control/controlScreen.ts'
 import { createDusk, type Light } from './dusk.ts'
 import { createAnimalCard } from './animalCard.ts'
 import { createLife } from './life.ts'
+import { KNOCKS } from './atGlass.ts'
 import { createEveningCard } from './eveningCard.ts'
 import { EVENING_SEEN, eveningAhead, eveningNow, eveningShines } from '../../core/running/evening.ts'
 import { EVENING_SAYS, EVENING_WORDS, eveningPlanned, eveningView } from '../../core/view/eveningView.ts'
@@ -973,7 +974,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     }
     const ghost = free && held && frame.hand && hover !== null ? { hand: handKey(held, turn), corner: frame.hand.corner, cell: hover } : null
     const t = ofDay(run.tick)
-    const poses = animals.frame(run, life, rides.trains(), seconds)
+    const poses = animals.frame(run, life, rides.trains(), seconds, rides.glass())
     const called = animals.called()
     // Before the people: whoever rides sits where his cabin is now.
     if (!free) rides.putDown()
@@ -984,6 +985,12 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     // It calls to the people at its rail, heard while it is on the screen.
     for (const c of called) if (screen.screenOf(c.x, c.z)) sound?.call(penById(park, c.pen)!.species, c.x, c.z)
     for (const c of animals.cries()) if (screen.screenOf(c.x, c.z)) sound?.cry(penById(park, c.pen)!.species, c.how, c.x, c.z)
+    // At a ride's glass (R351): each blow heard where it lands, while that is on the screen.
+    for (const k of animals.knocks()) {
+      if (!screen.screenOf(k.x, k.z)) continue
+      sound?.play(KNOCKS[k.how].sound, 0.7, { at: k, count: KNOCKS[k.how].heavy })
+      if (k.how === 'spits') over_.spat(k.x, k.z, k.y)
+    }
     // One thrown back by its fence: the spark, its cry, and whose it was, as it happens.
     for (const s of animals.sparks()) {
       const p = penById(park, s.pen)

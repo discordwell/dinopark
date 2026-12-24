@@ -11,6 +11,7 @@ import { coasterPrice, needsAt, overOf, setDown, stationCells, stood, stepsOf, t
 import { readCoaster, stirs, type CoasterReading, type ThrillAt } from '../frontback/coasterRead.ts'
 import { blockedBy, comesHome, fitted, goalOf, goesOn, headOf, nextPieces, wayHome, wayTo, wholeOf, type Half, type Next } from '../frontback/coasterWay.ts'
 import { reading } from '../frontback/hand.ts'
+import { middleOf } from '../frontback/pieces.ts'
 import { stationNear, stationSpots } from '../frontback/lineAct.ts'
 import { KIND, buildingById, cellOf, isPath, penById, xOf, yOf, type CoasterStation, type Drawing, type FbCoaster, type FbPark, type TrackNode, type Turn } from '../frontback/park.ts'
 import { postCells } from '../frontback/lineAct.ts'
@@ -21,6 +22,10 @@ import { markSays, sightName, type HandRow, type LineDoes } from './lineView.ts'
 import { coasterUpkeepM } from '../frontback/rides.ts'
 import { LINE_HAND, WORKS_CALLED } from './lineWords.ts'
 import { LONG_WALK, namesOf } from './runWords.ts'
+import { glassTo, placeBy, placeFault, waysOut } from '../frontback/tunnelWay.ts'
+import { glassBy, glassIn, glassM, inGlassWay, placeAt, sound, trackTunnels } from '../frontback/tunnel.ts'
+import { furnitureOf } from '../frontback/scenery.ts'
+import { TUNNEL_HAND, TUNNEL_REFUSED, capital } from './tunnelWords.ts'
 
 /** What the player holds of a coaster he is laying. */
 export interface CoasterHold {
@@ -38,6 +43,8 @@ export interface CoasterHold {
   /** The drawing it was set down from, or is about to be; and the side its station is to face, once the player has turned it. */
   readonly paper?: Drawing
   readonly face?: Turn
+  /** The next click takes it through where he points, in glass (R351). */
+  readonly glass?: boolean
 }
 export const NO_COASTER: CoasterHold = { station: null, flip: false, before: [], after: [], wish: 6 }
 
@@ -67,6 +74,8 @@ export interface CoasterAim {
   readonly stuck?: number
   /** Laid on what is left once the last `pieces` are given up, since nothing can follow them. */
   readonly back?: { readonly before: readonly TrackNode[]; readonly pieces: number }
+  /** The pointer is over a home it could go right through instead (R351). */
+  readonly offers?: true
 }
 
 /** Squares off the pointer the end of a piece may lie and still be the one pointed at; and how far off the hand looks for a way of several. */
@@ -93,6 +102,7 @@ function wayBack(hold: CoasterHold, on: Stood): WayBack | null {
   if (kept && kept.key === key && kept.park === on.park) return kept.back
   let back: WayBack | null = null
   for (let pieces = 1; !back && pieces <= Math.min(BACK, hold.before.length); pieces++) {
+    if (sound(hold.before, hold.before.length - pieces).length !== hold.before.length - pieces) continue
     const before = hold.before.slice(0, -pieces), was = hold.before.at(-pieces)!, next = nextFor({ ...hold, before }, on).live.filter((n) => n.to.cell !== was.cell || n.to.way !== was.way)
     if (next.length) back = { before, pieces, next }
   }
@@ -106,8 +116,17 @@ function otherHeight(on: Stood, half: Half, { shape, to }: Next): 'higher' | 'lo
   return up === undefined ? 'ends' : up > to.up ? 'higher' : 'lower'
 }
 
-/** What a click at `at` (squares on the plan) would lay. */
+/** What a click at `at` (squares on the plan) would lay; and whether it could go right through whoever lives there. */
 export function aimCoaster(park: FbPark, hold: CoasterHold, at: { readonly x: number; readonly y: number }): CoasterAim | null {
+  const on = hold.station && hold.glass ? groundOf(park, hold) : null
+  if (on) {
+    const add = glassTo(on.park, halfOf(hold, on), at)
+    return 'code' in add ? { station: null, add: [], closes: false, fault: add } : { station: null, add, closes: false, fault: null }
+  }
+  const aim = aimOver(park, hold, at), place = aim && hold.station ? placeAt(park, cellOf(Math.floor(at.x), Math.floor(at.y))) : undefined
+  return aim && place?.lives && !aim.closes && !placeFault(park, place, 0, hold.of?.id ?? -1) && !hold.before.some((n) => n.glass && place.cells.has(n.cell)) ? { ...aim, offers: true } : aim
+}
+function aimOver(park: FbPark, hold: CoasterHold, at: { readonly x: number; readonly y: number }): CoasterAim | null {
   const under = cellOf(Math.floor(at.x), Math.floor(at.y))
   if (under < 0) return null
   if (!hold.station) {
@@ -147,11 +166,12 @@ export function aimCoaster(park: FbPark, hold: CoasterHold, at: { readonly x: nu
   return { station: null, add: [best.n!.to], closes: best.n!.closes, fault: null }
 }
 
-/** The squares to light: where a station fits, or where the next piece can end. */
-export function litForCoaster(park: FbPark, hold: CoasterHold): readonly number[] {
+/** The squares to light: where a station fits, or where the next piece can end; and with glass in hand where a way through the home at the pointer comes out. */
+export function litForCoaster(park: FbPark, hold: CoasterHold, at?: { readonly x: number; readonly y: number } | null): readonly number[] {
   if (!hold.station) return [...new Set(stationSpots(park).flatMap((s) => postCells(s.post)))]
   const on = groundOf(park, hold)
   if (!on) return []
+  if (hold.glass) return at ? waysOut(on.park, halfOf(hold, on), at) : []
   const { live } = nextFor(hold, on)
   return (live.length ? live : wayBack(hold, on)?.next ?? []).map((n) => n.to.cell)
 }
@@ -175,7 +195,7 @@ function inTheWay(park: FbPark, hold: CoasterHold, fault: Refusal, own: number):
 
 /** The one being laid as it reads so far; null until a piece of it lies. `track`: what is laid and what is in hand. */
 export function readLaid(hold: CoasterHold, on: Stood, track: readonly TrackNode[]): CoasterReading | null {
-  return hold.station && track.length ? readCoaster(on.park, { station: hold.station, track, ...(hold.of ? { trains: hold.of.trains } : {}) }) : null
+  return hold.station && track.length ? readCoaster(on.park, { station: hold.station, track, ...(hold.of ? { trains: hold.of.trains, ...(hold.of.glass ? { glass: hold.of.glass } : {}) } : {}) }) : null
 }
 /** What it costs so far, or whole, with the path to its door. */
 export function laidPriceM(park: FbPark, hold: CoasterHold, on: Stood, track: readonly TrackNode[]): number {
@@ -206,13 +226,24 @@ function overWhat(park: FbPark, run: TrackRun, from: number, own: number): strin
 }
 
 const row = (icon: HandRow['icon'], text: string, bad = false): HandRow => ({ icon, text, bad })
+/** Of a tunnel in hand: through whom, how much glass and what that costs; and what of his own has to go for it. */
+function glassOf(on: Stood, hold: CoasterHold, aim: CoasterAim, run: TrackRun): HandRow[] {
+  const n = hold.before.length, track = [...hold.before, ...aim.add], own = glassIn(track).find(([a]) => a >= n)
+  if (!own) return []
+  const all = trackTunnels(on.park, track, run.points, on.id), t = 'code' in all ? undefined : all.at(-1), [a, b] = own
+  if (!t) return []
+  const long = run.pieces.slice(a, b + 1).reduce((s, q) => s + q.long, 0), things = t.place.kind === 'pen' ? furnitureOf(on.park, t.place.id).filter((p) => { const m = middleOf(p); return inGlassWay(on.park, m.x, m.z, 3, [t]) }) : []
+  return [row(null, TUNNEL_HAND.through(t.place.name ? capital(t.place.name) : '', t.long, glassM(long))), ...(t.place.kind === 'pen' && !t.place.lives ? [row(null, TUNNEL_HAND.empty)] : []), ...(things.length ? [row(null, TUNNEL_HAND.takes(things.map((p) => p.kind)), true)] : [])]
+}
 /** The lines under the hand: how high and how fast there, who will answer and what for, what it costs; or why it cannot be. */
 export function coasterSays(park: FbPark, hold: CoasterHold, aim: CoasterAim, on: Stood | null, now: CoasterReading | null, before: CoasterReading | null, does: LineDoes, cashM: number): HandRow[] {
+  const through = aim.offers ? [row(null, TUNNEL_HAND.offer)] : []
   if (aim.fault) {
     const { code } = aim.fault
+    if (aim.fault.code === 'glass') return [row(null, TUNNEL_REFUSED[aim.fault.why](on ? glassBy(on.park, aim.fault.cell) : ''), true)]
     const why = on && (aim.dead || aim.stuck !== undefined) ? inTheWay(on.park, hold, aim.fault, on.id) : ''
-    if (aim.dead) return [row(null, COASTER_HAND.dead(why), true), row(null, COASTER_HAND.deadBut[aim.dead])]
-    if (aim.stuck !== undefined) return [row(null, COASTER_HAND.stuck(why), true), row(null, COASTER_HAND.wayBack(aim.stuck))]
+    if (aim.dead) return [row(null, COASTER_HAND.dead(why), true), row(null, COASTER_HAND.deadBut[aim.dead]), ...through]
+    if (aim.stuck !== undefined) return [row(null, COASTER_HAND.stuck(why), true), row(null, COASTER_HAND.wayBack(aim.stuck)), ...through]
     if (!hold.station && code === 'half-track') return [row(null, COASTER_HAND.shutIn, true)]
     return [row(null, !hold.station && code === 'occupied' ? 'No room for a station here.' : COASTER_REFUSED[code] ?? '', true)]
   }
@@ -230,7 +261,9 @@ export function coasterSays(park: FbPark, hold: CoasterHold, aim: CoasterAim, on
   }
   const out: HandRow[] = [], run = now?.run, end = run?.points.at(aim.closes ? -5 : -1), n = hold.before.length
   if (!run || !end || !now) return out
-  if (aim.closes) out.push(row(null, `${hold.after.length ? COASTER_HAND.joins : COASTER_HAND.home}${aim.asked || laidPriceM(park, hold, on, wholeOf(halfOf(hold, on), aim.add) ?? aim.add) > cashM + 1e-9 ? '' : ` ${COASTER_HAND.click}`}`))
+  const glass = aim.closes ? [] : glassOf(on, hold, aim, run)
+  if (glass.length) out.push(...glass)
+  else if (aim.closes) out.push(row(null, `${hold.after.length ? COASTER_HAND.joins : COASTER_HAND.home}${aim.asked || laidPriceM(park, hold, on, wholeOf(halfOf(hold, on), aim.add) ?? aim.add) > cashM + 1e-9 ? '' : ` ${COASTER_HAND.click}`}`))
   else out.push(row(null, `${COASTER_HAND.high(Math.round(end.h), kmh(end.v))}${aim.add.length > 1 ? `. ${COASTER_HAND.far(aim.add.length)}` : ''}`))
   if (aim.back) out.push(row(null, COASTER_HAND.instead(aim.back.pieces)))
   // Who answers, the most of it first.
@@ -256,6 +289,7 @@ export function coasterSays(park: FbPark, hold: CoasterHold, aim: CoasterAim, on
   if (hold.of) { if (aim.closes) out.push(row('money', priceM <= cashM + 1e-9 ? COASTER_HAND.change(priceM) : COASTER_HAND.tooDear(priceM, cashM), priceM > cashM + 1e-9)) } else if (aim.closes) out.push(row('money', priceM <= cashM + 1e-9 ? COASTER_HAND.inAll(priceM, does.guests) : COASTER_HAND.short(priceM, cashM)))
   else out.push(row('money', COASTER_HAND.soFar(priceM)))
   if (aim.closes && !hold.of) out.push(row(null, LINE_HAND.runs(coasterUpkeepM(1))))
+  out.push(...through)
   if (does.loses.length) out.push(row('eye', LINE_HAND.loses(namesOf(does.loses)), true))
   return out
 }

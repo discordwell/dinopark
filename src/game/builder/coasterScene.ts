@@ -20,7 +20,9 @@ import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
 import { WAY, endsOfStation, pointAt, restOf, runFor, sameEnd, trainAt, type TrackPoint, type TrackRun } from '../../core/frontback/coaster.ts'
 import { stationCells } from '../../core/frontback/coasterAct.ts'
 import { KIND, cellOf, penById, xOf, yOf, type CoasterHead, type CoasterStation, type FbCoaster, type FbPark, type TrackNode, type Turn } from '../../core/frontback/park.ts'
+import { blindsDown } from '../../core/frontback/tunnel.ts'
 import type { Placed } from './gondolaScene.ts'
+import { glassWays, layFrames, panesOf } from './tunnelScene.ts'
 
 /** A coaster only drawn, or a standing one while a piece of it is out. */
 export interface DrawnTrack {
@@ -91,7 +93,7 @@ function propsOf(park: FbPark, id: number, station: CoasterStation, points: read
   const mine = new Set(stationCells(station)), every = look === 'timber' ? 2.9 / 8 : 1, out: number[] = []
   let next = 0.6
   points.forEach((p, i) => {
-    if (p.s < next || (p.piece < 0 && p.s < 0.6)) return
+    if (p.s < next || (p.piece < 0 && p.s < 0.6) || p.glass) return
     const c = cellOf(Math.floor(p.x), Math.floor(p.y))
     if (c < 0 || mine.has(c) || (park.kind[c] !== KIND.free && park.owner[c] !== id)) return
     out.push(i)
@@ -128,6 +130,13 @@ export interface CoasterScene {
 export function createCoasterScene(): CoasterScene {
   const still = new Group(), moving = new Group(), stock = lookStock('builder')
   const cut = (draw: (m: Cut) => void): AssetInstance => { const m = new Cut(stock); draw(m); return instance(m.finish()) }
+  /** The same with the panes of its tunnels in one more mesh. */
+  const glazed = (asset: AssetInstance, park: FbPark, points: readonly TrackPoint[]): AssetInstance => {
+    const panes = panesOf(park, glassWays(points))
+    if (panes) asset.root.add(panes)
+    return asset
+  }
+  const framesOf = (ink: CoasterInks): { frame: string; trim: string } => ({ frame: ink.posts, trim: ink.rails })
   const drop = (a: AssetInstance | null): void => { if (a) { a.root.removeFromParent(); a.dispose() } }
   interface Shown { readonly key: string; readonly asset: AssetInstance }
   const stood = new Map<number, Shown>()
@@ -218,13 +227,14 @@ export function createCoasterScene(): CoasterScene {
       const wanted = new Set<number>()
       let key = ''
       for (const c of m.coasters) {
-        const run = runFor(c)!, free = propsOf(park, c.id, c.station, run.points, c.look), k = `${c.id}:${JSON.stringify(c.track)}${c.look}${Object.values(c.ink).join()}:${free.length}:${free.reduce((n, i) => (n * 31 + i) % 1000003, 7)}`
+        const run = runFor(c)!, free = propsOf(park, c.id, c.station, run.points, c.look), k = `${c.id}:${JSON.stringify(c.track)}${c.look}${Object.values(c.ink).join()}:${free.length}:${free.reduce((n, i) => (n * 31 + i) % 1000003, 7)}${c.glass ? `:${blindsDown(park, c)}` : ''}`
         wanted.add(c.id)
         key += `${k}|`
         if (stood.get(c.id)?.key === k) continue
         drop(stood.get(c.id)?.asset ?? null)
         const ink = inksOf(c.ink), spots = spotsFor(run)
-        const asset = cut((q) => { stationAt(q, c.station, c.look, ink); coaster.track(q, c.look, spots, ink); chains(q, run, spots); props(q, park, c.id, c.station, run.points, spots, c.look, ink) })
+        const asset = cut((q) => { stationAt(q, c.station, c.look, ink); coaster.track(q, c.look, spots, ink); chains(q, run, spots); props(q, park, c.id, c.station, run.points, spots, c.look, ink); if (c.glass) layFrames(q, park, glassWays(run.points), framesOf(ink), blindsDown(park, c)) })
+        if (c.glass) glazed(asset, park, run.points)
         stood.set(c.id, { key: k, asset })
         still.add(asset.root)
       }
@@ -251,6 +261,7 @@ export function createCoasterScene(): CoasterScene {
           chalk(q, laid!.points, spots, 0, spots.length - 1, d.look, ink, half)
           chains(q, laid!, spots)
           props(q, d.park, d.id, d.station, laid!.points, spots, d.look, ink)
+          layFrames(q, d.park, glassWays(laid!.points), framesOf(ink))
         }), 0.12, d.bad && !d.before.length && !d.add.length))
         put('held', all ? `${id}${JSON.stringify(d.before.length)}${JSON.stringify(d.add)}${d.bad}` : null, () => washed(cut((q) => {
           const spots = spotsFor(all!), from = all!.pieces[d.before.length]!.a, to = all!.pieces.at(-1)!.b
@@ -258,6 +269,7 @@ export function createCoasterScene(): CoasterScene {
           for (const p of all!.pieces.slice(d.before.length)) if (p.chain) coaster.chain(q, spots.slice(p.a, p.b + 1))
           for (const i of propsOf(d.park, d.id, d.station, all!.points, d.look)) if (i > from) coaster.bent(q, d.look, spots[i]!, groundAt(d.park, all!.points[i]!), ink)
           // A pole from the end to the ground, whatever stands there: it says how high, and over which square.
+          layFrames(q, d.park, glassWays(all!.points.slice(from, to + 1)), framesOf(ink))
           const end = all!.points[to]!
           q.beam('#123849', [end.x * M, 0, end.y * M], [end.x * M, end.h - 1, end.y * M], Math.max(0.6, 2.2 * m.mpp))
         }), 0, d.bad))
@@ -271,6 +283,7 @@ export function createCoasterScene(): CoasterScene {
             if (i < d.add.length) continue
             const of = spots.slice(p.a, p.b + 1), wrong = d.paper!.wrong.includes(i)
             coaster.track(q, d.look, of, { ...ink, rails: wrong ? '#ed4034' : '#fff8e0' })
+            layFrames(q, d.park, glassWays(paper.points.slice(p.a, p.b + 1)), wrong ? { frame: '#ed4034', trim: '#ed4034' } : framesOf(ink))
             if (wrong) coaster.band(q, of, '#ed4034', half * 1.4)
           }
         }))
@@ -278,6 +291,7 @@ export function createCoasterScene(): CoasterScene {
           const points = restOf(d.station, d.after), spots = spotsOf(points, false)
           coaster.track(q, d.look, spots, ink)
           props(q, d.park, d.id, d.station, points, spots, d.look, ink)
+          layFrames(q, d.park, glassWays(points), framesOf(ink))
         }), CHALK.share))
         const now = d.add.at(-1)?.cell ?? -1
         put('ends', d.ends.length || d.goal !== null || now >= 0 ? `${d.ends.join()}:${now}:${d.goal}:${d.bad}` : null, () => cut((q) => {

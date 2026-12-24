@@ -11,9 +11,10 @@ import type { RideNote } from '../../core/view/coasterView.ts'
 import { COASTER_CARD, COASTER_TILES } from '../../core/view/coasterWords.ts'
 import { coasterUpkeepM } from '../../core/frontback/rides.ts'
 import { LINE_CARD, LINE_HAND } from '../../core/view/lineWords.ts'
+import type { GlassCard } from '../../core/view/tunnelView.ts'
 import { esc, money } from '../builder/panels.ts'
 import { TOP_M, speedInk } from '../builder/coasterScene.ts'
-import { CROSSED, EYE, PAW, createRideCard, endRow, fareRow, inkRow, num, setRow, tuneRow, type RideCard, type RideCardBase, type RideCardHandlers } from './rideCard.ts'
+import { CROSSED, EYE, PAW, createRideCard, endRow, fareRow, glassRow, inkRow, num, setRow, tuneRow, type RideCard, type RideCardBase, type RideCardHandlers } from './rideCard.ts'
 
 export interface CoasterCardView extends RideCardBase {
   /** The standing one, or null for one that is only drawn. */
@@ -43,6 +44,7 @@ export interface CoasterCardView extends RideCardBase {
   /** The animals that can stand in front, by their pens. */
   readonly heads: readonly { readonly pen: number; readonly name: string }[]
   readonly stirred: string
+  readonly glass: GlassCard | null
   /** It is on paper as it stands. */
   readonly drawn: boolean
   /** The photograph, a picture's address; null until there is one. */
@@ -105,7 +107,7 @@ function write(v: CoasterCardView, sure: boolean): string {
     settings = `<div class="set">${fareRow(r, v.per)}` +
       setRow(COASTER_CARD.trains, `<button data-action="trains" data-by="-1" ${c.trains <= 1 ? 'disabled' : ''}>&minus;</button><b>${c.trains}</b><button data-action="trains" data-by="1" ${c.trains >= v.trainsMost || v.trainM > v.cashM ? 'disabled' : ''}>+</button><em>${c.trains < v.trainsMost ? `${money(v.trainM)}, ${COASTER_RUN.people} seats` : ''}</em>`) +
       `<span>${esc(COASTER_CARD.head)}</span>${heads}</div>` +
-      (v.dressing ? `<div class="set"><span>${esc(COASTER_CARD.look)}</span>${looks}` + inkRow(COASTER_CARD.partTrain, 'train', c.ink.train) + inkRow(COASTER_CARD.partRails, 'rails', c.ink.rails) + inkRow(COASTER_CARD.partPosts, 'posts', c.ink.posts) + tuneRow(c.tune) + '</div>' : '') +
+      (v.dressing ? `<div class="set"><span>${esc(COASTER_CARD.look)}</span>${looks}` + inkRow(COASTER_CARD.partTrain, 'train', c.ink.train) + inkRow(COASTER_CARD.partRails, 'rails', c.ink.rails) + inkRow(COASTER_CARD.partPosts, 'posts', c.ink.posts) + tuneRow(c.tune) + '</div>' : '') + glassRow(v.glass) +
       `<div class="do"><button data-action="dressing" class="${v.dressing ? 'on' : ''}">${esc(COASTER_CARD.dressing)}</button><button data-action="draw" ${v.drawn ? 'disabled' : ''}>${esc(v.drawn ? COASTER_CARD.drawn : COASTER_CARD.draw)}</button></div>` + endRow(v.backM, v.sellM, sure) +
       `<div class="dim">${c.open !== undefined ? esc(COASTER_CARD.best(Math.max(c.best, r.thrill))) + '.' : ''}</div>`
   }

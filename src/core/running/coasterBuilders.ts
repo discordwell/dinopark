@@ -17,18 +17,18 @@ import type { Rng } from '../rng.ts'
 import type { LineBuilder } from './lineBuilders.ts'
 import { gateOf, reachShare, stepsTo, wordShare } from './sights.ts'
 
-interface Laid { readonly station: CoasterStation; readonly track: readonly TrackNode[]; readonly trains: number; readonly priceM: number; readonly guests: number }
+export interface LaidCoaster { readonly station: CoasterStation; readonly track: readonly TrackNode[]; readonly trains: number; readonly priceM: number; readonly guests: number }
 
 /** Stations worth trying: beside a path there is. */
 const spots = (park: FbPark): CoasterStation[] => stationSpots(park).filter((s) => s.wayM <= 0.4).map((s) => ({ corner: s.post.corner, turn: s.post.turn, door: s.post.door, flip: false }))
 
 /** A whole track as it would stand, with as many trains as pay; null where it cannot, or costs more than `mostM`. */
-function weigh(park: FbPark, on: Stood, station: CoasterStation, track: readonly TrackNode[], mostM: number, manyTrains: boolean): Laid | null {
+export function weighCoaster(park: FbPark, on: Stood, station: CoasterStation, track: readonly TrackNode[], mostM: number, manyTrains: boolean): LaidCoaster | null {
   const { fault, run } = trackFault(on.park, station, track, on.id)
   if (fault || !run) return null
   // In the zoo they walk there from the gate, and home again.
   const near = park.buildings.some((b) => b.kind === 'visitorCenter') ? wordShare(reachShare(stepsTo(on.park, gateOf(on.park))[station.door]!)) : 1
-  let best: Laid | null = null
+  let best: LaidCoaster | null = null
   for (let trains = 1; trains <= (manyTrains ? trainsMost(run) : 1); trains++) {
     const priceM = coasterPrice(park, station, track, run, null, undefined, trains).priceM + on.pathM
     if (priceM > mostM) break
@@ -38,7 +38,7 @@ function weigh(park: FbPark, on: Stood, station: CoasterStation, track: readonly
   return best
 }
 /** Guests a day, less what the money would bring elsewhere. */
-const worth = (l: Pick<Laid, 'guests' | 'priceM'>): number => l.guests - 4 * l.priceM
+const worth = (l: Pick<LaidCoaster, 'guests' | 'priceM'>): number => l.guests - 4 * l.priceM
 
 /** The two ends of a side of a pen, on the squares outside its fence, a corner further so that the whole side is run along. */
 function alongside(p: FbPen, side: number): readonly [number, number] {
@@ -50,7 +50,7 @@ function alongside(p: FbPen, side: number): readonly [number, number] {
 export function goodCoaster(park: FbPark, rng: Rng, mostM: number, tries = 90): Action | null {
   const at = spots(park)
   if (!at.length || !park.pens.length) return null
-  const found: Laid[] = []
+  const found: LaidCoaster[] = []
   for (let k = 0; k < tries; k++) {
     const station = { ...at[rng.int(at.length)]!, flip: rng.next() < 0.5 }, on = stood(park, station)
     if ('code' in on) continue
@@ -70,12 +70,12 @@ export function goodCoaster(park: FbPark, rng: Rng, mostM: number, tries = 90): 
       if (rng.next() < 0.4) { const hill = nextPieces(on.park, h, up + 3).filter((n) => !n.closes); if (hill.length) go([hill[rng.int(hill.length)]!.to]) }
     }
     if (h.before.length < 3) continue
-    const home = wayHome(on.park, h), laid = home && weigh(park, on, station, [...h.before, ...home], mostM, true)
+    const home = wayHome(on.park, h), laid = home && weighCoaster(park, on, station, [...h.before, ...home], mostM, true)
     if (laid) found.push(laid)
   }
   found.sort((a, b) => worth(b) - worth(a))
   // After the ride: each piece's end a step higher or lower, as long as the ride is better for it.
-  let best: Laid | null = null
+  let best: LaidCoaster | null = null
   for (let l of found.slice(0, 3)) {
     const on = stood(park, l.station) as Stood
     for (let round = 0; round < 2; round++) {
@@ -83,14 +83,14 @@ export function goodCoaster(park: FbPark, rng: Rng, mostM: number, tries = 90): 
       for (let i = 0; i < l.track.length - 1; i++) for (const by of [-1, 1]) {
         const up = l.track[i]!.up + by
         if (up < COASTER.up.least || up > COASTER.up.most) continue
-        const next = weigh(park, on, l.station, l.track.map((n, j) => (j === i ? { ...n, up } : n)), mostM, true)
+        const next = weighCoaster(park, on, l.station, l.track.map((n, j) => (j === i ? { ...n, up } : n)), mostM, true)
         if (next && worth(next) > worth(l) + 1) { l = next; moved = true }
       }
       if (!moved) break
     }
     if (!best || worth(l) > worth(best)) best = l
   }
-  return best && lay(best)
+  return best && layLaid(best)
 }
 
 /** A few pieces anywhere, and home. */
@@ -106,11 +106,11 @@ export function carelessCoaster(park: FbPark, rng: Rng, mostM: number): Action |
       h = { ...h, before: [...h.before, next[rng.int(next.length)]!.to] }
     }
     if (h.before.length < 3) continue
-    const home = wayHome(on.park, h), laid = home && weigh(park, on, station, [...h.before, ...home], mostM, false)
-    if (laid) return lay(laid)
+    const home = wayHome(on.park, h), laid = home && weighCoaster(park, on, station, [...h.before, ...home], mostM, false)
+    if (laid) return layLaid(laid)
   }
   return null
 }
 
-const lay = (l: Laid): Action => ({ type: 'coaster', do: 'lay', id: null, station: l.station, track: l.track, set: { open: true, trains: l.trains } })
+export const layLaid = (l: LaidCoaster): Action => ({ type: 'coaster', do: 'lay', id: null, station: l.station, track: l.track, set: { open: true, trains: l.trains } })
 export const COASTER_BUILDER: Readonly<Record<LineBuilder, (park: FbPark, rng: Rng, mostM: number) => Action | null>> = { good: goodCoaster, careless: carelessCoaster }

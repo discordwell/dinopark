@@ -7,6 +7,7 @@ import { COASTER, COASTER_CROWDS, type AnswerKind } from '../data/coaster.ts'
 import type { Refusal } from '../frontback/actions.ts'
 import type { Silent } from '../frontback/answers.ts'
 import { of } from './lineWords.ts'
+import { GLASS_DOES, GLASS_NOT, GLASS_RODE, GLASS_WILL } from './tunnelWords.ts'
 
 const sum = (m: number): string => `$${m.toFixed(1)}M`
 const more = (n: number): string => `${n < 0 ? '−' : '+'}${Math.abs(n).toFixed(1)}`
@@ -93,6 +94,7 @@ export const WILL_SAY: Readonly<Record<AnswerKind, (name: string, worth: number)
   runs: (n, w) => `${n} will run along with this: Thrill ${more(w)}`,
   flies: (n, w) => `${n} will fly beside this: Thrill ${more(w)}`,
   looks: (n, w) => `${n} will look up: Thrill ${more(w)}`,
+  ...GLASS_WILL,
 }
 /** One that is close by and will do nothing, and what would change that. */
 export const WILL_NOT: Readonly<Record<Silent, (name: string) => string>> = {
@@ -101,6 +103,7 @@ export const WILL_NOT: Readonly<Record<Silent, (name: string) => string>> = {
   far: (n) => `${n} stands too far in. A rack or a pool by this fence would bring it.`,
   high: (n) => `Too high for ${n}. Lower, it would come.`,
   low: (n) => `Too low for ${n}. Higher, it would look in.`,
+  ...GLASS_NOT,
 }
 /** The same once it is there, for the marks and the sentence. */
 export const DOES_SAY: Readonly<Record<AnswerKind, (name: string, squares: number) => string>> = {
@@ -112,6 +115,7 @@ export const DOES_SAY: Readonly<Record<AnswerKind, (name: string, squares: numbe
   runs: (n) => `${n} running along with it`,
   flies: (n) => `${n} flying beside it`,
   looks: (n) => `${n} looking up`,
+  ...GLASS_DOES,
 }
 
 export const COASTER_REFUSED: Readonly<Partial<Record<Refusal['code'], string>>> = {
@@ -127,6 +131,7 @@ export const COASTER_REFUSED: Readonly<Partial<Record<Refusal['code'], string>>>
   post: `No ground for a post: it wants one every ${COASTER.post} squares.`,
   'half-track': 'No way home from here. Right click takes a piece back.',
   'under-track': 'A train would hit that.',
+  glass: 'No glass goes through there.',
 }
 
 /** The test ride's one sentence. */
@@ -192,7 +197,7 @@ export const COASTER_RIDER = {
   by: [(n) => `${n} is RIGHT THERE!`, (n) => `Faster! Faster! ${n} is catching up!`, (n) => `${n}! LOOK! ${n}!`] as readonly ((name: string) => string)[],
   rode: {
     races: (n) => `${n} raced us! ${n} RACED us!`, roars: (n) => `I screamed, and ${n} screamed back.`, charges: (n) => `${n} nearly had us!`, swings: (n) => `Did you duck? I ducked. ${of(n)} tail!`,
-    peers: (n) => `${n} looked me right in the eye.`, runs: (n) => `${n} came the whole way with us!`, flies: (n) => `${n} flew right beside us!`, looks: (n) => `Again! I want ${n} on my side.`,
+    peers: (n) => `${n} looked me right in the eye.`, runs: (n) => `${n} came the whole way with us!`, flies: (n) => `${n} flew right beside us!`, looks: (n) => `Again! I want ${n} on my side.`, ...GLASS_RODE,
   } as Readonly<Record<AnswerKind, (name: string) => string>>,
   plain: ['My legs are still shaking.', 'Again! Again!', 'I kept my eyes shut.'] as readonly string[],
 } as const

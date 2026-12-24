@@ -154,6 +154,9 @@ export type SoundName =
   | 'line.tower' | 'line.sight' | 'line.spoil' | 'line.open' | 'line.tune'
   // R324: a piece of a coaster's track laid (count: how many lie), its chain taking a train up, a train going by (count: how fast, 1 to 5), its people as it falls.
   | 'coaster.piece' | 'coaster.chain' | 'coaster.rush' | 'coaster.scream'
+  // R351: an animal at the glass of a ride that goes through its home (count: how heavy, 1 to 3), claws along the roof of it, what a dilophosaurus does to it;
+  // and at night a pane of it struck (count: how broken it is after, 0 to 2), giving, and gone.
+  | 'glass.thud' | 'glass.claws' | 'glass.spit' | 'pane.struck' | 'pane.gives' | 'pane.gone'
   // R294, what he built, at night (src/game/sound/ownVoices.ts): his gondola's horn, its motor starting, stopping, dying between towers; the cabin's hum as it goes and
   // stands, the motor's own; it comes to rest at a deck, goes over a tower, creaks where it hangs; hands on a ladder's rungs; a fountain that still runs.
   // R340: a jeep on the road.

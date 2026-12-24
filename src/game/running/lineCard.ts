@@ -9,8 +9,10 @@ import { lineUpkeepM } from '../../core/frontback/rides.ts'
 import type { FbLine } from '../../core/frontback/park.ts'
 import type { Mark } from '../../core/frontback/rideSight.ts'
 import { CABIN_NAME, LINE_CARD, LINE_HAND } from '../../core/view/lineWords.ts'
+import type { GlassCard } from '../../core/view/tunnelView.ts'
+import { TUNNEL_CARD } from '../../core/view/tunnelWords.ts'
 import { esc, money } from '../builder/panels.ts'
-import { CROSSED, EYE, createRideCard, endRow, fareRow, inkRow, num, setRow, tuneRow, type RideCard, type RideCardBase, type RideCardHandlers } from './rideCard.ts'
+import { CROSSED, EYE, createRideCard, endRow, fareRow, glassRow, inkRow, num, setRow, tuneRow, type RideCard, type RideCardBase, type RideCardHandlers } from './rideCard.ts'
 
 export interface LineCardView extends RideCardBase {
   /** The standing line, or null for one that is only drawn. */
@@ -45,7 +47,9 @@ export interface LineCardView extends RideCardBase {
   readonly theme: { readonly tag: string; readonly label: string; readonly on: boolean } | null
   readonly cashM: number
   /** The post last picked: its number among the towers and its height. */
-  readonly tower: { readonly n: number; readonly high: boolean; readonly raiseM: number } | null
+  /** `high` null: a mouth of its tunnel, which has no height and goes with the other. */
+  readonly tower: { readonly n: number; readonly high: boolean | null; readonly raiseM: number } | null
+  readonly glass: GlassCard | null
   /** How a line is changed is still to be said. */
   readonly hint: boolean
   /** The post last picked is a station the line can be gone on from. */
@@ -82,7 +86,7 @@ export function write(v: LineCardView, sure: boolean): string {
   const { line, reading: r, riding } = v
   const seen = riding ? r.marks.filter((m) => m.at <= v.at!).reduce((n, m) => n + m.worth, 0) : r.view
   const nums = `<div class="nums">${num(LINE_CARD.view, Math.max(0, Math.min(10, seen)), v.told ? v.before?.view ?? null : null, 1)}${num(LINE_CARD.thrill, r.thrill, v.told ? v.before?.thrill ?? null : null, 1, v.made)}${num(LINE_CARD.riders, r.riders, v.told ? v.before?.riders ?? null : null, 0)}</div>`
-  const tower = v.tower ? `<div class="do"><button data-action="height" data-high="0" class="${v.tower.high ? '' : 'on'}">${esc(LINE_CARD.low)}</button><button data-action="height" data-high="1" class="${v.tower.high ? 'on' : ''}">${esc(LINE_CARD.high)}${v.tower.high ? '' : ` ${money(v.tower.raiseM)}`}</button><button data-action="down">${esc(LINE_CARD.down)}</button></div>` : ''
+  const tower = v.tower?.high === null ? `<div class="do"><button data-action="down">${esc(TUNNEL_CARD.out)}</button></div>` : v.tower ? `<div class="do"><button data-action="height" data-high="0" class="${v.tower.high ? '' : 'on'}">${esc(LINE_CARD.low)}</button><button data-action="height" data-high="1" class="${v.tower.high ? 'on' : ''}">${esc(LINE_CARD.high)}${v.tower.high ? '' : ` ${money(v.tower.raiseM)}`}</button><button data-action="down">${esc(LINE_CARD.down)}</button></div>` : ''
   const onward = v.onward ? `<div class="do"><button data-action="onward">${esc(LINE_CARD.onward)}</button></div>` : ''
   const said = v.told ? `<p class="said">${esc(v.sentence)}</p><div class="dim">${esc(v.crowd)} ${line?.open ? `${v.gain === null ? '' : `${esc(LINE_CARD.would(v.gain))}. `}${esc(LINE_CARD.brings(Math.round(r.guests / v.per)))}.${v.rode ? ` ${esc(v.rode)}.` : ''}` : v.build && v.build.guests > 0 ? esc(LINE_CARD.would(v.build.guests)) + '.' : ''} ${line || v.build ? esc(LINE_HAND.runs(lineUpkeepM(line ? line.cabins : cabinsFirst(r.long)))) + '.' : ''}</div>` : ''
   const does = v.build
@@ -98,6 +102,6 @@ export function write(v: LineCardView, sure: boolean): string {
       (v.theme ? `<div class="do"><button data-action="theme" class="${v.theme.on ? 'on' : 'wanted'}">${esc(v.theme.label)}</button></div>` : '') + endRow(v.backM, v.sellM, sure) +
       `<div class="dim">${line.open ? esc(LINE_CARD.best(Math.max(line.best, r.view))) + '.' : ''} ${v.carries ? esc(v.carries) + '.' : ''}</div>`
   }
-  return stripSvg(r, v.says, v.at) + nums + said + does + tower + onward + drag + settings
+  return stripSvg(r, v.says, v.at) + nums + said + does + tower + onward + drag + (v.told ? glassRow(v.glass) : '') + settings
 }
 export const createLineCard = (overlay: HTMLElement, on: RideCardHandlers): RideCard<LineCardView> => createRideCard(overlay, on, write)

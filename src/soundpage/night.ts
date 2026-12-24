@@ -229,6 +229,10 @@ const cueRows: readonly Row[] = [
   { id: 'train.fills', sound: 'train.fills', cue: ahead('train.fills', 1, 6), seconds: 1, tells: 'Its brake has no air yet', event: 'every 0.5 s within 26 m of the station until it has', reach: 'the station', deserves: 4 },
   { id: 'train.ready', sound: 'train.ready', cue: ahead('train.ready', 0.8, 3), seconds: 2, tells: 'It can be let off again', event: 'coaster ready', reach: 'the station', deserves: 3 },
   { id: 'train.creaks', sound: 'train.creaks', cue: ahead('train.creaks', 0.8, 8), seconds: 2, tells: 'Tall timber stands over you', event: 'now and then within 22 m of a foot of it', reach: 'near it', deserves: 5 },
+  // R351, his glass tunnel at night: a pane of it, blow by blow.
+  { id: 'pane.struck', sound: 'pane.struck', cue: { ...ahead('pane.struck', 1, 2), count: 1 }, seconds: 2, tells: 'It is at the glass, and the glass has a star in it', event: 'pane struck', reach: 'near, and to what else is in the pen', deserves: 2 },
+  { id: 'pane.gives', sound: 'pane.gives', cue: ahead('pane.gives', 1, 2), seconds: 3, tells: 'It will not hold another', event: 'pane gives: its second blow, and every 2.2 s after', reach: 'near', deserves: 1 },
+  { id: 'pane.gone', sound: 'pane.gone', cue: ahead('pane.gone', 1, 2), seconds: 3, tells: 'It can come in now', event: 'pane gone', reach: 'far, to an animal', deserves: 1 },
   { id: 'train.wind', sound: 'train.wind', cue: ahead('train.wind', 1, 2), seconds: 3, tells: 'How high you are', event: 'every 1.3 s up on the climb', reach: 'you', deserves: 4 },
   { id: 'lever.clunk', sound: 'lever.clunk', cue: ahead('lever.clunk', 1, LEVER_METRES), tells: 'Thrown', event: 'leverThrown', reach: 'at your hand', deserves: 3 },
   { id: 'alarm.dies', sound: 'alarm.dies', cue: ahead('alarm.dies', 1, 4), seconds: 4, tells: 'The alarm is off', event: 'leverThrown (after the clunk)', reach: 'the room', deserves: 3 },

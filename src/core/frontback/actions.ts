@@ -16,6 +16,7 @@ import { lineById } from './line.ts'
 import { lineAct, lineCells, linesClear, sellLine, type LineAction } from './lineAct.ts'
 import { coasterById } from './coasterRead.ts'
 import { coasterAct, coastersClear, sellCoaster, type CoasterAction } from './coasterAct.ts'
+import { glassLeft, tunnelsOf } from './tunnel.ts'
 import { attackOn, nextPart, nightAhead, pickUpCuts, projectOf, stakeFault, waitOf } from './iceAge.ts'
 import { STAR_ROUND, brokenThing, mendPriceM, mendTurns, readPark } from './rules.ts'
 import { fieldOf, layRoute, prune, routeTo, type Field, type Mode } from './ways.ts'
@@ -125,6 +126,8 @@ export type Refusal =
   | { readonly code: 'steep'; readonly cell: number }
   | { readonly code: 'half-track' }
   | { readonly code: 'under-track'; readonly cell: number }
+  /** R351, a glass tunnel: nobody lives where it would go through; two do; too long inside; another is there already; its mouth or its way out has no free ground, or the ride cannot come down to it from where it is; it strikes what is no home; one mouth without the other; and a pen that is to go while a ride goes through it. */
+  | { readonly code: 'glass'; readonly cell: number; readonly why: 'none' | 'two' | 'long' | 'taken' | 'mouth' | 'reach' | 'strikes' | 'half' | 'home' }
   /** R299: a piece of scenery where people or keepers walk or look over; one that stands only over a walk, over the works or in a pen. */
   | Extract<Unfit, { readonly code: 'way' | 'wants' }>
 
@@ -134,7 +137,7 @@ const REFUSAL_CODE_SET: Readonly<Record<Refusal['code'], true>> = {
   'front-blocked': true, 'back-blocked': true, 'door-blocked': true, 'no-path': true, 'no-lane': true, cash: true,
   fixed: true, unknown: true, 'not-a-station': true, same: true, name: true, over: true, out: true, 'not-broken': true, lacks: true, 'walls-in': true, 'no-view': true, way: true, wants: true,
   span: true, house: true, tall: true, 'half-line': true, 'under-line': true,
-  low: true, post: true, steep: true, 'half-track': true, 'under-track': true,
+  low: true, post: true, steep: true, 'half-track': true, 'under-track': true, glass: true,
 }
 export const REFUSAL_CODES = Object.keys(REFUSAL_CODE_SET) as Refusal['code'][]
 
@@ -299,9 +302,9 @@ const ATTENDED: Partial<Readonly<Record<Action['type'], AttentionAct>>> = { rena
  */
 export function act(park: FbPark, action: Action): Outcome {
   const out = rule(park, action)
-  if (out.ok && park.coasters?.length && out.park.kind !== park.kind) {
-    // Whatever was built: no train may strike it.
-    const struck = coastersClear(out.park)
+  if (out.ok && out.park.kind !== park.kind) {
+    // Whatever was built: nobody's home goes from round a ride's glass, no train may strike it, and no cabin the glass.
+    const struck = glassLeft(park, out.park) ?? (park.coasters?.length ? coastersClear(out.park) : null) ?? (out.park.lines?.length && tunnelsOf(out.park).length ? linesClear(out.park) : null)
     if (struck) return refuse(struck)
   }
   const did = ATTENDED[action.type]

@@ -36,6 +36,9 @@ const CSS = `
 .run-tip{position:absolute;left:0;top:0;z-index:7;max-width:250px;background:#123849;color:#fff8e0;border-radius:9px;padding:6px 10px;font:600 13px/1.3 system-ui,sans-serif;box-shadow:2px 3px 0 #03263355;pointer-events:none}
 .run-tip[hidden]{display:none}
 /* A guest's camera: small, white and over their heads. Large and edged with gold it was taken for something in the grass to be clicked (zoo-2, five times). */
+.run-spat{position:absolute;left:0;top:0;width:0;height:0}
+.run-spat svg{position:absolute;left:-13px;top:-13px;width:26px;height:32px;overflow:visible;transform-origin:50% 30%;animation:run-spat 1.8s ease-in both}
+@keyframes run-spat{0%{transform:scale(.3);opacity:0}8%{transform:scale(1.25);opacity:1}14%{transform:none}60%{opacity:1}100%{transform:translateY(9px) scaleY(1.25);opacity:0}}
 .run-spark{position:absolute;left:0;top:0;width:0;height:0}
 .run-spark svg{position:absolute;left:-60px;top:-60px;width:120px;height:120px;overflow:visible;filter:drop-shadow(0 0 7px #ffd23f)}
 .run-spark path{animation:run-spark-arc .9s steps(1) both}
@@ -125,6 +128,8 @@ export interface Overheads {
   tip(text: string | null, x: number, y: number): void
   /** Somebody takes a picture (world metres). */
   flash(x: number, z: number): void
+  /** What a dilophosaurus does to a window (R351): it lands, and runs down. */
+  spat(x: number, z: number, y: number): void
   /** A fence throws one back: sparks on the wire. */
   spark(x: number, z: number): void
   /** A rocket goes up from the ground and opens over it. */
@@ -232,6 +237,15 @@ export function createOverheads(overlay: HTMLElement, toScreen: (x: number, z: n
       // Beside the money and the clock, never under or over them: what is said of the dial is read with the dial (candidate 104: half of it lay behind the panel).
       for (const b of boxesOf(RIGHT)) if (left + w > b.x0 && left < b.x1 && top < b.y1 && top + h > b.y0) left = b.x0 - w - 8
       tipEl.style.transform = `translate(${px(Math.max(8, left))}, ${px(top)})`
+    },
+    spat(x, z, y) {
+      const p = toScreen(x, z, y)
+      if (!p) return
+      const e = Object.assign(document.createElement('div'), { className: 'run-spat' })
+      e.innerHTML = '<svg viewBox="-30 -30 60 74" aria-hidden="true"><path d="M-15 -9Q-13 -20 -2 -16Q7 -25 13 -12Q23 -9 16 1Q19 11 8 9V24Q7 30 4 24V10Q-2 13 -5 9V16Q-7 21 -9 16V8Q-21 6 -15 -9Z" fill="#a7cf39" stroke="#123849" stroke-width="2.400" stroke-linejoin="round"/><path d="M-7 -8Q-3 -12 3 -9" fill="none" stroke="#fff5d5" stroke-width="3" stroke-linecap="round"/></svg>'
+      e.style.transform = `translate(${px(p.x)}, ${px(p.y)})`
+      el.append(e)
+      flashes.push({ el: e, left: 1.8 })
     },
     spark(x, z) {
       const p = toScreen(x, z, 3)

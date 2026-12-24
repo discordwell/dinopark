@@ -7,6 +7,7 @@
  * written in the design; everything else is a guess until tools/play/coasters.ts or a player has tried it.
  */
 import type { SpeciesId } from '../../contract/park.ts'
+import { AT_GLASS } from './tunnel.ts'
 
 export const COASTER_LOOKS = ['timber', 'steel'] as const
 export type CoasterLook = (typeof COASTER_LOOKS)[number]
@@ -96,7 +97,7 @@ export const COASTER_THRILL = {
 } as const
 
 /** What each kind does as the train goes by. [11] */
-export const ANSWERS = ['races', 'roars', 'charges', 'swings', 'peers', 'runs', 'flies', 'looks'] as const
+export const ANSWERS = ['races', 'roars', 'charges', 'swings', 'peers', 'runs', 'flies', 'looks', ...AT_GLASS] as const
 export type AnswerKind = (typeof ANSWERS)[number]
 
 export interface AnswerSpec {

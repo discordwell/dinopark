@@ -9,6 +9,8 @@ import { lineInk } from '../../assets/looks/brochure/gondola/index.ts'
 import { LINE_INKS, LINE_NAME_MAX, LINE_TUNES, type LineInk, type LineTune } from '../../core/data/gondola.ts'
 import type { RideReading } from '../../core/frontback/rideSight.ts'
 import { LINE_CARD, TUNE_NAME, fareSum } from '../../core/view/lineWords.ts'
+import type { GlassCard } from '../../core/view/tunnelView.ts'
+import { TUNNEL_CARD } from '../../core/view/tunnelWords.ts'
 import { createPanel, esc, marksWhole, money } from '../builder/panels.ts'
 
 const CSS = `
@@ -106,6 +108,10 @@ export function fareRow(r: RideReading, per: number): string {
   const [tells, bad] = r.fareM <= 0 ? [LINE_CARD.free, false] : f <= 0.55 ? [LINE_CARD.good, false] : f <= 1.1 ? [LINE_CARD.fair, false] : f < 1.95 ? [LINE_CARD.dear, true] : [LINE_CARD.refused, true]
   return setRow(LINE_CARD.fare, `<button data-action="fare" data-by="-1" ${r.fareM <= 0 ? 'disabled' : ''}>&minus;</button><b>${fareSum(r.fareM * per)}</b><button data-action="fare" data-by="1">+</button><em class="${bad ? 'bad' : ''}">${esc(tells)}</em>`)
 }
+/** Of a ride with glass (R351): how those behind it bear it, its blinds, and whether it holds, once asked. */
+export const glassRow = (g: GlassCard | null): string => (g
+  ? `${g.says ? `<div class="dim">${esc(g.says)}</div>` : ''}<div class="do"><button data-action="blinds" data-down="${g.down ? 0 : 1}" class="${g.down ? 'on' : ''}">${esc(g.down ? TUNNEL_CARD.up : TUNNEL_CARD.down)}</button><button data-action="holds" class="${g.asked ? 'on' : ''}">${esc(TUNNEL_CARD.ask)}</button></div>${g.asked ? `<div class="dim">${esc(TUNNEL_CARD.holds)}</div>` : ''}`
+  : '')
 /** Take it back, and sell it: asked twice. */
 export const endRow = (backM: number | null, sellM: number | null, sure: boolean): string =>
   `<div class="do">${backM !== null ? `<button data-action="back">${esc(LINE_CARD.back)} ${backM < 0 ? '−' : '+'}${money(Math.abs(backM))}</button>` : ''}${sellM === null ? '' : `<button data-action="sell" class="${sure ? 'sure' : ''}">${esc(sure ? LINE_CARD.sure : LINE_CARD.sell)} +${money(sellM)}</button>`}</div>`
