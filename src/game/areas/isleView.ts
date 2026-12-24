@@ -13,7 +13,7 @@ import { fenceM } from '../../core/areas/empty.ts'
 import { nextOut, roadTo, talkOf, threatOn } from '../../core/areas/escapes.ts'
 import { readIsle, type AreaReading, type IsleReading } from '../../core/areas/reading.ts'
 import { comingTo, walkOf, type IsleRun } from '../../core/areas/run.ts'
-import { areaOf, type Area, type Isle } from '../../core/areas/state.ts'
+import { areaOf, letterNow, type Area, type Isle } from '../../core/areas/state.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import { gateSigns, mendOrder } from '../../core/frontback/view.ts'
 import { penById, penEnds, xOf, yOf } from '../../core/frontback/park.ts'
@@ -31,14 +31,14 @@ export const senderOf = (id: (typeof LETTERS)[number]['id']): Sender => ({ paper
 
 export interface IsleAsk { readonly party: 'founders'; readonly ask: number; readonly byDay: number }
 export function askOf(isle: Isle): { readonly strip: Strip; readonly ask: IsleAsk | null } {
-  const l = LETTERS[isle.letter.open]
-  if (!l) return { strip: { paper: 'founders', mark: sealOf('council'), from: STRIP.done, says: STRIP.doneSays, counts: STRIP.counts, byDay: null }, ask: null }
+  const l = letterNow(isle)
+  if (!l) return { strip: { paper: 'founders', mark: sealOf('council'), from: STRIP.done, says: LETTERS[isle.letter.open] ? STRIP.waitsSays : STRIP.doneSays, counts: STRIP.counts, byDay: null }, ask: null }
   return { strip: { ...senderOf(l.id), counts: STRIP.counts, byDay: isle.letter.by }, ask: { party: 'founders', ask: l.ask, byDay: isle.letter.by } }
 }
 
 /** The nights gone by as bars of who slept here, today's so far with what the next planes would make it, and the letter's date. */
 export function calendarOf(r: IsleRun, behind = 3, ahead = 3): CalendarDay[] {
-  const { isle } = r, today = isle.day + 1, days = behind + ahead + 1, due = LETTERS[isle.letter.open] ? isle.letter.by : null
+  const { isle } = r, today = isle.day + 1, days = behind + ahead + 1, due = letterNow(isle) ? isle.letter.by : null
   const from = Math.max(1, due !== null && due > today + ahead ? Math.min(today - 1, due - days + 1) : today - behind)
   return Array.from({ length: days }, (_, i): CalendarDay => {
     const day = from + i, met = isle.letter.decided.find((d) => d.day === day)

@@ -8,7 +8,7 @@
 import type { LineCrate } from '../frontback/lineAct.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import type { CaseKind } from '../control/state.ts'
-import { AREAS, DEARER, HEARTS, WILDS, areaSpec, type AreaId, type HeartId, type LetterId, type SpotId, type WishId } from '../data/areas.ts'
+import { AREAS, DEARER, HEARTS, LETTERS, WILDS, areaSpec, type AreaId, type HeartId, type LetterId, type SpotId, type WishId } from '../data/areas.ts'
 import type { Asked, Whom } from '../data/breeding.ts'
 import type { FenceKind } from '../data/frontBack.ts'
 import type { Copy, Genes, Trait } from '../data/genes.ts'
@@ -223,7 +223,7 @@ export interface Isle {
   /** His coasters on paper (R325): those that stood in the zoo, and every drawing he has kept, to be set down in any area. */
   readonly drawings?: readonly Drawing[]
   /** The letter open: its place in LETTERS, the day by whose night it is due, and what became of those before it. */
-  readonly letter: { readonly open: number; readonly by: number; readonly late: boolean; readonly decided: readonly LetterOutcome[] }
+  readonly letter: { readonly open: number; readonly by: number; readonly late: boolean; readonly decided: readonly LetterOutcome[]; /** The day it is opened on: the morning after the last was decided (pace.ts letterNow). */ readonly from?: number }
   /** How many of each heart's wishes are done, in order (WISHES). */
   readonly wishes: Readonly<Partial<Record<HeartId, number>>>
   /** The order a heart asks in where it is another than WISHES': what could not be had when its turn came waits (day.ts askable). */
@@ -302,3 +302,5 @@ export function nextArea(isle: Isle): { readonly id: AreaId; readonly priceM: nu
 
 export const areaOf = (isle: Pick<Isle, 'areas'>, id: AreaId): Area | undefined => isle.areas.find((a) => a.id === id)
 export const withArea = (isle: Isle, area: Area): Isle => ({ ...isle, areas: isle.areas.map((a) => (a.id === area.id ? area : a)) })
+/** The letter that is open, or null: they have all been met, or the next comes with the morning after the last was decided. */
+export const letterNow = (isle: Pick<Isle, 'letter' | 'day'>): (typeof LETTERS)[number] | null => ((isle.letter.from ?? 0) > isle.day ? null : LETTERS[isle.letter.open] ?? null)

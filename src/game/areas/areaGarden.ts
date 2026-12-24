@@ -15,7 +15,7 @@ import type { HeartId } from '../../core/data/areas.ts'
 import type { Action } from '../../core/frontback/actions.ts'
 import { reading } from '../../core/frontback/hand.ts'
 import { penEnds, type FbPark } from '../../core/frontback/park.ts'
-import { screenWanted } from '../../core/frontback/screen.ts'
+import { hidesWanted } from '../../core/areas/pace.ts'
 import type { Run } from '../../core/running/state.ts'
 import { viewCrosses } from '../../assets/looks/brochure/index.ts'
 import { esc } from '../builder/panels.ts'
@@ -57,7 +57,7 @@ export interface AreaGarden {
   readonly hand: GardenHand
   shelf(): Shelf
   /** The pen a hedge would help, while nothing of the player's hides anything in this area. */
-  wanted(): ReturnType<typeof screenWanted>
+  wanted(): ReturnType<typeof hidesWanted>
   /** `point`: under the pointer, in the site's metres; `mpp`: metres a pixel. Null with nothing in hand. */
   frame(point: { readonly x: number; readonly z: number } | null, mpp: number): AreaPlanting | null
   /** Takes into the hand what would hide those who would lay here, and the young, from what hunts; the middle of the first row of it, in the site's metres. */
@@ -84,14 +84,7 @@ export function createAreaGarden(overlay: HTMLElement, host: AreaGardenHost): Ar
   }
   const hand = createGardenHand(overlay, { park, run: () => host.run()!, act: host.act, play: host.play, screenOf: host.screenOf, others: host.others, pageOf: host.pageOf, look: host.look, covered: host.covered })
 
-  let wantedFor: { readonly site: FbPark; readonly by: ReturnType<typeof screenWanted> } | null = null
-  const wanted = (): ReturnType<typeof screenWanted> => {
-    const { site } = areaOf(host.isle(), host.active())!
-    if (wantedFor?.site !== site) {
-      wantedFor = { site, by: site.decor?.some((p) => HIDES.includes(p.kind)) ? null : screenWanted(site) }
-    }
-    return wantedFor.by
-  }
+  const wanted = (): ReturnType<typeof hidesWanted> => hidesWanted(areaOf(host.isle(), host.active())!.site)
 
   let crossed: { readonly key: string; readonly root: Object3D | null; dispose(): void } = { key: '', root: null, dispose() {} }
   const crosses = (after: FbPark, pens: readonly number[], mpp: number): Object3D | null => {
