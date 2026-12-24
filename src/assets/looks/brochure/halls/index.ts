@@ -4,7 +4,7 @@ import type { Drawn, HallHand } from './seam.ts'
 import { handA } from './a.ts'
 import { handB } from './b.ts'
 
-const WORN: 'a' | 'b' = 'b'
+const WORN: 'a' | 'b' = 'a'
 
 export const hallHand = (): HallHand => (((globalThis as { __hallHand?: string }).__hallHand ?? WORN) === 'a' ? handA : handB)
 /** The hall of a variant (its place in HALL_IDS); the first for one that has no art of its own. */
