@@ -85,6 +85,7 @@ import { pensOfPacks } from '../breach/animals/alongside.ts'
 import { jeepEntities, jeepEye, jeepLamps, jeepMoments, ridesIn } from './jeepView.ts'
 import { houseLamps, houseMoments, houseMovers, houseOutlines, houses, roofsOf, staysByHouses, underRoof } from './builtView.ts'
 import { inArea } from '../../level/built.ts'
+import { shyPace } from '../breach/animals/gunshy.ts'
 import { paceOf, roundOf } from '../breach/animals/prowlRounds.ts'
 
 /** Presentation numbers: how things look, never what the rules decide. */
@@ -930,9 +931,9 @@ function prowlHeard(level: BreachLevel, b: BreachState, seconds: number): Openin
     } else if (a.prowl?.does === 'walks') {
       if (metres <= S.walks) beat(PROWL_LOOK.stepMetres.walks / paceOf(roundOf(level, mind.pack)!), 'step', 'animal.step', V.step.walks)
     } else if (a.prowl?.does === 'goes') {
-      if (metres <= S.goes) beat(PROWL_LOOK.stepMetres.goes / (mind.knows === 'curious' ? PROWLERS.curious.pace : PROWLERS.search.pace), 'step', 'animal.step', V.step.goes)
+      if (metres <= S.goes) beat(PROWL_LOOK.stepMetres.goes / (mind.knows === 'curious' ? PROWLERS.curious.pace : mind.knows === 'shy' ? shyPace(mind, a, b.tick) : PROWLERS.search.pace), 'step', 'animal.step', V.step.goes)
     } else if (a.prowl?.does === 'runs') {
-      if (metres <= S.goes + 8) beat(PROWL_LOOK.stepMetres.runs / speedOf(a.kind), 'step', 'animal.step', V.step.runs)
+      if (metres <= S.goes + 8) beat(PROWL_LOOK.stepMetres.runs / (mind.knows === 'shy' ? shyPace(mind, a, b.tick) : speedOf(a.kind)), 'step', 'animal.step', V.step.runs)
     }
   }
   return out

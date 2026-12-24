@@ -806,7 +806,7 @@ const coiled = (t: Tick, a: Actor, prowling: boolean): Actor => (prowling && t.l
 /** The one left of a pair just shot apart: a beat of staring, and then it is no target, whatever it is about (PROWLERS.hunt.wild). */
 function wild(t: Tick, was: Actor, a: Actor): Actor {
   const W = PROWLERS.hunt.wild
-  if (a.mateFell === undefined || t.level.heights === undefined || t.packSafe || (a.mode !== 'prowl' && a.mode !== 'alert' && a.mode !== 'stalk' && a.mode !== 'crouch')) return a
+  if (a.mateFell === undefined || t.level.heights === undefined || t.packSafe || (a.pack !== null && t.prowl?.byPack.get(a.pack)?.knows === 'shy') || (a.mode !== 'prowl' && a.mode !== 'alert' && a.mode !== 'stalk' && a.mode !== 'crouch')) return a
   const since = ((t.input.tick as number) - (a.mateFell as number)) / TICK_HZ
   if (since < W.staresSeconds || since > W.wildSeconds || distance(was.at, a.at) >= W.wildPace * TICK_SECONDS * 0.4 || distance(a.at, t.player.at) > FODDER.circleMetres * 2) return a
   return { ...sidling(t, { ...a, at: was.at }, was.at, W.wildPace), facing: yawTo(was.at, t.player.at) }

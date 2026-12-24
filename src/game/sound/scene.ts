@@ -298,7 +298,7 @@ function asPlaced(game: GameState, view: ScreenView | null): SoundScene {
   }
   const animals: HeardAnimal[] = b.actors.filter((a) => a.mode !== 'dead').map((a) => {
     const knows = a.pack === null ? undefined : b.prowl?.find((m) => m.pack === a.pack)?.knows
-    const prowls = knows === undefined || knows === 'coming' || a.prowl?.does === 'sleeps' ? undefined : knows === 'curious' || knows === 'searching' || knows === 'guarding' || knows === 'following' ? ('about' as const) : ('round' as const)
+    const prowls = knows === undefined || knows === 'coming' || a.prowl?.does === 'sleeps' ? undefined : knows === 'curious' || knows === 'searching' || knows === 'guarding' || knows === 'following' || knows === 'shy' ? ('about' as const) : ('round' as const)
     return { ...actorHeard(a, b.attention[a.id], b.tick, b.player.at), ...(prowls === undefined ? {} : { prowls }) }
   })
   const fallen: HeardAnimal[] = b.actors.filter((a) => a.mode === 'dead').map((a) => animal(a.at, a.kind))

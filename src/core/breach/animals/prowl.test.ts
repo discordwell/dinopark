@@ -8,6 +8,7 @@ import type { PackId, Seed } from '../../../contract/ids.ts'
 import type { PairMind, ProwlEvent } from '../../../contract/prowl.ts'
 import { REVOLVER } from '../../data/ownHands.ts'
 import { PROWLERS } from '../../data/prowl.ts'
+import { PASSES } from '../../data/stirs.ts'
 import { SITE, TICK_HZ } from '../../data/scale.ts'
 import { nightOf } from '../../frontback/night.ts'
 import { distance, type Vec2 } from '../../geom/vec2.ts'
@@ -352,7 +353,10 @@ describe('R215: the quiet sends a pair', () => {
     const still = sentTo(at)!
     const east = sentTo({ x: at.x - 24, z: at.z })!, west = sentTo({ x: at.x + 24, z: at.z })!
     expect(distance(still, at)).toBeLessThan(QUIET_SENDS.shortMetres[0]! + 5)
-    expect(east.x - west.x).toBeGreaterThan(40)
+    // Its place is where its way first comes within hearing of where he will be, some twenty metres on at least; so it is a different one each way he walks.
+    expect(distance(east, { x: at.x + 20, z: at.z })).toBeLessThan(PASSES.shortMetres + 1)
+    expect(distance(west, { x: at.x - 20, z: at.z })).toBeLessThan(PASSES.shortMetres + 1)
+    expect(east.x - west.x).toBeGreaterThan(8)
   })
 })
 
