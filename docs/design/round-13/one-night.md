@@ -12,8 +12,9 @@ they are the session's and reversible.
 ## Which lines choose it
 
 The game's cut plays this night and no other since 2026-12-23: the island's (`src/game/areas/isleDay.ts`), a test park's
-(`src/game/running/testDays.ts`), and a night left in the browser, which goes on as it was left (R313). It is laid in a worker while the
-builder's picture fails (`src/game/app/cutNight.ts`). The banks and the drops it has are drawn by day on the island (R315).
+(`src/game/running/testDays.ts`), and a night left in the browser, which goes on as it was left (R313). It is laid in a worker, on the
+island from the dawn of the day it comes and again as it begins if the player has built since, and stays there unseen until it is asked for (`src/game/app/cutNight.ts`). Between the two the builder's
+picture fails for 2.5 s, and longer only while the night is truly not there. The banks and the drops it has are drawn by day on the island (R315).
 
 ## What was solved twice, and which was kept
 

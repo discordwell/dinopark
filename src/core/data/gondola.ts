@@ -102,6 +102,9 @@ export const RIDE_TASTE = {
   share: { families: 0.5, bold: 0.25, any: 0.25 },
 } as const
 
+/** Up to this Thrill families love a line, and from this the bold do: what a card says of it, a little inside of where RIDE_TASTE has them come and go. */
+export const RIDE_CROWDS = { families: 3.6, bold: 5.4 } as const
+
 export const LINE_DRAW = {
   /** Guests a day for each point of View. [11: about 20; measured by tools/play/lines.ts against the best animal of the same money] */
   aPoint: 22,

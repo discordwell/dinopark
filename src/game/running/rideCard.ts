@@ -91,9 +91,10 @@ export interface RideCardHandlers {
 // ---------------------------------------------------------------- the paper's pieces
 
 /** One of the three numbers, with how it has changed since `was`. */
-export const num = (label: string, now: number, was: number | null, digits: number): string => {
+/** `made`: what the number is made of, pointed at. */
+export const num = (label: string, now: number, was: number | null, digits: number, made = ''): string => {
   const d = was === null ? 0 : now - was, moved = Math.abs(d) >= 0.05
-  return `<div><small>${esc(label)}</small><b>${now.toFixed(digits)}</b>${moved ? `<i class="${d > 0 ? 'up' : 'down'}">${d > 0 ? '+' : '−'}${Math.abs(d).toFixed(digits)}</i>` : ''}</div>`
+  return `<div${made ? ` title="${esc(made)}"` : ''}><small>${esc(label)}</small><b>${now.toFixed(digits)}</b>${moved ? `<i class="${d > 0 ? 'up' : 'down'}">${d > 0 ? '+' : '−'}${Math.abs(d).toFixed(digits)}</i>` : ''}</div>`
 }
 export const setRow = (name: string, body: string): string => `<span>${esc(name)}</span><div class="step">${body}</div>`
 export const inkRow = (name: string, part: string, worn: LineInk): string =>

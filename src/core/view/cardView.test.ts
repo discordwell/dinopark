@@ -179,6 +179,9 @@ describe('the ending card (r94, r87)', () => {
     expect(v.deaths).toEqual(['Reyes died: the big one.'])
     // Look round twenty-three: each named line has its man's face beside it.
     expect(v.faces).toEqual([memberId(2)])
+    // Out by the town's gate: and who of the men on his radio lived.
+    expect(v.living).toBeUndefined()
+    expect(cardView({ ...ending, card: { ...card, out: 'town' } })).toMatchObject({ living: 'Dana is alive.' })
   })
 
   test('05 section 6: the card says nothing of saves, of nights begun again or of how long the breach took', () => {

@@ -19,6 +19,8 @@ export interface LineCardView extends RideCardBase {
   /** How many of `reading`'s guests one here stands for (LineHost.per). */
   readonly per: number
   readonly sentence: string
+  /** What its Thrill is made of. */
+  readonly made: string
   /** What each mark of `reading.marks` says, in their order. */
   readonly says: readonly string[]
   /** The test cabin's place, squares along the cable, while it rides; null when none does. */
@@ -72,14 +74,14 @@ function stripSvg(r: LineReading, says: readonly string[], riding: number | null
 }
 
 /** The ride so far and its three numbers, small: under the tiles while a line is drawn. */
-export const soFar = (r: LineReading, says: readonly string[], crowd: string): string =>
-  `<div class="run-ride-far">${stripSvg(r, says, null)}<div><span>${esc(LINE_CARD.view)}<b>${r.view.toFixed(1)}</b></span><span>${esc(LINE_CARD.thrill)}<b>${r.thrill.toFixed(1)}</b></span></div><p>${esc(crowd)}</p></div>`
+export const soFar = (r: LineReading, says: readonly string[], crowd: string, made: string): string =>
+  `<div class="run-ride-far">${stripSvg(r, says, null)}<div><span>${esc(LINE_CARD.view)}<b>${r.view.toFixed(1)}</b></span><span title="${esc(made)}">${esc(LINE_CARD.thrill)}<b>${r.thrill.toFixed(1)}</b></span></div><p>${esc(crowd)}</p></div>`
 
 /** What stands on its paper. */
 export function write(v: LineCardView, sure: boolean): string {
   const { line, reading: r, riding } = v
   const seen = riding ? r.marks.filter((m) => m.at <= v.at!).reduce((n, m) => n + m.worth, 0) : r.view
-  const nums = `<div class="nums">${num(LINE_CARD.view, Math.max(0, Math.min(10, seen)), v.told ? v.before?.view ?? null : null, 1)}${num(LINE_CARD.thrill, r.thrill, v.told ? v.before?.thrill ?? null : null, 1)}${num(LINE_CARD.riders, r.riders, v.told ? v.before?.riders ?? null : null, 0)}</div>`
+  const nums = `<div class="nums">${num(LINE_CARD.view, Math.max(0, Math.min(10, seen)), v.told ? v.before?.view ?? null : null, 1)}${num(LINE_CARD.thrill, r.thrill, v.told ? v.before?.thrill ?? null : null, 1, v.made)}${num(LINE_CARD.riders, r.riders, v.told ? v.before?.riders ?? null : null, 0)}</div>`
   const tower = v.tower ? `<div class="do"><button data-action="height" data-high="0" class="${v.tower.high ? '' : 'on'}">${esc(LINE_CARD.low)}</button><button data-action="height" data-high="1" class="${v.tower.high ? 'on' : ''}">${esc(LINE_CARD.high)}${v.tower.high ? '' : ` ${money(v.tower.raiseM)}`}</button><button data-action="down">${esc(LINE_CARD.down)}</button></div>` : ''
   const onward = v.onward ? `<div class="do"><button data-action="onward">${esc(LINE_CARD.onward)}</button></div>` : ''
   const said = v.told ? `<p class="said">${esc(v.sentence)}</p><div class="dim">${esc(v.crowd)} ${line?.open ? `${v.gain === null ? '' : `${esc(LINE_CARD.would(v.gain))}. `}${esc(LINE_CARD.brings(Math.round(r.guests / v.per)))}.${v.rode ? ` ${esc(v.rode)}.` : ''}` : v.build && v.build.guests > 0 ? esc(LINE_CARD.would(v.build.guests)) + '.' : ''} ${line || v.build ? esc(LINE_HAND.runs(lineUpkeepM(line ? line.cabins : cabinsFirst(r.long)))) + '.' : ''}</div>` : ''

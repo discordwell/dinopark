@@ -108,6 +108,12 @@ export const PROWLERS = {
      * 2026-12-24 (new-1, 160 to 164: the mate of one shot dead stood and stared behind the body while two rounds missed, "a bit too patient"): it stares for
      * `staresSeconds`, and until `wildSeconds` after it goes from side to side at `wildPace` as it growls and coils.
      */
+    /**
+     * 2026-12-24 (new-1 had two behind him at a hatch's wheel for 4.5 s, far-1 one for 5: "I felt it had been told to wait"; far-2, bitten there and turning on: "best moment
+     * of the whole night so far"): at one whose hands are on a wheel or the crank its bark is so short, and its growl behind him counts as one he sees.
+     * Not where that bite would be his death: then it warns him as ever.
+     */
+    busy: { barkSeconds: 0.7 },
     wild: { staresSeconds: 0.5, wildSeconds: 5, wildPace: 3 },
     /** Its blood had, it is off at this pace for so long, and does not stand beside you or stroll away (one-2, 385 s). */
     offSeconds: 4, offPace: 5.5, offMetres: 18,
