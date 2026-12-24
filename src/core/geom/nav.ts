@@ -1,6 +1,6 @@
 import type { ColliderSet } from './colliders.ts'
 import { cellCenter, cellOf, type SquareGrid } from './grid.ts'
-import { shapeBounds, signedDistance } from './shapes.ts'
+import { gapTo, shapeBounds } from './shapes.ts'
 import type { Bounds, Vec2 } from './vec2.ts'
 
 /** Where an agent of one size can walk, by cell index `j * cols + i`. */
@@ -40,11 +40,9 @@ export function buildNavGrid(set: ColliderSet, bounds: Bounds, cellSize: number,
     const b = shapeBounds(c.shape)
     const lo = cellOf(grid, { x: b.min.x - clearance, z: b.min.z - clearance })
     const hi = cellOf(grid, { x: b.max.x + clearance, z: b.max.z + clearance })
-    for (let j = Math.max(0, lo.j); j <= Math.min(rows - 1, hi.j); j++) {
-      for (let i = Math.max(0, lo.i); i <= Math.min(cols - 1, hi.i); i++) {
-        const k = j * cols + i
-        if (!blocked[k] && signedDistance(c.shape, cellCenter(grid, { i, j })).distance < clearance) blocked[k] = 1
-      }
+    const i0 = Math.max(0, lo.i), i1 = Math.min(cols - 1, hi.i), j1 = Math.min(rows - 1, hi.j)
+    for (let j = Math.max(0, lo.j); j <= j1; j++) for (let i = i0, k = j * cols + i0; i <= i1; i++, k++) {
+      if (blocked[k] === 0 && gapTo(c.shape, bounds.min.x + (i + 0.5) * cellSize, bounds.min.z + (j + 0.5) * cellSize) < clearance) blocked[k] = 1
     }
   }
   return { ...grid, cols, rows, blocked, region: labelRegions(cols, rows, blocked) }
@@ -228,20 +226,24 @@ function orthogonalNeighbours(cols: number, rows: number, k: number): number[] {
 /** Labels joined walkable areas by flood fill. Diagonal moves need both sides open, so four ways reach the same cells. */
 function labelRegions(cols: number, rows: number, blocked: Uint8Array): Int32Array {
   const region = new Int32Array(cols * rows).fill(-1)
+  // Row by row: each cell takes the label of the one before it or over it, and labels that meet are one from there on; numbered at last as they come, row by row.
+  const one: number[] = []
+  const root = (l: number): number => { while (one[l] !== l) l = one[l] = one[one[l]!]!; return l }
+  for (let j = 0, k = 0; j < rows; j++) for (let i = 0; i < cols; i++, k++) {
+    if (blocked[k] === 1) continue
+    const west = i > 0 ? region[k - 1]! : -1, north = j > 0 ? region[k - cols]! : -1
+    if (west === -1 && north === -1) { region[k] = one.length; one.push(one.length); continue }
+    region[k] = west === -1 ? north : west
+    if (west === -1 || north === -1 || west === north) continue
+    const a = root(west), b = root(north)
+    if (a !== b) one[Math.max(a, b)] = Math.min(a, b)
+  }
+  const named = new Int32Array(one.length).fill(-1)
   let label = 0
-  for (let seed = 0; seed < region.length; seed++) {
-    if (blocked[seed] || region[seed] !== -1) continue
-    region[seed] = label
-    const queue = [seed]
-    for (let head = 0; head < queue.length; head++) {
-      for (const n of orthogonalNeighbours(cols, rows, queue[head]!)) {
-        if (!blocked[n] && region[n] === -1) {
-          region[n] = label
-          queue.push(n)
-        }
-      }
-    }
-    label++
+  for (let k = 0; k < region.length; k++) {
+    if (region[k] === -1) continue
+    const r = root(region[k]!)
+    region[k] = named[r] === -1 ? (named[r] = label++) : named[r]!
   }
   return region
 }

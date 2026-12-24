@@ -11,8 +11,8 @@ import type { BreachLevel } from '../../contract/level.ts'
 import type { ParkState } from '../../contract/park.ts'
 import { LAND } from '../data/land.ts'
 import { cos, sin } from '../geom/exactMath.ts'
-import { createColliderSet } from '../geom/colliders.ts'
-import { shapeBounds, signedDistance, type Collider, type Shape } from '../geom/shapes.ts'
+import { createColliderSet, type ColliderSet } from '../geom/colliders.ts'
+import { gapTo, shapeBounds, signedDistance, type Collider, type Shape } from '../geom/shapes.ts'
 import { onTheTownsRoad } from '../breach/gateWay.ts'
 import { townGround } from '../breach/townWall.ts'
 import { standBodies, thingPieces } from './bodies.ts'
@@ -38,9 +38,13 @@ function standingLevel(site: Site, pens: readonly SitePen['id'][]): Site {
   return { ...site, pens: site.pens.map(up), zones: site.zones.map((q) => ({ ...q, pens: q.pens.map(up) })) }
 }
 
-export function landOf(level: BreachLevel, park: ParkState, raised: readonly SitePen['id'][] = []): LandLevel | null {
-  let site = standingLevel(siteOf(level, park), raised)
-  if (site.pens.length === 0) return null
+/** What of a land hangs on the level alone, and not on which pens are sunk: read once however often it is dug. */
+interface Unbroken { readonly park: ParkState; readonly site: Site; readonly stays: readonly Collider[]; readonly solids: ColliderSet; readonly streams: LandWay[]; readonly ground: Tiles }
+const unbroken = new WeakMap<BreachLevel, Unbroken>()
+function unbrokenOf(level: BreachLevel, park: ParkState): Unbroken {
+  const had = unbroken.get(level)
+  if (had !== undefined && had.park === park) return had
+  const site = siteOf(level, park)
   const stays = level.geometry.colliders.filter((c) => c.blocksMove && !GONE.test(c.id))
   const solids = createColliderSet(stays.filter((c) => !c.id.startsWith('site:')))
   const streams = streamsOf(site)
@@ -49,12 +53,21 @@ export function landOf(level: BreachLevel, park: ParkState, raised: readonly Sit
     const b = shapeBounds(c.shape)
     // Big shapes are asked for along themselves, not over their whole box.
     if (c.id.startsWith('site:')) continue
-    ground.solid(b, (p) => signedDistance(c.shape, p).distance)
+    ground.solid(b, (p) => gapTo(c.shape, p.x, p.z))
   }
   for (const p of site.pens) ground.solid(p.box, (q) => outOfBox(p.box, 0, q.x, q.z))
   for (const p of site.pads) ground.solid(p.box, (q) => outOfBox(p.box, p.round, q.x, q.z))
   // The guard's post and the airfield are crossed by a walk and by nothing dug.
   for (const s of streams) ground.line(s.at, s.half + 4, LAND.price.stream)
+  const of: Unbroken = { park, site, stays, solids, streams, ground }
+  unbroken.set(level, of)
+  return of
+}
+
+export function landOf(level: BreachLevel, park: ParkState, raised: readonly SitePen['id'][] = []): LandLevel | null {
+  const { site: whole, stays, solids, streams, ground } = unbrokenOf(level, park)
+  let site = standingLevel(whole, raised)
+  if (site.pens.length === 0) return null
   // What is dug, and the guests' and the keepers' lines over it. A pen that cannot be left by its keepers' gate stands level with the ground
   // outside it, and all of it is laid again round that.
   const laidOver = (over: Tiles): { readonly cuts: Cuts; readonly walks: Paths; readonly tracks: Paths } => {

@@ -38,6 +38,11 @@ export const ROOM = {
    * this far, and the hands bring you up to `wheelStandMetres` from the hatch's middle as they turn it.
    */
   wheelReachMetres: 3.8,
+  /**
+   * 2026-12-24 (new-2, 1433 to 1438: three seconds of E at a hatch, a step too far off, with two coming; the siren, 12 s; far-2 the same at the jeep, the ammo box and the seat): E held with nothing
+   * in reach, he takes the last step himself to what would be, so many metres ahead and so many to one side. Farther off E does nothing. Undo: `metres` [].
+   */
+  stepToUse: { metres: [0.4, 0.8, 1.2, 1.6] as readonly number[], aside: [0, -0.5, 0.5, -1, 1] as readonly number[] },
   /** 2026-12-23: 2 m, until there the wheel and the hands on it were out at the bottom of a level look. */
   wheelStandMetres: 2.35,
   /**
@@ -247,7 +252,7 @@ export const HATCH_PEEK = { eyeMetres: 0.5, pitchMost: 0.1 } as const
  * you see `over` its feet, this far off: nearer and it is no time to talk, farther and the fog has it. `hatch`: a hatch in plain sight,
  * within `degrees` of its own of the middle of your look and nearer to it than any lit bed.
  */
-export const FIRST_TIMES = { degrees: 30, low: { metres: [12, 24] as readonly [number, number], over: 1 }, hatch: { metres: 15, over: 1, degrees: 16 } } as const
+export const FIRST_TIMES = { degrees: 30, low: { metres: [16, 30] as readonly [number, number], over: 1 }, hatch: { metres: 15, over: 1, degrees: 16 } } as const
 
 /** R234, R266: what is written by a zone's loop on the paper: the thing itself, as you say it at the lockdown. [mine] */
 export const ZONE_NAME = "Keepers' room"

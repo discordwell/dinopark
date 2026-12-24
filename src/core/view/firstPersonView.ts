@@ -42,7 +42,7 @@ import { breathingOf } from '../breach/breath.ts'
 import { foldedMapOf, keycapsOf } from './keycaps.ts'
 import { belowRoom, eyeDrop, keeperGaps, roomEntities, roomLamps, roomHoldShare, roomMoments, roomViewOf, zonePen } from './roomView.ts'
 import { landFrame, landScenery } from './landView.ts'
-import { leavesOf, roadGates, shutLeaves } from './roadView.ts'
+import { besideRoad, leavesOf, roadGates, shutLeaves } from './roadView.ts'
 import { fanYawOf, mapNightViewOf, wayViewOf } from './wayView.ts'
 import { gunHolds } from '../breach/mapNight.ts'
 import { smallOnes } from '../breach/stirs.ts'
@@ -81,7 +81,7 @@ import { cableEntities, cableLamps, carriedEye, ownMoments } from './cableView.t
 import { coasterEntities, coasterLamps, coasterMoments, heardFromHigh, lampsFromHigh, seesOver } from './trainView.ts'
 import { hearsFar } from '../breach/train.ts'
 import { pensOfPacks } from '../breach/animals/alongside.ts'
-import { jeepEntities, jeepEye, jeepLamps, jeepMoments } from './jeepView.ts'
+import { jeepEntities, jeepEye, jeepLamps, jeepMoments, ridesIn } from './jeepView.ts'
 import { houseLamps, houseMoments, houseMovers, houseOutlines, houses, roofsOf, staysByHouses, underRoof } from './builtView.ts'
 import { inArea } from '../../level/built.ts'
 import { paceOf, roundOf } from '../breach/animals/prowlRounds.ts'
@@ -515,18 +515,6 @@ const penHold = (level: BreachLevel, pen: PenState): 'held' | 'loose' => {
   return animal && animal.state !== 'held' ? 'loose' : 'held'
 }
 
-/**
- * The cell a building's doorway opens onto: the one side of its door cell the rules' geometry leaves
- * unwalled (src/level/geometry.ts walls every other side as `${kind}:wall:${neighbour}`).
- */
-function doorwayOf(level: BreachLevel, kind: string, door: SiteCell): SiteCell {
-  const walled = new Set(level.geometry.colliders.filter((c) => c.id.startsWith(`${kind}:wall:`)).map((c) => c.id.slice(`${kind}:wall:`.length)))
-  const x = cellX(door)
-  const y = cellY(door)
-  const sides = ([[0, 1], [1, 0], [0, -1], [-1, 0]] as const).map(([dx, dy]) => cellAt(x + dx, y + dy))
-  return sides.find((n): n is SiteCell => n !== null && !walled.has(String(n))) ?? door
-}
-
 /** R214: the points of a thing the night lays that can stand in the town gate's way: a span's two ends and middle, else its middle within its half size. */
 function entityReach(e: EntityView): Vec2[] {
   const size = assetSpec(e.asset).size
@@ -613,7 +601,8 @@ export function breachScenery(level: BreachLevel, park: ParkState, risk?: RiskRe
     out.push(entity(key, asset, on(cellsCentre(cells, m)), more))
   if (level.road !== undefined) out.push(...roadGates(level.road))
   else if (park.visitorCenter !== null) building('building:visitorCenter', 'building.visitor-center', buildingCells('visitorCenter', park.visitorCenter))
-  if (level.road === undefined) building('building:lab', 'building.lab', park.lab !== null ? buildingCells('lab', park.lab) : [level.lab])
+  // An area he comes to by road has its keepers' yard there, as by day; the laboratory and what was hatched in it are the landing's, and are met once (R339).
+  if (level.road === undefined) building('building:lab', level.byRoad === true ? 'building.yard' : 'building.lab', park.lab !== null ? buildingCells('lab', park.lab) : [level.lab])
   // home/areas (R253): an area's heart and its resorts, each by its place in HEART_PIECES, its front to the side it faced by day.
   // What it has no piece for (the cliffs' net, R275) is told to whoever raises the hearts, and not drawn.
   const stands = (park.stands ?? []).filter((s) => HEART_PIECES.includes(s.what)).map((s) => entity(`stand:${s.key}`, 'building.heart', v3((s.x + s.w / 2) * m, 0, (s.y + s.d / 2) * m), { facing: standFacing(s), variant: HEART_PIECES.indexOf(s.what) }))
@@ -652,7 +641,7 @@ export function breachScenery(level: BreachLevel, park: ParkState, risk?: RiskRe
   const kept = [...walkRails(level, tornRails(out.filter((e) => !standsOnTheSet(level, e) && staysByHouses(level, e)), level, park)).map(lowered), ...(comesByRoad(level) ? [] : openingScenery(level))]
   // R42, R56: the map in your hands is the builder's picture of this park.
   // The builder's meadow (art/land) and walk runs, so the map and the night lay the day's flowers and walk life.
-  const plan = risk && { site: { width: SITE.width, height: SITE.height, cellWorldMetres: m }, entities: [...[...parkEntities(park, risk), ...stands].filter((e) => staysByHouses(level, e)), ...houses(level)], meadow: meadowOf(park) }
+  const plan = risk && { site: { width: SITE.width, height: SITE.height, cellWorldMetres: m }, entities: [...[...parkEntities(park, risk), ...stands].filter((e) => staysByHouses(level, e)), ...houses(level)], meadow: level.road === undefined ? meadowOf(park) : besideRoad(level.road, meadowOf(park), m) }
   const rigs = relayRigs(level, park)
   const cables = [...rigs.flatMap((r) => (r.cable ? [r.cable] : [])), ...feedCables(level, park, rigs)]
   // art/exhibits: the pens' records, for the night and the map to lay each pen's exhibit (the builder's day records when its scenery carries them).
@@ -1698,6 +1687,18 @@ function heldEntities(walked: number, sprinting: boolean, holding: number | null
   return out
 }
 
+/**
+ * Which page of the watch's log lies in a hut: over a whole night's journey (R339) two in each area and one on each road, in the huts he comes to first, and none
+ * twice; in the others a bare pad.
+ */
+function logAt({ level, journey }: BreachAct, cell: SiteCell): number {
+  const m = level.cellWorldMetres, from = level.road?.ends[0]!.at ?? (level.byRoad === true ? level.way!.town.gate.at : level.opening.door)
+  const near = (c: SiteCell): number => { const at = cellCentreWorld(c, m); return exact.hypot2(at.x - from.x, at.z - from.z) }
+  const k = level.stations.filter((s) => s.dark !== true).map((s) => s.cell).sort((a, b) => near(a) - near(b) || a - b).indexOf(cell), leg = journey?.seen.length ?? 1
+  const page = level.road !== undefined ? (k === 0 ? 8 + leg : 0) : k === 0 || k === 1 ? 2 * (leg - 1) + 1 + k : 0
+  return page >= 1 && page <= STATION_ROOM.logs ? page : STATION_ROOM.logs + 1
+}
+
 /** The breach's frame, with the opening scene drawn into it while it plays (src/core/view/opening.ts). */
 /**
  * Look, round fourteen (SHOT_READ): where a shot is drawn to go. The rules' round flies level along your yaw to `shot.to`
@@ -1743,6 +1744,10 @@ export function tracerFrom(muzzle: Vec3, end: Vec3): { at: Vec3; facing: number;
 
 export function breachView(act: BreachAct, events: readonly GameEvent[]): FirstPersonView {
   warmLeads(act)
+  return frameOf(act, events)
+}
+/** The view, and no work beside it for views to come. */
+export function frameOf(act: BreachAct, events: readonly GameEvent[]): FirstPersonView {
   // lane/no-screen (R237): with your own hands, nothing over the picture; every other night's frame is as it was.
   return asBorn(act, withoutScreen(act, openingFrame(act, landFrame(act.level, act.breach, parkFrame(act, events))), events))
 }
@@ -1774,8 +1779,8 @@ export function strongpointDoor(on: readonly boolean[]): number {
  * none (R121: "a rack once taken is empty for the rest of the night and looks it"); `STATION_ROOM.aid` more with a dressing in its box (R333). Otherwise shut and dark (round
  * fourteen: no lamp, its door shut), its door swung open (STATION_ROOM.open) only while you are at it (`atDoor`) or inside.
  */
-function stationLook(lit: boolean, rounds: number, aid: boolean, atDoor: boolean): Partial<EntityView> {
-  return lit ? { clip: 'staffed', variant: STATION_ROOM.brass + (aid ? STATION_ROOM.aid : 0) + Math.min(STATION_ROOM.brassMost, Math.max(0, rounds)) } : { clip: 'empty', variant: atDoor ? STATION_ROOM.open : 0 }
+function stationLook(lit: boolean, rounds: number, aid: boolean, atDoor: boolean, log: number): Partial<EntityView> {
+  return lit ? { clip: 'staffed', variant: STATION_ROOM.log * log + STATION_ROOM.brass + (aid ? STATION_ROOM.aid : 0) + Math.min(STATION_ROOM.brassMost, Math.max(0, rounds)) } : { clip: 'empty', variant: atDoor ? STATION_ROOM.open : 0 }
 }
 
 /**
@@ -1787,7 +1792,7 @@ export function boardingEye(level: BreachLevel, b: BreachState): { at: Vec3; yaw
   const B = BOARDING
   const m = level.cellWorldMetres
   const sp = centreOf(level.strongpoint, m)
-  const door = centreOf(doorwayOf(level, 'strongpoint', level.strongpoint), m)
+  const door = centreOf(level.strongpointStep, m)
   const facing = door.x === sp.x && door.z === sp.z ? 0 : facingToward({ x: door.x - sp.x, z: door.z - sp.z })
   const [c, n] = [exact.cos(facing), exact.sin(facing)]
   // As three turns an object by `facing` about Y; into the shelter (its -Z) is the rules' yaw `facing`.
@@ -1966,7 +1971,9 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   // red to white, and its bar, facing its doorway.
   const allOn = level.relays.length > 0 && doorOpen(level, b.relaysOn)
   const sp = centreOf(level.strongpoint, m)
-  const spDoor = centreOf(doorwayOf(level, 'strongpoint', level.strongpoint), m)
+  // Its door is where the rules, the map and the airfield have it. It was read off the walls about it, of which the one night's ground keeps none, so there it was
+  // always drawn to the south, and its bar stood on another side than the one that answers a hand (playtest new-1, 361 to 368; locked.ts).
+  const spDoor = centreOf(level.strongpointStep, m)
   if (!comesByRoad(level)) entities.push(entity('building:strongpoint', 'building.strongpoint', on(sp), {
     clip: allOn ? 'open' : 'closed',
     // Round sixteen: the kit's sockets on the door (shelterVariant); its lamps only where a job's shape is not the kit's.
@@ -2122,7 +2129,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     // Look round twenty-four (MEND_SIGN): hurt, a lit station's first-aid sign over its doorway.
     if (st.cell === nearestLit) mends.push(v3(door.x, tall + MEND_SIGN.above, door.z))
     const atDoor = b.player.inside === st.cell || exact.hypot2(door.x - b.player.at.x, door.z - b.player.at.z) <= STATION_ROOM.openMetres
-    entities.push(entity(`station:${st.cell}`, 'station.security', on(c), stationLook(lit, rackAt(level, b, st.cell), aidAt(level, b, st.cell), atDoor)))
+    entities.push(entity(`station:${st.cell}`, 'station.security', on(c), stationLook(lit, rackAt(level, b, st.cell), aidAt(level, b, st.cell), atDoor, logAt(act, st.cell))))
     if (!lit) continue
     // Edited by gameplay, round nineteen (RACK): the locker where the rules have it, where use takes its rounds.
     const locker = rackPoint(level, st.cell)
@@ -2205,8 +2212,9 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   // Round sixteen (R132 (2), actors' 20:53Z: "the only shake a player ever feels is a member's: it says 'I was hit'"): the
   // camera shakes for a hit you take, never for one a man takes for you.
   const hurt = hurtOf(b)
-  const breathing = breathingOf(b)
+  const breathing = breathingOf(b), rides = ridesIn(b)
   return {
+    ...(rides === undefined ? {} : { rides }),
     ...(b.boarding === undefined ? {} : { boarding: { seconds: (b.tick - b.boarding) / TICK_HZ, of: HELI_BOARD.seconds } }),
     camera: { at: eye, yaw: b.player.yaw, pitch: b.player.pitch - LANDS.pitch * landing(b), fovDegrees: LOOK.fovDegrees, walked: b.player.walkedMetres, hitSecondsAgo: lastHit(b)?.takenBy === 'player' ? hitSecondsAgo(b) : null, ...(b.boarding === undefined ? {} : boardingEye(level, b)) },
     // Round nineteen (05 rule 3, art/stun): hurt, the hands and the rifle wear the kit's blood (HURT_HELD.variant).

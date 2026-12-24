@@ -18,6 +18,7 @@ import { openNear } from '../ground/ways.ts'
 import { add, distance, scale, type Vec2 } from '../geom/vec2.ts'
 import * as exact from '../geom/exactMath.ts'
 import type { Motor } from './jeepCalls.ts'
+import { asideRoom } from './jeepRoom.ts'
 import { metresOf, offLine, pointAlong, yawAlong } from './roadLine.ts'
 import { inLampsOf } from './roadJeeps.ts'
 
@@ -51,9 +52,12 @@ export function byJeeps(b: Pick<BreachState, 'jeeps' | 'player'>, to: Vec2): Vec
 /** What a jeep still wants, and null when it has all it needs. */
 export const wantOf = (road: RoadLevel, n: JeepNight, id: number): JeepWant | null => (n.has === true ? null : (road.jeeps[id]!.wants?.what ?? null))
 
+/** The id of a jeep that is only a wreck. */
+export const WRECK = -1
+
 /** What use does about a jeep from where he is (usable.ts): its door, what it wants lying on the ground, the key and the way out. */
 export type JeepUse =
-  | { readonly does: 'in' | 'fits' | 'part'; readonly id: number; readonly at: Vec2; readonly high: number }
+  | { readonly does: 'in' | 'fits' | 'part' | 'tried'; readonly id: number; readonly at: Vec2; readonly high: number }
   | { readonly does: 'key' | 'out'; readonly id: number; readonly at: Vec2; readonly high: number }
 
 export function jeepUses(level: BreachLevel, b: Pick<BreachState, 'player' | 'jeeps' | 'part'>): readonly JeepUse[] {
@@ -66,18 +70,22 @@ export function jeepUses(level: BreachLevel, b: Pick<BreachState, 'player' | 'je
     const hand = (p: { readonly ahead: number; readonly right: number }): Vec2 => onJeep(n, p)
     return n.runs || n.dead !== undefined ? [{ does: 'out', id: sits.id, at: hand({ ahead: 0.1, right: -1.15 }), high: 1.05 }] : [{ does: 'key', id: sits.id, at: hand({ ahead: 0.55, right: -0.1 }), high: 1.12 }]
   }
-  return b.jeeps.flatMap((n, id): JeepUse[] => {
+  // A smashed one is tried too, its door, and nothing; but not where the battery lies beside it.
+  const lies = road.jeeps.some((j, id) => j.wants !== undefined && b.part === undefined && wantOf(road, b.jeeps![id]!, id) !== null && distance(player.at, j.wants.at) <= J.reach)
+  const wrecks = lies ? [] : (level.land?.things ?? []).filter((t) => t.asset === 'prop.jeep' && distance(player.at, t.at) <= J.reach + J.half.wide).map((t): JeepUse => ({ does: 'tried', id: WRECK, at: t.at, high: 1.05 }))
+  return [...wrecks, ...b.jeeps.flatMap((n, id): JeepUse[] => {
     const spec = road.jeeps[id]!, want = wantOf(road, n, id), out: JeepUse[] = []
     // Its door from anywhere beside it, whichever side he comes from: nobody looks for a handle in the rain.
     const his = inFrame(n, player.at), by = { ahead: held(his.ahead, J.half.long * 0.6), right: held(his.right, J.half.wide * 0.95) }
     const side = onJeep(n, by), nose = onJeep(n, { ahead: 2, right: 0 })
     if (spec.wants !== undefined && want !== null && b.part === undefined && distance(player.at, spec.wants.at) <= J.reach) out.push({ does: 'part', id, at: spec.wants.at, high: 0.2 })
-    if (n.dead !== undefined) return out
+    // One that has stopped for good is still tried, and says so.
+    if (n.dead !== undefined) { if (distance(player.at, side) <= J.reach) out.push({ does: 'tried', id, at: side, high: 1.05 }); return out }
     // A battery goes in under its nose, a wheel on at its side; a key he has with him as he gets in.
     if (want !== null && b.part === want && want !== 'key' && distance(player.at, nose) <= J.reach + 0.9) out.push({ does: 'fits', id, at: nose, high: 1 })
     else if (distance(player.at, side) <= J.reach && want !== 'wheel') out.push({ does: 'in', id, at: side, high: 1.05 })
     return out
-  })
+  })]
 }
 
 /** Where his eye is on the way into the seat or out of it: 0 at the door, 1 in it. */
@@ -103,6 +111,7 @@ export function stepJeeps(level: BreachLevel, given: BreachState, input: FirstPe
   // ---- on his feet
   if (b.player.jeep === undefined) {
     if (!pressed || use === null) return b
+    if (use.does === 'tried') { say(use.id, 'dead', use.at); return b }
     const n = b.jeeps![use.id]!
     if (use.does === 'part') { say(use.id, 'part', use.at); return { ...b, part: road.jeeps[use.id]!.wants!.what } }
     if (use.does === 'fits') {
@@ -204,13 +213,15 @@ function drive(level: BreachLevel, road: RoadLevel, b: BreachState, id: number, 
   if (braked) pace = most
   let along = Math.max(6, was.along + pace * TICK_SECONDS)
   if (room < 0.06 && pace >= 0) { along = Math.min(along, stopsAt); pace = 0 }
-  const off = Math.max(-J.aside.most, Math.min(J.aside.most, was.off + input.moveX * J.aside.pace * Math.min(1, Math.abs(pace) / 3.5) * TICK_SECONDS + (Math.abs(was.off) > J.aside.most ? -Math.sign(was.off) * 1.2 * Math.min(1, Math.abs(pace) / 2) * TICK_SECONDS : 0)))
-  const q = pointAlong(line, along), at = add(q.at, scale(right(q.along), Math.abs(was.off) > J.aside.most ? towards(was.off, off) : off))
+  // Aside as he turns it, no farther than there is room; from farther off, where it stood by the road or where the room ends ahead, it comes back by itself.
+  const [left, rightmost] = asideRoom(level, road, arm, along), rolls = Math.min(1, Math.abs(pace) / 3.5) * TICK_SECONDS, back = J.aside.pace * rolls
+  const off = was.off > rightmost ? Math.max(rightmost, was.off - back) : was.off < left ? Math.min(left, was.off + back) : Math.max(left, Math.min(rightmost, was.off + input.moveX * J.aside.pace * rolls))
+  const q = pointAlong(line, along), at = add(q.at, scale(right(q.along), off))
   // Its nose goes round with the road, not at a step, and a little to the side it is turned to.
   const wantYaw = yawAlong(pointAlong(line, Math.min(metresOf(line), along + 3)).along) - input.moveX * 0.09 * Math.min(1, Math.abs(pace) / 4)
   const turn = wrapAngle(wantYaw - n.yaw) * Math.min(1, (Math.abs(pace) / 3.2) * TICK_SECONDS * 2.6)
   const yaw = wrapAngle(n.yaw + turn)
-  let next: JeepNight = { ...n, at, yaw, road: { arm, along, off: Math.abs(was.off) > J.aside.most ? towards(was.off, off) : off, pace } }
+  let next: JeepNight = { ...n, at, yaw, road: { arm, along, off, pace } }
 
   // ---- what stands across the road
   if (met === undefined && was.along < across && across - along <= J.across.ahead) { next = { ...next, met: { at: b.tick, ...whoCrosses(b, q.at) } }; say(id, 'held') }
@@ -240,9 +251,6 @@ export function crossing(level: BreachLevel, b: BreachState): BreachState {
   const facing = stands ? yawAlong(scale(v, -1)) + 0.5 * met.hand : yawAlong(scale(v, -1))
   return { ...b, actors: b.actors.map((a) => (a.id === met.actor ? { ...a, at, feet: topAt(level, at), facing, mode: stands ? 'rest' as const : 'wander' as const, timer: 0 } : a)) }
 }
-
-/** From far off the road's middle it comes back to it a little at a time. */
-const towards = (was: number, to: number): number => was + Math.max(-1.4 * TICK_SECONDS, Math.min(1.4 * TICK_SECONDS, to - was))
 
 /** Where he gets down: on the side he looks to, or at the driver's door where he looks ahead; on the other, or behind, where there is no open ground. */
 function downBeside(level: BreachLevel, n: JeepNight, yaw: number): Vec2 {

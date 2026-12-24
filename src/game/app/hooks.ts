@@ -7,7 +7,7 @@ import type { PlayerState } from '../../contract/breach.ts'
 import type { DinoHooks } from '../../contract/hooks.ts'
 import type { Advance, EndingCard, GameEvent, GameInput, GameState } from '../../contract/game.ts'
 import type { BreachLevel } from '../../contract/level.ts'
-import type { SceneryView, ScreenUi, ScreenView, SoundCue } from '../../contract/view.ts'
+import type { SceneryView, ScreenUi, ScreenView, SoundCue, Vec3 } from '../../contract/view.ts'
 import { PLAYER } from '../../core/data/breach.ts'
 import { SAVE_EVENTS, worthKeeping } from '../../core/save.ts'
 import { isNotImplemented } from '../../core/todo.ts'
@@ -225,7 +225,10 @@ export function betweenTicks(view: ScreenView | null, then: PlayerState | null, 
     return { ...view, view: { ...view.view, camera: { ...camera, at, walked, yaw: camera.yaw - turn, pitch: back(then?.pitch ?? 0, camera.pitch) } } }
   }
   const pitch = Math.max(-PITCH_LIMIT, Math.min(PITCH_LIMIT, camera.pitch + look.pitch))
-  return { ...view, view: { ...view.view, camera: { ...camera, at, walked, yaw: camera.yaw + look.yaw, pitch } } }
+  // What drives him goes with his eye (playtest far-2: the dashboard gone in one frame of so many, his eye still in the seat's back).
+  const { rides, entities, lamps } = view.view, along = <T extends { readonly at: Vec3 }>(e: T): T => ({ ...e, at: { ...e.at, x: e.at.x - moved('x'), z: e.at.z - moved('z') } })
+  const carried = rides === undefined || lag === 0 ? {} : { entities: entities.map((e) => (rides.entities.includes(e.key) ? along(e) : e)), lamps: lamps.map((l) => (l.key.startsWith(rides.lamps) ? along(l) : l)) }
+  return { ...view, view: { ...view.view, ...carried, camera: { ...camera, at, walked, yaw: camera.yaw + look.yaw, pitch } } }
 }
 
 function listenerOf(view: ScreenView | null): Listener | null {

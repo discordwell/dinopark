@@ -8,11 +8,13 @@
  */
 import type { BreachAct, GameEvent } from '../../contract/game.ts'
 import type { BreachState } from '../../contract/breach.ts'
+import type { BreachLevel } from '../../contract/level.ts'
 import type { OwnHands, OwnHandsView, WorldReach } from '../../contract/ownHands.ts'
 import type { EntityView, FirstPersonView, Keycap } from '../../contract/view.ts'
 import { JEEP } from '../data/journey.ts'
 import { BINDING, LOOK_IN, REVOLVER, SWAP } from '../data/ownHands.ts'
 import { AMMO, JOB } from '../data/breach.ts'
+import { STATION_ROOM } from '../data/look.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { aimOf, pulledBy } from '../breach/ownHands.ts'
 import { usableOf } from '../breach/usable.ts'
@@ -61,7 +63,7 @@ function reachOf(act: BreachAct, caps: readonly Keycap[], hold: number | null, s
         return { grip: 'take', at: u.at, done: null, strain: 0 }
       // R340: a jeep's door, its key held over, what it wants.
       case 'jeep': {
-        const { does, id } = u.use, turned = b.jeeps![id]!.turned
+        const { does, id } = u.use, turned = b.jeeps![id]?.turned ?? 0
         return { grip: does === 'key' ? 'press' : 'take', at: u.at, done: does === 'key' && b.useHeld ? Math.min(1, turned / JEEP.key.seconds) : null, strain: does === 'key' && b.useHeld ? 0.6 : 0 }
       }
       default:
@@ -135,20 +137,24 @@ const OLD_HELD = new Set(['held:hands', 'held:pistol', 'held:rifle'])
 const overTheWorld = (e: EntityView): boolean => OLD_HELD.has(e.key) || e.asset === 'fx.tracer' || e.asset === 'fx.muzzle'
 
 /**
- * An empty locker stands open with its shelves bare. Shut, it wears three painted rounds on its door, and with nothing written they
- * were read as three rounds in it (the play of 2026-12-22: two in three lockers are empty).
+ * A hut's case as it is drawn here (station.ammo TRAY, ROBBED): a tray open to the sky with its rounds standing in it; bare, once he has emptied it; its plate wrenched up,
+ * where there was nothing in it when he came. Shut, it wears three painted rounds on its door, which were read as three rounds in it (2026-12-22).
  */
-const LOCKER_BARE = 15
+const CASE = { tray: 100, robbed: 120 } as const
 /**
  * A station that holds rounds says so by its light alone (R226). Its window counted them in cartridges half a metre high, 1 to 16 of them on a shelf of
  * 24; to a fresh player of 2026-12-23 they were brass "as big as my arm" on the counter, and she pressed E at them three times.
  */
 const STATION_HOLDS = 17
-const shownAsItIs = (e: EntityView): EntityView => {
-  if (e.asset === 'station.ammo' && e.clip === 'closed') return { ...e, clip: 'open', variant: LOCKER_BARE }
+const shownAsItIs = (level: BreachLevel) => (e: EntityView): EntityView => {
+  if (e.asset === 'station.ammo') {
+    const rounds = e.clip === 'closed' ? 0 : (e.variant ?? 0)
+    const had = level.stations.some((s) => s.rounds > 0 && e.key === `station:${s.cell}:ammo`)
+    return { ...e, clip: 'open', variant: rounds === 0 && !had ? CASE.robbed : CASE.tray + rounds }
+  }
   const shown = e.variant ?? 0
-  const rounds = (shown - 100) % 24
-  return e.asset === 'station.security' && shown >= 100 && rounds > 0 && rounds < STATION_HOLDS ? { ...e, variant: shown - rounds + STATION_HOLDS } : e
+  const rounds = ((shown % STATION_ROOM.log) - 100) % 24
+  return e.asset === 'station.security' && shown % STATION_ROOM.log >= 100 && rounds > 0 && rounds < STATION_HOLDS ? { ...e, variant: shown - rounds + STATION_HOLDS } : e
 }
 
 /** The breach's frame with nothing on it but the world and your hands, and what is said in it. Any other night's frame is as it was. */
@@ -160,5 +166,5 @@ export function withoutScreen(act: BreachAct, view: FirstPersonView, events: rea
   const loose = (act.level.loose ?? []).filter((r) => !taken.includes(r.id)).map((r): EntityView => ({
     key: `loose:${r.id}`, asset: 'prop.rounds', at: { x: r.at.x, y: groundAt(act.level, r.at), z: r.at.z }, facing: r.facing, clip: null, clipTime: 0, scale: 1, length: null, tint: 'none', variant: r.what === 'box' ? REVOLVER.chambers + 1 : r.rounds,
   }))
-  return { ...rest, entities: [...view.entities.filter((e) => !overTheWorld(e)).map(shownAsItIs), ...loose], sounds: spoken(act, events, view.sounds), hands }
+  return { ...rest, entities: [...view.entities.filter((e) => !overTheWorld(e)).map(shownAsItIs(act.level)), ...loose], sounds: spoken(act, events, view.sounds), hands }
 }
