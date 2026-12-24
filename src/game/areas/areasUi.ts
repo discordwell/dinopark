@@ -498,10 +498,14 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     set(e, html)
     for (const [k, v] of Object.entries(attrs)) if (e.dataset[k] !== v) e.dataset[k] = v
     const left = px(Math.round(at.x)), top = px(Math.round(at.y))
+    // An animal's card is open there: its window is a hole, and a sign over the ground stood in it before the animal.
+    hidden(e, cardAt !== null && at.x > cardAt.left - 40 && at.x < cardAt.right + 40 && at.y > cardAt.top && at.y < cardAt.bottom + 30)
     if (e.style.left !== left) e.style.left = left
     if (e.style.top !== top) e.style.top = top
   }
+  let cardAt: DOMRect | null = null
   const drawPins = (m: UiModel): void => {
+    cardAt = host.querySelector('.run-animal.docked:not([hidden])')?.getBoundingClientRect() ?? null
     seen = new Set()
     chips.classList.toggle('busy', m.tool !== null || m.busy)
     for (const s of m.signs) pin(`sign:${s.key}`, `chip here${s.gold ? ' gold' : ''}`, esc(s.text), m.toScreen(s.x, s.z, 2))

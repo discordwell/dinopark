@@ -299,6 +299,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   /** The way from an ask to where it is done: its shelf, the card that has the button, or the one animal in hand that would make it so. */
   const showWhere = (h: HeartId): void => {
     const w = wishNow(r.isle, h), at = w && whereOf(r.isle, h, w.id)
+    // Asked for, it is said now, whoever is speaking.
+    line$ = null
     sayWish(h)
     if (!w || !at) return
     if (active !== h || looking || view.half > WHOLE_FROM) enter(h)
