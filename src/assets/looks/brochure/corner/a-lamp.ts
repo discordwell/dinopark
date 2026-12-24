@@ -14,7 +14,7 @@ function mark(m: Cut, lies: Lies) {
       for (let j = 0; j < 6; j++) {
         const p = (r: number, w: number) => ray(j, 6, r, w)
         m.quad('#f3feff', p(0, 0), p(.29, -.088), p(.58, 0), p(.29, .088))
-        for (const s of [-1, 1]) m.tri('#c0f4ff', p(.2, 0), p(.345, 0), p(.423, .178 * s))
+        for (const s of [-1, 1]) m.tri('#c0f4ff', ray(j, 6, .2, 0, -.01), ray(j, 6, .345, 0, -.01), p(.423, .178 * s))
       }
       break
     case 'turf':
@@ -22,7 +22,7 @@ function mark(m: Cut, lies: Lies) {
         const tip = at(.51 * s, s > 0 ? .28 : .01)
         m.quad('#c1f354', at(0, -.26), at(.03 * s, .016 + .14 * s), tip, at(.34 * s, -.2 + .11 * s))
       }
-      m.quad('#f1ffac', at(0, -.49), at(-.095, .18), at(0, .55), at(.095, .18))
+      m.quad('#f1ffac', at(0, -.49, .01), at(-.095, .18, .01), at(0, .55, .01), at(.095, .18, .01))
       break
     case 'clay':
       m.quad('#ff944a', at(-.52, -.16), at(-.22, .33), at(.13, .33), at(.27, -.16))
@@ -61,6 +61,10 @@ function banner(m: Cut, d: Dress) {
       m.panel(field, 0, .12, .17, 1.6, 1.98)
       m.tri(field, p(-.8, -.87), p(.8, -.87), p(0, -1.3))
       m.panel(line, 0, .92, .19, 1.6, .122)
+      for (const x of [-.59, .59]) {
+        m.panel(ink, x, 1.055, .202, .145, .23)
+        m.panel(d.trim, x, 1.031, .215, .077, .072)
+      }
       m.panel(line, 0, -.83, .19, 1.6, .105)
       m.tri(line, p(-.38, -.88, .19), p(.38, -.88, .19), p(0, -1.12, .19))
       m.quad(ink, p(.8, 1.11), p(.8, -.87), p(.8, -.87, -.17), p(.8, 1.11, -.17))
@@ -84,7 +88,7 @@ function hat(m: Cut, d: Dress, n: number) {
       for (let i = 0; i < 12; i++) {
         const rim = (t: number, r: number, h: number): V => { const [s, c] = arc(t, 12); return [r * s, h, r * c] }
         const lip = (t: number) => rim(t, t % 2 ? .88 : .94, t % 2 ? 6.64 : 6.48)
-        const high = (t: number) => rim(t, .76, 6.89 + .041 * Math.sin(2 * t))
+        const high = (t: number) => rim(t, .76, 6.89 + .041 * Math.sin(2 * (t % 12)))
         m.tri('#ffffff', high(i), high(i + 1), [-.17,7,-.1])
         m.quad('#e2f7ff', high(i), high(i + 1), lip(i + 1), lip(i))
         m.tri('#8bc9e7', lip(i), lip(i + 1), [0,6.61,0])
@@ -104,20 +108,32 @@ function hat(m: Cut, d: Dress, n: number) {
         [ring(6.57, .91), ring(6.66, .9), ring(6.83, .54, .2), ring(6.99, .21, .36)], n)
       break
     case 'petals':
-    case 'turf': {
-      const turf = d.lies === 'turf'
-      m.post(turf ? '#34873b' : '#8352b2', 0, 6.67, 0, .85, .2, .43, 7)
+      m.post('#8352b2', 0, 6.67, 0, .85, .2, .43, 7)
       for (let i = 0; i < 7; i++) {
         const [s, c] = arc(i, 7)
-        const pt = (r: number, y: number, w: number): V => [s * r + c * w, y, c * r - s * w]
-        const a = pt(0, 6.81, 0), b = pt(.53, 6.71, -.34), e = pt(.53, 6.71, .34)
-        const tip = pt(.93, turf ? 6.94 - .23 * (i % 2) : 6.63, 0)
-        m.tri(turf ? '#89cf36' : '#ff74a6', a, b, tip)
-        m.tri(turf ? '#caf559' : '#ffbdd7', a, tip, e)
+        const pt = (r: number, y: number, w = 0): V => [s * r + c * w, y, c * r - s * w]
+        const a = pt(0, 6.85), b = pt(.68, 6.74, -.31), e = pt(.68, 6.74, .31)
+        const tip = pt(.94, 6.58)
+        m.tri('#ff74a6', a, b, tip)
+        m.tri('#ffbdd7', a, tip, e)
+        m.quad('#e95a9d', pt(.83, 6.63, -.19), tip, pt(.83, 6.63, .19), pt(.89, 6.33))
       }
-      m.post(turf ? '#edfa8e' : gold, 0, 6.88, 0, .31, .21, .16, 6)
+      m.post(gold, 0, 6.88, 0, .32, .21, .175, 6)
       break
-    }
+    case 'turf':
+      m.lathe((_, j) => j ? '#98d83c' : '#3a9a40',
+        [ring(6.57, .81), ring(6.65, .91), ring(6.81, .6)], 8)
+      for (let i = 0; i < 9; i++) {
+        const [s, c] = arc(i, 9)
+        const pt = (r: number, y: number, w = 0): V => [s * r + c * w, y, c * r - s * w]
+        m.tri('#509e2b', pt(.62, 6.8, -.22), pt(.86, 6.67), pt(.84, 6.22 + .11 * (i % 3), -.18))
+        m.tri('#c1f051', pt(.29, 6.79, -.18), pt(.44, 6.79, .1), pt(.77, 7, .21))
+      }
+      for (const x of [-.27, .24]) {
+        m.disc(paper, x, 6.877, x * .52, .29, .256, 6)
+        m.disc(gold, x, 6.903, x * .52, .138, .14, 5)
+      }
+      break
     default:
       m.lathe(i => d.cloth[i % 2]!, [ring(6.57, .9), ring(6.86, .23)], n)
       m.post(d.trim, 0, 6.92, 0, .15, .16, .084, 5)
@@ -154,6 +170,17 @@ export function lamp(m: Cut, d: Dress) {
   }
   m.post(ink, 0, 6.53, 0, .78, .102, .88, n)
   if (m.night) m.surface = tile.leaflet
+  else {
+    // A broad reflection in each cold pane, inside the separate lit glass.
+    for (let j = 0; j < n; j++) {
+      const [s, c] = arc(j, n), [u, v] = arc(j + 1, n)
+      const point = (t: number, f: number): V => {
+        const r = .409 + t * .23
+        return [r * (s + f * (u - s)), 5.65 + t * .85, r * (c + f * (v - c))]
+      }
+      m.tri('#fffbd7', point(.31, .24), point(.89, .45), point(.89, .64))
+    }
+  }
   banner(m, d)
   hat(m, d, n)
   if (!m.night && d.lies === 'snow') {

@@ -20,7 +20,7 @@ function fan(m: Cut, d: Dress, y: number, r: number, n: number, turn: number, up
   for (let j = 0; j < n; j++) {
     const [s, c] = arc(j + turn, n), len = r * (1 - .15 * (j % 2))
     const p = (u: number, h: number, w = 0): V => [len * s * u + r * c * w, y + r * h, len * c * u - r * s * w]
-    const h = (upper ? .81 : .51) + .096 * Math.sin(14 * j)
+    const h = (upper ? .81 : .53) + .096 * Math.sin(14 * j)
     const a = p(0, 0), b = p(.53, h), tip = p(1, h - (upper ? .22 : fern ? .31 : .68))
     for (const side of [-1, 1]) {
       const w = side * (fern ? .21 : .27), e = p(.48, h - .15, w)
@@ -51,8 +51,9 @@ function fir(m: Cut, d: Dress, base: number, r: number, h: number, turn: number,
     m.tri(d.leaves[0]!, [0, base + h * .18, 0], lip(i), lip(i + 1))
     const plain = d.lies === 'nothing'
     const slip = !plain && !snow && (i + Math.round(turn * 7)) % 4 === 1
-    m.quad(slip ? cover(d, i) : d.leaves[i % 2 === 1 ? 2 : 1]!, lip(i), mid(i), mid(i + 1), lip(i + 1))
-    m.tri(snow || slip || i % 3 === 1 ? cover(d, i) : d.leaves[i % 2 ? 1 : 2]!, mid(i), mid(i + 1), [0, base + h, 0])
+    m.tri(d.leaves[i % 3 === 1 ? 2 : 1]!, lip(i), mid(i + 1), lip(i + 1))
+    m.tri(slip ? cover(d, i) : d.leaves[i % 2 ? 2 : 1]!, lip(i), mid(i), mid(i + 1))
+    m.tri(snow || i % 3 === 1 ? cover(d, i) : d.leaves[i % 2 ? 1 : 2]!, mid(i), mid(i + 1), [0, base + h, 0])
   }
 }
 
@@ -76,7 +77,7 @@ function flowers(m: Cut, d: Dress, x: number, y: number, z: number, r: number, n
   for (let i = 0; i < n; i++) {
     const [s, c] = arc(i + .27, n)
     const u = x + r * s, v = z + r * c
-    const a: V = [u, y - .24, v], b: V = [u + .19 * s, y + .14, v + .19 * c]
+    const a: V = [u - .21 * s, y - .28, v - .21 * c], b: V = [u + .19 * s, y + .14, v + .19 * c]
     for (const side of [-1, 1])
       m.tri(side === 1 ? d.flower : cover(d, i), a, [u + .2 * c * side, y + .087, v - .2 * s * side], b)
   }
@@ -88,7 +89,7 @@ function tree(m: Cut, d: Dress) {
     for (let i = 0; i < 3; i++) {
       const base = .69 + 1.02 * i, r = 1.82 - i * .37
       fir(m, d, base, r, 2.26 - i * .23, .35 * i, 10)
-      if (d.lies !== 'snow') flowers(m, d, 0, base + .68, 0, r * .85, 5)
+      if (d.lies !== 'snow') flowers(m, d, 0, base + .62, 0, r * .77, 5)
     }
     return
   }
