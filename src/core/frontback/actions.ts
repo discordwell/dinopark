@@ -262,9 +262,9 @@ function standBuilding(draft: Draft, base: FbPark, b: FbBuilding, ignore: number
   return { priceM: lane.priceM, laid: { path: [], lane: lane.cells, pathM: 0, laneM: lane.priceM } }
 }
 
-/** The name the next animal gets until the player changes it: the first of the list, from its id on, that no standing pen wears. */
+/** The name the next animal gets until the player changes it: the first of the list, from its id on, that nobody wears who stands in a pen or in a crate for the island (three of the sixteen on a last card were called SENTRY, 2026-12-24). */
 export function defaultName(park: FbPark): string {
-  const worn = new Set(park.pens.map((p) => p.name))
+  const worn = new Set([...park.pens, ...(park.ahead ?? [])].map((p) => p.name))
   for (let i = 0; i < ANIMAL_NAMES.length; i++) {
     const name = ANIMAL_NAMES[(park.nextId + i) % ANIMAL_NAMES.length]!
     if (!worn.has(name)) return name
@@ -513,8 +513,8 @@ function rule(park: FbPark, action: Action): Outcome {
       const { sale } = park
       if (!sale) return refuse({ code: 'unknown', id: -1 })
       if (park.cashM < sale.priceM - 1e-9) return refuse({ code: 'cash', priceM: sale.priceM, cashM: park.cashM })
-      const all = park.ahead ?? [], worn = { ...park, nextId: park.nextId + all.length, pens: [...park.pens, ...all.map((a) => ({ name: a.name }) as FbPen)] }
-      return { ok: true, park: { ...park, cashM: park.cashM - sale.priceM, sale: undefined, ahead: [...all, { key: (all.at(-1)?.key ?? 0) + 1, species: sale.species, name: defaultName(worn), day: park.day }] }, priceM: sale.priceM, laid: NONE }
+      const all = park.ahead ?? []
+      return { ok: true, park: { ...park, cashM: park.cashM - sale.priceM, sale: undefined, ahead: [...all, { key: (all.at(-1)?.key ?? 0) + 1, species: sale.species, name: defaultName({ ...park, nextId: park.nextId + all.length }), day: park.day }] }, priceM: sale.priceM, laid: NONE }
     }
     case 'dress': {
       const pen = park.pens.find((p) => p.id === action.id)

@@ -31,9 +31,11 @@ export interface PlayOptions {
   readonly night?: boolean
   /** How he breeds (breeders.ts); absent: not at all, but for the hatchery's own houses. */
   readonly breeds?: Breeds
+  /** Hears the island after every tick. */
+  readonly onTick?: (r: IsleRun) => void
 }
 
-export function playIsle(seed: number, zoo: ZooLeft, player: IslePlayer, days: number, { desk = null, night = false, breeds = 'none' }: PlayOptions = {}): IsleGame {
+export function playIsle(seed: number, zoo: ZooLeft, player: IslePlayer, days: number, { desk = null, night = false, breeds = 'none', onTick }: PlayOptions = {}): IsleGame {
   const r = startIsle(landIsle(seed, zoo))
   const acts: PlayedAct[] = [], happened: (Happened & { tick: number })[] = [], rows: DayRow[] = []
   let quiet = 0, told = 0, cutAt: number | null = null
@@ -64,6 +66,7 @@ export function playIsle(seed: number, zoo: ZooLeft, player: IslePlayer, days: n
     }
     for (const h of r.events.slice(Math.max(0, r.events.length - (r.told - told)))) happened.push(h)
     told = r.told
+    onTick?.(r)
     if (ofDay(r.tick) === 0) {
       const read = readIsle(r.isle), last = r.isle.nights.at(-1)
       rows.push({ day: r.isle.day, cashM: r.isle.cashM, guests: r.isle.guests, wanted: read.wanted, rooms: read.rooms, heldBy: read.heldBy, inM: last?.inM ?? 0, outM: last?.outM ?? 0, areas: r.isle.areas.length, pens: r.isle.areas.reduce((n, a) => n + a.site.pens.length, 0), beds: read.beds, spentM: acts.reduce((n, x) => n + x.priceM, 0) - (rows.reduce((n, x) => n + x.spentM, 0)) })
