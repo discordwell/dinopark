@@ -18,6 +18,7 @@ import { rideTick } from './ride.ts'
 import { breakOut, endEscape } from './escapes.ts'
 import { answerOffer, sayGoodbye } from './offers.ts'
 import { actNow, checkMet, datesTick, moveAway, morningNow, openLetter, payLobby } from './rounds.ts'
+import { putOn, type EveningAsked } from './evening.ts'
 import { emptyDay, type Run } from './state.ts'
 
 export interface RunStart {
@@ -72,6 +73,8 @@ export type Entry = { readonly tick: number } & (
   /** The closing year's month: its offer taken or let go, and the town told goodbye (offers.ts). */
   | { readonly kind: 'offer'; readonly take: boolean }
   | { readonly kind: 'goodbye' }
+  /** A night by lamplight put on (evening.ts). */
+  | ({ readonly kind: 'evening' } & EveningAsked)
   | { readonly kind: 'move' }
   | { readonly kind: 'night'; readonly report: NightReport }
 )
@@ -96,6 +99,7 @@ export function enter(run: Run, e: Entry): boolean {
     case 'lobby': return payLobby(run)
     case 'offer': return answerOffer(run, e.take)
     case 'goodbye': return sayGoodbye(run)
+    case 'evening': return putOn(run, { pen: e.pen, ride: e.ride, ahead: e.ahead })
     case 'move': return moveAway(run)
     case 'night': return morningNow(run, e.report)
   }

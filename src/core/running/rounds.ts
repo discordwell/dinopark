@@ -19,6 +19,7 @@ import { moveStart, stepMove, type MoveState } from '../frontback/move.ts'
 import type { FbPark, RoundRecord } from '../frontback/park.ts'
 import { STAR_ROUND, mendTurns } from '../frontback/rules.ts'
 import { DAY_TICKS, GATE_TO, OPEN_TICKS, daysAt, ofDay } from './clock.ts'
+import { eveningDawn } from './evening.ts'
 import { offerComes, saleComes } from './offers.ts'
 import { ridesChanged } from './ride.ts'
 import { shedBrings, shedNow } from './shed.ts'
@@ -170,11 +171,13 @@ function dawn(run: Run): void {
   const piece = shedBrings(park)
   const next = settled(run, { day, best, ...(lines ? { lines } : {}), ...(coasters ? { coasters } : {}), ...(piece ? { shed: [...park.shed!, piece] } : {}), ...(mended.length ? { broken: park.broken.filter((id) => !mended.includes(id)) } : {}) })
   setPark(run, landed ? land(next, day) : next)
+  const over = eveningDawn(run, run.today.guests)
   run.past.push(run.today)
   run.today = emptyDay(day + 1)
   run.passed.fill(0)
   run.used.clear()
   tell(run, { kind: 'morning', day: day + 1 })
+  if (over) tell(run, { kind: 'evening', evening: over })
   if (piece) tell(run, { kind: 'shed', piece })
   if (run.stage === 'closing' && run.move) month(run)
 }

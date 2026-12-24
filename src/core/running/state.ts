@@ -208,6 +208,22 @@ export interface Offer {
   readonly nth: number
 }
 
+/** A night by lamplight he has put on, or will (evening.ts). */
+export interface Evening {
+  /** The day it is on and the day its posters went up, as the park counts them, and its month of the closing year. */
+  readonly on: number
+  readonly hung: number
+  readonly month: number
+  /** The animal on the posters, and the ride that runs late, or null. */
+  readonly pen: number
+  readonly name: string
+  readonly species: SpeciesId
+  readonly ride: number | null
+  readonly rideName: string | null
+  /** Who came that day; null until it is over. */
+  readonly guests: number | null
+}
+
 /** A letter not opened yet: the round it opens (the one past the zoo's last is the closure's), and the day it opens itself. */
 export interface Sealed {
   readonly round: number
@@ -238,6 +254,8 @@ export type RunEvent =
   | { readonly kind: 'back'; readonly result: EscapeResult }
   | { readonly kind: 'news'; readonly news: 'closure' | 'noDice' | 'nothingGreat' | 'lease' | 'resorts' }
   | { readonly kind: 'offer'; readonly offer: Offer }
+  /** A night by lamplight is over, and so many came. */
+  | { readonly kind: 'evening'; readonly evening: Evening }
   /** DinoTopia's next animal, after the first; null: they have more, and we have no room. */
   | { readonly kind: 'sale'; readonly species: SpeciesId | null; /** The very first, a month's turn, or room where there was none. */ readonly why: 'first' | 'month' | 'room' }
   | { readonly kind: 'cut' }
@@ -295,6 +313,8 @@ export interface Run {
   /** The tick until which people camp by a fence; the month the town was told goodbye, or null. */
   campers: number
   goodbye: number | null
+  /** The nights by lamplight he has put on, the oldest first; absent until there is one. */
+  evenings?: readonly Evening[] | undefined
   /** The tick the next post comes, while a stamp waits for it; null otherwise. */
   letterAt: number | null
   /** A letter that has come and is not opened yet (R308): it asks for nothing till the player opens it, or till the morning of `opensOn`, when it opens itself. */

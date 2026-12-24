@@ -7,7 +7,7 @@
  */
 
 /** One more whenever a rule in src/core/running changes what a tick or an act does with these numbers unchanged. */
-export const RUN_EDITION = 8
+export const RUN_EDITION = 9
 
 export const RUN_CLOCK = {
   /** Ticks of the rules in a second of play at the first speed. */
@@ -146,6 +146,9 @@ export const RUN_TALK = {
  * (`goodbye` of the draw more, that month), and falls away by `afterGoodbye` a month from then on. [the session's, guess]
  */
 export const RUN_CLOSING = { fadesAMonth: 0.15, least: 0.25, goodbye: 0.6, afterGoodbye: 0.35 } as const
+
+/** A night by lamplight in the closing year (evening.ts): what posters, lamps and a band cost; the share of its draw the zoo has more that day by the months the posters hung; how many times more come for the animal on them and for the ride; what a second night of either is worth of the first; the hour it can still be called for the same day, and the hour the lamps are lit. [guess] */
+export const RUN_EVENING = { priceM: 6, posters: [0.12, 0.3, 0.45], star: 0.8, ride: 0.4, again: { pen: 0.5, ride: 0.8 }, till: 12, from: 18.5 } as const
 
 /** What each month of the closing year offers (offers.ts, R269, R329). [guess] */
 export const RUN_OFFERS = {

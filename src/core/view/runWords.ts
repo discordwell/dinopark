@@ -44,6 +44,7 @@ export const WHY_LINE: Readonly<Record<WhyKind, (pen: string, squares?: number) 
   calm: (p) => `${p} is in the papers`,
   star: (p) => `They come for ${p}, from the films`,
   goodbye: () => 'They come to say goodbye',
+  lamps: (p) => `They come for ${p}’s night`,
 }
 
 /** Why fewer come each month, once the island is named and the zoo stays on. */

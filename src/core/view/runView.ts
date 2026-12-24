@@ -19,6 +19,7 @@ import { mayLeave, monthsLeft, stageOf } from '../frontback/move.ts'
 import { isShipped, shipM } from '../frontback/coasterAct.ts'
 import { packingOf, type Packing } from '../frontback/packing.ts'
 import { ARRIVAL_SHARE, CLOSES, DAY_TICKS, GATE_FROM, GATE_TO, ofDay } from '../running/clock.ts'
+import { eveningNow } from '../running/evening.ts'
 import { drawNow, fameOf, pull, staysOn, talkNow } from '../running/guests.ts'
 import type { More } from '../running/advice.ts'
 import { caseNow, restlessAll, threatNow } from '../running/escapes.ts'
@@ -129,6 +130,8 @@ export interface CalendarDay {
   readonly due: string | null
   /** The letter that lies there opens itself this morning. */
   readonly opens: PartyId | null
+  /** A night by lamplight is on, or was: whose. */
+  readonly lamps?: string | undefined
 }
 
 /** The days the calendar shows: a few behind, today, and on to the date asked for. */
@@ -150,6 +153,7 @@ export function calendarOf(run: Run, behind = 3, ahead = 3): CalendarDay[] {
       stamp: r ? { party: ROUNDS[r.round]!.partyId, met: r.met } : null,
       due: ask !== null && day === run.park.deadline ? ROUNDS[run.park.round]!.partyId : null,
       opens: run.sealed && day === run.sealed.opensOn ? ROUNDS[run.sealed.round]!.partyId : null,
+      lamps: run.evenings?.find((e) => e.on + 1 === day)?.name,
     })
   }
   return out
@@ -157,7 +161,7 @@ export function calendarOf(run: Run, behind = 3, ahead = 3): CalendarDay[] {
 
 // ---------------------------------------------------------------- better or worse, and why
 
-export type WhyKind = 'cabins' | 'trains' | 'new' | 'again' | 'fed' | 'clear' | 'tower' | 'hungry' | 'works' | 'gone' | 'hurt' | 'calm' | 'star' | 'goodbye' | GaveUp
+export type WhyKind = 'cabins' | 'trains' | 'new' | 'again' | 'fed' | 'clear' | 'tower' | 'hungry' | 'works' | 'gone' | 'hurt' | 'calm' | 'star' | 'goodbye' | 'lamps' | GaveUp
 
 export interface Why {
   /** Guests so far today less yesterday's by this hour; null on the first day, and until the morning has shown which way it goes. */
@@ -203,6 +207,8 @@ export function whyToday(run: Run): Why {
   const talk = talkNow(run) - 1
   if (run.talk && Math.abs(talk) > 0.02) put(run.talk.pen, talk < 0 ? 'hurt' : 'calm', talk * all)
   // The closing year's own reasons, each for the whole zoo.
+  const tonight = eveningNow(run)
+  if (tonight) return { ahead, pen: tonight.pen, kind: 'lamps', text: WHY_LINE.lamps(tonight.name) }
   if (run.goodbye !== null && run.goodbye === run.move?.month) return { ahead, pen: null, kind: 'goodbye', text: WHY_LINE.goodbye('') }
   if (staysOn(run) < 1) return { ahead, pen: null, kind: null, text: LEAVING }
   for (const s of sightsOf(park)) if (fameOf(run, s.pen) > 1) put(s.pen, 'star', s.guests * (fameOf(run, s.pen) - 1))
