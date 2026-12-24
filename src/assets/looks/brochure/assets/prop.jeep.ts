@@ -13,7 +13,6 @@ import {
   sea,
   tile,
   badge,
-  cracks,
   stripe,
   title,
   switchPose,
@@ -35,7 +34,7 @@ function wheel(m: Cut) {
   m.post(sea, 0, 0.21, 0, 0.207, 0.026, 0.178, 8)
   m.post(gold, 0, 0.229, 0, 0.086, 0.03, 0.078, 6)
 }
-function door(m: Cut, s: number, open: boolean) {
+function door(m: Cut, s: number, open: boolean, stranded: boolean) {
   // Tear the front latch free and let the rear-hinged door droop above
   // the step. The outer corner remains inside the cover collider.
   const panel = () => {
@@ -48,7 +47,11 @@ function door(m: Cut, s: number, open: boolean) {
     m.beam(ink, [s * 0.016, 1.225, 0], [s * 0.29, 1.827, 0], 0.065)
     m.box(ink, s * 0.951, 1.502, 0, 0.066, 0.689, 0.066)
     m.box(paper, s * 0.617, 1.814, 0, 0.725, 0.065, 0.064)
-    if (!open)
+    if (stranded) {
+      // Its glass is out but for what stands in the frame, and claws have gone over the badge.
+      for (const [x, wide, high] of [[0.12, 0.14, 0.16], [0.36, 0.1, 0.07], [0.62, 0.17, 0.23], [0.86, 0.09, 0.1]] as const) m.tri(glass, [s * x, 1.265, 0], [s * (x + wide), 1.265, 0], [s * (x + wide * 0.7), 1.265 + high, 0])
+      for (const x of [0.2, 0.36, 0.52]) m.tri(rubber, [s * x, 1.22, 0.058], [s * (x + 0.055), 1.23, 0.058], [s * (x + 0.27), 0.72, 0.058])
+    } else if (!open)
       m.quad(glass, [s * 0.057, 1.265, 0], [s * 0.915, 1.265, 0], [s * 0.915, 1.78, 0], [s * 0.314, 1.78, 0])
     m.surface = tile.enamel
     if (open) return
@@ -61,7 +64,12 @@ function door(m: Cut, s: number, open: boolean) {
 export default define('prop.jeep', (press) =>
   switchPose('idle', 'wreck', (wreck) => {
     const m = new Cut(press)
+    /**
+     * By night a jeep that is only a wreck shows from any side that nobody will drive it: down on the corner where a wheel is gone, its bonnet up, its roof in, its glass out (far-4, 87, of one that
+     * stood whole beside a hut, its door shut: "looks as if one could drive").
+     */
     const stranded = wreck && m.night
+    const whole = () => {
     m.box(rubber, 0, 0.483, 0.025, 1.76, 0.294, 3.68)
     m.box(ink, 0, 0.608, 0.051, 1.88, 0.122, 3.94)
     // Rear body, luggage rack and spare.
@@ -76,12 +84,18 @@ export default define('prop.jeep', (press) =>
         m.panel(gold, 0, 0.869, 0, 1.45, 0.068)
         m.label(title, 0, 1.093, 0.01, 1.246, 0.282)
         m.box(ink, 0, 1.525, -0.044, 1.36, 0.403, 0.058)
-        m.panel(glass, 0, 1.525, 0.001, 1.252, 0.326)
+        if (stranded) for (const x of [-0.5, -0.16, 0.44]) m.tri(glass, [x, 1.36, 0.001], [x + 0.17, 1.36, 0.001], [x + 0.06, 1.36 + 0.1 - x * 0.12, 0.001])
+        else m.panel(glass, 0, 1.525, 0.001, 1.252, 0.326)
         m.box(paper, 0.28, 1.521, 0.009, 0.063, 0.38, 0.046)
       })
       m.box(ink, s * 1.01, 0.434, 0.019, 0.305, 0.086, 1.338)
       for (const z of [-1.272, 1.368]) {
-        m.at([s * 1.013, 0.47, z], wreck && s > 0 && z > 0 ? 0.17 : 0, () => wheel(m), 1, (-s * PI) / 2)
+        const gone = stranded && s > 0 && z > 0
+        if (gone) {
+          // The hub it was torn from, and the wheel flat on the ground before it.
+          m.at([s * 0.9, 0.47, z], 0, () => m.post(ink, 0, 0, 0, 0.17, 0.26, 0.17, 8), 1, (-s * PI) / 2)
+          m.at([0.92, 0.36, 1.98], 0.4, () => wheel(m), 0.94, 0.1, -0.06)
+        } else m.at([s * 1.013, 0.47, z], wreck && s > 0 && z > 0 ? 0.17 : 0, () => wheel(m), 1, (-s * PI) / 2)
         m.box(sea, s * 1.02, 0.999, z, 0.476, 0.106, 1.007)
         for (const f of [-1, 1])
           m.beam(sea, [s * 1.015, 0.997, z + f * 0.475], [s * 1.015, 0.778, z + f * 0.611], 0.435, 0.098)
@@ -93,7 +107,7 @@ export default define('prop.jeep', (press) =>
       m.box(ink, s * 0.84, 1.494, -0.373, 0.097, 0.748, 0.101)
       m.box(red, s * 0.737, 0.941, -1.875, 0.241, 0.192, 0.066)
       m.box(paper, s * 0.831, 1.559, -1.792, 0.106, 0.492, 0.11)
-      door(m, s, wreck && !m.night && s > 0)
+      door(m, s, wreck && !m.night && s > 0, stranded)
     }
     // Sloped windscreen with one sun band. Lift the bonnet at the impact.
     m.box(ink, 0, 1.12, 0.577, 1.739, 0.24, 0.175)
@@ -102,10 +116,9 @@ export default define('prop.jeep', (press) =>
       0,
       () => {
         m.box(ink, 0, 0, 0, 1.79, 0.65, 0.073)
-        m.panel(wreck ? '#24363b' : glass, 0, 0, 0.041, 1.63, 0.533)
+        if (!stranded) m.panel(wreck ? '#24363b' : glass, 0, 0, 0.041, 1.63, 0.533)
         m.panel(mint, 0, 0.231, 0.046, 1.641, 0.062)
         if (wreck) {
-          if (m.night) m.label(cracks, 0, 0, 0.054, 1.62, 0.541)
           m.beam(ink, [-0.78, -0.187, 0.052], [0.04, 0.2, 0.052], 0.042)
           for (const [x, y] of [
             [-0.11, 0.288],
@@ -131,8 +144,15 @@ export default define('prop.jeep', (press) =>
       -0.41,
     )
     m.box(blue, 0, 0.924, 1.354, 1.834, 0.61, 1.409)
+    if (stranded) {
+      // What is under it, and nothing where its battery was.
+      m.box(ink, 0, 1.2, 1.38, 1.7, 0.09, 1.28)
+      m.box(rubber, 0.1, 1.29, 1.36, 0.62, 0.17, 0.74)
+      m.beam(sea, [-0.62, 1.27, 0.86], [-0.18, 1.33, 1.72], 0.07)
+      m.beam(ink, [0.5, 1.27, 1.78], [0.74, 1.3, 0.92], 0.06)
+    }
     m.at(
-      [0, 1.235, 1.385],
+      stranded ? [0.05, 1.64, 1.24] : [0, 1.235, 1.385],
       0,
       () => {
         m.box(paper, 0, 0, 0, 1.911, 0.112, 1.393)
@@ -154,7 +174,7 @@ export default define('prop.jeep', (press) =>
       },
       1,
       wreck ? -0.059 : 0,
-      wreck ? 0.105 : 0,
+      stranded ? -0.62 : wreck ? 0.105 : 0,
     )
     m.box(ink, 0, 0.907, 2.062, 1.894, 0.48, 0.103)
     for (let j = -3; j <= 3; j++) m.panel(paper, 0.114 * j, 0.904, 2.122, 0.043, 0.287)
@@ -194,7 +214,7 @@ export default define('prop.jeep', (press) =>
       wreck ? -0.14 : 0,
     )
     m.at(
-      [0, 1.863, -0.669],
+      stranded ? [0.03, 1.74, -0.64] : [0, 1.863, -0.669],
       0,
       () => {
         m.box(paper, 0, 0, 0, 1.933, 0.127, 2.482)
@@ -210,8 +230,12 @@ export default define('prop.jeep', (press) =>
         m.box(paper, 0, 0.176, 0.72, 0.521, 0.086, 0.245)
       },
       1,
-      wreck ? -0.012 : 0,
+      stranded ? -0.09 : wreck ? -0.012 : 0,
+      stranded ? 0.13 : 0,
     )
+    }
+    if (stranded) m.at([0, -0.02, 0], 0, whole, 1, -0.1, 0.075)
+    else whole()
     m.shadowShape((c) => {
       c.box(ink, 0, 0.875, 0, 2.37, 1.126, 4.22)
       c.box(ink, 0, 1.61, -0.618, 1.93, 0.67, 2.539)

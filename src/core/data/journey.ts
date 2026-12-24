@@ -154,7 +154,7 @@ export const JEEP = {
    * The key. A turn of it runs the starter to a cough at `cough`, however soon he lets go; the next catches, at `seconds` of the starter in all. Kept down it is turned again
    * `again` after the cough. In one that wants something ahead held so long gets him down. And use, tapped at it, gets him down no sooner than `settles` after it caught.
    */
-  key: { seconds: 2.9, cough: 1.45, again: 0.9, givesUp: 1.4, settles: 1.5 },
+  key: { seconds: 2.9, cough: 1.45, again: 0.9, givesUp: 1.4, settles: 1.5, /** With its battery all but flat the starter goes so long, and the lamps with it, dark after `dark` more. */ groans: 0.7, dark: 1.2 },
   /** The wheel goes with his lean, so much of the whole way over a second, rolling and standing; standing, one who leans on it all the way over gets down. */
   wheel: { rolls: 4, stands: 0.85 },
   /** Its paces: driven, held to at the fork so that nobody has to be quick, and backwards; how it gathers and how it slows. */
@@ -184,7 +184,12 @@ export const ROAD_JEEPS = {
   keeper: 0.6,
   rounds: { share: 0.4, each: 2 },
   runs: [1, 1, 0.75, 0.35],
-  wants: [[], ['battery'], ['key', 'battery'], ['key', 'wheel']],
+  /**
+   * What its lamp and its bell promise it keeps: it goes. But the one of the second road, once in a night, has all but run its battery down: its lamp is low and its bell slow, and they die as he turns
+   * the key; another battery lies on along the road. Until 2026-12-24 those of every later road wanted something and looked and rang as if they ran (far-4, 98 and 110: "no more a surprise, only a
+   * cheat; nothing tells a dead one from a live one"); a key or a wheel that is wanted is still known to the rules.
+   */
+  wants: [[], ['battery'], [], []],
   /** Where the one that runs stands, metres from the gate he comes out of. */
   along: [38, 58],
   /** How far off what it wants lies. */

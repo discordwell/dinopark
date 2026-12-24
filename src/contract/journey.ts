@@ -174,6 +174,8 @@ export interface JeepNight {
   readonly lean?: number
   /** What it wanted is in it. */
   readonly has?: true
+  /** Its battery was all but flat, and gave out as he turned the key: dark and silent since this tick, until it has another. */
+  readonly flat?: Tick
   /** On the road, driven: which arm, how far along it, how far off its middle (to the right), and its pace, metres a second. */
   readonly road?: { readonly arm: number; readonly along: number; readonly off: number; readonly pace: number }
   /** It stands at what stops it for good, since this tick, and its motor is dead. */

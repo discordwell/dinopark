@@ -82,12 +82,14 @@ export function ridesIn(b: BreachState): FirstPersonView['rides'] {
 /** Its lamps: two pools on the road before it, near and far; the one that was left on, and the light inside its open door. */
 export function jeepLamps(level: BreachLevel, b: BreachState): LampView[] {
   return (b.jeeps ?? []).flatMap((n, id): LampView[] => {
-    const left = lampsOf(n)
+    // Its battery giving out, the light goes with it.
+    const dies = n.flat === undefined ? 1 : Math.max(0, 1 - ((b.tick as number) - (n.flat as number)) / TICK_HZ / JEEP.key.dark), left = n.flat !== undefined && dies > 0 ? 1 : lampsOf(n)
     if (left === 0) return []
     const at = (ahead: number, right: number): Vec3 => { const p = onJeep(n, { ahead, right }); return v3(p.x, topAt(level, p), p.z) }
     const beam = (key: string, ahead: number, right: number, power: number, high: number): LampView => { const p = at(ahead, right); return { key: `lamp:jeep:${id}:${key}`, at: p, lightY: p.y + high, colour: 0xffe2b0, on: true, light: { power, pool: 'hall' }, ...(key === 'head' ? { far: true as const } : {}) } }
     // Left on for hours, it is low and comes and goes.
-    const low = !n.runs && n.dead === undefined ? 0.45 + 0.12 * exact.sin((b.tick as number) * 0.21) * exact.sin((b.tick as number) * 0.037) : 1
+    const tired = level.road !== undefined && wantOf(level.road, n, id) === 'battery' ? 0.5 : 1
+    const low = !n.runs && n.dead === undefined ? dies * tired * (0.45 + 0.12 * exact.sin((b.tick as number) * 0.21) * exact.sin((b.tick as number) * 0.037)) : 1
     return [
       // Far enough before it that its own open door is not white with it.
       beam('head', 3.5, left === 2 ? 0 : -0.7, 2.6 * low, 0.8),
@@ -125,7 +127,10 @@ export function jeepMoments(level: BreachLevel, b: BreachState, seconds: number)
       const pace = Math.abs(n.road?.pace ?? 0)
       beat(pace > 6 ? 0.9 : pace > 1 ? 1.1 : 1.4, `motor:${id}`, pace > 6 ? 'jeep.drives' : pace > 1 ? 'jeep.rolls' : 'jeep.idles', at3(level, n.at, 1), mine ? 0.8 : 1)
     } else if (n.dead !== undefined && d < 40 && ((b.tick as number) - (n.dead as number)) / TICK_HZ < 30) beat(1.7, `ticks:${id}`, 'jeep.cools', at3(level, n.at, 0.8), 0.7)
-    else if (!n.runs && n.dead === undefined && b.player.jeep === undefined && d < 55) beat(2.6, `bell:${id}`, 'jeep.bell', at3(level, n.at, 1.2), 0.9)
+    else if (!n.runs && n.dead === undefined && n.flat === undefined && b.player.jeep === undefined && d < 55) {
+      const tired = level.road !== undefined && wantOf(level.road, n, id) === 'battery'
+      beat(tired ? 4.6 : 2.6, `bell:${id}`, 'jeep.bell', at3(level, n.at, 1.2), tired ? 0.6 : 0.9)
+    }
   })
   return out
 }
