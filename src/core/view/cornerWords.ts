@@ -4,14 +4,14 @@ import type { FbPen } from '../frontback/park.ts'
 
 /** By the ground its paving is of, 0 the animal's own. */
 const GROUND_SAYS: readonly (readonly ((name: string) => string)[])[] = [
-  [(name) => `It’s all in ${name}’s colours, right down to the lamps.`, (name) => `You can tell from here that this is ${name}’s.`],
+  [(name) => `It’s all in ${name}’s colours, right down to the lamps.`, (name) => `Everything here goes with ${name}.`],
   [() => 'There’s grass on the roof!', () => 'Even the lamp has leaves on it.'],
   [() => 'Little red tiles, all the way along!', () => 'It’s as if we’d gone somewhere hot.'],
   [() => 'A straw roof! Like at the beach.', () => 'I’ve got sand in my shoes already.'],
   [() => 'Flowers hanging off the lamps!', () => 'It’s all purple here. Can we stay?'],
   [() => 'Snow on the lamps!', () => 'There are icicles on the roof!', () => 'Is it real snow?'],
 ]
-const LAMP_SAYS: Readonly<Partial<Record<number, string>>> = { 3: 'Red lamps! I want to come back when it’s dark.', 5: 'Purple lamps! I want to come back when it’s dark.', 6: 'Blue lamps! I want to come back when it’s dark.' }
+const LAMP_SAYS: Readonly<Partial<Record<number, string>>> = { 3: 'Red lamps! It’s like a party.', 5: 'Purple lamps! Who thought of that?', 6: 'Even the lamps are blue.' }
 
 /** What one who walks here says of the corner he is in, `n` his own number; null where the walk is as walks come. */
 export function cornerSays(corners: Corners, cell: number, n: number, name: (pen: FbPen) => string): string | null {
