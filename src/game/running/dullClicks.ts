@@ -1,10 +1,13 @@
+import { isStopped } from '../front/stopped.ts'
+
 /**
  * Clicks that do nothing for a moment, and are heard to: while `holds` nothing on the page can be pressed, and one that was on its
  * way neither buys, builds nor stops the clock (isle-4b, 2026-12-23: three of his, gone without a sound).
+ * Not under the title or another page of the front: a game left while an animal was out opens with its alarm up, and "Go on" is a click like any other.
  */
 export function dullClicks(holds: () => boolean, sound: () => void): () => void {
   const eat = (e: Event): void => {
-    if (!holds()) return
+    if (isStopped() || !holds()) return
     e.stopImmediatePropagation()
     e.preventDefault()
     if (e.type === 'pointerdown') sound()
