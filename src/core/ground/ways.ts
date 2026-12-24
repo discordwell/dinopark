@@ -15,7 +15,7 @@ import { SITE } from '../data/scale.ts'
 import { collidersIn } from '../geom/colliders.ts'
 import { gapTo, shapeBounds, signedDistance, type Collider } from '../geom/shapes.ts'
 import { distance, type Bounds, type Spot, type Vec2 } from '../geom/vec2.ts'
-import { crossingAt, isThick, onCrossing, surfaceAt, surfaceOver } from '../land/ground.ts'
+import { crossingAt, isThick, onCrossing, surfaceAt, surfaceOver, type Ground } from '../land/ground.ts'
 import { heightOn } from '../../level/built.ts'
 import { floorAt, goesPast, inTheWay, isBore, isEdge, landed, roofAt, stopsAt, worldOf, type World } from './world.ts'
 import { moveCircle } from '../geom/move.ts'
@@ -95,7 +95,7 @@ function build(level: BreachLevel, w: World): Net {
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) visit(j * cols + i)
   }
   // ---- heights: the ground's own, then what lies over or under it
-  const { height: ground, cut } = w.land === null ? { height: new Float32Array(cells), cut: new Uint8Array(cells) } : surfaceOver(w.land, min, cols, rows, S)
+  const { height: ground, cut } = w.land === null ? { height: new Float32Array(cells), cut: new Uint8Array(cells) } : overLand(w.land, min, cols, rows)
   const extra: { y: number; k: number; pipe: LandCrossing | null }[] = []
   const aloft = new Set<number>()
   for (const s of w.surfaces) each(s.box, 0, (k) => {
@@ -153,10 +153,21 @@ function build(level: BreachLevel, w: World): Net {
     const reach = REACH[whom]!, b = shapeBounds(shape)
     const i0 = Math.max(0, Math.floor((b.min.x - tallest - min.x) / S)), i1 = Math.min(cols - 1, Math.floor((b.max.x + tallest - min.x) / S))
     const j0 = Math.max(0, Math.floor((b.min.z - tallest - min.z) / S)), j1 = Math.min(rows - 1, Math.floor((b.max.z + tallest - min.z) / S))
+    // A line or a point and how thick it is: a cell well out of reach is passed over by the plain square of its distance.
+    const [a, e, thick] = shape.kind === 'wall' ? [shape.a, shape.b, shape.thickness / 2] : shape.kind === 'circle' ? [shape.center, shape.center, shape.radius] : [null, null, 0]
+    const ax = a?.x ?? 0, az = a?.z ?? 0, ux = (e?.x ?? 0) - ax, uz = (e?.z ?? 0) - az, ll = ux * ux + uz * uz, far = a === null ? Infinity : (reach + thick) * (reach + thick) + 1e-6
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
       const k = j * cols + i
       if ((open[k]! & whom) === 0 && next[k] === -1) continue
-      const gap = gapTo(shape, min.x + (i + 0.5) * S, min.z + (j + 0.5) * S)
+      const x = min.x + (i + 0.5) * S, z = min.z + (j + 0.5) * S
+      if (far !== Infinity) {
+        const px = x - ax, pz = z - az
+        let t = ll === 0 ? 0 : (px * ux + pz * uz) / ll
+        t = t < 0 ? 0 : t > 1 ? 1 : t
+        const dx = px - ux * t, dz = pz - uz * t
+        if (dx * dx + dz * dz > far) continue
+      }
+      const gap = gapTo(shape, x, z)
       if (gap >= reach) continue
       for (let n = k; n !== -1; n = next[n]!) {
         if ((open[n]! & whom) === 0) continue
@@ -193,6 +204,16 @@ function build(level: BreachLevel, w: World): Net {
 /** How near a solid comes to matter to any of some builds (their bits together): as near as the widest of them is wide. */
 const REACH = Array.from({ length: 8 }, (_, bits) => Math.max(0, ...FITS.map((f) => ((bits & BIT[f]) === 0 ? 0 : HEIGHTS.fits[f].radius))))
 
+/** The ground under the net, once for all that is stood on it: a night is asked again and again with a thing more or less on the same ground. */
+const under = new WeakMap<Float32Array, { readonly cols: number; readonly rows: number; readonly from: Vec2; readonly of: ReturnType<typeof surfaceOver> }>()
+function overLand(land: Ground, from: Vec2, cols: number, rows: number): ReturnType<typeof surfaceOver> {
+  const had = under.get(land.top)
+  if (had !== undefined && had.cols === cols && had.rows === rows && had.from.x === from.x && had.from.z === from.z) return had.of
+  const of = surfaceOver(land, from, cols, rows, S)
+  under.set(land.top, { cols, rows, from, of })
+  return of
+}
+
 /** What each cell's ground is, and which sunk pen it lies in. `cut`: 1 where its middle is in a cut. */
 function footings(level: BreachLevel, w: World, cols: number, rows: number, cut: Uint8Array, at: (k: number) => Vec2, each: (b: Bounds, by: number, visit: (k: number) => void) => void): Pick<Net, 'footing' | 'pen' | 'shut'> {
   const footing = new Uint8Array(cols * rows)
@@ -204,10 +225,10 @@ function footings(level: BreachLevel, w: World, cols: number, rows: number, cut:
   const paved: ReadonlySet<string> = new Set(['path', 'gate', 'station', 'strongpoint', 'bunker', 'glass'])
   const land: LandLevel | undefined = level.land
   const [paving, gravel, earth, grass, mud, water, thicket] = [kind('paving'), kind('gravel'), kind('earth'), kind('grass'), kind('mud'), kind('water'), kind('thicket')]
-  const under = level.grid.map((kind) => (paved.has(kind) ? paving : grass)), { x: x0, z: z0 } = level.geometry.bounds.min
+  const floors = level.grid.map((kind) => (paved.has(kind) ? paving : grass)), { x: x0, z: z0 } = level.geometry.bounds.min
   for (let j = 0, k = 0; j < rows; j++) {
     const row = Math.floor((z0 + (j + 0.5) * S) / m) * SITE.width
-    for (let i = 0; i < cols; i++, k++) footing[k] = under[row + Math.floor((x0 + (i + 0.5) * S) / m)] ?? grass
+    for (let i = 0; i < cols; i++, k++) footing[k] = floors[row + Math.floor((x0 + (i + 0.5) * S) / m)] ?? grass
   }
   if (land === undefined || w.land === null) return { footing, pen, shut }
   const g = w.land
@@ -430,11 +451,13 @@ interface Steps {
   readonly floors: Map<number, number>
   /** Whether nothing stands over the edge one falls off, by node * 8 + step (`fallsTo`). */
   readonly falls: Map<number, boolean>
+  /** Whether every node on the level was asked in one go (`sweep`). */
+  swept: boolean
 }
 /** What of a gait `stepTo` reads: the ways are kept to by their price, but for a person's lower lip. */
 const gaitKey = (g: Gait): number => BIT[g.fit] | (g.bounds ? 8 : 0) | (g.drops === true ? 16 : 0) | (g.fit === 'person' && g.ways === true ? 32 : 0)
 function stepsOf(net: Net, g: Gait): Steps {
-  return (net.steps[gaitKey(g)] ??= { known: new Uint8Array(net.nodes), goes: new Uint8Array(net.nodes), odd: new Uint8Array(net.nodes), level: new Uint8Array(net.nodes), floors: new Map(), falls: new Map() })
+  return (net.steps[gaitKey(g)] ??= { known: new Uint8Array(net.nodes), goes: new Uint8Array(net.nodes), odd: new Uint8Array(net.nodes), level: new Uint8Array(net.nodes), floors: new Map(), falls: new Map(), swept: false })
 }
 
 const STRAIGHT = 0b1111
@@ -464,6 +487,30 @@ function goesFrom(net: Net, s: Steps, g: Gait, n: number, corners: boolean): num
   s.odd[n] = odd
   if ((known & 1) === 0 && n === k && next[k] === -1) s.level[n] = even & STRAIGHT
   return (s.goes[n] = goes)
+}
+/** The straight steps of every node whose own are all plain (each on the level, or none) in one go, row by row, for what floods a whole net: `goesFrom` is left with those by an edge or a floor. */
+function sweep(net: Net, s: Steps, g: Gait): void {
+  if (s.swept) return
+  s.swept = true
+  const { cols, rows, open, next, y, pen } = net, bit = BIT[g.fit], person = g.fit === 'person', { known, goes, level: even } = s
+  const level = person && g.ways === true ? HEIGHTS.netStep : HEIGHTS.step + 1e-6
+  for (let j = 0, k = 0; j < rows; j++) for (let i = 0; i < cols; i++, k++) {
+    if ((open[k]! & bit) === 0 || next[k] !== -1 || known[k] !== 0) continue
+    const here = y[k]!
+    let bits = 0, plain = true
+    for (let d = 0; d < 4; d++) {
+      if (d === 0 ? i + 1 === cols : d === 1 ? i === 0 : d === 2 ? j + 1 === rows : j === 0) continue
+      const c = d === 0 ? k + 1 : d === 1 ? k - 1 : d === 2 ? k + cols : k - cols
+      if (next[c] !== -1) { plain = false; break }
+      if ((open[c]! & bit) === 0) continue
+      const rise = y[c]! - here
+      if (rise > level || rise < -level || (!person && pen[c] !== pen[k])) { plain = false; break }
+      bits |= 1 << d
+    }
+    if (!plain) continue
+    known[k] = 1
+    goes[k] = even[k] = bits
+  }
 }
 /** The node a step of `goesFrom` leads to, in cell `c`. */
 const toOf = (s: Steps, n: number, d: number, c: number): number => ((s.odd[n]! >> d) & 1) === 0 ? c : s.floors.get(n * 8 + d)!
@@ -736,6 +783,7 @@ export function reached(level: BreachLevel, g: Gait, from: Spot, doors: readonly
   const start = beginsAt(net, g, from)
   if (start === -1) return seen
   const s = stepsOf(net, g), { cols } = net, drops = g.drops === true
+  sweep(net, s, g)
   const queue = new Int32Array(net.nodes)
   let tail = 0
   const add = (m: number): void => {
@@ -777,6 +825,7 @@ export function leadsBack(level: BreachLevel, g: Gait, goals: readonly Spot[], d
   const net = netOf(level)
   const seen = new Uint8Array(net.nodes)
   const s = stepsOf(net, g), { cols, rows, open, next } = net, cells = cols * rows, bit = BIT[g.fit]
+  sweep(net, s, g)
   const queue = new Int32Array(net.nodes)
   let tail = 0
   const add = (n: number): void => {
