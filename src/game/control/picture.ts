@@ -274,7 +274,7 @@ export function createPicture(numbers: ReadonlyMap<number, string>, lens: () => 
       // ---- the figures, back to front, with what stands before them drawn over them again.
       interface Item { readonly depth: number; readonly p: { x: number; y: number }; readonly f: Figure; readonly px: number; readonly ghost: boolean; readonly after?: () => void }
       const items: Item[] = []
-      const put = (at: Spot, name: FigureName, pose: string, key: string, face: Spot, tint: Tint, more: { up?: number; variant?: number; pace?: number; ghost?: boolean; after?: (p: { x: number; y: number }) => void } = {}): void => {
+      const put = (at: Spot, name: FigureName, pose: string, key: string, face: Spot, tint: Tint, more: { up?: number; variant?: number; pace?: number; ghost?: boolean; small?: number; after?: (p: { x: number; y: number }) => void } = {}): void => {
         const frames = framesOf(name, pose)
         let frame = 0
         if (frames > 1) {
@@ -284,7 +284,7 @@ export function createPicture(numbers: ReadonlyMap<number, string>, lens: () => 
         }
         const g = onScreen(v, at)
         const p = { x: g.x, y: g.y - (more.up ?? 0) * v.k }
-        items.push({ depth: at.x + at.y + (more.up ? 60 : 0), p, f: figures.get(name, pose, frame, face, tint, more.variant ?? 0), px: figures.pixels(name) * ui, ghost: more.ghost ?? false, after: more.after ? () => more.after!(p) : undefined })
+        items.push({ depth: at.x + at.y + (more.up ? 60 : 0), p, f: figures.get(name, pose, frame, face, tint, more.variant ?? 0), px: figures.pixels(name) * ui * (more.small ?? 1), ghost: more.ghost ?? false, after: more.after ? () => more.after!(p) : undefined })
       }
 
       for (const g of e.guests) {
@@ -293,7 +293,9 @@ export function createPicture(numbers: ReadonlyMap<number, string>, lens: () => 
         if (g.mood === 'hurt') { put(at, 'guest', 'down', `g${g.id}`, g.face, 'people', { variant: g.id % 3, after: (p) => cross(c, p, 7 * ui, 0.55 + 0.35 * Math.sin(now * 5 + g.id)) }); continue }
         const a = was.get(`g${g.id}`)
         const moving = a && far(a, g.at) > 0.03
-        put(at, 'guest', moving ? 'walk' : 'stand', `g${g.id}`, g.face, 'people', { variant: g.id % 3, pace: g.mood === 'run' ? 2.4 : 1.1 })
+        // Running they are drawn running; behind something, or stock still, they are down on their heels.
+        const flees = g.mood === 'run' || g.mood === 'clear' || g.mood === 'hide'
+        put(at, 'guest', !moving ? 'stand' : flees ? 'run' : 'walk', `g${g.id}`, g.face, 'people', { variant: g.id % 3, pace: g.mood === 'run' ? 2.4 : flees ? 1.7 : 1.1, ...(!moving && (g.mood === 'hide' || g.mood === 'freeze') ? { small: 0.72 } : {}) })
       }
       for (const b of e.beasts) {
         if ((!b.seen && b.fate === null) || b.fate === 'gone' || b.fate === 'carried') continue

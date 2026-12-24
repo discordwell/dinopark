@@ -240,6 +240,21 @@ export const GUESTS = {
   gathers: 75,
   /** Seconds they run once they no longer see it. */
   panics: 5.5,
+  /**
+   * Word that something hunts is out goes round this far from it, in so many seconds to each: a stranger saw them queue on, thirty steps
+   * from a raptor, till it lay asleep (breeds-4, 1000). Of ten, so many get clear of it, so many get behind something, and the rest stand
+   * stock still. They do so again when it has come this much nearer, and stroll on once it is that far off, or taken.
+   */
+  knows: 105,
+  hears: [0.6, 4],
+  clears: 4,
+  hides: 4,
+  nearer: 25,
+  off: 150,
+  /** Metres a second, to get clear or behind something; the share of its look within which what hunts sees one who hides, and one who stands still. */
+  hurries: 4,
+  hidden: 0.4,
+  still: 0.7,
 } as const
 
 /** The park's own eyes: cameras on its buildings, metres; what its people see. */

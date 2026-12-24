@@ -4,7 +4,7 @@
  * orders with their ticks: the same ones give the same escape on every machine.
  */
 import type { SpeciesId } from '../../contract/park.ts'
-import { CONTROL_TICKS, GRAZER, NOISE, SENSES, type Wild } from '../data/control.ts'
+import { CONTROL_TICKS, GRAZER, GUESTS, NOISE, SENSES, type Wild } from '../data/control.ts'
 import type { FbPark } from '../frontback/park.ts'
 import { powInt } from '../geom/exactMath.ts'
 import type { Rng } from '../rng.ts'
@@ -148,7 +148,8 @@ export interface Unit {
   used: boolean
 }
 
-export type GuestMood = 'stroll' | 'leave' | 'run' | 'hurt' | 'safe'
+/** `clear`: getting away from what is out, `hide`: getting or keeping behind something from it, `freeze`: stock still. */
+export type GuestMood = 'stroll' | 'leave' | 'run' | 'clear' | 'hide' | 'freeze' | 'hurt' | 'safe'
 export interface Guest {
   readonly id: number
   at: Spot
@@ -161,6 +162,8 @@ export interface Guest {
   /** The refuge they make for, or -1. */
   door: number
   sentHome: boolean
+  /** How near what is out was when he last did something about it, metres; Infinity: he has not heard of it. */
+  knew: number
 }
 
 export type NoiseKind = 'engine' | 'idle' | 'shot' | 'dart' | 'rotor' | 'scream'
@@ -214,6 +217,8 @@ export const loose = (b: Beast): boolean => b.fate === null && b.mood !== 'aslee
 export const armed = (u: Unit): boolean => u.men > u.down
 export const onFoot = (u: Unit): boolean => u.kind !== 'helicopter' && (u.mode === 'stand' || u.mode === 'walk' || u.mode === 'down' || u.mode === 'load' || (u.mode === 'lead' && u.beast >= 0))
 export const inAir = (u: Unit): boolean => u.mode === 'fly' || u.mode === 'back'
+/** The share of a look within which he is seen: less for one who hides or does not move. */
+export const showsAs = (g: Guest): number => (g.mood === 'freeze' ? GUESTS.still : g.mood === 'hide' && !g.way.length ? GUESTS.hidden : 1)
 export const about = (g: Guest): boolean => g.mood !== 'safe' && g.mood !== 'hurt'
 
 export const between = (rng: Rng, [low, high]: readonly [number, number]): number => low + (high - low) * rng.next()

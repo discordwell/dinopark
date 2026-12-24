@@ -264,7 +264,7 @@ export function createFigures(renderer: WebGLRenderer, pens: readonly Pick<FbPen
     ...Array.from({ length: guests }, (_, v): Many => ['guest', 'stand', 'people', v, EVEN]),
     ['team', 'stand', 'crew', 0, EVEN], ['keepers', 'stand', 'crew', 0, EVEN], ['truck', 'park', 'crew', 0, EVEN], ...(air ? [['helicopter', 'fly', 'crew', 0, EVEN] satisfies Many] : []),
     ...loose.map((p): Many => [p.species, 'stand', 'out', body.get(p.id)!, EVERY]),
-    ...Array.from({ length: guests }, (_, v): Many => ['guest', 'walk', 'people', v, EVEN]), ['team', 'walk', 'crew', 0, EVEN], ['truck', 'ride', 'crew', 0, EVERY],
+    ...Array.from({ length: guests }, (_, v): Many => ['guest', 'walk', 'people', v, EVEN]), ...Array.from({ length: guests }, (_, v): Many => ['guest', 'run', 'people', v, EVEN]), ['team', 'walk', 'crew', 0, EVEN], ['truck', 'ride', 'crew', 0, EVERY],
     ...loose.map((p): Many => [p.species, 'run', 'out', body.get(p.id)!, EVERY]),
   ]
   /** Of `all` those not looked at yet, and what is wanted of those that were, by its size. */
