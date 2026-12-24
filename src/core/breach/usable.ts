@@ -13,6 +13,7 @@ import type { BreachLevel, LevelRelay } from '../../contract/level.ts'
 import type { LockedThing, LooseRounds } from '../../contract/ownHands.ts'
 import type { Vec3 } from '../../contract/view.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
+import { doorstepOf } from '../../level/geometry.ts'
 import { ARM } from '../data/ownHands.ts'
 import { JOB } from '../data/breach.ts'
 import { WAY_RADIO } from '../data/look.ts'
@@ -257,7 +258,8 @@ export function usableOf(level: BreachLevel, b: UsableFrom): Usable | null {
     // Its lid, from any side, at the edge nearest you; stood against it or over it (it stops nobody), the lid just before you.
     const edge = { x: Math.max(p.x - lockerWide / 2, Math.min(p.x + lockerWide / 2, at.x)), z: Math.max(p.z - lockerDeep / 2, Math.min(p.z + lockerDeep / 2, at.z)) }
     const lid = gap(at, edge) < LID_NEAR ? { x: at.x - exact.sin(yaw) * LID_NEAR, z: at.z - exact.cos(yaw) * LID_NEAR } : edge
-    // Not through the station's own wall, from the room behind it.
+    // Not through the station's own wall or its counter's dark glass, from the room behind it.
+    if (level.heights !== undefined && doorstepOf(level, at) !== null) continue
     if (gap(at, lid) <= ARM.metres.rack && level.heights !== undefined && !clear(level, yourEye(level, b.player), { x: lid.x, z: lid.z, y: groundAt(level, lid) + lockerHigh })) continue
     add({ kind: 'rack', station: s.cell, at: { x: lid.x, y: lockerHigh, z: lid.z } }, ARM.metres.rack)
   }
