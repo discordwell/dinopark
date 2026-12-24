@@ -15,6 +15,12 @@ export function edgeMark(window: { readonly width: number; readonly height: numb
   return { x: cx + dx * k, y: cy + dy * k }
 }
 
+/** What the mark points to: the first of these spots of the page, while none of them is in the window clear of the panels; null once one is. */
+export function offWindow(window: { readonly width: number; readonly height: number }, spots: readonly Point[], margin: number, covered: (at: Point) => boolean): Point | null {
+  const seen = spots.some((p) => p.x > margin && p.y > margin && p.x < window.width - margin && p.y < window.height - margin && !covered(p))
+  return seen ? null : spots[0] ?? null
+}
+
 const CSS = `.dp-edge{position:absolute;width:30px;height:30px;margin:-15px 0 0 -15px;padding:0;border:0;background:none;pointer-events:auto;cursor:pointer;filter:drop-shadow(1px 2px 0 #03263355);z-index:3}
 .dp-edge[hidden]{display:none}.dp-edge svg{display:block;width:100%;height:100%;overflow:visible}`
 /** A star, for the best ground there is. */

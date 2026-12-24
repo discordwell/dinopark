@@ -11,7 +11,9 @@ type Section = (inset: number) => V[]
 export default define('ground.water', (press, variant) => {
   const m = new Cut(press)
   const mask = variant & 15
-  const phase = (variant >>> 4) * 1.67
+  const phase = ((variant >>> 4) & 7) * 1.67
+  // Quadrants where four squares of water meet, from the north-east round.
+  const full = variant >>> 7
   const beach = (section: Section) => {
     const sand = section(0),
       lip = section(1.1),
@@ -26,7 +28,7 @@ export default define('ground.water', (press, variant) => {
   }
   // Sweep a whole bend around the inside corner. Both ends meet a
   // straight bank on its tangent. Keep the centre vertex on each seam.
-  const turn = turns.indexOf(mask)
+  const turn = full ? -1 : turns.indexOf(mask)
   if (turn >= 0) {
     m.at([0, 0, 0], (-turn * PI) / 2, () => {
       const curve = (side: number, d: number) =>
@@ -52,6 +54,7 @@ export default define('ground.water', (press, variant) => {
       const n = mask & (1 << i),
         e = mask & (1 << ((i + 1) % 4))
       m.at([0, 0, 0], (-i * PI) / 2, () => {
+        if (full & (1 << i)) return fill(m, [[6, 0, -12], [12, 0, -12], [12, 0, -6]], bed)
         const pool = beach((d) =>
           Array.from({ length: 7 }, (_, j): V => {
             const u = j / 6,

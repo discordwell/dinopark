@@ -135,6 +135,29 @@ it('shares the same banks at every seam, even between unrelated phases of a bend
   }
 })
 
+it('leaves no sand in the middle of four squares of water that meet, and meets them edge to edge', () => {
+  const at = [[12, 12], [36, 12], [36, 36], [12, 36]] as const, joins = [6, 12, 9, 3]
+  const forms = landForms(at.map(([x, z], i) => piece('ground.water', x, z, joins[i])))
+  expect(landForms(forms)).toEqual(forms)
+  // Of three the inside of the bend stays bank.
+  expect(landForms(at.slice(0, 3).map(([x, z], i) => piece('ground.water', x, z, [2, 12, 1][i]))).every((e) => e.variant! < 128)).toBe(true)
+  const middle = new Set<string>()
+  let area = 0
+  for (const e of forms) {
+    const { a, p, paint } = source('ground.water', e.variant!)
+    for (let i = 0; i < p.count; i += 3) {
+      const [q, r, s] = [0, 1, 2].map((k) => ({ x: p.getX(i + k) + e.at.x - 24, z: p.getZ(i + k) + e.at.z - 24, d: paint.getX(i + k) }))
+      const inner = [q!, r!, s!].every((v) => Math.max(Math.abs(v.x), Math.abs(v.z)) <= 12.001)
+      if (inner && [q!, r!, s!].some((v) => Math.abs(v.x) < 0.001 && Math.abs(v.z) < 0.001)) middle.add([q!.d, r!.d, s!.d].map((d) => d.toFixed(3)).join())
+      if (inner) area += Math.abs((r!.x - q!.x) * (s!.z - q!.z) - (s!.x - q!.x) * (r!.z - q!.z)) / 2
+    }
+    a.dispose()
+  }
+  // Deep water on every side of the point where they meet, and over all the ground round it.
+  expect([...middle]).toEqual(['1.000,1.000,1.000'])
+  expect(area).toBeCloseTo(24 * 24, 0)
+})
+
 it('changes the outline of a connected ridge three ways and keeps the same grassy summit', () => {
   const shapes = new Set<string>()
   for (const v of [10, 26, 42]) {

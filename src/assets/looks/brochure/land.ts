@@ -182,6 +182,7 @@ export function landForms(entities: readonly EntityView[]): EntityView[] {
       .filter((e) => e.asset === 'ground.path' || e.asset === 'ground.service-road')
       .map((e) => e.at.x + ',' + e.at.z),
   )
+  const rivers = new Set(entities.filter((e) => e.asset === 'ground.water').map((e) => e.at.x + ',' + e.at.z))
   const edges = new Map<string, EntityView>()
   const forms = entities
     .filter((e) => !e.key.startsWith('sapling:'))
@@ -218,7 +219,14 @@ export function landForms(entities: readonly EntityView[]): EntityView[] {
         if (paving.has(x + ',' + (z + 24))) mask &= ~4
         if (paving.has(x - 24 + ',' + z)) mask &= ~8
       }
-      return { ...e, variant: mask + 16 * form + (cut ? 64 : 0) }
+      // Four squares of water that meet are water in the middle too. Each drawn as a bend, they left a ring of sand there
+      // that three players took for a thing (day-1, 2026-12-23: "the round thing in the river").
+      let full = 0
+      if (e.asset === 'ground.water')
+        [[24, -24], [24, 24], [-24, 24], [-24, -24]].forEach(([dx, dz], i) => {
+          if (mask & (1 << i) && mask & (1 << ((i + 1) % 4)) && rivers.has(x + dx! + ',' + (z + dz!))) full |= 1 << i
+        })
+      return { ...e, variant: mask + 16 * form + (cut ? 64 : 0) + 128 * full }
     })
   const anchors = new Map(
     forms.filter((e) => e.key.endsWith(':tree:0')).map((e) => [e.key.split(':tree:')[0]!, e]),

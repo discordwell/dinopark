@@ -135,6 +135,8 @@ export interface TopDownScene {
   half(): number
   /** Where a ground point is on the page in CSS pixels, or null when it is out of view. */
   toScreen(x: number, z: number, y?: number): { x: number; y: number } | null
+  /** The same for ground that is off the window too, so that a mark at its edge can point there. */
+  pageAt(x: number, z: number, y?: number): { x: number; y: number }
   /** Glides the view over `seconds` to a ground point, zoomed in to `step` or closer (the beat on an arrival). */
   glide(x: number, z: number, step: number, seconds: number): void
   /** Glides back over `seconds` to where the view was before the last glide (the beat's end). */
@@ -280,11 +282,14 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
   labelLayer.className = 'dp-labels'
   host.overlay.prepend(labelLayer)
   const labelEls: HTMLDivElement[] = []
-  const toScreen = (x: number, z: number, y = 0) => {
+  const pageAt = (x: number, z: number, y = 0) => {
     const rect = stage.renderer.domElement.getBoundingClientRect()
     const at = isoScreenAt(camera, rect.width, rect.height, x, z, y)
-    if (at.x < 0 || at.y < 0 || at.x > rect.width || at.y > rect.height) return null
     return { x: rect.left + at.x, y: rect.top + at.y }
+  }
+  const toScreen = (x: number, z: number, y = 0) => {
+    const rect = stage.renderer.domElement.getBoundingClientRect(), at = pageAt(x, z, y)
+    return at.x < rect.left || at.y < rect.top || at.x > rect.right || at.y > rect.bottom ? null : at
   }
   const drawLabels = (labels: readonly GroundLabel[]) => {
     while (labelEls.length < labels.length) {
@@ -589,6 +594,7 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
     pointer: () => pointer.hover()?.point ?? null,
     half: () => halfHeight(pointer.view().step),
     toScreen,
+    pageAt,
     animalAt(pen) {
       return fedAt.get(pen.animal) ?? roam(pen, time)
     },
