@@ -118,6 +118,44 @@ export const PROWLERS = {
     /** Its blood had, it is off at this pace for so long, and does not stand beside you or stroll away (one-2, 385 s). */
     offSeconds: 4, offPace: 5.5, offMetres: 18,
   },
+  /**
+   * 2026-12-24 (animals/gunshy.ts; new-2, 2073 to 2088, four killed at one fence: "none ran away or learnt from it"; far-2: "a little like targets"). One fell to his gun:
+   * those who saw or heard it come no more by that way. All of it from where the shot was heard and where the dead lie.
+   */
+  gun: {
+    /** Stands and stares so long first. Nearer than this, with open ground between, it is in its spring's reach and comes on: turning about there is the worse of the two. */
+    staresSeconds: 0.45, pressMetres: 5, /** Nearer than this whatever stands between. */ onHimMetres: 3.5,
+    /** It lies this far off him, on a side at least so far round from where any fell, the second so far round from the first. */
+    postMetres: [8, 10.5, 13, 16.5, 20], awayDegrees: 60, apartDegrees: 75, /** On foot no farther than this from him. */ walkMetres: 30,
+    /** Fired from inside a pen that is shut, no farther than this from its keeper's gate: they lie about that, for by it he comes out. */
+    gateMetres: 30,
+    /** Each step in the gun's sight costs it so many metres of going round; the whole way there may show it for so long, and be so long. */
+    dearMetres: 3, shownMetres: 15, roundMetres: 55, /** In his sight and this near one that fell, it does not go at all but where it has to. */ byDeadMetres: 5, /** Nor nearer to him than this, or than it stood. */ offMetres: 8,
+    /** With nothing near to be behind it goes so far off him, into the dark. */
+    farMetres: 28,
+    /** With so many dead there they do not go in to him at all: they wait. */
+    deadEnough: 2,
+    /** What it takes for in his sight, metres round where he fired; how many places of the net a way is looked for over. */
+    sightMetres: 42, looksFor: 9000,
+    /** In his sight it runs; out of it, it goes round at this, and is heard. */
+    dashPace: 6.5, roundPace: 3.4,
+    /** Out of sight it stops so long, comes back to the edge, looks round it so long and draws back; not when he is nearer than this. */
+    stopsSeconds: 1, peeksSeconds: 0.8, peekPace: 1.7, peekMetres: 9,
+    /** The two in place: one calls, the other answers after so long, and so long after that they come, at this pace. One that waits longer than this for the other lets it be. */
+    answersSeconds: 0.9, comesSeconds: 1.7, comesPace: 5, patienceSeconds: 14,
+    /** One alone, or with no way to him, lies and waits for him to leave so long, looking round its corner now and again; then the long call, and home. */
+    waitsSeconds: 26, waitsMetres: 12.5, peeksEverySeconds: 8, peeks: 2,
+    /** Home again after that gun, it minds him no more for so long, but for one who comes this near. */
+    letsBeSeconds: 25,
+    /** So long after it still minds that gun: what it sees or hears within so far of there sends it round again, and not in. */
+    mindsSeconds: 120, mindsMetres: 9,
+    /** On him this near as it lies or goes round, it is on him. */
+    springsMetres: 8,
+    /** It hears or sees him this far from where it took him to be: it thinks again, no oftener than this; and gives it all up after so long. */
+    movedMetres: 5, againSeconds: 3, mostSeconds: 75,
+    /** One that looks for him and comes on a dead one, this near, knows as much. */
+    bodyMetres: 14, bodyNearMetres: 24,
+  },
   /** Giving up: the long call's seconds. */
   givesUp: { callSeconds: 1.8 },
   /**

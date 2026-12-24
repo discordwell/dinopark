@@ -68,8 +68,19 @@ export interface ProwlLevel {
  * - 'givingUp': a long call, and it walks back to its round.
  * - 'guarding': it saw you go down a hatch, or the siren over its pen woke it: it lies at that hatch a while (09 rule 7).
  * - 'following': it goes by the hum of a cabin of his gondola, along the ground under it (R294, animals/follows.ts).
+ * - 'shy': one fell to his gun, and it saw or heard it: it keeps out of that gun's sight, goes round, and comes with its mate from
+ *   another side, or lies and waits for him to leave (animals/gunshy.ts).
  */
-export type Knows = 'unaware' | 'curious' | 'searching' | 'coming' | 'givingUp' | 'guarding' | 'following'
+export type Knows = 'unaware' | 'curious' | 'searching' | 'coming' | 'givingUp' | 'guarding' | 'following' | 'shy'
+
+/** Where one of a 'shy' pair lies out of the gun's sight, and the way there from where it stood at `since`. `side`: on another side of him than any fell on, and than its mate's. */
+export interface ShyPost {
+  readonly actor: ActorId
+  readonly at: Spot
+  readonly side?: true
+  readonly way: readonly Spot[]
+  readonly since: Tick
+}
 
 /** One pair's mind, by pack (BreachState.prowl). */
 export interface PairMind {
@@ -106,6 +117,13 @@ export interface PairMind {
    * keep to the train before it (`rank`); once the train is home, where it `waits` by the stair, and until when; `saw`: it has had him in its eyes over it.
    */
   readonly runs?: { readonly coaster: number; readonly train: Spot; readonly heard: Tick; readonly at: Spot; readonly aside: Vec2; readonly rank: number; readonly ran?: true; readonly low?: true; readonly pace?: number; readonly waits?: Spot; readonly until?: Tick; readonly saw?: true }
+  /**
+   * 'shy': where the gun fired from, as far as they know (`at`), since `asked`, and where each of them goes to be out of its sight (`tries`: places looked at in vain for the next one).
+   * `comes`: whether they come at him, both at once from two sides, or lie and wait for him to leave: one alone, no way to him, or two dead there already.
+   * `both`: each lies ready, they have called to each other, and at this tick they come. `lain`: since when they lie and wait, and whether so `still` that they do not even look round their corner.
+   * Kept as they come, search and give up, and for a while after: they go round that place on their way home, and do not go in there again when something calls them to it.
+   */
+  readonly gun?: { readonly at: Spot; readonly asked: Tick; readonly posts: readonly ShyPost[]; readonly tries: number; readonly comes?: boolean; readonly both?: Tick; readonly lain?: Tick; readonly still?: true }
   /** A pen's pair that slept or ate, up for the night (RoomsNight's `risen`). */
   readonly up?: true
   /** One that was up and has lain down again (a stall has no room for a round): since when. Its pen's `risen` goes with it (holders.ts). */
@@ -134,19 +152,19 @@ export type Does =
   | 'sleeps'
   /** Lying at a hatch, its eyes on it. */
   | 'guards'
-  /** R326: flat out beside his coaster's train, its eyes on that. */
+  /** R326: flat out beside his coaster's train, its eyes on that; or out of a gun's sight. */
   | 'runs'
 
 export interface Prowling {
   readonly does: Does
   readonly since: Tick
-  /** Curious: 0 it stands and looks, 1 it goes there, 2 it noses and looks about, 3 it is done, or not sure yet: 4 it goes nearer, 5 noses again, and 3. */
+  /** Shy: 0 on its way, 1 out of sight it stops, 2 it goes to the edge of that, 3 it looks round it and draws back, 4 it lies there. Curious: 0 it stands and looks, 1 it goes there, 2 it noses and looks about, 3 it is done, or not sure yet: 4 it goes nearer, 5 noses again, and 3. */
   readonly stage?: number
   /** Standing: the tick it goes on. */
   readonly until?: Tick
   /** Walking: the points left of its way. */
   readonly way?: readonly Spot[]
-  /** Searching: the places it has still to look behind, each the spot it stands at and the way it looks from there. */
+  /** Searching: the places it has still to look behind, each the spot it stands at and the way it looks from there. Shy: the last place it stood at in the gun's sight; none left once it has looked back from there. */
   readonly spots?: readonly { readonly at: Spot; readonly toward: Vec2 }[]
   /** The place it stands to look at, while it looks behind something. */
   readonly toward?: Vec2
