@@ -71,14 +71,14 @@ function along(jeeps: NonNullable<BreachState['jeeps']>, at: Vec2, metres: numbe
 
 /** The animal with its body lying as it does this tick, and stood back where it has to. */
 function lain(level: BreachLevel, jeeps: BreachState['jeeps'], was: Actor, a: Actor): Actor {
-  const had = was.lies ?? was.facing, went = scale(sub(a.at, was.at), TICK_HZ), goes = exact.hypot2(went.x, went.z) >= GOES
-  const wants = a.mode === 'crouch' || a.mode === 'leap' || a.prowl?.does === 'sleeps' ? a.facing : wrapAngle(wantsToLie(a.facing + Math.PI, went) - Math.PI)
+  const sleeps = a.mode === 'prowl' && a.prowl?.does === 'sleeps', had = was.lies ?? was.facing, went = scale(sub(a.at, was.at), TICK_HZ), goes = exact.hypot2(went.x, went.z) >= GOES
+  const wants = a.mode === 'crouch' || a.mode === 'leap' || sleeps ? a.facing : wrapAngle(wantsToLie(a.facing + Math.PI, went) - Math.PI)
   const left = wrapAngle(wants - had), next = wrapAngle(had + left * STANDS_CLEAR.share)
   const over = (at: Body, lies: number): number => Math.max(past(level, jeeps, at, lies, 1), past(level, jeeps, at, lies, -1))
   // In the air, or at a man, it is as it is.
   if (a.mode === 'leap' || a.busy !== undefined || over(a, next) <= STANDS_CLEAR.wire) return { ...a, lies: next }
 
-  if (a.prowl?.does === 'sleeps') {
+  if (sleeps) {
     const by = clearNear(over, a, a.facing, 1), most = (STANDS_CLEAR.turns * Math.PI * TICK_SECONDS) / 180
     const facing = by === null ? a.facing : wrapAngle(a.facing + Math.max(-most, Math.min(most, by)))
     return { ...a, facing, lies: facing }

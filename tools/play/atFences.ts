@@ -21,6 +21,7 @@ import { collidersIn } from '../../src/core/geom/colliders.ts'
 import { signedDistance } from '../../src/core/geom/shapes.ts'
 import { distance, type Vec2 } from '../../src/core/geom/vec2.ts'
 import { inAJeep } from '../../src/core/journey/jeep.ts'
+import { openNear } from '../../src/core/ground/ways.ts'
 import { groundAt, isBore, isEdge, worldOf } from '../../src/core/ground/world.ts'
 import { FRESH_DRIVER, nextDriverStep, type DriverMind } from '../../src/core/scripted/driverBot.ts'
 import { startOf } from './one-night.ts'
@@ -99,6 +100,10 @@ function atGates(begun: BreachAct, c: Count, name: string): void {
   const { level, breach } = act, only = arg('trace', '')
   const gates = level.rooms!.flatMap((z, zone) => z.hatches.map((h, k) => ({ ...h.gate, id: `gate:${zone}.${k}` })))
   const pack = breach.prowl!.map((m) => m.pack).find((p) => breach.actors.some((a) => a.pack === p && a.kind === (arg('kind', 'dilophosaurus') as Actor['kind']) && a.mode !== 'dead')) ?? breach.prowl![0]!.pack
+  const rousedAt = (x: Actor, p: Vec2): Actor => {
+    const { prowl: _calm, lies: _lies, ...a } = x, near = openNear(level, 'big', { ...p, y: groundAt(level, p) }, 5) ?? { ...p, y: groundAt(level, p) }
+    return { ...a, at: { x: near.x, z: near.z }, feet: near.y, mode: 'alert', timer: 0.3 }
+  }
   let stood = 0
   for (const g of gates) {
     if (only !== '' && g.id !== `gate:${only}`) continue
@@ -106,7 +111,7 @@ function atGates(begun: BreachAct, c: Count, name: string): void {
     const him = { x: mid.x + n.x * 2.2, z: mid.z + n.z * 2.2 }, out = (m: number, along: number): Vec2 => ({ x: mid.x - n.x * m - n.z * along, z: mid.z - n.z * m + n.x * along })
     const pair = breach.actors.filter((x) => x.pack === pack), y = groundAt(level, him)
     let now: BreachAct = { ...act, breach: { ...breach, player: { ...breach.player, at: him, feet: y, yaw: Math.atan2(n.x, n.z), underground: null, inside: null },
-      actors: breach.actors.map((x) => { const k = pair.findIndex((p) => p.id === x.id); return k < 0 ? (huntsBySight(x.kind) ? { ...x, mode: 'dead' as const } : x) : { ...x, at: k === 0 ? g.outside : out(5, 0), feet: groundAt(level, k === 0 ? g.outside : out(5, 0)), mode: 'alert' as const, timer: 0.3 } }),
+      actors: breach.actors.map((x) => { const k = pair.findIndex((p) => p.id === x.id); return k < 0 ? (huntsBySight(x.kind) ? { ...x, mode: 'dead' as const } : x) : { ...rousedAt(x, k === 0 ? g.outside : out(4, 1.5)) } }),
       prowl: breach.prowl!.map((m) => (m.pack === pack ? { ...m, knows: 'coming' as const, since: breach.tick, sure: 1 } : m)) } }
     if (process.argv.includes('--states')) {
       mkdirSync('dist/look-states', { recursive: true })
