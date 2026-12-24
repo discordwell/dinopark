@@ -86,8 +86,8 @@ if (process.argv.includes('--one')) {
 }
 
 const more = arg('more', '')
-const only = arg('only', '')
-const todo = only !== '' ? only.split(',') : [
+const only = arg('only', ''), islands = arg('islands', '')
+const todo = only !== '' ? only.split(',') : islands !== '' ? seedsOf(islands)!.flatMap((s) => arg('players', 'sensible,zookeeper,hasty').split(',').map((p) => `journey:${s}:${[9, 24, 16][s! % 3]}:${p}`)) : [
   ...arg('who', 'follower,careful,optimiser').split(',').filter((w) => w !== '').flatMap((w) => seedsOf(arg('seeds', '1-36'))!.map((s) => `${w}:${s}`)),
   ...(more.includes('parks') ? ['compact', 'sprawling', 'exposed', 'thin', 'rich', 'fenced', ...Array.from({ length: 12 }, (_, i) => `built:${i + 1}`)] : []),
   ...(more.includes('journey') ? seedsOf(arg('seeds', '1-36'))!.flatMap((s) => arg('days', '5,9,24').split(',').map((d) => `journey:${s}:${d}`)) : []),

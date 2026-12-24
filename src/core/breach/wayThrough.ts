@@ -13,6 +13,7 @@ import { openingPoint } from '../geom/planPoint.ts'
 import { signedDistance, type Collider } from '../geom/shapes.ts'
 import { add, distance, forward, scale, type Spot, type Vec2 } from '../geom/vec2.ts'
 import { groundAt, inTheWay, isBore, isEdge } from '../ground/world.ts'
+import { fromSegment } from '../land/place/route.ts'
 import { isReached, leadsBack, netOf, nodeCentre, PERSON, reached, stepsTo, type Gait, type Net } from '../ground/ways.ts'
 import { rackPoint } from './power.ts'
 import { penGround } from './roomPlace.ts'
@@ -98,7 +99,16 @@ export interface HeldNodes { readonly nodes: readonly number[]; readonly pen?: P
 export function heldIn(level: BreachLevel, net: Net, w: Walks): readonly HeldNodes[] {
   // A pen that stands level and a stall of a heart are shut as a sunk one is.
   const shut = (level.rooms ?? []).flatMap((r) => r.hatches.filter((h) => h.fence === 'whole').map((h) => ({ pen: h.pen, box: penGround(level, h) })))
-  const penAt = (n: number): PenId | undefined => { const p = nodeCentre(net, n); return shut.find(({ box: b }) => p.x > b.min.x && p.x < b.max.x && p.z > b.min.z && p.z < b.max.z)?.pen }
+  /**
+   * The bore of a feed chute goes with the pen it comes out of, though its middle lies outside that: whoever is in it came by the pen, and by the pen's gate he leaves. Taken for open ground it was a
+   * pit "one can drop into and has no way out of" (island 8, 2026-12-24), under two metres of earth and open at both ends, and the laying broke things open for it.
+   */
+  const bores = (level.land?.crossings ?? []).flatMap((c) => { const pen = c.kind === 'pipe' ? shut.find((h) => c.id === `chute:${h.pen}`)?.pen : undefined; return pen === undefined ? [] : [{ c, pen }] })
+  const penAt = (n: number): PenId | undefined => {
+    const p = nodeCentre(net, n)
+    if (n >= net.cols * net.rows) { const bore = bores.find(({ c }) => Math.abs(p.y - c.lower) < HEIGHTS.step && fromSegment([c.a.x, c.a.z], [c.b.x, c.b.z], p) < c.half); if (bore !== undefined) return bore.pen }
+    return shut.find(({ box: b }) => p.x > b.min.x && p.x < b.max.x && p.z > b.min.z && p.z < b.max.z)?.pen
+  }
   const held = new Map<number, number[]>()
   const all: number[] = []
   const { seen, back } = w
