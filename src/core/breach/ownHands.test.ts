@@ -27,7 +27,9 @@ import { aimOf, lineOf, withNoScreen } from './ownHands.ts'
 import { doorRelaysOf, rackAt, rackPoint, refugeDark } from './power.ts'
 import { atTheDoorAgain } from './hits.ts'
 import { usableOf } from './usable.ts'
-import { looseNow } from './looseRounds.ts'
+import { liesAt, looseNow } from './looseRounds.ts'
+import { clearBelow } from './roomPlace.ts'
+import { heightOn, inArea, surfacesOf } from '../../level/built.ts'
 import * as exact from '../geom/exactMath.ts'
 
 type Hold = Partial<FirstPersonInput>
@@ -281,11 +283,32 @@ describe('what lies in the night', () => {
     expect(loose.length).toBeGreaterThanOrEqual(4)
     expect(loose.reduce((n, r) => n + r.rounds, 0)).toBeLessThanOrEqual(LOOSE.coat)
     const set = levelColliders(act.level)
-    for (const r of loose) {
+    for (const r of loose.filter((x) => x.zone === undefined)) {
       const near = collidersIn(set, { min: { x: r.at.x - 1, z: r.at.z - 1 }, max: { x: r.at.x + 1, z: r.at.z + 1 } }, (c) => c.blocksMove)
       expect(near.every((c) => signedDistance(c.shape, r.at).distance > 0.4), `rounds ${r.id}`).toBe(true)
     }
   })
+})
+
+// "I found no loose rounds all night" (playtest far-3, 2026-12-24): those by a siren lay on the ground over its room, and a house's under its floor.
+it('rounds by a siren are in its room, seen there and nowhere else, and come to hand; in a house they lie on its floor', () => {
+  const act = oneNight('compact'), { level } = act, b = act.breach
+  const inRooms = level.loose!.filter((r) => r.zone !== undefined)
+  expect(inRooms.length).toBeGreaterThan(0)
+  for (const r of inRooms) {
+    const room = level.rooms![r.zone!]!, spot = [0, 1, 2, 3, 4, 5, 6, 7].map((k) => ({ x: r.at.x + 0.9 * Math.sin((k * Math.PI) / 4), z: r.at.z + 0.9 * Math.cos((k * Math.PI) / 4) })).find((p) => clearBelow(room, p))!
+    const yaw = Math.atan2(-(r.at.x - spot.x), -(r.at.z - spot.z)), below: BreachAct = { ...act, breach: { ...b, opening: null, armed: true, player: { ...b.player, at: spot, yaw, pitch: -0.9, inside: null, underground: room.hatches[0]!.pen } } }
+    const seen = breachView(below, []).entities, it = seen.find((e) => e.key === `loose:${r.id}`)!, floor = seen.find((e) => e.key === `zone${r.zone}:room:floor`)!
+    expect(it.at.y, 'on the floor of the room').toBeCloseTo(floor.at.y, 1)
+    expect(usableOf(level, below.breach)).toMatchObject({ kind: 'rounds', rounds: { id: r.id } })
+    const over: BreachAct = { ...below, breach: { ...below.breach, player: { ...below.breach.player, underground: null } } }
+    expect(breachView(over, []).entities.some((e) => e.key === `loose:${r.id}`), 'not from over it').toBe(false)
+  }
+  const floors = surfacesOf(level.houses!.houses)
+  for (const r of level.loose!.filter((x) => x.zone === undefined && inArea(level, x.at))) {
+    const over = floors.filter((s) => r.at.x > s.box.min.x && r.at.x < s.box.max.x && r.at.z > s.box.min.z && r.at.z < s.box.max.z).map((s) => heightOn(s, r.at)).filter((y) => y < 1.7)
+    expect(liesAt(level, r), `rounds ${r.id}`).toBeGreaterThanOrEqual(Math.max(groundAt(level, r.at) + 0.03, ...over) - 1e-6)
+  }
 })
 
 describe('the frame has nothing over the world', () => {

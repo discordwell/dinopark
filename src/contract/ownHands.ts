@@ -153,6 +153,8 @@ export interface LockedThing {
 export interface LooseRounds {
   readonly id: number
   readonly at: Vec2
+  /** They lie in the keepers' room of this zone, below ground (`BreachLevel.rooms`). Absent: above it. */
+  readonly zone?: number
   /** Which way they lie, radians about up. */
   readonly facing: number
   readonly what: 'rounds' | 'box'
