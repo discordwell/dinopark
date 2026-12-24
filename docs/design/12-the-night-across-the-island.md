@@ -125,10 +125,15 @@ It is the game's own big night since 2026-12-24 (candidate 138): a stranger, far
   what stops the jeep.
 - **A jeep that runs** stands within 60 m of the gate he comes out of, a lamp on and its door's bell going, and it is the only one that has either: a wreck is dark
   and shut. On the first road it wants nothing;
-  later it wants a battery, a wheel or its key, which lie near by. One key drives it. A turn of the key is one cough and the next turn catches, use and ahead alike;
+  on the second its battery is all but flat: the lamp low, the bell slow, and both die as he turns the key; another battery lies on along the road. That is once in a night, and every other
+  whose lamp burns goes (2026-12-24, after a stranger had met two that looked alive and were dead). A wreck stands on three wheels with its bonnet up and its roof in. One key drives it. A turn of the key is one cough and the next turn catches, use and ahead alike;
   the wheel under his hands goes where he leans. A fork is taken by the side he keeps to. Turned
   aside it goes no farther than there is room. Once on every drive something large stands in its lamps, never at a bridge. It stops at a tree or a wreck four
   fifths of the way. None of them is at it for fourteen seconds, and then they look for him back along the way it came.
+- **What runs beside the jeep** is a danger: one at a time draws in to a window, barks, and has its teeth in him a moment later unless the wheel is over: into it, and it is thrown off. Whoever is
+  hurt already loses a lamp by it and not his life (`jeepWindow.ts`; `tools/play/rides.ts` measures the drives).
+- **The road's edges** have a painted post on each hand every twelve metres that gives a light back. A footpath has none.
+- **What only stands about holds nobody**: low things are got over, higher ones he is led round, a gap beside them that looks open is open (`breach/pastThings.ts`). Fences, gates and walls hold.
 - **The road to the town** has the opening's animal on it (R335), which waits half way and, not having found him, again before the gate, unless it has bitten him.
 - **The paper's back** is the island. On a road it is what comes up; in an area, one turn of the wheel towards him at arm's length turns it over.
 
