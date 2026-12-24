@@ -25,12 +25,12 @@ const told = (level: BreachLevel): string[] => {
 
 const drains = withOneNight(atTheDoor(builtWayPark(2)!.today))
 
-test('a deck’s bench in the mouth of a drain is neither there nor drawn', () => {
+test('no deck’s bench stands in the mouth of a drain, and what is opened is not drawn either', () => {
   const { level, park, risk } = drains
   expect(told(level)).toEqual([])
-  expect(level.land!.gone!.length).toBeGreaterThan(0)
-  const drawn = new Set(breachScenery(level, park, risk).entities.map((e) => e.key))
-  expect(level.land!.gone!.filter((k) => drawn.has(k))).toEqual([])
+  const drawn = (l: BreachLevel): Set<string> => new Set(breachScenery(l, park, risk).entities.map((e) => e.key))
+  const [bench] = [...drawn(level)].filter((k) => /^view:\d+:bench$/.test(k))
+  expect(drawn({ ...level, land: { ...level.land!, gone: [bench!] } }).has(bench!)).toBe(false)
 }, 120_000)
 
 test('nothing of the walk stands round a deck’s bench', () => {

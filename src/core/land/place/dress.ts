@@ -56,8 +56,6 @@ export function zoneAt(zones: readonly Pick<LandZone, 'box'>[], p: Vec2): number
   return best
 }
 
-/** Room kept round a deck's bench. */
-const BENCH = 1.3
 /** How far a thing's body reaches from its middle, metres. */
 const thingReach = (t: Pick<LandThing, 'asset'>): number => {
   const b = LAND.things[t.asset]
@@ -81,8 +79,6 @@ export function furnish(site: Site, tiles: Tiles, cuts: Cuts, ways: readonly Lan
   const offSolids = (p: Vec2, by: number): boolean => collidersIn(solids, { min: { x: p.x - by, z: p.z - by }, max: { x: p.x + by, z: p.z + by } }, (c) => c.blocksMove).every((c) => signedDistance(c.shape, p).distance > by)
   const shelf = new Shelf()
   for (const s of site.spots) shelf.put(s.at, Math.min(6, s.radius * 0.7))
-  // A kiosk stood round a deck's bench, and a sunshade over another.
-  for (const b of site.benches) shelf.put(b, BENCH)
   const clear = (p: Vec2, r: number, own?: string): boolean =>
     inside(site.bounds, p, -r - 2) && !site.kept.some((b) => inside(b, p, r + 1)) && outOfCuts(cuts, p) > r + 0.8 && offDecks(p, r + 0.4) && offSolids(p, r + 0.3) && !shelf.meets(p, r) &&
     ways.every((w) => w.id === own || onto(w.at, p).d > (w.kind === 'stream' ? w.half + 3.5 : w.half) + r)
@@ -340,7 +336,6 @@ export function scattered(site: Site, land: LandLevel, solids: ColliderSet): Pla
   for (const s of land.stands) for (const q of spineOf(s)) shelf.put(q, s.radius + 0.4)
   for (const t of land.things) shelf.put(t.at, thingReach(t) + 0.5)
   for (const l of land.lamps) shelf.put(l.at, 0.8)
-  for (const b of site.benches) shelf.put(b, BENCH)
   for (const c of land.crossings) for (const p of [c.a, c.b]) shelf.put(p, 1.8)
   for (const p of land.level) shelf.put(p, 2.6)
   for (const r of land.ramps) for (let t = 0; t <= 1; t += 0.2) shelf.put({ x: r.head[0] + (r.foot[0] - r.head[0]) * t, z: r.head[1] + (r.foot[1] - r.head[1]) * t }, r.half + 0.3)

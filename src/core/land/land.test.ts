@@ -261,6 +261,15 @@ describe.each(nights)('$name', ({ act: night }) => {
       }
     }
   })
+  // The box of rounds stood between the two, and new-2 was wedged there for half a minute in sight of the town's gate (sprawling, 2026-12-24).
+  it('one goes between a hut and its jeep, either way', () => {
+    for (const st of at.stations) for (const dir of [1, -1]) {
+      const c = cellCentreWorld(st.cell, at.cellWorldMetres), from = { x: c.x - 4.2, z: c.z - dir * 3.5 }
+      let you: PlayerState = { ...night.breach.player, at: from, feet: groundAt(at, from), yaw: dir > 0 ? Math.PI : 0, inside: null, underground: null }
+      for (let i = 0; i < 6 * TICK_HZ; i++) you = movePlayer(at, you, { ...IDLE_INPUT, moveZ: 1 }, 1 / TICK_HZ).player
+      expect((you.at.z - c.z) * dir, `hut ${st.cell}`).toBeGreaterThan(2.5)
+    }
+  })
   it('no two zones are made alike', () => {
     const makes = at.land.zones.map((z) => z.character)
     expect(new Set(makes).size).toBe(makes.length)

@@ -42,7 +42,9 @@ export function landOf(level: BreachLevel, park: ParkState, raised: readonly Sit
   let site = standingLevel(siteOf(level, park), raised)
   if (site.pens.length === 0) return null
   const stays = level.geometry.colliders.filter((c) => c.blocksMove && !GONE.test(c.id))
-  const solids = createColliderSet(stays.filter((c) => !c.id.startsWith('site:')))
+  // The benches the night draws beside its decks have their bodies only once all of it is laid (heights.ts): a kiosk stood round one, sunshades over others, and one in the mouth of a drain.
+  const benches = site.benches.map((at, i): Collider => ({ id: `bench:${i}`, shape: { kind: 'circle', center: at, radius: 1.05 }, blocksMove: true, blocksSight: false }))
+  const solids = createColliderSet([...stays.filter((c) => !c.id.startsWith('site:')), ...benches])
   const streams = streamsOf(site)
   const ground = new Tiles(site.bounds)
   for (const c of stays) {
@@ -80,7 +82,7 @@ export function landOf(level: BreachLevel, park: ParkState, raised: readonly Sit
   }
   // No drain comes out under a viewing deck: its stair stood over the ditch, and who had crept through could not get up out of it (2026-12-23).
   const dry = tiles.copy()
-  for (const b of [...decksOf(stays), ...townGround(level)]) dry.solid(b, (q) => outOfBox(b, 0, q.x, q.z))
+  for (const b of [...decksOf(stays), ...benches.map((c) => shapeBounds(c.shape)), ...townGround(level)]) dry.solid(b, (q) => outOfBox(b, 0, q.x, q.z))
   const drains = drainsOf(site, dry, cuts, [...walks.ways, ...tracks.ways], streams, [...walks.crossings, ...tracks.crossings])
   const dug: Cuts = { ...cuts, pits: [...cuts.pits, ...drains.pits], level: [...cuts.level, ...drains.level] }
   const crossings = [...walks.crossings, ...tracks.crossings, ...drains.pipes]
