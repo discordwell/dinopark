@@ -60,8 +60,8 @@ describe('the jeep that runs', () => {
     }
     step({ use: true })
     for (let i = 0; i < 1.5 * TICK_HZ; i++) step({})
-    for (let i = 0; i < 4 * TICK_HZ && !act.breach.jeeps![0]!.runs; i++) step({ use: true })
-    expect(act.breach.jeeps![0]!.runs, 'the key turned over long enough, it runs').toBe(true)
+    for (let i = 0; i < 4 * TICK_HZ && !act.breach.jeeps![0]!.runs; i++) step({ moveZ: 1 })
+    expect(act.breach.jeeps![0]!.runs, 'he who sits at the wheel and only holds ahead starts it').toBe(true)
     // One key held, and nothing else: nobody has to be quick, and it never leaves its road.
     for (; seconds < 120 && act.breach.jeeps![0]!.dead === undefined; seconds += 1 / TICK_HZ) {
       step({ moveZ: 1 })

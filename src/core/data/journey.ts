@@ -112,8 +112,8 @@ export const JEEP = {
   /** Getting in and getting down. */
   inSeconds: 1.1,
   outSeconds: 0.8,
-  /** The key: held over so long it catches; at `coughs` of the way it dies once and is turned again without letting go. */
-  key: { seconds: 2.9, cough: 1.45 },
+  /** The key: held over so long it catches; at `cough` it dies once and is turned again without letting go; in one that wants something ahead held so long gets him down. */
+  key: { seconds: 2.9, cough: 1.45, givesUp: 1.4 },
   /** Its paces: driven, held to at the fork so that nobody has to be quick, and backwards; how it gathers and how it slows. */
   pace: { drives: 9.2, hurries: 11.4, fork: 4, back: 2.2, gathers: 2.6, brakes: 5.4, coasts: 1.5 },
   /** How far off the middle of the road it goes, and how quickly. */

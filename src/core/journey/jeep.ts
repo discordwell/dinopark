@@ -136,12 +136,18 @@ export function stepJeeps(level: BreachLevel, given: BreachState, input: FirstPe
   const still = (n.road?.pace ?? 0) < 0.4
   if (n.dead !== undefined) return pressed || input.moveX !== 0 || input.moveZ !== 0 ? leave() : b
   if (!n.runs) {
-    // Not running: his feet's own keys get him out of it.
-    if (input.moveX !== 0 || input.moveZ !== 0) return leave()
-    if (!input.use) { if (n.turned > 0) set(s.id, { ...n, turned: 0 }); return b }
-    const want = wantOf(road, n, s.id)
-    if (want !== null) { if (pressed) say(s.id, 'dead'); return b }
+    // Not running: aside and back get him out of it, and ahead turns the key as use does, since whoever sits at a wheel presses that to go.
+    const go = input.moveZ > 0
+    if (input.moveX !== 0 || input.moveZ < 0) return leave()
+    if (!input.use && !go) { if (n.turned > 0) set(s.id, { ...n, turned: 0 }); return b }
     const turned = n.turned + TICK_SECONDS
+    if (wantOf(road, n, s.id) !== null) {
+      // It has not all it needs: the key clicks, and ahead held on after that gets him down.
+      if (n.turned === 0) say(s.id, 'dead')
+      if (go && turned >= J.key.givesUp) { set(s.id, { ...n, turned: 0 }); return leave() }
+      set(s.id, { ...n, turned })
+      return b
+    }
     if (n.turned === 0) say(s.id, 'turns')
     if (n.turned < J.key.cough && turned >= J.key.cough) { say(s.id, 'coughs'); say(s.id, 'turns') }
     if (turned < J.key.seconds) { set(s.id, { ...n, turned }); return b }

@@ -55,7 +55,11 @@ const check = (ok: boolean, what: string): void => {
   if (!ok) throw new Error(`FAILED: ${what}`)
   console.log(`  ok: ${what}`)
 }
-const same = (a: unknown, b: unknown, what: string): void => check(JSON.stringify(a) === JSON.stringify(b), what)
+const same = (a: unknown, b: unknown, what: string): void => {
+  const [x, y] = [JSON.stringify(a), JSON.stringify(b)]
+  if (x !== y) console.log(`  it is     ${x?.slice(0, 300)}\n  should be ${y?.slice(0, 300)}`)
+  check(x === y, what)
+}
 
 // ---------------------------------------------------------------- where each part begins, by the rules
 
