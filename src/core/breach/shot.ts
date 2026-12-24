@@ -1,4 +1,6 @@
 /**
+ * The body a round meets on a night without heights; on the one night it is the drawn one (nightBody.ts).
+ *
  * The feel lane, round two. R135 (1) (the coordinator's ruling of 2026-12-18, reversible; not the owner's words): "A shot goes where the sight points, up and
  * down as well as across ... it hits an animal only if the line passes its body, with the same width up and down as
  * across." The round flies from the eye along the sight, yaw and pitch, and stops at the first wall, the ground or
@@ -40,10 +42,9 @@ export const groundAhead = (pitch: number, eye: number = PLAYER.eyeHeight): numb
 
 /**
  * The metres along the ground at which a round fired from `player` (its place, yaw and pitch) first meets the
- * body of `a` standing `at`, or null when it passes it within `reach` metres along the ground. `lift`: how much higher than
- * yours its feet stand (src/core/ground/world.ts).
+ * body of `a` standing `at`, or null when it passes it within `reach` metres along the ground.
  */
-export function shotMeets(player: PlayerState, a: Actor, at: Vec2, reach: number, lift = 0): number | null {
+export function shotMeets(player: PlayerState, a: Actor, at: Vec2, reach: number): number | null {
   const spine = spineOf(a)
   const level = forward(player.yaw)
   const cos = exact.cos(player.pitch)
@@ -51,7 +52,7 @@ export function shotMeets(player: PlayerState, a: Actor, at: Vec2, reach: number
   const length = reach / cos
   if (!(length > 0)) return null
   // The nearest points of the round's path (eye + s u, s in [0, length]) and the spine ((at, y), y in [low, high]).
-  const w = { x: player.at.x - at.x, y: eyeHeightOf(player) - spine.low - lift, z: player.at.z - at.z }
+  const w = { x: player.at.x - at.x, y: eyeHeightOf(player) - spine.low, z: player.at.z - at.z }
   const tall = spine.high - spine.low
   const c = u.x * w.x + u.y * w.y + u.z * w.z
   const clamp = (v: number, hi: number): number => Math.max(0, Math.min(hi, v))
@@ -84,8 +85,8 @@ export function shotMeets(player: PlayerState, a: Actor, at: Vec2, reach: number
  * 05 rule 2's sure shot, read up and down as R135 (1) asks: the sight is within `degrees` of the body's middle as it
  * stands `metres` off, above or below, as the rule reads across from its middle by the yaw.
  */
-export function sightOnMiddle(player: PlayerState, a: Actor, metres: number, degrees: number, lift = 0): boolean {
+export function sightOnMiddle(player: PlayerState, a: Actor, metres: number, degrees: number): boolean {
   const spine = spineOf(a)
-  const middle = exact.atan2((spine.low + spine.high) / 2 + lift - eyeHeightOf(player), metres)
+  const middle = exact.atan2((spine.low + spine.high) / 2 - eyeHeightOf(player), metres)
   return Math.abs(player.pitch - middle) <= (degrees * Math.PI) / 180
 }

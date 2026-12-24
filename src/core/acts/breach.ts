@@ -45,7 +45,7 @@ import { comingUp, handsInput, pulledBy, shotCells, sprungBack, stepOwnHands, ta
 import { stepBinding, takeAid } from '../breach/aid.ts'
 import { takeFlares, throwFlare } from '../breach/flare.ts'
 import { postsOf } from '../breach/posts.ts'
-import { roundMeets, type Seen } from '../breach/nightBody.ts'
+import { middleOf, roundMeets, type Seen } from '../breach/nightBody.ts'
 import { groundAhead, shotMeets, sightOnMiddle } from '../breach/shot.ts'
 import { clear, eyeHeightOf, leavesOnTheWay, lineStop, roundIn, topOfYou, yourEye, youSee } from '../ground/sight.ts'
 import { feetOf, groundAt } from '../ground/world.ts'
@@ -551,7 +551,7 @@ function startSneak(level: BreachLevel, b: BreachState, events: GameEvent[]): Br
 
 /**
  * r81: the ray meets the first standing actor within range, short of any wall; R135 (1): and of the ground, and
- * only where it passes the body up and down as well as across (shotMeets); R135 (2): where the animal stands or stood in
+ * only where it passes the body up and down as well as across (shotMeets; on the one night roundMeets, the body as drawn); R135 (2): where the animal stands or stood in
  * `trail`, the ticks of the quarter second before. 05 rule 2: a shot fired within
  * `AMMO.sureDegrees` of the middle of a one-hit animal that has not seen you (ignoring you, its sight clock at
  * nothing), across and up and down, and nearer than what the ray meets never misses it.
@@ -572,7 +572,6 @@ function fireRay(
   const slope = exact.tan(player.pitch)
   const stop = level.heights === undefined ? null : lineStop(level, yourEye(level, player), dir, slope, range)
   const wall = stop !== null ? stop.metres : Math.min(raycast(colliders, player.at, dir, range, (c) => c.blocksSight)?.distance ?? range, groundAhead(player.pitch, eyeHeightOf(player)))
-  const lift = (a: Pick<Actor, 'at' | 'feet'>): number => (level.heights === undefined ? 0 : feetOf(level, a) - feetOf(level, player))
   // On the one night it meets the body the picture shows, as that stands (nightBody.ts); metres along the ground, as the wall's.
   const [eye, flat] = [yourEye(level, player), exact.cos(player.pitch)]
   const way: Spot = { x: dir.x * flat, y: exact.sin(player.pitch), z: dir.z * flat }
@@ -600,8 +599,14 @@ function fireRay(
     if (passed(a) || a.rounds !== FODDER.roundsToDrop || att === undefined || att.state !== 'ignoring' || att.noticed > 0) return false
     const d = distance(player.at, a.at)
     if (d > range || (best !== null && d >= best.t)) return false
+    const within = (AMMO.sureDegrees * Math.PI) / 180
+    if (level.heights !== undefined) {
+      const m = middleOf(drawnActor(level, b, a), eye)
+      const [x, y, z] = [m.x - eye.x, m.y - eye.y, m.z - eye.z]
+      return x * way.x + y * way.y + z * way.z >= exact.hypot(x, y, z) * exact.cos(within) && youSee(level, player, a)
+    }
     const off = Math.abs(exact.atan2(exact.sin(yawOf(player.at, a.at) - player.yaw), exact.cos(yawOf(player.at, a.at) - player.yaw)))
-    return off <= (AMMO.sureDegrees * Math.PI) / 180 && sightOnMiddle(player, a, d, AMMO.sureDegrees, lift(a)) && (level.heights === undefined ? lineOfSight(colliders, player.at, a.at) : youSee(level, player, a))
+    return off <= within && sightOnMiddle(player, a, d, AMMO.sureDegrees) && lineOfSight(colliders, player.at, a.at)
   }).sort((x, y) => distance(player.at, x.at) - distance(player.at, y.at))[0]
   // 05 rule 8: the big one is shot as an animal is, its body as wide as its kind's.
   // R135 (1): its body up and down as well as across, as its kind is drawn.

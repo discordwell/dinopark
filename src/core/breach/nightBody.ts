@@ -273,6 +273,15 @@ export function bodyOf({ e, looks, does }: Seen, eye: Spot): { readonly at: Spot
 
 const wrap = (a: number): number => exact.atan2(exact.sin(a), exact.cos(a))
 
+/** The middle of its trunk as it is drawn: where a hand puts the sight. */
+export function middleOf(seen: Seen, eye: Spot): Spot {
+  const { at, yaw, scale, bars } = bodyOf(seen, eye)
+  const thickest = bars.reduce((a, b) => (b.ra + b.rb > a.ra + a.rb ? b : a))
+  const [x, y, z] = [0, 1, 2].map((i) => ((thickest.a[i]! + thickest.b[i]!) / 2) * scale) as [number, number, number]
+  const [sin, cos] = [exact.sin(yaw), exact.cos(yaw)]
+  return { x: at.x + x * cos + z * sin, y: at.y + y, z: at.z - x * sin + z * cos }
+}
+
 /**
  * How far along its line (metres from the eye) a round flown along `way`, a step of length 1, meets the body of `seen`; null where
  * it passes it, or meets it no nearer than `reach`.
