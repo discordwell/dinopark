@@ -198,8 +198,11 @@ export const TEAM = {
   leash: 34,
   /** Seconds a team takes to rope an animal asleep, sent at it: the keepers are quicker. */
   ropes: 9,
-  /** Sent at an animal, the truck stops this short of it. */
+  /** Sent at an animal, the truck stops this short of it; one that only runs, within this share of their reach: nobody is hurt by it, and from farther off no dart comes there. */
   stops: 46,
+  stopsReach: 0.8,
+  /** From the truck they fire darts too, this much worse than on their feet (day-2, 2026-12-24: it drove up beside a runner twice, and by the time they were down it was gone). */
+  aboardHits: 0.6,
 } as const
 
 export const KEEPERS = { men: 2, cart: 17, foot: 4.6, loads: 3.6, leads: 5.6, loadM: 6, volley: 0.4 } as const
