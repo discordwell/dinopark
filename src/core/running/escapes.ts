@@ -50,7 +50,9 @@ export function likelies(park: FbPark): readonly Likely[] {
   return out
 }
 
-type Resting = Pick<Run, 'park' | 'met' | 'stage' | 'tick' | 'lastOver' | 'firstEscapeOn'>
+type Resting = Pick<Run, 'park' | 'met' | 'stage' | 'tick' | 'lastOver' | 'firstEscapeOn' | 'holds'>
+/** A strong fence held before anybody was out: the first is still to come, and soon. */
+export const heldFirst = (run: Pick<Run, 'met' | 'holds'>): boolean => run.met.length === 0 && (run.holds?.length ?? 0) > 0
 /**
  * How much of the rest before the next one is over, 0 to 1, by the player's own seconds. In the closing year the first two
  * are owed him before he can leave, however fast he runs the zoo (R284): the first at once, and for the second the four
@@ -59,8 +61,9 @@ type Resting = Pick<Run, 'park' | 'met' | 'stage' | 'tick' | 'lastOver' | 'first
  */
 function rested(run: Resting, quiet: number): number {
   if (run.park.round < DAY.firstSirenRound || (run.firstEscapeOn !== null && run.park.day + 1 < run.firstEscapeOn)) return 0
-  const own = quiet / (run.met.length ? RUN_ESCAPE.restSeconds : RUN_ESCAPE.firstSeconds)
-  const zoos = !owed(run) ? 0 : run.met.length ? (run.tick - run.lastOver) / (RUN_ESCAPE.restSeconds * RUN_CLOCK.ticksASecond) : 1
+  const next = heldFirst(run), rest = next ? RUN_ESCAPE.nextSeconds : RUN_ESCAPE.restSeconds
+  const own = quiet / (next || run.met.length ? rest : RUN_ESCAPE.firstSeconds)
+  const zoos = !owed(run) ? 0 : next || run.met.length ? (run.tick - run.lastOver) / (rest * RUN_CLOCK.ticksASecond) : 1
   return Math.min(1, Math.max(own, zoos))
 }
 /** The first two are not left to chance in the closing year. */
@@ -88,26 +91,43 @@ const hourOf = (run: Run): number =>
 
 /** A try at a fence: the escape it would be, and the pen whose electric fence held, or null where it is out. */
 export interface Try { readonly case: Case; readonly held: number | null }
+const strong = (park: FbPark, pen: number): boolean => (penById(park, pen)?.fence ?? 'wire') !== 'wire'
+/**
+ * Whose strong fence among these nothing has tried yet: the first try at one it holds, whoever makes it. A stranger bought one after three
+ * warnings and saw that very animal out three hours later: "electric fence for nothing" (day-2, 2026-12-24).
+ */
+export const untried = (park: FbPark, pens: readonly number[], tried: (pen: number) => boolean): number | null => pens.find((id) => strong(park, id) && !tried(id)) ?? null
+/**
+ * Who is not to be the first of all, in the order it is asked: none whose fence has held while anybody else is left, none behind a strong
+ * one at all once enough have held; and where every fence is strong, one that has held (so what was bought last is never what fails).
+ */
+export const spared = (park: FbPark, holds: number, held: (pen: number) => boolean): readonly ((pen: number) => boolean)[] =>
+  (holds === 0 ? [() => false] : [holds < RUN_ESCAPE.heldBefore ? held : (pen) => strong(park, pen), (pen) => !held(pen), () => false])
+/** Whether a pen's fence has held a try. */
+export const hasHeld = (run: Pick<Run, 'holds'>) => (pen: number): boolean => run.holds?.some((h) => h.pen === pen) === true
 /**
  * Whether an electric fence holds a try, by a throw of its own, and whose (R332). Two strangers paid $3M again and again and saw the
  * very animal get out; measured, one alone of its kind was out as often behind it as behind wire, since only the choice among many
- * turned on the fence. Now it is the try that turns on it: one in two is held, whoever makes it; where two go together each strong fence
- * has its own throw, and one that holds is enough. `roll`: a new throw at each call.
+ * turned on the fence. Now it is the try that turns on it: the first is held, and after it one in two, whoever makes it; where two go
+ * together each strong fence has its own throw, and one that holds is enough. `tried`: whose fence has held before; `roll`: a new throw at each call.
  */
-export const heldBy = (park: FbPark, pens: readonly number[], roll: () => number): number | null => pens.find((id) => (penById(park, id)?.fence ?? 'wire') !== 'wire' && roll() < RUN_ESCAPE.holds) ?? null
+export const heldBy = (park: FbPark, pens: readonly number[], tried: (pen: number) => boolean, roll: () => number): number | null => untried(park, pens, tried) ?? pens.find((id) => strong(park, id) && roll() < RUN_ESCAPE.holds) ?? null
 
 /** The throws of a tick's fences, one after another. */
 export const throwsOf = (seed: number, tick: number): (() => number) => { const rng = createRng(seed).fork(`holds:${tick}`); return () => rng.next() }
 
-/** Whether an animal goes for its fence at this tick, and what comes of it, `quiet` seconds of play after the last was over; asked at every tick, answered on the half hours. The first of all, and the first two of the closing year, are held by nothing. */
+/** Whether an animal goes for its fence at this tick, and what comes of it, `quiet` seconds of play after the last was over; asked at every tick, answered on the half hours. The first of all, and the first two of the closing year, are held by nothing but a fence nobody has tried. */
 export function dueEscape(run: Run, quiet: number): Try | null {
   const t = ofDay(run.tick), half = RUN_CLOCK.hourTicks / 2
   if (run.escape || run.cut || run.stage === 'moved' || t % half !== 0 || t < tickAt(RUN_ESCAPE.from) || t > tickAt(RUN_ESCAPE.to)) return null
   if (!run.park.pens.length || !run.parties.length || rested(run, quiet) < 1) return null
-  const sure = run.met.length === 0 || owed(run)
-  if (sure ? t < tickAt(hourOf(run)) : createRng(run.seed).fork(`out:${run.tick}`).next() >= (RUN_ESCAPE.anHour + RUN_ESCAPE.threatAdds * triesNow(run, quiet)) / 2) return null
   const c = caseNow(run)
-  return c && { case: c, held: sure ? null : heldBy(run.park, c.pens, throwsOf(run.seed, run.tick)) }
+  if (!c) return null
+  const sure = run.met.length === 0 || owed(run), roll = createRng(run.seed).fork(`out:${run.tick}`).next(), fresh = untried(run.park, c.pens, hasHeld(run))
+  // What he bought for the first of all is tried in the hours before it, so that the first still comes about when it would have.
+  const early = run.met.length === 0 && fresh !== null && roll < RUN_ESCAPE.firstTry
+  if (!early && (sure ? t < tickAt(hourOf(run)) : roll >= (RUN_ESCAPE.anHour + RUN_ESCAPE.threatAdds * triesNow(run, quiet)) / 2)) return null
+  return { case: c, held: sure ? fresh : heldBy(run.park, c.pens, hasHeld(run), throwsOf(run.seed, run.tick)) }
 }
 
 /** The kinds that have been tried, the oldest first: those that came to an escape, and those a fence held, each in its place. */
@@ -128,13 +148,16 @@ const comes = new WeakMap<FbPark, { readonly of: string; readonly case: Case | n
 /**
  * The escape this zoo would have now, by its pens, its fences and its hunger alone: the next kind it has the animals for, from
  * the likeliest pens (control/cases.ts). It does not turn on the hour, so the animal THREAT names is the one that goes (R283).
+ * Before the first of all is out, a fence that has held spares its animal (spared).
  */
 export function caseNow(run: Run): Case | null {
-  const tried = triedOf(run.met, run.holds), of = `${run.seed}:${tried.join()}:${run.lastOut}:${[...run.shut.keys()].join()}`
+  const tried = run.met.length ? triedOf(run.met, run.holds) : [], of = `${run.seed}:${tried.join()}:${run.lastOut}:${[...run.shut.keys()].join()}`
   let kept = comes.get(run.park)
   if (kept?.of !== of) {
     const chance = new Map(likelies(run.park).filter((p) => !run.shut.has(p.pen)).map((p) => [p.pen, p.tries * (p.pen === run.lastOut ? RUN_ESCAPE.again : 1)]))
-    comes.set(run.park, (kept = { of, case: nextCase(run.park, tried, (pen) => chance.get(pen) ?? 0, createRng(run.seed).fork(`case:${tried.length}`).int(2147483648)) }))
+    let next: Case | null = null
+    for (const but of spared(run.park, heldFirst(run) ? run.holds!.length : 0, hasHeld(run))) next ??= nextCase(run.park, tried, (pen) => (but(pen) ? 0 : chance.get(pen) ?? 0), createRng(run.seed).fork(`case:${tried.length}`).int(2147483648))
+    comes.set(run.park, (kept = { of, case: next }))
   }
   return kept!.case
 }

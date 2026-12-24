@@ -188,7 +188,7 @@ export const CARD_WORDS = {
   rail: (now: number, looked: string): string => (now > 0 ? `${count(now, 'guest')} at the rail. ${looked}` : looked),
   fence: 'Electric fence',
   /** Said where it is bought, and true to the throw (core/running/escapes.ts): two strangers paid for it again and again, and saw the very animal get out. */
-  fenceDoes: 'It stops one try in two. Wire stops none.',
+  fenceDoes: 'It stops the first try, and after that one in two. Wire stops none.',
   /** Once it has done so. */
   fenceHeld: (n: number): string => `It stops one try in two. ${n === 1 ? 'Once' : n === 2 ? 'Twice' : `${n} times`} so far.`,
   /** Beside the guests a second tower brings: the pen whose tower it takes from. */
@@ -339,15 +339,17 @@ export const BACK_HOME = (r: EscapeResult, newcomer: (pen: number) => string | n
  * needle is how near that is (R259, R268: four players could not say what it promised; R283: two more were told one
  * animal and met another).
  */
-export const THREAT_SAYS: Readonly<Record<Restless | 'none' | 'rest' | 'both', (pens: readonly string[]) => string>> & { readonly fenced: string } = {
+export const THREAT_SAYS: Readonly<Record<Restless | 'none' | 'rest' | 'both' | 'untried', (pens: readonly string[]) => string>> & { readonly fenced: string } = {
   /** After an animal behind wire: what an electric fence round it would change (zoo-3 wired Clover and met Juniper; zoo-2: "what did the electric fence do for me?"). */
-  fenced: ' An electric one stops one try in two.',
+  fenced: ' An electric one stops the first try, and after that one in two.',
   hungry: (p) => `Next to try the fence: ${both(p)}. Hungry ones do: a keeper yard in reach would settle ${p.length > 1 ? 'them' : 'it'}.`,
   stirred: (p) => `Next to try the fence: ${both(p)}. The trains have ${p.length > 1 ? 'them' : 'it'} all stirred up.`,
   cabins: (p) => `Next to try the fence: ${both(p)}. The cabins that go through its glass have ${p.length > 1 ? 'them' : 'it'} all stirred up.`,
   hunter: (p) => `Next to try the fence: ${both(p)}. ${p.length > 1 ? 'They hunt' : 'It hunts'}, and plain wire is all that holds ${p.length > 1 ? 'them' : 'it'}.`,
   wire: (p) => `Next to try the fence: ${both(p)}. Plain wire is all that holds ${p.length > 1 ? 'them' : 'it'}.`,
   strong: (p) => `Next to try the fence: ${both(p)}. It is electric, and stops one try in two.`,
+  /** The same while nothing has tried that fence. */
+  untried: (p) => `Next to try the fence: ${both(p)}. It is electric, and the first try it stops.`,
   rest: (p) => `Nothing will try the fence for a while. ${both(p)} would be the first.`,
   /** Two that go for two reasons. */
   both: (p) => `Next to try the fence: ${both(p)}.`,
@@ -449,7 +451,8 @@ export const STAMP_UNDER: Readonly<Record<'met' | 'late' | 'bridge' | 'missed', 
 
 /** A fence that held (R332): said aloud as it does, and by THREAT for the rest of that day. */
 export const FENCE_HELD = (name: string): string => `${name} went for the fence, and it held.`
-export const HELD_TODAY = (name: string, at: string): string => `${name} went for the fence at ${at}, and it held. Nobody will try again for a while.`
+export const HELD_AT = (name: string, at: string): string => `${name} went for the fence at ${at}, and it held.`
+export const HELD_TODAY = (name: string, at: string): string => `${HELD_AT(name, at)} Nobody will try again for a while.`
 
 /** On a letter: what its party pays, and when. */
 export const PAYS = (m: number): string => `+${sum(m)} when met`

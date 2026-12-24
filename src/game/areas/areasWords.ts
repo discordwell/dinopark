@@ -73,16 +73,17 @@ export const ANIMAL_NOTE = {
 export type Cure = 'feed' | 'fence' | 'station' | 'none'
 const two = (names: readonly string[]): string => names.join(' and ')
 /** THREAT, pointed at and clicked (R332): who, where, and what to do about it. */
-export const THREAT_NEXT = (names: readonly string[], area: string, rest: boolean, cure: Cure, m: number): string => {
+export const THREAT_NEXT = (names: readonly string[], area: string, rest: boolean, cure: Cure, m: number, untried: boolean): string => {
+  const strong = untried ? 'The fence is electric, and the first try it stops.' : 'The fence is electric, and stops one try in two.'
   const many = names.length > 1, lead = rest ? `Nothing will try the fence for a while. ${two(names)} would be the first, at ${area.replace(/^The /, 'the ')}.` : `Next to try the fence: ${two(names)}, at ${area.replace(/^The /, 'the ')}.`
-  return `${lead} ${cure === 'feed' ? `${many ? 'They are' : 'It is'} hungry: a keepers’ yard nearer, or a pen nearer to one.` : cure === 'fence' ? `Plain wire is all that holds ${many ? 'them' : 'it'}, and it stops nothing. An electric fence stops one try in two: ${money(m)}, on ${many ? 'their cards' : 'its card'}.`
-    : cure === 'station' ? `The fence is electric, and stops one try in two. No station stands there: with one, men are on the spot if it gets out.` : 'The fence is electric, and stops one try in two. Our men are near.'}`
+  return `${lead} ${cure === 'feed' ? `${many ? 'They are' : 'It is'} hungry: a keepers’ yard nearer, or a pen nearer to one.` : cure === 'fence' ? `Plain wire is all that holds ${many ? 'them' : 'it'}, and it stops nothing. An electric fence stops the first try, and after that one in two: ${money(m)}, on ${many ? 'their cards' : 'its card'}.`
+    : cure === 'station' ? `${strong} No station stands there: with one, men are on the spot if it gets out.` : `${strong} Our men are near.`}`
 }
 /** Whoever looks after it, aloud, once, as it begins. */
 export const THREAT_WARNS = (names: readonly string[], cure: Cure, fenceM: number): string => {
   const many = names.length > 1, who = two(names)
   return cure === 'feed' ? `${who} ${many ? 'have' : 'has'} not been fed, and ${many ? 'they are' : 'it is'} leaning on the fence. No keeper gets there. Give ${many ? 'them' : 'it'} a yard nearer, or ${many ? 'they' : 'it'} will come and ask for one.`
-    : cure === 'fence' ? `${who} ${many ? 'keep' : 'keeps'} trying the fence, and it is only wire. An electric one stops every other try: ${money(fenceM)}, on ${many ? 'each card' : 'the card'}. Click THREAT and you are there.`
+    : cure === 'fence' ? `${who} ${many ? 'keep' : 'keeps'} trying the fence, and it is only wire. An electric one stops the first try, and every other one after that: ${money(fenceM)}, on ${many ? 'each card' : 'the card'}. Click THREAT and you are there.`
       : cure === 'station' ? `${who} ${many ? 'are' : 'is'} at the fence again, and it is electric already. I would want men near while that lasts: we have no guard station here.` : `${who} ${many ? 'are' : 'is'} at the fence again. It is electric, and our men know.`
 }
 /** Why fewer want to come than this morning, where one thing is most of it (breeds-1: from 255 to 247 in a day, "I never learned why"). */

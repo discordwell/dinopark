@@ -28,7 +28,7 @@ import { ARRIVAL_SHARE, CLOSES, DAY_TICKS, hourAt, GATE_FROM, GATE_TO, ofDay } f
 import { eveningNow } from '../running/evening.ts'
 import { drawNow, fameOf, pull, staysOn, talkNow } from '../running/guests.ts'
 import type { More } from '../running/advice.ts'
-import { caseNow, restlessAll, threatNow } from '../running/escapes.ts'
+import { caseNow, hasHeld, heldFirst, restlessAll, threatNow, untried } from '../running/escapes.ts'
 import { nextBill } from '../running/keepers.ts'
 import { askOf } from '../running/rounds.ts'
 import { drawsOf, gateOf, sightsIn, sightsOf, stepsTo, walkTo, wayTo, wordShare } from '../running/sights.ts'
@@ -54,7 +54,7 @@ import { blockedBy, nearFit, nearSays } from './nearFit.ts'
 import { towerHere, towerNext, towerThere } from './towerSays.ts'
 import { towerCard, viewsSpoiled, type FbFrame, type HandFrame, type TowerCard } from './fbView.ts'
 import { animalName } from './fbWords.ts'
-import { BILL_NEXT, CARD_WORDS, CLOSING_LINE, DOING_SAYS, GOING_SAYS, GUEST_SAYS, HAND_SAYS, HELD_BY, LEAVING, OFFER_SAYS, PACK_SAYS, PATH_SAYS, PEN_SAYS, POINTED, RAIL_SAYS, ROOM_HELPS, REFUSED_ALL, REFUSED_WHY, SHORT_DRAW, SHORT_TODAY, HELD_TODAY, THREAT_SAYS, clockText, TOO_DEAR, WHY_LINE, WOULD_BRING, namesOf } from './runWords.ts'
+import { BILL_NEXT, CARD_WORDS, CLOSING_LINE, DOING_SAYS, GOING_SAYS, GUEST_SAYS, HAND_SAYS, HELD_BY, LEAVING, OFFER_SAYS, PACK_SAYS, PATH_SAYS, PEN_SAYS, POINTED, RAIL_SAYS, ROOM_HELPS, REFUSED_ALL, REFUSED_WHY, SHORT_DRAW, SHORT_TODAY, HELD_AT, HELD_TODAY, THREAT_SAYS, clockText, TOO_DEAR, WHY_LINE, WOULD_BRING, namesOf } from './runWords.ts'
 
 /** What an animal is called on its sign; the herd by its kind. */
 export const nameOf = (park: FbPark, pen: number): string => penById(park, pen)?.name ?? rideById(park, pen)?.name ?? (park.herd?.id === pen ? 'The mammoths' : '')
@@ -481,13 +481,15 @@ export function threatView(run: Run, quiet: number): ThreatView | null {
   const names = next.pens.map((id) => nameOf(run.park, id)), held = run.holds?.at(-1)
   // The one whose fence held today, while nothing else is due: that is what he paid for.
   const kept = held && Math.floor(held.tick / DAY_TICKS) === Math.floor(run.tick / DAY_TICKS) && penById(run.park, held.pen)
-  const rest = threatNow(run, quiet) <= threatNow(run, Infinity) * 0.5, why = restlessAll(run.park, next.pens)
+  // A fence that held before the first is out gives no rest: who is next is said at once.
+  const soon = heldFirst(run), rest = !soon && threatNow(run, quiet) <= threatNow(run, Infinity) * 0.5, whole = restlessAll(run.park, next.pens)
+  const why = whole === 'strong' && untried(run.park, next.pens, hasHeld(run)) !== null ? 'untried' : whole
   const fence = !rest && next.pens.length === 1 && why !== 'hungry' && penById(run.park, next.pens[0]!)?.fence === 'wire' && run.park.round >= STAR_ROUND.kept
   // Two that go together: a fence round either of them would change it.
   const two = !rest && next.pens.length > 1 && run.park.round >= STAR_ROUND.kept && next.pens.some((id) => penById(run.park, id)?.fence === 'wire')
   const says = THREAT_SAYS[rest ? 'rest' : why ?? 'both'](names) + (fence || (two && why !== 'hungry') ? THREAT_SAYS.fenced : '')
   if (kept && rest) return { pen: kept.id, says: HELD_TODAY(kept.name, clockText(hourAt(held.tick))), warns: null }
-  return { pen: next.pens[0]!, says, warns: !rest && run.park.round >= STAR_ROUND.kept && (fence || two || why === 'hungry') ? says : null }
+  return { pen: next.pens[0]!, says: kept && soon ? `${HELD_AT(kept.name, clockText(hourAt(held.tick)))} ${says}` : says, warns: !rest && run.park.round >= STAR_ROUND.kept && (fence || two || why === 'hungry') ? says : null }
 }
 /** Worked out once for each park and what it has met: the line is asked for at every frame it stands. */
 
