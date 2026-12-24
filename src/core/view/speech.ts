@@ -9,6 +9,8 @@ import type { SoundCue } from '../../contract/view.ts'
 import { REVOLVER, TAKING_UP } from '../data/ownHands.ts'
 import { ALL_CLEAR } from '../data/room.ts'
 import { SPEECH, secondsOf } from '../data/speech.ts'
+import { nameAfter } from '../breach/townRoad.ts'
+import { groundAt } from '../ground/world.ts'
 
 const say = (line: string, after: number, at: SoundCue['at'] = null): SoundCue => ({ sound: 'voice.say', at, volume: 1, line, after })
 
@@ -69,6 +71,10 @@ export function spoken(act: BreachAct, events: readonly GameEvent[], cues: reado
       case 'firstTime':
         if (e.what === 'eye') { out.push(say(e.by === undefined ? 'you.eye' : `eye.${e.by}`, SPEECH.eyeAfter)); break }
         out.push(say(({ low: 'you.low', hatch: 'you.hatch', room: 'you.room' } as const)[e.what], e.what === 'room' ? SPEECH.roomAfter : SPEECH.seenAfter))
+        break
+      case 'townName':
+        // R355: nobody says why there is a silence. He says the name into the end of it.
+        out.push(e.lost === true ? say(`gone.${e.member}`, nameAfter(e.member)) : say(`there.${e.member}`, 0, { x: e.at.x, y: groundAt(act.level, e.at) + 1.6, z: e.at.z }))
         break
       case 'dryFire': {
         const nothing = b.rounds === 0 && b.hands.loose === 0 && (b.mapNight?.holstered?.rounds ?? 0) === 0

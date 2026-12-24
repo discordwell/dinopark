@@ -45,6 +45,7 @@ import { belowRoom, eyeDrop, keeperGaps, roomEntities, roomLamps, roomHoldShare,
 import { landFrame, landScenery } from './landView.ts'
 import { besideRoad, leavesOf, roadGates, shutLeaves } from './roadView.ts'
 import { fanYawOf, mapNightViewOf, wayViewOf } from './wayView.ts'
+import { townAir, townFrame, townMoments, townViewOf } from './townView.ts'
 import { gunHolds } from '../breach/mapNight.ts'
 import { smallOnes } from '../breach/stirs.ts'
 import { crankAt, holderOf, zoneBelow } from '../breach/roomPlace.ts'
@@ -1651,7 +1652,7 @@ const BREACH_EVENT_KIND: Readonly<Record<BreachEvent['kind'], true>> = {
   // lane/pack, 2026-12-19 (R167 (1)): a following pair refused at a station's door twice gives you up.
   packGivesUp: true,
   // lane/way, 2026-12-19 (src/contract/way.ts): the map's night's events, sent only under it.
-  mapUp: true, mapDown: true, checkpoint: true, rings: true, wrecksFound: true, gateShut: true, radio: true, lockdown: true, gateOpens: true, gateUnlocks: true, gatePassed: true, gateCloses: true, gateSlams: true, gateStruck: true, rifleTaken: true, drawn: true, points: true,
+  mapUp: true, mapDown: true, checkpoint: true, rings: true, wrecksFound: true, gateShut: true, radio: true, lockdown: true, gateOpens: true, gateUnlocks: true, gatePassed: true, gateCloses: true, gateSlams: true, gateStruck: true, townWindow: true, townLamp: true, townName: true, townDoor: true, rifleTaken: true, drawn: true, points: true,
   // lane/room, 2026-12-20 (src/contract/room.ts): the room's events, sent only under it.
   // lane/no-screen, 2026-12-22 (R238): your own hands, and rounds taken from the ground.
   hands: true, roundsTaken: true, binds: true,
@@ -2232,7 +2233,12 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   // R222 (GATE_LEAVE.lamps): the town's own lamps, coming on ahead of you as you come out through its gate, no banner of the park's on them.
   // R335: and on down the road as the gate parts, so that what stands open is a way to somewhere.
   const lit = b.leaving !== undefined ? townLampsLit(b.leaving, leavingFor(b, b.leaving)) : TOWN_GATE.comes.on && b.hands !== undefined && b.mapNight?.gateOpens !== undefined ? Math.floor(((b.tick - b.mapNight.gateOpens) / TICK_HZ - 1) / 0.8) : 0
-  if (level.way !== undefined && (lit > 0 || b.leaving !== undefined)) {
+  // R355: where the town itself lies beyond, its own (townView.ts).
+  if (level.road?.town !== undefined) {
+    const town = townFrame(level, b)
+    entities.push(...town.entities)
+    lamps.push(...town.lamps)
+  } else if (level.way !== undefined && (lit > 0 || b.leaving !== undefined)) {
     for (const [i, [across, out]] of GATE_LEAVE.lamps.along.entries()) {
       const p = fromGateFrame(level.way, across, out)
       const key = `way:town:lamp:${i}`
@@ -2286,8 +2292,9 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     ...(!belowRoom(level, b) && (underRoof(level, b) || underGate(level, b) !== null) ? { roofed: true as const } : {}),
     hud,
     sounds: b.coasters === undefined ? sounds(events, b, level) : heardFromHigh(level, b, sounds(events, b, level)),
-    moments: [...truceMoments(b), ...footfalls(b, entities, b.player.at, seconds), ...prowlHeard(level, b, seconds), ...roomMoments(level, b, seconds), ...jeepMoments(level, b, seconds), ...findMoments(level, b, seconds), ...(level.houses === undefined || belowRoom(level, b) ? [] : houseMoments(level, b)), ...ownMoments(level, b, seconds), ...coasterMoments(level, b, seconds)],
-    ...((b.cables === undefined && b.coasters === undefined) || b.player.underground !== null ? {} : { over: seesOver(level, b) }),
+    moments: [...truceMoments(b), ...footfalls(b, entities, b.player.at, seconds), ...prowlHeard(level, b, seconds), ...roomMoments(level, b, seconds), ...jeepMoments(level, b, seconds), ...findMoments(level, b, seconds), ...(level.houses === undefined || belowRoom(level, b) ? [] : houseMoments(level, b)), ...ownMoments(level, b, seconds), ...coasterMoments(level, b, seconds), ...townMoments(level, b)],
+    ...((b.cables === undefined && b.coasters === undefined) || b.player.underground !== null ? (townAir(level, b) > 0 ? { over: townAir(level, b) } : {}) : { over: Math.max(seesOver(level, b), townAir(level, b)) }),
+    ...(level.road?.town === undefined ? {} : { town: townViewOf(level, b)! }),
     ...(b.glass === undefined ? {} : { glass: b.glass }),
     glints,
     opening: null,

@@ -22,6 +22,7 @@ import { createMarks, lampMarks, tagged } from '../scene/marks.ts'
 import { createKerb, reflectorPoints } from '../scene/kerb.ts'
 import { collarPoints, createCables } from '../scene/cable.ts'
 import { createLand } from '../scene/land.ts'
+import { createTown } from '../scene/town.ts'
 import { cornerGround } from '../scene/cornerGround.ts'
 import { groundOf, surfaceAt } from '../../core/land/ground.ts'
 import { createFenceWire, createRailCap, FENCE_WIRE_NAME, RAIL_CAP_NAME } from '../scene/railCap.ts'
@@ -194,6 +195,13 @@ export function* mounting(host: ScreenHost, scenery: SceneryView): Generator<und
   // The land (src/contract/land.ts): the ground itself, with its walls, water, rock and bridges, in place of the lawn, made round the eye as it goes.
   const land = scenery.land === undefined ? null : createLand(scenery.land, scenery.wells, cornerGround(scenery))
   if (land !== null) root.add(land.group)
+  // R355: the town past its gate, on the road that goes to it.
+  const { town: townScene } = scenery
+  const town = townScene === undefined ? null : createTown(townScene, (s, side) => {
+    const { at, out } = townScene.gate, x = at.x + out.x * s - out.z * side, z = at.z + out.z * s + out.x * side
+    return [x, relief === undefined ? 0 : surfaceAt(relief, x, z), z]
+  })
+  if (town !== null) root.add(town.group)
   yield
   const kerb = night ? createKerb(scenery.entities) : null
   if (kerb && night) {
@@ -432,6 +440,7 @@ export function* mounting(host: ScreenHost, scenery: SceneryView): Generator<und
         if (!buried) land.follow(camera.position.x, camera.position.z, false, far)
         land.group.visible = !buried
       }
+      if (town !== null && view.town !== undefined) town.frame(view.town, camera.position, far, view.over ?? 0, time)
       if (night) hideFarMoving(movingGroup, camera.position)
       for (const object of overhead) object.visible = true
       overhead.clear()
@@ -533,6 +542,7 @@ export function* mounting(host: ScreenHost, scenery: SceneryView): Generator<und
         })
       }
       land?.dispose()
+      town?.dispose()
       cableways.dispose()
       coasters.dispose()
       tunnels.dispose()
