@@ -208,7 +208,7 @@ export function whyToday(run: Run): Why {
   if (run.talk && Math.abs(talk) > 0.02) put(run.talk.pen, talk < 0 ? 'hurt' : 'calm', talk * all)
   // The closing year's own reasons, each for the whole zoo.
   const tonight = eveningNow(run)
-  if (tonight) return { ahead, pen: tonight.pen, kind: 'lamps', text: WHY_LINE.lamps(tonight.name) }
+  if (tonight && (ahead ?? 0) >= 0) return { ahead, pen: tonight.pen, kind: 'lamps', text: WHY_LINE.lamps(tonight.name) }
   if (run.goodbye !== null && run.goodbye === run.move?.month) return { ahead, pen: null, kind: 'goodbye', text: WHY_LINE.goodbye('') }
   if (staysOn(run) < 1) return { ahead, pen: null, kind: null, text: LEAVING }
   for (const s of sightsOf(park)) if (fameOf(run, s.pen) > 1) put(s.pen, 'star', s.guests * (fameOf(run, s.pen) - 1))
