@@ -13,6 +13,7 @@
 import { COMFORT } from '../../core/view/comfort.ts'
 import { AmbientLight, BoxGeometry, BufferGeometry, Color, CylinderGeometry, DoubleSide, Float32BufferAttribute, Fog, Group, LatheGeometry, Mesh, MeshBasicMaterial, MeshLambertMaterial, PerspectiveCamera, PlaneGeometry, PointLight, Quaternion, Scene, SphereGeometry, SpotLight, TorusGeometry, Vector2, Vector3, type Material, type WebGLRenderer } from 'three'
 import { CSS3DObject, CSS3DRenderer } from 'three/addons/renderers/CSS3DRenderer.js'
+import { compiled } from '../../gfx/compiled.ts'
 
 /** Two seconds, his "cutscene" kept short: it is seen every time. */
 export const TURN_SECONDS = 2
@@ -263,7 +264,7 @@ export function readyRoom(renderer: WebGLRenderer): void {
   kept = { aspect, made: room(aspect) }
   const shadows = renderer.shadowMap.enabled
   renderer.shadowMap.enabled = false
-  void renderer.compileAsync(kept.made.scene, new PerspectiveCamera(FOV, aspect, 0.05, 40)).catch(() => {})
+  void compiled(renderer, kept.made.scene, new PerspectiveCamera(FOV, aspect, 0.05, 40))
   renderer.shadowMap.enabled = shadows
 }
 
