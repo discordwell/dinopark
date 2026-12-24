@@ -5,7 +5,7 @@
  * the clock but an animal out of its pen and the cut.
  */
 import type { SpeciesId } from '../../contract/park.ts'
-import { BRIDGE, DAY, FB_SPECIES, ICE_AGE, NEAR_MISS, ROUNDS } from '../data/frontBack.ts'
+import { BRIDGE, DAY, FB_SPECIES, ICE_AGE, LAND, NEAR_MISS, ROUNDS } from '../data/frontBack.ts'
 import { COASTER, COASTER_ENJOYED_DAYS } from '../data/coaster.ts'
 import { MOVE_CLOCK } from '../data/theMove.ts'
 import { RUN_CLOCK, RUN_ESCAPE, RUN_LETTERS, RUN_MISSED, RUN_ROUNDS } from '../data/running.ts'
@@ -83,6 +83,9 @@ const enjoys = (park: FbPark): boolean => (park.coasters ?? []).some((c) => c.op
 /** Asked on the hour: the money lies about, and every kind that can be bought has been. */
 const idleMoney = (run: Run): boolean => run.coaster === undefined && run.park.round >= COASTER.round && cashOf(run) >= COASTER.comesAtM && SPECIES.every((s) => FB_SPECIES[s].round > run.park.round || run.park.pens.some((p) => p.species === s))
 
+/** What he has paid for land in the last days, $M: the sale of it is not through when the zoo's end comes, and the money is his again. He has the use of it till he goes. */
+const landBackM = (park: FbPark): number => (park.landOn ?? []).reduce((m, day, i) => m + (park.day - day <= LAND.backDays ? LAND.plots[park.bought - park.landOn!.length + i]?.priceM ?? 0 : 0), 0)
+
 /** The letter that lies there, opened by the player or on its own morning: the next party's ask, or the year the zoo has to close. */
 export function openLetter(run: Run): boolean {
   if (!run.sealed || run.escape || run.cut) return false
@@ -90,8 +93,11 @@ export function openLetter(run: Run): boolean {
   run.sealed = null
   if (run.endsAt !== null && round >= run.endsAt) {
     run.stage = 'closing'
+    const backM = landBackM(run.park)
+    if (backM > 0) setPark(run, settled(run, { cashM: cashOf(run) + backM }))
     run.move = moveStart(run.park)
     tell(run, { kind: 'news', news: 'closure' })
+    if (backM > 0) tell(run, { kind: 'landBack', m: backM })
     return true
   }
   const spec = RUN_ROUNDS[round]!

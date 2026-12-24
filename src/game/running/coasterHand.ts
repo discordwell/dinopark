@@ -17,6 +17,7 @@ import { TURNS, penById, sideOf, xOf, yOf, type FbCoaster, type FbPark, type Tra
 import { lineClock } from '../../core/running/clock.ts'
 import { NO_COASTER, aimCoaster, cameraAt, coasterDoes, coasterSays, coasterSentence, groundOf, halfOf, laidPriceM, lifted, litForCoaster, readLaid, rideNotes, trackStuck, type CoasterAim, type CoasterHold, type RideNote } from '../../core/view/coasterView.ts'
 import { COASTER_CARD, COASTER_HAND, COASTER_TILES } from '../../core/view/coasterWords.ts'
+import { LINE_TILES } from '../../core/view/lineWords.ts'
 import type { HandRow, LineDoes } from '../../core/view/lineView.ts'
 import { NEW } from '../../core/view/gardenWords.ts'
 import { LINE_CARD } from '../../core/view/lineWords.ts'
@@ -224,19 +225,21 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
     test = { id: null, t: run.points[Math.max(0, q.a - 6)]!.t, seen: 0, till: run.points.at(-1)!.t, s: run.points[q.a]!.s }
   }
 
-  /** The last piece is in: bought, or in chalk until there is enough. */
-  const finish = (all: readonly TrackNode[]): void => {
+  /** The last piece is in. What changes a standing one is done; a new one lies whole in chalk, until a button with its price on it is pressed (`yes`, or on its card): choosing it in the list to look at it had bought it for $43M (day-2, 2026-12-24). */
+  const finish = (all: readonly TrackNode[], yes = false): void => {
     const on = groundOf(host.park(), hold), paid = on !== null && laidPriceM(host.park(), hold, on, all) <= host.cashM() + 1e-9
     if (hold.of) { if (!paid || !build(all)) host.play('ui.refuse'); return }
-    if (paid && build(all)) return
+    if (yes && paid && build(all)) return
     whole = all
     asLaid = null
     inHand = homing = false
     card = 'drawn'
+    bring = true
     keep()
+    host.opened()
     host.play('build.station')
   }
-  const lay = (): void => {
+  const lay = (yes = false): void => {
     const a = aimNow()
     if (!a || a.fault) return host.play('ui.refuse')
     if (a.station) {
@@ -248,7 +251,7 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
     const on = groundOf(host.park(), hold), held = laidOn(a), n = held.before.length
     if (!on || !a.add.length) return host.play('ui.refuse')
     const all = a.closes ? wholeOf(halfOf(held, on), a.add) : null
-    if (all) return finish(all)
+    if (all) return finish(all, yes)
     setHold({ before: withAdd(held.before, a.add), ...(hold.glass ? { glass: false } : {}) })
     host.play('coaster.piece', 1, { count: hold.before.length })
     runOver(n)
@@ -501,7 +504,7 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
     shelf() {
       const park = host.park(), on = groundOf(park, hold), tiles: ShelfTile[] = [], begun = hold.station !== null && !hold.of
       const costs = begun && on ? laidPriceM(park, hold, on, whole ?? hold.before) : 0
-      if (whole && begun) tiles.push({ id: 'coaster:build', name: COASTER_TILES.build, icon: TILE_ICON, price: money(costs), shut: costs > host.cashM() + 1e-9, has: host.cashM() / costs, wanted: costs <= host.cashM() })
+      if (whole && begun) tiles.push({ id: 'coaster:drawn', name: LINE_TILES.drawn, icon: TILE_ICON, price: LINE_TILES.toBuild(money(costs)), on: card === 'drawn', wanted: costs <= host.cashM() })
       tiles.push({ id: 'coaster:lay', name: begun || (park.chalk && !hold.of) ? COASTER_TILES.go : coasters().length ? COASTER_TILES.more : COASTER_TILES.start, icon: TILE_ICON, price: begun ? COASTER_HAND.soFar(costs) : 'about $40M', on: inHand && !hold.paper && !hold.of,
         // Until he has had it in hand: whoever looks under Rides for the gondola sees that something else came (co-new-2).
         ...(!tried && !begun && !park.chalk && !coasters().length && !park.drawings?.length ? { fresh: NEW } : {}) })
@@ -523,14 +526,14 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
         case 'co-up': return wish(1)
         case 'co-down': return wish(-1)
         case 'co-home': goHome(!homing); host.play('ui.click', 0.6); return
-        case 'co-yes': if (homing) lay(); return
+        case 'co-yes': if (homing) lay(true); return
         case 'co-glass': return glazes()
         case 'co-more': setHold({ after: soundAfter(hold.after, 1) }); host.play('ui.click', 0.6); return
         case 'shelf': break
         default: return
       }
       const { id = '' } = data
-      if (id === 'coaster:lay') { if (inHand && !hold.paper) { leave(); host.play('ui.click', 0.6) } else { if (hold.paper && !hold.station) hold = NO_COASTER; takeUp() } } else if (id === 'coaster:build') { if (whole && !build(whole)) host.play('ui.refuse') } else if (id.startsWith('coaster:paper:')) {
+      if (id === 'coaster:lay') { if (inHand && !hold.paper) { leave(); host.play('ui.click', 0.6) } else { if (hold.paper && !hold.station) hold = NO_COASTER; takeUp() } } else if (id === 'coaster:drawn') { if (card === 'drawn') putAway(); else { putAway(); leave(); card = 'drawn'; bring = true; host.opened(); host.play('ui.click', 0.7) } } else if (id.startsWith('coaster:paper:')) {
         const d = host.park().drawings?.find((x) => x.id === Number(id.slice(14)))
         if (!d) return
         putAway()
@@ -694,7 +697,7 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
     card(top) {
       if (top === null) { over.clear(); return cardEl.frame(null, 0, false) }
       cardEl.frame(cardView(), top, card !== null && test !== null && test.till === null)
-      const c = bring ? openOne() : null
+      const c = bring ? openOne() ?? (card === 'drawn' && hold.station && whole ? { station: hold.station, track: whole } : null) : null
       bring = false
       if (c) {
         const cells = [...stationCells(c.station), ...c.track.map((n) => n.cell)]

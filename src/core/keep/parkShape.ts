@@ -88,7 +88,7 @@ export const parkShape: Shape<FbPark> = thing<FbPark>({
   mapSeed: num, terrain: namedCells(namesOf<Terrain>({ open: 1, forest: 1, ridge: 1, water: 1 }), N), pens: list(priced(pen, (p) => FB_SPECIES[p.species].priceM + FB_FENCE[p.fence].priceM), 'animal'), buildings: list(priced(building, (b) => FB_BUILDING[b.kind].priceM), 'building'),
   kind: cellsOf(Uint8Array, N), owner: cellsOf(Int16Array, N), pathParent: cellsOf(Int16Array, N), laneParent: cellsOf(Int16Array, N),
   cashM: num, day: num, round: num, deadline: num, bridged: bool, late: bool, grantShare: num, nextId: num, record: list(roundRecord), breakouts: list(breakout), over: bool, project: bool, letter: orNull(num), herd: orNull(herd),
-  nearSpot: orNull(num), bought: num, landNamed: orNull(num), attention: recordOf(digits, attention) as Shape<FbPark['attention']>, grounds: list(ground), best: orNull(bestDay), plots: list(plot), attack: orNull(attack),
+  nearSpot: orNull(num), bought: num, landOn: maybe(list(num)), landNamed: orNull(num), attention: recordOf(digits, attention) as Shape<FbPark['attention']>, grounds: list(ground), best: orNull(bestDay), plots: list(plot), attack: orNull(attack),
   broken: list(num), fallen: list(fallen), sale: maybe(sale), ahead: maybe(list(priced(ahead, (a) => FB_SPECIES[a.species].priceM * RUN_OFFERS.saleShare), 'animal')), lines: maybe(list(priced(line, (l) => l.costM), 'gondola')), lineBack: maybe(lineBack), coasters: maybe(list(priced(coaster, (c) => c.costM), 'coaster')), coasterBack: maybe(coasterBack), chalk: maybe(chalk), drawings: maybe(list(drawing)),
   sightlines: flag, decor: maybe(list(priced(piece, pieceM), 'piece')), shed: maybe(list(namesOf(SCENERY))), nextPiece: maybe(num),
 })
