@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest'
 import { IDLE_INPUT, type BreachState, type FirstPersonInput } from '../../contract/breach.ts'
 import type { BreachAct, GameEvent } from '../../contract/game.ts'
-import type { Seed } from '../../contract/ids.ts'
+import type { Seed, SiteCell } from '../../contract/ids.ts'
 import { advanceBreach } from '../acts/breach.ts'
 import { AIM, ARM, LOOK_IN, LOOSE, REVOLVER } from '../data/ownHands.ts'
 import { JOB } from '../data/breach.ts'
@@ -235,6 +235,31 @@ describe('the hand never lies: it goes to what use does, and use does nothing el
   })
 })
 
+// Playtest new-2, 2026-12-24 (145, 193, 197): "a hand on an empty rack" at each of four presses, one of them at the jeep beside it.
+it('no hand goes out to an empty case; asked of all the same it answers once, looked at, and one he has emptied himself never', () => {
+  const p = (cell: SiteCell) => rackPoint(out.level, cell)
+  const at = (cell: SiteCell, to: { x: number; z: number }) => {
+    const near = stood(out, { x: p(cell).x, z: p(cell).z + 1.4 }, to)
+    return { ...near, breach: { ...near.breach, player: { ...near.breach.player, inside: cell } } }
+  }
+  const press = (act: BreachAct): { act: BreachAct; said: number } => {
+    const down = step(act, { use: true })
+    return { act: step(down.act, {}).act, said: kinds(down.events, 'rackEmpty').length }
+  }
+  const bare = out.level.stations.find((s) => s.rounds === 0 && !refugeDark(out.level, out.breach.relaysOn, s.cell))!.cell
+  expect(press(at(bare, { x: p(bare).x, z: p(bare).z + 9 })).said).toBe(0)
+  const looks = at(bare, p(bare))
+  expect(breachView(looks, []).hands!.reach).toBeNull()
+  const once = press(looks)
+  expect(once.said).toBe(1)
+  expect(breachView(once.act, []).hands!.reach).toBeNull()
+  expect(press(once.act).said).toBe(0)
+  const full = out.level.stations.find((s) => s.rounds > 0)!.cell
+  const took = press(at(full, p(full)))
+  expect(rackAt(out.level, took.act.breach, full)).toBe(0)
+  expect(press(took.act).said).toBe(0)
+})
+
 describe('what lies in the night', () => {
   it.each(['compact', 'sprawling', 'exposed'] as const)('%s: rounds lie on open ground, a night of them no more than the coat holds', (name) => {
     const act = withNoScreen(night(name))
@@ -262,15 +287,18 @@ describe('the frame has nothing over the world', () => {
     expect(again.hands!.taken).toEqual([])
   })
 
-  it('a locker looks as it is: its rounds in it, or open and bare; never shut with rounds painted on its door', () => {
+  it('a case looks as it is: its rounds in it, bare once he has emptied it, or its plate wrenched up where it never had any; never shut with rounds painted on its door', () => {
     const lockers = breachView(out, []).entities.filter((e) => e.asset === 'station.ammo')
     for (const s of out.level.stations) {
       const drawn = lockers.find((e) => e.key === `station:${s.cell}:ammo`)
       if (drawn === undefined) continue
       const holds = rackAt(out.level, out.breach, s.cell)
-      expect([drawn.clip, drawn.variant]).toEqual(['open', holds > 0 ? holds : 15])
+      expect([drawn.clip, drawn.variant]).toEqual(['open', holds > 0 ? 100 + holds : 120])
     }
-    expect(lockers.some((e) => e.variant === 15) && lockers.some((e) => e.variant !== 15)).toBe(true)
+    expect(lockers.some((e) => e.variant === 120) && lockers.some((e) => e.variant !== 120)).toBe(true)
+    const emptied = out.level.stations.find((s) => s.rounds > 0)!.cell
+    const after = breachView({ ...out, breach: { ...out.breach, racksTaken: [emptied] } }, []).entities.find((e) => e.key === `station:${emptied}:ammo`)!
+    expect([after.clip, after.variant]).toEqual(['open', 100])
   })
 
   it('without the switch no night has hands of its own, and withNoScreen does nothing off the map\'s night', () => {
