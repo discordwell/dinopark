@@ -1,5 +1,5 @@
-import { gold, ink, mint, paper, sea, tile, type Cut, type V } from '../ink.ts'
-import type { TunnelHand, TunnelInks, TunnelSpot } from './seam.ts'
+import { gold, ink, mint, paper, sea, tile, type Cut } from '../ink.ts'
+import { TUNNEL_ART, type TunnelHand, type TunnelInks, type TunnelSpot } from './seam.ts'
 import { mix, panes, point, rim, sheet, sides } from './a-vault.ts'
 import { gate } from './a-gate.ts'
 import { cracks } from './a-break.ts'
@@ -28,6 +28,14 @@ function rib(m: Cut, p: TunnelSpot, i: number, c: TunnelInks) {
       m.quad(color, corner(0, -bottom), corner(0, bottom), corner(h, top), corner(h, -top))
     }
     for (const x of [5.74, 6.17]) {
+      if (m.night && x > 6) {
+        const y = p.rise + 5.4, w2 = w * 0.51
+        m.wash('#0b141d', '#50707c', point(p, s * 5.73, 1.11, -w2), point(p, s * 5.73, 1.11, w2),
+          point(p, s * 5.73, y, w2), point(p, s * 5.73, y, -w2))
+        plate(5.72, 1.14, 0.14, 0.1, 0.1, zinc)
+        plate(5.72, y - 0.14, 0.14, 0.1, 0.1, zinc)
+        continue
+      }
       plate(x, 0.88, 0.8, w + 0.38, w, iron)
       plate(x, p.rise + 5.51, 0.59, w, w + 0.29, iron)
       plate(x + (x > 6 ? 0.02 : -0.02), p.rise + 5.83, 0.27, w + 0.2, w + 0.29, trim)
@@ -40,8 +48,8 @@ function rib(m: Cut, p: TunnelSpot, i: number, c: TunnelInks) {
 function walk(m: Cut, a: TunnelSpot, b: TunnelSpot, i: number, c: TunnelInks) {
   const run = (color: string, x: number, y: number, u: number, v: number) =>
     m.quad(color, point(a, x, y), point(b, x, y), point(b, u, v), point(a, u, v))
-  if (m.night) m.surface = tile.paving
-  const floor = m.night ? (i % 2 ? '#495a66' : '#394958') : '#10465b'
+  if (m.night) m.surface = tile.armour
+  const floor = m.night ? (i % 2 ? '#3f4d56' : '#35444b') : '#10465b'
   run(floor, -5.67, 0.18, 5.67, 0.18)
   if (m.night) {
     const seam = (u: number, v: number) => mix(point(a, u, 0.19), point(b, u, 0.19), v)
@@ -92,13 +100,18 @@ function roof(m: Cut, a: TunnelSpot, b: TunnelSpot, i: number, c: TunnelInks) {
     const sky = sheet(a, b, s, 2, 0.044)
     const x = (i * 3 + s + 1) % 5 * 0.08 + 0.08
     if (i % 4 !== 2) {
-      m.quad('#fffef4', sky(x, 0.17), sky(x + 0.14, 0.17), sky(x + 0.43, 0.94), sky(x + 0.32, 0.94))
-      m.tri('#eeffff', sky(x + 0.23, 0.17), sky(x + 0.3, 0.17), sky(x + 0.51, 0.9))
+      const k = i % 3 === 2 ? 0.28 : 0.13
+      m.wash('#baffff', '#ffffff', sky(x, 0.08), sky(x + k, 0.08), sky(x + k + 0.29, 0.94), sky(x + 0.32, 0.94))
+      m.tri('#eeffff', sky(x + k + 0.07, 0.12), sky(x + k + 0.13, 0.12), sky(x + k + 0.33, 0.86))
+    } else {
+      const high = sheet(a, b, s, 3, 0.03)
+      m.quad('#efffff', high(0.08, 0.03), high(0.23, 0.03), high(0.8, 0.82), high(0.72, 0.82))
     }
     if (i % 3 !== 1) {
       const wall = sheet(a, b, s, 0, 0.042)
-      m.quad('#c9fffa', wall(x, 0.13), wall(x + 0.07, 0.13), wall(x + 0.31, 0.54), wall(x + 0.2, 0.54))
-      m.tri(mint, wall(x + 0.16, 0.17), wall(x + 0.42, 0.54), wall(x + 0.36, 0.54))
+      const y = i % 3 ? 0.35 : 0.55
+      m.wash(mint, '#eaffff', wall(x, 0.08), wall(x + 0.07, 0.08), wall(x + 0.6 * y, y), wall(x + 0.39 * y, y))
+      m.tri(mint, wall(x + 0.12, 0.13), wall(x + 0.12 + 0.6 * y, y), wall(x + 0.06 + 0.6 * y, y))
     }
   }
   // A low gilded lozenge at the broad ribs. Leave the spine smooth
@@ -126,20 +139,45 @@ const frame: TunnelHand['frame'] = (m, spots, ribs, c) => {
   m.surface = surface
 }
 
+// The blind gets only the centreline. Divide the bolt of cloth by the
+// same walking distance as the ribs so no narrow stripes collect on a bend.
+function bolt(spots: readonly TunnelSpot[]) {
+  const distance = [0]
+  for (let i = 1; i < spots.length; i++) {
+    const a = spots[i - 1]!.at, b = spots[i]!.at
+    distance.push(distance[i - 1]! + Math.hypot(b[0] - a[0], b[2] - a[2]))
+  }
+  const length = distance.at(-1)!, count = Math.max(1, Math.round(length / TUNNEL_ART.ribM))
+  let j = 1
+  return Array.from({ length: count + 1 }, (_, i): TunnelSpot => {
+    const x = length * i / count
+    while (j < spots.length - 1 && x > distance[j]!) j++
+    const a = spots[j - 1]!, b = spots[j]!
+    const t = (x - distance[j - 1]!) / (distance[j]! - distance[j - 1]! || 1)
+    return { at: mix(a.at, b.at, t), right: mix(a.right, b.right, t), ahead: mix(a.ahead, b.ahead, t), rise: a.rise + t * (b.rise - a.rise) }
+  })
+}
+
 const blinds: TunnelHand['blinds'] = (m, spots, c) => {
-  const cream = c.trim === paper ? sea : paper
-  for (let i = 1; i < spots.length; i++) for (const s of sides) {
-    const a = spots[i - 1]!, b = spots[i]!
-    const fabric = i % 2 ? cream : c.trim
-    for (let j = 0; j < 4; j++) {
+  if (spots.length < 2) return
+  const folds = bolt(spots), contrast = c.trim === paper || c.trim === mint ? sea : paper
+  for (let i = 1; i < folds.length; i++) for (const s of sides) {
+    const a = folds[i - 1]!, b = folds[i]!
+    const fabric = i % 2 ? contrast : c.trim
+    for (let j = 1; j < 4; j++) {
       const cloth = sheet(a, b, s, j, -0.15)
       m.quad(fabric, cloth(0, 0), cloth(1, 0), cloth(1, 1), cloth(0, 1))
     }
-    const wall = sheet(a, b, s, 0, -0.11)
-    m.quad(c.frame, wall(0, 0.69), wall(1, 0.69), wall(1, 0.95), wall(0, 0.95))
-    const hem = sheet(a, b, s, 0, -0.08)
-    const scallop: V[] = [[0, 0.73], [0.14, 0.65], [0.5, 0.6], [0.86, 0.65], [1, 0.73]].map(([x, y]) => hem(x!, y!))
-    for (let k = 1; k < scallop.length; k++) m.tri(fabric, hem(0.5, 1), scallop[k - 1]!, scallop[k]!)
+    const wall = sheet(a, b, s, 0, -0.15)
+    m.quad(fabric, wall(0, 0), wall(1, 0), wall(1, 1), wall(0, 1))
+    const hem = sheet(a, b, s, 0, -0.1)
+    const heights = [0.82, 0.65, 0.59, 0.65, 0.82]
+    for (let k = 0; k < 4; k++) {
+      const l = k / 4, r = (k + 1) / 4, y = heights[k]!, v = heights[k + 1]!
+      m.quad(i % 2 ? c.trim : contrast, hem(l, y), hem(r, v), hem(r, 1), hem(l, 1))
+      m.quad(ink, hem(l, y), hem(r, v), hem(r, v - 0.05), hem(l, y - 0.05))
+    }
+    m.quad(gold, hem(0, 0.05), hem(1, 0.05), hem(1, 0.12), hem(0, 0.12))
   }
 }
 

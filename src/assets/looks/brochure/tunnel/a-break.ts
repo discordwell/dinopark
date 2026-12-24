@@ -57,39 +57,46 @@ function star(m: Cut, a: TunnelSpot, b: TunnelSpot, s: Side, rng: Rand, spread: 
     if (i % 2) stroke(joint, next.elbow, 0.08, ice, 0.5)
     else stroke(elbow, next.elbow, 0.069, slate)
     if (end[1] < 5.28) continue
-    let u = end[0] / 6
+    let u = end[0] / 6, width = 0.01
     for (let j = 1; j < section.length - 1; j++) {
-      const roof = sheet(a, b, s, j, -0.045), v = Math.max(0.02, Math.min(0.98, u + rng() * 0.3 - 0.15))
-      m.quad(j % 2 ? ice : slate, roof(u - 0.014, 0), roof(u + 0.014, 0), roof(v + 0.011, 1), roof(v - 0.011, 1))
+      const roof = sheet(a, b, s, j, -0.045)
+      const v = Math.max(0.04, Math.min(0.96, u + rng() * 0.56 - 0.28)), nextWidth = j === 3 ? 0.006 : 0.025
+      m.wash(j === 1 ? ice : slate, j === 3 ? dark : slate, roof(u - width, 0), roof(u + width, 0), roof(v + nextWidth, 1), roof(v - nextWidth, 1))
       u = v
+      width = nextWidth
     }
   }
 }
 
 function shards(m: Cut, a: TunnelSpot, b: TunnelSpot, s: Side, rng: Rand) {
-  // A translucent edge in silhouette, with silver on just one bevel.
+  // Dark reflecting faces with silver on just one bevel. A few bite off
+  // short, catching light in the opposite direction along the other edge.
   const chip = (p: V, q: V, r: V, fallen = false) => {
     const edge = mix(p, q, 0.09 + rng() * 0.14)
     m.surface = tile.lens
     m.tri(rng() < 0.68 ? ice : white, p, edge, r)
     const tint = rng()
-    m.tri(fallen && tint < 0.23 ? '#728e96' : tint < 0.6 ? slate : dark, edge, q, r)
+    m.tri(fallen && tint < 0.23 ? '#728e96' : tint < 0.51 ? slate : dark, edge, q, r)
   }
   for (let j = 0; j < 4; j++) {
     const on = sheet(a, b, s, j)
     for (const u of [0, 1]) {
-      const n = j === 0 ? 7 : 3
+      const n = j === 0 ? 7 : 2
       for (let i = 0; i < n; i++) {
         const t = i / n, len = (0.1 + rng() * 0.97) * (rng() < 0.28 ? 0.33 : 1)
         const v = Math.min(1, Math.max(0, t + (rng() * 2.2 - 0.7) / n))
-        chip(on(u, t), on(u, t + (0.58 + rng() * 0.42) / n), on(u + (1 - u * 2) * len * 0.32, v))
+        const foot = on(u, t + (0.58 + rng() * 0.42) / n), tip = on(u + (1 - u * 2) * len * 0.32, v)
+        chip(on(u, t), foot, tip)
+        if (j === 0 && i % 2 === 0) m.tri(slate, tip, foot, on(u + (1 - u * 2) * len * 0.19, t + 0.91 / n))
       }
     }
     if (j === 0 || j === 3) {
       const y = j ? 1 : 0
       for (let i = 0; i < 12; i++) {
         const t = i / 12, v = y + (j ? -0.58 : 0.32) * (0.06 + rng() ** 1.7)
-        chip(on(t, y), on(t + (0.6 + rng() * 0.4) / 12, y), on(Math.min(1, t + rng() * 0.16), v))
+        const foot = on(t + (0.6 + rng() * 0.4) / 12, y), tip = on(Math.min(1, t + rng() * 0.16), v)
+        chip(on(t, y), foot, tip)
+        if (!j && i % 3 === 0) m.tri(slate, tip, foot, on(t + 0.1, v * 0.75))
       }
     }
   }

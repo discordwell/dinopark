@@ -35,10 +35,10 @@ export function sheet(a: TunnelSpot, b: TunnelSpot, s: Side, j: number, out = 0)
 // The foot picks up the grass, the turn of the roof the brightest band of sky.
 // Split colours at the folds so the two streaks of sky hold even at park scale.
 const shades = [
-  ['#1edfde', '#728594', '#00b6c9', '#746c88'],
-  ['#654b60', '#77cde4', '#654055', '#39a4c7'],
-  ['#50e5ff', '#f0fff9', '#36d5ee', '#d1fffe'],
-  ['#008ac2', '#83fff5', '#007cb0', '#40daed'],
+  ['#2cfff1', '#9c94a3', '#00b6c9', '#6b7183'],
+  ['#794757', '#5fdaf4', '#635275', '#2199c3'],
+  ['#71e8ff', '#f0fff9', '#0ab5da', '#9dffff'],
+  ['#18badd', '#c2fff8', '#0076ae', '#22deff'],
 ].map((row) => row.map((c) => new Color(c)))
 
 export const panes: TunnelHand['panes'] = (ribs, gone) => {
@@ -48,12 +48,12 @@ export const panes: TunnelHand['panes'] = (ribs, gone) => {
     const a = ribs[i]!, b = ribs[i + 1]!
     for (const [j, palette] of shades.entries()) {
       const at = sheet(a, b, s, j)
-      const t = (4 + Math.sin(i * 1.32 + s * 2 + j) * 3) / 9
+      const t = 0.5 + Math.sin(i * 1.32 + s * 2 + j) * 0.5
       const low = palette[0]!.clone().lerp(palette[2]!, t), high = palette[1]!.clone().lerp(palette[3]!, t)
       for (const [u, v] of [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]] as const) {
         positions.push(...at(u, v))
         const c = v ? high : low
-        const light = u ? 0.84 : 1
+        const light = u ? 0.73 : 1
         colors.push(c.r * light, c.g * light, c.b * light)
       }
     }
