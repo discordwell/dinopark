@@ -11,6 +11,7 @@
 import { mkdirSync } from 'node:fs'
 import { chromium, type Page } from 'playwright'
 import { build } from 'vite'
+import { keepPointerInPage } from '../proof/pagePointer.ts'
 
 const [url, out] = process.argv.slice(2)
 if (url === undefined || out === undefined) throw new Error('node tools/play/journeyPage.ts URL OUT')
@@ -71,6 +72,8 @@ const played = (page: Page, ticks: number, drives: boolean): Promise<Said> => pa
 
 const browser = await chromium.launch({ channel: process.env.HAND_CHANNEL || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] })
 const page = await browser.newPage({ viewport: { width: 640, height: 400 } })
+// The full browser holds the machine's own pointer: whoever sits at it keeps it.
+await page.addInitScript(keepPointerInPage)
 page.setDefaultTimeout(600_000)
 const errors: string[] = []
 page.on('pageerror', (e) => { errors.push(e.message); console.log(`PAGE ERROR ${e.message}`) })
