@@ -9,7 +9,8 @@ import { lobbyIcon, movePicture, type MovePrint } from '../../assets/looks/broch
 import { threatMeter } from '../../assets/looks/brochure/ui/zoo.ts'
 import { SECTIONS, type SectionId } from '../../core/data/frontBack.ts'
 import { SURE, createTwice } from './twice.ts'
-import { BILL_NEXT, CLOCK_WORDS, GOODBYE, NEWS, NO_LETTER, PAYS, PACK_WORDS, PASS, RUN_STRIP, SEALED, THREAT_IS, TODAY_MONEY } from '../../core/view/runWords.ts'
+import { EVENING_WORDS } from '../../core/view/eveningView.ts'
+import { BILL_NEXT, CLOCK_WORDS, GOODBYE, NEWS, NO_LETTER, PAYS, PACK_WORDS, PASS, RUN_STRIP, clockText, SEALED, THREAT_IS, TODAY_MONEY } from '../../core/view/runWords.ts'
 import { LETTER, PER_DAY, STAMP, THREAT_NAME } from '../../core/view/fbWords.ts'
 import type { AskView, Between, BillRow, CalendarDay, ClosingView, OfferView, Why } from '../../core/view/runView.ts'
 import { MOVE_WORDS } from '../move/moveWords.ts'
@@ -169,6 +170,8 @@ export interface HudView {
   /** -1 paused, else the speed's place. */
   readonly speed: number
   readonly closing: ClosingView | null
+  /** The night by lamplight: whether one can be put on, and what is said of the one that is planned; null where there is nothing to say of it. */
+  readonly evening?: { readonly can: boolean; readonly says: string | null } | null
   /** The closing year's month: what it offers. */
   readonly offer: OfferView | null
   /** What the landing leaves of the cash, said under the move's button. */
@@ -193,6 +196,8 @@ export interface HudHandlers {
   /** The month's offer taken, or let go; the town told goodbye. Letting an animal go takes a second press. */
   offer(take: boolean): void
   goodbye(): void
+  /** A night by lamplight: its card, opened or put away. */
+  evening?(): void
   /** The rest of a month of the closing year passed at once. */
   pass?(): void
   /** A button of the island's rows (HudView.foot), by its `data-do`. */
@@ -244,6 +249,8 @@ function calendarSvg(v: HudView): string {
     if (mark) parts.push(sealOf(mark).replace('<svg', `<svg x="${(x + w - 27).toFixed(1)}" y="5" width="25" height="25"`))
     // The morning the letter that lies there opens itself.
     if (d.opens) parts.push(envelope(d.opens).replace('<svg', `<svg x="${(x + 5).toFixed(1)}" y="6" width="29" height="21"`))
+    // A string of lamps over the month of a night by lamplight.
+    if (d.lamps) parts.push(`<g><title>${esc(d.lamps)}</title><path d="M${(x + 6).toFixed(1)} 8Q${mid.toFixed(1)} 19 ${(x + w - 6).toFixed(1)} 8" fill="none" stroke="#123849" stroke-width="1.4"/>${[0.2, 0.4, 0.6, 0.8].map((k) => `<circle cx="${(x + 6 + k * (w - 12)).toFixed(1)}" cy="${(8 + 22 * k * (1 - k) + 3).toFixed(1)}" r="3.1" fill="#ffb928" stroke="#123849" stroke-width="1.2"/>`).join('')}</g>`)
     if (d.stamp) parts.push(d.stamp.met ? `<path d="M${(x + w - 20).toFixed(1)} 17l5 5l9 -11" fill="none" stroke="#fff5d5" stroke-width="6"/><path d="M${(x + w - 20).toFixed(1)} 17l5 5l9 -11" fill="none" stroke="#148363" stroke-width="3.4"/>` : `<path d="M${(x + w - 21).toFixed(1)} 10l13 13M${(x + w - 8).toFixed(1)} 10l-13 13" stroke="#ed4034" stroke-width="3.4"/>`)
   })
   // The ask, a line from now to the day it falls due.
@@ -262,11 +269,6 @@ function calendarSvg(v: HudView): string {
   return `<svg class="run-cal" viewBox="0 0 ${CAL_W} ${CAL_H}" font-family="Arial,sans-serif" fill="#123849" role="img" aria-label="The days">${parts.join('')}</svg>`
 }
 
-const clockText = (hour: number): string => {
-  // By five minutes: a clock that can be read while it runs.
-  const m = Math.floor((hour * 60) / 5) * 5
-  return `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
-}
 
 export function createHud(overlay: HTMLElement, on: HudHandlers): Hud {
   const style = document.createElement('style')
@@ -318,6 +320,7 @@ export function createHud(overlay: HTMLElement, on: HudHandlers): Hud {
     else if (b.dataset.do === 'move') on.move()
     else if (b.dataset.do === 'goodbye') on.goodbye()
     else if (b.dataset.do === 'pass') on.pass?.()
+    else if (b.dataset.do === 'evening') on.evening?.()
     else on.other?.(b.dataset.do ?? '')
   })
   post.addEventListener('click', (e) => { if (e.target instanceof Element && e.target.closest('button')) putAway() })
@@ -391,8 +394,9 @@ export function createHud(overlay: HTMLElement, on: HudHandlers): Hud {
       if (!c?.early) sureLeaves = false
       const move = c?.canMove ? `<div class="act"><button data-do="move">${esc(!c.early ? MOVE_WORDS.move : sureLeaves ? MOVE_WORDS.leaveSure : MOVE_WORDS.leave)}</button>${v.landing ? `<small>${esc(v.landing)}</small>` : ''}</div>` : ''
       const pass = c && v.month !== null ? `<div class="act"><button data-do="pass" class="pass">${esc(PASS.button)} &#9656;&#9656;</button></div>` : ''
+      const lamps = v.evening && (v.evening.can || v.evening.says) ? `<div class="act">${v.evening.can ? `<button data-do="evening">${esc(EVENING_WORDS.button)}</button>` : ''}${v.evening.says ? `<small>${esc(v.evening.says)}</small>` : ''}</div>` : ''
       const bye = c?.canSayGoodbye ? `<div class="act"><button data-do="goodbye">${esc(GOODBYE.button)}</button><small>${esc(GOODBYE.does)}</small></div>` : ''
-      set(cash, `<div class="m${v.cashM < 0 ? ' low' : ''}">${v.cashM < 0 ? '-' : ''}$${Math.abs(v.cashM).toFixed(2)}M</div><div class="t">${esc(TODAY_MONEY(v.inM, v.outM))}</div>${threat}<div class="now"><b>${esc(v.month === null ? CLOCK_WORDS.day(v.day) : CLOCK_WORDS.monthOf(v.month))}</b><span>${v.speed < 0 ? CLOCK_WORDS.paused : clockText(v.hour)}</span></div>${(v.bills ?? []).map((b) => `<div class="bill${b.m > v.cashM ? ' bad' : ''}"${b.why ? ` title="${esc(b.why)}"` : ''}><span>${esc(b.what)}</span><b>${esc(BILL_NEXT.m(b.m))}</b></div>`).join('')}${keys}${pass}${lobby}${bye}${move}${v.foot ?? ''}`)
+      set(cash, `<div class="m${v.cashM < 0 ? ' low' : ''}">${v.cashM < 0 ? '-' : ''}$${Math.abs(v.cashM).toFixed(2)}M</div><div class="t">${esc(TODAY_MONEY(v.inM, v.outM))}</div>${threat}<div class="now"><b>${esc(v.month === null ? CLOCK_WORDS.day(v.day) : CLOCK_WORDS.monthOf(v.month))}</b><span>${v.speed < 0 ? CLOCK_WORDS.paused : clockText(v.hour)}</span></div>${(v.bills ?? []).map((b) => `<div class="bill${b.m > v.cashM ? ' bad' : ''}"${b.why ? ` title="${esc(b.why)}"` : ''}><span>${esc(b.what)}</span><b>${esc(BILL_NEXT.m(b.m))}</b></div>`).join('')}${keys}${pass}${lamps}${lobby}${bye}${move}${v.foot ?? ''}`)
       came.hidden = v.came === null
       if (v.came) set(came, `<b>${esc(v.came.m)}</b>${esc(v.came.for)}`)
       // The post is read first: the island's own news lay under a card about buses.

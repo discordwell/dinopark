@@ -9,7 +9,7 @@
  */
 import { HATCHERY, ISLE_DAY, LOAN, LOST } from '../data/areas.ts'
 import { RUN_ESCAPE } from '../data/running.ts'
-import type { Case } from '../control/state.ts'
+import type { Case, CaseKind } from '../control/state.ts'
 import type { EscapeResult } from '../control/result.ts'
 import type { NightReport } from '../frontback/morning.ts'
 import { mendTurns } from '../frontback/rules.ts'
@@ -24,7 +24,7 @@ import { areaAct, type AreaAct, type AreaOutcome } from './acts.ts'
 import { bigComes, bigSettled, morningAfterBig } from './bigOne.ts'
 import { broods } from './broods.ts'
 import { askable, guns, heldFor, leaseTakes, letterDue, lettersMet, night, wishesMet, type Passed } from './day.ts'
-import { escapeOver, isOut, talkOf } from './escapes.ts'
+import { escapeOver, heldOn, isOut, talkOf } from './escapes.ts'
 import { lostHour } from './lost.ts'
 import { ordersCome } from './orders.ts'
 import { readIsle, type AreaReading, type IsleReading } from './reading.ts'
@@ -210,6 +210,8 @@ export type IsleEntry = { readonly tick: number } & (
   /** An animal got out (escapes.ts: when is asked in the player's own seconds, so it is kept here), and what became of it. */
   | { readonly kind: 'out'; readonly area: HeartId; readonly case: Case }
   | { readonly kind: 'result'; readonly result: EscapeResult }
+  /** One tried its electric fence, and it held. */
+  | { readonly kind: 'held'; readonly area: HeartId; readonly pen: number; readonly case: CaseKind }
   /** The big one has come (bigOne.ts), and the night is over. */
   | { readonly kind: 'big' }
   | { readonly kind: 'morning'; readonly report: NightReport; /** R339: the other areas the night went through. */ readonly others?: readonly { readonly area: HeartId; readonly report: NightReport }[] }
@@ -232,6 +234,7 @@ export function enterIsle(r: IsleRun, e: IsleEntry): boolean {
   switch (e.kind) {
     case 'act': return actOn(r, e.act).ok
     case 'out': return isOut(r, e.area, e.case)
+    case 'held': return heldOn(r, e.area, e.pen, e.case)
     case 'result': return escapeOver(r, e.result)
     case 'big': return bigComes(r)
     case 'morning': return morningAfterBig(r, e.report, e.others)

@@ -30,12 +30,18 @@ export interface Life {
   doing(pen: number): { readonly what: Doing; readonly there: boolean } | null
   /** Animals that called to their platform in this frame. */
   called(): readonly { readonly pen: number; readonly x: number; readonly z: number }[]
+  /** One goes for its electric fence, which holds (core/running/escapes.ts). */
+  tries(pen: number): void
+  /** Where a fence threw one back in this frame. */
+  sparks(): readonly { readonly pen: number; readonly x: number; readonly z: number }[]
   /** Animals that cried out at a train in this frame. */
   cries(): readonly Cry[]
 }
 
 /** Metres a second at the plan's size: at ease, and coming to its feed. */
 const WALKS = 3.2, TROTS = 8
+/** And going for its fence. */
+const CHARGES = 17
 /** Radians a second it turns on the spot. */
 const TURNS_BY = 2.6
 /** People at a platform that are a crowd to it. */
@@ -77,7 +83,7 @@ const hunts = (p: FbPen): boolean => WILD[p.species].nature === 'hunter' || WILD
 export function createLife(): Life {
   const all = new Map<number, Animal>(), beside = createBeside()
   let time = 0
-  let called: { pen: number; x: number; z: number }[] = []
+  let called: { pen: number; x: number; z: number }[] = [], sparks: { pen: number; x: number; z: number }[] = []
   const inside = (v: number): number => Math.min(1 - EDGE, Math.max(EDGE, v))
 
   /** A place in the pen, as shares of its side, turned to what it is about. */
@@ -91,6 +97,9 @@ export function createLife(): Life {
     const span = sideOf(p) * M, c = cellCentre(cell)
     return { x: Math.min(1, Math.max(0, (c.x - xOf(p.corner) * M) / span)), z: Math.min(1, Math.max(0, (c.z - yOf(p.corner) * M) / span)) }
   }
+
+  /** The middle of a fence the plan is seen from (the south-east) and its board does not stand before: under the board one saw a spark and nobody. */
+  const seenSide = (p: FbPen): { x: number; z: number } => (gateOf(p, penEnds(p).front).z > 0.95 ? { x: 1, z: 0.5 } : { x: 0.5, z: 1 })
 
   /** What the player put in its pen for this, or null: the nearest to the rail where there are several (R300). */
   const set = (park: FbPark, p: FbPen, kind: SceneryKind): { x: number; z: number } | null => {
@@ -120,6 +129,19 @@ export function createLife(): Life {
       return
     }
     switch (doing) {
+      case 'tries': {
+        // Straight at the wire, nearer than it ever stands of itself.
+        const g = seenSide(p), span = sideOf(p) * M, near = (v: number): number => Math.min(0.9, Math.max(0.1, v)), x0 = xOf(p.corner) * M, z0 = yOf(p.corner) * M, at = { x: x0 + near(g.x) * span, z: z0 + near(g.z) * span }
+        a.goal = { ...at, facing: Math.atan2(x0 + g.x * span - at.x, z0 + g.z * span - at.z) }
+        a.left = 0.35
+        break
+      }
+      case 'stung': {
+        const g = seenSide(p)
+        a.goal = place(p, 1 - g.x, 1 - g.z, g)
+        a.left = 6
+        break
+      }
       case 'drinks': a.goal = place(p, places.water!.x, places.water!.z + 0.24, places.water); a.left = 5 + r.next() * 4; break
       case 'eats': a.goal = place(p, places.food.x, places.food.z + 0.22, places.food); a.left = MEAL; break
       case 'shows': {
@@ -176,12 +198,14 @@ export function createLife(): Life {
       default: return 'idle'
     }
   }
+  const tried = new Set<number>()
 
   return {
     frame(run, seconds, trains = [], page = seconds) {
       beside.begin()
       time += seconds
       called = []
+      sparks = []
       const { park } = run
       const poses = new Map<string, AnimalPose>()
       const looking = new Map<number, number>()
@@ -197,10 +221,12 @@ export function createLife(): Life {
           all.set(p.id, a)
         }
         if (fed.has(p.id)) a.fedTo = time + MEAL
+        if (tried.delete(p.id)) begin(a, park, p, 'tries')
         const crowd = looking.get(p.id) ?? 0, hungry = sights.get(p.id)?.lack === 'bowl'
         const hour = hourAt(run.tick), night = hour < UP || hour > DOWN
         // A train by its fence calls it away from anything, its own day besides (R324).
-        const by = trains.length || beside.does(p.id) ? beside.frame(p, a, trains, seconds, page) : null
+        const fenced = a.doing === 'tries' || a.doing === 'stung'
+        const by = !fenced && (trains.length || beside.does(p.id)) ? beside.frame(p, a, trains, seconds, page) : null
         if (by) {
           a.goal = null
           a.left = 0.4
@@ -210,11 +236,11 @@ export function createLife(): Life {
           continue
         }
         // Its feed, the night and the morning call it away from anything.
-        const want: Doing | null = night ? 'sleeps' : a.doing === 'sleeps' ? next(run, a, p, crowd, hungry) : time < a.fedTo && a.doing !== 'eats' ? 'eats' : null
+        const want: Doing | null = fenced ? null : night ? 'sleeps' : a.doing === 'sleeps' ? next(run, a, p, crowd, hungry) : time < a.fedTo && a.doing !== 'eats' ? 'eats' : null
         if (want && want !== a.doing) begin(a, park, p, want)
         const { goal } = a
         const dx = goal ? goal.x - a.x : 0, dz = goal ? goal.z - a.z : 0, d = Math.hypot(dx, dz)
-        const step = (a.doing === 'eats' || a.doing === 'paces' || a.doing === 'tramps' ? TROTS : WALKS) * (1 + 0.14 * along(p.genes, 'temper')) * seconds
+        const step = (a.doing === 'tries' ? CHARGES : a.doing === 'stung' ? CHARGES * 0.7 : a.doing === 'eats' || a.doing === 'paces' || a.doing === 'tramps' ? TROTS : WALKS) * (1 + 0.14 * along(p.genes, 'temper')) * seconds
         const turnTo = (to: number): void => {
           const by = Math.atan2(Math.sin(to - a!.facing), Math.cos(to - a!.facing)), most = TURNS_BY * seconds
           a!.facing += Math.max(-most, Math.min(most, by))
@@ -226,7 +252,7 @@ export function createLife(): Life {
           const go = Math.min(d, step)
           a.x += (dx / d) * go
           a.z += (dz / d) * go
-          clip = a.doing === 'eats' ? 'run' : 'walk'
+          clip = a.doing === 'eats' || a.doing === 'tries' || a.doing === 'stung' ? 'run' : 'walk'
         } else {
           if (goal && goal.facing !== null) turnTo(goal.facing)
           a.left -= seconds
@@ -237,7 +263,10 @@ export function createLife(): Life {
           clip = clipOf(a, p)
           // It rubs itself, to and fro.
           if (a.doing === 'scratches') { a.x += Math.sin(time * 5) * 0.9 * seconds; a.facing += Math.cos(time * 5) * 0.25 * seconds }
-          if (a.left <= 0 && !(a.doing === 'sleeps' && night)) begin(a, park, p, next(run, a, p, crowd, hungry))
+          if (a.left <= 0 && a.doing === 'tries') {
+            sparks.push({ pen: p.id, x: a.x + Math.sin(a.facing) * 4, z: a.z + Math.cos(a.facing) * 4 })
+            begin(a, park, p, 'stung')
+          } else if (a.left <= 0 && !(a.doing === 'sleeps' && night)) begin(a, park, p, next(run, a, p, crowd, hungry))
         }
         poses.set(`pen:${p.id}:animal`, { x: a.x, z: a.z, facing: a.facing, clip, held: a.there && a.goal !== null && a.goal.facing !== null })
       }
@@ -246,6 +275,8 @@ export function createLife(): Life {
     },
     doing: (pen) => { const a = all.get(pen); return a ? { what: a.doing, there: a.there } : null },
     called: () => called,
+    tries: (pen) => void tried.add(pen),
+    sparks: () => sparks,
     cries: beside.cries,
   }
 }

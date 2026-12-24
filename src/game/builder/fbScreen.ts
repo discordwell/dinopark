@@ -32,7 +32,7 @@ import { blockedUnder, nearFit } from '../../core/view/nearFit.ts'
 import { GOLD_EDGE, createEdgeButton, offWindow } from './edgeMark.ts'
 import { buildingEntities, builtEntities, cellCentre, fbEntities, fbMeadow, fbOpening, fbPenPlans, laneDepths, occupiedGlow, penEntities, plotEntity } from './fbScene.ts'
 import { armouryOutOfReachM, gateRound, heldPaid, heldPriceM, fitsKept, lostLines, openFirst, ownerMoment, repeatKind, saleSign, towersOpened, towerSpots, shortOfCash, shownGain, shutOf, stationSpots, viewsSpoiled, tileTitle, type FbFrame, type HandFrame, type Held, type OwnerMoment, type PaletteTile, type Shut } from '../../core/view/fbView.ts'
-import { ARMOURY_WORD, BROKEN_LABEL, BUTTON, OPEN_FIRST, STAKE_NO_ROOM, ICE_AGE_LETTER, ICE_AGE_PART, MEND_BOWL, MEND_PATH, FITS_CASH, FITS_WAY_CASH, FITS_NOWHERE, FITS_TURNED, LACK_FIRST, LAND_ASKS, LAND_FIRST, LAND_YES, LANES_LAID, NO_STATION_SPOT, PART_NAME, LIT_GROUND, REPEAT_KIND, RED_LINE, SHUT_LINE, animalName, ticketOf } from '../../core/view/fbWords.ts'
+import { ARMOURY_WORD, BROKEN_LABEL, BUTTON, HAMMER_SAYS, OPEN_FIRST, STAKE_NO_ROOM, ICE_AGE_LETTER, ICE_AGE_PART, MEND_BOWL, MEND_PATH, FITS_CASH, FITS_WAY_CASH, FITS_NOWHERE, FITS_TURNED, LACK_FIRST, LAND_ASKS, LAND_FIRST, LAND_YES, LANES_LAID, NO_STATION_SPOT, PART_NAME, LIT_GROUND, REPEAT_KIND, RED_LINE, SHUT_LINE, animalName, ticketOf } from '../../core/view/fbWords.ts'
 import { ACT, ARMOURY, ICE_AGE, MOVE, SECTIONS, type SectionId } from '../../core/data/frontBack.ts'
 import { uncoveredPath, weaponsHeld, weaponsNeeded } from '../../core/frontback/rules.ts'
 import type { SiteCell } from '../../contract/ids.ts'
@@ -762,11 +762,12 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       const pen = e.key.split(':')[1]!
       // A sign explains itself on hover: its name, and its plate's rule (stranger N: "Hovering the eye explained nothing").
       const sign = m.frame.signs.find((x) => String(x.pen) === pen)
-      const title = sign ? (sign.lack ? lackSays(m.park, sign.lack, sign.pen, sign.name) : sign.name) : ''
+      const down = sign !== undefined && m.park.broken.includes(sign.pen)
+      const title = !sign ? '' : down ? HAMMER_SAYS(sign.name, m.frame.mends.find((r) => r.pen === sign.pen)?.days ?? null) : sign.lack ? lackSays(m.park, sign.lack, sign.pen, sign.name) : sign.name
       if (el.dataset.pen !== pen || el.title !== title) {
         el.dataset.pen = pen
         el.title = title
-        el.dataset.lack = sign?.lack ? title : ''
+        el.dataset.lack = sign?.lack || down ? title : ''
         el.setAttribute('aria-label', `Name ${sign?.name ?? ''}`)
       }
       // The badge hangs at the board's right end: the button reaches over it, a board's height more.

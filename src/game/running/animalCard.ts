@@ -208,6 +208,7 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
       el.classList.toggle('docked', born !== undefined && !near)
       set(glass, `<i>${esc(v.does)}</i>`)
       const stars = v.broken ? '' : `<span class="stars" aria-label="${v.stars} stars">${[0, 1, 2].map((i) => (i < v.stars ? '<b>&#9733;</b>' : '&#9734;')).join('')}</span>`
+      const fenceSays = v.stopped ? CARD_WORDS.fenceHeld(v.stopped) : CARD_WORDS.fenceDoes
       const held = `<div class="run-held">${picture(v.held.icon)}<span>${esc(v.broken && v.mendsIn !== null ? MENDS_IN(v.mendsIn) : v.held.text)}</span></div>`
       const worn = coatParts(v.coat).body
       const coats = `<div class="row coats">${FB_PLAYERS.coats.filter(isCoat).map((c) => `<button class="coat${worn === c ? ' on' : ''}" data-action="paint" data-coat="${c}" style="background:${coatInk[c]}" aria-label="${c}" ${worn === c ? 'disabled' : ''}></button>`).join('')}</div>`
@@ -223,8 +224,8 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
         v.mend ? `<button class="wide wanted" data-action="mend" ${v.mend.affordable ? '' : 'disabled'}>${esc(MEND_NOW)} ${money(v.mend.priceM)}</button>` : spent('mend'),
         v.fence ? `<button class="${wide}" data-action="fence" title="${esc(CARD_WORDS.fenceDoes)}" ${v.fence.affordable ? '' : 'disabled'}>${esc(CARD_WORDS.fence)} ${money(v.fence.priceM)}${small(CARD_WORDS.fenceDoes)}</button>`
           // Bought, it keeps its place: the row went, the card jumped, and the next click fell through to the ground (play-run-2).
-          : v.fenced && v.unfenceM !== undefined ? `<button class="${wide}${sure === 'unfence' ? ' sure' : ''}" data-action="unfence" title="${esc(CARD_WORDS.fenceDoes)}">${sure === 'unfence' ? `${esc(CARD_WORDS.unfence)} +${money(v.unfenceM)}` : `${esc(CARD_WORDS.fence)} &#10003;`}${small(CARD_WORDS.fenceDoes)}</button>`
-            : v.fenced ? `<button class="${wide}" disabled>${esc(CARD_WORDS.fence)} &#10003;${small(CARD_WORDS.fenceDoes)}</button>` : '',
+          : v.fenced && v.unfenceM !== undefined ? `<button class="${wide}${sure === 'unfence' ? ' sure' : ''}" data-action="unfence" title="${esc(CARD_WORDS.fenceDoes)}">${sure === 'unfence' ? `${esc(CARD_WORDS.unfence)} +${money(v.unfenceM)}` : `${esc(CARD_WORDS.fence)} &#10003;`}${small(fenceSays)}</button>`
+            : v.fenced ? `<button class="${wide}" disabled>${esc(CARD_WORDS.fence)} &#10003;${small(fenceSays)}</button>` : '',
         v.crateM === undefined ? '' : `<button class="${wide}" data-action="crate" title="${esc(CARD_WORDS.crateDoes)}">${esc(CARD_WORDS.crate)} ${money(v.crateM)}${small(v.unfenceM ? CARD_WORDS.crateFenced : CARD_WORDS.crateDoes)}</button>`,
         pens,
         `<button data-action="move">${esc(BUTTON.moveSure)} ${money(v.moveM)}</button>`,

@@ -17,6 +17,7 @@ import { nextCell } from '../frontback/ways.ts'
 import { gateOf, reachShare, restLegs, sightsIn, sightsOf, stepsTo, wordShare, type Furnished, type Sight } from './sights.ts'
 import { readingOf, rideById } from '../frontback/rides.ts'
 import { boardsIn, joinHop, joinTour, putOff } from './ride.ts'
+import { eveningFame, eveningLit, eveningPull } from './evening.ts'
 import { strollFor, type Stroll } from './stroll.ts'
 import { pay, penDay, tell, type GaveUp, type Party, type Run, type Thought } from './state.ts'
 
@@ -37,9 +38,9 @@ export function talkNow(run: Run): number {
   return talk ? 1 + talk.share * Math.max(0, 1 - (run.tick - talk.from) / talk.ticks) : 1
 }
 /** The share of what its pens promise that the zoo draws now. */
-export const pull = (run: Run): number => staysOn(run) * talkNow(run)
-/** The share a pen draws of what its stars promise: more once it has been in the films. */
-export const fameOf = (run: Run, pen: number): number => { const f = run.fame.get(pen); return f && run.tick >= f.from ? 1 + f.share : 1 }
+export const pull = (run: Run): number => staysOn(run) * talkNow(run) + eveningPull(run)
+/** The share a pen draws of what its stars promise: more once it has been in the films, and on the day it is on the posters. */
+export const fameOf = (run: Run, pen: number): number => { const f = run.fame.get(pen); return (f && run.tick >= f.from ? 1 + f.share : 1) * eveningFame(run, pen) }
 
 /** Moves each pen's draw a tick toward its promise, and counts the promise in the day. */
 export function drawTick(run: Run): void {
@@ -177,9 +178,9 @@ function giveUp(run: Run, p: Party, why: GaveUp): void {
 }
 
 /** Ticks people stay out longer on a lit way (R300). */
-const later = (way?: Pick<Furnished, 'lit'>): number => (way?.lit ? SCENERY_DOES.litTicks : 0)
+const later = (run: Run, way?: Pick<Furnished, 'lit'> & { readonly pen?: number }): number => (way?.lit || (way?.pen !== undefined && eveningLit(run, way.pen)) ? SCENERY_DOES.litTicks : 0)
 /** Whether so many cells can still be walked, with a look on the way, before night falls. */
-const byDark = (run: Run, cells: number, way?: Pick<Furnished, 'lit'>): boolean => ofDay(run.tick) + cells * RUN_GUESTS.ticksACell + RUN_GUESTS.lookTicks[2] <= OPEN_TICKS + later(way)
+const byDark = (run: Run, cells: number, way?: Pick<Furnished, 'lit'> & { readonly pen?: number }): boolean => ofDay(run.tick) + cells * RUN_GUESTS.ticksACell + RUN_GUESTS.lookTicks[2] <= OPEN_TICKS + later(run, way)
 
 /** Where a party goes home to; the way in where its own door is no longer on a path. */
 const homeOf = (run: Run, p: Party): number => (isPath(run.park.kind[p.home]!) ? p.home : gateOf(run.park))
@@ -193,7 +194,7 @@ function nextSight(run: Run, p: Party, not = -1): Sight | null {
   const gate = stepsTo(run.park, homeOf(run, p))
   let best: Sight | null = null, bestW = 0
   for (const s of sightsIn(run)) {
-    if (s.pen === not || p.seen.includes(s.pen) || run.shut.has(s.pen) || ofDay(run.tick) >= CLOSES + later(s)) continue
+    if (s.pen === not || p.seen.includes(s.pen) || run.shut.has(s.pen) || ofDay(run.tick) >= CLOSES + later(run, s)) continue
     if (s.line && (s.pen === p.missed || offRide(run, p, s.pen))) continue
     const d = stepsTo(run.park, s.front)[p.at]!
     if (d < 0 || p.legs < d + gate[s.front]! || !byDark(run, d + gate[s.front]!, s) || (s.line && !boardsIn(run, s.pen, d * RUN_GUESTS.ticksACell))) continue
@@ -263,7 +264,7 @@ function rode(run: Run, p: Party): void {
 /** Ticks a party can stay where it is and still see what is next, `to` or its way home, before dark. */
 function spareFor(run: Run, p: Party, to: Sight | null): number {
   const home = stepsTo(run.park, homeOf(run, p)), walk = to ? Math.max(0, stepsTo(run.park, to.front)[p.at]!) + home[to.front]! : home[p.at]!
-  return (to ? OPEN_TICKS + later(to) - RUN_GUESTS.lookTicks[2] : CLOSES) - ofDay(run.tick) - walk * RUN_GUESTS.ticksACell
+  return (to ? OPEN_TICKS + later(run, to) - RUN_GUESTS.lookTicks[2] : CLOSES) - ofDay(run.tick) - walk * RUN_GUESTS.ticksACell
 }
 /** Off a ride a party goes about in what the player has laid by its stairs, or watches the next one go: not at once on to the next pen. */
 function strolls(run: Run, p: Party, to: Sight | null): Stroll | undefined {
@@ -294,7 +295,7 @@ function setOut(run: Run, p: Party): boolean {
   const home = stepsTo(park, gate, onFoot(run, p))
   let sight = p.pen < 0 ? null : sightsIn(run).find((s) => s.pen === p.pen) ?? null
   if (p.pen >= 0 && !sight) giveUp(run, p, 'shut')
-  else if (sight && ofDay(run.tick) >= CLOSES + later(sight)) goHome(run, p)
+  else if (sight && ofDay(run.tick) >= CLOSES + later(run, sight)) goHome(run, p)
   else if (sight && p.at !== sight.front && p.legs <= home[p.at]!) giveUp(run, p, 'far')
   sight = p.pen < 0 ? null : sightsIn(run).find((s) => s.pen === p.pen) ?? null
   if (sight && p.at === sight.front) { reach(run, p, sight); return true }
@@ -376,7 +377,7 @@ function passes(run: Run, p: Party): boolean {
   // With the light going they only catch their breath: what is left of the day once they have been there and home.
   const to = p.pen < 0 ? null : sightsOf(run.park).find((s) => s.pen === p.pen), home = stepsTo(run.park, gateOf(run.park))
   const walk = to ? Math.max(0, stepsTo(run.park, to.front)[p.at]!) + home[to.front]! : home[p.at]!
-  const spare = OPEN_TICKS + later(to ?? undefined) - ofDay(run.tick) - walk * RUN_GUESTS.ticksACell - RUN_GUESTS.lookTicks[2]
+  const spare = OPEN_TICKS + later(run, to ?? undefined) - ofDay(run.tick) - walk * RUN_GUESTS.ticksACell - RUN_GUESTS.lookTicks[2]
   p.until = run.tick + Math.max(1, Math.min(SCENERY_DOES.restTicks, spare))
   return true
 }

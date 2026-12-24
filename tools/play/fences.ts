@@ -1,75 +1,88 @@
 /**
- * What an electric fence is worth (R332): how likely an animal is to get out within ten days behind wire and behind an electric
- * fence, in whole zoos and islands of the scripted players as they stand on some day, over many throws of the rules' own dice.
- * Nothing else changes meanwhile; every one that gets out is led home unhurt.
+ * What an electric fence is worth (R332): how often each animal gets out in thirty days behind wire and behind an electric fence, in
+ * whole zoos and islands of the scripted players as they stand on some day, by the rules' own throws; every one that gets out is led
+ * home unhurt, and nothing else changes. Then the scripted players' own days: when the first is out, and how many before the move.
+ * It runs under older rules too (before 2026-12-24 a fence held nothing), to set the two side by side.
  *
- *   node tools/play/fences.ts [seeds=8] [throws=60] [first=101]
+ *   node tools/play/fences.ts [seeds=24] [throws=12] [first=101] [plays=24]
  */
-import { RUN_CLOCK, RUN_ESCAPE } from '../../src/core/data/running.ts'
-import { nextOut, threatOn } from '../../src/core/areas/escapes.ts'
+import type { Case } from '../../src/core/control/state.ts'
+import { WILD } from '../../src/core/data/control.ts'
+import { dueOut } from '../../src/core/areas/escapes.ts'
 import { playIsle } from '../../src/core/areas/play.ts'
-import type { Isle } from '../../src/core/areas/state.ts'
+import type { IsleRun } from '../../src/core/areas/run.ts'
 import { landingZoo } from '../../src/core/areas/zoo.ts'
-import { DAY_TICKS, tickAt } from '../../src/core/running/clock.ts'
-import { caseNow, threatNow } from '../../src/core/running/escapes.ts'
-import { playRunning } from '../../src/core/running/play.ts'
-import type { Run } from '../../src/core/running/state.ts'
 import type { FenceKind } from '../../src/core/data/frontBack.ts'
-import { createRng } from '../../src/core/rng.ts'
+import { RUN_CLOCK } from '../../src/core/data/running.ts'
+import type { FbPen } from '../../src/core/frontback/park.ts'
+import { DAY_TICKS } from '../../src/core/running/clock.ts'
+import { dueEscape } from '../../src/core/running/escapes.ts'
+import { playRunning, type Builder } from '../../src/core/running/play.ts'
+import type { Run } from '../../src/core/running/state.ts'
 
-const [, , n = '8', t = '60', f = '101'] = process.argv
-const DAYS = 10, REST = 2
-type Pen = { readonly id: number; readonly fence: FenceKind }
-const fenced = <P extends Pen>(pens: readonly P[], id: number, fence: FenceKind): P[] => pens.map((p) => (p.id === id ? { ...p, fence } : p))
+const [, , n = '24', t = '12', f = '101', plays = '24'] = process.argv
+const DAYS = 30, HALF = RUN_CLOCK.hourTicks / 2
+/** What the rules say of a try, under these rules and those before. */
+type Said = { readonly case: Case; readonly held?: number | null; readonly area?: string } | Case | null
+const read = (x: Said): { readonly pens: readonly number[]; readonly kind: Case['kind']; readonly held: number | null; readonly area: string } | null =>
+  (!x ? null : 'case' in x ? { pens: x.case.pens, kind: x.case.kind, held: x.held ?? null, area: x.area ?? '' } : { pens: x.pens, kind: x.kind, held: null, area: '' })
+const fenced = (pens: readonly FbPen[], id: number, fence: FenceKind): FbPen[] => pens.map((p) => (p.id === id ? { ...p, fence } : p))
+interface Rate { own: number; all: number }
 
-/** The days on which somebody gets out, by the throw of every half hour. */
-function days(seed: number, threat: () => number, out: (tick: number) => void): void {
-  let free = 0
-  for (let day = 0; day < DAYS; day++) for (let at = tickAt(RUN_ESCAPE.from); at <= tickAt(RUN_ESCAPE.to) && day >= free; at += RUN_CLOCK.hourTicks / 2) {
-    const tick = day * DAY_TICKS + at
-    if (createRng(seed).fork(`out:${tick}`).next() >= (RUN_ESCAPE.anHour + RUN_ESCAPE.threatAdds * threat()) / 2) continue
-    out(tick)
-    free = day + REST
-  }
-}
-/** The share of throws in which this pen's animal is out within the ten days, and how many get out in all. */
-function zoo(run: Run, pen: number, fence: FenceKind): { own: number; all: number } {
-  const park = { ...run.park, pens: fenced(run.park.pens, pen, fence) }
-  let own = 0, all = 0
+function zoo(was: Run, pen: number, fence: FenceKind): Rate {
+  const park = { ...was.park, pens: fenced(was.park.pens, pen, fence) }, out: Rate = { own: 0, all: 0 }
   for (let k = 0; k < Number(t); k++) {
-    const now = { ...run, park: { ...park }, seed: 9000 + k, met: [...run.met], stage: 'rounds' as const, shut: new Map(), escape: null, campers: 0 } as unknown as Run
-    let hit = false
-    days(now.seed, () => threatNow(now, 1e9), () => { const c = caseNow(now); if (!c) return; all++; hit ||= c.pens.includes(pen); now.met.push(c.kind); now.lastOut = c.pens[0]! })
-    if (hit) own++
+    // Past its first ones, which nothing holds.
+    const run = { ...was, park: { ...park }, seed: 9000 + k, met: [...was.met, 'first', 'hunter'].slice(0, Math.max(2, was.met.length)), holds: undefined, stage: 'rounds', shut: new Map(), escape: null, campers: -1, parties: [{}], lastOver: 0 } as unknown as Run
+    let quietFrom = -1e6
+    for (run.tick = 0; run.tick < DAYS * DAY_TICKS; run.tick += HALF) {
+      const c = read(dueEscape(run, (run.tick - quietFrom) / RUN_CLOCK.ticksASecond) as Said)
+      if (!c) continue
+      quietFrom = run.lastOver = run.tick
+      run.lastOut = c.held ?? c.pens[0]!
+      if (c.held !== null) run.holds = [...(run.holds ?? []), { pen: c.held, tick: run.tick, kind: c.kind, met: run.met.length }]
+      else { run.met.push(c.kind); out.all++; if (c.pens.includes(pen)) out.own++ }
+    }
   }
-  return { own: own / Number(t), all: all / Number(t) }
+  return { own: out.own / Number(t), all: out.all / Number(t) }
 }
-function isle(was: Isle, area: string, pen: number, fence: FenceKind): { own: number; all: number } {
-  const areas = was.areas.map((a) => (a.id === area ? { ...a, site: { ...a.site, pens: fenced(a.site.pens, pen, fence) } } : a))
-  let own = 0, all = 0
+function island(was: IsleRun['isle'], area: string, pen: number, fence: FenceKind): Rate {
+  const areas = was.areas.map((a) => (a.id === area ? { ...a, site: { ...a.site, pens: fenced(a.site.pens, pen, fence) } } : a)), out: Rate = { own: 0, all: 0 }
   for (let k = 0; k < Number(t); k++) {
-    let now: Isle = { ...was, areas, seed: 9000 + k, shut: [], outs: Math.max(1, was.outs), day: was.day }, hit = false
-    days(now.seed, () => threatOn(now, 1e9), (tick) => { const o = nextOut(now, tick); if (!o) return; all++; hit ||= o.area === area && o.case.pens.includes(pen); now = { ...now, met: [...now.met, o.case.kind], outs: now.outs + 1, lastOut: { area: o.area, pen: o.case.pens[0]! } } })
-    if (hit) own++
+    const r = { isle: { ...was, areas, seed: 9000 + k, shut: [], outs: Math.max(1, was.outs), holds: undefined }, tick: 0, escape: null, cut: false } as unknown as IsleRun
+    let quietFrom = -1e6
+    for (r.tick = 0; r.tick < DAYS * DAY_TICKS; r.tick += HALF) {
+      const c = read(dueOut(r, (r.tick - quietFrom) / RUN_CLOCK.ticksASecond) as Said)
+      if (!c) continue
+      quietFrom = r.tick
+      const last = { area: c.area as never, pen: c.held ?? c.pens[0]! }
+      if (c.held !== null) r.isle = { ...r.isle, lastOut: last, holds: [...(r.isle.holds ?? []), { ...last, tick: r.tick, kind: c.kind, met: r.isle.met.length }] }
+      else { r.isle = { ...r.isle, lastOut: last, met: [...r.isle.met, c.kind], outs: r.isle.outs + 1 }; out.all++; if (c.area === area && c.pens.includes(pen)) out.own++ }
+    }
   }
-  return { own: own / Number(t), all: all / Number(t) }
+  return { own: out.own / Number(t), all: out.all / Number(t) }
 }
-const rows: { where: string; species: string; wire: number; electric: number; pens: number; allWire: number; allElectric: number }[] = []
+
+const hunts = (p: FbPen): boolean => WILD[p.species].nature === 'hunter' || WILD[p.species].nature === 'tyrant'
+const rows: { readonly where: string; readonly who: string; readonly wire: number; readonly electric: number }[] = []
+const mean = (xs: readonly number[]): number => xs.reduce((a, b) => a + b, 0) / Math.max(1, xs.length), mid = (xs: readonly number[]): number => [...xs].sort((a, b) => a - b)[xs.length >> 1] ?? NaN
 for (let seed = Number(f); seed < Number(f) + Number(n); seed++) {
-  const { run } = playRunning(seed, 'careful', { days: 7, leaves: true })
-  for (const p of run.park.pens) { const w = zoo(run, p.id, 'wire'), e = zoo(run, p.id, 'electric'); rows.push({ where: 'zoo', species: p.species, wire: w.own, electric: e.own, pens: run.park.pens.length, allWire: w.all, allElectric: e.all }) }
-  const { isle: i } = playIsle(seed, landingZoo(seed), 'sensible', 8)
-  const pens = i.areas.reduce((k, a) => k + a.site.pens.length, 0)
-  for (const a of i.areas) for (const p of a.site.pens) { const w = isle(i, a.id, p.id, 'wire'), e = isle(i, a.id, p.id, 'electric'); rows.push({ where: 'island', species: p.species, wire: w.own, electric: e.own, pens, allWire: w.all, allElectric: e.all }) }
+  const { run } = playRunning(seed, 'careful', { days: 7, leaves: true }), hunters = run.park.pens.filter(hunts)
+  const who = (p: FbPen, all: number): string => (!hunts(p) ? 'does not hunt' : all === 1 ? 'the only one that hunts' : 'one of several that hunt')
+  for (const p of run.park.pens) rows.push({ where: 'zoo', who: who(p, hunters.length), wire: zoo(run, p.id, 'wire').own, electric: zoo(run, p.id, 'electric').own })
+  const { isle } = playIsle(seed, landingZoo(seed), 'sensible', 7), all = isle.areas.reduce((k, a) => k + a.site.pens.filter(hunts).length, 0)
+  for (const a of isle.areas) for (const p of a.site.pens) if (hunts(p)) rows.push({ where: 'island', who: who(p, all), wire: island(isle, a.id, p.id, 'wire').own, electric: island(isle, a.id, p.id, 'electric').own })
 }
-const mean = (xs: readonly number[]): number => xs.reduce((a, b) => a + b, 0) / Math.max(1, xs.length), pc = (x: number): string => `${Math.round(100 * x)}%`.padStart(4)
-for (const where of ['zoo', 'island']) {
-  const here = rows.filter((r) => r.where === where)
-  console.log(`\n${where}: ${here.length} pens, ${mean(here.map((r) => r.pens)).toFixed(1)} to a ${where}; out within ${DAYS} days in all ${mean(here.map((r) => r.allWire)).toFixed(2)}, with one more fence ${mean(here.map((r) => r.allElectric)).toFixed(2)}`)
-  for (const species of [...new Set(here.map((r) => r.species))].sort()) {
-    const of = here.filter((r) => r.species === species), w = mean(of.map((r) => r.wire)), e = mean(of.map((r) => r.electric))
-    console.log(`  ${species.padEnd(16)} ${String(of.length).padStart(3)} pens  wire ${pc(w)}  electric ${pc(e)}  share left ${w > 0 ? (e / w).toFixed(2) : '-'}`)
+for (const where of ['zoo', 'island']) for (const who of [...new Set(rows.filter((r) => r.where === where).map((r) => r.who))].sort()) {
+  const of = rows.filter((r) => r.where === where && r.who === who), w = mean(of.map((r) => r.wire)), e = mean(of.map((r) => r.electric))
+  console.log(`${where.padEnd(7)} ${who.padEnd(26)} ${String(of.length).padStart(3)} pens: out ${w.toFixed(2)} times in ${DAYS} days behind wire, ${e.toFixed(2)} behind electric: ${w > 0 ? Math.round((100 * e) / w) : 0}%`)
+}
+for (const player of ['follower', 'careful'] as Builder[]) {
+  const first: number[] = [], many: number[] = []
+  for (let seed = Number(f); seed < Number(f) + Number(plays); seed++) {
+    const { entries } = playRunning(seed, player, { leaves: true }), outs = entries.filter((e) => e.kind === 'out')
+    many.push(outs.length)
+    if (outs[0]) first.push(Math.floor(outs[0].tick / DAY_TICKS) + 1)
   }
-  const likely = here.filter((r) => r.wire >= 0.25), w = mean(likely.map((r) => r.wire)), e = mean(likely.map((r) => r.electric))
-  console.log(`  those likely to (a quarter or more): ${likely.length}, wire ${pc(w)}, electric ${pc(e)}, share left ${(e / w).toFixed(2)}; no change in ${likely.filter((r) => r.electric > r.wire * 0.9).length}`)
+  console.log(`${player}: the first is out on day ${mid(first)} in the middle (${Math.min(...first)} to ${Math.max(...first)}), in ${first.length} of ${plays} zoos; ${mean(many).toFixed(1)} get out before the move`)
 }

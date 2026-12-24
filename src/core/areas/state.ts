@@ -15,7 +15,7 @@ import type { Copy, Genes, Trait } from '../data/genes.ts'
 import type { HunterKind, PreyKind } from '../data/island.ts'
 import type { Furnished } from '../frontback/packing.ts'
 import type { Attention, Drawing, FbPark, PenLook, Turn } from '../frontback/park.ts'
-import type { Talk } from '../running/state.ts'
+import type { Hold, Talk } from '../running/state.ts'
 import type { EscapeResult } from '../control/result.ts'
 
 /** A resort the player built, or the hotel that came with the landing. Its ground is in the site (`site.grounds`, same id). */
@@ -239,6 +239,8 @@ export interface Isle {
   /** The kinds of escape met, the zoo's before the island's, and how many were the island's; the last one's pen and the tick it was over. */
   readonly met: readonly CaseKind[]
   readonly outs: number
+  /** Every time an electric fence of the island's held, the oldest first; absent until one has (escapes.ts). */
+  readonly holds?: readonly (Hold & { readonly area: HeartId })[]
   readonly lastOut: { readonly area: HeartId; readonly pen: number } | null
   readonly lastOver: number
   /** The big one (R274): the day it is to come on, once it is settled; and the day it came. */
@@ -269,6 +271,8 @@ export type Happened =
   /** An animal is out (the clock goes on a moment, then stands), and it is over; the big one has come. */
   | { readonly kind: 'out'; readonly area: HeartId; readonly pens: readonly number[] }
   | { readonly kind: 'back'; readonly area: HeartId; readonly result: EscapeResult }
+  /** One went for its electric fence, and it held. */
+  | { readonly kind: 'held'; readonly area: HeartId; readonly pen: number }
   | { readonly kind: 'big' }
   /** Somebody has seen one of the lost; and those sent for one are back, with it or without (R331). */
   | { readonly kind: 'seen'; readonly key: number; readonly name: string; readonly at: SpotId }

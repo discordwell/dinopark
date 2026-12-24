@@ -39,7 +39,7 @@ import { headsOf } from './isleView.ts'
 import { BROOD_CSS, EGG, lampChip, yardChip, youngCard, youngTab, type YoungUse } from './broodUi.ts'
 import { SAY_BROOD } from './broodWords.ts'
 import { LOST_CSS, emptyCard, lostRow, spotAt } from './lostUi.ts'
-import { ANIMAL_PLURAL, HEART_SAYS, SAY, SHELF_NAME, SIGHT_NAME, VIEW_NAME, WHERE_SAYS, WILD_SAYS, WISH_SHORT_NOW, askerOf, showsSay } from './areasWords.ts'
+import { ANIMAL_PLURAL, HEART_SAYS, HUNT_SAYS, SAY, SHELF_NAME, SIGHT_NAME, VIEW_NAME, WHERE_SAYS, WILD_SAYS, WISH_SHORT_NOW, askerOf, showsSay } from './areasWords.ts'
 import { KEY } from '../../core/view/keyNames.ts'
 
 export type Tab = OwnShelf | 'garden' | 'rides'
@@ -617,7 +617,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
             (prey ? `<div class="r"><div class="ic" style="width:24px;height:24px">${head(prey.kind)}</div><span class="n">${prey.n} of ${r.holds} it feeds</span><b class="n">${n.prey - prey.n >= 0 ? '+' : ''}${n.prey - prey.n}</b><button data-a="clear" data-id="${i.id}" data-v="prey" title="Sold for half their price: another kind can live here then">Sell</button></div>` : '') +
             (pack ? `<div class="r"><div class="ic" style="width:24px;height:24px">${head(pack.kind)}</div><span class="n">${pack.n}</span><b class="n">${n.hunters - pack.n >= 0 ? '+' : ''}${n.hunters - pack.n}</b><button data-a="clear" data-id="${i.id}" data-v="pack" title="Sold for half their price: another kind can live here then">Sell</button></div><div class="r"><span>Keep at most</span><button data-a="keep" data-id="${i.id}" data-v="${Math.max(0, r.keep - 1)}">−</button><b class="n">${r.range.keep ?? 'any'}</b><button data-a="keep" data-id="${i.id}" data-v="${r.keep + 1}">+</button></div><div class="dim">${r.range.keep === undefined || r.range.keep === null ? '' : `The rest are ${r.range.hunted ? 'shot' : a.ranges.some((q) => q.range.hunted) ? 'let into the hunted range beside it, or sold' : 'sold'}. `}${prey ? `The herd can feed ${r.suggests}.` : 'Nothing here for them to eat.'}</div>` : '') +
             (r.starvesIn !== null ? `<div class="bad">${r.starvesIn < 1 ? 'Some starve tonight.' : `Some starve in ${r.starvesIn} nights.`}</div>` : '') +
-            (r.jeeps ? `<div class="r"><button data-a="hunt" data-id="${i.id}" data-v="0" class="${r.range.hunted ? '' : 'on'}">Jeep tours</button><button data-a="hunt" data-id="${i.id}" data-v="1" class="${r.range.hunted ? 'on' : ''}">Hunting</button></div>` : '<div class="dim">Guests look over the fence. Only the range at the jeep gate is driven.</div>') +
+            (r.jeeps ? `<div class="r"><button data-a="hunt" data-id="${i.id}" data-v="0" class="${r.range.hunted ? '' : 'on'}">Jeep tours</button><button data-a="hunt" data-id="${i.id}" data-v="1" class="${r.range.hunted ? 'on' : ''}">Hunting</button></div><div class="dim">${esc(HUNT_SAYS(r.range.hunted, pack && { name: ANIMAL_PLURAL[pack.kind] ?? pack.kind, keep: r.keep }, pack ? HUNTER[pack.kind].killM * RANGE.killShare : 0))}</div>` : '<div class="dim">Guests look over the fence. Only the range at the jeep gate is driven.</div>') +
             `<div class="n">${Math.round(r.wanted)} guests a day${r.hunters ? `, ${r.hunters} of them to shoot` : ''}</div>` +
             (r.jeeps && r.land.cells < RANGE.roomCells ? `<div class="dim">A longer drive wants ${RANGE.roomCells} squares.</div>` : '') +
             `<div class="r"><button data-a="give" data-id="${i.id}">Give ground back</button><button data-a="openUp" data-id="${i.id}">Take it down</button></div>`

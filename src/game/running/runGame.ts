@@ -6,7 +6,7 @@
 import { FB_VIEW, TOWER_MARK_COLOUR } from '../../core/data/fbLook.ts'
 import { FB_SPECIES, ICE_AGE, LAND, ROUNDS, TOWER, type PartyId } from '../../core/data/frontBack.ts'
 import { MOVE_LINES } from '../../core/data/theMove.ts'
-import { RUN_CLOCK, RUN_ROUNDS } from '../../core/data/running.ts'
+import { RUN_CLOCK, RUN_EVENING, RUN_ROUNDS } from '../../core/data/running.ts'
 import { act, type Action } from '../../core/frontback/actions.ts'
 import { caseOf } from '../../core/control/cases.ts'
 import type { EscapeResult } from '../../core/control/result.ts'
@@ -25,7 +25,7 @@ import { cashOf, type Run, type RunEvent, type Timed } from '../../core/running/
 import { rodeIn } from '../../core/running/ride.ts'
 import { drawsOf, gateOf, walkTo, wayTo } from '../../core/running/sights.ts'
 import { animalView, askView, betweenAsks, billRows, byNow, calendarOf, closingView, crossedOut, packSays, gateSays, guestSays, handSays, offerView, pathSays, shortOf, thoughtSays, threatView, whyToday, type Says } from '../../core/view/runView.ts'
-import { NO_ROOM, BACK_HOME, BILL_NEXT, CLOSING_LINE, FIRST_STAR_IS, IS_OUT, LANES_PAID, LONG_WALK, NOBODY_ASKS, LOBBY_SAYS, PASS, POINTED, RUN_FIRST, RUN_NEED, SALE_FIRST, SEALED, SALE_SAYS, STAMP_UNDER, THREAT_IS, THREAT_POINTED, WITH_THE_POST, YARD_FIRST, asName, namesOf } from '../../core/view/runWords.ts'
+import { NO_ROOM, BACK_HOME, BILL_NEXT, CLOSING_LINE, FENCE_HELD, FIRST_STAR_IS, IS_OUT, LANES_PAID, LONG_WALK, NOBODY_ASKS, LOBBY_SAYS, PASS, POINTED, RUN_FIRST, RUN_NEED, SALE_FIRST, SEALED, SALE_SAYS, STAMP_UNDER, THREAT_IS, THREAT_POINTED, WITH_THE_POST, YARD_FIRST, asName, namesOf } from '../../core/view/runWords.ts'
 import { bestTurn, litFor } from '../../core/view/bestTurn.ts'
 import { goodSpot } from '../../core/view/goodSpot.ts'
 import { needAt } from '../../core/view/needAt.ts'
@@ -48,6 +48,9 @@ import type { ControlView } from '../control/controlScreen.ts'
 import { createDusk, type Light } from './dusk.ts'
 import { createAnimalCard } from './animalCard.ts'
 import { createLife } from './life.ts'
+import { createEveningCard } from './eveningCard.ts'
+import { EVENING_SEEN, eveningAhead, eveningNow, eveningShines } from '../../core/running/evening.ts'
+import { EVENING_SAYS, EVENING_WORDS, eveningPlanned, eveningView } from '../../core/view/eveningView.ts'
 import { createPackCard } from './packCard.ts'
 import { packingOf } from '../../core/frontback/packing.ts'
 import { photograph, pictureIn } from './picture.ts'
@@ -85,7 +88,7 @@ export interface RunGameOptions {
   /** The player has left the zoo, or the year ran out: the island is next. */
   readonly onMoved?: (run: Run) => void
   /** Escapes of this kind and no other, a few seconds apart (the test page's `&escape=`). */
-  readonly escape?: CaseKind | 'none'
+  readonly escape?: CaseKind | 'none' | 'held'
 }
 
 export interface RunHooks {
@@ -420,6 +423,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     },
     tab(t) {
       pack.close()
+      evening.close()
       if (tab === 'garden' && t !== 'garden') garden.left()
       tab = t
       garden.putDown()
@@ -545,6 +549,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       rides.putDown()
       rides.close()
       garden.putDown()
+      evening.close()
       pack.toggle()
       sound?.play('ui.card', 0.7)
       return
@@ -567,6 +572,36 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     look(pen)
     screen.look((xOf(p.corner) + sideOf(p) / 2) * M, (yOf(p.corner) + sideOf(p) / 2) * M)
   }, (action) => { if (doAct(action)) sound?.play(action.type === 'wood' ? 'ui.click' : action.type === 'ahead' ? 'island.crate' : 'ui.cash') })
+  /** The night by lamplight: whom, which ride and when, on its poster. */
+  const evening = createEveningCard(overlay, (asked) => {
+    const up = take({ tick: run.tick, kind: 'evening', ...asked })
+    sound?.play(up ? 'move.good' : 'ui.refuse')
+    return up
+  }, () => sound?.play('ui.click', 0.6))
+  /** What gives light on such a night besides the zoo's own lamps: round the star's pen, and at the ride's stairs. */
+  let lamplit: { readonly key: string; readonly lights: readonly Light[] } = { key: '', lights: [] }
+  const lampsNow = (): readonly Light[] => {
+    const e = eveningShines(run), p = e && penById(run.park, e.pen)
+    if (!e || !p) return []
+    const key = `${e.pen}:${e.ride}:${p.corner}`
+    if (lamplit.key !== key) {
+      const at = squareCells(p.corner, sideOf(p)) ?? [], ride = e.ride === null ? undefined : rideById(run.park, e.ride)
+      const round = at.filter((c) => { const x = xOf(c) - xOf(p.corner), y = yOf(c) - yOf(p.corner), s = sideOf(p) - 1; return (x === 0 || y === 0 || x === s || y === s) && (x + y) % 2 === 0 })
+      const stairs = ride?.stops.map((s) => cellCentre(s.door)) ?? []
+      lamplit = { key, lights: [...round.map((c) => ({ ...cellCentre(c), r: 17 })), { x: (xOf(p.corner) + sideOf(p) / 2) * M, z: (yOf(p.corner) + sideOf(p) / 2) * M, r: 30 }, ...stairs.flatMap((s) => [{ ...s, r: 30 }, { ...s, r: 12 }])] }
+    }
+    return lamplit.lights
+  }
+  /** Rockets over the star's pen and cameras at its rail, while its lamps are lit and people are there to see them. */
+  let nextRocket = 0, rockets = 0
+  const celebrate = (life: number): void => {
+    const e = life > 0 && !run.escape ? eveningShines(run) : null, p = e && penById(run.park, e.pen)
+    if (!p || !run.parties.length || (nextRocket -= life) > 0) return
+    nextRocket = 1.1 + ((rockets * 7) % 5) * 0.35
+    over_.rocket((xOf(p.corner) + sideOf(p) / 2) * M, (yOf(p.corner) + sideOf(p) / 2) * M, rockets++)
+    const at = people.at().filter((x) => x.party.doing === 'look' && x.party.pen === p.id), who = at[(rockets * 5) % Math.max(1, at.length)]
+    if (who) flashes.push({ x: who.x, z: who.z, in: 0.2 })
+  }
   const hud = createHud(overlay, {
     pause,
     speed: setSpeed,
@@ -598,6 +633,18 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       passing = { day: run.park.day, guests: () => run.past.at(-1)?.guests ?? 0, had: cashOf(run) }
       sound?.play('ui.click', 0.7)
     },
+    evening() {
+      if (!building()) return
+      held = null
+      inspecting = null
+      naming = null
+      rides.putDown()
+      rides.close()
+      garden.putDown()
+      pack.close()
+      evening.toggle()
+      sound?.play('ui.card', 0.7)
+    },
     move: () => void take({ tick: run.tick, kind: 'move' }),
     offer(yes) {
       const o = run.offer
@@ -613,7 +660,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   const onKey = (e: KeyboardEvent): void => {
     // On the control screen the numbers are its cards' (controlScreen.ts).
     if (e.target instanceof HTMLInputElement || e.repeat || control || run.escape) return
-    if (e.code === 'Escape') pack.close()
+    if (e.code === 'Escape') { pack.close(); evening.close() }
     if (e.code === 'Space') { e.preventDefault(); pause() }
     const i = ['Digit1', 'Digit2', 'Digit3'].indexOf(e.code)
     if (i >= 0) setSpeed(i)
@@ -697,6 +744,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
         keep()
         pictured = true
         if (e.day === 2) once('click', RUN_FIRST.click, FB_VIEW.reactSeconds * 2)
+        { const tonight = eveningNow(run); if (tonight) chat.push({ text: EVENING_SAYS.today(tonight), holds: () => eveningAhead(run)?.on === run.park.day }) }
         break
       case 'pay':
       case 'spend': {
@@ -718,6 +766,9 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
         hud.putAway()
         voice.say(IS_OUT(run.escape!.case.pens.map((id) => penById(run.park, id)?.name ?? '')), FB_VIEW.reactSeconds)
         break
+      case 'held':
+        animals.tries(e.pen)
+        break
       case 'news':
         if (e.news === 'closure') says(['goodNews', 'badNews', 'clock'])
         else if (e.news === 'resorts') says(['resorts'])
@@ -729,6 +780,11 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       case 'offer':
         sound?.play('ui.letter')
         break
+      case 'evening': {
+        const g = e.evening
+        chat.unshift({ text: EVENING_SAYS.over(g, (run.park.best?.guests ?? 0) <= (g.guests ?? 0)) })
+        break
+      }
       case 'cut':
       case 'gaveUp':
         break
@@ -739,10 +795,16 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
 
   /** The kind the test page asks for, from this park; the last pen out is let be. */
   const askedFor = (kind: CaseKind): Case | null => (quiet < ASKED_GAP ? null : caseOf(run.park, kind, run.seed * 31 + run.tick, (pen) => (pen === run.lastOut && run.park.pens.length > 1 ? 0.01 : 1)))
+  /** For the test page's `&escape=held`: the first animal behind an electric fence tries it. */
+  const wiredNow = (): Case | null => { const p = quiet < ASKED_GAP ? undefined : run.park.pens.find((x) => x.fence === 'electric'); return p ? { kind: 'hunter', pens: [p.id], rain: false, seed: 1 } : null }
   const escapes = (): void => {
     if (run.escape || options.escape === 'none') return
-    const c = options.escape ? askedFor(options.escape) : dueEscape(run, quiet)
-    if (c) take({ tick: run.tick, kind: 'out', case: c })
+    const asked = options.escape === 'held' ? wiredNow() : options.escape ? askedFor(options.escape) : null, due = options.escape ? asked && { case: asked, held: options.escape === 'held' ? asked.pens[0]! : null } : dueEscape(run, quiet)
+    if (!due) return
+    if (due.held === null) return void take({ tick: run.tick, kind: 'out', case: due.case })
+    // The fence held: as after an escape, nothing tries again for a while.
+    quiet = 0
+    take({ tick: run.tick, kind: 'held', pen: due.held, case: due.case.kind })
   }
   const finish = (result: EscapeResult): void => {
     quiet = 0
@@ -800,6 +862,19 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       lightsKept.set(park, (out = lights))
     }
     return out
+  }
+
+  let both: { readonly own: readonly Light[]; readonly more: readonly Light[]; readonly all: readonly Light[] } | null = null
+  /** The zoo's lights and the night's, one list while neither changes. */
+  const litWith = (more: readonly Light[]): readonly Light[] => {
+    const own = lightsOf(run.park)
+    if (both?.own !== own || both.more !== more) both = { own, more, all: [...own, ...more] }
+    return both.all
+  }
+  /** Under the clock in the closing year: the button for a night by lamplight, or what is said of the one that is planned. */
+  const eveningLine = (): { can: boolean; says: string | null } => {
+    const p = eveningPlanned(run)
+    return { can: eveningView(run, {}) !== null, says: p && (p.tonight ? EVENING_WORDS.tonight(p.evening) : EVENING_WORDS.planned(p.evening)) }
   }
 
   /** What the thing clicked says now, and where it stands. */
@@ -905,9 +980,18 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     const also = rides.frame(run.tick + (runs(run) && !paused ? Math.min(1, owed) : 0), seconds, screen.half(), screen.metresPerPixel(), !paused && lineClock(run.tick) > lineClock(run.tick - 1))
     const seen = people.frame(run, paused ? 0 : Math.min(1, owed), life, new Set(called.map((c) => c.pen)))
     pictures(life, called.map((c) => c.pen))
+    celebrate(life)
     // It calls to the people at its rail, heard while it is on the screen.
     for (const c of called) if (screen.screenOf(c.x, c.z)) sound?.call(penById(park, c.pen)!.species, c.x, c.z)
     for (const c of animals.cries()) if (screen.screenOf(c.x, c.z)) sound?.cry(penById(park, c.pen)!.species, c.how, c.x, c.z)
+    // One thrown back by its fence: the spark, its cry, and whose it was, as it happens.
+    for (const s of animals.sparks()) {
+      const p = penById(park, s.pen)
+      over_.spark(s.x, s.z)
+      sound?.play('relay.breaker', 0.8, { at: s })
+      sound?.play('park.gasp', 0.35)
+      if (p) { sound?.cry(p.species, 'roar', s.x, s.z); voice.say(FENCE_HELD(p.name), FB_VIEW.reactSeconds * 1.6) }
+    }
     const crossed = free && !held ? crossedOut(park, inspecting, base.need) : []
     const planting = free ? garden.frame(screen.pointer()) : null
     garden.card()
@@ -945,9 +1029,10 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       byNow: yesterday ? byNow(yesterday, run.tick) : null, why: whyToday(run), counted: run.stage === 'rounds' ? run.today.counted : run.today.guests,
       cashM: cashOf(run), bills: billRows(run), inM: run.today.takenM, outM: run.today.keptM + run.today.escapesM, threat: run.park.pens.length ? threatNow(run, quiet) : null, threatIs: THREAT_IS, day: run.park.day + 1, month: closing && run.move ? run.move.month + 1 : null, speed: paused ? -1 : hud.slows() ? 0 : speed,
       // The question waits while something is in hand: it lay over the ground being built on (play-run-3).
-      closing, offer: closing && !held ? offerView(run) : null, came: sums[0] ?? null, landing: closing?.canMove ? (closing.early ? MOVE_WORDS.leaveDoes(cashOf(run), landingOf(cashOf(run)).councilM, landingOf(cashOf(run)).startM) : MOVE_WORDS.moveDoes(cashOf(run), landingOf(cashOf(run)).councilM, landingOf(cashOf(run)).startM)) : null, stampedNow: stamped,
+      closing, evening: closing && eveningLine(), offer: closing && !held && !evening.isOpen() ? offerView(run) : null, came: sums[0] ?? null, landing: closing?.canMove ? (closing.early ? MOVE_WORDS.leaveDoes(cashOf(run), landingOf(cashOf(run)).councilM, landingOf(cashOf(run)).startM) : MOVE_WORDS.moveDoes(cashOf(run), landingOf(cashOf(run)).councilM, landingOf(cashOf(run)).startM)) : null, stampedNow: stamped,
     }, seconds)
     pack.frame(closing && free && !held && inspecting === null ? closing : null, hud.panels[0]!.getBoundingClientRect().bottom + 6, cashOf(run))
+    evening.frame(closing && free && !held && inspecting === null ? (picked) => eveningView(run, picked) : null, hud.panels[0]!.getBoundingClientRect().bottom + 6)
 
     for (const p of people.at()) if (p.party.thought && p.party.thought !== 'home' && run.tick - p.party.thoughtAt < 3 && !thought.has(p.party.id * 100 + p.party.seen.length)) {
       thought.add(p.party.id * 100 + p.party.seen.length)
@@ -963,7 +1048,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     // A shower comes with an escape in the rain, and passes a while after.
     if (run.escape?.case.rain) dryAt = clock + SHOWER_SECONDS
     rain = Math.max(0, Math.min(1, rain + (clock < dryAt ? seconds / 0.8 : -seconds / 5)))
-    dusk.frame(hourAt(run.tick + owed), lightsOf(run.park), rain, seconds)
+    const lamps = lampsNow()
+    dusk.frame(hourAt(run.tick + owed), lamps.length ? litWith(lamps) : lightsOf(run.park), rain, seconds)
     sound?.frame({
       park, acted, events: news, inside: run.parties.reduce((n, p) => n + p.size, 0), open: t > GATE_FROM && t < OPEN_TICKS, paused: paused || run.escape !== null, screenAt: screen.screenAt,
       hand: { held: held ? handKey(held, 'north') : null, turn, hover: held ? hover : null, ok: held && frame.hand ? frame.hand.preview.ok : null, inspecting, line: frame.line, lost: screen.lostOpen() },
@@ -1023,7 +1109,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     if (runs(run)) {
       if (!paused && !isStopped()) quiet += seconds
       owed += seconds * ticks
-      while (owed >= 1 && runs(run)) { tickRun(run); owed--; escapes(); if (passing) { passed(); if (!passing) owed = Math.min(owed, 1) } }
+      while (owed >= 1 && runs(run)) { tickRun(run); owed--; escapes(); if (passing) { passed(); if (eveningNow(run) && ofDay(run.tick) === EVENING_SEEN) passing = null; if (!passing) owed = Math.min(owed, 1) } }
 
       if (!runs(run)) owed = 0
     } else owed = 0
@@ -1068,6 +1154,13 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       saidOnce.add('coaster again')
       chat.push({ text: COASTER_AGAIN(cashOf(run), run.stage === 'closing'), holds: () => !laid() })
     }
+    // In the closing year, with money for it and nothing else being said: that they could put on a night for the guests; and as its lamps are lit.
+    if (closingShown && run.stage === 'closing' && (run.move?.month ?? 0) > 0 && !run.evenings && cashOf(run) >= RUN_EVENING.priceM * 3 && ofDay(run.tick) > OPEN_TICKS / 4 && silent()) {
+      const star = eveningView(run, {})
+      if (star) once('evening', EVENING_SAYS.could(star.who.find((w) => w.pen === star.asked.pen)!.name), FB_VIEW.reactSeconds * 2.5, () => !run.evenings)
+    }
+    const lit = eveningShines(run)
+    if (lit && !saidOnce.has(`lamps:${lit.on}`)) { saidOnce.add(`lamps:${lit.on}`); sound?.play('line.open'); chat.unshift({ text: EVENING_SAYS.dusk(lit), holds: () => eveningShines(run) !== null }) }
     // 11 section 7: with the second letter, once a second pen stands and there is something in the purse.
     if (run.park.round >= LINE.round && run.park.pens.length > 1 && !run.park.lines && silent() && cashOf(run) > LINE.priceM.station && ofDay(run.tick) > OPEN_TICKS / 4) once('gondola', LINE_COMES, FB_VIEW.reactSeconds * 2, () => !run.park.lines && !rides.holding())
     // And where people turn back from a pen for the walk, which it answers: said on the day it happens, if the line itself was not said in the same breath.
@@ -1159,6 +1252,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       garden.dispose()
       hud.dispose()
       pack.dispose()
+      evening.dispose()
       screen.dispose()
       overlay.remove()
     },

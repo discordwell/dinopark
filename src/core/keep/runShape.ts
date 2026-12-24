@@ -6,7 +6,7 @@ import type { MoveLineId } from '../data/theMove.ts'
 import { SCENERY_DOES } from '../data/scenery.ts'
 import type { Carried, MoveState } from '../frontback/move.ts'
 import { N } from '../frontback/park.ts'
-import type { DayTally, Draw, GaveUp, Keeper, Offer, Party, PartyRide, PenDay, Run, Sealed, Stage, Talk, Thought } from '../running/state.ts'
+import type { DayTally, Draw, Evening, GaveUp, Hold, Keeper, Offer, Party, PartyRide, PenDay, Run, Sealed, Stage, Talk, Thought } from '../running/state.ts'
 import type { Stroll } from '../running/stroll.ts'
 import { parkShape, species } from './parkShape.ts'
 import { bool, cellsOf, counts, either, flag, later, list, mapOf, maybe, namesOf, notKept, num, oneOf, orNull, recordOf, str, thing, whole, type Shape } from './shape.ts'
@@ -49,6 +49,8 @@ const offer = thing<Offer>({ kind: namesOf<Offer['kind']>({ buyer: 1, company: 1
 const sealed = thing<Sealed>({ round: num, opensOn: num })
 
 const moveLine = namesOf<MoveLineId>({ goodNews: 1, badNews: 1, clock: 1, noDice: 1, nothingGreat: 1, lease: 1, resorts: 1 })
+export const hold = thing<Hold>({ pen: num, tick: num, kind: caseKind, met: num })
+const evening = thing<Evening>({ on: num, hung: num, month: num, pen: num, name: str, species, ride: orNull(num), rideName: orNull(str), guests: orNull(num) })
 /** The year the zoo has to close, without the zoo: that is the run's own (keep.ts puts it back). */
 export type YearLeft = Omit<MoveState, 'park'>
 const year = thing<YearLeft>({
@@ -65,7 +67,7 @@ const walking = {
 export const runShape: Shape<RunKept> = thing<RunKept>({
   ...walking, park: parkShape, stage: namesOf<Stage>({ rounds: 1, closing: 1, moved: 1 }), year: orNull(year),
   met: list(caseKind), lastOut: num, lastOver: num, firstEscapeOn: orNull(num), offer: later(orNull(offer), null), offered: list(offer),
-  sales: list(species), fame: mapOf(num, thing<{ readonly share: number; readonly from: number }>({ share: num, from: num })), campers: num, goodbye: orNull(num), letterAt: orNull(num), sealed: orNull(sealed), coaster: maybe(num), openedOn: num, cut: bool,
+  holds: maybe(list(hold)), sales: list(species), fame: mapOf(num, thing<{ readonly share: number; readonly from: number }>({ share: num, from: num })), campers: num, goodbye: orNull(num), letterAt: orNull(num), sealed: orNull(sealed), evenings: maybe(list(evening)), coaster: maybe(num), openedOn: num, cut: bool,
 })
 
 /** One area's guests and keepers on their feet; the rest of its run is the island's to say. */

@@ -1,0 +1,89 @@
+/**
+ * The night by lamplight on its card (core/view/eveningView.ts): its poster as it would hang, and under it who is on it, which ride runs
+ * late and which night, each a click that changes the poster at once. It draws core's view and decides nothing.
+ */
+import { px, words } from '../front/words.ts'
+import { glyph } from '../../assets/looks/brochure/ui/icons.ts'
+import { EVENING_WORDS as T, type EveningView } from '../../core/view/eveningView.ts'
+import type { EveningAsked } from '../../core/running/evening.ts'
+import { createPanel, esc, money } from '../builder/panels.ts'
+
+const CSS = `
+.run-eve{left:50%;transform:translateX(-50%);width:520px;box-sizing:border-box;padding:10px 12px 12px;z-index:4}
+.run-eve[hidden]{display:none!important}
+.run-eve .head{display:flex;align-items:center;gap:8px;font:700 17px Georgia,serif;margin-bottom:8px}
+.run-eve .head span{flex:1}
+.run-eve .head button{padding:0 8px;height:26px}
+.run-eve .two{display:grid;grid-template-columns:190px 1fr;gap:14px}
+.run-eve .poster{align-self:start;position:relative;box-sizing:border-box;height:268px;padding:14px 10px 10px;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;color:#fff3d0;background:radial-gradient(circle at 50% 44%,#2c5f86 0,#143a5c 52%,#0b2338 100%);border:3px solid #fff5d5;outline:2px solid #123849;box-shadow:2px 4px 0 #03263355;transform:rotate(-1.4deg)}
+.run-eve .poster .lamps{position:absolute;left:0;top:0;width:100%;height:30px}
+.run-eve .poster small{font:700 11px system-ui,sans-serif;letter-spacing:.09em;margin-top:20px;color:#ffcf5a}
+.run-eve .poster .beast{width:112px;height:92px;display:grid;place-items:center;filter:drop-shadow(0 0 14px #ffcf5a88)}
+.run-eve .poster .beast svg{width:112px;height:92px}
+.run-eve .poster b{font:800 26px/1 Georgia,serif;text-transform:uppercase;overflow-wrap:anywhere}
+.run-eve .poster i{font:italic 600 14px/1.2 Georgia,serif}
+.run-eve .poster em{margin-top:auto;font:600 12px system-ui,sans-serif;color:#cfe3ee}
+.run-eve h4{margin:0 0 4px;font:700 13px system-ui,sans-serif}
+.run-eve .pick{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:9px;max-height:128px;overflow:auto}
+.run-eve .pick button{padding:3px 8px;min-height:27px;font-size:13px}
+.run-eve .pick button.on{background:var(--gold);border-color:var(--ink)}
+.run-eve .pick button small{display:block;font-size:11px;font-weight:600;color:#45616a}
+.run-eve .pick button.on small{color:#123849}
+.run-eve .say{font-size:12px;line-height:1.3;color:#45616a;margin:-4px 0 9px}
+.run-eve .go{width:100%;min-height:36px;font-size:15px;background:var(--gold);border-color:var(--ink)}
+.run-eve .go:disabled{background:none}
+`
+
+const LAMPS = `<svg class="lamps" viewBox="0 0 184 30" preserveAspectRatio="none" aria-hidden="true"><path d="M0 4Q46 22 92 8T184 4" fill="none" stroke="#fff5d5" stroke-width="1.4"/>${[[14, 9], [36, 14], [58, 14], [80, 11], [104, 9], [128, 11], [150, 11], [171, 7]].map(([x, y]) => `<circle cx="${x}" cy="${y! + 4}" r="3.4" fill="#ffcf5a"/>`).join('')}</svg>`
+
+/** All that stands on the card. */
+export function eveningHtml(v: EveningView): string {
+  const star = v.who.find((w) => w.pen === v.asked.pen)!, ride = v.rides.find((r) => r.id === v.asked.ride), night = v.nights.find((n) => n.ahead === v.asked.ahead)
+  const chip = (act: string, id: string, on: boolean, text: string, small = ''): string => `<button data-action="${act}" data-id="${id}" class="${on ? 'on' : ''}">${esc(text)}${small ? `<small>${esc(small)}</small>` : ''}</button>`
+  const poster = `<div class="poster">${LAMPS}<small>${esc(T.one)}</small><span class="beast">${glyph({ tool: 'pen', species: star.species }) ?? ''}</span><b>${esc(star.name)}</b>${ride ? `<i>${esc(T.and(ride.name))}</i>` : ''}<em>${esc(T.by(night?.month ?? 0))}</em></div>`
+  const picks = `<h4>${esc(T.who)}</h4><div class="pick">${v.who.map((w) => chip('who', String(w.pen), w.pen === v.asked.pen, w.name)).join('')}</div>`
+    + (v.rides.length ? `<h4>${esc(T.ride)}</h4><div class="pick">${v.rides.map((r) => chip('ride', String(r.id), r.id === v.asked.ride, r.name)).join('')}${chip('ride', '', v.asked.ride === null, T.noRide)}</div>` : '')
+    + `<h4>${esc(T.when)}</h4><div class="pick">${v.nights.map((n) => chip('night', String(n.ahead), n.ahead === v.asked.ahead, T.month(n.ahead, n.month), T.more(n.more))).join('')}</div><div class="say">${esc(T.longer)}</div>`
+  return `<div class="head"><span>${esc(T.title)}</span><button class="ghost" data-action="x" aria-label="Close">&#10005;</button></div><div class="two">${poster}<div>${picks}<button class="go" data-action="go" ${v.refused ? 'disabled' : ''}>${esc(v.refused === 'cash' ? T.short(money(v.priceM), money(v.haveM)) : T.hang(money(v.priceM)))}</button></div></div>`
+}
+
+export interface EveningCard {
+  readonly el: HTMLElement
+  toggle(): void
+  close(): void
+  isOpen(): boolean
+  /** `view`: what could be put on with these picks; `top`: pixels from the window's top. Null: it cannot be open now. */
+  frame(view: ((picked: Partial<EveningAsked>) => EveningView | null) | null, top: number): void
+  dispose(): void
+}
+/** `go`: the posters go up; true when they did. */
+export function createEveningCard(overlay: HTMLElement, go: (asked: EveningAsked) => boolean, click: () => void): EveningCard {
+  const style = document.createElement('style')
+  style.textContent = CSS
+  overlay.append(style)
+  let open = false, picked: Partial<EveningAsked> = {}, shown: EveningView | null = null
+  const panel = createPanel(overlay, 'run-eve', (action, data) => {
+    if (action === 'x') open = false
+    else if (action === 'go') { if (shown && go(shown.asked)) { open = false; picked = {} } return }
+    else picked = { ...shown?.asked, ...(action === 'who' ? { pen: Number(data.id) } : action === 'ride' ? { ride: data.id === '' ? null : Number(data.id) } : { ahead: Number(data.id) }) }
+    click()
+  })
+  const { el } = panel
+  el.hidden = true
+  return {
+    el,
+    toggle() { open = !open },
+    close() { open = false },
+    isOpen: () => open,
+    frame(view, top) {
+      shown = open ? view?.(picked) ?? null : null
+      if (!shown) open = false
+      el.hidden = !shown
+      if (!shown) return
+      el.style.top = px(top)
+      el.style.maxHeight = px(innerHeight - top - 84 * words())
+      panel.set(eveningHtml(shown))
+    },
+    dispose() { panel.dispose(); style.remove() },
+  }
+}

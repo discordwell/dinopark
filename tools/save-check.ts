@@ -77,7 +77,7 @@ function until(kind: 'out' | 'big'): IsleRun {
   const r = startIsle(kind === 'big' ? { ...isle, big: { on: isle.day + 1, came: null }, lastOver: isle.day * DAY_TICKS } : isle)
   for (let quiet = 240; ; quiet += 1 / 30) {
     tickIsle(r)
-    const out = kind === 'big' ? (bigNow(r, quiet) ? ({ tick: r.tick, kind: 'big' } as const) : null) : ((c) => c && ({ tick: r.tick, kind: 'out', ...c } as const))(dueOut(r, quiet))
+    const out = kind === 'big' ? (bigNow(r, quiet) ? ({ tick: r.tick, kind: 'big' } as const) : null) : ((c) => (c && c.held === null ? ({ tick: r.tick, kind: 'out', area: c.area, case: c.case } as const) : null))(dueOut(r, quiet))
     if (!out || !enterIsle(r, out)) continue
     while (kind === 'big' && isleRuns(r)) tickIsle(r)
     return r

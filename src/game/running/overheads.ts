@@ -36,6 +36,20 @@ const CSS = `
 .run-tip{position:absolute;left:0;top:0;z-index:7;max-width:250px;background:#123849;color:#fff8e0;border-radius:9px;padding:6px 10px;font:600 13px/1.3 system-ui,sans-serif;box-shadow:2px 3px 0 #03263355;pointer-events:none}
 .run-tip[hidden]{display:none}
 /* A guest's camera: small, white and over their heads. Large and edged with gold it was taken for something in the grass to be clicked (zoo-2, five times). */
+.run-spark{position:absolute;left:0;top:0;width:0;height:0}
+.run-spark svg{position:absolute;left:-60px;top:-60px;width:120px;height:120px;overflow:visible;filter:drop-shadow(0 0 7px #ffd23f)}
+.run-spark path{animation:run-spark-arc .9s steps(1) both}
+.run-spark circle{animation:run-spark .9s ease-out both}
+.run-spark.calm path{animation:run-spark-calm .9s ease-out both}
+@keyframes run-spark-arc{0%{opacity:1}14%{opacity:.2}22%{opacity:1;transform:scale(1,-1)}38%{opacity:.25}46%{opacity:1;transform:none}62%{opacity:0}100%{opacity:0}}
+@keyframes run-spark-calm{0%{opacity:1}100%{opacity:0}}
+@keyframes run-spark{from{transform:none;opacity:1}to{transform:translate(var(--x),var(--y)) scale(.4);opacity:0}}
+.run-rocket{position:absolute;left:0;top:0;width:0;height:0}
+.run-rocket svg{position:absolute;left:-110px;top:-110px;width:220px;height:220px;overflow:visible;filter:drop-shadow(0 0 5px var(--ink-of))}
+.run-rocket circle{animation:run-rocket 1.9s cubic-bezier(.1,.8,.3,1) both}
+.run-rocket path{animation:run-rocket-up .42s ease-out both}
+@keyframes run-rocket{0%,20%{transform:translate(0,0) scale(.2);opacity:0}23%{opacity:1}60%{transform:translate(var(--x),var(--y)) scale(1);opacity:1}100%{transform:translate(var(--x),calc(var(--y) + 26px)) scale(.3);opacity:0}}
+@keyframes run-rocket-up{from{transform:translate(0,110px);opacity:.2}85%{opacity:1}to{transform:none;opacity:0}}
 .run-flash{position:absolute;left:0;top:0;width:16px;height:16px;margin:-22px -8px 0;animation:run-flash .26s ease-out both}
 @keyframes run-flash{from{scale:.3;opacity:1}35%{scale:1.15;opacity:1}to{scale:.8;opacity:0}}
 `
@@ -111,6 +125,10 @@ export interface Overheads {
   tip(text: string | null, x: number, y: number): void
   /** Somebody takes a picture (world metres). */
   flash(x: number, z: number): void
+  /** A fence throws one back: sparks on the wire. */
+  spark(x: number, z: number): void
+  /** A rocket goes up from the ground and opens over it. */
+  rocket(x: number, z: number, n: number): void
   say(line: { readonly icon: SaysIcon; readonly text: string } | null): void
   /** `seconds` of the page; `at` where a party stands, `said` where the line stands (world metres), or null; `names`: the animals' boards on the page, which no thought lies over. */
   frame(seconds: number, at: (id: number) => { x: number; z: number } | null, said: { x: number; z: number; y?: number } | null, covered: (x: number, y: number) => boolean, names?: readonly { readonly left: number; readonly top: number; readonly width: number; readonly height: number }[]): void
@@ -118,6 +136,10 @@ export interface Overheads {
 }
 
 /** `asked`: a button on the hand's lines was pressed. */
+/** Seconds a rocket is to be seen, and the colours they come in: the brochure's own. */
+const ROCKET_SECONDS = 1.9
+const ROCKETS = ['#ffb928', '#ff6f59', '#6fe0d0', '#ff9ac1'] as const
+
 export function createOverheads(overlay: HTMLElement, toScreen: (x: number, z: number, y?: number) => { x: number; y: number } | null, asked: (action: string) => void = () => {}): Overheads {
   const style = document.createElement('style')
   style.textContent = CSS
@@ -210,6 +232,25 @@ export function createOverheads(overlay: HTMLElement, toScreen: (x: number, z: n
       // Beside the money and the clock, never under or over them: what is said of the dial is read with the dial (candidate 104: half of it lay behind the panel).
       for (const b of boxesOf(RIGHT)) if (left + w > b.x0 && left < b.x1 && top < b.y1 && top + h > b.y0) left = b.x0 - w - 8
       tipEl.style.transform = `translate(${px(Math.max(8, left))}, ${px(top)})`
+    },
+    spark(x, z) {
+      const p = toScreen(x, z, 3)
+      if (!p) return
+      const e = Object.assign(document.createElement('div'), { className: `run-spark${COMFORT.flash < 1 ? ' calm' : ''}` })
+      e.innerHTML = `<svg viewBox="-60 -60 120 120" aria-hidden="true"><path d="M-46 6L-22 -14L-10 4L8 -22L18 2L44 -10" fill="none" stroke="#123849" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/><path d="M-46 6L-22 -14L-10 4L8 -22L18 2L44 -10" fill="none" stroke="#fff7c9" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/>${Array.from({ length: 12 }, (_, i) => { const a = (i * Math.PI * 2) / 12, r = i % 2 ? 52 : 34; return `<circle r="${i % 2 ? 3 : 4}" fill="${i % 3 ? '#ffd23f' : '#fff'}" stroke="#123849" stroke-width="1" style="--x:${(Math.cos(a) * r).toFixed(0)}px;--y:${(Math.sin(a) * r).toFixed(0)}px"/>` }).join('')}</svg>`
+      e.style.transform = `translate(${px(p.x)}, ${px(p.y)})`
+      el.append(e)
+      flashes.push({ el: e, left: 0.9 })
+    },
+    rocket(x, z, n) {
+      const p = toScreen(x, z, 0)
+      if (!p || COMFORT.flash < 1) return
+      const ink = ROCKETS[n % ROCKETS.length]!, e = Object.assign(document.createElement('div'), { className: 'run-rocket' })
+      e.style.setProperty('--ink-of', ink)
+      e.innerHTML = `<svg viewBox="-110 -110 220 220" aria-hidden="true"><path d="M0 0V26" stroke="#fff5d5" stroke-width="4" stroke-linecap="round"/>${Array.from({ length: 26 }, (_, i) => { const a = (i * Math.PI * 2) / 13 + (i > 12 ? 0.24 : 0), r = i > 12 ? 54 : 96; return `<circle r="${i > 12 ? 4 : 5.5}" fill="${i % 4 ? ink : '#fff5d5'}" style="--x:${(Math.cos(a) * r).toFixed(0)}px;--y:${(Math.sin(a) * r).toFixed(0)}px"/>` }).join('')}</svg>`
+      e.style.transform = `translate(${px(p.x + ((n * 47) % 150) - 75)}, ${px(p.y - 110 - ((n * 53) % 80))})`
+      el.append(e)
+      flashes.push({ el: e, left: ROCKET_SECONDS })
     },
     flash(x, z) {
       const p = toScreen(x, z, 4)

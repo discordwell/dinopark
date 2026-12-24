@@ -22,6 +22,8 @@ export interface MoveStart {
   readonly photo: { readonly seen: string; readonly whole: string } | null
   /** How long it was open, who came in all, and the most in a day. */
   readonly days: { readonly open: number; readonly guests: number; readonly best: number }
+  /** The nights by lamplight he put on, and who came; '' where there was none. */
+  readonly evenings: string
   /** The card's click: it is off the page, and the island is the caller's to open. */
   readonly onIsland: () => void
 }
@@ -59,7 +61,7 @@ const CSS = `
 const PHOTO_WAITS = 1500
 
 export function openMove(root: HTMLElement,
- { at, headless, photo, days, onIsland }: MoveStart): void {
+ { at, headless, photo, days, evenings, onIsland }: MoveStart): void {
   const moved = at.moved
   if (!moved) throw new Error('the last card is of a zoo that has moved')
   const style = document.createElement('style')
@@ -77,7 +79,7 @@ export function openMove(root: HTMLElement,
     return `<div class="card" role="dialog">${i === 0 ? `<p>${esc(T.waited(moved.waited))}</p>` : ''}${print && print !== 'confirmed' ? `<div class="print">${movePicture(print, moved.month)}</div>` : ''}<p>${head ? `<b>${esc(head)}</b> ` : ''}${esc(text)}</p><button class="go">${esc(T.goOn)}</button></div>`
   })
   const last = `<div class="card" role="dialog">${photo ? `<div class="photo"><img src="${photo.whole}" alt=""></div>` : `<div class="print">${movePicture('lease', moved.month)}</div>`}
-    ${moved.forced ? `<p>${esc(T.endForced)}</p>` : ''}<p>${esc(T.endDays(days.open, days.guests, days.best))}</p><p>${esc(T.endGo(packing.animals.length + packing.ahead.length))}</p>
+    ${moved.forced ? `<p>${esc(T.endForced)}</p>` : ''}<p>${esc(T.endDays(days.open, days.guests, days.best))}</p>${evenings ? `<p>${esc(evenings)}</p>` : ''}<p>${esc(T.endGo(packing.animals.length + packing.ahead.length))}</p>
     <div class="who">${[...packing.animals, ...packing.ahead].map((a) => `<span${a.wood ? ` style="border-color:${CRATE_INKS[CRATE_WOODS[a.wood]!].board};background:${CRATE_INKS[CRATE_WOODS[a.wood]!].panel}"` : ''}>${glyph({ tool: 'pen', species: a.species }) ?? ''}${esc(a.name)}</span>`).join('')}</div>${things ? `<p class="things">${esc(things)}</p>` : ''}
     <table class="sum">${row(T.sum.carried(moved.cashM), T.sum.carriedIs)}${row(T.sum.landing(councilM), T.sum.landingIs)}${row(T.sum.left(startM), T.sum.leftIs, ' class="is"')}</table>
     <button class="go">${esc(T.toIsland)}</button></div>`

@@ -36,7 +36,7 @@ const islandOn = (days: number): IsleRun => startIsle(playIsle(SEED, landingZoo(
 const noon = islandOn(12)
 for (let i = 0; i < DAY_TICKS + 500; i++) tickIsle(noon)
 const loose = islandOn(6)
-for (let quiet = 240; !loose.escape; quiet += 1 / 30) { tickIsle(loose); const c = dueOut(loose, quiet); if (c) enterIsle(loose, { tick: loose.tick, kind: 'out', ...c }) }
+for (let quiet = 240; !loose.escape; quiet += 1 / 30) { tickIsle(loose); const c = dueOut(loose, quiet); if (c && c.held === null) enterIsle(loose, { tick: loose.tick, kind: 'out', area: c.area, case: c.case }) }
 const evening = ((r) => startIsle({ ...r.isle, big: { on: r.isle.day + 1, came: null }, lastOver: r.isle.day * DAY_TICKS }))(islandOn(16))
 for (let quiet = 240; !evening.cut; quiet += 1 / 30) { tickIsle(evening); if (bigNow(evening, quiet)) enterIsle(evening, { tick: evening.tick, kind: 'big' }) }
 while (isleRuns(evening)) tickIsle(evening)

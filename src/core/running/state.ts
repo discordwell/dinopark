@@ -183,6 +183,9 @@ export interface Offers {
   readonly fares?: number
 }
 
+/** An electric fence held (escapes.ts): whose, when, and the kind of escape it would have been; `met`: how many there had been by then, so that kinds go on taking turns. */
+export interface Hold { readonly pen: number; readonly tick: number; readonly kind: CaseKind; readonly met: number }
+
 /** What people say of the last escape: its share of the draw as it was over, and the ticks it takes to be forgotten. */
 export interface Talk {
   readonly share: number
@@ -206,6 +209,22 @@ export interface Offer {
   readonly m: number
   /** How many of its kind came before it: another person asks. */
   readonly nth: number
+}
+
+/** A night by lamplight he has put on, or will (evening.ts). */
+export interface Evening {
+  /** The day it is on and the day its posters went up, as the park counts them, and its month of the closing year. */
+  readonly on: number
+  readonly hung: number
+  readonly month: number
+  /** The animal on the posters, and the ride that runs late, or null. */
+  readonly pen: number
+  readonly name: string
+  readonly species: SpeciesId
+  readonly ride: number | null
+  readonly rideName: string | null
+  /** Who came that day; null until it is over. */
+  readonly guests: number | null
 }
 
 /** A letter not opened yet: the round it opens (the one past the zoo's last is the closure's), and the day it opens itself. */
@@ -235,9 +254,13 @@ export type RunEvent =
   | { readonly kind: 'spend'; readonly cell: number; readonly m: number }
   | { readonly kind: 'gaveUp'; readonly pen: number; readonly why: GaveUp }
   | { readonly kind: 'out'; readonly pen: number }
+  /** One went for its electric fence, and it held. */
+  | { readonly kind: 'held'; readonly pen: number }
   | { readonly kind: 'back'; readonly result: EscapeResult }
   | { readonly kind: 'news'; readonly news: 'closure' | 'noDice' | 'nothingGreat' | 'lease' | 'resorts' }
   | { readonly kind: 'offer'; readonly offer: Offer }
+  /** A night by lamplight is over, and so many came. */
+  | { readonly kind: 'evening'; readonly evening: Evening }
   /** DinoTopia's next animal, after the first; null: they have more, and we have no room. */
   | { readonly kind: 'sale'; readonly species: SpeciesId | null; /** The very first, a month's turn, or room where there was none. */ readonly why: 'first' | 'month' | 'room' }
   | { readonly kind: 'cut' }
@@ -285,6 +308,8 @@ export interface Run {
   /** The day the first can come; null before the first round with keepers. */
   firstEscapeOn: number | null
   talk: Talk | null
+  /** Every time an electric fence held, the oldest first; absent until one has. */
+  holds?: readonly Hold[] | undefined
   /** The closing year's month: its offer while it stands, and every one there has been, DinoTopia's sales among them. */
   offer: Offer | null
   readonly offered: Offer[]
@@ -295,6 +320,8 @@ export interface Run {
   /** The tick until which people camp by a fence; the month the town was told goodbye, or null. */
   campers: number
   goodbye: number | null
+  /** The nights by lamplight he has put on, the oldest first; absent until there is one. */
+  evenings?: readonly Evening[] | undefined
   /** The tick the next post comes, while a stamp waits for it; null otherwise. */
   letterAt: number | null
   /** A letter that has come and is not opened yet (R308): it asks for nothing till the player opens it, or till the morning of `opensOn`, when it opens itself. */

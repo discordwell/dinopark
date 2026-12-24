@@ -75,14 +75,14 @@ const two = (names: readonly string[]): string => names.join(' and ')
 /** THREAT, pointed at and clicked (R332): who, where, and what to do about it. */
 export const THREAT_NEXT = (names: readonly string[], area: string, rest: boolean, cure: Cure, m: number): string => {
   const many = names.length > 1, lead = rest ? `Nothing will try the fence for a while. ${two(names)} would be the first, at ${area.replace(/^The /, 'the ')}.` : `Next to try the fence: ${two(names)}, at ${area.replace(/^The /, 'the ')}.`
-  return `${lead} ${cure === 'feed' ? `${many ? 'They are' : 'It is'} hungry: a keepers’ yard nearer, or a pen nearer to one.` : cure === 'fence' ? `Plain wire is all that holds ${many ? 'them' : 'it'}. An electric fence makes it half as likely: ${money(m)}, on ${many ? 'their cards' : 'its card'}.`
-    : cure === 'station' ? `The fence is electric already. No station stands there: with one, men are on the spot if it gets out.` : 'The fence is electric already, and our men are near.'}`
+  return `${lead} ${cure === 'feed' ? `${many ? 'They are' : 'It is'} hungry: a keepers’ yard nearer, or a pen nearer to one.` : cure === 'fence' ? `Plain wire is all that holds ${many ? 'them' : 'it'}, and it stops nothing. An electric fence stops one try in two: ${money(m)}, on ${many ? 'their cards' : 'its card'}.`
+    : cure === 'station' ? `The fence is electric, and stops one try in two. No station stands there: with one, men are on the spot if it gets out.` : 'The fence is electric, and stops one try in two. Our men are near.'}`
 }
 /** Whoever looks after it, aloud, once, as it begins. */
 export const THREAT_WARNS = (names: readonly string[], cure: Cure, fenceM: number): string => {
   const many = names.length > 1, who = two(names)
   return cure === 'feed' ? `${who} ${many ? 'have' : 'has'} not been fed, and ${many ? 'they are' : 'it is'} leaning on the fence. No keeper gets there. Give ${many ? 'them' : 'it'} a yard nearer, or ${many ? 'they' : 'it'} will come and ask for one.`
-    : cure === 'fence' ? `${who} ${many ? 'keep' : 'keeps'} trying the fence, and it is only wire. An electric one would hold better: ${money(fenceM)}, on ${many ? 'each card' : 'the card'}. Click THREAT and you are there.`
+    : cure === 'fence' ? `${who} ${many ? 'keep' : 'keeps'} trying the fence, and it is only wire. An electric one stops every other try: ${money(fenceM)}, on ${many ? 'each card' : 'the card'}. Click THREAT and you are there.`
       : cure === 'station' ? `${who} ${many ? 'are' : 'is'} at the fence again, and it is electric already. I would want men near while that lasts: we have no guard station here.` : `${who} ${many ? 'are' : 'is'} at the fence again. It is electric, and our men know.`
 }
 /** Why fewer want to come than this morning, where one thing is most of it (breeds-1: from 255 to 247 in a day, "I never learned why"). */
@@ -91,6 +91,12 @@ export const WANT_LESS: Readonly<Record<'young' | 'hungry' | 'gone' | 'rating' |
   gone: (n, name) => `${n} fewer than this morning want to come: ${name} is not in its pen`, rating: (n, name) => `${n} fewer than this morning want to come: ${name.replace(/^The /, 'the ')} has changed how safe it is`,
   worse: (n, name) => `${n} fewer than this morning want to come: ${name} is seen less well`,
 }
+
+/** Under the two buttons of a jeep range: what hunting is (breeds-4 left the button alone for seventeen days). `pack`: the hunters on it, by name, and how many he keeps; `headM`: what a guest pays for one. */
+export const HUNT_SAYS = (on: boolean, pack: { readonly name: string; readonly keep: number } | null, headM: number): string =>
+  !pack ? 'Hunting: guests come to shoot, and pay for each head. It wants raptors or other hunters on this range first.'
+    : on ? `Guests shoot the ${pack.name} over the ${pack.keep} you keep, ${money(headM)} each. Fewer come to look, and beds and pens near by mind the guns.`
+      : `Hunting: guests shoot the ${pack.name} over the ${pack.keep} you keep, and pay ${money(headM)} for each. Fewer come to look, and beds and pens near by mind the guns.`
 
 /** Who speaks for a heart, and what each asks for. */
 export const HEAD: Readonly<Record<HeartId, string>> = { landing: 'Hotel manager', stables: 'Head groom', safari: 'Safari guide', aviary: 'Falconer', hatchery: 'Head nurse', high: 'Head keeper', woods: 'Head keeper', townroad: 'Head keeper' }

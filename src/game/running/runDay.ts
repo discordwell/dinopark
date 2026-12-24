@@ -57,11 +57,11 @@ export function endZoo(game: RunGame): void {
 
 /** The zoo left behind: the move's last card, with what it carried and what the landing costs, then the island on the same clock. `zoo`: the page it is still on, left as the card stands over a picture of it. */
 export async function toIsland(stage: Stage, run: Run, headless: boolean, keep: IsleKeeper | undefined, zoo: RunGame): Promise<void> {
-  const [{ openMove }, { playIsleDay }, { zooLeft }] = await Promise.all([import('../move/moveScreen.ts'), import('../areas/isleDay.ts'), import('../../core/areas/zoo.ts')])
+  const [{ openMove }, { playIsleDay }, { zooLeft }, { eveningsTold }] = await Promise.all([import('../move/moveScreen.ts'), import('../areas/isleDay.ts'), import('../../core/areas/zoo.ts'), import('../../core/view/eveningView.ts')])
   const photo = zoo.hooks.photo()
   endZoo(zoo)
   openMove(document.body, {
-    at: run.move!, headless, photo,
+    at: run.move!, headless, photo, evenings: eveningsTold((run.evenings ?? []).filter((e) => e.guests !== null)),
     days: { open: run.past.length, guests: run.past.reduce((n, d) => n + d.guests, run.today.guests), best: Math.max(run.park.best?.guests ?? 0, run.today.guests) },
     onIsland: () => playIsleDay(stage, { seed: run.seed, headless, zoo: zooLeft(run.park, run.move!.moved!.cashM, run.met), keep, towerTold: run.park.nearSpot !== null }),
   })

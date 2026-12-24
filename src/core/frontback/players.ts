@@ -1006,8 +1006,9 @@ export const TOUCH: Readonly<Record<PlayerName, (before: FbPark, action: Action,
     if (action.type !== 'pen' || !FB_SPECIES[action.species].tags.includes('hunter')) return []
     const placed = after.pens.find((p) => !before.pens.some((q) => q.id === p.id))
     if (!placed) return []
-    const named = after.pens.filter((p) => p.named).length
-    return [{ type: 'rename', id: placed.id, name: FB_PLAYERS.carefulNames[named % FB_PLAYERS.carefulNames.length]! }]
+    // Two of his were called Sentry once he had sold one and bought another.
+    const worn = new Set(after.pens.map((p) => p.name)), name = FB_PLAYERS.carefulNames.find((x) => !worn.has(x))
+    return name === undefined ? [] : [{ type: 'rename', id: placed.id, name }]
   },
   optimiser: () => [],
 }

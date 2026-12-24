@@ -252,6 +252,11 @@ export const MEND_NOW = 'Mend'
  */
 export const MENDS_IN = (days: number): string => `Keepers mend it in ${days} ${days === 1 ? 'day' : 'days'}.`
 
+/** The hammer on a pen's board and the number on it, or the crossed boards there, pointed at (day-1 learned what they are after days). `days`: until the keepers mend it; null where the boards hang, since they cannot. */
+export const HAMMER_SAYS = (name: string, days: number | null): string => (days === null
+  ? `The crossed boards: ${name}’s fence is down since it got out, and it stays down until a keeper gets there and guests do.`
+  : `The hammer: ${name}’s fence is down since it got out. ${MENDS_IN(days)} On its card it can be done now.`)
+
 /** Round twenty-one, stranger U: the advisor's word when a pen is mended now: mended, not "is fed" or "view is clear". */
 export const MENDED_NOW = (name: string, stars: number): string => `${name} is mended ${'★'.repeat(stars)}`
 

@@ -7,7 +7,7 @@
  */
 
 /** One more whenever a rule in src/core/running changes what a tick or an act does with these numbers unchanged. */
-export const RUN_EDITION = 8
+export const RUN_EDITION = 9
 
 export const RUN_CLOCK = {
   /** Ticks of the rules in a second of play at the first speed. */
@@ -120,6 +120,8 @@ export const RUN_ESCAPE = {
   dueThreat: 0.6,
   /** The animal that was out last is this much less likely to be the next. */
   again: 0.1,
+  /** The share of the tries at an electric fence that it holds: of those at wire it holds none. An animal behind it tries as often as behind wire and is out half as often, one alone of its kind as much as one of many. */
+  holds: 0.5,
   /** Ticks the zoo goes on after an animal is out, before the chair turns: guests are seen to run. */
   beforeTicks: 16,
   /** Ticks the pen stays shut after its animal was led home and nobody was hurt. Any other end leaves it broken (control/result.ts). */
@@ -146,6 +148,9 @@ export const RUN_TALK = {
  * (`goodbye` of the draw more, that month), and falls away by `afterGoodbye` a month from then on. [the session's, guess]
  */
 export const RUN_CLOSING = { fadesAMonth: 0.15, least: 0.25, goodbye: 0.6, afterGoodbye: 0.35 } as const
+
+/** A night by lamplight in the closing year (evening.ts): what posters, lamps and a band cost; the share of its draw the zoo has more that day by the months the posters hung; how many times more come for the animal on them and for the ride; what a second night of either is worth of the first; the hour it can still be called for the same day, and the hour the lamps are lit. [guess] */
+export const RUN_EVENING = { priceM: 6, posters: [0.08, 0.2, 0.32], star: 0.6, ride: 0.3, again: { pen: 0.5, ride: 0.8 }, till: 12, from: 18.5 } as const
 
 /** What each month of the closing year offers (offers.ts, R269, R329). [guess] */
 export const RUN_OFFERS = {
