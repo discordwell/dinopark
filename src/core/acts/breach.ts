@@ -12,6 +12,7 @@ import type { Advance, BreachAct, EndingAct, GameEvent } from '../../contract/ga
 import { doorstepOf, levelColliders } from '../../level/geometry.ts'
 import { bigOneHears, jobWakes, sirenWakes } from '../breach/animals/step.ts'
 import { packEventsOf, preyOf, stepPackAnimals } from '../breach/animals/pack.ts'
+import { standClear } from '../breach/animals/standClear.ts'
 import { stepQuiet } from '../breach/animals/quiet.ts'
 import { bigOneBody } from '../breach/animals/spawn.ts'
 import { droppedMetres, prowls, soundsOf } from '../breach/animals/prowl.ts'
@@ -250,7 +251,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
 
   // ---- the animals and the headline (unit breach-animals)
   // lane/pack, 2026-12-19: under the second fight (BreachState.fight) the turned pairs are stepped by pack.ts; otherwise this is stepAnimals.
-  const animals = stepPackAnimals(level, {
+  const stepped = stepPackAnimals(level, {
     tick: b.tick,
     player,
     from: before.at,
@@ -284,6 +285,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     ...(waking || b.boarding !== undefined ? { helpless: true } : {}),
     ...(b.rooms !== undefined && b.useHeld && (b.hurt === undefined || b.withYou.length > 0) && usableOf(level, b)?.kind === 'wheel' ? { busy: true as const } : {}),
   }, b.fight, preyOf(b))
+  const animals = { ...stepped, actors: standClear(level, b, player, stepped.actors) }
   // For sound (asked by look): each loud act, and each actor whose attention turned this tick.
   for (const noise of b.noises) events.push({ kind: 'noise', noise })
   // R81: an animal near you that begins to warn knocks the map down (under the map's night, R183 (1): `knocksMap`).

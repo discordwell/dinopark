@@ -60,7 +60,7 @@ import { COASTER_AGAIN, COASTER_COMES } from '../../core/view/coasterWords.ts'
 import { CHAIRS_COME, LINE_COMES, LINE_FOR_FAR } from '../../core/view/lineWords.ts'
 import { createHud, letterNote, newsNote, partySends, stampNote } from './hud.ts'
 import { middleOf } from '../../core/frontback/pieces.ts'
-import { screenFor } from '../../core/frontback/screen.ts'
+import { screenKind, screenWanted, type Screen } from '../../core/frontback/screen.ts'
 import { attentionOrder } from '../../core/frontback/attention.ts'
 import { HEDGE_NEED, SHED_SAYS } from '../../core/view/gardenWords.ts'
 import { createGardenHand } from './gardenHand.ts'
@@ -458,11 +458,11 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   })
 
   const garden = createGardenHand(overlay, {
-    park: () => parkNow(), run: () => run, act: doAct, play: (s, v) => sound?.play(s, v), screenOf: (x, z, y) => screen.screenOf(x, z, y), pageOf: (x, z) => screen.screenOf(x, z), look: (x, z) => screen.look(x, z), covered: (x, y) => screen.covered(x, y),
+    park: () => parkNow(), run: () => run, act: doAct, play: (s, v) => sound?.play(s, v), screenOf: (x, z, y) => screen.screenOf(x, z, y), pageOf: (x, z) => screen.pageOf(x, z), look: (x, z) => screen.look(x, z), covered: (x, y) => screen.covered(x, y),
   })
 
-  /** The hedge is named while guests see the works and he has laid none yet, nor a wall. Trees say nothing: a row of blossom by the gate kept it from being named (played by hand, 2026-12-23). */
-  const hedgeWanted = (park: FbPark): boolean => reading(park).pens.some((p) => p.lack === 'eye' && screenFor(park, p.pen.id)) && !park.decor?.some((p) => p.kind === 'hedge' || p.kind === 'wall')
+  /** What would hide the works is ringed while guests see them and he has laid no hedge yet, nor a wall. Trees say nothing: a row of blossom by the gate kept it from being named (played by hand, 2026-12-23). */
+  const hedgeWanted = (park: FbPark): Screen | null => (park.decor?.some((p) => p.kind === 'hedge' || p.kind === 'wall') ? null : screenWanted(park)?.kind ?? null)
 
   const people = createPeople((ride, car, k) => rides.seat(ride, car, k))
   const voice = createVoice(screen)
@@ -843,7 +843,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   /** What stands on the palette's own tabs now: each tab's owner adds his shelf here and answers its clicks in the screen's `shelf`. */
   const shelvesNow = (park: FbPark): readonly Shelf[] => [
     ...(run.park.round >= LINE.round ? [rides.shelf()] : []),
-    garden.shelf(hedgeWanted(park) ? 'hedge' : run.stage === 'closing' && (run.move?.month ?? 0) > 0 && !hasStatue() ? 'statue' : null),
+    garden.shelf(hedgeWanted(park) ?? (run.stage === 'closing' && (run.move?.month ?? 0) > 0 && !hasStatue() ? 'statue' : null)),
   ]
 
   /** While nobody asks for anything the advisor has no "that should do" to say. */
@@ -875,10 +875,11 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     const unfed = kind !== null && held !== null && park.round >= STAR_ROUND.kept && gold?.fed === false && litFor(park, held, TURNS).near.length === 0
     const tower = held || spoken.quiet ? null : towerNeed(park, need, screenAdvice(park).click)
     /** His one need in words (R328): what the purse alone brings is not said again for some days, and then the day's own count stands there. */
+    const screen_ = need.kind === 'eye' ? screenKind(park, need.pen) : null
     const needSays = (): string => {
       if (need.kind === 'open' || spoken.quiet) return quietLine('open') ?? shortOf(run, more) ?? (need.kind === 'open' ? RUN_NEED.open! : '')
       if (need.kind === 'animal' && need.scene) return tower?.text ?? ''
-      return (need.kind === 'eye' && screenFor(park, need.pen) ? HEDGE_NEED(penById(park, need.pen)?.name ?? '') : need.kind === 'no-room' ? NO_ROOM(saleSign(park) !== null) : null) ?? RUN_NEED[need.kind] ?? base.line
+      return (need.kind === 'eye' && screen_ ? HEDGE_NEED(penById(park, need.pen)?.name ?? '', screen_) : need.kind === 'no-room' ? NO_ROOM(saleSign(park) !== null) : null) ?? RUN_NEED[need.kind] ?? base.line
     }
     const words = unfed ? YARD_FIRST(animalName(kind!).toLowerCase(), FB_SPECIES[kind!].reach) : walk < 0.9 ? LONG_WALK(1 - walk, run.park.round >= LINE.round)
       // In the closing year nobody asks for more guests: only what is wrong with a pen comes before the packing. Nor does he say beside the notice what stands on it.

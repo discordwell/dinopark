@@ -1,0 +1,101 @@
+/** A hunter stands clear of what has a body, as long as it is drawn (standClear.ts; far-3, 2026-12-23: "raptor half inside the jeep"). Counted over whole nights by tools/play/inThings.ts. */
+import { describe, expect, it } from 'vitest'
+import type { Actor, BreachState } from '../../../contract/breach.ts'
+import { HEIGHTS } from '../../data/ground.ts'
+import { STANDS_CLEAR } from '../../data/animals.ts'
+import { JEEP } from '../../data/journey.ts'
+import { TICK_HZ } from '../../data/scale.ts'
+import { add, distance, type Vec2 } from '../../geom/vec2.ts'
+import { signedDistance, type Collider } from '../../geom/shapes.ts'
+import { groundAt, worldOf } from '../../ground/world.ts'
+import type { Tick } from '../../../contract/ids.ts'
+import type { PairMind } from '../../../contract/prowl.ts'
+import { inAJeep } from '../../journey/jeep.ts'
+import { atTheJeep, MOTOR_LINE } from '../../journey/jeepCalls.ts'
+import { followOn } from './follows.ts'
+import { bodyIn } from '../../testing/bodiesIn.ts'
+import { oneNight } from '../../testing/oneNight.ts'
+import { roundOf } from './prowlRounds.ts'
+import { feedingSpot } from './spawn.ts'
+import { standClear } from './standClear.ts'
+
+const { level, breach } = oneNight('compact')
+const raptor = breach.actors.find((a) => a.kind === 'velociraptor')!
+const one = (at: Vec2, facing: number, more: Partial<Actor> = {}): Actor => ({ ...raptor, id: 0 as Actor['id'], mode: 'prowl', at, feet: groundAt(level, at), facing, prowl: { does: 'looks', since: breach.tick }, ...more })
+const night = (at: Vec2, jeeps?: BreachState['jeeps']): BreachState => ({ ...breach, player: { ...breach.player, at: add(at, { x: 12, z: 0 }) }, ...(jeeps === undefined ? {} : { jeeps }) })
+/** `seconds` on, each tick stepped by `goes` first. */
+function after(b: BreachState, a: Actor, seconds: number, goes: (a: Actor) => Actor = (x) => x): Actor {
+  for (let i = 0; i < seconds * TICK_HZ; i++) a = standClear(level, { jeeps: b.jeeps, actors: [a] }, b.player, [goes(a)])[0]!
+  return a
+}
+// Open ground, level and with nothing standing for eight metres round.
+const { min, max } = level.geometry.bounds, solids = worldOf(level).set.colliders.filter((c) => c.blocksMove)
+const open = Array.from({ length: 4000 }, (_, i) => ({ x: min.x + 20 + ((i * 7) % (max.x - min.x - 40)), z: min.z + 20 + ((i * 3.7) % (max.z - min.z - 40)) }))
+  .find((p) => solids.every((c) => signedDistance(c.shape, p).distance > 8) && [-4, 0, 4].every((x) => [-4, 0, 4].every((z) => Math.abs(groundAt(level, add(p, { x, z })) - groundAt(level, p)) < 0.4)))!
+
+describe('a hunter', () => {
+  const jeep = { at: open, yaw: 0, runs: false, turned: 0, struck: 0 }
+  it('that comes up to a jeep to look at it gives back till its head is out of it, its eyes still on it', () => {
+    const b = night(open, [jeep]), came = one(add(open, { x: JEEP.half.wide + 0.6, z: 0 }), Math.PI / 2)
+    expect(bodyIn(level, b, came)!.metres).toBeGreaterThan(0.3)
+    const stands = after(b, came, 2)
+    expect(bodyIn(level, b, stands)?.metres ?? 0).toBeLessThan(0.3)
+    expect(stands.facing).toBe(came.facing)
+    expect(distance(stands.at, came.at)).toBeLessThan(2)
+  })
+  it('does not go through one that stands, wherever on its side it comes to it, and gets past it', () => {
+    for (const z of [-1.5, 0, 1.2]) {
+      const b = night(open, [jeep]), from = add(open, { x: 5, z }), radius = HEIGHTS.fits.small.radius
+      let deepest = -9
+      const past = after(b, one(from, Math.PI / 2, { prowl: { does: 'goes', since: breach.tick } }), 5, (a) => {
+        deepest = Math.max(deepest, inAJeep(jeep, a.at))
+        return { ...a, at: { x: a.at.x - 3 / TICK_HZ, z: a.at.z } }
+      })
+      expect(deepest, `${z}`).toBeLessThan(-radius + 0.02)
+      expect(past.at.x, `${z}`).toBeLessThan(open.x - 2)
+    }
+  })
+  it('asleep with its tail in something lies round, where it is', () => {
+    const b = night(open, [jeep]), lies = one(add(open, { x: JEEP.half.wide + 1, z: 0 }), -Math.PI / 2, { prowl: { does: 'sleeps', since: breach.tick } })
+    const lain = after(b, lies, 4)
+    expect(bodyIn(level, b, lain)?.metres ?? 0).toBeLessThan(0.3)
+    expect(lain.at).toEqual(lies.at)
+  })
+  it('is let be where it stands clear, while it leaps, and far from him', () => {
+    const b = night(open, [jeep]), near = one(add(open, { x: JEEP.half.wide + 0.6, z: 0 }), Math.PI / 2), clear = [one(add(open, { x: 8, z: 0 }), 0)]
+    expect(standClear(level, { jeeps: b.jeeps, actors: clear }, b.player, clear)).toBe(clear)
+    const leaps = { ...near, mode: 'leap' as const }
+    expect(after(b, leaps, 1).at).toEqual(leaps.at)
+    const far = { ...b, player: { ...b.player, at: add(open, { x: STANDS_CLEAR.metres + 20, z: 0 }) } }
+    expect(after(far, near, 1).at).toEqual(near.at)
+  })
+})
+
+// far-3's own: the first two at the jeep he had just got down from stood 1.5 m from its middle.
+it('at a jeep of the road that has stopped they stand with their heads at its side, and near enough to strike it', () => {
+  const road = { x: 0, z: -1 }, motor = { at: open, ahead: road, pace: 0, metres: 100, his: false, dead: JEEP.smash.soonest + 1, struck: 0, left: 0 }
+  const pair = [0, 1].map((i) => one(add(open, { x: i === 0 ? 9 : -9, z: 1 }), 0, { id: i as Actor['id'] }))
+  const mind = { pack: raptor.pack!, knows: 'following', since: breach.tick, sure: 0, along: 0, follows: { line: MOTOR_LINE, at: { ...open, y: groundAt(level, open) }, side: { x: 1, z: 0 }, rank: 0, pace: 4, near: true } } as PairMind
+  const stood = pair.map((a, i) => {
+    for (let t = 0; t < 6 * TICK_HZ; t++) a = followOn(level, a, mind, i, (breach.tick + t) as Tick, (x, way, pace) => {
+      const to = way[0]
+      if (to === undefined) return { a: x, way }
+      const gap = distance(x.at, to), m = Math.min(gap, pace / TICK_HZ)
+      return gap < 0.1 ? { a: x, way: way.slice(1) } : { a: { ...x, at: { x: x.at.x + ((to.x - x.at.x) * m) / gap, z: x.at.z + ((to.z - x.at.z) * m) / gap } }, way }
+    }, (_, to) => to)
+    return a
+  })
+  for (const a of stood) expect(bodyIn(level, { jeeps: [{ at: open, yaw: 0, runs: false, turned: 0, struck: 0 }] }, a)?.metres ?? 0, JSON.stringify(a.at)).toBeLessThan(0.3)
+  expect(atTheJeep(motor, [mind], stood)).toBe(2)
+})
+
+// built 7: one lay with its tail in a rock for as long as he was near.
+it('a pair feeds round its food where both stand clear, as long as they are', () => {
+  const pack = level.packs.find((p) => p.species === 'velociraptor' && roundOf(level, p.id)?.pen === undefined)!
+  const rock: Collider = { id: 'land:rock:by', shape: { kind: 'circle', center: add(open, { x: 4, z: 0 }), radius: 1.6 }, blocksMove: true, blocksSight: true }
+  const by = (colliders: readonly Collider[]) => {
+    const l = { ...level, geometry: { ...level.geometry, colliders }, packs: level.packs.map((p) => (p.id === pack.id ? { ...p, at: open, cell: -1 as never, count: 2 } : p)) }
+    return [0, 1].map((i) => { const at = feedingSpot(l, l.packs.find((p) => p.id === pack.id)!, i); return bodyIn(l, {}, one(at, Math.atan2(at.x - open.x, at.z - open.z)))?.metres ?? 0 })
+  }
+  expect(Math.max(...by([...level.geometry.colliders, rock]))).toBeLessThan(0.3)
+})

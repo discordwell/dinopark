@@ -22,6 +22,19 @@ export function screenFor(park: FbPark, id: number): Decor | null {
   return out
 }
 
+/** What that row is of: a hedge, or where a hedge is too low, a wall or trees. */
+export type Screen = 'hedge' | 'wall' | 'trees'
+/** What would hide the works from pen `id`'s guests; null where nothing would, or they see none. */
+export const screenKind = (park: FbPark, id: number): Screen | null => (screenFor(park, id)?.put[0]?.kind as Screen | undefined) ?? null
+/** The pen whose guests mind the works and what would hide them, for the assistant to name; null where none do, or nothing would. */
+export function screenWanted(park: FbPark): { readonly pen: string; readonly kind: Screen } | null {
+  for (const p of reading(park).pens) {
+    const kind = p.lack === 'eye' ? screenKind(park, p.pen.id) : null
+    if (kind) return { pen: p.pen.name, kind }
+  }
+  return null
+}
+
 /** Spots of cells this far from the platform are tried: what stands beyond the works hides nothing. */
 const AROUND = 2
 

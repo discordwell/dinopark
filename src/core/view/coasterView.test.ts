@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest'
+import { readCoasters } from '../frontback/coasterRead.ts'
 import { comesHome } from '../frontback/coasterWay.ts'
 import { stationSpots } from '../frontback/lineAct.ts'
 import { xOf, yOf, type CoasterStation, type TrackNode } from '../frontback/park.ts'
 import { createRng } from '../rng.ts'
 import { playRunning } from '../running/play.ts'
-import { NO_COASTER, aimCoaster, coasterSays, groundOf, litForCoaster, type CoasterHold } from './coasterView.ts'
+import { NO_COASTER, aimCoaster, coasterSays, coasterSentence, groundOf, litForCoaster, type CoasterHold } from './coasterView.ts'
 
 const middle = (n: Pick<TrackNode, 'cell'>): { x: number; y: number } => ({ x: xOf(n.cell) + 0.5, y: yOf(n.cell) + 0.5 })
 
@@ -33,3 +34,11 @@ describe('laying a coaster never ends in a silence', () => {
     expect(ends).toBeLessThan(5)
   }, 60_000)
 })
+
+/** day-1, step 719: "Nothing spoils it" stood under a strip with the keepers' lane crossed out on it, for a dull stretch was worse. */
+it('names the works its riders look at, though a dull stretch be worse', () => {
+  const { park } = playRunning(5, 'careful', { days: 9, coasters: 'good', leaves: true }).run, [r] = [...readCoasters(park).values()]
+  expect(r!.worst!.mark).toBe('dull')
+  expect(r!.marks.some((m) => m.mark === 'works')).toBe(true)
+  expect(coasterSentence(park, r!)).toContain('in plain sight')
+}, 120_000)

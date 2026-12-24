@@ -4,13 +4,15 @@ import type { Terrain } from '../../contract/park.ts'
 import type { SceneryKind } from '../data/scenery.ts'
 import { act, type Action, type Put } from '../frontback/actions.ts'
 import { reading } from '../frontback/hand.ts'
-import { N, cellOf, isPath, newFbPark, type FbPark } from '../frontback/park.ts'
-import { cellOfSpot, spotAt } from '../frontback/pieces.ts'
+import { N, cellOf, isLane, isPath, newFbPark, type FbPark } from '../frontback/park.ts'
+import { cellOfSpot, cornerSpot, spotAt } from '../frontback/pieces.ts'
+import { readingOf } from '../frontback/rides.ts'
+import { screenFor, screenWanted } from '../frontback/screen.ts'
 import { hiddenBy, seenFrom } from '../frontback/scenery.ts'
 import { playRunning } from '../running/play.ts'
 import { settled } from '../running/rounds.ts'
 import { darkWalk, goldRow, plantSays, type Decor } from './gardenView.ts'
-import { GARDEN_SAYS } from './gardenWords.ts'
+import { GARDEN_SAYS, HEDGE_FIRST, HEDGE_NEED } from './gardenWords.ts'
 
 const put = (kind: SceneryKind, spot: number): Put => ({ kind, spot, turn: 'south', look: 0, ink: 0 })
 const lay = (...pieces: Put[]): Decor => ({ type: 'decor', put: pieces, take: [] })
@@ -73,5 +75,35 @@ describe('the gold spots', () => {
       expect(row.put.every((s) => cellOfSpot(s.spot) >= 0)).toBe(true)
     }
     expect(rows).toBeGreaterThan(0)
+  }, 60_000)
+  // Seen on the page (zoo 3, day 6): he asked for a hedge and ringed it, and with one in hand it was "Too low. The gold wants trees."
+  it('are of what the assistant asked for', () => {
+    let asked = 0, other = 0
+    for (const seed of [2, 3, 5, 6]) {
+      const park: FbPark = { ...settled(playRunning(seed, 'careful', { days: 5, gardens: 'none', leaves: true, lines: 'good' }).run), cashM: 50 }, want = screenWanted(park)
+      if (!want) continue
+      asked++
+      if (want.kind !== 'hedge') other++
+      const row = screenFor(park, park.pens.find((p) => p.name === want.pen)!.id)!
+      expect(row.put.every((p) => p.kind === want.kind)).toBe(true)
+      const word = { hedge: 'hedge', wall: 'wall', trees: 'trees' }[want.kind]
+      expect(HEDGE_FIRST(want.pen, want.kind)).toContain(word)
+      expect(HEDGE_NEED(want.pen, want.kind)).toContain(word)
+      expect(said(park, want.kind, { type: 'decor', put: row.put, take: [] }).join(' ')).toContain(`Hides the works from the guests at ${want.pen}`)
+    }
+    expect(asked).toBeGreaterThan(1)
+    expect(other).toBeGreaterThan(0)
+  }, 60_000)
+})
+
+describe('a roof in hand', () => {
+  it('says what it does for the riders over the works they see, and points there from anywhere else', () => {
+    const park: FbPark = { ...settled(playRunning(3, 'careful', { days: 5, gardens: 'none', leaves: true, lines: 'good' }).run), cashM: 50 }
+    const ride = park.lines!.find((l) => l.open)!, seen = new Set(readingOf(park, ride.id)!.marks.flatMap((m) => (m.mark === 'works' ? m.cells : [])))
+    const over = (cell: number): string => said(park, 'roof', { type: 'decor', put: [{ kind: 'roof', spot: cornerSpot(cell), turn: 'south', look: 0, ink: 0 }], take: [] }).join(' ')
+    const lanes = [...park.kind.keys()].filter((c) => isLane(park.kind[c]!)), off = lanes.filter((c) => !seen.has(c)).map(over).filter((t) => !t.includes('View +') && !t.includes('It goes over'))
+    expect([...seen].some((c) => over(c).includes(`From ${ride.name}: View +`))).toBe(true)
+    expect(off.length).toBeGreaterThan(0)
+    for (const t of off) expect(t).toContain(`Over the gold it would hide the works from ${ride.name}`)
   }, 60_000)
 })

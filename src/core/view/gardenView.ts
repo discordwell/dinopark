@@ -150,6 +150,9 @@ export function plantSays(park: FbPark, kind: SceneryKind, action: Decor, out: O
     if (pen && does) said.push(nearRail(pen, middleOf(put[0])) ? line('heart', GARDEN_SAYS.closeBy(pen.name, does)) : line(null, GARDEN_SAYS.farOff(pen.name, does)))
   }
   said.push(...fromTheRides(park, after))
+  // Off the squares its riders see from above, a roof does nothing: said, and where it would.
+  const below = kind === 'roof' && said.length === 1 ? (after.lines ?? []).find((l) => l.open && readingOf(after, l.id)?.marks.some((m) => m.mark === 'works')) : undefined
+  if (below) said.push(line('eye', GARDEN_SAYS.roofGold(below.name)))
   // Something or nothing (zoo-1, zoo-2: "+$0.0M a day" on rocks and trees).
   if (said.length === 1 && gain === 0 && put.length) said.push(line(null, GARDEN_SAYS.looks))
   return said
