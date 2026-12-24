@@ -1,0 +1,140 @@
+// The night's animals as its screen draws them, without a screen: the same view, entity layer, actors and look (src/game/fp/fpScreen.ts), and
+// where each one's skin is in the world. For asking of a drawn animal what the rules say of it (true-shot.ts).
+import * as T from 'three'
+import type { BreachAct } from '../../src/contract/game.ts'
+import type { FirstPersonView } from '../../src/contract/view.ts'
+import { breachScenery, breachView } from '../../src/core/view/firstPersonView.ts'
+import { groundOf, surfaceAt } from '../../src/core/land/ground.ts'
+import { createActors } from '../../src/game/fp/actors.ts'
+import { makeHorror } from '../../src/game/horror/index.ts'
+import { createEntityLayer } from '../../src/game/render/entities.ts'
+
+/** Corners in the world, three numbers each, three corners a triangle. */
+export type Skin = Float64Array
+
+export interface DrawnNight {
+  /** Draws one frame of `act` with `key` its only animal, the screen's clock at `seconds`; frames follow one another as on the screen. Returns its view. */
+  frame(act: BreachAct, key: string, seconds: number): FirstPersonView
+  /** The skin of what the last frame drew, null where it drew nothing of it. */
+  skin(): Skin | null
+  dispose(): void
+}
+
+export function drawnNight(first: BreachAct): DrawnNight {
+  const scenery = breachScenery(first.level, first.park, first.risk)
+  const camera = new T.PerspectiveCamera(52, 1.6, 0.09, 60)
+  const [root, moving] = [new T.Group(), new T.Group()]
+  root.add(moving)
+  const horror = makeHorror({ camera, root, viewport: new T.Vector2(320, 200), still: [], scenery: scenery.land === undefined ? {} : { land: scenery.land } })
+  const own = new Set<T.Object3D>()
+  root.traverse((o) => void own.add(o))
+  const land = scenery.land === undefined ? undefined : groundOf(scenery.land)
+  const actors = createActors(scenery.animals, horror, land === undefined ? undefined : (x, z) => surfaceAt(land, x, z))
+  const layer = createEntityLayer(moving, { look: 'breach', placed: actors.placed })
+  let last = NaN
+  return {
+    frame(act, key, seconds) {
+      const view = breachView(act, [])
+      const { at, yaw, pitch } = view.camera
+      camera.position.set(at.x, at.y, at.z)
+      camera.rotation.set(pitch, yaw, 0, 'YXZ')
+      camera.updateMatrixWorld(true)
+      actors.begin(view, seconds)
+      layer.sync(view.entities.filter((e) => e.key === key), Number.isNaN(last) ? 0 : seconds - last)
+      last = seconds
+      root.updateMatrixWorld(true)
+      return view
+    },
+    skin() {
+      const out: number[] = []
+      const p = new T.Vector3()
+      const im = new T.Matrix4()
+      root.traverseVisible((o) => {
+        const mesh = o as T.Mesh
+        if (!mesh.isMesh || own.has(o)) return
+        const { position } = mesh.geometry.attributes
+        if (position === undefined) return
+        const index = mesh.geometry.index
+        const skinned = (mesh as T.SkinnedMesh).isSkinnedMesh ? (mesh as T.SkinnedMesh) : null
+        const many = (mesh as T.InstancedMesh).isInstancedMesh ? (mesh as T.InstancedMesh) : null
+        const corners = Array.from({ length: position.count }, (_, i) => {
+          p.fromBufferAttribute(position, i)
+          if (skinned) skinned.applyBoneTransform(i, p)
+          return p.clone()
+        })
+        for (let k = 0; k < (many ? many.count : 1); k++) {
+          if (many) many.getMatrixAt(k, im)
+          else im.identity()
+          im.premultiply(mesh.matrixWorld)
+          const world = corners.map((c) => p.copy(c).applyMatrix4(im).toArray())
+          for (let i = 0; i < (index ? index.count : position.count); i++) out.push(...world[index ? index.getX(i) : i]!)
+        }
+      })
+      return out.length === 0 ? null : Float64Array.from(out)
+    },
+    dispose() {
+      layer.dispose()
+      horror.dispose()
+    },
+  }
+}
+
+/** The body's outline as an eye sees it, on a grid of `cell` metres where its middle is, `margin` metres wider than it all round. */
+export interface Outline {
+  readonly wide: number
+  readonly high: number
+  readonly drawn: Uint8Array
+  /** The direction a cell's middle lies in from the eye, not of length 1. */
+  way(i: number, j: number): { readonly x: number; readonly y: number; readonly z: number }
+}
+
+export function outlineOf(skin: Skin, eye: { readonly x: number; readonly y: number; readonly z: number }, cell: number, margin: number): Outline {
+  const middle = new T.Vector3()
+  for (let i = 0; i < skin.length; i += 3) middle.add(new T.Vector3(skin[i], skin[i + 1], skin[i + 2]))
+  middle.multiplyScalar(3 / skin.length).sub(new T.Vector3(eye.x, eye.y, eye.z))
+  const metres = middle.length()
+  const ahead = middle.clone().multiplyScalar(1 / metres)
+  const right = new T.Vector3().crossVectors(ahead, new T.Vector3(0, 1, 0)).normalize()
+  const up = new T.Vector3().crossVectors(right, ahead)
+  // Each corner on the plane through its middle, square to the look; what lies behind the eye is left out.
+  const flat = new Float64Array((skin.length / 3) * 2)
+  let [x0, x1, y0, y1] = [Infinity, -Infinity, Infinity, -Infinity]
+  const p = new T.Vector3()
+  for (let i = 0, k = 0; i < skin.length; i += 3, k += 2) {
+    p.set(skin[i]! - eye.x, skin[i + 1]! - eye.y, skin[i + 2]! - eye.z)
+    const deep = p.dot(ahead)
+    if (deep < 0.15) {
+      flat[k] = NaN
+      continue
+    }
+    const [x, y] = [(p.dot(right) * metres) / deep, (p.dot(up) * metres) / deep]
+    flat[k] = x
+    flat[k + 1] = y
+    ;[x0, x1, y0, y1] = [Math.min(x0, x), Math.max(x1, x), Math.min(y0, y), Math.max(y1, y)]
+  }
+  ;[x0, x1, y0, y1] = [x0 - margin, x1 + margin, y0 - margin, y1 + margin]
+  const [wide, high] = [Math.ceil((x1 - x0) / cell), Math.ceil((y1 - y0) / cell)]
+  const drawn = new Uint8Array(wide * high)
+  for (let k = 0; k < flat.length; k += 6) {
+    const [ax, ay, bx, by, cx, cy] = [flat[k]!, flat[k + 1]!, flat[k + 2]!, flat[k + 3]!, flat[k + 4]!, flat[k + 5]!]
+    if (Number.isNaN(ax + bx + cx)) continue
+    const area = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay)
+    if (Math.abs(area) < 1e-12) continue
+    const [i0, i1] = [Math.floor((Math.min(ax, bx, cx) - x0) / cell), Math.floor((Math.max(ax, bx, cx) - x0) / cell)]
+    const [j0, j1] = [Math.floor((Math.min(ay, by, cy) - y0) / cell), Math.floor((Math.max(ay, by, cy) - y0) / cell)]
+    for (let j = j0; j <= j1; j++)
+      for (let i = i0; i <= i1; i++) {
+        const [x, y] = [x0 + (i + 0.5) * cell, y0 + (j + 0.5) * cell]
+        const u = ((bx - x) * (cy - y) - (cx - x) * (by - y)) / area
+        const v = ((cx - x) * (ay - y) - (ax - x) * (cy - y)) / area
+        if (u >= 0 && v >= 0 && u + v <= 1) drawn[j * wide + i] = 1
+      }
+  }
+  return {
+    wide, high, drawn,
+    way(i, j) {
+      const [x, y] = [x0 + (i + 0.5) * cell, y0 + (j + 0.5) * cell]
+      return { x: ahead.x * metres + right.x * x + up.x * y, y: ahead.y * metres + right.y * x + up.y * y, z: ahead.z * metres + right.z * x + up.z * y }
+    },
+  }
+}
