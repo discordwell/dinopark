@@ -27,7 +27,9 @@ export function tunnelThings(level: Pick<BreachLevel, 'rooms' | 'animals'>, b: P
       // It comes to meet him: from past its place, and slower as it comes.
       const share = t.for === null ? 0 : Math.min(1, t.for / HAPPENS.over.cart), gone = HAPPENS.rolls * (1 - exact.square(1 - share)), on = alongTunnel(h, t.metres + (t.out ? 1 : -1) * (HAPPENS.rolls - gone))
       const side = { x: -on.dir.z, z: on.dir.x }
-      return [entity(`${key}:happens:${hatch}:${i}`, 'keeper.trolley', v3(on.at.x + side.x * 1.42, floor + 0.05, on.at.z + side.z * 1.42), { facing: exact.atan2(-side.x, -side.z), variant: 3, scale: 0.92 })]
+      // Its handle and the lantern on it toward him, close by one wall: there is room to pass.
+      const way = { x: on.dir.x * (t.out ? -1 : 1), z: on.dir.z * (t.out ? -1 : 1) }
+      return [entity(`${key}:happens:${hatch}:${i}`, 'keeper.happens', v3(on.at.x + side.x * 1.08, floor + 0.05, on.at.z + side.z * 1.08), { facing: spanAlong(way), variant: 3, clip: 'on', clipTime: t.for ?? 0 })]
     }
     if (t.what === 'stands') {
       const bay = freeBay(level, h, t.metres)
