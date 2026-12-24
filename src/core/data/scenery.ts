@@ -56,7 +56,7 @@ export const SCENERY_KINDS = Object.keys(SCENERY) as SceneryKind[]
  * What the zoo has of them from its first animal on, and the order the others come in, one a morning (R309, 11 section 7:
  * "one new thing at a time, each when it first matters"). Three wait until something calls for them, and let the next go
  * first: the rack for the keepers, the wall for the letter that counts what guests see, the roof for a gondola over the
- * works (src/core/running/shed.ts). On the island all of them are there.
+ * works, which comes the moment one looks down on them (src/core/running/shed.ts). On the island all of them are there.
  */
 export const SHED = {
   first: ['flowers', 'hedge', 'trees', 'bench', 'pool', 'shade', 'post'],

@@ -1,10 +1,10 @@
 /**
- * Between the siren and the chair's turn nothing on the builder's screen can be pressed: a click that was on its way as the alarm
- * came neither buys, builds nor stops the clock, and is heard as a dull one (isle-4b, 2026-12-23: three of his, gone without a sound).
+ * Clicks that do nothing for a moment, and are heard to: while `holds` nothing on the page can be pressed, and one that was on its
+ * way neither buys, builds nor stops the clock (isle-4b, 2026-12-23: three of his, gone without a sound).
  */
-export function dullClicks(alarm: () => boolean, sound: () => void): () => void {
+export function dullClicks(holds: () => boolean, sound: () => void): () => void {
   const eat = (e: Event): void => {
-    if (!alarm()) return
+    if (!holds()) return
     e.stopImmediatePropagation()
     e.preventDefault()
     if (e.type === 'pointerdown') sound()

@@ -25,6 +25,7 @@ import { nextBill } from '../running/keepers.ts'
 import { askOf } from '../running/rounds.ts'
 import { drawsOf, gateOf, sightsIn, sightsOf, stepsTo, walkTo, wayTo, wordShare } from '../running/sights.ts'
 import { cabinsMost, lineById, readLines, ropeOf } from '../frontback/line.ts'
+import { hypot2 } from '../geom/exactMath.ts'
 import { runFor, trainAt, trainsMost } from '../frontback/coaster.ts'
 import { coasterById, readCoasters } from '../frontback/coasterRead.ts'
 import { readingOf, rideById, ridesOf } from '../frontback/rides.ts'
@@ -318,7 +319,7 @@ function roomHelps(park: FbPark, id: number): string {
 /** What a thought over a head means, and where it was had: `at`, in the park's metres. */
 export function thoughtSays(run: Pick<Run, 'park'>, thought: Thought, at: { readonly x: number; readonly z: number }): string {
   if (thought !== 'full') return POINTED.thoughts[thought]
-  const here = (cell: number): number => (cell < 0 ? Infinity : Math.hypot((xOf(cell) + 0.5) * CELL_WORLD_METRES - at.x, (yOf(cell) + 0.5) * CELL_WORLD_METRES - at.z))
+  const here = (cell: number): number => (cell < 0 ? Infinity : hypot2((xOf(cell) + 0.5) * CELL_WORLD_METRES - at.x, (yOf(cell) + 0.5) * CELL_WORLD_METRES - at.z))
   const near = [...run.park.pens.map((p) => ({ id: p.id, ride: false, d: here(penEnds(p).front) })), ...ridesOf(run.park).map((r) => ({ id: r.id, ride: true, d: Math.min(...r.stops.map((d) => here(d.door))) }))].sort((a, b) => a.d - b.d)[0]
   return near ? [near.ride ? POINTED.thoughts.fullRide : POINTED.thoughts.full, roomHelps(run.park, near.id)].filter(Boolean).join(' ') : POINTED.thoughts.full
 }

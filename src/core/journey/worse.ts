@@ -36,6 +36,15 @@ export function worsened(level: BreachLevel, park: PublicPark, late: number): Br
   return { ...level, animals, territories: [...level.territories, ...roams], stations }
 }
 
+/** An area he comes to by road with no more pairs of hunters free in it than WORSE.pairs; those that a pen of his lost stay before those strewn over the ground. */
+export function thinned(level: BreachLevel, late: number): BreachLevel {
+  const hunts = level.packs.filter((p) => p.species !== 'compy'), most = WORSE.pairs[late]!
+  if (hunts.length <= most) return level
+  const order = [...hunts].sort((a, b) => Number(a.cause.kind === 'scatter') - Number(b.cause.kind === 'scatter') || luck(level, a.id as number, 7) - luck(level, b.id as number, 7))
+  const gone = new Set(order.slice(most).map((p) => p.id))
+  return { ...level, packs: level.packs.filter((p) => !gone.has(p.id)) }
+}
+
 /**
  * The huts he goes by hold rounds, however late he comes (R341 keeps the rest of them dry): "four rounds in thirteen minutes and two areas" (playtest far-2, 31). Asked
  * of the ground as it is laid, for that is when his ways are known: from the gate he comes in at to each hatch, as the crow flies.

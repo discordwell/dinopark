@@ -2,7 +2,7 @@
  * The gondola's words (11 section 2, R288): few, and each naming the thing and the place. What the hand says before a
  * click, the test ride's one sentence, what a mark on its strip is, and what its riders say.
  */
-import { LINE, type CabinKind, type LineTune } from '../data/gondola.ts'
+import { LINE, RIDE_CROWDS, RIDE_THRILL, type CabinKind, type LineTune } from '../data/gondola.ts'
 import type { BuildingKind, Tag } from '../data/frontBack.ts'
 import type { Refusal } from '../frontback/actions.ts'
 import type { SightKind } from '../frontback/rideSight.ts'
@@ -120,6 +120,15 @@ export const MARK_SAYS = {
   finale: (name: string, worth: number): string => `It ends on the best of them, ${name}: +${worth.toFixed(1)}`,
 } as const
 
+/** What a line's Thrill is made of: beside the hand as a tower brings it, and whole on the number itself, pointed at. */
+export const LINE_THRILL = {
+  over: (name: string, w: number): string => `Low over ${name}: Thrill +${w.toFixed(1)}`,
+  long: (w: number): string => `A long way between two high towers: Thrill +${w.toFixed(1)}`,
+  fall: (w: number): string => `From a high tower to a low one: Thrill +${w.toFixed(1)}`,
+  cabin: { closed: '', chair: 'Open chairs', glass: 'Glass floors' } satisfies Readonly<Record<CabinKind, string>>,
+  times: (text: string, n: number): string => (n > 1 ? `${text}, ${n} times` : text),
+  made: (parts: readonly string[]): string => `Every ride has a Thrill of ${RIDE_THRILL.base.toFixed(1)}. ${parts.length ? `${parts.join('. ')}.` : 'Low over an animal it has more, most over a hunter; so it has on long ways between high towers, and in open chairs.'}`,
+} as const
 export const LINE_CARD = {
   view: 'View', thrill: 'Thrill', riders: 'Riders an hour',
   ride: 'Ride it', again: 'Ride it again', skip: 'Skip', open: 'Open it', notOpen: 'Not open yet',
@@ -134,7 +143,9 @@ export const LINE_CARD = {
   rode: (yesterday: number | null, today: number): string => (yesterday === null ? `Today ${today} have so far` : `Yesterday ${yesterday} did, today ${today} so far`),
   would: (n: number): string => `+${n} guests a day`,
   carries: (n: number, whom: string): string => (whom ? `It took ${n} on their way to ${whom} yesterday` : `It took ${n} home yesterday`),
-  families: 'Families love it. Too tame for the bold.', bold: 'The bold love it. Too much for families.', between: 'Too much for families, too tame for the bold.',
+  families: 'Families love it. Too tame for the bold.', bold: 'The bold love it. Too much for families.',
+  /** Between the two few get on, and it says on which side more would (day-1 flew one there: "learned there is a dead middle"). */
+  between: `Too much for families, too tame for the bold: few get on. Families like it under ${RIDE_CROWDS.families}, the bold over ${RIDE_CROWDS.bold}.`,
   /** What the theme does, before it is pressed and after: "Name it for the large ones" had been pressed by three players, and none saw a change. */
   theme: (name: string | null, tag: string, more: number): string => `${name === null ? `Theme it: the ${tag}` : `Call it ${name}`}${more > 0 ? `, +${more} guests a day` : ''}`,
   themed: (tag: string, more: number): string => `Themed: the ${tag} ✓${more > 0 ? ` +${more} guests a day` : ''}`,

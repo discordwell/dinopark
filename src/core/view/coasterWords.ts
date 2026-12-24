@@ -3,7 +3,7 @@
  * the test ride's one sentence, what a mark on its strip is, and what its riders say.
  */
 import { KEY } from './keyNames.ts'
-import { COASTER, type AnswerKind } from '../data/coaster.ts'
+import { COASTER, COASTER_CROWDS, type AnswerKind } from '../data/coaster.ts'
 import type { Refusal } from '../frontback/actions.ts'
 import type { Silent } from '../frontback/answers.ts'
 import { of } from './lineWords.ts'
@@ -170,7 +170,7 @@ export const COASTER_CARD = {
   drawn: 'Drawn',
   families: 'Families love it. Too tame for the bold.',
   bold: 'The bold love it. Too much for families.',
-  between: 'A little wild for families, a little tame for the bold.',
+  between: `A little wild for families, a little tame for the bold. Families like it under ${COASTER_CROWDS.families}, the bold over ${COASTER_CROWDS.bold}.`,
   few: 'Only the very brave get on.',
   best: (v: number): string => `Best Thrill it ever had: ${v.toFixed(1)}`,
   stirred: (names: string): string => `Stirred up by it: ${names}`,
