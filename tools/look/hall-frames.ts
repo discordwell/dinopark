@@ -1,9 +1,9 @@
-// Usage: node tools/look/hall-frames.ts OUT [--halls=hatchery,stables,...|landing] [--hand=a] [--eyes=door,ahead,back,thing,...] [--at=rest,held,done:4,sounded:9] [--seed=3] [--days=22] [--size=800x500] [--states] [--meshes]
+// Usage: node tools/look/hall-frames.ts OUT [--halls=hatchery,stables,...|landing] [--eyes=door,ahead,back,thing,...] [--at=rest,held,done:4,sounded:9] [--seed=3] [--days=22] [--size=800x500] [--states] [--meshes]
 // The areas' own keepers' halls (R354, src/core/data/halls.ts) on the built page, photographed from fixed places of a hall's own frame, he stood in it by hand; each with its draw calls and
 // triangles. The area is laid as he comes to it second (src/core/journey/legs.ts); one he does not own, as it stands when it opens.
 //   eyes: `door` a step in from the nearest tunnel's door, looking to the siren; `ahead` from the far end to it; `back` from the siren to the far end; `across` from one side; `thing` what is
 //   done by hand, from two steps; `over` straight up from the middle; `foot` a ladder from its tunnel; `foot-by` from beside it; `pieceN` the Nth thing along its walls; `x,z,y>x,z,y` any place
-//   --hand   whose drawing (src/assets/looks/brochure/halls/index.ts)       --at  held 0.6 of the way; so many seconds after it was done; after the siren has held
+//   --at  held 0.6 of the way; so many seconds after it was done; after the siren has held
 //   --at=foot  he is at the foot of a ladder some twenty seconds off, and everything is alive: to be played from there
 //   --states only writes dist/look-states/hall-AREA-AT.json, for tools/proof/hand.ts: ?state=look-states/hall-AREA-rest.json
 import { mkdir, writeFile } from 'node:fs/promises'
@@ -84,7 +84,7 @@ else {
     await write()
     await page.setViewportSize({ width, height })
     page.on('pageerror', (e) => console.log(`PAGE ERROR ${e.message}`))
-    await page.addInitScript((hand) => { const w = window as unknown as { __hallHand?: string; __fpNoHeld?: boolean }; if (hand !== '') w.__hallHand = hand; w.__fpNoHeld = true }, flags.get('hand') ?? '')
+    await page.addInitScript(() => { (window as unknown as { __fpNoHeld?: boolean }).__fpNoHeld = true })
     for (const { hall, act } of nights) for (const at of ats) {
       await page.goto('about:blank')
       await page.goto(url(`index.html?headless=1&seed=1&state=look-states/${file(hall, at)}.json`))
@@ -93,7 +93,7 @@ else {
         const eye = eyeOf(act, name)
         if (eye === null) continue
         await page.evaluate((e) => { ;(window as unknown as { __fpEye?: unknown }).__fpEye = e; window.__dino!.step(1 / 30) }, eye)
-        const to = join(out, `${flags.get('hand') ?? ''}${hall}-${at.replace(':', '')}-${name.includes('>') ? `eye${i}` : name}.jpg`)
+        const to = join(out, `${hall}-${at.replace(':', '')}-${name.includes('>') ? `eye${i}` : name}.jpg`)
         await page.screenshot({ path: to, type: 'jpeg', quality: 84, timeout: 300_000 })
         const cost = await page.evaluate(() => (window as unknown as { __fpCost?: () => { calls: number; triangles: number; meshes: Record<string, number> } }).__fpCost?.() ?? null)
         console.log(`${hall} ${at} ${name}: ${cost === null ? '' : `calls ${cost.calls} triangles ${cost.triangles}`}`)

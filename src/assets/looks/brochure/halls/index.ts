@@ -1,11 +1,7 @@
-/** R354: whose drawing of the areas' own halls is worn (./seam.ts). A look tool may ask for the other hand's by `globalThis.__hallHand` before the page draws (tools/look/hall-frames.ts). */
+/** R354: the drawing of the areas' own keepers' halls (./seam.ts): the design model's, kept over the session's in all five when both stood on the page side by side (2026-12-24). */
 import { HALL_IDS } from '../../../../core/data/halls.ts'
-import type { Drawn, HallHand } from './seam.ts'
-import { handA } from './a.ts'
-import { handB } from './b.ts'
+import type { Drawn } from './seam.ts'
 
-const WORN: 'a' | 'b' = 'a'
-
-export const hallHand = (): HallHand => (((globalThis as { __hallHand?: string }).__hallHand ?? WORN) === 'a' ? handA : handB)
-/** The hall of a variant (its place in HALL_IDS); the first for one that has no art of its own. */
+export { handA as hall } from './a.ts'
+/** The hall of a variant (its place in HALL_IDS). */
 export const drawn = (variant: number): Drawn => HALL_IDS[variant] ?? 'hatchery'
