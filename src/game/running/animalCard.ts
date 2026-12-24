@@ -82,6 +82,8 @@ export interface AnimalCardHandlers {
   crate?(pen: number): void
   /** R301: the pen's own look: one of its four choices changed. */
   dress(pen: number, look: PenLook): void
+  /** Its pen's look was laid open, the card lying from `left` to `right` on the page: the pen is brought to where the card is not. */
+  dressing(pen: number, left: number, right: number): void
   /** The window clicked: the view goes in to the animal and stays with it, or back out. */
   closer(): void
   close(): void
@@ -100,6 +102,8 @@ export interface AnimalCard {
   dispose(): void
 }
 
+/** Pixels the rows of the walk's pieces take, once a pen has it. */
+const WALK_ROWS = 62
 /** Pixels at the window's foot where the advisor speaks. */
 const ADVISOR = 84
 
@@ -132,6 +136,9 @@ const ARMED = 5
 export const isArmed = (action: string, opened: { readonly x: number; readonly y: number } | null, now: { readonly x: number; readonly y: number }): boolean =>
   !COSTS.has(action) || opened === null || Math.hypot(now.x - opened.x, now.y - opened.y) > ARMED
 
+/** The wider room beside a card that lies from `left` to `right`, between what stands at the page's sides. */
+export const roomBeside = (left: number, right: number, from: number, to: number): readonly [number, number] => (left - from >= to - right ? [from, left] : [right, to])
+
 export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): AnimalCard {
   const style = document.createElement('style')
   style.textContent = CARD_CSS
@@ -149,10 +156,12 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
   let opened = false
   let look: PenLook = PLAIN
   /** The piece of the walk whose colours are laid open, and whether the walk can be had now. */
-  let piece: WalkPiece | null = null, walks = false
+  let piece: WalkPiece = 'roof', walks = false
   /** Where the card lies, and for what place of its pen on the page: it grows and shrinks downward from there, never from under the hand. */
   let lies: { y: number; at: number } | null = null
   /** Where "Its pen" was on the page when it was pressed, until the card is drawn again; and where that put a card that lies by the window's foot. */
+  /** While the pen is being dressed the card lies where it lay, whatever the view does (coaster-2: it moved under his clicks); null until it is drawn open. */
+  let pinned: { readonly x: number; readonly y: number } | null = null
   let pressedAt: number | null = null, stands: { readonly y: number; readonly near: boolean } | null = null
   /** The mend and the tower offered since this pen's card opened, and which of them was pressed: a button once shown keeps its place, or the next click falls on another. */
   const offered = new Map<'mend' | 'tower', string>(), pressed = new Set<string>()
@@ -172,8 +181,8 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
     else if (action === 'pen') { opened = !opened; pressedAt = paper.querySelector('[data-action="pen"]')?.getBoundingClientRect().top ?? null }
     else if (action === 'dress') on.dress(pen, { ...look, [data.of as keyof PenLook]: Number(data.i) })
     else if (action === 'walk') on.dress(pen, look.walk ? plainWalk(look) : { ...look, walk: { day: 0 } })
-    else if (action === 'piece') piece = piece === data.of ? null : data.of as WalkPiece
-    else if (action === 'byHand' && look.walk && piece) {
+    else if (action === 'piece') piece = data.of as WalkPiece
+    else if (action === 'byHand' && look.walk) {
       const { [piece]: _, ...others } = look.walk
       on.dress(pen, { ...look, walk: { ...others, ...(data.n === '' ? {} : { [piece]: Number(data.n) }) } as WalkLook })
     } else if (action === 'sell') {
@@ -214,7 +223,7 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
     const button = `<button class="wide walk${has ? ' on' : ''}" data-action="walk" ${v.walk.affordable ? '' : 'disabled'}>${esc(PEN_WORDS.walk)} ${has ? '&#10003;' : money(price)}<small>${has ? `${esc(PEN_WORDS.walkBack)} +${money(-price)}` : esc(PEN_WORDS.walkDoes)}</small></button>`
     if (!has) return button
     const tiles = WALK_PIECES.map((p) => { const all = walkSwatches(p, v.species, look), now = all.find((s) => s.n === (has[p] ?? null)) ?? all[0]!; return `<button class="piece${piece === p ? ' on' : ''}" data-action="piece" data-of="${p}"><i style="background:${now.ink}"></i>${esc(PEN_WORDS[p])}</button>` }).join('')
-    const open = piece, row = open ? `<div class="row wide look by">${walkSwatches(open, v.species, look).map((s, i) => { const on_ = s.n === (has[open] ?? null); return `<button class="ink${on_ ? ' on' : ''}${i === 0 ? ' pens' : ''}" data-action="byHand" data-n="${s.n ?? ''}" style="background:${s.ink}" title="${esc(i === 0 ? PEN_WORDS.asPen : i === 1 ? PEN_WORDS.asCome : '')}" aria-label="${esc(PEN_WORDS[open])} ${esc(i === 0 ? PEN_WORDS.asPen : i === 1 ? PEN_WORDS.asCome : String(i - 1))}" ${on_ ? 'disabled' : ''}></button>` }).join('')}</div>` : ''
+    const open = piece, row = `<div class="row wide look by">${walkSwatches(open, v.species, look).map((s, i) => { const on_ = s.n === (has[open] ?? null); return `<button class="ink${on_ ? ' on' : ''}${i === 0 ? ' pens' : ''}" data-action="byHand" data-n="${s.n ?? ''}" style="background:${s.ink}" title="${esc(i === 0 ? PEN_WORDS.asPen : i === 1 ? PEN_WORDS.asCome : '')}" aria-label="${esc(PEN_WORDS[open])} ${esc(i === 0 ? PEN_WORDS.asPen : i === 1 ? PEN_WORDS.asCome : String(i - 1))}" ${on_ ? 'disabled' : ''}></button>` }).join('')}</div>`
     return `${button}<div class="row wide pieces">${tiles}</div>${row}`
   }
 
@@ -233,7 +242,8 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
         sure = null
         named = false
         lies = stands = null
-        piece = null
+        piece = 'roof'
+        pinned = null
         offered.clear()
         pressed.clear()
         top.dataset.html = ''
@@ -306,6 +316,13 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
         // Beside the Garden's tall list it stands over where the advisor speaks: above him then, or he lies on the pen's inks and on Sell (the whole zoo by hand).
         const said = document.querySelector('.dp-advisor')?.getBoundingClientRect()
         if (said && said.width > 0 && x < said.right && x + w > said.left && y + h > said.top) y = said.top - h - 8
+      }
+      if (!opened || near) pinned = null
+      else {
+        // Room is kept under it for what the walk adds, so that nothing slides from under the hand when it does.
+        if (!pinned) { pinned = { x, y: docked ? y : Math.min(y, foot - (look.walk ? 0 : WALK_ROWS * words())) }; on.dressing(v.pen, x, x + w) }
+        x = pinned.x
+        y = docked ? pinned.y : Math.min(foot, pinned.y)
       }
       el.style.left = px(x)
       el.style.top = px(Math.max(8, y))

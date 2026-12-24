@@ -63,7 +63,7 @@ import { esc, mountOverlay, money, moneyDelta } from '../builder/panels.ts'
 import type { Rect } from '../builder/boxPlace.ts'
 import { dullClicks } from '../running/dullClicks.ts'
 import { openControl, readyControl, type ControlView } from '../control/controlScreen.ts'
-import { createAnimalCard } from '../running/animalCard.ts'
+import { createAnimalCard, roomBeside } from '../running/animalCard.ts'
 import { createDusk, type Light } from '../running/dusk.ts'
 import { createHud, letterNote, stampNote } from '../running/hud.ts'
 import { createLife } from '../running/life.ts'
@@ -837,6 +837,14 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     fence: (id) => { if (site$({ type: 'fence', id, fence: 'electric' })) sound('ui.place') },
     unfence: (id) => { if (site$({ type: 'fence', id, fence: 'wire' })) sound('island.coin') },
     dress: (id, look) => { if (site$({ type: 'dress', id, look })) sound('ui.click') },
+    dressing(id, left, right) {
+      const pen = penById(areaOf(r.isle, active)!.site, id), shelf = ui.panels[0]?.getBoundingClientRect().right ?? 0
+      if (!pen || view.half > WHOLE_FROM) return
+      // The pen and its front in the middle of the room beside the card: that many pixels off the page's middle, along the page.
+      const p = localOf(active, cellOf(xOf(pen.corner) + (sideOf(pen) >> 1), yOf(pen.corner) + (sideOf(pen) >> 1))), f = localOf(active, Math.max(0, penEnds(pen).front)), [from, to] = roomBeside(left, right, shelf, innerWidth)
+      const off = (((from + to - innerWidth) / 2) * 2 * view.half * Math.SQRT1_2) / Math.max(1, innerHeight)
+      glideTo(clampView({ ...view, x: (p.x + f.x) / 2 - off, z: (p.z + f.z) / 2 + off }), 0.7)
+    },
     crate(id) { if (doAct({ do: 'crate', area: active, pen: id })) { inspect = null; staying = null; tab = 'animals'; sound('island.crate') } },
     closer() {
       if (staying !== null) { staying = null; if (before) { glideTo(before, 0.7); before = null } return }
