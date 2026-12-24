@@ -374,7 +374,8 @@ function stepMind(level: BreachLevel, input: AnimalTickInput, m: PairMind, pair:
       // Looking for him, it comes on a dead one that lies there.
       if (m.gun === undefined && m.sensed !== undefined && ((tick as number) + (m.pack as number)) % 10 === 0 && seesDead(level, pair, input.actors, m.sensed)) return goesShy(tick, at, m.sensed)
       if (heard !== null && (tick as number) - (m.since as number) > ticks(P.search.againSeconds) && (m.sensed === undefined || distance(m.sensed, heard.s.at) > 2.5)) return searching(tick, at, spot(heard.s.at), pair, events)
-      const until = best === null || m.until === undefined ? m.until : tickOf(Math.max(m.until as number, tick + ticks(P.search.glimpseSeconds)))
+      // A glimpse holds it to its search, and not for ever.
+      const until = best === null || m.until === undefined ? m.until : tickOf(Math.max(m.until as number, Math.min(tick + ticks(P.search.glimpseSeconds), (m.since as number) + ticks(P.search.mostSeconds))))
       const idle = best === null && pair.every((a) => a.prowl !== undefined && a.prowl.does === 'listens' && (a.prowl.spots?.length ?? 0) === 0 && a.prowl.since > m.since)
       if ((until !== undefined && tick >= until) || idle) {
         const caller = pair[0]!
@@ -892,7 +893,8 @@ function searchOn(level: BreachLevel, a: Actor, mind: PairMind, tick: Tick, begu
   const was = a.prowl
   if (was.does === 'looks' && was.until === undefined) {
     // The glimpse is over: the nearer goes to where that was, the other on to where it was going.
-    const to = a.id === mind.senser ? { at: openNear(level, fitOf(a.kind), at, 3) ?? at, toward: add(at, mind.heading ?? { x: 0, z: 0 }) } : was.way === undefined || was.way.length === 0 ? null : { at: was.way.at(-1)!, toward: was.toward ?? at }
+    const near = a.id === mind.senser ? openNear(level, fitOf(a.kind), at, 3) ?? at : null
+    const to = near !== null && !asNearAsItGets(a, near, wayTo(level, a, near, false)) ? { at: near, toward: add(at, mind.heading ?? { x: 0, z: 0 }) } : was.way === undefined || was.way.length === 0 ? null : { at: was.way.at(-1)!, toward: was.toward ?? at }
     return go(level, a, [...(to === null ? [] : [to]), ...(was.spots ?? [])], tick, S.pace)
   }
   if (was.does === 'goes') {
@@ -915,11 +917,22 @@ function searchOn(level: BreachLevel, a: Actor, mind: PairMind, tick: Tick, begu
   return go(level, a, was.spots ?? [], tick, S.pace)
 }
 
+/**
+ * Whether its feet take it no nearer to a place than where it stands: on the edge of the yard he creeps in. Each glimpse sent it there again, a step along the edge and back, for
+ * twenty seconds and more (far-3, 1199 to 1216: "very tense at first, then it felt stuck").
+ */
+function asNearAsItGets(a: Actor, to: Vec2, way: readonly Spot[]): boolean {
+  const end = way.at(-1)
+  return distance(a.at, to) > 2.5 && (end === undefined || (distance(end, to) > 2.5 && distance(a.at, end) < 2))
+}
+
 /** On to the next of the places left; with none, it stands and listens until its pair is done. */
 function go(level: BreachLevel, a: Actor, spots: readonly { readonly at: Spot; readonly toward: Vec2 }[], tick: Tick, pace: number): Actor {
   const [next, ...left] = spots
   if (next === undefined) return inMode(a, { does: 'listens', since: tickOf((tick as number) + 1), spots: [] })
   const way = distance(a.at, next.at) <= 0.5 ? [next.at] : wayTo(level, a, next.at, false)
+  // From the edge it stands on it looks over, and has done with that place.
+  if (asNearAsItGets(a, next.at, way)) return inMode({ ...a, facing: turned(a.facing, yawOf(a.at, next.at), P.turn.quick) }, { does: 'looks', since: tick, until: after(tick, P.search.looksSeconds), spots: left, toward: next.at })
   const on = down(level, a, way, pace, P.turn.quick, tick)
   return inMode(on.a, { does: 'goes', since: tick, way: on.way.length === 0 ? [next.at] : on.way, spots: left, toward: next.toward })
 }
