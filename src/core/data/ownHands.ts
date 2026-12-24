@@ -128,6 +128,8 @@ export const LOOSE = {
   /** At the airfield's wreck and by the town's gate. */
   atWreck: 6,
   atGate: 3,
+  /** By the hand of a man who has died for you, as many as he had in it (far-3, 2026-12-24: "did not learn whether he carries rounds"). Undo: 0. */
+  byTheFallen: 2,
   /** Metres off the thing they lie by. */
   offMetres: [1.5, 2.4] as readonly [number, number],
 } as const

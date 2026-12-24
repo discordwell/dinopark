@@ -28,6 +28,7 @@ import { aloft } from './aloft.ts'
 import { jeepUses, type JeepUse } from '../journey/jeep.ts'
 import * as exact from '../geom/exactMath.ts'
 import { aidAt, aidPoint, rackAt, rackPoint, refugeDark } from './power.ts'
+import { looseNow } from './looseRounds.ts'
 
 export type Usable =
   | { readonly kind: 'lever'; readonly relay: LevelRelay; readonly at: Vec3 }
@@ -59,7 +60,7 @@ export type RoomUsable =
   | { readonly kind: 'crank'; readonly zone: number; readonly at: Vec3 }
 
 /** What `usableOf` reads of the night. */
-export type UsableFrom = Pick<BreachState, 'player' | 'relaysOn' | 'relayProgress' | 'racksTaken' | 'racksLeft' | 'aidUsed' | 'hurt' | 'holding' | 'hands' | 'rooms' | 'useHeld' | 'cables' | 'coasters' | 'jeeps' | 'part'>
+export type UsableFrom = Pick<BreachState, 'tick' | 'hits' | 'player' | 'relaysOn' | 'relayProgress' | 'racksTaken' | 'racksLeft' | 'aidUsed' | 'hurt' | 'holding' | 'hands' | 'rooms' | 'useHeld' | 'cables' | 'coasters' | 'jeeps' | 'part'>
 
 /**
  * A lever's bar (src/assets/looks/brochure/lever.ts `leverGrip`, the asset the night draws): across the box's front `z`
@@ -265,7 +266,7 @@ export function usableOf(level: BreachLevel, b: UsableFrom): Usable | null {
   }
   const radio = level.way?.airfield.radio
   if (radio !== undefined) add({ kind: 'radio', at: { x: radio.x, y: assetSpec('prop.crate').size[1] * WAY_RADIO.crate + (assetSpec('prop.radio').size[1] * WAY_RADIO.scale) / 2, z: radio.z } }, ARM.metres.radio)
-  for (const r of level.loose ?? []) {
+  for (const r of looseNow(level, b)) {
     if (b.hands.taken.includes(r.id)) continue
     add({ kind: 'rounds', rounds: r, at: { x: r.at.x, y: groundAt(level, r.at) + 0.05, z: r.at.z } }, ARM.metres.rounds)
   }

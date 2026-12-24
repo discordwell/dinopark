@@ -24,6 +24,7 @@ import { groundAt } from '../ground/world.ts'
 import { jeepHands } from './jeepView.ts'
 import { roomReachOf } from './roomView.ts'
 import { spoken } from './speech.ts'
+import { looseNow } from '../breach/looseRounds.ts'
 
 /** What the free hand goes to: the one thing use works (usable.ts), the lid you look out from under, the tunnel door's wheel in the opening. */
 function reachOf(act: BreachAct, caps: readonly Keycap[], hold: number | null, shut: number | null): WorldReach | null {
@@ -172,7 +173,7 @@ export function withoutScreen(act: BreachAct, view: FirstPersonView, events: rea
   if (hands === null) return view
   const { keycaps: _keys, foldedMap: _fold, mends: _mends, jobLights: _lights, ...rest } = view
   const taken = act.breach.hands!.taken
-  const loose = (act.level.loose ?? []).filter((r) => !taken.includes(r.id)).map((r): EntityView => ({
+  const loose = looseNow(act.level, act.breach).filter((r) => !taken.includes(r.id)).map((r): EntityView => ({
     key: `loose:${r.id}`, asset: 'prop.rounds', at: { x: r.at.x, y: groundAt(act.level, r.at), z: r.at.z }, facing: r.facing, clip: null, clipTime: 0, scale: 1, length: null, tint: 'none', variant: r.what === 'box' ? REVOLVER.chambers + 1 : r.rounds,
   }))
   return { ...rest, entities: [...view.entities.filter((e) => !overTheWorld(e)).map(shownAsItIs(act.level)), ...loose], sounds: spoken(act, events, view.sounds), hands }

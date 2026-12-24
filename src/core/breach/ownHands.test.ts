@@ -3,9 +3,9 @@
  * loading one at a time that can be stopped, the sights as the sight, the hand that never lies, and every other night left as it was.
  */
 import { describe, expect, it } from 'vitest'
-import { IDLE_INPUT, type BreachState, type FirstPersonInput } from '../../contract/breach.ts'
+import { IDLE_INPUT, type BreachState, type FirstPersonInput, type Hit } from '../../contract/breach.ts'
 import type { BreachAct, GameEvent } from '../../contract/game.ts'
-import type { Seed, SiteCell } from '../../contract/ids.ts'
+import type { MemberId, Seed, SiteCell, Tick } from '../../contract/ids.ts'
 import { advanceBreach } from '../acts/breach.ts'
 import { AIM, ARM, LOOK_IN, LOOSE, REVOLVER } from '../data/ownHands.ts'
 import { JOB } from '../data/breach.ts'
@@ -27,6 +27,7 @@ import { aimOf, lineOf, withNoScreen } from './ownHands.ts'
 import { doorRelaysOf, rackAt, rackPoint, refugeDark } from './power.ts'
 import { atTheDoorAgain } from './hits.ts'
 import { usableOf } from './usable.ts'
+import { looseNow } from './looseRounds.ts'
 import * as exact from '../geom/exactMath.ts'
 
 type Hold = Partial<FirstPersonInput>
@@ -233,6 +234,19 @@ describe('the hand never lies: it goes to what use does, and use does nothing el
     expect(kinds(run(took.act, {}, 2).events, 'roundsTaken')).toHaveLength(0)
     expect(breachView(took.act, []).hands!.reach).toBeNull()
   })
+})
+
+// far-3, 2026-12-24 (1180 to 1187): he crawled over the man who had died for him and did not learn whether he carries rounds.
+it('a man who has died for him leaves the rounds he had in his hand beside him, once he is down', () => {
+  const lying = out.level.loose![0]!, tick = out.breach.tick
+  const open: Vec2 = { x: lying.at.x, z: lying.at.z }
+  const hit: Hit = { tick, cause: { kind: 'scatter' }, takenBy: 0 as MemberId, died: true, fell: { at: open, yaw: 0 }, downAt: (tick + 30) as Tick }
+  const after = (ticks: number): BreachAct => ({ ...out, level: { ...out.level, loose: [] }, breach: { ...out.breach, tick: (tick + ticks) as Tick, hits: [hit] } })
+  expect(looseNow(after(0).level, after(0).breach)).toEqual([])
+  const [left] = looseNow(after(40).level, after(40).breach)
+  const took = run(stood(after(40), { x: left!.at.x + 0.8, z: left!.at.z }, left!.at), { use: true }, 2)
+  expect(took.act.breach.hands!.loose).toBe(LOOSE.byTheFallen)
+  expect(kinds(run(took.act, { use: true }, 2).events, 'roundsTaken')).toHaveLength(0)
 })
 
 // Playtest new-2, 2026-12-24 (145, 193, 197): "a hand on an empty rack" at each of four presses, one of them at the jeep beside it.

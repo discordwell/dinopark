@@ -3,6 +3,7 @@
  * by the jobs the gate waits for, by a wreck, by the town's gate and in the rooms of an area's heart; each on open ground beside the thing, where you come to it, and in
  * nobody's way. Laid once, from the level alone (`withNoScreen`), the same on every machine.
  */
+import type { BreachState } from '../../contract/breach.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { LooseRounds } from '../../contract/ownHands.ts'
 import { LOOSE } from '../data/ownHands.ts'
@@ -12,6 +13,7 @@ import { signedDistance } from '../geom/shapes.ts'
 import { moveCircle } from '../geom/move.ts'
 import { add, forward, right, scale, sub, type Vec2 } from '../geom/vec2.ts'
 import { cellOfWorld } from '../ids.ts'
+import { groundAt } from '../ground/world.ts'
 import { doorRelaysOf } from './power.ts'
 
 /** Whether rounds can lie at `p`, seen and walked to from `from`: on the site, nothing within a hand's width that stops a walk, nothing between. */
@@ -60,6 +62,23 @@ export function layLooseRounds(level: BreachLevel): readonly LooseRounds[] {
   // In the rooms of an area's heart, where its plan puts them (src/core/data/houses/hearts): a reason to go in.
   for (const { at, rounds } of level.houses?.cartridges ?? []) out.push({ id: out.length, at, facing: (out.length * 2.399) % (2 * Math.PI), what: rounds >= LOOSE.box ? 'box' : 'rounds', rounds })
   return out
+}
+
+/** The ids of what the fallen leave, over any the night itself lays. */
+const LEFT_BY = 900
+
+/** What lies loose now: the night's own, and beside each man who has fallen for you here what was in his hand. */
+export function looseNow(level: BreachLevel, b: Pick<BreachState, 'hits' | 'tick'>): readonly LooseRounds[] {
+  const laid = level.loose ?? []
+  if (level.loose === undefined) return laid
+  const left = b.hits.flatMap((h): LooseRounds[] => {
+    if (h.takenBy === 'player' || !h.died || h.fell === undefined || (h.tick as number) < 0 || (h.downAt ?? h.tick) > b.tick) return []
+    const { at, yaw } = h.fell
+    if (h.feet !== undefined && Math.abs(h.feet - groundAt(level, at)) > 0.6) return []
+    const beside = [0.75, -0.75, 1.1, -1.1].map((m) => add(at, scale(right(yaw), m))).find((p) => lies(level, p, at)) ?? at
+    return [{ id: LEFT_BY + h.takenBy, at: beside, facing: yaw, what: 'rounds', rounds: LOOSE.byTheFallen }]
+  }).filter((r) => r.rounds > 0)
+  return left.length === 0 ? laid : [...laid, ...left]
 }
 
 const dist2 = (a: Vec2, b: Vec2): number => (a.x - b.x) * (a.x - b.x) + (a.z - b.z) * (a.z - b.z)
