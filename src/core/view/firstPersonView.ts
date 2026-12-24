@@ -2059,7 +2059,8 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
       const line = shotLine(eye, b.player.pitch, e, AMMO.rangeCells * level.cellWorldMetres, struck && assetSpec(actorAsset(struck)).size[1])
       const tracer = tracerFrom(at, line.end)
       if (tracer) entities.push(entity(`${key}:tracer`, 'fx.tracer', tracer.at, { facing: tracer.facing, tilt: tracer.tilt, clip: 'fire', scale: tracer.metres / assetSpec('fx.tracer').size[2] }))
-      if (line.struck) entities.push(entity(`${key}:spark`, 'fx.spark', line.end, { clip: 'on', scale: SHOT_READ.sparkScale }))
+      // On the one night what it goes into shows it, where it goes (FirstPersonView.flights).
+      if (line.struck && e.ends === undefined) entities.push(entity(`${key}:spark`, 'fx.spark', line.end, { clip: 'on', scale: SHOT_READ.sparkScale }))
       if (e.hit !== null) entities.push(entity(`${key}:blood`, 'fx.blood', struck ? line.end : on(e.to, LOOK.shotHeight), { clip: 'attack' }))
     } else if (e.kind === 'hit' && !(save !== undefined && save.member === `member:${e.hit.takenBy}`)) {
       // Look round twenty (05 rule 3): a man's scene shows his hit itself, from the side; nothing lands before your eye.
@@ -2402,9 +2403,10 @@ function asBorn(act: BreachAct, view: FirstPersonView): FirstPersonView {
 }
 
 /** Edited by the actors lane, round thirteen: the animals this frame's rounds hit (FirstPersonView.struck). */
-function struckOf(happened: readonly BreachEvent[]): Pick<FirstPersonView, 'struck'> {
+function struckOf(happened: readonly BreachEvent[]): Pick<FirstPersonView, 'struck' | 'flights'> {
   const struck = happened.flatMap((e) => (e.kind !== 'shot' ? [] : e.bigOne ? ['headline'] : e.hit === null ? [] : [`actor:${e.hit}`]))
-  return struck.length === 0 ? {} : { struck }
+  const flights = happened.flatMap((e) => (e.kind === 'shot' && e.ends !== undefined ? [e.ends] : []))
+  return { ...(struck.length === 0 ? {} : { struck }), ...(flights.length === 0 ? {} : { flights }) }
 }
 
 function refusedOf(act: BreachAct, happened: readonly BreachEvent[]): Pick<FirstPersonView, 'refused'> {

@@ -5,7 +5,7 @@
  * between its underside and its top. Nothing else hides, whatever it is. R233 (2026-12-22): of a person three lines are drawn,
  * so a lamp post hides none of you and a kiosk's corner hides half.
  */
-import type { Actor, PlayerState } from '../../contract/breach.ts'
+import type { Actor, PlayerState, RoundIn } from '../../contract/breach.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import { PLAYER } from '../data/breach.ts'
@@ -17,7 +17,7 @@ import { lineOfSight } from '../geom/ray.ts'
 import { raySpan, type Collider } from '../geom/shapes.ts'
 import type { Bounds, Spot, Vec2 } from '../geom/vec2.ts'
 import * as exact from '../geom/exactMath.ts'
-import { onCrossing, sampleAt, type Ground } from '../land/ground.ts'
+import { onCrossing, sampleAt, surfaceKind, type Ground } from '../land/ground.ts'
 import { levelColliders } from '../../level/geometry.ts'
 import { feetOf, groundAt, worldOf, type World } from './world.ts'
 import { overTheSide } from '../breach/cabin.ts'
@@ -128,12 +128,16 @@ export function openBetween(level: BreachLevel, from: Vec2, to: Vec2, over = 1, 
 /** A round goes through what one walks through (leaves, a bed of flowers) and stops at anything solid that blocks sight. */
 const stopsARound = (c: Collider): boolean => c.blocksSight && c.blocksMove
 
-/** How far along the ground a straight line from `eye` along `dir` (a unit step), rising `slope` a metre, goes before what `stops` it or (`ground`) the ground does; `range` at most. */
-export function lineReach(level: BreachLevel, eye: Spot, dir: Vec2, slope: number, range: number, stops: (c: Collider) => boolean = stopsARound, ground = true): number {
+/** Where a straight line over the ground is stopped, metres along the ground, and by what: the ground (or a bridge's planks), a solid, or nothing within its range. */
+export interface Stopped { readonly metres: number; readonly by: Collider | 'ground' | null }
+
+/** What stops a straight line from `eye` along `dir` (a unit step), rising `slope` a metre: the ground (`ground`), or what `stops` it. */
+export function lineStop(level: BreachLevel, eye: Spot, dir: Vec2, slope: number, range: number, stops: (c: Collider) => boolean = stopsARound, ground = true): Stopped {
   const w = worldOf(level)
   const d = { x: dir.x * range, z: dir.z * range }
   const end: Spot = { x: eye.x + d.x, z: eye.z + d.z, y: eye.y + slope * range }
-  let best = ground ? range * overGround(w.land, eye, end, range) : range
+  const down = ground ? overGround(w.land, eye, end, range) : 1
+  let best: Stopped = { metres: ground ? range * down : range, by: down < 1 ? 'ground' : null }
   for (const c of collidersIn(w.set, areaOf(eye, end), stops)) {
     const span = raySpan(c.shape, eye, d)
     if (span === null) continue
@@ -149,7 +153,33 @@ export function lineReach(level: BreachLevel, eye: Spot, dir: Vec2, slope: numbe
         if (t0 > t1) continue
       }
     }
-    if (t0 < best) best = t0
+    if (t0 < best.metres) best = { metres: t0, by: c }
   }
   return best
+}
+
+/** How far along the ground such a line goes before anything stops it; `range` at most. */
+export const lineReach = (level: BreachLevel, eye: Spot, dir: Vec2, slope: number, range: number, stops: (c: Collider) => boolean = stopsARound, ground = true): number =>
+  lineStop(level, eye, dir, slope, range, stops, ground).metres
+
+/** What a round meets that does not stop it: a stand of ferns or reeds. */
+const leaves = (c: Collider): boolean => c.blocksSight && !c.blocksMove
+
+/** What a thing gives as a round goes into it, by what it is called (src/core/land/lay.ts, src/level). */
+const MADE: readonly (readonly [RegExp, RoundIn])[] = [
+  [/rock|stack|wall|pen|edge|lip/, 'stone'], [/tree|log|crate|deck|seat|trunk|bench|prop/, 'wood'], [/jeep|skip|wreck|truck|car|bin|post|door|gate|lamp|cabin/, 'metal'],
+]
+/** What a round went into where it ended, `at`: a house and whatever is not known is stone. */
+export function roundIn(level: BreachLevel, stop: Stopped, at: Spot): RoundIn | null {
+  if (stop.by === null) return null
+  if (stop.by !== 'ground') return MADE.find(([name]) => name.test((stop.by as Collider).id))?.[1] ?? 'stone'
+  const { land } = worldOf(level)
+  return land !== null && surfaceKind(land, at, at.y) === 'water' ? 'water' : 'earth'
+}
+
+/** The first ferns or reeds on a round's way, nearer than `metres`; null for none. */
+export function leavesOnTheWay(level: BreachLevel, eye: Spot, dir: Vec2, slope: number, metres: number): Spot | null {
+  if (metres < 0.5) return null
+  const stop = lineStop(level, eye, dir, slope, metres, leaves, false)
+  return stop.by === null || stop.metres < 0.6 ? null : { x: eye.x + dir.x * stop.metres, z: eye.z + dir.z * stop.metres, y: eye.y + slope * stop.metres }
 }

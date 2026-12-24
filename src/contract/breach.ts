@@ -793,11 +793,17 @@ export interface CompanionSignal {
 }
 
 /** Things that happened during one tick, for sound, effects and the HUD. Not stored in state. */
+/** What a round goes into where it ends. */
+export type RoundIn = 'earth' | 'water' | 'stone' | 'wood' | 'metal'
+/** 2026-12-24 (playtest far-2: three rounds and "no sign why"): a round's way in the world, `from` the eye to `at`; `in` null where it met a body or flew out of its range. */
+export interface RoundEnds { readonly from: Vec3; readonly at: Vec3; readonly in: RoundIn | null; readonly leaves?: Vec3 }
+
 export type BreachEvent =
   /** `bigOne`: the round hit the big one (05 rule 8); `hit` is then null. */
   /** `gun`, `rounds` (lane/way): under the map's night, the gun that fired and the rounds left in it after; absent on today's night (the rifle). */
   /** `heavy` (lane/no-screen, R238): the .44 revolver's. */
-  | { readonly kind: 'shot'; readonly from: Vec2; readonly to: Vec2; readonly hit: ActorId | null; readonly bigOne?: true; readonly gun?: Gun; readonly rounds?: number; readonly heavy?: true }
+  /** `ends`: on the one night, where it ended and in what, and the first leaves it went through: seen and heard there (RoundEnds). */
+  | { readonly kind: 'shot'; readonly from: Vec2; readonly to: Vec2; readonly hit: ActorId | null; readonly bigOne?: true; readonly gun?: Gun; readonly rounds?: number; readonly heavy?: true; readonly ends?: RoundEnds }
   | { readonly kind: 'dryFire'; readonly heavy?: true }
   /**
    * lane/no-screen (R238): what your hands did this tick, for the ear: the hammer drawn back; the cylinder (or the rifle's

@@ -10,7 +10,7 @@
  *   coat the player painted where a light or a few metres show it (R257, hide.ts).
  * - The large one (bull.ts) on its day's legs, in the same wet hide (wetSkin.ts).
  * - Its name on its pen (namePlates.ts), and the way to it on the park's signposts (signposts.ts).
- * - What a round does (pose.ts, hide.ts, blood.ts); what eyes give back of your light (eyes.ts).
+ * - What a round does (pose.ts, hide.ts, blood.ts), and where one goes that meets no body (strikes.ts); what eyes give back of your light (eyes.ts).
  */
 import * as T from 'three'
 import { animalGaze, coatInk, setCoat, type Coat } from '../../assets/looks/brochure/index.ts'
@@ -36,6 +36,7 @@ import { layBy } from './lies.ts'
 import { heldFor, pose, seedOf, type Held, type Puppet } from './pose.ts'
 import { jaws } from './skull.ts'
 import { smokes } from './smoke.ts'
+import { createStrikes } from './strikes.ts'
 import { signposts } from './signposts.ts'
 import { FRILL, PICKER, RAPTOR, RUNNER } from './species.ts'
 import { storm } from './storm.ts'
@@ -91,10 +92,11 @@ export const makeHorror: MakeHorror = (stage) => {
   const eyes = createEyes(viewport)
   const stainHide = hide(0x000000)
   const blood = createBlood(stainHide.material)
+  const strikes = createStrikes(stainHide.material)
   const plates = stage.pens ? namePlates(still, stage.pens, stage.scenery.namesBelow) : null
   const signs = stage.scenery.signposts ? signposts(stage.scenery.signposts) : null
   const smoke = stage.scenery.smoke?.length ? smokes(stage.scenery.smoke) : null
-  world.add(eyes.object, blood.object, ...(smoke ? [smoke.object] : []), ...(plates ? [plates.object] : []), ...(signs ? [signs.object] : []))
+  world.add(eyes.object, blood.object, strikes.object, ...(smoke ? [smoke.object] : []), ...(plates ? [plates.object] : []), ...(signs ? [signs.object] : []))
 
   const cut = new Map<string, Body>()
   const cutBeasts = new Map<string, Body<Beast>>()
@@ -107,6 +109,8 @@ export const makeHorror: MakeHorror = (stage) => {
   /** When a round last met each animal, on the screen's clock. */
   const hitAt = new Map<string, number>()
   const met = new Set<string>()
+  /** The rounds already shown: a frame drawn twice shows each once. */
+  const flown = new WeakSet<object>()
   const dripped = new Map<string, T.Vector3>()
   let pairs: EyePair[] = []
   let view: FirstPersonView | null = null
@@ -240,7 +244,7 @@ export const makeHorror: MakeHorror = (stage) => {
   }
 
   const look: HorrorLook = {
-    // Today's red spray and the shot's red streak are not drawn: a round is a flash, a noise and what it does to a body.
+    // Today's red spray and the shot's red streak are not drawn: a round is a flash, a noise and what it does to a body, or to what it goes into (strikes.ts).
     entities: (list) => list.filter((e) => e.asset !== 'fx.blood' && e.asset !== 'fx.tracer'),
     begin(v, seconds) {
       view = v
@@ -248,6 +252,10 @@ export const makeHorror: MakeHorror = (stage) => {
       looking = new Set(v.glints.map((g) => g.key))
       struck = new Set(v.struck ?? [])
       for (const key of met) if (!struck.has(key)) met.delete(key)
+      for (const [i, ends] of (v.flights ?? []).entries()) if (!flown.has(ends)) {
+        flown.add(ends)
+        strikes.flown(ends, seedOf(`${ends.at.x}|${ends.at.z}|${i}`), seconds, v.rain)
+      }
       pairs = []
       weather.clear()
       for (const d of all) {
@@ -301,6 +309,7 @@ export const makeHorror: MakeHorror = (stage) => {
       smoke?.frame(camera.position, now, view?.room?.below === true)
       eyes.set(pairs)
       blood.frame(now)
+      strikes.frame(now)
     },
     ...(weather.grade ? { grade: weather.grade } : {}),
     dispose() {
@@ -311,6 +320,7 @@ export const makeHorror: MakeHorror = (stage) => {
       smoke?.dispose()
       eyes.dispose()
       blood.dispose()
+      strikes.dispose()
       stainHide.material.dispose()
       press.stock.dispose()
       cloth.dispose()

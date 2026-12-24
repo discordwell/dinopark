@@ -6,7 +6,7 @@
 import { leadOf, leadPlaceOf, warmLead } from '../breach/lead.ts'
 import type { ActorId, SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel, LevelRelay } from '../../contract/level.ts'
-import type { Actor, ActorAttention, BreachEvent, BreachSnapshot, BreachState, FirstPersonInput, Noise, NoiseKind, PlayerState } from '../../contract/breach.ts'
+import type { Actor, ActorAttention, BreachEvent, BreachSnapshot, BreachState, FirstPersonInput, Noise, NoiseKind, PlayerState, RoundEnds } from '../../contract/breach.ts'
 import { IDLE_INPUT } from '../../contract/breach.ts'
 import type { Advance, BreachAct, EndingAct, GameEvent } from '../../contract/game.ts'
 import { levelColliders } from '../../level/geometry.ts'
@@ -47,7 +47,7 @@ import { takeFlares, throwFlare } from '../breach/flare.ts'
 import { postsOf } from '../breach/posts.ts'
 import { roundMeets, type Seen } from '../breach/nightBody.ts'
 import { groundAhead, shotMeets, sightOnMiddle } from '../breach/shot.ts'
-import { clear, eyeHeightOf, lineReach, topOfYou, yourEye, youSee } from '../ground/sight.ts'
+import { clear, eyeHeightOf, leavesOnTheWay, lineStop, roundIn, topOfYou, yourEye, youSee } from '../ground/sight.ts'
 import { feetOf, groundAt } from '../ground/world.ts'
 import { HEIGHTS } from '../data/ground.ts'
 import { ARM } from '../data/ownHands.ts'
@@ -168,7 +168,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
         shotHit = shot.hit
         shotBigOne = shot.bigOne
         const heavy = b.mapNight?.gun === 'pistol' ? { heavy: true as const } : {}
-        events.push({ kind: 'shot', from: player.at, to: shot.to, hit: shot.hit, ...(shot.bigOne ? { bigOne: true as const } : {}), ...(b.mapNight === undefined ? {} : { gun: b.mapNight.gun, rounds: b.rounds - 1 }), ...heavy })
+        events.push({ kind: 'shot', from: player.at, to: shot.to, hit: shot.hit, ...(shot.bigOne ? { bigOne: true as const } : {}), ...(b.mapNight === undefined ? {} : { gun: b.mapNight.gun, rounds: b.rounds - 1 }), ...heavy, ...(shot.ends === undefined ? {} : { ends: shot.ends }) })
       },
     }, events)
     player = b.player
@@ -190,7 +190,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
       shotFrom = player.at
       shotHit = shot.hit
       shotBigOne = shot.bigOne
-      events.push({ kind: 'shot', from: player.at, to: shot.to, hit: shot.hit, ...(shot.bigOne ? { bigOne: true as const } : {}), ...(b.mapNight === undefined ? {} : { gun: b.mapNight.gun, rounds }) })
+      events.push({ kind: 'shot', from: player.at, to: shot.to, hit: shot.hit, ...(shot.bigOne ? { bigOne: true as const } : {}), ...(b.mapNight === undefined ? {} : { gun: b.mapNight.gun, rounds }), ...(shot.ends === undefined ? {} : { ends: shot.ends }) })
     } else events.push({ kind: 'dryFire' })
   }
 
@@ -561,7 +561,7 @@ function fireRay(
   b: BreachState,
   player: PlayerState,
   aimed = true,
-): { to: Vec2; hit: ActorId | null; bigOne: boolean } {
+): { to: Vec2; hit: ActorId | null; bigOne: boolean; ends?: RoundEnds } {
   const { actors, attention, headline: big } = b
   const trail = b.shotTrail ?? []
   const dir = forward(player.yaw)
@@ -569,9 +569,9 @@ function fireRay(
   const colliders = levelColliders(level)
   // R135 (1): the round flies along the sight, up and down too, to a wall, the ground or its range.
   // On a night with heights it flies over the ground as it lies, to what stands at the height it passes (src/core/ground/sight.ts).
-  const wall = level.heights !== undefined
-    ? lineReach(level, yourEye(level, player), dir, exact.tan(player.pitch), range)
-    : Math.min(raycast(colliders, player.at, dir, range, (c) => c.blocksSight)?.distance ?? range, groundAhead(player.pitch, eyeHeightOf(player)))
+  const slope = exact.tan(player.pitch)
+  const stop = level.heights === undefined ? null : lineStop(level, yourEye(level, player), dir, slope, range)
+  const wall = stop !== null ? stop.metres : Math.min(raycast(colliders, player.at, dir, range, (c) => c.blocksSight)?.distance ?? range, groundAhead(player.pitch, eyeHeightOf(player)))
   const lift = (a: Pick<Actor, 'at' | 'feet'>): number => (level.heights === undefined ? 0 : feetOf(level, a) - feetOf(level, player))
   // On the one night it meets the body the picture shows, as that stands (nightBody.ts); metres along the ground, as the wall's.
   const [eye, flat] = [yourEye(level, player), exact.cos(player.pitch)]
@@ -606,9 +606,16 @@ function fireRay(
   // 05 rule 8: the big one is shot as an animal is, its body as wide as its kind's.
   // R135 (1): its body up and down as well as across, as its kind is drawn.
   const bigT = level.bigOne === undefined ? null : level.heights === undefined ? shotMeets(player, bigOneBody(level.bigOne, big), big.at, best?.t ?? wall) : met(drawnBigOne(level, b), best?.t ?? wall)
-  if (sure !== undefined && (bigT === null || distance(player.at, sure.at) < bigT)) return { to: sure.at, hit: sure.id, bigOne: false }
-  if (bigT !== null) return { to: add(player.at, scale(dir, bigT)), hit: null, bigOne: true }
-  return { to: add(player.at, scale(dir, best?.t ?? wall)), hit: best?.id ?? null, bigOne: false }
+  /** Where it ended `metres` along the ground, and in what, for the eye and the ear; the leaves it went through on the way. */
+  const ends = (metres: number, met: boolean): { ends?: RoundEnds } => {
+    if (stop === null) return {}
+    const at: Spot = { x: eye.x + dir.x * metres, z: eye.z + dir.z * metres, y: eye.y + slope * metres }
+    const through = leavesOnTheWay(level, eye, dir, slope, metres)
+    return { ends: { from: eye, at, in: met ? null : roundIn(level, stop, at), ...(through === null ? {} : { leaves: through }) } }
+  }
+  if (sure !== undefined && (bigT === null || distance(player.at, sure.at) < bigT)) return { to: sure.at, hit: sure.id, bigOne: false, ...ends(distance(player.at, sure.at), true) }
+  if (bigT !== null) return { to: add(player.at, scale(dir, bigT)), hit: null, bigOne: true, ...ends(bigT, true) }
+  return { to: add(player.at, scale(dir, best?.t ?? wall)), hit: best?.id ?? null, bigOne: false, ...ends(best?.t ?? wall, best !== null) }
 }
 
 /** The yaw that faces from `from` to `to` (as `PlayerState.yaw`: 0 faces -z). */
