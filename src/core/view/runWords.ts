@@ -343,7 +343,7 @@ export const THREAT_SAYS: Readonly<Record<Restless | 'none' | 'rest' | 'both', (
   /** After an animal behind wire: what an electric fence round it would change (zoo-3 wired Clover and met Juniper; zoo-2: "what did the electric fence do for me?"). */
   fenced: ' An electric one stops one try in two.',
   hungry: (p) => `Next to try the fence: ${both(p)}. Hungry ones do: a keeper yard in reach would settle ${p.length > 1 ? 'them' : 'it'}.`,
-  stirred: (p) => `Next to try the fence: ${both(p)}. The trains have ${p.length > 1 ? 'them' : 'it'} all stirred up.`,
+  stirred: (p) => `Next to try the fence: ${both(p)}. The rides have ${p.length > 1 ? 'them' : 'it'} all stirred up.`,
   hunter: (p) => `Next to try the fence: ${both(p)}. ${p.length > 1 ? 'They hunt' : 'It hunts'}, and plain wire is all that holds ${p.length > 1 ? 'them' : 'it'}.`,
   wire: (p) => `Next to try the fence: ${both(p)}. Plain wire is all that holds ${p.length > 1 ? 'them' : 'it'}.`,
   strong: (p) => `Next to try the fence: ${both(p)}. It is electric, and stops one try in two.`,
