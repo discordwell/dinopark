@@ -37,6 +37,7 @@ import * as exact from '../geom/exactMath.ts'
 import { usableOf } from '../breach/usable.ts'
 import { errandOf, HANDS_BOT, leverStand, pressAt, straightTo, withHands } from './ownHandsBot.ts'
 import { ARM } from '../data/ownHands.ts'
+import { walksOn } from './walksOn.ts'
 
 // ---------------------------------------------------------------- the way, and what a person walks round
 
@@ -580,7 +581,8 @@ function unstuck({ level, breach: b }: BreachAct, was: BotMind['still'], step: {
 
 /** One tick of the scripted player, as `thinks` has it, kept from turning on one spot (`unstuck`). */
 export function nextBreachStep(act: BreachAct, skill: number, atStrongpoint: 'contain' | 'escape' = 'escape', profile: BreachProfile = 'skilled', mind: BotMind = NO_MEMORY): { readonly input: FirstPersonInput; readonly mind: BotMind } {
-  return unstuck(act, mind.still, thinks(act, skill, atStrongpoint, profile, mind))
+  const on = walksOn(act)
+  return on !== null ? { input: on, mind } : unstuck(act, mind.still, thinks(act, skill, atStrongpoint, profile, mind))
 }
 
 function thinks(

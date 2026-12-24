@@ -230,7 +230,7 @@ await driveBuild(3000, async (page, url) => {
     await goOn(/the night of day/)
     await page.waitForFunction(() => (window as Win).__dino?.ready === true)
     await page.mouse.click(480, 200)
-    for (let i = 0; i < 40 && (await page.evaluate(() => (window as Win).__dino!.state().game.act)) === 'breach'; i++) await page.evaluate(() => { for (let k = 0; k < 30; k++) (window as Win).__dino!.step(1 / 30) })
+    for (let i = 0; i < 40 && (await page.evaluate(() => (window as Win).__dino!.state().game.act)) === 'breach'; i++) await page.evaluate(() => { const d = (window as Win).__dino!; d.act({ hold: { moveZ: 1 } } as never); for (let k = 0; k < 30; k++) d.step(1 / 30) })
     check((await page.evaluate(() => (window as Win).__dino!.state().game.act)) === 'ending', 'the ending card')
     await page.evaluate(() => (window as Win).__dino!.step(1))
     const after = (await kept()) as Extract<Stands, { at: 'island' }>
@@ -270,7 +270,7 @@ await driveBuild(3000, async (page, url) => {
     check(last.breach.leaving !== undefined, 'out through the town\'s gate')
     await opened(last)
     await page.mouse.click(480, 200)
-    for (let i = 0; i < 40 && (await page.evaluate(() => (window as Win).__dino!.state().game.act)) === 'breach'; i++) await page.evaluate(() => { for (let k = 0; k < 30; k++) (window as Win).__dino!.step(1 / 30) })
+    for (let i = 0; i < 40 && (await page.evaluate(() => (window as Win).__dino!.state().game.act)) === 'breach'; i++) await page.evaluate(() => { const d = (window as Win).__dino!; d.act({ hold: { moveZ: 1 } } as never); for (let k = 0; k < 30; k++) d.step(1 / 30) })
     await page.evaluate(() => (window as Win).__dino!.step(1))
     check(((await kept()) as Stands).at === 'island', 'the morning is kept as the card comes up')
     await goOn(/The island, day/)

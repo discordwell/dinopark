@@ -34,7 +34,7 @@ import { stepStirs } from '../breach/stirs.ts'
 import { roomsHold, roomsInput, stepRooms, stepsUp, windAllClear } from '../breach/rooms.ts'
 import { stepPens } from '../breach/animals/holders.ts'
 import { armUnderMap, drawOther, heldMapInput, knocksMap, mapNightOn, mapUpNow, outAtTheGate, stepMapNight } from '../breach/mapNight.ts'
-import { passGate, stepLeave } from '../breach/gateLeave.ts'
+import { passGate, stepLeave, throughTheGap } from '../breach/gateLeave.ts'
 import { stepThrough, through, wentThrough } from '../journey/gates.ts'
 import { byJeeps, crossing, inJeepLight, jeepHolds, jeepStep, motorOf, starterHeard, stepJeeps, struckBy } from '../journey/jeep.ts'
 import { atTheJeep } from '../journey/jeepCalls.ts'
@@ -89,7 +89,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   }
 
   // ---- R339: through a leg's gate, its leaves shutting behind you: the next leg begins as soon as it is laid (core/journey/legs.ts)
-  if (act.journey?.through !== undefined) return { ok: true, state: { ...act, breach: stepThrough({ ...act, breach: b }, input, events) }, events }
+  if (act.journey?.through !== undefined) return { ok: true, state: stepThrough({ ...act, breach: b }, input, events), events }
 
   // ---- R80: the waking after a death: your input is ignored while the screen shows the death and its red beat
   const waking = b.wokeAt !== undefined && b.tick - b.wokeAt <= Math.round((WAKE.holdSeconds + WAKE.redSeconds) * TICK_HZ)
@@ -108,7 +108,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   // R340: and a jeep on the road, with him in it.
   if (b.jeeps !== undefined) b = stepJeeps(level, b, input, input.use ? ((u) => (u?.kind === 'jeep' ? u.use : null))(usableOf(level, b)) : null, events)
   const before = b.player
-  const moved = jeepStep(level, b, input, TICK_SECONDS) ?? upStep(level, b, input, TICK_SECONDS) ?? movePlayer(level, before, input, TICK_SECONDS, b.rooms?.move !== undefined)
+  const moved = jeepStep(level, b, input, TICK_SECONDS) ?? upStep(level, b, input, TICK_SECONDS) ?? throughTheGap(level, b, input) ?? movePlayer(level, before, input, TICK_SECONDS, b.rooms?.move !== undefined)
   // Round eleven (BODY): you stop at a living animal's body.
   const free = moved.player.underground === null && moved.player.up === undefined && moved.player.jeep === undefined
   const stopped = free ? byJeeps(b, stopAtBodies(level, before.at, moved.player.at, b.actors, level.heights === undefined ? undefined : moved.player.feet)) : moved.player.at
@@ -387,7 +387,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   const on = act.journey === undefined ? null : wentThrough(level, b)
   if (on !== null) return { ok: true, state: through(act, b, on, events), events }
   // lane/way (R178 (4)): under the map's night the night ends at the town's gate, open; R222: as it shuts behind you.
-  if (mapNightOn(level) && outAtTheGate(level, b)) {
+  if (mapNightOn(level) && level.onward !== true && outAtTheGate(level, b)) {
     const leaving = passGate(level, b, events)
     return leaving === null ? end(act, b, 'escape', events) : { ok: true, state: { ...act, breach: leaving }, events }
   }

@@ -6,6 +6,7 @@
 //   node tools/play/journeyPage.ts http://127.0.0.1:4173/ OUT [--query='seed=1&days=22'] [--policy=sneak|driver] [--minutes=90] [--every=20]
 //   --profile   what the page does in each leg's first frame, by function (build with --minify=false for names)
 //   --every=N   a picture every N seconds of the night; one more at each gate, at the wheel and on the card
+//   --gates     and one every eight ticks from where he is through a gate to the dark
 //
 // A line a leg, its minutes, hurts, how long the page stood still as it came on, and every error the page gave. Exit 1 when it does not come out.
 import { mkdirSync } from 'node:fs'
@@ -53,9 +54,9 @@ const played = (page: Page, ticks: number, drives: boolean): Promise<Said> => pa
       return say(false)
     }
     const { through } = j ?? {}
-    // Between two legs he walks on in the dark, a tick at a time, and the page is given real time to be told of the next.
+    // Between two legs he walks on, a tick at a time, and the page is given real time to be told of the next.
     if (through !== undefined && ran > 0) return say(true)
-    const before = game.breach, step = through === undefined ? w.Bot.nextDriverStep(game, 0.7, w.__mind, drives) : { input: { moveZ: 1, moveX: 0, yawDelta: 0, pitchDelta: 0, sprint: false, crouch: false, use: false, map: false }, mind: w.__mind }
+    const before = game.breach, step = w.Bot.nextDriverStep(game, 0.7, w.__mind, drives)
     w.__mind = step.mind
     // What is held stays held until it is let go: all of it is said each tick.
     dino.act({ hold: { map: false, aim: false, open: false, sprint: false, crouch: false, use: false, moveX: 0, moveZ: 0, ...step.input } } as never)
@@ -112,7 +113,8 @@ for (;;) {
     continue
   }
   if (s.waits && cdp && !profiling) { await cdp.send('Profiler.start'); profiling = true }
-  if (s.waits) { const t = Date.now(); await page.waitForTimeout(30); if (++dark > 90) waited += Date.now() - t; if (waited > 120_000) { console.log('the next leg never came'); break } continue }
+  if (s.waits && flags.has('gates') && dark % 8 === 0) { await page.evaluate(() => window.__dino!.step(0)); await shoot(`gate-${dark}`) }
+  if (s.waits) { const t = Date.now(); await page.waitForTimeout(30); if (++dark > 180) waited += Date.now() - t; if (waited > 120_000) { console.log('the next leg never came'); break } continue }
   if (s.jeep !== jeep) { if (jeep !== '') { console.log(`   ${(legTicks / 30).toFixed(0)} s the jeep ${s.jeep}`); await shoot(`jeep-${s.jeep}`) } jeep = s.jeep }
   if (s.slowest > 700) console.log(`   ${(legTicks / 30).toFixed(0)} s a tick of ${s.slowest.toFixed(0)} ms at ${(s.slowAt / 30).toFixed(0)} s`)
   await page.evaluate(() => window.__dino!.step(0))

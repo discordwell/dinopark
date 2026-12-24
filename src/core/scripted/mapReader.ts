@@ -109,7 +109,7 @@ export function wayGoal(level: BreachLevel, b: BreachState, mind: WayMind | unde
   if (end !== undefined && end.to !== 'town') return { at: { x: end.at.x - forward(end.yaw).x * 3, z: end.at.z - forward(end.yaw).z * 3 }, cell: cellOfWorld(end.at, level.cellWorldMetres)!, why: 'gate' }
   if (night.gateOpens !== undefined) {
     // R335: out is over its line, not before it.
-    const over = b.hands !== undefined && distance(from, way.town.at) < 5 ? fromGateFrame(way, 0, TOWN_GATE.comes.line - 0.15) : way.town.at
+    const over = b.hands !== undefined && distance(from, way.town.at) < 5 ? fromGateFrame(way, 0, -TOWN_GATE.comes.past - 0.4) : way.town.at
     return { at: over, cell: way.town.cell, why: 'gate' }
   }
   if (night.gateUnlocked !== undefined) return { at: way.town.at, cell: way.town.cell, why: 'gate' }

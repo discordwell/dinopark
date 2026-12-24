@@ -24,7 +24,7 @@ export interface World {
   readonly over: Bounds | null
 }
 
-const memo = new WeakMap<object, { readonly land: BreachLevel['land']; readonly houses: BreachLevel['houses']; readonly world: World }>()
+const memo =new WeakMap<object, { readonly land: BreachLevel['land']; readonly houses: BreachLevel['houses']; readonly world: World }>()
 
 export function worldOf(level: BreachLevel): World {
   const key = level.geometry.colliders

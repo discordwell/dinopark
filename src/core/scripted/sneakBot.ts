@@ -20,6 +20,7 @@ import { openAhead } from './feet.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
 import * as exact from '../geom/exactMath.ts'
 import { FRESH_MIND, nextBreachStep, type BotMind } from './breachBot.ts'
+import { walksOn } from './walksOn.ts'
 
 /** What it goes by; each a judgment of a person who is careful and not perfect. */
 export const SNEAK = {
@@ -154,6 +155,8 @@ function ownCover(act: BreachAct, near: readonly Actor[]): Vec2 | null {
 
 /** `way`: what it would do with nothing near, where that is not the first-timer's next step (riderBot.ts). */
 export function nextSneakStep(act: BreachAct, skill: number, mind: SneakMind, way?: FirstPersonInput): { readonly input: FirstPersonInput; readonly mind: SneakMind } {
+  const on = walksOn(act)
+  if (on !== null) return { input: on, mind }
   const { breach: b, level } = act
   const thought = nextBreachStep(act, skill, 'escape', 'firstTimer', mind.bot)
   const base = way === undefined || (b.prowl !== undefined && hunted(b)) ? thought : { ...thought, input: way }

@@ -108,7 +108,7 @@ describe("out through the town's gate (R222)", () => {
     const from = oneNight('compact'), { level, breach: b } = from, way = level.way!
     const { feet: _f, ...you } = b.player, at = fromGateFrame(way, across, 2.2)
     let act: BreachAct = { ...from, breach: { ...b, opening: null, armed: true, actors: b.actors.map((a) => ({ ...a, mode: 'dead' as const })), player: { ...you, at, yaw: way.town.gate.yaw + Math.PI, pitch: 0, inside: null, underground: null }, mapNight: { ...b.mapNight!, gateFound: b.tick, gateOpens: b.tick } } }
-    let passed: number | null = null, open = 0
+    let passed: number | null = null, between: number | null = null, open = 0
     for (let i = 0; i < 9 * TICK_HZ; i++) {
       const was = act.breach.player.at
       const next = advanceBreach(act, { ...FORWARD, sprint })
@@ -118,11 +118,14 @@ describe("out through the town's gate (R222)", () => {
       // The leaves go on as they were when he is through: no jump in the picture.
       expect(Math.abs(now - open), `tick ${i}`).toBeLessThan(0.08)
       open = now
+      if (between === null && gateFrame(way, act.breach.player.at).out < 0) between = i
       if (passed === null && act.breach.leaving !== undefined) passed = i
-      if (passed !== null && i > passed && i < passed + 3 * TICK_HZ) expect(distance(was, act.breach.player.at), `${i - passed} ticks after, at ${JSON.stringify(gateFrame(way, act.breach.player.at))}`).toBeGreaterThan(0.01)
+      if (between !== null && i > between && i < between + 4 * TICK_HZ) expect(distance(was, act.breach.player.at), `${i - between} ticks after, at ${JSON.stringify(gateFrame(way, act.breach.player.at))}`).toBeGreaterThan(0.01)
     }
     // Half their way for whoever is half way across.
-    expect(passed! / TICK_HZ).toBeLessThan(MAP_LIE.gateOpenSeconds * (Math.abs(across) / 5.5) + 1.2)
+    expect(between! / TICK_HZ).toBeLessThan(MAP_LIE.gateOpenSeconds * (Math.abs(across) / 5.5) + 1.2)
+    // And it is his going out that counts, two steps past them.
+    expect((passed! - between!) / TICK_HZ).toBeLessThan(1.4)
   }, 60_000)
 
   it('saved and loaded while it closes, the night ends the same', () => {
