@@ -46,7 +46,7 @@ import { stepBinding, takeAid } from '../breach/aid.ts'
 import { takeFlares, throwFlare } from '../breach/flare.ts'
 import { offLook } from '../breach/usable.ts'
 import { postsOf } from '../breach/posts.ts'
-import { middleOf, roundMeets, type Seen } from '../breach/nightBody.ts'
+import { BODY_REACH, middleOf, roundMeets, type Seen } from '../breach/nightBody.ts'
 import { groundAhead, shotMeets, sightOnMiddle } from '../breach/shot.ts'
 import { clear, eyeHeightOf, leavesOnTheWay, lineStop, roundIn, topOfYou, yourEye, youSee } from '../ground/sight.ts'
 import { feetOf, groundAt } from '../ground/world.ts'
@@ -588,7 +588,12 @@ function fireRay(
     const s = roundMeets(seen, eye, way, reach / flat)
     return s === null ? null : s * flat
   }
-  const meets = (a: Actor, reach: number): number | null => (level.heights === undefined ? shotMeets(player, a, a.at, reach) : met(drawnActor(level, b, a), reach))
+  // Whose body, wherever its pose has it, cannot come near the line is not asked for it.
+  const far = (a: Actor): boolean => {
+    const [x, z] = [a.at.x - player.at.x, a.at.z - player.at.z]
+    return Math.abs(x * dir.z - z * dir.x) > BODY_REACH || x * dir.x + z * dir.z < -BODY_REACH
+  }
+  const meets = (a: Actor, reach: number): number | null => (level.heights === undefined ? shotMeets(player, a, a.at, reach) : far(a) ? null : met(drawnActor(level, b, a), reach))
   let best: { id: ActorId; t: number } | null = null
   // Round twenty-two (actors' 17:22Z, stranger W n612): an animal a man's scene holds and kills (`busy.dies`) is the
   // scene's; a round passes it, where it stands and where it stood, as it passes the dead.

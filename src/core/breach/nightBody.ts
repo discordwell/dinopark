@@ -262,6 +262,9 @@ const largeBars = (body: LargeBody): Bar[] => [
 
 // ---------------------------------------------------------------- the round
 
+/** No part of any body is drawn farther than this from where the rules stand it, metres: the longest neck, and what it is moved back by. */
+export const BODY_REACH = 18
+
 /** An animal as the picture has it this tick (src/core/view/firstPersonView.ts drawnActor). */
 export interface Seen { readonly e: EntityView; readonly looks: boolean; readonly does?: NightDoes | undefined; /** How fast it goes, metres a second. */ readonly speed: number; /** The night's clock, seconds. */ readonly seconds: number }
 
