@@ -47,7 +47,8 @@ function islandOf(seed: number, hearts: readonly HeartId[], days: number): Parti
   }))
 }
 beforeAll(() => {
-  Object.assign(door, islandOf(5, HEARTS, 16))
+  // Island 10: on two or three in fifty one heart has a single round, by which animals its player bought (island 5's hatchery since the letters come in the morning).
+  Object.assign(door, islandOf(10, HEARTS, 16))
   for (const h of HEARTS) night[h] = withOneNight(door[h]!)
   for (const [h, d] of Object.entries(islandOf(3, ['aviary', 'hatchery'], 24))) other[h as HeartId] = withOneNight(d!)
 }, 240_000)
