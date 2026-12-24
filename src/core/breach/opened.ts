@@ -171,12 +171,12 @@ function pensShut(level: BreachLevel, net: Net, lost: readonly Goal[], held: rea
   ].map((h) => h.pen)
 }
 
-/** Ground this small is a slot; how far what stands in one goes past it, and how high it comes over the wall. */
-const SLOT = { nodes: 8, past: 0.4, over: 0.25 } as const
+/** Ground this small is a slot; how far what stands in one goes past it, how high it comes over the wall, and its least height, where no wall is near. */
+const SLOT = { nodes: 8, past: 0.4, over: 0.25, least: 1.3 } as const
 /** In a pen a boulder, in the keepers' yards and roads two of the stores' boxes, one on the other. */
 function filled(level: BreachLevel, slot: readonly Spot[], n: number): LandStand {
   const at = { x: slot.reduce((s, p) => s + p.x, 0) / slot.length, z: slot.reduce((s, p) => s + p.z, 0) / slot.length }
   const rim = Math.max(...[-1.5, 0, 1.5].flatMap((x) => [-1.5, 0, 1.5].map((z) => groundAt(level, { x: at.x + x, z: at.z + z }))))
   const inPen = level.land!.pits.some((p) => p.pen !== undefined && at.x > p.box.min.x && at.x < p.box.max.x && at.z > p.box.min.z && at.z < p.box.max.z)
-  return { id: `opened:fill:${n}`, kind: inPen ? 'rock' : 'crates', at, radius: SLOT.past + Math.max(...slot.map((p) => distance(p, at))), top: rim - slot[0]!.y + SLOT.over, yaw: inPen ? at.x + at.z : 0 }
+  return { id: `opened:fill:${n}`, kind: inPen ? 'rock' : 'crates', at, radius: SLOT.past + Math.max(...slot.map((p) => distance(p, at))), top: Math.max(SLOT.least, rim - slot[0]!.y + SLOT.over), yaw: inPen ? at.x + at.z : 0 }
 }
