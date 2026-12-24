@@ -86,8 +86,10 @@ export function createTown(scene: TownScene, about: (s: number, side: number) =>
   geometry.setAttribute('which', new T.Float32BufferAttribute(which, 1))
   const n = Math.max(1, scene.panes.length)
   const places = { value: scene.panes.map((p) => new T.Vector4(p.at.x, p.at.y, p.at.z, p.facing)) }, open = { value: new Float32Array(n) }, held = { value: 30 }, clock = { value: 0 }
-  const material = new T.ShaderMaterial({
-    transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor,
+  /** Drawn twice: the panes and their leaves, which the print must know the distance of (what is far is dulled by it), and then their light in the mist, which stands nowhere. */
+  const materialOf = (halo: boolean): T.ShaderMaterial => new T.ShaderMaterial({
+    side: T.DoubleSide, ...(halo ? { transparent: true, depthWrite: false, blending: T.AdditiveBlending } : {}),
+    defines: halo ? { HALO: 1 } : {},
     uniforms: { ...lookStock('breach').lightUniforms, places, open, held, clock },
     vertexShader: `
       attribute vec2 pane; attribute float which;
@@ -140,15 +142,23 @@ export function createTown(scene: TownScene, about: (s: number, side: number) =>
         round*=smoothstep(0.,.8,(${HALO.toFixed(1)}-out1)/${HALO.toFixed(1)})*k;
         vec3 solid=mix(mix(board,c,in1),air,haze*.34);
         float a=max(in1,beside*(1.-smoothstep(26.,40.,away)));
-        vec3 halo=lamp*round*wet*(1.-in1)*size.x*size.y*2.;
-        gl_FragColor=vec4(screen(solid*a+halo,.6)*step(.004,a+round),a);
+        #ifdef HALO
+          vec3 halo=lamp*round*wet*(1.-in1)*size.x*size.y*2.;
+          gl_FragColor=vec4(screen(halo,.6),1.);
+        #else
+          if(a<.5) discard;
+          gl_FragColor=vec4(screen(solid,.6),1.);
+        #endif
       }`,
   })
-  const windows = new T.Mesh(geometry, material)
-  windows.name = 'patch:town:windows'
-  windows.frustumCulled = false
-  windows.renderOrder = 3
-  group.add(windows)
+  const windows = [false, true].map((halo) => {
+    const mesh = new T.Mesh(geometry, materialOf(halo))
+    mesh.name = halo ? 'patch:town:shine' : 'patch:town:windows'
+    mesh.frustumCulled = false
+    mesh.renderOrder = halo ? 3 : 0
+    group.add(mesh)
+    return mesh
+  })
   return {
     group,
     frame(view, eye, far, over, seconds) {
@@ -156,7 +166,7 @@ export function createTown(scene: TownScene, about: (s: number, side: number) =>
       held.value = HELD.from + HELD.over * over
       let any = false
       view.panes.forEach((t, i) => { open.value[i] = t; any ||= t >= 0 })
-      windows.visible = any
+      for (const w of windows) w.visible = any
       for (const { mesh, at, round } of pieces) mesh.visible = at.distanceTo(eye) - round < far
       const k = Math.max(0, Math.min(1, view.door / TOWN_END.door.seconds))
       room.visible = k > 0
@@ -165,7 +175,7 @@ export function createTown(scene: TownScene, about: (s: number, side: number) =>
     dispose() {
       group.removeFromParent()
       group.traverse((o) => { if (o instanceof T.Mesh) o.geometry.dispose() })
-      material.dispose()
+      for (const w of windows) (w.material as T.Material).dispose()
     },
   }
 }
