@@ -136,7 +136,7 @@ export const NEED_LINE: Readonly<Record<Need['kind'], (need: Need, penName: (pen
     : `Guests want more. A ${speciesName(n.species).toLowerCase()} would pull them in.`),
   'no-room': () => 'No room left here. Move a pen, or wait for more land.',
   save: () => 'Save up: run a day and the gate pays.',
-  eye: (n, name) => (n.kind === 'eye' ? `Guests at ${name(n.pen)}’s front can see the works. Click the pen to move it.` : ''),
+  eye: (n, name) => (n.kind === 'eye' ? `Guests at ${name(n.pen)}’s front see the works, in red. Click the pen to move it.` : ''),
   open: () => 'That should do. Run the day.',
   // Core (round eleven, R148): the advisor names the land for sale, and where it is bought: its sign (round nineteen).
   // Round twenty-one: said at both of core's moments (no room for the animal it would name; the parcel two thirds full).
@@ -155,7 +155,8 @@ export const NEED_LINE: Readonly<Record<Need['kind'], (need: Need, penName: (pen
 export const LACK_FIRST: Readonly<Record<Exclude<Lack, null>, (penName: string) => string>> = {
   path: (name) => `On ${name}’s sign: no path to its front. Turn or move the pen.`,
   bowl: (name) => `On ${name}’s sign: hungry. Put a keeper yard beside its lane.`,
-  eye: (name) => `On ${name}’s sign: guests see the works. Keep lanes and yards two cells off its front.`,
+  // Said where nothing between would hide them. "Keep lanes and yards two cells off its front" stood under lanes others had laid (day-2, 2026-12-24).
+  eye: (name) => `On ${name}’s sign: guests see the works, and nothing would hide them. Turn or move the pen.`,
 }
 
 /** The advisor's word when a standing pen earns a star: what the star is for (stranger G could not tell "Bramble: ★★" was a pen's). */

@@ -60,12 +60,12 @@ describe('what is in hand', () => {
 it('crosses out the views of clicked pens whose guests see lanes or yards, in the round where that counts', () => {
   const views = [3, 7, 11].flatMap((seed) => {
     const { park } = open(seed, 3)
-    return park.pens.map((p) => crossedOut(park, p.id, { kind: 'open' }).length)
+    return park.pens.map((p) => crossedOut(park, p.id).length)
   })
   expect(views).toContain(1)
   expect(views).toContain(0)
   const early = open(3, 1).park
-  for (const p of early.pens) expect(crossedOut(early, p.id, { kind: 'open' })).toEqual([])
+  for (const p of early.pens) expect(crossedOut(early, p.id)).toEqual([])
 })
 
 it('offers a tower for the cash the clock has earned, not the cash of the last click', () => {

@@ -664,6 +664,6 @@ export function handSays(run: Run, park: FbPark, hand: HandFrame, anyWay = false
   return out
 }
 
-/** The standing pens whose view is crossed out on the ground now: the one clicked, and the one the advisor speaks of. */
-export const crossedOut = (park: FbPark, inspecting: number | null, need: Need): number[] =>
-  park.round < STAR_ROUND.unspoilt ? [] : [...new Set([...(inspecting !== null ? [inspecting] : []), ...(need.kind === 'eye' ? [need.pen] : [])])].filter((id) => (reading(park).pens.find((p) => p.pen.id === id)?.spoiledBy.length ?? 0) > 0)
+/** The standing pens whose view is crossed out on the ground now, of these: the one clicked, and the one the advisor speaks of. */
+export const crossedOut = (park: FbPark, ...pens: readonly (number | null)[]): number[] =>
+  park.round < STAR_ROUND.unspoilt ? [] : [...new Set(pens.flatMap((p) => p ?? []))].filter((id) => (reading(park).pens.find((p) => p.pen.id === id)?.spoiledBy.length ?? 0) > 0)

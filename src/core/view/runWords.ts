@@ -12,7 +12,8 @@ import type { Restless } from '../running/escapes.ts'
 import type { GaveUp, Offer, Thought } from '../running/state.ts'
 import type { SceneryKind } from '../data/scenery.ts'
 import { SCENE_NAME, TOWER_KIND } from './fbWords.ts'
-import { PIECE_NAME } from './gardenWords.ts'
+import { PIECE_NAME, SCREENS } from './gardenWords.ts'
+import type { Screen } from '../frontback/screen.ts'
 import type { Doing, WhyKind } from './runView.ts'
 
 const count = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`
@@ -480,7 +481,7 @@ export const WITH_THE_POST = {
 export const POINTED = {
   lab: 'The lab. The purple light shows which building the zoo is run from.',
   /** A square crossed out in red ("never understood": day-2, by the lab). */
-  crossed: (pen: string): string => `Crossed out: guests at ${pen}’s rail can see this. Behind a hedge or trees they would not.`,
+  crossed: (pen: string, by: Screen | null): string => `Crossed out: guests at ${pen}’s rail can see this. ${by ? `Behind ${SCREENS[by]} they would not.` : 'Only its pen turned or moved would mend that.'}`,
   tower: (sees: string): string => `The coin and the arrow: this tower earns less than it could. ${sees}`,
   thoughts: {
     lovely: 'They liked what they saw.',

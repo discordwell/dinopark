@@ -743,10 +743,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       case 'sealed':
         stamped = null
         sound?.play('ui.letter')
-        { const ahead = lanesAhead()
-          if (ahead) chat.unshift({ text: ahead.says, holds: () => run.sealed !== null })
-          if (!saidOnce.has('sealed') && !ahead) chat.unshift({ text: SEALED.first, holds: () => run.sealed !== null })
-          saidOnce.add('sealed') }
+        if (lanesAhead()) chat.unshift({ text: lanesAhead()!.says, holds: () => lanesAhead() !== null })
+        else if (!saidOnce.has('sealed')) { saidOnce.add('sealed'); chat.unshift({ text: SEALED.first, holds: () => run.sealed !== null }) }
         break
       case 'shed': {
           // The closing year's own line speaks of the statue (packSays).
@@ -949,7 +947,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     if (badge) return POINTED.tower(towerCard(run.park, badge.pen).sees ?? '')
     const cell = screen.hover(), lab = occupiedRoom(run.park)
     const sees = cell === null ? undefined : reading(run.park).pens.find((p) => crossing.includes(p.pen.id) && p.spoiledBy.includes(cell))
-    if (sees) return POINTED.crossed(sees.pen.name)
+    if (sees) return POINTED.crossed(sees.pen.name, screenKind(run.park, sees.pen.id))
     return cell !== null && run.park.owner[cell] === lab.id && lab.kind === 'lab' ? POINTED.lab : null
   }
 
@@ -1051,7 +1049,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     }
     // Crossed out on the ground while his line speaks of it, or its pen is clicked, and not under some other line (day-2: "never understood the red X by the lab").
     const speaksOfIt = !spoken.quiet && words === needSays() && need.kind === 'eye' && !screen.speaks() && screen.reacting() === null
-    const crossed = free && !held ? crossedOut(park, inspecting, speaksOfIt ? base.need : { kind: 'open' }) : []
+    const crossed = free && !held ? crossedOut(park, inspecting, speaksOfIt ? need.pen : null, screen.spoilt()) : []
     crossing = crossed
     const ahead = free ? lanesAhead() : null, pr = free && held ? frame.hand?.preview : undefined, cuts = pr?.ok ? cutBy(park, pr.after, pr.laid)?.cells ?? [] : []
     const planting = free ? garden.frame(screen.pointer()) : null

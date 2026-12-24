@@ -166,6 +166,8 @@ export interface FbScreen {
   signs(of?: 'prop.sign.gate' | 'platform.tower'): readonly PenSign[]
   /** R137: whether one of the lost's cards is open (its sign clicked), for the sound. */
   lostOpen(): boolean
+  /** The pen whose spoiled view the adviser's line names for the first time, while it stands there; or null. */
+  spoilt(): number | null
   /** The advisor says `text` for a few seconds (a star earned). */
   react(text: string, seconds: number): void
   /** The words of the reaction now up, or null. */
@@ -1004,6 +1006,8 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   /** A lack's first time on a sign; `shown`: its line has stood (a line kept off it by another, the owner's, is named again at the next part). */
   let intro: { lack: Exclude<Lack, null>; name: string; pen: number; park: FbPark; from: number; shown: boolean } | null = null
   const introSays = (i: NonNullable<typeof intro>): string => lackSays(i.park, i.lack, i.pen, i.name)
+  /** The pen whose spoiled view his line names for the first time, while it stands there. */
+  let spoiltNamed: number | null = null
   let sirenShown: number | null = null
   let lanesLaidFor = -1
   let lanesSaidAt = -1
@@ -1151,6 +1155,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
         : mending ? { text: (need.kind === 'path' ? MEND_PATH : MEND_BOWL)(mending.name), pic: needPic }
         : { text: f.line, pic: needPic }
       if (intro && said.text === introSays(intro)) intro.shown = true
+      spoiltNamed = intro?.lack === 'eye' && said.text === introSays(intro) && !advisor.reacting() ? intro.pen : null
       if (said.text === ICE_AGE_LETTER) iceAgeSaid = true
       // His need leads there with a click, once nothing is in hand.
       const leads = said.text === f.line && m.held === null && !!m.running.asked
@@ -1358,6 +1363,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     },
     reacting: () => advisor.reaction(),
     speaks: () => speaking,
+    spoilt: () => spoiltNamed,
     dispose() {
       handShown?.dispose()
       crossedShown?.dispose()
