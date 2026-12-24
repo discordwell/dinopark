@@ -21,11 +21,19 @@ import { atTheDoorAgain } from './hits.ts'
 import { withOneNight } from './oneNight.ts'
 import { usableOf } from './usable.ts'
 
-const night = withOneNight(atTheDoor(nightOf(playRunning(11, 'careful', { days: 12, leaves: true, lines: 'good' }).run.park, 11 as Seed).act))
+/** What the builder lays changes with the builders: the lines are taken by what they are, in the first of these zoos that has both, and a pair on its rounds. */
+const withTowers = (act: BreachAct, n: number): number => act.level.own?.lines?.findIndex((c) => c.masts.length === n && c.stations.length === 2 && c.stations[0]!.post === 0) ?? -1
+const onRounds = ({ level, breach }: BreachAct) => breach.prowl?.find((m) => level.prowl!.rounds.some((r) => r.pack === m.pack && r.habit === 'rounds' && r.pen === undefined))
+const zooWithBoth = (): BreachAct => {
+  for (const seed of [12, 1, 10, 2]) {
+    const act = withOneNight(atTheDoor(nightOf(playRunning(seed, 'careful', { days: 12, leaves: true, lines: 'good' }).run.park, seed as Seed).act))
+    if (withTowers(act, 1) >= 0 && withTowers(act, 2) >= 0 && onRounds(act) !== undefined) return act
+  }
+  throw new Error('none of these zoos has a line with one tower and one with two, each between two stations, and a pair on its rounds: take others')
+}
+const night = zooWithBoth()
 const { level } = night
-/** What the builder lays changes with the builders: the lines are taken by what they are. */
-const withTowers = (n: number): number => { const i = level.own!.lines!.findIndex((c) => c.masts.length === n && c.stations.length === 2 && c.stations[0]!.post === 0); if (i < 0) throw new Error(`no line with ${n} towers between two stations in this zoo: take another`); return i }
-const SHORT = withTowers(1), LONG = withTowers(2)
+const SHORT = withTowers(night, 1), LONG = withTowers(night, 2)
 const line = (i: number) => level.own!.lines![i]!
 const yawTo = (a: Vec2, b: Vec2): number => Math.atan2(-(b.x - a.x), -(b.z - a.z))
 const cable = (p: Played, i: number): CableNight => p.act.breach.cables![i]!
@@ -100,7 +108,7 @@ test('where it hangs dead he goes along the cable to the tower, and down its lad
 
 test('what hears it walks along under it, and waits where he gets off', () => {
   // One pair, twenty metres off the way.
-  const way = cabinSpot(line(LONG), line(LONG).stations[0]!.stops[0]! + 40, 0), pack = night.breach.prowl!.find((m) => level.prowl!.rounds.some((r) => r.pack === m.pack && r.habit === 'rounds' && r.pen === undefined))!.pack
+  const way = cabinSpot(line(LONG), line(LONG).stations[0]!.stops[0]! + 40, 0), pack = onRounds(night)!.pack
   const start = atLever(LONG, (b) => ({ ...alone(b), actors: alone(b).actors.map((a, k) => (b.actors[k]!.pack === pack ? { ...b.actors[k]!, at: { x: way.x + (k % 2) * 2, z: way.z + 20 }, prowl: undefined } as typeof a : a)) }))
   const mind = (p: Played) => p.act.breach.prowl!.find((m) => m.pack === pack)!
   const gap = (p: Played): number => Math.min(...p.act.breach.actors.filter((a) => a.pack === pack && a.mode !== 'dead').map((a) => distance(a.at, you(p).at)))
