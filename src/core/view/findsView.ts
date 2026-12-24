@@ -36,7 +36,7 @@ export function findEntities(level: BreachLevel, b: BreachState): EntityView[] {
     const P = FIND_PLACES
     if (f.kind === 'lamp') return [put('lamp', 'prop.handlamp', P.lamp.lamp, -Math.PI / 2), put('left', 'prop.left', P.lamp.chair, 0.7)]
     if (f.kind === 'radio') { const crate = P.radio.scale; return [put('crate', 'prop.crate', [0, 0], 0.4, { scale: crate }), put('set', 'prop.radio', [0, 0], 0, { scale: 1.5 }, assetSpec('prop.crate').size[1] * crate)] }
-    if (f.kind === 'flare') return [put('flare', 'prop.flare', [0, 0], 0.9, { scale: 1.6, ...(lit ? { clip: 'burn', clipTime: seconds } : {}) }), ...(lit ? [put('glow', 'fx.flare-glow', [0, 0], 0.9, { clip: 'burn', clipTime: seconds, scale: 0.6 * burns(f.kind, met, b.tick) }, 1.8)] : [])]
+    if (f.kind === 'flare') return [put('flare', 'prop.flare', [0, 0], 0.9, { scale: 1.8, clip: 'burn', clipTime: seconds, variant: lit ? 0 : 1 })]
     // It is let go of as he comes, and the wind has it.
     const up = met === null ? 0 : Math.max(0, met - FINDS.over.balloon), goes = up * up * 0.45
     return [

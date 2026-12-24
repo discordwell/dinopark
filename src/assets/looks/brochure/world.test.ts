@@ -16,7 +16,7 @@ const budget = [
   ['prop.carcass', 650, 1, 12],
   ['prop.debris', 580, 1, 24],
   ['prop.radio', 300, 1, 12],
-  ['prop.flare', 200, 2, 0],
+  ['prop.flare', 220, 2, 0],
   ['station.ammo', 1100, 1, 12],
   ['tunnel.keeper', 1100, 1, 12],
 ] as const
