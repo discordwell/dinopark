@@ -28,7 +28,8 @@ export const LINE_TILES = {
   start: 'Gondola',
   more: 'One more line',
   go: 'Go on drawing',
-  build: 'Build it',
+  /** A line that is whole and only drawn: the tile opens its card, and there a button builds it, with its price. */
+  drawn: 'Your drawing', toBuild: (m: string): string => `${m} to build`,
   shows: (view: number): string => `View ${view.toFixed(1)}`,
   low: 'Low tower',
   high: 'High tower',
@@ -59,7 +60,7 @@ export const LINE_HAND = {
   inTheWay: (what: string): string => `${what.charAt(0).toUpperCase()}${what.slice(1)} is in the way: a station takes ${LINE.side} by ${LINE.side} squares.`,
   itself: 'the line itself',
   /** What the click that ends a new line does, and that ends what is added to a standing one: the first is still only drawn. */
-  whole: 'Then it is whole, still only drawn. You build it on its card.',
+  whole: 'A last station: the line ends here, still only drawn.',
   builds: 'This click builds it.',
   moves: (m: number): string => (m > 0 ? `${sum(m)} to set it here` : m < 0 ? `${sum(-m)} back` : 'It costs nothing here'),
   more: (n: number): string => `with ${n} more ${n === 1 ? 'tower' : 'towers'}`,
@@ -78,7 +79,7 @@ export const LINE_REFUSED: Readonly<Partial<Record<Refusal['code'], string>>> = 
   span: `Too far: a cable reaches ${LINE.reach} squares.`,
   house: 'Too low to pass over that roof. A high tower would clear it.',
   tall: 'No cable goes over that. Go round it.',
-  'half-line': 'It has to go from a station to a station.',
+  'half-line': `A ride goes from one station to another, ${LINE.least} squares off at the least.`,
   low: 'Too low over what stands there.',
   glass: 'No glass goes through there.',
 }

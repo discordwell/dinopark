@@ -18,7 +18,9 @@ import { penById, penEnds, sideOf, xOf, yOf, type FbPark } from '../../core/fron
 import { LINE_CABINS } from '../../core/data/gondola.ts'
 import { middleOf } from '../../core/frontback/pieces.ts'
 import { nextCell } from '../../core/frontback/ways.ts'
+import { eveningNow } from '../../core/running/evening.ts'
 import { sightsIn, stepsTo } from '../../core/running/sights.ts'
+import { createEveningCrowd } from './eveningCrowd.ts'
 import type { Party, Run } from '../../core/running/state.ts'
 import { strollAt } from '../../core/running/stroll.ts'
 import type { GuestView } from '../../contract/view.ts'
@@ -78,7 +80,7 @@ const HIDDEN: Walker = { x: -500, z: -500, facing: 0, variant: 0, hidden: true }
 
 /** `seat`: where the `k`th of a gondola's cabin sits (gondolaScene.ts); null while it is not drawn. */
 export function createPeople(seat: (line: number, cabin: number, k: number) => { x: number; y: number; z: number; facing: number } | null = () => null): People {
-  const drawn = new Map<number, Drawn>()
+  const drawn = new Map<number, Drawn>(), evening = createEveningCrowd()
   const free: number[] = []
   let pool = 0
   /** Platforms where people wave to the animal that called, and for how long yet. */
@@ -241,6 +243,7 @@ export function createPeople(seat: (line: number, cabin: number, k: number) => {
         if (first) places.push({ party: p, x: first.x, y: first.y, z: first.z })
       }
       for (let i = 0; i < people.length; i++) if (people[i] === HIDDEN) people[i] = { ...HIDDEN, variant: i }
+      people.push(...evening.frame(run, seconds, people.length, cheer.has(eveningNow(run)?.pen ?? -1)))
       const keepers = run.keepers.map((k): GuestView => {
         const a = cellCentre(k.route[k.i]!.cell), b = cellCentre(k.route[Math.min(k.i + 1, k.route.length - 1)]!.cell)
         const t = Math.min(1, (k.step + frac) / RUN_KEEPERS.ticksACell)
