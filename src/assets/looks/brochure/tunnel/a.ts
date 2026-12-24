@@ -1,5 +1,5 @@
 import { gold, ink, mint, paper, sea, tile, type Cut } from '../ink.ts'
-import { TUNNEL_ART, type TunnelHand, type TunnelInks, type TunnelSpot } from './seam.ts'
+import { TUNNEL_ART, type Side, type TunnelHand, type TunnelInks, type TunnelSpot } from './seam.ts'
 import { mix, panes, point, rim, sheet, sides } from './a-vault.ts'
 import { gate } from './a-gate.ts'
 import { cracks } from './a-break.ts'
@@ -27,18 +27,17 @@ function rib(m: Cut, p: TunnelSpot, i: number, c: TunnelInks) {
       const corner = (v: number, u: number) => point(p, x * s, y + v, u)
       m.quad(color, corner(0, -bottom), corner(0, bottom), corner(h, top), corner(h, -top))
     }
-    for (const x of [5.74, 6.17]) {
-      if (m.night && x > 6) {
-        const y = p.rise + 5.4, w2 = w * 0.51
-        m.wash('#0b141d', '#50707c', point(p, s * 5.73, 1.11, -w2), point(p, s * 5.73, 1.11, w2),
-          point(p, s * 5.73, y, w2), point(p, s * 5.73, y, -w2))
-        plate(5.72, 1.14, 0.14, 0.1, 0.1, zinc)
-        plate(5.72, y - 0.14, 0.14, 0.1, 0.1, zinc)
-        continue
-      }
+    for (const x of m.night ? [5.74] : [5.74, 6.17]) {
       plate(x, 0.88, 0.8, w + 0.38, w, iron)
       plate(x, p.rise + 5.51, 0.59, w, w + 0.29, iron)
       plate(x + (x > 6 ? 0.02 : -0.02), p.rise + 5.83, 0.27, w + 0.2, w + 0.29, trim)
+    }
+    if (m.night) {
+      const y = p.rise + 5.4, w2 = w * 0.51
+      m.wash('#0b141d', '#50707c', point(p, s * 5.73, 1.11, -w2), point(p, s * 5.73, 1.11, w2),
+        point(p, s * 5.73, y, w2), point(p, s * 5.73, y, -w2))
+      plate(5.72, 1.14, 0.14, 0.1, 0.1, zinc)
+      plate(5.72, y - 0.14, 0.14, 0.1, 0.1, zinc)
     }
   }
 }
@@ -49,12 +48,12 @@ function walk(m: Cut, a: TunnelSpot, b: TunnelSpot, i: number, c: TunnelInks) {
   const run = (color: string, x: number, y: number, u: number, v: number) =>
     m.quad(color, point(a, x, y), point(b, x, y), point(b, u, v), point(a, u, v))
   if (m.night) m.surface = tile.armour
-  const floor = m.night ? (i % 2 ? '#3f4d56' : '#35444b') : '#10465b'
+  const floor = m.night ? (i % 2 ? '#24323c' : '#1e2930') : '#10465b'
   run(floor, -5.67, 0.18, 5.67, 0.18)
   if (m.night) {
     const seam = (u: number, v: number) => mix(point(a, u, 0.19), point(b, u, 0.19), v)
-    m.quad(coal, seam(-5.6, 0), seam(5.6, 0), seam(5.6, 0.038), seam(-5.6, 0.038))
-    run(coal, -0.04, 0.19, 0.04, 0.19)
+    m.quad('#080e12', seam(-5.6, 0), seam(5.6, 0), seam(5.6, 0.038), seam(-5.6, 0.038))
+    run('#080e12', -0.04, 0.19, 0.04, 0.19)
   }
   for (const s of sides) {
     if (m.night) m.surface = tile.lip
@@ -75,6 +74,45 @@ function walk(m: Cut, a: TunnelSpot, b: TunnelSpot, i: number, c: TunnelInks) {
   }
 }
 
+// Reflections are on the outside of the panes, away from the line of
+// sight through the shoulder of the arch to the tops of the cars.
+function reflections(m: Cut, a: TunnelSpot, b: TunnelSpot, s: Side, i: number) {
+  const x = (i * 3 + s + 1) % 5 * 0.08 + 0.08
+  if (i % 4 !== 2) {
+    const sky = sheet(a, b, s, 2, 0.044), k = i % 3 === 2 ? 0.27 : 0.13
+    m.wash('#baffff', '#ffffff', sky(x, 0.08), sky(x + k, 0.08), sky(x + k + 0.29, 0.94), sky(x + 0.32, 0.94))
+    m.tri('#eeffff', sky(x + k + 0.07, 0.12), sky(x + k + 0.13, 0.12), sky(x + k + 0.31, 0.86))
+  } else {
+    const high = sheet(a, b, s, 3, 0.04)
+    if (s > 0) {
+      for (const d of sides) {
+        m.tri('#ffffff', high(0.42, 0.41), high(0.56, 0.57), high(0.49 - 0.2 * d, 0.49 + 0.39 * d))
+        m.tri('#ffffff', high(0.44, 0.6), high(0.54, 0.38), high(0.49 + 0.16 * d, 0.49 + 0.23 * d))
+      }
+    } else {
+      m.quad('#dfffff', high(0.28, 0.23), high(0.44, 0.23), high(0.68, 0.69), high(0.59, 0.69))
+    }
+  }
+  if (i % 3 !== 1) {
+    const wall = sheet(a, b, s, 0, 0.042)
+    const y = i % 3 ? 0.35 : 0.55
+    m.wash(mint, '#eaffff', wall(x, 0.08), wall(x + 0.07, 0.08), wall(x + 0.6 * y, y), wall(x + 0.39 * y, y))
+    m.tri(mint, wall(x + 0.12, 0.13), wall(x + 0.12 + 0.6 * y, y), wall(x + 0.06 + 0.6 * y, y))
+  }
+}
+
+function footlight(m: Cut, a: TunnelSpot, b: TunnelSpot, s: Side) {
+  const on = (u: number, y: number, x = 5.56) => mix(point(a, s * x, y), point(b, s * x, y), u)
+  const surface = m.surface
+  m.surface = tile.lens
+  m.quad('#d7974c', on(0.34, 0.42), on(0.66, 0.42), on(0.66, 0.66), on(0.34, 0.66))
+  // Three small catches of the slit lamp on the wet stone.
+  for (const [u, v, end] of [[0.37, 0.41, 4.08], [0.46, 0.54, 3.01], [0.6, 0.63, 3.88]] as const) {
+    m.wash('#a76d36', '#2c3030', on(u, 0.24, 4.64), on(v, 0.24, 4.64), on(v - 0.012, 0.24, end), on(u + 0.012, 0.24, end))
+  }
+  m.surface = surface
+}
+
 function roof(m: Cut, a: TunnelSpot, b: TunnelSpot, i: number, c: TunnelInks) {
   const trim = m.night ? '#525b58' : c.trim
   const strip = (color: string, x: number, y: number, u: number, v: number) =>
@@ -84,35 +122,8 @@ function roof(m: Cut, a: TunnelSpot, b: TunnelSpot, i: number, c: TunnelInks) {
     strip(trim, 0.39 * s, 9.46, 0, 9.81)
     strip(m.night ? coal : ink, 3.17 * s, 8.98, 2.94 * s, 9.07)
     strip(m.night ? zinc : c.frame, 3.17 * s, 8.98, 2.94 * s, 9.16)
-    if (m.night) {
-      if ((i + s) % 4 === 0) {
-        const on = (u: number, y: number, x = 5.56) => mix(point(a, s * x, y), point(b, s * x, y), u)
-        m.surface = tile.lens
-        m.quad('#d7974c', on(0.34, 0.42), on(0.66, 0.42), on(0.66, 0.66), on(0.34, 0.66))
-        for (const [u, v, end] of [[0.35, 0.43, 3.66], [0.46, 0.57, 2.85], [0.59, 0.65, 3.41]] as const) {
-          m.wash('#745138', '#202228', on(u, 0.24, 4.64), on(v, 0.24, 4.64), on(v + 0.02, 0.24, end), on(u - 0.01, 0.24, end))
-        }
-        m.surface = tile.armour
-      }
-      continue
-    }
-    // A pair of pen strokes in the sky, interrupted by the glazing bars.
-    const sky = sheet(a, b, s, 2, 0.044)
-    const x = (i * 3 + s + 1) % 5 * 0.08 + 0.08
-    if (i % 4 !== 2) {
-      const k = i % 3 === 2 ? 0.28 : 0.13
-      m.wash('#baffff', '#ffffff', sky(x, 0.08), sky(x + k, 0.08), sky(x + k + 0.29, 0.94), sky(x + 0.32, 0.94))
-      m.tri('#eeffff', sky(x + k + 0.07, 0.12), sky(x + k + 0.13, 0.12), sky(x + k + 0.33, 0.86))
-    } else {
-      const high = sheet(a, b, s, 3, 0.03)
-      m.quad('#efffff', high(0.08, 0.03), high(0.23, 0.03), high(0.8, 0.82), high(0.72, 0.82))
-    }
-    if (i % 3 !== 1) {
-      const wall = sheet(a, b, s, 0, 0.042)
-      const y = i % 3 ? 0.35 : 0.55
-      m.wash(mint, '#eaffff', wall(x, 0.08), wall(x + 0.07, 0.08), wall(x + 0.6 * y, y), wall(x + 0.39 * y, y))
-      m.tri(mint, wall(x + 0.12, 0.13), wall(x + 0.12 + 0.6 * y, y), wall(x + 0.06 + 0.6 * y, y))
-    }
+    if (!m.night) reflections(m, a, b, s, i)
+    else if ((i + s) % 4 === 0) footlight(m, a, b, s)
   }
   // A low gilded lozenge at the broad ribs. Leave the spine smooth
   // enough to take a running foot.

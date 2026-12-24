@@ -35,6 +35,8 @@ function star(m: Cut, a: TunnelSpot, b: TunnelSpot, s: Side, rng: Rand, spread: 
     }
   })
   m.surface = tile.lens
+  // The first web uses 86 triangles. When it spreads its tapered ends
+  // fill in, and the second web brings the wall to 187 triangles.
   for (const [i, ray] of rays.entries()) {
     const { root, knee, tip } = ray, next = rays[(i + 1) % rays.length]!
     m.tri([slate, white, ice, dark][i % 4]!, at(cx, cy), at(...root), at(...next.root))
@@ -54,14 +56,21 @@ function star(m: Cut, a: TunnelSpot, b: TunnelSpot, s: Side, rng: Rand, spread: 
     stroke(tip, joint, 0.07, ice, 0.87)
     if (i % 3) stroke(joint, next.tip, 0.069, i % 2 ? slate : white)
     else stroke(joint, next.knee, 0.081, ice, 0)
-    if (i % 2) stroke(joint, next.elbow, 0.08, ice, 0.5)
+    if (i % 2) stroke(joint, next.elbow, 0.08, ice, 0)
     else stroke(elbow, next.elbow, 0.069, slate)
     if (end[1] < 5.28) continue
+    // Only the rays reaching the eaves continue over the vault. The
+    // angular spacing fits at most four here, each taking eight triangles.
     let u = end[0] / 6, width = 0.01
     for (let j = 1; j < section.length - 1; j++) {
       const roof = sheet(a, b, s, j, -0.045)
-      const v = Math.max(0.04, Math.min(0.96, u + rng() * 0.56 - 0.28)), nextWidth = j === 3 ? 0.006 : 0.025
-      m.wash(j === 1 ? ice : slate, j === 3 ? dark : slate, roof(u - width, 0), roof(u + width, 0), roof(v + nextWidth, 1), roof(v - nextWidth, 1))
+      const drift = j === 2 ? (i % 2 ? 0.34 : -0.34) : rng() * 0.62 - 0.31
+      const v = Math.max(0.05, Math.min(0.95, u + drift)), nextWidth = j === 3 ? 0.011 : 0.024
+      m.wash(j === 1 ? ice : slate, j === 3 ? dark : slate, roof(Math.max(0, u - width), 0), roof(Math.min(1, u + width), 0), roof(v + nextWidth, 1), roof(v - nextWidth, 1))
+      if (j === 2) {
+        m.tri(ice, roof(u - width, 0), roof(u + width, 0), roof(1 - v, 0.61))
+        m.tri(slate, roof(v - nextWidth, 1), roof(v + nextWidth, 1), roof(1 - v, 0.61))
+      }
       u = v
       width = nextWidth
     }
