@@ -55,8 +55,8 @@ function laidOut(act: BreachAct, heart: ReturnType<typeof heartOf>, how?: Laying
   // R341: his statues lie where he comes late.
   const cleared = new Set<number>((how?.late ?? 0) === 0 ? [] : thrownDown(act.park))
   let open: Opened = NOTHING_OPENED
-  /** The night's own things and the land dug round them. */
-  const dug = (): { readonly roomed: BreachAct; readonly housed: BreachLevel; readonly land: LandLevel | null } => {
+  /** The night's own things, before anything is dug. */
+  const built = (): { readonly roomed: BreachAct; readonly housed: BreachLevel } => {
     const begun: BreachAct = { ...act, level: { ...withOwnPieces(act.level, act.park, cleared), heights: true, ...(heart === null ? {} : { houses: housesOf(heart) }) } }
     const all = withWay(begun, 'map', { rooms: true, ...(how === undefined ? {} : { halls: how.halls, late: how.late }) })
     // R339, R341: an area he comes to by road has no chair of his; the later he comes the fewer of its lamps burn.
@@ -65,6 +65,10 @@ function laidOut(act: BreachAct, heart: ReturnType<typeof heartOf>, how?: Laying
     const round = heart === null ? roomed.level : withBodies(layHouses(roomed.level, heart), act.park, act.risk)
     // The town's wall stands where the town is: an area's gate on the journey (R339) leads to a road.
     const housed: BreachLevel = { ...round, geometry: { ...round.geometry, colliders: [...round.geometry.colliders, ...(how === undefined ? townWall(round, act.park) : [])] } }
+    return { roomed, housed }
+  }
+  /** And the land dug round them. */
+  const dug = ({ roomed, housed }: ReturnType<typeof built>): { readonly roomed: BreachAct; readonly housed: BreachLevel; readonly land: LandLevel | null } => {
     const laid = landOf(housed, act.park, [...open.raised])
     return { roomed, housed, land: laid === null || housed.own === undefined ? laid : { ...laid, lamps: [...laid.lamps, ...ownLamps(housed)] } }
   }
@@ -82,14 +86,14 @@ function laidOut(act: BreachAct, heart: ReturnType<typeof heartOf>, how?: Laying
     const { level: tall, traps } = ownOpened(clearWalks(withHeights(withCoasters(withCableways(his, act.park, [...topsOf(his), ...railTops(his, act.park), ...cableTops(act.park, his.cellWorldMetres)]), act.park), act.park, act.risk, frame)))
     return { tall, traps }
   }
-  let ground = dug()
+  let ground = dug(built())
   let { tall, traps } = stood(ground)
   // What is dug has its steps and its ramp up out of it; where his things left no ground for them, those lie down and the night is dug again.
   for (const metres of [8, 15]) {
     const about = ownAbout(tall, traps, metres)
     if (about.length === 0) continue
     for (const id of about) cleared.add(id)
-    ground = dug()
+    ground = dug(built())
     ;({ tall, traps } = stood(ground))
   }
   // Whatever still shuts a place off or holds him is opened, and what that opens is asked again.
@@ -98,7 +102,7 @@ function laidOut(act: BreachAct, heart: ReturnType<typeof heartOf>, how?: Laying
     if (more === null) break
     const again = more.raised.size > open.raised.size
     open = more
-    if (again) ground = dug()
+    if (again) ground = dug(ground)
     ;({ tall } = stood(ground))
   }
   const { roomed } = ground

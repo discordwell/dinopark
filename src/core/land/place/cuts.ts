@@ -10,7 +10,7 @@ import { cellAt } from '../../ids.ts'
 import type { SiteCell } from '../../../contract/ids.ts'
 import { hash, outOfBox, sideOf } from '../ground.ts'
 import { inside, middleOf, SIDES, type Site, type SitePen, type SiteZone } from './site.ts'
-import { fromSegment, route, smooth, type Tiles } from './route.ts'
+import { fromSegment, outOfWays, route, smooth, type Tiles } from './route.ts'
 
 const FLOOR = -LAND.cutMetres
 
@@ -36,8 +36,7 @@ export const point = (p: Vec2, y: number): LandPoint => [p.x, p.z, y]
 export function outOfCuts(c: Pick<Cuts, 'pits' | 'ways'>, p: Vec2): number {
   let d = Infinity
   for (const q of c.pits) d = Math.min(d, outOfBox(q.box, q.round, p.x, p.z))
-  for (const w of c.ways) if (w.kind !== 'drive') for (let i = 0; i + 1 < w.at.length; i++) d = Math.min(d, fromSegment(w.at[i]!, w.at[i + 1]!, p) - w.half)
-  return d
+  return outOfWays(c.ways, p.x, p.z, d)
 }
 
 export function dig(site: Site, tiles: Tiles): Cuts {

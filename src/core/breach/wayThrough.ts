@@ -30,9 +30,7 @@ export function sentTo(level: BreachLevel): readonly Goal[] {
     ...hatches.map((h) => ({ name: `hatch of pen ${h.pen}`, at: h.at, within: ROOM.reachMetres, pen: h.pen })),
     ...hatches.filter((h) => h.fence === 'whole').map((h) => ({ name: `gate of pen ${h.pen}`, at: h.gate.outside, within: 1.5, pen: h.pen })),
     ...level.stations.map((s) => ({ name: `station ${s.cell}`, at: rackPoint(level, s.cell), within: PLAYER.relayReachMetres })),
-    // Only the area his chair is in has the airfield (R339).
-    ...(level.way === undefined || level.byRoad === true || level.road !== undefined ? [] : [{ name: 'the radio', at: level.way.airfield.radio, within: 3 }]),
-    ...(level.way === undefined || level.road !== undefined ? [] : [{ name: 'the town’s gate', at: level.way.town.at, within: 3 }]),
+    ...(level.way === undefined || level.road !== undefined ? [] : [...(level.byRoad === true ? [] : [{ name: 'the radio', at: level.way.airfield.radio, within: 3 }]), { name: 'the town’s gate', at: level.way.town.at, within: 3 }]),
     // On a road between two areas: each end of it, the jeep near its beginning and what that wants.
     ...(level.road === undefined ? [] : [
       ...level.road.ends.slice(1).map((e) => ({ name: `the end to ${e.to}`, at: e.at, within: 3 })),
@@ -50,14 +48,29 @@ const ridesOf = (level: BreachLevel): readonly Goal[] => [
 
 export const onGround = (level: BreachLevel, p: Vec2): Spot => ({ x: p.x, z: p.z, y: groundAt(level, p) })
 
+/** Where he is as the night on this ground begins: before the door of the room he wakes in, or inside the gate of an area he comes to by road, or before the one he comes out of on to a road (journey/legs.ts `stepInto`). */
+function beginsAt(level: BreachLevel): Spot {
+  const gate = level.road?.ends[0] ?? (level.byRoad === true ? level.way?.town.gate : undefined)
+  return onGround(level, gate !== undefined ? add(gate.at, scale(forward(gate.yaw), LEG_GATE.inMetres)) : openingPoint(level, { u: 0, v: -4 }))
+}
 /** Where he gets to from where he wakes, and from where he gets back there: on his feet alone (`back`), and by the keepers' gates too (`home`). */
 export interface Walks { readonly start: Spot; readonly seen: Uint8Array; readonly back: Uint8Array; readonly home: Uint8Array }
+const walked = new WeakMap<BreachLevel, Walks>()
+/** Each is asked once of a level, and only when it is wanted: they are the dear part of laying a night. */
 export function walksOf(level: BreachLevel): Walks {
-  // Where he wakes, or where he comes in: at an area's gate from its road, out of the last area's on a road.
-  const gate = level.road?.ends[0] ?? (level.byRoad === true ? level.way?.town.gate : undefined)
-  const start = onGround(level, gate === undefined ? openingPoint(level, { u: 0, v: -4 }) : add(gate.at, scale(forward(gate.yaw), LEG_GATE.inMetres)))
+  const known = walked.get(level)
+  if (known !== undefined) return known
+  const start = beginsAt(level)
   const gates = (level.rooms ?? []).flatMap((r) => r.hatches.filter((h) => h.fence === 'whole').map((h) => [onGround(level, h.gate.outside), onGround(level, h.gate.inside)] as const))
-  return { start, seen: reached(level, DROPS, start, gates), back: leadsBack(level, DROPS, [start]), home: leadsBack(level, DROPS, [start], gates) }
+  const asked: { seen?: Uint8Array; back?: Uint8Array; home?: Uint8Array } = {}
+  const walks: Walks = {
+    start,
+    get seen() { return (asked.seen ??= reached(level, DROPS, start, gates)) },
+    get back() { return (asked.back ??= leadsBack(level, DROPS, [start])) },
+    get home() { return (asked.home ??= leadsBack(level, DROPS, [start], gates)) },
+  }
+  walked.set(level, walks)
+  return walks
 }
 
 /** Ground one gets on to and not off, nodes that lie together as one. */
@@ -88,7 +101,8 @@ export function heldIn(level: BreachLevel, net: Net, w: Walks): readonly HeldNod
   const penAt = (n: number): PenId | undefined => { const p = nodeCentre(net, n); return shut.find(({ box: b }) => p.x > b.min.x && p.x < b.max.x && p.z > b.min.z && p.z < b.max.z)?.pen }
   const held = new Map<number, number[]>()
   const all: number[] = []
-  for (let n = 0; n < w.seen.length; n++) if (w.seen[n] === 1 && w.back[n] === 0 && (w.home[n] === 0 || penAt(n) === undefined)) {
+  const { seen, back } = w
+  for (let n = 0; n < seen.length; n++) if (seen[n] === 1 && back[n] === 0 && (penAt(n) === undefined || w.home[n] === 0)) {
     all.push(n)
     const k = net.cell[n]!
     held.set(k, [...(held.get(k) ?? []), n])
