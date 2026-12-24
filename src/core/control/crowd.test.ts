@@ -36,11 +36,12 @@ it('nobody queues on or strolls beside what hunts: they run, get clear, hide or 
   expect([...did].sort()).toEqual(expect.arrayContaining(['clear', 'freeze', 'hide', 'run']))
 }, 60_000)
 
-it('they stroll on once it sleeps', () => {
+it('they stroll on once it is home', () => {
   const { park } = referencePark(REFERENCE_PARK_NAMES[0]!), e = startEscape(park, caseOf(park, 'hunter', 2)!)
   const afraid = (): Guest[] => e.guests.filter((g) => g.mood === 'hide' || g.mood === 'freeze')
   for (let t = 0; t < ticks(60) && !afraid().length; t++) stepEscape(e)
   expect(afraid().length).toBeGreaterThan(0)
-  for (let t = 0; t < ticks(6); t++) { for (const b of e.beasts) b.mood = 'asleep'; stepEscape(e) }
+  for (const b of e.beasts) b.fate = 'home'
+  for (let t = 0; t < ticks(1); t++) stepEscape(e)
   expect(afraid()).toEqual([])
 }, 60_000)
