@@ -375,8 +375,10 @@ describe('the all-clear (R236)', () => {
     const way = compact.level.way!
     p = walkTo(placed(p, fromGateFrame(way, 0, 12)), fromGateFrame(way, 0, -3), { straight: true, within: 0.5, seconds: 12 })
     expect(eventsOf(p, 'gateOpens').length).toBe(1)
-    // The gate shuts behind him, and going on along the road he is out (R339).
-    p = hold(p, 16, { moveZ: 1 })
+    // Out by accident is not out (far-3, 2026-12-23): whoever stands there is let look at the shut leaves for as long as he likes, and the night ends as he goes on.
+    p = hold(p, 16)
+    expect(p.ended).toBeNull()
+    p = walkTo(p, fromGateFrame(way, 0, -30), { straight: true, within: 0.5, seconds: 14 })
     expect(p.ended).toBe('ended')
   })
 })

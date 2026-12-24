@@ -29,7 +29,7 @@ import { STAR_ROUND } from '../../core/frontback/rules.ts'
 import type { Lack } from '../../core/frontback/rules.ts'
 import { memorialPieces } from '../../assets/looks/brochure/morning.ts'
 import { blockedUnder, nearFit } from '../../core/view/nearFit.ts'
-import { GOLD_EDGE, createEdgeButton } from './edgeMark.ts'
+import { GOLD_EDGE, createEdgeButton, offWindow } from './edgeMark.ts'
 import { buildingEntities, builtEntities, cellCentre, fbEntities, fbMeadow, fbOpening, fbPenPlans, laneDepths, occupiedGlow, penEntities, plotEntity } from './fbScene.ts'
 import { armouryOutOfReachM, gateRound, heldPaid, heldPriceM, fitsKept, lostLines, openFirst, ownerMoment, repeatKind, saleSign, towersOpened, towerSpots, shortOfCash, shownGain, shutOf, stationSpots, viewsSpoiled, tileTitle, type FbFrame, type HandFrame, type Held, type OwnerMoment, type PaletteTile, type Shut } from '../../core/view/fbView.ts'
 import { ARMOURY_WORD, BROKEN_LABEL, BUTTON, OPEN_FIRST, STAKE_NO_ROOM, ICE_AGE_LETTER, ICE_AGE_PART, MEND_BOWL, MEND_PATH, FITS_CASH, FITS_WAY_CASH, FITS_NOWHERE, FITS_TURNED, LACK_FIRST, LAND_ASKS, LAND_FIRST, LAND_YES, LANES_LAID, NO_STATION_SPOT, PART_NAME, LIT_GROUND, REPEAT_KIND, RED_LINE, SHUT_LINE, animalName, ticketOf } from '../../core/view/fbWords.ts'
@@ -40,7 +40,7 @@ import type { Stage } from '../../gfx/stage.ts'
 import { ADVISOR_CSS, createAdvisor } from './advisor.ts'
 import { createPanel, esc, money, mountOverlay } from './panels.ts'
 import { looseAt, withLoose } from './loose.ts'
-import { screenFor } from '../../core/frontback/screen.ts'
+import { screenKind } from '../../core/frontback/screen.ts'
 import { HEDGE_FIRST } from '../../core/view/gardenWords.ts'
 import { SHELF_CSS, shelfTiles, tabOpen, tabRow, type PaletteTab, type Shelf, type ShelfTab } from './shelves.ts'
 import { createTopDownScene, type CellMark, type PlanFrame } from './topDownScene.ts'
@@ -143,6 +143,8 @@ export interface FbScreen {
   screenAt(cell: number): { x: number; y: number } | null
   /** Where a point of the ground (world metres), `y` metres up, is on the page; null off the view. */
   screenOf(x: number, z: number, y?: number): { x: number; y: number } | null
+  /** The same, off the window too. */
+  pageOf(x: number, z: number): { x: number; y: number }
   /** A pen's animal drawn close in a box of the page, after the frame (the running zoo's card); or whatever is at a place in the air. */
   closeUp(pen: number | { readonly x: number; readonly y: number; readonly z: number; readonly half: number }, box: DOMRect): void
   /** Half the view's height in metres, and the metres a CSS pixel spans. */
@@ -497,13 +499,12 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     const margin = FB_VIEW.towerEdgePixels
     const middles = spots.map((t) => {
       const c = cellCentre(cellOf(Math.min(W - 1, xOf(t.corner) + (side >> 1)), Math.min(H - 1, yOf(t.corner) + (side >> 1))))
-      return { ...t, at: scene.toScreen(c.x, c.z) }
+      return { ...t, at: scene.pageAt(c.x, c.z) }
     })
-    const seen = middles.some(({ at }) => at !== null && at.x >= margin && at.y >= margin && at.x <= innerWidth - margin && at.y <= innerHeight - margin && !covered(at.x, at.y, 0))
-    const cx = innerWidth / 2, cy = innerHeight / 2
-    const far = seen ? null : middles.filter((m) => m.at !== null).reduce<(typeof middles)[number] | null>((a, b) => (a && Math.hypot(a.at!.x - cx, a.at!.y - cy) <= Math.hypot(b.at!.x - cx, b.at!.y - cy) ? a : b), null)
+    const cx = innerWidth / 2, cy = innerHeight / 2, byNearness = [...middles].sort((a, b) => Math.hypot(a.at.x - cx, a.at.y - cy) - Math.hypot(b.at.x - cx, b.at.y - cy))
+    const to = offWindow({ width: innerWidth, height: innerHeight }, byNearness.map((m) => m.at), margin, (p) => covered(p.x, p.y, 0)), far = to && byNearness[0]
     if (far) edgeAt = squareCells(far.corner, side) ?? []
-    towerEdge.show(far?.at ? { at: far.at, colour: far.colour, icon: far.icon } : null, margin, (p) => covered(p.x, p.y, margin / 2))
+    towerEdge.show(far ? { at: far.at, colour: far.colour, icon: far.icon } : null, margin, (p) => covered(p.x, p.y, margin / 2))
   }
   const TOWER_EDGE = 'M-4 7V-3L-6 -3L0 -9L6 -3L4 -3V7Z'
   let towerMoveKey = ''
@@ -722,8 +723,10 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   // should let them do that"): one click opens its card with the name ready to type over.
   const names: HTMLButtonElement[] = []
   /** What mends a lack. Where hedges can be had (the running zoo, R299) and one would do, the crossed eye is met with it, not with a pen moved. */
-  const lackSays = (park: FbPark, lack: Exclude<Lack, null>, pen: number, name: string): string =>
-    lack === 'eye' && runningPart?.shelves?.some((s) => s.tab === 'garden') && screenFor(park, pen) ? HEDGE_FIRST(name) : LACK_FIRST[lack](name)
+  const lackSays = (park: FbPark, lack: Exclude<Lack, null>, pen: number, name: string): string => {
+    const by = lack === 'eye' && runningPart?.shelves?.some((s) => s.tab === 'garden') ? screenKind(park, pen) : null
+    return by ? HEDGE_FIRST(name, by) : LACK_FIRST[lack](name)
+  }
   /** The gate boards the last frame placed, for signs(). */
   let lastBoards: readonly EntityView[] = []
   const daysChips: HTMLElement[] = []
@@ -1235,7 +1238,10 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       const towerAt = m.phase.kind === 'build' && m.held !== null ? ways(m).flatMap((t) => towerSpots(m.park, m.held!, t)) : []
       const towerSide = hand?.side ?? 2
       for (const t of towerAt) for (const c of squareCells(t.corner, towerSide) ?? []) marks.push({ cell: c as never, colour: TOWER_MARK_COLOUR[t.tag], opacity: FB_VIEW.towerSpotOpacity })
-      drawEdge(towerAt.length ? towerAt.map((t) => ({ corner: t.corner, colour: TOWER_MARK_COLOUR[t.tag], icon: TOWER_EDGE })) : m.held && f.suggested.length ? [{ corner: Math.min(...f.suggested), colour: '#ffb928', icon: GOLD_EDGE }] : [], towerSide)
+      // Refused by the ground, the nearest that would take it (view/nearFit.ts): what the hand calls white is pointed at too while it is off the window.
+      const blocked = hand && !hand.preview.ok && m.held && m.held.kind !== 'stake' && !['cash', 'off-site', 'parcel-closed'].includes(hand.preview.refusal.code) ? { hand, held: m.held } : null
+      const white = blocked ? nearFit(m.park, blocked.held, cellOf(xOf(blocked.hand.corner) + (blocked.hand.side >> 1), yOf(blocked.hand.corner) + (blocked.hand.side >> 1)), ways(m))?.cells ?? [] : []
+      drawEdge(white.length ? [{ corner: white[0]!, colour: '#ffffff', icon: GOLD_EDGE }] : towerAt.length ? towerAt.map((t) => ({ corner: t.corner, colour: TOWER_MARK_COLOUR[t.tag], icon: TOWER_EDGE })) : m.held && f.suggested.length ? [{ corner: Math.min(...f.suggested), colour: '#ffb928', icon: GOLD_EDGE }] : [], towerSide)
       for (const x of m.running.marks ?? []) marks.push(x as CellMark)
       // Round twenty-three: a move the advisor names for a tower, in pictures: the pen lifted where it stands, its ground
       // where the move puts it, and the platform that becomes the tower with the two it already sees, in the tower's mark.
@@ -1250,11 +1256,9 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
         }
       }
       if (hand) for (const c of squareCells(hand.corner, hand.side) ?? []) marks.push({ cell: c as never, colour: hand.preview.ok ? '#7bd389' : '#ed4034', opacity: 0.3 })
-      // Refused by the ground, every square in its way is red, and the nearest that would take it is white (view/nearFit.ts).
-      if (hand && !hand.preview.ok && m.held && m.held.kind !== 'stake' && !['cash', 'off-site', 'parcel-closed'].includes(hand.preview.refusal.code)) {
-        for (const c of blockedUnder(m.park, m.held, hand.corner)) marks.push({ cell: c as never, colour: '#b3261e', opacity: 0.7 })
-        for (const c of nearFit(m.park, m.held, cellOf(xOf(hand.corner) + (hand.side >> 1), yOf(hand.corner) + (hand.side >> 1)), ways(m))?.cells ?? []) marks.push({ cell: c as never, colour: '#ffffff', opacity: 0.85 })
-      }
+      // Every square in its way is red, and the nearest that would take it is white.
+      if (blocked) for (const c of blockedUnder(m.park, blocked.held, blocked.hand.corner)) marks.push({ cell: c as never, colour: '#b3261e', opacity: 0.7 })
+      for (const c of white) marks.push({ cell: c as never, colour: '#ffffff', opacity: 0.85 })
       // The pen a held pen would touch, washed red under its TOUCHES ticket (stranger I, 087, 090: too close to what?).
       if (hand && !hand.preview.ok && hand.preview.refusal.code === 'touches-pen') {
         const owner = m.park.owner[hand.preview.refusal.cell]
@@ -1326,6 +1330,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     hover: () => scene.hover() as number | null,
     pointer: () => scene.pointer(),
     screenOf: (x, z, y) => scene.toScreen(x, z, y),
+    pageOf: (x, z) => scene.pageAt(x, z),
     closeUp: (pen, box) => scene.closeUp(typeof pen === 'number' ? `pen:${pen}:animal` : pen, box),
     half: () => scene.half(),
     metresPerPixel: () => scene.metresPerPixel(),

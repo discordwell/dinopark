@@ -333,7 +333,8 @@ export function coasterSentence(park: FbPark, r: CoasterReading): string {
   }
   const rough = r.thrills.find((t) => t.why === 'rough')
   const gap = quietOf(r)
-  const works = r.worst?.mark === 'works' ? r.worst : null
+  // The worst of its works, though a dull stretch be worse: the strip has them crossed out, and "Nothing spoils it" stood over that (day-1, step 719).
+  const works = r.marks.flatMap((m) => (m.mark === 'works' ? [m] : [])).sort((x, y) => x.worth - y.worth)[0]
   const worst = rough ? COASTER_SAYS.rough(before(rough.at)) : gap >= LONG_QUIET ? COASTER_SAYS.long(Math.round(gap)) : works ? COASTER_SAYS.works(WORKS_CALLED[works.what]) : null
   return `${COASTER_SAYS.best(said(top))} ${worst ? COASTER_SAYS.worst(worst) : COASTER_SAYS.clean}`
 }

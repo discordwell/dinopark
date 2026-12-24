@@ -1663,7 +1663,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       return
     }
     const minds = h && !looking && areaOf(isle, h) ? garden.wanted() : null
-    if (minds) once('hedge', null, HEDGE_FIRST(minds), 9)
+    if (minds) once('hedge', null, HEDGE_FIRST(minds.pen, minds.kind), 9)
     const site = h && !looking ? areaOf(isle, h)?.site : undefined
     const drawn = isle.drawings?.find((d) => d.shipped) ?? isle.drawings?.at(-1)
     if (drawn && site && site.pens.length > 2 && isle.cashM > 16 && !isle.areas.some((a) => a.site.coasters?.length || a.site.chalk) && once('drawing', null, (drawn.shipped ? SAY.shipped : SAY.drawing)(drawn.name), 10)) return

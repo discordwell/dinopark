@@ -135,6 +135,52 @@ it('shares the same banks at every seam, even between unrelated phases of a bend
   }
 })
 
+it('leaves no sand in the middle of four squares of water that meet, and meets them edge to edge', () => {
+  const at = [[12, 12], [36, 12], [36, 36], [12, 36]] as const, joins = [6, 12, 9, 3]
+  const forms = landForms(at.map(([x, z], i) => piece('ground.water', x, z, joins[i])))
+  expect(landForms(forms)).toEqual(forms)
+  // Of three the inside of the bend stays bank.
+  expect(landForms(at.slice(0, 3).map(([x, z], i) => piece('ground.water', x, z, [2, 12, 1][i]))).every((e) => e.variant! < 128)).toBe(true)
+  const middle = new Set<string>()
+  let area = 0
+  for (const e of forms) {
+    const { a, p, paint } = source('ground.water', e.variant!)
+    for (let i = 0; i < p.count; i += 3) {
+      const [q, r, s] = [0, 1, 2].map((k) => ({ x: p.getX(i + k) + e.at.x - 24, z: p.getZ(i + k) + e.at.z - 24, d: paint.getX(i + k) }))
+      const inner = [q!, r!, s!].every((v) => Math.max(Math.abs(v.x), Math.abs(v.z)) <= 12.001)
+      if (inner && [q!, r!, s!].some((v) => Math.abs(v.x) < 0.001 && Math.abs(v.z) < 0.001)) middle.add([q!.d, r!.d, s!.d].map((d) => d.toFixed(3)).join())
+      if (inner) area += Math.abs((r!.x - q!.x) * (s!.z - q!.z) - (s!.x - q!.x) * (r!.z - q!.z)) / 2
+    }
+    a.dispose()
+  }
+  // Deep water on every side of the point where they meet, and over all the ground round it.
+  expect([...middle]).toEqual(['1.000,1.000,1.000'])
+  expect(area).toBeCloseTo(24 * 24, 0)
+})
+
+// The red of a face is how deep it lies, which only the bank's and the water's own paint read: on any other surface it is drawn red
+// (seen on the landing, 2026-12-24: two ponds with a flat red middle).
+it('has the bank or the water on every face, by its depth, for every shape of shore', () => {
+  const shore = 0x3d / 255
+  let shapes = 0
+  for (let mask = 0; mask < 16; mask++) for (let full = 0; full < 16; full++) {
+    // A corner is full only between two sides that are joined.
+    if ([0, 1, 2, 3].some((i) => full & (1 << i) && !(mask & (1 << i) && mask & (1 << ((i + 1) % 4))))) continue
+    for (let form = 0; form < 8; form++) {
+      const { a, p, paint } = source('ground.water', mask + 16 * form + 128 * full), odd = new Set<string>()
+      for (let i = 0; i < p.count; i += 3) {
+        const is = [0, 1, 2].map((k) => paint.getW(i + k)), d = [0, 1, 2].map((k) => paint.getX(i + k))
+        const well = is.every((w) => w === is[0]) && (is[0] === tile.water ? d.every((x) => x >= shore - 0.005) : is[0] === tile.bank && d.every((x) => x <= shore + 0.005))
+        if (!well) odd.add(`${is} ${d.map((x) => x.toFixed(2))}`)
+      }
+      expect([...odd], `sides ${mask}, full corners ${full}, form ${form}`).toEqual([])
+      a.dispose()
+      shapes++
+    }
+  }
+  expect(shapes).toBe(47 * 8)
+}, 60_000)
+
 it('changes the outline of a connected ridge three ways and keeps the same grassy summit', () => {
   const shapes = new Set<string>()
   for (const v of [10, 26, 42]) {
