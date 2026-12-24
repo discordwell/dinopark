@@ -568,17 +568,18 @@ export function railsOf(g: Shape, w: Pick<LandWay, 'at' | 'half'>): readonly Rai
 }
 
 /**
- * Those rails as walls, and the ones down its two sides, which stand at the face of its own walls and begin with them: out past the wall it goes up through, their ends made corners with it that
- * held who came along it (new-1, 2026-12-23), and where the wall beside them is low he crept with his eyes through the rail (new-2).
+ * Those rails as walls, and the ones down its two sides, which stand at the face of its own walls: where the wall is low he crept with his eyes through the rail (new-2, 2026-12-23). Out at its
+ * foot they have no body: their ends made corners with the wall that held who came along it (new-1).
  */
 function railsUp(g: Shape, w: LandWay): Collider[] {
   const [foot, head] = [w.at[1]!, w.at[2]!]
   const long = sqrt(square(head[0] - foot[0]) + square(head[1] - foot[1]))
   const [ux, uz] = [(head[0] - foot[0]) / long, (head[1] - foot[1]) / long]
   const rail = (id: string, a: Vec2, b: Vec2, low: number, high: number): Collider => ({ id: `rails:${w.id}:${id}`, shape: { kind: 'wall', a, b, thickness: 0.08 }, blocksMove: true, blocksSight: false, lets: 'animal', band: { from: low, to: high + LAND.up.rail } })
-  // Not down a court's own narrow steps, which they would shut.
-  const inner = w.half <= 0.9 ? [] : [-1, 1].flatMap((s) => Array.from({ length: Math.ceil(long / 1.5) }, (_, k): Collider => {
-    const n = Math.ceil(long / 1.5), [t, u] = [(k * long) / n, ((k + 1) * long) / n]
+  // Down its sides only where the wall beside is so low that nothing else keeps him off it; and not down a court's own narrow steps, which they would shut.
+  const low = max(0, long * (1 - HEIGHTS.clamber.metres / max(HEIGHTS.clamber.metres, head[2] - foot[2])) - 0.3), n = Math.ceil((long - low) / 1.5)
+  const inner = w.half <= 0.9 ? [] : [-1, 1].flatMap((s) => Array.from({ length: n }, (_, k): Collider => {
+    const [t, u] = [k, k + 1].map((q) => low + (q * (long - low)) / n) as [number, number]
     const on = (m: number): Vec2 => ({ x: foot[0] + ux * m - uz * s * (w.half - LAND.up.inner), z: foot[1] + uz * m + ux * s * (w.half - LAND.up.inner) })
     const y = (m: number): number => foot[2] + ((head[2] - foot[2]) * m) / long
     return rail(`${s < 0 ? 'left' : 'right'}:${k}`, on(t), on(u), min(y(t), y(u)) - 0.2, max(y(t), y(u)))
