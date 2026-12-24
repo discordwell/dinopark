@@ -45,6 +45,7 @@ const CARD_CSS = `
 .card[data-card='ending']{--stock:#0a1318;--ink:#b9c4bd;--sea:#8fb0ac;border-color:#22323a;box-shadow:none;animation:night-card 2.6s ease 1.4s both}
 .card[data-card='ending'] .print{filter:brightness(.36) saturate(.5)}
 .card[data-card='ending'] .face{filter:brightness(.6) saturate(.6)}
+.card[data-card='ending'] ul.deaths li{color:#d3a698}
 .card[data-card='ending'] button.primary{background:#16262d;color:#cfd8cf;border-color:#33464e;box-shadow:none}
 @keyframes night-card{from{opacity:0}to{opacity:1}}
 @container page (max-width:620px){.card .beside{flex-direction:column}}

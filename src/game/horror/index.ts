@@ -95,7 +95,7 @@ export const makeHorror: MakeHorror = (stage) => {
   const blood = createBlood(stainHide.material)
   const strikes = createStrikes(stainHide.material)
   const plates = stage.pens ? namePlates(still, stage.pens, stage.scenery.namesBelow) : null
-  const signs = stage.scenery.signposts ? signposts(stage.scenery.signposts) : null
+  const signs = stage.scenery.signposts ? signposts(stage.scenery.signposts, stage.scenery.penSigns) : null
   const smoke = stage.scenery.smoke?.length ? smokes(stage.scenery.smoke) : null
   const names = stage.scenery.gateNames?.length ? skyNames(stage.scenery.gateNames) : null
   world.add(eyes.object, blood.object, strikes.object, ...(smoke ? [smoke.object] : []), ...(names ? [names.object] : []), ...(plates ? [plates.object] : []), ...(signs ? [signs.object] : []))
