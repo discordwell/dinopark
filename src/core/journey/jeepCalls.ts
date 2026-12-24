@@ -61,8 +61,8 @@ export function followMotor(level: BreachLevel, tick: Tick, motor: Motor | undef
     // Their eyes are on the jeep: one who has got out of its light is seen by them only close by.
     if (onFoot && m.sure >= 1 - 1e-9) { const seer = pair.find((a) => eyes.has(a.id) && (dazzled ? distance(a.at, you) <= JEEP.smash.bumps : inLight || distance(a.at, you) <= JEEP.smash.sees)); if (seer !== undefined) { say(m, 'bark', seer); return { ...lets(m, 'coming'), senser: seer.id, sure: 1 } } }
     const k = m.follows!.rank ?? 0
-    // It is dark and still at last: the first of them looks about for whoever was in it, and the rest go home.
-    if (motor.struck >= JEEP.smash.blows) { if (k === 0) return search(lets(m, 'searching'), spot(motor.at), pair); say(m, 'givesUp'); return lets(m, 'givingUp') }
+    // It is dark and still at last: the first of them looks about for whoever was in it, back along the way it came, and the rest go home.
+    if (motor.struck >= JEEP.smash.blows) { if (k === 0) return search(lets(m, 'searching'), spot(add(motor.at, scale(motor.ahead, -JEEP.smash.back))), pair); say(m, 'givesUp'); return lets(m, 'givingUp') }
     const side = { x: -motor.ahead.z, z: motor.ahead.x }, gap = near(pair, motor.at)
     if (goes) {
       // They have run themselves out, or it is near its end, or a large one is in the way: they hang back, and lose it by degrees.
