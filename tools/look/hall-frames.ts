@@ -37,7 +37,8 @@ function laid(hall: HeartId): BreachAct {
   const isle = areaOf(owned, hall) === undefined ? { ...owned, areas: [...owned.areas, newArea(seed, hall, 0)] } : owned
   const j = startJourney(isle), first = j.areas[0]!
   const act = layLeg(isle, hall === first ? j : { ...j, areas: [first, hall], seen: [first, hall], done: [first], leg: { kind: 'area', area: hall } })
-  return { ...act, breach: { ...act.breach, tick: (120 * TICK_HZ) as Tick, armed: true, rounds: 6, opening: null, phase: 'crossing', actors: act.breach.actors.map((a) => ({ ...a, mode: 'dead' as const })) } }
+  // Read back as the page reads it: what was remembered of the level while it was laid (roomPlace.ts depthUnder) is of the ground before its pens were sunk.
+  return JSON.parse(JSON.stringify({ ...act, breach: { ...act.breach, tick: (120 * TICK_HZ) as Tick, armed: true, rounds: 6, opening: null, phase: 'crossing', actors: act.breach.actors.map((a) => ({ ...a, mode: 'dead' as const })) } })) as BreachAct
 }
 /** He stands in the middle of the hall, and it is as `at` says. */
 function stood(act: BreachAct, at: string): BreachAct {
@@ -81,8 +82,6 @@ else {
       await page.goto('about:blank')
       await page.goto(url(`index.html?headless=1&seed=1&state=look-states/${file(hall, at)}.json`))
       await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0 })
-      const deeper = await page.evaluate(() => { window.__dino!.step(1 / 30); const v = window.__dino!.view(); return v.screen === 'firstPerson' ? { deeper: v.view.room?.deeper, eye: v.view.camera.at.y, below: v.view.room?.below } : null })
-      console.log(`${hall} ${at}: here ${depthUnder(act.level, act.level.rooms![0]!)}, there ${JSON.stringify(deeper)}`)
       for (const [i, name] of eyes.entries()) {
         const eye = eyeOf(act, name)
         if (eye === null) continue
