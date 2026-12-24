@@ -110,6 +110,8 @@ function aimOver(park: FbPark, hold: Hold, at: { readonly x: number; readonly y:
     if (!s) return { add: [], closes: null, fault: { code: 'occupied', cell: under }, station: true, ...tower }
     if (!last || s.fault) return { add: [s.post], closes: null, fault: s.fault, station: true, ...tower }
     const way = towersToward(park, last, s.post, next === 'high', own, posts)
+    // Said here and not first on its card, where the button to build it was shut (looked at, 2026-12-24).
+    if (way && ropeOf(park, { posts: [...hold.posts, ...way, s.post], ring: false }).long < LINE.least) return { add: [s.post], closes: null, fault: { code: 'half-line' }, station: false }
     return { add: [...(way ?? []), s.post], closes: 'station', fault: way ? null : { code: 'span', cell: under }, station: true }
   }
   const high = next === 'high'

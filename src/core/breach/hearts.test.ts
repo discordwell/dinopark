@@ -40,6 +40,8 @@ const door: Partial<Record<HeartId, BreachAct>> = {}
 const night: Partial<Record<HeartId, BreachAct>> = {}
 /** The two that stand about most of what their player placed, on another island too: other rocks, masts and lookouts, other pens; and another's landing. */
 const other: Partial<Record<HeartId, BreachAct>> = {}
+/** Stables with somebody asleep in the stall. */
+let spare: BreachAct
 function islandOf(seed: number, hearts: readonly HeartId[], days: number): Partial<Record<HeartId, BreachAct>> {
   let isle: Isle = playIsle(seed, landingZoo(seed), 'sensible', days).isle
   return Object.fromEntries(hearts.map((h) => {
@@ -53,12 +55,9 @@ beforeAll(() => {
   for (const h of HEARTS) night[h] = withOneNight(door[h]!)
   // The stables of an island with a large plant-eater to spare for the stall: on half of them its only one leads the night, or is its big one, and the stall stands empty, as it may.
   const sleeps = (act: BreachAct): boolean => act.level.rooms![0]!.hatches.find((x) => x.stall !== undefined)!.hold === 'asleep'
-  for (const seed of [2, 3, 5, 8]) {
-    if (sleeps(night.stables!)) break
-    door.stables = islandOf(seed, ['stables'], 16).stables!
-    night.stables = withOneNight(door.stables)
-  }
-  if (!sleeps(night.stables!)) throw new Error('none of these islands has a large animal to spare for the stables: take others')
+  spare = night.stables!
+  for (const seed of [2, 3, 5, 8]) if (!sleeps(spare)) spare = withOneNight(islandOf(seed, ['stables'], 16).stables!)
+  if (!sleeps(spare)) throw new Error('none of these islands has a large animal to spare for the stables: take others')
   // Island 11's player filled the ground by the middle of his strip: the helicopters had stood 130 metres from it (2026-12-24).
   for (const [h, d] of Object.entries({ ...islandOf(3, ['aviary', 'hatchery'], 24), ...islandOf(11, ['landing'], 16) })) other[h as HeartId] = withOneNight(d!)
 }, 240_000)
@@ -110,7 +109,7 @@ describe('a heart by night', () => {
   })
 
   it('keeps one of the player\'s own large animals in the stables\' stall and by the nest of the hatchery, asleep, and that animal\'s pen is no way in tonight', () => {
-    for (const { level, breach } of [night.stables!, night.hatchery!]) {
+    for (const { level, breach } of [spare, night.hatchery!]) {
       const stall = level.rooms![0]!.hatches.find((x) => x.stall !== undefined)!
       expect(stall.hold).toBe('asleep')
       expect(level.rooms!.flatMap((r) => r.hatches).filter((x) => x.pen === stall.pen)).toHaveLength(1)
@@ -129,7 +128,7 @@ describe('a heart by night', () => {
   }, 30_000)
 
   it('wakes that sleeper when you run about it, and its kick at the boards brings hunters to look', () => {
-    const start = fromCheckpoint(night.stables!).act
+    const start = fromCheckpoint(spare).act
     const stall = start.level.rooms![0]!.hatches.find((x) => x.stall !== undefined)!
     const nearest = (r: { readonly ring: readonly Vec2[] }): number => Math.min(...r.ring.map((p) => distance(p, stall.gate.outside)))
     const pair = start.level.prowl!.rounds.filter((r) => r.pen === undefined).sort((a, b) => nearest(a) - nearest(b))[0]!
