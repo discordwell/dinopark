@@ -49,11 +49,11 @@ export function findEntities(level: BreachLevel, b: BreachState): EntityView[] {
 export function findLamps(level: BreachLevel, b: BreachState): LampView[] {
   return (level.finds ?? []).flatMap((f, i): LampView[] => {
     const k = burns(f.kind, metFor(b, i), b.tick), on = k > 0
-    const lamp = (key: string, place: readonly [number, number], high: number, power: number, pool?: 'hall' | 'street', far = false): LampView => { const p = from(f.at, f.facing, place), y = groundAt(level, p); return { key: `lamp:find:${i}:${key}`, at: v3(p.x, y, p.z), lightY: y + high, colour: 0xffe2b0, on, light: { power, ...(pool === undefined ? {} : { pool }) }, ...(far ? { far: true as const } : {}) } }
+    const lamp = (key: string, place: readonly [number, number], high: number, power: number, pool?: 'hall' | 'flare', far = false): LampView => { const p = from(f.at, f.facing, place), y = groundAt(level, p); return { key: `lamp:find:${i}:${key}`, at: v3(p.x, y, p.z), lightY: y + high, colour: 0xffe2b0, on, light: { power, ...(pool === undefined ? {} : { pool }) }, ...(far ? { far: true as const } : {}) } }
     // Its glass, and what it throws along the ground.
     if (f.kind === 'lamp') return [lamp('glass', FIND_PLACES.lamp.lamp, 0.35, 2.6 * k), lamp('near', [0, 2.6], 1.5, 6.5 * k, 'hall'), lamp('far', [0, 6.4], 2.2, 6 * k, 'hall')]
     if (f.kind === 'radio') return [lamp('dial', [0, 0.35], 0.95, 2 * k)]
-    if (f.kind === 'flare') return [lamp('fire', [0, 0], 0.7, -7.5 * k)]
+    if (f.kind === 'flare') return [lamp('fire', [0, 0], 1.7, -7 * k, 'flare'), lamp('over', [0, 0], 3.6, -7 * k)]
     const post = from(f.at, f.facing, FIND_PLACES.balloon.post), y = groundAt(level, post)
     return [{ key: `lamp:find:${i}:post`, at: v3(post.x, y + assetSpec('prop.lamp').size[1], post.z), lightY: y + LAND.lamp.head, colour: 0xffd7a0, on: true }]
   })
