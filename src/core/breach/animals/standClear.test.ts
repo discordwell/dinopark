@@ -12,7 +12,7 @@ import type { Tick } from '../../../contract/ids.ts'
 import type { PairMind } from '../../../contract/prowl.ts'
 import { inAJeep } from '../../journey/jeep.ts'
 import { atTheJeep, MOTOR_LINE } from '../../journey/jeepCalls.ts'
-import { followOn } from './follows.ts'
+import { followOn, placesAt } from './follows.ts'
 import { bodyIn } from '../../testing/bodiesIn.ts'
 import { oneNight } from '../../testing/oneNight.ts'
 import { roundOf } from './prowlRounds.ts'
@@ -98,4 +98,14 @@ it('a pair feeds round its food where both stand clear, as long as they are', ()
     return [0, 1].map((i) => { const at = feedingSpot(l, l.packs.find((p) => p.id === pack.id)!, i); return bodyIn(l, {}, one(at, Math.atan2(at.x - open.x, at.z - open.z)))?.metres ?? 0 })
   }
   expect(Math.max(...by([...level.geometry.colliders, rock]))).toBeLessThan(0.3)
+})
+
+// By hand on the road, 2026-12-24: three pairs at the stopped jeep, a fallen trunk along one side of it, and two of different pairs in one place: one body with two heads.
+it('those at a stopped jeep have a place each, also where there is no room by its side', () => {
+  const at = level.way!.airfield.wrecks[0]!.at
+  for (const [k, jeep] of [at, { x: at.x + 2.4, z: at.z }, { x: at.x, z: at.z + 3 }].entries()) {
+    const places = placesAt(level, { kind: 'velociraptor' }, jeep, { x: 1, z: 0 })
+    expect(places.length, `${k}`).toBeGreaterThanOrEqual(6)
+    expect(places.every((p, i) => places.slice(0, i).every((o) => distance(o, p) >= 1.4)), `${k}`).toBe(true)
+  }
 })

@@ -12,6 +12,7 @@ import { CABLE_HEARD, FOLLOWS as F } from '../../data/ownNight.ts'
 import { JEEP } from '../../data/journey.ts'
 import { HEIGHTS } from '../../data/ground.ts'
 import { TICK_HZ } from '../../data/scale.ts'
+import * as exact from '../../geom/exactMath.ts'
 import { add, distance, scale, sub, type Spot, type Vec2 } from '../../geom/vec2.ts'
 import { feetOf, groundAt, spotOf } from '../../ground/world.ts'
 import { fitOf, HUNTER, openNear, wayBetween } from '../../ground/ways.ts'
@@ -116,6 +117,21 @@ export function followCables(level: BreachLevel, input: Pick<AnimalTickInput, 't
   return next
 }
 
+/**
+ * The places about a jeep that stands, each its own one's, the best first: by its sides, then round it a few metres off. Where there was no room by its side two of different pairs
+ * took the same place next to it, one body with two heads (by hand on the road, 2026-12-24).
+ */
+export function placesAt(level: BreachLevel, a: Pick<Actor, 'kind'>, jeep: Vec2, side: Vec2): readonly Spot[] {
+  const long = { x: side.z, z: -side.x }, wide = JEEP.half.wide + noseOf(a.kind) + 0.1, out: Spot[] = []
+  const by = [0, 1.6, -1.6].flatMap((along) => [wide, -wide].map((off) => add(jeep, add(scale(side, off), scale(long, along)))))
+  const round = [5.5, 7.5].flatMap((metres) => Array.from({ length: 12 }, (_, k) => add(jeep, add(scale(side, exact.cos((k * Math.PI) / 6) * metres), scale(long, exact.sin((k * Math.PI) / 6) * metres)))))
+  for (const p of [...by, ...round]) {
+    const at = openNear(level, fitOf(a.kind), { ...p, y: groundAt(level, p) }, 0.5)
+    if (at !== null && out.every((o) => distance(o, at) >= 1.4)) out.push(at)
+  }
+  return out
+}
+
 /** One tick of one of a pair that goes by the hum; `walk` takes it a step down a way (prowl.ts `down`). */
 export function followOn(level: BreachLevel, a: Actor, mind: PairMind, i: number, tick: Tick, walk: (a: Actor, way: readonly Spot[], pace: number) => { readonly a: Actor; readonly way: readonly Spot[] }, turn: (from: number, to: number) => number): Actor {
   // At a jeep that has stopped its head is at its side, and not in it: 1.5 m from its middle it stood with its head through to the other door (far-3, 2026-12-23).
@@ -130,7 +146,8 @@ export function followOn(level: BreachLevel, a: Actor, mind: PairMind, i: number
   // It goes by its ears: where the hum is now, asked once a second. A way it has not got (`[]`) is not asked for again before that: asked
   // every tick, it was 40 ms of each one while a pen lay between them (2026-12-23).
   if (a.prowl?.way === undefined || ((tick as number) + (a.id as number) * 7) % (f.pace === undefined ? TICK_HZ : TICK_HZ / 3) === 0) {
-    const p = openNear(level, fitOf(a.kind), { x: to.x, z: to.z, y: groundAt(level, to) }, 7)
+    const own = f.near === true && f.side !== undefined ? placesAt(level, a, f.at, f.side)[(f.rank ?? 0) * 2 + i] : undefined
+    const p = own ?? openNear(level, fitOf(a.kind), { x: to.x, z: to.z, y: groundAt(level, to) }, 7)
     way = p === null ? [] : (wayBetween(level, HUNTER(a.kind), spotOf(level, a), p, PROWLERS.looksFor)?.at.slice(1) ?? [])
   }
   if (way.length === 0) return inMode({ ...a, facing: turn(a.facing, yawOf(a.at, to)) }, { does: 'looks', since: since('looks'), stage: 3, way: [] })
