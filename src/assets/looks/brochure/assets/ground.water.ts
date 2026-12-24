@@ -54,7 +54,10 @@ export default define('ground.water', (press, variant) => {
       const n = mask & (1 << i),
         e = mask & (1 << ((i + 1) % 4))
       m.at([0, 0, 0], (-i * PI) / 2, () => {
-        if (full & (1 << i)) return fill(m, [[6, 0, -12], [12, 0, -12], [12, 0, -6]], bed)
+        if (full & (1 << i)) {
+          m.surface = tile.water
+          return fill(m, [[6, 0, -12], [12, 0, -12], [12, 0, -6]], bed)
+        }
         const pool = beach((d) =>
           Array.from({ length: 7 }, (_, j): V => {
             const u = j / 6,
