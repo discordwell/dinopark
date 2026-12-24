@@ -105,6 +105,8 @@ export function stepPens(level: BreachLevel, before: Pick<PlayerState, 'at'>, b:
       const mine = actors.filter(own)
       if (mine.length === 0) return
       const near = (p: Vec2): number => Math.min(...mine.map((a) => distance(a.at, p)))
+      const lay = h.keeps.pack === null ? undefined : prowl?.find((m) => m.pack === h.keeps!.pack)?.lay
+      if (lay !== undefined && risen[i] !== null && risen[i]! <= lay) risen = risen.map((r, k) => (k === i ? null : r))
       const up = risen[i] !== null
       const loud = acts.filter((x) => near(x.at) < KEEPER_EARS[x.what].metres)
       const shot = shots.find((n) => near(n.at) <= n.cells * level.cellWorldMetres)

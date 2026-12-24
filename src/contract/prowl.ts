@@ -108,6 +108,8 @@ export interface PairMind {
   readonly runs?: { readonly coaster: number; readonly train: Spot; readonly heard: Tick; readonly at: Spot; readonly aside: Vec2; readonly rank: number; readonly ran?: true; readonly low?: true; readonly pace?: number; readonly waits?: Spot; readonly until?: Tick; readonly saw?: true }
   /** A pen's pair that slept or ate, up for the night (RoomsNight's `risen`). */
   readonly up?: true
+  /** One that was up and has lain down again (a stall has no room for a round): since when. Its pen's `risen` goes with it (holders.ts). */
+  readonly lay?: Tick
   /** Until this tick it is wary: the next thing it half senses it goes and searches. */
   readonly wary?: Tick
   /** Searching: the tick it gives up. */
