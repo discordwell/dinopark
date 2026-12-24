@@ -35,10 +35,10 @@ export function sheet(a: TunnelSpot, b: TunnelSpot, s: Side, j: number, out = 0)
 // The foot picks up the grass, the turn of the roof the brightest band of sky.
 // Split colours at the folds so the two streaks of sky hold even at park scale.
 const shades = [
-  ['#087b99', '#8cefeb', '#1288aa', '#c8fff4'],
-  ['#079cb8', '#79f5fa', '#0588ae', '#3bdef6'],
-  ['#75f4ff', '#f0fff9', '#36d5ee', '#d1fffe'],
-  ['#16afd1', '#6ee5f3', '#1198c2', '#40daed'],
+  ['#1edfde', '#728594', '#00b6c9', '#746c88'],
+  ['#654b60', '#77cde4', '#654055', '#39a4c7'],
+  ['#50e5ff', '#f0fff9', '#36d5ee', '#d1fffe'],
+  ['#008ac2', '#83fff5', '#007cb0', '#40daed'],
 ].map((row) => row.map((c) => new Color(c)))
 
 export const panes: TunnelHand['panes'] = (ribs, gone) => {
