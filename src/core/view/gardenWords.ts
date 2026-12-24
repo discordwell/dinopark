@@ -88,7 +88,7 @@ export const PIECE_SAYS = {
   statue: (name: string): string => `${name}, for good.`,
 } as const
 
-const SCREENS: Readonly<Record<Screen, string>> = { hedge: 'a hedge', wall: 'a painted wall', trees: 'a row of trees' }
+export const SCREENS: Readonly<Record<Screen, string>> = { hedge: 'a hedge', wall: 'a painted wall', trees: 'a row of trees' }
 /** The assistant, once: the first time guests see the works, with what would hide them ringed on the palette: he said a hedge, and with one in hand it was too low and the gold wanted trees. */
 export const HEDGE_FIRST = (pen: string, by: Screen): string => `From ${pen}’s rail they see our lanes and yards. ${SCREENS[by].charAt(0).toUpperCase()}${SCREENS[by].slice(1)} between would hide them.`
 /** His need while a view is spoilt, after that. */

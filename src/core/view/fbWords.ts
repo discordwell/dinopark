@@ -155,7 +155,8 @@ export const NEED_LINE: Readonly<Record<Need['kind'], (need: Need, penName: (pen
 export const LACK_FIRST: Readonly<Record<Exclude<Lack, null>, (penName: string) => string>> = {
   path: (name) => `On ${name}’s sign: no path to its front. Turn or move the pen.`,
   bowl: (name) => `On ${name}’s sign: hungry. Put a keeper yard beside its lane.`,
-  eye: (name) => `On ${name}’s sign: guests see the works. Keep lanes and yards two cells off its front.`,
+  // Said where nothing between would hide them. "Keep lanes and yards two cells off its front" stood under lanes others had laid (day-2, 2026-12-24).
+  eye: (name) => `On ${name}’s sign: guests see the works, and nothing would hide them. Turn or move the pen.`,
 }
 
 /** The advisor's word when a standing pen earns a star: what the star is for (stranger G could not tell "Bramble: ★★" was a pen's). */

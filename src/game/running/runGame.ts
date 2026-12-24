@@ -947,7 +947,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     if (badge) return POINTED.tower(towerCard(run.park, badge.pen).sees ?? '')
     const cell = screen.hover(), lab = occupiedRoom(run.park)
     const sees = cell === null ? undefined : reading(run.park).pens.find((p) => crossing.includes(p.pen.id) && p.spoiledBy.includes(cell))
-    if (sees) return POINTED.crossed(sees.pen.name)
+    if (sees) return POINTED.crossed(sees.pen.name, screenKind(run.park, sees.pen.id))
     return cell !== null && run.park.owner[cell] === lab.id && lab.kind === 'lab' ? POINTED.lab : null
   }
 
