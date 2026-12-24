@@ -195,6 +195,17 @@ export function roadLand(spec: RoadSpec, lies: Lies, kept: readonly Kept[]): Lan
   })
   const lampless = stands.filter((s) => lamps.every((l) => distance(l.at, s.at) > reachOf(s) + 0.5))
 
+  // ---- its edges, told by a post at every few steps (ROAD_LIES.stakes)
+  const stakes: { at: Vec2; yaw: number }[] = []
+  lies.lines.forEach((line, arm) => {
+    const from = lies.fork === null || arm === 0 ? L.stakes.from : offLine(line, lies.fork).along + 6
+    for (let s = from, hand: 1 | -1 = 1; s < metresOf(line) - 4; s += L.stakes.every / 2, hand = hand === 1 ? -1 : 1) {
+      const q = pointAlong(line, s), p = add(q.at, scale(side(q.along), (L.half + L.stakes.off) * hand))
+      if (offRoad(p) < L.stakes.off - 0.12 || offRiver(p) < 1 || offTrack(p) < 0.4 || !clear(p, 0.2) || !roomFor(p, 0.1, 0.25) || lamps.some((l) => distance(l.at, p) < 1.2) || stakes.some((o) => distance(o.at, p) < 2)) continue
+      stakes.push({ at: p, yaw: exact.atan2(q.along.x, q.along.z) })
+    }
+  })
+
   // ---- where a round may stop: over the river, down at it, and at the bends of the footpaths
   const stops: LandStop[] = [
     ...lies.bridges.map((b) => ({ at: b.at, why: 'bridge' as const })),
@@ -205,6 +216,6 @@ export function roadLand(spec: RoadSpec, lies: Lies, kept: readonly Kept[]): Lan
   return {
     bounds: { min: { x: min.x - L.beyond.metres, z: min.z - L.beyond.metres }, max: { x: max.x + L.beyond.metres, z: max.z + L.beyond.metres } }, sheet: ROAD_GROUND, rim: [min, { x: max.x, z: min.z }, max, { x: min.x, z: max.z }],
     pits: [], ways, crossings, clearings: kept.filter((k) => k.radius >= 2.6).map((k) => ({ at: k.at, radius: k.radius })), pads: [], level: [], ramps: [], mounds: [],
-    stands: lampless, runs: [], things: [], lamps, zones, stops, haha: [],
+    stands: lampless, runs: [], things: [], lamps, stakes, zones, stops, haha: [],
   }
 }

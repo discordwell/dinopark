@@ -90,6 +90,11 @@ export const ROAD_LIES = {
   tracks: { every: 120, out: [16, 34] },
   /** Its lamps: one for so many metres, the share that still burns, by how late it is (R341). */
   lamps: { every: 44, burns: [0.5, 0.36, 0.24, 0.14] },
+  /**
+   * Its edges, by night (far-4, 111: "over a bare high plain with stone stacks, no road, no mark: dull and lost"; 113, a footpath's mouth taken for a fork): a painted post, as at a drop's edge in the
+   * park, on each hand every so many metres, by turns, so far out, and what it gives back of a light. A footpath has none.
+   */
+  stakes: { every: 12, off: 0.45, from: 8 },
   /** What stands along it: something to hide behind on each side every so many metres. */
   beside: { every: 7.5, out: [0.9, 3.6] },
   /** What stands over its country: one tried every so many metres, out to this far from the road; the share that stands. */

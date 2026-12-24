@@ -30,6 +30,8 @@ export const LAND = {
    * or more where no fence stands on it, `high` over the ground; and loose stone underfoot within `loose` metres of it, some of which goes over (sounds.ts).
    */
   brink: { from: 1.3, every: 3, high: 0.62, loose: 1.25 },
+  /** How high a post of the island road's edge stands (LandLevel.stakes; where they stand, data/journey.ts). */
+  stake: 0.74,
   /** The earth behind a pen's big gate goes down at `slope`, `half` to each side, the first of them that keeps `clear` metres off its hatch and keepers' gate; where a wall has fallen in, at `fallen`. */
   ramp: { gate: [{ slope: 0.27, half: 2.8 }, { slope: 0.4, half: 2.4 }, { slope: 0.55, half: 2 }], clear: 2.4, fallen: 0.5 },
   /** Half the width of each way, metres; `gap`: a track's way out through a bank. */

@@ -255,6 +255,8 @@ export function landColliders(level: BreachLevel, land: LandLevel): Collider[] {
     out.push(body(cut.run.id, { kind: 'wall', a: near, b: far, thickness: 0.4 }, near, cut.run.top, { band: { from: y + LAND.chuteMetres, to: y + 2.6 } }))
   }
   land.lamps.forEach((l, i) => out.push(post(`lamp:${i}`, l.at, LAND.post)))
+  // Knee-high and as thick as an arm: an animal goes by it, and he gets over it.
+  land.stakes?.forEach((s, i) => out.push(body(`stake:${i}`, { kind: 'circle', center: s.at, radius: 0.09 }, s.at, LAND.stake, { blocksSight: false, lets: 'animal' })))
   return out
 }
 
