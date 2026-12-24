@@ -35,7 +35,8 @@ export function gunner(): NightPolicy {
         const on = walksOn(act) ?? { ...step.input, crouch: false, sprint: step.input.sprint && step.input.moveZ > 0 }
         // Between two fights he fills the cylinder again before he goes on.
         const loads = free && near > LOADS_METRES && b.rounds < 4 && (b.hands?.loose ?? 0) > 0 && on.use !== true
-        night.act(actionsOf(loads ? withHands(b, { ...IDLE_INPUT }, null) : on), 1)
+        const hands = loads ? withHands(b, { ...IDLE_INPUT }, null) : on
+        night.act(actionsOf(hands.open === true || hands.swap === true ? hands : on), 1)
       }
     },
   }
