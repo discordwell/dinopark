@@ -9,9 +9,9 @@
 import type { Vec2 } from '../core/geom/vec2.ts'
 import type { HeartId } from '../core/data/areas.ts'
 import type { PackSpecies, ParkStray, SpeciesId } from './park.ts'
-import type { LandCharacter } from './land.ts'
+import type { LandCharacter, LandWay } from './land.ts'
 import type { ActorId, Tick } from './ids.ts'
-import type { FirstTime } from './room.ts'
+import type { FirstTime, MetBelow } from './room.ts'
 import type { LevelAnimal } from './level.ts'
 
 /** Where a road goes: an area he has still to see to, or the town, whose gate is the last. */
@@ -40,6 +40,8 @@ export interface Journey {
   readonly past: readonly LeftArea[]
   /** What he has been told the first time (RoomsNight.first): it is not said again in the next area. */
   readonly told?: readonly FirstTime[]
+  /** R354: what has happened to him in the tunnels (RoomsNight.below): none of it a second time tonight. */
+  readonly below?: MetBelow
   /**
    * He is through the gate at the leg's end, on the way to `to`, since `at`: its leaves shut behind him. He may stand there and look about as long as he likes; once
    * they are shut and he goes on along the road, `goes`, it grows dark, and the next leg begins as soon as it is laid (src/core/journey/legs.ts `nextLeg`). Absent: he is on the leg.
@@ -63,6 +65,8 @@ export interface Laying {
   readonly late: number
   /** His chair is in it, with the guard post and the airfield: he does not come to it by road. */
   readonly chair?: true
+  /** R354: whose hall it is: the area's own (src/core/data/halls.ts). */
+  readonly hall: HeartId
   /** What is set where its ways are emptiest (src/core/journey/finds.ts). Absent: nothing. */
   readonly finds?: readonly FindKind[]
 }
@@ -124,6 +128,31 @@ export interface RoadLevel {
   /** What stops a jeep on each arm, by the arm's place in `lines`: it does not go the whole road (R340). */
   readonly blocks: readonly RoadBlock[]
   readonly posts: readonly RoadPost[]
+  /** What lies past the town's gate, on the road that goes to it (R355). */
+  readonly town?: TownEnd
+}
+
+/** A house of the town (R355): what it is drawn as (its place in data/townEnd.ts TOWN_HOUSES), its foot, and its front's facing, as an entity's. */
+export interface TownHouseAt {
+  readonly make: number
+  readonly at: Vec2
+  readonly facing: number
+}
+
+/** Past the town's gate (R355): the way down into its street, its houses, its first lamp and the places by it. */
+export interface TownEnd {
+  /** The gate, as its RoadEnd has it. */
+  readonly gate: { readonly at: Vec2; readonly yaw: number }
+  /** The middle of the way from the gate's line on, a point every few metres, with its height. */
+  readonly way: LandWay
+  /** The lanes off it. */
+  readonly lanes: readonly LandWay[]
+  readonly houses: readonly TownHouseAt[]
+  /** The dry stone walls beside it, a bay each, seen from the way's side. */
+  readonly walls: readonly { readonly a: Vec2; readonly b: Vec2 }[]
+  readonly lamp: Vec2
+  /** Where each of his men stands by the lamp, by roster place. */
+  readonly stand: readonly Vec2[]
 }
 
 /** A signpost by the road: a board for each of `arms` (their places in `lines`) and one back the way he came. */
@@ -174,12 +203,18 @@ export interface JeepNight {
   readonly lean?: number
   /** What it wanted is in it. */
   readonly has?: true
+  /** Its battery was all but flat, and gave out as he turned the key: dark and silent since this tick, until it has another. */
+  readonly flat?: Tick
   /** On the road, driven: which arm, how far along it, how far off its middle (to the right), and its pace, metres a second. */
   readonly road?: { readonly arm: number; readonly along: number; readonly off: number; readonly pace: number }
   /** It stands at what stops it for good, since this tick, and its motor is dead. */
   readonly dead?: Tick
   /** What it was held up by on the way has been: the animal across the road, in its lamps. */
   readonly met?: { readonly at: Tick; /** Which animal, and the hand it steps out from. */ readonly actor: ActorId | null; readonly hand: 1 | -1; readonly gone?: true }
+  /** One that runs beside has drawn in to his window on the `hand` side (1: the right), since when, and which way he has turned the wheel since; when the last one was there, and how many got their teeth in (journey/jeepWindow.ts). */
+  readonly sill?: { readonly actor: ActorId; readonly hand: 1 | -1; readonly since: Tick; readonly turned?: 'into' | 'away' }
+  readonly sillAt?: Tick
+  readonly bitten?: number
   /** Blows it has had from what came to it, and the tick of the last. */
   readonly struck: number
   readonly struckAt?: Tick

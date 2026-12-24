@@ -1,6 +1,8 @@
 /** Unit `shell`. Which sounds the events of one advance start. */
+import { HEIGHTS } from '../data/ground.ts'
 import type { RoundEnds, RoundIn } from '../../contract/breach.ts'
 import { MAP_LIE } from '../data/mapNight.ts'
+import { TOWN_END } from '../data/townEnd.ts'
 import { ROUND_SOUND } from '../data/roundSound.ts'
 import { PROWL_VOICES } from '../data/prowl.ts'
 import type { GameEvent } from '../../contract/game.ts'
@@ -346,6 +348,16 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     // earth, and a fresh player crossed the hall to see what had opened).
     case 'leverHold':
       return [{ ...cue('hatch.ratchet'), share: event.share }]
+    // R354: the thing of an area's own hall under his hand (heard as it gives), and done.
+    case 'hallHold':
+      return event.share < 0.08 ? [cue('hall.give', ground(event.at))] : []
+    case 'hallDone':
+      return [cue(({ lamp: 'hall.cord', feed: 'hall.feed', damper: 'hall.damper', hoist: 'hall.hoist', beam: 'hall.beam' } as const)[event.what], ground(event.at))]
+    // R354: heard from what goes on of it (view/belowView.ts).
+    case 'tunnel':
+      return []
+    case 'crankTorn':
+      return [cue('crank.torn')]
     case 'leverThrown':
       return [cue('lever.clunk')]
     case 'clearSiren':
@@ -376,6 +388,14 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
       return [cue('gate.under', null)]
     case 'gateSlams':
       return [cue('gate.slam', ground(event.at))]
+    // R355: the first few that open their shutters are heard doing it; the men's names are the speech's (speech.ts); the lamp and the dead make no sound.
+    case 'townWindow':
+      return event.nth < TOWN_END.shutter.volume.length ? [cue('town.shutter', ground(event.at), TOWN_END.shutter.volume[event.nth])] : []
+    case 'townDoor':
+      return [cue('town.door', ground(event.at))]
+    case 'townLamp':
+    case 'townName':
+      return []
     case 'gateStruck':
       return event.heavy
         ? [cue('gate.hit', ground(event.at)), { ...cue('animal.roar', ground(event.from), TOWN_GATE_SOUND.voice.heavy), after: TOWN_GATE_SOUND.voice.after }]
@@ -423,7 +443,7 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     case 'bounds':
       return [cue('animal.bounds', ground(event.at), Math.min(1.5, 0.7 + 0.25 * event.metres))]
     case 'landed':
-      return [cue('step.land', null, Math.min(1.4, 0.6 + 0.2 * event.metres))]
+      return [...(event.wet === true ? [cue('step.bump.water', null, Math.min(1.5, 0.9 + 0.3 * event.metres))] : []), ...(event.metres >= HEIGHTS.fall.loud ? [cue('step.land', null, Math.min(1.4, 0.6 + 0.2 * event.metres))] : [])]
     case 'fell':
       return [cue('player.hurt'), cue('step.bump.wall')]
     case 'cable':
@@ -478,7 +498,7 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     case 'blocked':
       return [cue(event.against === 'water' ? 'step.bump.water' : event.blocker === 'penGate' ? 'step.bump.gate' : event.locked === true ? 'step.bump.locked' : (event.blocker === undefined ? undefined : BUMP.as.cue[event.blocker]) ?? 'step.bump', null, BUMP.stance[event.stance])]
     case 'ended':
-      return [cue('sting.ending')]
+      return event.town === true ? [] : [cue('sting.ending')]
     case 'containFailed':
       // R97: the contain failed with your death: the pen's gate swinging off its lock, heard at the red beat after the death (sound lane).
       return [cue('contain.failed')]

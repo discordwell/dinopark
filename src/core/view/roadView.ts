@@ -11,6 +11,7 @@ import { TOWN_GATE } from '../data/mapNight.ts'
 import * as exact from '../geom/exactMath.ts'
 import { cellCentreWorld } from '../ids.ts'
 import { offLine, pointAlong } from '../journey/roadLine.ts'
+import { fromGate } from '../journey/townEnd.ts'
 import type { Vec2 } from '../geom/vec2.ts'
 import { entity, v3 } from './parkPlan.ts'
 import { GATE_LEAF, placeVariant } from './placeName.ts'
@@ -62,5 +63,5 @@ export const roadSignposts = (road: RoadLevel, heightAt: (p: Vec2) => number): S
 
 /** How far a drift of the day's meadow reaches from the middle of its cell. */
 const DRIFT = 13.5
-/** The day's meadow keeps off the road: its drifts, sand gardens among them, have no body, and a jeep went through one as through a wreck (playtest far-2, 153). */
-export const besideRoad = (road: RoadLevel, meadow: MeadowView, m: number): MeadowView => ({ ...meadow, clear: meadow.clear.filter((c) => { const at = cellCentreWorld(c, m); return road.lines.every((l) => offLine(l, at).d > DRIFT + ROAD_LIES.half) }) })
+/** The day's meadow keeps off the road, and off the hollow the town lies in, over which a drift hung in the air: its drifts, sand gardens among them, have no body, and a jeep went through one as through a wreck (playtest far-2, 153). */
+export const besideRoad = (road: RoadLevel, meadow: MeadowView, m: number): MeadowView => ({ ...meadow, clear: meadow.clear.filter((c) => { const at = cellCentreWorld(c, m); return road.lines.every((l) => offLine(l, at).d > DRIFT + ROAD_LIES.half) && (road.town === undefined || fromGate(road.town.gate, at).s < -DRIFT) }) })

@@ -10,7 +10,7 @@ import { brochure, FOLDS, SHEET_SHAPE } from './brochure.ts'
 import { INK, TYPE, say, sizeOf, type Ctx, type Set as TypeSet } from './brochure/ink.ts'
 import { gate, hatch, outline, shapeOf, stand } from './brochure/marks.ts'
 import { boxesOf } from './labels.ts'
-import { cross, line, ring } from './ink.ts'
+import { cross, line, ring, type Guess } from './ink.ts'
 import { drawKit, scatter, type Box, type PrintedThing, type PrintedWord, type SheetContext, type SheetDrawing } from './sheet.ts'
 import { landscape, symbol, village } from './islandLand.ts'
 
@@ -489,6 +489,29 @@ export const islandSheet = (isle: IslePaper): SheetDrawing => ({
   },
 })
 
+/** The way by the roads from one of the areas to another, or to the town: out by its gate, along them, in by the other's. */
+function gateToGate(sheet: IslePaper, from: string, to: string): readonly Point[] {
+  const [a, b] = [from, to].map((id) => sheet.areas.find((q) => q.id === id)), metres = ([x, y]: Point): Vec2 => ({ x: (x - 68) / K, z: (y - 110) / K })
+  if (!a || (!b && to !== 'town')) return []
+  const out = point(a, siteOf(a).entry), into = b ? point(b, siteOf(b).entry) : townGate(sheet)
+  return [out, ...alongRoads(sheet.roads, metres(out), metres(into)).map(at), into]
+}
+
+/** R354: about where he is on a road, in the pen's own hand (ink.ts drawGuess): so far along the way between its gates, its ring as wide as he is unsure, its fan the way he faces. Null in an area. */
+export function guessOnIsle({ sheet, pen }: NonNullable<MapNightView['isle']>): Guess | null {
+  const way = pen === undefined ? [] : gateToGate(sheet, pen.from, pen.to), long = way.map((p, i) => (i === 0 ? 0 : Math.hypot(p[0] - way[i - 1]![0], p[1] - way[i - 1]![1]))), all = long.reduce((s, d) => s + d, 0)
+  if (pen === undefined || all < 1) return null
+  let left = pen.share * all, i = 1
+  while (i < way.length - 1 && left > long[i]!) left -= long[i++]!
+  const [a, b] = [way[i - 1]!, way[i]!], t = long[i]! < 1e-6 ? 0 : Math.min(1, left / long[i]!)
+  // Over a stretch, for the way a road goes and not one printed kink of it.
+  const [back, on] = [way[Math.max(0, i - 2)]!, way[Math.min(way.length - 1, i + 1)]!]
+  return { x: a[0] + (b[0] - a[0]) * t, y: a[1] + (b[1] - a[1]) * t, r: Math.max(PEN_LEAST, pen.reach * all * PEN_WIDE), facing: Math.atan2(on[1] - back[1], on[0] - back[0]) - pen.turn, half: pen.halfAngle }
+}
+/** The ring is never drawn smaller than this, sheet units; and so many times as wide as his doubt, for a road here is a fifth of what it is there. */
+const PEN_LEAST = 9
+const PEN_WIDE = 1.7
+
 export function drawIsleMarks(ctx: Ctx, { sheet, done, came }: NonNullable<MapNightView['isle']>): void {
   ctx.save()
   ctx.fillStyle = '#fff'
@@ -514,8 +537,7 @@ export function drawIsleMarks(ctx: Ctx, { sheet, done, came }: NonNullable<MapNi
         b = halls.find((q) => q.id === came[i])
       if (!a || !b) continue
       // Out by the gate of the one, along the roads, in by the gate of the other, and not across what lies between.
-      const out = point(a, siteOf(a).entry), into = point(b, siteOf(b).entry), metres = ([x, y]: Point): Vec2 => ({ x: (x - 68) / K, z: (y - 110) / K })
-      const way = [hallAt(a), out, ...alongRoads(sheet.roads, metres(out), metres(into)).map(at), into, hallAt(b)]
+      const way = [hallAt(a), ...gateToGate(sheet, a.id, b.id), hallAt(b)]
       for (let k = 1; k < way.length; k++) line(ctx, way[k - 1]!, way[k]!, 39 + 7 * i + k)
     }
     ctx.restore()

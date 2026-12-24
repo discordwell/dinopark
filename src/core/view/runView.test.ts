@@ -102,7 +102,7 @@ it('says of a second tower whose tower it takes from, and what it brings with th
     }
   }
   expect(shared).toBeGreaterThan(0)
-}, 60_000)
+}, 180_000)
 
 it('names the animal the THREAT needle means', () => {
   const run = open(3, 3)

@@ -10,7 +10,7 @@
  * number named here lives in src/core/data/mapNight.ts.
  */
 import type { Vec2 } from '../core/geom/vec2.ts'
-import type { ActorId, RelayId, SiteCell, Tick } from './ids.ts'
+import type { ActorId, MemberId, RelayId, SiteCell, Tick } from './ids.ts'
 import type { Goal } from './journey.ts'
 import type { IslePaper } from './paper.ts'
 
@@ -235,7 +235,7 @@ export interface MapNightView {
    */
   readonly points: readonly { readonly kind: 'rack'; readonly x: number; readonly y: number; readonly emptied: boolean }[] | null
   /** R342, on the journey: the second sheet, the island, with what he has put on it: the halls that have sounded struck out, the place he is in, and the way he has come. `on`: it is the one that comes up, for he is on a road. */
-  readonly isle?: { readonly sheet: IslePaper; readonly done: readonly string[]; readonly came: readonly string[]; readonly on: boolean }
+  readonly isle?: { readonly sheet: IslePaper; readonly done: readonly string[]; readonly came: readonly string[]; readonly on: boolean; /** R354, on a road: about where he is on it, as his pen has it in an area (`fan`, MapView.circle): between which gates (`to` an area or the town), what share of the way the ring's middle lies at, how far the ring reaches to each side of that, as a share of the way, and which way he faces off the way he goes, with the half of the doubt about that, radians. The longer he looks, the narrower. */ readonly pen?: { readonly from: string; readonly to: string; readonly share: number; readonly reach: number; readonly turn: number; readonly halfAngle: number } }
   /** 08 section 2.5: the lesson's line and the margin's two drawings show on this raise (R206: never "Press M to bring up the map."). */
   readonly lesson: boolean
   /**
@@ -345,6 +345,10 @@ export interface GateLeave {
   readonly free?: true
   /** Then: when he went on along the road, everything behind him over, and it grew dark. Absent: he has not. */
   readonly goes?: Tick
+  /** R355: when the first window of the town below was lit, everything behind him long quiet and he looking that way. Absent: it is dark yet, or there is no town (TownEnd). */
+  readonly wakes?: Tick
+  /** R355: when his men by its first lamp began to call their names; or, with none of them left, when a door opened. */
+  readonly calls?: Tick
 }
 
 // ---------------------------------------------------------------- events (for sound)
@@ -380,6 +384,11 @@ export type WayEvent =
   | { readonly kind: 'gateUnder'; readonly at: Vec2 }
   /** R222: what was after you, standing at `from`, hits the shut leaves at `at` from the park's side; `heavy`: one of the large ones. */
   | { readonly kind: 'gateStruck'; readonly at: Vec2; readonly by: 'headline' | ActorId; readonly heavy: boolean; readonly from: Vec2 }
+  /** R355, down in the town: the `nth` window's shutters are opened; its first lamp is lit; one of his men there says his name (`lost`: he died for him, and there is his silence); a door opens. */
+  | { readonly kind: 'townWindow'; readonly at: Vec2; readonly nth: number }
+  | { readonly kind: 'townLamp'; readonly at: Vec2 }
+  | { readonly kind: 'townName'; readonly member: MemberId; readonly at: Vec2; readonly lost?: true }
+  | { readonly kind: 'townDoor'; readonly at: Vec2 }
   /**
    * 08 section 3.3, R179 (the owner, 23:10Z: "you have to find a rifle at a weapon station"): the rack gave the rifle with
    * `rounds` (the rack's, not the pistol's); the pistol is holstered with what it held.

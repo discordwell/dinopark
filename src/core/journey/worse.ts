@@ -82,7 +82,9 @@ export function deadOf(level: BreachLevel, late: number): readonly LyingDead[] {
   for (const s of spots) {
     if (out.length >= n) break
     if (out.some((d) => distance(d.at, s.at) < WORSE.apart) || (gate !== undefined && distance(gate, s.at) < 20) || land.crossings.some((c) => distance(c.a, s.at) < 6 || distance(c.b, s.at) < 6)) continue
-    out.push({ at: s.at, facing: s.pick * 1e4 % (2 * Math.PI), who: s.keeper || s.pick * 1e5 % 1 < 0.4 ? 'keeper' : 'guest' })
+    const who = s.keeper || s.pick * 1e5 % 1 < 0.4 ? 'keeper' : 'guest'
+    // One keeper in so many has a dressing on him, the first of them always.
+    out.push({ at: s.at, facing: s.pick * 1e4 % (2 * Math.PI), who, ...(who === 'keeper' && out.filter((d) => d.who === 'keeper').length % WORSE.aidEvery === 0 ? { aid: true as const } : {}) })
   }
   return out
 }

@@ -37,13 +37,16 @@ import { pickUpMap, stepMap } from '../breach/map.ts'
 import { stepFirstTimes } from '../breach/firstTimes.ts'
 import { stepStirs } from '../breach/stirs.ts'
 import { stepFinds } from '../journey/finds.ts'
-import { roomsHold, roomsInput, stepRooms, stepsUp, windAllClear } from '../breach/rooms.ts'
+import { roomsHold, roomsInput, stepRooms, stepsUp, turnsOn, windAllClear } from '../breach/rooms.ts'
+import { stepHallWork } from '../breach/hallWork.ts'
+import { stepTunnels } from '../breach/tunnelHappens.ts'
 import { stepPens } from '../breach/animals/holders.ts'
 import { armUnderMap, drawOther, heldMapInput, knocksMap, mapNightOn, mapUpNow, outAtTheGate, stepMapNight } from '../breach/mapNight.ts'
 import { passGate, stepLeave, throughTheGap, underGate } from '../breach/gateLeave.ts'
 import { stepThrough, through, wentThrough } from '../journey/gates.ts'
 import { byJeeps, crossing, inJeepLight, jeepHolds, jeepStep, motorOf, starterHeard, stepJeeps, struckBy } from '../journey/jeep.ts'
 import { atTheJeep } from '../journey/jeepCalls.ts'
+import { atTheWindow } from '../journey/jeepWindow.ts'
 import { rackRifle } from '../breach/hands.ts'
 import { litAt } from '../breach/sight.ts'
 import { inLampLight, inTheLight } from '../breach/wayLamps.ts'
@@ -56,6 +59,7 @@ import { BODY_REACH, middleOf, roundMeets, type Seen } from '../breach/nightBody
 import { groundAhead, shotMeets, sightOnMiddle } from '../breach/shot.ts'
 import { clear, eyeHeightOf, leavesOnTheWay, lineStop, roundIn, topOfYou, yourEye, youSee } from '../ground/sight.ts'
 import { feetOf, groundAt } from '../ground/world.ts'
+import { footingOf } from '../ground/ways.ts'
 import { HEIGHTS } from '../data/ground.ts'
 import { ARM } from '../data/ownHands.ts'
 import { AMMO, DOOR, HELI_BOARD, HOLDS, JOB, MAP, PLAYER, RACK, WAKE } from '../data/breach.ts'
@@ -104,6 +108,8 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   // lane/way (08 section 2.2): under the map's night, with the map up you walk and cannot run.
   // lane/no-screen (R238): the gun or its cylinder asked for puts the paper down, and nobody runs with either.
   input = heldMapInput(b, handsInput(b, input))
+  // A press at a hatch's wheel turns it as holding it does.
+  ;[b, input] = turnsOn(b, input)
   // home/rooms: in a gate, on a ladder or under a lid your feet are not your own (rooms.ts reads what you asked).
   const asked = input
   input = stepsUp(level, b, roomsInput(b, input))
@@ -145,7 +151,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   if (level.prowl !== undefined && (player.stance === 'crouch') !== (before.stance === 'crouch')) events.push({ kind: 'stooped', down: player.stance === 'crouch' })
   // home/rooms (R234 to R236, src/core/breach/rooms.ts): the zones' gates, hatches and rooms (the one night's).
   if (b.rooms !== undefined) {
-    b = stepRooms(level, act.breach, { ...b, player }, asked, events)
+    b = stepTunnels(level, stepRooms(level, act.breach, { ...b, player }, asked, events), act.journey === undefined ? 1 : act.journey.areas.length - act.journey.seen.length + 1, events)
     player = b.player
   }
 
@@ -221,11 +227,13 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
 
   // ---- R54: the loud acts of this tick
   const noises = loudActs(level, player, shotFrom, blast, shotFrom === null ? 0 : shotCells(b))
-  // A drop off an edge is heard as you land, as a run's footfall is.
+  // A drop off an edge is heard as you land, as a run's footfall is; into water a lower one too, by you.
+  const dropped = droppedMetres(before, player), wet = level.heights !== undefined && dropped >= HEIGHTS.fall.wet && player.underground === null && footingOf(level, player.at, feetOf(level, player)) === 'water' ? { wet: true as const } : {}
+  if (wet.wet === true && dropped < HEIGHTS.fall.loud) events.push({ kind: 'landed', at: player.at, metres: dropped, ...wet })
   if (droppedMetres(before, player) >= HEIGHTS.fall.loud) {
     noises.push({ kind: 'sprint', at: player.at, cells: TRUCE.noise.sprint.cells })
     const metres = droppedMetres(before, player)
-    events.push({ kind: 'footstep', stance: 'sprint' }, { kind: 'landed', at: player.at, metres })
+    events.push({ kind: 'footstep', stance: 'sprint' }, { kind: 'landed', at: player.at, metres, ...wet })
     b = fallen(before, { ...b, player: { ...b.player, landed: { at: b.tick, metres } } }, events)
     player = b.player
   }
@@ -333,7 +341,9 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
 
   // ---- 05 rule 3: the detail as lives; with nobody with you the hit lands on you, and the night begins
   // again at the door, whole (R129 (2)). There are no saves (05 step 4).
-  const hit = resolveHits(followScene(b), level, driven ? [] : animals.hits)
+  const sill = atTheWindow(b, motorOf(level, b), events)
+  b = sill.state
+  const hit = resolveHits(followScene(b), level, driven ? sill.hits : animals.hits)
   events.push(...hit.events)
   if (playerDied(b, hit.state)) {
     // R97, kept as built by 05 (contain stays): dying on the contain walk is the contain failed, not a
@@ -368,7 +378,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   const heardBefore = events.length
   b = holdRelay(level, b, relay, events)
   // home/rooms (R236): a zone's all-clear, wound by hand in its room, is its job.
-  b = windAllClear(level, b, input.use, events)
+  b = stepHallWork(level, windAllClear(level, b, input.use, events), input.use, events)
   // ---- 05 rules 8 and 11: the big one hears the pulled job's horn, and the last socket's siren wakes the way home
   for (const e of events.slice(heardBefore)) {
     if (e.kind !== 'jobPulled') continue
@@ -749,7 +759,7 @@ function end(act: BreachAct, b: BreachState, kind: 'contain' | 'escape', events:
   const ended: BreachAct = { ...act, breach: { ...b, phase: 'ended', holding: null, ending: { kind, sharePercent: 0 } } }
   const card = endingCard(ended)
   const final: BreachAct = { ...ended, breach: { ...ended.breach, ending: { kind, sharePercent: card.sharePercent } } }
-  events.push({ kind: 'ended', ending: kind })
+  events.push({ kind: 'ended', ending: kind, ...(card.there === undefined ? {} : { town: true as const }) })
   return toEnding(final, events)
 }
 

@@ -18,8 +18,9 @@ const bannedGlobals = [
   'setInterval',
 ]
 
+// A house has a window, and so has a figure of speech: the browser's is reached into, asked for, or handed on whole.
 const bannedGlobalPatterns = bannedGlobals.map(
-  (name) => [name, new RegExp(`\\b${name.replace('.', '\\.')}\\b`)] as const,
+  (name) => [name, name === 'window' ? /(?<![.\w'"`’-])window(?:\??\.[a-zA-Z_]\w*|\[| as )|typeof window\b/ : new RegExp(`\\b${name.replace('.', '\\.')}\\b`)] as const,
 )
 const importPattern = /\b(?:from|import)\s*\(?\s*['"]([^'"]+)['"]/g
 

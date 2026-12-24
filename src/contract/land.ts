@@ -190,6 +190,8 @@ export interface LandLevel {
   readonly runs: readonly LandRun[]
   readonly things: readonly LandThing[]
   readonly lamps: readonly LandLamp[]
+  /** The island road's painted posts, along both its edges: `yaw` the way it goes there. Absent: none. */
+  readonly stakes?: readonly { readonly at: Vec2; readonly yaw: number }[]
   readonly zones: readonly LandZone[]
   /** Places a round may stop at. */
   readonly stops: readonly LandStop[]

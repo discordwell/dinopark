@@ -9,10 +9,12 @@ import type { RoomLevel } from '../../contract/room.ts'
 import { FURNITURE, type FurnitureKind, type StandsBy } from '../data/roomArt.ts'
 import { ROOM } from '../data/room.ts'
 import { distance, forward, type Bounds, type Vec2 } from '../geom/vec2.ts'
-import { panelBox, tunnelLegs } from './roomPlace.ts'
+import { hallBoxes, panelBox, planOf, tunnelLegs } from './roomPlace.ts'
 
 export interface Furniture {
-  readonly kind: FurnitureKind
+  readonly kind: FurnitureKind | 'own'
+  /** R354, `own`: which of the hall's own pieces. */
+  readonly own?: number
   /** The middle of its back, on the wall's line. */
   readonly at: Vec2
   /** Into the room. */
@@ -52,6 +54,9 @@ const boundsOf = (a: Vec2, b: Vec2): Bounds => ({ min: { x: Math.min(a.x, b.x), 
 /** How far apart two boxes lie, along the axis that parts them most (0 where they meet). */
 const apart = (a: Bounds, b: Bounds): number => Math.max(0, a.min.x - b.max.x, b.min.x - a.max.x, a.min.z - b.max.z, b.min.z - a.max.z)
 
+/** How wide and how deep a piece is, how far it lies behind its wall, and what it stands near. */
+interface Spec { readonly wide: number; readonly deep: number; readonly behind: number; readonly by: StandsBy }
+
 function lay(room: RoomLevel): Furniture[] {
   const F = FURNITURE
   const out: Furniture[] = []
@@ -75,10 +80,16 @@ function lay(room: RoomLevel): Furniture[] {
     mouth: () => room.hatches.map((h) => h.mouth),
     far: () => [],
   }
+  const toSiren = forward(room.lever.facing)
   const turn: Readonly<Partial<Record<FurnitureKind, StandsBy>>> = F.turns[Math.abs(Math.round(c.x / 12) + 2 * Math.round(c.z / 12)) % F.turns.length]!
-  for (const [kind, spec] of Object.entries(F.kinds) as [FurnitureKind, (typeof F.kinds)[FurnitureKind]][]) {
+  // R354: a hall of its own has the board of its pens, and then what is its own.
+  const plan = planOf(room), stands = hallBoxes(room), own = plan?.pieces
+  const kinds: readonly (readonly [Furniture['kind'], Spec, number?])[] = own === undefined ? (Object.entries(F.kinds) as [FurnitureKind, Spec][]) : [['board', F.kinds.board], ...own.map((p) => ['own', { wide: p.wide, deep: p.deep, behind: 0, by: p.by }, p.own] as const)]
+  for (const [kind, spec, which] of kinds) {
     let best: { piece: Furniture; cost: number } | null = null
     for (const s of sidesOf(room)) {
+      // The wall a hall's siren stands against is the hall's own from corner to corner.
+      if (own !== undefined && s.o.x * toSiren.x + s.o.z * toSiren.z > 0.5) continue
       const middle = on(c, s.o, s.reach)
       const u = rightOf(s.o)
       const front = { x: -s.o.x, z: -s.o.z }
@@ -90,11 +101,12 @@ function lay(room: RoomLevel): Furniture[] {
         const box = boundsOf(on(at, u, -spec.wide / 2), on(on(at, u, spec.wide / 2), front, spec.deep > 0 ? spec.deep : 0.1))
         const behind = spec.behind > 0 ? boundsOf(on(at, u, -spec.wide / 2), on(on(at, u, spec.wide / 2), front, -spec.behind)) : null
         if (open.some((o) => apart(o, box) <= 0) || apart(machine, box) < F.clear.machine) continue
+        if (stands.some((o) => apart(o, box) < F.clear.stands)) continue
         if (out.some((f) => (f.wall === s.name && from < f.to + F.clear.between && to > f.from - F.clear.between) || (f.box !== null && spec.deep > 0 && apart(f.box, box) < F.clear.between))) continue
         if (behind !== null && legs.some(([a, b]) => apart(behind, boundsOf(a, b)) < F.clear.tunnel)) continue
-        const near = anchors[turn[kind] ?? spec.by]()
+        const near = anchors[(kind === 'own' ? undefined : turn[kind]) ?? spec.by]()
         const cost = near.length === 0 ? -distance(at, room.lever.at) : Math.min(...near.map((p) => distance(at, p)))
-        if (best === null || cost < best.cost - 1e-9) best = { piece: { kind, at, front, box: spec.deep > 0 ? box : null, wall: s.name, from, to }, cost }
+        if (best === null || cost < best.cost - 1e-9) best = { piece: { kind, at, front, box: spec.deep > 0 ? box : null, wall: s.name, from, to, ...(which === undefined ? {} : { own: which }) }, cost }
       }
     }
     if (best !== null) out.push(best.piece)

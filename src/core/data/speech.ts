@@ -62,14 +62,20 @@ export const LINES: Readonly<Record<string, SpokenLine>> = {
   // After a man is lost, you say who; and those left say they are.
   ...each('lost', (name) => `${name}. ${name}!`, () => 'you'),
   ...each('still', (name) => `${name}. Still here.`, (i) => i as Speaker),
+  // R355: by the first lamp of the town, the same words again (their recordings are the roll call's, `recordingOf`), out loud and from where each stands; and,
+  // after the silence of one who died for you, his name from you.
+  ...each('there', (name) => `${name}, with you.`, (i) => i as Speaker),
+  ...each('gone', (name) => `${name}.`, () => 'you'),
   ...each('shout', (_name, i) => SHOUTS[i]!, (i) => i as Speaker),
 }
 
+/** Whose recording a line is: its own, or the roll call's said again. */
+export const recordingOf = (line: string): string => line.replace(/^there\./, 'here.')
 /** Seconds a line's recording lasts. */
-export const secondsOf = (line: string): number => SPOKEN_SECONDS[line] ?? 1
+export const secondsOf = (line: string): number => SPOKEN_SECONDS[recordingOf(line)] ?? 1
 
 /** What a listener would write down of a line (op=heard's words, and the written lines): who, and the words. */
-export const SPEAKERS = { you: 'your own voice, low', rescue: 'a man on the radio', guard: "one of your guards, on your radio", shout: 'a guard, shouting' } as const
+export const SPEAKERS = { you: 'your own voice, low', rescue: 'a man on the radio', guard: "one of your guards, on your radio", shout: 'a guard, shouting', there: 'one of your guards, out loud, from where he stands' } as const
 
 /** How the lines are placed and spaced in time (src/core/view/speech.ts), seconds. [guess] all. */
 export const SPEECH = {
@@ -104,7 +110,7 @@ export const SPEECH = {
 export function lineHeard(id: string): string | null {
   const line = LINES[id]
   if (line === undefined) return null
-  const who = line.by === 'you' ? SPEAKERS.you : line.by === 'rescue' ? SPEAKERS.rescue : id.startsWith('shout.') ? SPEAKERS.shout : SPEAKERS.guard
+  const who = line.by === 'you' ? SPEAKERS.you : line.by === 'rescue' ? SPEAKERS.rescue : id.startsWith('shout.') ? SPEAKERS.shout : id.startsWith('there.') ? SPEAKERS.there : SPEAKERS.guard
   return `${who}: "${line.text}"`
 }
 
@@ -115,12 +121,15 @@ export function lineHeard(id: string): string | null {
  *   while the man holds his key (`hiss`), the key's click as it opens and the squelch's tail as he lets it go (`tail`).
  * - `rescue`: the airfield's set, the same way but larger, from where it stands, with what he is sitting in under him (`rotor`, a beat a second).
  * - `shout`: a man in the open, from where he runs: no chest, all edge.
+ * - `there`: a man in the open who stands and says it to you, not loud.
  */
 export const SPEECH_SOUND = {
   you: { level: 0.62, lowHz: 90, highHz: 6200, chestHz: 190, chestDb: 4 },
   radio: { level: 0.3, lowHz: 480, highHz: 2700, drive: 4, hiss: 0.045, hissHz: 1900, click: 0.5, tail: 0.13 },
   rescue: { level: 0.6, lowHz: 380, highHz: 3000, drive: 6, hiss: 0.11, hissHz: 1500, click: 0.6, tail: 0.2, rotorHz: 10.5, rotor: 0.55 },
   shout: { level: 1.1, lowHz: 260, highHz: 5200, drive: 2.2 },
+  /** R355: a man in the open and no radio between: his whole voice, the rain taking a little off the top. */
+  there: { level: 0.95, lowHz: 120, highHz: 5400, chestHz: 210, chestDb: 2 },
   /** The same line is not said again within this long, nor one mouth's two lines at once: the later waits for nobody and is not said. */
   againSeconds: 20,
   /**

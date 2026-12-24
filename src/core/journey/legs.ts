@@ -37,7 +37,7 @@ export function cutJourney(isle: Isle): { readonly act: BreachAct; readonly buil
 }
 
 /** How an area is laid on the journey, by how many he saw to before it. */
-export const layingOf = (isle: Pick<Isle, 'areas' | 'seed'>, j: Journey): Laying => ({ halls: 1, finds: findsOf(isle, j), late: gone(isle, j.seen.at(-1)!, j.seen.length - 1), ...(j.seen.length === 1 ? { chair: true as const } : {}) })
+export const layingOf = (isle: Pick<Isle, 'areas' | 'seed'>, j: Journey): Laying => ({ halls: 1, hall: j.seen.at(-1)!, finds: findsOf(isle, j), late: gone(isle, j.seen.at(-1)!, j.seen.length - 1), ...(j.seen.length === 1 ? { chair: true as const } : {}) })
 
 /** The journey with what the night knows of the opening's animal, which has the last road (R335), as soon as the leg it is on has one. */
 function remembering(act: BreachAct): Journey {
@@ -126,7 +126,7 @@ export function stepInto(last: BreachAct, fresh: BreachAct): BreachAct {
   const { fireHeld: _h, stoppedMetres: _s, feet: _f, fell: _l, landed: _d, up: _u, stoop: _p, ...body } = was.player
   const player = { ...body, at, yaw: inAt.yaw, pitch: 0, stance: 'walk' as const, underground: null, inside: null, cooldown: 0 }
   const { armed, rounds, withYou, dead, reloads, grabSeen, longerWindow, lostNights, hurt, hurtTold, flares, hands, mapNight, rooms } = was
-  const told = rooms?.first ?? last.journey!.told
+  const told = rooms?.first ?? last.journey!.told, met = rooms?.below === undefined ? last.journey!.below : { met: rooms.below.met, stood: rooms.below.stood }
   // What his hand last took is in the coat by now: with the old clock's time on it the hand would hold it up till the end of the night.
   const { took: _k, ...held } = hands ?? ({} as Partial<HandsState>)
   const him = {
@@ -138,12 +138,12 @@ export function stepInto(last: BreachAct, fresh: BreachAct): BreachAct {
   }
   const b: BreachState = {
     ...fresh.breach, ...him, phase: 'crossing', opening: null, tick: tickOf(0), map: { raisedSeconds: 0, circle: null, notes: [], ...(was.map?.heldOnce === true ? { heldOnce: true as const } : {}) }, doorSince: null,
-    ...(fresh.breach.rooms === undefined ? {} : { rooms: { ...fresh.breach.rooms, ...(told === undefined ? {} : { first: told }) } }),
+    ...(fresh.breach.rooms === undefined ? {} : { rooms: { ...fresh.breach.rooms, ...(told === undefined ? {} : { first: told }), ...(met === undefined ? {} : { below: { ...met, things: [] } }) } }),
   }
   const snapshot: BreachSnapshot = snapshotOf(b)
   const arrived = { snapshot, gun: b.mapNight!.gun, hands: b.hands!, ...(b.mapNight!.holstered === undefined ? {} : { holstered: b.mapNight!.holstered }) }
   const { through: _t, ...gone } = remembering(last)
-  const journey: Journey = { ...gone, ...(told === undefined ? {} : { told }), seen: fresh.journey!.seen, leg: fresh.journey!.leg, before: tickOf((gone.before as number) + by) as Tick }
+  const journey: Journey = { ...gone, ...(told === undefined ? {} : { told }), ...(met === undefined ? {} : { below: met }), seen: fresh.journey!.seen, leg: fresh.journey!.leg, before: tickOf((gone.before as number) + by) as Tick }
   return { ...fresh, journey, breach: { ...b, save: { at: 'door', snapshot }, arrived } }
 }
 
@@ -179,7 +179,10 @@ export function nextLeg(isle: Isle, act: BreachAct): BreachAct {
 
 /** The night with its first `n` legs taken as walked, by the first arm of each road, armed as at the guard post: for the test page and the tools. */
 export function onToLeg(isle: Isle, night: BreachAct, n: number): BreachAct {
-  let act: BreachAct = { ...night, breach: { ...night.breach, armed: true, rounds: 6, opening: null, phase: 'crossing' } }
+  const { culled, injured } = night.level.detail, { breach: b } = night
+  // Whoever answers at the guard post is with him from there.
+  const withYou = b.withYou.length > 0 ? b.withYou : night.park.detail.map((m) => m.id).filter((m) => !culled.includes(m) && !injured.includes(m) && !b.dead.includes(m))
+  let act: BreachAct = { ...night, breach: { ...b, armed: true, rounds: 6, opening: null, phase: 'crossing', withYou } }
   for (let i = 0; i < n; i++) {
     const j = act.journey!, { leg } = j, at = act.breach.tick
     act = nextLeg(isle, { ...act, journey: { ...j, ...(leg.kind === 'area' ? { done: [...j.done, leg.area] } : {}), through: { to: leg.kind === 'area' ? 'road' : leg.road.to[0]!, at } }, breach: { ...act.breach, mapNight: { ...act.breach.mapNight!, armedAt: act.breach.mapNight!.armedAt ?? at } } })

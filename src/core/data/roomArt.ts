@@ -14,6 +14,11 @@ export const ROOM_ART = {
   /** The foot of a hatch: how far its piece reaches from the ladder toward the room, and past it to the blind end. */
   shaft: { toRoom: 2.5, past: 1.5 },
   /**
+   * 2026-12-24 (far-4, 3298 to 3308: he walked through the ladder "and lost it behind me", eight seconds): on the journey the foot of a hatch is a small room of its own, so far to
+   * each side of the ladder's shaft, on past it, and back toward the hall; the ladder stands free in it, `thick` to walk round, half its width `rails`.
+   */
+  foot: { half: 2, past: 2.7, toRoom: 1.5, rails: 0.32, thick: 0.1 },
+  /**
    * The pressure door where a tunnel meets the room: its way through is `half` to each side of its middle, in a bulkhead `deep` metres into the tunnel. It goes up as you
    * come within `opens` metres of its sill, in `seconds`, by when one who runs is not there yet, and comes down once you are `shuts` off.
    */
@@ -59,7 +64,7 @@ export const FURNITURE = {
   /** 2026-12-23: what else a kind may stand near, a set for one room and another for the next (by where the room lies), so that two rooms with the same doors are not laid out alike. */
   turns: [{}, { rack: 'lever', bench: 'bay', lockers: 'far', stores: 'mouth', trolley: 'bay' }, { rack: 'mouth', bench: 'far', lockers: 'bay', stores: 'lever', trolley: 'far' }],
   /** Kept free, metres: at a corner, either side of a mouth's middle, back from the all-clear's hold place, round the machine, between two pieces, and from the bay to a tunnel's middle. */
-  clear: { corner: 0.5, mouth: 2.1, lever: 1.4, machine: 0.35, between: 0.3, tunnel: 1.9 },
+  clear: { corner: 0.5, mouth: 2.1, lever: 1.4, machine: 0.35, between: 0.3, tunnel: 1.9, /** From what stands free in a hall of its own. */ stands: 1 },
 } as const satisfies {
   readonly kinds: Readonly<Record<FurnitureKind, { readonly wide: number; readonly deep: number; readonly behind: number; readonly by: StandsBy }>>
   readonly turns: readonly Readonly<Partial<Record<FurnitureKind, StandsBy>>>[]

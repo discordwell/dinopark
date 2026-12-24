@@ -6,6 +6,7 @@
  * hides (`blocksMove` false, its id `hide:`). The heights and widths are measured from the art's own meshes at night, across
  * what is still thick enough to hide a person as low as a crouch (PROWLERS.eyes.you).
  */
+import { assetSpec } from '../../contract/asset-names.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { ParkState, RiskRecord } from '../../contract/park.ts'
 import type { EntityView } from '../../contract/view.ts'
@@ -115,7 +116,7 @@ function seenBodies(level: BreachLevel, drawn: readonly EntityView[], solids: re
       }
       return false
     }).flatMap((r, i) => onRectangle(r, e.at, e.facing, e.scale).map((shape, k): Collider => ({
-      id: ROUGH_DRAWN.test(e.key) ? `${ROUGH_DRAWN.exec(e.key)![1]}:drawn:${i}` : `seen:${e.key}#${i}${k === 0 ? '' : `:${k}`}`, shape, blocksMove: true, blocksSight: ROUGH_DRAWN.test(e.key),
+      id: ROUGH_DRAWN.test(e.key) ? `${ROUGH_DRAWN.exec(e.key)![1]}:drawn:${i}` : `seen:${e.key}#${i}${k === 0 ? '' : `:${k}`}`, shape, blocksMove: true, blocksSight: ROUGH_DRAWN.test(e.key), ...(ROUGH_DRAWN.test(e.key) ? {} : { top: y + assetSpec(e.asset).size[1] * e.scale }),
       band: { from: y - 0.5, to: ROUGH_DRAWN.test(e.key) ? y + 9 : high },
     })))
   })

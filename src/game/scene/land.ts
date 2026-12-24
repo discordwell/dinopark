@@ -130,6 +130,7 @@ export function createLand(land: Ground['land'], wells: SceneryView['wells'] = [
   }
   for (const e of g.edges) put((e.a.x + e.b.x) / 2, (e.a.z + e.b.z) / 2, (m) => wall(m, g, e))
   for (const s of land.stands) put(s.at.x, s.at.z, (m) => stand(m, g, s))
+  for (const s of land.stakes ?? []) put(s.at.x, s.at.z, (m) => stake(m, surfaceAt(g, s.at.x, s.at.z), s))
   for (const c of land.crossings) put((c.a.x + c.b.x) / 2, (c.a.z + c.b.z) / 2, (m) => (c.kind === 'deck' ? footbridge(m, g, c) : culvert(m, c)))
   for (const r of land.runs) put((r.a.x + r.b.x) / 2, (r.a.z + r.b.z) / 2, (m) => run(m, g, r))
   for (const r of land.ramps) if (r.fallen === true) put(r.head[0], r.head[1], (m) => {
@@ -262,8 +263,11 @@ function square(m: Cut, g: Ground, f: ReturnType<typeof surfaceFields>, i: numbe
     const k = (j + dj) * g.cols + i + di
     return [min.x + i + di, min.z + j + dj, g.out[k]!, f.pave[k]!, f.earth[k]!, f.gravel[k]!, f.bed[k]!, g.top[k]!, g.floor[k]!]
   }
-  // Wound so a face looks up.
-  const whole = [corner(0, 0), corner(0, wide), corner(wide, wide), corner(wide, 0)]
+  // Wound so a face looks up. A square of two metres has the middle of a side with it where the ground bends there: its neighbour of one metre stands on that point,
+  // and between the two a black line lay on the ground (seen in the town's street, 2026-12-24).
+  const bends = (a: Corner, b: Corner, c: Corner): readonly Corner[] => (Math.abs(b[TOP]! - (a[TOP]! + c[TOP]!) / 2) > 0.004 ? [b] : [])
+  const [p, q, r, t] = [corner(0, 0), corner(0, wide), corner(wide, wide), corner(wide, 0)]
+  const whole = wide === 1 ? [p, q, r, t] : [p, ...bends(p, corner(0, 1), q), q, ...bends(q, corner(1, 2), r), r, ...bends(r, corner(2, 1), t), t, ...bends(t, corner(1, 0), p)]
   const [cx, cz] = [min.x + i + wide / 2, min.z + j + wide / 2]
   const lay = (piece: readonly Corner[], layer: number, surface: number, ink: string): void => {
     if (piece.length < 3) return
@@ -344,6 +348,19 @@ function wall(m: Cut, g: Ground, e: Ground['edges'][number]): void {
   m.at([post.x, top, post.z], Math.atan2(ux, uz), () => {
     m.box(INK.painted, 0, h * 0.5, 0, 0.17, h, 0.17)
     m.box(INK.tarred, 0, h * 0.72, 0, 0.18, h * 0.16, 0.18)
+  })
+}
+
+/** A post of the island road's edge: the painted one of a drop's edge, and near its top what gives a light back to whoever comes along the road. */
+function stake(m: Cut, y: number, { at, yaw }: NonNullable<LandLevel['stakes']>[number]): void {
+  const h = LAND.stake
+  m.surface = tile.enamel
+  m.at([at.x, y, at.z], yaw, () => {
+    m.box(INK.painted, 0, h * 0.5 - 0.1, 0, 0.15, h + 0.2, 0.11)
+    m.box(INK.tarred, 0, h * 0.8, 0, 0.16, h * 0.24, 0.12)
+    m.surface = tile.lit
+    m.box(INK.painted, 0, h * 0.8, 0, 0.07, h * 0.13, 0.135)
+    m.surface = tile.enamel
   })
 }
 

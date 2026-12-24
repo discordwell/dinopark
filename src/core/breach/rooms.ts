@@ -22,6 +22,8 @@ import { binds } from './aid.ts'
 import { mend } from './hits.ts'
 import { wrapAngle } from './player.ts'
 import { startRoom } from './room.ts'
+import { doneIn, hallWorkOf } from './hallAt.ts'
+import { HALL_WORK } from '../data/halls.ts'
 import { doorsMoved } from './roomDoors.ts'
 import { clearBelow, type HatchAt, hatchesOf, holderOf, inTheRoom, keptPenOf, tunnelWay, zoneBelow } from './roomPlace.ts'
 import { packsInEarshot, socketsDone, socketsOf } from './power.ts'
@@ -51,7 +53,22 @@ export function roomsHold(level: BreachLevel, b: UsableFrom, use: boolean): bool
   if (b.rooms === undefined) return false
   if (b.rooms.move !== undefined || b.rooms.peek !== undefined) return true
   const works = use ? usableOf(level, b)?.kind : undefined
-  return works === 'gate' || works === 'wheel' || works === 'ladder' || works === 'crank'
+  return works === 'gate' || works === 'wheel' || works === 'ladder' || works === 'crank' || works === 'own'
+}
+
+/**
+ * E at a hatch's wheel, pressed or held, turns it: let go of at once, his hands go on by themselves till it is turned, and leave it for whatever else he does (a step, the gun, the map). Held for
+ * longer and let go, they stop, as ever.
+ */
+export function turnsOn(b: BreachState, input: FirstPersonInput): readonly [BreachState, FirstPersonInput] {
+  const turns = b.rooms?.turns
+  if (turns === undefined || (input.use && turns.goes !== true)) return [b, input]
+  const { turns: _t, ...rooms } = b.rooms!, with_ = (t: NonNullable<RoomsNight['turns']>): BreachState => ({ ...b, rooms: { ...rooms, turns: t } })
+  // Pressed anew while they turn, it is held from here on.
+  if (input.use) return [with_({ since: b.tick }), input]
+  const else_ = input.moveX !== 0 || input.moveZ !== 0 || input.fire || input.aim === true || input.map === true || input.swap === true || input.open === true
+  if (else_ || (turns.goes !== true && b.tick - turns.since > ROOM.tapSeconds * TICK_HZ)) return [{ ...b, rooms }, input]
+  return [with_({ since: turns.since, goes: true }), { ...input, use: true }]
 }
 
 /** On a ladder, under a lid or in a gate your feet are not your own: the look is. */
@@ -118,8 +135,8 @@ function movedTo(move: RoomMove, h: ZoneHatch, share: number): Vec2 {
 /**
  * One tick after you moved (acts/breach.ts). `asked` is the input as you gave it (a move takes your feet out of the walk's).
  *
- * - A keeper's gate: E, either side, takes you through it (ROOM_MOVES.gate).
- * - A hatch from its pen: E held turns its wheel, which keeps its turn; crouched it turns KEEPER_EARS.quietWheel as fast and is
+ * - A keeper's gate: E, either side, takes you through it (ROOM_MOVES.gate), pressed at it or held as you come to it; once for each time it goes down.
+ * - A hatch from its pen: E held, or pressed once (turnsOn), turns its wheel, which keeps its turn; crouched it turns KEEPER_EARS.quietWheel as fast and is
  *   heard less far. Turned, the lid comes up a hand's width; E held on, or pressed, takes you down, and it shuts over you.
  * - From below: E takes you up the ladder to look out from under the lid (`peek`); E again, out; crouch, or a step back,
  *   down again. The lid shuts behind you either way, its wheel turned.
@@ -129,8 +146,8 @@ export function stepRooms(level: BreachLevel, before: Pick<BreachState, 'player'
   if (!roomsOn(level) || b.rooms === undefined) return b
   const tick = b.tick
   const pressed = asked.use && !before.useHeld
-  const { acts: _heard, ...rest } = b.rooms
-  let n: RoomsNight = rest
+  const { acts: _heard, turns: _turns, spent, ...rest } = b.rooms
+  let n: RoomsNight = asked.use && spent === true ? { ...rest, spent } : rest
   let s: BreachState = b
   const acts: NonNullable<RoomsNight['acts']>[number][] = []
   // Put somewhere by the hands' own move, you stand on what is there.
@@ -139,7 +156,7 @@ export function stepRooms(level: BreachLevel, before: Pick<BreachState, 'player'
     s = { ...s, player: { ...was, ...player } }
   }
   const start = (kind: RoomMove['kind'], x: HatchAt, to: Vec2): void => {
-    n = { ...n, move: { kind, zone: x.zone, hatch: x.hatch, since: tick, from: s.player.at, to } }
+    n = { ...n, spent: true, move: { kind, zone: x.zone, hatch: x.hatch, since: tick, from: s.player.at, to } }
   }
   const lid = (x: HatchAt, state: 'shut' | 'ajar'): void => {
     n = withZone(n, x.zone, { hatches: at(n.zones[x.zone]!.hatches, x.hatch, { state, since: tick }) })
@@ -196,7 +213,8 @@ export function stepRooms(level: BreachLevel, before: Pick<BreachState, 'player'
   // ---- a keeper's gate
   // The one thing your free hand is at (usable.ts): E works that and nothing else.
   const works = asked.use ? usableOf(level, { ...s, rooms: n }) : null
-  const gate = pressed && works?.kind === 'gate' ? works.x : null
+  const gate = works?.kind === 'gate' && n.spent !== true ? works.x : null
+  if (pressed && works !== null && gate === null) n = { ...n, spent: true }
   if (gate !== null) {
     const g = gate.h.gate
     const inside = distance(s.player.at, g.inside) < distance(s.player.at, g.outside)
@@ -224,7 +242,7 @@ export function stepRooms(level: BreachLevel, before: Pick<BreachState, 'player'
     } else if (wheel < ROOM.wheelSeconds) {
       const quiet = asked.crouch
       const turned = upTo(ROOM.wheelSeconds, wheel, quiet ? KEEPER_EARS.quietWheel : 1)
-      n = { ...withZone(n, x.zone, { wheels: at(zone.wheels, x.hatch, turned) }) }
+      n = { ...withZone(n, x.zone, { wheels: at(zone.wheels, x.hatch, turned) }), ...(turned < ROOM.wheelSeconds && (pressed || b.rooms.turns !== undefined) ? { turns: b.rooms.turns ?? { since: tick } } : {}) }
       events.push({ kind: 'wheel', hatch: x.hatch, share: turned / ROOM.wheelSeconds, at: x.h.at })
       acts.push({ what: quiet ? 'wheelQuiet' : 'wheel', at: x.h.at })
       if (turned === ROOM.wheelSeconds) {
@@ -291,11 +309,11 @@ const upTo = (full: number, now: number, pace = 1): number => (now + TICK_SECOND
 /** Whether an animal waits at a hatch: a prowling pair guards it, any other has it to watch. */
 export const waitsAt = (b: Pick<BreachState, 'prowl' | 'tick'>, a: Actor, x: { readonly zone: number; readonly hatch: number }): boolean => {
   const g = b.prowl?.find((m) => m.pack === a.pack)?.guards ?? a.watches
-  return g?.zone === x.zone && g.hatch === x.hatch && g.until > b.tick
+  return g?.zone === x.zone && g.hatch === x.hatch && g.eats !== true && g.until > b.tick
 }
 
 /** An animal left waiting: nothing else it was doing about you goes on. */
-function waits(a: Actor, watches: NonNullable<Actor['watches']>): Actor {
+export function waits(a: Actor, watches: NonNullable<Actor['watches']>): Actor {
   const { toldAt: _t, toldSeen: _s, heldSince: _h, waits: _w, shown: _v, sensedAt: _p, searchAt: _a, sent: _n, struck: _k, standoff: _o, planted: _l, ...rest } = a
   return { ...rest, mode: a.pack === null ? 'home' : 'feeding', timer: 0, watches }
 }
@@ -356,10 +374,10 @@ function sprungOn(level: Zoned, given: BreachState, x: HatchAt, events: GameEven
   let s = given
   for (const m of given.prowl ?? []) {
     const pair = given.actors.filter((a) => a.pack === m.pack && a.mode !== 'dead')
-    if (m.knows !== 'guarding' || m.guards?.zone !== x.zone || m.guards.hatch !== x.hatch || !pair.some((a) => distance(a.at, x.h.at) <= HUNTER_SIGHT.darkMetres / 2)) continue
+    if (m.knows !== 'guarding' || m.guards?.eats === true || m.guards?.zone !== x.zone || m.guards.hatch !== x.hatch || !pair.some((a) => distance(a.at, x.h.at) <= HUNTER_SIGHT.darkMetres / 2)) continue
     s = { ...s, prowl: sprung(level, s.prowl!, m.pack, s.player.at, pair, s.tick, events) }
   }
-  const there = new Set(s.actors.filter((a) => a.mode !== 'dead' && a.watches?.zone === x.zone && a.watches.hatch === x.hatch && distance(a.at, x.h.at) <= HUNTER_SIGHT.darkMetres / 2).map((a) => a.id))
+  const there = new Set(s.actors.filter((a) => a.mode !== 'dead' && a.watches?.zone === x.zone && a.watches.eats !== true && a.watches.hatch === x.hatch && distance(a.at, x.h.at) <= HUNTER_SIGHT.darkMetres / 2).map((a) => a.id))
   if (there.size === 0) return s
   const noticed = (HUNTER_SIGHT.warnSeconds + HUNTER_SIGHT.hostileSeconds) / 2
   return { ...s, attention: s.attention.map((a, id) => (there.has(s.actors[id]!.id) ? { state: 'warning' as const, seconds: 0, by: 'sight' as const, noticed } : a)) }
@@ -385,6 +403,13 @@ export function windAllClear(level: BreachLevel, b: BreachState, use: boolean, e
       const left = Math.max(0, zone.lever - TICK_SECONDS * ALL_CLEAR.fallsShare)
       events.push({ kind: 'clearFalls', zone: z, share: left / ALL_CLEAR.seconds, at: mast })
       s = { ...s, rooms: withZone(s.rooms!, z, { lever: left }) }
+      return
+    }
+    // R354: with the wind in it the siren goes no farther than that, and is torn out of his hand.
+    const windy = hallWorkOf(level, z)?.what === 'damper' && !doneIn(level, b, z, 'damper'), most = ALL_CLEAR.seconds * HALL_WORK.wind.winds
+    if (windy && zone.lever >= most) {
+      events.push({ kind: 'crankTorn', at: room.lever.at })
+      s = { ...s, rooms: withZone(s.rooms!, z, { lever: 0 }) }
       return
     }
     const wound = upTo(ALL_CLEAR.seconds, zone.lever)
@@ -420,10 +445,16 @@ function calledUp(level: Zoned, s: BreachState, z: number): BreachState {
   // The golden share: however many hatches a room has, no two of them are left at once.
   const untilAt = (hatch: number): Tick => tickOf(s.tick + ticks(least + (most - least) * (((z * 3 + hatch + 1) * 0.618034) % 1)))
   let out = s
+  // R354: with its young one warm and quiet a large one of the hatchery stays where it is; and nothing leaves its feed for a siren.
+  const quiet = doneIn(level, s, z, 'lamp')
   level.rooms[z]!.hatches.forEach((h, hatch) => {
-    if (h.keeps === undefined) return
+    if (h.keeps === undefined || (quiet && h.keeps.pack === null)) return
     const until = untilAt(hatch)
-    const own = out.actors.filter((a) => a.mode !== 'dead' && a.mode !== 'stunned' && a.mode !== 'rest' && a.busy === undefined && keptPenOf(level, a)?.at === h && ((s.prowl?.find((m) => m.pack === a.pack)?.guards ?? a.watches)?.until ?? 0) < until)
+    const own = out.actors.filter((a) => {
+      if (a.mode === 'dead' || a.mode === 'stunned' || a.mode === 'rest' || a.busy !== undefined || keptPenOf(level, a)?.at !== h) return false
+      const at = s.prowl?.find((m) => m.pack === a.pack)?.guards ?? a.watches
+      return (at?.until ?? 0) < until && !(at?.eats === true && at.until > s.tick)
+    })
     if (own.length > 0) out = setWaiting(level, out, { zone: z, hatch, h }, own, until)
   })
   if (zone.risen.every((r, i) => r !== null || level.rooms[z]!.hatches[i]!.keeps === undefined)) return out

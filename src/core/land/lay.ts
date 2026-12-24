@@ -5,6 +5,7 @@
  * land on every machine. `landColliders` and `flatKept` say what of it stops a body or an eye, and what of the flat
  * night's own still does.
  */
+import { assetSpec } from '../../contract/asset-names.ts'
 import type { PenId } from '../../contract/ids.ts'
 import type { LandCharacter, LandLevel, LandRun, LandWay, LandZone, LandStand } from '../../contract/land.ts'
 import type { BreachLevel } from '../../contract/level.ts'
@@ -229,7 +230,7 @@ export function landColliders(level: BreachLevel, land: LandLevel): Collider[] {
     if (isThick(s)) out.push(body(s.id, { kind: 'circle', center: s.at, radius: s.radius * 0.85 }, s.at, s.top, { blocksMove: false, soft: LAND.thicketMetres }))
     else standBodies(s).forEach((p, i) => out.push(body(i === 0 ? s.id : `${s.id}#${i}`, p.shape, s.at, p.to ?? s.top, p.from === undefined ? {} : { band: { from: foot(s.at) + p.from, to: foot(s.at) + (p.to ?? s.top) } })))
   }
-  for (const t of land.things) thingPieces(t.asset, t.at, t.facing).forEach((p, i) => out.push(body(i === 0 ? t.id : `${t.id}#${i}`, p.shape, t.at, LAND.things[t.asset]?.top ?? 0)))
+  for (const t of land.things) thingPieces(t.asset, t.at, t.facing).forEach((p, i) => out.push(body(i === 0 ? t.id : `${t.id}#${i}`, p.shape, t.at, LAND.things[t.asset]?.top ?? 0, { top: foot(t.at) + assetSpec(t.asset).size[1] })))
   for (const r of land.runs) {
     const mid = scale(add(r.a, r.b), 0.5)
     // Its body ends where its leaves do: a wall's own round ends would stand half a metre past them.
@@ -254,6 +255,8 @@ export function landColliders(level: BreachLevel, land: LandLevel): Collider[] {
     out.push(body(cut.run.id, { kind: 'wall', a: near, b: far, thickness: 0.4 }, near, cut.run.top, { band: { from: y + LAND.chuteMetres, to: y + 2.6 } }))
   }
   land.lamps.forEach((l, i) => out.push(post(`lamp:${i}`, l.at, LAND.post)))
+  // Knee-high and as thick as an arm: an animal goes by it, and he gets over it.
+  land.stakes?.forEach((s, i) => out.push(body(`stake:${i}`, { kind: 'circle', center: s.at, radius: 0.09 }, s.at, LAND.stake, { blocksSight: false, lets: 'animal' })))
   return out
 }
 

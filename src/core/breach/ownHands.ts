@@ -208,6 +208,10 @@ export function stepOwnHands(b: BreachState, input: FirstPersonInput, t: HandsTi
     // 2026-12-23 (playtest one-2, 136: "the gun goes off late if you click too early"): a press while the gun is still coming down is a press
     // on a trigger that has not come back, and nothing is kept of it; only one in the last moment is, and goes with the next.
     if (cooldown > 0) state = cooldown > ticks(REVOLVER.earlySeconds) ? state : { ...state, player: { ...state.player, fireHeld: true } }
+    // 2026-12-24 (far-4, 83 and 90: "a click given while the sights come up", one of his last two rounds into a stone, and a second one for the second click): pressed on the way up to the eye it
+    // waits for the sights, and however often it is pressed it is one. The gun let down again before that, it is none.
+    else if (up && raised < 1) state = { ...state, player: { ...state.player, fireHeld: true } }
+    else if (!up && raised > 0 && !input.fire) { /* let down */ }
     else if (gun === 'rifle') return falls({ ...state, hands: h }, t, events)
     // Cocked, it falls at once; hammer down, the finger lifts it first and the cylinder turns with it.
     else if (h.hammer >= 1) return falls({ ...state, hands: h }, t, events)

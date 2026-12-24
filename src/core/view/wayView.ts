@@ -10,11 +10,14 @@ import type { GateLeave, MapNight, MapNightView, WayLevel, WaySign, WayView } fr
 import { drawnBearings, nothingAfterHim, radioWhy } from '../breach/mapNight.ts'
 import { gateParted } from '../breach/gateWay.ts'
 import { lampsOut, leavesGive, leavesOpen, leavingFade, leavingFor } from '../breach/gateLeave.ts'
+import { townBlack } from '../breach/townRoad.ts'
 import { rackAt } from '../breach/power.ts'
 import { LESSON, LOCKDOWN, lockdownLine, MAP_LIE, PLACE_SIGNS, RADIO } from '../data/mapNight.ts'
 import { ZONE_NAME } from '../data/room.ts'
 import { isleSheetOf } from '../paper/isle.ts'
 import { LEG_GATE } from '../data/journey.ts'
+import { metresOf, offLine, pointAlong, yawAlong } from '../journey/roadLine.ts'
+import { wrapAngle } from '../breach/player.ts'
 import type { Journey } from '../../contract/journey.ts'
 import type { Vec2 } from '../geom/vec2.ts'
 import { TICK_HZ } from '../data/scale.ts'
@@ -73,6 +76,16 @@ const signName = (s: Pick<WaySign, 'place' | 'name'>): string | null => s.name ?
 /** R203 (J): how far every ring reaches on the ground to each side of its middle, site cells (PLACE_SIGNS.ringMetres). */
 const radiusOf = (level: BreachLevel): { readonly radius?: number } => (PLACE_SIGNS.ringMetres === null ? {} : { radius: PLACE_SIGNS.ringMetres / level.cellWorldMetres })
 
+/** R354 (two playtesters: "I do not know which way along the road I walk"): the pen's ring on the island's sheet: the road he is on is that between two gates there, and he is so far along it. */
+function penOnRoad(level: BreachLevel, from: string, drawn: ReturnType<typeof drawnBearings>): Pick<NonNullable<MapNightView['isle']>, 'pen'> {
+  const { road } = level
+  if (road === undefined) return {}
+  // Of the arms the one he is nearest, by where the pen has him; before they part, the first.
+  const off = road.lines.map((l) => offLine(l, drawn.centre)), arm = off.reduce((best, o, i) => (o.d < off[best]!.d - 0.5 ? i : best), 0), line = road.lines[arm]!
+  const metres = Math.max(1, metresOf(line)), ahead = pointAlong(line, off[arm]!.along).along
+  return { pen: { from, to: road.spec.to[arm]!, share: Math.min(1, off[arm]!.along / metres), reach: drawn.radiusMetres / metres, turn: wrapAngle(drawn.yaw - yawAlong(ahead)), halfAngle: drawn.halfAngle } }
+}
+
 /** MapView.way: the fan from the circle's centre, the rings, the points of interest while shown, the lesson on this raise. */
 export function mapNightViewOf(act: BreachAct): MapNightView | undefined {
   const { level, breach: b } = act
@@ -112,7 +125,7 @@ export function mapNightViewOf(act: BreachAct): MapNightView | undefined {
     pointsAsked: night.pointsAsked === true,
     ways: (level.way.opened ?? []).map((o) => ({ x: o.at.x / m, y: o.at.z / m })),
     blocks: paperBlocks(level, act.park),
-    ...(act.journey === undefined ? {} : { isle: { sheet: isleSheetOf(act.journey), done: act.journey.done, came: act.journey.seen, on: level.road !== undefined } }),
+    ...(act.journey === undefined ? {} : { isle: { sheet: isleSheetOf(act.journey), done: act.journey.done, came: act.journey.seen, on: level.road !== undefined, ...penOnRoad(level, act.journey.seen.at(-1)!, drawn) } }),
   }
 }
 
@@ -135,9 +148,9 @@ export function checkpointSceneOf(act: BreachAct): WayView['scene'] {
 }
 
 /** WayView.leaving (R222): the town's gate as it shuts behind you. */
-function leavingViewOf(b: BreachState, l: GateLeave): NonNullable<WayView['leaving']> {
+function leavingViewOf(b: BreachState, l: GateLeave, town: boolean): NonNullable<WayView['leaving']> {
   const seconds = leavingFor(b, l)
-  return { seconds, open: Math.min(gateParted(b), leavesOpen(l, seconds)), give: leavesGive(b, l, seconds), dark: lampsOut(b, l, seconds), ...(l.free === true ? { free: true as const, fade: leavingFade(l, seconds) } : {}) }
+  return { seconds, open: Math.min(gateParted(b), leavesOpen(l, seconds)), give: leavesGive(b, l, seconds), dark: lampsOut(b, l, seconds), ...(l.free === true ? { free: true as const, fade: town ? townBlack(b, l) : leavingFade(l, seconds) } : {}) }
 }
 
 /** R339: a leg's gate as its leaves come together behind him: 1 in the piers, 0 together. */
@@ -174,7 +187,7 @@ export function wayViewOf(act: BreachAct, way: WayLevel = act.level.way as WayLe
       const name = signName(s)
       return name === null ? [] : [{ place: s.place, name, at: xz(s.at), facing: s.yaw, faces: signFaceYaws(way, s), readMetres: PLACE_SIGNS.readMetres, lit: s.place !== 'sensor' || night.lockdown !== undefined, ...(s.job === undefined ? {} : { job: s.job }), ...(s.beside === true ? { beside: true as const } : {}) }]
     }),
-    ...(b.leaving === undefined ? {} : { leaving: leavingViewOf(b, b.leaving) }),
+    ...(b.leaving === undefined ? {} : { leaving: leavingViewOf(b, b.leaving, act.level.road?.town !== undefined) }),
     ...(act.journey?.through === undefined ? {} : { shutting: shuttingOf(act.journey.through, b.tick, act.level.road === undefined ? gateParted(b) : 1) }),
     ...lockdown,
     ...answer,

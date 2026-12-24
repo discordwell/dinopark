@@ -100,10 +100,12 @@ export const LONG = {
 } as const
 export const noseOf = (kind: string): number => (kind in LONG ? LONG[kind as keyof typeof LONG].nose : 1)
 /**
- * One that stands with more than `in` metres of itself in what has a body gives back at `pace`, and one that sleeps lies round at `turns` degrees a second, while he is within `metres`
- * (far-3, 2026-12-23: a raptor stood with its head and shoulders in a jeep). [guess] all.
+ * A hunter keeps its whole length on its own side of wire, gate, pillar and wall, while he is within `metres` (animals/standClear.ts; far-3, 2026-12-23: a raptor stood with its head and
+ * shoulders in a jeep; far-4, 2026-12-24: two behind a pen's gate, "their heads come through the wire, the steel gate, the concrete pillar"). No more than `wire` of it past what stands there: a
+ * nose against the wire is as it should be (`in`: where it is laid to eat). One that stands or turns gives back for it at `pace`, one that sleeps lies round at `turns` degrees a second, and one that goes its way
+ * lies aside, `round` degrees a second at most. Each tick its body comes `share` of what is left nearer to the way it wants to lie. [guess] all.
  */
-export const STANDS_CLEAR = { in: 0.2, pace: 0.9, turns: 60, metres: 70 } as const
+export const STANDS_CLEAR = { in: 0.2, wire: 0.12, pace: 1.6, turns: 60, round: 420, share: 0.21, metres: 70 } as const
 
 /** r70, table 3.7: large animals. */
 export const LARGE = {

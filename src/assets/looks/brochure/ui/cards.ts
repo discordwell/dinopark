@@ -174,6 +174,32 @@ const walker = '<g transform="translate(-9 -1)">' +
   path(navy, 'M181 69Q180 60 189 60Q195 60 196 65L188 66.5 185.5 72Z') + '</g>'
 const town = panel('#a4c6c8', wall + gateway, true, road + walker)
 
+// Down in the town (R355): its street in the rain, a window here and there, the first lamp, and under it whoever of his men is alive, each by the hat he is
+// known by (../detail.ts), in the places he found them in; and himself, coming into its light. With nobody left the lamp burns over an empty street and a door stands open.
+const wet = '#2c5863', wall2 = '#1f4650', wallLit = '#8f8a66', roofInk = '#16343d', mist = '#4b7f88', pool = '#d9b568'
+const house = (x: number, y: number, w: number, h: number, lit: readonly (readonly [number, number])[], face = wall2) =>
+  path(face, `M${x} ${y}H${x + w}V${y + h}H${x}Z`, 2) + path(roofInk, `M${x - 4} ${y + 1}L${x + w / 2} ${y - w * 0.42}L${x + w + 4} ${y + 1}Z`, 2) +
+  lit.map(([u, v]) => path(gold, `M${x + u} ${y + v}h7v9h-7Z`, 1.6) + path(roofInk, `M${x + u - 4} ${y + v}h3v9h-3ZM${x + u + 8} ${y + v}h3v9h-3Z`)).join('')
+const hats = [gold, red, mint, '#2989ed', '#c85daa', cream] as const
+/** One of them, his feet at `x, y`. */
+const stands = (m: number, x: number, y: number, k = 1) => `<g transform="translate(${x} ${y}) scale(${k})">` +
+  path(navy, 'M-5.4-20Q0-24 5.4-20L6-9 3.6-8.6 3.8 0H.6L0-8-.6 0H-3.8L-3.6-8.6-6-9Z') + line(navy, 2, 'M-5-8 6-15') + dot('#caa277', 0, -24.6, 3.1, 1.2) +
+  path(hats[m] ?? cream, 'M-3.8-25.4Q-3.4-29.6 0-29.6T3.8-25.4Z', 1.1) + '</g>'
+const places = [[121, 104, 1], [104, 107, 1.06], [139, 103, 0.96], [116, 113, 1.2], [90, 104, 1], [101, 100, 0.86]] as const
+const himself = '<g transform="translate(58 131) scale(1.72)">' + path(red, 'M-5.6-19Q0-23.4 5.6-19L6.4-7H-6.4Z', 1.6) + path(navy, 'M-4.4-7.4H4.4L4 0H1L0-6-1 0H-4Z') + line(navy, 2.6, 'M-5.4-17-7.6-8M5.4-17 7.6-8') + dot('#a8794e', 0, -24, 3.3, 1.3) + path(navy, 'M-3.7-23.4Q-4.4-28.6 0-28.6T3.7-23.4L2.4-21.6H-2.4Z') + '</g>'
+/** `there`: who stands by the lamp, by roster place. */
+export const street = (there: readonly number[]): string => svg(216, 136,
+  path(wet, 'M0 0H216V136H0Z') + path(mist, 'M0 52Q50 44 108 50T216 46V84H0Z') + path(wall2, 'M0 66Q40 56 84 64T216 58V136H0Z') +
+  house(70, 62, 24, 22, [[8, 6]]) + house(146, 58, 26, 26, [[5, 5]]) +
+  // The street, and the lamp's light on it.
+  path('#6d6a53', 'M88 84H140L216 126V136H0V120Z') + `<ellipse cx="116" cy="106" rx="66" ry="17" fill="${pool}" opacity=".62"/><ellipse cx="118" cy="105" rx="38" ry="9.5" fill="${cream}" opacity=".5"/>` +
+  house(-14, 44, 50, 66, [[30, 14]], '#2a5059') + house(176, 40, 56, 70, there.length === 0 ? [[8, 14]] : [[8, 14], [8, 40]], wallLit) +
+  (there.length === 0 ? path(cream, 'M187 81h13v29h-13Z', 2) + path(cream, 'M187 110H200L186 124H158Z') : '') +
+  `<circle cx="154" cy="35" r="30" fill="${lemon}" opacity=".16"/><circle cx="154" cy="35" r="17" fill="${lemon}" opacity=".3"/>` +
+  line(navy, 3.6, 'M154 108V42') + path(navy, 'M149 108H159L161 113H147Z') + path(lemon, 'M149 30H159L157 42H151Z', 2) + path(navy, 'M146 30 154 23 162 30Z') +
+  [...there].filter((m) => places[m] !== undefined).sort((a, b) => places[a]![1] - places[b]![1]).map((m) => { const [x, y, k] = places[m]!; return stands(m, x, y, k) }).join('') + himself +
+  line('#9fc4c4', 0.8, 'M20 8 17 20M48 22 45 34M83 6 80 18M112 26 109 38M138 9 135 21M171 20 168 32M199 8 196 20M31 52 28 64M66 40 63 52M128 58 125 70M183 60 180 72M14 88 11 100M74 92 71 104M168 96 165 108M205 92 202 104'))
+
 export const cards = {
   demoDay: { passed: funded, failed },
   ipo: { public: published, bridge, sold },

@@ -143,6 +143,8 @@ export interface Actor {
   /** How high its feet stand, world metres, as yours (PlayerState.feet). Absent: on the ground where it is. */
   readonly feet?: number
   readonly facing: number
+  /** Which way a hunter's body lies near you, as `facing` says a way (animals/standClear.ts): it comes round to the way it goes, or to you, and through nothing. Absent: as it faces. */
+  readonly lies?: number
   readonly mode: ActorMode
   /** Seconds in this mode, or until it ends; the mode says which. */
   readonly timer: number
@@ -174,7 +176,7 @@ export interface Actor {
    * home/rooms (R235; 09 rule 7): it saw you go down, or the siren called it to the hatch it lives beside: it waits here, at that hatch
    * (`zone`, `hatch`), until it senses you again or `until`. Absent: it waits nowhere.
    */
-  readonly watches?: { readonly zone: number; readonly hatch: number; readonly at: Vec2; readonly until: Tick }
+  readonly watches?: { readonly zone: number; readonly hatch: number; readonly at: Vec2; readonly until: Tick; /** R354: not at the hatch: it was called off it, and eats where `at` is. */ readonly eats?: true }
   /**
    * Round nine (the standoff): seconds a fodder animal has hunted you without reaching you, counting up;
    * past FODDER.standoffSeconds it gives up and goes back to its food, and the count runs from minus
@@ -251,6 +253,8 @@ export interface Actor {
    * and cries (`cry`), then rises and comes whatever the rifle holds (`avenges`). Absent: whole, or today's fight.
    */
   readonly turned?: Turned
+  /** It hunts you and has no way to you: its place at the wire or the wall between, since when, and where you stood then (animals/atTheWire.ts). Absent: it has one, or minds you not. */
+  readonly wire?: { readonly at: Vec2; readonly since: Tick; readonly him: Vec2 }
   /** R231: what one of a prowling pair is doing while it is not coming at you. Absent without `&night=one`, and while it comes. */
   readonly prowl?: Prowling
 }
@@ -1022,7 +1026,8 @@ export type BreachEvent =
    * stopped it (absent when none has a kind).
    */
   | { readonly kind: 'blocked'; readonly stance: Stance; readonly against: 'water' | 'solid'; readonly blocker?: BlockerKind; /** R213: the town's gate, walked into while it is locked. */ readonly locked?: true }
-  | { readonly kind: 'ended'; readonly ending: 'contain' | 'escape' }
+  /** `town`: down in its street, among whoever is left (R355), where no music tells him what to feel. */
+  | { readonly kind: 'ended'; readonly ending: 'contain' | 'escape'; readonly town?: true }
   /**
    * R97: the contain has failed: you died on the contain walk, with nobody of the detail left to take the
    * blow. Once a night, at the moment of the death (`at`, where you fell). Contain is not offered again;
@@ -1046,7 +1051,7 @@ export type BreachEvent =
   /** You came down off an edge, `metres`, hurt by it or not: heard and felt. */
   /** A hunter takes an edge so high in one bound, up it or `down`: its claws leave the stone at `at`, and it lands. */
   | { readonly kind: 'bounds'; readonly actor: ActorId; readonly at: Vec2; readonly metres: number; readonly down: boolean }
-  | { readonly kind: 'landed'; readonly at: Vec2; readonly metres: number }
+  | { readonly kind: 'landed'; readonly at: Vec2; readonly metres: number; /** Into water. */ readonly wet?: true }
   | RoomsEvent
 
 // ---------------------------------------------------------------- the seam between breach-core and breach-animals

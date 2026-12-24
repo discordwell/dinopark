@@ -137,12 +137,12 @@ export interface PairMind {
    */
   readonly visits?: { readonly at: Spot; readonly by: Tick; readonly until?: Tick; /** R256: there it looks round for you, as after one it lost, and does not only pass. */ readonly casts?: true; /** Out of your hearing it hurries until this tick (PASSES). */ readonly hurries?: Tick; /** How long it stands there, seconds, where not as any (PROWLERS.visits). */ readonly stands?: number; /** It goes by where you see it (PASSES). */ readonly passes?: true }
   /** Guarding: the hatch, the place each of the two lies at, and until when. */
-  readonly guards?: { readonly zone: number; readonly hatch: number; readonly at: readonly Spot[]; readonly until: Tick }
+  readonly guards?: { readonly zone: number; readonly hatch: number; readonly at: readonly Spot[]; readonly until: Tick; /** R354: not at the hatch: called off it, they eat there. */ readonly eats?: true }
   /**
    * R294, following: which of his lines, and where the cabin was last heard, and on which `side` its door is; how many went by it before this pair (`rank`), for they do not walk on each other; once that has stopped, where it `waits` by the stair, and until when. `saw`: it has had
    * him in its eyes up there; `second`: another pair has gone to the stair for it.
    */
-  readonly follows?: { readonly line: number; readonly at: Spot; readonly side?: Vec2; readonly rank?: number; readonly waits?: Spot; readonly until?: Tick; readonly saw?: true; readonly second?: true; /** R340, by a jeep's motor: how fast it runs with it now; and `near`: it stands, and they go right up to it. */ readonly pace?: number; readonly near?: true }
+  readonly follows?: { readonly line: number; readonly at: Spot; readonly side?: Vec2; readonly rank?: number; readonly waits?: Spot; readonly until?: Tick; readonly saw?: true; readonly second?: true; /** One of them has drawn in to the window of his jeep. */ readonly close?: { readonly actor: ActorId; readonly at: Vec2; readonly ahead: Vec2; readonly pace: number }; /** R340, by a jeep's motor: how fast it runs with it now; and `near`: it stands, and they go right up to it. */ readonly pace?: number; readonly near?: true }
   /**
    * R326 (animals/alongside.ts), following too: which of his coasters' trains, where that is or was last heard (`train`, at the tick `heard`), and where on the ground it goes for it (`at`; `aside`, a step
    * square to the rails there). `ran`: it ran beside the train by day and runs beside it now; else it only comes to see. `low`: down at the place where it always ran, it waits for the train. How many

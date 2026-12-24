@@ -51,7 +51,7 @@ export function keptPlace(level: BreachLevel, rooms: RoomsNight | undefined, a: 
   const pace = speedOf(a.kind)
   const beside = trainPlace(level, trains, a)
   if (beside !== null) return beside
-  if (a.watches !== undefined && tick < a.watches.until) return { at: a.watches.at, pace: Math.min(pace, 5), does: 'guards', toward: level.rooms[a.watches.zone]!.hatches[a.watches.hatch]!.at }
+  if (a.watches !== undefined && tick < a.watches.until) return { at: a.watches.at, pace: Math.min(pace, 5), ...(a.watches.eats === true ? { does: 'eats' as const } : { does: 'guards' as const, toward: level.rooms[a.watches.zone]!.hatches[a.watches.hatch]!.at }) }
   const pen = keptPenOf(level, a)
   if (pen === null) return null
   if (!isUp(rooms, pen)) return { at: layAt(pen.at, 0), pace: Math.min(pace, 2.5), does: 'lies' }

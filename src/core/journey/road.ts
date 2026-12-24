@@ -30,6 +30,8 @@ import type { Collider } from '../geom/shapes.ts'
 import { add, distance, forward, scale, type Vec2 } from '../geom/vec2.ts'
 import { cellAt, cellCentreWorld, cellOfWorld, cellX, cellY, tickOf } from '../ids.ts'
 import { landColliders } from '../land/lay.ts'
+import { groundOf, surfaceAt } from '../land/ground.ts'
+import { TOWN_END } from '../data/townEnd.ts'
 import { createRng } from '../rng.ts'
 import { printOf } from '../save.ts'
 import { withNoScreen } from '../breach/ownHands.ts'
@@ -44,6 +46,7 @@ import { layJeeps } from './roadJeeps.ts'
 import { layMarks } from './roadMarks.ts'
 import { layPosts } from './roadPosts.ts'
 import { startJeeps } from './jeep.ts'
+import { townColliders, townEnd } from './townEnd.ts'
 
 const cell = (x: number, y: number): SiteCell => cellAt(x, y)!
 
@@ -133,7 +136,7 @@ function edges(): Collider[] {
 }
 
 /** The road laid: `from` the act of the leg he leaves, or of the night's first cut, for its men, its books and its seed. */
-export function roadNight(spec: RoadSpec, from: Pick<BreachAct, 'version' | 'seed' | 'park' | 'risk'>): BreachAct {
+export function roadNight(spec: RoadSpec, from: Pick<BreachAct, 'version' | 'seed' | 'park' | 'risk' | 'level'>): BreachAct {
   const lies = roadLies(spec)
   const huts = hutsOf(spec, lies)
   const park = wild(from.park, huts, spec)
@@ -147,7 +150,8 @@ export function roadNight(spec: RoadSpec, from: Pick<BreachAct, 'version' | 'see
   const middles = huts.map((c) => cellCentreWorld(c, M)), jeeps = layJeeps(spec, lies, middles), posts = layPosts(lies, middles, jeeps.blocks)
   kept.push(...posts.map((p) => ({ at: p.at, radius: 2.4 })))
   const marks = layMarks(spec, lies, [...kept, ...jeeps.kept])
-  const bareLand = roadLand(spec, lies, [...kept, ...jeeps.kept, ...marks.map((k) => ({ at: k.at, radius: k.radius + 1.5 }))])
+  const toTown = lies.ends.find((e) => e.to === 'town'), past = toTown === undefined || !TOWN_END.on ? undefined : townEnd(toTown)
+  const bareLand = roadLand(spec, lies, [...kept, ...jeeps.kept, ...marks.map((k) => ({ at: k.at, radius: k.radius + 1.5 }))], past)
   const land = { ...bareLand, stands: [...bareLand.stands, ...jeeps.stands, ...marks], things: [...bareLand.things, ...jeeps.things, ...posts.map((p, i) => ({ id: `sign:road:${i}`, asset: 'prop.sign.pip' as const, at: p.at, facing: 0 }))] }
   const inside = (c: SiteCell): boolean => cellX(c) >= ROAD_LIES.cells.from && cellX(c) < ROAD_LIES.cells.to && cellY(c) >= ROAD_LIES.cells.top && cellY(c) < ROAD_LIES.cells.bottom
   const grid = park.terrain.map((_, i): CellKind => {
@@ -158,7 +162,7 @@ export function roadNight(spec: RoadSpec, from: Pick<BreachAct, 'version' | 'see
   })
   const door = cellOfWorld(add(start.at, scale(forward(start.yaw), 12)), M)!
   const flat = buildGeometry(park, grid, M)
-  const town = lies.ends.find((e) => e.to === 'town')
+  const town = toTown
   const gate = town ?? start
   const way: WayLevel = {
     checkpoint: { desk: NOWHERE, facing: 0, back: null },
@@ -171,7 +175,7 @@ export function roadNight(spec: RoadSpec, from: Pick<BreachAct, 'version' | 'see
   const large = wildOne(spec, lies, inside)
   const lead: SpeciesId = 'velociraptor'
   const big = town === undefined || spec.big === undefined ? null : bigOn(spec.big, lies)
-  const road: RoadLevel = { spec, ends: lies.ends, fork: lies.fork, lines: lies.lines, country: countryOf(spec), jeeps: jeeps.jeeps, blocks: jeeps.blocks, posts }
+  const road: RoadLevel = { spec, ends: lies.ends, fork: lies.fork, lines: lies.lines, country: countryOf(spec), jeeps: jeeps.jeeps, blocks: jeeps.blocks, posts, ...(past === undefined ? {} : { town: past }) }
   const rounds = ROAD_LIFE.hut.rounds[Math.min(3, spec.late)]!
   const bare: BreachLevel = {
     version: 1, rulesVersion: RULES_VERSION, seed: spec.seed, cellWorldMetres: M,
@@ -179,7 +183,8 @@ export function roadNight(spec: RoadSpec, from: Pick<BreachAct, 'version' | 'see
     headline: { pen: -1 as PenId, species: lead, alpha: false, strength: 3 },
     animals: [large.animal, ...(big === null ? [] : [big])], ...(big === null ? {} : { bigOne: { pen: big.pen, species: big.species } }), territories: [large.territory], tunnels: [], relays: [], tour: { waypoints: [], cells: [] }, packs, memberRolls: [0.5],
     stations: huts.map((c) => ({ cell: c, waiting: [], dark: false, rounds })),
-    detail: { injured: [], culled: [], inRoom: null, scattered: [] }, rollCall: [], start: { rounds: 6 },
+    // Whom the cut took or left at home, as on the first leg: the card at the end tells the truth of them (far-4: "The card says Okafor is alive. I had seen him gone in the first seconds").
+    detail: { ...from.level.detail, scattered: [] }, rollCall: [], start: { rounds: 6 },
     estimate: { minutes: 3, tourCells: 0, packs: packs.length, relays: 0 }, coverage: { publicCells: 0, touredPublicCells: 0, share: 1 },
     ending: { containOffered: false, headlineGate: door },
     geometry: { ...flat, bounds: ROAD_GROUND, colliders: [...edges(), ...flat.colliders.filter((c) => /^(stationBody|signBoard:station)/.test(c.id)), ...lies.ends.filter((e) => e.to !== 'town').flatMap(gateColliders), ...(town === undefined ? [] : wayColliders({ checkpoint: { desk: NOWHERE, facing: 0, back: null }, airfield: { cell: park.strongpoint, at: NOWHERE, wrecks: [], radio: NOWHERE }, town: way.town, signs: [] }).filter((c) => c.id.startsWith('way:gate')))], safeZones: flat.safeZones.filter((z) => z.kind === 'station') },

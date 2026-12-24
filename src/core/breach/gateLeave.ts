@@ -27,6 +27,7 @@ import { stooped } from './stoop.ts'
 import { aloft } from './aloft.ts'
 import { stepPackAnimals, preyOf } from './animals/pack.ts'
 import { litAt } from './sight.ts'
+import { downTheWay, stepTown, townOf, townOver } from './townRoad.ts'
 
 /** The level with the town's gate: every night that is leaving by it. */
 type GateLevel = BreachLevel & { readonly way: WayLevel }
@@ -222,10 +223,15 @@ export function stepLeave(level: GateLevel, b: BreachState, l: GateLeave, events
   const before = b.player
   const step = distance(before.at, pose.at)
   const { fireHeld: _held, stoppedMetres: _stopped, ...body } = before
-  const player: PlayerState = l.free === true ? goesOn(level, level.way, before, Math.min(gateParted(b), leavesOpen(l, t)), input, true) : { ...body, ...pose, inside: null, underground: null, walkedMetres: before.walkedMetres + step, stance: step * TICK_HZ > PLAYER.walk ? 'sprint' : 'walk', cooldown: Math.max(0, before.cooldown - 1) }
+  const town = l.free === true ? townOf(level) : undefined
+  const player: PlayerState = town !== undefined && gateFrame(level.way, before.at).out <= -GATE_LEAVE.free.step ? downTheWay(level, town, b, input) : l.free === true ? goesOn(level, level.way, before, Math.min(gateParted(b), leavesOpen(l, t)), input, true) : { ...body, ...pose, inside: null, underground: null, walkedMetres: before.walkedMetres + step, stance: step * TICK_HZ > PLAYER.walk ? 'sprint' : 'walk', cooldown: Math.max(0, before.cooldown - 1) }
   if (Math.floor(player.walkedMetres / PLAYER.strideMetres) > Math.floor(before.walkedMetres / PLAYER.strideMetres)) events.push({ kind: 'footstep', stance: player.stance })
   // R335: the blows over, what was there stands behind the steel and is not heard again.
   if (l.free === true && t > (l.after === undefined ? GATE_LEAVE.free.leaves.to : GATE_LEAVE.free.hits.at(-1)!) + 0.6) {
+    if (town !== undefined) {
+      const out = quietBehind({ ...b, player, noises: [] }), leaving = stepTown(level, town, out, l, events)
+      return { state: { ...out, leaving }, done: townOver(out, leaving) }
+    }
     const goes = l.goes ?? (t >= lasts(l) - GATE_LEAVE.free.fade && goesAway(level.way, before, player, input, GATE_LEAVE.free.away) ? b.tick : undefined)
     return { state: quietBehind({ ...b, player, noises: [], ...(goes === undefined ? {} : { leaving: { ...l, goes } }) }), done: goes !== undefined && (b.tick - goes) / TICK_HZ >= GATE_LEAVE.free.fade - 1e-9 }
   }

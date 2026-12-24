@@ -22,6 +22,8 @@ export interface Collider {
    * things have heights (`BreachLevel.heights`, src/core/ground).
    */
   readonly band?: { readonly from: number; readonly to: number }
+  /** How high what it was laid for truly is, world metres, where that is lower than `band` says or there is no band: what a walker gets over (breach/pastThings.ts), and nothing else. */
+  readonly top?: number
   /** It blocks sight only from farther off than this, metres: leaves one creeps into, seen through from close by. */
   readonly soft?: number
   /**

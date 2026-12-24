@@ -21,10 +21,11 @@ export function bodyIn(level: BreachLevel, b: Pick<BreachState, 'jeeps'>, a: Act
   const feet = a.feet ?? groundAt(level, a.at), [low, high] = [feet + tall * TRUNK[0], feet + tall * TRUNK[1]], { set } = worldOf(level)
   const solid = (c: Collider): boolean => c.blocksMove && c.lets === undefined && !isBore(c) && !isEdge(c) && (c.band === undefined || (c.band.from < high && c.band.to > low))
   let worst: BodyIn | null = null
+  const lies = a.lies ?? a.facing
   const n = Math.ceil((nose + tail) / 0.2)
   for (let i = 0; i <= n; i++) {
     const s = (i / n) * (nose + tail) - tail
-    const p: Vec2 = { x: a.at.x - exact.sin(a.facing) * s, z: a.at.z - exact.cos(a.facing) * s }
+    const p: Vec2 = { x: a.at.x - exact.sin(lies) * s, z: a.at.z - exact.cos(lies) * s }
     const part = Math.abs(s) <= 0.4 ? 'middle' : s > 0 ? 'front' : 'back'
     const put = (metres: number, by: string): void => { if (metres > (worst?.metres ?? 0.05)) worst = { part, by, metres } }
     for (const c of collidersIn(set, { min: p, max: p }, solid)) put(-signedDistance(c.shape, p).distance, c.id)

@@ -15,7 +15,7 @@ import { penCentre, speedOf } from '../../core/breach/animals/spawn.ts'
 import { distance, type Vec2 } from '../../core/geom/vec2.ts'
 import { OPENING, OPENING_PLAN } from '../../core/data/opening.ts'
 import { openingPoint } from '../../core/breach/opening.ts'
-import { breathingOf } from '../../core/breach/breath.ts'
+import { townBreath } from '../../core/breach/townRoad.ts'
 import { faced } from '../../core/breach/nightFace.ts'
 import { PLAN_LOOK } from '../../core/data/planLook.ts'
 import { COMING_SOUND, DAY_BED, GROWTH, HOMEWARD, RAIN, WALLED } from '../../core/data/sound.ts'
@@ -247,8 +247,8 @@ function framed(view: ScreenView | null, pens: readonly HeardAnimal[]): { readon
 }
 
 /** R224: your breathing, for the scene that is heard. */
-const breathOfYou = (b: BreachState): { readonly breathing?: Breathing } => {
-  const breathing = breathingOf(b)
+const breathOfYou = (level: BreachLevel, b: BreachState): { readonly breathing?: Breathing } => {
+  const breathing = townBreath(level, b)
   return breathing === undefined ? {} : { breathing }
 }
 
@@ -294,7 +294,7 @@ function asPlaced(game: GameState, view: ScreenView | null): SoundScene {
       const coming = o.raptorFramed === undefined || about || o.fallen !== undefined ? undefined : comingOf(Math.max(0, distance(o.raptor.at, b.player.at) - OPENING.raptorReachMetres) / OPENING.raptorSpeed, o.raptorFramed)
       inside.push({ ...animal(o.raptor.at, o.raptor.kind), key: o.fallen === undefined ? 'opening:raptor' : 'opening:mate', ...(coming !== undefined ? { coming } : {}), ...(about ? { prowls: 'about' as const } : {}) })
     }
-    return { kind: 'room', animals: inside, ...breathOfYou(b), ...(faced(b) ? { speaks: true as const } : {}) }
+    return { kind: 'room', animals: inside, ...breathOfYou(level, b), ...(faced(b) ? { speaks: true as const } : {}) }
   }
   const animals: HeardAnimal[] = b.actors.filter((a) => a.mode !== 'dead').map((a) => {
     const knows = a.pack === null ? undefined : b.prowl?.find((m) => m.pack === a.pack)?.knows
@@ -361,9 +361,9 @@ function asPlaced(game: GameState, view: ScreenView | null): SoundScene {
     ...holdOf(game),
     jobs: b.relaysOn.filter(Boolean).length,
     // home/rooms: below, its hum, the feet overhead and what lies at a hatch (below.ts).
-    ...(under !== undefined ? { below: { inRoom: under.inRoom, hatches: under.at ?? [] } } : {}),
+    ...(under !== undefined ? { below: { inRoom: under.inRoom, ...(under.own === true ? { quiet: true as const } : {}), hatches: under.at ?? [] } } : {}),
     ...(b.hurt ? { hurt: (b.tick - b.hurt.at) / TICK_HZ } : {}),
-    ...breathOfYou(b),
+    ...breathOfYou(level, b),
     // Sound thirteen (round nineteen's HELI_BOARD): and the seconds since you began to board it.
     ...(level.relays.length > 0 && doorOpen(level, b.relaysOn) ? { wayOut: { ...wayOutOf(cellCentreWorld(level.strongpoint, level.cellWorldMetres), view), ...(b.boarding !== undefined ? { boarding: (b.tick - b.boarding) / TICK_HZ } : {}) } } : {}),
   }

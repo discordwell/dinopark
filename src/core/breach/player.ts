@@ -11,12 +11,13 @@ import { cellCentreWorld, cellOfWorld } from '../ids.ts'
 import { moveCircle, type Blocks } from '../geom/move.ts'
 import { HEIGHTS } from '../data/ground.ts'
 import { LAND } from '../data/land.ts'
-import { feetOf, fitsAt, floorAt, settled, stopsAt, underFoot, worldOf, type World } from '../ground/world.ts'
+import { feetOf, fitsAt, floorAt, roofAt, settled, stopsAt, underFoot, worldOf, type World } from '../ground/world.ts'
 import { footingOf } from '../ground/ways.ts'
 import { walkBelow, zoneBelow } from './roomPlace.ts'
 import { aloft } from './aloft.ts'
 import { collidersIn, type ColliderSet } from '../geom/colliders.ts'
-import { signedDistance } from '../geom/shapes.ts'
+import { signedDistance, type Collider } from '../geom/shapes.ts'
+import { getsOver, lowTop, pastThings, squeezed } from './pastThings.ts'
 import { add, distance, dot, forward, length, lerp, right, scale, sub, type Vec2 } from '../geom/vec2.ts'
 import * as exact from '../geom/exactMath.ts'
 
@@ -27,7 +28,8 @@ import * as exact from '../geom/exactMath.ts'
 export function movePlayer(level: BreachLevel, player: PlayerState, input: FirstPersonInput, dt: number, led = false, gone: ReadonlySet<string> = NONE): { readonly player: PlayerState; readonly walkedCells: number } {
   const over = level.heights !== undefined && player.underground === null
   // Under a low deck or in a culvert you stay down, whatever you ask for (src/core/ground).
-  if (over && !led && !input.crouch && !fitsAt(worldOf(level), player.at, feetOf(level, player), PLAYER.radius, HEIGHTS.you.stand)) input = { ...input, crouch: true, sprint: false }
+  // (Between two things he is narrower, and no lower.)
+  if (over && !led && !input.crouch && !standsUp(level, player)) input = { ...input, crouch: true, sprint: false }
   // r74, R21: at night the ground under you sets your pace; a keeper tunnel's floor is firm.
   const ground = player.underground !== null ? GROUND.firm : over ? paceAt(level, player, input) : groundSpeedAt(level, player.at)
   const { yaw, pitch, dir, stance, sprintLeft, winded, metres: flat } = stride(player, input, dt)
@@ -119,6 +121,15 @@ const blocksMove: Blocks = (c) => c.blocksMove
 
 const NONE: ReadonlySet<string> = new Set()
 
+/** Whether he can stand up where he is: under nothing low, though he is between two things or on top of one. */
+function standsUp(level: BreachLevel, player: PlayerState): boolean {
+  const w = worldOf(level), feet = feetOf(level, player), tall = HEIGHTS.you.stand
+  if (fitsAt(w, player.at, feet, PLAYER.radius, tall)) return true
+  const ground = underFoot(w, player.at, feet), stops = stopsAt(w, player.at, feet, tall), rest: Blocks = (c) => stops(c) && !getsOver(c, ground)
+  const clear = (r: number): boolean => collidersIn(w.set, { min: { x: player.at.x - r, z: player.at.z - r }, max: { x: player.at.x + r, z: player.at.z + r } }, rest).every((c) => signedDistance(c.shape, player.at).distance >= r - 1e-3)
+  return roofAt(w.land, player.at, feet) >= feet + tall && (clear(PLAYER.radius) || (squeezed(w.set, player.at, rest) && clear(HEIGHTS.past.slim)))
+}
+
 function walkAboveGround(level: BreachLevel, player: PlayerState, delta: Vec2, input: FirstPersonInput, dt: number, gone: ReadonlySet<string>): { at: Vec2; underground: PenId | null; feet?: number; fell?: number; lip?: number } {
   const from = player.at
   // r73: holding use at an open tunnel's hatch or lab door takes you underground.
@@ -133,8 +144,17 @@ function walkAboveGround(level: BreachLevel, player: PlayerState, delta: Vec2, i
   const was = feetOf(level, player)
   const tall = input.crouch ? HEIGHTS.you.crouch : HEIGHTS.you.stand
   const stopped = stopsAt(world, from, was, tall), stops: Blocks = gone.size === 0 ? stopped : (c) => !gone.has(c.id) && stopped(c)
-  const went = clampToBounds(level, slideStep(world.set, from, delta, stops))
-  const at = distance(went, from) < 1e-6 && length(delta) > 0 ? (letOut(world, from, was, tall) ?? went) : went
+  // What only stands about gives, is led round or squeezed past (pastThings.ts).
+  const ground = underFoot(world, from, was), low = (c: Collider): boolean => getsOver(c, ground), R = PLAYER.radius
+  const climbs = !input.crouch && ((player.stoppedMetres ?? 0) >= HEIGHTS.past.leans || collidersIn(world.set, { min: { x: from.x - R, z: from.z - R }, max: { x: from.x + R, z: from.z + R } }, (c) => low(c) && stops(c)).some((c) => signedDistance(c.shape, from).distance < R - 1e-3))
+  const meets: Blocks = climbs ? (c) => stops(c) && !low(c) : stops, gap = squeezed(world.set, from, meets)
+  const plain = gap ? moveCircle(world.set, from, scale(delta, HEIGHTS.past.pace), HEIGHTS.past.slim, meets).position : slideStep(world.set, from, climbs ? scale(delta, HEIGHTS.past.pace) : delta, meets)
+  // On what is low he leans first, and is not led round it.
+  const asked = length(delta), ahead = asked > 0 ? add(from, scale(delta, 0.12 / asked)) : from
+  const leans = !input.crouch && !climbs && collidersIn(world.set, { min: { x: ahead.x - R, z: ahead.z - R }, max: { x: ahead.x + R, z: ahead.z + R } }, (c) => low(c) && stops(c)).some((c) => signedDistance(c.shape, ahead).distance < R)
+  const by = asked > 0 && !leans && dot(sub(plain, from), delta) / asked < asked * 0.3 ? pastThings(world.set, from, delta, meets, !input.crouch) : null
+  const went = clampToBounds(level, by === null ? plain : add(from, by))
+  const at = distance(went, from) < 1e-6 && asked > 0 ? (letOut(world, from, was, tall) ?? went) : went
   // Up nothing higher than your waist, where a cut's side has no wall of its own either (a stream's bank by a yard's corner).
   if (underFoot(world, at, was) > was + HEIGHTS.clamber.metres + 1e-6 && underFoot(world, from, was) <= was + HEIGHTS.step) return { at: from, underground: null, feet: settled(world, from, was, dt) }
   const drops = (p: Vec2): boolean => underFoot(world, p, was) < was - HEIGHTS.lip.from
@@ -147,8 +167,10 @@ function walkAboveGround(level: BreachLevel, player: PlayerState, delta: Vec2, i
       return { at: held, underground: null, feet: settled(world, held, was, dt), lip }
     }
   }
-  const feet = settled(world, at, was, dt)
-  const falling = feet > underFoot(world, at, feet) + HEIGHTS.step
+  // On top of what he got over, as on ground of that height.
+  const top = climbs ? lowTop(world.set, at, ground) : -Infinity, under = settled(world, at, was, dt)
+  const feet = top > under ? (top > was + HEIGHTS.step ? Math.min(top, was + HEIGHTS.clamber.speed * dt) : top) : under
+  const falling = feet > Math.max(top, underFoot(world, at, feet)) + HEIGHTS.step
   return { at, underground: null, feet, ...(falling ? { fell: (player.fell ?? 0) + was - feet } : {}) }
 }
 

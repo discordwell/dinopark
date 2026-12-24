@@ -25,9 +25,10 @@ import { groundAt } from '../ground/world.ts'
 import { handOn, lockedOf, nearIt } from './locked.ts'
 import { crankAt, gateAt, hatchAt, hatchOfPen, ladderAt, machineAt, type HatchAt } from './roomPlace.ts'
 import { aloft } from './aloft.ts'
+import { hallWorkAt } from './hallAt.ts'
 import { jeepUses, type JeepUse } from '../journey/jeep.ts'
 import * as exact from '../geom/exactMath.ts'
-import { aidAt, aidPoint, rackAt, rackPoint, refugeDark } from './power.ts'
+import { aidAt, aidPoint, packHolds, rackAt, rackPoint, refugeDark } from './power.ts'
 import { liesAt, looseNow } from './looseRounds.ts'
 
 export type Usable =
@@ -36,6 +37,8 @@ export type Usable =
   | { readonly kind: 'radio'; readonly at: Vec3 }
   /** R333: a hut's first-aid box with its dressing in it, while you are hurt or carry none. */
   | { readonly kind: 'aid'; readonly station: SiteCell; readonly at: Vec3 }
+  /** The same out of the pack of one who lies dead: which of `BreachLevel.lie`. */
+  | { readonly kind: 'aid'; readonly lie: number; readonly at: Vec3 }
   | { readonly kind: 'rounds'; readonly rounds: LooseRounds; readonly at: Vec3 }
   | { readonly kind: 'locked'; readonly thing: LockedThing; readonly at: Vec3 }
   | RoomUsable
@@ -58,6 +61,8 @@ export type RoomUsable =
   | { readonly kind: 'wheel'; readonly x: HatchAt; readonly at: Vec3 }
   | { readonly kind: 'ladder'; readonly x: HatchAt; readonly at: Vec3 }
   | { readonly kind: 'crank'; readonly zone: number; readonly at: Vec3 }
+  /** R354: the thing of an area's own hall that is done by hand (hallAt.ts). */
+  | { readonly kind: 'own'; readonly zone: number; readonly at: Vec3 }
 
 /** What `usableOf` reads of the night. */
 export type UsableFrom = Pick<BreachState, 'tick' | 'hits' | 'player' | 'relaysOn' | 'relayProgress' | 'racksTaken' | 'racksLeft' | 'aidUsed' | 'hurt' | 'holding' | 'hands' | 'rooms' | 'useHeld' | 'cables' | 'coasters' | 'jeeps' | 'part'>
@@ -129,6 +134,8 @@ function roomUsable(level: BreachLevel, b: UsableFrom): { readonly u: Usable; re
     const face = crankAt(level.rooms![zone]!)
     add({ kind: 'crank', zone, at: { x: face.x, y: ROOM_LOOK.leverKeyMetres, z: face.z } }, ARM.half.crank, b.useHeld && b.rooms.zones[zone]!.lever > 0)
   }
+  const own = hallWorkAt(level, b)
+  if (own !== null) add({ kind: 'own', zone: own.zone, at: own.hand }, ARM.half.gate, b.useHeld && (b.rooms.zones[own.zone]!.own?.share ?? 0) > 0)
   const x = hatchAt(level, b.player)
   if (x !== null) {
     const night = b.rooms.zones[x.zone]!
@@ -253,6 +260,11 @@ export function usableOf(level: BreachLevel, b: UsableFrom): Usable | null {
     if (gap(at, p) > ARM.metres.aid || (level.heights !== undefined && !clear(level, yourEye(level, b.player), at3))) continue
     add({ kind: 'aid', station: s.cell, at: at3 }, ARM.metres.aid)
   }
+  if (b.hurt !== undefined || (b.hands !== undefined && b.hands.roll !== true)) level.lie?.forEach((d, lie) => {
+    if (!packHolds(level, b, lie) || gap(at, d.at) > ARM.metres.aid) return
+    const at3 = { x: d.at.x, y: groundAt(level, d.at) + 0.4, z: d.at.z }
+    if (level.heights === undefined || clear(level, yourEye(level, b.player), at3)) add({ kind: 'aid', lie, at: at3 }, ARM.metres.aid)
+  })
   const [lockerWide, lockerHigh, lockerDeep] = assetSpec('station.ammo').size
   for (const s of level.stations) {
     if (refugeDark(level, b.relaysOn, s.cell) || rackAt(level, b, s.cell) === 0) continue

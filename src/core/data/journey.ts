@@ -90,6 +90,11 @@ export const ROAD_LIES = {
   tracks: { every: 120, out: [16, 34] },
   /** Its lamps: one for so many metres, the share that still burns, by how late it is (R341). */
   lamps: { every: 44, burns: [0.5, 0.36, 0.24, 0.14] },
+  /**
+   * Its edges, by night (far-4, 111: "over a bare high plain with stone stacks, no road, no mark: dull and lost"; 113, a footpath's mouth taken for a fork): a painted post, as at a drop's edge in the
+   * park, on each hand every so many metres, by turns, so far out, and what it gives back of a light. A footpath has none.
+   */
+  stakes: { every: 12, off: 0.45, from: 8 },
   /** What stands along it: something to hide behind on each side every so many metres. */
   beside: { every: 7.5, out: [0.9, 3.6] },
   /** What stands over its country: one tried every so many metres, out to this far from the road; the share that stands. */
@@ -112,6 +117,8 @@ export const WORSE = {
   /** How many lie about, and how far apart. */
   dead: [0, 3, 7, 12],
   apart: 22,
+  /** The first keeper of them, and one in so many after him, has a dressing in his pack, the white cross on it (far-4, 4749 to 4774: "a first-aid case on her chest, and I am bleeding ... I felt mocked": none had). */
+  aidEvery: 4,
   /** The most pens that may stand open to anyone among a hall's, in place of one. */
   ways: [1, 2, 3, 4],
   /** What a pen that stands open costs in that choice for every so many metres it lies farther from the gate than the nearest pen. */
@@ -152,21 +159,26 @@ export const JEEP = {
    * The key. A turn of it runs the starter to a cough at `cough`, however soon he lets go; the next catches, at `seconds` of the starter in all. Kept down it is turned again
    * `again` after the cough. In one that wants something ahead held so long gets him down. And use, tapped at it, gets him down no sooner than `settles` after it caught.
    */
-  key: { seconds: 2.9, cough: 1.45, again: 0.9, givesUp: 1.4, settles: 1.5 },
+  key: { seconds: 2.9, cough: 1.45, again: 0.9, givesUp: 1.4, settles: 1.5, /** With its battery all but flat the starter goes so long, and the lamps with it, dark after `dark` more. */ groans: 0.7, dark: 1.2 },
   /** The wheel goes with his lean, so much of the whole way over a second, rolling and standing; standing, one who leans on it all the way over gets down. */
   wheel: { rolls: 4, stands: 0.85 },
   /** Its paces: driven, held to at the fork so that nobody has to be quick, and backwards; how it gathers and how it slows. */
   pace: { drives: 9.2, hurries: 11.4, fork: 4, back: 2.2, gathers: 2.6, brakes: 5.4, coasts: 1.5 },
   /** How far off the middle of the road it goes, and how quickly. */
-  aside: { most: 1.75, pace: 2.1, /** Its flank keeps so far from what stands there, up to so high; asked from so far behind it to so far ahead. */ clear: 0.18, tall: 1.6, behind: 3, ahead: 11 },
+  aside: { most: 1.75, pace: 3.4, /** How far its nose goes round with the wheel, radians: at 0.09 "steering does almost nothing" (far-4). */ nose: 0.17, /** Its flank keeps so far from what stands there, up to so high; asked from so far behind it to so far ahead. */ clear: 0.18, tall: 1.6, behind: 3, ahead: 11 },
   /** At a fork a lean of this much takes the arm on that hand; within so many metres before it, it goes no faster than `pace.fork`. */
   fork: { lean: 0.5, metres: 24, choose: 7 },
   /** Its lamps: how far they light the road and whoever stands in them, and how wide, radians; and the ground round it. */
   lamps: { metres: 24, half: 0.34, round: 3.4 },
   /** What it calls: from how far, starting and running; how many pairs go with it at once; what they keep to its side and behind; how fast they can go. */
-  calls: { starter: 45, metres: 100, pairs: 3, beside: 4.6, behind: 2.4, pace: 11,
+  calls: { starter: 45, metres: 100, pairs: 3, /** With those that have fallen back, no more than so many. */ most: 5, beside: 4.6, behind: 2.4, pace: 11,
     /** They run beside it for so long, and not over its last metres: then they fall behind at `tired`, and come on after it. Beside a large one that stands before it they keep back so far. */
     seconds: 12, last: 115, tired: 5, back: 15, /** None joins from nearer than this to where it will stop, once it is near that. */ clear: 45, /** So long after it has stopped nothing goes by it any more. */ after: 75 },
+  /**
+   * One of them at his window (jeepWindow.ts): not before he has driven for `first` seconds, nor again within `again`; it runs level with him, no farther off than `beside`; it barks, and after
+   * `warns` it bites unless the wheel was over by `leans` of its way. Drawn in it runs `near` off the jeep's middle, level with the window. None with less than `least` metres to go, or slower than `pace`.
+   */
+  sill: { first: 2, again: 5, warns: 1.5, /** The first of a drive barks so long: nobody knows yet what the wheel does. */ warnsFirst: 2.3, leans: 0.55, near: 2.05, /** Its head so far ahead of the jeep's middle, as it runs there; and as fast as this if it has to. */ head: 0.55, most: 14, beside: 7, ahead: 5, behind: 3.5, least: 40, pace: 4 },
   /** It stands at what stops it this far short; its motor dies so long after; and ahead, still held, gets him down no sooner than so long after that. */
   stop: { short: 6.3, dies: 0.9, looks: 2 },
   /** What comes to it once it stands: none of them is there sooner than this after it stopped, so that whoever gets down and goes has time. They strike it every so often, so many times, its lamps out at these blows, and then look about. */
@@ -182,7 +194,12 @@ export const ROAD_JEEPS = {
   keeper: 0.6,
   rounds: { share: 0.4, each: 2 },
   runs: [1, 1, 0.75, 0.35],
-  wants: [[], ['battery'], ['key', 'battery'], ['key', 'wheel']],
+  /**
+   * What its lamp and its bell promise it keeps: it goes. But the one of the second road, once in a night, has all but run its battery down: its lamp is low and its bell slow, and they die as he turns
+   * the key; another battery lies on along the road. Until 2026-12-24 those of every later road wanted something and looked and rang as if they ran (far-4, 98 and 110: "no more a surprise, only a
+   * cheat; nothing tells a dead one from a live one"); a key or a wheel that is wanted is still known to the rules.
+   */
+  wants: [[], ['battery'], [], []],
   /** Where the one that runs stands, metres from the gate he comes out of. */
   along: [38, 58],
   /** How far off what it wants lies. */

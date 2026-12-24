@@ -12,6 +12,8 @@ import type { HeardAnimal } from './scene.ts'
 /** Where you are below: in the room or a tunnel, and the hatches over the tunnels' ladders (world x, z). */
 export interface Below {
   readonly inRoom: boolean
+  /** R354: an area's own hall, with a sound of its own in place of the hum. */
+  readonly quiet?: true
   readonly hatches: readonly Vec2[]
 }
 

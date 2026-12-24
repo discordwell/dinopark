@@ -83,7 +83,7 @@ const endedLine = (card: EndingCard): string =>
  * (R137's lines stay the morning's).
  */
 function nightCard({ card, park }: EndingAct): CardView {
-  return { card: 'ending', ending: card.ending, ...(card.out === undefined ? {} : { out: card.out }), title: card.ending === 'contain' ? 'Contained' : 'Escaped', lines: [endedLine(card)], ...deathLines(card, park), ...livingLine(card), score: null }
+  return { card: 'ending', ending: card.ending, ...(card.out === undefined ? {} : { out: card.out }), ...(card.there === undefined ? {} : { there: card.there }), title: card.ending === 'contain' ? 'Contained' : 'Escaped', lines: [endedLine(card)], ...deathLines(card, park), ...livingLine(card), score: null }
 }
 
 /** Out by the town's gate he is told of the men who answered him by name on the radio all night (new-1: he never met them): who of them lived. */

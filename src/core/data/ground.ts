@@ -18,6 +18,11 @@ export const HEIGHTS = {
    * over and could not get up (two-4, 133 to 139 and 2831: "Grass banks that look walkable: some are, some are a wall. I never learned which"). Higher, one drops off it and does not climb it.
    */
   clamber: { metres: 0.95, speed: 1.6, pace: 0.4 },
+  /**
+   * What stands about in the dark (breach/pastThings.ts): he gets over what is no higher than `clamber.metres` after he has leaned on it for `leans` metres of his walk; is led to its end where that
+   * is within `roundMetres`; and goes through a gap that leaves him `slim` to each side of his middle, no longer than `throughMetres`, at `pace`. `foot`: how near his middle a thing's top bears him.
+   */
+  past: { leans: 0.05, roundMetres: 1.5, slim: 0.2, throughMetres: 2.4, pace: 0.55, foot: 0.12, /** How finely a gap's middle is looked for. */ fine: 0.05 },
   /** The step, up or down, a scripted player's way counts on: on a slope the ground a hand's breadth lower down makes the lip that much higher. */
   netStep: 0.36,
   /** How tall you are where you have to fit, standing and crouched: a crouch goes through a culvert and under a low deck. */
@@ -36,7 +41,7 @@ export const HEIGHTS = {
   /** As what an animal moves along a way found by its `fits`: as wide as it is and it is held at every rail's end the way passes, half a cell off the line. */
   moves: 0.15,
   /** You go off an edge at this pace; past `loud` metres of it you are heard landing as a run's footfall is. */
-  fall: { speed: 7.5, loud: 1.2 },
+  fall: { speed: 7.5, loud: 1.2, /** And into water from so little (far-4, 114: "I fell off its side into the stream without a sound"). */ wet: 0.4 },
   /** Landed (two-1, 908: a fall "I only knew of from the picture"): the eye goes down by `least` and so much more a metre fallen, `most` at most, within `down` seconds, and comes up by `up`; the look tips by `pitch` with it. */
   lands: { least: 0.12, perMetre: 0.1, most: 0.5, down: 0.09, up: 0.62, pitch: 0.16 },
   /** A hunter takes a cut's edge in one bound, up or down, at this pace, and none higher than `most`; a pen's own wall it does not come up. */

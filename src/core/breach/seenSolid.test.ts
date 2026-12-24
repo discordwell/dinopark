@@ -6,6 +6,7 @@
 import { describe, expect, it } from 'vitest'
 import { IDLE_INPUT, type PlayerState } from '../../contract/breach.ts'
 import { TICK_SECONDS } from '../data/scale.ts'
+import { signedDistance } from '../geom/shapes.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
 import { fitsAt, groundAt, moveBody, worldOf } from '../ground/world.ts'
 import { groundOf, intoTheCut } from '../land/ground.ts'
@@ -153,7 +154,11 @@ describe("a hatch's block", () => {
       const d = distance(h.at, h.gate.at)
       const front = { x: (h.gate.at.x - h.at.x) / d, z: (h.gate.at.z - h.at.z) / d }
       const of = (x: number, z: number): Vec2 => ({ x: h.at.x + front.x * z - front.z * x, z: h.at.z + front.z * z + front.x * x })
-      expect(arrives(of(1.3, -3.2), of(1.3, 0.4)), `pen ${h.pen}`).toBe(false)
+      // Since 2026-12-24 he is led round its end (pastThings.ts), and no part of the way lies in it.
+      const block = worldOf(level).set.colliders.filter((c) => c.blocksMove && /^hatch:.*block/.test(c.id)), [from, to] = [of(1.3, -3.2), of(1.3, 0.4)]
+      let p: PlayerState = { ...act.breach.player, at: from, feet: groundAt(level, from), yaw: Math.atan2(from.x - to.x, from.z - to.z), underground: null, inside: null }, nearest = 9
+      for (let t = 0; t < 4 / TICK_SECONDS; t++) { p = movePlayer(level, p, { ...IDLE_INPUT, moveZ: 1 }, TICK_SECONDS).player; nearest = Math.min(nearest, ...block.map((c) => signedDistance(c.shape, p.at).distance)) }
+      expect(nearest, `pen ${h.pen}`).toBeGreaterThan(0.18)
     }
   })
 })

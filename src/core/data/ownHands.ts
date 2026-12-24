@@ -128,6 +128,11 @@ export const LOOSE = {
   /** At the airfield's wreck and by the town's gate. */
   atWreck: 6,
   atGate: 3,
+  /**
+   * On a keepers' trolley or a table in an area's houses: so many of those there are have some, so many each (far-4, 92: in the barns he searched a trolley and shelves with one round left: "a pity, I
+   * searched well").
+   */
+  onTops: { places: 2, each: 2 },
   /** By the hand of a man who has died for you, as many as he had in it (far-3, 2026-12-24: "did not learn whether he carries rounds"). Undo: 0. */
   byTheFallen: 2,
   /** Metres off the thing they lie by. */

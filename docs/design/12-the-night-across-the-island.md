@@ -106,11 +106,19 @@ It is the game's own big night since 2026-12-24 (candidate 138): a stranger, far
   same ground again. Between two legs lies a gate, and he
   goes through it himself: it opens as he comes, he walks out between its leaves wherever he fits, two steps past them they shut behind him, and what was close on his heels hits
   them. Out there it stays light for as long as he stands, looks about or turns back. It grows dark once he goes on along the road (a playtester of 2026-12-24 went out by both of
-  its gates "by accident"). The town's gate ends the night in the same way.
+  its gates "by accident"). The town's gate shuts in the same way, and what comes after it is below.
 - **An area** has one hall with tunnels to its eight nearest pens. Come to by road it has no chair of his and no airfield. How far it has gone
   (0 to 3) is its place in his order, a step sooner where it was rated unsafe by day and a step later where it was very safe (`areas.ts` `gone`).
   No more than 7 or 8 pairs of hunters walk free there. Of the huts nearest his ways from the gate to the hatches at least three hold 3 to 5 rounds.
   Where an area has a keepers' yard by day it has one by night: the laboratory and its eggs are the landing's.
+- **Each area's hall is its own** (R354; `src/core/data/halls.ts`), chosen by the area alone, laid with it, its siren on the one wall without a door. The hatchery's is a dark room with a
+  quilted tent of lamps over tubs of eggs: one lamp is out, its shell broken from inside, and something cries by it; pull the cord and it goes in to the warmth, and what walks overhead for it is
+  quiet. The stables' is a long feed hall with a saddle for each riding animal and one tree bare; its lever runs the feed, and what stands over the hatches goes to eat. The high land's is cut in the
+  rock under a shaft of rain, and the wind is in its siren, which turns by itself, heard all down the tunnels, and will not be wound until the damper is shut; afterwards something leans over the
+  grate. The range's is a larder with a hoist, and what goes up keeps its hunters busy. The cliffs' is a net loft with bars on the gorge, a lamp on a swivel, and what hangs there. The old woods and
+  the town road have the landing's room in a dress of their own. Only the damper has to be found.
+- **The tunnels** (`src/core/data/tunnelHappens.ts`): the lamps go out toward him and come back; knocks on a pipe; steam; a loudspeaker; a barrow; a telephone; feet that keep his pace overhead on the
+  landing, small ones in the duct at the hatchery, elsewhere what gathers over that hall. Each once in a night, and so are the keepers' things that stand along the way, dealt out over the areas.
 - **Met once in a night**: the watch's log is twelve pages, two in each area and one on each road, and the other huts have a bare pad. The machine in a hall
   has a bolt for every area of the night; the little town gate opens with the last.
 - **Where the ways are emptiest** something is set, farthest from everything else, seen or heard from a long way off: a battery lamp left burning by a pushchair on its side, a set
@@ -125,11 +133,19 @@ It is the game's own big night since 2026-12-24 (candidate 138): a stranger, far
   what stops the jeep.
 - **A jeep that runs** stands within 60 m of the gate he comes out of, a lamp on and its door's bell going, and it is the only one that has either: a wreck is dark
   and shut. On the first road it wants nothing;
-  later it wants a battery, a wheel or its key, which lie near by. One key drives it. A turn of the key is one cough and the next turn catches, use and ahead alike;
+  on the second its battery is all but flat: the lamp low, the bell slow, and both die as he turns the key; another battery lies on along the road. That is once in a night, and every other
+  whose lamp burns goes (2026-12-24, after a stranger had met two that looked alive and were dead). A wreck stands on three wheels with its bonnet up and its roof in. One key drives it. A turn of the key is one cough and the next turn catches, use and ahead alike;
   the wheel under his hands goes where he leans. A fork is taken by the side he keeps to. Turned
   aside it goes no farther than there is room. Once on every drive something large stands in its lamps, never at a bridge. It stops at a tree or a wreck four
   fifths of the way. None of them is at it for fourteen seconds, and then they look for him back along the way it came.
+- **What runs beside the jeep** is a danger: one at a time draws in to a window, barks, and has its teeth in him a moment later unless the wheel is over: into it, and it is thrown off. Whoever is
+  hurt already loses a lamp by it and not his life (`jeepWindow.ts`; `tools/play/rides.ts` measures the drives).
+- **The road's edges** have a painted post on each hand every twelve metres that gives a light back. A footpath has none.
+- **What only stands about holds nobody**: low things are got over, higher ones he is led round, a gap beside them that looks open is open (`breach/pastThings.ts`). Fences, gates and walls hold.
 - **The road to the town** has the opening's animal on it (R335), which waits half way and, not having found him, again before the gate, unless it has bitten him.
+- **Past the town's gate** the ground goes on for 130 m, down into a hollow, and the town is there (R355): `src/core/data/townEnd.ts` has every place and every second of it, `src/core/journey/townEnd.ts` lays it on the road's own
+  land, `src/core/breach/townRoad.ts` says what comes when, `src/core/view/townView.ts` and `src/game/scene/town.ts` show it. It waits for him: the first window is lit when the dark is over and he looks that way. `tools/look/town-frames.ts` photographs any
+  moment of it, with all of his men, one dead or none, and writes states to be played from.
 - **The paper's back** is the island. On a road it is what comes up; in an area, one turn of the wheel towards him at arm's length turns it over.
 
 Not built: the mount; a halt in place of the visitor centre by a later area's gate; a bridge that is out as what stops a jeep (it is drawn); the coaster's train off its brake.

@@ -199,6 +199,7 @@ function buildingsOf(level: BreachLevel, park: PublicPark): PaperBuilding[] {
     ...(park.stands ?? []).map((s): PaperBuilding => ({
       key: `stand:${s.key}`, kind: 'heart', at: { x: (s.x + s.w / 2) * m, z: (s.y + s.d / 2) * m }, size: { x: s.w * m, z: s.d * m }, door: { south, north: { x: 0, z: -1 }, east: { x: 1, z: 0 }, west: { x: -1, z: 0 } }[s.turn],
       heart: { variant: HEART_PIECES.indexOf(s.what), name: HEART_NAMES[s.what] ?? '', flat: s.walls === 'open' || s.walls === 'rail' },
+      ...((level.rooms ?? []).some((r) => r.hatches.some((h) => h.stall !== undefined && !park.pens.some((p) => p.id === h.pen) && h.at.x > s.x * m && h.at.x < (s.x + s.w) * m && h.at.z > s.y * m && h.at.z < (s.y + s.d) * m)) ? { hatch: true as const } : {}),
     })),
     ...huts,
   ]
