@@ -361,7 +361,7 @@ export function createLineHand(host: OneRideHost): LineHand {
       id: line ? line.id : 'drawn', name: line ? line.name : null, line, reading: r, per: host.per ?? 1, sentence: rideSentence(park, s, r), made: thrillMade(park, r, line?.cabin), says: r.marks.map((m) => markSays(park, m)), riding: riding !== null, at: riding, told: riding === null && !inHand,
       before: since(key, r), crowd: crowdOf(r.thrill), rode: ((n) => (n ? LINE_CARD.rode(n.yesterday, n.today) : ''))(line?.open ? host.rode(line.id) : null), here: line?.open ? host.here?.(line.id) ?? null : null,
       gain: line?.open && !host.does ? lineGain(park, line) : null,
-      build: line || !draft.closed ? null : { priceM: drawnPriceM(park, s.posts, s.ring), paid: drawnPriceM(park, s.posts, s.ring) <= host.cashM() + 1e-9, guests: does(park, s.posts, s.ring).guests, stuck: stuck()?.says ?? null },
+      build: line || !draft.closed ? null : { priceM: drawnPriceM(park, s.posts, s.ring), paid: drawnPriceM(park, s.posts, s.ring) <= host.cashM() + 1e-9, guests: does(park, s.posts, s.ring).guests, says: (does(park, s.posts, s.ring).says ?? []).map((q) => q.text), stuck: stuck()?.says ?? null },
       backM: park.lineBack && line && park.lineBack.id === line.id && (!line.open || backUntil > clock) ? park.lineBack.priceM : null,
       sellM: !line || (!line.open && park.lineBack?.id === line.id && park.lineBack.was === null) ? null : soldM(line), cabinsMost: line ? cabinsMost(line, r.long) : 0, cabinM: line && line.cabins >= cabinsFirst(r.long) ? LINE_CABINS.priceM : 0, kinds: kinds(), kindM: (k) => (line?.cabins ?? 0) * LINE_CABINS.kindM[k],
       theme: line?.open && theme ? { tag: theme, label: line.theme ? LINE_CARD.themed(SCENE_NAME[line.theme], themeBrings(park, line, line.theme)) : LINE_CARD.theme(line.named ? null : THEME_LINE[theme], SCENE_NAME[theme], themeBrings(park, line, theme)), on: line.theme !== undefined } : null,
@@ -380,7 +380,7 @@ export function createLineHand(host: OneRideHost): LineHand {
     return r ? soFar(r, r.marks.map((m) => markSays(host.park(), m)), crowdOf(r.thrill), thrillMade(host.park(), r, draft.of?.cabin)) : ''
   }
   /** What was last done can be taken back for so many seconds. */
-  let halfNow = 0, clock = 0, backUntil = 0, backOf: unknown = null
+  let halfNow = 0, clock = 0, backUntil = 0, tickWas = -1, backOf: unknown = null
   const BACK_SECONDS = 12
 
   let ridden = 0
@@ -526,6 +526,9 @@ export function createLineHand(host: OneRideHost): LineHand {
       halfNow = half
       const park = host.park()
       if (park.lineBack !== backOf) { backOf = park.lineBack; backUntil = clock + BACK_SECONDS }
+      // While the clock stands nothing of it is lost (R359).
+      else if (tick === tickWas && backUntil > clock - seconds) backUntil += seconds
+      tickWas = tick
       if (typeof card === 'number' && !openLine()) { card = null; test = null; picked = null }
       const a = drag ? null : aimNow()
       const dragged = drag?.line ?? null, line = dragged === null ? null : lineById(park, dragged) ?? null

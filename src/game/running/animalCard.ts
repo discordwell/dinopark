@@ -73,6 +73,9 @@ export interface AnimalCardHandlers {
   rename(pen: number, name: string): void
   paint(pen: number, coat: string): void
   move(pen: number): void
+  /** On the island: one set down since the clock last moved, turned where it stands or taken back whole (R359). */
+  turnSet?(pen: number): void
+  takeBack?(pen: number): void
   sell(pen: number): void
   mend(pen: number): void
   tower(pen: number): void
@@ -175,6 +178,8 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
     else if (action === 'closer') on.closer()
     else if (action === 'paint' && data.coat) on.paint(pen, data.coat)
     else if (action === 'move') on.move(pen)
+    else if (action === 'turnSet') on.turnSet?.(pen)
+    else if (action === 'takeBack') on.takeBack?.(pen)
     else if (action === 'mend') on.mend(pen)
     else if (action === 'tower') on.tower(pen)
     else if (action === 'fence') on.fence(pen)
@@ -283,8 +288,8 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
             : v.fenced ? `<button class="${wide}" disabled>${esc(CARD_WORDS.fence)} &#10003;${small(fenceSays)}</button>` : '',
         v.crateM === undefined ? '' : `<button class="${wide}" data-action="crate" title="${esc(CARD_WORDS.crateDoes)}">${esc(CARD_WORDS.crate)} ${money(v.crateM)}${small(v.unfenceM ? CARD_WORDS.crateFenced : CARD_WORDS.crateDoes)}</button>`,
         pens,
-        `<button data-action="move">${esc(BUTTON.moveSure)} ${money(v.moveM)}</button>`,
-        `<button data-action="sell" class="${sure === 'sell' ? 'sure' : ''}">${esc(sure === 'sell' ? BUTTON.sellSure : BUTTON.sell)} +${money(v.sellM)}${v.unfenceM ? `<small>${esc(CARD_WORDS.withFence)}</small>` : ''}</button>`,
+        ...(v.justSet ? [`<button data-action="turnSet" ${v.justSet.turns ? '' : 'disabled'}>${esc(v.justSet.turn)}</button>`, `<button data-action="takeBack">${esc(v.justSet.back)}</button>`] : [`<button data-action="move">${esc(BUTTON.moveSure)} ${money(v.moveM)}</button>`]),
+        v.justSet ? '' : `<button data-action="sell" class="${sure === 'sell' ? 'sure' : ''}">${esc(sure === 'sell' ? BUTTON.sellSure : BUTTON.sell)} +${money(v.sellM)}${v.unfenceM ? `<small>${esc(CARD_WORDS.withFence)}</small>` : ''}</button>`,
         v.tower.offer ? `<button class="wide${v.towerWanted ? ' wanted' : ''}" data-action="tower" ${v.tower.offer.affordable ? '' : 'disabled'}>${esc(v.tower.offer.label)} ${money(v.tower.offer.priceM)}<small>${esc(CARD_WORDS.towerDoes(v.towerBrings))}</small>${v.towerShares ? `<small>${esc(CARD_WORDS.towerShares(v.towerShares))}</small>` : ''}</button>` : spent('tower'),
       ].join('')
       // While its pen is being dressed the card is about nothing else.

@@ -94,6 +94,8 @@ export interface UiModel {
   readonly room: { readonly text: string; readonly button: string | null; readonly good: boolean } | null
   /** Over that ground: the best place, or what goes where first and what then, in the island's metres. */
   readonly signs: readonly { readonly key: string; readonly text: string; readonly gold: boolean; readonly x: number; readonly z: number }[]
+  /** What was set down last, or what is looked at and was set down since the clock last moved: it can be turned, or taken back whole for this money (R359). */
+  readonly justSet: { readonly id: number; readonly backM: number; readonly turns: boolean; readonly x: number; readonly z: number } | null
   /** Seconds men need by road to an area without a station of its own. */
   readonly road: number
   /** The hand's words, beside the ground of what is held on the page and clear of the other panels there. */
@@ -230,6 +232,7 @@ const CSS = `
 .ar .wish{transition:opacity .18s}.ar .wish.aside{opacity:0;pointer-events:none}
 .ar .chips .chip.here{pointer-events:none;opacity:1;background:#1fb6e0;transform:translate(-50%,-50%);font-size:14px}.ar .chips .chip.here.gold{background:var(--gold)}
 .ar .chip.empty{border-style:dashed}
+.ar .chip.just{transform:translate(-50%,6px);padding:3px;cursor:default}.ar .chip.just button{padding:2px 8px;font-size:13px;min-height:0}.ar .chip.just kbd{font:700 11px system-ui;border:1.5px solid var(--ink);border-radius:4px;padding:0 4px;margin-left:3px}
 .ar .chip.lost{border-radius:12px;padding:1px 9px 1px 3px;border-color:#ed4034}.ar .chip.lost .ic{width:30px;height:30px}
 .ar .chip .ic{width:20px;height:20px}
 .ar .chip.eggs{background:var(--gold);font-size:14px;padding:3px 9px}
@@ -510,6 +513,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     cardAt = host.querySelector('.run-animal.docked:not([hidden])')?.getBoundingClientRect() ?? null
     seen = new Set()
     chips.classList.toggle('busy', m.tool !== null || m.busy)
+    if (m.justSet && !m.tool && !m.whole && !m.looking && !(m.inspect && m.inspect.kind !== 'loop' && m.inspect.kind !== 'heart' && m.inspect.id === m.justSet.id)) pin(`set:${m.justSet.id}`, 'chip just', justSetRow(m), m.toScreen(m.justSet.x, m.justSet.z, 0))
     for (const s of m.signs) pin(`sign:${s.key}`, `chip here${s.gold ? ' gold' : ''}`, esc(s.text), m.toScreen(s.x, s.z, 2))
     if (m.whole) {
       // Those who got away, where somebody has seen them (R331).
@@ -569,6 +573,8 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     m.floats.forEach((f, i) => pin(`float:${i}`, `float${f.good ? ' good' : ''}`, esc(f.text), { x: f.x, y: f.y - f.age * 26 }))
     for (const [k, e] of live) if (!seen.has(k)) { e.remove(); live.delete(k); htmls.delete(e) }
   }
+  /** Turned, or taken back whole: what can still be done with a thing just set down. */
+  const justSetRow = (m: UiModel): string => { const s = m.justSet!; return `${s.turns ? `<button data-a="turnSet" data-id="${s.id}">${SAY.justSet.turn} <kbd>${esc(KEY.turn)}</kbd></button>` : ''}<button data-a="takeBack" data-id="${s.id}">${esc(SAY.justSet.back(s.backM))}</button>` }
   const roadSays = (a: AreaReading): string => `${a.road >= 0.985 ? 'They sleep here.' : `${Math.round((1 - a.road) * 100)}% stay away: it is far from their beds.`}${a.knownFor && a.road < 0.985 ? ` Without ${a.knownFor.name} it would be ${Math.round(((1 - a.road) / (1 - a.knownFor.share)) * 100)}%.` : ''}`
 
   const arrow = (n: number): string => (n > 0 ? '<span class="good">▲</span>' : n < 0 ? '<span class="bad">▼</span>' : '')
@@ -658,6 +664,8 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
         }
       }
     }
+    // Just set down, it is moved and pulled down for nothing.
+    if (html && m.justSet && i && i.kind !== 'loop' && i.kind !== 'heart' && i.id === m.justSet.id) html = html.replace(/<div class="r"><button data-a="move[^]*?<\/div>/, `<div class="r">${justSetRow(m)}</div>`)
     hidden(card, html === '' || !at)
     if (!html || !at) return
     set(card, html)

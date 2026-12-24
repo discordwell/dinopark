@@ -414,6 +414,8 @@ export const SAY = {
   wrongMeat: 'It wants triceratops. There is nothing else on that range it will touch.',
   noRooms: 'No rooms for them yet',
   noSeats: 'No seats on the planes for them',
+  /** Over what was just set down, while the clock stands (R359). */
+  justSet: { turn: 'Turn it', back: (m: number): string => (Math.abs(m) >= 0.05 ? `Take it back, ${moneyDelta(m)}` : 'Take it back'), no: 'It can stand no other way here' },
   /** Beside a ride in hand: what it is to the place besides those who ride it (R358), and why hardly anybody would come for it there. */
   ride: {
     windows: (rooms: number, m: number): string => `${rooms} rooms would look out on it: ${moneyDelta(m)} a night`,

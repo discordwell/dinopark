@@ -106,7 +106,7 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
   let aim: CoasterAim | null = null, aimKey = '', aimPark: FbPark | null = null, aimHold: CoasterHold | null = null
   let pulling = false, pulled = 0
   const last = new Map<number | 'drawn', Rode>(), before = new Map<number | 'drawn', Rode>()
-  let clock = 0, halfNow = 0, backUntil = 0, backOf: unknown = null
+  let clock = 0, halfNow = 0, backUntil = 0, tickWas = -1, backOf: unknown = null
   let running: readonly TrainNow[] = []
   /** The last photograph of each: of which track in which dress, on which day, with how many people in it. */
   const photos = new Map<number, { readonly url: string; readonly of: string; readonly day: number; readonly riders: number; /** Who ran beside the train in it. */ readonly beside: string }>()
@@ -373,6 +373,14 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
     if (judged?.park !== park || judged.track !== track) judged = { park, track, is: hold.station ? trackStuck(park, hold.station, track) : null }
     return judged.is
   }
+  /** What the whole track in chalk would do, for its card. */
+  let wouldKept: { readonly park: FbPark; readonly track: readonly TrackNode[]; readonly does: LineDoes } | null = null
+  const would = (track: readonly TrackNode[]): LineDoes => {
+    const park = host.park(), { station, paper } = hold
+    if (!station) return NOTHING_DONE
+    if (wouldKept?.park !== park || wouldKept.track !== track) { const lay = { type: 'coaster', do: 'lay', id: null, station, track, set: { open: true }, ...(paper ? { paper: paper.id } : {}) } as const; wouldKept = { park, track, does: host.does?.(lay) ?? coasterDoes(park, lay) } }
+    return wouldKept.does
+  }
   const cardView = (): CoasterCardView | null => {
     const s = card === null ? null : shape()
     if (!s) return null
@@ -381,7 +389,7 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
     const paper = c && drawingOf(c, 0, 0)
     return {
       id: c ? c.id : 'drawn', name: c ? c.name : null, riding, rode: ((n) => (n ? LINE_CARD.rode(n.yesterday, n.today) : ''))(c?.open !== undefined ? host.rode(c.id) : null), here: c?.open !== undefined ? host.here?.(c.id) ?? null : null, coaster: c, reading: r, notes: notesOf(park, r), per: host.per ?? 1, sentence: coasterSentence(park, r), at: riding ? test!.s : null,
-      before: since(card!, r), told: !riding, crowd: crowdOf(r.thrill), build: !c && whole ? { priceM, paid: priceM <= host.cashM() + 1e-9, stuck: stuck(whole) } : null,
+      before: since(card!, r), told: !riding, crowd: crowdOf(r.thrill), build: !c && whole ? { priceM, paid: priceM <= host.cashM() + 1e-9, stuck: stuck(whole), does: would(whole) } : null,
       backM: c && park.coasterBack?.id === c.id && (c.open === undefined || backUntil > clock) ? park.coasterBack.priceM : null,
       sellM: !c || (c.open === undefined && park.coasterBack?.id === c.id && park.coasterBack.was === null) ? null : coasterSoldM(c),
       trainsMost: trainsMost(run), trainM: COASTER.priceM.train, cashM: host.cashM(), pickedPiece: q ? picked : null,
@@ -646,6 +654,9 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
       halfNow = half
       const park = host.park()
       if (park.coasterBack !== backOf) { backOf = park.coasterBack; backUntil = clock + BACK_SECONDS }
+      // While the clock stands nothing of it is lost (R359).
+      else if (tick === tickWas && backUntil > clock - seconds) backUntil += seconds
+      tickWas = tick
       if (typeof card === 'number' && !openOne()) { card = null; test = null; picked = null }
       if (hold.of && coasterById(park, hold.of.id) !== hold.of) leave()
       const a = aimNow(), on = groundOf(park, hold)
