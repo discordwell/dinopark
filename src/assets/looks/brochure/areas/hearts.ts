@@ -3,6 +3,8 @@
 import type { AssetInstance } from '../../../../contract/assets.ts'
 import { lookStock } from '../press.ts'
 import { Cut, blue, cream, glass, gold, green, ink, instance, lime, paper, PI, red, sea, type Press } from '../ink.ts'
+import { CRATE_WOODS } from '../../../../core/data/theMove.ts'
+import { CRATE_INKS } from '../crate-look.ts'
 import { flat } from '../terrain.ts'
 import { crate, flag, plane, resort, roof, strip } from '../island/arrival.ts'
 import { stalls, taxi } from '../island/facilities.ts'
@@ -133,7 +135,7 @@ function arch(m: Cut, wide: number, color: string) {
   m.shadowShape((p) => { p.box(ink, 0, 11, 0, wide * 2 + 4, 3.4, 2); for (const s of [-1, 1]) p.box(ink, s * wide, 6, 0, 2.2, 12, 2.2) })
 }
 
-export interface AreaVariant { readonly far?: boolean; readonly full?: boolean; readonly home?: boolean; readonly name?: string }
+export interface AreaVariant { readonly far?: boolean; readonly full?: boolean; readonly home?: boolean; readonly name?: string; /** A crate's colour (CRATE_WOODS). */ readonly wood?: number }
 
 export const areaPiece = (name: AreaPiece, v: AreaVariant = {}): AssetInstance => drawPiece(lookStock('builder'), name, v)
 
@@ -163,7 +165,7 @@ export function drawPiece(press: Press, name: AreaPiece, v: AreaVariant = {}): A
     case 'nursery': nursery(m); break
     case 'silo': silo(m); break
     case 'lampHouse': lampHouse(m); break
-    case 'crate': return crate(m, v.name)
+    case 'crate': return crate(m, v.name, CRATE_INKS[CRATE_WOODS[v.wood ?? 0] ?? 'plain'])
     case 'gorge': nightGorge(m); break
     case 'crag': nightCrag(m); break
     case 'mast': nightMast(m); break

@@ -37,6 +37,8 @@ export type CoasterAction =
   /** A coaster put on paper, and one of the papers thrown away. */
   | { readonly type: 'coaster'; readonly do: 'draw'; readonly id: number }
   | { readonly type: 'coaster'; readonly do: 'tear'; readonly drawing: number }
+  /** What it is built of is to go along when the zoo is left, and is paid for now. It runs on till then. */
+  | { readonly type: 'coaster'; readonly do: 'ship'; readonly id: number }
 
 type Where = Pick<FbPark, 'coasters'>
 const cents = (m: number): number => Math.round(m * 100) / 100
@@ -223,7 +225,7 @@ export interface CoasterPrice { readonly priceM: number; /** What went into it a
  * that is open a new piece costs a little over its price, and one taken out gives half back; before that every change is at cost.
  */
 export function coasterPrice(park: FbPark, station: CoasterStation, track: readonly TrackNode[], run: TrackRun, was: FbCoaster | null, paper?: Drawing, trains = was?.trains ?? 1): CoasterPrice {
-  const P = COASTER.priceM, pieces = piecesOf(station, track), half = paper ? new Set(piecesOf(station, placed(paper, station)).map((p) => p.key)) : null, share = COASTER.drawingShare
+  const P = COASTER.priceM, pieces = piecesOf(station, track), half = paper ? new Set(piecesOf(station, placed(paper, station)).map((p) => p.key)) : null, share = paper?.shipped ? 0 : COASTER.drawingShare
   const of = (p: { key: string; m: number }): number => (half?.has(p.key) ? p.m * share : p.m)
   const whole = cents((half ? P.station * share : P.station) + (trains - 1) * P.train + pieces.reduce((n, p) => n + of(p), 0) + chainM(run))
   if (!was) return { priceM: whole, costM: whole }
@@ -335,6 +337,8 @@ export function coasterAct(park: FbPark, action: CoasterAction, finish: Finish):
       occupy(draft, [...stationCells(station), ...cells], id)
       draft.coasters = was ? park.coasters!.map((x) => (x.id === id ? c : x)) : [...(park.coasters ?? []), c]
       draft.chalk = undefined
+      // What came along stands now: from paper it is built again at half, as any other.
+      if (paper?.shipped && !was) draft.drawings = park.drawings!.map((d) => { if (d !== paper) return d; const { shipped: _, ...rest } = d; return rest })
       prune(draft)
       const now: FbPark = { ...draft }, thrill = readCoaster(now, c)!.thrill
       const news = !was || was.open === undefined || saidOf(now, c) !== saidOf(park, was) ? park.day : was.news
@@ -376,6 +380,15 @@ export function coasterAct(park: FbPark, action: CoasterAction, finish: Finish):
       const same = (x: Drawing): boolean => JSON.stringify(x.track) === JSON.stringify(d.track) && x.name === d.name
       return { ok: true, park: { ...park, drawings: [...(park.drawings ?? []).filter((x) => !same(x)), d] }, priceM: 0, laid: NONE }
     }
+    case 'ship': {
+      const c = coasterById(park, action.id)
+      if (!c) return refuse({ code: 'unknown', id: action.id })
+      if (isShipped(park, c)) return refuse({ code: 'same' })
+      const priceM = shipM(c)
+      if (park.cashM < priceM - 1e-9) return refuse({ code: 'cash', priceM, cashM: park.cashM })
+      const d = drawingOf(c, Math.max(0, ...(park.drawings ?? []).map((x) => x.id)) + 1, readCoaster(park, c)!.thrill)
+      return { ok: true, park: { ...park, cashM: park.cashM - priceM, drawings: [...(park.drawings ?? []).filter((x) => JSON.stringify(x.track) !== JSON.stringify(d.track)), { ...d, shipped: true }] }, priceM, laid: NONE }
+    }
     case 'tear': return { ok: true, park: { ...park, drawings: (park.drawings ?? []).filter((d) => d.id !== action.drawing) }, priceM: 0, laid: NONE }
   }
 }
@@ -401,6 +414,10 @@ function dressed(park: FbPark, c: FbCoaster, set: CoasterSet): FbCoaster | null 
   if (set.open && out.open === undefined) out.open = park.day
   return out
 }
+
+/** $M it costs to send along what a coaster is built of; and whether it was paid for as it stands now. */
+export const shipM = (c: FbCoaster): number => cents(c.costM * COASTER.shipShare)
+export const isShipped = (park: Pick<FbPark, 'drawings'>, c: FbCoaster): boolean => { const track = JSON.stringify(drawingOf(c, 0, 0).track); return park.drawings?.some((d) => d.shipped && JSON.stringify(d.track) === track) === true }
 
 /** What of a zoo's coasters goes along when it is left: every drawing he kept, and one of each that stands open and has none (R325). */
 export function drawingsLeft(park: FbPark): readonly Drawing[] {

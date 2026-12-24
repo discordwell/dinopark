@@ -1,7 +1,7 @@
 // The one night (`&night=one`; docs/design/round-13/night-rules.md): what it does to a player, by how he plays.
 //
 // Nights played natively (nightPlay.ts, the page's own session) by a scripted player: `sneak` (src/core/scripted/sneakBot.ts:
-// looks, waits, crosses), `runner` (the first-timer, running whenever he can), or any of batch.ts's (firstTimer, skilled..).
+// looks, waits, crosses), `runner` (the first-timer, running whenever he can), `stand` (stand.ts: now and again he puts a wall at his back and shoots what comes), or any of batch.ts's (firstTimer, skilled..).
 //
 // A meeting is a pair of hunters and you within MEET.near metres of each other with nothing walling you apart, or within
 // MEET.close however you stand; it ends when it has been farther than MEET.far for MEET.over seconds, or the pair is dead. Each ends:
@@ -47,6 +47,7 @@ import { builtWayPark } from '../../src/core/testing/wayParks.ts'
 import { policyNamed, type NightPolicy } from './batch.ts'
 import { nightAtTheDoor } from './night.ts'
 import { actionsOf, createNightPlay } from './nightPlay.ts'
+import { coatFull, fellCounter, stander, type FromOnePlace } from './stand.ts'
 
 export const MEET = { near: 28, close: 14, far: 40, over: 4 } as const
 export type MeetingEnd = 'unnoticed' | 'looked' | 'lost' | 'fought' | 'hurt'
@@ -77,6 +78,8 @@ export interface NightRow {
   readonly sent: { readonly at: number; readonly ran: number; readonly came: number; readonly near: number; readonly hurts: number } | null
   /** Seconds from a pair's bark to its first blow, each. */
   readonly barkToBlow: readonly number[]
+  /** What he shot from each one place he stood at (stand.ts). */
+  readonly from: readonly FromOnePlace[]
 }
 
 function sneaker(): NightPolicy {
@@ -173,6 +176,7 @@ export function playedNight(policy: NightPolicy, place: string, seedArg: number 
   let rode: { ticks: number; died: number; followed: number; hurts: number; off: number } | null = null
   let sent: { at: number; ran: Set<PackId>; came: Set<PackId>; near: number; hurts: number; home: number | null } | null = null
   let last = { x: 0, z: 0 }
+  const fell = fellCounter()
   const worse = (pack: PackId | null, how: MeetingEnd): void => {
     const m = pack === null ? undefined : open.get(pack)
     if (m !== undefined) m.worst = Math.max(m.worst, ENDS.indexOf(how))
@@ -185,6 +189,7 @@ export function playedNight(policy: NightPolicy, place: string, seedArg: number 
   }
   const onTick = (state: GameState, events: readonly GameEvent[], tick: number): void => {
     if (state.act !== 'breach' || state.breach.opening !== null) return
+    fell.tick(state, events, tick)
     const { breach: b, level } = state
     const p = b.player
     const out = p.inside === null && p.underground === null
@@ -276,7 +281,7 @@ export function playedNight(policy: NightPolicy, place: string, seedArg: number 
     for (const e of events) if (['hurt', 'shot', 'actorDown', 'guardSaves', 'jobPulled', 'reloaded'].includes(e.kind)) console.log(`${at}    * ${e.kind} ${'by' in e ? String(e.by) : ''} ${'hit' in e ? String(e.hit) : ''}; ${you}`)
   }
   const heard = process.argv.includes('--trace') ? (s: GameState, e: readonly GameEvent[], t: number): void => { onTick(s, e, t); trace(s, e, t) } : onTick
-  const night = createNightPlay({ start: door.act, park: place, seed: door.seed, reactionMs: policy.reactionMs ?? 250, out: null, onTick: heard })
+  const night = createNightPlay({ start: policy.name === 'stand' ? coatFull(door.act) : door.act, park: place, seed: door.seed, reactionMs: policy.reactionMs ?? 250, out: null, onTick: heard })
   policy.play(night, Math.round(minutes * 60 * TICK_HZ))
   const s = night.end()
   for (const m of open.values()) meetings[ENDS[m.worst]!]++
@@ -285,12 +290,12 @@ export function playedNight(policy: NightPolicy, place: string, seedArg: number 
     place, seed: door.seed, policy: policy.name, minutes: r2(s.minutes), ended: s.ended, meetings, hurts: s.hurts.length, menLost: s.menLost.length, nightsLost: s.deaths, shots, unwarned,
     behindOwn: r2(behind / TICK_HZ / 60), ride: rode === null ? null : { minutes: r2((rode as { ticks: number }).ticks / TICK_HZ / 60), died: (rode as { died: number }).died, followed: (rode as { followed: number }).followed, hurts: (rode as { hurts: number }).hurts },
     sent: ((x: { at: number; ran: Set<PackId>; came: Set<PackId>; near: number; hurts: number } | null) => (x === null ? null : { at: r2(x.at / TICK_HZ / 60), ran: x.ran.size, came: x.came.size, near: r2(x.near / TICK_HZ / 60), hurts: x.hurts }))(sent),
-    nearMinutes: r2(near / TICK_HZ / 60), lowShare: r2(low / Math.max(1, near)), crouchShare: r2(crouched / Math.max(1, near)), barkToBlow,
+    nearMinutes: r2(near / TICK_HZ / 60), lowShare: r2(low / Math.max(1, near)), crouchShare: r2(crouched / Math.max(1, near)), barkToBlow, from: fell.row(),
   }
 }
 
 export function nightTable(rows: readonly NightRow[]): string {
-  const out = [`place | nights | out | minutes (median) | meetings a night | ${ENDS.join(' | ')} | hurts | men | nights lost | shots | no warning | min near, low, crouched | bark to blow (median s) | min behind his own | rides: nights, min, died, followed, hurts | train let off: nights, ran, came, min near, hurts`]
+  const out = [`place | nights | out | minutes (median) | meetings a night | ${ENDS.join(' | ')} | hurts | men | nights lost | shots | no warning | min near, low, crouched | bark to blow (median s) | min behind his own | rides: nights, min, died, followed, hurts | train let off: nights, ran, came, min near, hurts | fell from one place: 1, 2, 3, 4 and more; the third or later by the way of an earlier`]
   const mean = (xs: readonly number[]): string => (xs.reduce((a, b) => a + b, 0) / Math.max(1, xs.length)).toFixed(2)
   const median = (xs: readonly number[]): number => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)] ?? NaN
   for (const place of [...new Set(rows.map((r) => r.place)), 'all']) {
@@ -303,12 +308,13 @@ export function nightTable(rows: readonly NightRow[]): string {
       `${mean(mine.map((r) => r.nearMinutes))}, ${mean(mine.map((r) => r.lowShare))}, ${mean(mine.map((r) => r.crouchShare))}`, median(mine.flatMap((r) => r.barkToBlow)).toFixed(1), mean(mine.map((r) => r.behindOwn)),
       ((rides) => `${rides.length}, ${mean(rides.map((r) => r.minutes))}, ${rides.reduce((t, r) => t + r.died, 0)}, ${rides.reduce((t, r) => t + r.followed, 0)}, ${mean(rides.map((r) => r.hurts))}`)(mine.flatMap((r) => (r.ride === null ? [] : [r.ride]))),
       ((off) => `${off.length}, ${mean(off.map((r) => r.ran))}, ${mean(off.map((r) => r.came))}, ${mean(off.map((r) => r.near))}, ${mean(off.map((r) => r.hurts))}`)(mine.flatMap((r) => (r.sent == null ? [] : [r.sent]))),
+      ((from) => `${[1, 2, 3].map((n) => from.filter((x) => x.fell === n).length).join(', ')}, ${from.filter((x) => x.fell > 3).length}; ${from.reduce((t, x) => t + x.again, 0)}`)(mine.flatMap((r) => r.from)),
     ].join(' | '))
   }
   return out.join('\n')
 }
 
-export const policyOf = async (name: string): Promise<NightPolicy> => (name === 'sneak' ? sneaker() : name === 'rider' || name === 'rides' ? rider(name === 'rides') : name === 'sender' || name === 'climber' ? sender(name === 'climber') : name === 'runner' ? runner() : policyNamed(name))
+export const policyOf = async (name: string): Promise<NightPolicy> => (name === 'sneak' ? sneaker() : name === 'stand' ? stander() : name === 'rider' || name === 'rides' ? rider(name === 'rides') : name === 'sender' || name === 'climber' ? sender(name === 'climber') : name === 'runner' ? runner() : policyNamed(name))
 export const seedsOf = (text: string): (number | undefined)[] => text === '-' ? [undefined] : text.split(',').flatMap((part) => {
   const [from, to] = part.split('-').map(Number)
   return to === undefined ? [from!] : Array.from({ length: to - from! + 1 }, (_, i) => from! + i)

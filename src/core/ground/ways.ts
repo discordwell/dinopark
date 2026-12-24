@@ -285,6 +285,12 @@ export function footingOf(level: BreachLevel, p: Vec2, feet: number): Footing {
   return FOOTING[net.footing[k]!]!
 }
 
+/** The pen shut for the night that `p` lies in, by a number of its own; 0: none. No hunter goes into it or out. */
+export function shutIn(level: BreachLevel, p: Vec2): number {
+  const net = netOf(level), k = cellAt(net, p), pen = k < 0 ? 0 : net.pen[k]!
+  return net.shut[pen] === 1 ? pen : 0
+}
+
 /** Whether a step there rings (paving, gravel, planks), for its sound and how far it is heard. */
 export const rings = (f: Footing): boolean => f === 'paving' || f === 'gravel' || f === 'planks'
 
@@ -657,14 +663,19 @@ interface Found {
   readonly cost: number
 }
 
+/** What a step off a place costs over the walk itself, metres of walking: 0 for nothing. */
+export type Price = (at: Spot) => number
+
 /** The cheapest way over the net from one node to another; where there is none, to the node found nearest it in plan. */
-function search(net: Net, g: Gait, start: number, goal: number, most: number): Found {
+function search(net: Net, g: Gait, start: number, goal: number, most: number, price?: Price): Found {
   const s = scratchFor(net.nodes), { turn, stamp, done, cost, from } = s
   const to = nodeCentre(net, goal), of = stepsOf(net, g), { cols, rows, cell, y, footing, origin } = net, cells = cols * rows, ways = g.ways === true
+  // With a price it hastens a little toward the goal: the cheapest way or one near it, over far fewer places.
+  const haste = price === undefined ? 1 : 1.3
   /** How far a cell is from the goal's at the least. */
   const left = (i: number, j: number): number => {
     const dx = Math.abs(origin.x + (i + 0.5) * S - to.x) / S, dz = Math.abs(origin.z + (j + 0.5) * S - to.z) / S
-    return 10 * Math.max(dx, dz) + 4 * Math.min(dx, dz)
+    return haste * (10 * Math.max(dx, dz) + 4 * Math.min(dx, dz))
   }
   const at = (n: number): number => left(cell[n]! % cols, Math.floor(cell[n]! / cols))
   stamp[start] = turn
@@ -687,7 +698,7 @@ function search(net: Net, g: Gait, start: number, goal: number, most: number): F
     const k = n < cells ? n : cell[n]!, i = k % cols, j = (k - i) / cols, by = left(i, j)
     if (by < nearBy) [near, nearBy] = [n, by]
     // As `around` goes round it.
-    const goes = goesFrom(net, of, g, n, true), here = y[n]!, base = cost[n]!
+    const goes = goesFrom(net, of, g, n, true), here = y[n]!, base = price === undefined ? cost[n]! : cost[n]! + (price(nodeCentre(net, n)) * 10) / S
     for (let d = 0; d < 8; d++) {
       if (((goes >> d) & 1) === 0 || (d > 3 && (goes & BESIDE[d]!) !== BESIDE[d]!)) continue
       const di = DI[d]!, dj = DJ[d]!, c = k + di + dj * cols, m = toOf(of, goes, n, d, c)
@@ -765,30 +776,42 @@ function inMouth(net: Net, n: number, at: Spot): boolean {
   return land !== null && crossingAt(land, at, at.y)?.over === false && crossingAt(land, nodeCentre(net, n), net.y[n]!)?.over !== false
 }
 
-/** Down a way that was found, the farthest node from `k` on that a body at `here` walks straight to. Kept to the ways, a leg is no longer than it takes to stay on them. */
-function legFrom(net: Net, g: Gait, here: Spot, nodes: readonly number[], k: number): number {
+/** Down a way that was found, the farthest node from `k` on that a body at `here` walks straight to. Kept to the ways, a leg is no longer than it takes to stay on them; `ok`: and as the way's price has it. */
+function legFrom(net: Net, g: Gait, here: Spot, nodes: readonly number[], k: number, ok: (far: number) => boolean = () => true): number {
   let far = k + 1
   // Brushing against something it stands in no cell of its way, and at an edge it is not on its floor yet: there first.
   // Come to the middle of that cell it goes on whatever the floor there says: a pair of raptors stood four seconds five metres from a player on one, each sent
   // to the place it stood on (exposed, 2026-12-23).
   if (k === 0 && distance(here, nodeCentre(net, nodes[0]!)) > 0.05 && (cellAt(net, here) !== net.cell[nodes[0]!] || !isOn(net, nodes[0]!, here)) && !walksStraight(net, g, here, nodeCentre(net, nodes[1]!))) return 0
   for (let step = 24; step >= 1; step = Math.floor(step / 2)) {
-    while (far + step < nodes.length && (g.ways !== true || far + step - k <= 14) && walksStraight(net, g, here, nodeCentre(net, nodes[far + step]!))) far += step
+    while (far + step < nodes.length && (g.ways !== true || far + step - k <= 14) && walksStraight(net, g, here, nodeCentre(net, nodes[far + step]!)) && ok(far + step)) far += step
   }
   return far
 }
 
-/** The way a body walks from one place to another. Null where neither stands on the net. */
-export function wayBetween(level: BreachLevel, g: Gait, from: Spot, to: Spot, most = Infinity): Way | null {
+/** What a straight walk costs by a price, a look every cell. */
+function dearness(price: Price, a: Spot, b: Spot): number {
+  const n = Math.max(1, Math.round(distance(a, b) / S))
+  let sum = 0
+  for (let k = 1; k <= n; k++) sum += price({ x: a.x + ((b.x - a.x) * k) / n, z: a.z + ((b.z - a.z) * k) / n, y: a.y + ((b.y - a.y) * k) / n })
+  return sum
+}
+
+/** The way a body walks from one place to another. Null where neither stands on the net. `price`: what each place on it costs over the walk (what lies in a gun's sight): it goes round that where that is cheaper. */
+export function wayBetween(level: BreachLevel, g: Gait, from: Spot, to: Spot, most = Infinity, price?: Price): Way | null {
   const net = netOf(level)
-  if (g.ways !== true && walksStraight(net, g, from, to)) return { at: [from, to], there: true, metres: distance(from, to) }
+  if (g.ways !== true && price === undefined && walksStraight(net, g, from, to)) return { at: [from, to], there: true, metres: distance(from, to) }
   const start = beginsAt(net, g, from)
   const goal = nodeNear(net, g.fit, to, 6)
   if (start === -1 || goal === -1) return null
-  const found = search(net, g, start, goal, most)
+  const found = search(net, g, start, goal, most, price)
   const out: Spot[] = [from]
+  // A corner is cut only over ground no dearer than the way round it.
+  const paid = [0]
+  if (price !== undefined) for (const n of found.nodes) paid.push(paid[paid.length - 1]! + price(nodeCentre(net, n)))
   for (let k = 0; k < found.nodes.length - 1; ) {
-    k = legFrom(net, g, out[out.length - 1]!, found.nodes, k)
+    const here = out[out.length - 1]!, at = k
+    k = legFrom(net, g, here, found.nodes, k, price === undefined ? undefined : (far) => dearness(price, here, nodeCentre(net, found.nodes[far]!)) <= paid[far + 1]! - paid[at]! + 1e-9)
     out.push(nodeCentre(net, found.nodes[k]!))
   }
   if (found.there) {
@@ -847,6 +870,29 @@ export function stepToward(level: BreachLevel, g: Gait, from: Spot, to: Spot, me
   const delta = { x: (aim.x - from.x) * by, z: (aim.z - from.z) * by }
   const { position } = moveCircle(w.set, from, delta, HEIGHTS.moves, stopsAt(w, from, from.y, HEIGHTS.fits[g.fit].tall, g.bounds, g.fit !== 'person'))
   return { at: position, feet: landed(w, position, from.y, dt), aim }
+}
+
+/** How far a body walks from a place to every other within `metres` of its walk; Infinity for the rest. */
+export function walksRound(level: BreachLevel, g: Gait, from: Spot, metres: number): (to: Spot) => number {
+  const net = netOf(level), start = beginsAt(net, g, from), most = (metres * 10) / S, cost = new Map<number, number>()
+  // By rounds of a cell's cost each: what is a step farther waits for its round.
+  const rounds: number[][] = [start === -1 ? [] : [start]]
+  if (start !== -1) cost.set(start, 0)
+  for (let r = 0; r < rounds.length; r++) for (const n of rounds[r] ?? []) {
+    const here = cost.get(n)!
+    if (Math.floor(here / 10) !== r) continue
+    around(net, g, n, (m, c) => {
+      const there = here + c
+      if (there > most || there >= (cost.get(m) ?? Infinity)) return
+      cost.set(m, there)
+      const at = Math.floor(there / 10)
+      ;(rounds[at] ??= []).push(m)
+    })
+  }
+  return (to) => {
+    const k = cellAt(net, to), n = k < 0 ? -1 : nodeIn(net, k, to.y, BIT[g.fit], NEAR_FLOOR), c = n === -1 ? undefined : cost.get(n)
+    return c === undefined ? Infinity : (c / 10) * S
+  }
 }
 
 // ---------------------------------------------------------------- everything within reach

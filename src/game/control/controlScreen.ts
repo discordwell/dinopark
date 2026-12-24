@@ -75,8 +75,8 @@ export interface ControlOptions {
   readonly big?: (() => void) | undefined
   /** It was left in the middle: it goes on from there, the chair turning to it again. */
   readonly left?: Fight | undefined
-  /** Nobody has sat here before: until somebody is sent the crew calls over its cards what a click does and what it is for. */
-  readonly first?: boolean | undefined
+  /** Nobody has sat here before: until somebody is sent the crew calls over its cards what a click does and what it is for. 'guards': he knows the others from the zoo, and only the command center's men are new. */
+  readonly first?: boolean | 'guards' | undefined
   /** Called after each order taken, for the save. */
   readonly ordered?: (() => void) | undefined
 }
@@ -269,6 +269,12 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
   /** Until when, on the clock, the crew says that one of them is to be clicked first. */
   let whom = -1
   const cardAt = (p: { x: number; y: number }): HTMLElement | undefined => bar.cards.find((el) => { const b = el.getBoundingClientRect(); return p.x >= b.left && p.x <= b.right && p.y >= b.top && p.y <= b.bottom })
+  /** The card that will be there once the glass fills the window: whoever clicks as it comes up aims at where things are going. */
+  const cardComing = (p: { x: number; y: number }): HTMLElement | undefined => bar.cards.find((el) => {
+    let x = 0, y = 0
+    for (let at: HTMLElement | null = el; at && at !== root; at = at.offsetParent as HTMLElement | null) { x += at.offsetLeft; y += at.offsetTop }
+    return p.x >= x && p.x <= x + el.offsetWidth && p.y >= y && p.y <= y + el.offsetHeight
+  })
   const onDown = (ev: PointerEvent): void => {
     if (!holder.contains(ev.target as Node)) return
     // While the chair turns there is nothing under the hand: heard, and no more.
@@ -276,7 +282,7 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
     ev.preventDefault()
     const p = onRoot(ev)
     point = p
-    const card = beat === 'there' ? cardAt({ x: ev.clientX, y: ev.clientY }) ?? null : ev.target instanceof Element ? ev.target.closest<HTMLElement>('.ctl-card') : null
+    const card = beat === 'there' ? cardAt({ x: ev.clientX, y: ev.clientY }) ?? cardComing({ x: ev.clientX, y: ev.clientY }) ?? null : ev.target instanceof Element ? ev.target.closest<HTMLElement>('.ctl-card') : null
     if (card) {
       const id = Number(card.dataset.unit)
       if (!usable(id)) { sound.play('ui.refuse', 0.5); return }
@@ -293,6 +299,7 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
     const unit = unitNear(p)
     if (unit !== null) { held = unit; pressed = p; sound.play('ui.pick', 0.6) }
     else if (beastNear(p) !== null) { whom = clock + 3.5; sound.play('ui.refuse', 0.5) }
+    else if (beat === 'there') sound.play('ui.refuse', 0.35)
   }
   const onMove = (ev: PointerEvent): void => {
     point = onRoot(ev)
@@ -358,7 +365,7 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
     const it = (e.beasts.find(loose) ?? e.beasts[0]!).name, id = held ?? chosen, able = e.units.filter((x) => usable(x.id))
     if (id === null && clock < whom) return new Map(able.map((x) => [x.id, CREW_CALLS.whom]))
     if (!first || e.orders.some((o) => o.order.kind === 'send')) return null
-    return new Map(id !== null ? [[id, CREW_CALLS.chosen(it)]] : able.map((x) => [x.id, callOf(e, x, it)]))
+    return new Map(id !== null ? [[id, CREW_CALLS.chosen(it)]] : able.filter((x) => first === true || (x.kind === 'team' && park.buildings.find((b) => b.id === x.building)?.kind === 'control')).map((x) => [x.id, callOf(e, x, it)]))
   }
   let rolled = 0
   const paint = (): void => {

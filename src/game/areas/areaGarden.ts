@@ -21,6 +21,7 @@ import { viewCrosses } from '../../assets/looks/brochure/index.ts'
 import { esc } from '../builder/panels.ts'
 import type { Shelf } from '../builder/shelves.ts'
 import type { CellMark } from '../builder/topDownScene.ts'
+import type { StatueOf } from '../../core/frontback/pieces.ts'
 import { createGardenHand, type GardenHand } from '../running/gardenHand.ts'
 import { mid } from './areaEntities.ts'
 import { nestWashes } from './broodHand.ts'
@@ -37,6 +38,7 @@ export interface AreaGardenHost {
   act(action: Action): boolean
   play(sound: SoundName, volume?: number): void
   screenOf(x: number, z: number, y?: number): { x: number; y: number } | null
+  others(): readonly StatueOf[]
   pageOf(x: number, z: number): { x: number; y: number }
   look(x: number, z: number): void
   covered(x: number, y: number): boolean
@@ -80,7 +82,7 @@ export function createAreaGarden(overlay: HTMLElement, host: AreaGardenHost): Ar
     kept = { isle, at, site: area.site, ride: area.ride, park: same ? kept!.park : lent(area, isle.day, isle.cashM) }
     return kept.park
   }
-  const hand = createGardenHand(overlay, { park, run: () => host.run()!, act: host.act, play: host.play, screenOf: host.screenOf, pageOf: host.pageOf, look: host.look, covered: host.covered })
+  const hand = createGardenHand(overlay, { park, run: () => host.run()!, act: host.act, play: host.play, screenOf: host.screenOf, others: host.others, pageOf: host.pageOf, look: host.look, covered: host.covered })
 
   let wantedFor: { readonly site: FbPark; readonly name: string | null } | null = null
   const wanted = (): string | null => {

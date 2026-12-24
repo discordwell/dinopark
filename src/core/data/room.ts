@@ -28,6 +28,8 @@ export const ROOM = {
   hatchBlock: { behindMetres: 1.45, wideMetres: 4, deepMetres: 0.7 },
   /** A ladder's rungs stand this far behind the middle of its shaft (keeper.shaft). */
   rungsMetres: 0.8,
+  /** A ladder's foot or a tunnel's door, with a pen's name on it, is read from so near. */
+  namedMetres: 3,
   mastBodyMetres: 0.6,
   /** [guess] The hatch, its wheel and the lever are worked from within this many metres (the rack's, PLAYER.useRangeMetres). Undo: any. */
   reachMetres: PLAYER.useRangeMetres,

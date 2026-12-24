@@ -28,6 +28,7 @@ everything solid; the hunters' rounds.
 | Rounds | The prowl's ring of places, laid over the net from `HousesLevel.rounds` (by hand, in the houses) and `LandLevel.stops` (by rule, on the land) | `land/rounds.ts`, `breach/rounds.ts` |
 | The keeper rooms | `home/rooms`: every zone's | The prototype's one room (`&room=1`), its lever and its lid |
 | A pen's own pair | The same mind, its ring inside its fence | The clock-driven walk in `holders.ts` (large animals keep it) |
+| One falls to your gun (2026-12-24) | `animals/gunshy.ts`: who saw or heard it goes out of that gun's sight and round it. Two whole ones come at once, from two sides none fell on; one alone, or with no way to you, or with two dead there already, lies where you have to leave and looks round its corner; then the long call, and home by a way you do not see. Nearer than its spring it comes on | Each of the rest walking after the last into the same sight |
 | A tool that measures cover | `tools/night-cover.ts`, one, over this net and this sight (`home/land-by-rule` keeps it) | The two that went by their own walks |
 | Switches | `&night=one` | `&prowl=1`, `&rooms=1`, `&room=1`, `&world=levels`, `&world=land` |
 
