@@ -19,7 +19,7 @@ import { stageStun } from '../../assets/looks/brochure/stun.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import type { GuardScene, Vec3 } from '../../contract/view.ts'
 import { GUARD_SCENE, STRUGGLE } from '../../core/data/look.ts'
-import { guardDown, guardMeets, guardShots, sceneMark } from '../../core/guardScene.ts'
+import { guardDown, guardMeets, guardShots, sceneMark, markOfLaid } from '../../core/guardScene.ts'
 
 /** One man's scene, kept for the night: who, which, where it began, and the instances it poses. */
 export interface Save {
@@ -63,6 +63,16 @@ export interface Struck {
 export function placeOf(scene: GuardScene, at: { readonly x: number; readonly z: number }, ground: number, yaw: number): { readonly mark: Vec3; readonly yaw: number } {
   const placed = sceneMark(scene, at, yaw)
   return { mark: { x: placed.at.x, y: ground, z: placed.at.z }, yaw: placed.yaw }
+}
+
+/**
+ * Where a pack hunter's scene stands by what the rules say of it: they follow your eye for its first half second (hits.ts `followScene`) and have the man, his rounds and the dead
+ * animal lie where that left them. The screen followed your eye by its own clock, and on a page that draws fewer frames than the rules take steps he fell eight metres from where
+ * he lay: the rounds he left lay there alone (by hand, 2026-12-24). `man`: his body as the view has it; `ground` as `Save.ground`.
+ */
+export function placeOfLaid(scene: Extract<GuardScene, { kind: 'pack' }>, man: { readonly at: Vec3; readonly facing: number }, ground: (x: number, z: number) => number): { readonly mark: Vec3; readonly yaw: number } {
+  const { at, yaw } = markOfLaid(scene, { at: man.at, facing: man.facing - Math.PI })
+  return { mark: { x: at.x, y: ground(at.x, at.z), z: at.z }, yaw }
 }
 
 /** Seconds from the hit at which the man is down and his mark lies with him. */

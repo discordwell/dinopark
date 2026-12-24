@@ -12,7 +12,7 @@ import { GUARD_SCENE, STRUGGLE } from '../../core/data/look.ts'
 import { guardMeets, saveDownAt, stunDownAt } from '../../core/guardScene.ts'
 import type { GuardScene } from '../../contract/view.ts'
 import { nearestSurface } from '../../assets/looks/brochure/save-distance.ts'
-import { placeOf, playSave, struggleOf, type Save } from './save.ts'
+import { placeOf, placeOfLaid, playSave, struggleOf, type Save } from './save.ts'
 
 const rig = (): AssetInstance => ({ root: new Object3D(), clips: [], setPose: () => {}, clipLength: () => 0, dispose: () => {} })
 
@@ -250,6 +250,10 @@ describe('the scene lays the man and the animal where core says', () => {
             const placed = placeOf(scene, you, 0, yaw)
             playSave({ member: 'member:1', by: 'actor:4', scene, ...placed, start: 0, guard, animal, struck: null }, GUARD_SCENE.windUp + GUARD_SCENE.beats[clip].down + 5)
             const down = saveDownAt(scene, you, yaw)
+            // And from where they laid him the screen finds the same scene again.
+            const again = placeOfLaid(scene, { at: { x: down.man.at.x, y: 0, z: down.man.at.z }, facing: down.man.facing + Math.PI }, () => 0), first = placeOf(scene, you, 0, yaw)
+            expect(Math.hypot(again.mark.x - first.mark.x, again.mark.z - first.mark.z)).toBeLessThan(1e-9)
+            expect(Math.abs(Math.atan2(Math.sin(again.yaw - first.yaw), Math.cos(again.yaw - first.yaw)))).toBeLessThan(1e-9)
             for (const [drawn, laid] of [[guard, down.man], [animal, down.animal]] as const) {
               expect(Math.hypot(drawn.root.position.x - laid.at.x, drawn.root.position.z - laid.at.z), `${mirror} ${yaw}`).toBeLessThan(1e-9)
               const off = drawn.root.rotation.y - (laid.facing + Math.PI)

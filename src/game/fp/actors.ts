@@ -26,7 +26,7 @@ import { PROWL_LOOK } from '../../core/data/prowl.ts'
 import type { HorrorLook } from '../horror/look.ts'
 import { TOWARD_YOU, facesYou, gaveGround } from '../../core/breach/nightBody.ts'
 import { eyeTone } from './eyes.ts'
-import { placeOf, playSave, shotsOf, struggleOf, type Save, type Struck } from './save.ts'
+import { placeOf, placeOfLaid, playSave, shotsOf, struggleOf, type Save, type Struck } from './save.ts'
 
 type Species = keyof typeof EYES.assets
 
@@ -150,7 +150,14 @@ export function createActors(pens: SceneryView['animals'] = [], horror: HorrorLo
       for (const key of saves.keys()) if (view.entities.find((x) => x.key === key)?.clip !== 'death') saves.delete(key)
       // Round twelve: until his first shot a pack hunter's scene keeps to where you stand and look (GUARD_SCENE.followSeconds),
       // so he comes in where you look then, turning or running. A large animal's stays where the rules lay it (stunDownAt).
-      for (const save of saves.values()) if (save.scene.kind === 'pack' && sceneSeconds(save) < GUARD_SCENE.followSeconds) Object.assign(save, placeOf(save.scene, view.camera.at, save.ground === undefined ? save.mark.y : save.ground(view.camera.at.x, view.camera.at.z), view.camera.yaw))
+      for (const save of saves.values()) {
+        const high = (x: number, z: number): number => (save.ground === undefined ? save.mark.y : save.ground(x, z))
+        // The night's own scenes stand where the rules have laid him; the control room's, whose rules do not follow you, follows your eye.
+        const man = save.by.startsWith('opening:') ? undefined : view.entities.find((x) => x.key === save.member)
+        if (save.scene.kind !== 'pack') continue
+        if (man?.clip === 'death') Object.assign(save, placeOfLaid(save.scene, man, high))
+        else if (sceneSeconds(save) < GUARD_SCENE.followSeconds) Object.assign(save, placeOf(save.scene, view.camera.at, high(view.camera.at.x, view.camera.at.z), view.camera.yaw))
+      }
       // Round twenty-one, step 2 (art/post-scene): a man held unseen at the meet fights on in the kit's struggle loop, latched as he is first seen.
       for (const save of saves.values()) save.struggle = struggleOf(save, falls[save.member], seconds)
       const falling = intercept && view.entities.find((x) => x.key === intercept!.member)
