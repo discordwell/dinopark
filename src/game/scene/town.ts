@@ -113,8 +113,10 @@ export function createTown(scene: TownScene, about: (s: number, side: number) =>
         vec3 eye=normalize(world-cameraPosition), air=horizon(eye,clock)+dp.fog.colour;
         // Two leaves folded back: the light widens from the middle.
         float k=clamp(age/${TOWN_END.shutter.seconds.toFixed(2)},0.,1.), wide=size.x*k*(2.-k);
-        vec2 q=abs(at)-vec2(wide,size.y);
-        float px=fwidth(at.x), in1=1.-smoothstep(-px,px,max(q.x,q.y));
+        // From far off it is never less than a few dots of the print: it is the one thing there is to see.
+        float px=fwidth(at.x), least=1.9*px;
+        vec2 q=abs(at)-vec2(max(wide,least*step(.01,k)),max(size.y,least));
+        float in1=1.-smoothstep(-px,px,max(q.x,q.y));
         vec2 u=at/size;
         // A lamp somewhere within, a curtain half drawn on one side, the bars of the sash where they are wide enough to be seen.
         vec3 lamp=mix(vec3(1.,.62,.27),vec3(1.,.74,.42),some(1.));
@@ -133,10 +135,10 @@ export function createTown(scene: TownScene, about: (s: number, side: number) =>
         float beside=(1.-smoothstep(-px,px,abs(at.y)-size.y))*(1.-smoothstep(-px,px,abs(at.x)-size.x*(1.+k)))*(1.-in1);
         vec3 board=vec3(.052,.06,.055)+lamp*.10*exp(-3.*max(0.,abs(at.x)-size.x));
         // What the rain between makes of it: the farther, the duller the pane and the wider the light round it.
-        float haze=1.-exp(-away/95.), out1=length(max(q,0.)), wet=.05+.17*haze;
+        float haze=1.-exp(-away/95.), out1=length(max(q,0.)), wet=.05+.26*haze;
         float round=exp(-out1*2.3)*.75+exp(-out1*.95)*.35;
         round*=smoothstep(0.,.8,(${HALO.toFixed(1)}-out1)/${HALO.toFixed(1)})*k;
-        vec3 solid=mix(mix(board,c,in1),air,haze*.55);
+        vec3 solid=mix(mix(board,c,in1),air,haze*.34);
         float a=max(in1,beside*(1.-smoothstep(26.,40.,away)));
         vec3 halo=lamp*round*wet*(1.-in1)*size.x*size.y*2.;
         gl_FragColor=vec4(screen(solid*a+halo,.6)*step(.004,a+round),a);
