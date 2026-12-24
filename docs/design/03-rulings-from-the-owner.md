@@ -703,6 +703,12 @@ Ruled 08:47Z with it, mine: contain is won only with a flare burning in the big 
 
 **R332. What is about to try its fence is said aloud, by name, with what to do, before it does.** The coordinating session's (2026-12-23), reversible; five of six fresh players of the zoo and the island never learned what THREAT wanted of them, and two of the three lost bred animals had "Tries the fence" in red on a card nobody had opened. The dial names the animal and the cure when pointed at, a click goes there, and whoever looks after the animal says it once when it begins. It stays the player's to ignore. Undo: the dial alone.
 
+**R332, since 2026-12-24: an electric fence stops one try in two.** The coordinating session's, after two strangers paid $3M again and
+again and saw the very animal get out. An animal tries as often as behind wire, and half as often gets out, one alone of its kind as much
+as one of many (before, one alone: 82% of what wire let out; now 52%). The first of all is never held. When it holds he sees it: the
+spark, its cry, it runs from the wire, and the assistant and THREAT say whose it was. Where it is bought: "It stops one try in two. Wire
+stops none." Measured by `tools/play/fences.ts`.
+
 **R333. What is lit on a hut's roof is what is inside it.** The coordinating session's (2026-12-23), reversible; it carries R216 and R226 into the one night. Three of four fresh players walked to huts by their lit roof sign and found an empty rack, one of them three times in a row; the sign's green cross was true (whoever is hurt is bandaged there), and nobody unhurt could know it. Rounds and bandages have each a lamp and a sign of their own, told apart from as far as either is seen; what is used up goes dark; a hut with neither is a dark house. Undo: the one sign. Carried out 2026-12-23, `home/night-mend`: round-13/one-night.md.
 
 **R334. The first half minute teaches and does not kill.** The coordinating session's (2026-12-23), reversible. The careful player of the four was caught twice in thirty seconds, before having a gun or a choice ("any move was punished and I learned nothing"), and named it the worst of a night they would pay for; another froze by luck. Whatever a player does while the first animal stares is answered by something that shows the night's rule (what moves is seen, what is still and dark is not), and the first mistake costs somebody else, as the owner's guard does ("the guard runs in"). Nobody is caught twice there. Undo: the opening as it was. Carried out 2026-12-23, `home/night-mend`: round-13/one-night.md.
