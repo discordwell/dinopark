@@ -126,8 +126,8 @@ export const JEEP = {
   calls: { starter: 45, metres: 100, pairs: 3, beside: 4.6, behind: 2.4, pace: 11,
     /** They run beside it for so long, and not over its last metres: then they fall behind at `tired`, and come on after it. Beside a large one that stands before it they keep back so far. */
     seconds: 12, last: 115, tired: 5, back: 15, /** None joins from nearer than this to where it will stop, once it is near that. */ clear: 45, /** So long after it has stopped nothing goes by it any more. */ after: 75 },
-  /** It stands at what stops it this far short; its motor dies so long after. */
-  stop: { short: 5.2, dies: 0.9 },
+  /** It stands at what stops it this far short; its motor dies so long after; and ahead, still held, gets him down no sooner than so long after that. */
+  stop: { short: 5.2, dies: 0.9, looks: 2 },
   /** What comes to it once it stands: none of them is there sooner than this after it stopped, so that whoever gets down and goes has time. They strike it every so often, so many times, its lamps out at these blows, and then look about. */
   smash: { soonest: 14, every: 0.8, blows: 12, dark: [3, 6], reach: 3.1, /** On their way to it they see somebody out of its light from no farther. */ sees: 6.5, /** and before `soonest` nobody, but whom they walk into. */ bumps: 2.6 },
   /** The one time something stands across the road: how far ahead it steps out, how near the jeep comes to it, and how long it looks into the lamps. */

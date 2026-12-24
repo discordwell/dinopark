@@ -134,7 +134,8 @@ export function stepJeeps(level: BreachLevel, given: BreachState, input: FirstPe
     return { ...b, player: { ...b.player, jeep: { ...s, leaves: b.tick, door: downBeside(level, b.jeeps![s.id]!, b.player.yaw) } } }
   }
   const still = (n.road?.pace ?? 0) < 0.4
-  if (n.dead !== undefined) return pressed || input.moveX !== 0 || input.moveZ !== 0 ? leave() : b
+  // Stopped for good: any key of his feet, but the one that drove it here only once he has seen what stopped him.
+  if (n.dead !== undefined) return pressed || input.moveX !== 0 || input.moveZ < 0 || (input.moveZ > 0 && seconds(b, n.dead as number) > J.stop.looks) ? leave() : b
   if (!n.runs) {
     // Not running: aside and back get him out of it, and ahead turns the key as use does, since whoever sits at a wheel presses that to go.
     const go = input.moveZ > 0
