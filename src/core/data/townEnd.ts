@@ -34,49 +34,49 @@ export const TOWN_HOUSES: readonly TownHouse[] = [
 export const TOWN_END = {
   on: true as boolean,
   /** The middle of the way down, as [s, side]. It bends, so that the street comes round into sight and is no picture hung at its end. */
-  way: [[0, 0], [12, 0], [24, 1.2], [38, 4], [52, 4.6], [66, 1.6], [79, -2.4], [92, -5.6], [104, -12], [116, -21]] as readonly (readonly [number, number])[],
+  way: [[0, 0], [12, 0], [27, 1.2], [48, 4], [64, 4.6], [78, 1.6], [91, -2.4], [104, -5.6], [116, -12], [128, -21]] as readonly (readonly [number, number])[],
   half: 2.9,
   /** Lanes off it, whose ground is as low as the street's: they make its floor as wide as a village. [s, side, down as a share of `falls.by`]. */
   lanes: [
-    { half: 1.9, at: [[70, 1], [73, 13], [71, 25], [66, 33]], from: 1, to: 0.72 },
-    { half: 1.9, at: [[82, -4], [84, -16], [79, -29]], from: 1, to: 0.8 },
-    { half: 2.4, at: [[92, -4], [98, 6], [107, 10]], from: 1, to: 1 },
+    { half: 1.9, at: [[82, 1], [85, 13], [83, 25], [78, 33]], from: 1, to: 0.72 },
+    { half: 1.9, at: [[94, -4], [96, -16], [91, -29]], from: 1, to: 0.8 },
+    { half: 2.4, at: [[104, -4], [110, 6], [119, 10]], from: 1, to: 1 },
   ] as readonly { readonly half: number; readonly at: readonly (readonly [number, number])[]; readonly from: number; readonly to: number }[],
   /** It goes down between these, so far. */
-  falls: { from: 12, to: 74, by: 7.4 },
+  falls: { from: 12, to: 86, by: 8.6 },
   /** How far past the ground's edge the land is laid there, in place of ROAD_LIES.beyond.metres. */
-  beyond: 118,
+  beyond: 130,
   /** Where no bank rises beside it, so that he sees down it: from here to there, each so wide, so far to each side. */
-  open: { from: 16, to: 116, every: 9, radius: 9.5, aside: 12 },
+  open: { from: 16, to: 128, every: 9, radius: 9.5, aside: 12 },
   /** Dry stone walls along it to its first house: their ends, how far off the middle, how thick and how high. */
-  walls: { from: 17, to: 56, off: 4.5, thick: 0.5, high: 0.95, bay: 3 },
+  walls: { from: 17, to: 68, off: 4.5, thick: 0.5, high: 0.95, bay: 3 },
   /** The houses: make, where, and `turn` (radians) from looking square across the way at him who comes: 0 looks back up the way at the gate, + to its own left. */
   houses: [
-    { make: 'long', s: 60.5, side: 12.6, turn: -1.2 },
-    { make: 'gable', s: 66, side: -7.4, turn: 1.15 },
-    { make: 'balcony', s: 78.5, side: 9.4, turn: -1.1 },
-    { make: 'shop', s: 79.5, side: -11.4, turn: 0.95 },
-    { make: 'gable', s: 96, side: 0.6, turn: -0.12 },
-    { make: 'balcony', s: 93, side: -14.6, turn: 0.75 },
-    { make: 'steps', s: 72, side: 23.5, turn: -0.75 },
-    { make: 'steps', s: 74, side: -24.5, turn: 0.7 },
-    { make: 'long', s: 106, side: -5.5, turn: 0.1 },
-    { make: 'shop', s: 104, side: 13, turn: -0.35 },
+    { make: 'long', s: 72.5, side: 12.6, turn: -1.2 },
+    { make: 'gable', s: 78, side: -7.4, turn: 1.15 },
+    { make: 'balcony', s: 90.5, side: 9.4, turn: -1.1 },
+    { make: 'shop', s: 91.5, side: -11.4, turn: 0.95 },
+    { make: 'gable', s: 108, side: 0.6, turn: -0.12 },
+    { make: 'balcony', s: 105, side: -14.6, turn: 0.75 },
+    { make: 'steps', s: 84, side: 23.5, turn: -0.75 },
+    { make: 'steps', s: 86, side: -24.5, turn: 0.7 },
+    { make: 'long', s: 118, side: -5.5, turn: 0.1 },
+    { make: 'shop', s: 116, side: 13, turn: -0.35 },
   ] as readonly { readonly make: TownMake; readonly s: number; readonly side: number; readonly turn: number }[],
   /** The lamps beside the way, which burn as the gate parts and go out as it slams, and are not lit again; how far off its middle. */
-  lamps: { at: [13, 21, 30, 40, 51], off: 5.5, /** Seconds after he passed: as its leaves meet. */ out: 3 },
+  lamps: { at: [13, 22, 32, 44, 57], off: 5.5, /** Seconds after he passed: as its leaves meet. */ out: 3 },
   /** Its first lamp, and where each of his men stands, by roster place: a few steps past it, so that its light is on their faces. Each keeps his own, so that where one is dead there is a gap. */
-  lamp: { s: 80.5, side: 2.2 },
-  stand: [[82.3, -0.6], [83.2, -2.3], [82, 1.1], [84.7, -1], [82.4, -4.3], [85, -3.7]] as readonly (readonly [number, number])[],
+  lamp: { s: 92.5, side: 2.2 },
+  stand: [[94.3, -0.6], [95.2, -2.3], [94, 1.1], [96.7, -1], [94.4, -4.3], [97, -3.7]] as readonly (readonly [number, number])[],
 
   /** Seconds from his passing to the first of it: after the slam, or after the last blow, there is nothing for so long. */
   dark: { quiet: 6.2, struck: 5.4 },
   /** It waits until he looks that way, within so many radians, or has gone down so far with his back to it. */
-  looks: { within: 0.95, orPast: 30 },
+  looks: { within: 0.95, orPast: 40 },
   /** The air opens over the hollow, from so long after the first window to so long after it, to so much (FirstPersonView.over). */
   opens: { from: 0.3, to: 7.5, over: 1.55 },
   /** Which windows are lit, seconds after the first: house, window. Somebody opens the shutters, one house after another, now that the sirens have given the all-clear. */
-  windows: [[4, 1, 0], [2, 1, 1.9], [1, 1, 4.4], [6, 0, 5.3], [3, 1, 6.9], [0, 1, 7.6], [5, 2, 8.8], [7, 0, 9.4], [8, 0, 11.5], [1, 0, 12.4]] as readonly (readonly [house: number, window: number, at: number])[],
+  windows: [[4, 1, 0], [2, 1, 1.9], [1, 1, 4.4], [6, 0, 5.3], [3, 1, 6.9], [0, 1, 7.6], [5, 2, 8.8], [7, 0, 9.4], [1, 0, 12.4]] as readonly (readonly [house: number, window: number, at: number])[],
   shutter: { seconds: 0.45, heardMost: 5, /** The first is heard whole, the others less, nearer as he is by then. */ after: 0.5 },
   /** And the first lamp, which goes out again for these moments before it holds. */
   lampAt: 5.9,
@@ -90,5 +90,5 @@ export const TOWN_END = {
   /** To black over the first, and black for the rest, before the card. */
   fade: { black: 1.7, card: 3.1 },
   /** He goes no farther: the last of the street, and to each side of its middle where no house stands before that. */
-  most: { s: 97, side: 7.5 },
+  most: { s: 109, side: 7.5 },
 } as const

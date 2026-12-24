@@ -1,7 +1,3 @@
-// The town past its gate (R355): the hand that draws it. Two were made side by side; a look tool may ask for the other (`__townHand`), play never does.
-import { handA } from './a.ts'
-import { handB } from './b.ts'
-import type { TownHand } from './seam.ts'
-
-export const townHand: TownHand = (globalThis as { __townHand?: string }).__townHand === 'a' ? handA : handB
+// The town past its gate (R355): the hand that draws it, the design model's (2026-12-24), in every piece the better of two that were made side by side.
+export { handA as townHand } from './a.ts'
 export type { TownHand } from './seam.ts'

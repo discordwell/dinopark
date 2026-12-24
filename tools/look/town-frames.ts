@@ -2,7 +2,6 @@
 // The town past the gate (R355, src/core/data/townEnd.ts) on the built page, he set down on the way; each picture with its draw calls and triangles.
 //   --at    seconds since the first window was lit; `dark`: 3 s before it; `slam`: as the leaves meet; `call:N`: N seconds after the men began to call; `black:N`: after it grows dark
 //   --men   who lives: all; `one`: one of them is dead; none
-//   --hand  a or b: whose drawing (src/assets/looks/brochure/town)
 //   --eyes  metres down the way, on its middle, looking to the first lamp; `s,side` that far to the right of the gate's axis; `s,side>s,side,y` looks at a place y metres over its ground; `gate` back at the gate from 14 m
 //   --states  only writes dist/look-states/town-MEN-AT.json; `--at=before` 9 m before the gate, everything opened, to be played from (tools/proof/hand.ts, ?state=look-states/town-all-before.json), `--at=before-big` with the big one near
 import { mkdir, writeFile } from 'node:fs/promises'
@@ -80,7 +79,7 @@ else {
     await page.setViewportSize({ width, height })
     page.on('pageerror', (e) => console.log(`PAGE ERROR ${e.message}`))
     page.on('console', (m) => { if (m.type() === 'error') console.log(`CONSOLE ${m.text().slice(0, 600)}`) })
-    await page.addInitScript((hand) => { Object.assign(window, { __fpNoHeld: true, ...(hand ? { __townHand: hand } : {}) }) }, flags.get('hand') ?? '')
+    await page.addInitScript(() => { Object.assign(window, { __fpNoHeld: true }) })
     for (const who of lives) for (const at of ats) {
       await page.goto('about:blank')
       await page.goto(url(`index.html?headless=1&seed=1&state=look-states/${file(who, at)}.json`))

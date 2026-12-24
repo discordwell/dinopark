@@ -133,22 +133,22 @@ export const about: TownHand['about'] = (m, at) => {
   const old = m.surface
   m.surface = tile.enamel
   // Turn the boatyards with the gate. Local +X is to his right, +Z back uphill.
-  const a = at(55, 0), b = at(54, 0)
+  const a = at(67, 0), b = at(66, 0)
   const yaw = Math.atan2(b[0] - a[0], b[2] - a[2])
   const set = (s: number, side: number, turn: number, draw: () => void, scale = 1) =>
     m.at(at(s, side), yaw + turn, draw, scale)
-  set(59, -7.6, 1.32, () => dinghy(m))
-  set(72, 10.8, -1.08, () => dinghy(m), 0.9)
-  set(94, 7.28, 0.35, () => dinghy(m))
-  for (const [s, u] of [[60, -5.08], [59.88, -6.09], [66.6, 9.95], [66.48, 10.91], [71.4, -8.9], [73.8, 8.32]] as const)
+  set(71, -7.6, 1.32, () => dinghy(m))
+  set(84, 10.8, -1.08, () => dinghy(m), 0.9)
+  set(106, 7.28, 0.35, () => dinghy(m))
+  for (const [s, u] of [[72, -5.08], [71.88, -6.09], [78.6, 9.95], [78.48, 10.91], [83.4, -8.9], [85.8, 8.32]] as const)
     set(s, u, 0, () => cask(m))
   // Beyond the last houses only the upper works show through.
-  set(101.4, 5.84, -0.13, () => quay(m))
-  set(106, 4.45, 0.18, () => mast(m, 9.32, -0.36))
-  set(103, 7.1, -0.24, () => mast(m, 6.6, 0.62))
-  set(101, -23.2, 0.38, () => mast(m, 9.6, 0.33))
+  set(113.4, 5.84, -0.13, () => quay(m))
+  set(118, 4.45, 0.18, () => mast(m, 9.32, -0.36))
+  set(115, 7.1, -0.24, () => mast(m, 6.6, 0.62))
+  set(113, -23.2, 0.38, () => mast(m, 9.6, 0.33))
   let last: V | undefined
-  for (const [s, side, lean] of [[1, -9, 0.15], [20, -8.4, 0.42], [42, -4.5, -0.1], [51, 13.5, 0.27], [69, 11, -0.29]] as const) {
+  for (const [s, side, lean] of [[1, -9, 0.15], [25, -8.4, 0.42], [51, -4.5, -0.1], [63, 13.5, 0.27], [81, 11, -0.29]] as const) {
     const [x, y, z] = at(s, side)
     const head: V = [x + lean, y + 7.3, z + lean * 0.6]
     m.beam(timber, [x, y - 0.52, z], head, 0.23)
