@@ -8,6 +8,7 @@ import type { BreachLevel } from '../../contract/level.ts'
 import type { BreachState } from '../../contract/breach.ts'
 import type { GateLeave, MapNight, MapNightView, WayLevel, WaySign, WayView } from '../../contract/way.ts'
 import { drawnBearings, nothingAfterHim, radioWhy } from '../breach/mapNight.ts'
+import { gateParted } from '../breach/gateWay.ts'
 import { lampsOut, leavesGive, leavesOpen, leavingFade, leavingFor } from '../breach/gateLeave.ts'
 import { rackAt } from '../breach/power.ts'
 import { LESSON, LOCKDOWN, lockdownLine, MAP_LIE, PLACE_SIGNS, RADIO } from '../data/mapNight.ts'
@@ -136,13 +137,13 @@ export function checkpointSceneOf(act: BreachAct): WayView['scene'] {
 /** WayView.leaving (R222): the town's gate as it shuts behind you. */
 function leavingViewOf(b: BreachState, l: GateLeave): NonNullable<WayView['leaving']> {
   const seconds = leavingFor(b, l)
-  return { seconds, open: leavesOpen(l, seconds), give: leavesGive(b, l, seconds), dark: lampsOut(b, l, seconds), ...(l.free === true ? { free: true as const, fade: leavingFade(l, seconds) } : {}) }
+  return { seconds, open: Math.min(gateParted(b), leavesOpen(l, seconds)), give: leavesGive(b, l, seconds), dark: lampsOut(b, l, seconds), ...(l.free === true ? { free: true as const, fade: leavingFade(l, seconds) } : {}) }
 }
 
 /** R339: a leg's gate as its leaves come together behind him: 1 in the piers, 0 together. */
-function shuttingOf(t: NonNullable<Journey['through']>, tick: number): NonNullable<WayView['shutting']> {
+function shuttingOf(t: NonNullable<Journey['through']>, tick: number, parted: number): NonNullable<WayView['shutting']> {
   const come = Math.max(0, Math.min(1, secondsSince(tick, t.at) / (LEG_GATE.shutSeconds * 0.8)))
-  return { to: t.to, open: 1 - come * come }
+  return { to: t.to, open: Math.min(parted, 1 - come * come) }
 }
 
 /** FirstPersonView.way: the things in the level, the prompt, the lowered gun and the gun, and the scene while it plays. */
@@ -151,8 +152,7 @@ export function wayViewOf(act: BreachAct, way: WayLevel = act.level.way as WayLe
   const night = b.mapNight
   if (night === undefined || act.level.way === undefined) return undefined
   const up = b.map !== null && b.map.raisedSeconds > 0
-  const opens = night.gateOpens
-  const open = opens === undefined ? 0 : MAP_LIE.gateOpenSeconds <= 0 ? 1 : Math.min(1, secondsSince(b.tick, opens) / MAP_LIE.gateOpenSeconds)
+  const open = gateParted(b)
   const prompt = b.opening === null && night.armedAt !== undefined && (night.readAt === undefined || night.readAt < night.newAt)
   // R197 (D): the character's line stands with the moment, as long as it takes to read.
   const line = lockdownLine(act.level.rooms !== undefined, night.lockdown?.at)
@@ -175,7 +175,7 @@ export function wayViewOf(act: BreachAct, way: WayLevel = act.level.way as WayLe
       return name === null ? [] : [{ place: s.place, name, at: xz(s.at), facing: s.yaw, faces: signFaceYaws(way, s), readMetres: PLACE_SIGNS.readMetres, lit: s.place !== 'sensor' || night.lockdown !== undefined, ...(s.job === undefined ? {} : { job: s.job }), ...(s.beside === true ? { beside: true as const } : {}) }]
     }),
     ...(b.leaving === undefined ? {} : { leaving: leavingViewOf(b, b.leaving) }),
-    ...(act.journey?.through === undefined ? {} : { shutting: shuttingOf(act.journey.through, b.tick) }),
+    ...(act.journey?.through === undefined ? {} : { shutting: shuttingOf(act.journey.through, b.tick, act.level.road === undefined ? gateParted(b) : 1) }),
     ...lockdown,
     ...answer,
     prompt: prompt && b.leaving === undefined,

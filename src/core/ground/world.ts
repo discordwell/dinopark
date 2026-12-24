@@ -22,16 +22,11 @@ export interface World {
   /** The houses' floors and stairs, and the ground they lie in. */
   readonly surfaces: readonly Surface[]
   readonly over: Bounds | null
-  /** Solids that stand open to him: `BreachLevel.parted`. */
-  readonly parted?: ReadonlySet<string>
 }
 
 const memo =new WeakMap<object, { readonly land: BreachLevel['land']; readonly houses: BreachLevel['houses']; readonly world: World }>()
 
-export const worldOf = (level: BreachLevel): World => (level.parted === undefined ? wholeWorld(level) : { ...wholeWorld(level), parted: level.parted })
-
-/** The world with nothing in it parted for him: what is remembered by its world is remembered by this one. */
-export function wholeWorld(level: BreachLevel): World {
+export function worldOf(level: BreachLevel): World {
   const key = level.geometry.colliders
   const had = memo.get(key)
   if (had !== undefined && had.land === level.land && had.houses === level.houses) return had.world
@@ -121,7 +116,7 @@ export function stopsAt(w: World, p: Vec2, feet: number, tall: number, bounds = 
     if (isBore(c)) return own !== null && c.id.startsWith(own)
     if (on !== null && !on.over) return false
     if (isEdge(c) && (bounds || own !== null)) return false
-    if (goesPast(c, animal) || w.parted?.has(c.id) === true) return false
+    if (goesPast(c, animal)) return false
     if (!inTheWay(c, feet, tall)) return false
     // Up a slope the foot in front stands higher than you do: a lip is stepped onto from there.
     return !isEdge(c) || inTheWay(c, floorAt(w, before(c.shape, p), feet), tall)

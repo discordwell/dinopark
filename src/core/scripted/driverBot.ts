@@ -18,6 +18,7 @@ import { JEEP } from '../data/journey.ts'
 import { onward, openAhead } from './feet.ts'
 import { armFor } from './mapReader.ts'
 import { FRESH_SNEAK, nextSneakStep, type SneakMind } from './sneakBot.ts'
+import { walksOn } from './walksOn.ts'
 
 export const DRIVER = {
   /** Not at the wheel after so long, he lets it be; how far off the road he hides, and for how long, seconds and metres. */
@@ -78,12 +79,8 @@ function liesLow(act: BreachAct, mind: DriverMind): { readonly input: FirstPerso
 }
 
 export function nextDriverStep(act: BreachAct, skill: number, given: DriverMind, drives = true): { readonly input: FirstPersonInput; readonly mind: DriverMind } {
-  // Through a leg's gate: on along the road, away from it.
-  const gone = act.journey?.through
-  if (gone !== undefined) {
-    const gate = act.level.road?.ends.find((e) => e.to === gone.to) ?? act.level.way!.town.gate
-    return { input: { ...IDLE_INPUT, moveZ: 1, yawDelta: wrapAngle(gate.yaw + Math.PI - act.breach.player.yaw) }, mind: given }
-  }
+  const on = walksOn(act)
+  if (on !== null) return { input: on, mind: given }
   const down = liesLow(act, given)
   if (down !== null) return down
   const { low, ...up } = given, mind: DriverMind = low === undefined ? up : { ...up, bold: (act.breach.tick as number) + DRIVER.big.goes * TICK_HZ }

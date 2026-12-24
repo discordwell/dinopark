@@ -49,6 +49,9 @@ export const LINES: Readonly<Record<string, SpokenLine>> = {
   'you.shut': { by: 'you', text: "Locked. It stays locked until the keepers' room sounds the all-clear. And that is under the pens. I have to go in through a pen." },
   'you.roads': { by: 'you', text: "The town, then. By the roads. Every gate stays locked until the keepers' room behind it sounds the all-clear. And that is under the pens. I have to go in through a pen." },
   'you.road': { by: 'you', text: "That's one. The gate. The road is behind it." },
+  // R348, the coordinating session's words of 2026-12-24, kept as given: how a gun is held, by whichever of your men is left (`eye.<who>`), or by you.
+  'you.eye': { by: 'you', text: 'Both hands. Up to your eye.' },
+  ...each('eye', () => 'Both hands. Up to your eye.', (i) => i as Speaker),
   'you.dry': { by: 'you', text: "Empty. It's empty." },
   // R334, DRAFT: after a guard has died for you in the control room, why.
   'you.moved': { by: 'you', text: 'It saw me move.' },
@@ -77,6 +80,8 @@ export const SPEECH = {
   outAfter: 1.9,
   seenAfter: 0.25,
   roomAfter: 0.9,
+  /** R348: how a gun is held, this long after nothing hunts you any more. */
+  eyeAfter: 0.8,
   /** A man lost: his name this long after he is down, and the others after it. */
   lostAfter: 1.4,
   stillAfter: 1.1,
@@ -126,8 +131,8 @@ export const SPEECH_SOUND = {
    * A man shouting as he runs in is part of what is happening and waits for nobody.
    */
   yields: { withinMetres: 14, besideMetres: 9, afterSeconds: 1.4, betweenSeconds: 0.35, breaksSeconds: 0.09, to: 0.06 },
-  waits: { you: 9, rescue: 90, here: 40, lost: 14, still: 16, shout: 0 },
-  again: { 'you.lockdown': 120, 'you.locked': 120, 'you.out': 40, 'you.room': 60, 'you.hatch': 12, 'you.last': 120, 'you.shut': 120, 'you.roads': 120, 'you.road': 60, 'you.hurt': 60, 'you.wreck': 40 } as Readonly<Record<string, number>>,
+  waits: { you: 9, rescue: 90, here: 40, lost: 14, still: 16, shout: 0, eye: 30 },
+  again: { 'you.lockdown': 120, 'you.locked': 120, 'you.out': 40, 'you.room': 60, 'you.hatch': 12, 'you.last': 120, 'you.shut': 120, 'you.roads': 120, 'you.road': 60, 'you.hurt': 60, 'you.wreck': 40, 'you.eye': 30 } as Readonly<Record<string, number>>,
 } as const
 
 /** How long a line waits for the animals before it is not said at all, seconds. */

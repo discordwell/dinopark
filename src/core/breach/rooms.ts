@@ -413,13 +413,16 @@ export function windAllClear(level: BreachLevel, b: BreachState, use: boolean, e
   return s
 }
 
-/** The siren over a zone: every animal of its pens is up, and goes to stand over the hatch it lives beside until ALL_CLEAR.hatchSeconds after it. */
+/** The siren over a zone: every animal of its pens is up, and goes to stand over the hatch it lives beside, each its own time of ALL_CLEAR.hatchSeconds after it. */
 function calledUp(level: Zoned, s: BreachState, z: number): BreachState {
   const zone = s.rooms!.zones[z]!
-  const until = tickOf(s.tick + ticks(ALL_CLEAR.hatchSeconds))
+  const [least, most] = ALL_CLEAR.hatchSeconds
+  // The golden share: however many hatches a room has, no two of them are left at once.
+  const untilAt = (hatch: number): Tick => tickOf(s.tick + ticks(least + (most - least) * (((z * 3 + hatch + 1) * 0.618034) % 1)))
   let out = s
   level.rooms[z]!.hatches.forEach((h, hatch) => {
     if (h.keeps === undefined) return
+    const until = untilAt(hatch)
     const own = out.actors.filter((a) => a.mode !== 'dead' && a.mode !== 'stunned' && a.mode !== 'rest' && a.busy === undefined && keptPenOf(level, a)?.at === h && ((s.prowl?.find((m) => m.pack === a.pack)?.guards ?? a.watches)?.until ?? 0) < until)
     if (own.length > 0) out = setWaiting(level, out, { zone: z, hatch, h }, own, until)
   })

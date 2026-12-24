@@ -172,7 +172,8 @@ export const HEART_ZONE = { reachMetres: 190, most: 3, /** A pair kept in a stal
 export const PEN_WAYS = {
   openShare: 0.5,
   /** A pair of hunters on its round: metres a second, how far inside the fence, and the stop at each corner to listen. */
-  pair: { pace: 3.2, insetMetres: 10, stopSeconds: 4 },
+  /** `leastRoundMetres`: a pair that slept or ate and has less of a round than this lies down again once it is let be (far-3, 2026-12-24). Undo: 0. */
+  pair: { pace: 3.2, insetMetres: 10, stopSeconds: 4, leastRoundMetres: 40 },
   /** A large animal on its round, well inside its fence. */
   large: { pace: 3, insetMetres: 22, stopSeconds: 4 },
   /** A sleeper lies this far from the hatch, a feeder's kill this far, beside it along the fence: under its heat lamp it is seen from outside. */
@@ -214,7 +215,7 @@ export const KEEPER_EARS = {
  * `seconds` it holds the steady note by itself for `holdsSeconds`, which is what an all-clear is; let go before that it runs
  * down `fallsShare` as fast as it climbed. It is heard over the room from `heardFromSeconds` of winding on: every
  * `callSeconds` it calls the nearest pair within `earshotMetres` of the mast to the mast (as a horn calls, RELAY_SEARCH), and
- * the animals of the zone's own pens go to stand over their hatches until `hatchSeconds` after it. `answerSeconds` after the steady
+ * the animals of the zone's own pens go to stand over their hatches for `hatchSeconds` after it. `answerSeconds` after the steady
  * note begins the bolt of the town's gate that this room held drops on the machine's own little gate, seen and heard there. [mine] all.
  */
 export const ALL_CLEAR = {
@@ -224,7 +225,11 @@ export const ALL_CLEAR = {
   callSeconds: 3.5,
   earshotMetres: 96,
   holdsSeconds: 6,
-  hatchSeconds: 22,
+  /**
+   * 2026-12-24 (far-3: "they never leave"; it was 22 for all alike, gone before anyone had walked a tunnel to them): each stays its own time after the last of the siren, no two
+   * hatches of a room alike, and goes: one heard overhead is worth a wait, and never a long one.
+   */
+  hatchSeconds: [26, 62],
   /** 2026-12-23: soon enough that you still stand before the machine whose little gate drops the bolt (it was 3, and from the town). */
   answerSeconds: 1.5,
 } as const
@@ -252,9 +257,10 @@ export const HATCH_PEEK = { eyeMetres: 0.5, pitchMost: 0.1 } as const
 /**
  * R266: when each thing is first met (src/core/breach/firstTimes.ts), within `degrees` of the middle of your look. `low`: a calm hunter
  * you see `over` its feet, this far off: nearer and it is no time to talk, farther and the fog has it. `hatch`: a hatch in plain sight,
- * within `degrees` of its own of the middle of your look and nearer to it than any lit bed.
+ * within `degrees` of its own of the middle of your look and nearer to it than any lit bed. `eye` (R348, the coordinating session's, 2026-12-24): after so many `misses` from the hip at an
+ * animal seen within `metres` and `degrees` of the look, and no later than `withinSeconds` after the last of them, once nothing hunts you. Undo: `misses` Infinity.
  */
-export const FIRST_TIMES = { degrees: 30, low: { metres: [16, 30] as readonly [number, number], over: 1 }, hatch: { metres: 15, over: 1, degrees: 16 } } as const
+export const FIRST_TIMES = { degrees: 30, low: { metres: [16, 30] as readonly [number, number], over: 1 }, hatch: { metres: 15, over: 1, degrees: 16 }, eye: { misses: 2, metres: 30, degrees: 20, over: 0.6, withinSeconds: 45 } } as const
 
 /** R234, R266: what is written by a zone's loop on the paper: the thing itself, as you say it at the lockdown. [mine] */
 export const ZONE_NAME = "Keepers' room"

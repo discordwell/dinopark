@@ -6,6 +6,7 @@ import { fromCheckpoint, hold, type Played } from '../scripted/roomBot.ts'
 import { oneNight } from '../testing/oneNight.ts'
 import { spoken } from '../view/speech.ts'
 import { FIRST_TIMES } from '../data/room.ts'
+import { stepFirstTimes } from './firstTimes.ts'
 import { distance } from '../geom/vec2.ts'
 import { youSee } from '../ground/sight.ts'
 
@@ -60,5 +61,44 @@ describe('the first time', () => {
       expect(firsts(hold(put(start.act, from, bed, told), 0.1)), `pen ${h.pen}`).not.toContain('hatch')
     }
     expect(looked).toBeGreaterThan(0)
+  })
+
+  // R348: of 41 rounds four fresh players fired, 40 went from the hip; only the settings named the button.
+  describe('how a gun is held (R348)', () => {
+    const { level, breach } = start.act
+    const at = breach.actors.filter((a) => a.pack === null && a.mode !== 'dead').flatMap((a) =>
+      Array.from({ length: 24 }, (_, i) => ({ a, from: { x: a.at.x + 15 * Math.cos((i * Math.PI) / 12), z: a.at.z + 15 * Math.sin((i * Math.PI) / 12) } })))
+      .find(({ a, from }) => youSee(level, put(start.act, from, a.at).act.breach.player, a, 1))!
+    const alone = { actors: breach.actors.map((a) => (a.id === at.a.id ? a : { ...a, mode: 'dead' as const })) }
+    /** Beside it, `n` rounds, and three seconds after. */
+    const fires = (n: number, more: Partial<BreachAct['breach']> = {}): Played => {
+      const d = { x: at.a.at.x - at.from.x, z: at.a.at.z - at.from.z }
+      let p = put(start.act, at.from, { x: at.from.x + d.x + d.z * 0.3, z: at.from.z + d.z - d.x * 0.3 }, { ...alone, rounds: 6, hurt: undefined, ...more } as Partial<BreachAct['breach']>)
+      for (let i = 0; i < n; i++) p = hold(hold(p, 0.1, { fire: true }), 1)
+      return hold(p, 3)
+    }
+    it('after the second round past an animal from the hip a man of his says it, once; one who has raised the gun never hears it', () => {
+      expect(firsts(fires(1))).not.toContain('eye')
+      const p = fires(4)
+      expect(firsts(p).filter((f) => f === 'eye').length).toBe(1)
+      expect(said(p.act, p.events)).toContain(`eye.${p.act.breach.withYou[0]}`)
+      const own = fires(2, { withYou: [] })
+      expect(said(own.act, own.events)).toContain('you.eye')
+      const knows = hold(fires(1), 1, { aim: true })
+      let q = { ...knows, events: [] as readonly GameEvent[] } as Played
+      for (let i = 0; i < 3; i++) q = hold(hold(q, 0.1, { fire: true }), 1)
+      expect(firsts(hold(q, 3))).not.toContain('eye')
+    })
+    it('not while anything hunts him', () => {
+      const hunted = breach.prowl!.map((m, i) => (i === 0 ? { ...m, knows: 'coming' as const } : m))
+      const p = fires(2)
+      const act = { ...p.act, breach: { ...p.act.breach, prowl: hunted, rooms: { ...p.act.breach.rooms!, first: [], hip: { misses: 2, last: p.act.breach.tick } } } }
+      const events: GameEvent[] = []
+      const later = { ...act.breach, tick: (act.breach.tick + 60) as typeof act.breach.tick }
+      stepFirstTimes(level, later, events)
+      expect(events).toEqual([])
+      stepFirstTimes(level, { ...later, prowl: breach.prowl! }, events)
+      expect(events.map((e) => e.kind)).toEqual(['firstTime'])
+    })
   })
 })

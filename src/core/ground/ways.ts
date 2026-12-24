@@ -17,7 +17,7 @@ import { gapTo, shapeBounds, signedDistance, type Collider } from '../geom/shape
 import { distance, type Bounds, type Spot, type Vec2 } from '../geom/vec2.ts'
 import { crossingAt, isThick, onCrossing, surfaceAt, surfaceOver, type Ground } from '../land/ground.ts'
 import { heightOn } from '../../level/built.ts'
-import { floorAt, goesPast, inTheWay, isBore, isEdge, landed, roofAt, stopsAt, wholeWorld, worldOf, type World } from './world.ts'
+import { floorAt, goesPast, inTheWay, isBore, isEdge, landed, roofAt, stopsAt, worldOf, type World } from './world.ts'
 import { moveCircle } from '../geom/move.ts'
 
 export type Fit = keyof typeof HEIGHTS.fits
@@ -61,7 +61,7 @@ export interface Net {
 const memo = new WeakMap<World, Net>()
 
 export function netOf(level: BreachLevel): Net {
-  const w = wholeWorld(level)
+  const w = worldOf(level)
   let net = memo.get(w)
   if (net === undefined) memo.set(w, (net = build(level, w)))
   return net

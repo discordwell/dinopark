@@ -5,6 +5,7 @@
 import { expect, test } from 'vitest'
 import type { PenId, Seed } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
+import { distance } from '../geom/vec2.ts'
 import { nightOf } from '../frontback/night.ts'
 import { withoutRides } from '../frontback/rides.ts'
 import { playRunning } from '../running/play.ts'
@@ -24,13 +25,21 @@ const told = (level: BreachLevel): string[] => {
 
 const drains = withOneNight(atTheDoor(builtWayPark(2)!.today))
 
-test('a deck’s bench in the mouth of a drain is neither there nor drawn', () => {
+test('no deck’s bench stands in the mouth of a drain, and what is opened is not drawn either', () => {
   const { level, park, risk } = drains
   expect(told(level)).toEqual([])
-  expect(level.land!.gone!.length).toBeGreaterThan(0)
-  const drawn = new Set(breachScenery(level, park, risk).entities.map((e) => e.key))
-  expect(level.land!.gone!.filter((k) => drawn.has(k))).toEqual([])
+  const drawn = (l: BreachLevel): Set<string> => new Set(breachScenery(l, park, risk).entities.map((e) => e.key))
+  const [bench] = [...drawn(level)].filter((k) => /^view:\d+:bench$/.test(k))
+  expect(drawn({ ...level, land: { ...level.land!, gone: [bench!] } }).has(bench!)).toBe(false)
 }, 120_000)
+
+test('nothing of the walk stands round a deck’s bench', () => {
+  // A kiosk did on one park, sunshades on three (2026-12-23).
+  const { level, park, risk } = drains
+  const benches = breachScenery(level, park, risk).entities.filter((e) => /^view:\d+:bench$/.test(e.key))
+  expect(benches.length).toBeGreaterThan(3)
+  for (const b of benches) for (const t of [...level.land!.things, ...level.land!.stands]) expect(distance(b.at, t.at), `${b.key} and ${t.id}`).toBeGreaterThan('radius' in t ? t.radius + 0.6 : 1.6)
+})
 
 test('a pen whose keepers’ road is shut by what is not taken away is not sunk', () => {
   // As the wreck of the airfield lay in the court of a pen (optimiser 16, careful 29).

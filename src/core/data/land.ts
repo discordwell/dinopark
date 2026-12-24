@@ -24,7 +24,7 @@ export const LAND = {
    * the wall hid while it stood half way up (playtest new-2: "turned round three times looking for the ramp"). No animal sees you the farther for its light
    * (wayLamps.ts has it not): it is dim, and you are on the steps for two seconds.
    */
-  up: { rail: 0.95, lamp: { off: 0.42, over: 0.85, high: 1.9, power: 2 } },
+  up: { rail: 0.95, /** The rail down each of its sides, at the face of its wall, or its end holds who comes round into it. */ inner: 0.02, lamp: { off: 0.42, over: 0.85, high: 1.9, power: 2 } },
   /**
    * 2026-12-23: how an edge is known before a foot goes over it: the coping's blocks painted by turns, a bollard every `every` metres of a drop of `from` metres
    * or more where no fence stands on it, `high` over the ground; and loose stone underfoot within `loose` metres of it, some of which goes over (sounds.ts).

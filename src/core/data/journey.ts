@@ -28,11 +28,6 @@ export const BOLT_AREAS: readonly Exclude<Goal, 'town'>[] = ['landing', 'stables
 
 /** A gate between a leg and the next (the area's gate on its road, and the road's own ends). */
 export const LEG_GATE = {
-  /** He is through it this far past its line: a step or two of his own beyond the leaves. Nearer than `back` he does not come to them again, nor what hunts him from within. */
-  pastMetres: 2.3,
-  back: 1.1,
-  /** And goes on once he walks away from it and is so far past: "he went out by the great gate by accident" (playtest far-3, 889 to 912), the dark came by the clock. */
-  onMetres: 4.2,
   /** Its leaves come together behind him over this long; no sooner than this does the next leg begin. */
   shutSeconds: 2.6,
   /** What was close behind him is at them so long after he is through. */

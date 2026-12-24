@@ -316,6 +316,27 @@ describe('the all-clear (R236)', () => {
     for (const [k, x] of room.hatches.entries()) if (x.keeps !== undefined) expect(keepers(p, x).filter((a) => a.mode !== 'dead').every((a) => waitsAt(p.act.breach, a, { zone: z, hatch: k }))).toBe(true)
     expect(eventsOf(p, 'gateOpens')).toEqual([])
   })
+  // far-3, 453 to 514 s: he sat under a lid for a minute and gave it up. Its pair lived in a stall, where the round is a strip of ten metres beside the hatch, and once woken walked it for good.
+  it('what it drew to a lid goes again, no two hatches of a room at once; a pair in a stall lies down', () => {
+    const base = nightWith('asleep'), { z, i, h } = find(base, 'asleep')
+    const act: BreachAct = { ...base, level: { ...base.level, prowl: { ...base.level.prowl!, rounds: base.level.prowl!.rounds.map((r) => (r.pack === h.keeps!.pack ? { ...r, metres: 22 } : r)) } } }
+    const room = act.level.rooms![z]!
+    let p = hold(placed(night(act), room.lever.at, h), ALL_CLEAR.seconds, { use: true })
+    expect(zoneOf(p, z).thrownAt).toBeDefined()
+    const left = new Map<number, number>()
+    for (let s = 1; s <= ALL_CLEAR.hatchSeconds[1] + 1; s++) {
+      p = hold(p, 1)
+      for (const [k, x] of room.hatches.entries()) if (x.keeps !== undefined && !left.has(k) && !keepers(p, x).some((q) => waitsAt(p.act.breach, q, { zone: z, hatch: k }))) left.set(k, s)
+    }
+    const at = [...left.values()].sort((x, y) => x - y)
+    expect(at.length).toBe(room.hatches.filter((x) => x.keeps !== undefined).length)
+    expect(at[0]).toBeGreaterThanOrEqual(ALL_CLEAR.hatchSeconds[0])
+    expect(at.slice(1).every((s, k) => s - at[k]! >= 3)).toBe(true)
+    p = hold(p, 25)
+    expect(keepers(p, h).every((q) => q.prowl?.does === 'sleeps')).toBe(true)
+    expect(zoneOf(p, z).risen[i]).toBeNull()
+    expect(mindOf(p, h).up).toBeUndefined()
+  })
   // new-2, 1433 to 1438: he held E for three seconds a step too far from a hatch, two dilophosaurs coming, and nothing told him.
   it('E held at a hatch a few steps off walks him up to it and turns its wheel', () => {
     const { h, z } = find(compact, 'out')
