@@ -196,7 +196,8 @@ export function createAtGlass(): AtGlass {
             const wants = Math.atan2(q.dx * way, q.dz * way), by = Math.atan2(Math.sin(wants - at.facing), Math.cos(wants - at.facing)), most = TURNS * 1.6 * seconds
             at.facing += Math.max(-most, Math.min(most, by))
             const y = (ROOF + Math.max(0, q.h - TUNNEL.railM)) * ease + Math.sin(u * Math.PI) * 3.5
-            return u < 1 ? pose('leap', on ? u * 0.5 : 0.5 + (1 - u) * 0.4, y) : pose('run', g.t * LEGS * 1.5, y)
+            // Its own leap throws it many lengths, at the size the plan draws it: its legs run, and the height is this one's.
+            return pose('run', g.t * LEGS * 1.5, y)
           }
           if (g.past !== null) return g.past > AFTER ? done() : (goes(at.x, at.z, 0, watch(its)), pose('warn'))
           const q = beside(line, first, side, TUNNEL.halfM + wide + 5)
