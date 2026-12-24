@@ -772,11 +772,11 @@ function printShop(night: boolean) {
           // up at the sky it gives back what is there, and its side toward the drop a third of that.
           if(lip) {
             float grazing=pow(1.-clamp(dot(-eye,n),0.,1.),1.5);
-            vec2 drop=floor(world.xz*11.);
-            float hit=step(.965,fract(sin(dot(drop,vec2(12.98,78.23))+floor(time*7.+fract(sin(dot(drop,vec2(39.3,11.1)))*91.7)*7.)*1.7)*43758.5));
+            vec2 drop=floor(world.xz*30.);
+            float hit=step(.978,fract(sin(dot(drop,vec2(12.98,78.23))+floor(time*7.+fract(sin(dot(drop,vec2(39.3,11.1)))*91.7)*7.)*1.7)*43758.5));
             float runs=.82+.18*sin(world.x*7.1+world.z*5.3-time*3.1)*sin(world.x*2.3-world.z*3.7+time*1.3);
             float sky=mix(.34,.20+.62*grazing,smoothstep(.5,.9,n.y));
-            low=max(low*.4,base*vec3(.84,.98,1.)*.46*sky*runs+vec3(.40,.47,.48)*hit*smoothstep(.5,.9,n.y));
+            low=max(low*.4,base*vec3(.84,.98,1.)*.46*sky*runs+vec3(.30,.36,.37)*hit*smoothstep(.5,.9,n.y));
             fog*=.4;
           }
           vec3 surface=paint+bounce*max(vec3(.121),body)+shine+low;
