@@ -4,6 +4,7 @@
 //   pnpm build && node tools/proof/crewCards.check.ts [port=4173] [times=3] [--step]
 import { spawn } from 'node:child_process'
 import { chromium } from 'playwright'
+import { keepPointerInPage } from './pagePointer.ts'
 import { installStepClock } from './stepClock.ts'
 
 const step = process.argv.includes('--step'), [port = '4173', times = '3'] = process.argv.slice(2).filter((a) => !a.startsWith('--'))
@@ -14,6 +15,7 @@ let bad = 0
 try {
   for (let i = 0; i < Number(times); i++) {
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
+    await page.addInitScript(keepPointerInPage)
     if (step) await page.addInitScript(installStepClock, 1000 / 30)
     await page.goto(`http://127.0.0.1:${port}/?day=run&played=careful&days=6&seed=${4 + i}&escape=hunter`)
     /** The crews' cards, each with the share of its picture that is painted; null before the room is there. */
