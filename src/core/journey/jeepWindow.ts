@@ -30,7 +30,7 @@ export function atTheWindow(b: BreachState, motor: Motor | undefined, events: Ga
       events.push({ kind: 'jeep', id, at: n.at, what: 'struck' }, { kind: 'prowl', pack: a.pack!, actor: a.id, at: a.at, what: 'givesUp' })
       return { state: { ...set({ ...rest, windowAt: b.tick }), prowl: b.prowl!.map((m) => { if (m.pack !== a.pack) return m; const { follows: _f, ...gone } = m; return { ...gone, knows: 'givingUp' as const, since: b.tick } }) }, hits: [] }
     }
-    if (since < W.warns) return { state: turned === at.turned ? b : set({ ...n, window: { ...at, turned: 'away' } }), hits: [] }
+    if (since < (n.windowAt === undefined ? W.warnsFirst : W.warns)) return { state: turned === at.turned ? b : set({ ...n, window: { ...at, turned: 'away' } }), hits: [] }
     const done = set({ ...rest, windowAt: b.tick, bitten: (n.bitten ?? 0) + (turned === undefined ? 1 : 0) })
     if (turned !== undefined) return { state: done, hits: [] }
     events.push({ kind: 'jeep', id, at: n.at, what: 'struck' })
