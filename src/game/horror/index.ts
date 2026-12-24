@@ -477,9 +477,11 @@ export const makeHorror: MakeHorror = (stage) => {
   function stand(e: EntityView, r: T.Object3D, h: Held, build: Build): void {
     const dt = h.last < 0 ? 0 : Math.max(0, now - h.last)
     const size1 = r.scale.y || 1
-    const want = h.follow === 0 && e.clip !== 'leap' && e.clip !== 'attack' ? wantsToLie(r.rotation.y, { x: h.velocity.x / size1, z: h.velocity.z / size1 }) : r.rotation.y
+    // Near him the rules say how it lies, so that it is never through what stands beside it (animals/standClear.ts).
+    const laid = h.follow === 0 ? e.lies : undefined
+    const want = laid ?? (h.follow === 0 && e.clip !== 'leap' && e.clip !== 'attack' ? wantsToLie(r.rotation.y, { x: h.velocity.x / size1, z: h.velocity.z / size1 }) : r.rotation.y)
     if (Number.isNaN(h.heading) || h.last < 0 || dt > 0.6) h.heading = want
-    else h.heading += Math.atan2(Math.sin(want - h.heading), Math.cos(want - h.heading)) * (1 - Math.exp(-dt * (h.follow > 0 ? 24 : COMES_ROUND.body)))
+    else h.heading += Math.atan2(Math.sin(want - h.heading), Math.cos(want - h.heading)) * (1 - Math.exp(-dt * (h.follow > 0 || laid !== undefined ? 24 : COMES_ROUND.body)))
     frame.position.copy(r.position)
     frame.rotation.set(r.rotation.x, h.heading, r.rotation.z, 'YXZ')
     const size = e.clip !== null && TOUCHING.test(e.clip) ? 1 / bornScale(e.traits) : build.grow

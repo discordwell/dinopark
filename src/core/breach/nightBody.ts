@@ -311,12 +311,14 @@ export function bodyOf({ e: given, looks, does, speed, seconds }: Seen, eye: Spo
   const to = { x: eye.x - e.at.x, z: eye.z - e.at.z }
   const gap = exact.hypot2(to.x, to.z)
   // Standing about near you, it has turned its body to you (NOTICE).
-  const yaw = !prowls && PACK.has(e.asset) && (e.clip === 'idle' || e.clip === 'watch') && gap <= NOTICE.metres ? exact.atan2(to.x, to.z) : e.facing
+  const faces = !prowls && PACK.has(e.asset) && (e.clip === 'idle' || e.clip === 'watch') && gap <= NOTICE.metres ? exact.atan2(to.x, to.z) : e.facing
+  // Its body lies the way it goes, its head on you (EntityView.lies).
+  const yaw = e.lies ?? faces
   let at: { readonly x: number; readonly z: number } = e.at
   if (!prowls && e.clip !== null && TOWARD_YOU.has(e.clip) && facesYou(e, eye)) {
     const back = stoodBack(e.asset, gap) * e.scale
-    at = { x: e.at.x - exact.sin(yaw) * back, z: e.at.z - exact.cos(yaw) * back }
-  } else at = gaveGround(e, at, yaw, eye)
+    at = { x: e.at.x - exact.sin(faces) * back, z: e.at.z - exact.cos(faces) * back }
+  } else at = gaveGround(e, at, faces, eye)
   const place: Spot = { ...at, y: e.at.y }
   if (kind === undefined) {
     const large = LARGE_BODIES[e.asset]

@@ -53,7 +53,7 @@ function counter(c: Count, trace?: (line: string) => void) {
     if (b.player.underground !== null) return
     for (const a of b.actors) {
       if (a.mode === 'dead' || !huntsBySight(a.kind) || !(a.kind in LONG)) continue
-      const yaw = lie(a), was = last.get(a.id as number), gap = distance(a.at, b.player.at)
+      const yaw = a.lies ?? lie(a), was = last.get(a.id as number), gap = distance(a.at, b.player.at)
       last.set(a.id as number, { at: a.at, yaw })
       if (gap > 30) continue
       const feet = a.feet ?? groundAt(level, a.at), reach = LONG[a.kind as keyof typeof LONG].tail

@@ -1854,8 +1854,10 @@ function landing(b: BreachState): number {
 }
 
 /** One of the night's animals as the frame has it, before the land and its birth are asked. */
-const entityOf = (level: BreachLevel, b: BreachState, a: Actor, seconds: number): EntityView =>
-  actorEntity(level, a, seconds, b.attention[a.id], b.player, b.armed, b.companion.seconds, a.pack === null || a.busy !== undefined ? undefined : b.prowl?.find((x) => x.pack === a.pack))
+const entityOf = (level: BreachLevel, b: BreachState, a: Actor, seconds: number): EntityView => {
+  const e = actorEntity(level, a, seconds, b.attention[a.id], b.player, b.armed, b.companion.seconds, a.pack === null || a.busy !== undefined ? undefined : b.prowl?.find((x) => x.pack === a.pack))
+  return a.lies === undefined ? e : { ...e, lies: facingOfYaw(a.lies) }
+}
 
 /** Its eyes, where they are on you. */
 function glintsOf(b: BreachState, a: Actor, e: EntityView): Glint[] {

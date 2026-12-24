@@ -143,6 +143,8 @@ export interface Actor {
   /** How high its feet stand, world metres, as yours (PlayerState.feet). Absent: on the ground where it is. */
   readonly feet?: number
   readonly facing: number
+  /** Which way a hunter's body lies near you, as `facing` says a way (animals/standClear.ts): it comes round to the way it goes, or to you, and through nothing. Absent: as it faces. */
+  readonly lies?: number
   readonly mode: ActorMode
   /** Seconds in this mode, or until it ends; the mode says which. */
   readonly timer: number
