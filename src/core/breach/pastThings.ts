@@ -1,0 +1,77 @@
+/**
+ * What stops a walker of the one night in the dark, where nothing says why (far-4, 2026-12-24: "low things that hold me with loud bumps and are hidden by my own gun: a bin, a planter, a flower box,
+ * the wreck's scrap"; "the gap between the hedge and the corner post looks open and is not, ten seconds"; the same between a straw bale and a barn's wall). A wall, a fence, a gate and a house hold
+ * him as they always have. What merely stands about does not: what is no higher than his waist he gets over, slowly, once he has leaned on it for a moment; what is higher he is led round where its
+ * end is near; and a gap by it that is wide enough to look open lets him through, sideways and slowly. Crouched behind something he stays behind it.
+ * Only his own feet ask this; how the animals walk and what hides him is not touched by it.
+ */
+import { HEIGHTS } from '../data/ground.ts'
+import { PLAYER } from '../data/breach.ts'
+import { collidersIn, type ColliderSet } from '../geom/colliders.ts'
+import type { Blocks } from '../geom/move.ts'
+import { signedDistance, type Collider } from '../geom/shapes.ts'
+import { add, distance, length, scale, sub, type Vec2 } from '../geom/vec2.ts'
+
+const P = HEIGHTS.past
+
+/** Whether it only stands about: not what keeps a place shut. */
+export const standsAbout = (c: Pick<Collider, 'id'>): boolean => /^(land:(?!chute|slip)|seen:|own:|body:|trunk:|hide:|prop\.|way:wreck|hatch:|torn:|built:[^:]+:(?!wall|house|door|stair|rail|floor|deck))/.test(c.id) && !/gate|fence|:over:/.test(c.id)
+
+/** How high what a collider was laid for truly is, world metres. */
+const topOf = (c: Collider): number => c.top ?? c.band?.to ?? Infinity
+
+/** Whether he gets over it from ground at `ground`. */
+export const getsOver = (c: Collider, ground: number): boolean => standsAbout(c) && topOf(c) <= ground + HEIGHTS.clamber.metres
+
+/** What he stands on at `p` of the low things about, or -Infinity. */
+export function lowTop(set: ColliderSet, p: Vec2, ground: number): number {
+  let top = -Infinity
+  for (const c of collidersIn(set, { min: { x: p.x - P.foot, z: p.z - P.foot }, max: { x: p.x + P.foot, z: p.z + P.foot } }, (q) => q.blocksMove && getsOver(q, ground))) if (signedDistance(c.shape, p).distance < P.foot) top = Math.max(top, topOf(c))
+  return top
+}
+
+const near = (set: ColliderSet, p: Vec2, r: number, blocks: Blocks): Collider[] =>
+  collidersIn(set, { min: { x: p.x - r, z: p.z - r }, max: { x: p.x + r, z: p.z + r } }, blocks).filter((c) => signedDistance(c.shape, p).distance < r - 1e-3)
+const clear = (set: ColliderSet, p: Vec2, r: number, blocks: Blocks): boolean => near(set, p, r, blocks).length === 0
+/** Whether a body `r` wide goes straight from the one place to the other. */
+function goes(set: ColliderSet, a: Vec2, b: Vec2, r: number, blocks: Blocks): boolean {
+  const n = Math.max(1, Math.ceil(distance(a, b) / 0.1))
+  for (let k = 1; k <= n; k++) if (!clear(set, { x: a.x + ((b.x - a.x) * k) / n, z: a.z + ((b.z - a.z) * k) / n }, r, blocks)) return false
+  return true
+}
+
+/** Whether he stands in a gap too narrow for his whole width, beside what only stands about. */
+export const squeezed = (set: ColliderSet, at: Vec2, blocks: Blocks): boolean => near(set, at, PLAYER.radius, blocks).some(standsAbout) && clear(set, at, P.slim, blocks)
+
+/** The step of one whose own step (`delta`) was stopped by what stands about, or null: he is held. */
+export function pastThings(set: ColliderSet, from: Vec2, delta: Vec2, blocks: Blocks, round: boolean): Vec2 | null {
+  const metres = length(delta)
+  if (metres < 1e-6) return null
+  const dir = scale(delta, 1 / metres), side = { x: -dir.z, z: dir.x }, within = squeezed(set, from, blocks), at = (p: Vec2, m: number, off: number): Vec2 => add(p, add(scale(dir, m), scale(side, off)))
+  // A hand's breadth off counts: between a post and a hedge he may touch the post alone.
+  if (!within && !near(set, at(from, 0.12, 0), PLAYER.radius + 0.12, blocks).some(standsAbout)) return null
+  // Round it, at his own pace, by the nearer end.
+  if (round && !within) {
+    const open: Record<1 | -1, boolean> = { 1: true, [-1]: true }
+    for (let off = 0.15; off <= P.roundMetres; off += 0.15) for (const s of [1, -1] as const) {
+      if (!open[s]) continue
+      const q = at(from, 0, off * s)
+      if (!goes(set, at(from, 0, (off - 0.15) * s), q, PLAYER.radius - 0.02, blocks)) { open[s] = false; continue }
+      if (goes(set, q, at(q, 0.9, 0), PLAYER.radius - 0.02, blocks)) return scale(sub(q, from), Math.min(metres, distance(q, from)) / distance(q, from))
+    }
+  }
+  // Through beside it, narrower than he is wide, where it leads out again: by the middle of the way there is.
+  const leads = (off: number): boolean => {
+    const q = at(from, 0, off)
+    if (Math.abs(off) > 0.01 && !goes(set, from, q, P.slim - 0.02, blocks)) return false
+    for (let m = 0.1; m <= P.throughMetres && clear(set, at(q, m, 0), P.slim, blocks); m += 0.1) if (clear(set, at(q, m, 0), PLAYER.radius, blocks)) return true
+    return false
+  }
+  const K = Math.round((P.slim * 2) / P.fine), found = Array.from({ length: 2 * K + 1 }, (_, i) => i - K).filter((k) => leads(k * P.fine))
+  if (found.length === 0) return null
+  const first = found.reduce((a, b) => (Math.abs(b) < Math.abs(a) ? b : a)), run = [first, first]
+  while (found.includes(run[0]! - 1)) run[0]!--
+  while (found.includes(run[1]! + 1)) run[1]!++
+  const mid = ((run[0]! + run[1]!) / 2) * P.fine, to = Math.abs(mid) <= P.fine * 1.01 ? at(from, 0.2, mid) : at(from, 0, mid), left = distance(to, from), step = scale(sub(to, from), Math.min(metres * P.pace, left) / left)
+  return clear(set, add(from, step), P.slim - 0.02, blocks) ? step : null
+}

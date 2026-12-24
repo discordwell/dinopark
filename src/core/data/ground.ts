@@ -18,6 +18,11 @@ export const HEIGHTS = {
    * over and could not get up (two-4, 133 to 139 and 2831: "Grass banks that look walkable: some are, some are a wall. I never learned which"). Higher, one drops off it and does not climb it.
    */
   clamber: { metres: 0.95, speed: 1.6, pace: 0.4 },
+  /**
+   * What stands about in the dark (breach/pastThings.ts): he gets over what is no higher than `clamber.metres` after he has leaned on it for `leans` metres of his walk; is led to its end where that
+   * is within `roundMetres`; and goes through a gap that leaves him `slim` to each side of his middle, no longer than `throughMetres`, at `pace`. `foot`: how near his middle a thing's top bears him.
+   */
+  past: { leans: 0.05, roundMetres: 1.5, slim: 0.2, throughMetres: 2.4, pace: 0.55, foot: 0.12, /** How finely a gap's middle is looked for. */ fine: 0.05 },
   /** The step, up or down, a scripted player's way counts on: on a slope the ground a hand's breadth lower down makes the lip that much higher. */
   netStep: 0.36,
   /** How tall you are where you have to fit, standing and crouched: a crouch goes through a culvert and under a low deck. */
