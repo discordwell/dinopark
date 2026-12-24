@@ -51,6 +51,14 @@ beforeAll(() => {
   // Island 10: on two or three in fifty one heart has a single round, by which animals its player bought (island 5's hatchery since the letters come in the morning).
   Object.assign(door, islandOf(10, HEARTS, 16))
   for (const h of HEARTS) night[h] = withOneNight(door[h]!)
+  // The stables of an island with a large plant-eater to spare for the stall: on half of them its only one leads the night, or is its big one, and the stall stands empty, as it may.
+  const sleeps = (act: BreachAct): boolean => act.level.rooms![0]!.hatches.find((x) => x.stall !== undefined)!.hold === 'asleep'
+  for (const seed of [2, 3, 5, 8]) {
+    if (sleeps(night.stables!)) break
+    door.stables = islandOf(seed, ['stables'], 16).stables!
+    night.stables = withOneNight(door.stables)
+  }
+  if (!sleeps(night.stables!)) throw new Error('none of these islands has a large animal to spare for the stables: take others')
   // Island 11's player filled the ground by the middle of his strip: the helicopters had stood 130 metres from it (2026-12-24).
   for (const [h, d] of Object.entries({ ...islandOf(3, ['aviary', 'hatchery'], 24), ...islandOf(11, ['landing'], 16) })) other[h as HeartId] = withOneNight(d!)
 }, 240_000)
