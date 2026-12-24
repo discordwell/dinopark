@@ -14,7 +14,8 @@ import { darkFor } from '../../src/core/breach/townRoad.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
 import { TOWN_END } from '../../src/core/data/townEnd.ts'
 import { groundAt } from '../../src/core/ground/world.ts'
-import { onToLeg, cutJourney } from '../../src/core/journey/legs.ts'
+import { startJourney } from '../../src/core/journey/areas.ts'
+import { layLeg, onToLeg } from '../../src/core/journey/legs.ts'
 import { pastGate } from '../../src/core/journey/townEnd.ts'
 import { driveBuild, root } from '../drive.ts'
 
@@ -26,9 +27,8 @@ const seed = Number(flags.get('seed') ?? 3), days = Number(flags.get('days') ?? 
 const isle = playIsle(seed, landingZoo(seed), 'sensible', days, { desk: 'good' }).isle
 /** On to the road that goes to the town. */
 function toTheTown(): BreachAct {
-  const cut = cutJourney(isle)
-  if (cut === null) throw new Error('this island has no night')
-  for (let n = 1; n < 12; n++) { const act = onToLeg(isle, cut.act, n); if (act.level.road?.town !== undefined) return JSON.parse(JSON.stringify(act)) as BreachAct }
+  const first = layLeg(isle, startJourney(isle))
+  for (let n = 1; n < 12; n += 2) { const act = onToLeg(isle, first, n); if (act.level.road?.town !== undefined) return JSON.parse(JSON.stringify(act)) as BreachAct }
   throw new Error('no road goes to the town')
 }
 const road = toTheTown(), town = road.level.road!.town!, gate = town.gate
