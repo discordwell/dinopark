@@ -23,6 +23,11 @@ function tent(m: Cut) {
         m.tri(pad ? '#9e442c' : '#c68e5a', d, a, mid)
       }
       m.beam(straw, point(i, 7), point(i + 1, 7), .06)
+      if(i%3===0) {
+        const p = point(i,7)
+        m.beam('#683124', point(i,5), p, .09)
+        m.box(K.bone,p[0],p[1]+.06,p[2],.11,.14,.09)
+      }
       if (i % 3 === 0) m.beam(K.rust, point(i, 0), point(i, 5), .062)
     }
     // End flaps, split up the middle.
@@ -74,7 +79,7 @@ function broken(m: Cut) {
     m.tri(cotton, [-.13, 0, -.15], [.15, .025, .05], [.04, .12, .14])
   })
   for (let i = 0; i < 9; i++) {
-    const s = i % 2 ? 1 : -1, d = i === 0 ? .24 : i === 1 ? .49 : .84 + .27 * i
+    const s = i % 2 ? 1 : -1, d = i === 0 ? .24 : i === 1 ? .49 : .63 + .27 * i
     m.at([.72 * d + .08 * s, i === 0 ? .65 : i === 1 ? .744 : .014, .68 * d - .085 * s], .84 + .13 * s, () => {
       m.surface = tile.pond
       m.disc('#35231d', 0, 0, 0, .058, .069, 7)
@@ -210,7 +215,7 @@ function piece(m: Cut, own: number) {
 export const hatchery: Room = {
   wall, shell, piece,
   lamps: () => [lamp(0, 3.4, 8.8, 'hall'), ...TUBS.zs.flatMap(z => TUBS.xs.filter(x => x !== dark.x || z !== dark.z).map(x => lamp(x, 1.96, z, 'brood', 2)))],
-  local: own => own === 3 ? [] : [lamp(0, 2.08, .65, own === 2 ? 'hall' : 'ember', 1.5)],
+  local: own => own === 3 ? [] : [lamp(0, 2.08, .65, 'ember', 1.5)],
   work(p) {
     const root = control('hatchery')
     const ring = part(root, p, [0,1.62,0], m => {
@@ -235,5 +240,5 @@ export const hatchery: Room = {
       fire.scale.setScalar(clamp((since ?? 0) / .65))
     } }
   },
-  light: (_, since) => [since === null ? lamp(4.77,2.42,2.22,'ember',1.4) : lamp(dark.x,1.96,dark.z,'brood',1 + 2 * clamp(since/1.6))],
+  light: (_, since) => [since === null ? lamp(4.77,2.24,2.17,'ember',1.4) : lamp(dark.x,1.96,dark.z,'brood',1 + 2 * clamp(since/1.6))],
 }

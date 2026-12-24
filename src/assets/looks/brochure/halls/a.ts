@@ -1,8 +1,10 @@
+import { Group } from 'three'
 import type { HallHand, Drawn } from './seam.ts'
 import type { Room } from './a-common.ts'
 import { hatchery } from './a-hatchery.ts'
 
-const rooms: Record<Drawn, Room> = { hatchery, stables: hatchery, high: hatchery, safari: hatchery, aviary: hatchery }
+import { stables } from './a-stables.ts'
+const rooms: Record<Drawn, Room> = { hatchery, stables, high: hatchery, safari: hatchery, aviary: hatchery }
 
 export const handA: HallHand = {
   shell: (m, hall) => rooms[hall].shell(m),
@@ -10,7 +12,11 @@ export const handA: HallHand = {
   wall: (m, hall) => rooms[hall].wall(m),
   piece: (m, hall, own) => rooms[hall].piece(m, own),
   pieceLamps: (hall, own) => rooms[hall].local(own),
-  thing: (press, hall) => rooms[hall].work(press),
+  thing(press, hall) {
+    // The scene places this outer node at the hall origin every frame.
+    const work = rooms[hall].work(press)
+    return { root: new Group().add(work.root), pose: work.pose }
+  },
   thingLamps: (hall, share, since) => rooms[hall].light(share, since),
   looks() {},
 }
