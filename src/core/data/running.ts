@@ -120,6 +120,8 @@ export const RUN_ESCAPE = {
   dueThreat: 0.6,
   /** The animal that was out last is this much less likely to be the next. */
   again: 0.1,
+  /** The share of the tries at an electric fence that it holds: of those at wire it holds none. An animal behind it tries as often as behind wire and is out half as often, one alone of its kind as much as one of many. */
+  holds: 0.5,
   /** Ticks the zoo goes on after an animal is out, before the chair turns: guests are seen to run. */
   beforeTicks: 16,
   /** Ticks the pen stays shut after its animal was led home and nobody was hurt. Any other end leaves it broken (control/result.ts). */

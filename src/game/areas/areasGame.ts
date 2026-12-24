@@ -47,7 +47,7 @@ import { isRide } from '../../core/frontback/rides.ts'
 import { H, N, TURNS, W, buildingsOf, cellOf, endsOf, isPath, penById, penEnds, sideOf, squareCells, xOf, yOf, type Turn } from '../../core/frontback/park.ts'
 import { DAY_TICKS, GATE_FROM, OPEN_TICKS, dayNamed, hourAt, ofDay, tickAt } from '../../core/running/clock.ts'
 import { byNow, gateSays, guestSays, pathSays, thoughtSays, type Says } from '../../core/view/runView.ts'
-import { BACK_HOME, IS_OUT, POINTED } from '../../core/view/runWords.ts'
+import { BACK_HOME, FENCE_HELD, IS_OUT, POINTED } from '../../core/view/runWords.ts'
 import { HEDGE_FIRST } from '../../core/view/gardenWords.ts'
 import { middleOf as middleOfPiece, type StatueOf } from '../../core/frontback/pieces.ts'
 import { LACK_FIRST, animalName } from '../../core/view/fbWords.ts'
@@ -399,6 +399,13 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         if (at) glideTo({ x: s.x + at.x, z: s.z + at.z, half: OUT_VIEW }, 0.7)
         break
       }
+      case 'held': {
+        const name = nameOf(h.area, h.pen)
+        // Seen where the view is on it (life.ts, a spark where it meets the wire); said wherever he is.
+        if (h.area === active && view.half <= WHOLE_FROM) of(lives, h.area, createLife).tries(h.pen)
+        else { sound('relay.breaker', 0.4); say(null, FENCE_HELD(name), 6) }
+        break
+      }
       case 'back': {
         const { result, area } = h
         // Whoever got away leaves its pen empty (R331): nobody new has it.
@@ -463,7 +470,11 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (ofDay(r.tick) === 0) start.onSoon?.(r, false)
     if (bigNow(r, quiet)) { enterNow({ tick: r.tick, kind: 'big' }); return }
     const c = dueOut(r, quiet)
-    if (c) enterNow({ tick: r.tick, kind: 'out', ...c })
+    if (!c) return
+    if (c.held === null) return void enterNow({ tick: r.tick, kind: 'out', area: c.area, case: c.case })
+    // The fence held: as after an escape, nothing tries again for a while.
+    quiet = 0
+    enterNow({ tick: r.tick, kind: 'held', area: c.area, pen: c.held, case: c.case.kind })
   }
   const runClock = (seconds: number): number => {
     const ticks = rate()
@@ -1542,6 +1553,13 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (shownPen?.id !== heardOn) {
       heardOn = shownPen?.id
       if (shownPen?.genes && lived?.doing(shownPen.id)?.what !== 'sleeps') cues.push({ sound: 'animal.call', at: null, volume: 0.28, by: shownPen.species, cents: voiceCents(shownPen.genes) })
+    }
+    // One thrown back by its fence: the spark, its cry, and whose it was, as it happens.
+    for (const s of lived?.sparks() ?? []) {
+      const p = penById(areaOf(isle, active)!.site, s.pen), at = { x: areaSpec(active).x + s.x, y: 2, z: areaSpec(active).z + s.z }
+      over_.spark(s.x, s.z)
+      cues.push({ sound: 'relay.breaker', at, volume: 0.8 }, { sound: 'park.gasp', at: null, volume: 0.35 })
+      if (p) { cues.push({ sound: 'animal.roar', at, volume: 0.7, by: p.species, cents: voiceCents(p.genes) }); say(null, FENCE_HELD(p.name), 6) }
     }
     for (const c of lived?.cries() ?? []) cues.push({ sound: c.how === 'roar' ? 'animal.roar' : 'animal.call', at: { x: areaSpec(active).x + c.x, y: 2, z: areaSpec(active).z + c.z }, volume: 0.6, by: penById(areaOf(isle, active)!.site, c.pen)!.species })
     if (pictured && start.onPicture && !glide && !control) {

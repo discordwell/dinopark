@@ -2,7 +2,7 @@
  * The zoo as the test page opens it (`?day=run` with more in the address), saved nowhere: `&at=move`, a scripted builder's zoo at the
  * move's last card and the island after it; `&played=<builder>&days=<n>`, the zoo as a scripted builder has it on the morning
  * after so many days, to go on from (`&lines=good|careless`: he lays gondolas too; `&coasters=good|careless`: a coaster, the day after it can be had; `&gardens=none`: he lays no scenery);
- * `&escape=<kind>`, one escape of that kind after another in any of them, or `none`. A test park on the clock is app/testParks.ts's.
+ * `&escape=<kind>`, one escape of that kind after another in any of them, or `none`; `held`: one try after another at an electric fence that holds. A test park on the clock is app/testParks.ts's.
  */
 import { ORDER } from '../../core/control/cases.ts'
 import { DAY_TICKS } from '../../core/running/clock.ts'
@@ -14,7 +14,7 @@ import { playZoo, toIsland, ZOO_ENDS_AT } from './runDay.ts'
 import type { RunGameOptions } from './runGame.ts'
 
 /** The one kind of escape an address asks for. */
-export const escapeAsked = (params: URLSearchParams): RunGameOptions['escape'] => (params.get('escape') === 'none' ? 'none' : ORDER.find((k) => k === params.get('escape')))
+export const escapeAsked = (params: URLSearchParams): RunGameOptions['escape'] => (params.get('escape') === 'none' || params.get('escape') === 'held' ? (params.get('escape') as 'none' | 'held') : ORDER.find((k) => k === params.get('escape')))
 
 export function openTestDay(stage: Stage, params: URLSearchParams, seed: number, headless: boolean): void {
   const start = { seed, endsAt: ZOO_ENDS_AT }

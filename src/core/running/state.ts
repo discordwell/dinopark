@@ -183,6 +183,9 @@ export interface Offers {
   readonly fares?: number
 }
 
+/** An electric fence held (escapes.ts): whose, when, and the kind of escape it would have been; `met`: how many there had been by then, so that kinds go on taking turns. */
+export interface Hold { readonly pen: number; readonly tick: number; readonly kind: CaseKind; readonly met: number }
+
 /** What people say of the last escape: its share of the draw as it was over, and the ticks it takes to be forgotten. */
 export interface Talk {
   readonly share: number
@@ -251,6 +254,8 @@ export type RunEvent =
   | { readonly kind: 'spend'; readonly cell: number; readonly m: number }
   | { readonly kind: 'gaveUp'; readonly pen: number; readonly why: GaveUp }
   | { readonly kind: 'out'; readonly pen: number }
+  /** One went for its electric fence, and it held. */
+  | { readonly kind: 'held'; readonly pen: number }
   | { readonly kind: 'back'; readonly result: EscapeResult }
   | { readonly kind: 'news'; readonly news: 'closure' | 'noDice' | 'nothingGreat' | 'lease' | 'resorts' }
   | { readonly kind: 'offer'; readonly offer: Offer }
@@ -303,6 +308,8 @@ export interface Run {
   /** The day the first can come; null before the first round with keepers. */
   firstEscapeOn: number | null
   talk: Talk | null
+  /** Every time an electric fence held, the oldest first; absent until one has. */
+  holds?: readonly Hold[] | undefined
   /** The closing year's month: its offer while it stands, and every one there has been, DinoTopia's sales among them. */
   offer: Offer | null
   readonly offered: Offer[]

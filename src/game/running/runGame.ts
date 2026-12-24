@@ -25,7 +25,7 @@ import { cashOf, type Run, type RunEvent, type Timed } from '../../core/running/
 import { rodeIn } from '../../core/running/ride.ts'
 import { drawsOf, gateOf, walkTo, wayTo } from '../../core/running/sights.ts'
 import { animalView, askView, betweenAsks, billRows, byNow, calendarOf, closingView, crossedOut, packSays, gateSays, guestSays, handSays, offerView, pathSays, shortOf, thoughtSays, threatView, whyToday, type Says } from '../../core/view/runView.ts'
-import { NO_ROOM, BACK_HOME, BILL_NEXT, CLOSING_LINE, FIRST_STAR_IS, IS_OUT, LANES_PAID, LONG_WALK, NOBODY_ASKS, LOBBY_SAYS, PASS, POINTED, RUN_FIRST, RUN_NEED, SALE_FIRST, SEALED, SALE_SAYS, STAMP_UNDER, THREAT_IS, THREAT_POINTED, WITH_THE_POST, YARD_FIRST, asName, namesOf } from '../../core/view/runWords.ts'
+import { NO_ROOM, BACK_HOME, BILL_NEXT, CLOSING_LINE, FENCE_HELD, FIRST_STAR_IS, IS_OUT, LANES_PAID, LONG_WALK, NOBODY_ASKS, LOBBY_SAYS, PASS, POINTED, RUN_FIRST, RUN_NEED, SALE_FIRST, SEALED, SALE_SAYS, STAMP_UNDER, THREAT_IS, THREAT_POINTED, WITH_THE_POST, YARD_FIRST, asName, namesOf } from '../../core/view/runWords.ts'
 import { bestTurn, litFor } from '../../core/view/bestTurn.ts'
 import { goodSpot } from '../../core/view/goodSpot.ts'
 import { needAt } from '../../core/view/needAt.ts'
@@ -88,7 +88,7 @@ export interface RunGameOptions {
   /** The player has left the zoo, or the year ran out: the island is next. */
   readonly onMoved?: (run: Run) => void
   /** Escapes of this kind and no other, a few seconds apart (the test page's `&escape=`). */
-  readonly escape?: CaseKind | 'none'
+  readonly escape?: CaseKind | 'none' | 'held'
 }
 
 export interface RunHooks {
@@ -766,6 +766,9 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
         hud.putAway()
         voice.say(IS_OUT(run.escape!.case.pens.map((id) => penById(run.park, id)?.name ?? '')), FB_VIEW.reactSeconds)
         break
+      case 'held':
+        animals.tries(e.pen)
+        break
       case 'news':
         if (e.news === 'closure') says(['goodNews', 'badNews', 'clock'])
         else if (e.news === 'resorts') says(['resorts'])
@@ -792,10 +795,16 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
 
   /** The kind the test page asks for, from this park; the last pen out is let be. */
   const askedFor = (kind: CaseKind): Case | null => (quiet < ASKED_GAP ? null : caseOf(run.park, kind, run.seed * 31 + run.tick, (pen) => (pen === run.lastOut && run.park.pens.length > 1 ? 0.01 : 1)))
+  /** For the test page's `&escape=held`: the first animal behind an electric fence tries it. */
+  const wiredNow = (): Case | null => { const p = quiet < ASKED_GAP ? undefined : run.park.pens.find((x) => x.fence === 'electric'); return p ? { kind: 'hunter', pens: [p.id], rain: false, seed: 1 } : null }
   const escapes = (): void => {
     if (run.escape || options.escape === 'none') return
-    const c = options.escape ? askedFor(options.escape) : dueEscape(run, quiet)
-    if (c) take({ tick: run.tick, kind: 'out', case: c })
+    const asked = options.escape === 'held' ? wiredNow() : options.escape ? askedFor(options.escape) : null, due = options.escape ? asked && { case: asked, held: options.escape === 'held' ? asked.pens[0]! : null } : dueEscape(run, quiet)
+    if (!due) return
+    if (due.held === null) return void take({ tick: run.tick, kind: 'out', case: due.case })
+    // The fence held: as after an escape, nothing tries again for a while.
+    quiet = 0
+    take({ tick: run.tick, kind: 'held', pen: due.held, case: due.case.kind })
   }
   const finish = (result: EscapeResult): void => {
     quiet = 0
@@ -975,6 +984,14 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     // It calls to the people at its rail, heard while it is on the screen.
     for (const c of called) if (screen.screenOf(c.x, c.z)) sound?.call(penById(park, c.pen)!.species, c.x, c.z)
     for (const c of animals.cries()) if (screen.screenOf(c.x, c.z)) sound?.cry(penById(park, c.pen)!.species, c.how, c.x, c.z)
+    // One thrown back by its fence: the spark, its cry, and whose it was, as it happens.
+    for (const s of animals.sparks()) {
+      const p = penById(park, s.pen)
+      over_.spark(s.x, s.z)
+      sound?.play('relay.breaker', 0.8, { at: s })
+      sound?.play('park.gasp', 0.35)
+      if (p) { sound?.cry(p.species, 'roar', s.x, s.z); voice.say(FENCE_HELD(p.name), FB_VIEW.reactSeconds * 1.6) }
+    }
     const crossed = free && !held ? crossedOut(park, inspecting, base.need) : []
     const planting = free ? garden.frame(screen.pointer()) : null
     garden.card()

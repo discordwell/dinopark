@@ -18,7 +18,7 @@ import { attentionOrder } from '../frontback/attention.ts'
 import { mayLeave, monthsLeft, stageOf } from '../frontback/move.ts'
 import { isShipped, shipM } from '../frontback/coasterAct.ts'
 import { packingOf, type Packing } from '../frontback/packing.ts'
-import { ARRIVAL_SHARE, CLOSES, DAY_TICKS, GATE_FROM, GATE_TO, ofDay } from '../running/clock.ts'
+import { ARRIVAL_SHARE, CLOSES, DAY_TICKS, hourAt, GATE_FROM, GATE_TO, ofDay } from '../running/clock.ts'
 import { eveningNow } from '../running/evening.ts'
 import { drawNow, fameOf, pull, staysOn, talkNow } from '../running/guests.ts'
 import type { More } from '../running/advice.ts'
@@ -48,7 +48,7 @@ import { blockedBy, nearFit, nearSays } from './nearFit.ts'
 import { towerHere, towerNext, towerThere } from './towerSays.ts'
 import { towerCard, viewsSpoiled, type FbFrame, type HandFrame, type TowerCard } from './fbView.ts'
 import { animalName } from './fbWords.ts'
-import { BILL_NEXT, CARD_WORDS, CLOSING_LINE, DOING_SAYS, GOING_SAYS, GUEST_SAYS, HAND_SAYS, HELD_BY, LEAVING, OFFER_SAYS, PACK_SAYS, PATH_SAYS, PEN_SAYS, POINTED, RAIL_SAYS, ROOM_HELPS, REFUSED_ALL, REFUSED_WHY, SHORT_DRAW, SHORT_TODAY, THREAT_SAYS, TOO_DEAR, WHY_LINE, WOULD_BRING, namesOf } from './runWords.ts'
+import { BILL_NEXT, CARD_WORDS, CLOSING_LINE, DOING_SAYS, GOING_SAYS, GUEST_SAYS, HAND_SAYS, HELD_BY, LEAVING, OFFER_SAYS, PACK_SAYS, PATH_SAYS, PEN_SAYS, POINTED, RAIL_SAYS, ROOM_HELPS, REFUSED_ALL, REFUSED_WHY, SHORT_DRAW, SHORT_TODAY, HELD_TODAY, THREAT_SAYS, clockText, TOO_DEAR, WHY_LINE, WOULD_BRING, namesOf } from './runWords.ts'
 
 /** What an animal is called on its sign; the herd by its kind. */
 export const nameOf = (park: FbPark, pen: number): string => penById(park, pen)?.name ?? rideById(park, pen)?.name ?? (park.herd?.id === pen ? 'The mammoths' : '')
@@ -466,31 +466,23 @@ export function threatView(run: Run, quiet: number): ThreatView | null {
   if (!run.park.pens.length) return null
   const next = caseNow(run)
   if (!next) return { pen: null, says: THREAT_SAYS.none([]), warns: null }
-  const names = next.pens.map((id) => nameOf(run.park, id))
+  const names = next.pens.map((id) => nameOf(run.park, id)), held = run.holds?.at(-1)
+  // The one whose fence held today, while nothing else is due: that is what he paid for.
+  const kept = held && Math.floor(held.tick / DAY_TICKS) === Math.floor(run.tick / DAY_TICKS) && penById(run.park, held.pen)
   const rest = threatNow(run, quiet) <= threatNow(run, Infinity) * 0.5, why = restlessAll(run.park, next.pens)
   const fence = !rest && next.pens.length === 1 && why !== 'hungry' && penById(run.park, next.pens[0]!)?.fence === 'wire' && run.park.round >= STAR_ROUND.kept
   // Two that go together: a fence round either of them would change it.
   const two = !rest && next.pens.length > 1 && run.park.round >= STAR_ROUND.kept && next.pens.some((id) => penById(run.park, id)?.fence === 'wire')
-  const says = THREAT_SAYS[rest ? 'rest' : why ?? 'both'](names) + (fence ? THREAT_SAYS.fenced(nextBehind(run, next.pens[0]!)) : two && why !== 'hungry' ? THREAT_SAYS.fencedTwo : '')
+  const says = THREAT_SAYS[rest ? 'rest' : why ?? 'both'](names) + (fence || (two && why !== 'hungry') ? THREAT_SAYS.fenced : '')
+  if (kept && rest) return { pen: kept.id, says: HELD_TODAY(kept.name, clockText(hourAt(held.tick))), warns: null }
   return { pen: next.pens[0]!, says, warns: !rest && run.park.round >= STAR_ROUND.kept && (fence || two || why === 'hungry') ? says : null }
 }
-/** Who would be the next with an electric fence round this one: its name, or null while it is still the likeliest. */
-function nextBehind(run: Run, pen: number): string | null {
-  const of = `${pen}:${run.met.join()}:${run.lastOut}:${[...run.shut.keys()].join()}`
-  let known = behind.get(run.park)
-  if (known?.of !== of) {
-    const out = act({ ...run.park, cashM: 1e6 }, { type: 'fence', id: pen, fence: 'electric' }), next = out.ok ? caseNow({ ...run, park: out.park }) : null
-    behind.set(run.park, (known = { of, name: next && next.pens[0] !== pen ? nameOf(run.park, next.pens[0]!) : null }))
-  }
-  return known!.name
-}
 /** Worked out once for each park and what it has met: the line is asked for at every frame it stands. */
-const behind = new WeakMap<FbPark, { readonly of: string; readonly name: string | null }>()
 
 // ---------------------------------------------------------------- an animal's card
 
 /** What an animal is about in its pen: src/game/running/life.ts draws it. */
-export type Doing = 'grazes' | 'prowls' | 'drinks' | 'eats' | 'rests' | 'scratches' | 'shows' | 'paces' | 'tramps' | 'sleeps' | 'hides' | 'beside'
+export type Doing = 'grazes' | 'prowls' | 'drinks' | 'eats' | 'rests' | 'scratches' | 'shows' | 'paces' | 'tramps' | 'sleeps' | 'hides' | 'beside' | 'tries' | 'stung'
 
 /** The animal of a clicked pen, as its card says it. */
 export interface AnimalView {
@@ -512,6 +504,8 @@ export interface AnimalView {
   readonly fence: { readonly priceM: number; readonly affordable: boolean } | null
   /** It has the electric fence already. */
   readonly fenced: boolean
+  /** How many tries that has stopped. */
+  readonly stopped: number
   readonly tower: TowerCard
   readonly towerWanted: boolean
   /** Guests a day the tower on offer would bring. */
@@ -567,7 +561,7 @@ export function animalView(run: Run, pen: number, doing: { readonly what: Doing;
     count: CARD_WORDS.rail(looking.reduce((n, q) => n + q.size, 0), says.count), held: says.held, quote,
     broken: sign?.broken === true, mendsIn: row?.days ?? null, mend: row && row.need === null ? { priceM: row.priceM, affordable: row.priceM <= cash } : null,
     fence: p.fence === 'wire' && run.park.round >= STAR_ROUND.kept ? { priceM: fenceM, affordable: fenceM <= cash } : null,
-    fenced: p.fence === 'electric',
+    fenced: p.fence === 'electric', stopped: run.holds?.filter((h) => h.pen === p.id).length ?? 0,
     // The money is the clock's, which has run on since the park was last built in.
     tower: tower.offer ? { ...tower, offer: { ...tower.offer, affordable: tower.offer.priceM <= cash } } : tower, towerBrings: brings, towerShares: shares, towerWanted: frame.need.kind === 'tower' && frame.need.pen === pen,
     moveM: MOVE.priceM, sellM: FB_SPECIES[p.species].priceM * MOVE.sellShare,

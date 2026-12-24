@@ -147,6 +147,8 @@ export const DOING_SAYS: Readonly<Record<Doing, string>> = {
   sleeps: 'Asleep',
   hides: 'Keeping away from everybody',
   beside: 'Off after the train!',
+  tries: 'Going for the fence!',
+  stung: 'Keeping off the wire',
 }
 
 /** The same while it is still on its way there. */
@@ -172,6 +174,8 @@ export const RAIL_SAYS: Readonly<Record<Doing, readonly ((pen: string) => string
   tramps: [() => 'I would not go in there.', (p) => `${p} doesn’t like us.`],
   sleeps: [() => 'Shh.', () => 'It snores!'],
   hides: [(p) => `Where is ${p}?`, () => 'It doesn’t want to come out.'],
+  tries: [() => 'Is it meant to do that?', (p) => `${p}, no!`],
+  stung: [(p) => `Did you hear ${p}?`, () => 'So that is what the sign is for.'],
   beside: [(p) => `Go on, ${p}! Get them!`, () => 'It wants to win.', () => 'Did you see that?'],
 }
 
@@ -183,7 +187,10 @@ export const CARD_WORDS = {
   closer: 'Closer',
   rail: (now: number, looked: string): string => (now > 0 ? `${count(now, 'guest')} at the rail. ${looked}` : looked),
   fence: 'Electric fence',
-  fenceDoes: 'Half as likely to get out.',
+  /** Said where it is bought, and true to the throw (core/running/escapes.ts): two strangers paid for it again and again, and saw the very animal get out. */
+  fenceDoes: 'It stops one try in two. Wire stops none.',
+  /** Once it has done so. */
+  fenceHeld: (n: number): string => `It stops one try in two. ${n === 1 ? 'Once' : n === 2 ? 'Twice' : `${n} times`} so far.`,
   /** Beside the guests a second tower brings: the pen whose tower it takes from. */
   towerShares: (pen: string): string => `It shares two animals with ${pen}’s tower, which loses a quarter.`,
   towerDoes: (guests: number): string => (guests > 0 ? `${guests} more guests a day.` : 'No more guests for it.'),
@@ -332,15 +339,14 @@ export const BACK_HOME = (r: EscapeResult, newcomer: (pen: number) => string | n
  * needle is how near that is (R259, R268: four players could not say what it promised; R283: two more were told one
  * animal and met another).
  */
-export const THREAT_SAYS: Readonly<Record<Restless | 'none' | 'rest' | 'both', (pens: readonly string[]) => string>> & { readonly fenced: (next: string | null) => string; readonly fencedTwo: string } = {
+export const THREAT_SAYS: Readonly<Record<Restless | 'none' | 'rest' | 'both', (pens: readonly string[]) => string>> & { readonly fenced: string } = {
   /** After an animal behind wire: what an electric fence round it would change (zoo-3 wired Clover and met Juniper; zoo-2: "what did the electric fence do for me?"). */
-  fenced: (next) => (next === null ? ' An electric one would make that half as likely.' : ` Behind an electric one it would be ${next}’s turn.`),
-  fencedTwo: ' Electric fences would make that half as likely.',
+  fenced: ' An electric one stops one try in two.',
   hungry: (p) => `Next to try the fence: ${both(p)}. Hungry ones do: a keeper yard in reach would settle ${p.length > 1 ? 'them' : 'it'}.`,
   stirred: (p) => `Next to try the fence: ${both(p)}. The trains have ${p.length > 1 ? 'them' : 'it'} all stirred up.`,
   hunter: (p) => `Next to try the fence: ${both(p)}. ${p.length > 1 ? 'They hunt' : 'It hunts'}, and plain wire is all that holds ${p.length > 1 ? 'them' : 'it'}.`,
   wire: (p) => `Next to try the fence: ${both(p)}. Plain wire is all that holds ${p.length > 1 ? 'them' : 'it'}.`,
-  strong: (p) => `Next to try the fence: ${both(p)}. Electric fences halve the chance. None takes it away.`,
+  strong: (p) => `Next to try the fence: ${both(p)}. It is electric, and stops one try in two.`,
   rest: (p) => `Nothing will try the fence for a while. ${both(p)} would be the first.`,
   /** Two that go for two reasons. */
   both: (p) => `Next to try the fence: ${both(p)}.`,
@@ -440,6 +446,10 @@ export const STAMP_UNDER: Readonly<Record<'met' | 'late' | 'bridge' | 'missed', 
   missed: (_day, _needs, paysM) => `They take $${BRIDGE.loanM}M back and pay ${sum(paysM)}.`,
 }
 
+/** A fence that held (R332): said aloud as it does, and by THREAT for the rest of that day. */
+export const FENCE_HELD = (name: string): string => `${name} went for the fence, and it held.`
+export const HELD_TODAY = (name: string, at: string): string => `${name} went for the fence at ${at}, and it held. Nobody will try again for a while.`
+
 /** On a letter: what its party pays, and when. */
 export const PAYS = (m: number): string => `+${sum(m)} when met`
 
@@ -471,6 +481,11 @@ export const POINTED = {
   } satisfies Readonly<Record<Thought | 'fullRide', string>>,
 } as const
 
+export const clockText = (hour: number): string => {
+  // By five minutes: a clock that can be read while it runs.
+  const m = Math.floor((hour * 60) / 5) * 5
+  return `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
+}
 /** The clock's buttons, read aloud and on hover. */
 export const CLOCK_WORDS = {
   /** Beside a button that was pressed once and gives something away for good. */

@@ -51,7 +51,7 @@ export function playIsle(seed: number, zoo: ZooLeft, player: IslePlayer, days: n
     quiet += 1 / RUN_CLOCK.ticksASecond
     if (desk && !r.escape) {
       const due = dueOut(r, quiet)
-      if (due) enterIsle(r, { tick: r.tick, kind: 'out', ...due })
+      if (due && due.held !== null) { enterIsle(r, { tick: r.tick, kind: 'held', area: due.area, pen: due.held, case: due.case.kind }); quiet = 0 } else if (due) enterIsle(r, { tick: r.tick, kind: 'out', area: due.area, case: due.case })
     }
     if (r.escape && !isleRuns(r)) {
       enterIsle(r, { tick: r.tick, kind: 'result', result: resultOf(playEscape(fieldOf(areaOf(r.isle, r.escape.area)!), r.escape.case, commander(desk ?? 'good'))) })

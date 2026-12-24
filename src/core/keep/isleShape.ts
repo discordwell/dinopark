@@ -12,7 +12,7 @@ import type { Furnished } from '../frontback/packing.ts'
 import type { HunterKind, PreyKind } from '../data/island.ts'
 import type { LineCrate } from '../frontback/lineAct.ts'
 import { attention, copy, drawing, fence, genes, lineCrate, parkShape, penLook, species, trait, turn } from './parkShape.ts'
-import { caseKind, caseShape, talk, walkShape, type WalkKept } from './runShape.ts'
+import { caseKind, caseShape, hold, talk, walkShape, type WalkKept } from './runShape.ts'
 import { bool, flag, later, list, mapOf, maybe, namesOf, num, oneOf, orNull, pair, priced, recordOf, str, thing, whole, type Shape } from './shape.ts'
 
 const heart: Shape<HeartId> = namesOf<HeartId>(HEART)
@@ -52,13 +52,14 @@ const bred = thing<Bred>({
   orders: list(order), filled: num, lastOrder: num, wrote: maybe(list(str)), jars: list(jar), breeds: list(breed), bought: recordOf(species, num),
 })
 
+const heldThere = thing<NonNullable<Isle['holds']>[number]>({ area: heart, pen: num, tick: num, kind: caseKind, met: num })
 const wish: Shape<WishId> = oneOf<WishId>(...Object.values(WISHES).flatMap((all) => all.map((w) => w.id)))
 const letter = namesOf<LetterId>({ council: 1, tourism: 1, paper: 1, investors: 1, airline: 1, television: 1, cruise: 1, record: 1 })
 export const isleShape: Shape<Isle> = thing<Isle>({
   seed: num, day: num, cashM: num, loanM: num, guests: num, planes: num, town: bool, areas: list(area), crates: list(priced(crate, (c) => FB_SPECIES[c.species].priceM), 'animal'), nextCrate: num, gondola: maybe(thing<LineCrate>(lineCrate)), drawings: maybe(list(drawing)),
   letter: thing<Isle['letter']>({ open: num, by: num, late: bool, decided: list(thing<LetterOutcome>({ id: letter, day: num, how: oneOf('met', 'late', 'missed') })), from: maybe(num) }),
   wishes: recordOf(namesOf<HeartId>(WISHES), num), order: maybe(recordOf(heart, list(wish))), asks: recordOf(heart, num), nights: list(thing<Night>({ day: num, beds: num, inM: num, outM: num })), shut: list(thing<Isle['shut'][number]>({ area: heart, pen: num, until: num })),
-  talk: later(orNull(talk), null), met: list(caseKind), outs: num, lastOut: later(orNull(thing<NonNullable<Isle['lastOut']>>({ area: heart, pen: num })), null), lastOver: num, big: orNull(thing<NonNullable<Isle['big']>>({ on: num, came: orNull(num) })), bred, gone: maybe(list(str)), lost: maybe(list(lost)), lostKeys: maybe(num),
+  talk: later(orNull(talk), null), met: list(caseKind), outs: num, holds: maybe(list(heldThere)), lastOut: later(orNull(thing<NonNullable<Isle['lastOut']>>({ area: heart, pen: num })), null), lastOver: num, big: orNull(thing<NonNullable<Isle['big']>>({ on: num, came: orNull(num) })), bred, gone: maybe(list(str)), lost: maybe(list(lost)), lostKeys: maybe(num),
 })
 
 /** What of the island's clock is kept: what has happened has been shown. */

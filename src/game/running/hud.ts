@@ -10,7 +10,7 @@ import { threatMeter } from '../../assets/looks/brochure/ui/zoo.ts'
 import { SECTIONS, type SectionId } from '../../core/data/frontBack.ts'
 import { SURE, createTwice } from './twice.ts'
 import { EVENING_WORDS } from '../../core/view/eveningView.ts'
-import { BILL_NEXT, CLOCK_WORDS, GOODBYE, NEWS, NO_LETTER, PAYS, PACK_WORDS, PASS, RUN_STRIP, SEALED, THREAT_IS, TODAY_MONEY } from '../../core/view/runWords.ts'
+import { BILL_NEXT, CLOCK_WORDS, GOODBYE, NEWS, NO_LETTER, PAYS, PACK_WORDS, PASS, RUN_STRIP, clockText, SEALED, THREAT_IS, TODAY_MONEY } from '../../core/view/runWords.ts'
 import { LETTER, PER_DAY, STAMP, THREAT_NAME } from '../../core/view/fbWords.ts'
 import type { AskView, Between, BillRow, CalendarDay, ClosingView, OfferView, Why } from '../../core/view/runView.ts'
 import { MOVE_WORDS } from '../move/moveWords.ts'
@@ -269,11 +269,6 @@ function calendarSvg(v: HudView): string {
   return `<svg class="run-cal" viewBox="0 0 ${CAL_W} ${CAL_H}" font-family="Arial,sans-serif" fill="#123849" role="img" aria-label="The days">${parts.join('')}</svg>`
 }
 
-const clockText = (hour: number): string => {
-  // By five minutes: a clock that can be read while it runs.
-  const m = Math.floor((hour * 60) / 5) * 5
-  return `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
-}
 
 export function createHud(overlay: HTMLElement, on: HudHandlers): Hud {
   const style = document.createElement('style')

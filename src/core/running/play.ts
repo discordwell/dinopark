@@ -183,7 +183,7 @@ export function playRunning(seed: number, player: Builder, options: PlayRunning 
     if (!runs(run)) continue
     tickRun(run)
     const out = dueEscape(run, (run.tick - quietFrom) / S)
-    if (out) enterNow({ tick: run.tick, kind: 'out', case: out })
+    if (out && out.held !== null) { enterNow({ tick: run.tick, kind: 'held', pen: out.held, case: out.case.kind }); quietFrom = run.tick } else if (out) enterNow({ tick: run.tick, kind: 'out', case: out.case })
     onTick?.(run)
   }
   return { run, entries, clicks, escapes }

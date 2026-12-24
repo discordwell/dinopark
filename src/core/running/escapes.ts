@@ -5,13 +5,13 @@
  * When one is due is asked with the seconds the player has played since the last was over, which no rule knows: the page
  * asks (`dueEscape`), and what comes is put in the log, so the same log still gives the same zoo.
  */
-import { DAY } from '../data/frontBack.ts'
+import { DAY, FB_FENCE } from '../data/frontBack.ts'
 import { WILD } from '../data/control.ts'
 import { RUN_CLOCK, RUN_ESCAPE, RUN_OFFERS, RUN_TALK } from '../data/running.ts'
 import { createRng } from '../rng.ts'
 import { nextCase } from '../control/cases.ts'
 import { afterEscape, cleanEnd, type EscapeResult } from '../control/result.ts'
-import type { Case } from '../control/state.ts'
+import type { Case, CaseKind } from '../control/state.ts'
 import { stirredBy } from '../frontback/coasterRead.ts'
 import { breakoutChance } from '../frontback/day.ts'
 import { reading } from '../frontback/hand.ts'
@@ -25,7 +25,10 @@ import { tell, type Run } from './state.ts'
 export type Restless = 'hungry' | 'stirred' | 'hunter' | 'wire' | 'strong'
 export interface Likely {
   readonly pen: number
+  /** How likely it is to be out, its fence reckoned with: what the THREAT needle adds up. */
   readonly chance: number
+  /** How likely it is to try: the same behind any fence. */
+  readonly tries: number
   readonly why: Restless
 }
 
@@ -37,9 +40,9 @@ export function likelies(park: FbPark): readonly Likely[] {
   let out = kept.get(park)
   if (!out) {
     out = reading(park).pens.filter((p) => !p.broken).map((p): Likely => ({
-      pen: p.pen.id, chance: breakoutChance(park, p.pen.id, p.kept),
+      pen: p.pen.id, chance: breakoutChance(park, p.pen.id, p.kept), tries: breakoutChance(park, p.pen.id, p.kept) / FB_FENCE[p.pen.fence].risk,
       why: p.lack === 'bowl' ? 'hungry' : stirredBy(park, p.pen.id) >= STIRRED ? 'stirred' : p.pen.fence !== 'wire' ? 'strong' : WILD[p.pen.species].nature === 'hunter' || WILD[p.pen.species].nature === 'tyrant' ? 'hunter' : 'wire',
-    })).sort((a, b) => b.chance - a.chance || a.pen - b.pen)
+    })).sort((a, b) => b.tries - a.tries || a.pen - b.pen)
     kept.set(park, out)
   }
   return out
@@ -65,8 +68,11 @@ const owed = (run: Pick<Run, 'met' | 'stage'>): boolean => run.stage === 'closin
  * What the THREAT needle says, 0 to 1: how near the next one is. The pens' chances added up, high while one is sure to come
  * (the first two), and nothing just after an escape, when none can.
  */
-export function threatNow(run: Resting & Pick<Run, 'campers'>, quiet: number): number {
-  const sum = likelies(run.park).reduce((n, p) => n + p.chance, 0) / RUN_ESCAPE.fullThreat + (run.tick < run.campers ? RUN_OFFERS.campThreat : 0)
+export const threatNow = (run: Resting & Pick<Run, 'campers'>, quiet: number): number => needleOf(run, quiet, (p) => p.chance)
+/** The same with every pen's tries: how soon the next is made, whatever holds it. */
+const triesNow = (run: Resting & Pick<Run, 'campers'>, quiet: number): number => needleOf(run, quiet, (p) => p.tries)
+function needleOf(run: Resting & Pick<Run, 'campers'>, quiet: number, of: (p: Likely) => number): number {
+  const sum = likelies(run.park).reduce((n, p) => n + of(p), 0) / RUN_ESCAPE.fullThreat + (run.tick < run.campers ? RUN_OFFERS.campThreat : 0)
   const sure = run.met.length === 0 || owed(run)
   return Math.min(1, Math.max(sum, sure ? RUN_ESCAPE.dueThreat : 0)) * rested(run, quiet)
 }
@@ -78,14 +84,38 @@ export function threatNow(run: Resting & Pick<Run, 'campers'>, quiet: number): n
 const hourOf = (run: Run): number =>
   RUN_ESCAPE.from + 0.5 + createRng(run.seed).fork(run.met.length ? 'second out' : 'first out').next() * (run.met.length === 0 && run.stage === 'closing' ? 2 : RUN_ESCAPE.to - RUN_ESCAPE.from - 1.5)
 
-/** Whether an animal gets out at this tick, and how, `quiet` seconds of play after the last was over; asked at every tick, answered on the half hours. */
-export function dueEscape(run: Run, quiet: number): Case | null {
+/** A try at a fence: the escape it would be, and the pen whose electric fence held, or null where it is out. */
+export interface Try { readonly case: Case; readonly held: number | null }
+/**
+ * Whether an electric fence holds a try, by a throw of its own, and whose (R332). Two strangers paid $3M again and again and saw the
+ * very animal get out; measured, one alone of its kind was out as often behind it as behind wire, since only the choice among many
+ * turned on the fence. Now it is the try that turns on it: one in two is held, whoever makes it.
+ */
+export const heldBy = (park: FbPark, pens: readonly number[], roll: number): number | null => { const wired = pens.find((id) => (penById(park, id)?.fence ?? 'wire') !== 'wire'); return wired !== undefined && roll < RUN_ESCAPE.holds ? wired : null }
+
+/** Whether an animal goes for its fence at this tick, and what comes of it, `quiet` seconds of play after the last was over; asked at every tick, answered on the half hours. The first of all, and the first two of the closing year, are held by nothing. */
+export function dueEscape(run: Run, quiet: number): Try | null {
   const t = ofDay(run.tick), half = RUN_CLOCK.hourTicks / 2
   if (run.escape || run.cut || run.stage === 'moved' || t % half !== 0 || t < tickAt(RUN_ESCAPE.from) || t > tickAt(RUN_ESCAPE.to)) return null
   if (!run.park.pens.length || !run.parties.length || rested(run, quiet) < 1) return null
-  if (run.met.length === 0 || owed(run)) return t < tickAt(hourOf(run)) ? null : caseNow(run)
-  const chance = (RUN_ESCAPE.anHour + RUN_ESCAPE.threatAdds * threatNow(run, quiet)) / 2
-  return createRng(run.seed).fork(`out:${run.tick}`).next() < chance ? caseNow(run) : null
+  const sure = run.met.length === 0 || owed(run)
+  if (sure ? t < tickAt(hourOf(run)) : createRng(run.seed).fork(`out:${run.tick}`).next() >= (RUN_ESCAPE.anHour + RUN_ESCAPE.threatAdds * triesNow(run, quiet)) / 2) return null
+  const c = caseNow(run)
+  return c && { case: c, held: sure ? null : heldBy(run.park, c.pens, createRng(run.seed).fork(`holds:${run.tick}`).next()) }
+}
+
+/** The kinds that have been tried, the oldest first: those that came to an escape, and those a fence held, each in its place. */
+export const triedOf = (met: readonly CaseKind[], holds: readonly { readonly kind: CaseKind; readonly met: number }[] = []): readonly CaseKind[] =>
+  (!holds.length ? met : [...met, undefined].flatMap((k, i) => [...holds.filter((h) => h.met === i).map((h) => h.kind), ...(k ? [k] : [])]))
+
+/** The fence held: it leaves it alone for as long as after an escape. */
+export function fenceHeld(run: Run, pen: number, kind: CaseKind): boolean {
+  if (run.escape || !penById(run.park, pen)) return false
+  run.holds = [...(run.holds ?? []), { pen, tick: run.tick, kind, met: run.met.length }]
+  run.lastOut = pen
+  run.lastOver = run.tick
+  tell(run, { kind: 'held', pen })
+  return true
 }
 
 const comes = new WeakMap<FbPark, { readonly of: string; readonly case: Case | null }>()
@@ -94,11 +124,11 @@ const comes = new WeakMap<FbPark, { readonly of: string; readonly case: Case | n
  * the likeliest pens (control/cases.ts). It does not turn on the hour, so the animal THREAT names is the one that goes (R283).
  */
 export function caseNow(run: Run): Case | null {
-  const of = `${run.seed}:${run.met.join()}:${run.lastOut}:${[...run.shut.keys()].join()}`
+  const tried = triedOf(run.met, run.holds), of = `${run.seed}:${tried.join()}:${run.lastOut}:${[...run.shut.keys()].join()}`
   let kept = comes.get(run.park)
   if (kept?.of !== of) {
-    const chance = new Map(likelies(run.park).filter((p) => !run.shut.has(p.pen)).map((p) => [p.pen, p.chance * (p.pen === run.lastOut ? RUN_ESCAPE.again : 1)]))
-    comes.set(run.park, (kept = { of, case: nextCase(run.park, run.met, (pen) => chance.get(pen) ?? 0, createRng(run.seed).fork(`case:${run.met.length}`).int(2147483648)) }))
+    const chance = new Map(likelies(run.park).filter((p) => !run.shut.has(p.pen)).map((p) => [p.pen, p.tries * (p.pen === run.lastOut ? RUN_ESCAPE.again : 1)]))
+    comes.set(run.park, (kept = { of, case: nextCase(run.park, tried, (pen) => chance.get(pen) ?? 0, createRng(run.seed).fork(`case:${tried.length}`).int(2147483648)) }))
   }
   return kept!.case
 }

@@ -6,7 +6,7 @@ import { SHED } from '../data/scenery.ts'
 import type { Action } from '../frontback/actions.ts'
 import type { Fight } from '../control/escape.ts'
 import type { EscapeResult } from '../control/result.ts'
-import type { Case } from '../control/state.ts'
+import type { Case, CaseKind } from '../control/state.ts'
 import { nightAhead } from '../frontback/iceAge.ts'
 import type { NightReport } from '../frontback/morning.ts'
 import { N, newFbPark, type FbPark } from '../frontback/park.ts'
@@ -15,7 +15,7 @@ import { DAY_TICKS } from './clock.ts'
 import { arrivals, drawTick, walkTick } from './guests.ts'
 import { keepersTick } from './keepers.ts'
 import { rideTick } from './ride.ts'
-import { breakOut, endEscape } from './escapes.ts'
+import { breakOut, endEscape, fenceHeld } from './escapes.ts'
 import { answerOffer, sayGoodbye } from './offers.ts'
 import { actNow, checkMet, datesTick, moveAway, morningNow, openLetter, payLobby } from './rounds.ts'
 import { putOn, type EveningAsked } from './evening.ts'
@@ -65,6 +65,8 @@ export type Entry = { readonly tick: number } & (
   | { readonly kind: 'act'; readonly action: Action }
   /** An animal got out (escapes.ts dueEscape: when it does is asked in the player's own seconds, so it is kept here). */
   | { readonly kind: 'out'; readonly case: Case }
+  /** One tried its electric fence, and it held (escapes.ts). */
+  | { readonly kind: 'held'; readonly pen: number; readonly case: CaseKind }
   /** What it came to on the control screen: never the orders, so a rule of that screen changed later never changes a day already played (R250). */
   | { readonly kind: 'result'; readonly result: EscapeResult }
   /** The letter that lies there, opened (R308). */
@@ -94,6 +96,7 @@ export function enter(run: Run, e: Entry): boolean {
   switch (e.kind) {
     case 'act': return actNow(run, e.action).ok
     case 'out': return breakOut(run, e.case)
+    case 'held': return fenceHeld(run, e.pen, e.case)
     case 'result': return endEscape(run, e.result)
     case 'open': return openLetter(run)
     case 'lobby': return payLobby(run)

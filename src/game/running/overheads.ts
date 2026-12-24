@@ -36,6 +36,14 @@ const CSS = `
 .run-tip{position:absolute;left:0;top:0;z-index:7;max-width:250px;background:#123849;color:#fff8e0;border-radius:9px;padding:6px 10px;font:600 13px/1.3 system-ui,sans-serif;box-shadow:2px 3px 0 #03263355;pointer-events:none}
 .run-tip[hidden]{display:none}
 /* A guest's camera: small, white and over their heads. Large and edged with gold it was taken for something in the grass to be clicked (zoo-2, five times). */
+.run-spark{position:absolute;left:0;top:0;width:0;height:0}
+.run-spark svg{position:absolute;left:-60px;top:-60px;width:120px;height:120px;overflow:visible;filter:drop-shadow(0 0 7px #ffd23f)}
+.run-spark path{animation:run-spark-arc .9s steps(1) both}
+.run-spark circle{animation:run-spark .9s ease-out both}
+.run-spark.calm path{animation:run-spark-calm .9s ease-out both}
+@keyframes run-spark-arc{0%{opacity:1}14%{opacity:.2}22%{opacity:1;transform:scale(1,-1)}38%{opacity:.25}46%{opacity:1;transform:none}62%{opacity:0}100%{opacity:0}}
+@keyframes run-spark-calm{0%{opacity:1}100%{opacity:0}}
+@keyframes run-spark{from{transform:none;opacity:1}to{transform:translate(var(--x),var(--y)) scale(.4);opacity:0}}
 .run-rocket{position:absolute;left:0;top:0;width:0;height:0}
 .run-rocket svg{position:absolute;left:-110px;top:-110px;width:220px;height:220px;overflow:visible;filter:drop-shadow(0 0 5px var(--ink-of))}
 .run-rocket circle{animation:run-rocket 1.9s cubic-bezier(.1,.8,.3,1) both}
@@ -117,6 +125,8 @@ export interface Overheads {
   tip(text: string | null, x: number, y: number): void
   /** Somebody takes a picture (world metres). */
   flash(x: number, z: number): void
+  /** A fence throws one back: sparks on the wire. */
+  spark(x: number, z: number): void
   /** A rocket goes up from the ground and opens over it. */
   rocket(x: number, z: number, n: number): void
   say(line: { readonly icon: SaysIcon; readonly text: string } | null): void
@@ -222,6 +232,15 @@ export function createOverheads(overlay: HTMLElement, toScreen: (x: number, z: n
       // Beside the money and the clock, never under or over them: what is said of the dial is read with the dial (candidate 104: half of it lay behind the panel).
       for (const b of boxesOf(RIGHT)) if (left + w > b.x0 && left < b.x1 && top < b.y1 && top + h > b.y0) left = b.x0 - w - 8
       tipEl.style.transform = `translate(${px(Math.max(8, left))}, ${px(top)})`
+    },
+    spark(x, z) {
+      const p = toScreen(x, z, 3)
+      if (!p) return
+      const e = Object.assign(document.createElement('div'), { className: `run-spark${COMFORT.flash < 1 ? ' calm' : ''}` })
+      e.innerHTML = `<svg viewBox="-60 -60 120 120" aria-hidden="true"><path d="M-46 6L-22 -14L-10 4L8 -22L18 2L44 -10" fill="none" stroke="#123849" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/><path d="M-46 6L-22 -14L-10 4L8 -22L18 2L44 -10" fill="none" stroke="#fff7c9" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/>${Array.from({ length: 12 }, (_, i) => { const a = (i * Math.PI * 2) / 12, r = i % 2 ? 52 : 34; return `<circle r="${i % 2 ? 3 : 4}" fill="${i % 3 ? '#ffd23f' : '#fff'}" stroke="#123849" stroke-width="1" style="--x:${(Math.cos(a) * r).toFixed(0)}px;--y:${(Math.sin(a) * r).toFixed(0)}px"/>` }).join('')}</svg>`
+      e.style.transform = `translate(${px(p.x)}, ${px(p.y)})`
+      el.append(e)
+      flashes.push({ el: e, left: 0.9 })
     },
     rocket(x, z, n) {
       const p = toScreen(x, z, 0)
