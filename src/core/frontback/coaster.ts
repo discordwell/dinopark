@@ -7,6 +7,7 @@
  * metres, a speed in metres a second. Only sums and square roots, so that every machine gets the same train.
  */
 import { COASTER, COASTER_RUN } from '../data/coaster.ts'
+import { TUNNEL } from '../data/tunnel.ts'
 import { CELL_WORLD_METRES as M } from '../data/scale.ts'
 import { RIDES_TILL, RIDE_TICKS } from '../running/clock.ts'
 import { cellOf, xOf, yOf, type CoasterStation, type FbCoaster, type TrackNode, type Turn, type Way8 } from './park.ts'
@@ -81,11 +82,13 @@ function curveOf(way: Way8, p: PieceShape): Curve {
   curves.set(key, (out = { x, y, s, long }))
   return out
 }
+/** Metres over the ground of a height in steps: 0, the rails in a glass tunnel. */
+export const metresOf = (up: number): number => (up === 0 ? TUNNEL.railM : up * COASTER.stepM)
 export const longOf = (way: Way8, p: PieceShape): number => curveOf(way, p).long
 /** A piece's middle line by itself, its height straight from one end to the other: in squares, with squares along it. */
 export function lineOf(from: Pick<TrackNode, 'cell' | 'way' | 'up'>, p: PieceShape, up: number): { readonly x: number; readonly y: number; readonly s: number; readonly h: number }[] {
   const c = curveOf(from.way, p), x = xOf(from.cell) + 0.5, y = yOf(from.cell) + 0.5
-  return c.s.map((s, i) => ({ x: x + c.x[i]!, y: y + c.y[i]!, s, h: (from.up + ((up - from.up) * s) / c.long) * COASTER.stepM }))
+  return c.s.map((s, i) => ({ x: x + c.x[i]!, y: y + c.y[i]!, s, h: metresOf(from.up) + ((metresOf(up) - metresOf(from.up)) * s) / c.long }))
 }
 
 // ------------------------------------------------------------------ the station
@@ -117,6 +120,8 @@ export interface TrackPoint {
   readonly crest: number
   /** The piece it is of: `track[piece]` is where that ends; -1 in the station. */
   readonly piece: number
+  /** In a glass tunnel (R351). */
+  readonly glass?: true
   /** Metres a second. */
   readonly v: number
   /** Ticks since the train set out. */
@@ -150,7 +155,7 @@ function slopesOf(ups: readonly number[], longs: readonly number[], home: boolea
 }
 
 const HEAD = (v: number): number => (v * v) / (2 * COASTER_RUN.g)
-interface P { x: number; y: number; s: number; h: number; slope: number; crest: number; piece: number }
+interface P { x: number; y: number; s: number; h: number; slope: number; crest: number; piece: number; glass?: true }
 /** Where a track runs from its first end on, `s0` squares along; null where two ends have no piece between them. */
 function pathOf(nodes: readonly TrackNode[], s0: number, flatEnd: boolean, flatStart = true): { readonly at: P[]; readonly shapes: PieceShape[]; readonly curve: Curve[]; readonly spans: { a: number; b: number }[] } | null {
   const shapes: PieceShape[] = [], curve: Curve[] = [], at: P[] = [], spans: { a: number; b: number }[] = []
@@ -160,7 +165,7 @@ function pathOf(nodes: readonly TrackNode[], s0: number, flatEnd: boolean, flatS
     shapes.push(p)
     curve.push(curveOf(nodes[i - 1]!.way, p))
   }
-  const ups = nodes.map((n) => n.up * COASTER.stepM), slope = slopesOf(ups, curve.map((c) => c.long * M), flatEnd)
+  const ups = nodes.map((n) => metresOf(n.up)), slope = slopesOf(ups, curve.map((c) => c.long * M), flatEnd)
   if (!flatStart && curve[0]) slope[0] = (ups[1]! - ups[0]!) / (curve[0].long * M)
   let s = s0
   curve.forEach((c, k) => {
@@ -172,6 +177,7 @@ function pathOf(nodes: readonly TrackNode[], s0: number, flatEnd: boolean, flatS
         h: a * (2 * t3 - 3 * t2 + 1) + ma * (t3 - 2 * t2 + t) + b * (3 * t2 - 2 * t3) + mb * (t3 - t2),
         slope: (a * (6 * t2 - 6 * t) + ma * (3 * t2 - 4 * t + 1) + b * (6 * t - 6 * t2) + mb * (3 * t2 - 2 * t)) / l,
         crest: (a * (12 * t - 6) + ma * (6 * t - 4) + b * (6 - 12 * t) + mb * (6 * t - 2)) / (l * l),
+        ...(nodes[k + 1]!.glass ? { glass: true as const } : {}),
       })
     }
     s += c.long
@@ -183,7 +189,7 @@ function pathOf(nodes: readonly TrackNode[], s0: number, flatEnd: boolean, flatS
 export function restOf(station: CoasterStation, after: readonly TrackNode[]): readonly TrackPoint[] {
   const path = pathOf(after, 0, true, false), first = after[0]
   if (!path || !first) return []
-  return [{ x: xOf(first.cell) + 0.5, y: yOf(first.cell) + 0.5, s: 0, h: first.up * COASTER.stepM, slope: 0, crest: 0, piece: 0 }, ...path.at, ...homeHalf(station, path.at.at(-1)?.s ?? 0)].map((p) => ({ ...p, bend: 0, v: 0, t: 0 }))
+  return [{ x: xOf(first.cell) + 0.5, y: yOf(first.cell) + 0.5, s: 0, h: metresOf(first.up), slope: 0, crest: 0, piece: 0 }, ...path.at, ...homeHalf(station, path.at.at(-1)?.s ?? 0)].map((p) => ({ ...p, bend: 0, v: 0, t: 0 }))
 }
 /** Home is the square before the one it left from: its half goes on to the middle between them. */
 function homeHalf(station: CoasterStation, s: number): P[] {

@@ -5,6 +5,10 @@
  * Lengths are in squares along the cable from the first station; a point is in squares on the plan, its height in metres.
  */
 import { CABIN_KINDS, LINE, LINE_CABINS, LINE_DRAW, RIDE_TASTE, RIDE_THRILL, type CabinKind } from '../data/gondola.ts'
+import { GLASS_TIRES, TUNNEL } from '../data/tunnel.ts'
+import { RIDE_TICKS } from '../running/clock.ts'
+import { atTheGlass, type Answer, type Quiet } from './answers.ts'
+import { bearingOf, inGlass } from './tunnel.ts'
 import { FB_SPECIES, TAGS, type Tag } from '../data/frontBack.ts'
 import { xOf, yOf, type FbLine, type FbPark, type LinePost } from './park.ts'
 import { STEP, apart, showsOf, type At, type RideReading, type Sample } from './rideSight.ts'
@@ -14,12 +18,12 @@ import { STEP, apart, showsOf, type At, type RideReading, type Sample } from './
 /** Where the cable passes over a post: the middle of its ground. */
 export const postAt = (p: LinePost): At => (p.what === 'station' ? { x: xOf(p.corner) + LINE.side / 2, y: yOf(p.corner) + LINE.side / 2 } : { x: xOf(p.cell) + 0.5, y: yOf(p.cell) + 0.5 })
 export const headM = (park: Pick<FbPark, 'terrain'>, p: LinePost): number =>
-  p.what === 'station' ? LINE.headM.station : (p.high ? LINE.headM.high : LINE.headM.low) + (park.terrain[p.cell] === 'ridge' ? LINE.ridgeM : 0)
+  p.what === 'station' ? LINE.headM.station : p.what === 'mouth' ? LINE.hangM + TUNNEL.floorM : (p.high ? LINE.headM.high : LINE.headM.low) + (park.terrain[p.cell] === 'ridge' ? LINE.ridgeM : 0)
 
 /** Squares from one post to another, middle to middle. */
 export const spanOf = (a: LinePost, b: LinePost): number => apart(postAt(a), postAt(b))
 
-export interface Span { readonly from: number; readonly to: number; /** Squares along the cable where it begins, and how many it has. */ readonly s: number; readonly long: number; readonly a: At; readonly b: At; readonly ha: number; readonly hb: number }
+export interface Span { readonly from: number; readonly to: number; /** Squares along the cable where it begins, and how many it has. */ readonly s: number; readonly long: number; readonly a: At; readonly b: At; readonly ha: number; readonly hb: number; /** Metres its middle hangs below a straight line. */ readonly sag: number; /** It runs in a glass tunnel (R351). */ readonly glass?: true }
 export interface Rope { readonly spans: readonly Span[]; readonly long: number }
 
 type Shape = Pick<FbLine, 'posts' | 'ring'>
@@ -29,12 +33,18 @@ export function ropeOf(park: Pick<FbPark, 'terrain'>, line: Shape): Rope {
   const n = line.posts.length
   for (let i = 0; i < (line.ring ? n : n - 1); i++) {
     const a = line.posts[i]!, b = line.posts[(i + 1) % n]!, long = spanOf(a, b)
-    spans.push({ from: i, to: (i + 1) % n, s, long, a: postAt(a), b: postAt(b), ha: headM(park, a), hb: headM(park, b) })
+    spans.push({ from: i, to: (i + 1) % n, s, long, a: postAt(a), b: postAt(b), ha: headM(park, a), hb: headM(park, b), sag: sagOf(line.posts, i, long), ...(inGlass(line.posts, i) ? { glass: true as const } : {}) })
     s += long
   }
   return { spans, long: s }
 }
 
+/** Metres a cable's middle hangs below a straight line, from post `i` on: none in glass, where it lies on its rollers, and little where it comes down to that. */
+export function sagOf(posts: readonly LinePost[], i: number, long: number): number {
+  const full = LINE.sagM * (long / LINE.reach) * (long / LINE.reach)
+  if (inGlass(posts, i)) return 0
+  return posts[i]!.what === 'mouth' || posts[(i + 1) % posts.length]!.what === 'mouth' ? full * TUNNEL.sag : full
+}
 export interface RopeAt extends At { /** Metres of cable over the ground. */ readonly h: number; readonly span: number }
 /** The cable `s` squares along it. */
 export function ropeAt(rope: Rope, s: number): RopeAt {
@@ -42,24 +52,26 @@ export function ropeAt(rope: Rope, s: number): RopeAt {
   while (i < rope.spans.length - 1 && s > rope.spans[i + 1]!.s) i++
   const q = rope.spans[i]!
   const t = q.long > 0 ? Math.min(1, Math.max(0, (s - q.s) / q.long)) : 0
-  const sag = LINE.sagM * (q.long / LINE.reach) * (q.long / LINE.reach)
-  return { x: q.a.x + (q.b.x - q.a.x) * t, y: q.a.y + (q.b.y - q.a.y) * t, h: q.ha + (q.hb - q.ha) * t - sag * 4 * t * (1 - t), span: i }
+  return { x: q.a.x + (q.b.x - q.a.x) * t, y: q.a.y + (q.b.y - q.a.y) * t, h: q.ha + (q.hb - q.ha) * t - q.sag * 4 * t * (1 - t), span: i }
 }
 
 export function samplesOf(rope: Rope): Sample[] {
   const out: Sample[] = []
   const n = Math.max(1, Math.ceil(rope.long / STEP))
-  for (let i = 0; i <= n; i++) { const s = (rope.long * i) / n; out.push({ ...ropeAt(rope, s), s }) }
+  for (let i = 0; i <= n; i++) { const s = (rope.long * i) / n, at = ropeAt(rope, s); out.push({ ...at, s, ...(rope.spans[at.span]!.glass ? { glass: true } : {}) }) }
   return out
 }
 
 /** What adds to the Thrill, and where. */
-export interface ThrillMark { readonly why: 'over' | 'long' | 'fall' | 'cabin'; readonly at: number; readonly worth: number; readonly pen: number | null }
+export interface ThrillMark { readonly why: 'over' | 'long' | 'fall' | 'cabin' | 'glass'; readonly at: number; readonly worth: number; readonly pen: number | null; /** Who comes to its glass. */ readonly answer?: Answer }
 
 export interface LineReading extends RideReading {
   readonly thrills: readonly ThrillMark[]
   /** The sorts three different animals under it share. */
   readonly themes: readonly Tag[]
+  /** Who comes to its glass (R351), and who does not and why. */
+  readonly answers: readonly Answer[]
+  readonly quiet: readonly Quiet[]
 }
 
 const round2 = (n: number): number => Math.round(n * 100) / 100
@@ -86,6 +98,8 @@ export function roundTicks(line: Shape, long: number): number {
   const [ways, stands] = line.ring ? [1, stations] : [2, 2 * (stations - 1)]
   return Math.max(1, Math.round(ways * long * LINE_CABINS.ticksACell) + stands * LINE_CABINS.standTicks)
 }
+/** Trains' worth of cabins that go by any one place of a line in a day. */
+export const passesOf = (line: Pick<FbLine, 'posts' | 'ring' | 'cabins'>, long: number): number => (RIDE_TICKS / roundTicks(line, long)) * line.cabins * (line.ring ? 1 : 2) * GLASS_TIRES.cabin
 /** Cabins that come with so much cable, so that a longer line carries as many. */
 export const cabinsFirst = (long: number): number => Math.max(LINE_CABINS.first, Math.ceil(long / LINE_CABINS.firstFor - 1e-6))
 /** Cabins a line of so much cable can have. */
@@ -102,21 +116,23 @@ const HOUR_TICKS = 70
 const OPEN_HOURS = 10
 
 /** What reads a line that stands or one only drawn. */
-export type Drawn = Pick<FbLine, 'posts' | 'ring' | 'cabin' | 'cabins'> & Partial<Pick<FbLine, 'id' | 'fareM' | 'news' | 'theme'>>
+export type Drawn = Pick<FbLine, 'posts' | 'ring' | 'cabin' | 'cabins'> & Partial<Pick<FbLine, 'id' | 'fareM' | 'news' | 'theme' | 'glass'>>
 export const asDrawn = (park: Pick<FbPark, 'terrain'>, posts: readonly LinePost[], ring: boolean): Drawn => ({ posts, ring, cabin: CABIN_KINDS[0], cabins: cabinsFirst(ropeOf(park, { posts, ring }).long) })
 
 export function readLine(park: FbPark, line: Drawn): LineReading {
   const rope = ropeOf(park, line)
-  const samples = samplesOf(rope)
+  const samples = samplesOf(rope), bearing = bearingOf(park, line, line.glass ? passesOf(line, rope.long) : 0)
   // What the lines that stood before it show already.
   const older = new Set<string>()
   for (const l of park.lines ?? []) if (l.id < (line.id ?? Infinity)) for (const m of readLines(park).get(l.id)!.marks) if (m.mark === 'sight') older.add(m.thing.key)
-  const { marks, sights, hidden: behind, best, worst, view } = showsOf(park, samples, rope.long, { glass: line.cabin === 'glass', ring: line.ring, older })
+  const { marks, sights, hidden: behind, best, worst, view } = showsOf(park, samples, rope.long, { glass: line.cabin === 'glass', ring: line.ring, older, bearing })
 
   const thrills: ThrillMark[] = []
   const T = RIDE_THRILL
+  const { answers, quiet } = rope.spans.some((q) => q.glass) ? atTheGlass(park, samples.map((p) => ({ ...p, v: 0 })), bearing) : NOBODY
+  for (const answer of answers) thrills.push({ why: 'glass', at: answer.at, worth: round2(answer.worth * TUNNEL.lineThrill), pen: answer.pen, answer })
   for (const m of sights) {
-    if (!m.close || !m.over || !m.thing.species) continue
+    if (!m.close || !m.over || !m.thing.species || m.within) continue
     const { tags } = FB_SPECIES[m.thing.species], hunter = tags.includes('hunter'), large = tags.includes('large')
     thrills.push({ why: 'over', at: m.at, worth: hunter ? (large ? T.over.largeHunter : T.over.hunter) : large ? T.over.large : T.over.other, pen: m.thing.pen })
   }
@@ -138,8 +154,9 @@ export function readLine(park: FbPark, line: Drawn): LineReading {
   const news = line.news !== undefined && park.day - line.news < LINE_DRAW.newsDays ? 1 + LINE_DRAW.news : 1
   const theme = line.theme && themes.includes(line.theme) ? 1 + LINE_DRAW.theme : 1
   const wanted = LINE_DRAW.aPoint * view * taste * fareShare(fareM, worthM) * news * theme
-  return { id: line.id ?? -1, long: rope.long, view, thrill, riders, marks, thrills, hidden: behind, best, worst, worthM, fareM, taste, guests: Math.round(Math.min(wanted, riders * OPEN_HOURS)), themes }
+  return { id: line.id ?? -1, long: rope.long, view, thrill, riders, marks, thrills, hidden: behind, best, worst, worthM, fareM, taste, guests: Math.round(Math.min(wanted, riders * OPEN_HOURS)), themes, answers, quiet }
 }
+const NOBODY: { readonly answers: readonly Answer[]; readonly quiet: readonly Quiet[] } = { answers: [], quiet: [] }
 
 const readings = new WeakMap<FbPark, Map<number, LineReading>>()
 /** Every line of the park, by its id: each read after the ones that stood before it. */

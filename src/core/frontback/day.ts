@@ -93,7 +93,7 @@ export function breakoutChance(park: FbPark, penId: number, kept: boolean): numb
     // On the island: a fierce one tries the fence more, a gentle one less (R290).
     * (pen.genes ? statsOf(pen.species, pen.genes, true).out : 1)
     // One that runs beside the trains is stirred up (R324).
-    * (park.coasters?.length ? 1 + stirredBy(park, penId) : 1)
+    * (park.coasters?.length || park.lines?.length ? 1 + stirredBy(park, penId) : 1)
 }
 
 /** The buildings a team answers a pen's breakout from: stations, or before there are any the lab; armouries for a large predator (s.11). */

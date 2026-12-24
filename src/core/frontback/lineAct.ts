@@ -6,8 +6,10 @@
 import { CABIN_KINDS, CABIN_ROUND, LINE, LINE_CABINS, LINE_DRAW, LINE_INKS, LINE_NAME_MAX, LINE_TUNES, ROOF_M, type CabinKind, type LineInk, type LineTune } from '../data/gondola.ts'
 import type { Tag } from '../data/frontBack.ts'
 import { cachedField, type Laid, type Outcome, type Refusal } from './actions.ts'
-import { cabinsFirst, cabinsMost, headM, lineById, postAt, readLine, readLines, ropeOf, ropeAt, spanOf, type Drawn } from './line.ts'
-import { H, KIND, TURNS, W, buildingById, cellOf, draftOf, endsOf, inParcel, isPath, isSolid, squareCells, xOf, yOf, type Draft, type FbLine, type FbPark, type LinePost, type Turn } from './park.ts'
+import { cabinsFirst, cabinsMost, headM, lineById, passesOf, postAt, readLine, readLines, ropeOf, ropeAt, spanOf, type Drawn } from './line.ts'
+import { H, KIND, TURNS, W, buildingById, cellOf, draftOf, endsOf, inParcel, isLane, isPath, isSolid, squareCells, xOf, yOf, type Draft, type FbLine, type FbPark, type LinePost, type Turn } from './park.ts'
+import { TUNNEL } from '../data/tunnel.ts'
+import { glassCells, lineTunnels, mouthWay, mouthsIn, takesMouth, tunnelsBy, wornNow, type Tunnel } from './tunnel.ts'
 import { prune } from './ways.ts'
 
 /** What the player may set on a standing line; the colours, the name and the tune cost nothing and change no number. */
@@ -19,6 +21,8 @@ export interface LineSet {
   readonly cabins?: number
   readonly cabin?: CabinKind
   readonly theme?: Tag | null
+  /** The blinds of its glass down for today, or up again (R351). */
+  readonly blinds?: boolean
   /** Opened: guests may ride from now on. */
   readonly open?: true
 }
@@ -47,6 +51,7 @@ export function postFault(park: FbPark, p: LinePost, own = -1, already: readonly
   const cells = p.what === 'station' ? squareCells(p.corner, LINE.side) : p.cell >= 0 ? [p.cell] : null
   if (!cells) return { code: 'off-site' }
   const taken = new Set(already.flatMap(postCells))
+  if (p.what === 'mouth' && !(takesMouth(park, p.cell, own) && !taken.has(p.cell) && inParcel(park, p.cell))) return p.cell < 0 ? { code: 'off-site' } : { code: 'glass', why: 'mouth', cell: p.cell }
   for (const c of cells) {
     if (!inParcel(park, c)) return { code: 'parcel-closed', cell: c }
     if (park.about?.kept.has(c)) return { code: 'occupied', cell: c }
@@ -72,11 +77,20 @@ export const reaches = (a: LinePost, b: LinePost): boolean => spanOf(a, b) <= LI
 export function cableFault(park: FbPark, a: LinePost, b: LinePost): Refusal | null {
   const rope = ropeOf(park, { posts: [a, b], ring: false })
   const own = new Set([...postCells(a), ...postCells(b)])
+  // Between two mouths it goes over nothing: whether it may go through there is asked for the whole line (`lineFault`).
+  if (rope.spans[0]!.glass) return null
+  const down = a.what === 'mouth' || b.what === 'mouth', roofs = glassCells(park)
   const n = Math.max(1, Math.ceil(rope.long * 6))
   for (let i = 0; i <= n; i++) {
     const p = ropeAt(rope, (rope.long * i) / n)
     const c = cellOf(Math.floor(p.x), Math.floor(p.y))
     if (c >= 0 && !own.has(c) && park.about?.tall.has(c)) return { code: 'tall', cell: c }
+    if (c >= 0 && !own.has(c) && roofs.has(c) && p.h - LINE.hangM < TUNNEL.topM + LINE.clearM) return { code: 'house', cell: c }
+    // On its way down to a mouth no cabin brushes the hats of those who walk there, nor a back.
+    if (down && c >= 0 && !own.has(c)) {
+      const k = park.kind[c]!, needM = isPath(k) || isLane(k) ? TUNNEL.clearM.path : k === KIND.pen || k === KIND.plot ? TUNNEL.clearM.pen : 0
+      if (p.h - LINE.hangM < needM) return { code: 'low', cell: c, needM: needM + LINE.hangM }
+    }
     if (c < 0 || own.has(c) || park.kind[c] !== KIND.building) continue
     const house = buildingById(park, park.owner[c]!)
     if (house && p.h - LINE.hangM < ROOF_M[house.kind] + LINE.clearM) return { code: 'house', cell: c }
@@ -97,8 +111,11 @@ export function lineFault(park: FbPark, posts: readonly LinePost[], ring: boolea
     const fault = cableFault(park, a, b)
     if (fault) return fault
   }
-  if (ropeOf(park, { posts, ring }).long < LINE.least) return { code: 'half-line' }
-  return null
+  const rope = ropeOf(park, { posts, ring })
+  if (rope.long < LINE.least) return { code: 'half-line' }
+  if (!posts.some((p) => p.what === 'mouth')) return null
+  const glass = lineTunnels(park, posts, (i) => rope.spans[i]?.s ?? rope.long, own)
+  return 'code' in glass ? glass : null
 }
 
 /** Whether every standing line still clears what stands under it: asked after a house goes up. */
@@ -114,19 +131,21 @@ export function linesClear(park: FbPark): Refusal | null {
 
 // ------------------------------------------------------------------ what it costs
 
-const priceOf = (p: LinePost): number => (p.what === 'station' ? LINE.priceM.station : p.high ? LINE.priceM.high : LINE.priceM.low)
-const same = (a: LinePost, b: LinePost): boolean => (a.what === 'station' ? b.what === 'station' && a.corner === b.corner && a.turn === b.turn && a.door === b.door : b.what === 'mast' && a.cell === b.cell && a.high === b.high)
+const priceOf = (p: LinePost): number => (p.what === 'station' ? LINE.priceM.station : p.what === 'mouth' ? TUNNEL.priceM.mouths / 2 : p.high ? LINE.priceM.high : LINE.priceM.low)
+const same = (a: LinePost, b: LinePost): boolean => (a.what === 'station' ? b.what === 'station' && a.corner === b.corner && a.turn === b.turn && a.door === b.door : a.what === 'mouth' ? b.what === 'mouth' && a.cell === b.cell : b.what === 'mast' && a.cell === b.cell && a.high === b.high)
 const cents = (m: number): number => Math.round(m * 100) / 100
 /** Squares of cable as they are paid for: whole ones. */
 export const cableSquares = (park: Pick<FbPark, 'terrain'>, posts: readonly LinePost[], ring: boolean): number => (posts.length < 2 ? 0 : Math.ceil(ropeOf(park, { posts, ring }).long - 1e-6))
 
+/** Squares of cable that run in glass, from mouth to mouth. */
+const glassSquares = (posts: readonly LinePost[]): number => mouthsIn(posts).reduce((n, i) => n + spanOf(posts[i]!, posts[i + 1]!), 0)
 export interface LinePrice { readonly priceM: number; /** What went into the line as it will stand. */ readonly costM: number }
 /**
  * What a line costs to build, or to change into: a post that is new at its price, one taken down half back, one set
  * somewhere else its small fee and what a higher one costs more; cable by the square, half back for what is left over.
  */
 export function linePrice(park: FbPark, posts: readonly LinePost[], ring: boolean, was: FbLine | null): LinePrice {
-  const cable = cableSquares(park, posts, ring) * LINE.priceM.cable
+  const cable = cableSquares(park, posts, ring) * LINE.priceM.cable + glassSquares(posts) * TUNNEL.priceM.square
   const whole = cents(posts.reduce((n, p) => n + priceOf(p), 0) + cable)
   if (!was) return { priceM: whole, costM: whole }
   // Not open yet, it is still being built: what is new at its price, what is taken away back whole.
@@ -134,18 +153,18 @@ export function linePrice(park: FbPark, posts: readonly LinePost[], ring: boolea
   if (!was.open) return { priceM: cents(costM - was.costM), costM }
   const gone = was.posts.filter((p) => !posts.some((q) => same(p, q))), come = posts.filter((p) => !was.posts.some((q) => same(p, q)))
   let priceM = 0
-  for (const what of ['mast', 'station'] as const) {
+  for (const what of ['mast', 'station', 'mouth'] as const) {
     const out = gone.filter((p) => p.what === what), into = come.filter((p) => p.what === what)
     for (const p of into) {
       // The one it was, where it stands still: only its height changes.
       const at = out.findIndex((q) => q.what === 'mast' && p.what === 'mast' && q.cell === p.cell), i = at >= 0 ? at : out.length ? 0 : -1
       if (i < 0) { priceM += priceOf(p); continue }
       const [q] = out.splice(i, 1)
-      priceM += Math.max(0, priceOf(p) - priceOf(q!)) + (at >= 0 ? 0 : LINE.moveM[what])
+      priceM += Math.max(0, priceOf(p) - priceOf(q!)) + (at >= 0 ? 0 : LINE.moveM[what === 'mouth' ? 'station' : what])
     }
     for (const q of out) priceM -= priceOf(q) * LINE.sellShare
   }
-  const more = cable - cableSquares(park, was.posts, was.ring) * LINE.priceM.cable
+  const more = cable - cableSquares(park, was.posts, was.ring) * LINE.priceM.cable - glassSquares(was.posts) * TUNNEL.priceM.square
   priceM += more > 0 ? more : more * LINE.sellShare
   return { priceM: cents(priceM), costM }
 }
@@ -198,8 +217,10 @@ export function lineAct(park: FbPark, action: LineAction, { lay, finish }: Tools
       const plain: FbLine = was
         ? { ...was, posts: action.posts, ring: action.ring, costM, cabins: Math.min(Math.max(was.cabins, cabinsFirst(long)), cabinsMost(action, long)) }
         : { id, posts: action.posts, ring: action.ring, name: freeName(park), cabin: CABIN_KINDS[0], cabins: cabinsFirst(long), ink: { cabins: 'red', towers: 'cream', lamps: 'gold' }, tune: 'waltz', costM, best: 0, news: park.day }
-      const l = dressed(plain, action.set ?? {})
-      if (!l) return refuse({ code: 'name' })
+      const made = dressed(plain, action.set ?? {})
+      if (!made) return refuse({ code: 'name' })
+      const l = glazed(park, made, was, made.posts.some((p) => p.what === 'mouth') ? lineTunnels(park, made.posts, () => 0, was ? id : -1) as readonly Tunnel[] : [])
+      for (const c of glassOver(park, l, id)) { draft.kind[c] = KIND.building; draft.owner[c] = id }
       for (const c of lineCells(l)) { draft.kind[c] = KIND.building; draft.owner[c] = id }
       draft.lines = was ? park.lines!.map((x) => (x.id === id ? l : x)) : [...(park.lines ?? []), l]
       const path: number[] = []
@@ -223,8 +244,8 @@ export function lineAct(park: FbPark, action: LineAction, { lay, finish }: Tools
       if (set.cabin !== undefined && park.round < CABIN_ROUND[set.cabin]) return refuse({ code: 'not-yet', round: CABIN_ROUND[set.cabin] })
       const plain = dressed(was, set)
       if (!plain) return refuse({ code: 'name' })
-      const opens = plain.open && !was.open
-      const l = opens ? { ...plain, news: park.day, best: readLine(park, plain).view } : plain
+      const opens = plain.open && !was.open, dress = set.cabins === undefined && set.blinds === undefined ? plain : glazed(park, plain, was, tunnelsBy(park, was.id), set.blinds)
+      const l = opens ? { ...dress, news: park.day, best: readLine(park, dress).view } : dress
       if (set.cabins !== undefined && (set.cabins < 1 || set.cabins > cabinsMost(was, ropeOf(park, was).long))) return refuse({ code: 'same' })
       const { long } = ropeOf(park, was), moreM = extraCabinsM(l.cabins, long) - extraCabinsM(was.cabins, long)
       const priceM = cents((moreM > 0 ? moreM : moreM * LINE.sellShare) + (l.cabin !== was.cabin ? l.cabins * LINE_CABINS.kindM[l.cabin] : 0))
@@ -240,13 +261,23 @@ export function lineAct(park: FbPark, action: LineAction, { lay, finish }: Tools
       const draft = draftOf(park)
       lift(draft, lineBack.id)
       draft.lines = lineBack.was ? park.lines!.map((l) => (l.id === lineBack.id ? lineBack.was! : l)) : park.lines!.filter((l) => l.id !== lineBack.id)
-      if (lineBack.was) for (const c of lineCells(lineBack.was)) { draft.kind[c] = KIND.building; draft.owner[c] = lineBack.id }
+      if (lineBack.was) for (const c of [...lineCells(lineBack.was), ...glassOver({ ...park, kind: draft.kind, owner: draft.owner }, lineBack.was, lineBack.id)]) { draft.kind[c] = KIND.building; draft.owner[c] = lineBack.id }
       prune(draft)
       if (lineBack.decor) draft.decor = lineBack.decor
       draft.lineBack = undefined
       return finish(draft, -lineBack.priceM, NONE)
     }
   }
+}
+
+/** The free squares its glass stands on, water or grass: the squares of a pen stay the pen's. */
+function glassOver(park: Pick<FbPark, 'kind' | 'owner'>, l: Pick<FbLine, 'posts'>, own: number): number[] {
+  return mouthsIn(l.posts).flatMap((i) => mouthWay((l.posts[i] as { cell: number }).cell, (l.posts[i + 1] as { cell: number }).cell)).map((p) => cellOf(Math.floor(p.x), Math.floor(p.y))).filter((c, i, all) => all.indexOf(c) === i && (park.kind[c] === KIND.free || park.owner[c] === own))
+}
+/** A line with what its glass is to those behind it, as of today; none in one that has no tunnel. */
+function glazed(park: FbPark, l: FbLine, was: FbLine | null, tunnels: readonly Tunnel[], blinds?: boolean): FbLine {
+  const { glass: _, ...bare } = l, glass = wornNow(park, was, tunnels.map((t) => t.place), was ? passesOf(was, ropeOf(park, was).long) : 0, blinds === undefined ? was?.glass?.blinds : blinds ? park.day : undefined)
+  return glass ? { ...bare, glass } : bare
 }
 
 /** A line with what is set on it; null for a name no board takes. */

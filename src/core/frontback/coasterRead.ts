@@ -6,11 +6,13 @@
 import { COASTER_DRAW, COASTER_RUN, COASTER_SEES, COASTER_TASTE, COASTER_THRILL } from '../data/coaster.ts'
 import { LINE, LINE_DRAW } from '../data/gondola.ts'
 import { RUN_CLOCK } from '../data/running.ts'
+import { GLASS_ANSWERS } from '../data/tunnel.ts'
 import { answerOf, answersTo, type Answer, type Quiet } from './answers.ts'
 import { roundOf, roundsADay, runFor, trainsMost, type TrackPoint, type TrackRun } from './coaster.ts'
-import { fareShare } from './line.ts'
+import { fareShare, readLines } from './line.ts'
 import type { FbCoaster, FbPark } from './park.ts'
 import { STEP, showsOf, type RideReading, type Sample } from './rideSight.ts'
+import { bearingOf } from './tunnel.ts'
 
 /** What adds to a coaster's Thrill or takes from it, and where. */
 export interface ThrillAt {
@@ -78,7 +80,7 @@ function feels(run: TrackRun): ThrillAt[] {
 function samplesOf(run: TrackRun): (Sample & { readonly v: number })[] {
   const out: (Sample & { v: number })[] = []
   let next = 0
-  for (const p of run.points) if (p.s >= next - 1e-9 || p === run.points.at(-1)) { out.push({ x: p.x, y: p.y, s: p.s, h: p.h + 1 + LINE.hangM, v: p.v }); next = p.s + STEP }
+  for (const p of run.points) if (p.s >= next - 1e-9 || p === run.points.at(-1)) { out.push({ x: p.x, y: p.y, s: p.s, h: p.h + 1 + LINE.hangM, v: p.v, ...(p.glass ? { glass: true } : {}) }); next = p.s + STEP }
   return out
 }
 
@@ -90,20 +92,20 @@ export function coasterTaste(thrill: number): number {
 }
 
 /** What reads a coaster that stands or one only drawn. */
-export type DrawnCoaster = Pick<FbCoaster, 'station' | 'track'> & Partial<Pick<FbCoaster, 'id' | 'trains' | 'fareM' | 'news'>>
+export type DrawnCoaster = Pick<FbCoaster, 'station' | 'track'> & Partial<Pick<FbCoaster, 'id' | 'trains' | 'fareM' | 'news' | 'glass'>>
 /** Null where the track is none. One not yet whole is read as far as it is laid. */
 export function readCoaster(park: FbPark, c: DrawnCoaster): CoasterReading | null {
   const run = runFor(c)
   if (!run) return null
   const older = new Set<string>()
   for (const o of park.coasters ?? []) if (o.id < (c.id ?? Infinity)) for (const m of readCoasters(park).get(o.id)!.marks) if (m.mark === 'sight') older.add(m.thing.key)
+  const trains = Math.min(c.trains ?? 1, trainsMost(run)), bearing = bearingOf(park, c, c.glass ? roundsADay(run, trains) : 0)
   const samples = samplesOf(run)
-  const { marks, hidden, best, worst, view } = showsOf(park, samples, run.long, { ring: true, older, share: (p) => ((p as (typeof samples)[number]).v >= COASTER_SEES.fast ? COASTER_SEES.fastShare : 1) })
-  const { answers, quiet } = answersTo(park, run.points)
+  const { marks, hidden, best, worst, view } = showsOf(park, samples, run.long, { ring: true, older, share: (p) => ((p as (typeof samples)[number]).v >= COASTER_SEES.fast ? COASTER_SEES.fastShare : 1), bearing })
+  const { answers, quiet } = answersTo(park, run.points, bearing)
   const thrills = [...feels(run), ...answers.map((a): ThrillAt => ({ why: 'answer', at: a.at, worth: a.worth, answer: a }))].sort((a, b) => a.at - b.at)
   const thrill = Math.min(COASTER_THRILL.most, Math.max(0, round2(COASTER_THRILL.base + thrills.reduce((n, t) => n + t.worth, 0))))
   const top = thrills.reduce<ThrillAt | null>((a, b) => (b.worth > 0 && (!a || b.worth > a.worth) ? b : a), null)
-  const trains = Math.min(c.trains ?? 1, trainsMost(run))
   const riders = Math.round((trains * COASTER_RUN.people * RUN_CLOCK.hourTicks) / roundOf(run))
   const worthM = view * COASTER_DRAW.worthM.view + thrill * COASTER_DRAW.worthM.thrill
   const fareM = c.fareM ?? Math.floor(worthM / LINE_DRAW.fareStepM + 1e-6) * LINE_DRAW.fareStepM
@@ -135,10 +137,16 @@ export function stirredBy(park: FbPark, pen: number): number {
     const a = readCoasters(park).get(c.id)!.answers.find((x) => x.pen === pen)
     if (a) most = Math.max(most, stirs(a))
   }
+  // A gondola stirs nobody but whom it goes to in glass (R351).
+  for (const l of park.lines ?? []) {
+    const a = l.open && l.posts.some((p) => p.what === 'mouth') ? readLines(park).get(l.id)!.answers.find((x) => x.pen === pen) : undefined
+    if (a) most = Math.max(most, stirs(a))
+  }
   return most
 }
 /** The same of one answer: a long race stirs more than a short one. */
-export function stirs(a: Pick<Answer, 'species' | 'from' | 'to'>): number {
+export function stirs(a: Pick<Answer, 'species' | 'from' | 'to' | 'glass'>): number {
+  if (a.glass !== undefined) return GLASS_ANSWERS[a.species].stirs
   const spec = answerOf(a.species)
   return spec.stirs * (spec.aSquare ? 0.5 + 0.5 * Math.min(1, (a.to - a.from) / spec.squares) : 1)
 }

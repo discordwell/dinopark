@@ -6,7 +6,7 @@
  */
 import { COASTER, COASTER_CLEAR } from '../data/coaster.ts'
 import type { Refusal } from './actions.ts'
-import { SHAPES, endOf, endsOfStation, lineOf, longOf, runFor, sameEnd, shapeOf, type PieceShape } from './coaster.ts'
+import { SHAPES, endOf, endsOfStation, lineOf, longOf, metresOf, runFor, sameEnd, shapeOf, type PieceShape } from './coaster.ts'
 import { crossedBy, groundOf, needsAt, overFault, overOf, stationCells, stepsOf, stood, type Crossed } from './coasterAct.ts'
 import { H, KIND, W, xOf, yOf, cellOf, type Chalk, type CoasterStation, type FbPark, type TrackNode, type Way8 } from './park.ts'
 
@@ -125,7 +125,7 @@ interface Step { readonly at: TrackNode; readonly cost: number; readonly bare: n
  * goes at between. Null where there is none.
  */
 function searched(park: FbPark, h: Half, to: { readonly cell: number; readonly end?: TrackNode }, cruise: number, wish: number, most = 9000): TrackNode[] | null {
-  const own = h.of ?? -1, crossed = crossedIn(park, h), start = headOf(h), goal = goalOf(h), ends = new Set(stationCells(h.station)), S = COASTER.stepM
+  const own = h.of ?? -1, crossed = crossedIn(park, h), start = headOf(h), goal = goalOf(h), ends = new Set(stationCells(h.station))
   const best = new Map<number, Step>(), heap: Step[] = []
   const push = (s: Step): void => {
     heap.push(s)
@@ -160,7 +160,7 @@ function searched(park: FbPark, h: Half, to: { readonly cell: number; readonly e
       const last = flat.cell === to.cell, long = longOf(s.at.way, shape), { rise, fall } = stepsOf(long)
       const aims = end && last ? [end.up] : [last ? wish : cruise]
       for (const aim of aims) {
-        let up = Math.min(s.at.up + rise, Math.max(s.at.up - fall, aim, COASTER.up.least))
+        let up = Math.min(s.at.up + rise, Math.max(s.at.up - fall, aim, aim === 0 ? 0 : COASTER.up.least))
         const foot = footOf(s.at.way, shape)
         let bare = s.bare, ok = true
         // As high as what it goes over wants, if it can be.
@@ -170,7 +170,7 @@ function searched(park: FbPark, h: Half, to: { readonly cell: number; readonly e
             const c = cellOf(xOf(s.at.cell) + f.dx, yOf(s.at.cell) + f.dy)
             if (c < 0) { ok = false; break }
             if (ends.has(c) && (c === start.cell || c === goal.cell) && (c === s.at.cell || c === flat.cell)) continue
-            const a = (s.at.up + (up - s.at.up) * f.from) * S, b = (s.at.up + (up - s.at.up) * f.to) * S, low = Math.min(a, b), high = Math.max(a, b)
+            const y = metresOf(s.at.up), by = metresOf(up) - y, a = y + by * f.from, b = y + by * f.to, low = Math.min(a, b), high = Math.max(a, b)
             let m = need(c) + (up !== s.at.up ? 0.9 : 0)
             for (const x of crossed.get(c) ?? []) if (low < x.high + COASTER_CLEAR.track && high > x.low - COASTER_CLEAR.track) m = Math.max(m, x.high + COASTER_CLEAR.track)
             if (low < m - 0.2) { ok = false; break }
@@ -209,6 +209,16 @@ function stands(park: FbPark, h: Half, add: readonly TrackNode[]): boolean {
 export function wayTo(park: FbPark, h: Half, cell: number, wish: number): readonly TrackNode[] | null {
   for (const cruise of [wish, 3, 5, 7]) {
     const way = searched(park, h, { cell }, cruise, wish)
+    if (way && stands(park, h, way)) return way
+  }
+  return null
+}
+/** The pieces that take it down to the mouth of a glass tunnel (R351), or null; none where it is there already. */
+export function wayDown(park: FbPark, h: Half, mouth: TrackNode): readonly TrackNode[] | null {
+  const head = headOf(h)
+  if (head.cell === mouth.cell) return head.way === mouth.way && head.up === 0 ? [] : null
+  for (const cruise of [Math.max(1, Math.min(4, head.up)), 1]) {
+    const way = searched(park, h, { cell: mouth.cell, end: mouth }, cruise, 0, 1600)
     if (way && stands(park, h, way)) return way
   }
   return null
