@@ -32,7 +32,7 @@ const CSS = `
 .run-eve .say{font-size:12px;line-height:1.3;color:#45616a;margin:-4px 0 9px}
 .run-eve .go{width:100%;min-height:36px;font-size:15px;background:var(--gold);border-color:var(--ink)}
 .run-eve .go:disabled{background:none}
-.run-eve .unhung{margin:0 0 7px;padding:6px 9px;border:2px solid #c0341f;border-radius:7px;background:#ffe9df;color:#8d1f10;font:700 13px/1.3 system-ui,sans-serif}
+.run-eve .unhung{margin:14px 0 0;padding:6px 9px;border:2px solid #c0341f;border-radius:7px;background:#ffe9df;color:#8d1f10;font:700 13px/1.3 system-ui,sans-serif}
 .run-eve .go.calls{box-shadow:0 0 0 3px #c0341f}
 `
 
@@ -46,7 +46,7 @@ export function eveningHtml(v: EveningView, notHung = false): string {
   const picks = `<h4>${esc(T.who)}</h4><div class="pick">${v.who.map((w) => chip('who', String(w.pen), w.pen === v.asked.pen, w.name)).join('')}</div>`
     + (v.rides.length ? `<h4>${esc(T.ride)}</h4><div class="pick">${v.rides.map((r) => chip('ride', String(r.id), r.id === v.asked.ride, r.name)).join('')}${chip('ride', '', v.asked.ride === null, T.noRide)}</div>` : '')
     + `<h4>${esc(T.when)}</h4><div class="pick">${v.nights.map((n) => chip('night', String(n.ahead), n.ahead === v.asked.ahead, T.month(n.ahead, n.month), T.more(n.more))).join('')}</div><div class="say">${esc(T.longer)}</div>`
-  return `<div class="head"><span>${esc(T.title)}</span><button class="ghost" data-action="x" aria-label="Close">&#10005;</button></div><div class="two">${poster}<div>${picks}${notHung ? `<div class="unhung">${esc(T.notHung)}</div>` : ''}<button class="go${notHung ? ' calls' : ''}" data-action="go" ${v.refused ? 'disabled' : ''}>${esc(v.refused === 'cash' ? T.short(money(v.priceM), money(v.haveM)) : T.hang(money(v.priceM)))}</button></div></div>`
+  return `<div class="head"><span>${esc(T.title)}</span><button class="ghost" data-action="x" aria-label="Close">&#10005;</button></div><div class="two"><div>${poster}${notHung ? `<div class="unhung">${esc(T.notHung)}</div>` : ''}</div><div>${picks}<button class="go${notHung ? ' calls' : ''}" data-action="go" ${v.refused ? 'disabled' : ''}>${esc(v.refused === 'cash' ? T.short(money(v.priceM), money(v.haveM)) : T.hang(money(v.priceM)))}</button></div></div>`
 }
 
 export interface EveningCard {
