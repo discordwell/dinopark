@@ -613,6 +613,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   const onKey = (e: KeyboardEvent): void => {
     // On the control screen the numbers are its cards' (controlScreen.ts).
     if (e.target instanceof HTMLInputElement || e.repeat || control || run.escape) return
+    if (e.code === 'Escape') pack.close()
     if (e.code === 'Space') { e.preventDefault(); pause() }
     const i = ['Digit1', 'Digit2', 'Digit3'].indexOf(e.code)
     if (i >= 0) setSpeed(i)

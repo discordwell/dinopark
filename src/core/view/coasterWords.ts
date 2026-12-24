@@ -31,6 +31,8 @@ export const COASTER_TILES = {
   turn: 'R sends the train the other way.',
   get turnPaper() { return `${KEY.turn} turns it. What does not fit is red: you lay that yourself.` },
   paper: 'On paper',
+  /** Over one that was taken apart in the zoo and sent. */
+  pieces: 'In pieces',
   half: 'half its price', came: 'came along',
 } as const
 

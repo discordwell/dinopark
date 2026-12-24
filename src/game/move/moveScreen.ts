@@ -38,7 +38,8 @@ const CSS = `
 .mv .card .go{align-self:flex-end;position:sticky;bottom:0;z-index:1}
 .mv .card .photo{align-self:center;padding:9px 9px 26px;background:#fffdf4;border-radius:3px;box-shadow:0 1px 0 #03263322,2px 5px 12px #03263355;transform:rotate(-1.6deg);animation:mv-photo .6s cubic-bezier(.2,1.1,.4,1) both}
 .mv .card .photo img{display:block;width:100%;max-width:min(400px,calc((100cqh - 400px)*1.6));aspect-ratio:1.6;object-fit:cover}
-@keyframes mv-photo{from{transform:translateY(-26px) rotate(-7deg);opacity:0}to{transform:rotate(-1.6deg);opacity:1}}
+/* It is seen from the first moment: it faded in, and the card stood with an empty space (day-1, 1367). */
+@keyframes mv-photo{from{transform:translateY(-26px) rotate(-7deg)}to{transform:rotate(-1.6deg)}}
 /* Round twenty-three: the last card's sum, a row at a time, the rule and its answer last. */
 .mv .who{display:flex;flex-wrap:wrap;gap:5px 6px;margin:2px 0 6px}
 .mv .who span{display:inline-flex;align-items:center;gap:4px;padding:2px 9px 2px 5px;border:2px solid #123849;border-radius:6px;background:#ffe2ad;font:700 13px system-ui,sans-serif;text-transform:uppercase}
@@ -83,7 +84,7 @@ export function openMove(root: HTMLElement,
   root.append(el)
   const sound = createMoveSound(headless, at.park)
   const cards = [...news, last]
-  // Its photograph is ready before the card is there: an empty frame stood in it for a moment (day-1, 1367). Nobody waits long for a picture that does not come.
+  // Its photograph is decoded before the card is there. Nobody waits long for one that does not come.
   const drawn = Promise.race([photo ? Promise.all([photo.whole, photo.seen].map((url) => { const img = new Image(); img.src = url; return img.decode().catch(() => undefined) })) : Promise.resolve(), new Promise((r) => setTimeout(r, PHOTO_WAITS))])
   const first = cards.shift()!
   if (first !== last) el.innerHTML = first
