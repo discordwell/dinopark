@@ -60,7 +60,7 @@ export const LINE_HAND = {
   inTheWay: (what: string): string => `${what.charAt(0).toUpperCase()}${what.slice(1)} is in the way: a station takes ${LINE.side} by ${LINE.side} squares.`,
   itself: 'the line itself',
   /** What the click that ends a new line does, and that ends what is added to a standing one: the first is still only drawn. */
-  whole: 'Then it is whole, still only drawn. You build it on its card.',
+  whole: 'A last station: the line ends here, still only drawn.',
   builds: 'This click builds it.',
   moves: (m: number): string => (m > 0 ? `${sum(m)} to set it here` : m < 0 ? `${sum(-m)} back` : 'It costs nothing here'),
   more: (n: number): string => `with ${n} more ${n === 1 ? 'tower' : 'towers'}`,
