@@ -487,7 +487,7 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     case 'blocked':
       return [cue(event.against === 'water' ? 'step.bump.water' : event.blocker === 'penGate' ? 'step.bump.gate' : event.locked === true ? 'step.bump.locked' : (event.blocker === undefined ? undefined : BUMP.as.cue[event.blocker]) ?? 'step.bump', null, BUMP.stance[event.stance])]
     case 'ended':
-      return [cue('sting.ending')]
+      return event.town === true ? [] : [cue('sting.ending')]
     case 'containFailed':
       // R97: the contain failed with your death: the pen's gate swinging off its lock, heard at the red beat after the death (sound lane).
       return [cue('contain.failed')]

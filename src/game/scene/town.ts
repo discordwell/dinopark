@@ -124,7 +124,9 @@ export function createTown(scene: TownScene, about: (s: number, side: number) =>
         float bars=max(1.-smoothstep(.02,.035,abs(at.x)),1.-smoothstep(.02,.035,abs(at.y-size.y*.12)))*(1.-smoothstep(.02,.045,px));
         // Who opened it stands a moment and looks out.
         float who=own<1.5 ? smoothstep(1.,1.8,age)*(1.-smoothstep(9.,11.,age)) : 0., x=at.x-size.x*.12*sin(age*.4);
-        float body=min(length(vec2(x,at.y+size.y*.02)*vec2(1.,.8))-.13, max(abs(x)-.27+.3*max(0.,at.y+size.y*.3),at.y+size.y*.3));
+        // Head and shoulders over the sill; or, in a window down to the floor, standing in it.
+        float up=at.y+size.y-(size.y>.8 ? .92 : 0.);
+        float body=min(max(abs(x)-(.215-.155*smoothstep(.27,.45,up)),up-.54),length(vec2(x,(up-.62)*.86))-.112);
         glow*=1.-.93*who*(1.-smoothstep(-px,px,body));
         vec3 c=lamp*glow*(1.-.8*bars)*smoothstep(0.,.25,age)*1.15;
         // The leaves either side of it, lit along their inner edge.

@@ -61,7 +61,9 @@ export function townViewOf(level: BreachLevel, b: BreachState): TownView | undef
 }
 
 /** The light a window throws down before it, and an open door. */
-const THROWN = { window: { power: 2.1, out: 1.5 }, door: { power: 6, out: 1.7 } } as const
+const THROWN = { window: { power: 2.6, out: 1.3 }, door: { power: 6, out: 1.7 } } as const
+/** A battery lamp one of them has set down at their feet, so far along the way and to its right; it burns a moment after the street's has held. */
+const SET_DOWN = { s: 3.4, side: -3.4, after: 1.3, power: 5 } as const
 
 /** What moves or burns there in this frame. */
 export function townFrame(level: BreachLevel, b: BreachState): { readonly entities: EntityView[]; readonly lamps: LampView[] } {
@@ -73,6 +75,11 @@ export function townFrame(level: BreachLevel, b: BreachState): { readonly entiti
     const on = townLampOn(b), { lamp } = town
     entities.push(entity('way:town:first', 'prop.lamp', v3(lamp.x, 0, lamp.z), { clip: on ? 'on' : 'dead', variant: WALK_LAMP.bare }))
     if (on) lamps.push({ key: 'way:town:first', at: v3(lamp.x, assetSpec('prop.lamp').size[1], lamp.z), colour: LAMP_INK, on: true, lightY: groundAt(level, lamp) + LAMP_HIGH })
+    if (b.withYou.length > 0) {
+      const at = pastGate(town.gate, T.lamp.s + SET_DOWN.s, T.lamp.side + SET_DOWN.side), y = groundAt(level, at)
+      entities.push(entity('town:handlamp', 'prop.handlamp', v3(at.x, 0, at.z), { facing: exact.atan2(town.gate.at.x - at.x, town.gate.at.z - at.z) + 2.2 }))
+      if (woke >= T.lampAt + SET_DOWN.after) lamps.push({ key: 'town:handlamp', at: v3(at.x, y, at.z), lightY: y + 0.75, colour: 0xffe2b0, on: true, light: { power: SET_DOWN.power } })
+    }
     // They are there before the lamp is; he sees them by it.
     for (const m of b.withYou) {
       const p = town.stand[m]
@@ -85,7 +92,7 @@ export function townFrame(level: BreachLevel, b: BreachState): { readonly entiti
     const t = woke - at
     if (t < 0) return
     const h = town.houses[house]!, { half, windows } = TOWN_HOUSES[h.make]!, w = windows[window]!, p = onHouse(h, w.x, half.z + THROWN.window.out)
-    lamps.push({ key: `town:pane:${i}`, at: v3(p.x, 0, p.z), lightY: groundAt(level, onHouse(h, 0, 0)) + w.y, colour: 0xffc98a, on: true, light: { power: THROWN.window.power * Math.min(1, t / T.shutter.seconds) * w.w * 1.8, pool: 'hall' } })
+    lamps.push({ key: `town:pane:${i}`, at: v3(p.x, 0, p.z), lightY: groundAt(level, onHouse(h, 0, 0)) + w.y, colour: 0xffc98a, on: true, light: { power: THROWN.window.power * Math.min(1, t / T.shutter.seconds) * w.w * 1.8 } })
   })
   const door = townViewOf(level, b)!.door
   if (door >= 0) {
