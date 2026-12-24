@@ -44,10 +44,22 @@ export const onGround = (level: BreachLevel, p: Vec2): Spot => ({ x: p.x, z: p.z
 
 /** Where he gets to from where he wakes, and from where he gets back there: on his feet alone (`back`), and by the keepers' gates too (`home`). */
 export interface Walks { readonly start: Spot; readonly seen: Uint8Array; readonly back: Uint8Array; readonly home: Uint8Array }
+const walked = new WeakMap<BreachLevel, Walks>()
+/** Each is asked once of a level, and only when it is wanted: they are the dear part of laying a night. */
 export function walksOf(level: BreachLevel): Walks {
+  const known = walked.get(level)
+  if (known !== undefined) return known
   const start = onGround(level, openingPoint(level, { u: 0, v: -4 }))
   const gates = (level.rooms ?? []).flatMap((r) => r.hatches.filter((h) => h.fence === 'whole').map((h) => [onGround(level, h.gate.outside), onGround(level, h.gate.inside)] as const))
-  return { start, seen: reached(level, DROPS, start, gates), back: leadsBack(level, DROPS, [start]), home: leadsBack(level, DROPS, [start], gates) }
+  const asked: { seen?: Uint8Array; back?: Uint8Array; home?: Uint8Array } = {}
+  const walks: Walks = {
+    start,
+    get seen() { return (asked.seen ??= reached(level, DROPS, start, gates)) },
+    get back() { return (asked.back ??= leadsBack(level, DROPS, [start])) },
+    get home() { return (asked.home ??= leadsBack(level, DROPS, [start], gates)) },
+  }
+  walked.set(level, walks)
+  return walks
 }
 
 /** Ground one gets on to and not off, nodes that lie together as one. */
@@ -78,7 +90,8 @@ export function heldIn(level: BreachLevel, net: Net, w: Walks): readonly HeldNod
   const penAt = (n: number): PenId | undefined => { const p = nodeCentre(net, n); return shut.find(({ box: b }) => p.x > b.min.x && p.x < b.max.x && p.z > b.min.z && p.z < b.max.z)?.pen }
   const held = new Map<number, number[]>()
   const all: number[] = []
-  for (let n = 0; n < w.seen.length; n++) if (w.seen[n] === 1 && w.back[n] === 0 && (w.home[n] === 0 || penAt(n) === undefined)) {
+  const { seen, back } = w
+  for (let n = 0; n < seen.length; n++) if (seen[n] === 1 && back[n] === 0 && (penAt(n) === undefined || w.home[n] === 0)) {
     all.push(n)
     const k = net.cell[n]!
     held.set(k, [...(held.get(k) ?? []), n])
