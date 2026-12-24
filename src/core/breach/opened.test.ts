@@ -9,6 +9,7 @@ import { withoutRides } from '../frontback/rides.ts'
 import { playRunning } from '../running/play.ts'
 import { atTheDoor } from '../testing/cut.ts'
 import { furnished } from '../testing/ownZoo.ts'
+import { breachScenery } from '../view/firstPersonView.ts'
 import { startOf } from '../../../tools/play/one-night.ts'
 import { withOneNight } from './oneNight.ts'
 import { shutOff } from './wayThrough.ts'
@@ -25,7 +26,12 @@ const zoo = (who: 'follower' | 'optimiser', seed: number, how: (p: FbPark) => Fb
 }
 
 test('a deck’s bench in the mouth of a drain, and a pile that left a slot by a cut’s wall, are not there', () => {
-  expect(told(startOf('built', 2)!.act.level)).toEqual([])
+  const { level, park, risk } = startOf('built', 2)!.act
+  expect(told(level)).toEqual([])
+  // Nor in the picture.
+  expect(level.land!.gone!.length).toBeGreaterThan(0)
+  const drawn = new Set(breachScenery(level, park, risk).entities.map((e) => e.key))
+  expect(level.land!.gone!.filter((k) => drawn.has(k))).toEqual([])
   expect(told(startOf('sprawling', undefined)!.act.level)).toEqual([])
 }, 120_000)
 

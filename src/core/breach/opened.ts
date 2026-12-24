@@ -148,6 +148,15 @@ export function toOpen(level: BreachLevel, park: ParkState, risk: RiskRecord | u
   }
   const size = (o: Opened): number => o.land.size + o.gone.size + o.solids.size + o.own.size + o.ramps.length + o.rocks.length + o.raised.size
   if (size(more) > size(had)) return more
+  // Nothing helps: the pen it is about comes up out of the ground, and its keepers' gate opens on the level.
+  const sunk = (level.rooms ?? []).flatMap((r) => r.hatches).filter((h) => land?.pits.some((p) => p.pen === h.pen) === true && !had.raised.has(h.pen))
+  for (const q of lost) if (q.pen !== undefined && sunk.some((h) => h.pen === q.pen)) more.raised.add(q.pen)
+  for (const { nodes, pen } of held) {
+    if (nodes.length <= SLOT.nodes) continue
+    const near = sunk.find((h) => h.pen === pen) ?? sunk.find((h) => nodes.some((n) => distance(nodeCentre(net, n), h.gate.outside) < COURT))
+    if (near !== undefined) more.raised.add(near.pen)
+  }
+  if (more.raised.size > had.raised.size) return { ...NOTHING_OPENED, raised: more.raised }
   // A slot no wider than he is, which nothing opens: a boulder lies in it.
   for (const { nodes } of held) {
     if (land === undefined || nodes.length > SLOT.nodes || nodes.some((n) => n >= net.cols * net.rows)) continue
@@ -156,15 +165,7 @@ export function toOpen(level: BreachLevel, park: ParkState, risk: RiskRecord | u
     const rim = Math.max(...[-1.5, 0, 1.5].flatMap((x) => [-1.5, 0, 1.5].map((z) => groundAt(level, { x: mid.x + x, z: mid.z + z }))))
     more.rocks.push({ id: `opened:rock:${more.rocks.length}`, kind: 'rock', at: mid, radius: SLOT.radius + Math.max(...at.map((p) => distance(p, mid))), top: rim - at[0]!.y + SLOT.over, yaw: mid.x + mid.z })
   }
-  if (size(more) > size(had)) return more
-  // Nothing helps: the pen it is about comes up out of the ground, and its keepers' gate opens on the level.
-  const sunk = (level.rooms ?? []).flatMap((r) => r.hatches).filter((h) => land?.pits.some((p) => p.pen === h.pen) === true && !had.raised.has(h.pen))
-  for (const q of lost) if (q.pen !== undefined && sunk.some((h) => h.pen === q.pen)) more.raised.add(q.pen)
-  for (const { nodes, pen } of held) {
-    const near = sunk.find((h) => h.pen === pen) ?? sunk.find((h) => nodes.some((n) => distance(nodeCentre(net, n), h.gate.outside) < COURT))
-    if (near !== undefined) more.raised.add(near.pen)
-  }
-  return size(more) > size(had) ? { ...NOTHING_OPENED, raised: more.raised } : null
+  return size(more) > size(had) ? more : null
 }
 /** Ground this small is a slot; the boulder in one, and how far it comes over the wall. */
 const SLOT = { nodes: 8, radius: 0.5, over: 0.25 } as const
