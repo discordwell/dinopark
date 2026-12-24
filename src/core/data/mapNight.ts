@@ -319,7 +319,7 @@ export const GATE_LEAVE = {
   look: { ahead: 0.45, from: 1.1, to: 1.9, pitch: 0.12, backing: 1.05 },
   after: { big: 30, pack: 20 },
   hit: { at: 2.75, jolt: { big: 0.75, pack: 0.12 }, seconds: 0.55, recoil: 0.45, dark: [[0, 0.12], [0.24, 0.3]] },
-  free: { on: true as boolean, seconds: { struck: 11.5, quiet: 9.5 }, step: 1.3, within: 0.8, /** As far as he may go out there, and to each side, where nothing stands before that. */ road: { out: 58, half: 6 }, leaves: { from: 1.5, to: 3 }, big: 75, hits: [3.7, 5.6], lampsFrom: 7.4, every: 0.5, fade: 1.4 },
+  free: { on: true as boolean, seconds: { struck: 11.5, quiet: 9.5 }, step: 1.3, within: 0.8, /** As far as he may go out there, and to each side, where nothing stands before that. */ road: { out: 58, half: 5.7 }, leaves: { from: 1.5, to: 3 }, big: 75, hits: [3.7, 5.6], lampsFrom: 7.4, every: 0.5, fade: 1.4 },
   lamps: { every: 0.17, along: [[-7, -13], [-7, -21], [-7, -29], [-7, -37], [-7, -50], [-7, -66]] as readonly (readonly [number, number])[] },
 } as const
 

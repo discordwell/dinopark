@@ -12,7 +12,7 @@ import type { LandCrossing, LandLevel, LandRun, LandStand, LandWay } from '../..
 import type { SceneryView } from '../../contract/view.ts'
 import { LAND } from '../../core/data/land.ts'
 import { NIGHT_PRINT } from '../../core/data/look.ts'
-import { alongWay, bollardOn, goesUp, groundOf, intoTheCut, noise, openBrink, pavedAt, railFoot, railsOf, sampleAt, sidesOf, surfaceAt, trestlesOf, upLampOf, type Ground } from '../../core/land/ground.ts'
+import { alongWay, bollardOn, goesUp, groundOf, intoTheCut, noise, openBrink, pavedAt, railsOf, sampleAt, sidesOf, surfaceAt, trestlesOf, upLampOf, type Ground } from '../../core/land/ground.ts'
 import { BALE, bedsOf, coursesOf } from '../../core/land/bodies.ts'
 import { chute, crates, feed, hedge, mark, rubble, slabs, slip } from './landPieces.ts'
 
@@ -704,7 +704,7 @@ function steps(m: Cut, w: LandWay): void {
   }
 }
 
-/** The rails of a way up and its lamp (LAND.up): round its cut on the guests' ground, open at its head; and down its two sides, out to the wall's face at the foot. */
+/** The rails of a way up and its lamp (LAND.up): round its cut on the guests' ground, open at its head; and down its two sides from its foot. */
 function railed(m: Cut, g: Ground, w: LandWay): void {
   const [foot, head] = [w.at[1]!, w.at[2]!]
   const long = Math.hypot(head[0] - foot[0], head[1] - foot[1])
@@ -720,8 +720,7 @@ function railed(m: Cut, g: Ground, w: LandWay): void {
   }
   for (const s of [-1, 1]) {
     const inner = s * (w.half - 0.1)
-    for (const t of [-railFoot(w), long * 0.5]) m.beam(INK.rail, on(t, inner, floor(t)), on(t, inner, floor(t) + high), 0.07)
-    if (railFoot(w) > 0) m.beam(INK.rail, on(-railFoot(w), inner, floor(0) + high), on(0, inner, floor(0) + high), 0.065)
+    for (const t of [0, long * 0.5]) m.beam(INK.rail, on(t, inner, floor(t)), on(t, inner, floor(t) + high), 0.07)
     m.beam(INK.rail, on(0, inner, floor(0) + high), on(long, inner, head[2] + high), 0.065)
   }
   const at = upLampOf(w)

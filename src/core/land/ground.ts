@@ -539,12 +539,6 @@ function underDeck(g: Shape, c: LandCrossing): Collider[] {
   return out
 }
 
-/**
- * How far out from its foot the rails down a way up stand: to the face of the wall it goes up through and no farther, or their end and that wall make a corner that holds who comes along it
- * (new-1, 2026-12-23). Not at a court's own narrow steps, which they would shut.
- */
-export const railFoot = (w: Pick<LandWay, 'half'>): number => (w.half > 0.9 ? 0.2 : 0)
-
 /** A length of rail round a way up, from one post to the next, each with the ground it stands on. */
 export interface RailLength { readonly a: Spot; readonly b: Spot }
 
@@ -573,18 +567,16 @@ export function railsOf(g: Shape, w: Pick<LandWay, 'at' | 'half'>): readonly Rai
   })
 }
 
-/** Those rails, and the foot of the ones down its two sides, as walls. */
+/**
+ * Those rails as walls. The ones down its two sides stand within its own walls and begin with them: out past the wall it goes up through, their ends made corners with it that held who came
+ * along it (new-1, 2026-12-23).
+ */
 function railsUp(g: Shape, w: LandWay): Collider[] {
   const [foot, head] = [w.at[1]!, w.at[2]!]
   const long = sqrt(square(head[0] - foot[0]) + square(head[1] - foot[1]))
   const [ux, uz] = [(head[0] - foot[0]) / long, (head[1] - foot[1]) / long]
   const rail = (id: string, a: Vec2, b: Vec2, low: number, high: number): Collider => ({ id: `rails:${w.id}:${id}`, shape: { kind: 'wall', a, b, thickness: 0.08 }, blocksMove: true, blocksSight: false, lets: 'animal', band: { from: low, to: high + LAND.up.rail } })
-  const out = railFoot(w)
-  const inner = (s: number, t: number): Vec2 => ({ x: foot[0] + ux * t - uz * s * (w.half - 0.1), z: foot[1] + uz * t + ux * s * (w.half - 0.1) })
-  return [
-    ...(out > 0 ? [-1, 1].map((s) => rail(`foot:${s}`, inner(s, -out), inner(s, 0), foot[2] - 0.3, foot[2])) : []),
-    ...railsOf(g, w).map(({ a, b }, i) => rail(String(i), a, b, min(a.y, b.y) + 0.1, max(a.y, b.y))),
-  ]
+  return railsOf(g, w).map(({ a, b }, i) => rail(String(i), a, b, min(a.y, b.y) + 0.1, max(a.y, b.y)))
 }
 
 /** The line where `out` is 0, cell by cell, with the ground's height on each side of it; only where the wall is more than a step. */

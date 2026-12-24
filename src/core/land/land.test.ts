@@ -246,7 +246,7 @@ describe.each(nights)('$name', ({ act: night }) => {
       for (const s of [-1, 1]) {
         const at0 = { x: foot[0] - ux * 0.6 - uz * s * (w.half + 0.5), z: foot[1] - uz * 0.6 + ux * s * (w.half + 0.5) }
         const from = reach.at(at0)
-        if (from === null || distance(from, at0) > 0.5) continue
+        if (from === null || distance(from, at0) > 0.5 || Math.abs(from.y - foot[2]) > 0.5) continue
         // Up the stair's way, and a little toward its middle.
         const to = { x: ux * 0.82 + uz * s * 0.57, z: uz * 0.82 - ux * s * 0.57 }
         let you: PlayerState = { ...night.breach.player, at: at0, feet: from.y, yaw: Math.atan2(-to.x, -to.z), inside: null, underground: null }
