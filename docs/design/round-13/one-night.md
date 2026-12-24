@@ -165,6 +165,11 @@ dropped off a sunk pen's edge at its corner, a scripted player pushed there for 
   prop under a cracked roof, meat on a rail), then the keepers' own (a bicycle, a painted wall, a birthday). One tunnel has amber lamps and the next cold tubes.
 - **A pen has one name**, on its gate, its door below, the board, the signs and the foot of its ladder, as on the map. Its number is gone.
 - **What stands in the pens over you is heard from above**, dull, and not beside you. In step mode it reads `overhead`.
+- **A way up out of a cut is lit where one goes into it** (2026-12-24, after new-2). Its battery lamp hangs on an arm before the mouth and lights the first steps, the wall's break and
+  the floor. It had stood on the ground behind the wall's face and lit only that. Of the yards' floor 81 to 91 % now has a lit part of a way up in the picture within 32 m, before
+  64 to 69 %; of the keepers' roads 77 to 85 %, before 40 to 43 % (three test parks and one built zoo).
+- **A pen's name is on its fence** (2026-12-24, after new-1; `src/core/view/penSigns.ts`): a board each 24 m of a side with its name and its kind, as the map prints them, hung square to
+  the walk, or flat on the fence where a bank comes up to it. The signposts' paint and letters: nothing lights it but what you carry.
 - A post's boards give your own light back and are read from 12 m. The map's ring stays on the paper and has a pointer the way you face.
 
 ## Three scripted players

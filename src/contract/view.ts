@@ -711,6 +711,17 @@ export interface SignpostView {
   readonly boards: readonly { readonly text: string; readonly to: number }[]
 }
 
+/** A board with a pen's name hung out over the walk beside it, or (`flat`) on the fence itself: the foot of what it hangs on, the way out of the pen (as an entity's facing), how far out that reaches, and whether it has a post of its own. `kind`: the small words under the name; null where the name is the kind. */
+export interface PenSignView {
+  readonly at: Vec3
+  readonly out: number
+  readonly from: number
+  readonly post: boolean
+  readonly flat: boolean
+  readonly name: string
+  readonly kind: string | null
+}
+
 export interface SceneryView {
   readonly key: string
   readonly entities: readonly EntityView[]
@@ -752,6 +763,8 @@ export interface SceneryView {
   readonly isle?: IslePaper
   /** The land's signposts with the names of places on their boards, on the one night (src/core/view/signposts.ts); absent: the day's own signs. */
   readonly signposts?: readonly SignpostView[]
+  /** The pens' names along their fences, on the one night (src/core/view/penSigns.ts). */
+  readonly penSigns?: readonly PenSignView[]
   /** R341, on a road of the journey: the smoke over the areas it goes to, on their bearings, by how bad each is. */
   readonly smoke?: readonly { readonly at: Vec3; readonly strength: 1 | 2 | 3 }[]
   /** Where the pens' names hang in the keepers' rooms and tunnels (src/core/view/roomPieces.ts nameSpots); absent: a night without them. */

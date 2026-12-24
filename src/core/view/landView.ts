@@ -17,6 +17,7 @@ import { alongWay, goesUp, groundOf, noise, sampleAt, sideOf, surfaceAt, surface
 import { ownRoofs } from './ownView.ts'
 import { entity, v3 } from './parkPlan.ts'
 import { nameSpots } from './roomPieces.ts'
+import { penSignsOf } from './penSigns.ts'
 import { signpostsOf } from './signposts.ts'
 import { forkSignpost, smokeOver } from './roadView.ts'
 
@@ -80,6 +81,7 @@ export function landScenery(level: BreachLevel, flat: SceneryView): SceneryView 
     entities: gone.size === 0 ? entities : entities.filter((e) => !gone.has(e.key)),
     land,
     ...(signposts === undefined ? {} : { signposts }),
+    ...(level.road !== undefined || level.paper === undefined ? {} : { penSigns: penSignsOf(level, flat.entities) }),
     ...(level.road === undefined ? {} : { smoke: smokeOver(level.road) }),
     ...(level.rooms === undefined || level.paper === undefined ? {} : { namesBelow: nameSpots(level) }),
     railCaps: (flat.railCaps ?? []).flatMap((c) => capsOnLand(land, g, c)),
@@ -200,9 +202,9 @@ export function landFrame(level: BreachLevel, b: BreachState, flat: FirstPersonV
     ...flat.lamps.filter((l) => !WALK_LAMPS.test(l.key)),
     ...land.lamps.map((l, i): LampView => ({ key: `lamp:land:${i}`, at: v3(l.at.x, here(l.at) + assetSpec('prop.lamp').size[1], l.at.z), lightY: here(l.at) + LAND.lamp.head, colour: 0xffd7a0, on: l.on && !gutters(b, i), lead: i })),
     ...land.ways.filter(goesUp).map((w): LampView => {
-      const at = upLampOf(w)
-      const y = here(at) + LAND.up.lamp.high
-      return { key: `lamp:${w.id}`, at: v3(at.x, y, at.z), lightY: y, colour: 0x9fe8b4, on: true, light: { power: LAND.up.lamp.power, pool: 'exit', mark: 'stairs' } }
+      const { post, glass } = upLampOf(w)
+      const y = here(post) + LAND.up.lamp.high
+      return { key: `lamp:${w.id}`, at: v3(glass.x, y, glass.z), lightY: y, colour: 0x9fe8b4, on: true, light: { power: LAND.up.lamp.power, pool: 'exit', mark: 'stairs' } }
     }),
   ]
   // One the player set stands as he drew it (game/scene/ownGarden.ts); its light is a lamp's.
