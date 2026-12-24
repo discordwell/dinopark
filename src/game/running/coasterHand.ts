@@ -15,7 +15,7 @@ import { coasterById, readCoasters, stirs, type CoasterReading } from '../../cor
 import { goalOf, headOf, homeward, wayHome, wholeOf } from '../../core/frontback/coasterWay.ts'
 import { TURNS, penById, sideOf, xOf, yOf, type FbCoaster, type FbPark, type TrackNode } from '../../core/frontback/park.ts'
 import { lineClock } from '../../core/running/clock.ts'
-import { NO_COASTER, aimCoaster, cameraAt, coasterDoes, coasterSays, coasterSentence, groundOf, halfOf, laidPriceM, lifted, litForCoaster, readLaid, rideNotes, type CoasterAim, type CoasterHold, type RideNote } from '../../core/view/coasterView.ts'
+import { NO_COASTER, aimCoaster, cameraAt, coasterDoes, coasterSays, coasterSentence, groundOf, halfOf, laidPriceM, lifted, litForCoaster, readLaid, rideNotes, trackStuck, type CoasterAim, type CoasterHold, type RideNote } from '../../core/view/coasterView.ts'
 import { COASTER_CARD, COASTER_HAND, COASTER_TILES } from '../../core/view/coasterWords.ts'
 import type { HandRow, LineDoes } from '../../core/view/lineView.ts'
 import { NEW } from '../../core/view/gardenWords.ts'
@@ -363,6 +363,13 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
   }
   const crowdOf = (thrill: number): string => (thrill > COASTER_TASTE.few + 0.3 ? COASTER_CARD.few : thrill >= COASTER_CROWDS.bold ? COASTER_CARD.bold : thrill <= COASTER_CROWDS.families ? COASTER_CARD.families
  : COASTER_CARD.between)
+  /** What is wrong with the whole track that is only drawn, asked anew when it or the zoo has changed. */
+  let judged: { readonly park: FbPark; readonly track: readonly TrackNode[]; readonly is: string | null } | null = null
+  const stuck = (track: readonly TrackNode[]): string | null => {
+    const park = host.park()
+    if (judged?.park !== park || judged.track !== track) judged = { park, track, is: hold.station ? trackStuck(park, hold.station, track) : null }
+    return judged.is
+  }
   const cardView = (): CoasterCardView | null => {
     const s = card === null ? null : shape()
     if (!s) return null
@@ -371,7 +378,7 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
     const paper = c && drawingOf(c, 0, 0)
     return {
       id: c ? c.id : 'drawn', name: c ? c.name : null, riding, rode: ((n) => (n ? LINE_CARD.rode(n.yesterday, n.today) : ''))(c?.open !== undefined ? host.rode(c.id) : null), coaster: c, reading: r, notes: notesOf(park, r), per: host.per ?? 1, sentence: coasterSentence(park, r), at: riding ? test!.s : null,
-      before: since(card!, r), told: !riding, crowd: crowdOf(r.thrill), build: !c && whole ? { priceM, paid: priceM <= host.cashM() + 1e-9 } : null,
+      before: since(card!, r), told: !riding, crowd: crowdOf(r.thrill), build: !c && whole ? { priceM, paid: priceM <= host.cashM() + 1e-9, stuck: stuck(whole) } : null,
       backM: c && park.coasterBack?.id === c.id && (c.open === undefined || backUntil > clock) ? park.coasterBack.priceM : null,
       sellM: !c || (c.open === undefined && park.coasterBack?.id === c.id && park.coasterBack.was === null) ? null : coasterSoldM(c),
       trainsMost: trainsMost(run), trainM: COASTER.priceM.train, cashM: host.cashM(), pickedPiece: q ? picked : null,

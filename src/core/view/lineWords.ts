@@ -83,6 +83,12 @@ export const LINE_REFUSED: Readonly<Partial<Record<Refusal['code'], string>>> = 
   glass: 'No glass goes through there.',
 }
 
+/** On the card of a ride that is only drawn, when something has come to stand in its way since: it says which post, what is there and what to do. */
+export const LINE_STUCK = {
+  first: 'Its first station', station: 'Its station', tower: (n: number): string => `Tower ${n}`,
+  says: (who: string, what: string | null, why: string): string => (what ? `${who} is in the way of ${what} now. Drag it aside.` : `${who}: ${why.charAt(0).toLowerCase()}${why.slice(1)}`),
+} as const
+
 export const SIGHT_CALLED: Readonly<Record<Exclude<SightKind, 'animal' | 'statue'>, string>> = { herd: 'the mammoths', water: 'water', woods: 'treetops', rocks: 'rocks', fountain: 'the fountain', arch: 'the arch', topiary: 'the topiary', garden: 'the garden' }
 export const HERD_CALLED = 'the herd'
 export const STATUE_CALLED = (name: string): string => `the statue of ${name}`

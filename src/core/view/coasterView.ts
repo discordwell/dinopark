@@ -17,8 +17,8 @@ import { KIND, buildingById, cellOf, isPath, penById, xOf, yOf, type CoasterStat
 import { postCells } from '../frontback/lineAct.ts'
 import type { Mark } from '../frontback/rideSight.ts'
 import { drawsOf, gateOf, reachShare, stepsTo } from '../running/sights.ts'
-import { COASTER_BLOCKED, COASTER_HAND, COASTER_REFUSED, COASTER_SAYS, DOES_SAY, THRILL_SAYS, WILL_NOT, WILL_SAY } from './coasterWords.ts'
-import { markSays, sightName, type HandRow, type LineDoes } from './lineView.ts'
+import { COASTER_BLOCKED, COASTER_HAND, COASTER_REFUSED, COASTER_SAYS, COASTER_STUCK, DOES_SAY, THRILL_SAYS, WILL_NOT, WILL_SAY } from './coasterWords.ts'
+import { markSays, sightName, thingAt, type HandRow, type LineDoes } from './lineView.ts'
 import { coasterUpkeepM } from '../frontback/rides.ts'
 import { LINE_HAND, WORKS_CALLED } from './lineWords.ts'
 import { LONG_WALK, namesOf } from './runWords.ts'
@@ -388,3 +388,10 @@ export function lifted(park: FbPark, c: FbCoaster, i: number, by: number): { rea
   return fault || !run ? null : { track, priceM: coasterPrice(park, c.station, track, run, c).priceM }
 }
 export { endsOfStation }
+
+/** Why a whole track that is only drawn cannot be built where it lies, or null: something may have been laid there since (as `stuckAt` for a cable). */
+export function trackStuck(park: FbPark, station: CoasterStation, track: readonly TrackNode[]): string | null {
+  const on = stood(park, station), fault = 'code' in on ? on : trackFault(on.park, station, track, on.id).fault
+  if (!fault) return null
+  return COASTER_STUCK('cell' in fault && typeof fault.cell === 'number' && fault.cell >= 0 && fault.code !== 'no-path' ? thingAt(park, fault.cell) : null, COASTER_REFUSED[fault.code] ?? '')
+}
