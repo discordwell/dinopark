@@ -17,7 +17,7 @@ const HALF = 0.5
 /** What of the panes is seen: enough to know that there is something between him and it. */
 const SEEN = 0.13
 
-const spotOf = (g: GlassWay, i: number, o: V): TunnelSpot => { const r = g.ribs[i]!; return { at: [(r.at.x - o[0]) / HALF, (r.y - o[1]) / HALF, (r.at.z - o[2]) / HALF], ahead: [r.ahead.x, 0, r.ahead.z], right: [r.right.x, 0, r.right.z], rise: 0 } }
+const spotOf = (g: GlassWay, i: number, o: V): TunnelSpot => { const r = g.ribs[i]!; return { at: [(r.at.x - o[0]) / HALF, (r.y - o[1]) / HALF, (r.at.z - o[2]) / HALF], ahead: [r.ahead.x, 0, r.ahead.z], right: [r.right.x, 0, r.right.z], rise: r.rise / HALF } }
 const back = (s: TunnelSpot): TunnelSpot => ({ ...s, ahead: s.ahead.map((x) => -x) as V, right: s.right.map((x) => -x) as V })
 
 export interface TunnelsDrawn { readonly pieces: readonly Group[]; /** The glass as it is now: asked every frame, and made again only where a blow changed it. */ show(glass: readonly GlassNight[] | undefined): void; dispose(): void }

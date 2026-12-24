@@ -29,7 +29,7 @@ import { cableHolds, fallen, hornHeard, humsOf, inCabinLight, stepCables, upStep
 import { drowned, inBrakeLight, rumblesOf } from '../breach/train.ts'
 import { trainWakes } from '../breach/animals/alongside.ts'
 import { goesToLook } from '../breach/animals/prowl.ts'
-import { goneOf, stepGlass } from '../breach/tunnels.ts'
+import { goneOf, stepGlass, thisSide } from '../breach/tunnels.ts'
 import { GLASS_NIGHT } from '../data/ownNight.ts'
 import { advanceOpening } from '../breach/opening.ts'
 import { detailAtDoor } from '../breach/party.ts'
@@ -117,7 +117,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   const moved = jeepStep(level, b, input, TICK_SECONDS) ?? upStep(level, b, input, TICK_SECONDS) ?? throughTheGap(level, b, input) ?? movePlayer(level, before, input, TICK_SECONDS, b.rooms?.move !== undefined, goneOf(b.glass))
   // Round eleven (BODY): you stop at a living animal's body.
   const free = moved.player.underground === null && moved.player.up === undefined && moved.player.jeep === undefined
-  const stopped = free ? byJeeps(b, stopAtBodies(level, before.at, moved.player.at, b.actors, level.heights === undefined ? undefined : moved.player.feet)) : moved.player.at
+  const stopped = free ? byJeeps(b, stopAtBodies(level, before.at, moved.player.at, b.glass === undefined ? b.actors : thisSide(b.actors, b.glass), level.heights === undefined ? undefined : moved.player.feet)) : moved.player.at
   let player = stopped === moved.player.at ? moved.player : { ...moved.player, at: stopped, inside: aloft(level, { ...moved.player, at: stopped }) ? null : insideOf(level, stopped) }
   let walkedCells = moved.walkedCells
   const barred = !doorOpen(level, b.relaysOn)

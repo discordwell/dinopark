@@ -6,10 +6,11 @@
  * Laid twice, as the gondolas are (cableways.ts): its footprints before the land, which goes round them, and the whole of it on the land that lies.
  */
 import type { BreachLevel } from '../../contract/level.ts'
-import type { Bent, CoasterStop, CoasterWay, OwnCoaster, OwnFloor, OwnLevel, RailPlace } from '../../contract/ownPark.ts'
+import type { Bent, CoasterStop, CoasterWay, OwnCoaster, OwnFloor, OwnLevel, OwnTunnel, RailPlace } from '../../contract/ownPark.ts'
 import type { ParkState } from '../../contract/park.ts'
 import { COASTER_RUN, feetApart } from '../data/coaster.ts'
-import { COASTER_RUNS, COASTER_STANDS as K } from '../data/ownNight.ts'
+import { COASTER_RUNS, COASTER_STANDS as K, GLASS_STANDS } from '../data/ownNight.ts'
+import { TUNNEL } from '../data/tunnel.ts'
 import { collidersIn } from '../geom/colliders.ts'
 import * as exact from '../geom/exactMath.ts'
 import { signedDistance, type Collider, type Shape } from '../geom/shapes.ts'
@@ -19,7 +20,7 @@ import { cellOfWorld } from '../ids.ts'
 import { STRIP_LAPS } from '../../level/built.ts'
 import { OUT, stairSolids } from './cableways.ts'
 
-type Coasters = Pick<ParkState, 'coasters' | 'terrain'>
+type Coasters = Pick<ParkState, 'coasters' | 'terrain' | 'own'>
 const coastersIn = (level: Pick<BreachLevel, 'own'>, park: Coasters): readonly OwnCoaster[] => (level.own === undefined ? [] : (park.coasters ?? []))
 /** A step to the right of one that goes along `d`. */
 const rightOf = (d: Vec2): Vec2 => ({ x: -d.z, z: d.x })
@@ -27,8 +28,22 @@ const facingOf = (v: Vec2): number => exact.atan2(v.x, v.z)
 
 // ---------------------------------------------------------------- the rails
 
+/** How near a place is to the way of one of his tunnels, or before a gateway of it, metres off that. */
+function offGlass(glass: readonly OwnTunnel[], p: Vec2): number {
+  return Math.min(Infinity, ...glass.map(({ path }) => Math.min(...path.slice(1).map((b, i) => {
+    const a = path[i]!, d = sub(b, a), t = Math.max(0, Math.min(1, dot(sub(p, a), d) / Math.max(1e-9, dot(d, d))))
+    return distance(p, add(a, scale(d, t)))
+  }))))
+}
+/** By each place of the rails how far they are down on the floor of his glass (R351): 1 in it, falling to nothing over `before` metres of rail outside. */
+function down(path: OwnCoaster['path'], long: number, glass: readonly OwnTunnel[]): readonly number[] {
+  if (glass.length === 0) return path.map(() => 0)
+  const inside = path.filter((p) => offGlass(glass, p) < 0.5).map((p) => p.m)
+  return path.map((p) => { const off = Math.min(Infinity, ...inside.map((m) => { const d = Math.abs(m - p.m); return Math.min(d, long - d) })), t = Math.max(0, 1 - off / GLASS_STANDS.rails.before); return t * t * (3 - 2 * t) })
+}
+
 /** The rails as they lie at night, closed: no point twice, their heights and speeds a night's, leaning into their curves as by day (coasterScene.ts spotsOf). */
-function railsOf(of: OwnCoaster): RailPlace[] {
+function railsOf(of: OwnCoaster, glass: readonly OwnTunnel[]): RailPlace[] {
   const path = of.path.filter((p) => p.m < of.long - 1e-3), n = path.length
   const v = path.map((p) => (p.v ?? COASTER_RUN.chain) * COASTER_RUNS.pace)
   const lean = path.map((p, i) => {
@@ -36,10 +51,11 @@ function railsOf(of: OwnCoaster): RailPlace[] {
     const lens = distance(p, a) * distance(b, p) * distance(b, a), bend = lens > 1e-9 ? (2 * (u.x * w.z - u.z * w.x)) / lens : 0
     return l.x === 0 && l.z === 0 ? 0 : Math.max(-0.95, Math.min(0.95, exact.atan2(v[i]! * v[i]! * bend, COASTER_RUN.g) * 0.75))
   })
+  const low = down(path, of.long, glass)
   return path.map((p, i): RailPlace => {
     let sum = 0
     for (let k = -4; k <= 4; k++) sum += lean[(i + k + n) % n]! * (5 - Math.abs(k))
-    return { x: p.x, z: p.z, y: K.high * p.y + K.over, m: p.m, v: v[i]!, lean: sum / 25 }
+    return { x: p.x, z: p.z, y: (K.high * p.y + K.over) * (1 - low[i]!) + (GLASS_STANDS.rails.low + GLASS_STANDS.rails.climbs * Math.max(0, p.y - TUNNEL.floorM)) * low[i]!, m: p.m, v: v[i]!, lean: sum / 25 }
   })
 }
 
@@ -116,7 +132,8 @@ const plans = new WeakMap<OwnCoaster, { readonly grid: BreachLevel['grid']; read
 function planOf(of: OwnCoaster, level: BreachLevel, park: Coasters): Plan {
   const had = plans.get(of)
   if (had?.grid === level.grid) return had.plan
-  const rails: Rails = { path: railsOf(of), long: of.long }, { path } = rails, first = path[0]!
+  const glass = (park.own?.tunnels ?? []).filter((t) => t.ride === of.id), byGlass = (r: Vec2): boolean => offGlass(glass, r) < GLASS_STANDS.rails.near
+  const rails: Rails = { path: railsOf(of, glass), long: of.long }, { path } = rails, first = path[0]!
   const pens = new Set<number>(level.animals.flatMap((a) => a.cells)), free = (p: Vec2): boolean => isFree(level, park, pens, p)
   const out = normalize(sub(path[1]!, first)), front = OUT[of.station.turn], side = dot(front, rightOf(out)) > 0 ? 1 : -1
   const P = K.platform, W = K.walk, deck = first.y + P.overRail
@@ -130,7 +147,9 @@ function planOf(of: OwnCoaster, level: BreachLevel, park: Coasters): Plan {
 
   // ---- what holds it up
   const feetAt = (m: number, stands: (p: Vec2) => boolean): Vec2[] => {
-    const r = onRails(rails, m), by = feetApart(of.look, r.y / K.art) * K.art, across = rightOf(r.way)
+    const r = onRails(rails, m)
+    if (glass.length > 0 && byGlass(r)) return []
+    const by = feetApart(of.look, r.y / K.art) * K.art, across = rightOf(r.way)
     const two = by === 0 ? [] : [add(r, scale(across, by)), add(r, scale(across, -by))]
     return two.length === 2 && two.every(stands) ? two : [{ x: r.x, z: r.z }].filter(stands)
   }

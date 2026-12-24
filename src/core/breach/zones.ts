@@ -26,7 +26,7 @@ import { regionAt } from './bodies.ts'
 import { gateFrame } from './gateWay.ts'
 import { penSquare, ringLength } from './roomPlace.ts'
 import { leverOf, mainGate, yawTo, zoneFences } from './room.ts'
-import { besideGlass } from './tunnels.ts'
+import { besideGlass, ringBeside } from './tunnels.ts'
 import { GLASS_STANDS } from '../data/ownNight.ts'
 
 const middleOf = (b: Bounds): Vec2 => ({ x: (b.min.x + b.max.x) / 2, z: (b.min.z + b.max.z) / 2 })
@@ -325,11 +325,8 @@ function keptIn(sq: Bounds, hatch: Vec2, gate: Vec2, pack: PackId | null, hold: 
   const inner = shrink(sq, Math.min(W.insetMetres, (sq.max.x - sq.min.x) / 2 - 6))
   // R351: with his tunnel through it, on the hatch's side of that.
   const aside = (p: Vec2): Vec2 => (glass === undefined ? p : besideGlass(glass, hatch, p, GLASS_STANDS.off))
-  const ring = [inner.min, { x: inner.max.x, z: inner.min.z }, inner.max, { x: inner.min.x, z: inner.max.z }].map(aside).flatMap((p, i, all) => {
-    // And round a bend of it.
-    const q = all[(i + 1) % all.length]!, bent = glass === undefined ? [] : [0.25, 0.5, 0.75].map((t) => { const m = add(p, scale(sub(q, p), t)), o = aside(m); return { o, by: distance(m, o) } }).filter((x) => x.by > 0.5).sort((a, b) => b.by - a.by).slice(0, 1).map((x) => x.o)
-    return [p, ...bent]
-  })
+  const whole = [inner.min, { x: inner.max.x, z: inner.min.z }, inner.max, { x: inner.min.x, z: inner.max.z }]
+  const ring = glass === undefined ? whole : ringBeside(whole, glass, hatch, shrink(sq, 5))
   // Beside the hatch along the fence, on the pen's middle's side and a little further in: seen from outside, and not in the way in.
   const off = hold === 'feeding' ? PEN_WAYS.feedsMetres : PEN_WAYS.liesMetres
   const inward = scale(sub(hatch, gate), 1 / Math.max(1e-6, distance(hatch, gate)))

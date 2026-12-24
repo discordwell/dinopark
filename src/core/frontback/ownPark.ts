@@ -27,7 +27,7 @@ export function ownParkOf(park: FbPark): OwnPark | undefined {
   })
   const lines = (park.lines ?? []).map((l): OwnLine => ({
     id: l.id, name: l.name, ring: l.ring, cabin: l.cabin, cabins: l.cabins, ink: l.ink,
-    posts: l.posts.map((p) => { const at = postAt(p), here = { x: at.x * M, z: at.y * M }; return p.what === 'station' ? { what: 'station', ...here, turn: p.turn } : { what: p.what === 'mouth' ? 'mouth' : p.high ? 'high' : 'low', ...here } }),
+    posts: l.posts.filter((p) => p.what !== 'mouth').map((p) => { const at = postAt(p), here = { x: at.x * M, z: at.y * M }; return p.what === 'station' ? { what: 'station', ...here, turn: p.turn } : { what: p.what === 'mast' && p.high ? 'high' : 'low', ...here } }),
   }))
   const tunnels = ownTunnelsOf(park)
   return pieces.length === 0 && lines.length === 0 && !park.coasters?.length ? undefined : { pieces, ...(lines.length === 0 ? {} : { lines }), ...(tunnels.length === 0 ? {} : { tunnels }), cells: [...ownCells(park)].sort((a, b) => a - b) as SiteCell[] }

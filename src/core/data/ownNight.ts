@@ -76,7 +76,7 @@ export const ALOFT = { metres: 3.2, jaws: 0.86 } as const
  */
 export const CABLE = {
   /** A cabin's floor at a station (its deck), at a low tower and at a high one; and how far a tower is raised at most to clear what he put under it. */
-  floorM: { station: 5.2, low: 8, high: 13, mouth: 8 },
+  floorM: { station: 5.2, low: 8, high: 13 },
   raiseM: 6,
   /** A cabin's floor under its cable; the two cables' distance from the line's middle; how far the longest span hangs, by the square of its length in squares over LINE.reach. */
   hangM: 3.1,
@@ -219,7 +219,10 @@ export const ON_HIGH = { from: 6, to: 20, share: 1.4, most: 3, crouched: 0.62, h
  * R351, his glass tunnel at night (src/core/breach/tunnels.ts), metres: half its breadth, from one rib to the next, how high it is, and what a gateway leaves over a head, which is too
  * low for a large one. `level`: ground kept level about its middle line and so far `before` its gateways. `gate`: half of what a gateway takes of the fence. `door`: what lives there keeps so far off its middle.
  */
-export const GLASS_STANDS = { half: 3, rib: 3, high: 4.75, lintel: 2.75, level: 6.5, before: 5, gate: 3.3, pier: { off: 3.2, radius: 0.34 }, off: 5.5 } as const
+export const GLASS_STANDS = { half: 3, rib: 3, high: 4.75, lintel: 2.75, level: 6.5, before: 5, gate: 3.3, pier: { off: 3.2, radius: 0.34 }, off: 5.5,
+  /** The rails in one lie `low` on its floor and climb so much of what they do by day, and from `over` it on its vault goes up with them; down from where they run outside over so many metres `before` it, and nothing that holds them up stands so `near` its gateways; where they come in over that
+   *  they stop a body from `under` them, `wide` across. */
+  rails: { low: 0.25, climbs: 0.35, over: 2.4, before: 12, near: 4, under: 0.4, wide: 1.7 } } as const
 
 /**
  * R351: what the glass takes. A pane `holds` so many points; from `stars` on it is starred, from `webs` on all of it is cracks, and from `gives` on it goes on breaking by itself, a point every

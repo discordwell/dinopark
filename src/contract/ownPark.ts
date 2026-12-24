@@ -35,7 +35,7 @@ export interface OwnPiece {
 
 /** What holds one of his cables up: a station on its two squares by two, its stairs on the side it faces; a tower, low or high; or a mouth of a glass tunnel (R351), two of them one after the other with the glass between. `x`, `z`: the middle of its ground. */
 export interface OwnPost {
-  readonly what: 'station' | 'low' | 'high' | 'mouth'
+  readonly what: 'station' | 'low' | 'high'
   readonly x: number
   readonly z: number
   readonly turn?: OwnTurn
@@ -45,7 +45,7 @@ export interface OwnPost {
 export interface OwnLine {
   readonly id: number
   readonly name: string
-  /** In the order the cable runs; a ring goes on from the last to the first. */
+  /** In the order the cable runs; a ring goes on from the last to the first. Its gateways into a pen are none of them (R351): at night the cable goes over the glass. */
   readonly posts: readonly OwnPost[]
   readonly ring: boolean
   readonly cabin: CabinKind
@@ -135,7 +135,7 @@ export interface OwnLevel {
 export interface GlassWay {
   readonly of: OwnTunnel
   /** Its ribs: the middle of the floor there and how high the ground lies under it, the way on and to the right of it (unit steps), and the metres along. */
-  readonly ribs: readonly { readonly at: Vec2; readonly y: number; readonly ahead: Vec2; readonly right: Vec2; readonly m: number }[]
+  readonly ribs: readonly { readonly at: Vec2; readonly y: number; /** How much higher its vault is here, for rails that come in over the way. */ readonly rise: number; readonly ahead: Vec2; readonly right: Vec2; readonly m: number }[]
   readonly long: number
 }
 /** One of them as it is tonight, by its place in `OwnLevel.glass`. */

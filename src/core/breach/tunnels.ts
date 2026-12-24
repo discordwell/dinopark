@@ -8,12 +8,13 @@
  * that goes. He goes by one that is gone (`letsBy`, player.ts), and an animal by a step of its own (animals/atPanes.ts).
  */
 import type { BreachLevel } from '../../contract/level.ts'
-import type { BreachState } from '../../contract/breach.ts'
+import type { Actor, BreachState } from '../../contract/breach.ts'
 import type { GameEvent } from '../../contract/game.ts'
 import type { GlassBlow, GlassNight, GlassWay, OwnLevel, OwnTunnel } from '../../contract/ownPark.ts'
 import type { ActorId, PenId } from '../../contract/ids.ts'
 import type { ParkState } from '../../contract/park.ts'
 import { GLASS_NIGHT as G, GLASS_STANDS as S } from '../data/ownNight.ts'
+import { HEIGHTS } from '../data/ground.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import * as exact from '../geom/exactMath.ts'
 import type { Collider } from '../geom/shapes.ts'
@@ -39,7 +40,7 @@ function ribsOf(path: readonly Vec2[], y: (p: Vec2) => number = () => 0): Pick<G
     long,
     ribs: Array.from({ length: n + 1 }, (_, k) => {
       const x = (long * k) / n, ahead = normalize(sub(at(Math.min(long, x + 0.6)), at(Math.max(0, x - 0.6))))
-      return { at: at(x), y: y(at(x)), ahead, right: { x: -ahead.z, z: ahead.x }, m: x }
+      return { at: at(x), y: y(at(x)), rise: 0, ahead, right: { x: -ahead.z, z: ahead.x }, m: x }
     }),
   }
 }
@@ -71,6 +72,10 @@ export const tunnelSpots = (level: Pick<BreachLevel, 'own'>, park: ParkState): {
   return [...ribs.map((r) => ({ at: r.at, radius: S.level, keep: S.half + 1 })), ...[[first, -1], [last, 1]].map(([r, k]) => { const q = r as (typeof ribs)[number]; return { at: add(q.at, scale(q.ahead, (k as number) * S.before)), radius: S.level, keep: S.half } })]
 })
 
+/** And level it is laid (the land's pads), all the way through and out of its gateways: the rails lie on its floor. */
+export const tunnelPads = (level: Pick<BreachLevel, 'own'>, park: ParkState): { readonly box: { readonly min: Vec2; readonly max: Vec2 }; readonly round: number }[] =>
+  tunnelSpots(level, park).map(({ at }) => ({ round: 2, box: { min: { x: at.x - S.half, z: at.z - S.half }, max: { x: at.x + S.half, z: at.z + S.half } } }))
+
 // ---------------------------------------------------------------- on the land
 
 /** Whether a place on the ground lies where one of them goes, or before a gateway of it. */
@@ -93,19 +98,38 @@ function cutWall(c: Collider, ways: readonly GlassWay[]): Collider[] {
   return left.filter(([p, q]) => ((q - p) * long) / n > 0.3).map(([p, q], i) => ({ ...c, id: `${c.id}:glass${i}`, shape: { ...shape, a: at(p), b: at(q) } }))
 }
 
+/** One with its vault as high as its coaster's rails need it. */
+function raised(level: BreachLevel, g: GlassWay): GlassWay {
+  const path = level.own?.coasters?.find((c) => c.of.id === g.of.ride)?.path
+  if (path === undefined) return g
+  return { ...g, ribs: g.ribs.map((r) => { const p = path.reduce((a, b) => (distance(b, r.at) < distance(a, r.at) ? b : a)); return { ...r, rise: distance(p, r.at) > 4 ? 0 : Math.max(0, p.y - r.y - S.rails.over) } }) }
+}
+/** Where a coaster's rails come down through it at the height of a body, or of its legs: he goes by them, along the glass. */
+function railsAt(level: BreachLevel, g: GlassWay, k: number): Collider[] {
+  const R = S.rails, c = level.own?.coasters?.find((x) => x.of.id === g.of.ride)
+  return c === undefined ? [] : c.path.flatMap((p, i): Collider[] => {
+    const q = c.path[(i + 1) % c.path.length]!, { m, off } = alongGlass(g, p)
+    if (Math.abs(off) > 1 || (m <= 0 && dot(sub(p, g.ribs[0]!.at), g.ribs[0]!.ahead) < -4) || (m >= g.long && dot(sub(p, g.ribs.at(-1)!.at), g.ribs.at(-1)!.ahead) > 4)) return []
+    const ground = groundAt(level, p), [from, to] = [Math.min(p.y, q.y) - R.under, Math.max(p.y, q.y) + 0.1]
+    return to - ground < HEIGHTS.step || from - ground > HEIGHTS.you.stand + 0.1 ? [] : [{ id: `glass:${k}:rails:${i}`, shape: { kind: 'wall', a: { x: p.x, z: p.z }, b: { x: q.x, z: q.z }, thickness: R.wide }, blocksMove: true, blocksSight: false, band: { from, to } }]
+  })
+}
+/** How high it comes, over its box: what a cabin has to clear. */
+export const tunnelTops = (level: BreachLevel, park: ParkState): { readonly box: { readonly min: Vec2; readonly max: Vec2 }; readonly top: number }[] => tunnelsIn(level, park).flatMap((t) => t.path.filter((_, i) => i % 3 === 0).map((p) => ({ box: { min: { x: p.x - S.half, z: p.z - S.half }, max: { x: p.x + S.half, z: p.z + S.half } }, top: groundAt(level, p) + S.high })))
+
 /** The level with his rides' glass standing on its ground, in place of its footprint, and its gateways cut in the fences. */
 export function withTunnels(level: BreachLevel, park: ParkState): BreachLevel {
   const own = tunnelsIn(level, park)
   if (own.length === 0) return level
-  const glass = own.map((of): GlassWay => ({ of, ...ribsOf(of.path, (p) => groundAt(level, p)) })), pens = new Set<number>(own.map((t) => t.pen))
+  const glass = own.map((of): GlassWay => raised(level, { of, ...ribsOf(of.path, (p) => groundAt(level, p)) })), pens = new Set<number>(own.map((t) => t.pen))
   const kept = level.geometry.colliders.filter((c) => !isGlass(c)).flatMap((c) => { const pen = /^fence:(\d+):/.exec(c.id)?.[1]; return pen !== undefined && pens.has(Number(pen)) ? cutWall(c, glass.filter((g) => (g.of.pen as number) === Number(pen))) : [c] })
   const stands = glass.flatMap((g, k): Collider[] => {
-    const band = (i: number, j: number, over = -0.6): { readonly from: number; readonly to: number } => { const ys = [g.ribs[i]!.y, g.ribs[j]!.y]; return { from: Math.min(...ys) + over, to: Math.max(...ys) + S.high } }
+    const band = (i: number, j: number, over = -0.6): { readonly from: number; readonly to: number } => { const ys = [g.ribs[i]!.y, g.ribs[j]!.y]; return { from: Math.min(...ys) + over, to: Math.max(...ys) + S.high + Math.max(g.ribs[i]!.rise, g.ribs[j]!.rise) } }
     const panes = Array.from({ length: panesOf(g) }, (_, p): Collider => { const [a, b] = footOf(g, p); return { id: paneId(k, p), shape: { kind: 'wall', a, b, thickness: 0.14 }, blocksMove: true, blocksSight: false, band: band(p >> 1, (p >> 1) + 1) } })
     const piers = [g.ribs[0]!, g.ribs.at(-1)!].flatMap((r, e) => [1, -1].map((s): Collider => ({ id: `glass:${k}:pier:${e}${s > 0 ? 'a' : 'b'}`, shape: { kind: 'circle', center: add(r.at, scale(r.right, s * S.pier.off)), radius: S.pier.radius }, blocksMove: true, blocksSight: true, band: band(e * (g.ribs.length - 1), e * (g.ribs.length - 1)) })))
     // Over a gateway hangs what no large one gets under.
     const over = [g.ribs[0]!, g.ribs.at(-1)!].map((r, e): Collider => ({ id: `glass:${k}:lintel:${e}`, shape: { kind: 'wall', a: add(r.at, scale(r.right, -S.pier.off)), b: add(r.at, scale(r.right, S.pier.off)), thickness: 0.3 }, blocksMove: true, blocksSight: false, band: band(e * (g.ribs.length - 1), e * (g.ribs.length - 1), S.lintel) }))
-    return [...panes, ...piers, ...over]
+    return [...panes, ...piers, ...over, ...railsAt(level, g, k)]
   })
   const on: OwnLevel = { ...level.own!, glass }
   return { ...level, own: on, geometry: { ...level.geometry, colliders: [...kept, ...stands] } }
@@ -133,6 +157,8 @@ export function goneOf(glass: readonly GlassNight[] | undefined): ReadonlySet<st
   return out
 }
 const NONE: ReadonlySet<string> = new Set()
+/** The animals whose bodies he can walk into: not one that stands with its nose at a pane that is whole. */
+export const thisSide = (actors: readonly Actor[], glass: readonly GlassNight[]): readonly Actor[] => actors.filter((a) => a.atPane === undefined || (glass[a.atPane.glass]?.hurt[a.atPane.pane] ?? G.holds) >= G.holds)
 
 /** Where a place on the ground is by one of them: metres along it, and off its middle, to the right more than nothing. */
 export function alongGlass(g: GlassWay, p: Vec2): { readonly m: number; readonly off: number } {
@@ -197,6 +223,24 @@ export function besideGlass(path: readonly Vec2[], by: Vec2, p: Vec2, clear: num
   const i = Math.max(1, path.findIndex((q, n) => n > 0 && distance(q, at) + distance(path[n - 1]!, at) < distance(q, path[n - 1]!) + 1e-3)), d = sub(path[i]!, path[i - 1]!), l = Math.max(1e-9, exact.hypot2(d.x, d.z))
   const o = scale({ x: -d.z / l, z: d.x / l }, k * clear)
   return { x: at.x + o.x, z: at.z + o.z }
+}
+
+/** A closed round kept to `by`'s side of the glass, within `box`: along it where it went over, with as few corners as leave every straight between them clear of it. */
+export function ringBeside(ring: readonly Vec2[], path: readonly Vec2[], by: Vec2, box: { readonly min: Vec2; readonly max: Vec2 }): readonly Vec2[] {
+  const inBox = (p: Vec2): Vec2 => ({ x: Math.min(box.max.x, Math.max(box.min.x, p.x)), z: Math.min(box.max.z, Math.max(box.min.z, p.z)) }), clear = (p: Vec2): boolean => distance(besideGlass(path, by, p, S.off - 1), p) < 1e-6
+  const dense = ring.flatMap((p, i) => { const q = ring[(i + 1) % ring.length]!, n = Math.max(1, Math.round(distance(p, q) / 3)); return Array.from({ length: n }, (_, k) => add(p, scale(sub(q, p), k / n))) })
+  const kept = dense.map((p) => inBox(besideGlass(path, by, p, S.off))).filter(clear), n = kept.length
+  if (n < 3) return ring
+  const straight = (i: number, j: number): boolean => {
+    const a = kept[i]!, b = kept[j % n]!, d = sub(b, a), l = Math.max(1e-9, distance(a, b))
+    for (let t = 0; t <= l; t += 1.5) if (!clear(add(a, scale(d, t / l)))) return false
+    for (let k = i + 1; k < j; k++) if (Math.abs((kept[k]!.x - a.x) * d.z - (kept[k]!.z - a.z) * d.x) / l > 1.5) return false
+    return true
+  }
+  const out: Vec2[] = []
+  for (let i = 0; i < n;) { out.push(kept[i]!); let j = i + 1; while (j < n && straight(i, j + 1)) j++; i = j }
+  const apart = out.filter((p, i) => i === 0 || distance(p, out[i - 1]!) > 3)
+  return apart.length < 3 ? [kept[0]!, kept[Math.floor(n / 3)]!, kept[Math.floor((n * 2) / 3)]!] : apart
 }
 
 /** A place in a pen brought to that side of the glass through it where its animals live: its hatch's. Any other pen's stays. */
