@@ -1,4 +1,5 @@
-// Pictures of a ride that goes through a pen in glass (R351), of each kind of animal at it: node tools/areas/tunnel-shots.ts OUT species,species [seed=5] [ride=coaster|line] [half=58] [frames=6] [area=landing]
+// Pictures of a ride that goes through a pen in glass (R351), of each kind of animal at it: node tools/areas/tunnel-shots.ts OUT species,species [seed=5] [ride=coaster|line] [half=58] [frames=6] [area=landing] [worn]
+// `worn`: it has had enough of the ride by then.
 // The area is a scripted island's first day, given money; each animal gets a pen there, and a scripted builder (core/running/tunnelBuilders.ts)
 // lays the ride through it. On a machine with a build.
 import { spawn } from 'node:child_process'
@@ -21,7 +22,7 @@ import { keepPointerInPage } from '../proof/pagePointer.ts'
 
 type Hooks = import('../../src/game/areas/areasGame.ts').AreasHooks
 type Win = { __areas: Hooks }
-const [out = 'shots', kinds = 'velociraptor', seed = '5', ride = 'coaster', half = '58', frames = '6', area = 'landing'] = process.argv.slice(2)
+const [out = 'shots', kinds = 'velociraptor', seed = '5', ride = 'coaster', half = '58', frames = '6', area = 'landing', as = ''] = process.argv.slice(2)
 mkdirSync(out, { recursive: true })
 const s = areaSpec(area as HeartId), port = 5200 + Math.floor(process.pid % 700)
 const server = spawn('pnpm', ['exec', 'vite', 'preview', '--host', '127.0.0.1', '--port', String(port), '--strictPort', '--bypass-lock'], { stdio: 'ignore' })
@@ -55,6 +56,11 @@ try {
     if (!lay || !(await doIt(lay))) { console.log(kind, 'no ride goes through its pen'); await doIt({ type: 'sell', id: pen.id }); continue }
     const now = lent(await areaNow()), c = now.coasters?.at(-1), l = now.lines?.at(-1), id = (ride === 'line' ? l : c)!.id, t = tunnelsBy(now, id)[0]!, mid = t.points[t.points.length >> 1]!
     console.log(`${kind} ${pen.name}: glass ${t.long.toFixed(1)} squares, from ${t.from.toFixed(1)} to ${t.to.toFixed(1)}`)
+    if (as === 'worn') await page.evaluate(({ id, area, key }) => {
+      const run = (window as unknown as Win).__areas.run() as unknown as { isle: { areas: { id: string; site?: unknown }[] } }
+      const worn = (x: unknown): unknown => Array.isArray(x) ? x.map(worn) : x && typeof x === 'object' && Object.getPrototypeOf(x) === Object.prototype ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, (k === 'coasters' || k === 'lines') && Array.isArray(v) ? v.map((r: { id: number }) => (r.id === id ? { ...r, glass: { day: 0, worn: [{ at: key, by: 0.9 }] } } : r)) : k === 'areas' || k === 'site' || k === 'park' ? worn(v) : v])) : x
+      run.isle = { ...run.isle, areas: run.isle.areas.map((a) => (a.id === area ? (worn(a) as typeof a) : a)) }
+    }, { id, area, key: t.place.key })
     /** Something of it is on its way in at a tick of the clock. */
     const near = (tick: number): boolean => ride === 'line'
       ? Array.from({ length: l!.cabins }, (_, k) => cabinAt(roundFor(now, l!), l!, k, lineClock(tick))).some((q) => q.stand === null && q.way > 0 && q.s > t.from - 2.2 && q.s < t.from - 1.6)
