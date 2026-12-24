@@ -361,7 +361,8 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
     host.play('ui.place')
     last = { ids: p.action.put.map((_, i) => from + i) }
     // What is laid in rows stays in hand; of the rest one is put down and the hand is free (a fresh player laid a second tree by clicking an animal).
-    if (moving || EVERY[p.kind] === undefined) { moving = null; held = null }
+    // The mason's stay too, while there is money for another: his second click had opened a card instead (day-2, 2026-12-24).
+    if (moving || (EVERY[p.kind] === undefined && (p.kind !== 'statue' || SCENERY.statue.priceM > host.park().cashM))) { moving = null; held = null }
   }
 
   // ---------------------------------------------------------------- the piece looked at

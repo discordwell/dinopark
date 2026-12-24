@@ -1,5 +1,5 @@
 // The test park 'compact' at the cut: parkAtTheCut(4, 'optimiser'), saved by `node tools/reference-parks-save.ts`
-// at 7c7a9aee (07's build order, step 9). Do not edit by hand: referenceParks.test.ts checks it against the park built today.
+// at fe852b140 (07's build order, step 9). Do not edit by hand: referenceParks.test.ts checks it against the park built today.
 import type { FbPark } from '../../frontback/park.ts'
 
 export const COMPACT_AT_THE_CUT: FbPark = {
@@ -910,5 +910,8 @@ export const COMPACT_AT_THE_CUT: FbPark = {
   "ending": null
  },
  "broken": [],
- "fallen": []
+ "fallen": [],
+ "landOn": [
+  2
+ ]
 }

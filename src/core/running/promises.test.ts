@@ -21,7 +21,7 @@ import { createRng } from '../rng.ts'
 import { LINE_BUILDER } from './lineBuilders.ts'
 import { heldBy, throwsOf } from './escapes.ts'
 import { HURRIED, PERSON, playRunning } from './play.ts'
-import { askOf, settled } from './rounds.ts'
+import { askOf, setPark, settled } from './rounds.ts'
 import { enter, runs, startRun, tickRun } from './step.ts'
 import { cashOf, type Run } from './state.ts'
 
@@ -107,7 +107,9 @@ it('lets no money go between two clicks that did not stand on the screen before 
       }
       const had = cashOf(run)
       enter(run, e)
-      if (e.kind === 'open') expect(cashOf(run)).toBeCloseTo(had, 6)
+      // What land cost comes back with the last letter, and is told.
+      const back = run.events.reduce((n, x) => n + (x.kind === 'landBack' && x.tick === run.tick ? x.m : 0), 0)
+      if (e.kind === 'open') expect(cashOf(run)).toBeCloseTo(had + back, 6)
     }
   }
   expect(fell).toBeGreaterThan(10)
@@ -136,6 +138,22 @@ it('counts nobody twice on a path, on the way there and on the way back', () => 
   while (ofDay(run.tick) < tickAt(19)) tickRun(run)
   expect(run.today.guests).toBeGreaterThan(100)
   expect(Math.max(...run.passed)).toBeLessThanOrEqual(run.today.guests)
+}, 60_000)
+
+// day-2: $14M of land bought, and the Ministry's letter the day after.
+it('gives back what land cost that was bought in the last days before the zoo is closed', () => {
+  let had = NaN, told = 0
+  const { run } = playRunning(2, 'optimiser', { post: 'waits', onTick(r) {
+    if (r.sealed && r.sealed.round >= 3 && r.park.bought < 2 && !(had >= 0)) {
+      setPark(r, settled(r, { cashM: 60 }))
+      while (r.park.bought < 2) expect(enter(r, { tick: r.tick, kind: 'act', action: { type: 'land' } })).toBe(true)
+      had = cashOf(r)
+    }
+    for (const e of r.events) if (e.kind === 'landBack' && e.tick === r.tick) told = e.m
+  } })
+  expect(run.stage).toBe('closing')
+  expect(had).toBeLessThan(60)
+  expect(told).toBeCloseTo(60 - had, 6)
 }, 60_000)
 
 // play-run-2: "That cost $0.1M" after a card that said $150K.
@@ -178,16 +196,16 @@ describe('the small escapes', () => {
   it('are of the animal THREAT named the tick before', () => {
     let looked = 0
     for (const seed of [1, 2, 3]) {
-      let named: number | null = null, met = 0
+      let named: number | null = null, met = 0, of: Run['park'] | null = null
       playRunning(seed, 'optimiser', {
         leaves: true, pace: HURRIED,
         onTick(run) {
           if (run.met.length > met) {
             met = run.met.length
-            looked++
-            expect(run.escape!.case.pens[0]).toBe(named)
+            // Something he builds in the very tick changes who is likeliest, and THREAT with it.
+            if (run.park === of) { looked++; expect(run.escape!.case.pens[0]).toBe(named) }
           }
-          if (!run.escape) named = threatView(run, RUN_ESCAPE.restSeconds)?.pen ?? null
+          if (!run.escape) { named = threatView(run, RUN_ESCAPE.restSeconds)?.pen ?? null; of = run.park }
         },
       })
     }

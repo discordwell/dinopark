@@ -110,6 +110,8 @@ function aimOver(park: FbPark, hold: Hold, at: { readonly x: number; readonly y:
     if (!s) return { add: [], closes: null, fault: { code: 'occupied', cell: under }, station: true, ...tower }
     if (!last || s.fault) return { add: [s.post], closes: null, fault: s.fault, station: true, ...tower }
     const way = towersToward(park, last, s.post, next === 'high', own, posts)
+    // Said here and not first on its card, where the button to build it was shut (looked at, 2026-12-24).
+    if (way && ropeOf(park, { posts: [...hold.posts, ...way, s.post], ring: false }).long < LINE.least) return { add: [s.post], closes: null, fault: { code: 'half-line' }, station: false }
     return { add: [...(way ?? []), s.post], closes: 'station', fault: way ? null : { code: 'span', cell: under }, station: true }
   }
   const high = next === 'high'
@@ -244,7 +246,8 @@ export function lineSays(park: FbPark, hold: Hold, aim: Aim, reading: LineReadin
   if (aim.closes === 'ring') out.push(row(null, LINE_HAND.ring))
   if (aim.closes && reading) out.push(row('money', priceM <= cashM + 1e-9 ? LINE_HAND.inAll(priceM, does.guests) : LINE_HAND.short(priceM, cashM), false))
   else out.push(row('money', LINE_HAND.soFar(priceM)))
-  if (aim.closes && reading) out.push(row(null, `${LINE_CARD.thrill} ${reading.thrill.toFixed(1)}. ${crowdOf(reading.thrill)}`), row(null, hold.of ? LINE_HAND.builds : LINE_HAND.whole))
+  // First what the click does: a player who meant a tower had set the last station by a walk, and thought his drawing lost (day-2, 2026-12-24).
+  if (aim.closes && reading) out.push(row(null, hold.of ? LINE_HAND.builds : LINE_HAND.whole), row(null, `${LINE_CARD.thrill} ${reading.thrill.toFixed(1)}. ${crowdOf(reading.thrill)}`))
   if (aim.closes && reading && !hold.of) out.push(row(null, LINE_HAND.runs(lineUpkeepM(cabinsFirst(reading.long)))))
   if (does.loses.length) out.push(row('eye', LINE_HAND.loses(namesOf(does.loses)), true))
   if (does.cuts) out.push(row('flower', does.cuts, true))

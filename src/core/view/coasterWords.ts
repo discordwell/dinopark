@@ -51,7 +51,7 @@ export const COASTER_HAND = {
   home: 'Home again.',
   joins: 'Back on the track.',
   /** Where the click that closes it lies under the pointer; asked for by *Bring it home* a button says it. */
-  click: 'Click, and it is built.',
+  click: 'Click, and it is whole, still only drawn. You build it on its card.',
   /** The buttons under *Bring it home*: yes with its price, or drawn until there is enough; and no. */
   build: (m: number): string => `Build it, ${sum(m)}`,
   mend: (m: number): string => (m > 0.005 ? `Do it, ${sum(m)}` : 'Do it'),

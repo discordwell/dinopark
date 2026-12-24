@@ -14,11 +14,11 @@ import type { PackSpecies, ParkStand, ParkState, ParkStray, SpeciesId } from '..
 import { penId } from '../ids.ts'
 import { startBreach } from '../breach/start.ts'
 import { HEART, NURSERY, type HeartId } from '../data/areas.ts'
-import { ROUNDS } from '../data/frontBack.ts'
+import { BUILDING_SIDE, ROUNDS } from '../data/frontBack.ts'
 import { PACKS } from '../data/species.ts'
 import { act, type PlaceableBuilding } from '../frontback/actions.ts'
 import { parkStateOf } from '../frontback/night.ts'
-import { H, KIND, TURNS, W, buildingsOf, cellOf, cheb, doorOf, squareCells, type FbGround, type FbPark, type FbPen } from '../frontback/park.ts'
+import { H, KIND, TURNS, W, buildingsOf, cellOf, cheb, doorOf, squareCells, xOf, yOf, type FbGround, type FbPark, type FbPen } from '../frontback/park.ts'
 import { uncoveredPath } from '../frontback/rules.ts'
 import { newRisk } from '../park/newPark.ts'
 import { cutAt, type Cut } from '../testing/cut.ts'
@@ -73,9 +73,9 @@ export function fieldOf(area: Area): FbPark {
 }
 const fields = new WeakMap<Area, FbPark>()
 
-/** Stands a building the night needs on the free ground nearest `near`; the park as it was where none fits. */
-function stand(park: FbPark, kind: PlaceableBuilding, near: number, far = 0): FbPark {
-  const corners = Array.from({ length: W * H }, (_, c) => c).filter((c) => park.kind[c] === KIND.free && cheb(c, near) >= far).sort((a, b) => cheb(a, near) - cheb(b, near) || a - b)
+/** Stands a building the night needs on the free ground nearest `near`, by how far `off` it first; the park as it was where none fits. */
+function stand(park: FbPark, kind: PlaceableBuilding, near: number, far = 0, off: (corner: number) => number = () => 0): FbPark {
+  const corners = Array.from({ length: W * H }, (_, c) => c).filter((c) => park.kind[c] === KIND.free && cheb(c, near) >= far).sort((a, b) => off(a) - off(b) || cheb(a, near) - cheb(b, near) || a - b)
   for (const corner of corners) for (const turn of TURNS) {
     const out = act(park, { type: 'building', kind, corner, turn })
     if (out.ok) return out.park
@@ -117,7 +117,9 @@ export function nightPark(area: Area, empty: readonly FbPen[] = []): FbPark {
   if (!buildingsOf(park, 'control').length) park = stand(park, 'control', door, 4)
   // The way off by air: beside the area's own strip where it has one (R280), else in the far corner.
   const strip = HEART[area.id].pieces.find((p) => p.what === 'strip')
-  if (!buildingsOf(park, 'shelter').length) park = stand(park, 'shelter', strip === undefined ? cellOf(W - 4, H - 4) : cellOf(strip.x + strip.w, strip.y + Math.floor(strip.d / 2)))
+  // Nearest to any of the strip, its two ends too: asked of its middle alone, one whose player had filled the ground there had its helicopters 230 metres off.
+  const beside = strip && ((c: number): number => Math.max(strip.x - xOf(c) - BUILDING_SIDE, xOf(c) - strip.x - strip.w, strip.y - yOf(c) - BUILDING_SIDE, yOf(c) - strip.y - strip.d, 0))
+  if (!buildingsOf(park, 'shelter').length) park = strip === undefined ? stand(park, 'shelter', cellOf(W - 4, H - 4)) : stand(park, 'shelter', cellOf(strip.x + strip.w, strip.y + Math.floor(strip.d / 2)), 0, beside)
   for (let i = 0; i < 6; i++) {
     const bare = uncoveredPath(park)[0]
     if (bare === undefined) break
