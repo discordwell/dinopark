@@ -104,6 +104,8 @@ export interface PlayerState {
   readonly feet?: number
   /** Off an edge: the metres you have fallen so far. Absent: you stand on something. */
   readonly fell?: number
+  /** The seconds you have pushed on at the lip of a drop that holds your foot (HEIGHTS.lip). Absent: at none. */
+  readonly lip?: number
   /** 2026-12-23: the tick you last came down off an edge a good way over the ground below, and how far: the eye goes down with it (LANDS). */
   readonly landed?: { readonly at: Tick; readonly metres: number }
   /** R294 (src/contract/ownPark.ts): in a cabin of his gondola, on one of its towers, on a ladder or the cable. Absent: on what the ground's rules know. */
