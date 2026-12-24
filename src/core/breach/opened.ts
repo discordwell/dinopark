@@ -5,7 +5,7 @@
  * things lying in a heap, a stretch of a cut's wall fallen in, which is walked up. Laid again with that before anybody sees it, so the picture, the walls and the printed map are one.
  * A shut pen's fence, a house, a hut and the town's wall are never opened.
  */
-import type { LandLevel, LandRamp } from '../../contract/land.ts'
+import type { LandLevel, LandRamp, LandStand } from '../../contract/land.ts'
 import type { PenId } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { ParkState, RiskRecord } from '../../contract/park.ts'
@@ -14,7 +14,7 @@ import { LAND } from '../data/land.ts'
 import { collidersIn } from '../geom/colliders.ts'
 import { signedDistance, type Collider } from '../geom/shapes.ts'
 import { add, distance, scale, type Vec2 } from '../geom/vec2.ts'
-import { inTheWay, isBore, isEdge } from '../ground/world.ts'
+import { groundAt, inTheWay, isBore, isEdge } from '../ground/world.ts'
 import { isReached, netOf, nodeCentre } from '../ground/ways.ts'
 import { groundOf, intoTheCut, type Ground, type LandEdge } from '../land/ground.ts'
 import { fromSegment } from '../land/place/route.ts'
@@ -34,10 +34,12 @@ export interface Opened {
   readonly own: ReadonlySet<number>
   /** Where a cut's wall fell in. */
   readonly ramps: readonly LandRamp[]
+  /** Boulders that lie in a slot between a cut's wall and what is not taken away, as high as the wall: nobody comes down into it. */
+  readonly rocks: readonly LandStand[]
   /** Pens that are not sunk after all: before their keepers' gate there is no room for a way up. The land is dug again round those. */
   readonly raised: ReadonlySet<PenId>
 }
-export const NOTHING_OPENED: Opened = { land: new Set(), gone: new Set(), solids: new Set(), own: new Set(), ramps: [], raised: new Set() }
+export const NOTHING_OPENED: Opened = { land: new Set(), gone: new Set(), solids: new Set(), own: new Set(), ramps: [], rocks: [], raised: new Set() }
 
 /** In half metres walked: what each costs beside going round. */
 const PRICE = { stand: 8, mark: 60, lamp: 12, own: 14, scenery: 16, body: 30, fence: 50, wall: 40 } as const
@@ -49,10 +51,10 @@ const landId = (c: Pick<Collider, 'id'>): string => c.id.slice(5).replace(/#\d+$
 const sceneryKey = (c: Pick<Collider, 'id'>): string => c.id.replace(/^(seen|torn|hide):/, '').replace(/#\d+(:\d+)?$/, '')
 
 export function landOpened(land: LandLevel, o: Opened): LandLevel {
-  if (o.land.size === 0 && o.gone.size === 0 && o.ramps.length === 0) return land
+  if (o.land.size === 0 && o.gone.size === 0 && o.ramps.length === 0 && o.rocks.length === 0) return land
   const stays = (s: { readonly id: string }): boolean => !o.land.has(s.id)
   return {
-    ...land, stands: land.stands.filter(stays), things: land.things.filter(stays), runs: land.runs.filter(stays), lamps: land.lamps.filter((_, i) => !o.land.has(`lamp:${i}`)),
+    ...land, stands: [...land.stands.filter(stays), ...o.rocks], things: land.things.filter(stays), runs: land.runs.filter(stays), lamps: land.lamps.filter((_, i) => !o.land.has(`lamp:${i}`)),
     ...(o.ramps.length === 0 ? {} : { ramps: [...land.ramps, ...o.ramps] }), ...(o.gone.size === 0 ? {} : { gone: [...o.gone] }),
   }
 }
@@ -115,7 +117,7 @@ export function toOpen(level: BreachLevel, park: ParkState, risk: RiskRecord | u
       return f === null ? null : PRICE.wall
     },
   }
-  const more = { land: new Set(had.land), gone: new Set(had.gone), solids: new Set(had.solids), own: new Set(had.own), ramps: [...had.ramps], raised: new Set(had.raised) }
+  const more = { land: new Set(had.land), gone: new Set(had.gone), solids: new Set(had.solids), own: new Set(had.own), ramps: [...had.ramps], rocks: [...had.rocks], raised: new Set(had.raised) }
   const leaveOut = (c: Collider): void => {
     const [kind] = c.id.split(':')
     if (kind === 'land') more.land.add(landId(c))
@@ -144,7 +146,16 @@ export function toOpen(level: BreachLevel, park: ParkState, risk: RiskRecord | u
       for (const s of collidersIn(net.world.set, box, (q) => q.id.startsWith('land:') && prices.solid(q) !== null)) if ([0, 0.25, 0.5, 0.75, 1].some((t) => signedDistance(s.shape, { x: f.head.x + (f.foot.x - f.head.x) * t, z: f.head.z + (f.foot.z - f.head.z) * t }).distance < FALLEN.half + 0.4)) leaveOut(s)
     }
   }
-  const size = (o: Opened): number => o.land.size + o.gone.size + o.solids.size + o.own.size + o.ramps.length + o.raised.size
+  const size = (o: Opened): number => o.land.size + o.gone.size + o.solids.size + o.own.size + o.ramps.length + o.rocks.length + o.raised.size
+  if (size(more) > size(had)) return more
+  // A slot no wider than he is, which nothing opens: a boulder lies in it.
+  for (const { nodes } of held) {
+    if (land === undefined || nodes.length > SLOT.nodes || nodes.some((n) => n >= net.cols * net.rows)) continue
+    const at = nodes.map((n) => nodeCentre(net, n))
+    const mid = { x: at.reduce((s, p) => s + p.x, 0) / at.length, z: at.reduce((s, p) => s + p.z, 0) / at.length }
+    const rim = Math.max(...[-1.5, 0, 1.5].flatMap((x) => [-1.5, 0, 1.5].map((z) => groundAt(level, { x: mid.x + x, z: mid.z + z }))))
+    more.rocks.push({ id: `opened:rock:${more.rocks.length}`, kind: 'rock', at: mid, radius: SLOT.radius + Math.max(...at.map((p) => distance(p, mid))), top: rim - at[0]!.y + SLOT.over, yaw: mid.x + mid.z })
+  }
   if (size(more) > size(had)) return more
   // Nothing helps: the pen it is about comes up out of the ground, and its keepers' gate opens on the level.
   const sunk = (level.rooms ?? []).flatMap((r) => r.hatches).filter((h) => land?.pits.some((p) => p.pen === h.pen) === true && !had.raised.has(h.pen))
@@ -155,5 +166,7 @@ export function toOpen(level: BreachLevel, park: ParkState, risk: RiskRecord | u
   }
   return size(more) > size(had) ? { ...NOTHING_OPENED, raised: more.raised } : null
 }
+/** Ground this small is a slot; the boulder in one, and how far it comes over the wall. */
+const SLOT = { nodes: 8, radius: 0.5, over: 0.25 } as const
 /** How far from a keepers' gate held ground is still its court. */
 const COURT = 8
