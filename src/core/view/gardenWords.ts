@@ -43,6 +43,8 @@ export const GARDEN_SAYS = {
   leadsNowhere: 'This walk leads to no animal, so hardly anybody comes by.',
   behind: { trees: 'Trees stand between it and the walk.', building: 'A house stands between it and the walk.', ridge: 'Rock stands between it and the walk.', piece: 'Something of ours stands between it and the walk.' },
   looks: 'For looks. It brings nobody more.',
+  /** Beside a lane or a yard the riders look down on: what is only high beside it hides nothing from them. */
+  notFromAbove: (ride: string, roof: boolean): string => `It hides nothing from ${ride}: they look straight down on it.${roof ? ' A roof over it would.' : ''}`,
   beds: (n: number): string => `${count(n, 'bed')} by this walk. ${SCENERY_DOES.gardenBeds} make a garden.`,
   garden: 'A garden: people sit down in it.',
   rests: (names: string): string => `A rest on the way to ${names}.`,

@@ -5,7 +5,7 @@
  * and is what the click then lays; until the last click it is only chalk and costs nothing.
  */
 import type { LineSet } from '../../core/frontback/lineAct.ts'
-import { COASTER, COASTER_TASTE } from '../../core/data/coaster.ts'
+import { COASTER, COASTER_CROWDS, COASTER_TASTE } from '../../core/data/coaster.ts'
 import { LINE_DRAW, type LineTune } from '../../core/data/gondola.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
 import type { Answer } from '../../core/frontback/answers.ts'
@@ -343,7 +343,8 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
     const rode = last.get(key)
     return rode && (Math.abs(rode.view - r.view) > 0.04 || Math.abs(rode.thrill - r.thrill) > 0.04 || rode.riders !== r.riders) ? rode : before.get(key) ?? null
   }
-  const crowdOf = (thrill: number): string => (thrill > COASTER_TASTE.few + 0.3 ? COASTER_CARD.few : thrill >= COASTER_TASTE.bold + COASTER_TASTE.soft * 0.6 ? COASTER_CARD.bold : thrill <= COASTER_TASTE.families - COASTER_TASTE.soft * 0.6 ? COASTER_CARD.families : COASTER_CARD.between)
+  const crowdOf = (thrill: number): string => (thrill > COASTER_TASTE.few + 0.3 ? COASTER_CARD.few : thrill >= COASTER_CROWDS.bold ? COASTER_CARD.bold : thrill <= COASTER_CROWDS.families ? COASTER_CARD.families
+ : COASTER_CARD.between)
   const cardView = (): CoasterCardView | null => {
     const s = card === null ? null : shape()
     if (!s) return null

@@ -2,9 +2,11 @@
 import { describe, expect, it } from 'vitest'
 import { RUN_LETTERS, RUN_ROUNDS } from '../data/running.ts'
 import { SCENERY_KINDS, SHED } from '../data/scenery.ts'
-import { act } from '../frontback/actions.ts'
+import { act, type Action } from '../frontback/actions.ts'
+import { readLines } from '../frontback/line.ts'
 import type { FbPark } from '../frontback/park.ts'
-import { hasCome } from '../frontback/pieces.ts'
+import { hasCome, spotAt } from '../frontback/pieces.ts'
+import { plantSays } from '../view/gardenView.ts'
 import { betweenAsks } from '../view/runView.ts'
 import { DAY_TICKS, ofDay, tickAt } from './clock.ts'
 import { playRunning } from './play.ts'
@@ -75,8 +77,11 @@ describe('the garden', () => {
     const { run } = playRunning(2, 'follower', { leaves: true, lines: 'good', gardens: 'none' })
     const came = run.events.concat().filter((e) => e.kind === 'shed')
     expect(run.park.shed).toHaveLength(new Set(run.park.shed).size)
+    // One a morning; the roof alone comes the moment it is called for.
+    const waits = came.filter((e) => e.piece !== 'roof')
     expect(run.park.shed!.length).toBe(SHED.first.length + Math.min(SHED.then.length, run.park.day))
-    expect(new Set(came.map((e) => Math.floor(e.tick / DAY_TICKS))).size).toBe(came.length)
+    expect(new Set(waits.map((e) => Math.floor(e.tick / DAY_TICKS))).size).toBe(waits.length)
+
     const early = playRunning(2, 'follower', { days: 1 }).run.park
     const lamp = act({ ...early, cashM: 50, shed: SHED.first }, { type: 'decor', take: [], put: [{ kind: 'lamp', spot: 0, turn: 'south', look: 0, ink: 0 }] })
     expect(lamp.ok ? null : lamp.refusal.code).toBe('not-yet')
@@ -93,3 +98,20 @@ describe('the garden', () => {
     expect(shedBrings(island)).toBeNull()
   })
 })
+
+// day-1, 2026-12-23: from day 4 he tried hedges and blossoms against a lane his riders looked down on; the roof that does it came on day 7.
+it('brings the roof as the first cabin looks down on a lane, and says of a hedge there that it hides nothing from above', () => {
+  let opened = -1, came = -1
+  const { run } = playRunning(2, 'optimiser', { lines: 'good', onTick(r) {
+    if (opened < 0 && r.park.lines?.some((l) => l.open && readLines(r.park).get(l.id)!.marks.some((m) => m.mark === 'works'))) opened = r.tick
+    if (came < 0 && r.park.shed?.includes('roof')) came = r.tick
+  } })
+  expect(opened).toBeGreaterThan(0)
+  expect(came).toBe(opened)
+  const line = run.park.lines!.find((l) => l.open && readLines(run.park).get(l.id)!.marks.some((m) => m.mark === 'works'))
+  if (!line) return
+  const lane = readLines(run.park).get(line.id)!.marks.flatMap((m) => (m.mark === 'works' ? m.cells : []))
+  const rich = { ...run.park, cashM: 50 }, hedge = lane.flatMap((c) => [c - 1, c + 1, c - 30, c + 30]).flatMap((c) => [0, 1, 2, 3].map((k): Extract<Action, { type: 'decor' }> => ({ type: 'decor', take: [], put: [{ kind: 'hedge', spot: spotAt((c % 30) * 4 + k, Math.floor(c / 30) * 4 + k), turn: 'south', look: 0, ink: 0 }] }))).find((a) => act(rich, a).ok)
+  expect(hedge).toBeDefined()
+  expect(plantSays(rich, 'hedge', hedge!, act(rich, hedge!)).map((l) => l.text).join(' ')).toContain('look straight down on it. A roof over it would.')
+}, 60_000)

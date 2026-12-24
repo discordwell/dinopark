@@ -141,6 +141,8 @@ export const COASTER_SEES = {
   fastShare: 0.5,
 } as const
 
+/** Up to this Thrill families love a coaster, and from this the bold do: what its card says, a little inside of where COASTER_TASTE has them come and go. */
+export const COASTER_CROWDS = { families: 4.4, bold: 5.6 } as const
 export const COASTER_TASTE = {
   /** Families ride up to about here, the bold from about here; over `few` hardly anybody. [11: above 9 only a few dare] */
   families: 5,

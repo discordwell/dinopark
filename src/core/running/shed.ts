@@ -14,6 +14,12 @@ const CALLED_FOR: Readonly<Partial<Record<SceneryKind, (park: FbPark) => boolean
   roof: (park) => (park.lines ?? []).some((l) => l.open && readLines(park).get(l.id)!.marks.some((m) => m.mark === 'works')),
 }
 
+/**
+ * What comes at once, the moment it is called for, and waits for no morning: the roof, as the first cabin looks down on a lane. A
+ * player tried hedges and blossoms against that for an hour of the zoo's day, and three days later the roof came (day-1, 2026-12-23).
+ */
+export const shedNow = (park: FbPark): SceneryKind | null => (park.shed && park.pens.length && !park.shed.includes('roof') && CALLED_FOR.roof!(park) ? 'roof' : null)
+
 /** The kind this morning brings, or null: there is no animal yet, or everything has come. A roof nothing called for comes last. */
 export function shedBrings(park: FbPark): SceneryKind | null {
   const { shed } = park
