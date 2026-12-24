@@ -309,6 +309,25 @@ player opens it, and a morning without one is his own (R308); the zoo's rows are
 | the first order, the first jar | the laboratory's door | there is something to write |
 | the first morning, for one who wants it | the *Rides* tab, with the crate of cabins that came along | a line he knows, over new ground |
 
+## 7b. While he waits (2026-12-23, from two players of candidate 112)
+
+One waited three minutes for his coaster and "looked forward to it"; the other waited forty seconds on the island and found it "a bit
+empty"; and in months 3 and 4 of the closing year the first had $65M "and nothing he wanted that would not stay behind". The
+difference was not the length. It was whether something of his own was under way. So:
+
+- **While he saves on the island** (`src/core/areas/idle.ts`), after some seconds without a click and once a day at the most, the
+  assistant names one small thing of *his*: a ride with a quiet stretch, a pen as pens come, a walk with nothing by it, a coat. A
+  click on the line leads there. It is no letter and no wish, and nothing pays for it.
+- **In the closing year** the list of what goes along is where he makes more of it: each crate painted, and what stands in a pen goes
+  with its animal; DinoTopia's half-price animal straight into a crate, one a month, for which no ground is wanted; a coaster taken
+  apart and sent along for a quarter of its worth (`COASTER.shipShare`), to stand there for nothing but its ways, where its drawing
+  alone is built at half. *On to next month* passes the rest of a month in three seconds; an animal that gets out stops it.
+- **Money that is much asks once** (`src/game/running/twice.ts`): over a tenth of the purse, not under $4M, and not to be had back.
+- **Nobody asks for what cannot be found** (`src/core/areas/where.ts`, `src/core/view/needAt.ts`): a wish that nothing on the ground
+  lets stand waits behind the first that can be done, and each ask leads to where it is done.
+
+Not built: a last season for the guests that he chooses (posters of one of his animals, evenings by lamplight).
+
 ## 8. How we know
 
 Not by how long a gap is. Three fresh players on each part, sixty minutes, told nothing:

@@ -18,6 +18,7 @@ import { isWhom, mayGo } from '../../core/areas/orders.ts'
 import { readIsle, type AreaReading } from '../../core/areas/reading.ts'
 import { areaOf, type Happened, type Isle, type Jar, type Order, type Want } from '../../core/areas/state.ts'
 import { penById, sideOf } from '../../core/frontback/park.ts'
+import { SURE, createTwice, isMuch } from '../running/twice.ts'
 import { esc, money } from '../builder/panels.ts'
 import { SAY_BROOD, pairSays, when } from './broodWords.ts'
 import { COPY_NAME, DAYS_LEFT, ORDER_FROM, SAY_BREED, SAY_BREEDS, SAY_LAB, SAY_ORDER, WAY_SAYS, calledBy, copySays, lookSays, rowsOf } from './breedWords.ts'
@@ -84,6 +85,7 @@ export interface BreedGame {
 
 export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame {
   const style = Object.assign(document.createElement('style'), { textContent: BREED_CSS })
+  const twice = createTwice()
   const sheet = Object.assign(document.createElement('div'), { className: 'breed' }), strip = Object.assign(document.createElement('div'), { className: 'breed wantstrip' })
   // The strip lies on the page's floor: a card, or what the hand says, is over it.
   overlay.append(style, sheet)
@@ -197,7 +199,7 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
         break
       }
       case 'nudge': if (page?.kind === 'match' && on.act({ do: 'nudge', area: page.area, a: page.a, b: page.b, what: [d.t as Trait, d.v as Copy] })) on.sound('ui.pick'); break
-      case 'twin': { const area = on.active(), p = penById(areaOf(isle(), area)!.site, Number(d.id)); if (p && on.act({ do: 'twin', area, pen: p.id })) { on.sound('ui.pick'); on.say(NURSE, SAY_LAB.twin(p.name, LAB.twinDays), 7) } break }
+      case 'twin': { const area = on.active(), p = penById(areaOf(isle(), area)!.site, Number(d.id)); if (p && !twice.pressed(`twin:${p.id}`, isMuch(twinM(p.species), isle().cashM))) { on.sound('ui.click'); break } if (p && on.act({ do: 'twin', area, pen: p.id })) { on.sound('ui.pick'); on.say(NURSE, SAY_LAB.twin(p.name, LAB.twinDays), 7) } break }
       case 'swap': {
         const from = JSON.parse(d.at!) as Exclude<Owned['at'], { kind: 'pen' }>, area = from.kind === 'young' ? from.area : on.active()
         if (on.act({ do: 'swap', area, pen: Number(d.pen), from })) { on.sound('island.crate'); on.find({ kind: 'pen', area, pen: Number(d.pen) }) }
@@ -225,6 +227,7 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
   }
   const onClick = (e: MouseEvent): void => {
     const t = e.target instanceof Element ? e.target.closest<HTMLElement>('[data-b]') : null
+    if (t?.dataset.b !== 'twin') twice.pressed('else', false)
     if (t && !(t instanceof HTMLButtonElement && t.disabled) && !(t instanceof HTMLInputElement)) clickOn(t)
   }
   overlay.addEventListener('click', onClick)
@@ -347,7 +350,8 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
 
   const twinButton = (area: HeartId, pen: number): string => {
     const p = penById(areaOf(isle(), area)!.site, pen)!, m = twinM(p.species)
-    return `<button class="wide" data-b="twin" data-id="${pen}" ${isle().cashM >= m ? '' : 'disabled'} title="${esc(SAY_LAB.twin(p.name, LAB.twinDays))}">A twin of it ${money(m)}</button>`
+    const sure = twice.asks(`twin:${pen}`)
+    return `<button class="wide${sure ? ' sure' : ''}" data-b="twin" data-id="${pen}" ${isle().cashM >= m ? '' : 'disabled'} title="${esc(SAY_LAB.twin(p.name, LAB.twinDays))}">${sure ? SURE(money(m)) : `A twin of it ${money(m)}`}</button>`
   }
   /** The first jar opens the laboratory's door, and she says where that is; the rest are quietly put with it. */
   const tellJar = (j: Jar): void => {

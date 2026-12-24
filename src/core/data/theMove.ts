@@ -55,6 +55,8 @@ export const MOVE_LINES: Readonly<Record<MoveLineId, MoveLine>> = {
   },
 }
 
+/** The colours a crate can be painted, the first as crates come. The screen's inks have the same names (game/running/packCard.ts). */
+export const CRATE_WOODS = ['plain', 'red', 'gold', 'green', 'sky', 'violet', 'white'] as const
 export const MOVE_CLOCK = {
   /** His "shut down within a year": the clock runs this many months, and at its end the move is taken for the player (R150). */
   months: 12,

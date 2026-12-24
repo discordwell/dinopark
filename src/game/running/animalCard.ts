@@ -80,6 +80,8 @@ export interface AnimalCardHandlers {
 
 export interface AnimalCard {
   readonly el: HTMLElement
+  /** The pen's own look laid open as the next card comes. */
+  dressing(): void
   /** `born`: on the island, what it was born with and the way to its mates (areas/breedUi.ts), and the one place it opens in, by the pixel its right side ends at. `at` where the pen's right corner is on the page; `near`: the view itself is close to the animal. `top`: pixels kept clear at the window's top; `clear`: panels it keeps off. */
   frame(view: AnimalView | null, at: { x: number; y: number } | null, near: boolean, top: number, naming: boolean, clear: readonly HTMLElement[], born?: { readonly shows: string; readonly mates: string; readonly right: number }): void
   /** The window's place on the page while it shows, or null. */
@@ -178,6 +180,7 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
 
   return {
     el,
+    dressing() { opened = true },
     window: () => (el.hidden || el.classList.contains('near') ? null : live.getBoundingClientRect()),
     frame(v, at, near, topRoom, naming, clear, born) {
       el.hidden = v === null

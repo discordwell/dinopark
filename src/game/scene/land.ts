@@ -725,11 +725,14 @@ function railed(m: Cut, g: Ground, w: LandWay): void {
     if (railFoot(w) > 0) m.beam(INK.rail, on(-railFoot(w), inner, floor(0) + high), on(0, inner, floor(0) + high), 0.065)
     m.beam(INK.rail, on(0, inner, floor(0) + high), on(long, inner, head[2] + high), 0.065)
   }
-  const at = upLampOf(w)
-  const y = surfaceAt(g, at.x, at.z)
+  const { post, glass } = upLampOf(w)
+  const y = surfaceAt(g, post.x, post.z)
   const top = LAND.up.lamp.high
-  m.at([at.x, y, at.z], Math.atan2(ux, uz), () => {
-    m.box(INK.tarred, 0, top / 2 - 0.1, 0, 0.09, top + 0.1, 0.09)
+  const arm: V = [post.x, y + top + 0.2, post.z]
+  m.beam(INK.tarred, [post.x, y - 0.1, post.z], arm, 0.09)
+  m.beam(INK.tarred, arm, [glass.x, y + top + 0.2, glass.z], 0.07)
+  m.beam(INK.tarred, [post.x, y + top - 0.35, post.z], [(post.x + glass.x) / 2, y + top + 0.2, (post.z + glass.z) / 2], 0.05)
+  m.at([glass.x, y, glass.z], Math.atan2(ux, uz), () => {
     m.box(INK.tarred, 0, top + 0.17, 0, 0.42, 0.05, 0.26)
     m.surface = tile.interlock
     m.box('#c9ffd8', 0, top + 0.03, 0, 0.34, 0.2, 0.15)

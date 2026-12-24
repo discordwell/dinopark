@@ -55,7 +55,12 @@ export interface FbPen {
   readonly look?: PenLook
   /** On the island (R329): statues of it that came over and have not been stood up yet, each by its look. */
   readonly casts?: readonly number[]
+  /** The colour the player painted its crate (data/theMove.ts CRATE_WOODS); absent: plain wood. */
+  readonly wood?: number
 }
+
+/** An animal bought in the closing year straight into a crate: it never stands in the zoo, and goes along. */
+export interface Ahead { readonly key: number; readonly species: SpeciesId; readonly name: string; readonly wood?: number; /** The day it was bought: one a month. */ readonly day: number }
 
 /** R301: which style of each the player chose for a pen, 0 as it came. */
 export interface PenLook {
@@ -313,6 +318,8 @@ export interface Drawing {
   readonly tune: LineTune
   readonly head?: CoasterHead
   readonly thrill: number
+  /** What it is built of went along with it, and it stands the next time for nothing but its ways. */
+  readonly shipped?: true
 }
 /** A coaster half drawn, in chalk: what is laid from the station on, and what it is to come home to (the station's mouth, or the rest of a standing one). */
 export interface Chalk {
@@ -413,6 +420,8 @@ export interface FbPark {
   readonly fallen: readonly Fallen[]
   /** One animal at another price than its own, until it is put in a pen. */
   readonly sale?: Sale | undefined
+  /** Those who wait in crates for the move and never had a pen here, in the order they were bought. */
+  readonly ahead?: readonly Ahead[]
   /** The gondolas, in the order they were built; absent in a park that never had one. */
   readonly lines?: readonly FbLine[]
   readonly lineBack?: LineBack | undefined

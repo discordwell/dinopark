@@ -736,7 +736,7 @@ function thinks(
   // wedged far off by a gate's leaf never came, and a bot that waited for it waited all night).
   const shelterStep = cellCentreWorld(level.strongpointStep, level.cellWorldMetres)
   const atShelterDoor = b.headline.siren === true && b.rounds < BIG_ONE.hitsToTurn && distance(b.headline.at, shelterStep) < distance(b.player.at, shelterStep)
-  if (b.player.inside !== null && b.player.inside !== level.strongpoint && level.bigOne !== undefined && b.headline.phase === 'called' && (atShelterDoor || distance(b.headline.at, b.player.at) <= BOT.bigOneWaitMetres)) return out(IDLE_INPUT)
+  if (b.player.inside !== null && b.player.inside !== level.strongpoint && level.bigOne !== undefined && b.headline.phase === 'called' && (atShelterDoor || distance(b.headline.at, b.player.at) <= BOT.bigOneWaitMetres) && !(b.headline.hunt !== undefined && b.quiet?.about !== undefined && tick - (b.quiet.about.since as number) > ticksOf(BOT.bigOneWaitSeconds))) return out(IDLE_INPUT)
 
   if (reacting) {
     // The headline's strike (r91): run for a station or a tunnel.

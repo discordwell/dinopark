@@ -18,7 +18,8 @@ export interface EntityLayer {
    * Adds, moves, poses and removes instances so the layer shows exactly `entities`, except that a
    * one-shot (`oneShots`) gone from `entities` plays on to its clip's end, `frameSeconds` a frame.
    */
-  sync(entities: readonly EntityView[], frameSeconds?: number): void
+  /** `atOnce`: no more than so many are made in this call; one that waits for the next is not there yet, or stands as it was. */
+  sync(entities: readonly EntityView[], frameSeconds?: number, atOnce?: number): void
   dispose(): void
 }
 
@@ -127,7 +128,8 @@ export function createEntityLayer(parent: Object3D, { shareStill = false, prepar
     live.delete(key)
   }
   return {
-    sync(all, frameSeconds = 0) {
+    sync(all, frameSeconds = 0, atOnce = Infinity) {
+      let fresh = 0
       // Still repeated scenery goes to instanced patches, rebuilt only when its set changes.
       const repeated = shareStill === true ? all.filter((e) => e.clip === null && drawnInstanced.has(e.asset)) : []
       const entities = repeated.length > 0 ? all.filter((e) => e.clip !== null || !drawnInstanced.has(e.asset)) : all
@@ -140,11 +142,13 @@ export function createEntityLayer(parent: Object3D, { shareStill = false, prepar
       for (const e of entities) {
         seen.add(e.key)
         let entry = live.get(e.key)
-        if (entry && (entry.asset !== e.asset || entry.variant !== (e.variant ?? 0) || (e.clip !== null && entry.cut !== cutKey(e.traits)) || (entry.laid && entry.length !== e.length))) {
+        const other = entry !== undefined && (entry.asset !== e.asset || entry.variant !== (e.variant ?? 0) || (e.clip !== null && entry.cut !== cutKey(e.traits)) || (entry.laid && entry.length !== e.length))
+        if (other && fresh < atOnce) {
           remove(e.key)
           entry = undefined
         }
         if (!entry) {
+          if (fresh++ >= atOnce) continue
           entry = make(e)
           entry.instance.root.name = e.asset
           live.set(e.key, entry)

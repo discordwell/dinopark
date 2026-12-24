@@ -241,7 +241,8 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
       flowers.sync(on(day.flowers))
       pieces(pieceSet)
       garden.draw(all.filter(isGarden), wall, half)
-      movers.sync(moving)
+      // Those that break out together are made one after another: all in the frame of the alarm, they held it up.
+      movers.sync(moving, 0, about?.out.length ? 2 : Infinity)
       heldCoat = held?.coat ?? null
       heldLayer.sync((held?.entities ?? []).map((e) => (isGarden(e) ? fromAfar(e, half) : e)))
       heldPieces(held?.pieces ?? [])

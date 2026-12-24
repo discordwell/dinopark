@@ -310,6 +310,14 @@ export function rideNotes(park: FbPark, r: CoasterReading): readonly RideNote[] 
 
 /** Squares without a thing that thrills from which the sentence speaks of it. */
 const LONG_QUIET = 11
+/** The longest stretch of it with nothing that thrills, squares; and whether that is long enough to be named as the worst of it. */
+function quietOf(r: CoasterReading): number {
+  const good = r.thrills.filter((t) => t.worth >= 0.2).map((t) => [t.answer?.from ?? t.at, t.answer?.to ?? t.at] as const)
+  let gap = 0, last = 0
+  for (const [a, b] of [...good, [r.long, r.long] as const]) { gap = Math.max(gap, a - last); last = Math.max(last, b) }
+  return gap
+}
+export const lullOf = (r: CoasterReading): boolean => quietOf(r) >= LONG_QUIET
 /** "Best: Karen racing the train for four squares. Worst: a tight curve after the water, taken too fast." */
 export function coasterSentence(park: FbPark, r: CoasterReading): string {
   const { top } = r
@@ -324,9 +332,7 @@ export function coasterSentence(park: FbPark, r: CoasterReading): string {
     return name ? COASTER_SAYS.after(name) : ''
   }
   const rough = r.thrills.find((t) => t.why === 'rough')
-  const good = r.thrills.filter((t) => t.worth >= 0.2).map((t) => [t.answer?.from ?? t.at, t.answer?.to ?? t.at] as const)
-  let gap = 0, last = 0
-  for (const [a, b] of [...good, [r.long, r.long] as const]) { gap = Math.max(gap, a - last); last = Math.max(last, b) }
+  const gap = quietOf(r)
   const works = r.worst?.mark === 'works' ? r.worst : null
   const worst = rough ? COASTER_SAYS.rough(before(rough.at)) : gap >= LONG_QUIET ? COASTER_SAYS.long(Math.round(gap)) : works ? COASTER_SAYS.works(WORKS_CALLED[works.what]) : null
   return `${COASTER_SAYS.best(said(top))} ${worst ? COASTER_SAYS.worst(worst) : COASTER_SAYS.clean}`
