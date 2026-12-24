@@ -13,7 +13,7 @@
 import * as T from 'three'
 import type { EntityView, FirstPersonView } from '../../contract/view.ts'
 import { HOLDS } from '../../core/data/nightBodies.ts'
-import { castsAbout, eyesYouFrom, holdOf, seedOf, type NightDoes } from '../../core/breach/nightBody.ts'
+import { castsAbout, eyesYouFrom, holdOf, looksRound, seedOf, type NightDoes } from '../../core/breach/nightBody.ts'
 import { BONE, BONES, type Body, type Hold, type HoldName } from './body.ts'
 
 const TAU = Math.PI * 2
@@ -297,8 +297,8 @@ export function pose(body: Body, bones: readonly T.Bone[], held: Held, e: Entity
     const way = v[6]!.set(0, 0, 1).applyQuaternion(puppet.skull)
     const turned = Math.atan2(way.x, way.z)
     const down = name === 'feed' ? 0.95 : name === 'scent' ? 1.05 : name === 'guard' ? 0.8 : name === 'track' ? 0.42 : name === 'call' ? -0.62 : clamp(-Math.asin(clamp(way.y, -1, 1)), -0.12, 0.3) + 0.06
-    // On your track it looks to one side and the other as it goes; staring it looks where its body lies.
-    const side = name === 'track' ? castsAbout(held.seed, night) : name === 'stare' || name === 'scent' || name === 'guard' || name === 'call' ? 0 : clamp(turned, -2.4, 2.4)
+    // On your track it looks to one side and the other as it goes, on its round about it; staring it looks where its body lies.
+    const side = name === 'track' ? castsAbout(held.seed, night) : (name === 'walk' || name === 'ease') && !build.gentle ? looksRound(held.seed, night) : name === 'stare' || name === 'scent' || name === 'guard' || name === 'call' ? 0 : clamp(turned, -2.4, 2.4)
     aim.setFromEuler(euler.set(down, yaw + side, 0, 'YXZ'))
   }
   // It studies you with one eye, as a bird does, and changes the eye it uses; only on the spring do both come round to you.

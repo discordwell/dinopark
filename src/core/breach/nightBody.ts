@@ -15,7 +15,7 @@ import type { Does } from '../../contract/prowl.ts'
 import type { EntityView } from '../../contract/view.ts'
 import { REACH, TRUCE } from '../data/animals.ts'
 import { COMPANION } from '../data/breach.ts'
-import { BODY_ROOM, EYES, GAIT, GROWL_BODY, NOTICE } from '../data/look.ts'
+import { BODY_ROOM, EYES, GAIT, GROWL_BODY, LIFE, NOTICE } from '../data/look.ts'
 import { ASLEEP, FRAMES, HOLDS, LARGE_BODIES, SKULLS, type Frame, type Hold, type HoldName, type LargeBody, type Ring } from '../data/nightBodies.ts'
 import * as exact from '../geom/exactMath.ts'
 import type { Spot } from '../geom/vec2.ts'
@@ -52,6 +52,13 @@ export function seedOf(key: string): number {
 
 /** Which way one on your track holds its head from its way at `seconds` of the night, radians: to one side and the other as it goes. */
 export const castsAbout = (seed: number, seconds: number): number => 0.6 * exact.sin(Math.floor(seconds * 1.7 + seed * 9) * 2.1)
+
+/** Which way one that walks or stands about looks, radians off its way: to a new side in one quick turn every so often, as the day's animals do (LIFE). */
+export function looksRound(seed: number, seconds: number): number {
+  const s = seconds + seed * 97, k = Math.floor(s / LIFE.lookSeconds)
+  const side = (n: number): number => { const x = exact.sin(n * 12.9898 + seed * 78.233) * 43758.5453; return 2 * (x - Math.floor(x)) - 1 }
+  return 1.4 * LIFE.glance * (side(k - 1) + (side(k) - side(k - 1)) * smooth((s - k * LIFE.lookSeconds) / LIFE.snapSeconds))
+}
 
 const smooth = (x: number): number => { const t = Math.min(1, Math.max(0, x)); return t * t * (3 - 2 * t) }
 /**
@@ -151,8 +158,6 @@ function kneeOf(hip: Yz, ankle: Yz, thigh: number, shin: number): Yz {
 const LEAP = { up: 0.36, under: 0.48, ahead: 0.3 } as const
 /** The head bent down to the ground, over it by this share of the hip's height (over 0.88, pose.ts `bent`). */
 const BENT: Readonly<Partial<Record<HoldName, number>>> = { feed: 0.2, scent: 0.17, guard: 0.62 }
-/** Holds in which its skull goes from side to side as its clip has it. */
-const LOOKS_ABOUT: ReadonlySet<HoldName> = new Set(['ease', 'walk'])
 /** How far down its skull points where it does not look at you, radians. */
 const DOWN: Readonly<Partial<Record<HoldName, number>>> = { feed: 0.95, scent: 1.05, guard: 0.8, track: 0.42, call: -0.62 }
 
@@ -220,13 +225,11 @@ function standing(kind: keyof typeof FRAMES, name: HoldName, gaze: { readonly ac
     return [mix(p[1], q[1], share), mix(p[0], q[0], share), w, h]
   })
   const bars = tube(posed)
-  // The skull. What walks or stands about looks round it, which way this moment only its clip says: there it is shorter, and as wide as it reaches to its side.
   const S = SKULLS[kind]
-  const about = gaze === null && LOOKS_ABOUT.has(name)
   const [across, down] = gaze === null ? [0, DOWN[name] ?? 0.06] : [gaze.across, gaze.down]
-  const reach = S.reach * (about ? 0.72 : 0.9)
+  const reach = S.reach * 0.9
   const [cd, sd] = [exact.cos(down), exact.sin(down)]
-  bars.push({ a: [0, nape[0] + S.up, nape[1]], b: [exact.sin(across) * cd * reach, nape[0] + S.up - sd * reach, nape[1] + exact.cos(across) * cd * reach], ra: S.high, rb: S.high * 0.8, flat: about ? (0.38 * S.reach) / S.high : S.wide / S.high })
+  bars.push({ a: [0, nape[0] + S.up, nape[1]], b: [exact.sin(across) * cd * reach, nape[0] + S.up - sd * reach, nape[1] + exact.cos(across) * cd * reach], ra: S.high, rb: S.high * 0.8, flat: S.wide / S.high })
   // The legs, from the hip to where each foot is.
   const { thigh, shin, meta, toes, thick } = frame.leg
   // Which foot is where as it goes only the screen's clock says: a leg is met anywhere in its swing.
@@ -305,7 +308,7 @@ export function bodyOf({ e: given, looks, does, speed, seconds }: Seen, eye: Spo
   const gaze = aims ? {
     across: Math.max(-2, Math.min(2, toYou)) + eyesYouFrom(name, toYou, e.clipTime, seed, seconds),
     down: -Math.max(-0.7, Math.min(0.8, exact.atan2(eye.y - 0.12 - head, Math.max(0.3, exact.hypot2(eye.x - at.x, eye.z - at.z))))),
-  } : name === 'track' ? { across: castsAbout(seed, seconds), down: DOWN.track! } : null
+  } : name === 'track' ? { across: castsAbout(seed, seconds), down: DOWN.track! } : name === 'walk' || name === 'ease' ? { across: looksRound(seed, seconds), down: 0.06 } : null
   return { at: place, yaw, scale, bars: standing(kind, name, gaze, speed / scale, e.clip === 'attack' && e.clipTime < GROWL_BODY.coilSeconds ? sunkIn(GROWL_BODY.coilSeconds - e.clipTime) : 1) }
 }
 
