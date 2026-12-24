@@ -13,6 +13,9 @@ import { shutOff, type ShutOff } from '../../src/core/breach/wayThrough.ts'
 import { withOneNight } from '../../src/core/breach/oneNight.ts'
 import { cutArea } from '../../src/core/areas/night.ts'
 import { playIsle } from '../../src/core/areas/play.ts'
+import { newArea } from '../../src/core/areas/site.ts'
+import { areaOf } from '../../src/core/areas/state.ts'
+import { HEART, type HeartId } from '../../src/core/data/areas.ts'
 import { landingZoo } from '../../src/core/areas/zoo.ts'
 import { nightOf } from '../../src/core/frontback/night.ts'
 import { withoutRides } from '../../src/core/frontback/rides.ts'
@@ -28,9 +31,10 @@ const arg = (name: string, or: string): string => process.argv.find((a) => a.sta
 /** The nights of one scripted zoo, by name. */
 function* nightsOf(what: string, as: readonly string[]): Generator<readonly [string, () => BreachAct]> {
   const [who, seed] = what.split(':') as [string, string?]
-  if (who === 'landing' || who === 'stables') {
-    const isle = playIsle(Number(seed), landingZoo(Number(seed)), 'sensible', 22).isle
-    const cut = cutArea(isle, who)
+  if (who in HEART) {
+    const { isle } = playIsle(Number(seed), landingZoo(Number(seed)), 'sensible', 22)
+    // An area he did not open is laid as it stands when it opens.
+    const cut = cutArea(areaOf(isle, who as HeartId) === undefined ? { ...isle, areas: [...isle.areas, newArea(Number(seed), who as HeartId, 0)] } : isle, who as HeartId)
     if (cut !== null) yield [what, () => withOneNight(atTheDoor(cut.act))]
     return
   }
@@ -70,7 +74,7 @@ const only = arg('only', '')
 const todo = only !== '' ? only.split(',') : [
   ...arg('who', 'follower,careful,optimiser').split(',').filter((w) => w !== '').flatMap((w) => seedsOf(arg('seeds', '1-36'))!.map((s) => `${w}:${s}`)),
   ...(more.includes('parks') ? ['compact', 'sprawling', 'exposed', 'thin', 'rich', 'fenced', ...Array.from({ length: 12 }, (_, i) => `built:${i + 1}`)] : []),
-  ...(more.includes('isles') ? Array.from({ length: 12 }, (_, i) => [`landing:${i + 1}`, `stables:${i + 1}`]).flat() : []),
+  ...(more.includes('isles') ? Array.from({ length: 12 }, (_, i) => Object.keys(HEART).map((h) => `${h}:${i + 1}`)).flat() : []),
 ]
 const [asked, bad] = [{ n: 0 }, { n: 0 }]
 await Promise.all(Array.from({ length: Number(arg('jobs', '3')) }, async () => {
