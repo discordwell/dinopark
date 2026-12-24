@@ -20,7 +20,7 @@ import { add, distance, scale, sub, type Spot, type Vec2 } from '../../geom/vec2
 import * as exact from '../../geom/exactMath.ts'
 import { fitOf, HUNTER, openNear, PERSON, reached, wayBetween, type Gait } from '../../ground/ways.ts'
 import { groundAt } from '../../ground/world.ts'
-import { alongWay } from '../../land/ground.ts'
+import { alongWay, boxesOf, offBox } from '../../land/ground.ts'
 import { penSquare } from '../roomPlace.ts'
 import { huntsBySight } from '../sight.ts'
 import { doorRelaysOf } from '../power.ts'
@@ -157,12 +157,12 @@ function placesOf(level: BreachLevel, park: Pick<ParkState, 'views'>): Place[] {
 function onTheLand(land: NonNullable<BreachLevel['land']>, put: (at: Vec2, why: Why, more?: Pick<Place, 'of' | 'faces'>, y?: number) => void): void {
   for (const s of land.stops) put(s.at, s.why, s.faces === undefined ? {} : { faces: s.faces })
   for (const c of land.crossings) if (c.kind === 'deck') put({ x: (c.a.x + c.b.x) / 2, z: (c.a.z + c.b.z) / 2 }, 'bridge', {}, c.upper)
-  const flat = land.ways.filter((w) => w.kind === 'walk' || w.kind === 'track')
+  const flat = land.ways.filter((w) => w.kind === 'walk' || w.kind === 'track'), boxes = boxesOf(flat)
   for (const w of land.ways) {
     const ends = [w.at[0]!, w.at[w.at.length - 1]!]
     if (w.kind === 'road' || w.kind === 'steps') for (const [x, z, y] of ends) if (y > -0.5) put({ x, z }, 'ramp')
     if (w.kind === 'stream') w.at.forEach(([x, z, y], i) => i % 2 === 1 && put({ x, z }, 'water', {}, y))
-    if (w.kind === 'walk' || w.kind === 'track') for (const [x, z] of ends) if (flat.some((o) => o !== w && alongWay(o, x, z).d < o.half + 1)) put({ x, z }, 'bend')
+    if (w.kind === 'walk' || w.kind === 'track') for (const [x, z] of ends) if (flat.some((o, i) => o !== w && !offBox(boxes, i, x, z, o.half + 1) && alongWay(o, x, z).d < o.half + 1)) put({ x, z }, 'bend')
   }
 }
 

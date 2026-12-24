@@ -61,21 +61,39 @@ export function noise(x: number, z: number): number {
 /** How far `x, z` lies from a way's middle line, and the way's height at the nearest point of it. */
 export function alongWay(way: Pick<LandWay, 'at'>, x: number, z: number): { d: number; y: number } {
   let best = Infinity
-  let y = way.at[0]![2]
-  for (let k = 0; k + 1 < way.at.length; k++) {
-    const [ax, az, ay] = way.at[k]!
-    const [bx, bz, by] = way.at[k + 1]!
-    const [ux, uz] = [bx - ax, bz - az]
-    const l2 = ux * ux + uz * uz
+  const { at } = way
+  let y = at[0]![2]
+  for (let k = 0; k + 1 < at.length; k++) {
+    const a = at[k]!, b = at[k + 1]!, ax = a[0], az = a[1], ux = b[0] - ax, uz = b[1] - az, l2 = ux * ux + uz * uz
     const t = l2 === 0 ? 0 : clamp(((x - ax) * ux + (z - az) * uz) / l2, 0, 1)
-    const [ex, ez] = [x - ax - ux * t, z - az - uz * t]
-    const d2 = ex * ex + ez * ez
+    const ex = x - ax - ux * t, ez = z - az - uz * t, d2 = ex * ex + ez * ez
     if (d2 < best) {
       best = d2
-      y = ay + (by - ay) * t
+      y = a[2] + (b[2] - a[2]) * t
     }
   }
   return { d: sqrt(best), y }
+}
+
+/** The boxes round some lines, four numbers each, for who asks which of them come near a place: most are out of the question by their box. Kept by the list, which does not change. */
+const boxed = new WeakMap<readonly unknown[], Float64Array>()
+export function boxesOf(lines: readonly Pick<LandWay, 'at'>[]): Float64Array {
+  let b = boxed.get(lines)
+  if (b === undefined || b.length !== lines.length * 4) {
+    b = new Float64Array(lines.length * 4)
+    for (let i = 0; i < lines.length; i++) {
+      let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity
+      for (const q of lines[i]!.at) { x0 = min(x0, q[0]); z0 = min(z0, q[1]); x1 = max(x1, q[0]); z1 = max(z1, q[1]) }
+      b.set([x0, z0, x1, z1], i * 4)
+    }
+    boxed.set(lines, b)
+  }
+  return b
+}
+/** Whether a place is more than `by` metres off the i-th of those boxes, and so of the line in it; false says nothing. */
+export const offBox = (boxes: Float64Array, i: number, x: number, z: number, by: number): boolean => {
+  const far = by + 1e-6
+  return x < boxes[i * 4]! - far || z < boxes[i * 4 + 1]! - far || x > boxes[i * 4 + 2]! + far || z > boxes[i * 4 + 3]! + far
 }
 
 /** Metres outside a box with round corners (negative inside). */
@@ -262,17 +280,20 @@ function build(land: LandLevel): Ground {
   const valley = new Float32Array(n).fill(FAR)
   const over = (box: Bounds, by: number, visit: (k: number, x: number, z: number) => void): void => nodesNear(bounds, cols, rows, box.min.x, box.min.z, box.max.x, box.max.z, by, visit)
   /** Every node within `by` of a stretch, with its distance to it and the stretch's height at its nearest point. */
-  const along = (s: Stretch, by: number, visit: (k: number, d: number, y: number) => void): void =>
-    nodesNear(bounds, cols, rows, min(s.ax, s.ax + s.ux), min(s.az, s.az + s.uz), max(s.ax, s.ax + s.ux), max(s.az, s.az + s.uz), by, (k, x, z) => {
-      const px = x - s.ax
-      const pz = z - s.az
-      let t = s.l2 === 0 ? 0 : (px * s.ux + pz * s.uz) / s.l2
+  const along = ({ ax, az, ux, uz, l2, ay, by: end }: Stretch, by: number, visit: (k: number, d: number, y: number) => void): void => {
+    const x0 = bounds.min.x, z0 = bounds.min.z, far = by * by * (1 + 1e-9)
+    const i0 = max(0, Math.ceil(min(ax, ax + ux) - by - x0)), i1 = min(cols - 1, whole(max(ax, ax + ux) + by - x0))
+    const j0 = max(0, Math.ceil(min(az, az + uz) - by - z0)), j1 = min(rows - 1, whole(max(az, az + uz) + by - z0))
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const px = x0 + i - ax, pz = z0 + j - az
+      let t = l2 === 0 ? 0 : (px * ux + pz * uz) / l2
       t = t < 0 ? 0 : t > 1 ? 1 : t
-      const ex = px - s.ux * t
-      const ez = pz - s.uz * t
-      const d = sqrt(ex * ex + ez * ez)
-      if (d <= by) visit(k, d, s.ay + (s.by - s.ay) * t)
-    })
+      const ex = px - ux * t, ez = pz - uz * t, d2 = ex * ex + ez * ez
+      if (d2 > far) continue
+      const d = sqrt(d2)
+      if (d <= by) visit(j * cols + i, d, ay + (end - ay) * t)
+    }
+  }
   /** What is level draws the ground round it to its own height, the nearer the harder. */
   const draws = (k: number, d: number, y: number): void => {
     const near = 1 / ((0.35 + d) * (0.35 + d) * (0.35 + d))
@@ -641,6 +662,29 @@ export function sampleAt(g: Pick<Ground, 'land' | 'cols' | 'rows' | 'top' | 'flo
   return { top: read(g.top), floor: read(g.floor), out: read(g.out) }
 }
 
+/** `sampleAt` over a net of squares `by` metres wide, asked at the middle of each: how high the ground is seen from above (`surfaceAt`), and 1 where that is the floor of a cut. */
+export function surfaceOver(g: Pick<Ground, 'land' | 'cols' | 'rows' | 'top' | 'floor' | 'out'>, from: Vec2, cols: number, rows: number, by: number): { readonly height: Float32Array; readonly cut: Uint8Array } {
+  const { min: lo } = g.land.bounds, height = new Float32Array(cols * rows), cut = new Uint8Array(cols * rows)
+  const read = (a: Float32Array, k: number, s: number, t: number): number => {
+    const p = a[k]! + (a[k + 1]! - a[k]!) * s
+    const q = a[k + g.cols]! + (a[k + g.cols + 1]! - a[k + g.cols]!) * s
+    return p + (q - p) * t
+  }
+  for (let j = 0; j < rows; j++) {
+    const v = (from.z + (j + 0.5) * by - lo.z) / LAND.step
+    if (!(v >= 0 && v <= g.rows - 1)) continue
+    const gj = min(whole(v), g.rows - 2)
+    for (let i = 0; i < cols; i++) {
+      const u = (from.x + (i + 0.5) * by - lo.x) / LAND.step
+      if (!(u >= 0 && u <= g.cols - 1)) continue
+      const gi = min(whole(u), g.cols - 2), k = gj * g.cols + gi, low = read(g.out, k, u - gi, v - gj) < 0
+      height[j * cols + i] = read(low ? g.floor : g.top, k, u - gi, v - gj)
+      if (low) cut[j * cols + i] = 1
+    }
+  }
+  return { height, cut }
+}
+
 /** The height of the ground seen from above: the cut's floor in a cut, else the top. A culvert's roof counts, a footbridge does not. */
 export function surfaceAt(g: Pick<Ground, 'land' | 'cols' | 'rows' | 'top' | 'floor' | 'out'>, x: number, z: number): number {
   const s = sampleAt(g, x, z)
@@ -660,7 +704,8 @@ export function onCrossing(c: LandCrossing, x: number, z: number): number | null
 /** Whether nothing stands on a cut's edge at `p` between a foot and the drop (`pen`: whose wall it is): no fence, no bridge's end, no way up with rails of its own. */
 export function openBrink(land: LandLevel, p: Vec2, pen: PenId | undefined): boolean {
   if (land.crossings.some((c) => c.kind === 'deck' && onCrossing({ ...c, half: c.half + 0.4 }, p.x, p.z) !== null)) return false
-  if (land.ways.some((w) => goesUp(w) && alongWay(w, p.x, p.z).d < w.half + 0.5)) return false
+  const boxes = boxesOf(land.ways)
+  if (land.ways.some((w, i) => !offBox(boxes, i, p.x, p.z, w.half + 0.5) && goesUp(w) && alongWay(w, p.x, p.z).d < w.half + 0.5)) return false
   if (pen === undefined) return true
   const pit = land.pits.find((q) => q.pen === pen)!
   return land.haha.some((h) => h.pen === pen && h.sides.includes(sideOf(pit, p)))

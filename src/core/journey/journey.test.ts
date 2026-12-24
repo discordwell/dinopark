@@ -19,6 +19,7 @@ import { breachView } from '../view/firstPersonView.ts'
 import { areasBolts } from '../view/roomView.ts'
 import { atTheDoor } from '../testing/cut.ts'
 import { TOWN_WALL } from '../breach/townWall.ts'
+import { shutOff } from '../breach/wayThrough.ts'
 import { ROAD_GROUND } from './roadLies.ts'
 import { goalsOf, startJourney } from './areas.ts'
 import { legOver } from './clock.ts'
@@ -114,7 +115,11 @@ describe('the night across the island', () => {
     expect(isle.areas.some((a) => a.site.pens.some((p) => Object.keys(p.genes ?? {}).length > 1)), 'an animal here has two traits').toBe(true)
     for (const area of j.areas.slice(1)) {
       const at = { ...j, seen: [j.areas[0]!, area], done: [j.areas[0]!], leg: { kind: 'area' as const, area } }
-      expect(layLeg(there, at).ground, area).toBe(layLeg(isle, at).ground)
+      const { ground, level } = layLeg(isle, at)
+      expect(layLeg(there, at).ground, area).toBe(ground)
+      // 2026-12-24: whether it can be walked was asked from the room he wakes in, which is not there: all of it was shut off, and every pen was brought up level with the ground.
+      expect(shutOff(level).lost.map((g) => g.name), area).toEqual([])
+      expect(level.land!.pits.some((p) => p.pen !== undefined && p.y < 0), `${area} has a sunk pen`).toBe(true)
     }
   }, 240_000)
 
