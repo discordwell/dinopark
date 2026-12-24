@@ -27,9 +27,9 @@ import { aimOf, lineOf, withNoScreen } from './ownHands.ts'
 import { doorRelaysOf, rackAt, rackPoint, refugeDark } from './power.ts'
 import { atTheDoorAgain } from './hits.ts'
 import { usableOf } from './usable.ts'
-import { liesAt, looseNow } from './looseRounds.ts'
+import { looseNow } from './looseRounds.ts'
 import { clearBelow } from './roomPlace.ts'
-import { heightOn, inArea, surfacesOf } from '../../level/built.ts'
+import { lostRounds } from '../testing/roundsFound.ts'
 import * as exact from '../geom/exactMath.ts'
 
 type Hold = Partial<FirstPersonInput>
@@ -304,11 +304,7 @@ it('rounds by a siren are in its room, seen there and nowhere else, and come to 
     const over: BreachAct = { ...below, breach: { ...below.breach, player: { ...below.breach.player, underground: null } } }
     expect(breachView(over, []).entities.some((e) => e.key === `loose:${r.id}`), 'not from over it').toBe(false)
   }
-  const floors = surfacesOf(level.houses!.houses)
-  for (const r of level.loose!.filter((x) => x.zone === undefined && inArea(level, x.at))) {
-    const over = floors.filter((s) => r.at.x > s.box.min.x && r.at.x < s.box.max.x && r.at.z > s.box.min.z && r.at.z < s.box.max.z).map((s) => heightOn(s, r.at)).filter((y) => y < 1.7)
-    expect(liesAt(level, r), `rounds ${r.id}`).toBeGreaterThanOrEqual(Math.max(groundAt(level, r.at) + 0.03, ...over) - 1e-6)
-  }
+  for (const park of ['compact', 'sprawling', 'exposed'] as const) expect(lostRounds(oneNight(park)), park).toEqual([])
 })
 
 describe('the frame has nothing over the world', () => {
