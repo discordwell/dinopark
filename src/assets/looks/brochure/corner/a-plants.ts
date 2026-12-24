@@ -49,8 +49,10 @@ function fir(m: Cut, d: Dress, base: number, r: number, h: number, turn: number,
   const mid = (i: number) => pt(i, snow ? .84 : .56, (snow ? .34 : .54) + .12 * (i % 2))
   for (let i = 0; i < n; i++) {
     m.tri(d.leaves[0]!, [0, base + h * .18, 0], lip(i), lip(i + 1))
-    m.quad(d.leaves[i % 3 === 1 ? 2 : 1]!, lip(i), mid(i), mid(i + 1), lip(i + 1))
-    m.tri(snow || i % 3 === 1 ? cover(d, i) : d.leaves[i % 2 ? 1 : 2]!, mid(i), mid(i + 1), [0, base + h, 0])
+    const plain = d.lies === 'nothing'
+    const slip = !plain && !snow && (i + Math.round(turn * 7)) % 4 === 1
+    m.quad(slip ? cover(d, i) : d.leaves[i % 2 === 1 ? 2 : 1]!, lip(i), mid(i), mid(i + 1), lip(i + 1))
+    m.tri(snow || slip || i % 3 === 1 ? cover(d, i) : d.leaves[i % 2 ? 1 : 2]!, mid(i), mid(i + 1), [0, base + h, 0])
   }
 }
 
@@ -61,10 +63,11 @@ function bouquet(m: Cut, d: Dress, x: number, y: number, z: number, r: number, h
   }
   const snow = d.lies === 'snow', wide = d.crown === 'thorn'
   const l = (i: number) => pt(i, 1, .39 + .066 * Math.sin(i * 14))
-  const t = (i: number) => pt(i, wide || snow ? .93 : .72, (snow ? .64 : .81) + .06 * Math.cos(i * 6.6))
+  const t = (i: number) => pt(i, wide || snow ? .93 : .65, (snow ? .64 : .78) + .088 * Math.cos(i * 2.6))
   for (let i = 0; i < n; i++) {
     m.tri(d.leaves[0]!, [x, y, z], l(i), l(i + 1))
-    m.quad(d.leaves[i % 3 ? 1 : 2]!, l(i), l(i + 1), t(i + 1), t(i))
+    m.tri(d.leaves[i % 3 === 1 ? 0 : 1]!, l(i), l(i + 1), t(i))
+    m.tri(d.leaves[i % 3 ? 1 : 2]!, l(i + 1), t(i + 1), t(i))
     m.tri(snow || i % 3 === 1 ? cover(d, i) : d.leaves[2]!, t(i), t(i + 1), [x - .11 * r, y + h, z])
   }
 }
@@ -82,7 +85,11 @@ function flowers(m: Cut, d: Dress, x: number, y: number, z: number, r: number, n
 function tree(m: Cut, d: Dress) {
   if (d.crown === 'pine') {
     m.lathe(bark, [[0,.24,.22],[2.4,.12,.12]], 5, false)
-    for (let i = 0; i < 3; i++) fir(m, d, .69 + 1.02 * i, 1.82 - i * .37, 2.26 - i * .23, .35 * i, 10)
+    for (let i = 0; i < 3; i++) {
+      const base = .69 + 1.02 * i, r = 1.82 - i * .37
+      fir(m, d, base, r, 2.26 - i * .23, .35 * i, 10)
+      if (d.lies !== 'snow') flowers(m, d, 0, base + .68, 0, r * .85, 5)
+    }
     return
   }
   if (d.crown === 'fern' || d.crown === 'fan') {
@@ -128,10 +135,11 @@ function low(m: Cut, d: Dress, form: number) {
       flowers(m, d, 0, .46, 0, .8 * r, form === 1 ? 5 : 3)
     }
   } else {
-    const h = [.93, 1.44, .81, 1.21][form]!
+    const h = [.93, 1.44, .81, 1.21][form]! * (d.crown === 'thorn' ? .69 : 1)
     bouquet(m, d, -.37, -.02, .15, .71 * r, h, .13, 6)
     bouquet(m, d, .54, -.01, -.23, .66 * r, h * .74, .34, 5)
-    if (form !== 0) bouquet(m, d, .14, .42, .21, .71 * r, form === 3 ? 1.37 : .84, .05, 5)
+    if (form !== 0) bouquet(m, d, .14, d.crown === 'thorn' ? .32 : .42, .21, .71 * r,
+      d.crown === 'thorn' ? .58 : form === 3 ? 1.37 : .84, .05, 5)
     flowers(m, d, -.37, h * .86, .15, .51 * r, 3)
   }
 }
@@ -147,8 +155,8 @@ export function plant(m: Cut, d: Dress, form: number) {
   // A different footing for each soil, fallen through the canopy.
   const old = m.surface
   if (m.night) m.surface = tile.outcrop
-  const r = high ? 1.53 : 1.17
-  m.disc(d.soil.bed, 0, .012, 0, r, .86 * r, 7, .19)
+  const r = (high ? 1.54 : 1.15) * (d.lies === 'snow' || d.lies === 'sand' ? 1 : .88)
+  m.disc(d.soil.shade, 0, .012, 0, r, .83 * r, 7, .27)
   if (d.lies === 'snow' || d.lies === 'sand') {
     m.disc(d.soil.light, -.08, .038, .01, .94 * r, .78 * r, 6, .18)
   } else if (d.lies !== 'nothing') {
@@ -157,7 +165,7 @@ export function plant(m: Cut, d: Dress, form: number) {
       if (d.lies === 'turf') {
         m.tri('#a7e835', [x - .22,.03,z], [x,.02,z + .13], [x + .21,.61,z + .23])
         m.tri('#56ae3b', [x,.03,z], [x + .19,.02,z], [x + .26,.39,z - .18])
-      } else m.disc(cover(d, i), x, .03, z, .26, .16, 4)
+      } else m.disc(cover(d, i), x, .03, z, .31, .19, 4)
     }
   }
   m.surface = old

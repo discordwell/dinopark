@@ -27,10 +27,14 @@ export function stone(m: Cut, s: Stones, x: number, z: number, w: number, l: num
     m.quad(c, a, b, e, f)
     m.quad(lies === 'snow' ? '#f9fffe' : inks[0], a, f, p(1-k,.021), p(k,.021))
     m.quad(c, b, e, p(1-k,.979), p(k,.979))
-    if (lies === 'petals' && r < .41)
-      m.quad(s.edge[1], p(.23,.55,.01), p(.52,.23,.01), p(.72,.42,.01), p(.56,.78,.01))
-    else if (lies === 'snow' && r < .22)
-      m.quad('#ffffff', p(.32,.46,.01), p(.52,.19,.01), p(.64,.46,.01), p(.51,.8,.01))
+    if (lies === 'petals' && r < .33) {
+      m.quad(s.edge[1], p(.19,.55,.01), p(.45,.25,.01), p(.62,.42,.01), p(.5,.73,.01))
+      m.quad('#ffcee1', p(.53,.76,.01), p(.69,.54,.01), p(.84,.63,.01), p(.8,.75,.01))
+    } else if (lies === 'snow' && r < .15) {
+      m.quad('#ffffff', p(.38,.46,.01), p(.51,.17,.01), p(.62,.46,.01), p(.51,.79,.01))
+      m.tri('#ffffff', p(.2,.51,.01), p(.44,.4,.01), p(.44,.58,.01))
+      m.tri('#ffffff', p(.8,.43,.01), p(.58,.56,.01), p(.58,.36,.01))
+    }
     return
   }
   const t = lies === 'turf' ? .048 : .024
@@ -42,9 +46,16 @@ export function stone(m: Cut, s: Stones, x: number, z: number, w: number, l: num
       m.tri(s.soil.light, p(.92,.97,.009), p(.38,.7,.009), p(.84,.73,.009))
     }
   } else if (lies === 'sand') {
-    if (r < .64) {
-      m.quad(s.soil.trail, p(.03,.55,.009), p(.32,.33,.009), p(.97,.28,.009), p(.52,.39,.009))
-      m.tri(inks[2], p(.03,.55,.009), p(.52,.39,.009), p(.8,.51,.009))
+    if (r < .38) {
+      const h = .28 + .5 * r
+      const wave = (v: number, col: string) => {
+        const s = p(.31,v,.01), t = p(.73,v+.07,.01), u = p(.62,v+.14,.01)
+        m.tri(col, p(.04,v+.15,.01), s, u)
+        m.tri(col, s, t, u)
+        m.tri(col, t, p(.97,v-.03,.01), u)
+      }
+      wave(h, s.soil.light)
+      wave(h+.22, inks[0])
     }
   } else if (r < .12) {
     for (const a of [-1, 0, 1]) m.tri(joint, p(.4 + a * .18,.55,.009), p(.6 + a * .18,.55,.009), p(.5 + a * .32,.18 + Math.abs(a) * .12,.009))

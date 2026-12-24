@@ -66,8 +66,8 @@ function drift(m: Cut, p: Slope, repeats: number, seed: number, k: number) {
   // Snow caught behind the piping. Several long teeth, only a few at a time.
   for (let j = 0; j < repeats * 2; j++) {
     const u = (j + (j % 2 ? .39 : .57)) / (2 * repeats), w = .131 / repeats
-    const a = p(u - w, 1), b = p(u - w * .55, .83, .137 * k), c = p(u + w * .48, .88, .163 * k), e = p(u + w, 1)
-    const l = p(u - w * .45, 1.05, .036), r = p(u + w * .54, 1.04, .06)
+    const a = p(u - w, .97, .024), b = p(u - w * .55, .82, .157 * k), c = p(u + w * .48, .88, .185 * k), e = p(u + w, .97, .024)
+    const l = p(u - w * .45, 1.05, .113), r = p(u + w * .54, 1.04, .138)
     m.quad('#f6fcff', a, b, c, e)
     m.quad('#ffffff', a, e, r, l)
     m.quad('#a2d9ef', l, r, p(u + w * .54, 1.04, -.075 * k), p(u - w * .45, 1.05, -.103 * k))
@@ -135,18 +135,18 @@ function dunes(m: Cut, p: Slope, repeats: number, k: number, seed: number) {
 function blossoms(m: Cut, p: Slope, repeats: number, k: number) {
   const n = repeats * 3
   for (let i = 0; i < n; i++) {
-    const t = i % 2 ? .46 : .19
+    const t = i % 2 ? .49 : .31
     const at = (x: number, y: number, z: number) => p((i + .5 + x * .445) / n, t + z * .31, k * y)
     const a = p(i / n, 0, .07), b = p((i + 1) / n, 0, .07)
     m.quad('#8861ca', a, b, p((i + 1) / n, .27, .04), p(i / n, .27, .04))
     for (let j = 0; j < 5; j++) {
       const [s, c] = arc(j + .36 * i, 5)
-      const x = .69 * s, z = .69 * c
-      m.quad(j % 2 ? '#ff80ac' : '#ffb7d5', at(0, .13, 0), at(x - .41 * c, .18, z + .41 * s),
+      const x = .72 * s, z = .72 * c
+      m.quad(j % 2 ? '#ff70a2' : '#ffd8e6', at(0, .13, 0), at(x - .41 * c, .18, z + .41 * s),
         at(s, .24, c), at(x + .41 * c, .18, z - .41 * s))
     }
     const [x, y, z] = at(0, .24, 0)
-    m.disc('#ffe369', x, y, z, .23 * k, .23 * k, 5)
+    m.disc('#ffb529', x, y, z, .246 * k, .246 * k, 5)
     m.quad('#ff91c2', at(-.84, .04, 1.42), at(-.61, .05, 1.04), at(-.32, .05, 1.14), at(-.35, .04, 1.43))
   }
 }
@@ -154,9 +154,10 @@ function blossoms(m: Cut, p: Slope, repeats: number, k: number) {
 function pennant(m: Cut, d: Dress, x: number, y: number) {
   m.lathe(d.frame, [[y, .053, .053, x], [y + 1.58, .045, .045, x]], 4, false)
   m.post(d.trim, x, y + 1.59, 0, .109, .17, .068, 4)
-  const f = (u: number, v: number): V => [x + 1.22 * u, y + .72 + .75 * v + .13 * u, -.46 * u]
-  m.quad(d.board[0], f(0, 0), f(.63, 0), f(.63, 1), f(0, 1))
-  m.tri(d.board[1], f(.63, 0), f(.63, 1), f(1, .5))
+  const f = (u: number, v: number): V => [x + 1.36 * u, y + .67 + .83 * v + .15 * u, -.53 * u + (u === 1 ? .19 : 0)]
+  m.quad(d.board[0], f(0, 0), f(.62, 0), f(.62, 1), f(0, 1))
+  m.tri(d.board[1], f(.62, 0), f(.62, .5), f(1, -.08))
+  m.tri(d.board[1], f(.62, .5), f(.62, 1), f(1, .98))
 }
 
 export function roof(m: Cut, d: Dress, g: Gable) {
@@ -165,25 +166,39 @@ export function roof(m: Cut, d: Dress, g: Gable) {
   const n = Math.round(length / g.stripe), repeats = tower ? 2 : 1
   for (const start of g.slot ? [-g.half, g.slot] : [-g.half]) {
     for (const end of sides) {
-      const p: Slope = (u, t, y = 0) => [start + length * u,
-        g.ridge + y - (g.ridge - g.eave) * (t < .64 ? t * .66 : .4224 + (t - .64) * .5776 / .36), end * t * g.deep]
+      // Roll the outer seam over the platform's existing rail before the drop.
+      const lip = g.slot ? .97 : 1, fall = g.ridge - g.eave
+      const p: Slope = (u, t, y = 0) => {
+        const drop = t < .64 ? fall * t * .66
+          : t <= lip ? fall * .4224 + (t - .64) * (fall * .5776 - (g.slot ? .137 : 0)) / (lip - .64)
+          : fall + Math.min(0, t - 1) * (.137 / .03)
+        return [start + length * u, g.ridge + y - drop, end * t * g.deep]
+      }
       m.surface = m.night ? tile.awning : old
       for (let i = 0; i < n; i++) {
         const a = i / n, b = (i + 1) / n, col = d.cloth[i % 2]!
         m.quad(col, p(a, 0), p(b, 0), p(b, .64), p(a, .64))
-        m.quad(col, p(a, .64), p(b, .64), p(b, 1), p(a, 1))
+        m.quad(col, p(a, .64), p(b, .64), p(b, lip), p(a, lip))
+        if (d.lies === 'nothing') {
+          // A row of little diamonds worked into the bare canvas.
+          const u = (a + b) / 2
+          m.quad(d.board[i % 2]!, p(u, .67, .018), p(a + .21 / n, .803, .018),
+            p(u, .933, .018), p(b - .21 / n, .803, .018))
+        }
         fringe(m, d, p, a, b, (tower ? .56 : .45) * k, i)
       }
+      if (g.slot) m.quad(d.board[1], p(0, lip), p(1, lip), p(1, 1), p(0, 1))
       for (const a of [0, 1]) {
         const q = (z: number, y = 0): V => [start + length * a, g.eave + y, end * z * g.deep]
         if (!tower) {
-          m.quad(d.frame, p(a, 0), p(a, .64), p(a, 1), q(0))
+          m.quad(d.frame, p(a, 0), p(a, .64), p(a, lip), q(0))
+          if (g.slot) m.tri(d.frame, p(a, lip), p(a, 1), q(0))
           m.tri(d.trim, q(0, -.22 * k), q(.97), q(0))
           // A little stitched fan on the end, where the canvas is seen almost edge on.
-          const side = (z: number, h: number): V => [start + length * a + (a ? .012 : -.012),
+          const side = (z: number, h: number, x = .014): V => [start + length * a + (a ? x : -x),
             g.eave + h * (g.ridge - g.eave), end * z * g.deep]
           m.tri(d.board[0], side(0, .87), side(.54, .13), side(0, .13))
-          m.tri(d.board[1], side(0, .69), side(.24, .21), side(0, .27))
+          m.tri(d.board[1], side(0, .69, .029), side(.24, .21, .029), side(0, .27, .029))
         }
       }
       const seed = end + (start > 0 ? 1 : 0)
