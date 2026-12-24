@@ -81,7 +81,7 @@ function placesOf(park: FbPark, e: Evening): Places {
 }
 
 export interface EveningCrowd {
-  /** Them all, unseen while they are not there, so that the crowd is made once; none on any other day. `first`: the outfit the next is to wear. */
+  /** Them all from the hour the first come to the hour the last are gone, unseen while they are not there, so that the crowd is made once; none at any other time. `first`: the outfit the next is to wear. */
   frame(run: Run, seconds: number, first: number, called: boolean): readonly Walker[]
 }
 export function createEveningCrowd(): EveningCrowd {
@@ -92,7 +92,10 @@ export function createEveningCrowd(): EveningCrowd {
       if (!e) { kept = null; return [] }
       time += seconds
       if (kept?.park !== run.park || kept.on !== e.on) kept = { park: run.park, on: e.on, places: placesOf(run.park, e) }
-      const { stands, walk, long, walkers } = kept.places, share = run.escape ? 0 : eveningShare(ofDay(run.tick)), out: Walker[] = []
+      const { stands, walk, long, walkers } = kept.places, tick = ofDay(run.tick), out: Walker[] = []
+      // Posed people cost the frame while unseen as while seen: before the evening and after it there are none.
+      if (tick < COME[0] || tick > GO[1]) return out
+      const share = run.escape ? 0 : eveningShare(tick)
       const gone = (i: number): Walker => ({ x: -500, z: -500, facing: 0, variant: first + i, hidden: true })
       // Somebody who stands farther off comes later and goes sooner.
       stands.forEach((s, i) => out.push(i >= stands.length * share ? gone(i) : { ...s, variant: first + i, clip: called || (i * 7 + Math.floor(time / 1.6)) % 9 === 0 ? 'wave' : 'idle' }))
