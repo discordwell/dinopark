@@ -81,7 +81,7 @@ else {
       await page.goto('about:blank')
       await page.goto(url(`index.html?headless=1&seed=1&state=look-states/${file(hall, at)}.json`))
       await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0 })
-      const deeper = await page.evaluate(() => { window.__dino!.step(1 / 30); const v = window.__dino!.view(); return v.screen === 'firstPerson' ? { deeper: v.view.room?.deeper, eye: v.view.eye.at.y, below: v.view.room?.below } : null })
+      const deeper = await page.evaluate(() => { window.__dino!.step(1 / 30); const v = window.__dino!.view(); return v.screen === 'firstPerson' ? { deeper: v.view.room?.deeper, eye: v.view.camera.at.y, below: v.view.room?.below } : null })
       console.log(`${hall} ${at}: here ${depthUnder(act.level, act.level.rooms![0]!)}, there ${JSON.stringify(deeper)}`)
       for (const [i, name] of eyes.entries()) {
         const eye = eyeOf(act, name)
