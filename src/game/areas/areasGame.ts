@@ -1536,7 +1536,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const read = readIsle(isle), run = walkOf(r, active), t = ofDay(r.tick), open = t > GATE_FROM && t < OPEN_TICKS
     // Everyone in the area in view, as the zoo's own screens have them.
     const lived = run && !looking ? of(lives, active, createLife) : null, folk = run && !looking ? of(people, active, (id) => createPeople((l, cabin, k) => lines.seat(id, l, cabin, k))) : null
-    const poses = run && lived ? lived.frame(run, life, lines.has(active) ? lines.now().trains() : [], seconds) : new Map()
+    const poses = run && lived ? lived.frame(run, life, lines.has(active) ? lines.now().trains() : [], seconds, lines.has(active) ? lines.now().glass() : []) : new Map()
     const called = lived?.called() ?? []
     const seen = run && folk ? folk.frame(run, paused ? 0 : Math.min(1, owed), life, new Set(called.map((c) => c.pen))) : { guests: [], keepers: [] }
     scene.frame({

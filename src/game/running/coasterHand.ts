@@ -31,6 +31,10 @@ import type { OneRideHand, OneRideHost } from './rideHand.ts'
 import { lessOne, soundAfter, together } from '../../core/frontback/tunnel.ts'
 import { TUNNEL_HAND } from '../../core/view/tunnelWords.ts'
 import { glassCard } from '../../core/view/tunnelView.ts'
+import { GLASS_ANSWERS } from '../../core/data/tunnel.ts'
+import { blindsDown, tunnelsBy } from '../../core/frontback/tunnel.ts'
+import { COASTER_RUN } from '../../core/data/coaster.ts'
+import type { GlassNow } from './atGlass.ts'
 import { KEY } from '../../core/view/keyNames.ts'
 import { createRideMarks, type RideBoard, type RideMark } from './rideMarks.ts'
 
@@ -51,6 +55,8 @@ export interface Snap { readonly id: number; readonly at: { readonly x: number; 
 export const TEST_TRAIN = 'test'
 export interface CoasterHand extends OneRideHand {
   trains(): readonly TrainNow[]
+  /** The homes its coasters go through in glass, and what goes through them now. */
+  glass(): readonly GlassNow[]
   snap(): Snap | null
   took(id: number, url: string): void
 }
@@ -63,6 +69,8 @@ const NOTHING_DONE: LineDoes = { guests: 0, loses: [] }
 /** A test ride takes no longer than so many seconds, however long the track; and metres of half height its window shows. */
 const RIDE = { seconds: 26, half: 34, slow: 0.6 }
 const BOARDS_WITHIN = 240
+/** Squares behind the front of a train its middle is. */
+const MIDDLE = 0.75
 /** Half the view's height, metres, from which a train is not heard any more. */
 const HEARD_WITHIN = 170
 /** Pixels off the track a press still takes it. */
@@ -471,6 +479,13 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
     tunes: () => coasters().filter((c) => c.open !== undefined && c.tune !== 'none').map((c) => ({ tune: c.tune, at: middleOf(c) })),
     seat: scene.seat,
     trains: () => running,
+    glass() {
+      const park = host.park()
+      return coasters().filter((c) => c.glass && c.id !== hold.of?.id).flatMap((c) => tunnelsBy(park, c.id).filter((t) => t.place.kind === 'pen' && t.place.lives).map((tunnel): GlassNow => {
+        const by = running.filter((t) => t.of === c.id).map((t) => ({ key: t.key, s: t.s - MIDDLE, v: (pointAt(t.run, Math.max(0, Math.min(t.run.long, t.s))).v * COASTER_RUN.faster) / M, way: 1 as const, ...(t.key === TEST_TRAIN ? { test: true as const } : {}) }))
+        return { tunnel, does: GLASS_ANSWERS[tunnel.place.lives!].does, worn: readOf(c)?.answers.find((a) => a.pen === tunnel.place.id)?.glass ?? 0, blinds: blindsDown(park, c), cable: false, by }
+      }))
+    },
     snap: () => snapped,
     took(id, url) { if (snapped?.id === id) photos.set(id, { url, of: snapped.of, day: host.park().day, riders: snapped.riders, beside: snapped.beside }) },
 

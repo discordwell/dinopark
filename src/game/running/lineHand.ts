@@ -7,7 +7,7 @@
 import { lineInk } from '../../assets/looks/brochure/gondola/index.ts'
 import { CABIN_KINDS, CABIN_ROUND, LINE, LINE_CABINS, LINE_DRAW, type CabinKind } from '../../core/data/gondola.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
-import { cabinsFirst, cabinsMost, headM, lineById, postAt, readLine, ropeAt, ropeOf, type LineReading } from '../../core/frontback/line.ts'
+import { cabinsFirst, cabinsMost, headM, lineById, postAt, readLine, readLines, ropeAt, ropeOf, type LineReading } from '../../core/frontback/line.ts'
 import type { Mark } from '../../core/frontback/rideSight.ts'
 import { linePrice, postCells, soldM, stationNearest, type LineSet } from '../../core/frontback/lineAct.ts'
 import { xOf, yOf, type FbLine, type FbPark, type LinePost } from '../../core/frontback/park.ts'
@@ -26,6 +26,10 @@ import { towersToward } from '../../core/frontback/lineWay.ts'
 import { glassCard } from '../../core/view/tunnelView.ts'
 import { TUNNEL_HAND } from '../../core/view/tunnelWords.ts'
 import { KEY } from '../../core/view/keyNames.ts'
+import { GLASS_ANSWERS } from '../../core/data/tunnel.ts'
+import { cabinAt, roundFor } from '../../core/frontback/cabins.ts'
+import { blindsDown, tunnelsBy } from '../../core/frontback/tunnel.ts'
+import type { GlassNow, Passer } from './atGlass.ts'
 import { createLineCard, soFar, type LineCardView } from './lineCard.ts'
 
 const CSS = `
@@ -55,7 +59,13 @@ interface Drag { readonly line: number | null; readonly i: number; readonly fres
 /** What stays drawn as the hand lets go: a line half drawn waits for him, one gone on with is as it stands, and one station by itself is no line and is gone (breeds-1: its chalk stood at a gate for the rest of the game). */
 export const leftDrawn = <D extends Draft>(draft: D, aside: D): D => (draft.of ? aside : draft.posts.length < 2 ? { ...draft, ...NOTHING_HELD, closed: null } : draft)
 
-export function createLineHand(host: OneRideHost): OneRideHand {
+export interface LineHand extends OneRideHand {
+  /** The homes its lines go through in glass, and what goes through them now. */
+  glass(): readonly GlassNow[]
+}
+/** Squares a second of the zoo's life a cabin goes. */
+const CABIN_GOES = 10 / LINE_CABINS.ticksACell
+export function createLineHand(host: OneRideHost): LineHand {
   const style = document.createElement('style')
   style.textContent = CSS
   host.overlay.append(style)
@@ -364,7 +374,16 @@ export function createLineHand(host: OneRideHost): OneRideHand {
   let halfNow = 0, clock = 0, backUntil = 0, backOf: unknown = null
   const BACK_SECONDS = 12
 
-  const tool: OneRideHand = {
+  let ridden = 0
+  const tool: LineHand = {
+    glass() {
+      const park = host.park()
+      return lines().filter((l) => l.glass && l.id !== drag?.line && l.id !== draft.of?.id).flatMap((l) => {
+        const round = roundFor(park, l), by: Passer[] = l.open ? Array.from({ length: l.cabins }, (_, k) => ({ k, c: cabinAt(round, l, k, ridden) })).filter(({ c }) => c.stand === null).map(({ k, c }) => ({ key: `${l.id}:${k}:${c.leg}`, s: c.s, v: CABIN_GOES, way: c.way })) : []
+        if (test?.line === l.id) by.push({ key: 'test', s: test.s, v: 1.4, way: 1, test: true })
+        return tunnelsBy(park, l.id).filter((t) => t.place.kind === 'pen' && t.place.lives).map((tunnel): GlassNow => ({ tunnel, does: GLASS_ANSWERS[tunnel.place.lives!].does, worn: readLines(park).get(l.id)?.answers.find((a) => a.pen === tunnel.place.id)?.glass ?? 0, blinds: blindsDown(park, l), cable: true, by }))
+      })
+    },
     els: [lineCard.el],
     has: (id) => lineById(host.park(), id) !== undefined,
     tests: () => test !== null,
@@ -493,6 +512,7 @@ export function createLineHand(host: OneRideHost): OneRideHand {
     },
     frame(tick, seconds, half, mpp) {
       clock += seconds
+      ridden = lineClock(tick)
       halfNow = half
       const park = host.park()
       if (park.lineBack !== backOf) { backOf = park.lineBack; backUntil = clock + BACK_SECONDS }

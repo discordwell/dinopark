@@ -973,7 +973,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     }
     const ghost = free && held && frame.hand && hover !== null ? { hand: handKey(held, turn), corner: frame.hand.corner, cell: hover } : null
     const t = ofDay(run.tick)
-    const poses = animals.frame(run, life, rides.trains(), seconds)
+    const poses = animals.frame(run, life, rides.trains(), seconds, rides.glass())
     const called = animals.called()
     // Before the people: whoever rides sits where his cabin is now.
     if (!free) rides.putDown()
