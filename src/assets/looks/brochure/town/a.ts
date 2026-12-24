@@ -5,11 +5,11 @@ import { roof, fittings, oars } from './a-roofs.ts'
 import { about, wall } from './a-shore.ts'
 import type { TownHand } from './seam.ts'
 
-const tar = '#101415', iron = '#1b2122', edge = '#545348'
+const tar = '#101415', iron = '#1b2122', edge = '#716f60'
 const boards = [
-  ['#383b38', '#41433d', '#373936', '#303434', '#4b4940'],
-  ['#343f40', '#283738', '#3a4341', '#303735', '#444843'],
-  ['#4e3329', '#523c31', '#47352d', '#342825', '#4d3730'],
+  ['#454a47', '#51544e', '#373936', '#303434', '#646255'],
+  ['#414f50', '#283738', '#4a5652', '#303735', '#5e635c'],
+  ['#603f32', '#664b3d', '#47352d', '#342825', '#735347'],
 ] as const
 
 // Draw a course in one or two lengths, leaving the door clear even in the foundation.
@@ -53,7 +53,7 @@ function face(m: Cut, h: TownHouse, r: () => number, seed: number, sunk: number,
       const run = (left: number, right: number) => {
         const colour = wood[Math.floor(r() * wood.length)]!
         const shade = y < stone + 0.35 || t > eaves - 0.28
-        m.wash(shade ? '#262926' : colour, shade ? '#141919' : front ? '#252928' : '#22282a',
+        m.wash(shade ? '#333733' : colour, shade ? '#141919' : front ? '#252928' : '#22282a',
           [left, y, 0], [right, y, 0], [right, t, 0], [left, t, 0])
       }
       if (front && b - a > 3 && r() < 0.73) {
@@ -69,7 +69,7 @@ function face(m: Cut, h: TownHouse, r: () => number, seed: number, sunk: number,
   if (!front) return
   for (const x of [0.1 - half, half - 0.1]) {
     m.panel(iron, x, (stone + eaves) / 2, 0.019, 0.2, eaves - stone)
-    m.panel(edge, x - 0.06, (stone + eaves) / 2, 0.026, 0.044, eaves - stone)
+    m.panel(edge, x - 0.05, (stone + eaves) / 2, 0.026, 0.08, eaves - stone)
   }
 }
 
@@ -91,6 +91,7 @@ function shutter(m: Cut, p: TownPane, r: () => number) {
   }
   m.panel(edge, x, y - h - 0.087, 0.04, 2 * w + 0.31, 0.11)
   m.panel('#1d201e', x, y + h + 0.093, 0.04, 2 * w + 0.32, 0.12)
+  m.panel('#5e5a4d', x, y + h + 0.142, 0.044, 2 * w + 0.28, 0.047)
 }
 
 // One or two high blind openings in the return, the side seen first from the hill.
@@ -135,7 +136,7 @@ function house(m: Cut, h: TownHouse, sunk: number, seed: number) {
     for (const hand of [-1, 1]) {
       const at = d.x + hand * (d.w + 0.07)
       m.box(iron, at, d.y, recess, 0.14, 2 * d.h, 0.15)
-      m.panel('#4b4c42', at, d.y, recess + 0.08, 0.08, 2 * d.h)
+      m.panel('#666759', at, d.y, recess + 0.08, 0.08, 2 * d.h)
     }
     m.box(tar, d.x, d.y + d.h + 0.09, recess, 2 * d.w + 0.43, 0.18, 0.21)
     if (h.make !== 'steps') m.box('#353634', d.x, d.y - d.h - 0.065, 0.13, 2 * d.w + 0.36, 0.13, 0.57)

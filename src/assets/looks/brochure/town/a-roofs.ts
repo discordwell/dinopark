@@ -15,10 +15,10 @@ function sheet(m: Cut, a: V, b: V, c: V, d: V, count: number, seed: number) {
     [u[0] + (v[0] - u[0]) * k, u[1] + (v[1] - u[1]) * k + height, u[2] + (v[2] - u[2]) * k]
   for (let i = 0; i < count; i++) {
     const l = i / count, r = (i + 1) / count
-    const paint = (i + seed) % 7 === 0 ? '#352928' : (i + seed) % 3 ? '#222b2e' : '#2b3132'
+    const paint = (i + seed) % 7 === 0 ? '#352928' : (i + seed) % 3 ? '#222b2e' : '#343d3d'
     m.quad(paint, along(a, b, l, 0.012), along(a, b, r, 0.012), along(d, c, r, 0.012), along(d, c, l, 0.012))
     const fold = l + (count <= 4 ? 0.044 : 0.095) / count
-    m.quad(count <= 4 ? '#393c37' : i % 4 ? '#808780' : '#4e4241', along(a, b, l, 0.014), along(a, b, fold, 0.084), along(d, c, fold, 0.084), along(d, c, l, 0.014))
+    m.quad(count <= 4 ? '#51534f' : i % 4 ? '#9ba49c' : '#65524f', along(a, b, l, 0.014), along(a, b, fold, 0.084), along(d, c, fold, 0.084), along(d, c, l, 0.014))
   }
 }
 
@@ -36,7 +36,7 @@ function gables(m: Cut, width: number, depth: number, e: number, ridge: number, 
     m.tri('#292e2c', [-width, e, s * depth], [width, e, s * depth], [peak, ridge, s * depth])
     const x = s * (width + 0.28), y = e + 0.14 - 0.28 * (ridge - e) / (width - s * peak)
     sheet(m, [x, y, -dz], [x, y, dz], [peak, ridge + 0.14, dz], [peak, ridge + 0.14, -dz], 10, seed)
-    m.beam('#45463e', [x, y - 0.055, dz], [peak, ridge + 0.09, dz], 0.17, 0.09)
+    m.beam('#605f56', [x, y - 0.055, dz], [peak, ridge + 0.09, dz], 0.17, 0.09)
   }
   m.box(tar, peak, ridge + 0.14, 0, 0.25, 0.14, 2 * dz + 0.1)
 }
@@ -135,7 +135,7 @@ export function fittings(m: Cut, h: TownHouse, seed: number) {
     // A gutter falling towards the iron elbow.
     const end: V = [side * (x + 0.2), e - 0.21, h.make === 'long' ? 0.29 : 0.12]
     const start: V = h.make === 'long' ? [-end[0], e - 0.13, 0.29] : [end[0], e - 0.13, -2 * h.half.z]
-    m.beam('#373b39', start, end, 0.16)
+    m.beam('#4d534e', start, end, 0.16)
     const u = side * (x - 0.17)
     m.beam(rust, [u, 0.32, 0.12], [u + 0.06, e - 0.45, 0.12], 0.15)
     m.beam(iron, [u + 0.06, e - 0.45, 0.12], end, 0.15)
@@ -164,7 +164,7 @@ export function fittings(m: Cut, h: TownHouse, seed: number) {
       if (u > -b) m.beam(wood, [u, 1.68, 1.32], [u - 0.83, 2.32, 1.32], 0.15)
       m.beam(wood, [u, 4.84, 1.32], [u, 5.59, 0.2], 0.13)
     }
-    m.box('#3d3c36', 0, 3.14, 1.35, 2 * b + 0.19, 0.112, 0.14)
+    m.box('#555448', 0, 3.14, 1.35, 2 * b + 0.19, 0.112, 0.14)
     for (let i = 1; i < 19; i++) m.panel(wood, b * (i / 9.5 - 1), 2.78, 1.35, 0.1, 0.72)
     for (const u of [-b, b]) m.box(wood, u, 3.14, 0.69, 0.13, 0.105, 1.32)
     m.box(tar, 0, 5.41, 0.73, 2 * b + 0.36, 0.16, 1.56)
