@@ -8,9 +8,10 @@ import { DEARER, HATCHERY, HEART, LAB, LETTERS, LOAN, LOTS, MARKET, MOVE_IN, NET
 import { FB_SPECIES, MOVE, NAME_MAX, type FenceKind } from '../data/frontBack.ts'
 import { bornCoat, genesOf, givesOf, ofItsKind, statsOf, type Genes } from '../data/genes.ts'
 import { HUNTER, PREY, isHunterKind, type HunterKind, type PreyKind } from '../data/island.ts'
-import type { Action, Laid, Refusal } from '../frontback/actions.ts'
+import { act, type Action, type Laid, type Refusal } from '../frontback/actions.ts'
+import type { Furnished } from '../frontback/packing.ts'
 import { KIND, inParcel, isSolid, squareCells, type FbGround, type Turn } from '../frontback/park.ts'
-import { settled } from '../frontback/pieces.ts'
+import { cornerSpot, settled, spotAt, sxOf, syOf } from '../frontback/pieces.ts'
 import { layGates } from '../frontback/grounds.ts'
 import { coastersClear } from '../frontback/coasterAct.ts'
 import { fromCrate, linesClear, type LineAction } from '../frontback/lineAct.ts'
@@ -140,13 +141,25 @@ export type AreaOutcome =
 
 const no = (refusal: AreaRefusal): AreaOutcome => ({ ok: false, refusal })
 
-/** The landing: the island as the player finds it, the zoo's animals in crates by the plane. */
+/** What stood in its pen in the zoo stands in its first pen here, each where it was; what has no ground there is left out. */
+function furnished(area: Area, pen: number, own: readonly Furnished[]): Area {
+  const corner = cornerSpot(area.site.pens.find((p) => p.id === pen)!.corner)
+  let { site } = area
+  for (const { dx, dy, ...piece } of own) {
+    const out = act({ ...lent({ ...area, site }), cashM: LENT_M }, { type: 'decor', take: [], put: [{ ...piece, spot: spotAt(sxOf(corner) + dx, syOf(corner) + dy) }] })
+    if (out.ok) site = { ...site, decor: out.park.decor!, nextPiece: out.park.nextPiece! }
+  }
+  return { ...area, site }
+}
+
+/** The landing: the island as the player finds it,
+ the zoo's animals in crates by the plane. */
 export function landIsle(seed: number, zoo: ZooLeft): Isle {
   let bred = NO_BRED
   const crates = zoo.crates.map((c, i) => {
     const genes = genesOf(c, seed, c.name), k = enrolled(bred, { name: c.name, species: c.species, genes, of: null, born: 0 })
     bred = k.bred
-    return { key: i + 1, species: c.species, name: c.name, zoo: true as const, ...(c.coat ? { coat: c.coat } : {}), genes, who: k.who, ...(c.care ? { care: c.care } : {}), ...theirs(c) }
+    return { key: i + 1, species: c.species, name: c.name, zoo: true as const, ...(c.coat ? { coat: c.coat } : {}), genes, who: k.who, ...(c.care ? { care: c.care } : {}), ...theirs(c), ...(c.own ? { own: c.own } : {}) }
   })
   return {
     seed, day: 0, cashM: landedM(zoo.cashM), loanM: 0, guests: 0, planes: 0, town: false,
@@ -296,7 +309,8 @@ export function areaAct(isle: Isle, a: AreaAct): AreaOutcome {
       // The hatchery keeps count of those it raised that stand in another area.
       const home = crate.raised && crate.at && crate.at !== a.area ? areaOf(isle, crate.at) : undefined
       const placed = withArea(home?.brood ? withArea(isle, { ...home, brood: { ...home.brood, away: home.brood.away + 1 } }) : isle, next)
-      return pay({ ...placed, crates: isle.crates.filter((c) => c.key !== crate.key) }, priceM, out.laid)
+      const stands = crate.own ? withArea(placed, furnished(areaOf(placed, a.area)!, id, crate.own)) : placed
+      return pay({ ...stands, crates: isle.crates.filter((c) => c.key !== crate.key) }, priceM, out.laid)
     }
     case 'crate': {
       const pen = area.site.pens.find((p) => p.id === a.pen)

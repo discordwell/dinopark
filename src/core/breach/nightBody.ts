@@ -13,12 +13,12 @@ import type { AssetName } from '../../contract/asset-names.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { Does } from '../../contract/prowl.ts'
 import type { EntityView } from '../../contract/view.ts'
-import { REACH, TRUCE } from '../data/animals.ts'
-import { COMPANION } from '../data/breach.ts'
+
 import { BODY_ROOM, EYES, GAIT, GROWL_BODY, LIFE, NOTICE } from '../data/look.ts'
 import { ASLEEP, FRAMES, HOLDS, LARGE_BODIES, SKULLS, type Frame, type Hold, type HoldName, type LargeBody, type Ring } from '../data/nightBodies.ts'
 import * as exact from '../geom/exactMath.ts'
 import type { Spot } from '../geom/vec2.ts'
+import { stoodBack } from '../view/stoodBack.ts'
 
 /** What an animal of a prowling pair does (FirstPersonView.prowls). */
 export type NightDoes = Does | 'comes'
@@ -97,16 +97,6 @@ export function facesYou(e: Pick<EntityView, 'at' | 'facing'>, you: { readonly x
   const to = { x: you.x - e.at.x, z: you.z - e.at.z }
   const gap = exact.hypot2(to.x, to.z)
   return gap < 1e-6 || (exact.sin(e.facing) * to.x + exact.cos(e.facing) * to.z) / gap >= exact.cos((EYES.facingDegrees * Math.PI) / 180)
-}
-
-/** How far a long muzzle reaches ahead of the pelvis at contact, by kind, metres. */
-const RELIEF: Readonly<Partial<Record<AssetName, number>>> = { 'animal.velociraptor': 1.26, 'animal.dilophosaurus': 2.95, 'animal.triceratops': 3.92, 'animal.apex': 6.3, 'animal.diplodocus': 3.85 }
-
-/** How far back along its own way one that comes for you is drawn, `gap` metres from you, at scale 1: the rules measure from its pelvis, and its mouth is kept on the near side of your eye. */
-export function stoodBack(asset: AssetName, gap: number): number {
-  const contact = asset === 'animal.diplodocus' ? TRUCE.blunderMetres : asset === 'animal.apex' || asset === 'animal.triceratops' ? REACH.largeMetres : REACH.fodderMetres
-  const start = COMPANION.shadowMetres
-  return (RELIEF[asset] ?? 0) * Math.min(1, Math.max(0, (start - gap) / (start - contact)))
 }
 
 /** Where an animal whose box the eye stands in is drawn: moved straight away from the eye until that is outside it (BODY_ROOM). `at` where the eye is outside already. */

@@ -29,7 +29,7 @@ describe('what is said of the move (R148 step 4, R150)', () => {
   })
 
   it("says under the move's button what the click does to the money, in the last card's own numbers (stranger Z)", () => {
-    expect(MOVE_WORDS.moveDoes(24, 66.8)).toBe('The island council adds $24.0M: $66.8M to start with.')
+    expect(MOVE_WORDS.moveDoes(42.8, 24, 66.8)).toBe('Your $42.8M, and $24.0M from the island council: $66.8M to start with.')
     expect([MOVE_WORDS.sum.landing(24), MOVE_WORDS.sum.left(66.8)]).toEqual(['+ $24.0M', '= $66.8M'])
   })
 })

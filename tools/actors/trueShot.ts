@@ -60,7 +60,7 @@ const LARGE: Readonly<Record<string, Pose>> = {
   sleeps: { mode: 'rest', penned: 'lies' },
 }
 const BIG: Readonly<Record<string, Pose>> = {
-  walks: { mode: 'wander', phase: 'called', pace: 2 },
+  stands: { mode: 'wander', phase: 'called' },
   comes: { mode: 'charge', phase: 'striking', pace: 6.5 },
 }
 export const POSES: Readonly<Record<string, Readonly<Record<string, Pose>>>> = {
@@ -107,7 +107,7 @@ function staged(stage: Stage, kind: Kind, p: Pose, facing: number, seconds: numb
   const since = (tick - 60) as BreachState['tick']
   if (p.phase !== undefined) {
     const headline = { ...b.headline, phase: p.phase, at: here, facing, feet: groundAt(act.level, here), hunt: undefined, stunned: undefined, damaged: undefined, turnedAt: undefined, until: undefined, goal: { x: here.x + way.x * 40, z: here.z + way.z * 40 } } as unknown as BreachState['headline']
-    return { act: { ...act, breach: { ...b, tick: now, opening: null, player, actors: [], attention: [], headline } }, body: bigOneBody(act.level.bigOne!, headline) }
+    return { act: { ...act, breach: { ...b, phase: 'crossing', tick: now, opening: null, player, actors: [], attention: [], headline } }, body: bigOneBody(act.level.bigOne!, headline) }
   }
   const pack = kind === 'velociraptor' || kind === 'dilophosaurus' ? act.level.packs[0]!.id : null
   const body = {
@@ -118,11 +118,11 @@ function staged(stage: Stage, kind: Kind, p: Pose, facing: number, seconds: numb
   const mind = pack === null ? [] : [{ pack, knows: p.knows ?? 'unaware', since, sure: 0, along: 0 } as PairMind]
   const attention = p.knows === 'coming' ? HOSTILE : p.notices ? ({ state: 'warning', seconds: 1e6, by: 'sight', noticed: 4 } as unknown as ActorAttention) : IGNORES
   const before = { ...body, at: { x: here.x - (way.x * (p.pace ?? 0)) / TICK_HZ, z: here.z - (way.z * (p.pace ?? 0)) / TICK_HZ } }
-  return { act: { ...act, breach: { ...b, tick: now, opening: null, player, actors: [body], shotTrail: [[before]], attention: [attention], prowl: mind } }, body }
+  return { act: { ...act, breach: { ...b, phase: 'crossing', tick: now, opening: null, player, actors: [body], shotTrail: [[before]], attention: [attention], prowl: mind } }, body }
 }
 
 /** The animal as the rules say the picture has it. */
-export const seenBy = (act: BreachAct, body: Actor): Seen => (body.id < 0 ? drawnBigOne(act.level, act.breach) : drawnActor(act.level, act.breach, body))
+export const seenBy = (act: BreachAct, body: Actor): Seen => (body.id < 0 ? drawnBigOne(act.level, act.breach)! : drawnActor(act.level, act.breach, body))
 
 /** How far each cell lies from the nearest marked one, in cells (a chamfer, good to a twentieth). */
 function farFrom(cells: Uint8Array, wide: number, high: number): Float32Array {

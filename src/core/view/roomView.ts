@@ -20,6 +20,7 @@ import { furnitureOf } from '../breach/roomFurniture.ts'
 import { depthUnder, hatchAt, hatchesOf, hatchOfPen, inTheRoom, machineAt, zoneBelow } from '../breach/roomPlace.ts'
 import { groundAt } from '../ground/world.ts'
 import { eyeHeightOf } from '../ground/sight.ts'
+import { BOLT_AREAS } from '../data/journey.ts'
 import { PLAYER } from '../data/breach.ts'
 import { ALL_CLEAR, HATCH_PEEK, KEEPER_GATE, LADDER, ROOM, ROOM_LOOK, ROOM_MOVES } from '../data/room.ts'
 import { FURNITURE, HATCH_OPEN, ROOM_ART } from '../data/roomArt.ts'
@@ -104,7 +105,7 @@ const insideMemo = new WeakMap<ZoneRoom, EntityView[]>()
  * What of the zones is drawn this tick: above, the hatches, keeper's gates, beds and masts near enough to be seen (ROOM_LOOK.seenMetres);
  * below, the zone you are under, whole. A mast's lamp burns once its all-clear is signalled.
  */
-export function roomEntities(level: BreachLevel, b: BreachState, journey?: Pick<Journey, 'areas' | 'done'>): EntityView[] {
+export function roomEntities(level: BreachLevel, b: BreachState, journey?: Pick<Journey, 'areas' | 'done' | 'seen'>): EntityView[] {
   if (level.rooms === undefined || b.rooms === undefined) return []
   const under = hatchOfPen(level, b.player.underground)
   const below = belowRoom(level, b)
@@ -189,7 +190,7 @@ function gateOf(level: BreachLevel, b: BreachState, h: RoomHatch, night: ZoneNig
 }
 
 /** The all-clear at its wall, wound as far as it has been. */
-function allClear(b: BreachState, room: ZoneRoom, night: ZoneNight, zone: number, key: string, journey?: Pick<Journey, 'areas' | 'done'>): EntityView {
+function allClear(b: BreachState, room: ZoneRoom, night: ZoneNight, zone: number, key: string, journey?: Pick<Journey, 'areas' | 'done' | 'seen'>): EntityView {
   const toWall = forward(room.lever.facing)
   const at = add(room.lever.at, scale(toWall, ROOM.leverOffWallMetres - ROOM_ART.clearBack))
   const share = Math.min(1, night.lever / ALL_CLEAR.seconds)
@@ -247,8 +248,15 @@ function boltsOf(b: Pick<BreachState, 'rooms'>, own: number): number {
   return zones.length + 10 * own + 100 * zones.reduce((bits, z, i) => (i !== own && z.thrownAt !== undefined ? bits | (1 << i) : bits), 0)
 }
 
-/** The same on the journey (R339), where the gate has a bolt for each area of the night: the one he is in comes after those he has seen to. */
-export const areasBolts = ({ areas, done }: Pick<Journey, 'areas' | 'done'>): number => areas.length + 10 * Math.min(done.length, areas.length - 1) + 100 * ((1 << done.length) - 1)
+/**
+ * The same on the journey (R339), where the gate has a bolt for each area of the night, and on each the area's name (two strangers took the others for this hall's
+ * own, which would fall in their time): those he has seen to, the one he is in, and the rest, a digit each past the hundred thousands (BOLT_AREAS).
+ */
+export function areasBolts({ areas, done, seen }: Pick<Journey, 'areas' | 'done' | 'seen'>): number {
+  const here = seen.at(-1)!, order = [...done.filter((a) => a !== here), here, ...areas.filter((a) => a !== here && !done.includes(a))]
+  const own = order.indexOf(here), names = order.reduceRight((n, a) => n * 10 + BOLT_AREAS.indexOf(a) + 1, 0)
+  return areas.length + 10 * own + 100 * ((1 << own) - 1) + 100_000 * names
+}
 
 const at3 = (p: Vec2, y: number): Vec3 => v3(p.x, y, p.z)
 
