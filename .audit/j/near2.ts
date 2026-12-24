@@ -1,0 +1,4 @@
+import { readFileSync } from 'node:fs'
+const j = JSON.parse(readFileSync(process.argv[2]!, 'utf8')), act = j.act?.level ? j.act : j, x = Number(process.argv[3]), z = Number(process.argv[4]), r = Number(process.argv[5])
+const land = act.level.land
+for (const [k, v] of Object.entries(land)) if (Array.isArray(v)) v.forEach((o: any, i) => { const s = JSON.stringify(o); let best = Infinity; const see = (q: any): void => { if (Array.isArray(q)) { if (q.length >= 2 && typeof q[0] === 'number' && typeof q[1] === 'number') best = Math.min(best, Math.hypot(q[0] - x, q[1] - z)); q.forEach(see) } else if (q && typeof q === 'object') { if (typeof q.x === 'number' && typeof q.z === 'number') best = Math.min(best, Math.hypot(q.x - x, q.z - z)); Object.values(q).forEach(see) } }; see(o); if (best < r) console.log(k, i, best.toFixed(1), s.slice(0, 260)) })
