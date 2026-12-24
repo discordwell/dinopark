@@ -67,7 +67,7 @@ export function walksOf(level: BreachLevel): Walks {
     start,
     get seen() { return (asked.seen ??= reached(level, DROPS, start, gates)) },
     get back() { return (asked.back ??= leadsBack(level, DROPS, [start])) },
-    get home() { return (asked.home ??= leadsBack(level, DROPS, [start], gates)) },
+    get home() { return (asked.home ??= leadsBack(level, DROPS, [start], gates, walks.back)) },
   }
   walked.set(level, walks)
   return walks

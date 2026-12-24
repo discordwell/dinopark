@@ -82,33 +82,40 @@ export function fromSegment(a: LandPoint | readonly [number, number], b: LandPoi
  * The stretches of some ways laid out flat, for what asks how far it is from the nearest of them over and over: `fromSegment` of each, less half its width, to the last bit. Kept by the
  * list, which only ever grows while a land is dug.
  */
-interface Flat { ways: number; stretches: number; of: Float64Array }
-const FLAT = 6
+interface Flat { ways: number; stretches: number; of: Float64Array; readonly each: { readonly from: number; readonly to: number; readonly x0: number; readonly z0: number; readonly x1: number; readonly z1: number; readonly half: number }[] }
+const FLAT = 5
 const flats = new WeakMap<readonly unknown[], Flat>()
 type Laid = Pick<LandWay, 'kind' | 'at' | 'half'>
 function flatOf(ways: readonly Laid[]): Flat {
   let f = flats.get(ways)
-  if (f === undefined) flats.set(ways, (f = { ways: 0, stretches: 0, of: new Float64Array(64 * FLAT) }))
+  if (f === undefined) flats.set(ways, (f = { ways: 0, stretches: 0, of: new Float64Array(64 * FLAT), each: [] }))
   for (; f.ways < ways.length; f.ways++) {
-    const { at, half, kind } = ways[f.ways]!
-    for (let i = 0; kind !== 'drive' && i + 1 < at.length; i++) {
+    const { at, half, kind } = ways[f.ways]!, first = f.stretches
+    if (kind === 'drive' || at.length < 2) continue
+    for (let i = 0; i + 1 < at.length; i++) {
       if ((f.stretches + 1) * FLAT > f.of.length) { const more = new Float64Array(f.of.length * 2); more.set(f.of); f.of = more }
       const a = at[i]!, b = at[i + 1]!, ux = b[0] - a[0], uz = b[1] - a[1]
-      f.of.set([a[0], a[1], ux, uz, ux * ux + uz * uz, half], f.stretches++ * FLAT)
+      f.of.set([a[0], a[1], ux, uz, ux * ux + uz * uz], f.stretches++ * FLAT)
     }
+    const xs = at.map((q) => q[0]), zs = at.map((q) => q[1])
+    f.each.push({ from: first * FLAT, to: f.stretches * FLAT, x0: min(...xs), z0: min(...zs), x1: max(...xs), z1: max(...zs), half })
   }
   return f
 }
 /** Metres a point is out of the nearest of these ways that are cut or trod and not driven over (negative on one); `most` where none is nearer. */
 export function outOfWays(ways: readonly Laid[], x: number, z: number, most = Infinity): number {
-  const { of, stretches } = flatOf(ways)
+  const { of, each } = flatOf(ways)
   let d = most
-  for (let k = 0, end = stretches * FLAT; k < end; k += FLAT) {
-    const px = x - of[k]!, pz = z - of[k + 1]!, ux = of[k + 2]!, uz = of[k + 3]!, l2 = of[k + 4]!
-    let t = l2 === 0 ? 0 : (px * ux + pz * uz) / l2
-    t = t < 0 ? 0 : t > 1 ? 1 : t
-    const dx = px - ux * t, dz = pz - uz * t, gap = sqrt(dx * dx + dz * dz) - of[k + 5]!
-    if (gap < d) d = gap
+  for (let w = 0; w < each.length; w++) {
+    const { from, to, x0, z0, x1, z1, half } = each[w]!
+    if (max(x0 - x, x - x1, z0 - z, z - z1) - half > d + 1e-6) continue
+    for (let k = from; k < to; k += FLAT) {
+      const px = x - of[k]!, pz = z - of[k + 1]!, ux = of[k + 2]!, uz = of[k + 3]!, l2 = of[k + 4]!
+      let t = l2 === 0 ? 0 : (px * ux + pz * uz) / l2
+      t = t < 0 ? 0 : t > 1 ? 1 : t
+      const dx = px - ux * t, dz = pz - uz * t, gap = sqrt(dx * dx + dz * dz) - half
+      if (gap < d) d = gap
+    }
   }
   return d
 }

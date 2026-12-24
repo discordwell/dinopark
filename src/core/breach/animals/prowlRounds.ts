@@ -18,7 +18,7 @@ import { cellCentreWorld, cellX, cellY } from '../../ids.ts'
 import { shapeBounds } from '../../geom/shapes.ts'
 import { add, distance, scale, sub, type Spot, type Vec2 } from '../../geom/vec2.ts'
 import * as exact from '../../geom/exactMath.ts'
-import { fitOf, HUNTER, openNear, PERSON, reached, wayBetween, type Gait } from '../../ground/ways.ts'
+import { fitOf, HUNTER, openNear, PERSON, reached, wayBetween, type Gait, type Way } from '../../ground/ways.ts'
 import { groundAt } from '../../ground/world.ts'
 import { alongWay, boxesOf, offBox } from '../../land/ground.ts'
 import { penSquare } from '../roomPlace.ts'
@@ -238,6 +238,17 @@ const standsFor = (pack: PackId, i: number): number => {
   return Math.round((least + (most - least) * share((pack as number) * 7 + i)) * 2) / 2
 }
 
+/** The ways found between two places of a level, by the gait: the rounds that are tried for a pair have most of their legs in common. */
+const legs = new WeakMap<BreachLevel, Map<string, Map<Spot, Map<Spot, Way | null>>>>()
+function legOf(level: BreachLevel, g: Gait, a: Spot, b: Spot): Way | null {
+  const under = <K extends object | string, V>(m: Map<K, V>, k: K, make: () => V): V => { let v = m.get(k); if (v === undefined) m.set(k, (v = make())); return v }
+  let of = legs.get(level)
+  if (of === undefined) legs.set(level, (of = new Map()))
+  const from = under(under(of, `${g.fit}${g.bounds}${g.drops}${g.ways}`, () => new Map<Spot, Map<Spot, Way | null>>()), a, () => new Map<Spot, Way | null>())
+  if (!from.has(b)) from.set(b, wayBetween(level, g, a, b, 40000))
+  return from.get(b)!
+}
+
 /** The ring through `at`, in order and closed, by the ways between; null where a leg cannot be walked. */
 function joined(level: BreachLevel, g: Gait, at: readonly Spot[], fits: (way: readonly Spot[], a: Spot, b: Spot) => boolean = () => true): { readonly ring: readonly Spot[]; readonly along: readonly number[]; readonly came: readonly Spot[] } | null {
   const ring: Spot[] = []
@@ -246,7 +257,7 @@ function joined(level: BreachLevel, g: Gait, at: readonly Spot[], fits: (way: re
   let metres = 0
   for (let i = 0; i < at.length; i++) {
     const [a, b] = [at[i]!, at[(i + 1) % at.length]!]
-    const way = wayBetween(level, g, a, b, 40000)
+    const way = legOf(level, g, a, b)
     if (way === null || !way.there || way.at.length < 2 || !fits(way.at, a, b)) return null
     along.push(metres)
     // The way it comes to the next place from: the last turn before it.

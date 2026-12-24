@@ -50,11 +50,10 @@ export function hash(i: number, j: number): number {
 
 /** Smooth noise in [0, 1), a bump every metre of its argument. */
 export function noise(x: number, z: number): number {
-  const [i, j] = [whole(x), whole(z)]
-  const [u, v] = [x - i, z - j]
-  const [s, t] = [u * u * (3 - 2 * u), v * v * (3 - 2 * v)]
-  const a = hash(i, j) + (hash(i + 1, j) - hash(i, j)) * s
-  const b = hash(i, j + 1) + (hash(i + 1, j + 1) - hash(i, j + 1)) * s
+  const i = whole(x), j = whole(z), u = x - i, v = z - j, s = u * u * (3 - 2 * u), t = v * v * (3 - 2 * v)
+  const p = hash(i, j), q = hash(i, j + 1)
+  const a = p + (hash(i + 1, j) - p) * s
+  const b = q + (hash(i + 1, j + 1) - q) * s
   return a + (b - a) * t
 }
 
@@ -100,7 +99,7 @@ export const offBox = (boxes: Float64Array, i: number, x: number, z: number, by:
 export function outOfBox(box: Bounds, round: number, x: number, z: number): number {
   const qx = max(box.min.x - x, x - box.max.x) + round
   const qz = max(box.min.z - z, z - box.max.z) + round
-  const [ox, oz] = [max(qx, 0), max(qz, 0)]
+  const ox = max(qx, 0), oz = max(qz, 0)
   return sqrt(ox * ox + oz * oz) + min(max(qx, qz), 0) - round
 }
 
@@ -205,7 +204,7 @@ function banksOver(land: LandLevel, cols: number, rows: number): (k: number, x: 
   const { min: lo } = land.bounds
   const w = Math.ceil((cols - 1) / E) + 2
   const h = Math.ceil((rows - 1) / E) + 2
-  const table: Banks[] = []
+  const table = new Float64Array(w * h * KEYS.length)
   for (let j = 0; j < h; j++)
     for (let i = 0; i < w; i++) {
       const [x, z] = [lo.x + i * E, lo.z + j * E]
@@ -220,21 +219,21 @@ function banksOver(land: LandLevel, cols: number, rows: number): (k: number, x: 
         add(LAND_CHARACTERS[zone.character].bank, 1 / square(8 + d))
       }
       if (sum === 0) add(LAND_CHARACTERS.heaps.bank, 1)
-      for (const key of KEYS) of[key] /= sum
-      table.push(of)
+      KEYS.forEach((key, n) => { table[(j * w + i) * KEYS.length + n] = of[key] / sum })
     }
-  const KEYS_READ = { slope: 0, crest: 0, more: 0, every: 0, steps: 0, heaps: 0 }
+  const read = { slope: 0, crest: 0, more: 0, every: 0, steps: 0, heaps: 0 }
   return (_, x, z) => {
     const u = (x - lo.x) / E
     const v = (z - lo.z) / E
-    const [i, j] = [whole(u), whole(v)]
-    const [s, t] = [u - i, v - j]
-    const a = table[j * w + i]!
-    const b = table[j * w + i + 1]!
-    const c = table[(j + 1) * w + i]!
-    const d = table[(j + 1) * w + i + 1]!
-    for (const key of KEYS) KEYS_READ[key] = (a[key] * (1 - s) + b[key] * s) * (1 - t) + (c[key] * (1 - s) + d[key] * s) * t
-    return KEYS_READ
+    const i = whole(u), j = whole(v), s = u - i, t = v - j, a = (j * w + i) * 6, b = a + 6, c = a + w * 6, d = c + 6
+    const mixed = (n: number): number => (table[a + n]! * (1 - s) + table[b + n]! * s) * (1 - t) + (table[c + n]! * (1 - s) + table[d + n]! * s) * t
+    read.slope = mixed(0)
+    read.crest = mixed(1)
+    read.more = mixed(2)
+    read.every = mixed(3)
+    read.steps = mixed(4)
+    read.heaps = mixed(5)
+    return read
   }
 }
 const KEYS = ['slope', 'crest', 'more', 'every', 'steps', 'heaps'] as const
@@ -242,6 +241,8 @@ const KEYS = ['slope', 'crest', 'more', 'every', 'steps', 'heaps'] as const
 /** The spoil's height `out` metres from anything level, before it is shaped by `x, z`. */
 function bankAt(b: Banks, out: number, x: number, z: number): number {
   const B = LAND.bank
+  // On its shoulder nothing has risen yet, whatever its make.
+  if (out <= B.shoulder) return 0
   const lump = noise(x / b.every, z / b.every)
   // Heaps stand apart: high where they are tipped, low between.
   const heap = b.heaps * (square(noise(x / 13 + 7, z / 13 + 3)) * 2.6 - 0.75)
@@ -279,11 +280,16 @@ function build(land: LandLevel): Ground {
   const level = new Float32Array(n)
   const valley = new Float32Array(n).fill(FAR)
   const over = (box: Bounds, by: number, visit: (k: number, x: number, z: number) => void): void => nodesNear(bounds, cols, rows, box.min.x, box.min.z, box.max.x, box.max.z, by, visit)
-  /** Every node within `by` of a stretch, with its distance to it and the stretch's height at its nearest point. */
-  const along = ({ ax, az, ux, uz, l2, ay, by: end }: Stretch, by: number, visit: (k: number, d: number, y: number) => void): void => {
+  /** Every node within `by` of a stretch, into `near`: which, its distance to it and the stretch's height at its nearest point. How many there are. */
+  const near = { k: new Int32Array(4096), d: new Float64Array(4096), y: new Float64Array(4096) }
+  const along = ({ ax, az, ux, uz, l2, ay, by: end }: Stretch, by: number): number => {
     const x0 = bounds.min.x, z0 = bounds.min.z, far = by * by * (1 + 1e-9)
     const i0 = max(0, Math.ceil(min(ax, ax + ux) - by - x0)), i1 = min(cols - 1, whole(max(ax, ax + ux) + by - x0))
     const j0 = max(0, Math.ceil(min(az, az + uz) - by - z0)), j1 = min(rows - 1, whole(max(az, az + uz) + by - z0))
+    const most = max(0, i1 - i0 + 1) * max(0, j1 - j0 + 1)
+    if (near.k.length < most) Object.assign(near, { k: new Int32Array(most * 2), d: new Float64Array(most * 2), y: new Float64Array(most * 2) })
+    const { k: ks, d: ds, y: ys } = near
+    let count = 0
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
       const px = x0 + i - ax, pz = z0 + j - az
       let t = l2 === 0 ? 0 : (px * ux + pz * uz) / l2
@@ -291,14 +297,18 @@ function build(land: LandLevel): Ground {
       const ex = px - ux * t, ez = pz - uz * t, d2 = ex * ex + ez * ez
       if (d2 > far) continue
       const d = sqrt(d2)
-      if (d <= by) visit(j * cols + i, d, ay + (end - ay) * t)
+      if (d > by) continue
+      ks[count] = j * cols + i
+      ds[count] = d
+      ys[count++] = ay + (end - ay) * t
     }
+    return count
   }
   /** What is level draws the ground round it to its own height, the nearer the harder. */
   const draws = (k: number, d: number, y: number): void => {
-    const near = 1 / ((0.35 + d) * (0.35 + d) * (0.35 + d))
-    weight[k] = weight[k]! + near
-    level[k] = level[k]! + near * y
+    const by = 1 / ((0.35 + d) * (0.35 + d) * (0.35 + d))
+    weight[k] = weight[k]! + by
+    level[k] = level[k]! + by * y
     if (d < open[k]!) open[k] = d
   }
 
@@ -314,14 +324,14 @@ function build(land: LandLevel): Ground {
     }
     if (d < 0) deep[k] = min(deep[k]!, d)
   }))
-  for (const w of land.ways) if (walled(w)) for (const s of stretchesOf(w.at)) along(s, w.half + REACH, (k, d, y) => {
+  for (const w of land.ways) if (walled(w)) for (const s of stretchesOf(w.at)) for (let q = 0, end = along(s, w.half + REACH); q < end; q++) {
     // Inside a pit its floor holds; a road that runs into it only opens its wall.
-    if (d - w.half < out[k]!) {
-      out[k] = d - w.half
-      floor[k] = y
-      pit[k] = -1
-    }
-  })
+    const k = near.k[q]!, d = near.d[q]! - w.half
+    if (d >= out[k]!) continue
+    out[k] = d
+    floor[k] = near.y[q]!
+    pit[k] = -1
+  }
   for (let k = 0; k < n; k++) if (out[k]! < REACH && land.pits[pit[k]!]?.y !== 0) draws(k, max(0, out[k]!), max(0, floor[k]!))
   // A pen that stands level is level ground: guests look over its fence.
   land.pits.forEach((p) => { if (p.y === 0) over(p.box, 0, (k) => { out[k] = FAR; floor[k] = 0; pit[k] = -1; open[k] = 0 }) })
@@ -331,14 +341,14 @@ function build(land: LandLevel): Ground {
     if (walled(w)) continue
     if (w.kind === 'stream') {
       if (inPit(land, w)) continue
-      for (const s of stretchesOf(w.at)) along(s, w.half + REACH, (k, d, y) => {
-        const o = max(0, d - w.half)
+      for (const s of stretchesOf(w.at)) for (let q = 0, end = along(s, w.half + REACH); q < end; q++) {
+        const k = near.k[q]!, y = near.y[q]!, o = max(0, near.d[q]! - w.half)
         valley[k] = min(valley[k]!, y + o * LAND.streamSlope)
         open[k] = min(open[k]!, max(0, o + y / LAND.streamSlope))
-      })
+      }
       continue
     }
-    for (const s of stretchesOf(w.at)) along(s, w.half + REACH, (k, d, y) => draws(k, max(0, d - w.half), y))
+    for (const s of stretchesOf(w.at)) for (let q = 0, end = along(s, w.half + REACH); q < end; q++) draws(near.k[q]!, max(0, near.d[q]! - w.half), near.y[q]!)
   }
   for (const p of land.pads) over(p.box, REACH, (k, x, z) => draws(k, max(0, outOfBox(p.box, p.round, x, z)), 0))
   for (const c of land.clearings) over({ min: c.at, max: c.at }, c.radius + REACH, (k, x, z) => {
@@ -350,13 +360,14 @@ function build(land: LandLevel): Ground {
   const steepest = new Float32Array(n)
   for (let j = 0, k = 0; j < rows; j++)
     for (let i = 0; i < cols; i++, k++) {
-      const [x, z] = [bounds.min.x + i, bounds.min.z + j]
+      const x = bounds.min.x + i, z = bounds.min.z + j
       const base = weight[k] === 0 ? 0 : level[k]! / weight[k]!
       const b = banks(k, x, z)
       top[k] = min(base + bankAt(b, open[k]!, x, z), valley[k]!)
       steepest[k] = B.steepest + b.steps * 0.1
     }
   for (const m of land.mounds) if (!inAPit(land, m.at)) heap(m, false)
+  const { SQRT2 } = Math
   const under = (k: number, o: number, far: number): void => {
     const most = top[o]! + steepest[k]! * far
     if (top[k]! > most) top[k] = most
@@ -364,14 +375,14 @@ function build(land: LandLevel): Ground {
   for (let j = 0, k = 0; j < rows; j++) for (let i = 0; i < cols; i++, k++) {
     if (i > 0) under(k, k - 1, 1)
     if (j > 0) under(k, k - cols, 1)
-    if (i > 0 && j > 0) under(k, k - cols - 1, Math.SQRT2)
-    if (i + 1 < cols && j > 0) under(k, k - cols + 1, Math.SQRT2)
+    if (i > 0 && j > 0) under(k, k - cols - 1, SQRT2)
+    if (i + 1 < cols && j > 0) under(k, k - cols + 1, SQRT2)
   }
   for (let j = rows - 1, k = n - 1; j >= 0; j--) for (let i = cols - 1; i >= 0; i--, k--) {
     if (i + 1 < cols) under(k, k + 1, 1)
     if (j + 1 < rows) under(k, k + cols, 1)
-    if (i + 1 < cols && j + 1 < rows) under(k, k + cols + 1, Math.SQRT2)
-    if (i > 0 && j + 1 < rows) under(k, k + cols - 1, Math.SQRT2)
+    if (i + 1 < cols && j + 1 < rows) under(k, k + cols + 1, SQRT2)
+    if (i > 0 && j + 1 < rows) under(k, k + cols - 1, SQRT2)
   }
 
   // ---- over a culvert the earth covers it: a ditch's banks fall away to its mouth, and hung in it as turf at the height of a head
@@ -391,21 +402,22 @@ function build(land: LandLevel): Ground {
     if (deep[k]! >= 0 || pit[k]! < 0) continue
     const p = land.pits[pit[k]!]!
     if (p.pen === undefined || p.y === 0) continue
-    const [x, z] = [bounds.min.x + (k % cols), bounds.min.z + whole(k / cols)]
-    floor[k] = floor[k]! + swell(x, z, out[k]!)
+    floor[k] = floor[k]! + swell(bounds.min.x + (k % cols), bounds.min.z + whole(k / cols), out[k]!)
   }
-  for (const w of land.ways) if (inPit(land, w)) for (const s of stretchesOf(w.at)) along(s, w.half + 10, (k, d, y) => {
-    if (out[k]! < 0) floor[k] = min(floor[k]!, d * 0.35 + y - w.half * 0.35)
-  })
+  for (const w of land.ways) if (inPit(land, w)) for (const s of stretchesOf(w.at)) for (let q = 0, end = along(s, w.half + 10); q < end; q++) {
+    const k = near.k[q]!
+    if (out[k]! < 0) floor[k] = min(floor[k]!, near.d[q]! * 0.35 + near.y[q]! - w.half * 0.35)
+  }
   for (const m of land.mounds) if (inAPit(land, m.at)) heap(m, true)
   for (const p of land.level) if (p.y !== undefined) over({ min: p, max: p }, 9, (k, x, z) => {
     if (out[k]! >= 0) return
     const t = clamp((sqrt(square(x - p.x) + square(z - p.z)) - 2.5) / 6.5, 0, 1)
     floor[k] = p.y! + (floor[k]! - p.y!) * t
   })
-  for (const r of land.ramps) for (const s of stretchesOf([r.head, r.foot])) along(s, r.half + 5, (k, d, y) => {
-    if (out[k]! < 1.5) floor[k] = max(floor[k]!, y - max(0, d - r.half) * 0.75)
-  })
+  for (const r of land.ramps) for (const s of stretchesOf([r.head, r.foot])) for (let q = 0, end = along(s, r.half + 5); q < end; q++) {
+    const k = near.k[q]!
+    if (out[k]! < 1.5) floor[k] = max(floor[k]!, near.y[q]! - max(0, near.d[q]! - r.half) * 0.75)
+  }
 
   /** Earth heaped here, on the floor of a cut or on the top. */
   function heap(m: LandLevel['mounds'][number], cut: boolean): void {
@@ -423,7 +435,7 @@ function build(land: LandLevel): Ground {
   // What is no higher than your waist is drawn as a wall and got up on (HEIGHTS.clamber).
   const walls = edges.flatMap((e, k): Collider[] => e.high - e.low <= HEIGHTS.clamber.metres ? [] : [{ id: `edge:${k}`, shape: { kind: 'wall', a: e.a, b: e.b, thickness: 0.2 }, blocksMove: true, blocksSight: false, band: { from: e.low, to: e.high } }])
   const posts = edges.flatMap((e, k): Collider[] => {
-    const at = bollardOn(land, e, intoTheCut(shape, e))
+    const at = bollardOn(land, e, () => intoTheCut(shape, e))
     return at === null ? [] : [{ id: `bollard:${k}`, shape: { kind: 'circle', center: at, radius: 0.1 }, blocksMove: true, blocksSight: false, lets: 'animal', band: { from: e.high - 0.3, to: e.high + 0.06 + LAND.brink.high } }]
   })
   return { ...shape, edges, stops: [...walls, ...posts, ...land.crossings.flatMap((c) => [...sideWalls(shape, c), ...(c.kind === 'deck' ? underDeck(shape, c) : mouthsOf(c))]), ...land.ways.flatMap((w) => (goesUp(w) ? railsUp(shape, w) : []))] }
@@ -439,8 +451,7 @@ function swells(land: LandLevel): (x: number, z: number, out: number) => number 
     let clear = -out - 0.8
     if (clear <= 0) return 0
     for (const p of land.level) {
-      const [dx, dz] = [x - p.x, z - p.z]
-      const d2 = dx * dx + dz * dz
+      const dx = x - p.x, dz = z - p.z, d2 = dx * dx + dz * dz
       if (d2 < 150) clear = min(clear, sqrt(d2) - W.level)
     }
     for (const w of inside) clear = min(clear, alongWay(w, x, z).d - w.half - 0.8)
@@ -613,9 +624,10 @@ function edgesOf(land: LandLevel, cols: number, rows: number, top: Float32Array,
   const pens = land.pits.filter((p) => p.pen !== undefined && p.y < 0)
   for (let j = 0; j + 1 < rows; j++) {
     for (let i = 0; i + 1 < cols; i++) {
-      const nodes = [j * cols + i, j * cols + i + 1, (j + 1) * cols + i + 1, (j + 1) * cols + i]
-      const d = nodes.map((k) => out[k]!)
-      if (d.every((v) => v < 0) || d.every((v) => v >= 0)) continue
+      const k = j * cols + i, low = out[k]! < 0
+      if (out[k + 1]! < 0 === low && out[k + cols]! < 0 === low && out[k + cols + 1]! < 0 === low) continue
+      const nodes = [k, k + 1, k + cols + 1, k + cols]
+      const d = nodes.map((n) => out[n]!)
       const corners: readonly (readonly [number, number])[] = [[0, 0], [1, 0], [1, 1], [0, 1]]
       // Round the cell: where a side goes from floor to top, and where from top to floor.
       const crossings: { p: Vec2; up: boolean; low: number; high: number }[] = []
@@ -720,11 +732,12 @@ export function intoTheCut(g: Pick<Ground, 'land' | 'cols' | 'rows' | 'top' | 'f
   return sampleAt(g, mid.x + n.x * 0.3, mid.z + n.z * 0.3).out > sampleAt(g, mid.x - n.x * 0.3, mid.z - n.z * 0.3).out ? { x: -n.x, z: -n.z } : n
 }
 
-/** Where the bollard on a length of an open drop's edge stands (LAND.brink), `into` the step toward the cut; null for most of them. */
-export function bollardOn(land: LandLevel, e: LandEdge, into: Vec2): Vec2 | null {
+/** Where the bollard on a length of an open drop's edge stands (LAND.brink), `toward` gives the step into the cut; null for most of them. */
+export function bollardOn(land: LandLevel, e: LandEdge, toward: () => Vec2): Vec2 | null {
   const mid = { x: (e.a.x + e.b.x) / 2, z: (e.a.z + e.b.z) / 2 }
   const run = Math.abs(e.b.x - e.a.x) > Math.abs(e.b.z - e.a.z) ? mid.x : mid.z
   if (whole(run) % LAND.brink.every !== 0 || e.high - e.low <= LAND.brink.from || !openBrink(land, mid, e.pen)) return null
+  const into = toward()
   return { x: mid.x - into.x * 0.27, z: mid.z - into.z * 0.27 }
 }
 
