@@ -14,22 +14,36 @@ export const wall: TownHand['wall'] = (m, a, b, high, thick, seed) => {
   const h = high-0.19
   for (const k of [0,1]) m.quad(timber, p(k,-0.37,-half),p(k,-0.37,half),p(k,h,half),p(k,h,-half))
   for (const sign of [-1,1]) {
-    const z = sign*(half-0.04)
-    m.quad(tar,p(-0.015,-0.4,z),p(1.015,-0.4,z),p(1.015,h,z),p(-0.015,h,z))
+    const z = sign*(half-0.019)
+    m.quad('#1b2022',p(-0.015,-0.4,z),p(1.015,-0.4,z),p(1.015,h,z),p(-0.015,h,z))
+    // Long through-stones at the foot, then small packing stones wedged in above.
+    const bend = (r()-0.5)*0.17
+    const bed = (row: number, x: number) =>
+      row === 0 ? -0.07 : row === 1 ? 0.39*h + x*bend : row === 2 ? 0.71*h - x*bend/2 : h
     for (let row=0; row<3; row++) {
       let l = 0
-      for (let i=1; i<=5; i++) {
-        const end = i===5 ? 1 : (i - row%2*0.43 + r()*0.32)/5
-        const u = sign*(half+r()*0.032), y = h*row/3, t = y+h/3
-        const colour = ['#302e2a','#3b4040','#202527','#474742','#323835'][Math.floor(r()*5)]!
-        m.quad(colour,p(l+0.023,y+r()*0.065,u),p(end-0.008,y,u),p(end-0.036*r(),t-0.024,u),p(l,t-r()*0.04,u))
+      const count = row+4
+      for (let i=1; i<=count; i++) {
+        const end = i===count ? 1 : (i - 0.33 + r()*0.66)/count
+        const u = sign*(half+r()*0.032)
+        const colour = ['#302e2a','#414344','#303332','#474742','#323835'][Math.floor(r()*5)]!
+        const a = p(l+0.026*r(),bed(row,l)+r()*0.041,u)
+        const b = p(end-0.012*r(),bed(row,end)+0.01,u)
+        const c = p(end-0.028*r(),bed(row+1,end)-r()*0.043,u)
+        const d = p(l+0.01,bed(row+1,l)-0.021,u)
+        if (row < 2 && i > 1) {
+          const chip = p(l+(end-l)*0.35,bed(row+1,l)-0.02,u)
+          const left = p(l+0.01,bed(row+1,l)-0.088,u)
+          m.quad(colour,a,b,c,left)
+          m.tri('#565c55',left,c,chip)
+        } else m.quad(colour,a,b,c,d)
         l=end
       }
     }
   }
   let l = 0
-  for (let i=1; i<=5; i++) {
-    const end = i===5 ? 1 : (i+0.36*r())/5
+  for (let i=1; i<=4; i++) {
+    const end = i===4 ? 1 : (i-0.24+0.5*r())/4
     const y = high+0.123*(r()-0.5), z = half+0.028
     const top = (x: number, s: number) => p(x,y+s*0.018,z*s*0.8)
     for (const sign of [-1,1]) {
@@ -37,7 +51,11 @@ export const wall: TownHand['wall'] = (m, a, b, high, thick, seed) => {
       m.quad(i%2 ? '#323434' : '#444642', p(l,h-0.03,u),p(end,h-0.03,u),p(end-0.006,y-0.067,u),p(l+0.006,y-0.09,u))
       m.quad('#818989',p(l+0.006,y-0.09,u),p(end-0.006,y-0.067,u),top(end-0.008,sign),top(l+0.008,sign))
     }
-    m.quad(i%3 ? '#a1acaa' : '#747d7d',top(l+0.008,1),top(end-0.008,1),top(end-0.008,-1),top(l+0.008,-1))
+    m.wash(i%3 ? '#a1acaa' : '#747d7d', '#acb8b4',top(l+0.008,1),top(end-0.008,1),top(end-0.008,-1),top(l+0.008,-1))
+    if (i === 1 || i === 4) {
+      const k = i === 1 ? 0 : 1
+      m.quad('#333637',p(k,h,-z),p(k,h,z),top(k,1),top(k,-1))
+    }
     l=end
   }
   m.quad(iron,p(0,h,-half),p(1,h,-half),p(1,h,half),p(0,h,half))
@@ -83,7 +101,7 @@ function mast(m: Cut, high: number, lean: number) {
   m.beam(iron,[0,-0.5,0],head,0.21)
   m.beam(tar,[-1.32,high*0.69,0],[1.3,high*0.7,0],0.13)
   m.beam(timber,[0,high*0.27,0],[2.48,high*0.6,0],0.18)
-  for (const x of [-2.26,2.48]) wire(m,head,[x,0.22,0],0.43,0.063)
+  for (const x of [-2.26,2.48]) wire(m,head,[x,0.22,0],0.33,0.139)
 }
 
 function wire(m: Cut, a: V, b: V, drop: number, gauge = 0.11) {
@@ -93,7 +111,7 @@ function wire(m: Cut, a: V, b: V, drop: number, gauge = 0.11) {
     const v: V = [a[0]+(b[0]-a[0])*t, a[1]+(b[1]-a[1])*t-4*drop*t*(1-t), a[2]+(b[2]-a[2])*t]
     // Two crossed strips give the wire weight even end-on.
     for (let axis = 0; axis < 2; axis++) {
-      const edge = ([x,y,z]: V): V => axis === 0 ? [x,y+gauge,z] : [x+gauge,y,z+gauge]
+      const edge = ([x,y,z]: V): V => axis === 0 ? [x,y+gauge,z] : [x+gauge,y,z]
       m.quad(tar,u,v,edge(v),edge(u))
     }
     u=v
@@ -111,7 +129,7 @@ export const about: TownHand['about'] = (m, at) => {
   set(59,-7.6,1.32,() => dinghy(m))
   set(72,10.8,-1.08,() => dinghy(m),0.9)
   set(94,7.28,0.35,() => dinghy(m))
-  for (const [s,u] of [[60,-5.08],[59.55,-6.02],[66.6,9.95],[66.48,10.91],[71.4,-8.9],[73.8,8.32]] as const)
+  for (const [s,u] of [[60,-5.08],[59.88,-6.09],[66.6,9.95],[66.48,10.91],[71.4,-8.9],[73.8,8.32]] as const)
     set(s,u,0,() => cask(m))
   // Beyond the last houses only the upper works show through.
   set(106,4.45,0.18,() => mast(m,9.32,-0.36))

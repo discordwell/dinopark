@@ -1,7 +1,7 @@
 // Houses cut to the line of the folded shutters. Local +Z is out of the street door.
 import type { TownHouse, TownPane } from '../../../../core/data/townEnd.ts'
 import { random, tile, type Cut, type V } from '../ink.ts'
-import { roof, fittings } from './a-roofs.ts'
+import { roof, fittings, oars } from './a-roofs.ts'
 import { about, wall } from './a-shore.ts'
 import type { TownHand } from './seam.ts'
 
@@ -118,7 +118,7 @@ function seine(m: Cut, half: number) {
     const x = half*(2*i/9-1), y = 2.28-0.68*Math.sin(i*Math.PI/9)
     const end: V = [x,y,i%2 ? 0.18 : 0.12]
     m.quad(i%2 ? '#343635' : '#192123', last, end, [x,0.29+y*0.32,0.085], [last[0],0.29+last[1]*0.32,0.085])
-    m.quad(i%3 ? '#716852' : '#633923', last, end, [x,y+0.12,end[2]], [last[0],last[1]+0.12,last[2]])
+    m.quad(i%3 ? '#aea280' : '#8e4634', last, end, [x,y+0.165,end[2]], [last[0],last[1]+0.165,last[2]])
     m.panel(tar, x, y+0.056, 0.185, 0.066, 0.18)
     last=end
   }
@@ -143,7 +143,11 @@ function house(m: Cut, h: TownHouse, sunk: number, seed: number) {
   for (const s of [-1, 1]) m.at([s*x, 0, 0], s*Math.PI/2, () => {
     face(m, h, r, seed, sunk, z, false)
     side(m, h, seed)
-    if (s === -1 && h.make === 'gable' && seed%2 === 0) seine(m, 3.09)
+    if (s === -1 && h.make === 'gable' && seed%2 === 0) {
+      seine(m, 3.09)
+      m.at([4.69,0,0], 0, () => oars(m))
+    }
+    if (s === 1 && h.make === 'long') m.at([-0.24,0,0], 0, () => oars(m))
   })
   m.surface = tile.outcrop
   m.panel('#1e2726', 0, (eaves - sunk)/2, -z, 2*x, eaves + sunk)

@@ -17,8 +17,8 @@ function sheet(m: Cut, a: V, b: V, c: V, d: V, count: number, seed: number) {
     const l = i/count, r = (i+1)/count
     const paint = (i + seed) % 7 === 0 ? '#352928' : (i + seed) % 3 ? '#222b2e' : '#2b3132'
     m.quad(paint, along(a,b,l,0.012), along(a,b,r,0.012), along(d,c,r,0.012), along(d,c,l,0.012))
-    const fold = l + 0.095/count
-    m.quad(i % 4 ? '#808780' : '#4e4241', along(a,b,l,0.014), along(a,b,fold,0.084), along(d,c,fold,0.084), along(d,c,l,0.014))
+    const fold = l + (count <= 4 ? 0.044 : 0.095)/count
+    m.quad(count <= 4 ? '#393c37' : i % 4 ? '#808780' : '#4e4241', along(a,b,l,0.014), along(a,b,fold,0.084), along(d,c,fold,0.084), along(d,c,l,0.014))
   }
 }
 
@@ -100,6 +100,16 @@ export function roof(m: Cut, h: TownHouse, seed: number) {
         [[4.76,1.04,1.04,dx,-0.8],[5.45,1.04,1.04,dx,-0.8],[6.78,1.04,1.04,dx,-0.8],[6.95,1.12,1.12,dx,-0.8]], 8)
       break
     }
+  }
+}
+
+// Two oars propped blade-up, one with paint left on it.
+export function oars(m: Cut) {
+  for (const s of [-1,1]) {
+    const x = -1.15 + 0.17*s, end = x + 0.13*s, y = 2.38 + 0.18*s
+    m.beam('#564736', [x,-0.09,0.42], [end,y,0.15], 0.075)
+    m.quad(s < 0 ? '#613a2b' : '#757565', [end-0.04,y-0.23,0.2], [end+0.04,y-0.23,0.2],
+      [end+0.121,y+0.57,0.09], [end-0.117,y+0.57,0.09])
   }
 }
 
