@@ -5,6 +5,7 @@
  */
 import { SCENERY } from '../data/scenery.ts'
 import { isDressed } from '../frontback/packing.ts'
+import { bareOfPlate } from '../frontback/scenery.ts'
 import type { HeartId } from '../data/areas.ts'
 import { nextArea, type Isle } from './state.ts'
 
@@ -15,6 +16,8 @@ export type Small =
   | { readonly kind: 'pen' | 'coat'; readonly area: HeartId; readonly pen: number; readonly name: string }
   /** An area with animals in it and nothing planted. */
   | { readonly kind: 'garden'; readonly area: HeartId; readonly name: string }
+  /** Something he set there, and no plate of his on anything (R362). */
+  | { readonly kind: 'plate'; readonly area: HeartId; readonly piece: number; readonly name: string }
 
 /** The next piece of the island costs more than he has, and nobody waits in a crate: he saves. */
 export function savesNow(isle: Isle): boolean {
@@ -28,6 +31,7 @@ export function smallThings(isle: Isle, active: HeartId): Small[] {
   const cares = (a: (typeof areas)[number], id: number): number => Object.values(a.site.attention[id] ?? {}).reduce<number>((n, v) => n + Number(v), 0)
   return [
     ...areas.flatMap((a) => (a.site.coasters ?? []).filter((c) => c.open !== undefined).map((c): Small => ({ kind: 'ride', area: a.id, ride: c.id, name: c.name }))),
+    ...(areas.some((a) => a.site.decor?.some((p) => p.plate)) ? [] : areas.flatMap((a): Small[] => { const p = bareOfPlate(a.site); return p ? [{ kind: 'plate', area: a.id, piece: p.id, name: p.name }] : [] }).slice(0, 1)),
     ...areas.flatMap((a) => a.site.pens.filter((p) => !isDressed(p)).sort((p, q) => cares(a, q.id) - cares(a, p.id)).slice(0, 2).map((p): Small => ({ kind: 'pen', area: a.id, pen: p.id, name: p.name }))),
     ...areas.filter((a) => a.site.pens.length > 1 && !a.site.decor?.length && isle.cashM > SCENERY.flowers.priceM * 4).map((a): Small => ({ kind: 'garden', area: a.id, name: a.site.pens[0]!.name })),
     ...areas.flatMap((a) => a.site.pens.filter((p) => !p.coat).slice(0, 1).map((p): Small => ({ kind: 'coat', area: a.id, pen: p.id, name: p.name }))),

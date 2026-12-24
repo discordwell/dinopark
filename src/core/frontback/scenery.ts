@@ -3,7 +3,7 @@
  * sit on, which walks are lit, and what brings an animal to its rail. All of it is read from where the pieces stand, by
  * real lines of sight and metres; a kind counts once for a walk. Hedges and walls do their work in hides.ts.
  */
-import { FURNITURE, SCENERY, SCENERY_DOES, type SceneryKind, type Worth } from '../data/scenery.ts'
+import { FURNITURE, PLATES, SCENERY, SCENERY_DOES, type SceneryKind, type Worth } from '../data/scenery.ts'
 import { CELL_WORLD_METRES } from '../data/scale.ts'
 import { hides, type Hider } from './hides.ts'
 import { KIND, N, cellOf, isPath, penEnds, xOf, yOf, type FbPark, type FbPen, type FbPiece } from './park.ts'
@@ -146,6 +146,13 @@ export const nearRail = (pen: FbPen, at: { readonly x: number; readonly z: numbe
   return dx * dx + dz * dz <= SCENERY_DOES.closeM * SCENERY_DOES.closeM
 }
 /** The furniture in a pen, in the order it was laid. */
+/** A bench, a statue or another piece of his that could have a plate (R362), a statue first, then a bench; and what it is called. Null once he has written one. */
+export function bareOfPlate(park: Pick<FbPark, 'decor'>): { readonly id: number; readonly name: string } | null {
+  const all = (park.decor ?? []).filter((p) => PLATES.has(p.kind) && p.kind !== 'trees')
+  if (all.some((p) => p.plate)) return null
+  const p = all.find((x) => x.kind === 'statue') ?? all.find((x) => x.kind === 'bench') ?? all[0]
+  return p ? { id: p.id, name: p.of ? `the statue of ${p.of.name}` : p.kind === 'topiary' ? 'the clipped hedge' : `the ${p.kind}` } : null
+}
 export const furnitureOf = (park: Pick<FbPark, 'decor' | 'kind' | 'owner' | 'pens' | 'grounds'>, pen: number): readonly FbPiece[] =>
   park.decor?.filter((p) => SCENERY[p.kind].place === 'pen' && penAround(park, p.spot)?.id === pen) ?? []
 /** The kinds of furniture that bring a pen's animal to its rail. */

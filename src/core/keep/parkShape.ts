@@ -37,7 +37,7 @@ const pen = thing<FbPen>({
 const building = thing<FbBuilding>({ id: num, kind: namesOf(FB_BUILDING), corner: num, turn, armoury: bool, weapons: num })
 const piece = thing<FbPiece>({
   id: num, kind: namesOf(SCENERY), spot: num, turn, look: num, ink: num, day: num,
-  of: maybe(thing<NonNullable<FbPiece['of']>>({ pen: num, species, name: str, coat: maybe(str), genes: maybe(genes), moment: maybe(thing<Moment>(momentIn)) })), came: flag,
+  of: maybe(thing<NonNullable<FbPiece['of']>>({ pen: num, species, name: str, coat: maybe(str), genes: maybe(genes), moment: maybe(thing<Moment>(momentIn)) })), plate: maybe(str), came: flag,
 })
 
 /** What a piece is given back for when it cannot stay: all of its price. */

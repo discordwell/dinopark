@@ -5,7 +5,7 @@
  */
 import type { SpeciesId } from '../../contract/park.ts'
 import { hasCome, statueOf } from '../frontback/pieces.ts'
-import { PRETTY_SAYS, RESTING, STATUE_SAYS } from './gardenWords.ts'
+import { PLATE, PRETTY_SAYS, RESTING, STATUE_SAYS } from './gardenWords.ts'
 import { cornerSays } from './cornerWords.ts'
 import { momentTold } from './momentWords.ts'
 import { onTheSpot } from '../frontback/moments.ts'
@@ -293,9 +293,11 @@ export function guestSays(run: Run, p: Party): Says {
   }
   const before = p.doing === 'rest' ? park.decor?.find((d) => d.id === p.seat) : undefined, cut = before && statueOf(park, before)
   if (cut?.moment) return { icon: 'flower', text: momentTold(cut.moment, cut.name, true) }
+  if (before?.plate) return { icon: 'flower', text: PLATE.reads[p.id % PLATE.reads.length]!(before.plate) }
   if (p.doing === 'rest') return { icon: 'heart', text: RESTING }
   if (p.thought === 'pretty' && run.tick - p.thoughtAt < 60) {
     const piece = park.decor?.find((d) => d.id === p.piece), of = piece ? statueOf(park, piece) : null, what = p.pretty.at(-1)
+    if (piece?.plate) return { icon: 'flower', text: PLATE.reads[p.id % PLATE.reads.length]!(piece.plate) }
     if (of) return { icon: 'flower', text: of.moment ? momentTold(of.moment, of.name, onTheSpot(piece!)) : STATUE_SAYS(of.name) }
     if (what && what !== 'statue') return { icon: 'flower', text: PRETTY_SAYS[what] }
   }

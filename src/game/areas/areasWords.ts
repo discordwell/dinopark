@@ -18,6 +18,7 @@ import type { Shelf, Tile, Where } from '../../core/areas/where.ts'
 import { KIND, isPath } from '../../core/frontback/park.ts'
 import { daysAt } from '../../core/running/clock.ts'
 import { animalName } from '../../core/view/fbWords.ts'
+import { PLATE } from '../../core/view/gardenWords.ts'
 import { esc, money, moneyDelta } from '../builder/panels.ts'
 
 export const LETTER_FROM: Readonly<Record<LetterId, string>> = { council: 'Island council', tourism: 'Tourist Board', paper: 'The Sunday paper', investors: 'The investors', airline: 'The airline', television: 'The television people', cruise: 'The cruise line', record: 'The Book of Records' }
@@ -354,6 +355,7 @@ export const SAY = {
     ride: (name: string): string => `While we save: ${name} has a quiet stretch. Click a piece of it, and there could be a hump there.`,
     pen: (name: string): string => `While we save: ${name}’s pen is as pens come. Its fence, its ground, its plants and its sign are yours to choose, and cost nothing.`,
     coat: (name: string): string => `While we save: ${name} still wears the coat it came in. A click on its card gives it another.`,
+    plate: PLATE.offer,
     garden: (name: string): string => `While we save: there is nothing to look at on the walk to ${name}. A bed of flowers is $30K.`,
   },
   buy: 'We can afford the next piece of the island. Zoom out and have a look.',

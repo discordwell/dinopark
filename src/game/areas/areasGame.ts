@@ -1756,7 +1756,14 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   const hasLull = (area: HeartId, ride: number): boolean => { const read = readCoasters(lent(areaOf(r.isle, area)!, r.isle.day)).get(ride); return !!read && lullOf(read) }
   const goSmall = (s: Small): void => {
     if (s.kind === 'ride') { enter(s.area); putDown(); tab = 'rides'; lines.now().open(s.ride) }
-    else if (s.kind === 'garden') { if (active !== s.area) enter(s.area); putDown(); tab = 'garden' }
+    else if (s.kind === 'plate') {
+      if (active !== s.area) setActive(s.area)
+      putDown()
+      inspect = asked = null
+      const p = areaOf(r.isle, s.area)?.site.decor?.find((x) => x.id === s.piece), at = p && middleOfPiece(p), o = areaSpec(s.area)
+      if (at) glideTo({ x: o.x + at.x, z: o.z + at.z, half: FOUND * 1.9 }, 1.1)
+      garden.hand.open(s.piece)
+    } else if (s.kind === 'garden') { if (active !== s.area) enter(s.area); putDown(); tab = 'garden' }
     else { find(s.area, s.pen); if (s.kind === 'pen') card.dressing() }
   }
   /** One new thing, in the words of whoever knows of it; false where that has been said. */

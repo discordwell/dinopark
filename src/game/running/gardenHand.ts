@@ -10,7 +10,7 @@ import { KEY } from '../../core/view/keyNames.ts'
 import { GARDEN_INKS, gardenPiece } from '../../assets/looks/brochure/garden/index.ts'
 import type { SoundName } from '../../contract/view.ts'
 import type { EntityView } from '../../contract/view.ts'
-import { INK_COMES, SCENERY, SCENERY_KINDS, SPOT, type SceneryKind } from '../../core/data/scenery.ts'
+import { INK_COMES, PLATES, PLATE_MAX, SCENERY, SCENERY_KINDS, SPOT, type SceneryKind } from '../../core/data/scenery.ts'
 import { act, type Action, type Outcome, type Put } from '../../core/frontback/actions.ts'
 import { attentionOrder } from '../../core/frontback/attention.ts'
 import { reading } from '../../core/frontback/hand.ts'
@@ -24,7 +24,7 @@ import { STAR_ROUND } from '../../core/frontback/rules.ts'
 import type { Run } from '../../core/running/state.ts'
 import { besideTheWay, middleOfSpot, towardWalk } from '../../core/view/gardenRow.ts'
 import { darkWalk, goldRow, pieceSays, pieceUnder, plantSays, small } from '../../core/view/gardenView.ts'
-import { CAME_ALONG, COMES_TO, DRAW_HINT, PEN_HINT, FIELD_HINT, INK_NAME, IN_A_PEN, LOOK_NAME, NEW, NOT_HERE, PIECE_BUTTON, PIECE_NAME, TAKE_UP } from '../../core/view/gardenWords.ts'
+import { CAME_ALONG, COMES_TO, DRAW_HINT, PEN_HINT, FIELD_HINT, INK_NAME, IN_A_PEN, LOOK_NAME, NEW, NOT_HERE, PIECE_BUTTON, PLATE, PIECE_NAME, TAKE_UP } from '../../core/view/gardenWords.ts'
 import type { HandLine } from '../../core/view/runView.ts'
 import { GOLD_EDGE, createEdgeButton, offWindow } from '../builder/edgeMark.ts'
 import { drawTo } from '../builder/isoPointer.ts'
@@ -90,6 +90,8 @@ export interface GardenHand {
   drawn(point: Point | null, done: boolean): void
   /** The last thing laid, taken back. */
   undo(): void
+  /** Opens the card of a piece that stands. */
+  open(id: number): void
   /** The piece looked at: its small card on the page. */
   card(): void
   dispose(): void
@@ -109,6 +111,8 @@ const GOLD_PULLS = 9
 const GOLD_PULLS_PX = 26
 /** The hand's lines stand clear of gold spots no more than so many metres off. */
 const GOLD_CLEAR = 60
+/** Pixels a metre has on the page from which a plate can be read. */
+const PLATE_PX = 2.6
 /** Spots round the pointer whose ground is shown free. */
 const NEAR = 4
 
@@ -124,6 +128,9 @@ const CSS = `
 .gd-pick button{padding:3px 7px;font-size:12px;min-height:26px}
 .gd-pick button.ink{width:23px;height:23px;min-height:0;padding:0;border-radius:50%;border:2px solid var(--ink)}
 .gd-pick button.ink.on{outline:3px solid var(--gold);outline-offset:1px}
+.run-piece .gd-plate{font:600 13px Georgia,serif;padding:5px 8px;border:1.5px solid var(--ink);border-radius:5px;background:#fffdf4;color:var(--ink);width:100%;box-sizing:border-box}
+.gd-plates{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.gd-plates div{position:absolute;left:0;top:0;max-width:210px;padding:1px 8px 2px;font:italic 600 12px/1.25 Georgia,serif;text-align:center;color:#3d2c08;background:linear-gradient(#f3d98a,#d8b04e);border:1.5px solid #7a5a16;border-radius:3px;box-shadow:1px 2px 0 #0326334d}
 .gd-ask{font:700 12px system-ui,sans-serif;padding:3px 1px 0}
 .gd-had button{text-align:left;flex:1 1 100%}.gd-had small{float:right;font-weight:500;color:var(--dim);padding-left:8px}
 .gd-hint{font-size:12px;color:var(--dim);display:flex;align-items:center;gap:6px}
@@ -289,7 +296,7 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
     const put: Put[] = [], mine = new Set<number>()
     for (const at of want) {
       const w = rowed ? besideTheWay(park, kind, at.spot, at.turn, at.down, turned || SCENERY[kind].run === true) : { spot: at.spot, turn: at.turn }
-      const p: Put = { kind, ...w, look: (kind === 'statue' && !moving ? came(park)?.look : undefined) ?? lookOf(kind), ink: inkOf(kind), ...model(park, of), ...(moment ? { moment: { had: moment, on: host.ground() } } : {}) }
+      const p: Put = { kind, ...w, ...(moving?.plate ? { plate: moving.plate } : {}), look: (kind === 'statue' && !moving ? came(park)?.look : undefined) ?? lookOf(kind), ink: inkOf(kind), ...model(park, of), ...(moment ? { moment: { had: moment, on: host.ground() } } : {}) }
       const spots = spotsOf(p)
       // A row steps over what is in its way; one alone is refused with its reason.
       if (rowed && (!spots || spots.some((s) => mine.has(s)) || refusedAt(park, p))) continue
@@ -376,10 +383,31 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
     else {
       const next = action === 'turn' ? { turn: TURNS[(TURNS.indexOf(p.turn) + (SCENERY[p.kind].place === 'walk' ? 2 : 1)) % 4]! } : action === 'look' ? { look: Number(data.i) } : { ink: Number(data.i) }
       const from = host.park().nextPiece ?? 1
-      if (host.act({ type: 'decor', take: [p.id], put: [{ kind: p.kind, spot: p.spot, turn: p.turn, look: p.look, ink: p.ink, ...(p.of ? (p.of.pen < 0 ? { model: withoutPen(p.of) } : { of: p.of.pen }) : {}), ...(p.of?.moment ? { moment: { had: { on: host.ground(), ...p.of.moment }, on: host.ground() } } : {}), ...next }] })) { host.play(action === 'turn' ? 'ui.turn' : 'ui.click'); looked = from }
+      if (host.act({ type: 'decor', take: [p.id], put: [{ kind: p.kind, spot: p.spot, turn: p.turn, look: p.look, ink: p.ink, ...(p.plate ? { plate: p.plate } : {}), ...(p.of ? (p.of.pen < 0 ? { model: withoutPen(p.of) } : { of: p.of.pen }) : {}), ...(p.of?.moment ? { moment: { had: { on: host.ground(), ...p.of.moment }, on: host.ground() } } : {}), ...next }] })) { host.play(action === 'turn' ? 'ui.turn' : 'ui.click'); looked = from }
     }
   })
   panel.el.hidden = true
+  // His own words on a plate (R362): kept as he leaves the line, or by Enter.
+  panel.el.addEventListener('change', (e) => { const at = e.target; if (at instanceof HTMLInputElement && looked !== null && host.act({ type: 'plate', id: looked, text: at.value })) host.play('ui.place', 0.7) })
+  panel.el.addEventListener('keydown', (e) => { if (e.target instanceof HTMLInputElement) { e.stopPropagation(); if (e.key === 'Enter' || e.key === 'Escape') e.target.blur() } })
+  /** The plates near enough to be read, each on the foot of what it is on. */
+  const plates = document.createElement('div'), brass = new Map<number, HTMLElement>()
+  plates.className = 'gd-plates'
+  overlay.prepend(plates)
+  const drawPlates = (): void => {
+    const seen = new Set<number>()
+    for (const p of host.park().decor ?? []) {
+      if (!p.plate) continue
+      const m = middleOf(p), at = host.screenOf(m.x, m.z, 0.6), beside = host.screenOf(m.x + 10, m.z, 0.6)
+      if (!at || !beside || at.x < 0 || at.y < 0 || at.x > innerWidth || at.y > innerHeight || Math.hypot(beside.x - at.x, beside.y - at.y) < PLATE_PX * 10 || (host.covered(at.x, at.y))) continue
+      seen.add(p.id)
+      let el = brass.get(p.id)
+      if (!el) { el = document.createElement('div'); plates.append(el); brass.set(p.id, el) }
+      if (el.textContent !== p.plate) el.textContent = p.plate
+      el.style.transform = `translate(${Math.round(at.x)}px,${Math.round(at.y + 6)}px) translate(-50%,0)`
+    }
+    for (const [id, el] of brass) if (!seen.has(id)) { el.remove(); brass.delete(id) }
+  }
 
   const picks = (kind: SceneryKind, l: number, c: number): string => {
     const names = LOOK_NAME[kind] ?? [], { looks, inks } = SCENERY[kind]
@@ -494,14 +522,16 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
       const { decor } = host.park(), ids = last.ids.filter((id) => decor?.some((p) => p.id === id))
       takeUp(ids)
     },
+    open(id) { held = moving = null; looked = id },
     card() {
+      drawPlates()
       const park = host.park(), p = park.decor?.find((x) => x.id === looked)
       if (!p) looked = null
       panel.el.hidden = !p || held !== null
       if (!p || held) return
       const v = pieceSays(host.run(), park, p, worthM(park, p)), m = middleOf(p)
       const fixed = SCENERY[p.kind].run || p.kind === 'flowers' || p.kind === 'fountain'
-      panel.set(`<div class="row">${GARDEN_ICON[p.kind]}<b>${esc(v.name)}</b><button class="ghost" data-action="x" aria-label="Close">&#10005;</button></div>${v.says ? `<div class="says">${esc(v.says)}</div>` : ''}${picks(p.kind, p.look, p.ink)}` +
+      panel.set(`<div class="row">${GARDEN_ICON[p.kind]}<b>${esc(v.name)}</b><button class="ghost" data-action="x" aria-label="Close">&#10005;</button></div>${v.says ? `<div class="says">${esc(v.says)}</div>` : ''}${picks(p.kind, p.look, p.ink)}${PLATES.has(p.kind) ? `<input class="gd-plate" maxlength="${PLATE_MAX}" value="${esc(p.plate ?? '')}" placeholder="${esc(PLATE.ask)}" aria-label="${esc(PLATE.ask)}">` : ''}` +
         `<div class="row do">${fixed ? '' : `<button data-action="turn">${esc(PIECE_BUTTON.turn)}</button>`}<button data-action="move">${esc(PIECE_BUTTON.move)}</button><button data-action="take">${esc(PIECE_BUTTON.take(v.backM))}</button></div>`)
       const at = host.screenOf(m.x + 4, m.z - 4, 3)
       const w = wide(panel.el), h = tall(panel.el)
@@ -512,6 +542,7 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
     },
     dispose() {
       panel.dispose()
+      plates.remove()
       style.remove()
     },
   }
