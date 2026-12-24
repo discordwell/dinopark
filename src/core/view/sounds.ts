@@ -12,6 +12,7 @@ import { BUMP, HURT, PACK_HEARD, PACK_RISE, SAVE_SOUND, TOWN_GATE_SOUND, VOICES,
 import { CELL_WORLD_METRES } from '../data/scale.ts'
 import { ALL_CLEAR, ROOM, ROOM_MOVES } from '../data/room.ts'
 import { cableCues } from './cableView.ts'
+import { jeepCues } from './jeepView.ts'
 import { coasterCues } from './trainView.ts'
 import { cue } from './daySounds.ts'
 import type { Spot, Vec2 } from '../geom/vec2.ts'
@@ -415,6 +416,9 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
       return [cue('player.hurt'), cue('step.bump.wall')]
     case 'cable':
       return cableCues(event)
+    // R340: a jeep's, from where it stands.
+    case 'jeep':
+      return jeepCues(event)
     // R326: his coaster's.
     case 'coaster':
       return coasterCues(event)

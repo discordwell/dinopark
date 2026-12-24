@@ -1,0 +1,21 @@
+/**
+ * The sounds of a jeep on the road at night (R340; src/game/sound/jeepVoices.ts): hertz, seconds and shares, every one a [guess] measured
+ * (tools/sound/table.ts) and listened to by nobody yet. `level` is a voice's own; how loud the frame asks for it is src/core/view/jeepView.ts.
+ */
+export const JEEP_SOUND = {
+  /** The bell of a door left open with the key in it. */
+  bell: { level: 0.34, hz: [1318, 1046], gap: 0.42, seconds: 0.8 },
+  door: { level: 0.6 },
+  fits: { level: 0.6 },
+  dead: { level: 0.5 },
+  starter: { level: 0.5, hz: 96, beats: 6.4, seconds: 1.45 },
+  coughs: { level: 0.75, seconds: 0.6 },
+  catches: { level: 0.8, seconds: 1.5 },
+  /** The motor: how often its cylinders fire a second, standing, rolling, driven; each a grain laid over the next. */
+  motor: { idles: { level: 0.42, hz: 27, seconds: 1.9 }, rolls: { level: 0.5, hz: 39, seconds: 1.6 }, drives: { level: 0.58, hz: 58, seconds: 1.4 } },
+  brakes: { level: 0.42, hz: [820, 610], seconds: 0.7 },
+  stops: { level: 0.7, seconds: 1.8 },
+  cools: { level: 0.3, hz: [1900, 3400], seconds: 1.5 },
+  struck: { level: 0.95 },
+  glass: { level: 0.7, seconds: 0.9 },
+} as const

@@ -10,9 +10,12 @@ import { IDLE_INPUT, type Actor, type BreachSnapshot, type BreachState, type Pla
 import type { BreachAct } from '../../contract/game.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { HandsState } from '../../contract/ownHands.ts'
+import type { Journey } from '../../contract/journey.ts'
 import type { RoomsNight, ZoneNight } from '../../contract/room.ts'
 import type { MapNight } from '../../contract/way.ts'
 import { advanceBreach } from '../acts/breach.ts'
+import type { Isle } from '../areas/state.ts'
+import { startJourney } from '../journey/areas.ts'
 import { wayOutWhole } from '../breach/animals/bigOneNight.ts'
 import { insideOf, movePlayer } from '../breach/player.ts'
 import { clearBelow, zoneBelow } from '../breach/roomPlace.ts'
@@ -25,7 +28,15 @@ import { fitsAt, floorAt, groundAt, worldOf } from '../ground/world.ts'
 import { keepNegativeZero, restoreNegativeZero } from '../save.ts'
 import { KEPT } from './keep.ts'
 
-export const encodeNight = (act: BreachAct, savedAt: number): string => JSON.stringify({ night: 1, kept: KEPT, ground: act.ground, savedAt, breach: act.breach }, keepNegativeZero)
+export const encodeNight = (act: BreachAct, savedAt: number): string => JSON.stringify({ night: 1, kept: KEPT, ground: act.ground, savedAt, ...(act.journey === undefined ? {} : { journey: act.journey }), breach: act.breach }, keepNegativeZero)
+
+/** The journey a night was left on (R339), with what one of an older version had not from one begun today on the same island; null: it was on the landing alone. */
+export function journeyIn(text: string, isle: Isle): Journey | null {
+  try {
+    const { journey } = JSON.parse(text, restoreNegativeZero) as { journey?: Journey }
+    return journey === undefined || !Array.isArray(journey.areas) ? null : filled(journey, startJourney(isle), JOURNEY)
+  } catch { return null }
+}
 
 // ---------------------------------------------------------------- what an older night lacks
 
@@ -40,6 +51,7 @@ const ACTOR: Always<Actor> = { id: 1, kind: 1, at: 1, facing: 1, mode: 1, timer:
 const HANDS: Always<HandsState> = { chambers: 1, turned: 1, loose: 1, raised: 1, steady: 1, hammer: 1, stir: 1, kick: 1, open: 1, looked: 1, taken: 1 }
 const ROOMS: Always<RoomsNight> = { zones: 1 }
 const ZONE: Always<ZoneNight> = { stirred: 1, risen: 1, wheels: 1, hatches: 1, lever: 1, gates: 1 }
+const JOURNEY: Always<Journey> = { areas: 1, owns: 1, seen: 1, done: 1, leg: 1, before: 1, past: 1 }
 const WAY: Always<MapNight> = { bearings: 1, gun: 1, rings: 1, newAt: 1, upSeconds: 1 }
 /** The names of all of it, for old.ts. */
 export const NIGHT_IS = JSON.stringify([NIGHT, YOU, ACTOR, HANDS, ROOMS, ZONE, WAY])
@@ -68,7 +80,7 @@ function asOfToday(read: BreachState, fresh: BreachState): BreachState {
 const NEAR = 30
 /** You where you stood, on today's ground: in the room or the tunnel you were in, or on the nearest open place; out of a cabin and off a ladder. */
 function standing(level: BreachLevel, you: PlayerState, start: PlayerState): PlayerState {
-  const { up: _up, fell: _fell, feet, stoppedMetres: _stopped, ...rest } = you, room = zoneBelow(level, you)
+  const { up: _up, fell: _fell, jeep: _jeep, feet, stoppedMetres: _stopped, ...rest } = you, room = zoneBelow(level, you)
   if (room) return { ...rest, at: clearBelow(room, you.at) ? you.at : room.room.at, inside: null }
   const world = worldOf(level), y = feet ?? groundAt(level, you.at), floor = floorAt(world, you.at, y)
   if (Math.abs(floor - y) <= HEIGHTS.step && fitsAt(world, you.at, floor, PLAYER.radius, HEIGHTS.you.stand)) return { ...rest, underground: null, feet: floor, inside: insideOf(level, you.at) }
@@ -109,6 +121,9 @@ function onOtherGround(was: BreachState, act: BreachAct): BreachState {
   return {
     ...rest, ...lives, ...jobs, player, holding: null, noises: [], party: [], trail: [], companion: fresh.companion,
     save: { at: was.save.at, snapshot: snapshot(was.save.snapshot) },
+    // R340: where he comes in again on this leg, and the road's jeeps where they stand.
+    ...(was.arrived ? { arrived: { ...was.arrived, snapshot: snapshot(was.arrived.snapshot) } } : {}),
+    ...(fresh.jeeps ? { jeeps: fresh.jeeps } : {}),
     ...(was.cut ? { cut: { ...was.cut, player: standing(level, was.cut.player, fresh.player) } } : {}),
     ...(zones ? { rooms: { ...kept, zones, ...(last && last.zone < zones.length ? { last: { ...last, snapshot: snapshot(last.snapshot) } } : {}) } } : {}),
     ...(fresh.prowl ? { prowl: fresh.prowl.map((m) => ({ ...m, since: was.tick })) } : {}),

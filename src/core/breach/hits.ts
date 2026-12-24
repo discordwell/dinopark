@@ -389,7 +389,8 @@ export function atTheDoorAgain(b: BreachState, level: BreachLevel): BreachState 
   // home/rooms (R236; 09 rule 8): with a keeper room reached, the night begins again there.
   const room = atTheRoomAgain(b, level)
   if (room !== null) return room
-  const cut = b.cut === undefined ? b.save.snapshot : doorSnapshot(level, b.cut.player, b.cut.tick, b.hits)
+  const { arrived } = b
+  const cut = arrived !== undefined ? arrived.snapshot : b.cut === undefined ? b.save.snapshot : doorSnapshot(level, b.cut.player, b.cut.tick, b.hits)
   // R135 (2): the night begun again keeps nobody's trail (a save, which begins it again, neither).
   // 05 rule 3: at the door again you are well.
   const { containFrom: _from, containFailed: _failed, longerWindow: _longer, shotTrail: _trail, horn: _horn, hurt: _hurt, spell: _spell, ...rest } = b
@@ -413,11 +414,11 @@ export function atTheDoorAgain(b: BreachState, level: BreachLevel): BreachState 
     ...(b.cables === undefined ? {} : { cables: stoodStill(b.cables, b.tick) }),
     ...(b.coasters === undefined ? {} : { coasters: stoodAgain(b.coasters, b.tick) }),
     // lane/way: under the map's night, the door's pistol again and tight bearings (absent on today's night).
-    ...(b.mapNight === undefined ? {} : { mapNight: mapNightAtTheDoor(b.mapNight, b.tick) }),
+    ...(b.mapNight === undefined ? {} : { mapNight: arrived === undefined ? mapNightAtTheDoor(b.mapNight, b.tick) : { ...mapNightAtTheDoor(b.mapNight, b.tick), gun: arrived.gun, ...(arrived.holstered === undefined ? {} : { holstered: arrived.holstered }) } }),
     // R231: every pair on its round again.
     ...(level.prowl === undefined ? {} : { prowl: startMinds(level, b.tick) }),
     // lane/no-screen (R238): and the revolver whole, six in it, the coat empty and the night's loose rounds where they lay.
-    ...(b.hands === undefined ? {} : { hands: freshHands() }),
+    ...(b.hands === undefined ? {} : { hands: arrived?.hands ?? freshHands() }),
   }
 }
 

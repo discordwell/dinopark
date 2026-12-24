@@ -4,11 +4,14 @@
  */
 import type { BreachAct } from '../../contract/game.ts'
 import type { Stage } from '../../gfx/stage.ts'
-import { createApp, type App, type MorningHook } from './hooks.ts'
+import { createApp, type App, type LegsHook, type MorningHook } from './hooks.ts'
 import type { Saving } from './saving.ts'
 
 export { nightReportOf } from '../../core/frontback/night.ts'
-export { layNightLeft, layOneNight, whileItIsLaid } from './cutNight.ts'
+export { journeyOn, layLegLeft, layNextLeg, layNightLeft, layOneNight, whileItIsLaid } from './cutNight.ts'
+export { legsOf } from './journeyLegs.ts'
+export { cutJourney, layingOf } from '../../core/journey/legs.ts'
+export { morningsOf } from '../../core/journey/morning.ts'
 
 /** How a night in play is kept: `keep` hears it as it stands, and never its ending. */
 export const keptBy = (keep: (night: BreachAct) => void, works: () => boolean): Saving => ({
@@ -22,13 +25,16 @@ export interface NightOnPage {
   /** The player's own click cut to it, and holds the mouse. */
   readonly byClick: boolean
   readonly morning?: MorningHook | undefined
+  /** The night goes across the island: who lays its legs (R339). */
+  readonly legs?: LegsHook | undefined
 }
 
 /** Mounts a night that is laid, and gives the page its hooks. */
-export function playNight(stage: Stage, start: BreachAct, { headless, saving, byClick, morning }: NightOnPage): App {
-  const app = createApp(stage, { headless, start, saving, cutByClick: byClick, morning })
+export function playNight(stage: Stage, start: BreachAct, { headless, saving, byClick, morning, legs }: NightOnPage): App {
+  // Every way here is behind the picture failing (cutNight.ts), which runs on until the night's own is up (`App.settled`).
+  const app = createApp(stage, { headless, start, saving, cutByClick: byClick, behind: true, morning, ...(legs === undefined ? {} : { legs }) })
   window.__dino = app.hooks
-  app.hooks.step(0)
-  app.hooks.ready = true
+  if (headless) app.hooks.step(0)
+  void app.settled.then(() => { app.hooks.ready = true })
   return app
 }

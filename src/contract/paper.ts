@@ -76,8 +76,19 @@ export interface PaperBuilding {
 /** A place that is more than a building: where it stands and the way its front looks (a unit step). */
 export interface PaperPlace {
   readonly kind: 'townGate' | 'airfield' | 'guardPost'
+  /** Its name, where that is not the kind's own (WaySign.name). */
+  readonly name?: string
   readonly at: Vec2
   readonly front: Vec2
+}
+
+/** The second sheet (R342): the island as it is printed on the back of the first. Metres of the island. */
+export interface IslePaper {
+  readonly areas: readonly { readonly id: string; readonly name: string; /** Its north-west corner. */ readonly at: Vec2; readonly land: 'shore' | 'meadow' | 'plain' | 'cliff' | 'high' | 'forest'; /** It is his. */ readonly own: boolean; /** A keepers' hall of the night's is in it. */ readonly hall: boolean }[]
+  /** Every area's size. */
+  readonly size: Vec2
+  readonly roads: readonly (readonly Vec2[])[]
+  readonly town: Vec2
 }
 
 /** What is drawn along a line of the ground: the park's own wall, and what the land brings (src/core/paper/ground.ts). */

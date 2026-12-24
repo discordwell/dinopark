@@ -35,6 +35,18 @@ export function townGround(level: Pick<BreachLevel, 'geometry'>): Bounds[] {
   return ends.length === 0 ? [] : [boundsOf(ends.map((p) => ({ min: p, max: p })))]
 }
 
+/** On the road to the town (R339) the whole of its end is the town's: the wall runs from the gate's two ends as far as the ground does. */
+export function townWallAcross({ at, yaw }: { readonly at: Vec2; readonly yaw: number }, ground: Bounds): Collider[] {
+  const side = right(yaw), inside = (p: Vec2): boolean => p.x >= ground.min.x && p.x <= ground.max.x && p.z >= ground.min.z && p.z <= ground.max.z
+  const out: Collider[] = []
+  for (const hand of [-1, 1]) for (let from: number = TOWN_WALL.gate; ; from += TOWN_WALL.bay) {
+    const [a, b] = [from, from + TOWN_WALL.bay].map((m) => add(at, scale(side, hand * m))) as [Vec2, Vec2]
+    if (!inside(a)) break
+    out.push({ id: `way:wall:${out.length}`, shape: { kind: 'wall', a, b, thickness: TOWN_WALL.thick }, blocksMove: true, blocksSight: true })
+  }
+  return out
+}
+
 export function townWall(level: BreachLevel, park: ParkState): Collider[] {
   const { way, cellWorldMetres: m } = level
   if (way === undefined || park.visitorCenter === null) return []

@@ -22,7 +22,7 @@ export function signpostsOf(land: LandLevel, paper: ParkPaper): SignpostView[] {
     const middle = scale(p.cells.reduce((s, c) => ({ x: s.x + c.x, z: s.z + c.z }), { x: 0, z: 0 }), 1 / p.cells.length)
     return [{ text: p.name, at: p.front?.at ?? { x: middle.x + paper.site.cell / 2, z: middle.z + paper.site.cell / 2 } }]
   })
-  const places = PLACES.flatMap(([kind, text]) => paper.places.filter((p) => p.kind === kind).map((p) => ({ text, at: p.at })))
+  const places = PLACES.flatMap(([kind, text]) => paper.places.filter((p) => p.kind === kind).map((p) => ({ text: p.name ?? text, at: p.at })))
   return land.things.filter((t) => t.asset === 'prop.sign.pip').map((t) => {
     const far = (p: { readonly at: Vec2 }): number => distance(p.at, t.at)
     const near = pens.filter((p) => far(p) > SIGNPOST.hereMetres).sort((a, b) => far(a) - far(b)).slice(0, SIGNPOST.pens)

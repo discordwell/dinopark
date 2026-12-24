@@ -9,6 +9,7 @@ import type { Actor } from '../../contract/breach.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { LandCrossing, LandLevel } from '../../contract/land.ts'
 import { HEIGHTS } from '../data/ground.ts'
+import { JEEP } from '../data/journey.ts'
 import * as exact from '../geom/exactMath.ts'
 import { SITE } from '../data/scale.ts'
 import { collidersIn } from '../geom/colliders.ts'
@@ -62,6 +63,18 @@ export function netOf(level: BreachLevel): Net {
   let net = memo.get(w)
   if (net === undefined) memo.set(w, (net = build(level, w)))
   return net
+}
+
+/** The net and the ways found on it as they go from the worker that made them to the page (made.ts). */
+export type NetPart = Omit<Net, 'world' | 'leaps'> & { readonly fields: readonly Field[] }
+export function netPart(level: BreachLevel): NetPart {
+  const net = netOf(level), { world: _world, leaps: _leaps, ...part } = net
+  return { ...part, fields: fields.get(net) ?? [] }
+}
+export function netMade(level: BreachLevel, { fields: found, ...part }: NetPart): void {
+  const world = worldOf(level), net: Net = { ...part, world, leaps: new Map() }
+  memo.set(world, net)
+  fields.set(net, [...found])
 }
 
 const S = HEIGHTS.net
@@ -151,6 +164,15 @@ function build(level: BreachLevel, w: World): Net {
           if (gap < body.radius && (open[n]! & BIT[f]) !== 0 && (bore || inTheWay(c, y[n]!, body.tall))) open[n]! &= ~BIT[f]
         }
       }
+    })
+  }
+  // R340: a jeep that waits on a road is no body of the ground's, for it may be driven off; but every way goes round it (one led straight through
+  // it, and a scripted player walked at its tail for an hour).
+  for (const j of level.road?.jeeps ?? []) {
+    const [ax, az] = [-exact.sin(j.yaw), -exact.cos(j.yaw)], [long, wide] = [JEEP.half.long + JEEP.body, JEEP.half.wide + JEEP.body]
+    each({ min: j.at, max: j.at }, long + wide, (k) => {
+      const p = at(k), [x, z] = [p.x - j.at.x, p.z - j.at.z]
+      if (Math.abs(x * ax + z * az) < long && Math.abs(z * ax - x * az) < wide) open[k] = 0
     })
   }
   // A step under another node of its cell is the same place to stand: the higher one is it; and what is low overhead stops the tall.

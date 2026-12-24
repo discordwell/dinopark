@@ -18,6 +18,12 @@ import { ratePark } from './ratings/rate.ts'
  */
 export const SAVE_FORMAT = 5
 
+/**
+ * A print of a thing by what is in it, whatever order it was written in: an island that was saved and opened has an animal's genes in another, and the
+ * night laid on it was taken for one on another ground (2026-12-23).
+ */
+export const printOf = (thing: unknown): string => fnv1a(JSON.stringify(thing, (_key, v: unknown) => (v !== null && typeof v === 'object' && !Array.isArray(v) && !ArrayBuffer.isView(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1))) : v)))
+
 /** FNV-1a, 32 bits, as hex. */
 export function fnv1a(text: string): string {
   let hash = 0x811c9dc5

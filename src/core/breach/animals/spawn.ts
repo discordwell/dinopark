@@ -10,6 +10,10 @@ import * as exact from '../../geom/exactMath.ts'
 import { holderSpot, keptPenOf, layAt, onRound } from '../roomPlace.ts'
 import { prowlStart, roundOf } from './prowlRounds.ts'
 
+/** Whether an exhibit's animal has an actor of its own: not the headline or the big one, a loose one that hunts in a pack, nor one that is out on a road (R343). */
+const walksHere = (level: BreachLevel, a: BreachLevel['animals'][number]): boolean =>
+  a.state !== 'headline' && a.pen !== level.bigOne?.pen && a.away !== true && !(a.state === 'loose' && SPECIES[a.species].breach.role.kind === 'fodder')
+
 /** Large animals hold -1 rounds: rifle fire does not stop them (r81). */
 export const UNSTOPPABLE = -1
 
@@ -23,9 +27,8 @@ export function spawnActors(level: BreachLevel): Actor[] {
   const actors: Actor[] = []
   const nextId = () => actorId(actors.length)
   for (const animal of level.animals) {
-    if (animal.state === 'headline' || animal.pen === level.bigOne?.pen) continue
+    if (!walksHere(level, animal)) continue
     const role = SPECIES[animal.species].breach.role
-    if (animal.state === 'loose' && role.kind === 'fodder') continue
     actors.push({
       id: nextId(),
       kind: animal.species,
@@ -105,7 +108,7 @@ export function feedingNow(level: BreachLevel, pack: LevelPack, a: Actor, tick: 
 export function indexInPack(level: BreachLevel, a: Actor): number {
   if (a.pack === null) return 0
   // As `spawnActors` has them: R221 found the big one counted here where it is not the headline, so each pack's places were one off.
-  let first = level.animals.filter((x) => x.state !== 'headline' && x.pen !== level.bigOne?.pen && !(x.state === 'loose' && SPECIES[x.species].breach.role.kind === 'fodder')).length
+  let first = level.animals.filter((x) => walksHere(level, x)).length
   for (const p of level.packs) {
     if (p.id === a.pack) return a.id - first
     first += p.count

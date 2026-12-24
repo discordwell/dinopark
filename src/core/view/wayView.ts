@@ -12,6 +12,9 @@ import { lampsOut, leavesGive, leavesOpen, leavingFade, leavingFor } from '../br
 import { rackAt } from '../breach/power.ts'
 import { LESSON, LOCKDOWN, lockdownLine, MAP_LIE, PLACE_SIGNS, RADIO } from '../data/mapNight.ts'
 import { ZONE_NAME } from '../data/room.ts'
+import { isleSheetOf } from '../paper/isle.ts'
+import { LEG_GATE } from '../data/journey.ts'
+import type { Journey } from '../../contract/journey.ts'
 import type { Vec2 } from '../geom/vec2.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { cellX, cellY } from '../ids.ts'
@@ -59,12 +62,12 @@ function ringAt(level: BreachLevel, ring: MapNight['rings'][number]): { readonly
 const nameOf = (level: BreachLevel, ring: MapNight['rings'][number]): { readonly name?: string } => {
   if (loopOf(level, ring) !== undefined) return { name: ZONE_NAME }
   const sign = signOf(level, ring)
-  const name = sign === undefined ? null : signName(sign.place)
+  const name = sign === undefined ? null : signName(sign)
   return name === null ? {} : { name }
 }
 
 /** A sign's words (PLACE_SIGNS.names), or null: no name. */
-const signName = (place: WaySign['place']): string | null => PLACE_SIGNS.names?.[place] ?? null
+const signName = (s: Pick<WaySign, 'place' | 'name'>): string | null => s.name ?? PLACE_SIGNS.names?.[s.place] ?? null
 
 /** R203 (J): how far every ring reaches on the ground to each side of its middle, site cells (PLACE_SIGNS.ringMetres). */
 const radiusOf = (level: BreachLevel): { readonly radius?: number } => (PLACE_SIGNS.ringMetres === null ? {} : { radius: PLACE_SIGNS.ringMetres / level.cellWorldMetres })
@@ -93,7 +96,7 @@ export function mapNightViewOf(act: BreachAct): MapNightView | undefined {
     // R211 (ruling R): every place the night will ring by name, so the picture places each name once for the night.
     places: [
       ...(level.way.signs ?? []).flatMap((s) => {
-        const name = signName(s.place)
+        const name = signName(s)
         return name === null ? [] : [{ x: s.at.x / m, y: s.at.z / m, name, ...radiusOf(level) }]
       }),
       // home/rooms (R234): each zone's, round its pens.
@@ -108,6 +111,7 @@ export function mapNightViewOf(act: BreachAct): MapNightView | undefined {
     pointsAsked: night.pointsAsked === true,
     ways: (level.way.opened ?? []).map((o) => ({ x: o.at.x / m, y: o.at.z / m })),
     blocks: paperBlocks(level, act.park),
+    ...(act.journey === undefined ? {} : { isle: { sheet: isleSheetOf(act.journey), done: act.journey.done, came: act.journey.seen, on: level.road !== undefined } }),
   }
 }
 
@@ -133,6 +137,12 @@ export function checkpointSceneOf(act: BreachAct): WayView['scene'] {
 function leavingViewOf(b: BreachState, l: GateLeave): NonNullable<WayView['leaving']> {
   const seconds = leavingFor(b, l)
   return { seconds, open: leavesOpen(l, seconds), give: leavesGive(b, l, seconds), dark: lampsOut(b, l, seconds), ...(l.free === true ? { free: true as const, fade: leavingFade(l, seconds) } : {}) }
+}
+
+/** R339: a leg's gate as its leaves come together behind him: 1 in the piers, 0 together. */
+function shuttingOf(t: NonNullable<Journey['through']>, tick: number): NonNullable<WayView['shutting']> {
+  const come = Math.max(0, Math.min(1, secondsSince(tick, t.at) / (LEG_GATE.shutSeconds * 0.8)))
+  return { to: t.to, open: 1 - come * come }
 }
 
 /** FirstPersonView.way: the things in the level, the prompt, the lowered gun and the gun, and the scene while it plays. */
@@ -161,10 +171,11 @@ export function wayViewOf(act: BreachAct, way: WayLevel = act.level.way as WayLe
     gate: { at: xz(way.town.gate.at), facing: way.town.gate.yaw, open },
     // R202 (I): a sensor's letters are lit from the lockdown's moment, when the character first names sensors.
     signs: (way.signs ?? []).flatMap((s) => {
-      const name = signName(s.place)
+      const name = signName(s)
       return name === null ? [] : [{ place: s.place, name, at: xz(s.at), facing: s.yaw, faces: signFaceYaws(way, s), readMetres: PLACE_SIGNS.readMetres, lit: s.place !== 'sensor' || night.lockdown !== undefined, ...(s.job === undefined ? {} : { job: s.job }), ...(s.beside === true ? { beside: true as const } : {}) }]
     }),
     ...(b.leaving === undefined ? {} : { leaving: leavingViewOf(b, b.leaving) }),
+    ...(act.journey?.through === undefined ? {} : { shutting: shuttingOf(act.journey.through, b.tick) }),
     ...lockdown,
     ...answer,
     prompt: prompt && b.leaving === undefined,
