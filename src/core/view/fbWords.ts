@@ -136,7 +136,7 @@ export const NEED_LINE: Readonly<Record<Need['kind'], (need: Need, penName: (pen
     : `Guests want more. A ${speciesName(n.species).toLowerCase()} would pull them in.`),
   'no-room': () => 'No room left here. Move a pen, or wait for more land.',
   save: () => 'Save up: run a day and the gate pays.',
-  eye: (n, name) => (n.kind === 'eye' ? `Guests at ${name(n.pen)}’s front can see the works. Click the pen to move it.` : ''),
+  eye: (n, name) => (n.kind === 'eye' ? `Guests at ${name(n.pen)}’s front see the works, in red. Click the pen to move it.` : ''),
   open: () => 'That should do. Run the day.',
   // Core (round eleven, R148): the advisor names the land for sale, and where it is bought: its sign (round nineteen).
   // Round twenty-one: said at both of core's moments (no room for the animal it would name; the parcel two thirds full).

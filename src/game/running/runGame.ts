@@ -1051,7 +1051,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     }
     // Crossed out on the ground while his line speaks of it, or its pen is clicked, and not under some other line (day-2: "never understood the red X by the lab").
     const speaksOfIt = !spoken.quiet && words === needSays() && need.kind === 'eye' && !screen.speaks() && screen.reacting() === null
-    const crossed = free && !held ? crossedOut(park, inspecting, speaksOfIt ? base.need : { kind: 'open' }) : []
+    const crossed = free && !held ? crossedOut(park, inspecting, speaksOfIt ? need.pen : null, screen.spoilt()) : []
     crossing = crossed
     const ahead = free ? lanesAhead() : null, pr = free && held ? frame.hand?.preview : undefined, cuts = pr?.ok ? cutBy(park, pr.after, pr.laid)?.cells ?? [] : []
     const planting = free ? garden.frame(screen.pointer()) : null
