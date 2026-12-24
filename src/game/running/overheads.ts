@@ -37,9 +37,11 @@ const CSS = `
 .run-tip[hidden]{display:none}
 /* A guest's camera: small, white and over their heads. Large and edged with gold it was taken for something in the grass to be clicked (zoo-2, five times). */
 .run-rocket{position:absolute;left:0;top:0;width:0;height:0}
-.run-rocket svg{position:absolute;left:-60px;top:-60px;width:120px;height:120px;overflow:visible}
-.run-rocket circle{animation:run-rocket 1.5s cubic-bezier(.1,.8,.3,1) both}
-@keyframes run-rocket{0%{transform:translate(0,46px) scale(.5);opacity:.9}22%{transform:translate(0,0) scale(.7);opacity:1}62%{transform:translate(var(--x),var(--y)) scale(1);opacity:1}100%{transform:translate(var(--x),calc(var(--y) + 16px)) scale(.4);opacity:0}}
+.run-rocket svg{position:absolute;left:-110px;top:-110px;width:220px;height:220px;overflow:visible;filter:drop-shadow(0 0 5px var(--ink-of))}
+.run-rocket circle{animation:run-rocket 1.9s cubic-bezier(.1,.8,.3,1) both}
+.run-rocket path{animation:run-rocket-up .42s ease-out both}
+@keyframes run-rocket{0%,20%{transform:translate(0,0) scale(.2);opacity:0}23%{opacity:1}60%{transform:translate(var(--x),var(--y)) scale(1);opacity:1}100%{transform:translate(var(--x),calc(var(--y) + 26px)) scale(.3);opacity:0}}
+@keyframes run-rocket-up{from{transform:translate(0,110px);opacity:.2}85%{opacity:1}to{transform:none;opacity:0}}
 .run-flash{position:absolute;left:0;top:0;width:16px;height:16px;margin:-22px -8px 0;animation:run-flash .26s ease-out both}
 @keyframes run-flash{from{scale:.3;opacity:1}35%{scale:1.15;opacity:1}to{scale:.8;opacity:0}}
 `
@@ -125,7 +127,7 @@ export interface Overheads {
 
 /** `asked`: a button on the hand's lines was pressed. */
 /** Seconds a rocket is to be seen, and the colours they come in: the brochure's own. */
-const ROCKET_SECONDS = 1.5
+const ROCKET_SECONDS = 1.9
 const ROCKETS = ['#ffb928', '#ff6f59', '#6fe0d0', '#ff9ac1'] as const
 
 export function createOverheads(overlay: HTMLElement, toScreen: (x: number, z: number, y?: number) => { x: number; y: number } | null, asked: (action: string) => void = () => {}): Overheads {
@@ -225,8 +227,9 @@ export function createOverheads(overlay: HTMLElement, toScreen: (x: number, z: n
       const p = toScreen(x, z, 0)
       if (!p || COMFORT.flash < 1) return
       const ink = ROCKETS[n % ROCKETS.length]!, e = Object.assign(document.createElement('div'), { className: 'run-rocket' })
-      e.innerHTML = `<svg viewBox="-60 -60 120 120" aria-hidden="true">${Array.from({ length: 14 }, (_, i) => { const a = (i * Math.PI * 2) / 14, r = i % 2 ? 50 : 36; return `<circle r="${i % 2 ? 3.4 : 2.6}" fill="${i % 3 ? ink : '#fff5d5'}" style="--x:${(Math.cos(a) * r).toFixed(0)}px;--y:${(Math.sin(a) * r).toFixed(0)}px"/>` }).join('')}</svg>`
-      e.style.transform = `translate(${px(p.x + ((n * 37) % 90) - 45)}, ${px(p.y - 90 - ((n * 53) % 70))})`
+      e.style.setProperty('--ink-of', ink)
+      e.innerHTML = `<svg viewBox="-110 -110 220 220" aria-hidden="true"><path d="M0 0V26" stroke="#fff5d5" stroke-width="4" stroke-linecap="round"/>${Array.from({ length: 26 }, (_, i) => { const a = (i * Math.PI * 2) / 13 + (i > 12 ? 0.24 : 0), r = i > 12 ? 54 : 96; return `<circle r="${i > 12 ? 4 : 5.5}" fill="${i % 4 ? ink : '#fff5d5'}" style="--x:${(Math.cos(a) * r).toFixed(0)}px;--y:${(Math.sin(a) * r).toFixed(0)}px"/>` }).join('')}</svg>`
+      e.style.transform = `translate(${px(p.x + ((n * 47) % 150) - 75)}, ${px(p.y - 110 - ((n * 53) % 80))})`
       el.append(e)
       flashes.push({ el: e, left: ROCKET_SECONDS })
     },

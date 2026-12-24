@@ -69,7 +69,7 @@ export const EVENING_WORDS = {
 export const EVENING_SAYS = {
   could: (name: string): string => `We have months left, and money. We could stay open one night by lamplight, with ${name} on the posters. People would come for that.`,
   today: (e: Evening): string => `Tonight is ${possessive(e.name)} night. The lamps go on at half past six.`,
-  dusk: (e: Evening): string => (e.rideName ? `Look at them all. ${e.rideName} runs until the last one is home.` : 'Look at them all. Nobody is going home.'),
+  dusk: (e: Evening): string => `They are three deep at ${possessive(e.name)} rail. ${e.rideName ? `${e.rideName} runs until the last one is home.` : 'Nobody is going home.'}`,
   over: (e: Evening, best: boolean): string => `${people(e.guests ?? 0)} came on ${possessive(e.name)} night.${best ? ' We have never had so many.' : ' They will talk about it when we are gone.'}`,
 } as const
 /** Of all of them, on the last card. */
