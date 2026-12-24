@@ -68,6 +68,19 @@ describe('the raptor in the room sees what moves and goes past what is still', (
     // The man the claw took is asked for by name before that, and the guard called by his.
     expect(said.filter((l) => /^(call|lost|you\.moved)/.test(l)).map((l) => l.split('.').slice(0, 2).join('.'))).toEqual([`call.${level.detail.inRoom}`, `lost.${save!.member}`, 'you.moved'])
   })
+  // A fresh player of 2026-12-23 saw both lie dead, then stand and wrestle without a sound for as long as he was in the corridor, and walked through them (new-2, 044 to 081):
+  // his scene is held where they meet until he is seen down (FirstPersonView.falls), and nobody said that he had been.
+  test('the guard and it go down once, and are not stood up again', () => {
+    let act = cut, held = 0, fell = 0
+    for (let i = 0; i < 26 * TICK_HZ; i++) {
+      act = stepNight(act, { ...IDLE_INPUT, moveX: i % 60 < 30 ? 1 : -1 }).act
+      if (act.breach.opening?.fallen === undefined) continue
+      fell += 1
+      if (breachView(act, []).falls !== undefined) held += 1
+    }
+    expect(fell).toBeGreaterThan(5 * TICK_HZ)
+    expect(held).toBe(0)
+  })
   test('who runs shuts the door on it, and who creeps out behind its back; nobody dies for either', () => {
     for (const p of [play(40, (a, t) => (t < 4.8 ? IDLE_INPUT : out(a, { sprint: true }))), play(40, (a, t) => (t < 4.8 ? IDLE_INPUT : out(a, {})))]) {
       expect(p.act.breach.opening).toBeNull()
