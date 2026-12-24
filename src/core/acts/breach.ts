@@ -26,7 +26,7 @@ import { insideOf, movePlayer, stopAtBodies, stoppedShort } from '../breach/play
 import { aloft } from '../breach/aloft.ts'
 import { usableOf } from '../breach/usable.ts'
 import { cableHolds, fallen, hornHeard, humsOf, inCabinLight, stepCables, upStep } from '../breach/ride.ts'
-import { drowned, inBrakeLight, rumblesOf } from '../breach/train.ts'
+import { asideOfTrain, drowned, inBrakeLight, rumblesOf } from '../breach/train.ts'
 import { trainWakes } from '../breach/animals/alongside.ts'
 import { goesToLook } from '../breach/animals/prowl.ts'
 import { goneOf, stepGlass, thisSide } from '../breach/tunnels.ts'
@@ -119,6 +119,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   const free = moved.player.underground === null && moved.player.up === undefined && moved.player.jeep === undefined
   const stopped = free ? byJeeps(b, stopAtBodies(level, before.at, moved.player.at, b.glass === undefined ? b.actors : thisSide(b.actors, b.glass), level.heights === undefined ? undefined : moved.player.feet)) : moved.player.at
   let player = stopped === moved.player.at ? moved.player : { ...moved.player, at: stopped, inside: aloft(level, { ...moved.player, at: stopped }) ? null : insideOf(level, stopped) }
+  if (b.glass !== undefined) player = asideOfTrain(level, b, player)
   let walkedCells = moved.walkedCells
   const barred = !doorOpen(level, b.relaysOn)
   if (player.inside === level.strongpoint && before.inside !== level.strongpoint && barred) {

@@ -60,5 +60,4 @@ lets him by in `player.ts`, and an animal crosses there by a step of its own.
 - Of some 100 tunnels of scripted zoos, two coasters' and two gondolas' open at one end on ground nobody can stand on (a drop, the shelter's wall). One goes in and comes out by the other.
 - On the printed map a pen with rails through it has no room left for its animal and its name.
 - A young one stands in no pen by day, only in a nursery's yard, so none comes to the glass.
-- Rails that run on a tunnel's floor are walked over. A train that comes through while he stands there goes by him as if he were not there: he would have to be back from the brake
-  within a minute.
+- Rails that run on a tunnel's floor are walked over. A train that comes through while he stands on them puts him aside, against the glass, and does not hurt him.
