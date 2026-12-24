@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
+import { act } from '../frontback/actions.ts'
+import { drawingsLeft, setDown, stood } from '../frontback/coasterAct.ts'
 import { readCoasters } from '../frontback/coasterRead.ts'
-import { comesHome } from '../frontback/coasterWay.ts'
+import { comesHome, homeward, wayHome, wholeOf } from '../frontback/coasterWay.ts'
 import { stationSpots } from '../frontback/lineAct.ts'
 import { xOf, yOf, type CoasterStation, type TrackNode } from '../frontback/park.ts'
 import { createRng } from '../rng.ts'
@@ -41,4 +43,20 @@ it('names the works its riders look at, though a dull stretch be worse', () => {
   expect(r!.worst!.mark).toBe('dull')
   expect(r!.marks.some((m) => m.mark === 'works')).toBe(true)
   expect(coasterSentence(park, r!)).toContain('in plain sight')
+}, 120_000)
+
+/** day-2, 2026-12-24: his own coaster set down on the island, joined up as the button offered, read "$12.9M in all, +0 guests" wherever he tried it: the track offered was one the click refuses. */
+it('offers no way home that cannot be built', () => {
+  const { park: zoo } = playRunning(5, 'careful', { days: 9, coasters: 'good', leaves: true }).run, [drawing] = drawingsLeft(zoo), park = { ...zoo, cashM: 1000, coasters: [], drawings: [drawing!] }, rng = createRng(7), spots = stationSpots(park)
+  let joined = 0
+  for (let k = 0; k < 160; k++) {
+    const { post } = spots[rng.int(spots.length)]!, station = { corner: post.corner, turn: post.turn, door: post.door, flip: rng.next() < 0.5 }, on = stood(park, station)
+    if ('code' in on) continue
+    const { before, after, wrong } = setDown(park, drawing!, station), half = { station, before, after, of: on.id }, way = wrong.length ? homeward(on.park, half) : null
+    if (!way) continue
+    const now = { ...half, before: way.before, after: way.after }, out = act(park, { type: 'coaster', do: 'lay', id: null, station, track: wholeOf(now, wayHome(on.park, now)!)!, paper: drawing!.id })
+    expect(out.ok ? 'built' : out.refusal, `spot ${k}`).toBe('built')
+    joined++
+  }
+  expect(joined).toBeGreaterThan(10)
 }, 120_000)

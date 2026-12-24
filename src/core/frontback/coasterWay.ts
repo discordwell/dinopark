@@ -256,19 +256,19 @@ export function wayHome(park: FbPark, h: Half, cruises: readonly number[] = [2, 
     if (builds(park, h, way)) return way
     short ||= (runFor({ station: h.station, track: wholeOf(h, way)! })?.long ?? 0) < COASTER.least
   }
-  return short ? further(park, h, cruises.slice(0, 2), most) : null
+  return short ? further(park, h, most) : null
 }
 /** The plainest way home makes too short a ride: out by a piece or two more, and home from there. */
-function further(park: FbPark, h: Half, cruises: readonly number[], most?: number, pieces = 2): readonly TrackNode[] | null {
-  const from = headOf(h), on = nextPieces(park, h, Math.max(cruises[0]!, from.up)).filter((n) => !n.closes).sort((a, b) => longOf(from.way, b.shape) - longOf(from.way, a.shape)).slice(0, 5)
+function further(park: FbPark, h: Half, most?: number, pieces = 2): readonly TrackNode[] | null {
+  const from = headOf(h), on = nextPieces(park, h, Math.max(2, from.up)).filter((n) => !n.closes).sort((a, b) => longOf(from.way, b.shape) - longOf(from.way, a.shape)).slice(0, 5)
   for (const { to } of on) {
     const next = { ...h, before: [...h.before, to] }
-    for (const cruise of cruises) {
+    for (const cruise of [2, 5]) {
       const end = goalOf(h), way = searched(park, next, { cell: end.cell, end }, cruise, end.up, most)
       if (way && stands(park, next, way) && builds(park, next, way)) return [to, ...way]
     }
   }
-  if (pieces > 1) for (const { to } of on.slice(0, 3)) { const way = further(park, { ...h, before: [...h.before, to] }, cruises, most, pieces - 1); if (way) return [to, ...way] }
+  if (pieces > 1) for (const { to } of on.slice(0, 3)) { const way = further(park, { ...h, before: [...h.before, to] }, most, pieces - 1); if (way) return [to, ...way] }
   return null
 }
 const homes = new WeakMap<FbPark, Map<string, boolean>>()
