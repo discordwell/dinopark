@@ -52,23 +52,55 @@ function mark(m: Cut, lies: Lies) {
   }
 }
 
+// Cut the skirts right through. At night, seen from below the lantern,
+// these repeat the hem of the shelter even when the mark is edge on.
+const skirts: Record<Lies, readonly [number, number][]> = {
+  nothing: [[-.8,0], [0,.47], [.8,0]],
+  snow: [[-.8,0], [-.59,.36], [-.35,0], [0,.58], [.35,0], [.59,.36], [.8,0]],
+  turf: [[-.8,.46], [0,0], [.8,.46]],
+  clay: [[-.8,.17], [-.43,.17], [-.43,.43], [.43,.43], [.43,.17], [.8,.17]],
+  sand: [[-.8,0], [-.59,.27], [-.17,.42], [.28,.31], [.8,0]],
+  petals: [[-.8,0], [-.56,.27], [-.3,.23], [0,.48], [.3,.23], [.56,.27], [.8,0]],
+}
+
+function skirt(m: Cut, d: Dress) {
+  const hem = skirts[d.lies], [field, line] = d.board
+  const at = (x: number, drop: number, z: number): V => [x, 3.13 - drop, z]
+  for (let i = 1; i < hem.length; i++) {
+    const [a, h] = hem[i - 1]!, [b, k] = hem[i]!
+    const col = d.lies === 'snow' && i !== 3 && i !== 4 ? '#d9f2ff' : field
+    m.quad(ink, at(a,h,.17), at(a,h,-.17), at(b,k,-.17), at(b,k,.17))
+    if (a === b) continue
+    for (const z of [-.17, .17]) {
+      if (!h || !k) m.tri(col, at(a,0,z), at(b,0,z), h ? at(a,h,z) : at(b,k,z))
+      else m.quad(col, at(a,0,z), at(b,0,z), at(b,k,z), at(a,h,z))
+    }
+  }
+  for (const [x, h] of [hem[0]!, hem[hem.length - 1]!]) {
+    if (h) m.quad(ink, at(x,0,.17), at(x,0,-.17), at(x,h,-.17), at(x,h,.17))
+  }
+  for (const z of [-.19, .19]) {
+    if (d.lies === 'turf') {
+      for (const s of [-1, 1]) m.tri(line, at(.35*s,0,z), at(.73*s,0,z), at(.73*s,.24,z))
+    } else m.tri(line, at(-.27,0,z), at(.27,0,z), at(0,.225,z))
+  }
+}
+
 function banner(m: Cut, d: Dress) {
   const [field, line] = d.board
   m.box(d.trim, 0, 5.18, 0, 1.84, .125, .145)
+  skirt(m, d)
   for (const s of [-1, 1]) {
     m.at([0, 4, 0], s > 0 ? 0 : Math.PI, () => {
       const p = (x: number, y: number, z = .17): V => [x, y, z]
       m.panel(field, 0, .12, .17, 1.6, 1.98)
-      m.tri(field, p(-.8, -.87), p(.8, -.87), p(0, -1.3))
       m.panel(line, 0, .92, .19, 1.6, .122)
       for (const x of [-.59, .59]) {
         m.panel(ink, x, 1.055, .202, .145, .23)
         m.panel(d.trim, x, 1.031, .215, .077, .072)
       }
       m.panel(line, 0, -.83, .19, 1.6, .105)
-      m.tri(line, p(-.38, -.88, .19), p(.38, -.88, .19), p(0, -1.12, .19))
       m.quad(ink, p(.8, 1.11), p(.8, -.87), p(.8, -.87, -.17), p(.8, 1.11, -.17))
-      m.quad(ink, p(.8, -.87), p(0, -1.3), p(0, -1.3, -.17), p(.8, -.87, -.17))
       const oct = (i: number) => { const [x, y] = arc(i + .5, 8); return p(.72 * x, .74 * y, .205) }
       for (let i = 1; i < 7; i++) m.tri(ink, oct(0), oct(i), oct(i + 1))
       mark(m, d.lies)
