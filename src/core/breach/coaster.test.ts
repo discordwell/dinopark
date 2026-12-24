@@ -25,10 +25,10 @@ import { wayOutWhole } from './animals/bigOneNight.ts'
 import { atTheDoorAgain } from './hits.ts'
 import { withOneNight } from './oneNight.ts'
 import { openingPoint } from './opening.ts'
-import { sentTo } from './ownScenery.ts'
 import { penGround } from './roomPlace.ts'
 import { drowned, hearsFar, inBrakeLight, roundSeconds, trainFronts } from './train.ts'
 import { usableOf } from './usable.ts'
+import { sentTo } from './wayThrough.ts'
 
 const zoo = headed(playRunning(14, 'follower', { days: 16, leaves: true, lines: 'good', coasters: 'good' }).run.park)
 const night = withOneNight(atTheDoor(nightOf(zoo, 14 as Seed).act))

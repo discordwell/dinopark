@@ -45,6 +45,8 @@ export interface Save {
   readonly stood?: Struck
   /** Round nineteen (GUARD_SCENE.struck.standMetres): your eye when the scene began; the animal on you stands back from it. */
   readonly eye?: Vec3
+  /** How high the ground is at a place; none where the scene stands on a bridge or a floor. */
+  readonly ground?: (x: number, z: number) => number
   /** Round twenty-one (STRUGGLE): the seconds he has been held fighting, unseen, latched as he is first seen; unset otherwise. */
   struggle?: number
 }
@@ -102,6 +104,8 @@ export function playSave(save: Save, seconds: number, eye: Vec3 | undefined = sa
     // A stunned raptor big one is the rules' again once they stand it up (it is not drawn lying where it fell when it strikes again).
     if (scene.risesAt !== undefined && seconds >= scene.risesAt && animal !== ghost) save.free = true
   } else if (stageStun(guard, animal, scene.species, mark, yaw, t, scene.mirror, stain, scene.holdSeconds) && animal !== ghost) save.free = true
+  // Each on the ground under him, not on the scene's one level: on a hillside he ran through the air over your head (by hand, 2026-12-23).
+  if (save.ground !== undefined) for (const r of [guard.root, animal.root]) r.position.y += save.ground(r.position.x, r.position.z) - mark.y
   // A large animal's own track begins 8 to 10 m off (Astra's stun); brought from where it struck, it would back away faster
   // than it charges, so it keeps her start until its stun is measured on a save of the rules' (round thirteen's not_done).
   // Round twenty-one, step 3: whether it struck from behind the eye the scene began from, along the look it began on (fixed

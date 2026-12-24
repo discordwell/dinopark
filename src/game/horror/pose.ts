@@ -291,6 +291,12 @@ export function pose(body: Body, bones: readonly T.Bone[], held: Held, e: Entity
   }
 
   const limp = e.clip !== null && SLACK.test(e.clip) ? lies * lies : 0
+  /** How far the ground falls away under a place of a dead body, at an edge it lies over: what is out there hangs (new-1, 153: "legs stand out in the air over a bank's edge"). */
+  const away = (x: number, z: number): number => {
+    if (limp === 0 || !onGround) return 0
+    const at = v[19]!.set(x, 0, z).applyMatrix4(root.matrixWorld), drop = (lie(at.x, at.z) - under) / scale
+    return drop < -0.5 ? Math.max(drop, -1.5) : 0
+  }
 
   // The head: aimed first, then held.
   const gazeYou = looks || (!build.gentle && (name === 'warn' || name === 'coil' || name === 'spring'))
@@ -464,7 +470,8 @@ export function pose(body: Body, bones: readonly T.Bone[], held: Held, e: Entity
       // Its own weight brings each length of it to the ground.
       const run = v[14]!.copy(span(chain[i]!, i < 3 ? chain[i + 1]! : chain[2], v[12]!)).multiplyScalar(i < 3 ? 1 : -1).applyQuaternion(turn)
       const long = run.length()
-      const sinks = clamp(((0.07 - 0.012 * i) * k - from.y) / Math.max(long, 1e-6), -0.75, 0.75)
+      const out = away(from.x + run.x, from.z + run.z)
+      const sinks = clamp(((0.07 - 0.012 * i) * k + out - from.y) / Math.max(long, 1e-6), out < 0 ? -0.96 : -0.75, 0.75)
       const flat = Math.hypot(run.x, run.z)
       if (flat > 1e-4) {
         const lie = v[15]!.set((run.x / flat) * Math.sqrt(1 - sinks * sinks), sinks, (run.z / flat) * Math.sqrt(1 - sinks * sinks))
@@ -507,6 +514,9 @@ export function pose(body: Body, bones: readonly T.Bone[], held: Held, e: Entity
       const most = (thigh + shin + meta) * 0.62, off = lie.length()
       if (off > most) lie.multiplyScalar(most / off)
       lie.add(socket).setY((0.065 + (socket.y > hip.y ? 0.1 : 0)) * k)
+      // Over the edge it hangs from the hip, bent over the lip.
+      const over = away(lie.x, lie.z)
+      if (over < 0) lie.set(socket.x + (lie.x - socket.x) * 0.45, Math.max(over, -(thigh + shin) * 0.8), socket.z + (lie.z - socket.z) * 0.45)
       toe.lerp(lie, limp)
     }
     const forward = v[14]!.set(Math.sin(footYaw), 0, Math.cos(footYaw))

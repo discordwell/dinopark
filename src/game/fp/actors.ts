@@ -54,7 +54,8 @@ export interface Actors {
 }
 
 /** `pens`: the level's, for the dome's monitor. */
-export function createActors(pens: SceneryView['animals'] = [], horror: HorrorLook | null = null): Actors {
+/** `ground`: how high the ground is at a place, for a scene staged over it (a guard's run). */
+export function createActors(pens: SceneryView['animals'] = [], horror: HorrorLook | null = null, ground?: (x: number, z: number) => number): Actors {
   let looking: ReadonlyMap<string, Glint['kind']> = new Map()
   let you = { x: 0, z: 0 }
   let eye = { x: 0, y: 0, z: 0 }
@@ -149,13 +150,13 @@ export function createActors(pens: SceneryView['animals'] = [], horror: HorrorLo
       if (started && man && !saves.has(man.key)) {
         const into = intercept?.member === man.key ? intercept.seconds : 0
         const stood = started.striker === undefined ? {} : { stood: { ...started.striker, yaw: Math.atan2(view.camera.at.x - started.striker.x, view.camera.at.z - started.striker.z) } }
-        saves.set(man.key, { member: man.key, by: started.by, scene: started.scene, ...placeOf(started.scene, view.camera.at, man.at.y, view.camera.yaw), start: seconds - into, eye: view.camera.at, ...stood })
+        saves.set(man.key, { member: man.key, by: started.by, scene: started.scene, ...placeOf(started.scene, view.camera.at, man.at.y, view.camera.yaw), start: seconds - into, eye: view.camera.at, ...stood, ...(ground === undefined || started.by.startsWith('opening:') || Math.abs(ground(man.at.x, man.at.z) - man.at.y) > 0.6 ? {} : { ground }) })
       }
       // A reload back past his death, or a new night: his scene is undone.
       for (const key of saves.keys()) if (view.entities.find((x) => x.key === key)?.clip !== 'death') saves.delete(key)
       // Round twelve: until his first shot a pack hunter's scene keeps to where you stand and look (GUARD_SCENE.followSeconds),
       // so he comes in where you look then, turning or running. A large animal's stays where the rules lay it (stunDownAt).
-      for (const save of saves.values()) if (save.scene.kind === 'pack' && sceneSeconds(save) < GUARD_SCENE.followSeconds) Object.assign(save, placeOf(save.scene, view.camera.at, save.mark.y, view.camera.yaw))
+      for (const save of saves.values()) if (save.scene.kind === 'pack' && sceneSeconds(save) < GUARD_SCENE.followSeconds) Object.assign(save, placeOf(save.scene, view.camera.at, save.ground === undefined ? save.mark.y : save.ground(view.camera.at.x, view.camera.at.z), view.camera.yaw))
       // Round twenty-one, step 2 (art/post-scene): a man held unseen at the meet fights on in the kit's struggle loop, latched as he is first seen.
       for (const save of saves.values()) save.struggle = struggleOf(save, falls[save.member], seconds)
       const falling = intercept && view.entities.find((x) => x.key === intercept!.member)

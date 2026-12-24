@@ -209,6 +209,8 @@ export interface Actor {
    * counts from: each tick you spend in a refuge moves it on one, so the clock stands still there. Absent: it has not.
    */
   readonly toldAt?: Tick
+  /** The one night: the tick the other of its pair fell to a shot. Absent: it has not. */
+  readonly mateFell?: Tick
   /** R182: its growl (`toldAt`) was given in your view, so its bite may come `ANIMAL_UNSEEN.growlSeenSeconds` after. Absent: out of view, or no growl. */
   readonly toldSeen?: true
   /**

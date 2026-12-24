@@ -31,6 +31,7 @@ import type { FenceTier, PackSpecies, ParkState, PenState, SpeciesId, Terrain, V
 import { PACKS } from '../data/species.ts'
 import { ROSTER } from '../data/risk.ts'
 import { RULES_VERSION } from '../data/rules.ts'
+import { domeOnGate } from '../../level/geometry.ts'
 import { cellCentreWorld, memberId, penId, viewId } from '../ids.ts'
 import { newRisk } from '../park/newPark.ts'
 import { cutAt, type Cut } from '../testing/cut.ts'
@@ -126,11 +127,11 @@ function tourOf(park: FbPark, root: number, spots: ReadonlyMap<number, number>):
  * strongpoint stood between the visitor center and the lab with its only free side a pocket on the
  * map's edge, so no relay could reach it and the night had none.
  */
-function freeNear(park: FbPark, from: number, walk: ReadonlySet<number>, taken: ReadonlySet<number>): SiteCell | null {
+function freeNear(park: FbPark, from: number, walk: ReadonlySet<number>, taken: ReadonlySet<number>, opens: (c: number, onto: number) => boolean = () => true): SiteCell | null {
   let bestCell = -1, bestD = Infinity
   for (let c = 0; c < park.kind.length; c++) {
     if (park.kind[c] !== KIND.free || park.terrain[c] !== 'open' || taken.has(c) || walk.has(c)) continue
-    if (!neighbours4(c).some((n) => walk.has(n))) continue
+    if (!neighbours4(c).some((n) => walk.has(n) && opens(c, n))) continue
     const d = cheb(c, from)
     if (d < bestD) { bestD = d; bestCell = c }
   }
@@ -172,9 +173,10 @@ export function parkStateOf(built: FbPark): ParkState {
   const taken = ownCells(built)
   const onWalk = new Set<number>(walk)
   // Where nothing of his stands, while there is such a place.
-  const near = (): SiteCell | null => freeNear(park, doorOf(vc), onWalk, taken) ?? freeNear(park, doorOf(vc), onWalk, supplied)
+  const near = (opens?: (c: number, onto: number) => boolean): SiteCell | null => freeNear(park, doorOf(vc), onWalk, taken, opens) ?? freeNear(park, doorOf(vc), onWalk, supplied, opens)
   const supplied = new Set<number>()
-  const bunker = controls[0] ? doorSide(controls[0]) : near()
+  // Not where its dome would lie on the town's gate.
+  const bunker = controls[0] ? doorSide(controls[0]) : (near((c, onto) => !domeOnGate(cell(doorOf(vc)), { inside: cell(c), outside: cell(onto) })) ?? near())
   if (bunker !== null) for (const on of [taken, supplied]) on.add(bunker)
   const strongpoint = shelter ? doorSide(shelter) : near()
   const own = ownParkOf(built), coasters = ownCoastersOf(built)

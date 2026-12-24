@@ -17,7 +17,7 @@ import { inArea } from './built.ts'
 import { shapeBounds } from '../core/geom/shapes.ts'
 import { LEVEL, LEVEL_WORLD, NIGHT_BODIES } from '../core/data/level.ts'
 import { OPENING_PLAN } from '../core/data/opening.ts'
-import { SITE } from '../core/data/scale.ts'
+import { CELL_WORLD_METRES, SITE } from '../core/data/scale.ts'
 import { createColliderSet, type ColliderSet } from '../core/geom/colliders.ts'
 import { buildNavGrid, type NavGrid } from '../core/geom/nav.ts'
 import type { Collider } from '../core/geom/shapes.ts'
@@ -63,11 +63,28 @@ export interface Door {
   readonly outside: SiteCell
 }
 
+/** Metres round the middle of the town's gate that stay free of the dome of the room you wake in and of its tunnel's bank. */
+const GATE_CLEAR = 11
+
+/**
+ * Whether the tunnel and the dome that lie behind the door of the command center you wake in (R126 (c)) would lie on the ground before the town's gate: 40 m of them, on a young zoo the
+ * gate itself, and the night could not be finished (2026-12-23, optimiser 10).
+ */
+export function domeOnGate(gate: SiteCell, door: Door): boolean {
+  const [g, i, o] = [gate, door.inside, door.outside].map((c) => cellCentreWorld(c, CELL_WORLD_METRES)) as [Vec2, Vec2, Vec2]
+  const { tunnel, domeRadiusMetres } = OPENING_PLAN
+  const to = { x: Math.sign(i.x - o.x), z: Math.sign(i.z - o.z) }
+  // From the middle of the doorway: how far in the gate lies, and how far off the axis.
+  const [dx, dz] = [g.x - (i.x + o.x) / 2, g.z - (i.z + o.z) / 2]
+  const [along, off] = [dx * to.x + dz * to.z, Math.abs(dx * to.z - dz * to.x)]
+  return exact.hypot2(along - tunnel.lengthMetres - domeRadiusMetres, off) < domeRadiusMetres + GATE_CLEAR || (along > 0 && along < tunnel.lengthMetres && off < GATE_CLEAR)
+}
+
 /**
  * Section 4 step 3: a building is blocked except its door cell. The door faces the walk or service
  * road the building joins (r38); with none beside it, the first dry free cell, then any dry cell
  * (lowest cell index first). R95(e): the strongpoint's door faces the public walk where the walk passes
- * it, the walk the route arrives by, before a service road.
+ * it, the walk the route arrives by, before a service road. The room you wake in has it on a side from which its dome leaves the town's gate free (domeOnGate), while it has one.
  */
 export function buildingDoor(park: ParkState, kind: BuildingKind, corner: SiteCell): Door {
   const cells = buildingCells(kind, corner)
@@ -83,7 +100,9 @@ export function buildingDoor(park: ParkState, kind: BuildingKind, corner: SiteCe
   }
   ring.sort((a, b) => a.outside - b.outside || a.inside - b.inside)
   const walk = new Set(kind === 'strongpoint' ? park.walk : [])
-  const door = ring.find((d) => walk.has(d.outside)) ?? ring.find((d) => net.has(d.outside)) ?? ring.find((d) => !taken.has(d.outside)) ?? ring[0]
+  const first = (of: readonly Door[]): Door | undefined => of.find((d) => walk.has(d.outside)) ?? of.find((d) => net.has(d.outside)) ?? of.find((d) => !taken.has(d.outside))
+  const gate = kind === 'bunker' && corner === park.bunker && park.visitorCenter !== null ? buildingDoor(park, 'visitorCenter', park.visitorCenter).outside : null
+  const door = (gate === null ? undefined : first(ring.filter((d) => !domeOnGate(gate, d)))) ?? first(ring) ?? ring[0]
   if (!door) throw new Error(`level: the ${kind} at cell ${corner} has no dry cell beside it`)
   return door
 }

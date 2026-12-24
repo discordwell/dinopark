@@ -25,6 +25,12 @@ export function inTheGatesWay(way: Pick<WayLevel, 'town'>, p: Vec2, radius = 0):
   return Math.abs(across) <= TOWN_GATE.way.half + radius && Math.abs(out) <= TOWN_GATE.way.out + radius
 }
 
+/** Whether what stands at `p`, `radius` round, would stand in the gate's way or on the town's road beyond it. */
+export function onTheTownsRoad(way: Pick<WayLevel, 'town'>, p: Vec2, radius: number): boolean {
+  const { across, out } = gateFrame(way, p)
+  return inTheGatesWay(way, p, radius) || (Math.abs(across) <= TOWN_GATE.road.half + radius && out <= 0 && out >= -TOWN_GATE.road.metres)
+}
+
 /** Whether a collider reaches into the gate's way: any point of a grid over its bounds, a metre or finer, in it. */
 export function reachesTheGatesWay(way: Pick<WayLevel, 'town'>, c: Collider): boolean {
   const b = shapeBounds(c.shape)
