@@ -184,7 +184,7 @@ export type SoundName =
   | 'stir.stall' | 'stir.flag' | 'stir.bin' | 'stir.bough' | 'stir.lamp' | 'stir.small'
   | 'chair.roll' | 'truck.arrive' | 'rotor.pass' | 'gates.shut' | 'gates.open'
   // R222: the town's gate shutting behind you: its leaves rolling, meeting, and what was after you against them: a large animal, a pack.
-  | 'gate.roll' | 'gate.slam' | 'gate.hit' | 'gate.claws'
+  | 'gate.roll' | 'gate.under' | 'gate.slam' | 'gate.hit' | 'gate.claws'
   // R232 (`&night=one`): what a prowling pair says (src/game/sound/prowlVoices.ts).
   // The hearts' houses (R279): a lift's doors parting, and meeting on a case; a baggage belt; a thing hung from a chain.
   | 'house.lift.opens' | 'house.lift.shuts' | 'house.belt' | 'house.creaks'

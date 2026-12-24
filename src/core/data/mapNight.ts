@@ -288,7 +288,7 @@ export const TOWN_GATE = {
    * all-clear draws its bolts, and it opens when you come within `metres` of it in the open, before your eyes and loud enough for whatever hunts you, the town's lamps coming on down the road
    * beyond; and you are out where you walk over its line (`line` metres before it, where the shut leaves' body holds a foot), not somewhere before it. Undo: `on` false.
    */
-  comes: { on: true as boolean, metres: 36, /** Hidden by something, not before he is this near. */ at: 12, /** He is out a step or two of his own past its line: "he went out by accident" (playtest far-3). */ past: 2.3, /** One who has come round by the outside of the wall is out as he stands before it. */ beyond: 4 },
+  comes: { on: true as boolean, metres: 36, /** Hidden by something, not before he is this near. */ at: 12, /** He is out a step or two of his own past its line: "he went out by accident" (playtest far-3). */ past: 1.6, /** Its steel plates in the road, and the lintel over them, so far before and behind the line: there his boots ring and no rain falls on him. */ under: 1, /** One who has come round by the outside of the wall is out as he stands before it. */ beyond: 4 },
 } as const
 
 /**

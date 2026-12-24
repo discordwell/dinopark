@@ -129,6 +129,7 @@ export const HEARD_WORDS: Readonly<Record<string, string>> = {
   'stir.small': 'a scurry of small feet, and a chirp',
   'gate.roll': 'heavy steel rolling on a rail',
   'gate.slam': 'two steel leaves slamming together',
+  'gate.under': 'your boots on hollow steel, and rain drumming on iron over your head',
   'gate.hit': 'something huge hitting the steel',
   'gate.claws': 'bodies and claws against the steel',
   'station.save': 'a door hissing and a beep',

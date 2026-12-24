@@ -371,6 +371,8 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
       return []
     case 'gateCloses':
       return [cue('gate.roll', ground(event.at))]
+    case 'gateUnder':
+      return [cue('gate.under', null)]
     case 'gateSlams':
       return [cue('gate.slam', ground(event.at))]
     case 'gateStruck':

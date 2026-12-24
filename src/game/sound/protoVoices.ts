@@ -486,7 +486,27 @@ const creaks = (s: Strike): void => {
   burst(later(s, 0.2), v.linkHz, 8, 0.05, v.link, 0.001)
 }
 
-export type ProtoCue = Extract<SoundName, 'gate.falls' | 'house.lift.opens' | 'house.lift.shuts' | 'house.belt' | 'house.creaks' | 'gate.roll' | 'gate.slam' | 'gate.hit' | 'gate.claws' | 'gate.clack' | 'hatch.ratchet' | 'hatch.ajar' | 'hatch.open' | 'ladder.climb' | 'room.hum' | 'lever.clunk' | 'alarm.dies' | 'dart.pop' | 'dart.reload' | 'chair.roll' | 'truck.arrive' | 'rotor.pass' | 'gates.shut' | 'gates.open' | 'clear.siren' | 'clear.steady' | 'animal.sleep' | 'animal.sigh' | 'bulkhead.open' | 'bulkhead.shut' | 'room.drip' | 'room.monitor' | 'hatch.rain' | 'edge.stones'>
+function underLintel(s: Strike): void {
+  const v = G.under
+  v.boots.forEach((at, i) => {
+    const t = s.t + at, k = 1 - i * 0.18
+    const d = envelope(s.ctx)
+    strike(d.gain, t, 0.8 * k, 0.003, 0.16)
+    const o = osc(s, 'sine', v.thudHz[0], t, 0.24)
+    o.frequency.exponentialRampToValueAtTime(v.thudHz[1], t + 0.15)
+    o.connect(d).connect(s.out)
+    for (const [times, share] of v.ring) {
+      const e = envelope(s.ctx)
+      strike(e.gain, t, 0.34 * share * k, 0.004, 1.3 / Math.sqrt(times))
+      osc(s, 'triangle', v.ringHz * times * (1 + 0.012 * i), t, 1.5).connect(e).connect(s.out)
+    }
+  })
+  const r = envelope(s.ctx)
+  swell(r.gain, s.t, v.rain.gain, 0.06, v.rain.seconds, 0.22)
+  noise(s, s.t, v.rain.seconds + 0.3).connect(filter(s.ctx, 'bandpass', v.rain.hz, 0.6)).connect(r).connect(s.out)
+}
+
+export type ProtoCue = Extract<SoundName, 'gate.falls' | 'house.lift.opens' | 'house.lift.shuts' | 'house.belt' | 'house.creaks' | 'gate.roll' | 'gate.under' | 'gate.slam' | 'gate.hit' | 'gate.claws' | 'gate.clack' | 'hatch.ratchet' | 'hatch.ajar' | 'hatch.open' | 'ladder.climb' | 'room.hum' | 'lever.clunk' | 'alarm.dies' | 'dart.pop' | 'dart.reload' | 'chair.roll' | 'truck.arrive' | 'rotor.pass' | 'gates.shut' | 'gates.open' | 'clear.siren' | 'clear.steady' | 'animal.sleep' | 'animal.sigh' | 'bulkhead.open' | 'bulkhead.shut' | 'room.drip' | 'room.monitor' | 'hatch.rain' | 'edge.stones'>
 
 /** The prototypes' voices that are no animal's. */
 export const PROTO_VOICE: Readonly<Record<ProtoCue, (s: Strike) => void>> = {
@@ -520,6 +540,7 @@ export const PROTO_VOICE: Readonly<Record<ProtoCue, (s: Strike) => void>> = {
   'rotor.pass': (s) => rotor(into(s, D.rotor.level)),
   'gates.shut': (s) => gatesOf(into(s, D.gates.level), true),
   'gate.roll': (s) => townRoll(into(s, G.roll.level)),
+  'gate.under': (s) => underLintel(into(s, G.under.level)),
   'gate.slam': (s) => townSlam(into(s, G.slam.level)),
   'gate.hit': (s) => townHit(into(s, G.hit.level)),
   'gate.claws': (s) => townClaws(into(s, G.claws.level)),

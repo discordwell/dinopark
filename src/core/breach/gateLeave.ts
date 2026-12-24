@@ -194,6 +194,18 @@ export function throughTheGap(level: BreachLevel, b: BreachState, input: FirstPe
 /** The leaves' body, with a person's own, reaches so far before the line. */
 const GAP = 1.6
 
+/** The gates one can go out by from here, that stand open or are parting: the one of this ground, and those at a road's far ends. */
+function openGates(level: BreachLevel, b: Pick<BreachState, 'tick' | 'mapNight'>): readonly Pick<WayLevel, 'town'>[] {
+  const ends = (level.road?.ends ?? []).filter((e) => e.to !== null && e.to !== 'town').map((e) => ({ town: { cell: level.door, at: e.at, gate: { at: e.at, yaw: e.yaw } } }))
+  return level.way !== undefined && gateParted(b) > 0 && (level.road === undefined || level.road.ends.some((e) => e.to === 'town')) ? [...ends, level.way] : ends
+}
+/** Whether he stands on an open gate's steel, its lintel over him: from five metres off neither its piers nor its name is in the frame, and one went through without knowing it. */
+export function underGate(level: BreachLevel, b: Pick<BreachState, 'tick' | 'mapNight' | 'hands' | 'player'>, at: Vec2 = b.player.at): Vec2 | null {
+  if (b.hands === undefined || b.player.underground !== null) return null
+  const way = openGates(level, b).find((w) => { const { across, out } = gateFrame(w, at); return Math.abs(across) <= TOWN_GATE.gap.half && Math.abs(out) <= TOWN_GATE.comes.under })
+  return way === undefined ? null : way.town.gate.at
+}
+
 /** Whether he goes on along the road, away from the gate `way` and `on` metres past it: by his own feet, or against something that stands in the way of them. */
 export function goesAway(way: Pick<WayLevel, 'town'>, before: PlayerState, player: PlayerState, input: FirstPersonInput, on: number): boolean {
   const out = (p: Vec2): number => gateFrame(way, p).out

@@ -64,6 +64,24 @@ describe('a road of the night', () => {
 const middle = (s: BreachAct['level']['geometry']['colliders'][number]['shape']): { x: number; z: number } =>
   s.kind === 'circle' ? s.center : s.kind === 'wall' ? { x: (s.a.x + s.b.x) / 2, z: (s.a.z + s.b.z) / 2 } : { x: (s.min.x + s.max.x) / 2, z: (s.min.z + s.max.z) / 2 }
 
+// By hand, 2026-12-24: running for it he saw neither pier nor name in the last five metres, and turned round on its very line; so it is felt underfoot and heard overhead.
+it('out by a road\'s gate his boots ring on its steel once, no rain falls on him under it, and he is out two steps on', () => {
+  let act = roadNight({ ...specOf(1), late: 0 }, from)
+  const end = act.level.road!.ends.find((e) => e.to !== null && e.to !== 'town')!, way = { town: { cell: act.level.door, at: end.at, gate: { at: end.at, yaw: end.yaw } } }
+  act = { ...act, journey: { areas: ['landing', end.to as Exclude<Goal, 'town'>], before: 0, owns: ['landing', end.to as Exclude<Goal, 'town'>], seen: ['landing'], done: ['landing'], past: [], leg: { kind: 'road', road: act.level.road!.spec } } as unknown as NonNullable<BreachAct['journey']>, breach: { ...act.breach, actors: act.breach.actors.map((a) => ({ ...a, mode: 'dead' as const })), player: { ...act.breach.player, at: fromGateFrame(way, 1, 4), yaw: end.yaw + Math.PI, underground: null, inside: null } } }
+  let rings = 0, dry = 0, out = Infinity
+  for (let i = 0; i < 6 * TICK_HZ && act.journey!.through === undefined; i++) {
+    const n = advanceBreach(act, { ...IDLE_INPUT, moveZ: 1 })
+    if (!n.ok || n.state.act !== 'breach') throw new Error('the night is over')
+    rings += n.events.filter((e) => e.kind === 'gateUnder').length
+    act = n.state
+    if (breachView(act, []).rain === false) dry++
+    out = gateFrame(way, act.breach.player.at).out
+  }
+  expect([rings, dry > 4, act.journey!.through?.to]).toEqual([1, true, end.to])
+  expect(out).toBeGreaterThan(-2)
+})
+
 describe('its key and its wheel', () => {
   const sat = (): { readonly step: (input: Partial<FirstPersonInput>, ticks?: number) => void; readonly said: string[]; readonly jeep: () => JeepNight; readonly act: () => BreachAct } => {
     let act = roadNight({ ...specOf(2), late: 0 }, from)
