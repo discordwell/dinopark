@@ -283,7 +283,9 @@ await driveBuild(3000, async (page, url) => {
     await page.locator('.name').waitFor()
     check((await page.locator('.plate').count()) === 0, 'a new zoo begins under the name, with nothing asked')
     await page.mouse.click(640, 400)
-    await page.evaluate((e) => (window as Win).__run!.enter(e), zoo.entries.find((e) => e.kind === 'act')!)
+    // Each new zoo has land of its own: the first spot of it that takes a pen.
+    const built = await page.evaluate(() => { const g = (window as Win).__run!; for (let corner = 0; corner < g.run().park.kind.length; corner++) if (g.act({ type: 'pen', species: 'gallimimus', corner, turn: 'south', fence: 'wire' })) return true; return false })
+    check(built, 'something is built in it')
     const there = (): Promise<(string | null)[]> => page.evaluate(() => ['dinopark.game', 'dinopark.game.2', 'dinopark.game.3'].map((k) => (JSON.parse(localStorage.getItem(k) ?? 'null') as { says?: { where: string } } | null)?.says?.where ?? (localStorage.getItem(k) ? 'a game' : null)))
     const two = await there()
     check(two[0] !== null && /day 1, with 1 animal/.test(two[1] ?? '') && two[2] === null, `two games: ${two.join(' | ')}`)
