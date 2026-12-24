@@ -88,6 +88,8 @@ export const PLAN_LOOK = {
   guestLifeSizeBelow: 30,
   /** The most guests drawn at once. */
   maxGuests: 200,
+  /** And as many more, on a night by lamplight alone (src/game/running/eveningCrowd.ts). */
+  eveningGuests: 160,
   /** Before the park opens no guest walks the walk; one keeper for this many guests it will hold walks it instead. */
   keepersOnWalkEvery: 8,
   /**

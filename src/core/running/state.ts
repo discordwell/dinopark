@@ -248,6 +248,8 @@ export type RunEvent =
   /** Money that comes with the post: what a party pays. And the lanes the lab lays to pens that stood before there were any, out of the letter's money. */
   | { readonly kind: 'party'; readonly round: number; readonly m: number }
   | { readonly kind: 'lanes'; readonly pens: readonly number[]; readonly m: number }
+  /** With the Ministry's news: what the land bought in the last days before it had cost. */
+  | { readonly kind: 'landBack'; readonly m: number }
   | { readonly kind: 'night'; readonly day: number }
   | { readonly kind: 'morning'; readonly day: number }
   | { readonly kind: 'pay'; readonly cell: number; readonly m: number }

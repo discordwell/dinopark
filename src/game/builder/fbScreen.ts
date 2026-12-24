@@ -26,6 +26,7 @@ import { H, KIND, TURNS, W, buildingById, buildingsOf, cellOf, isPath, penById, 
 import { litFor } from '../../core/view/bestTurn.ts'
 import type { Lit } from '../../core/frontback/facing.ts'
 import { viewsLost, worksBy } from '../../core/frontback/laneOff.ts'
+import { landSays } from '../../core/view/landSays.ts'
 import { STAR_ROUND } from '../../core/frontback/rules.ts'
 import type { Lack } from '../../core/frontback/rules.ts'
 import { memorialPieces } from '../../assets/looks/brochure/morning.ts'
@@ -81,6 +82,8 @@ export interface RunningPart {
   readonly panels: readonly HTMLElement[]
   /** The pen looked at is being dressed: nothing is laid over its colours. */
   readonly dressing?: boolean
+  /** A ride or something for the garden is in hand. */
+  readonly holding?: boolean
   /** The keepers on their rounds. */
   readonly keepers: readonly GuestView[]
   /** Seconds of the zoo's life this frame: none while it is paused. */
@@ -900,7 +903,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     saleButton.hidden = !sale || !foot || !top
     if (!sale || !foot || !top) return
     const ticket = clock < sale.until ? sale.ticket : null
-    const label = ticket ?? (sale.asks ? LAND_ASKS(sale.sign.columns, money(sale.sign.priceM)) : money(sale.sign.priceM))
+    const label = ticket ?? (sale.asks ? `${LAND_ASKS(sale.sign.columns, money(sale.sign.priceM))} ${landSays(m.park)}`.trim() : money(sale.sign.priceM))
     if (saleButton.dataset.label !== label) {
       saleButton.dataset.label = label
       saleButton.innerHTML = `<b${sale.asks && !ticket ? ' class="asks"' : ''}>${esc(label)}${sale.asks && !ticket ? `<i data-yes>${LAND_YES} ${money(sale.sign.priceM)}</i>` : ''}</b>`
@@ -917,6 +920,9 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     saleButton.style.width = px(w)
     saleButton.style.height = px(h)
     saleButton.hidden = covered(left + w / 2, upper + h / 2, w / 2)
+    // What it says stays on the page: at the window's edge the end of each line had been cut.
+    const says = sale.asks ? saleButton.querySelector<HTMLElement>('b.asks') : null
+    if (says) { const half = wide(says) / 2, mid = left + w / 2; says.style.left = px(w / 2 + Math.min(0, innerWidth - 8 - mid - half) + Math.max(0, 8 - mid + half)) }
   }
   const onName = (e: MouseEvent) => {
     const t = e.target instanceof Element ? e.target.closest('button') : null
@@ -1004,7 +1010,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   const ownerSaid = new Set<OwnerMoment>()
   const lacksSaid = new Set<Exclude<Lack, null>>()
   /** A lack's first time on a sign; `shown`: its line has stood (a line kept off it by another, the owner's, is named again at the next part). */
-  let intro: { lack: Exclude<Lack, null>; name: string; pen: number; park: FbPark; from: number; shown: boolean } | null = null
+  let intro: { lack: Exclude<Lack, null>; name: string; pen: number; park: FbPark; from: number; shown: boolean; /** Seconds its line has been up. */ stood: number } | null = null
   const introSays = (i: NonNullable<typeof intro>): string => lackSays(i.park, i.lack, i.pen, i.name)
   /** The pen whose spoiled view his line names for the first time, while it stands there. */
   let spoiltNamed: number | null = null
@@ -1087,14 +1093,15 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       const moment = ownerMoment(m.park, ownerPark)
       ownerPark = m.park
       if (moment && !ownerSaid.has(moment) && owner?.moment !== moment) owner = { moment, pens: m.park.pens.length, day: m.park.day, from: clock, shown: false, times: 0, readFor: 0 }
-      if (intro && intro.park !== m.park) {
+      // A spoiled view can be lived with: that line goes once it has stood to be read (day-2 heard of the same two on three days).
+      if (intro && (intro.park !== m.park || (intro.lack === 'eye' && intro.stood > FB_VIEW.reactSeconds * 4))) {
         if (intro.shown) lacksSaid.add(intro.lack)
         intro = null
       }
       // After the cut every lack has been met and named: the morning after does not name them again.
       if (!intro && m.phase.kind === 'build' && m.park.attack === null) {
         const first = f.signs.find((x) => x.lack !== null && !lacksSaid.has(x.lack))
-        if (first?.lack) intro = { lack: first.lack, name: first.name, pen: first.pen, park: m.park, from: clock, shown: false }
+        if (first?.lack) intro = { lack: first.lack, name: first.name, pen: first.pen, park: m.park, from: clock, shown: false, stood: 0 }
       }
       // It leaves at the first part taken in hand once it has been said (the coordinator, 08:58Z (d): the clone
       // line covered the map while the player worked), and waits while a part is in hand.
@@ -1154,7 +1161,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
         : f.stake?.noRoom && m.held === null ? { text: STAKE_NO_ROOM, pic: PLOT_SVG }
         : mending ? { text: (need.kind === 'path' ? MEND_PATH : MEND_BOWL)(mending.name), pic: needPic }
         : { text: f.line, pic: needPic }
-      if (intro && said.text === introSays(intro)) intro.shown = true
+      if (intro && said.text === introSays(intro)) { intro.shown = true; if (!advisor.reacting()) intro.stood += seconds }
       spoiltNamed = intro?.lack === 'eye' && said.text === introSays(intro) && !advisor.reacting() ? intro.pen : null
       if (said.text === ICE_AGE_LETTER) iceAgeSaid = true
       // His need leads there with a click, once nothing is in hand.
@@ -1165,6 +1172,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
         const moment = ownerNow && said.text === ownerNow ? owner?.moment : undefined
         advisor.instruct({ key: said.text, text: said.text, pic: said.pic, go: leads ? () => { if (!askedAt) return; askedAt.there(); if (askedAt.cells.length) glideClear(askedAt.cells) } : null, ...(moment ? { close: () => { ownerSaid.add(moment); owner = null } } : {}) })
       }
+      advisor.through(m.held !== null || m.running.holding === true)
       advisor.frame(seconds)
 
       // A part taken in hand that fits nowhere in view: the view glides to the advisor's good spot, so a

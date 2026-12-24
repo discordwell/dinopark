@@ -327,7 +327,7 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
   }
 
   // Guests and the lab's keepers: pools of posed copies in the kit's crowd batches (crowd.ts).
-  const guestCrowd = createCrowd(movingRoot, 'person.guest', guestOutfits, MAX_GUESTS)
+  const guestCrowd = createCrowd(movingRoot, 'person.guest', guestOutfits, MAX_GUESTS + PLAN_LOOK.eveningGuests)
   // The lab's keepers, and before opening the few who walk the walk.
   const keeperCrowd = createCrowd(movingRoot, 'person.keeper', 2, PLAN_LOOK.keepers.count + Math.ceil(MAX_GUESTS / PLAN_LOOK.keepersOnWalkEvery))
   // The way in's guests, at their own size and on their own walk: off the shuttle's step, through the gate, into the hall.

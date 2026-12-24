@@ -547,6 +547,7 @@ function rule(park: FbPark, action: Action): Outcome {
       if (park.round < plot.round) return refuse({ code: 'not-yet', round: plot.round })
       const draft = draftOf(park)
       draft.bought = park.bought + 1
+      draft.landOn = [...(park.landOn ?? []), park.day]
       draft.landNamed = null
       return finish(draft, plot.priceM, NONE)
     }
