@@ -2,7 +2,8 @@
 // The town past the gate (R355, src/core/data/townEnd.ts) on the built page, he set down on the way; each picture with its draw calls and triangles.
 //   --at    seconds since the first window was lit; `dark`: 3 s before it; `slam`: as the leaves meet; `call:N`: N seconds after the men began to call; `black:N`: after it grows dark
 //   --men   who lives: all; `one`: one of them is dead; none
-//   --eyes  metres down the way, looking to the first lamp; `s,side` off its middle; `s,side>s,side,y` looks at a place y metres over its ground; `gate` back at the gate from 14 m
+//   --hand  a or b: whose drawing (src/assets/looks/brochure/town)
+//   --eyes  metres down the way, on its middle, looking to the first lamp; `s,side` that far to the right of the gate's axis; `s,side>s,side,y` looks at a place y metres over its ground; `gate` back at the gate from 14 m
 //   --states  only writes dist/look-states/town-MEN-AT.json; `--at=before` 9 m before the gate, everything opened, to be played from (tools/proof/hand.ts, ?state=look-states/town-all-before.json), `--at=before-big` with the big one near
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -16,7 +17,8 @@ import { TOWN_END } from '../../src/core/data/townEnd.ts'
 import { groundAt } from '../../src/core/ground/world.ts'
 import { startJourney } from '../../src/core/journey/areas.ts'
 import { layLeg, onToLeg } from '../../src/core/journey/legs.ts'
-import { pastGate } from '../../src/core/journey/townEnd.ts'
+import { offLine, pointAlong } from '../../src/core/journey/roadLine.ts'
+import { fromGate, pastGate } from '../../src/core/journey/townEnd.ts'
 import { driveBuild, root } from '../drive.ts'
 
 const flags = new Map(process.argv.slice(2).filter((a) => a.startsWith('--')).map((a) => { const k = a.indexOf('='); return [a.slice(2, k < 0 ? undefined : k), k < 0 ? '' : a.slice(k + 1)] }))
@@ -55,7 +57,9 @@ function stood(act: BreachAct, at: string, s: number, side: number): BreachAct {
 }
 interface Eye { readonly s: number; readonly side: number; readonly x: number; readonly z: number; readonly y: number; readonly yaw: number; readonly pitch: number }
 function eyeOf(name: string): Eye {
-  const [from, to] = name === 'gate' ? ['14,0', '0,0,2.5'] : name.split('>') as [string, string | undefined], [s, side = 0] = from.split(',').map(Number) as [number, number?]
+  const [from, to] = name === 'gate' ? ['14', '0,0,2.5'] : name.split('>') as [string, string | undefined], [s, off] = from.split(',').map(Number) as [number, number?]
+  // On the way's own middle, unless told how far off the gate's axis.
+  const line = town.way.at.map(([x, z]) => ({ x, z })), side = off ?? fromGate(gate, pointAlong(line, offLine(line, pastGate(gate, s, 0)).along).at).side
   const p = pastGate(gate, s, side), [ts, tside = 0, ty = 1.4] = (to ?? `${TOWN_END.lamp.s},${TOWN_END.lamp.side - 2},1.6`).split(',').map(Number) as [number, number?, number?], q = pastGate(gate, ts, tside)
   const y = groundAt(road.level, p) + 1.68, l = Math.hypot(q.x - p.x, q.z - p.z)
   return { s, side, x: p.x, z: p.z, y, yaw: Math.atan2(-(q.x - p.x), -(q.z - p.z)), pitch: Math.atan2(groundAt(road.level, q) + ty - y, l) }
@@ -76,7 +80,7 @@ else {
     await page.setViewportSize({ width, height })
     page.on('pageerror', (e) => console.log(`PAGE ERROR ${e.message}`))
     page.on('console', (m) => { if (m.type() === 'error') console.log(`CONSOLE ${m.text().slice(0, 600)}`) })
-    await page.addInitScript(() => { (window as unknown as { __fpNoHeld?: boolean }).__fpNoHeld = true })
+    await page.addInitScript((hand) => { Object.assign(window, { __fpNoHeld: true, ...(hand ? { __townHand: hand } : {}) }) }, flags.get('hand') ?? '')
     for (const who of lives) for (const at of ats) {
       await page.goto('about:blank')
       await page.goto(url(`index.html?headless=1&seed=1&state=look-states/${file(who, at)}.json`))
