@@ -119,6 +119,44 @@ describe('one falls to his gun, and the rest know it', () => {
     expect(asked).toBeGreaterThanOrEqual(3)
   }, 120_000)
 
+  it('one that lies in wait comes when it looks round its corner and sees his back; looked at, it stays there', () => {
+    const waits = (turnedAway: boolean): number => {
+      let came = 0
+      for (const { at, out } of places(12).slice(0, 10)) {
+        const first = scene(at, out, null), shot = fells(first, alive(first, free[0]!)[0]!.id)
+        if (shot === null) continue
+        let a = shot.act, lay = false
+        for (let i = 0; i < 40 * TICK_HZ && mind(a, free[0]!).knows === 'shy'; i++) {
+          const it = alive(a, free[0]!)[0]!, yaw = yawOf(at, it.at) + (turnedAway ? Math.PI : 0)
+          a = stepNight({ ...a, breach: { ...a.breach, player: { ...a.breach.player, yaw } } }).act
+          lay ||= mind(a, free[0]!).gun?.lain !== undefined
+        }
+        if (lay && mind(a, free[0]!).knows === 'coming') came++
+      }
+      return came
+    }
+    expect(waits(false)).toBe(0)
+    expect(waits(true)).toBeGreaterThanOrEqual(2)
+  }, 120_000)
+
+  // 24 scripted nights, 2026-12-24: it lay within 34 m without a sound, and for that nothing was sent by him for a minute and more.
+  it('one that lies in wait without a sound is no company: his quiet runs on', () => {
+    let asked = 0
+    for (const { at, out } of places(12).slice(0, 8)) {
+      const first = scene(at, out, null), shot = fells(first, alive(first, free[0]!)[0]!.id)
+      if (shot === null) continue
+      let a = shot.act
+      for (let i = 0; i < 25 * TICK_HZ && alive(a, free[0]!)[0]!.prowl?.does !== 'guards'; i++) a = stepNight(a).act
+      const it = alive(a, free[0]!)[0]!
+      if (it.prowl?.does !== 'guards' || distance(it.at, at) > PROWLERS.visits.nearMetres - 2) continue
+      asked++
+      a = stepNight(a).act
+      const since = a.breach.quiet!.since
+      for (let i = 0; i < 2 * TICK_HZ && alive(a, free[0]!)[0]!.prowl?.does === 'guards'; i++) { a = stepNight(a).act; expect(a.breach.quiet!.since).toBe(since) }
+    }
+    expect(asked).toBeGreaterThanOrEqual(3)
+  }, 120_000)
+
   it('a pair that hears it comes from two other sides within a few seconds of each other, or does not come', () => {
     let [asked, came] = [0, 0]
     for (const { at, out } of places(12)) {

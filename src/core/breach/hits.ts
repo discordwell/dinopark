@@ -416,7 +416,7 @@ export function atTheDoorAgain(b: BreachState, level: BreachLevel): BreachState 
     // lane/way: under the map's night, the door's pistol again and tight bearings (absent on today's night).
     ...(b.mapNight === undefined ? {} : { mapNight: arrived === undefined ? mapNightAtTheDoor(b.mapNight, b.tick) : { ...mapNightAtTheDoor(b.mapNight, b.tick), gun: arrived.gun, ...(arrived.holstered === undefined ? {} : { holstered: arrived.holstered }) } }),
     // R231: every pair on its round again.
-    ...(level.prowl === undefined ? {} : { prowl: startMinds(level, b.tick) }),
+    ...(level.prowl === undefined ? {} : { prowl: startMinds(level, b.tick, b.prowl) }),
     // lane/no-screen (R238): and the revolver whole, six in it, the coat empty and the night's loose rounds where they lay.
     ...(b.hands === undefined ? {} : { hands: arrived?.hands ?? freshHands() }),
   }

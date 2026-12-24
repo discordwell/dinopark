@@ -13,11 +13,14 @@
 //   first all-clear and in all; `calm`: of those in all, the ones that knew nothing of you as you saw them. `there`: the same whichever way he looked:
 //   what one who turned toward what he heard would have seen. `zones`: the zones he spent 45 seconds or more in, and in how many of them such a hunter,
 //   knowing nothing of him, was there to see.
+// - ends: how each pair left off that had nothing of him any more, where he could hear or see it (src/core/breach/animals/ends.ts), a table by end; `far`: those he could not;
+//   `twice`: times two running were the same.
 // --say prints each as it happens.
 import { spawn } from 'node:child_process'
 import { availableParallelism } from 'node:os'
 import type { Actor, BreachState } from '../../src/contract/breach.ts'
 import type { GameEvent, GameState } from '../../src/contract/game.ts'
+import type { End } from '../../src/contract/prowl.ts'
 import type { FirstPersonView } from '../../src/contract/view.ts'
 import { huntsBySight } from '../../src/core/breach/sight.ts'
 import { inTheLight } from '../../src/core/breach/wayLamps.ts'
@@ -54,6 +57,9 @@ export interface SpellRow {
   readonly thereAll: number
   readonly zones: number
   readonly zonesSeen: number
+  readonly ends: Readonly<Record<End, number>>
+  readonly far: number
+  readonly twice: number
 }
 
 const wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a))
@@ -125,6 +131,9 @@ export function watcher(say: (line: string) => void) {
     return null
   }
   let last: string = ''
+  const ends: Record<End, number> = { rounds: 0, returns: 0, calls: 0, lies: 0, trails: 0, gone: 0 }
+  let [ended, far, twice]: [End | null, number, number] = [null, 0, 0]
+  let minds: BreachState['prowl'] = undefined
   /** Which pairs were sent, by whom and when, for what came of it. */
   const sent = new Map<number, string>()
   const passing = new Map<number, { from: number; nearest: number; seen: number; why: string }>()
@@ -141,6 +150,14 @@ export function watcher(say: (line: string) => void) {
       const zoneAt = level.rooms === undefined ? -1 : level.rooms.reduce((best, r, z) => (distance(r.room.at, p.at) < distance(level.rooms![best]!.room.at, p.at) ? z : best), 0)
       if (p.underground === null && zoneAt >= 0) zones.set(zoneAt, { ticks: (zones.get(zoneAt)?.ticks ?? 0) + 1, seen: zones.get(zoneAt)?.seen === true })
       for (const m of b.prowl ?? []) {
+        const was = minds?.find((x) => x.pack === m.pack)
+        if (was !== undefined && m.ended !== undefined && m.ended.at !== was.ended?.at) {
+          const how = m.ended!.how, near = b.actors.filter((a) => a.pack === m.pack && a.mode !== 'dead').sort((x, y) => distance(x.at, p.at) - distance(y.at, p.at))[0]
+          ends[how]++
+          if (how === ended) twice++
+          ended = how
+          say(`${clock(tick)} ends: pair ${m.pack} ${how}, ${near === undefined ? '-' : distance(near.at, p.at).toFixed(0)} m off, after ${was!.knows}, he ${p.underground === null ? p.stance : 'below'}`)
+        } else if (m.knows === 'ending' && was !== undefined && was.knows !== 'ending') far++
         const pass = passing.get(m.pack as number)
         const pair = b.actors.filter((a) => a.pack === m.pack && a.mode !== 'dead')
         if (pass !== undefined) {
@@ -164,6 +181,7 @@ export function watcher(say: (line: string) => void) {
         const pack = typeof e.by === 'number' ? b.actors[e.by]?.pack : null
         say(`${clock(tick)} HURT by ${pack ?? 'the big one'}: ${pack === null || pack === undefined ? `${h0.phase} ${h0.hunt?.leg ?? ''}, he ${p.stance}` : (sent.get(pack as number) ?? 'its own round')}`)
       }
+      minds = b.prowl
       const above = p.underground === null && p.inside === null
       const h = b.headline
       if (h.phase === 'called' || h.phase === 'striking') body('headline', h, above && distance(h.at, p.at) <= SPELL.near, false, null, tick, () => `${h.phase} ${h.hunt?.leg ?? ''}`)
@@ -216,6 +234,7 @@ export function watcher(say: (line: string) => void) {
         seenFirst: all.filter((s) => s.first).length, seenAll: all.length, seenCalm: all.filter((s) => s.calm).length,
         thereFirst: [...there.values()].filter((t) => t.long && t.first).length, thereAll: [...there.values()].filter((t) => t.long).length,
         zones: [...zones.values()].filter((z) => z.ticks > 45 * TICK_HZ).length, zonesSeen: [...zones.values()].filter((z) => z.ticks > 45 * TICK_HZ && z.seen).length,
+        ends: { ...ends }, far, twice,
       }
     },
   }
@@ -233,6 +252,9 @@ export function spellTable(rows: readonly SpellRow[]): string {
     }
     lines.push([place, mine.length, mine.filter((r) => r.ended === 'escape').length, ...COLUMNS.map(mean)].join(' | '))
   }
+  const kinds = ['rounds', 'returns', 'calls', 'lies', 'trails', 'gone'] as const, sum = (f: (r: SpellRow) => number): number => rows.reduce((t, r) => t + f(r), 0)
+  lines.push('', `how they left off, a night: ${kinds.join(' | ')} | where he could not know it | two running the same, in all`)
+  lines.push([...kinds.map((k) => (sum((r) => r.ends[k]) / Math.max(1, rows.length)).toFixed(2)), (sum((r) => r.far) / Math.max(1, rows.length)).toFixed(2), sum((r) => r.twice)].join(' | '))
   return lines.join('\n')
 }
 

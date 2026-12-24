@@ -2,7 +2,8 @@
  * Unit `shell`. R232 (2026-12-22): what a prowling pair says with its voice (src/contract/prowl.ts), each its own shape so a
  * player who has heard it twice knows it: in touch (two soft clicks and a purr), noticing (one short rising note, a
  * question), sniffing, letting it go (a breath out through the nose), casting about for you (an uneven clicking over a low
- * throat), sure of you (two sharp notes), giving you up (one long low call falling away), asleep (a slow breath in and out).
+ * throat), sure of you (two sharp notes), giving you up (one long low call falling away), asleep (a slow breath in and out);
+ * calling the other to it (two short notes going up), letting itself down where it is, and its breath as it lies there.
  * The numbers are PROWL_VOICES in src/core/data/prowl.ts. Heard only under `&night=one`.
  */
 import type { SoundName } from '../../contract/view.ts'
@@ -124,7 +125,38 @@ const breathing = (s: Strike, k: Kind | null): void => {
   low.connect(e).connect(s.out)
 }
 
-export type ProwlCue = Extract<SoundName, 'animal.contact' | 'animal.huh' | 'animal.sniff' | 'animal.snort' | 'animal.seek' | 'animal.bark' | 'animal.longCall' | 'animal.asleep'>
+const summons = (s: Strike, k: Kind | null): void => {
+  const h = higher(k)
+  const c = V.summons
+  for (const [i, up] of [[0, 1], [1, 1.09]] as const) {
+    note(s, s.t + i * c.gapSeconds, c.fromHz * h * up, c.toHz * h * up, c.seconds, 1, [820 * h, 1800 * h], 22)
+    air(s, s.t + i * c.gapSeconds, 900 * h, 1700 * h, 0.1, 0.35)
+  }
+}
+
+/** The weight on the ground, grass pressed under it, and the air let out. */
+const letsDown = (s: Strike, k: Kind | null): void => {
+  const h = higher(k)
+  const c = V.lies
+  for (const [at, peak] of [[0, 0.75], [0.26, 1]] as const) {
+    const low = osc(s, 'sine', c.thudHz * h, s.t + at, 0.24)
+    const e = envelope(s.ctx)
+    strike(e.gain, s.t + at, peak, 0.012, 0.2)
+    low.connect(e).connect(s.out)
+    air(s, s.t + at, 520, 260, 0.3, 0.45, 0.7)
+  }
+  breath(s, s.t + c.seconds + 0.25, h, c.breathSeconds)
+}
+function breath(s: Strike, t: number, h: number, seconds: number): void {
+  air(s, t, 420 * h, 210 * h, seconds, 0.9, 0.9)
+}
+const lowBreath = (s: Strike, k: Kind | null): void => {
+  const h = higher(k)
+  air(s, s.t, 240 * h, 380 * h, 0.8, 0.45, 1.1)
+  breath(s, s.t + 0.95, h, V.lies.breathSeconds)
+}
+
+export type ProwlCue = Extract<SoundName, 'animal.contact' | 'animal.huh' | 'animal.sniff' | 'animal.snort' | 'animal.seek' | 'animal.bark' | 'animal.longCall' | 'animal.asleep' | 'animal.summons' | 'animal.lies' | 'animal.breath'>
 
 export const PROWL_VOICE: Readonly<Record<ProwlCue, (s: Strike, kind: Kind | null) => void>> = {
   'animal.contact': (s, k) => contact(into(s, V.contact.level), k),
@@ -135,4 +167,7 @@ export const PROWL_VOICE: Readonly<Record<ProwlCue, (s: Strike, kind: Kind | nul
   'animal.bark': (s, k) => bark(into(s, V.bark.level), k),
   'animal.longCall': (s, k) => longCall(into(s, V.longCall.level), k),
   'animal.asleep': (s, k) => breathing(into(s, V.asleep.level), k),
+  'animal.summons': (s, k) => summons(into(s, V.summons.level), k),
+  'animal.lies': (s, k) => letsDown(into(s, V.lies.level), k),
+  'animal.breath': (s, k) => lowBreath(into(s, V.lies.level), k),
 }

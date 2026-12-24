@@ -19,7 +19,7 @@ import { huntsBySight } from '../sight.ts'
 import { holderOf } from '../roomPlace.ts'
 import { costFrom, fieldTo, nextPoint, warmField } from '../way.ts'
 import { bigOneNear } from './bigOneNight.ts'
-import { comesBy, passesBy, passesByStill } from './prowl.ts'
+import { comesBy, liesStill, passesBy, passesByStill } from './prowl.ts'
 import { speedOf } from './spawn.ts'
 import { sentHome } from './step.ts'
 import { tickOf } from '../../ids.ts'
@@ -31,13 +31,14 @@ export const quietAfter = (level: Pick<BreachLevel, 'way'>): number => QUIET_SEN
  * Something that hunts you is heard or about: a hunter within `QUIET_SENDS.nearMetres` (eating, it is heard to there), anything
  * awake to you or searching, the big one coming. A plant-eater or a small one near is not: standing, or running off, it
  * is not heard (tools/play/quiet.ts: a gallimimus 9 to 48 m off held a lost player's quiet at bay for five silent minutes).
+ * Nor is a hunter that lies in wait for him, or lay down where it lost him: he knows nothing of it, and stood 60 to 80 s in silence for it (24 nights, 2026-12-24).
  */
 function minded(b: BreachState, nearMetres: number): boolean {
   if (bigOneNear(b)) return true
   return b.actors.some((a, id) => {
     if (a.mode === 'dead') return false
     if (a.mode === 'search' || (b.attention[id]?.state ?? 'ignoring') !== 'ignoring') return true
-    return huntsBySight(a.kind) && distance(a.at, b.player.at) <= nearMetres
+    return huntsBySight(a.kind) && distance(a.at, b.player.at) <= nearMetres && !liesStill(b, a)
   })
 }
 

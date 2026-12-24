@@ -206,7 +206,7 @@ describe('R232: what it knows', () => {
     }
     expect(longest / TICK_HZ).toBeLessThan(1)
   })
-  it('one who is gone from where it had him is looked for there, then given up with a long call, and it goes back to its round', () => {
+  it('one who is gone from where it had him is looked for there; then it leaves off, in one way or another (ends.test.ts), and goes back to its round', () => {
     const { act, pack, spot } = watched('compact', 14)
     let a = put(act, spot, false)
     while (mindOf(a, pack).knows !== 'coming') a = step(a).act
@@ -222,7 +222,7 @@ describe('R232: what it knows', () => {
       if (knew.at(-1) !== mindOf(a, pack).knows) knew.push(mindOf(a, pack).knows)
       nearest = Math.min(nearest, ...pairOf(a, pack).map((x) => distance(x.at, spot)))
     }
-    expect(knew).toEqual(['coming', 'searching', 'givingUp', 'unaware'])
+    expect(knew.filter((k) => k !== 'ending')).toEqual(['coming', 'searching', 'givingUp', 'unaware'])
     expect(all).toContain('sniff')
     expect(nearest).toBeLessThan(5)
   })
@@ -332,7 +332,7 @@ describe('R256: one place is not safe for ever', () => {
       a = step(a, CROUCH).act
       expect(mindOf(a, sent!).knows).not.toBe('coming')
     }
-    expect(['unaware', 'givingUp']).toContain(mindOf(a, sent!).knows)
+    expect(['unaware', 'givingUp', 'ending']).toContain(mindOf(a, sent!).knows)
   })
 })
 
