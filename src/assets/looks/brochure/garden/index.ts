@@ -9,7 +9,7 @@ import type { EntityView } from '../../../../contract/view.ts'
 import { coatParts } from '../../../../core/data/coatMix.ts'
 import { lookOf } from '../../../../core/data/genes.ts'
 import { SCENERY, SCENERY_KINDS, type SceneryKind } from '../../../../core/data/scenery.ts'
-import type { FbPiece, Turn } from '../../../../core/frontback/park.ts'
+import type { FbPiece, Moment, Turn } from '../../../../core/frontback/park.ts'
 import { JOIN, joinsOf, middleOf, type StatueOf } from '../../../../core/frontback/pieces.ts'
 import { coatInk, type Coat } from '../coats.ts'
 import { define } from '../definition.ts'
@@ -18,6 +18,8 @@ import { lettering } from '../lettering.ts'
 import type { LitDef } from '../lights.ts'
 import { readName, wreathName } from '../signs.ts'
 import { cast } from './bake.ts'
+import { cut, standOf } from './moment.ts'
+import { cutLines } from '../../../../core/view/momentWords.ts'
 import { PIECE_WEARS } from '../../../../core/data/corners.ts'
 import { corner, dressAt, type Dress } from '../corner/index.ts'
 import { garden } from './hand.ts'
@@ -49,12 +51,24 @@ const KINDS: readonly SpeciesId[] = ['gallimimus', 'stegosaurus', 'triceratops',
 const COATS = Object.keys(coatInk) as Coat[]
 const dyeOf = (c: string | null): number => 1 + COATS.indexOf(c as Coat)
 
+/** The statues of a moment (R349), each by a number of its own below nought: the line under them is more than a variant can say. */
+const carved: { readonly look: number; readonly of: StatueOf & { readonly moment: Moment } }[] = [], carvedAs = new Map<string, number>()
+function carvedVariant(look: number, of: StatueOf & { readonly moment: Moment }): number {
+  const { moment: m } = of, key = [look, of.species, of.coat, of.name, m.what, m.when, m.ride, m.does].join('|')
+  let n = carvedAs.get(key)
+  if (n === undefined) { n = -1 - carved.push({ look, of }) + 1; carvedAs.set(key, n) }
+  return n
+}
+
 /** A statue's variant: its plinth, whose it is, its coat, body and back, and its name. What it was born with comes with the entity (`traits`). */
 export const statueVariant = (look: number, of: StatueOf): number => {
+  if (of.moment) return carvedVariant(look, { ...of, moment: of.moment })
   const { body, back } = coatParts(of.coat)
   return (wreathName(of.name) * 49 + dyeOf(body) * 7 + dyeOf(back)) * 21 + KINDS.indexOf(of.species) * 3 + look
 }
-export const readStatue = (v: number): { look: number; species: SpeciesId; coat: string | null; name: string } => {
+export const readStatue = (v: number): { look: number; species: SpeciesId; coat: string | null; name: string; moment?: Moment } => {
+  const own = v < 0 ? carved[-v - 1] : undefined
+  if (own) return { look: own.look, species: own.of.species, coat: own.of.coat ?? null, name: readName(wreathName(own.of.name)), moment: own.of.moment }
   const tin = (n: number): Coat | '' => (n ? COATS[n - 1]! : ''), body = tin(Math.floor(v / 147) % 7), back = tin(Math.floor(v / 21) % 7)
   return { look: v % 3, species: KINDS[Math.floor(v / 3) % 7]!, coat: body === back ? body || null : `${body}+${back}`, name: readName(Math.floor(v / 1029)) }
 }
@@ -112,10 +126,16 @@ export function gardenAssets(animals: ReadonlyMap<string, LitDef>): readonly Lit
     define('garden.statue', (press, variant) => {
       const m = new Cut(press), s = readStatue(variant)
       garden.plinth(m, s.look)
-      for (let q = 0; q < 4; q++) m.at([0, 0, 0], (q * Math.PI) / 2, () => lettering(m, s.name, 0, 1.75, 3.27, Math.min(4.9, s.name.length * 0.84), 0.86, ink))
+      const lines = s.moment ? cutLines(s.moment) : null
+      for (let q = 0; q < 4; q++) m.at([0, 0, 0], (q * Math.PI) / 2, () => {
+        lettering(m, s.name, 0, lines ? 1.97 : 1.75, 3.27, Math.min(4.9, s.name.length * (lines ? 0.62 : 0.84)), lines ? 0.6 : 0.86, ink)
+        lines?.forEach((line, i) => { const text = cut(line); lettering(m, text, 0, 1.52 - i * 0.27, 3.27, Math.min(4.95, text.length * 0.2), 0.2, ink) })
+      })
       // Stone and gold are the whole of it, the painted one wears its own coat (zoo-1, zoo-2, zoo-3: gold had been gold at its block alone).
       const metal = s.look === 1 ? GOLDS : s.look === 0 ? STONES : null
-      const { geometry } = cast(press, animals, s.species, s.coat, 11.5, 8.4, 3.2, metal ? ([r, g, b]) => metal[Math.min(3, Math.floor((0.3 * r + 0.59 * g + 0.11 * b) * 4.2))]! : undefined)
+      const stand = s.moment ? standOf(s.moment, s.species) : null
+      if (stand) stand.beside?.(m, metal ? (k) => `#${metal[k]!.map((v) => Math.round(v * 255).toString(16).padStart(2, '0')).join('')}` : null)
+      const { geometry } = cast(press, animals, s.species, s.coat, stand?.long ?? 11.5, stand?.tall ?? 8.4, stand?.up ?? 3.2, metal ? ([r, g, b]) => metal[Math.min(3, Math.floor((0.3 * r + 0.59 * g + 0.11 * b) * 4.2))]! : undefined, stand?.hold)
       return instance(both(press, m, new Mesh(geometry, press.stock)))
     }),
   ]

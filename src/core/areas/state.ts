@@ -14,7 +14,7 @@ import type { FenceKind } from '../data/frontBack.ts'
 import type { Copy, Genes, Trait } from '../data/genes.ts'
 import type { HunterKind, PreyKind } from '../data/island.ts'
 import type { Furnished } from '../frontback/packing.ts'
-import type { Attention, Drawing, FbPark, PenLook, Turn } from '../frontback/park.ts'
+import type { Attention, Drawing, FbPark, Had, PenLook, Turn } from '../frontback/park.ts'
 import type { Hold, Talk } from '../running/state.ts'
 import type { EscapeResult } from '../control/result.ts'
 
@@ -157,6 +157,8 @@ export interface Crate {
   /** How its last pen looked, which its next one is put up like, free; and the statues of it that are in there with it, by their looks (R329). */
   readonly look?: PenLook
   readonly casts?: readonly number[]
+  /** What has happened to it (R349). */
+  readonly had?: readonly Had[]
   /** The colour of its crate, and what stood in its pen in the zoo: it stands there again in its first pen here, free. */
   readonly wood?: number
   readonly own?: readonly Furnished[]

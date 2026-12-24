@@ -7,7 +7,8 @@
 import { MOVE_CLOCK } from '../data/theMove.ts'
 import { RUN_CLOCK, RUN_EVENING } from '../data/running.ts'
 import { attentionOrder } from '../frontback/attention.ts'
-import { penById, type FbPark } from '../frontback/park.ts'
+import { happenedTo } from '../frontback/moments.ts'
+import { penById, penEnds, type FbPark } from '../frontback/park.ts'
 import { rideById } from '../frontback/rides.ts'
 import { ofDay, tickAt } from './clock.ts'
 import { sightsOf } from './sights.ts'
@@ -81,6 +82,9 @@ export function eveningDawn(run: Run, counted: number): Evening | null {
     return { ...e, ...(p ? { pen: p.id, name: p.name, species: p.species } : {}), ride: r?.id ?? null, rideName: r?.name ?? null }
   }
   run.evenings = run.evenings?.map((e) => (e === over ? done! : e.on === day ? tonight(e) : e))
+  // R349: whose night it was has had it; where it happened is at its own rail.
+  const star = done && penById(run.park, done.pen)
+  if (star && star.name === done.name) run.park = { ...run.park, pens: happenedTo(run.park.pens, star.id, { what: 'posters', when: `Month ${done.month + 1}`, at: penEnds(star).front, on: 'zoo' }) }
   return done
 }
 

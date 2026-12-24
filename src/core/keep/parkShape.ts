@@ -1,6 +1,6 @@
 /** The shapes (shape.ts) of a park as it is kept: the zoo's, and each area's site on the island. How to change one: keep.ts. */
 import type { SpeciesId, Terrain } from '../../contract/park.ts'
-import { COASTER_LOOKS } from '../data/coaster.ts'
+import { ANSWERS, COASTER_LOOKS } from '../data/coaster.ts'
 import { ATTENTION, FB_BUILDING, FB_FENCE, FB_SPECIES, TAGS, type Tag } from '../data/frontBack.ts'
 import { COPIES, TRAITS, type Copy, type CopyOf, type Genes, type Pair, type Trait } from '../data/genes.ts'
 import { CABIN_KINDS, LINE_INKS, LINE_TUNES } from '../data/gondola.ts'
@@ -8,7 +8,7 @@ import { RUN_OFFERS } from '../data/running.ts'
 import { SCENERY } from '../data/scenery.ts'
 import {
   N, TURNS, type Ahead, type Attack, type Attention, type BestDay, type Chalk, type CoasterBack, type CoasterHead, type CoasterStation, type Drawing, type Fallen, type FbBuilding, type FbCoaster, type FbGround, type FbHerd, type FbLine,
-  type FbPark, type FbPen, type FbPiece, type FbPlot, type LineBack, type LinePost, type PastBreakout, type PenLook, type RoundRecord, type Sale, type Security, type TrackNode, type WalkLook,
+  type FbPark, type FbPen, type FbPiece, type FbPlot, type Had, type LineBack, type LinePost, type Moment, type PastBreakout, type PenLook, type RoundRecord, type Sale, type Security, type TrackNode, type WalkLook,
 } from '../frontback/park.ts'
 import { bool, cellsOf, digits, either, flag, list, maybe, namedCells, namesOf, notKept, num, oneOf, orNull, pair, priced, recordOf, str, thing, whole, type Maybe, type Shape } from './shape.ts'
 
@@ -27,14 +27,16 @@ const walkLook = thing<WalkLook>({ day: num, roof: maybe(num), paving: maybe(num
 export const penLook: Shape<PenLook> = thing<PenLook>({ fence: num, ground: num, plants: num, sign: num, walk: maybe(walkLook) })
 export const attention: Shape<Attention> = thing<Attention>({ named: num, painted: num, moved: num, looked: num, tower: num } satisfies Record<keyof typeof ATTENTION, Shape<number>>)
 
+const momentIn = { what: oneOf('out', 'beside', 'hatched', 'posters'), when: str, at: maybe(num), ride: maybe(str), does: maybe(oneOf(...ANSWERS)) }
+export const had: Shape<Had> = thing<Had>({ ...momentIn, on: str })
 const pen = thing<FbPen>({
   id: num, species, corner: num, turn, fence, name: str, named: flag, tower: maybe(oneOf(3, 5)), coat: maybe(str), genes: maybe(genes), who: maybe(num), breed: notKept, zoo: flag,
-  look: maybe(penLook), casts: maybe(list(num)), wood: maybe(num),
+  look: maybe(penLook), casts: maybe(list(num)), wood: maybe(num), had: maybe(list(had)),
 })
 const building = thing<FbBuilding>({ id: num, kind: namesOf(FB_BUILDING), corner: num, turn, armoury: bool, weapons: num })
 const piece = thing<FbPiece>({
   id: num, kind: namesOf(SCENERY), spot: num, turn, look: num, ink: num, day: num,
-  of: maybe(thing<NonNullable<FbPiece['of']>>({ pen: num, species, name: str, coat: maybe(str), genes: maybe(genes) })), came: flag,
+  of: maybe(thing<NonNullable<FbPiece['of']>>({ pen: num, species, name: str, coat: maybe(str), genes: maybe(genes), moment: maybe(thing<Moment>(momentIn)) })), came: flag,
 })
 
 /** What a piece is given back for when it cannot stay: all of its price. */

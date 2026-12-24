@@ -50,6 +50,8 @@ import type { ControlView } from '../control/controlScreen.ts'
 import { createDusk, type Light } from './dusk.ts'
 import { createAnimalCard, roomBeside } from './animalCard.ts'
 import { createAloud } from './aloud.ts'
+import { hadBefore, momentsOf } from '../../core/frontback/moments.ts'
+import { calledDay } from '../../core/running/clock.ts'
 import { createLife } from './life.ts'
 import { createEveningCard } from './eveningCard.ts'
 import { EVENING_SEEN, eveningAhead, eveningNow, eveningShines } from '../../core/running/evening.ts'
@@ -465,6 +467,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   })
 
   const garden = createGardenHand(overlay, {
+    ground: () => 'zoo',
+    moments(id) { const pen = penById(run.park, id); return pen ? [...hadBefore(run, pen), ...momentsOf(run.park, pen, 'zoo', (day) => calledDay(run, day))] : [] },
     park: () => parkNow(), run: () => run, act: doAct, play: (s, v) => sound?.play(s, v), screenOf: (x, z, y) => screen.screenOf(x, z, y), pageOf: (x, z) => screen.pageOf(x, z), look: (x, z) => screen.look(x, z), covered: (x, y) => screen.covered(x, y),
   })
 

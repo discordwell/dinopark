@@ -99,6 +99,8 @@ export const SCENERY_DOES = {
   closeM: 34,
   closeShare: 0.03,
 } as const
+/** R349, a statue that stands where the thing it shows happened: metres from the middle of that square it may stand, and the ticks people stop before it, each once. */
+export const MOMENT = { spotM: 32, stopTicks: 18 } as const
 export type Worth = (typeof SCENERY_DOES.worth)[number]
 
 /** A spot is a quarter of a cell across: six metres of the walked world, sixteen to a cell (11 section 3). */

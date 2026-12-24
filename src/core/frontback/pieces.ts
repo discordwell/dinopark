@@ -9,7 +9,7 @@ import type { SpeciesId } from '../../contract/park.ts'
 import type { Genes } from '../data/genes.ts'
 import { SCENERY, SCENERY_SELLS, SPOT, type SceneryKind } from '../data/scenery.ts'
 import {
-  H, KIND, TURNS, W, cellOf, doorOf, inParcel, isLane, isPath, penEnds, sideOf, xOf, yOf, type FbPark, type FbPen, type FbPiece, type Turn,
+  H, KIND, TURNS, W, cellOf, doorOf, inParcel, isLane, isPath, penEnds, sideOf, xOf, yOf, type FbPark, type FbPen, type FbPiece, type Moment, type Turn,
 } from './park.ts'
 
 /** Spots across the site and down it. */
@@ -296,7 +296,20 @@ export const kindOn = (decor: readonly FbPiece[] | undefined, over = false): ((s
   return (spot) => laid.get(spot)?.kind
 }
 
-export type StatueOf = { readonly pen: number; readonly species: SpeciesId; readonly name: string; readonly coat?: string; readonly genes?: Genes }
+/** A statue on its way in a crate, as one number: its look, and over that which of what its animal has had it shows, counted from 1 (`FbPen.had`). */
+export const castOf = (pen: Pick<FbPen, 'had'>, p: Pick<FbPiece, 'look' | 'of'>): number => {
+  const m = p.of?.moment
+  return p.look + SCENERY.statue.looks * (1 + (m ? (pen.had ?? []).findIndex((h) => h.what === m.what && h.when === m.when && h.ride === m.ride) : -1))
+}
+/** And read back; its moment without the square, which is of another ground. */
+export function castIs(pen: Pick<FbPen, 'had'>, cast: number): { readonly look: number; readonly moment?: Moment } {
+  const had = pen.had?.[Math.floor(cast / SCENERY.statue.looks) - 1], look = cast % SCENERY.statue.looks
+  if (!had) return { look }
+  const { on: _on, at: _at, ...moment } = had
+  return { look, moment }
+}
+
+export type StatueOf = NonNullable<FbPiece['of']>
 /** The scenery once the animal of pen `id` is gone: its statues stay as it was, whoever has the pen after it. */
 export function remembered(park: Pick<FbPark, 'pens' | 'decor'>, id: number): readonly FbPiece[] | undefined {
   return park.decor?.some((p) => p.of?.pen === id) ? park.decor.map((p) => (p.of?.pen === id ? { ...p, of: { ...statueOf(park, p)!, pen: -1 } } : p)) : park.decor
@@ -305,5 +318,5 @@ export function remembered(park: Pick<FbPark, 'pens' | 'decor'>, id: number): re
 export function statueOf(park: Pick<FbPark, 'pens'>, p: FbPiece): StatueOf | null {
   if (!p.of) return null
   const pen = park.pens.find((x) => x.id === p.of!.pen)
-  return pen ? { pen: pen.id, species: pen.species, name: pen.name, ...(pen.coat ? { coat: pen.coat } : {}), ...(pen.genes ? { genes: pen.genes } : {}) } : p.of
+  return pen ? { pen: pen.id, species: pen.species, name: pen.name, ...(pen.coat ? { coat: pen.coat } : {}), ...(pen.genes ? { genes: pen.genes } : {}), ...(p.of.moment ? { moment: p.of.moment } : {}) } : p.of
 }

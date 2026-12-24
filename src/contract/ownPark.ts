@@ -7,6 +7,7 @@ import type { Genes } from '../core/data/genes.ts'
 import type { AnswerKind, CoasterLook } from '../core/data/coaster.ts'
 import type { CabinKind, LineInk } from '../core/data/gondola.ts'
 import type { SceneryKind } from '../core/data/scenery.ts'
+import type { Moment } from '../core/frontback/park.ts'
 import type { Bounds, Spot, Vec2 } from '../core/geom/vec2.ts'
 import type { PenId, SiteCell, Tick } from './ids.ts'
 import type { SpeciesId } from './park.ts'
@@ -27,7 +28,7 @@ export interface OwnPiece {
   readonly look: number
   readonly ink: number
   /** A statue's animal. */
-  readonly of?: { readonly species: SpeciesId; readonly name: string; readonly coat?: string; readonly genes?: Genes }
+  readonly of?: { readonly species: SpeciesId; readonly name: string; readonly coat?: string; readonly genes?: Genes; /** R349: what of its life it is held in, and the lines under it. */ readonly moment?: Moment }
   /** The pen it stands in. */
   readonly pen?: PenId
 }

@@ -7,6 +7,8 @@ import type { SpeciesId } from '../../contract/park.ts'
 import { hasCome, statueOf } from '../frontback/pieces.ts'
 import { PRETTY_SAYS, RESTING, STATUE_SAYS } from './gardenWords.ts'
 import { cornerSays } from './cornerWords.ts'
+import { momentTold } from './momentWords.ts'
+import { onTheSpot } from '../frontback/moments.ts'
 import { cornersOf } from '../frontback/corners.ts'
 import { BRIDGE, FB_FENCE, FB_SPECIES, MOVE, NEAR_MISS, NOVELTY, ROUNDS, TOWER, type PartyId } from '../data/frontBack.ts'
 import { CELL_WORLD_METRES } from '../data/scale.ts'
@@ -285,10 +287,12 @@ export function guestSays(run: Run, p: Party): Says {
       default: return { icon: p.thought, text: RIDER_SAYS[p.thought] }
     }
   }
+  const before = p.doing === 'rest' ? park.decor?.find((d) => d.id === p.seat) : undefined, cut = before && statueOf(park, before)
+  if (cut?.moment) return { icon: 'flower', text: momentTold(cut.moment, cut.name, true) }
   if (p.doing === 'rest') return { icon: 'heart', text: RESTING }
   if (p.thought === 'pretty' && run.tick - p.thoughtAt < 60) {
     const piece = park.decor?.find((d) => d.id === p.piece), of = piece ? statueOf(park, piece) : null, what = p.pretty.at(-1)
-    if (of) return { icon: 'flower', text: STATUE_SAYS(of.name) }
+    if (of) return { icon: 'flower', text: of.moment ? momentTold(of.moment, of.name, onTheSpot(piece!)) : STATUE_SAYS(of.name) }
     if (what && what !== 'statue') return { icon: 'flower', text: PRETTY_SAYS[what] }
   }
   if (p.doing === 'wait') return { icon: 'full', text: GUEST_SAYS.waiting(name(p.pen)) }
