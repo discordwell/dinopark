@@ -107,7 +107,9 @@ it('lets no money go between two clicks that did not stand on the screen before 
       }
       const had = cashOf(run)
       enter(run, e)
-      if (e.kind === 'open') expect(cashOf(run)).toBeCloseTo(had, 6)
+      // What land cost comes back with the last letter, and is told.
+      const back = run.events.reduce((n, x) => n + (x.kind === 'landBack' && x.tick === run.tick ? x.m : 0), 0)
+      if (e.kind === 'open') expect(cashOf(run)).toBeCloseTo(had + back, 6)
     }
   }
   expect(fell).toBeGreaterThan(10)
@@ -194,16 +196,16 @@ describe('the small escapes', () => {
   it('are of the animal THREAT named the tick before', () => {
     let looked = 0
     for (const seed of [1, 2, 3]) {
-      let named: number | null = null, met = 0
+      let named: number | null = null, met = 0, of: Run['park'] | null = null
       playRunning(seed, 'optimiser', {
         leaves: true, pace: HURRIED,
         onTick(run) {
           if (run.met.length > met) {
             met = run.met.length
-            looked++
-            expect(run.escape!.case.pens[0]).toBe(named)
+            // Something he builds in the very tick changes who is likeliest, and THREAT with it.
+            if (run.park === of) { looked++; expect(run.escape!.case.pens[0]).toBe(named) }
           }
-          if (!run.escape) named = threatView(run, RUN_ESCAPE.restSeconds)?.pen ?? null
+          if (!run.escape) { named = threatView(run, RUN_ESCAPE.restSeconds)?.pen ?? null; of = run.park }
         },
       })
     }
