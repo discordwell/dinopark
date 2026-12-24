@@ -76,7 +76,7 @@ export function layLooseRounds(level: BreachLevel): readonly LooseRounds[] {
   for (const { at, rounds } of level.houses?.cartridges ?? []) out.push({ id: out.length, at, facing: (out.length * 2.399) % (2 * Math.PI), what: rounds >= LOOSE.box ? 'box' : 'rounds', rounds })
   // On what stands in those rooms at the height of a hand: here and there one, not the same in every area.
   const bodies = builtColliders(level.houses?.houses ?? []), tops = bodies.flatMap((c) => {
-    if (!/^built:[^:]+:(cart|table):/.test(c.id) || c.band === undefined) return []
+    if (!/^built:.+:(cart|table):[\d.]+$/.test(c.id) || c.band === undefined) return []
     const { min, max } = shapeBounds(c.shape), mid = { x: (min.x + max.x) / 2, z: (min.z + max.z) / 2 }, band = c.band
     // Toward the side a person comes to it by.
     const stops = (p: Vec2): boolean => bodies.some((q) => q !== c && q.blocksMove && q.band !== undefined && q.band.from < band.to && q.band.to > band.from + 0.5 && signedDistance(q.shape, p).distance < 0.38)

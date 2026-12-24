@@ -14,8 +14,11 @@ import { add, distance, length, scale, sub, type Vec2 } from '../geom/vec2.ts'
 
 const P = HEIGHTS.past
 
+/** What is set down in a house and is no part of it (level/built.ts: `built:<house>:<what>:<n>`, the house's own key with a colon in it): bales and boxes, trolleys, shelves, tables. */
+const IN_A_HOUSE = /^built:.+:(box|cart|table|tableOver|bench|rack|bin|cage|wheels|sofa|porter|seats|urn|mounting|lounger|saddle|saddleBig|wardrobe|vending|barrier|log|lampPost):[\d.]+$/
+
 /** Whether it only stands about: not what keeps a place shut. */
-export const standsAbout = (c: Pick<Collider, 'id'>): boolean => /^(land:(?!chute|slip)|seen:|own:|body:|trunk:|hide:|prop\.|way:wreck|hatch:|torn:|built:[^:]+:(?!wall|house|door|stair|rail|floor|deck))/.test(c.id) && !/gate|fence|:over:/.test(c.id)
+export const standsAbout = (c: Pick<Collider, 'id'>): boolean => /^(land:(?!chute|slip)|seen:|own:|body:|trunk:|hide:|prop\.|way:wreck|hatch:|torn:)/.test(c.id) && !/gate|fence|:over:/.test(c.id) || IN_A_HOUSE.test(c.id)
 
 /** How high what a collider was laid for truly is, world metres. */
 const topOf = (c: Collider): number => c.top ?? c.band?.to ?? Infinity
