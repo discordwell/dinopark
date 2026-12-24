@@ -20,8 +20,8 @@ const THROWS: Readonly<Record<Kind, Throw>> = {
   rain: { count: 0, size: 0.016, up: 0, out: 0, tones: [[0.8, 0.86, 0.9], [1, 1, 1]], hangs: 0.14, falls: 1.5 },
 }
 const KINDS = Object.keys(THROWS) as Kind[]
-/** The night's light is a tenth of day's: what is to be seen thrown up in it is this many times as pale as it would lie. */
-const PALE = 3
+/** The night's light is a tenth of day's: the pale half of what is thrown up is this many times as pale as it would lie, and the dark half is as it is, so that it is seen before bright ground and dark. */
+const PALE = 6
 /** The torn rain: a dash every so many metres, from the muzzle to so far off. */
 const RAIN = { every: 0.5, to: 20, long: 0.32, aside: 0.04 } as const
 /** The muzzle from the eye with the gun at the hip, metres: ahead, to the right, down. At the eye it is on the line. */
@@ -40,7 +40,7 @@ export function createStrikes(material: T.ShaderMaterial): Strikes {
     const points = [[-0.5, -0.3, 0.1], [0.5, -0.2, -0.1], [0, 0.6, 0], [0.1, -0.2, 0.5], [-0.1, -0.1, -0.5]] as const
     g.setAttribute('position', new T.Float32BufferAttribute(points.flat(), 3))
     g.setAttribute('normal', new T.Float32BufferAttribute(points.flatMap(() => [0, 1, 0]), 3))
-    g.setAttribute('flesh', new T.Float32BufferAttribute(points.flatMap((_, i) => [...(i % 2 === 0 ? pale : dark).map((c) => c * PALE), 0.6]), 4))
+    g.setAttribute('flesh', new T.Float32BufferAttribute(points.flatMap((_, i) => [...(i % 2 === 0 ? pale.map((c) => c * PALE) : dark), 0.6]), 4))
     g.setAttribute('mark', new T.Float32BufferAttribute(points.map(() => 0), 1))
     g.setIndex([0, 1, 2, 1, 0, 2, 3, 4, 2, 4, 3, 2])
     return g

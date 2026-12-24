@@ -156,6 +156,23 @@ ground; ferns in the open town gate and a boulder on the road beyond; the map's 
 guard post by the long way of the ground, came back past the door and bit in the first minute (it goes by a way that keeps off you, judged by what it walks). Who stands in a wall is let out of it:
 dropped off a sunk pen's edge at its corner, a scripted player pushed there for half an hour.
 
+**What two more strangers then met** (candidate 111, `docs/play/new-1` and `new-2`, both "Yes, I would pay for this night"), and what stands now. The lip of an open drop is level wet stone that holds
+the low sky, read from 6 m out of any lamp (`tile.lip`), and it holds a walker's foot: backward and sideways nobody steps over it, ahead only by pushing on for 0.7 s, at a run as before (`HEIGHTS.lip`). A
+hunter that comes over an edge in a bound is heard leaving the stone and landing. Nothing bites through a shut gate, and the gate is heard falling shut behind him. The one left of a pair shot apart stares
+for half a second and is no target after. Hands on a hatch's wheel are bitten, after a growl, and not kept waiting (`PROWLERS.hunt.busy`), but for the bite that would be his death. E with nothing in reach
+takes the last step itself, a step and a half ahead or a little to one side (`ROOM.stepToUse`), and farther off does nothing. The card that ends the night comes slowly out of its dark and says who of the
+men on his radio lived. The big one stood still for good where the net had no way for it from the very cell it stood in, or where there was no place ahead of him to wait at: it goes about on.
+
+| 24 sneaking nights | before this branch | `99b9a1831` |
+|---|---|---|
+| out | 24 | 24 |
+| minutes | 22.1 | 21.7 |
+| hurts | 2.3 | 3.5 |
+| longest empty stretch, mean and worst | 46.5 s, 97 s | 32.1 s, 45 s |
+
+Of the hurts, the big one on the last walk gives most of the difference (R335). **Everywhere the night sends him can be walked to, and nothing holds him**: 0 of 400 laid nights (three scripted builders,
+seeds 1 to 36, bare, built and furnished; test parks, islands and hearts), where it was 49 of 366 (`src/core/breach/opened.ts`, `tools/play/finish.ts`).
+
 `tools/play/lastWalk.ts` counts the last walk over scripted nights; `?park=<name>&attack=last` opens a test park's night before its last all-clear.
 
 ### What is lit, and what is below (2026-12-23, `home/night-mend-below`, after two-1 to two-4)

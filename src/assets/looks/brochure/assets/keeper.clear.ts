@@ -1,5 +1,6 @@
 import { Cut, PI, clamp, define, ease, instance, tile } from '../kit.ts'
 import { K, stencil, streak } from '../keeper.ts'
+import { BOLT_AREAS, GATE_NAMES } from '../../../../core/data/journey.ts'
 import { ALL_CLEAR } from '../../../../core/data/room.ts'
 
 // The all-clear. A hand-cranked siren in a cast cabinet: the crank turns a flywheel, the flywheel a rotor, and the note
@@ -10,7 +11,8 @@ import { ALL_CLEAR } from '../../../../core/data/room.ts'
 //
 // The gate has a bolt for each keeper room of the park, so the machine in any of them says how many still hold it: variant
 // `rooms + 10 x this room + 100 x the rooms already signalled, a bit each` (0: one room, this one). The bolt that moves
-// under your hands is your own; the little gate opens when the last is drawn.
+// under your hands is your own; the little gate opens when the last is drawn. On the island's night each stands for an area and has its
+// name on it, a digit each past the hundred thousands (BOLT_AREAS), the first the first bolt's.
 const WORDS = 'ALL CLEAR'
 const TURNS = 3.5
 /** The model's own middle: the foot of its leaves, their height, half its opening. */
@@ -20,7 +22,9 @@ const HUB = 0.8
 const HIGH = 2.6
 const LIT = '#d6ffe6'
 
-export default define('keeper.clear', (press, variant) => {
+export default define('keeper.clear', (press, shown) => {
+  const variant = shown % 100_000, names = Math.floor(shown / 100_000)
+  const nameOf = (i: number): string => { const area = BOLT_AREAS[(Math.floor(names / 10 ** i) % 10) - 1]; return area === undefined ? '' : GATE_NAMES[area].toUpperCase() }
   const rooms = Math.max(1, variant % 10)
   const own = Math.floor(variant / 10) % 10
   const drawn = Math.floor(variant / 100) | (1 << own)
@@ -123,6 +127,16 @@ export default define('keeper.clear', (press, variant) => {
   const hub = w.finish(false)
   hub.position.set(0, HUB, 0.36)
 
+  /** An area's name along its bolt: on one half of it (`side`) the letters of that half alone, so that it parts with the bolt. */
+  const name = (c: Cut, i: number, side: number): void => {
+    const text = nameOf(i), pitch = Math.min(0.125, 1.16 / text.length)
+    c.surface = tile.interlock
+    ;[...text].forEach((ch, k) => {
+      const x = (k - (text.length - 1) / 2) * pitch
+      if (ch !== ' ' && (side === 0 || (x < 0 ? -1 : 1) === side)) stencil(c, ch, x, level(i), -0.084, pitch * 0.92, thick * 0.72, thick * 0.15, '#fff1c6')
+    })
+    c.surface = tile.enamel
+  }
   // The other rooms' bolts, whole across the leaves until theirs have signalled.
   const others = Array.from({ length: rooms }, (_, i) => i).filter((i) => !(drawn & (1 << i)))
   const still = new Cut(press)
@@ -130,7 +144,8 @@ export default define('keeper.clear', (press, variant) => {
     still.surface = tile.stop
     still.box('#ff3a1e', 0, level(i), -0.115, 1.32, thick, 0.05)
     still.surface = tile.enamel
-    for (const x of [-0.46, -0.16, 0.16, 0.46]) still.box(K.soot, x, level(i), -0.086, 0.045, thick, 0.02)
+    if (nameOf(i) === '') for (const x of [-0.46, -0.16, 0.16, 0.46]) still.box(K.soot, x, level(i), -0.086, 0.045, thick, 0.02)
+    else name(still, i, 0)
   }
   const held = others.length > 0 ? [still.finish(false)] : []
   // Half of your own, its lens at the inner end; its twin mirrors it.
@@ -139,7 +154,8 @@ export default define('keeper.clear', (press, variant) => {
     b.surface = tile.stop
     b.box('#ff3a1e', s * 0.33, level(own), -0.115, 0.66, thick, 0.05)
     b.surface = tile.enamel
-    for (const x of [0.16, 0.46]) b.box(K.soot, s * x, level(own), -0.086, 0.045, thick, 0.02)
+    if (nameOf(own) === '') for (const x of [0.16, 0.46]) b.box(K.soot, s * x, level(own), -0.086, 0.045, thick, 0.02)
+    else name(b, own, s)
     return b.finish(false)
   }
   const bolts = [bolt(-1), bolt(1)] as const

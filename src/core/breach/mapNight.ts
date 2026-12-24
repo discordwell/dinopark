@@ -35,6 +35,7 @@ import { layZones } from './zones.ts'
 import { startRooms } from './rooms.ts'
 import { clearTheGatesWay, gateFrame } from './gateWay.ts'
 import { allNightLamps, burningAt, jobLamps } from './wayLamps.ts'
+import { byAName } from './roomPlace.ts'
 import { atTheGate, gateNameInView, inView, onThing, signPosts, wayColliders } from './wayBodies.ts'
 import { beforeBodies, withBodies } from './bodies.ts'
 import { handGunHolds } from './ownHands.ts'
@@ -540,7 +541,7 @@ export function stepMapNight(level: BreachLevel, before: BreachState, b: BreachS
   const up = b.map.raisedSeconds > 0
   const wasUp = before.map !== null && before.map.raisedSeconds > 0
   const struck = events.some((e) => e.kind === 'hit' || e.kind === 'guardSaves')
-  const bearings = stepBearings(night.bearings, {
+  const stepped = stepBearings(night.bearings, {
     tick: b.tick,
     up,
     metres: before.player.underground === b.player.underground ? distance(before.player.at, b.player.at) : 0,
@@ -551,6 +552,8 @@ export function stepMapNight(level: BreachLevel, before: BreachState, b: BreachS
     lit: b.player.underground !== null || b.player.inside !== null || burningAt(level, b.relaysOn, b.player.at),
     seed: level.seed,
   }, TICK_SECONDS)
+  // Below ground the name and the picture at a ladder or a tunnel's door tell him, and so his paper, where he is, map up or not (playtest far-3: it had him under the next pen).
+  const bearings = byAName(level, b.player) ? tightened(stepped) : stepped
   // R182 (6): each hurt is kept with whether the map was up as it landed.
   if (wasUp) events.forEach((e, i) => {
     if (e.kind === 'hit' || e.kind === 'hurt') events[i] = { ...e, mapUp: true }

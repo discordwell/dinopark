@@ -1856,10 +1856,46 @@ export function drawnActor(level: BreachLevel, b: BreachState, a: Actor): Seen {
   return { e, looks: glintsOf(b, a, e).length > 0, does: doesOf(b, a), speed: now === undefined || was === undefined ? 0 : distance(now.at, was.at) * TICK_HZ, seconds: b.tick / TICK_HZ }
 }
 
-/** The big one as the picture has it while it is about. */
-export function drawnBigOne(level: BreachLevel, b: BreachState): Seen {
-  const h = b.headline, clip: ClipName = h.phase === 'striking' ? 'run' : 'walk'
-  return { e: entity('headline', headlineAsset(level), on(h.at, feetOf(level, h)), { facing: facingOfYaw(h.facing), clip }), looks: h.phase === 'striking', speed: 0, seconds: b.tick / TICK_HZ }
+/** The big one where it is drawn: striking, stunned, coming to a horn, about on the map's night, going home and there; null where it is not. */
+function bigEntity(level: BreachLevel, b: BreachState, seconds: number): EntityView | null {
+  const hl = b.headline
+  // R123: a member it took stops its strike and the rules send it away, standing where it struck; for his
+  // scene it is drawn there over him, so what took him is seen.
+  const struck = sceneOf(b)
+  const over = hl.phase === 'away' && struck?.hit.by === 'headline' && struck.hit.fell !== undefined ? struck.hit.fell.at : null
+  // Edited by the actors lane, 2026-12-19 (round eleven; Addendum 15): stunned by a man's shot, it lies where it met him
+  // through its stun and rise (the man's scene poses it there, src/game/fp/save.ts), not only for his scene's seconds.
+  const down = hl.stunned === true && over === null
+  // Round twelve, step 3: risen from its stun it walks home hurt (the rules' 'away', damaged), and is drawn doing it, not
+  // gone the frame it rises; home, it stands there hurt. Edited by the actors lane, round fourteen, step 3: whole too, out
+  // of its pen it is drawn resting and going home (turned by three hits, after a call, after a man), not gone the tick
+  // it turns. Round fifteen (round fourteen's frames: walked home whole, it vanished at its pen's middle): home, whole or
+  // hurt, it stands there; it is never gone. Round eighteen: turned by three hits (HeadlineState.turnedAt), it limps home.
+  const atHome = level.bigOne !== undefined && distance(hl.at, penCentre(level, level.bigOne.pen)) <= REACH.largeMetres
+  const limping = hl.phase === 'away' && !down && over === null && level.bigOne !== undefined
+  // Home, or held where it stands by the rules' rest (`until`), it stands there rather than walking in place.
+  const home = limping && (atHome || (bigByNet(level) && bigHasGone(hl)) || (hl.until !== undefined && b.tick < hl.until))
+  // R220: and coming to a horn (05 rule 8), about on the map's night, or searching where it was called, it is drawn too: it
+  // was heard and not there until it charged.
+  const called = hl.phase === 'called' && level.bigOne !== undefined
+  const walks = called && bigOneWalks(hl, b.tick)
+  if (hl.phase !== 'striking' && hl.phase !== 'contain' && b.phase !== 'bunker' && over === null && !down && !limping && !called) return null
+  const asset = headlineAsset(level)
+  // Edited by the actors lane, round thirteen: lying stunned, on the rules' clock (stunPose).
+  const stun = down ? stunPose(((hl.until ?? b.tick) - b.tick) / TICK_HZ) : null
+  // R220: rearing at you before it runs.
+  const rears = hl.phase === 'striking' && hl.hunt?.rears !== undefined && b.tick < hl.hunt.rears
+  const reared = rears ? seconds - (hl.hunt!.rears! / TICK_HZ - BIG_ONE_NIGHT.rears.seconds) : null
+  const clip = b.phase === 'bunker' ? clipOf(asset, 'roar', 'attack') : stun ? (clipOf(asset, stun.clip) ?? clipOf(asset, 'stunned', 'idle')) : rears ? clipOf(asset, 'roar', 'warn', 'idle') : hl.phase === 'striking' ? clipOf(asset, 'run') : over !== null ? clipOf(asset, 'attack', 'eat') : home || (called && !walks) ? clipOf(asset, 'idle') : hl.damaged === true || hl.turnedAt !== undefined ? clipOf(asset, 'limp', 'hurtWalk', 'walk') : clipOf(asset, 'walk')
+  const facing = over !== null ? facingToward({ x: over.x - hl.at.x, z: over.z - hl.at.z }) : facingOfYaw(hl.facing)
+  return entity('headline', asset, on(hl.at), { facing, clip, clipTime: over !== null ? struck!.seconds : stun && clip === stun.clip ? stun.clipTime : (reared ?? seconds), scale: level.headline.alpha && asset === SPECIES[level.headline.species].asset ? LOOK.alphaScale : 1 })
+}
+
+/** The big one as the picture has it; null where it is not drawn. */
+export function drawnBigOne(level: BreachLevel, b: BreachState): Seen | null {
+  const [seconds, h] = [b.tick / TICK_HZ, b.headline]
+  const e = bigEntity(level, b, seconds)
+  return e === null ? null : { e: { ...e, at: { ...e.at, y: feetOf(level, h) } }, looks: h.phase === 'striking', speed: 0, seconds }
 }
 
 function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonView {
@@ -1885,39 +1921,11 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   smallOnes(level, b).forEach((s, i) => entities.push(entity(`stir:small:${i}`, 'animal.compy', s.at, { facing: s.facing, clip: 'run', clipTime: s.seconds + i * 0.13 })))
 
   const hl = b.headline
-  // R123: a member it took stops its strike and the rules send it away, standing where it struck; for his
-  // scene it is drawn there over him, so what took him is seen.
-  const struck = sceneOf(b)
-  const over = hl.phase === 'away' && struck?.hit.by === 'headline' && struck.hit.fell !== undefined ? struck.hit.fell.at : null
-  // Edited by the actors lane, 2026-12-19 (round eleven; Addendum 15): stunned by a man's shot, it lies where it met him
-  // through its stun and rise (the man's scene poses it there, src/game/fp/save.ts), not only for his scene's seconds.
-  const down = hl.stunned === true && over === null
-  // Round twelve, step 3: risen from its stun it walks home hurt (the rules' 'away', damaged), and is drawn doing it, not
-  // gone the frame it rises; home, it stands there hurt. Edited by the actors lane, round fourteen, step 3: whole too, out
-  // of its pen it is drawn resting and going home (turned by three hits, after a call, after a man), not gone the tick
-  // it turns. Round fifteen (round fourteen's frames: walked home whole, it vanished at its pen's middle): home, whole or
-  // hurt, it stands there; it is never gone. Round eighteen: turned by three hits (HeadlineState.turnedAt), it limps home.
-  const atHome = level.bigOne !== undefined && distance(hl.at, penCentre(level, level.bigOne.pen)) <= REACH.largeMetres
-  const limping = hl.phase === 'away' && !down && over === null && level.bigOne !== undefined
-  // Home, or held where it stands by the rules' rest (`until`), it stands there rather than walking in place.
-  const home = limping && (atHome || (bigByNet(level) && bigHasGone(hl)) || (hl.until !== undefined && b.tick < hl.until))
-  // R220: and coming to a horn (05 rule 8), about on the map's night, or searching where it was called, it is drawn too: it
-  // was heard and not there until it charged.
-  const called = hl.phase === 'called' && level.bigOne !== undefined
-  const walks = called && bigOneWalks(hl, b.tick)
-  if (hl.phase === 'striking' || hl.phase === 'contain' || b.phase === 'bunker' || over !== null || down || limping || called) {
-    const asset = headlineAsset(level)
-    // Edited by the actors lane, round thirteen: lying stunned, on the rules' clock (stunPose).
-    const stun = down ? stunPose(((hl.until ?? b.tick) - b.tick) / TICK_HZ) : null
-    // R220: rearing at you before it runs.
-    const rears = hl.phase === 'striking' && hl.hunt?.rears !== undefined && b.tick < hl.hunt.rears
-    const reared = rears ? seconds - (hl.hunt!.rears! / TICK_HZ - BIG_ONE_NIGHT.rears.seconds) : null
-    const clip = b.phase === 'bunker' ? clipOf(asset, 'roar', 'attack') : stun ? (clipOf(asset, stun.clip) ?? clipOf(asset, 'stunned', 'idle')) : rears ? clipOf(asset, 'roar', 'warn', 'idle') : hl.phase === 'striking' ? clipOf(asset, 'run') : over !== null ? clipOf(asset, 'attack', 'eat') : home || (called && !walks) ? clipOf(asset, 'idle') : hl.damaged === true || hl.turnedAt !== undefined ? clipOf(asset, 'limp', 'hurtWalk', 'walk') : clipOf(asset, 'walk')
-    const facing = over !== null ? facingToward({ x: over.x - hl.at.x, z: over.z - hl.at.z }) : facingOfYaw(hl.facing)
-    const e = entity('headline', asset, on(hl.at), { facing, clip, clipTime: over !== null ? struck!.seconds : stun && clip === stun.clip ? stun.clipTime : (reared ?? seconds), scale: level.headline.alpha && asset === SPECIES[level.headline.species].asset ? LOOK.alphaScale : 1 })
-    entities.push(e)
+  const big = bigEntity(level, b, seconds)
+  if (big !== null) {
+    entities.push(big)
     // Striking, it hunts you: its eyes are on you.
-    if (hl.phase === 'striking') glints.push(...eyesOf(e, 'marked', b.player.at))
+    if (hl.phase === 'striking') glints.push(...eyesOf(big, 'marked', b.player.at))
   }
 
   // R108: nobody of the detail is drawn following you (the rules' party is empty, rule 139).
