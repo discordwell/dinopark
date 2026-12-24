@@ -14,7 +14,7 @@ import { attentionOrder } from '../../core/frontback/attention.ts'
 import { reading } from '../../core/frontback/hand.ts'
 import { readLines } from '../../core/frontback/line.ts'
 import { KIND, TURNS, cellOf, isPath, xOf, yOf, type FbPark, type FbPiece, type Turn } from '../../core/frontback/park.ts'
-import { SH, SW, cellOfSpot, cornerSpot, hasCome, kindOn, laidOn, middleOf, penAround, refusedAt, spanOf, spotAt, spotUnder, spotsOf, statueOf, sxOf, syOf, unfit, walkRuns, worthM } from '../../core/frontback/pieces.ts'
+import { SH, SW, cellOfSpot, cornerSpot, hasCome, kindOn, laidOn, middleOf, penAround, refusedAt, spanOf, spotAt, spotUnder, spotsOf, statueOf, sxOf, syOf, unfit, walkRuns, worthM, type StatueOf } from '../../core/frontback/pieces.ts'
 import { STAR_ROUND } from '../../core/frontback/rules.ts'
 
 import type { Run } from '../../core/running/state.ts'
@@ -42,6 +42,8 @@ export interface GardenHost {
   act(action: Action): boolean
   play(sound: SoundName, volume?: number): void
   screenOf(x: number, z: number, y?: number): { x: number; y: number } | null
+  /** Those of his that live in other areas of the island, a statue of whom can stand here too: each by a number no pen has (below nought). */
+  others?(): readonly StatueOf[]
   /** The same whether or not it is on the window. */
   pageOf(x: number, z: number): { x: number; y: number } | null
   /** The view goes there; and whether a panel lies over a point of the page: for the mark that points to gold off the window. */
@@ -143,7 +145,8 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
   const lookOf = (k: SceneryKind): number => Math.min(look.get(k) ?? 0, SCENERY[k].looks - 1)
   const inkOf = (k: SceneryKind): number => Math.min(colour.get(k) ?? 0, SCENERY[k].inks - 1)
   /** Whose statue it is: the one chosen, else the animal the player has cared for most. */
-  const shown = (park: FbPark): number | null => (whose !== null && park.pens.some((p) => p.id === whose) ? whose : park.pens.find((p) => p.casts?.length)?.id ?? attentionOrder(park)[0]?.pen ?? null)
+  const away = (): StatueOf | undefined => (whose !== null && whose < 0 ? host.others?.().find((o) => o.pen === whose) : undefined)
+  const shown = (park: FbPark): number | null => (away() || (whose !== null && park.pens.some((p) => p.id === whose)) ? whose : park.pens.find((p) => p.casts?.length)?.id ?? attentionOrder(park)[0]?.pen ?? null)
   /** The look of the statue that came over with that animal and waits to be stood up, on the island (R329). */
   const came = (park: FbPark): number | undefined => park.pens.find((p) => p.id === shown(park))?.casts?.[0]
 
@@ -210,6 +213,14 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
     }).slice(0, MOST)
   }
 
+  /** Whose a statue is, as the click says it: a pen's here, or one of his that lives elsewhere. */
+  const model = (park: FbPark, of: number | null): Pick<Put, 'of' | 'model'> => {
+    if (of === null) return {}
+    const far = away() ?? (moving?.of && !park.pens.some((p) => p.id === moving!.of!.pen) ? moving.of : undefined)
+    if (!far) return { of }
+    const { pen: _, ...who } = far
+    return { model: who }
+  }
   /** The pens whose guests see the works, while something that hides them is in hand. */
   const mindedIn = (park: FbPark, kind: SceneryKind): number[] =>
     (kind === 'hedge' || kind === 'wall' || kind === 'trees') && park.round >= STAR_ROUND.unspoilt ? reading(park).pens.filter((p) => p.kept && p.spoiledBy.length).map((p) => p.pen.id) : []
@@ -256,7 +267,7 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
     const put: Put[] = [], mine = new Set<number>()
     for (const at of want) {
       const w = rowed ? besideTheWay(park, kind, at.spot, at.turn, at.down, turned || SCENERY[kind].run === true) : { spot: at.spot, turn: at.turn }
-      const p: Put = { kind, ...w, look: (kind === 'statue' && !moving ? came(park) : undefined) ?? lookOf(kind), ink: inkOf(kind), ...(of !== null ? { of } : {}) }
+      const p: Put = { kind, ...w, look: (kind === 'statue' && !moving ? came(park) : undefined) ?? lookOf(kind), ink: inkOf(kind), ...model(park, of) }
       const spots = spotsOf(p)
       // A row steps over what is in its way; one alone is refused with its reason.
       if (rowed && (!spots || spots.some((s) => mine.has(s)) || refusedAt(park, p))) continue
@@ -269,8 +280,8 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
     const over = SCENERY[kind].place === 'works'
     const at = new Map(put.flatMap((p) => (spotsOf(p) ?? []).map((s) => [s, p.kind] as const)))
     const laid = kindOn(park.decor, over)
-    const statue = of === null ? null : { pen: of, ...park.pens.find((p) => p.id === of)! }
-    const ghost = put.map((p) => gardenPiece('ghost', p, (s) => at.get(s) ?? laid(s), statue ? statueOf(park, { ...p, id: -1, day: 0, of: { pen: of!, species: statue.species, name: statue.name } }) : null, park.kind[cellOfSpot(p.spot)] === KIND.building, out.ok ? 'ghostOk' : 'ghostBad'))
+    const statue = of === null ? null : away() ?? (moving?.of && !park.pens.some((p) => p.id === moving!.of!.pen) ? moving.of : { pen: of, ...park.pens.find((p) => p.id === of)! })
+    const ghost = put.map((p) => gardenPiece('ghost', p, (s) => at.get(s) ?? laid(s), statue ? statueOf(park, { ...p, id: -1, day: 0, of: { pen: statue.pen, species: statue.species, name: statue.name, ...(statue.coat ? { coat: statue.coat } : {}), ...(statue.genes ? { genes: statue.genes } : {}) } }) : null, park.kind[cellOfSpot(p.spot)] === KIND.building, out.ok ? 'ghostOk' : 'ghostBad'))
     const marks: CellMark[] = []
     // The free ground round the pointer, faintly: what a spot is.
     if (!rowed && SCENERY[kind].place !== 'works') {
@@ -361,7 +372,7 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
       let under = ''
       if (held && held !== 'take') {
         under = picks(held, lookOf(held), inkOf(held))
-        if (held === 'statue') { const now = shown(park); under += `<div class="gd-pick">${park.pens.map((p) => `<button class="${p.id === now ? 'on' : ''}" data-action="whose" data-i="${p.id}">${esc(p.name)}</button>`).join('')}</div>` }
+        if (held === 'statue') { const now = shown(park); under += `<div class="gd-pick">${[...park.pens.map((p) => ({ id: p.id, name: p.name })), ...(host.others?.() ?? []).map((o) => ({ id: o.pen, name: o.name }))].map((p) => `<button class="${p.id === now ? 'on' : ''}" data-action="whose" data-i="${p.id}">${esc(p.name)}</button>`).join('')}</div>` }
         const every = EVERY[held]
         under += `<div class="gd-hint">${every ? esc(held === 'flowers' ? FIELD_HINT : DRAW_HINT) : ''}${SCENERY[held].run || held === 'flowers' ? '' : `<kbd>${esc(KEY.turn)}</kbd> ${esc(PIECE_BUTTON.turn)}`}</div>`
       }

@@ -9,6 +9,7 @@ import { preview } from './hand.ts'
 import { KIND, N, W, cellOf, doorOf, isLane, isPath, landNamed, maxXOf, newFbPark, parcelFull, penEnds, plotOnOffer, xOf, type FbPark, type FbPen } from './park.ts'
 import { parkAtRound, playGame } from './play.ts'
 import { advice, landPlan } from './players.ts'
+import { playRunning } from '../running/play.ts'
 import { readPark, towersOf } from './rules.ts'
 
 const flat = (): Terrain[] => Array.from({ length: N }, () => 'open' as Terrain)
@@ -566,4 +567,12 @@ describe('the headline and the advisor agree (core rule 31)', () => {
     const tower = act({ ...after.after, cashM: 1000 }, { type: 'tower', id: p.nextId })
     expect(tower.ok && readPark(tower.park).towers.find((t) => t.pen === p.nextId)!.animals).toContain(p.nextId)
   })
+})
+
+// isle-4b, step 597: no statue of Sorrel on the lawn where three were hurt, for she had just gone to another area.
+it('casts a statue of one who has no pen here, as he is', () => {
+  const { park } = playRunning(2, 'careful', { days: 4 }).run, rich = { ...park, cashM: 100, shed: undefined } as unknown as FbPark
+  const put = (spot: number) => ({ type: 'decor', take: [], put: [{ kind: 'statue', spot, turn: 'south', look: 1, ink: 0, model: { species: 'velociraptor', name: 'Sorrel', coat: 'red' } }] }) as const
+  const spot = Array.from({ length: 9600 }, (_, i) => i).find((s) => act(rich, put(s)).ok)!, out = act(rich, put(spot))
+  expect(out.ok && out.park.decor!.at(-1)!.of).toMatchObject({ pen: -1, species: 'velociraptor', name: 'Sorrel', coat: 'red' })
 })

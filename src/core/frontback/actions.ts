@@ -77,6 +77,8 @@ export interface Put {
   readonly look: number
   readonly ink: number
   readonly of?: number
+  /** A statue of one of his that stands in another area of the island: who it is, since no pen here has it. */
+  readonly model?: Omit<NonNullable<FbPiece['of']>, 'pen'>
 }
 
 /** Why a click is refused. Every refusal carries one as a value; the screen owns its picture and words (R118 (1)). */
@@ -485,13 +487,13 @@ function rule(park: FbPark, action: Action): Outcome {
         const why = refusedAt({ ...park, decor }, put)
         if (why) return refuse(why)
         const pen = put.kind === 'statue' ? pens.find((p) => p.id === put.of) : undefined
-        if (put.kind === 'statue' && !pen) return refuse({ code: 'unknown', id: put.of ?? -1 })
+        if (put.kind === 'statue' && !pen && !put.model) return refuse({ code: 'unknown', id: put.of ?? -1 })
         // One that came over with its animal is only stood up (R329).
         const cast = pen?.casts?.[0]
         if (pen && cast !== undefined) pens = pens.map((q) => { if (q !== pen) return q; const { casts, ...rest } = q; return casts!.length > 1 ? { ...rest, casts: casts!.slice(1) } : rest })
         decor = [...decor, {
           id: draft.nextPiece ?? 1, kind: put.kind, spot: put.spot, turn: put.turn, look: cast ?? put.look, ink: put.ink, day: park.day, ...(cast === undefined ? {} : { came: true as const }),
-          ...(pen ? { of: { pen: pen.id, species: pen.species, name: pen.name, ...(pen.coat ? { coat: pen.coat } : {}), ...(pen.genes ? { genes: pen.genes } : {}) } } : {}),
+          ...(pen ? { of: { pen: pen.id, species: pen.species, name: pen.name, ...(pen.coat ? { coat: pen.coat } : {}), ...(pen.genes ? { genes: pen.genes } : {}) } } : put.kind === 'statue' ? { of: { pen: -1, ...put.model! } } : {}),
         }]
         draft.nextPiece = (draft.nextPiece ?? 1) + 1
         if (cast === undefined) priceM += spec.priceM

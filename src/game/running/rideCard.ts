@@ -128,6 +128,9 @@ export function createRideCard<V extends RideCardBase>(overlay: HTMLElement, on:
   style.textContent = CSS
   overlay.append(style)
   let sure = false, shown: number | 'drawn' | null = null
+  /** Pixels the card stands off its place for the button under the pointer, until the pointer leaves it. */
+  let lifted = 0
+  const keyOf = (b: HTMLElement): string => JSON.stringify(b.dataset)
   const panel = createPanel(overlay, 'run-ride', (action, data) => {
     if (action === 'sell' && !sure) { sure = true; return }
     sure = false
@@ -165,6 +168,8 @@ export function createRideCard<V extends RideCardBase>(overlay: HTMLElement, on:
       el.hidden = v === null
       if (!v) { shown = null; sure = false; return }
       if (v.id !== shown) { shown = v.id; sure = false; top.dataset.html = '' }
+      // What the pointer is on stays under it: the words over the buttons grow and shrink with the day, and the next click fell on another (isle-4b, step 1921).
+      const under_ = el.matches(':hover') ? el.querySelector<HTMLElement>('.paper button:hover,.paper select:hover') : null, was = under_ && { key: keyOf(under_), y: under_.getBoundingClientRect().top }
       const typing = document.activeElement === top.querySelector('input')
       if (!typing) set(top, `${v.name !== null ? `<input maxlength="${LINE_NAME_MAX}" value="${esc(v.name)}" aria-label="Name" spellcheck="false">` : `<b>${esc(LINE_CARD.drawn)}</b>`}<button class="ghost" data-action="x" aria-label="Close">&#10005;</button>`)
       el.classList.toggle('flat', !window_)
@@ -175,7 +180,14 @@ export function createRideCard<V extends RideCardBase>(overlay: HTMLElement, on:
       const most = innerHeight - 16 - (list ? ADVISOR * words() : 0)
       paper.style.maxHeight = whole > most ? px(most - paper.offsetTop * words()) : ''
       el.style.left = px(list ? list.right + 8 : 8 * words())
-      el.style.top = px(list ? Math.max(8, Math.min(STRIP * words(), 8 + most - whole)) : Math.max(8, Math.min(topRoom, innerHeight - whole - 8)))
+      const y = list ? Math.max(8, Math.min(STRIP * words(), 8 + most - whole)) : Math.max(8, Math.min(topRoom, innerHeight - whole - 8))
+      el.style.top = px(y)
+      if (!el.matches(':hover')) lifted = 0
+      else if (was) {
+        const now = [...paper.querySelectorAll<HTMLElement>('button,select')].find((b) => keyOf(b) === was.key)
+        if (now) lifted += was.y - (now.getBoundingClientRect().top + lifted)
+      }
+      if (lifted) el.style.top = px(y + lifted)
       glass.style.top = `${live.offsetTop + 2}px`
     },
     pop(text, worth, at, picture) {
