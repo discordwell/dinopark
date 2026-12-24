@@ -137,9 +137,17 @@ The gate's bolts are drawn far off as the siren holds. It opens when you are 36 
 You are out as you walk over its line; the feet and the look stay yours. The leaves meet three seconds after. What was after you is at them twice. The lamps are gone with the blow, and there is rain and your
 breath for four seconds; then the town's lamps come back one by one, and the picture goes to black before the card, which says how it ended and who fell, and nothing of money.
 
-**Smaller things.** A round meets a body as long as it is drawn (`SHOT_LONG`): it was a post round its middle, so a head at arm's length was missed and the air beside one that faced you was hit. The
+**Smaller things.** A round meets the body the picture shows (below). The
 all-clear takes the hand from 2.4 m and the hands bring you up to it. A turned wheel's lid has your fingers under its edge, trying its weight, until E lifts it. The arm goes out from lower down and no longer lies across
 the picture. The dead go slack. A fall is heard in both boots and your breath, and the eye goes down with it. Only a hand at a hut's rack finds it empty.
+
+**What the picture shows is what is hit (2026-12-24, `src/core/breach/nightBody.ts`).** A stranger put three rounds into the middle of a dilophosaurus that had come low along his track and stood 6 m off, and nothing told him
+why nothing happened. He fired from the hip, which is a guess (R238); but played again tick by tick, the line through the middle of his picture passed under the rules' body each time: the raised gun would have missed as well. One body, shares of the
+day's animal, stood for every pose, and stayed round the player where the picture had moved the animal back from his face, so that at arm's length every round "hit". Now the two-legged kinds have one source for both
+(`src/core/data/nightBodies.ts`: how each is built and how it holds itself in all it does), the large ones are measured from their drawn skins, and which way a head is turned on you goes by the night's clock, not the screen's.
+`tools/actors/true-shot.ts` lays the one over the other for every kind, pose, side and range; `src/game/horror/trueShot.test.ts` keeps its worst places.
+A round that meets no body is seen and heard where it goes in (`RoundEnds`, `src/game/horror/strikes.ts`, `ROUND_SOUND`): wet earth thrown up, chips off a stone or a wreck, splinters, water, ferns torn on the way, and the rain broken along its line; fired from
+the hip, the barrel is thrown to where it went (`AIM.thrown`). So a miss says how far and to which side, and the hip is seen to be a guess.
 
 **Two nights whole by hand on it** (exposed from the claw, 17 minutes; a built zoo from the door, 14 minutes, out with a pair at his heels) showed what no count had: a ladder one walked
 through at a tunnel's end; the guard running to him through the air on a hillside (each is on the ground under him now); the square of the airfield's building, wider than its walls, stopping one on open

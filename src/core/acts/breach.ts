@@ -614,7 +614,9 @@ function fireRay(
   /** Where it ended `metres` along the ground, and in what, for the eye and the ear; the leaves it went through on the way. */
   const ends = (metres: number, met: boolean): { ends?: RoundEnds } => {
     if (stop === null) return {}
-    const at: Spot = { x: eye.x + dir.x * metres, z: eye.z + dir.z * metres, y: eye.y + slope * metres }
+    const over = { x: eye.x + dir.x * metres, z: eye.z + dir.z * metres }, y = eye.y + slope * metres
+    // The line is felt along in steps: where it went into the ground is on it, and not under it.
+    const at: Spot = { ...over, y: !met && stop.by === 'ground' ? Math.max(y, groundAt(level, over)) : y }
     const through = leavesOnTheWay(level, eye, dir, slope, metres)
     return { ends: { from: eye, at, in: met ? null : roundIn(level, stop, at), ...(through === null ? {} : { leaves: through }) } }
   }
