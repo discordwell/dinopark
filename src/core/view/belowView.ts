@@ -11,13 +11,14 @@ import { HAPPENS } from '../data/tunnelHappens.ts'
 import * as exact from '../geom/exactMath.ts'
 import type { Vec2 } from '../geom/vec2.ts'
 import { entity, v3 } from './parkPlan.ts'
+import { freeBay } from './roomPieces.ts'
 
 const PIECE = { steam: 0, speaker: 1, phone: 2 } as const
 /** An entity's facing that lays its local +X along `dir`. */
 const spanAlong = (dir: Vec2): number => exact.atan2(-dir.z, dir.x)
 
 /** What stands in the tunnel he is in or looks down, `floor` its floor. */
-export function tunnelThings(b: Pick<BreachState, 'rooms' | 'tick'>, room: ZoneRoom, key: string, floor: number): EntityView[] {
+export function tunnelThings(level: Pick<BreachLevel, 'rooms' | 'animals'>, b: Pick<BreachState, 'rooms' | 'tick'>, room: ZoneRoom, key: string, floor: number): EntityView[] {
   const hatch = b.rooms?.below?.at
   if (hatch === undefined) return []
   const h = room.hatches[hatch]!
@@ -27,6 +28,10 @@ export function tunnelThings(b: Pick<BreachState, 'rooms' | 'tick'>, room: ZoneR
       const share = t.for === null ? 0 : Math.min(1, t.for / HAPPENS.over.cart), gone = HAPPENS.rolls * (1 - exact.square(1 - share)), on = alongTunnel(h, t.metres + (t.out ? 1 : -1) * (HAPPENS.rolls - gone))
       const side = { x: -on.dir.z, z: on.dir.x }
       return [entity(`${key}:happens:${hatch}:${i}`, 'keeper.trolley', v3(on.at.x + side.x * 1.42, floor + 0.05, on.at.z + side.z * 1.42), { facing: exact.atan2(-side.x, -side.z), variant: 3, scale: 0.92 })]
+    }
+    if (t.what === 'stands') {
+      const bay = freeBay(level, h, t.metres)
+      return bay === null ? [] : [entity(`${key}:stands:${hatch}:${t.piece}`, 'keeper.along', v3(bay.at.x, floor, bay.at.z), { facing: spanAlong(bay.dir) + (t.piece! % 2 === 0 ? Math.PI : 0), variant: t.piece! })]
     }
     if (t.what !== 'steam' && t.what !== 'speaker' && t.what !== 'phone') return []
     const { at, dir } = alongTunnel(h, t.metres), done = t.over !== undefined || (t.for !== null && t.for > HAPPENS.over[t.what])

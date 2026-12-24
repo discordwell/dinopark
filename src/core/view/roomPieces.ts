@@ -216,11 +216,25 @@ export function alongOf(level: Pick<BreachLevel, 'rooms' | 'animals'>): Readonly
       const piece = least(his(i))
       if (slots[i]!.length > (again ? 1 : 0) && piece !== undefined) lay(i, piece)
     })
+    // R354: on the journey the keepers' are dealt as he walks, each once in the whole night (breach/tunnelHappens.ts).
+    if (room.hall !== undefined) continue
     const own = Array.from({ length: keepers }, (_, i) => animals + i)
     room.hatches.forEach((_, i) => { while (slots[i]!.length > 0) lay(i, least(own) ?? own[slots[i]!.length % keepers]!) })
   }
   alongMemo.set(rooms, (all = laid))
   return all
+}
+
+/** The middle of the bay of a tunnel nearest to `metres` from its door that has nothing along it and no sign, and the way toward its pen there. */
+export function freeBay(level: Pick<BreachLevel, 'rooms' | 'animals'>, h: RoomHatch, metres: number): { readonly at: Vec2; readonly dir: Vec2 } | null {
+  const legs = legsOf(h), along = alongOf(level).get(h), all = legs.reduce((sum, _, k) => sum + stretchOf(legs, k).bays, 0), found: { at: Vec2; dir: Vec2; off: number }[] = []
+  let n = 0, before = 0
+  legs.forEach((leg, k) => {
+    const { from, to, bays } = stretchOf(legs, k)
+    for (let j = 0; j < bays; j++, n++) { const m = from + ((j + 0.5) * (to - from)) / bays; if (along?.has(n) !== true && n > 1 && n < all - 1 && !(all >= ROOM_ART.tunnel.signsAgainBays && n === Math.floor(all / 2))) found.push({ at: on(leg.from, leg.dir, m), dir: leg.dir, off: Math.abs(before + m - metres) }) }
+    before += leg.length
+  })
+  return found.length === 0 ? null : found.reduce((a, b) => (b.off < a.off ? b : a))
 }
 
 /** One tunnel: its bays from the wall to the hatch's foot round its corner, what stands along it, its lamps, the foot itself. `i`: which of its room's. */

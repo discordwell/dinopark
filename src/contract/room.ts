@@ -213,11 +213,19 @@ export type FirstTime = 'low' | 'hatch' | 'room' | 'eye'
 /** R354: something that happens in one of a hall's tunnels: which, how far along it from its door, whether he set out from the door (`out`) or from the ladder; when he came to it, and when it was over by him. */
 export interface TunnelThing {
   readonly hatch: number
-  readonly what: Happens
+  /** `stands`: nothing happens; one of the keepers' own things stands there (`piece`, keeper.along's number), each once in a night as well. */
+  readonly what: Happens | 'stands'
+  readonly piece?: number
   readonly metres: number
   readonly out: boolean
   readonly since?: Tick
   readonly over?: Tick
+}
+
+/** What he has met in the tunnels tonight: what happened, and which of the keepers' things stood there. */
+export interface MetBelow {
+  readonly met: readonly Happens[]
+  readonly stood: readonly number[]
 }
 
 /** `BreachState.rooms`, present exactly when `BreachLevel.rooms` is. */
@@ -236,8 +244,8 @@ export interface RoomsNight {
   readonly acts?: readonly { readonly what: 'gate' | 'wheel' | 'wheelQuiet' | 'lid'; readonly at: Vec2 }[]
   /** How far up each pressure door of the zone you are under is, 0 shut to 1 (roomDoors.ts). Absent: all shut, or you are not below. */
   readonly doors?: readonly number[]
-  /** R354, on the journey: what happens in this area's tunnels, the kinds met tonight, and the tunnel he is in or whose door stands open to him. Absent: he has been in none. */
-  readonly below?: { readonly met: readonly Happens[]; readonly things: readonly TunnelThing[]; readonly at?: number }
+  /** R354, on the journey: what happens and stands in this area's tunnels, what of it he has met tonight, and the tunnel he is in, or has only the open door of (`looks`). Absent: he has been in none. */
+  readonly below?: MetBelow & { readonly things: readonly TunnelThing[]; readonly at?: number; readonly looks?: true }
   /** The times you have come up out of a hatch. Absent: never. */
   readonly outs?: number
   /** The first times that have been, in their order. Absent: none. */

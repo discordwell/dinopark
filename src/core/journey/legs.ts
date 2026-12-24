@@ -126,7 +126,7 @@ export function stepInto(last: BreachAct, fresh: BreachAct): BreachAct {
   const { fireHeld: _h, stoppedMetres: _s, feet: _f, fell: _l, landed: _d, up: _u, stoop: _p, ...body } = was.player
   const player = { ...body, at, yaw: inAt.yaw, pitch: 0, stance: 'walk' as const, underground: null, inside: null, cooldown: 0 }
   const { armed, rounds, withYou, dead, reloads, grabSeen, longerWindow, lostNights, hurt, hurtTold, flares, hands, mapNight, rooms } = was
-  const told = rooms?.first ?? last.journey!.told, met = rooms?.below?.met ?? last.journey!.below
+  const told = rooms?.first ?? last.journey!.told, met = rooms?.below === undefined ? last.journey!.below : { met: rooms.below.met, stood: rooms.below.stood }
   // What his hand last took is in the coat by now: with the old clock's time on it the hand would hold it up till the end of the night.
   const { took: _k, ...held } = hands ?? ({} as Partial<HandsState>)
   const him = {
@@ -138,7 +138,7 @@ export function stepInto(last: BreachAct, fresh: BreachAct): BreachAct {
   }
   const b: BreachState = {
     ...fresh.breach, ...him, phase: 'crossing', opening: null, tick: tickOf(0), map: { raisedSeconds: 0, circle: null, notes: [], ...(was.map?.heldOnce === true ? { heldOnce: true as const } : {}) }, doorSince: null,
-    ...(fresh.breach.rooms === undefined ? {} : { rooms: { ...fresh.breach.rooms, ...(told === undefined ? {} : { first: told }), ...(met === undefined ? {} : { below: { met, things: [] } }) } }),
+    ...(fresh.breach.rooms === undefined ? {} : { rooms: { ...fresh.breach.rooms, ...(told === undefined ? {} : { first: told }), ...(met === undefined ? {} : { below: { ...met, things: [] } }) } }),
   }
   const snapshot: BreachSnapshot = snapshotOf(b)
   const arrived = { snapshot, gun: b.mapNight!.gun, hands: b.hands!, ...(b.mapNight!.holstered === undefined ? {} : { holstered: b.mapNight!.holstered }) }

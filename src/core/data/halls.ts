@@ -49,6 +49,8 @@ export interface HallPlan {
   readonly half: { readonly long: number; readonly wide: number }
   /** A tunnel's middle comes in no nearer to a corner than this. */
   readonly corner: number
+  /** The most pens it has a door for, the nearest first. Absent: HALL.pens. */
+  readonly most?: number
   /** What stands free on its floor, or is built out from its walls, and stops a walk. */
   readonly solids: readonly HallBox[]
   /** Laid against its walls in this order, each where there is room. */
@@ -109,6 +111,7 @@ export const HALLS: Readonly<Record<HallId, HallPlan>> = {
   high: {
     half: { long: 8.5, wide: 8.5 },
     corner: 4,
+    most: 4,
     solids: [{ x: BASIN.x, z: BASIN.z, w: 2 * BASIN.half, d: 2 * BASIN.half }, ...rows([-7.4, 7.4], [-7.4, 7.4], 2.2, 2.2)],
     pieces: [{ own: 0, wide: 3, deep: 0.9, by: 'far' }, { own: 1, wide: 2.2, deep: 0.6, by: 'lever' }, { own: 2, wide: 2.2, deep: 1, by: 'mouth' }, { own: 3, wide: 2, deep: 0.9, by: 'far' }],
     work: { what: 'damper', at: { x: -3.2, z: 8 }, turn: Math.PI, hand: { high: 1.4, out: 0.5 }, seconds: 1.8 },

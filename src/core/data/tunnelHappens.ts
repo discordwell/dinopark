@@ -30,10 +30,10 @@ export const ANYWHERE: readonly Happens[] = ['dark', 'knock', 'steam', 'speaker'
 export const HAPPENS = {
   /** The first so far into a tunnel, the next so far after it, none so near its end. */
   first: 27,
-  every: 60,
+  every: 58,
   end: 12,
   /** How near he has to come for it, along the tunnel, and how long it goes on. */
-  near: { over: 6, paces: 3, scurry: 3, dark: 4, knock: 6, steam: 7, speaker: 9, cart: 15, phone: 22 },
+  near: { stands: 5, over: 6, paces: 3, scurry: 3, dark: 4, knock: 6, steam: 7, speaker: 9, cart: 15, phone: 22 },
   over: { over: 7, paces: 14, scurry: 9, dark: 7.4, knock: 9, steam: 9, speaker: 6.5, cart: 3.6, phone: 60 },
   /** The dark: how far ahead the first lamp goes, seconds from one to the next, how long until the first comes back. */
   dark: { ahead: 30, each: 0.36, back: 5.4 },

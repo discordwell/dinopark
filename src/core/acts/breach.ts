@@ -147,7 +147,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   if (level.prowl !== undefined && (player.stance === 'crouch') !== (before.stance === 'crouch')) events.push({ kind: 'stooped', down: player.stance === 'crouch' })
   // home/rooms (R234 to R236, src/core/breach/rooms.ts): the zones' gates, hatches and rooms (the one night's).
   if (b.rooms !== undefined) {
-    b = stepTunnels(level, stepRooms(level, act.breach, { ...b, player }, asked, events), events)
+    b = stepTunnels(level, stepRooms(level, act.breach, { ...b, player }, asked, events), act.journey === undefined ? 1 : act.journey.areas.length - act.journey.seen.length + 1, events)
     player = b.player
   }
 

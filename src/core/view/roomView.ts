@@ -136,7 +136,7 @@ export function roomEntities(level: BreachLevel, b: BreachState, journey?: Pick<
       return [...darkened(b, room, inside, key), ...sunk(level, room, [
         ...room.hatches.map((h, i) => hatchOf(level, b, h, night, z, i, key, true)),
         ...roomDoors(level, room, b.rooms!.doors, key), ...roomLife(level, room, b.tick / TICK_HZ, night.thrownAt !== undefined, key),
-        ...hallLife(level, b, room, z, key, FLOOR_Y), ...tunnelThings(b, room, key, FLOOR_Y), allClear(level, b, room, night, z, key, journey),
+        ...hallLife(level, b, room, z, key, FLOOR_Y), ...tunnelThings(level, b, room, key, FLOOR_Y), allClear(level, b, room, night, z, key, journey),
       ])]
     }
     const near = (p: Vec2): boolean => distance(p, b.player.at) <= ROOM_LOOK.seenMetres

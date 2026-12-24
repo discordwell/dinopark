@@ -498,17 +498,27 @@ export function layZones(act: Pick<BreachAct, 'park'>, given: BreachLevel & { re
     }
   }
 
-  for (const group of zonesPens) {
+  for (let group of zonesPens) {
     const z = rooms.length
     const heart = z === 0 && mastAt !== undefined
     const middle = heart ? mastAt : meanOf([...group.map((i) => mids[i]!), ...(one ? stalls.map((s) => s.bed) : [])])
     const mast = heart ? { at: mastAt, cell: cellOfWorld(mastAt, m)! } : mastOf(bare as BreachLevel & { readonly way: WayLevel }, nav, door, middle, penCellsAll, masts)
     if (mast === null) return null
     masts.add(mast.cell)
+    // R354: a small hall has doors for the nearest of its pens, and no hall has one whose tunnel could only run back through it.
+    const doors = hallOf(hall), hatchAt = (of: readonly number[]) => (box: Bounds): Vec2[] => [...of.map((i) => gateAndHatch(bare, nav, door, squares[i]!, given.houses?.gates[pens[i]!.pen], mainGate(gateInside(park, park.pens.find((x) => x.id === pens[i]!.pen)!), m), box).hatch), ...stalls.map((s) => s.hatch)]
+    if (doors !== undefined) {
+      const least = Math.max(1, 2 - stalls.length)
+      group = [...group].sort((a, b) => distance(mids[a]!, mast.at) - distance(mids[b]!, mast.at) || a - b).slice(0, Math.max(least, (doors.most ?? HALL.pens) - stalls.length)).sort((a, b) => a - b)
+      for (let gone = true; gone && group.length > least; ) {
+        const faces = hallFaces(doors, mast.at, hatchAt(group)), half = halfFacing(doors, faces), box = { min: sub(mast.at, half), max: add(mast.at, half) }, to = hatchAt(group)(box)
+        const bad = tunnelsOf(box, to, { siren: sirenWall(doors, faces), corner: doors.corner }).findIndex((t, k) => k < group.length && throughHall(box, to[k]!, t))
+        gone = bad >= 0
+        if (gone) group = group.filter((_, k) => k !== bad)
+      }
+    }
     // R354: on the journey a hall's siren never stands before a door (on one landing of six it did, and that tunnel led nowhere); an area's own hall is as large as it is, and has no door in that wall at all.
-    const plan = hallOf(hall), corner = plan?.corner ?? 3, faces = hall === undefined ? undefined : hallFaces(plan, mast.at, (box) => [
-      ...group.map((i) => gateAndHatch(bare, nav, door, squares[i]!, given.houses?.gates[pens[i]!.pen], mainGate(gateInside(park, park.pens.find((x) => x.id === pens[i]!.pen)!), m), box).hatch), ...stalls.map((s) => s.hatch),
-    ])
+    const plan = hallOf(hall), corner = plan?.corner ?? 3, faces = hall === undefined ? undefined : hallFaces(plan, mast.at, hatchAt(group))
     const half = halfFacing(plan, faces ?? 0)
     const roomBox: Bounds = { min: sub(mast.at, half), max: add(mast.at, half) }
     const choices = group.map(choiceOf)
