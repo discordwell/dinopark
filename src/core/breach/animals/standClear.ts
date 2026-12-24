@@ -85,5 +85,6 @@ function gaveBack(level: BreachLevel, jeeps: BreachState['jeeps'], a: Actor): Ac
   const way = nose > tail ? -1 : 1, step = Math.min(STANDS_CLEAR.pace * TICK_SECONDS, Math.max(nose, tail))
   const moved = moveBody(worldOf(level), a.at, a.feet ?? groundAt(level, a.at), scale(forward(a.facing), way * step), HEIGHTS.fits[fitOf(a.kind)].radius, HEIGHTS.fits[fitOf(a.kind)].tall, TICK_SECONDS, true)
   const next = { ...a, at: moved.at, ...(a.feet === undefined ? {} : { feet: moved.feet }) }
-  return Math.max(deepIn(level, jeeps, next, a.facing, 1), deepIn(level, jeeps, next, a.facing, -1)) < Math.max(nose, tail) ? next : a
+  // Not into something with its other end.
+  return deepIn(level, jeeps, next, a.facing, way) <= STANDS_CLEAR.in ? next : a
 }
