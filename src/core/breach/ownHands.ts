@@ -227,7 +227,7 @@ export function stepOwnHands(b: BreachState, input: FirstPersonInput, t: HandsTi
 function falls(b: BreachState, t: HandsTick, events: GameEvent[]): BreachState {
   const night = b.mapNight!
   const gun = night.gun
-  const { pull: _pulled, ...h } = b.hands!
+  const { pull: _pulled, flew: _flew, ...h } = b.hands!
   const again = ticks(gun === 'pistol' ? REVOLVER.againSeconds : AMMO.fireSeconds)
   const player: PlayerState = { ...b.player, cooldown: again }
   const heavy = gun === 'pistol' ? { heavy: true as const } : {}
@@ -247,7 +247,7 @@ function falls(b: BreachState, t: HandsTick, events: GameEvent[]): BreachState {
   const side = unit(b.tick, h.turned, 31) < 0.35 ? 1 : -1
   const share = gun === 'pistol' ? 1 : 0.35
   const kick = { yaw: h.kick.yaw + side * REVOLVER.kick.side * share, pitch: h.kick.pitch + REVOLVER.kick.up * share }
-  return { ...b, rounds, player, hands: { ...h, ...turned, hammer: 0, steady: 0, shotAt: b.tick, kick } }
+  return { ...b, rounds, player, hands: { ...h, ...turned, hammer: 0, steady: 0, shotAt: b.tick, kick, ...(line.atEye ? {} : { flew: { yaw: line.yaw - b.player.yaw, pitch: line.pitch - b.player.pitch } }) } }
 }
 
 /** One tick of the open cylinder or the magazine drawn (LOOK_IN), `wants` while the key is held. */

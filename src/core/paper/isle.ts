@@ -4,8 +4,10 @@
  */
 import type { Journey } from '../../contract/journey.ts'
 import type { IslePaper } from '../../contract/paper.ts'
+import type { Vec2 } from '../geom/vec2.ts'
 import { AREAS, TOWN, type HeartId } from '../data/areas.ts'
 import { ISLE_ROADS } from '../data/isleRoads.ts'
+import * as exact from '../geom/exactMath.ts'
 
 const known = new WeakMap<Journey['areas'], IslePaper>()
 
@@ -16,4 +18,29 @@ export function isleSheetOf(j: Pick<Journey, 'areas' | 'owns'>): IslePaper {
     size: { x: 720, z: 480 }, roads: ISLE_ROADS.map((l) => l.map(([x, z]) => ({ x, z }))), town: { x: TOWN.x, z: TOWN.z },
   }))
   return sheet
+}
+
+/** The shortest way along the island's roads between the road's places nearest `from` and `to`: what he walked, for his pen to follow. Roads meet at a corner of one that lies on another. */
+export function alongRoads(roads: readonly (readonly Vec2[])[], from: Vec2, to: Vec2): readonly Vec2[] {
+  const corners = roads.flat(), far = (a: Vec2, b: Vec2): number => exact.hypot2(a.x - b.x, a.z - b.z)
+  const on = (p: Vec2, a: Vec2, b: Vec2): boolean => Math.abs(far(a, p) + far(p, b) - far(a, b)) < 0.5
+  const key = (p: Vec2): string => `${p.x},${p.z}`
+  const next = new Map<string, { readonly at: Vec2; readonly to: Vec2[] }>(corners.map((p) => [key(p), { at: p, to: [] }]))
+  for (const r of roads) for (let i = 1; i < r.length; i++) {
+    const [a, b] = [r[i - 1]!, r[i]!], stops = [...new Map(corners.filter((p) => on(p, a, b)).map((p) => [key(p), p])).values()].sort((p, q) => far(a, p) - far(a, q))
+    for (let k = 1; k < stops.length; k++) { next.get(key(stops[k - 1]!))!.to.push(stops[k]!); next.get(key(stops[k]!))!.to.push(stops[k - 1]!) }
+  }
+  const nearest = (p: Vec2): Vec2 => corners.reduce((a, c) => (far(c, p) < far(a, p) ? c : a))
+  const [start, end] = [nearest(from), nearest(to)], cost = new Map([[key(start), 0]]), back = new Map<string, Vec2>(), open = [start]
+  while (open.length > 0) {
+    const p = open.splice(open.reduce((m, q, i) => (cost.get(key(q))! < cost.get(key(open[m]!))! ? i : m), 0), 1)[0]!
+    if (p === end) break
+    for (const q of next.get(key(p))!.to) {
+      const c = cost.get(key(p))! + far(p, q)
+      if (c < (cost.get(key(q)) ?? Infinity)) { cost.set(key(q), c); back.set(key(q), p); open.push(q) }
+    }
+  }
+  const way = [end]
+  while (key(way[0]!) !== key(start)) { const p = back.get(key(way[0]!)); if (p === undefined) return [from, to]; way.unshift(p) }
+  return way
 }
