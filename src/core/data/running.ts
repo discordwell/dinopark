@@ -105,6 +105,8 @@ export const RUN_KEEPERS = {
 export const RUN_ESCAPE = {
   /** Seconds of play after an escape before another can come: never more than one in four minutes. */
   restSeconds: 240,
+  /** And after a try that a fence held, which cost him nothing: half of it, so that strong fences do not end the escapes. */
+  heldSeconds: 120,
   /** The hours an animal can get out, with the zoo full. */
   from: 10,
   to: 16.5,

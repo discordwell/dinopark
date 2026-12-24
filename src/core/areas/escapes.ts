@@ -40,7 +40,7 @@ const triesOf = (isle: Isle): number => isle.outs + (isle.holds?.length ?? 0)
 /** Whether an area's pen has had its fence hold a try on the island. */
 export const hasHeldIn = (isle: Isle, area: HeartId) => (pen: number): boolean => isle.holds?.some((h) => h.area === area && h.pen === pen) === true
 /** Seconds of play from the last one, or the landing, to when the next can come: a fence that held before the first is out puts it off by a moment only. */
-export const restOn = (isle: Isle): number => (isle.outs > 0 ? RUN_ESCAPE.restSeconds : isle.holds?.length ? RUN_ESCAPE.nextSeconds : ISLE_ESCAPE.firstSeconds)
+export const restOn = (isle: Isle): number => (isle.outs > 0 ? (isle.holds?.at(-1)?.tick === isle.lastOver ? RUN_ESCAPE.heldSeconds : RUN_ESCAPE.restSeconds) : isle.holds?.length ? RUN_ESCAPE.nextSeconds : ISLE_ESCAPE.firstSeconds)
 
 /** Whether an animal goes for its fence at this tick, and what comes of it (running/escapes.ts), `quiet` seconds of play after the last was over; asked at every tick, answered on the half hours. */
 export function dueOut(r: IsleRun, quiet: number): { readonly area: HeartId; readonly case: Case; readonly held: number | null } | null {
@@ -117,7 +117,7 @@ export function isOut(r: IsleRun, area: HeartId, c: Case): boolean {
   return true
 }
 
-/** An electric fence held: that one leaves it alone for as long as after an escape. */
+/** An electric fence held: everybody leaves theirs alone for a while. */
 export function heldOn(r: IsleRun, area: HeartId, pen: number, kind: CaseKind): boolean {
   if (r.escape || r.cut || !areaOf(r.isle, area)?.site.pens.some((p) => p.id === pen)) return false
   r.isle = { ...r.isle, holds: [...(r.isle.holds ?? []), { area, pen, tick: r.tick, kind, met: r.isle.met.length }], lastOut: { area, pen }, lastOver: r.tick }

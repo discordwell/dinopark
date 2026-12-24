@@ -61,7 +61,7 @@ export const heldFirst = (run: Pick<Run, 'met' | 'holds'>): boolean => run.met.l
  */
 function rested(run: Resting, quiet: number): number {
   if (run.park.round < DAY.firstSirenRound || (run.firstEscapeOn !== null && run.park.day + 1 < run.firstEscapeOn)) return 0
-  const next = heldFirst(run), rest = next ? RUN_ESCAPE.nextSeconds : RUN_ESCAPE.restSeconds
+  const next = heldFirst(run), rest = next ? RUN_ESCAPE.nextSeconds : run.holds?.at(-1)?.tick === run.lastOver ? RUN_ESCAPE.heldSeconds : RUN_ESCAPE.restSeconds
   const own = quiet / (next || run.met.length ? rest : RUN_ESCAPE.firstSeconds)
   const zoos = !owed(run) ? 0 : next || run.met.length ? (run.tick - run.lastOver) / (rest * RUN_CLOCK.ticksASecond) : 1
   return Math.min(1, Math.max(own, zoos))
@@ -134,7 +134,7 @@ export function dueEscape(run: Run, quiet: number): Try | null {
 export const triedOf = (met: readonly CaseKind[], holds: readonly { readonly kind: CaseKind; readonly met: number }[] = []): readonly CaseKind[] =>
   (!holds.length ? met : [...met, undefined].flatMap((k, i) => [...holds.filter((h) => h.met === i).map((h) => h.kind), ...(k ? [k] : [])]))
 
-/** The fence held: it leaves it alone for as long as after an escape. */
+/** The fence held: everybody leaves theirs alone for a while. */
 export function fenceHeld(run: Run, pen: number, kind: CaseKind): boolean {
   if (run.escape || !penById(run.park, pen)) return false
   run.holds = [...(run.holds ?? []), { pen, tick: run.tick, kind, met: run.met.length }]
