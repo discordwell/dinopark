@@ -15,7 +15,7 @@ import type { PenId } from '../../contract/ids.ts'
 import type { BreachAct, GameEvent } from '../../contract/game.ts'
 import type { ActorId, MemberId, RelayId, SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel, LevelRelay } from '../../contract/level.ts'
-import { exhibitSignSpot, gateInside, levelNav, type Door } from '../../level/geometry.ts'
+import { exhibitSignSpot, viewBenchSpot, gateInside, levelNav, type Door } from '../../level/geometry.ts'
 import type { ParkStand, ParkState, PenState, RiskRecord, SpeciesId } from '../../contract/park.ts'
 import type { EntityView, FirstPersonView, Glint, GuardScene, HudView, JobLight, LampView, LeadPlace, MapGround, MapMarker, MapView, OpeningMoment, Prompt, SceneryView, SoundCue, TurnedView, Vec3 } from '../../contract/view.ts'
 import type { WayView } from '../../contract/way.ts'
@@ -266,8 +266,8 @@ function viewEntities(park: ParkState, m: number, near: (c: SiteCell) => boolean
     const at = centreOf(cell, m)
     const facing = facingToward({ x: penCentre.x - at.x, z: penCentre.z - at.z })
     out.push(entity(`view:${view.id}`, view.kind === 'deck' ? 'platform.deck' : 'platform.viewing', on(at), { facing, ...(view.kind === 'deck' && bare(at) ? { variant: FEED_DECK.noBoom } : {}) }))
-    const sign = assetSpec('platform.viewing').size[0] / 2
-    out.push(entity(`view:${view.id}:bench`, 'prop.bench', v3(at.x - exact.cos(facing) * (sign + 1.2), 0, at.z + exact.sin(facing) * (sign + 1.2)), { facing }))
+    const bench = viewBenchSpot(facing)
+    out.push(entity(`view:${view.id}:bench`, 'prop.bench', v3(at.x + bench.x, 0, at.z + bench.z), { facing }))
     // R212: off the walk's paving, where its board's body closes no step (geometry.ts exhibitSignSpot).
     const spot = exhibitSignSpot(facing)
     // R221: its board names the animal whose pen it is; without it every board in the night read "Tyrannosaurus", the art's

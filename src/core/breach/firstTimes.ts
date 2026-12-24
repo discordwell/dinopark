@@ -8,7 +8,9 @@ import type { BreachEvent, BreachState } from '../../contract/breach.ts'
 import type { GameEvent } from '../../contract/game.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { FirstTime } from '../../contract/room.ts'
+import { AIM } from '../data/ownHands.ts'
 import { FIRST_TIMES } from '../data/room.ts'
+import { TICK_HZ } from '../data/scale.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
 import { clear, yourEye, youSee } from '../ground/sight.ts'
 import { groundAt } from '../ground/world.ts'
@@ -44,11 +46,30 @@ function now(level: BreachLevel, b: BreachState): FirstTime | null {
   return null
 }
 
+/**
+ * R348, the coordinating session's (2026-12-24): of 41 rounds four fresh players fired 40 went from the hip, and only the settings name the button. The second that goes past an animal
+ * so has one of his men say how a gun is held, on his radio, or himself where none is left: once nothing hunts him, once a night, and never to one who has had it at his eye.
+ */
+function hipRounds(level: BreachLevel, b: BreachState, events: GameEvent[]): BreachState {
+  const F = FIRST_TIMES.eye, rooms = b.rooms!, first = rooms.first ?? []
+  if (first.includes('eye')) return b
+  const { hip, ...rest } = rooms
+  if (b.hands!.raised >= AIM.atEye) return { ...b, rooms: { ...rest, first: [...first, 'eye'] } }
+  const past = events.some((e) => e.kind === 'shot' && e.hit === null && e.bigOne !== true) && [...b.actors.filter((a) => a.mode !== 'dead'), b.headline]
+    .some((a) => distance(a.at, b.player.at) <= F.metres && ahead(b, a.at, F.degrees) && youSee(level, b.player, a, F.over))
+  if (past) return { ...b, rooms: { ...rooms, hip: { misses: (hip?.misses ?? 0) + 1, last: b.tick } } }
+  if (hip === undefined || hip.misses < F.misses || (b.tick - hip.last) / TICK_HZ > F.withinSeconds || (b.tick - hip.last) / TICK_HZ < 1) return b
+  if (b.prowl?.some((m) => m.knows === 'coming' || m.knows === 'searching' || m.knows === 'curious') === true || b.headline.phase === 'striking') return b
+  const by = b.withYou[0]
+  events.push({ kind: 'firstTime', what: 'eye', ...(by === undefined ? {} : { by }) } satisfies BreachEvent)
+  return { ...b, rooms: { ...rest, first: [...first, 'eye'] } }
+}
+
 /** One tick: at most one of them, and an event for the ear (BreachEvent 'firstTime'). */
 export function stepFirstTimes(level: BreachLevel, b: BreachState, events: GameEvent[]): BreachState {
   if (b.rooms === undefined || b.hands === undefined || b.opening !== null) return b
   const what = now(level, b)
-  if (what === null) return b
+  if (what === null) return hipRounds(level, b, events)
   events.push({ kind: 'firstTime', what } satisfies BreachEvent)
   return { ...b, rooms: { ...b.rooms, first: [...(b.rooms.first ?? []), what] } }
 }

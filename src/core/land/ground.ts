@@ -573,9 +573,6 @@ function underDeck(g: Shape, c: LandCrossing): Collider[] {
   return out
 }
 
-/** How far out from its foot the rails down a way up stand, where they are seen from along the wall: not at a court's own narrow steps, which they would shut. */
-export const railFoot = (w: Pick<LandWay, 'half'>): number => (w.half > 0.9 ? 0.55 : 0)
-
 /** A length of rail round a way up, from one post to the next, each with the ground it stands on. */
 export interface RailLength { readonly a: Spot; readonly b: Spot }
 
@@ -604,18 +601,25 @@ export function railsOf(g: Shape, w: Pick<LandWay, 'at' | 'half'>): readonly Rai
   })
 }
 
-/** Those rails, and the foot of the ones down its two sides, as walls. */
+/**
+ * Those rails as walls, and the ones down its two sides, which stand at the face of its own walls: where the wall is low he crept with his eyes through the rail (new-2, 2026-12-23). Out at its
+ * foot they have no body: their ends made corners with the wall that held who came along it (new-1).
+ */
 function railsUp(g: Shape, w: LandWay): Collider[] {
   const [foot, head] = [w.at[1]!, w.at[2]!]
   const long = sqrt(square(head[0] - foot[0]) + square(head[1] - foot[1]))
   const [ux, uz] = [(head[0] - foot[0]) / long, (head[1] - foot[1]) / long]
   const rail = (id: string, a: Vec2, b: Vec2, low: number, high: number): Collider => ({ id: `rails:${w.id}:${id}`, shape: { kind: 'wall', a, b, thickness: 0.08 }, blocksMove: true, blocksSight: false, lets: 'animal', band: { from: low, to: high + LAND.up.rail } })
-  const out = railFoot(w)
-  const inner = (s: number, t: number): Vec2 => ({ x: foot[0] + ux * t - uz * s * (w.half - 0.1), z: foot[1] + uz * t + ux * s * (w.half - 0.1) })
-  return [
-    ...(out > 0 ? [-1, 1].map((s) => rail(`foot:${s}`, inner(s, -out), inner(s, 0), foot[2] - 0.3, foot[2])) : []),
-    ...railsOf(g, w).map(({ a, b }, i) => rail(String(i), a, b, min(a.y, b.y) + 0.1, max(a.y, b.y))),
-  ]
+  // Down its sides only where the wall beside is so low that nothing else keeps him off it; and not down a court's own narrow steps, which they would shut.
+  const n = Math.ceil(long / 0.8)
+  const on = (m: number, o: number): Vec2 => ({ x: foot[0] + ux * m - uz * o, z: foot[1] + uz * m + ux * o })
+  const y = (m: number): number => foot[2] + ((head[2] - foot[2]) * m) / long
+  const inner = w.half <= 0.9 ? [] : [-1, 1].flatMap((s) => Array.from({ length: n }, (_, k) => k).flatMap((k): Collider[] => {
+    const [t, u] = [(k * long) / n, ((k + 1) * long) / n], beside = on((t + u) / 2, s * (w.half + 0.56))
+    if (surfaceAt(g, beside.x, beside.z) - y((t + u) / 2) > HEIGHTS.clamber.metres + 0.3) return []
+    return [rail(`${s < 0 ? 'left' : 'right'}:${k}`, on(t, s * (w.half - LAND.up.inner)), on(u, s * (w.half - LAND.up.inner)), min(y(t), y(u)) - 0.2, max(y(t), y(u)))]
+  }))
+  return [...railsOf(g, w).map(({ a, b }, i) => rail(String(i), a, b, min(a.y, b.y) + 0.1, max(a.y, b.y))), ...inner]
 }
 
 /** The line where `out` is 0, cell by cell, with the ground's height on each side of it; only where the wall is more than a step. */

@@ -13,7 +13,7 @@ What leaves here is dry: the radio's band, the closeness of your own voice and a
 (src/game/sound/speech.ts). Your own voice is hushed here: the buzz of the throat is taken out by linear prediction and breath put
 in its place by `hush`, since a frightened person at night does not speak up.
 """
-import argparse, csv, json, os, subprocess, sys, tempfile
+import argparse, csv, json, os, re, subprocess, sys, tempfile
 import numpy as np
 import soundfile as sf
 
@@ -211,6 +211,9 @@ def main():
             w.writeheader()
             w.writerows(rows)
     if o.seconds:
+        # Asked for a few of them, the rest keep theirs.
+        if o.only and os.path.exists(o.seconds):
+            table = {**{i: float(v) for i, v in re.findall(r"'([^']+)': ([\d.]+)", open(o.seconds).read())}, **table}
         with open(o.seconds, 'w') as f:
             f.write('/** Written by tools/voice/make.py: how long each recording in public/voice lasts, seconds. */\nexport const SPOKEN_SECONDS: Readonly<Record<string, number>> = {\n')
             f.writelines(f"  '{i}': {s},\n" for i, s in table.items())

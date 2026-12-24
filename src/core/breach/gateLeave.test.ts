@@ -9,6 +9,8 @@ import type { Tick } from '../../contract/ids.ts'
 import { advanceBreach } from '../acts/breach.ts'
 import { GATE_LEAVE, MAP_LIE } from '../data/mapNight.ts'
 import { TICK_HZ } from '../data/scale.ts'
+import { distance } from '../geom/vec2.ts'
+import { oneNight } from '../testing/oneNight.ts'
 import { decodeSave, encodeSave } from '../save.ts'
 import { referenceWayPark } from '../testing/wayParks.ts'
 import { breachView } from '../view/firstPersonView.ts'
@@ -100,6 +102,28 @@ describe("out through the town's gate (R222)", () => {
     // The big one's head, half its length out from its middle, never stands through the leaves.
     for (const s of closing.slice(1)) expect(gateFrame(level.way, s.breach.headline.at).out).toBeGreaterThan(6)
   })
+
+  // new-1 ran 2 s against nothing he could see: its leaves had parted before him, and their body held him till they stood in the piers (2026-12-23).
+  it.each([[0, false], [0, true], [-2.5, true], [4, false], [1.5, true]])('as its leaves part he is through wherever he fits between them, %s m across, and nothing holds him beyond', (across, sprint) => {
+    const from = oneNight('compact'), { level, breach: b } = from, way = level.way!
+    const { feet: _f, ...you } = b.player, at = fromGateFrame(way, across, 2.2)
+    let act: BreachAct = { ...from, breach: { ...b, opening: null, armed: true, actors: b.actors.map((a) => ({ ...a, mode: 'dead' as const })), player: { ...you, at, yaw: way.town.gate.yaw + Math.PI, pitch: 0, inside: null, underground: null }, mapNight: { ...b.mapNight!, gateFound: b.tick, gateOpens: b.tick } } }
+    let passed: number | null = null, open = 0
+    for (let i = 0; i < 9 * TICK_HZ; i++) {
+      const was = act.breach.player.at
+      const next = advanceBreach(act, { ...FORWARD, sprint })
+      if (!next.ok || next.state.act !== 'breach') break
+      act = next.state
+      const view = breachView(act, []).way!, now = view.leaving?.open ?? view.gate.open
+      // The leaves go on as they were when he is through: no jump in the picture.
+      expect(Math.abs(now - open), `tick ${i}`).toBeLessThan(0.08)
+      open = now
+      if (passed === null && act.breach.leaving !== undefined) passed = i
+      if (passed !== null && i > passed && i < passed + 3 * TICK_HZ) expect(distance(was, act.breach.player.at), `${i - passed} ticks after, at ${JSON.stringify(gateFrame(way, act.breach.player.at))}`).toBeGreaterThan(0.01)
+    }
+    // Half their way for whoever is half way across.
+    expect(passed! / TICK_HZ).toBeLessThan(MAP_LIE.gateOpenSeconds * (Math.abs(across) / 5.5) + 1.2)
+  }, 60_000)
 
   it('saved and loaded while it closes, the night ends the same', () => {
     const from = atTheOpenGate('big')

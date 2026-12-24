@@ -194,8 +194,11 @@ export interface ZoneNight extends RoomNight {
   readonly soundedAt?: Tick
 }
 
-/** R266: what you say to yourself the first time you meet it: a hunter that has not seen you, a pen's hatch, a room's siren (src/core/breach/firstTimes.ts). */
-export type FirstTime = 'low' | 'hatch' | 'room'
+/**
+ * R266: what you say to yourself the first time you meet it: a hunter that has not seen you, a pen's hatch, a room's siren (src/core/breach/firstTimes.ts). R348, `eye`: a man says
+ * how a gun is held, or you have held it so already and nobody need.
+ */
+export type FirstTime = 'low' | 'hatch' | 'room' | 'eye'
 
 /** `BreachState.rooms`, present exactly when `BreachLevel.rooms` is. */
 export interface RoomsNight {
@@ -217,6 +220,8 @@ export interface RoomsNight {
   readonly outs?: number
   /** The first times that have been, in their order. Absent: none. */
   readonly first?: readonly FirstTime[]
+  /** R348: the rounds you have sent past an animal from the hip, and when the last went. Absent: none, or it is no matter any more. */
+  readonly hip?: { readonly misses: number; readonly last: Tick }
   /** Where a lost night begins again: the last room reached, and the night as you came into it. Absent: at the checkpoint. */
   readonly last?: { readonly zone: number; readonly snapshot: BreachSnapshot; readonly gun: MapNight['gun']; readonly holstered?: MapNight['holstered']; /** Your hands as they were: the six in the cylinder and what is in the coat (R238). */ readonly hands: HandsState }
 }
@@ -224,7 +229,7 @@ export interface RoomsNight {
 /** The events of the night of rooms, beside RoomEvent's (whose `hatch` is then the hatch's place in its own zone, `zone` the zone's). */
 export type RoomsEvent =
   /** R266: you met it for the first time tonight. */
-  | { readonly kind: 'firstTime'; readonly what: FirstTime }
+  | { readonly kind: 'firstTime'; readonly what: FirstTime; /** R348: who of your men says it, on his radio. Absent: you. */ readonly by?: number }
   /** A sleeping pen's animal stirred at what it heard (a sigh, a head up and down again): the warning before it wakes. */
   | { readonly kind: 'stirs'; readonly actor: ActorId; readonly at: Vec2; readonly share: number }
   /** It woke; `kicks`: a large animal in a stall of a heart, which kicks its boards, and hunters come to see. */

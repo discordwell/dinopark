@@ -15,8 +15,11 @@ import { PLAYER } from '../data/breach.ts'
 import { TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
 import { add, distance, scale, type Vec2 } from '../geom/vec2.ts'
 import * as exact from '../geom/exactMath.ts'
-import { gateFrame } from './gateWay.ts'
-import { groundAt } from '../ground/world.ts'
+import { gapHalf, gateFrame, gateParted } from './gateWay.ts'
+import { collidersIn } from '../geom/colliders.ts'
+import { signedDistance } from '../geom/shapes.ts'
+import { HEIGHTS } from '../data/ground.ts'
+import { groundAt, inTheWay, isEdge, worldOf } from '../ground/world.ts'
 import { stride, wrapAngle } from './player.ts'
 import { bigGoes } from './animals/bigWay.ts'
 import { IGNORING } from './animals/step.ts'
@@ -150,19 +153,27 @@ function quietBehind(b: BreachState): BreachState {
   }
 }
 
-/** R335: one tick of his own last steps: where he likes, but on out past the line and never back over it. */
-function goesOn(level: GateLevel, before: PlayerState, l: GateLeave, t: number, input: FirstPersonInput): PlayerState {
+/** Whether something stands at `p` out there: the visitor centre, a rock; not the gate he has come out by, nor the edge of the site. */
+const stands = (level: BreachLevel, p: Vec2): boolean => {
+  const y = groundAt(level, p), r = PLAYER.radius
+  return collidersIn(worldOf(level).set, { min: { x: p.x - r, z: p.z - r }, max: { x: p.x + r, z: p.z + r } }, (c) => c.blocksMove && c.lets !== 'person' && !isEdge(c) && !/^(way:gate|seen:way:gate|site):/.test(c.id) && inTheWay(c, y, HEIGHTS.you.stand)).some((c) => signedDistance(c.shape, p).distance < r)
+}
+
+/** R335: one tick of his own last steps, `t` seconds after he passed, the leaves `parted` so far: where he likes, but on out past the line and never back over it. */
+export function goesOn(level: GateLevel, before: PlayerState, parted: number, t: number, input: FirstPersonInput): PlayerState {
   const { free } = GATE_LEAVE
-  const start = gateFrame(level.way, l.from.at).out
+  const start = TOWN_GATE.comes.line
   const least = start + (-free.step - start) * share(t, 0, free.within)
   // In the gap nothing stands in his way (the shut leaves' body does, which stays when they are open), and beyond it the night's ground ends on some parks
-  // a step out: the road and its verges are his, as far as they are drawn.
+  // a step out: the road and its verges are his, up to what is seen to stand there. (Till 2026-12-23 he was held 16 m out, in the open.)
   const s = stride(before, input, TICK_SECONDS)
   const { fireHeld: _held, stoppedMetres: _stopped, ...body } = { ...before, yaw: s.yaw, pitch: s.pitch, stance: s.stance, sprintLeft: s.sprintLeft }
   const { across, out } = gateFrame(level.way, add(before.at, scale(s.dir, s.metres)))
   const to = Math.max(-free.road.out, Math.min(out, least))
-  const half = to > -TOWN_GATE.gap.deep ? TOWN_GATE.gap.half - 0.5 : free.road.half
-  const at = fromGateFrame(level.way, Math.max(-half, Math.min(half, across)), to)
+  const half = to > -TOWN_GATE.gap.deep ? Math.max(0, Math.min(TOWN_GATE.gap.half - 0.5, gapHalf(parted))) : free.road.half
+  const was = gateFrame(level.way, before.at), aside = Math.max(-half, Math.min(half, across))
+  const ways = to > -TOWN_GATE.gap.deep ? [] : [[aside, to], [was.across, to], [aside, was.out]].map(([a, o]) => fromGateFrame(level.way, a!, o!))
+  const at = to > -TOWN_GATE.gap.deep ? fromGateFrame(level.way, aside, to) : (ways.find((p) => !stands(level, p)) ?? (stands(level, before.at) ? ways[0]! : before.at))
   return { ...body, at, inside: null, underground: null, ...(level.heights === undefined ? {} : { feet: groundAt(level, at) }), ...stooped(before, s.stance), walkedMetres: before.walkedMetres + distance(before.at, at), cooldown: Math.max(0, before.cooldown - 1) }
 }
 
@@ -176,7 +187,7 @@ export function stepLeave(level: GateLevel, b: BreachState, l: GateLeave, events
   const before = b.player
   const step = distance(before.at, pose.at)
   const { fireHeld: _held, stoppedMetres: _stopped, ...body } = before
-  const player: PlayerState = l.free === true ? goesOn(level, before, l, t, input) : { ...body, ...pose, inside: null, underground: null, walkedMetres: before.walkedMetres + step, stance: step * TICK_HZ > PLAYER.walk ? 'sprint' : 'walk', cooldown: Math.max(0, before.cooldown - 1) }
+  const player: PlayerState = l.free === true ? goesOn(level, before, Math.min(gateParted(b), leavesOpen(l, t)), t, input) : { ...body, ...pose, inside: null, underground: null, walkedMetres: before.walkedMetres + step, stance: step * TICK_HZ > PLAYER.walk ? 'sprint' : 'walk', cooldown: Math.max(0, before.cooldown - 1) }
   if (Math.floor(player.walkedMetres / PLAYER.strideMetres) > Math.floor(before.walkedMetres / PLAYER.strideMetres)) events.push({ kind: 'footstep', stance: player.stance })
   // R335: the blows over, what was there stands behind the steel and is not heard again.
   if (l.free === true && t > (l.after === undefined ? GATE_LEAVE.free.leaves.to : GATE_LEAVE.free.hits.at(-1)!) + 0.6) return { state: quietBehind({ ...b, player, noises: [] }), done: t >= lasts(l) - 1e-9 }

@@ -14,7 +14,7 @@ import { PLAYER, YOU_HURT } from '../../data/breach.ts'
 import { PASSES } from '../../data/stirs.ts'
 import { ALONGSIDE, ON_HIGH } from '../../data/ownNight.ts'
 import { PROWLERS } from '../../data/prowl.ts'
-import { HATCH_WATCH, KEEPER_EARS } from '../../data/room.ts'
+import { HATCH_WATCH, KEEPER_EARS, PEN_WAYS } from '../../data/room.ts'
 import { HEIGHTS } from '../../data/ground.ts'
 import { TICK_HZ, TICK_SECONDS } from '../../data/scale.ts'
 import { collidersIn } from '../../geom/colliders.ts'
@@ -170,7 +170,7 @@ export function thinkProwl(level: BreachLevel, input: AnimalTickInput, minds: re
   }
   const next = minds.map((was): PairMind => {
     const pen = roundOf(level, was.pack)!.pen
-    const m: PairMind = pen !== undefined && was.up !== true && isUp(input.rooms, pen) ? { ...was, up: true } : was
+    const m: PairMind = pen !== undefined && was.up !== true && isUp(input.rooms, pen) ? upNow(was) : was
     const pair = members.get(m.pack) ?? []
     if (pair.length === 0) return m
     // While one of them is on the man who stepped in, the pair thinks no further; but the other, which lets you be, goes (it turned about every
@@ -320,6 +320,10 @@ function stepMind(level: BreachLevel, input: AnimalTickInput, m: PairMind, pair:
       if (best !== null && sure >= P.sure.curious) return wary && !beyond ? searching(tick, at, you, pair, events) : noticed(tick, at, you, pair, events, best.a)
       if (heard !== null) return strong || (wary && !beyond) ? searching(tick, at, spot(heard.s.at), pair, events) : noticed(tick, at, spot(heard.s.at), pair, events)
       if (calling) return at
+      if (at.up === true && liesAgain(round) && pair.every((a) => distance(a.at, homeSpot(level, round, a, tick)) <= 1.5)) {
+        const { up: _up, ...lies } = at
+        return { ...lies, knows: 'unaware', since: tick, lay: tick }
+      }
       return m.knows === 'givingUp' ? resting(level, round, at, pair, tick) : onRound(level, round, at, pair, tick, events)
     }
     case 'curious': {
@@ -361,6 +365,12 @@ function stepMind(level: BreachLevel, input: AnimalTickInput, m: PairMind, pair:
  */
 const comesCasting = (tick: Tick, m: PairMind, at: Spot, pair: readonly Actor[], events: BreachEvent[]): PairMind => searching(tick, m, at, pair, events, 'searches')
 
+/** A pen's pair that lay is up. */
+function upNow(m: PairMind): PairMind {
+  const { lay: _l, ...rest } = m
+  return { ...rest, up: true }
+}
+
 /** A mind with what it was after gone. */
 function calmed(m: PairMind): PairMind {
   const { sensed: _a, heading: _b, hadYou: _c, senser: _d, until: _e, stands: _f, visits: _g, guards: _h, ...rest } = m
@@ -368,7 +378,13 @@ function calmed(m: PairMind): PairMind {
 }
 
 /** Whether it walks a round now: that is its habit, or it slept or ate in its pen and is up. */
-const walksRound = (round: ProwlRound, m: Pick<PairMind, 'up'>): boolean => round.habit === 'rounds' || m.up === true
+const walksRound = (round: ProwlRound, m: Pick<PairMind, 'up'>): boolean => round.habit === 'rounds' || (m.up === true && !liesAgain(round))
+
+/**
+ * A pair that slept or ate where there is no room for a round goes back to it: in a heart's stall the round is a strip of ten metres beside the lid, and a pair the siren woke
+ * walked over it for the rest of the night (far-3, 453 to 514 s: he gave the hatch up).
+ */
+const liesAgain = (round: ProwlRound): boolean => round.pen !== undefined && round.habit !== 'rounds' && round.metres < PEN_WAYS.pair.leastRoundMetres
 
 /** It has just had its blood (YOU_HURT.packLetsBeSeconds): for these seconds it only gets away from you. */
 const offNow = (a: Actor): boolean => (a.standoff ?? 0) < P.hunt.offSeconds - YOU_HURT.packLetsBeSeconds
@@ -898,12 +914,15 @@ function homeOn(level: BreachLevel, a: Actor, mind: PairMind, round: ProwlRound,
   return inMode(on.a, on.way.length === 0 ? { does: 'listens', since: tick, until: after(tick, 3) } : { ...was, way: on.way })
 }
 
+/** One that lies as near its place at a hatch as it gets lies there, metres: in a stall it set out anew each tick and trod on the spot. */
+const GUARDS_NEAR = 6
+
 /** 09 rule 7: at the hatch it saw you go down, or that the siren over its pen brought it to: it goes there and lies with its eyes on it. */
 function guardOn(level: BreachLevel, a: Actor, mind: PairMind, i: number, tick: Tick): Actor {
   const g = mind.guards!
   const to = g.at[i] ?? g.at[0]!
   const hatch = level.rooms![g.zone]!.hatches[g.hatch]!
-  if (distance(a.at, to) <= 0.6 || (a.prowl?.does === 'guards' && distance(a.at, to) <= 2)) return inMode({ ...a, facing: turned(a.facing, yawOf(a.at, hatch.at), P.turn.easy) }, doing(a, 'guards', tick))
+  if (distance(a.at, to) <= 0.6 || (a.prowl?.does === 'guards' && distance(a.at, to) <= GUARDS_NEAR)) return inMode({ ...a, facing: turned(a.facing, yawOf(a.at, hatch.at), P.turn.easy) }, doing(a, 'guards', tick))
   const kept = a.prowl?.does === 'goes' && a.prowl.way !== undefined && a.prowl.way.length > 0 && distance(a.prowl.way.at(-1)!, to) < 1.5 ? a.prowl.way : [...wayTo(level, a, to, false), to]
   const on = down(level, a, kept, P.search.pace, P.turn.quick, tick)
   // As near as it gets: it lies there.
@@ -917,7 +936,7 @@ export const standGuard = (minds: readonly PairMind[], pack: PackId, guards: Non
 /** A pen's pair that something woke, or up already: it goes to where the sound was. */
 export function setLooking(level: BreachLevel, minds: readonly PairMind[], pack: PackId, at: Vec2, pair: readonly Actor[], tick: Tick, events: GameEvent[]): readonly PairMind[] {
   const said: BreachEvent[] = []
-  const next = minds.map((m) => (m.pack === pack && m.knows !== 'coming' && pair.length > 0 ? searching(tick, { ...m, up: true }, inside(level, penOf(level, roundOf(level, pack)!), { ...at, y: groundAt(level, at) }), pair, said) : m))
+  const next = minds.map((m) => (m.pack === pack && m.knows !== 'coming' && pair.length > 0 ? searching(tick, upNow(m), inside(level, penOf(level, roundOf(level, pack)!), { ...at, y: groundAt(level, at) }), pair, said) : m))
   events.push(...said)
   return next
 }

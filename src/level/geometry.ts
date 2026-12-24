@@ -53,6 +53,12 @@ export function exhibitSignSpot(facing: number): { readonly x: number; readonly 
   return { x, z: 0 }
 }
 
+/** Where the bench beside a viewing deck stands, from the deck's middle (`facing` as the platform is): drawn there, and kept free by whoever lays the land round it. */
+export function viewBenchSpot(facing: number): { readonly x: number; readonly z: number } {
+  const off = (assetSpec('platform.viewing').size[0] as number) / 2 + 1.2
+  return { x: -exact.cos(facing) * off, z: exact.sin(facing) * off }
+}
+
 /** Metres past a walker's radius an exhibit sign's board keeps from the walk's line (exhibitSignSpot). */
 const EXHIBIT_OFF_LINE = 0.2
 

@@ -33,7 +33,7 @@ import { IGNORING } from './animals/step.ts'
 import { groundWaysOut, mendApproaches } from './wayApproach.ts'
 import { layZones } from './zones.ts'
 import { startRooms } from './rooms.ts'
-import { clearTheGatesWay, gateFrame } from './gateWay.ts'
+import { clearTheGatesWay, gapHalf, gateFrame, gateParted } from './gateWay.ts'
 import { allNightLamps, burningAt, jobLamps } from './wayLamps.ts'
 import { byAName } from './roomPlace.ts'
 import { atTheGate, gateNameInView, inView, onThing, signPosts, wayColliders } from './wayBodies.ts'
@@ -711,11 +711,12 @@ const comesToTheGate = (level: BreachLevel, b: BreachState, gate: Vec2): boolean
 /** R178 (4): the night ends at the town's gate once it stands open and you are at it. */
 export function outAtTheGate(level: BreachLevel, b: BreachState): boolean {
   const opens = b.mapNight?.gateOpens
-  if (level.way === undefined || opens === undefined || b.tick - opens < ticksOf(MAP_LIE.gateOpenSeconds)) return false
-  if (b.player.underground !== null || aloft(level, b.player)) return false
+  if (level.way === undefined || opens === undefined || b.player.underground !== null || aloft(level, b.player)) return false
   // R214: or anywhere in the open gap, its whole width (TOWN_GATE.gap).
   const { across, out } = gateFrame(level.way, b.player.at)
-  if (TOWN_GATE.comes.on && b.hands !== undefined) return Math.abs(across) <= TOWN_GATE.gap.half && out <= TOWN_GATE.comes.line && out >= -TOWN_GATE.comes.beyond
+  // As its leaves part he is through wherever he fits between them: held there till they stood in the piers, new-1 ran 2 s against nothing he could see (2026-12-23).
+  if (TOWN_GATE.comes.on && b.hands !== undefined) return Math.abs(across) <= Math.min(TOWN_GATE.gap.half, gapHalf(gateParted(b))) && out <= TOWN_GATE.comes.line && out >= -TOWN_GATE.comes.beyond
+  if (b.tick - opens < ticksOf(MAP_LIE.gateOpenSeconds)) return false
   return distance(b.player.at, level.way.town.gate.at) <= MAP_LIE.gateReachMetres || (Math.abs(across) <= TOWN_GATE.gap.half && Math.abs(out) <= TOWN_GATE.gap.deep)
 }
 
