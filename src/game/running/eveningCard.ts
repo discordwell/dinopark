@@ -24,7 +24,7 @@ const CSS = `
 .run-eve .poster i{font:italic 600 14px/1.2 Georgia,serif}
 .run-eve .poster em{margin-top:auto;font:600 12px system-ui,sans-serif;color:#cfe3ee}
 .run-eve h4{margin:0 0 4px;font:700 13px system-ui,sans-serif}
-.run-eve .pick{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:9px;max-height:92px;overflow:auto}
+.run-eve .pick{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:9px;max-height:128px;overflow:auto}
 .run-eve .pick button{padding:3px 8px;min-height:27px;font-size:13px}
 .run-eve .pick button.on{background:var(--gold);border-color:var(--ink)}
 .run-eve .pick button small{display:block;font-size:11px;font-weight:600;color:#45616a}
@@ -44,7 +44,7 @@ export function eveningHtml(v: EveningView): string {
   const picks = `<h4>${esc(T.who)}</h4><div class="pick">${v.who.map((w) => chip('who', String(w.pen), w.pen === v.asked.pen, w.name)).join('')}</div>`
     + (v.rides.length ? `<h4>${esc(T.ride)}</h4><div class="pick">${v.rides.map((r) => chip('ride', String(r.id), r.id === v.asked.ride, r.name)).join('')}${chip('ride', '', v.asked.ride === null, T.noRide)}</div>` : '')
     + `<h4>${esc(T.when)}</h4><div class="pick">${v.nights.map((n) => chip('night', String(n.ahead), n.ahead === v.asked.ahead, T.month(n.ahead, n.month), T.more(n.more))).join('')}</div><div class="say">${esc(T.longer)}</div>`
-  return `<div class="head"><span>${esc(T.title)}</span><button class="ghost" data-action="x" aria-label="Close">&#10005;</button></div><div class="two">${poster}<div>${picks}<button class="go" data-action="go" ${v.refused ? 'disabled' : ''}>${esc(v.refused === 'cash' ? T.short(money(v.priceM)) : T.hang(money(v.priceM)))}</button></div></div>`
+  return `<div class="head"><span>${esc(T.title)}</span><button class="ghost" data-action="x" aria-label="Close">&#10005;</button></div><div class="two">${poster}<div>${picks}<button class="go" data-action="go" ${v.refused ? 'disabled' : ''}>${esc(v.refused === 'cash' ? T.short(money(v.priceM), money(v.haveM)) : T.hang(money(v.priceM)))}</button></div></div>`
 }
 
 export interface EveningCard {

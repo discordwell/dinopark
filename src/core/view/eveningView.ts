@@ -17,6 +17,7 @@ export interface EveningView {
   /** The nights there are: the month each is in, and how many more would come than on a day like today. */
   readonly nights: readonly { readonly ahead: number; readonly month: number; readonly more: number }[]
   readonly priceM: number
+  readonly haveM: number
   readonly refused: EveningRefused | null
 }
 
@@ -32,7 +33,7 @@ export function eveningView(run: Run, picked: Partial<EveningAsked>): EveningVie
   const can = RUN_EVENING.posters.map((_, ahead) => ahead).filter((ahead) => run.move!.month + ahead < MOVE_CLOCK.months && eveningRefused(run, { pen, ride, ahead }) !== 'late')
   const ahead = can.includes(picked.ahead ?? -1) ? picked.ahead! : can.includes(1) ? 1 : can[0] ?? 0, asked = { pen, ride, ahead }
   return {
-    who, rides, asked, priceM: RUN_EVENING.priceM, refused: eveningRefused(run, asked),
+    who, rides, asked, priceM: RUN_EVENING.priceM, haveM: cashOf(run), refused: eveningRefused(run, asked),
     nights: can.map((n) => ({ ahead: n, month: run.move!.month + n + 1, more: eveningBrings(run, { pen, ride, ahead: n }, pull(run)) })),
   }
 }
@@ -55,7 +56,7 @@ export const EVENING_WORDS = {
   more: (n: number): string => `+${people(n)} guests`,
   longer: 'The longer the posters hang, the more come.',
   hang: (m: string): string => `Hang the posters ${m}`,
-  short: (m: string): string => `Posters, lamps and a band: ${m}.`,
+  short: (m: string, have: string): string => `Posters, lamps and a band are ${m}. We have ${have}.`,
   /** On the poster itself. */
   one: 'ONE NIGHT ONLY',
   by: (month: number): string => `by lamplight, month ${month}`,
