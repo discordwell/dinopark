@@ -27,7 +27,7 @@ import { crankAt, gateAt, hatchAt, hatchOfPen, ladderAt, machineAt, type HatchAt
 import { aloft } from './aloft.ts'
 import { jeepUses, type JeepUse } from '../journey/jeep.ts'
 import * as exact from '../geom/exactMath.ts'
-import { aidAt, aidPoint, rackAt, rackPoint, refugeDark } from './power.ts'
+import { aidAt, aidPoint, packHolds, rackAt, rackPoint, refugeDark } from './power.ts'
 import { liesAt, looseNow } from './looseRounds.ts'
 
 export type Usable =
@@ -36,6 +36,8 @@ export type Usable =
   | { readonly kind: 'radio'; readonly at: Vec3 }
   /** R333: a hut's first-aid box with its dressing in it, while you are hurt or carry none. */
   | { readonly kind: 'aid'; readonly station: SiteCell; readonly at: Vec3 }
+  /** The same out of the pack of one who lies dead: which of `BreachLevel.lie`. */
+  | { readonly kind: 'aid'; readonly lie: number; readonly at: Vec3 }
   | { readonly kind: 'rounds'; readonly rounds: LooseRounds; readonly at: Vec3 }
   | { readonly kind: 'locked'; readonly thing: LockedThing; readonly at: Vec3 }
   | RoomUsable
@@ -253,6 +255,11 @@ export function usableOf(level: BreachLevel, b: UsableFrom): Usable | null {
     if (gap(at, p) > ARM.metres.aid || (level.heights !== undefined && !clear(level, yourEye(level, b.player), at3))) continue
     add({ kind: 'aid', station: s.cell, at: at3 }, ARM.metres.aid)
   }
+  if (b.hurt !== undefined || (b.hands !== undefined && b.hands.roll !== true)) level.lie?.forEach((d, lie) => {
+    if (!packHolds(level, b, lie) || gap(at, d.at) > ARM.metres.aid) return
+    const at3 = { x: d.at.x, y: groundAt(level, d.at) + 0.4, z: d.at.z }
+    if (level.heights === undefined || clear(level, yourEye(level, b.player), at3)) add({ kind: 'aid', lie, at: at3 }, ARM.metres.aid)
+  })
   const [lockerWide, lockerHigh, lockerDeep] = assetSpec('station.ammo').size
   for (const s of level.stations) {
     if (refugeDark(level, b.relaysOn, s.cell) || rackAt(level, b, s.cell) === 0) continue

@@ -161,5 +161,10 @@ export function aidPoint(level: BreachLevel, station: SiteCell): Vec2 & { readon
 }
 
 /** R333: whether anything of a station is lit: there are rounds in its case or a dressing in its box. */
+/** What is known of a dead keeper's pack once it was opened, among what his hand has tried (HandsState.tried). */
+export const packOf = (lie: number): string => `lie:${lie}`
+/** Whether the pack of the one who lies there has its dressing in it still: then the cross is on it. */
+export const packHolds = (level: Pick<BreachLevel, 'lie'>, b: Pick<BreachState, 'hands'>, lie: number): boolean => level.lie?.[lie]?.aid === true && b.hands?.tried?.includes(packOf(lie)) !== true
+
 export const stationHolds = (level: BreachLevel, b: Pick<BreachState, 'racksTaken' | 'racksLeft' | 'aidUsed'>, station: SiteCell): boolean =>
   rackAt(level, b, station) > 0 || aidAt(level, b, station)

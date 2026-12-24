@@ -12,6 +12,7 @@ import { BINDING } from '../data/ownHands.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
 import { cellCentreWorld } from '../ids.ts'
+import { packOf } from './power.ts'
 import { usableOf } from './usable.ts'
 
 /** The night's huts with their dressings laid: about `AID.share` of them, far apart, those without rounds first and one that has both. */
@@ -34,13 +35,13 @@ export function withAid(level: BreachLevel): BreachLevel {
   return { ...level, stations: level.stations.map((s) => ({ ...s, aid: chosen.includes(s.cell) })) }
 }
 
-/** Use at a hut's box: the dressing is out of it for the night, and goes on (stepBinding), or whole he takes it with him. Null: it is not what use works now. */
+/** Use at a hut's box, or at a dead keeper's pack with the cross on it (far-4, 112): the dressing is out of it for the night, and goes on (stepBinding), or whole he takes it with him. Null: it is not what use works now. */
 export function takeAid(level: BreachLevel, b: BreachState, events: GameEvent[]): BreachState | null {
   const u = usableOf(level, b)
   if (u?.kind !== 'aid' || b.hands === undefined) return null
   events.push({ kind: 'tried', what: 'aid', at: u.at })
   // He has seen it empty: his hand does not go back to it (locked.ts).
-  const hands = { ...b.hands, tried: [...(b.hands.tried ?? []), `aid:${u.station}`] }, out = { ...b, aidUsed: [...(b.aidUsed ?? []), u.station], hands }
+  const hands = { ...b.hands, tried: [...(b.hands.tried ?? []), 'lie' in u ? packOf(u.lie) : `aid:${u.station}`] }, out = { ...b, ...('lie' in u ? {} : { aidUsed: [...(b.aidUsed ?? []), u.station] }), hands }
   return b.hurt !== undefined ? binds(out) : { ...out, hands: { ...hands, roll: true, took: { tick: b.tick, what: 'roll', rounds: 0 } } }
 }
 
