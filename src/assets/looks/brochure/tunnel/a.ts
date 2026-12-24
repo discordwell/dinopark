@@ -40,8 +40,8 @@ function rib(m: Cut, p: TunnelSpot, i: number, c: TunnelInks) {
 function walk(m: Cut, a: TunnelSpot, b: TunnelSpot, i: number, c: TunnelInks) {
   const run = (color: string, x: number, y: number, u: number, v: number) =>
     m.quad(color, point(a, x, y), point(b, x, y), point(b, u, v), point(a, u, v))
-  if (m.night) m.surface = tile.enamel
-  const floor = m.night ? (i % 2 ? '#48515b' : '#3c474e') : '#125569'
+  if (m.night) m.surface = tile.paving
+  const floor = m.night ? (i % 2 ? '#495a66' : '#394958') : '#10465b'
   run(floor, -5.67, 0.18, 5.67, 0.18)
   if (m.night) {
     const seam = (u: number, v: number) => mix(point(a, u, 0.19), point(b, u, 0.19), v)
@@ -59,9 +59,9 @@ function walk(m: Cut, a: TunnelSpot, b: TunnelSpot, i: number, c: TunnelInks) {
     edge(frame, 6.4, 0.85, 6.4, 0.41)
     edge(ink, 6.4, 0.41, 6.4, 0)
     if (m.night) {
-      for (const u of [0.1, 0.43, 0.76]) {
+      for (const u of [0.13, 0.63]) {
         const slat = (x: number, t: number) => mix(point(a, s * x, 0.22), point(b, s * x, 0.22), u + t)
-        m.quad('#506869', slat(4.94, 0), slat(5.47, 0), slat(5.47, 0.14), slat(4.94, 0.14))
+        m.quad('#506869', slat(4.94, 0), slat(5.47, 0), slat(5.47, 0.23), slat(4.94, 0.23))
       }
     }
   }
@@ -75,13 +75,15 @@ function roof(m: Cut, a: TunnelSpot, b: TunnelSpot, i: number, c: TunnelInks) {
   for (const s of sides) {
     strip(trim, 0.39 * s, 9.46, 0, 9.81)
     strip(m.night ? coal : ink, 3.17 * s, 8.98, 2.94 * s, 9.07)
-    strip(m.night ? zinc : c.frame, 3.17 * s, 9.07, 2.94 * s, 9.16)
+    strip(m.night ? zinc : c.frame, 3.17 * s, 8.98, 2.94 * s, 9.16)
     if (m.night) {
       if ((i + s) % 4 === 0) {
         const on = (u: number, y: number, x = 5.56) => mix(point(a, s * x, y), point(b, s * x, y), u)
         m.surface = tile.lens
-        m.quad('#e6a759', on(0.33, 0.42), on(0.67, 0.42), on(0.67, 0.7), on(0.33, 0.7))
-        m.wash('#8a613c', '#201e20', on(0.37, 0.24, 4.98), on(0.63, 0.24, 4.98), on(0.86, 0.24, 2.78), on(0.14, 0.24, 2.78))
+        m.quad('#d7974c', on(0.34, 0.42), on(0.66, 0.42), on(0.66, 0.66), on(0.34, 0.66))
+        for (const [u, v, end] of [[0.35, 0.43, 3.66], [0.46, 0.57, 2.85], [0.59, 0.65, 3.41]] as const) {
+          m.wash('#745138', '#202228', on(u, 0.24, 4.64), on(v, 0.24, 4.64), on(v + 0.02, 0.24, end), on(u - 0.01, 0.24, end))
+        }
         m.surface = tile.armour
       }
       continue
@@ -99,12 +101,21 @@ function roof(m: Cut, a: TunnelSpot, b: TunnelSpot, i: number, c: TunnelInks) {
       m.tri(mint, wall(x + 0.16, 0.17), wall(x + 0.42, 0.54), wall(x + 0.36, 0.54))
     }
   }
+  // A low gilded lozenge at the broad ribs. Leave the spine smooth
+  // enough to take a running foot.
+  if (!m.night && i % 2 === 0) {
+    const cap = (x: number, y: number, z: number) => point(b, x, b.rise + y, z)
+    for (const s of sides) for (const d of sides) {
+      const a = cap(0, 9.8, d * 1.17), tip = cap(s * 1.08, 9.48, 0)
+      m.tri(s === d ? gold : '#ffe470', a, tip, cap(0, 10.18, 0))
+      m.tri(ink, a, tip, cap(0, 9.45, 0))
+    }
+  }
 }
 
 const frame: TunnelHand['frame'] = (m, spots, ribs, c) => {
   const surface = m.surface
   for (let i = 1; i < spots.length; i++) {
-    if (m.night) m.surface = tile.lip
     walk(m, spots[i - 1]!, spots[i]!, i, c)
   }
   if (m.night) m.surface = tile.armour

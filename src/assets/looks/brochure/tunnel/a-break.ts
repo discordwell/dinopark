@@ -4,7 +4,7 @@ import { mix, point, section, sheet } from './a-vault.ts'
 
 type P = [number, number]
 type Rand = () => number
-const white = '#dafaff', ice = '#809fa8', slate = '#415d69', dark = '#213641'
+const white = '#d5f4fa', ice = '#7695a1', slate = '#415d69', dark = '#213641'
 
 // Polished faces catch the sky in little interrupted lines. The pane is
 // six metres across in the drawing, however far apart these ribs stand.
@@ -12,7 +12,7 @@ function star(m: Cut, a: TunnelSpot, b: TunnelSpot, s: Side, rng: Rand, spread: 
   const wall = sheet(a, b, s, 0, -0.045)
   const at = (x: number, y: number) => wall(x / 6, y / 5.29)
   const stroke = (p: P, q: P, width: number, color: string, taper = 0.63) => {
-    const dx = q[0] - p[0], dy = q[1] - p[1], f = width * 0.5 / Math.hypot(dx, dy)
+    const dx = q[0] - p[0], dy = q[1] - p[1], f = width * 0.5 / (Math.hypot(dx, dy) || 1)
     const side = ([x, y]: P, k: number) => at(x + dy * f * k, y - dx * f * k)
     if (taper) m.quad(color, side(p, 1), side(p, -1), side(q, -taper), side(q, taper))
     else m.tri(color, side(p, 1), side(p, -1), at(...q))
@@ -25,10 +25,10 @@ function star(m: Cut, a: TunnelSpot, b: TunnelSpot, s: Side, rng: Rand, spread: 
     const dx = Math.cos(angle), dy = Math.sin(angle)
     const r = Math.min((dx > 0 ? 6 - cx : -cx) / dx, (dy > 0 ? 5.29 - cy : -cy) / dy)
     const polar = (t: number, k: number): P => [cx + dx * t + dy * k, cy + dy * t - dx * k]
-    const reach = 0.93 + rng() * 0.98
+    const reach = 0.84 + rng() * 1.08
     return {
       root: polar(0.13 + rng() * 0.21, rng() * 0.12 - 0.06),
-      knee: polar(reach * 0.56, (rng() - 0.5) * 0.31),
+      knee: polar(reach * 0.56, (rng() - 0.5) * 0.4),
       tip: polar(reach, (rng() - 0.5) * 0.27),
       elbow: polar(reach + (r - reach) * 0.5, (rng() - 0.5) * 0.5),
       end: polar(r, 0),
@@ -38,9 +38,9 @@ function star(m: Cut, a: TunnelSpot, b: TunnelSpot, s: Side, rng: Rand, spread: 
   for (const [i, ray] of rays.entries()) {
     const { root, knee, tip } = ray, next = rays[(i + 1) % rays.length]!
     m.tri([slate, white, ice, dark][i % 4]!, at(cx, cy), at(...root), at(...next.root))
-    stroke([cx, cy], root, 0.16, white)
+    stroke([cx, cy], root, 0.15, white, 0)
     stroke(root, knee, 0.111, i % 3 ? white : ice)
-    stroke(knee, tip, 0.085, i % 2 ? ice : white, 0)
+    stroke(knee, tip, 0.084, i % 2 ? ice : white, spread ? 0.85 : 0)
     stroke(root, next.root, 0.055, i % 3 ? ice : white)
     if (i % 3 !== 0) stroke(knee, next.knee, 0.063, ice)
     else stroke(knee, [(tip[0] + next.knee[0]) / 2, (tip[1] + next.knee[1]) / 2], 0.084, white, 0)
@@ -48,18 +48,19 @@ function star(m: Cut, a: TunnelSpot, b: TunnelSpot, s: Side, rng: Rand, spread: 
   if (!spread) return
   for (const [i, ray] of rays.entries()) {
     const { elbow, tip, end } = ray, next = rays[(i + 1) % rays.length]!
-    stroke(tip, elbow, 0.087, i % 3 ? white : ice)
-    stroke(elbow, end, 0.063, ice, 0.49)
+    stroke(tip, elbow, 0.096, i % 3 ? ice : white, 0.87)
+    stroke(elbow, end, 0.088, i % 3 ? white : ice, 0.61)
     const joint: P = [(tip[0] + next.tip[0]) / 2 + rng() * 0.37, (tip[1] + next.tip[1]) / 2 - rng() * 0.28]
-    stroke(tip, joint, 0.07, ice)
-    stroke(joint, next.tip, 0.052, i % 2 ? slate : white)
-    if (i % 2) stroke(joint, next.elbow, 0.08, ice, 0)
-    else stroke(elbow, next.elbow, 0.056, slate)
+    stroke(tip, joint, 0.07, ice, 0.87)
+    if (i % 3) stroke(joint, next.tip, 0.069, i % 2 ? slate : white)
+    else stroke(joint, next.knee, 0.081, ice, 0)
+    if (i % 2) stroke(joint, next.elbow, 0.08, ice, 0.5)
+    else stroke(elbow, next.elbow, 0.069, slate)
     if (end[1] < 5.28) continue
     let u = end[0] / 6
     for (let j = 1; j < section.length - 1; j++) {
       const roof = sheet(a, b, s, j, -0.045), v = Math.max(0.02, Math.min(0.98, u + rng() * 0.3 - 0.15))
-      m.quad(ice, roof(u, 0), roof(u + 0.012, 0), roof(v + 0.009, 1), roof(v, 1))
+      m.quad(j % 2 ? ice : slate, roof(u - 0.014, 0), roof(u + 0.014, 0), roof(v + 0.011, 1), roof(v - 0.011, 1))
       u = v
     }
   }
@@ -67,12 +68,12 @@ function star(m: Cut, a: TunnelSpot, b: TunnelSpot, s: Side, rng: Rand, spread: 
 
 function shards(m: Cut, a: TunnelSpot, b: TunnelSpot, s: Side, rng: Rand) {
   // A translucent edge in silhouette, with silver on just one bevel.
-  const chip = (p: V, q: V, r: V) => {
-    const edge = mix(p, q, 0.13 + rng() * 0.18)
+  const chip = (p: V, q: V, r: V, fallen = false) => {
+    const edge = mix(p, q, 0.09 + rng() * 0.14)
     m.surface = tile.lens
-    m.tri(rng() < 0.5 ? ice : white, p, edge, r)
-    m.surface = tile.armour
-    m.tri(rng() < 0.5 ? slate : dark, edge, q, r)
+    m.tri(rng() < 0.68 ? ice : white, p, edge, r)
+    const tint = rng()
+    m.tri(fallen && tint < 0.23 ? '#728e96' : tint < 0.6 ? slate : dark, edge, q, r)
   }
   for (let j = 0; j < 4; j++) {
     const on = sheet(a, b, s, j)
@@ -80,27 +81,28 @@ function shards(m: Cut, a: TunnelSpot, b: TunnelSpot, s: Side, rng: Rand) {
       const n = j === 0 ? 7 : 3
       for (let i = 0; i < n; i++) {
         const t = i / n, len = (0.1 + rng() * 0.97) * (rng() < 0.28 ? 0.33 : 1)
-        chip(on(u, t), on(u, t + (0.58 + rng() * 0.42) / n), on(u + (1 - u * 2) * len * 0.26, t + rng() * 1.35 / n))
+        const v = Math.min(1, Math.max(0, t + (rng() * 2.2 - 0.7) / n))
+        chip(on(u, t), on(u, t + (0.58 + rng() * 0.42) / n), on(u + (1 - u * 2) * len * 0.32, v))
       }
     }
     if (j === 0 || j === 3) {
       const y = j ? 1 : 0
       for (let i = 0; i < 12; i++) {
         const t = i / 12, v = y + (j ? -0.58 : 0.32) * (0.06 + rng() ** 1.7)
-        chip(on(t, y), on(t + (0.6 + rng() * 0.4) / 12, y), on(t + rng() * 0.13, v))
+        chip(on(t, y), on(t + (0.6 + rng() * 0.4) / 12, y), on(Math.min(1, t + rng() * 0.16), v))
       }
     }
   }
-  for (let i = 0; i < 42; i++) {
-    const u = rng(), x = 5.29 - rng() ** 1.6 * 4.85
-    const w = 0.13 + rng() ** 2 * 0.62, l = w * (0.94 + rng() * 1.59)
+  for (let i = 0; i < 54; i++) {
+    const u = rng(), x = 4.95 - rng() ** 1.23 * 4.6
+    const w = 0.16 + rng() ** 2 * 0.55, l = w * (0.94 + rng() * 1.59)
     const theta = rng() * tau, dx = Math.cos(theta), dz = Math.sin(theta)
     const y = 0.25 + rng() * 0.035
     const place = (du: number, dv: number, h = 0) => {
-      const across = s * (x + du * dx - dv * dz), along = du * dz + dv * dx
+      const across = s * Math.min(5.56, x + du * dx - dv * dz), along = du * dz + dv * dx
       return mix(point(a, across, y + h, along), point(b, across, y + h, along), u)
     }
-    chip(place(0, -w * 0.5), place(-w * 0.35, w * 0.5), place(l, 0, rng() * w * 0.36))
+    chip(place(0, -w * 0.5), place(-w * 0.35, w * 0.5), place(l, 0, rng() * w * 0.36), true)
   }
 }
 
