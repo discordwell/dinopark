@@ -585,8 +585,8 @@ function fireRay(
   // On the one night it meets the body the picture shows, as that stands (nightBody.ts); metres along the ground, as the wall's.
   const [eye, flat] = [yourEye(level, player), exact.cos(player.pitch)]
   const way: Spot = { x: dir.x * flat, y: exact.sin(player.pitch), z: dir.z * flat }
-  const met = (seen: Seen, reach: number): number | null => {
-    const s = roundMeets(seen, eye, way, reach / flat)
+  const met = (seen: Seen | null, reach: number): number | null => {
+    const s = seen === null ? null : roundMeets(seen, eye, way, reach / flat)
     return s === null ? null : s * flat
   }
   // Whose body, wherever its pose has it, cannot come near the line is not asked for it.
