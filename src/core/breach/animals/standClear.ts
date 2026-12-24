@@ -16,6 +16,7 @@ import { distance, scale, sub, type Vec2 } from '../../geom/vec2.ts'
 import { groundAt, isBore, isEdge, moveBody, worldOf } from '../../ground/world.ts'
 import { fitOf } from '../../ground/ways.ts'
 import { wrapAngle } from '../player.ts'
+import { roundOf } from './prowlRounds.ts'
 import { byJeeps, inAJeep } from '../../journey/jeep.ts'
 
 type Long = keyof typeof LONG
@@ -80,6 +81,8 @@ function gaveBack(level: BreachLevel, jeeps: BreachState['jeeps'], a: Actor): Ac
     const by = turnsTo(level, jeeps, a), most = (STANDS_CLEAR.turns * Math.PI * TICK_SECONDS) / 180
     return by === 0 ? a : { ...a, facing: wrapAngle(a.facing + Math.sign(by) * Math.min(Math.abs(by), most)) }
   }
+  // One that feeds at home is set back at its place each tick (prowl.ts homeSpot): giving back from there it would tread to and fro.
+  if (a.pack !== null && roundOf(level, a.pack)?.habit !== undefined && (a.prowl?.does === 'eats' || a.prowl?.does === 'listens')) return a
   // Between two things it stands as it is.
   if (nose > STANDS_CLEAR.in && tail > STANDS_CLEAR.in) return a
   const way = nose > tail ? -1 : 1, step = Math.min(STANDS_CLEAR.pace * TICK_SECONDS, Math.max(nose, tail))
