@@ -458,7 +458,7 @@ export function atTheRoomAgain(b: BreachState, level: BreachLevel): BreachState 
     racksTaken: was.racksTaken, racksLeft: was.racksLeft,
     tick: b.tick,
     player: { ...was.player, at: room.room.at, inside: null },
-    ...(level.prowl === undefined ? {} : { prowl: startMinds(level, b.tick)! }),
+    ...(level.prowl === undefined ? {} : { prowl: startMinds(level, b.tick, b.prowl)! }),
     actors,
     attention: actors.map(() => IGNORING),
     headline: startHeadline(level),
