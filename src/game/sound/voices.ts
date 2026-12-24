@@ -1482,6 +1482,25 @@ function land(s: Strike): void {
   breathe({ ...s, t: s.t + v.breathAt }, false, v.breathSeconds, v.breath, VOICES.stoop.formants, VOICES.stoop.formantQ)
 }
 
+/** A hunter takes an edge: its claws rake off the stone, and it lands on two feet (VOICES.stoop.bounds). */
+function bounds(s: Strike): void {
+  const v = VOICES.stoop.bounds
+  for (let i = 0; i < v.rakes; i++) {
+    const t = s.t + i * v.rakeApart, e = envelope(s.ctx)
+    strike(e.gain, t, v.rake * (1 - 0.2 * i), 0.002, v.rakeSeconds)
+    noise(s, t, v.rakeSeconds * 1.6).connect(filter(s.ctx, 'bandpass', v.rakeHz * (1 - 0.13 * i), 3)).connect(e).connect(s.out)
+  }
+  for (const [at, share] of [[v.landAt, 1], [v.landAt + v.second, 0.7]] as const) {
+    const t = s.t + at, thud = osc(s, 'sine', v.thudHz, t, v.thudSeconds * 1.2), e = envelope(s.ctx), d = envelope(s.ctx)
+    thud.frequency.setValueAtTime(v.thudHz, t)
+    thud.frequency.exponentialRampToValueAtTime(v.thudToHz, t + v.thudSeconds)
+    strike(e.gain, t, v.thud * share, 0.004, v.thudSeconds)
+    thud.connect(e).connect(s.out)
+    strike(d.gain, t, v.dirt * share, 0.003, v.dirtSeconds)
+    noise(s, t, v.dirtSeconds * 1.5).connect(filter(s.ctx, 'lowpass', v.dirtHz, 0.6)).connect(d).connect(s.out)
+  }
+}
+
 /** Sound eleven: one beat of your heart (HURT.heart), `peak` of its loudest: the lub, and the softer dub after it. */
 export function heartbeat(s: Strike, peak: number): void {
   const v = HURT.heart
@@ -2040,6 +2059,7 @@ export const VOICE: Readonly<Record<SoundName, Voice>> = {
   'step.down': (s) => stoop(into(s, VOICES.stoop.level), 'down'),
   'step.up': (s) => stoop(into(s, VOICES.stoop.level), 'up'),
   'step.land': (s) => land(into(s, VOICES.stoop.level)),
+  'animal.bounds': (s) => bounds(into(s, VOICES.stoop.level)),
   'animal.roar': roar,
   'animal.call': (s, kind) => callOf(s, kind ?? 'velociraptor'),
   'animal.hurt': (s, kind) => hurt(into(s, VOICES.hurt.level), kind),

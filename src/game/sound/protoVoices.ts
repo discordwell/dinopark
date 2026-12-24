@@ -486,11 +486,12 @@ const creaks = (s: Strike): void => {
   burst(later(s, 0.2), v.linkHz, 8, 0.05, v.link, 0.001)
 }
 
-export type ProtoCue = Extract<SoundName, 'house.lift.opens' | 'house.lift.shuts' | 'house.belt' | 'house.creaks' | 'gate.roll' | 'gate.slam' | 'gate.hit' | 'gate.claws' | 'gate.clack' | 'hatch.ratchet' | 'hatch.ajar' | 'hatch.open' | 'ladder.climb' | 'room.hum' | 'lever.clunk' | 'alarm.dies' | 'dart.pop' | 'dart.reload' | 'chair.roll' | 'truck.arrive' | 'rotor.pass' | 'gates.shut' | 'gates.open' | 'clear.siren' | 'clear.steady' | 'animal.sleep' | 'animal.sigh' | 'bulkhead.open' | 'bulkhead.shut' | 'room.drip' | 'room.monitor' | 'hatch.rain' | 'edge.stones'>
+export type ProtoCue = Extract<SoundName, 'gate.falls' | 'house.lift.opens' | 'house.lift.shuts' | 'house.belt' | 'house.creaks' | 'gate.roll' | 'gate.slam' | 'gate.hit' | 'gate.claws' | 'gate.clack' | 'hatch.ratchet' | 'hatch.ajar' | 'hatch.open' | 'ladder.climb' | 'room.hum' | 'lever.clunk' | 'alarm.dies' | 'dart.pop' | 'dart.reload' | 'chair.roll' | 'truck.arrive' | 'rotor.pass' | 'gates.shut' | 'gates.open' | 'clear.siren' | 'clear.steady' | 'animal.sleep' | 'animal.sigh' | 'bulkhead.open' | 'bulkhead.shut' | 'room.drip' | 'room.monitor' | 'hatch.rain' | 'edge.stones'>
 
 /** The prototypes' voices that are no animal's. */
 export const PROTO_VOICE: Readonly<Record<ProtoCue, (s: Strike) => void>> = {
   'gate.clack': (s) => gateClack(into(s, R.gate.level)),
+  'gate.falls': (s) => { gateClack(into(s, R.gate.level * 0.6)); gateClack(into({ ...s, t: s.t + 0.09 }, R.gate.level)) },
   'hatch.ratchet': (s) => ratchet(into(s, R.ratchet.level)),
   'hatch.ajar': (s) => ajar(into(s, R.ajar.level)),
   'hatch.open': (s) => open(into(s, R.open.level)),
