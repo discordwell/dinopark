@@ -11,7 +11,7 @@ import type { AssetInstance } from '../../../../contract/assets.ts'
 import type { Light } from '../press.ts'
 import type { Cut, Press } from '../ink.ts'
 
-export type Drawn = Extract<HallId, 'hatchery' | 'stables' | 'high' | 'safari' | 'aviary'>
+export type Drawn = HallId
 
 /** Something with moving parts: `pose(share, since)`: how far it is held, 0 to 1, and the seconds since it was done (null: it is not). */
 export interface Moving {

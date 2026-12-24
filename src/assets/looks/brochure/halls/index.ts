@@ -8,4 +8,4 @@ const WORN: 'a' | 'b' = 'b'
 
 export const hallHand = (): HallHand => (((globalThis as { __hallHand?: string }).__hallHand ?? WORN) === 'a' ? handA : handB)
 /** The hall of a variant (its place in HALL_IDS); the first for one that has no art of its own. */
-export const drawn = (variant: number): Drawn => { const id = HALL_IDS[variant]; return id === undefined || id === 'woods' || id === 'townroad' ? 'hatchery' : id }
+export const drawn = (variant: number): Drawn => HALL_IDS[variant] ?? 'hatchery'

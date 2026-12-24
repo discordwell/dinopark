@@ -9,7 +9,7 @@ import { cellX, cellY } from '../ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { RoomHatch, RoomLevel, RoomsNight, ZoneHatch, ZoneRoom } from '../../contract/room.ts'
 import { HOLDER, KEEPER_GATE, PEN_WAYS, ROOM } from '../data/room.ts'
-import { HALLS, type HallPlan } from '../data/halls.ts'
+import { hallOf, type HallPlan } from '../data/halls.ts'
 import * as exact from '../geom/exactMath.ts'
 import { ROOM_ART } from '../data/roomArt.ts'
 import { PLAYER } from '../data/breach.ts'
@@ -140,7 +140,7 @@ export function nearestOnSegment(p: Vec2, a: Vec2, b: Vec2): Vec2 {
 const toSegment = (p: Vec2, a: Vec2, b: Vec2): number => distance(p, nearestOnSegment(p, a, b))
 
 /** R352: what a hall is that is a room of its own; undefined: the keepers' room as every park has it. */
-export const planOf = (room: Pick<RoomLevel, 'hall'>): HallPlan | undefined => (room.hall === undefined || room.hall === 'landing' ? undefined : HALLS[room.hall])
+export const planOf = (room: Pick<RoomLevel, 'hall'>): HallPlan | undefined => hallOf(room.hall)
 
 /** The facing (an entity's: local +Z turned) of a hall's own frame, whose +Z goes to its siren. */
 export const hallFacing = (room: Pick<RoomLevel, 'lever'>): number => { const f = forward(room.lever.facing); return exact.atan2(f.x, f.z) }

@@ -16,7 +16,7 @@ import type { Vec2 } from '../geom/vec2.ts'
 import { entity, v3 } from './parkPlan.ts'
 
 /** The hall's number in the art; null: it is the room every park has. */
-export const hallIndex = (room: Pick<ZoneRoom, 'hall'>): number | null => (planOf(room) === undefined || planOf(room)!.pieces.length === 0 ? null : HALL_IDS.indexOf(room.hall as HallId))
+export const hallIndex = (room: Pick<ZoneRoom, 'hall'>): number | null => (planOf(room) === undefined ? null : HALL_IDS.indexOf(room.hall as HallId))
 
 const at3 = (p: Vec2, y: number): Vec3 => v3(p.x, y, p.z)
 const clamp = (t: number): number => Math.max(0, Math.min(1, t))

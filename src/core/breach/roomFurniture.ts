@@ -83,7 +83,7 @@ function lay(room: RoomLevel): Furniture[] {
   const toSiren = forward(room.lever.facing)
   const turn: Readonly<Partial<Record<FurnitureKind, StandsBy>>> = F.turns[Math.abs(Math.round(c.x / 12) + 2 * Math.round(c.z / 12)) % F.turns.length]!
   // R352: a hall of its own has the board of its pens, and then what is its own.
-  const plan = planOf(room), stands = hallBoxes(room), own = plan !== undefined && plan.pieces.length > 0 ? plan.pieces : undefined
+  const plan = planOf(room), stands = hallBoxes(room), own = plan?.pieces
   const kinds: readonly (readonly [Furniture['kind'], Spec, number?])[] = own === undefined ? (Object.entries(F.kinds) as [FurnitureKind, Spec][]) : [['board', F.kinds.board], ...own.map((p) => ['own', { wide: p.wide, deep: p.deep, behind: 0, by: p.by }, p.own] as const)]
   for (const [kind, spec, which] of kinds) {
     let best: { piece: Furniture; cost: number } | null = null

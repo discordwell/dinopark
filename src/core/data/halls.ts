@@ -9,10 +9,10 @@
 import type { SpeciesId } from '../../contract/park.ts'
 import type { HeartId } from './areas.ts'
 
-/** The areas whose hall is a room of its own. */
-export type HallId = Exclude<HeartId, 'landing'>
+/** The areas whose hall is a room of its own. The landing has the keepers' room as it is drawn, and so have the old woods and the town road, each in a dress of its own (view/roomDress.ts): few nights go through those. */
+export type HallId = Exclude<HeartId, 'landing' | 'woods' | 'townroad'>
 /** In the order of the art's variants (src/assets/looks/brochure/halls). */
-export const HALL_IDS: readonly HallId[] = ['hatchery', 'stables', 'high', 'safari', 'aviary', 'woods', 'townroad']
+export const HALL_IDS: readonly HallId[] = ['hatchery', 'stables', 'high', 'safari', 'aviary']
 
 /** A box on the floor, by its middle, in the hall's frame. */
 export interface HallBox {
@@ -83,6 +83,9 @@ export const LARDER = { xs: [-2.5, 2.5], zs: [-8.4, -6, -3.6, -1.2, 1.2, 3.6], w
 /** The net loft's racks, and the bars in the wall beside the siren. */
 export const NETS = { zs: [-7.4, -3.4, 0.6], w: 6.4, d: 0.9, bars: { from: 2.4, to: 7.2, low: 1.15, high: 3.1 } } as const
 
+/** What an area's hall is; undefined: the keepers' room as it is drawn. */
+export const hallOf = (area: HeartId | undefined): HallPlan | undefined => (area === undefined ? undefined : (HALLS as Partial<Record<HeartId, HallPlan>>)[area])
+
 export const HALLS: Readonly<Record<HallId, HallPlan>> = {
   /** A tent of quilt and lamps in the middle of a dark room: tubs of eggs in the warm, and one that is cold. */
   hatchery: {
@@ -129,9 +132,6 @@ export const HALLS: Readonly<Record<HallId, HallPlan>> = {
     work: { what: 'beam', at: { x: -4.6, z: 9.6 }, turn: Math.PI, hand: { high: 1.32, out: 0.42 }, seconds: 1 },
     over: 'wings',
   },
-  /** Neither of these has a heart, and a night goes through one only when he has built in it: the keepers' room as it is drawn, long and narrow, and wide and low of light. */
-  woods: { half: { long: 12, wide: 10 }, corner: 3, solids: [], pieces: [], over: 'herd' },
-  townroad: { half: { long: 12, wide: 10 }, corner: 3, solids: [], pieces: [], over: 'pack' },
 }
 
 /** How the thing done by hand in a hall goes on after it is done, and what it changes, seconds. */

@@ -15,7 +15,7 @@ import { HEART_ZONE, KEEPER_GATE, PEN_WAYS, ROOM, ZONES } from '../data/room.ts'
 import { SPECIES } from '../data/species.ts'
 import { HALL, WORSE } from '../data/journey.ts'
 import type { HeartId } from '../data/areas.ts'
-import { HALLS, type HallPlan } from '../data/halls.ts'
+import { hallOf, type HallPlan } from '../data/halls.ts'
 import { TOWN_GATE } from '../data/mapNight.ts'
 import { createRng } from '../rng.ts'
 import { add, distance, forward, scale, sub, type Bounds, type Vec2 } from '../geom/vec2.ts'
@@ -297,7 +297,11 @@ export function tunnelsOf(room: Bounds, hatches: readonly Vec2[], { shut, corner
 }
 
 /** Half a hall's ground along x and z, its siren's wall the way `faces` looks (a yaw). */
-const halfFacing = ({ half }: HallPlan, faces: number): Vec2 => (Math.abs(forward(faces).x) > 0.5 ? { x: half.long, z: half.wide } : { x: half.wide, z: half.long })
+function halfFacing(plan: HallPlan | undefined, faces: number): Vec2 {
+  if (plan === undefined) return ROOM.half
+  const { long, wide } = plan.half
+  return Math.abs(forward(faces).x) > 0.5 ? { x: long, z: wide } : { x: wide, z: long }
+}
 
 /** Whether a tunnel to `h` runs back through the hall it comes from. */
 export const throughHall = (box: Bounds, h: Vec2, { mouth, bend }: Pick<ZoneHatch, 'mouth' | 'bend'>): boolean => {
@@ -306,10 +310,10 @@ export const throughHall = (box: Bounds, h: Vec2, { mouth, bend }: Pick<ZoneHatc
 }
 
 /** R352: which way a hall lies: with the wall that has no door where no tunnel then runs through the hall, and they are the shortest. `to`: the hatches of a hall that stands on `box`. Ties go north, south, west, east. */
-function hallFaces(plan: HallPlan, at: Vec2, hatches: (box: Bounds) => readonly Vec2[]): number {
+function hallFaces(plan: HallPlan | undefined, at: Vec2, hatches: (box: Bounds) => readonly Vec2[]): number {
   const cost = (faces: number): number => {
     const half = halfFacing(plan, faces), box = { min: sub(at, half), max: add(at, half) }, to = hatches(box)
-    return tunnelsOf(box, to, { shut: forward(faces), corner: plan.corner }).reduce((s, t, i) => s + (throughHall(box, to[i]!, t) ? 1e4 : 0) + (t.bend === undefined ? distance(t.mouth, to[i]!) : distance(t.mouth, t.bend) + distance(t.bend, to[i]!)), 0)
+    return tunnelsOf(box, to, { shut: forward(faces), ...(plan === undefined ? {} : { corner: plan.corner }) }).reduce((s, t, i) => s + (throughHall(box, to[i]!, t) ? 1e4 : 0) + (t.bend === undefined ? distance(t.mouth, to[i]!) : distance(t.mouth, t.bend) + distance(t.bend, to[i]!)), 0)
   }
   return [0, Math.PI, Math.PI / 2, -Math.PI / 2].map((faces) => ({ faces, cost: cost(faces) })).reduce((a, b) => (b.cost < a.cost - 1e-6 ? b : a)).faces
 }
@@ -485,11 +489,11 @@ export function layZones(act: Pick<BreachAct, 'park'>, given: BreachLevel & { re
     const mast = heart ? { at: mastAt, cell: cellOfWorld(mastAt, m)! } : mastOf(bare as BreachLevel & { readonly way: WayLevel }, nav, door, middle, penCellsAll, masts)
     if (mast === null) return null
     masts.add(mast.cell)
-    // R352: an area's own hall is as large as it is, and has no door in the wall its siren stands against.
-    const plan = hall === undefined || hall === 'landing' ? undefined : HALLS[hall], faces = plan === undefined ? undefined : hallFaces(plan, mast.at, (box) => [
+    // R352: on the journey no hall has a door in the wall its siren stands against (on one landing of six it stood before one, and that tunnel led nowhere); an area's own is as large as it is.
+    const plan = hallOf(hall), corner = plan?.corner ?? 3, faces = hall === undefined ? undefined : hallFaces(plan, mast.at, (box) => [
       ...group.map((i) => gateAndHatch(bare, nav, door, squares[i]!, given.houses?.gates[pens[i]!.pen], mainGate(gateInside(park, park.pens.find((x) => x.id === pens[i]!.pen)!), m), box).hatch), ...stalls.map((s) => s.hatch),
     ])
-    const half = plan === undefined ? ROOM.half : halfFacing(plan, faces!)
+    const half = halfFacing(plan, faces ?? 0)
     const roomBox: Bounds = { min: sub(mast.at, half), max: add(mast.at, half) }
     const choices = group.map(choiceOf)
     const holds = holdsOf(choices, given.seed, z, late, group.map((i) => distance(mids[i]!, given.way.town.gate.at)))
@@ -529,12 +533,12 @@ export function layZones(act: Pick<BreachAct, 'park'>, given: BreachLevel & { re
       }
     })
     if (heart || one) hatches.push(...stalls.map(stallHatch))
-    const tunnels = tunnelsOf(roomBox, hatches.map((h) => h.at), plan === undefined ? {} : { shut: forward(faces!), corner: plan.corner })
+    const tunnels = tunnelsOf(roomBox, hatches.map((h) => h.at), faces === undefined ? {} : { shut: forward(faces), corner })
     const joined = hatches.map((h, k): ZoneHatch => ({ ...h, ...tunnels[k]! }))
     const zoneSquares = [...group.map((i) => squares[i]!), ...(heart || one ? [...stalls.map((s) => s.box), shrink({ min: mast.at, max: mast.at }, -6)] : [])]
     const zone: Bounds = { min: { x: Math.min(...zoneSquares.map((s) => s.min.x)), z: Math.min(...zoneSquares.map((s) => s.min.z)) }, max: { x: Math.max(...zoneSquares.map((s) => s.max.x)), z: Math.max(...zoneSquares.map((s) => s.max.z)) } }
     rooms.push({
-      zone, room: { at: mast.at, half }, mast, lever: faces === undefined ? leverOf(mast.at, joined.map((h) => h.mouth)) : { at: add(mast.at, scale(forward(faces), plan!.half.long - ROOM.leverOffWallMetres)), facing: faces },
+      zone, room: { at: mast.at, half }, mast, lever: faces === undefined ? leverOf(mast.at, joined.map((h) => h.mouth)) : { at: add(mast.at, scale(forward(faces), (Math.abs(forward(faces).x) > 0.5 ? half.x : half.z) - ROOM.leverOffWallMetres)), facing: faces },
       hatches: joined, job: z as RelayId, loop: loopRound(zoneSquares), ...(hall === undefined ? {} : { hall }),
     })
   }
