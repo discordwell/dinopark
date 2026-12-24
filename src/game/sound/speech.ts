@@ -103,7 +103,8 @@ export function createSpeech(ctx: BaseAudioContext, load: (line: string) => Prom
       return asked
     },
     say(line, s, dry) {
-      queue = [...queue, { line, s, dry, at: s.t, waited: 0 }].sort((a, b) => a.at - b.at)
+      const [kind] = line.split('.') as [string]
+      queue = [...queue.filter((w) => V.overtaken[w.line]?.includes(kind) !== true), { line, s, dry, at: s.t, waited: 0 }].sort((a, b) => a.at - b.at)
     },
     update(taken, now, until) {
       const out: { line: string; at: number; broken?: true }[] = []

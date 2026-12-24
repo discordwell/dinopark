@@ -132,6 +132,8 @@ export const SPEECH_SOUND = {
    */
   yields: { withinMetres: 14, besideMetres: 9, afterSeconds: 1.4, betweenSeconds: 0.35, breaksSeconds: 0.09, to: 0.06 },
   waits: { you: 9, rescue: 90, here: 40, lost: 14, still: 16, shout: 0, eye: 30 },
+  /** What makes a line that still waits untrue: a man who runs in has taken the bite it warned of (far-3, 1251 to 1261: "one more came, I lived, and it was said again"). */
+  overtaken: { 'you.hurt': ['shout', 'lost'] } as Readonly<Record<string, readonly string[]>>,
   again: { 'you.lockdown': 120, 'you.locked': 120, 'you.out': 40, 'you.room': 60, 'you.hatch': 12, 'you.last': 120, 'you.shut': 120, 'you.roads': 120, 'you.road': 60, 'you.hurt': 60, 'you.wreck': 40, 'you.eye': 30 } as Readonly<Record<string, number>>,
 } as const
 

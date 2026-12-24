@@ -73,6 +73,12 @@ describe('the voices of the night, and the animals (R265)', () => {
     expect(said[2]!.at).toBeGreaterThan(6)
   })
 
+  // far-3, 1251 to 1261: "One more like that and I am dead": one more came, a man took it, and the line was begun again.
+  it('does not take up a warning again once what it warned of has come', async () => {
+    const said = await heard(16, (t) => (t > 2 && t < 6 ? [raptor(-9)] : []), [[1, say('you.hurt')], [4, say('shout.2', { x: 3, y: 1, z: 3 })]])
+    expect(said.map((s) => s.key)).toEqual(['voice.say:you.hurt', 'voice.say:you.hurt:stop', 'voice.say:shout.2'])
+  })
+
   it('keeps the men of the roll call apart, however long the first has waited', async () => {
     const said = await heard(16, (t) => (t < 4 ? [raptor(-6)] : []), [[0.5, say('here.0')], [2.2, say('here.1')]])
     expect(said.map((s) => s.key)).toEqual(['voice.say:here.0', 'voice.say:here.1'])
