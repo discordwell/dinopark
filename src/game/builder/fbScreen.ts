@@ -1004,7 +1004,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   const ownerSaid = new Set<OwnerMoment>()
   const lacksSaid = new Set<Exclude<Lack, null>>()
   /** A lack's first time on a sign; `shown`: its line has stood (a line kept off it by another, the owner's, is named again at the next part). */
-  let intro: { lack: Exclude<Lack, null>; name: string; pen: number; park: FbPark; from: number; shown: boolean } | null = null
+  let intro: { lack: Exclude<Lack, null>; name: string; pen: number; park: FbPark; from: number; shown: boolean; /** Seconds its line has been up. */ stood: number } | null = null
   const introSays = (i: NonNullable<typeof intro>): string => lackSays(i.park, i.lack, i.pen, i.name)
   /** The pen whose spoiled view his line names for the first time, while it stands there. */
   let spoiltNamed: number | null = null
@@ -1087,14 +1087,15 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       const moment = ownerMoment(m.park, ownerPark)
       ownerPark = m.park
       if (moment && !ownerSaid.has(moment) && owner?.moment !== moment) owner = { moment, pens: m.park.pens.length, day: m.park.day, from: clock, shown: false, times: 0, readFor: 0 }
-      if (intro && intro.park !== m.park) {
+      // A spoiled view can be lived with: that line goes once it has stood to be read (day-2 heard of the same two on three days).
+      if (intro && (intro.park !== m.park || (intro.lack === 'eye' && intro.stood > FB_VIEW.reactSeconds * 4))) {
         if (intro.shown) lacksSaid.add(intro.lack)
         intro = null
       }
       // After the cut every lack has been met and named: the morning after does not name them again.
       if (!intro && m.phase.kind === 'build' && m.park.attack === null) {
         const first = f.signs.find((x) => x.lack !== null && !lacksSaid.has(x.lack))
-        if (first?.lack) intro = { lack: first.lack, name: first.name, pen: first.pen, park: m.park, from: clock, shown: false }
+        if (first?.lack) intro = { lack: first.lack, name: first.name, pen: first.pen, park: m.park, from: clock, shown: false, stood: 0 }
       }
       // It leaves at the first part taken in hand once it has been said (the coordinator, 08:58Z (d): the clone
       // line covered the map while the player worked), and waits while a part is in hand.
@@ -1154,7 +1155,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
         : f.stake?.noRoom && m.held === null ? { text: STAKE_NO_ROOM, pic: PLOT_SVG }
         : mending ? { text: (need.kind === 'path' ? MEND_PATH : MEND_BOWL)(mending.name), pic: needPic }
         : { text: f.line, pic: needPic }
-      if (intro && said.text === introSays(intro)) intro.shown = true
+      if (intro && said.text === introSays(intro)) { intro.shown = true; if (!advisor.reacting()) intro.stood += seconds }
       spoiltNamed = intro?.lack === 'eye' && said.text === introSays(intro) && !advisor.reacting() ? intro.pen : null
       if (said.text === ICE_AGE_LETTER) iceAgeSaid = true
       // His need leads there with a click, once nothing is in hand.
