@@ -4,6 +4,7 @@ import type { BreachLevel } from '../../../contract/level.ts'
 import { LONG } from '../../data/animals.ts'
 import { collidersIn } from '../../geom/colliders.ts'
 import * as exact from '../../geom/exactMath.ts'
+import { raycast } from '../../geom/ray.ts'
 import { signedDistance } from '../../geom/shapes.ts'
 import type { Vec2 } from '../../geom/vec2.ts'
 import { groundAt, isBore, isEdge, worldOf } from '../../ground/world.ts'
@@ -23,4 +24,19 @@ export function deepIn(level: BreachLevel, a: Pick<Actor, 'kind' | 'at' | 'feet'
     if (more !== undefined) deep = Math.max(deep, more(p))
   }
   return deep
+}
+
+/** What stands across its length, and how much of its nose (`way` 1) or its tail (-1) lies beyond where that begins, metres. */
+export interface Across { readonly past: number; readonly by: string }
+
+/**
+ * Wire, a gate, a pillar or a wall across a hunter whose middle stands at `a.at` and whose body lies `facing`: however thin it is, what is past it has gone through it (far-4,
+ * 2026-12-24, at a pen's gate: "their heads come through the wire, the steel gate, the concrete pillar and the wall ... from terrifying to comic in three seconds").
+ * `edges`: a cut's wall counts, which it takes in a bound where it goes on.
+ */
+export function across(level: BreachLevel, a: Pick<Actor, 'kind' | 'at' | 'feet'>, facing: number, way: 1 | -1, edges: boolean): Across | null {
+  const kind = a.kind as keyof typeof LONG, long = way > 0 ? LONG[kind].nose : LONG[kind].tail, [low, high] = TRUNK[kind], feet = a.feet ?? groundAt(level, a.at)
+  const hit = raycast(worldOf(level).set, a.at, { x: -exact.sin(facing) * way, z: -exact.cos(facing) * way }, long, (c) =>
+    c.blocksMove && c.lets === undefined && !isBore(c) && (edges || !isEdge(c)) && (c.band === undefined || (c.band.from < feet + high && c.band.to > feet + low)))
+  return hit === null || long - hit.distance < 1e-6 ? null : { past: long - hit.distance, by: hit.id }
 }

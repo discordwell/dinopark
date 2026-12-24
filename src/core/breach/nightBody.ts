@@ -87,6 +87,23 @@ export function eyesYouFrom(name: HoldName, toYou: number, clipTime: number, see
   return eyed * (Math.abs(toYou) > 0.7 ? -Math.sign(toYou) : exact.sin(seconds / 3.1 + seed * 40) > 0 ? 1 : -1)
 }
 
+// ---------------------------------------------------------------- the way its body lies
+
+/** Faster than this it goes the way its body lies; slower, it backs off from you with its front to you, metres a second. */
+const BACKS_OFF = 1.8
+/**
+ * Which way a hunter's body is to lie (its front is +Z turned by it): as the rules turn it, `yaw`, and once it walks, the way it goes, its head turned on you: what
+ * walks across your front does not slide sideways facing you. `v`: how it goes, metres a second.
+ */
+export function wantsToLie(yaw: number, v: { readonly x: number; readonly z: number }): number {
+  const pace = exact.hypot2(v.x, v.z)
+  if (pace <= 0.9) return yaw
+  const off = wrap(exact.atan2(v.x, v.z) - yaw)
+  return Math.abs(off) < 2.2 || pace > BACKS_OFF ? yaw + off * Math.min(1, (pace - 0.9) / 0.8) : yaw
+}
+/** How fast its body comes round to that, and how fast what is known of its pace follows it: shares a second, of what is left. */
+export const COMES_ROUND = { body: 7, pace: 9 } as const
+
 // ---------------------------------------------------------------- where it is drawn
 
 /** Clips in which an animal facing you is warning you or coming for you (src/game/fp/actors.ts says why they are drawn back). */
