@@ -16,7 +16,7 @@ import { corridorBreachState, corridorLevel } from '../../testing/levels.ts'
 import { oneNight } from '../testing/oneNight.ts'
 import { yawOf } from '../breach/animals/prowlRounds.ts'
 import { builtColliders } from '../../level/built.ts'
-import { animalSeesYou, clear, eyeOf, lineReach, seenShare, topOfYou, yourEye } from './sight.ts'
+import { animalSeesYou, clear, eyeOf, lineReach, roundIn, seenShare, topOfYou, yourEye } from './sight.ts'
 import { aimFor, HUNTER, isReached, netOf, onwardTo, openNear, PERSON, reached, stepToward, walksStraight, wayBetween } from './ways.ts'
 import { feetOf, floorAt, groundAt, settled, worldOf } from './world.ts'
 
@@ -250,5 +250,14 @@ describe('ways', () => {
     expect(distance(p, goal)).toBeLessThanOrEqual(1)
     expect(distance(aimFor(L, HUNTER('velociraptor'), at(50, 60, -2.4), goal), goal)).toBeLessThan(0.5)
     expect(feetOf(L, { at: { x: 50, z: 60 } })).toBeCloseTo(-2.4, 1)
+  })
+})
+
+describe('what a round goes into, for the eye and the ear (RoundEnds)', () => {
+  const l = oneNight('exposed').level
+  const by = (id: string) => roundIn(l, { metres: 5, by: { id } as never }, { x: 0, y: 0, z: 0 })
+  it('is told by what stopped it', () => {
+    expect(['land:rock:walk:1:2', 'land:slab:3', 'land:tree:4', 'land:crates:track:2', 'land:skip:walk:1', 'way:wreck:3', 'built:greatHouse:wall:2', 'land:bed:1'].map(by)).toEqual(['stone', 'stone', 'wood', 'wood', 'metal', 'metal', 'stone', 'earth'])
+    expect(roundIn(l, { metres: 30, by: null }, { x: 0, y: 0, z: 0 })).toBeNull()
   })
 })

@@ -109,18 +109,6 @@ export const SHOT_RADIUS: Readonly<Record<SpeciesId | PackSpecies, number>> = {
 }
 
 /**
- * 2026-12-23, the one night (src/core/breach/shot.ts `bodyMeets`): a body as long as it is drawn, as shares of its asset's size. A post of
- * SHOT_RADIUS round its middle took a round fired a good step beside a raptor that faced you (two-4, 2594) and let one through its head at arm's length
- * as it stood side-on (two-2, 1229 and 1231). `trunk` and `head`: from and to, along the way it faces (of its length) and up (of its height); `wide`: how
- * thick, of its width; `slack`: metres more all round, for a sight that is held by a hand.
- */
-export const SHOT_LONG = {
-  trunk: { from: [-0.2, 0.62], to: [0.17, 0.6], wide: 0.46 },
-  head: { from: [0.17, 0.62], to: [0.46, 0.82], wide: 0.24 },
-  slack: 0.06,
-} as const
-
-/**
  * R135 (1), the feel lane's round two (src/core/breach/shot.ts): a round meets an animal's body from its feet to the
  * top of it as drawn (its asset's height). While it leaps the body is that share of its height higher: the
  * raptor's leap clip lifts its hips 0.47 m of its 1.52 m.

@@ -1,5 +1,7 @@
 /** Unit `shell`. Which sounds the events of one advance start. */
+import type { RoundEnds, RoundIn } from '../../contract/breach.ts'
 import { MAP_LIE } from '../data/mapNight.ts'
+import { ROUND_SOUND } from '../data/roundSound.ts'
 import { PROWL_VOICES } from '../data/prowl.ts'
 import type { GameEvent } from '../../contract/game.ts'
 import type { ProwlEvent } from '../../contract/prowl.ts'
@@ -19,6 +21,12 @@ import type { Spot, Vec2 } from '../geom/vec2.ts'
 import { cellCentreWorld } from '../ids.ts'
 
 const ground = (p: Vec2): Vec3 => ({ x: p.x, y: 0, z: p.z })
+/** A round going in where it ends, and through leaves on its way, behind the bang and later the farther off (ROUND_SOUND). */
+const goesIn = (ends: RoundEnds | undefined): SoundCue[] => {
+  if (ends === undefined) return []
+  const heard = (what: RoundIn | 'leaves', at: Vec3): SoundCue => ({ ...cue(`round.${what}`, at), after: ROUND_SOUND.afterSeconds + Math.hypot(at.x - ends.from.x, at.y - ends.from.y, at.z - ends.from.z) / ROUND_SOUND.metresASecond })
+  return [...(ends.leaves === undefined ? [] : [heard('leaves', ends.leaves)]), ...(ends.in === null ? [] : [heard(ends.in, ends.at)])]
+}
 const atCell = (cell: SiteCell): Vec3 => ground(cellCentreWorld(cell, CELL_WORLD_METRES))
 
 /** R232: the voice of each thing a prowling pair does (src/game/sound/prowlVoices.ts). */
@@ -118,7 +126,7 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     // hands, so its shot is at you, as your steps and your reload are, not placed where you stand.
     case 'shot':
       // lane/no-screen (R238): the revolver's own (`heavy`): its last round sounds as every other; the click after it says it was the last.
-      return [cue(event.heavy === true ? 'revolver.shot' : event.gun === 'pistol' ? (hearing?.rounds === 0 ? 'pistol.lock' : 'pistol.shot') : 'rifle.shot', null), ...(event.bigOne ? [cue('animal.flinch', ground(hearing?.headlineAt ?? event.to))] : [])]
+      return [cue(event.heavy === true ? 'revolver.shot' : event.gun === 'pistol' ? (hearing?.rounds === 0 ? 'pistol.lock' : 'pistol.shot') : 'rifle.shot', null), ...(event.bigOne ? [cue('animal.flinch', ground(hearing?.headlineAt ?? event.to))] : []), ...goesIn(event.ends)]
     case 'dryFire':
       return [cue(event.heavy === true ? 'revolver.click' : 'rifle.dry')]
     // lane/no-screen (R238): your hands on the gun, a lever's bar that sticks and gives, and rounds picked up, all at you.
