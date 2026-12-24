@@ -173,6 +173,18 @@ men on his radio lived. The big one stood still for good where the net had no wa
 Of the hurts, the big one on the last walk gives most of the difference (R335). At `70019dcc5` the hunters also learn from a kill and leave off in six ways (`gunshy.ts`, `ends.ts`,
 night-rules.md), and a pair eating near him no longer counts as an empty stretch (`spell.ts` EATS), which is most of the last step down.
 
+**Is shooting easier than hiding?** (new-2 said so of candidate 111.) The same 24 nights by one who hides and by one who walks upright and shoots what he sees, the gun at his eye, with the rounds he finds
+(`tools/play/gunner.ts`; bodies hit where they are drawn, hunters that learn from a kill):
+
+| a night | hides | shoots |
+|---|---|---|
+| out | 24 of 24 | 23 of 24 (the one: the script stands at a keepers' gate) |
+| minutes | 23.2 | 17.6 |
+| rounds, hunters killed | 11.4, 5.1 | 15.2, 8.4 |
+| hurts, men lost | 3.9, 1.0 | 5.1, 1.6 |
+
+It is quicker and costs more. One round stays enough for one raptor.
+
 **Then**, after far-3 (the night across the island, candidate 118) and a last walk by hand: a pair kept in a stall lies down again instead of pacing over the lid all night, and what a siren draws to a lid stays its own
 time there, 26 to 62 s, no two hatches alike (`ALL_CLEAR.hatchSeconds`). One that looks for him from an edge it cannot come down by looks over and goes on. The big one is let out of whatever its charge has
 left it in. Those at a stopped jeep have a place each. The man who falls for him leaves two rounds by his hand (`LOOSE.byTheFallen`), and lies on the page where the rules have him: until 2026-12-24 a page that
