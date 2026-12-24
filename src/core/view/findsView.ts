@@ -15,9 +15,6 @@ import { metFor } from '../journey/finds.ts'
 import { FIND_PLACES } from '../journey/findPlaces.ts'
 import { entity, v3 } from './parkPlan.ts'
 
-/** Farther than this nothing of them but their light is in the frame. */
-const DRAWN = 80
-
 /** A point of its own frame in the world: +Z before it. */
 const from = (at: Vec2, facing: number, [x, z]: readonly [number, number]): Vec2 => { const [c, s] = [exact.cos(facing), exact.sin(facing)]; return { x: at.x + x * c + z * s, z: at.z - x * s + z * c } }
 
@@ -34,7 +31,6 @@ function burns(kind: FindKind, met: number | null, tick: number): number {
 
 export function findEntities(level: BreachLevel, b: BreachState): EntityView[] {
   return (level.finds ?? []).flatMap((f, i): EntityView[] => {
-    if (distance(f.at, b.player.at) > DRAWN) return []
     const met = metFor(b, i), lit = burns(f.kind, met, b.tick) > 0, seconds = b.tick / TICK_HZ
     const put = (what: string, asset: EntityView['asset'], place: readonly [number, number], turn = 0, more: Parameters<typeof entity>[3] = {}, high = 0): EntityView => { const p = from(f.at, f.facing, place); return entity(`find:${i}:${what}`, asset, v3(p.x, groundAt(level, p) + high, p.z), { facing: f.facing + turn, ...more }) }
     const P = FIND_PLACES
@@ -55,7 +51,7 @@ export function findLamps(level: BreachLevel, b: BreachState): LampView[] {
     const k = burns(f.kind, metFor(b, i), b.tick), on = k > 0
     const lamp = (key: string, place: readonly [number, number], high: number, power: number, pool?: 'hall' | 'street', far = false): LampView => { const p = from(f.at, f.facing, place), y = groundAt(level, p); return { key: `lamp:find:${i}:${key}`, at: v3(p.x, y, p.z), lightY: y + high, colour: 0xffe2b0, on, light: { power, ...(pool === undefined ? {} : { pool }) }, ...(far ? { far: true as const } : {}) } }
     // Its glass, and what it throws along the ground.
-    if (f.kind === 'lamp') return [lamp('glass', FIND_PLACES.lamp.lamp, 0.35, 2.6 * k), lamp('near', [0, 2.4], 1, 6.5 * k, 'hall'), lamp('far', [0, 6], 1.7, 6 * k, 'hall')]
+    if (f.kind === 'lamp') return [lamp('glass', FIND_PLACES.lamp.lamp, 0.35, 2.6 * k), lamp('near', [0, 2.6], 1.5, 6.5 * k, 'hall'), lamp('far', [0, 6.4], 2.2, 6 * k, 'hall')]
     if (f.kind === 'radio') return [lamp('dial', [0, 0.35], 0.95, 2 * k)]
     if (f.kind === 'flare') return [lamp('fire', [0, 0], 0.7, -7.5 * k)]
     const post = from(f.at, f.facing, FIND_PLACES.balloon.post), y = groundAt(level, post)

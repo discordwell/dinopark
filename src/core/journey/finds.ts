@@ -15,9 +15,10 @@ import { TICK_HZ } from '../data/scale.ts'
 import { add, distance, scale, sub, type Vec2 } from '../geom/vec2.ts'
 import * as exact from '../geom/exactMath.ts'
 import type { Collider } from '../geom/shapes.ts'
+import { collidersIn } from '../geom/colliders.ts'
 import { FIND_BODIES } from './findPlaces.ts'
-import { footingOf, openNear, PERSON, wayBetween } from '../ground/ways.ts'
-import { groundAt } from '../ground/world.ts'
+import { footingOf, onwardTo, openNear } from '../ground/ways.ts'
+import { groundAt, worldOf } from '../ground/world.ts'
 import { cellCentreWorld } from '../ids.ts'
 import { createRng } from '../rng.ts'
 import { openBetween } from '../ground/sight.ts'
@@ -29,8 +30,6 @@ export function findsOf(isle: Pick<Isle, 'seed'>, j: Pick<Journey, 'areas' | 'se
   const n = Math.max(1, j.areas.length), k = j.seen.length - 1
   return order.filter((_, i) => i % n === k)
 }
-
-const BY_THE_WAYS = { ...PERSON, ways: true }
 
 /** Everything of the area that is something to him already: what burns, what stands with a roof, where he goes down, what stirs. */
 function known(level: BreachLevel): (p: Vec2) => number {
@@ -45,23 +44,27 @@ function known(level: BreachLevel): (p: Vec2) => number {
   return (p) => Math.min(...at.map((q) => distance(p, q)), ...boxes.map((b) => toBox(p, b)))
 }
 
-/** They are set by the ways he goes on foot, from the gate and the chair to every hatch and between two of them, where those are farthest from anything. */
+/** They are set by the ways he goes on foot between the gate and every hatch, and on the landing the airfield and the chair, where those are farthest from anything. */
 export function layFinds(level: BreachLevel, kinds: readonly FindKind[]): readonly Find[] {
   const { way } = level, hatches = (level.rooms ?? []).flatMap((r) => r.hatches.map((h) => h.at))
   if (kinds.length === 0 || way === undefined || level.land === undefined || hatches.length === 0) return []
   const spot = (p: Vec2): { x: number; z: number; y: number } => ({ x: p.x, z: p.z, y: groundAt(level, p) })
-  const from = [way.town.at, ...(level.byRoad === true ? [] : [cellCentreWorld(level.door, level.cellWorldMetres), way.airfield.radio])]
-  const pairs = [...from.flatMap((a) => hatches.map((h) => [a, h] as const)), ...hatches.slice(1).map((h, i) => [hatches[i]!, h] as const)].filter(([a, b]) => distance(a, b) > FINDS.clear * 2)
+  const to = [way.town.at, ...(level.byRoad === true ? [] : [way.airfield.radio])]
   const off = known(level), along: { readonly at: Vec2; readonly on: Vec2; readonly gap: number }[] = []
-  for (const [a, b] of pairs) {
-    const walk = wayBetween(level, BY_THE_WAYS, spot(a), spot(b))
-    if (walk === null) continue
-    for (let i = 0, s = 0; i + 1 < walk.at.length; i++) {
-      const [p, q] = [walk.at[i]!, walk.at[i + 1]!], d = distance(p, q)
-      for (; s < d; s += FINDS.every) { const at = add(p, scale(sub(q, p), s / d)); along.push({ at, on: scale(sub(q, p), 1 / Math.max(d, 1e-6)), gap: off(at) }) }
-      s -= d
+  // The ways to one place are read off one field: every hatch to the gate, and on the landing to the airfield too.
+  for (const b of to) for (const a of [...hatches, ...(level.byRoad === true ? [] : [cellCentreWorld(level.door, level.cellWorldMetres)])]) {
+    if (distance(a, b) < FINDS.clear * 2) continue
+    const goal = spot(b)
+    for (let p = spot(a), k = 0; k < 120; k++) {
+      const on = onwardTo(level, p, goal, FINDS.every)
+      if (on === null || on.metres < FINDS.every || distance(on.aim, p) < 0.5) break
+      const at = { x: on.aim.x, z: on.aim.z }
+      along.push({ at, on: scale(sub(at, p), 1 / distance(at, p)), gap: off(at) })
+      p = on.aim
     }
   }
+  // Nothing that stands within so far of it but leaves and grass.
+  const set = worldOf(level).set, open = (p: Vec2): boolean => collidersIn(set, { min: { x: p.x - FINDS.room, z: p.z - FINDS.room }, max: { x: p.x + FINDS.room, z: p.z + FINDS.room } }, (c) => c.blocksMove).length === 0
   const out: Find[] = []
   for (const kind of kinds) {
     const free = (p: Vec2): number => Math.min(...out.map((f) => distance(f.at, p) * 0.5), Infinity)
@@ -70,7 +73,7 @@ export function layFinds(level: BreachLevel, kinds: readonly FindKind[]): readon
     for (const w of best.slice(0, 40)) {
       const side = { x: -w.on.z, z: w.on.x }
       const at = [1, -1].flatMap((h) => FINDS.aside.map((m) => add(w.at, scale(side, h * m)))).flatMap((p): Vec2[] => { const o = openNear(level, 'person', spot(p), 1.5); return o === null ? [] : [{ x: o.x, z: o.z }] })
-        .find((p) => off(p) >= FINDS.clear * 0.8 && !['water', 'thicket', 'mud'].includes(footingOf(level, p, groundAt(level, p))) && Math.abs(groundAt(level, p) - groundAt(level, w.at)) < 1.2 && openBetween(level, w.at, p, 0.5))
+        .find((p) => off(p) >= FINDS.clear * 0.8 && open(p) && !['water', 'thicket', 'mud'].includes(footingOf(level, p, groundAt(level, p))) && Math.abs(groundAt(level, p) - groundAt(level, w.at)) < 1.2 && openBetween(level, w.at, p, 0.5))
       if (at === undefined) continue
       const to = sub(w.at, at)
       out.push({ kind, at, facing: exact.atan2(to.x, to.z) })
