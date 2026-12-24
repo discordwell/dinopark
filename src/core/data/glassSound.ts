@@ -9,5 +9,5 @@ export const GLASS_SOUND = {
   claws: { steps: 9, gap: 0.085 },
   groan: [[118, 92, 0.5], [171, 139, 0.32]],
   givesSeconds: 1.5,
-  level: { thud: 0.5, claws: 0.55, spit: 0.32, struck: 0.9, gives: 0.62, gone: 0.95 },
+  level: { thud: 0.5, claws: 0.55, spit: 0.32, struck: 0.9, gives: 1.6, gone: 0.95 },
 } as const satisfies { readonly crackHz: readonly [number, number]; readonly shardHz: readonly [number, number]; readonly [k: string]: unknown }

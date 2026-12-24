@@ -80,6 +80,7 @@ import type { NightDoes, Seen } from '../breach/nightBody.ts'
 import { containStakes } from '../ratings/stakes.ts'
 import * as exact from '../geom/exactMath.ts'
 import { cableEntities, cableLamps, carriedEye, ownMoments } from './cableView.ts'
+import { glassGaps, panePose } from './glassNightView.ts'
 import { coasterEntities, coasterLamps, coasterMoments, heardFromHigh, lampsFromHigh, seesOver } from './trainView.ts'
 import { hearsFar } from '../breach/train.ts'
 import { pensOfPacks } from '../breach/animals/alongside.ts'
@@ -571,7 +572,7 @@ export function breachScenery(level: BreachLevel, park: ParkState, risk?: RiskRe
   const named = level.way
   // R214: nor anything it lays for the look in the town gate's way (gateWay.ts), the paving and the forest's trees apart.
   const inGatesWay = (e: EntityView): boolean => named !== undefined && !e.asset.startsWith('ground.') && !e.key.startsWith('tree:') && entityReach(e).some((p) => inTheGatesWay(named, p))
-  out.push(...dressLevel(level, park).filter((e) => !inGatesWay(e) && (named === undefined || !e.asset.startsWith('plant.') || e.key.startsWith('tree:') || e.key.startsWith('under:') || !hidesAName(named, e.asset, e.at, e.scale))))
+  out.push(...glassGaps(level, dressLevel(level, park)).filter((e) => !inGatesWay(e) && (named === undefined || !e.asset.startsWith('plant.') || e.key.startsWith('tree:') || e.key.startsWith('under:') || !hidesAName(named, e.asset, e.at, e.scale))))
   // Where a pack feeds: its carcass, and at the lab's hatchery or an incident a keeper who did not get out.
   for (const p of level.packs) {
     if (p.behaviour !== 'feeding') continue
@@ -594,7 +595,7 @@ export function breachScenery(level: BreachLevel, park: ParkState, risk?: RiskRe
   level.lie?.forEach((d, i) => out.push(entity(`lie:${i}`, d.who === 'keeper' ? 'person.keeper' : 'person.guest', on(d.at), { facing: d.facing, clip: 'death', clipTime: 60, variant: i })))
   for (const pen of park.pens) {
     // An electric fence changes with its relay, so it is drawn with the breach's moving parts.
-    out.push(...keeperGaps(level, penEntities(pen, gateInside(park, pen), penHold(level, pen), m).filter((e) => e.asset !== 'fence.electric')))
+    out.push(...glassGaps(level, keeperGaps(level, penEntities(pen, gateInside(park, pen), penHold(level, pen), m).filter((e) => e.asset !== 'fence.electric'))))
   }
 
   // Look round twenty-one (R149): an open ground's fence, broken open where its packs came out (groundFence.ts).
@@ -859,7 +860,9 @@ function actorEntity(level: BreachLevel, a: Actor, seconds: number, attention: A
   const facing = wary ? toYou + side : warning || looking || call ? toYou : facingOfYaw(a.facing)
   // R231, R232: one of a prowling pair is drawn doing what it does, facing where the rules have it face, whether or not that is you.
   const prowling = mind === undefined ? null : prowlPose(asset, a, mind, seconds)
-  const drawn = prowling ?? { facing, clip, clipTime }
+  // R351: at the glass of his tunnel, or in at a gap of it.
+  const pane = panePose(level, asset, a, seconds, clipOf)
+  const drawn = pane !== null ? { facing: facingOfYaw(a.facing), ...pane } : prowling ?? { facing, clip, clipTime }
   return entity(`actor:${a.id}`, asset, on(noseClear(level, a, player.at), feetOf(level, a)), drawn)
 }
 
@@ -1656,7 +1659,7 @@ const BREACH_EVENT_KIND: Readonly<Record<BreachEvent['kind'], true>> = {
   // home/rooms: every zone's rooms' own.
   clearSiren: true, clearFalls: true, allClear: true, firstTime: true, stirs: true, wakes: true, roomDoor: true, watches: true,
   // home/prowl: what a pair does that is seen and heard.
-  prowl: true, cable: true, coaster: true, fell: true,
+  prowl: true, cable: true, coaster: true, pane: true, fell: true,
   // R334: the opening's.
   deskAsks: true, domeHunter: true, domeBlow: true, landed: true, bounds: true,
 }
@@ -2002,7 +2005,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   for (const pen of park.pens) {
     if (FENCES[pen.tier].asset !== 'fence.electric' || penHold(level, pen) === 'loose') continue
     const live = level.relays.some((r, i) => r.pen === pen.id && (b.relaysOn[i] ?? false))
-    entities.push(...keeperGaps(level, penEntities(pen, gateInside(park, pen), 'held', m, live ? 'on' : 'dead').filter((e) => e.asset === 'fence.electric')))
+    entities.push(...glassGaps(level, keeperGaps(level, penEntities(pen, gateInside(park, pen), 'held', m, live ? 'on' : 'dead').filter((e) => e.asset === 'fence.electric'))))
   }
   // R39, art/doors: a command center you did not sit in stands shut and dark, its front toward its
   // door (a refuge that saves); its doors slide open while you are at them or inside, so the dark room
@@ -2285,6 +2288,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     sounds: b.coasters === undefined ? sounds(events, b, level) : heardFromHigh(level, b, sounds(events, b, level)),
     moments: [...truceMoments(b), ...footfalls(b, entities, b.player.at, seconds), ...prowlHeard(level, b, seconds), ...roomMoments(level, b, seconds), ...jeepMoments(level, b, seconds), ...findMoments(level, b, seconds), ...(level.houses === undefined || belowRoom(level, b) ? [] : houseMoments(level, b)), ...ownMoments(level, b, seconds), ...coasterMoments(level, b, seconds)],
     ...((b.cables === undefined && b.coasters === undefined) || b.player.underground !== null ? {} : { over: seesOver(level, b) }),
+    ...(b.glass === undefined ? {} : { glass: b.glass }),
     glints,
     opening: null,
     ...(happened.some(nightLost) ? { again: true as const } : {}),

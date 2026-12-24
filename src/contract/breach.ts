@@ -6,7 +6,7 @@
 import type { Vec3 } from './view.ts'
 import type { Hum } from '../core/breach/animals/follows.ts'
 import type { Rumble } from '../core/breach/animals/alongside.ts'
-import type { Aloft, CableEvent, CableNight, CoasterEvent, CoasterNight } from './ownPark.ts'
+import type { Aloft, CableEvent, CableNight, CoasterEvent, CoasterNight, GlassBlow, GlassEvent, GlassNight } from './ownPark.ts'
 import type { Motor } from '../core/journey/jeepCalls.ts'
 import type { FindEvent, InJeep, JeepEvent, JeepNight, JeepWant } from './journey.ts'
 import type { Spot, Vec2 } from '../core/geom/vec2.ts'
@@ -206,6 +206,12 @@ export interface Actor {
    * not minding you.
    */
   readonly framed?: Framed
+  /**
+   * R351 (animals/atPanes.ts): he is in the glass that goes through its pen, and it is at this pane or on its way there; at `next` it strikes, or has only come to look. `through`: it goes in by
+   * the gap where one was, or out again.
+   */
+  readonly atPane?: { readonly glass: number; readonly pane: number; readonly next: Tick }
+  readonly through?: { readonly glass: number; readonly pane: number; readonly to: 'in' | 'out' }
   /**
    * R139: the tick it gave its tell (`tell`) in this attack. R190 (1): under the growl's rule, the tick its growl's clock
    * counts from: each tick you spend in a refuge moves it on one, so the clock stands still there. Absent: it has not.
@@ -696,6 +702,8 @@ export interface BreachState extends BreachSnapshot {
   readonly cables?: readonly CableNight[]
   /** R326: his coasters as they stand or run tonight, in the order of `BreachLevel.own.coasters`. Absent: he built none. */
   readonly coasters?: readonly CoasterNight[]
+  /** R351: his tunnels' glass as it is tonight, in the order of `BreachLevel.own.glass`. Absent: he has none. */
+  readonly glass?: readonly GlassNight[]
   /**
    * R215 (2026-12-21): the quiet's clock (src/core/breach/animals/quiet.ts): the tick since which nothing has been near you
    * or awake to you, how many pairs the quiet has sent this night, and, in the last `QUIET_SENDS.aheadSeconds` before one
@@ -1032,6 +1040,7 @@ export type BreachEvent =
   | JeepEvent
   | FindEvent
   | CoasterEvent
+  | GlassEvent
   /** R294: you came down off a height that hurts, so many metres: hurt as by a bite, and nobody can take it for you. */
   | { readonly kind: 'fell'; readonly at: Vec2; readonly metres: number }
   /** You came down off an edge, `metres`, hurt by it or not: heard and felt. */
@@ -1050,6 +1059,8 @@ export type BreachEvent =
 export interface AnimalTickInput {
   readonly tick: Tick
   readonly player: PlayerState
+  /** R351: his tunnels' glass as it is. Absent: he has none. */
+  readonly glass?: readonly GlassNight[]
   /** Where the player fired from this tick, or null; fodder notices a shot within 3 cells (table 3.7). */
   readonly shotFrom: Vec2 | null
   /** The actor the shot hit, if any; breach-core resolves the ray, breach-animals the damage. */
@@ -1136,6 +1147,8 @@ export interface AnimalTickResult {
   /** Lethal hits that land this tick (r84). breach-core gives each to a member or the player. */
   readonly hits: readonly { readonly by: ActorId | 'headline'; readonly at: Vec2; readonly cause: Cause; readonly large: boolean }[]
   readonly events: readonly BreachEvent[]
+  /** R351: their blows on the glass he is in. Absent: none. */
+  readonly blows?: readonly GlassBlow[]
 }
 
 /**

@@ -14,6 +14,7 @@ import { openingPoint } from '../../geom/planPoint.ts'
 import { ownInPen, ownSpots } from '../../breach/ownScenery.ts'
 import { linePads } from '../../breach/cableways.ts'
 import { coasterPads, lowRails } from '../../breach/coasters.ts'
+import { tunnelPads } from '../../breach/tunnels.ts'
 import { SITE } from '../../data/scale.ts'
 import { atan2 } from '../../geom/exactMath.ts'
 import { penCells as cellsOfPen } from '../../park/footprint.ts'
@@ -220,7 +221,7 @@ export function siteOf(level: BreachLevel, park: ParkState): Site {
   // The control room's dome and its tunnel, where the night begins.
   pads.push({ box: grown(boundsOf([-9, 9].flatMap((u) => [1, 41].map((v) => openingPoint(level, { u, v }))).map((p) => ({ min: p, max: p }))), 1), round: 2 })
   for (const b of kept) pads.push({ box: grown(b, 2), round: 2 })
-  pads.push(...linePads(level, park), ...coasterPads(level, park))
+  pads.push(...linePads(level, park), ...coasterPads(level, park), ...tunnelPads(level, park))
 
   const steps = new Set<number>()
   park.walk.forEach((c, i) => {
