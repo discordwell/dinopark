@@ -2202,12 +2202,13 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   // R222 (GATE_LEAVE.lamps): the town's own lamps, coming on ahead of you as you come out through its gate, no banner of the park's on them.
   // R335: and on down the road as the gate parts, so that what stands open is a way to somewhere.
   const lit = b.leaving !== undefined ? townLampsLit(b.leaving, leavingFor(b, b.leaving)) : TOWN_GATE.comes.on && b.hands !== undefined && b.mapNight?.gateOpens !== undefined ? Math.floor(((b.tick - b.mapNight.gateOpens) / TICK_HZ - 1) / 0.8) : 0
-  if (lit > 0 && level.way !== undefined) {
-    for (const [i, [across, out]] of GATE_LEAVE.lamps.along.slice(0, lit).entries()) {
+  if (level.way !== undefined && (lit > 0 || b.leaving !== undefined)) {
+    for (const [i, [across, out]] of GATE_LEAVE.lamps.along.entries()) {
       const p = fromGateFrame(level.way, across, out)
       const key = `way:town:lamp:${i}`
-      lamps.push({ key, at: v3(p.x, assetSpec('prop.lamp').size[1], p.z), colour: LOOK.lampColour, on: true })
-      entities.push(entity(key, 'prop.lamp', v3(p.x, 0, p.z), { clip: 'on', variant: WALK_LAMP.bare }))
+      // Its post stands whether or not it burns: with the light gone the whole lamp was gone (new-2, 2884 to 2895).
+      entities.push(entity(key, 'prop.lamp', v3(p.x, 0, p.z), { clip: i < lit ? 'on' : 'dead', variant: WALK_LAMP.bare }))
+      if (i < lit) lamps.push({ key, at: v3(p.x, assetSpec('prop.lamp').size[1], p.z), colour: LOOK.lampColour, on: true })
     }
   }
   // Round ten (gameplay's 09:10Z, R114): the jobs are the errands the way out needs (`errands`); the silent lead is none of them.
