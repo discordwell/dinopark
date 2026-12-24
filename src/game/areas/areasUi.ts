@@ -333,7 +333,9 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     // The garden's tiles are the zoo's own, and name their clicks as its palette does.
     const g = e.target instanceof Element ? e.target.closest<HTMLElement>('.tools [data-action]') : null
     if (g) return on.garden(g.dataset.action!, g.dataset)
-    const t = e.target instanceof Element ? e.target.closest<HTMLElement>('[data-a]') : null
+    // Between two tiles of the list lies a strip of four pixels: a click on it is the nearer tile's (day-2, 2026-12-24: "a click on an animal in the list does nothing and says nothing", twice at one place).
+    const under = (dx: number, dy: number): HTMLElement | null => document.elementFromPoint(e.clientX + dx, e.clientY + dy)?.closest<HTMLElement>('.tools .tile[data-a]') ?? null
+    const t = e.target instanceof Element ? e.target.closest<HTMLElement>('[data-a]') ?? (e.target.closest('.tools') && e.isTrusted ? under(0, -4) ?? under(0, 4) ?? under(-4, 0) ?? under(4, 0) : null) : null
     if (!t || (t instanceof HTMLButtonElement && t.disabled)) return
     const d = t.dataset, a = d.a!
     if (!twice.pressed(d.asks ?? `${a}:${d.v ?? d.id ?? ''}`, d.asks !== undefined && isMuch(Number(d.much), cashNow))) return
@@ -402,7 +404,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
       const ours = zooPens(m.isle)
       body += (m.isle.crates.length || ours.length ? '<div class="sub">New animals</div>' : '') + (Object.keys(FB_SPECIES) as SpeciesId[]).map((s) => tile({ kind: 'pen', species: s }, head(s, bornCoat(forSale(m.isle, s)), forSale(m.isle, s)), names(s), animalPriceM(m.isle, s), m, '', m.shows(s, forSale(m.isle, s)))).join('')
       // Below what can be bought: a zoo of fifteen would push the prices out of sight.
-      if (ours.length) body += `<div class="sub">From the zoo</div><div class="crates">${zooPlaces(m.isle).map((o) => o === null ? '<div class="tile gone"></div>' : `<button class="tile" data-a="find" data-area="${o.area}" data-id="${o.pen.id}" title="${esc(names(o.pen.species))}"><div class="ic">${head(o.pen.species, o.pen.coat, o.pen.genes)}</div><span>${esc(o.pen.name)}</span></button>`).join('')}</div>`
+      if (ours.length) body += `<div class="sub">From the zoo</div><div class="crates">${zooPlaces(m.isle).map((o) => o === null ? '<div class="tile gone"></div>' : `<button class="tile" data-a="find" data-area="${o.area}" data-id="${o.pen.id}" title="${esc(`${names(o.pen.species)}${o.area === m.active ? '' : `, at ${areaSpec(o.area).name.replace(/^The /, 'the ')}`}`)}"><div class="ic">${head(o.pen.species, o.pen.coat, o.pen.genes)}</div><span>${esc(o.pen.name)}</span></button>`).join('')}</div>`
     } else if (m.tab === 'build') {
       body = tile({ kind: 'resort' }, buildIcon('resort'), 'Resort', resortPriceM(m.isle), m) + (a.brood ? '' : tile({ kind: 'nursery' }, EGG, 'Nursery', NURSERY.priceM, m)) + tile({ kind: 'building', what: 'yard' }, icons.lab, PART_NAME.yard, FB_BUILDING.yard.priceM, m) + tile({ kind: 'building', what: 'station' }, icons.station ?? icons.lab, PART_NAME.station, FB_BUILDING.station.priceM, m, '', about(SAY.stationDoes(m.road, a.area.site.buildings.some((b) => b.kind === 'station'))))
       const next = PLANES.bigger[m.isle.planes]
