@@ -46,6 +46,8 @@ export interface Net {
   readonly pen: Uint16Array
   /** Which of those pens (by the same number) are shut for the night, 1 each: no hunter goes in or out of one, by a gate, a ramp or over its wall. */
   readonly shut: Uint8Array
+  /** The nodes of a walk that runs askew high over the ground: over a pen's wall, not in at it. */
+  readonly aloft: ReadonlySet<number>
   /** The nodes over a cell's own ground there are, 0 where a cell has none, so most cells are asked once. */
   readonly nodes: number
   readonly world: World
@@ -87,11 +89,14 @@ function build(level: BreachLevel, w: World): Net {
     }
   }
   const extra: { y: number; k: number; pipe: LandCrossing | null }[] = []
+  const aloft = new Set<number>()
   for (const s of w.surfaces) each(s.box, 0, (k) => {
     const p = at(k)
     if (p.x < s.box.min.x || p.x > s.box.max.x || p.z < s.box.min.z || p.z > s.box.max.z) return
     const y = heightOn(s, p)
-    if (y > -Infinity) extra.push({ y, k, pipe: null })
+    if (y === -Infinity) return
+    if (s.strip !== undefined) aloft.add(cells + extra.length)
+    extra.push({ y, k, pipe: null })
   })
   const crossed = (c: LandCrossing): Bounds => ({ min: { x: Math.min(c.a.x, c.b.x), z: Math.min(c.a.z, c.b.z) }, max: { x: Math.max(c.a.x, c.b.x), z: Math.max(c.a.z, c.b.z) } })
   for (const c of w.land?.land.crossings ?? []) each(crossed(c), c.half, (k) => {
@@ -160,7 +165,7 @@ function build(level: BreachLevel, w: World): Net {
       for (const f of FITS) if (roof < y[n]! + HEIGHTS.fits[f].tall) open[n]! &= ~BIT[f]
     }
   }
-  return { origin: min, cols, rows, y, cell, next, open, ...footings(level, w, cols, rows, at, each), nodes, world: w, leaps: new Map() }
+  return { origin: min, cols, rows, y, cell, next, open, ...footings(level, w, cols, rows, at, each), aloft, nodes, world: w, leaps: new Map() }
 }
 
 /** What each cell's ground is, and which sunk pen it lies in. */
@@ -346,9 +351,9 @@ export const PERSON: Gait = { fit: 'person', bounds: false }
 function stepTo(net: Net, g: Gait, n: number, m: number): number {
   const bit = BIT[g.fit]
   const [a, b] = [net.pen[net.cell[n]!]!, net.pen[m]!]
-  // A zoo's wall holds what is in it, and what is kept in it keeps others out.
-  if (a !== b && g.fit !== 'person' && (net.shut[a] === 1 || net.shut[b] === 1)) return -1
   const found = nodeIn(net, m, net.y[n]!, bit)
+  // A zoo's wall holds what is in it, and what is kept in it keeps others out; a walk goes over it.
+  if (a !== b && g.fit !== 'person' && (net.shut[a] === 1 || net.shut[b] === 1) && !(net.aloft.has(n) && net.aloft.has(found))) return -1
   const near = found !== -1 && g.fit === 'person' && g.ways === true && Math.abs(net.y[found]! - net.y[n]!) > HEIGHTS.netStep ? -1 : found
   if (near !== -1 || (!g.bounds && g.drops !== true)) return near
   const cells = net.cols * net.rows
