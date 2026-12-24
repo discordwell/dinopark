@@ -4,6 +4,7 @@
 //   eyes: `door` a step in from the nearest tunnel's door, looking to the siren; `ahead` from the far end to it; `back` from the siren to the far end; `across` from one side; `thing` what is
 //   done by hand, from two steps; `over` straight up from the middle; `foot` a ladder from its tunnel; `foot-by` from beside it; `pieceN` the Nth thing along its walls; `x,z,y>x,z,y` any place
 //   --at  held 0.6 of the way; so many seconds after it was done; after the siren has held
+//   --at=tunnel:WHAT:SECONDS  he is in the longest tunnel, and that has been happening there for so long (core/data/tunnelHappens.ts); eyes: `along`, `along-near`
 //   --at=foot  he is at the foot of a ladder some twenty seconds off, and everything is alive: to be played from there
 //   --states only writes dist/look-states/hall-AREA-AT.json, for tools/proof/hand.ts: ?state=look-states/hall-AREA-rest.json
 import { mkdir, writeFile } from 'node:fs/promises'
@@ -17,7 +18,8 @@ import { landingZoo } from '../../src/core/areas/zoo.ts'
 import { workPlace, hallWorkOf } from '../../src/core/breach/hallAt.ts'
 import { furnitureOf } from '../../src/core/breach/roomFurniture.ts'
 import { depthUnder, hallPoint, inHallFrame, planOf, tunnelWay } from '../../src/core/breach/roomPlace.ts'
-import { tunnelMetres } from '../../src/core/breach/tunnelHappens.ts'
+import { alongTunnel, tunnelMetres } from '../../src/core/breach/tunnelHappens.ts'
+import type { Happens } from '../../src/core/data/tunnelHappens.ts'
 import type { HeartId } from '../../src/core/data/areas.ts'
 import { ROOM } from '../../src/core/data/room.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
@@ -42,6 +44,9 @@ function laid(hall: HeartId): BreachAct {
   // Read back as the page reads it: what was remembered of the level while it was laid (roomPlace.ts depthUnder) is of the ground before its pens were sunk.
   return JSON.parse(JSON.stringify({ ...act, breach: { ...act.breach, tick: (120 * TICK_HZ) as Tick, armed: true, rounds: 6, opening: null, phase: 'crossing' } })) as BreachAct
 }
+const longest = (act: BreachAct) => [...act.level.rooms![0]!.hatches].sort((p, q) => tunnelMetres(q) - tunnelMetres(p))[0]!
+/** How far down it from its door a thing is set to be looked at. */
+const TUNNEL_AT = 27
 /** He stands in the middle of the hall, and it is as `at` says. */
 function stood(act: BreachAct, at: string): BreachAct {
   const room = act.level.rooms![0]!, b = act.breach, [what, n] = at.split(':'), ago = (s: number): Tick => (b.tick - Math.round(s * TICK_HZ)) as Tick
@@ -49,6 +54,10 @@ function stood(act: BreachAct, at: string): BreachAct {
     // The ladder nearest to a walk of twenty seconds from the hall.
     const h = [...room.hatches].sort((p, q) => Math.abs(tunnelMetres(p) - 60) - Math.abs(tunnelMetres(q) - 60))[0]!, w = tunnelWay(h)
     return { ...act, breach: { ...b, player: { ...b.player, at: h.at, underground: h.pen, inside: null, pitch: 0, yaw: Math.atan2(-w.x, -w.z) } } }
+  }
+  if (what === 'tunnel') {
+    const h = longest(act), hatch = room.hatches.indexOf(h), [, thing, seconds] = at.split(':'), here = alongTunnel(h, TUNNEL_AT - 9)
+    return { ...act, breach: { ...b, player: { ...b.player, at: here.at, underground: h.pen, inside: null, pitch: 0, yaw: Math.atan2(-here.dir.x, -here.dir.z) }, rooms: { ...b.rooms!, below: { met: [thing as Happens], stood: [], at: hatch, things: [{ hatch, what: thing as Happens, metres: TUNNEL_AT, out: true, since: ago(Number(seconds)) }] } } } }
   }
   const own = what === 'held' ? { own: { share: 0.6 } } : what === 'done' || what === 'sounded' ? { own: { share: 1, done: ago(what === 'done' ? Number(n) : 60) } } : {}
   const zone = { ...b.rooms!.zones[0]!, ...own, ...(what === 'sounded' ? { thrownAt: ago(Number(n)), lever: 10 } : {}) }
@@ -59,6 +68,7 @@ function eyeOf(act: BreachAct, name: string): Eye | null {
   const look = (from: P, to: P, y = 1.68, ty = 1.4): Eye => ({ x: from.x, z: from.z, y: floor + y, yaw: Math.atan2(-(to.x - from.x), -(to.z - from.z)), pitch: Math.atan2(ty - y, Math.max(0.01, Math.hypot(to.x - from.x, to.z - from.z))) })
   const h = (x: number, z: number): P => hallPoint(room, { x, z })
   if (name.includes('>')) { const [a, b] = name.split('>').map((s) => s.split(',').map(Number)) as [number[], number[]]; return look(h(a[0]!, a[1]!), h(b[0]!, b[1]!), a[2] ?? 1.68, b[2] ?? 1.4) }
+  if (name.startsWith('along')) { const h = longest(act), a = alongTunnel(h, TUNNEL_AT - (name === 'along' ? 11 : 3.5)), t = alongTunnel(h, TUNNEL_AT); return look(a.at, name === 'along' ? alongTunnel(h, TUNNEL_AT + 6).at : { x: t.at.x + t.dir.z * 1.1, z: t.at.z - t.dir.x * 1.1 }, 1.68, 1.5) }
   const near = [...room.hatches].sort((a, b) => distance(a.at, a.mouth) - distance(b.at, b.mouth))[0]!
   if (name === 'door') { const way = near.bend ?? near.at, d = distance(near.mouth, way), p = { x: near.mouth.x + ((near.mouth.x - way.x) / d) * 0.7, z: near.mouth.z + ((near.mouth.z - way.z) / d) * 0.7 }, m = inHallFrame(room, p); return look(p, h(m.x * 0.1, Math.min(half.long * 0.55, m.z + half.long * 0.8))) }
   if (name === 'ahead') return look(h(half.wide * 0.42, -half.long + 1.2), h(0, half.long), 1.68, 1.9)
@@ -71,7 +81,7 @@ function eyeOf(act: BreachAct, name: string): Eye | null {
   return f === undefined ? null : look({ x: f.at.x + f.front.x * 3.4 + f.front.z * 0.8, z: f.at.z + f.front.z * 3.4 - f.front.x * 0.8 }, f.at, 1.68, 1.1)
 }
 
-const nights = halls.map((hall) => ({ hall, act: laid(hall) })), served = join(root, 'dist', 'look-states'), file = (hall: string, at: string): string => `hall-${hall}-${at.replace(':', '')}`
+const nights = halls.map((hall) => ({ hall, act: laid(hall) })), served = join(root, 'dist', 'look-states'), file = (hall: string, at: string): string => `hall-${hall}-${at.replaceAll(':', '')}`
 const write = async (): Promise<void> => {
   await mkdir(served, { recursive: true })
   for (const { hall, act } of nights) for (const at of ats) await writeFile(join(served, `${file(hall, at)}.json`), JSON.stringify(stood(act, at)))
@@ -93,7 +103,7 @@ else {
         const eye = eyeOf(act, name)
         if (eye === null) continue
         await page.evaluate((e) => { ;(window as unknown as { __fpEye?: unknown }).__fpEye = e; window.__dino!.step(1 / 30) }, eye)
-        const to = join(out, `${hall}-${at.replace(':', '')}-${name.includes('>') ? `eye${i}` : name}.jpg`)
+        const to = join(out, `${hall}-${at.replaceAll(':', '')}-${name.includes('>') ? `eye${i}` : name}.jpg`)
         await page.screenshot({ path: to, type: 'jpeg', quality: 84, timeout: 300_000 })
         const cost = await page.evaluate(() => (window as unknown as { __fpCost?: () => { calls: number; triangles: number; meshes: Record<string, number> } }).__fpCost?.() ?? null)
         console.log(`${hall} ${at} ${name}: ${cost === null ? '' : `calls ${cost.calls} triangles ${cost.triangles}`}`)
