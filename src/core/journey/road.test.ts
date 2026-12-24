@@ -27,6 +27,8 @@ describe('a road of the night', () => {
       const end = road.ends[i + 1]!
       expect(metresOf(line), 'its length').toBeGreaterThan(330)
       expect(metresOf(line)).toBeLessThan(760)
+      const steps = pointAlong(line, road.blocks[i]!.crosses).at
+      expect(topAt(level, steps) - groundAt(level, steps), 'what steps out before a jeep is on the ground, and on no bridge').toBeLessThan(0.1)
       const way = onwardTo(level, spot(pointAlong(line, 4).at), spot(pointAlong(line, metresOf(line) - 4).at))
       expect(way, `a way to ${end.to}`).not.toBeNull()
       // Something that stands between him and what looks for him, or that he creeps into, within a run of any place on it.

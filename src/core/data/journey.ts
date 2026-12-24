@@ -146,6 +146,8 @@ export const ROAD_JEEPS = {
   along: [38, 58],
   /** How far off what it wants lies. */
   part: [16, 30],
+  /** Something steps out before it at about this share of the way to what stops it, so far from the river. */
+  crosses: { at: 0.62, river: 16 },
   /** What stops it, at this share of each arm. */
   block: [0.8, 0.87],
 } as const

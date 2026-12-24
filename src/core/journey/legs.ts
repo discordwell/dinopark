@@ -5,7 +5,7 @@
  */
 import type { BreachAct } from '../../contract/game.ts'
 import type { Goal, Journey, Laying } from '../../contract/journey.ts'
-import type { BreachSnapshot, BreachState } from '../../contract/breach.ts'
+import type { BreachSnapshot, BreachState, Hit } from '../../contract/breach.ts'
 import type { Tick } from '../../contract/ids.ts'
 import type { MapNight } from '../../contract/way.ts'
 import type { BreachLevel } from '../../contract/level.ts'
@@ -90,6 +90,12 @@ const moved = <T extends object>(of: T, keys: readonly (keyof T)[], by: number):
   return out
 }
 
+/** A hit on the next leg: it counts, and the card names whom it took, but he lies where he fell, which is not here. */
+function leftBehind(h: Hit, by: number): Hit {
+  const { fell: _f, feet: _y, scene: _s, ...rest } = h
+  return moved(rest, ['tick', 'downAt', 'seenAt'], by)
+}
+
 /** What he knows and holds of the map's night, on the next leg: no ring of the last one, no gate, no wreck in view. */
 function nightCarried(n: MapNight, fresh: MapNight, by: number, level: BreachLevel): MapNight {
   const { road, way } = level, town = road?.ends.some((e) => e.to === 'town') === true, now = tickOf(0)
@@ -120,7 +126,7 @@ export function stepInto(last: BreachAct, fresh: BreachAct): BreachAct {
   const { armed, rounds, withYou, dead, reloads, grabSeen, longerWindow, lostNights, hurt, hurtTold, flares, hands, mapNight, rooms } = was
   const told = rooms?.first ?? last.journey!.told
   const him = {
-    player, armed, rounds, withYou, dead, hits: was.hits.map((h) => ({ ...h, tick: tickOf(h.tick - by) })), reloads,
+    player, armed, rounds, withYou, dead, hits: was.hits.map((h) => leftBehind(h, by)), reloads,
     ...(grabSeen === undefined ? {} : { grabSeen }), ...(longerWindow === undefined ? {} : { longerWindow }), ...(lostNights === undefined ? {} : { lostNights: lostNights.map((t) => tickOf(t - by)) }),
     ...(hurt === undefined ? {} : { hurt: moved(hurt, ['at', 'mindedAt'], by) }), ...(hurtTold === undefined ? {} : { hurtTold: tickOf(hurtTold - by) }), ...(flares === undefined ? {} : { flares }),
     ...(hands === undefined ? {} : { hands: { ...moved(hands, ['shotAt'], by), taken: [], tried: [], raised: 0, steady: 0, hammer: 0, open: 0, looked: 0 } }),
