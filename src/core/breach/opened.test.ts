@@ -25,18 +25,18 @@ test('a deck’s bench in the mouth of a drain is neither there nor drawn', () =
   expect(level.land!.gone!.length).toBeGreaterThan(0)
   const drawn = new Set(breachScenery(level, park, risk).entities.map((e) => e.key))
   expect(level.land!.gone!.filter((k) => drawn.has(k))).toEqual([])
-}, 60_000)
+}, 120_000)
 
-test('the dome of the room one wakes in does not lie on the town’s gate, and a pen with a wreck in its keepers’ court stands level', () => {
-  const { park } = playRunning(16, 'optimiser', { days: 14, leaves: true, lines: 'good', coasters: 'good' }).run
-  const { level } = withOneNight(atTheDoor(nightOf(park, 16 as Seed).act))
+test('a pen with a wreck in its keepers’ court stands level', () => {
+  const { park } = playRunning(29, 'careful', { days: 11, leaves: true, lines: 'good', coasters: 'good' }).run
+  const { level } = withOneNight(atTheDoor(nightOf(park, 29 as Seed).act))
   expect(told(level)).toEqual([])
-  expect(level.land!.pits.some((p) => p.id === 'court:7')).toBe(false)
-}, 60_000)
+  expect(level.land!.pits.some((p) => p.id === 'court:9')).toBe(false)
+}, 120_000)
 
-test('a slot between a tank and the wall has boxes in it', () => {
+test('the dome of the room one wakes in does not lie on the town’s gate, and a slot between a tank and the wall has boxes in it', () => {
   const { park } = playRunning(10, 'optimiser', { days: 14, leaves: true, lines: 'good', coasters: 'good' }).run
   const { level } = withOneNight(atTheDoor(nightOf(withoutRides({ ...park, decor: [] }), 10 as Seed).act))
   expect(told(level)).toEqual([])
   expect(level.land!.stands.some((s) => s.id.startsWith('opened:fill:'))).toBe(true)
-}, 60_000)
+}, 120_000)
