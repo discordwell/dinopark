@@ -1,33 +1,39 @@
 /**
  * A hunter's steps are asked for its middle alone (ground/ways.ts), and it is drawn two metres on from there each way: come up to something to look at it, it stood with its head in it, and lying by a
- * hedge with its tail in that. And a jeep of the road, which may be driven off, is no body of the ground's: nothing of an animal was held by one (far-3, 2026-12-23: "raptor half inside the jeep";
- * tools/play/inThings.ts counts it). So after every tick of theirs: none goes into a jeep that stands, and one that stands itself gives back from what it is in, or, asleep, lies round. Who hunts how
- * is not asked here.
+ * hedge with its tail in that; behind a gate it turned from side to side with its head through the steel (far-4, 2026-12-24). And a jeep of the road, which may be driven off, is no body of the
+ * ground's (far-3, 2026-12-23: "raptor half inside the jeep"). So after every tick of theirs near him it is worked out here which way each one's body lies (Actor.lies): the way it goes, or as it
+ * faces, coming round to that a little a tick, and never through what stands beside it. One that stands or turns gives back for its length; one that goes its way lies aside; none goes into a jeep
+ * that stands. tools/play/atFences.ts and inThings.ts count what is left. Who hunts how is not asked here.
  */
 import type { Actor, BreachState, PlayerState } from '../../../contract/breach.ts'
 import type { BreachLevel } from '../../../contract/level.ts'
 import { LONG, STANDS_CLEAR } from '../../data/animals.ts'
 import { HEIGHTS } from '../../data/ground.ts'
-import { TICK_SECONDS } from '../../data/scale.ts'
+import { TICK_HZ, TICK_SECONDS } from '../../data/scale.ts'
 import * as exact from '../../geom/exactMath.ts'
 import { distance, scale, sub, type Vec2 } from '../../geom/vec2.ts'
 import { groundAt, moveBody, worldOf } from '../../ground/world.ts'
 import { fitOf } from '../../ground/ways.ts'
+import { wantsToLie } from '../nightBody.ts'
 import { wrapAngle } from '../player.ts'
-import { deepIn } from './longBody.ts'
+import { across } from './longBody.ts'
 import { roundOf } from './prowlRounds.ts'
 import { byJeeps, inAJeep } from '../../journey/jeep.ts'
 
 type Standing = Pick<BreachState, 'jeeps' | 'actors'>
+type Body = Pick<Actor, 'kind' | 'at' | 'feet'>
 const forward = (facing: number): Vec2 => ({ x: -exact.sin(facing), z: -exact.cos(facing) })
-/** How deep its nose (`way` 1) or its tail (-1) lies in what has a body, a jeep too. */
-const deep = (level: BreachLevel, jeeps: BreachState['jeeps'], a: Pick<Actor, 'kind' | 'at' | 'feet'>, facing: number, way: 1 | -1): number =>
-  deepIn(level, a, facing, way, jeeps === undefined ? undefined : (p) => Math.max(-9, ...jeeps.map((n) => inAJeep(n, p))))
+/** Slower than this it stands or turns about where it is, metres a second (nightBody.ts wantsToLie). */
+const GOES = 0.9
 
-/** The least turn that has it clear at both ends, radians to the one hand or the other; 0 where none does. */
-function turnsTo(level: BreachLevel, jeeps: BreachState['jeeps'], a: Actor): number {
-  for (let k = 1; k <= 12; k++) for (const by of [k, -k].map((n) => (n * Math.PI) / 12)) if (Math.max(deep(level, jeeps, a, a.facing + by, 1), deep(level, jeeps, a, a.facing + by, -1)) <= STANDS_CLEAR.in) return by
-  return 0
+/** How much of its nose (`way` 1) or its tail (-1) is through what stands beside it, a jeep too, where it lies so. */
+function past(level: BreachLevel, jeeps: BreachState['jeeps'], a: Body, lies: number, way: 1 | -1): number {
+  const wire = across(level, a, lies, way, false)?.past ?? 0
+  if (jeeps === undefined || jeeps.length === 0) return wire
+  const { nose, tail } = LONG[a.kind as keyof typeof LONG], long = way > 0 ? nose : tail, dir = scale(forward(lies), way)
+  // As of the wire: what is past where the jeep begins, however little deep that lies in it.
+  for (let s = 0; s < long - wire; s += 0.1) { const p = { x: a.at.x + dir.x * s, z: a.at.z + dir.z * s }; if (jeeps.some((n) => inAJeep(n, p) > 0)) return long - s }
+  return wire
 }
 
 export function standClear(level: BreachLevel, { jeeps, actors: before }: Standing, player: PlayerState, actors: readonly Actor[]): readonly Actor[] {
@@ -37,7 +43,12 @@ export function standClear(level: BreachLevel, { jeeps, actors: before }: Standi
   let changed = false
   const out = actors.map((a): Actor => {
     const was = before[a.id]
-    if (was === undefined || a.mode === 'dead' || !(a.kind in LONG) || distance(a.at, player.at) > STANDS_CLEAR.metres) return a
+    if (was === undefined || a.mode === 'dead' || !(a.kind in LONG) || distance(a.at, player.at) > STANDS_CLEAR.metres) {
+      if (a.lies === undefined || a.mode === 'dead') return a
+      changed = true
+      const { lies: _l, ...rest } = a
+      return rest
+    }
     let now = a
     const by = stand === undefined || stand.length === 0 ? a.at : byJeeps({ jeeps: stand }, a.at, HEIGHTS.fits[fitOf(a.kind)].radius)
     if (by !== a.at && distance(by, a.at) > 1e-6) {
@@ -45,9 +56,8 @@ export function standClear(level: BreachLevel, { jeeps, actors: before }: Standi
       const meant = distance(a.at, was.at), went = sub(by, was.at)
       now = { ...a, at: meant > 0.01 && exact.hypot2(went.x, went.z) < meant * 0.3 ? along(stand!, by, meant) : by }
     }
-    if (now.busy === undefined && now.mode !== 'leap' && now.mode !== 'charge' && distance(a.at, was.at) < 0.4 * TICK_SECONDS) now = gaveBack(level, stand, now)
-    if (now !== a) changed = true
-    return now
+    changed = true
+    return lain(level, stand, was, now)
   })
   return changed ? out : actors
 }
@@ -59,20 +69,44 @@ function along(jeeps: NonNullable<BreachState['jeeps']>, at: Vec2, metres: numbe
   return { x: at.x + dir.x * side * metres, z: at.z + dir.z * side * metres }
 }
 
-function gaveBack(level: BreachLevel, jeeps: BreachState['jeeps'], a: Actor): Actor {
-  const [nose, tail] = [deep(level, jeeps, a, a.facing, 1), deep(level, jeeps, a, a.facing, -1)]
-  if (nose <= STANDS_CLEAR.in && tail <= STANDS_CLEAR.in) return a
-  if (a.prowl?.does === 'sleeps') {
-    const by = turnsTo(level, jeeps, a), most = (STANDS_CLEAR.turns * Math.PI * TICK_SECONDS) / 180
-    return by === 0 ? a : { ...a, facing: wrapAngle(a.facing + Math.sign(by) * Math.min(Math.abs(by), most)) }
+/** The animal with its body lying as it does this tick, and stood back where it has to. */
+function lain(level: BreachLevel, jeeps: BreachState['jeeps'], was: Actor, a: Actor): Actor {
+  const sleeps = a.mode === 'prowl' && a.prowl?.does === 'sleeps', had = was.lies ?? was.facing, went = scale(sub(a.at, was.at), TICK_HZ), goes = exact.hypot2(went.x, went.z) >= GOES
+  const wants = a.mode === 'crouch' || a.mode === 'leap' || sleeps ? a.facing : wrapAngle(wantsToLie(a.facing + Math.PI, went) - Math.PI)
+  const left = wrapAngle(wants - had), next = wrapAngle(had + left * STANDS_CLEAR.share)
+  const over = (at: Body, lies: number): number => Math.max(past(level, jeeps, at, lies, 1), past(level, jeeps, at, lies, -1))
+  // In the air, or at a man, it is as it is.
+  if (a.mode === 'leap' || a.busy !== undefined || over(a, next) <= STANDS_CLEAR.wire) return { ...a, lies: next }
+
+  if (sleeps) {
+    const by = clearNear(over, a, a.facing, 1), most = (STANDS_CLEAR.turns * Math.PI * TICK_SECONDS) / 180
+    const facing = by === null ? a.facing : wrapAngle(a.facing + Math.max(-most, Math.min(most, by)))
+    return { ...a, facing, lies: facing }
   }
-  // One that feeds at home is set back at its place each tick (prowl.ts homeSpot): giving back from there it would tread to and fro.
-  if (a.pack !== null && roundOf(level, a.pack)?.habit !== undefined && (a.prowl?.does === 'eats' || a.prowl?.does === 'listens')) return a
+  // One that feeds at home is set back at its place each tick (prowl.ts homeSpot): giving back from there it would tread to and fro. It lies round.
+  const stays = a.pack !== null && roundOf(level, a.pack)?.habit !== undefined && (a.prowl?.does === 'eats' || a.prowl?.does === 'listens')
+  let at: Actor = a
+  if (!goes && !stays) at = gaveBack(level, jeeps, a, wants, over)
+  // As far round as there is room for from where it lay; and where it lay itself is not clear any more, the nearest way to what it wants that is.
+  for (const share of [1, 0.5, 0]) { const lies = wrapAngle(had + left * STANDS_CLEAR.share * share); if (over(at, lies) <= STANDS_CLEAR.wire) return { ...at, lies } }
+  const by = clearNear(over, at, had, wrapAngle(wants - had) >= 0 ? 1 : -1), most = (STANDS_CLEAR.round * Math.PI * TICK_SECONDS) / 180
+  return { ...at, lies: by === null ? next : wrapAngle(had + Math.max(-most, Math.min(most, by))) }
+}
+
+/** The least turn from `lies` that has it clear at both ends, radians, to the side `first` where both are as near; null where none does. */
+function clearNear(over: (a: Body, lies: number) => number, a: Actor, lies: number, first: 1 | -1): number | null {
+  for (let k = 1; k <= 12; k++) for (const by of [k * first, -k * first]) if (over(a, lies + (by * Math.PI) / 12) <= STANDS_CLEAR.wire) return (by * Math.PI) / 12
+  return null
+}
+
+/** One that stands, stood back along the way it wants to lie by what of its nose or its tail has no room that way. */
+function gaveBack(level: BreachLevel, jeeps: BreachState['jeeps'], a: Actor, wants: number, over: (a: Body, lies: number) => number): Actor {
+  const [nose, tail] = [past(level, jeeps, a, wants, 1), past(level, jeeps, a, wants, -1)]
   // Between two things it stands as it is.
-  if (nose > STANDS_CLEAR.in && tail > STANDS_CLEAR.in) return a
-  const way = nose > tail ? -1 : 1, step = Math.min(STANDS_CLEAR.pace * TICK_SECONDS, Math.max(nose, tail))
-  const moved = moveBody(worldOf(level), a.at, a.feet ?? groundAt(level, a.at), scale(forward(a.facing), way * step), HEIGHTS.fits[fitOf(a.kind)].radius, HEIGHTS.fits[fitOf(a.kind)].tall, TICK_SECONDS, true)
+  if (Math.min(nose, tail) > STANDS_CLEAR.wire || Math.max(nose, tail) <= STANDS_CLEAR.wire) return a
+  const way = nose > tail ? -1 : 1, step = Math.min(STANDS_CLEAR.pace * TICK_SECONDS, Math.max(nose, tail)), { radius, tall } = HEIGHTS.fits[fitOf(a.kind)]
+  const moved = moveBody(worldOf(level), a.at, a.feet ?? groundAt(level, a.at), scale(forward(wants), way * step), radius, tall, TICK_SECONDS, true)
   const next = { ...a, at: moved.at, ...(a.feet === undefined ? {} : { feet: moved.feet }) }
   // Not into something with its other end.
-  return deep(level, jeeps, next, a.facing, way) <= STANDS_CLEAR.in ? next : a
+  return past(level, jeeps, next, wants, way) <= STANDS_CLEAR.wire && over(next, wants) <= over(a, wants) ? next : a
 }

@@ -5,7 +5,7 @@
  * thought and before they move. While he is driven no blow of theirs lands. Pure.
  */
 import type { Actor, BreachEvent } from '../../contract/breach.ts'
-import type { PackId, Tick } from '../../contract/ids.ts'
+import type { ActorId, PackId, Tick } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { PairMind } from '../../contract/prowl.ts'
 import { noseOf } from '../data/animals.ts'
@@ -33,6 +33,8 @@ export interface Motor {
   readonly left: number
   /** A large one stands before it: they keep back. */
   readonly held?: true
+  /** Who has drawn in to his window. */
+  readonly sill?: ActorId
 }
 
 /** The line a pair goes by that goes by a motor, where a gondola's has its number. */
@@ -71,7 +73,8 @@ export function followMotor(level: BreachLevel, tick: Tick, motor: Motor | undef
       // They have run themselves out, or it is near its end, or a large one is in the way: they hang back, and lose it by degrees.
       const ran = ((tick as number) - (m.since as number)) / TICK_HZ, back = ran > J.seconds || motor.left < J.last || motor.held === true
       const at = add(motor.at, scale(motor.ahead, back ? -J.back : 1.5 - J.behind * k + motor.pace * 0.55))
-      return { ...m, follows: { ...m.follows!, at: spot(at), side, pace: back ? J.tired : Math.min(J.pace, Math.max(4.4, motor.pace + (gap - 5) * 0.35)) } }
+      const { close: _c, ...follows } = m.follows!, sill = back ? undefined : motor.sill
+      return { ...m, follows: { ...follows, ...(sill !== undefined && pair.some((a) => a.id === sill) ? { close: { actor: sill, at: motor.at, ahead: motor.ahead, pace: motor.pace } } : {}), at: spot(at), side, pace: back ? J.tired : Math.min(J.pace, Math.max(4.4, motor.pace + (gap - 5) * 0.35)) } }
     }
     // It stands. None of them is at it before he has had time to be somewhere else.
     const left = Math.max(0.5, JEEP.smash.soonest - motor.dead!)
@@ -81,7 +84,9 @@ export function followMotor(level: BreachLevel, tick: Tick, motor: Motor | undef
   if (motor === undefined || (motor.dead ?? 0) > 6 || motor.struck > 0) return next
   // Who hears it and is free comes too, the nearest first.
   const calm = (m: PairMind): boolean => (m.knows === 'unaware' || m.knows === 'curious' || m.knows === 'searching' || m.knows === 'givingUp') && free(m)
-  while (next.filter(byMotor).length < J.pairs) {
+  // Those that have run themselves out are with it no more: others take it up from there (far-4, 1494 to 1541: "forty seconds in which nothing can happen").
+  const fresh = (m: PairMind): boolean => byMotor(m) && ((tick as number) - (m.since as number)) / TICK_HZ <= J.seconds
+  while (next.filter(fresh).length < J.pairs && next.filter(byMotor).length < J.most) {
     const by = next.map((m, k) => ({ m, k, d: near(pairs.get(m.pack), motor.at) })).filter((x) => calm(x.m) && x.d <= motor.metres && (motor.left > J.last || x.d > J.clear)).sort((x, y) => x.d - y.d || x.m.pack - y.m.pack)[0]
     if (by === undefined) break
     say(by.m, 'bark')

@@ -143,6 +143,8 @@ export interface Actor {
   /** How high its feet stand, world metres, as yours (PlayerState.feet). Absent: on the ground where it is. */
   readonly feet?: number
   readonly facing: number
+  /** Which way a hunter's body lies near you, as `facing` says a way (animals/standClear.ts): it comes round to the way it goes, or to you, and through nothing. Absent: as it faces. */
+  readonly lies?: number
   readonly mode: ActorMode
   /** Seconds in this mode, or until it ends; the mode says which. */
   readonly timer: number
@@ -251,6 +253,8 @@ export interface Actor {
    * and cries (`cry`), then rises and comes whatever the rifle holds (`avenges`). Absent: whole, or today's fight.
    */
   readonly turned?: Turned
+  /** It hunts you and has no way to you: its place at the wire or the wall between, since when, and where you stood then (animals/atTheWire.ts). Absent: it has one, or minds you not. */
+  readonly wire?: { readonly at: Vec2; readonly since: Tick; readonly him: Vec2 }
   /** R231: what one of a prowling pair is doing while it is not coming at you. Absent without `&night=one`, and while it comes. */
   readonly prowl?: Prowling
 }
@@ -1047,7 +1051,7 @@ export type BreachEvent =
   /** You came down off an edge, `metres`, hurt by it or not: heard and felt. */
   /** A hunter takes an edge so high in one bound, up it or `down`: its claws leave the stone at `at`, and it lands. */
   | { readonly kind: 'bounds'; readonly actor: ActorId; readonly at: Vec2; readonly metres: number; readonly down: boolean }
-  | { readonly kind: 'landed'; readonly at: Vec2; readonly metres: number }
+  | { readonly kind: 'landed'; readonly at: Vec2; readonly metres: number; /** Into water. */ readonly wet?: true }
   | RoomsEvent
 
 // ---------------------------------------------------------------- the seam between breach-core and breach-animals

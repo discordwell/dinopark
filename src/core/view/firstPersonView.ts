@@ -53,7 +53,7 @@ import { CLEAR_SOUND } from '../data/sound.ts'
 import { beforeTheGatesName } from '../breach/wayBodies.ts'
 import { noBoomAt } from '../breach/overhead.ts'
 import { hidesAName } from '../breach/ringSight.ts'
-import { aidAt, boardNumberOf, doorOpen, doorRelaysOf, holdSecondsOf, hornsWhenOn, rackAt, rackInReach, rackPoint, refugeDark, relayInReach, stationHolds, stationState } from '../breach/power.ts'
+import { aidAt, packHolds, boardNumberOf, doorOpen, doorRelaysOf, holdSecondsOf, hornsWhenOn, rackAt, rackInReach, rackPoint, refugeDark, relayInReach, stationHolds, stationState } from '../breach/power.ts'
 import { distance, forward, type Vec2 } from '../geom/vec2.ts'
 import { heldHome, penCentre, speedOf } from '../breach/animals/spawn.ts'
 import { bigOneNear, bigOneWalks } from '../breach/animals/bigOneNight.ts'
@@ -89,6 +89,7 @@ import { jeepEntities, jeepEye, jeepLamps, jeepMoments, ridesIn } from './jeepVi
 import { houseLamps, houseMoments, houseMovers, houseOutlines, houses, roofsOf, staysByHouses, underRoof } from './builtView.ts'
 import { inArea } from '../../level/built.ts'
 import { shyPace } from '../breach/animals/gunshy.ts'
+import { atItsPlace } from '../breach/animals/atTheWire.ts'
 import { paceOf, roundOf } from '../breach/animals/prowlRounds.ts'
 import { findEntities, findLamps, findMoments } from './findsView.ts'
 
@@ -593,7 +594,8 @@ export function breachScenery(level: BreachLevel, park: ParkState, risk?: RiskRe
   }
 
   // R341: those who did not get away.
-  level.lie?.forEach((d, i) => out.push(entity(`lie:${i}`, d.who === 'keeper' ? 'person.keeper' : 'person.guest', on(d.at), { facing: d.facing, clip: 'death', clipTime: 60, variant: i })))
+  // One with a dressing in his pack is the frame's own (parkFrame): the cross is off it once it is taken.
+  level.lie?.forEach((d, i) => d.aid === true ? undefined : void out.push(entity(`lie:${i}`, d.who === 'keeper' ? 'person.keeper' : 'person.guest', on(d.at), { facing: d.facing, clip: 'death', clipTime: 60, variant: d.who === 'keeper' ? 0 : i })))
   for (const pen of park.pens) {
     // An electric fence changes with its relay, so it is drawn with the breach's moving parts.
     out.push(...glassGaps(level, keeperGaps(level, penEntities(pen, gateInside(park, pen), penHold(level, pen), m).filter((e) => e.asset !== 'fence.electric'))))
@@ -874,8 +876,9 @@ const NOSE = { ahead: 1.25, high: 1.2, within: 25 } as const
  * Where a hunter is drawn: where it stands, or as far back from a gate, a fence or a wall it stands at as leaves its head on its own side of it
  * (2026-12-23; playtest one-4, 496: "a pale head at the wire", in front of the gate its body was behind). The rules know only its feet.
  */
-export function noseClear(level: BreachLevel, a: Pick<Actor, 'at' | 'feet' | 'facing' | 'kind' | 'mode'>, you: Vec2): Vec2 {
-  if (level.heights === undefined || a.kind !== 'velociraptor' || a.mode === 'dead' || a.mode === 'leap' || distance(a.at, you) > NOSE.within) return a.at
+export function noseClear(level: BreachLevel, a: Pick<Actor, 'at' | 'feet' | 'facing' | 'kind' | 'mode' | 'lies'>, you: Vec2): Vec2 {
+  // Near him the rules lay its whole length clear (animals/standClear.ts).
+  if (level.heights === undefined || a.lies !== undefined || a.kind !== 'velociraptor' || a.mode === 'dead' || a.mode === 'leap' || distance(a.at, you) > NOSE.within) return a.at
   const way = forward(a.facing)
   const free = lineReach(level, { x: a.at.x, z: a.at.z, y: feetOf(level, a) + NOSE.high }, way, 0, NOSE.ahead, (c) => c.blocksMove && !isEdge(c), false)
   return free >= NOSE.ahead ? a.at : { x: a.at.x - way.x * (NOSE.ahead - free), z: a.at.z - way.z * (NOSE.ahead - free) }
@@ -935,7 +938,9 @@ function prowlHeard(level: BreachLevel, b: BreachState, seconds: number): Openin
       if (t - k * every < Math.min(WARNING.momentWindow, every)) out.push({ key: `${key}:actor:${a.id}:${k}`, cue: { sound, at: on(a.at, feetOf(level, a)), volume: volume * far } })
     }
     if (mind.knows === 'coming') {
-      if (a.mode === 'stalk' && metres <= S.goes + 8) beat(PROWL_LOOK.stepMetres.runs / speedOf(a.kind), 'step', 'animal.step', V.step.runs)
+      // At the wire with no way to him it walks from place to place, and stands: its breath is heard there, and no feet.
+      if (a.wire !== undefined && a.mode === 'stalk') atItsPlace(a, a.wire) ? beat(PROWLERS.hunt.wire.breathSeconds + (a.id % 5) * 0.31, 'breath', 'animal.breath', V.breath) : beat(PROWL_LOOK.stepMetres.walks / PROWLERS.hunt.wire.pace, 'step', 'animal.step', V.step.goes)
+      else if (a.mode === 'stalk' && metres <= S.goes + 8) beat(PROWL_LOOK.stepMetres.runs / speedOf(a.kind), 'step', 'animal.step', V.step.runs)
     } else if (a.prowl?.does === 'sleeps') {
       if (metres <= PROWL_LOOK.asleep.metres) beat(PROWL_LOOK.asleep.everySeconds + (a.id % 5) * 0.23, 'asleep', 'animal.asleep', V.asleep)
     } else if (a.prowl?.does === 'lies') {
@@ -1796,6 +1801,9 @@ export function strongpointDoor(on: readonly boolean[]): number {
   return STRONGPOINT_DOOR.variantPerLamp * n + mask
 }
 
+/** One who lies dead with a dressing on him is in the frame from this near, metres. */
+const LIES_WITHIN = 45
+
 /**
  * R79, art/left: how a station's shell reads. Lit: its room, no one on watch (R108, R116: nobody of the detail is drawn
  * waiting), and (round sixteen, the kit's night core, "Window") its rack's rounds as brass inside the window,
@@ -1855,8 +1863,10 @@ function landing(b: BreachState): number {
 }
 
 /** One of the night's animals as the frame has it, before the land and its birth are asked. */
-const entityOf = (level: BreachLevel, b: BreachState, a: Actor, seconds: number): EntityView =>
-  actorEntity(level, a, seconds, b.attention[a.id], b.player, b.armed, b.companion.seconds, a.pack === null || a.busy !== undefined ? undefined : b.prowl?.find((x) => x.pack === a.pack))
+const entityOf = (level: BreachLevel, b: BreachState, a: Actor, seconds: number): EntityView => {
+  const e = actorEntity(level, a, seconds, b.attention[a.id], b.player, b.armed, b.companion.seconds, a.pack === null || a.busy !== undefined ? undefined : b.prowl?.find((x) => x.pack === a.pack))
+  return a.lies === undefined ? e : { ...e, lies: facingOfYaw(a.lies) }
+}
 
 /** Its eyes, where they are on you. */
 function glintsOf(b: BreachState, a: Actor, e: EntityView): Glint[] {
@@ -2169,6 +2179,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   // any, and shut with its red stop-lamp once emptied, so an emptied rack reads as one from the walk (it stood
   // open only within reach, shut alike full or empty from further off), and it faces the way the station does (it
   // faced the station's own side wall, half a metre off, so its front was never seen).
+  level.lie?.forEach((d, i) => { if (d.aid === true && exact.hypot2(d.at.x - b.player.at.x, d.at.z - b.player.at.z) < LIES_WITHIN) entities.push(entity(`lie:${i}`, 'person.keeper', on(d.at), { facing: d.facing, clip: 'death', clipTime: 60, variant: packHolds(level, b, i) ? 1 : 0 })) })
   const mends: Vec3[] = []
   // Look round twenty-seven (stranger W: "six green first-aid crosses popped up hanging in the air all over the field"; three
   // or four over the watchers' heads in look's own frames): one cross, the nearest lit station's, and none while an animal

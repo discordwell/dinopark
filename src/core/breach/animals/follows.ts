@@ -134,6 +134,14 @@ export function placesAt(level: BreachLevel, a: Pick<Actor, 'kind'>, jeep: Vec2,
 
 /** One tick of one of a pair that goes by the hum; `walk` takes it a step down a way (prowl.ts `down`). */
 export function followOn(level: BreachLevel, a: Actor, mind: PairMind, i: number, tick: Tick, walk: (a: Actor, way: readonly Spot[], pace: number) => { readonly a: Actor; readonly way: readonly Spot[] }, turn: (from: number, to: number) => number): Actor {
+  // Drawn in to his window it runs with its head there, level with it, and not somewhere ahead by the bonnet: whoever is bitten has it before his eyes.
+  const c = mind.follows!.close
+  if (c !== undefined && c.actor === a.id) {
+    const d = sub(a.at, c.at), along = d.x * c.ahead.x + d.z * c.ahead.z, right = { x: -c.ahead.z, z: c.ahead.x }, hand = d.x * right.x + d.z * right.z >= 0 ? 1 : -1, off = Math.abs(d.x * right.x + d.z * right.z)
+    const want = JEEP.sill.head - noseOf(a.kind), pace = Math.max(2, Math.min(JEEP.sill.most, c.pace + (want - along) * 2.2)), near = off + Math.max(-0.12, Math.min(0.12, JEEP.sill.near - off))
+    const to = add(add(c.at, scale(c.ahead, along + pace / TICK_HZ)), scale(right, hand * near)), y = groundAt(level, to)
+    return { ...a, at: { x: to.x, z: to.z }, feet: y, facing: yawOf({ x: 0, z: 0 }, c.ahead), mode: 'prowl', timer: 0, /* its head up, at him */ prowl: { does: 'looks', since: a.prowl?.does === 'looks' ? a.prowl.since : tick, stage: 3 } }
+  }
   // At a jeep that has stopped its head is at its side, and not in it: 1.5 m from its middle it stood with its head through to the other door (far-3, 2026-12-23).
   // One of them on each side of the cabin's way, where whoever looks over its side has it under his eyes.
   const f = mind.follows!, beside = f.near === true ? JEEP.half.wide + noseOf(a.kind) + 0.1 : f.pace === undefined ? F.besideMetres : JEEP.calls.beside, to = f.waits ?? (f.side === undefined ? f.at : add(f.at, add(scale(f.side, i % 2 === 0 ? beside : -beside), scale({ x: f.side.z, z: -f.side.x }, (f.rank ?? 0) * (f.pace === undefined ? F.rankMetres : f.near === true ? 1.6 : 0)))))

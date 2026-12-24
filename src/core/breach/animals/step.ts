@@ -12,7 +12,7 @@ import type { GlassBlow } from '../../../contract/ownPark.ts'
 import { aloft, jawsReach } from '../aloft.ts'
 import { collidersIn } from '../../geom/colliders.ts'
 import { signedDistance } from '../../geom/shapes.ts'
-import { ANIMAL_UNSEEN, ANIMAL_WAY, BIG_ONE, BIG_ONE_NIGHT, STRIKE_WARNING, FLOCK, FODDER, HEADLINE, LARGE, REACH, HUNTER_SIGHT, LEADER_PATROL, RELAY_SEARCH, SMALL, TRUCE } from '../../data/animals.ts'
+import { ANIMAL_UNSEEN, ANIMAL_WAY, BIG_ONE, BIG_ONE_NIGHT, STRIKE_WARNING, FLOCK, FODDER, HEADLINE, LARGE, LONG, REACH, HUNTER_SIGHT, LEADER_PATROL, RELAY_SEARCH, SMALL, TRUCE } from '../../data/animals.ts'
 import { SITE, TICK_HZ, TICK_SECONDS } from '../../data/scale.ts'
 import { createRng } from '../../rng.ts'
 import { COMPANION, FLARE, HOLDS, JOB, SAVE, SCENE_HOLD } from '../../data/breach.ts'
@@ -44,6 +44,7 @@ import { trainPlace } from './alongside.ts'
 import { atPanes, inWhichGlass, without } from './atPanes.ts'
 import { goneOf, onOwnSide } from '../tunnels.ts'
 import { farCorner, inPen as standsInPen, keptPlace, largeMinds } from './holders.ts'
+import { atItsPlace, wirePlace } from './atTheWire.ts'
 
 type Hit = AnimalTickResult['hits'][number]
 
@@ -577,6 +578,11 @@ function stepFodder(t: Tick, given: Actor, alerted: readonly PackId[]): Actor {
   const flared = flaring(t, withWaits(given, undefined))
   let next = restless(t, given, givingWay(t, flared ?? fodderStep(t, withWaits(given, undefined), alerted)))
   const hunting = HUNTING_MODES.includes(next.mode)
+  // Its place at the wire is let go of once it makes for him or minds him no more.
+  if (next.wire !== undefined && (next.mode !== 'stalk' || next.wire === given.wire && distance(next.at, next.wire.at) > distance(given.at, given.wire.at) + 0.05)) {
+    const { wire: _wire, ...rest } = next
+    next = rest
+  }
   if (!hunting && next.shown !== undefined) {
     const { shown: _gone, ...rest } = next
     next = rest
@@ -711,8 +717,11 @@ function fodderStep(t: Tick, given: Actor, alerted: readonly PackId[]): Actor {
       // In your frame it keeps its walk on top of yours, so a player walking away is still overtaken at a walk.
       const there = distance(a.at, spot) <= ARRIVED
       // There, or with no way to you, it goes from side to side.
-      const beside = paces && (there || (!open && distance(a.at, t.player.at) <= FODDER.stalkMetres && !comesTo(t.level, HUNTER(a.kind), spotOf(t.level, a), spotOf(t.level, t.player))))
-      const goes = beside ? sidling(t, sensed, there ? spot : a.at, PROWLERS.hunt.sidlePace) : there ? sensed : walkTo(t, sensed, clearOf(t, spot), inSight ? Math.min(FODDER.showSpeed + t.playerSpeed, speedOf(a.kind)) : speedOf(a.kind))
+      const noWay = paces && !open && distance(a.at, t.player.at) <= FODDER.stalkMetres && !comesTo(t.level, HUNTER(a.kind), spotOf(t.level, a), spotOf(t.level, t.player))
+      const wire = noWay && a.kind in LONG ? wirePlace(t.level, a, t.player, t.input.actors.filter((x) => x.pack === a.pack), t.input.tick) : null
+      const beside = paces && (there || noWay)
+      const faces = wire === null ? null : { ...(atItsPlace(a, wire) ? sensed : walkTo(t, sensed, wire.at, Math.min(PROWLERS.hunt.wire.pace, distance(a.at, wire.at) * TICK_HZ))), wire }
+      const goes = faces ?? (beside ? sidling(t, sensed, there ? spot : a.at, PROWLERS.hunt.sidlePace) : there ? sensed : walkTo(t, sensed, clearOf(t, spot), inSight ? Math.min(FODDER.showSpeed + t.playerSpeed, speedOf(a.kind)) : speedOf(a.kind)))
       // Held by what stands between it and its place (a yard's tank), it goes from side to side where it is and does not stand like a post.
       const held = paces && !beside && !there && distance(goes.at, a.at) < PROWLERS.hunt.sidlePace * TICK_SECONDS * 0.3
       const moved = held ? sidling(t, sensed, a.at, PROWLERS.hunt.sidlePace) : goes

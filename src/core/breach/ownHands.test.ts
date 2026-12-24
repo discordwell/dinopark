@@ -71,7 +71,7 @@ const stood = (act: BreachAct, at: Vec2, to: Vec2): BreachAct => ({ ...act, brea
 
 describe('six rounds, counted by whoever fires them', () => {
   it('fires six, each a pull of the trigger, and then clicks; nothing changes the gun when there is no other', () => {
-    let act = out
+    let act = run(out, { aim: true }, ticks(1)).act
     const events: GameEvent[] = []
     for (let i = 0; i < 8; i++) {
       const pulled = step(act, { fire: true, aim: true })
@@ -94,6 +94,23 @@ describe('six rounds, counted by whoever fires them', () => {
     expect(kinds(soon.events, 'shot'), 'a press in the last moment').toHaveLength(1)
   })
 
+  // far-4, 1121 to 1126: "a click given while the sights come up goes off later and where the gun then points", one of his last two rounds into a stone; "a second click in the meantime is a second round".
+  it('pressed as it comes up to the eye it waits for the sights, once however often it is pressed, and not at all once it is let down', () => {
+    const aims = { aim: true }, first = step(out, aims).act
+    let act = run(first, aims, 2).act
+    const events: GameEvent[] = []
+    for (let i = 0; i < 2 * TICK_HZ; i++) {
+      const s = step(act, { ...aims, fire: i === 0 || i === 4 })
+      if (kinds(s.events, 'shot').length > 0) expect(act.breach.hands!.raised, 'the sights stand').toBe(1)
+      act = s.act
+      events.push(...s.events)
+    }
+    expect(kinds(events, 'shot')).toHaveLength(1)
+    const let_ = run(step(run(first, aims, 2).act, { ...aims, fire: true }).act, {}, 2 * TICK_HZ)
+    expect(kinds(let_.events, 'shot', 'dryFire')).toHaveLength(0)
+    // From the hip it is as it was: at once.
+    expect(kinds(run(step(out, { fire: true }).act, {}, ticks(REVOLVER.pullSeconds) + 1).events, 'shot')).toHaveLength(1)
+  })
   it('is heard farther than the rifle, and wakes no more than one shot does', () => {
     const { events } = run(step(out, { fire: true }).act, {}, ticks(0.5))
     const noise = kinds(events, 'noise').map((e) => (e.kind === 'noise' ? e.noise : null)).find((n) => n?.kind === 'shot')

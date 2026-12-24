@@ -56,6 +56,21 @@ export function roomsHold(level: BreachLevel, b: UsableFrom, use: boolean): bool
   return works === 'gate' || works === 'wheel' || works === 'ladder' || works === 'crank' || works === 'own'
 }
 
+/**
+ * E at a hatch's wheel, pressed or held, turns it: let go of at once, his hands go on by themselves till it is turned, and leave it for whatever else he does (a step, the gun, the map). Held for
+ * longer and let go, they stop, as ever.
+ */
+export function turnsOn(b: BreachState, input: FirstPersonInput): readonly [BreachState, FirstPersonInput] {
+  const turns = b.rooms?.turns
+  if (turns === undefined || (input.use && turns.goes !== true)) return [b, input]
+  const { turns: _t, ...rooms } = b.rooms!, with_ = (t: NonNullable<RoomsNight['turns']>): BreachState => ({ ...b, rooms: { ...rooms, turns: t } })
+  // Pressed anew while they turn, it is held from here on.
+  if (input.use) return [with_({ since: b.tick }), input]
+  const else_ = input.moveX !== 0 || input.moveZ !== 0 || input.fire || input.aim === true || input.map === true || input.swap === true || input.open === true
+  if (else_ || (turns.goes !== true && b.tick - turns.since > ROOM.tapSeconds * TICK_HZ)) return [{ ...b, rooms }, input]
+  return [with_({ since: turns.since, goes: true }), { ...input, use: true }]
+}
+
 /** On a ladder, under a lid or in a gate your feet are not your own: the look is. */
 export const roomsInput = (b: Pick<BreachState, 'rooms'>, input: FirstPersonInput): FirstPersonInput =>
   b.rooms?.move === undefined && b.rooms?.peek === undefined ? input : { ...input, moveX: 0, moveZ: 0, sprint: false }
@@ -120,8 +135,8 @@ function movedTo(move: RoomMove, h: ZoneHatch, share: number): Vec2 {
 /**
  * One tick after you moved (acts/breach.ts). `asked` is the input as you gave it (a move takes your feet out of the walk's).
  *
- * - A keeper's gate: E, either side, takes you through it (ROOM_MOVES.gate).
- * - A hatch from its pen: E held turns its wheel, which keeps its turn; crouched it turns KEEPER_EARS.quietWheel as fast and is
+ * - A keeper's gate: E, either side, takes you through it (ROOM_MOVES.gate), pressed at it or held as you come to it; once for each time it goes down.
+ * - A hatch from its pen: E held, or pressed once (turnsOn), turns its wheel, which keeps its turn; crouched it turns KEEPER_EARS.quietWheel as fast and is
  *   heard less far. Turned, the lid comes up a hand's width; E held on, or pressed, takes you down, and it shuts over you.
  * - From below: E takes you up the ladder to look out from under the lid (`peek`); E again, out; crouch, or a step back,
  *   down again. The lid shuts behind you either way, its wheel turned.
@@ -131,8 +146,8 @@ export function stepRooms(level: BreachLevel, before: Pick<BreachState, 'player'
   if (!roomsOn(level) || b.rooms === undefined) return b
   const tick = b.tick
   const pressed = asked.use && !before.useHeld
-  const { acts: _heard, ...rest } = b.rooms
-  let n: RoomsNight = rest
+  const { acts: _heard, turns: _turns, spent, ...rest } = b.rooms
+  let n: RoomsNight = asked.use && spent === true ? { ...rest, spent } : rest
   let s: BreachState = b
   const acts: NonNullable<RoomsNight['acts']>[number][] = []
   // Put somewhere by the hands' own move, you stand on what is there.
@@ -141,7 +156,7 @@ export function stepRooms(level: BreachLevel, before: Pick<BreachState, 'player'
     s = { ...s, player: { ...was, ...player } }
   }
   const start = (kind: RoomMove['kind'], x: HatchAt, to: Vec2): void => {
-    n = { ...n, move: { kind, zone: x.zone, hatch: x.hatch, since: tick, from: s.player.at, to } }
+    n = { ...n, spent: true, move: { kind, zone: x.zone, hatch: x.hatch, since: tick, from: s.player.at, to } }
   }
   const lid = (x: HatchAt, state: 'shut' | 'ajar'): void => {
     n = withZone(n, x.zone, { hatches: at(n.zones[x.zone]!.hatches, x.hatch, { state, since: tick }) })
@@ -198,7 +213,8 @@ export function stepRooms(level: BreachLevel, before: Pick<BreachState, 'player'
   // ---- a keeper's gate
   // The one thing your free hand is at (usable.ts): E works that and nothing else.
   const works = asked.use ? usableOf(level, { ...s, rooms: n }) : null
-  const gate = pressed && works?.kind === 'gate' ? works.x : null
+  const gate = works?.kind === 'gate' && n.spent !== true ? works.x : null
+  if (pressed && works !== null && gate === null) n = { ...n, spent: true }
   if (gate !== null) {
     const g = gate.h.gate
     const inside = distance(s.player.at, g.inside) < distance(s.player.at, g.outside)
@@ -226,7 +242,7 @@ export function stepRooms(level: BreachLevel, before: Pick<BreachState, 'player'
     } else if (wheel < ROOM.wheelSeconds) {
       const quiet = asked.crouch
       const turned = upTo(ROOM.wheelSeconds, wheel, quiet ? KEEPER_EARS.quietWheel : 1)
-      n = { ...withZone(n, x.zone, { wheels: at(zone.wheels, x.hatch, turned) }) }
+      n = { ...withZone(n, x.zone, { wheels: at(zone.wheels, x.hatch, turned) }), ...(turned < ROOM.wheelSeconds && (pressed || b.rooms.turns !== undefined) ? { turns: b.rooms.turns ?? { since: tick } } : {}) }
       events.push({ kind: 'wheel', hatch: x.hatch, share: turned / ROOM.wheelSeconds, at: x.h.at })
       acts.push({ what: quiet ? 'wheelQuiet' : 'wheel', at: x.h.at })
       if (turned === ROOM.wheelSeconds) {

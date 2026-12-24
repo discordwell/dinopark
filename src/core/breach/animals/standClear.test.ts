@@ -18,6 +18,10 @@ import { oneNight } from '../../testing/oneNight.ts'
 import { roundOf } from './prowlRounds.ts'
 import { feedingSpot } from './spawn.ts'
 import { standClear } from './standClear.ts'
+import { across } from './longBody.ts'
+import { advanceBreach } from '../../acts/breach.ts'
+import { IDLE_INPUT } from '../../../contract/breach.ts'
+import { openNear } from '../../ground/ways.ts'
 
 const { level, breach } = oneNight('compact')
 const raptor = breach.actors.find((a) => a.kind === 'velociraptor')!
@@ -63,7 +67,7 @@ describe('a hunter', () => {
   })
   it('is let be where it stands clear, while it leaps, and far from him', () => {
     const b = night(open, [jeep]), near = one(add(open, { x: JEEP.half.wide + 0.6, z: 0 }), Math.PI / 2), clear = [one(add(open, { x: 8, z: 0 }), 0)]
-    expect(standClear(level, { jeeps: b.jeeps, actors: clear }, b.player, clear)).toBe(clear)
+    expect(standClear(level, { jeeps: b.jeeps, actors: clear }, b.player, clear)[0]).toEqual({ ...clear[0], lies: clear[0]!.facing })
     const leaps = { ...near, mode: 'leap' as const }
     expect(after(b, leaps, 1).at).toEqual(leaps.at)
     const far = { ...b, player: { ...b.player, at: add(open, { x: STANDS_CLEAR.metres + 20, z: 0 }) } }
@@ -109,3 +113,31 @@ it('those at a stopped jeep have a place each, also where there is no room by it
     expect(places.every((p, i) => places.slice(0, i).every((o) => distance(o, p) >= 1.4)), `${k}`).toBe(true)
   }
 })
+
+// far-4, 4335 to 4351: two waited at a pen's gate as he came up out of it: "their heads come through the wire, the steel gate, the concrete pillar and the wall ... from terrifying to comic in 3 s".
+it('two that have him before them behind a shut gate stand with their faces at it and never through it, and shift along it', () => {
+  const walks = breach.prowl!.map((m) => m.pack).find((p) => roundOf(level, p)!.pen === undefined && breach.actors.filter((a) => a.pack === p).length === 2)!
+  const { gate } = level.rooms![0]!.hatches[0]!, long = distance(gate.outside, gate.at), n = { x: (gate.at.x - gate.outside.x) / long, z: (gate.at.z - gate.outside.z) / long }
+  const him = { x: gate.at.x + n.x * 2.2, z: gate.at.z + n.z * 2.2 }, pair = breach.actors.filter((a) => a.pack === walks)
+  let now: BreachState = { ...breach, opening: null, armed: true, doorSince: null, player: { ...breach.player, at: him, feet: groundAt(level, him), yaw: Math.atan2(n.x, n.z), underground: null, inside: null },
+    actors: breach.actors.map((a) => { const k = pair.findIndex((p) => p.id === a.id), near = openNear(level, 'big', { ...gate.outside, y: groundAt(level, gate.outside) }, 5)!; return k < 0 ? { ...a, mode: 'dead' as const } : { ...a, at: { x: near.x + k * 0.5, z: near.z }, feet: near.y, mode: 'alert' as const, timer: 0.3, prowl: undefined } }) as readonly Actor[],
+    prowl: breach.prowl!.map((m) => (m.pack === walks ? { ...m, knows: 'coming' as const, since: breach.tick, sure: 1 } : m)) }
+  const act = oneNight('compact'), places = new Set<string>()
+  let [faces, through] = [0, 0]
+  for (let t = 0; t < 14 * TICK_HZ; t++) {
+    const next = advanceBreach({ ...act, breach: { ...now, player: { ...now.player, at: him } } }, IDLE_INPUT)
+    if (!next.ok || next.state.act !== 'breach') throw new Error('the night ended')
+    now = next.state.breach
+    if (t < 3 * TICK_HZ) continue
+    for (const a of now.actors.filter((x) => x.pack === walks)) {
+      const past = Math.max(...([1, -1] as const).map((way) => across(level, a, a.lies!, way, false)?.past ?? 0))
+      if (past > 0.25) through++
+      // Its head sways half a radian to each side: at the end of that it is so far off.
+      if (across(level, { ...a, at: { x: a.at.x - Math.sin(a.lies!) * 0.5, z: a.at.z - Math.cos(a.lies!) * 0.5 } }, a.lies!, 1, false) !== null) faces++
+      places.add(`${a.id} ${Math.round(a.at.x)},${Math.round(a.at.z)}`)
+    }
+  }
+  expect(through / TICK_HZ, 'seconds through it').toBeLessThan(0.3)
+  expect(faces / TICK_HZ, 'seconds with a face at it').toBeGreaterThan(6)
+  expect(places.size, 'each has gone on to another place').toBeGreaterThanOrEqual(4)
+}, 60_000)

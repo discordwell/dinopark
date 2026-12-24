@@ -350,4 +350,10 @@ export interface BreachLevel {
 }
 
 /** Somebody who did not get away. */
-export interface LyingDead { readonly at: Vec2; readonly facing: number; readonly who: 'keeper' | 'guest' }
+export interface LyingDead {
+  readonly at: Vec2
+  readonly facing: number
+  readonly who: 'keeper' | 'guest'
+  /** The pack on a keeper's back has the white cross on it, and a dressing in it, to be had once as a hut's is (breach/aid.ts). Absent: no cross. */
+  readonly aid?: true
+}

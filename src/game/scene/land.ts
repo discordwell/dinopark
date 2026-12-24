@@ -130,6 +130,7 @@ export function createLand(land: Ground['land'], wells: SceneryView['wells'] = [
   }
   for (const e of g.edges) put((e.a.x + e.b.x) / 2, (e.a.z + e.b.z) / 2, (m) => wall(m, g, e))
   for (const s of land.stands) put(s.at.x, s.at.z, (m) => stand(m, g, s))
+  for (const s of land.stakes ?? []) put(s.at.x, s.at.z, (m) => stake(m, surfaceAt(g, s.at.x, s.at.z), s))
   for (const c of land.crossings) put((c.a.x + c.b.x) / 2, (c.a.z + c.b.z) / 2, (m) => (c.kind === 'deck' ? footbridge(m, g, c) : culvert(m, c)))
   for (const r of land.runs) put((r.a.x + r.b.x) / 2, (r.a.z + r.b.z) / 2, (m) => run(m, g, r))
   for (const r of land.ramps) if (r.fallen === true) put(r.head[0], r.head[1], (m) => {
@@ -347,6 +348,19 @@ function wall(m: Cut, g: Ground, e: Ground['edges'][number]): void {
   m.at([post.x, top, post.z], Math.atan2(ux, uz), () => {
     m.box(INK.painted, 0, h * 0.5, 0, 0.17, h, 0.17)
     m.box(INK.tarred, 0, h * 0.72, 0, 0.18, h * 0.16, 0.18)
+  })
+}
+
+/** A post of the island road's edge: the painted one of a drop's edge, and near its top what gives a light back to whoever comes along the road. */
+function stake(m: Cut, y: number, { at, yaw }: NonNullable<LandLevel['stakes']>[number]): void {
+  const h = LAND.stake
+  m.surface = tile.enamel
+  m.at([at.x, y, at.z], yaw, () => {
+    m.box(INK.painted, 0, h * 0.5 - 0.1, 0, 0.15, h + 0.2, 0.11)
+    m.box(INK.tarred, 0, h * 0.8, 0, 0.16, h * 0.24, 0.12)
+    m.surface = tile.lit
+    m.box(INK.painted, 0, h * 0.8, 0, 0.07, h * 0.13, 0.135)
+    m.surface = tile.enamel
   })
 }
 

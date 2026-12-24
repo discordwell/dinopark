@@ -121,9 +121,9 @@ export function stepJeeps(level: BreachLevel, given: BreachState, input: FirstPe
     const n = b.jeeps![use.id]!
     if (use.does === 'part') { say(use.id, 'part', use.at); return { ...b, part: road.jeeps[use.id]!.wants!.what } }
     if (use.does === 'fits') {
-      const { part: _p, ...rest } = b
+      const { part: _p, ...rest } = b, { flat: _f, ...mended } = n
       b = rest
-      set(use.id, { ...n, has: true })
+      set(use.id, { ...mended, has: true })
       say(use.id, 'fits')
       return b
     }
@@ -156,8 +156,18 @@ export function stepJeeps(level: BreachLevel, given: BreachState, input: FirstPe
     // Not running: aside and back get him out of it, and ahead turns the key as use does, since whoever sits at a wheel presses that to go.
     const go = input.moveZ > 0, asks = input.use || go, lean = leant(n, input.moveX, J.wheel.stands)
     if (input.moveZ < 0 || (!asks && input.moveX !== 0 && Math.abs(lean) >= 1)) return leave()
-    const { over, asks: asked, ...rest } = n, held = { ...rest, lean, ...(asks ? { asks: true as const } : {}) }
-    if (wantOf(road, n, s.id) !== null) {
+    const { over, asks: asked, ...rest } = n, held = { ...rest, lean, ...(asks ? { asks: true as const } : {}) }, want = wantOf(road, n, s.id)
+    if (want === 'battery') {
+      // One turn is all that is left in it: the starter groans, and the lamps and the bell go with it. The key again, and he gets down.
+      if (n.flat !== undefined) { if (asks && asked !== true) return leave(); set(s.id, held); return b }
+      const goes = over === true || (asks && asked !== true)
+      if (goes && over !== true) say(s.id, 'turns')
+      const turned = goes ? n.turned + TICK_SECONDS : 0
+      if (turned >= J.key.groans) { say(s.id, 'dead'); set(s.id, { ...held, turned: 0, flat: b.tick }); return b }
+      set(s.id, { ...held, turned, ...(goes ? { over: true as const } : {}) })
+      return b
+    }
+    if (want !== null) {
       // It has not all it needs: the key clicks, and ahead held on after that gets him down.
       if (asks && asked !== true) say(s.id, 'dead')
       const turned = asks ? n.turned + TICK_SECONDS : 0
@@ -231,11 +241,12 @@ function drive(level: BreachLevel, road: RoadLevel, b: BreachState, id: number, 
   const [left, rightmost] = asideRoom(level, road, arm, along), rolls = Math.min(1, Math.abs(pace) / 3.5) * TICK_SECONDS, back = J.aside.pace * rolls
   const off = was.off > rightmost ? Math.max(rightmost, was.off - back) : was.off < left ? Math.min(left, was.off + back) : Math.max(left, Math.min(rightmost, was.off + input.moveX * J.aside.pace * rolls))
   const q = pointAlong(line, along), at = add(q.at, scale(right(q.along), off))
-  // Its nose goes round with the road, not at a step, and a little to the side it is turned to.
-  const wantYaw = yawAlong(pointAlong(line, Math.min(metresOf(line), along + 3)).along) - input.moveX * 0.09 * Math.min(1, Math.abs(pace) / 4)
+  // Its nose goes round with the road, not at a step, and to the side it is turned to, as far as the wheel is over.
+  const lean = leant(n, input.moveX, J.wheel.rolls)
+  const wantYaw = yawAlong(pointAlong(line, Math.min(metresOf(line), along + 3)).along) - lean * J.aside.nose * Math.min(1, Math.abs(pace) / 4)
   const turn = wrapAngle(wantYaw - n.yaw) * Math.min(1, (Math.abs(pace) / 3.2) * TICK_SECONDS * 2.6)
   const yaw = wrapAngle(n.yaw + turn)
-  let next: JeepNight = { ...n, turned: Math.min(J.key.seconds + J.key.settles, n.turned + TICK_SECONDS), at, yaw, lean: leant(n, input.moveX, J.wheel.rolls), road: { arm, along, off, pace } }
+  let next: JeepNight = { ...n, turned: Math.min(J.key.seconds + J.key.settles, n.turned + TICK_SECONDS), at, yaw, lean, road: { arm, along, off, pace } }
 
   // ---- what stands across the road
   if (met === undefined && was.along < across && across - along <= J.across.ahead) { next = { ...next, met: { at: b.tick, ...whoCrosses(b, q.at) } }; say(id, 'held') }
@@ -291,7 +302,7 @@ export function motorOf(level: Pick<BreachLevel, 'road'>, b: Pick<BreachState, '
   const id = b.jeeps?.findIndex((n) => n.runs || (n.dead !== undefined && seconds(b, n.dead as number) < J.calls.after)) ?? -1
   if (id < 0) return undefined
   const n = b.jeeps![id]!, pace = n.road?.pace ?? 0
-  return { at: n.at, ahead: ahead(n.yaw), pace, metres: J.calls.metres, his: b.player.jeep !== undefined, ...(n.dead === undefined ? {} : { dead: seconds(b, n.dead as number) }), struck: n.struck, left: n.road === undefined ? Infinity : b.jeeps![id]!.dead !== undefined ? 0 : ends(level, n), ...(n.met !== undefined && n.met.gone !== true ? { held: true as const } : {}) }
+  return { at: n.at, ahead: ahead(n.yaw), pace, metres: J.calls.metres, his: b.player.jeep !== undefined, ...(n.dead === undefined ? {} : { dead: seconds(b, n.dead as number) }), struck: n.struck, left: n.road === undefined ? Infinity : b.jeeps![id]!.dead !== undefined ? 0 : ends(level, n), ...(n.met !== undefined && n.met.gone !== true ? { held: true as const } : {}), ...(n.sill === undefined ? {} : { sill: n.sill.actor }) }
 }
 const ends = (level: Pick<BreachLevel, 'road'>, n: JeepNight): number => level.road!.blocks[n.road!.arm]!.along - n.road!.along
 
@@ -301,8 +312,8 @@ export const starterHeard = (events: readonly GameEvent[]): readonly MadeSound[]
 /** Whether he stands in a jeep's lamps or in the glow round it. */
 export const inJeepLight = (b: Pick<BreachState, 'jeeps' | 'player'>): boolean => b.jeeps?.some((n) => lampsOf(n) > 0 && inLampsOf(n.at, n.yaw, b.player.at)) ?? false
 
-/** How many of its lamps burn: none before he turns the key but the one that was left on, both once it runs, and those that are left once it is struck. */
-export const lampsOf = (n: JeepNight): number => (n.dead === undefined ? (n.runs ? 2 : 1) : 2 - J.smash.dark.filter((at) => n.struck >= at).length)
+/** How many of its lamps burn: none once its battery gave out, none before he turns the key but the one that was left on, both once it runs, and those that are left once it is struck. */
+export const lampsOf = (n: JeepNight): number => (n.flat !== undefined ? 0 : n.dead === undefined ? (n.runs ? 2 : 1) : 2 - J.smash.dark.filter((at) => n.struck >= at).length)
 
 /** What came to it strikes it: `by` of them are at it this tick. */
 export function struckBy(b: BreachState, by: number, events: GameEvent[]): BreachState {

@@ -1,6 +1,7 @@
 import { define, cream, gold, ink, paper, red, sea, sides, staff } from '../kit.ts'
 
-export default define('person.keeper', (press) =>
+/** `variant` 1, by night: there is a dressing in the pack, and the white cross says so; the others' has a plain label (far-4: "it looks like the very thing I need"). */
+export default define('person.keeper', (press, variant) =>
   staff(press, {
     size: [0.939, 0.97, 0.762],
     hair: '#60372e',
@@ -28,7 +29,7 @@ export default define('person.keeper', (press) =>
       m.box(red, 0, 0.161, -0.13, 0.324, 0.284, 0.128)
       m.box(ink, 0, 0.19, -0.201, 0.333, 0.126, 0.029)
       m.panel(paper, 0, 0.19, -0.218, 0.184, 0.04)
-      m.panel(paper, 0, 0.19, -0.22, 0.045, 0.108)
+      if (!press.night || variant === 1) m.panel(paper, 0, 0.19, -0.22, 0.045, 0.108)
       m.box(cream, 0, 0.103, -0.2, 0.313, 0.026, 0.018)
     },
   }),

@@ -248,6 +248,10 @@ export interface RoomsNight {
   readonly doors?: readonly number[]
   /** R354, on the journey: what happens and stands in this area's tunnels, what of it he has met tonight, and the tunnel he is in, or has only the open door of (`looks`). Absent: he has been in none. */
   readonly below?: MetBelow & { readonly things: readonly TunnelThing[]; readonly at?: number; readonly looks?: true }
+  /** A hatch's wheel your hands are at since E went down there; `goes`: E was let go at once and they turn on by themselves (rooms.ts turnsOn). Absent: at none. */
+  readonly turns?: { readonly since: Tick; readonly goes?: true }
+  /** E, down still, has done something already: held on it opens no gate as well. */
+  readonly spent?: true
   /** The times you have come up out of a hatch. Absent: never. */
   readonly outs?: number
   /** The first times that have been, in their order. Absent: none. */

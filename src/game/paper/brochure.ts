@@ -130,7 +130,12 @@ export const brochure: SheetDrawing = {
           key: b.key,
           // A yard lies under everything that stands on it.
           y: heart.flat ? y - 1000 : y + (b.size.z * k) / 2,
-          draw: () => stand(c, { asset, variant: heart.variant, turn: heart.flat ? 0 : (Math.atan2(b.door.x, b.door.z) * 180) / Math.PI, pitch: heart.flat ? 90 : 52 }, [x, y], b.size.x * k * (heart.flat ? 0.98 : 0.86)),
+          draw: () => {
+            const box = stand(c, { asset, variant: heart.variant, turn: heart.flat ? 0 : (Math.atan2(b.door.x, b.door.z) * 180) / Math.PI, pitch: heart.flat ? 90 : 52 }, [x, y], b.size.x * k * (heart.flat ? 0.98 : 0.86))
+            if (b.hatch !== true) return box
+            // Its hatch is under its roof: the mark stands at its door's corner.
+            return boxesOf([box, hatch(ctx, [box.x + box.w - 5, box.y + box.h - 5])])
+          },
         }
         return {
           key: b.key,

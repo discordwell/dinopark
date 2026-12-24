@@ -114,6 +114,12 @@ export const PROWLERS = {
      * Not where that bite would be his death: then it warns him as ever.
      */
     busy: { barkSeconds: 0.7 },
+    /**
+     * 2026-12-24 (animals/atTheWire.ts; far-4 at a pen's gate): no way to you, it stands `standsSeconds` and, by which one it is, up to twice `moreSeconds` longer with its nose `offMetres` off what lies
+     * between, no farther than `farMetres` from you, and goes at `pace` to another place at least `stepsMetres` on; the two of a pair `apart` noses from each other. Its places are looked for
+     * `every` radians round you, `looks` to each side of where it is; you gone `hisMetres` from where you stood, it looks anew.
+     */
+    wire: { standsSeconds: 2.4, moreSeconds: 0.9, offMetres: 0.05, farMetres: 7, pace: 2.2, stepsMetres: 1.6, apart: 0.9, every: 0.2, looks: 5, hisMetres: 1.2, thereMetres: 0.2, /** Its breath through the wire, every so often. */ breathSeconds: 2.1 },
     wild: { staresSeconds: 0.5, wildSeconds: 5, wildPace: 3 },
     /** Its blood had, it is off at this pace for so long, and does not stand beside you or stroll away (one-2, 385 s). */
     offSeconds: 4, offPace: 5.5, offMetres: 18,

@@ -39,6 +39,8 @@ export interface EntityView {
   readonly at: Vec3
   /** Rotation about +Y in radians, as three.js sets it: 0 leaves the asset's front facing +Z. */
   readonly facing: number
+  /** Which way its body lies, turned as `facing` is, where the rules have worked it out (a hunter near you: Actor.lies). */
+  readonly lies?: number
   /**
    * Radians the asset's front (+Z) is raised above level, turned after `facing` (three.js Euler order YXZ). Absent
    * means level. Round sixteen: a shot's tracer, which runs from the muzzle up or down to where the shot went.

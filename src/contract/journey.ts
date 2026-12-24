@@ -203,12 +203,18 @@ export interface JeepNight {
   readonly lean?: number
   /** What it wanted is in it. */
   readonly has?: true
+  /** Its battery was all but flat, and gave out as he turned the key: dark and silent since this tick, until it has another. */
+  readonly flat?: Tick
   /** On the road, driven: which arm, how far along it, how far off its middle (to the right), and its pace, metres a second. */
   readonly road?: { readonly arm: number; readonly along: number; readonly off: number; readonly pace: number }
   /** It stands at what stops it for good, since this tick, and its motor is dead. */
   readonly dead?: Tick
   /** What it was held up by on the way has been: the animal across the road, in its lamps. */
   readonly met?: { readonly at: Tick; /** Which animal, and the hand it steps out from. */ readonly actor: ActorId | null; readonly hand: 1 | -1; readonly gone?: true }
+  /** One that runs beside has drawn in to his window on the `hand` side (1: the right), since when, and which way he has turned the wheel since; when the last one was there, and how many got their teeth in (journey/jeepWindow.ts). */
+  readonly sill?: { readonly actor: ActorId; readonly hand: 1 | -1; readonly since: Tick; readonly turned?: 'into' | 'away' }
+  readonly sillAt?: Tick
+  readonly bitten?: number
   /** Blows it has had from what came to it, and the tick of the last. */
   readonly struck: number
   readonly struckAt?: Tick

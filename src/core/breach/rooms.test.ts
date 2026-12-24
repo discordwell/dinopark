@@ -348,6 +348,30 @@ describe('the all-clear (R236)', () => {
     expect(distance(p.act.breach.player.at, h.at)).toBeLessThan(ROOM.wheelReachMetres)
     expect(p.act.breach.rooms!.zones[z]!.wheels[i]!).toBeGreaterThan(0.5)
   })
+  // Playtest far-4, 744 and 1012 to 1018: "a keepers' gate opens with a short press and not by holding, a hatch by holding and not with a short press: that cost me seconds twice".
+  it('a hatch\'s wheel is turned by a press as by holding, and left for a step', () => {
+    const { h, z } = find(compact, 'out'), i = compact.level.rooms![z]!.hatches.indexOf(h), away = scale(sub(h.gate.inside, h.at), 1 / distance(h.gate.inside, h.at)), from = add(h.at, scale(away, ROOM.wheelStandMetres))
+    let p = placed(night(compact), from)
+    p = { ...p, act: { ...p.act, breach: { ...p.act.breach, player: { ...p.act.breach.player, feet: groundAt(p.act.level, from), yaw: Math.atan2(away.x, away.z) } } } }
+    const pressed = hold(hold(p, 0.3, { use: true }), ROOM.wheelSeconds + 0.3)
+    expect(zoneOf(pressed, z).wheels[i], 'turned to its end').toBe(ROOM.wheelSeconds)
+    expect([zoneOf(pressed, z).hatches[i]!.state, pressed.act.breach.player.underground], 'the lid is up, and he goes down when he says so').toEqual(['ajar', null])
+    const left = zoneOf(hold(hold(hold(p, 0.3, { use: true }), 0.5), 0.2, { moveX: 1 }), z).wheels[i]!
+    expect(left).toBeLessThan(1.2)
+    expect(zoneOf(hold(hold(hold(p, 0.3, { use: true }), 0.5), 0.2, { moveX: 1 }), z).wheels[i]).toBe(left)
+    // Held for longer and let go, it stops as ever.
+    expect(zoneOf(hold(hold(p, 1, { use: true }), 1), z).wheels[i]!).toBeLessThan(1.2)
+  })
+  it('a keepers\' gate opens to E held as he comes up to it, once', () => {
+    const h = compact.level.rooms!.flatMap((r) => r.hatches).find((x) => x.fence === 'whole')!, g = h.gate, out = scale(sub(g.outside, g.at), 1 / distance(g.outside, g.at)), from = add(g.outside, scale(out, 2.2))
+    let p = placed(night(compact), from)
+    p = { ...p, act: { ...p.act, breach: { ...p.act.breach, player: { ...p.act.breach.player, feet: groundAt(p.act.level, from), yaw: Math.atan2(out.x, out.z) } } } }
+    const through = (q: Played): boolean => distance(q.act.breach.player.at, g.inside) < distance(q.act.breach.player.at, g.outside)
+    expect(through(p)).toBe(false)
+    p = hold(p, 3.5, { use: true })
+    expect(through(p), 'in, with E still down').toBe(true)
+    expect(through(hold(p, 3, { use: true })), 'and not out again by the same').toBe(true)
+  })
   // Found playing it (2026-12-23): walked on to the end of a tunnel, he went through the ladder's rungs, stood with it at his back, and E did nothing.
   it('a tunnel walked to its end has its ladder in reach', () => {
     for (const x of room.hatches) {

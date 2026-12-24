@@ -54,6 +54,46 @@ describe('R333: the huts of the one night', () => {
     expect([act.breach.hurt, act.breach.hands!.roll, act.breach.hands!.bound]).toEqual([undefined, undefined, true])
   })
 
+  // Playtest far-4, 4749 to 4774: "a first-aid case on her chest, and I am bleeding ... the case cannot be taken though I tried six ways": the cross said what no rule knew.
+  it('lets him have the dressing of a dead keeper whose pack has the cross on it, once, and there is no cross on any other', () => {
+    const begun = fromCheckpoint(oneNight('compact')).act, b = begun.breach, spot = b.player.at
+    const level = { ...begun.level, lie: [{ at: { x: spot.x, z: spot.z - 0.9 }, facing: 0, who: 'keeper' as const, aid: true as const }, { at: { x: spot.x, z: spot.z + 6 }, facing: 0, who: 'keeper' as const }] }
+    let act: BreachAct = { ...begun, level, breach: { ...b, hurt: { at: b.tick, by: 'fall' as const }, actors: b.actors.map((x) => ({ ...x, mode: 'dead' as const })), player: { ...b.player, yaw: 0, pitch: -1 } } }
+    const step = (input: Partial<FirstPersonInput>, ticks = 1): void => { for (let i = 0; i < ticks; i++) {
+      const r = advanceGame(act, { act: 'breach', input: { ...IDLE_INPUT, ...input } })
+      if (!r.ok || r.state.act !== 'breach') throw new Error('the night went on without him')
+      act = r.state
+    } }
+    const crosses = (): number => breachView(act, []).entities.filter((e) => e.key.startsWith('lie:') && e.variant === 1).length
+    expect(crosses()).toBe(1)
+    step({})
+    step({ use: true })
+    expect(act.breach.hands!.binding, 'his hands are at it').toBeDefined()
+    expect(crosses(), 'the cross is off the pack').toBe(0)
+    step({}, 6 * TICK_HZ)
+    expect(act.breach.hurt).toBeUndefined()
+    act = { ...act, breach: { ...act.breach, hurt: { at: act.breach.tick, by: 'fall' as const } } }
+    step({ use: true })
+    expect(act.breach.hands!.binding, 'it was one').toBeUndefined()
+  })
+
+  // far-4, 91 and 115: "the wound healed by itself on the walk; nobody said why".
+  it('one that mends by itself in the quiet is bound by his own hands, seen and heard', () => {
+    const begun = fromCheckpoint(oneNight('compact')).act, b = begun.breach
+    let act: BreachAct = { ...begun, breach: { ...b, hurt: { at: b.tick, by: 'fall' as const }, actors: b.actors.map((a) => ({ ...a, mode: 'dead' as const })) } }
+    const said: string[] = []
+    let bound = 0
+    for (let i = 0; i < 75 * TICK_HZ && act.breach.hurt !== undefined; i++) {
+      const r = advanceGame(act, { act: 'breach', input: IDLE_INPUT })
+      if (!r.ok || r.state.act !== 'breach') throw new Error('the night went on without him')
+      act = r.state
+      if (act.breach.hands!.binding !== undefined) bound++
+      said.push(...r.events.flatMap((e) => (e.kind === 'binds' ? [e.did] : e.kind === 'mended' ? [e.kind] : [])))
+    }
+    expect(said).toEqual([...Array.from({ length: BINDING.turns }, () => 'wind'), 'tight', 'mended'])
+    expect(bound / TICK_HZ).toBeGreaterThan(1)
+  })
+
   it('mends whoever is hurt by the box inside and not for standing on its ground, once, and is dark after', () => {
     const begun = fromCheckpoint(oneNight('compact')).act
     const { level } = begun
