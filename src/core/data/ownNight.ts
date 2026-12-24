@@ -76,7 +76,7 @@ export const ALOFT = { metres: 3.2, jaws: 0.86 } as const
  */
 export const CABLE = {
   /** A cabin's floor at a station (its deck), at a low tower and at a high one; and how far a tower is raised at most to clear what he put under it. */
-  floorM: { station: 5.2, low: 8, high: 13 },
+  floorM: { station: 5.2, low: 8, high: 13, mouth: 8 },
   raiseM: 6,
   /** A cabin's floor under its cable; the two cables' distance from the line's middle; how far the longest span hangs, by the square of its length in squares over LINE.reach. */
   hangM: 3.1,

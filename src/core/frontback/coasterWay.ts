@@ -8,6 +8,7 @@ import { COASTER, COASTER_CLEAR } from '../data/coaster.ts'
 import type { Refusal } from './actions.ts'
 import { SHAPES, endOf, endsOfStation, lineOf, longOf, metresOf, runFor, sameEnd, shapeOf, type PieceShape } from './coaster.ts'
 import { crossedBy, groundOf, needsAt, overFault, overOf, stationCells, stepsOf, stood, type Crossed } from './coasterAct.ts'
+import { sound, soundAfter } from './tunnel.ts'
 import { H, KIND, W, xOf, yOf, cellOf, type Chalk, type CoasterStation, type FbPark, type TrackNode, type Way8 } from './park.ts'
 
 /** What is laid from the station on, what it is to come to, and the standing coaster it is a change of. */
@@ -216,7 +217,7 @@ export function wayTo(park: FbPark, h: Half, cell: number, wish: number): readon
 /** The pieces that take it down to the mouth of a glass tunnel (R351), or null; none where it is there already. */
 export function wayDown(park: FbPark, h: Half, mouth: TrackNode): readonly TrackNode[] | null {
   const head = headOf(h)
-  if (head.cell === mouth.cell) return head.way === mouth.way && head.up === 0 ? [] : null
+  if (head.cell === mouth.cell) return null
   for (const cruise of [Math.max(1, Math.min(4, head.up)), 1]) {
     const way = searched(park, h, { cell: mouth.cell, end: mouth }, cruise, 0, 1600)
     if (way && stands(park, h, way)) return way
@@ -258,6 +259,8 @@ export function homeward(park: FbPark, h: Half): { readonly before: readonly Tra
   const farMost = Math.max(0, h.after.length - 1), tried = (near: number, far: number, most: number): ReturnType<typeof homeward> => {
     if (near > h.before.length || far > farMost) return null
     const less = { before: h.before.slice(0, h.before.length - near), after: h.after.slice(far) }
+    // Never half a tunnel: one goes whole.
+    if (sound(less.before) !== less.before || soundAfter(less.after) !== less.after) return null
     return wayHome(park, { ...h, ...less }, [2, 5], most) ? { ...less, lost: near + far } : null
   }
   for (let lost = 1; lost <= 3; lost++) for (let near = 0; near <= lost; near++) { const found = tried(near, lost - near, 1200); if (found) return found }

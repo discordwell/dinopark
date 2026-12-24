@@ -12,7 +12,7 @@ import type { Mark } from '../../core/frontback/rideSight.ts'
 import { linePrice, postCells, soldM, stationNearest, type LineSet } from '../../core/frontback/lineAct.ts'
 import { xOf, yOf, type FbLine, type FbPark, type LinePost } from '../../core/frontback/park.ts'
 import { lineClock } from '../../core/running/clock.ts'
-import { NOTHING_HELD, aimAt, bringTo, crowdOf, drawnPriceM, lineDoes, lineGain, lineSays, litFor, markSays, readDrawn, rideSentence, settingsFor, sightName, thrillMade, type Aim, type HandRow, type Hold, type LineDoes, type Setting } from '../../core/view/lineView.ts'
+import { NOTHING_HELD, aimAt, bringTo, crowdOf, drawnPriceM, lineDoes, lineGain, lineSays, litFor, litForGlass, markSays, readDrawn, rideSentence, settingsFor, sightName, thrillMade, type Aim, type HandRow, type Hold, type LineDoes, type Setting } from '../../core/view/lineView.ts'
 import { LINE_CARD, LINE_HAND, LINE_TILES, POST_SAYS, THEME_LINE, WORKS_CALLED } from '../../core/view/lineWords.ts'
 import { SCENE_NAME } from '../../core/view/fbWords.ts'
 import { createGondolaScene, type DrawnLine } from '../builder/gondolaScene.ts'
@@ -20,10 +20,17 @@ import { esc, money } from '../builder/panels.ts'
 import type { ShelfTile } from '../builder/shelves.ts'
 import type { OneRideHand, OneRideHost } from './rideHand.ts'
 import { createRideMarks, type RideBoard, type RideMark } from './rideMarks.ts'
+import { TUNNEL } from '../../core/data/tunnel.ts'
+import { inGlass, mouthsIn } from '../../core/frontback/tunnel.ts'
+import { towersToward } from '../../core/frontback/lineWay.ts'
+import { glassCard } from '../../core/view/tunnelView.ts'
+import { TUNNEL_HAND } from '../../core/view/tunnelWords.ts'
+import { KEY } from '../../core/view/keyNames.ts'
 import { createLineCard, soFar, type LineCardView } from './lineCard.ts'
 
 const CSS = `
 .fb-line-next{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;margin-top:2px}
+.fb-line-next button[data-next=glass]{grid-column:1/-1}
 .fb-line-next button{padding:4px 2px;font-size:12px;line-height:1.15}
 .fb-line-next button small{display:block;font-weight:600;color:#45616a}
 .fb-line-say{font-size:12px;line-height:1.3;color:#45616a;margin-top:2px}
@@ -60,6 +67,8 @@ export function createLineHand(host: OneRideHost): OneRideHand {
   let aside: Draft = draft
   const leave = (): void => { inHand = false; const next = leftDrawn(draft, aside); if (next !== draft) { draft = next; aimKey = '' } }
   let inHand = false
+  /** He asked whether the glass holds. */
+  let asked = false
   let card: number | 'drawn' | null = null
   /** A line's card has just come up: the line is brought out from under it. */
   let bring = false
@@ -153,7 +162,7 @@ export function createLineHand(host: OneRideHost): OneRideHand {
     const rope = ropeOf(park, s)
     for (let k = 0; k <= rope.long * 3; k++) {
       const q = ropeAt(rope, k / 3), on = host.screenOf(q.x * M, q.y * M, q.h)
-      if (on && Math.hypot(on.x - p.x, on.y - p.y) < GRAB.cable) return { i: rope.spans[q.span]!.from, fresh: true }
+      if (on && !rope.spans[q.span]!.glass && Math.hypot(on.x - p.x, on.y - p.y) < GRAB.cable) return { i: rope.spans[q.span]!.from, fresh: true }
     }
     return null
   }
@@ -204,7 +213,7 @@ export function createLineHand(host: OneRideHost): OneRideHand {
     const posts = [...draft.posts, ...a.add], priceM = drawnPriceM(host.park(), posts, a.closes === 'ring', draft.of), paid = priceM <= host.cashM() + 1e-9
     // What is added to a standing line waits in the hand for the money, not on the ground.
     if (a.closes && draft.of && !paid) return host.play('ui.refuse')
-    draft = { ...draft, posts, closed: a.closes, next: a.closes ? 'low' : draft.next === 'station' ? 'low' : draft.next }
+    draft = { ...draft, posts, closed: a.closes, next: a.closes || draft.next === 'station' || draft.next === 'glass' ? 'low' : draft.next }
     aimKey = ''
     if (a.closes || a.station) host.play('build.station')
     host.play('line.tower', 1, { count: posts.length })
@@ -244,7 +253,23 @@ export function createLineHand(host: OneRideHost): OneRideHand {
     host.opened()
     host.play('ui.pick')
   }
-  const NEXT = ['low', 'high', 'station'] as const
+  const NEXT = ['low', 'high', 'station', 'glass'] as const
+  /** The posts of a standing line without one of them, or without both mouths of its glass: towers come where the cable would else be too long. */
+  const without = (line: FbLine, i: number): readonly LinePost[] => {
+    const a = mouthsIn(line.posts).find((k) => i === k || i === k + 1)
+    if (a === undefined) return line.posts.filter((_, k) => k !== i)
+    const before = line.posts.slice(0, a), after = line.posts.slice(a + 2), from = before.at(-1), to = after[0] ?? (line.ring ? line.posts[0] : undefined)
+    return [...before, ...((from && to && towersToward(host.park(), from, to, false, line.id, [...before, ...after])) || []), ...after]
+  }
+  /** Through whoever lives where he points, in glass (R351); pressed again, a tower as before. */
+  const glazes = (): void => {
+    if (!inHand || !draft.posts.length) return
+    draft = { ...draft, next: draft.next === 'glass' ? 'low' : 'glass' }
+    aimKey = ''
+    host.play('ui.click', 0.6)
+  }
+  const onKey = (e: KeyboardEvent): void => { if (e.code === 'KeyG' && !e.repeat && !(e.target instanceof HTMLInputElement)) glazes() }
+  window.addEventListener('keydown', onKey)
   /** A post taken up: every place it could stand worked out once, for the plan to light and the post to go to. */
   const take = (line: FbLine | null, i: number, fresh: boolean, high: boolean): void => {
     const ring = line ? line.ring : draft.closed === 'ring'
@@ -291,7 +316,9 @@ export function createLineHand(host: OneRideHost): OneRideHand {
           break
         }
         case 'onward': if (line && picked !== null) goOn(line, picked); break
-        case 'down': if (line && picked !== null && host.act({ type: 'line', do: 'lay', id: line.id, ring: line.ring, posts: line.posts.filter((_, i) => i !== picked) })) picked = null; break
+        case 'down': if (line && picked !== null && host.act({ type: 'line', do: 'lay', id: line.id, ring: line.ring, posts: without(line, picked) })) picked = null; break
+        case 'blinds': if (setLine({ blinds: data.down === '1' })) host.play('ui.click', 0.7); break
+        case 'holds': asked = !asked; break
       }
     },
   })
@@ -309,7 +336,7 @@ export function createLineHand(host: OneRideHost): OneRideHand {
     const r = read(s.posts, s.ring, s.line)
     if (!r) return null
     const park = host.park(), key = card ?? 'drawn', { line } = s, riding = test ? test.s : null
-    const tower = line && picked !== null && line.posts[picked]?.what === 'mast' ? (line.posts[picked] as Extract<LinePost, { what: 'mast' }>) : null
+    const at_ = line && picked !== null ? line.posts[picked] : undefined, tower = at_ && at_.what !== 'station' ? at_ : null
     const theme = r.themes[0]
     return {
       id: line ? line.id : 'drawn', name: line ? line.name : null, line, reading: r, per: host.per ?? 1, sentence: rideSentence(park, s, r), made: thrillMade(park, r, line?.cabin), says: r.marks.map((m) => markSays(park, m)), riding: riding !== null, at: riding, told: riding === null && !inHand,
@@ -319,7 +346,7 @@ export function createLineHand(host: OneRideHost): OneRideHand {
       backM: park.lineBack && line && park.lineBack.id === line.id && (!line.open || backUntil > clock) ? park.lineBack.priceM : null,
       sellM: !line || (!line.open && park.lineBack?.id === line.id && park.lineBack.was === null) ? null : soldM(line), cabinsMost: line ? cabinsMost(line, r.long) : 0, cabinM: line && line.cabins >= cabinsFirst(r.long) ? LINE_CABINS.priceM : 0, kinds: kinds(), kindM: (k) => (line?.cabins ?? 0) * LINE_CABINS.kindM[k],
       theme: line?.open && theme ? { tag: theme, label: line.theme ? LINE_CARD.themed(SCENE_NAME[line.theme], themeBrings(park, line, line.theme)) : LINE_CARD.theme(line.named ? null : THEME_LINE[theme], SCENE_NAME[theme], themeBrings(park, line, theme)), on: line.theme !== undefined } : null,
-      cashM: host.cashM(), hint: !knows, onward: line !== null && !line.ring && riding === null && picked !== null && (picked === 0 || picked === line.posts.length - 1), tower: tower ? { n: picked!, high: tower.high, raiseM: LINE.priceM.high - LINE.priceM.low } : null,
+      cashM: host.cashM(), hint: !knows, onward: line !== null && !line.ring && riding === null && picked !== null && (picked === 0 || picked === line.posts.length - 1), tower: tower ? { n: picked!, high: tower.what === 'mouth' ? null : tower.high, raiseM: LINE.priceM.high - LINE.priceM.low } : null, glass: line ? glassCard(park, line, r, false, asked) : null,
       carries: ((c) => c && LINE_CARD.carries(c.guests, c.pen))(line && host.carried(line.id)),
     }
   }
@@ -351,7 +378,7 @@ export function createLineHand(host: OneRideHost): OneRideHand {
       if (draft.closed) tiles.push({ id: 'build', name: LINE_TILES.build, icon: TILE_ICON, price: money(costs), shut: costs > host.cashM() + 1e-9, has: host.cashM() / costs, wanted: costs <= host.cashM() })
       tiles.push({ id: 'lay', name: draft.posts.length ? LINE_TILES.go : lines().length ? LINE_TILES.more : LINE_TILES.start, icon: TILE_ICON, price: draft.posts.length ? LINE_HAND.soFar(costs) : 'about $8M', on: inHand })
       for (const l of lines()) { const r = readLine(park, l); tiles.push({ id: `line:${l.id}`, name: l.name, icon: iconOf(l), price: l.open ? LINE_TILES.shows(r.view) : LINE_CARD.notOpen, on: card === l.id }) }
-      const under_ = inHand && draft.posts.length ? `<div class="fb-line-next">${NEXT.map((n) => `<button data-action="next" data-next="${n}" class="${draft.next === n ? 'on' : ''}" title="${esc(POST_SAYS[n])}">${esc(LINE_TILES[n])}<small>${money(LINE.priceM[n])}</small></button>`).join('')}</div>${farNow()}<div class="fb-line-say">${esc(LINE_HAND.back)}</div>` : ''
+      const under_ = inHand && draft.posts.length ? `<div class="fb-line-next">${NEXT.map((n) => `<button data-action="next" data-next="${n}" class="${draft.next === n ? 'on' : ''}" title="${esc(POST_SAYS[n])}">${esc(LINE_TILES[n])}<small>${n === 'glass' ? `${KEY.glass}, ${money(TUNNEL.priceM.square)} a square` : money(LINE.priceM[n])}</small></button>`).join('')}</div>${draft.next === 'glass' ? `<div class="fb-line-say">${esc(TUNNEL_HAND.says)}</div>` : ''}${farNow()}<div class="fb-line-say">${esc(LINE_HAND.back)}</div>` : ''
       return { tab: 'rides', tiles, under: under_ }
     },
     shelfDid(action, data) {
@@ -376,7 +403,8 @@ export function createLineHand(host: OneRideHost): OneRideHand {
     back() {
       if (!inHand) return false
       if (draft.posts.length === (draft.of?.posts.length ?? 0)) { leave(); return true }
-      draft = { ...draft, posts: draft.posts.slice(0, -1), closed: null }
+      if (draft.next === 'glass') { glazes(); return true }
+      draft = { ...draft, posts: draft.posts.slice(0, draft.posts.at(-1)!.what === 'mouth' ? -2 : -1), closed: null }
       aimKey = ''
       host.play('ui.click', 0.7)
       return true
@@ -398,7 +426,8 @@ export function createLineHand(host: OneRideHost): OneRideHand {
     draws() {
       if (test || (card === null && !draft.posts.length)) return false
       const g = grabbed(), s = shape()
-      if (!g || !s) return false
+      // A mouth stands where the glass goes in: it is taken out and laid again, never dragged.
+      if (!g || !s || s.posts[g.i]!.what === 'mouth' || (g.fresh && inGlass(s.posts, g.i))) return false
       const was = s.posts[g.i]!, mast = was.what === 'mast' ? was : s.posts.find((p) => p.what === 'mast')
       dragFrom = inHand ? draft.posts : s.posts
       moved = false
@@ -455,7 +484,7 @@ export function createLineHand(host: OneRideHost): OneRideHand {
       if (!inHand) return []
       // Where none fits at the pointer, the ground a station fits on.
       const hold: Hold = aim?.fault && aim.station ? { ...draft, next: 'station' } : draft
-      const lit = litFor(host.park(), hold)
+      const lit = hold.next === 'glass' ? (at() ? litForGlass(host.park(), hold, at()!) : []) : litFor(host.park(), hold)
       // A few squares left in a full park are lit brighter: they are what is looked for.
       const gold = aim?.fault && aim.station && !aim.onPath && aimedAt ? stationNearest(host.park(), aimedAt, draft.of?.id ?? -1, draft.posts) : null, on = new Set(gold ? postCells(gold.post) : [])
       return lit.map((cell) => (on.has(cell) ? { cell, colour: '#ffb928', opacity: 0.9, through: true as const } : { cell, colour: '#fff8e0', opacity: lit.length < 60 ? 0.6 : 0.3 }))
@@ -512,6 +541,7 @@ export function createLineHand(host: OneRideHost): OneRideHand {
       return box && p && test ? { box, at: { x: p.x, y: p.y - 5, z: p.z, half: RIDE.half } } : null
     },
     dispose() {
+      window.removeEventListener('keydown', onKey)
       lineCard.dispose()
       scene.dispose()
       over.dispose()

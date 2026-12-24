@@ -18,8 +18,8 @@ export const TUNNEL = {
   railM: 1.2,
   floorM: 1.2,
   /** Metres to the top of its glass, and from its middle to its side, as the plan draws it: a train is drawn large. */
-  topM: 9,
-  halfM: 5,
+  topM: 9.5,
+  halfM: 6,
   /** Of what an animal at the glass is worth to a coaster's Thrill, what a gondola has of it: it goes by slowly, and shut in. */
   lineThrill: 0.65,
   /** Of the usual hang of a cable, what a span has that comes down to a mouth. */
@@ -29,7 +29,7 @@ export const TUNNEL = {
 } as const
 
 /** What each kind does at the glass. */
-export const AT_GLASS = ['leaps', 'spits', 'bites', 'pushes', 'thumps', 'stoops', 'hops', 'lands', 'gathers', 'swims'] as const
+export const AT_GLASS = ['leaps', 'spits', 'bites', 'pushes', 'thumps', 'stoops', 'hops', 'lands', 'gathers'] as const
 export type GlassKind = (typeof AT_GLASS)[number]
 
 export interface GlassSpec {

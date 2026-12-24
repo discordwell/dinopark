@@ -1,0 +1,64 @@
+/**
+ * The glass tunnels on the plan (R351), whichever ride they are of: from the ride's middle line through somebody's home to the ribs, the
+ * panes and the two gateways of the art. The frame goes into the ride's own mesh; the panes are one see-through mesh a ride.
+ */
+import { DoubleSide, Mesh, MeshBasicMaterial, type BufferGeometry } from 'three'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { TUNNEL_ART, tunnel, type TunnelInks, type TunnelSpot } from '../../assets/looks/brochure/tunnel/index.ts'
+import type { Cut, V } from '../../assets/looks/brochure/ink.ts'
+import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
+import { cellOf, type FbPark, type LinePost } from '../../core/frontback/park.ts'
+import { mouthWay, mouthsIn, placeAt } from '../../core/frontback/tunnel.ts'
+
+type P = { readonly x: number; readonly y: number }
+/** One tunnel's middle line, on the ground. */
+export type GlassWay = readonly P[]
+
+/** The stretches of a track that run in glass, each with the point it begins at. */
+export function glassWays(points: readonly (P & { readonly glass?: true })[]): readonly GlassWay[] {
+  const out: P[][] = []
+  points.forEach((p, i) => { if (!p.glass) return; if (points[i - 1]?.glass) out.at(-1)!.push(p); else out.push([...(points[i - 1] ? [points[i - 1]!] : []), p]) })
+  return out
+}
+/** And of a line's cable. */
+export const mouthWays = (posts: readonly LinePost[]): readonly GlassWay[] => mouthsIn(posts).map((i) => mouthWay((posts[i] as { cell: number }).cell, (posts[i + 1] as { cell: number }).cell))
+
+const spotsOf = (way: GlassWay): TunnelSpot[] => way.map((p, i): TunnelSpot => {
+  const a = way[Math.max(0, i - 1)]!, b = way[Math.min(way.length - 1, i + 1)]!, l = Math.hypot(b.x - a.x, b.y - a.y) || 1, x = (b.x - a.x) / l, z = (b.y - a.y) / l
+  return { at: [p.x * M, 0, p.y * M], ahead: [x, 0, z], right: [-z, 0, x] }
+})
+const back = (s: TunnelSpot): TunnelSpot => ({ at: s.at, ahead: s.ahead.map((x) => -x) as V, right: s.right.map((x) => -x) as V })
+
+interface Laid { readonly spots: readonly TunnelSpot[]; readonly gates: readonly [TunnelSpot, TunnelSpot] }
+/** The stretch of a way that lies in somebody's home, a step to each side of its fence, and the two places it crosses that at, each looking in. */
+function laidOf(park: FbPark, way: GlassWay): Laid {
+  const spots = spotsOf(way), home = way.map((p) => placeAt(park, cellOf(Math.floor(p.x), Math.floor(p.y))) !== undefined)
+  const first = home.indexOf(true), last = home.lastIndexOf(true)
+  // Over ground where nobody lives (it cannot stand there) all of it is drawn, for the hand to show in red.
+  const a = first < 0 ? 0 : Math.max(0, first - 1), b = last < 0 ? way.length - 1 : Math.min(way.length - 1, last + 1)
+  return { spots: spots.slice(a, b + 1), gates: [spots[a]!, back(spots[b]!)] }
+}
+
+/** Ribs, sills, bed and gateways of every tunnel of a ride, into the ride's own cut. */
+export function layFrames(m: Cut, park: FbPark, ways: readonly GlassWay[], ink: TunnelInks, blinds = false): void {
+  for (const w of ways) {
+    const { spots, gates } = laidOf(park, w)
+    tunnel.frame(m, spots, ink)
+    if (blinds) tunnel.blinds(m, spots, ink)
+    for (const g of gates) tunnel.gate(m, g, ink)
+  }
+}
+
+let glass: MeshBasicMaterial | null = null
+/** The one material of all panes by day: seen through from both sides, never hiding what is in it. */
+const glassStock = (): MeshBasicMaterial => (glass ??= new MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.3, depthWrite: false, side: DoubleSide, forceSinglePass: true }))
+/** The panes of every tunnel of a ride as one mesh; null for a ride with none. */
+export function panesOf(park: FbPark, ways: readonly GlassWay[]): Mesh | null {
+  if (!ways.length) return null
+  const all = ways.map((w) => tunnel.panes(laidOf(park, w).spots)), one: BufferGeometry = all.length > 1 ? mergeGeometries(all) : all[0]!
+  if (all.length > 1) for (const g of all) g.dispose()
+  const mesh = new Mesh(one, glassStock())
+  mesh.renderOrder = 3
+  return mesh
+}
+export const GLASS_HIGH = TUNNEL_ART.topM

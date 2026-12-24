@@ -92,6 +92,12 @@ export function mouthsTo(park: FbPark, last: LinePost, at: At, high: boolean, ow
   return { code: 'glass', why: found.length ? 'reach' : long ? 'long' : 'mouth', cell }
 }
 
+/** The squares a mouth can stand on by the home at the pointer. */
+export function waysAcross(park: FbPark, at: At, own: number): readonly number[] {
+  const place = placeBy(park, at)
+  return place && !placeFault(park, place, 0, own) ? mouthsBy(park, place, at, own) : []
+}
+
 // ------------------------------------------------------------------ a track's
 
 /** A way through a place laid of the track's pieces: the node at its mouth, and those in the glass, the last outside again. */

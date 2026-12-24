@@ -36,8 +36,8 @@ export function placesOf(park: FbPark): ReadonlyMap<number, Place> {
   if (out) return out
   const at = new Map<number, Place>(), put = (p: Place): void => { for (const c of p.cells) at.set(c, p) }
   for (const p of park.pens) put({ key: `pen:${p.id}`, kind: 'pen', id: p.id, name: p.name, lives: p.species, cells: new Set(squareCells(p.corner, sideOf(p)) ?? []) })
-  if (park.herd) put({ key: `herd:${park.herd.id}`, kind: 'herd', id: park.herd.id, name: '', lives: 'herd', cells: new Set(park.herd.cells) })
-  for (const h of park.about?.herds ?? []) put({ key: `herd:${h.id}`, kind: 'herd', id: h.id, name: '', lives: 'herd', cells: new Set(h.cells) })
+  if (park.herd) put({ key: `herd:${park.herd.id}`, kind: 'herd', id: park.herd.id, name: 'the mammoths', lives: 'herd', cells: new Set(park.herd.cells) })
+  for (const h of park.about?.herds ?? []) put({ key: `herd:${h.id}`, kind: 'herd', id: h.id, name: 'the herd', lives: 'herd', cells: new Set(h.cells) })
   // A pen whose animal has gone keeps its fence, and what goes through it.
   for (const g of park.grounds) if (g.empty) put({ key: `pen:${g.empty.pen.id}`, kind: 'pen', id: g.id, name: g.name, lives: null, cells: new Set(g.cells) })
   const net = park.about?.net, over = new Set(net?.cells)
@@ -221,6 +221,11 @@ function alongTo(l: Pick<FbLine, 'posts'>, i: number): number {
 }
 export const tunnelIn = (park: FbPark, key: string, but = -1): Tunnel | undefined => tunnelsOf(park).find((t) => t.place.key === key && t.ride !== but)
 export const tunnelsBy = (park: FbPark, ride: number): readonly Tunnel[] => tunnelsOf(park).filter((t) => t.ride === ride)
+/** Whose glass goes through the home a square is part of; '' for none that stands. */
+export function glassBy(park: FbPark, cell: number): string {
+  const t = tunnelsOf(park).find((x) => x.place.cells.has(cell))
+  return t ? [...(park.coasters ?? []), ...(park.lines ?? [])].find((r) => r.id === t.ride)?.name ?? '' : ''
+}
 /** The squares under all glass that stands. */
 export function glassCells(park: FbPark): ReadonlySet<number> {
   const all = tunnelsOf(park)
