@@ -5,7 +5,7 @@
  * and is what the click then lays; until the last click it is only chalk and costs nothing.
  */
 import type { LineSet } from '../../core/frontback/lineAct.ts'
-import { COASTER, COASTER_TASTE } from '../../core/data/coaster.ts'
+import { COASTER, COASTER_CROWDS, COASTER_TASTE } from '../../core/data/coaster.ts'
 import { LINE_DRAW, type LineTune } from '../../core/data/gondola.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
 import type { Answer } from '../../core/frontback/answers.ts'
@@ -94,8 +94,8 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
   let clock = 0, halfNow = 0, backUntil = 0, backOf: unknown = null
   let running: readonly TrainNow[] = []
   /** The last photograph of each: of which track in which dress, on which day, with how many people in it. */
-  const photos = new Map<number, { readonly url: string; readonly of: string; readonly day: number; readonly riders: number; readonly says: string }>()
-  let snapped: (Snap & { readonly of: string; readonly riders: number; readonly says: string }) | null = null
+  const photos = new Map<number, { readonly url: string; readonly of: string; readonly day: number; readonly riders: number; /** Who ran beside the train in it. */ readonly beside: string }>()
+  let snapped: (Snap & { readonly of: string; readonly riders: number; readonly beside: string }) | null = null
   /** Of each train that runs: where it was in the last frame, whether it falls, and when its chain and its wheels were last heard. */
   const heard = new Map<string, { s: number; falls: boolean; chainAt: number; rushAt: number }>()
 
@@ -343,7 +343,8 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
     const rode = last.get(key)
     return rode && (Math.abs(rode.view - r.view) > 0.04 || Math.abs(rode.thrill - r.thrill) > 0.04 || rode.riders !== r.riders) ? rode : before.get(key) ?? null
   }
-  const crowdOf = (thrill: number): string => (thrill > COASTER_TASTE.few + 0.3 ? COASTER_CARD.few : thrill >= COASTER_TASTE.bold + COASTER_TASTE.soft * 0.6 ? COASTER_CARD.bold : thrill <= COASTER_TASTE.families - COASTER_TASTE.soft * 0.6 ? COASTER_CARD.families : COASTER_CARD.between)
+  const crowdOf = (thrill: number): string => (thrill > COASTER_TASTE.few + 0.3 ? COASTER_CARD.few : thrill >= COASTER_CROWDS.bold ? COASTER_CARD.bold : thrill <= COASTER_CROWDS.families ? COASTER_CARD.families
+ : COASTER_CARD.between)
   const cardView = (): CoasterCardView | null => {
     const s = card === null ? null : shape()
     if (!s) return null
@@ -358,7 +359,7 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
       trainsMost: trainsMost(run), trainM: COASTER.priceM.train, cashM: host.cashM(), pickedPiece: q ? picked : null,
       piece: c && q ? { m: run.points[q.b]!.h, upM: lifted(park, c, picked!, 1)?.priceM ?? null, downM: lifted(park, c, picked!, -1)?.priceM ?? null, rough: r.thrills.some((t) => t.why === 'rough' && t.piece === picked) } : null,
       hint: !knows, dressing, heads: park.pens.map((p) => ({ pen: p.id, name: p.name })), stirred: pens.length && c?.open !== undefined ? COASTER_CARD.stirred(namesOf(pens)) : '',
-      drawn: !!paper && !!park.drawings?.some((d) => d.name === c!.name && JSON.stringify(d.track) === JSON.stringify(paper.track)), photo: c && !q ? photos.get(c.id) ?? null : null,
+      drawn: !!paper && !!park.drawings?.some((d) => d.name === c!.name && JSON.stringify(d.track) === JSON.stringify(paper.track)), photo: ((p) => (c && p ? { url: p.url, says: COASTER_CARD.photo(c.name, p.beside) } : null))(c && !q ? photos.get(c.id) : undefined),
     }
   }
 
@@ -419,7 +420,7 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
       half = Math.min(30, Math.max(17, Math.hypot(bx - x, bz - z, y - 3) * 0.55 + 12))
       x = (x + bx) / 2; z = (z + bz) / 2; y = (y + 4) / 2
     }
-    snapped = { id: c.id, at: { x, y, z, half }, of: dressOf(c), riders, says: COASTER_CARD.photo(c.name, a?.name ?? '') }
+    snapped = { id: c.id, at: { x, y, z, half }, of: dressOf(c), riders, beside: a?.name ?? '' }
     host.flash?.(p.x * M, p.y * M)
   }
   /** What a train sounds like where the view is near enough to hear it. */
@@ -452,7 +453,8 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
     seat: scene.seat,
     trains: () => running,
     snap: () => snapped,
-    took(id, url) { if (snapped?.id === id) photos.set(id, { url, of: snapped.of, day: host.park().day, riders: snapped.riders, says: snapped.says }) },
+    took(id, url) { if (snapped?.id === id) photos.set(id, { url, of: snapped.of, day: host.park().day, riders: snapped.riders, beside: snapped.beside }) },
+
     holding: () => inHand,
     showing: () => card !== null,
     shelf() {

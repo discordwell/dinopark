@@ -14,6 +14,7 @@ import type { EntityView, FirstPersonView, Keycap } from '../../contract/view.ts
 import { JEEP } from '../data/journey.ts'
 import { BINDING, LOOK_IN, REVOLVER, SWAP } from '../data/ownHands.ts'
 import { AMMO, JOB } from '../data/breach.ts'
+import { STATION_ROOM } from '../data/look.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { aimOf, pulledBy } from '../breach/ownHands.ts'
 import { usableOf } from '../breach/usable.ts'
@@ -62,7 +63,7 @@ function reachOf(act: BreachAct, caps: readonly Keycap[], hold: number | null, s
         return { grip: 'take', at: u.at, done: null, strain: 0 }
       // R340: a jeep's door, its key held over, what it wants.
       case 'jeep': {
-        const { does, id } = u.use, turned = b.jeeps![id]!.turned
+        const { does, id } = u.use, turned = b.jeeps![id]?.turned ?? 0
         return { grip: does === 'key' ? 'press' : 'take', at: u.at, done: does === 'key' && b.useHeld ? Math.min(1, turned / JEEP.key.seconds) : null, strain: does === 'key' && b.useHeld ? 0.6 : 0 }
       }
       default:
@@ -152,8 +153,8 @@ const shownAsItIs = (level: BreachLevel) => (e: EntityView): EntityView => {
     return { ...e, clip: 'open', variant: rounds === 0 && !had ? CASE.robbed : CASE.tray + rounds }
   }
   const shown = e.variant ?? 0
-  const rounds = (shown - 100) % 24
-  return e.asset === 'station.security' && shown >= 100 && rounds > 0 && rounds < STATION_HOLDS ? { ...e, variant: shown - rounds + STATION_HOLDS } : e
+  const rounds = ((shown % STATION_ROOM.log) - 100) % 24
+  return e.asset === 'station.security' && shown % STATION_ROOM.log >= 100 && rounds > 0 && rounds < STATION_HOLDS ? { ...e, variant: shown - rounds + STATION_HOLDS } : e
 }
 
 /** The breach's frame with nothing on it but the world and your hands, and what is said in it. Any other night's frame is as it was. */

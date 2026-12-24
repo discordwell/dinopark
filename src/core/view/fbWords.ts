@@ -333,6 +333,9 @@ export const BUTTON = {
 export const THREAT_NAME = 'Threat'
 
 /** R148: the advisor's line the first time land is for sale, with its sign on the map. */
+/** The sale sign clicked (R327): what the money is for, before it goes (day-1: $6.0M at the first click, and "only a strip of the field"). */
+export const LAND_ASKS = (columns: number, m: string): string => `This strip next door, ${columns} squares wide: ${m}.`
+export const LAND_YES = 'Buy it'
 export const LAND_FIRST = 'The land next door is for sale. Click its sign to buy it.'
 
 /** R148: a list of names as a person says it: "Fig", "Fig and Juno", "Fig, Juno and Otto". */

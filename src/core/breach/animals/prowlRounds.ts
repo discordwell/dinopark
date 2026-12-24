@@ -18,9 +18,9 @@ import { cellCentreWorld, cellX, cellY } from '../../ids.ts'
 import { shapeBounds } from '../../geom/shapes.ts'
 import { add, distance, scale, sub, type Spot, type Vec2 } from '../../geom/vec2.ts'
 import * as exact from '../../geom/exactMath.ts'
-import { fitOf, HUNTER, openNear, PERSON, reached, wayBetween, type Gait } from '../../ground/ways.ts'
+import { fitOf, HUNTER, openNear, PERSON, reached, wayBetween, type Gait, type Way } from '../../ground/ways.ts'
 import { groundAt } from '../../ground/world.ts'
-import { alongWay } from '../../land/ground.ts'
+import { alongWay, boxesOf, offBox } from '../../land/ground.ts'
 import { penSquare } from '../roomPlace.ts'
 import { huntsBySight } from '../sight.ts'
 import { doorRelaysOf } from '../power.ts'
@@ -157,12 +157,12 @@ function placesOf(level: BreachLevel, park: Pick<ParkState, 'views'>): Place[] {
 function onTheLand(land: NonNullable<BreachLevel['land']>, put: (at: Vec2, why: Why, more?: Pick<Place, 'of' | 'faces'>, y?: number) => void): void {
   for (const s of land.stops) put(s.at, s.why, s.faces === undefined ? {} : { faces: s.faces })
   for (const c of land.crossings) if (c.kind === 'deck') put({ x: (c.a.x + c.b.x) / 2, z: (c.a.z + c.b.z) / 2 }, 'bridge', {}, c.upper)
-  const flat = land.ways.filter((w) => w.kind === 'walk' || w.kind === 'track')
+  const flat = land.ways.filter((w) => w.kind === 'walk' || w.kind === 'track'), boxes = boxesOf(flat)
   for (const w of land.ways) {
     const ends = [w.at[0]!, w.at[w.at.length - 1]!]
     if (w.kind === 'road' || w.kind === 'steps') for (const [x, z, y] of ends) if (y > -0.5) put({ x, z }, 'ramp')
     if (w.kind === 'stream') w.at.forEach(([x, z, y], i) => i % 2 === 1 && put({ x, z }, 'water', {}, y))
-    if (w.kind === 'walk' || w.kind === 'track') for (const [x, z] of ends) if (flat.some((o) => o !== w && alongWay(o, x, z).d < o.half + 1)) put({ x, z }, 'bend')
+    if (w.kind === 'walk' || w.kind === 'track') for (const [x, z] of ends) if (flat.some((o, i) => o !== w && !offBox(boxes, i, x, z, o.half + 1) && alongWay(o, x, z).d < o.half + 1)) put({ x, z }, 'bend')
   }
 }
 
@@ -238,6 +238,17 @@ const standsFor = (pack: PackId, i: number): number => {
   return Math.round((least + (most - least) * share((pack as number) * 7 + i)) * 2) / 2
 }
 
+/** The ways found between two places of a level, by the gait: the rounds that are tried for a pair have most of their legs in common. */
+const legs = new WeakMap<BreachLevel, Map<string, Map<Spot, Map<Spot, Way | null>>>>()
+function legOf(level: BreachLevel, g: Gait, a: Spot, b: Spot): Way | null {
+  const under = <K extends object | string, V>(m: Map<K, V>, k: K, make: () => V): V => { let v = m.get(k); if (v === undefined) m.set(k, (v = make())); return v }
+  let of = legs.get(level)
+  if (of === undefined) legs.set(level, (of = new Map()))
+  const from = under(under(of, `${g.fit}${g.bounds}${g.drops}${g.ways}`, () => new Map<Spot, Map<Spot, Way | null>>()), a, () => new Map<Spot, Way | null>())
+  if (!from.has(b)) from.set(b, wayBetween(level, g, a, b, 40000))
+  return from.get(b)!
+}
+
 /** The ring through `at`, in order and closed, by the ways between; null where a leg cannot be walked. */
 function joined(level: BreachLevel, g: Gait, at: readonly Spot[], fits: (way: readonly Spot[], a: Spot, b: Spot) => boolean = () => true): { readonly ring: readonly Spot[]; readonly along: readonly number[]; readonly came: readonly Spot[] } | null {
   const ring: Spot[] = []
@@ -246,7 +257,7 @@ function joined(level: BreachLevel, g: Gait, at: readonly Spot[], fits: (way: re
   let metres = 0
   for (let i = 0; i < at.length; i++) {
     const [a, b] = [at[i]!, at[(i + 1) % at.length]!]
-    const way = wayBetween(level, g, a, b, 40000)
+    const way = legOf(level, g, a, b)
     if (way === null || !way.there || way.at.length < 2 || !fits(way.at, a, b)) return null
     along.push(metres)
     // The way it comes to the next place from: the last turn before it.

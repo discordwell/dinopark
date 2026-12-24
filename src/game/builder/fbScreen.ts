@@ -28,10 +28,11 @@ import type { Lit } from '../../core/frontback/facing.ts'
 import { STAR_ROUND } from '../../core/frontback/rules.ts'
 import type { Lack } from '../../core/frontback/rules.ts'
 import { memorialPieces } from '../../assets/looks/brochure/morning.ts'
-import { edgeMark } from './edgeMark.ts'
+import { blockedUnder, nearFit } from '../../core/view/nearFit.ts'
+import { GOLD_EDGE, createEdgeButton } from './edgeMark.ts'
 import { buildingEntities, builtEntities, cellCentre, fbEntities, fbMeadow, fbOpening, fbPenPlans, laneDepths, occupiedGlow, penEntities, plotEntity } from './fbScene.ts'
 import { armouryOutOfReachM, gateRound, heldPaid, heldPriceM, fitsKept, lostLines, openFirst, ownerMoment, repeatKind, saleSign, towersOpened, towerSpots, shortOfCash, shownGain, shutOf, stationSpots, viewsSpoiled, tileTitle, type FbFrame, type HandFrame, type Held, type OwnerMoment, type PaletteTile, type Shut } from '../../core/view/fbView.ts'
-import { ARMOURY_WORD, BROKEN_LABEL, BUTTON, OPEN_FIRST, STAKE_NO_ROOM, ICE_AGE_LETTER, ICE_AGE_PART, MEND_BOWL, MEND_PATH, FITS_CASH, FITS_WAY_CASH, FITS_NOWHERE, FITS_TURNED, LACK_FIRST, LAND_FIRST, LANES_LAID, NO_STATION_SPOT, PART_NAME, LIT_GROUND, REPEAT_KIND, RED_LINE, SHUT_LINE, animalName, ticketOf } from '../../core/view/fbWords.ts'
+import { ARMOURY_WORD, BROKEN_LABEL, BUTTON, OPEN_FIRST, STAKE_NO_ROOM, ICE_AGE_LETTER, ICE_AGE_PART, MEND_BOWL, MEND_PATH, FITS_CASH, FITS_WAY_CASH, FITS_NOWHERE, FITS_TURNED, LACK_FIRST, LAND_ASKS, LAND_FIRST, LAND_YES, LANES_LAID, NO_STATION_SPOT, PART_NAME, LIT_GROUND, REPEAT_KIND, RED_LINE, SHUT_LINE, animalName, ticketOf } from '../../core/view/fbWords.ts'
 import { ACT, ARMOURY, ICE_AGE, MOVE, SECTIONS, type SectionId } from '../../core/data/frontBack.ts'
 import { uncoveredPath, weaponsHeld, weaponsNeeded } from '../../core/frontback/rules.ts'
 import type { SiteCell } from '../../contract/ids.ts'
@@ -87,6 +88,8 @@ export interface RunningPart {
   gain(before: FbPark, after: FbPark): number
   /** The hand turns what it holds by itself (R312): the ground is lit for every way round. */
   readonly anyWay?: boolean
+  /** Where what the assistant asks for is done: these squares, and `there` as the view sets out for them. */
+  readonly asked?: { readonly cells: readonly number[]; there(): void } | null
   /** Each animal where its own day has it (src/game/running/life.ts). */
   readonly poses: ReadonlyMap<string, AnimalPose>
   /** The purse at this moment; the park's own cash is read again only when it passes a price. */
@@ -200,7 +203,9 @@ ${LETTER_CSS}.fb-marks{position:absolute;inset:0;pointer-events:none}
 .fb-name{position:absolute;padding:0;border:0;background:none;cursor:text;pointer-events:auto}
 .fb-name:hover{outline:2px dashed #ffb928;outline-offset:1px;border-radius:4px}
 .fb-sale{position:absolute;padding:0;border:0;background:none;cursor:pointer;pointer-events:auto}
-.fb-sale:hover{outline:2px dashed #ffb928;outline-offset:1px;border-radius:4px}
+.fb-sale b.asks{white-space:normal;width:190px;padding:6px 9px 7px;font:600 14px/1.3 system-ui,sans-serif;text-align:left}.fb-sale b.asks i{display:block;margin-top:5px;padding:4px 8px;border:2px solid #123849;border-radius:6px;background:#ffb928;font:800 14px system-ui,sans-serif;text-align:center}.fb-sale b.asks i:hover{background:#ffd057}
+.fb-sale:hover{
+outline:2px dashed #ffb928;outline-offset:1px;border-radius:4px}
 .fb-sale b{position:absolute;left:50%;bottom:100%;transform:translate(-50%,-3px);padding:1px 6px;border:2px solid #123849;border-radius:4px;background:#fff8e0;color:#123849;font:800 14px Arial,sans-serif;white-space:nowrap;box-shadow:1px 2px 0 #03263355}
 .fb-sale.no b{background:#ed4034;border-color:#7a1410;color:#fff}
 .fb-card{padding:8px 10px;display:flex;flex-direction:column;gap:6px;width:200px}
@@ -222,10 +227,9 @@ ${LETTER_CSS}.fb-marks{position:absolute;inset:0;pointer-events:none}
 /* Round twenty-one: a spot that opens a tower, off screen: the tower's mark at the window's edge, its point towards it. */
 .fb-brush{position:absolute;pointer-events:none;filter:drop-shadow(1px 2px 0 #03263355)}
 .fb-brush svg{display:block;overflow:visible}
-.fb-tower-edge{position:absolute;width:30px;height:30px;margin:-15px 0 0 -15px;padding:0;border:0;background:none;pointer-events:auto;cursor:pointer;filter:drop-shadow(1px 2px 0 #03263355)}
-.fb-tower-edge[hidden]{display:none}
+
 .fb-tower-move{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:visible}
-.fb-tower-edge svg{display:block;width:100%;height:100%;overflow:visible}
+
 .fb-lost svg{height:1.6em;width:1.6em;flex:none}
 `
 
@@ -327,11 +331,10 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   const onLand = Object.assign(document.createElement('div'), { className: 'fb-marks' })
   overlay.append(onLand)
   /** Round twenty-one: the mark at the window's edge that points to a tower spot off screen. */
-  const towerEdge = Object.assign(document.createElement('button'), { className: 'fb-tower-edge', hidden: true, ariaLabel: 'Show it' })
+
   /** What the mark at the edge points at: a click on it goes there, and builds nothing where it stands (the whole zoo by hand, 2026-12-23: it had built a stegosaurus). */
   let edgeAt: readonly number[] = []
-  towerEdge.addEventListener('click', () => { if (edgeAt.length) glideClear(edgeAt) })
-  onLand.append(towerEdge)
+  const towerEdge = createEdgeButton(onLand, () => { if (edgeAt.length) glideClear(edgeAt) })
   // Round twenty-three: the move the advisor names for a tower, an arrow from the pen to where it opens one.
   const towerMoveArrow = Object.assign(document.createElementNS('http://www.w3.org/2000/svg', 'svg'), { id: 'fb-tower-move' })
   towerMoveArrow.setAttribute('class', 'fb-tower-move')
@@ -340,6 +343,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   let towerEdgeKey = ''
   const scene = createTopDownScene(host, { width: W, height: H, cellWorldMetres: M }, (cell) => on.pick(cell), { draws: () => on.draws?.() ?? false, onDraw: (_, done) => on.drawn?.(done) })
   const advisor = createAdvisor(overlay)
+  let askedAt: NonNullable<RunningPart['asked']> | null = null
 
   const pal = createPanel(overlay, 'fb-pal', (action, data) => {
     if (action === 'turn') return on.turn()
@@ -498,24 +502,10 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     const seen = middles.some(({ at }) => at !== null && at.x >= margin && at.y >= margin && at.x <= innerWidth - margin && at.y <= innerHeight - margin && !covered(at.x, at.y, 0))
     const cx = innerWidth / 2, cy = innerHeight / 2
     const far = seen ? null : middles.filter((m) => m.at !== null).reduce<(typeof middles)[number] | null>((a, b) => (a && Math.hypot(a.at!.x - cx, a.at!.y - cy) <= Math.hypot(b.at!.x - cx, b.at!.y - cy) ? a : b), null)
-    if (!far?.at) {
-      towerEdge.hidden = true
-      return
-    }
-    const at = edgeMark({ width: innerWidth, height: innerHeight }, far.at, margin, (p) => covered(p.x, p.y, margin / 2))
-    const dx = far.at.x - cx, dy = far.at.y - cy
-    const angle = (Math.atan2(dy, dx) * 180) / Math.PI
-    const key = `${far.colour}:${Math.round(angle)}`
-    if (key !== towerEdgeKey) {
-      towerEdgeKey = key
-      towerEdge.innerHTML = `<svg viewBox="-15 -15 30 30" aria-hidden="true"><path d="M13 -5L22 0L13 5Z" fill="#123849" transform="rotate(${angle.toFixed(0)})"/><circle r="12" fill="${far.colour}" stroke="#123849" stroke-width="2.5"/><path d="${far.icon}" fill="#123849"/></svg>`
-    }
-    towerEdge.style.left = px(at.x)
-    towerEdge.style.top = px(at.y)
-    edgeAt = squareCells(far.corner, side) ?? []
-    towerEdge.hidden = false
+    if (far) edgeAt = squareCells(far.corner, side) ?? []
+    towerEdge.show(far?.at ? { at: far.at, colour: far.colour, icon: far.icon } : null, margin, (p) => covered(p.x, p.y, margin / 2))
   }
-  const TOWER_EDGE = 'M-4 7V-3L-6 -3L0 -9L6 -3L4 -3V7Z', GOLD_EDGE = 'M0 -8L2.2 -2.8L7.8 -2.4L3.5 1.2L4.9 6.7L0 3.7L-4.9 6.7L-3.5 1.2L-7.8 -2.4L-2.2 -2.8Z'
+  const TOWER_EDGE = 'M-4 7V-3L-6 -3L0 -9L6 -3L4 -3V7Z'
   let towerMoveKey = ''
   /**
    * Round twenty-three: the move the advisor names for a tower, drawn over the plan: the pen's square where it stands,
@@ -892,20 +882,21 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   const saleButton = onLand.appendChild(Object.assign(document.createElement('button'), { className: 'fb-sale' }))
   saleButton.dataset.action = 'buy'
   saleButton.hidden = true
-  let sale: { sign: NonNullable<ReturnType<typeof saleSign>>; until: number; ticket: string | null } | null = null
+  /** `asks`: the sign was clicked, and the strip it means is gold until it is bought or something else is clicked. */
+  let sale: { sign: NonNullable<ReturnType<typeof saleSign>>; until: number; ticket: string | null; asks: boolean } | null = null
   const saleSize = assetSpec('prop.sign.sale').size
   const drawSale = (m: FbModel) => {
     const sign = m.phase.kind === 'build' && m.held === null && !m.running.garden ? saleSign(m.park) : null
-    sale = sign ? { sign, until: sale?.until ?? 0, ticket: sale?.ticket ?? null } : null
+    sale = sign ? { sign, until: sale?.until ?? 0, ticket: sale?.ticket ?? null, asks: sale?.asks === true && sale.sign.x === sign.x } : null
     const foot = sign ? scene.toScreen((sign.x + sign.columns / 2) * M, (H / 2) * M, 0) : null
     const top = sign ? scene.toScreen((sign.x + sign.columns / 2) * M, (H / 2) * M, saleSize[1]) : null
     saleButton.hidden = !sale || !foot || !top
     if (!sale || !foot || !top) return
     const ticket = clock < sale.until ? sale.ticket : null
-    const label = ticket ?? money(sale.sign.priceM)
+    const label = ticket ?? (sale.asks ? LAND_ASKS(sale.sign.columns, money(sale.sign.priceM)) : money(sale.sign.priceM))
     if (saleButton.dataset.label !== label) {
       saleButton.dataset.label = label
-      saleButton.innerHTML = `<b>${esc(label)}</b>`
+      saleButton.innerHTML = `<b${sale.asks && !ticket ? ' class="asks"' : ''}>${esc(label)}${sale.asks && !ticket ? `<i data-yes>${LAND_YES} ${money(sale.sign.priceM)}</i>` : ''}</b>`
       saleButton.classList.toggle('no', ticket !== null)
       saleButton.setAttribute('aria-label', `${BUTTON.buy} ${money(sale.sign.priceM)}`)
     }
@@ -923,8 +914,9 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   const onName = (e: MouseEvent) => {
     const t = e.target instanceof Element ? e.target.closest('button') : null
     if (t === saleButton && sale) {
-      if (sale.sign.refused !== null) sale = { ...sale, until: clock + FB_VIEW.saleTicketSeconds, ticket: sale.sign.refused }
-      on.buy()
+      if (sale.sign.refused !== null) { sale = { ...sale, until: clock + FB_VIEW.saleTicketSeconds, ticket: sale.sign.refused }; on.buy() }
+      else if (sale.asks && (e.target as Element).closest('[data-yes]')) { sale = { ...sale, asks: false }; on.buy() }
+      else sale = { ...sale, asks: !sale.asks }
     }
     if (t instanceof HTMLButtonElement && t.dataset.action === 'name' && t.dataset.pen) on.nameSign(Number(t.dataset.pen))
     if (t instanceof HTMLButtonElement && t.dataset.action === 'lost' && t.dataset.id) {
@@ -933,6 +925,9 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     }
   }
   overlay.addEventListener('click', onName)
+  /** A press anywhere else is a no. */
+  const onElsewhere = (e: PointerEvent): void => { if (sale?.asks && !(e.target instanceof Element && saleButton.contains(e.target))) sale = { ...sale, asks: false } }
+  window.addEventListener('pointerdown', onElsewhere, { capture: true })
 
   // The ground the held thing fits on, and whether it fits turned, worked out once per park, thing and turn.
   const kept = fitsKept()
@@ -1152,10 +1147,13 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
         : { text: f.line, pic: needPic }
       if (intro && said.text === introSays(intro)) intro.shown = true
       if (said.text === ICE_AGE_LETTER) iceAgeSaid = true
-      if (said.text + said.pic !== lineShown) {
-        lineShown = said.text + said.pic
+      // His need leads there with a click, once nothing is in hand.
+      const leads = said.text === f.line && m.held === null && !!m.running.asked
+      askedAt = m.running.asked ?? null
+      if (`${leads}${said.text}${said.pic}` !== lineShown) {
+        lineShown = `${leads}${said.text}${said.pic}`
         const moment = ownerNow && said.text === ownerNow ? owner?.moment : undefined
-        advisor.instruct({ key: said.text, text: said.text, pic: said.pic, ...(moment ? { close: () => { ownerSaid.add(moment); owner = null } } : {}) })
+        advisor.instruct({ key: said.text, text: said.text, pic: said.pic, go: leads ? () => { if (!askedAt) return; askedAt.there(); if (askedAt.cells.length) glideClear(askedAt.cells) } : null, ...(moment ? { close: () => { ownerSaid.add(moment); owner = null } } : {}) })
       }
       advisor.frame(seconds)
 
@@ -1223,7 +1221,9 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       if (freshColumns && m.park.day > freshColumns.day) freshColumns = null
       lastParcel = f.parcelMaxX
       // Not under what has been built there since: the wash lay as a pale grid over a new pen's pool (zoo-3).
-      if (freshColumns) for (let x = freshColumns.from; x <= freshColumns.to; x++) for (let y = 0; y < H; y++) if (m.park.kind[y * W + x] === KIND.free) marks.push({ cell: (y * W + x) as never, colour: '#ffb928', opacity: FB_VIEW.freshLandOpacity })
+      if (sale?.asks && onSale) for (let x = onSale.x; x < onSale.x + onSale.columns; x++) for (let y = 0; y < H; y++) marks.push({ cell: (y * W + x) as never, colour: '#ffb928', opacity: 0.45 })
+      if (freshColumns) for (let x = freshColumns.from;
+ x <= freshColumns.to; x++) for (let y = 0; y < H; y++) if (m.park.kind[y * W + x] === KIND.free) marks.push({ cell: (y * W + x) as never, colour: '#ffb928', opacity: FB_VIEW.freshLandOpacity })
       // Every cell where the held part fits, faintly, while it is in hand (round twelve, the coordinator's hand play).
       // Where no keeper would bring it food the ground is dark (R312): how far they walk for this animal, seen before a spot is tried.
       const far = new Set(litNow(m)?.far ?? [])
@@ -1250,6 +1250,11 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
         }
       }
       if (hand) for (const c of squareCells(hand.corner, hand.side) ?? []) marks.push({ cell: c as never, colour: hand.preview.ok ? '#7bd389' : '#ed4034', opacity: 0.3 })
+      // Refused by the ground, every square in its way is red, and the nearest that would take it is white (view/nearFit.ts).
+      if (hand && !hand.preview.ok && m.held && m.held.kind !== 'stake' && !['cash', 'off-site', 'parcel-closed'].includes(hand.preview.refusal.code)) {
+        for (const c of blockedUnder(m.park, m.held, hand.corner)) marks.push({ cell: c as never, colour: '#b3261e', opacity: 0.7 })
+        for (const c of nearFit(m.park, m.held, cellOf(xOf(hand.corner) + (hand.side >> 1), yOf(hand.corner) + (hand.side >> 1)), ways(m))?.cells ?? []) marks.push({ cell: c as never, colour: '#ffffff', opacity: 0.85 })
+      }
       // The pen a held pen would touch, washed red under its TOUCHES ticket (stranger I, 087, 090: too close to what?).
       if (hand && !hand.preview.ok && hand.preview.refusal.code === 'touches-pen') {
         const owner = m.park.owner[hand.preview.refusal.cell]
@@ -1352,6 +1357,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       canvas.removeEventListener('contextmenu', onContext)
       window.removeEventListener('keydown', onKey)
       overlay.removeEventListener('click', onName)
+      window.removeEventListener('pointerdown', onElsewhere, { capture: true })
       onLand.remove()
       lostCard.dispose()
       scene.dispose()

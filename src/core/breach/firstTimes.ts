@@ -29,7 +29,8 @@ function now(level: BreachLevel, b: BreachState): FirstTime | null {
   if (b.map !== null && b.map.raisedSeconds > 0) return null
   const you = b.player.at
   if (fresh('low') && b.player.stance !== 'crouch' && b.prowl?.every((m) => m.knows !== 'coming') === true) {
-    const calm = new Set(b.prowl.filter((m) => m.knows === 'unaware').map((m) => m.pack))
+    // In time to be obeyed, or not at all: of one that is still well off and has nothing of you yet (playtest far-1, 311: its "huh?" cut the line short).
+    const calm = new Set(b.prowl.filter((m) => m.knows === 'unaware' && m.sure === 0).map((m) => m.pack))
     if (b.actors.some((a) => a.pack !== null && calm.has(a.pack) && a.mode !== 'dead' && distance(a.at, you) <= F.low.metres[1] && distance(a.at, you) >= F.low.metres[0] && ahead(b, a.at, F.degrees) && youSee(level, b.player, a, F.low.over))) return 'low'
   }
   // What it is all for: not before the night has turned on the rooms (MapNight.lockdown).

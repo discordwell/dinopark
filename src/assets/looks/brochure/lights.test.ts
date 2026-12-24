@@ -9,7 +9,7 @@ const lights = [
   ['building.visitor-center', null, 6], ['building.lab', null, 4], ['building.bunker', 'breached', 6],
   ['building.strongpoint', 'open', 16], ['platform.viewing', null, 4], ['platform.deck', null, 2],
   ['station.security', 'staffed', 3], ['gate.pen', 'open', 1], ['ground.moat', null, 2],
-  ['prop.lamp', 'on', 1], ['prop.jeep', 'wreck', 2], ['prop.radio', null, 1], ['tunnel.keeper', null, 1],
+  ['prop.lamp', 'on', 1], ['prop.radio', null, 1], ['tunnel.keeper', null, 1],
   ['tunnel.glass', null, 2], ['tunnel.keeper.hatch', 'open', 1], ['marker.relay', 'dead', 1],
   ['relay.box', 'on', 1], ['station.ammo', 'open', 2], ['fp.flare', 'idle', 1], ['fp.flare', 'burn', 1], ['fp.rifle', 'fire', 1],
   ['opening.dome', 'breached', 2], ['opening.tunnel', null, 4], ['opening.door', 'closed', 1],
@@ -42,7 +42,7 @@ it('reads the same fixtures from a breach root and from a view without geometry'
 
 it('switches the spill with the bulb, including when seeking backwards', () => {
   for (const [name, on, off] of [
-    ['prop.lamp', 'on', 'dead'], ['prop.jeep', 'wreck', 'idle'],
+    ['prop.lamp', 'on', 'dead'],
   ] as const) {
     const a = getAsset(name, assetSpec(name).size, 0, 'breach')
     a.setPose(on, 0)
@@ -85,4 +85,12 @@ it('keeps the room fixtures when the embedded displays go dark', () => {
   expect(lit.slice(0, -1)).toEqual(dark)
   expect(lit.at(-1)![3]).toBe(assetLights('bunker.console', 'idle')[0]![3])
   expect(assetLights('bunker.console', 'dead')).toEqual([])
+})
+
+// R340; playtest far-2, three times (449, 640, 729): a jeep with its lamps on is one that runs, and he had learned it.
+it('leaves every wrecked jeep dark: it throws no light, and nothing on it is lit', () => {
+  const wreck = getAsset('prop.jeep', assetSpec('prop.jeep').size, 0, 'breach')
+  wreck.setPose('wreck', 0)
+  expect(worldLights(wreck.root)).toEqual([])
+  wreck.dispose()
 })

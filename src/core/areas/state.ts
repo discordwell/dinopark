@@ -222,6 +222,8 @@ export interface Isle {
   readonly letter: { readonly open: number; readonly by: number; readonly late: boolean; readonly decided: readonly LetterOutcome[] }
   /** How many of each heart's wishes are done, in order (WISHES). */
   readonly wishes: Readonly<Partial<Record<HeartId, number>>>
+  /** The order a heart asks in where it is another than WISHES': what could not be had when its turn came waits (day.ts askable). */
+  readonly order?: Readonly<Partial<Record<HeartId, readonly WishId[]>>>
   /** The day each heart's next wish is asked on: the morning after its last was met (day.ts wishesMet). */
   readonly asks: Readonly<Partial<Record<HeartId, number>>>
   /** The days gone by, the newest last, for the calendar. */

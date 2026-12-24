@@ -35,6 +35,7 @@ import { namePlates } from './namePlates.ts'
 import { layBy } from './lies.ts'
 import { heldFor, pose, seedOf, type Held, type Puppet } from './pose.ts'
 import { jaws } from './skull.ts'
+import { skyNames } from './skyNames.ts'
 import { smokes } from './smoke.ts'
 import { signposts } from './signposts.ts'
 import { FRILL, PICKER, RAPTOR, RUNNER } from './species.ts'
@@ -94,7 +95,8 @@ export const makeHorror: MakeHorror = (stage) => {
   const plates = stage.pens ? namePlates(still, stage.pens, stage.scenery.namesBelow) : null
   const signs = stage.scenery.signposts ? signposts(stage.scenery.signposts, stage.scenery.penSigns) : null
   const smoke = stage.scenery.smoke?.length ? smokes(stage.scenery.smoke) : null
-  world.add(eyes.object, blood.object, ...(smoke ? [smoke.object] : []), ...(plates ? [plates.object] : []), ...(signs ? [signs.object] : []))
+  const names = stage.scenery.gateNames?.length ? skyNames(stage.scenery.gateNames) : null
+  world.add(eyes.object, blood.object, ...(smoke ? [smoke.object] : []), ...(names ? [names.object] : []), ...(plates ? [plates.object] : []), ...(signs ? [signs.object] : []))
 
   const cut = new Map<string, Body>()
   const cutBeasts = new Map<string, Body<Beast>>()
@@ -113,6 +115,8 @@ export const makeHorror: MakeHorror = (stage) => {
   let now = 0
   let looking: ReadonlySet<string> = new Set()
   let struck: ReadonlySet<string> = new Set()
+  /** The marks of rounds that struck no body, each thrown up once. */
+  const strikes = new Set<string>()
 
   const ahead = new T.Vector3()
   const p = new T.Vector3()
@@ -241,7 +245,15 @@ export const makeHorror: MakeHorror = (stage) => {
 
   const look: HorrorLook = {
     // Today's red spray and the shot's red streak are not drawn: a round is a flash, a noise and what it does to a body.
-    entities: (list) => list.filter((e) => e.asset !== 'fx.blood' && e.asset !== 'fx.tracer'),
+    // Nor the paper stars where a round that missed strikes stone or earth ("white shards", playtest far-2, 467 to 475): what it knocks loose there is dark, and falls.
+    entities(list) {
+      for (const e of list) if (e.asset === 'fx.spark' && !strikes.has(e.key)) {
+        strikes.add(e.key)
+        const at = new T.Vector3(e.at.x, e.at.y, e.at.z), back = camera.position.clone().sub(at).setY(0).normalize().multiplyScalar(0.5)
+        blood.burst(at, back, Math.min(at.y, weather.ground.height(at.x, at.z)), strikes.size * 7.3, now)
+      }
+      return list.filter((e) => e.asset !== 'fx.blood' && e.asset !== 'fx.tracer' && e.asset !== 'fx.spark')
+    },
     begin(v, seconds) {
       view = v
       now = seconds
@@ -299,6 +311,7 @@ export const makeHorror: MakeHorror = (stage) => {
     frame(at) {
       weather.frame(at)
       smoke?.frame(camera.position, now, view?.room?.below === true)
+      names?.frame(camera.position, now, view?.room?.below === true)
       eyes.set(pairs)
       blood.frame(now)
     },
@@ -309,6 +322,7 @@ export const makeHorror: MakeHorror = (stage) => {
       plates?.dispose()
       signs?.dispose()
       smoke?.dispose()
+      names?.dispose()
       eyes.dispose()
       blood.dispose()
       stainHide.material.dispose()

@@ -58,6 +58,19 @@ export function goldRow(park: FbPark, at: { readonly x: number; readonly z: numb
 }
 const hiding = (k: SceneryKind): boolean => k === 'hedge' || k === 'wall' || k === 'trees' || k === 'roof'
 
+/** The open ride whose riders look down on works beside one of these pieces, by its name; null where none does. */
+function seenBelow(park: FbPark, put: Decor['put']): string | null {
+  const by = put.map((p) => middleOf(p))
+  for (const l of park.lines ?? []) {
+    if (!l.open) continue
+    const cells = readingOf(park, l.id)?.marks.flatMap((m) => (m.mark === 'works' ? m.cells : [])) ?? []
+    if (cells.some((c) => by.some((m) => hypot2((xOf(c) + 0.5) * M - m.x, (yOf(c) + 0.5) * M - m.z) < BELOW_M))) return l.name
+  }
+  return null
+}
+/** Metres from works at which a piece is meant to hide them. */
+const BELOW_M = 40
+
 /** The lines beside scenery in hand: `kind` is what is in hand, `out` what the click would do. */
 export function plantSays(park: FbPark, kind: SceneryKind, action: Decor, out: Outcome): HandLine[] {
   if (!out.ok) {
@@ -94,6 +107,9 @@ export function plantSays(park: FbPark, kind: SceneryKind, action: Decor, out: O
       if (gold && wants && said.length === 1) said.push(wants === kind ? line('eye', GARDEN_SAYS.gold(gold.put.length, gold.name)) : line('eye', GARDEN_SAYS.goldOther(wants === 'trees' ? 'trees' : `a ${wants}`, gold.name), true))
     }
   }
+  // What a rail sees from the side a cabin sees from above.
+  const over = kind === 'hedge' || kind === 'wall' || kind === 'trees' || kind === 'flowers' ? seenBelow(after, put) : null
+  if (over) said.push(line('eye', GARDEN_SAYS.notFromAbove(over, hasCome(park, 'roof')), true))
   const worth = (SCENERY_DOES.worth as readonly string[]).includes(kind) ? (kind as Worth) : null
   if (worth && put.length) {
     const on = now.filter((p) => p.walk.worth.includes(worth) && !was.get(p.pen.id)!.walk.worth.includes(worth))

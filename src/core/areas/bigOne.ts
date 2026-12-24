@@ -47,12 +47,15 @@ export const bigSettled = (isle: Isle): Isle => (isle.big || !ripe(isle) ? isle 
 /** The area where the player's chair is: the command center's. */
 export const chairIn = (isle: Isle): HeartId => HEARTS.find((h) => { const a = areaOf(isle, h); return !!a && buildingsOf(a.site, 'control').length > 0 })!
 
+/** Whether it may come before the next dawn: its day is here, or has gone by with no calm evening. */
+export const bigDue = ({ big, day }: Pick<Isle, 'big' | 'day'>): boolean => big !== undefined && big !== null && big.came === null && day + 1 >= big.on
+
 /** The seconds of play that must have gone by since a small escape. */
 const CALM = 60
 /** Whether it comes at this tick: on its day or the first calm evening after it, at an hour of its own. */
 export function bigNow(r: IsleRun, quiet: number): boolean {
-  const { big, day, seed } = r.isle
-  if (!big || big.came !== null || r.escape || r.cut || quiet < CALM || day + 1 < big.on) return false
+  const { seed } = r.isle
+  if (!bigDue(r.isle) || r.escape || r.cut || quiet < CALM) return false
   const [from, to] = BIG_ONE.hour
   return ofDay(r.tick) === tickAt(from + createRng(seed).fork('the big one').next() * (to - from))
 }

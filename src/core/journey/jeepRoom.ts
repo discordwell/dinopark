@@ -1,0 +1,44 @@
+/**
+ * How far aside a jeep may go on its road (R340): "By itself it never runs into anything". It keeps to the middle by itself; where he turns it aside it goes no farther
+ * than leaves its flank clear of a bridge's rail, a smashed jeep, a post, and it comes back to the middle before it is at one. Asked of the ground's own solids, a
+ * metre at a time as it comes there. Pure.
+ */
+import type { BreachLevel } from '../../contract/level.ts'
+import type { RoadLevel } from '../../contract/journey.ts'
+import { JEEP as J } from '../data/journey.ts'
+import { collidersIn } from '../geom/colliders.ts'
+import { signedDistance } from '../geom/shapes.ts'
+import { add, scale } from '../geom/vec2.ts'
+import { inTheWay, topAt, worldOf } from '../ground/world.ts'
+import { pointAlong } from './roadLine.ts'
+
+export type Room = readonly [left: number, right: number]
+const memo = new WeakMap<RoadLevel, Map<number, Room>>()
+
+/** At one metre of an arm. Where its very middle is shut, at what stops it for good, nothing is said. */
+function roomAt(level: BreachLevel, road: RoadLevel, arm: number, metre: number): Room {
+  let known = memo.get(road)
+  if (known === undefined) memo.set(road, (known = new Map()))
+  const key = arm * 10_000 + metre, had = known.get(key)
+  if (had !== undefined) return had
+  const q = pointAlong(road.lines[arm]!, metre), across = { x: -q.along.z, z: q.along.x }, wide = J.half.wide + J.aside.clear
+  const free = (off: number): boolean => {
+    const p = add(q.at, scale(across, off)), y = topAt(level, p)
+    return !collidersIn(worldOf(level).set, { min: { x: p.x - wide, z: p.z - wide }, max: { x: p.x + wide, z: p.z + wide } }, (c) => inTheWay(c, y, J.aside.tall)).some((c) => signedDistance(c.shape, p).distance < wide)
+  }
+  const reach = (hand: 1 | -1): number => { let off = 0; while (off < J.aside.most && free(hand * Math.min(J.aside.most, off + 0.25))) off = Math.min(J.aside.most, off + 0.25); return off }
+  const room: Room = free(0) ? [-reach(-1), reach(1)] : [-J.aside.most, J.aside.most]
+  known.set(key, room)
+  return room
+}
+
+/** From where it is to as far ahead as it needs to be back in the middle. */
+export function asideRoom(level: BreachLevel, road: RoadLevel, arm: number, along: number): Room {
+  let [left, right] = [-J.aside.most, J.aside.most] as [number, number]
+  for (let m = Math.max(0, Math.floor(along) - J.aside.behind); m <= along + J.aside.ahead; m++) {
+    const [l, r] = roomAt(level, road, arm, m)
+    left = Math.max(left, l)
+    right = Math.min(right, r)
+  }
+  return [left, right]
+}

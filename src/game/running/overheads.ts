@@ -106,7 +106,7 @@ export interface Overheads {
   /** The lines beside what is in hand, or null: under the foot of its ground, or at its right corner (`left`: its left) where the advisor would lie over them. Never over `clearOf`: the good spot they speak of. */
   hand(lines: readonly HandLine[] | null, foot: { x: number; y: number } | null, side: { x: number; y: number } | null, left?: boolean, clearOf?: Box | null, asks?: readonly HandAsk[]): void
   /** The thought drawn at a point of the page, or null. */
-  thoughtAt(x: number, y: number): Thought | null
+  thoughtAt(x: number, y: number): { readonly thought: Thought; readonly x: number; readonly z: number } | null
   /** What the thing pointed at means, beside the pointer; null: nothing is. */
   tip(text: string | null, x: number, y: number): void
   /** Somebody takes a picture (world metres). */
@@ -198,7 +198,7 @@ export function createOverheads(overlay: HTMLElement, toScreen: (x: number, z: n
     thoughtAt(x, y) {
       // The last drawn lies on top.
       const t = thoughts.findLast(({ at }) => at !== null && Math.abs(at.x - x) <= BUBBLE.half && y >= at.y - BUBBLE.height && y <= at.y)
-      return t?.thought ?? null
+      return t ? { thought: t.thought, x: t.x, z: t.z } : null
     },
     tip(text, x, y) {
       tipEl.hidden = text === null
