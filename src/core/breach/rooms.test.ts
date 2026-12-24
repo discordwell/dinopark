@@ -320,7 +320,7 @@ describe('the all-clear (R236)', () => {
   it('E held at a hatch a few steps off walks him up to it and turns its wheel', () => {
     const { h, z } = find(compact, 'out')
     const away = scale(sub(h.gate.inside, h.at), 1 / distance(h.gate.inside, h.at))
-    const from = add(h.at, scale(away, 5.5)), i = compact.level.rooms![z]!.hatches.indexOf(h)
+    const from = add(h.at, scale(away, ROOM.wheelReachMetres + 1.2)), i = compact.level.rooms![z]!.hatches.indexOf(h)
     let p = placed(night(compact), from)
     p = { ...p, act: { ...p.act, breach: { ...p.act.breach, player: { ...p.act.breach.player, underground: null, inside: null, feet: groundAt(p.act.level, from), yaw: Math.atan2(away.x, away.z) } } } }
     p = hold(p, 3, { use: true })
