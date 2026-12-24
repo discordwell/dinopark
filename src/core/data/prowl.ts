@@ -124,7 +124,7 @@ export const PROWLERS = {
    */
   gun: {
     /** Stands and stares so long first. Nearer than this, with open ground between, it is in its spring's reach and comes on: turning about there is the worse of the two. */
-    staresSeconds: 0.45, pressMetres: 5, /** Nearer than this whatever stands between. */ onHimMetres: 3.5,
+    staresSeconds: 0.45, pressMetres: 5, /** One that keeps out of his sight, or goes home from there, lets him be but where he is as near as this; and shows itself for no more on its way home. */ nearMetres: 5, /** Nearer than this whatever stands between. */ onHimMetres: 3.5,
     /** It lies this far off him, on a side at least so far round from where any fell, the second so far round from the first. */
     postMetres: [8, 10.5, 13, 16.5, 20], awayDegrees: 60, apartDegrees: 75, /** On foot no farther than this from him. */ walkMetres: 30,
     /** Fired from inside a pen that is shut, no farther than this from its keeper's gate: they lie about that, for by it he comes out. */
@@ -144,7 +144,7 @@ export const PROWLERS = {
     /** The two in place: one calls, the other answers after so long, and so long after that they come, at this pace. One that waits longer than this for the other lets it be. */
     answersSeconds: 0.9, comesSeconds: 1.7, comesPace: 5, patienceSeconds: 14,
     /** One alone, or with no way to him, lies and waits for him to leave so long, looking round its corner now and again; then the long call, and home. */
-    waitsSeconds: 26, waitsMetres: 12.5, peeksEverySeconds: 8, peeks: 2,
+    waitsSeconds: 26, waitsMetres: 12.5, peeksEverySeconds: 6, peeks: 3, /** Looking round it, it sees him look so far past it: then it comes, with its bark and its growl as ever. */ backDegrees: 80,
     /** Home again after that gun, it minds him no more for so long, but for one who comes this near. */
     letsBeSeconds: 25,
     /** So long after it still minds that gun: what it sees or hears within so far of there sends it round again, and not in. */
@@ -155,6 +155,28 @@ export const PROWLERS = {
     movedMetres: 5, againSeconds: 3, mostSeconds: 75,
     /** One that looks for him and comes on a dead one, this near, knows as much. */
     bodyMetres: 14, bodyNearMetres: 24,
+  },
+  /**
+   * 2026-12-24 (animals/ends.ts; far-1, twenty minutes in and unhurt: "the same 'huh, sniff, snort, gone' three times. By the third I was no longer afraid"): how one leaves
+   * off that has lost him, by the place and the night's own chance, never as the last did that he could hear or see.
+   */
+  ends: {
+    /** How much each is taken before the others, where the place allows it. */
+    weights: { rounds: 1.2, returns: 1.2, calls: 1.1, lies: 1, trails: 1.2, gone: 1 },
+    /** Heard or seen this far off, it counts as the last he had (a call, as far as it carries). */
+    toldMetres: 40,
+    /** 'rounds': so far from where it had him, and no farther on foot; at least so far round from where it stands, keeping this wide; and it stands there so long. */
+    outMetres: [10, 13, 16], outWalkMetres: 24, roundDegrees: 95, wideMetres: 8, standSeconds: 15,
+    /** 'returns': it walks this far off, stands there so long without a sound, and comes back to so near, at least so far round. */
+    offMetres: 25, stillSeconds: 7, backMetres: 6, backDegrees: 75,
+    /** 'calls': the other answers after so long, and stands so near it; one alone calls over a calm pair no farther off than this, and waits so long. */
+    answersSeconds: 0.9, besideMetres: 2.6, overMetres: 70, waitsSeconds: 20,
+    /** 'lies': so long, from and to; its breath is heard this often, this near. */
+    liesSeconds: [20, 30], breathSeconds: 5.5, breathMetres: 11,
+    /** 'trails': along so much of his way, its nose down for so long every so many metres; his way is kept so many points of a metre long, and is lost in water, below and off the ground. */
+    trailMetres: 16, noseMetres: 4.5, noseSeconds: 1.3, trailPoints: 48,
+    /** Whatever holds it on its way, a leg is over after so long. */
+    legSeconds: 24,
   },
   /** Giving up: the long call's seconds. */
   givesUp: { callSeconds: 1.8 },
@@ -189,7 +211,7 @@ export const PROWLERS = {
  */
 export const PROWL_LOOK = {
   /** The owner, 2026-12-22: "too goofy and not horror enough": what has noticed something goes low and still, its eyes on the place; it does not stand up like a meerkat. */
-  clips: { walks: 'walk', goes: 'walk', listens: 'listen', looks: 'guardHatch', sniffs: 'sniff', calls: 'mourn', eats: 'eat', sleeps: 'sleep', guards: 'guardHatch', runs: 'run' } as const,
+  clips: { walks: 'walk', goes: 'walk', listens: 'listen', looks: 'guardHatch', sniffs: 'sniff', calls: 'mourn', eats: 'eat', sleeps: 'sleep', guards: 'guardHatch', lies: 'guardHatch', runs: 'run' } as const,
   /** Listening on its round its head comes up this far into `listen` (0.37 s of it is all the way up) and stays. */
   listensToSeconds: 0.17,
   /** The long call is `mourn` from here on: its head comes up, and the cry holds (art/second-fight: the cry at frame 25 of 64). */
@@ -212,7 +234,11 @@ export const PROWL_VOICES = {
   bark: { level: 1.9, hz: 640, seconds: 0.15, gapSeconds: 0.23 },
   longCall: { level: 1.7, fromHz: 330, toHz: 165, seconds: 1.75 },
   asleep: { level: 1.6, inSeconds: 1.1, outSeconds: 1.6 },
+  /** The two short calls that bring the other. */
+  summons: { level: 1.6, fromHz: 360, toHz: 610, seconds: 0.2, gapSeconds: 0.34 },
+  /** A body let down on the ground, and the breath out after it. */
+  lies: { level: 1.5, thudHz: 74, seconds: 0.5, breathSeconds: 1.3 },
   /** From a keepers' room, a voice up in the pens is this share as loud, before what the earth takes of it (WALLED: 9 dB and all that is bright). */
   throughEarth: 0.85,
-  volume: { contact: 0.55, huh: 1, sniff: 0.9, letsGo: 0.8, searches: 1, casts: 0.75, lost: 1, bark: 1, givesUp: 1, asleep: 0.8, step: { walks: 0.8, goes: 1, runs: 1 } },
+  volume: { contact: 0.55, huh: 1, sniff: 0.9, letsGo: 0.8, searches: 1, casts: 0.75, lost: 1, bark: 1, givesUp: 1, calls: 1, lies: 0.8, breath: 0.45, asleep: 0.8, step: { walks: 0.8, goes: 1, runs: 1 } },
 } as const
