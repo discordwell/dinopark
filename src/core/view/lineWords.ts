@@ -28,7 +28,8 @@ export const LINE_TILES = {
   start: 'Gondola',
   more: 'One more line',
   go: 'Go on drawing',
-  build: 'Build it',
+  /** A line that is whole and only drawn: the tile opens its card, and there a button builds it, with its price. */
+  drawn: 'Your drawing', toBuild: (m: string): string => `${m} to build`,
   shows: (view: number): string => `View ${view.toFixed(1)}`,
   low: 'Low tower',
   high: 'High tower',

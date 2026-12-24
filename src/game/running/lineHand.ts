@@ -234,6 +234,7 @@ export function createLineHand(host: OneRideHost): LineHand {
     // was set, and without it had asked (zoo-2, $13.7M).
     if (draft.of) return build()
     card = 'drawn'
+    bring = true
     host.opened()
   }
   /** The card put away, for whatever reason. The line is open from then on: nobody forgets one behind a shut gate. */
@@ -402,7 +403,7 @@ export function createLineHand(host: OneRideHost): LineHand {
     shelf() {
       const park = host.park(), tiles: ShelfTile[] = []
       const costs = draft.posts.length ? drawnPriceM(park, draft.posts, draft.closed === 'ring', draft.of) : 0
-      if (draft.closed) tiles.push({ id: 'build', name: LINE_TILES.build, icon: TILE_ICON, price: money(costs), shut: costs > host.cashM() + 1e-9, has: host.cashM() / costs, wanted: costs <= host.cashM() && stuck() === null })
+      if (draft.closed) tiles.push({ id: 'drawn', name: LINE_TILES.drawn, icon: TILE_ICON, price: LINE_TILES.toBuild(money(costs)), on: card === 'drawn', wanted: costs <= host.cashM() && stuck() === null })
       tiles.push({ id: 'lay', name: draft.posts.length ? LINE_TILES.go : lines().length ? LINE_TILES.more : LINE_TILES.start, icon: TILE_ICON, price: draft.posts.length ? LINE_HAND.soFar(costs) : 'about $8M', on: inHand })
       for (const l of lines()) { const r = readLine(park, l); tiles.push({ id: `line:${l.id}`, name: l.name, icon: iconOf(l), price: l.open ? LINE_TILES.shows(r.view) : LINE_CARD.notOpen, on: card === l.id }) }
       const under_ = inHand && draft.posts.length ? `<div class="fb-line-next">${NEXT.map((n) => `<button data-action="next" data-next="${n}" class="${draft.next === n ? 'on' : ''}" title="${esc(POST_SAYS[n])}">${esc(LINE_TILES[n])}<small>${n === 'glass' ? `${KEY.glass}, ${money(TUNNEL.priceM.square)} a square` : money(LINE.priceM[n])}</small></button>`).join('')}</div>${draft.next === 'glass' ? `<div class="fb-line-say">${esc(TUNNEL_HAND.says)}</div>` : ''}${farNow()}<div class="fb-line-say">${esc(LINE_HAND.back)}</div>` : ''
@@ -413,7 +414,8 @@ export function createLineHand(host: OneRideHost): LineHand {
       if (action !== 'shelf') return
       const { id = '' } = data
       if (id === 'lay') { if (inHand) { leave(); host.play('ui.click', 0.6) } else takeUp() }
-      else if (id === 'build') build()
+      // It is looked at, and paid for by nothing but the button on its card: a coaster of $43M had been bought by a click to see it (day-2, 2026-12-24).
+      else if (id === 'drawn') { if (card === 'drawn') putAway(); else { putAway(); leave(); card = 'drawn'; bring = true; host.opened(); host.play('ui.click', 0.7) } }
       else if (id.startsWith('line:')) { const n = Number(id.slice(5)); if (card === n) putAway(); else tool.open(n) }
     },
     pick() {
@@ -559,7 +561,7 @@ export function createLineHand(host: OneRideHost): LineHand {
         return lineCard.frame(null, 0, false)
       }
       lineCard.frame(cardView(), topRoom, card !== null && test !== null)
-      const line = bring ? openLine() : null
+      const line = bring ? openLine() ?? (card === 'drawn' && draft.closed ? draft : null) : null
       bring = false
       if (line && line.posts.some((p) => { const q = postAt(p), on = host.screenOf(q.x * M, q.y * M); return !on || on.x < 0 || on.y < 0 || on.x > innerWidth || on.y > innerHeight || host.covered(on.x, on.y) })) {
         host.clear(line.posts.flatMap(postCells), lineCard.el.getBoundingClientRect().right)

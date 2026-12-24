@@ -38,7 +38,7 @@ import { houseLampsOf, inTheLight, onTheBeat } from './wayLamps.ts'
 const HEARTS: readonly HeartId[] = ['landing', 'stables', 'safari', 'aviary', 'hatchery']
 const door: Partial<Record<HeartId, BreachAct>> = {}
 const night: Partial<Record<HeartId, BreachAct>> = {}
-/** The two that stand about most of what their player placed, on another island too: other rocks, masts and lookouts, other pens. */
+/** The two that stand about most of what their player placed, on another island too: other rocks, masts and lookouts, other pens; and another's landing. */
 const other: Partial<Record<HeartId, BreachAct>> = {}
 function islandOf(seed: number, hearts: readonly HeartId[], days: number): Partial<Record<HeartId, BreachAct>> {
   let isle: Isle = playIsle(seed, landingZoo(seed), 'sensible', days).isle
@@ -51,7 +51,8 @@ beforeAll(() => {
   // Island 10: on two or three in fifty one heart has a single round, by which animals its player bought (island 5's hatchery since the letters come in the morning).
   Object.assign(door, islandOf(10, HEARTS, 16))
   for (const h of HEARTS) night[h] = withOneNight(door[h]!)
-  for (const [h, d] of Object.entries(islandOf(3, ['aviary', 'hatchery'], 24))) other[h as HeartId] = withOneNight(d!)
+  // Island 11's player filled the ground by the middle of his strip: the helicopters had stood 130 metres from it (2026-12-24).
+  for (const [h, d] of Object.entries({ ...islandOf(3, ['aviary', 'hatchery'], 24), ...islandOf(11, ['landing'], 16) })) other[h as HeartId] = withOneNight(d!)
 }, 240_000)
 
 describe('a heart by night', () => {
@@ -212,10 +213,12 @@ describe('a heart by night', () => {
     expect(frame.entities.find((e) => e.key === `mover:${house.key}:${i}`)!.at.y).toBeCloseTo(base!, 6)
   })
 
-  it('puts the landing\'s way off by air beside its own strip', () => {
-    const { level, park } = night.landing!
-    const strip = park.stands!.find((s) => s.what === 'strip')!
-    expect(level.way!.airfield.radio.x - (strip.x + strip.w) * level.cellWorldMetres).toBeLessThan(48)
+  it('puts the landing\'s way off by air beside its own strip, wherever along it the player left room', () => {
+    for (const { level, park } of [night.landing!, other.landing!]) {
+      const strip = park.stands!.find((s) => s.what === 'strip')!, m = level.cellWorldMetres, { radio } = level.way!.airfield
+      const off = (at: number, from: number, long: number): number => Math.max(from * m - at, 0, at - (from + long) * m)
+      expect(Math.max(off(radio.x, strip.x, strip.w), off(radio.z, strip.y, strip.d))).toBeLessThan(66)
+    }
   })
 
   it('leaves rounds where a person comes to them and has to look', () => {

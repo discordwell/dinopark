@@ -81,6 +81,8 @@ export interface RunningPart {
   readonly panels: readonly HTMLElement[]
   /** The pen looked at is being dressed: nothing is laid over its colours. */
   readonly dressing?: boolean
+  /** A ride or something for the garden is in hand. */
+  readonly holding?: boolean
   /** The keepers on their rounds. */
   readonly keepers: readonly GuestView[]
   /** Seconds of the zoo's life this frame: none while it is paused. */
@@ -1166,6 +1168,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
         const moment = ownerNow && said.text === ownerNow ? owner?.moment : undefined
         advisor.instruct({ key: said.text, text: said.text, pic: said.pic, go: leads ? () => { if (!askedAt) return; askedAt.there(); if (askedAt.cells.length) glideClear(askedAt.cells) } : null, ...(moment ? { close: () => { ownerSaid.add(moment); owner = null } } : {}) })
       }
+      advisor.through(m.held !== null || m.running.holding === true)
       advisor.frame(seconds)
 
       // A part taken in hand that fits nowhere in view: the view glides to the advisor's good spot, so a

@@ -28,6 +28,8 @@ export const ADVISOR_CSS = `
 .dp-advisor .say.closes{cursor:pointer;padding-right:34px}
 .dp-advisor .say.closes::after{content:"\\2715";position:absolute;right:10px;top:6px;font-size:15px}
 .dp-advisor .say.closes:hover{border-color:#ffb928}
+/* Right clicks over it had taken nothing back while a coaster was drawn (day-2, 2026-12-24). */
+.dp-advisor.through,.dp-advisor.through *{pointer-events:none}
 /* What he asks for is done somewhere: a click goes there. */
 .dp-advisor .say.goes{cursor:pointer}
 .dp-advisor .say.goes::after{content:" \\25B8";color:#136372}
@@ -54,6 +56,8 @@ export interface Advisor {
   reaction(): string | null
   /** Puts the reaction away, so the instruction (or silence) shows at once. */
   hush(): void
+  /** While something is in the player's hand what the line covers is still the ground: clicks go through it. */
+  through(yes: boolean): void
   /** Moves the reactions' clocks on. */
   frame(seconds: number): void
   dispose(): void
@@ -133,6 +137,7 @@ export function createAdvisor(overlay: HTMLElement): Advisor {
       reaction = null
       show()
     },
+    through(yes) { el.classList.toggle('through', yes) },
     frame(seconds) {
       time += seconds
       show()
