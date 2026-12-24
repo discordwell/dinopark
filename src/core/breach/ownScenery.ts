@@ -75,7 +75,8 @@ function bodiesOf(p: OwnPiece, y: number | null, broken: boolean): Collider[] {
 }
 
 export const isOwn = (c: Pick<Collider, 'id'>): boolean => c.id.startsWith('own:')
-const idOf = (c: Pick<Collider, 'id'>): number => Number(c.id.slice(c.id.indexOf(':', 4) + 1, c.id.indexOf('#')))
+/** Which piece a body of his is of. */
+export const ownId = (c: Pick<Collider, 'id'>): number => Number(c.id.slice(c.id.indexOf(':', 4) + 1, c.id.indexOf('#')))
 
 const withColliders = (level: BreachLevel, colliders: readonly Collider[]): BreachLevel => ({ ...level, geometry: { ...level.geometry, colliders } })
 const bareOf = (level: BreachLevel): BreachLevel => withColliders(level, level.geometry.colliders.filter((c) => !isOwn(c)))
@@ -156,7 +157,7 @@ function shutBy(level: BreachLevel, before: BreachLevel, torn: ReadonlySet<numbe
   const mid = through[through.length >> 1]
   if (mid === undefined) return null
   const p = { x: origin.x + ((mid % cols) + 0.5) * cellSize, z: origin.z + (Math.floor(mid / cols) + 0.5) * cellSize }
-  const near = level.geometry.colliders.filter((c) => isOwn(c) && c.blocksMove && !torn.has(idOf(c))).map((c) => ({ id: idOf(c), d: signedDistance(c.shape, p).distance })).sort((a, b) => a.d - b.d || a.id - b.id)[0]
+  const near = level.geometry.colliders.filter((c) => isOwn(c) && c.blocksMove && !torn.has(ownId(c))).map((c) => ({ id: ownId(c), d: signedDistance(c.shape, p).distance })).sort((a, b) => a.d - b.d || a.id - b.id)[0]
   return near === undefined || near.d > 3 ? null : near.id
 }
 
@@ -198,14 +199,14 @@ export const topsOf = (level: BreachLevel): { readonly box: { readonly min: Vec2
   return [{ box: { min: { x: p.x - wide, z: p.z - wide }, max: { x: p.x + wide, z: p.z + wide } }, top: p.y + top }]
 })
 
-/** The level with his pieces at the heights they stand at, in place of the flat ones; what stands on a place the night needs lies in a heap. */
-export function ownStands(level: BreachLevel): BreachLevel {
+/** The level with his pieces at the heights they stand at, in place of the flat ones; what stands on a place the night needs lies in a heap, and so does what is `down` already (opened.ts). */
+export function ownStands(level: BreachLevel, down: ReadonlySet<number> = new Set()): BreachLevel {
   if (level.own === undefined) return level
   const bare = level.geometry.colliders.filter((c) => !isOwn(c)), keep = clearPlaces(level)
   const pieces = level.own.pieces.map((p): NightPiece => {
     const y = groundAt(level, p)
     const inWay = p.broken !== true && standsOf(p, false).some((s) => s.move && keep.some((k) => signedDistance(s.shape, k.at).distance < k.metres))
-    return { ...p, y, ...(inWay ? { broken: true } : {}) }
+    return { ...p, y, ...(inWay || down.has(p.id) ? { broken: true } : {}) }
   })
   return standing(withColliders(level, bare), pieces)
 }
@@ -272,7 +273,7 @@ const key = (p: Spot): string => `${p.x},${p.z},${p.y.toFixed(1)}`
 function crossed(level: BreachLevel, bare: BreachLevel, a: Spot, b: Spot): number[] {
   const way = wayBetween(bare, DROPS, a, b)
   if (way === null) return []
-  const solids = level.geometry.colliders.filter((c) => isOwn(c) && c.blocksMove).map((c) => ({ id: idOf(c), shape: c.shape, box: shapeBounds(c.shape) }))
+  const solids = level.geometry.colliders.filter((c) => isOwn(c) && c.blocksMove).map((c) => ({ id: ownId(c), shape: c.shape, box: shapeBounds(c.shape) }))
   const out = new Set<number>()
   for (let i = 1; i < way.at.length; i++) {
     const [p, q] = [way.at[i - 1]!, way.at[i]!], n = Math.max(1, Math.ceil(distance(p, q) / 0.5))

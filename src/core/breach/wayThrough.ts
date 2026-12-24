@@ -12,8 +12,9 @@ import { openingPoint } from '../geom/planPoint.ts'
 import { signedDistance, type Collider } from '../geom/shapes.ts'
 import type { Spot, Vec2 } from '../geom/vec2.ts'
 import { groundAt, inTheWay, isBore, isEdge } from '../ground/world.ts'
-import { isReached, leadsBack, netOf, nodeCentre, PERSON, reached, type Gait, type Net } from '../ground/ways.ts'
+import { isReached, leadsBack, netOf, nodeCentre, PERSON, reached, stepsTo, type Gait, type Net } from '../ground/ways.ts'
 import { rackPoint } from './power.ts'
+import { penGround } from './roomPlace.ts'
 
 /** A person who does not mind a drop. */
 export const DROPS: Gait = { ...PERSON, drops: true }
@@ -29,6 +30,8 @@ export function sentTo(level: BreachLevel): readonly Goal[] {
     ...hatches.filter((h) => h.fence === 'whole').map((h) => ({ name: `gate of pen ${h.pen}`, at: h.gate.outside, within: 1.5 })),
     ...level.stations.map((s) => ({ name: `station ${s.cell}`, at: rackPoint(level, s.cell), within: PLAYER.relayReachMetres })),
     ...(level.way === undefined ? [] : [{ name: 'the radio', at: level.way.airfield.radio, within: 3 }, { name: 'the town’s gate', at: level.way.town.at, within: 3 }]),
+    // Nobody is told of a drain; it is the hidden way across its zone (LandZone.ways), and one who has crept through it from the pen stands at its mouth.
+    ...(level.land?.crossings ?? []).filter((c) => c.id.startsWith('drain:')).map((c) => ({ name: c.id, at: c.a, within: 1.2 })),
   ]
 }
 /** The stairs of what he built to ride, which nothing sends him to. */
@@ -53,13 +56,13 @@ export function shutOff(level: BreachLevel): ShutOff {
   const w = walksOf(level)
   const net = netOf(level)
   const got = (g: Goal): boolean => isReached(level, w.seen, onGround(level, g.at), g.within)
-  const lost = (g: Goal): Lost => ({ ...g, through: () => told(wayThrough(level, w.seen, onGround(level, g.at))) })
+  const lost = (g: Goal): Lost => ({ ...g, through: () => told(wayThrough(level, w.seen, endsOf(level, g), false)) })
   const groups = heldIn(level, net, w)
   return {
     lost: sentTo(level).filter((g) => !got(g)).map(lost), rides: ridesOf(level).filter((g) => !got(g)).map(lost),
     held: groups.map(({ nodes, pen }) => {
       const at = nodeCentre(net, nodes[nodes.length >> 1]!)
-      return { at, square: nodes.length * S * S, ...(pen === undefined ? {} : { pen }), through: () => told(wayThrough(level, pen === undefined ? w.back : w.home, at, true)) }
+      return { at, square: nodes.length * S * S, ...(pen === undefined ? {} : { pen }), through: () => told(wayThrough(level, pen === undefined ? w.back : w.home, nodes.map((n) => net.cell[n]!), true)) }
     }),
   }
 }
@@ -67,11 +70,12 @@ export function shutOff(level: BreachLevel): ShutOff {
 /** The nodes of `heldIn`, and the shut pen they lie in: there the keepers' gate is the way out. */
 export interface HeldNodes { readonly nodes: readonly number[]; readonly pen?: PenId }
 export function heldIn(level: BreachLevel, net: Net, w: Walks): readonly HeldNodes[] {
-  const shut = new Set((level.rooms ?? []).flatMap((r) => r.hatches.filter((h) => h.fence === 'whole').map((h) => h.pen as number)))
-  const penAt = (n: number): number | undefined => { const p = net.pen[net.cell[n]!]! - 1; return shut.has(p) ? p : undefined }
+  // A pen that stands level and a stall of a heart are shut as a sunk one is.
+  const shut = (level.rooms ?? []).flatMap((r) => r.hatches.filter((h) => h.fence === 'whole').map((h) => ({ pen: h.pen, box: penGround(level, h) })))
+  const penAt = (n: number): PenId | undefined => { const p = nodeCentre(net, n); return shut.find(({ box: b }) => p.x > b.min.x && p.x < b.max.x && p.z > b.min.z && p.z < b.max.z)?.pen }
   const held = new Map<number, number[]>()
   const all: number[] = []
-  for (let n = 0; n < w.seen.length; n++) if (w.seen[n] === 1 && w.back[n] === 0 && (penAt(n) === undefined || w.home[n] === 0)) {
+  for (let n = 0; n < w.seen.length; n++) if (w.seen[n] === 1 && w.back[n] === 0 && (w.home[n] === 0 || penAt(n) === undefined)) {
     all.push(n)
     const k = net.cell[n]!
     held.set(k, [...(held.get(k) ?? []), n])
@@ -87,54 +91,59 @@ export function heldIn(level: BreachLevel, net: Net, w: Walks): readonly HeldNod
       for (let dj = -2; dj <= 2; dj++) for (let di = -2; di <= 2; di++) for (const n of held.get(k + dj * net.cols + di) ?? []) if (!done.has(n)) { done.add(n); nodes.push(n) }
     }
     const pen = penAt(first)
-    out.push({ nodes, ...(pen === undefined ? {} : { pen: pen as PenId }) })
+    out.push({ nodes, ...(pen === undefined ? {} : { pen }) })
   }
   return out.sort((a, b) => b.nodes.length - a.nodes.length)
 }
 
 // ---------------------------------------------------------------- the cheapest way through
 
-/** What stands in a way: solids, and climbs higher than one gets up. */
-export interface Through { readonly at: readonly Spot[]; readonly solids: readonly Collider[]; readonly climbs: readonly { readonly from: Spot; readonly to: Spot }[] }
+/** What stands in a way: solids, and climbs higher than one gets up, each from the lower cell to the higher. */
+export interface Through { readonly at: readonly Spot[]; readonly solids: readonly Collider[]; readonly climbs: readonly Climb[] }
+export interface Climb { readonly from: Spot; readonly to: Spot }
 
-/** What it costs to go through a thing, in half metres walked: `null`, not at all. Told by what may be left out of a night before anybody has seen it. */
-const PRICE: readonly (readonly [RegExp, number | null])[] = [
-  [/^land:(rock|thicket|reeds|crates|stack|slab|log|skip|seat|bed|tree|gap|walk)/, 8], [/^land:/, 10], [/^own:/, 14], [/^(bollard|rails):/, 8], [/^torn:/, 20], [/^(seen|body|hide|groundFence):/, 40], [/^(under|mouth|deck):/, 60], [/./, 400],
-]
-const priceOf = (c: Collider): number | null => PRICE.find(([id]) => id.test(c.id))![1]
-/** A wall dug that one does not climb. */
-const CLIMB = 60
+/** What it costs to open a thing or a climb, in half metres walked; null: it is not opened. */
+export interface Prices { readonly solid: (c: Collider) => number | null; readonly climb: (c: Climb) => number | null }
+
+/** For whoever only asks what stands there: everything has a price, what is never opened the highest. */
+const ANYTHING: Prices = { solid: (c) => (/^(land|own|torn):/.test(c.id) ? 10 : /^(seen|hide|body|groundFence):/.test(c.id) ? 40 : 400), climb: () => 60 }
 
 /**
- * The way over the ground to `to` from the nearest of `from` (with `out`: from `to` to the nearest of them) that has the least in it to open; null with none. Ground is asked and no floor over
- * or under it: whoever is on one has come to it from the ground.
+ * The way over the ground from the nearest of `among` (marked by node) to one of `ends` that has the least in it to open; with `out`, from one of `ends` to the nearest of them. Null: there
+ * is none. The ground is asked, and no floor over or under it: whoever is on one has come to it from the ground.
  */
-export function wayThrough(level: BreachLevel, from: Uint8Array, to: Spot, out = false): Through | null {
+export function wayThrough(level: BreachLevel, among: Uint8Array, ends: readonly number[], out: boolean, prices: Prices = ANYTHING): Through | null {
   const net = netOf(level)
-  const cells = net.cols * net.rows
-  const { min } = level.geometry.bounds
-  const goal = Math.floor((to.z - min.z) / S) * net.cols + Math.floor((to.x - min.x) / S)
-  if (goal < 0 || goal >= cells) return null
+  const { cols } = net
+  const cells = cols * net.rows
   const { set } = net.world
   const r = PLAYER.radius
   const at = (k: number): Spot => nodeCentre(net, k)
-  const inWay = (k: number): readonly Collider[] => {
-    const p = at(k)
-    return collidersIn(set, { min: { x: p.x - r, z: p.z - r }, max: { x: p.x + r, z: p.z + r } }, (c) => !isEdge(c) && !isBore(c) && c.lets !== 'person' && inTheWay(c, p.y, HEIGHTS.you.crouch)).filter((c) => signedDistance(c.shape, p).distance < r - 1e-3)
+  const solid = (c: Collider): boolean => !isEdge(c) && !isBore(c) && c.lets !== 'person' && c.blocksMove
+  const near = (p: Vec2, y: number, by: number): readonly Collider[] =>
+    collidersIn(set, { min: { x: p.x - by, z: p.z - by }, max: { x: p.x + by, z: p.z + by } }, (c) => solid(c) && inTheWay(c, y, HEIGHTS.you.crouch)).filter((c) => signedDistance(c.shape, p).distance < by - 1e-3)
+  const inWay = (k: number): readonly Collider[] => ((net.open[k]! & 1) !== 0 ? [] : near(at(k), net.y[k]!, r))
+  /** What stands on the lip between two cells that are open both. */
+  const onLip = (a: number, b: number): readonly Collider[] => {
+    if ((net.open[a]! & net.open[b]! & 1) === 0 || stepsTo(net, DROPS, a, b)) return []
+    const [p, q] = [at(a), at(b)]
+    return [0.25, 0.5, 0.75, 1].flatMap((t) => near({ x: p.x + (q.x - p.x) * t, z: p.z + (q.z - p.z) * t }, Math.max(p.y, q.y), 0.3))
   }
-  const prices = new Map<number, number>()
+  const dearest = (cs: readonly Collider[]): number => cs.reduce((s, c) => Math.max(s, prices.solid(c) ?? Infinity), 0)
+  const prices1 = new Map<number, number>()
   const enter = (k: number): number => {
-    if ((net.open[k]! & 1) !== 0) return 0
-    let p = prices.get(k)
-    if (p === undefined) prices.set(k, (p = inWay(k).reduce((s, c) => Math.max(s, priceOf(c) ?? Infinity), 0)))
+    let p = prices1.get(k)
+    if (p === undefined) prices1.set(k, (p = dearest(inWay(k))))
     return p
   }
-  // Dijkstra from the goal: `cost[k]` is the way from the set to it (or from it to the set).
+  /** From the lower cell to the higher. */
+  const steep = (a: number, b: number): Climb | null => (net.y[b]! - net.y[a]! > HEIGHTS.clamber.metres - 0.05 ? { from: at(a), to: at(b) } : null)
+  // From the ends outward: `cost[k]` is what lies between a cell and the nearest of them.
   const cost = new Float32Array(cells).fill(Infinity)
   const next = new Int32Array(cells).fill(-1)
-  const heap: number[] = [goal]
-  cost[goal] = 0
+  const heap: number[] = []
   const swap = (a: number, b: number): void => { const t = heap[a]!; heap[a] = heap[b]!; heap[b] = t }
+  const push = (k: number): void => { heap.push(k); for (let i = heap.length - 1; i > 0;) { const up = (i - 1) >> 1; if (cost[heap[up]!]! <= cost[heap[i]!]!) break; swap(i, up); i = up } }
   const pop = (): number => {
     const top = heap[0]!
     const last = heap.pop()!
@@ -150,20 +159,20 @@ export function wayThrough(level: BreachLevel, from: Uint8Array, to: Spot, out =
     }
     return top
   }
-  const push = (k: number): void => { heap.push(k); for (let i = heap.length - 1; i > 0;) { const up = (i - 1) >> 1; if (cost[heap[up]!]! <= cost[heap[i]!]!) break; swap(i, up); i = up } }
+  for (const k of ends) { const c = enter(k); if (c < cost[k]!) { cost[k] = c; push(k) } }
   const done = new Uint8Array(cells)
   let found = -1
   while (heap.length > 0) {
     const k = pop()
     if (done[k] === 1) continue
     done[k] = 1
-    if (from[k] === 1) { found = k; break }
-    const i = k % net.cols
-    for (const m of [i > 0 ? k - 1 : -1, i < net.cols - 1 ? k + 1 : -1, k - net.cols, k + net.cols]) {
+    if (among[k] === 1) { found = k; break }
+    const i = k % cols
+    for (const m of [i > 0 ? k - 1 : -1, i < cols - 1 ? k + 1 : -1, k - cols, k + cols]) {
       if (m < 0 || m >= cells || done[m] === 1) continue
-      // Walked from m to k, or out from k to m.
-      const rise = out ? net.y[m]! - net.y[k]! : net.y[k]! - net.y[m]!
-      const c = cost[k]! + 1 + enter(m) + (rise > HEIGHTS.clamber.metres ? CLIMB : 0)
+      const [a, b] = out ? [k, m] : [m, k]
+      const up = steep(a, b)
+      const c = cost[k]! + 1 + enter(m) + (up === null ? 0 : (prices.climb(up) ?? Infinity)) + dearest(onLip(a, b))
       if (c < cost[m]!) { cost[m] = c; next[m] = k; push(m) }
     }
   }
@@ -171,14 +180,27 @@ export function wayThrough(level: BreachLevel, from: Uint8Array, to: Spot, out =
   const line: number[] = []
   for (let k = found; k !== -1; k = next[k]!) line.push(k)
   const solids = new Map<string, Collider>()
-  const climbs: { from: Spot; to: Spot }[] = []
+  const climbs: Climb[] = []
   line.forEach((k, i) => {
-    for (const c of (net.open[k]! & 1) !== 0 ? [] : inWay(k)) solids.set(c.id, c)
+    for (const c of inWay(k)) solids.set(c.id, c)
     if (i === 0) return
     const [a, b] = out ? [k, line[i - 1]!] : [line[i - 1]!, k]
-    if (net.y[b]! - net.y[a]! > HEIGHTS.clamber.metres) climbs.push({ from: at(a), to: at(b) })
+    for (const c of onLip(a, b)) solids.set(c.id, c)
+    const up = steep(a, b)
+    if (up !== null) climbs.push(up)
   })
   return { at: line.map(at), solids: [...solids.values()], climbs }
+}
+
+/** The ground's cells from which a goal is in reach. */
+export function endsOf(level: BreachLevel, g: Goal): number[] {
+  const net = netOf(level)
+  const { y } = onGround(level, g.at)
+  const span = Math.ceil(g.within / S)
+  const [gi, gj] = [Math.floor((g.at.x - net.origin.x) / S), Math.floor((g.at.z - net.origin.z) / S)]
+  const out: number[] = []
+  for (let j = Math.max(0, gj - span); j <= Math.min(net.rows - 1, gj + span); j++) for (let i = Math.max(0, gi - span); i <= Math.min(net.cols - 1, gi + span); i++) if (Math.abs(net.y[j * net.cols + i]! - y) <= HEIGHTS.step) out.push(j * net.cols + i)
+  return out
 }
 
 const told = (w: Through | null): string => (w === null ? 'no way at all' : `${(w.at.length / 2).toFixed(0)} m from ${w.at[0]!.x.toFixed(1)},${w.at[0]!.z.toFixed(1)}: ${[...w.solids.map((c) => c.id), ...w.climbs.map((c) => `climb ${(c.to.y - c.from.y).toFixed(1)} m at ${c.from.x.toFixed(1)},${c.from.z.toFixed(1)}`)].join(', ') || 'nothing in the way'}`)

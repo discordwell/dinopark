@@ -360,6 +360,9 @@ function stepTo(net: Net, g: Gait, n: number, m: number): number {
   return leapClear(net, g, n, m) ? m : -1
 }
 
+/** Whether a body steps from one node to the cell beside it. */
+export const stepsTo = (net: Net, g: Gait, n: number, m: number): boolean => stepTo(net, g, n, m) !== -1
+
 /** Every node a step from `n`, with its cost: ten a cell straight, fourteen across a corner that is open both ways. */
 function around(net: Net, g: Gait, n: number, visit: (m: number, cost: number) => void): void {
   const k = net.cell[n]!

@@ -126,7 +126,7 @@ export function groundOf(land: LandLevel): Ground {
   let g = memo.get(land)
   if (g === undefined) {
     const same = shaped.get(land.ways)
-    g = same !== undefined && same.land.pits === land.pits && same.land.mounds === land.mounds && same.land.clearings === land.clearings && same.land.crossings === land.crossings ? { ...same, land } : build(land)
+    g = same !== undefined && same.land.pits === land.pits && same.land.mounds === land.mounds && same.land.ramps === land.ramps && same.land.clearings === land.clearings && same.land.crossings === land.crossings ? { ...same, land } : build(land)
     shaped.set(land.ways, g)
     memo.set(land, g)
   }
