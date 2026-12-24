@@ -77,7 +77,7 @@ export const TOWN_END = {
   opens: { from: 0.3, to: 7.5, over: 1.55 },
   /** Which windows are lit, seconds after the first: house, window. Somebody opens the shutters, one house after another, now that the sirens have given the all-clear. */
   windows: [[4, 1, 0], [2, 1, 1.9], [1, 1, 4.4], [6, 0, 5.3], [3, 1, 6.9], [0, 1, 7.6], [5, 2, 8.8], [7, 0, 9.4], [8, 0, 11.5], [1, 0, 12.4]] as readonly (readonly [house: number, window: number, at: number])[],
-  shutter: { seconds: 0.45, heardMost: 5 },
+  shutter: { seconds: 0.45, heardMost: 5, /** The first is heard whole, the others less, nearer as he is by then. */ after: 0.5 },
   /** And the first lamp, which goes out again for these moments before it holds. */
   lampAt: 5.9,
   lampStutters: [[0.1, 0.34], [0.5, 0.6]] as readonly (readonly [number, number])[],
