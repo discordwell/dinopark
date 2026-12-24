@@ -8,13 +8,16 @@ import { tryAct } from '../../core/areas/acts.ts'
 import { lent } from '../../core/areas/site.ts'
 import { areaOf, type Area, type Isle } from '../../core/areas/state.ts'
 import { PEN, type HeartId } from '../../core/data/areas.ts'
-import type { Action } from '../../core/frontback/actions.ts'
+import type { Action, Refusal } from '../../core/frontback/actions.ts'
 import { rideById, ridesOf } from '../../core/frontback/rides.ts'
 import { penById, type FbPark } from '../../core/frontback/park.ts'
 import { lineClock } from '../../core/running/clock.ts'
 import { rodeIn } from '../../core/running/ride.ts'
 import type { Run } from '../../core/running/state.ts'
+import { COASTER_REFUSED } from '../../core/view/coasterWords.ts'
+import { LINE_REFUSED } from '../../core/view/lineWords.ts'
 import { createRideHand, type AllRides } from '../running/rideHand.ts'
+import { REFUSED } from './areasWords.ts'
 
 export interface AreaLineHost {
   isle(): Isle
@@ -66,7 +69,7 @@ export function createAreaLines(overlay: HTMLElement, host: AreaLineHost): AreaL
       // The island's own account of the click: its beds, its roads and what people say count here.
       does(action) {
         const t = tryAct({ ...host.isle(), cashM: 1e6 }, { do: 'site', area: id, action })
-        if (!t.ok) return { guests: 0, loses: [] }
+        if (!t.ok) return { guests: 0, loses: [], no: (action.type === 'coaster' ? COASTER_REFUSED : LINE_REFUSED)[t.refusal.code as Refusal['code']] ?? `${REFUSED(t.refusal, areaOf(host.isle(), id))}.` }
         const stars = new Map(t.before.areas.find((a) => a.area.id === id)!.site.pens.map((p) => [p.pen.id, p.stars]))
         return { guests: Math.round(t.wanted), loses: t.after.areas.find((a) => a.area.id === id)!.site.pens.filter((p) => p.stars < (stars.get(p.pen.id) ?? 0)).map((p) => p.pen.name) }
       },

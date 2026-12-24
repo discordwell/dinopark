@@ -7,7 +7,7 @@
 import { COASTER, COASTER_CLEAR } from '../data/coaster.ts'
 import type { Refusal } from './actions.ts'
 import { SHAPES, endOf, endsOfStation, lineOf, longOf, metresOf, runFor, sameEnd, shapeOf, type PieceShape } from './coaster.ts'
-import { crossedBy, groundOf, needsAt, overFault, overOf, stationCells, stepsOf, stood, type Crossed } from './coasterAct.ts'
+import { crossedBy, groundOf, needsAt, overFault, overOf, stationCells, stepsOf, stood, trackFault, type Crossed } from './coasterAct.ts'
 import { sound, soundAfter } from './tunnel.ts'
 import { H, KIND, W, xOf, yOf, cellOf, type Chalk, type CoasterStation, type FbPark, type TrackNode, type Way8 } from './park.ts'
 
@@ -20,6 +20,16 @@ export const goalOf = (h: Pick<Half, 'station' | 'after'>): TrackNode => h.after
 export const wholeOf = (h: Half, add: readonly TrackNode[] = []): readonly TrackNode[] | null => {
   const all = [...h.before, ...add], goal = goalOf(h)
   return all.length && sameEnd(all.at(-1)!, goal) ? [...all, ...h.after.slice(1)] : null
+}
+
+/**
+ * Whether the click that builds it takes the whole track, asked of the rule that builds it: each piece may stand and the whole not, for it
+ * is too short, or too low where the new pieces meet the old. (day-2, 2026-12-24: a way home was offered that the island then refused, and
+ * the refusal was read as "+0 guests".)
+ */
+export const builds = (park: FbPark, h: Half, add: readonly TrackNode[]): boolean => {
+  const all = wholeOf(h, add)
+  return all !== null && !trackFault(park, h.station, all, h.of ?? -1).fault
 }
 
 const STATION_TALL = 15
@@ -72,7 +82,7 @@ export function nextPieces(park: FbPark, h: Half, wish: number): readonly Next[]
     if (flat.cell === goal.cell) {
       if (flat.way !== goal.way) continue
       const f = fitted(park, h, shape, goal.up, true)
-      if (f && !f.fault) out.push({ shape, to: f.to, closes: true })
+      if (f && !f.fault && builds(park, h, [f.to])) out.push({ shape, to: f.to, closes: true })
       continue
     }
     const f = fitted(park, h, shape, wish)
@@ -88,7 +98,7 @@ export function goesOn(park: FbPark, h: Half, pieces = 2): boolean {
     const flat = endOf(from, shape), closes = flat?.cell === goal.cell
     if (!flat || (closes && flat.way !== goal.way)) return false
     const f = fitted(park, h, shape, closes ? goal.up : from.up, closes)
-    return f !== null && !f.fault && (closes || pieces < 2 || goesOn(park, { ...h, before: [...h.before, f.to] }, pieces - 1))
+    return f !== null && !f.fault && (closes ? builds(park, h, [f.to]) : pieces < 2 || goesOn(park, { ...h, before: [...h.before, f.to] }, pieces - 1))
   })
 }
 /** Why they cannot: what most of the pieces from there, or from where one of them leads, run into, and of two alike what stands straight ahead. */
@@ -236,13 +246,29 @@ export function waysToAny(park: FbPark, h: Half, ends: ReadonlyMap<number, reado
 }
 /** Ends found, and squares looked at, after which it is enough. */
 const ANY = { most: 60, steps: 1500 }
-/** *Bring it home*: the pieces that take it to the station, or to the rest of a standing one; the lowest that clears everything. */
+/** *Bring it home*: the pieces that take it to the station, or to the rest of a standing one; the lowest that clears everything and can be built. */
 export function wayHome(park: FbPark, h: Half, cruises: readonly number[] = [2, 1, 3, 4, 5, 6, 8], most?: number): readonly TrackNode[] | null {
   const end = goalOf(h)
+  let short = false
   for (const cruise of cruises) {
     const way = searched(park, h, { cell: end.cell, end }, cruise, end.up, most)
-    if (way && stands(park, h, way)) return way
+    if (!way || !stands(park, h, way)) continue
+    if (builds(park, h, way)) return way
+    short ||= (runFor({ station: h.station, track: wholeOf(h, way)! })?.long ?? 0) < COASTER.least
   }
+  return short ? further(park, h, cruises.slice(0, 2), most) : null
+}
+/** The plainest way home makes too short a ride: out by a piece or two more, and home from there. */
+function further(park: FbPark, h: Half, cruises: readonly number[], most?: number, pieces = 2): readonly TrackNode[] | null {
+  const from = headOf(h), on = nextPieces(park, h, Math.max(cruises[0]!, from.up)).filter((n) => !n.closes).sort((a, b) => longOf(from.way, b.shape) - longOf(from.way, a.shape)).slice(0, 5)
+  for (const { to } of on) {
+    const next = { ...h, before: [...h.before, to] }
+    for (const cruise of cruises) {
+      const end = goalOf(h), way = searched(park, next, { cell: end.cell, end }, cruise, end.up, most)
+      if (way && stands(park, next, way) && builds(park, next, way)) return [to, ...way]
+    }
+  }
+  if (pieces > 1) for (const { to } of on.slice(0, 3)) { const way = further(park, { ...h, before: [...h.before, to] }, cruises, most, pieces - 1); if (way) return [to, ...way] }
   return null
 }
 const homes = new WeakMap<FbPark, Map<string, boolean>>()
@@ -257,7 +283,8 @@ export function comesHome(park: FbPark, station: CoasterStation): boolean {
   let out = of.get(key)
   if (out === undefined) {
     const on = stood(park, station)
-    of.set(key, (out = !('code' in on) && wayHome(on.park, { station, before: [], after: [], of: on.id }, [2, 5], 700) !== null))
+    const h = !('code' in on) && { station, before: [], after: [], of: on.id }, end = h && goalOf(h)
+    of.set(key, (out = h && end && !('code' in on) ? [2, 5].some((cruise) => { const way = searched(on.park, h, { cell: end.cell, end }, cruise, end.up, 700); return way !== null && stands(on.park, h, way) }) : false))
   }
   return out
 }
