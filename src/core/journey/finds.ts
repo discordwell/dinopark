@@ -64,16 +64,17 @@ export function layFinds(level: BreachLevel, kinds: readonly FindKind[]): readon
     }
   }
   // Nothing stands within so far of it, and no fern before it.
-  const leaves = level.land.stands, set = worldOf(level).set, open = (p: Vec2): boolean => collidersIn(set, { min: { x: p.x - FINDS.room, z: p.z - FINDS.room }, max: { x: p.x + FINDS.room, z: p.z + FINDS.room } }, (c) => c.blocksMove).length === 0 && !leaves.some((s) => distance(s.at, p) < s.radius + (s.half ?? 0) + FINDS.room * 0.7)
+  const leaves = level.land.stands, set = worldOf(level).set, open = (p: Vec2, room: number): boolean => collidersIn(set, { min: { x: p.x - room, z: p.z - room }, max: { x: p.x + room, z: p.z + room } }, (c) => c.blocksMove).length === 0 && !leaves.some((s) => distance(s.at, p) < s.radius + (s.half ?? 0) + room * 0.7)
   const out: Find[] = []
   for (const kind of kinds) {
     const free = (p: Vec2): number => Math.min(...out.map((f) => distance(f.at, p) * 0.5), Infinity)
     const best = [...along].map((w) => ({ ...w, gap: Math.min(w.gap, free(w.at)) })).filter((w) => w.gap >= FINDS.clear).sort((x, y) => y.gap - x.gap)
     // Beside his way and not on it, on open ground, in plain sight of it.
-    for (const w of best.slice(0, 40)) {
+    // The emptiest first; where the ground is all ferns, a smaller clearing.
+    for (const { w, room } of FINDS.room.flatMap((room) => best.slice(0, FINDS.tries).map((w) => ({ w, room })))) {
       const side = { x: -w.on.z, z: w.on.x }
       const at = [1, -1].flatMap((h) => FINDS.aside.map((m) => add(w.at, scale(side, h * m)))).flatMap((p): Vec2[] => { const o = openNear(level, 'person', spot(p), 1.5); return o === null ? [] : [{ x: o.x, z: o.z }] })
-        .find((p) => off(p) >= FINDS.clear * 0.8 && open(p) && !['water', 'thicket', 'mud'].includes(footingOf(level, p, groundAt(level, p))) && Math.abs(groundAt(level, p) - groundAt(level, w.at)) < 1.2 && openBetween(level, w.at, p, 0.3))
+        .find((p) => off(p) >= FINDS.clear * 0.8 && open(p, room) && !['water', 'thicket', 'mud'].includes(footingOf(level, p, groundAt(level, p))) && Math.abs(groundAt(level, p) - groundAt(level, w.at)) < 1.2 && openBetween(level, w.at, p, 0.3))
       if (at === undefined) continue
       const to = sub(w.at, at)
       out.push({ kind, at, facing: exact.atan2(to.x, to.z) })
