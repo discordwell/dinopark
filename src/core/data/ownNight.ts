@@ -76,7 +76,7 @@ export const ALOFT = { metres: 3.2, jaws: 0.86 } as const
  */
 export const CABLE = {
   /** A cabin's floor at a station (its deck), at a low tower and at a high one; and how far a tower is raised at most to clear what he put under it. */
-  floorM: { station: 5.2, low: 8, high: 13, mouth: 8 },
+  floorM: { station: 5.2, low: 8, high: 13 },
   raiseM: 6,
   /** A cabin's floor under its cable; the two cables' distance from the line's middle; how far the longest span hangs, by the square of its length in squares over LINE.reach. */
   hangM: 3.1,
@@ -214,3 +214,37 @@ export const ALONGSIDE = {
  * (`hears`), and sees over the mist (`sees`, on what a tower gives), both at `to` and higher.
  */
 export const ON_HIGH = { from: 6, to: 20, share: 1.4, most: 3, crouched: 0.62, hears: 2, sees: 1.3 } as const
+
+/**
+ * R351, his glass tunnel at night (src/core/breach/tunnels.ts), metres: half its breadth, from one rib to the next, how high it is, and what a gateway leaves over a head, which is too
+ * low for a large one. `level`: ground kept level about its middle line and so far `before` its gateways. `gate`: half of what a gateway takes of the fence. `door`: what lives there keeps so far off its middle.
+ */
+export const GLASS_STANDS = { half: 3, rib: 3, high: 4.75, lintel: 2.75, level: 6.5, before: 5, gate: 3.3, pier: { off: 3.2, radius: 0.34 }, off: 5.5,
+  /** The rails in one lie `low` on its floor and climb so much of what they do by day, and from `over` it on its vault goes up with them; down from where they run outside over so many metres `before` it, and nothing that holds them up stands so `near` its gateways; where they come in over that
+   *  they stop a body from `under` them, `wide` across. */
+  rails: { low: 0.25, climbs: 0.35, over: 2.4, before: 12, near: 4, under: 0.4, wide: 1.7 } } as const
+
+/**
+ * R351: what the glass takes. A pane `holds` so many points; from `stars` on it is starred, from `webs` on all of it is cracks, and from `gives` on it goes on breaking by itself, a point every
+ * `creepSeconds`, and is heard to. One that walks through (PLAYER.walk) passes a pane about as it goes, one that runs has it hold behind him, and one that waits does not. `beside`: of a blow, what the panes next to it take.
+ */
+export const GLASS_NIGHT = {
+  holds: 7, stars: 0.5, webs: 2.5, gives: 4, creepSeconds: 1.5, beside: 0.25,
+  /** What lives there and sleeps is stirred so much a second by one who walks in glass through it, crouched half. */
+  stirs: 0.3, crouched: 0.5,
+  /** A pair of its own that is up and minds nothing looks up at one who goes through on his feet, asked so often. */
+  looksSeconds: 4,
+  /** What minds him goes to the pane he comes to: so many metres `ahead` of him as he goes, and to another once he is `past` it or it lies `far` off. */
+  ahead: 9, past: 4.5, far: 16,
+  /** How far off the glass each one's middle stands, so that its nose is at it (LONG); a large one that reaches in where a pane was; and at what one comes through there, metres a second. */
+  stands: { velociraptor: 2, dilophosaurus: 2.75, tyrannosaurus: 5.2, triceratops: 3.7, stegosaurus: 3.6, diplodocus: 6, gallimimus: 2.2 }, abreast: 0.7, reaches: 2.7, comes: 5.5,
+  /** Its blows by what it did there by day: points, seconds from one to the next, and of those the last ones it draws back in. `hard` 0: it only comes to look, as it did. */
+  blows: {
+    leaps: { hard: 1, every: 1.35, draws: 0.45 }, spits: { hard: 0.8, every: 1.7, draws: 0.5 }, bites: { hard: 3, every: 2.7, draws: 0.9 }, pushes: { hard: 2, every: 2.4, draws: 0.8 }, thumps: { hard: 2, every: 3, draws: 0.9 },
+    stoops: { hard: 0, every: 9, draws: 0 }, hops: { hard: 0, every: 9, draws: 0 }, lands: { hard: 0, every: 9, draws: 0 }, gathers: { hard: 0, every: 9, draws: 0 },
+  },
+  /** A shot through one. */
+  shot: 7,
+  /** One that goes is heard as a shout is, by whatever is about. */
+  heardCells: 1.6,
+} as const

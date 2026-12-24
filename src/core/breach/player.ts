@@ -22,9 +22,9 @@ import * as exact from '../geom/exactMath.ts'
 
 /**
  * One tick of movement with `moveCircle` against `levelColliders(level)`. Returns the new player and the cells walked. `led`: your hands are taking you through a gate or
- * up a ladder (rooms.ts), so that nothing over the place you are at that moment makes you duck.
+ * up a ladder (rooms.ts), so that nothing over the place you are at that moment makes you duck. `gone`: what stood here and does not any more (tunnels.ts goneOf).
  */
-export function movePlayer(level: BreachLevel, player: PlayerState, input: FirstPersonInput, dt: number, led = false): { readonly player: PlayerState; readonly walkedCells: number } {
+export function movePlayer(level: BreachLevel, player: PlayerState, input: FirstPersonInput, dt: number, led = false, gone: ReadonlySet<string> = NONE): { readonly player: PlayerState; readonly walkedCells: number } {
   const over = level.heights !== undefined && player.underground === null
   // Under a low deck or in a culvert you stay down, whatever you ask for (src/core/ground).
   if (over && !led && !input.crouch && !fitsAt(worldOf(level), player.at, feetOf(level, player), PLAYER.radius, HEIGHTS.you.stand)) input = { ...input, crouch: true, sprint: false }
@@ -36,7 +36,7 @@ export function movePlayer(level: BreachLevel, player: PlayerState, input: First
   // lane/room (src/contract/room.ts): under the room, below ground is the room and its tunnels; you leave it by a hatch (room.ts).
   const below = zoneBelow(level, player)
   const moved: { readonly at: Vec2; readonly underground: PenId | null; readonly feet?: number; readonly fell?: number; readonly lip?: number } = player.underground === null
-    ? walkAboveGround(level, player, scale(dir, metres), input, dt)
+    ? walkAboveGround(level, player, scale(dir, metres), input, dt, gone)
     : below !== undefined
       ? { at: walkBelow(below, player.at, scale(dir, metres)), underground: player.underground }
       : walkTunnel(level, player.underground, player.at, scale(dir, metres))
@@ -117,7 +117,9 @@ export function insideOf(level: BreachLevel, at: Vec2): SiteCell | null {
 
 const blocksMove: Blocks = (c) => c.blocksMove
 
-function walkAboveGround(level: BreachLevel, player: PlayerState, delta: Vec2, input: FirstPersonInput, dt: number): { at: Vec2; underground: PenId | null; feet?: number; fell?: number; lip?: number } {
+const NONE: ReadonlySet<string> = new Set()
+
+function walkAboveGround(level: BreachLevel, player: PlayerState, delta: Vec2, input: FirstPersonInput, dt: number, gone: ReadonlySet<string>): { at: Vec2; underground: PenId | null; feet?: number; fell?: number; lip?: number } {
   const from = player.at
   // r73: holding use at an open tunnel's hatch or lab door takes you underground.
   if (input.use) {
@@ -130,7 +132,8 @@ function walkAboveGround(level: BreachLevel, player: PlayerState, delta: Vec2, i
   const world = worldOf(level)
   const was = feetOf(level, player)
   const tall = input.crouch ? HEIGHTS.you.crouch : HEIGHTS.you.stand
-  const went = clampToBounds(level, slideStep(world.set, from, delta, stopsAt(world, from, was, tall)))
+  const stopped = stopsAt(world, from, was, tall), stops: Blocks = gone.size === 0 ? stopped : (c) => !gone.has(c.id) && stopped(c)
+  const went = clampToBounds(level, slideStep(world.set, from, delta, stops))
   const at = distance(went, from) < 1e-6 && length(delta) > 0 ? (letOut(world, from, was, tall) ?? went) : went
   // Up nothing higher than your waist, where a cut's side has no wall of its own either (a stream's bank by a yard's corner).
   if (underFoot(world, at, was) > was + HEIGHTS.clamber.metres + 1e-6 && underFoot(world, from, was) <= was + HEIGHTS.step) return { at: from, underground: null, feet: settled(world, from, was, dt) }

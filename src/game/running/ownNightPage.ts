@@ -4,6 +4,7 @@
  * at the guard's post, `cut=200,310,90` where one stands at those metres, looking that many degrees round from north, and
  * `cut=51,411,135,5.2` that many metres up: on a deck of his gondola. Saved nowhere. `&coasters=good` has him lay a coaster too, its front car with the head of
  * one that answers it, and `&walks=all` every pen dressed with the walk to it, `&moments=all` a statue of each time one was out: `cut=stair` begins at the foot of its station, `cut=brake` before its brake, `cut=climb` at the head of its climb; and with `&out=12` its train has been out twelve seconds then.
+ * With `&tunnel=2` one through his third pen in glass (`line2`: a gondola), where `cut=glass` begins before its gateway and `cut=glass:9` nine metres in.
  */
 import type { BreachAct } from '../../contract/game.ts'
 import type { Seed } from '../../contract/ids.ts'
@@ -21,6 +22,9 @@ import { advanceGame } from '../../core/game.ts'
 import type { Stage } from '../../gfx/stage.ts'
 import { layOneNight, whileItIsLaid } from '../app/cutNight.ts'
 import { createApp } from '../app/hooks.ts'
+import { act as doneIn } from '../../core/frontback/actions.ts'
+import { createRng } from '../../core/rng.ts'
+import { tunnelCoaster, tunnelLine } from '../../core/running/tunnelBuilders.ts'
 
 /** The zoo an address asks for, on the morning after its days. */
 export function ownZooOf(q: URLSearchParams): { readonly park: FbPark; readonly seed: number } {
@@ -28,9 +32,25 @@ export function ownZooOf(q: URLSearchParams): { readonly park: FbPark; readonly 
   const { run } = playRunning(seed, (q.get('played') ?? 'careful') as Builder, { days: Number(q.get('days') ?? 9), leaves: true, ...(lines === 'good' || lines === 'careless' ? { lines } : {}), ...(coasters === 'good' || coasters === 'careless' ? { coasters } : {}), ...(q.get('gardens') === 'none' ? { gardens: 'none' as const } : {}) })
   const own = headed(q.get('gardens') === 'full' ? furnished(run.park) : run.park)
   const told = q.get('moments') === 'all' ? toldOf(own) : own
-  return { park: q.get('walks') === 'all' ? cornered(told) : told, seed }
+  const dressed = q.get('walks') === 'all' ? cornered(told) : told
+  return { park: q.has('tunnel') ? withGlass(dressed, seed, q.get('tunnel')!) : dressed, seed }
 }
 
+/** With a tunnel through the pen of that place in the list, as the day's test pages lay one (testDays.ts). */
+function withGlass(park: FbPark, seed: number, which: string): FbPark {
+  const rich = { ...park, cashM: 900 }, pen = park.pens[Number(/\d+$/.exec(which)?.[0] ?? 0)]!.id, rng = createRng(seed).fork('tunnel')
+  const lay = which.startsWith('line') ? tunnelLine(rich, rng, 90, pen) : tunnelCoaster(rich, rng, 90, pen), out = lay ? doneIn(rich, lay) : null
+  return out?.ok ? { ...out.park, cashM: park.cashM } : park
+}
+
+/** Where before one of its gateways a night begins that is cut there, looking in: `glass`, or `glass:9` nine metres in. */
+function atGlass(level: BreachLevel, from: string): readonly number[] | null {
+  const g = level.own?.glass?.[0], m = /^glass(?::(-?[\d.]+))?$/.exec(from)
+  if (g === undefined || m === null) return null
+  const into = Number(m[1] ?? -4), r = g.ribs.reduce((a, b) => (Math.abs(b.m - into) < Math.abs(a.m - into) ? b : a)), off = into - r.m
+  // Beside its rails.
+  return [r.at.x + r.ahead.x * off + r.right.x * 1.9, r.at.z + r.ahead.z * off + r.right.z * 1.9, (Math.atan2(r.ahead.x, -r.ahead.z) * 180) / Math.PI]
+}
 /** Where on his coaster a night begins that is cut there: metres, degrees round from north, metres up. */
 function onCoasterAt(level: BreachLevel, from: string): readonly number[] | null {
   const c = level.own?.coasters?.[0]
@@ -60,7 +80,7 @@ export async function openOwnNight(stage: Stage, q: URLSearchParams, headless: b
   const { park, seed } = ownZooOf(q), from = q.get('cut') ?? 'door'
   const cut = nightOf(park, seed as Seed).act
   const start = (night: BreachAct, due: Promise<void>): Promise<void> => {
-    const at = onCoasterAt(night.level, from) ?? from.split(',').map(Number)
+    const at = atGlass(night.level, from) ?? onCoasterAt(night.level, from) ?? from.split(',').map(Number)
     const app = createApp(stage, { headless, start: at.length > 1 ? stood(night, at, q.has('out') ? Number(q.get('out')) : null) : night, saving: undefined, cutByClick: false, behind: due })
     window.__dino = app.hooks
     if (headless) app.hooks.step(0)

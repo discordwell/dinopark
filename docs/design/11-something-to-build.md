@@ -159,6 +159,10 @@ the park. **What ran beside the train by day runs beside it by night**: he taugh
 round once, loud and lit, and every hunter that answered it goes along. He is somewhere else meanwhile. Built (R344 to R347):
 [`round-13/coaster-night.md`](round-13/coaster-night.md).
 
+**Through the pen** (R351, built 2026-12-24). A glass tunnel takes a coaster or a gondola through a pen, a pool or a herd's pasture, up to six squares, one to a home. What lives there comes to the glass,
+each kind in its own way, and one that has had enough of it turns its back until it has had peace. It is dear, it stirs them, and it is not the best answer for every ride. By night it
+stands there, the straight way through a pen that is otherwise a way round, and the glass holds for a time: [`round-15/tunnel.md`](round-15/tunnel.md).
+
 ## 3. Scenery with a use (R289)
 
 **His,** 2026-12-18: "If they want to paint their pen, even if they want to paint their dinosaurs, we can have genetics research for

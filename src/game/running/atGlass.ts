@@ -122,18 +122,20 @@ export function createAtGlass(): AtGlass {
   /** `off` metres to `side` of a place of the line. */
   const beside = (line: Line, m: number, side: number, off: number): { x: number; z: number } => { const q = line.at(m); return { x: q.x - q.dz * side * off, z: q.z + q.dx * side * off } }
 
+  const keeps: AtGlass['keeps'] = (p, t, to) => {
+    const line = lineOf(t), side = roomySide(p, t), [, wide] = animalRoom(p.species), least = TUNNEL.halfM + wide + 2, { m, off } = line.near(to.x, to.z), own = off * side
+    if (own >= least) return { x: to.x, z: to.z }
+    // From the other side, as far off on its own; from too near, a step away.
+    const q = clear(p, ...((s) => [s.x, s.z] as const)(beside(line, m, side, Math.max(least, own < 0 ? -own : least))), wide + 2)
+    return Math.abs(line.near(q.x, q.z).off) >= least - 4 ? q : clear(p, ...((s) => [s.x, s.z] as const)(beside(line, line.long / 2, side, least + 4)), wide + 2)
+  }
+
   return {
+    keeps,
     begin() { knocks = [] },
     only(pens) { for (const id of all.keys()) if (!pens.has(id)) all.delete(id); for (const id of lets.keys()) if (!pens.has(id)) lets.delete(id) },
     knocks: () => knocks,
     does: (pen) => all.get(pen)?.does ?? null,
-    keeps(p, t, to) {
-      const line = lineOf(t), side = roomySide(p, t), [, wide] = animalRoom(p.species), least = TUNNEL.halfM + wide + 2, { m, off } = line.near(to.x, to.z), own = off * side
-      if (own >= least) return { x: to.x, z: to.z }
-      // From the other side, as far off on its own; from too near, a step away.
-      const q = clear(p, ...((s) => [s.x, s.z] as const)(beside(line, m, side, Math.max(least, own < 0 ? -own : least))), wide + 2)
-      return Math.abs(line.near(q.x, q.z).off) >= least - 4 ? q : clear(p, ...((s) => [s.x, s.z] as const)(beside(line, line.long / 2, side, least + 4)), wide + 2)
-    },
     frame(p, at, now, mood, life, page) {
       const line = lineOf(now.tunnel), { from, to } = now.tunnel, squares = to - from, metres = (s: number): number => ((s - from) / Math.max(1e-6, squares)) * line.long
       const worn = turnsBack(now.worn), side = roomySide(p, now.tunnel)
@@ -142,6 +144,8 @@ export function createAtGlass(): AtGlass {
       // Who comes in next, or is in it.
       const lead = (q: Passer): number => (q.way > 0 ? from - q.s : q.s - to), comes = now.by.filter((q) => { const l = lead(q); return l < q.v * (now.does === 'stoops' ? COMES * 1.7 : COMES) && (q.way > 0 ? q.s < to + 0.2 : q.s > from - 0.2) }).sort((a, b) => lead(a) - lead(b))
       let g = all.get(p.id)
+      // The glass was laid with it on the narrow side, and the first train is there already: it does not walk through that.
+      if (!g && line.near(at.x, at.z).off * side < 0) Object.assign(at, keeps(p, now.tunnel, at))
       const held = g && comes.find((q) => q.key === g!.key), next = held ?? (g && g.past === null ? undefined : comes.find((q) => q.test || !(lets.get(p.id)! > 0)))
       if (next && (!g || g.key !== next.key)) all.set(p.id, (g = { key: next.key, test: next.test === true, t: 0, past: null, up: g?.up ?? 0, blow: 0, speed: g?.speed ?? 0, m: line.near(at.x, at.z).m, hopped: null, home: null, does: now.does, from: (Math.sign(line.near(at.x, at.z).off) || side) as 1 | -1 }))
       if (!g) return null

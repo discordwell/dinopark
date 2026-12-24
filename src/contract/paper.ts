@@ -10,7 +10,7 @@
  * Everything here is where the thing stands in the night's own ground, in world metres (x east, z south), as the park was
  * built: no fence is broken, nothing the night left is on it, and nothing on it says what the night holds.
  */
-import type { OwnCoaster, OwnLine } from './ownPark.ts'
+import type { OwnCoaster, OwnLine, OwnTunnel } from './ownPark.ts'
 import type { Genes } from '../core/data/genes.ts'
 import type { Vec2 } from '../core/geom/vec2.ts'
 import type { FbPark } from '../core/frontback/park.ts'
@@ -129,6 +129,9 @@ export interface PaperTrack {
   readonly ink: OwnCoaster['ink']
 }
 
+/** One of his glass tunnels (R351): its way through a pen from fence to fence, and its ribs' colour. */
+export interface PaperGlass { readonly at: readonly Vec2[]; readonly ink: OwnTunnel['ink'] }
+
 export interface ParkPaper {
   /** The site's size, metres, and a cell's side. */
   readonly site: { readonly width: number; readonly height: number; readonly cell: number }
@@ -148,4 +151,6 @@ export interface ParkPaper {
   readonly rides?: readonly PaperRide[]
   /** Absent: he built no coaster. */
   readonly tracks?: readonly PaperTrack[]
+  /** Absent: no ride of his goes through a pen. */
+  readonly glass?: readonly PaperGlass[]
 }

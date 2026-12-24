@@ -14,7 +14,7 @@ function card() {
   let bound = false
   const renderer = {
     shadowMap: { enabled: true }, autoClear: true, getRenderTarget: () => null, setRenderTarget() {}, getClearColor: (c: Color) => c, getClearAlpha: () => 1, setClearColor() {}, clear() {},
-    render() { asked.drawn++ }, compileAsync: () => Promise.resolve(), readRenderTargetPixels() { asked.waited++; if (bound) asked.refused++ },
+    render() { asked.drawn++ }, compile: () => new Set(), extensions: { has: () => true }, readRenderTargetPixels() { asked.waited++; if (bound) asked.refused++ },
     readRenderTargetPixelsAsync: () => { bound = true; return new Promise<void>((done) => setTimeout(() => { bound = false; done() }, 5)) },
     getContext: () => ({ PIXEL_PACK_BUFFER: 1, bindBuffer: (_: number, buffer: object | null) => { bound = buffer !== null } }),
   }

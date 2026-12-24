@@ -6,13 +6,16 @@ type P = [number, number]
 type Rand = () => number
 const white = '#d5f4fa', ice = '#7695a1', slate = '#415d69', dark = '#213641'
 
+// He stands a step from the pane, and has to see what is on the other side of it.
+const FINE = 0.55
+
 // Polished faces catch the sky in little interrupted lines. The pane is
 // six metres across in the drawing, however far apart these ribs stand.
 function star(m: Cut, a: TunnelSpot, b: TunnelSpot, s: Side, rng: Rand, spread: boolean) {
   const wall = sheet(a, b, s, 0, -0.045)
   const at = (x: number, y: number) => wall(x / 6, y / 5.29)
   const stroke = (p: P, q: P, width: number, color: string, taper = 0.63) => {
-    const dx = q[0] - p[0], dy = q[1] - p[1], f = width * 0.5 / (Math.hypot(dx, dy) || 1)
+    const dx = q[0] - p[0], dy = q[1] - p[1], f = width * FINE * 0.5 / (Math.hypot(dx, dy) || 1)
     const side = ([x, y]: P, k: number) => at(x + dy * f * k, y - dx * f * k)
     if (taper) m.quad(color, side(p, 1), side(p, -1), side(q, -taper), side(q, taper))
     else m.tri(color, side(p, 1), side(p, -1), at(...q))

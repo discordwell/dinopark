@@ -5,19 +5,22 @@
  *
  * Geometry: coasters.ts. What runs along with it: animals/alongside.ts.
  */
-import type { BreachEvent, BreachState } from '../../contract/breach.ts'
+import type { BreachEvent, BreachState, PlayerState } from '../../contract/breach.ts'
 import type { GameEvent } from '../../contract/game.ts'
 import type { Tick } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { CoasterNight, CoasterWay } from '../../contract/ownPark.ts'
-import { JOB } from '../data/breach.ts'
-import { COASTER_HEARD, COASTER_RUNS as R, ON_HIGH } from '../data/ownNight.ts'
+import { JOB, PLAYER } from '../data/breach.ts'
+import { HEIGHTS } from '../data/ground.ts'
+import { COASTER_HEARD, COASTER_RUNS as R, COASTER_STANDS as K, ON_HIGH } from '../data/ownNight.ts'
 import { TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
-import { distance, type Vec2 } from '../geom/vec2.ts'
+import { distance, dot, sub, type Vec2 } from '../geom/vec2.ts'
+import { feetOf } from '../ground/world.ts'
 import type { MadeSound } from '../../contract/prowl.ts'
 import type { Rumble } from './animals/alongside.ts'
 import { onCoaster, onRails } from './coasters.ts'
 import { pulledBy, sprungBack } from './ownHands.ts'
+import { glassAt, glassOf } from './tunnels.ts'
 import type { Usable } from './usable.ts'
 
 export const coastersOf = (level: Pick<BreachLevel, 'own'>): readonly CoasterWay[] => level.own?.coasters ?? []
@@ -61,6 +64,23 @@ export const outOf = (c: CoasterWay, n: CoasterNight): number => (n.phase === 'f
 /** How far down the brake's lever hangs, 0 to 1: under his hands; down while the train is out; and coming back up as the air does. */
 export const brakeDown = (n: CoasterNight, tick: number): number =>
   n.phase === 'stands' ? Math.min(1, (n.pull ?? 0) / JOB.pullSeconds) : n.phase === 'runs' ? 1 : Math.max(0, 1 - secondsIn(n, tick) / R.fillSeconds)
+
+/**
+ * One who stands on the rails in his glass as the train comes through (R351): it puts him to the side he is nearer, where there is room between it and the panes. Everywhere else its rails are over his head or behind gates.
+ */
+export function asideOfTrain(level: BreachLevel, b: BreachState, player: PlayerState): PlayerState {
+  const k = b.coasters === undefined || b.glass === undefined ? null : glassAt(level, player), g = k === null ? undefined : glassOf(level)[k]!
+  const i = g === undefined ? -1 : coastersOf(level).findIndex((c) => c.of.id === g.of.ride)
+  if (i < 0 || b.coasters![i]!.phase !== 'runs') return player
+  const c = coastersOf(level)[i]!, wide = K.car.wide / 2 + PLAYER.radius
+  for (const front of trainFronts(c, b.coasters![i]!, b.tick)) for (let j = 0; j < c.of.cars; j++) {
+    const p = onRails(c, front - j * K.car.apart), d = sub(player.at, p), on = dot(d, p.way), off = d.x * -p.way.z + d.z * p.way.x
+    if (Math.abs(on) > K.car.long / 2 + PLAYER.radius || Math.abs(off) >= wide || p.y - feetOf(level, player) > HEIGHTS.you.stand) continue
+    const by = (off >= 0 ? wide : -wide) - off
+    return { ...player, at: { x: player.at.x - p.way.z * by, z: player.at.z + p.way.x * by } }
+  }
+  return player
+}
 
 /** One tick of the brakes and the trains; `works`: the thing his hands are on. */
 export function stepCoasters(level: BreachLevel, b: BreachState, works: Usable | null, events: GameEvent[]): BreachState {

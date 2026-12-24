@@ -42,6 +42,7 @@ import { drawCableways } from '../scene/cableway.ts'
 import { registerAssets } from '../../assets/registry.ts'
 import { nightHead } from '../scene/coasterHead.ts'
 import { drawCoasters, headsOf } from '../scene/coasterNight.ts'
+import { drawTunnels } from '../scene/tunnelNight.ts'
 import { WALK_LIFE_INSTANCED } from '../builder/walkLife.ts'
 import { GARDEN_INSTANCED } from '../../assets/looks/brochure/garden/index.ts'
 import { INSTANCED } from '../render/instanced.ts'
@@ -227,7 +228,9 @@ export function* mounting(host: ScreenHost, scenery: SceneryView): Generator<und
   // R326: and his coasters, their trains apart, which are among what moves.
   registerAssets([nightHead])
   const coasters = drawCoasters(breach ? scenery.own : undefined), headOn = headsOf(breach ? scenery.own : undefined)
-  for (const piece of [...cableways.pieces, ...coasters.pieces]) sceneryGroup.add(piece)
+  // R351: and the glass one of either goes through a pen in.
+  const tunnels = drawTunnels(breach ? scenery.own : undefined)
+  for (const piece of [...cableways.pieces, ...coasters.pieces, ...tunnels.pieces]) sceneryGroup.add(piece)
   yield
   const reach = cullSpheres(sceneryGroup)
   // The look's compys draw as one batch for every live one (its compyPack): a feeding party is three draws.
@@ -360,6 +363,7 @@ export function* mounting(host: ScreenHost, scenery: SceneryView): Generator<und
       const staged = checkpoint(dying.view, frameSeconds)
       const { shelf } = staged
       const view = paper ? withPaperHeld(staged.view) : staged.view
+      tunnels.show(view.glass)
       paper?.frame(staged.view, frameSeconds)
       // Round nineteen (05 rule 3, art/stun): the hit that hurt you flinches the held pieces for HURT_HELD.flinchSeconds
       // on the frame clock (the kit's flinchHeld on the group under the eye, identity from then on); a page opened on a
@@ -437,6 +441,7 @@ export function* mounting(host: ScreenHost, scenery: SceneryView): Generator<und
         for (const [name, group] of [['scenery', sceneryGroup], ['moving', movingGroup], ['held', eyeGroup]] as const) group.visible = !without.includes(name)
         if (land !== null && without.includes('land')) land.group.visible = false
         if (without.includes('coasters')) for (const piece of coasters.pieces) piece.visible = false
+        if (without.includes('tunnels')) for (const piece of tunnels.pieces) piece.visible = false
       }
       if (buried) for (const object of movingGroup.children) if (object.visible && object.position.y > roof && !object.name.endsWith('.hatch')) {
         object.visible = false
@@ -530,6 +535,7 @@ export function* mounting(host: ScreenHost, scenery: SceneryView): Generator<und
       land?.dispose()
       cableways.dispose()
       coasters.dispose()
+      tunnels.dispose()
       if (cables) {
         cables.removeFromParent()
         cables.traverse((o) => {

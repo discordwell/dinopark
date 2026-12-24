@@ -56,7 +56,7 @@ const WAY: Always<MapNight> = { bearings: 1, gun: 1, rings: 1, newAt: 1, upSecon
 /** The names of all of it, for old.ts. */
 export const NIGHT_IS = JSON.stringify([NIGHT, YOU, ACTOR, HANDS, ROOMS, ZONE, WAY])
 /** What the one night always has, though other nights do without, and what of his own runs in it (R326): one that lacks it is from before it. */
-const ORGANS = ['hands', 'rooms', 'stirs', 'prowl', 'mapNight', 'way', 'quiet', 'coasters'] as const satisfies readonly (keyof BreachState)[]
+const ORGANS = ['hands', 'rooms', 'stirs', 'prowl', 'mapNight', 'way', 'quiet', 'coasters', 'glass'] as const satisfies readonly (keyof BreachState)[]
 
 const filled = <T extends object>(was: T, fresh: T | undefined, always: Always<T>): T => {
   const lacks = fresh ? (Object.keys(always) as (keyof T)[]).filter((k) => was[k] === undefined) : []
@@ -110,7 +110,7 @@ function onOtherGround(was: BreachState, act: BreachAct): BreachState {
   })
   const lives = { actors, attention: fresh.attention, headline: { ...fresh.headline, ...(was.headline.damaged ? { damaged: true as const } : {}) } }
   const jobs = { relaysOn: byPlace(was.relaysOn, fresh.relaysOn), relayProgress: byPlace(was.relayProgress, fresh.relayProgress) }
-  const { horn: _horn, spell: _spell, leadHeld: _lead, shotTrail: _trail, doorSince: _door, boarding: _board, flare: _flare, longerWindow: _longer, coasters: _trains, ...rest } = was
+  const { horn: _horn, spell: _spell, leadHeld: _lead, shotTrail: _trail, doorSince: _door, boarding: _board, flare: _flare, longerWindow: _longer, coasters: _trains, glass: _glass, ...rest } = was
   const { rooms, mapNight } = was, zones = fresh.rooms?.zones.map((f, i): ZoneNight => {
     const z = rooms?.zones[i]
     // A pen's animals that had got up are back in it, and up; the ground they walk is today's.
@@ -129,6 +129,7 @@ function onOtherGround(was: BreachState, act: BreachAct): BreachState {
     ...(fresh.prowl ? { prowl: fresh.prowl.map((m) => ({ ...m, since: was.tick })) } : {}),
     ...(fresh.cables ? { cables: fresh.cables } : {}),
     ...(fresh.coasters ? { coasters: fresh.coasters } : {}),
+    ...(fresh.glass ? { glass: fresh.glass } : {}),
     ...(was.stirs ? { stirs: { since: was.stirs.since, waits: was.stirs.waits, count: was.stirs.count, used: was.stirs.used, last: was.stirs.last } } : {}),
     ...(was.quiet ? { quiet: { since: was.tick, sent: was.quiet.sent } } : {}),
     ...(mapNight ? { mapNight: { ...mapNight, rings: mapNight.rings.map((r) => (r.job === undefined ? r : { ...r, cell: level.relays.find((q) => q.id === r.job)?.cell ?? r.cell })) } } : {}),
