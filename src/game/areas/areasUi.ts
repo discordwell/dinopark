@@ -255,6 +255,8 @@ const LOOP = `<svg viewBox="0 0 32 32"><path d="M9 27V14Q9 5 17 5t8 8-7 8q-4 0-4
 const HERO: Readonly<Record<HeartId, string>> = { landing: buildIcon('resort'), stables: buildIcon('stable'), safari: buildIcon('track'), aviary: NET_ICON, hatchery: EGG, high: ISLAND, woods: ISLAND, townroad: ISLAND }
 const TURN = `<svg viewBox="0 0 24 24" width="20" height="20"><path d="M4 12a8 8 0 1 1 3 6" fill="none" stroke="#123849" stroke-width="2.6"/><path d="M3 21l3-5 4 4z" fill="#123849"/></svg>`
 
+/** From this price on, $M, a click that buys at once is asked again. */
+const ASKS_FROM_M = 5
 const names = (species: SpeciesId): string => animalName(species)
 const head = (species: SpeciesId, coat?: string, genes?: Genes): string => animalHead(species, coat ?? null, genes)
 const sameTool = (a: Tool | null, b: Tool): boolean => JSON.stringify(a) === JSON.stringify(b)
@@ -311,6 +313,8 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
   let tipSide = 0
   /** The pointer lies on this panel. */
   const over = (p: HTMLElement): boolean => p.matches(':hover')
+  /** A tile that spends much at one click asks first (R327): which it was. */
+  let sure: string | null = null
   const htmls = new Map<HTMLElement, string>()
   const set = (p: HTMLElement, html: string): void => { if (htmls.get(p) !== html) { htmls.set(p, html); p.innerHTML = html } }
   const hidden = (p: HTMLElement, h: boolean): void => { if (p.hidden !== h) p.hidden = h }
@@ -322,6 +326,8 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     const t = e.target instanceof Element ? e.target.closest<HTMLElement>('[data-a]') : null
     if (!t || (t instanceof HTMLButtonElement && t.disabled)) return
     const d = t.dataset, a = d.a!
+    if (d.asks !== undefined && sure !== d.asks) { sure = d.asks; return }
+    sure = null
     if (a === 'tab') return on.tab(d.v as Tab)
     if (a === 'hold') return on.hold(JSON.parse(d.v!) as Tool)
     if (a === 'whole') return on.whole()
@@ -391,7 +397,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     } else if (m.tab === 'build') {
       body = tile({ kind: 'resort' }, buildIcon('resort'), 'Resort', resortPriceM(m.isle), m) + (a.brood ? '' : tile({ kind: 'nursery' }, EGG, 'Nursery', NURSERY.priceM, m)) + tile({ kind: 'building', what: 'yard' }, icons.lab, PART_NAME.yard, FB_BUILDING.yard.priceM, m) + tile({ kind: 'building', what: 'station' }, icons.station ?? icons.lab, PART_NAME.station, FB_BUILDING.station.priceM, m, '', about(SAY.stationDoes(m.road, a.area.site.buildings.some((b) => b.kind === 'station'))))
       const next = PLANES.bigger[m.isle.planes]
-      if (next) body += `<button class="tile" data-a="planes" ${next.priceM > m.isle.cashM ? 'disabled' : ''}><div class="ic">${buildIcon('runway')}</div><span>Larger planes ${about(SAY.planesBring(next.seats, Math.round(Math.min(m.reading.wanted, m.reading.rooms, next.seats) - m.reading.guests), m.reading.rooms < Math.min(next.seats, m.reading.wanted)))}</span><span class="pr n">$${next.priceM}M</span></button>`
+      if (next) body += `<button class="tile${sure === 'planes' ? ' on' : ''}" data-a="planes" data-asks="planes" ${next.priceM > m.isle.cashM ? 'disabled' : ''}><div class="ic">${buildIcon('runway')}</div><span>${sure === 'planes' ? SAY.buyFor(next.priceM) : 'Larger planes'} ${about(SAY.planesBring(next.seats, Math.round(Math.min(m.reading.wanted, m.reading.rooms, next.seats) - m.reading.guests), m.reading.rooms < Math.min(next.seats, m.reading.wanted)))}</span><span class="pr n">$${next.priceM}M</span></button>`
     } else if (m.tab === 'range') {
       body = tile({ kind: 'range', id: null, give: false }, FENCE, 'Fence new range', null, m, '', about(SAY.rangeCosts(RANGE.fenceM)))
       for (const r of a.ranges) {
@@ -420,7 +426,8 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     const gate = kind === 'tyrannosaurus' && !r.jeeps
     const starves = isHunterKind(kind) && (starvesIn({ ...r.range, pack: { kind, n: (r.range.pack?.n ?? 0) + heads } }, r.land) ?? 12) < 2
     const why = other ? `<br><span class="dim">One ${isHunterKind(kind) ? 'pack' : 'herd'} to a range</span>` : gate ? `<br><span class="dim">${SAY.onlyJeeps}</span>` : starves ? `<br><span class="bad">${kind === 'tyrannosaurus' ? SAY.eatsLarge : 'Too little to eat'}</span>` : ''
-    return `<button class="tile${rung(m, `lot:${kind}`)}" data-a="lot" data-range="${r.range.id}" data-kind="${kind}" ${p > m.isle.cashM || other || gate ? 'disabled' : ''}><div class="ic">${head(kind)}</div><span>${heads === 1 ? `A ${esc(names(kind).toLowerCase())}` : `${heads} ${esc(ANIMAL_PLURAL[kind] ?? kind)}`}${why}</span><span class="pr n">$${p.toFixed(0)}M</span></button>`
+    const key = `lot:${r.range.id}:${kind}`, asks = p >= ASKS_FROM_M
+    return `<button class="tile${rung(m, `lot:${kind}`)}${sure === key ? ' on' : ''}" data-a="lot" ${asks ? `data-asks="${key}"` : ''} data-range="${r.range.id}" data-kind="${kind}" ${p > m.isle.cashM || other || gate ? 'disabled' : ''}><div class="ic">${head(kind)}</div><span>${sure === key ? `${SAY.buyFor(p)}<br>` : ''}${heads === 1 ? `A ${esc(names(kind).toLowerCase())}` : `${heads} ${esc(ANIMAL_PLURAL[kind] ?? kind)}`}${why}</span><span class="pr n">$${p.toFixed(0)}M</span></button>`
   }
 
   const netRows = (a: AreaReading): string => {

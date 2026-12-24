@@ -1030,6 +1030,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       const next = (saying = chat.shift()!)
       voice.say(() => (next.holds?.() === false ? null : next.text), CHAT_SECONDS)
     }
+    if (cashOf(run) < 0) once('debt', RUN_FIRST.debt, FB_VIEW.reactSeconds * 2, () => cashOf(run) < 0)
     if (run.tick % DAY_TICKS > GATE_FROM && run.park.pens.length === 1 && run.parties.length > 0) once('gate', RUN_FIRST.gate, FB_VIEW.reactSeconds)
     const chairless = (): boolean => run.park.lines?.some((l) => l.open && l.cabin === 'closed') === true
     if (run.park.round >= CABIN_ROUND.chair && chairless() && !hud.slows()) once('chairs', CHAIRS_COME, FB_VIEW.reactSeconds * 2, chairless)

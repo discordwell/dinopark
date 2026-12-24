@@ -321,6 +321,9 @@ export const WILD_SAYS: Readonly<Record<Exclude<AreaId, HeartId>, string>> = {
 }
 
 export const SAY = {
+  /** On a tile that buys at one click, once it was clicked. */
+  buyFor: (m: number): string => `Buy for $${m.toFixed(0)}M?`,
+
   landed: 'This is us. The animals came over in crates: put each one where you want it.',
   crates: 'Guests come up the path at the front. Keepers come by the lane at the back.',
   firstBeds: (rooms: number): string => `They sleep where there are rooms, and only ${rooms} are let. Build a resort.`,

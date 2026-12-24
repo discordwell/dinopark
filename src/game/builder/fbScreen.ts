@@ -32,7 +32,7 @@ import { blockedUnder, nearFit } from '../../core/view/nearFit.ts'
 import { GOLD_EDGE, createEdgeButton } from './edgeMark.ts'
 import { buildingEntities, builtEntities, cellCentre, fbEntities, fbMeadow, fbOpening, fbPenPlans, laneDepths, occupiedGlow, penEntities, plotEntity } from './fbScene.ts'
 import { armouryOutOfReachM, gateRound, heldPaid, heldPriceM, fitsKept, lostLines, openFirst, ownerMoment, repeatKind, saleSign, towersOpened, towerSpots, shortOfCash, shownGain, shutOf, stationSpots, viewsSpoiled, tileTitle, type FbFrame, type HandFrame, type Held, type OwnerMoment, type PaletteTile, type Shut } from '../../core/view/fbView.ts'
-import { ARMOURY_WORD, BROKEN_LABEL, BUTTON, OPEN_FIRST, STAKE_NO_ROOM, ICE_AGE_LETTER, ICE_AGE_PART, MEND_BOWL, MEND_PATH, FITS_CASH, FITS_WAY_CASH, FITS_NOWHERE, FITS_TURNED, LACK_FIRST, LAND_FIRST, LANES_LAID, NO_STATION_SPOT, PART_NAME, LIT_GROUND, REPEAT_KIND, RED_LINE, SHUT_LINE, animalName, ticketOf } from '../../core/view/fbWords.ts'
+import { ARMOURY_WORD, BROKEN_LABEL, BUTTON, OPEN_FIRST, STAKE_NO_ROOM, ICE_AGE_LETTER, ICE_AGE_PART, MEND_BOWL, MEND_PATH, FITS_CASH, FITS_WAY_CASH, FITS_NOWHERE, FITS_TURNED, LACK_FIRST, LAND_ASKS, LAND_FIRST, LAND_YES, LANES_LAID, NO_STATION_SPOT, PART_NAME, LIT_GROUND, REPEAT_KIND, RED_LINE, SHUT_LINE, animalName, ticketOf } from '../../core/view/fbWords.ts'
 import { ACT, ARMOURY, ICE_AGE, MOVE, SECTIONS, type SectionId } from '../../core/data/frontBack.ts'
 import { uncoveredPath, weaponsHeld, weaponsNeeded } from '../../core/frontback/rules.ts'
 import type { SiteCell } from '../../contract/ids.ts'
@@ -203,7 +203,9 @@ ${LETTER_CSS}.fb-marks{position:absolute;inset:0;pointer-events:none}
 .fb-name{position:absolute;padding:0;border:0;background:none;cursor:text;pointer-events:auto}
 .fb-name:hover{outline:2px dashed #ffb928;outline-offset:1px;border-radius:4px}
 .fb-sale{position:absolute;padding:0;border:0;background:none;cursor:pointer;pointer-events:auto}
-.fb-sale:hover{outline:2px dashed #ffb928;outline-offset:1px;border-radius:4px}
+.fb-sale b.asks{white-space:normal;width:190px;padding:6px 9px 7px;font:600 14px/1.3 system-ui,sans-serif;text-align:left}.fb-sale b.asks i{display:block;margin-top:5px;padding:4px 8px;border:2px solid #123849;border-radius:6px;background:#ffb928;font:800 14px system-ui,sans-serif;text-align:center}.fb-sale b.asks i:hover{background:#ffd057}
+.fb-sale:hover{
+outline:2px dashed #ffb928;outline-offset:1px;border-radius:4px}
 .fb-sale b{position:absolute;left:50%;bottom:100%;transform:translate(-50%,-3px);padding:1px 6px;border:2px solid #123849;border-radius:4px;background:#fff8e0;color:#123849;font:800 14px Arial,sans-serif;white-space:nowrap;box-shadow:1px 2px 0 #03263355}
 .fb-sale.no b{background:#ed4034;border-color:#7a1410;color:#fff}
 .fb-card{padding:8px 10px;display:flex;flex-direction:column;gap:6px;width:200px}
@@ -880,20 +882,21 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   const saleButton = onLand.appendChild(Object.assign(document.createElement('button'), { className: 'fb-sale' }))
   saleButton.dataset.action = 'buy'
   saleButton.hidden = true
-  let sale: { sign: NonNullable<ReturnType<typeof saleSign>>; until: number; ticket: string | null } | null = null
+  /** `asks`: the sign was clicked, and the strip it means is gold until it is bought or something else is clicked. */
+  let sale: { sign: NonNullable<ReturnType<typeof saleSign>>; until: number; ticket: string | null; asks: boolean } | null = null
   const saleSize = assetSpec('prop.sign.sale').size
   const drawSale = (m: FbModel) => {
     const sign = m.phase.kind === 'build' && m.held === null && !m.running.garden ? saleSign(m.park) : null
-    sale = sign ? { sign, until: sale?.until ?? 0, ticket: sale?.ticket ?? null } : null
+    sale = sign ? { sign, until: sale?.until ?? 0, ticket: sale?.ticket ?? null, asks: sale?.asks === true && sale.sign.x === sign.x } : null
     const foot = sign ? scene.toScreen((sign.x + sign.columns / 2) * M, (H / 2) * M, 0) : null
     const top = sign ? scene.toScreen((sign.x + sign.columns / 2) * M, (H / 2) * M, saleSize[1]) : null
     saleButton.hidden = !sale || !foot || !top
     if (!sale || !foot || !top) return
     const ticket = clock < sale.until ? sale.ticket : null
-    const label = ticket ?? money(sale.sign.priceM)
+    const label = ticket ?? (sale.asks ? LAND_ASKS(sale.sign.columns, money(sale.sign.priceM)) : money(sale.sign.priceM))
     if (saleButton.dataset.label !== label) {
       saleButton.dataset.label = label
-      saleButton.innerHTML = `<b>${esc(label)}</b>`
+      saleButton.innerHTML = `<b${sale.asks && !ticket ? ' class="asks"' : ''}>${esc(label)}${sale.asks && !ticket ? `<i data-yes>${LAND_YES} ${money(sale.sign.priceM)}</i>` : ''}</b>`
       saleButton.classList.toggle('no', ticket !== null)
       saleButton.setAttribute('aria-label', `${BUTTON.buy} ${money(sale.sign.priceM)}`)
     }
@@ -911,8 +914,9 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   const onName = (e: MouseEvent) => {
     const t = e.target instanceof Element ? e.target.closest('button') : null
     if (t === saleButton && sale) {
-      if (sale.sign.refused !== null) sale = { ...sale, until: clock + FB_VIEW.saleTicketSeconds, ticket: sale.sign.refused }
-      on.buy()
+      if (sale.sign.refused !== null) { sale = { ...sale, until: clock + FB_VIEW.saleTicketSeconds, ticket: sale.sign.refused }; on.buy() }
+      else if (sale.asks && (e.target as Element).closest('[data-yes]')) { sale = { ...sale, asks: false }; on.buy() }
+      else sale = { ...sale, asks: !sale.asks }
     }
     if (t instanceof HTMLButtonElement && t.dataset.action === 'name' && t.dataset.pen) on.nameSign(Number(t.dataset.pen))
     if (t instanceof HTMLButtonElement && t.dataset.action === 'lost' && t.dataset.id) {
@@ -921,6 +925,9 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     }
   }
   overlay.addEventListener('click', onName)
+  /** A press anywhere else is a no. */
+  const onElsewhere = (e: PointerEvent): void => { if (sale?.asks && !(e.target instanceof Element && saleButton.contains(e.target))) sale = { ...sale, asks: false } }
+  window.addEventListener('pointerdown', onElsewhere, { capture: true })
 
   // The ground the held thing fits on, and whether it fits turned, worked out once per park, thing and turn.
   const kept = fitsKept()
@@ -1214,7 +1221,9 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       if (freshColumns && m.park.day > freshColumns.day) freshColumns = null
       lastParcel = f.parcelMaxX
       // Not under what has been built there since: the wash lay as a pale grid over a new pen's pool (zoo-3).
-      if (freshColumns) for (let x = freshColumns.from; x <= freshColumns.to; x++) for (let y = 0; y < H; y++) if (m.park.kind[y * W + x] === KIND.free) marks.push({ cell: (y * W + x) as never, colour: '#ffb928', opacity: FB_VIEW.freshLandOpacity })
+      if (sale?.asks && onSale) for (let x = onSale.x; x < onSale.x + onSale.columns; x++) for (let y = 0; y < H; y++) marks.push({ cell: (y * W + x) as never, colour: '#ffb928', opacity: 0.45 })
+      if (freshColumns) for (let x = freshColumns.from;
+ x <= freshColumns.to; x++) for (let y = 0; y < H; y++) if (m.park.kind[y * W + x] === KIND.free) marks.push({ cell: (y * W + x) as never, colour: '#ffb928', opacity: FB_VIEW.freshLandOpacity })
       // Every cell where the held part fits, faintly, while it is in hand (round twelve, the coordinator's hand play).
       // Where no keeper would bring it food the ground is dark (R312): how far they walk for this animal, seen before a spot is tried.
       const far = new Set(litNow(m)?.far ?? [])
@@ -1348,6 +1357,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       canvas.removeEventListener('contextmenu', onContext)
       window.removeEventListener('keydown', onKey)
       overlay.removeEventListener('click', onName)
+      window.removeEventListener('pointerdown', onElsewhere, { capture: true })
       onLand.remove()
       lostCard.dispose()
       scene.dispose()

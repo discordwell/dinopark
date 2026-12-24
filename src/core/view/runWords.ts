@@ -462,6 +462,8 @@ export const TODAY_MONEY = (inM: number, outM: number): string => `Today +$${inM
 
 /** The advisor, once each: what the clock changes for a player, when they first meet it. */
 export const RUN_FIRST = {
+  /** The purse under nothing (day-1 waited for something bad to come of it): what it stops, and what ends it. */
+  debt: 'The bills took more than we had. We can build nothing until the guests have brought it back. That is all it does.',
   gate: 'The gate is open. They come for what we build.',
   night: 'Closing time. The gate opens again at dawn.',
   click: 'Click a guest, a pen or a path to hear what they think.',
