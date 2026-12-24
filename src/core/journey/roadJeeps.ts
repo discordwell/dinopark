@@ -75,7 +75,12 @@ export function layJeeps(spec: RoadSpec, lies: Lies, huts: readonly Vec2[]): Jee
       wreck(`jeep:block:${arm}:b`, add(add(q.at, scale(across, 2.6)), scale(q.along, 1.4)), yawAlong(q.along) + 0.9 + lean)
       stands.push({ id: `block:${arm}:load`, kind: 'crates', at: add(add(q.at, scale(across, 1)), scale(q.along, -2.4)), radius: 0.8, half: 0.6, top: 1.5, yaw: lean })
     }
-    return { what, along, at: q.at, yaw: yawAlong(q.along) }
+    // What steps out before a jeep does so well short of that, and never by a bridge: the place nearest to that share of the way that is.
+    const open = (m: number): boolean => offLine(lies.river, pointAlong(l, m).at).d > ROAD_LIES.river.half + J.crosses.river
+    let crosses = along * J.crosses.at
+    for (let k = 1; !open(crosses) && k < 40; k++) crosses = along * J.crosses.at + (k % 2 === 0 ? -k : k) * 2
+    kept.push({ at: pointAlong(l, crosses).at, radius: 6 })
+    return { what, along, at: q.at, yaw: yawAlong(q.along), crosses }
   })
 
   // ---- the rest of them, smashed, along the arms by turns

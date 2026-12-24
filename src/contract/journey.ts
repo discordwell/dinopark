@@ -134,6 +134,8 @@ export interface RoadBlock {
   readonly along: number
   readonly at: Vec2
   readonly yaw: number
+  /** Metres along the arm where something steps out before a jeep that has come so far: open ground on both hands, well off the river. */
+  readonly crosses: number
 }
 
 /** One of the road's jeeps as it is now, in `RoadLevel.jeeps`' order (`BreachState.jeeps`). */

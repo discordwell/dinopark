@@ -176,8 +176,6 @@ export function armsByHand(road: RoadLevel): readonly number[] {
   return road.lines.map((_, i) => i).sort((a, b) => off[b]! - off[a]! || a - b)
 }
 
-/** The place an animal steps out across an arm: past the middle of what is left of it, clear of what stops the jeep. */
-export const acrossAt = (road: RoadLevel, arm: number): number => { const b = road.blocks[arm]!.along; return b * 0.62 }
 
 function drive(level: BreachLevel, road: RoadLevel, b: BreachState, id: number, input: FirstPersonInput, say: (id: number, what: JeepEvent['what']) => void, set: (id: number, to: JeepNight) => void, now: () => BreachState): BreachState {
   const P = J.pace, n = b.jeeps![id]!, was = n.road!
@@ -192,7 +190,7 @@ function drive(level: BreachLevel, road: RoadLevel, b: BreachState, id: number, 
   // How fast it may go: slowly by the fork; no farther than what stops it, nor than what stands across.
   const nearFork = Math.abs(was.along - fork) < J.fork.metres
   const cruise = nearFork ? P.fork : input.sprint ? P.hurries : P.drives
-  const met = n.met, across = acrossAt(road, arm)
+  const met = n.met, across = road.blocks[arm]!.crosses
   const heldAt = met?.actor != null && met.gone !== true ? across - J.across.short : Infinity
   const stopsAt = Math.min(block.along - J.stop.short, was.along <= heldAt + 1 ? heldAt : Infinity)
   const wants = input.moveZ > 0 ? cruise : input.moveZ < 0 ? (was.pace > 0.2 ? 0 : -P.back) : 0
@@ -236,7 +234,7 @@ function whoCrosses(b: BreachState, from: Vec2): { readonly actor: ActorId | nul
 export function crossing(level: BreachLevel, b: BreachState): BreachState {
   const n = b.jeeps?.find((x) => x.met?.actor != null && x.met.gone !== true && x.road !== undefined), { road } = level
   if (n === undefined || road === undefined) return b
-  const X = J.across, met = n.met!, t = seconds(b, met.at as number), q = pointAlong(road.lines[n.road!.arm]!, acrossAt(road, n.road!.arm)), v = scale(right(q.along), met.hand)
+  const X = J.across, met = n.met!, t = seconds(b, met.at as number), q = pointAlong(road.lines[n.road!.arm]!, road.blocks[n.road!.arm]!.crosses), v = scale(right(q.along), met.hand)
   const share = t < X.comes ? 1 - t / X.comes : t < X.comes + X.looks ? 0 : -(t - X.comes - X.looks) / X.goes
   const at = add(q.at, scale(v, X.off * share)), stands = share === 0
   const facing = stands ? yawAlong(scale(v, -1)) + 0.5 * met.hand : yawAlong(scale(v, -1))

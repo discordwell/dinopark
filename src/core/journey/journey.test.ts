@@ -8,12 +8,14 @@ import type { Isle } from '../areas/state.ts'
 import { startIsle } from '../areas/run.ts'
 import { landingZoo } from '../areas/zoo.ts'
 import { advanceBreach } from '../acts/breach.ts'
+import { endingCard } from '../breach/ending.ts'
 import { withOneNight } from '../breach/oneNight.ts'
 import { encodeIsle, openIsle } from '../keep/isleKeep.ts'
 import { encodeNight, journeyIn, openNight } from '../keep/nightKeep.ts'
 import { nightLost } from '../breach/hits.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { distance, forward } from '../geom/vec2.ts'
+import { breachView } from '../view/firstPersonView.ts'
 import { areasBolts } from '../view/roomView.ts'
 import { atTheDoor } from '../testing/cut.ts'
 import { TOWN_WALL } from '../breach/townWall.ts'
@@ -49,7 +51,7 @@ describe('the night across the island', () => {
     const cut = cutJourney(isle)!
     const laid = { ...withOneNight(atTheDoor(cut.act), { built: cut.built, how: layingOf(isle, cut.act.journey!) }), journey: cut.act.journey! }
     // Past the guard post, hurt, two rounds fired, one man gone.
-    landing = { ...laid, breach: { ...laid.breach, armed: true, opening: null, phase: 'crossing', rounds: 4, map: { raisedSeconds: 0, circle: null, notes: [] }, dead: [2 as never], mapNight: { ...laid.breach.mapNight!, armedAt: laid.breach.tick, gateFound: laid.breach.tick, wrecksFound: laid.breach.tick, lockdown: { at: 'town', tick: laid.breach.tick } } } }
+    landing = { ...laid, breach: { ...laid.breach, armed: true, opening: null, phase: 'crossing', rounds: 4, map: { raisedSeconds: 0, circle: null, notes: [] }, dead: [2 as never], hits: [{ tick: laid.breach.tick, cause: { kind: 'scatter' }, takenBy: 2 as never, died: true, downAt: laid.breach.tick, seenAt: laid.breach.tick, fell: { at: laid.breach.player.at, yaw: 0 } }], mapNight: { ...laid.breach.mapNight!, armedAt: laid.breach.tick, gateFound: laid.breach.tick, wrecksFound: laid.breach.tick, lockdown: { at: 'town', tick: laid.breach.tick } } } }
     road = nextLeg(isle, goneOut(landing))
   }, 240_000)
 
@@ -63,6 +65,12 @@ describe('the night across the island', () => {
     expect(goalsOf({ ...j, done: j.areas })).toEqual(['town'])
     // What an area earned is not what he cared for.
     expect(startJourney({ ...isle, areas: isle.areas.map((a) => ({ ...a, guests: 0 })) as unknown as Isle['areas'] }).areas).toEqual(j.areas)
+  })
+
+  it('has whoever fell in one area on the card at the end of the whole night', () => {
+    // The road's own clock stands at nothing yet, long before the tick he went down at on the landing's.
+    expect(endingCard(road).fates.find((f) => f.member === (2 as never))).toMatchObject({ fate: 'died', shown: true })
+    expect(breachView(road, []).entities.map((e) => e.key), 'and he lies where he fell, not at the same place on the road').not.toContain('member:2')
   })
 
   it('has a bolt on the town gate for every area, on the machine of each hall, and those he has seen to are drawn', () => {
