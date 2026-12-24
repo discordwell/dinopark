@@ -48,7 +48,7 @@ Rendered by `node tools/sound/table.ts`: each row alone in the night's space, a 
 | `gate.roll` | The gate is closing behind you | gateCloses (the map's night) | behind you, out through the town's gate | 3 | 1.60 | -7.3 | -28.8 | -23.9 | -20.6 | -21.1 | 500 | 508 | 481 | `player.die` 6.1 + 5.1 | [png](night/gate.roll.png) |
 | `gate.slam` | It is shut. You are out | gateCloses, as its leaves meet | behind you, out through the town's gate | 2 | 1.61 | -1.1 | -16.0 | -14.8 | -11.2 | -15.1 | 63 | 158 | 5 | `relay.already` 3.1 + 2.7 | [png](night/gate.slam.png) |
 | `gate.hit` | Something huge was right behind you, and cannot get through | gateStruck, heavy | behind the shut gate | 1 | 1.71 | -0.3 | -13.3 | -14.2 | -10.5 | -15.1 | 63 | 147 | 5 | `relay.already` 3.2 + 3.1 | [png](night/gate.hit.png) |
-| `gate.claws` | They were right behind you, and cannot get through | gateStruck | behind the shut gate | 2 | 1.72 | -5.8 | -19.6 | -15.7 | -13.6 | -16.5 | 63 | 144 | 85 | `rifle.shot` 3.9 + 5.0 | [png](night/gate.claws.png) |
+| `gate.claws` | They were right behind you, and cannot get through | gateStruck | behind the shut gate | 2 | 1.72 | -5.8 | -19.6 | -15.7 | -13.6 | -16.5 | 63 | 144 | 85 | `gate.under` 2.5 + 6.1 | [png](night/gate.claws.png) |
 | `door.open` | The way out is open | doorOpen | at your hand | 3 | 1.45 | -9.9 | -25.8 | -22.0 | -19.2 | -23.0 | 63 | 150 | 351 | `gate.hit` 2.1 + 9.0 | [png](night/door.open.png) |
 | `rifle.shot` | You fired. Everything heard | shot | a shot wakes a pack 48 m off (TRUCE.noise.shot; 05: 48 m) | 1 | 1.73 | -0.6 | -18.0 | -15.1 | -10.1 | -15.2 | 63 | 119 | 5 | `gate.claws` 3.9 + 5.0 | [png](night/rifle.shot.png) |
 | `rifle.dry` | Empty (and in the second fight, the followers come in) | dryFire | at your hand | 2 | 0.97 | -10.2 | -26.0 | -18.9 | -17.1 | -17.3 | 2000 | 1575 | 45 | `find.lets` 4.1 + 6.0 | [png](night/rifle.dry.png) |
@@ -103,7 +103,7 @@ Rendered by `node tools/sound/table.ts`: each row alone in the night's space, a 
 | `jeep.bell` | A jeep stands there with its door open and its key in it | every 2.6 s within 55 m of one nobody has started | 55 m | 3 | 1.65 | -12.6 | -26.7 | -22.3 | -20.4 | -20.4 | 1000 | 1172 | 0 | `pack.chitter@20m` 6.5 + 5.4 | [png](night/jeep.bell.png) |
 | `jeep.door` | In, or out | jeep in, out | at your side | 4 | 1.13 | -6.4 | -26.0 | -23.6 | -20.0 | -25.2 | 125 | 168 | 55 | `cable.clunk` 3.6 + 4.9 | [png](night/jeep.door.png) |
 | `jeep.fits` | What it wanted is in it | jeep fits | at your hands | 3 | 2.00 | -3.1 | -23.4 | -20.1 | -15.5 | -16.9 | 250 | 245 | 827 | `animal.charge:triceratops` 2.8 + 7.0 | [png](night/jeep.fits.png) |
-| `gate.under` | He is in the gate: steel under him, a roof of it over him | gateUnder, once as he goes out | at you | 3 | 1.78 | -1.0 | -12.5 | -10.8 | -8.6 | -15.0 | 63 | 110 | 15 | `gate.claws` 2.5 + 6.4 | [png](night/gate.under.png) |
+| `gate.under` | He is in the gate: steel under him, a roof of it over him | gateUnder, once as he goes out | at you | 3 | 1.73 | -5.5 | -18.0 | -16.6 | -14.2 | -20.9 | 63 | 108 | 15 | `gate.claws` 2.5 + 6.1 | [png](night/gate.under.png) |
 | `find.tune` | Somebody left it playing | every 4.1 s till he comes to it | 62 m | 4 | 4.38 | -11.8 | -26.5 | -22.9 | -18.5 | -18.5 | 500 | 639 | 1032 | `find.dies` 3.1 + 3.3 | [png](night/find.tune.png) |
 | `find.dies` | And now it stops | once, as he comes | at it | 3 | 6.61 | -12.7 | -27.3 | -24.5 | -20.1 | -20.1 | 500 | 572 | 276 | `find.tune` 3.1 + 3.3 | [png](night/find.dies.png) |
 | `find.flare` | Somebody was here a moment ago | every 1.1 s | 34 m | 5 | 2.08 | -10.6 | -28.8 | -21.3 | -19.7 | -20.5 | 4000 | 3789 | 210 | `pack.chitter@20m` 4.9 + 5.4 | [png](night/find.flare.png) |
@@ -119,7 +119,7 @@ Rendered by `node tools/sound/table.ts`: each row alone in the night's space, a 
 | `jeep.stops` | It goes no farther | jeep stops | you, in it | 2 | 1.96 | -3.6 | -18.7 | -18.0 | -15.3 | -18.8 | 63 | 227 | 296 | `animal.near:tyrannosaurus` 2.9 + 6.8 | [png](night/jeep.stops.png) |
 | `jeep.cools` | It is dead, and hot | every 1.7 s for half a minute | near it | 5 | 1.99 | -12.1 | -32.9 | -25.5 | -21.3 | -21.7 | 4000 | 3380 | 246 | `pack.chitter` 1.8 + 9.0 | [png](night/jeep.cools.png) |
 | `jeep.struck` | They are at it | jeep struck | 60 m | 2 | 1.61 | -3.2 | -20.3 | -17.1 | -13.2 | -18.7 | 125 | 135 | 5 | `jeep.coughs` 2.4 + 4.0 | [png](night/jeep.struck.png) |
-| `jeep.glass` | One of its lamps is gone | jeep dark | 60 m | 3 | 1.49 | -4.9 | -23.6 | -16.1 | -12.0 | -13.6 | 4000 | 5640 | 25 | `pack.chitter` 3.2 + 5.6 | [png](night/jeep.glass.png) |
+| `jeep.glass` | One of its lamps is gone | jeep dark | 60 m | 3 | 1.49 | -4.9 | -23.6 | -16.1 | -12.0 | -13.6 | 4000 | 5640 | 25 | `pack.chitter:leap` 3.2 + 5.6 | [png](night/jeep.glass.png) |
 | `cable.horn` | The gondola is about to move, and everything near knows it | cable horn (the lever is home) | 80 m, to an animal | 2 | 2.53 | -8.0 | -19.6 | -15.1 | -14.0 | -14.3 | 250 | 448 | 65 | `jeep.starter` 4.7 + 3.4 | [png](night/cable.horn.png) |
 | `cable.starts` | The motor runs | cable starts, wakes | 45 m, to an animal | 3 | 2.75 | -7.5 | -19.1 | -21.4 | -19.2 | -26.8 | 63 | 104 | 5 | `jeep.idles` 0.5 + 4.9 | [png](night/cable.starts.png) |
 | `cable.stops` | The motor has stopped | cable stops | the deck | 4 | 2.39 | -11.1 | -22.0 | -23.9 | -21.2 | -29.3 | 63 | 103 | 120 | `jeep.idles` 0.4 + 4.6 | [png](night/cable.stops.png) |
@@ -293,7 +293,7 @@ A row whose loudest moment is more than 3 LU over a row that deserves more, with
 - `jeep.bell` is 4.0 LU over `animal.prowl:velociraptor@10m` (and 4 more)
 - `jeep.door` is 6.0 LU over `animal.settle:stegosaurus` (and 17 more)
 - `jeep.fits` is 8.9 LU over `animal.prowl:velociraptor@10m` (and 19 more)
-- `gate.under` is 15.8 LU over `animal.prowl:velociraptor@10m` (and 60 more)
+- `gate.under` is 10.2 LU over `animal.prowl:velociraptor@10m` (and 25 more)
 - `find.tune` is 7.5 LU over `animal.settle:stegosaurus` (and 30 more)
 - `find.dies` is 4.3 LU over `animal.prowl:velociraptor@10m` (and 4 more)
 - `find.flare` is 10.3 LU over `jeep.brakes` (and 58 more)
