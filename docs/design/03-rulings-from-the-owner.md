@@ -738,6 +738,38 @@ night I waited two months for". From dusk till long past one up to 160 people mo
 ride; they are the picture's alone and pay nothing (`src/game/running/eveningCrowd.ts`). Measured in one page: no draw call more, 45,000 triangles more (a tenth),
 about 2 ms of the page's own a frame, and nothing at any other hour. Posters made and not hung say so before the clock goes on. Undo: `eveningGuests` 0.
 
+**R358. A ride has its place on the island.** The coordinating session's (2026-12-24, `home/isle-rides`), reversible; a stranger's own coaster said "+0 guests
+everywhere I tried it, no word why". The nought was no number: the way home the hand offered was one the click refuses, and now it offers none that cannot be built, and a click
+that would be refused says why. What a ride is worth there: its seats are the island's own people's, where they had been filled with the zoo's, twenty to one (`About.per`); a resort
+looks out on a ride as on an animal; a far place is known for its best ride, which brings back some of those the road keeps away (`RIDES_GIVE`); and what came over from the
+zoo draws a quarter more, for those who rode it there (`LINE_DRAW.fromZoo`). Measured on 24 islands (`tools/areas/rides.ts`), day 6 at the landing, guests who want to come, before and now: a
+good coaster of $33M 10 and 13, his own for $8M 8 and 12, a gondola of $9M 7 and 8; the best animals there is still room for, $19M, 12. At the cliffs a coaster 9 and 13, animals 6. Undo: `per` 1,
+`knownBy` 0, `fromZoo` 0, and no `ride:` among a resort's views.
+
+**R359. While the clock stands nothing is lost.** The coordinating session's (2026-12-24, `home/isle-rides`), reversible; a resort turned the wrong way round, $22.4M. What was set down
+since the clock last moved is turned where it stands or taken back whole, by two buttons under it, on its card, or by the turning key; what was done after it stays, each thing under its own
+number (`src/core/areas/undo.ts`). In the hand a resort that looks out on nothing says so in red, and what is wrong with a place is never the line that is cut. Undo: `justSet` null.
+
+**R360. What he has drawn is ground he means to use.** The coordinating session's (2026-12-24, `home/isle-rides`), reversible. No gold square lies under a coaster in chalk, in the zoo or on the island,
+nor there under a gondola half drawn. Undo: `chalkGround` empty.
+
+**R361. A ride's long dive is heard.** The coordinating session's (2026-12-24, `home/isle-rides`), reversible; "no sound of its own that I heard". A train down a fall of twelve metres or more, and a cabin let out between two
+high towers or down to a low one: a rattle over the top, air going down, what it hangs on humming lower with it (`ride.dive`); on the test ride, and from outside where the view is near. Undo: the cue unplayed.
+
+**R362. A plate with his own words.** The coordinating session's (2026-12-24, `home/isle-rides`), reversible; two afternoons "a little empty: nobody asked anything and I had no wish I could pay for". A bench, a statue, a fountain,
+an arch, a clipped hedge or a tree he set takes a line of 44 letters, free, at any hour; whoever sits down or stops there reads it out. The assistant says so once, in an afternoon in which nobody wants anything. No
+number changes with it. Undo: `PLATES` empty.
+
+**R363. What waits for the kept place may have it.** The coordinating session's (2026-12-24, `home/isle-rides`), reversible. The nurse keeps two places in the yard for the animal he wants; an egg of another kind that is ready
+has a button to take one. Undo: no button.
+
+**R364. The gold for one without a mate leaves room for two.** The coordinating session's (2026-12-24, `home/isle-rides`), reversible. Where there are nests, of two places alike the one with ground in its sight for another of its kind is the better, and the
+panel says which it is. Undo: `mate` left out of `better`.
+
+**R365. Men who do nothing say what they wait for.** The coordinating session's (2026-12-24, `home/isle-rides`), reversible; guards stood beside a runner for twenty seconds and nothing said why: his worst. Under men sent at an animal the map says "Too far for a dart",
+"No clear shot", "Lost sight of it"; they fire darts from the truck as it comes up, and it stops within their reach of one that only runs. Runners lost by a first-timer in 60 escapes 31, and 28 now; nothing else moved (`tools/play/control.ts`).
+Undo: `CREW_WAITS` unsaid; `TEAM.aboardHits` 0, `stopsReach` 1.2.
+
 **R353. Beside the hand stand two rows and no more, and never over the middle of the window.** The coordinating session's (2026-12-24, `home/zoo-fair`),
 reversible; four lines covered the ground a stranger was looking at. The price first, then what is wrong, then the rest while it fits; what does not
 keeps its picture. The assistant is silent meanwhile, and gone when he has nothing to say; a spoiled view he speaks of once for each pen, and again
