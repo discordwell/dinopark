@@ -30,6 +30,7 @@ import { BEACON_PLAIN, CHECKPOINT_EYE, GROWL_BODY, SHELTER_PLAIN, WAY_LAMPS, WAL
 import { FODDER, HUNTER_SIGHT, LARGE, REACH, STRIKE_WARNING, TRUCE, BIG_ONE_NIGHT } from '../data/animals.ts'
 import { FENCES } from '../data/parts.ts'
 import { CELL_WORLD_METRES, SITE, TICK_HZ } from '../data/scale.ts'
+import { ROAD_LIES } from '../data/journey.ts'
 import { ROOM } from '../data/room.ts'
 import { PACKS, SPECIES, SPECIES_IDS } from '../data/species.ts'
 import { calledRefugeOf, jobLightsOf, jobShapeOf, jobsOf, leverLenses, shelterVariant } from './jobs.ts'
@@ -1375,7 +1376,13 @@ function siteEdge(level: BreachLevel, park: ParkState): EntityView[] {
       const mid = { x: a.x + ux * (k + 0.5) * m + nx * inset, z: a.z + uz * (k + 0.5) * m + nz * inset }
       const cell = cellAt(Math.floor(mid.x / m + nx * 0.5), Math.floor(mid.z / m + nz * 0.5))
       if (cell === null || park.terrain[cell] === 'water') continue
-      out.push(entity(`${c.id}:${k}`, SITE_EDGE.asset, v3(mid.x, 0, mid.z), { facing: Math.abs(ux) > 0.5 ? 0 : Math.PI / 2, length: m, scale: 1 }))
+      const facing = Math.abs(ux) > 0.5 ? 0 : Math.PI / 2, gates = level.road?.ends.filter((e) => distance(e.at, mid) < ROAD_LIES.beyond.noFence + m / 2) ?? []
+      if (gates.length === 0) out.push(entity(`${c.id}:${k}`, SITE_EDGE.asset, v3(mid.x, 0, mid.z), { facing, length: m, scale: 1 }))
+      // A road goes on past its gates, and no fence stands across it.
+      else for (const t of [-1, 0, 1]) {
+        const at = { x: mid.x + (ux * t * m) / 3, z: mid.z + (uz * t * m) / 3 }
+        if (gates.every((e) => distance(e.at, at) >= ROAD_LIES.beyond.noFence)) out.push(entity(`${c.id}:${k}:${t}`, SITE_EDGE.asset, v3(at.x, 0, at.z), { facing, length: m / 3, scale: 1 }))
+      }
     }
   }
   return out

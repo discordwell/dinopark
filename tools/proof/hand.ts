@@ -326,6 +326,8 @@ async function step(q: URLSearchParams): Promise<string> {
   const heard = (await takeHeard()).map((h) => spoken(h, start * TICK_MS, '+'))
   return [
     `${ticks} ticks = ${(ticks * TICK_SECONDS).toFixed(3)} s (a tick is 1/${TICK_HZ} s); its inputs land ${(REACTION_MS / 1000).toFixed(3)} s in, read from tick ${REACTION_TICK}`,
+    // A turn given in a step of five ticks came in the next one, and a playtester wrote that the view had jumped "with no input" (far-3, 655 to 656).
+    ...(landing.length > 0 && ticks < REACTION_TICK && (inputs.keys.length > 0 || inputs.dx !== 0 || inputs.dy !== 0 || inputs.wheel !== 0 || inputs.click !== null) ? [`NOT YET IN THIS PICTURE: this step was shorter than that, so its keys and its turn come ${REACTION_TICK - ticks} ticks into the next step`] : []),
     await shoot(q.get('name')),
     await clockLine(),
     ...(heard.length > 0 ? heard : ['heard nothing']),

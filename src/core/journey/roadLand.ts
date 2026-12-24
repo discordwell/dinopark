@@ -8,7 +8,7 @@ import type { LandCharacter, LandCrossing, LandLamp, LandLevel, LandPoint, LandS
 import { ROAD_LIES } from '../data/journey.ts'
 import { LAND, LAND_CHARACTERS } from '../data/land.ts'
 import { areaSpec, type HeartId } from '../data/areas.ts'
-import { add, distance, scale, type Vec2 } from '../geom/vec2.ts'
+import { add, distance, forward, scale, type Vec2 } from '../geom/vec2.ts'
 import * as exact from '../geom/exactMath.ts'
 import { standOf } from '../land/place/dress.ts'
 import { createRng } from '../rng.ts'
@@ -59,7 +59,11 @@ export function roadLand(spec: RoadSpec, lies: Lies, kept: readonly Kept[]): Lan
   const characterAt = (p: Vec2): LandCharacter => (distance(p, start) < distance(mid, start) * 0.95 ? country[0]! : country[1]!)
 
   // ---- the road, the river, the bridges
-  const roads = surfaces(lies).map((s): LandWay => ({ id: s.id, kind: 'drive', half: L.half, at: s.at.map((p) => point(p)) }))
+  const roads = [
+    ...surfaces(lies),
+    // On past its gates.
+    ...lies.ends.map((e, i) => ({ id: `road:past:${i}`, at: [0, 1, 2, 3, 4, 5, 6, 7, 8].map((k) => add(e.at, scale(forward(e.yaw), 1 - ((L.gateIn + L.beyond.metres + 1) * k) / 8))) })),
+  ].map((s): LandWay => ({ id: s.id, kind: 'drive', half: L.half, at: s.at.map((p) => point(p)) }))
   const river: LandWay = { id: 'stream:0', kind: 'stream', half: L.river.half, at: lies.river.map((p) => point(p, LAND.streamBed)) }
   const bank = L.river.half - LAND.streamBed / LAND.streamSlope
   const crossings: LandCrossing[] = lies.bridges.map((b, i) => ({ id: `road:bridge:${i}`, kind: 'deck', a: add(b.at, scale(b.along, -bank - 0.8)), b: add(b.at, scale(b.along, bank + 0.8)), half: 2.4, upper: 0, lower: LAND.streamBed }))
@@ -165,6 +169,16 @@ export function roadLand(spec: RoadSpec, lies: Lies, kept: readonly Kept[]): Lan
     }
   }
 
+  // Past its edge, along the road that goes on there.
+  lies.ends.forEach((e, i) => {
+    const r = rng.fork(`beyond:${i}`), out = scale(forward(e.yaw), -1), { trees, metres } = L.beyond
+    for (let s = 5, k = 0; s < L.gateIn + metres - 2; s += trees.every, k++) for (const hand of [1, -1] as const) {
+      const p = add(add(e.at, scale(out, s + r.next() * 2)), scale(side(out), hand * (trees.out[0] + (trees.out[1] - trees.out[0]) * r.next())))
+      const make = drawn(LAND_CHARACTERS[characterAt(e.at)].over, r.next()), t = standOf(make.kind, r.next(), r.next() * Math.PI * 2), off = Math.abs((p.x - e.at.x) * out.z - (p.z - e.at.z) * out.x) - L.half
+      if (off > reachOf(t) + 0.6 && clear(p, reachOf(t)) && roomFor(p, reachOf(t), 0.8)) put({ id: `past:${i}:${k}:${hand}`, at: p, ...t })
+    }
+  })
+
   // ---- its lamps, most of them dead
   const lamps: LandLamp[] = []
   lies.lines.forEach((line, arm) => {
@@ -189,7 +203,7 @@ export function roadLand(spec: RoadSpec, lies: Lies, kept: readonly Kept[]): Lan
   ]
   const { min, max } = ROAD_GROUND
   return {
-    bounds: ROAD_GROUND, sheet: ROAD_GROUND, rim: [min, { x: max.x, z: min.z }, max, { x: min.x, z: max.z }],
+    bounds: { min: { x: min.x - L.beyond.metres, z: min.z - L.beyond.metres }, max: { x: max.x + L.beyond.metres, z: max.z + L.beyond.metres } }, sheet: ROAD_GROUND, rim: [min, { x: max.x, z: min.z }, max, { x: min.x, z: max.z }],
     pits: [], ways, crossings, clearings: kept.filter((k) => k.radius >= 2.6).map((k) => ({ at: k.at, radius: k.radius })), pads: [], level: [], ramps: [], mounds: [],
     stands: lampless, runs: [], things: [], lamps, zones, stops, haha: [],
   }
