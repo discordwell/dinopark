@@ -8,6 +8,8 @@ import type { Need } from '../frontback/players.ts'
 export const AGAIN_DAYS = 3
 /** Seconds a line has to have stood to have been said. */
 const READ_SECONDS = 3
+/** And a spoiled view's, after which he leaves it: a player who had decided to live with it was told of the same two pens on three days (day-2, 2026-12-24). */
+const LEFT_SECONDS = 14
 
 /** The reason of a need that the purse alone brings and takes; null for one that is about a pen as it stands, which is said whenever it is so. */
 export function reasonOf(need: Need): string | null {
@@ -30,11 +32,15 @@ export interface Spoken {
 }
 export const NOTHING_SPOKEN: Spoken = { now: null, stood: 0, quiet: false, went: new Map() }
 
-/** A frame on: `up` while the need's own line is what is on the screen. */
-export function spokenNext(was: Spoken, need: Need, day: number, seconds: number, up: boolean): Spoken {
-  const now = reasonOf(need)
-  if (now === was.now) return up && !was.quiet && now !== null ? { ...was, stood: was.stood + seconds } : was
+/** A frame on: `up` while the need's own line is what is on the screen. `cure`: what would mend a spoiled view now; one is spoken of once for each pen, and again when there is something new to do about it. */
+export function spokenNext(was: Spoken, need: Need, day: number, seconds: number, up: boolean, cure: string | null = null): Spoken {
+  const view = need.kind === 'eye', now = view ? `eye:${need.pen}:${cure}` : reasonOf(need)
+  if (now === was.now) {
+    if (!up || was.quiet || now === null) return was
+    const stood = was.stood + seconds
+    return view && stood >= LEFT_SECONDS ? { now, stood, quiet: true, went: new Map(was.went).set(now, day) } : { ...was, stood }
+  }
   const went = was.now !== null && !was.quiet && was.stood >= READ_SECONDS ? new Map(was.went).set(was.now, day) : was.went
   const last = now === null ? undefined : went.get(now)
-  return { now, stood: 0, quiet: last !== undefined && day - last < AGAIN_DAYS, went }
+  return { now, stood: 0, quiet: last !== undefined && (view || day - last < AGAIN_DAYS), went }
 }

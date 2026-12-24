@@ -717,7 +717,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     if (run.sealed?.round !== STAR_ROUND.kept || run.stage !== 'rounds') return null
     if (laneKept?.of !== run.park) {
       const { park } = run, laid = withLanesToCome(park), cells = [...laid.kind.keys()].filter((c) => isLane(laid.kind[c]!) && !isLane(park.kind[c]!))
-      laneKept = { of: park, out: cells.length ? { cells, says: LANES_COME(1e6 - laid.cashM, namesOf(viewsLost(park, laid).map((id) => penById(park, id)?.name ?? '')), cutBy(park, laid, { path: [], lane: cells })?.text ?? null) } : null }
+      laneKept = { of: park, out: cells.length ? { cells, says: LANES_COME(1e6 - laid.cashM, namesOf(viewsLost(park, laid).map((id) => penById(park, id)?.name ?? '')), cutBy(park, laid, { path: [], lane: cells })?.what ?? null) } : null }
     }
     return laneKept.out
   }
@@ -991,7 +991,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     const base = fbFrame(park, { held: free ? held : null, turn, hover })
     // While something still fits nobody needs more land: the sign by the field says that it is for sale.
     const need: Need = base.need.kind === 'land' && roomLeft(park) ? { kind: 'open' } : base.need
-    spoken = spokenNext(spoken, need, run.park.day, seconds, free && !held && inspecting === null && screen.reacting() === null && !screen.speaks())
+    spoken = spokenNext(spoken, need, run.park.day, seconds, free && !held && inspecting === null && screen.reacting() === null && !screen.speaks(), need.kind === 'eye' ? screenKind(park, need.pen) : null)
     const more = moreNow(park, need.kind)
     // The best place for the animal in hand, in gold, whatever the purse holds; and none where keepers could feed it nowhere.
     const kind = held?.kind === 'part' && held.part.type === 'pen' ? held.part.species : null
@@ -1049,7 +1049,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       if (p) { sound?.cry(p.species, 'roar', s.x, s.z); voice.say(FENCE_HELD(p.name), FB_VIEW.reactSeconds * 1.6) }
     }
     // Crossed out on the ground while his line speaks of it, or its pen is clicked, and not under some other line (day-2: "never understood the red X by the lab").
-    const speaksOfIt = words === needSays() && need.kind === 'eye' && !screen.speaks() && screen.reacting() === null
+    const speaksOfIt = !spoken.quiet && words === needSays() && need.kind === 'eye' && !screen.speaks() && screen.reacting() === null
     const crossed = free && !held ? crossedOut(park, inspecting, speaksOfIt ? base.need : { kind: 'open' }) : []
     crossing = crossed
     const ahead = free ? lanesAhead() : null, pr = free && held ? frame.hand?.preview : undefined, cuts = pr?.ok ? cutBy(park, pr.after, pr.laid)?.cells ?? [] : []

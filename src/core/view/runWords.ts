@@ -235,6 +235,8 @@ export const HAND_SAYS = {
 
 /** What a click takes up of his own planting, the kind there is most of first. */
 const YOURS = (kinds: readonly SceneryKind[]): string => { const [a, b] = kinds.map((k) => `your ${PIECE_NAME[k].toLowerCase()}`); return b === undefined ? a! : kinds.length > 2 ? `${a}, ${b} and more` : `${a} and ${b}` }
+/** One's own planting, by name. */
+export const YOUR_PLANTS = YOURS
 export const CUTS = {
   walk: (kinds: readonly SceneryKind[]): string => `The walk to it cuts ${YOURS(kinds)}.`,
   lane: (kinds: readonly SceneryKind[]): string => `The keepers’ lane cuts ${YOURS(kinds)}.`,
@@ -451,7 +453,7 @@ export const BILL_NEXT = {
 export const LANES_PAID = (pens: string, m: number, ofM: number, seen: string): string => (seen ? `Of our ${sum(ofM)}, ${sum(m)} has gone into keepers’ lanes. Guests at ${seen}’s rail can see one.` : `Of our ${sum(ofM)}, ${sum(m)} has gone into keepers’ lanes to ${pens}. They are laid.`)
 /** Before that letter is opened, while the lanes that come with it stand on the ground in chalk: what they take and what they spoil. */
 export const LANES_COME = (m: number, seen: string, cuts: string | null): string =>
-  `Another letter. Keepers come with it, and ${sum(m)} of its money lays their lanes: the brown squares.${seen ? ` Guests at ${seen}’s rail would see one.` : ''}${cuts ? ` ${cuts}` : ''}${seen || cuts ? ' Move a pen first, if you mind.' : ' Open it when you like.'}`
+  (seen || cuts ? `This letter lays the brown lanes, one ${seen ? `in sight of ${seen}’s guests` : `of them through ${cuts}`}. You could move a pen first.` : `Keepers come with this letter. The brown squares will be their lanes: ${sum(m)} of its money.`)
 
 /** A stamp's few words under it, on the note that comes with it. */
 export const STAMP_UNDER: Readonly<Record<'met' | 'late' | 'bridge' | 'missed', (day: number, needs: number, paysM: number) => string>> = {
