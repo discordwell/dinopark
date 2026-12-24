@@ -31,8 +31,8 @@ export interface Life {
   doing(pen: number): { readonly what: Doing; readonly there: boolean } | null
   /** Animals that called to their platform in this frame. */
   called(): readonly { readonly pen: number; readonly x: number; readonly z: number }[]
-  /** One goes for its electric fence, which holds (core/running/escapes.ts). */
-  tries(pen: number): void
+  /** One goes for its electric fence, which holds (core/running/escapes.ts): there, in shares of its pen's side, where the page can say which of `sidesSeen` is clear of the names. */
+  tries(pen: number, there?: Place): void
   /** Where a fence threw one back in this frame. */
   sparks(): readonly { readonly pen: number; readonly x: number; readonly z: number }[]
   /** Animals that cried out at a train in this frame. */
@@ -40,6 +40,11 @@ export interface Life {
   /** Blows at a ride's glass in this frame (R351). */
   knocks(): readonly Knock[]
 }
+
+/** A place in a pen, in shares of its side. */
+export interface Place { readonly x: number; readonly z: number }
+/** Places along the two fences the plan is seen from, the south and the east: behind the others one sees a spark and nobody. */
+export const SIDES_SEEN: readonly Place[] = [0.5, 0.3, 0.7].flatMap((v) => [{ x: v, z: 1 }, { x: 1, z: v }])
 
 /** Metres a second at the plan's size: at ease, and coming to its feed. */
 const WALKS = 3.2, TROTS = 8
@@ -70,6 +75,8 @@ interface Animal {
   fedTo: number
   /** Not twice running: what it did before. */
   last: Doing | null
+  /** Where it goes for its fence. */
+  tryAt?: Place
 }
 
 const M = CELL_WORLD_METRES
@@ -134,13 +141,13 @@ export function createLife(): Life {
     switch (doing) {
       case 'tries': {
         // Straight at the wire, nearer than it ever stands of itself.
-        const g = seenSide(p), span = sideOf(p) * M, near = (v: number): number => Math.min(0.9, Math.max(0.1, v)), x0 = xOf(p.corner) * M, z0 = yOf(p.corner) * M, at = { x: x0 + near(g.x) * span, z: z0 + near(g.z) * span }
+        const g = a.tryAt ?? seenSide(p), span = sideOf(p) * M, near = (v: number): number => Math.min(0.9, Math.max(0.1, v)), x0 = xOf(p.corner) * M, z0 = yOf(p.corner) * M, at = { x: x0 + near(g.x) * span, z: z0 + near(g.z) * span }
         a.goal = { ...at, facing: Math.atan2(x0 + g.x * span - at.x, z0 + g.z * span - at.z) }
         a.left = 0.35
         break
       }
       case 'stung': {
-        const g = seenSide(p)
+        const g = a.tryAt ?? seenSide(p)
         a.goal = place(p, 1 - g.x, 1 - g.z, g)
         a.left = 6
         break
@@ -201,7 +208,7 @@ export function createLife(): Life {
       default: return 'idle'
     }
   }
-  const tried = new Set<number>()
+  const tried = new Map<number, Place | undefined>()
 
   return {
     frame(run, seconds, trains = [], page = seconds, glass = []) {
@@ -227,7 +234,13 @@ export function createLife(): Life {
           all.set(p.id, a)
         }
         if (fed.has(p.id)) a.fedTo = time + MEAL
-        if (tried.delete(p.id)) begin(a, park, p, 'tries')
+        if (tried.has(p.id)) {
+          const there = tried.get(p.id)
+          if (there) a.tryAt = there
+          else delete a.tryAt
+          tried.delete(p.id)
+          begin(a, park, p, 'tries')
+        }
         const crowd = looking.get(p.id) ?? 0, hungry = sights.get(p.id)?.lack === 'bowl'
         const hour = hourAt(run.tick), night = hour < UP || hour > DOWN
         const fenced = a.doing === 'tries' || a.doing === 'stung', window = through.get(p.id)
@@ -295,7 +308,7 @@ export function createLife(): Life {
     },
     doing: (pen) => { const a = all.get(pen); return a ? { what: a.doing, there: a.there } : null },
     called: () => called,
-    tries: (pen) => void tried.add(pen),
+    tries: (pen, there) => void tried.set(pen, there),
     sparks: () => sparks,
     cries: beside.cries,
     knocks: atGlass.knocks,

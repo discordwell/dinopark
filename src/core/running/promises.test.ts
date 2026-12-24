@@ -54,7 +54,8 @@ describe('an animal at half its price', () => {
     for (const p of run.park.pens.slice(0, 3)) enter(run, { tick: run.tick, kind: 'act', action: { type: 'sell', id: p.id } })
     run.park = { ...run.park, cashM: 500 }
     run.flowM = 0
-    const place = penOptions(run.park, [run.park.sale!.species], () => 'wire', 40, false, false).find((a): a is Extract<Action, { type: 'pen' }> => a.type === 'pen' && act(run.park, a).ok)!
+    // Where the way to it takes up nothing that pays the animal back in part.
+    const place = penOptions(run.park, [run.park.sale!.species], () => 'wire', 40, false, false).find((a): a is Extract<Action, { type: 'pen' }> => { const out = a.type === 'pen' && act(run.park, a); return out && out.ok && out.priceM >= run.park.sale!.priceM })!
     const whole = act(run.park, place)
     const billM = whole.ok ? whole.priceM : NaN
     run.park = { ...run.park, cashM: billM + spareM }
@@ -145,16 +146,18 @@ it('says what an escape cost as the control screen counted it', () => {
 })
 
 // zoo-3, step 687: Clover was named, "only wire holds it", and wired; Juniper came. Day-1 and breeds-4 wired the one that was named, and it got out all the same.
-it('promises of the fence it speaks of what that fence then does: the one named still tries, and one try in two is stopped', () => {
+it('promises of the fence it speaks of what that fence then does: the one named still tries, the first time in vain, and after that one try in two is stopped', () => {
   let told = 0
   for (const seed of [1, 2, 3, 4, 5, 6]) for (const days of [4, 6]) {
     const { run } = playRunning(seed, 'follower', { days }), t = threatView(run, RUN_ESCAPE.restSeconds)
-    if (!t?.says.includes('An electric one stops one try in two') || t.pen === null) continue
+    if (!t?.says.includes('An electric one stops the first try') || t.pen === null) continue
     run.park = { ...run.park, cashM: 50 }
     run.flowM = 0
     expect(enter(run, { tick: run.tick, kind: 'act', action: { type: 'fence', id: t.pen, fence: 'electric' } })).toBe(true)
     expect(threatView(run, RUN_ESCAPE.restSeconds)!.pen).toBe(t.pen)
-    const stopped = Array.from({ length: 400 }, (_, i) => heldBy(run.park, [t.pen!], throwsOf(seed, i))).filter((x) => x === t.pen).length
+    expect(threatView(run, RUN_ESCAPE.restSeconds)!.says).toContain('the first try it stops')
+    const stopping = (tried: boolean): number => Array.from({ length: 400 }, (_, i) => heldBy(run.park, [t.pen!], () => tried, throwsOf(seed, i))).filter((x) => x === t.pen).length, stopped = stopping(true)
+    expect(stopping(false)).toBe(400)
     expect(stopped / 400).toBeGreaterThan(0.42)
     expect(stopped / 400).toBeLessThan(0.58)
     told++

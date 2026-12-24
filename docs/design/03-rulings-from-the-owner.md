@@ -709,6 +709,29 @@ as one of many (before, one alone: 82% of what wire let out; now 52%). The first
 spark, its cry, it runs from the wire, and the assistant and THREAT say whose it was. Where it is bought: "It stops one try in two. Wire
 stops none." Measured by `tools/play/fences.ts`.
 
+**R332, later that day: a strong fence holds the first try at it, and the first animal out is another.** The coordinating session's, after
+a third stranger bought one for the animal he had been warned of three times and saw it out three hours later ("electric fence for
+nothing"); in 24 of 24 scripted zoos it was so. Now the first try at a fence nobody has tried is always held, and after it one in two.
+Before anybody has been out, the animal he fenced goes for its wire in the hours before the first escape is due, is thrown back where he
+can see it, and THREAT names the next at once; then the first escape comes by one behind wire, on the day it came before. At most two
+fences hold before it, and only where no wire is left is it one behind a strong fence, one that has held once. After a try that was held the
+rest is two minutes, not four, so that fences do not end the escapes: with one round every pen 1.5 get out before the move, where it was 2.6.
+The island follows the same rule. Undo: `untried` in `src/core/running/escapes.ts`. Measured by `tools/play/firstOut.ts`.
+
+**R352. What the zoo lays for him respects what he has, and says so before it is laid.** The coordinating session's (2026-12-24, `home/zoo-fair`),
+reversible; the same stranger found three of his views spoiled by lanes "others had laid" and his hedge cut in two by a walk. The gold square and
+the way the hand turns a pen reckon from the first day on with the keepers' lanes that are to come: of those who follow the gold squares, 79 of 96
+pens saw works on the day the third letter first asks for clear views, and none does now, for the same money. A lane goes round what guests see
+where that costs no more than half as much again, or half a million, and leaves nobody hungry. While the letter that brings the keepers lies there
+unopened its lanes stand on the ground in brown, and the assistant says whose view one would be in. What a walk or a lane would cut of his own
+planting is red on the ground and named in the hand. Undo: `laneOff` giving back the plain way; `withLanesToCome` the park as it is. Measured by
+`tools/play/lanes.ts`.
+
+**R353. Beside the hand stand two rows and no more, and never over the middle of the window.** The coordinating session's (2026-12-24, `home/zoo-fair`),
+reversible; four lines covered the ground a stranger was looking at. The price first, then what is wrong, then the rest while it fits; what does not
+keeps its picture. The assistant is silent meanwhile, and gone when he has nothing to say; a spoiled view he speaks of once for each pen, and again
+when there is something new to do about it. Undo: `twoRows` giving every line its own; `MIDDLE` in `src/game/running/overheads.ts` at nothing.
+
 **R333. What is lit on a hut's roof is what is inside it.** The coordinating session's (2026-12-23), reversible; it carries R216 and R226 into the one night. Three of four fresh players walked to huts by their lit roof sign and found an empty rack, one of them three times in a row; the sign's green cross was true (whoever is hurt is bandaged there), and nobody unhurt could know it. Rounds and bandages have each a lamp and a sign of their own, told apart from as far as either is seen; what is used up goes dark; a hut with neither is a dark house. Undo: the one sign. Carried out 2026-12-23, `home/night-mend`: round-13/one-night.md.
 
 **R334. The first half minute teaches and does not kill.** The coordinating session's (2026-12-23), reversible. The careful player of the four was caught twice in thirty seconds, before having a gun or a choice ("any move was punished and I learned nothing"), and named it the worst of a night they would pay for; another froze by luck. Whatever a player does while the first animal stares is answered by something that shows the night's rule (what moves is seen, what is still and dark is not), and the first mistake costs somebody else, as the owner's guard does ("the guard runs in"). Nobody is caught twice there. Undo: the opening as it was. Carried out 2026-12-23, `home/night-mend`: round-13/one-night.md.

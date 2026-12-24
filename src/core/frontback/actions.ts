@@ -18,6 +18,7 @@ import { coasterById } from './coasterRead.ts'
 import { coasterAct, coastersClear, sellCoaster, type CoasterAction } from './coasterAct.ts'
 import { glassLeft, tunnelsOf } from './tunnel.ts'
 import { attackOn, nextPart, nightAhead, pickUpCuts, projectOf, stakeFault, waitOf } from './iceAge.ts'
+import { laneOff, type Standing } from './laneOff.ts'
 import { STAR_ROUND, brokenThing, mendPriceM, mendTurns, readPark } from './rules.ts'
 import { fieldOf, layRoute, prune, routeTo, type Field, type Mode } from './ways.ts'
 import { SCENERY, SCENERY_SELLS, type SceneryKind } from '../data/scenery.ts'
@@ -196,8 +197,8 @@ function endFree(park: FbPark, c: number, own: readonly number[]): boolean {
   return !isSolid(park.kind[c]!)
 }
 
-/** Lays the route of `mode` to `target` on the draft (a ride's hand asks for its station's), using the cached field when its route misses the new footprint. */
-export function lay(draft: Draft, base: FbPark, mode: Mode, target: number, fresh: readonly number[]): { cells: number[]; priceM: number } | null {
+/** Lays the route of `mode` to `target` on the draft (a ride's hand asks for its station's), using the cached field when its route misses the new footprint. A lane keeps out of the views of what is `standing`. */
+export function lay(draft: Draft, base: FbPark, mode: Mode, target: number, fresh: readonly number[], standing: Standing | null = null): { cells: number[]; priceM: number } | null {
   const cached = cachedField(base, mode)
   let route = routeTo(draft, mode, cached, target)
   let field = cached
@@ -207,8 +208,9 @@ export function lay(draft: Draft, base: FbPark, mode: Mode, target: number, fres
     route = routeTo(draft, mode, field, target)
   }
   if (!route) return null
-  layRoute(draft, mode, field, route.cells)
-  return route
+  const way = mode === 'lane' && standing ? laneOff(draft, standing, target, { field, ...route }) : { field, ...route }
+  layRoute(draft, mode, way.field, way.cells)
+  return way
 }
 
 function occupy(draft: Draft, cells: readonly number[], kind: number, id: number): void {
@@ -252,7 +254,7 @@ function standPen(draft: Draft, base: FbPark, pen: FbPen, ignore: number): { pri
   if (!path) return { code: 'no-path', cell: front }
   let lane: { cells: number[]; priceM: number } | null = { cells: [], priceM: 0 }
   if (lanes) {
-    lane = lay(draft, base, 'lane', back, cells)
+    lane = lay(draft, base, 'lane', back, cells, { pens: [...draft.pens, pen], buildings: draft.buildings })
     if (!lane) return { code: 'no-lane', cell: back }
   }
   return { priceM: path.priceM + lane.priceM, laid: { path: path.cells, lane: lane.cells, pathM: path.priceM, laneM: lane.priceM } }
@@ -265,7 +267,7 @@ function standBuilding(draft: Draft, base: FbPark, b: FbBuilding, ignore: number
   if (!endFree(base, door, cells)) return { code: 'door-blocked', cell: door }
   occupy(draft, cells, KIND.building, b.id)
   // Every works joins the lane, which is one tree from the lab's door; a yard feeds by lane steps from its door.
-  const lane = lay(draft, base, 'lane', door, cells)
+  const lane = lay(draft, base, 'lane', door, cells, { pens: draft.pens, buildings: [...draft.buildings, b] })
   if (!lane) return { code: 'no-lane', cell: door }
   return { priceM: lane.priceM, laid: { path: [], lane: lane.cells, pathM: 0, laneM: lane.priceM } }
 }
@@ -557,6 +559,15 @@ function rule(park: FbPark, action: Action): Outcome {
   }
 }
 
+const toCome = new WeakMap<FbPark, FbPark>()
+/** The park as it stands once its keepers' lanes are laid: before there are any, what the letter that brings them will do. */
+export function withLanesToCome(park: FbPark): FbPark {
+  if (park.round >= STAR_ROUND.kept || !park.sightlines || !park.pens.length) return park
+  let out = toCome.get(park)
+  if (!out) toCome.set(park, (out = layLanesForStandingPens({ ...park, cashM: 1e6 })))
+  return out
+}
+
 /**
  * When Series A opens, keepers arrive (04 5): every pen standing gets its lane laid from the lane
  * that exists, at the lane's price, in the order the pens were placed. A pen whose back is blocked
@@ -572,8 +583,9 @@ export function layLanesForStandingPens(park: FbPark): FbPark {
     const field = fieldOf(draft, 'lane')
     const route = routeTo(draft, 'lane', field, back)
     if (!route) continue
-    layRoute(draft, 'lane', field, route.cells)
-    draft.cashM -= route.priceM
+    const way = laneOff(draft, draft, back, { field, ...route })
+    layRoute(draft, 'lane', way.field, way.cells)
+    draft.cashM -= way.priceM
   }
   const left = settled(draft)
   if (left.decor !== draft.decor) { draft.decor = left.decor; draft.cashM += left.backM }

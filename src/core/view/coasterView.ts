@@ -3,6 +3,7 @@
  * the animals beside it will do and what that is worth, and the test ride's one sentence. The rules are frontback/coaster*.ts's;
  * the words are coasterWords.ts's; the screen is src/game/running/coasterHand.ts.
  */
+import { cutBy } from './cutSays.ts'
 import { COASTER } from '../data/coaster.ts'
 import { act, type Action, type Refusal } from '../frontback/actions.ts'
 import type { Answer } from '../frontback/answers.ts'
@@ -208,7 +209,7 @@ export function coasterDoes(park: FbPark, lay: Extract<Action, { type: 'coaster'
   const out = act({ ...park, cashM: 1e6 }, lay)
   if (!out.ok) return { guests: 0, loses: [] }
   const was = new Map(reading(park).pens.map((r) => [r.pen.id, r.stars]))
-  return { guests: Math.round(drawsOf(out.park) - drawsOf(park)), loses: reading(out.park).pens.filter((r) => r.stars < (was.get(r.pen.id) ?? 0)).map((r) => r.pen.name) }
+  return { guests: Math.round(drawsOf(out.park) - drawsOf(park)), loses: reading(out.park).pens.filter((r) => r.stars < (was.get(r.pen.id) ?? 0)).map((r) => r.pen.name), cuts: cutBy(park, out.park, out.laid)?.text ?? null }
 }
 
 const kmh = (v: number): number => Math.round((v * 3.6) / 5) * 5
@@ -291,6 +292,7 @@ export function coasterSays(park: FbPark, hold: CoasterHold, aim: CoasterAim, on
   if (aim.closes && !hold.of) out.push(row(null, LINE_HAND.runs(coasterUpkeepM(1))))
   out.push(...through)
   if (does.loses.length) out.push(row('eye', LINE_HAND.loses(namesOf(does.loses)), true))
+  if (does.cuts) out.push(row('flower', does.cuts, true))
   return out
 }
 

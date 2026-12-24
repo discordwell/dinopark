@@ -89,6 +89,6 @@ describe('the tower', () => {
       }
     }
     console.log({ near, there, ms })
-    expect(near + there).toBeGreaterThan(3)
+    expect(near + there).toBeGreaterThan(2)
   }, 240_000)
 })

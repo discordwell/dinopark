@@ -1,11 +1,14 @@
-/** Two strangers of 2026-12-23 paid $3M for an electric fence again and again, and the very animal got out: day-1 four times, breeds-4 "what makes an electric fence worth $3M". */
+/**
+ * Two strangers of 2026-12-23 paid $3M for an electric fence again and again, and the very animal got out: day-1 four times, breeds-4 "what
+ * makes an electric fence worth $3M". A third, a day later, bought one after three warnings and saw that animal out the same day (day-2).
+ */
 import { beforeAll, describe, expect, it } from 'vitest'
 import { RUN_CLOCK, RUN_ESCAPE } from '../data/running.ts'
 import type { FenceKind } from '../data/frontBack.ts'
 import { keepZoo, openZoo } from '../keep/zooKeep.ts'
 import { threatView } from '../view/runView.ts'
 import { DAY_TICKS, ofDay } from './clock.ts'
-import { dueEscape, heldBy, triedOf } from './escapes.ts'
+import { dueEscape, heldBy, triedOf, type Try } from './escapes.ts'
 import { playRunning } from './play.ts'
 import { enter, replay, type RunLog } from './step.ts'
 import type { Run } from './state.ts'
@@ -35,31 +38,64 @@ function tries(run: Run): { out: number; held: number } {
 }
 
 describe('an electric fence', () => {
-  it('stops one try in two, and wire none', () => {
+  it('stops the first try, after that one in two, and wire none', () => {
     const wire = tries(zoo('wire')), electric = tries(zoo('electric'))
     expect(wire.held).toBe(0)
     expect(wire.out).toBeGreaterThan(5)
-    // As many tries behind either: it is what comes of them that the fence changes.
-    expect(Math.abs(electric.out + electric.held - wire.out)).toBeLessThanOrEqual(2)
+    // No fewer tries behind either: it is what comes of them that the fence changes, and after one it held the rest is shorter.
+    expect(electric.out + electric.held).toBeGreaterThanOrEqual(wire.out)
+    expect(electric.out).toBeLessThan(wire.out)
     expect(electric.held).toBeGreaterThan(0)
     expect(electric.out).toBeGreaterThan(0)
     const { park } = zoo('electric'), pen = park.pens[0]!.id
-    const share = Array.from({ length: 1000 }, (_, i) => heldBy(park, [pen], () => (i + 0.5) / 1000)).filter((x) => x === pen).length / 1000
+    const tried = () => true, share = Array.from({ length: 1000 }, (_, i) => heldBy(park, [pen], tried, () => (i + 0.5) / 1000)).filter((x) => x === pen).length / 1000
     expect(share).toBeCloseTo(RUN_ESCAPE.holds, 2)
+    expect(heldBy(park, [pen], () => false, () => 0.99)).toBe(pen)
     // Two together: a throw for each strong fence, none for wire.
     const two = [park.pens[0]!.id, park.pens[1]!.id], rolls = (...all: number[]) => () => all.shift()!
-    expect(heldBy(park, two, rolls(0.9, 0.1))).toBe(two[1])
-    expect(heldBy(park, two, rolls(0.9, 0.9))).toBeNull()
-    expect(heldBy({ ...park, pens: park.pens.map((p) => (p.id === two[1] ? { ...p, fence: 'wire' as const } : p)) }, two, rolls(0.9, 0.1))).toBeNull()
+    expect(heldBy(park, two, tried, rolls(0.9, 0.1))).toBe(two[1])
+    expect(heldBy(park, two, tried, rolls(0.9, 0.9))).toBeNull()
+    expect(heldBy({ ...park, pens: park.pens.map((p) => (p.id === two[1] ? { ...p, fence: 'wire' as const } : p)) }, two, tried, rolls(0.9, 0.1))).toBeNull()
   }, 60_000)
 
-  it('never holds the first of all', () => {
-    for (let seed = 1; seed <= 12; seed++) {
-      const run = Object.assign(zoo('electric'), { seed, firstEscapeOn: null })
-      run.met.length = 0
-      let due = null
-      for (let t = 0; t < DAY_TICKS && !due; t += RUN_CLOCK.hourTicks / 2) { run.tick = run.park.day * DAY_TICKS + t; if (!run.parties.length) run.parties.push({} as never); due = dueEscape(run, 1e6) }
-      expect(due).toMatchObject({ held: null })
+  /** What comes before the first is out, and the first, as the page would enter them, from the morning on. */
+  function untilOut(run: Run): Try[] {
+    const all: Try[] = []
+    let from = -1e6
+    for (let day = run.park.day, end = day + 4; day < end; day++) for (let of = 0; of < DAY_TICKS; of += RUN_CLOCK.hourTicks / 2) {
+      const t = (run.tick = day * DAY_TICKS + of)
+      if (!run.parties.length) run.parties.push({} as never)
+      const named = threatView(run, 1e6)!.pen, due = dueEscape(run, (t - from) / RUN_CLOCK.ticksASecond)
+      if (!due) continue
+      all.push(due)
+      from = t
+      expect(due.case.pens).toContain(named)
+      if (due.held === null) return all
+      expect(enter(run, { tick: t, kind: 'held', pen: due.held, case: due.case.kind })).toBe(true)
+    }
+    return all
+  }
+  const before = (fence: FenceKind, seed: number): Run => { const run = Object.assign(zoo(fence), { seed, firstEscapeOn: null }); run.met.length = 0; return run }
+
+  it('holds who was warned of, and the first out is another behind wire', () => {
+    for (let seed = 1; seed <= 5; seed++) {
+      const run = before('wire', seed), warned = threatView(run, 1e6)!
+      expect(warned.warns).toContain('Plain wire')
+      expect(enter(run, { tick: run.tick, kind: 'act', action: { type: 'fence', id: warned.pen!, fence: 'electric' } })).toBe(true)
+      const [held, out, ...more] = untilOut(run)
+      expect(held).toMatchObject({ held: warned.pen })
+      expect(out).toMatchObject({ held: null })
+      expect(out!.case.pens).not.toContain(warned.pen)
+      expect(more).toHaveLength(0)
+    }
+  }, 60_000)
+
+  it('lets the first of all out only after it has held, where there is no wire left', () => {
+    for (let seed = 1; seed <= 5; seed++) {
+      const tries = untilOut(before('electric', seed)), out = tries.pop()!
+      expect(out.held).toBeNull()
+      expect(tries.map((t) => t.held)).toContain(out.case.pens[0])
+      expect(tries.length).toBeLessThanOrEqual(RUN_ESCAPE.heldBefore)
     }
   }, 60_000)
 
@@ -67,6 +103,9 @@ describe('an electric fence', () => {
     const run = zoo('electric'), pen = run.park.pens[1]!
     while (ofDay(run.tick) !== 5 * RUN_CLOCK.hourTicks) run.tick++
     expect(enter(run, { tick: run.tick, kind: 'held', pen: pen.id, case: 'hunter' })).toBe(true)
+    // Not before it is seen to.
+    expect(threatView(run, 1)!.says).not.toContain('it held')
+    run.tick += 60
     expect(threatView(run, 1)!.says).toContain(`${pen.name} went for the fence at 12:00, and it held`)
     expect(threatView(run, 1e6)!.says).not.toContain('it held')
     expect(run.escape).toBeNull()

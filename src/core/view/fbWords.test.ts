@@ -42,7 +42,7 @@ describe('the words table (R118 (1))', () => {
 
   it("names the scene an animal would make when the advisor's need carries one", () => {
     const need = { kind: 'animal', species: 'velociraptor', scene: { tag: 'hunter', have: 2, need: 3 } } as const
-    expect(NEED_LINE.animal(need, () => '')).toContain('by the hunters makes three of a kind: a platform there can become a themed tower')
+    expect(NEED_LINE.animal(need, () => '')).toContain('by the hunters makes three of a kind to be seen at once: a viewing tower can go up there')
     expect(NEED_LINE.animal({ kind: 'animal', species: 'velociraptor' }, () => '')).toContain('pull them in')
   })
 })
