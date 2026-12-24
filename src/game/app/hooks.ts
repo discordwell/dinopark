@@ -462,7 +462,7 @@ export function createApp(stage: Stage, options: { readonly headless: boolean; r
     if (help.textContent !== line) help.textContent = line
     const refusal: SoundCue[] = refused ? [{ sound: 'ui.refuse', at: null, volume: 1 }] : []
     refused = false
-    sound?.play([...soundsOf(view, events), ...openingSounds(view), ...refusal], listenerOf(view), sceneOf(game, view))
+    sound?.play([...soundsOf(view, events), ...openingSounds(view, mounted.key), ...refusal], listenerOf(view), sceneOf(game, view))
     stage.render()
   }
 

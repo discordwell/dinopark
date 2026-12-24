@@ -26,7 +26,7 @@ export function jeepEntities(level: BreachLevel, b: BreachState): EntityView[] {
   if (road === undefined || b.jeeps === undefined) return []
   return b.jeeps.flatMap((n, id): EntityView[] => {
     if (distance(n.at, b.player.at) > DRAWN) return []
-    const wants = road.jeeps[id]!.wants, lies = wants !== undefined && wantOf(road, n, id) !== null && b.part === undefined
+    const wants = road.jeeps[id]!.wants, taken = wantOf(road, n, id) === null || b.part !== undefined
     const y = topAt(level, n.at), sits = b.player.jeep?.id === id ? seatedShare(b, b.player.jeep) : 0, within = sits > 0.5
     const waits = !n.runs && n.dead === undefined && b.player.jeep === undefined, left = n.dead !== undefined && b.player.jeep === undefined
     const struck = n.struck >= JEEP.smash.blows - 2 ? 2 : n.struck >= 2 ? 1 : 0
@@ -35,7 +35,8 @@ export function jeepEntities(level: BreachLevel, b: BreachState): EntityView[] {
     return [
       entity(`jeep:${id}`, 'jeep.road', v3(n.at.x, y, n.at.z), { facing: facingOf(n.yaw), variant: (waits || left || (sits > 0 && !within) ? 1 : 0) + (within ? 2 : 0) + 4 * lampsOf(n) + 16 * struck }),
       entity(`jeep:wheel:${id}`, 'jeep.wheel', v3(hub.x, y + WHEEL_AT.y, hub.z), { facing: facingOf(n.yaw), tilt: -WHEEL_AT.lean, clip: 'turn', clipTime: Math.PI + turn }),
-      ...(lies ? [entity(`jeep:part:${id}`, wants.what === 'key' ? 'person.keeper' : 'jeep.part', v3(wants.at.x, topAt(level, wants.at), wants.at.z), wants.what === 'key' ? { clip: 'death', clipTime: 60, facing: id + 1.3 } : { variant: wants.what === 'wheel' ? 1 : 0, facing: along(wants.at) })] : []),
+      // Whoever had the key goes on lying there without it.
+      ...(wants !== undefined && (!taken || wants.what === 'key') ? [entity(`jeep:part:${id}`, wants.what === 'key' ? 'person.keeper' : 'jeep.part', v3(wants.at.x, topAt(level, wants.at), wants.at.z), wants.what === 'key' ? { clip: 'death', clipTime: 60, facing: id + 1.3 } : { variant: wants.what === 'wheel' ? 1 : 0, facing: along(wants.at) })] : []),
     ]
   })
 }
