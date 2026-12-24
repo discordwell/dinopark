@@ -22,7 +22,15 @@ function tree(m: Cut, z: number, i: number) {
       m.box(hide,0,1.19,.44,.34,.045,.15)
       m.box(brass,.2,.56,.44,.06,.095,.168)
       m.box(tar,-.19,.027,.12,.045,.045,.76)
-      for(const s of sides) flat(m,K.joint,.63,.013,.6*s,.22,.34)
+      // Mud where somebody braced a boot, then dragged it backwards.
+      for(const s of sides) m.at([.69,.013,.3*s],-1.71+s*.25,()=>{
+        m.disc('#45392e',0,0,.068,.139,.173,7)
+        flat(m,'#45392e',0,0,-.165,.206,.128)
+        for(let k=0;k<3;k++)flat(m,'#876849',0,.002,k*.066,.194,.021)
+        if (s<0) for(let k=0;k<4;k++) m.tri('#55432f',[.058*k-.12,0,-.21],[.058*k-.073,0,-.21],[.071*k-.25,0,-1.11])
+      })
+      m.box(K.iron,0,.991,-.982,.26,.159,.085)
+      m.panel(K.bone,0,.991,-1.026,.195,.091)
       return
     }
     const rug = rugs[i]!
@@ -114,6 +122,23 @@ function shell(m: Cut) {
       m.box(K.iron,s*4.8,4.25,z,.22,.49,.36)
     }
   }
+  // The spill runs under the bin, broken by the scoop of a hand.
+  for(const s of sides){
+    const x=5.4*s, z=14.02
+    m.disc('#ae7737',x,.012,z,.74,.91,13,.29)
+    m.disc('#d7ac5c',x,.014,z,.536,.73,12,.23)
+    m.disc('#694d31',x-s*.28,.016,z-.43,.23,.48,10,.13)
+    for(let i=0;i<84;i++){
+      const a=x+rand()*1.88-.94, b=z-rand()*1.67
+      m.tri(i%2?brass:K.bone,[a,.018,b],[a+.047,.018,b],[a+.063,.018,b+.061])
+    }
+  }
+  // Raw gouges running across the old wheel ruts and into the missing saddle.
+  for(const s of sides) for(let j=0; j<4; j++){
+    const z=-4.1+j*.128, x=s*(.49+j*.074)
+    m.tri('#432f22',[x,.018,z],[x,.018,z+.078],[s*(2.85+j*.28),.018,z-.84])
+    m.tri('#ce9f58',[x,.019,z+.067],[x,.019,z+.101],[s*(2.4+j*.24),.019,z-.624])
+  }
   TREES.zs.forEach((z,i)=>tree(m,z,i))
   for(const [x,z] of lights) shade(m,x,z,3.04)
   for(const s of sides) {
@@ -201,8 +226,8 @@ export const stables: Room = {
     const root=control('stables')
     part(root,p,[0,0,0],m=>{
       m.box(K.iron,0,1.46,-.015,1.38,2.92,.65)
-      m.box(K.green,0,1.51,.312,1.27,2.7,.117)
-      m.box(K.soot,0,1.054,.374,.34,1.04,.04)
+      m.box('#2c5048',0,1.51,.312,1.27,2.7,.117)
+      m.box('#1e2b26',0,1.054,.374,.34,1.04,.04)
       for(const s of sides) {
         m.box(K.ochre,s*.56,1.02,.382,.07,1.26,.05)
         for (let i=0;i<4;i++) m.beam(K.bone,[s*.44,.72+i*.22,.386],[s*.25,.61+i*.22,.386],.062,.02)
@@ -237,5 +262,5 @@ export const stables: Room = {
       grain.scale.y = 1 - .945*clamp((since??0)/HALL_WORK.runs.feed)
     }}
   },
-  light: ()=>[lamp(-4.7,2.35,12.6,'brood',2)],
+  light: ()=>[lamp(-4.96,2.22,12.83,'ember',1.9)],
 }

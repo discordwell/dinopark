@@ -100,7 +100,7 @@ function shell(m: Cut) {
     m.box(K.steel,0,0,0,3,2.91,.196)
     m.at([0,0,-.142],0,()=>m.disc(voidInk,0,0,0,1.32,1.32,18),1,0,-PI/2)
     for(let i=0;i<6;i++)m.at([0,0,-.153],0,()=>m.quad(grout,[0,0,0],[-.25,.91,0],[.19,1.19,0],[.52,.88,0]),1,PI*i/3)
-    for(let i=-6;i<=6;i++)m.box(K.iron,0,.2*i,-.187,2.87,.062,.05)
+    for(let i=-6;i<=6;i++)m.box(K.iron,0,.2*i,-.176,2.87,.062,.039)
   })
 }
 // The bindings follow the shape underneath, with two rope-tight waists.

@@ -43,6 +43,8 @@ function tent(m: Cut) {
         m.tri('#893f2e', d, a, mid)
         m.beam(straw, c, d, .065)
       }
+      const edge = end>0?12:0
+      m.tri('#853929', point(edge,5), point(edge,7), [x,2.18,point(edge,5)[2]])
     }
     for (const x of [-5.6, 0, 5.6]) m.beam(K.iron, [x, 2.74, -1.1 + s * 4.4], [x, 4.99, -1.1 + s * 5.2], .047)
   }
@@ -66,7 +68,7 @@ function broken(m: Cut) {
   m.at([-.17, 0, -.16], 0, () => {
     m.lathe(cotton, [[.6, .17, .17], [.74, .31, .31], [.85, .325, .325]], 14, false)
     for (let i = 0; i < 14; i++) {
-      const tooth = (k: number) => round(k % 2 ? .37 : .32, k, 14, k % 2 ? 1.02 + .09 * Math.cos(k * 6.8) : .85)
+      const tooth = (k: number) => round(k % 2 ? .37 : .32, k, 14, k % 2 ? .996 + .113 * Math.sin(k * 1.7) : .85)
       const a = round(.325, i, 14, .85), b = round(.325, i + 1, 14, .85)
       m.quad(i % 2 ? cotton : '#fff7cc', a, b, tooth(i + 1), tooth(i))
       m.quad('#946543', a, b, round(.21, i + 1, 14, .68), round(.21, i, 14, .68))
@@ -85,7 +87,7 @@ function broken(m: Cut) {
       m.disc('#35231d', 0, 0, 0, .058, .069, 7)
       for (const t of [-.68, 0, .68]) m.at([0, .001, 0], t, () => m.tri('#241718', [-.039, 0, .02], [.039, 0, .03], [0, 0, t ? .156 : .21]))
       m.surface = tile.enamel
-      m.disc('#a3886e', -.034, .003, .003, .01, .03, 4)
+      m.disc('#c8b38d', -.034, .003, .003, .01, .03, 4)
     })
   }
 }
@@ -222,20 +224,21 @@ export const hatchery: Room = {
       for (let i = 0; i < 24; i++) {
         const a = round(.62, i, 24, 0), b = round(.62, i+1, 24, 0)
         m.beam(i%6 ? '#ffc24e' : K.bone,a,b,.083)
-        if (i%6) lit(m, () => m.beam('#db8127', round(.656,i,24,.013), round(.656,i+1,24,.013), .024))
+        if (i%6) lit(m, () => m.beam('#db8127', round(.656,i,24,.013), round(.656,i+1,24,.013), .034))
       }
     })
-    const ties = part(root, p, [0,2.51,0], m => {
+    const ties = part(root, p, [0,2.17,0], m => {
       for(let i=0; i<4; i++) {
         const [s,c] = arc(i+.5,4)
-        m.beam(K.bone,[.13*s,0,.13*c],[.62*s,-.89,.62*c],.029)
+        m.beam(K.bone,[.44*s,0,.44*c],[.62*s,-.55,.62*c],.032)
+        m.box(K.ochre,.456*s,-.02,.456*c,.086,.148,.086)
       }
     })
     const fire = part(root,p,[0,2.13,0],m => lit(m, () => m.post('#ffb142',0,0,0,.33,.098,.44,10)))
     return { root, pose(share, since) {
       const drop = .21 * (since === null ? share : 1 - clamp(since * 2))
       ring.position.y = 1.62 - drop
-      ties.scale.y = 1 + drop / .89
+      ties.scale.y = 1 + drop / .55
       fire.visible = since !== null
       fire.scale.setScalar(clamp((since ?? 0) / .65))
     } }

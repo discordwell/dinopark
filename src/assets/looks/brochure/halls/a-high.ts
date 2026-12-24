@@ -15,7 +15,7 @@ function wall(m: Cut) {
     for(let i=0;i<4;i++){
       const next=i===3?2:x+.66+rand()*.52
       const a: V=[x,y,.021],b: V=[next-.023,y,.021],c: V=[next-.05,y+1.23,.013],d: V=[x+.018,y+1.23,.014]
-      const peak: V=[(x+next)*.5,y+.21+rand()*.75,.11+rand()*.13]
+      const peak: V=[(x+next)*.5,y+.21+rand()*.75,.062+rand()*.082]
       m.tri(stone,a,b,peak)
       m.tri(i%2?'#566371':'#667885',b,c,peak)
       m.tri('#455260',c,d,peak)
@@ -147,7 +147,7 @@ function shell(m: Cut) {
     m.disc('#436778',s*2.73,.011,1.82,.72,1.13,10,.41)
   }
   m.surface=tile.enamel
-  m.at([4.12,0,8.492],PI,()=>recorder(m,3,.13))
+  m.at([4.12,0,8.499],PI,()=>recorder(m,3,.146))
 }
 
 // Moving paper between two spools, a brass tracing arm, and a burst of
@@ -169,9 +169,9 @@ function recorder(m: Cut, w: number, depth: number) {
     m.post(K.iron,s*.41*w,2.18,z,.116,.094)
     m.box(K.bright,s*.26*w,2.28,z,.29,.062,.038)
   }
-  m.beam(copper,[w*.35,1.16,z+.104],[w*.126,1.89,z+.1],.067)
-  m.post(K.soot,w*.126,1.91,z+.1,.074,.13)
-  m.box(K.iron,0,2.5,z,w,.12,.26)
+  m.beam(copper,[w*.35,1.16,z+.062],[w*.126,1.89,z+.048],.057)
+  m.post(K.soot,w*.126,1.91,z+.052,.064,.13)
+  m.box(K.iron,0,2.5,z,w,.12,.21)
   lit(m,()=>m.box('#e9c477',0,2.42,z+.047,w*.66,.051,.09))
 }
 
