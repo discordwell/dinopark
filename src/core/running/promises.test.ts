@@ -143,16 +143,19 @@ it('says what an escape cost as the control screen counted it', () => {
   expect(BACK_HOME({ ...home, billM: 2.9 }, () => '')).toContain('$2.9M')
 })
 
-// zoo-3, step 687: Clover was named, "only wire holds it", and wired; Juniper came.
-it('says who will be the next once the fence it speaks of is bought', () => {
+// zoo-3, step 687: Clover was named, "only wire holds it", and wired; Juniper came. Day-1 and breeds-4 wired the one that was named, and it got out all the same.
+it('promises of the fence it speaks of what that fence then does: the one named still tries, and one try in two is stopped', () => {
   let told = 0
   for (const seed of [1, 2, 3, 4, 5, 6]) for (const days of [4, 6]) {
-    const { run } = playRunning(seed, 'follower', { days }), t = threatView(run, RUN_ESCAPE.restSeconds), next = / it would be (.+)’s turn/.exec(t?.says ?? '')?.[1]
-    if (!next || t!.pen === null) continue
+    const { run } = playRunning(seed, 'follower', { days }), t = threatView(run, RUN_ESCAPE.restSeconds)
+    if (!t?.says.includes('An electric one stops one try in two') || t.pen === null) continue
     run.park = { ...run.park, cashM: 50 }
     run.flowM = 0
-    expect(enter(run, { tick: run.tick, kind: 'act', action: { type: 'fence', id: t!.pen, fence: 'electric' } })).toBe(true)
-    expect(run.park.pens.find((p) => p.id === threatView(run, RUN_ESCAPE.restSeconds)!.pen)!.name).toBe(next)
+    expect(enter(run, { tick: run.tick, kind: 'act', action: { type: 'fence', id: t.pen, fence: 'electric' } })).toBe(true)
+    expect(threatView(run, RUN_ESCAPE.restSeconds)!.pen).toBe(t.pen)
+    const stopped = Array.from({ length: 400 }, (_, i) => heldBy(run.park, [t.pen!], throwsOf(seed, i))).filter((x) => x === t.pen).length
+    expect(stopped / 400).toBeGreaterThan(0.42)
+    expect(stopped / 400).toBeLessThan(0.58)
     told++
   }
   expect(told).toBeGreaterThan(1)
