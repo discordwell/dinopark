@@ -61,7 +61,7 @@ export function townViewOf(level: BreachLevel, b: BreachState): TownView | undef
 }
 
 /** The light a window throws down before it, and an open door. */
-const THROWN = { window: { power: 3.4, out: 1.5 }, door: { power: 6, out: 1.7 } } as const
+const THROWN = { window: { power: 2.1, out: 1.5 }, door: { power: 6, out: 1.7 } } as const
 
 /** What moves or burns there in this frame. */
 export function townFrame(level: BreachLevel, b: BreachState): { readonly entities: EntityView[]; readonly lamps: LampView[] } {

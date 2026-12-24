@@ -54,7 +54,7 @@ export const TOWN_END = {
   houses: [
     { make: 'long', s: 60.5, side: 12.6, turn: -1.2 },
     { make: 'gable', s: 66, side: -7.4, turn: 1.15 },
-    { make: 'balcony', s: 78.5, side: 7.6, turn: -1.1 },
+    { make: 'balcony', s: 78.5, side: 9.4, turn: -1.1 },
     { make: 'shop', s: 79.5, side: -11.4, turn: 0.95 },
     { make: 'gable', s: 96, side: 0.6, turn: -0.12 },
     { make: 'balcony', s: 93, side: -14.6, turn: 0.75 },
@@ -65,9 +65,9 @@ export const TOWN_END = {
   ] as readonly { readonly make: TownMake; readonly s: number; readonly side: number; readonly turn: number }[],
   /** The lamps beside the way, which burn as the gate parts and go out as it slams, and are not lit again; how far off its middle. */
   lamps: { at: [13, 21, 30, 40, 51], off: 5.5, /** Seconds after he passed: as its leaves meet. */ out: 3 },
-  /** Its first lamp, and where each of his men stands by it, by roster place; each keeps his own, so that where one is dead there is a gap. */
+  /** Its first lamp, and where each of his men stands, by roster place: a few steps past it, so that its light is on their faces. Each keeps his own, so that where one is dead there is a gap. */
   lamp: { s: 80.5, side: 2.2 },
-  stand: [[78.2, 0.9], [77.4, -0.9], [79.4, -1.9], [80.6, -0.2], [78.8, 3.4], [82.2, 1]] as readonly (readonly [number, number])[],
+  stand: [[82.3, -0.6], [83.2, -2.3], [82, 1.1], [84.7, -1], [82.4, -4.3], [85, -3.7]] as readonly (readonly [number, number])[],
 
   /** Seconds from his passing to the first of it: after the slam, or after the last blow, there is nothing for so long. */
   dark: { quiet: 6.2, struck: 5.4 },
@@ -76,7 +76,7 @@ export const TOWN_END = {
   /** The air opens over the hollow, from so long after the first window to so long after it, to so much (FirstPersonView.over). */
   opens: { from: 0.3, to: 7.5, over: 1.55 },
   /** Which windows are lit, seconds after the first: house, window. Somebody opens the shutters, one house after another, now that the sirens have given the all-clear. */
-  windows: [[4, 1, 0], [2, 1, 1.9], [4, 2, 2.7], [1, 1, 4.4], [6, 0, 5.3], [3, 1, 6.9], [0, 1, 7.6], [5, 2, 8.8], [7, 0, 9.4], [2, 2, 10.6], [8, 0, 11.5], [1, 0, 12.4], [0, 0, 13.6]] as readonly (readonly [house: number, window: number, at: number])[],
+  windows: [[4, 1, 0], [2, 1, 1.9], [1, 1, 4.4], [6, 0, 5.3], [3, 1, 6.9], [0, 1, 7.6], [5, 2, 8.8], [7, 0, 9.4], [8, 0, 11.5], [1, 0, 12.4]] as readonly (readonly [house: number, window: number, at: number])[],
   shutter: { seconds: 0.45, heardMost: 5 },
   /** And the first lamp, which goes out again for these moments before it holds. */
   lampAt: 5.9,
