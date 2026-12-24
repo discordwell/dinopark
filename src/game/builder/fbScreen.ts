@@ -25,6 +25,7 @@ import { OWNER_LINES } from '../../core/data/advisor.ts'
 import { H, KIND, TURNS, W, buildingById, buildingsOf, cellOf, isPath, penById, penEnds, sideOf, squareCells, xOf, yOf, type FbPark, type Turn } from '../../core/frontback/park.ts'
 import { litFor } from '../../core/view/bestTurn.ts'
 import type { Lit } from '../../core/frontback/facing.ts'
+import { viewsLost, worksBy } from '../../core/frontback/laneOff.ts'
 import { STAR_ROUND } from '../../core/frontback/rules.ts'
 import type { Lack } from '../../core/frontback/rules.ts'
 import { memorialPieces } from '../../assets/looks/brochure/morning.ts'
@@ -32,7 +33,7 @@ import { blockedUnder, nearFit } from '../../core/view/nearFit.ts'
 import { GOLD_EDGE, createEdgeButton, offWindow } from './edgeMark.ts'
 import { buildingEntities, builtEntities, cellCentre, fbEntities, fbMeadow, fbOpening, fbPenPlans, laneDepths, occupiedGlow, penEntities, plotEntity } from './fbScene.ts'
 import { armouryOutOfReachM, gateRound, heldPaid, heldPriceM, fitsKept, lostLines, openFirst, ownerMoment, repeatKind, saleSign, towersOpened, towerSpots, shortOfCash, shownGain, shutOf, stationSpots, viewsSpoiled, tileTitle, type FbFrame, type HandFrame, type Held, type OwnerMoment, type PaletteTile, type Shut } from '../../core/view/fbView.ts'
-import { ARMOURY_WORD, BROKEN_LABEL, BUTTON, HAMMER_SAYS, OPEN_FIRST, STAKE_NO_ROOM, ICE_AGE_LETTER, ICE_AGE_PART, MEND_BOWL, MEND_PATH, FITS_CASH, FITS_WAY_CASH, FITS_NOWHERE, FITS_TURNED, LACK_FIRST, LAND_ASKS, LAND_FIRST, LAND_YES, LANES_LAID, NO_STATION_SPOT, PART_NAME, LIT_GROUND, REPEAT_KIND, RED_LINE, SHUT_LINE, animalName, ticketOf } from '../../core/view/fbWords.ts'
+import { ARMOURY_WORD, BROKEN_LABEL, BUTTON, HAMMER_SAYS, OPEN_FIRST, STAKE_NO_ROOM, ICE_AGE_LETTER, ICE_AGE_PART, MEND_BOWL, MEND_PATH, FITS_CASH, FITS_WAY_CASH, FITS_NOWHERE, FITS_TURNED, LACK_FIRST, LAND_ASKS, LAND_FIRST, LAND_YES, LANES_LAID, NO_STATION_SPOT, PART_NAME, LIT_GROUND, REPEAT_KIND, SHUT_LINE, animalName, ticketOf } from '../../core/view/fbWords.ts'
 import { ACT, ARMOURY, ICE_AGE, MOVE, SECTIONS, type SectionId } from '../../core/data/frontBack.ts'
 import { uncoveredPath, weaponsHeld, weaponsNeeded } from '../../core/frontback/rules.ts'
 import type { SiteCell } from '../../contract/ids.ts'
@@ -615,12 +616,10 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       const fed = pr.feeds.map((id) => penById(after, id)).filter((p) => p !== undefined).map((p) => ({ x: (xOf(p.corner) + sideOf(p) / 2) * M, z: (yOf(p.corner) + sideOf(p) / 2) * M, y: 3 }))
       // The red lines (04 3.8): from the held pen's spot to each works that spoils it, and from held works to each
       // standing pen's front it would spoil (the third star it costs).
-      const fronts = viewsSpoiled(park, pr, h.held.kind === 'moving' ? h.held.id : null).map((id) => penById(after, id) ?? penById(park, id)).filter((p) => p !== undefined).map((p) => penEnds(p).front).filter((c) => c >= 0)
-      const spoils = park.round >= STAR_ROUND.unspoilt ? [...pr.spoiledBy, ...fronts].map((c) => ({ ...cellCentre(c), y: 3 })) : []
-      if (spoils.length > 0 && !firstSaid.has('red')) {
-        firstSaid.add('red')
-        advisor.react(RED_LINE, FB_VIEW.reactSeconds)
-      }
+      // From the first lanes on, before the star for it comes.
+      const early = park.round < STAR_ROUND.unspoilt, mine = h.held.kind === 'moving' ? h.held.id : park.nextId
+      const fronts = (early ? viewsLost(park, after) : viewsSpoiled(park, pr, h.held.kind === 'moving' ? h.held.id : null)).map((id) => penById(after, id) ?? penById(park, id)).filter((p) => p !== undefined).map((p) => penEnds(p).front).filter((c) => c >= 0)
+      const spoils = park.round >= STAR_ROUND.kept ? [...(early ? worksBy(after).get(mine) ?? [] : pr.spoiledBy), ...fronts].map((c) => ({ ...cellCentre(c), y: 3 })) : []
       const gain = shownGain(park, pr)
 
       if (gain.ticket) {

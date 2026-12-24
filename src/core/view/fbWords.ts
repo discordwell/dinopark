@@ -112,9 +112,9 @@ export const BOWL_MOVE = (name: string): string => `${name} is hungry, and no ya
  * Round twenty-three: no new pen opens a themed tower, and moving one of the park's own does (7 parks of 20 at the
  * investors' letter, round twenty-two); the advisor names the pen to move and the scene it completes.
  */
-export const TOWER_MOVE = (name: string, tag: Tag): string => `Move ${name} by the ${SCENE_NAME[tag]}: three of a kind, and a platform there can become a themed tower. Click ${name} to move it.`
+export const TOWER_MOVE = (name: string, tag: Tag): string => `Move ${name} by the ${SCENE_NAME[tag]}: three of a kind to be seen at once, and a viewing tower can go up there. Click ${name} to move it.`
 /** The same where the move is a turn where it stands: its platform to the side that sees the other two. */
-export const TOWER_TURN = (name: string, tag: Tag): string => `Turn ${name} where it stands: three of a kind by the ${SCENE_NAME[tag]}, and a platform there can become a themed tower. Click ${name} to move it.`
+export const TOWER_TURN = (name: string, tag: Tag): string => `Turn ${name} where it stands: three of a kind to be seen at once by the ${SCENE_NAME[tag]}, and a viewing tower can go up there. Click ${name} to move it.`
 /** Where s.11's armoury is made, said after the section. */
 export const ARMOURY_WHERE = 'Click a station to certify it.'
 
@@ -132,7 +132,7 @@ export const NEED_LINE: Readonly<Record<Need['kind'], (need: Need, penName: (pen
   // Core (13:59Z): where the animal completes a scene, the advisor names the scene.
   animal: (n) => (n.kind !== 'animal' ? '' : n.scene
     // R144: the player never reads "scene"; R148: three of a kind in a platform's view let it be upgraded to a tower.
-    ? `A ${speciesName(n.species).toLowerCase()} by the ${SCENE_NAME[n.scene.tag]} makes three of a kind: a platform there can become a themed tower.`
+    ? `A ${speciesName(n.species).toLowerCase()} by the ${SCENE_NAME[n.scene.tag]} makes three of a kind to be seen at once: a viewing tower can go up there.`
     : `Guests want more. A ${speciesName(n.species).toLowerCase()} would pull them in.`),
   'no-room': () => 'No room left here. Move a pen, or wait for more land.',
   save: () => 'Save up: run a day and the gate pays.',
@@ -143,7 +143,7 @@ export const NEED_LINE: Readonly<Record<Need['kind'], (need: Need, penName: (pen
   land: () => 'We need more room. Click the sale sign next door to buy more land.',
   // Core (round eleven, R148): the advisor names a tower, and says where it is made: the platform's card (round nineteen).
   tower: (n, name) => (n.kind !== 'tower' ? '' : n.tier === 3
-    ? `Guests on ${name(n.pen)}’s platform see three ${SCENE_NAME[n.tag]}. Click it to upgrade it to a themed tower.`
+    ? `Guests on ${name(n.pen)}’s platform see three ${SCENE_NAME[n.tag]}. Click it to raise a viewing tower there.`
     : `Guests on ${name(n.pen)}’s tower could see five ${SCENE_NAME[n.tag]}. Click it to upgrade it again.`),
 }
 
@@ -214,8 +214,6 @@ export const LIT_GROUND = 'Lit ground takes it. The gold square is a good spot.'
  */
 export const REPEAT_KIND = (species: string, nth: number, share: number): string =>
   `A ${nth === 2 ? 'second' : 'third'} ${species} draws ${Math.round(share * 100)}% of the first's guests: people come for new kinds.`
-/** Item 2: the first red line in the hand (stranger I lost about 15 minutes; N read them as lane crosses). */
-export const RED_LINE = 'Red line: those works would spoil the view.'
 
 /** The advisor's line while the held part fits nowhere on our land, and the way out. */
 export const FITS_NOWHERE = (partName: string): string => `No room for a ${partName.toLowerCase()} on our land. Click a pen to move it.`
@@ -332,7 +330,7 @@ export const BUTTON = {
   sell: 'Sell',
   sellSure: 'Sell?',
   /** R148: a pen's platform upgraded to a themed tower, from its card; then to its second tier. */
-  tower: 'Themed tower',
+  tower: 'Viewing tower',
   towerAgain: 'Upgrade again',
 } as const
 
@@ -356,7 +354,7 @@ export const TOWER_SEES = (t: { readonly tag: Tag | null; readonly animals: read
 /** A mark as the kinds that have it. */
 export const TOWER_KIND: Readonly<Record<Tag, string>> = { hunter: 'hunter', grazer: 'plant-eater', large: 'large animal', colossal: 'giant', jurassic: 'Jurassic animal', cretaceous: 'Cretaceous animal' }
 /** A plain platform's card where it is one kind short of a tower (R328: not a word of it before). The zoo's says which animal and where instead (view/towerSays.ts). */
-export const TOWER_SHORT = (tag: Tag): string => `Its platform sees two kinds of ${TOWER_KIND[tag]}. With a third in sight a button here makes it a themed tower: more guests for all three.`
+export const TOWER_SHORT = (tag: Tag): string => `From its rail people see two kinds of ${TOWER_KIND[tag]}. With a third in sight a button here raises a viewing tower: more guests for all three.`
 
 /** A certified station's word on its card, before the heavy weapons it holds (s.11). */
 export const ARMOURY_WORD = 'armoury'

@@ -3,8 +3,9 @@
  * gold, and what it costs is said, so that nobody hunts for it (zoo-1: "about twenty places" for a dilophosaurus, days 5 to 7).
  */
 import type { SpeciesId } from '../../contract/park.ts'
-import { act, type Action } from '../frontback/actions.ts'
+import { act, withLanesToCome, type Action } from '../frontback/actions.ts'
 import { reading } from '../frontback/hand.ts'
+import { viewsLost, worksBy } from '../frontback/laneOff.ts'
 import type { FbPark, Turn } from '../frontback/park.ts'
 import { penOptions } from '../frontback/players.ts'
 import { STAR_ROUND } from '../frontback/rules.ts'
@@ -18,6 +19,7 @@ export interface GoodSpot {
   readonly priceM: number
   /** Keepers bring its food there, or none are needed yet. */
   readonly fed: boolean
+  /** Its guests see no works, nor will when the keepers' lanes come. */
   readonly clear: boolean
 }
 
@@ -38,8 +40,8 @@ export function goodSpot(park: FbPark, species: SpeciesId): GoodSpot | null {
     const out = act(rich, a)
     if (!out.ok) continue
     const mine = reading(out.park).pens.find((p) => p.pen.id === rich.nextId)!
-    const fed = rich.round < STAR_ROUND.kept || mine.kept, clear = rich.round < STAR_ROUND.unspoilt || !mine.spoiledBy.length
-    const worth = (fed ? 1e6 : 0) + (clear ? 1e5 : 0) + (1000 * (drawsOf(out.park) - now)) / Math.max(out.priceM, 1)
+    const fed = rich.round < STAR_ROUND.kept || mine.kept, soon = withLanesToCome(out.park), clear = !worksBy(soon).get(rich.nextId)!.length
+    const worth = (fed ? 1e6 : 0) + (clear ? 1e5 : 0) - 1e5 * viewsLost(withLanesToCome(rich), soon).length + (1000 * (drawsOf(out.park) - now)) / Math.max(out.priceM, 1)
     if (worth > best) { best = worth; top = { corner: a.corner, turn: a.turn, priceM: out.priceM, fed, clear } }
   }
   of.set(species, top)

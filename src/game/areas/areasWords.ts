@@ -64,7 +64,7 @@ export const ANIMAL_NOTE = {
   coat: 'Nobody has seen a coat like it: it draws as a first.',
   breed: (name: string): string => `They come to see a ${name}: it draws as a first.`,
   sees: (what: string): string => `A tower here would see ${what}.`,
-  near: (names: readonly string[]): string => `From its platform you also see ${names.slice(0, 3).join(', ')}. With three kinds that go together, like three hunters, a button here makes it a themed tower: more guests for all three.`,
+  near: (names: readonly string[]): string => `From its platform you also see ${names.slice(0, 3).join(', ')}. With three kinds that go together, like three hunters, a button here raises a viewing tower: more guests for all three.`,
   loud: (by: 'strip' | 'guns'): string => (by === 'strip' ? 'The planes scare it off its front.' : 'The guns scare it off its front.'),
   walk: (back: number): string => `${Math.round(back * 100)}% turn back: too far from their beds and from the road.`,
 } as const

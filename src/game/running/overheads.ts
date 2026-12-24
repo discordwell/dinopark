@@ -6,6 +6,7 @@
 import { px, tall, wide, words } from '../front/words.ts'
 import { COMFORT } from '../../core/view/comfort.ts'
 import { PAW } from './rideCard.ts'
+import { twoRows } from '../../core/view/twoRows.ts'
 import type { HandLine, SaysIcon } from '../../core/view/runView.ts'
 import type { Thought } from '../../core/running/state.ts'
 import { esc } from '../builder/panels.ts'
@@ -27,6 +28,8 @@ const CSS = `
 .run-hand{position:absolute;left:0;top:0;z-index:2;display:flex;flex-direction:column;gap:2px;background:#fff5d5f2;color:#123849;border:2px solid #123849;border-radius:9px;padding:5px 9px 6px;font:700 13px/1.25 system-ui,sans-serif;box-shadow:2px 3px 0 #03263355;pointer-events:none}
 .run-hand[hidden]{display:none}
 .run-hand div{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.run-hand div>span+svg,.run-hand div>span+span{margin-left:8px}
+.run-hand .left{opacity:.85;width:16px;height:16px}
 .run-hand .bad{color:#c0341f}
 .run-hand .asks{gap:7px;margin-top:5px}
 .run-hand button{pointer-events:auto;cursor:pointer;font:800 13px/1.2 system-ui,sans-serif;color:#123849;background:#fffaf0;border:2px solid #123849;border-radius:9px;padding:6px 11px}
@@ -110,6 +113,8 @@ export interface HandAsk { readonly action: string; readonly says: string; reado
 const TOP = '.run-ask, .run-why', RIGHT = '.run-money, .run-offer, .wantstrip, .run-post .fb-letter, .run-post .run-card'
 /** A box on the page, in pixels. */
 export interface Box { readonly x0: number; readonly y0: number; readonly x1: number; readonly y1: number }
+/** The middle of the window, in shares of it: no tip of the hand's lies over it. */
+const MIDDLE = { x: 0.32, y0: 0.33, y1: 0.62 } as const
 /** Pixels at the window's foot where the advisor speaks. */
 const ADVISOR = 84
 /** Money at one place is gathered this long before it is shown as one sum. */
@@ -120,7 +125,7 @@ export interface Overheads {
   think(t: ThoughtAt): void
   /** Money at a place (world metres), $M, in or out. */
   money(key: string, x: number, z: number, m: number): void
-  /** The lines beside what is in hand, or null: under the foot of its ground, or at its right corner (`left`: its left) where the advisor would lie over them. Never over `clearOf`: the good spot they speak of. */
+  /** The lines beside what is in hand, or null, in two rows at most: under the foot of its ground, or at its right corner (`left`: its left) where the advisor would lie over them; off the middle of the window, where he looks. Never over `clearOf`: the good spot they speak of. */
   hand(lines: readonly HandLine[] | null, foot: { x: number; y: number } | null, side: { x: number; y: number } | null, left?: boolean, clearOf?: Box | null, asks?: readonly HandAsk[]): void
   /** The thought drawn at a point of the page, or null. */
   thoughtAt(x: number, y: number): { readonly thought: Thought; readonly x: number; readonly z: number } | null
@@ -203,7 +208,7 @@ export function createOverheads(overlay: HTMLElement, toScreen: (x: number, z: n
       const at = foot ?? side
       handEl.hidden = !lines?.length || !at
       if (!lines?.length || !at) return
-      const html = lines.map((l) => `<div class="${l.bad ? 'bad' : ''}">${l.icon === 'money' ? COIN : picture(l.icon)}<span>${esc(l.text)}</span></div>`).join('') +
+      const two = twoRows(lines), html = two.rows.map((row, i) => `<div>${row.map((l) => `${l.icon === 'money' ? COIN : picture(l.icon)}<span class="${l.bad ? 'bad' : ''}">${esc(l.text)}</span>`).join('')}${i === 0 ? two.left.map((l) => (l.icon === 'money' ? '' : picture(l.icon)).replace('<svg', '<svg class="left"')).join('') : ''}</div>`).join('') +
         (asks.length ? `<div class="asks">${asks.map((a) => `<button data-action="${a.action}" class="${a.main ? 'main' : ''}">${esc(a.says)}</button>`).join('')}</div>` : '')
       if (html !== handHtml) handEl.innerHTML = handHtml = html
       const w = wide(handEl), h = tall(handEl)
@@ -214,7 +219,11 @@ export function createOverheads(overlay: HTMLElement, toScreen: (x: number, z: n
       const first = under ?? (side ? { x: left ? side.x - 14 - w : side.x + 14, y: side.y - h / 2 } : { x: at.x - w / 2, y: at.y })
       // Else beside the ground on its right or its left, else on the far side of the good spot.
       const beside = side && foot ? [{ x: side.x + 14, y: side.y - h / 2 }, { x: 2 * foot.x - side.x - 14 - w, y: side.y - h / 2 }] : []
-      const places = [first, ...beside, ...(clearOf ? [{ x: clearOf.x0 - w - 8, y: first.y }, { x: first.x, y: clearOf.y0 - h - 8 }] : [])].filter(fits)
+      const near = [first, ...beside, ...(clearOf ? [{ x: clearOf.x0 - w - 8, y: first.y }, { x: first.x, y: clearOf.y0 - h - 8 }] : [])]
+      // Off the middle of the window, by the shortest way: that is the ground he is looking at.
+      const eye: Box = { x0: innerWidth * MIDDLE.x, x1: innerWidth * (1 - MIDDLE.x), y0: innerHeight * MIDDLE.y0, y1: innerHeight * MIDDLE.y1 }
+      const off = near.filter((p) => over(p, eye)).flatMap((p) => [{ x: p.x, y: eye.y1 }, { x: p.x, y: eye.y0 - h }, { x: eye.x1, y: p.y }, { x: eye.x0 - w, y: p.y }]).sort((a, b) => Math.hypot(a.x - first.x, a.y - first.y) - Math.hypot(b.x - first.x, b.y - first.y))
+      const places = [...near.filter((p) => !over(p, eye)), ...off].filter(fits)
       const to = places.find((p) => !panels.some((b) => over(p, b))) ?? places[0] ?? first
       let x = Math.min(innerWidth - w - 8, Math.max(8, to.x)), y = Math.min(innerHeight - (ADVISOR * words()) - h, Math.max(8, to.y))
       // Clear of what stands at the window's top and right, not behind it.

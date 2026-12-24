@@ -14,6 +14,7 @@ import { BRIDGE, FB_FENCE, FB_SPECIES, MOVE, NEAR_MISS, NOVELTY, ROUNDS, TOWER, 
 import { CELL_WORLD_METRES } from '../data/scale.ts'
 import { SCENERY_SELLS } from '../data/scenery.ts'
 import { WALK } from '../data/corners.ts'
+import { LINE as GONDOLA } from '../data/gondola.ts'
 import { MOVE_CLOCK } from '../data/theMove.ts'
 import { RUN_CLOCK, RUN_LETTERS, RUN_OFFERS } from '../data/running.ts'
 import { act } from '../frontback/actions.ts'
@@ -50,11 +51,13 @@ import type { Need } from '../frontback/players.ts'
 import { STAR_ROUND } from '../frontback/rules.ts'
 import { litFor, waysHere } from './bestTurn.ts'
 import { goodSpot } from './goodSpot.ts'
+import { viewsLost, worksBy } from '../frontback/laneOff.ts'
+import { cutBy } from './cutSays.ts'
 import { blockedBy, nearFit, nearSays } from './nearFit.ts'
 import { towerHere, towerNext, towerThere } from './towerSays.ts'
 import { towerCard, viewsSpoiled, type FbFrame, type HandFrame, type TowerCard } from './fbView.ts'
 import { animalName } from './fbWords.ts'
-import { BILL_NEXT, CARD_WORDS, CLOSING_LINE, DOING_SAYS, GOING_SAYS, GUEST_SAYS, HAND_SAYS, HELD_BY, LEAVING, OFFER_SAYS, PACK_SAYS, PATH_SAYS, PEN_SAYS, POINTED, RAIL_SAYS, ROOM_HELPS, REFUSED_ALL, REFUSED_WHY, SHORT_DRAW, SHORT_TODAY, HELD_AT, HELD_TODAY, THREAT_SAYS, clockText, TOO_DEAR, WHY_LINE, WOULD_BRING, namesOf } from './runWords.ts'
+import { BILL_NEXT, CARD_WORDS, CLOSING_LINE, DOING_SAYS, GOING_SAYS, GUEST_SAYS, HAND_SAYS, HELD_BY, LEAVING, LONG_WALK, YARD_FIRST, OFFER_SAYS, PACK_SAYS, PATH_SAYS, PEN_SAYS, POINTED, RAIL_SAYS, ROOM_HELPS, REFUSED_ALL, REFUSED_WHY, SHORT_DRAW, SHORT_TODAY, HELD_AT, HELD_TODAY, THREAT_SAYS, clockText, TOO_DEAR, WHY_LINE, WOULD_BRING, namesOf } from './runWords.ts'
 
 /** What an animal is called on its sign; the herd by its kind. */
 export const nameOf = (park: FbPark, pen: number): string => penById(park, pen)?.name ?? rideById(park, pen)?.name ?? (park.herd?.id === pen ? 'The mammoths' : '')
@@ -632,21 +635,30 @@ export function handSays(run: Run, park: FbPark, hand: HandFrame, anyWay = false
   const id = held.kind === 'moving' ? held.id : park.nextId
   const mine = pr.reading.pens.find((p) => p.pen.id === id)
   const names = (ids: readonly number[]): string => namesOf(ids.map((x) => nameOf(pr.after, x)))
+  const spoilt = park.round >= STAR_ROUND.unspoilt ? viewsSpoiled(park, pr, held.kind === 'moving' ? held.id : null) : park.round >= STAR_ROUND.kept ? viewsLost(park, pr.after) : [], cut = cutBy(park, pr.after, pr.laid)
+  // A pen where few could walk to it.
+  const long = pr.stars !== null ? walkTo(pr.after, id) : 1
   if (mine) {
     // What another way round would give it, where the player holds it to this one.
     const best = anyWay ? null : bestWay(waysHere(park, held, middleCell(hand), (a, b) => drawsOf(b) - drawsOf(a)), hand.turn)
     if (park.round >= STAR_ROUND.kept) {
-      const reach = FB_SPECIES[mine.pen.species].reach
-      out.push(mine.kept ? line('bowl', HAND_SAYS.fed) : line('bowl', mine.keeperSteps >= 0 ? HAND_SAYS.tooFar(mine.keeperSteps, reach) : HAND_SAYS.hungry, true))
-      const gold = !mine.kept && held.kind === 'part' ? goodSpot(park, mine.pen.species) : null
-      if (!mine.kept) out.push(line(null, best?.fed ? HAND_SAYS.turnFed : gold?.fed ? HAND_SAYS.toGold(gold.priceM, gold.clear && park.round >= STAR_ROUND.unspoilt) : litFor(park, held, TURNS).near.length ? HAND_SAYS.toLight : HAND_SAYS.yardNearer))
+      const { reach } = FB_SPECIES[mine.pen.species], gold = !mine.kept && held.kind === 'part' ? goodSpot(park, mine.pen.species) : null
+      // What is wrong and what mends it are one line.
+      if (!mine.kept) out.push(line('bowl', best?.fed ? HAND_SAYS.turnFed : gold?.fed ? HAND_SAYS.toGold(gold.priceM, gold.clear) : litFor(park, held, TURNS).near.length ? (mine.keeperSteps >= 0 ? HAND_SAYS.tooFar(mine.keeperSteps, reach) : HAND_SAYS.hungry) : YARD_FIRST(animalName(mine.pen.species).toLowerCase(), reach), true))
     }
-    if (park.round >= STAR_ROUND.unspoilt) out.push(mine.spoiledBy.length ? line('eye', anyWay ? HAND_SAYS.worksAll : HAND_SAYS.works, true) : line('view', HAND_SAYS.clear))
-    if (mine.spoiledBy.length && best?.clear) out.push(line(null, HAND_SAYS.turnClear))
+    if (long < 0.9) out.push(line('walk', LONG_WALK(1 - long, park.round >= GONDOLA.round), true))
+    if (spoilt.length) out.push(line('eye', HAND_SAYS.spoils(names(spoilt)), true))
+    if (cut) out.push(line('flower', cut.text, true))
+    // From the first lanes on, though it is a star only from the third letter: by then three of a stranger's views were gone (day-2).
+    if (park.round >= STAR_ROUND.kept && worksBy(pr.after).get(id)!.length) out.push(line('eye', best?.clear ? HAND_SAYS.turnClear : anyWay ? HAND_SAYS.worksAll : HAND_SAYS.works, true))
+    if (mine.kept && park.round >= STAR_ROUND.kept) out.push(line('bowl', HAND_SAYS.fed))
+    if (park.round >= STAR_ROUND.unspoilt && !mine.spoiledBy.length) out.push(line('view', HAND_SAYS.clear))
     if (held.kind === 'part' && mine.nth > 1) out.push(line('same', HAND_SAYS.again(animalName(mine.pen.species).toLowerCase(), NOVELTY[Math.min(mine.nth, NOVELTY.length) - 1]!), true))
-  } else out.push(pr.feeds.length ? line('bowl', HAND_SAYS.feeds(names(pr.feeds))) : line('bowl', HAND_SAYS.feedsNone, true))
-  const spoilt = park.round >= STAR_ROUND.unspoilt ? viewsSpoiled(park, pr, held.kind === 'moving' ? held.id : null) : []
-  if (spoilt.length) out.push(line('eye', HAND_SAYS.spoils(names(spoilt)), true))
+  } else {
+    out.push(pr.feeds.length ? line('bowl', HAND_SAYS.feeds(names(pr.feeds))) : line('bowl', HAND_SAYS.feedsNone, true))
+    if (spoilt.length) out.push(line('eye', HAND_SAYS.spoils(names(spoilt)), true))
+    if (cut) out.push(line('flower', cut.text, true))
+  }
   const tower = mine ? towerHere(park, hand) ?? towerThere(park, held, anyWay ? TURNS : [hand.turn]) : null
   if (tower) out.push(line('heart', tower))
   return out

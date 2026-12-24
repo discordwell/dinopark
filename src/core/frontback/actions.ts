@@ -559,6 +559,15 @@ function rule(park: FbPark, action: Action): Outcome {
   }
 }
 
+const toCome = new WeakMap<FbPark, FbPark>()
+/** The park as it stands once its keepers' lanes are laid: before there are any, what the letter that brings them will do. */
+export function withLanesToCome(park: FbPark): FbPark {
+  if (park.round >= STAR_ROUND.kept || !park.sightlines || !park.pens.length) return park
+  let out = toCome.get(park)
+  if (!out) toCome.set(park, (out = layLanesForStandingPens({ ...park, cashM: 1e6 })))
+  return out
+}
+
 /**
  * When Series A opens, keepers arrive (04 5): every pen standing gets its lane laid from the lane
  * that exists, at the lane's price, in the order the pens were placed. A pen whose back is blocked

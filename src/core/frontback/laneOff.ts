@@ -23,14 +23,19 @@ const withLane = (kind: Uint8Array, cells: readonly number[]): Uint8Array => {
   return out
 }
 
-/** The pens, by id, whose guests see no works in `was` and see some in `now`; those that stand in both, where they stood. */
-export function viewsLost(was: FbPark, now: FbPark): number[] {
-  const before = worksMask(was), after = worksMask(now)
-  return now.pens.flatMap((p) => {
-    const q = was.pens.find((x) => x.id === p.id), { front } = penEnds(p)
-    return q && q.corner === p.corner && q.turn === p.turn && worksInView(now, after, front, p.turn).length && !worksInView(was, before, front, p.turn).length ? [p.id] : []
-  })
+const seen = new WeakMap<FbPark, ReadonlyMap<number, readonly number[]>>()
+/** The works that guests at each pen's platform see, by the pen's id: from the first day on, though a reading has them only once a letter asks for clear views. */
+export function worksBy(park: FbPark): ReadonlyMap<number, readonly number[]> {
+  let out = seen.get(park)
+  if (!out) {
+    const works = worksMask(park)
+    seen.set(park, (out = new Map(park.pens.map((p) => [p.id, worksInView(park, works, penEnds(p).front, p.turn)]))))
+  }
+  return out
 }
+/** The pens, by id, whose guests see no works in `was` and see some in `now`; those that stand in both, where they stood. */
+export const viewsLost = (was: FbPark, now: FbPark): number[] =>
+  now.pens.filter((p) => { const q = was.pens.find((x) => x.id === p.id); return q?.corner === p.corner && q.turn === p.turn && worksBy(now).get(p.id)!.length > 0 && !worksBy(was).get(p.id)!.length }).map((p) => p.id)
 
 /** The way a lane goes to `target` in place of the plain one: that one where it is in nobody's view, or nothing better is to be had. */
 export function laneOff(draft: Draft, standing: Standing, target: number, plain: Route): Route {

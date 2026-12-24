@@ -199,7 +199,7 @@ describe('the letter that opens the towers', () => {
   it('is the round towers open in, and says what makes one and where it is made', () => {
     const species = Object.keys(FB_SPECIES).filter((s) => FB_SPECIES[s as keyof typeof FB_SPECIES].round <= TOWER.round), notes = Object.keys(TOWER_MARK_COLOUR).flatMap((t) => [...species.map((s) => TOWER_WORDS.note(`a ${s}`, t as Tag)), TOWER_WORDS.noteUp('Daisybel')])
     for (const note of notes) {
-      expect(note).toMatch(/three of a kind can be a tower/)
+      expect(note).toMatch(/viewing towers, where people see three/)
       // Round twenty-one: art's tall sheet has three lines under its rule; at 156 characters it ran off the sheet's foot.
       expect(note.length, note).toBeLessThanOrEqual(FB_VIEW.tallNoteChars)
     }
@@ -248,12 +248,12 @@ describe('the letter that opens the towers', () => {
         expect(TURNS.some((t) => towerSpots(park, tile, t).length > 0)).toBe(true)
         // What is said of it is so (zoo-1 paid $1.5M for a sentence about another way round): the ground his line is about is lit, and with the pen in hand there the hand says the same, elsewhere where to go.
         const { click } = screenAdvice(park), said = towerNeed(park, f.need, click)!
-        expect(said.text).toMatch(/themed tower/)
+        expect(said.text).toMatch(/viewing tower/)
         if (click?.type === 'pen') {
           expect(said.cells).toEqual(squareCells(click.corner, sideOf(click.species)))
           const pr = preview(park, click), hand = { corner: click.corner, side: sideOf(click.species), turn: click.turn, held: tile, preview: pr }
           expect(pr.ok && towersOpened(park, pr).length).toBeGreaterThan(0)
-          expect(towerHere(park, hand)).toMatch(/would see .*: three .*themed tower/)
+          expect(towerHere(park, hand)).toMatch(/would see .*: three .*viewing tower/)
         }
         expect(towerThere(park, tile, TURNS)).toMatch(/On the \w+ ground/)
       }
@@ -267,7 +267,7 @@ describe('the letter that opens the towers', () => {
     for (const seed of [2, 4, 5]) {
       const park = parkAtRound(seed, 'follower', TOWER.round)
       const f = fbFrame(park, FB_IDLE)
-      expect(towerNote(park)).toMatch(/can be a tower/)
+      expect(towerNote(park)).toMatch(/viewing towers/)
       if (f.towerMove === null) continue
       moves++
       const name = gateSigns(park).find((x) => x.pen === f.needPen)!.name

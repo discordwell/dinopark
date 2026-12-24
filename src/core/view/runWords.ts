@@ -10,7 +10,9 @@ import type { EscapeResult } from '../control/result.ts'
 import type { Fate } from '../control/state.ts'
 import type { Restless } from '../running/escapes.ts'
 import type { GaveUp, Offer, Thought } from '../running/state.ts'
+import type { SceneryKind } from '../data/scenery.ts'
 import { SCENE_NAME, TOWER_KIND } from './fbWords.ts'
+import { PIECE_NAME } from './gardenWords.ts'
 import type { Doing, WhyKind } from './runView.ts'
 
 const count = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`
@@ -100,8 +102,8 @@ export const GUEST_SAYS = {
 
 /** What takes more people, after "no room": said only where it can be had. */
 export const ROOM_HELPS = {
-  tower: 'A themed tower there holds more: the button is on its card.',
-  towerLater: 'Only a themed tower holds more, where one platform sees three of a kind.',
+  tower: 'A viewing tower there holds more: the button is on its card.',
+  towerLater: 'Only a viewing tower holds more, where people see three of a kind at once.',
   cabins: 'More cabins would carry them.',
   trains: 'One more train would carry them.',
 } as const
@@ -193,7 +195,7 @@ export const CARD_WORDS = {
   fenceHeld: (n: number): string => `It stops one try in two. ${n === 1 ? 'Once' : n === 2 ? 'Twice' : `${n} times`} so far.`,
   /** Beside the guests a second tower brings: the pen whose tower it takes from. */
   towerShares: (pen: string): string => `It shares two animals with ${pen}’s tower, which loses a quarter.`,
-  towerDoes: (guests: number): string => (guests > 0 ? `${guests} more guests a day.` : 'No more guests for it.'),
+  towerDoes: (guests: number): string => (guests > 0 ? `A storey higher, to see them all at once. ${guests} more guests a day.` : 'No more guests for it.'),
   crate: 'Crate it up',
   crateDoes: 'To stand in another area.',
   /** With an electric fence round it (breeds-2: $3M gone without a word). */
@@ -212,24 +214,31 @@ export const HAND_SAYS = {
   // Under a million in thousands: "+$0.0M a day" on a rock or a fountain read as nothing (zoo-1, zoo-2).
   brings: (m: number): string => `${m < 0 ? '−' : '+'}${sum(Math.abs(m))} a day`,
   fed: 'Keepers can feed it here.',
-  hungry: 'No keeper gets here: it would go hungry.',
-  /** The same with the numbers, and the one thing that would mend it: the light ground is what they reach. */
-  tooFar: (steps: number, reach: number): string => `Hungry: ${steps} squares from the keepers, and they carry its food ${reach}.`,
-  toLight: 'The dark ground is out of their reach, the light is not.',
+  /** What is wrong and what mends it: the light ground is what the keepers reach. */
+  hungry: 'Hungry here: no keeper gets to it. The light ground they reach.',
+  tooFar: (steps: number, reach: number): string => `Hungry here: ${steps} squares from the keepers, who go ${reach}. The light ground they reach.`,
   /** The gold square, where it would be fed. */
-  toGold: (m: number, clear: boolean): string => `On the gold square they bring it${clear ? ', with a clear view' : ''}: $${m.toFixed(1)}M in all.`,
-  yardNearer: 'No free ground is in their reach. A keeper yard nearer would do.',
+  toGold: (m: number, clear: boolean): string => `Hungry here. On the gold square they feed it${clear ? ', with a clear view' : ''}: $${m.toFixed(1)}M in all.`,
   clear: 'A clear view.',
-  works: 'Guests would see the works.',
+  /** The red lines on the ground are named with it (stranger I lost about 15 minutes over them; N read them as lane crosses). */
+  works: 'Guests would see the works, crossed out in red.',
   /** Where no turn helps: what does. */
-  worksAll: 'Guests would see the works. Three squares off they do not.',
+  worksAll: 'Guests would see the works, crossed out in red. Three squares off they do not.',
   /** Turned by the player so, and another way would do. */
-  get turnFed() { return `Turned another way it is fed (${KEY.turn}).` },
-  get turnClear() { return `Turned another way they do not (${KEY.turn}).` },
+  get turnFed() { return `Hungry this way round. Turned another way it is fed (${KEY.turn}).` },
+  get turnClear() { return `Guests would see the works. Turned another way they do not (${KEY.turn}).` },
   again: (animal: string, share: number): string => `We have a ${animal}: another draws ${Math.round(share * 100)}%.`,
   feeds: (names: string): string => `Feeds ${names}.`,
   feedsNone: 'Feeds nobody new here.',
   spoils: (names: string): string => `Spoils the view of ${names}.`,
+} as const
+
+/** What a click takes up of his own planting, the kind there is most of first. */
+const YOURS = (kinds: readonly SceneryKind[]): string => { const [a, b] = kinds.map((k) => `your ${PIECE_NAME[k].toLowerCase()}`); return b === undefined ? a! : kinds.length > 2 ? `${a}, ${b} and more` : `${a} and ${b}` }
+export const CUTS = {
+  walk: (kinds: readonly SceneryKind[]): string => `The walk to it cuts ${YOURS(kinds)}.`,
+  lane: (kinds: readonly SceneryKind[]): string => `The keepers’ lane cuts ${YOURS(kinds)}.`,
+  self: (kinds: readonly SceneryKind[]): string => `It takes the ground of ${YOURS(kinds)}.`,
 } as const
 
 /** Why a place is refused, and what would do (R259). The ticket on the ground has its three words (REFUSAL_TICKET). */
@@ -264,20 +273,20 @@ export const TOO_DEAR = (needM: number, haveM: number): string => `$${needM.toFi
 
 /** The ground a tower's kind is lit in (fbLook.ts TOWER_MARK_COLOUR), by name. */
 const TOWER_GROUND: Readonly<Record<Tag, string>> = { hunter: 'orange', grazer: 'green', large: 'blue', colossal: 'violet', jurassic: 'yellow', cretaceous: 'pink' }
-const sightOf = (platform: string | null): string => (platform === null ? 'its own platform’s' : `${platform}’s`)
 /**
  * Everything the zoo says of a themed tower (view/towerSays.ts): never but where some lit ground makes it, and then whose
- * platform, what it sees and what is missing (R328). An empty name is what is in hand.
+ * platform, what it sees and what is missing (R328). An empty name is what is in hand. It is called a viewing tower, as the owner
+ * also does, and what people see from it is said: "themed tower" and "three of a kind can be a tower" were understood by nobody (day-2, 2026-12-24).
  */
 export const TOWER_WORDS = {
-  here: (platform: string | null, sees: readonly string[], tag: Tag, gain: number): string => `${platform === null ? 'Its own' : `${platform}’s`} platform would see ${sees.map((n) => n || 'this one').join(', ').replace(/, ([^,]*)$/, ' and $1')}: three ${SCENE_NAME[tag]}. A themed tower can go there: with it, +${gain} guests a day.`,
-  there: (platform: string | null, tag: Tag): string => (platform === null ? `On the ${TOWER_GROUND[tag]} ground its own platform would see three ${SCENE_NAME[tag]}, for a themed tower.` : `On the ${TOWER_GROUND[tag]} ground it would be the third ${TOWER_KIND[tag]} in ${platform}’s sight, for a themed tower.`),
-  next: (sees: readonly string[], animal: string, tag: Tag): string => `Its platform sees ${sees.join(' and ')}. Take a ${animal} in hand: on the ${TOWER_GROUND[tag]} ground it would be the third ${TOWER_KIND[tag]}, and a themed tower can go here.`,
+  here: (platform: string | null, sees: readonly string[], tag: Tag, gain: number): string => `From ${platform === null ? 'here' : `${platform}’s rail`} people would see ${sees.map((n) => n || 'this one').join(', ').replace(/, ([^,]*)$/, ' and $1')} at once: three ${SCENE_NAME[tag]}. A viewing tower there: +${gain} guests a day.`,
+  there: (platform: string | null, tag: Tag): string => `On the ${TOWER_GROUND[tag]} ground people ${platform === null ? 'here' : `at ${platform}’s rail`} would see three ${SCENE_NAME[tag]} at once: a viewing tower pays.`,
+  next: (sees: readonly string[], animal: string, tag: Tag): string => `From here people see ${sees.join(' and ')}. With a ${animal} on the ${TOWER_GROUND[tag]} ground they would see three ${SCENE_NAME[tag]} at once, and a viewing tower can go up here.`,
   // Three lines on the sheet (FB_VIEW.tallNoteChars): a longer one ran under its button.
-  note: (take: string, tag: Tag): string => `New: a platform that sees three of a kind can be a tower, ${Math.round(SCENE_BONUS * 100)}% more guests. Take ${take}: the ${TOWER_GROUND[tag]} ground makes one.`,
-  noteUp: (pen: string): string => `New: a platform that sees three of a kind can be a tower, ${Math.round(SCENE_BONUS * 100)}% more guests. ${pen}’s does. Click it.`,
-  need: (animal: string, platform: string | null, tag: Tag): string => `A ${animal} on the ${TOWER_GROUND[tag]} ground would be the third ${TOWER_KIND[tag]} in ${sightOf(platform)} sight: a themed tower could go there.`,
-  moved: (name: string, platform: string | null, tag: Tag, turned: boolean): string => `${turned ? 'Turned the way the arrow goes' : 'Moved to where the arrow points'}, ${name} would be the third ${TOWER_KIND[tag]} in ${sightOf(platform)} sight: a themed tower could go there. Click ${name} to move it.`,
+  note: (take: string, tag: Tag): string => `New: viewing towers, where people see three ${SCENE_NAME[tag]} at once. ${take.charAt(0).toUpperCase()}${take.slice(1)} on the ${TOWER_GROUND[tag]} ground does it: ${Math.round(SCENE_BONUS * 100)}% more guests.`,
+  noteUp: (pen: string): string => `New: viewing towers, where people see three of a kind at once: ${Math.round(SCENE_BONUS * 100)}% more guests. At ${pen}’s rail they do. Click it.`,
+  need: (animal: string, platform: string | null, tag: Tag): string => `With a ${animal} on the ${TOWER_GROUND[tag]} ground people ${platform === null ? 'at its rail' : `at ${platform}’s rail`} would see three ${SCENE_NAME[tag]} at once: a viewing tower could go up there.`,
+  moved: (name: string, platform: string | null, tag: Tag, turned: boolean): string => `${turned ? 'Turned the way the arrow goes' : 'Moved to where the arrow points'}, ${name} would be the third ${TOWER_KIND[tag]} people see at once from ${platform === null ? 'its own' : `${platform}’s`} rail: a viewing tower could go up there. Click ${name} to move it.`,
 } as const
 
 /** What a path or the gate says. */
@@ -439,7 +448,10 @@ export const BILL_NEXT = {
   late: 'For the day late, if met',
 } as const
 /** On the letter that brings the keepers: what their first lanes cost comes out of its money, not the purse (R327). */
-export const LANES_PAID = (pens: string, m: number, ofM: number): string => `Of our ${sum(ofM)}, ${sum(m)} has gone into keepers’ lanes to ${pens}. They are laid.`
+export const LANES_PAID = (pens: string, m: number, ofM: number, seen: string): string => (seen ? `Of our ${sum(ofM)}, ${sum(m)} has gone into keepers’ lanes. Guests at ${seen}’s rail can see one.` : `Of our ${sum(ofM)}, ${sum(m)} has gone into keepers’ lanes to ${pens}. They are laid.`)
+/** Before that letter is opened, while the lanes that come with it stand on the ground in chalk: what they take and what they spoil. */
+export const LANES_COME = (m: number, seen: string, cuts: string | null): string =>
+  `Another letter. Keepers come with it, and ${sum(m)} of its money lays their lanes: the brown squares.${seen ? ` Guests at ${seen}’s rail would see one.` : ''}${cuts ? ` ${cuts}` : ''}${seen || cuts ? ' Move a pen first, if you mind.' : ' Open it when you like.'}`
 
 /** A stamp's few words under it, on the note that comes with it. */
 export const STAMP_UNDER: Readonly<Record<'met' | 'late' | 'bridge' | 'missed', (day: number, needs: number, paysM: number) => string>> = {
@@ -465,6 +477,8 @@ export const WITH_THE_POST = {
 /** What a thing on the plan means, said while it is pointed at (three pictures nobody could read, 2026-12-22). */
 export const POINTED = {
   lab: 'The lab. The purple light shows which building the zoo is run from.',
+  /** A square crossed out in red ("never understood": day-2, by the lab). */
+  crossed: (pen: string): string => `Crossed out: guests at ${pen}’s rail can see this. Behind a hedge or trees they would not.`,
   tower: (sees: string): string => `The coin and the arrow: this tower earns less than it could. ${sees}`,
   thoughts: {
     lovely: 'They liked what they saw.',

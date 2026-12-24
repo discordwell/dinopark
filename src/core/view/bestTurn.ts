@@ -1,6 +1,8 @@
 /** Which way round what is in hand stands in the zoo (R312): the way that works best at the spot under the pointer, and the ground to light for it. */
 import { FB_SPECIES } from '../data/frontBack.ts'
+import { withLanesToCome } from '../frontback/actions.ts'
 import { preview } from '../frontback/hand.ts'
+import { viewsLost, worksBy } from '../frontback/laneOff.ts'
 import { bestWay, litGround, type Lit, type Stand, type Way } from '../frontback/facing.ts'
 import { TURNS, penById, squareCells, xOf, yOf, type FbPark, type Turn } from '../frontback/park.ts'
 import { STAR_ROUND } from '../frontback/rules.ts'
@@ -28,9 +30,11 @@ export function waysHere(park: FbPark, held: Held, cell: number, gain: (before: 
     const pr = preview(rich, heldAction(held, corner, turn))
     if (!pr.ok) return []
     const mine = pr.reading.pens.find((p) => p.pen.id === id)
+    // What its guests will see, the lanes to come with the keepers among it: three of a stranger's views were gone by the letter that first asked for them (day-2).
+    const soon = withLanesToCome(pr.after), sees = mine ? worksBy(soon).get(id)! : []
     // A place that would open a tower turned one way is worth more than a few steps' walk.
     const opens = mine ? Math.min(1, towersOpened(rich, pr).length) : 0
-    return [{ turn, fed: mine ? Number(mine.kept) : pr.feeds.length, clear: !mine || rich.round < STAR_ROUND.unspoilt || mine.spoiledBy.length === 0, spoils: viewsSpoiled(rich, pr, held.kind === 'moving' ? held.id : null).length, guests: gain(rich, pr.after) + 1000 * opens, priceM: pr.priceM }]
+    return [{ turn, fed: mine ? Number(mine.kept) : pr.feeds.length, clear: sees.length === 0, spoils: rich.round >= STAR_ROUND.unspoilt ? viewsSpoiled(rich, pr, held.kind === 'moving' ? held.id : null).length : viewsLost(withLanesToCome(rich), soon).length, guests: gain(rich, pr.after) + 1000 * opens, priceM: pr.priceM }]
   })
 }
 
