@@ -18,7 +18,7 @@ import { ownRoofs } from './ownView.ts'
 import { entity, v3 } from './parkPlan.ts'
 import { nameSpots } from './roomPieces.ts'
 import { signpostsOf } from './signposts.ts'
-import { roadSignposts, smokeOver } from './roadView.ts'
+import { namesOver, roadSignposts, smokeOver } from './roadView.ts'
 
 const within = (land: LandLevel, p: { readonly x: number; readonly z: number }): boolean =>
   p.x >= land.bounds.min.x && p.x <= land.bounds.max.x && p.z >= land.bounds.min.z && p.z <= land.bounds.max.z
@@ -80,7 +80,7 @@ export function landScenery(level: BreachLevel, flat: SceneryView): SceneryView 
     entities: gone.size === 0 ? entities : entities.filter((e) => !gone.has(e.key)),
     land,
     ...(signposts === undefined ? {} : { signposts }),
-    ...(level.road === undefined ? {} : { smoke: smokeOver(level.road) }),
+    ...(level.road === undefined ? {} : { smoke: smokeOver(level.road), gateNames: namesOver(level.road, (p) => surfaceAt(g, p.x, p.z)) }),
     ...(level.rooms === undefined || level.paper === undefined ? {} : { namesBelow: nameSpots(level) }),
     railCaps: (flat.railCaps ?? []).flatMap((c) => capsOnLand(land, g, c)),
     cables: [],

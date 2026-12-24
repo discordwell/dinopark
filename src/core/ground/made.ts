@@ -31,6 +31,6 @@ export const buffersOf = (made: NightMade): ArrayBuffer[] => {
     if (ArrayBuffer.isView(v)) all.add(v.buffer as ArrayBuffer)
     else if (Array.isArray(v)) v.forEach(into)
   }
-  for (const part of [made.ground, made.net, made.nav, ...made.net.fields, made.flat]) if (part !== null) Object.values(part).forEach(into)
+  for (const part of [made.ground, made.net, made.nav, made.set, ...made.net.fields, made.flat]) if (part !== null) Object.values(part).forEach(into)
   return [...all]
 }

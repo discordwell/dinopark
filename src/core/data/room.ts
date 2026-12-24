@@ -252,7 +252,7 @@ export const HATCH_PEEK = { eyeMetres: 0.5, pitchMost: 0.1 } as const
  * you see `over` its feet, this far off: nearer and it is no time to talk, farther and the fog has it. `hatch`: a hatch in plain sight,
  * within `degrees` of its own of the middle of your look and nearer to it than any lit bed.
  */
-export const FIRST_TIMES = { degrees: 30, low: { metres: [12, 24] as readonly [number, number], over: 1 }, hatch: { metres: 15, over: 1, degrees: 16 } } as const
+export const FIRST_TIMES = { degrees: 30, low: { metres: [16, 30] as readonly [number, number], over: 1 }, hatch: { metres: 15, over: 1, degrees: 16 } } as const
 
 /** R234, R266: what is written by a zone's loop on the paper: the thing itself, as you say it at the lockdown. [mine] */
 export const ZONE_NAME = "Keepers' room"

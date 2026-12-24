@@ -191,7 +191,7 @@ function buildingsOf(level: BreachLevel, park: PublicPark): PaperBuilding[] {
   if (level.road !== undefined) return huts
   return [
     { key: 'visitorCenter', kind: 'visitorCenter', at: square(park.visitorCenter), size: size('building.visitor-center'), door: south },
-    { key: 'laboratory', kind: 'laboratory', at: square(park.lab), size: size('building.lab'), door: south },
+    level.byRoad === true ? { key: 'yard', kind: 'yard', at: square(park.lab), size: size('building.yard'), door: south } : { key: 'laboratory', kind: 'laboratory', at: square(park.lab), size: size('building.lab'), door: south },
     ...(level.byRoad === true ? [] : [{ key: 'controlRoom', kind: 'controlRoom', at: cellCentreWorld(level.bunker, m), size: size('building.bunker'), door: normalize(sub(cellCentreWorld(level.door, m), cellCentreWorld(level.bunker, m))) },
     { key: 'shelter', kind: 'shelter', at: cellCentreWorld(level.strongpoint, m), size: size('building.strongpoint'), door: normalize(sub(cellCentreWorld(level.strongpointStep, m), cellCentreWorld(level.strongpoint, m))) }] satisfies PaperBuilding[]),
     ...(level.closedCenters ?? []).map((c): PaperBuilding => ({ key: `controlRoom:${c.corner}`, kind: 'controlRoom', at: cellCentreWorld(c.door, m), size: size('building.bunker'), door: normalize(sub(cellCentreWorld(c.step, m), cellCentreWorld(c.door, m))) })),

@@ -645,7 +645,8 @@ function stepLie(level: BreachLevel, way: WayLevel, b: BreachState, night: MapNi
   // R200 (G): the town's gate, locked, on its name read from its front or on standing at it, not once it has begun to open.
   let gateFoundNow = false
   if (n.gateFound === undefined && n.gateOpens === undefined && n.gateUnlocked === undefined) {
-    const t = turnsNow(b, gateNameInView(level, way, b.player), n.gateInViewSince, atTheGate(way, b.player.at))
+    // In the one night only at the gate itself: "Locked" was said 25 m before he had touched it (playtest far-1, 279).
+    const t = turnsNow(b, b.rooms === undefined && gateNameInView(level, way, b.player), n.gateInViewSince, atTheGate(way, b.player.at))
     n = withSince(n, 'gateInViewSince', t.since)
     gateFoundNow = t.now
   }
