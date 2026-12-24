@@ -12,7 +12,7 @@ import type { RoomsNight, ZoneHatch } from '../../../contract/room.ts'
 import { HUNTER_SIGHT, RELAY_SEARCH, TRUCE } from '../../data/animals.ts'
 import { KEEPER_EARS, PEN_WAYS } from '../../data/room.ts'
 import { GLASS_NIGHT } from '../../data/ownNight.ts'
-import { TICK_SECONDS } from '../../data/scale.ts'
+import { TICK_HZ, TICK_SECONDS } from '../../data/scale.ts'
 import { distance, type Vec2 } from '../../geom/vec2.ts'
 import { aloft } from '../aloft.ts'
 import { isUp, keptPenOf, layAt, onRound, penGround, within } from '../roomPlace.ts'
@@ -114,6 +114,8 @@ export function stepPens(level: BreachLevel, before: Pick<PlayerState, 'at'>, b:
       const loud = acts.filter((x) => near(x.at) < KEEPER_EARS[x.what].metres)
       const shot = shots.find((n) => near(n.at) <= n.cells * level.cellWorldMetres)
       if (up) {
+        // R351: a pair that walks its round and minds nothing looks up at who goes through its pen in glass, unless he goes through it on his knees.
+        if (inGlass !== null && level.own!.glass![inGlass]!.of.pen === h.pen && you.stance !== 'crouch' && b.tick % (GLASS_NIGHT.looksSeconds * TICK_HZ) === 0 && prowl?.find((m) => m.pack === mine[0]!.pack)?.knows === 'unaware') return look(mine, you.at)
         // A pair hears for itself (prowl.ts soundsOf).
         const at = loud.find((x) => x.what !== 'lid')?.at
         if (at !== undefined && mine[0]!.pack === null) look(mine, at)

@@ -232,6 +232,8 @@ export const GLASS_NIGHT = {
   holds: 7, stars: 0.5, webs: 2.5, gives: 4, creepSeconds: 1.5, beside: 0.25,
   /** What lives there and sleeps is stirred so much a second by one who walks in glass through it, crouched half. */
   stirs: 0.3, crouched: 0.5,
+  /** A pair of its own that is up and minds nothing looks up at one who goes through on his feet, asked so often. */
+  looksSeconds: 4,
   /** What minds him goes to the pane he comes to: so many metres `ahead` of him as he goes, and to another once he is `past` it or it lies `far` off. */
   ahead: 9, past: 4.5, far: 16,
   /** How far off the glass each one's middle stands, so that its nose is at it (LONG); a large one that reaches in where a pane was; and at what one comes through there, metres a second. */
