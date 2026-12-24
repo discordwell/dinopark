@@ -1052,8 +1052,10 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     }
     if (cashOf(run) < 0) once('debt', RUN_FIRST.debt, FB_VIEW.reactSeconds * 2, () => cashOf(run) < 0)
     if (run.tick % DAY_TICKS > GATE_FROM && run.park.pens.length === 1 && run.parties.length > 0) once('gate', RUN_FIRST.gate, FB_VIEW.reactSeconds)
+    /** Nobody is speaking or waits to: what has no hurry comes then. In the frame a gondola opened the word on its roof was taken over by the one on its chairs, and never said (seen on the page, 2026-12-24). */
+    const silent = (): boolean => chat.length === 0 && clock >= chatTo && screen.reacting() === null && !screen.speaks() && !hud.slows()
     const chairless = (): boolean => run.park.lines?.some((l) => l.open && l.cabin === 'closed') === true
-    if (run.park.round >= CABIN_ROUND.chair && chairless() && !hud.slows()) once('chairs', CHAIRS_COME, FB_VIEW.reactSeconds * 2, chairless)
+    if (run.park.round >= CABIN_ROUND.chair && chairless() && silent()) once('chairs', CHAIRS_COME, FB_VIEW.reactSeconds * 2, chairless)
     // That there is a coaster is said to whoever sits here, not on the day it came: a zoo gone on with later had been told it before he was there (co-new-2: $66M, and never noticed).
     const laid = (): boolean => (run.park.coasters?.length ?? 0) > 0 || run.park.chalk !== undefined || rides.holding()
     if (run.coaster !== undefined && !saidOnce.has('coaster') && chat.length === 0 && !run.sealed && !laid()) {
@@ -1067,21 +1069,21 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       chat.push({ text: COASTER_AGAIN(cashOf(run), run.stage === 'closing'), holds: () => !laid() })
     }
     // 11 section 7: with the second letter, once a second pen stands and there is something in the purse.
-    if (run.park.round >= LINE.round && run.park.pens.length > 1 && !run.park.lines && !hud.slows() && cashOf(run) > LINE.priceM.station && ofDay(run.tick) > OPEN_TICKS / 4) once('gondola', LINE_COMES, FB_VIEW.reactSeconds * 2, () => !run.park.lines && !rides.holding())
+    if (run.park.round >= LINE.round && run.park.pens.length > 1 && !run.park.lines && silent() && cashOf(run) > LINE.priceM.station && ofDay(run.tick) > OPEN_TICKS / 4) once('gondola', LINE_COMES, FB_VIEW.reactSeconds * 2, () => !run.park.lines && !rides.holding())
     // And where people turn back from a pen for the walk, which it answers: said on the day it happens, if the line itself was not said in the same breath.
-    if (run.park.round >= LINE.round && saidOnce.has('gondola') && !saidOnce.has('far') && !hud.slows() && !screen.speaks() && chat.length === 0) {
+    if (run.park.round >= LINE.round && saidOnce.has('gondola') && !saidOnce.has('far') && silent()) {
       const far = [...run.today.pens].find(([id, p]) => p.gaveUp.far >= FAR_PEOPLE && penById(run.park, id) && walkTo(run.park, id) < 0.9)
       if (far) once('far', LINE_FOR_FAR(penById(run.park, far[0])!.name), FB_VIEW.reactSeconds * 2, () => penById(run.park, far[0]) !== undefined && walkTo(run.park, far[0]) < 0.9)
     }
     // Who is about to try its fence is said aloud, once for each, with what would hold it, when nothing else is being said (R332).
-    if (ofDay(run.tick) > GATE_FROM && ofDay(run.tick) < GATE_TO && !run.escape && chat.length === 0 && !hud.slows() && screen.reacting() === null && !screen.speaks()) {
+    if (ofDay(run.tick) > GATE_FROM && ofDay(run.tick) < GATE_TO && !run.escape && silent()) {
       const t = threatView(run, quiet)
       // Counted as said when it has stood to be read: in the whole zoo by hand Nettle went on the eighth day and nobody had been told.
       const key = `fence:${t?.pen}`
       if (t?.warns && !saidOnce.has(key)) voice.say(() => (threatView(run, quiet)?.warns === t.warns ? t.warns : null), FB_VIEW.reactSeconds * 2.5, () => saidOnce.add(key))
     }
     // On the first afternoon, as soon as the dial stands there with nothing else being said (zoo-2: it stood for a day and a half without a word).
-    if (ofDay(run.tick) > OPEN_TICKS / 2 && run.park.pens.length > 0 && chat.length === 0 && screen.reacting() === null && !screen.speaks()) once('threat', THREAT_IS, FB_VIEW.reactSeconds * 1.5)
+    if (ofDay(run.tick) > OPEN_TICKS / 2 && run.park.pens.length > 0 && silent()) once('threat', THREAT_IS, FB_VIEW.reactSeconds * 1.5)
     draw(seconds, paused || !runs(run) ? 0 : (seconds * ticks) / RUN_CLOCK.ticksASecond, news)
     if (pictured && options.onPicture && !control && !options.headless) {
       pictured = false

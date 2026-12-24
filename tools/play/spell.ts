@@ -7,7 +7,7 @@
 // - treads: seconds a walking animal within NEAR metres got nowhere (under TREAD metres in two seconds, and turned under a quarter): it walks on the spot.
 // - stands: seconds a hunter that comes for you, within REACH metres and with you in reach of it, neither moved nor turned, past the first
 //   STILL seconds of each time; the longest, seconds; and how many such times.
-// - empty: the longest stretch above ground, seconds, in which nothing was heard that was not you or the rain, nothing alive was seen and nothing was
+// - empty: the longest stretch above ground, seconds, in which nothing was heard that was not you or the rain, nothing alive was seen or heard eating within EATS metres and nothing was
 //   said; how many lasted over 30 seconds; and the share of the night in them.
 // - seen: hunters that stood in view (within the frame, SEEN metres, nothing between, lit or against the sky) for half a second, before the
 //   first all-clear and in all; `calm`: of those in all, the ones that knew nothing of you as you saw them. `there`: the same whichever way he looked:
@@ -29,7 +29,7 @@ import { hearCue } from '../../src/game/sound/engine.ts'
 import { HEARING, createNightPlay } from './nightPlay.ts'
 import { policyOf, seedsOf, startOf } from './one-night.ts'
 
-export const SPELL = { near: 45, flip: 50, tread: 0.4, reach: 9, still: 1.2, seen: 25, empty: 30, frame: 38 } as const
+export const SPELL = { near: 45, flip: 50, tread: 0.4, reach: 9, still: 1.2, seen: 25, eats: 25, empty: 30, frame: 38 } as const
 
 export interface SpellRow {
   readonly place: string
@@ -176,6 +176,8 @@ export function watcher(say: (line: string) => void) {
         const level2 = Math.abs(feetOf(level, a) - feetOf(level, p)) < 5
         const comes = mind?.knows === 'coming' && above && d <= SPELL.reach && level2 && a.busy === undefined && a.mode !== 'leap'
         body(String(a.id), a, above && d <= SPELL.near, walks, comes ? `${d.toFixed(1)} m off, ${(feetOf(level, a) - feetOf(level, p)).toFixed(1)} over you, ${a.mode}` : null, tick, () => `${a.kind} ${a.prowl?.does ?? a.mode}`)
+        // One long sound that begins once: a pair ate nine metres before him, and the minute he lay there listening was called empty (exposed, 2026-12-24).
+        if (above && d <= SPELL.eats && (a.prowl?.does === 'eats' || a.mode === 'feeding')) something ??= `eats ${a.id}`
         if (!huntsBySight(a.kind) || tick % 3 !== 0 || !above) continue
         const visible = shown(state, a)
         const t = there.get(a.id) ?? { ticks: 0, first: !b.relaysOn.some(Boolean), long: false }
