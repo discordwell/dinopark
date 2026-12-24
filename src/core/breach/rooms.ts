@@ -77,21 +77,18 @@ export function stepsUp(level: BreachLevel, b: UsableFrom, input: FirstPersonInp
   return { ...input, sprint: false, moveX: (off.x * side.x + off.z * side.z) * pace, moveZ: (off.x * ahead.x + off.z * ahead.z) * pace }
 }
 
-/** Nothing in reach of his hands and E held: on to the hatch he looks at, if it is a few steps off (ROOM.wheelWalkMetres). */
+/** Nothing in reach of his hands and E held: on to what would be in reach a few steps ahead of him, a hatch, a jeep's door, a box (ROOM.walksToUse). */
 function walksUp(level: BreachLevel, b: UsableFrom, input: FirstPersonInput): FirstPersonInput {
-  const { at, yaw, underground, inside } = b.player
-  if (underground !== null || inside !== null || aloft(level, b.player)) return input
-  const ahead = forward(yaw)
-  const to = level.rooms!.flatMap((r) => r.hatches).map((h) => sub(h.at, at)).find((off) => {
-    const metres = exact.hypot2(off.x, off.z)
-    if (metres > ROOM.wheelWalkMetres || off.x * ahead.x + off.z * ahead.z <= metres * 0.85) return false
-    // By open ground: not at one behind a pen's fence.
-    const by = add(at, scale(off, Math.max(0, 1 - 2.6 / metres)))
-    return walksStraight(netOf(level), PERSON, { ...at, y: feetOf(level, b.player) }, { ...by, y: groundAt(level, by) })
-  })
-  if (to === undefined) return input
-  const side = right(yaw), metres = exact.hypot2(to.x, to.z)
-  return { ...input, sprint: false, moveX: (to.x * side.x + to.z * side.z) / metres, moveZ: (to.x * ahead.x + to.z * ahead.z) / metres }
+  const { at, yaw, underground, up } = b.player
+  if (underground !== null || up !== undefined || aloft(level, b.player)) return input
+  const ahead = forward(yaw), from = { ...at, y: feetOf(level, b.player) }, net = netOf(level)
+  for (const metres of ROOM.walksToUse) {
+    const by = add(at, scale(ahead, metres)), y = groundAt(level, by)
+    // By open ground: not at what lies behind a pen's fence.
+    if (!walksStraight(net, PERSON, from, { ...by, y })) return input
+    if (usableOf(level, { ...b, player: { ...b.player, at: by, feet: y } }) !== null) return { ...input, sprint: false, moveZ: 1 }
+  }
+  return input
 }
 
 /** How far a move has gone, 0 to 1. */
