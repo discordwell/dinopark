@@ -11,6 +11,7 @@ import { distance } from '../geom/vec2.ts'
 import { groundAt, topAt } from '../ground/world.ts'
 import { onwardTo } from '../ground/ways.ts'
 import { oneNight } from '../testing/oneNight.ts'
+import { breachView } from '../view/firstPersonView.ts'
 import { onJeep } from './jeep.ts'
 import { roadNight } from './road.ts'
 import { metresOf, offLine, pointAlong } from './roadLine.ts'
@@ -70,6 +71,9 @@ describe('the jeep that runs', () => {
       const { at, feet } = act.breach.player
       under = Math.max(under, topAt(act.level, at) - feet!)
       over = Math.max(over, feet! - groundAt(act.level, at))
+      // Drawn round him, and not put on the ground under the bridge again.
+      const drawn = breachView(act, []).entities.find((e) => e.key === 'jeep:0')!
+      expect(Math.abs(drawn.at.y - topAt(act.level, act.breach.jeeps![0]!.at)), 'metres the jeep is drawn off what it stands on').toBeLessThan(0.01)
       const n = act.breach.jeeps![0]!
       off = Math.max(off, offLine(act.level.road!.lines[n.road!.arm]!, n.at).d)
     }
