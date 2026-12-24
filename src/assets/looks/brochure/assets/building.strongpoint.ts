@@ -108,7 +108,7 @@ function flightDeck(m: Cut) {
   })
 }
 
-function vault(m: Cut, open: boolean, lamps: number[]) {
+function vault(m: Cut, open: boolean, lamps: number[], plain = false) {
   const { concrete, steel, slate } = m.night ? night : day
   for (const s of [-1, 1]) {
     m.at([s * 5.92, 0, 5.32], 0, () => {
@@ -137,6 +137,7 @@ function vault(m: Cut, open: boolean, lamps: number[]) {
     }
   }
   if (m.night) {
+    if (plain && !open) shutDown(m)
     interlock(m, open, lamps)
     if (open) stair(m)
   } else if (open) {
@@ -260,7 +261,7 @@ export default define('building.strongpoint', (press, variant) => {
       })
       for (const x of [-6.1, 6.1]) m.box(steel, x, 6.52, s * 8.61, 0.83, 1.31, 1.12)
     }
-    vault(m, open, lamps)
+    vault(m, open, lamps, variant === mapShelter)
     if (!m.night) flightDeck(m)
     m.shadowShape((a) => {
       course(a, ink, 0, 7.99, 19.94, 19.94, 2.94)
@@ -302,6 +303,31 @@ export default define('building.strongpoint', (press, variant) => {
   if (clip === 'open') lights.push([0, 4.37, 7.82, 6, undefined, 'vault'], [0, 3.33, 2.36, 7, undefined, 'vault'])
   return lights
 })
+
+/**
+ * 2026-12-24 (playtest new-1, 361 to 368: "clear space under it", and E, Space and crawling all did nothing): under the map's night this door never opens, and behind
+ * its bar was an alcove a metre deep with a floor, lit from above, that nobody could step into. The shutter is down behind the bar from the lintel to the sill, where he
+ * stops: whoever got in let it down after them. It is no place to be: a room here would be one more safe one, on a night whose way out is the town's gate.
+ */
+function shutDown(m: Cut) {
+  const [z, half, sill, top] = [9.42, 2.3, 0.26, 4.66]
+  m.surface = tile.enamel
+  m.panel('#10181b', 0, (sill + top) / 2, z - .03, half * 2, top - sill)
+  m.surface = tile.leaflet
+  const slats = 17
+  for (let i = 0; i < slats; i++) {
+    const y = sill + .22 + ((top - sill - .22) * (i + .5)) / slats
+    // Two of them stove in from outside, low, where something leaned on it.
+    m.panel(i % 2 ? '#647573' : '#586866', 0, y, z + (i === 2 || i === 3 ? -.012 : 0), half * 2, .2)
+  }
+  // Its foot, bolted into the sill at either end.
+  m.box('#2e3b3e', 0, sill + .11, z + .06, half * 2, .2, .1)
+  for (const s of [-1, 1]) {
+    m.box('#8f9d98', s * 1.55, sill + .13, z + .14, .34, .12, .07)
+    m.box('#b9a24e', s * 1.55, sill + .02, z + .17, .15, .17, .07)
+  }
+  m.surface = tile.enamel
+}
 
 // The original two lights were painted across the seam of the door. Put the
 // relays on the fixed frame, in level order, so they stay put when it opens.

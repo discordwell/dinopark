@@ -9,7 +9,7 @@ import type { BreachLevel, LevelRelay } from '../../contract/level.ts'
 import type { Actor, ActorAttention, BreachEvent, BreachSnapshot, BreachState, FirstPersonInput, Noise, NoiseKind, PlayerState } from '../../contract/breach.ts'
 import { IDLE_INPUT } from '../../contract/breach.ts'
 import type { Advance, BreachAct, EndingAct, GameEvent } from '../../contract/game.ts'
-import { levelColliders } from '../../level/geometry.ts'
+import { doorstepOf, levelColliders } from '../../level/geometry.ts'
 import { bigOneHears, jobWakes, sirenWakes } from '../breach/animals/step.ts'
 import { packEventsOf, preyOf, stepPackAnimals } from '../breach/animals/pack.ts'
 import { stepQuiet } from '../breach/animals/quiet.ts'
@@ -44,6 +44,7 @@ import { inLampLight, inTheLight } from '../breach/wayLamps.ts'
 import { comingUp, handsInput, pulledBy, shotCells, sprungBack, stepOwnHands, takeLoose, tryLocked } from '../breach/ownHands.ts'
 import { stepBinding, takeAid } from '../breach/aid.ts'
 import { takeFlares, throwFlare } from '../breach/flare.ts'
+import { offLook } from '../breach/usable.ts'
 import { postsOf } from '../breach/posts.ts'
 import { bodyMeets, groundAhead, shotMeets, sightOnMiddle } from '../breach/shot.ts'
 import { clear, eyeHeightOf, lineReach, topOfYou, yourEye, youSee } from '../ground/sight.ts'
@@ -468,9 +469,13 @@ function answerUse(level: BreachLevel, b: BreachState, events: GameEvent[]): Bre
   const at = inside ?? (player.underground === null ? refuges.find((c) => distance(nearestOfRefuge(level, c, player.at), player.at) <= PLAYER.useRangeMetres) : undefined) ?? null
   if (at === null) return b
   if (refugeDark(level, b.relaysOn, at)) events.push({ kind: 'stationDead', station: at, relay: null })
-  // lane/no-screen (R237): with your own hands only a hand on an empty rack says it is empty, not a hand on nothing.
-  // And only at it: pressed at a jeep's door or through the hut's wall it said so too (two-1, 355; two-4, 1856).
-  else if (inside !== null && (b.hands === undefined || (rackAt(level, b, inside) === 0 && atTheCase(level, b, inside)))) events.push({ kind: 'rackEmpty', station: inside })
+  else if (inside !== null && b.hands === undefined) events.push({ kind: 'rackEmpty', station: inside })
+  // lane/no-screen (R237): with your own hands no hand goes to an empty case, which is seen to be empty (station.ammo TRAY). Asked of all the same, it answers once,
+  // looked at and in reach, and never again: it said so at every press, whichever way one looked, and was tried four times (new-2, 145 to 197).
+  else if (inside !== null && b.hands !== undefined && rackAt(level, b, inside) === 0 && atTheCase(level, b, inside) && b.hands.tried?.includes(`rack:${inside}`) !== true) {
+    events.push({ kind: 'rackEmpty', station: inside })
+    return { ...b, hands: { ...b.hands, tried: [...(b.hands.tried ?? []), `rack:${inside}`] } }
+  }
   return b
 }
 
@@ -494,17 +499,21 @@ function takeRack(level: BreachLevel, b: BreachState, station: SiteCell, events:
   const left = rack - taken
   const racksLeft = [...b.racksLeft.filter((r) => r.station !== station), ...(left > 0 ? [{ station, rounds: left }] : [])]
   const filled = rifle.fill(taken)
-  const next: BreachState = { ...takeFlares(filled.state, station, events), armed: true, racksTaken: left === 0 ? [...b.racksTaken, station] : b.racksTaken, racksLeft }
+  let next: BreachState = { ...takeFlares(filled.state, station, events), armed: true, racksTaken: left === 0 ? [...b.racksTaken, station] : b.racksTaken, racksLeft }
   events.push({ kind: 'refilled', rounds: filled.rounds, taken })
   if (firstRifle && next.mapNight?.gun === 'rifle') events.push({ kind: 'rifleTaken', rounds: next.rounds })
+  // He has seen the last of it go: an empty case is asked nothing more (answerUse).
+  if (left === 0 && next.hands !== undefined) next = { ...next, hands: { ...next.hands, tried: [...(next.hands.tried ?? []), `rack:${station}`] } }
   // lane/no-screen (R238): it comes up into the hands as any change of guns does.
   return next.hands !== undefined && next.mapNight !== undefined && next.mapNight.gun !== b.mapNight?.gun ? { ...next, hands: comingUp(next.hands, next.mapNight.gun) } : next
 }
 
-/** Whether a hand would reach a station's case from here, and not through the hut's wall (playtest two-4, 1856: "the hand feels an empty rack through the wall"). */
+/** Whether he looks at a station's case, a hand's reach off and not through the hut's wall (playtest two-4, 1856: "the hand feels an empty rack through the wall"). */
 function atTheCase(level: BreachLevel, b: BreachState, station: SiteCell): boolean {
   const p = rackPoint(level, station)
-  return distance(p, b.player.at) <= ARM.metres.rack && (level.heights === undefined || clear(level, yourEye(level, b.player), { ...p, y: groundAt(level, p) + 1 }))
+  const gap = distance(p, b.player.at)
+  const looks = gap < 0.6 || offLook(b.player.at, b.player.yaw, p) <= (ARM.lookDegrees * Math.PI) / 180
+  return looks && gap <= ARM.metres.rack && (level.heights === undefined || (doorstepOf(level, b.player.at) === null && clear(level, yourEye(level, b.player), { ...p, y: groundAt(level, p) + 1 })))
 }
 
 /** The nearest point of a cell to `at`: where you stand at its door. */
