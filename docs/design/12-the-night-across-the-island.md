@@ -99,7 +99,7 @@ for longer than a minute; stopped at any time, each says they would go on.
 
 ## 9. As it is built (2026-12-24)
 
-`&journey=1` in the address turns it on; `JOURNEY_AT_THE_CUT` in `src/game/app/cutNight.ts` will, for everyone. `&leg=N` on the test page begins N legs in.
+It is the game's own big night since 2026-12-24 (candidate 138): a stranger, far-4, had played it whole, seventy-one minutes, and said Yes. `&journey=0` in the address leaves the night on the landing (`JOURNEY_AT_THE_CUT` in `src/game/app/cutNight.ts`). `&leg=N` on the test page begins N legs in.
 
 - **A leg** is a level of the one night, laid from the island and the journey alone (`src/core/journey/legs.ts`), in the worker, while he is on the leg before:
   the road once a hall has sounded, the next area once he is a little way down one arm. A save has the journey and the night on it, and lays the

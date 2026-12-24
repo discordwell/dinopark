@@ -11,8 +11,8 @@ import type { Cuttable } from '../../core/areas/night.ts'
 import type { HeartId } from '../../core/data/areas.ts'
 import type { Laid, LayAsk, LayWord, LIES_READY } from './oneNight.worker.ts'
 
-/** Whether the game's own big night goes across the island (R339), or stays on the landing: `&journey=1` in the address turns it on, `&journey=0` off, until this does. */
-const JOURNEY_AT_THE_CUT = false
+/** Whether the game's own big night goes across the island (R339), or stays on the landing: since 2026-12-24, when a stranger had played it whole and said Yes (docs/play/far-4). `&journey=0` in the address: the landing alone. */
+const JOURNEY_AT_THE_CUT = true
 export const journeyOn = (params: URLSearchParams = new URLSearchParams(location.search)): boolean => (params.has('journey') ? params.get('journey') !== '0' : JOURNEY_AT_THE_CUT)
 
 const newWorker = (): Worker => new Worker(new URL('./oneNight.worker.ts', import.meta.url), { type: 'module' })
