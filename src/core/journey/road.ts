@@ -41,6 +41,7 @@ import { ROAD_GROUND, roadLies, type Lies } from './roadLies.ts'
 import { metresOf, offLine, pointAlong } from './roadLine.ts'
 import { countryOf, roadLand, type Kept } from './roadLand.ts'
 import { layJeeps } from './roadJeeps.ts'
+import { layMarks } from './roadMarks.ts'
 import { layPosts } from './roadPosts.ts'
 import { startJeeps } from './jeep.ts'
 
@@ -144,8 +145,9 @@ export function roadNight(spec: RoadSpec, from: Pick<BreachAct, 'version' | 'see
   ]
   const middles = huts.map((c) => cellCentreWorld(c, M)), jeeps = layJeeps(spec, lies, middles), posts = layPosts(lies, middles, jeeps.blocks)
   kept.push(...posts.map((p) => ({ at: p.at, radius: 2.4 })))
-  const bareLand = roadLand(spec, lies, [...kept, ...jeeps.kept])
-  const land = { ...bareLand, stands: [...bareLand.stands, ...jeeps.stands], things: [...bareLand.things, ...jeeps.things, ...posts.map((p, i) => ({ id: `sign:road:${i}`, asset: 'prop.sign.pip' as const, at: p.at, facing: 0 }))] }
+  const marks = layMarks(spec, lies, [...kept, ...jeeps.kept])
+  const bareLand = roadLand(spec, lies, [...kept, ...jeeps.kept, ...marks.map((k) => ({ at: k.at, radius: k.radius + 1.5 }))])
+  const land = { ...bareLand, stands: [...bareLand.stands, ...jeeps.stands, ...marks], things: [...bareLand.things, ...jeeps.things, ...posts.map((p, i) => ({ id: `sign:road:${i}`, asset: 'prop.sign.pip' as const, at: p.at, facing: 0 }))] }
   const inside = (c: SiteCell): boolean => cellX(c) >= ROAD_LIES.cells.from && cellX(c) < ROAD_LIES.cells.to && cellY(c) >= ROAD_LIES.cells.top && cellY(c) < ROAD_LIES.cells.bottom
   const grid = park.terrain.map((_, i): CellKind => {
     const c = i as SiteCell

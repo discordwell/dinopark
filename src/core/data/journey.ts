@@ -52,6 +52,8 @@ export const ROAD_LIES = {
   bends: { off: [12, 30], every: 92 },
   /** Half its width. */
   half: 3.1,
+  /** The tall things a place on it is known by: one for so many metres, the first so far out, none so near its end; how far off its middle one stands, and the ground it takes. */
+  marks: { every: 95, from: 78, beforeEnd: 46, off: 8.4, radius: 3.6, makes: ['garden', 'wood', 'quarry', 'works', 'water', 'heaps'] },
   /** Its signposts: how far off its middle, how clear of every arm, how far before the fork; on an arm so far past the fork and before the hut it belongs to, which lies no farther from the road than that. */
   posts: { off: 5.3, clear: 4.9, beforeFork: 7, pastFork: 26, beforeHut: 34, hutWithin: 26, /** And one so far past what stops a jeep. */ pastBlock: 4 },
   /** Its ditches: how far out from its edge their middle lies, half their width, how deep, how long a stretch and the gaps between, metres. */
