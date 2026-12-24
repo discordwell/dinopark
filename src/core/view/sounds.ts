@@ -1,4 +1,5 @@
 /** Unit `shell`. Which sounds the events of one advance start. */
+import { HEIGHTS } from '../data/ground.ts'
 import type { RoundEnds, RoundIn } from '../../contract/breach.ts'
 import { MAP_LIE } from '../data/mapNight.ts'
 import { ROUND_SOUND } from '../data/roundSound.ts'
@@ -423,7 +424,7 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     case 'bounds':
       return [cue('animal.bounds', ground(event.at), Math.min(1.5, 0.7 + 0.25 * event.metres))]
     case 'landed':
-      return [cue('step.land', null, Math.min(1.4, 0.6 + 0.2 * event.metres))]
+      return [...(event.wet === true ? [cue('step.bump.water', null, Math.min(1.5, 0.9 + 0.3 * event.metres))] : []), ...(event.metres >= HEIGHTS.fall.loud ? [cue('step.land', null, Math.min(1.4, 0.6 + 0.2 * event.metres))] : [])]
     case 'fell':
       return [cue('player.hurt'), cue('step.bump.wall')]
     case 'cable':

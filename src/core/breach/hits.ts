@@ -154,6 +154,11 @@ export function mend(b: BreachState, inLitStation: boolean, minded = false): { r
   const quietFrom = hurt.mindedAt ?? hurt.at
   // Round twenty-four: no sooner than YOU_HURT.leastSeconds after the hurt, so the screen shows it.
   const why = b.tick - hurt.at < ticks(YOU_HURT.leastSeconds) ? null : inLitStation ? 'station' : b.tick - quietFrom >= ticks(YOU_HURT.mendQuietSeconds) ? 'quiet' : null
+  // With hands of his own he sees to it himself, as with a dressing (aid.ts stepBinding): the red went from the picture by itself, and "nobody said why" (far-4, 91, 115). Not with his hands full.
+  if (why === 'quiet' && b.hands !== undefined) {
+    const free = b.hands.binding === undefined && b.hands.pull === undefined && b.hands.open === 0 && b.holding === null && b.rooms?.move === undefined && b.rooms?.peek === undefined && b.player.jeep === undefined && b.player.up === undefined && !b.useHeld
+    return { state: { ...b, hurt, ...(free ? { hands: { ...b.hands, binding: 0 } } : {}) }, events: [] }
+  }
   if (why === null) return { state: hurt === b.hurt ? b : { ...b, hurt }, events: [] }
   const { hurt: _mended, ...well } = b
   return { state: well, events: [{ kind: 'mended', why }] }

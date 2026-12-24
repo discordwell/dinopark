@@ -1050,7 +1050,7 @@ export type BreachEvent =
   /** You came down off an edge, `metres`, hurt by it or not: heard and felt. */
   /** A hunter takes an edge so high in one bound, up it or `down`: its claws leave the stone at `at`, and it lands. */
   | { readonly kind: 'bounds'; readonly actor: ActorId; readonly at: Vec2; readonly metres: number; readonly down: boolean }
-  | { readonly kind: 'landed'; readonly at: Vec2; readonly metres: number }
+  | { readonly kind: 'landed'; readonly at: Vec2; readonly metres: number; /** Into water. */ readonly wet?: true }
   | RoomsEvent
 
 // ---------------------------------------------------------------- the seam between breach-core and breach-animals

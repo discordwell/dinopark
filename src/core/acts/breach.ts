@@ -57,6 +57,7 @@ import { BODY_REACH, middleOf, roundMeets, type Seen } from '../breach/nightBody
 import { groundAhead, shotMeets, sightOnMiddle } from '../breach/shot.ts'
 import { clear, eyeHeightOf, leavesOnTheWay, lineStop, roundIn, topOfYou, yourEye, youSee } from '../ground/sight.ts'
 import { feetOf, groundAt } from '../ground/world.ts'
+import { footingOf } from '../ground/ways.ts'
 import { HEIGHTS } from '../data/ground.ts'
 import { ARM } from '../data/ownHands.ts'
 import { AMMO, DOOR, HELI_BOARD, HOLDS, JOB, MAP, PLAYER, RACK, WAKE } from '../data/breach.ts'
@@ -224,11 +225,13 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
 
   // ---- R54: the loud acts of this tick
   const noises = loudActs(level, player, shotFrom, blast, shotFrom === null ? 0 : shotCells(b))
-  // A drop off an edge is heard as you land, as a run's footfall is.
+  // A drop off an edge is heard as you land, as a run's footfall is; into water a lower one too, by you.
+  const dropped = droppedMetres(before, player), wet = level.heights !== undefined && dropped >= HEIGHTS.fall.wet && player.underground === null && footingOf(level, player.at, feetOf(level, player)) === 'water' ? { wet: true as const } : {}
+  if (wet.wet === true && dropped < HEIGHTS.fall.loud) events.push({ kind: 'landed', at: player.at, metres: dropped, ...wet })
   if (droppedMetres(before, player) >= HEIGHTS.fall.loud) {
     noises.push({ kind: 'sprint', at: player.at, cells: TRUCE.noise.sprint.cells })
     const metres = droppedMetres(before, player)
-    events.push({ kind: 'footstep', stance: 'sprint' }, { kind: 'landed', at: player.at, metres })
+    events.push({ kind: 'footstep', stance: 'sprint' }, { kind: 'landed', at: player.at, metres, ...wet })
     b = fallen(before, { ...b, player: { ...b.player, landed: { at: b.tick, metres } } }, events)
     player = b.player
   }

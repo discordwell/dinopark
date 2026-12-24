@@ -41,7 +41,7 @@ export const HEIGHTS = {
   /** As what an animal moves along a way found by its `fits`: as wide as it is and it is held at every rail's end the way passes, half a cell off the line. */
   moves: 0.15,
   /** You go off an edge at this pace; past `loud` metres of it you are heard landing as a run's footfall is. */
-  fall: { speed: 7.5, loud: 1.2 },
+  fall: { speed: 7.5, loud: 1.2, /** And into water from so little (far-4, 114: "I fell off its side into the stream without a sound"). */ wet: 0.4 },
   /** Landed (two-1, 908: a fall "I only knew of from the picture"): the eye goes down by `least` and so much more a metre fallen, `most` at most, within `down` seconds, and comes up by `up`; the look tips by `pitch` with it. */
   lands: { least: 0.12, perMetre: 0.1, most: 0.5, down: 0.09, up: 0.62, pitch: 0.16 },
   /** A hunter takes a cut's edge in one bound, up or down, at this pace, and none higher than `most`; a pen's own wall it does not come up. */
