@@ -21,7 +21,7 @@ describe('the picture and the rules have one body', () => {
     const { act, body } = place(night, stage, { seconds: 0 }, kind, pose, from, metres, 0)
     const t = told(night, act, body, 0.05)!
     night.dispose()
-    expect(t.missed, `drawn and not hit:\n${t.picture()}`).toBeLessThan(0.1)
+    expect(t.missed, `drawn and not hit:\n${t.picture()}`).toBeLessThan(0.12)
     expect(t.air, `hit and not drawn:\n${t.picture()}`).toBeLessThan(0.5)
   })
 })

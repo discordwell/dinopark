@@ -237,7 +237,8 @@ function standing(kind: keyof typeof FRAMES, name: HoldName, gaze: { readonly ac
   for (const side of [1, -1]) {
     const x = side * frame.hipX
     const socket = plus(hip, turned([-0.03 * k, 0], back))
-    const rest = H.lean * k + 0.05 * k
+    // Its feet stay where they stood in its call while the hips go back.
+    const rest = (name === 'coil' && sunk < 1 ? was.lean : H.lean) * k + 0.05 * k
     const feet: Yz[] = name === 'spring' ? [[hip[0] - LEAP.under * frame.hip, hip[1] + LEAP.ahead * frame.hip]] : swing > 0.02 ? [1, 0.5, 0, -0.5, -1].map((n): Yz => [0, rest + n * swing]) : [[0, rest + (side > 0 ? 0.13 : -0.07) * k]]
     for (const toe of feet) {
       const heel = name === 'spring' ? 0.9 : 0.52 + 0.5 * (1 - H.h)
