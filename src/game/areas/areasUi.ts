@@ -150,6 +150,8 @@ const CSS = `
 .ar .home .dearer{max-width:128px;font-size:12px;line-height:1.2;color:#123849a6;padding-right:4px}
 .ar .home b{padding:0 8px 0 4px;font:700 17px Georgia,serif;white-space:nowrap}
 .ar .tools{top:62px;left:8px;width:214px;padding:7px;display:flex;flex-direction:column;gap:5px;max-height:calc(100% - 150px);overflow:auto;scrollbar-width:thin}
+/* What is chosen for the piece in hand stays in sight, as in the zoo: what the mason asks lay below the window's foot. */
+.ar .tools .beneath{position:sticky;bottom:-7px;margin:0 -7px -7px;padding:4px 7px 7px;display:flex;flex-direction:column;gap:5px;background:var(--stock,#fff5d5);z-index:1}
 /* Longer than the window it scrolls: its rows shrank instead, and their lines lay over each other (five eggs, isle-3). */
 .ar .tools>*{flex-shrink:0}
 /* Two rows from the first: a tab that comes moves no crate from under the pointer. */
@@ -413,7 +415,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     } else if (m.tab === 'rides') {
       if (m.garden) body = `<div class="rd">${shelfTiles(m.garden)}</div>${m.garden.under ?? ''}`
     } else if (m.tab === 'garden') {
-      if (m.garden) body = `<div class="gd">${shelfTiles(m.garden)}</div>${m.garden.under ?? ''}`
+      if (m.garden) body = `<div class="gd">${shelfTiles(m.garden)}</div>${m.garden.under ? `<div class="beneath">${m.garden.under}</div>` : ''}`
     } else if (m.tab === 'young') {
       if (a.brood) body = youngTab(a, m.young, youngSlots(a))
     } else {

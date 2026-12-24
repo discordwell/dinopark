@@ -3,7 +3,8 @@ import { BILL } from '../data/control.ts'
 import { FB_SPECIES } from '../data/frontBack.ts'
 import { defaultName } from '../frontback/actions.ts'
 import { remembered } from '../frontback/pieces.ts'
-import { draftOf, type FbPark } from '../frontback/park.ts'
+import { cellOf, draftOf, type FbPark } from '../frontback/park.ts'
+import { CELL_WORLD_METRES } from '../data/scale.ts'
 import { secondsOf, type CaseKind, type Escape, type Fate } from './state.ts'
 
 /**
@@ -25,7 +26,7 @@ export interface EscapeResult {
   readonly seconds: number
   readonly menHurt: number
   readonly sentHome: number
-  readonly animals: readonly { readonly pen: number; readonly name: string; readonly fate: Fate; readonly hurt: boolean }[]
+  readonly animals: readonly { readonly pen: number; readonly name: string; readonly fate: Fate; readonly hurt: boolean; /** The square people will say it happened on (R349); absent in one written before. */ readonly at?: number }[]
 }
 
 export function resultOf(e: Escape): EscapeResult {
@@ -40,7 +41,7 @@ export function resultOf(e: Escape): EscapeResult {
     pen: e.case.pens[0]!, billM: Math.round(billM * 100) / 100, rounds: e.beasts.some((b) => b.rounds > 0) ? 'lethal' : 'stun',
     team: first && first.order.kind === 'send' ? e.units[first.order.unit]!.building : -1,
     hurt: e.guestsHurt, kind: e.case.kind, rain: e.case.rain, seconds: Math.round(secondsOf(e)), menHurt: e.menHurt, sentHome: e.sentHome,
-    animals: e.beasts.map((b) => ({ pen: b.pen, name: b.name, fate: b.fate ?? 'home', hurt: b.rounds > 0 && b.fate !== 'dead' })),
+    animals: e.beasts.map((b) => ({ pen: b.pen, name: b.name, fate: b.fate ?? 'home', hurt: b.rounds > 0 && b.fate !== 'dead', at: cellOf(Math.floor(b.mark.x / CELL_WORLD_METRES), Math.floor(b.mark.y / CELL_WORLD_METRES)) })),
   }
 }
 
@@ -67,7 +68,7 @@ export function afterEscape(park: FbPark, r: EscapeResult): FbPark {
     // Its statues, if it has any, stay as it was.
     if (draft.decor) draft.decor = remembered(draft, a.pen)
     // Nothing of the lost one stays with its pen: on the island the newcomer is somebody too (areas/escapes.ts).
-    const { named: _named, coat: _coat, zoo: _zoo, genes: _genes, who: _who, ...pen } = draft.pens[i]!
+    const { named: _named, coat: _coat, zoo: _zoo, genes: _genes, who: _who, had: _had, ...pen } = draft.pens[i]!
     // Named after everything that stands, itself included, so the lost one's name does not come back.
     draft.pens[i] = { ...pen, name: defaultName({ ...draft, nextId: draft.nextId + a.pen } as FbPark) }
   }

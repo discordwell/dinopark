@@ -51,6 +51,10 @@ export const SCENERY: Readonly<Record<SceneryKind, ScenerySpec>> = {
   post: { priceM: 0.15, place: 'pen', spots: [1, 1], body: null, looks: 2, inks: 1 },
 }
 export const SCENERY_KINDS = Object.keys(SCENERY) as SceneryKind[]
+/** The colour each comes to the hand in, until the player chooses another. */
+export const INK_COMES: Readonly<Partial<Record<SceneryKind, number>>> = { hedge: 0, flowers: 2, bench: 1, lamp: 1, wall: 5, stall: 2, fountain: 5, arch: 2, rack: 2 }
+/** R350: whether a lamp, a stall or a bench takes its colours from the walk it stands by: one he gave a colour of his own keeps it. */
+export const takesCorner = (p: { readonly kind: SceneryKind; readonly ink: number }): boolean => (p.kind === 'lamp' || p.kind === 'stall' || p.kind === 'bench') && p.ink === INK_COMES[p.kind]
 
 /**
  * What the zoo has of them from its first animal on, and the order the others come in, one a morning (R309, 11 section 7:
@@ -95,6 +99,8 @@ export const SCENERY_DOES = {
   closeM: 34,
   closeShare: 0.03,
 } as const
+/** R349, a statue that stands where the thing it shows happened: metres from the middle of that square it may stand, and the ticks people stop before it, each once. */
+export const MOMENT = { spotM: 32, stopTicks: 18 } as const
 export type Worth = (typeof SCENERY_DOES.worth)[number]
 
 /** A spot is a quarter of a cell across: six metres of the walked world, sixteen to a cell (11 section 3). */

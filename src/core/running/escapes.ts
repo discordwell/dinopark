@@ -11,6 +11,8 @@ import { RUN_CLOCK, RUN_ESCAPE, RUN_OFFERS, RUN_TALK } from '../data/running.ts'
 import { createRng } from '../rng.ts'
 import { nextCase } from '../control/cases.ts'
 import { afterEscape, cleanEnd, type EscapeResult } from '../control/result.ts'
+import { happenedTo } from '../frontback/moments.ts'
+import { calledDay } from './clock.ts'
 import type { Case, CaseKind } from '../control/state.ts'
 import { stirredBy, trainStirs } from '../frontback/coasterRead.ts'
 import { breakoutChance } from '../frontback/day.ts'
@@ -162,12 +164,13 @@ export function breakOut(run: Run, c: Case): boolean {
  * an hour, or broken when somebody was hurt or an animal was; a lost animal's place has a new one (control/result.ts);
  * people sent out are gone, and what they tell the rest brings fewer, or more, for a day or two.
  */
-export function endEscape(run: Run, r: EscapeResult): boolean {
+export function endEscape(run: Run, r: EscapeResult, where: { readonly on: string; readonly when: string } = { on: 'zoo', when: calledDay(run, run.park.day) }): boolean {
   if (!run.escape || run.escape.case.pens[0] !== r.pen) return false
   const draft = draftOf(settled(run))
   draft.cashM -= r.billM
   draft.breakouts.push({ day: run.park.day + 1, round: run.park.round, pen: r.pen, team: r.team, rounds: r.rounds, steps: 0, billM: r.billM })
   const clean = cleanEnd(r)
+  for (const a of r.animals) if (a.at !== undefined) draft.pens = happenedTo(draft.pens, a.pen, { what: 'out', ...where, at: a.at })
   setPark(run, afterEscape(draft, r))
   run.today.escapesM += r.billM
   if (clean) for (const a of r.animals) run.shut.set(a.pen, run.tick + RUN_ESCAPE.shutTicks)

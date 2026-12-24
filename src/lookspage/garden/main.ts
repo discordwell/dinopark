@@ -1,4 +1,4 @@
-// The player's own scenery by the day's own light and camera: look-garden.html?view=pieces|runs|walk|pen|beasts
+// The player's own scenery by the day's own light and camera: look-garden.html?view=pieces|runs|walk|pen|beasts|moments
 //   &half=60 half the view's height in metres, &x= &z= its middle. Writes nothing; tools/areas/cliff-sheet.ts photographs it (PAGE=look-garden.html).
 import * as T from 'three'
 import { batchCopies, guestScale, lookStock, penDisplay, shadowPass } from '../../assets/looks/brochure/index.ts'
@@ -15,7 +15,7 @@ import { createIsoCamera } from '../../gfx/rigs/iso.ts'
 
 const q = new URLSearchParams(location.search)
 const view = q.get('view') ?? 'pieces', num = (k: string, d: number): number => Number(q.get(k) ?? d)
-const defaults: Record<string, [number, number, number]> = { pieces: [52, 0, 0], runs: [40, 0, 0], walk: [48, 0, 0], pen: [60, 0, 0], beasts: [34, 0, 0] }
+const defaults: Record<string, [number, number, number]> = { pieces: [52, 0, 0], runs: [40, 0, 0], walk: [48, 0, 0], pen: [60, 0, 0], beasts: [34, 0, 0], moments: [38, 0, 0] }
 const [h0, x0, z0] = defaults[view] ?? defaults.pieces!
 const half = num('half', h0), cx = num('x', x0), cz = num('z', z0)
 
@@ -77,6 +77,12 @@ if (view === 'pieces') {
   lay('rack', 2, 3); lay('pool', -6, -4); lay('shade', 3, -5); lay('shade', -5, 3, 1); lay('post', 4, -1); lay('post', -2, -6, 1)
   const a = getAsset('animal.triceratops', assetSpec('animal.triceratops').size); a.setPose('eat', 1); a.root.position.set(4, 0, 12)
   a.root.scale.setScalar(penDisplay('triceratops', { x: -48, z: -48, span: 96 }, { x: 4, z: 12, facing: 0.6 }, half).scale); a.root.rotation.y = 0.6; moving.add(a.root)
+} else if (view === 'moments') {
+  // R349: the statues of a moment, each in stone, gold and paint.
+  const had = [{ what: 'out', when: 'Day 8' }, { what: 'beside', when: 'Month 2', ride: 'The Runaway Bramble', does: 'races' }, { what: 'hatched', when: 'Day 5' }, { what: 'posters', when: 'Month 3' }] as const
+  const who = [{ name: 'Sentry', species: 'velociraptor' as const, coat: 'rust' }, { name: 'Bramble', species: 'stegosaurus' as const, coat: 'ochre' }, { name: 'Domino', species: 'triceratops' as const, coat: 'slate' }, { name: 'Rook', species: 'tyrannosaurus' as const }]
+  had.forEach((moment, i) => { for (let look = 0; look < 3; look++) { const e = gardenPiece('s', { kind: 'statue', spot: spotAt(O + i * 4 - 8, 40 + look * 4 - 5), turn: 'south', look, ink: 0 }, () => undefined, { pen: i, ...who[(i + Number(q.get('shift') ?? 0)) % 4]!, moment }); put(e.asset, e.at.x - O * 6, e.at.z - 40 * 6, e.variant, e.facing) } })
+  for (let i = 0; i < 6; i++) guest(-36 + i * 13, 26, 3.14, i)
 } else {
   const who: { name: string; species: 'gallimimus' | 'stegosaurus' | 'triceratops' | 'diplodocus' | 'dilophosaurus' | 'velociraptor' | 'tyrannosaurus'; coat?: string }[] = [
     { name: 'Bramble', species: 'triceratops', coat: 'rust' }, { name: 'Plum', species: 'stegosaurus', coat: 'slate' }, { name: 'Fig', species: 'gallimimus' }, { name: 'Rook', species: 'tyrannosaurus' },

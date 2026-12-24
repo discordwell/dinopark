@@ -8,14 +8,14 @@ import { act, type Refusal } from '../frontback/actions.ts'
 import { drawsOf } from '../running/sights.ts'
 import { asDrawn, cabinsFirst, lineById, postAt, readLine, ropeAt, ropeOf, type LineReading, type ThrillMark } from '../frontback/line.ts'
 import { thingsOf, type Mark, type SightMark, type WorksMark } from '../frontback/rideSight.ts'
-import { cableFault, cableSquares, doorPathM, linePrice, postCells, postFault, reaches, squaresInReach, stationNear, stationSpots } from '../frontback/lineAct.ts'
+import { cableFault, cableSquares, doorPathM, lineFault, linePrice, postCells, postFault, reaches, squaresInReach, stationNear, stationSpots } from '../frontback/lineAct.ts'
 import { reading } from '../frontback/hand.ts'
 import { lineUpkeepM, ridesOf } from '../frontback/rides.ts'
 import { towersToward } from '../frontback/lineWay.ts'
 import { H, W, buildingById, cellOf, isLane, isPath, penById, xOf, yOf, type FbLine, type FbPark, type LinePost } from '../frontback/park.ts'
 import { middleOf, statueOf } from '../frontback/pieces.ts'
 import { COASTER_HAND, WILL_NOT } from './coasterWords.ts'
-import { BROUGHT_TO, LINE_CARD, LINE_HAND, LINE_REFUSED, LINE_THRILL, MARK_SAYS, RIDE_SAYS, HERD_CALLED, SIGHT_CALLED, STATUE_CALLED, WORKS_CALLED } from './lineWords.ts'
+import { BROUGHT_TO, LINE_CARD, LINE_HAND, LINE_REFUSED, LINE_STUCK, LINE_THRILL, MARK_SAYS, RIDE_SAYS, HERD_CALLED, SIGHT_CALLED, STATUE_CALLED, WORKS_CALLED } from './lineWords.ts'
 import { namesOf } from './runWords.ts'
 import { mouthsTo, placeBy, placeFault, waysAcross } from '../frontback/tunnelWay.ts'
 import { glassBy, inGlassWay, lineTunnels, mouthsIn, placeAt } from '../frontback/tunnel.ts'
@@ -181,6 +181,28 @@ export function thingAt(park: FbPark, cell: number): string | null {
   if (ride) return ride.name
   const ground = park.terrain[cell]
   return ground === 'ridge' ? 'the ridge' : ground === 'water' ? 'the water' : null
+}
+
+/**
+ * Which post of a whole line that is only drawn does not fit any more, and why, or null: something may have been laid there since (playtest day-2, 2026-12-24: a
+ * keepers' lane had come under his tower, and "Build it" answered four clicks with a sound and no word).
+ */
+export function stuckAt(park: FbPark, { posts, ring }: Pick<FbLine, 'posts' | 'ring'>): { readonly post: number; readonly says: string } | null {
+  const called = (i: number): string => (posts[i]!.what === 'station' ? (i === 0 ? LINE_STUCK.first : LINE_STUCK.station) : LINE_STUCK.tower(posts.slice(0, i + 1).filter((p) => p.what !== 'station').length))
+  const at = (post: number, fault: Refusal): { readonly post: number; readonly says: string } => {
+    const what = 'cell' in fault && typeof fault.cell === 'number' && fault.cell >= 0 && fault.code !== 'no-path' ? thingAt(park, fault.cell) : null
+    return { post, says: LINE_STUCK.says(called(post), what, LINE_REFUSED[fault.code] ?? '') }
+  }
+  for (let i = 0; i < posts.length; i++) {
+    const fault = postFault(park, posts[i]!, -1, posts.slice(0, i))
+    if (fault) return at(i, fault)
+  }
+  for (let i = 0; i < (ring ? posts.length : posts.length - 1); i++) {
+    const j = (i + 1) % posts.length, fault = cableFault(park, posts[i]!, posts[j]!)
+    if (fault) return at(j, fault)
+  }
+  const fault = lineFault(park, posts, ring)
+  return fault && at(posts.length - 1, fault)
 }
 
 /** Whom a ride of this Thrill is for (tasteOf): said while it is drawn, not after it is paid (zoo-3 raised every tower and had fewer guests for it). */

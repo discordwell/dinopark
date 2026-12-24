@@ -3,6 +3,7 @@
  * stands with its middle at the origin on the ground, its front to +Z.
  */
 import type { Cut } from '../ink.ts'
+import type { Gable } from '../corner/seam.ts'
 
 /** Which sides a hedge or a wall goes on at. */
 export interface Joins {
@@ -32,8 +33,8 @@ export interface GardenHand {
   /** 6 to 7 m high; its glass is drawn by `lampGlass`, which shines at dusk. */
   lamp(m: Cut, ink: string): void
   lampGlass(m: Cut, ink: string): void
-  /** 5 by 4 m, 4.6 m high, its counter to +Z: 0 ices, 1 balloons and toys, 2 drinks. */
-  stall(m: Cut, look: number, ink: string): void
+  /** 5 by 4 m, 4.6 m high, its counter to +Z: 0 ices, 1 balloons and toys, 2 drinks. `roof`: another awning than its own (R350). */
+  stall(m: Cut, look: number, ink: string, roof?: ((g: Gable) => void) | null): void
   /** A basin 11 m across, 6 to 7 m high in all: 0 tiers, 1 a beast that spouts. */
   fountain(m: Cut, look: number, ink: string): void
   /** Over a walk 8 m wide that runs along Z: posts at x -5.2 and 5.2, clear up to 5.5 m, 8 to 9 m high: 0 bones, 1 flowers. */

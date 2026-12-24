@@ -8,6 +8,7 @@ import type { AnswerKind, CoasterLook } from '../core/data/coaster.ts'
 import type { GlassKind } from '../core/data/tunnel.ts'
 import type { CabinKind, LineInk } from '../core/data/gondola.ts'
 import type { SceneryKind } from '../core/data/scenery.ts'
+import type { Moment } from '../core/frontback/park.ts'
 import type { Bounds, Spot, Vec2 } from '../core/geom/vec2.ts'
 import type { ActorId, PenId, SiteCell, Tick } from './ids.ts'
 import type { SpeciesId } from './park.ts'
@@ -28,7 +29,7 @@ export interface OwnPiece {
   readonly look: number
   readonly ink: number
   /** A statue's animal. */
-  readonly of?: { readonly species: SpeciesId; readonly name: string; readonly coat?: string; readonly genes?: Genes }
+  readonly of?: { readonly species: SpeciesId; readonly name: string; readonly coat?: string; readonly genes?: Genes; /** R349: what of its life it is held in, and the lines under it. */ readonly moment?: Moment }
   /** The pen it stands in. */
   readonly pen?: PenId
 }
@@ -91,6 +92,22 @@ export interface OwnTunnel {
   readonly path: readonly Vec2[]
   /** The ride's colours, as its ribs and what is picked out on them have them. */
   readonly ink: { readonly frame: LineInk; readonly trim: LineInk }
+}
+
+/** R350: the walks that wear their pens' looks, as the day has them (core/frontback/corners.ts), for the night to draw: no rule of the night reads it. Each number is a code of core/data/corners.ts. */
+export interface OwnCorners {
+  readonly walk: readonly {
+    readonly cell: SiteCell
+    /** The sides the walk goes on at (north 1, east 2, south 4, west 8). */
+    readonly joins: number
+    /** Its stones and those it goes over into (pavingCode), and what its lamp, its stands and the plants at its edge wear; 0: as walks come. */
+    readonly paving: number
+    readonly lamps: number
+    readonly stands: number
+    readonly edge: number
+  }[]
+  /** The pens they are before, their ground and planting, and what the platform at the rail wears. */
+  readonly pens: readonly { readonly pen: PenId; readonly ground: number; readonly plants: number; readonly roof: number }[]
 }
 
 export interface OwnPark {

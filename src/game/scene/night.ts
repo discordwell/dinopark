@@ -198,7 +198,7 @@ export function createNightLight(viewport: T.Vector2, scenery: readonly EntityVi
       const flat = ([x, , z]: Light) => (x - eye.x) ** 2 + (z - eye.z) ** 2
       const near = lamps
         .filter((l) => l.on)
-        .map((l): Light => l.light !== undefined ? [l.at.x, l.lightY ?? P.lampHeight, l.at.z, l.light.power, undefined, l.light.pool] : [l.at.x, l.lightY ?? P.lampHeight, l.at.z, l.key.startsWith('lamp:station') ? P.power.stationLamp : l.way ? P.power.wayLamp : P.power.walkLamp])
+        .map((l): Light => l.light !== undefined ? [l.at.x, l.lightY ?? P.lampHeight, l.at.z, l.light.power, undefined, l.light.pool] : [l.at.x, l.lightY ?? P.lampHeight, l.at.z, l.key.startsWith('lamp:station') ? P.power.stationLamp : l.way ? P.power.wayLamp : P.power.walkLamp, ...(l.tint === undefined ? [] as const : [undefined, undefined, l.tint] as const)])
         .concat(carried, lit(banners, time))
         // What moves with the frame is drawn, so its lamps light it: a shaft's, seen from over its open hatch.
         .filter((l) => underGround(l, ground) === below)

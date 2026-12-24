@@ -12,7 +12,7 @@ import type { Mark } from '../../core/frontback/rideSight.ts'
 import { linePrice, postCells, soldM, stationNearest, type LineSet } from '../../core/frontback/lineAct.ts'
 import { xOf, yOf, type FbLine, type FbPark, type LinePost } from '../../core/frontback/park.ts'
 import { lineClock } from '../../core/running/clock.ts'
-import { NOTHING_HELD, aimAt, bringTo, crowdOf, drawnPriceM, lineDoes, lineGain, lineSays, litFor, litForGlass, markSays, readDrawn, rideSentence, settingsFor, sightName, thrillMade, type Aim, type HandRow, type Hold, type LineDoes, type Setting } from '../../core/view/lineView.ts'
+import { NOTHING_HELD, aimAt, bringTo, crowdOf, drawnPriceM, lineDoes, lineGain, lineSays, litFor, litForGlass, markSays, readDrawn, rideSentence, settingsFor, sightName, stuckAt, thrillMade, type Aim, type HandRow, type Hold, type LineDoes, type Setting } from '../../core/view/lineView.ts'
 import { LINE_CARD, LINE_HAND, LINE_TILES, POST_SAYS, THEME_LINE, WORKS_CALLED } from '../../core/view/lineWords.ts'
 import { SCENE_NAME } from '../../core/view/fbWords.ts'
 import { createGondolaScene, type DrawnLine } from '../builder/gondolaScene.ts'
@@ -339,6 +339,14 @@ export function createLineHand(host: OneRideHost): LineHand {
   }
   const kinds = (): readonly CabinKind[] => CABIN_KINDS.filter((k) => host.park().round >= CABIN_ROUND[k])
 
+  /** What is wrong with the whole line that is only drawn, asked anew when it or the zoo has changed. */
+  let judged: { readonly park: FbPark; readonly posts: readonly LinePost[]; readonly is: ReturnType<typeof stuckAt> } | null = null
+  const stuck = (): ReturnType<typeof stuckAt> => {
+    if (!draft.closed || draft.of) return null
+    const park = host.park(), { posts } = draft
+    if (judged?.park !== park || judged.posts !== posts) judged = { park, posts, is: stuckAt(park, { posts, ring: draft.closed === 'ring' }) }
+    return judged.is
+  }
   const cardView = (): LineCardView | null => {
     const s = shape()
     // While it is drawn the card shows what it is worth so far; whole or standing, everything.
@@ -352,7 +360,7 @@ export function createLineHand(host: OneRideHost): LineHand {
       id: line ? line.id : 'drawn', name: line ? line.name : null, line, reading: r, per: host.per ?? 1, sentence: rideSentence(park, s, r), made: thrillMade(park, r, line?.cabin), says: r.marks.map((m) => markSays(park, m)), riding: riding !== null, at: riding, told: riding === null && !inHand,
       before: since(key, r), crowd: crowdOf(r.thrill), rode: ((n) => (n ? LINE_CARD.rode(n.yesterday, n.today) : ''))(line?.open ? host.rode(line.id) : null),
       gain: line?.open && !host.does ? lineGain(park, line) : null,
-      build: line || !draft.closed ? null : { priceM: drawnPriceM(park, s.posts, s.ring), paid: drawnPriceM(park, s.posts, s.ring) <= host.cashM() + 1e-9, guests: does(park, s.posts, s.ring).guests },
+      build: line || !draft.closed ? null : { priceM: drawnPriceM(park, s.posts, s.ring), paid: drawnPriceM(park, s.posts, s.ring) <= host.cashM() + 1e-9, guests: does(park, s.posts, s.ring).guests, stuck: stuck()?.says ?? null },
       backM: park.lineBack && line && park.lineBack.id === line.id && (!line.open || backUntil > clock) ? park.lineBack.priceM : null,
       sellM: !line || (!line.open && park.lineBack?.id === line.id && park.lineBack.was === null) ? null : soldM(line), cabinsMost: line ? cabinsMost(line, r.long) : 0, cabinM: line && line.cabins >= cabinsFirst(r.long) ? LINE_CABINS.priceM : 0, kinds: kinds(), kindM: (k) => (line?.cabins ?? 0) * LINE_CABINS.kindM[k],
       theme: line?.open && theme ? { tag: theme, label: line.theme ? LINE_CARD.themed(SCENE_NAME[line.theme], themeBrings(park, line, line.theme)) : LINE_CARD.theme(line.named ? null : THEME_LINE[theme], SCENE_NAME[theme], themeBrings(park, line, theme)), on: line.theme !== undefined } : null,
@@ -394,7 +402,7 @@ export function createLineHand(host: OneRideHost): LineHand {
     shelf() {
       const park = host.park(), tiles: ShelfTile[] = []
       const costs = draft.posts.length ? drawnPriceM(park, draft.posts, draft.closed === 'ring', draft.of) : 0
-      if (draft.closed) tiles.push({ id: 'build', name: LINE_TILES.build, icon: TILE_ICON, price: money(costs), shut: costs > host.cashM() + 1e-9, has: host.cashM() / costs, wanted: costs <= host.cashM() })
+      if (draft.closed) tiles.push({ id: 'build', name: LINE_TILES.build, icon: TILE_ICON, price: money(costs), shut: costs > host.cashM() + 1e-9, has: host.cashM() / costs, wanted: costs <= host.cashM() && stuck() === null })
       tiles.push({ id: 'lay', name: draft.posts.length ? LINE_TILES.go : lines().length ? LINE_TILES.more : LINE_TILES.start, icon: TILE_ICON, price: draft.posts.length ? LINE_HAND.soFar(costs) : 'about $8M', on: inHand })
       for (const l of lines()) { const r = readLine(park, l); tiles.push({ id: `line:${l.id}`, name: l.name, icon: iconOf(l), price: l.open ? LINE_TILES.shows(r.view) : LINE_CARD.notOpen, on: card === l.id }) }
       const under_ = inHand && draft.posts.length ? `<div class="fb-line-next">${NEXT.map((n) => `<button data-action="next" data-next="${n}" class="${draft.next === n ? 'on' : ''}" title="${esc(POST_SAYS[n])}">${esc(LINE_TILES[n])}<small>${n === 'glass' ? `${KEY.glass}, ${money(TUNNEL.priceM.square)} a square` : money(LINE.priceM[n])}</small></button>`).join('')}</div>${draft.next === 'glass' ? `<div class="fb-line-say">${esc(TUNNEL_HAND.says)}</div>` : ''}${farNow()}<div class="fb-line-say">${esc(LINE_HAND.back)}</div>` : ''
@@ -522,8 +530,8 @@ export function createLineHand(host: OneRideHost): LineHand {
       let drawn: DrawnLine | null = null
       if (drag) drawn = { posts: drag.posts, ring: line ? line.ring : draft.closed === 'ring', ink: line?.ink ?? { cabins: 'red', towers: 'cream', lamps: 'gold' }, cabin: line?.cabin ?? 'closed', inHand: new Set([drag.at]), bad: false, chalk: !line }
       else if (draft.posts.length || a) {
-        const add = a?.add ?? [], n = draft.posts.length
-        drawn = { posts: [...draft.posts, ...add], ring: draft.closed === 'ring' || a?.closes === 'ring', ink: draft.of?.ink ?? { cabins: 'red', towers: 'cream', lamps: 'gold' }, cabin: draft.of?.cabin ?? 'closed', inHand: new Set(add.map((_, i) => n + i)), bad: a?.fault != null, chalk: true }
+        const add = a?.add ?? [], n = draft.posts.length, wrong = add.length ? null : stuck()
+        drawn = { posts: [...draft.posts, ...add], ring: draft.closed === 'ring' || a?.closes === 'ring', ink: draft.of?.ink ?? { cabins: 'red', towers: 'cream', lamps: 'gold' }, cabin: draft.of?.cabin ?? 'closed', inHand: new Set(wrong ? [wrong.post] : add.map((_, i) => n + i)), bad: wrong !== null || a?.fault != null, chalk: true }
       }
       // The empty cabin goes round; each thing it passes counts as it passes.
       if (test) {

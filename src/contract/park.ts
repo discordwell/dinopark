@@ -7,7 +7,7 @@
  */
 import type { Genes } from '../core/data/genes.ts'
 import type { MemberId, PenId, SiteCell, ViewId } from './ids.ts'
-import type { OwnCoaster, OwnPark } from './ownPark.ts'
+import type { OwnCoaster, OwnCorners, OwnPark } from './ownPark.ts'
 
 // ---------------------------------------------------------------- catalog keys
 
@@ -205,6 +205,8 @@ export interface ParkState {
   readonly stands?: readonly ParkStand[]
   /** R287: what the player built for pleasure, for the one night to stand where he put it (src/contract/ownPark.ts). Absent: he built none. */
   readonly own?: OwnPark
+  /** R350: the walks that wear their pens' looks. Absent: none does. */
+  readonly corners?: OwnCorners
   /** R324, R326: his coasters, with who answered them by day, for the one night to stand and run (src/core/breach/coasters.ts). Absent: he built none. */
   readonly coasters?: readonly OwnCoaster[]
   /** home/heart-cliffs (R275): pteranodons are kept somewhere on the island at the cut, whichever area the night is on. Absent on every other park. */

@@ -29,7 +29,7 @@ export interface CoasterCardView extends RideCardBase {
   /** The numbers are told: the ride is over, or none was asked for. */
   readonly told: boolean
   readonly crowd: string
-  readonly build: { readonly priceM: number; readonly paid: boolean } | null
+  readonly build: { readonly priceM: number; readonly paid: boolean; /** Why it cannot be built where it is drawn. */ readonly stuck: string | null } | null
   readonly backM: number | null
   readonly sellM: number | null
   readonly trainsMost: number
@@ -97,7 +97,7 @@ function write(v: CoasterCardView, sure: boolean): string {
   const said = v.told ? `<p class="said">${esc(v.sentence)}</p><div class="dim">${esc(v.crowd)} ${c?.open !== undefined ? esc(LINE_CARD.brings(Math.round(r.guests / v.per))) + '.' : ''}${v.rode ? ` ${esc(v.rode)}.` : ''}${v.stirred ? ` ${esc(v.stirred)}.` : ''}${c || v.build ? ` ${esc(LINE_HAND.runs(coasterUpkeepM(c?.trains ?? 1)))}.` : ''}</div>` : ''
   const photo = v.told && v.photo ? `<figure class="run-photo"><img src="${v.photo.url}" alt=""><figcaption>${esc(v.photo.says)}</figcaption></figure>` : ''
   const does = v.build
-    ? `<div class="do"><button data-action="build" class="open" ${v.build.paid ? '' : 'disabled'}>${esc(COASTER_TILES.build)} ${money(v.build.priceM)}</button></div>`
+    ? `${v.build.stuck ? `<p class="said">${esc(v.build.stuck)}</p>` : ''}<div class="do"><button data-action="build" class="open" ${v.build.paid && !v.build.stuck ? '' : 'disabled'}>${esc(COASTER_TILES.build)} ${money(v.build.priceM)}</button></div>`
     : riding ? '' : `<div class="do"><button data-action="ride">${esc(v.before ? LINE_CARD.again : LINE_CARD.ride)}</button>${c && c.open === undefined ? `<button data-action="open" class="open">${esc(COASTER_CARD.open)}</button>` : ''}</div>`
   const hint = v.told && v.hint && c && !p ? `<div class="dim">${esc(COASTER_CARD.hint)}</div>` : ''
   let settings = ''

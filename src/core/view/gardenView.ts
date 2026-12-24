@@ -2,6 +2,8 @@
  * What the player's own scenery says (R299 to R301): of a piece in hand, what it would do before the click and for whom; of
  * one that stands, what became of it today. Read from the park before and after, never worked out twice.
  */
+import { MASON, momentSays } from './momentWords.ts'
+import { onTheSpot } from '../frontback/moments.ts'
 import { SCENERY, SCENERY_DOES, type SceneryKind, type Worth } from '../data/scenery.ts'
 import { hypot2 } from '../geom/exactMath.ts'
 import type { Action, Outcome } from '../frontback/actions.ts'
@@ -111,7 +113,9 @@ export function plantSays(park: FbPark, kind: SceneryKind, action: Decor, out: O
   const over = kind === 'hedge' || kind === 'wall' || kind === 'trees' || kind === 'flowers' ? seenBelow(after, put) : null
   if (over) said.push(line('eye', GARDEN_SAYS.notFromAbove(over, hasCome(park, 'roof')), true))
   const worth = (SCENERY_DOES.worth as readonly string[]).includes(kind) ? (kind as Worth) : null
-  if (worth && put.length) {
+  const carved = kind === 'statue' ? after.decor?.at(-1) : undefined
+  if (carved?.of?.moment?.at !== undefined) said.push(onTheSpot(carved) ? line('flower', MASON.here) : line('walk', MASON.lit))
+  else if (worth && put.length) {
     const on = now.filter((p) => p.walk.worth.includes(worth) && !was.get(p.pen.id)!.walk.worth.includes(worth))
     if (on.length) said.push(line('flower', GARDEN_SAYS.seen(names(on.map((p) => p.pen.id)))))
     else {
@@ -224,5 +228,6 @@ export function pieceSays(run: Run, park: FbPark, p: FbPiece, backM: number): Pi
     const shown = out.ok ? reading(out.park).pens.filter((r) => was.get(r.pen.id) === 0 && r.spoiledBy.length).map((r) => r.pen.name) : []
     if (shown.length) says = PIECE_SAYS.hides(namesOf(shown))
   }
+  if (of?.moment) says = `${momentSays(of.moment, of.name)}, ${of.moment.when.toLowerCase()}. ${says ?? ''}`
   return { id: p.id, name: of ? of.name : PIECE_NAME[p.kind], says, backM: small(backM) }
 }

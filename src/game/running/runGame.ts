@@ -11,7 +11,7 @@ import { act, type Action } from '../../core/frontback/actions.ts'
 import { caseOf } from '../../core/control/cases.ts'
 import type { EscapeResult } from '../../core/control/result.ts'
 import type { Case, CaseKind } from '../../core/control/state.ts'
-import { KIND, TURNS, buildingsOf, isPath, occupiedRoom, penById, penEnds, sideOf, squareCells, xOf, yOf, type FbPark, type Turn } from '../../core/frontback/park.ts'
+import { cellOf, KIND, TURNS, buildingsOf, isPath, occupiedRoom, penById, penEnds, sideOf, squareCells, xOf, yOf, type FbPark, type Turn } from '../../core/frontback/park.ts'
 import type { Need } from '../../core/frontback/players.ts'
 import { STAR_ROUND, weaponsHeld, weaponsNeeded } from '../../core/frontback/rules.ts'
 import { palette } from '../../core/frontback/view.ts'
@@ -37,7 +37,9 @@ import { LETTER, MENDED_NOW, STAR_EARNED, animalName, nearMissNeeds } from '../.
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import type { Stage } from '../../gfx/stage.ts'
 import { lampInk } from '../../assets/looks/brochure/garden/index.ts'
-import { cellCentre } from '../builder/fbScene.ts'
+import { wornLight } from '../../assets/looks/brochure/corner/index.ts'
+import { cornersOf, wearsAt } from '../../core/frontback/corners.ts'
+import { cellCentre, wornBy } from '../builder/fbScene.ts'
 import { mountFbScreen, shutLine, type FbPhase } from '../builder/fbScreen.ts'
 import { landingOf } from '../../core/frontback/move.ts'
 import { saidInOrder } from '../move/said.ts'
@@ -46,7 +48,10 @@ import { MOVE_WORDS } from '../move/moveWords.ts'
 import { dullClicks } from './dullClicks.ts'
 import type { ControlView } from '../control/controlScreen.ts'
 import { createDusk, type Light } from './dusk.ts'
-import { createAnimalCard } from './animalCard.ts'
+import { createAnimalCard, roomBeside } from './animalCard.ts'
+import { createAloud } from './aloud.ts'
+import { hadBefore, momentsOf } from '../../core/frontback/moments.ts'
+import { calledDay } from '../../core/running/clock.ts'
 import { createLife } from './life.ts'
 import { KNOCKS } from './atGlass.ts'
 import { createEveningCard } from './eveningCard.ts'
@@ -463,12 +468,15 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   })
 
   const garden = createGardenHand(overlay, {
+    ground: () => 'zoo',
+    moments(id) { const pen = penById(run.park, id); return pen ? [...hadBefore(run, pen), ...momentsOf(run.park, pen, 'zoo', (day) => calledDay(run, day))] : [] },
     park: () => parkNow(), run: () => run, act: doAct, play: (s, v) => sound?.play(s, v), screenOf: (x, z, y) => screen.screenOf(x, z, y), pageOf: (x, z) => screen.pageOf(x, z), look: (x, z) => screen.look(x, z), covered: (x, y) => screen.covered(x, y),
   })
 
   /** What would hide the works is ringed while guests see them and he has laid no hedge yet, nor a wall. Trees say nothing: a row of blossom by the gate kept it from being named (played by hand, 2026-12-23). */
   const hedgeWanted = (park: FbPark): Screen | null => (park.decor?.some((p) => p.kind === 'hedge' || p.kind === 'wall') ? null : screenWanted(park)?.kind ?? null)
 
+  const aloud = createAloud((x, z) => screen.screenOf(x, z) !== null)
   const people = createPeople((ride, car, k) => rides.seat(ride, car, k))
   const voice = createVoice(screen)
   const animals = createLife()
@@ -484,6 +492,10 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     tower: (pen) => void doAct({ type: 'tower', id: pen }),
     fence: (pen) => void doAct({ type: 'fence', id: pen, fence: 'electric' }),
     dress: (pen, look) => void doAct({ type: 'dress', id: pen, look }),
+    dressing(id, left, right) {
+      const pen = penById(run.park, id), wall = Math.min(innerWidth, ...hud.right.map((el) => el.getBoundingClientRect()).filter((b) => b.width > 0).map((b) => b.left)), shelf = overlay.querySelector('.fb-pal')?.getBoundingClientRect().right ?? 0
+      if (pen) screen.lookClear([cellOf(xOf(pen.corner) + (sideOf(pen) >> 1), yOf(pen.corner) + (sideOf(pen) >> 1)), penEnds(pen).front].filter((c) => c >= 0), ...roomBeside(left, right, shelf, wall))
+    },
     closer: () => screen.stayWith(inspecting),
     close() {
       inspecting = null
@@ -854,12 +866,12 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   const lightsOf = (park: FbPark): readonly Light[] => {
     let out = lightsKept.get(park)
     if (!out) {
-      const lights: Light[] = []
-      for (let c = 0; c < park.kind.length; c++) if (isPath(park.kind[c]!) && (xOf(c) + yOf(c)) % 2 === 0) lights.push({ ...cellCentre(c), r: 15 })
+      const lights: Light[] = [], corners = cornersOf(park), worn = (c: number): { readonly ink?: string } => wornLight(wearsAt(corners.get(c)?.pen, 'lamps'))
+      for (let c = 0; c < park.kind.length; c++) if (isPath(park.kind[c]!) && (xOf(c) + yOf(c)) % 2 === 0) lights.push({ ...cellCentre(c), r: 15, ...worn(c) })
       for (const b of park.buildings) lights.push({ x: (xOf(b.corner) + 1) * M, z: (yOf(b.corner) + 1) * M, r: b.kind === 'visitorCenter' ? 44 : 32 })
-      for (const p of park.pens) lights.push({ ...cellCentre(Math.max(0, penEnds(p).front)), r: 20 })
+      for (const p of park.pens) lights.push({ ...cellCentre(Math.max(0, penEnds(p).front)), r: 20, ...worn(penEnds(p).front) })
       // The player's own lamps, twice each: they are the brightest thing on the walk.
-      for (const p of park.decor ?? []) if (p.kind === 'lamp') lights.push({ ...middleOf(p), r: 19, ...lampInk(p) }, { ...middleOf(p), r: 8, ...lampInk(p) })
+      for (const p of park.decor ?? []) if (p.kind === 'lamp') { const w = wornBy(p, corners), ink = w ? wornLight(w) : lampInk(p); lights.push({ ...middleOf(p), r: 19, ...ink }, { ...middleOf(p), r: 8, ...ink }) }
       lightsKept.set(park, (out = lights))
     }
     return out
@@ -928,6 +940,15 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     const b = betweenAsks(run)
     // "They have what they asked for" stood over an ask that had been missed (played by hand, 2026-12-23).
     return NOBODY_ASKS[b?.kind === 'sealed' || b?.kind === 'none' ? b.kind : run.park.record.at(-1)!.met ? 'met' : 'missed']
+  }
+
+  /** The zoo with the walk to a pen in its look, while the button for it is pointed at (R350). */
+  let tried: { readonly of: FbPark; readonly pen: number; readonly park: FbPark } | null = null
+  const asTried = (park: FbPark): FbPark => {
+    const t = building() && !held ? card.tries() : null
+    if (!t) return park
+    if (tried?.of !== park || tried.pen !== t.pen) { const out = act({ ...park, cashM: cashOf(run) }, { type: 'dress', id: t.pen, look: t.look }); tried = { of: park, pen: t.pen, park: out.ok ? { ...out.park, cashM: park.cashM } : park } }
+    return tried.park
   }
 
   const draw = (seconds: number, life: number, news: readonly Timed<RunEvent>[]): void => {
@@ -1004,8 +1025,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     garden.card()
     const phase: FbPhase = run.escape ? { kind: 'out', pens: run.escape.case.pens } : run.cut ? { kind: 'end' } : park.over ? { kind: 'build', open: true } : { kind: 'build' }
     screen.draw({
-      park, frame, phase, inspecting, guests: seen.guests, held: free ? held : null, turn, naming: inspecting === null ? null : naming,
-      running: { panels: [...hud.panels, ...rides.els], keepers: seen.keepers, life, arriving: t > GATE_FROM - 40 && t < GATE_TO, poses, cashM: cashOf(run), crossed, shelves: shelvesNow(park), tab, garden: planting, also, marks: free ? [...rides.marks(), ...farWay(park).map((cell) => ({ cell, colour: '#ffb928', opacity: 0.75 })), ...(tower?.cells ?? []).map((cell) => ({ cell, colour: TOWER_MARK_COLOUR[tower!.tag], opacity: FB_VIEW.towerSpotOpacity }))] : [], gain, anyWay: turnsItself(), asked: leads && { cells: leads.cells, there() { if (leads.tab) tab = leads.tab; if (leads.pen !== null) { inspecting = leads.pen; rides.close(); garden.putDown() } sound?.play('ui.pick', 0.6) } } },
+      park: asTried(park), frame, phase, inspecting, guests: seen.guests, held: free ? held : null, turn, naming: inspecting === null ? null : naming,
+      running: { panels: [...hud.panels, ...rides.els], dressing: card.isDressing(), keepers: seen.keepers, life, arriving: t > GATE_FROM - 40 && t < GATE_TO, poses, cashM: cashOf(run), crossed, shelves: shelvesNow(park), tab, garden: planting, also, marks: free ? [...rides.marks(), ...farWay(park).map((cell) => ({ cell, colour: '#ffb928', opacity: 0.75 })), ...(tower?.cells ?? []).map((cell) => ({ cell, colour: TOWER_MARK_COLOUR[tower!.tag], opacity: FB_VIEW.towerSpotOpacity }))] : [], gain, anyWay: turnsItself(), asked: leads && { cells: leads.cells, there() { if (leads.tab) tab = leads.tab; if (leads.pen !== null) { inspecting = leads.pen; rides.close(); garden.putDown() } sound?.play('ui.pick', 0.6) } } },
     }, seconds)
     // The clicked pen's animal: its card, and the window in it (drawn after the frame).
     const shownPen = free && !held && inspecting !== null ? penById(park, inspecting) : undefined
@@ -1046,10 +1067,10 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       over_.think({ id: p.party.id, thought: p.party.thought, x: p.x, z: p.z })
       if (p.party.thought === 'pretty' && p.party.id % 2 === 0) flashes.push({ x: p.x, z: p.z, in: 0.3 })
     }
-    const said = saidNow()
-    if (!said) asked = null
+    const answer = saidNow(), said = answer ?? aloud(run.park, people.at(), life)
+    if (!answer) asked = null
     over_.say(said?.says ?? null)
-    over_.tip(said ? null : pointedAt(), pointer.x, pointer.y)
+    over_.tip(answer ? null : pointedAt(), pointer.x, pointer.y)
     const where = new Map(people.at().map((p) => [p.party.id, p]))
     over_.frame(seconds, (id) => where.get(id) ?? null, said?.at ?? null, (x, y) => hud.panels.some((el) => { const r = el.getBoundingClientRect(); return r.width > 0 && x > r.left - 14 && x < r.right + 14 && y > r.top - 10 && y < r.bottom + 10 }), screen.signs())
     // A shower comes with an escape in the rain, and passes a while after.

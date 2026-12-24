@@ -1,20 +1,22 @@
 import { Cut, badge, blue, define, gold, ink, instance, paper, red, sea, tile, type V } from '../kit.ts'
+import { corner, wornDress } from '../corner/index.ts'
 
-export default define('prop.ices', press => {
-  const m = new Cut(press)
-  m.box(sea, 0, .17, -.15, 4.36, .34, 2.76)
-  m.box(blue, 0, .701, -.15, 4.23, .851, 2.64)
+export default define('prop.ices', (press, variant) => {
+  const m = new Cut(press), worn = wornDress(variant), counter = worn?.cloth[0] ?? blue, foot = worn?.frame ?? sea
+  m.box(foot, 0, .17, -.15, 4.36, .34, 2.76)
+  m.box(counter, 0, .701, -.15, 4.23, .851, 2.64)
   m.box(gold, 0, 1.121, .04, 4.46, .156, 3.1)
   m.box(ink, 0, 2.13, -1.356, 4.23, 1.93, .25)
   m.box(ink, 0, 3, -.18, 4.36, .18, 2.89)
   for (const s of [-1, 1]) {
-    m.box(sea, s * 2.018, 2.06, 0, .215, 1.94, 2.66)
+    m.box(foot, s * 2.018, 2.06, 0, .215, 1.94, 2.66)
     m.box(paper, s * 2, 2.029, 1.356, .249, 1.848, .124)
     m.label(badge, 0, .707, s > 0 ? 1.183 : -1.486, .896, .836)
     m.panel(paper, s * 1.298, .654, 1.183, 1.373, .121)
   }
   // Stripe continues over the ridge and ends in a scalloped fringe.
-  for (let i = 0; i < 7; i++) {
+  if (worn) corner.roof(m, worn, { ridge: 3.67, eave: 2.866, half: 2.485, deep: 1.765, slot: 0, stripe: .71 })
+  else for (let i = 0; i < 7; i++) {
     const x = (i - 3) * .71, col = i % 2 ? paper : red
     m.surface = m.night ? tile.awning : tile.enamel
     for (const s of [-1, 1]) {
@@ -24,7 +26,7 @@ export default define('prop.ices', press => {
       m.tri(col, [a[0], 2.63, a[2]], [x, 2.462, a[2]], [b[0], 2.63, b[2]])
     }
   }
-  for (const s of [-1, 1]) m.tri(sea, [s * 2.47, 2.864, -1.765], [s * 2.47, 2.864, 1.765], [s * 2.47, 3.67, 0])
+  if (!worn) for (const s of [-1, 1]) m.tri(sea, [s * 2.47, 2.864, -1.765], [s * 2.47, 2.864, 1.765], [s * 2.47, 3.67, 0])
   m.surface = tile.enamel
   m.post(gold, 0, 3.992, 0, .105, .942, .512, 8)
   m.lathe('#ff6191', [[4.314, .378, .378], [4.524, .554, .554], [4.888, .34, .34]], 8)

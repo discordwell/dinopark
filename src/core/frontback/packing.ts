@@ -7,8 +7,8 @@ import type { SpeciesId } from '../../contract/park.ts'
 import { drawingsLeft } from './coasterAct.ts'
 import { crateOf } from './lineAct.ts'
 import { SCENERY, type SceneryKind } from '../data/scenery.ts'
-import type { Ahead, FbPark, FbPen, PenLook, Turn } from './park.ts'
-import { cornerSpot, penAround, sxOf, syOf } from './pieces.ts'
+import type { Ahead, FbPark, FbPen, Had, PenLook, Turn } from './park.ts'
+import { castOf, cornerSpot, penAround, sxOf, syOf } from './pieces.ts'
 
 export interface Packed {
   readonly pen: number
@@ -17,8 +17,9 @@ export interface Packed {
   readonly coat: string | null
   /** The look he gave its pen; null while it is as pens come. */
   readonly look: PenLook | null
-  /** Each statue of it, by its look (LOOK_NAME.statue). */
+  /** Each statue of it, by its look (LOOK_NAME.statue), and by the moment it shows (pieces.ts castOf). */
   readonly casts: readonly number[]
+  readonly had: readonly Had[]
   /** The colour of its crate (CRATE_WOODS). */
   readonly wood: number
   /** What stands in its pen for it, from the pen's low corner in spots: it goes along, and stands there again. */
@@ -38,7 +39,7 @@ export interface Packing {
 }
 
 /** Whether a pen looks other than as pens come. */
-export const isDressed = (p: Pick<FbPen, 'look'>): boolean => p.look !== undefined && (p.look.fence > 0 || p.look.ground > 0 || p.look.plants > 0 || p.look.sign > 0)
+export const isDressed = (p: Pick<FbPen, 'look'>): boolean => p.look !== undefined && (p.look.fence > 0 || p.look.ground > 0 || p.look.plants > 0 || p.look.sign > 0 || p.look.walk !== undefined)
 
 const kept = new WeakMap<FbPark, Packing>()
 export function packingOf(park: FbPark): Packing {
@@ -47,7 +48,7 @@ export function packingOf(park: FbPark): Packing {
     out = {
       animals: park.pens.map((p) => ({
         pen: p.id, name: p.name, species: p.species, coat: p.coat ?? null, look: isDressed(p) ? p.look! : null,
-        casts: (park.decor ?? []).filter((d) => d.kind === 'statue' && d.of?.pen === p.id).map((d) => d.look), wood: p.wood ?? 0,
+        casts: (park.decor ?? []).filter((d) => d.kind === 'statue' && d.of?.pen === p.id).map((d) => castOf(p, d)), had: p.had ?? [], wood: p.wood ?? 0,
         own: (park.decor ?? []).filter((d) => SCENERY[d.kind].place === 'pen' && penAround(park, d.spot)?.id === p.id).map((d) => ({ kind: d.kind, dx: sxOf(d.spot) - sxOf(cornerSpot(p.corner)), dy: syOf(d.spot) - syOf(cornerSpot(p.corner)), turn: d.turn, look: d.look, ink: d.ink })),
       })),
       gondola: crateOf(park)?.name ?? null,

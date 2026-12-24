@@ -11,7 +11,8 @@ import { ADVISOR, BRIDGE, BUILDING_SIDE, FB_GROUND, FB_SITE, FB_SPECIES, LAND, R
 import { penLess, type Genes } from '../data/genes.ts'
 import type { CabinKind, LineInk, LineTune } from '../data/gondola.ts'
 import type { SceneryKind } from '../data/scenery.ts'
-import type { CoasterLook } from '../data/coaster.ts'
+import type { WalkPiece } from '../data/corners.ts'
+import type { AnswerKind, CoasterLook } from '../data/coaster.ts'
 import { generateTerrain } from '../park/site.ts'
 
 export const W = FB_SITE.width
@@ -57,7 +58,23 @@ export interface FbPen {
   readonly casts?: readonly number[]
   /** The colour the player painted its crate (data/theMove.ts CRATE_WOODS); absent: plain wood. */
   readonly wood?: number
+  /** R349: what has happened to it, the oldest first (moments.ts); absent: nothing yet. */
+  readonly had?: readonly Had[]
 }
+
+/** R349: one thing that happened to an animal, as a mason can cut it. */
+export interface Moment {
+  /** It got out; it runs beside a ride's train, or does what its kind does there; it hatched; it was on the posters. */
+  readonly what: 'out' | 'beside' | 'hatched' | 'posters'
+  /** The day, as the calendar there had it. */
+  readonly when: string
+  /** The square it happened on, of the ground whoever reads this stands on; absent where that is another ground, or nobody knows. */
+  readonly at?: number
+  readonly ride?: string
+  readonly does?: AnswerKind
+}
+/** The same as its animal has it, with the ground its square is of: the zoo, or an area of the island by its name. */
+export type Had = Moment & { readonly on: string }
 
 /** An animal bought in the closing year straight into a crate: it never stands in the zoo, and goes along. */
 export interface Ahead { readonly key: number; readonly species: SpeciesId; readonly name: string; readonly wood?: number; /** The day it was bought: one a month. */ readonly day: number }
@@ -68,6 +85,14 @@ export interface PenLook {
   readonly ground: number
   readonly plants: number
   readonly sign: number
+  /** R350: and the walk to it (corners.ts); absent: the walk is as walks come. */
+  readonly walk?: WalkLook
+}
+
+/** The walk before a pen in the pen's look. A piece that is not named here wears what the pen wears; one that is was chosen by hand (WALK_CHOICES; 0: as walks come). */
+export type WalkLook = { readonly [P in WalkPiece]?: number } & {
+  /** park.day when it was laid: taken back on the same day it brings back all it cost. */
+  readonly day: number
 }
 
 /** R299: one piece of the player's own scenery (src/core/data/scenery.ts, pieces.ts). It stands on spots, never on what guests or keepers walk on. */
@@ -83,7 +108,7 @@ export interface FbPiece {
   /** park.day when it was laid: taken up on the same day it brings back all it cost. */
   readonly day: number
   /** A statue's animal: its pen, and what it was when it was cast, for when it is gone. */
-  readonly of?: { readonly pen: number; readonly species: SpeciesId; readonly name: string; readonly coat?: string; readonly genes?: Genes }
+  readonly of?: { readonly pen: number; readonly species: SpeciesId; readonly name: string; readonly coat?: string; readonly genes?: Genes; /** R349: what of its life it is held in; absent: as it stands. */ readonly moment?: Moment }
   /** On the island: a statue that came over in its animal's crate (R329). It cost nothing here and brings nothing back: taken up, it waits to be stood somewhere else. */
   readonly came?: true
 }

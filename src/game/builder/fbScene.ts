@@ -26,13 +26,16 @@ import { FB_VIEW } from '../../core/data/fbLook.ts'
 import { HERD_NAME } from '../../core/view/fbWords.ts'
 import { forestTrees } from '../../core/view/parkPlan.ts'
 import { reading } from '../../core/frontback/hand.ts'
-import { H, W, KIND, TURNS, cellOf, plotOnOffer, occupiedRoom, doorOf, endsOf, isLane, isPath, maxXOf, penEnds, sideOf, squareCells, xOf, yOf, type FbBuilding, type FbGround, type FbPark, type FbPen, type FbPlot, type Turn } from '../../core/frontback/park.ts'
+import { H, W, KIND, TURNS, cellOf, plotOnOffer, occupiedRoom, doorOf, endsOf, isLane, isPath, maxXOf, penEnds, sideOf, squareCells, xOf, yOf, type FbBuilding, type FbGround, type FbPark, type FbPen, type FbPiece, type FbPlot, type Turn } from '../../core/frontback/park.ts'
 import { createRng } from '../../core/rng.ts'
 import { mendTurns, type Lack } from '../../core/frontback/rules.ts'
 import { checkpointOf } from '../../core/frontback/checkpoint.ts'
 import { fenceVariant } from '../../assets/looks/brochure/pen-look.ts'
+import { TOWER_WEARS, WORN, pavingCode } from '../../core/data/corners.ts'
+import { cornerPlant } from '../../core/view/cornerView.ts'
+import { cornersOf, pavingAt, wearsAt, type Corners } from '../../core/frontback/corners.ts'
 import { gardenPiece } from '../../assets/looks/brochure/garden/index.ts'
-import { SCENERY, SPOT } from '../../core/data/scenery.ts'
+import { SCENERY, SPOT, takesCorner } from '../../core/data/scenery.ts'
 import { treesStanding } from '../../core/frontback/hides.ts'
 import { stationsIn } from '../../core/frontback/rides.ts'
 import { across, cellOfSpot, kindOn, spotsOf, statueOf, sxOf, syOf } from '../../core/frontback/pieces.ts'
@@ -190,7 +193,11 @@ export function penEntities(p: Pick<FbPen, 'id' | 'corner' | 'species' | 'turn' 
     // art/zoo: an upgraded platform is replaced by the tower, keeping its key, place, scale and yaw; its clip makes it
     // a live instance, so spaceSigns can turn its roof badge to the camera.
     if (piece.asset === 'platform.viewing' && tower) {
-      out.push({ ...piece, asset: 'platform.tower', tint, variant: towerLook(p.species, tower), clip: 'idle', clipTime: 0 })
+      out.push({ ...piece, asset: 'platform.tower', tint, variant: towerLook(p.species, tower) + TOWER_WEARS * wearsAt(p, 'roof'), clip: 'idle', clipTime: 0 })
+      continue
+    }
+    if (piece.asset === 'platform.viewing' && p.look?.walk) {
+      out.push({ ...piece, tint, variant: wearsAt(p, 'roof') })
       continue
     }
     // art/signs: on the plan the front gate is the bare lintel; the gate sign stands over it.
@@ -403,13 +410,18 @@ function laidGround(park: FbPark): Disc[] {
 export function gardenEntities(park: FbPark, lifted: ReadonlySet<number> = NONE_LIFTED): EntityView[] {
   const decor = park.decor?.filter((p) => !lifted.has(p.id))
   if (!decor?.length) return []
-  const under = kindOn(decor), over = kindOn(decor, true)
-  return decor.map((p) => gardenPiece('garden', p, SCENERY[p.kind].place === 'works' ? over : under, statueOf(park, p), park.kind[cellOfSpot(p.spot)] === KIND.building))
+  const under = kindOn(decor), over = kindOn(decor, true), corners = cornersOf(park)
+  return decor.map((p) => gardenPiece('garden', p, SCENERY[p.kind].place === 'works' ? over : under, statueOf(park, p), park.kind[cellOfSpot(p.spot)] === KIND.building, 'none', wornBy(p, corners)))
 }
 const NONE_LIFTED: ReadonlySet<number> = new Set()
+/** What a lamp, a stall or a bench he laid by a walk wears: its corner's, unless he gave it a colour of his own; 0: its own. */
+export function wornBy(p: Pick<FbPiece, 'kind' | 'spot' | 'ink'>, corners: Corners): number {
+  if (!takesCorner(p)) return 0
+  return wearsAt(corners.get(cellOfSpot(p.spot))?.pen, p.kind === 'lamp' ? 'lamps' : 'stall')
+}
 
 /** What the look plants along a straight run of path: a lamp, flowers at the paving's edge. */
-function pathDressing(park: FbPark, masks: ReadonlyMap<number, number>): EntityView[] {
+function pathDressing(park: FbPark, masks: ReadonlyMap<number, number>, corners: Corners): EntityView[] {
   const out: EntityView[] = []
   const d = PLAN_LOOK.walkDressing
   for (const [cell, mask] of masks) {
@@ -421,12 +433,15 @@ function pathDressing(park: FbPark, masks: ReadonlyMap<number, number>): EntityV
     const rng = createRng(park.mapSeed).fork(`walk-dress:${cell}`)
     const side = (xOf(cell) + yOf(cell)) % 2 === 0 ? 1 : -1
     const [lx, lz] = alongX ? [0, side * d.lampOffset] : [side * d.lampOffset, 0]
-    out.push(entity(`walk:${cell}:lamp`, 'prop.lamp', v3(c.x + lx, 0, c.z + lz), { facing: alongX ? (side > 0 ? Math.PI : 0) : side > 0 ? -Math.PI / 2 : Math.PI / 2 }))
+    const lamp = wearsAt(corners.get(cell)?.pen, 'lamps'), planted = wearsAt(corners.get(cell)?.pen, 'paving')
+    // The instanced posts are laid again when their keys change, so what one wears is in the key.
+    out.push(entity(`walk:${cell}:lamp${lamp ? `:${lamp}` : ''}`, 'prop.lamp', v3(c.x + lx, 0, c.z + lz), { facing: alongX ? (side > 0 ? Math.PI : 0) : side > 0 ? -Math.PI / 2 : Math.PI / 2, ...(lamp ? { variant: WORN + lamp } : {}) }))
     for (const edge of [-1, 1]) {
       for (let k = 0; k < d.flowersPerEdge; k++) {
         const t = (k + 0.5) / d.flowersPerEdge - 0.5 + (rng.next() - 0.5) * 0.08
         const [fx, fz] = alongX ? [t * M, edge * d.flowerOffset] : [edge * d.flowerOffset, t * M]
-        out.push(entity(`walk:${cell}:flower:${edge}:${k}`, 'plant.rosette', v3(c.x + fx, 0, c.z + fz), { facing: rng.next() * 2 * Math.PI, scale: d.flowerScale, variant: 1 + (k % 3) }))
+        if (planted) out.push(...cornerPlant(`walk:${cell}:flower:${edge}:${k}`, planted, v3(c.x + fx, 0, c.z + fz), k + (edge > 0 ? 4 : 0), cell))
+        else out.push(entity(`walk:${cell}:flower:${edge}:${k}`, 'plant.rosette', v3(c.x + fx, 0, c.z + fz), { facing: rng.next() * 2 * Math.PI, scale: d.flowerScale, variant: 1 + (k % 3) }))
       }
     }
   }
@@ -496,13 +511,13 @@ export function fbEntities(park: FbPark, skip = -1, laneShown: (cell: number) =>
   const turns = park.grounds.length && park.broken.length ? mendTurns(park) : []
   for (const g of park.grounds) out.push(...groundEntities(g, broken.has(g.id), turns.some((t) => t.pen === g.id && t.days === 1)))
 
-  const masks = pathMasks(park)
+  const masks = pathMasks(park), corners = cornersOf(park)
   for (const [c, mask] of masks) {
-    const w = centre(c)
-    out.push(entity(`walk:${c}`, 'ground.path', v3(w.x, LAYER.path, w.z), { variant: mask }))
+    const w = centre(c), paving = pavingAt(park, corners, c)
+    out.push(entity(`walk:${c}`, 'ground.path', v3(w.x, LAYER.path, w.z), { variant: paving ? mask + pavingCode(paving) : mask }))
   }
   const own = laidGround(park)
-  out.push(...(own.length ? clearOf(pathDressing(park, masks), own) : pathDressing(park, masks)))
+  out.push(...(own.length ? clearOf(pathDressing(park, masks, corners), own) : pathDressing(park, masks, corners)))
   out.push(...gardenEntities(park))
 
   const lane: { x: number; z: number }[] = [], walks: { x: number; z: number }[] = []
@@ -614,6 +629,12 @@ export function forSale(park: Pick<FbPark, 'round' | 'bought'>, c: number): bool
   return sale !== null && xOf(c) >= sale.x && xOf(c) < sale.x + sale.columns
 }
 
+/** What the stands, parasols and flags along the walks wear, by the square each stands on. */
+function wearsOnWalks(park: FbPark): Pick<MeadowView, 'wears'> {
+  const wears = new Map([...cornersOf(park)].flatMap(([c, { pen }]) => { const w = wearsAt(pen, 'stall'); return w ? [[c, w] as const] : [] }))
+  return wears.size ? { wears } : {}
+}
+
 const meadows = new WeakMap<FbPark, MeadowView>()
 export function fbMeadow(park: FbPark): MeadowView {
   const known = meadows.get(park)
@@ -625,6 +646,7 @@ export function fbMeadow(park: FbPark): MeadowView {
     walks: pathRuns(park),
     keepFree: [],
     ...(park.decor?.length ? { over: laidGround(park) } : {}),
+    ...wearsOnWalks(park),
   }
   meadows.set(park, out)
   return out

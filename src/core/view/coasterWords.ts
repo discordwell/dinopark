@@ -134,6 +134,9 @@ export const COASTER_REFUSED: Readonly<Partial<Record<Refusal['code'], string>>>
   glass: 'No glass goes through there.',
 }
 
+/** On the card of a whole track that is only drawn, when something has come to stand in its way since. */
+export const COASTER_STUCK = (what: string | null, why: string): string => (what ? `Its track is in the way of ${what} now. It has to go round.` : why)
+
 /** The test ride's one sentence. */
 export const COASTER_SAYS = {
   best: (what: string): string => `Best: ${what}.`,

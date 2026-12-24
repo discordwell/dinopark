@@ -7,6 +7,7 @@ import type { LooseRounds } from '../../contract/ownHands.ts'
 import { liesAt } from '../breach/looseRounds.ts'
 import { clearBelow } from '../breach/roomPlace.ts'
 import { usableOf } from '../breach/usable.ts'
+import { atan2, cos, sin } from '../geom/exactMath.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
 import { openNear } from '../ground/ways.ts'
 import { groundAt } from '../ground/world.ts'
@@ -17,7 +18,7 @@ import { breachView } from '../view/firstPersonView.ts'
 export function lostRounds(act: BreachAct): string[] {
   const { level, breach: b } = act, floors = surfacesOf(level.houses?.houses ?? [])
   const near = (r: LooseRounds): { readonly at: Vec2; readonly feet?: number }[] => {
-    const round = Array.from({ length: 12 }, (_, k): Vec2 => ({ x: r.at.x + 0.9 * Math.sin((k * Math.PI) / 6), z: r.at.z + 0.9 * Math.cos((k * Math.PI) / 6) }))
+    const round = Array.from({ length: 12 }, (_, k): Vec2 => ({ x: r.at.x + 0.9 * sin((k * Math.PI) / 6), z: r.at.z + 0.9 * cos((k * Math.PI) / 6) }))
     if (r.zone !== undefined) return round.filter((p) => clearBelow(level.rooms![r.zone!]!, p)).map((at) => ({ at }))
     const y = liesAt(level, r)
     return round.flatMap((p) => { const s = openNear(level, 'person', { ...p, y }, 1); return s === null || Math.abs(s.y - y) > 0.35 || distance(s, r.at) < 0.2 ? [] : [{ at: { x: s.x, z: s.z }, feet: s.y }] })
@@ -31,7 +32,7 @@ export function lostRounds(act: BreachAct): string[] {
     if (spots.length === 0) return [`${what}: nobody can stand by it on the floor it lies on`]
     const { feet: _f, ...you } = b.player
     const taken = spots.some(({ at, feet }) => {
-      const stands: BreachAct = { ...act, breach: { ...b, opening: null, armed: true, player: { ...you, ...(feet === undefined ? {} : { feet }), at, yaw: Math.atan2(-(r.at.x - at.x), -(r.at.z - at.z)), pitch: -0.9, inside: null, underground: r.zone === undefined ? null : level.rooms![r.zone]!.hatches[0]!.pen } } }
+      const stands: BreachAct = { ...act, breach: { ...b, opening: null, armed: true, player: { ...you, ...(feet === undefined ? {} : { feet }), at, yaw: atan2(-(r.at.x - at.x), -(r.at.z - at.z)), pitch: -0.9, inside: null, underground: r.zone === undefined ? null : level.rooms![r.zone]!.hatches[0]!.pen } } }
       const u = usableOf(level, stands.breach)
       return u?.kind === 'rounds' && breachView(stands, []).entities.some((e) => e.key === `loose:${u.rounds.id}`) && (u.rounds.id === r.id || distance(u.rounds.at, r.at) < 1.5)
     })

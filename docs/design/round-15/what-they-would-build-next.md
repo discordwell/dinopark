@@ -3,7 +3,7 @@
 Written 2026-12-24 from what four strangers made that nobody had asked for, what they changed about it afterwards, and what each wrote
 under "what I would do next": [zoo-4](../../play/zoo-4/README.md) (the zoo from its front door, then four days of the island),
 [breeds-4](../../play/breeds-4/README.md) (the island, seventeen days), [coaster-1](../../play/coaster-1/README.md) and
-[coaster-2](../../play/coaster-2/README.md) (a finished zoo in its last year). Proposals: none of the three is built.
+[coaster-2](../../play/coaster-2/README.md) (a finished zoo in its last year). Proposals. The first two were built on the same day (R349, R350: [11](../11-something-to-build.md), section 3).
 
 ## What they made
 

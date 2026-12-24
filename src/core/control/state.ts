@@ -110,6 +110,9 @@ export interface Beast {
   fate: Fate | null
   /** One of a pair: the one that shows itself. */
   decoy: boolean
+  /** Where people will say it happened (R349): where it hurt somebody, else the farthest from its gate it came. No rule of the escape reads it. */
+  mark: Spot
+  marked: boolean
 }
 
 export type UnitMode = 'post' | 'board' | 'ride' | 'down' | 'stand' | 'walk' | 'load' | 'lead' | 'lift' | 'fly' | 'back' | 'fill'

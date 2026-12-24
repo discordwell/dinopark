@@ -11,7 +11,8 @@ import { reading } from '../frontback/hand.ts'
 import { leaseMonth } from '../frontback/move.ts'
 import { cheb, isPath, N } from '../frontback/park.ts'
 import { ARRIVAL_SHARE, CLOSES, GATE_TO, OPEN_TICKS, ofDay } from './clock.ts'
-import { SCENERY_DOES, type Worth } from '../data/scenery.ts'
+import { MOMENT, SCENERY_DOES, type Worth } from '../data/scenery.ts'
+import { stopsFor } from '../frontback/moments.ts'
 import { alongOf } from '../frontback/scenery.ts'
 import { nextCell } from '../frontback/ways.ts'
 import { gateOf, reachShare, restLegs, sightsIn, sightsOf, stepsTo, wordShare, type Furnished, type Sight } from './sights.ts'
@@ -353,6 +354,8 @@ function passes(run: Run, p: Party): boolean {
     p.used.push(id)
     run.used.set(id, (run.used.get(id) ?? 0) + p.size)
   }
+  // R349: a statue of what happened just here is stopped at, each once.
+  const spot = by.worth.find((w) => w.what === 'statue' && !p.used.includes(w.id) && stopsFor(run.park, run.park.decor!.find((d) => d.id === w.id)!).has(p.at))?.id
   for (const { what, id } of by.worth) {
     if (p.pretty.includes(what)) continue
     p.pretty.push(what)
@@ -366,6 +369,16 @@ function passes(run: Run, p: Party): boolean {
     const m = p.size * SCENERY_DOES.stallM
     p.spentM += m
     pay(run, m, p.at)
+  }
+  if (spot !== undefined && ofDay(run.tick) < CLOSES) {
+    use(spot)
+    p.piece = spot
+    if (run.tick - p.thoughtAt > SCENERY_DOES.restTicks) think(run, p, 'pretty')
+    // They stop before it and tell each other; their legs have nothing of it.
+    p.doing = 'rest'
+    p.seat = spot
+    p.until = run.tick + Math.max(1, Math.min(MOMENT.stopTicks, spareFor(run, p, sightsIn(run).find((s) => s.pen === p.pen) ?? null)))
+    return true
   }
   if (!by.rest.length || p.since < SCENERY_DOES.restEvery || ofDay(run.tick) >= CLOSES) return false
   const seat = by.rest[p.id % by.rest.length]!

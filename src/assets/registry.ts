@@ -5,6 +5,7 @@ import type { AssetDef, AssetInstance, Look, Size } from '../contract/assets.ts'
 import type { Look as Traits } from '../core/data/genes.ts'
 import { brochure } from './looks/brochure/index.ts'
 import { gardenAssets } from './looks/brochure/garden/index.ts'
+import { cornerAssets } from './looks/brochure/corner/index.ts'
 import { nightCabin } from './looks/brochure/gondola/night.ts'
 import { journeyAssets } from './looks/brochure/journey/night.ts'
 import { nightBrake, nightCar } from './looks/brochure/coaster/nightCar.ts'
@@ -35,7 +36,7 @@ import { assets as openingStandIns } from './opening/standins.ts'
 /** Every asset the game can load, by name. Add a definition to the list to register it. */
 const registry = new Map<AssetName, LitDef>([demoCrate, apex, velociraptor, dilophosaurus, compsognathus, triceratops, stegosaurus, gallimimus, heavy, light, gate, deck, station, almond, palm, banana, fern, ...grounds, ...peopleAssets, ...fxAssets, ...buildingsAssets, ...propsAssets, ...firstpersonAssets, ...groundsAssets, ...markersAssets, ...openingStandIns].map((def) => [def.name, def]))
 for (const def of brochure) registry.set(def.name, def)
-for (const def of [...gardenAssets(registry), nightCabin, nightCar, nightBrake, ...journeyAssets]) registry.set(def.name, def)
+for (const def of [...gardenAssets(registry), nightCabin, nightCar, nightBrake, ...journeyAssets, ...cornerAssets]) registry.set(def.name, def)
 /** Adds assets that load with one screen and not with the page (the island's areas). */
 export function registerAssets(defs: readonly LitDef[]): void {
   for (const def of defs) registry.set(def.name, def)

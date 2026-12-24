@@ -71,6 +71,26 @@ export function headed(park: FbPark): FbPark {
   return out
 }
 
+/** The park with every pen dressed another way, and the walk to it (R350): the test page's `&walks=all`. */
+export function cornered(given: FbPark): FbPark {
+  const LOOKS = [[4, 5, 2, 0], [2, 2, 4, 1], [5, 4, 3, 3], [1, 3, 1, 0], [3, 1, 3, 2], [0, 0, 0, 0]] as const
+  return given.pens.reduce((park, p, i) => {
+    const [fence, ground, plants, sign] = LOOKS[i % LOOKS.length]!, out = act({ ...park, cashM: 1e4 }, { type: 'dress', id: p.id, look: { fence, ground, plants, sign, walk: { day: 0 } } })
+    return out.ok ? { ...out.park, cashM: park.cashM } : park
+  }, given)
+}
+
+/** The park with a statue of each time one of its animals was out, on the nearest ground to where it was (R349): the test page's `&moments=all`. */
+export function toldOf(given: FbPark): FbPark {
+  let park = given
+  for (const p of given.pens) for (const had of p.had ?? []) {
+    if (had.at === undefined) continue
+    const c = cornerSpot(had.at), spots = Array.from({ length: 289 }, (_, i) => [(i % 17) - 7, Math.floor(i / 17) - 7] as const).sort(([a, b], [x, y]) => Math.abs(a - 1) + Math.abs(b - 1) - Math.abs(x - 1) - Math.abs(y - 1))
+    for (const [dx, dy] of spots) { const next = laid(park, piece('statue', spotAt(sxOf(c) + dx, syOf(c) + dy), 'south', { of: p.id, look: 2, moment: { had, on: 'zoo' } })); if (next !== park) { park = next; break } }
+  }
+  return park
+}
+
 /** The park with a closed ring of hedges round a block of its cells, a spot out from it: a zone somebody walled shut. */
 export function hedgedRound(given: FbPark, x0: number, y0: number, x1: number, y1: number): FbPark {
   let park = given

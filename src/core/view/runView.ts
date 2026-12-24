@@ -6,12 +6,18 @@
 import type { SpeciesId } from '../../contract/park.ts'
 import { hasCome, statueOf } from '../frontback/pieces.ts'
 import { PRETTY_SAYS, RESTING, STATUE_SAYS } from './gardenWords.ts'
+import { cornerSays } from './cornerWords.ts'
+import { momentTold } from './momentWords.ts'
+import { onTheSpot } from '../frontback/moments.ts'
+import { cornersOf } from '../frontback/corners.ts'
 import { BRIDGE, FB_FENCE, FB_SPECIES, MOVE, NEAR_MISS, NOVELTY, ROUNDS, TOWER, type PartyId } from '../data/frontBack.ts'
 import { CELL_WORLD_METRES } from '../data/scale.ts'
+import { SCENERY_SELLS } from '../data/scenery.ts'
+import { WALK } from '../data/corners.ts'
 import { MOVE_CLOCK } from '../data/theMove.ts'
 import { RUN_CLOCK, RUN_LETTERS, RUN_OFFERS } from '../data/running.ts'
 import { act } from '../frontback/actions.ts'
-import { TURNS, cellOf, isPath, penById, penEnds, xOf, yOf, type FbPark, type PenLook } from '../frontback/park.ts'
+import { TURNS, cellOf, isPath, penById, penEnds, xOf, yOf, type FbPark, type FbPen, type PenLook } from '../frontback/park.ts'
 import { bestWay } from '../frontback/facing.ts'
 import { reading } from '../frontback/hand.ts'
 import { attentionOrder } from '../frontback/attention.ts'
@@ -281,10 +287,12 @@ export function guestSays(run: Run, p: Party): Says {
       default: return { icon: p.thought, text: RIDER_SAYS[p.thought] }
     }
   }
+  const before = p.doing === 'rest' ? park.decor?.find((d) => d.id === p.seat) : undefined, cut = before && statueOf(park, before)
+  if (cut?.moment) return { icon: 'flower', text: momentTold(cut.moment, cut.name, true) }
   if (p.doing === 'rest') return { icon: 'heart', text: RESTING }
   if (p.thought === 'pretty' && run.tick - p.thoughtAt < 60) {
     const piece = park.decor?.find((d) => d.id === p.piece), of = piece ? statueOf(park, piece) : null, what = p.pretty.at(-1)
-    if (of) return { icon: 'flower', text: STATUE_SAYS(of.name) }
+    if (of) return { icon: 'flower', text: of.moment ? momentTold(of.moment, of.name, onTheSpot(piece!)) : STATUE_SAYS(of.name) }
     if (what && what !== 'statue') return { icon: 'flower', text: PRETTY_SAYS[what] }
   }
   if (p.doing === 'wait') return { icon: 'full', text: GUEST_SAYS.waiting(name(p.pen)) }
@@ -293,6 +301,8 @@ export function guestSays(run: Run, p: Party): Says {
     const kind = penById(park, p.pen)?.species
     if (s?.lack === 'bowl') return { icon: 'bowl', text: GUEST_SAYS.hungry(name(p.pen)) }
     if (s?.lack === 'eye') return { icon: 'eye', text: GUEST_SAYS.works }
+    const dressed = p.id % 2 ? cornerSays(cornersOf(park), p.at, p.id >> 1, (q) => q.name) : null
+    if (dressed) return { icon: 'flower', text: dressed }
     if (s && s.nth > 1 && kind) return { icon: 'same', text: GUEST_SAYS.same(animalName(kind).toLowerCase()) }
     return { icon: 'heart', text: GUEST_SAYS.lovely(name(p.pen)) }
   }
@@ -305,6 +315,8 @@ export function guestSays(run: Run, p: Party): Says {
       default: return { icon: 'walk', text: GUEST_SAYS.home(p.seen.length) }
     }
   }
+  const dressed = p.doing === 'walk' ? cornerSays(cornersOf(park), p.at, p.id, (q) => q.name) : null
+  if (dressed) return { icon: 'flower', text: dressed }
   return p.pen === p.came && !p.answered ? { icon: 'walk', text: GUEST_SAYS.came(name(p.pen)) } : { icon: 'walk', text: GUEST_SAYS.next(name(p.pen)) }
 }
 
@@ -492,6 +504,8 @@ export interface AnimalView {
   readonly coat: string | null
   /** R301: its pen's own look; null as it came. */
   readonly look: PenLook | null
+  /** R350: what it costs to have the walk to it wear the same, or what taking that back brings; null where no walk comes to it. */
+  readonly walk: { readonly priceM: number; readonly affordable: boolean } | null
   readonly does: string
   readonly stars: 0 | 1 | 2 | 3
   readonly count: string
@@ -542,6 +556,14 @@ function towerOf(park: FbPark, pen: number, lit: boolean): Upgrade {
   return out
 }
 
+/** The walk to a pen in the pen's own look: its price, or less than nothing for one that has it. */
+function walkOffer(park: FbPark, p: FbPen, cashM: number): AnimalView['walk'] {
+  const { front } = penEnds(p)
+  if (front < 0 || !isPath(park.kind[front]!)) return null
+  const has = p.look?.walk, priceM = has ? -WALK.priceM * (has.day === park.day ? 1 : SCENERY_SELLS) : WALK.priceM
+  return { priceM, affordable: priceM <= cashM }
+}
+
 /** `frame`: the screen's own reading of the park (its signs, mends and the advisor's need). */
 export function animalView(run: Run, pen: number, doing: { readonly what: Doing; readonly there: boolean } | null, frame: Pick<FbFrame, 'signs' | 'mends' | 'need'>): AnimalView | null {
   const p = penById(run.park, pen), says = penSays(run, pen)
@@ -557,7 +579,7 @@ export function animalView(run: Run, pen: number, doing: { readonly what: Doing;
   const { tower, brings, shares } = towerOf(run.park, pen, run.offers === null)
   const fenceM = FB_FENCE.electric.priceM - FB_FENCE[p.fence].priceM
   return {
-    pen, name: p.name, species: p.species, coat: p.coat ?? null, look: p.look ?? null, does: doing ? (doing.there ? null : GOING_SAYS[doing.what]) ?? DOING_SAYS[doing.what] : '', stars: sign?.stars ?? 0,
+    pen, name: p.name, species: p.species, coat: p.coat ?? null, look: p.look ?? null, walk: walkOffer(run.park, p, cash), does: doing ? (doing.there ? null : GOING_SAYS[doing.what]) ?? DOING_SAYS[doing.what] : '', stars: sign?.stars ?? 0,
     count: CARD_WORDS.rail(looking.reduce((n, q) => n + q.size, 0), says.count), held: says.held, quote,
     broken: sign?.broken === true, mendsIn: row?.days ?? null, mend: row && row.need === null ? { priceM: row.priceM, affordable: row.priceM <= cash } : null,
     fence: p.fence === 'wire' && run.park.round >= STAR_ROUND.kept ? { priceM: fenceM, affordable: fenceM <= cash } : null,

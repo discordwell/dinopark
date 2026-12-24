@@ -1,6 +1,6 @@
 /** What the player built for pleasure, written for the night (src/contract/ownPark.ts), where he put it to the metre. */
 import type { SiteCell } from '../../contract/ids.ts'
-import type { OwnCoaster, OwnLine, OwnPark, OwnPiece, OwnTunnel } from '../../contract/ownPark.ts'
+import type { OwnCoaster, OwnCorners, OwnLine, OwnPark, OwnPiece, OwnTunnel } from '../../contract/ownPark.ts'
 import { COASTER_RUN } from '../data/coaster.ts'
 import { SCENERY } from '../data/scenery.ts'
 import { CELL_WORLD_METRES as M } from '../data/scale.ts'
@@ -11,8 +11,10 @@ import { postAt } from './line.ts'
 import { WAY, endsOfStation, trainAt } from './coaster.ts'
 import { postsOf, stationCells } from './coasterAct.ts'
 import { readCoasters } from './coasterRead.ts'
-import { cellOf, penById, squareCells, xOf, yOf, type FbPark } from './park.ts'
+import { pavingCode } from '../data/corners.ts'
 import { GLASS_ANSWERS } from '../data/tunnel.ts'
+import { cornersOf, pavingAt, wearsAt } from './corners.ts'
+import { N, W, cellOf, isPath, penById, squareCells, xOf, yOf, type FbPark } from './park.ts'
 import { tunnelsOf } from './tunnel.ts'
 import { cellOfSpot, joinsOf, kindOn, middleOf, penAround, spotsOf, statueOf } from './pieces.ts'
 
@@ -22,7 +24,7 @@ export function ownParkOf(park: FbPark): OwnPark | undefined {
     const spec = SCENERY[p.kind], of = statueOf(park, p), pen = spec.place === 'pen' ? penAround(park, p.spot) : undefined
     return {
       id: p.id, kind: p.kind, ...middleOf(p), turn: p.turn, joins: spec.run ? joinsOf(p, kindOn(park.decor, spec.place === 'works')) : 0, look: p.look, ink: p.ink,
-      ...(of === null ? {} : { of: { species: of.species, name: of.name, ...(of.coat ? { coat: of.coat } : {}), ...(of.genes ? { genes: of.genes } : {}) } }), ...(pen === undefined ? {} : { pen: penId(pen.id) }),
+      ...(of === null ? {} : { of: { species: of.species, name: of.name, ...(of.coat ? { coat: of.coat } : {}), ...(of.genes ? { genes: of.genes } : {}), ...(of.moment ? { moment: of.moment } : {}) } }), ...(pen === undefined ? {} : { pen: penId(pen.id) }),
     }
   })
   const lines = (park.lines ?? []).map((l): OwnLine => ({
@@ -70,6 +72,19 @@ function acrossOf(points: readonly Pt[], isIn: (p: Pt) => boolean): readonly Pt[
   for (const p of all.slice(1, -1)) if (gap(kept.at(-1)!, p) > 0.09 && gap(p, all.at(-1)!) > 0.05) kept.push(p)
   return [...kept, all.at(-1)!]
 }
+/** The walks that wear their pens' looks; undefined for a park with none. */
+export function ownCornersOf(park: FbPark): OwnCorners | undefined {
+  const corners = cornersOf(park)
+  if (corners.size === 0) return undefined
+  const joins = (c: number): number => [c - W, c % W < W - 1 ? c + 1 : -1, c + W, c % W > 0 ? c - 1 : -1].reduce((m, n, i) => (n >= 0 && n < N && isPath(park.kind[n]!) ? m | (1 << i) : m), 0)
+  // The squares beside a corner have some of its stones.
+  const walk = Array.from({ length: N }, (_, c) => c).filter((c) => isPath(park.kind[c]!)).flatMap((c) => {
+    const pen = corners.get(c)?.pen, paving = pavingAt(park, corners, c)
+    return pen || paving ? [{ cell: c as SiteCell, joins: joins(c), paving: paving ? pavingCode(paving) : 0, lamps: wearsAt(pen, 'lamps'), stands: wearsAt(pen, 'stall'), edge: wearsAt(pen, 'paving') }] : []
+  })
+  return { walk, pens: park.pens.flatMap((p) => (p.look?.walk ? [{ pen: penId(p.id), ground: p.look.ground, plants: p.look.plants, roof: wearsAt(p, 'roof') }] : [])) }
+}
+
 /** To the centimetre, which keeps a night's save small. */
 const cm = (m: number): number => Math.round(m * 100) / 100
 /** His coasters as the night will want them; undefined for a park with none. */

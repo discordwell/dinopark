@@ -1,4 +1,5 @@
 import { portrait } from '../wildlife.ts'
+import { corner, cornerWalk } from '../corner/index.ts'
 import { define, Cut, cream, ink, instance, paper, PI, tile, arrow, banner } from '../kit.ts'
 
 function leaflet(m: Cut, x: number, z: number, angle: number, size: number, fold: number) {
@@ -25,6 +26,11 @@ function leaflet(m: Cut, x: number, z: number, angle: number, size: number, fold
 // eight-metre branches on the 24 m cell. The tile's edges share world-space UVs.
 export default define('ground.path', (press, variant) => {
   const m = new Cut(press)
+  // R350: a square of a corner, or one beside it.
+  if (variant >= 32) {
+    cornerWalk(m, variant, corner)
+    return instance(m.finish(false))
+  }
   const mask = variant & 15
   const y = 0
   function paving(x: number, z: number, w: number, d: number, color?: string) {

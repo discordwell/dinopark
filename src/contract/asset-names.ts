@@ -247,6 +247,7 @@ export const ASSETS = [
   { name: 'garden.rack', size: [6, 4, 3], pivot: 'base', clips: [], what: "A feeding rack in an animal's pen." },
   { name: 'garden.pool', size: [12, 2.4, 12], pivot: 'base', clips: [], what: 'A pool in a pen.' },
   { name: 'garden.shade', size: [12, 12, 12], pivot: 'base', clips: [], what: 'A shade tree in a pen.' },
+  { name: 'corner.plant', size: [4.4, 4.6, 4.4], pivot: 'base', clips: [], what: 'What grows at the edge of a walk that wears its pen (R350): its variant says whose, and low or a bush.' },
   { name: 'garden.post', size: [5.4, 4.8, 5], pivot: 'base', clips: [], what: 'Something to scratch on in a pen.' },
   // What a night leaves of one that stood across the only way somewhere (garden/torn.ts): the same variants; a heap's look is how wide it lies, metres.
   { name: 'garden.hedgeTorn', size: [6, 2.8, 6], pivot: 'base', clips: [], what: 'A hedge trodden down in its middle.' },

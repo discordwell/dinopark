@@ -103,7 +103,16 @@ export interface LandPicture {
   dispose(): void
 }
 
-export function createLand(land: Ground['land'], wells: SceneryView['wells'] = []): LandPicture {
+/** R350: what a corner lays on the ground, at a place of it; null: the ground's own. `at`: whether it lays anything there. */
+export interface CornerGround {
+  at(x: number, z: number): boolean
+  stone(x: number, z: number): string | null
+  /** The earth beside the paving, `out` metres from its edge, and down in the pen. */
+  verge(x: number, z: number, out: number): string | null
+  floor(x: number, z: number): string | null
+}
+
+export function createLand(land: Ground['land'], wells: SceneryView['wells'] = [], corners: CornerGround | null = null): LandPicture {
   const g = groundOf(land)
   const press = lookStock('breach')
   const group = new T.Group()
@@ -158,8 +167,10 @@ export function createLand(land: Ground['land'], wells: SceneryView['wells'] = [
     for (let j = from + 2 * cutting.strips; j < to; j += 2) {
       for (let i = pi * n; i < Math.min(g.cols - 1, (pi + 1) * n); i += 2) {
         const well = wells.find((w) => Math.abs(w.x - min.x - i - 1) < 1 + WELL.radius && Math.abs(w.z - min.z - j - 1) < 1 + WELL.radius)
-        if (whole2(i, j)) square(m, g, fields, i, j, 2, well)
-        else for (const [di, dj] of [[0, 0], [1, 0], [0, 1], [1, 1]] as const) square(m, g, fields, i + di, j + dj, 1, well)
+        // A corner's stones are a metre each, whatever the ground does.
+        const own = corners?.at(min.x + i + 1, min.z + j + 1) === true ? corners : null
+        if (own === null && whole2(i, j)) square(m, g, fields, i, j, 2, well)
+        else for (const [di, dj] of [[0, 0], [1, 0], [0, 1], [1, 1]] as const) square(m, g, fields, i + di, j + dj, 1, well, own)
       }
       cutting.strips++
       if (enough()) return
@@ -245,7 +256,7 @@ function surfaceFields(g: Ground): { readonly pave: Float32Array; readonly earth
 }
 
 /** One square of ground, `wide` metres of it, cut along the edge and along each surface's own line. */
-function square(m: Cut, g: Ground, f: ReturnType<typeof surfaceFields>, i: number, j: number, wide: number, well?: { readonly x: number; readonly z: number }): void {
+function square(m: Cut, g: Ground, f: ReturnType<typeof surfaceFields>, i: number, j: number, wide: number, well?: { readonly x: number; readonly z: number }, own: CornerGround | null = null): void {
   const { min } = g.land.bounds
   const corner = (di: number, dj: number): Corner => {
     const k = (j + dj) * g.cols + i + di
@@ -253,6 +264,7 @@ function square(m: Cut, g: Ground, f: ReturnType<typeof surfaceFields>, i: numbe
   }
   // Wound so a face looks up.
   const whole = [corner(0, 0), corner(0, wide), corner(wide, wide), corner(wide, 0)]
+  const [cx, cz] = [min.x + i + wide / 2, min.z + j + wide / 2]
   const lay = (piece: readonly Corner[], layer: number, surface: number, ink: string): void => {
     if (piece.length < 3) return
     m.surface = surface
@@ -263,20 +275,22 @@ function square(m: Cut, g: Ground, f: ReturnType<typeof surfaceFields>, i: numbe
     const [cut, top] = split(piece, OUT)
     if (top.length > 0) {
       const [paved, rest] = split(top, PAVE)
-      lay(paved, TOP, tile.walk, INK.paving)
+      const stone = own?.stone(cx, cz) ?? null
+      lay(paved, TOP, stone === null ? tile.walk : tile.stone, stone ?? INK.paving)
       const [trod, wild] = split(rest, EARTH)
       lay(trod, TOP, tile.land, INK.earth)
       const [bed, dry] = split(wild, BED)
       lay(bed, TOP, tile.land, INK.bed)
       // The soil is the look's own over all of it (horror/earth.ts): a square of another colour in it is a black tile on a bank.
-      if (dry.length > 0) lay(dry, TOP, tile.lawn, INK.turf)
+      const verge = dry.length > 0 ? own?.verge(cx, cz, f.pave[(j * g.cols) + i]!) ?? null : null
+      if (dry.length > 0) lay(dry, TOP, verge === null ? tile.lawn : tile.land, verge ?? INK.turf)
     }
     if (cut.length > 0) {
       const [bed, dry] = split(cut, BED)
       lay(bed, FLOOR, tile.land, INK.bed)
       const [road, floor] = split(dry, GRAVEL)
       lay(road, FLOOR, tile.land, INK.gravel)
-      lay(floor, FLOOR, tile.land, INK.mud)
+      lay(floor, FLOOR, tile.land, own?.floor(cx, cz) ?? INK.mud)
     }
   }
 }

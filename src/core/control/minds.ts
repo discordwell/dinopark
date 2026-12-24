@@ -242,6 +242,7 @@ const hurtSomeone = (e: Escape, b: Beast, g: Guest): void => {
   g.way = []
   b.had++
   e.guestsHurt++
+  if (!b.marked) { b.mark = g.at; b.marked = true }
   e.events.push({ kind: 'guestHurt', at: g.at, beast: b.id })
 }
 const hurtMen = (e: Escape, b: Beast, u: Unit, n: number): void => {
