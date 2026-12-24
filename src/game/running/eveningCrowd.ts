@@ -23,10 +23,12 @@ import type { Walker } from '../builder/crowd.ts'
 const M = CELL_WORLD_METRES
 /** How many of them stand at the fence, wait for the ride, and are on the walk. */
 const SHARE = { rail: 0.52, ride: 0.18, walk: 0.3 } as const
-/** Metres from the middle of the square before the fence toward it, of each row; and between two people in one. */
-const ROWS = [9.8, 7.1, 4.4] as const, APART = 3.1
-/** By the platform the rules' own people stand. */
+/** Metres off the fence of each row, and between two people in one. */
+const ROWS = [2.2, 4.9, 7.6] as const, APART = 3.1
+/** Round the platform the rules' own people stand: so many metres to either side of its middle. */
 const PLATFORM = 10.5
+/** Squares of walk that are enough to fill. */
+const LONG = 7
 /** Metres a second on the walk. */
 const STROLLS = 1.7
 /** They come from the first hour to the second, and go from the third to the fourth: the lamps burn as long. */
@@ -50,13 +52,12 @@ function placesOf(park: FbPark, e: Evening): Places {
   const most = PLAN_LOOK.eveningGuests, pen = penById(park, e.pen), stands: Stands[] = [], walk: { x: number; z: number }[] = []
   if (!pen) return { stands, walk, long: 0, walkers: 0 }
   const { front } = penEnds(pen), f = cellCentre(front), half = (sideOf(pen) * M) / 2, mid = { x: xOf(pen.corner) * M + half, z: yOf(pen.corner) * M + half }
-  const dx = mid.x - f.x, dz = mid.z - f.z, to = Math.abs(dx) > Math.abs(dz) ? { x: Math.sign(dx), z: 0 } : { x: 0, z: Math.sign(dz) }, along = { x: -to.z, z: to.x }
-  // Along the whole of that fence, the nearest to the platform first.
-  const from = dx * along.x + dz * along.z, rail: (Stands & { readonly off: number })[] = []
-  ROWS.forEach((in_, row) => {
-    for (let u = from - half + 1.6 + (row % 2) * (APART / 2); u < from + half - 1.4; u += APART) {
-      const x = f.x + along.x * u + to.x * in_, z = f.z + along.z * u + to.z * in_
-      if (Math.abs(u) > PLATFORM && open(park, x, z)) rail.push({ x, z, facing: Math.atan2(to.x, to.z), off: Math.abs(u) + row * 4 })
+  // Three deep along the fences, the nearest to the platform first: round the corner where the front of it is short of room, as it is for a pen by the gate.
+  const rail: (Stands & { readonly off: number })[] = []
+  for (const to of [{ x: 0, z: -1 }, { x: 0, z: 1 }, { x: 1, z: 0 }, { x: -1, z: 0 }]) ROWS.forEach((out, row) => {
+    for (let u = 1.6 - half + (row % 2) * (APART / 2); u < half - 1.4; u += APART) {
+      const x = mid.x - to.x * (half + out) - to.z * u, z = mid.z - to.z * (half + out) + to.x * u, off = Math.sqrt((x - f.x) * (x - f.x) + (z - f.z) * (z - f.z))
+      if (off > PLATFORM && open(park, x, z)) rail.push({ x, z, facing: Math.atan2(to.x, to.z), off: off + row * 3 })
     }
   })
   rail.sort((a, b) => a.off - b.off)
@@ -71,7 +72,9 @@ function placesOf(park: FbPark, e: Evening): Places {
     const ux = (b.x - c.x) / M, uz = (b.z - c.z) / M, side = ((n % 3) - 1) * 2.3
     stands.push({ x: c.x + ux * metres - uz * side, z: c.z + uz * metres + ux * side, facing: Math.atan2(-ux, -uz) })
   }
-  walk.push(...wayTo(park, e.pen).map(cellCentre))
+  // The walk to it; where that is a few steps, the one that goes on past it, or the longest there is: they have come from all over the zoo.
+  const own = wayTo(park, e.pen), others = park.pens.map((p) => wayTo(park, p.id)).sort((a, b) => Number(b.includes(front)) - Number(a.includes(front)) || b.length - a.length)
+  walk.push(...(own.length >= LONG ? own : others[0] ?? own).map(cellCentre))
   const long = Math.max(0, walk.length - 1) * M
   // No fuller than one can walk in.
   return { stands, walk, long, walkers: Math.min(most - stands.length, Math.floor(long / 2.6)) }
