@@ -116,10 +116,11 @@ function shell(m: Cut) {
     m.box(K.iron, s * 5.55, 4.65, 0, .18, .48, 32)
   }
   for (let z = -12; z <= 12; z += 4) {
-    m.box(oak, 0, 4.25, z, 14, .43, .29)
+    m.box(oak, 0, 4.25, z, 10.8, .43, .29)
+    m.box(oak, 0, 4.792, z, 14, .366, .29)
     for (const s of sides) {
-      m.beam('#754729', [s * 6.9, 2.41, z], [s * 4.62, 4.3, z], .278)
-      m.box(K.iron, s * 4.8, 4.25, z, .22, .49, .36)
+      m.beam('#754729', [s * 6.8, 4.746, z], [s * 4.62, 3.86, z], .278)
+      m.box(K.iron, s * 4.8, 4.176, z, .22, .723, .36)
     }
   }
   // The spill runs under the bin, broken by the scoop of a hand.

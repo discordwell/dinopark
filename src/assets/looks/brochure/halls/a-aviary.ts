@@ -124,8 +124,9 @@ function shell(m: Cut) {
     for (let j = 0; j < 5; j++) flat(m, ink, i / 3 - 7.83333, .005, j * 5.1 - 11.78 + i % 4 * .93, .32, .036)
   }
   for (const z of [-8, -4, 0, 4, 8]) {
-    m.box(K.iron, 0, 4.66, z, 16, .33, .29)
-    for (const s of sides) m.beam(K.iron, [s * 5.4, 4.69, z], [s * 7.91, 2.99, z], .17)
+    m.box(K.iron, 0, 4.72, z, 16, .32, .29)
+    m.box(K.iron, 0, 3.81, z, 7.22, .141, .19)
+    for (const s of sides) m.beam(K.iron, [s * 5.4, 4.64, z], [s * 3.56, 3.79, z], .17)
   }
   HALLS.aviary.solids.forEach(({ x, z }, i) => m.at([x, 0, z], 0, () => net(m, i)))
   for (const s of sides) gorge(m, s)
