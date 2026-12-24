@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { fogGLSL, lampSlots } from './illumination.ts'
 import { tile } from './ink.ts'
-import { stoodBack } from '../../../core/breach/nightBody.ts'
+import { stoodBack } from '../../../core/view/stoodBack.ts'
 import { EYES, NIGHT_PRINT } from '../../../core/data/look.ts'
 import type { AssetInstance } from '../../../contract/assets.ts'
 import { lookStock } from './press.ts'
