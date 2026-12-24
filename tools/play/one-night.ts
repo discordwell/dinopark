@@ -1,7 +1,7 @@
 // The one night (`&night=one`; docs/design/round-13/night-rules.md): what it does to a player, by how he plays.
 //
 // Nights played natively (nightPlay.ts, the page's own session) by a scripted player: `sneak` (src/core/scripted/sneakBot.ts:
-// looks, waits, crosses), `runner` (the first-timer, running whenever he can), `stand` (stand.ts: now and again he puts a wall at his back and shoots what comes), or any of batch.ts's (firstTimer, skilled..).
+// looks, waits, crosses), `runner` (the first-timer, running whenever he can), `shoot` (gunner.ts: upright, and shoots what he sees with the rounds he finds), `stand` (stand.ts: now and again he puts a wall at his back and shoots what comes), or any of batch.ts's (firstTimer, skilled..).
 //
 // A meeting is a pair of hunters and you within MEET.near metres of each other with nothing walling you apart, or within
 // MEET.close however you stand; it ends when it has been farther than MEET.far for MEET.over seconds, or the pair is dead. Each ends:
@@ -47,6 +47,7 @@ import { builtWayPark } from '../../src/core/testing/wayParks.ts'
 import { policyNamed, type NightPolicy } from './batch.ts'
 import { nightAtTheDoor } from './night.ts'
 import { actionsOf, createNightPlay } from './nightPlay.ts'
+import { gunner } from './gunner.ts'
 import { coatFull, fellCounter, stander, type FromOnePlace } from './stand.ts'
 
 export const MEET = { near: 28, close: 14, far: 40, over: 4 } as const
@@ -314,7 +315,7 @@ export function nightTable(rows: readonly NightRow[]): string {
   return out.join('\n')
 }
 
-export const policyOf = async (name: string): Promise<NightPolicy> => (name === 'sneak' ? sneaker() : name === 'stand' ? stander() : name === 'rider' || name === 'rides' ? rider(name === 'rides') : name === 'sender' || name === 'climber' ? sender(name === 'climber') : name === 'runner' ? runner() : policyNamed(name))
+export const policyOf = async (name: string): Promise<NightPolicy> => (name === 'sneak' ? sneaker() : name === 'stand' ? stander() : name === 'shoot' ? gunner() : name === 'rider' || name === 'rides' ? rider(name === 'rides') : name === 'sender' || name === 'climber' ? sender(name === 'climber') : name === 'runner' ? runner() : policyNamed(name))
 export const seedsOf = (text: string): (number | undefined)[] => text === '-' ? [undefined] : text.split(',').flatMap((part) => {
   const [from, to] = part.split('-').map(Number)
   return to === undefined ? [from!] : Array.from({ length: to - from! + 1 }, (_, i) => from! + i)

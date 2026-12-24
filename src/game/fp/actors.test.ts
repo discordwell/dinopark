@@ -14,7 +14,7 @@ import { EYES, FALLEN, FAR_SHAPES, GIVE_WAY, GUARD_SCENE, HIT_READ, HOLD, HURT_G
 import type { GuardScene } from '../../contract/view.ts'
 import { riseAdvance, saveBeats, windUp } from '../../assets/looks/brochure/index.ts'
 import { SAVE, SCENE_HOLD } from '../../core/data/breach.ts'
-import { guardSceneOf } from '../../core/guardScene.ts'
+import { guardSceneOf, saveDownAt } from '../../core/guardScene.ts'
 import { memberId } from '../../core/ids.ts'
 import { stunBeats } from '../../assets/looks/brochure/stun.ts'
 import type { HorrorLook } from '../horror/look.ts'
@@ -930,7 +930,9 @@ describe('the night animals', () => {
     for (const [id, scene] of scenes.entries()) {
       const actors = createActors()
       const { clip, mirror } = scene
-      const body = (seconds: number, clipName: EntityView['clip'] = 'death') => ({ ...animal(`member:${id}`, 'person.detail', 0, -3.5, 0, clipName), clipTime: seconds })
+      // The rules lay him where the scene leaves him, from where you stood and looked in its first half second.
+      const laid = saveDownAt(scene, { x: 0, z: 0 }, 0).man
+      const body = (seconds: number, clipName: EntityView['clip'] = 'death') => ({ ...animal(`member:${id}`, 'person.detail', laid.at.x, laid.at.z, laid.facing + Math.PI, clipName), clipTime: seconds })
       const raptorAt = animal('actor:7', 'animal.velociraptor', 0, -1.2, 0, 'death')
       const man = place(actors, body(0))
       const raptor = place(actors, raptorAt)
@@ -1014,14 +1016,14 @@ describe('the night animals', () => {
         for (const turn of [0, 0.9, -0.9]) {
           const actors = createActors()
           const scene = { kind: 'pack', hunter: 'animal.velociraptor', clip, mirror, fits: true } as const
-          const body = (seconds: number) => ({ ...animal('member:1', 'person.detail', 0, -3.5, 0, 'death'), clipTime: seconds })
+          const body = (seconds: number, yaw = 0) => { const { at, facing } = saveDownAt(scene, { x: 0, z: 0 }, yaw).man; return { ...animal('member:1', 'person.detail', at.x, at.z, facing + Math.PI, 'death'), clipTime: seconds } }
           const raptorAt = animal('actor:7', 'animal.velociraptor', 0, -1.2, 0, 'death')
           const man = place(actors, body(0))
           const raptor = place(actors, raptorAt)
           const stage = (seconds: number, yaw: number, first = false) => {
-            actors.begin({ ...view([]), entities: [body(seconds), raptorAt], camera: { ...view([]).camera, yaw }, ...(first ? { guardSave: { member: 'member:1', by: 'actor:7', scene } } : {}), intercept: { member: 'member:1', by: 'actor:7', seconds } }, seconds)
+            actors.begin({ ...view([]), entities: [body(seconds, yaw), raptorAt], camera: { ...view([]).camera, yaw }, ...(first ? { guardSave: { member: 'member:1', by: 'actor:7', scene } } : {}), intercept: { member: 'member:1', by: 'actor:7', seconds } }, seconds)
             actors.placed(raptorAt, raptor)
-            actors.placed(body(seconds), man)
+            actors.placed(body(seconds, yaw), man)
             return { man: man.root.position.clone(), raptor: raptor.root.position.clone() }
           }
           // Hit looking ahead; then, before his shot, the look turns (or not) and stays.

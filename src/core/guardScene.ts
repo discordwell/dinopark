@@ -164,4 +164,11 @@ export function saveDownAt(scene: Extract<GuardScene, { kind: 'pack' }>, you: Ve
   }
   return { man: lay(keys.guard), animal: lay(scene.hunter === 'animal.dilophosaurus' ? keys.sail : keys.runner) }
 }
+/** The other way round: the mark (sceneMark) of a pack hunter's `scene` that leaves the man where the rules have laid him, `facing` his heading in the rules' yaw. */
+export function markOfLaid(scene: Extract<GuardScene, { kind: 'pack' }>, man: Laid): { readonly at: Vec2; readonly yaw: number } {
+  const [across, ahead, turn] = GUARD_SCENE.saveDown[scene.clip].guard
+  const sign = scene.mirror ? -1 : 1, yaw = man.facing - Math.PI - sign * turn!
+  const r = right(yaw), f = forward(yaw)
+  return { at: { x: man.at.x - r.x * sign * across! - f.x * ahead!, z: man.at.z - r.z * sign * across! - f.z * ahead! }, yaw }
+}
 type Laid = { readonly at: Vec2; readonly facing: number }

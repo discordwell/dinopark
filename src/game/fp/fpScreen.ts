@@ -277,6 +277,12 @@ export function* mounting(host: ScreenHost, scenery: SceneryView): Generator<und
     const named = (o: T.Object3D | null): string => (o === null ? '' : `${named(o.parent)}/${o.name || o.type}`)
     return ray.intersectObjects(root.children, true).filter((h) => h.object.visible).slice(0, 12).map((h) => `${h.distance.toFixed(1)} m ${named(h.object)}${h.instanceId === undefined ? '' : `#${h.instanceId}`} at ${h.point.x.toFixed(1)},${h.point.y.toFixed(1)},${h.point.z.toFixed(1)}`)
   }
+  // Every figure and thing that moves as it stands in the scene, drawn or not, whose name holds `like` (`drawn` there).
+  ;(window as unknown as { __fpDrawn?: unknown }).__fpDrawn = (like: string) => {
+    const lines: string[] = [], at = new T.Vector3()
+    movingGroup.traverse((o) => { if (o.name.includes(like) && !(o.parent?.name ?? '').includes(like)) { o.getWorldPosition(at); let shown = true; for (let p: T.Object3D | null = o; p !== null; p = p.parent) shown &&= p.visible; lines.push(`${o.name} at ${at.x.toFixed(1)},${at.y.toFixed(1)},${at.z.toFixed(1)}${shown ? '' : ' hidden'} scale ${o.scale.x.toFixed(2)}`) } })
+    return lines
+  }
   const overWorld = createHeldOverWorld()
   // Round eight: the hands come up and go down over HANDS.seconds, not in one frame (the view says where they hang).
   const heldY = new Map<string, number>()
