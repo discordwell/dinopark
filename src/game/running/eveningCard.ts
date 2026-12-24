@@ -32,19 +32,21 @@ const CSS = `
 .run-eve .say{font-size:12px;line-height:1.3;color:#45616a;margin:-4px 0 9px}
 .run-eve .go{width:100%;min-height:36px;font-size:15px;background:var(--gold);border-color:var(--ink)}
 .run-eve .go:disabled{background:none}
+.run-eve .unhung{margin:0 0 7px;padding:6px 9px;border:2px solid #c0341f;border-radius:7px;background:#ffe9df;color:#8d1f10;font:700 13px/1.3 system-ui,sans-serif}
+.run-eve .go.calls{box-shadow:0 0 0 3px #c0341f}
 `
 
 const LAMPS = `<svg class="lamps" viewBox="0 0 184 30" preserveAspectRatio="none" aria-hidden="true"><path d="M0 4Q46 22 92 8T184 4" fill="none" stroke="#fff5d5" stroke-width="1.4"/>${[[14, 9], [36, 14], [58, 14], [80, 11], [104, 9], [128, 11], [150, 11], [171, 7]].map(([x, y]) => `<circle cx="${x}" cy="${y! + 4}" r="3.4" fill="#ffcf5a"/>`).join('')}</svg>`
 
 /** All that stands on the card. */
-export function eveningHtml(v: EveningView): string {
+export function eveningHtml(v: EveningView, notHung = false): string {
   const star = v.who.find((w) => w.pen === v.asked.pen)!, ride = v.rides.find((r) => r.id === v.asked.ride), night = v.nights.find((n) => n.ahead === v.asked.ahead)
   const chip = (act: string, id: string, on: boolean, text: string, small = ''): string => `<button data-action="${act}" data-id="${id}" class="${on ? 'on' : ''}">${esc(text)}${small ? `<small>${esc(small)}</small>` : ''}</button>`
   const poster = `<div class="poster">${LAMPS}<small>${esc(T.one)}</small><span class="beast">${glyph({ tool: 'pen', species: star.species }) ?? ''}</span><b>${esc(star.name)}</b>${ride ? `<i>${esc(T.and(ride.name))}</i>` : ''}<em>${esc(T.by(night?.month ?? 0))}</em></div>`
   const picks = `<h4>${esc(T.who)}</h4><div class="pick">${v.who.map((w) => chip('who', String(w.pen), w.pen === v.asked.pen, w.name)).join('')}</div>`
     + (v.rides.length ? `<h4>${esc(T.ride)}</h4><div class="pick">${v.rides.map((r) => chip('ride', String(r.id), r.id === v.asked.ride, r.name)).join('')}${chip('ride', '', v.asked.ride === null, T.noRide)}</div>` : '')
     + `<h4>${esc(T.when)}</h4><div class="pick">${v.nights.map((n) => chip('night', String(n.ahead), n.ahead === v.asked.ahead, T.month(n.ahead, n.month), T.more(n.more))).join('')}</div><div class="say">${esc(T.longer)}</div>`
-  return `<div class="head"><span>${esc(T.title)}</span><button class="ghost" data-action="x" aria-label="Close">&#10005;</button></div><div class="two">${poster}<div>${picks}<button class="go" data-action="go" ${v.refused ? 'disabled' : ''}>${esc(v.refused === 'cash' ? T.short(money(v.priceM), money(v.haveM)) : T.hang(money(v.priceM)))}</button></div></div>`
+  return `<div class="head"><span>${esc(T.title)}</span><button class="ghost" data-action="x" aria-label="Close">&#10005;</button></div><div class="two">${poster}<div>${picks}${notHung ? `<div class="unhung">${esc(T.notHung)}</div>` : ''}<button class="go${notHung ? ' calls' : ''}" data-action="go" ${v.refused ? 'disabled' : ''}>${esc(v.refused === 'cash' ? T.short(money(v.priceM), money(v.haveM)) : T.hang(money(v.priceM)))}</button></div></div>`
 }
 
 export interface EveningCard {
@@ -52,6 +54,8 @@ export interface EveningCard {
   toggle(): void
   close(): void
   isOpen(): boolean
+  /** The clock is to go on: true while posters are made and not hung, once, and the card says so; the next time it is put away. */
+  holds(): boolean
   /** `view`: what could be put on with these picks; `top`: pixels from the window's top. Null: it cannot be open now. */
   frame(view: ((picked: Partial<EveningAsked>) => EveningView | null) | null, top: number): void
   dispose(): void
@@ -61,7 +65,7 @@ export function createEveningCard(overlay: HTMLElement, go: (asked: EveningAsked
   const style = document.createElement('style')
   style.textContent = CSS
   overlay.append(style)
-  let open = false, picked: Partial<EveningAsked> = {}, shown: EveningView | null = null
+  let open = false, notHung = false, picked: Partial<EveningAsked> = {}, shown: EveningView | null = null
   const panel = createPanel(overlay, 'run-eve', (action, data) => {
     if (action === 'x') open = false
     else if (action === 'go') { if (shown && go(shown.asked)) { open = false; picked = {} } return }
@@ -75,14 +79,20 @@ export function createEveningCard(overlay: HTMLElement, go: (asked: EveningAsked
     toggle() { open = !open },
     close() { open = false },
     isOpen: () => open,
+    holds() {
+      if (!open || !shown || shown.refused !== null) { open = false; return false }
+      if (!notHung) return (notHung = true)
+      open = false
+      return false
+    },
     frame(view, top) {
       shown = open ? view?.(picked) ?? null : null
-      if (!shown) open = false
+      if (!shown) { open = false; notHung = false }
       el.hidden = !shown
       if (!shown) return
       el.style.top = px(top)
       el.style.maxHeight = px(innerHeight - top - 84 * words())
-      panel.set(eveningHtml(shown))
+      panel.set(eveningHtml(shown, notHung))
     },
     dispose() { panel.dispose(); style.remove() },
   }
