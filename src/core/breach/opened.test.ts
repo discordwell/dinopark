@@ -3,19 +3,25 @@
  * tools/play/finish.ts; here are those that were worst, each laid once.
  */
 import { expect, test } from 'vitest'
-import type { PenId, Seed } from '../../contract/ids.ts'
+import type { PenId, SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
-import { distance } from '../geom/vec2.ts'
-import { nightOf } from '../frontback/night.ts'
-import { withoutRides } from '../frontback/rides.ts'
-import { playRunning } from '../running/play.ts'
+import { distance, type Vec2 } from '../geom/vec2.ts'
+import { buildingDoor, domeOnGate } from '../../level/geometry.ts'
+import { SITE } from '../data/scale.ts'
+import { parkStateOf } from '../frontback/night.ts'
+import { collidersIn } from '../geom/colliders.ts'
+import { groundAt, worldOf } from '../ground/world.ts'
+import { cellX, cellY } from '../ids.ts'
+import { alongWay } from '../land/ground.ts'
+import { neighbours } from '../park/footprint.ts'
+import { REFERENCE_PARK_NAMES, referencePark } from '../testing/referenceParks.ts'
 import { atTheDoor } from '../testing/cut.ts'
 import { builtWayPark } from '../testing/wayParks.ts'
 import { breachScenery } from '../view/firstPersonView.ts'
-import type { Collider } from '../geom/shapes.ts'
-import { landOf } from '../land/lay.ts'
+import { signedDistance, type Collider } from '../geom/shapes.ts'
+import { landColliders, landOf } from '../land/lay.ts'
 import { withOneNight } from './oneNight.ts'
-import { NOTHING_OPENED, toOpen } from './opened.ts'
+import { landOpened, NOTHING_OPENED, toOpen } from './opened.ts'
 import { shutOff } from './wayThrough.ts'
 
 const told = (level: BreachLevel): string[] => {
@@ -42,18 +48,49 @@ test('nothing of the walk stands round a deck’s bench', () => {
 })
 
 test('a pen whose keepers’ road is shut by what is not taken away is not sunk', () => {
-  // As the wreck of the airfield lay in the court of a pen (optimiser 16, careful 29).
-  const road = drains.level.land!.ways.find((w) => w.id === 'road:0:28')!, [a, b] = [road.at[2]!, road.at[3]!]
-  const wreck: Collider = { id: 'way:wreck:9', shape: { kind: 'circle', center: { x: (a[0] + b[0]) / 2, z: (a[1] + b[1]) / 2 }, radius: 3 }, blocksMove: true, blocksSight: true }
-  const level = { ...drains.level, geometry: { ...drains.level.geometry, colliders: [...drains.level.geometry.colliders, wreck] } }
-  expect([...toOpen(level, drains.park, drains.risk, NOTHING_OPENED)!.raised]).toEqual([28])
-  const sunk = (raised: readonly PenId[]): boolean => landOf(level, drains.park, raised)!.pits.some((p) => p.pen === 28 && p.y < 0)
-  expect([sunk([]), sunk([28 as PenId])]).toEqual([true, false])
+  // As the wreck of the airfield lay in the court of a pen (optimiser 16, careful 29): here across one road after another, till there is no other way to its gate.
+  const { park, risk } = drains, whole = drains.level.rooms!.flatMap((r) => r.hatches).filter((h) => h.fence === 'whole').map((h) => h.pen)
+  let pen: PenId | undefined
+  for (const road of drains.level.land!.ways.filter((w) => w.id.startsWith('road:') && w.at.length > 3)) {
+    const own = Number(road.id.split(':')[2]) as PenId, [a, b] = [road.at[2]!, road.at[3]!]
+    if (!whole.includes(own)) continue
+    const wreck: Collider = { id: 'way:wreck:9', shape: { kind: 'circle', center: { x: (a[0] + b[0]) / 2, z: (a[1] + b[1]) / 2 }, radius: 3 }, blocksMove: true, blocksSight: true }
+    if (toOpen({ ...drains.level, geometry: { ...drains.level.geometry, colliders: [...drains.level.geometry.colliders, wreck] } }, park, risk, NOTHING_OPENED)?.raised.has(own) === true) { pen = own; break }
+  }
+  expect(pen).toBeDefined()
+  const sunk = (raised: readonly PenId[]): boolean => landOf(drains.level, park, raised)!.pits.some((p) => p.pen === pen && p.y < 0)
+  expect([sunk([]), sunk([pen!])]).toEqual([true, false])
 }, 120_000)
 
-test('the dome of the room one wakes in does not lie on the town’s gate, and a slot between a tank and the wall has boxes in it', () => {
-  const { park } = playRunning(10, 'optimiser', { days: 14, leaves: true, lines: 'good', coasters: 'good' }).run
-  const { level } = withOneNight(atTheDoor(nightOf(withoutRides({ ...park, decor: [] }), 10 as Seed).act))
-  expect(told(level)).toEqual([])
-  expect(level.land!.stands.some((s) => s.id.startsWith('opened:fill:'))).toBe(true)
+test('the dome of the room one wakes in lies off the town’s gate wherever that room stands, while it has a side that lets it', () => {
+  for (const name of REFERENCE_PARK_NAMES) {
+    const { park } = referencePark(name), at = parkStateOf(park), gate = buildingDoor(at, 'visitorCenter', at.visitorCenter!).outside
+    let turned = 0
+    for (let c = 0; c < SITE.width * SITE.height; c++) {
+      const cell = c as SiteCell
+      if (at.terrain[c] !== 'open' || Math.max(Math.abs(cellX(cell) - cellX(gate)), Math.abs(cellY(cell) - cellY(gate))) > 3) continue
+      const door = buildingDoor({ ...at, bunker: cell }, 'bunker', cell), sides = neighbours(cell).filter((o) => at.terrain[o] !== 'water').map((outside) => ({ inside: cell, outside }))
+      if (domeOnGate(gate, door)) expect(sides.every((d) => domeOnGate(gate, d)), `${name}, a room at ${c}`).toBe(true)
+      else if (sides.some((d) => domeOnGate(gate, d))) turned++
+    }
+    expect(turned, name).toBeGreaterThan(0)
+  }
+})
+
+// Made here, and not found on some zoo: the one that had it was laid otherwise as soon as its days went otherwise.
+test('a slot that one drops into and does not get out of, between a yard’s wall and what is not taken away, has something in it', () => {
+  const { level, park, risk } = drains, { set } = worldOf(level), land = level.land!
+  const clear = (p: Vec2, by: number): boolean => land.ways.every((w) => alongWay(w, p.x, p.z).d > w.half + by) && collidersIn(set, { min: { x: p.x - by, z: p.z - by }, max: { x: p.x + by, z: p.z + by } }, (c) => c.blocksMove && !c.id.startsWith('edge:') && !c.id.startsWith('bollard:')).every((c) => signedDistance(c.shape, p).distance > by)
+  // On the north wall of a yard, with nothing by it.
+  const wall = land.pits.filter((p) => p.id.startsWith('yard:')).flatMap(({ box: b }) => Array.from({ length: Math.floor(b.max.x - b.min.x) - 8 }, (_, i) => ({ x: Math.floor(b.min.x) + 4 + i, z: b.min.z }))).find((p) => clear({ x: p.x, z: p.z + 1.6 }, 3) && clear({ x: p.x, z: p.z - 1.2 }, 1))!
+  expect(wall).toBeDefined()
+  const floor = groundAt(level, { x: wall.x, z: wall.z + 1 })
+  const block = (x0: number, z0: number, x1: number, z1: number): Collider => ({ id: 'way:wreck:9', shape: { kind: 'box', min: { x: wall.x + x0, z: wall.z + z0 }, max: { x: wall.x + x1, z: wall.z + z1 } }, blocksMove: true, blocksSight: true, band: { from: floor - 0.5, to: floor + 1.7 } })
+  const shut: BreachLevel = { ...level, geometry: { ...level.geometry, colliders: [...level.geometry.colliders, block(-3, -0.4, -0.65, 2.6), block(0.65, -0.4, 3, 2.6), block(-3, 1.4, 3, 2.6)] } }
+  expect(shutOff(shut).held.length).toBe(1)
+  const open = toOpen(shut, park, risk, NOTHING_OPENED)!
+  expect(open.fills.length).toBe(1)
+  expect(distance(open.fills[0]!.at, { x: wall.x, z: wall.z + 0.7 })).toBeLessThan(0.8)
+  const filled = landColliders(shut, landOpened(land, open)).filter((c) => c.id.startsWith('land:opened:'))
+  expect(told({ ...shut, geometry: { ...shut.geometry, colliders: [...shut.geometry.colliders, ...filled] } })).toEqual([])
 }, 120_000)
