@@ -569,10 +569,11 @@ interface Scratch {
   turn: number
   heap: Float64Array
   what: Int32Array
+  size: number
 }
 let scratch: Scratch | null = null
 function scratchFor(n: number): Scratch {
-  if (scratch === null || scratch.stamp.length < n) scratch = { stamp: new Int32Array(n), done: new Int32Array(n), cost: new Float64Array(n), from: new Int32Array(n), turn: 0, heap: new Float64Array(4096), what: new Int32Array(4096) }
+  if (scratch === null || scratch.stamp.length < n) scratch = { stamp: new Int32Array(n), done: new Int32Array(n), cost: new Float64Array(n), from: new Int32Array(n), turn: 0, heap: new Float64Array(4096), what: new Int32Array(4096), size: 0 }
   scratch.turn++
   return scratch
 }
@@ -589,83 +590,88 @@ interface Found {
 
 /** The cheapest way over the net from one node to another; where there is none, to the node found nearest it in plan. */
 function search(net: Net, g: Gait, start: number, goal: number, most: number): Found {
-  const s = scratchFor(net.nodes)
-  const turn = s.turn
-  const to = nodeCentre(net, goal)
-  const straight = (n: number): number => {
-    const p = nodeCentre(net, n)
-    const [dx, dz] = [Math.abs(p.x - to.x) / S, Math.abs(p.z - to.z) / S]
+  const s = scratchFor(net.nodes), { turn, stamp, done, cost, from } = s
+  const to = nodeCentre(net, goal), of = stepsOf(net, g), { cols, rows, cell, y, footing, origin } = net, cells = cols * rows, ways = g.ways === true
+  /** How far a cell is from the goal's at the least. */
+  const left = (i: number, j: number): number => {
+    const dx = Math.abs(origin.x + (i + 0.5) * S - to.x) / S, dz = Math.abs(origin.z + (j + 0.5) * S - to.z) / S
     return 10 * Math.max(dx, dz) + 4 * Math.min(dx, dz)
   }
-  let size = 0
-  const push = (n: number, key: number): void => {
-    if (size === s.heap.length) {
-      const heap = new Float64Array(size * 2)
-      heap.set(s.heap)
-      const what = new Int32Array(size * 2)
-      what.set(s.what)
-      s.heap = heap
-      s.what = what
-    }
-    let c = size++
-    while (c > 0) {
-      const p = (c - 1) >> 1
-      if (s.heap[p]! <= key) break
-      s.heap[c] = s.heap[p]!
-      s.what[c] = s.what[p]!
-      c = p
-    }
-    s.heap[c] = key
-    s.what[c] = n
-  }
-  const pop = (): number => {
-    const top = s.what[0]!
-    const key = s.heap[--size]!
-    const n = s.what[size]!
-    let c = 0
-    while (2 * c + 1 < size) {
-      let l = 2 * c + 1
-      if (l + 1 < size && s.heap[l + 1]! < s.heap[l]!) l++
-      if (key <= s.heap[l]!) break
-      s.heap[c] = s.heap[l]!
-      s.what[c] = s.what[l]!
-      c = l
-    }
-    s.heap[c] = key
-    s.what[c] = n
-    return top
-  }
-  s.stamp[start] = turn
-  s.cost[start] = 0
-  s.from[start] = -1
-  push(start, straight(start))
+  const at = (n: number): number => left(cell[n]! % cols, Math.floor(cell[n]! / cols))
+  stamp[start] = turn
+  cost[start] = 0
+  from[start] = -1
+  s.size = 0
+  pushOn(s, start, at(start))
   let near = start
-  let nearBy = straight(start)
+  let nearBy = at(start)
   let looked = 0
-  while (size > 0) {
-    const n = pop()
-    if (s.done[n] === turn) continue
-    s.done[n] = turn
+  while (s.size > 0) {
+    const n = popOff(s)
+    if (done[n] === turn) continue
+    done[n] = turn
     if (n === goal) {
       near = goal
       break
     }
     if (++looked > most) break
-    const left = straight(n)
-    if (left < nearBy) [near, nearBy] = [n, left]
-    around(net, g, n, (m, c) => {
-      if (s.done[m] === turn) return
-      const cost = s.cost[n]! + c
-      if (s.stamp[m] === turn && cost >= s.cost[m]!) return
-      s.stamp[m] = turn
-      s.cost[m] = cost
-      s.from[m] = n
-      push(m, cost + straight(m))
-    })
+    const k = cell[n]!, i = k % cols, j = (k - i) / cols, by = left(i, j)
+    if (by < nearBy) [near, nearBy] = [n, by]
+    // As `around` goes round it.
+    const goes = goesFrom(net, of, g, n, true), here = y[n]!, base = cost[n]!
+    for (let d = 0; d < 8; d++) {
+      if (((goes >> d) & 1) === 0 || (d > 3 && (goes & BESIDE[d]!) !== BESIDE[d]!)) continue
+      const di = DI[d]!, dj = DJ[d]!, c = k + di + dj * cols, m = toOf(of, n, d, c)
+      if (done[m] === turn) continue
+      const rise = Math.abs(y[m]! - here), step = d > 3 ? 14 : 10
+      const next = base + ((ways && m < cells && footing[c]! >= ROUGH ? step * HEIGHTS.rough : step) + (rise > HEIGHTS.step ? 40 + rise * 20 : 0))
+      if (stamp[m] === turn && next >= cost[m]!) continue
+      stamp[m] = turn
+      cost[m] = next
+      from[m] = n
+      pushOn(s, m, next + left(i + di, j + dj))
+    }
   }
   const nodes: number[] = []
-  for (let n = near; n !== -1; n = s.from[n]!) nodes.push(n)
-  return { nodes: nodes.reverse(), there: near === goal, cost: s.cost[near]! }
+  for (let n = near; n !== -1; n = from[n]!) nodes.push(n)
+  return { nodes: nodes.reverse(), there: near === goal, cost: cost[near]! }
+}
+
+function pushOn(s: Scratch, n: number, key: number): void {
+  if (s.size === s.heap.length) {
+    const heap = new Float64Array(s.size * 2)
+    heap.set(s.heap)
+    const what = new Int32Array(s.size * 2)
+    what.set(s.what)
+    s.heap = heap
+    s.what = what
+  }
+  const { heap, what } = s
+  let c = s.size++
+  while (c > 0) {
+    const p = (c - 1) >> 1
+    if (heap[p]! <= key) break
+    heap[c] = heap[p]!
+    what[c] = what[p]!
+    c = p
+  }
+  heap[c] = key
+  what[c] = n
+}
+function popOff(s: Scratch): number {
+  const { heap, what } = s, size = --s.size, top = what[0]!, key = heap[size]!, n = what[size]!
+  let c = 0
+  while (2 * c + 1 < size) {
+    let l = 2 * c + 1
+    if (l + 1 < size && heap[l + 1]! < heap[l]!) l++
+    if (key <= heap[l]!) break
+    heap[c] = heap[l]!
+    what[c] = what[l]!
+    c = l
+  }
+  heap[c] = key
+  what[c] = n
+  return top
 }
 
 export interface Way {
@@ -819,11 +825,12 @@ export function reached(level: BreachLevel, g: Gait, from: Spot, doors: readonly
 
 /**
  * Every node a body gets to one of `goals` from, 1 each: `reached` the other way round. With it a place one drops into and does not
- * get out of is found (src/core/testing/landReach.ts). `doors`: pairs of nodes one is taken between (the keepers' gates).
+ * get out of is found (src/core/testing/landReach.ts). `doors`: pairs of nodes one is taken between (the keepers' gates). `known`: the answer for the
+ * same goals without the doors, gone on from.
  */
-export function leadsBack(level: BreachLevel, g: Gait, goals: readonly Spot[], doors: readonly (readonly [Spot, Spot])[] = []): Uint8Array {
+export function leadsBack(level: BreachLevel, g: Gait, goals: readonly Spot[], doors: readonly (readonly [Spot, Spot])[] = [], known?: Uint8Array): Uint8Array {
   const net = netOf(level)
-  const seen = new Uint8Array(net.nodes)
+  const seen = known === undefined ? new Uint8Array(net.nodes) : known.slice()
   const s = stepsOf(net, g), { cols, rows, open, next } = net, cells = cols * rows, bit = BIT[g.fit]
   sweep(net, s, g)
   const queue = new Int32Array(net.nodes)
@@ -841,6 +848,7 @@ export function leadsBack(level: BreachLevel, g: Gait, goals: readonly Spot[], d
     through.set(x, [...(through.get(x) ?? []), y])
     through.set(y, [...(through.get(y) ?? []), x])
   }
+  if (known !== undefined) for (const [n, to] of through) if (known[n] === 1) to.forEach(add)
   for (let head = 0; head < tail; head++) {
     const m = queue[head]!, k = net.cell[m]!, i = k % cols, j = (k - i) / cols
     goesFrom(net, s, g, m, false)

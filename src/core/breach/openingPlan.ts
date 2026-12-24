@@ -16,11 +16,14 @@ export const MOUTH_V = OPENING_PLAN.tunnel.lengthMetres
 export const DOME_CENTRE_V = MOUTH_V + OPENING_PLAN.domeRadiusMetres
 export { DOOR_EYE_V }
 
+/** The plan's own axes for the way its door looks: asked of every point of every thing in a park, and there is one door. */
+let axes: { readonly outward: number; readonly inward: Vec2; readonly side: Vec2 } = { outward: NaN, inward: { x: 0, z: 0 }, side: { x: 0, z: 0 } }
+
 /** The plan point of a world point. */
 export function planPoint(level: BreachLevel, at: Vec2): PlanPoint {
-  const d = sub(at, level.opening.door)
-  const inward = scale(forward(level.opening.outward), -1)
-  const side = right(level.opening.outward + Math.PI)
+  const d = sub(at, level.opening.door), { outward } = level.opening
+  if (axes.outward !== outward) axes = { outward, inward: scale(forward(outward), -1), side: right(outward + Math.PI) }
+  const { inward, side } = axes
   return { u: d.x * side.x + d.z * side.z, v: d.x * inward.x + d.z * inward.z }
 }
 
