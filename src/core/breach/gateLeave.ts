@@ -42,8 +42,7 @@ export const heavy = (b: Pick<BreachState, 'actors'>, by: NonNullable<GateLeave[
 const ownSteps = (b: Pick<BreachState, 'hands'>): boolean => GATE_LEAVE.free.on && b.hands !== undefined
 
 /** What was after you as you passed: the big one coming near, else the nearest animal awake to you, on its feet and near. */
-function after(level: GateLevel, b: BreachState): GateLeave['after'] {
-  const gate = level.way.town.gate.at
+export function after(level: BreachLevel, b: BreachState, gate: Vec2): GateLeave['after'] {
   const big = b.headline
   if (level.bigOne !== undefined && (big.phase === 'called' || big.phase === 'striking') && distance(big.at, gate) <= (ownSteps(b) ? GATE_LEAVE.free.big : GATE_LEAVE.after.big)) return 'headline'
   const near = b.actors.filter((a) => a.mode !== 'dead' && a.mode !== 'stunned' && b.attention[a.id]?.state === 'hostile' && distance(a.at, gate) <= GATE_LEAVE.after.pack)
@@ -53,7 +52,7 @@ function after(level: GateLevel, b: BreachState): GateLeave['after'] {
 
 /** The tick you pass the gate: the night begins to close. Null: GATE_LEAVE is off, the night ends at once. */
 export function passGate(level: GateLevel, b: BreachState, events: GameEvent[]): BreachState | null {
-  const by = after(level, b)
+  const by = after(level, b, level.way.town.gate.at)
   const free = ownSteps(b) ? { free: true as const } : {}
   if (lasts({ after: by, ...free }) <= 0) return null
   const { at, yaw, pitch } = b.player
@@ -121,13 +120,13 @@ export function leavesGive(b: Pick<BreachState, 'actors'>, l: GateLeave, t: numb
 }
 
 /** How near the gate's line an animal's middle comes with its head at the leaves, metres: half its length and a hand's breadth. */
-const reach = (kind: keyof typeof BITE.lengthMetres): number => BITE.lengthMetres[kind] / 2 + 0.6
+export const reach = (kind: keyof typeof BITE.lengthMetres): number => BITE.lengthMetres[kind] / 2 + 0.6
 
 /**
  * Where an animal in the gap's way stands: its head no farther than the leaves, which come together in front of it (the
  * rules' own stop, WAY_BODIES.gate, holds its middle alone, and a tyrannosaur's head stood 5 m out through the shut steel).
  */
-function heldBack(way: Pick<WayLevel, 'town'>, at: Vec2, kind: keyof typeof BITE.lengthMetres): Vec2 {
+export function heldBack(way: Pick<WayLevel, 'town'>, at: Vec2, kind: keyof typeof BITE.lengthMetres): Vec2 {
   const { across, out } = gateFrame(way, at)
   const least = reach(kind)
   return out <= -TOWN_GATE.gap.deep || out >= least || Math.abs(across) > TOWN_GATE.gap.half + 2 ? at : fromGateFrame(way, across, least)

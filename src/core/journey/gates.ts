@@ -15,6 +15,7 @@ import { shapeBounds, type Collider } from '../geom/shapes.ts'
 import { litAt } from '../breach/sight.ts'
 import { gateIsOpen, outAtTheGate } from '../breach/mapNight.ts'
 import { gateFrame } from '../breach/gateWay.ts'
+import { after, fromGateFrame, heavy, heldBack, reach } from '../breach/gateLeave.ts'
 import { movePlayer } from '../breach/player.ts'
 import { preyOf, stepPackAnimals } from '../breach/animals/pack.ts'
 import { LEG_GATE } from '../data/journey.ts'
@@ -74,9 +75,10 @@ export function leftAs({ level, park, breach }: BreachAct, area: LeftArea['area'
 export function through(act: BreachAct, b: BreachState, to: Goal | 'road', events: GameEvent[]): BreachAct {
   const j = act.journey!
   const { leg } = j
-  events.push({ kind: 'gatePassed', at: b.player.at }, { kind: 'gateCloses', at: gateTo(act.level, to).town.gate.at })
+  const gate = gateTo(act.level, to).town.gate.at, by = after(act.level, b, gate)
+  events.push({ kind: 'gatePassed', at: b.player.at }, { kind: 'gateCloses', at: gate })
   const journey: Journey = {
-    ...j, through: { to, at: b.tick },
+    ...j, through: { to, at: b.tick, ...(by === undefined ? {} : { after: by }) },
     ...(leg.kind === 'area' ? { done: [...j.done, leg.area], past: [...j.past, leftAs({ ...act, breach: b }, leg.area)] } : {}),
   }
   return { ...act, journey, breach: { ...b, holding: null, noises: [], map: b.map === null ? null : { ...b.map, raisedSeconds: 0, circle: null } } }
@@ -92,13 +94,18 @@ export function stepThrough(act: BreachAct, input: FirstPersonInput, events: Gam
   if (Math.floor(player.walkedMetres / PLAYER.strideMetres) > Math.floor(before.walkedMetres / PLAYER.strideMetres)) events.push({ kind: 'footstep', stance: player.stance })
   const animals = stepPackAnimals(level, { tick: b.tick, player, from: before.at, shotFrom: null, shotHit: null, noises: [], actors: b.actors, attention: b.attention, headline: b.headline, walkedCells: 0, unarmed: !b.armed, doorGrace: false, lit: litAt(level, player.at), helpless: true }, b.fight, preyOf(b))
   // Nor does anything come out after him.
-  const actors = animals.actors.map((a) => { const was = b.actors[a.id]!; return out(a.at) < LEG_GATE.back && out(was.at) >= LEG_GATE.back ? { ...a, at: was.at } : a })
+  const actors = animals.actors.map((a) => (a.mode === 'dead' ? a : { ...a, at: heldBack(way, a.at, a.kind) }))
+  const headline = level.bigOne === undefined ? animals.headline : { ...animals.headline, at: heldBack(way, animals.headline.at, level.bigOne.species) }
   if (b.tick - gone.at === Math.round(LEG_GATE.shutSeconds * 0.8 * TICK_HZ)) events.push({ kind: 'gateSlams', at: way.town.gate.at })
+  if (gone.after !== undefined && b.tick - gone.at === Math.round(LEG_GATE.hitSeconds * TICK_HZ)) {
+    const by = gone.after, kind = by === 'headline' ? level.bigOne!.species : actors[by]!.kind
+    events.push({ kind: 'gateStruck', at: fromGateFrame(way, 0, 0.4), by, heavy: heavy(b, by), from: fromGateFrame(way, 0, reach(kind)) })
+  }
   // On: away from the gate by his own feet, or against something that stands in the way of them.
   const away = out(player.at) < out(before.at) - 0.01 || (input.moveZ > 0 && out(add(player.at, forward(player.yaw))) < out(player.at) - 0.5)
   const goes = gone.goes === undefined && b.tick - gone.at >= LEG_GATE.shutSeconds * TICK_HZ && out(player.at) <= -LEG_GATE.onMetres && away
   return {
     ...act, ...(goes ? { journey: { ...journey, through: { ...gone, goes: b.tick } } } : {}),
-    breach: { ...b, player, noises: [], actors, attention: animals.attention, headline: animals.headline },
+    breach: { ...b, player, noises: [], actors, attention: animals.attention, headline },
   }
 }

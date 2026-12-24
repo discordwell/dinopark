@@ -35,6 +35,8 @@ export const LEG_GATE = {
   onMetres: 4.2,
   /** Its leaves come together behind him over this long; no sooner than this does the next leg begin. */
   shutSeconds: 2.6,
+  /** What was close behind him is at them so long after he is through. */
+  hitSeconds: 3,
   /** Where he stands as the next leg begins, metres before its gate's line. */
   inMetres: 2.6,
   /** Between them it goes dark before his eyes from and to these seconds after he goes on, and clears from and to these of the next leg. */
