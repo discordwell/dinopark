@@ -26,7 +26,7 @@ import { cashOf, type Run, type RunEvent, type Timed } from '../../core/running/
 import { rodeIn } from '../../core/running/ride.ts'
 import { drawsOf, gateOf, walkTo, wayTo } from '../../core/running/sights.ts'
 import { animalView, askView, betweenAsks, billRows, byNow, calendarOf, closingView, crossedOut, packSays, gateSays, guestSays, handSays, offerView, pathSays, shortOf, thoughtSays, threatView, whyToday, type Says } from '../../core/view/runView.ts'
-import { NO_ROOM, BACK_HOME, BILL_NEXT, CLOSING_LINE, FENCE_HELD, FIRST_STAR_IS, IS_OUT, LANES_COME, LANES_PAID, NOBODY_ASKS, LOBBY_SAYS, PASS, POINTED, RUN_FIRST, RUN_NEED, SALE_FIRST, SEALED, SALE_SAYS, STAMP_UNDER, THREAT_IS, THREAT_POINTED, WITH_THE_POST, asName, namesOf } from '../../core/view/runWords.ts'
+import { NO_ROOM, BACK_HOME, BILL_NEXT, CLOSING_LINE, FENCE_HELD, FIRST_STAR_IS, IS_OUT, LAB_CLICKED, LAND_BACK, LANES_COME, LANES_PAID, NOBODY_ASKS, LOBBY_SAYS, PASS, POINTED, RUN_FIRST, RUN_NEED, SALE_FIRST, SEALED, SALE_SAYS, STAMP_UNDER, THREAT_IS, THREAT_POINTED, WITH_THE_POST, asName, namesOf } from '../../core/view/runWords.ts'
 import { bestTurn, litFor } from '../../core/view/bestTurn.ts'
 import { goodSpot } from '../../core/view/goodSpot.ts'
 import { needAt } from '../../core/view/needAt.ts'
@@ -348,6 +348,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
         inspecting = park.pens.some((p) => p.id === owner) || park.buildings.some((b) => b.id === owner && b.kind !== 'visitorCenter' && b.kind !== 'lab') ? owner : platformOf ?? null
         if (inspecting === null && (owner === gate?.id || cell === gateOf(park))) asked = { kind: 'gate' }
         else if (inspecting === null && isPath(park.kind[cell]!)) asked = { kind: 'path', cell }
+        if (inspecting === null && owner === occupiedRoom(park).id && occupiedRoom(park).kind === 'lab') { tab = 'animals'; voice.say(LAB_CLICKED, FB_VIEW.reactSeconds * 1.5); sound?.play('ui.pick', 0.6) }
         if (asked) sound?.play('ui.click', 0.6)
         if (inspecting !== null) rides.close()
         look(inspecting)
@@ -764,6 +765,10 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       case 'lanes':
         // The letter says it (postLetter).
         lanesPaid = { round: run.park.round, text: LANES_PAID(namesOf(e.pens.map((id) => penById(run.park, id)?.name ?? '')), e.m, RUN_ROUNDS[run.park.round]!.grantM, namesOf(run.park.pens.filter((p) => worksBy(run.park).get(p.id)!.some((c) => isLane(run.park.kind[c]!))).map((p) => p.name))) }
+        break
+      case 'landBack':
+        sums.push(WITH_THE_POST.land(e.m))
+        chat.push({ text: LAND_BACK(e.m) })
         break
       case 'sale':
         // That there is no room is said once, and again only after something was for sale. The first is told, and the one that comes as another is bought; what a month's turn brings stands in the list (R328).

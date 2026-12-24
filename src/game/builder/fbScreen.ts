@@ -26,6 +26,7 @@ import { H, KIND, TURNS, W, buildingById, buildingsOf, cellOf, isPath, penById, 
 import { litFor } from '../../core/view/bestTurn.ts'
 import type { Lit } from '../../core/frontback/facing.ts'
 import { viewsLost, worksBy } from '../../core/frontback/laneOff.ts'
+import { landSays } from '../../core/view/landSays.ts'
 import { STAR_ROUND } from '../../core/frontback/rules.ts'
 import type { Lack } from '../../core/frontback/rules.ts'
 import { memorialPieces } from '../../assets/looks/brochure/morning.ts'
@@ -902,7 +903,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     saleButton.hidden = !sale || !foot || !top
     if (!sale || !foot || !top) return
     const ticket = clock < sale.until ? sale.ticket : null
-    const label = ticket ?? (sale.asks ? LAND_ASKS(sale.sign.columns, money(sale.sign.priceM)) : money(sale.sign.priceM))
+    const label = ticket ?? (sale.asks ? `${LAND_ASKS(sale.sign.columns, money(sale.sign.priceM))} ${landSays(m.park)}`.trim() : money(sale.sign.priceM))
     if (saleButton.dataset.label !== label) {
       saleButton.dataset.label = label
       saleButton.innerHTML = `<b${sale.asks && !ticket ? ' class="asks"' : ''}>${esc(label)}${sale.asks && !ticket ? `<i data-yes>${LAND_YES} ${money(sale.sign.priceM)}</i>` : ''}</b>`

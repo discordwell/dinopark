@@ -275,7 +275,9 @@ export const LAND = {
     { round: 2, columns: 3, priceM: 8 },
   ],
   offeredUntil: 3,
-} as const satisfies { plots: readonly { round: number; columns: number; priceM: number }[]; offeredUntil: number }
+  /** Bought this many days or fewer before the Ministry's news, its money comes back: he had bought $14M of it the day before (day-2, 2026-12-24). */
+  backDays: 5,
+} as const satisfies { plots: readonly { round: number; columns: number; priceM: number }[]; offeredUntil: number; backDays: number }
 
 /** 04 5: a missed deadline gives a bridge: more days, less money in the next round. [draft E] */
 export const BRIDGE = {

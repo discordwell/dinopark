@@ -21,7 +21,7 @@ import { createRng } from '../rng.ts'
 import { LINE_BUILDER } from './lineBuilders.ts'
 import { heldBy, throwsOf } from './escapes.ts'
 import { HURRIED, PERSON, playRunning } from './play.ts'
-import { askOf, settled } from './rounds.ts'
+import { askOf, setPark, settled } from './rounds.ts'
 import { enter, runs, startRun, tickRun } from './step.ts'
 import { cashOf, type Run } from './state.ts'
 
@@ -136,6 +136,22 @@ it('counts nobody twice on a path, on the way there and on the way back', () => 
   while (ofDay(run.tick) < tickAt(19)) tickRun(run)
   expect(run.today.guests).toBeGreaterThan(100)
   expect(Math.max(...run.passed)).toBeLessThanOrEqual(run.today.guests)
+}, 60_000)
+
+// day-2: $14M of land bought, and the Ministry's letter the day after.
+it('gives back what land cost that was bought in the last days before the zoo is closed', () => {
+  let had = NaN, told = 0
+  const { run } = playRunning(2, 'optimiser', { post: 'waits', onTick(r) {
+    if (r.sealed && r.sealed.round >= 3 && r.park.bought < 2 && !(had >= 0)) {
+      setPark(r, settled(r, { cashM: 60 }))
+      while (r.park.bought < 2) expect(enter(r, { tick: r.tick, kind: 'act', action: { type: 'land' } })).toBe(true)
+      had = cashOf(r)
+    }
+    for (const e of r.events) if (e.kind === 'landBack' && e.tick === r.tick) told = e.m
+  } })
+  expect(run.stage).toBe('closing')
+  expect(had).toBeLessThan(60)
+  expect(told).toBeCloseTo(60 - had, 6)
 }, 60_000)
 
 // play-run-2: "That cost $0.1M" after a card that said $150K.

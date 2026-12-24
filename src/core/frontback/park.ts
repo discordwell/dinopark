@@ -429,6 +429,8 @@ export interface FbPark {
   readonly nearSpot: number | null
   /** R148: how many of LAND.plots the player has bought, in order (the first is bought before the second). */
   readonly bought: number
+  /** The days those were bought on, as the park counts them; absent until one is, and for those of older games. */
+  readonly landOn?: readonly number[]
   /**
    * Core round thirteen: the round in which the advisor named the plot on offer (`landNamed`), set by the first act
    * that leaves it named and cleared when a plot is bought; null before. He names each plot in that round only.

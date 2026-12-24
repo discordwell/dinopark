@@ -341,6 +341,11 @@ export const THREAT_NAME = 'Threat'
 /** R148: the advisor's line the first time land is for sale, with its sign on the map. */
 /** The sale sign clicked (R327): what the money is for, before it goes (day-1: $6.0M at the first click, and "only a strip of the field"). */
 export const LAND_ASKS = (columns: number, m: string): string => `This strip next door, ${columns} squares wide: ${m}.`
+/** Which animals would find a place on it, and which not (landSays.ts). */
+export const LAND_TAKES = (fits: readonly string[], not: readonly string[]): string => {
+  const or = (of: readonly string[]): string => (of.length > 1 ? `${of.slice(0, -1).map((n) => `a ${n}`).join(', ')} or a ${of.at(-1)!}` : `a ${of[0]!}`)
+  return !fits.length ? 'With ours beside it, it takes no animal yet.' : !not.length ? 'With ours beside it, it takes any animal we have.' : `With ours beside it, it takes ${or(fits)}. Not ${or(not)}.`
+}
 export const LAND_YES = 'Buy it'
 export const LAND_FIRST = 'The land next door is for sale. Click its sign to buy it.'
 
