@@ -52,8 +52,10 @@ export const ROAD_LIES = {
   bends: { off: [12, 30], every: 92 },
   /** Half its width. */
   half: 3.1,
+  /** The tall things a place on it is known by: one for so many metres, the first so far out, none so near its end; how far off its middle one stands, and the ground it takes. */
+  marks: { every: 95, from: 78, beforeEnd: 46, off: 8.4, radius: 3.6, makes: ['garden', 'wood', 'quarry', 'works', 'water', 'heaps'] },
   /** Its signposts: how far off its middle, how clear of every arm, how far before the fork; on an arm so far past the fork and before the hut it belongs to, which lies no farther from the road than that. */
-  posts: { off: 5.3, clear: 4.9, beforeFork: 7, pastFork: 26, beforeHut: 34, hutWithin: 26, /** And one so far past what stops a jeep. */ pastBlock: 9 },
+  posts: { off: 5.3, clear: 4.9, beforeFork: 7, pastFork: 26, beforeHut: 34, hutWithin: 26, /** And one so far past what stops a jeep. */ pastBlock: 4 },
   /** Its ditches: how far out from its edge their middle lies, half their width, how deep, how long a stretch and the gaps between, metres. */
   ditch: { out: 2.7, half: 0.85, deep: 1.15, long: [34, 62], gap: [10, 26] },
   /** The river it crosses: half its bed. */
@@ -76,6 +78,8 @@ export const WORSE = {
   /** The share of its pens that held on the landing and stand open here; of its huts with nothing in them; of its lamps that burn. */
   open: [0, 0.2, 0.45, 0.7],
   dry: [0, 0.25, 0.55, 0.8],
+  /** But of those nearest his ways from the gate to the hatches so great a share, and no fewer than so many, hold rounds, from so many to so many each: whoever looks into two huts he goes by in an area has six to ten. */
+  passed: { share: 0.6, least: 3, holds: [[4, 5], [3, 5], [3, 4], [3, 4]] },
   burns: [1, 0.72, 0.45, 0.22],
   /** How many lie about, and how far apart. */
   dead: [0, 3, 7, 12],
@@ -95,8 +99,8 @@ export const ROAD_LIFE = {
   wild: { at: 0.5, squares: 2, aside: 26 },
   /** R335: on the road to the town the opening's animal stands at this share of it as he comes out of the last gate. Turned, or having bitten, it is back after so long while the gate is still so far off. */
   big: { at: 0.5, backSeconds: 45, whileMetres: 150, /** It stands and waits until he is so near, then comes to meet him; having found nobody, it stands next so far short of the gate. */ comesFrom: 75, gateMetres: 45 },
-  /** Its huts: one an arm at about this share of its length, and the rounds in each, by how late it is; nothing: a dark hut. */
-  hut: { at: [0.46, 0.62], rounds: [4, 3, 2, 0] },
+  /** Its huts: one an arm at about this share of its length, and the rounds in each, by how late it is. */
+  hut: { at: [0.46, 0.62], rounds: [4, 4, 3, 3] },
 } as const
 
 /**

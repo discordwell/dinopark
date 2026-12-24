@@ -13,7 +13,7 @@ import type { SceneryView } from '../../contract/view.ts'
 import { LAND } from '../../core/data/land.ts'
 import { NIGHT_PRINT } from '../../core/data/look.ts'
 import { alongWay, bollardOn, goesUp, groundOf, intoTheCut, noise, openBrink, pavedAt, railFoot, railsOf, sampleAt, sidesOf, surfaceAt, trestlesOf, upLampOf, type Ground } from '../../core/land/ground.ts'
-import { BALE, bedsOf, coursesOf } from '../../core/land/bodies.ts'
+import { BALE, bedsOf, coursesOf, rockMake } from '../../core/land/bodies.ts'
 import { chute, crates, feed, hedge, mark, rubble, slabs, slip } from './landPieces.ts'
 
 /** The side of one patch, metres: the view takes in or leaves out whole patches. */
@@ -29,6 +29,7 @@ const INK = {
   gravel: '#b3ac9a',
   bed: '#5a5a48',
   rock: ['#a08a6c', '#8c775c', '#b59d7a', '#7b6a55'],
+  boulder: ['#7f857d', '#6c726c', '#979c92', '#5e645f'],
   moss: '#5f7a45',
   wall: ['#9c8f7a', '#8a7e6b', '#a89a83', '#94876f'],
   coping: '#d8cbb0',
@@ -526,8 +527,8 @@ function log(m: Cut, s: LandStand, y: number, r: () => number): void {
 /** A boulder of the zoo's own rockwork: tilted beds of stone, each set back and turned on the one under it, their lips pale. */
 function boulder(m: Cut, s: LandStand, y: number, r: () => number): void {
   m.surface = tile.outcrop
-  const beds = bedsOf(s)
-  const dip = 0.1 + 0.16 * r()
+  const beds = bedsOf(s), make = rockMake(s.at)
+  const dip = [0.18, 0.05, 0.26, 0.12][make]! * (0.6 + 0.8 * r()), inks = make === 0 || make === 3 ? INK.rock : INK.boulder
   m.at([s.at.x, y, s.at.z], 0, () => {
     beds.forEach(({ from, to, wide, turn, corners, x: ox, z: oz }, b) => {
       const sides = corners.length
@@ -538,13 +539,13 @@ function boulder(m: Cut, s: LandStand, y: number, r: () => number): void {
         return [x, h + x * dip, oz + Math.cos(a) * wide * e * k]
       })
       const [under, lip, top] = [ring(from, 0.93), ring(to - (to - from) * 0.28, 1.03), ring(to, 0.94)]
-      const ink = INK.rock[(b + Math.floor(r() * 2)) % 4]!
+      const ink = inks[(b + Math.floor(r() * 2)) % 4]!
       for (let i = 0; i < sides; i++) {
         const j = (i + 1) % sides
         m.quad(ink, under[i]!, under[j]!, lip[j]!, lip[i]!)
-        m.quad(INK.rock[2], lip[i]!, lip[j]!, top[j]!, top[i]!)
+        m.quad(inks[2], lip[i]!, lip[j]!, top[j]!, top[i]!)
       }
-      for (let i = 1; i < sides - 1; i++) m.tri(b === beds.length - 1 || r() > 0.5 ? INK.moss : INK.rock[0], top[0]!, top[i]!, top[i + 1]!)
+      for (let i = 1; i < sides - 1; i++) m.tri(b === beds.length - 1 || r() > 0.5 ? INK.moss : inks[0], top[0]!, top[i]!, top[i + 1]!)
     })
   })
 }

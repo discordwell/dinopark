@@ -58,19 +58,31 @@ export interface Bed {
 }
 
 /** A boulder of the zoo's own rockwork, by where it stands. */
+/**
+ * Four makes of rock, by where one stands ("the same layered rock stands everywhere", playtest far-2, 424, 509, 580, 603): the zoo's rockwork in beds, a
+ * whale's back, broad and worn round, a block split off square, and a leaning stack whose beds slid all one way. As high and as broad as the land asked for, each.
+ */
+export const rockMake = (at: Vec2): 0 | 1 | 2 | 3 => Math.min(3, Math.floor(hash(Math.round(at.x * 41) + 5, Math.round(at.z * 41) + 11) * 4)) as 0 | 1 | 2 | 3
+const MAKES = [
+  { beds: 3, keeps: [0.8, 0.12], corners: [6, 3], uneven: 0.16, slides: 0 },
+  { beds: 2, keeps: [0.7, 0.08], corners: [9, 3], uneven: 0.07, slides: 0 },
+  { beds: 2, keeps: [0.93, 0.05], corners: [4, 2], uneven: 0.22, slides: 0 },
+  { beds: 4, keeps: [0.86, 0.06], corners: [5, 2], uneven: 0.14, slides: 0.8 },
+] as const
 export function bedsOf(s: Pick<LandStand, 'at' | 'radius' | 'top'>): readonly Bed[] {
   let n = 0
   const r = (): number => hash(Math.round(s.at.x * 97) + 31 * n++, Math.round(s.at.z * 97))
-  const beds = s.top > 1.9 ? 4 : 3
+  const make = MAKES[rockMake(s.at)], beds = make.beds + (s.top > 1.9 && make.beds > 2 ? 1 : 0), way = make.slides === 0 ? 0 : 6.28 * r()
   const out: Bed[] = []
   let [from, wide, x, z] = [-0.8, s.radius, 0, 0]
   for (let b = 0; b < beds; b++) {
     const to = b === beds - 1 ? s.top : s.top * ((b + 0.85 + 0.3 * r()) / beds)
-    out.push({ from, to, x, z, wide, corners: Array.from({ length: 6 + Math.floor(r() * 3) }, () => 0.92 + 0.16 * r()), turn: r() * 6.28 })
-    const next = wide * (0.8 + 0.12 * r())
+    out.push({ from, to, x, z, wide, corners: Array.from({ length: make.corners[0] + Math.floor(r() * make.corners[1]) }, () => 1 - make.uneven / 2 + make.uneven * r()), turn: r() * 6.28 })
+    const next = wide * (make.keeps[0] + make.keeps[1] * r())
     // Set back within the one under it: nothing of a rock hangs over a foot.
-    x += (r() - 0.5) * 1.6 * (wide - next)
-    z += (r() - 0.5) * 1.6 * (wide - next)
+    const slid = make.slides * (wide - next)
+    x += slid === 0 ? (r() - 0.5) * 1.6 * (wide - next) : slid * cos(way)
+    z += slid === 0 ? (r() - 0.5) * 1.6 * (wide - next) : slid * sin(way)
     wide = next
     from = to - 0.12
   }

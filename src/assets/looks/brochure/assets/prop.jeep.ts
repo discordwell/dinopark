@@ -93,7 +93,7 @@ export default define('prop.jeep', (press) =>
       m.box(ink, s * 0.84, 1.494, -0.373, 0.097, 0.748, 0.101)
       m.box(red, s * 0.737, 0.941, -1.875, 0.241, 0.192, 0.066)
       m.box(paper, s * 0.831, 1.559, -1.792, 0.106, 0.492, 0.11)
-      door(m, s, wreck && s > 0)
+      door(m, s, wreck && !m.night && s > 0)
     }
     // Sloped windscreen with one sun band. Lift the bonnet at the impact.
     m.box(ink, 0, 1.12, 0.577, 1.739, 0.24, 0.175)
@@ -164,9 +164,9 @@ export default define('prop.jeep', (press) =>
         0,
         () => {
           m.post(sea, 0, 0, 0, 0.197, 0.069, 0.208, 10)
-          // Both reflectors still return light. The buckled lamp on the
-          // right sits lower in the grille and throws the weaker pool.
-          if (wreck && (m.night || s < 0)) m.surface = tile.lit
+          // By day one reflector still returns light. By night a wreck is dark, and its door shut: a lamp that burns and an open door
+          // mean the one jeep that runs (R340; playtest far-2, 449 to 495, who had learned that and tried this one four times).
+          if (wreck && !m.night && s < 0) m.surface = tile.lit
           const dent = stranded && s > 0
           m.post(dent ? cream : wreck && s > 0 ? rubber : paper, 0, .045, dent ? .043 : 0,
             stranded ? .19 : .153, .042, stranded ? .177 : .133, 10)
@@ -218,5 +218,6 @@ export default define('prop.jeep', (press) =>
     })
     return m
   }),
-  clip => clip === 'wreck' ? [[-0.674, 0.971, 2.22, 1.05], [.674, .905, 2.22, .81]] : [],
+  // Nor does a wreck throw any light: see its lamps.
+  () => [],
 )

@@ -1,0 +1,99 @@
+/**
+ * The name over a gate at the end of a road (R340): tall standing letters on its lintel, lit, the park's own welcome to that part of it. He who walks the road has
+ * it against the sky long before the gate is there: the night's air lets nothing be seen past some thirty metres, so from farther off it stands on the sky, on its
+ * true bearing and as large as it would be from there, fainter the farther (as smoke.ts), and by the time the gate comes out of the dark the letters are where they
+ * stand. "Long bare walks where nothing told me where I was"; he went by the stables and saw no gate (playtest far-2, 246 to 494; the coordinator, 2026-12-24).
+ */
+import * as T from 'three'
+import type { SceneryView } from '../../contract/view.ts'
+import { lookStock } from '../../assets/looks/brochure/press.ts'
+import { NIGHT_PRINT } from '../../core/data/look.ts'
+import { wetGLSL } from './wetSkin.ts'
+
+/** Drawn no farther from the eye than this, inside the clip planes, scaled to match. */
+const DRAWN = NIGHT_PRINT.far * 0.9
+/** The letters' foot over the ground, how high they are, the most a name is wide, metres; seen from so far, and whole from so near. */
+const N = { foot: 8.5, high: 2.3, wide: 17, from: 230, whole: 60, rows: 7, cols: 5, gap: 1.7 } as const
+
+/** Five dots by seven a letter, a row a number, its highest bit the left dot: letters that stand apart on a picture 180 rows high. */
+const DOTS: Readonly<Record<string, readonly number[]>> = {
+  A: [14, 17, 17, 31, 17, 17, 17], B: [30, 17, 17, 30, 17, 17, 30], C: [14, 17, 16, 16, 16, 17, 14], D: [30, 17, 17, 17, 17, 17, 30], E: [31, 16, 16, 30, 16, 16, 31],
+  F: [31, 16, 16, 30, 16, 16, 16], G: [14, 17, 16, 23, 17, 17, 14], H: [17, 17, 17, 31, 17, 17, 17], I: [14, 4, 4, 4, 4, 4, 14], J: [7, 2, 2, 2, 2, 18, 12],
+  K: [17, 18, 20, 24, 20, 18, 17], L: [16, 16, 16, 16, 16, 16, 31], M: [17, 27, 21, 21, 17, 17, 17], N: [17, 25, 21, 19, 17, 17, 17], O: [14, 17, 17, 17, 17, 17, 14],
+  P: [30, 17, 17, 30, 16, 16, 16], Q: [14, 17, 17, 17, 21, 18, 13], R: [30, 17, 17, 30, 20, 18, 17], S: [15, 16, 16, 14, 1, 1, 30], T: [31, 4, 4, 4, 4, 4, 4],
+  U: [17, 17, 17, 17, 17, 17, 14], V: [17, 17, 17, 17, 17, 10, 4], W: [17, 17, 17, 21, 21, 27, 17], X: [17, 17, 10, 4, 10, 17, 17], Y: [17, 17, 10, 4, 4, 4, 4], Z: [31, 1, 2, 4, 8, 16, 31],
+}
+
+/** The lit strips of a name and the rail and posts it stands on, in metres round the middle of its foot. */
+export function lettered(text: string): { readonly position: Float32Array; readonly lit: Float32Array; readonly width: number } {
+  const name = text.toUpperCase().replace(/[^A-Z ]/g, ''), across = name.length * (N.cols + N.gap) - N.gap
+  const dot = Math.min(N.high / N.rows, N.wide / across), width = across * dot, high = N.rows * dot
+  const position: number[] = [], lit: number[] = []
+  // `lit`: the letter's number from 1, and 0 for the iron.
+  const quad = (x0: number, y0: number, x1: number, y1: number, z: number, of: number): void => { position.push(x0, y0, z, x1, y0, z, x1, y1, z, x0, y0, z, x1, y1, z, x0, y1, z); for (let i = 0; i < 6; i++) lit.push(of) }
+  ;[...name].forEach((ch, k) => (DOTS[ch] ?? []).forEach((row, r) => {
+    const left = -width / 2 + k * (N.cols + N.gap) * dot, y = high - (r + 1) * dot
+    for (let c = 0; c < N.cols; c++) {
+      if ((row & (16 >> c)) === 0) continue
+      let to = c
+      while (to + 1 < N.cols && (row & (16 >> (to + 1))) !== 0) to++
+      quad(left + c * dot, y, left + (to + 1) * dot, y + dot * 1.02, 0, k + 1)
+      c = to
+    }
+  }))
+  for (const y of [-0.24, high * 0.52]) quad(-width / 2 - 0.3, y, width / 2 + 0.3, y + 0.11, -0.1, 0)
+  for (let x = -width / 2; x <= width / 2 + 0.01; x += width / 4) quad(x - 0.06, -0.95, x + 0.06, high, -0.12, 0)
+  return { position: new Float32Array(position), lit: new Float32Array(lit), width }
+}
+
+export function skyNames(all: NonNullable<SceneryView['gateNames']>): { readonly object: T.Object3D; frame(eye: T.Vector3, seconds: number, under: boolean): void; dispose(): void } {
+  const object = new T.Group(), clock = { value: 0 }
+  const each = all.map(({ text, at, facing, fails }) => {
+    const { position, lit } = lettered(text), geometry = new T.BufferGeometry()
+    geometry.setAttribute('position', new T.BufferAttribute(position, 3))
+    geometry.setAttribute('lit', new T.BufferAttribute(lit, 1))
+    const far = { value: 0 }
+    const material = new T.ShaderMaterial({
+      side: T.DoubleSide,
+      // The letter whose tubes are going, where the area has fared badly.
+      uniforms: { ...lookStock('breach').lightUniforms, clock, far, fails: { value: fails ? 1 + (text.length * 7) % text.length + Math.floor(text.length / 3) : -1 } },
+      vertexShader: 'attribute float lit; varying vec3 world; varying float of; void main(){ vec4 w=modelMatrix*vec4(position,1.); world=w.xyz; of=lit; gl_Position=projectionMatrix*viewMatrix*w; }',
+      fragmentShader: `
+        ${wetGLSL}
+        uniform float clock, far, fails; varying vec3 world; varying float of;
+        void main() {
+          vec3 eye=normalize(world-cameraPosition), air=horizon(eye,clock)+dp.fog.colour;
+          float beat=floor(clock*11.), on=abs(of-fails)<.5 ? step(.62,fract(sin(beat*12.9898)*43758.5453))*.8+.12 : 1.;
+          vec3 c=of<.5 ? vec3(.02,.026,.03) : vec3(1.,.63,.27)*(.12+.88*on);
+          // The farther, the more of the night's air is before it; the iron is gone first.
+          float haze=smoothstep(${N.whole.toFixed(1)}*.4,${N.from.toFixed(1)},far)*(of<.5 ? 1. : .82);
+          if (of<.5 && far>${N.whole.toFixed(1)}) discard;
+          gl_FragColor=vec4(screen(mix(c,air,haze),.5),1.);
+        }`,
+    })
+    const mesh = new T.Mesh(geometry, material)
+    mesh.frustumCulled = false
+    mesh.rotation.y = facing
+    mesh.name = 'gate name'
+    object.add(mesh)
+    return { mesh, at, far, material }
+  })
+  return {
+    object,
+    frame(eye, seconds, under) {
+      object.visible = !under
+      clock.value = seconds
+      for (const { mesh, at, far } of each) {
+        const [dx, dy, dz] = [at.x - eye.x, at.y + N.foot - eye.y, at.z - eye.z], away = Math.hypot(dx, dz) || 1, k = Math.min(1, DRAWN / away)
+        far.value = away
+        mesh.visible = away < N.from
+        mesh.position.set(eye.x + dx * k, eye.y + dy * k, eye.z + dz * k)
+        mesh.scale.setScalar(k)
+      }
+    },
+    dispose() {
+      object.removeFromParent()
+      for (const { mesh, material } of each) { mesh.geometry.dispose(); material.dispose() }
+    },
+  }
+}

@@ -56,18 +56,42 @@ function lampAt(t: number): V {
   return [.85 - 1.04 * Math.cos(phase), 1.99 + .088 * Math.sin(phase * 4) - .034 * Math.cos(phase * 7), 1.72]
 }
 
+/** The page of the watch's log on the bench, in the variant's thousands (STATION_ROOM.log in src/core/data/look.ts). */
+const LOG = 1000
+/**
+ * What the watch wrote, an hour a line. A page lies on one hut in a night and on no other ("the cold went out of it", playtest far-2, 750, who met the first one twice);
+ * the rest of the huts have a bare pad. The notice's type has no j, k, v, x or z, and no figures (lettering.ts).
+ */
+const LOGS: readonly (readonly string[])[] = [
+  ['all quiet', 'all quiet', 'rain', 'no answer'],
+  ['tea on', 'who is it', 'tea on', 'gone cold'],
+  ['nine in', 'nine in', 'eight in', 'not again'],
+  ['relief due', 'relief due', 'relief', 'still me'],
+  ['two out', 'two out', 'one home', 'lamp on'],
+  ['dog up', 'dog up', 'dog', 'quiet now'],
+  ['gate shut', 'gate shut', 'not by me', 'listening'],
+  ['rang home', 'rang home', 'line dead', 'rang home'],
+  ['car by', 'car by', 'car again', 'empty'],
+  ['heard it', 'heard it', 'bo went', 'heard it'],
+  ['lights far', 'lights far', 'lights', 'nearer'],
+  ['rain', 'rain', 'rain', 'not rain'],
+]
+
 /** Of a brass variant: rounds are held and none is shown (2026-12-23, STATION_HOLDS in src/core/view/ownHands.ts). */
 const HOLDS = 17
 /** R333: a brass variant this much higher has a dressing in its first-aid box (STATION_ROOM.aid). */
 const AID = 96
 /** The rounds on the rack of a brass variant (100 and up, 24 to a shelf of the armoury), HOLDS among them; undefined for the others. */
-function roundsOf(member: number): number | undefined {
+function roundsOf(shown: number): number | undefined {
+  const member = shown % LOG
   const count = (member - 100) % 24
   return member >= 100 && member < 100 + 2 * AID && count <= HOLDS ? count : undefined
 }
-const aidOf = (member: number): boolean => member >= 100 + AID && roundsOf(member) !== undefined
+const aidOf = (member: number): boolean => member % LOG >= 100 + AID && roundsOf(member) !== undefined
 
 export default define('station.security', (press, member) => {
+  const log = member >= LOG ? Math.floor(member / LOG) : 1
+  member %= LOG
   // Look, round fourteen (stranger J walked into a dead station through its open door and found nothing): at night a
   // station without power is dark with its door shut; variants from 48 (STATION_ROOM.open) swing that door open, as
   // the view asks while you stand at it, so you are never drawn walking through it.
@@ -83,7 +107,7 @@ export default define('station.security', (press, member) => {
   if (press.night) {
     const shift = (staffed: boolean) => {
       const m = new Cut(press)
-      nightShift(m, staffed, false, member, certified, open, rounds, group, aid)
+      nightShift(m, staffed, false, member, certified, open, rounds, group, aid, log)
       if (!staffed) return m.finish(false)
       const start = m.vertexCount
       stationFronts(m, rounds === 0, aid)
@@ -360,7 +384,7 @@ function profile(m: Cut, x: number, z: number, sign: number) {
   }, [sign, 1, 1])
 }
 
-function dispatch(m: Cut, member: number) {
+function dispatch(m: Cut, member: number, log: number) {
   m.surface = tile.leaflet
   // The dispatch bench, blotter and the radio from the day counter.
   m.panel(ink, 1.009, .678, -1.02, 2.41, .784)
@@ -371,7 +395,8 @@ function dispatch(m: Cut, member: number) {
     m.panel(ink, 0, 0, 0, .727, .59)
     m.panel(paper, 0, .024, .004, .446, .483)
     // The watch's log, an hour a line (three bars until 2026-12-23: playtest two-4 leaned over it to read it).
-    typeset(m, ['all quiet', 'all quiet', 'rain', 'no answer'], 0, .024, .008, .4, .42)
+    const page = LOGS[log - 1]
+    if (page !== undefined) typeset(m, page, 0, .024, .008, .4, .42)
     m.surface = tile.leaflet
   }, 1, 0, -PI / 2)
   m.at([.401, 1.17, -1.22], -.28, () => {
@@ -418,7 +443,7 @@ function frosted(m: Cut, x: number, y: number, z: number, w: number, h: number, 
   m.surface = tile.enamel
 }
 
-function nightShift(m: Cut, staffed: boolean, waiting = false, member = 0, certified = false, open = false, rounds?: number, group = 0, aid = false) {
+function nightShift(m: Cut, staffed: boolean, waiting = false, member = 0, certified = false, open = false, rounds?: number, group = 0, aid = false, log = 1) {
   // 6 + the member's index spans the first visit after the handoff.
   // Keep the work lights and portrait until the player steps outside.
   const onWatch = member < 6 || (member >= 12 && member < 18)
@@ -480,7 +505,7 @@ function nightShift(m: Cut, staffed: boolean, waiting = false, member = 0, certi
   if (staffed && rounds !== undefined) aidBox(m, aid)
   if (staffed && rounds !== undefined) {
     brassRack(m, rounds === HOLDS ? 0 : rounds, group, rounds > 0)
-    dispatch(m, member)
+    dispatch(m, member, log)
   } else if (staffed) {
     // Keep a person-width of clear light behind the cap, also at a
     // slant from the walk. The backs face the desk and stay dark.
@@ -498,7 +523,7 @@ function nightShift(m: Cut, staffed: boolean, waiting = false, member = 0, certi
       m.panel(gold, x, 1.949, 1.51, .073, .136)
     }
     if (stocked) rifle(m, 1.785, 1.943, 1.496, 1.055)
-    dispatch(m, member)
+    dispatch(m, member, log)
     m.at([-1.42, 0, -1.68], 0, () => rack(m, stocked))
   } else if (waiting) {
     m.panel(black, .85, 2.04, 1.61, 3.64, 1.33)
