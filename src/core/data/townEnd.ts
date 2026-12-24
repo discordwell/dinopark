@@ -31,6 +31,9 @@ export const TOWN_HOUSES: readonly TownHouse[] = [
   { make: 'steps', half: { x: 2.8, z: 2.7 }, eaves: 4.2, ridge: 5.9, windows: [{ x: -1.1, y: 2.85, w: 0.5, h: 0.6 }], door: { x: 1.1, y: 2.35, w: 0.45, h: 1 } },
 ]
 
+/** One end of a wall between two houses. */
+export type TownCorner = { readonly end: 1 | -1 } | { readonly house: number; readonly x: 1 | -1 }
+
 export const TOWN_END = {
   on: true as boolean,
   /** The middle of the way down, as [s, side]. It bends, so that the street comes round into sight and is no picture hung at its end. */
@@ -50,6 +53,8 @@ export const TOWN_END = {
   open: { from: 16, to: 128, every: 9, radius: 9.5, aside: 12 },
   /** Dry stone walls along it to its first house: their ends, how far off the middle, how thick and how high. */
   walls: { from: 17, to: 68, off: 4.5, thick: 0.5, high: 0.95, bay: 3 },
+  /** And the same stones close the gaps between its houses, from one's front corner (house, -1: the one on the left of who looks at it) to the next one's, or from the end of the way's own wall (`end`: 1 the right, -1 the left): the town is shut up for the night. */
+  closed: [[{ end: 1 }, { house: 0, x: 1 }], [{ house: 0, x: -1 }, { house: 2, x: 1 }], [{ end: -1 }, { house: 1, x: -1 }], [{ house: 1, x: 1 }, { house: 3, x: -1 }], [{ house: 3, x: 1 }, { house: 5, x: -1 }]] as readonly (readonly [TownCorner, TownCorner])[],
   /** The houses: make, where, and `turn` (radians) from looking square across the way at him who comes: 0 looks back up the way at the gate, + to its own left. */
   houses: [
     { make: 'long', s: 72.5, side: 12.6, turn: -1.2 },
@@ -77,7 +82,7 @@ export const TOWN_END = {
   opens: { from: 0.3, to: 7.5, over: 1.55 },
   /** Which windows are lit, seconds after the first: house, window. Somebody opens the shutters, one house after another, now that the sirens have given the all-clear. */
   windows: [[4, 1, 0], [2, 1, 1.9], [1, 1, 4.4], [6, 0, 5.3], [3, 1, 6.9], [0, 1, 7.6], [5, 2, 8.8], [7, 0, 9.4], [1, 0, 12.4]] as readonly (readonly [house: number, window: number, at: number])[],
-  shutter: { seconds: 0.45, heardMost: 5, /** The first is heard whole, the others less, nearer as he is by then. */ after: 0.5 },
+  shutter: { seconds: 0.45, /** How loud each is made: the first is eighty metres off. */ volume: [2.4, 1.5, 1.1, 1, 0.8] },
   /** And the first lamp, which goes out again for these moments before it holds. */
   lampAt: 5.9,
   lampStutters: [[0.1, 0.34], [0.5, 0.6]] as readonly (readonly [number, number])[],
@@ -85,8 +90,8 @@ export const TOWN_END = {
   call: { metres: 28, after: 0.9, gap: 0.45 },
   /** Nobody left: the door of this house opens as he comes this near the lamp. */
   door: { house: 4, metres: 19, seconds: 0.9 },
-  /** So near the lamp he is in its light, and it grows dark, once the last but `left` of the names is said, or `since` seconds after the door; and wherever he has gone past it. */
-  light: { metres: 7.6, left: 1, sinceDoor: 2.6 },
+  /** So near the lamp, in the street, he is in its light, and it grows dark, once the last but `left` of the names is said, or `since` seconds after the door; and wherever he has gone past it. */
+  light: { metres: 7.6, aside: 5.5, left: 1, sinceDoor: 2.6 },
   /** To black over the first, and black for the rest, before the card. */
   fade: { black: 1.7, card: 3.1 },
   /** He goes no farther: the last of the street, and to each side of its middle where no house stands before that. */

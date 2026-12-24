@@ -103,7 +103,7 @@ export function stepTown(level: BreachLevel, town: TownEnd, b: BreachState, l: G
   }
   const called = since(b, out.calls)
   for (const c of call) if (Math.abs(called - Math.round(c.from * TICK_HZ) / TICK_HZ) < 0.5 / TICK_HZ) events.push({ kind: 'townName', member: c.member, at: town.stand[c.member] ?? town.lamp, ...(c.lost ? { lost: true as const } : {}) })
-  if (out.goes === undefined && out.calls !== undefined && (away <= T.light.metres || s > fromGate(town.gate, town.lamp).s)) {
+  if (out.goes === undefined && out.calls !== undefined && ((away <= T.light.metres && offLine(town.way.at.map(([x, z]) => ({ x, z })), b.player.at).d <= T.light.aside) || s > fromGate(town.gate, town.lamp).s)) {
     const till = call.length === 0 ? T.light.sinceDoor : call[Math.max(0, call.length - T.light.left)]!.from
     if (called >= till) out = { ...out, goes: b.tick }
   }

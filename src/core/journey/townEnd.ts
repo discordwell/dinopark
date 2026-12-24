@@ -5,7 +5,7 @@
  */
 import type { RoadEnd, TownEnd } from '../../contract/journey.ts'
 import type { LandLevel, LandPoint, LandStand, LandWay } from '../../contract/land.ts'
-import { TOWN_END as T, TOWN_HOUSES } from '../data/townEnd.ts'
+import { TOWN_END as T, TOWN_HOUSES, type TownCorner } from '../data/townEnd.ts'
 import type { Collider } from '../geom/shapes.ts'
 import { add, distance, forward, right, scale, type Bounds, type Vec2 } from '../geom/vec2.ts'
 import * as exact from '../geom/exactMath.ts'
@@ -42,8 +42,13 @@ export function townEnd(gate: Gate): TownEnd {
   const houses = T.houses.map((h) => ({ make: TOWN_HOUSES.findIndex((x) => x.make === h.make), at: put(h.s, h.side), facing: back + h.turn }))
   const W = T.walls, from = offLine(line, put(W.from, 0)).along, to = offLine(line, put(W.to, 0)).along, bays = Math.round((to - from) / W.bay)
   const beside = (k: number, hand: number): Vec2 => { const q = pointAlong(line, from + ((to - from) * k) / bays); return add(q.at, scale({ x: -q.along.z, z: q.along.x }, hand * W.off)) }
+  const cornerOf = (c: TownCorner): Vec2 => ('end' in c ? beside(bays, c.end) : onHouse(houses[c.house]!, c.x * TOWN_HOUSES[houses[c.house]!.make]!.half.x, TOWN_HOUSES[houses[c.house]!.make]!.half.z - 0.3))
+  const between = T.closed.flatMap(([from, to]) => {
+    const a = cornerOf(from), b = cornerOf(to), n = Math.max(1, Math.round(distance(a, b) / W.bay))
+    return Array.from({ length: n }, (_, k) => ({ a: add(a, scale({ x: b.x - a.x, z: b.z - a.z }, k / n)), b: add(a, scale({ x: b.x - a.x, z: b.z - a.z }, (k + 1) / n)) }))
+  })
   const walls = [1, -1].flatMap((hand) => Array.from({ length: bays }, (_, k) => ({ a: beside(k, hand), b: beside(k + 1, hand) })))
-  return { gate: { at: gate.at, yaw: gate.yaw }, way, lanes, houses, walls, lamp: put(T.lamp.s, T.lamp.side), stand: T.stand.map(([s, side]) => put(s, side)) }
+  return { gate: { at: gate.at, yaw: gate.yaw }, way, lanes, houses, walls: [...walls, ...between], lamp: put(T.lamp.s, T.lamp.side), stand: T.stand.map(([s, side]) => put(s, side)) }
 }
 
 /** What of a house stops a body: its outline, round its own middle turned as it is drawn (its front along its +Z). */
