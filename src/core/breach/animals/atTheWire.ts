@@ -13,6 +13,7 @@ import { TICK_HZ } from '../../data/scale.ts'
 import * as exact from '../../geom/exactMath.ts'
 import { add, distance, scale, sub, type Vec2 } from '../../geom/vec2.ts'
 import { groundAt, spotOf } from '../../ground/world.ts'
+import { animalSeesYou } from '../../ground/sight.ts'
 import { comesTo, HUNTER } from '../../ground/ways.ts'
 import { across } from './longBody.ts'
 
@@ -50,8 +51,8 @@ export function wirePlace(level: BreachLevel, a: Actor, player: PlayerState, oth
     const at = placeOn(level, a, him, from + k * W.every)
     if (at === null) continue
     const crowd = Math.min(...taken.map((p) => distance(p, at)), 9), here = had === undefined || distance(had.him, him) >= W.hisMetres ? 9 : distance(had.at, at)
-    // Near him, off its mate, and not where it has just been.
-    const cost = distance(at, him) + Math.max(0, apart - crowd) * 4 + Math.max(0, W.stepsMetres - here) * 3
+    // Near him, with him before its eyes, off its mate, and not where it has just been.
+    const cost = distance(at, him) + (animalSeesYou(level, { kind: a.kind, at }, player) ? 0 : 5) + Math.max(0, apart - crowd) * 4 + Math.max(0, W.stepsMetres - here) * 3
     if (best === null || cost < best.cost - 1e-6) best = { at, cost }
   }
   return best === null ? null : { at: best.at, since: tick, him }
