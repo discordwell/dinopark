@@ -36,7 +36,8 @@ import { atJeepGate, jeepGateCells, rangeLand, rectCells, reshaped } from '../..
 import { readRide, rideAim, rideGates, rideOn } from '../../core/areas/ride.ts'
 import { billsNext, enterIsle, isleRuns, startIsle, tickIsle, walkOf, type IsleEntry, type IsleRun } from '../../core/areas/run.ts'
 import type { IsleAsLeft } from '../../core/keep/isleKeep.ts'
-import { areaOf, areaPriceM, nextArea, type Area, type Happened, type Isle, type Lost, type ZooLeft } from '../../core/areas/state.ts'
+import { mayBring, thingsReady, type Brought, type Thing } from '../../core/areas/pace.ts'
+import { areaOf, areaPriceM, letterNow, nextArea, type Area, type Happened, type Isle, type Lost, type ZooLeft } from '../../core/areas/state.ts'
 import { towerNext, whereOf, type Where } from '../../core/areas/where.ts'
 import { wishNow } from '../../core/areas/wishes.ts'
 import { commander } from '../../core/control/commanders.ts'
@@ -361,8 +362,12 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     else if (d.lost === 'letter' && l.seen) { inspect = null; hud.putAway(); if (letters.includes(l.key)) letters.splice(letters.indexOf(l.key), 1); showLost(l, letterOf(l)) }
   }
   overlay.addEventListener('click', onLost)
+  /** What the island brought last by itself (core/areas/pace.ts): the next new thing has to wait for it. */
+  let brought: Brought | null = null
+  const looked = (...things: Brought['thing'][]): void => { if (brought && !brought.looked && things.includes(brought.thing)) brought = { ...brought, at: r.tick, looked: true } }
   const letterUp = (): void => {
-    const l = LETTERS[r.isle.letter.open]
+    const l = letterNow(r.isle)
+    if (l) brought = { thing: 'letter', at: r.tick, looked: true }
     if (l) hud.post({ html: letterNote(senderOf(l.id), l.ask, r.isle.letter.by, l.paysM, null, [], GUESTS_AT_ONCE), seconds: 12, slows: true })
   }
 
@@ -373,6 +378,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         morning = undefined
         pictured = true
         keep()
+        if (r.isle.letter.from === r.isle.day) letterUp()
         break
       case 'dusk': if (h.day === 1) once('night', null, SAY.night); break
       case 'plane': if (h.n !== 0) float({ x: areaSpec('landing').x + 24, z: areaSpec('landing').z + 9 * M }, `${h.n > 0 ? '+' : ''}${h.n} guests`, h.n > 0); break
@@ -409,7 +415,6 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         const l = LETTERS.find((x) => x.id === h.id)!, stamp = h.how === 'more' ? 'bridge' : h.how
         hud.post({ html: stampNote(senderOf(h.id), stamp, r.isle.guests, l.ask, STAMPED[h.how](money(h.paidM), r.isle.letter.by)), seconds: 7, slows: false })
         sound(h.how === 'met' ? 'verdict.met' : h.how === 'late' ? 'verdict.metLate' : h.how === 'more' ? 'verdict.bridge' : 'verdict.missed')
-        if (h.how !== 'more') letterUp()
         break
       }
       case 'seen': letters.push(h.key); break
@@ -420,7 +425,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         say(null, h.home ? LOST_SAYS.home(h.name, h.pen !== null) : LOST_SAYS.ran(h.name), 9)
         break
       }
-      case 'laid': case 'nurse': case 'hatched': case 'grown': case 'got': case 'jar': case 'order': breed.tell(h); break
+      case 'laid': case 'nurse': case 'hatched': case 'grown': case 'got': case 'jar': case 'order': if (h.kind === 'order' && h.key === 1) brought = { thing: 'orders', at: r.tick, looked: false }; breed.tell(h); break
       case 'wish':
         // What was asked for is done: the asking gives way.
         if (line$?.by === h.id) line$ = null
@@ -599,6 +604,9 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     tab(t) {
       shown = null
       tab = t
+      if (t === 'rides') looked('drawing', 'gondola')
+      else if (t === 'garden') looked('hedge')
+      else if (t === 'build') looked('nursery')
       putDown()
       sound('ui.click', 0.6)
       // The riders' tab has one thing to do while there is no loop.
@@ -796,7 +804,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     },
   })
   const breed = createBreedGame(overlay, {
-    isle: () => r.isle, active: () => active, act: (a) => doAct(a), say: (who, line, seconds) => say(who, line, seconds), once, heard: (key) => said.has(key), hush, sound,
+    isle: () => r.isle, active: () => active, act: (a) => doAct(a), say: (who, line, seconds) => say(who, line, seconds), once, looked, heard: (key) => said.has(key), hush, sound,
     hear: (species, genes, small) => void cues.push({ sound: 'animal.call', at: null, volume: small ? 0.2 : 0.28, by: species, cents: voiceCents(genes) + (small ? YOUNG_CENTS : 0) }),
     float: (id, text, good) => float(localOf(id, yardOf(areaOf(r.isle, id))), text, good), portraits: createPortraits(stage.renderer),
     find(at) {
@@ -1362,6 +1370,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
 
   /** The area whose ground is in the middle of the view, once the view is down among them. */
   const followView = (): void => {
+    if (view.half > WHOLE_FROM) looked('area')
     if (glide || view.half > WHOLE_FROM || staying !== null) return
     const h = hoverArea({ x: view.x, z: view.z })
     if (h && (h !== active || looking) && areaOf(r.isle, h)) setActive(h as HeartId)
@@ -1650,6 +1659,17 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     else if (s.kind === 'garden') { if (active !== s.area) enter(s.area); putDown(); tab = 'garden' }
     else { find(s.area, s.pen); if (s.kind === 'pen') card.dressing() }
   }
+  /** One new thing, in the words of whoever knows of it; false where that has been said. */
+  const brings = (thing: Thing): boolean => {
+    const { isle } = r
+    switch (thing) {
+      case 'hedge': { const minds = garden.wanted(); return minds !== null && once('hedge', null, HEDGE_FIRST(minds.pen, minds.kind), 9) }
+      case 'drawing': { const drawn = isle.drawings!.find((d) => d.shipped) ?? isle.drawings!.at(-1)!; return once('drawing', null, (drawn.shipped ? SAY.shipped : SAY.drawing)(drawn.name), 10) }
+      case 'gondola': return once('gondola', null, isle.gondola ? SAY.gondolaCrate(isle.gondola.name) : SAY.gondola, 10)
+      case 'area': return once(`buy:${nextArea(isle)!.id}`, null, SAY.buy, 8)
+      default: return breed.brings(thing)
+    }
+  }
   /** With nothing said: the wish that opened, or what the money is for. */
   const hint = (read: ReturnType<typeof readIsle>): void => {
     const { isle } = r
@@ -1662,18 +1682,11 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       if (isle.cashM < resortPriceM(isle) && isle.loanM < loanMostM(isle)) once(`bank:${isle.day}`, null, SAY.bank, 8)
       return
     }
-    const minds = h && !looking && areaOf(isle, h) ? garden.wanted() : null
-    if (minds) once('hedge', null, HEDGE_FIRST(minds.pen, minds.kind), 9)
-    const site = h && !looking ? areaOf(isle, h)?.site : undefined
-    const drawn = isle.drawings?.find((d) => d.shipped) ?? isle.drawings?.at(-1)
-    if (drawn && site && site.pens.length > 2 && isle.cashM > 16 && !isle.areas.some((a) => a.site.coasters?.length || a.site.chalk) && once('drawing', null, (drawn.shipped ? SAY.shipped : SAY.drawing)(drawn.name), 10)) return
-    if (site && site.pens.length > 2 && isle.day >= 2 && isle.cashM > 14 && !isle.areas.some((a) => a.site.lines?.length) && once('gondola', null, isle.gondola ? SAY.gondolaCrate(isle.gondola.name) : SAY.gondola, 10)) return
+    if (mayBring(brought, r.tick)) for (const thing of thingsReady(isle, looking ? null : h)) if (brings(thing)) { brought = { thing, at: r.tick, looked: false }; return }
     if (h && !looking && isle.day !== suggested && !paused && !tool && inspect === null && clock > didAt + STILL && savesNow(isle)) {
       const s = smallThings(isle, h).find((x) => !said.has(`small:${JSON.stringify(x)}`) && (x.kind !== 'ride' || hasLull(x.area, x.ride)))
       if (s) { suggested = isle.day; const text = SAY.small[s.kind](s.name); if (once(`small:${JSON.stringify(s)}`, null, text, 14)) leads = { text, go: () => goSmall(s) }; return }
     }
-    const next = nextArea(isle)
-    if (next && isle.cashM > next.priceM + 4 && isle.crates.length === 0) once(`buy:${next.id}`, null, SAY.buy, 8)
   }
 
   let last = performance.now(), raf = 0

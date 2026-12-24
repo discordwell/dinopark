@@ -30,7 +30,7 @@ export const MORE_NAMES: readonly string[] = [
 ]
 
 /** The edition of the rules in src/core/areas: one more whenever a rule's code changes what a save plays. */
-export const AREAS_EDITION = 9
+export const AREAS_EDITION = 10
 
 /** The hearts that are built; the other areas are on paper (areas.md) and wild on the island. */
 /** Areas sold bare, once every heart is the player's (R282): ground, a halt on the road and a keepers' yard, and nothing else. */
@@ -439,6 +439,8 @@ export const LETTERS: readonly { readonly id: LetterId; readonly ask: number; re
   { id: 'cruise', ask: 400, days: 14, paysM: 38 },
   { id: 'record', ask: 500, days: 16, paysM: 50 },
 ]
+/** How soon the island brings the next new thing by itself (core/areas/pace.ts), in hours of its clock: once the last has been looked at, or where it was not. And from how much money each is spoken of. [guess, from two players' days] */
+export const PACE = { lookedHours: 5, stoodHours: 12, drawingFromM: 16, gondolaFromM: 14, areaOverM: 4 } as const
 /** A letter's date missed: more days once, and less money when it is met. [zoo] */
 export const LATE = { days: 2, share: 0.6 } as const
 

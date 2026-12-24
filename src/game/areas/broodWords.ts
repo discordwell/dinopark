@@ -86,10 +86,12 @@ export const gapSays = (a: Area, hunter: number, of: number | null, open: boolea
 
 export const ON_THE_VIOLET: Line = { good: null, text: 'On the violet spots it stops that' }
 
+/** When a pair lays next. The island's first clutch comes within the day, sooner than any after it: "tomorrow" stood there, and the eggs came the same afternoon (day-1, step 3526). */
+export const eggsWhen = (a: AreaReading, p: PairReading): string => (a.area.brood!.next === 1 && p.inDays <= 1 ? 'soon' : when(p.inDays))
 /** A pair in the young's tab: how long until its egg, or what stops it. */
 export const pairSays = (a: AreaReading, p: PairReading): Line => {
   const hunted = p.pens.map((id) => a.brood!.parents.find((q) => q.pen === id)!).find((q) => q.hunter !== null)
-  return p.lays ? good(`Eggs ${when(p.inDays)}`)
+  return p.lays ? good(`Eggs ${eggsWhen(a, p)}`)
     : p.why === 'hunter' ? bad(`${whoIs(a, hunted!.hunter!)} can see ${whoIs(a, hunted!.pen)}`)
       : p.why === 'hungry' ? bad('Not fed: no keepers reach them both') : p.why === 'lamps' ? bad('No lamp is free') : p.why === 'saved' ? dim(SAVED(a.brood!.first!)) : bad('Every nest is taken')
 }
