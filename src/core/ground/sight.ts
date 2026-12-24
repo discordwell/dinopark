@@ -167,7 +167,7 @@ const leaves = (c: Collider): boolean => c.blocksSight && !c.blocksMove
 
 /** What a thing gives as a round goes into it, by what it is called (src/core/land/lay.ts, src/level). */
 const MADE: readonly (readonly [RegExp, RoundIn])[] = [
-  [/rock|stack|wall|pen|edge|lip/, 'stone'], [/tree|log|crate|deck|seat|trunk|bench|prop/, 'wood'], [/jeep|skip|wreck|truck|car|bin|post|door|gate|lamp|cabin/, 'metal'],
+  [/:(tree|log|crates|shed|hedge|slip|stack)\b|deck|prop/, 'wood'], [/:(skip|tank)\b|jeep|wreck|truck|gate|lamp|cabin/, 'metal'], [/:bed\b/, 'earth'],
 ]
 /** What a round went into where it ended, `at`: a house and whatever is not known is stone. */
 export function roundIn(level: BreachLevel, stop: Stopped, at: Spot): RoundIn | null {
