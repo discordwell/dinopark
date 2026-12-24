@@ -930,6 +930,8 @@ function prowlHeard(level: BreachLevel, b: BreachState, seconds: number): Openin
       if (a.mode === 'stalk' && metres <= S.goes + 8) beat(PROWL_LOOK.stepMetres.runs / speedOf(a.kind), 'step', 'animal.step', V.step.runs)
     } else if (a.prowl?.does === 'sleeps') {
       if (metres <= PROWL_LOOK.asleep.metres) beat(PROWL_LOOK.asleep.everySeconds + (a.id % 5) * 0.23, 'asleep', 'animal.asleep', V.asleep)
+    } else if (a.prowl?.does === 'lies') {
+      if (metres <= PROWLERS.ends.breathMetres) beat(PROWLERS.ends.breathSeconds + (a.id % 5) * 0.31, 'breath', 'animal.breath', V.breath)
     } else if (a.prowl?.does === 'walks') {
       if (metres <= S.walks) beat(PROWL_LOOK.stepMetres.walks / paceOf(roundOf(level, mind.pack)!), 'step', 'animal.step', V.step.walks)
     } else if (a.prowl?.does === 'goes') {

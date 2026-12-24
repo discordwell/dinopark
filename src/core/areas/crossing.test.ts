@@ -49,3 +49,18 @@ it('sends a coaster along for a quarter of it, once, and it is then built for it
   expect(whole.priceM).toBeLessThan(half.priceM * 0.35)
   expect(whole.park.drawings!.some((d) => d.shipped)).toBe(false)
 }, 120_000)
+
+// Seen on a last card, 2026-12-24: sixteen animals went along, and three of them were called SENTRY.
+it('gives nobody the name of one who waits in a crate, nor one in a crate the name of anybody', () => {
+  let park = zoo
+  for (let i = 0; i < 3; i++) park = does({ ...park, sale: { species: 'gallimimus', priceM: 3 } }, { type: 'ahead' })
+  // The oldest go, and others move in: the list of names has gone round to theirs.
+  for (let i = 0; i < 4; i++) {
+    const p = park.pens[0]!
+    park = does(does(park, { type: 'sell', id: p.id }), { type: 'pen', species: p.species, corner: p.corner, turn: p.turn, fence: p.fence })
+    if (i % 2) park = does({ ...park, sale: { species: 'gallimimus', priceM: 3 } }, { type: 'ahead' })
+  }
+  const names = [...park.pens, ...park.ahead!].map((a) => a.name)
+  expect(names).toHaveLength(zoo.pens.length + 5)
+  expect(new Set(names).size).toBe(names.length)
+}, 120_000)

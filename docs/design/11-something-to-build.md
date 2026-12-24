@@ -328,6 +328,33 @@ difference was not the length. It was whether something of his own was under way
 
 Not built: a last season for the guests that he chooses (posters of one of his animals, evenings by lamplight).
 
+## 7c. How fast the island brings new things (2026-12-24)
+
+Two players, the same island. The first landed with ten crates and $127M and said "new things came so fast that I hardly watched my
+animals"; the second with a small purse, and found days 3 to 5 "a bit empty". What each day offered, and what each did with it:
+
+| Day | The first (`docs/play/zoo-4`) | The second (`docs/play/breeds-4`) |
+|---|---|---|
+| 1 | crates, resort, keepers' yard, garden, safety, THREAT, his drawing, larger animals, the other areas, met the first letter and had the second in the same breath, two of a kind, eggs. All six pens, two resorts, a coaster, a tyrannosaurus, the hatchery; nearly all of it in one pause of some 370 steps | crates, a range, garden, THREAT, yard, the first letter met and the second there, the open range. A herd, a gondola nobody asked for |
+| 2 | a hotel manager's thanks, a mate, the yard; the first of his own hatched, and at once the animal he would make, the laboratory, the family. He drew one | nothing new. He drew a coaster: "best quiet moment" |
+| 3 | the shop's coats, a third resort, planes, the rule of marks, a third letter | planes, a resort too soon; then he saved |
+| 4 | orders, an escape, two hatched | saved. A wish for a tower he could not find |
+| 5 | (he stopped) | noon: the stables, and a riding loop |
+
+It was not the money. It was that everything which *could* be spoken of was, one thing every thirteen seconds of the screen's own
+clock, while the island's stood still. So (`src/core/areas/pace.ts`):
+
+- **One new thing at a time.** The next waits until he has been to look at the last and has had five of the island's hours since, or
+  until it has stood for twelve. **None comes while the clock is paused.** Trouble (no beds, nobody fed) is not a new thing and waits
+  for nothing; nor does anything he asks for by a click.
+- **The next letter comes with the morning** after the last was met, as in the zoo.
+- **An egg first**, then the animal he would make, then the laboratory.
+- What waits falls into the days when he saves, which were the empty ones; the small thing of his own (7b) is offered there as before.
+
+Measured on six islands, eight days (`tools/areas/offers.ts`), new things a day, the middle island: landed rich 3 2 2 1 1 0 0 0 before
+and 2 1 2 1 2 1 0 0 now; landed poor 2 2 1 1 0 1 0 1 before and 1 1 2 1 1 0 1 0 now. Whether it is slow enough for a rich player is for
+the next stranger to say.
+
 ## 8. How we know
 
 Not by how long a gap is. Three fresh players on each part, sixty minutes, told nothing:

@@ -9,7 +9,7 @@ import { HUNTER } from '../data/island.ts'
 import { withJars } from './laboratory.ts'
 import { herdNight, rangeLand, suggestedKeep, touching } from './range.ts'
 import { groundOf } from './site.ts'
-import { areaOf, withArea, type Area, type Happened, type Isle, type LetterOutcome, type Range } from './state.ts'
+import { areaOf, letterNow, withArea, type Area, type Happened, type Isle, type LetterOutcome, type Range } from './state.ts'
 import { whereOf } from './where.ts'
 import { orderOf, wishNow } from './wishes.ts'
 
@@ -90,20 +90,18 @@ function decided(isle: Isle, how: LetterOutcome['how'], happened: Happened[]): I
   happened.push({ kind: 'letter', id: l.id, how, paidM })
   return {
     ...isle, cashM: isle.cashM + paidM,
-    letter: { open: isle.letter.open + 1, late: false, by: isle.day + 1 + (next?.days ?? 0), decided: [...isle.letter.decided, { id: l.id, day: isle.day + 1, how }] },
+    letter: { open: isle.letter.open + 1, late: false, by: isle.day + 1 + (next?.days ?? 0), from: isle.day + 1, decided: [...isle.letter.decided, { id: l.id, day: isle.day + 1, how }] },
   }
 }
 
-/** The letter is met as the guests on the island reach its ask. The next comes with it. */
+/** The letter is met as the guests on the island reach its ask. The next comes with the morning (day-1 met the first by noon of his first day and had the second in the same breath). */
 export function lettersMet(isle: Isle): Passed {
-  const happened: Happened[] = []
-  let next = isle
-  for (let l = LETTERS[next.letter.open]; l && next.guests >= l.ask; l = LETTERS[next.letter.open]) next = decided(next, next.letter.late ? 'late' : 'met', happened)
-  return { isle: next, happened }
+  const happened: Happened[] = [], l = letterNow(isle)
+  return { isle: l && isle.guests >= l.ask ? decided(isle, isle.letter.late ? 'late' : 'met', happened) : isle, happened }
 }
-/** Nightfall on its date: more days once, for less money; then missed, and the next one comes all the same. */
+/** Nightfall on its date: more days once, for less money; then missed, and the next one comes in the morning all the same. */
 export function letterDue(isle: Isle): Passed {
-  const happened: Happened[] = [], l = LETTERS[isle.letter.open]
+  const happened: Happened[] = [], l = letterNow(isle)
   if (!l || isle.day + 1 < isle.letter.by) return { isle, happened }
   if (isle.letter.late) return { isle: decided(isle, 'missed', happened), happened }
   happened.push({ kind: 'letter', id: l.id, how: 'more', paidM: 0 })

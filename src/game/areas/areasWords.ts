@@ -46,10 +46,10 @@ export const LETTER_SAYS: Readonly<Record<LetterId, string>> = {
 }
 
 /** The strip: what is counted, and what it says once every letter is answered. */
-export const STRIP = { counts: 'on the island', done: 'The island', doneSays: 'Every letter is answered.' } as const
+export const STRIP = { counts: 'on the island', done: 'The island', doneSays: 'Every letter is answered.', waitsSays: 'More post in the morning.' } as const
 /** Under a letter's stamp. */
 export const STAMPED: Readonly<Record<'met' | 'late' | 'more' | 'missed', (paid: string, day: number) => string>> = {
-  met: (paid) => `${paid}, and the next letter.`,
+  met: (paid) => `${paid}. More post in the morning.`,
   late: (paid) => `${paid}, for being late.`,
   more: (_, day) => `They wait till day ${day}.`,
   missed: () => 'They stopped waiting.',

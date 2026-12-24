@@ -627,7 +627,7 @@ export interface BreachState extends BreachSnapshot {
   readonly opening: OpeningState | null
   /** R55: where each member with you stands, in `withYou`'s order; they walk your trail at a distance by themselves. */
   readonly party: readonly PartyMember[]
-  /** R55: where you have walked lately, oldest first, a point a metre; the party walks it. */
+  /** R55: where you have walked lately, oldest first, a point a metre. On the one night a hunter may nose along it (animals/ends.ts); water, and what is off the ground, ends it. */
   readonly trail: readonly TrailPoint[]
   /** R44, R55: the companion clock. */
   readonly companion: CompanionClock
@@ -1081,6 +1081,8 @@ export interface AnimalTickInput {
   /** R232: each prowling pair's mind as the last tick left it, and what you did this tick that can be heard. Absent without `&night=one`. */
   readonly prowl?: readonly PairMind[]
   readonly sounds?: readonly MadeSound[]
+  /** The way he has walked lately (BreachState.trail), as a hunter's nose has it (animals/ends.ts). */
+  readonly trail?: readonly TrailPoint[]
   /** R294: the cabins of his gondola whose motor runs, or that hang dead (animals/follows.ts). Absent: he built none. */
   readonly hums?: readonly Hum[]
   /** R340: the jeep whose motor runs, or that has just stopped for good (src/core/journey/jeepCalls.ts). Absent: none is heard. */

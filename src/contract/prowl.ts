@@ -70,8 +70,40 @@ export interface ProwlLevel {
  * - 'following': it goes by the hum of a cabin of his gondola, along the ground under it (R294, animals/follows.ts).
  * - 'shy': one fell to his gun, and it saw or heard it: it keeps out of that gun's sight, goes round, and comes with its mate from
  *   another side, or lies and waits for him to leave (animals/gunshy.ts).
+ * - 'ending': it has nothing of you any more, and leaves off in its own way (`End`, animals/ends.ts).
  */
-export type Knows = 'unaware' | 'curious' | 'searching' | 'coming' | 'givingUp' | 'guarding' | 'following' | 'shy'
+export type Knows = 'unaware' | 'curious' | 'searching' | 'coming' | 'givingUp' | 'guarding' | 'following' | 'shy' | 'ending'
+
+/**
+ * How a pair leaves off that looked for you, or half noticed you, and has nothing of you any more (2026-12-24, animals/ends.ts; far-1: "The dilophosaurs did the same 'huh,
+ * sniff, snort, gone' three times. By the third I was no longer afraid"):
+ * - 'rounds': it goes wide round to where you would come out, and stands there. Feet going round, that stop; no call.
+ * - 'returns': the long call, and it walks off; its feet stop within your hearing, and it comes back from another side.
+ * - 'calls': two short calls, and the other comes to it; they look together. One alone calls another pair over.
+ * - 'lies': it lets itself down where it is. No feet that go; a breath low down.
+ * - 'trails': its nose goes along the way you went, sniff by sniff.
+ * - 'gone': the long call, or a snort, and home.
+ */
+export type End = 'rounds' | 'returns' | 'calls' | 'lies' | 'trails' | 'gone'
+
+/** What a pair that leaves off does now: a leg of its end. `to`: where each goes (null: it stays); there it `does` that. Without `until` the leg is done once they are there. */
+export interface EndLeg {
+  readonly how: Exclude<End, 'gone'>
+  /** Where it last had you; and which of the two leads (`to` and `does` have it first). */
+  readonly from: Spot
+  readonly lead: ActorId
+  readonly leg: number
+  readonly since: Tick
+  readonly until?: Tick
+  readonly to: readonly (Spot | null)[]
+  readonly does: readonly Does[]
+  /** It hurries, or it walks; and it keeps wide of `from`. */
+  readonly quick?: true
+  readonly wide?: true
+  /** 'trails': what is left of the way you went. 'returns': the way it went off by, as a yaw from `from`. */
+  readonly along?: readonly Spot[]
+  readonly off?: number
+}
 
 /** Where one of a 'shy' pair lies out of the gun's sight, and the way there from where it stood at `since`. `side`: on another side of him than any fell on, and than its mate's. */
 export interface ShyPost {
@@ -124,6 +156,10 @@ export interface PairMind {
    * Kept as they come, search and give up, and for a while after: they go round that place on their way home, and do not go in there again when something calls them to it.
    */
   readonly gun?: { readonly at: Spot; readonly asked: Tick; readonly posts: readonly ShyPost[]; readonly tries: number; readonly comes?: boolean; readonly both?: Tick; readonly lain?: Tick; readonly still?: true }
+  /** 'ending': what it does now. */
+  readonly ends?: EndLeg
+  /** The last end of its own you could hear or see, and when: the newest of all the pairs' is not taken again next. */
+  readonly ended?: { readonly how: End; readonly at: Tick }
   /** A pen's pair that slept or ate, up for the night (RoomsNight's `risen`). */
   readonly up?: true
   /** One that was up and has lain down again (a stall has no room for a round): since when. Its pen's `risen` goes with it (holders.ts). */
@@ -152,6 +188,8 @@ export type Does =
   | 'sleeps'
   /** Lying at a hatch, its eyes on it. */
   | 'guards'
+  /** Let down where it was, as it leaves off. */
+  | 'lies'
   /** R326: flat out beside his coaster's train, its eyes on that; or out of a gun's sight. */
   | 'runs'
 
@@ -186,7 +224,7 @@ export type ProwlEvent = {
   /**
    * 'contact': the two keep in touch at a place of their round; 'huh': it noticed something; 'sniff'; 'letsGo': it was
    * nothing; 'searches': it sets out to look for you; 'casts': still looking, it goes on to the next place; 'bark': it is sure of you and comes; 'lost': its mate and it cast
-   * about where they lost you; 'givesUp': the long call.
+   * about where they lost you; 'givesUp': the long call; 'calls': it calls the other to it; 'lies': it lets itself down.
    */
-  readonly what: 'contact' | 'huh' | 'sniff' | 'letsGo' | 'searches' | 'casts' | 'bark' | 'lost' | 'givesUp'
+  readonly what: 'contact' | 'huh' | 'sniff' | 'letsGo' | 'searches' | 'casts' | 'bark' | 'lost' | 'givesUp' | 'calls' | 'lies'
 }

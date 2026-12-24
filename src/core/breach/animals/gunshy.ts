@@ -4,7 +4,7 @@
  * sides, neither the one the dead lie on; one alone, or with no way to him, lies where he has to leave and waits him out. They know where the shot was, where the
  * dead lie and what their own eyes and ears tell them since, and never where he is. `goesShy` and `thinkShy` are the pair's mind (prowl.ts asks them); `shyOn` moves one of it.
  */
-import type { Actor, BreachEvent } from '../../../contract/breach.ts'
+import type { Actor, BreachEvent, PlayerState } from '../../../contract/breach.ts'
 import type { Tick } from '../../../contract/ids.ts'
 import type { BreachLevel } from '../../../contract/level.ts'
 import type { PairMind, Prowling, ShyPost } from '../../../contract/prowl.ts'
@@ -23,6 +23,8 @@ import { yawOf } from './prowlRounds.ts'
 
 const G = PROWLERS.gun
 const DEGREES = Math.PI / 180
+/** What one of them is about (Actor.prowl.stage). */
+const [GOES, STOPS, TO_EDGE, PEEKS, LIES] = [0, 1, 2, 3, 4]
 const ticks = (seconds: number): number => Math.round(seconds * TICK_HZ)
 const after = (t: Tick, seconds: number): Tick => tickOf((t as number) + ticks(seconds))
 const off = (p: Vec2, yaw: number, metres: number): Vec2 => ({ x: p.x - exact.sin(yaw) * metres, z: p.z - exact.cos(yaw) * metres })
@@ -33,7 +35,7 @@ const sightFrom = (level: BreachLevel, at: Spot): Gunsight => gunsight(level, { 
 
 /** The pair knows that gun now. `from`: where it fired, or, come upon a dead one, where whoever it looks for was. */
 export function goesShy(tick: Tick, m: PairMind, from: Spot): PairMind {
-  const { until: _u, stands: _s, visits: _v, guards: _g, heading: _h, follows: _f, runs: _r, senser: _n, ...rest } = m
+  const { until: _u, stands: _s, visits: _v, guards: _g, heading: _h, follows: _f, runs: _r, senser: _n, ends: _e, ...rest } = m
   return { ...rest, knows: 'shy', since: tick, sensed: from, sure: Math.min(m.sure, 0.6), gun: { at: from, asked: tick, posts: [], tries: 0 }, until: after(tick, G.mostSeconds) }
 }
 
@@ -43,6 +45,10 @@ export const pressesOn = (level: BreachLevel, pair: readonly Actor[], you: Spot)
 
 /** Whether it still minds that gun, and `at` is where that was: it does not go in there again, whatever calls it. */
 export const mindsGun = (m: PairMind, at: Vec2, tick: Tick): boolean => m.gun !== undefined && (tick as number) - (m.gun.asked as number) <= ticks(G.mindsSeconds) && distance(m.gun.at, at) <= G.mindsMetres
+
+/** One that waited for him looks round its corner and sees his back: it comes. */
+export const hisBack = (m: PairMind, a: Actor, you: PlayerState): boolean =>
+  m.gun?.lain !== undefined && a.prowl?.stage === PEEKS && between(you.yaw, yawOf(you.at, a.at)) > G.backDegrees * DEGREES && distance(a.at, you.at) <= PROWLERS.eyes.standMetres
 
 /** The dead that lie about a place: by their way it does not come. */
 export const deadAbout = (actors: readonly Actor[], at: Vec2): readonly Vec2[] => actors.filter((a) => a.mode === 'dead' && a.pack !== null && distance(a.at, at) <= G.bodyNearMetres).map((a) => a.at)
@@ -137,7 +143,7 @@ function placesFor(level: BreachLevel, a: Actor, gun: Spot, dead: readonly Vec2[
 /** The way home from that gun: out of its sight and off from it first, and from there round it. Empty: by any way. */
 export function homeRound(level: BreachLevel, a: Actor, to: Spot, gun: Spot, pen: Bounds | null): readonly Spot[] {
   const view = sightFrom(level, gun), home = quietWay(level, a, to, view, gun, [])
-  if (home !== null && home.shown <= G.pressMetres) return home.way.at.slice(1)
+  if (home !== null && home.shown <= G.nearMetres) return home.way.at.slice(1)
   if (distance(a.at, gun) >= G.farMetres - 4) return []
   let best: { readonly way: Way; readonly shown: number } | null = null
   for (const by of [0, 0.6, -0.6]) {
@@ -205,7 +211,6 @@ export function thinkShy(level: BreachLevel, m: PairMind, now: ShyNow): PairMind
 
 // ---------------------------------------------------------------- what each does
 
-const [GOES, STOPS, TO_EDGE, PEEKS, LIES] = [0, 1, 2, 3, 4]
 /** A way's end counts as reached this near it (prowl.ts `down`). */
 const ARRIVES = 0.35
 /** As prowl.ts has it: what it was about as it hunted him is over. */
