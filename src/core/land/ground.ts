@@ -641,6 +641,29 @@ export function sampleAt(g: Pick<Ground, 'land' | 'cols' | 'rows' | 'top' | 'flo
   return { top: read(g.top), floor: read(g.floor), out: read(g.out) }
 }
 
+/** `sampleAt` over a net of squares `by` metres wide, asked at the middle of each: how high the ground is seen from above (`surfaceAt`), and 1 where that is the floor of a cut. */
+export function surfaceOver(g: Pick<Ground, 'land' | 'cols' | 'rows' | 'top' | 'floor' | 'out'>, from: Vec2, cols: number, rows: number, by: number): { readonly height: Float32Array; readonly cut: Uint8Array } {
+  const { min: lo } = g.land.bounds, height = new Float32Array(cols * rows), cut = new Uint8Array(cols * rows)
+  const read = (a: Float32Array, k: number, s: number, t: number): number => {
+    const p = a[k]! + (a[k + 1]! - a[k]!) * s
+    const q = a[k + g.cols]! + (a[k + g.cols + 1]! - a[k + g.cols]!) * s
+    return p + (q - p) * t
+  }
+  for (let j = 0; j < rows; j++) {
+    const v = (from.z + (j + 0.5) * by - lo.z) / LAND.step
+    if (!(v >= 0 && v <= g.rows - 1)) continue
+    const gj = min(whole(v), g.rows - 2)
+    for (let i = 0; i < cols; i++) {
+      const u = (from.x + (i + 0.5) * by - lo.x) / LAND.step
+      if (!(u >= 0 && u <= g.cols - 1)) continue
+      const gi = min(whole(u), g.cols - 2), k = gj * g.cols + gi, low = read(g.out, k, u - gi, v - gj) < 0
+      height[j * cols + i] = read(low ? g.floor : g.top, k, u - gi, v - gj)
+      if (low) cut[j * cols + i] = 1
+    }
+  }
+  return { height, cut }
+}
+
 /** The height of the ground seen from above: the cut's floor in a cut, else the top. A culvert's roof counts, a footbridge does not. */
 export function surfaceAt(g: Pick<Ground, 'land' | 'cols' | 'rows' | 'top' | 'floor' | 'out'>, x: number, z: number): number {
   const s = sampleAt(g, x, z)

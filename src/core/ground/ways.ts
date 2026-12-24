@@ -13,9 +13,9 @@ import { JEEP } from '../data/journey.ts'
 import * as exact from '../geom/exactMath.ts'
 import { SITE } from '../data/scale.ts'
 import { collidersIn } from '../geom/colliders.ts'
-import { shapeBounds, signedDistance, type Collider } from '../geom/shapes.ts'
+import { gapTo, shapeBounds, signedDistance, type Collider } from '../geom/shapes.ts'
 import { distance, type Bounds, type Spot, type Vec2 } from '../geom/vec2.ts'
-import { crossingAt, isThick, onCrossing, sampleAt } from '../land/ground.ts'
+import { crossingAt, isThick, onCrossing, surfaceAt, surfaceOver } from '../land/ground.ts'
 import { heightOn } from '../../level/built.ts'
 import { floorAt, goesPast, inTheWay, isBore, isEdge, landed, roofAt, stopsAt, worldOf, type World } from './world.ts'
 import { moveCircle } from '../geom/move.ts'
@@ -95,14 +95,7 @@ function build(level: BreachLevel, w: World): Net {
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) visit(j * cols + i)
   }
   // ---- heights: the ground's own, then what lies over or under it
-  const ground = new Float32Array(cells)
-  if (w.land !== null) {
-    for (let k = 0; k < cells; k++) {
-      const p = at(k)
-      const s = sampleAt(w.land, p.x, p.z)
-      ground[k] = s.out < 0 ? s.floor : s.top
-    }
-  }
+  const { height: ground, cut } = w.land === null ? { height: new Float32Array(cells), cut: new Uint8Array(cells) } : surfaceOver(w.land, min, cols, rows, S)
   const extra: { y: number; k: number; pipe: LandCrossing | null }[] = []
   const aloft = new Set<number>()
   for (const s of w.surfaces) each(s.box, 0, (k) => {
@@ -113,10 +106,14 @@ function build(level: BreachLevel, w: World): Net {
     if (s.strip !== undefined) aloft.add(cells + extra.length)
     extra.push({ y, k, pipe: null })
   })
+  /** Cells whose middle some crossing goes over or under. */
+  const crossing = new Uint8Array(cells)
   const crossed = (c: LandCrossing): Bounds => ({ min: { x: Math.min(c.a.x, c.b.x), z: Math.min(c.a.z, c.b.z) }, max: { x: Math.max(c.a.x, c.b.x), z: Math.max(c.a.z, c.b.z) } })
   for (const c of w.land?.land.crossings ?? []) each(crossed(c), c.half, (k) => {
     const p = at(k)
-    if (onCrossing(c, p.x, p.z) !== null) extra.push({ y: c.kind === 'deck' ? c.upper : c.lower, k, pipe: c.kind === 'pipe' ? c : null })
+    if (onCrossing(c, p.x, p.z) === null) return
+    crossing[k] = 1
+    extra.push({ y: c.kind === 'deck' ? c.upper : c.lower, k, pipe: c.kind === 'pipe' ? c : null })
   })
   const nodes = cells + extra.length
   const y = new Float32Array(nodes)
@@ -138,7 +135,7 @@ function build(level: BreachLevel, w: World): Net {
   // Which nodes are on a crossing, the bank under a bridge's end among them: there its own sides alone stand in the way, and no edge of the cut it crosses.
   const onOne = new Map<number, string>()
   const own = (n: number, k: number): string | null => {
-    if (w.land === null) return null
+    if (w.land === null || crossing[k] === 0) return null
     let id = onOne.get(n)
     if (id === undefined) {
       const c = crossingAt(w.land, at(k), y[n]!)?.crossing
@@ -148,25 +145,26 @@ function build(level: BreachLevel, w: World): Net {
   }
   for (const c of w.set.colliders) {
     if (!c.blocksMove) continue
-    const edge = isEdge(c)
-    const bore = isBore(c)
-    each(shapeBounds(c.shape), tallest, (k) => {
-      let gap = NaN
+    const edge = isEdge(c), bore = isBore(c), { shape } = c
+    // Whom it stops at all: an edge people, a bent rail not a hunter.
+    let whom = 0
+    for (const f of FITS) if (edge ? f === 'person' : !goesPast(c, f !== 'person')) whom |= BIT[f]
+    if (whom === 0) continue
+    const reach = REACH[whom]!, b = shapeBounds(shape)
+    const i0 = Math.max(0, Math.floor((b.min.x - tallest - min.x) / S)), i1 = Math.min(cols - 1, Math.floor((b.max.x + tallest - min.x) / S))
+    const j0 = Math.max(0, Math.floor((b.min.z - tallest - min.z) / S)), j1 = Math.min(rows - 1, Math.floor((b.max.z + tallest - min.z) / S))
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const k = j * cols + i
+      if ((open[k]! & whom) === 0 && next[k] === -1) continue
+      const gap = gapTo(shape, min.x + (i + 0.5) * S, min.z + (j + 0.5) * S)
+      if (gap >= reach) continue
       for (let n = k; n !== -1; n = next[n]!) {
-        if (open[n] === 0) continue
-        if (Number.isNaN(gap)) {
-          gap = signedDistance(c.shape, at(k)).distance
-          if (gap >= tallest) return
-        }
+        if ((open[n]! & whom) === 0) continue
         const mine = own(n, k)
         if (bore ? mine === null || !c.id.startsWith(mine) : mine !== null && (edge || mine.startsWith('pipe:'))) continue
-        for (const f of FITS) {
-          if (edge ? f !== 'person' : goesPast(c, f !== 'person')) continue
-          const body = HEIGHTS.fits[f]
-          if (gap < body.radius && (open[n]! & BIT[f]) !== 0 && (bore || inTheWay(c, y[n]!, body.tall))) open[n]! &= ~BIT[f]
-        }
+        for (const f of FITS) if ((open[n]! & whom & BIT[f]) !== 0 && gap < HEIGHTS.fits[f].radius && (bore || inTheWay(c, y[n]!, HEIGHTS.fits[f].tall))) open[n]! &= ~BIT[f]
       }
-    })
+    }
   }
   // R340: a jeep that waits on a road is no body of the ground's, for it may be driven off; but every way goes round it (one led straight through
   // it, and a scripted player walked at its tail for an hour).
@@ -189,11 +187,14 @@ function build(level: BreachLevel, w: World): Net {
       for (const f of FITS) if (roof < y[n]! + HEIGHTS.fits[f].tall) open[n]! &= ~BIT[f]
     }
   }
-  return { origin: min, cols, rows, y, cell, next, open, ...footings(level, w, cols, rows, at, each), aloft, nodes, world: w, leaps: new Map(), steps: [] }
+  return { origin: min, cols, rows, y, cell, next, open, ...footings(level, w, cols, rows, cut, at, each), aloft, nodes, world: w, leaps: new Map(), steps: [] }
 }
 
-/** What each cell's ground is, and which sunk pen it lies in. */
-function footings(level: BreachLevel, w: World, cols: number, rows: number, at: (k: number) => Vec2, each: (b: Bounds, by: number, visit: (k: number) => void) => void): Pick<Net, 'footing' | 'pen' | 'shut'> {
+/** How near a solid comes to matter to any of some builds (their bits together): as near as the widest of them is wide. */
+const REACH = Array.from({ length: 8 }, (_, bits) => Math.max(0, ...FITS.map((f) => ((bits & BIT[f]) === 0 ? 0 : HEIGHTS.fits[f].radius))))
+
+/** What each cell's ground is, and which sunk pen it lies in. `cut`: 1 where its middle is in a cut. */
+function footings(level: BreachLevel, w: World, cols: number, rows: number, cut: Uint8Array, at: (k: number) => Vec2, each: (b: Bounds, by: number, visit: (k: number) => void) => void): Pick<Net, 'footing' | 'pen' | 'shut'> {
   const footing = new Uint8Array(cols * rows)
   const pen = new Uint16Array(cols * rows)
   const shut = new Uint8Array(1 + Math.max(0, ...level.animals.map((a) => (a.pen as number) + 1)))
@@ -203,25 +204,22 @@ function footings(level: BreachLevel, w: World, cols: number, rows: number, at: 
   const paved: ReadonlySet<string> = new Set(['path', 'gate', 'station', 'strongpoint', 'bunker', 'glass'])
   const land: LandLevel | undefined = level.land
   const [paving, gravel, earth, grass, mud, water, thicket] = [kind('paving'), kind('gravel'), kind('earth'), kind('grass'), kind('mud'), kind('water'), kind('thicket')]
-  for (let k = 0; k < footing.length; k++) {
-    const p = at(k)
-    const cx = Math.floor(p.x / m)
-    const cz = Math.floor(p.z / m)
-    footing[k] = paved.has(level.grid[cz * SITE.width + cx] ?? 'open') ? paving : grass
+  const under = level.grid.map((kind) => (paved.has(kind) ? paving : grass)), { x: x0, z: z0 } = level.geometry.bounds.min
+  for (let j = 0, k = 0; j < rows; j++) {
+    const row = Math.floor((z0 + (j + 0.5) * S) / m) * SITE.width
+    for (let i = 0; i < cols; i++, k++) footing[k] = under[row + Math.floor((x0 + (i + 0.5) * S) / m)] ?? grass
   }
   if (land === undefined || w.land === null) return { footing, pen, shut }
   const g = w.land
   const homes = level.houses?.area ?? []
   const inHomes = (p: Vec2): boolean => homes.some((b) => p.x >= b.min.x && p.x <= b.max.x && p.z >= b.min.z && p.z <= b.max.z)
   each(land.bounds, 0, (k) => {
-    const p = at(k)
-    if (!inHomes(p)) footing[k] = sampleAt(g, p.x, p.z).out < 0 ? gravel : grass
+    if (homes.length === 0 || !inHomes(at(k))) footing[k] = cut[k] === 1 ? gravel : grass
   })
   for (const pit of land.pits) if (pit.pen !== undefined) each(pit.box, 0, (k) => {
-    const p = at(k)
-    const cut = sampleAt(g, p.x, p.z).out < 0
-    if (cut) footing[k] = mud
-    if (cut && pit.y < 0) pen[k] = (pit.pen as number) + 1
+    if (cut[k] === 0) return
+    footing[k] = mud
+    if (pit.y < 0) pen[k] = (pit.pen as number) + 1
   })
   // The ways, the guests' last so a walk's paving is over a track that joins it.
   const order = ['track', 'road', 'steps', 'drive', 'walk', 'stream'] as const
@@ -238,9 +236,8 @@ function footings(level: BreachLevel, w: World, cols: number, rows: number, at: 
         const t = Math.max(0, Math.min(1, ((p.x - ax) * ux + (p.z - az) * uz) / l2))
         const [ex, ez] = [p.x - ax - ux * t, p.z - az - uz * t]
         if (ex * ex + ez * ez > reach * reach) return
-        const s = sampleAt(g, p.x, p.z)
-        const cut = s.out < 0
-        if (of === 'stream' ? Math.abs((cut ? s.floor : s.top) - (ay + (by - ay) * t)) >= 1 : of === 'walk' || of === 'drive' ? cut : of !== 'track' && !cut) return
+        const low = cut[k] === 1
+        if (of === 'stream' ? Math.abs(surfaceAt(g, p.x, p.z) - (ay + (by - ay) * t)) >= 1 : of === 'walk' || of === 'drive' ? low : of !== 'track' && !low) return
         footing[k] = of === 'walk' ? paving : of === 'track' ? earth : of === 'stream' ? water : gravel
       })
     }
