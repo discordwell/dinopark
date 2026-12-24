@@ -8,6 +8,7 @@ import { playIsle } from '../areas/play.ts'
 import { landingZoo } from '../areas/zoo.ts'
 import { callOf, darkFor } from '../breach/townRoad.ts'
 import { TICK_HZ } from '../data/scale.ts'
+import { encodeNight, openNight } from '../keep/nightKeep.ts'
 import { distance } from '../geom/vec2.ts'
 import { groundAt } from '../ground/world.ts'
 import { walksOn } from '../scripted/walksOn.ts'
@@ -106,6 +107,17 @@ describe("down from the town's gate (R355)", () => {
     }
     expect(heard).toEqual([])
     expect(lit).toBe(0)
+  }, 120_000)
+
+  it('left on the way down, with the windows lit, it goes on there and ends the same', () => {
+    let act = atTheGate([])
+    const on = (a: BreachAct): BreachAct | EndingAct => { const r = advanceBreach(a, walksOn(a) ?? { ...IDLE_INPUT, moveZ: 1 }); if (!r.ok || (r.state.act !== 'breach' && r.state.act !== 'ending')) throw new Error('refused'); return r.state }
+    for (let i = 0; i < 60 * TICK_HZ && (act.breach.leaving?.wakes === undefined || act.breach.tick - act.breach.leaving.wakes < 6 * TICK_HZ); i++) act = on(act) as BreachAct
+    const back = openNight(encodeNight(act, 0), layLeg(isle, act.journey!))
+    expect(back?.breach.player).toEqual(act.breach.player)
+    expect(back?.breach.leaving).toEqual(act.breach.leaving)
+    const end = (from: BreachAct): number => { let a: BreachAct | EndingAct = from; for (let i = 0; i < 60 * TICK_HZ; i++) { a = on(a); if (a.act === 'ending') return i } throw new Error('no end') }
+    expect(end(back!)).toBe(end(act))
   }, 120_000)
 
   it('its houses stand clear of the way and of the men, and the call is as long as their names', () => {
