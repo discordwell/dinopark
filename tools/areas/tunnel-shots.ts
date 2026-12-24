@@ -58,7 +58,7 @@ try {
     console.log(`${kind} ${pen.name}: glass ${t.long.toFixed(1)} squares, from ${t.from.toFixed(1)} to ${t.to.toFixed(1)}`)
     if (as === 'worn') await page.evaluate(({ id, area, key }) => {
       const run = (window as unknown as Win).__areas.run() as unknown as { isle: { areas: { id: string; site?: unknown }[] } }
-      const worn = (x: unknown): unknown => Array.isArray(x) ? x.map(worn) : x && typeof x === 'object' && Object.getPrototypeOf(x) === Object.prototype ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, (k === 'coasters' || k === 'lines') && Array.isArray(v) ? v.map((r: { id: number }) => (r.id === id ? { ...r, glass: { day: 0, worn: [{ at: key, by: 0.9 }] } } : r)) : k === 'areas' || k === 'site' || k === 'park' ? worn(v) : v])) : x
+      const worn = (x: unknown): unknown => Array.isArray(x) ? x.map(worn) : x && typeof x === 'object' && Object.getPrototypeOf(x) === Object.prototype ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, (k === 'coasters' || k === 'lines') && Array.isArray(v) ? v.map((r: { id: number }) => (r.id === id ? { ...r, glass: { day: 9999, worn: [{ at: key, by: 0.9 }] } } : r)) : k === 'areas' || k === 'site' || k === 'park' ? worn(v) : v])) : x
       run.isle = { ...run.isle, areas: run.isle.areas.map((a) => (a.id === area ? (worn(a) as typeof a) : a)) }
     }, { id, area, key: t.place.key })
     /** Something of it is on its way in at a tick of the clock. */
