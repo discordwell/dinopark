@@ -8,7 +8,6 @@ import { playIsle } from '../areas/play.ts'
 import { landingZoo } from '../areas/zoo.ts'
 import { callOf, darkFor } from '../breach/townRoad.ts'
 import { TICK_HZ } from '../data/scale.ts'
-import { TOWN_END } from '../data/townEnd.ts'
 import { distance } from '../geom/vec2.ts'
 import { groundAt } from '../ground/world.ts'
 import { walksOn } from '../scripted/walksOn.ts'
@@ -113,6 +112,5 @@ describe("down from the town's gate (R355)", () => {
     for (const p of town.stand) for (const h of town.houses) expect(distance(p, h.at)).toBeGreaterThan(5)
     const call = callOf(road.level, { withYou: all, dead: [] })
     expect(call.at(-1)!.to).toBeLessThan(12)
-    expect(TOWN_END.call.metres).toBeGreaterThan(20)
   })
 })

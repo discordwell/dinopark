@@ -4,7 +4,7 @@
  */
 import type { BreachState } from '../../contract/breach.ts'
 import type { BreachLevel } from '../../contract/level.ts'
-import type { EntityView, LampView, OpeningMoment, TownScene, TownView } from '../../contract/view.ts'
+import type { Breathing, EntityView, LampView, OpeningMoment, TownScene, TownView } from '../../contract/view.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import { heavy } from '../breach/gateLeave.ts'
 import { gateParted } from '../breach/gateWay.ts'
@@ -104,6 +104,13 @@ export function townFrame(level: BreachLevel, b: BreachState): { readonly entiti
 
 /** How much of the mist's dark is gone from between him and the town (FirstPersonView.over). */
 export const townAir = (level: BreachLevel, b: BreachState): number => (townOf(level) === undefined || b.leaving === undefined ? 0 : airOver(b))
+
+/** His own breath, however he came: he hears it from the slam on, while there is nothing else to hear, and less as the windows are lit. */
+export function townBreath(level: BreachLevel, b: BreachState, own: Breathing | undefined): Breathing | undefined {
+  if (townOf(level) === undefined || b.leaving === undefined) return own
+  const B = T.breath, heavy = B.heavy * (1 - Math.max(0, Math.min(1, (wokeFor(b) - B.till) / B.fades)))
+  return heavy <= (own?.heavy ?? 0) ? own : { heavy, spent: own?.spent === true, clock: b.tick / TICK_HZ }
+}
 
 /** What was behind him, still at the steel: heard from the way down while he is near enough, once the first dark is over, now and then and less each time. */
 export function townMoments(level: BreachLevel, b: BreachState): OpeningMoment[] {

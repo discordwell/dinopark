@@ -76,6 +76,8 @@ export const TOWN_END = {
 
   /** Seconds from his passing to the first of it: after the slam, or after the last blow, there is nothing for so long. */
   dark: { quiet: 6.2, struck: 5.4 },
+  /** His breath in it, as heavy as when he is a little out of it (BREATH_LEFT), till so long after the first window, and gone over so long. */
+  breath: { heavy: 0.4, till: 2.5, fades: 6 },
   /** It waits until he looks that way, within so many radians, or has gone down so far with his back to it. */
   looks: { within: 0.95, orPast: 40 },
   /** The air opens over the hollow, from so long after the first window to so long after it, to so much (FirstPersonView.over). */
