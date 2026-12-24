@@ -9,6 +9,7 @@ import { PROTO_VOICE } from './protoVoices.ts'
 import { PROWL_VOICE } from './prowlVoices.ts'
 import { STIR_VOICE } from './stirVoices.ts'
 import { OWN_VOICE } from './ownVoices.ts'
+import { JEEP_VOICE } from './jeepVoices.ts'
 import { HANDS_VOICE } from './ownHandsVoices.ts'
 import { BUMP, CALLS, CHITTER_CLOSE, FLINCH, LIMP, LIMP_GAIT, DAY_CUES, PACK_CRY, PACK_FLEE, PACK_FOLLOW, PACK_RISE, PACK_WOUND, DAY_VOICES, type Footfall, FOOTFALL_SHAPE, FOOTFALLS, HURT, ISLAND_VOICES, KINDS, MIX, PACK_VOICE, PAIN, PAIN_SHAPE, PROWL, ROOM_SOUND, SAVE_SOUND, STUN_SOUND, VOICES, KEEPER_SOUND } from '../../core/data/sound.ts'
 import { between, filter, formantVoice, envelope, gain, noise, osc, seeded, shaper, type Strike, strike, swell, tremolo, vibrato } from './synth.ts'
@@ -1995,6 +1996,7 @@ export function rumbleOf(s: Strike, kind: AnimalKind, seconds: number): AudioSch
 /** Every cue's voice. The animal ones read the kind; the rest ignore it. */
 export const VOICE: Readonly<Record<SoundName, Voice>> = {
   ...OWN_VOICE,
+  ...JEEP_VOICE,
   'ui.click': (s) => click(into(s, DAY_CUES.click.level), null),
   'ui.refuse': (s) => refuse(into(s, DAY_CUES.refuse.level), null),
   'ui.cash': (s) => till(into(s, DAY_CUES.till.level), null),

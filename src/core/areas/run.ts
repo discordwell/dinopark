@@ -211,7 +211,7 @@ export type IsleEntry = { readonly tick: number } & (
   | { readonly kind: 'result'; readonly result: EscapeResult }
   /** The big one has come (bigOne.ts), and the night is over. */
   | { readonly kind: 'big' }
-  | { readonly kind: 'morning'; readonly report: NightReport }
+  | { readonly kind: 'morning'; readonly report: NightReport; /** R339: the other areas the night went through. */ readonly others?: readonly { readonly area: HeartId; readonly report: NightReport }[] }
 )
 
 /** One click, with what follows from it at once: a wish it fulfils, a letter it meets. */
@@ -233,6 +233,6 @@ export function enterIsle(r: IsleRun, e: IsleEntry): boolean {
     case 'out': return isOut(r, e.area, e.case)
     case 'result': return escapeOver(r, e.result)
     case 'big': return bigComes(r)
-    case 'morning': return morningAfterBig(r, e.report)
+    case 'morning': return morningAfterBig(r, e.report, e.others)
   }
 }

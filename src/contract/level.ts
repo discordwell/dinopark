@@ -21,6 +21,7 @@ import type { LandLevel } from './land.ts'
 import type { HousesLevel } from './houses.ts'
 import type { OwnLevel } from './ownPark.ts'
 import type { LooseRounds } from './ownHands.ts'
+import type { RoadLevel } from './journey.ts'
 
 /**
  * The builder choice that put a threat where it is (r87, R14). Every lethal hit carries one.
@@ -88,6 +89,8 @@ export interface LevelAnimal {
    * middle then the jobs nearest it, walked in turn (LEADER_PATROL). Absent: it wanders its ground.
    */
   readonly patrol?: readonly Vec2[]
+  /** R343: it got away by day and is out on one of the journey's roads tonight: its pen stands here, and nobody walks this ground for it. Absent: not. */
+  readonly away?: true
 }
 
 export interface LevelPack {
@@ -334,4 +337,15 @@ export interface BreachLevel {
   readonly houses?: HousesLevel
   /** lane/no-screen, 2026-12-22 (R238): the revolver's rounds lying in the night, laid by `withNoScreen` only. Absent: none. */
   readonly loose?: readonly LooseRounds[]
+  /** R340 (src/contract/journey.ts): this level is a road between two of the night's areas, with no pen, hall or job on it. Absent: an area, or any park. */
+  readonly road?: RoadLevel
+  /** R339 (src/core/journey/byRoad.ts): an area he comes to by road: no control room, guard post or airfield is on it. Absent: they are. */
+  readonly byRoad?: true
+  /** R339: its gate leads to a road and not to the town, so what R335 says of the last walk does not happen here. */
+  readonly onward?: true
+  /** R341 (src/core/journey/worse.ts): those who did not get away, where they lie. Absent: none is shown. */
+  readonly lie?: readonly LyingDead[]
 }
+
+/** Somebody who did not get away. */
+export interface LyingDead { readonly at: Vec2; readonly facing: number; readonly who: 'keeper' | 'guest' }

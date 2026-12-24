@@ -1,0 +1,93 @@
+/**
+ * Which areas the big night goes through (R339): the landing, where he sits, and up to three more, those he cared for most: what he
+ * built, painted, named and bred there, and never what it earned. "We care about what you spent time on" (the owner, 2026-12-19). Pure:
+ * the same island gives the same night.
+ */
+import type { Goal, Journey, RoadSpec } from '../../contract/journey.ts'
+import type { Tick } from '../../contract/ids.ts'
+import type { PackSpecies, ParkStray, SpeciesId } from '../../contract/park.ts'
+import { AREAS, HEART, areaSpec, type HeartId } from '../data/areas.ts'
+import { JOURNEY, WORSE } from '../data/journey.ts'
+import { attentionOf } from '../frontback/attention.ts'
+import { chairIn } from '../areas/bigOne.ts'
+import { kinOf } from '../areas/bred.ts'
+import { areaOf, type Area, type Isle } from '../areas/state.ts'
+import type { Vec2 } from '../geom/vec2.ts'
+import { penId } from '../ids.ts'
+import { ratingOf } from '../areas/reading.ts'
+import { placeOnIsle } from './place.ts'
+
+/** How much of the player is in an area (JOURNEY.cares). */
+export function caredFor(isle: Pick<Isle, 'bred'>, a: Area): number {
+  const C = JOURNEY.cares
+  const pens = a.site.pens.reduce((n, p) => n + C.pen + (p.named ? C.named : 0) + (p.coat || p.look ? C.painted : 0) + (kinOf(isle.bred, p.who)?.of ? C.bred : 0)
+    + (p.zoo ? C.zoo : 0) + (p.tower ? C.tower : 0) + C.attention * attentionOf(a.site.attention[p.id]), 0)
+  const young = (a.brood?.young.length ?? 0) + (a.brood?.clutches.length ?? 0)
+  const grounds = a.resorts.filter((r) => !r.given).length * C.resort + a.ranges.filter((r) => r.prey || r.pack).length * C.range + (a.ride ? C.ride : 0)
+  const fun = (a.site.lines?.length ?? 0) * C.line + (a.site.coasters?.length ?? 0) * C.coaster + Math.min(C.decorMost, (a.site.decor?.length ?? 0) * C.decor)
+  return pens + young * C.bred + grounds + fun
+}
+
+/** The areas of the night: the one his chair is in first, then those he cared for most; of two as dear, the one that is nearer it in the island's own order. */
+export function areasOfTheNight(isle: Isle): readonly HeartId[] {
+  const first = chairIn(isle)
+  // A hall has two ways in at the least: a heart has a stall with a hatch of its own.
+  const ways = (a: Area): number => a.site.pens.length + (HEART[a.id].pieces.length > 0 ? 1 : 0)
+  const rest = isle.areas.filter((a) => a.id !== first && ways(a) >= 2)
+    .map((a) => ({ id: a.id, dear: caredFor(isle, a) }))
+    .sort((a, b) => b.dear - a.dear || AREAS.findIndex((s) => s.id === a.id) - AREAS.findIndex((s) => s.id === b.id))
+  return [first, ...rest.slice(0, JOURNEY.areas - 1).map((a) => a.id)]
+}
+
+/** The journey as the night begins: in the first of its areas, nothing done. */
+export function startJourney(isle: Isle): Journey {
+  const areas = areasOfTheNight(isle)
+  return { areas, owns: isle.areas.map((a) => a.id), seen: [areas[0]!], done: [], leg: { kind: 'area', area: areas[0]! }, before: 0 as Tick, past: [] }
+}
+
+/** Where he can still go from an area: those whose halls have not sounded; with none left, the town. */
+export function goalsOf(j: Journey): readonly Goal[] {
+  const left = j.areas.filter((a) => !j.done.includes(a))
+  return left.length === 0 ? ['town'] : left
+}
+
+/** Whether every area's hall has given the all-clear: the town's gate stands open. */
+export const allDone = (j: Journey): boolean => j.areas.every((a) => j.done.includes(a))
+
+/** How far the night has gone by the time he comes into the next area: 0 on the landing, then one more for each (R341). */
+export const lateness = (j: Journey): number => Math.min(3, j.seen.length - 1)
+
+/** How far an area has gone by the time he comes to it, as his `nth` (0 the landing): 0 as it was, 1 hurt, 2 lost, 3 theirs. */
+export function gone(isle: Pick<Isle, 'areas'>, area: HeartId, nth: number): 0 | 1 | 2 | 3 {
+  if (nth <= 0) return 0
+  const a = areaOf(isle, area), safe = a === undefined ? 5 : ratingOf(a)
+  return Math.max(1, Math.min(3, nth + (safe < WORSE.unsafe ? 1 : safe >= WORSE.safe ? -1 : 0))) as 1 | 2 | 3
+}
+
+const hunterOf = (s: SpeciesId | undefined): PackSpecies[] => (s === 'velociraptor' || s === 'dilophosaurus' ? [s] : [])
+
+/** The kinds of the island's own that hunt in pairs, the commonest first; raptors where it has none (the wild ones, R343). */
+export function huntersOnIsle(isle: Pick<Isle, 'areas'>): readonly PackSpecies[] {
+  const n = new Map<PackSpecies, number>()
+  for (const a of isle.areas) for (const s of [...a.site.pens.flatMap((p) => hunterOf(p.species)), ...a.ranges.flatMap((r) => hunterOf(r.pack?.kind))]) n.set(s, (n.get(s) ?? 0) + 1)
+  const own = [...n].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).map(([s]) => s)
+  return own.length > 0 ? own : ['velociraptor']
+}
+
+/** Those that got away by day, each on one of the night's roads, of which there are as many as areas. */
+export function straysOn(isle: Pick<Isle, 'lost' | 'day'>, j: Journey): readonly ParkStray[] {
+  const road = j.seen.length - 1
+  return (isle.lost ?? []).filter((_, i) => i % j.areas.length === road).map(({ key, animal: { species, name, coat, genes }, day, tries }): ParkStray =>
+    ({ pen: penId(AWAY_PEN + key), here: false, name, species, ...(coat ? { coat } : {}), ...(genes ? { genes } : {}), days: isle.day - day, tries }))
+}
+/** A number no pen has, for one whose pen is on no road. */
+const AWAY_PEN = 900
+
+/** What large animal lives wild in the country round an area. */
+const WILD_LARGE = { shore: 'stegosaurus', meadow: 'triceratops', plain: 'triceratops', cliff: 'stegosaurus', high: 'stegosaurus', forest: 'diplodocus' } as const satisfies Record<(typeof AREAS)[number]['land'], SpeciesId>
+
+/** The road out of the area he is in, to every place he can still go. */
+export function roadFrom(isle: Pick<Isle, 'seed' | 'areas' | 'lost' | 'day'>, j: Journey): RoadSpec {
+  const from = j.seen.at(-1)!
+  return { seed: isle.seed * 16 + j.seen.length, from, to: goalsOf(j), late: lateness(j), bad: goalsOf(j).map((g) => (g === 'town' ? 0 : gone(isle, g, j.seen.length))), hunters: huntersOnIsle(isle), ...(j.big !== undefined && allDone(j) ? { big: j.big } : {}), wild: WILD_LARGE[areaSpec(from).land], strays: straysOn(isle, j) }
+}

@@ -52,7 +52,7 @@ export function spoken(act: BreachAct, events: readonly GameEvent[], cues: reado
         out.push(say('you.wreck', SPEECH.wreckAfter))
         break
       case 'lockdown':
-        out.push(say(e.at === 'town' ? 'you.locked' : 'you.lockdown', 0.4))
+        out.push(say(act.journey === undefined ? (e.at === 'town' ? 'you.locked' : 'you.lockdown') : e.at === 'town' ? 'you.shut' : 'you.roads', 0.4))
         break
       case 'hurt':
         if (e.first === true) out.push(say('you.hurt', SPEECH.hurtAfter))
@@ -60,7 +60,9 @@ export function spoken(act: BreachAct, events: readonly GameEvent[], cues: reado
       case 'jobPulled': {
         // Counted aloud once you know what they are for.
         if (b.mapNight?.lockdown === undefined) break
-        const line = e.done >= e.needed ? 'you.last' : (['you.one', 'you.two', 'you.three', 'you.four'] as const)[e.done - 1]
+        // R339: on the journey it is the areas that are counted, and the last of them is the last.
+        const j = act.journey, [done, needed] = j === undefined ? [e.done, e.needed] : [j.done.length + 1, j.areas.length]
+        const line = j !== undefined && done === 1 && needed > 1 ? 'you.road' : done >= needed ? 'you.last' : (['you.one', 'you.two', 'you.three', 'you.four'] as const)[done - 1]
         if (line !== undefined) out.push(say(line, has('allClear') ? ALL_CLEAR.answerSeconds + SPEECH.boltAfter : SPEECH.jobAfter))
         break
       }

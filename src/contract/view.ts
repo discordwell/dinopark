@@ -23,7 +23,7 @@ import type { BreachLevel } from './level.ts'
 import type { RoomView } from './room.ts'
 import type { OwnHandsView } from './ownHands.ts'
 import type { DayReport } from './operations.ts'
-import type { ParkPaper } from './paper.ts'
+import type { IslePaper, ParkPaper } from './paper.ts'
 import type { Gun, MapNightView, WayView } from './way.ts'
 
 export interface Vec3 {
@@ -156,6 +156,8 @@ export type SoundName =
   | 'coaster.piece' | 'coaster.chain' | 'coaster.rush' | 'coaster.scream'
   // R294, what he built, at night (src/game/sound/ownVoices.ts): his gondola's horn, its motor starting, stopping, dying between towers; the cabin's hum as it goes and
   // stands, the motor's own; it comes to rest at a deck, goes over a tower, creaks where it hangs; hands on a ladder's rungs; a fountain that still runs.
+  // R340: a jeep on the road.
+  | 'jeep.bell' | 'jeep.door' | 'jeep.fits' | 'jeep.dead' | 'jeep.starter' | 'jeep.coughs' | 'jeep.catches' | 'jeep.idles' | 'jeep.rolls' | 'jeep.drives' | 'jeep.brakes' | 'jeep.stops' | 'jeep.cools' | 'jeep.struck' | 'jeep.glass'
   | 'cable.horn' | 'cable.starts' | 'cable.stops' | 'cable.dies' | 'cable.hum' | 'cable.idles' | 'cable.motor' | 'cable.clunk' | 'cable.mast' | 'cable.creak' | 'cable.rung' | 'cable.rain' | 'fountain.falls'
   // R326, his coaster at night: its brake let off, its bell; the chain, the wheels, the rush of it, over a crest, braked home; the compressor, its valve; timber that gives, and the wind at the head of the climb.
   | 'train.off' | 'train.bell' | 'train.chain' | 'train.rolls' | 'train.rush' | 'train.falls' | 'train.brakes' | 'train.fills' | 'train.ready' | 'train.creaks' | 'train.wind'
@@ -746,8 +748,12 @@ export interface SceneryView {
   readonly roofs?: readonly { readonly min: Vec2; readonly max: Vec2; readonly top: number }[]
   /** home/paper-map (src/contract/paper.ts): the printed map in the hands, in place of the builder's picture on `fp.map`. Absent: today's map. */
   readonly paper?: ParkPaper
+  /** R342, on the journey: the island, on the back of it; on a road, which has no sheet of its own, the one that comes up. */
+  readonly isle?: IslePaper
   /** The land's signposts with the names of places on their boards, on the one night (src/core/view/signposts.ts); absent: the day's own signs. */
   readonly signposts?: readonly SignpostView[]
+  /** R341, on a road of the journey: the smoke over the areas it goes to, on their bearings, by how bad each is. */
+  readonly smoke?: readonly { readonly at: Vec3; readonly strength: 1 | 2 | 3 }[]
   /** Where the pens' names hang in the keepers' rooms and tunnels (src/core/view/roomPieces.ts nameSpots); absent: a night without them. */
   readonly namesBelow?: readonly NameSpot[]
   /** R242, R264: the night's look of horror over everything drawn (src/game/horror). Absent: today's. */

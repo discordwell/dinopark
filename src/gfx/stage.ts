@@ -10,6 +10,8 @@ const SUN_DIRECTION = new Vector3(-0.45, 0.8, 0.4).normalize()
 export interface Print {
   fit(width: number, height: number): void
   render(scene: Scene, camera: PerspectiveCamera): void
+  /** The programs it will draw `scene` with, linked by the card while the page goes on; resolves when they are. */
+  compile?(scene: Scene, camera: PerspectiveCamera): Promise<unknown>
 }
 
 export interface Stage {
@@ -25,6 +27,8 @@ export interface Stage {
   /** Less to draw, for a slow machine: no more pixels than the page has, or fewer, and shadows of a quarter the grain. */
   setLean(lean: boolean): void
   render(): void
+  /** What `render` would draw now is made ready on the card without the page waiting for it. */
+  readied(): Promise<unknown>
 }
 
 /** A full-window renderer with the park's daylight: a fixed sun that casts shadows and a sky light. */
@@ -93,5 +97,6 @@ export function createStage(): Stage {
     },
     // The breach's print draws through the walking camera; the builder's lens draws plainly.
     render: () => (print ? print.render(scene, camera) : renderer.render(scene, view ?? camera)),
+    readied: () => (print ? (print.compile?.(scene, camera) ?? Promise.resolve()) : renderer.compileAsync(scene, view ?? camera)),
   }
 }

@@ -187,29 +187,34 @@ function buildingsOf(level: BreachLevel, park: PublicPark): PaperBuilding[] {
   // The visitor center and the laboratory stand on the middle of their two by two cells, their fronts to the south.
   const square = (c: SiteCell): Vec2 => ({ x: (cellX(c) + 1) * m, z: (cellY(c) + 1) * m })
   const south: Vec2 = { x: 0, z: 1 }
+  const huts = level.stations.filter((s) => s.cell !== level.strongpoint).map((s): PaperBuilding => ({ key: `station:${s.cell}`, kind: 'station', at: cellCentreWorld(s.cell, m), size: size('station.security'), door: south, aid: s.aid ?? true }))
+  if (level.road !== undefined) return huts
   return [
     { key: 'visitorCenter', kind: 'visitorCenter', at: square(park.visitorCenter), size: size('building.visitor-center'), door: south },
     { key: 'laboratory', kind: 'laboratory', at: square(park.lab), size: size('building.lab'), door: south },
-    { key: 'controlRoom', kind: 'controlRoom', at: cellCentreWorld(level.bunker, m), size: size('building.bunker'), door: normalize(sub(cellCentreWorld(level.door, m), cellCentreWorld(level.bunker, m))) },
-    { key: 'shelter', kind: 'shelter', at: cellCentreWorld(level.strongpoint, m), size: size('building.strongpoint'), door: normalize(sub(cellCentreWorld(level.strongpointStep, m), cellCentreWorld(level.strongpoint, m))) },
+    ...(level.byRoad === true ? [] : [{ key: 'controlRoom', kind: 'controlRoom', at: cellCentreWorld(level.bunker, m), size: size('building.bunker'), door: normalize(sub(cellCentreWorld(level.door, m), cellCentreWorld(level.bunker, m))) },
+    { key: 'shelter', kind: 'shelter', at: cellCentreWorld(level.strongpoint, m), size: size('building.strongpoint'), door: normalize(sub(cellCentreWorld(level.strongpointStep, m), cellCentreWorld(level.strongpoint, m))) }] satisfies PaperBuilding[]),
     ...(level.closedCenters ?? []).map((c): PaperBuilding => ({ key: `controlRoom:${c.corner}`, kind: 'controlRoom', at: cellCentreWorld(c.door, m), size: size('building.bunker'), door: normalize(sub(cellCentreWorld(c.step, m), cellCentreWorld(c.door, m))) })),
     ...(park.stands ?? []).map((s): PaperBuilding => ({
       key: `stand:${s.key}`, kind: 'heart', at: { x: (s.x + s.w / 2) * m, z: (s.y + s.d / 2) * m }, size: { x: s.w * m, z: s.d * m }, door: { south, north: { x: 0, z: -1 }, east: { x: 1, z: 0 }, west: { x: -1, z: 0 } }[s.turn],
       heart: { variant: HEART_PIECES.indexOf(s.what), name: HEART_NAMES[s.what] ?? '', flat: s.walls === 'open' || s.walls === 'rail' },
     })),
-    ...level.stations.filter((s) => s.cell !== level.strongpoint).map((s): PaperBuilding => ({ key: `station:${s.cell}`, kind: 'station', at: cellCentreWorld(s.cell, m), size: size('station.security'), door: south, aid: s.aid ?? true })),
+    ...huts,
   ]
 }
 
 /** The town's gate, the airfield's apron and the guard post, where the map's night stands them; none on a night without one. */
 function placesOf(level: BreachLevel): PaperPlace[] {
   const way = level.way
-  if (way === undefined) return []
+  // A road has none of them (R340).
+  if (way === undefined || level.road !== undefined) return []
   const { wrecks, at } = way.airfield
   // The apron lies where the wrecks were found on it, before the shelter's door.
   const apron = wrecks.length === 0 ? at : scale(wrecks.reduce((t, w) => add(t, w.at), { x: 0, z: 0 }), 1 / wrecks.length)
+  const gate: PaperPlace = { kind: 'townGate', at: way.town.gate.at, front: forward(way.town.gate.yaw), ...((name) => (name === undefined ? {} : { name }))(way.signs?.find((s) => s.place === 'town')?.name) }
+  if (level.byRoad === true) return [gate]
   return [
-    { kind: 'townGate', at: way.town.gate.at, front: forward(way.town.gate.yaw) },
+    gate,
     { kind: 'airfield', at: apron, front: normalize(sub(apron, at)) },
     { kind: 'guardPost', at: way.checkpoint.desk, front: forward(way.checkpoint.facing) },
   ]

@@ -46,6 +46,8 @@ export const BOT = {
   largeAvoidCells: 4,
   /** Distance fields kept per level for walks round moving animals (each is a nav grid of floats). */
   fieldMemoMax: 48,
+  /** Of all fields, the most a level keeps, the last asked for: 0.7 MB each. */
+  fieldsKept: 64,
   /** R51: in the dome it makes for the tunnel's mouth until it is this close to the tunnel's axis, metres. */
   openingAxisMetres: 0.3,
   /** R87: armed and this near the relay it came to hold, it stands its ground when a hunter warns it. */

@@ -14,6 +14,7 @@ import type { Tick } from '../../../contract/ids.ts'
 import type { BreachLevel } from '../../../contract/level.ts'
 import type { WayLevel } from '../../../contract/way.ts'
 import { levelColliders, levelNav } from '../../../level/geometry.ts'
+import { ROAD_LIFE } from '../../data/journey.ts'
 import { BIG_ONE_NIGHT as N } from '../../data/animals.ts'
 import { JOB, PLAYER } from '../../data/breach.ts'
 import { OPENING_PLAN } from '../../data/opening.ts'
@@ -103,7 +104,7 @@ export function wayOutWhole(level: BreachLevel): void {
 }
 
 /** R335: the place nearest `past`, off the door, that it can walk out of to the town's gate and so to anywhere: on exposed it was put down in a pocket and never left it. */
-function putDown(level: BreachLevel, past: Vec2, door: Vec2): Vec2 {
+export function putDown(level: BreachLevel, past: Vec2, door: Vec2): Vec2 {
   // Worked out while the opening plays (warmHome); what is left of it here.
   wayOutWhole(level)
   for (let r = 0; r <= 120; r += 6) {
@@ -196,7 +197,11 @@ export function stepBigOne(level: BreachLevel, given: BreachState, events: Breac
   if (h.phase === 'away') {
     // Turned, fed or stunned, the errand is over; a night begun again at the door sets it about afresh.
     if (h.hunt === undefined) return h.until !== undefined ? b : { ...b, headline: errand(h, b, 'about', h.at, { sensors: done, crossed: done }) }
-    if (h.hunt.leg === 'gone') return b
+    if (h.hunt.leg === 'gone') {
+      // R339: the road to the town is long, and it comes back to it, once, while most of the way to the gate is still before him.
+      const back = level.road !== undefined && h.hunt.passes === undefined && b.tick - (h.hunt.since as number) >= ticks(ROAD_LIFE.big.backSeconds) && distance(b.player.at, level.way.town.gate.at) >= ROAD_LIFE.big.whileMetres
+      return back ? { ...b, headline: errand({ ...h, phase: 'called' }, b, 'about', h.at, { sensors: done, crossed: done, passes: 1 }) } : b
+    }
     // It goes off at once, turned or having bitten, and hears no sensor while it would have rested; it stood where it was a
     // minute, a tyrannosaur over a player it had just bitten (seen on the real screen, compact). Stunned, it lies its time.
     const { until, ...off } = h
@@ -228,10 +233,11 @@ function hearsYou(level: BreachLevel, b: BreachState, events: readonly BreachEve
 function nextErrand(level: BreachLevel & { readonly way: WayLevel }, b: BreachState, h: HeadlineState, hunt: BigHunt, events: BreachEvent[]): HeadlineState {
   const tick = b.tick as number
   const you = b.player.at
-  const last = socketsDone(level, b.relaysOn) >= socketsOf(level)
+  // On the last road (R339) every siren has sounded; in an area whose gate leads to a road it is about till he is gone.
+  const last = level.road !== undefined || (level.onward !== true && socketsDone(level, b.relaysOn) >= socketsOf(level))
   const there = h.goal === undefined || distance(h.at, h.goal) <= ARRIVED || (hunt.by !== undefined && tick >= hunt.by)
   // R335: from when you are down in the last of the rooms, or it has crossed your way to it, so that it is there before you: a train (R326) does not keep it from that.
-  if (bigByNet(level) && (last || (jobsLeft(level, b.relaysOn).length === 1 && (b.player.underground !== null || hunt.leg === 'cuts' || hunt.leg === 'stands' || ((hunt.leg === 'about' || hunt.leg === 'train') && hunt.crossed >= hunt.sensors))))) return theLastWalk(level, b, h, hunt, events, last)
+  if (bigByNet(level) && level.onward !== true && (last || (jobsLeft(level, b.relaysOn).length === 1 && (b.player.underground !== null || hunt.leg === 'cuts' || hunt.leg === 'stands' || ((hunt.leg === 'about' || hunt.leg === 'train') && hunt.crossed >= hunt.sensors))))) return theLastWalk(level, b, h, hunt, events, last)
   const stands = (leg: HuntLeg, seconds: number, facing: number): HeadlineState => ({ ...h, facing, hunt: { ...kept(hunt), leg, since: b.tick, until: tickOf(tick + ticks(seconds)), ...(hunt.you === undefined ? {} : { you: hunt.you }) } })
   // R326: the train it came to its fence for by day is out: it goes there again, and roars at it as it goes by.
   const train = !last && PASSING.includes(hunt.leg) ? bigAnswers(level, rumblesOf(level, b), h.at, errandPace('train')) : null
@@ -356,7 +362,8 @@ function theLastWalk(level: BreachLevel & { readonly way: WayLevel }, b: BreachS
     const down = way(p)
     if (down === null) return null
     const long = down[down.length - 1]!.metres
-    const most = Math.min(L.ahead[1]!, long - L.gateMetres)
+    // R339: on the long road to the town the next place it stands is by the gate, and it waits there.
+    const most = level.road !== undefined ? long - ROAD_LIFE.big.gateMetres : Math.min(L.ahead[1]!, long - L.gateMetres)
     for (const w of [...down].reverse()) {
       if (w.metres > most || w.metres < Math.min(L.ahead[0]!, most) - 1) continue
       const at = bigComesTo(level, w.at)
@@ -402,7 +409,7 @@ function theLastWalk(level: BreachLevel & { readonly way: WayLevel }, b: BreachS
     case 'cuts':
       return there ? stands('stands', L.standSeconds, yawTo(h.at, hunt.you ?? you)) : h
     case 'stands':
-      return tick < (hunt.until as number) ? h : comes()
+      return tick < (hunt.until as number) || (level.road !== undefined && distance(h.at, you) > ROAD_LIFE.big.comesFrom) ? h : comes()
     case 'comes': {
       // Near you as the crow flies and half the park round by any way it has: it looks from here.
       if (!there && bigGoesRound(h)) return stands('looks', L.lookSeconds, yawTo(h.at, hunt.heard ?? you))
