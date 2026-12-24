@@ -743,10 +743,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       case 'sealed':
         stamped = null
         sound?.play('ui.letter')
-        { const ahead = lanesAhead()
-          if (ahead) chat.unshift({ text: ahead.says, holds: () => run.sealed !== null })
-          if (!saidOnce.has('sealed') && !ahead) chat.unshift({ text: SEALED.first, holds: () => run.sealed !== null })
-          saidOnce.add('sealed') }
+        if (lanesAhead()) chat.unshift({ text: lanesAhead()!.says, holds: () => lanesAhead() !== null })
+        else if (!saidOnce.has('sealed')) { saidOnce.add('sealed'); chat.unshift({ text: SEALED.first, holds: () => run.sealed !== null }) }
         break
       case 'shed': {
           // The closing year's own line speaks of the statue (packSays).
