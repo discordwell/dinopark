@@ -43,8 +43,9 @@ itself); then towers, each on one free square (trees go, a ridge or water is all
 another station, or the first again to close a ring. The cable crosses anything but a tall house from low. A span reaches at
 most eight squares, enough to clear the largest pen. The hand shows the hanging cable, what this span sees, what it spoils and
 the price before the click; squares in reach are lit; right click takes the last tower back. Pointed further than a cable
-reaches, the hand sets the towers between itself, and the player drags them. **It is chalk until the last click**: a line half
-drawn is kept and costs nothing, and the whole of it is paid when it arrives. Until it opens a change is at cost, later any
+reaches, the hand sets the towers between itself, and the player drags them. **It is chalk until it is built**: a line half
+drawn is kept and costs nothing, and one that has arrived stays drawn until "Build it" on its card, with its price, is pressed; nothing else pays for
+it (2026-12-24: a player had bought a coaster of $43M by a click to look at his drawing). Until it opens a change is at cost, later any
 tower is moved for a small fee, a line is sold for half, and the last thing done is undone whole for a few seconds.
 
 **Two heights**, chosen at each tower. *Low* passes close: two squares to each side, more thrill, and it cannot cross a
@@ -113,7 +114,7 @@ by that speed. Height becomes speed and friction eats it. Where the train would 
 it and says what that costs, so nothing is refused for physics. Posts stand on free ground at most six squares apart; a track may
 run low along a fence, cross any pen, path or lane above their heads, and go through a wood. When the end is near enough,
 *Bring it home* proposes the rest: the plainest way, so that there is something to better. Like a line it is **chalk until it
-arrives**, kept half drawn, free to rub out, paid whole; afterwards pieces are taken out of the middle and laid anew at a small fee.
+is built** by the button that names its price, kept half drawn, free to rub out, paid whole; afterwards pieces are taken out of the middle and laid anew at a small fee.
 
 **How each kind answers**, once for a ride, when the train passes close (one square off its fence; two where something of its own stands there):
 

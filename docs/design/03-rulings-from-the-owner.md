@@ -727,6 +727,12 @@ unopened its lanes stand on the ground in brown, and the assistant says whose vi
 planting is red on the ground and named in the hand. Undo: `laneOff` giving back the plain way; `withLanesToCome` the park as it is. Measured by
 `tools/play/lanes.ts`.
 
+**R354. Money goes by a button that names it, and land says what it would take.** The coordinating session's (2026-12-24, `home/zoo-fair`), reversible;
+a stranger had bought a coaster by choosing it in the list to look at it, and $6M of land on which his next animal had no room. What is only drawn is paid by
+the button on its card, or the one beside the track's end, each with its price. The sale sign says which animals would find a place on the strip with ours beside it.
+Land bought five days or fewer before the Ministry's news comes back as money (`LAND.backDays`), and he keeps the use of it. Undo: `landSays` empty;
+`LAND.backDays` below nought.
+
 **R353. Beside the hand stand two rows and no more, and never over the middle of the window.** The coordinating session's (2026-12-24, `home/zoo-fair`),
 reversible; four lines covered the ground a stranger was looking at. The price first, then what is wrong, then the rest while it fits; what does not
 keeps its picture. The assistant is silent meanwhile, and gone when he has nothing to say; a spoiled view he speaks of once for each pen, and again
