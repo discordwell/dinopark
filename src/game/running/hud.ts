@@ -8,7 +8,7 @@ import { councilSeal, cruiseSeal, dater, envelope, guestsMark, paperSeal, record
 import { lobbyIcon, movePicture, type MovePrint } from '../../assets/looks/brochure/ui/move.ts'
 import { threatMeter } from '../../assets/looks/brochure/ui/zoo.ts'
 import { SECTIONS, type SectionId } from '../../core/data/frontBack.ts'
-import { BILL_NEXT, CLOCK_WORDS, GOODBYE, NEWS, NO_LETTER, PAYS, PACK_WORDS, RUN_STRIP, SEALED, THREAT_IS, TODAY_MONEY } from '../../core/view/runWords.ts'
+import { BILL_NEXT, CLOCK_WORDS, GOODBYE, NEWS, NO_LETTER, PAYS, PACK_WORDS, PASS, RUN_STRIP, SEALED, THREAT_IS, TODAY_MONEY } from '../../core/view/runWords.ts'
 import { LETTER, PER_DAY, STAMP, THREAT_NAME } from '../../core/view/fbWords.ts'
 import type { AskView, Between, BillRow, CalendarDay, ClosingView, OfferView, Why } from '../../core/view/runView.ts'
 import { MOVE_WORDS } from '../move/moveWords.ts'
@@ -78,6 +78,9 @@ const CSS = `
 .run-offer .two{grid-column:1/3;display:flex;gap:8px;justify-content:flex-end}
 .run-offer .two button{font-size:14px;padding:5px 13px}
 .run-offer .two .yes{background:var(--gold);border-color:var(--ink)}
+/* What cannot be undone was pressed once: it says so beside the button, which had only changed its word (day-1 thought it done). */
+.run-offer .again{margin-right:auto;font:700 13px/1.25 system-ui,sans-serif;color:#b3261e;align-self:center}
+.run-offer .two .yes.asks{background:#ed4034;color:#fff;border-color:#7a1410}
 .run-offer .left{grid-column:1/3;height:4px;border-radius:3px;background:#12384922;overflow:hidden}
 .run-offer .left i{display:block;height:100%;background:#123849;transform-origin:left}
 .run-post{position:absolute;right:8px;width:352px;pointer-events:none}
@@ -189,6 +192,8 @@ export interface HudHandlers {
   /** The month's offer taken, or let go; the town told goodbye. Letting an animal go takes a second press. */
   offer(take: boolean): void
   goodbye(): void
+  /** The rest of a month of the closing year passed at once. */
+  pass?(): void
   /** A button of the island's rows (HudView.foot), by its `data-do`. */
   other?(what: string): void
 }
@@ -310,6 +315,7 @@ export function createHud(overlay: HTMLElement, on: HudHandlers): Hud {
     else if (b.dataset.do === 'lobby') on.lobby()
     else if (b.dataset.do === 'move') on.move()
     else if (b.dataset.do === 'goodbye') on.goodbye()
+    else if (b.dataset.do === 'pass') on.pass?.()
     else on.other?.(b.dataset.do ?? '')
   })
   post.addEventListener('click', (e) => { if (e.target instanceof Element && e.target.closest('button')) putAway() })
@@ -382,6 +388,7 @@ export function createHud(overlay: HTMLElement, on: HudHandlers): Hud {
       const lobby = c?.lobby ? `<div class="act"><button data-do="lobby" ${c.lobby.affordable ? '' : 'disabled'}>${lobbyIcon}<span>${esc(MOVE_WORDS.lobby)} ${money(c.lobby.priceM)}</span></button><small>${esc(MOVE_WORDS.lobbyDoes)}</small></div>` : ''
       if (!c?.early) sureLeaves = false
       const move = c?.canMove ? `<div class="act"><button data-do="move">${esc(!c.early ? MOVE_WORDS.move : sureLeaves ? MOVE_WORDS.leaveSure : MOVE_WORDS.leave)}</button>${v.landing ? `<small>${esc(v.landing)}</small>` : ''}</div>` : ''
+      const pass = c && v.month !== null ? `<div class="act"><button data-do="pass" class="pass">${esc(PASS.button)} &#9656;&#9656;</button></div>` : ''
       const bye = c?.canSayGoodbye ? `<div class="act"><button data-do="goodbye">${esc(GOODBYE.button)}</button><small>${esc(GOODBYE.does)}</small></div>` : ''
       set(cash, `<div class="m${v.cashM < 0 ? ' low' : ''}">${v.cashM < 0 ? '-' : ''}$${Math.abs(v.cashM).toFixed(2)}M</div><div class="t">${esc(TODAY_MONEY(v.inM, v.outM))}</div>${threat}<div class="now"><b>${esc(v.month === null ? CLOCK_WORDS.day(v.day) : CLOCK_WORDS.monthOf(v.month))}</b><span>${v.speed < 0 ? CLOCK_WORDS.paused : clockText(v.hour)}</span></div>${(v.bills ?? []).map((b) => `<div class="bill${b.m > v.cashM ? ' bad' : ''}"${b.why ? ` title="${esc(b.why)}"` : ''}><span>${esc(b.what)}</span><b>${esc(BILL_NEXT.m(b.m))}</b></div>`).join('')}${keys}${lobby}${bye}${move}${v.foot ?? ''}`)
       came.hidden = v.came === null
@@ -390,7 +397,7 @@ export function createHud(overlay: HTMLElement, on: HudHandlers): Hud {
       const o = up || queue.length ? null : v.offer
       offer.hidden = o === null
       if (o) {
-        const html = `${o.species ? glyph({ tool: 'pen', species: o.species }) ?? '' : guestsMark}<p>${esc(o.says)}</p><div class="two"><button data-do="no">${esc(o.no)}</button><button class="yes" data-do="yes" ${o.sure ? 'data-asks' : ''} ${o.affordable ? '' : 'disabled'}>${esc((sure && o.sure) || o.yes)}</button></div><div class="left"><i></i></div>`
+        const html = `${o.species ? glyph({ tool: 'pen', species: o.species }) ?? '' : guestsMark}<p>${esc(o.says)}</p><div class="two">${sure && o.sure ? `<span class="again">${esc(CLOCK_WORDS.again)}</span>` : ''}<button data-do="no">${esc(o.no)}</button><button class="yes${sure && o.sure ? ' asks' : ''}" data-do="yes" ${o.sure ? 'data-asks' : ''} ${o.affordable ? '' : 'disabled'}>${esc((sure && o.sure) || o.yes)}</button></div><div class="left"><i></i></div>`
         if (offer.dataset.says !== o.says) { offer.dataset.says = o.says; offered = 0; hurried = false; sure = false }
         set(offer, html)
         offered += seconds

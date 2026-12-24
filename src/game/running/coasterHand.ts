@@ -465,7 +465,7 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
         // Until he has had it in hand: whoever looks under Rides for the gondola sees that something else came (co-new-2).
         ...(!tried && !begun && !park.chalk && !coasters().length && !park.drawings?.length ? { fresh: NEW } : {}) })
       for (const c of coasters()) tiles.push({ id: `coaster:${c.id}`, name: c.name, icon: iconOf(c), price: c.open !== undefined ? COASTER_TILES.thrill(readOf(c)?.thrill ?? 0) : COASTER_CARD.notOpen, on: card === c.id || (inHand && hold.of?.id === c.id) })
-      ;(park.drawings ?? []).forEach((d, i) => tiles.push({ id: `coaster:paper:${d.id}`, name: d.name, icon: PAPER_ICON, price: COASTER_TILES.half, on: inHand && hold.paper?.id === d.id && !hold.station, ...(i ? {} : { under: COASTER_TILES.paper }) }))
+      ;(park.drawings ?? []).forEach((d, i) => tiles.push({ id: `coaster:paper:${d.id}`, name: d.name, icon: PAPER_ICON, price: d.shipped ? COASTER_TILES.came : COASTER_TILES.half, on: inHand && hold.paper?.id === d.id && !hold.station, ...(i ? {} : { under: COASTER_TILES.paper }) }))
       let under = ''
       if (inHand && hold.station) {
         const s = shape(), r = s?.reading, home = !homing && (hold.before.length > 1 || hold.after.length > 0)

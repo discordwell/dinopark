@@ -4,9 +4,10 @@ import { COASTER_LOOKS } from '../data/coaster.ts'
 import { ATTENTION, FB_BUILDING, FB_FENCE, FB_SPECIES, TAGS, type Tag } from '../data/frontBack.ts'
 import { COPIES, TRAITS, type Copy, type CopyOf, type Genes, type Pair, type Trait } from '../data/genes.ts'
 import { CABIN_KINDS, LINE_INKS, LINE_TUNES } from '../data/gondola.ts'
+import { RUN_OFFERS } from '../data/running.ts'
 import { SCENERY } from '../data/scenery.ts'
 import {
-  N, TURNS, type Attack, type Attention, type BestDay, type Chalk, type CoasterBack, type CoasterHead, type CoasterStation, type Drawing, type Fallen, type FbBuilding, type FbCoaster, type FbGround, type FbHerd, type FbLine,
+  N, TURNS, type Ahead, type Attack, type Attention, type BestDay, type Chalk, type CoasterBack, type CoasterHead, type CoasterStation, type Drawing, type Fallen, type FbBuilding, type FbCoaster, type FbGround, type FbHerd, type FbLine,
   type FbPark, type FbPen, type FbPiece, type FbPlot, type LineBack, type LinePost, type PastBreakout, type PenLook, type RoundRecord, type Sale, type Security, type TrackNode,
 } from '../frontback/park.ts'
 import { bool, cellsOf, digits, either, flag, list, maybe, namedCells, namesOf, notKept, num, oneOf, orNull, pair, priced, recordOf, str, thing, whole, type Maybe, type Shape } from './shape.ts'
@@ -27,7 +28,7 @@ export const attention: Shape<Attention> = thing<Attention>({ named: num, painte
 
 const pen = thing<FbPen>({
   id: num, species, corner: num, turn, fence, name: str, named: flag, tower: maybe(oneOf(3, 5)), coat: maybe(str), genes: maybe(genes), who: maybe(num), breed: notKept, zoo: flag,
-  look: maybe(penLook), casts: maybe(list(num)),
+  look: maybe(penLook), casts: maybe(list(num)), wood: maybe(num),
 })
 const building = thing<FbBuilding>({ id: num, kind: namesOf(FB_BUILDING), corner: num, turn, armoury: bool, weapons: num })
 const piece = thing<FbPiece>({
@@ -71,7 +72,8 @@ const coasterLook = oneOf(...COASTER_LOOKS)
 const coaster = thing<FbCoaster>({
   id: num, station, track: whole(node), name: str, named: flag, look: coasterLook, ink: coasterInks, tune, trains: num, head: maybe(head), camera: maybe(num), fareM: maybe(num), costM: num, open: maybe(num), best: num, news: num,
 })
-export const drawing = thing<Drawing>({ id: num, name: str, flip: bool, track: whole(thing<Drawing['track'][number]>({ x: num, y: num, way, up: num })), look: coasterLook, ink: coasterInks, tune, head: maybe(head), thrill: num })
+export const drawing = thing<Drawing>({ id: num, name: str, flip: bool, track: whole(thing<Drawing['track'][number]>({ x: num, y: num, way, up: num })), look: coasterLook, ink: coasterInks, tune, head: maybe(head), thrill: num, shipped: flag })
+const ahead = thing<Ahead>({ key: num, species, name: str, wood: maybe(num), day: num })
 const chalk = thing<Chalk>({ station, before: whole(node), after: whole(node), of: maybe(num), paper: maybe(num) })
 const coasterBack = thing<CoasterBack>({ id: num, was: orNull(coaster), priceM: num, decor: maybe(list(piece)) })
 
@@ -81,6 +83,6 @@ export const parkShape: Shape<FbPark> = thing<FbPark>({
   kind: cellsOf(Uint8Array, N), owner: cellsOf(Int16Array, N), pathParent: cellsOf(Int16Array, N), laneParent: cellsOf(Int16Array, N),
   cashM: num, day: num, round: num, deadline: num, bridged: bool, late: bool, grantShare: num, nextId: num, record: list(roundRecord), breakouts: list(breakout), over: bool, project: bool, letter: orNull(num), herd: orNull(herd),
   nearSpot: orNull(num), bought: num, landNamed: orNull(num), attention: recordOf(digits, attention) as Shape<FbPark['attention']>, grounds: list(ground), best: orNull(bestDay), plots: list(plot), attack: orNull(attack),
-  broken: list(num), fallen: list(fallen), sale: maybe(sale), lines: maybe(list(priced(line, (l) => l.costM), 'gondola')), lineBack: maybe(lineBack), coasters: maybe(list(priced(coaster, (c) => c.costM), 'coaster')), coasterBack: maybe(coasterBack), chalk: maybe(chalk), drawings: maybe(list(drawing)),
+  broken: list(num), fallen: list(fallen), sale: maybe(sale), ahead: maybe(list(priced(ahead, (a) => FB_SPECIES[a.species].priceM * RUN_OFFERS.saleShare), 'animal')), lines: maybe(list(priced(line, (l) => l.costM), 'gondola')), lineBack: maybe(lineBack), coasters: maybe(list(priced(coaster, (c) => c.costM), 'coaster')), coasterBack: maybe(coasterBack), chalk: maybe(chalk), drawings: maybe(list(drawing)),
   sightlines: flag, decor: maybe(list(priced(piece, pieceM), 'piece')), shed: maybe(list(namesOf(SCENERY))), nextPiece: maybe(num),
 })

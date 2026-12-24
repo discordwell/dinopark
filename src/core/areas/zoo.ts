@@ -18,8 +18,8 @@ export const zooLeft = (park: FbPark, cashM: number, met: readonly CaseKind[] = 
   // What was made for it goes with it: the list the zoo's last card was read from.
   crates: packingOf(park).animals.map((a) => {
     const p = penById(park, a.pen)!
-    return { species: a.species, name: a.name, ...(a.coat ? { coat: a.coat } : {}), genes: genesOf(p, park.mapSeed, p.id), ...(park.attention[p.id] ? { care: park.attention[p.id]! } : {}), ...(a.look ? { look: a.look } : {}), ...(a.casts.length ? { casts: a.casts } : {}) }
-  }),
+    return { species: a.species, name: a.name, ...(a.coat ? { coat: a.coat } : {}), genes: genesOf(p, park.mapSeed, p.id), ...(park.attention[p.id] ? { care: park.attention[p.id]! } : {}), ...(a.look ? { look: a.look } : {}), ...(a.casts.length ? { casts: a.casts } : {}), ...(a.wood ? { wood: a.wood } : {}), ...(a.own.length ? { own: a.own } : {}) }
+  }).concat(packingOf(park).ahead.map((a) => ({ species: a.species, name: a.name, genes: genesOf(a, park.mapSeed, `ahead:${a.key}`), ...(a.wood ? { wood: a.wood } : {}) }))),
 })
 
 /** The running zoo of a scripted builder at its last card: `?areas=1`, and the measuring tools. */

@@ -20,6 +20,7 @@ import { attackOn, nextPart, nightAhead, pickUpCuts, projectOf, stakeFault, wait
 import { STAR_ROUND, brokenThing, mendPriceM, mendTurns, readPark } from './rules.ts'
 import { fieldOf, layRoute, prune, routeTo, type Field, type Mode } from './ways.ts'
 import { SCENERY, type SceneryKind } from '../data/scenery.ts'
+import { CRATE_WOODS } from '../data/theMove.ts'
 import { carried, hasCome, refusedAt, remembered, settled, worthM, type Unfit } from './pieces.ts'
 
 export type PlaceableBuilding = Exclude<BuildingKind, 'visitorCenter' | 'lab'>
@@ -63,6 +64,10 @@ export type Action =
   | { readonly type: 'decor'; readonly put: readonly Put[]; readonly take: readonly number[] }
   /** R301: a pen's own look. Free; no number changes. */
   | { readonly type: 'dress'; readonly id: number; readonly look: PenLook }
+  /** The crate one of them will travel in painted: a pen's animal, or one bought into a crate (`ahead`). */
+  | { readonly type: 'wood'; readonly id: number; readonly ahead?: true; readonly wood: number }
+  /** The animal for sale bought straight into a crate: no ground is wanted for it here, and it goes along. */
+  | { readonly type: 'ahead' }
 
 /** One piece to lay. `of`: the pen whose animal a statue shows. */
 export interface Put {
@@ -494,6 +499,20 @@ function rule(park: FbPark, action: Action): Outcome {
       draft.decor = decor
       if (pens !== park.pens) draft.pens = [...pens]
       return finish(draft, priceM, NONE)
+    }
+    case 'wood': {
+      const of = action.ahead ? park.ahead?.find((a) => a.key === action.id) : park.pens.find((p) => p.id === action.id)
+      if (!of) return refuse({ code: 'unknown', id: action.id })
+      if ((of.wood ?? 0) === action.wood || !CRATE_WOODS[action.wood]) return refuse({ code: 'same' })
+      const paint = <T extends { readonly wood?: number }>(x: T): T => { const { wood: _, ...plain } = x; return (action.wood ? { ...plain, wood: action.wood } : plain) as T }
+      return { ok: true, park: action.ahead ? { ...park, ahead: park.ahead!.map((a) => (a === of ? paint(a) : a)) } : { ...park, pens: park.pens.map((p) => (p === of ? paint(p) : p)) }, priceM: 0, laid: NONE }
+    }
+    case 'ahead': {
+      const { sale } = park
+      if (!sale) return refuse({ code: 'unknown', id: -1 })
+      if (park.cashM < sale.priceM - 1e-9) return refuse({ code: 'cash', priceM: sale.priceM, cashM: park.cashM })
+      const all = park.ahead ?? [], worn = { ...park, nextId: park.nextId + all.length, pens: [...park.pens, ...all.map((a) => ({ name: a.name }) as FbPen)] }
+      return { ok: true, park: { ...park, cashM: park.cashM - sale.priceM, sale: undefined, ahead: [...all, { key: (all.at(-1)?.key ?? 0) + 1, species: sale.species, name: defaultName(worn), day: park.day }] }, priceM: sale.priceM, laid: NONE }
     }
     case 'dress': {
       const pen = park.pens.find((p) => p.id === action.id)

@@ -335,6 +335,8 @@ export const SAY = {
   cabins: (name: string): string => `The cabins of ${name} came over with us. The first line here hangs them.`,
   /** His coaster came over on paper (R325). */
   drawing: (name: string): string => `I saved the drawing of ${name}. We can set it down anywhere here, at half its price. It is under Rides.`,
+  /** All of it came: it was paid for in the zoo's last year. */
+  shipped: (name: string): string => `${name} came over in pieces, all of it. It stands again wherever you like, for no more than the path to it. It is under Rides.`,
   gondola: 'We could hang a gondola over all this. It carries people to what is too far to walk to. I put it under Rides.',
   gondolaCrate: (name: string): string => `The cabins of ${name} are still in the hold. We could hang them over this. Look under Rides.`,
   buy: 'We can afford the next piece of the island. Zoom out and have a look.',

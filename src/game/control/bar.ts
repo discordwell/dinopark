@@ -56,7 +56,8 @@ export const CSS = `
 /* The crew on the radio, over its own card; what the card says pointed at takes its place. */
 .ctl-call{position:absolute;left:0;bottom:calc(100% + 10px);width:max(100%,calc(172px*var(--u)));box-sizing:border-box;padding:calc(6px*var(--u)) calc(9px*var(--u));background:#0f1618;border:1px solid ${LOOK.crew};color:${LOOK.crew};font:600 calc(13px*var(--u))/1.32 system-ui,sans-serif;letter-spacing:0;text-transform:none;text-align:left;pointer-events:none;z-index:3}
 .ctl-call::after{content:'';position:absolute;left:calc(24px*var(--u));top:100%;border:calc(6px*var(--u)) solid transparent;border-top-color:${LOOK.crew};border-bottom:0}
-.ctl-card:hover .ctl-call{visibility:hidden}
+.ctl-card:not(.on):hover .ctl-call{visibility:hidden}
+.ctl-bar .ctl-card.on:has(.ctl-call)[data-tip]:hover::after{content:none}
 .ctl-bar .ctl-arms [data-tip]:hover::after,.ctl-bar .ctl-evac[data-tip]:hover::after{left:auto;right:0}
 .ctl-evac.on{background:${LOOK.people};color:#0b1012;cursor:default}
 .ctl-out{flex:1 1 0;min-width:0;display:flex;justify-content:center;gap:calc(6px*var(--u));pointer-events:none}

@@ -5,6 +5,8 @@
  */
 import { glyph } from '../../assets/looks/brochure/ui/icons.ts'
 import { movePicture } from '../../assets/looks/brochure/ui/move.ts'
+import { CRATE_INKS } from '../../assets/looks/brochure/crate-look.ts'
+import { CRATE_WOODS } from '../../core/data/theMove.ts'
 import { landingOf, type MoveState } from '../../core/frontback/move.ts'
 import { esc } from '../builder/panels.ts'
 import { createMoveSound } from '../sound/moveSound.ts'
@@ -52,7 +54,11 @@ const CSS = `
 @keyframes mv-row{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
 `
 
-export function openMove(root: HTMLElement, { at, headless, photo, days, onIsland }: MoveStart): void {
+/** Milliseconds the last card waits for its photograph at the most. */
+const PHOTO_WAITS = 1500
+
+export function openMove(root: HTMLElement,
+ { at, headless, photo, days, onIsland }: MoveStart): void {
   const moved = at.moved
   if (!moved) throw new Error('the last card is of a zoo that has moved')
   const style = document.createElement('style')
@@ -63,25 +69,29 @@ export function openMove(root: HTMLElement, { at, headless, photo, days, onIslan
   if (photo) el.style.background = `url(${photo.seen}) center/cover no-repeat`
   const { councilM, startM } = landingOf(moved.cashM)
   const row = (sum: string, is: string, of = ''): string => `<tr${of}><td>${esc(sum)}</td><td>${esc(is)}</td></tr>`
-  const packing = packingOf(at.park), things = T.endThings(packing.animals.filter((a) => a.look).length, packing.animals.reduce((n, a) => n + a.casts.length, 0), packing.gondola, packing.drawings)
+  const packing = packingOf(at.park), things = T.endThings(packing.animals.filter((a) => a.look).length, packing.animals.reduce((n, a) => n + a.casts.length, 0), packing.gondola, packing.drawings, packing.shipped)
   // What was said while everything lay in crates is read first (R329): his script, whole and in its order.
   const news = saidInOrder(moved.heard).map((s, i) => {
     const { text, print, head } = 'card' in s ? s.card : { ...s.chat, head: null }
     return `<div class="card" role="dialog">${i === 0 ? `<p>${esc(T.waited(moved.waited))}</p>` : ''}${print && print !== 'confirmed' ? `<div class="print">${movePicture(print, moved.month)}</div>` : ''}<p>${head ? `<b>${esc(head)}</b> ` : ''}${esc(text)}</p><button class="go">${esc(T.goOn)}</button></div>`
   })
   const last = `<div class="card" role="dialog">${photo ? `<div class="photo"><img src="${photo.whole}" alt=""></div>` : `<div class="print">${movePicture('lease', moved.month)}</div>`}
-    ${moved.forced ? `<p>${esc(T.endForced)}</p>` : ''}<p>${esc(T.endDays(days.open, days.guests, days.best))}</p><p>${esc(T.endGo(moved.animals.length))}</p>
-    <div class="who">${at.park.pens.map((a) => `<span>${glyph({ tool: 'pen', species: a.species }) ?? ''}${esc(a.name)}</span>`).join('')}</div>${things ? `<p class="things">${esc(things)}</p>` : ''}
+    ${moved.forced ? `<p>${esc(T.endForced)}</p>` : ''}<p>${esc(T.endDays(days.open, days.guests, days.best))}</p><p>${esc(T.endGo(packing.animals.length + packing.ahead.length))}</p>
+    <div class="who">${[...packing.animals, ...packing.ahead].map((a) => `<span${a.wood ? ` style="border-color:${CRATE_INKS[CRATE_WOODS[a.wood]!].board};background:${CRATE_INKS[CRATE_WOODS[a.wood]!].panel}"` : ''}>${glyph({ tool: 'pen', species: a.species }) ?? ''}${esc(a.name)}</span>`).join('')}</div>${things ? `<p class="things">${esc(things)}</p>` : ''}
     <table class="sum">${row(T.sum.carried(moved.cashM), T.sum.carriedIs)}${row(T.sum.landing(councilM), T.sum.landingIs)}${row(T.sum.left(startM), T.sum.leftIs, ' class="is"')}</table>
     <button class="go">${esc(T.toIsland)}</button></div>`
   root.append(el)
   const sound = createMoveSound(headless, at.park)
   const cards = [...news, last]
-  el.innerHTML = cards.shift()!
+  // Its photograph is ready before the card is there: an empty frame stood in it for a moment (day-1, 1367). Nobody waits long for a picture that does not come.
+  const drawn = Promise.race([photo ? Promise.all([photo.whole, photo.seen].map((url) => { const img = new Image(); img.src = url; return img.decode().catch(() => undefined) })) : Promise.resolve(), new Promise((r) => setTimeout(r, PHOTO_WAITS))])
+  const first = cards.shift()!
+  if (first !== last) el.innerHTML = first
+  else void drawn.then(() => { el.innerHTML = first })
   el.addEventListener('click', (e) => {
     if (!(e.target instanceof Element && e.target.closest('button'))) return
     const next = cards.shift()
-    if (next !== undefined) { el.innerHTML = next; return }
+    if (next !== undefined) { void drawn.then(() => { el.innerHTML = next }); return }
     sound?.dispose()
     el.remove()
     style.remove()

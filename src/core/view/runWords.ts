@@ -50,11 +50,11 @@ export const WHY_LINE: Readonly<Record<WhyKind, (pen: string, squares?: number) 
 export const LEAVING = 'They hear we are leaving'
 /** "a", "a and b", "a, b and c". */
 const listed = (all: readonly string[]): string => all.join(', ').replace(/, ([^,]*)$/, ' and $1')
-/** What comes along beside the animals, by the packing list (R329): the cabins of a gondola, coasters on paper (R325). */
-const besides = (gondola: string | null, drawings: readonly string[]): string[] => [...(gondola ? [`the cabins of ${gondola}`] : []), ...(drawings.length ? [`${listed(drawings)} on paper`] : [])]
+/** What comes along beside the animals, by the packing list (R329): the cabins of a gondola, coasters on paper (R325), and those that were taken apart for it. */
+const besides = (gondola: string | null, drawings: readonly string[], shipped: readonly string[] = []): string[] => [...(gondola ? [`the cabins of ${gondola}`] : []), ...(shipped.length ? [`all of ${listed(shipped)}`] : []), ...(drawings.length ? [`the drawing of ${listed(drawings)}`] : [])]
 /** Why the closing year is worth playing: on its notice, and the advisor's line through its first month. */
-export const CLOSING_LINE = (gondola: string | null, drawings: readonly string[]): string =>
-  `The animals and the money go with us, and what you made for them: how their pens look, and their statues.${besides(gondola, drawings).length ? ` ${listed(besides(gondola, drawings)).replace(/^t/, 'T')} too.` : ''} The houses, the walks and the rest of the garden stay.`
+export const CLOSING_LINE = (gondola: string | null, drawings: readonly string[], shipped: readonly string[] = []): string =>
+  `The animals and the money go with us, and what you made for them: how their pens look, what stands in them, and their statues.${besides(gondola, drawings, shipped).length ? ` ${listed(besides(gondola, drawings, shipped)).replace(/^[a-z]/, (c) => c.toUpperCase())} too.` : ''} The houses, the walks and the rest of the garden stay.`
 /** The closing year after that, when nothing presses: something that can still be made for the crossing, and then that all is ready. */
 export const PACK_SAYS = {
   plain: (name: string): string => `${name}’s pen is as it came. What you choose for it now goes up again on the island, and costs nothing.`,
@@ -67,7 +67,18 @@ export const PACK_WORDS = {
   title: 'What goes with us',
   plain: 'a pen as it came',
   noStatue: 'no statue',
-  rest: (gondola: string | null, drawings: readonly string[]): string => `${besides(gondola, drawings).length ? `Besides: ${listed(besides(gondola, drawings))}. ` : ''}How a pen looks goes up again with its animal’s first pen on the island. From then on its statue waits in the Garden there.`,
+  /** The small crate at the end of a row: a click paints it the next colour. */
+  paint: 'Paint its crate',
+  /** One bought straight into a crate. */
+  ahead: 'in its crate already',
+  sale: (animal: string): string => `DinoTopia’s ${animal}, half price`,
+  saleDoes: 'Straight into a crate. It needs no pen here.',
+  take: (m: string): string => `Take it ${m}`,
+  /** A coaster: what of it goes along by itself, and what the money does. */
+  shipDoes: 'Its drawing comes with us anyway. Taken apart, all of it comes, and stands again for nothing.',
+  ship: (m: string): string => `All of it ${m}`,
+  shipped: 'all of it comes',
+  rest: (gondola: string | null): string => `${gondola ? `The cabins of ${gondola} come too. ` : ''}A pen looks as it does here, with what stands in it, as soon as its animal has its first pen on the island. From then on its statue waits in the Garden there.`,
 } as const
 
 /** What a guest thinks. */
@@ -363,13 +374,18 @@ export const OFFER_SAYS: Readonly<Record<Offer['kind'], (o: { readonly who: stri
   camp: ({ who, m, nth }) => ({ says: `${nth ? 'A choir wants to practise' : 'Forty people with tents want to sleep'} by ${who}’s fence, every night this month. Singing makes every animal here restless.`, yes: `Let them ${signed(m)}`, no: 'No' }),
 }
 /** The advisor, at the first of DinoTopia's animals. */
-export const SALE_FIRST = (animal: string): string => `DinoTopia is selling its animals. A ${animal}, half price, this month, and it would go with us. It is in the list.`
+export const SALE_FIRST = (animal: string): string => `DinoTopia is selling its animals. A ${animal}, half price, this month. It can go straight into a crate and come with us: it is in the list of what goes.`
 /** The advisor, at each of DinoTopia's animals after the first: the one that goes for half its price now. */
 export const SALE_SAYS = (animal: string): string => `DinoTopia has a ${animal} left. Half price, this month only, and it would go with us.`
 /** The same when none of them has room on our land, and what would make some: the land next door while it is for sale, else one of ours sold. */
 export const SALE_FULL = (landForSale: boolean): string => `DinoTopia is selling its animals at half price, but we have no room. ${landForSale ? 'The land next door is for sale.' : 'Selling one of ours would make some.'}`
-/** The advisor after the owner's "no dice; they're confirmed", which two players who had paid $10M could not read. */
-export const NO_DICE_MEANS = 'The lobbyists lost, so the zoo still has to close.'
+/** The lobbyists, by their name: as they are paid (day-1: "a bit flat for ten million"), and their answer, which is the owner's own line (`says`) and which three players did not know was about them. */
+export const LOBBY_SAYS = {
+  paid: 'The lobbyists have the ten million, and are at the Ministry’s door. They write to us in a month.',
+  answer: (says: string): string => `From the lobbyists: “${says}”. They lost, so the zoo still has to close.`,
+} as const
+/** A month passed with one click (R329): the button, while it goes by, and what it brought. */
+export const PASS = { button: 'On to next month', brought: (guests: number, month: number): string => `and ${count(guests, 'guest')} in month ${month}` } as const
 /** The town told goodbye, once the island is named: the button, and what it does. */
 export const GOODBYE = { button: 'Say goodbye to the town', does: 'Everyone comes once more this month, and few after.' } as const
 
@@ -455,7 +471,10 @@ export const POINTED = {
 } as const
 
 /** The clock's buttons, read aloud and on hover. */
-export const CLOCK_WORDS = { pause: 'Pause (Space)', paused: 'Paused', speeds: ['Play (1)', 'Faster (2)', 'Fastest (3)'], day: (n: number): string => `Day ${n}`, monthOf: (n: number): string => `Month ${n}` } as const
+export const CLOCK_WORDS = {
+  /** Beside a button that was pressed once and gives something away for good. */
+  again: 'Not done yet. Press again to give it.',
+ pause: 'Pause (Space)', paused: 'Paused', speeds: ['Play (1)', 'Faster (2)', 'Fastest (3)'], day: (n: number): string => `Day ${n}`, monthOf: (n: number): string => `Month ${n}` } as const
 
 /** The day's money, under the cash. */
 export const TODAY_MONEY = (inM: number, outM: number): string => `Today +$${inM.toFixed(1)}M${outM >= 0.05 ? ` −$${outM.toFixed(1)}M` : ''}`

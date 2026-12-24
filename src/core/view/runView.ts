@@ -16,6 +16,7 @@ import { bestWay } from '../frontback/facing.ts'
 import { reading } from '../frontback/hand.ts'
 import { attentionOrder } from '../frontback/attention.ts'
 import { mayLeave, monthsLeft, stageOf } from '../frontback/move.ts'
+import { isShipped, shipM } from '../frontback/coasterAct.ts'
 import { packingOf, type Packing } from '../frontback/packing.ts'
 import { ARRIVAL_SHARE, CLOSES, DAY_TICKS, GATE_FROM, GATE_TO, ofDay } from '../running/clock.ts'
 import { drawNow, fameOf, pull, staysOn, talkNow } from '../running/guests.ts'
@@ -407,6 +408,10 @@ export function offerView(run: Run): OfferView | null {
 export interface ClosingView {
   /** Everything that goes with the player as the zoo stands. */
   readonly packing: Packing
+  /** DinoTopia's animal, which can go straight into a crate; null once this month's has. */
+  readonly sale: { readonly species: SpeciesId; readonly priceM: number; readonly affordable: boolean } | null
+  /** The coasters that stand open: what it costs to take all of one along, and whether that is paid. */
+  readonly ships: readonly { readonly id: number; readonly name: string; readonly priceM: number; readonly affordable: boolean; readonly paid: boolean }[]
   /** The town can be told goodbye. */
   readonly canSayGoodbye: boolean
   readonly monthsLeft: number
@@ -418,7 +423,7 @@ export interface ClosingView {
 /** What the assistant says in the closing year while nothing presses: what comes along, and from the second month what could still be made for the crossing, a pen's look and a statue by turns; and when there is nothing left to make, that all is ready. */
 export function packSays(run: Run): string {
   const p = packingOf(run.park), month = run.move?.month ?? 0
-  if (month === 0) return CLOSING_LINE(p.gondola, p.drawings)
+  if (month === 0) return CLOSING_LINE(p.gondola, p.drawings, p.shipped)
   const cared = attentionOrder(run.park).map((a) => p.animals.find((x) => x.pen === a.pen)!), statues = hasCome(run.park, 'statue')
   if (cared.every((a) => a.look && (a.casts.length || !statues))) return PACK_SAYS.ready
   // Down the list, a pair of months to each, so that nobody is named twice for the same thing (R328).
@@ -431,6 +436,8 @@ export function closingView(run: Run): ClosingView | null {
   const stage = stageOf(run.move)
   return {
     packing: packingOf(run.park),
+    sale: run.park.sale ? { ...run.park.sale, affordable: cashOf(run) >= run.park.sale.priceM } : null,
+    ships: (run.park.coasters ?? []).filter((c) => c.open !== undefined).map((c) => ({ id: c.id, name: c.name, priceM: shipM(c), affordable: cashOf(run) >= shipM(c), paid: isShipped(run.park, c) })),
     canSayGoodbye: stage === 'located' && run.goodbye === null,
     monthsLeft: monthsLeft(run.move),
     lobby: run.move.paid === null && stage === 'clock' ? { priceM: MOVE_CLOCK.lobbyM, affordable: cashOf(run) >= MOVE_CLOCK.lobbyM } : null,
