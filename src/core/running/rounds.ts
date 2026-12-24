@@ -19,7 +19,7 @@ import { moveStart, stepMove, type MoveState } from '../frontback/move.ts'
 import type { FbPark, RoundRecord } from '../frontback/park.ts'
 import { STAR_ROUND, mendTurns } from '../frontback/rules.ts'
 import { DAY_TICKS, GATE_TO, OPEN_TICKS, daysAt, ofDay } from './clock.ts'
-import { offerComes, roomMade, saleComes } from './offers.ts'
+import { offerComes, saleComes } from './offers.ts'
 import { ridesChanged } from './ride.ts'
 import { shedBrings, shedNow } from './shed.ts'
 import { cashOf, emptyDay, tell, type Run } from './state.ts'
@@ -224,8 +224,6 @@ export function datesTick(run: Run): void {
 
 // ---------------------------------------------------------------- the player's acts
 
-const MAKES_ROOM: ReadonlySet<Action['type']> = new Set(['land', 'sell', 'move'])
-
 /** One click as the rules take it, at this tick, with the clock's money. */
 export function actNow(run: Run, action: Action): Outcome {
   const before = run.park.sale, was = run.park
@@ -235,8 +233,8 @@ export function actNow(run: Run, action: Action): Outcome {
   if (run.escape?.case.pens.some((id) => !out.park.pens.some((p) => p.id === id))) return { ok: false, refusal: { code: 'out' } }
   setPark(run, out.park)
   if (was.lines !== out.park.lines || was.coasters !== out.park.coasters) ridesChanged(run, was)
-  if (before && !out.park.sale) tell(run, { kind: 'sale', species: saleComes(run), why: 'room' })
-  else if (MAKES_ROOM.has(action.type)) roomMade(run)
+  // One a month goes straight into a crate; one that is given a pen makes way for the next.
+  if (before && !out.park.sale && action.type !== 'ahead') tell(run, { kind: 'sale', species: saleComes(run), why: 'room' })
   const piece = shedNow(run.park)
   if (piece) {
     setPark(run, { ...run.park, shed: [...run.park.shed!, piece] })

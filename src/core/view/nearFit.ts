@@ -8,6 +8,7 @@ import { KIND, TURNS, cheb, groundTakes, penById, squareCells, xOf, yOf, type Fb
 import type { Refusal } from '../frontback/actions.ts'
 import { litFor, richOf } from './bestTurn.ts'
 import { cornerAt, fitCorners, sideOfHeld, type Held } from './fbView.ts'
+import { goodSpot } from './goodSpot.ts'
 import { thingAt } from './lineView.ts'
 import { IN_THE_WAY, NEAR_FIT } from './runWords.ts'
 
@@ -41,5 +42,10 @@ export function blockedBy(park: FbPark, refusal: Refusal): string | null {
   const thing = thingAt(park, refusal.cell)
   return thing && (refusal.code === 'touches-pen' ? IN_THE_WAY.touches(thing) : IN_THE_WAY.stands(capped(thing)))
 }
+/** Whether the nearest is the best there is as well, which is gold already. */
+export function isGold(park: FbPark, held: Held, near: NearFit): boolean {
+  const species = held.kind === 'part' && held.part.type === 'pen' ? held.part.species : null, gold = species ? goodSpot(park, species) : null
+  return gold?.fed === true && gold.corner === near.cells[0]
+}
 /** Under a refusal: the nearest ground that would do, or that there is none. */
-export const nearSays = (near: NearFit | null): string => (near ? NEAR_FIT.at(near.off) : NEAR_FIT.none)
+export const nearSays = (park: FbPark, held: Held, near: NearFit | null): string => (near ? NEAR_FIT.at(near.off, isGold(park, held, near) ? 'gold' : 'white') : NEAR_FIT.none)

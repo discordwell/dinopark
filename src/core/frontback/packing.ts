@@ -6,7 +6,9 @@
 import type { SpeciesId } from '../../contract/park.ts'
 import { drawingsLeft } from './coasterAct.ts'
 import { crateOf } from './lineAct.ts'
-import type { FbPark, FbPen, PenLook } from './park.ts'
+import { SCENERY, type SceneryKind } from '../data/scenery.ts'
+import type { Ahead, FbPark, FbPen, PenLook, Turn } from './park.ts'
+import { cornerSpot, penAround, sxOf, syOf } from './pieces.ts'
 
 export interface Packed {
   readonly pen: number
@@ -17,13 +19,22 @@ export interface Packed {
   readonly look: PenLook | null
   /** Each statue of it, by its look (LOOK_NAME.statue). */
   readonly casts: readonly number[]
+  /** The colour of its crate (CRATE_WOODS). */
+  readonly wood: number
+  /** What stands in its pen for it, from the pen's low corner in spots: it goes along, and stands there again. */
+  readonly own: readonly Furnished[]
 }
+/** A piece in a pen, by where in it it stands. */
+export interface Furnished { readonly kind: SceneryKind; readonly dx: number; readonly dy: number; readonly turn: Turn; readonly look: number; readonly ink: number }
 export interface Packing {
   readonly animals: readonly Packed[]
   /** The gondola whose cabins come along, by its name; null with none open. */
   readonly gondola: string | null
-  /** The coasters that come along on paper (R325), by name. */
+  /** The coasters that come along on paper (R325), by name; and those that come whole, taken apart. */
   readonly drawings: readonly string[]
+  readonly shipped: readonly string[]
+  /** Bought straight into a crate: they are in it already. */
+  readonly ahead: readonly Ahead[]
 }
 
 /** Whether a pen looks other than as pens come. */
@@ -36,10 +47,11 @@ export function packingOf(park: FbPark): Packing {
     out = {
       animals: park.pens.map((p) => ({
         pen: p.id, name: p.name, species: p.species, coat: p.coat ?? null, look: isDressed(p) ? p.look! : null,
-        casts: (park.decor ?? []).filter((d) => d.kind === 'statue' && d.of?.pen === p.id).map((d) => d.look),
+        casts: (park.decor ?? []).filter((d) => d.kind === 'statue' && d.of?.pen === p.id).map((d) => d.look), wood: p.wood ?? 0,
+        own: (park.decor ?? []).filter((d) => SCENERY[d.kind].place === 'pen' && penAround(park, d.spot)?.id === p.id).map((d) => ({ kind: d.kind, dx: sxOf(d.spot) - sxOf(cornerSpot(p.corner)), dy: syOf(d.spot) - syOf(cornerSpot(p.corner)), turn: d.turn, look: d.look, ink: d.ink })),
       })),
       gondola: crateOf(park)?.name ?? null,
-      drawings: drawingsLeft(park).map((d) => d.name),
+      drawings: drawingsLeft(park).filter((d) => !d.shipped).map((d) => d.name), shipped: drawingsLeft(park).filter((d) => d.shipped).map((d) => d.name), ahead: park.ahead ?? [],
     }
     kept.set(park, out)
   }

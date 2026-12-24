@@ -2,8 +2,8 @@
  * What the closing year asks each month (R269, R329): one offer about one of the player's own animals, from a person of a kind
  * who has not asked before, with a reason; taken or let go before the month is out. Each asks for something of what would go
  * along: the animal, its sign, its statue, or its last months here. Beside them stands DinoTopia's sale, an animal at half its
- * price, and once it is bought the next, as long as there is room (R285); and once the island is named the town can be told
- * goodbye, when the player says.
+ * price: put in a pen, the next comes at once (R285); bought straight into a crate, for which no ground is wanted, the next comes
+ * with the next month. And once the island is named the town can be told goodbye, when the player says.
  */
 import type { SpeciesId } from '../../contract/park.ts'
 import { FB_SPECIES } from '../data/frontBack.ts'
@@ -23,13 +23,14 @@ import { tell, type Offer, type Run } from './state.ts'
  */
 const ORDER: readonly Offer['kind'][] = ['buyer', 'sign', 'film', 'museum', 'class', 'camp', 'company', 'buyer', 'film', 'class', 'camp', 'company']
 
-/** DinoTopia's animal: one there is room for, none again while another is left, and first what the zoo has fewest of, the dear before the cheap. Null when nothing fits. */
+/** DinoTopia's animal: one there is room for before one that would have to go straight into a crate, none again while another is left, and first what the zoo has fewest of, the dear before the cheap. */
 export function saleOf(run: Run): SpeciesId | null {
   const { park } = run
-  const have = (s: SpeciesId): number => park.pens.filter((p) => p.species === s).length
+  const have = (s: SpeciesId): number => park.pens.filter((p) => p.species === s).length + (park.ahead ?? []).filter((a) => a.species === s).length
+  const room = (s: SpeciesId): number => Number(fitsAnywhere(park, s, false))
   const times = (s: SpeciesId): number => run.sales.filter((x) => x === s).length
-  const [species] = (Object.keys(FB_SPECIES) as SpeciesId[]).filter((s) => FB_SPECIES[s].round <= park.round && s !== run.sales.at(-1) && fitsAnywhere(park, s, false))
-    .sort((a, b) => times(a) - times(b) || have(a) - have(b) || FB_SPECIES[b].priceM - FB_SPECIES[a].priceM)
+  const [species] = (Object.keys(FB_SPECIES) as SpeciesId[]).filter((s) => FB_SPECIES[s].round <= park.round && s !== run.sales.at(-1))
+    .sort((a, b) => times(a) - times(b) || room(b) - room(a) || have(a) - have(b) || FB_SPECIES[b].priceM - FB_SPECIES[a].priceM)
   return species ?? null
 }
 
@@ -86,12 +87,6 @@ export function saleComes(run: Run): SpeciesId | null {
   return species
 }
 
-/** There is room where there was none: DinoTopia's next comes at once. */
-export function roomMade(run: Run): void {
-  const next = run.move && run.move.month > 0 && !run.park.sale ? saleComes(run) : null
-  if (next) tell(run, { kind: 'sale', species: next, why: 'room' })
-}
-
 /** The month's offer comes with its dawn, and DinoTopia's animal beside it. */
 export function offerComes(run: Run, month: number): void {
   const first = run.sales.length === 0
@@ -120,7 +115,6 @@ export function answerOffer(run: Run, take: boolean): boolean {
     case 'buyer':
     case 'company': {
       if (!gives({ type: 'sell', id: pen.id })) return false
-      roomMade(run)
       break
     }
     case 'sign': if (!gives({ type: 'dress', id: pen.id, look: { ...pen.look!, sign: 0 } })) return false; break

@@ -37,6 +37,8 @@ export const COASTER = {
   sellShare: 0.5,
   /** A drawing set down costs this share of what is in it. [11: "at half its price"] */
   drawingShare: 0.5,
+  /** What it costs of its worth to take one apart and send it along when the zoo is left: there it stands for nothing. */
+  shipShare: 0.25,
   /** Squares the shortest whole one has. */
   least: 14,
 } as const

@@ -27,13 +27,13 @@ export const fencesMet = (stands: FenceKind, comes: FenceKind | undefined): { re
   (fenceM(comes) > fenceM(stands) ? { fence: comes!, backM: fenceM(stands) } : { fence: stands, backM: fenceM(comes) })
 
 /** What was made for an animal, which goes where it goes (R329): how its pen looks, and the statues of it nobody has stood up yet. */
-export const theirs = (x: { readonly look?: PenLook | undefined; readonly casts?: readonly number[] | undefined }): { readonly look?: PenLook; readonly casts?: readonly number[] } => ({ ...(x.look ? { look: x.look } : {}), ...(x.casts?.length ? { casts: x.casts } : {}) })
+export const theirs = (x: { readonly look?: PenLook | undefined; readonly casts?: readonly number[] | undefined; readonly wood?: number | undefined }): { readonly look?: PenLook; readonly casts?: readonly number[]; readonly wood?: number } => ({ ...(x.look ? { look: x.look } : {}), ...(x.casts?.length ? { casts: x.casts } : {}), ...(x.wood ? { wood: x.wood } : {}) })
 
 /** Whoever moves into a pen: out of a crate, the nursery's yard, or bought. */
-export type Mover = Pick<Crate, 'species' | 'name' | 'coat' | 'genes' | 'who' | 'zoo' | 'care' | 'fence' | 'look' | 'casts'>
+export type Mover = Pick<Crate, 'species' | 'name' | 'coat' | 'genes' | 'who' | 'zoo' | 'care' | 'fence' | 'look' | 'casts' | 'wood'>
 /** The pen as it stands with somebody else in it, and what the fence it brought along is worth. */
 export function housed(pen: FbPen, who: Mover): { readonly pen: FbPen; readonly backM: number } {
-  const { coat: _c, genes: _g, who: _w, zoo: _z, named: _n, casts: _s, ...stands } = pen, { fence, backM } = fencesMet(pen.fence, who.fence)
+  const { coat: _c, genes: _g, who: _w, zoo: _z, named: _n, casts: _s, wood: _p, ...stands } = pen, { fence, backM } = fencesMet(pen.fence, who.fence)
   return { backM, pen: { ...stands, fence, species: who.species, name: who.name, ...(who.coat ? { coat: who.coat } : {}), ...(who.genes ? { genes: who.genes } : {}), ...(who.who === undefined ? {} : { who: who.who }), ...(who.zoo ? { zoo: true as const } : {}), ...theirs(who) } }
 }
 /** Whether it is a pen of the size this animal needs. */

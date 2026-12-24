@@ -16,6 +16,7 @@ import { MOVE_IN, SPOTS, type HeartId, type SpotId } from '../../core/data/areas
 import { FB_SPECIES } from '../../core/data/frontBack.ts'
 import { bornCoat } from '../../core/data/genes.ts'
 import { animalName } from '../../core/view/fbWords.ts'
+import { SURE } from '../running/twice.ts'
 import { esc, money } from '../builder/panels.ts'
 
 /** Where one is seen, who lives there, and what they write. */
@@ -73,7 +74,7 @@ export const lostRow = (l: Lost): string =>
   `<div class="w" ${l.seen ? `data-lost="letter" data-id="${l.key}" style="cursor:pointer"` : ''}><div class="ic">${animalHead(l.animal.species, l.animal.coat ?? null, l.animal.genes)}</div><span><small>${esc(l.animal.name)}</small>${esc(LOST_SAYS.row(l.seen?.at ?? null, l.sent !== null))}</span></div>`
 
 /** The card of a pen nobody lives in: whose it was, who could move in, and to take it down. */
-export function emptyCard(isle: Isle, area: HeartId, g: EmptyPen, close: string): string {
+export function emptyCard(isle: Isle, area: HeartId, g: EmptyPen, close: string, asks: (key: string) => boolean): string {
   const { pen, since } = g.empty, out = isle.lost?.find((l) => l.from.area === area && l.from.pen === g.id && l.animal.name === pen.name)
   const from = [
     ...isle.crates.filter((c) => fitsIn(pen, c)).map((c) => ({ name: c.name, at: { kind: 'crate' as const, key: c.key }, who: c })),
@@ -87,6 +88,6 @@ export function emptyCard(isle: Isle, area: HeartId, g: EmptyPen, close: string)
     `<div>${esc(out ? `${pen.name} got away on day ${out.day + 1}. ${LOST_SAYS.row(out.seen?.at ?? null, out.sent !== null)}.` : `Nobody lives here since day ${since + 1}.`)} ${esc(out ? 'If it is brought home while this stands empty, it goes back in.' : '')}</div>` +
     (out?.seen ? `<div class="r"><button data-lost="letter" data-id="${out.key}">${out.sent === null ? esc(LOST_SAYS.fetch(pen.name, fetchM(pen.species))) : 'The letter'}</button></div>` : '') +
     (from.length ? `<div class="sub">Somebody of ours, ${money(MOVE_IN.crateM)}</div><div class="r">${from.slice(0, 6).map((f) => `<button data-a="moveIn" data-pen="${g.id}" data-at='${JSON.stringify(f.at)}'>${esc(f.name)}${hungry(f.who.species)}</button>`).join('')}</div>` : '') +
-    `<div class="sub">Somebody new</div>${kinds.map((s) => { const m = animalPriceM(isle, s), genes = forSale(isle, s); return `<button class="tile" data-a="refill" data-pen="${g.id}" data-kind="${s}" ${m > isle.cashM ? 'disabled' : ''}><div class="ic">${animalHead(s, bornCoat(genes) ?? null, genes)}</div><span>${esc(animalName(s))}${hungry(s)}</span><span class="pr n">$${m}M</span></button>` }).join('')}` +
+    `<div class="sub">Somebody new</div>${kinds.map((s) => { const m = animalPriceM(isle, s), genes = forSale(isle, s); return `<button class="tile${asks(`refill:${g.id}:${s}`) ? ' on' : ''}" data-a="refill" data-asks="refill:${g.id}:${s}" data-much="${m}" data-pen="${g.id}" data-kind="${s}" ${m > isle.cashM ? 'disabled' : ''}><div class="ic">${animalHead(s, bornCoat(genes) ?? null, genes)}</div><span>${asks(`refill:${g.id}:${s}`) ? SURE(money(m)) : esc(animalName(s))}${hungry(s)}</span><span class="pr n">$${m}M</span></button>` }).join('')}` +
     `<div class="r"><button data-a="pullDown" data-id="${g.id}">Take the pen down${back ? ` +${money(back)}` : ''}</button></div>`
 }

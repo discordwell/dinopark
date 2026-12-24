@@ -7,6 +7,8 @@ import {
 import { HEART, WISHES, type HeartId, type LetterId, type SpotId, type WishId } from '../data/areas.ts'
 import type { Asked, Whom } from '../data/breeding.ts'
 import { FB_SPECIES } from '../data/frontBack.ts'
+import { SCENERY } from '../data/scenery.ts'
+import type { Furnished } from '../frontback/packing.ts'
 import type { HunterKind, PreyKind } from '../data/island.ts'
 import type { LineCrate } from '../frontback/lineAct.ts'
 import { attention, copy, drawing, fence, genes, lineCrate, parkShape, penLook, species, trait, turn } from './parkShape.ts'
@@ -32,7 +34,7 @@ const sky = thing<Sky>({ masts: list(num), flyers: list(thing<Flyer>({ id: num, 
 const area = thing<Area>({
   id: heart, site: parkShape, resorts: list(resort), ranges: list(range), ride: orNull(whole(num)), sky: orNull(sky), shot: maybe(recordOf(hunter, num)), since: num, brood: maybe(brood), nursery: maybe(nursery),
 })
-const animal = { species, name: str, coat: maybe(str), genes: maybe(genes), who: maybe(num), zoo: flag, care: maybe(attention), look: maybe(penLook), casts: maybe(list(num)), raised: flag, fence: maybe(fence) }
+const animal = { species, name: str, coat: maybe(str), genes: maybe(genes), who: maybe(num), zoo: flag, care: maybe(attention), look: maybe(penLook), casts: maybe(list(num)), wood: maybe(num), own: maybe(list(thing<Furnished>({ kind: namesOf(SCENERY), dx: num, dy: num, turn, look: num, ink: num }))), raised: flag, fence: maybe(fence) }
 const crate = thing<Crate>({ key: num, ...animal, at: maybe(heart) })
 const lost = thing<Lost>({
   key: num, animal: thing<Lost['animal']>(animal), from: thing<Lost['from']>({ area: heart, pen: num }), day: num, due: num,

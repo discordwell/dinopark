@@ -1,5 +1,6 @@
 import { Group } from 'three'
 import { Cut, blue, cream, glass, gold, ink, instance, loft, paper, PI, red, sea, type V } from '../ink.ts'
+import { CRATE_INKS, type CrateInk } from '../crate-look.ts'
 import { flat } from '../terrain.ts'
 import { signName } from '../signs.ts'
 import { lettering } from '../lettering.ts'
@@ -181,20 +182,20 @@ export function control(m: Cut) {
   m.shadowShape((p) => p.box(ink, 0, 14, 0, 21, 28, 19))
 }
 
-export function crate(m: Cut, name?: string) {
+export function crate(m: Cut, name?: string, { board, panel }: CrateInk = CRATE_INKS.plain) {
   const root = new Group()
-  m.box('#ac5b2b', 0, 7, 0, 24, 14, 16)
+  m.box(board, 0, 7, 0, 24, 14, 16)
   for (const s of [-1, 1]) {
     m.box(gold, s * 10, 7, 0, 2.7, 15, 17)
     m.box(cream, 0, 7 + s * 6, 0, 25, 1.5, 18)
-    m.box('#cf8132', 0, 7, s * 8, 19, 10, 0.8)
+    m.box(panel, 0, 7, s * 8, 19, 10, 0.8)
     for (let i = -1; i < 2; i++) m.box(ink, i * 4, 10, s * 8.5, 2.6, 1, 1)
   }
   m.panel(ink, 0, 5, 9, 18, 6.8)
   m.panel(paper, 0, 5, 9.1, 17, 5.8)
   if (name) lettering(m, signName(name), 0, 5, 9.18, 15, 4.5, ink)
   const lid = new Cut(m.press)
-  lid.box('#db8d43', 0, 0.5, 8, 25, 1.6, 18)
+  lid.box(panel === CRATE_INKS.plain.panel ? '#db8d43' : panel, 0, 0.5, 8, 25, 1.6, 18)
   for (const s of [-1, 1]) lid.beam(cream, [s * 11, 1.35, 1], [s * -11, 1.35, 15], 1.6)
   const hinge = lid.finish()
   hinge.position.set(0, 14, -8)

@@ -20,6 +20,7 @@ import { attackOn, nextPart, nightAhead, pickUpCuts, projectOf, stakeFault, wait
 import { STAR_ROUND, brokenThing, mendPriceM, mendTurns, readPark } from './rules.ts'
 import { fieldOf, layRoute, prune, routeTo, type Field, type Mode } from './ways.ts'
 import { SCENERY, type SceneryKind } from '../data/scenery.ts'
+import { CRATE_WOODS } from '../data/theMove.ts'
 import { carried, hasCome, refusedAt, remembered, settled, worthM, type Unfit } from './pieces.ts'
 
 export type PlaceableBuilding = Exclude<BuildingKind, 'visitorCenter' | 'lab'>
@@ -63,6 +64,10 @@ export type Action =
   | { readonly type: 'decor'; readonly put: readonly Put[]; readonly take: readonly number[] }
   /** R301: a pen's own look. Free; no number changes. */
   | { readonly type: 'dress'; readonly id: number; readonly look: PenLook }
+  /** The crate one of them will travel in painted: a pen's animal, or one bought into a crate (`ahead`). */
+  | { readonly type: 'wood'; readonly id: number; readonly ahead?: true; readonly wood: number }
+  /** The animal for sale bought straight into a crate: no ground is wanted for it here, and it goes along. */
+  | { readonly type: 'ahead' }
 
 /** One piece to lay. `of`: the pen whose animal a statue shows. */
 export interface Put {
@@ -72,6 +77,8 @@ export interface Put {
   readonly look: number
   readonly ink: number
   readonly of?: number
+  /** A statue of one of his that stands in another area of the island: who it is, since no pen here has it. */
+  readonly model?: Omit<NonNullable<FbPiece['of']>, 'pen'>
 }
 
 /** Why a click is refused. Every refusal carries one as a value; the screen owns its picture and words (R118 (1)). */
@@ -480,13 +487,13 @@ function rule(park: FbPark, action: Action): Outcome {
         const why = refusedAt({ ...park, decor }, put)
         if (why) return refuse(why)
         const pen = put.kind === 'statue' ? pens.find((p) => p.id === put.of) : undefined
-        if (put.kind === 'statue' && !pen) return refuse({ code: 'unknown', id: put.of ?? -1 })
+        if (put.kind === 'statue' && !pen && !put.model) return refuse({ code: 'unknown', id: put.of ?? -1 })
         // One that came over with its animal is only stood up (R329).
         const cast = pen?.casts?.[0]
         if (pen && cast !== undefined) pens = pens.map((q) => { if (q !== pen) return q; const { casts, ...rest } = q; return casts!.length > 1 ? { ...rest, casts: casts!.slice(1) } : rest })
         decor = [...decor, {
           id: draft.nextPiece ?? 1, kind: put.kind, spot: put.spot, turn: put.turn, look: cast ?? put.look, ink: put.ink, day: park.day, ...(cast === undefined ? {} : { came: true as const }),
-          ...(pen ? { of: { pen: pen.id, species: pen.species, name: pen.name, ...(pen.coat ? { coat: pen.coat } : {}), ...(pen.genes ? { genes: pen.genes } : {}) } } : {}),
+          ...(pen ? { of: { pen: pen.id, species: pen.species, name: pen.name, ...(pen.coat ? { coat: pen.coat } : {}), ...(pen.genes ? { genes: pen.genes } : {}) } } : put.kind === 'statue' ? { of: { pen: -1, ...put.model! } } : {}),
         }]
         draft.nextPiece = (draft.nextPiece ?? 1) + 1
         if (cast === undefined) priceM += spec.priceM
@@ -494,6 +501,20 @@ function rule(park: FbPark, action: Action): Outcome {
       draft.decor = decor
       if (pens !== park.pens) draft.pens = [...pens]
       return finish(draft, priceM, NONE)
+    }
+    case 'wood': {
+      const of = action.ahead ? park.ahead?.find((a) => a.key === action.id) : park.pens.find((p) => p.id === action.id)
+      if (!of) return refuse({ code: 'unknown', id: action.id })
+      if ((of.wood ?? 0) === action.wood || !CRATE_WOODS[action.wood]) return refuse({ code: 'same' })
+      const paint = <T extends { readonly wood?: number }>(x: T): T => { const { wood: _, ...plain } = x; return (action.wood ? { ...plain, wood: action.wood } : plain) as T }
+      return { ok: true, park: action.ahead ? { ...park, ahead: park.ahead!.map((a) => (a === of ? paint(a) : a)) } : { ...park, pens: park.pens.map((p) => (p === of ? paint(p) : p)) }, priceM: 0, laid: NONE }
+    }
+    case 'ahead': {
+      const { sale } = park
+      if (!sale) return refuse({ code: 'unknown', id: -1 })
+      if (park.cashM < sale.priceM - 1e-9) return refuse({ code: 'cash', priceM: sale.priceM, cashM: park.cashM })
+      const all = park.ahead ?? [], worn = { ...park, nextId: park.nextId + all.length, pens: [...park.pens, ...all.map((a) => ({ name: a.name }) as FbPen)] }
+      return { ok: true, park: { ...park, cashM: park.cashM - sale.priceM, sale: undefined, ahead: [...all, { key: (all.at(-1)?.key ?? 0) + 1, species: sale.species, name: defaultName(worn), day: park.day }] }, priceM: sale.priceM, laid: NONE }
     }
     case 'dress': {
       const pen = park.pens.find((p) => p.id === action.id)

@@ -70,20 +70,25 @@ describe('the closing year', () => {
     expect(kinds().has('sign') && kinds().has('museum')).toBe(true)
   })
 
-  // play-run-1, play-run-3 (2026-12-22): both said yes to a diplodocus no ground of theirs would take.
-  it('sells no animal the zoo has no room for', () => {
+  // play-run-1, play-run-3 (2026-12-22): both said yes to a diplodocus no ground of theirs would take; day-1 (2026-12-23) tried about 25 places for his.
+  it('sells one every month whatever room there is: what has no ground here goes straight into a crate, one a month', () => {
     const run = closing(1)
-    for (let month = 1; month < 4; month++) {
-      const species = saleOf(run)
-      if (!species) continue
-      run.sales.push(species)
-      expect(penOptions({ ...run.park, cashM: 1e6 }, [species], () => 'wire', 1000, false, false).some((a) => act({ ...run.park, cashM: 1e6 }, a).ok)).toBe(true)
-    }
-    run.park = { ...run.park, owner: run.park.owner.map((o) => (o < 0 ? 99 : o)), kind: run.park.kind.map((k) => (k === 0 ? 1 : k)) }
-    expect(saleOf(run)).toBeNull()
+    run.park = { ...run.park, cashM: 1000, owner: run.park.owner.map((o) => (o < 0 ? 99 : o)), kind: run.park.kind.map((k) => (k === 0 ? 1 : k)) }
+    run.flowM = 0
+    const { species, priceM } = run.park.sale!, had = cashOf(run), pens = run.park.pens.length
+    expect(enter(run, { tick: run.tick, kind: 'act', action: { type: 'ahead' } })).toBe(true)
+    expect(had - cashOf(run)).toBeCloseTo(priceM, 6)
+    expect(run.park.pens).toHaveLength(pens)
+    expect(run.park.ahead).toMatchObject([{ species }])
+    expect(run.park.pens.map((p) => p.name)).not.toContain(run.park.ahead![0]!.name)
+    // Not a herd in an afternoon: the next comes with the next month.
+    expect(run.park.sale).toBeUndefined()
+    expect(enter(run, { tick: run.tick, kind: 'act', action: { type: 'ahead' } })).toBe(false)
+    expect(saleOf(run)).not.toBe(species)
+    expect(saleOf(run)).not.toBeNull()
   })
 
-  it('has the next one for sale as soon as one is bought, for half its price, and one again when land is bought where none had room', () => {
+  it('has the next one for sale as soon as one is bought, for half its price', () => {
     const run = closing(1)
     run.park = { ...run.park, cashM: 1000 }
     run.flowM = 0
@@ -93,9 +98,6 @@ describe('the closing year', () => {
     expect(had - cashOf(run)).toBeCloseTo((whole.ok ? whole.priceM : NaN) - FB_SPECIES[first].priceM * (1 - RUN_OFFERS.saleShare), 6)
     // The next one is not the same again.
     expect(run.park.sale?.species).not.toBe(first)
-    while (run.park.sale) expect(enter(run, { tick: run.tick, kind: 'act', action: place()! })).toBe(true)
-    expect(run.events.at(-1)).toMatchObject({ kind: 'sale', species: null })
-    expect(enter(run, { tick: run.tick, kind: 'act', action: { type: 'land' } })).toBe(true)
     expect(run.park.sale).toBeDefined()
   })
 
