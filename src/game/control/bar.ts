@@ -3,7 +3,7 @@
  * button that sends the guests out; at the top what is out, and what it has cost so far. All of it answers on the press.
  */
 import { COMFORT } from '../../core/view/comfort.ts'
-import { ARMS_DOES, ARMS_WORD, CREW_DOES, CREW_WORD, EVACUATE, EVACUATE_DOES, GUARDS, LAB_CREW } from '../../core/view/controlWords.ts'
+import { ARMS_DOES, ARMS_WORD, CREW_CALLS, CREW_DOES, CREW_WORD, EVACUATE, EVACUATE_DOES, GUARDS, HURT_WORD, LAB_CREW } from '../../core/view/controlWords.ts'
 import { CONTROL_TICKS, HELI, ticks } from '../../core/data/control.ts'
 import { billNow, type EscapeResult } from '../../core/control/result.ts'
 import { about, armed, loose, type Beast, type Escape, type Fate, type Unit } from '../../core/control/state.ts'
@@ -53,6 +53,10 @@ export const CSS = `
 .ctl-evac:hover{background:#1c2629}
 .ctl-bar [data-tip]{position:relative}
 .ctl-bar [data-tip]:hover::after{content:attr(data-tip) '.';position:absolute;left:0;bottom:calc(100% + 10px);width:230px;box-sizing:border-box;padding:7px 10px;background:#0f1618;border:1px solid ${LOOK.line};color:${LOOK.line};font:600 13px/1.35 system-ui,sans-serif;letter-spacing:0;text-transform:none;text-align:left;pointer-events:none;z-index:4}
+/* The crew on the radio, over its own card; what the card says pointed at takes its place. */
+.ctl-call{position:absolute;left:0;bottom:calc(100% + 10px);width:max(100%,calc(172px*var(--u)));box-sizing:border-box;padding:calc(6px*var(--u)) calc(9px*var(--u));background:#0f1618;border:1px solid ${LOOK.crew};color:${LOOK.crew};font:600 calc(13px*var(--u))/1.32 system-ui,sans-serif;letter-spacing:0;text-transform:none;text-align:left;pointer-events:none;z-index:3}
+.ctl-call::after{content:'';position:absolute;left:calc(24px*var(--u));top:100%;border:calc(6px*var(--u)) solid transparent;border-top-color:${LOOK.crew};border-bottom:0}
+.ctl-card:hover .ctl-call{visibility:hidden}
 .ctl-bar .ctl-arms [data-tip]:hover::after,.ctl-bar .ctl-evac[data-tip]:hover::after{left:auto;right:0}
 .ctl-evac.on{background:${LOOK.people};color:#0b1012;cursor:default}
 .ctl-out{flex:1 1 0;min-width:0;display:flex;justify-content:center;gap:calc(6px*var(--u));pointer-events:none}
@@ -130,11 +134,17 @@ export interface Bar {
   /** The bar's height in pixels, which the map keeps clear of. */
   height(): number
   sync(e: Escape, chosen: number | null): void
+  /** What each unit calls over its card, by its number; null: nobody calls. */
+  calls(says: ReadonlyMap<number, string> | null): void
   /** The cameras' pictures of what is out, `seconds` on. */
   roll(e: Escape, seconds: number): void
   /** The whole of it in pictures, once it is over. */
   bill(r: EscapeResult): void
 }
+
+/** What a unit calls the first time anybody sits here. */
+export const callOf = (e: Escape, u: Unit, it: string): string =>
+  u.kind !== 'team' ? CREW_CALLS[u.kind](it) : CREW_CALLS[({ lab: 'lab', control: 'guards' } as const)[e.park.buildings.find((b) => b.id === u.building)?.kind as 'lab'] ?? 'station'](it)
 
 /** `numbers`: a numeral for a unit that has one like it, the same on its card and beside it on the map. */
 export function createBar(e: Escape, figures: Figures, numbers: ReadonlyMap<number, string>): Bar {
@@ -180,6 +190,14 @@ export function createBar(e: Escape, figures: Figures, numbers: ReadonlyMap<numb
   return {
     root, cards, arms, evacuate,
     height: () => bar.getBoundingClientRect().height || 92,
+    calls(says) {
+      for (const u of e.units) {
+        const card = cards[u.id]!, text = says?.get(u.id) ?? '', on = card.querySelector('.ctl-call')
+        if ((on?.textContent ?? '') === text) continue
+        on?.remove()
+        if (text) { const call = make('ctl-call'); call.textContent = text; card.append(call) }
+      }
+    },
     sync(s, chosen) {
       s.units.forEach((u, i) => {
         const off = u.grounded || !armed(u)
@@ -208,7 +226,7 @@ export function createBar(e: Escape, figures: Figures, numbers: ReadonlyMap<numb
         beasts[i]!.row.className = `ctl-beast ${cls}`
         beasts[i]!.row.children[2]!.innerHTML = icon
       })
-      const text = `${s.guestsHurt ? `<span class="hurt">${ICON.hurt}${s.guestsHurt}</span>` : ''}${s.menHurt ? `<span class="hurt">${ICON.man}${s.menHurt}</span>` : ''}<span>${money(billNow(s))}</span>`
+      const text = `${s.guestsHurt ? `<span class="hurt">${ICON.hurt}${s.guestsHurt} ${HURT_WORD.guests}</span>` : ''}${s.menHurt ? `<span class="hurt">${ICON.man}${s.menHurt} ${HURT_WORD.men}</span>` : ''}<span>${money(billNow(s))}</span>`
       if (text !== sumWas) sum.innerHTML = sumWas = text
     },
     roll(s, seconds) {
@@ -228,7 +246,7 @@ export function createBar(e: Escape, figures: Figures, numbers: ReadonlyMap<numb
           box.style.color = a.fate === 'dead' || a.fate === 'gone' ? LOOK.out : LOOK.asleep
           animals.append(box)
         })
-        const people = make('', `<span style="color:${r.hurt ? LOOK.out : LOOK.dim}">${ICON.hurt}${r.hurt}</span>${r.menHurt ? `<span style="color:${LOOK.out}">${ICON.man}${r.menHurt}</span>` : ''}`)
+        const people = make('', `<span style="color:${r.hurt ? LOOK.out : LOOK.dim}">${ICON.hurt}${r.hurt} ${HURT_WORD.guests}</span>${r.menHurt ? `<span style="color:${LOOK.out}">${ICON.man}${r.menHurt} ${HURT_WORD.men}</span>` : ''}`)
         bill.append(animals, people, make('', '', 'strong'))
       }
       // One sum, here, in the corner and in what the assistant says: it was counted up before the player, who read three (isle-1).

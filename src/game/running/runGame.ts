@@ -43,6 +43,7 @@ import { landingOf } from '../../core/frontback/move.ts'
 import { saidInOrder } from '../move/said.ts'
 import type { PaletteTab, Shelf } from '../builder/shelves.ts'
 import { MOVE_WORDS } from '../move/moveWords.ts'
+import { dullClicks } from '../control/alarm.ts'
 import type { ControlView } from '../control/controlScreen.ts'
 import { createDusk, type Light } from './dusk.ts'
 import { createAnimalCard } from './animalCard.ts'
@@ -602,13 +603,14 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   })
   const onKey = (e: KeyboardEvent): void => {
     // On the control screen the numbers are its cards' (controlScreen.ts).
-    if (e.target instanceof HTMLInputElement || e.repeat || control) return
+    if (e.target instanceof HTMLInputElement || e.repeat || control || run.escape) return
     if (e.code === 'Space') { e.preventDefault(); pause() }
     const i = ['Digit1', 'Digit2', 'Digit3'].indexOf(e.code)
     if (i >= 0) setSpeed(i)
     if (e.code === 'KeyZ' && building()) garden.undo()
   }
   window.addEventListener('keydown', onKey)
+  const stopDulling = dullClicks(() => run.escape !== null && !control && !options.headless, () => sound?.play('ui.refuse', 0.35))
 
   // ---------------------------------------------------------------- the clock's news
 
@@ -742,7 +744,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     if (options.headless) return
     if (run.park.pens.length) fetchControls()
     if (!run.escape || control || runs(run) || !controls) return
-    control = controls.openControl({ stage, overlay }, { ...run.park, cashM: cashOf(run) }, run.escape.case, finish, { left, ordered: keep })
+    control = controls.openControl({ stage, overlay }, { ...run.park, cashM: cashOf(run) }, run.escape.case, finish, { left, ordered: keep, first: run.met.length <= 1 })
+
     left = undefined
   }
 
@@ -1121,6 +1124,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       window.removeEventListener('pointermove', onPointer, { capture: true })
       window.removeEventListener('pointerdown', onPointer, { capture: true })
       window.removeEventListener('keydown', onKey)
+      stopDulling()
       window.removeEventListener('pagehide', onHide)
       sound?.dispose()
       dusk.dispose()

@@ -21,6 +21,24 @@ export const CREW_DOES: Readonly<Record<UnitKind, string>> = {
   team: 'Four with guns, by truck. They put any of them to sleep, and rope it, slower than keepers do',
   helicopter: 'Four with guns, set down wherever you say',
 }
+/**
+ * The first time anybody sits here, over each unit's card until one has been sent: the crew on the radio, what a click does
+ * and what each of them is for (two players of 2026-12-23 found both by trying, and one never learned what the keepers
+ * do). `it`: what is out.
+ */
+export const CREW_CALLS = {
+  keepers: (it: string): string => `Keepers here. Once ${it} sleeps or calms down, we lead it home.`,
+  lab: (it: string): string => `Lab here, with darts. Click us, then click ${it}.`,
+  guards: (it: string): string => `Guards here, with darts, or bullets if you say so. Click us, then click ${it}.`,
+  station: (it: string): string => `Station here, with darts, or bullets if you say so. Click us, then click ${it}.`,
+  helicopter: (it: string): string => `Up here. Click us, then ${it}, or any ground you want us on.`,
+  /** The one that was clicked. */
+  chosen: (it: string): string => `Now click ${it}. Or a place on the ground, and we wait there.`,
+  /** The animal clicked with nobody chosen. */
+  whom: 'Click one of us first.',
+} as const
+/** Beside how many lie on the ground: nobody dies of a small escape (isle-4b read the number for an hour and did not know). */
+export const HURT_WORD = { guests: 'hurt', men: 'of ours hurt' } as const
 /** And what the alarm does and costs. */
 export const EVACUATE_DOES = `Everybody leaves by the gate. Each guest sent home costs $${Math.round(BILL.sentHome * 1000)}K`
 /** The owner's, 2026-12-19, of the full one: "You can trigger a full evacuation alarm". */

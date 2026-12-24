@@ -54,6 +54,7 @@ import { LETTER_CSS } from '../builder/letterCss.ts'
 import { looseAt } from '../builder/loose.ts'
 import { esc, mountOverlay, money, moneyDelta } from '../builder/panels.ts'
 import type { Rect } from '../builder/boxPlace.ts'
+import { dullClicks } from '../control/alarm.ts'
 import { openControl, type ControlView } from '../control/controlScreen.ts'
 import { createAnimalCard } from '../running/animalCard.ts'
 import { createDusk, type Light } from '../running/dusk.ts'
@@ -466,7 +467,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const cut = r.cut ? (): void => { over = true; start.onCut?.(r) } : undefined
     if (cut && (!r.escape || start.headless)) return cut()
     if (!r.escape || start.headless) return
-    control = openControl({ stage, overlay }, fieldOf(areaOf(r.isle, r.escape.area)!), r.escape.case, finish, { big: cut, left: unfinished, ordered: keep })
+    control = openControl({ stage, overlay }, fieldOf(areaOf(r.isle, r.escape.area)!), r.escape.case, finish, { big: cut, left: unfinished, ordered: keep, first: r.isle.met.length <= 1 })
     unfinished = undefined
   }
 
@@ -1307,7 +1308,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   }
   const onKey = (e: KeyboardEvent): void => {
     // On the control screen the numbers are its cards' (control/controlScreen.ts).
-    if (e.target instanceof HTMLInputElement || control) return
+    if (e.target instanceof HTMLInputElement || control || r.escape) return
     keys.add(e.code)
     if (e.repeat) return
     if (e.code === 'KeyR' && !(lines.has(active) && lines.now().turn())) garden.hand.holding() ? garden.hand.turn() : turnHand()
@@ -1330,6 +1331,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   canvas.addEventListener('wheel', onWheel, { passive: false })
   canvas.addEventListener('contextmenu', onContext)
   window.addEventListener('keydown', onKey)
+  const stopDulling = dullClicks(() => r.escape !== null && !control && !start.headless, () => sound('ui.refuse', 0.35))
   window.addEventListener('keyup', onKeyUp)
 
   /** The area whose ground is in the middle of the view, once the view is down among them. */
@@ -1664,6 +1666,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       window.removeEventListener('pagehide', onHide)
       for (const [k, f] of [['pointerdown', onDown], ['pointermove', onMove], ['pointerup', onUp], ['pointerleave', onLeave], ['wheel', onWheel], ['contextmenu', onContext]] as const) canvas.removeEventListener(k, f as EventListener)
       window.removeEventListener('keydown', onKey)
+      stopDulling()
+
       window.removeEventListener('keyup', onKeyUp)
       hand?.three?.dispose()
       garden.dispose()
