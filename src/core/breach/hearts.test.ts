@@ -40,8 +40,9 @@ const door: Partial<Record<HeartId, BreachAct>> = {}
 const night: Partial<Record<HeartId, BreachAct>> = {}
 /** The two that stand about most of what their player placed, on another island too: other rocks, masts and lookouts, other pens; and another's landing. */
 const other: Partial<Record<HeartId, BreachAct>> = {}
-/** Stables with somebody asleep in the stall. */
-let spare: BreachAct
+/** Stables with somebody asleep in the stall, and some that two pairs walk through: a third of all have a single round (measured on 24 islands, 2026-12-24, and as many before). */
+let spare: BreachAct, walked: { readonly door: BreachAct; readonly night: BreachAct }
+const throughOf = ({ level }: BreachAct) => level.prowl!.rounds.filter((r) => r.pen === undefined && r.ring.some((p) => inArea(level, p)))
 function islandOf(seed: number, hearts: readonly HeartId[], days: number): Partial<Record<HeartId, BreachAct>> {
   let isle: Isle = playIsle(seed, landingZoo(seed), 'sensible', days).isle
   return Object.fromEntries(hearts.map((h) => {
@@ -55,9 +56,12 @@ beforeAll(() => {
   for (const h of HEARTS) night[h] = withOneNight(door[h]!)
   // The stables of an island with a large plant-eater to spare for the stall: on half of them its only one leads the night, or is its big one, and the stall stands empty, as it may.
   const sleeps = (act: BreachAct): boolean => act.level.rooms![0]!.hatches.find((x) => x.stall !== undefined)!.hold === 'asleep'
-  spare = night.stables!
-  for (const seed of [2, 3, 5, 8]) if (!sleeps(spare)) spare = withOneNight(islandOf(seed, ['stables'], 16).stables!)
-  if (!sleeps(spare)) throw new Error('none of these islands has a large animal to spare for the stables: take others')
+  const stables = [door.stables!], laid = [night.stables!], busy = (i: number): boolean => throughOf(laid[i]!).length >= 2
+  for (const seed of [2, 3, 5, 8, 4]) if (!laid.some(sleeps) || !laid.some((_, i) => busy(i))) { stables.push(islandOf(seed, ['stables'], 16).stables!); laid.push(withOneNight(stables.at(-1)!)) }
+  const i = laid.findIndex((_, k) => busy(k)), asleep = laid.find(sleeps)
+  if (i < 0 || !asleep) throw new Error('none of these islands has a large animal to spare for the stables, or two pairs that walk through them: take others')
+  spare = asleep
+  walked = { door: stables[i]!, night: laid[i]! }
   // Island 11's player filled the ground by the middle of his strip: the helicopters had stood 130 metres from it (2026-12-24).
   for (const [h, d] of Object.entries({ ...islandOf(3, ['aviary', 'hatchery'], 24), ...islandOf(11, ['landing'], 16) })) other[h as HeartId] = withOneNight(d!)
 }, 240_000)
@@ -164,11 +168,10 @@ describe('a heart by night', () => {
 
   it('has rounds through it walked by the area\'s own pairs', () => {
     for (const h of HEARTS) {
-      const { level } = night[h]!
-      const through = level.prowl!.rounds.filter((r) => r.pen === undefined && r.ring.some((p) => inArea(level, p)))
+      const act = h === 'stables' ? walked.night : night[h]!, { level } = act, through = throughOf(act)
       // Two at the least: the open range of a player with three pens has few pairs, and none is added.
       expect(through.length, h).toBeGreaterThanOrEqual(2)
-      const kinds = new Set(door[h]!.level.packs.map((p) => p.species))
+      const kinds = new Set((h === 'stables' ? walked.door : door[h]!).level.packs.map((p) => p.species))
       for (const r of through) expect(kinds.has(level.packs.find((p) => p.id === r.pack)!.species)).toBe(true)
     }
   })
