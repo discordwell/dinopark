@@ -9,13 +9,9 @@ import * as T from 'three'
 import type { Look as Traits } from '../../core/data/genes.ts'
 import { filled, grow, liesOf, type Own } from './own.ts'
 import { PART } from '../../assets/looks/brochure/bodies/markings.ts'
+import type { Frame, Hold, HoldName, Ring } from '../../core/data/nightBodies.ts'
 
-/**
- * How each doing holds the body, over its own hip height: `h` hips, `pitch` the back (nose down), `up` and `ahead` the skull's
- * hinge from where the body was cut, `lean` the hips' shift ahead. `still`: no breath, no sway.
- */
-export interface Hold { readonly h: number; readonly pitch: number; readonly up: number; readonly ahead: number; readonly lean: number; readonly gape: number; readonly still: number; readonly arm: number; readonly tail: number }
-export type HoldName = 'ease' | 'walk' | 'look' | 'warn' | 'coil' | 'run' | 'spring' | 'feed' | 'track' | 'scent' | 'stare' | 'guard' | 'call'
+export type { Hold, HoldName, Ring }
 
 /** The bones, in the order the skin counts them. */
 export const BONE = { tail4: 0, tail3: 1, tail2: 2, tail1: 3, pelvis: 4, chest: 5, neck1: 6, neck2: 7, head: 8, thighL: 9, shinL: 10, metaL: 11, toesL: 12, thighR: 13, shinR: 14, metaR: 15, toesR: 16, upperL: 17, foreL: 18, upperR: 19, foreR: 20 } as const
@@ -23,35 +19,19 @@ export const BONES = 21
 /** The bones along the back, tail to skull: the skin bends between them. */
 export const SPINE = [BONE.tail4, BONE.tail3, BONE.tail2, BONE.tail1, BONE.pelvis, BONE.chest, BONE.neck1, BONE.neck2, BONE.head] as const
 
-/** A cross section of the body: how far along (z), how high over the hip (y), half its width, half its height. */
-export type Ring = readonly [z: number, y: number, w: number, h: number]
 export type Tone = readonly [number, number, number]
 /** The corners of a cross section, from the top round by +X: shares of half its width and half its height. */
 export type Section = readonly (readonly [number, number])[]
 
-export interface Build {
-  /** How much larger it is drawn than the day's animal: held this low, one of the day's size would look up at you. */
-  readonly grow: number
-  /** Hip height standing at ease, and half the gap between the hips. */
-  readonly hip: number
-  readonly hipX: number
-  readonly leg: { readonly thigh: number; readonly shin: number; readonly meta: number; readonly toes: number; readonly thick: number }
-  /** Tail's end to nape. */
-  readonly spine: readonly Ring[]
-  /** Which ring each spine bone sits at (SPINE's order; may fall between two). */
-  readonly at: readonly number[]
-  /** Where the skull hinges on the nape; how the cut skull (skull.ts) is stretched and set on it, none for one whose head is in its skin (`mark.cut`); its eyes from that hinge. */
-  readonly hinge: readonly [y: number, z: number]
+/** One animal's build: its frame, which the rules' shot body is made of as well, and what is put on it here. */
+export interface Build extends Frame {
+  /** How the cut skull (skull.ts) is stretched and set on the hinge, none for one whose head is in its skin (`mark.cut`); its eyes from that hinge. */
   readonly skull?: { readonly scale: readonly [number, number, number]; readonly at: readonly [number, number, number] }
   readonly eye: readonly [x: number, y: number, z: number, r: number]
   /** The shoulder and the two lengths of the arm; none for one whose arms are lost in its breast. */
   readonly arm: { readonly at: readonly [x: number, y: number, z: number]; readonly upper: number; readonly fore: number; readonly thick: number; readonly claw: number } | null
   readonly coat: { readonly back: Tone; readonly flank: Tone; readonly belly: Tone }
   /** What the kind is known by in a light, drawn over the body. */
-  /** How it holds itself where that is not a hunter's way (pose.ts HOLDS). */
-  readonly holds?: Readonly<Partial<Record<HoldName, Hold>>>
-  /** Nothing it eats is you: it feeds as it stands about, watches you come, and its eyes give your light nothing back. */
-  readonly gentle?: true
   readonly mark: { readonly ink: number; readonly cut: (c: Cutter, b: Build, look?: Traits) => void }
 }
 
