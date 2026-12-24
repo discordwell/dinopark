@@ -163,14 +163,20 @@ for half a second and is no target after. Hands on a hatch's wheel are bitten, a
 takes the last step itself, a step and a half ahead or a little to one side (`ROOM.stepToUse`), and farther off does nothing. The card that ends the night comes slowly out of its dark and says who of the
 men on his radio lived. The big one stood still for good where the net had no way for it from the very cell it stood in, or where there was no place ahead of him to wait at: it goes about on.
 
-| 24 sneaking nights | before this branch | `99b9a1831` |
-|---|---|---|
-| out | 24 | 24 |
-| minutes | 22.1 | 21.7 |
-| hurts | 2.3 | 3.5 |
-| longest empty stretch, mean and worst | 46.5 s, 97 s | 32.1 s, 45 s |
+| 24 sneaking nights | before this branch | `99b9a1831` | `70019dcc5` |
+|---|---|---|---|
+| out | 24 | 24 | 24 |
+| minutes | 22.1 | 21.7 | 23.2 |
+| hurts | 2.3 | 3.5 | 3.9 |
+| longest empty stretch, mean and worst | 46.5 s, 97 s | 32.1 s, 45 s | 27.0 s, 37 s |
 
-Of the hurts, the big one on the last walk gives most of the difference (R335). **Everywhere the night sends him can be walked to, and nothing holds him**: 0 of 400 laid nights (three scripted builders,
+Of the hurts, the big one on the last walk gives most of the difference (R335). At `70019dcc5` the hunters also learn from a kill and leave off in six ways (`gunshy.ts`, `ends.ts`,
+night-rules.md), and a pair eating near him no longer counts as an empty stretch (`spell.ts` EATS), which is most of the last step down.
+
+**Then**, after far-3 (the night across the island, candidate 118) and a last walk by hand: a pair kept in a stall lies down again instead of pacing over the lid all night, and what a siren draws to a lid stays its own
+time there, 26 to 62 s, no two hatches alike (`ALL_CLEAR.hatchSeconds`). One that looks for him from an edge it cannot come down by looks over and goes on. The big one is let out of whatever its charge has
+left it in. Those at a stopped jeep have a place each. The man who falls for him leaves two rounds by his hand (`LOOSE.byTheFallen`), and lies on the page where the rules have him: until 2026-12-24 a page that
+drew fewer frames than the rules took steps laid him up to 8 m away. After the second round past an animal from the hip one of his men says how a gun is held, once (R348). **Everywhere the night sends him can be walked to, and nothing holds him**: 0 of 400 laid nights (three scripted builders,
 seeds 1 to 36, bare, built and furnished; test parks, islands and hearts), where it was 49 of 366 (`src/core/breach/opened.ts`, `tools/play/finish.ts`).
 
 `tools/play/lastWalk.ts` counts the last walk over scripted nights; `?park=<name>&attack=last` opens a test park's night before its last all-clear.
