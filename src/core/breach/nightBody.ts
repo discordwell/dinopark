@@ -172,7 +172,7 @@ function kneeOf(hip: Yz, ankle: Yz, thigh: number, shin: number): Yz {
 }
 
 /** The leap: how much higher its hips are at the top of it, by kind, how long it is drawn for, seconds, and how far under them and ahead its feet are, shares of the hip's height (pose.ts). */
-const LEAP = { up: { velociraptor: 0.73, dilophosaurus: 0.23, gallimimus: 0, compy: 0.4 }, seconds: 0.625, under: 0.48, ahead: 0.3 } as const
+const LEAP = { up: { velociraptor: 0.73, dilophosaurus: 0.23, gallimimus: 0, compy: 1.55 }, seconds: 0.625, under: 0.48, ahead: 0.3 } as const
 /** The head bent down to the ground, over it by this share of the hip's height (over 0.88, pose.ts `bent`). */
 const BENT: Readonly<Partial<Record<HoldName, number>>> = { feed: 0.2, scent: 0.17, guard: 0.62 }
 /** How far down its skull points where it does not look at you, radians. */
