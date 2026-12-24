@@ -316,7 +316,8 @@ export function createHands(press: Press): OwnHandsRig {
 
       // The whole turned about the eye by where the gun points: at the eye exactly, at the hip only felt.
       const felt = 0.35 + 0.65 * up
-      aimed.quaternion.copy(turnOf(h.aim.pitch * felt, h.aim.yaw * felt, 0))
+      // A round fired from the hip takes the barrel with it to where it goes.
+      aimed.quaternion.copy(turnOf(h.aim.pitch * felt + (h.flew?.pitch ?? 0), h.aim.yaw * felt + (h.flew?.yaw ?? 0), 0))
       aimed.updateMatrix()
       revolver.gun.visible = gunned && pistol
       rifle.gun.visible = gunned && !pistol

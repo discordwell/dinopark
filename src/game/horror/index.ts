@@ -10,7 +10,7 @@
  *   coat the player painted where a light or a few metres show it (R257, hide.ts).
  * - The large one (bull.ts) on its day's legs, in the same wet hide (wetSkin.ts).
  * - Its name on its pen (namePlates.ts), and the way to it on the park's signposts (signposts.ts).
- * - What a round does (pose.ts, hide.ts, blood.ts); what eyes give back of your light (eyes.ts).
+ * - What a round does (pose.ts, hide.ts, blood.ts), and where one goes that meets no body (strikes.ts); what eyes give back of your light (eyes.ts).
  */
 import * as T from 'three'
 import { animalGaze, coatInk, setCoat, type Coat } from '../../assets/looks/brochure/index.ts'
@@ -37,6 +37,7 @@ import { heldFor, pose, seedOf, type Held, type Puppet } from './pose.ts'
 import { jaws } from './skull.ts'
 import { skyNames } from './skyNames.ts'
 import { smokes } from './smoke.ts'
+import { createStrikes } from './strikes.ts'
 import { signposts } from './signposts.ts'
 import { FRILL, PICKER, RAPTOR, RUNNER } from './species.ts'
 import { storm } from './storm.ts'
@@ -92,11 +93,12 @@ export const makeHorror: MakeHorror = (stage) => {
   const eyes = createEyes(viewport)
   const stainHide = hide(0x000000)
   const blood = createBlood(stainHide.material)
+  const strikes = createStrikes(stainHide.material)
   const plates = stage.pens ? namePlates(still, stage.pens, stage.scenery.namesBelow) : null
   const signs = stage.scenery.signposts ? signposts(stage.scenery.signposts, stage.scenery.penSigns) : null
   const smoke = stage.scenery.smoke?.length ? smokes(stage.scenery.smoke) : null
   const names = stage.scenery.gateNames?.length ? skyNames(stage.scenery.gateNames) : null
-  world.add(eyes.object, blood.object, ...(smoke ? [smoke.object] : []), ...(names ? [names.object] : []), ...(plates ? [plates.object] : []), ...(signs ? [signs.object] : []))
+  world.add(eyes.object, blood.object, strikes.object, ...(smoke ? [smoke.object] : []), ...(names ? [names.object] : []), ...(plates ? [plates.object] : []), ...(signs ? [signs.object] : []))
 
   const cut = new Map<string, Body>()
   const cutBeasts = new Map<string, Body<Beast>>()
@@ -109,14 +111,14 @@ export const makeHorror: MakeHorror = (stage) => {
   /** When a round last met each animal, on the screen's clock. */
   const hitAt = new Map<string, number>()
   const met = new Set<string>()
+  /** The rounds already shown: a frame drawn twice shows each once. */
+  const flown = new WeakSet<object>()
   const dripped = new Map<string, T.Vector3>()
   let pairs: EyePair[] = []
   let view: FirstPersonView | null = null
   let now = 0
   let looking: ReadonlySet<string> = new Set()
   let struck: ReadonlySet<string> = new Set()
-  /** The marks of rounds that struck no body, each thrown up once. */
-  const strikes = new Set<string>()
 
   const ahead = new T.Vector3()
   const p = new T.Vector3()
@@ -244,22 +246,18 @@ export const makeHorror: MakeHorror = (stage) => {
   }
 
   const look: HorrorLook = {
-    // Today's red spray and the shot's red streak are not drawn: a round is a flash, a noise and what it does to a body.
-    // Nor the paper stars where a round that missed strikes stone or earth ("white shards", playtest far-2, 467 to 475): what it knocks loose there is dark, and falls.
-    entities(list) {
-      for (const e of list) if (e.asset === 'fx.spark' && !strikes.has(e.key)) {
-        strikes.add(e.key)
-        const at = new T.Vector3(e.at.x, e.at.y, e.at.z), back = camera.position.clone().sub(at).setY(0).normalize().multiplyScalar(0.5)
-        blood.burst(at, back, Math.min(at.y, weather.ground.height(at.x, at.z)), strikes.size * 7.3, now)
-      }
-      return list.filter((e) => e.asset !== 'fx.blood' && e.asset !== 'fx.tracer' && e.asset !== 'fx.spark')
-    },
+    // Today's red spray and the shot's red streak are not drawn: a round is a flash, a noise and what it does to a body, or to what it goes into (strikes.ts).
+    entities: (list) => list.filter((e) => e.asset !== 'fx.blood' && e.asset !== 'fx.tracer'),
     begin(v, seconds) {
       view = v
       now = seconds
       looking = new Set(v.glints.map((g) => g.key))
       struck = new Set(v.struck ?? [])
       for (const key of met) if (!struck.has(key)) met.delete(key)
+      for (const [i, ends] of (v.flights ?? []).entries()) if (!flown.has(ends)) {
+        flown.add(ends)
+        strikes.flown(ends, seedOf(`${ends.at.x}|${ends.at.z}|${i}`), seconds, v.rain, v.hands?.raised ?? 0)
+      }
       pairs = []
       weather.clear()
       for (const d of all) {
@@ -314,6 +312,7 @@ export const makeHorror: MakeHorror = (stage) => {
       names?.frame(camera.position, now, view?.room?.below === true)
       eyes.set(pairs)
       blood.frame(now)
+      strikes.frame(now)
     },
     ...(weather.grade ? { grade: weather.grade } : {}),
     dispose() {
@@ -325,6 +324,7 @@ export const makeHorror: MakeHorror = (stage) => {
       names?.dispose()
       eyes.dispose()
       blood.dispose()
+      strikes.dispose()
       stainHide.material.dispose()
       press.stock.dispose()
       cloth.dispose()
@@ -368,7 +368,7 @@ export const makeHorror: MakeHorror = (stage) => {
     const puppet = puppetOf(instance, d, build)
     r.visible = false
     stand(e, r, h, build)
-    pose(d.body, d.bones, h, e, puppet, frame, camera.position, looking.has(e.key) || (build.gentle === true && e.clip !== 'eat' && frame.position.distanceTo(camera.position) < NOTICES_METRES) || e.key === 'opening:raptor' || (e.key === 'opening:large' && e.clip === 'watch'), now, view?.prowls?.[e.key], weather.ground.height)
+    pose(d.body, d.bones, h, e, puppet, frame, camera.position, looking.has(e.key) || (build.gentle === true && e.clip !== 'eat' && frame.position.distanceTo(camera.position) < NOTICES_METRES) || e.key === 'opening:raptor' || (e.key === 'opening:large' && e.clip === 'watch'), now, view?.prowls?.[e.key], weather.ground.height, view?.hands?.seconds)
     under.position.setFromMatrixPosition(im.multiplyMatrices(frame.matrixWorld, d.bones[BONE.pelvis]!.matrixWorld).multiply(new T.Matrix4().setPosition(d.body.bind[BONE.pelvis]!)))
     under.rotation.copy(frame.rotation)
     if (e.clip === 'death') {

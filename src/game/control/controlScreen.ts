@@ -24,7 +24,7 @@ import { createControlSound } from './hear.ts'
 import { lensOf, onGround, onScreen, widened, type Box, type Lens } from '../../core/view/controlFrame.ts'
 import { drawMap, type Standing } from './map.ts'
 import { createPicture, type Hand, type Picture, type Shown } from './picture.ts'
-import { BEATS, TURN_CSS, TURN_SECONDS, createTurn, type Turn } from './turn.ts'
+import { BEATS, TURN_CSS, TURN_SECONDS, createTurn, readyRoom, type Turn } from './turn.ts'
 
 export interface ControlHost {
   readonly stage: Stage
@@ -81,6 +81,40 @@ export interface ControlOptions {
   readonly ordered?: (() => void) | undefined
 }
 
+/** Milliseconds of a frame that may go to what this screen will need: while its host still plays, and once it is up. */
+const AHEAD = { host: 5, here: 4 } as const
+const figuresFor = (stage: Stage, park: FbPark, e: Escape): Figures => createFigures(stage.renderer, park.pens, e.beasts.map((b) => b.pen), 3, e.units.some((u) => u.kind === 'helicopter'))
+/** The window as this screen has it: its glass, the room the ground has on it, and what a pixel of 720 high is there. Its own glass is drawn to the window, and its words with it as large as the player asks for. */
+function paneNow(): { readonly width: number; readonly height: number; readonly u: number; readonly box: Box } {
+  const width = window.innerWidth, height = window.innerHeight, u = Math.max(0.6, Math.min(width / 1280, height / 760)) * words()
+  return { width, height, u, box: { x: 26 * u, y: 40 * u, w: width - 52 * u, h: height - 92 * u - 60 * u } }
+}
+const ratioNow = (): number => Math.min(2, window.devicePixelRatio || 1)
+type Map = ReturnType<typeof drawMap>
+const mapKey = (lens: Lens, width: number, height: number, ratio: number): string => [lens.k, lens.x, lens.y, width, height, ratio].join()
+
+/** What is out, and what of the screen for it is worked out before the chair turns, a piece a frame: the escape itself, the room, the ground as it will first be seen, the figures. */
+interface Coming { readonly case: Case; readonly park: FbPark; frames: number; escape?: Escape; map?: { readonly key: string; readonly map: Map }; figures?: Figures }
+let coming: Coming | null = null
+/** Frames after something is out that are the host's alone: it has the animals that run to make. */
+const HOSTS = 4
+/**
+ * A little of the screen for a case, each frame from the moment something is out until the chair turns to it: taken all at once as it turned, the
+ * animals' pictures alone stood still for two to three seconds, in the middle of the alarm (2026-12-24).
+ */
+export function readyControl(stage: Stage, park: FbPark, c: Case): void {
+  if (coming?.case !== c) coming = { case: c, park, frames: 0 }
+  if (++coming.frames <= HOSTS) return
+  if (!coming.escape) coming.escape = startEscape(park, c)
+  else if (!coming.map) {
+    const { width, height, u, box } = paneNow(), lens = lensOf(coming.escape, box, NEAREST * u), ratio = ratioNow()
+    coming.map = { key: mapKey(lens, width, height, ratio), map: drawMap(park, lens, width, height, ratio, new Set(c.pens)) }
+  } else if (!coming.figures) {
+    coming.figures = figuresFor(stage, park, coming.escape)
+    readyRoom(stage.renderer)
+  } else coming.figures.more(AHEAD.host)
+}
+
 export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: EscapeResult) => void, { big, left, first = false, ordered }: ControlOptions = {}): ControlView {
   const { stage } = host
   const canvas = stage.renderer.domElement
@@ -88,7 +122,9 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
   style.textContent = CSS + TURN_CSS
   document.head.append(style)
 
-  const e = left ? resumeEscape(park, c, left) : startEscape(park, c)
+  const ready = coming?.case === c ? coming : null
+  coming = null
+  const e = left ? resumeEscape(park, c, left) : (ready?.park === park ? ready.escape : undefined) ?? startEscape(park, c)
   let beat: Beat = 'there'
   /** Seconds into the beat, seconds since it opened, seconds since the last tick of the rules. */
   let t = 0, clock = 0, acc = 0
@@ -116,7 +152,7 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
   }
   const before = still()
 
-  const figures: Figures = createFigures(stage.renderer, park.pens, e.beasts.map((b) => b.pen), 3, e.units.some((u) => u.kind === 'helicopter'))
+  const figures: Figures = ready?.figures ?? figuresFor(stage, park, e)
   const sound = createControlSound()
 
   // ---- the page: a room to turn in, the screen itself, and one thing that takes every click.
@@ -146,22 +182,21 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
   let middle: Spot = { x: SITE_X / 2, y: SITE_Y / 2 }
   const out = new Set(c.pens)
   const fit = (): void => {
-    width = window.innerWidth
-    height = window.innerHeight
-    // Its own glass is drawn to the window, and its words with it as large as the player asks for.
-    u = Math.max(0.6, Math.min(width / 1280, height / 760)) * words()
+    ;({ width, height, u, box } = paneNow())
     root.style.setProperty('--u', String(u))
-    box = { x: 26 * u, y: 40 * u, w: width - 52 * u, h: height - 92 * u - 60 * u }
     show(lensOf(e, box, NEAREST * u))
   }
+  /** The ground as it was drawn before the chair turned, for the first time it is shown. */
+  let laid = ready?.map
   /** The ground drawn through a lens, kept until the next. */
   const show = (through: Lens): void => {
     lens = through
     middle = onGround(lens, { x: width / 2, y: height / 2 })
-    const ratio = Math.min(2, window.devicePixelRatio || 1)
+    const ratio = ratioNow()
     mapEl.width = Math.round(width * ratio)
     mapEl.height = Math.round(height * ratio)
-    map = drawMap(park, lens, width, height, ratio, out)
+    map = laid?.key === mapKey(lens, width, height, ratio) ? laid.map : drawMap(park, lens, width, height, ratio, out)
+    laid = undefined
     labels(map.canvas, ratio)
   }
   /** The animals still in their pens, dim, and every pen's name: the player's own park. */
@@ -385,6 +420,7 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
       if (closed) return 'closed'
       clock += seconds
       t += seconds
+      figures.more(AHEAD.here)
       if (beat === 'there') {
         paint()
         if (t >= TURN_SECONDS) {

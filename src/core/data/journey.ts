@@ -88,6 +88,8 @@ export const WORSE = {
   apart: 22,
   /** The most pens that may stand open to anyone among a hall's, in place of one. */
   ways: [1, 2, 3, 4],
+  /** What a pen that stands open costs in that choice for every so many metres it lies farther from the gate than the nearest pen. */
+  walk: 9,
 } as const
 
 /** Who is out on it (R343). */

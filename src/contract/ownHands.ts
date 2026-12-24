@@ -79,6 +79,8 @@ export interface OwnHands {
   /** The night's own seconds, for what never stops: a breath, a tremble. */
   readonly seconds: number
   readonly hurt: boolean
+  /** Fired from the hip a moment ago: how far off the look the barrel is, radians, as far as it still is. Absent: not. */
+  readonly flew?: { readonly yaw: number; readonly pitch: number }
 }
 
 /** What the free hand goes out to, as the view has it: where in the world, before the screen turns it into eye space. */
@@ -110,6 +112,8 @@ export interface HandsState {
   readonly kick: { readonly yaw: number; readonly pitch: number }
   /** The tick of the last shot. Absent: none yet. */
   readonly shotAt?: Tick
+  /** How far off the look the last round went, fired from the hip, radians, yaw left and pitch up: the barrel is seen to go there. Absent: from the eye. */
+  readonly flew?: { readonly yaw: number; readonly pitch: number }
   /** The cylinder (or the rifle's magazine) out, 0 to 1. */
   readonly open: number
   /** Seconds since it stood wholly open; below 0 while it is being shut. */

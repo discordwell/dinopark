@@ -12,7 +12,7 @@ import type { BreachLevel } from '../../contract/level.ts'
 import type { OwnHands, OwnHandsView, WorldReach } from '../../contract/ownHands.ts'
 import type { EntityView, FirstPersonView, Keycap } from '../../contract/view.ts'
 import { JEEP } from '../data/journey.ts'
-import { BINDING, LOOK_IN, REVOLVER, SWAP } from '../data/ownHands.ts'
+import { AIM, BINDING, LOOK_IN, REVOLVER, SWAP } from '../data/ownHands.ts'
 import { AMMO, JOB } from '../data/breach.ts'
 import { STATION_ROOM } from '../data/look.ts'
 import { TICK_HZ } from '../data/scale.ts'
@@ -129,7 +129,16 @@ export function ownHandsOf(act: BreachAct, view: FirstPersonView): OwnHandsView 
     low: b.player.stoop ?? 0,
     seconds: b.tick / TICK_HZ,
     hurt: b.hurt !== undefined,
+    ...thrownAside(b),
   }
+}
+
+/** The barrel thrown to where a round from the hip went (AIM.thrown). */
+function thrownAside({ hands: h, ...b }: BreachState): Pick<OwnHandsView, 'flew'> {
+  const since = h?.shotAt === undefined ? Infinity : (b.tick - h.shotAt) / TICK_HZ
+  if (h?.flew === undefined || since >= 2 * AIM.thrown.seconds) return {}
+  const k = AIM.thrown.times * Math.min(1, 2 - since / AIM.thrown.seconds) * (1 - h.raised)
+  return { flew: { yaw: h.flew.yaw * k, pitch: h.flew.pitch * k } }
 }
 
 /** What is held on the frame is your hands' own to draw: the old hands and guns, and what a shot drew from an old gun's muzzle. */

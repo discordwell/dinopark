@@ -3,6 +3,7 @@
 import type { IslePaper } from '../../contract/paper.ts'
 import type { MapNightView } from '../../contract/way.ts'
 import type { Vec2 } from '../../core/geom/vec2.ts'
+import { alongRoads } from '../../core/paper/isle.ts'
 import { HEART_PIECES } from '../../core/view/firstPersonView.ts'
 import { emblem } from '../../assets/looks/brochure/ui/emblem.ts'
 import { brochure, FOLDS, SHEET_SHAPE } from './brochure.ts'
@@ -511,7 +512,11 @@ export function drawIsleMarks(ctx: Ctx, { sheet, done, came }: NonNullable<MapNi
     for (let i = 1; i < came.length; i++) {
       const a = halls.find((q) => q.id === came[i - 1]),
         b = halls.find((q) => q.id === came[i])
-      if (a && b) line(ctx, hallAt(a), hallAt(b), 39 + i)
+      if (!a || !b) continue
+      // Out by the gate of the one, along the roads, in by the gate of the other, and not across what lies between.
+      const out = point(a, siteOf(a).entry), into = point(b, siteOf(b).entry), metres = ([x, y]: Point): Vec2 => ({ x: (x - 68) / K, z: (y - 110) / K })
+      const way = [hallAt(a), out, ...alongRoads(sheet.roads, metres(out), metres(into)).map(at), into, hallAt(b)]
+      for (let k = 1; k < way.length; k++) line(ctx, way[k - 1]!, way[k]!, 39 + 7 * i + k)
     }
     ctx.restore()
   }
