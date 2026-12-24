@@ -18,9 +18,10 @@ import { PERSONAS } from './core/scripted/personas.ts'
 import { scriptedInput } from './core/scripted/run.ts'
 import { breachScenery } from './core/view/firstPersonView.ts'
 import { IDLE_UI, viewOf } from './core/view/screen.ts'
+import { nightHead } from './game/scene/coasterHead.ts'
 
-// The areas' hearts are registered when the island of areas opens (startAreas.ts), the rest with the look.
-const registered = new Set<string>([...listAssets(), ...heartAssets].map((def) => def.name))
+// The areas' hearts are registered when the island of areas opens (startAreas.ts), the head on a coaster's front car, which is cut from the night's own skull, when the night does (fpScreen.ts), the rest with the look.
+const registered = new Set<string>([...listAssets(), ...heartAssets, nightHead].map((def) => def.name))
 
 /** Every `asset` field anywhere in a view, with where it was found. */
 function assetsIn(value: unknown, where: string, out: Map<string, string>): void {

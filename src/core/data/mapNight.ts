@@ -279,6 +279,8 @@ const ring = (corners: readonly (readonly [number, number])[], thickness: number
  */
 export const TOWN_GATE = {
   way: { half: 6, out: 14 },
+  /** And nothing grows or lies on the town's road beyond it, that far either side of its middle and that far down it: seen through the open gate it is the way out. */
+  road: { half: 3.5, metres: 60 },
   gap: { half: 5.25, deep: 1.1 },
   open: { leavesShown: false as boolean, lamp: 5.6, off: 1.6, power: 10, endSignal: 3.7 as number },
   /**

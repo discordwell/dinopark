@@ -100,7 +100,8 @@ export function stride(player: PlayerState, input: FirstPersonInput, dt: number)
 /** The station or strongpoint the point is in, by the cell the rules name it by. */
 export function insideOf(level: BreachLevel, at: Vec2): SiteCell | null {
   for (const zone of level.geometry.safeZones) {
-    if (zone.kind === 'underground') continue
+    // On ground with heights the strongpoint's walls stand as they are drawn, and nobody is in them: its square, wider than they are at every corner, was an unseen wall.
+    if (zone.kind === 'underground' || (zone.kind === 'strongpoint' && level.heights !== undefined)) continue
     const { min, max } = zone.bounds
     if (at.x >= min.x && at.x <= max.x && at.z >= min.z && at.z <= max.z) return zone.kind === 'strongpoint' ? level.strongpoint : zone.cell
   }

@@ -155,6 +155,8 @@ export interface Surface {
   readonly axis: 'x' | 'z' | null
   readonly y0: number
   readonly y1: number
+  /** Of the box only the strip from `a` (at `y0`) to `b` (at `y1`), so wide to each side. */
+  readonly strip?: { readonly a: Vec2; readonly b: Vec2; readonly half: number }
 }
 
 export function surfacesOf(houses: readonly House[]): Surface[] {
@@ -172,12 +174,22 @@ export function surfacesOf(houses: readonly House[]): Surface[] {
   }))
 }
 
-/** The height of a surface at a point over it. */
+/** The height of a surface at a point of its box; beside its strip there is nothing to stand on (-Infinity). */
 export const heightOn = (s: Surface, p: Vec2): number => {
+  if (s.strip !== undefined) {
+    const { a, b, half } = s.strip, d = sub(b, a), l2 = d.x * d.x + d.z * d.z
+    const t = ((p.x - a.x) * d.x + (p.z - a.z) * d.z) / l2, aside = ((p.x - a.x) * d.z - (p.z - a.z) * d.x) / Math.sqrt(l2)
+    // A hand's breadth past each end, so that where two strips meet at an angle no wedge is open between them.
+    const past = STRIP_LAPS / Math.sqrt(l2)
+    return aside > half || aside < -half || t < -past || t > 1 + past ? -Infinity : s.y0 + (s.y1 - s.y0) * Math.min(1, Math.max(0, t))
+  }
   if (s.axis === null) return s.y0
   const [lo, hi, at] = s.axis === 'x' ? [s.box.min.x, s.box.max.x, p.x] : [s.box.min.z, s.box.max.z, p.z]
   return s.y0 + (s.y1 - s.y0) * Math.min(1, Math.max(0, (at - lo) / (hi - lo)))
 }
+
+/** Metres a strip goes on past its ends. */
+export const STRIP_LAPS = 0.25
 
 /** Whether a place stands on the ground the houses take. */
 export const inArea = (level: Pick<BreachLevel, 'houses'>, p: Vec2): boolean => level.houses?.area.some((b) => within(p, b)) ?? false

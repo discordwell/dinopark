@@ -44,6 +44,8 @@ export interface EntityView {
    * means level. Round sixteen: a shot's tracer, which runs from the muzzle up or down to where the shot went.
    */
   readonly tilt?: number
+  /** R326: radians it leans to its right about its own front, turned after `tilt`. Absent: upright. */
+  readonly roll?: number
   readonly clip: ClipName | null
   /** Absolute seconds into `clip`; the asset's setPose is a pure function of (clip, time). */
   readonly clipTime: number
@@ -155,6 +157,8 @@ export type SoundName =
   // R294, what he built, at night (src/game/sound/ownVoices.ts): his gondola's horn, its motor starting, stopping, dying between towers; the cabin's hum as it goes and
   // stands, the motor's own; it comes to rest at a deck, goes over a tower, creaks where it hangs; hands on a ladder's rungs; a fountain that still runs.
   | 'cable.horn' | 'cable.starts' | 'cable.stops' | 'cable.dies' | 'cable.hum' | 'cable.idles' | 'cable.motor' | 'cable.clunk' | 'cable.mast' | 'cable.creak' | 'cable.rung' | 'cable.rain' | 'fountain.falls'
+  // R326, his coaster at night: its brake let off, its bell; the chain, the wheels, the rush of it, over a crest, braked home; the compressor, its valve; timber that gives, and the wind at the head of the climb.
+  | 'train.off' | 'train.bell' | 'train.chain' | 'train.rolls' | 'train.rush' | 'train.falls' | 'train.brakes' | 'train.fills' | 'train.ready' | 'train.creaks' | 'train.wind'
   // Sound ten (the builder, 10:44Z): the Ministry's seal pressed on the notice under the move's noDice line.
   | 'move.seal'
   // Sound fifteen (R177 (1), R182 (2)): the growl every bite comes after, from where the animal stands (the rules' `tell`),

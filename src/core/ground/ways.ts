@@ -46,6 +46,8 @@ export interface Net {
   readonly pen: Uint16Array
   /** Which of those pens (by the same number) are shut for the night, 1 each: no hunter goes in or out of one, by a gate, a ramp or over its wall. */
   readonly shut: Uint8Array
+  /** The nodes of a walk that runs askew high over the ground: over a pen's wall, not in at it. */
+  readonly aloft: ReadonlySet<number>
   /** The nodes over a cell's own ground there are, 0 where a cell has none, so most cells are asked once. */
   readonly nodes: number
   readonly world: World
@@ -87,10 +89,14 @@ function build(level: BreachLevel, w: World): Net {
     }
   }
   const extra: { y: number; k: number; pipe: LandCrossing | null }[] = []
+  const aloft = new Set<number>()
   for (const s of w.surfaces) each(s.box, 0, (k) => {
     const p = at(k)
     if (p.x < s.box.min.x || p.x > s.box.max.x || p.z < s.box.min.z || p.z > s.box.max.z) return
-    extra.push({ y: heightOn(s, p), k, pipe: null })
+    const y = heightOn(s, p)
+    if (y === -Infinity) return
+    if (s.strip !== undefined) aloft.add(cells + extra.length)
+    extra.push({ y, k, pipe: null })
   })
   const crossed = (c: LandCrossing): Bounds => ({ min: { x: Math.min(c.a.x, c.b.x), z: Math.min(c.a.z, c.b.z) }, max: { x: Math.max(c.a.x, c.b.x), z: Math.max(c.a.z, c.b.z) } })
   for (const c of w.land?.land.crossings ?? []) each(crossed(c), c.half, (k) => {
@@ -159,7 +165,7 @@ function build(level: BreachLevel, w: World): Net {
       for (const f of FITS) if (roof < y[n]! + HEIGHTS.fits[f].tall) open[n]! &= ~BIT[f]
     }
   }
-  return { origin: min, cols, rows, y, cell, next, open, ...footings(level, w, cols, rows, at, each), nodes, world: w, leaps: new Map() }
+  return { origin: min, cols, rows, y, cell, next, open, ...footings(level, w, cols, rows, at, each), aloft, nodes, world: w, leaps: new Map() }
 }
 
 /** What each cell's ground is, and which sunk pen it lies in. */
@@ -345,9 +351,9 @@ export const PERSON: Gait = { fit: 'person', bounds: false }
 function stepTo(net: Net, g: Gait, n: number, m: number): number {
   const bit = BIT[g.fit]
   const [a, b] = [net.pen[net.cell[n]!]!, net.pen[m]!]
-  // A zoo's wall holds what is in it, and what is kept in it keeps others out.
-  if (a !== b && g.fit !== 'person' && (net.shut[a] === 1 || net.shut[b] === 1)) return -1
   const found = nodeIn(net, m, net.y[n]!, bit)
+  // A zoo's wall holds what is in it, and what is kept in it keeps others out; a walk goes over it.
+  if (a !== b && g.fit !== 'person' && (net.shut[a] === 1 || net.shut[b] === 1) && !(net.aloft.has(n) && net.aloft.has(found))) return -1
   const near = found !== -1 && g.fit === 'person' && g.ways === true && Math.abs(net.y[found]! - net.y[n]!) > HEIGHTS.netStep ? -1 : found
   if (near !== -1 || (!g.bounds && g.drops !== true)) return near
   const cells = net.cols * net.rows
@@ -358,6 +364,25 @@ function stepTo(net: Net, g: Gait, n: number, m: number): number {
   // Up out of a pen, or into it from the wall's foot outside: its wall holds.
   if (rise > 0 && a !== 0 && b !== a) return -1
   return leapClear(net, g, n, m) ? m : -1
+}
+
+/**
+ * Where one comes down who walks off an edge: the ground a cell or two past the edge, whose foot stands nearer its wall than a body fits; -1 where the next cell is walked on to, or something
+ * stands on the edge.
+ */
+function fallsTo(net: Net, g: Gait, n: number, di: number, dj: number): number {
+  const k = net.cell[n]!
+  const [i, j] = [k % net.cols, Math.floor(k / net.cols)]
+  for (let t = 1; t <= 3; t++) {
+    const [x, z] = [i + di * t, j + dj * t]
+    if (x < 0 || z < 0 || x >= net.cols || z >= net.rows) return -1
+    const m = z * net.cols + x
+    for (let q = net.next[m]!; q !== -1; q = net.next[q]!) if (net.y[q]! <= net.y[n]! + HEIGHTS.step && net.y[q]! > net.y[m]! + HEIGHTS.step) return -1
+    if (net.y[m]! > net.y[n]! + HEIGHTS.step) return -1
+    if ((net.open[m]! & BIT[g.fit]) === 0) continue
+    return t > 1 && net.y[m]! < net.y[n]! - HEIGHTS.step && openAlong(net, g, nodeCentre(net, n), nodeCentre(net, m), net.y[n]!, Math.min(HEIGHTS.fits[g.fit].radius, 0.3)) ? m : -1
+  }
+  return -1
 }
 
 /** Whether a body steps from one node to the cell beside it. */
@@ -643,6 +668,11 @@ export function reached(level: BreachLevel, g: Gait, from: Spot, doors: readonly
   const step = (n: number, k: number): void => {
     const m = stepTo(net, g, n, k)
     if (m !== -1) add(m)
+    else if (g.drops === true) {
+      const by = k - net.cell[n]!
+      const down = fallsTo(net, g, n, Math.abs(by) === 1 ? by : 0, Math.abs(by) === 1 ? 0 : Math.sign(by))
+      if (down !== -1) add(down)
+    }
   }
   const through = new Map<number, number>()
   for (const [a, b] of doors) {
@@ -696,6 +726,11 @@ export function leadsBack(level: BreachLevel, g: Gait, goals: readonly Spot[], d
       if (di !== 0 && dj !== 0) continue
       if (i + di < 0 || j + dj < 0 || i + di >= net.cols || j + dj >= net.rows) continue
       for (let n = k + di + dj * net.cols; n !== -1; n = net.next[n]!) if (seen[n] === 0 && (net.open[n]! & BIT[g.fit]) !== 0 && stepTo(net, g, n, k) === m) add(n)
+      // Off an edge two or three cells away.
+      if (g.drops === true && m < net.cols * net.rows) for (let t = 2; t <= 3; t++) {
+        if (i + di * t < 0 || j + dj * t < 0 || i + di * t >= net.cols || j + dj * t >= net.rows) break
+        for (let n = k + (di + dj * net.cols) * t; n !== -1; n = net.next[n]!) if (seen[n] === 0 && (net.open[n]! & BIT[g.fit]) !== 0 && fallsTo(net, g, n, -di, -dj) === m) add(n)
+      }
     }
     for (const n of through.get(m) ?? []) add(n)
   }

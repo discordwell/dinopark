@@ -28,6 +28,7 @@ import { levelNav } from '../../level/geometry.ts'
 import { openingPoint } from './opening.ts'
 import { DROPS, onGround, sentTo } from './wayThrough.ts'
 import { flatPosts, lineSpots } from './cableways.ts'
+import { coasterSpots, flatCoasters, underRails } from './coasters.ts'
 
 // ---------------------------------------------------------------- what of a piece is solid
 
@@ -103,6 +104,7 @@ export function withOwnPieces(given: BreachLevel, park: ParkState, cleared: Read
   const laid = (): BreachLevel => withColliders(given, [
     ...given.geometry.colliders,
     ...flatPosts(park),
+    ...flatCoasters(given, park),
     ...pieces.flatMap((p): Collider[] => [...bodiesOf(p, null, torn.has(p.id)), ...(WALKED_ROUND.has(p.kind) && !torn.has(p.id) ? [{ id: `own:${p.kind}:${p.id}#ground`, shape: groundOf(p), blocksMove: true, blocksSight: false }] : [])]),
   ])
   let level = laid()
@@ -163,7 +165,7 @@ function shutBy(level: BreachLevel, before: BreachLevel, torn: ReadonlySet<numbe
 
 /** Ground the night keeps level about his things, and digs nothing near (the land's site, src/core/land/place/site.ts). What stands in a pen is on its floor. */
 export function ownSpots(level: BreachLevel, park: ParkState): { readonly at: Vec2; readonly radius: number; readonly keep: number }[] {
-  return [...lineSpots(level, park), ...(level.own?.pieces ?? []).flatMap((p) => {
+  return [...lineSpots(level, park), ...coasterSpots(level, park), ...(level.own?.pieces ?? []).flatMap((p) => {
     if (p.pen !== undefined || p.dug === true) return []
     const wide = Math.max(...SCENERY[p.kind].spots) - 1
     return [{ at: { x: p.x, z: p.z }, radius: OWN_GROUND.level[wide]!, keep: OWN_GROUND.keep[wide]! }]
@@ -192,21 +194,27 @@ function clearPlaces(level: BreachLevel): { readonly at: Vec2; readonly metres: 
 
 /** How high what stands of his comes, over its box: what a cabin has to clear (cableways.ts). As the art draws them. */
 const TOPS: Readonly<Partial<Record<OwnPiece['kind'], number>>> = { trees: 9, wall: 4.7, stall: 5, fountain: 6, arch: 9, topiary: 6.2, statue: 11.8, roof: 7, shade: 11.5, post: 4.5, lamp: 7 }
+/** Half as wide as it is drawn, at its widest. */
+const widthOf = (p: OwnPiece): number => (p.kind === 'shade' ? 4.5 : p.kind === 'statue' ? 5 : Math.max(...SCENERY[p.kind].spots) * 3 - 0.5)
 export const topsOf = (level: BreachLevel): { readonly box: { readonly min: Vec2; readonly max: Vec2 }; readonly top: number }[] => (level.own?.pieces ?? []).flatMap((p) => {
   const top = p.broken === true ? undefined : TOPS[p.kind]
   if (top === undefined) return []
-  const wide = p.kind === 'shade' ? 4.5 : p.kind === 'statue' ? 5 : Math.max(...SCENERY[p.kind].spots) * 3 - 0.5
+  const wide = widthOf(p)
   return [{ box: { min: { x: p.x - wide, z: p.z - wide }, max: { x: p.x + wide, z: p.z + wide } }, top: p.y + top }]
 })
 
-/** The level with his pieces at the heights they stand at, in place of the flat ones; what stands on a place the night needs lies in a heap, and so does what is `down` already (opened.ts). */
-export function ownStands(level: BreachLevel, down: ReadonlySet<number> = new Set()): BreachLevel {
+/**
+ * The level with his pieces at the heights they stand at, in place of the flat ones; what stands on a place the night needs, or up in the way of his coaster's train, lies in a heap, and so
+ * does what is `down` already (opened.ts).
+ */
+export function ownStands(level: BreachLevel, park: ParkState, down: ReadonlySet<number> = new Set()): BreachLevel {
   if (level.own === undefined) return level
   const bare = level.geometry.colliders.filter((c) => !isOwn(c)), keep = clearPlaces(level)
   const pieces = level.own.pieces.map((p): NightPiece => {
     const y = groundAt(level, p)
     const inWay = p.broken !== true && standsOf(p, false).some((s) => s.move && keep.some((k) => signedDistance(s.shape, k.at).distance < k.metres))
-    return { ...p, y, ...(inWay || down.has(p.id) ? { broken: true } : {}) }
+    const struck = p.broken !== true && underRails(level, park, p, widthOf(p) - 1.3, y + (TOPS[p.kind] ?? 1))
+    return { ...p, y, ...(inWay || struck || down.has(p.id) ? { broken: true } : {}) }
   })
   return standing(withColliders(level, bare), pieces)
 }

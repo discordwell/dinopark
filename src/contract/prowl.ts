@@ -100,6 +100,12 @@ export interface PairMind {
    * him in its eyes up there; `second`: another pair has gone to the stair for it.
    */
   readonly follows?: { readonly line: number; readonly at: Spot; readonly side?: Vec2; readonly rank?: number; readonly waits?: Spot; readonly until?: Tick; readonly saw?: true; readonly second?: true }
+  /**
+   * R326 (animals/alongside.ts), following too: which of his coasters' trains, where that is or was last heard (`train`, at the tick `heard`), and where on the ground it goes for it (`at`; `aside`, a step
+   * square to the rails there). `ran`: it ran beside the train by day and runs beside it now; else it only comes to see. `low`: down at the place where it always ran, it waits for the train. How many
+   * keep to the train before it (`rank`); once the train is home, where it `waits` by the stair, and until when; `saw`: it has had him in its eyes over it.
+   */
+  readonly runs?: { readonly coaster: number; readonly train: Spot; readonly heard: Tick; readonly at: Spot; readonly aside: Vec2; readonly rank: number; readonly ran?: true; readonly low?: true; readonly pace?: number; readonly waits?: Spot; readonly until?: Tick; readonly saw?: true }
   /** A pen's pair that slept or ate, up for the night (RoomsNight's `risen`). */
   readonly up?: true
   /** Until this tick it is wary: the next thing it half senses it goes and searches. */
@@ -126,6 +132,8 @@ export type Does =
   | 'sleeps'
   /** Lying at a hatch, its eyes on it. */
   | 'guards'
+  /** R326: flat out beside his coaster's train, its eyes on that. */
+  | 'runs'
 
 export interface Prowling {
   readonly does: Does

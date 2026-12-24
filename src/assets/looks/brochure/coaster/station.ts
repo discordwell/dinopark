@@ -44,7 +44,8 @@ function badge(m: Cut, c: CoasterInks) {
   })
 }
 
-function awning(m: Cut, c: CoasterInks) {
+/** The three hills of its roof on their own, over a deck at `COASTER_ART.station.deckM` (night.ts stands them over a platform of its own). */
+export function awning(m: Cut, c: CoasterInks) {
   const contrast = c.train === paper ? sea : paper
   const cloth = [c.train, contrast, c.train, contrast, c.train]
   const lamp = c.rails === paper ? gold : paper

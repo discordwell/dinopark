@@ -153,7 +153,7 @@ export function createEntityLayer(parent: Object3D, { shareStill = false, prepar
         const { root } = entry.instance
         root.userData.clip = e.clip
         root.position.set(e.at.x, e.at.y, e.at.z)
-        root.rotation.set(-(e.tilt ?? 0), e.facing, 0, 'YXZ')
+        root.rotation.set(-(e.tilt ?? 0), e.facing, e.roll ?? 0, 'YXZ')
         const along = entry.laid ? e.scale : e.length === null ? e.scale : e.length / assetSpec(e.asset).size[0]
         root.scale.set(along, e.scale, e.scale)
         if (e.clip) {

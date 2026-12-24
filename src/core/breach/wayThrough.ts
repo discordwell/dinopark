@@ -35,7 +35,10 @@ export function sentTo(level: BreachLevel): readonly Goal[] {
   ]
 }
 /** The stairs of what he built to ride, which nothing sends him to. */
-const ridesOf = (level: BreachLevel): readonly Goal[] => (level.own?.lines ?? []).flatMap((c) => c.stations.map((s, i) => ({ name: `gondola ${c.line.id} stair ${i}`, at: s.stair.foot, within: 1.2 })))
+const ridesOf = (level: BreachLevel): readonly Goal[] => [
+  ...(level.own?.lines ?? []).flatMap((c) => c.stations.map((s, i) => ({ name: `gondola ${c.line.id} stair ${i}`, at: s.stair.foot, within: 1.2 }))),
+  ...(level.own?.coasters ?? []).map((c, i) => ({ name: `coaster ${i} stair`, at: c.station.stair.foot, within: 1.2 })),
+]
 
 export const onGround = (level: BreachLevel, p: Vec2): Spot => ({ x: p.x, z: p.z, y: groundAt(level, p) })
 

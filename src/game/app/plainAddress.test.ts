@@ -47,7 +47,7 @@ describe('the plain address', () => {
     ['the pages of the front, and the title for who has been through it all', /^src\/game\/front\/(settingsPage|settingsWords|gamesPage|monitor)\b/],
     ['the island: its rules, numbers, screens or art', /^src\/(game|core)\/(areas|island)\/|^src\/core\/data\/(areas|hatchery|island\w*)\.ts$|^src\/assets\/looks\/brochure\/areas\//],
     ['the night: its app, its view, its look, its map', /^src\/game\/(horror|paper|scene)\/|^src\/game\/fp\/(?!flight\.ts)|^src\/game\/app\/(hooks|nightPage|cutNight|session|cards)\b|^src\/core\/paper\//],
-    ['the night: its rules', /^src\/core\/acts\/|^src\/core\/game\.ts|^src\/core\/breach\/(oneNight|mapNight|nightFace|start|zones|houses|rooms|animals\/)|^src\/core\/view\/firstPerson/],
+    ['the night: its rules', /^src\/core\/acts\/|^src\/core\/game\.ts|^src\/core\/breach\/|^src\/core\/view\/(firstPerson|opening\.ts)|^src\/assets\/looks\/brochure\/own[hH]ands/],
     ['the test page: its parks, its islands, its scripted players', /^src\/(core\/)?testing\/|^src\/core\/scripted\/|^src\/game\/app\/(test|dev)|^src\/game\/running\/testDays\b/],
   ])('comes with nothing of %s', (_what, re) => {
     expect(reached(re)).toEqual([])

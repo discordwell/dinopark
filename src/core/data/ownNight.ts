@@ -138,3 +138,79 @@ export const FOLLOWS = {
   besideMetres: 5, rankMetres: 6, pace: { near: 2.6, far: 4.4, farMetres: 12 }, stopsMetres: 2.5, callSeconds: 6.5,
   waitsMetres: 7.5, waitSeconds: 32, sawSeconds: 55, secondMetres: 11,
 } as const
+
+/**
+ * R326, his coaster at night (src/core/breach/coasters.ts). Its plan is the day's to the metre; its heights are a night's, for by day it passes over houses
+ * and pens drawn far over life size: `high` of the day's and `over` metres more. The day's pieces are drawn at `art` of their size, which is a person's.
+ */
+export const COASTER_STANDS = {
+  high: 0.7,
+  over: 0.6,
+  art: 0.5,
+  /** The platform over the rails; along the track to each side of its middle; and out from the track's middle, from and to. */
+  platform: { overRail: 0.3, half: 11, from: 1.6, to: 8.6, thick: 0.3, rail: 1.1 },
+  stair: { half: 1.2, slope: 0.69 },
+  /** Its legs: along the track, and out from it. */
+  legs: { along: [-10.4, -3.5, 3.5, 10.4], out: [-1.7, 1.9, 8.1], radius: 0.24 },
+  /** Where the brake stands, along the track and out from it: behind the head of the front car, so that he has that beside him as he pulls and sees it go. */
+  brake: { along: 6.4, out: 2.35 },
+  /** The one lamp that burns: between the brake and that head, so that it lights both. */
+  lamp: { along: 7.9, out: 2.1, over: 2.7 },
+  front: 8.5,
+  /** From one car's middle to the next, and how long, wide and high one is. */
+  car: { apart: 2.7, long: 2.4, wide: 1.5, high: 0.95 },
+  /** The stair beside the first climb: how far out from the track its middle runs, half its width, its treads over the rails, its rail; and from how high over the ground it `clears` what stands under it, which reaches down to `deepest`. */
+  walk: { out: 2.25, half: 0.8, overRail: 0.15, rail: 1.05, every: 3, clears: 3, deepest: -30 },
+  /** The widened place at its head, and how far it goes on. */
+  top: { half: 1.45, long: 3 },
+  /** The first crest: a climb of so many metres that falls by so many after. */
+  crest: { climbs: 3, falls: 1.5 },
+  /** The feet of what holds it up: how wide each is round and how high it hides, the leg over it; and between those he set, one so often, by its look. */
+  foot: { radius: 0.62, high: 1.1, leg: 0.17 },
+  between: { timber: 8.7, steel: 24 },
+  /** A foot between two others stands only where so much is free round it, so that nothing is ever shut off by one. */
+  clearM: 1.3,
+  /** Level ground about a foot; and under rails lower than `low`, so that no bank comes up to them. */
+  level: { foot: 4.2, keep: 2.4, low: 8.6, under: 4.4 },
+  /** No tree of the land's within so many metres of rails lower than `treesTo`. */
+  treesTo: 11,
+} as const
+
+/** R326: how its train runs: a share of the day's speed; how quickly it gathers way and is braked, metres a second a second; and the seconds until the next moves up behind it, and at what pace. */
+export const COASTER_RUNS = {
+  pace: 0.8,
+  gathers: 1.4,
+  brakes: 1.8,
+  nextSeconds: 5,
+  nextPace: 2.6,
+  /** Home, its brake has no air: so long until it can be let off again. */
+  fillSeconds: 170,
+  /** Its lamps go out so long after it is home. */
+  darkSeconds: 3,
+} as const
+
+/** R326: how far off the train is heard by an animal as it goes by; and how near him it `drowns` the noise he makes, and what it `leaves` of how far that carries. */
+export const COASTER_HEARD = { train: 58, drowns: 24, leaves: 0.3 } as const
+
+/**
+ * R326: who goes with the train (animals/alongside.ts). One that ran beside it by day hears it farther off (`ran`), is before it at the place where it ran by day if it can
+ * be, runs as fast as its kind can and keeps `aside` metres from the rails; what only heard it looks up for `looks` seconds and comes at `pace`. Home, each waits by the stair as below a cabin (FOLLOWS).
+ */
+export const ALONGSIDE = {
+  ran: 95, aside: 4.5, ahead: 4, startsMetres: 24, rankMetres: 4.5, most: 3,
+  /** A way is so many times as long as the straight line; and what only comes to see goes no farther than `roams` from where it lives. */
+  detour: 1.35, roams: 75,
+  looks: 1.8, pace: 3.2, callSeconds: 5, waitsMetres: 6.5, waitSeconds: 32, sawSeconds: 55, standSeconds: 11,
+  /** Beside a train its eyes are on that: this share of their reach is left for him. */
+  eyes: 0.5,
+  /** A large animal in its pen goes to its fence for a train within so many metres of it. */
+  penMetres: 34,
+  /** The night's big one roars at the train from so near. */
+  roars: 42,
+} as const
+
+/**
+ * R326: up on the first climb. Against the sky he is seen farther the higher he stands: `share` of an eye's reach from `from` metres over it on, rising to `most` at `to`. And he hears so much farther
+ * (`hears`), and sees over the mist (`sees`, on what a tower gives), both at `to` and higher.
+ */
+export const ON_HIGH = { from: 6, to: 20, share: 1.4, most: 3, crouched: 0.62, hears: 2, sees: 1.3 } as const

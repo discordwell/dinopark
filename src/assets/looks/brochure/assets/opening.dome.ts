@@ -4,7 +4,7 @@ import type { BreachLevel } from '../../../../contract/level.ts'
 import type { AssetInstance } from '../../../../contract/assets.ts'
 import { lookStock } from '../press.ts'
 import { walkLamp } from '../fixtures.ts'
-import { SET } from '../../../../core/view/opening.ts'
+import { SET } from '../../../../core/view/openingSet.ts'
 import {
   define,
   flat,

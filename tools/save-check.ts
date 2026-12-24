@@ -278,7 +278,11 @@ await driveBuild(3000, async (page, url) => {
         const animals = await page.evaluate(() => (window as Win).__run?.run().park.pens.map((p) => p.name) ?? (window as Win).__areas!.isle().areas.flatMap((a) => a.site.pens.map((p) => p.name)))
         same(animals, facts.animals, `all ${animals.length} animals`)
         await (part.startsWith('island') ? isleOn(8) : zooOn(8))
-        check(((await page.evaluate(() => (window as Win).__run?.run().tick ?? (window as Win).__areas!.run().tick)) as number) > facts.tick - 2, 'and its clock goes on')
+        // Left while an animal was out, the clock stands until the men are home, and the control screen goes on in its place.
+        const out = await page.evaluate(() => ((window as Win).__run?.run() ?? (window as Win).__areas!.run()).escape !== null)
+        if (out) await page.waitForFunction(() => ((window as Win).__control?.escape().tick ?? 0) > 0)
+        else check((await page.evaluate(() => ((window as Win).__run?.run() ?? (window as Win).__areas!.run()).tick)) > facts.tick + 5, 'and its clock goes on')
+        if (out) check(true, 'an animal is out, and the control screen is up')
       }
     }
   }
