@@ -2,6 +2,7 @@
 import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
 import type { Actor, BreachState } from '../../contract/breach.ts'
 import type { BreachLevel } from '../../contract/level.ts'
+import { LONG } from '../data/animals.ts'
 import { JEEP } from '../data/journey.ts'
 import * as exact from '../geom/exactMath.ts'
 import { collidersIn } from '../geom/colliders.ts'
@@ -16,13 +17,13 @@ const TRUNK = [0.42, 0.72] as const
 
 /** The deepest that any of its trunk, neck and tail lies in something, metres; null: it stands clear. */
 export function bodyIn(level: BreachLevel, b: Pick<BreachState, 'jeeps'>, a: Actor): BodyIn | null {
-  const [, tall, long] = assetSpec(`animal.${a.kind}` as AssetName).size as readonly [number, number, number]
+  const tall = assetSpec(`animal.${a.kind}` as AssetName).size[1] as number, { nose, tail } = LONG[a.kind as keyof typeof LONG]
   const feet = a.feet ?? groundAt(level, a.at), [low, high] = [feet + tall * TRUNK[0], feet + tall * TRUNK[1]], { set } = worldOf(level)
-  const solid = (c: Collider): boolean => c.blocksMove && c.lets !== 'animal' && !isBore(c) && !isEdge(c) && (c.band === undefined || (c.band.from < high && c.band.to > low))
+  const solid = (c: Collider): boolean => c.blocksMove && c.lets === undefined && !isBore(c) && !isEdge(c) && (c.band === undefined || (c.band.from < high && c.band.to > low))
   let worst: BodyIn | null = null
-  const n = Math.ceil(long / 0.2)
+  const n = Math.ceil((nose + tail) / 0.2)
   for (let i = 0; i <= n; i++) {
-    const s = (i / n - 0.5) * long
+    const s = (i / n) * (nose + tail) - tail
     const p: Vec2 = { x: a.at.x - exact.sin(a.facing) * s, z: a.at.z - exact.cos(a.facing) * s }
     const part = Math.abs(s) <= 0.4 ? 'middle' : s > 0 ? 'front' : 'back'
     const put = (metres: number, by: string): void => { if (metres > (worst?.metres ?? 0.05)) worst = { part, by, metres } }

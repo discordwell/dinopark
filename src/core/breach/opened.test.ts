@@ -80,9 +80,9 @@ test('the dome of the room one wakes in lies off the town’s gate wherever that
 // Made here, and not found on some zoo: the one that had it was laid otherwise as soon as its days went otherwise.
 test('a slot that one drops into and does not get out of, between a yard’s wall and what is not taken away, has something in it', () => {
   const { level, park, risk } = drains, { set } = worldOf(level), land = level.land!
-  const clear = (p: Vec2, by: number): boolean => land.ways.every((w) => alongWay(w, p.x, p.z).d > w.half + by) && collidersIn(set, { min: { x: p.x - by, z: p.z - by }, max: { x: p.x + by, z: p.z + by } }, (c) => c.blocksMove && !c.id.startsWith('edge:') && !c.id.startsWith('bollard:')).every((c) => signedDistance(c.shape, p).distance > by)
-  // On the north wall of a yard, with nothing by it.
-  const wall = land.pits.filter((p) => p.id.startsWith('yard:')).flatMap(({ box: b }) => Array.from({ length: Math.floor(b.max.x - b.min.x) - 8 }, (_, i) => ({ x: Math.floor(b.min.x) + 4 + i, z: b.min.z }))).find((p) => clear({ x: p.x, z: p.z + 1.6 }, 3) && clear({ x: p.x, z: p.z - 1.2 }, 1))!
+  const clear = (p: Vec2, by: number): boolean => land.ways.every((w) => alongWay(w, p.x, p.z).d > w.half + by) && collidersIn(set, { min: { x: p.x - by, z: p.z - by }, max: { x: p.x + by, z: p.z + by } }, (c) => c.blocksMove && !c.id.startsWith('edge:') && c.lets !== 'animal').every((c) => signedDistance(c.shape, p).distance > by)
+  // On the north wall of a yard, with nothing just there.
+  const wall = land.pits.filter((p) => p.id.startsWith('yard:')).flatMap(({ box: b }) => Array.from({ length: Math.floor(b.max.x - b.min.x) - 8 }, (_, i) => ({ x: Math.floor(b.min.x) + 4 + i, z: b.min.z }))).find((p) => clear({ x: p.x, z: p.z + 0.8 }, 0.9) && clear({ x: p.x, z: p.z - 0.8 }, 0.5))!
   expect(wall).toBeDefined()
   const floor = groundAt(level, { x: wall.x, z: wall.z + 1 })
   const block = (x0: number, z0: number, x1: number, z1: number): Collider => ({ id: 'way:wreck:9', shape: { kind: 'box', min: { x: wall.x + x0, z: wall.z + z0 }, max: { x: wall.x + x1, z: wall.z + z1 } }, blocksMove: true, blocksSight: true, band: { from: floor - 0.5, to: floor + 1.7 } })
