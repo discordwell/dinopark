@@ -5,7 +5,7 @@
 import type { BreachAct } from '../../contract/game.ts'
 import type { Isle } from '../../core/areas/state.ts'
 import { headedFor, journeyToward, stepInto } from '../../core/journey/legs.ts'
-import { layNextLeg } from './cutNight.ts'
+import { layOnIsle } from './cutNight.ts'
 import type { LegsHook } from './hooks.ts'
 
 export function legsOf(isle: Isle): LegsHook {
@@ -17,7 +17,7 @@ export function legsOf(isle: Isle): LegsHook {
     const key = `${j.seen.length}:${j.leg.kind}:${to}`
     if (ahead?.key === key) return
     const mine: { readonly key: string; act: BreachAct | null } = (ahead = { key, act: null })
-    void layNextLeg(isle, journeyToward(isle, act, to)).then((laid) => { mine.act = laid })
+    void layOnIsle(isle, journeyToward(isle, act, to)).then((laid) => { mine.act = laid })
   }
   return {
     ahead: lay,
