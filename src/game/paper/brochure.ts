@@ -174,8 +174,9 @@ export const brochure: SheetDrawing = {
 
     // The animals and their names, each in its own pen's free room.
     for (const p of paper.pens) {
-      const own = [...things.filter((t) => t.what !== 'animal').map((t) => t.box), ...run]
-      const put = fillPen(c, p, own)
+      const solid = things.filter((t) => t.what !== 'animal').map((t) => t.box), beside = fillPen(c, p, [...solid, ...run])
+      // Where his own rails or his glass leave no room beside them, the animal and its name are printed over them: a pen with neither does not tell him what lives in it.
+      const put = beside.animal === null && beside.words.length === 0 && run.length > 0 ? fillPen(c, p, solid) : beside
       if (put.animal) thing(`pen:${p.id}`, 'animal', put.animal)
       words.push(...put.words)
     }
