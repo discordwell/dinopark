@@ -164,7 +164,8 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   const points = printer ? createFarPoints(printer.viewport, printer.depth) : null
   // art/night-life: the eyes on you are a level pair read from each animal's own posed head (actors.ts).
   const eyes = printer ? eyePairs(printer.viewport, printer.depth) : null
-  const actors = createActors(scenery.animals, horror)
+  const relief = scenery.land === undefined ? undefined : groundOf(scenery.land)
+  const actors = createActors(scenery.animals, horror, relief === undefined ? undefined : (x, z) => surfaceAt(relief, x, z))
   // A member drawn for a hit he lived stays put, and is not taken away while you look at him (figures.ts, round six).
   const figures = createFigures()
   const movingLights = createMovingLights()

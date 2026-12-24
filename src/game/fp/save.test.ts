@@ -311,3 +311,19 @@ describe('a man held unseen fights on and is found fighting', () => {
       save.animal!.dispose()
     })
 })
+
+// Played by hand on a zoo's hillside, 2026-12-23: he ran in through the air, level with the crest you stood on, and he and his rifle hung over your head as you ran on down.
+it('on a hillside he and the animal are each on the ground under them', () => {
+  const ground = (x: number, z: number): number => 0.2 * x - 0.1 * z
+  for (const scene of [{ kind: 'pack', hunter: 'animal.velociraptor', clip: 'saveSide', mirror: true, fits: true }, { kind: 'stun', species: 'animal.triceratops', mirror: false, fits: true, holdSeconds: 16 }] as const satisfies readonly GuardScene[]) {
+    const at = { x: 2, z: -40 }, flat = { guard: rig(), animal: rig() }, hill = { guard: rig(), animal: rig() }
+    for (const seconds of [0.4, 1.2, 2.4]) {
+      playSave({ member: 'member:1', by: 'actor:4', scene, ...placeOf(scene, at, 0, 0.3), start: 0, ...flat }, seconds)
+      playSave({ member: 'member:1', by: 'actor:4', scene, ...placeOf(scene, at, ground(at.x, at.z), 0.3), start: 0, ...hill, ground }, seconds)
+      for (const who of ['guard', 'animal'] as const) {
+        const [f, h] = [flat[who].root.position, hill[who].root.position]
+        expect(h.y - ground(h.x, h.z), `${scene.kind} ${who} ${seconds}`).toBeCloseTo(f.y, 6)
+      }
+    }
+  }
+})
