@@ -1,13 +1,13 @@
 // How much of a hunter goes through wire, gates, pillars and walls: over scripted nights and over stands at the pens' own gates, by the body as it is drawn (which way it lies, how long it is).
 //
-//   node tools/play/atFences.ts [--gates=compact,sprawling,exposed,built:2] [--nights=compact:3,sprawling:5] [--journeys=3:8] [--policy=sneak|stand] [--minutes=15] [--seconds=40] [--jobs=2] [--where] [--trace=PEN]
+//   node tools/play/atFences.ts [--gates=compact,sprawling,exposed,built:2] [--nights=compact:3,sprawling:5] [--journeys=3:8] [--policy=sneak|stand] [--minutes=15] [--seconds=40] [--jobs=2] [--where] [--trace=ZONE.HATCH]
 //
-// --states: the stands are not played but written as dist/look-states/gate-<park>-<pen>.json, to be opened on the page (`?state=look-states/...`, tools/proof/hand.ts).
-// gates: at every shut keepers' gate of a park he stands behind it, looking out, and a pair of hunters outside has seen him: `seconds` of each. nights and journeys as inThings.ts has them.
+// --states: the stands are not played but written as dist/look-states/gate-<park>-<zone>.<hatch>.json, to be opened on the page (`?state=look-states/...`, tools/proof/hand.ts).
+// gates: at every keepers' gate of a park he stands in the pen behind it, looking out, and a pair of hunters outside has seen him: `seconds` of each. nights and journeys as inThings.ts has them.
 // A line each: seconds a hunter had something of that kind within its length and was within 30 m of him; of those, how many more than DEEP of it was beyond it; the most that was; by what.
 import { spawn } from 'node:child_process'
 import { mkdirSync, writeFileSync } from 'node:fs'
-import type { Actor, BreachState } from '../../src/contract/breach.ts'
+import type { Actor } from '../../src/contract/breach.ts'
 import { IDLE_INPUT } from '../../src/contract/breach.ts'
 import type { BreachAct } from '../../src/contract/game.ts'
 import { advanceBreach } from '../../src/core/acts/breach.ts'
@@ -97,38 +97,32 @@ function atGates(begun: BreachAct, c: Count, name: string): void {
     act = next.state
   }
   const { level, breach } = act, only = arg('trace', '')
-  const gates = level.geometry.colliders.filter((x) => /^gate:\d+:shut/.test(x.id) && x.shape.kind === 'wall')
+  const gates = level.rooms!.flatMap((z, zone) => z.hatches.map((h, k) => ({ ...h.gate, id: `gate:${zone}.${k}` })))
   const pack = breach.prowl!.map((m) => m.pack).find((p) => breach.actors.some((a) => a.pack === p && a.kind === (arg('kind', 'dilophosaurus') as Actor['kind']) && a.mode !== 'dead')) ?? breach.prowl![0]!.pack
   let stood = 0
   for (const g of gates) {
-    if (g.shape.kind !== 'wall' || (only !== '' && !g.id.startsWith(`gate:${only}:`))) continue
-    const { a, b } = g.shape, mid = { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 }, long = distance(a, b), n = { x: -(b.z - a.z) / long, z: (b.x - a.x) / long }
-    const box = level.land?.pits.find((p) => p.pen === Number(g.id.split(':')[1]))?.box
-    for (const side of [1, -1]) {
-      // His side is the pen's.
-      if (box !== undefined && Math.hypot(mid.x + n.x * side * 3 - (box.min.x + box.max.x) / 2, mid.z + n.z * side * 3 - (box.min.z + box.max.z) / 2) > Math.hypot(mid.x - n.x * side * 3 - (box.min.x + box.max.x) / 2, mid.z - n.z * side * 3 - (box.min.z + box.max.z) / 2)) continue
-      const him = { x: mid.x + n.x * side * 1.3, z: mid.z + n.z * side * 1.3 }, out = (m: number, along: number): Vec2 => ({ x: mid.x - n.x * side * m + ((b.x - a.x) / long) * along, z: mid.z - n.z * side * m + ((b.z - a.z) / long) * along })
-      const pair = breach.actors.filter((x) => x.pack === pack), y = groundAt(level, him)
-      if (Math.abs(groundAt(level, out(3, 0)) - y) > 1) continue
-      let now: BreachAct = { ...act, breach: { ...breach, tick: (breach.tick as number) as BreachState['tick'], player: { ...breach.player, at: him, feet: y, yaw: Math.atan2(n.x * side, n.z * side), underground: null, inside: null },
-        actors: breach.actors.map((x) => { const k = pair.findIndex((p) => p.id === x.id); return k < 0 ? (huntsBySight(x.kind) ? { ...x, mode: 'dead' as const } : x) : { ...x, at: out(7, k === 0 ? -2 : 2), feet: groundAt(level, out(7, k === 0 ? -2 : 2)), mode: 'alert' as const, timer: 0.3 } }),
-        prowl: breach.prowl!.map((m) => (m.pack === pack ? { ...m, knows: 'coming' as const, since: breach.tick, sure: 1 } : m)) } }
-      if (process.argv.includes('--states')) {
-        mkdirSync('dist/look-states', { recursive: true })
-        writeFileSync(`dist/look-states/gate-${name}-${g.id.split(':')[1]}.json`, JSON.stringify(now))
-        console.log(`   gate-${name}-${g.id.split(':')[1]}`)
-        continue
-      }
-      const count = counter(c, only === '' ? undefined : (line) => console.log(line))
-      stood++
-      for (let t = 0; t < Number(arg('seconds', '40')) * TICK_HZ; t++) {
-        const next = advanceBreach(now, { ...IDLE_INPUT })
-        if (!next.ok || next.state.act !== 'breach') break
-        now = next.state
-        // He is held there whole: what is asked is where they stand.
-        now = { ...now, breach: { ...now.breach, player: { ...now.breach.player, at: him } } }
-        count(now, t)
-      }
+    if (only !== '' && g.id !== `gate:${only}`) continue
+    const long = distance(g.outside, g.at), n = { x: (g.at.x - g.outside.x) / long, z: (g.at.z - g.outside.z) / long }, mid = g.at
+    const him = { x: mid.x + n.x * 2.2, z: mid.z + n.z * 2.2 }, out = (m: number, along: number): Vec2 => ({ x: mid.x - n.x * m - n.z * along, z: mid.z - n.z * m + n.x * along })
+    const pair = breach.actors.filter((x) => x.pack === pack), y = groundAt(level, him)
+    let now: BreachAct = { ...act, breach: { ...breach, player: { ...breach.player, at: him, feet: y, yaw: Math.atan2(n.x, n.z), underground: null, inside: null },
+      actors: breach.actors.map((x) => { const k = pair.findIndex((p) => p.id === x.id); return k < 0 ? (huntsBySight(x.kind) ? { ...x, mode: 'dead' as const } : x) : { ...x, at: k === 0 ? g.outside : out(5, 0), feet: groundAt(level, k === 0 ? g.outside : out(5, 0)), mode: 'alert' as const, timer: 0.3 } }),
+      prowl: breach.prowl!.map((m) => (m.pack === pack ? { ...m, knows: 'coming' as const, since: breach.tick, sure: 1 } : m)) } }
+    if (process.argv.includes('--states')) {
+      mkdirSync('dist/look-states', { recursive: true })
+      writeFileSync(`dist/look-states/gate-${name}-${g.id.split(':')[1]}.json`, JSON.stringify(now))
+      console.log(`   gate-${name}-${g.id.split(':')[1]}`)
+      continue
+    }
+    const count = counter(c, only === '' ? undefined : (line) => console.log(line))
+    stood++
+    for (let t = 0; t < Number(arg('seconds', '40')) * TICK_HZ; t++) {
+      const next = advanceBreach(now, { ...IDLE_INPUT })
+      if (!next.ok || next.state.act !== 'breach') break
+      now = next.state
+      // He is held there whole: what is asked is where they stand.
+      now = { ...now, breach: { ...now.breach, player: { ...now.breach.player, at: him } } }
+      count(now, t)
     }
   }
   console.log(`   ${stood} stands at ${gates.length} gates`)
