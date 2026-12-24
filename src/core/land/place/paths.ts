@@ -191,7 +191,8 @@ function lay(out: Paths, cuts: Cuts, streams: readonly LandWay[], of: Pick<LandW
     const l = max(1e-6, distance(a, b))
     const n = { x: (-(b.z - a.z) / l) * wide, z: ((b.x - a.x) / l) * wide }
     // Where a ramp has come up to the ground there is nothing to go over.
-    const cut = min(...[p, { x: p.x + n.x, z: p.z + n.z }, { x: p.x - n.x, z: p.z - n.z }].map((q) => (outOfCuts(cuts, q) < 1 && floorAt(cuts, q) > -LAND.stepUp ? 1 : outOfCuts(cuts, q))))
+    const cutAt = (q: Vec2): number => { const d = outOfCuts(cuts, q); return d < 1 && floorAt(cuts, q) > -LAND.stepUp ? 1 : d }
+    const cut = min(cutAt(p), cutAt({ x: p.x + n.x, z: p.z + n.z }), cutAt({ x: p.x - n.x, z: p.z - n.z }))
     return { cut: cut - 0.25, wet: ford ? Infinity : wet(p) }
   })
   const over = gap.map((g) => min(g.cut, g.wet) < 0)

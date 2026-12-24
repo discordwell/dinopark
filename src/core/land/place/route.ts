@@ -2,7 +2,7 @@
  * Finding a line over the park for something the land lays (a walk, a track, a keepers' road, a stream): the shortest way
  * over a grid of two metres where every square has a price, wandering a little where nothing presses, then smoothed.
  */
-import type { LandPoint } from '../../../contract/land.ts'
+import type { LandPoint, LandWay } from '../../../contract/land.ts'
 import { noise } from '../ground.ts'
 import type { Bounds, Vec2 } from '../../geom/vec2.ts'
 
@@ -45,7 +45,7 @@ export class Tiles {
     const i1 = min(this.cols - 1, floor((b.max.x + by - this.origin.x) / TILE))
     const j0 = max(0, floor((b.min.z - by - this.origin.z) / TILE))
     const j1 = min(this.rows - 1, floor((b.max.z + by - this.origin.z) / TILE))
-    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) visit(j * this.cols + i, this.middle(j * this.cols + i))
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) visit(j * this.cols + i, { x: this.origin.x + (i + 0.5) * TILE, z: this.origin.z + (j + 0.5) * TILE })
   }
   /** Marks a thing that stops a walk: `gap` gives a point's metres from it. */
   solid(b: Bounds, gap: (p: Vec2) => number): void {
@@ -72,11 +72,45 @@ export class Tiles {
 }
 
 export function fromSegment(a: LandPoint | readonly [number, number], b: LandPoint | readonly [number, number], p: Vec2): number {
-  const [ux, uz] = [b[0] - a[0], b[1] - a[1]]
-  const l2 = ux * ux + uz * uz
-  const t = l2 === 0 ? 0 : max(0, min(1, ((p.x - a[0]) * ux + (p.z - a[1]) * uz) / l2))
-  const [dx, dz] = [p.x - a[0] - ux * t, p.z - a[1] - uz * t]
+  const ax = a[0], az = a[1], ux = b[0] - ax, uz = b[1] - az, l2 = ux * ux + uz * uz
+  const t = l2 === 0 ? 0 : max(0, min(1, ((p.x - ax) * ux + (p.z - az) * uz) / l2))
+  const dx = p.x - ax - ux * t, dz = p.z - az - uz * t
   return sqrt(dx * dx + dz * dz)
+}
+
+/**
+ * The stretches of some ways laid out flat, for what asks how far it is from the nearest of them over and over: `fromSegment` of each, less half its width, to the last bit. Kept by the
+ * list, which only ever grows while a land is dug.
+ */
+interface Flat { ways: number; stretches: number; of: Float64Array }
+const FLAT = 6
+const flats = new WeakMap<readonly unknown[], Flat>()
+type Laid = Pick<LandWay, 'kind' | 'at' | 'half'>
+function flatOf(ways: readonly Laid[]): Flat {
+  let f = flats.get(ways)
+  if (f === undefined) flats.set(ways, (f = { ways: 0, stretches: 0, of: new Float64Array(64 * FLAT) }))
+  for (; f.ways < ways.length; f.ways++) {
+    const { at, half, kind } = ways[f.ways]!
+    for (let i = 0; kind !== 'drive' && i + 1 < at.length; i++) {
+      if ((f.stretches + 1) * FLAT > f.of.length) { const more = new Float64Array(f.of.length * 2); more.set(f.of); f.of = more }
+      const a = at[i]!, b = at[i + 1]!, ux = b[0] - a[0], uz = b[1] - a[1]
+      f.of.set([a[0], a[1], ux, uz, ux * ux + uz * uz, half], f.stretches++ * FLAT)
+    }
+  }
+  return f
+}
+/** Metres a point is out of the nearest of these ways that are cut or trod and not driven over (negative on one); `most` where none is nearer. */
+export function outOfWays(ways: readonly Laid[], x: number, z: number, most = Infinity): number {
+  const { of, stretches } = flatOf(ways)
+  let d = most
+  for (let k = 0, end = stretches * FLAT; k < end; k += FLAT) {
+    const px = x - of[k]!, pz = z - of[k + 1]!, ux = of[k + 2]!, uz = of[k + 3]!, l2 = of[k + 4]!
+    let t = l2 === 0 ? 0 : (px * ux + pz * uz) / l2
+    t = t < 0 ? 0 : t > 1 ? 1 : t
+    const dx = px - ux * t, dz = pz - uz * t, gap = sqrt(dx * dx + dz * dz) - of[k + 5]!
+    if (gap < d) d = gap
+  }
+  return d
 }
 
 /** The metres a point is off a line, and the point of the line nearest it. */
