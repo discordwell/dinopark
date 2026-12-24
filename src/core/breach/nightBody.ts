@@ -15,7 +15,7 @@ import type { Does } from '../../contract/prowl.ts'
 import type { EntityView } from '../../contract/view.ts'
 import { REACH, TRUCE } from '../data/animals.ts'
 import { COMPANION } from '../data/breach.ts'
-import { BODY_ROOM, EYES, NOTICE } from '../data/look.ts'
+import { BODY_ROOM, EYES, GAIT, GROWL_BODY, NOTICE } from '../data/look.ts'
 import { ASLEEP, FRAMES, HOLDS, LARGE_BODIES, SKULLS, type Frame, type Hold, type HoldName, type LargeBody, type Ring } from '../data/nightBodies.ts'
 import * as exact from '../geom/exactMath.ts'
 import type { Spot } from '../geom/vec2.ts'
@@ -40,6 +40,27 @@ export function holdOf(e: Pick<EntityView, 'clip'>, looks: boolean, does: NightD
     case 'mourn': return 'call'
     default: return looks ? 'look' : 'ease'
   }
+}
+
+/** A number of its own for each animal, 0 to 1, by its entity's key. */
+export function seedOf(key: string): number {
+  let h = 2166136261
+  for (let i = 0; i < key.length; i++) h = Math.imul(h ^ key.charCodeAt(i), 16777619)
+  h = Math.imul(h ^ (h >>> 15), 0x85ebca6b)
+  return ((h ^ (h >>> 13)) >>> 0) / 4294967296
+}
+
+/** Which way one on your track holds its head from its way at `seconds` of the night, radians: to one side and the other as it goes. */
+export const castsAbout = (seed: number, seconds: number): number => 0.6 * exact.sin(Math.floor(seconds * 1.7 + seed * 9) * 2.1)
+
+const smooth = (x: number): number => { const t = Math.min(1, Math.max(0, x)); return t * t * (3 - 2 * t) }
+/**
+ * It studies you with one eye, as a bird does, and changes the eye it uses; only on the spring do both come round to you: how far its skull is turned off you,
+ * radians. `toYou`: how far round from the way its body lies you are; off to its side you have the near eye: the far one would turn its face round over its own back.
+ */
+export function eyesYouFrom(name: HoldName, toYou: number, clipTime: number, seed: number, seconds: number): number {
+  const eyed = name === 'warn' || name === 'look' ? 0.62 : name === 'coil' ? 0.62 * smooth((clipTime - 0.12) / 0.3) : 0
+  return eyed * (Math.abs(toYou) > 0.7 ? -Math.sign(toYou) : exact.sin(seconds / 3.1 + seed * 40) > 0 ? 1 : -1)
 }
 
 // ---------------------------------------------------------------- where it is drawn
@@ -128,17 +149,27 @@ function kneeOf(hip: Yz, ankle: Yz, thigh: number, shin: number): Yz {
 
 /** The leap: its hips this much higher and its feet this much under them and ahead, shares of the hip's height (pose.ts: it goes flat, at the height of your chest). */
 const LEAP = { up: 0.36, under: 0.48, ahead: 0.3 } as const
-/** A foot's swing to either side of its place, shares of the hip's height, by how it goes. */
-const SWING: Readonly<Partial<Record<HoldName, number>>> = { walk: 0.24, track: 0.26, run: 0.36 }
 /** The head bent down to the ground, over it by this share of the hip's height (over 0.88, pose.ts `bent`). */
 const BENT: Readonly<Partial<Record<HoldName, number>>> = { feed: 0.2, scent: 0.17, guard: 0.62 }
+/** Holds in which its skull goes from side to side as its clip has it. */
+const LOOKS_ABOUT: ReadonlySet<HoldName> = new Set(['ease', 'walk'])
 /** How far down its skull points where it does not look at you, radians. */
 const DOWN: Readonly<Partial<Record<HoldName, number>>> = { feed: 0.95, scent: 1.05, guard: 0.8, track: 0.42, call: -0.62 }
 
-/** One two-legged kind as `name` holds it, at scale 1; `gaze`: its skull's turn across and down, from its own way ahead, where it is on you. */
-function standing(kind: keyof typeof FRAMES, name: HoldName, gaze: { readonly across: number; readonly down: number } | null): Bar[] {
+/** How far a foot falls ahead of its place and leaves the ground behind it, at `speed` metres a second at scale 1 (pose.ts: a leg reaches so far and no farther). */
+function strideOf(k: number, speed: number): number {
+  const r = Math.sqrt(k), going = Math.min(1, Math.max(0, (speed - 0.12) / 0.5)), run = Math.min(1, Math.max(0, (speed / r - 3) / 3))
+  const stride = k * (0.75 + 0.4 * (speed / r))
+  return going * stride * (1 - Math.max(0.36 + 0.28 * run * run * (3 - 2 * run), 1 - (0.94 * k) / stride)) * 0.5
+}
+
+/** One two-legged kind as `name` holds it, at scale 1; `gaze`: its skull's turn across and down, from its own way ahead, where it is on you; `sunk`: how far into its coil it is. */
+function standing(kind: keyof typeof FRAMES, name: HoldName, gaze: { readonly across: number; readonly down: number } | null, speed = 0, sunk = 1): Bar[] {
   const frame: Frame = FRAMES[kind]
-  const H: Hold = frame.holds?.[name] ?? HOLDS[name]
+  const held = (n: HoldName): Hold => frame.holds?.[n] ?? HOLDS[n]
+  // Sinking into its coil out of its call it is on the way from the one to the other.
+  const [to, was] = [held(name), held('look')]
+  const H = sunk >= 1 ? to : { h: mix(was.h, to.h, sunk), pitch: mix(was.pitch, to.pitch, sunk), up: mix(was.up, to.up, sunk), ahead: mix(was.ahead, to.ahead, sunk), lean: mix(was.lean, to.lean, sunk), tail: mix(was.tail, to.tail, sunk) }
   const { spine, at } = frame
   const k = frame.hip / 0.88
   const bind = at.map((i, n): Yz => (n === at.length - 1 ? frame.hinge : placeOn(spine, i)))
@@ -189,21 +220,22 @@ function standing(kind: keyof typeof FRAMES, name: HoldName, gaze: { readonly ac
     return [mix(p[1], q[1], share), mix(p[0], q[0], share), w, h]
   })
   const bars = tube(posed)
-  // The skull. What studies you turns one eye on you and then the other, half a turn off to either side: short, and thick enough for both.
+  // The skull. What walks or stands about looks round it, which way this moment only its clip says: there it is shorter, and as wide as it reaches to its side.
   const S = SKULLS[kind]
-  const studies = gaze !== null && (name === 'warn' || name === 'look' || name === 'coil')
+  const about = gaze === null && LOOKS_ABOUT.has(name)
   const [across, down] = gaze === null ? [0, DOWN[name] ?? 0.06] : [gaze.across, gaze.down]
-  const reach = S.reach * (studies ? 0.72 : 0.9)
+  const reach = S.reach * (about ? 0.72 : 0.9)
   const [cd, sd] = [exact.cos(down), exact.sin(down)]
-  bars.push({ a: [0, nape[0] + S.up, nape[1]], b: [exact.sin(across) * cd * reach, nape[0] + S.up - sd * reach, nape[1] + exact.cos(across) * cd * reach], ra: S.high, rb: S.high * 0.8, flat: (S.wide / S.high) * (studies ? 1.5 : 1) })
+  bars.push({ a: [0, nape[0] + S.up, nape[1]], b: [exact.sin(across) * cd * reach, nape[0] + S.up - sd * reach, nape[1] + exact.cos(across) * cd * reach], ra: S.high, rb: S.high * 0.8, flat: about ? (0.38 * S.reach) / S.high : S.wide / S.high })
   // The legs, from the hip to where each foot is.
   const { thigh, shin, meta, toes, thick } = frame.leg
-  const swing = (SWING[name] ?? 0) * frame.hip
+  // Which foot is where as it goes only the screen's clock says: a leg is met anywhere in its swing.
+  const swing = 0.8 * strideOf(k, speed)
   for (const side of [1, -1]) {
     const x = side * frame.hipX
     const socket = plus(hip, turned([-0.03 * k, 0], back))
     const rest = H.lean * k + 0.05 * k
-    const feet: Yz[] = name === 'spring' ? [[hip[0] - LEAP.under * frame.hip, hip[1] + LEAP.ahead * frame.hip]] : swing > 0 ? [[0, rest + swing], [0, rest - swing]] : [[0, rest + (side > 0 ? 0.13 : -0.07) * k]]
+    const feet: Yz[] = name === 'spring' ? [[hip[0] - LEAP.under * frame.hip, hip[1] + LEAP.ahead * frame.hip]] : swing > 0.02 ? [1, 0.5, 0, -0.5, -1].map((n): Yz => [0, rest + n * swing]) : [[0, rest + (side > 0 ? 0.13 : -0.07) * k]]
     for (const toe of feet) {
       const heel = name === 'spring' ? 0.9 : 0.52 + 0.5 * (1 - H.h)
       let ankle: Yz = [toe[0] + exact.cos(heel) * meta + 0.02 * k, toe[1] - exact.sin(heel) * meta]
@@ -231,19 +263,21 @@ const largeBars = (body: LargeBody): Bar[] => [
 // ---------------------------------------------------------------- the round
 
 /** An animal as the picture has it this tick (src/core/view/firstPersonView.ts drawnActor). */
-export interface Seen { readonly e: EntityView; readonly looks: boolean; readonly does?: NightDoes | undefined }
+export interface Seen { readonly e: EntityView; readonly looks: boolean; readonly does?: NightDoes | undefined; /** How fast it goes, metres a second. */ readonly speed: number; /** The night's clock, seconds. */ readonly seconds: number }
 
 const KIND: Readonly<Partial<Record<AssetName, keyof typeof FRAMES>>> = { 'animal.velociraptor': 'velociraptor', 'animal.dilophosaurus': 'dilophosaurus', 'animal.gallimimus': 'gallimimus', 'animal.compy': 'compy' }
 const PACK: ReadonlySet<AssetName> = new Set(['animal.velociraptor', 'animal.dilophosaurus', 'animal.compy'])
 /** Metres more all round, for a sight that is held by a hand. */
-const SLACK = 0.04
+const SLACK = 0.05
 
 /** Where, how turned and how large the body of `seen` is drawn for an eye at `eye`, and its bars. */
-export function bodyOf({ e, looks, does }: Seen, eye: Spot): { readonly at: Spot; readonly yaw: number; readonly scale: number; readonly bars: readonly Bar[] } {
+export function bodyOf({ e: given, looks, does, speed, seconds }: Seen, eye: Spot): { readonly at: Spot; readonly yaw: number; readonly scale: number; readonly bars: readonly Bar[] } {
+  const prowls = does !== undefined && does !== 'comes'
+  // One that comes and has stopped stands and watches (src/game/fp/actors.ts `gait`, `holding`).
+  const e: EntityView = !prowls && given.clip === 'walk' && speed < 0.003 && GAIT.assets.includes(given.asset) ? { ...given, clip: 'watch' } : given
   const kind = KIND[e.asset]
   const to = { x: eye.x - e.at.x, z: eye.z - e.at.z }
   const gap = exact.hypot2(to.x, to.z)
-  const prowls = does !== undefined && does !== 'comes'
   // Standing about near you, it has turned its body to you (NOTICE).
   const yaw = !prowls && PACK.has(e.asset) && (e.clip === 'idle' || e.clip === 'watch') && gap <= NOTICE.metres ? exact.atan2(to.x, to.z) : e.facing
   let at: { readonly x: number; readonly z: number } = e.at
@@ -264,13 +298,16 @@ export function bodyOf({ e, looks, does }: Seen, eye: Spot): { readonly at: Spot
   const frame: Frame = FRAMES[kind]
   const aims = looks || (frame.gentle !== true && (name === 'warn' || name === 'coil' || name === 'spring'))
   const head = e.at.y + frame.hip * scale
-  const gaze = !aims ? null : {
-    across: Math.max(-2, Math.min(2, wrap(exact.atan2(eye.x - at.x, eye.z - at.z) - yaw))),
+  const toYou = wrap(exact.atan2(eye.x - at.x, eye.z - at.z) - yaw), seed = seedOf(e.key)
+  const gaze = aims ? {
+    across: Math.max(-2, Math.min(2, toYou)) + eyesYouFrom(name, toYou, e.clipTime, seed, seconds),
     down: -Math.max(-0.7, Math.min(0.8, exact.atan2(eye.y - 0.12 - head, Math.max(0.3, exact.hypot2(eye.x - at.x, eye.z - at.z))))),
-  }
-  return { at: place, yaw, scale, bars: standing(kind, name, gaze) }
+  } : name === 'track' ? { across: castsAbout(seed, seconds), down: DOWN.track! } : null
+  return { at: place, yaw, scale, bars: standing(kind, name, gaze, speed / scale, e.clip === 'attack' && e.clipTime < GROWL_BODY.coilSeconds ? sunkIn(GROWL_BODY.coilSeconds - e.clipTime) : 1) }
 }
 
+/** How far a hold has eased into its next in `t` seconds, at nine a second (pose.ts `go`; its series, whose bits are the same on every machine). */
+const sunkIn = (t: number): number => 1 - 1 / (1 + 9 * t + 40.5 * t * t)
 const wrap = (a: number): number => exact.atan2(exact.sin(a), exact.cos(a))
 
 /** The middle of its trunk as it is drawn: where a hand puts the sight. */

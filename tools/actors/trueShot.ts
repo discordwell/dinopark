@@ -19,12 +19,15 @@ import { forward, type Spot, type Vec2 } from '../../src/core/geom/vec2.ts'
 import { yourEye } from '../../src/core/ground/sight.ts'
 import { groundAt } from '../../src/core/ground/world.ts'
 import { oneNight } from '../../src/core/testing/oneNight.ts'
+import { HOSTILE } from '../../src/testing/attention.ts'
 import { drawnNight, outlineOf, type DrawnNight } from './drawnBody.ts'
 
 export const CELL = 0.04
 /** The last hand's width. */
 export const HAND = 0.1
 const MARGIN = 1.6
+/** Nearer to the eye than this it is at your own coat, and its outline is all round you. */
+const AT_YOU = 0.6
 
 type Kind = Actor['kind']
 /** How a pose is made of the rules' own state: its mode and clock, what its pair knows and it does, and the pace it goes at, metres a second. */
@@ -112,8 +115,9 @@ function staged(stage: Stage, kind: Kind, p: Pose, facing: number, seconds: numb
     ...(p.mode === 'crouch' ? { toldAt: (tick - 30) as BreachState['tick'] } : {}),
   } as unknown as Actor
   const mind = pack === null ? [] : [{ pack, knows: p.knows ?? 'unaware', since, sure: 0, along: 0 } as PairMind]
-  const attention = p.notices ? ({ state: 'warning', seconds: 1e6, by: 'sight', noticed: 4 } as unknown as ActorAttention) : IGNORES
-  return { act: { ...act, breach: { ...b, tick: now, opening: null, player, actors: [body], attention: [attention], prowl: mind } }, body }
+  const attention = p.knows === 'coming' ? HOSTILE : p.notices ? ({ state: 'warning', seconds: 1e6, by: 'sight', noticed: 4 } as unknown as ActorAttention) : IGNORES
+  const before = { ...body, at: { x: here.x - (way.x * (p.pace ?? 0)) / TICK_HZ, z: here.z - (way.z * (p.pace ?? 0)) / TICK_HZ } }
+  return { act: { ...act, breach: { ...b, tick: now, opening: null, player, actors: [body], shotTrail: [[before]], attention: [attention], prowl: mind } }, body }
 }
 
 /** The animal as the rules say the picture has it. */
@@ -156,7 +160,7 @@ export function told(night: DrawnNight, act: BreachAct, body: Actor, cell = CELL
     if (o.drawn[k]) {
       drawn++
       if ((toHit[k]! * cell * o.deep[k]!) / o.metres > HAND) missed++
-    } else if (hit[k]) {
+    } else if (hit[k] && met[k]! > AT_YOU) {
       const off = (toDrawn[k]! * cell * met[k]!) / o.metres
       if (off > HAND) air++
       far = Math.max(far, off)

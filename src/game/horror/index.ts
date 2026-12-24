@@ -364,7 +364,7 @@ export const makeHorror: MakeHorror = (stage) => {
     const puppet = puppetOf(instance, d, build)
     r.visible = false
     stand(e, r, h, build)
-    pose(d.body, d.bones, h, e, puppet, frame, camera.position, looking.has(e.key) || (build.gentle === true && e.clip !== 'eat' && frame.position.distanceTo(camera.position) < NOTICES_METRES) || e.key === 'opening:raptor' || (e.key === 'opening:large' && e.clip === 'watch'), now, view?.prowls?.[e.key], weather.ground.height)
+    pose(d.body, d.bones, h, e, puppet, frame, camera.position, looking.has(e.key) || (build.gentle === true && e.clip !== 'eat' && frame.position.distanceTo(camera.position) < NOTICES_METRES) || e.key === 'opening:raptor' || (e.key === 'opening:large' && e.clip === 'watch'), now, view?.prowls?.[e.key], weather.ground.height, view?.hands?.seconds)
     under.position.setFromMatrixPosition(im.multiplyMatrices(frame.matrixWorld, d.bones[BONE.pelvis]!.matrixWorld).multiply(new T.Matrix4().setPosition(d.body.bind[BONE.pelvis]!)))
     under.rotation.copy(frame.rotation)
     if (e.clip === 'death') {

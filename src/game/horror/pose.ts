@@ -13,7 +13,7 @@
 import * as T from 'three'
 import type { EntityView, FirstPersonView } from '../../contract/view.ts'
 import { HOLDS } from '../../core/data/nightBodies.ts'
-import { holdOf, type NightDoes } from '../../core/breach/nightBody.ts'
+import { castsAbout, eyesYouFrom, holdOf, seedOf, type NightDoes } from '../../core/breach/nightBody.ts'
 import { BONE, BONES, type Body, type Hold, type HoldName } from './body.ts'
 
 const TAU = Math.PI * 2
@@ -82,12 +82,7 @@ export interface Held {
   since: number
 }
 
-export const seedOf = (key: string): number => {
-  let h = 2166136261
-  for (let i = 0; i < key.length; i++) h = Math.imul(h ^ key.charCodeAt(i), 16777619)
-  h = Math.imul(h ^ (h >>> 15), 0x85ebca6b)
-  return ((h ^ (h >>> 13)) >>> 0) / 4294967296
-}
+export { seedOf }
 
 const foot = (): Foot => ({ at: new T.Vector3(), yaw: 0, from: new T.Vector3(), to: new T.Vector3(), fromYaw: 0, toYaw: 0, t: 1, seconds: 0.3, swinging: false, lift: 0 })
 
@@ -107,9 +102,10 @@ const UP = new T.Vector3(0, 1, 0)
 
 /**
  * Places `bones` (matrices in the root's own frame) for this frame. `root` is where the animal stands in the world, `you`
- * the eye, `looks` whether the rules say it looks at you, `does` what the rules have it do on its round, `lie` how high the ground is at a place.
+ * the eye, `looks` whether the rules say it looks at you, `does` what the rules have it do on its round, `lie` how high the ground is at a place,
+ * `night` the rules' own clock: which way its head is turned a round has to know as well (nightBody.ts).
  */
-export function pose(body: Body, bones: readonly T.Bone[], held: Held, e: EntityView, puppet: Puppet, root: T.Object3D, you: { readonly x: number; readonly y: number; readonly z: number }, looks: boolean, now: number, does?: NightDoes, lie: (x: number, z: number) => number = () => 0): void {
+export function pose(body: Body, bones: readonly T.Bone[], held: Held, e: EntityView, puppet: Puppet, root: T.Object3D, you: { readonly x: number; readonly y: number; readonly z: number }, looks: boolean, now: number, does?: NightDoes, lie: (x: number, z: number) => number = () => 0, night = now): void {
   const { build, bind } = body
   const k = build.hip / 0.88
   const scale = root.scale.y || 1
@@ -302,14 +298,12 @@ export function pose(body: Body, bones: readonly T.Bone[], held: Held, e: Entity
     const turned = Math.atan2(way.x, way.z)
     const down = name === 'feed' ? 0.95 : name === 'scent' ? 1.05 : name === 'guard' ? 0.8 : name === 'track' ? 0.42 : name === 'call' ? -0.62 : clamp(-Math.asin(clamp(way.y, -1, 1)), -0.12, 0.3) + 0.06
     // On your track it looks to one side and the other as it goes; staring it looks where its body lies.
-    const side = name === 'track' ? 0.6 * Math.sin(Math.floor(now * 1.7 + held.seed * 9) * 2.1) : name === 'stare' || name === 'scent' || name === 'guard' || name === 'call' ? 0 : clamp(turned, -2.4, 2.4)
+    const side = name === 'track' ? castsAbout(held.seed, night) : name === 'stare' || name === 'scent' || name === 'guard' || name === 'call' ? 0 : clamp(turned, -2.4, 2.4)
     aim.setFromEuler(euler.set(down, yaw + side, 0, 'YXZ'))
   }
   // It studies you with one eye, as a bird does, and changes the eye it uses; only on the spring do both come round to you.
-  const eyed = name === 'warn' || name === 'look' ? 0.62 : name === 'coil' ? 0.62 * smooth((e.clipTime - 0.12) / 0.3) : 0
-  // Off to its side you have the near eye: the far one would turn its face round over its own back.
-  const other = Math.abs(toYou) > 0.7 ? -Math.sign(toYou) : Math.sin(now / 3.1 + held.seed * 40) > 0 ? 1 : -1
-  if (gazeYou && !follows && eyed > 0) aim.multiply(q[2]!.setFromAxisAngle(UP, eyed * other))
+  const eyed = eyesYouFrom(name, toYou, e.clipTime, held.seed, night)
+  if (gazeYou && !follows && eyed !== 0) aim.multiply(q[2]!.setFromAxisAngle(UP, eyed))
   // It cocks its head, seldom, and holds it so.
   const c = (now / 7.3 + held.seed * 5) % 1
   held.cock += (((c > 0.62 && name !== 'spring' && name !== 'run' ? (held.seed > 0.5 ? 0.3 : -0.3) : 0) * (name === 'look' || name === 'warn' ? 1 : 0.4)) - held.cock) * go(16, dt)

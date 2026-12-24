@@ -1847,13 +1847,14 @@ function glintsOf(b: BreachState, a: Actor, e: EntityView): Glint[] {
 /** One animal as the picture has it this tick, for the round that is fired at it (nightBody.ts roundMeets); `a` may stand where it stood a moment ago. */
 export function drawnActor(level: BreachLevel, b: BreachState, a: Actor): Seen {
   const e = entityOf(level, b, a, b.tick / TICK_HZ)
-  return { e, looks: glintsOf(b, a, e).length > 0, does: doesOf(b, a) }
+  const [now, was] = [b.actors[a.id], b.shotTrail?.[0]?.[a.id]]
+  return { e, looks: glintsOf(b, a, e).length > 0, does: doesOf(b, a), speed: now === undefined || was === undefined ? 0 : distance(now.at, was.at) * TICK_HZ, seconds: b.tick / TICK_HZ }
 }
 
 /** The big one as the picture has it while it is about. */
 export function drawnBigOne(level: BreachLevel, b: BreachState): Seen {
   const h = b.headline, clip: ClipName = h.phase === 'striking' ? 'run' : 'walk'
-  return { e: entity('headline', headlineAsset(level), on(h.at, feetOf(level, h)), { facing: facingOfYaw(h.facing), clip }), looks: h.phase === 'striking' }
+  return { e: entity('headline', headlineAsset(level), on(h.at, feetOf(level, h)), { facing: facingOfYaw(h.facing), clip }), looks: h.phase === 'striking', speed: 0, seconds: b.tick / TICK_HZ }
 }
 
 function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonView {
