@@ -920,6 +920,9 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     saleButton.style.width = px(w)
     saleButton.style.height = px(h)
     saleButton.hidden = covered(left + w / 2, upper + h / 2, w / 2)
+    // What it says stays on the page: at the window's edge the end of each line had been cut.
+    const says = sale.asks ? saleButton.querySelector<HTMLElement>('b.asks') : null
+    if (says) { const half = wide(says) / 2, mid = left + w / 2; says.style.left = px(w / 2 + Math.min(0, innerWidth - 8 - mid - half) + Math.max(0, 8 - mid + half)) }
   }
   const onName = (e: MouseEvent) => {
     const t = e.target instanceof Element ? e.target.closest('button') : null
