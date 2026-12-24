@@ -19,6 +19,7 @@ import { HEIGHTS } from '../data/ground.ts'
 import { isReached, netOf, nodeCentre, openNear, PERSON, reached } from '../ground/ways.ts'
 import { groundAt } from '../ground/world.ts'
 import { goalsOf, reachOf, unreached } from '../testing/landReach.ts'
+import { lostRounds } from '../testing/roundsFound.ts'
 import { fromCheckpoint } from '../scripted/roomBot.ts'
 import { atTheDoor } from '../testing/cut.ts'
 import { inArea, placed, planOf } from '../../level/built.ts'
@@ -223,8 +224,12 @@ describe('a heart by night', () => {
       const reach = reachOf(level)
       expect(level.houses!.cartridges!.length, h).toBeGreaterThan(0)
       for (const c of level.houses!.cartridges!) expect(reach.reaches(c.at, 0.8), `${h} ${c.at.x},${c.at.z}`).toBe(true)
+      // On its floor, whatever that stands on, and a siren's in its room.
+      expect(lostRounds(night[h]!), h).toEqual([])
+      expect(level.loose!.some((r) => r.zone !== undefined), `${h}: some by a siren`).toBe(true)
     }
-  }, 60_000)
+    for (const [h, act] of Object.entries(other)) expect(lostRounds(act!), `${h}, another island's`).toEqual([])
+  }, 240_000)
 
   it('stands on no other night', () => {
     const today = withWay(door.stables!, 'map')
