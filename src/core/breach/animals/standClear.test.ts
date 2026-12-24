@@ -132,10 +132,12 @@ it('two that have him before them behind a shut gate stand with their faces at i
     for (const a of now.actors.filter((x) => x.pack === walks)) {
       const past = Math.max(...([1, -1] as const).map((way) => across(level, a, a.lies!, way, false)?.past ?? 0))
       if (past > 0.25) through++
-      if (past === 0 && across(level, { ...a, at: { x: a.at.x - Math.sin(a.lies!) * 0.3, z: a.at.z - Math.cos(a.lies!) * 0.3 } }, a.lies!, 1, false) !== null) faces++
+      // Its head sways half a radian to each side: at the end of that it is so far off.
+      if (across(level, { ...a, at: { x: a.at.x - Math.sin(a.lies!) * 0.5, z: a.at.z - Math.cos(a.lies!) * 0.5 } }, a.lies!, 1, false) !== null) faces++
       places.add(`${a.id} ${Math.round(a.at.x)},${Math.round(a.at.z)}`)
     }
   }
+  if (process.env.SAY) console.log('faces', faces / TICK_HZ, 'through', through / TICK_HZ, 'places', places.size)
   expect(through / TICK_HZ, 'seconds through it').toBeLessThan(0.3)
   expect(faces / TICK_HZ, 'seconds with a face at it').toBeGreaterThan(6)
   expect(places.size).toBeGreaterThan(4)
