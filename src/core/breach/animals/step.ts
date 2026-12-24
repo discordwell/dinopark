@@ -41,7 +41,7 @@ import { comesTo, fitOf, HUNTER, netOf, stepToward, walksStraight } from '../../
 import * as exact from '../../geom/exactMath.ts'
 import { holderHome, holderOf, inHeldPen, keptPenOf } from '../roomPlace.ts'
 import { trainPlace } from './alongside.ts'
-import { atPanes, inWhichGlass } from './atPanes.ts'
+import { atPanes, inWhichGlass, without } from './atPanes.ts'
 import { goneOf, onOwnSide } from '../tunnels.ts'
 import { farCorner, inPen as standsInPen, keptPlace, largeMinds } from './holders.ts'
 
@@ -1276,7 +1276,8 @@ function stepActor(t: Tick, a: Actor, alerted: readonly PackId[]): Actor {
     bites: (x) => { if (t.growls && t.resting) return x; const hit = land(t, x, true); return hit.held ?? { ...x, mode: 'rest', timer: KEEPER_EARS.stunnedKeepsAwaySeconds } },
   })
   if (glass !== null) return glass
-  return a.pack === null ? stepLarge(t, a) : stepFodder(t, a, alerted)
+  const free = a.atPane === undefined ? a : without(a)
+  return free.pack === null ? stepLarge(t, free) : stepFodder(t, free, alerted)
 }
 
 /**

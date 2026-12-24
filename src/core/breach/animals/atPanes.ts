@@ -13,7 +13,6 @@ import { TICK_HZ, TICK_SECONDS } from '../../data/scale.ts'
 import * as exact from '../../geom/exactMath.ts'
 import { distance, type Bounds, type Vec2 } from '../../geom/vec2.ts'
 import { cellCentreWorld, tickOf } from '../../ids.ts'
-import { fitOf } from '../../ground/ways.ts'
 import { isUp, keptPenOf } from '../roomPlace.ts'
 import { alongGlass, beforePane, glassAt, glassOf, paneAt, paneOf, panesOf } from '../tunnels.ts'
 import { speedOf } from './spawn.ts'
@@ -58,8 +57,9 @@ function sideOf(level: BreachLevel, g: GlassWay, p: Vec2): 1 | 0 | -1 | null {
 }
 const isGone = (t: PaneTick, k: number, pane: number): boolean => (t.input.glass?.[k]?.hurt[pane] ?? 0) >= G.holds
 const yawTo = (a: Vec2, b: Vec2): number => (a.x === b.x && a.z === b.z ? 0 : exact.atan2(a.x - b.x, a.z - b.z) + 0)
-const small = (a: Actor): boolean => fitOf(a.kind) !== 'big'
-const standsOff = (a: Actor): number => S.half + (small(a) ? G.stands.small : G.stands.big)
+/** What comes in where a pane was: a hunter of a pack, and nothing larger. */
+const small = (a: Actor): boolean => a.pack !== null
+const standsOff = (a: Actor, gone = false): number => S.half + (gone && !small(a) ? G.reaches : ((G.stands as Partial<Record<Actor['kind'], number>>)[a.kind] ?? 2.5))
 /** On through a gap by its own legs: the walking net knows of none. */
 function through(a: Actor, g: GlassWay): Actor {
   const { pane, to } = a.through!, goal = beforePane(g, pane, to === 'in' ? S.half - 1.1 : S.half + 1.1), gap = distance(a.at, goal), step = G.comes * TICK_SECONDS
@@ -75,7 +75,7 @@ function gapBy(t: PaneTick, k: number, g: GlassWay, side: 1 | -1, m: number): nu
   }
   return best
 }
-const without = (a: Actor): Actor => { const { atPane: _p, ...rest } = a; return rest }
+export const without = (a: Actor): Actor => { const { atPane: _p, ...rest } = a; return rest }
 
 /** An animal's tick where it has to do with the glass; null: it has not, and does what it would. */
 export function atPanes(t: PaneTick, given: Actor, steps: PaneSteps): Actor | null {
@@ -108,7 +108,7 @@ export function atPanes(t: PaneTick, given: Actor, steps: PaneSteps): Actor | nu
     const beside = given.pack === null || t.input.actors.every((x) => x.pack !== given.pack || x.mode === 'dead' || x.id >= given.id) ? 0 : 3
     at = { glass: k, pane: paneAt(g, Math.max(0.1, Math.min(g.long - 0.1, you.m + goes * (hard.hard > 0 ? G.ahead - beside : 4))), side), next: tickOf(tick + Math.round(hard.every * 0.6 * TICK_HZ)) }
   }
-  const spot = beforePane(g, at.pane, standsOff(given)), a: Actor = { ...given, atPane: at, timer: 0, mode: given.pack === null ? homeMode(t, given) : 'stalk' }, { penned: _p, planted: _q, searchAt: _s, ...bare } = a
+  const spot = beforePane(g, at.pane, standsOff(given, isGone(t, k, at.pane))), a: Actor = { ...given, atPane: at, timer: 0, mode: given.pack === null ? homeMode(t, given) : 'stalk' }, { penned: _p, planted: _q, searchAt: _s, ...bare } = a
   if (distance(a.at, spot) > 0.9) {
     const moved = steps.walk(bare, spot, speedOf(a.kind))
     // As near as it gets, it is there.
