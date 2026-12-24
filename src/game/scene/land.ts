@@ -704,7 +704,7 @@ function steps(m: Cut, w: LandWay): void {
   }
 }
 
-/** The rails of a way up and its lamp (LAND.up): round its cut on the guests' ground, open at its head; and down its two sides, out a step at the foot, where they are seen from along the wall. */
+/** The rails of a way up and its lamp (LAND.up): round its cut on the guests' ground, open at its head; and down its two sides, out to the wall's face at the foot. */
 function railed(m: Cut, g: Ground, w: LandWay): void {
   const [foot, head] = [w.at[1]!, w.at[2]!]
   const long = Math.hypot(head[0] - foot[0], head[1] - foot[1])

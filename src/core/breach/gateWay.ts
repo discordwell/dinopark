@@ -4,11 +4,14 @@
  * gap and TOWN_GATE.way's metres before and behind it. The night's look leaves out of it what it lays there
  * (firstPersonView.ts breachScenery); a viewing platform the park built into it is not built under the map's night.
  */
+import type { BreachState } from '../../contract/breach.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { WayLevel } from '../../contract/way.ts'
 import type { Vec2 } from '../geom/vec2.ts'
 import { shapeBounds, type Collider } from '../geom/shapes.ts'
-import { TOWN_GATE } from '../data/mapNight.ts'
+import { PLAYER } from '../data/breach.ts'
+import { MAP_LIE, TOWN_GATE } from '../data/mapNight.ts'
+import { TICK_HZ } from '../data/scale.ts'
 import * as exact from '../geom/exactMath.ts'
 
 /** A point in the gate's own frame: `across` its line from its middle, `out` from it (positive before it, on the park's side). */
@@ -18,6 +21,14 @@ export function gateFrame(way: Pick<WayLevel, 'town'>, p: Vec2): { readonly acro
   const dz = p.z - at.z
   return { across: dx * exact.cos(yaw) - dz * exact.sin(yaw), out: -dx * exact.sin(yaw) - dz * exact.cos(yaw) }
 }
+
+/** How far the town's gate has parted since it began to: 0 shut, 1 its leaves in the piers. */
+export function gateParted(b: Pick<BreachState, 'tick' | 'mapNight'>): number {
+  const opens = b.mapNight?.gateOpens
+  return opens === undefined ? 0 : MAP_LIE.gateOpenSeconds <= 0 ? 1 : Math.max(0, Math.min(1, (b.tick - opens) / TICK_HZ / MAP_LIE.gateOpenSeconds))
+}
+/** How far to either side of its middle he fits between its leaves, `parted` so far (view/roadView.ts leavesOf). */
+export const gapHalf = (parted: number): number => (TOWN_GATE.gap.half + 0.25) * parted - PLAYER.radius
 
 /** Whether something within `radius` of `p` stands in the town gate's way (TOWN_GATE.way). */
 export function inTheGatesWay(way: Pick<WayLevel, 'town'>, p: Vec2, radius = 0): boolean {

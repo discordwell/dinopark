@@ -4,7 +4,7 @@
  * again, and that each zone's three ways across it can be walked and leave nobody long without something to get behind.
  */
 import { describe, expect, it } from 'vitest'
-import type { Actor, PlayerState } from '../../contract/breach.ts'
+import { IDLE_INPUT, type Actor, type PlayerState } from '../../contract/breach.ts'
 import type { BreachAct } from '../../contract/game.ts'
 import type { Seed } from '../../contract/ids.ts'
 import type { LandLevel } from '../../contract/land.ts'
@@ -14,6 +14,8 @@ import { playIsle } from '../areas/play.ts'
 import { landingZoo } from '../areas/zoo.ts'
 import { withOneNight } from '../breach/oneNight.ts'
 import { openingPoint } from '../breach/opening.ts'
+import { movePlayer } from '../breach/player.ts'
+import { TICK_HZ } from '../data/scale.ts'
 import { nightOf } from '../frontback/night.ts'
 import { eventsOf, fromCheckpoint, tick, toward, walkTo, type Played } from '../scripted/roomBot.ts'
 import { atTheDoor } from '../testing/cut.ts'
@@ -25,7 +27,7 @@ import { animalSeesYou } from '../ground/sight.ts'
 import { PERSON, wayBetween } from '../ground/ways.ts'
 import { groundAt } from '../ground/world.ts'
 import { cellCentreWorld } from '../ids.ts'
-import { crossingAt, footingAt, groundOf, isThick, onCrossing, sampleAt, sideOf, sidesOf, surfaceAt } from './ground.ts'
+import { crossingAt, footingAt, goesUp, groundOf, isThick, onCrossing, sampleAt, sideOf, sidesOf, surfaceAt } from './ground.ts'
 import { depthOf, flatKept } from './lay.ts'
 import { along } from './place/cuts.ts'
 import { SIDES, siteOf } from './place/site.ts'
@@ -235,6 +237,23 @@ describe.each(nights)('$name', ({ act: night }) => {
   it('nothing holds a player: from everywhere reached there is a way back', () => {
     // A quarter of a square metre a node: a lone one is a corner the net rounds.
     expect(reach.held.length, reach.held.slice(0, 5).map((p) => `${p.x},${p.z}`).join(' ')).toBeLessThan(4)
+  })
+  // new-1 stood pushing into the corner of a yard's wall and the end of its stair's rail for three pictures (compact, 2026-12-23).
+  it('who comes along a wall to a stair goes on to it, and is not held beside it', () => {
+    for (const w of at.land.ways.filter((q) => goesUp(q) && q.half > 0.9)) {
+      const [foot, head] = [w.at[1]!, w.at[2]!], long = Math.hypot(head[0] - foot[0], head[1] - foot[1]), [ux, uz] = [(head[0] - foot[0]) / long, (head[1] - foot[1]) / long]
+      const of = (p: Vec2): readonly [number, number] => [(p.x - foot[0]) * ux + (p.z - foot[1]) * uz, (p.z - foot[1]) * ux - (p.x - foot[0]) * uz]
+      for (const s of [-1, 1]) {
+        const at0 = { x: foot[0] - ux * 0.6 - uz * s * (w.half + 0.5), z: foot[1] - uz * 0.6 + ux * s * (w.half + 0.5) }
+        const from = reach.at(at0)
+        if (from === null || distance(from, at0) > 0.5) continue
+        // Up the stair's way, and a little toward its middle.
+        const to = { x: ux * 0.82 + uz * s * 0.57, z: uz * 0.82 - ux * s * 0.57 }
+        let you: PlayerState = { ...night.breach.player, at: at0, feet: from.y, yaw: Math.atan2(-to.x, -to.z), inside: null, underground: null }
+        for (let i = 0; i < 2 * TICK_HZ; i++) you = movePlayer(at, you, { ...IDLE_INPUT, moveZ: 1, crouch: true }, 1 / TICK_HZ).player
+        expect(of(you.at)[0], `${w.id}, side ${s}: ${JSON.stringify(you.at)}`).toBeGreaterThan(0)
+      }
+    }
   })
   it('no two zones are made alike', () => {
     const makes = at.land.zones.map((z) => z.character)

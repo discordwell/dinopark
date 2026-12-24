@@ -9,7 +9,8 @@ import type { Goal, Journey, LeftArea } from '../../contract/journey.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import { litAt } from '../breach/sight.ts'
 import { outAtTheGate } from '../breach/mapNight.ts'
-import { gateFrame } from '../breach/gateWay.ts'
+import { goesOn } from '../breach/gateLeave.ts'
+import { gateFrame, gateParted } from '../breach/gateWay.ts'
 import { movePlayer } from '../breach/player.ts'
 import { preyOf, stepPackAnimals } from '../breach/animals/pack.ts'
 import { LEG_GATE } from '../data/journey.ts'
@@ -61,8 +62,10 @@ export function through(act: BreachAct, b: BreachState, to: Goal | 'road', event
 export function stepThrough(act: BreachAct, input: FirstPersonInput, events: GameEvent[]): BreachState {
   const { level, breach: b, journey } = act
   const before = b.player
-  const { player: went } = movePlayer(level, before, { ...input, sprint: false }, TICK_SECONDS)
-  const player = { ...went, cooldown: Math.max(0, before.cooldown - 1) }
+  // Out of an area as out by the town's gate: the shut leaves' body, which stays when they are open, does not hold him.
+  const mine = { ...input, sprint: false }, { way } = level
+  const player = way !== undefined && journey!.through!.to === 'road' ? goesOn({ ...level, way }, before, gateParted(b), (b.tick - journey!.through!.at) / TICK_HZ, mine)
+    : { ...movePlayer(level, before, mine, TICK_SECONDS).player, cooldown: Math.max(0, before.cooldown - 1) }
   if (Math.floor(player.walkedMetres / PLAYER.strideMetres) > Math.floor(before.walkedMetres / PLAYER.strideMetres)) events.push({ kind: 'footstep', stance: player.stance })
   const animals = stepPackAnimals(level, { tick: b.tick, player, from: before.at, shotFrom: null, shotHit: null, noises: [], actors: b.actors, attention: b.attention, headline: b.headline, walkedCells: 0, unarmed: !b.armed, doorGrace: false, lit: litAt(level, player.at), helpless: true }, b.fight, preyOf(b))
   if (b.tick - journey!.through!.at === Math.round(LEG_GATE.shutSeconds * 0.8 * TICK_HZ)) events.push({ kind: 'gateSlams', at: player.at })

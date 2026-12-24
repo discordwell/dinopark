@@ -539,8 +539,11 @@ function underDeck(g: Shape, c: LandCrossing): Collider[] {
   return out
 }
 
-/** How far out from its foot the rails down a way up stand, where they are seen from along the wall: not at a court's own narrow steps, which they would shut. */
-export const railFoot = (w: Pick<LandWay, 'half'>): number => (w.half > 0.9 ? 0.55 : 0)
+/**
+ * How far out from its foot the rails down a way up stand: to the face of the wall it goes up through and no farther, or their end and that wall make a corner that holds who comes along it
+ * (new-1, 2026-12-23). Not at a court's own narrow steps, which they would shut.
+ */
+export const railFoot = (w: Pick<LandWay, 'half'>): number => (w.half > 0.9 ? 0.2 : 0)
 
 /** A length of rail round a way up, from one post to the next, each with the ground it stands on. */
 export interface RailLength { readonly a: Spot; readonly b: Spot }

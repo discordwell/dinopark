@@ -8,6 +8,7 @@ import type { Isle } from '../areas/state.ts'
 import { startIsle } from '../areas/run.ts'
 import { landingZoo } from '../areas/zoo.ts'
 import { advanceBreach } from '../acts/breach.ts'
+import { gateFrame } from '../breach/gateWay.ts'
 import { endingCard } from '../breach/ending.ts'
 import { withOneNight } from '../breach/oneNight.ts'
 import { encodeIsle, openIsle } from '../keep/isleKeep.ts'
@@ -40,7 +41,10 @@ function goneOut(given: BreachAct, to?: Goal): BreachAct {
   // It opens as he stands before it, and he walks through.
   for (let i = 0; i < 40 * TICK_HZ && act.journey!.through === undefined; i++) act = step(act, { ...IDLE_INPUT, moveZ: i > 8 * TICK_HZ || road !== undefined ? 1 : 0 })
   expect(act.journey!.through?.to, 'he is through the gate').toBe(to ?? 'road')
-  while (!legOver(act)) act = step(act)
+  const { way } = act.level, at = act.breach.player.at
+  while (!legOver(act)) act = step(act, { ...IDLE_INPUT, moveZ: 1 })
+  // On out, and not against the leaves' body that stays in the open gap.
+  if (road === undefined) expect(gateFrame(way!, act.breach.player.at).out, JSON.stringify(at)).toBeLessThan(-2)
   return act
 }
 
