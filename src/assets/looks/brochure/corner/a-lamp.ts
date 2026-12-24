@@ -1,0 +1,156 @@
+import { arc, gold, ink, paper, tile, type Cut, type V } from '../ink.ts'
+import type { Dress, Lies } from './seam.ts'
+
+// Six trail marks, punched out of the same dark enamel. They have to work
+// face on in a torch beam, and from either side of the walk.
+function mark(m: Cut, lies: Lies) {
+  const at = (x: number, y: number, h = 0): V => [x, y, .23 + h]
+  const ray = (i: number, n: number, r: number, off = 0, h = 0) => {
+    const [s, c] = arc(i, n)
+    return at(s * r + c * off, c * r - s * off, h)
+  }
+  switch (lies) {
+    case 'snow':
+      for (let j = 0; j < 6; j++) {
+        const p = (r: number, w: number) => ray(j, 6, r, w)
+        m.quad('#f3feff', p(0, 0), p(.29, -.088), p(.58, 0), p(.29, .088))
+        for (const s of [-1, 1]) m.tri('#c0f4ff', p(.2, 0), p(.345, 0), p(.423, .178 * s))
+      }
+      break
+    case 'turf':
+      for (const s of [-1, 1]) {
+        const tip = at(.51 * s, s > 0 ? .28 : .01)
+        m.quad('#c1f354', at(0, -.26), at(.03 * s, .016 + .14 * s), tip, at(.34 * s, -.2 + .11 * s))
+      }
+      m.quad('#f1ffac', at(0, -.49), at(-.095, .18), at(0, .55), at(.095, .18))
+      break
+    case 'clay':
+      m.quad('#ff944a', at(-.52, -.16), at(-.22, .33), at(.13, .33), at(.27, -.16))
+      m.quad('#ffce83', at(.34, -.16), at(.22, .19), at(.36, .19), at(.53, -.16))
+      m.quad('#ffd188', at(-.29, -.24), at(.42, -.24), at(.2, -.36), at(-.41, -.36))
+      m.tri('#fecc74', at(-.52, -.16, .02), at(-.22, .33, .02), at(-.22, -.16, .02))
+      break
+    case 'sand':
+      for (let i = 0; i < 8; i++) {
+        const p = (u: number) => { const [s, c] = arc(u, 8); return at(-.12 + .22 * s, .23 + .22 * c) }
+        m.tri(gold, p(i), p(i + 1), at(-.12, .23))
+      }
+      m.tri(paper, at(-.53, -.12), at(.28, .07), at(.5, -.12))
+      m.quad('#ffce69', at(-.44, -.19), at(.46, -.19), at(.09, -.42), at(-.16, -.42))
+      break
+    case 'petals':
+      for (let j = 0; j < 5; j++) {
+        const p = (r: number, w: number) => ray(j, 5, r, w)
+        m.quad('#ff9ac9', at(0, 0), p(.36, -.202), p(.57, 0), p(.36, .202))
+        m.tri('#ffe3ac', at(0, 0, .02), ray(j, 5, .18, 0, .02), ray(j + 1, 5, .18, 0, .02))
+      }
+      break
+    case 'nothing':
+      m.quad(paper, at(-.29, -.14), at(0, .11), at(.29, -.14), at(0, -.48))
+      for (const s of [-1, 0, 1])
+        m.tri(paper, at(.22 * s - .12, -.16), at(.48 * s, .53 - Math.abs(s) * .3), at(.22 * s + .12, -.16))
+  }
+}
+
+function banner(m: Cut, d: Dress) {
+  const [field, line] = d.board
+  m.box(d.trim, 0, 5.18, 0, 1.84, .125, .145)
+  for (const s of [-1, 1]) {
+    m.at([0, 4, 0], s > 0 ? 0 : Math.PI, () => {
+      const p = (x: number, y: number, z = .17): V => [x, y, z]
+      m.panel(field, 0, .12, .17, 1.6, 1.98)
+      m.tri(field, p(-.8, -.87), p(.8, -.87), p(0, -1.3))
+      m.panel(line, 0, .92, .19, 1.6, .122)
+      m.panel(line, 0, -.83, .19, 1.6, .105)
+      m.tri(line, p(-.38, -.88, .19), p(.38, -.88, .19), p(0, -1.12, .19))
+      m.quad(ink, p(.8, 1.11), p(.8, -.87), p(.8, -.87, -.17), p(.8, 1.11, -.17))
+      m.quad(ink, p(.8, -.87), p(0, -1.3), p(0, -1.3, -.17), p(.8, -.87, -.17))
+      const oct = (i: number) => { const [x, y] = arc(i + .5, 8); return p(.72 * x, .74 * y, .205) }
+      for (let i = 1; i < 7; i++) m.tri(ink, oct(0), oct(i), oct(i + 1))
+      mark(m, d.lies)
+    })
+  }
+  m.quad(d.trim, [-.8, 5.11, .17], [.8, 5.11, .17], [.8, 5.11, -.17], [-.8, 5.11, -.17])
+  if (d.lies === 'snow')
+    m.lathe((_, j) => j ? '#ffffff' : '#c2e4f4', [[5.17, .9, .17], [5.29, .91, .22], [5.39, .66, .14, -.1]], 6)
+}
+
+function hat(m: Cut, d: Dress, n: number) {
+  const ring = (y: number, r: number, x = 0): [number, number, number, number] => [y, r, r, x]
+  switch (d.lies) {
+    case 'snow':
+      m.lathe((_, j) => ['#95cada', '#d8f3ff', '#ffffff'][j]!,
+        [ring(6.57, .8), ring(6.69, .94), ring(6.91, .75, -.06), ring(7, .45, -.12)], 9)
+      for (let i = 0; i < 9; i++) {
+        const tip = (t: number, h: number): V => { const [s, c] = arc(t, 9); return [.88 * s, h, .88 * c] }
+        m.tri('#cfedff', tip(i - .29, 6.71), tip(i + .27, 6.71), tip(i, i % 3 ? 6.44 : 6.17))
+      }
+      break
+    case 'clay':
+      m.lathe((_, j) => ['#a84024', '#ff994a', '#bc4d28', '#ed8041'][j]!,
+        [ring(6.57, .92), ring(6.7, .9), ring(6.73, .63), ring(6.9, .6), ring(6.99, .48)], 5)
+      break
+    case 'sand':
+      m.lathe((_, j) => ['#d88731', '#ffc960', '#fff1ae'][j]!,
+        [ring(6.57, .91), ring(6.66, .9), ring(6.83, .54, .2), ring(6.99, .21, .36)], n)
+      break
+    case 'petals':
+    case 'turf': {
+      const turf = d.lies === 'turf'
+      m.post(turf ? '#34873b' : '#8352b2', 0, 6.67, 0, .85, .2, .43, 7)
+      for (let i = 0; i < 7; i++) {
+        const [s, c] = arc(i, 7)
+        const pt = (r: number, y: number, w: number): V => [s * r + c * w, y, c * r - s * w]
+        const a = pt(0, 6.81, 0), b = pt(.53, 6.71, -.34), e = pt(.53, 6.71, .34)
+        const tip = pt(.93, turf ? 6.94 - .23 * (i % 2) : 6.63, 0)
+        m.tri(turf ? '#89cf36' : '#ff74a6', a, b, tip)
+        m.tri(turf ? '#caf559' : '#ffbdd7', a, tip, e)
+      }
+      m.post(turf ? '#edfa8e' : gold, 0, 6.88, 0, .31, .21, .16, 6)
+      break
+    }
+    default:
+      m.lathe(i => d.cloth[i % 2]!, [ring(6.57, .9), ring(6.86, .23)], n)
+      m.post(d.trim, 0, 6.92, 0, .15, .16, .084, 5)
+  }
+}
+
+const panes = { nothing: 6, turf: 6, clay: 4, sand: 8, petals: 5, snow: 6 }
+function glass(m: Cut, d: Dress, on: boolean) {
+  const c = on ? d.light ?? paper : m.night ? ink : d.light ?? '#ffeda6'
+  const r = on ? 0 : -.023
+  m.lathe(i => !on && !m.night && i % 3 === 0 ? paper : c,
+    [[5.65, .42 + r, .42 + r], [6.5, .65 + r, .65 + r]], panes[d.lies], false)
+}
+
+export function lampGlass(m: Cut, d: Dress) {
+  glass(m, d, true)
+}
+
+export function lamp(m: Cut, d: Dress) {
+  const old = m.surface, n = panes[d.lies], frame = m.night ? ink : d.frame
+  const rings: [number, number, number][] = [[0,.4,.4],[.19,.4,.4],[.27,.31,.31],[1.06,.225,.225],
+    [1.2,.245,.245],[1.28,.143,.143],[5.39,.116,.116],[5.54,.32,.32],[5.65,.51,.51]]
+  if (m.night) {
+    m.surface = tile.mast
+    m.lathe(ink, [[.08, .05, .05], [6.26, .05, .05]], 4, false)
+    m.surface = tile.lantern
+  }
+  m.lathe((_, j) => m.night || j === 0 ? ink : j === 1 || j === 3 || j === 7 ? d.trim : frame, rings, 6)
+  m.surface = old
+  glass(m, d, false)
+  for (let j = 0; j < n; j++) {
+    const [s, c] = arc(j, n)
+    m.beam(ink, [s * .433, 5.61, c * .433], [s * .68, 6.53, c * .68], .083)
+  }
+  m.post(ink, 0, 6.53, 0, .78, .102, .88, n)
+  if (m.night) m.surface = tile.leaflet
+  banner(m, d)
+  hat(m, d, n)
+  m.surface = old
+  m.shadowShape(c => {
+    c.box(ink, 0, 3, 0, .32, 6, .32)
+    c.panel(ink, 0, 4, 0, 1.6, 2.1)
+    c.disc(ink, 0, 6.52, 0, .88, .88, 6)
+  })
+}
