@@ -15,6 +15,7 @@ import type { BreachLevel } from '../../contract/level.ts'
 import type { CameraView, EntityView, FirstPersonView, HudView, Keycap, LampView, OpeningMoment, OpeningView, SoundCue, SoundName, Vec3 } from '../../contract/view.ts'
 import { GRAB_AT, mapReadyAt, openingPoint, raptorAt, pairAt, planPoint, type PlanPoint } from '../breach/opening.ts'
 import { SET } from './openingSet.ts'
+import { LONG } from '../data/animals.ts'
 import { CHOMP, OPENING, OPENING_HUNT, OPENING_PLAN } from '../data/opening.ts'
 import { PROWL_LOOK, PROWL_VOICES } from '../data/prowl.ts'
 import { cutsOf } from './cuts.ts'
@@ -247,6 +248,12 @@ function sceneAnimal(key: string, a: SceneAnimal, y = 0, clip: ClipName = a.clip
 }
 
 /** The set's moving parts, the people and animals of the scene, and the map lying at the door. */
+/** Where it is drawn as he swings the door to on it: the leaf has its nose back on its own side (far-4, 2026-12-24, 66 to 71: "a raptor's head stands through the closed door": "cheap"). */
+function behindLeaf(level: BreachLevel, r: SceneAnimal, doorShut: number): SceneAnimal {
+  const across = Math.min(1, Math.max(0, (doorShut - 0.2) / 0.3)), p = planPoint(level, r.at), least = across * (LONG.velociraptor.nose + 0.15)
+  return p.v >= least ? r : { ...r, at: openingPoint(level, { u: p.u, v: least }) }
+}
+
 function sceneEntities(level: BreachLevel, o: OpeningState | null, held: boolean): EntityView[] {
   const facing = setFacing(level)
   const out: EntityView[] = []
@@ -275,7 +282,7 @@ function sceneEntities(level: BreachLevel, o: OpeningState | null, held: boolean
     out.push(entity(`opening:member:${t.member}`, 'person.detail', on(here, y), { facing: looking, clip, clipTime: o.sinceCut, variant: t.member }))
   }
   // The raptor drops through the tear and runs at you; behind the shut door it is not drawn.
-  const r = o.raptor
+  const r = o.raptor === null ? null : behindLeaf(level, o.raptor, o.doorShut)
   if (r && o.doorShut < 1) {
     const dropping = r.clipSeconds < SET.dropSeconds && planPoint(level, r.at).v > SET.domeCentre && (o.hunter === undefined || (o.hunter.place < 0 && o.hunter.does === 'sniffs'))
     const y = dropping ? SET.tearHeight * (1 - r.clipSeconds / SET.dropSeconds) : 0
