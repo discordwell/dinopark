@@ -103,19 +103,25 @@ function pool(m: Cut) {
 function shaft(m: Cut) {
   m.at([0,0,BASIN.z],0,()=>{
     for(let i=0; i<4; i++)m.at([0,0,0],i*PI/2,()=>{
-      m.quad(stone,[-1.5,5,-1.5],[1.5,5,-1.5],[1.75,7.8,-1.75],[-1.75,7.8,-1.75])
-      m.box(K.iron,0,4.86,-1.59,3.47,.23,.26)
-      m.box(verdigris,0,4.724,-1.6,3.38,.06,.23)
-      m.box(K.bright,0,4.69,-1.48,3.26,.025,.045)
+      // The shaft flares below the grate, so he can see up past the lip
+      // from the dry side of the basin.
+      const w=i%2?2.8:1.5, d=i%2?1.5:2.8
+      m.quad(stone,[-w,5,-d],[w,5,-d],[1.75,7.8,-1.75],[-1.75,7.8,-1.75])
+      m.box(K.iron,0,4.86,-d-.09,w*2+.47,.23,.26)
+      m.box(verdigris,0,4.724,-d-.1,w*2+.38,.06,.23)
+      m.box(K.bright,0,4.69,-d+.02,w*2+.26,.025,.045)
       for (const s of sides) {
-        m.beam(K.iron,[s*1.42,4.78,-1.44],[s*1.68,7.77,-1.71],.094)
-        m.box(copper,s*1.4,4.84,-1.56,.18,.37,.39)
+        m.beam(K.iron,[s*(w-.08),4.78,.06-d],[s*1.68,7.77,-1.71],.094)
+        m.box(copper,s*(w-.1),4.84,-d-.06,.18,.37,.39)
       }
-      for(let j=0;j<3;j++) m.box(K.steel,0,5.2+j*.842,-1.494-j*.08,3+j*.14,.067,.072)
+      for(let j=0;j<3;j++) {
+        const f=(.2+j*.842)/2.8
+        m.box(K.steel,0,5.2+j*.842,-d+(d-1.75)*f+.02,2*(w+(1.75-w)*f),.067,.072)
+      }
     })
     lit(m,()=>m.wash('#497fac','#bfecff',[-1.78,7.81,-1.78],[1.78,7.81,-1.78],[1.78,7.81,1.78],[-1.78,7.81,1.78]))
-    for(let i=-4;i<=4;i++)m.box(K.iron,i*.38,7.7,0,.056,.082,3.51)
-    for(const z of [-1.27,-.47,.47,1.27])m.box(K.iron,0,7.69,z,3.51,.092,.052)
+    for(let i=-4;i<=4;i++)m.box(K.iron,i*.38,7.46,0,.046,.065,3.51)
+    for(const z of [-1.27,-.47,.47,1.27])m.box(K.iron,0,7.46,z,3.51,.075,.056)
   })
 }
 
@@ -127,8 +133,8 @@ function shell(m: Cut) {
   }
   flat(m,basalt,5,5,0,7,17)
   flat(m,basalt,-5,5,0,7,17)
-  flat(m,basalt,0,5,4.4,3,8.2)
-  flat(m,basalt,0,5,-5.6,3,5.8)
+  flat(m,basalt,0,5,5.05,3,6.9)
+  flat(m,basalt,0,5,-6.25,3,4.5)
   for(const s of sides){
     for(const t of sides) organ(m,7.4*s,7.4*t)
     m.box(K.iron,s*1.75,4.78,0,.18,.34,17)
@@ -219,42 +225,46 @@ export const high: Room = {
     lamp(0,4.15,BASIN.z,'sky',3.5 - 3*shade),
     ...(shade<.62?[lamp(0,1.92,BASIN.z,'sky',1.8)]:[]),
     lamp(2.36,2.46,6.62,'brood',1.8),
-    ...sides.flatMap(s=>sides.map(t=>lamp(s*5.95,2.48,t*5.99,'sky',1.35))),
+    lamp(5.95,2.48,-5.99,'sky',1.35),lamp(-5.95,2.48,5.99,'sky',1.35),
   ],
   local: own => own===0 ? [lamp(0,2.23,.83,'ember')]:[],
   work(p) {
     const root=control('high')
     part(root,p,[0,0,0],m=>{
       m.box(K.soot,0,2.52,-.26,1.97,4.94,.43)
-      m.box(verdigris,0,1.35,.02,1.99,1.64,.51)
-      lit(m,()=>m.panel('#5fabc5',0,2.95,-.031,1.78,1.65))
+      m.box(verdigris,0,.377,.02,1.99,.754,.51)
+      lit(m,()=>m.panel('#39647c',0,1.64,-.039,1.78,1.81))
       for(const s of sides) {
         m.box(K.steel,s*.899,2.18,.074,.17,3.38,.53)
         m.box(K.ochre,s*.891,1.5,.332,.074,.89,.027)
         m.box(copper,s*.68,4.35,-.045,.12,1.28,.136)
       }
       m.box(K.steel,0,3.86,.12,1.97,.185,.53)
-      m.box(K.steel,0,2.085,.12,1.97,.185,.53)
-      m.box(K.iron,0,1.41,.29,1.41,1.11,.062)
-      m.box(K.soot,0,1.39,.328,.22,1.07,.033)
-      for(const s of sides) m.beam(K.bone,[s*.28,1.23,.341],[0,1.04,.341],.07,.017)
-      for (const x of [-.52,.52])m.box(K.steel,x,1.41,.351,.066,1.02,.082)
-      pipe(m,K.iron,-1,1,2.37,.35,.045)
+      m.box(K.steel,0,.74,.12,1.97,.185,.53)
+      m.box(verdigris,0,3.16,-.012,1.76,1.27,.5)
+      pipe(m,K.iron,-1,1,2.55,.32,.054)
+      for(const s of sides) {
+        m.box(K.iron,s*.52,1.6,.352,.146,1.71,.1)
+        m.box(copper,s*.52,1.52,.413,.074,1.41,.03)
+        m.beam(K.bone,[s*.123,1.16,.443],[0,.934,.443],.056,.024)
+        for(let k=0;k<6;k++)m.box(K.iron,s*.346,2.711+k*.18,.228,.6,.094,.092)
+      }
     })
-    const blades = Array.from({length:5},(_,i)=>part(root,p,[0,2.315+i*.328,.13],m=>{
-      m.box('#739690',0,0,0,1.65,.074,.348)
+    const blades = Array.from({length:5},(_,i)=>part(root,p,[0,.994+i*.342,.137],m=>{
+      m.box('#3a716e',0,0,0,1.65,.074,.356)
       m.box(K.bright,0,0,.154,1.66,.086,.056)
       m.box(K.iron,0,0,-.16,1.66,.074,.026)
     }))
     const slider=part(root,p,[0,1.4,.5],m=>{
-      m.box(copper,0,0,-.086,1.22,.17,.163)
-      grip(m,0,0,.395)
+      m.box(verdigris,0,0,-.086,1.22,.125,.163)
+      pipe(m,K.ochre,-.46,.46,0,0,.09)
+      for(let j=-3;j<=3;j++) pipe(m,K.bone,j*.106-.022,j*.106+.022,0,0,.095,8)
       for(const s of sides)m.box(K.iron,s*.53,0,-.09,.161,.223,.18)
     })
     // Each ribbon pivots on the guard bar. The wind has torn the ends apart.
-    const flags=part(root,p,[0,2.37,.38],m=>{
+    const flags=part(root,p,[0,2.55,.38],m=>{
       for (let i=-2; i<=2; i++){
-        const x=i*.341, l=.78+.23*Math.cos(i*5.9+3*i), s=i%2?-1:1
+        const x=i*.341, l=.87+.23*Math.cos(i*5.9+3*i), s=i%2?-1:1
         const col=i%2?'#ffc156':'#fff3cb'
         const point=(k:number,u:number):V=>[x+.08*u+.081*Math.sin(k*1.2+i),-l*k/5,.076*Math.cos(k*2+i)]
         m.box(col,x,0,0,.178,.125,.125)
@@ -267,26 +277,30 @@ export const high: Room = {
       for(const b of blades)b.rotation.x=-.085-1.46*shut
       slider.position.y=1.4-.345*share
       flags.rotation.x=-1.39*(1-shut)
-      flags.rotation.z=.26*(1-shut)
+      flags.rotation.z=.42*(1-shut)
     } }
   },
-  light: (_,since)=>[lamp(-2.54,2.51,6.05,since===null?'sky':'tube',2)],
+  light: (_,since)=>[lamp(-2.54,2.51,6.18,since===null?'sky':'tube',2)],
 }
 
 // Seen from directly underneath. The thick neck enters from the rock,
 // the lower jaw tapers away. One narrow strip of reflected sky in the eye.
 export function looks(m: Cut) {
-  const rows=[[-2.13,.58,.09],[-1.28,.49,.04],[-.8,.655,0],[-.45,.75,.01],[-.19,.576,.045],[.4,.426,.078],[.76,.39,.08],[.97,.21,.07],[1,.06,.06]] as const
+  const rows=[[-2.13,.58,.09],[-1.28,.49,.04],[-.8,.74,-.04],[-.45,.81,-.04],[-.19,.66,.043],[.4,.458,.129],[.76,.399,.127],[.97,.21,.136],[1,.06,.119]] as const
   for(let i=1;i<rows.length;i++) {
     const [a,r,z]=rows[i-1]!,[b,w,h]=rows[i]!
     m.quad('#05090e',[a,0,z-r],[b,0,h-w],[b,0,h+w],[a,0,z+r])
   }
   for(const s of sides){
-    m.tri('#05090e',[-.8,0,s*.43],[-1.38,0,s*1.22],[-.34,0,s*.68])
+    m.tri('#05090e',[-.8,0,s*.43],[-1.18,0,s*(s>0?1.33:1.09)],[-.34,0,s*.68])
     for(let i=0;i<4;i++) {
-      const x=.02+i*.164, z=s*(.485-i*.036)+.079
+      const x=.02+i*.164, z=s*(.572-i*.041)+.118
       m.tri('#05090e',[x-.06,0,z-s*.126],[x+.061,0,z-s*.11],[x+.01,0,z+s*.062])
     }
-    lit(m,()=>m.tri('#d9b972',[-.42,0,s*.78],[-.25,0,s*.64],[-.464,0,s*.661]))
+    lit(m,()=>{
+      m.tri('#ffca73',[-.296,0,s*.691],[-.068,0,s*.475],[-.281,0,s*.541])
+      m.tri('#293c47',[.673,0,.128+s*.318],[.91,0,.137+s*.12],[.74,0,.134+s*.138])
+      m.tri('#182027',[-.974,0,s*.32],[-.435,0,s*.494],[.681,0,.13+s*.201])
+    })
   }
 }

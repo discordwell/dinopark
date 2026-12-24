@@ -53,7 +53,7 @@ function rail(m: Cut,x: number){
 }
 
 function shell(m: Cut) {
-  flat(m,'#aabcb5',0,0,0,15,26)
+  flat(m,'#929c99',0,0,0,15,26)
   for(let i=-14;i<=14;i++)flat(m,grout,.5*i,.003,0,.021,26)
   for(let i=-25;i<=25;i++)flat(m,grout,0,.003,.5*i,15,.021)
   flat(m,grout,0,5,-11.6,15,2.8)
@@ -62,7 +62,7 @@ function shell(m: Cut) {
   for(const s of sides) {
     flat(m,grout,s*5.38,5,-2.4,4.24,15.6)
     rail(m,s*2.5)
-    for(const z of [-8.4,-2.4,3.6]) tube(m,s*4.37,z,s<0&&z===-2.4)
+    for(const z of [-8.4,-2.4,3.6]) tube(m,s*4.37,z,s<0)
     m.box(K.steel,s*1.16,4.91,0,.26,.18,26)
     m.box(K.iron,s*1.16,4.797,0,.17,.065,26)
     for(const z of LARDER.zs){
@@ -195,23 +195,25 @@ export const safari: Room = {
   shell, wall, piece,
   lamps(seconds) {
     const fail=seconds%5.73
-    const lamps=[lamp(0,3.83,10.1,'tube'),lamp(0,4,4.3,'sky',1.3)]
+    const lamps=[lamp(0,4.15,10.1,'tube',1.8)]
     for(const s of sides)for(const z of [-8.4,-2.4,3.6]){
-      if(s<0&&z===-2.4&&(fail<.24||fail>.52&&fail<1.01||fail>3.02&&fail<3.19))continue
-      lamps.push(lamp(s*3.49,3.57,z,'tube',2))
+      if ((s<0)!==(z===-2.4)) continue
+      if (z===-2.4 && (fail<.24 || fail>.52&&fail<1.01 || fail>3.02&&fail<3.19))continue
+      lamps.push(lamp(s*2.86,4.02,z,'tube',1.85))
     }
     return lamps
   },
-  local: own=>own===0?[lamp(0,2.26,.79,'tube',1.7)]:[],
+  local: own=>own===0?[lamp(0,2.36,.64,'ember',1.5)]:[],
   work(p) {
     const root=control('safari')
     part(root,p,[0,0,0],m=>{
       m.box(K.iron,0,1.85,-.17,1.72,3.7,.65)
-      m.box(band,0,1.81,.15,1.52,3.37,.182)
+      m.box('#314a47',0,1.81,.15,1.52,3.37,.182)
       for (const s of sides) {
         m.box(K.ochre,s*.634,2.43,.239,.078,3.71,.129)
         m.box(K.steel,s*.75,2.49,.193,.057,4.921,.055)
-        m.box(K.iron,s*.45,1.206,.313,.21,1.12,.155)
+        m.box(K.iron,s*.44,1.21,.313,.165,1.12,.148)
+        for(let i=0;i<9;i++) m.box(i%2?K.steel:grout,s*.44,.723+i*.115,.394,i%2?.114:.049,.089,.081)
         m.beam(ice,[s*.286,1.3,.319],[0,1.61,.319],.083,.03)
       }
       m.box(K.iron,0,4.43,.20,1.78,.32,.21)
@@ -219,7 +221,7 @@ export const safari: Room = {
       m.box(ice,0,.62,.242,1.22,.066,.047)
       m.box(voidInk,0,1.31,.261,.279,1.13,.08)
     })
-    const wheel=part(root,p,[0,2.67,.36],m=>{
+    const wheel=part(root,p,[0,2.45,.36],m=>{
       m.at([0,0,0],0,()=>{
         m.lathe(K.ochre,[[-.088,.66,.66],[.088,.66,.66],[.088,.541,.541],[-.088,.541,.541]],16,false)
         m.post(K.iron,0,0,0,.174,.25)
@@ -230,8 +232,11 @@ export const safari: Room = {
       },1,0,PI/2)
     })
     const handle=part(root,p,[0,1.35,.5],m=>{
-      m.box(K.steel,0,0,-.098,.218,.26,.19)
-      grip(m,0,0,.493)
+      for(const s of sides){
+        m.box(K.ochre,s*.44,0,-.062,.21,.29,.16)
+        m.box(K.soot,s*.44,0,.014,.092,.137,.04)
+      }
+      grip(m,0,0,.361)
     })
     const loads=LARDER.xs.flatMap((x,j)=>[0,1].map(k=>part(root,p,[-3.6-x,0,0],m=>{
       for(let i=k*3;i<k*3+3;i++){
@@ -244,10 +249,10 @@ export const safari: Room = {
       wheel.rotation.z=t*PI*9
       loads.forEach((load,i)=>{
         const lift=clamp((t-Math.floor(i/2)*.5-(1-i%2)*.182)/.318)
-        load.position.y=4.83*lift
+        load.position.y=5.11*lift
         load.visible=lift<1
       })
     }}
   },
-  light:()=>[lamp(-3.94,2.47,10.6,'tube')],
+  light:()=>[lamp(-4.43,2.98,10.7,'sky',1.6)],
 }
