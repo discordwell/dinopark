@@ -165,15 +165,20 @@ export const JEEP = {
   /** Its paces: driven, held to at the fork so that nobody has to be quick, and backwards; how it gathers and how it slows. */
   pace: { drives: 9.2, hurries: 11.4, fork: 4, back: 2.2, gathers: 2.6, brakes: 5.4, coasts: 1.5 },
   /** How far off the middle of the road it goes, and how quickly. */
-  aside: { most: 1.75, pace: 2.1, /** Its flank keeps so far from what stands there, up to so high; asked from so far behind it to so far ahead. */ clear: 0.18, tall: 1.6, behind: 3, ahead: 11 },
+  aside: { most: 1.75, pace: 3.4, /** How far its nose goes round with the wheel, radians: at 0.09 "steering does almost nothing" (far-4). */ nose: 0.17, /** Its flank keeps so far from what stands there, up to so high; asked from so far behind it to so far ahead. */ clear: 0.18, tall: 1.6, behind: 3, ahead: 11 },
   /** At a fork a lean of this much takes the arm on that hand; within so many metres before it, it goes no faster than `pace.fork`. */
   fork: { lean: 0.5, metres: 24, choose: 7 },
   /** Its lamps: how far they light the road and whoever stands in them, and how wide, radians; and the ground round it. */
   lamps: { metres: 24, half: 0.34, round: 3.4 },
   /** What it calls: from how far, starting and running; how many pairs go with it at once; what they keep to its side and behind; how fast they can go. */
-  calls: { starter: 45, metres: 100, pairs: 3, beside: 4.6, behind: 2.4, pace: 11,
+  calls: { starter: 45, metres: 100, pairs: 3, /** With those that have fallen back, no more than so many. */ most: 5, beside: 4.6, behind: 2.4, pace: 11,
     /** They run beside it for so long, and not over its last metres: then they fall behind at `tired`, and come on after it. Beside a large one that stands before it they keep back so far. */
     seconds: 12, last: 115, tired: 5, back: 15, /** None joins from nearer than this to where it will stop, once it is near that. */ clear: 45, /** So long after it has stopped nothing goes by it any more. */ after: 75 },
+  /**
+   * One of them at his window (jeepWindow.ts): not before he has driven for `first` seconds, nor again within `again`; it runs level with him, no farther off than `beside`; it barks, and after
+   * `warns` it bites unless the wheel was over by `leans` of its way. Drawn in it runs `near` off the jeep's middle. None with less than `least` metres to go, or slower than `pace`.
+   */
+  window: { first: 2, again: 5, warns: 1.5, leans: 0.55, near: 2.15, beside: 7, ahead: 5, behind: 3.5, least: 40, pace: 4 },
   /** It stands at what stops it this far short; its motor dies so long after; and ahead, still held, gets him down no sooner than so long after that. */
   stop: { short: 6.3, dies: 0.9, looks: 2 },
   /** What comes to it once it stands: none of them is there sooner than this after it stopped, so that whoever gets down and goes has time. They strike it every so often, so many times, its lamps out at these blows, and then look about. */

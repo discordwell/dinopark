@@ -182,6 +182,10 @@ export interface JeepNight {
   readonly dead?: Tick
   /** What it was held up by on the way has been: the animal across the road, in its lamps. */
   readonly met?: { readonly at: Tick; /** Which animal, and the hand it steps out from. */ readonly actor: ActorId | null; readonly hand: 1 | -1; readonly gone?: true }
+  /** One that runs beside has drawn in to his window on the `hand` side (1: the right), since when, and which way he has turned the wheel since; when the last one was there, and how many got their teeth in (journey/jeepWindow.ts). */
+  readonly window?: { readonly actor: ActorId; readonly hand: 1 | -1; readonly since: Tick; readonly turned?: 'into' | 'away' }
+  readonly windowAt?: Tick
+  readonly bitten?: number
   /** Blows it has had from what came to it, and the tick of the last. */
   readonly struck: number
   readonly struckAt?: Tick

@@ -241,11 +241,12 @@ function drive(level: BreachLevel, road: RoadLevel, b: BreachState, id: number, 
   const [left, rightmost] = asideRoom(level, road, arm, along), rolls = Math.min(1, Math.abs(pace) / 3.5) * TICK_SECONDS, back = J.aside.pace * rolls
   const off = was.off > rightmost ? Math.max(rightmost, was.off - back) : was.off < left ? Math.min(left, was.off + back) : Math.max(left, Math.min(rightmost, was.off + input.moveX * J.aside.pace * rolls))
   const q = pointAlong(line, along), at = add(q.at, scale(right(q.along), off))
-  // Its nose goes round with the road, not at a step, and a little to the side it is turned to.
-  const wantYaw = yawAlong(pointAlong(line, Math.min(metresOf(line), along + 3)).along) - input.moveX * 0.09 * Math.min(1, Math.abs(pace) / 4)
+  // Its nose goes round with the road, not at a step, and to the side it is turned to, as far as the wheel is over.
+  const lean = leant(n, input.moveX, J.wheel.rolls)
+  const wantYaw = yawAlong(pointAlong(line, Math.min(metresOf(line), along + 3)).along) - lean * J.aside.nose * Math.min(1, Math.abs(pace) / 4)
   const turn = wrapAngle(wantYaw - n.yaw) * Math.min(1, (Math.abs(pace) / 3.2) * TICK_SECONDS * 2.6)
   const yaw = wrapAngle(n.yaw + turn)
-  let next: JeepNight = { ...n, turned: Math.min(J.key.seconds + J.key.settles, n.turned + TICK_SECONDS), at, yaw, lean: leant(n, input.moveX, J.wheel.rolls), road: { arm, along, off, pace } }
+  let next: JeepNight = { ...n, turned: Math.min(J.key.seconds + J.key.settles, n.turned + TICK_SECONDS), at, yaw, lean, road: { arm, along, off, pace } }
 
   // ---- what stands across the road
   if (met === undefined && was.along < across && across - along <= J.across.ahead) { next = { ...next, met: { at: b.tick, ...whoCrosses(b, q.at) } }; say(id, 'held') }
@@ -301,7 +302,7 @@ export function motorOf(level: Pick<BreachLevel, 'road'>, b: Pick<BreachState, '
   const id = b.jeeps?.findIndex((n) => n.runs || (n.dead !== undefined && seconds(b, n.dead as number) < J.calls.after)) ?? -1
   if (id < 0) return undefined
   const n = b.jeeps![id]!, pace = n.road?.pace ?? 0
-  return { at: n.at, ahead: ahead(n.yaw), pace, metres: J.calls.metres, his: b.player.jeep !== undefined, ...(n.dead === undefined ? {} : { dead: seconds(b, n.dead as number) }), struck: n.struck, left: n.road === undefined ? Infinity : b.jeeps![id]!.dead !== undefined ? 0 : ends(level, n), ...(n.met !== undefined && n.met.gone !== true ? { held: true as const } : {}) }
+  return { at: n.at, ahead: ahead(n.yaw), pace, metres: J.calls.metres, his: b.player.jeep !== undefined, ...(n.dead === undefined ? {} : { dead: seconds(b, n.dead as number) }), struck: n.struck, left: n.road === undefined ? Infinity : b.jeeps![id]!.dead !== undefined ? 0 : ends(level, n), ...(n.met !== undefined && n.met.gone !== true ? { held: true as const } : {}), ...(n.window === undefined ? {} : { window: n.window.actor }) }
 }
 const ends = (level: Pick<BreachLevel, 'road'>, n: JeepNight): number => level.road!.blocks[n.road!.arm]!.along - n.road!.along
 

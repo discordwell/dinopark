@@ -44,6 +44,7 @@ import { passGate, stepLeave, throughTheGap, underGate } from '../breach/gateLea
 import { stepThrough, through, wentThrough } from '../journey/gates.ts'
 import { byJeeps, crossing, inJeepLight, jeepHolds, jeepStep, motorOf, starterHeard, stepJeeps, struckBy } from '../journey/jeep.ts'
 import { atTheJeep } from '../journey/jeepCalls.ts'
+import { atTheWindow } from '../journey/jeepWindow.ts'
 import { rackRifle } from '../breach/hands.ts'
 import { litAt } from '../breach/sight.ts'
 import { inLampLight, inTheLight } from '../breach/wayLamps.ts'
@@ -335,7 +336,9 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
 
   // ---- 05 rule 3: the detail as lives; with nobody with you the hit lands on you, and the night begins
   // again at the door, whole (R129 (2)). There are no saves (05 step 4).
-  const hit = resolveHits(followScene(b), level, driven ? [] : animals.hits)
+  const window = atTheWindow(b, motorOf(level, b), events)
+  b = window.state
+  const hit = resolveHits(followScene(b), level, driven ? window.hits : animals.hits)
   events.push(...hit.events)
   if (playerDied(b, hit.state)) {
     // R97, kept as built by 05 (contain stays): dying on the contain walk is the contain failed, not a

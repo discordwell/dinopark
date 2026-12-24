@@ -21,6 +21,8 @@ import { FRESH_SNEAK, nextSneakStep, type SneakMind } from './sneakBot.ts'
 import { walksOn } from './walksOn.ts'
 
 export const DRIVER = {
+  /** How long he takes to see that one is at his window, seconds. */
+  startles: 0.6,
   /** Not at the wheel after so long, he lets it be; how far off the road he hides, and for how long, seconds and metres. */
   tries: 240, hides: 26, hidden: 28, runs: 7, /** Longer while he hears one of them so near, and no longer than this. */ hears: 34, most: 80,
   /** He hears the big one from this far, and gets off its way, out of its sight and down, no farther off than this; and goes on once it is past so far. */
@@ -94,6 +96,8 @@ export function nextDriverStep(act: BreachAct, skill: number, given: DriverMind,
     if (!n.runs) return { input: { ...IDLE_INPUT, use: true }, mind }
     const hands = armsByHand(road), k = hands.indexOf(armFor(road, n.at)), side = hands.length === 1 ? 0 : k === 0 ? -1.2 : k === hands.length - 1 ? 1.2 : 0
     const off = n.road?.off ?? 0
+    // One has barked at his window: two times in three he has the wheel over in time, into it.
+    if (n.window !== undefined && (n.window.since as number) % 3 !== 0 && tick - (n.window.since as number) > DRIVER.startles * TICK_HZ) return { input: { ...IDLE_INPUT, moveZ: 1, moveX: n.window.hand }, mind }
     return { input: { ...IDLE_INPUT, moveZ: 1, moveX: Math.abs(side - off) < 0.15 ? 0 : side > off ? 1 : -1 }, mind }
   }
   if (n.dead !== undefined) {
