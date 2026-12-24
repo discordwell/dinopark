@@ -254,7 +254,7 @@ export const makeHorror: MakeHorror = (stage) => {
       for (const key of met) if (!struck.has(key)) met.delete(key)
       for (const [i, ends] of (v.flights ?? []).entries()) if (!flown.has(ends)) {
         flown.add(ends)
-        strikes.flown(ends, seedOf(`${ends.at.x}|${ends.at.z}|${i}`), seconds, v.rain)
+        strikes.flown(ends, seedOf(`${ends.at.x}|${ends.at.z}|${i}`), seconds, v.rain, v.hands?.raised ?? 0)
       }
       pairs = []
       weather.clear()

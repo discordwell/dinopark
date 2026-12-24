@@ -11,22 +11,24 @@ type Kind = RoundIn | 'leaves' | 'rain'
 /** What each throws: how many, how large (metres), how fast up and out (metres a second), its two tones, dark and pale, how long it hangs, seconds, and what pulls it down. */
 interface Throw { readonly count: number; readonly size: number; readonly up: number; readonly out: number; readonly tones: readonly [readonly [number, number, number], readonly [number, number, number]]; readonly hangs: number; readonly falls: number }
 const THROWS: Readonly<Record<Kind, Throw>> = {
-  earth: { count: 26, size: 0.11, up: 4.6, out: 1.1, tones: [[0.16, 0.13, 0.1], [0.5, 0.45, 0.36]], hangs: 0.9, falls: 9.8 },
+  earth: { count: 30, size: 0.13, up: 5, out: 1.2, tones: [[0.34, 0.29, 0.23], [0.85, 0.79, 0.67]], hangs: 0.9, falls: 9.8 },
   water: { count: 26, size: 0.08, up: 5.2, out: 0.8, tones: [[0.4, 0.46, 0.5], [0.72, 0.78, 0.8]], hangs: 1, falls: 9.8 },
-  stone: { count: 18, size: 0.07, up: 2.2, out: 2.6, tones: [[0.34, 0.35, 0.36], [0.78, 0.78, 0.76]], hangs: 0.6, falls: 9.8 },
-  wood: { count: 16, size: 0.09, up: 2, out: 2, tones: [[0.3, 0.22, 0.14], [0.68, 0.55, 0.38]], hangs: 0.7, falls: 9.8 },
+  stone: { count: 22, size: 0.09, up: 2.6, out: 2.6, tones: [[0.5, 0.51, 0.52], [1, 1, 0.97]], hangs: 0.6, falls: 9.8 },
+  wood: { count: 20, size: 0.1, up: 2.2, out: 2, tones: [[0.5, 0.38, 0.25], [0.95, 0.8, 0.58]], hangs: 0.7, falls: 9.8 },
   metal: { count: 16, size: 0.05, up: 2, out: 2.8, tones: [[0.6, 0.5, 0.3], [0.95, 0.85, 0.6]], hangs: 0.35, falls: 6 },
-  leaves: { count: 18, size: 0.13, up: 1.6, out: 1.3, tones: [[0.1, 0.17, 0.1], [0.32, 0.44, 0.28]], hangs: 1.1, falls: 4 },
-  rain: { count: 0, size: 0.02, up: 0, out: 0, tones: [[0.42, 0.46, 0.48], [0.6, 0.64, 0.66]], hangs: 0.16, falls: 1.5 },
+  leaves: { count: 20, size: 0.14, up: 1.8, out: 1.4, tones: [[0.2, 0.32, 0.19], [0.55, 0.72, 0.46]], hangs: 1.1, falls: 4 },
+  rain: { count: 0, size: 0.016, up: 0, out: 0, tones: [[0.8, 0.86, 0.9], [1, 1, 1]], hangs: 0.14, falls: 1.5 },
 }
 const KINDS = Object.keys(THROWS) as Kind[]
-/** The torn rain: a dash every so many metres, from so far before the eye to so far off. */
-const RAIN = { every: 0.55, from: 1.6, to: 22, long: 0.34, aside: 0.05 } as const
+/** The torn rain: a dash every so many metres, from the muzzle to so far off. */
+const RAIN = { every: 0.5, to: 20, long: 0.32, aside: 0.04 } as const
+/** The muzzle from the eye with the gun at the hip, metres: ahead, to the right, down. At the eye it is on the line. */
+const MUZZLE = [0.75, 0.16, 0.2] as const
 const MOST = 72
 
 interface Bit { readonly at: T.Vector3; readonly v: T.Vector3; readonly born: number; readonly size: T.Vector3; readonly turn: T.Quaternion; readonly spin: number; readonly floor: number }
 
-export interface Strikes { readonly object: T.Object3D; flown(ends: RoundEnds, seed: number, now: number, raining: boolean): void; frame(now: number): void; dispose(): void }
+export interface Strikes { readonly object: T.Object3D; flown(ends: RoundEnds, seed: number, now: number, raining: boolean, raised: number): void; frame(now: number): void; dispose(): void }
 
 export function createStrikes(material: T.ShaderMaterial): Strikes {
   const object = new T.Group()
@@ -71,7 +73,7 @@ export function createStrikes(material: T.ShaderMaterial): Strikes {
   }
   return {
     object,
-    flown(ends, seed, now, raining) {
+    flown(ends, seed, now, raining, raised) {
       const from = new T.Vector3(ends.from.x, ends.from.y, ends.from.z)
       const at = new T.Vector3(ends.at.x, ends.at.y, ends.at.z)
       const way = at.clone().sub(from)
@@ -82,12 +84,18 @@ export function createStrikes(material: T.ShaderMaterial): Strikes {
       if (ends.in !== null) thrown(ends.in, at, back, seed, now)
       if (ends.leaves !== undefined) thrown('leaves', new T.Vector3(ends.leaves.x, ends.leaves.y, ends.leaves.z), way.clone().setY(0).multiplyScalar(0.6), seed + 3, now)
       if (!raining) return
-      const along = new T.Quaternion().setFromUnitVectors(ahead, way)
-      for (let d = RAIN.from, i = 0; d < Math.min(RAIN.to, metres); d += RAIN.every, i++) {
-        const out = new T.Vector3((roll(seed, i) - 0.5) * RAIN.aside, (roll(seed, i + 50) - 0.5) * RAIN.aside, 0)
+      // From the muzzle, which at the hip is not where the eye is: so the way it went is seen, and seen to end off the middle.
+      const [out, aside, down] = MUZZLE, hip = 1 - raised
+      const right = new T.Vector3().crossVectors(way, up).normalize()
+      const start = from.clone().addScaledVector(way, out).addScaledVector(right, aside * hip).addScaledVector(up, -down * hip)
+      const flight = at.clone().sub(start), long = flight.length()
+      flight.multiplyScalar(1 / long)
+      const along = new T.Quaternion().setFromUnitVectors(ahead, flight)
+      for (let d = 0.3, i = 0; d < Math.min(RAIN.to, long); d += RAIN.every, i++) {
+        const off = new T.Vector3((roll(seed, i) - 0.5) * RAIN.aside, (roll(seed, i + 50) - 0.5) * RAIN.aside, 0)
         // Farther off a dash is thicker, so that it does not fall between the print's rows.
-        const wide = THROWS.rain.size * (0.6 + d / 9)
-        add('rain', { at: from.clone().addScaledVector(way, d).add(out), v: out.clone().multiplyScalar(9), born: now + 0.0015 * d, size: new T.Vector3(wide, wide, RAIN.long * (0.7 + 0.6 * roll(seed, i + 90))), turn: along, spin: 0, floor: -Infinity })
+        const wide = THROWS.rain.size * (0.5 + d / 7)
+        add('rain', { at: start.clone().addScaledVector(flight, d).add(off), v: off.clone().multiplyScalar(9), born: now + 0.0015 * d, size: new T.Vector3(wide, wide, RAIN.long * (0.7 + 0.6 * roll(seed, i + 90))), turn: along, spin: 0, floor: -Infinity })
       }
     },
     frame(now) {
