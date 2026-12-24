@@ -16,6 +16,8 @@ import { nightLost } from '../breach/hits.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { distance, forward } from '../geom/vec2.ts'
 import { breachView } from '../view/firstPersonView.ts'
+import { ISLE_ROADS } from '../data/isleRoads.ts'
+import { alongRoads } from '../paper/isle.ts'
 import { areasBolts } from '../view/roomView.ts'
 import { atTheDoor } from '../testing/cut.ts'
 import { TOWN_WALL } from '../breach/townWall.ts'
@@ -77,6 +79,16 @@ describe('the night across the island', () => {
   it('has a bolt on the town gate for every area, on the machine of each hall, and those he has seen to are drawn', () => {
     expect(areasBolts({ areas: ['landing', 'stables', 'hatchery'], done: [] }), 'three, the first under his hands').toBe(3)
     expect(areasBolts({ areas: ['landing', 'stables', 'hatchery'], done: ['landing', 'stables'] }), 'two drawn, the last under his hands').toBe(3 + 20 + 300)
+  })
+
+  it('has his pen follow the roads from one area to the next, and not cross what lies between', () => {
+    const roads = ISLE_ROADS.map((l) => l.map(([x, z]) => ({ x, z })))
+    // From the landing's halt to the stables', and to the hatchery's, which lies beyond them.
+    expect(alongRoads(roads, { x: 348, z: 1190 }, { x: 880, z: 830 })).toEqual([[348, 1186], [348, 1120], [800, 1120], [800, 832], [876, 832]].map(([x, z]) => ({ x, z })))
+    const far = alongRoads(roads, { x: 120, z: 560 }, { x: 1746, z: 800 })
+    expect(far[0]).toEqual({ x: 120, z: 560 })
+    expect(far.at(-1)).toEqual({ x: 1746, z: 800 })
+    expect(far.length).toBeGreaterThan(5)
   })
 
   it('has one hall in an area, and a road to every area that has not sounded', () => {
