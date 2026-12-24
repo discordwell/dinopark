@@ -253,6 +253,8 @@ export interface Actor {
    * and cries (`cry`), then rises and comes whatever the rifle holds (`avenges`). Absent: whole, or today's fight.
    */
   readonly turned?: Turned
+  /** It hunts you and has no way to you: its place at the wire or the wall between, since when, and where you stood then (animals/atTheWire.ts). Absent: it has one, or minds you not. */
+  readonly wire?: { readonly at: Vec2; readonly since: Tick; readonly him: Vec2 }
   /** R231: what one of a prowling pair is doing while it is not coming at you. Absent without `&night=one`, and while it comes. */
   readonly prowl?: Prowling
 }
