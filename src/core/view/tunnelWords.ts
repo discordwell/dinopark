@@ -15,9 +15,9 @@ const whose = (name: string): string => (name.endsWith('s') ? `${name}’` : `${
 /** What each does: before the click, as it is told after, and as a rider has it. */
 const AT: Readonly<Record<GlassKind, { readonly will: (n: string) => string; readonly does: (n: string) => string; readonly rode: (n: string) => string }>> = {
   leaps: { will: (n) => `${n} will jump on the glass and run along over them`, does: (n) => `${n} running along the glass over their heads`, rode: (n) => `${n} was ON THE ROOF!` },
-  spits: { will: (n) => `${n} will spit at the glass`, does: (n) => `${n} spitting at the glass`, rode: (n) => `${n} spat at us! It ran down the window!` },
+  spits: { will: (n) => `${n} will spit at the glass`, does: (n) => `${n} spitting at the glass`, rode: (n) => `${n} spat at us! It ran down the glass!` },
   bites: { will: (n) => `${n} will bend down and bite at the glass`, does: (n) => `${n} biting at the glass over their heads`, rode: (n) => `I looked straight down ${whose(n)} throat.` },
-  pushes: { will: (n) => `${n} will put its horns to the glass and push`, does: (n) => `${n} pushing at the glass with its horns`, rode: (n) => `${n} pushed. The whole window went BONG.` },
+  pushes: { will: (n) => `${n} will put its horns to the glass and push`, does: (n) => `${n} pushing at the glass with its horns`, rode: (n) => `${n} pushed. The whole tunnel went BONG.` },
   thumps: { will: (n) => `${n} will bring its tail down on the glass`, does: (n) => `${n} bringing its tail down on the glass`, rode: (n) => `${whose(n)} tail came down right on top of us!` },
   stoops: { will: (n) => `${n} will put its head down and look in`, does: (n) => `${n} putting its head down to look in`, rode: (n) => `${whose(n)} eye is bigger than my head.` },
   hops: { will: (n) => `${n} will race it and hop over the glass`, does: (n) => `${n} hopping over the glass`, rode: (n) => `${n} jumped right over us!` },
