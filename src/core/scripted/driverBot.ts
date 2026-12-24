@@ -97,7 +97,7 @@ export function nextDriverStep(act: BreachAct, skill: number, given: DriverMind,
     const hands = armsByHand(road), k = hands.indexOf(armFor(road, n.at)), side = hands.length === 1 ? 0 : k === 0 ? -1.2 : k === hands.length - 1 ? 1.2 : 0
     const off = n.road?.off ?? 0
     // One has barked at his window: two times in three he has the wheel over in time, into it.
-    if (n.window !== undefined && (n.window.since as number) % 3 !== 0 && tick - (n.window.since as number) > DRIVER.startles * TICK_HZ) return { input: { ...IDLE_INPUT, moveZ: 1, moveX: n.window.hand }, mind }
+    if (n.sill !== undefined && (n.sill.since as number) % 3 !== 0 && tick - (n.sill.since as number) > DRIVER.startles * TICK_HZ) return { input: { ...IDLE_INPUT, moveZ: 1, moveX: n.sill.hand }, mind }
     return { input: { ...IDLE_INPUT, moveZ: 1, moveX: Math.abs(side - off) < 0.15 ? 0 : side > off ? 1 : -1 }, mind }
   }
   if (n.dead !== undefined) {

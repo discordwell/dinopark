@@ -163,7 +163,7 @@ describe('the jeep that runs', () => {
     // One key held, and nothing else: nobody has to be quick, and it never leaves its road.
     for (; seconds < 120 && act.breach.jeeps![0]!.dead === undefined; seconds += 1 / TICK_HZ) {
       // One that barks at his window is thrown off by the wheel turned into it (jeepWindow.ts).
-      step({ moveZ: 1, moveX: act.breach.jeeps![0]!.window?.hand ?? hand })
+      step({ moveZ: 1, moveX: act.breach.jeeps![0]!.sill?.hand ?? hand })
       const { at, feet } = act.breach.player
       under = Math.max(under, topAt(act.level, at) - feet!)
       over = Math.max(over, feet! - groundAt(act.level, at))
@@ -215,9 +215,9 @@ describe('the jeep that runs', () => {
       act = { ...act, breach: { ...act.breach, player: { ...act.breach.player, at: spec(act).at, jeep: { id: 0, since: act.breach.tick, door: n.at } } } }
       const waits: number[] = [], sides: number[] = []
       for (let t = 0; t < 100 * TICK_HZ && act.breach.jeeps![0]!.dead === undefined; t++) {
-        const w = act.breach.jeeps![0]!.window, r = advanceBreach(act, { ...IDLE_INPUT, moveZ: 1, moveX: steers && w !== undefined ? w.hand : 0 })
+        const w = act.breach.jeeps![0]!.sill, r = advanceBreach(act, { ...IDLE_INPUT, moveZ: 1, moveX: steers && w !== undefined ? w.hand : 0 })
         if (!r.ok || r.state.act !== 'breach') throw new Error('the night is over')
-        if (w === undefined && r.state.breach.jeeps![0]!.window !== undefined) { barked = t; sides.push(r.state.breach.jeeps![0]!.window!.hand); expect(r.events.some((e) => e.kind === 'prowl' && e.what === 'bark')).toBe(true) }
+        if (w === undefined && r.state.breach.jeeps![0]!.sill !== undefined) { barked = t; sides.push(r.state.breach.jeeps![0]!.sill!.hand); expect(r.events.some((e) => e.kind === 'prowl' && e.what === 'bark')).toBe(true) }
         const hurt = r.events.some((e) => e.kind === 'hurt')
         if (hurt) { hurts++; waits.push((t - barked!) / TICK_HZ) }
         dark += r.events.filter((e) => e.kind === 'jeep' && e.what === 'dark').length

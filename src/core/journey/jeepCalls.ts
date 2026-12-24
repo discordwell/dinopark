@@ -34,7 +34,7 @@ export interface Motor {
   /** A large one stands before it: they keep back. */
   readonly held?: true
   /** Who has drawn in to his window. */
-  readonly window?: ActorId
+  readonly sill?: ActorId
 }
 
 /** The line a pair goes by that goes by a motor, where a gondola's has its number. */
@@ -73,8 +73,8 @@ export function followMotor(level: BreachLevel, tick: Tick, motor: Motor | undef
       // They have run themselves out, or it is near its end, or a large one is in the way: they hang back, and lose it by degrees.
       const ran = ((tick as number) - (m.since as number)) / TICK_HZ, back = ran > J.seconds || motor.left < J.last || motor.held === true
       const at = add(motor.at, scale(motor.ahead, back ? -J.back : 1.5 - J.behind * k + motor.pace * 0.55))
-      const { close: _c, ...follows } = m.follows!, window = back ? undefined : motor.window
-      return { ...m, follows: { ...follows, ...(window !== undefined && pair.some((a) => a.id === window) ? { close: window } : {}), at: spot(at), side, pace: back ? J.tired : Math.min(J.pace, Math.max(4.4, motor.pace + (gap - 5) * 0.35)) } }
+      const { close: _c, ...follows } = m.follows!, sill = back ? undefined : motor.sill
+      return { ...m, follows: { ...follows, ...(sill !== undefined && pair.some((a) => a.id === sill) ? { close: sill } : {}), at: spot(at), side, pace: back ? J.tired : Math.min(J.pace, Math.max(4.4, motor.pace + (gap - 5) * 0.35)) } }
     }
     // It stands. None of them is at it before he has had time to be somewhere else.
     const left = Math.max(0.5, JEEP.smash.soonest - motor.dead!)

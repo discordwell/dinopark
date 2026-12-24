@@ -12,7 +12,7 @@ import * as exact from '../geom/exactMath.ts'
 import { sub } from '../geom/vec2.ts'
 import { byMotor, type Motor } from './jeepCalls.ts'
 
-const W = JEEP.window
+const W = JEEP.sill
 type Hits = AnimalTickResult['hits']
 
 /** The jeep he drives a tick later, who is at its window, and the bite if there is one. */
@@ -20,29 +20,29 @@ export function atTheWindow(b: BreachState, motor: Motor | undefined, events: Ga
   const id = b.player.jeep?.id, n = id === undefined ? undefined : b.jeeps![id]!
   if (id === undefined || n === undefined || motor === undefined || n.road === undefined) return { state: b, hits: [] }
   const set = (to: JeepNight): BreachState => ({ ...b, jeeps: b.jeeps!.map((x, i) => (i === id ? to : x)) })
-  const goes = motor.dead === undefined && motor.pace > W.pace && motor.held !== true, tick = b.tick as number, { window: at, ...rest } = n
+  const goes = motor.dead === undefined && motor.pace > W.pace && motor.held !== true, tick = b.tick as number, { sill: at, ...rest } = n
   if (at !== undefined) {
     const a = b.actors[at.actor]!, since = (tick - (at.since as number)) / TICK_HZ
-    if (!goes || a.mode === 'dead') return { state: set({ ...rest, windowAt: b.tick }), hits: [] }
+    if (!goes || a.mode === 'dead') return { state: set({ ...rest, sillAt: b.tick }), hits: [] }
     // His answer is the wheel, over far enough at any time since it barked.
     const lean = (n.lean ?? 0) * at.hand, turned = at.turned ?? (Math.abs(lean) >= W.leans && since > 0.15 ? (lean > 0 ? 'into' : 'away') : undefined)
     if (turned === 'into') {
       events.push({ kind: 'jeep', id, at: n.at, what: 'struck' }, { kind: 'prowl', pack: a.pack!, actor: a.id, at: a.at, what: 'givesUp' })
-      return { state: { ...set({ ...rest, windowAt: b.tick }), prowl: b.prowl!.map((m) => { if (m.pack !== a.pack) return m; const { follows: _f, ...gone } = m; return { ...gone, knows: 'givingUp' as const, since: b.tick } }) }, hits: [] }
+      return { state: { ...set({ ...rest, sillAt: b.tick }), prowl: b.prowl!.map((m) => { if (m.pack !== a.pack) return m; const { follows: _f, ...gone } = m; return { ...gone, knows: 'givingUp' as const, since: b.tick } }) }, hits: [] }
     }
-    if (since < (n.windowAt === undefined ? W.warnsFirst : W.warns)) return { state: turned === at.turned ? b : set({ ...n, window: { ...at, turned: 'away' } }), hits: [] }
-    const done = set({ ...rest, windowAt: b.tick, bitten: (n.bitten ?? 0) + (turned === undefined ? 1 : 0) })
+    if (since < (n.sillAt === undefined ? W.warnsFirst : W.warns)) return { state: turned === at.turned ? b : set({ ...n, sill: { ...at, turned: 'away' } }), hits: [] }
+    const done = set({ ...rest, sillAt: b.tick, bitten: (n.bitten ?? 0) + (turned === undefined ? 1 : 0) })
     if (turned !== undefined) return { state: done, hits: [] }
     events.push({ kind: 'jeep', id, at: n.at, what: 'struck' })
     if (b.hurt !== undefined) { events.push({ kind: 'jeep', id, at: n.at, what: 'dark' }); return { state: done, hits: [] } }
     return { state: done, hits: [{ by: a.id, at: a.at, cause: a.cause ?? { kind: 'headline' }, large: false }] }
   }
-  if (!goes || motor.left < W.least || tick - ((n.windowAt as number | undefined) ?? (b.player.jeep!.since as number) + W.first * TICK_HZ) < W.again * TICK_HZ) return { state: b, hits: [] }
+  if (!goes || motor.left < W.least || tick - ((n.sillAt as number | undefined) ?? (b.player.jeep!.since as number) + W.first * TICK_HZ) < W.again * TICK_HZ) return { state: b, hits: [] }
   // The nearest that runs level with him, on either hand.
   const packs = new Set((b.prowl ?? []).filter(byMotor).map((m) => m.pack)), { ahead } = motor
   const by = b.actors.filter((a) => a.mode !== 'dead' && a.pack !== null && packs.has(a.pack)).map((a) => { const d = sub(a.at, n.at); return { a, along: d.x * ahead.x + d.z * ahead.z, off: d.z * ahead.x - d.x * ahead.z } })
     .filter((x) => x.along > -W.behind && x.along < W.ahead && Math.abs(x.off) < W.beside).sort((x, y) => exact.hypot2(x.along, x.off) - exact.hypot2(y.along, y.off) || x.a.id - y.a.id)[0]
   if (by === undefined) return { state: b, hits: [] }
   events.push({ kind: 'prowl', pack: by.a.pack!, actor: by.a.id, at: by.a.at, what: 'bark' })
-  return { state: set({ ...n, window: { actor: by.a.id, hand: by.off > 0 ? 1 : -1, since: b.tick } }), hits: [] }
+  return { state: set({ ...n, sill: { actor: by.a.id, hand: by.off > 0 ? 1 : -1, since: b.tick } }), hits: [] }
 }

@@ -339,9 +339,9 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
 
   // ---- 05 rule 3: the detail as lives; with nobody with you the hit lands on you, and the night begins
   // again at the door, whole (R129 (2)). There are no saves (05 step 4).
-  const window = atTheWindow(b, motorOf(level, b), events)
-  b = window.state
-  const hit = resolveHits(followScene(b), level, driven ? window.hits : animals.hits)
+  const sill = atTheWindow(b, motorOf(level, b), events)
+  b = sill.state
+  const hit = resolveHits(followScene(b), level, driven ? sill.hits : animals.hits)
   events.push(...hit.events)
   if (playerDied(b, hit.state)) {
     // R97, kept as built by 05 (contain stays): dying on the contain walk is the contain failed, not a

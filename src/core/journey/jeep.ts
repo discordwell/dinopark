@@ -302,7 +302,7 @@ export function motorOf(level: Pick<BreachLevel, 'road'>, b: Pick<BreachState, '
   const id = b.jeeps?.findIndex((n) => n.runs || (n.dead !== undefined && seconds(b, n.dead as number) < J.calls.after)) ?? -1
   if (id < 0) return undefined
   const n = b.jeeps![id]!, pace = n.road?.pace ?? 0
-  return { at: n.at, ahead: ahead(n.yaw), pace, metres: J.calls.metres, his: b.player.jeep !== undefined, ...(n.dead === undefined ? {} : { dead: seconds(b, n.dead as number) }), struck: n.struck, left: n.road === undefined ? Infinity : b.jeeps![id]!.dead !== undefined ? 0 : ends(level, n), ...(n.met !== undefined && n.met.gone !== true ? { held: true as const } : {}), ...(n.window === undefined ? {} : { window: n.window.actor }) }
+  return { at: n.at, ahead: ahead(n.yaw), pace, metres: J.calls.metres, his: b.player.jeep !== undefined, ...(n.dead === undefined ? {} : { dead: seconds(b, n.dead as number) }), struck: n.struck, left: n.road === undefined ? Infinity : b.jeeps![id]!.dead !== undefined ? 0 : ends(level, n), ...(n.met !== undefined && n.met.gone !== true ? { held: true as const } : {}), ...(n.sill === undefined ? {} : { sill: n.sill.actor }) }
 }
 const ends = (level: Pick<BreachLevel, 'road'>, n: JeepNight): number => level.road!.blocks[n.road!.arm]!.along - n.road!.along
 

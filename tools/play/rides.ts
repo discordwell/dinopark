@@ -34,15 +34,15 @@ for (const seed of seedsOf(arg('seeds', '1-8'))!) for (const days of arg('days',
       for (; t < 180 * TICK_HZ; t++) {
         const step = nextDriverStep(act, 0.7, mind)
         mind = step.mind
-        const next = advanceBreach(act, still && act.breach.jeeps![0]!.window !== undefined ? { ...step.input, moveX: 0 } : step.input)
+        const next = advanceBreach(act, still && act.breach.jeeps![0]!.sill !== undefined ? { ...step.input, moveX: 0 } : step.input)
         if (!next.ok || next.state.act !== 'breach') break
         act = next.state
         const m = act.breach.jeeps![0]!
         if (m.dead !== undefined) break
         if ((m.road?.pace ?? 0) > 1 && t0 === null) t0 = t
         if (t0 === null) continue
-        if (m.window !== undefined && !was) windows++
-        was = m.window !== undefined
+        if (m.sill !== undefined && !was) windows++
+        was = m.sill !== undefined
         const something = was || (m.met !== undefined && m.met.gone !== true && m.met.actor !== null) || act.breach.actors.some((a) => a.mode !== 'dead' && a.pack !== null && distance(a.at, m.at) < 9)
         quiet = something ? 0 : quiet + 1
         if (quiet > worst) [worst, worstAt] = [quiet, t - t0]

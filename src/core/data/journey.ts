@@ -178,7 +178,7 @@ export const JEEP = {
    * One of them at his window (jeepWindow.ts): not before he has driven for `first` seconds, nor again within `again`; it runs level with him, no farther off than `beside`; it barks, and after
    * `warns` it bites unless the wheel was over by `leans` of its way. Drawn in it runs `near` off the jeep's middle. None with less than `least` metres to go, or slower than `pace`.
    */
-  window: { first: 2, again: 5, warns: 1.5, /** The first of a drive barks so long: nobody knows yet what the wheel does. */ warnsFirst: 2.3, leans: 0.55, near: 2.15, beside: 7, ahead: 5, behind: 3.5, least: 40, pace: 4 },
+  sill: { first: 2, again: 5, warns: 1.5, /** The first of a drive barks so long: nobody knows yet what the wheel does. */ warnsFirst: 2.3, leans: 0.55, near: 2.15, beside: 7, ahead: 5, behind: 3.5, least: 40, pace: 4 },
   /** It stands at what stops it this far short; its motor dies so long after; and ahead, still held, gets him down no sooner than so long after that. */
   stop: { short: 6.3, dies: 0.9, looks: 2 },
   /** What comes to it once it stands: none of them is there sooner than this after it stopped, so that whoever gets down and goes has time. They strike it every so often, so many times, its lamps out at these blows, and then look about. */
