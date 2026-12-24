@@ -188,6 +188,23 @@ describe('R232: what it knows', () => {
     // Off: each has gone from you by a run's length.
     for (const x of pairOf(a, pack)) expect(distance(x.at, spot)).toBeGreaterThan(9)
   })
+  // new-1, 160 to 164: "stood and stared behind the body" of the one shot dead while two rounds missed.
+  it('the one left of a pair shot apart stares a beat at most, and is no target after', () => {
+    const { act, pack, spot } = watched('compact', 9, (_a, _b, now, at) => fitsAt(worldOf(now.level), at, groundAt(now.level, at), 3.5, 1.72))
+    let a = put(act, spot, false)
+    const [dead, mate] = pairOf(a, pack) as [Actor, Actor]
+    a = { ...a, breach: { ...a.breach, actors: a.breach.actors.map((x) => (x.id === dead.id ? { ...x, mode: 'dead' as const, timer: 0 } : x.id === mate.id ? { ...x, mateFell: a.breach.tick } : x)) } }
+    let [still, longest] = [0, 0]
+    for (let i = 0; i < 5 * TICK_HZ; i++) {
+      const was = a.breach.actors[mate.id as number]!
+      a = step(a).act
+      const now = a.breach.actors[mate.id as number]!
+      if (now.mode === 'leap' || now.mode === 'feeding') break
+      still = distance(was.at, now.at) < 0.01 ? still + 1 : 0
+      longest = Math.max(longest, still)
+    }
+    expect(longest / TICK_HZ).toBeLessThan(1)
+  })
   it('one who is gone from where it had him is looked for there, then given up with a long call, and it goes back to its round', () => {
     const { act, pack, spot } = watched('compact', 14)
     let a = put(act, spot, false)
