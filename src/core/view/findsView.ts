@@ -57,7 +57,7 @@ export function findLamps(level: BreachLevel, b: BreachState): LampView[] {
     // Its glass, and what it throws along the ground.
     if (f.kind === 'lamp') return [lamp('glass', FIND_PLACES.lamp.lamp, 0.35, 2.6 * k), lamp('near', [0, 2.4], 1, 6.5 * k, 'hall'), lamp('far', [0, 6], 1.7, 6 * k, 'hall')]
     if (f.kind === 'radio') return [lamp('dial', [0, 0.35], 0.95, 2 * k)]
-    if (f.kind === 'flare') return [lamp('fire', [0, 0], 0.7, -7.5 * k, 'hall')]
+    if (f.kind === 'flare') return [lamp('fire', [0, 0], 0.7, -7.5 * k)]
     const post = from(f.at, f.facing, FIND_PLACES.balloon.post), y = groundAt(level, post)
     return [{ key: `lamp:find:${i}:post`, at: v3(post.x, y + assetSpec('prop.lamp').size[1], post.z), lightY: y + LAND.lamp.head, colour: 0xffd7a0, on: true }]
   })

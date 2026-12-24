@@ -2206,6 +2206,8 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   if (b.jeeps !== undefined) {
     entities.push(...jeepEntities(level, b))
     lamps.push(...jeepLamps(level, b))
+  }
+  if (level.finds !== undefined && b.player.underground === null) {
     entities.push(...findEntities(level, b))
     lamps.push(...findLamps(level, b))
   }

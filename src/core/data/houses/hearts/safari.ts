@@ -81,7 +81,7 @@ const lodge: Plan = {
     box(1.6, 14, 3.4, 26, 1.7, 'crates'), box(14, 2.4, 24, 4.2, 1.7, 'crates'), box(36, 1.6, 46, 3.4, 1.7, 'crates'), box(68, 14, 69.8, 22, 1.7, 'crates'), prop('cart', 52, 4.4, 0.4), box(1.4, 38, 4, 41, 1.25, 'trough'), prop('carcass', 68.6, 34, 0), prop('carcass', 68.4, 37.4, 1), prop('barrier', 26, 68, 0.1), prop('antlerTree', 44, 61.6, 0), prop('antlerTree', 28, 61.6, 0), dress('smear', 67.4, 35.6, 0.2),
   ],
   movers: [{ what: 'swings', at: { x: 52.6, z: 18.4 }, turn: 0.4, base: G - 0.3 }],
-  lamps: [redLamp(36, 24.2, F + 0.5), { at: { x: 36, z: 25 }, y: F + 0.9, kind: 'ember', reach: 7, on: true }, { at: { x: 36, z: 28.4 }, y: F + 1.6, kind: 'ember', reach: 0, on: true }, bulb(28, 15, F + 2.8), { ...bulb(17, 38.6, F + 2.9), beat: { every: 9, lit: 1.8 } }, bulb(57, 38, F + 2.8), lantern(36, 55.4, 4.4, false), lantern(63, 55.4, 4.4), { ...tube(58, 16, F + 2.9), beat: { every: 10, lit: 6.2, at: 2 } }],
+  lamps: [redLamp(36, 24.2, F + 0.5), { at: { x: 36, z: 25 }, y: F + 0.9, kind: 'ember', reach: 7, on: true }, { at: { x: 36, z: 28.4 }, y: F + 1.6, kind: 'ember', reach: 0, on: true }, bulb(28, 15, F + 2.8), { ...bulb(17, 38.6, F + 2.9), beat: { every: 9, lit: 1.8 } }, bulb(57, 38, F + 2.8), lantern(36, 55.4, 4.4), lantern(63, 55.4, 4.4), { ...tube(58, 16, F + 2.9), beat: { every: 10, lit: 6.2, at: 2 } }],
 }
 
 /** The jeep yard: the long shed, jeeps in it and before it, a red pump, a rail round it with one wide gate. */

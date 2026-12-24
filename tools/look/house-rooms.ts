@@ -1,6 +1,7 @@
 // What one sees of the rooms of an area's houses at night: every place where rounds lie, from a few steps off, and the rooms of EYES from where one comes in.
 //
 //   node tools/look/house-rooms.ts URL OUT [--legs=0,2,4] [--query='seed=5&days=24'] [--only=gunRoom,hotel]
+//     and of what is set where its ways are emptiest (R343, src/core/journey/finds.ts), from sixteen metres and from four
 //     the page is opened at each leg of the night across the island (R339); a picture is LEG-AREA-HOUSE-NAME.jpg, without hands
 //
 // 2026-12-24, after a playtester's 90 seconds in a gun room that had twelve rounds in it, "in black with nothing I could find" (docs/play/far-3).
@@ -9,6 +10,10 @@ import { join } from 'node:path'
 import { chromium } from 'playwright'
 import type {} from '../../src/contract/hooks.ts'
 import type { Cartridges, House } from '../../src/contract/houses.ts'
+import type { Find } from '../../src/contract/journey.ts'
+import type { LandLevel } from '../../src/contract/land.ts'
+import type { BreachLevel } from '../../src/contract/level.ts'
+import { groundAt } from '../../src/core/ground/world.ts'
 import { TICK_HZ, TICK_SECONDS } from '../../src/core/data/scale.ts'
 import { createColliderSet } from '../../src/core/geom/colliders.ts'
 import { raycast } from '../../src/core/geom/ray.ts'
@@ -58,8 +63,8 @@ for (const leg of legs) {
     const game = window.__dino!.state().game
     if (game.act !== 'breach') return null
     const { houses, geometry } = game.level
-    return { area: game.journey?.seen.at(-1) ?? '', road: game.level.road !== undefined, houses: houses?.houses ?? [], cartridges: houses?.cartridges ?? [], solid: geometry.colliders.filter((c) => c.id.startsWith('built:')) }
-  }) as { area: string; road: boolean; houses: House[]; cartridges: Cartridges[]; solid: Collider[] } | null
+    return { land: game.level.land, area: game.journey?.seen.at(-1) ?? '', road: game.level.road !== undefined, finds: (game.level.finds ?? []).map((f) => ({ ...f })), houses: houses?.houses ?? [], cartridges: houses?.cartridges ?? [], solid: geometry.colliders.filter((c) => c.id.startsWith('built:')) }
+  }) as { land: LandLevel; area: string; road: boolean; finds: Find[]; houses: House[]; cartridges: Cartridges[]; solid: Collider[] } | null
   console.log(`leg ${leg}: ${it === null ? 'no night' : it.road ? 'a road' : `${it.area}: ${it.houses.map((h) => h.plan).join(', ')}`}`)
   if (it !== null && !it.road) {
     const set = createColliderSet(it.solid), floors = surfacesOf(it.houses)
@@ -80,6 +85,11 @@ for (const leg of legs) {
         .filter((p) => Math.abs(floor(p, 9) - y) < 0.3 && raycast(set, c.at, { x: p.x - c.at.x, z: p.z - c.at.z }, metres + 0.4, (w) => w.band === undefined || (w.band.from < y + 1.5 && w.band.to > y + 0.5)) === null)
       const from = [5, 3.6, 2.4].map(clear).find((l) => l.length > 0)?.[0]
       if (from !== undefined) look(`rounds-${i}`, from, c.at, y + 1.65, y + 0.1)
+    }
+    if (only === undefined || only.includes('finds')) for (const f of it.finds) for (const metres of [16, 4]) {
+      const p = { x: f.at.x + metres * Math.sin(f.facing), z: f.at.z + metres * Math.cos(f.facing) }
+      const on = (q: { x: number; z: number }): number => groundAt({ land: it.land } as unknown as BreachLevel, q)
+      look(`find-${f.kind}-${metres}`, p, f.at, on(p) + 1.65, on(f.at) + 0.8)
     }
     for (const { name, eye } of shots) {
       await page.evaluate((e) => { const w = window as unknown as { __fpEye?: unknown; __fpNoHeld?: boolean }; w.__fpEye = e; w.__fpNoHeld = true }, eye)

@@ -29,6 +29,8 @@ import { goalsOf, startJourney } from './areas.ts'
 import { legOver, veilOf } from './clock.ts'
 import { cutJourney, headedFor, layingOf, layLeg, nextLeg } from './legs.ts'
 import { morningsOf } from './morning.ts'
+import { findsOf, metFor } from './finds.ts'
+import { FINDS } from '../data/journey.ts'
 
 const step = (act: BreachAct, input = IDLE_INPUT): BreachAct => {
   const n = advanceBreach(act, input)
@@ -151,6 +153,30 @@ describe('the night across the island', () => {
       expect(level.land!.pits.some((p) => p.pen !== undefined && p.y < 0), `${area} has a sunk pen`).toBe(true)
     }
   }, 240_000)
+
+  // Four walks of over a minute "with nothing in them" (playtest far-3). Few, placed, and none twice in a night.
+  it('sets something where an area\'s ways are emptiest, each kind once in the whole night, and it does its one thing as he comes', () => {
+    const { areas } = startJourney(isle), kinds = areas.flatMap((_, i) => findsOf(isle, { areas, seen: areas.slice(0, i + 1) }))
+    expect([...kinds].sort()).toEqual([...FINDS.kinds].sort())
+    for (let i = 0; i < areas.length; i++) expect(findsOf(isle, { areas, seen: areas.slice(0, i + 1) }).length, 'every area has one').toBeGreaterThan(0)
+    const { finds } = landing.level, lit = landing.level.land!.lamps.filter((l) => l.on)
+    expect(finds!.length).toBeGreaterThan(0)
+    finds!.forEach((f, i) => {
+      expect(Math.min(...lit.map((l) => distance(l.at, f.at)), ...landing.level.rooms!.flatMap((r) => r.hatches.map((h) => distance(h.at, f.at)))), f.kind).toBeGreaterThan(FINDS.clear * 0.75)
+      const at = { x: f.at.x + 2.5, z: f.at.z }, { feet: _f, ...you } = landing.breach.player
+      let act: BreachAct = { ...landing, breach: { ...landing.breach, actors: landing.breach.actors.map((a) => ({ ...a, mode: 'dead' as const })), player: { ...you, at: { x: f.at.x + 30, z: f.at.z }, underground: null, inside: null } } }
+      act = step(act)
+      const burns = (a: BreachAct): boolean => breachView(a, []).lamps.some((l) => l.key.startsWith(`lamp:find:${i}:`) && l.on)
+      expect([metFor(act.breach, i), burns(act), breachView(act, []).entities.some((e) => e.key.startsWith(`find:${i}:`))], `${f.kind}, from thirty metres off`).toEqual([null, true, true])
+      const { feet: _g, ...near } = act.breach.player
+      act = { ...act, breach: { ...act.breach, player: { ...near, at } } }
+      const heard = new Set<string>()
+      for (let k = 0; k < (FINDS.over[f.kind] + 1.5) * TICK_HZ; k++) { act = step(act); for (const m of breachView(act, []).moments) if (m.key.startsWith(`find:${i}:`)) heard.add(m.cue.sound) }
+      expect(metFor(act.breach, i)).toBeGreaterThan(FINDS.over[f.kind])
+      expect(heard.size, `${f.kind} is heard`).toBeGreaterThan(0)
+      expect(burns(act), 'and it is over').toBe(f.kind === 'balloon')
+    })
+  }, 120_000)
 
   it('begins a road lost on it again at its gate, with what he had there', () => {
     let act = road

@@ -69,7 +69,7 @@ const barnA: Plan = {
     // Before it: the bales by the door, a water butt, the grooms' bench.
     hay(20, 38.4, 25, 41, 2), hay(25.6, 40, 28, 43), hay(44, 39, 47.6, 41.4, 2), prop('urn', 31.6, 38), prop('bench', 12, 37, 0), hay(60, 40.6, 65, 42.8), prop('cart', 8, 42, 0.8), hay(20, 1.4, 26, 3.6, 2), hay(48, 2, 51, 4.6),
   ],
-  lamps: [bulb(36, 29.6, 2.75), bulb(36, 37.1, 3.4), { ...bulb(12, 21, 2.9), beat: { every: 11, lit: 7.6 } }, tube(57, 21, 3, false), lantern(70.6, 21, 3.6), redLamp(3.4, 23.8, 2.6)],
+  lamps: [bulb(36, 29.6, 2.75), bulb(36, 37.1, 3.4), { ...bulb(12, 21, 2.9), beat: { every: 11, lit: 7.6 } }, { ...tube(57, 21, 3), beat: { every: 9, lit: 5.2, at: 4 } }, lantern(70.6, 21, 3.6), redLamp(3.4, 23.8, 2.6)],
 }
 
 /** The second barn: the saddles and the grooms at one end, the big stall at the other, open to its roof. */
