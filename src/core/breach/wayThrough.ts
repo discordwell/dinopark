@@ -6,11 +6,12 @@ import type { PenId } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import { PLAYER } from '../data/breach.ts'
 import { HEIGHTS } from '../data/ground.ts'
+import { JEEP, LEG_GATE } from '../data/journey.ts'
 import { ROOM } from '../data/room.ts'
 import { collidersIn } from '../geom/colliders.ts'
 import { openingPoint } from '../geom/planPoint.ts'
 import { signedDistance, type Collider } from '../geom/shapes.ts'
-import { distance, type Spot, type Vec2 } from '../geom/vec2.ts'
+import { add, distance, forward, scale, type Spot, type Vec2 } from '../geom/vec2.ts'
 import { groundAt, inTheWay, isBore, isEdge } from '../ground/world.ts'
 import { isReached, leadsBack, netOf, nodeCentre, PERSON, reached, stepsTo, type Gait, type Net } from '../ground/ways.ts'
 import { rackPoint } from './power.ts'
@@ -29,7 +30,14 @@ export function sentTo(level: BreachLevel): readonly Goal[] {
     ...hatches.map((h) => ({ name: `hatch of pen ${h.pen}`, at: h.at, within: ROOM.reachMetres, pen: h.pen })),
     ...hatches.filter((h) => h.fence === 'whole').map((h) => ({ name: `gate of pen ${h.pen}`, at: h.gate.outside, within: 1.5, pen: h.pen })),
     ...level.stations.map((s) => ({ name: `station ${s.cell}`, at: rackPoint(level, s.cell), within: PLAYER.relayReachMetres })),
-    ...(level.way === undefined ? [] : [{ name: 'the radio', at: level.way.airfield.radio, within: 3 }, { name: 'the town’s gate', at: level.way.town.at, within: 3 }]),
+    // Only the area his chair is in has the airfield (R339).
+    ...(level.way === undefined || level.byRoad === true || level.road !== undefined ? [] : [{ name: 'the radio', at: level.way.airfield.radio, within: 3 }]),
+    ...(level.way === undefined || level.road !== undefined ? [] : [{ name: 'the town’s gate', at: level.way.town.at, within: 3 }]),
+    // On a road between two areas: each end of it, the jeep near its beginning and what that wants.
+    ...(level.road === undefined ? [] : [
+      ...level.road.ends.slice(1).map((e) => ({ name: `the end to ${e.to}`, at: e.at, within: 3 })),
+      ...level.road.jeeps.flatMap((j) => [{ name: 'the jeep', at: j.at, within: JEEP.reach }, ...(j.wants === undefined ? [] : [{ name: `the ${j.wants.what} it wants`, at: j.wants.at, within: JEEP.reach }])]),
+    ]),
     // Nobody is told of a drain; it is the hidden way across its zone (LandZone.ways), and one who has crept through it from the pen stands at its mouth.
     ...(level.land?.crossings ?? []).filter((c) => c.id.startsWith('drain:')).map((c) => ({ name: c.id, at: c.a, within: 1.2 })),
   ]
@@ -45,7 +53,9 @@ export const onGround = (level: BreachLevel, p: Vec2): Spot => ({ x: p.x, z: p.z
 /** Where he gets to from where he wakes, and from where he gets back there: on his feet alone (`back`), and by the keepers' gates too (`home`). */
 export interface Walks { readonly start: Spot; readonly seen: Uint8Array; readonly back: Uint8Array; readonly home: Uint8Array }
 export function walksOf(level: BreachLevel): Walks {
-  const start = onGround(level, openingPoint(level, { u: 0, v: -4 }))
+  // Where he wakes, or where he comes in: at an area's gate from its road, out of the last area's on a road.
+  const gate = level.road?.ends[0] ?? (level.byRoad === true ? level.way?.town.gate : undefined)
+  const start = onGround(level, gate === undefined ? openingPoint(level, { u: 0, v: -4 }) : add(gate.at, scale(forward(gate.yaw), LEG_GATE.inMetres)))
   const gates = (level.rooms ?? []).flatMap((r) => r.hatches.filter((h) => h.fence === 'whole').map((h) => [onGround(level, h.gate.outside), onGround(level, h.gate.inside)] as const))
   return { start, seen: reached(level, DROPS, start, gates), back: leadsBack(level, DROPS, [start]), home: leadsBack(level, DROPS, [start], gates) }
 }
