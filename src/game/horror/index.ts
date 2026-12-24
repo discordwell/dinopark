@@ -113,6 +113,8 @@ export const makeHorror: MakeHorror = (stage) => {
   let now = 0
   let looking: ReadonlySet<string> = new Set()
   let struck: ReadonlySet<string> = new Set()
+  /** The marks of rounds that struck no body, each thrown up once. */
+  const strikes = new Set<string>()
 
   const ahead = new T.Vector3()
   const p = new T.Vector3()
@@ -241,7 +243,15 @@ export const makeHorror: MakeHorror = (stage) => {
 
   const look: HorrorLook = {
     // Today's red spray and the shot's red streak are not drawn: a round is a flash, a noise and what it does to a body.
-    entities: (list) => list.filter((e) => e.asset !== 'fx.blood' && e.asset !== 'fx.tracer'),
+    // Nor the paper stars where a round that missed strikes stone or earth ("white shards", playtest far-2, 467 to 475): what it knocks loose there is dark, and falls.
+    entities(list) {
+      for (const e of list) if (e.asset === 'fx.spark' && !strikes.has(e.key)) {
+        strikes.add(e.key)
+        const at = new T.Vector3(e.at.x, e.at.y, e.at.z), back = camera.position.clone().sub(at).setY(0).normalize().multiplyScalar(0.5)
+        blood.burst(at, back, Math.min(at.y, weather.ground.height(at.x, at.z)), strikes.size * 7.3, now)
+      }
+      return list.filter((e) => e.asset !== 'fx.blood' && e.asset !== 'fx.tracer' && e.asset !== 'fx.spark')
+    },
     begin(v, seconds) {
       view = v
       now = seconds

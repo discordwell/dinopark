@@ -34,7 +34,7 @@ export function layPosts(lies: Lies, huts: readonly Vec2[], blocks: readonly Pic
   }
   lies.lines.forEach((line, arm) => {
     // Beyond what stops a jeep, in its lamps: the road goes on, and to where.
-    out.push({ at: beside(lies, line, [0, 2, 4, 6].map((m) => blocks[arm]!.along + P.pastBlock + m), [1, -1]), fork: false, arms: [arm] })
+    out.push({ at: beside(lies, line, [0, 2, 4, 6].map((m) => blocks[arm]!.along + P.pastBlock + m), [-1, 1]), fork: false, arms: [arm] })
     const by = huts.map((h) => offLine(line, h)).filter((o) => o.d < P.hutWithin && o.along > trunk + P.pastFork).sort((a, b) => a.along - b.along)[0]
     if (by === undefined) return
     const from = Math.max(trunk + P.pastFork, by.along - P.beforeHut), tries = Array.from({ length: 6 }, (_, k) => from + 3 * k)
