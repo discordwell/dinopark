@@ -61,10 +61,10 @@ const isGlass = (c: Pick<Collider, 'id'>): boolean => c.id.startsWith('glass:')
 
 // ---------------------------------------------------------------- before the land
 
-/** Its walls and its gateways' piers on the flat ground, for what the night lays before the land. */
+/** The whole of its floor, solid, for what the night lays before the land: no hatch comes up in it and no way goes over it. */
 export const flatTunnels = (park: Pick<ParkState, 'own'>): Collider[] => (park.own?.tunnels ?? []).flatMap((t, k): Collider[] => {
   const g = ribsOf(t.path)
-  return Array.from({ length: panesOf(g) }, (_, p): Collider => { const [a, b] = footOf(g, p); return { id: paneId(k, p), shape: { kind: 'wall', a, b, thickness: 0.4 }, blocksMove: true, blocksSight: false } })
+  return g.ribs.slice(1).map((r, i): Collider => ({ id: `glass:${k}:floor:${i}`, shape: { kind: 'wall', a: g.ribs[i]!.at, b: r.at, thickness: S.half * 2 + 0.6 }, blocksMove: true, blocksSight: false }))
 })
 /** Ground kept level along it and before its gateways, and nothing dug or grown there. */
 export const tunnelSpots = (level: Pick<BreachLevel, 'own'>, park: ParkState): { readonly at: Vec2; readonly radius: number; readonly keep: number }[] => tunnelsIn(level, park).flatMap((t) => {
@@ -83,6 +83,8 @@ function onItsWay(g: GlassWay, p: Vec2): boolean {
   if (Math.abs(alongGlass(g, p).off) < S.gate) return true
   return ([[g.ribs[0]!, -1], [g.ribs.at(-1)!, 1]] as const).some(([r, k]) => { const d = sub(p, r.at), on = dot(d, r.ahead) * k; return on >= 0 && on < 3 && Math.abs(dot(d, r.right)) < S.gate })
 }
+/** Whether a place is in any of his glass, or so near it that what stands there would stand through a pane. */
+export const inHisWay = (level: Pick<BreachLevel, 'own'>, p: Vec2): boolean => (level.own?.glass ?? []).some((g) => { const { m, off } = alongGlass(g, p); return Math.abs(off) < S.half + 0.9 && (m > 0 && m < g.long || onItsWay(g, p)) })
 /** Of a fence's wall what is left beside the gateways: the glass goes through where it lay, and at a corner of the pen through both. */
 function cutWall(c: Collider, ways: readonly GlassWay[]): Collider[] {
   if (c.shape.kind !== 'wall') return [c]

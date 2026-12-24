@@ -15,7 +15,7 @@
 import type { BreachLevel } from '../../contract/level.ts'
 import type { NightPiece, OwnPiece, OwnTurn } from '../../contract/ownPark.ts'
 import type { ParkState } from '../../contract/park.ts'
-import { FOUNTAIN_COVERS, HALF_SPOT, OWN_BOULDER, OWN_CLEAR, OWN_GROUND, OWN_RUN, OWN_SHUTS, OWN_SOLIDS, type OwnSolid } from '../data/ownNight.ts'
+import { FOUNTAIN_COVERS, GLASS_STANDS, HALF_SPOT, OWN_BOULDER, OWN_CLEAR, OWN_GROUND, OWN_RUN, OWN_SHUTS, OWN_SOLIDS, type OwnSolid } from '../data/ownNight.ts'
 import { SCENERY } from '../data/scenery.ts'
 import { JOIN } from '../frontback/pieces.ts'
 import { shapeBounds, signedDistance, type Collider, type Shape } from '../geom/shapes.ts'
@@ -211,7 +211,7 @@ export const topsOf = (level: BreachLevel): { readonly box: { readonly min: Vec2
  */
 export function ownStands(level: BreachLevel, park: ParkState, down: ReadonlySet<number> = new Set()): BreachLevel {
   if (level.own === undefined) return level
-  const bare = level.geometry.colliders.filter((c) => !isOwn(c)), keep = clearPlaces(level)
+  const bare = level.geometry.colliders.filter((c) => !isOwn(c)), keep = [...clearPlaces(level), ...tunnelSpots(level, park).map((s) => ({ at: s.at, metres: GLASS_STANDS.half + 0.2 }))]
   const pieces = level.own.pieces.map((p): NightPiece => {
     const y = groundAt(level, p)
     const inWay = p.broken !== true && standsOf(p, false).some((s) => s.move && keep.some((k) => signedDistance(s.shape, k.at).distance < k.metres))

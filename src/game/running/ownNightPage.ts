@@ -45,7 +45,8 @@ function atGlass(level: BreachLevel, from: string): readonly number[] | null {
   const g = level.own?.glass?.[0], m = /^glass(?::(-?[\d.]+))?$/.exec(from)
   if (g === undefined || m === null) return null
   const into = Number(m[1] ?? -4), r = g.ribs.reduce((a, b) => (Math.abs(b.m - into) < Math.abs(a.m - into) ? b : a)), off = into - r.m
-  return [r.at.x + r.ahead.x * off, r.at.z + r.ahead.z * off, (Math.atan2(r.ahead.x, -r.ahead.z) * 180) / Math.PI]
+  // Beside its rails.
+  return [r.at.x + r.ahead.x * off + r.right.x * 1.9, r.at.z + r.ahead.z * off + r.right.z * 1.9, (Math.atan2(r.ahead.x, -r.ahead.z) * 180) / Math.PI]
 }
 /** Where on his coaster a night begins that is cut there: metres, degrees round from north, metres up. */
 function onCoasterAt(level: BreachLevel, from: string): readonly number[] | null {

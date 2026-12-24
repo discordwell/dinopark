@@ -33,25 +33,42 @@ export function ownParkOf(park: FbPark): OwnPark | undefined {
   return pieces.length === 0 && lines.length === 0 && !park.coasters?.length ? undefined : { pieces, ...(lines.length === 0 ? {} : { lines }), ...(tunnels.length === 0 ? {} : { tunnels }), cells: [...ownCells(park)].sort((a, b) => a - b) as SiteCell[] }
 }
 
-/** Where his rides go through a pen in glass: from the point where each crosses its fence to where it crosses it again. */
+type Pt = { readonly x: number; readonly y: number }
+/**
+ * Where his rides go through a pen in glass: from where each crosses its fence to where it crosses it again. A gondola that comes into it and turns back leaves by the
+ * way it was going: at night one walks through.
+ */
 function ownTunnelsOf(park: FbPark): readonly OwnTunnel[] {
   return tunnelsOf(park).flatMap((t): OwnTunnel[] => {
     const pen = t.place.kind === 'pen' ? penById(park, t.place.id) : undefined, c = park.coasters?.find((x) => x.id === t.ride), l = park.lines?.find((x) => x.id === t.ride)
-    if (!pen) return []
-    const isIn = (p: { readonly x: number; readonly y: number }): boolean => t.place.cells.has(cellOf(Math.floor(p.x), Math.floor(p.y))), first = t.points.findIndex(isIn), last = t.points.findLastIndex(isIn)
-    // Where it crosses the fence, between a point in the pen and one out of it.
-    const over = (p: { readonly x: number; readonly y: number }, q: { readonly x: number; readonly y: number } | undefined): { readonly x: number; readonly y: number }[] => {
-      if (q === undefined) return []
-      let [lo, hi] = [0, 1]
-      for (let i = 0; i < 12; i++) { const m = (lo + hi) / 2; if (isIn({ x: p.x + (q.x - p.x) * m, y: p.y + (q.y - p.y) * m })) lo = m; else hi = m }
-      return lo < 0.02 ? [] : [{ x: p.x + (q.x - p.x) * lo, y: p.y + (q.y - p.y) * lo }]
-    }
-    if (first < 0) return []
-    const inside = [...over(t.points[first]!, t.points[first - 1]), ...t.points.slice(first, last + 1), ...over(t.points[last]!, t.points[last + 1])]
-
-    const path = inside.map((p) => ({ x: cm(p.x * M), z: cm(p.y * M) }))
-    return path.length < 3 ? [] : [{ ride: t.ride, pen: penId(pen.id), does: GLASS_ANSWERS[pen.species].does, path, ink: c ? { frame: c.ink.posts, trim: c.ink.rails } : { frame: l!.ink.towers, trim: l!.ink.cabins } }]
+    const way = pen && acrossOf(t.points, (p) => t.place.cells.has(cellOf(Math.floor(p.x), Math.floor(p.y))))
+    if (!pen || !way) return []
+    const path = way.map((p) => ({ x: cm(p.x * M), z: cm(p.y * M) }))
+    return [{ ride: t.ride, pen: penId(pen.id), does: GLASS_ANSWERS[pen.species].does, path, ink: c ? { frame: c.ink.posts, trim: c.ink.rails } : { frame: l!.ink.towers, trim: l!.ink.cabins } }]
   })
+}
+/** The longest stretch of a way in a pen without a turn back, on to the fence at both ends, a point every couple of metres; null for one that only touches it. */
+function acrossOf(points: readonly Pt[], isIn: (p: Pt) => boolean): readonly Pt[] | null {
+  const gap = (a: Pt, b: Pt): number => exact.hypot2(b.x - a.x, b.y - a.y), runs: Pt[][] = [[]], back = (a: Pt, b: Pt, c: Pt): boolean => (b.x - a.x) * (c.x - b.x) + (b.y - a.y) * (c.y - b.y) < 0
+  points.forEach((p, i) => {
+    const run = runs.at(-1)!, before = points[i - 1], on = points[i + 1]
+    if (before !== undefined) for (let k = 1; k < 4; k++) { const q = { x: before.x + ((p.x - before.x) * k) / 4, y: before.y + ((p.y - before.y) * k) / 4 }; if (isIn(q)) runs.at(-1)!.push(q); else if (runs.at(-1)!.length > 0) runs.push([]) }
+    if (isIn(p)) runs.at(-1)!.push(p)
+    else if (run.length > 0) runs.push([])
+    if (before !== undefined && on !== undefined && back(before, p, on)) runs.push([])
+  })
+  const long = (r: readonly Pt[]): number => (r.length < 2 ? 0 : r.slice(1).reduce((m, q, i) => m + gap(r[i]!, q), 0)), best = runs.reduce((a, b) => (long(b) > long(a) ? b : a))
+  if (long(best) < 0.8) return null
+  /** On from an end the way it goes there, as far as the fence. */
+  const out = (end: Pt, from: Pt): Pt[] => {
+    const l = gap(from, end) || 1, u = { x: (end.x - from.x) / l, y: (end.y - from.y) / l }, more: Pt[] = []
+    let m = 0
+    while (m < 8 && isIn({ x: end.x + u.x * (m + 0.02), y: end.y + u.y * (m + 0.02) })) { m += 0.02; if (Math.round(m / 0.02) % 5 === 0) more.push({ x: end.x + u.x * m, y: end.y + u.y * m }) }
+    return m === 0 ? [] : [...more, { x: end.x + u.x * m, y: end.y + u.y * m }]
+  }
+  const n = best.length, all = [...out(best[0]!, best[Math.min(n - 1, 4)]!).reverse(), ...best, ...out(best[n - 1]!, best[Math.max(0, n - 5)]!)], kept: Pt[] = [all[0]!]
+  for (const p of all.slice(1, -1)) if (gap(kept.at(-1)!, p) > 0.09 && gap(p, all.at(-1)!) > 0.05) kept.push(p)
+  return [...kept, all.at(-1)!]
 }
 /** To the centimetre, which keeps a night's save small. */
 const cm = (m: number): number => Math.round(m * 100) / 100

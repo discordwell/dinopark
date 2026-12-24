@@ -59,7 +59,8 @@ await driveBuild(1500, async (page, url) => {
     await go({ yawDelta: wrap(Math.atan2(-(p.x - now.you.at.x), -(p.z - now.you.at.z)) - now.you.yaw), pitchDelta: Math.atan2(p.y - eye, d) - now.you.pitch, ...input })
     now = await go(input, ticks)
   }
-  const rib = (g: GlassWay, m: number): P3 => { const r = g.ribs.reduce((a, b) => (Math.abs(b.m - m) < Math.abs(a.m - m) ? b : a)); return { ...r.at, y: r.y + 1.6 } }
+  /** A place in it: beside the rails, where one walks. */
+  const rib = (g: GlassWay, m: number, aside = 1.9): P3 => { const r = g.ribs.reduce((a, b) => (Math.abs(b.m - m) < Math.abs(a.m - m) ? b : a)); return { x: r.at.x + r.right.x * aside, z: r.at.z + r.right.z * aside, y: r.y + 1.6 } }
   /** On through it as far as `to` metres in. */
   const on = async (g: GlassWay, to: number, input: Partial<FirstPersonInput>): Promise<void> => { for (let i = 0; i < 200 && alongGlass(g, now.you.at).m < to; i++) await at(rib(g, Math.min(g.long, alongGlass(g, now.you.at).m + 5)), 4, { moveZ: 1, ...input }) }
 

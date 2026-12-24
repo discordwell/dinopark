@@ -11,7 +11,7 @@ import { GLASS_NIGHT as G } from '../data/ownNight.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import * as exact from '../geom/exactMath.ts'
 import { distance } from '../geom/vec2.ts'
-import { besideGates, glassOf } from '../breach/tunnels.ts'
+import { besideGates, glassOf, inHisWay } from '../breach/tunnels.ts'
 import { v3 } from './parkPlan.ts'
 
 type ClipOf = (asset: AssetName, ...of: readonly ClipName[]) => ClipName | null
@@ -37,13 +37,13 @@ export function paneCues(e: GlassEvent): SoundCue[] {
   return [{ sound: e.what === 'gives' ? 'pane.gives' : 'pane.gone', at, volume: 1 }]
 }
 
-/** A pen's drawn fence, open where a gateway of his stands in it. */
+/** A pen's drawn things, its fence open where a gateway of his stands in it, and nothing growing or standing where he walks through. */
 export function glassGaps(level: BreachLevel, entities: readonly EntityView[]): EntityView[] {
   const pens = new Set(glassOf(level).map((g) => g.of.pen as number))
   if (pens.size === 0) return [...entities]
   return entities.flatMap((e) => {
     const m = /^pen:(\d+):(?:fence|moat):/.exec(e.key)
-    if (m === null || e.length === null || !pens.has(Number(m[1]))) return [e]
+    if (m === null || e.length === null || !pens.has(Number(m[1]))) return e.asset.startsWith('ground.') || !inHisWay(level, { x: e.at.x, z: e.at.z }) ? [e] : []
     const x = exact.cos(e.facing) * (e.length / 2), z = -exact.sin(e.facing) * (e.length / 2)
     const left = besideGates(level, Number(m[1]) as never, { x: e.at.x - x, z: e.at.z - z }, { x: e.at.x + x, z: e.at.z + z })
     return left.length === 1 && Math.abs(distance(left[0]![0], left[0]![1]) - e.length) < 1e-3 ? [e] : left.map(([a, b], i) => ({ ...e, key: `${e.key}:glass${i}`, at: v3((a.x + b.x) / 2, e.at.y, (a.z + b.z) / 2), length: distance(a, b) }))
