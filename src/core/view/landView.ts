@@ -6,19 +6,19 @@
 import { gutters } from '../breach/stirs.ts'
 import { TOWN_WALL, wallFoot } from '../breach/townWall.ts'
 import type { BreachState } from '../../contract/breach.ts'
-import type { LandLevel } from '../../contract/land.ts'
+import type { LandLevel, LandWay } from '../../contract/land.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { EntityView, FirstPersonView, LampView, RailCap, SceneryView, Vec3 } from '../../contract/view.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import { LAND } from '../data/land.ts'
 import type { Vec2 } from '../geom/vec2.ts'
 import * as exact from '../geom/exactMath.ts'
-import { alongWay, goesUp, groundOf, noise, sampleAt, sideOf, surfaceAt, surfaceKind, upLampOf, type Ground } from '../land/ground.ts'
+import { alongWay, boxesOf, goesUp, groundOf, noise, offBox, sampleAt, sideOf, surfaceAt, surfaceKind, upLampOf, type Ground } from '../land/ground.ts'
 import { ownRoofs } from './ownView.ts'
 import { entity, v3 } from './parkPlan.ts'
 import { nameSpots } from './roomPieces.ts'
 import { signpostsOf } from './signposts.ts'
-import { forkSignpost, smokeOver } from './roadView.ts'
+import { roadSignposts, smokeOver } from './roadView.ts'
 
 const within = (land: LandLevel, p: { readonly x: number; readonly z: number }): boolean =>
   p.x >= land.bounds.min.x && p.x <= land.bounds.max.x && p.z >= land.bounds.min.z && p.z <= land.bounds.max.z
@@ -73,7 +73,7 @@ export function landScenery(level: BreachLevel, flat: SceneryView): SceneryView 
   }
   entities.push(...planting(land, g))
   const gone = new Set(land.gone ?? [])
-  const signposts = level.road !== undefined ? forkSignpost(level.road, (p) => surfaceAt(g, p.x, p.z)) : level.paper === undefined ? undefined : signpostsOf(land, level.paper)
+  const signposts = level.road !== undefined ? roadSignposts(level.road, (p) => surfaceAt(g, p.x, p.z)) : level.paper === undefined ? undefined : signpostsOf(land, level.paper)
   for (const t of land.things) if (signposts === undefined || t.asset !== 'prop.sign.pip') entities.push(entity(`land:thing:${t.id}`, t.asset, v3(t.at.x, surfaceAt(g, t.at.x, t.at.z), t.at.z), { facing: t.facing, ...(t.asset === 'prop.jeep' ? { clip: 'wreck' as const } : {}) }))
   return {
     ...flat,
@@ -90,9 +90,14 @@ export function landScenery(level: BreachLevel, flat: SceneryView): SceneryView 
   }
 }
 
+/** The ways across a land's zones, as lines. */
+const acrossOf = new WeakMap<LandLevel, readonly Pick<LandWay, 'at'>[]>()
 /** Whether a plant of a pen's own would grow out of something the land put there: a ramp, a rock, a hatch; or stand in the way one goes across. */
 function crowded(land: LandLevel, p: { readonly x: number; readonly z: number }): boolean {
-  if (land.zones.some((z) => z.ways.some((w) => w.at.length > 1 && alongWay({ at: w.at.map((q) => [q.x, q.z, 0] as const) }, p.x, p.z).d < 1.1))) return true
+  let across = acrossOf.get(land)
+  if (across === undefined) acrossOf.set(land, (across = land.zones.flatMap((z) => z.ways.flatMap((w) => (w.at.length > 1 ? [{ at: w.at.map((q) => [q.x, q.z, 0] as const) }] : [])))))
+  const boxes = boxesOf(across)
+  if (across.some((w, i) => !offBox(boxes, i, p.x, p.z, 1.1) && alongWay(w, p.x, p.z).d < 1.1)) return true
   return land.ramps.some((r) => Math.abs(r.head[0] - p.x) + Math.abs(r.head[1] - p.z) < 7) || land.level.some((l) => Math.abs(l.x - p.x) + Math.abs(l.z - p.z) < 3.5)
 }
 
@@ -179,7 +184,7 @@ const WALK_LAMPS = /^lamp:\d+$/
 const FROM_EYE = /:(muzzle|tracer|spark|blood)$/
 
 /** What gives its own height already: the keeper rooms' pieces, above and below (roomView.ts), the houses with what moves in them (builtView.ts), what the player built (ownView.ts), and the small ones that run across (stirs.ts). */
-const OWN_HEIGHT = /^(zone\d|room:|built:|mover:|own:|stir:|lamp:(bed|hatch|mast|built|own):)/
+const OWN_HEIGHT = /^(zone\d|room:|built:|mover:|own:|stir:|jeep:|lamp:(bed|hatch|mast|built|own):)/
 
 /** The frame on the land. `flat` has its animals (and their eyes) and its camera at their heights already (firstPersonView). */
 export function landFrame(level: BreachLevel, b: BreachState, flat: FirstPersonView): FirstPersonView {

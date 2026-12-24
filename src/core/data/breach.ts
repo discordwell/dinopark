@@ -68,7 +68,11 @@ export const SHELTER_STAIR = { footMetres: 7.6 } as const
 /** R333: about this share of the huts have a dressing in the box on the back wall, straight in from the door: where its lid is, metres from the hut's middle (its front is +z) and over its floor. */
 export const AID = { share: 0.45, box: { x: -1.9, y: 1.5, z: -1.6 } } as const
 
-export const RACK = { besideMetres: 0.9, onEntering: false } as const
+/**
+ * `front` (2026-12-24, the one night): the case stands before the hut under its counter, two steps from the door, metres from the hut's middle. Out at the hut's
+ * side it was behind the open door from its doorstep and behind the hut from its path: one had walked round to it before one saw that it was empty (new-2).
+ */
+export const RACK = { besideMetres: 0.9, onEntering: false, front: { x: 0.5, z: 3.05 } } as const
 
 /**
  * Round twenty-four (Addendum 25: the owner, "Flares are fine, by the way" and "Flares are totally fine."; R153's removal

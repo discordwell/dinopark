@@ -1,3 +1,4 @@
+import * as exact from './exactMath.ts'
 import { add, dot, length, scale, sub, type Bounds, type Vec2 } from './vec2.ts'
 
 /**
@@ -78,6 +79,19 @@ export function signedDistance(shape: Shape, p: Vec2): SurfaceDistance {
       return { distance: -nearest.depth, normal: nearest.normal }
     }
   }
+}
+
+/** `signedDistance` and nothing else of it, to the last bit, for what asks it of every half metre of a park. */
+export function gapTo(shape: Shape, x: number, z: number): number {
+  if (shape.kind === 'circle') return exact.hypot2(x - shape.center.x, z - shape.center.z) - shape.radius
+  if (shape.kind === 'wall') {
+    const { a, b } = shape, ux = b.x - a.x, uz = b.z - a.z, ll = ux * ux + uz * uz
+    const t = ll === 0 ? 0 : clamp(((x - a.x) * ux + (z - a.z) * uz) / ll, 0, 1)
+    return (ll === 0 ? exact.hypot2(x - a.x, z - a.z) : exact.hypot2(x - (a.x + ux * t), z - (a.z + uz * t))) - shape.thickness / 2
+  }
+  const { min, max } = shape, qx = clamp(x, min.x, max.x), qz = clamp(z, min.z, max.z)
+  if (qx !== x || qz !== z) return exact.hypot2(x - qx, z - qz)
+  return -Math.min(x - min.x, max.x - x, z - min.z, max.z - z)
 }
 
 /**

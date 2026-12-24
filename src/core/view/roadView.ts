@@ -3,12 +3,13 @@
  * signpost where its arms part, a board an arm. The rest of it is the land's (landView.ts).
  */
 import type { RoadLevel } from '../../contract/journey.ts'
-import type { EntityView, SceneryView, SignpostView } from '../../contract/view.ts'
+import type { EntityView, MeadowView, SceneryView, SignpostView } from '../../contract/view.ts'
 import type { WayView } from '../../contract/way.ts'
 import { fromGateFrame } from '../breach/gateLeave.ts'
-import { GATE_NAMES } from '../data/journey.ts'
+import { GATE_NAMES, ROAD_LIES } from '../data/journey.ts'
 import { TOWN_GATE } from '../data/mapNight.ts'
 import * as exact from '../geom/exactMath.ts'
+import { cellCentreWorld } from '../ids.ts'
 import { offLine, pointAlong } from '../journey/roadLine.ts'
 import type { Vec2 } from '../geom/vec2.ts'
 import { entity, v3 } from './parkPlan.ts'
@@ -44,14 +45,15 @@ export const smokeOver = (road: RoadLevel): NonNullable<SceneryView['smoke']> =>
   return bad < 1 ? [] : [{ at: v3(at.x, 0, at.z), strength: Math.min(3, bad) as 1 | 2 | 3 }]
 })
 
-/** The post at the fork: a board for each arm, turned the way that arm sets out, and one back the way he came. */
-export function forkSignpost(road: RoadLevel, heightAt: (p: Vec2) => number): SignpostView[] {
-  if (road.fork === null) return []
-  const f = road.fork, line = road.lines[0]!, s = offLine(line, f).along
-  const toward = (p: Vec2): number => exact.atan2(p.x - f.x, p.z - f.z)
-  // In the crook of the arms, on the verge.
-  const { along } = pointAlong(line, s - 6), back = pointAlong(line, s - 24).at
-  const at = { x: f.x - along.x * 6 - along.z * 5.4, z: f.z - along.z * 6 + along.x * 5.4 }
-  const boards = road.lines.map((l, i) => ({ text: GATE_NAMES[road.spec.to[i]!], to: toward(pointAlong(l, s + 26).at) }))
-  return [{ at: v3(at.x, heightAt(at), at.z), facing: toward(back), boards: [...boards, { text: GATE_NAMES[road.spec.from], to: toward(back) }] }]
-}
+/** Its signposts: a board for each arm a post speaks of, turned the way that arm goes on from there, and one back the way he came. */
+export const roadSignposts = (road: RoadLevel, heightAt: (p: Vec2) => number): SignpostView[] => road.posts.map(({ at, arms }) => {
+  const toward = (p: Vec2): number => exact.atan2(p.x - at.x, p.z - at.z)
+  const on = (arm: number, metres: number): Vec2 => { const l = road.lines[arm]!; return pointAlong(l, Math.max(0, offLine(l, at).along + metres)).at }
+  const back = toward(on(arms[0]!, -24))
+  return { at: v3(at.x, heightAt(at), at.z), facing: back, boards: [...arms.map((i) => ({ text: GATE_NAMES[road.spec.to[i]!], to: toward(on(i, 34)) })), { text: GATE_NAMES[road.spec.from], to: back }] }
+})
+
+/** How far a drift of the day's meadow reaches from the middle of its cell. */
+const DRIFT = 13.5
+/** The day's meadow keeps off the road: its drifts, sand gardens among them, have no body, and a jeep went through one as through a wreck (playtest far-2, 153). */
+export const besideRoad = (road: RoadLevel, meadow: MeadowView, m: number): MeadowView => ({ ...meadow, clear: meadow.clear.filter((c) => { const at = cellCentreWorld(c, m); return road.lines.every((l) => offLine(l, at).d > DRIFT + ROAD_LIES.half) }) })

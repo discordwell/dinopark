@@ -49,8 +49,11 @@ export const openAhead = (level: BreachLevel, b: Walker, to: Vec2): boolean => {
 export const inSight = (level: BreachLevel, b: Pick<BreachState, 'player'>, body: Pick<Actor, 'at' | 'feet'>): boolean =>
   level.heights === undefined ? lineOfSight(levelColliders(level), b.player.at, body.at) : youSee(level, b.player, body)
 
-/** Where a player whose place on the paper is `offset` off takes a goal to be: as far off it the other way, on ground it can stand on. */
-export function takenFor(level: BreachLevel, goal: Vec2, offset: Vec2): Vec2 {
-  const at = { x: goal.x - offset.x, z: goal.z - offset.z }
-  return openNear(level, 'person', ground(level, at), 5) ?? goal
+/**
+ * Where a player whose place on the paper is `offset` off takes a goal to be: as far off it the other way, on ground it can stand on and get to. Taken to be
+ * inside a shut pen it had no way there, and it walked at it in a straight line, into another pen's fence, for ten minutes and more (sprawling, 2026-12-24).
+ */
+export function takenFor(level: BreachLevel, b: Walker, goal: Vec2, offset: Vec2): Vec2 {
+  const at = openNear(level, 'person', ground(level, { x: goal.x - offset.x, z: goal.z - offset.z }), 5)
+  return at !== null && onwardTo(level, spot(level, b, b.player.at), at) !== null ? at : goal
 }

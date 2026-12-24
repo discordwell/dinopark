@@ -698,7 +698,7 @@ function thinks(
   // On ground with heights it sees the banks and walls about it and walks among them as they are: what it has wrong is where on
   // the paper it stands, so it makes for a place as far off the goal as that, till the goal is in sight.
   const nb = knowsWhere || level.heights !== undefined ? b : believed(b, next.way)
-  const strays = <G extends Goal>(g: G): G => (knowsWhere || level.heights === undefined || next.way === undefined ? g : { ...g, at: takenFor(level, g.at, next.way.offset) })
+  const strays = <G extends Goal>(g: G): G => (knowsWhere || level.heights === undefined || next.way === undefined ? g : { ...g, at: takenFor(level, b, g.at, next.way.offset) })
   // lane/no-screen (R237, R238): with nothing coming, rounds lying near and a locker beside it are gone to and taken; and before the lever
   // it has come to, it turns to it.
   if (b.hands !== undefined && !threat) {

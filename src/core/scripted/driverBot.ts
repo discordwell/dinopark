@@ -50,7 +50,7 @@ function walks(level: BreachLevel, act: BreachAct, to: Vec2): FirstPersonInput {
 /** Where to be while the big one goes by: the nearest place off its way that it cannot see into. Null: nowhere near. */
 function outOfItsWay(act: BreachAct): Vec2 | null {
   const { level, breach: b } = act, big = b.headline, you = b.player.at, feet = feetOf(level, b.player)
-  const eye = { ...big.at, y: groundAt(level, big.at) + 3.2 }, along = { x: you.x - big.at.x, z: you.z - big.at.z }, l = Math.hypot(along.x, along.z) || 1
+  const eye = { ...big.at, y: groundAt(level, big.at) + 3.2 }, along = { x: you.x - big.at.x, z: you.z - big.at.z }, l = exact.hypot2(along.x, along.z) || 1
   let best: { at: Vec2; cost: number } | null = null
   for (let k = 0; k < 20; k++) for (const metres of [5, 9, 14, DRIVER.big.off]) {
     const a = (k * Math.PI) / 10, at = { x: you.x + exact.cos(a) * metres, z: you.z + exact.sin(a) * metres }
