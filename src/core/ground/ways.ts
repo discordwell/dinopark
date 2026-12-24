@@ -425,6 +425,8 @@ interface Steps {
   /** The steps that lead anywhere; and of them those to a floor and not to the next cell's own ground, whose node is in `floors` by node * 8 + step. */
   readonly goes: Uint8Array
   readonly odd: Uint8Array
+  /** Of the straight steps those on the level from one cell's own ground to the next's, with nothing over either: they are gone back the same way. */
+  readonly level: Uint8Array
   readonly floors: Map<number, number>
   /** Whether nothing stands over the edge one falls off, by node * 8 + step (`fallsTo`). */
   readonly falls: Map<number, boolean>
@@ -432,7 +434,7 @@ interface Steps {
 /** What of a gait `stepTo` reads: the ways are kept to by their price, but for a person's lower lip. */
 const gaitKey = (g: Gait): number => BIT[g.fit] | (g.bounds ? 8 : 0) | (g.drops === true ? 16 : 0) | (g.fit === 'person' && g.ways === true ? 32 : 0)
 function stepsOf(net: Net, g: Gait): Steps {
-  return (net.steps[gaitKey(g)] ??= { known: new Uint8Array(net.nodes), goes: new Uint8Array(net.nodes), odd: new Uint8Array(net.nodes), floors: new Map(), falls: new Map() })
+  return (net.steps[gaitKey(g)] ??= { known: new Uint8Array(net.nodes), goes: new Uint8Array(net.nodes), odd: new Uint8Array(net.nodes), level: new Uint8Array(net.nodes), floors: new Map(), falls: new Map() })
 }
 
 const STRAIGHT = 0b1111
@@ -443,7 +445,7 @@ function goesFrom(net: Net, s: Steps, g: Gait, n: number, corners: boolean): num
   const { cols, rows, open, next, y, pen } = net
   const k = net.cell[n]!, i = k % cols, j = (k - i) / cols, bit = BIT[g.fit], person = g.fit === 'person', here = y[n]!
   const level = person && g.ways === true ? HEIGHTS.netStep : HEIGHTS.step + 1e-6
-  let goes = s.goes[n]!, odd = s.odd[n]!
+  let goes = s.goes[n]!, odd = s.odd[n]!, even = 0
   for (let d = (known & 1) === 0 ? 0 : 4; d < (corners ? 8 : 4); d++) {
     const di = DI[d]!, dj = DJ[d]!
     if (i + di < 0 || j + dj < 0 || i + di >= cols || j + dj >= rows) continue
@@ -451,7 +453,7 @@ function goesFrom(net: Net, s: Steps, g: Gait, n: number, corners: boolean): num
     // Most cells are their own ground and nothing over it: shut, or level with this one.
     if (next[c] === -1) {
       if ((open[c]! & bit) === 0) continue
-      if (Math.abs(y[c]! - here) <= level && (person || pen[c] === pen[k])) { goes |= 1 << d; continue }
+      if (Math.abs(y[c]! - here) <= level && (person || pen[c] === pen[k])) { goes |= 1 << d; even |= 1 << d; continue }
     }
     const m = stepTo(net, g, n, c)
     if (m === -1) continue
@@ -460,6 +462,7 @@ function goesFrom(net: Net, s: Steps, g: Gait, n: number, corners: boolean): num
   }
   s.known[n] = known | want
   s.odd[n] = odd
+  if ((known & 1) === 0 && n === k && next[k] === -1) s.level[n] = even & STRAIGHT
   return (s.goes[n] = goes)
 }
 /** The node a step of `goesFrom` leads to, in cell `c`. */
@@ -791,8 +794,10 @@ export function leadsBack(level: BreachLevel, g: Gait, goals: readonly Spot[], d
   }
   for (let head = 0; head < tail; head++) {
     const m = queue[head]!, k = net.cell[m]!, i = k % cols, j = (k - i) / cols
+    goesFrom(net, s, g, m, false)
     for (let d = 0; d < 4; d++) {
       const di = DI[d]!, dj = DJ[d]!, by = di + dj * cols, back = BACK[d]!
+      if (((s.level[m]! >> d) & 1) === 1) { add(k + by); continue }
       if (i + di < 0 || j + dj < 0 || i + di >= cols || j + dj >= rows) continue
       for (let n = k + by; n !== -1; n = next[n]!) if (seen[n] === 0 && (open[n]! & bit) !== 0 && ((goesFrom(net, s, g, n, false) >> back) & 1) === 1 && toOf(s, n, back, k) === m) add(n)
       // Off an edge two or three cells away, over ground between where nobody fits.

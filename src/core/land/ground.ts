@@ -50,11 +50,10 @@ export function hash(i: number, j: number): number {
 
 /** Smooth noise in [0, 1), a bump every metre of its argument. */
 export function noise(x: number, z: number): number {
-  const [i, j] = [whole(x), whole(z)]
-  const [u, v] = [x - i, z - j]
-  const [s, t] = [u * u * (3 - 2 * u), v * v * (3 - 2 * v)]
-  const a = hash(i, j) + (hash(i + 1, j) - hash(i, j)) * s
-  const b = hash(i, j + 1) + (hash(i + 1, j + 1) - hash(i, j + 1)) * s
+  const i = whole(x), j = whole(z), u = x - i, v = z - j, s = u * u * (3 - 2 * u), t = v * v * (3 - 2 * v)
+  const p = hash(i, j), q = hash(i, j + 1)
+  const a = p + (hash(i + 1, j) - p) * s
+  const b = q + (hash(i + 1, j + 1) - q) * s
   return a + (b - a) * t
 }
 
@@ -100,7 +99,7 @@ export const offBox = (boxes: Float64Array, i: number, x: number, z: number, by:
 export function outOfBox(box: Bounds, round: number, x: number, z: number): number {
   const qx = max(box.min.x - x, x - box.max.x) + round
   const qz = max(box.min.z - z, z - box.max.z) + round
-  const [ox, oz] = [max(qx, 0), max(qz, 0)]
+  const ox = max(qx, 0), oz = max(qz, 0)
   return sqrt(ox * ox + oz * oz) + min(max(qx, qz), 0) - round
 }
 
@@ -205,7 +204,7 @@ function banksOver(land: LandLevel, cols: number, rows: number): (k: number, x: 
   const { min: lo } = land.bounds
   const w = Math.ceil((cols - 1) / E) + 2
   const h = Math.ceil((rows - 1) / E) + 2
-  const table: Banks[] = []
+  const table = new Float64Array(w * h * KEYS.length)
   for (let j = 0; j < h; j++)
     for (let i = 0; i < w; i++) {
       const [x, z] = [lo.x + i * E, lo.z + j * E]
@@ -220,21 +219,21 @@ function banksOver(land: LandLevel, cols: number, rows: number): (k: number, x: 
         add(LAND_CHARACTERS[zone.character].bank, 1 / square(8 + d))
       }
       if (sum === 0) add(LAND_CHARACTERS.heaps.bank, 1)
-      for (const key of KEYS) of[key] /= sum
-      table.push(of)
+      KEYS.forEach((key, n) => { table[(j * w + i) * KEYS.length + n] = of[key] / sum })
     }
-  const KEYS_READ = { slope: 0, crest: 0, more: 0, every: 0, steps: 0, heaps: 0 }
+  const read = { slope: 0, crest: 0, more: 0, every: 0, steps: 0, heaps: 0 }
   return (_, x, z) => {
     const u = (x - lo.x) / E
     const v = (z - lo.z) / E
-    const [i, j] = [whole(u), whole(v)]
-    const [s, t] = [u - i, v - j]
-    const a = table[j * w + i]!
-    const b = table[j * w + i + 1]!
-    const c = table[(j + 1) * w + i]!
-    const d = table[(j + 1) * w + i + 1]!
-    for (const key of KEYS) KEYS_READ[key] = (a[key] * (1 - s) + b[key] * s) * (1 - t) + (c[key] * (1 - s) + d[key] * s) * t
-    return KEYS_READ
+    const i = whole(u), j = whole(v), s = u - i, t = v - j, a = (j * w + i) * 6, b = a + 6, c = a + w * 6, d = c + 6
+    const mixed = (n: number): number => (table[a + n]! * (1 - s) + table[b + n]! * s) * (1 - t) + (table[c + n]! * (1 - s) + table[d + n]! * s) * t
+    read.slope = mixed(0)
+    read.crest = mixed(1)
+    read.more = mixed(2)
+    read.every = mixed(3)
+    read.steps = mixed(4)
+    read.heaps = mixed(5)
+    return read
   }
 }
 const KEYS = ['slope', 'crest', 'more', 'every', 'steps', 'heaps'] as const
@@ -242,6 +241,8 @@ const KEYS = ['slope', 'crest', 'more', 'every', 'steps', 'heaps'] as const
 /** The spoil's height `out` metres from anything level, before it is shaped by `x, z`. */
 function bankAt(b: Banks, out: number, x: number, z: number): number {
   const B = LAND.bank
+  // On its shoulder nothing has risen yet, whatever its make.
+  if (out <= B.shoulder) return 0
   const lump = noise(x / b.every, z / b.every)
   // Heaps stand apart: high where they are tipped, low between.
   const heap = b.heaps * (square(noise(x / 13 + 7, z / 13 + 3)) * 2.6 - 0.75)
@@ -613,9 +614,10 @@ function edgesOf(land: LandLevel, cols: number, rows: number, top: Float32Array,
   const pens = land.pits.filter((p) => p.pen !== undefined && p.y < 0)
   for (let j = 0; j + 1 < rows; j++) {
     for (let i = 0; i + 1 < cols; i++) {
-      const nodes = [j * cols + i, j * cols + i + 1, (j + 1) * cols + i + 1, (j + 1) * cols + i]
-      const d = nodes.map((k) => out[k]!)
-      if (d.every((v) => v < 0) || d.every((v) => v >= 0)) continue
+      const k = j * cols + i, low = out[k]! < 0
+      if (out[k + 1]! < 0 === low && out[k + cols]! < 0 === low && out[k + cols + 1]! < 0 === low) continue
+      const nodes = [k, k + 1, k + cols + 1, k + cols]
+      const d = nodes.map((n) => out[n]!)
       const corners: readonly (readonly [number, number])[] = [[0, 0], [1, 0], [1, 1], [0, 1]]
       // Round the cell: where a side goes from floor to top, and where from top to floor.
       const crossings: { p: Vec2; up: boolean; low: number; high: number }[] = []

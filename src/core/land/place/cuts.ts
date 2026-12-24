@@ -35,7 +35,7 @@ export const point = (p: Vec2, y: number): LandPoint => [p.x, p.z, y]
 /** Metres a point is out of everything dug so far (negative in it). */
 export function outOfCuts(c: Pick<Cuts, 'pits' | 'ways'>, p: Vec2): number {
   let d = Infinity
-  for (const q of c.pits) d = Math.min(d, outOfBox(q.box, q.round, p.x, p.z))
+  for (const { box: { min, max }, box, round } of c.pits) if (Math.max(min.x - p.x, p.x - max.x, min.z - p.z, p.z - max.z) - 1e-6 <= d) d = Math.min(d, outOfBox(box, round, p.x, p.z))
   return outOfWays(c.ways, p.x, p.z, d)
 }
 
