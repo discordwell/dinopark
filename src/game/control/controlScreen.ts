@@ -9,7 +9,8 @@ import { words } from '../front/words.ts'
 import { COMFORT } from '../../core/view/comfort.ts'
 import { isStopped } from '../front/stopped.ts'
 import { CONTROL_TICKS } from '../../core/data/control.ts'
-import { CREW_CALLS } from '../../core/view/controlWords.ts'
+import { waitsFor, type Waits } from '../../core/control/crew.ts'
+import { CREW_CALLS, CREW_WAITS } from '../../core/view/controlWords.ts'
 import { giveOrder, resumeEscape, startEscape, stepEscape, type Fight } from '../../core/control/escape.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import { SITE_X, SITE_Y, type Spot } from '../../core/control/ground.ts'
@@ -67,6 +68,8 @@ const GRAB_BEAST = 46
 /** No nearer than this, in pixels a metre at 720 high. */
 const NEAREST = 2.75
 
+/** Seconds men wait before it says for what, seconds a runner keeps out of their reach before they say so, and how long that stands. */
+const WAITS = { shown: 1.2, outrun: 5, says: 9 } as const
 /** When it is no small escape (R274): seconds into it that the first of ours is gone, the next ones after, when the picture goes, and when there is none. */
 const GOES = { first: 3, every: 0.45, breaks: 4.9, black: 6.3 } as const
 
@@ -349,8 +352,8 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
   const hand = (): Hand => {
     const id = held ?? chosen
     const moved = held === null || !pressed || !point || Math.hypot(point.x - pressed.x, point.y - pressed.y) >= 8 * u
-    if (id === null || !point || overBar || !moved) return { unit: id, at: null, beast: null, dragging: held !== null, over }
-    return { unit: id, at: onGround(lens, point), beast: beastNear(point), dragging: held !== null, over }
+    if (id === null || !point || overBar || !moved) return { unit: id, at: null, beast: null, dragging: held !== null, over, waits: waitsNow() }
+    return { unit: id, at: onGround(lens, point), beast: beastNear(point), dragging: held !== null, over, waits: waitsNow() }
   }
   /** On a park's first escape, until a unit has been sent: the keepers' card to the animal (his, 2026-12-19: tutorials only as they are needed; no words). */
   const teaches = park.breakouts.length === 0 || c.kind === 'first'
@@ -363,9 +366,28 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
   const calls = (): ReadonlyMap<number, string> | null => {
     if (beat !== 'fight' || big) return null
     const it = (e.beasts.find(loose) ?? e.beasts[0]!).name, id = held ?? chosen, able = e.units.filter((x) => usable(x.id))
+    if (outrun && clock < outrun.until && usable(outrun.unit)) return new Map([[outrun.unit, CREW_CALLS.outrun(it)]])
     if (id === null && clock < whom) return new Map(able.map((x) => [x.id, CREW_CALLS.whom]))
     if (!first || e.orders.some((o) => o.order.kind === 'send')) return null
     return new Map(id !== null ? [[id, CREW_CALLS.chosen(it)]] : able.filter((x) => first === true || (x.kind === 'team' && park.buildings.find((b) => b.id === x.building)?.kind === 'control')).map((x) => [x.id, callOf(e, x, it)]))
+  }
+  /** Since when each of them waits, on the screen's clock, and for what: said once it has lasted a moment, for they are often in reach again at the next step. */
+  const idles = new Map<number, { readonly why: Waits; readonly since: number }>()
+  let outrun: { readonly unit: number; readonly until: number } | null = null, outran = false
+  const waitsNow = (): ReadonlyMap<number, string> => {
+    const out = new Map<number, string>()
+    if (beat !== 'fight' || big) return out
+    for (const u of e.units) {
+      const why = waitsFor(e, u), was = idles.get(u.id)
+      if (!why) { idles.delete(u.id); continue }
+      if (was?.why !== why) idles.set(u.id, { why, since: clock })
+      const since = was?.why === why ? was.since : clock
+      if (clock - since < WAITS.shown) continue
+      out.set(u.id, why === 'far' ? CREW_WAITS.far[e.arms] : CREW_WAITS[why])
+      const b = u.aim && 'beast' in u.aim ? e.beasts[u.aim.beast]! : null
+      if (!outran && u.kind === 'team' && why === 'far' && b?.wild.nature === 'runner' && clock - since > WAITS.outrun) { outran = true; outrun = { unit: u.id, until: clock + WAITS.says } }
+    }
+    return out
   }
   let rolled = 0
   const paint = (): void => {

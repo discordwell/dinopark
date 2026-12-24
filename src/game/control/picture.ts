@@ -34,6 +34,8 @@ export interface Hand {
   readonly dragging: boolean
   /** The unit whose card, or whose figure, the pointer is over. */
   readonly over: number | null
+  /** What a unit waits for, by its number, in words under it. */
+  readonly waits: ReadonlyMap<number, string>
 }
 
 interface Flash {
@@ -370,6 +372,8 @@ export function createPicture(numbers: ReadonlyMap<number, string>, lens: () => 
         c.lineWidth = (u.covered ? 2.2 : 1.4) * ui
         c.stroke()
         c.setLineDash([])
+        const waits = hand.waits.get(u.id)
+        if (waits) tags.push(() => plate(c, waits.toUpperCase(), { x: p.x, y: p.y + 30 * ui }, ui, LOOK.crew, 0.95))
         if (u.mode === 'stand' && u.kind === 'team') { ring(c, v, at, ARMS[e.arms].metres); c.strokeStyle = rgba(LOOK.crew, 0.28); c.lineWidth = 1.2 * ui; c.stroke() }
         if (u.mode === 'lead' && u.beast >= 0) { line(c, v, [at, lerp(`b${u.beast}`, e.beasts[u.beast]!.at, k)]); c.strokeStyle = rgba(LOOK.crew, 0.7); c.lineWidth = 1.4 * ui; c.stroke() }
         if (u.mode === 'load') { c.beginPath(); c.ellipse(p.x, p.y, 12 * v.k, 6 * v.k, 0, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, 1 - (u.until - e.tick) / ticks(u.kind === 'team' ? TEAM.ropes : KEEPERS.loads))); c.strokeStyle = LOOK.asleep; c.lineWidth = 3 * ui; c.stroke() }

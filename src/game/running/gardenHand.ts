@@ -112,7 +112,7 @@ const GOLD_PULLS_PX = 26
 /** The hand's lines stand clear of gold spots no more than so many metres off. */
 const GOLD_CLEAR = 60
 /** Pixels a metre has on the page from which a plate can be read. */
-const PLATE_PX = 2.6
+const PLATE_PX = 1.5
 /** Spots round the pointer whose ground is shown free. */
 const NEAR = 4
 

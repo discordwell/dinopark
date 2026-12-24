@@ -338,6 +338,20 @@ function airTo(u: Unit, to: Spot, near: number): boolean {
   return d - step <= near
 }
 
+// ---------------------------------------------------------------- what they wait for
+
+/** Why men sent at an animal do nothing to it now: it is too far for what they fire, something stands between, it was lost sight of, or it runs from the keepers' feed. Null: they are at it, or on their way. */
+export type Waits = 'far' | 'blocked' | 'lost' | 'runs'
+export function waitsFor(e: Escape, u: Unit): Waits | null {
+  if (!u.aim || !('beast' in u.aim) || !armed(u) || (u.mode !== 'walk' && u.mode !== 'stand' && u.mode !== 'board')) return null
+  const b = e.beasts[u.aim.beast]!
+  if (!loose(b) || b.mood === 'slowed' || b.downAt >= 0) return null
+  if (!b.seen) return 'lost'
+  if (u.kind === 'keepers') return b.pace > 0.5 && b.wild.nature !== 'hunter' && far(b.at, u.at) > RUNNER.feedM ? 'runs' : null
+  const { metres } = ARMS[e.arms]
+  return far(b.at, u.at) > metres ? 'far' : sees(e, u.at, b.at, metres / (e.case.rain ? 0.6 : 1), LOOKS_OUT) ? null : 'blocked'
+}
+
 // ---------------------------------------------------------------- shooting
 
 /** What a unit's people shoot at now: what they were sent at when it is in reach, else the nearest animal that is. */
