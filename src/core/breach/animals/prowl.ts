@@ -914,12 +914,15 @@ function homeOn(level: BreachLevel, a: Actor, mind: PairMind, round: ProwlRound,
   return inMode(on.a, on.way.length === 0 ? { does: 'listens', since: tick, until: after(tick, 3) } : { ...was, way: on.way })
 }
 
+/** One that lies as near its place at a hatch as it gets lies there, metres: in a stall it set out anew each tick and trod on the spot. */
+const GUARDS_NEAR = 6
+
 /** 09 rule 7: at the hatch it saw you go down, or that the siren over its pen brought it to: it goes there and lies with its eyes on it. */
 function guardOn(level: BreachLevel, a: Actor, mind: PairMind, i: number, tick: Tick): Actor {
   const g = mind.guards!
   const to = g.at[i] ?? g.at[0]!
   const hatch = level.rooms![g.zone]!.hatches[g.hatch]!
-  if (distance(a.at, to) <= 0.6 || (a.prowl?.does === 'guards' && distance(a.at, to) <= 2)) return inMode({ ...a, facing: turned(a.facing, yawOf(a.at, hatch.at), P.turn.easy) }, doing(a, 'guards', tick))
+  if (distance(a.at, to) <= 0.6 || (a.prowl?.does === 'guards' && distance(a.at, to) <= GUARDS_NEAR)) return inMode({ ...a, facing: turned(a.facing, yawOf(a.at, hatch.at), P.turn.easy) }, doing(a, 'guards', tick))
   const kept = a.prowl?.does === 'goes' && a.prowl.way !== undefined && a.prowl.way.length > 0 && distance(a.prowl.way.at(-1)!, to) < 1.5 ? a.prowl.way : [...wayTo(level, a, to, false), to]
   const on = down(level, a, kept, P.search.pace, P.turn.quick, tick)
   // As near as it gets: it lies there.
