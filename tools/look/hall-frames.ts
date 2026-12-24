@@ -4,6 +4,7 @@
 //   eyes: `door` a step in from the nearest tunnel's door, looking to the siren; `ahead` from the far end to it; `back` from the siren to the far end; `across` from one side; `thing` what is
 //   done by hand, from two steps; `over` straight up from the middle; `foot` a ladder from its tunnel; `foot-by` from beside it; `pieceN` the Nth thing along its walls; `x,z,y>x,z,y` any place
 //   --hand   whose drawing (src/assets/looks/brochure/halls/index.ts)       --at  held 0.6 of the way; so many seconds after it was done; after the siren has held
+//   --at=foot  he is at the foot of a ladder some twenty seconds off, and everything is alive: to be played from there
 //   --states only writes dist/look-states/hall-AREA-AT.json, for tools/proof/hand.ts: ?state=look-states/hall-AREA-rest.json
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -16,6 +17,7 @@ import { landingZoo } from '../../src/core/areas/zoo.ts'
 import { workPlace, hallWorkOf } from '../../src/core/breach/hallAt.ts'
 import { furnitureOf } from '../../src/core/breach/roomFurniture.ts'
 import { depthUnder, hallPoint, inHallFrame, planOf, tunnelWay } from '../../src/core/breach/roomPlace.ts'
+import { tunnelMetres } from '../../src/core/breach/tunnelHappens.ts'
 import type { HeartId } from '../../src/core/data/areas.ts'
 import { ROOM } from '../../src/core/data/room.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
@@ -38,14 +40,19 @@ function laid(hall: HeartId): BreachAct {
   const j = startJourney(isle), first = j.areas[0]!
   const act = layLeg(isle, hall === first ? j : { ...j, areas: [first, hall], seen: [first, hall], done: [first], leg: { kind: 'area', area: hall } })
   // Read back as the page reads it: what was remembered of the level while it was laid (roomPlace.ts depthUnder) is of the ground before its pens were sunk.
-  return JSON.parse(JSON.stringify({ ...act, breach: { ...act.breach, tick: (120 * TICK_HZ) as Tick, armed: true, rounds: 6, opening: null, phase: 'crossing', actors: act.breach.actors.map((a) => ({ ...a, mode: 'dead' as const })) } })) as BreachAct
+  return JSON.parse(JSON.stringify({ ...act, breach: { ...act.breach, tick: (120 * TICK_HZ) as Tick, armed: true, rounds: 6, opening: null, phase: 'crossing' } })) as BreachAct
 }
 /** He stands in the middle of the hall, and it is as `at` says. */
 function stood(act: BreachAct, at: string): BreachAct {
   const room = act.level.rooms![0]!, b = act.breach, [what, n] = at.split(':'), ago = (s: number): Tick => (b.tick - Math.round(s * TICK_HZ)) as Tick
+  if (what === 'foot') {
+    // The ladder nearest to a walk of twenty seconds from the hall.
+    const h = [...room.hatches].sort((p, q) => Math.abs(tunnelMetres(p) - 60) - Math.abs(tunnelMetres(q) - 60))[0]!, w = tunnelWay(h)
+    return { ...act, breach: { ...b, player: { ...b.player, at: h.at, underground: h.pen, inside: null, pitch: 0, yaw: Math.atan2(-w.x, -w.z) } } }
+  }
   const own = what === 'held' ? { own: { share: 0.6 } } : what === 'done' || what === 'sounded' ? { own: { share: 1, done: ago(what === 'done' ? Number(n) : 60) } } : {}
   const zone = { ...b.rooms!.zones[0]!, ...own, ...(what === 'sounded' ? { thrownAt: ago(Number(n)), lever: 10 } : {}) }
-  return { ...act, breach: { ...b, player: { ...b.player, at: hallPoint(room, { x: 1.8, z: 6 }), underground: room.hatches[0]!.pen, inside: null, pitch: 0, yaw: room.lever.facing }, rooms: { ...b.rooms!, zones: [zone] } } }
+  return { ...act, breach: { ...b, actors: b.actors.map((a) => ({ ...a, mode: 'dead' as const })), player: { ...b.player, at: hallPoint(room, { x: 1.8, z: 6 }), underground: room.hatches[0]!.pen, inside: null, pitch: 0, yaw: room.lever.facing }, rooms: { ...b.rooms!, zones: [zone] } } }
 }
 function eyeOf(act: BreachAct, name: string): Eye | null {
   const room = act.level.rooms![0]!, floor = -ROOM.floorDepthMetres - depthUnder(act.level, room), half = planOf(room)?.half ?? { long: 10, wide: 10 }
