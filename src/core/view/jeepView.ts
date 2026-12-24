@@ -122,7 +122,7 @@ export function jeepMoments(level: BreachLevel, b: BreachState, seconds: number)
 }
 
 const HEARD: Readonly<Record<JeepEvent['what'], readonly [SoundCue['sound'], number] | null>> = {
-  in: ['jeep.door', 1], out: ['jeep.door', 1], part: ['revolver.cases', 0.8], fits: ['jeep.fits', 1], turns: ['jeep.starter', 1], dead: ['jeep.dead', 0.8], coughs: ['jeep.coughs', 1], catches: ['jeep.catches', 1],
+  in: ['jeep.door', 1], out: ['jeep.door', 1], part: ['rack.take', 0.8], fits: ['jeep.fits', 1], turns: ['jeep.starter', 1], dead: ['jeep.dead', 0.8], coughs: ['jeep.coughs', 1], catches: ['jeep.catches', 1],
   brakes: ['jeep.brakes', 1], held: null, stops: ['jeep.stops', 1], struck: ['jeep.struck', 1], dark: ['jeep.glass', 1],
 }
 /** What one of its doings sounds like, from where it is. */
