@@ -105,6 +105,10 @@ export interface Outline {
   readonly wide: number
   readonly high: number
   readonly drawn: Uint8Array
+  /** Metres from the eye to the nearest skin in each drawn cell, along the look. */
+  readonly deep: Float32Array
+  /** Metres from the eye to the plane the grid's metres are measured on. */
+  readonly metres: number
   /** The direction a cell's middle lies in from the eye, not of length 1. */
   way(i: number, j: number): { readonly x: number; readonly y: number; readonly z: number }
 }
@@ -119,11 +123,12 @@ export function outlineOf(skin: Skin, eye: { readonly x: number; readonly y: num
   const up = new T.Vector3().crossVectors(right, ahead)
   // Each corner on the plane through its middle, square to the look; what lies behind the eye is left out.
   const flat = new Float64Array((skin.length / 3) * 2)
+  const depth = new Float64Array(skin.length / 3)
   let [x0, x1, y0, y1] = [Infinity, -Infinity, Infinity, -Infinity]
   const p = new T.Vector3()
   for (let i = 0, k = 0; i < skin.length; i += 3, k += 2) {
     p.set(skin[i]! - eye.x, skin[i + 1]! - eye.y, skin[i + 2]! - eye.z)
-    const deep = p.dot(ahead)
+    const deep = (depth[i / 3] = p.dot(ahead))
     if (deep < 0.15) {
       flat[k] = NaN
       continue
@@ -136,6 +141,7 @@ export function outlineOf(skin: Skin, eye: { readonly x: number; readonly y: num
   ;[x0, x1, y0, y1] = [x0 - margin, x1 + margin, y0 - margin, y1 + margin]
   const [wide, high] = [Math.ceil((x1 - x0) / cell), Math.ceil((y1 - y0) / cell)]
   const drawn = new Uint8Array(wide * high)
+  const near = new Float32Array(wide * high).fill(Infinity)
   for (let k = 0; k < flat.length; k += 6) {
     const [ax, ay, bx, by, cx, cy] = [flat[k]!, flat[k + 1]!, flat[k + 2]!, flat[k + 3]!, flat[k + 4]!, flat[k + 5]!]
     if (Number.isNaN(ax + bx + cx)) continue
@@ -148,11 +154,14 @@ export function outlineOf(skin: Skin, eye: { readonly x: number; readonly y: num
         const [x, y] = [x0 + (i + 0.5) * cell, y0 + (j + 0.5) * cell]
         const u = ((bx - x) * (cy - y) - (cx - x) * (by - y)) / area
         const v = ((cx - x) * (ay - y) - (ax - x) * (cy - y)) / area
-        if (u >= 0 && v >= 0 && u + v <= 1) drawn[j * wide + i] = 1
+        if (u < 0 || v < 0 || u + v > 1) continue
+        const at = j * wide + i
+        drawn[at] = 1
+        near[at] = Math.min(near[at]!, u * depth[k / 2]! + v * depth[k / 2 + 1]! + (1 - u - v) * depth[k / 2 + 2]!)
       }
   }
   return {
-    wide, high, drawn,
+    wide, high, drawn, deep: near, metres,
     way(i, j) {
       const [x, y] = [x0 + (i + 0.5) * cell, y0 + (j + 0.5) * cell]
       return { x: ahead.x * metres + right.x * x + up.x * y, y: ahead.y * metres + right.y * x + up.y * y, z: ahead.z * metres + right.z * x + up.z * y }

@@ -119,17 +119,17 @@ function staged(stage: Stage, kind: Kind, p: Pose, facing: number, seconds: numb
 /** The animal as the rules say the picture has it. */
 export const seenBy = (act: BreachAct, body: Actor): Seen => (body.id < 0 ? drawnBigOne(act.level, act.breach) : drawnActor(act.level, act.breach, body))
 
-/** Every cell within `r` cells of a marked one. */
-function grown(cells: Uint8Array, wide: number, high: number, r: number): Uint8Array {
-  const out = new Uint8Array(cells.length)
-  const near: [number, number][] = []
-  for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) if (x * x + y * y <= r * r + 0.5) near.push([x, y])
-  for (let j = 0; j < high; j++)
-    for (let i = 0; i < wide; i++) {
-      if (cells[j * wide + i] === 0) continue
-      for (const [x, y] of near) if (i + x >= 0 && i + x < wide && j + y >= 0 && j + y < high) out[(j + y) * wide + i + x] = 1
-    }
-  return out
+/** How far each cell lies from the nearest marked one, in cells (a chamfer, good to a twentieth). */
+function farFrom(cells: Uint8Array, wide: number, high: number): Float32Array {
+  const d = Float32Array.from(cells, (c) => (c === 0 ? 1e6 : 0))
+  const pass = (at: number, i: number, j: number, steps: readonly (readonly [number, number, number])[]): void => {
+    for (const [x, y, by] of steps) if (i + x >= 0 && i + x < wide && j + y >= 0 && j + y < high) d[at] = Math.min(d[at]!, d[at + y * wide + x]! + by)
+  }
+  const [R, X] = [Math.SQRT2, 2.236]
+  const before = [[-1, 0, 1], [0, -1, 1], [-1, -1, R], [1, -1, R], [-2, -1, X], [2, -1, X], [-1, -2, X], [1, -2, X]] as const
+  for (let j = 0; j < high; j++) for (let i = 0; i < wide; i++) pass(j * wide + i, i, j, before)
+  for (let j = high - 1; j >= 0; j--) for (let i = wide - 1; i >= 0; i--) pass(j * wide + i, i, j, before.map(([x, y, by]) => [-x, -y, by] as const))
+  return d
 }
 
 export interface Told { readonly drawn: number; readonly missed: number; readonly air: number; readonly far: number; readonly picture: () => string }
@@ -141,18 +141,27 @@ export function told(night: DrawnNight, act: BreachAct, body: Actor, cell = CELL
   const eye = yourEye(act.level, act.breach.player)
   const o = outlineOf(skin, eye, cell, MARGIN)
   const seen = seenBy(act, body)
-  const meets = (w: Spot): boolean => { const l = Math.hypot(w.x, w.y, w.z); return roundMeets(seen, eye, { x: w.x / l, y: w.y / l, z: w.z / l }, 60) !== null }
   const hit = new Uint8Array(o.drawn.length)
-  for (let j = 0; j < o.high; j++) for (let i = 0; i < o.wide; i++) if (meets(o.way(i, j))) hit[j * o.wide + i] = 1
-  const r = Math.round(HAND / cell)
-  const [nearHit, nearDrawn] = [grown(hit, o.wide, o.high, r), grown(o.drawn, o.wide, o.high, r)]
+  const met = new Float32Array(o.drawn.length)
+  for (let j = 0; j < o.high; j++)
+    for (let i = 0; i < o.wide; i++) {
+      const w = o.way(i, j), l = Math.hypot(w.x, w.y, w.z)
+      const s = roundMeets(seen, eye, { x: w.x / l, y: w.y / l, z: w.z / l }, 60)
+      if (s !== null) [hit[j * o.wide + i], met[j * o.wide + i]] = [1, (s * o.metres) / l]
+    }
+  const [toHit, toDrawn] = [farFrom(hit, o.wide, o.high), farFrom(o.drawn, o.wide, o.high)]
   let [drawn, missed, air, far] = [0, 0, 0, 0]
   for (let k = 0; k < hit.length; k++) {
-    if (o.drawn[k]) drawn++
-    if (o.drawn[k] && !nearHit[k]) missed++
-    if (hit[k] && !nearDrawn[k]) air++
+    // A hand is a hand at the place itself: what is near the eye covers more cells.
+    if (o.drawn[k]) {
+      drawn++
+      if ((toHit[k]! * cell * o.deep[k]!) / o.metres > HAND) missed++
+    } else if (hit[k]) {
+      const off = (toDrawn[k]! * cell * met[k]!) / o.metres
+      if (off > HAND) air++
+      far = Math.max(far, off)
+    }
   }
-  for (let out = nearDrawn, k = r; air > 0 && hit.some((h, i) => h === 1 && out[i] === 0); k += 1) [out, far] = [grown(out, o.wide, o.high, 1), (k + 1) * cell]
   const picture = (): string => Array.from({ length: Math.ceil(o.high / 2) }, (_, row) => Array.from({ length: o.wide }, (_, i) => {
     const k = Math.min(o.high - 1, o.high - 1 - row * 2) * o.wide + i
     return o.drawn[k] ? (hit[k] ? '#' : 'o') : hit[k] ? '-' : ' '
