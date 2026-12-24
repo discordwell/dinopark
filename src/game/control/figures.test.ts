@@ -9,10 +9,14 @@ import { createFigures } from './figures.ts'
 
 /** A card that counts what it is asked to draw and to wait for. */
 function card() {
-  const asked = { drawn: 0, waited: 0 }
+  const asked = { drawn: 0, waited: 0, refused: 0 }
+  /** As WebGL has it: with a buffer bound to read into, a read into memory is refused. Three binds one for as long as an asynchronous read takes. */
+  let bound = false
   const renderer = {
     shadowMap: { enabled: true }, autoClear: true, getRenderTarget: () => null, setRenderTarget() {}, getClearColor: (c: Color) => c, getClearAlpha: () => 1, setClearColor() {}, clear() {},
-    render() { asked.drawn++ }, compileAsync: () => Promise.resolve(), readRenderTargetPixels() { asked.waited++ }, readRenderTargetPixelsAsync: () => Promise.resolve(),
+    render() { asked.drawn++ }, compileAsync: () => Promise.resolve(), readRenderTargetPixels() { asked.waited++; if (bound) asked.refused++ },
+    readRenderTargetPixelsAsync: () => { bound = true; return new Promise<void>((done) => setTimeout(() => { bound = false; done() }, 5)) },
+    getContext: () => ({ PIXEL_PACK_BUFFER: 1, bindBuffer: (_: number, buffer: object | null) => { bound = buffer !== null } }),
   }
   return { asked, renderer: renderer as unknown as WebGLRenderer }
 }
@@ -47,3 +51,13 @@ it('draws nothing as it is made, a few strips in a frame, and waits for none it 
   figures.get('triceratops', 'eat', 1, { x: 1, y: 0 }, 'out', figures.of(2))
   expect(asked.waited).toBe(1)
 }, 60_000)
+
+// Seen in play-tests and then in real time (tools/proof/crewCards.check.ts): the crews' cards were empty, taken as the chair turned with strips still on their way.
+it('takes a picture that is wanted at once whole, while strips are on their way', async () => {
+  const { asked, renderer } = card(), figures = createFigures(renderer, [{ id: 1, species: 'dilophosaurus' }], [1], 1, false)
+  for (let frame = 0; frame < 6; frame++) { figures.more(4); await Promise.resolve() }
+  expect(asked.drawn).toBeGreaterThan(0)
+  figures.get('helicopter', 'post', 0, { x: 1, y: -1 }, 'crew')
+  expect(asked.waited).toBe(1)
+  expect(asked.refused).toBe(0)
+})

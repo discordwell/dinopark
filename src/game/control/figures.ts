@@ -209,6 +209,10 @@ function take(renderer: WebGLRenderer, batch: readonly Want[]): void {
   drawnWhole(() => onStrip(renderer, (at) => {
     const drawn = drawStrip(renderer, at, batch), { w, h } = drawn, pixels = new Uint8Array(w * h * 4)
     coming = renderer.readRenderTargetPixelsAsync(at.target, 0, STRIP.h - h, w, h, pixels).then(() => { back.push({ drawn, pixels }) })
+    // Three leaves the buffer it reads into bound till the card has filled it, and a picture anybody takes at once meanwhile is refused, and
+    // empty: the crews' cards had none (2026-12-24, in a person's browser as in a play-test's).
+    const gl = renderer.getContext() as WebGL2RenderingContext
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null)
   }))
   const over = (): void => { flying--; for (const w of batch) onTheWay.delete(w.key) }
   void (coming ?? Promise.resolve()).then(over, over)
