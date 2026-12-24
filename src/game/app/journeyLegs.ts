@@ -21,6 +21,7 @@ export function legsOf(isle: Isle): LegsHook {
   }
   return {
     ahead: lay,
+    waiting: () => ahead?.act ?? null,
     next(act) {
       lay(act)
       const laid = ahead?.act ?? null

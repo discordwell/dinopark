@@ -15,6 +15,8 @@ import type { Find } from '../../src/contract/journey.ts'
 import type { LandLevel } from '../../src/contract/land.ts'
 import type { BreachLevel } from '../../src/contract/level.ts'
 import { groundAt } from '../../src/core/ground/world.ts'
+import { cellCentreWorld } from '../../src/core/ids.ts'
+import type { SiteCell } from '../../src/contract/ids.ts'
 import { TICK_HZ, TICK_SECONDS } from '../../src/core/data/scale.ts'
 import { createColliderSet } from '../../src/core/geom/colliders.ts'
 import { raycast } from '../../src/core/geom/ray.ts'
@@ -41,6 +43,8 @@ const [url, out] = process.argv.slice(2)
 if (url === undefined || out === undefined) throw new Error('node tools/look/house-rooms.ts URL OUT')
 const flags = new Map(process.argv.slice(4).map((a) => { const k = a.indexOf('='); return [a.slice(2, k < 0 ? undefined : k), k < 0 ? '' : a.slice(k + 1)] }))
 const legs = (flags.get('legs') ?? '0,2,4,6').split(','), query = flags.get('query') ?? 'seed=5&days=24', only = flags.get('only')?.split(',')
+/** A site cell's side, metres. */
+const CELL = 24
 mkdirSync(out, { recursive: true })
 const browser = await chromium.launch({ channel: process.env.HAND_CHANNEL || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] })
 for (const leg of legs) {
@@ -64,8 +68,8 @@ for (const leg of legs) {
     const game = window.__dino!.state().game
     if (game.act !== 'breach') return null
     const { houses, geometry } = game.level
-    return { land: game.level.land, area: game.journey?.seen.at(-1) ?? '', road: game.level.road !== undefined, finds: (game.level.finds ?? []).map((f) => ({ ...f })), houses: houses?.houses ?? [], cartridges: houses?.cartridges ?? [], solid: geometry.colliders.filter((c) => c.id.startsWith('built:')) }
-  }) as { land: LandLevel; area: string; road: boolean; finds: Find[]; houses: House[]; cartridges: Cartridges[]; solid: Collider[] } | null
+    return { huts: game.level.stations.map((h) => ({ cell: h.cell as number, holds: `${(h.rounds ?? 0) > 0 ? 'rounds' : ''}${h.aid === true ? 'aid' : ''}` || 'nothing' })), land: game.level.land, area: game.journey?.seen.at(-1) ?? '', road: game.level.road !== undefined, finds: (game.level.finds ?? []).map((f) => ({ ...f })), houses: houses?.houses ?? [], cartridges: houses?.cartridges ?? [], solid: geometry.colliders.filter((c) => c.id.startsWith('built:')) }
+  }) as { huts: { cell: number; holds: string }[]; land: LandLevel; area: string; road: boolean; finds: Find[]; houses: House[]; cartridges: Cartridges[]; solid: Collider[] } | null
   console.log(`leg ${leg}: ${it === null ? 'no night' : it.road ? 'a road' : `${it.area}: ${it.houses.map((h) => h.plan).join(', ')}`}`)
   if (it !== null && !it.road) {
     const set = createColliderSet(it.solid), floors = surfacesOf(it.houses)
@@ -91,6 +95,13 @@ for (const leg of legs) {
       const p = { x: f.at.x + metres * Math.sin(f.facing), z: f.at.z + metres * Math.cos(f.facing) }
       const on = (q: { x: number; z: number }): number => groundAt({ land: it.land } as unknown as BreachLevel, q)
       look(`find-${f.kind}-${metres}`, p, f.at, on(p) + 1.65, on(f.at) + 0.8)
+    }
+    // One hut of each make, from two steps before its door and from its doorstep.
+    if (only === undefined || only.includes('huts')) for (const holds of ['rounds', 'aid', 'roundsaid', 'nothing']) {
+      const h = it.huts.find((x) => x.holds === holds)
+      if (h === undefined) continue
+      const c = cellCentreWorld(h.cell as SiteCell, CELL), y = groundAt({ land: it.land } as unknown as BreachLevel, c)
+      for (const [name, z] of [['before', 6.5], ['doorstep', 2.4]] as const) look(`hut-${holds}-${name}`, { x: c.x, z: c.z + z }, { x: c.x - 0.6, z: c.z - 1.6 }, y + 1.65, y + 1.2)
     }
     for (const { name, eye } of shots) {
       await page.evaluate((e) => { const w = window as unknown as { __fpEye?: unknown; __fpNoHeld?: boolean }; w.__fpEye = e; w.__fpNoHeld = true }, eye)
