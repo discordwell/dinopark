@@ -749,7 +749,7 @@ function end(act: BreachAct, b: BreachState, kind: 'contain' | 'escape', events:
   const ended: BreachAct = { ...act, breach: { ...b, phase: 'ended', holding: null, ending: { kind, sharePercent: 0 } } }
   const card = endingCard(ended)
   const final: BreachAct = { ...ended, breach: { ...ended.breach, ending: { kind, sharePercent: card.sharePercent } } }
-  events.push({ kind: 'ended', ending: kind })
+  events.push({ kind: 'ended', ending: kind, ...(card.there === undefined ? {} : { town: true as const }) })
   return toEnding(final, events)
 }
 

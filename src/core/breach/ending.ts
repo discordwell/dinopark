@@ -53,7 +53,8 @@ export function endingCard(act: BreachAct): EndingCard {
           : 'survived'
     // R160: the claw's man is shown when it took him in your frame (stranger T, at the door: "Okafor died at the control
     // room", a scene the night never played); the cull's others are the cut's, never shown.
-    if (fate === 'culled') return { member: member.id, name: member.name, fate, shown: !cut.includes(member.id) }
+    // And in the one night his name was called on the desk's set until nobody answered (far-4 was told he was alive).
+    if (fate === 'culled') return { member: member.id, name: member.name, fate, shown: !cut.includes(member.id) || (breach.hands !== undefined && member.id === level.detail.inRoom) }
     // In the one night he ran in before your eyes and you called him by his name (speech.ts), whether or not you stayed to see him lie: he is on the card.
     if (fate === 'died') return { member: member.id, name: member.name, fate, shown: breach.hits.some((h) => h.takenBy === member.id && (h.downAt === undefined || breach.tick >= h.downAt)) && (breach.hands !== undefined || seenDown(breach, member.id)) }
     return { member: member.id, name: member.name, fate }
@@ -73,6 +74,7 @@ export function endingCard(act: BreachAct): EndingCard {
     causedShare: breach.hits.length === 0 ? 1 : caused / breach.hits.length,
     killed: killedByHome(act),
     ...(level.way !== undefined && ending === 'escape' ? { out: 'town' as const } : {}),
+    ...(level.road?.town !== undefined && ending === 'escape' ? { there: [...breach.withYou].sort((a, b) => a - b) } : {}),
   }
 }
 

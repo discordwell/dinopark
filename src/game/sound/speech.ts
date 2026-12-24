@@ -3,13 +3,13 @@
  * through whatever each comes out of: your own mouth close and dry, a guard's radio at your belt, the airfield's set where it
  * stands, a guard in the open where he runs. The recordings are fetched when a night that speaks begins and never on any other page.
  */
-import { LINES, secondsOf, SPEECH_SOUND as V, waitsFor, type Speaker } from '../../core/data/speech.ts'
+import { LINES, recordingOf, secondsOf, SPEECH_SOUND as V, waitsFor, type Speaker } from '../../core/data/speech.ts'
 import { filter, gain, noise, shaper, type Strike } from './synth.ts'
 
 /** Where a recording is fetched from, beside the page. */
 const recording = async (line: string): Promise<ArrayBuffer> => {
   // (Off the page, in a tool that runs the engine alone, there is no address to begin from.)
-  const answer = await fetch(`${(import.meta.env as ImportMetaEnv | undefined)?.BASE_URL ?? '/'}voice/${line}.mp3`)
+  const answer = await fetch(`${(import.meta.env as ImportMetaEnv | undefined)?.BASE_URL ?? '/'}voice/${recordingOf(line)}.mp3`)
   if (!answer.ok) throw new Error(`voice/${line}.mp3: ${answer.status}`)
   return answer.arrayBuffer()
 }
@@ -29,7 +29,7 @@ export interface Speech {
 }
 
 /** What a line comes out of, by who says it and how. */
-export const mouthOf = (line: string, by: Speaker): 'you' | 'radio' | 'rescue' | 'shout' => (by === 'you' ? 'you' : by === 'rescue' ? 'rescue' : line.startsWith('shout.') ? 'shout' : 'radio')
+export const mouthOf = (line: string, by: Speaker): 'you' | 'radio' | 'rescue' | 'shout' | 'there' => (by === 'you' ? 'you' : by === 'rescue' ? 'rescue' : line.startsWith('shout.') ? 'shout' : line.startsWith('there.') ? 'there' : 'radio')
 
 export function createSpeech(ctx: BaseAudioContext, load: (line: string) => Promise<ArrayBuffer> = recording): Speech {
   const said = new Map<string, AudioBuffer>()

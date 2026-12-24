@@ -1022,7 +1022,8 @@ export type BreachEvent =
    * stopped it (absent when none has a kind).
    */
   | { readonly kind: 'blocked'; readonly stance: Stance; readonly against: 'water' | 'solid'; readonly blocker?: BlockerKind; /** R213: the town's gate, walked into while it is locked. */ readonly locked?: true }
-  | { readonly kind: 'ended'; readonly ending: 'contain' | 'escape' }
+  /** `town`: down in its street, among whoever is left (R355), where no music tells him what to feel. */
+  | { readonly kind: 'ended'; readonly ending: 'contain' | 'escape'; readonly town?: true }
   /**
    * R97: the contain has failed: you died on the contain walk, with nobody of the detail left to take the
    * blow. Once a night, at the moment of the death (`at`, where you fell). Contain is not offered again;
