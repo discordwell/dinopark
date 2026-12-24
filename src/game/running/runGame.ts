@@ -52,7 +52,7 @@ import { createAnimalCard, roomBeside } from './animalCard.ts'
 import { createAloud } from './aloud.ts'
 import { hadBefore, momentsOf } from '../../core/frontback/moments.ts'
 import { calledDay } from '../../core/running/clock.ts'
-import { createLife } from './life.ts'
+import { SIDES_SEEN, createLife, type Place } from './life.ts'
 import { KNOCKS } from './atGlass.ts'
 import { createEveningCard } from './eveningCard.ts'
 import { EVENING_SEEN, eveningAhead, eveningNow, eveningShines } from '../../core/running/evening.ts'
@@ -709,6 +709,17 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       }
     }
   }
+  /** Where along its fence one is best seen to try it: farthest from every name that hangs over the land (Bramble went for it under Juniper's, 2026-12-24). */
+  const clearSide = (id: number): Place | undefined => {
+    const p = penById(run.park, id)
+    if (!p) return undefined
+    const names = [...screen.signs(), ...screen.signs('platform.tower')], span = sideOf(p) * M
+    const clear = (at: Place): number => {
+      const q = screen.screenOf(xOf(p.corner) * M + at.x * span, yOf(p.corner) * M + at.z * span)
+      return q ? Math.min(999, ...names.map((b) => Math.hypot(Math.max(b.left - q.x, 0, q.x - b.left - b.width), Math.max(b.top - q.y, 0, q.y - b.top - b.height)))) : -1
+    }
+    return [...SIDES_SEEN].sort((a, b) => clear(b) - clear(a))[0]
+  }
   const hasStatue = (): boolean => !!run.park.decor?.some((p) => p.kind === 'statue')
   const hear = (e: Timed<RunEvent>): void => {
     switch (e.kind) {
@@ -780,7 +791,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
         voice.say(IS_OUT(run.escape!.case.pens.map((id) => penById(run.park, id)?.name ?? '')), FB_VIEW.reactSeconds)
         break
       case 'held':
-        animals.tries(e.pen)
+        animals.tries(e.pen, clearSide(e.pen))
         break
       case 'news':
         if (e.news === 'closure') says(['goodNews', 'badNews', 'clock'])

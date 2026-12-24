@@ -473,6 +473,8 @@ export interface ThreatView {
   /** It can come at any hour now, and something would still hold it: the same line, to be said aloud once (R332). */
   readonly warns: string | null
 }
+/** Ticks one that goes for its fence takes to get there: what comes of it is not said before it is seen. */
+const SEEN_TICKS = 40
 /** Which animal the needle means, `quiet` seconds of play after the last escape: the very one that would go (escapes.ts caseNow). Null before the first pen. */
 export function threatView(run: Run, quiet: number): ThreatView | null {
   if (!run.park.pens.length) return null
@@ -480,7 +482,7 @@ export function threatView(run: Run, quiet: number): ThreatView | null {
   if (!next) return { pen: null, says: THREAT_SAYS.none([]), warns: null }
   const names = next.pens.map((id) => nameOf(run.park, id)), held = run.holds?.at(-1)
   // The one whose fence held today, while nothing else is due: that is what he paid for.
-  const kept = held && Math.floor(held.tick / DAY_TICKS) === Math.floor(run.tick / DAY_TICKS) && penById(run.park, held.pen)
+  const kept = held && run.tick - held.tick >= SEEN_TICKS && Math.floor(held.tick / DAY_TICKS) === Math.floor(run.tick / DAY_TICKS) && penById(run.park, held.pen)
   // A fence that held before the first is out gives no rest: who is next is said at once.
   const soon = heldFirst(run), rest = !soon && threatNow(run, quiet) <= threatNow(run, Infinity) * 0.5, whole = restlessAll(run.park, next.pens)
   const why = whole === 'strong' && untried(run.park, next.pens, hasHeld(run)) !== null ? 'untried' : whole

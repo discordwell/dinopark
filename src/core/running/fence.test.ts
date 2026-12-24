@@ -42,8 +42,9 @@ describe('an electric fence', () => {
     const wire = tries(zoo('wire')), electric = tries(zoo('electric'))
     expect(wire.held).toBe(0)
     expect(wire.out).toBeGreaterThan(5)
-    // As many tries behind either: it is what comes of them that the fence changes.
-    expect(Math.abs(electric.out + electric.held - wire.out)).toBeLessThanOrEqual(2)
+    // No fewer tries behind either: it is what comes of them that the fence changes, and after one it held the rest is shorter.
+    expect(electric.out + electric.held).toBeGreaterThanOrEqual(wire.out)
+    expect(electric.out).toBeLessThan(wire.out)
     expect(electric.held).toBeGreaterThan(0)
     expect(electric.out).toBeGreaterThan(0)
     const { park } = zoo('electric'), pen = park.pens[0]!.id
@@ -102,6 +103,9 @@ describe('an electric fence', () => {
     const run = zoo('electric'), pen = run.park.pens[1]!
     while (ofDay(run.tick) !== 5 * RUN_CLOCK.hourTicks) run.tick++
     expect(enter(run, { tick: run.tick, kind: 'held', pen: pen.id, case: 'hunter' })).toBe(true)
+    // Not before it is seen to.
+    expect(threatView(run, 1)!.says).not.toContain('it held')
+    run.tick += 60
     expect(threatView(run, 1)!.says).toContain(`${pen.name} went for the fence at 12:00, and it held`)
     expect(threatView(run, 1e6)!.says).not.toContain('it held')
     expect(run.escape).toBeNull()
