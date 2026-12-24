@@ -23,7 +23,7 @@ import { add, forward, scale } from '../geom/vec2.ts'
 import { tickOf } from '../ids.ts'
 import type { HeartId } from '../data/areas.ts'
 import { gone, roadFrom, startJourney } from './areas.ts'
-import { worsened } from './worse.ts'
+import { thinned, worsened } from './worse.ts'
 import { roadNight } from './road.ts'
 import { offLine } from './roadLine.ts'
 
@@ -73,7 +73,7 @@ function laid(isle: Cuttable, j: Journey): BreachAct {
   // Nobody waits at its huts, and it takes nobody.
   const { level } = cut.act
   const act: BreachAct = { ...cut.act, seed: first.act.seed, level: { ...level, detail: { injured: [], culled: [], inRoom: null, scattered: [] }, stations: level.stations.map((s) => ({ ...s, waiting: [] })) } }
-  return { ...withOneNight({ ...act, level: worsened(awayFrom(act), act.park, how.late) }, { built: cut.park, how }), journey: j }
+  return { ...withOneNight({ ...act, level: thinned(worsened(awayFrom(act), act.park, how.late), how.late) }, { built: cut.park, how }), journey: j }
 }
 
 /** Those of its own that got away by day are on the roads tonight (R343): their pens stand open, and neither they nor the pair one of them leads walk here. */
