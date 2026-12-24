@@ -4,7 +4,7 @@
  * line, a round and a hunter each meet there.
  */
 import { describe, expect, it } from 'vitest'
-import { IDLE_INPUT, type Actor, type PlayerState } from '../../contract/breach.ts'
+import { IDLE_INPUT, type Actor, type FirstPersonInput, type PlayerState } from '../../contract/breach.ts'
 import type { LandLevel } from '../../contract/land.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { House } from '../../contract/houses.ts'
@@ -63,6 +63,21 @@ describe('feet', () => {
     const up = walk(L, walk(L, in_, { x: 52, z: 77 }, 12), { x: 52, z: 96 }, 14)
     expect(up.feet!).toBeGreaterThan(-0.3)
     expect(up.at.z).toBeGreaterThan(92)
+  })
+  // new-2, 1325 to 1327: he let go at the stones and stepped back as he turned, and slid over the edge all the same.
+  it('is held at the lip of a drop: backward and sideways for good, ahead until he has pushed on, and not at a run', () => {
+    const go = (keys: Partial<FirstPersonInput>, yaw: number, seconds: number): PlayerState => {
+      let p: PlayerState = { ...you(at(50, 52)), yaw }
+      for (let t = 0; t < seconds; t += TICK_SECONDS) p = movePlayer(L, p, { ...IDLE_INPUT, ...keys }, TICK_SECONDS).player
+      return p
+    }
+    // The edge is toward greater z: ahead at a yaw of half a turn.
+    const lip = go({ moveZ: -1 }, 0, 6), aside = go({ moveX: 1 }, -Math.PI / 2, 6), ahead = go({ moveZ: 1 }, Math.PI, 6), run = go({ moveZ: 1, sprint: true }, Math.PI, 2)
+    for (const held of [lip, aside]) expect(held.feet!).toBeGreaterThan(-0.5)
+    expect(lip.at.z).toBeGreaterThan(53)
+    for (const over of [ahead, run]) expect(over.feet!).toBeLessThan(-2)
+    // Along the lip he goes on.
+    expect(Math.abs(go({ moveZ: -1 }, 0.7, 6).at.x - 50)).toBeGreaterThan(3)
   })
   // Found as scripted players crossed the land (2026-12-22): they stood for the rest of the night at a lip beside a ramp's head,
   // the net saying over and the body not, and in a notch between a bridge's end and its bank, sinking and thrown back by turns.
