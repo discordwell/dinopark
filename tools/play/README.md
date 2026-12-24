@@ -157,7 +157,9 @@ node tools/play/one-night.ts --one --trace --policy=sneak --places=compact --see
 Plays whole nights of `&way=map&night=one` and counts the meetings with the pairs of hunters and how each ended: unnoticed,
 looked (it noticed something and let it go), lost (it searched or came, and lost the player), fought, hurt. `sneak` is
 `src/core/scripted/sneakBot.ts`, which watches, waits and crosses; `firstTimer` walks upright and strays as one with a paper
-map does; `runner` is the first-timer who runs. `--trace` prints each change of what a pair within 60 m knows, with how far
+map does; `runner` is the first-timer who runs; `stand` (stand.ts) now and again puts a wall at his back, fires into the air and shoots
+what comes, his coat full of rounds. The table's last column counts what fell from one place he stood at (within 6 m, no more than 60 s
+between two): how many places with one, two, three, four and more, and how many of the third and later fell by the way of an earlier. `--trace` prints each change of what a pair within 60 m knows, with how far
 off it was and which way it faced. No row says what a person would do.
 
 `--night=one` works on `night.ts`, `batch.ts` and `quiet.ts` too. To see such a night, `tools/look/night-places.ts --played
