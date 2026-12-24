@@ -12,6 +12,7 @@ import { ROUND_VOICE } from './roundVoices.ts'
 import { OWN_VOICE } from './ownVoices.ts'
 import { JEEP_VOICE } from './jeepVoices.ts'
 import { FIND_VOICE } from './findVoices.ts'
+import { HALL_VOICE } from './hallVoices.ts'
 import { HANDS_VOICE } from './ownHandsVoices.ts'
 import { BUMP, CALLS, CHITTER_CLOSE, FLINCH, LIMP, LIMP_GAIT, DAY_CUES, PACK_CRY, PACK_FLEE, PACK_FOLLOW, PACK_RISE, PACK_WOUND, DAY_VOICES, type Footfall, FOOTFALL_SHAPE, FOOTFALLS, HURT, ISLAND_VOICES, KINDS, MIX, PACK_VOICE, PAIN, PAIN_SHAPE, PROWL, ROOM_SOUND, SAVE_SOUND, STUN_SOUND, VOICES, KEEPER_SOUND } from '../../core/data/sound.ts'
 import { between, filter, formantVoice, envelope, gain, noise, osc, seeded, shaper, type Strike, strike, swell, tremolo, vibrato } from './synth.ts'
@@ -2019,6 +2020,7 @@ export const VOICE: Readonly<Record<SoundName, Voice>> = {
   ...OWN_VOICE,
   ...JEEP_VOICE,
   ...FIND_VOICE,
+  ...HALL_VOICE,
   'ui.click': (s) => click(into(s, DAY_CUES.click.level), null),
   'ui.refuse': (s) => refuse(into(s, DAY_CUES.refuse.level), null),
   'ui.cash': (s) => till(into(s, DAY_CUES.till.level), null),

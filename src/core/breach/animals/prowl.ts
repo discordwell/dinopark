@@ -1015,16 +1015,17 @@ function guardOn(level: BreachLevel, a: Actor, mind: PairMind, i: number, tick: 
   const g = mind.guards!
   const to = g.at[i] ?? g.at[0]!
   const hatch = level.rooms![g.zone]!.hatches[g.hatch]!
+  if (g.eats === true && (distance(a.at, to) <= 0.6 || (a.prowl?.does === 'eats' && distance(a.at, to) <= GUARDS_NEAR))) return inMode(a, doing(a, 'eats', tick))
   if (distance(a.at, to) <= 0.6 || (a.prowl?.does === 'guards' && distance(a.at, to) <= GUARDS_NEAR)) return inMode({ ...a, facing: turned(a.facing, yawOf(a.at, hatch.at), P.turn.easy) }, doing(a, 'guards', tick))
   const kept = a.prowl?.does === 'goes' && a.prowl.way !== undefined && a.prowl.way.length > 0 && distance(a.prowl.way.at(-1)!, to) < 1.5 ? a.prowl.way : [...wayTo(level, a, to, false), to]
   const on = down(level, a, kept, P.search.pace, P.turn.quick, tick)
   // As near as it gets: it lies there.
-  return on.way.length === 0 ? inMode(on.a, doing(a, 'guards', tick)) : inMode(on.a, doing(a, 'goes', tick, { way: on.way }))
+  return on.way.length === 0 ? inMode(on.a, doing(a, g.eats === true ? 'eats' : 'guards', tick)) : inMode(on.a, doing(a, 'goes', tick, { way: on.way }))
 }
 
 /** `pack` set to guard a hatch, until `until`. */
 export const standGuard = (minds: readonly PairMind[], pack: PackId, guards: NonNullable<PairMind['guards']>, tick: Tick): readonly PairMind[] =>
-  minds.map((m) => (m.pack !== pack ? m : m.guards?.zone === guards.zone && m.guards.hatch === guards.hatch ? { ...m, guards: { ...m.guards, until: guards.until } } : { ...calmed(m), knows: 'guarding' as const, since: tick, guards }))
+  minds.map((m) => (m.pack !== pack ? m : m.guards?.zone === guards.zone && m.guards.hatch === guards.hatch && m.guards.eats === guards.eats ? { ...m, guards: { ...m.guards, until: guards.until } } : { ...calmed(m), knows: 'guarding' as const, since: tick, guards }))
 
 /** A pen's pair that something woke, or up already: it goes to where the sound was. */
 export function setLooking(level: BreachLevel, minds: readonly PairMind[], pack: PackId, at: Vec2, pair: readonly Actor[], tick: Tick, events: GameEvent[]): readonly PairMind[] {

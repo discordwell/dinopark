@@ -1,0 +1,52 @@
+/**
+ * R352: the areas' own keepers' halls and what happens once a night in a tunnel, by ear (src/game/sound/hallVoices.ts; core/view/hallView.ts, tunnelHappens.ts). Every number [guess],
+ * measured (tools/sound/table.ts) and heard by nobody yet.
+ *
+ * - `beds`: what a hall sounds like by itself, a grain of `seconds` begun again every `every`, so that each runs into the next: lamps and a relay; grain that trickles in a pipe; the wind
+ *   playing on three pipes; a compressor under tile; the sea through bars. `hum`: its share of the hum every keepers' room has.
+ * - `work`: the thing done by hand: the cord and its lamp, the feed coming down, the louvres falling shut, the rail running, the lamp turned; `torn`: the crank out of his hand.
+ * - `small`: an egg tapped from inside, the young one, the siren turned by the wind, a chain, a wing.
+ * - `over`: what gathers over each, through the earth.
+ * - `way`: a step that keeps pace overhead, small feet in the duct, knocks on a pipe, steam, a loudspeaker, a barrow's wheel, a telephone.
+ */
+export const HALL_SOUND = {
+  beds: {
+    warm: { level: 0.5, hz: [50, 100, 150], parts: [1, 0.5, 0.16], tickHz: 2100, ticks: [0.9, 2.7], seconds: 4, every: 3.2 },
+    grain: { level: 0.42, hz: 3400, falls: 46, airHz: 210, air: 0.22, seconds: 4, every: 3.2 },
+    wind: { level: 0.75, pipes: [[98, 0.2, 2.6], [146.8, 1.1, 2.4], [130.8, 2.2, 2.6], [73.4, 0, 4.6]] as readonly (readonly [number, number, number])[], breath: 0.5, seconds: 5, every: 3.6 },
+    cold: { level: 0.42, hz: [48, 96, 192], parts: [1, 0.7, 0.2], rattleHz: 1250, rattles: 9, seconds: 4, every: 3.2 },
+    sea: { level: 0.6, lowHz: 420, highHz: 2600, high: 0.16, seconds: 6, every: 4.6 },
+  },
+  work: {
+    give: { level: 0.5, hz: [95, 138], bandHz: 720, seconds: 0.36 },
+    cord: { level: 0.7, clickHz: 2500, humAt: 0.14, hz: [100, 200, 300], hum: 0.35, seconds: 1.7 },
+    feed: { level: 0.9, hz: 1500, lowHz: 260, low: 0.9, ticks: 70, pipeHz: 164, seconds: 7.4 },
+    damper: { level: 1, groanHz: [62, 88], groanSeconds: 0.7, slamsAt: [0.62, 0.74, 0.83, 0.98], slamHz: 128, ringHz: 760, ring: 0.5 },
+    hoist: { level: 0.8, everySeconds: 0.13, linkHz: 1650, rollHz: 82, roll: 0.55, squealsAt: [1.2, 4.1, 7.3], squealHz: [1250, 1490], squeal: 0.18, seconds: 9 },
+    beam: { level: 0.7, squealHz: [980, 1320], squealSeconds: 0.5, squeal: 0.3, strikeAt: 0.55, buzzHz: 100, buzz: 0.4, seconds: 1.9 },
+    torn: { level: 0.85, ticks: 16, hz: 2300, bodyHz: 620, seconds: 1.4, knockHz: 105 },
+  },
+  small: {
+    tap: { level: 0.5, hz: 2700, at: [0, 0.16, 0.24, 0.62], seconds: 0.03 },
+    peep: { level: 0.62, hz: [1650, 2450, 1500], at: [0, 0.34, 0.6], seconds: 0.2, rasp: 0.25 },
+    turns: { level: 0.7, hz: [66, 128, 70], lowpassHz: 540, seconds: 2.8 },
+    hooks: { level: 0.4, linkHz: 1900, links: 5, creakHz: [240, 190], seconds: 0.9 },
+    wing: { level: 0.5, hz: 760, rate: 13, seconds: 0.6 },
+  },
+  over: {
+    herd: { level: 1.15, steps: 7, hz: 52, dustHz: 300, seconds: 2.6 },
+    mother: { level: 1.2, stepsAt: [0, 1.15], hz: 44, callAt: 1.7, callHz: [74, 58], call: 0.5, seconds: 3.6 },
+    looks: { level: 1.1, stepsAt: [0, 1.3, 2.4], hz: 47, breathAt: 3.2, breathHz: 520, breath: 0.6, seconds: 5.4 },
+    pack: { level: 0.95, taps: 15, hz: 230, yipsAt: [0.5, 1.55], yipHz: [520, 830], yip: 0.35, seconds: 2.3 },
+    wings: { level: 1, beatsAt: [0, 0.32, 0.6], hz: 170, landAt: 0.92, scrapeHz: 900, scrape: 0.35, seconds: 1.8 },
+  },
+  way: {
+    paces: { level: 1.1, hz: 50, dustHz: 340, seconds: 0.5 },
+    scurry: { level: 0.55, hz: 900, ringHz: 1750, taps: 11, seconds: 1.05 },
+    knock: { level: 0.85, at: [0, 0.42, 0.84], hz: [612, 1420], seconds: 0.5 },
+    steam: { level: 0.75, shriekHz: 2900, hz: 3600, seconds: 3.4 },
+    speaker: { level: 0.8, clickHz: 1900, notes: [[0.5, 523.3], [1.15, 659.3], [1.8, 587.3], [2.45, 392]] as readonly (readonly [number, number])[], long: 0.95, speakerHz: 1350, wowCents: 45, breathAt: 3.9, breath: 0.5, seconds: 6 },
+    cart: { level: 0.7, squeakHz: [1150, 1480], everySeconds: 0.62, rollHz: 150, roll: 0.5, seconds: 3.1 },
+    phone: { level: 0.7, hz: [1240, 1560], beatHz: 21, rings: [[0, 0.75], [0.95, 0.75]] as readonly (readonly [number, number])[], seconds: 1.9 },
+  },
+} as const

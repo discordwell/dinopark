@@ -14,9 +14,11 @@ import type { HeartGate, HeartStall } from '../../contract/houses.ts'
 import { HEART_ZONE, KEEPER_GATE, PEN_WAYS, ROOM, ZONES } from '../data/room.ts'
 import { SPECIES } from '../data/species.ts'
 import { HALL, WORSE } from '../data/journey.ts'
+import type { HeartId } from '../data/areas.ts'
+import { HALLS, type HallPlan } from '../data/halls.ts'
 import { TOWN_GATE } from '../data/mapNight.ts'
 import { createRng } from '../rng.ts'
-import { add, distance, scale, sub, type Bounds, type Vec2 } from '../geom/vec2.ts'
+import { add, distance, forward, scale, sub, type Bounds, type Vec2 } from '../geom/vec2.ts'
 import { shapeBounds, signedDistance, type Collider } from '../geom/shapes.ts'
 import type { NavGrid } from '../geom/nav.ts'
 import { cellCentreWorld, cellOfWorld } from '../ids.ts'
@@ -255,7 +257,7 @@ function gapBetween(a: readonly [Vec2, Vec2], b: readonly [Vec2, Vec2]): number 
  * The tunnels from a room's walls to its hatches: each leaves a wall square, turns once at most and ends under its hatch; of the
  * places it can leave by, the shortest whose way keeps clear of the room, of the other tunnels and of their mouths.
  */
-export function tunnelsOf(room: Bounds, hatches: readonly Vec2[]): readonly Pick<ZoneHatch, 'mouth' | 'bend'>[] {
+export function tunnelsOf(room: Bounds, hatches: readonly Vec2[], { shut, corner = 3 }: { /** The way out of the one wall that has no door. */ readonly shut?: Vec2; /** No door's middle is nearer to a corner. */ readonly corner?: number } = {}): readonly Pick<ZoneHatch, 'mouth' | 'bend'>[] {
   const order = hatches.map((_, i) => i).sort((a, b) => distance(hatches[a]!, middleOf(room)) - distance(hatches[b]!, middleOf(room)) || a - b)
   const out: Pick<ZoneHatch, 'mouth' | 'bend'>[] = new Array(hatches.length)
   const laid: (readonly [Vec2, Vec2])[] = []
@@ -270,17 +272,20 @@ export function tunnelsOf(room: Bounds, hatches: readonly Vec2[]): readonly Pick
       const cost = legs.reduce((s, [a, b]) => s + distance(a, b), 0) + (outward ? 0 : 1e5) + through * 1e4 + near * 1e3 + short * 200 + (bend === undefined ? 0 : 4)
       if (best === null || cost < best.cost - 1e-9) best = { way: bend === undefined ? { mouth } : { mouth, bend }, legs, cost }
     }
+    const open = (x: number, z: number): boolean => shut === undefined || x * shut.x + z * shut.z < 0.5
     for (const side of [room.min.x, room.max.x]) {
+      if (!open(side === room.min.x ? -1 : 1, 0)) continue
       const out_ = side === room.min.x ? h.x < side : h.x > side
-      const from = room.min.z + 3
-      const to = room.max.z - 3
+      const from = room.min.z + corner
+      const to = room.max.z - corner
       if (h.z >= from && h.z <= to) tryIt({ x: side, z: h.z }, undefined, out_)
       for (let z = from; z <= to + 1e-9; z += 1) tryIt({ x: side, z }, { x: h.x, z }, out_)
     }
     for (const side of [room.min.z, room.max.z]) {
+      if (!open(0, side === room.min.z ? -1 : 1)) continue
       const out_ = side === room.min.z ? h.z < side : h.z > side
-      const from = room.min.x + 3
-      const to = room.max.x - 3
+      const from = room.min.x + corner
+      const to = room.max.x - corner
       if (h.x >= from && h.x <= to) tryIt({ x: h.x, z: side }, undefined, out_)
       for (let x = from; x <= to + 1e-9; x += 1) tryIt({ x, z: side }, { x, z: h.z }, out_)
     }
@@ -289,6 +294,19 @@ export function tunnelsOf(room: Bounds, hatches: readonly Vec2[]): readonly Pick
     laid.push(...chosen.legs)
   }
   return out
+}
+
+/** Half a hall's ground along x and z, its siren's wall the way `faces` looks (a yaw). */
+const halfFacing = ({ half }: HallPlan, faces: number): Vec2 => (Math.abs(forward(faces).x) > 0.5 ? { x: half.long, z: half.wide } : { x: half.wide, z: half.long })
+
+/** R352: which way a hall lies: the wall without a door where its tunnels are the shortest for it, and no hatch that stands already over its roof. Ties go north, south, west, east. */
+function hallFaces(plan: HallPlan, at: Vec2, pens: readonly Vec2[], stalls: readonly Vec2[]): number {
+  const cost = (faces: number): number => {
+    const half = halfFacing(plan, faces), box = { min: sub(at, half), max: add(at, half) }, to = [...pens, ...stalls]
+    const over = stalls.filter((p) => Math.abs(p.x - at.x) < half.x + 3 && Math.abs(p.z - at.z) < half.z + 3).length
+    return over * 1e4 + tunnelsOf(box, to, { shut: forward(faces), corner: plan.corner }).reduce((s, t, i) => s + (t.bend === undefined ? distance(t.mouth, to[i]!) : distance(t.mouth, t.bend) + distance(t.bend, to[i]!)), 0)
+  }
+  return [0, Math.PI, Math.PI / 2, -Math.PI / 2].map((faces) => ({ faces, cost: cost(faces) })).reduce((a, b) => (b.cost < a.cost - 1e-6 ? b : a)).faces
 }
 
 /** The closed loop the pencil draws round a zone: the hull of its pens' squares grown by ZONES.loopOutMetres, its corners cut. */
@@ -354,9 +372,9 @@ export interface LaidZones {
  * animals where they spend it, and one job a zone in place of the park's sensors, whose boxes go. Null for a park with
  * no pen, or none whose middle can be walked to: the night then keeps its sensors.
  *
- * `halls` 1 (R339): one zone, its hall in the middle of the area, with a tunnel to every pen near enough (HALL) and to the heart's stalls.
+ * `halls` 1 (R339): one zone, its hall in the middle of the area, with a tunnel to every pen near enough (HALL) and to the heart's stalls. `hall`: whose it is (R352).
  */
-export function layZones(act: Pick<BreachAct, 'park'>, given: BreachLevel & { readonly way: WayLevel }, halls?: 1, late = 0): (BreachLevel & { readonly way: WayLevel }) | null {
+export function layZones(act: Pick<BreachAct, 'park'>, given: BreachLevel & { readonly way: WayLevel }, halls?: 1, late = 0, hall?: HeartId): (BreachLevel & { readonly way: WayLevel }) | null {
   const { park } = act
   const m = given.cellWorldMetres
   if (given.animals.length === 0) return null
@@ -462,7 +480,10 @@ export function layZones(act: Pick<BreachAct, 'park'>, given: BreachLevel & { re
     const mast = heart ? { at: mastAt, cell: cellOfWorld(mastAt, m)! } : mastOf(bare as BreachLevel & { readonly way: WayLevel }, nav, door, middle, penCellsAll, masts)
     if (mast === null) return null
     masts.add(mast.cell)
-    const roomBox: Bounds = { min: sub(mast.at, ROOM.half), max: add(mast.at, ROOM.half) }
+    // R352: an area's own hall is as large as it is, and has no door in the wall its siren stands against.
+    const plan = hall === undefined || hall === 'landing' ? undefined : HALLS[hall], faces = plan === undefined ? undefined : hallFaces(plan, mast.at, group.map((i) => mids[i]!), stalls.map((s) => s.hatch))
+    const half = plan === undefined ? ROOM.half : halfFacing(plan, faces!)
+    const roomBox: Bounds = { min: sub(mast.at, half), max: add(mast.at, half) }
     const choices = group.map(choiceOf)
     const holds = holdsOf(choices, given.seed, z, late, group.map((i) => distance(mids[i]!, given.way.town.gate.at)))
     const hatches = group.map((i, k): ZoneHatch => {
@@ -501,11 +522,14 @@ export function layZones(act: Pick<BreachAct, 'park'>, given: BreachLevel & { re
       }
     })
     if (heart || one) hatches.push(...stalls.map(stallHatch))
-    const tunnels = tunnelsOf(roomBox, hatches.map((h) => h.at))
+    const tunnels = tunnelsOf(roomBox, hatches.map((h) => h.at), plan === undefined ? {} : { shut: forward(faces!), corner: plan.corner })
     const joined = hatches.map((h, k): ZoneHatch => ({ ...h, ...tunnels[k]! }))
     const zoneSquares = [...group.map((i) => squares[i]!), ...(heart || one ? [...stalls.map((s) => s.box), shrink({ min: mast.at, max: mast.at }, -6)] : [])]
     const zone: Bounds = { min: { x: Math.min(...zoneSquares.map((s) => s.min.x)), z: Math.min(...zoneSquares.map((s) => s.min.z)) }, max: { x: Math.max(...zoneSquares.map((s) => s.max.x)), z: Math.max(...zoneSquares.map((s) => s.max.z)) } }
-    rooms.push({ zone, room: { at: mast.at, half: ROOM.half }, mast, lever: leverOf(mast.at, joined.map((h) => h.mouth)), hatches: joined, job: z as RelayId, loop: loopRound(zoneSquares) })
+    rooms.push({
+      zone, room: { at: mast.at, half }, mast, lever: faces === undefined ? leverOf(mast.at, joined.map((h) => h.mouth)) : { at: add(mast.at, scale(forward(faces), plan!.half.long - ROOM.leverOffWallMetres)), facing: faces },
+      hatches: joined, job: z as RelayId, loop: loopRound(zoneSquares), ...(hall === undefined ? {} : { hall }),
+    })
   }
 
   // ---- the fences: whole pens as built with their keeper's gates; a broken one as today's night left it

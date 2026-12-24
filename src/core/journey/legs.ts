@@ -37,7 +37,7 @@ export function cutJourney(isle: Isle): { readonly act: BreachAct; readonly buil
 }
 
 /** How an area is laid on the journey, by how many he saw to before it. */
-export const layingOf = (isle: Pick<Isle, 'areas' | 'seed'>, j: Journey): Laying => ({ halls: 1, finds: findsOf(isle, j), late: gone(isle, j.seen.at(-1)!, j.seen.length - 1), ...(j.seen.length === 1 ? { chair: true as const } : {}) })
+export const layingOf = (isle: Pick<Isle, 'areas' | 'seed'>, j: Journey): Laying => ({ halls: 1, hall: j.seen.at(-1)!, finds: findsOf(isle, j), late: gone(isle, j.seen.at(-1)!, j.seen.length - 1), ...(j.seen.length === 1 ? { chair: true as const } : {}) })
 
 /** The journey with what the night knows of the opening's animal, which has the last road (R335), as soon as the leg it is on has one. */
 function remembering(act: BreachAct): Journey {

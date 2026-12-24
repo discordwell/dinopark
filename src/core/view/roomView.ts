@@ -30,6 +30,8 @@ import { CLEAR_SOUND, KEEPER_SOUND } from '../data/sound.ts'
 import { add, distance, forward, scale, type Vec2 } from '../geom/vec2.ts'
 import { entity, v3 } from './parkPlan.ts'
 import { breathes } from './roomDress.ts'
+import { hallLife, windTurns } from './hallView.ts'
+import { hallWorkOf, workHand } from '../breach/hallAt.ts'
 import { ART, FLOOR_Y, dressOf, facingAlong, plateOf, roomDoors, roomLife, roomPieces, shaftOf } from './roomPieces.ts'
 import * as exact from '../geom/exactMath.ts'
 
@@ -121,7 +123,7 @@ export function roomEntities(level: BreachLevel, b: BreachState, journey?: Pick<
       return [...inside, ...sunk(level, room, [
         ...room.hatches.map((h, i) => hatchOf(level, b, h, night, z, i, key, true)),
         ...roomDoors(level, room, b.rooms!.doors, key), ...roomLife(level, room, b.tick / TICK_HZ, night.thrownAt !== undefined, key),
-        allClear(b, room, night, z, key, journey),
+        ...hallLife(level, b, room, z, key, FLOOR_Y), allClear(level, b, room, night, z, key, journey),
       ])]
     }
     const near = (p: Vec2): boolean => distance(p, b.player.at) <= ROOM_LOOK.seenMetres
@@ -130,7 +132,7 @@ export function roomEntities(level: BreachLevel, b: BreachState, journey?: Pick<
       if (near(h.at) && !(lid !== undefined && lid.zone === z && lid.hatch === i)) {
         out.push(hatchOf(level, b, h, night, z, i, key, false))
         // The lid up and you at it: the shaft itself under it, down to its lamp and its floor.
-        if (openTo(b, h, night, z, i)) out.push(shaftOf(level, h, `${key}:tunnel:${i}`, groundAt(level, h.at)))
+        if (openTo(b, h, night, z, i)) out.push(shaftOf(level, h, `${key}:tunnel:${i}`, groundAt(level, h.at), room.hall !== undefined))
       }
       // A stall's half door is its house's own.
       if (h.fence !== 'broken' && h.stall === undefined && near(h.gate.at)) out.push(gateOf(level, b, h, night, i, key))
@@ -190,11 +192,11 @@ function gateOf(level: BreachLevel, b: BreachState, h: RoomHatch, night: ZoneNig
 }
 
 /** The all-clear at its wall, wound as far as it has been. */
-function allClear(b: BreachState, room: ZoneRoom, night: ZoneNight, zone: number, key: string, journey?: Pick<Journey, 'areas' | 'done' | 'seen'>): EntityView {
+function allClear(level: BreachLevel, b: BreachState, room: ZoneRoom, night: ZoneNight, zone: number, key: string, journey?: Pick<Journey, 'areas' | 'done' | 'seen'>): EntityView {
   const toWall = forward(room.lever.facing)
   const at = add(room.lever.at, scale(toWall, ROOM.leverOffWallMetres - ROOM_ART.clearBack))
   const share = Math.min(1, night.lever / ALL_CLEAR.seconds)
-  const clip = night.thrownAt !== undefined ? { clip: 'dead' as const, clipTime: (b.tick - night.thrownAt) / TICK_HZ } : share > 0 ? { clip: 'hold' as const, clipTime: share } : { clip: 'on' as const, clipTime: 0 }
+  const clip = night.thrownAt !== undefined ? { clip: 'dead' as const, clipTime: (b.tick - night.thrownAt) / TICK_HZ } : share > 0 ? { clip: 'hold' as const, clipTime: share } : { clip: 'on' as const, clipTime: ((windTurns(level, b, zone) ?? 0) % 1 + 1) % 1 }
   return entity(`${key}:panel`, ART.clear, at3(at, FLOOR_Y), { variant: journey === undefined ? boltsOf(b, zone) : areasBolts(journey), facing: facingAlong({ x: -toWall.x, z: -toWall.z }), ...clip })
 }
 
@@ -310,6 +312,11 @@ export function roomReachOf(level: BreachLevel, b: BreachState, u: RoomUsable): 
     const foot = FLOOR_Y - depthUnder(level, zoneBelow(level, b.player)!)
     return { grip: 'lever', at: v3(u.at.x, foot + G.rungMetres, u.at.z), done: null, strain: 0 }
   }
+  // R352: the cord, the lever, the lamp of an area's own hall: it goes with the hand, and gives with a will.
+  if (u.kind === 'own') {
+    const own = b.rooms!.zones[u.zone]!.own?.share ?? 0, work = hallWorkOf(level, u.zone)!, at = workHand(level.rooms![u.zone]!, work, b.player.at)
+    return { grip: 'lever', at: v3(at.x, FLOOR_Y - depthUnder(level, level.rooms![u.zone]!) + at.y - HALL_PULL[work.what] * own, at.z), done: b.useHeld ? own : null, strain: b.useHeld && work.what !== 'lamp' ? 0.35 : 0 }
+  }
   const share = b.useHeld ? roomHoldShare(level, b) : null
   if (u.kind === 'wheel') {
     const { h } = u.x
@@ -330,6 +337,9 @@ export function roomReachOf(level: BreachLevel, b: BreachState, u: RoomUsable): 
   const at = turned(base, facingAlong({ x: -toWall.x, z: -toWall.z }), -G.crank.radius * exact.sin(a), G.crank.outMetres)
   return { grip: 'crank', at: v3(at.x, FLOOR_Y - depthUnder(level, room) + G.crank.hubMetres - G.crank.radius * exact.cos(a), at.z), done: share, strain: share === null ? 0 : 0.35 + 0.4 * share }
 }
+
+/** How far down the hand has each hall's thing when it is done, metres. */
+const HALL_PULL = { lamp: 0.22, feed: 0.62, damper: 0.62, hoist: 0.55, beam: 0 } as const
 
 /** A point of a frame at `o` turned by `facing` (local +Z the front). */
 const turned = (o: Vec2, facing: number, x: number, z: number): Vec2 => ({ x: o.x + x * exact.cos(facing) + z * exact.sin(facing), z: o.z - x * exact.sin(facing) + z * exact.cos(facing) })

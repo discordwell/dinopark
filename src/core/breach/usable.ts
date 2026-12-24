@@ -25,6 +25,7 @@ import { groundAt } from '../ground/world.ts'
 import { handOn, lockedOf, nearIt } from './locked.ts'
 import { crankAt, gateAt, hatchAt, hatchOfPen, ladderAt, machineAt, type HatchAt } from './roomPlace.ts'
 import { aloft } from './aloft.ts'
+import { hallWorkAt } from './hallAt.ts'
 import { jeepUses, type JeepUse } from '../journey/jeep.ts'
 import * as exact from '../geom/exactMath.ts'
 import { aidAt, aidPoint, rackAt, rackPoint, refugeDark } from './power.ts'
@@ -58,6 +59,8 @@ export type RoomUsable =
   | { readonly kind: 'wheel'; readonly x: HatchAt; readonly at: Vec3 }
   | { readonly kind: 'ladder'; readonly x: HatchAt; readonly at: Vec3 }
   | { readonly kind: 'crank'; readonly zone: number; readonly at: Vec3 }
+  /** R352: the thing of an area's own hall that is done by hand (hallAt.ts). */
+  | { readonly kind: 'own'; readonly zone: number; readonly at: Vec3 }
 
 /** What `usableOf` reads of the night. */
 export type UsableFrom = Pick<BreachState, 'tick' | 'hits' | 'player' | 'relaysOn' | 'relayProgress' | 'racksTaken' | 'racksLeft' | 'aidUsed' | 'hurt' | 'holding' | 'hands' | 'rooms' | 'useHeld' | 'cables' | 'coasters' | 'jeeps' | 'part'>
@@ -129,6 +132,8 @@ function roomUsable(level: BreachLevel, b: UsableFrom): { readonly u: Usable; re
     const face = crankAt(level.rooms![zone]!)
     add({ kind: 'crank', zone, at: { x: face.x, y: ROOM_LOOK.leverKeyMetres, z: face.z } }, ARM.half.crank, b.useHeld && b.rooms.zones[zone]!.lever > 0)
   }
+  const own = hallWorkAt(level, b)
+  if (own !== null) add({ kind: 'own', zone: own.zone, at: own.hand }, ARM.half.gate, b.useHeld && (b.rooms.zones[own.zone]!.own?.share ?? 0) > 0)
   const x = hatchAt(level, b.player)
   if (x !== null) {
     const night = b.rooms.zones[x.zone]!

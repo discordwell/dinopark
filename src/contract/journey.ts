@@ -63,6 +63,8 @@ export interface Laying {
   readonly late: number
   /** His chair is in it, with the guard post and the airfield: he does not come to it by road. */
   readonly chair?: true
+  /** R352: whose hall it is: the area's own (src/core/data/halls.ts). */
+  readonly hall: HeartId
   /** What is set where its ways are emptiest (src/core/journey/finds.ts). Absent: nothing. */
   readonly finds?: readonly FindKind[]
 }
