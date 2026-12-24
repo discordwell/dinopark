@@ -234,6 +234,10 @@ export const hatchery: Room = {
         m.box(K.ochre, .456 * s, -.02, .456 * c, .086, .148, .086)
       }
     })
+    // Somebody has marked this one: chalk on the floor round it, not quite closed.
+    part(root, p, [0, 0, 0], m => {
+      for (let i = 0; i < 21; i++) m.quad(i % 5 === 3 ? '#8f887a' : '#b3ab98', round(1.06, i, 24, .016), round(1.06, i + 1, 24, .016), round(1.13, i + 1, 24, .016), round(1.13, i, 24, .016))
+    })
     const fire = part(root, p, [0, 2.13, 0], m => lit(m, () => m.post('#ffb142', 0, 0, 0, .33, .098, .44, 10)))
     return { root, pose(share, since) {
       const drop = .21 * (since === null ? share : 1 - clamp(since * 2))

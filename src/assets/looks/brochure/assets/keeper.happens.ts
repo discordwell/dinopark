@@ -19,7 +19,7 @@ export default define('keeper.happens', (press, variant) => {
     // It is white in the dark, wherever the lamps are.
     jet.surface = tile.interlock
     // Three sheets of it, one behind another, that widen as they cross.
-    const puff = (x: number, y: number, z: number, r: number, col: string): void => jet.at([x, y, z], 0, () => jet.disc(col, 0, 0, 0, r, r * 0.8, 9, 0.35), 1, 0, PI / 2)
+    const puff = (x: number, y: number, z: number, r: number, col: string): void => jet.at([x, y, z], PI / 2, () => jet.disc(col, 0, 0, 0, r, r * 0.8, 9, 0.35), 1, 0, PI / 2)
     for (let i = 0; i < 9; i++) for (const s of [-0.22, 0, 0.24]) puff(s * (1 + i * 0.35), 2.0 - i * 0.05 + 0.12 * Math.sin(i * 2.3 + s * 9), wall + 0.5 + i * 0.29, 0.13 + i * 0.055, ['#5d6b68', '#75847f', '#8c9b96'][(i + (s > 0 ? 1 : 0)) % 3]!)
     const cloud = jet.finish(false)
     root.add(cloud)
