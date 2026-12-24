@@ -120,7 +120,7 @@ const hotel: Plan = {
   lamps: [
     // What the lift lights when its doors are apart: the cab itself, the lobby before it, and the corridor over it by its shaft.
     { at: { x: 27.4, z: 21 }, y: 2.5, kind: 'glow', reach: 3, on: true }, { at: { x: 31.6, z: 21.4 }, y: 1.9, kind: 'lit', reach: 5.5, on: true, beat: { every: 9, lit: 3.6 } }, { at: { x: 36.6, z: 24.6 }, y: 1.7, kind: 'lit', reach: 4.5, on: true, beat: { every: 9, lit: 3.6 } },
-    { at: { x: 35.4, z: 28.4 }, y: 0.9, kind: 'ember', reach: 2.6, on: true }, tube(13.6, 23.4, 2.9), tube(57, 14, 2.9, false), bulb(56, 29, 2.8, false), bulb(36, 39.4, 3), tube(9, 23, U + 2.9, false), { ...tube(59.5, 23, U + 2.85), beat: { every: 12, lit: 5, at: 2 } }, tube(48, 23, U + 2.85, false), lantern(60, 60, 4.2, false), lantern(36, 44.4), bulb(20, 11, 3), redLamp(68.3, 22, U + 2.6), redLamp(5, 23.8, 2.6),
+    { at: { x: 35.4, z: 28.4 }, y: 0.9, kind: 'ember', reach: 2.6, on: true }, tube(13.6, 23.4, 2.9), { ...tube(57, 14, 2.9), beat: { every: 8, lit: 4.4, at: 3 } }, bulb(56, 29, 2.8), bulb(36, 39.4, 3), tube(9, 23, U + 2.9, false), { ...tube(59.5, 23, U + 2.85), beat: { every: 12, lit: 5, at: 2 } }, tube(48, 23, U + 2.85, false), lantern(60, 60, 4.2, false), lantern(36, 44.4), bulb(20, 11, 3), redLamp(68.3, 22, U + 2.6), redLamp(5, 23.8, 2.6),
   ],
 }
 

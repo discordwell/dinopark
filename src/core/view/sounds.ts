@@ -371,6 +371,8 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
       return []
     case 'gateCloses':
       return [cue('gate.roll', ground(event.at))]
+    case 'gateUnder':
+      return [cue('gate.under', null)]
     case 'gateSlams':
       return [cue('gate.slam', ground(event.at))]
     case 'gateStruck':
@@ -428,6 +430,9 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     // R340: a jeep's, from where it stands.
     case 'jeep':
       return jeepCues(event)
+    // Heard from what it does (view/findsView.ts).
+    case 'find':
+      return []
     // R326: his coaster's.
     case 'coaster':
       return coasterCues(event)

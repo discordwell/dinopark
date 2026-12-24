@@ -83,7 +83,7 @@ export interface LampView {
    * Round eleven, the built world (src/contract/houses.ts): a house's lamp's own light: its power (NIGHT_PRINT.power's scale;
    * below 0 red) and the shape of its pool; `mark`: how its glass is seen past the fog (marks.ts), where it is. Absent: as its key says.
    */
-  readonly light?: { readonly power: number; readonly pool?: 'sodium' | 'torch' | 'street' | 'hall' | 'ember' | 'exit'; readonly mark?: 'hatch' | 'stairs' }
+  readonly light?: { readonly power: number; readonly pool?: 'sodium' | 'torch' | 'street' | 'hall' | 'ember' | 'exit' | 'flare'; readonly mark?: 'hatch' | 'stairs' }
   /** R294: it hangs over the mist and nothing stands before it: from beyond the drawn frame it is a point of light (src/game/scene/points.ts), at `lightY`. */
   readonly far?: true
 }
@@ -158,6 +158,8 @@ export type SoundName =
   // stands, the motor's own; it comes to rest at a deck, goes over a tower, creaks where it hangs; hands on a ladder's rungs; a fountain that still runs.
   // R340: a jeep on the road.
   | 'jeep.bell' | 'jeep.door' | 'jeep.fits' | 'jeep.dead' | 'jeep.starter' | 'jeep.coughs' | 'jeep.catches' | 'jeep.idles' | 'jeep.rolls' | 'jeep.drives' | 'jeep.brakes' | 'jeep.stops' | 'jeep.cools' | 'jeep.struck' | 'jeep.glass'
+  // R343: what is set where an area's ways are emptiest.
+  | 'find.tune' | 'find.dies' | 'find.flare' | 'find.lets'
   | 'cable.horn' | 'cable.starts' | 'cable.stops' | 'cable.dies' | 'cable.hum' | 'cable.idles' | 'cable.motor' | 'cable.clunk' | 'cable.mast' | 'cable.creak' | 'cable.rung' | 'cable.rain' | 'fountain.falls'
   // R326, his coaster at night: its brake let off, its bell; the chain, the wheels, the rush of it, over a crest, braked home; the compressor, its valve; timber that gives, and the wind at the head of the climb.
   | 'train.off' | 'train.bell' | 'train.chain' | 'train.rolls' | 'train.rush' | 'train.falls' | 'train.brakes' | 'train.fills' | 'train.ready' | 'train.creaks' | 'train.wind'
@@ -182,7 +184,7 @@ export type SoundName =
   | 'stir.stall' | 'stir.flag' | 'stir.bin' | 'stir.bough' | 'stir.lamp' | 'stir.small'
   | 'chair.roll' | 'truck.arrive' | 'rotor.pass' | 'gates.shut' | 'gates.open'
   // R222: the town's gate shutting behind you: its leaves rolling, meeting, and what was after you against them: a large animal, a pack.
-  | 'gate.roll' | 'gate.slam' | 'gate.hit' | 'gate.claws'
+  | 'gate.roll' | 'gate.under' | 'gate.slam' | 'gate.hit' | 'gate.claws'
   // R232 (`&night=one`): what a prowling pair says (src/game/sound/prowlVoices.ts).
   // The hearts' houses (R279): a lift's doors parting, and meeting on a case; a baggage belt; a thing hung from a chain.
   | 'house.lift.opens' | 'house.lift.shuts' | 'house.belt' | 'house.creaks'

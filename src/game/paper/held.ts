@@ -152,19 +152,29 @@ const HAND_FRAGMENT = `
   }`
 
 /** One sheet a park in a page's life: a night begun again does not print it again. */
-const printedOnce = new WeakMap<ParkPaper, { readonly canvas: HTMLCanvasElement; readonly printed: Printed; readonly drawing: SheetDrawing }>()
+const printedOnce = new WeakMap<ParkPaper, Promise<{ readonly canvas: HTMLCanvasElement; readonly printed: Printed; readonly drawing: SheetDrawing }>>()
+const drawnAhead = new WeakMap<ParkPaper, ReturnType<typeof drawAhead>>()
+
+/** The small pictures on a sheet, drawn one at a time between the page's frames: for a sheet that is wanted soon, asked for ahead of it. */
+export async function picturesFor(renderer: WebGLRenderer, paper: ParkPaper): Promise<Awaited<ReturnType<typeof drawAhead>>> {
+  let pictures = drawnAhead.get(paper)
+  if (pictures === undefined) {
+    // A task of the page's between two pictures: the night's frames go on.
+    const pause = (): Promise<void> => new Promise((done) => setTimeout(done))
+    pictures = loadFaces([...brochure.faces, ...PEN_FACES]).then(() => drawAhead(renderer, (blank) => void printSheet(brochure, paper, blank, 64), pause))
+    drawnAhead.set(paper, pictures)
+  }
+  return pictures
+}
 
 /** The sheet of `paper`, printed with the night's own graphics card (its pictures are the kit's models). */
 export async function sheetOf(renderer: WebGLRenderer, paper: ParkPaper): Promise<{ readonly canvas: HTMLCanvasElement; readonly printed: Printed; readonly drawing: SheetDrawing }> {
-  const known = printedOnce.get(paper)
-  if (known) return known
-  await loadFaces([...brochure.faces, ...PEN_FACES])
-  const pixels = Math.min(SHEET.pixels, renderer.capabilities.maxTextureSize)
-  // A task of the page's between two pictures: the night's frames go on.
-  const pause = (): Promise<void> => new Promise((done) => setTimeout(done))
-  const pictures = await drawAhead(renderer, (blank) => void printSheet(brochure, paper, blank, 64), pause)
-  const made = { ...printSheet(brochure, paper, pictures, pixels), drawing: brochure }
-  printedOnce.set(paper, made)
+  let made = printedOnce.get(paper)
+  if (made === undefined) {
+    const pixels = Math.min(SHEET.pixels, renderer.capabilities.maxTextureSize)
+    made = picturesFor(renderer, paper).then((pictures) => ({ ...printSheet(brochure, paper, pictures, pixels), drawing: brochure }))
+    printedOnce.set(paper, made)
+  }
   return made
 }
 

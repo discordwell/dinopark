@@ -1862,6 +1862,8 @@ export const DESK_SOUND = {
  */
 export const TOWN_GATE_SOUND = {
   roll: { level: 1, seconds: 1.15, rumbleHz: 420, rumble: 2.6, wheelHz: 13, clatterHz: 1150, clatter: 1.5, groanHz: [54, 78], groanBandHz: 640, groan: 2.2 },
+  /** Two boots on the plates in its road, a long hollow ring under them, and the rain on the lintel over him till he is out from under it. */
+  under: { level: 0.95, boots: [0, 0.31, 0.64], thudHz: [96, 44], ringHz: 131, ring: [[1, 1.1], [2.31, 0.7], [3.9, 0.35]], rain: { seconds: 1.15, hz: 1700, gain: 0.55 } },
   slam: { level: 0.75, thudHz: [62, 30], thudSeconds: 0.5, thud: 0.75, crack: { hz: 900, q: 0.7, seconds: 0.07, gain: 3.2 }, ringHz: 176, ring: [[1, 1.5, 2.2], [2.76, 1.1, 1.8], [5.4, 0.6, 1.2]], bolts: [0.19, 0.27], boltHz: 1350, bolt: 2.4 },
   hit: { level: 0.95, thudHz: [48, 24], thudSeconds: 0.7, thud: 0.85, crack: { hz: 420, q: 0.8, seconds: 0.12, gain: 3.4 }, ringHz: 118, plate: [[1, 1.4, 2.4], [1.83, 1.1, 2.4], [3.1, 0.8, 2.2], [5.9, 0.4, 1]], shake: { at: 0.12, seconds: 0.9, hz: 1700, q: 1.4, rattleHz: 15, gain: 1.6 } },
   claws: { level: 0.7, bodies: [0, 0.21], thudHz: [120, 62], thudSeconds: 0.2, thud: 0.7, ringHz: 260, ring: 2, ringSeconds: 0.5, rake: { at: 0.34, seconds: 0.42, hz: [3400, 1900], q: 2.2, tinesHz: 41, gain: 2.4 } },

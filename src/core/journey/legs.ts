@@ -26,6 +26,7 @@ import { gone, roadFrom, startJourney } from './areas.ts'
 import { thinned, worsened } from './worse.ts'
 import { roadNight } from './road.ts'
 import { offLine } from './roadLine.ts'
+import { findsOf } from './finds.ts'
 
 /** The night across the island at its cut: the first of its areas, one hall in it. Null where the island has no such area. */
 export function cutJourney(isle: Isle): { readonly act: BreachAct; readonly built: NonNullable<ReturnType<typeof cutArea>>['park'] } | null {
@@ -35,7 +36,7 @@ export function cutJourney(isle: Isle): { readonly act: BreachAct; readonly buil
 }
 
 /** How an area is laid on the journey, by how many he saw to before it. */
-export const layingOf = (isle: Pick<Isle, 'areas'>, j: Journey): Laying => ({ halls: 1, late: gone(isle, j.seen.at(-1)!, j.seen.length - 1), ...(j.seen.length === 1 ? { chair: true as const } : {}) })
+export const layingOf = (isle: Pick<Isle, 'areas' | 'seed'>, j: Journey): Laying => ({ halls: 1, finds: findsOf(isle, j), late: gone(isle, j.seen.at(-1)!, j.seen.length - 1), ...(j.seen.length === 1 ? { chair: true as const } : {}) })
 
 /** The journey with what the night knows of the opening's animal, which has the last road (R335), as soon as the leg it is on has one. */
 function remembering(act: BreachAct): Journey {

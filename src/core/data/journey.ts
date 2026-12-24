@@ -30,6 +30,8 @@ export const BOLT_AREAS: readonly Exclude<Goal, 'town'>[] = ['landing', 'stables
 export const LEG_GATE = {
   /** Its leaves come together behind him over this long; no sooner than this does the next leg begin. */
   shutSeconds: 2.6,
+  /** Nothing comes past its line for so far to either side of it once he is through. */
+  wide: 34,
   /** What was close behind him is at them so long after he is through. */
   hitSeconds: 3,
   /** Where he stands as the next leg begins, metres before its gate's line. */
@@ -39,6 +41,25 @@ export const LEG_GATE = {
   clears: [0.5, 2.2],
   /** Past a road's fork by this much, the area at the end of that arm is laid. */
   armMetres: 26,
+} as const
+
+/**
+ * What is set where the ways of an area are emptiest (src/core/journey/finds.ts), after a playtester's four walks of over a minute with nothing in them. Each kind once a night.
+ * `clear`: no nearer to anything that is something already, metres; `aside`: so far beside his way; `room`: with so much open ground round it, or where there is none so wide so much, looked for at so many places; `near`: he has come to it; `over`: how many seconds after that it is done.
+ */
+export const FINDS = {
+  kinds: ['lamp', 'radio', 'flare', 'balloon'],
+  clear: 24,
+  every: 5,
+  aside: [5, 7, 9, 4, 11],
+  room: [3.2, 1.9, 1.1],
+  tries: 60,
+  near: { lamp: 4.5, radio: 4, flare: 6, balloon: 6 },
+  over: { lamp: 16, radio: 11, flare: 13, balloon: 0.7 },
+  /** Rounds by the lamp's owner and by whoever lit the flare. */
+  rounds: { lamp: 3, radio: 0, flare: 2, balloon: 0 },
+  /** How far off each is heard. */
+  heard: { radio: 62, flare: 34 },
 } as const
 
 /** A road between two areas: how it lies. */

@@ -145,4 +145,4 @@ export const EARS_RING = { db: -13, holdSeconds: 0.5, backSeconds: 2.6 } as cons
  * down and the right hand winds it round the left forearm, `turns` times in `seconds`; at `tightAt` of that the end is pulled tight, and the blood goes from your eyes. It is
  * done once begun: you may walk, not run, and nothing else, so it wants a quiet place.
  */
-export const BINDING = { seconds: 3, turns: 4, from: 0.2, to: 0.78, tightAt: 0.84 } as const
+export const BINDING = { seconds: 3, turns: 4, from: 0.2, to: 0.78, tightAt: 0.84, /** One carried goes on so long after the bite, with nothing awake to him: far-3 came whole to a box and held on to it for ten seconds, and it told him nothing. */ quietSeconds: 3.5 } as const
