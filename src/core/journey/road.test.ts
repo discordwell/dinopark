@@ -80,6 +80,15 @@ it('out by a road\'s gate his boots ring on its steel once, no rain falls on him
   }
   expect([rings, dry > 4, act.journey!.through?.to]).toEqual([1, true, end.to])
   expect(out).toBeGreaterThan(-2)
+  // What hunts him has come round the gate's pier: it is on the other side of it none the less.
+  const past = act.breach.actors.map((a, i) => (i === 0 ? { ...a, mode: 'prowl' as const, at: fromGateFrame(way, 9, -1.5) } : a))
+  act = { ...act, breach: { ...act.breach, actors: past } }
+  for (let i = 0; i < 2 * TICK_HZ; i++) {
+    const n = advanceBreach(act, { ...IDLE_INPUT, yawDelta: 0.05 })
+    if (!n.ok || n.state.act !== 'breach') throw new Error('the night is over')
+    act = n.state
+    expect(gateFrame(way, act.breach.actors[0]!.at).out).toBeGreaterThan(1)
+  }
 })
 
 describe('its key and its wheel', () => {

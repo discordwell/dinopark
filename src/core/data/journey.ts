@@ -30,6 +30,8 @@ export const BOLT_AREAS: readonly Exclude<Goal, 'town'>[] = ['landing', 'stables
 export const LEG_GATE = {
   /** Its leaves come together behind him over this long; no sooner than this does the next leg begin. */
   shutSeconds: 2.6,
+  /** Nothing comes past its line for so far to either side of it once he is through. */
+  wide: 34,
   /** What was close behind him is at them so long after he is through. */
   hitSeconds: 3,
   /** Where he stands as the next leg begins, metres before its gate's line. */

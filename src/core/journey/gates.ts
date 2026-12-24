@@ -10,10 +10,11 @@ import type { SiteCell } from '../../contract/ids.ts'
 import type { Goal, Journey, LeftArea, RoadEnd } from '../../contract/journey.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { WayLevel } from '../../contract/way.ts'
+import type { Vec2 } from '../geom/vec2.ts'
 import { litAt } from '../breach/sight.ts'
 import { outAtTheGate } from '../breach/mapNight.ts'
 import { gateFrame, gateParted } from '../breach/gateWay.ts'
-import { after, fromGateFrame, goesAway, goesOn, heavy, heldBack, reach } from '../breach/gateLeave.ts'
+import { after, fromGateFrame, goesAway, goesOn, heavy, reach } from '../breach/gateLeave.ts'
 import { preyOf, stepPackAnimals } from '../breach/animals/pack.ts'
 import { LEG_GATE, ROAD_LIES } from '../data/journey.ts'
 import { PLAYER } from '../data/breach.ts'
@@ -70,12 +71,13 @@ export function through(act: BreachAct, b: BreachState, to: Goal | 'road', event
 export function stepThrough(act: BreachAct, input: FirstPersonInput, events: GameEvent[]): BreachAct {
   const { level, breach: b } = act, journey = act.journey!, gone = journey.through!
   const before = b.player, way = gateTo(level, gone.to)
-  const player = goesOn(level, way, before, level.road === undefined ? gateParted(b) : 1, { ...input, sprint: false }, true)
+  const player = goesOn(level, way, before, level.road === undefined ? gateParted(b) : 1, input, true)
   if (Math.floor(player.walkedMetres / PLAYER.strideMetres) > Math.floor(before.walkedMetres / PLAYER.strideMetres)) events.push({ kind: 'footstep', stance: player.stance })
   const animals = stepPackAnimals(level, { tick: b.tick, player, from: before.at, shotFrom: null, shotHit: null, noises: [], actors: b.actors, attention: b.attention, headline: b.headline, walkedCells: 0, unarmed: !b.armed, doorGrace: false, lit: litAt(level, player.at), helpless: true }, b.fight, preyOf(b))
-  // Nor does anything come out after him.
-  const actors = animals.actors.map((a) => (a.mode === 'dead' ? a : { ...a, at: heldBack(way, a.at, a.kind) }))
-  const headline = level.bigOne === undefined ? animals.headline : { ...animals.headline, at: heldBack(way, animals.headline.at, level.bigOne.species) }
+  // Nor does anything come out after him: not between the leaves, nor round the gate, beside which no wall runs (by hand, 2026-12-24: one stood on his side of it).
+  const behind = (p: Vec2, kind: Parameters<typeof reach>[0]): Vec2 => { const { across, out } = gateFrame(way, p), least = reach(kind); return out >= least || Math.abs(across) > LEG_GATE.wide ? p : fromGateFrame(way, across, least) }
+  const actors = animals.actors.map((a) => (a.mode === 'dead' ? a : { ...a, at: behind(a.at, a.kind) }))
+  const headline = level.bigOne === undefined ? animals.headline : { ...animals.headline, at: behind(animals.headline.at, level.bigOne.species) }
   if (b.tick - gone.at === Math.round(LEG_GATE.shutSeconds * 0.8 * TICK_HZ)) events.push({ kind: 'gateSlams', at: way.town.gate.at })
   if (gone.after !== undefined && b.tick - gone.at === Math.round(LEG_GATE.hitSeconds * TICK_HZ)) {
     const by = gone.after, kind = by === 'headline' ? level.bigOne!.species : actors[by]!.kind
