@@ -13,7 +13,9 @@ import { cellOf, isSolid, xOf, yOf, type FbPark, type FbPen, type FbPiece, type 
 import { middleOf, type Placed } from './pieces.ts'
 import { seenFrom } from './scenery.ts'
 
-const same = (a: Moment, b: Moment): boolean => a.what === b.what && a.when === b.when && a.ride === b.ride
+const same = (a: Had, b: Had): boolean => a.what === b.what && a.when === b.when && a.ride === b.ride && a.on === b.on
+/** A day of the island's, which began to count anew: Sorrel got out on day 7 of the zoo and on day 7 there. */
+export const isleDay = (day: number): string => `Day ${day} of the island`
 /** The animals of a park with one thing more behind them. */
 export const happenedTo = <P extends FbPen>(pens: readonly P[], id: number, had: Had): P[] =>
   pens.map((p) => (p.id === id && !p.had?.some((h) => same(h, had)) ? { ...p, had: [...(p.had ?? []), had] } : p))

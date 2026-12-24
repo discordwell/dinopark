@@ -4,6 +4,7 @@
  * stand there. An area with none is helped by the nearest that has, over the road, and that takes its time: so where a
  * station stands matters by day. The first on the island is harder than the last of the zoo.
  */
+import { isleDay } from '../frontback/moments.ts'
 import { ISLE_ESCAPE, areaSpec, type HeartId } from '../data/areas.ts'
 import { RUN_CLOCK, RUN_ESCAPE } from '../data/running.ts'
 import { ORDER, caseOf, nextCase, type Weigh } from '../control/cases.ts'
@@ -119,7 +120,7 @@ export function heldOn(r: IsleRun, area: HeartId, pen: number, kind: CaseKind): 
 /** It is over: the zoo's own account of it (running/escapes.ts endEscape) on the area's site, and the island's purse and talk. */
 export function escapeOver(r: IsleRun, result: EscapeResult): boolean {
   const { escape } = r, run = escape && walkOf(r, escape.area)
-  if (!escape || !run || !endEscape(run, result, { on: escape.area, when: `Day ${r.isle.day + 1}` })) return false
+  if (!escape || !run || !endEscape(run, result, { on: escape.area, when: isleDay(r.isle.day + 1) })) return false
   r.escape = null
   // The site's purse is the island's: the bill is all that was in it.
   moves(r, run.park.cashM)

@@ -47,7 +47,7 @@ import { playEscape } from '../../core/control/escape.ts'
 import { resultOf, type EscapeResult } from '../../core/control/result.ts'
 import { isRide } from '../../core/frontback/rides.ts'
 import { H, N, TURNS, W, buildingsOf, cellOf, endsOf, isPath, penById, penEnds, sideOf, squareCells, xOf, yOf, type Had, type Turn } from '../../core/frontback/park.ts'
-import { momentsOf } from '../../core/frontback/moments.ts'
+import { isleDay, momentsOf } from '../../core/frontback/moments.ts'
 import { DAY_TICKS, GATE_FROM, OPEN_TICKS, dayNamed, hourAt, ofDay, tickAt } from '../../core/running/clock.ts'
 import { byNow, gateSays, guestSays, pathSays, thoughtSays, type Says } from '../../core/view/runView.ts'
 import { BACK_HOME, FENCE_HELD, IS_OUT, POINTED } from '../../core/view/runWords.ts'
@@ -750,8 +750,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const a = id < 0 ? r.isle.areas[Math.floor(-id / 1000) - 1] : areaOf(r.isle, active), pen = a && penById(a.site, id < 0 ? -id % 1000 : id)
     if (!a || !pen) return []
     const kin = r.isle.bred.kin.find((k) => k.who === pen.who), nests = r.isle.areas.filter((x) => x.brood)
-    const hatched: Had[] = kin?.of ? [{ what: 'hatched', when: `Day ${kin.born}`, on: nests.length === 1 ? nests[0]!.id : 'nowhere', ...(nests.length === 1 ? { at: yardOf(nests[0]!) } : {}) }] : []
-    return [...hatched, ...momentsOf(a.site, pen, a.id, (day) => `Day ${day + 1}`)]
+    const hatched: Had[] = kin?.of ? [{ what: 'hatched', when: isleDay(kin.born), on: nests.length === 1 ? nests[0]!.id : 'nowhere', ...(nests.length === 1 ? { at: yardOf(nests[0]!) } : {}) }] : []
+    return [...hatched, ...momentsOf(a.site, pen, a.id, (day) => isleDay(day + 1))]
   }
   const covers = (x: number, y: number): boolean =>
  panelsNow().some((b) => b.right > b.left && x > b.left - 6 && x < b.right + 6 && y > b.top - 6 && y < b.bottom + 6)
