@@ -611,12 +611,13 @@ function railsUp(g: Shape, w: LandWay): Collider[] {
   const [ux, uz] = [(head[0] - foot[0]) / long, (head[1] - foot[1]) / long]
   const rail = (id: string, a: Vec2, b: Vec2, low: number, high: number): Collider => ({ id: `rails:${w.id}:${id}`, shape: { kind: 'wall', a, b, thickness: 0.08 }, blocksMove: true, blocksSight: false, lets: 'animal', band: { from: low, to: high + LAND.up.rail } })
   // Down its sides only where the wall beside is so low that nothing else keeps him off it; and not down a court's own narrow steps, which they would shut.
-  const low = max(0, long * (1 - HEIGHTS.clamber.metres / max(HEIGHTS.clamber.metres, head[2] - foot[2])) - 0.3), n = Math.ceil((long - low) / 1.5)
-  const inner = w.half <= 0.9 ? [] : [-1, 1].flatMap((s) => Array.from({ length: n }, (_, k): Collider => {
-    const [t, u] = [k, k + 1].map((q) => low + (q * (long - low)) / n) as [number, number]
-    const on = (m: number): Vec2 => ({ x: foot[0] + ux * m - uz * s * (w.half - LAND.up.inner), z: foot[1] + uz * m + ux * s * (w.half - LAND.up.inner) })
-    const y = (m: number): number => foot[2] + ((head[2] - foot[2]) * m) / long
-    return rail(`${s < 0 ? 'left' : 'right'}:${k}`, on(t), on(u), min(y(t), y(u)) - 0.2, max(y(t), y(u)))
+  const n = Math.ceil(long / 0.8)
+  const on = (m: number, o: number): Vec2 => ({ x: foot[0] + ux * m - uz * o, z: foot[1] + uz * m + ux * o })
+  const y = (m: number): number => foot[2] + ((head[2] - foot[2]) * m) / long
+  const inner = w.half <= 0.9 ? [] : [-1, 1].flatMap((s) => Array.from({ length: n }, (_, k) => k).flatMap((k): Collider[] => {
+    const [t, u] = [(k * long) / n, ((k + 1) * long) / n], beside = on((t + u) / 2, s * (w.half + 0.56))
+    if (surfaceAt(g, beside.x, beside.z) - y((t + u) / 2) > HEIGHTS.clamber.metres + 0.3) return []
+    return [rail(`${s < 0 ? 'left' : 'right'}:${k}`, on(t, s * (w.half - LAND.up.inner)), on(u, s * (w.half - LAND.up.inner)), min(y(t), y(u)) - 0.2, max(y(t), y(u)))]
   }))
   return [...railsOf(g, w).map(({ a, b }, i) => rail(String(i), a, b, min(a.y, b.y) + 0.1, max(a.y, b.y))), ...inner]
 }
