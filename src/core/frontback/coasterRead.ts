@@ -92,7 +92,7 @@ export function coasterTaste(thrill: number): number {
 }
 
 /** What reads a coaster that stands or one only drawn. */
-export type DrawnCoaster = Pick<FbCoaster, 'station' | 'track'> & Partial<Pick<FbCoaster, 'id' | 'trains' | 'fareM' | 'news' | 'glass'>>
+export type DrawnCoaster = Pick<FbCoaster, 'station' | 'track'> & Partial<Pick<FbCoaster, 'id' | 'trains' | 'fareM' | 'news' | 'glass' | 'zoo'>>
 /** Null where the track is none. One not yet whole is read as far as it is laid. */
 export function readCoaster(park: FbPark, c: DrawnCoaster): CoasterReading | null {
   const run = runFor(c)
@@ -111,8 +111,8 @@ export function readCoaster(park: FbPark, c: DrawnCoaster): CoasterReading | nul
   const fareM = c.fareM ?? Math.floor(worthM / LINE_DRAW.fareStepM + 1e-6) * LINE_DRAW.fareStepM
   const taste = coasterTaste(thrill)
   const news = c.news !== undefined && park.day - c.news < LINE_DRAW.newsDays ? 1 + LINE_DRAW.news : 1
-  const wanted = (COASTER_DRAW.thrill * thrill + COASTER_DRAW.view * view) * taste * fareShare(fareM, worthM) * news
-  return { id: c.id ?? -1, long: run.long, view, thrill, riders, marks, hidden, best, worst, worthM, fareM, taste, guests: Math.round(Math.min(wanted, roundsADay(run, trains) * COASTER_RUN.people * COASTER_RUN.full)), thrills, answers, quiet, run, top }
+  const wanted = (COASTER_DRAW.thrill * thrill + COASTER_DRAW.view * view) * taste * fareShare(fareM, worthM) * news * (c.zoo ? 1 + LINE_DRAW.fromZoo : 1)
+  return { id: c.id ?? -1, long: run.long, view, thrill, riders, marks, hidden, best, worst, worthM, fareM, taste, guests: Math.round(Math.min(wanted, roundsADay(run, trains) * COASTER_RUN.people * COASTER_RUN.full * (park.about?.per ?? 1))), thrills, answers, quiet, run, top }
 }
 
 const readings = new WeakMap<FbPark, Map<number, CoasterReading>>()

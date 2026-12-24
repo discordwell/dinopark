@@ -64,7 +64,7 @@ const linePost: Shape<LinePost> = either<'what', LinePost>('what', {
 const glassDays = maybe(thing<GlassDays>({ day: num, worn: list(thing<GlassDays['worn'][number]>({ at: str, by: num })), blinds: maybe(num) }))
 const lineInks = thing<FbLine['ink']>({ cabins: ink, towers: ink, lamps: ink })
 const line = thing<FbLine>({
-  id: num, posts: whole(linePost), ring: bool, name: str, named: flag, cabin: oneOf(...CABIN_KINDS), cabins: num, ink: lineInks, tune, fareM: maybe(num), theme: maybe(oneOf<Tag>(...TAGS)), costM: num, open: flag, best: num, news: num, glass: glassDays,
+  id: num, posts: whole(linePost), ring: bool, name: str, named: flag, cabin: oneOf(...CABIN_KINDS), cabins: num, ink: lineInks, tune, fareM: maybe(num), theme: maybe(oneOf<Tag>(...TAGS)), costM: num, open: flag, best: num, news: num, glass: glassDays, zoo: flag,
 })
 const lineBack = thing<LineBack>({ id: num, was: orNull(line), priceM: num, decor: maybe(list(piece)) })
 export const lineCrate = { name: str, named: flag, ink: lineInks, tune, cabin: oneOf(...CABIN_KINDS), cabins: num, best: num }
@@ -76,9 +76,9 @@ const head = thing<CoasterHead>({ pen: num, species, name: str, coat: maybe(str)
 const coasterInks = thing<FbCoaster['ink']>({ train: ink, rails: ink, posts: ink })
 const coasterLook = oneOf(...COASTER_LOOKS)
 const coaster = thing<FbCoaster>({
-  id: num, station, track: whole(node), name: str, named: flag, look: coasterLook, ink: coasterInks, tune, trains: num, head: maybe(head), camera: maybe(num), fareM: maybe(num), costM: num, open: maybe(num), best: num, news: num, glass: glassDays,
+  id: num, station, track: whole(node), name: str, named: flag, look: coasterLook, ink: coasterInks, tune, trains: num, head: maybe(head), camera: maybe(num), fareM: maybe(num), costM: num, open: maybe(num), best: num, news: num, glass: glassDays, zoo: flag,
 })
-export const drawing = thing<Drawing>({ id: num, name: str, flip: bool, track: whole(thing<Drawing['track'][number]>({ x: num, y: num, way, up: num, glass: flag })), look: coasterLook, ink: coasterInks, tune, head: maybe(head), thrill: num, shipped: flag })
+export const drawing = thing<Drawing>({ id: num, name: str, flip: bool, track: whole(thing<Drawing['track'][number]>({ x: num, y: num, way, up: num, glass: flag })), look: coasterLook, ink: coasterInks, tune, head: maybe(head), thrill: num, shipped: flag, zoo: flag })
 const ahead = thing<Ahead>({ key: num, species, name: str, wood: maybe(num), day: num })
 const chalk = thing<Chalk>({ station, before: whole(node), after: whole(node), of: maybe(num), paper: maybe(num) })
 const coasterBack = thing<CoasterBack>({ id: num, was: orNull(coaster), priceM: num, decor: maybe(list(piece)) })

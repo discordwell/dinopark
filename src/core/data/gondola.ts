@@ -124,6 +124,8 @@ export const LINE_DRAW = {
   cabinUpkeepM: 0.03,
   /** Three animals of one sort under one line, and a name for it: guests more. */
   theme: 0.1,
+  /** On the island, one that came over from the zoo: those who rode it there come for it (R358). [tools/areas/rides.ts] */
+  fromZoo: 0.25,
 } as const
 
 export const LINE_CABINS = {

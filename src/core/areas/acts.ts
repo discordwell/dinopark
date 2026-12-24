@@ -164,7 +164,7 @@ export function landIsle(seed: number, zoo: ZooLeft): Isle {
   return {
     seed, day: 0, cashM: landedM(zoo.cashM), loanM: 0, guests: 0, planes: 0, town: false,
     areas: [newArea(seed, 'landing', 0)],
-    crates, nextCrate: crates.length + 1, ...(zoo.gondola ? { gondola: zoo.gondola } : {}), ...(zoo.drawings ? { drawings: zoo.drawings } : {}),
+    crates, nextCrate: crates.length + 1, ...(zoo.gondola ? { gondola: zoo.gondola } : {}), ...(zoo.drawings ? { drawings: zoo.drawings.map((d) => ({ ...d, zoo: true as const })) } : {}),
     letter: { open: 0, by: LETTERS[0]!.days, late: false, decided: [] },
     wishes: { landing: 0 }, asks: {}, nights: [], shut: [], talk: null, met: zoo.met ?? [], outs: 0, lastOut: null, lastOver: 0, big: null, bred,
   }
@@ -287,6 +287,8 @@ export function areaAct(isle: Isle, a: AreaAct): AreaOutcome {
         const next = { ...out.area, site: { ...out.area.site, pens: out.area.site.pens.map((p) => (p.id === id ? { ...p, name: who.name, who: who.who!, ...(who.coat ? { coat: who.coat } : {}) } : p)) } }
         return pay({ ...withArea(isle, next), bred }, out.priceM + animalPriceM(isle, action.species) - FB_SPECIES[action.species].priceM, out.laid)
       }
+      // Those who rode in them at home come for them (R358).
+      if (first) return pay(withArea(isle, { ...out.area, site: { ...out.area.site, lines: out.area.site.lines!.map((l) => (l.id === area.site.nextId ? { ...l, zoo: true as const } : l)) } }), out.priceM, out.laid)
       // Open, they are hung for good.
       if (crate && action.type === 'line' && action.do === 'set' && action.set.open) { const { gondola: _hung, ...rest } = isle; return pay({ ...withArea(rest, out.area) }, out.priceM, out.laid) }
       const was = 'id' in action ? area.site.pens.find((p) => p.id === action.id) : undefined

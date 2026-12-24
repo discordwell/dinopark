@@ -8,7 +8,7 @@ import { COASTER } from '../data/coaster.ts'
 import { act, type Action, type Refusal } from '../frontback/actions.ts'
 import type { Answer } from '../frontback/answers.ts'
 import { endsOfStation, longOf, pointAt, runFor, sameEnd, type TrackRun } from '../frontback/coaster.ts'
-import { coasterPrice, needsAt, overOf, setDown, stationCells, stood, stepsOf, trackFault, type SetDown, type Stood } from '../frontback/coasterAct.ts'
+import { coasterPrice, fromZoo, needsAt, overOf, setDown, stationCells, stood, stepsOf, trackFault, type SetDown, type Stood } from '../frontback/coasterAct.ts'
 import { readCoaster, stirs, type CoasterReading, type ThrillAt } from '../frontback/coasterRead.ts'
 import { blockedBy, builds, comesHome, fitted, goalOf, goesOn, headOf, nextPieces, wayHome, wayTo, wholeOf, type Half, type Next } from '../frontback/coasterWay.ts'
 import { reading } from '../frontback/hand.ts'
@@ -196,7 +196,7 @@ function inTheWay(park: FbPark, hold: CoasterHold, fault: Refusal, own: number):
 
 /** The one being laid as it reads so far; null until a piece of it lies. `track`: what is laid and what is in hand. */
 export function readLaid(hold: CoasterHold, on: Stood, track: readonly TrackNode[]): CoasterReading | null {
-  return hold.station && track.length ? readCoaster(on.park, { station: hold.station, track, ...(hold.of ? { trains: hold.of.trains, ...(hold.of.glass ? { glass: hold.of.glass } : {}) } : {}) }) : null
+  return hold.station && track.length ? readCoaster(on.park, { station: hold.station, track, ...(hold.of ? { trains: hold.of.trains, ...(hold.of.glass ? { glass: hold.of.glass } : {}), ...(hold.of.zoo ? { zoo: true } : {}) } : fromZoo(on.park, hold.paper) ? { zoo: true } : {}) }) : null
 }
 /** What it costs so far, or whole, with the path to its door. */
 export function laidPriceM(park: FbPark, hold: CoasterHold, on: Stood, track: readonly TrackNode[]): number {

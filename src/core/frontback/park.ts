@@ -123,6 +123,8 @@ export interface About {
   readonly herds: readonly { readonly id: number; readonly species: string; readonly cells: readonly number[] }[]
   /** The cliffs' net: the squares under it, and who flies in it, by name. */
   readonly net?: { readonly cells: readonly number[]; readonly flyers: readonly string[] }
+  /** How many of the zoo's guests one here stands for: a ride's seats take so many times as many of them (R358). */
+  readonly per: number
 }
 
 /** R150: how many times the player did each thing with one exhibit animal (attention.ts reads it; no rule does). */
@@ -286,6 +288,8 @@ export interface FbLine {
   readonly best: number
   readonly news: number
   readonly glass?: GlassDays
+  /** On the island: it hangs the cabins that came over from the zoo, and whoever rode it there comes for it (R358). */
+  readonly zoo?: true
 }
 /** R351: how those whose homes a ride goes through in glass have borne it up to a day, by the place (tunnel.ts Place.key), 0 for one at ease to 1; and the day its blinds are down, when nobody looks in or out. Absent in a ride with no tunnel. */
 export interface GlassDays { readonly day: number; readonly worn: readonly { readonly at: string; readonly by: number }[]; readonly blinds?: number }
@@ -337,6 +341,8 @@ export interface FbCoaster {
   readonly best: number
   readonly news: number
   readonly glass?: GlassDays
+  /** On the island: it stood in the zoo, and whoever rode it there comes for it (R358). */
+  readonly zoo?: true
 }
 /** A coaster on paper: its track in squares from its station's corner, the station facing south. It goes where the player goes. */
 export interface Drawing {
@@ -351,6 +357,8 @@ export interface Drawing {
   readonly thrill: number
   /** What it is built of went along with it, and it stands the next time for nothing but its ways. */
   readonly shipped?: true
+  /** It came over from the zoo. */
+  readonly zoo?: true
 }
 /** A coaster half drawn, in chalk: what is laid from the station on, and what it is to come home to (the station's mouth, or the rest of a standing one). */
 export interface Chalk {
