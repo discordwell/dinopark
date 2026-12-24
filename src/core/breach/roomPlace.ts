@@ -196,6 +196,12 @@ export function tunnelWay(h: Pick<RoomHatch, 'mouth' | 'at' | 'bend'>): Vec2 {
 /** Where a ladder's rungs stand: against the blind end of its shaft, behind you as you face its tunnel (the art's keeper.shaft). */
 export const ladderAt = (h: Pick<RoomHatch, 'mouth' | 'at' | 'bend'>): Vec2 => add(h.at, scale(tunnelWay(h), -ROOM.rungsMetres))
 
+/** Whether he is by a thing below ground that has a pen's name and picture on it: a ladder's foot, or the door of its tunnel. */
+export function byAName(level: Pick<BreachLevel, 'rooms'>, player: Pick<PlayerState, 'at' | 'underground'>): boolean {
+  const room = player.underground === null ? undefined : level.rooms?.find((r) => r.hatches.some((h) => h.pen === player.underground))
+  return room?.hatches.some((h) => distance(ladderAt(h), player.at) <= ROOM.namedMetres || distance(h.mouth, player.at) <= ROOM.namedMetres) === true
+}
+
 /** The floor the lever's panel stands on: against its wall, ROOM.panel across and out from it. */
 export function panelBox(room: RoomLevel): Bounds {
   const toWall = forward(room.lever.facing)
