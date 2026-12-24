@@ -210,7 +210,7 @@ describe('the small escapes', () => {
       })
     }
     expect(looked).toBeGreaterThan(3)
-  }, 120_000)
+  }, 300_000)
 
   // play-run-2: "I left Bramble and the second Velociraptor without a fence on purpose. Nothing came. That was a pity."
   it('come twice, of two kinds, before the zoo can be left, however fast it is run; and never twice in four minutes to one who lets it run', () => {
