@@ -110,6 +110,8 @@ export interface AreasStart {
   readonly onPicture?: ((photo: Photo) => void) | undefined
   /** The big one has come: the night is ahead on this island. */
   readonly onCut?: (r: IsleRun) => void
+  /** At each dawn and as the page opens, at a pause and its end (`still`), and as it begins: for whoever works something out ahead. */
+  readonly onSoon?: (r: IsleRun, still: boolean) => void
 }
 export interface AreasHooks {
   isle(): Isle
@@ -414,7 +416,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   /** What comes over the player: asked in his own seconds, kept in the log. */
   const comes = (): void => {
     if (r.escape || r.cut) return
-    if (bigNow(r, quiet)) { enterNow({ tick: r.tick, kind: 'big' }); return }
+    if (ofDay(r.tick) === 0) start.onSoon?.(r, false)
+    if (bigNow(r, quiet)) { enterNow({ tick: r.tick, kind: 'big' }); start.onSoon?.(r, false); return }
     const c = dueOut(r, quiet)
     if (c) enterNow({ tick: r.tick, kind: 'out', ...c })
   }
@@ -1369,9 +1372,13 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     return null
   }
 
+  /** Whether the island stood at the last frame. */
+  let stands: boolean | null = null
   const step = (passed: number): void => {
     // Under the title or a page nothing goes on: the picture stands.
     const seconds = isStopped() ? 0 : passed
+    const still = paused || isStopped()
+    if (stands !== still) { stands = still; start.onSoon?.(r, still) }
     clock += seconds
     if (control && control.frame(seconds) === 'closed') {
       control.dispose()

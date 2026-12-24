@@ -10,19 +10,50 @@ import type { Vec2 } from '../../core/geom/vec2.ts'
 import { openNight } from '../../core/keep/nightKeep.ts'
 import { buffersOf, nightMade, type NightMade } from '../../core/ground/made.ts'
 import type { Journey, Laying } from '../../contract/journey.ts'
-import type { Cuttable } from '../../core/areas/night.ts'
+import { cutArea, type Cuttable } from '../../core/areas/night.ts'
+import type { HeartId } from '../../core/data/areas.ts'
+import { printOf } from '../../core/save.ts'
 
-/** A cut to lay the night on, or a leg of the journey over an island (R339); and the night that was left on it (`encodeNight`'s text). */
-export type LayAsk = ({ readonly cut: BreachAct; readonly built?: MapSource; readonly how?: Laying } | { readonly isle: Cuttable; readonly journey: Journey }) & { readonly left?: string }
+/** A cut to lay the night on, an area of an island to cut it on, or a leg of the journey over one (R339); and the night that was left on it (`encodeNight`'s text). */
+export type LayAsk = ({ readonly cut: BreachAct; readonly built?: MapSource; readonly how?: Laying } | { readonly isle: Cuttable; readonly area: HeartId } | { readonly isle: Cuttable; readonly journey: Journey }) & { readonly left?: string }
+/** What the page says to the worker: lay this and hand it over; lay it and keep it (`ahead`) until it is asked for; or hand over what is kept, which it knows to be what it wants (`kept`). */
+export type LayWord = { readonly ask: LayAsk; readonly ahead?: true } | { readonly kept: true }
 
 /** The night, and what was worked out of it that the page then has not to work out again in its first frame: its ground, the posts on it, all that stands there. */
 export interface Laid { readonly night: BreachAct | null; readonly made: (NightMade & { readonly posts: readonly Vec2[]; readonly scenery: SceneryView }) | null }
 
-const thread = self as unknown as { onmessage: ((e: MessageEvent<LayAsk>) => void) | null; postMessage(laid: Laid, hand: ArrayBuffer[]): void }
-thread.onmessage = ({ data }) => {
-  const laid = 'isle' in data ? layLeg(data.isle, data.journey) : withOneNight(data.cut, { built: data.built, how: data.how })
-  const night = data.left === undefined ? laid : openNight(data.left, laid)
+/** Said when what was to be laid ahead lies there. */
+export const LIES_READY = 'ready'
+
+const thread = self as unknown as { onmessage: ((e: MessageEvent<LayWord>) => void) | null; postMessage(laid: Laid | typeof LIES_READY, hand?: ArrayBuffer[]): void }
+
+/** What a night is laid from, by all that is read of it: an island goes on all day and the night on it is the same, unless somebody built. */
+function laidFrom(ask: LayAsk): { readonly of: unknown; readonly lay: () => BreachAct } {
+  if ('cut' in ask) return { of: ask, lay: () => withOneNight(ask.cut, { built: ask.built, how: ask.how }) }
+  const { isle, left } = ask
+  const cut = cutArea(isle, 'journey' in ask ? ask.journey.areas[0]! : ask.area)
+  if (cut === null) throw new Error('the night has no such area')
+  const { act, park: built } = cut
+  if ('area' in ask) return { of: [act, built, left], lay: () => withOneNight(act, { built }) }
+  // The first area of the journey stands as its own cut does; of any other leg the whole island is read.
+  const { journey } = ask
+  return { of: [act, built, left, journey, journey.leg.kind === 'area' && journey.seen.length === 1 ? null : isle], lay: () => layLeg(isle, journey) }
+}
+
+let kept: { readonly print: string | null; readonly laid: Laid } | null = null
+function laidNow(ask: LayAsk, ahead: boolean): void {
+  const { of, lay } = laidFrom(ask), print = ahead || kept !== null ? printOf(of) : null
+  if (kept !== null && kept.print === print) return
+  kept = null
+  const laid = lay(), night = ask.left === undefined ? laid : openNight(ask.left, laid)
   if (night !== null) warmAllLeads(night.level)
   const made = night === null ? null : { ...nightMade(night.level), posts: postsOf(night), scenery: breachScenery(night.level, night.park, night.risk) }
-  thread.postMessage({ night, made }, made === null ? [] : buffersOf(made))
+  kept = { print, laid: { night, made } }
+}
+thread.onmessage = ({ data }) => {
+  if ('ask' in data) laidNow(data.ask, data.ahead === true)
+  if ('ahead' in data) return thread.postMessage(LIES_READY)
+  const { laid } = kept!
+  kept = null
+  thread.postMessage(laid, laid.made === null ? [] : buffersOf(laid.made))
 }

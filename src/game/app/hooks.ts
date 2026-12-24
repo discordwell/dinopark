@@ -244,7 +244,7 @@ function soundsOf(view: ScreenView | null, events: readonly GameEvent[]): readon
  * `saving` saves the run after each discrete input, at SAVE_EVENTS, every SAVES_EVERY seconds and when the page is hidden or
  * left. A night that cannot be saved asks before it is left.
  */
-export function createApp(stage: Stage, options: { readonly headless: boolean; readonly start: GameState; readonly saving?: Saving; readonly ui?: Partial<ScreenUi>; readonly cutByClick?: boolean; /** Something else is drawn over the page, and goes on while the night's screen is built behind it. */ readonly behind?: boolean; readonly morning?: MorningHook; readonly legs?: LegsHook }): App {
+export function createApp(stage: Stage, options: { readonly headless: boolean; readonly start: GameState; readonly saving?: Saving; readonly ui?: Partial<ScreenUi>; readonly cutByClick?: boolean; /** Something else is drawn over the page, and goes on while the night's screen is built behind it, and until this. */ readonly behind?: boolean | Promise<void>; readonly morning?: MorningHook; readonly legs?: LegsHook }): App {
   /** The page cut to the night from the player's own click (the zoo's last stake), which holds the mouse: the night does not wait for another. */
   let cutByClick = options.cutByClick ?? false
   // The zoo is built on its own screen (running/runGame.ts); this app plays the night it is handed.
@@ -361,7 +361,7 @@ export function createApp(stage: Stage, options: { readonly headless: boolean; r
   let time = 0
   let savedAt = 0
   /** The night waits, still and undrawn, until its screen is made (`settle`). */
-  let held = options.behind === true && !options.headless && screenOf(session.game, session.ui) === 'firstPerson'
+  let held = options.behind !== undefined && options.behind !== false && !options.headless && screenOf(session.game, session.ui) === 'firstPerson'
   let ready: Mounted | null = null
   /** The leg before is gone and the next one's screen is being built. */
   let legComes = false
@@ -388,6 +388,8 @@ export function createApp(stage: Stage, options: { readonly headless: boolean; r
         }
       }
       await stage.readied()
+      await options.behind
+      if (stopped) return
       ready = { key: mountKey(game, ui), ...screen }
     } finally {
       held = false

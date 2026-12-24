@@ -57,12 +57,12 @@ function stood(night: BreachAct, [x, z, degrees, up]: readonly number[], out: nu
 export async function openOwnNight(stage: Stage, q: URLSearchParams, headless: boolean): Promise<void> {
   const { park, seed } = ownZooOf(q), from = q.get('cut') ?? 'door'
   const cut = nightOf(park, seed as Seed).act
-  const start = (night: BreachAct): Promise<void> => {
+  const start = (night: BreachAct, due: Promise<void>): Promise<void> => {
     const at = onCoasterAt(night.level, from) ?? from.split(',').map(Number)
-    const app = createApp(stage, { headless, start: at.length > 1 ? stood(night, at, q.has('out') ? Number(q.get('out')) : null) : night, saving: undefined, cutByClick: false, behind: true })
+    const app = createApp(stage, { headless, start: at.length > 1 ? stood(night, at, q.has('out') ? Number(q.get('out')) : null) : night, saving: undefined, cutByClick: false, behind: due })
     window.__dino = app.hooks
     if (headless) app.hooks.step(0)
     return app.settled.then(() => { app.hooks.ready = true })
   }
-  whileItIsLaid(layOneNight(from === 'room' ? cut : atTheDoor(cut), withoutRides(park)), start)
+  whileItIsLaid(layOneNight(from === 'room' ? cut : atTheDoor(cut), withoutRides(park)), start, false, headless ? 0 : undefined)
 }
