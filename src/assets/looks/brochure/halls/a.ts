@@ -2,11 +2,11 @@ import { Group } from 'three'
 import type { HallHand, Drawn } from './seam.ts'
 import type { Room } from './a-common.ts'
 import { hatchery } from './a-hatchery.ts'
-
 import { stables } from './a-stables.ts'
 import { high, looks } from './a-high.ts'
 import { safari } from './a-safari.ts'
 import { aviary } from './a-aviary.ts'
+
 const rooms: Record<Drawn, Room> = { hatchery, stables, high, safari, aviary }
 
 export const handA: HallHand = {

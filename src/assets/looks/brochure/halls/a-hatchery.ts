@@ -23,10 +23,10 @@ function tent(m: Cut) {
         m.tri(pad ? '#9e442c' : '#c68e5a', d, a, mid)
       }
       m.beam(straw, point(i, 7), point(i + 1, 7), .06)
-      if(i%3===0) {
-        const p = point(i,7)
-        m.beam('#683124', point(i,5), p, .09)
-        m.box(K.bone,p[0],p[1]+.06,p[2],.11,.14,.09)
+      if (i % 3 === 0) {
+        const p = point(i, 7)
+        m.beam('#683124', point(i, 5), p, .09)
+        m.box(K.bone, p[0], p[1] + .06, p[2], .11, .14, .09)
       }
       if (i % 3 === 0) m.beam(K.rust, point(i, 0), point(i, 5), .062)
     }
@@ -43,8 +43,8 @@ function tent(m: Cut) {
         m.tri('#893f2e', d, a, mid)
         m.beam(straw, c, d, .065)
       }
-      const edge = end>0?12:0
-      m.tri('#853929', point(edge,5), point(edge,7), [x,2.18,point(edge,5)[2]])
+      const edge = end > 0 ? 12 : 0
+      m.tri('#853929', point(edge, 5), point(edge, 7), [x, 2.18, point(edge, 5)[2]])
     }
     for (const x of [-5.6, 0, 5.6]) m.beam(K.iron, [x, 2.74, -1.1 + s * 4.4], [x, 4.99, -1.1 + s * 5.2], .047)
   }
@@ -97,12 +97,12 @@ function cradle(m: Cut, x: number, z: number, i: number) {
   m.at([x, 0, z], 0, () => {
     m.disc('#392f28', 0, .009, 0, .86, .8, 12)
     m.lathe((k, j) => [K.iron, k % 3 ? duck : '#60958b', K.bone, duck, K.bright, K.bone, '#85673e'][j]!,
-      [[.01,.51,.51],[.12,.59,.59],[.45,.67,.67],[.5,.68,.68],[.66,.72,.72],[.73,.75,.75],[.74,.59,.59],[.61,.56,.56]], 12, false)
+      [[.01, .51, .51], [.12, .59, .59], [.45, .67, .67], [.5, .68, .68], [.66, .72, .72], [.73, .75, .75], [.74, .59, .59], [.61, .56, .56]], 12, false)
     m.disc('#9b6b36', 0, .62, 0, .59, .59, 12)
     for (let j = 0; j < 58; j++) {
       const a = rand() * PI * 2, d = .32 + rand() * .24
-      m.at([Math.sin(a)*d, .623, Math.cos(a)*d], a + rand() - .5, () => {
-        m.tri(j % 3 ? '#ffce65' : straw, [-.19, 0, -.06], [.1, .007, -.13], [.23, rand()*.18, .07])
+      m.at([Math.sin(a) * d, .623, Math.cos(a) * d], a + rand() - .5, () => {
+        m.tri(j % 3 ? '#ffce65' : straw, [-.19, 0, -.06], [.1, .007, -.13], [.23, rand() * .18, .07])
       })
     }
     if (out) broken(m)
@@ -111,13 +111,13 @@ function cradle(m: Cut, x: number, z: number, i: number) {
       egg(m, .21, -.17, -.39, .95)
       if (i % 3) egg(m, .1, .26, -.14, .93)
     })
-    for (const s of sides) m.at([0,0,0], s > 0 ? 0 : PI, () => {
-      m.box(K.iron,0,.52,.675,.29,.19,.045)
-      m.panel(K.bone,0,.52,.701,.235,.15)
-      m.panel(out ? rust : duck,0,.52,.704,.16,.052)
+    for (const s of sides) m.at([0, 0, 0], s > 0 ? 0 : PI, () => {
+      m.box(K.iron, 0, .52, .675, .29, .19, .045)
+      m.panel(K.bone, 0, .52, .701, .235, .15)
+      m.panel(out ? rust : duck, 0, .52, .704, .16, .052)
     })
     m.box(K.soot, 0, 2.73, 0, .05, .86, .05)
-    m.lathe((_, j) => [K.iron, out ? K.iron : rust, K.iron][j]!, [[2.11,.46,.46],[2.19,.46,.46],[2.45,.15,.15],[2.59,.105,.105]], 10, false)
+    m.lathe((_, j) => [K.iron, out ? K.iron : rust, K.iron][j]!, [[2.11, .46, .46], [2.19, .46, .46], [2.45, .15, .15], [2.59, .105, .105]], 10, false)
     if (out) m.post(K.steel, 0, 2.16, 0, .23, .13, .34, 10)
     else lit(m, () => m.post('#ffb142', 0, 2.13, 0, .32, .097, .44, 10))
   })
@@ -165,53 +165,53 @@ function piece(m: Cut, own: number) {
     const w = own ? 2.26 : 3.26
     bench(m, 0, w, .76)
     m.box(duck, 0, .45, .36, w - .16, .68, .64)
-    for (const s of sides) for (let i = 0; i < 3; i++) m.box(K.bone, s*w*.24, .24 + i*.21, .7, .33,.05,.05)
+    for (const s of sides) for (let i = 0; i < 3; i++) m.box(K.bone, s * w * .24, .24 + i * .21, .7, .33, .05, .05)
     if (own) {
-      m.post(K.iron, 0, 1.02, .4, .26,.24,.14)
+      m.post(K.iron, 0, 1.02, .4, .26, .24, .14)
       gauge(m, 0, 1.12, .56, .18, -.62)
-      m.lathe(K.bright, [[1.18,.22,.17,0,.4],[1.3,.49,.3,0,.4]], 10)
+      m.lathe(K.bright, [[1.18, .22, .17, 0, .4], [1.3, .49, .3, 0, .4]], 10)
       m.at([0, .3, 0], 0, () => egg(m, .78, .37, -.22, .85))
     } else {
       for (const y of [.9, 1.55]) {
         m.box(K.iron, 0, y, .34, 3.14, .07, .55)
         for (let i = 0; i < 8; i++) {
           const x = i * .38 - 1.33
-          m.lathe((_, j) => [K.bone, K.bone, K.ochre, rust][j]!, [[y,.115,.115,x,.34],[y+.28,.115,.115,x,.34],[y+.35,.069,.069,x,.34],[y+.4,.08,.08,x,.34],[y+.47,.029,.029,x,.34]], 7)
-          m.panel(duck, x, y+.17, .458, .114,.098)
+          m.lathe((_, j) => [K.bone, K.bone, K.ochre, rust][j]!, [[y, .115, .115, x, .34], [y + .28, .115, .115, x, .34], [y + .35, .069, .069, x, .34], [y + .4, .08, .08, x, .34], [y + .47, .029, .029, x, .34]], 7)
+          m.panel(duck, x, y + .17, .458, .114, .098)
         }
       }
     }
     m.box(K.iron, 0, 2.29, .38, w, .1, .52)
-    lit(m, () => m.box(K.amber, 0, 2.22, .41, w*.68,.046,.18))
+    lit(m, () => m.box(K.amber, 0, 2.22, .41, w * .68, .046, .18))
     return
   }
   // The night chair. A blanket over the back, tea still in the cup.
   bench(m, .61, .93, .78, .73)
-  m.at([-.42,0,.82], .28, () => {
+  m.at([-.42, 0, .82], .28, () => {
     for (const s of sides) {
-      m.beam(K.rust, [s*.36,.032,-.37],[s*.36,.77,.34],.06)
-      m.beam(K.rust, [s*.36,.032,.36],[s*.36,.72,-.32],.06)
-      m.box(K.lagging,s*.36,.77,0,.1,.08,.81)
+      m.beam(K.rust, [s * .36, .032, -.37], [s * .36, .77, .34], .06)
+      m.beam(K.rust, [s * .36, .032, .36], [s * .36, .72, -.32], .06)
+      m.box(K.lagging, s * .36, .77, 0, .1, .08, .81)
     }
-    m.box(duck,0,.48,0,.79,.14,.8)
-    m.beam(duck,[0,.48,-.32],[0,1.29,-.53],.78,.15)
+    m.box(duck, 0, .48, 0, .79, .14, .8)
+    m.beam(duck, [0, .48, -.32], [0, 1.29, -.53], .78, .15)
     for (let i = 0; i < 6; i++) {
-      const x = -.33 + i*.08, col = i===1 || i===4 ? '#558e9e' : K.bone
-      m.beam(col,[x,1.31,-.48],[x,.56,-.17],.081,.046)
-      m.beam(col,[x,.566,-.17],[x+.1,.576,.39],.081,.049)
-      m.beam(col,[x+.1,.576,.4],[x,.16+i*.025,.48],.081,.04)
+      const x = -.33 + i * .08, col = i === 1 || i === 4 ? '#558e9e' : K.bone
+      m.beam(col, [x, 1.31, -.48], [x, .56, -.17], .081, .046)
+      m.beam(col, [x, .566, -.17], [x + .1, .576, .39], .081, .049)
+      m.beam(col, [x + .1, .576, .4], [x, .16 + i * .025, .48], .081, .04)
     }
   })
-  m.post(K.bone,.49,.82,.57,.081,.18,.105)
-  m.disc('#402514',.49,.913,.57,.086,.086)
-  m.box(K.bone,.61,.83,.57,.08,.08,.034)
-  m.post(K.green,.82,1,.3,.114,.54)
-  m.post(K.bright,.82,1.33,.3,.1,.12)
-  m.box(K.rust,.45,.76,.25,.34,.05,.27)
-  m.box(K.bone,.45,.79,.25,.32,.024,.24)
-  gauge(m,.35,1.74,.16,.34,-.51)
-  m.box(K.iron,.1,2.45,.29,1.07,.09,.55)
-  lit(m, () => m.box(K.amber,.1,2.38,.44,.81,.06,.15))
+  m.post(K.bone, .49, .82, .57, .081, .18, .105)
+  m.disc('#402514', .49, .913, .57, .086, .086)
+  m.box(K.bone, .61, .83, .57, .08, .08, .034)
+  m.post(K.green, .82, 1, .3, .114, .54)
+  m.post(K.bright, .82, 1.33, .3, .1, .12)
+  m.box(K.rust, .45, .76, .25, .34, .05, .27)
+  m.box(K.bone, .45, .79, .25, .32, .024, .24)
+  gauge(m, .35, 1.74, .16, .34, -.51)
+  m.box(K.iron, .1, 2.45, .29, 1.07, .09, .55)
+  lit(m, () => m.box(K.amber, .1, 2.38, .44, .81, .06, .15))
 }
 
 export const hatchery: Room = {
@@ -220,21 +220,21 @@ export const hatchery: Room = {
   local: own => own === 3 ? [] : [lamp(0, 2.08, .65, 'ember', 1.5)],
   work(p) {
     const root = control('hatchery')
-    const ring = part(root, p, [0,1.62,0], m => {
+    const ring = part(root, p, [0, 1.62, 0], m => {
       for (let i = 0; i < 24; i++) {
-        const a = round(.62, i, 24, 0), b = round(.62, i+1, 24, 0)
-        m.beam(i%6 ? '#ffc24e' : K.bone,a,b,.083)
-        if (i%6) lit(m, () => m.beam('#db8127', round(.656,i,24,.013), round(.656,i+1,24,.013), .034))
+        const a = round(.62, i, 24, 0), b = round(.62, i + 1, 24, 0)
+        m.beam(i % 6 ? '#ffc24e' : K.bone, a, b, .083)
+        if (i % 6) lit(m, () => m.beam('#db8127', round(.656, i, 24, .013), round(.656, i + 1, 24, .013), .034))
       }
     })
-    const ties = part(root, p, [0,2.17,0], m => {
-      for(let i=0; i<4; i++) {
-        const [s,c] = arc(i+.5,4)
-        m.beam(K.bone,[.44*s,0,.44*c],[.62*s,-.55,.62*c],.032)
-        m.box(K.ochre,.456*s,-.02,.456*c,.086,.148,.086)
+    const ties = part(root, p, [0, 2.17, 0], m => {
+      for (let i = 0; i < 4; i++) {
+        const [s, c] = arc(i + .5, 4)
+        m.beam(K.bone, [.44 * s, 0, .44 * c], [.62 * s, -.55, .62 * c], .032)
+        m.box(K.ochre, .456 * s, -.02, .456 * c, .086, .148, .086)
       }
     })
-    const fire = part(root,p,[0,2.13,0],m => lit(m, () => m.post('#ffb142',0,0,0,.33,.098,.44,10)))
+    const fire = part(root, p, [0, 2.13, 0], m => lit(m, () => m.post('#ffb142', 0, 0, 0, .33, .098, .44, 10)))
     return { root, pose(share, since) {
       const drop = .21 * (since === null ? share : 1 - clamp(since * 2))
       ring.position.y = 1.62 - drop
@@ -243,5 +243,5 @@ export const hatchery: Room = {
       fire.scale.setScalar(clamp((since ?? 0) / .65))
     } }
   },
-  light: (_, since) => [since === null ? lamp(4.77,2.24,2.17,'ember',1.4) : lamp(dark.x,1.96,dark.z,'brood',1 + 2 * clamp(since/1.6))],
+  light: (_, since) => [since === null ? lamp(4.77, 2.24, 2.17, 'ember', 1.4) : lamp(dark.x, 1.96, dark.z, 'brood', 1 + 2 * clamp(since / 1.6))],
 }

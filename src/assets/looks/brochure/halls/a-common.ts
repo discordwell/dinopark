@@ -1,4 +1,4 @@
-import { Group } from 'three'
+import { Group, type Object3D } from 'three'
 import { HALLS } from '../../../../core/data/halls.ts'
 import { Cut, PI, tile, type Press, type V } from '../ink.ts'
 import { K, pipe } from '../keeper.ts'
@@ -26,7 +26,7 @@ export function lit(m: Cut, draw: () => void) {
   m.surface = surface
 }
 
-export function part(parent: Group, press: Press, at: V, draw: (m: Cut) => void) {
+export function part(parent: Object3D, press: Press, at: V, draw: (m: Cut) => void) {
   const m = new Cut(press)
   draw(m)
   const mesh = m.finish(false)
