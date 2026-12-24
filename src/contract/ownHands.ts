@@ -155,6 +155,8 @@ export interface LooseRounds {
   readonly at: Vec2
   /** They lie in the keepers' room of this zone, below ground (`BreachLevel.rooms`). Absent: above it. */
   readonly zone?: number
+  /** They lie on something, at this height, world metres. Absent: on the floor or the ground. */
+  readonly on?: number
   /** Which way they lie, radians about up. */
   readonly facing: number
   readonly what: 'rounds' | 'box'

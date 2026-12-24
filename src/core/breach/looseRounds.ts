@@ -11,7 +11,8 @@ import { FINDS } from '../data/journey.ts'
 import { ROOM } from '../data/room.ts'
 import { levelColliders } from '../../level/geometry.ts'
 import { collidersIn } from '../geom/colliders.ts'
-import { signedDistance } from '../geom/shapes.ts'
+import { shapeBounds, signedDistance } from '../geom/shapes.ts'
+import { createRng } from '../rng.ts'
 import { moveCircle } from '../geom/move.ts'
 import { add, forward, right, scale, sub, type Vec2 } from '../geom/vec2.ts'
 import { cellOfWorld } from '../ids.ts'
@@ -73,6 +74,16 @@ export function layLooseRounds(level: BreachLevel): readonly LooseRounds[] {
   for (const f of level.finds ?? []) if (FINDS.rounds[f.kind] > 0) lay(FINDS.rounds[f.kind], [0.8, -0.8, 1.2, -1.2].map((m) => ({ at: add(f.at, scale(right(f.facing), m)), from: add(f.at, scale(right(f.facing), m * 1.4)) })))
   // In the rooms of an area's heart, where its plan puts them (src/core/data/houses/hearts): a reason to go in.
   for (const { at, rounds } of level.houses?.cartridges ?? []) out.push({ id: out.length, at, facing: (out.length * 2.399) % (2 * Math.PI), what: rounds >= LOOSE.box ? 'box' : 'rounds', rounds })
+  // On what stands in those rooms at the height of a hand: here and there one, not the same in every area.
+  const tops = levelColliders(level).colliders.flatMap((c) => {
+    if (!/^built:[^:]+:(cart|table):/.test(c.id) || c.band === undefined) return []
+    const { min, max } = shapeBounds(c.shape), mid = { x: (min.x + max.x) / 2, z: (min.z + max.z) / 2 }
+    // Toward the side a person comes to it by.
+    const reach = Math.min(max.x - min.x, max.z - min.z) / 2, side = ([[1, 0], [-1, 0], [0, 1], [0, -1]] as const).map(([x, z]) => ({ x, z })).find((s) => { const p = add(mid, scale(s, (s.x === 0 ? max.z - min.z : max.x - min.x) / 2 + 0.6)); return !collidersIn(levelColliders(level), { min: { x: p.x - 0.4, z: p.z - 0.4 }, max: { x: p.x + 0.4, z: p.z + 0.4 } }, (q) => q.blocksMove && q.band !== undefined && q.band.from < c.band!.to && q.band.to > c.band!.from + 0.5).some((q) => signedDistance(q.shape, p).distance < 0.38) })
+    return side === undefined ? [] : [{ at: add(mid, scale(side, Math.max(0, reach - 0.18))), on: c.band.to }]
+  })
+  const rng = createRng(level.seed).fork('tops')
+  for (let n = 0; n < LOOSE.onTops.places && tops.length > 0; n++) { const [t] = tops.splice(rng.int(tops.length), 1); out.push({ id: out.length, at: t!.at, on: t!.on, facing: (out.length * 2.399) % (2 * Math.PI), what: 'rounds', rounds: LOOSE.onTops.each }) }
   return out
 }
 
@@ -80,7 +91,8 @@ export function layLooseRounds(level: BreachLevel): readonly LooseRounds[] {
  * How high they lie: on the ground, on the lowest floor of a house over it (a playtester of 2026-12-24 "found no loose rounds all night": a house's rounds lay under its
  * floor, by a metre and a half or by their own height), on the floor of a keepers' room.
  */
-export function liesAt(level: BreachLevel, { at, zone }: LooseRounds): number {
+export function liesAt(level: BreachLevel, { at, zone, on }: LooseRounds): number {
+  if (on !== undefined) return on
   if (zone !== undefined) return -ROOM.floorDepthMetres - depthUnder(level, level.rooms![zone]!)
   const ground = groundAt(level, at)
   return !inArea(level, at) ? ground : Math.max(ground + HOUSE_PAVING, floorAt(worldOf(level), at, ground + LOWEST_FLOOR))
