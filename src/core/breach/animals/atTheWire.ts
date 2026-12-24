@@ -46,13 +46,16 @@ export function wirePlace(level: BreachLevel, a: Actor, player: PlayerState, oth
   // It keeps it till it has stood there its time, he has gone from there, or its mate is on it.
   if (had !== undefined && age < W.standsSeconds + ((a.id as number) % 3) * W.moreSeconds && distance(had.him, him) < W.hisMetres) return had
   const from = yawTo(a.at, him) + Math.PI
+  // Along the wire, where each stands: neither goes by way of the other.
+  const side = (p: Vec2): number => (p.x - him.x) * exact.cos(from) - (p.z - him.z) * exact.sin(from), mine = side(a.at)
+  const passes = (at: Vec2): boolean => taken.some((p) => (mine - side(p)) * (side(at) - side(p)) < 0)
   let best: { at: Vec2; cost: number } | null = null
   for (let k = -W.looks; k <= W.looks; k++) {
     const at = placeOn(level, a, him, from + k * W.every)
     if (at === null) continue
     const crowd = Math.min(...taken.map((p) => distance(p, at)), 9), here = had === undefined || distance(had.him, him) >= W.hisMetres ? 9 : distance(had.at, at)
     // Near him, with him before its eyes, off its mate, and not where it has just been.
-    const cost = distance(at, him) + (animalSeesYou(level, { kind: a.kind, at }, player) ? 0 : 5) + Math.max(0, apart - crowd) * 4 + Math.max(0, W.stepsMetres - here) * 3
+    const cost = distance(at, him) + (animalSeesYou(level, { kind: a.kind, at }, player) ? 0 : 5) + (passes(at) ? 6 : 0) + Math.max(0, apart - crowd) * 4 + Math.max(0, W.stepsMetres - here) * 3
     if (best === null || cost < best.cost - 1e-6) best = { at, cost }
   }
   return best === null ? null : { at: best.at, since: tick, him }
