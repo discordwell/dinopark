@@ -727,8 +727,9 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     if (!p) return undefined
     const names = [...screen.signs(), ...screen.signs('platform.tower')], span = sideOf(p) * M
     const clear = (at: Place): number => {
-      const q = screen.screenOf(xOf(p.corner) * M + at.x * span, yOf(p.corner) * M + at.z * span)
-      return q ? Math.min(999, ...names.map((b) => Math.hypot(Math.max(b.left - q.x, 0, q.x - b.left - b.width), Math.max(b.top - q.y, 0, q.y - b.top - b.height)))) : -1
+      // From its feet to its back.
+      const body = [0, 5, 10].map((y) => screen.screenOf(xOf(p.corner) * M + at.x * span, yOf(p.corner) * M + at.z * span, y))
+      return Math.min(999, ...body.flatMap((q) => (q ? names.map((b) => Math.hypot(Math.max(b.left - q.x, 0, q.x - b.left - b.width), Math.max(b.top - q.y, 0, q.y - b.top - b.height))) : [-1])))
     }
     return [...SIDES_SEEN].sort((a, b) => clear(b) - clear(a))[0]
   }
