@@ -164,7 +164,7 @@ export function toOpen(level: BreachLevel, park: ParkState, risk: RiskRecord | u
 const COURT = 8
 /** The sunk pens whose gate or hatch is shut off, or which one gets into, or into the court of, and not out of. */
 function pensShut(level: BreachLevel, net: Net, lost: readonly Goal[], held: readonly HeldNodes[]): PenId[] {
-  const sunk = (level.rooms ?? []).flatMap((r) => r.hatches).filter((h) => level.land?.pits.some((p) => p.pen === h.pen) === true)
+  const sunk = (level.rooms ?? []).flatMap((r) => r.hatches).filter((h) => level.land?.pits.some((p) => p.pen === h.pen && p.y < 0) === true)
   return [
     ...lost.flatMap((g) => sunk.filter((h) => h.pen === g.pen)),
     ...held.filter((h) => h.nodes.length > SLOT.nodes).flatMap(({ nodes, pen }) => sunk.find((h) => h.pen === pen) ?? sunk.find((h) => nodes.some((n) => distance(nodeCentre(net, n), h.gate.outside) < COURT)) ?? []),

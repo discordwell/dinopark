@@ -3,7 +3,7 @@
  * tools/play/finish.ts; here are those that were worst, each laid once.
  */
 import { expect, test } from 'vitest'
-import type { Seed } from '../../contract/ids.ts'
+import type { PenId, Seed } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import { nightOf } from '../frontback/night.ts'
 import { withoutRides } from '../frontback/rides.ts'
@@ -11,7 +11,10 @@ import { playRunning } from '../running/play.ts'
 import { atTheDoor } from '../testing/cut.ts'
 import { builtWayPark } from '../testing/wayParks.ts'
 import { breachScenery } from '../view/firstPersonView.ts'
+import type { Collider } from '../geom/shapes.ts'
+import { landOf } from '../land/lay.ts'
 import { withOneNight } from './oneNight.ts'
+import { NOTHING_OPENED, toOpen } from './opened.ts'
 import { shutOff } from './wayThrough.ts'
 
 const told = (level: BreachLevel): string[] => {
@@ -19,19 +22,24 @@ const told = (level: BreachLevel): string[] => {
   return [...s.lost, ...s.rides].map((g) => `${g.name} at ${g.at.x},${g.at.z}: ${g.through()}`).concat(s.held.map((h) => `${h.square} m² at ${h.at.x},${h.at.z}: ${h.through()}`))
 }
 
+const drains = withOneNight(atTheDoor(builtWayPark(2)!.today))
+
 test('a deck’s bench in the mouth of a drain is neither there nor drawn', () => {
-  const { level, park, risk } = withOneNight(atTheDoor(builtWayPark(2)!.today))
+  const { level, park, risk } = drains
   expect(told(level)).toEqual([])
   expect(level.land!.gone!.length).toBeGreaterThan(0)
   const drawn = new Set(breachScenery(level, park, risk).entities.map((e) => e.key))
   expect(level.land!.gone!.filter((k) => drawn.has(k))).toEqual([])
 }, 120_000)
 
-test('a pen with a wreck in its keepers’ court stands level', () => {
-  const { park } = playRunning(29, 'careful', { days: 11, leaves: true, lines: 'good', coasters: 'good' }).run
-  const { level } = withOneNight(atTheDoor(nightOf(park, 29 as Seed).act))
-  expect(told(level)).toEqual([])
-  expect(level.land!.pits.some((p) => p.id === 'court:9')).toBe(false)
+test('a pen whose keepers’ road is shut by what is not taken away is not sunk', () => {
+  // As the wreck of the airfield lay in the court of a pen (optimiser 16, careful 29).
+  const road = drains.level.land!.ways.find((w) => w.id === 'road:0:28')!, [a, b] = [road.at[2]!, road.at[3]!]
+  const wreck: Collider = { id: 'way:wreck:9', shape: { kind: 'circle', center: { x: (a[0] + b[0]) / 2, z: (a[1] + b[1]) / 2 }, radius: 3 }, blocksMove: true, blocksSight: true }
+  const level = { ...drains.level, geometry: { ...drains.level.geometry, colliders: [...drains.level.geometry.colliders, wreck] } }
+  expect([...toOpen(level, drains.park, drains.risk, NOTHING_OPENED)!.raised]).toEqual([28])
+  const sunk = (raised: readonly PenId[]): boolean => landOf(level, drains.park, raised)!.pits.some((p) => p.pen === 28 && p.y < 0)
+  expect([sunk([]), sunk([28 as PenId])]).toEqual([true, false])
 }, 120_000)
 
 test('the dome of the room one wakes in does not lie on the town’s gate, and a slot between a tank and the wall has boxes in it', () => {
