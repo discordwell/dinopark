@@ -1,11 +1,11 @@
 /**
  * No night sends him where he cannot walk, and none holds him (2026-12-23). What the land digs and stands, what the night draws, the town's wall and what he built for pleasure are each laid
- * by a rule of its own that knows little of the others, and between them they shut a hut, a hatch or the town's gate off in one zoo of nine. So the whole is asked (wayThrough.ts), and where
+ * by a rule of its own that knows little of the others, and between them they shut a hut, a hatch or the town's gate off, or held him in a court or behind a pile, on one night of eight. So the whole is asked (wayThrough.ts), and where
  * something is shut off or holds him the way with the least in it is opened: a rock or a pile less, a hedge or a torn bay's rails gone, a bay of an open ground's fence broken, one of his own
- * things lying in a heap, a stretch of a cut's wall fallen in, which is walked up. Laid again with that before anybody sees it, so the picture, the walls and the printed map are one.
+ * things lying in a heap, a stretch of a cut's wall fallen in, which is walked up. Where none of that helps a pen is not sunk, or a boulder lies in a slot nobody gets out of. Laid again with that before anybody sees it, so the picture, the walls and the printed map are one.
  * A shut pen's fence, a house, a hut and the town's wall are never opened.
  */
-import type { LandLevel, LandRamp, LandStand } from '../../contract/land.ts'
+import type { LandCrossing, LandLevel, LandRamp, LandStand } from '../../contract/land.ts'
 import type { PenId } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { ParkState, RiskRecord } from '../../contract/park.ts'
@@ -13,14 +13,14 @@ import { HEIGHTS } from '../data/ground.ts'
 import { LAND } from '../data/land.ts'
 import { collidersIn } from '../geom/colliders.ts'
 import { signedDistance, type Collider } from '../geom/shapes.ts'
-import { add, distance, scale, type Vec2 } from '../geom/vec2.ts'
+import { add, distance, scale, type Spot, type Vec2 } from '../geom/vec2.ts'
 import { groundAt, inTheWay, isBore, isEdge } from '../ground/world.ts'
-import { isReached, netOf, nodeCentre } from '../ground/ways.ts'
+import { isReached, netOf, nodeCentre, type Net } from '../ground/ways.ts'
 import { groundOf, intoTheCut, type Ground, type LandEdge } from '../land/ground.ts'
 import { fromSegment } from '../land/place/route.ts'
 import { breachScenery } from '../view/firstPersonView.ts'
 import { ownId } from './ownScenery.ts'
-import { endsOf, heldIn, onGround, sentTo, walksOf, wayThrough, type Climb, type Prices } from './wayThrough.ts'
+import { endsOf, heldIn, onGround, sentTo, walksOf, wayThrough, type Climb, type Goal, type HeldNodes, type Prices } from './wayThrough.ts'
 
 /** What of a night is left out or thrown down. */
 export interface Opened {
@@ -88,6 +88,18 @@ function fallenAt(level: BreachLevel, g: Ground, edges: readonly LandEdge[], c: 
   return { head, foot, edge }
 }
 
+/** What stands before the mouths of the culvert held ground lies in: there the ground's own way does not go. */
+function beforeMouths(level: BreachLevel, net: Net, nodes: readonly number[]): Collider[] {
+  const lies = (c: LandCrossing): boolean => c.kind === 'pipe' && nodes.some((n) => n >= net.cols * net.rows && Math.abs(net.y[n]! - c.lower) < 0.2 && fromSegment([c.a.x, c.a.z], [c.b.x, c.b.z], nodeCentre(net, n)) < c.half)
+  return (level.land?.crossings ?? []).filter(lies).flatMap((c) => {
+    const along = scale({ x: c.b.x - c.a.x, z: c.b.z - c.a.z }, 1 / distance(c.a, c.b))
+    return ([[c.a, -1], [c.b, 1]] as const).flatMap(([end, out]) => [-0.6, 0, 0.6, 1.2, 1.8].flatMap((m) => {
+      const p = add(end, scale(along, out * m))
+      return collidersIn(net.world.set, { min: { x: p.x - 0.5, z: p.z - 0.5 }, max: { x: p.x + 0.5, z: p.z + 0.5 } }, (s) => s.blocksMove && inTheWay(s, c.lower, HEIGHTS.you.crouch)).filter((s) => signedDistance(s.shape, p).distance < 0.45)
+    }))
+  })
+}
+
 /** What more has to be opened of a night so laid; null when it can be finished, or nothing more helps. */
 export function toOpen(level: BreachLevel, park: ParkState, risk: RiskRecord | undefined, had: Opened): Opened | null {
   const { land } = level
@@ -125,15 +137,7 @@ export function toOpen(level: BreachLevel, park: ParkState, risk: RiskRecord | u
     else if (kind === 'seen' || kind === 'torn' || kind === 'hide') more.gone.add(sceneryKey(c))
     else more.solids.add(c.id)
   }
-  // In a culvert: what stands before its mouths, where the ground's own way does not go.
-  for (const h of held) for (const c of land?.crossings ?? []) {
-    if (c.kind !== 'pipe' || !h.nodes.some((n) => n >= net.cols * net.rows && Math.abs(net.y[n]! - c.lower) < 0.2 && fromSegment([c.a.x, c.a.z], [c.b.x, c.b.z], nodeCentre(net, n)) < c.half)) continue
-    const along = scale({ x: c.b.x - c.a.x, z: c.b.z - c.a.z }, 1 / distance(c.a, c.b))
-    for (const [end, out] of [[c.a, -1], [c.b, 1]] as const) for (const m of [-0.6, 0, 0.6, 1.2, 1.8]) {
-      const p = add(end, scale(along, out * m))
-      for (const s of collidersIn(net.world.set, { min: { x: p.x - 0.5, z: p.z - 0.5 }, max: { x: p.x + 0.5, z: p.z + 0.5 } }, (q) => q.blocksMove && inTheWay(q, c.lower, HEIGHTS.you.crouch) && prices.solid(q) !== null)) if (signedDistance(s.shape, p).distance < 0.45) leaveOut(s)
-    }
-  }
+  for (const h of held) for (const s of beforeMouths(level, net, h.nodes)) if (prices.solid(s) !== null) leaveOut(s)
   const ways = [...lost.map((q) => wayThrough(level, w.seen, endsOf(level, q), false, prices)), ...held.map((h) => wayThrough(level, h.pen === undefined ? w.back : w.home, h.nodes.map((n) => net.cell[n]!), true, prices))]
   for (const way of ways) {
     way?.solids.forEach(leaveOut)
@@ -149,25 +153,28 @@ export function toOpen(level: BreachLevel, park: ParkState, risk: RiskRecord | u
   const size = (o: Opened): number => o.land.size + o.gone.size + o.solids.size + o.own.size + o.ramps.length + o.rocks.length + o.raised.size
   if (size(more) > size(had)) return more
   // Nothing helps: the pen it is about comes up out of the ground, and its keepers' gate opens on the level.
-  const sunk = (level.rooms ?? []).flatMap((r) => r.hatches).filter((h) => land?.pits.some((p) => p.pen === h.pen) === true && !had.raised.has(h.pen))
-  for (const q of lost) if (q.pen !== undefined && sunk.some((h) => h.pen === q.pen)) more.raised.add(q.pen)
-  for (const { nodes, pen } of held) {
-    if (nodes.length <= SLOT.nodes) continue
-    const near = sunk.find((h) => h.pen === pen) ?? sunk.find((h) => nodes.some((n) => distance(nodeCentre(net, n), h.gate.outside) < COURT))
-    if (near !== undefined) more.raised.add(near.pen)
-  }
+  for (const pen of pensShut(level, net, lost, held)) more.raised.add(pen)
   if (more.raised.size > had.raised.size) return { ...NOTHING_OPENED, raised: more.raised }
   // A slot no wider than he is, which nothing opens: a boulder lies in it.
-  for (const { nodes } of held) {
-    if (land === undefined || nodes.length > SLOT.nodes || nodes.some((n) => n >= net.cols * net.rows)) continue
-    const at = nodes.map((n) => nodeCentre(net, n))
-    const mid = { x: at.reduce((s, p) => s + p.x, 0) / at.length, z: at.reduce((s, p) => s + p.z, 0) / at.length }
-    const rim = Math.max(...[-1.5, 0, 1.5].flatMap((x) => [-1.5, 0, 1.5].map((z) => groundAt(level, { x: mid.x + x, z: mid.z + z }))))
-    more.rocks.push({ id: `opened:rock:${more.rocks.length}`, kind: 'rock', at: mid, radius: SLOT.radius + Math.max(...at.map((p) => distance(p, mid))), top: rim - at[0]!.y + SLOT.over, yaw: mid.x + mid.z })
-  }
+  if (land !== undefined) for (const { nodes } of held) if (nodes.length <= SLOT.nodes && nodes.every((n) => n < net.cols * net.rows)) more.rocks.push(boulderIn(level, nodes.map((n) => nodeCentre(net, n)), more.rocks.length))
   return size(more) > size(had) ? more : null
 }
-/** Ground this small is a slot; the boulder in one, and how far it comes over the wall. */
-const SLOT = { nodes: 8, radius: 0.5, over: 0.25 } as const
+
 /** How far from a keepers' gate held ground is still its court. */
 const COURT = 8
+/** The sunk pens whose gate or hatch is shut off, or which one gets into, or into the court of, and not out of. */
+function pensShut(level: BreachLevel, net: Net, lost: readonly Goal[], held: readonly HeldNodes[]): PenId[] {
+  const sunk = (level.rooms ?? []).flatMap((r) => r.hatches).filter((h) => level.land?.pits.some((p) => p.pen === h.pen) === true)
+  return [
+    ...lost.flatMap((g) => sunk.filter((h) => h.pen === g.pen)),
+    ...held.filter((h) => h.nodes.length > SLOT.nodes).flatMap(({ nodes, pen }) => sunk.find((h) => h.pen === pen) ?? sunk.find((h) => nodes.some((n) => distance(nodeCentre(net, n), h.gate.outside) < COURT)) ?? []),
+  ].map((h) => h.pen)
+}
+
+/** Ground this small is a slot; the boulder in one, and how far it comes over the wall. */
+const SLOT = { nodes: 8, radius: 0.5, over: 0.25 } as const
+function boulderIn(level: BreachLevel, slot: readonly Spot[], n: number): LandStand {
+  const at = { x: slot.reduce((s, p) => s + p.x, 0) / slot.length, z: slot.reduce((s, p) => s + p.z, 0) / slot.length }
+  const rim = Math.max(...[-1.5, 0, 1.5].flatMap((x) => [-1.5, 0, 1.5].map((z) => groundAt(level, { x: at.x + x, z: at.z + z }))))
+  return { id: `opened:rock:${n}`, kind: 'rock', at, radius: SLOT.radius + Math.max(...slot.map((p) => distance(p, at))), top: rim - slot[0]!.y + SLOT.over, yaw: at.x + at.z }
+}
