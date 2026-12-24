@@ -1,4 +1,4 @@
-import { arc, gold, ink, paper, tile, type Cut, type V } from '../ink.ts'
+import { arc, gold, paper, tile, type Cut, type V } from '../ink.ts'
 import type { Dress, Gable } from './seam.ts'
 
 // Work in fractions of the drop. A little billow keeps the rafters inside the canvas.
@@ -48,9 +48,9 @@ function drift(m: Cut, p: Slope, repeats: number, seed: number, k: number) {
   const n = 12 * repeats
   function bank(i: number) {
     const u = i / n, wave = Math.sin(i * 1.39 + seed)
-    const reach = .58 + .18 * wave + .12 * Math.cos(i * 2.4) + .1 * Math.sin(i * .55)
-    const top = .31 + .059 * Math.sin(i * 1.1)
-    return [p(u, 0, top * k), p(u, reach * .88, (.22 + .05 * wave) * k), p(u, reach, -.015)] as const
+    const reach = .53 + .18 * wave + .12 * Math.cos(i * 2.4) + .1 * Math.sin(i * .55)
+    const top = .37 + .059 * Math.sin(i * 1.1)
+    return [p(u, 0, top * k), p(u, reach * .88, (.25 + .05 * wave) * k), p(u, reach, -.015)] as const
   }
   let prev = bank(0)
   for (let i = 1; i <= n; i++) {
@@ -70,8 +70,10 @@ function drift(m: Cut, p: Slope, repeats: number, seed: number, k: number) {
     const l = p(u - w * .45, 1.05, .036), r = p(u + w * .54, 1.04, .06)
     m.quad('#f6fcff', a, b, c, e)
     m.quad('#ffffff', a, e, r, l)
-    m.quad('#c1ebff', a, l, r, e)
-    m.tri('#e7fbff', l, p(u, 1.05), p(u - .24 * w, 1.077, -(.64 - .15 * (j % 2)) * k))
+    m.quad('#a2d9ef', l, r, p(u + w * .54, 1.04, -.075 * k), p(u - w * .45, 1.05, -.103 * k))
+    const tooth = p(u - .24 * w, 1.077, -(.73 - .15 * (j % 2)) * k)
+    m.tri('#f4feff', l, p(u, 1.056), tooth)
+    m.tri('#90d3f3', p(u, 1.056), p(u + .12 * w, 1.04), tooth)
     m.tri('#a7e0fb', p(u + w * .17, 1.06), r, p(u + .34 * w, 1.074, -.31 * k))
   }
 }
@@ -177,6 +179,11 @@ export function roof(m: Cut, d: Dress, g: Gable) {
         if (!tower) {
           m.quad(d.frame, p(a, 0), p(a, .64), p(a, 1), q(0))
           m.tri(d.trim, q(0, -.22 * k), q(.97), q(0))
+          // A little stitched fan on the end, where the canvas is seen almost edge on.
+          const side = (z: number, h: number): V => [start + length * a + (a ? .012 : -.012),
+            g.eave + h * (g.ridge - g.eave), end * z * g.deep]
+          m.tri(d.board[0], side(0, .87), side(.54, .13), side(0, .13))
+          m.tri(d.board[1], side(0, .69), side(.24, .21), side(0, .27))
         }
       }
       const seed = end + (start > 0 ? 1 : 0)

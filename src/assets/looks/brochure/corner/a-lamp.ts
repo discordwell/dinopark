@@ -79,11 +79,20 @@ function hat(m: Cut, d: Dress, n: number) {
   const ring = (y: number, r: number, x = 0): [number, number, number, number] => [y, r, r, x]
   switch (d.lies) {
     case 'snow':
-      m.lathe((_, j) => ['#95cada', '#d8f3ff', '#ffffff'][j]!,
-        [ring(6.57, .8), ring(6.69, .94), ring(6.91, .75, -.06), ring(7, .45, -.12)], 9)
-      for (let i = 0; i < 9; i++) {
-        const tip = (t: number, h: number): V => { const [s, c] = arc(t, 9); return [.88 * s, h, .88 * c] }
-        m.tri('#cfedff', tip(i - .29, 6.71), tip(i + .27, 6.71), tip(i, i % 3 ? 6.44 : 6.17))
+      // A sag in the rolled edge between each pair of ribs. The longest
+      // icicles hang away from the glass so the blue edge catches the light.
+      for (let i = 0; i < 12; i++) {
+        const rim = (t: number, r: number, h: number): V => { const [s, c] = arc(t, 12); return [r * s, h, r * c] }
+        const lip = (t: number) => rim(t, t % 2 ? .88 : .94, t % 2 ? 6.64 : 6.48)
+        const high = (t: number) => rim(t, .76, 6.89 + .041 * Math.sin(2 * t))
+        m.tri('#ffffff', high(i), high(i + 1), [-.17,7,-.1])
+        m.quad('#e2f7ff', high(i), high(i + 1), lip(i + 1), lip(i))
+        m.tri('#8bc9e7', lip(i), lip(i + 1), [0,6.61,0])
+        if (i % 2 === 0) {
+          const icicle = rim(i, .87, i % 4 ? 6.22 : 6.01)
+          m.tri('#f0fdff', lip(i), rim(i + .38, .9, 6.64), icicle)
+          m.tri('#a3e3fc', lip(i), rim(i - .31, .9, 6.63), icicle)
+        }
       }
       break
     case 'clay':
@@ -147,6 +156,10 @@ export function lamp(m: Cut, d: Dress) {
   if (m.night) m.surface = tile.leaflet
   banner(m, d)
   hat(m, d, n)
+  if (!m.night && d.lies === 'snow') {
+    m.lathe((_, j) => j ? '#ffffff' : '#aedcec',
+      [[0,.74,.6,.12],[.13,.72,.56,.12],[.32,.43,.37,.22]], 7)
+  }
   m.surface = old
   m.shadowShape(c => {
     c.box(ink, 0, 3, 0, .32, 6, .32)

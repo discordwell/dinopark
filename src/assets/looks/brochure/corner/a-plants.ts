@@ -20,16 +20,19 @@ function fan(m: Cut, d: Dress, y: number, r: number, n: number, turn: number, up
   for (let j = 0; j < n; j++) {
     const [s, c] = arc(j + turn, n), len = r * (1 - .15 * (j % 2))
     const p = (u: number, h: number, w = 0): V => [len * s * u + r * c * w, y + r * h, len * c * u - r * s * w]
-    const h = (upper ? .81 : .43) + .096 * Math.sin(14 * j)
+    const h = (upper ? .81 : .51) + .096 * Math.sin(14 * j)
     const a = p(0, 0), b = p(.53, h), tip = p(1, h - (upper ? .22 : fern ? .31 : .68))
     for (const side of [-1, 1]) {
-      const w = side * (fern ? .154 : .225), e = p(.48, h - .15, w)
+      const w = side * (fern ? .21 : .27), e = p(.48, h - .15, w)
       const cap = d.lies === 'snow' || (j % 3 === 1 && d.lies !== 'nothing')
       m.tri(d.leaves[side < 0 ? 0 : 1]!, a, b, e)
       m.tri(d.leaves[side < 0 ? 1 : 2]!, b, tip, e)
       if (cap) {
-        const l = p(.17, .32 * h + .01), t = p(.75, h - (upper ? .088 : fern ? .12 : .29))
-        m.quad(cover(d, j), l, p(.53, h + .092), t, p(.46, h - .133, w))
+        const l = p(.14, .27 * h + .018), t = p(.82, h - (upper ? .11 : fern ? .15 : .35))
+        // Split along the rib. Across the other diagonal the snow
+        // would slice through the folded frond.
+        const edge = p(.48, h - .063, w * .92)
+        m.quad(cover(d, j), p(.53, h + .082), l, edge, t)
       }
     }
   }
@@ -43,7 +46,7 @@ function fir(m: Cut, d: Dress, base: number, r: number, h: number, turn: number,
   }
   const lip = (i: number) => pt(i, i % 2 ? .86 : 1, i % 2 ? .17 : 0)
   const snow = d.lies === 'snow'
-  const mid = (i: number) => pt(i, snow ? .84 : .56, (snow ? .29 : .54) + .09 * (i % 2))
+  const mid = (i: number) => pt(i, snow ? .84 : .56, (snow ? .34 : .54) + .12 * (i % 2))
   for (let i = 0; i < n; i++) {
     m.tri(d.leaves[0]!, [0, base + h * .18, 0], lip(i), lip(i + 1))
     m.quad(d.leaves[i % 3 === 1 ? 2 : 1]!, lip(i), mid(i), mid(i + 1), lip(i + 1))
@@ -112,10 +115,18 @@ function low(m: Cut, d: Dress, form: number) {
     if (form % 2) fan(m, d, .33, 1.39, snow ? 3 : 4, .48, true)
     else flowers(m, d, 0, form ? 1.17 : .86, 0, .32, 5)
   } else if (d.crown === 'pine') {
-    fir(m, d, .05, r, form === 3 ? 1.24 : .92, .19, 8)
-    if (form !== 2) fir(m, d, form === 0 ? .38 : .6, r * .68, form ? 1.16 : .81, .85, 6)
-    else bouquet(m, d, -.17, .4, 0, .83, .77, .02, 5)
-    flowers(m, d, 0, .59, 0, .69 * r, form === 1 ? 5 : 3)
+    if (form === 2) {
+      for (const sign of [-1, 1]) m.at([.67 * sign, 0, -.22 * sign], 0, () => {
+        fir(m, d, .04, .92, 1.16 + sign * .23, .21 * sign, 8)
+      })
+    } else if (form === 0) {
+      fir(m, d, .03, 1.46, 1.17, .22, 10)
+      flowers(m, d, 0, .47, 0, 1.05, 7)
+    } else {
+      fir(m, d, .04, r, form === 3 ? 1.24 : .92, .19, 8)
+      fir(m, d, form === 3 ? .76 : .37, r * .72, .98, .85, 6)
+      flowers(m, d, 0, .46, 0, .8 * r, form === 1 ? 5 : 3)
+    }
   } else {
     const h = [.93, 1.44, .81, 1.21][form]!
     bouquet(m, d, -.37, -.02, .15, .71 * r, h, .13, 6)
@@ -126,16 +137,20 @@ function low(m: Cut, d: Dress, form: number) {
 }
 
 export function plant(m: Cut, d: Dress, form: number) {
+  // A shifted row of plants can carry a fraction of a cell through the variant.
+  form = Math.floor(form)
   const high = form === 4
   if (high) tree(m, d)
   else low(m, d, form)
+  // Only the canopy casts. Keep the light on the little drifts round the roots.
+  m.endShadow()
   // A different footing for each soil, fallen through the canopy.
   const old = m.surface
   if (m.night) m.surface = tile.outcrop
   const r = high ? 1.53 : 1.17
-  m.disc(d.soil.bed, 0, .007, 0, r, .81 * r, 7, .14)
+  m.disc(d.soil.bed, 0, .012, 0, r, .86 * r, 7, .19)
   if (d.lies === 'snow' || d.lies === 'sand') {
-    m.disc(d.soil.light, -.08, .026, .01, .94 * r, .7 * r, 6, .16)
+    m.disc(d.soil.light, -.08, .038, .01, .94 * r, .78 * r, 6, .18)
   } else if (d.lies !== 'nothing') {
     for (let i = 0; i < 3; i++) {
       const [s, c] = arc(i + .42, 3), x = s * r, z = c * r * .83
