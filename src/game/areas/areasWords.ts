@@ -290,9 +290,10 @@ export const REFUSED = (r: AreaRefusal, area?: Area, anyWay = false): string => 
  * Under what is in hand, for as long as it is there (R330): the gold ground is its place, or the one click that would make
  * it one, and what that click is on its button. `it`: who or what is in hand; `area`: the ground looked over.
  */
-export const ROOM_SAYS = (it: string, area: Area, areaName: string, f: Found, needs: number | null): { readonly text: string; readonly button: string | null; readonly good: boolean } => {
+/** `mates`: he breeds its kind, or brought it here himself, and would know whether a second one has room beside it. */
+export const ROOM_SAYS = (it: string, area: Area, areaName: string, f: Found, needs: number | null, mates = false): { readonly text: string; readonly button: string | null; readonly good: boolean } => {
   const { best, makes } = f, unfed = best !== null && needs !== null && best.way.fed === 0
-  if (best && !unfed) return { text: `Gold is the best place here for ${it}, ${money(best.way.priceM)}.${best.way.mate === 1 ? ' There is room in its sight for another of its kind.' : best.way.mate === 0 ? ' There is no room in its sight for a mate.' : ''}`, button: null, good: true }
+  if (best && !unfed) return { text: `Gold is the best place here for ${it}, ${money(best.way.priceM)}.${!mates ? '' : best.way.mate === 1 ? ' There is room in its sight for another of its kind.' : best.way.mate === 0 ? ' There is no room in its sight for a mate.' : ''}`, button: null, good: true }
   const lead = unfed ? `No keeper gets to any ground ${it} fits on here.` : `${capped(it)} fits nowhere here yet.`
   if (makes) {
     const what = makes.what === 'yard' ? 'A keepers’ yard' : makes.what === 'crate' ? null : THING(area, makes.id), m = money(makes.priceM)
