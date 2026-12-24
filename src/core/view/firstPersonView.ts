@@ -75,6 +75,7 @@ import { soundsFor } from './sounds.ts'
 import { actorAsset, headlineAsset, GUARD_SCENE_LONGEST, guardMeets, guardSceneOf, guardSceneSeconds, stunPose } from '../guardScene.ts'
 import { cutYet, cutsOf } from './cuts.ts'
 import { cutOff, nightFacts } from '../breach/ending.ts'
+import type { NightDoes, Seen } from '../breach/nightBody.ts'
 import { containStakes } from '../ratings/stakes.ts'
 import * as exact from '../geom/exactMath.ts'
 import { cableEntities, cableLamps, carriedEye, ownMoments } from './cableView.ts'
@@ -890,14 +891,18 @@ function prowlPose(asset: AssetName, a: Actor, mind: PairMind, seconds: number):
 /** R232: each animal of a prowling pair, by its entity's key, for the screen to draw as the rules have it (src/game/fp/actors.ts). */
 function prowlsOf(b: BreachState): Pick<FirstPersonView, 'prowls'> {
   if (b.prowl === undefined) return {}
-  const minds = new Map(b.prowl.map((m) => [m.pack, m]))
-  const out: Record<string, Does | 'comes'> = {}
+  const out: Record<string, NightDoes> = {}
   for (const a of b.actors) {
-    const mind = a.pack === null || a.mode === 'dead' ? undefined : minds.get(a.pack)
-    if (mind === undefined || a.busy !== undefined) continue
-    out[`actor:${a.id}`] = mind.knows === 'coming' ? 'comes' : (a.prowl?.does ?? 'walks')
+    const does = doesOf(b, a)
+    if (does !== undefined) out[`actor:${a.id}`] = does
   }
   return { prowls: out }
+}
+
+/** What one of a prowling pair does; none for any other, for the dead and for one a man's scene holds. */
+function doesOf(b: BreachState, a: Actor): NightDoes | undefined {
+  const mind = a.pack === null || a.mode === 'dead' || a.busy !== undefined ? undefined : b.prowl?.find((m) => m.pack === a.pack)
+  return mind === undefined ? undefined : mind.knows === 'coming' ? 'comes' : (a.prowl?.does ?? 'walks')
 }
 
 /** R232: the feet of the pairs that walk, look for you or run at you, farther off than a raptor's own (PROWL_LOOK), and those asleep breathing. */
@@ -1830,6 +1835,33 @@ function landing(b: BreachState): number {
   return deep * (t < LANDS.down ? t / LANDS.down : 1 - back * back * (3 - 2 * back))
 }
 
+/** One of the night's animals as the frame has it, before the land and its birth are asked. */
+const entityOf = (level: BreachLevel, b: BreachState, a: Actor, seconds: number): EntityView =>
+  actorEntity(level, a, seconds, b.attention[a.id], b.player, b.armed, b.companion.seconds, a.pack === null || a.busy !== undefined ? undefined : b.prowl?.find((x) => x.pack === a.pack))
+
+/** Its eyes, where they are on you. */
+function glintsOf(b: BreachState, a: Actor, e: EntityView): Glint[] {
+  if (a.mode === 'dead') return []
+  const watching = turnedEyeKind(a)
+  // Look round twenty-eight (RUN_EYES): the first of a run, its eyes stay on the screen whichever way its head turns.
+  const running = a.turned?.phase === 'run' && ((b.tick as number) - (a.turned.since as number)) / TICK_HZ < RUN_EYES.holdSeconds
+  const kind = watching ?? eyeKind(b.attention[a.id]) ?? (running ? 'look' : null)
+  return kind === null ? [] : eyesOf(e, kind, b.player.at, running ? 180 : watching ? WATCHING.facingDegrees : EYES.facingDegrees)
+}
+
+/** One animal as the picture has it this tick, for the round that is fired at it (nightBody.ts roundMeets); `a` may stand where it stood a moment ago. */
+export function drawnActor(level: BreachLevel, b: BreachState, a: Actor): Seen {
+  const e = entityOf(level, b, a, b.tick / TICK_HZ)
+  const [now, was] = [b.actors[a.id], b.shotTrail?.[0]?.[a.id]]
+  return { e, looks: glintsOf(b, a, e).length > 0, does: doesOf(b, a), speed: now === undefined || was === undefined ? 0 : distance(now.at, was.at) * TICK_HZ, seconds: b.tick / TICK_HZ }
+}
+
+/** The big one as the picture has it while it is about. */
+export function drawnBigOne(level: BreachLevel, b: BreachState): Seen {
+  const h = b.headline, clip: ClipName = h.phase === 'striking' ? 'run' : 'walk'
+  return { e: entity('headline', headlineAsset(level), on(h.at, feetOf(level, h)), { facing: facingOfYaw(h.facing), clip }), looks: h.phase === 'striking', speed: 0, seconds: b.tick / TICK_HZ }
+}
+
 function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonView {
   const { breach: b, level, park } = act
   const m = level.cellWorldMetres
@@ -1844,13 +1876,9 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
 
   const glints: Glint[] = []
   for (const a of b.actors) {
-    const e = actorEntity(level, a, seconds, b.attention[a.id], b.player, b.armed, b.companion.seconds, a.pack === null || a.busy !== undefined ? undefined : b.prowl?.find((x) => x.pack === a.pack))
+    const e = entityOf(level, b, a, seconds)
     entities.push(e)
-    const watching = a.mode === 'dead' ? null : turnedEyeKind(a)
-    // Look round twenty-eight (RUN_EYES): the first of a run, its eyes stay on the screen whichever way its head turns.
-    const running = a.mode !== 'dead' && a.turned?.phase === 'run' && ((b.tick as number) - (a.turned.since as number)) / TICK_HZ < RUN_EYES.holdSeconds
-    const kind = a.mode === 'dead' ? null : (watching ?? eyeKind(b.attention[a.id]) ?? (running ? 'look' : null))
-    if (kind) glints.push(...eyesOf(e, kind, b.player.at, running ? 180 : watching ? WATCHING.facingDegrees : EYES.facingDegrees))
+    glints.push(...glintsOf(b, a, e))
   }
 
   // 2026-12-23: the small ones that run across where nothing hunts near you (stirs.ts).
@@ -2039,7 +2067,8 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
       const line = shotLine(eye, b.player.pitch, e, AMMO.rangeCells * level.cellWorldMetres, struck && assetSpec(actorAsset(struck)).size[1])
       const tracer = tracerFrom(at, line.end)
       if (tracer) entities.push(entity(`${key}:tracer`, 'fx.tracer', tracer.at, { facing: tracer.facing, tilt: tracer.tilt, clip: 'fire', scale: tracer.metres / assetSpec('fx.tracer').size[2] }))
-      if (line.struck) entities.push(entity(`${key}:spark`, 'fx.spark', line.end, { clip: 'on', scale: SHOT_READ.sparkScale }))
+      // On the one night what it goes into shows it, where it goes (FirstPersonView.flights).
+      if (line.struck && e.ends === undefined) entities.push(entity(`${key}:spark`, 'fx.spark', line.end, { clip: 'on', scale: SHOT_READ.sparkScale }))
       if (e.hit !== null) entities.push(entity(`${key}:blood`, 'fx.blood', struck ? line.end : on(e.to, LOOK.shotHeight), { clip: 'attack' }))
     } else if (e.kind === 'hit' && !(save !== undefined && save.member === `member:${e.hit.takenBy}`)) {
       // Look round twenty (05 rule 3): a man's scene shows his hit itself, from the side; nothing lands before your eye.
@@ -2383,9 +2412,10 @@ function asBorn(act: BreachAct, view: FirstPersonView): FirstPersonView {
 }
 
 /** Edited by the actors lane, round thirteen: the animals this frame's rounds hit (FirstPersonView.struck). */
-function struckOf(happened: readonly BreachEvent[]): Pick<FirstPersonView, 'struck'> {
+function struckOf(happened: readonly BreachEvent[]): Pick<FirstPersonView, 'struck' | 'flights'> {
   const struck = happened.flatMap((e) => (e.kind !== 'shot' ? [] : e.bigOne ? ['headline'] : e.hit === null ? [] : [`actor:${e.hit}`]))
-  return struck.length === 0 ? {} : { struck }
+  const flights = happened.flatMap((e) => (e.kind === 'shot' && e.ends !== undefined ? [e.ends] : []))
+  return { ...(struck.length === 0 ? {} : { struck }), ...(flights.length === 0 ? {} : { flights }) }
 }
 
 function refusedOf(act: BreachAct, happened: readonly BreachEvent[]): Pick<FirstPersonView, 'refused'> {

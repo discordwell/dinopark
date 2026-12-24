@@ -1,8 +1,7 @@
 import * as T from 'three'
 import { fogGLSL, lampSlots } from './illumination.ts'
 import { tile } from './ink.ts'
-import { COMPANION } from '../../../core/data/breach.ts'
-import { REACH, TRUCE } from '../../../core/data/animals.ts'
+import { stoodBack } from '../../../core/breach/nightBody.ts'
 import { EYES, NIGHT_PRINT } from '../../../core/data/look.ts'
 import type { AssetInstance } from '../../../contract/assets.ts'
 import { lookStock } from './press.ts'
@@ -87,22 +86,7 @@ export function watcherGaze(
 // At contact the rules measure from the pelvis. Keep the mouth on the near
 // side of the lens. Ease in from the start of the rush so motion stays forward.
 export function approachFace(asset: AssetInstance, name: Species, gap: number) {
-  const relief: Partial<Record<Species, number>> = {
-    'animal.velociraptor': 1.26,
-    'animal.dilophosaurus': 2.95,
-    'animal.triceratops': 3.92,
-    'animal.apex': 6.3,
-    'animal.diplodocus': 3.85,
-  }
-  const offset = relief[name] ?? 0
-  const contact =
-    name === 'animal.diplodocus'
-      ? TRUCE.blunderMetres
-      : name === 'animal.apex' || name === 'animal.triceratops'
-        ? REACH.largeMetres
-        : REACH.fodderMetres
-  const start = COMPANION.shadowMetres
-  asset.root.translateZ(-offset * asset.root.scale.z * T.MathUtils.clamp((start - gap) / (start - contact), 0, 1))
+  asset.root.translateZ(-stoodBack(name, gap) * asset.root.scale.z)
 }
 
 /** One batch in NightPrint.over, replacing the square glints. Depth is

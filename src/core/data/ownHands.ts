@@ -53,6 +53,8 @@ export const AIM = {
   drag: { down: 0.011, left: 0.007 },
   /** From the hip a round goes this far off the look at most, radians, across and up or down: 0.1 is 5.7 degrees, a raptor's width at 7 m. */
   hip: { pistol: { across: 0.1, up: 0.055 }, rifle: { across: 0.075, up: 0.045 } },
+  /** 2026-12-24: fired from the hip, the barrel is seen thrown to where the round went, this many times as far, held so long and then let come back over as long again: what says that the hip is a guess. */
+  thrown: { times: 1.6, seconds: 0.2 },
 } as const
 
 /**
