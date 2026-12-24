@@ -2142,7 +2142,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   const bare = new Set(walkLamps(level, park).filter((l) => l.bare === true).map((l) => l.key))
   for (const lamp of lamps) entities.push(entity(lamp.key, 'prop.lamp', v3(lamp.at.x, 0, lamp.at.z), { clip: lamp.on ? 'on' : 'dead', ...(bare.has(lamp.key) ? { variant: WALK_LAMP.bare } : {}) }))
   // lane/room: the zone's hatches, keeper's gates and lever, and below ground the room's own lamps (no lamp post: they hang in its ceiling).
-  entities.push(...roomEntities(level, b))
+  entities.push(...roomEntities(level, b, act.journey))
   lamps.push(...roomLamps(level, b))
   // R294: his gondolas; below ground nothing of them shows.
   if (b.cables !== undefined && b.player.underground === null) {

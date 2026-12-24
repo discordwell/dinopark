@@ -14,6 +14,7 @@ import { encodeNight, journeyIn, openNight } from '../keep/nightKeep.ts'
 import { nightLost } from '../breach/hits.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { distance, forward } from '../geom/vec2.ts'
+import { areasBolts } from '../view/roomView.ts'
 import { atTheDoor } from '../testing/cut.ts'
 import { TOWN_WALL } from '../breach/townWall.ts'
 import { ROAD_GROUND } from './roadLies.ts'
@@ -62,6 +63,11 @@ describe('the night across the island', () => {
     expect(goalsOf({ ...j, done: j.areas })).toEqual(['town'])
     // What an area earned is not what he cared for.
     expect(startJourney({ ...isle, areas: isle.areas.map((a) => ({ ...a, guests: 0 })) as unknown as Isle['areas'] }).areas).toEqual(j.areas)
+  })
+
+  it('has a bolt on the town gate for every area, on the machine of each hall, and those he has seen to are drawn', () => {
+    expect(areasBolts({ areas: ['landing', 'stables', 'hatchery'], done: [] }), 'three, the first under his hands').toBe(3)
+    expect(areasBolts({ areas: ['landing', 'stables', 'hatchery'], done: ['landing', 'stables'] }), 'two drawn, the last under his hands').toBe(3 + 20 + 300)
   })
 
   it('has one hall in an area, and a road to every area that has not sounded', () => {
