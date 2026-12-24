@@ -7,7 +7,7 @@ import type { GameInput, GameState } from '../contract/game.ts'
 import * as RULES from './data/rules.ts'
 import { advanceGame, newGame } from './game.ts'
 import { memberId, seedOf } from './ids.ts'
-import { decodeSave, encodeSave, rulesStamp, SAVE_EVENTS, SAVE_FORMAT, SAVE_RULES, whereSaved, worthKeeping, type LiveGame } from './save.ts'
+import { decodeSave, encodeSave, fnv1a, printOf, rulesStamp, SAVE_EVENTS, SAVE_FORMAT, SAVE_RULES, type LiveGame, whereSaved, worthKeeping } from './save.ts'
 import { PERSONAS, type Persona } from './scripted/personas.ts'
 import { personaInput } from './scripted/run.ts'
 import { startBreach } from './breach/start.ts'
@@ -173,4 +173,15 @@ describe('whereSaved', () => {
     expect(lines.get('ipo')).toMatch(/^The IPO: valued at \$[\d.]+[MB]\.$/)
     expect(lines.get('breach')).toMatch(/^The breach: 0 of \d+ relays on\.$/)
   }, 240_000)
+})
+
+/** What `printOf` was until it was fed as it is written (2026-12-24): nights left in a browser carry prints made by it. */
+const asItWas = (thing: unknown): string => fnv1a(JSON.stringify(thing, (_key, v: unknown) => (v !== null && typeof v === 'object' && !Array.isArray(v) && !ArrayBuffer.isView(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1))) : v)))
+
+it('prints a thing as it always has, whatever is in it', () => {
+  const things: unknown[] = [
+    { b: 1, a: [undefined, null, NaN, -0, 1e21, 1.5e-7], 10: 'x', 9: 'y', '': 'z', é: '"\n' }, { of: undefined, f: () => 1, n: { deep: [{ b: 2, a: 1 }] } },
+    { set: new Set([1]), map: new Map([[1, 2]]), bits: new Uint8Array([1, 2]) }, [], {}, 'text', 3, null, true,
+  ]
+  for (const t of things) expect(printOf(t)).toBe(asItWas(t))
 })

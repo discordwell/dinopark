@@ -377,8 +377,6 @@ function beginsAt(net: Net, g: Gait, from: Spot): number {
 /** The eight cells round one: the four beside it first, then its corners; and for each corner the two it is crossed between. */
 const DI = [1, -1, 0, 0, 1, 1, -1, -1] as const, DJ = [0, 0, 1, -1, 1, -1, 1, -1] as const
 const BESIDE = DI.map((di, d) => (d < 4 ? 0 : (di === 1 ? 1 : 2) | (DJ[d] === 1 ? 4 : 8)))
-/** The straight step the other way. */
-const BACK = [1, 0, 3, 2] as const
 
 /** How a body goes: its build, whether it takes an edge in a bound, whether a person may drop off one and get up on what is no higher than his waist (HEIGHTS.clamber), whether it keeps to the ways. */
 export interface Gait {
@@ -441,86 +439,156 @@ export const stepsTo = (net: Net, g: Gait, n: number, m: number): boolean => ste
  * of AROUND, in its order.
  */
 interface Steps {
-  /** Of a node's four straight steps (1) and of its corners (2): whether they are known. */
-  readonly known: Uint8Array
-  /** The steps that lead anywhere; and of them those to a floor and not to the next cell's own ground, whose node is in `floors` by node * 8 + step. */
-  readonly goes: Uint8Array
-  readonly odd: Uint8Array
-  /** Of the straight steps those on the level from one cell's own ground to the next's, with nothing over either: they are gone back the same way. */
-  readonly level: Uint8Array
+  /** Per node, in one word that is read at once: the steps that lead anywhere (a bit for each); KNOWN and CORNERS, whether its straight steps and its corners are asked; ODD, that one of them leads to a floor and not to the next cell's own ground. */
+  readonly bits: Uint16Array
+  /** Where the odd ones lead, by node * 8 + step. */
   readonly floors: Map<number, number>
   /** Whether nothing stands over the edge one falls off, by node * 8 + step (`fallsTo`). */
   readonly falls: Map<number, boolean>
-  /** Whether every node on the level was asked in one go (`sweep`). */
-  swept: boolean
+  /** The net in pieces for that gait, once something is flooded (`piecesOf`). */
+  pieces: Pieces | null
 }
+const KNOWN = 256, CORNERS = 512, ODD = 1024
 /** What of a gait `stepTo` reads: the ways are kept to by their price, but for a person's lower lip. */
 const gaitKey = (g: Gait): number => BIT[g.fit] | (g.bounds ? 8 : 0) | (g.drops === true ? 16 : 0) | (g.fit === 'person' && g.ways === true ? 32 : 0)
 function stepsOf(net: Net, g: Gait): Steps {
-  return (net.steps[gaitKey(g)] ??= { known: new Uint8Array(net.nodes), goes: new Uint8Array(net.nodes), odd: new Uint8Array(net.nodes), level: new Uint8Array(net.nodes), floors: new Map(), falls: new Map(), swept: false })
+  return (net.steps[gaitKey(g)] ??= { bits: new Uint16Array(net.nodes), floors: new Map(), falls: new Map(), pieces: null })
 }
+/** How much higher or lower the next cell's ground may lie for a step on the level. */
+const levelFor = (g: Gait): number => (g.fit === 'person' && g.ways === true ? HEIGHTS.netStep : HEIGHTS.step + 1e-6)
 
-const STRAIGHT = 0b1111
-/** The steps from `n`, its corners among them where `corners`: `Steps.goes`, asked first where it is not known. */
+/** The word of `Steps.bits` for `n`, its corners asked where `corners`. */
 function goesFrom(net: Net, s: Steps, g: Gait, n: number, corners: boolean): number {
-  const want = corners ? 3 : 1, known = s.known[n]!
-  if ((known & want) === want) return s.goes[n]!
+  const want = corners ? KNOWN | CORNERS : KNOWN
+  let bits = s.bits[n]!
+  if ((bits & want) === want) return bits
   const { cols, rows, open, next, y, pen } = net
-  const k = net.cell[n]!, i = k % cols, j = (k - i) / cols, bit = BIT[g.fit], person = g.fit === 'person', here = y[n]!
-  const level = person && g.ways === true ? HEIGHTS.netStep : HEIGHTS.step + 1e-6
-  let goes = s.goes[n]!, odd = s.odd[n]!, even = 0
-  for (let d = (known & 1) === 0 ? 0 : 4; d < (corners ? 8 : 4); d++) {
+  const k = net.cell[n]!, i = k % cols, j = (k - i) / cols, bit = BIT[g.fit], person = g.fit === 'person', here = y[n]!, level = levelFor(g)
+  for (let d = (bits & KNOWN) === 0 ? 0 : 4; d < (corners ? 8 : 4); d++) {
     const di = DI[d]!, dj = DJ[d]!
     if (i + di < 0 || j + dj < 0 || i + di >= cols || j + dj >= rows) continue
     const c = k + di + dj * cols
     // Most cells are their own ground and nothing over it: shut, or level with this one.
     if (next[c] === -1) {
       if ((open[c]! & bit) === 0) continue
-      if (Math.abs(y[c]! - here) <= level && (person || pen[c] === pen[k])) { goes |= 1 << d; even |= 1 << d; continue }
+      if (Math.abs(y[c]! - here) <= level && (person || pen[c] === pen[k])) { bits |= 1 << d; continue }
     }
     const m = stepTo(net, g, n, c)
     if (m === -1) continue
-    goes |= 1 << d
-    if (m !== c) { odd |= 1 << d; s.floors.set(n * 8 + d, m) }
+    bits |= 1 << d
+    if (m !== c) { bits |= ODD; s.floors.set(n * 8 + d, m) }
   }
-  s.known[n] = known | want
-  s.odd[n] = odd
-  if ((known & 1) === 0 && n === k && next[k] === -1) s.level[n] = even & STRAIGHT
-  return (s.goes[n] = goes)
-}
-/** The straight steps of every node whose own are all plain (each on the level, or none) in one go, row by row, for what floods a whole net: `goesFrom` is left with those by an edge or a floor. */
-function sweep(net: Net, s: Steps, g: Gait): void {
-  if (s.swept) return
-  s.swept = true
-  const { cols, rows, open, next, y, pen } = net, bit = BIT[g.fit], person = g.fit === 'person', { known, goes, level: even } = s
-  const level = person && g.ways === true ? HEIGHTS.netStep : HEIGHTS.step + 1e-6
-  for (let j = 0, k = 0; j < rows; j++) for (let i = 0; i < cols; i++, k++) {
-    if ((open[k]! & bit) === 0 || next[k] !== -1 || known[k] !== 0) continue
-    const here = y[k]!
-    let bits = 0, plain = true
-    for (let d = 0; d < 4; d++) {
-      if (d === 0 ? i + 1 === cols : d === 1 ? i === 0 : d === 2 ? j + 1 === rows : j === 0) continue
-      const c = d === 0 ? k + 1 : d === 1 ? k - 1 : d === 2 ? k + cols : k - cols
-      if (next[c] !== -1) { plain = false; break }
-      if ((open[c]! & bit) === 0) continue
-      const rise = y[c]! - here
-      if (rise > level || rise < -level || (!person && pen[c] !== pen[k])) { plain = false; break }
-      bits |= 1 << d
-    }
-    if (!plain) continue
-    known[k] = 1
-    goes[k] = even[k] = bits
-  }
+  return (s.bits[n] = bits | want)
 }
 /** The node a step of `goesFrom` leads to, in cell `c`. */
-const toOf = (s: Steps, n: number, d: number, c: number): number => ((s.odd[n]! >> d) & 1) === 0 ? c : s.floors.get(n * 8 + d)!
+const toOf = (s: Steps, bits: number, n: number, d: number, c: number): number => ((bits & ODD) === 0 ? c : (s.floors.get(n * 8 + d) ?? c))
+
+/**
+ * A net in pieces, for what asks where one gets to and from where one gets back: ground that lies on the level is one piece, and gone about in any way; from one piece to another leads
+ * a step at an edge, a stair, a bridge's end, a drop. There are a million cells and some ten thousand of those.
+ */
+interface Pieces {
+  /** Per node its piece, -1 where the gait does not fit. */
+  readonly of: Int32Array
+  readonly count: number
+  /** What leads out of a piece (`from`) and what leads into it (`into`), listed by piece: `at[p]` up to `at[p + 1]`. A drop beside a step is not taken going out. */
+  readonly out: Links
+  readonly into: Links
+}
+interface Links { readonly at: Int32Array; readonly to: Int32Array }
+function linksOf(count: number, from: readonly number[], to: readonly number[]): Links {
+  const at = new Int32Array(count + 1), into = new Int32Array(from.length)
+  for (const p of from) at[p + 1] = at[p + 1]! + 1
+  for (let p = 0; p < count; p++) at[p + 1] = at[p + 1]! + at[p]!
+  const next = at.slice()
+  for (let k = 0; k < from.length; k++) into[next[from[k]!]!++] = to[k]!
+  return { at, to: into }
+}
+function piecesOf(net: Net, g: Gait): Pieces {
+  const s = stepsOf(net, g)
+  return (s.pieces ??= inPieces(net, s, g))
+}
+function inPieces(net: Net, s: Steps, g: Gait): Pieces {
+  const { cols, rows, open, next, y, pen, nodes, cell } = net, cells = cols * rows, bit = BIT[g.fit], person = g.fit === 'person', level = levelFor(g)
+  const of = new Int32Array(nodes).fill(-1)
+  // Row by row: the piece of the cell before it or of the one over it, and pieces that meet are one from there on.
+  const one: number[] = []
+  const root = (p: number): number => { while (one[p] !== p) p = one[p] = one[one[p]!]!; return p }
+  for (let j = 0, k = 0; j < rows; j++) for (let i = 0; i < cols; i++, k++) {
+    if ((open[k]! & bit) === 0) continue
+    let p = -1
+    if (next[k] === -1) {
+      const here = y[k]!, w = k - 1, n = k - cols
+      if (i > 0 && of[w] !== -1 && next[w] === -1 && Math.abs(y[w]! - here) <= level && (person || pen[w] === pen[k])) p = of[w]!
+      if (j > 0 && of[n] !== -1 && next[n] === -1 && Math.abs(y[n]! - here) <= level && (person || pen[n] === pen[k])) {
+        if (p === -1) p = of[n]!
+        else if (p !== of[n]) {
+          const [a, b] = [root(p), root(of[n]!)]
+          if (a !== b) one[Math.max(a, b)] = Math.min(a, b)
+        }
+      }
+    }
+    if (p === -1) { p = one.length; one.push(p) }
+    of[k] = p
+  }
+  for (let n = cells; n < nodes; n++) if ((open[n]! & bit) !== 0) { of[n] = one.length; one.push(one.length) }
+  const named = new Int32Array(one.length)
+  let count = 0
+  for (let p = 0; p < one.length; p++) named[p] = one[p] === p ? count++ : named[root(p)]!
+  for (let n = 0; n < nodes; n++) if (of[n] !== -1) of[n] = named[of[n]!]!
+  // ---- what leads from one to another
+  const [from, to, back, backTo]: [number[], number[], number[], number[]] = [[], [], [], []]
+  for (let n = 0; n < nodes; n++) {
+    const p = of[n]!
+    if (p === -1) continue
+    const k = n < cells ? n : cell[n]!, i = k % cols, single = next[k] === -1
+    let bits = -1
+    for (let d = 0; d < 4; d++) {
+      if (d === 0 ? i + 1 === cols : d === 1 ? i === 0 : d === 2 ? k + cols >= cells : k < cols) continue
+      const c = d === 0 ? k + 1 : d === 1 ? k - 1 : d === 2 ? k + cols : k - cols
+      if (single && of[c] === p && next[c] === -1) continue
+      const shut = next[c] === -1 && (open[c]! & bit) === 0
+      let steps = false
+      if (!shut) {
+        if (bits === -1) bits = goesFrom(net, s, g, n, false)
+        if (((bits >> d) & 1) === 1) {
+          steps = true
+          const q = of[toOf(s, bits, n, d, c)]!
+          if (q !== p) { from.push(p); to.push(q); back.push(q); backTo.push(p) }
+        }
+      }
+      if (g.drops !== true) continue
+      const m = fallsTo(net, s, g, n, d)
+      if (m === -1 || of[m] === p) continue
+      const q = of[m]!
+      if (!steps) { from.push(p); to.push(q) }
+      back.push(q)
+      backTo.push(p)
+    }
+  }
+  return { of, count, out: linksOf(count, from, to), into: linksOf(count, back, backTo) }
+}
+/** Every node of the pieces one comes to from some of them by such links, 1 each. `doors`: pieces that lead to others besides. */
+function flooded({ of, count }: Pieces, { at, to }: Links, begins: readonly number[], doors: ReadonlyMap<number, readonly number[]>): Uint8Array {
+  const met = new Uint8Array(count), queue: number[] = []
+  const add = (p: number): void => { if (met[p] === 0) { met[p] = 1; queue.push(p) } }
+  begins.forEach(add)
+  for (let head = 0; head < queue.length; head++) {
+    const p = queue[head]!
+    for (let k = at[p]!, end = at[p + 1]!; k < end; k++) add(to[k]!)
+    if (doors.size > 0) doors.get(p)?.forEach(add)
+  }
+  const seen = new Uint8Array(of.length)
+  for (let n = 0; n < of.length; n++) if (of[n] !== -1) seen[n] = met[of[n]!]!
+  return seen
+}
 
 /** Every node a step from `n`, with its cost: ten a cell straight, fourteen across a corner that is open both ways. */
 function around(net: Net, g: Gait, n: number, visit: (m: number, cost: number) => void): void {
   const s = stepsOf(net, g), goes = goesFrom(net, s, g, n, true), k = net.cell[n]!, { cols, y } = net, cells = cols * net.rows
   for (let d = 0; d < 8; d++) {
     if (((goes >> d) & 1) === 0 || (d > 3 && (goes & BESIDE[d]!) !== BESIDE[d]!)) continue
-    const c = k + DI[d]! + DJ[d]! * cols, m = toOf(s, n, d, c), cost = d > 3 ? 14 : 10
+    const c = k + DI[d]! + DJ[d]! * cols, m = toOf(s, goes, n, d, c), cost = d > 3 ? 14 : 10
     const rise = Math.abs(y[m]! - y[n]!)
     visit(m, (g.ways === true && m < cells && net.footing[c]! >= ROUGH ? cost * HEIGHTS.rough : cost) + (rise > HEIGHTS.step ? 40 + rise * 20 : 0))
   }
@@ -552,7 +620,8 @@ export function walksStraight(net: Net, g: Gait, from: Spot, to: Spot): boolean 
       j += sj
       tz += Math.abs(1 / dz)
     }
-    node = ((goesFrom(net, s, g, node, false) >> d) & 1) === 0 ? -1 : toOf(s, node, d, j * net.cols + i)
+    const bits = goesFrom(net, s, g, node, false)
+    node = ((bits >> d) & 1) === 0 ? -1 : toOf(s, bits, node, d, j * net.cols + i)
   }
   // There, and not on the floor over it or under it.
   return node !== -1 && Math.abs(net.y[node]! - to.y) <= NEAR_FLOOR
@@ -615,13 +684,13 @@ function search(net: Net, g: Gait, start: number, goal: number, most: number): F
       break
     }
     if (++looked > most) break
-    const k = cell[n]!, i = k % cols, j = (k - i) / cols, by = left(i, j)
+    const k = n < cells ? n : cell[n]!, i = k % cols, j = (k - i) / cols, by = left(i, j)
     if (by < nearBy) [near, nearBy] = [n, by]
     // As `around` goes round it.
     const goes = goesFrom(net, of, g, n, true), here = y[n]!, base = cost[n]!
     for (let d = 0; d < 8; d++) {
       if (((goes >> d) & 1) === 0 || (d > 3 && (goes & BESIDE[d]!) !== BESIDE[d]!)) continue
-      const di = DI[d]!, dj = DJ[d]!, c = k + di + dj * cols, m = toOf(of, n, d, c)
+      const di = DI[d]!, dj = DJ[d]!, c = k + di + dj * cols, m = toOf(of, goes, n, d, c)
       if (done[m] === turn) continue
       const rise = Math.abs(y[m]! - here), step = d > 3 ? 14 : 10
       const next = base + ((ways && m < cells && footing[c]! >= ROUGH ? step * HEIGHTS.rough : step) + (rise > HEIGHTS.step ? 40 + rise * 20 : 0))
@@ -784,88 +853,32 @@ export function stepToward(level: BreachLevel, g: Gait, from: Spot, to: Spot, me
 
 /** Every node a body gets to from a place, 1 each. `doors`: pairs of places one is taken between (the keepers' gates). */
 export function reached(level: BreachLevel, g: Gait, from: Spot, doors: readonly (readonly [Spot, Spot])[] = []): Uint8Array {
-  const net = netOf(level)
-  const seen = new Uint8Array(net.nodes)
-  const start = beginsAt(net, g, from)
-  if (start === -1) return seen
-  const s = stepsOf(net, g), { cols } = net, drops = g.drops === true
-  sweep(net, s, g)
-  const queue = new Int32Array(net.nodes)
-  let tail = 0
-  const add = (m: number): void => {
-    if (seen[m] === 1) return
-    seen[m] = 1
-    queue[tail++] = m
-  }
-  add(start)
-  const through = new Map<number, number>()
+  const net = netOf(level), start = beginsAt(net, g, from)
+  if (start === -1) return new Uint8Array(net.nodes)
+  const pieces = piecesOf(net, g), { of } = pieces, through = new Map<number, number>()
   for (const [a, b] of doors) {
     const [x, y] = [nodeNear(net, g.fit, a, 2), nodeNear(net, g.fit, b, 2)]
     if (x === -1 || y === -1) continue
     through.set(x, y)
     through.set(y, x)
   }
-  for (let head = 0; head < tail; head++) {
-    // Straight steps are enough: a corner is only crossed where both ways round it are open.
-    const n = queue[head]!, k = net.cell[n]!, goes = goesFrom(net, s, g, n, false)
-    for (let d = 0; d < 4; d++) {
-      if (((goes >> d) & 1) === 1) add(toOf(s, n, d, k + DI[d]! + DJ[d]! * cols))
-      else if (drops) {
-        const down = fallsTo(net, s, g, n, d)
-        if (down !== -1) add(down)
-      }
-    }
-    if (through.size > 0) {
-      const m = through.get(n)
-      if (m !== undefined) add(m)
-    }
-  }
-  return seen
+  return flooded(pieces, pieces.out, [of[start]!], byPiece(pieces, through))
+}
+/** Doors from node to node as doors from piece to piece. */
+function byPiece({ of }: Pieces, doors: Iterable<readonly [number, number]>): ReadonlyMap<number, readonly number[]> {
+  const out = new Map<number, number[]>()
+  for (const [a, b] of doors) out.set(of[a]!, [...(out.get(of[a]!) ?? []), of[b]!])
+  return out
 }
 
 /**
  * Every node a body gets to one of `goals` from, 1 each: `reached` the other way round. With it a place one drops into and does not
- * get out of is found (src/core/testing/landReach.ts). `doors`: pairs of nodes one is taken between (the keepers' gates). `known`: the answer for the
- * same goals without the doors, gone on from.
+ * get out of is found (src/core/testing/landReach.ts). `doors`: pairs of nodes one is taken between (the keepers' gates).
  */
-export function leadsBack(level: BreachLevel, g: Gait, goals: readonly Spot[], doors: readonly (readonly [Spot, Spot])[] = [], known?: Uint8Array): Uint8Array {
-  const net = netOf(level)
-  const seen = known === undefined ? new Uint8Array(net.nodes) : known.slice()
-  const s = stepsOf(net, g), { cols, rows, open, next } = net, cells = cols * rows, bit = BIT[g.fit]
-  sweep(net, s, g)
-  const queue = new Int32Array(net.nodes)
-  let tail = 0
-  const add = (n: number): void => {
-    if (n === -1 || seen[n] === 1) return
-    seen[n] = 1
-    queue[tail++] = n
-  }
-  for (const p of goals) add(nodeNear(net, g.fit, p, 3))
-  const through = new Map<number, number[]>()
-  for (const [a, b] of doors) {
-    const [x, y] = [nodeNear(net, g.fit, a, 2), nodeNear(net, g.fit, b, 2)]
-    if (x === -1 || y === -1) continue
-    through.set(x, [...(through.get(x) ?? []), y])
-    through.set(y, [...(through.get(y) ?? []), x])
-  }
-  if (known !== undefined) for (const [n, to] of through) if (known[n] === 1) to.forEach(add)
-  for (let head = 0; head < tail; head++) {
-    const m = queue[head]!, k = net.cell[m]!, i = k % cols, j = (k - i) / cols
-    goesFrom(net, s, g, m, false)
-    for (let d = 0; d < 4; d++) {
-      const di = DI[d]!, dj = DJ[d]!, by = di + dj * cols, back = BACK[d]!
-      if (((s.level[m]! >> d) & 1) === 1) { add(k + by); continue }
-      if (i + di < 0 || j + dj < 0 || i + di >= cols || j + dj >= rows) continue
-      for (let n = k + by; n !== -1; n = next[n]!) if (seen[n] === 0 && (open[n]! & bit) !== 0 && ((goesFrom(net, s, g, n, false) >> back) & 1) === 1 && toOf(s, n, back, k) === m) add(n)
-      // Off an edge two or three cells away, over ground between where nobody fits.
-      if (g.drops === true && m < cells) for (let t = 2; t <= 3 && (open[k + by * (t - 1)]! & bit) === 0; t++) {
-        if (i + di * t < 0 || j + dj * t < 0 || i + di * t >= cols || j + dj * t >= rows) break
-        for (let n = k + by * t; n !== -1; n = next[n]!) if (seen[n] === 0 && (open[n]! & bit) !== 0 && fallsTo(net, s, g, n, back) === m) add(n)
-      }
-    }
-    if (through.size > 0) for (const n of through.get(m) ?? []) add(n)
-  }
-  return seen
+export function leadsBack(level: BreachLevel, g: Gait, goals: readonly Spot[], doors: readonly (readonly [Spot, Spot])[] = []): Uint8Array {
+  const net = netOf(level), pieces = piecesOf(net, g)
+  const through = doors.map(([a, b]) => [nodeNear(net, g.fit, a, 2), nodeNear(net, g.fit, b, 2)] as const).filter(([x, y]) => x !== -1 && y !== -1)
+  return flooded(pieces, pieces.into, goals.map((p) => nodeNear(net, g.fit, p, 3)).filter((n) => n !== -1).map((n) => pieces.of[n]!), byPiece(pieces, through.flatMap(([x, y]) => [[x, y], [y, x]] as const)))
 }
 
 /** Whether `at` is among what `reached` found: a node of it within `metres` on its own floor. */

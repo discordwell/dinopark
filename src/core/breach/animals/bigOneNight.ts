@@ -199,7 +199,9 @@ export function stepBigOne(level: BreachLevel, given: BreachState, events: Breac
     if (h.hunt === undefined) return h.until !== undefined ? b : { ...b, headline: errand(h, b, 'about', h.at, { sensors: done, crossed: done }) }
     if (h.hunt.leg === 'gone') {
       // R339: the road to the town is long, and it comes back to it, once, while most of the way to the gate is still before him.
-      const back = level.road !== undefined && h.hunt.passes === undefined && b.tick - (h.hunt.since as number) >= ticks(ROAD_LIFE.big.backSeconds) && distance(b.player.at, level.way.town.gate.at) >= ROAD_LIFE.big.whileMetres
+      // But not after it has had its teeth in him.
+      const bit = b.hits.some((x) => x.takenBy === 'player' && x.by === 'headline' && (x.tick as number) >= 0)
+      const back = level.road !== undefined && !bit && h.hunt.passes === undefined && b.tick - (h.hunt.since as number) >= ticks(ROAD_LIFE.big.backSeconds) && distance(b.player.at, level.way.town.gate.at) >= ROAD_LIFE.big.whileMetres
       return back ? { ...b, headline: errand({ ...h, phase: 'called' }, b, 'about', h.at, { sensors: done, crossed: done, passes: 1 }) } : b
     }
     // It goes off at once, turned or having bitten, and hears no sensor while it would have rested; it stood where it was a

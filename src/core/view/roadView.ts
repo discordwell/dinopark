@@ -40,6 +40,9 @@ export function shutLeaves(road: RoadLevel, way: Pick<WayView, 'shutting'>): Ent
 export const namesOver = (road: RoadLevel, heightAt: (p: Vec2) => number): NonNullable<SceneryView['gateNames']> => road.ends.slice(1).map((e, i) => (
   { text: GATE_NAMES[e.to!], at: v3(e.at.x, heightAt(e.at), e.at.z), facing: facingOf(e.yaw), fails: (road.spec.bad[i] ?? 0) >= 2 }))
 
+/** The same over an area's gate on its road, seen from within: the road is what it leads to. */
+export const nameOverGate = (gate: { readonly at: Vec2; readonly yaw: number }, heightAt: (p: Vec2) => number): NonNullable<SceneryView['gateNames']>[number] => ({ text: GATE_NAMES.road, at: v3(gate.at.x, heightAt(gate.at), gate.at.z), facing: facingOf(gate.yaw), fails: false })
+
 /** The smoke over the areas it goes to (R341), each as far past its gate as the area's middle is, and none over one that is as it was. */
 const PAST_GATE = 250
 export const smokeOver = (road: RoadLevel): NonNullable<SceneryView['smoke']> => road.ends.slice(1).flatMap((e, i) => {

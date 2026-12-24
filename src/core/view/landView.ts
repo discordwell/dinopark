@@ -18,7 +18,7 @@ import { ownRoofs } from './ownView.ts'
 import { entity, v3 } from './parkPlan.ts'
 import { nameSpots } from './roomPieces.ts'
 import { signpostsOf } from './signposts.ts'
-import { namesOver, roadSignposts, smokeOver } from './roadView.ts'
+import { nameOverGate, namesOver, roadSignposts, smokeOver } from './roadView.ts'
 
 const within = (land: LandLevel, p: { readonly x: number; readonly z: number }): boolean =>
   p.x >= land.bounds.min.x && p.x <= land.bounds.max.x && p.z >= land.bounds.min.z && p.z <= land.bounds.max.z
@@ -81,6 +81,8 @@ export function landScenery(level: BreachLevel, flat: SceneryView): SceneryView 
     land,
     ...(signposts === undefined ? {} : { signposts }),
     ...(level.road === undefined ? {} : { smoke: smokeOver(level.road), gateNames: namesOver(level.road, (p) => surfaceAt(g, p.x, p.z)) }),
+    // And over an area's own gate, for whoever looks for the way out of it (far-1 sought it for a minute with the paper saying he stood at it).
+    ...(level.onward !== true || level.way === undefined ? {} : { gateNames: [nameOverGate(level.way.town.gate, (p) => surfaceAt(g, p.x, p.z))] }),
     ...(level.rooms === undefined || level.paper === undefined ? {} : { namesBelow: nameSpots(level) }),
     railCaps: (flat.railCaps ?? []).flatMap((c) => capsOnLand(land, g, c)),
     cables: [],

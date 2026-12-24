@@ -20,6 +20,8 @@ const NEEDS_VITE = [
 ]
 
 export default defineConfig({
+  // What is worked out beside the page is fetched as it is wanted, some of it by day: its files are named by what is in them and not by what they are for.
+  worker: { rolldownOptions: { output: { entryFileNames: 'assets/w-[hash].js' } } },
   // Relative base so dist/ works when served from any subpath.
   base: './',
   build: {

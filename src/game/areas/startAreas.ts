@@ -74,12 +74,12 @@ export async function startAreas(stage: Stage, params: URLSearchParams, page: Ar
       // `&leg=N`: the first N legs taken as walked, by the first arm of each road: 1 is the road out of the landing, 2 the area after it.
       const legs = Number(params.get('leg') ?? 0)
       const laid = layOneNight(params.get('attack') === 'door' || legs > 0 ? atTheDoor(act) : act, park, layingOf(isle, journey!)).then((night) => (legs === 0 ? night : onToLeg(isle, night, legs)))
-      return whileItIsLaid(laid, (night) => playNight(stage, night, { headless: page.headless, byClick: false, legs: legsOf(isle) }).settled, true)
+      return whileItIsLaid(laid, (night, due) => playNight(stage, night, { headless: page.headless, byClick: false, legs: legsOf(isle), due }).settled, true, page.headless ? 0 : undefined)
     }
     const night = cutArea(now, cut)
     if (night) {
       // R260: the one night a player sneaks through, its heart's houses standing on the pieces of the day (R279).
-      return whileItIsLaid(layOneNight(params.get('attack') === 'door' ? atTheDoor(night.act) : night.act, night.park), (laid) => playNight(stage, laid, { headless: page.headless, byClick: false }).settled, true)
+      return whileItIsLaid(layOneNight(params.get('attack') === 'door' ? atTheDoor(night.act) : night.act, night.park), (laid, due) => playNight(stage, laid, { headless: page.headless, byClick: false, due }).settled, true, page.headless ? 0 : undefined)
     }
   }
   const own = page.save && !built
