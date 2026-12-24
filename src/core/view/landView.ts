@@ -13,6 +13,7 @@ import { assetSpec } from '../../contract/asset-names.ts'
 import { LAND } from '../data/land.ts'
 import { WORN, isWorn, lampTint } from '../data/corners.ts'
 import { CELL_WORLD_METRES, SITE } from '../data/scale.ts'
+import { takesCorner } from '../data/scenery.ts'
 import { cornerPlant } from './cornerView.ts'
 import type { Vec2 } from '../geom/vec2.ts'
 import * as exact from '../geom/exactMath.ts'
@@ -222,7 +223,7 @@ const OWN_HEIGHT = /^(zone\d|room:|built:|mover:|own:|stir:|jeep:|find:|lamp:(be
 
 /** The light of a corner's lamp, where its glass has a colour. */
 function tinted(l: LandLevel['lamps'][number], worn: ReturnType<typeof wornOn>, own: BreachLevel['own']): Pick<LampView, 'tint'> {
-  const his = l.own === undefined ? undefined : own?.pieces.find((p) => p.id === l.own), wears = his !== undefined && his.ink !== 0 ? 0 : (worn(l.at)?.lamps ?? 0)
+  const his = l.own === undefined ? undefined : own?.pieces.find((p) => p.id === l.own), wears = his !== undefined && !takesCorner(his) ? 0 : (worn(l.at)?.lamps ?? 0)
   const tint = wears === 0 ? null : lampTint(wears)
   return tint === null ? {} : { tint }
 }

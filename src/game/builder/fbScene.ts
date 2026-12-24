@@ -35,7 +35,7 @@ import { TOWER_WEARS, WORN, pavingCode } from '../../core/data/corners.ts'
 import { cornerPlant } from '../../core/view/cornerView.ts'
 import { cornersOf, pavingAt, wearsAt, type Corners } from '../../core/frontback/corners.ts'
 import { gardenPiece } from '../../assets/looks/brochure/garden/index.ts'
-import { SCENERY, SPOT } from '../../core/data/scenery.ts'
+import { SCENERY, SPOT, takesCorner } from '../../core/data/scenery.ts'
 import { treesStanding } from '../../core/frontback/hides.ts'
 import { stationsIn } from '../../core/frontback/rides.ts'
 import { across, cellOfSpot, kindOn, spotsOf, statueOf, sxOf, syOf } from '../../core/frontback/pieces.ts'
@@ -416,7 +416,7 @@ export function gardenEntities(park: FbPark, lifted: ReadonlySet<number> = NONE_
 const NONE_LIFTED: ReadonlySet<number> = new Set()
 /** What a lamp, a stall or a bench he laid by a walk wears: its corner's, unless he gave it a colour of his own; 0: its own. */
 export function wornBy(p: Pick<FbPiece, 'kind' | 'spot' | 'ink'>, corners: Corners): number {
-  if (p.ink !== 0 || (p.kind !== 'lamp' && p.kind !== 'stall' && p.kind !== 'bench')) return 0
+  if (!takesCorner(p)) return 0
   return wearsAt(corners.get(cellOfSpot(p.spot))?.pen, p.kind === 'lamp' ? 'lamps' : 'stall')
 }
 

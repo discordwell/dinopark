@@ -10,7 +10,7 @@ import { KEY } from '../../core/view/keyNames.ts'
 import { GARDEN_INKS, gardenPiece } from '../../assets/looks/brochure/garden/index.ts'
 import type { SoundName } from '../../contract/view.ts'
 import type { EntityView } from '../../contract/view.ts'
-import { SCENERY, SCENERY_KINDS, SPOT, type SceneryKind } from '../../core/data/scenery.ts'
+import { INK_COMES, SCENERY, SCENERY_KINDS, SPOT, type SceneryKind } from '../../core/data/scenery.ts'
 import { act, type Action, type Outcome, type Put } from '../../core/frontback/actions.ts'
 import { attentionOrder } from '../../core/frontback/attention.ts'
 import { reading } from '../../core/frontback/hand.ts'
@@ -134,7 +134,7 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
   /** The player turned it himself: else it looks to the nearest walk. */
   let turned = false
   // A statue in its animal's own colours, until another look is chosen.
-  const look = new Map<SceneryKind, number>([['statue', 2]]), colour = new Map<SceneryKind, number>([['hedge', 0], ['flowers', 2], ['bench', 1], ['lamp', 1], ['wall', 5], ['stall', 2], ['fountain', 5], ['arch', 2], ['rack', 2]])
+  const look = new Map<SceneryKind, number>([['statue', 2]]), colour = new Map<SceneryKind, number>(Object.entries(INK_COMES) as [SceneryKind, number][])
   let whose: number | null = null
   /** A press that draws: the spots it has crossed. */
   let line: { i: number; j: number }[] | null = null

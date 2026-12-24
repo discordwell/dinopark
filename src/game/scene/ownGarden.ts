@@ -9,7 +9,7 @@ import type { EntityView, SceneryView } from '../../contract/view.ts'
 import { PIECE_WEARS } from '../../core/data/corners.ts'
 import { wornOn } from '../../core/view/landView.ts'
 import { lookOf } from '../../core/data/genes.ts'
-import { SCENERY } from '../../core/data/scenery.ts'
+import { SCENERY, takesCorner } from '../../core/data/scenery.ts'
 
 /** What is left of it: an end each side of a gap, or a heap as wide as it stood. */
 const LEFT: Readonly<Partial<Record<NightPiece['kind'], AssetName>>> = { hedge: 'garden.hedgeTorn', wall: 'garden.wallTorn' }
@@ -28,7 +28,7 @@ function drawn(p: NightPiece, corners: SceneryView['corners']): EntityView {
 
 /** What a lamp, a stall or a bench of his with no colour of its own wears, as by day (builder/fbScene.ts wornBy). */
 function wears(p: NightPiece, corners: SceneryView['corners']): number {
-  const w = p.ink === 0 && (p.kind === 'lamp' || p.kind === 'stall' || p.kind === 'bench') ? wornOn(corners)(p) : undefined
+  const w = takesCorner(p) ? wornOn(corners)(p) : undefined
   return w === undefined ? 0 : p.kind === 'lamp' ? w.lamps : w.stands
 }
 
