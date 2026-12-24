@@ -31,9 +31,9 @@ function past(level: BreachLevel, jeeps: BreachState['jeeps'], a: Body, lies: nu
   const wire = across(level, a, lies, way, false)?.past ?? 0
   if (jeeps === undefined || jeeps.length === 0) return wire
   const { nose, tail } = LONG[a.kind as keyof typeof LONG], long = way > 0 ? nose : tail, dir = scale(forward(lies), way)
-  let most = wire
-  for (let s = 0.5; s < long + 0.15; s += 0.3) { const m = Math.min(s, long), p = { x: a.at.x + dir.x * m, z: a.at.z + dir.z * m }; for (const n of jeeps) most = Math.max(most, inAJeep(n, p)) }
-  return most
+  // As of the wire: what is past where the jeep begins, however little deep that lies in it.
+  for (let s = 0; s < long - wire; s += 0.1) { const p = { x: a.at.x + dir.x * s, z: a.at.z + dir.z * s }; if (jeeps.some((n) => inAJeep(n, p) > 0)) return long - s }
+  return wire
 }
 
 export function standClear(level: BreachLevel, { jeeps, actors: before }: Standing, player: PlayerState, actors: readonly Actor[]): readonly Actor[] {
