@@ -22,7 +22,7 @@ import { besideTheWay, middleOfSpot, towardWalk } from '../../core/view/gardenRo
 import { darkWalk, goldRow, pieceSays, pieceUnder, plantSays, small } from '../../core/view/gardenView.ts'
 import { CAME_ALONG, COMES_TO, DRAW_HINT, PEN_HINT, FIELD_HINT, INK_NAME, IN_A_PEN, LOOK_NAME, NEW, NOT_HERE, PIECE_BUTTON, PIECE_NAME, TAKE_UP } from '../../core/view/gardenWords.ts'
 import type { HandLine } from '../../core/view/runView.ts'
-import { GOLD_EDGE, createEdgeButton } from '../builder/edgeMark.ts'
+import { GOLD_EDGE, createEdgeButton, offWindow } from '../builder/edgeMark.ts'
 import { drawTo } from '../builder/isoPointer.ts'
 import { createPanel, esc } from '../builder/panels.ts'
 import type { Shelf } from '../builder/shelves.ts'
@@ -239,10 +239,9 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
   const edge = createEdgeButton(overlay, () => { if (goldAt) host.look(goldAt.x, goldAt.z) })
   const pointToGold = (): void => {
     const row = held === 'hedge' || held === 'wall' || held === 'trees' ? goldRow(host.park(), pointed) : null, mid = row?.put.map((s) => middleOfSpot(s.spot)) ?? []
-    const at = mid.map((m) => host.pageOf(m.x, m.z)), seen = at.some((p) => p && p.x > EDGE && p.y > EDGE && p.x < innerWidth - EDGE && p.y < innerHeight - EDGE && !host.covered(p.x, p.y))
-    goldAt = !mid.length || seen ? null : { x: mid.reduce((n, m) => n + m.x, 0) / mid.length, z: mid.reduce((n, m) => n + m.z, 0) / mid.length }
-    const to = goldAt && (at.find((p) => p) ?? null)
-    edge.show(to ? { at: to, colour: '#ffb928', icon: GOLD_EDGE } : null, EDGE, (p) => host.covered(p.x, p.y))
+    const covered = (p: { readonly x: number; readonly y: number }): boolean => host.covered(p.x, p.y), to = offWindow({ width: innerWidth, height: innerHeight }, mid.map((m) => host.pageOf(m.x, m.z)), EDGE, covered)
+    goldAt = to && { x: mid.reduce((n, m) => n + m.x, 0) / mid.length, z: mid.reduce((n, m) => n + m.z, 0) / mid.length }
+    edge.show(to && { at: to, colour: '#ffb928', icon: GOLD_EDGE }, EDGE, covered)
   }
 
   let plan: { key: string; of: FbPark; kind: SceneryKind; action: Decor; out: Outcome; now: GardenNow } | null = null

@@ -112,6 +112,9 @@ export const endRow = (backM: number | null, sellM: number | null, sure: boolean
 
 // ---------------------------------------------------------------- the card
 
+/** Pixels the card stands off its place for what the pointer is on: `slipped`, how far the button under it has gone from there with the card in its place; null where it is on no button, or that one is gone. */
+export const liftedBy = (lifted: number, over: boolean, slipped: number | null): number => (over ? slipped ?? lifted : 0)
+
 export interface RideCard<V extends RideCardBase> {
   readonly el: HTMLElement
   /** `top`: pixels from the window's top it starts at; `live`: the window on the empty one shows. */
@@ -182,11 +185,8 @@ export function createRideCard<V extends RideCardBase>(overlay: HTMLElement, on:
       el.style.left = px(list ? list.right + 8 : 8 * words())
       const y = list ? Math.max(8, Math.min(STRIP * words(), 8 + most - whole)) : Math.max(8, Math.min(topRoom, innerHeight - whole - 8))
       el.style.top = px(y)
-      if (!el.matches(':hover')) lifted = 0
-      else if (was) {
-        const now = [...paper.querySelectorAll<HTMLElement>('button,select')].find((b) => keyOf(b) === was.key)
-        if (now) lifted += was.y - (now.getBoundingClientRect().top + lifted)
-      }
+      const now = was && [...paper.querySelectorAll<HTMLElement>('button,select')].find((b) => keyOf(b) === was.key)
+      lifted = liftedBy(lifted, el.matches(':hover'), was && now ? was.y - now.getBoundingClientRect().top : null)
       if (lifted) el.style.top = px(y + lifted)
       glass.style.top = `${live.offsetTop + 2}px`
     },
