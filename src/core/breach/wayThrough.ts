@@ -20,14 +20,14 @@ import { penGround } from './roomPlace.ts'
 export const DROPS: Gait = { ...PERSON, drops: true }
 const S = HEIGHTS.net
 
-export interface Goal { readonly name: string; readonly at: Vec2; readonly within: number }
+export interface Goal { readonly name: string; readonly at: Vec2; readonly within: number; readonly pen?: PenId }
 
 /** Everywhere the night sends him: each hatch, keepers' gate and hut's rack, the radio, the town's gate. */
 export function sentTo(level: BreachLevel): readonly Goal[] {
   const hatches = (level.rooms ?? []).flatMap((r) => r.hatches)
   return [
-    ...hatches.map((h) => ({ name: `hatch of pen ${h.pen}`, at: h.at, within: ROOM.reachMetres })),
-    ...hatches.filter((h) => h.fence === 'whole').map((h) => ({ name: `gate of pen ${h.pen}`, at: h.gate.outside, within: 1.5 })),
+    ...hatches.map((h) => ({ name: `hatch of pen ${h.pen}`, at: h.at, within: ROOM.reachMetres, pen: h.pen })),
+    ...hatches.filter((h) => h.fence === 'whole').map((h) => ({ name: `gate of pen ${h.pen}`, at: h.gate.outside, within: 1.5, pen: h.pen })),
     ...level.stations.map((s) => ({ name: `station ${s.cell}`, at: rackPoint(level, s.cell), within: PLAYER.relayReachMetres })),
     ...(level.way === undefined ? [] : [{ name: 'the radio', at: level.way.airfield.radio, within: 3 }, { name: 'the town’s gate', at: level.way.town.at, within: 3 }]),
     // Nobody is told of a drain; it is the hidden way across its zone (LandZone.ways), and one who has crept through it from the pen stands at its mouth.
@@ -162,7 +162,7 @@ export function wayThrough(level: BreachLevel, among: Uint8Array, ends: readonly
   const inWay = (k: number): readonly Collider[] => {
     if ((net.open[k]! & 1) !== 0) return []
     const by = near(at(k), net.y[k]!, r)
-    return by.length > 0 ? by : near(at(k), net.y[k]!, r + 0.3).filter((c) => prices.solid(c) !== null)
+    return by.length > 0 ? by : near(at(k), net.y[k]!, r + 0.3)
   }
   /** What stands on the lip between two cells that are open both. */
   const onLip = (a: number, b: number): readonly Collider[] => {

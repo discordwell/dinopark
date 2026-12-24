@@ -49,6 +49,7 @@ const OPENS = 6
 /** The one night's ground with everything that stands on it, at its height: the map's night with its rooms, the heart's houses, the land, and what the player built for pleasure. */
 function laidOut(act: BreachAct, heart: ReturnType<typeof heartOf>): { readonly roomed: BreachAct; readonly tall: BreachLevel } {
   const cleared = new Set<number>()
+  let open: Opened = NOTHING_OPENED
   /** The night's own things and the land dug round them. */
   const dug = (): { readonly roomed: BreachAct; readonly housed: BreachLevel; readonly land: LandLevel | null } => {
     const begun: BreachAct = { ...act, level: { ...withOwnPieces(act.level, act.park, cleared), heights: true, ...(heart === null ? {} : { houses: housesOf(heart) }) } }
@@ -56,11 +57,11 @@ function laidOut(act: BreachAct, heart: ReturnType<typeof heartOf>): { readonly 
     // The heart's houses, and the walk's bodies laid again round them.
     const round = heart === null ? roomed.level : withBodies(layHouses(roomed.level, heart), act.park, act.risk)
     const housed: BreachLevel = { ...round, geometry: { ...round.geometry, colliders: [...round.geometry.colliders, ...townWall(round, act.park)] } }
-    const laid = landOf(housed, act.park)
+    const laid = landOf(housed, act.park, [...open.raised])
     return { roomed, housed, land: laid === null || housed.own === undefined ? laid : { ...laid, lamps: [...laid.lamps, ...ownLamps(housed)] } }
   }
   /** Everything stood on it, but what is opened. */
-  const stood = ({ roomed, housed, land: whole }: ReturnType<typeof dug>, open: Opened): { readonly tall: BreachLevel; readonly traps: readonly Spot[] } => {
+  const stood = ({ roomed, housed, land: whole }: ReturnType<typeof dug>): { readonly tall: BreachLevel; readonly traps: readonly Spot[] } => {
     const land = whole === null ? null : landOpened(whole, open)
     const kept = housed.geometry.colliders.filter((c) => !open.solids.has(c.id))
     const grounded: BreachLevel = { ...housed, ...(land === null ? {} : { land }), geometry: { ...housed.geometry, colliders: land === null ? kept : [...kept.filter((c) => flatKept(housed, land, c)), ...landColliders(housed, land)] } }
@@ -74,21 +75,23 @@ function laidOut(act: BreachAct, heart: ReturnType<typeof heartOf>): { readonly 
     return { tall, traps }
   }
   let ground = dug()
-  let { tall, traps } = stood(ground, NOTHING_OPENED)
+  let { tall, traps } = stood(ground)
   // What is dug has its steps and its ramp up out of it; where his things left no ground for them, those lie down and the night is dug again.
   for (const metres of [8, 15]) {
     const about = ownAbout(tall, traps, metres)
     if (about.length === 0) continue
     for (const id of about) cleared.add(id)
     ground = dug()
-    ;({ tall, traps } = stood(ground, NOTHING_OPENED))
+    ;({ tall, traps } = stood(ground))
   }
   // Whatever still shuts a place off or holds him is opened, and what that opens is asked again.
-  let open: Opened = NOTHING_OPENED
   for (let n = 0; n < OPENS; n++) {
     const more = toOpen(tall, act.park, act.risk, open)
     if (more === null) break
-    ;({ tall } = stood(ground, (open = more)))
+    const again = more.raised.size > open.raised.size
+    open = more
+    if (again) ground = dug()
+    ;({ tall } = stood(ground))
   }
   const { roomed } = ground
   return { roomed, tall }
