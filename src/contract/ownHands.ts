@@ -67,7 +67,7 @@ export interface OwnHands {
   /** R340: in a jeep, where his two hands hold its wheel (eye space), `share` 0 on their way to 1 on it; `key`: the right one is at the key and turns it. Absent: he drives nothing. */
   readonly wheel?: { readonly left: Vec3; readonly right: Vec3; readonly share: number; readonly key: boolean }
   /** Seconds since the free hand closed on something it took, and what: it comes back toward the coat with it. Null: nothing taken lately. */
-  readonly took: { readonly seconds: number; readonly what: 'rounds' | 'box'; readonly rounds: number } | null
+  readonly took: { readonly seconds: number; readonly what: 'rounds' | 'box' | 'roll'; readonly rounds: number } | null
   /** A dressing wound round the left forearm by the right hand, 0 to 1 (the gun is away meanwhile); null: none being wound. */
   readonly binding: number | null
   /** It is on: the left sleeve wears it. */
@@ -130,8 +130,10 @@ export interface HandsState {
   readonly binding?: number
   /** One is on it, for the rest of the night. Absent: none. */
   readonly bound?: true
+  /** A dressing in the coat, taken out of a hut's box while he was whole; it goes on once he is hurt and it is quiet (src/core/breach/aid.ts). Absent: none. */
+  readonly roll?: true
   /** The last taking: when, what. Absent: none. */
-  readonly took?: { readonly tick: Tick; readonly what: LooseRounds['what']; readonly rounds: number }
+  readonly took?: { readonly tick: Tick; readonly what: LooseRounds['what'] | 'roll'; readonly rounds: number }
 }
 
 /** 2026-12-23: a door that stays shut, a radio nobody answers (src/core/breach/locked.ts). */
@@ -151,6 +153,8 @@ export interface LockedThing {
 export interface LooseRounds {
   readonly id: number
   readonly at: Vec2
+  /** They lie in the keepers' room of this zone, below ground (`BreachLevel.rooms`). Absent: above it. */
+  readonly zone?: number
   /** Which way they lie, radians about up. */
   readonly facing: number
   readonly what: 'rounds' | 'box'

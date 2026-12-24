@@ -326,6 +326,8 @@ async function step(q: URLSearchParams): Promise<string> {
   const heard = (await takeHeard()).map((h) => spoken(h, start * TICK_MS, '+'))
   return [
     `${ticks} ticks = ${(ticks * TICK_SECONDS).toFixed(3)} s (a tick is 1/${TICK_HZ} s); its inputs land ${(REACTION_MS / 1000).toFixed(3)} s in, read from tick ${REACTION_TICK}`,
+    // A turn given in a step of five ticks came in the next one, and a playtester wrote that the view had jumped "with no input" (far-3, 655 to 656).
+    ...(landing.length > 0 && ticks < REACTION_TICK && (inputs.keys.length > 0 || inputs.dx !== 0 || inputs.dy !== 0 || inputs.wheel !== 0 || inputs.click !== null) ? [`NOT YET IN THIS PICTURE: this step was shorter than that, so its keys and its turn come ${REACTION_TICK - ticks} ticks into the next step`] : []),
     await shoot(q.get('name')),
     await clockLine(),
     ...(heard.length > 0 ? heard : ['heard nothing']),
@@ -448,13 +450,18 @@ async function perform(op: string, q: URLSearchParams): Promise<string> {
         const near = b.actors.filter((a) => Math.hypot(a.at.x - p.at.x, a.at.z - p.at.z) < 60 && a.mode !== 'dead')
           .map((a) => [a.pack ?? -1, a.at.x, a.at.z, a.feet ?? 0, a.mode, a.prowl?.does ?? '', b.prowl?.find((m) => m.pack === a.pack)?.knows ?? '', a.kind])
         return JSON.stringify({ act: 'breach', tick: b.tick, x: p.at.x, z: p.at.z, y: p.feet ?? 0, yaw: p.yaw, rounds: b.rounds, hurt: b.hurt !== undefined, under: p.underground, party: b.dead.length, near,
-          leg: j?.leg.kind === 'road' ? `road ${j.leg.road.from}` : (j?.leg.area ?? null), done: j?.done, ends: level.road?.ends, jeeps: b.jeeps?.map((n) => [n.at.x, n.at.z, n.yaw, n.runs, n.dead ?? null, n.struck, n.road ?? null]), seat: p.jeep, blocks: level.road?.blocks.map((x) => [x.what, x.at.x, x.at.z]), big: [b.headline.phase, b.headline.at.x, b.headline.at.z], hatches: level.rooms?.[0]?.hatches.map((h) => [h.pen, h.hold, h.gate.outside.x, h.gate.outside.z, h.at.x, h.at.z]), gate: level.way?.town.gate.at })
+          leg: j?.leg.kind === 'road' ? `road ${j.leg.road.from}` : (j?.leg.area ?? null), done: j?.done, ends: level.road?.ends, jeeps: b.jeeps?.map((n) => [n.at.x, n.at.z, n.yaw, n.runs, n.dead ?? null, n.struck, n.road ?? null]), huts: level.stations.map((h) => [h.cell % 30 * 24 + 12, Math.floor(h.cell / 30) * 24 + 12, h.rounds, h.aid === true]), finds: level.finds, seat: p.jeep, blocks: level.road?.blocks.map((x) => [x.what, x.at.x, x.at.z]), big: [b.headline.phase, b.headline.at.x, b.headline.at.z], hatches: level.rooms?.[0]?.hatches.map((h) => [h.pen, h.hold, h.gate.outside.x, h.gate.outside.z, h.at.x, h.at.z]), gate: level.way?.town.gate.at })
       })
     }
     case 'at': {
       // For a builder (&builder=1): what is drawn at x, y of the picture (0 to 1), nearest first.
       if (q.get('builder') !== '1') throw new Refusal('unknown op at')
       return (await page.evaluate(([x, y]) => (window as unknown as { __fpAt?: (u: number, v: number) => string[] }).__fpAt?.(x!, y!) ?? [], [Number(q.get('x')), Number(q.get('y'))])).join('\n')
+    }
+    case 'drawn': {
+      // For a builder (&builder=1): the moving things of the scene whose name holds `like`, where each stands and whether it is hidden.
+      if (q.get('builder') !== '1') throw new Refusal('unknown op drawn')
+      return (await page.evaluate((like) => (window as unknown as { __fpDrawn?: (like: string) => string[] }).__fpDrawn?.(like) ?? [], q.get('like') ?? '')).join('\n')
     }
     case 'night': {
       // For tools that steer a play by the ground's own ways (HAND_CHECK=1), and never for a player: the act as it stands, its typed arrays named.

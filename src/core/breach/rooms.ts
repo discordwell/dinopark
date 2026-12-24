@@ -340,7 +340,7 @@ function sawYouGo(level: Zoned, s: BreachState, x: HatchAt, events: GameEvent[])
   const saw = (a: Actor): boolean => {
     if (a.mode === 'dead' || a.mode === 'stunned' || a.busy !== undefined) return false
     const mind = s.prowl?.find((m) => m.pack === a.pack)
-    if (mind !== undefined) return mind.knows === 'coming' || (mind.knows === 'curious' && mind.hadYou !== undefined) || (mind.knows === 'searching' && mind.sensed !== undefined && distance(mind.sensed, x.h.at) <= HATCH_WATCH.searchMetres)
+    if (mind !== undefined) return mind.knows === 'coming' || (mind.knows === 'curious' && mind.hadYou !== undefined) || (mind.knows === 'searching' && mind.sensed !== undefined && distance(mind.sensed, x.h.at) <= HATCH_WATCH.searchMetres) || (mind.knows === 'shy' && distance(mind.gun!.at, x.h.at) <= HATCH_WATCH.searchMetres)
     const att = s.attention[a.id] ?? IGNORING
     return att.state !== 'ignoring' || att.noticed > HUNTER_SIGHT.warnSeconds / 2 || (a.mode === 'search' && a.searchAt !== undefined && distance(a.searchAt, x.h.at) <= HATCH_WATCH.searchMetres)
   }
@@ -458,7 +458,7 @@ export function atTheRoomAgain(b: BreachState, level: BreachLevel): BreachState 
     racksTaken: was.racksTaken, racksLeft: was.racksLeft,
     tick: b.tick,
     player: { ...was.player, at: room.room.at, inside: null },
-    ...(level.prowl === undefined ? {} : { prowl: startMinds(level, b.tick)! }),
+    ...(level.prowl === undefined ? {} : { prowl: startMinds(level, b.tick, b.prowl)! }),
     actors,
     attention: actors.map(() => IGNORING),
     headline: startHeadline(level),

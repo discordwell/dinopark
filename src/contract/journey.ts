@@ -41,10 +41,10 @@ export interface Journey {
   /** What he has been told the first time (RoomsNight.first): it is not said again in the next area. */
   readonly told?: readonly FirstTime[]
   /**
-   * He is through the gate at the leg's end, on the way to `to`, since `at`: its leaves have shut behind him, and the next leg begins as
-   * soon as it is laid (src/core/journey/legs.ts `nextLeg`). Absent: he is on the leg.
+   * He is through the gate at the leg's end, on the way to `to`, since `at`: its leaves shut behind him. He may stand there and look about as long as he likes; once
+   * they are shut and he goes on along the road, `goes`, it grows dark, and the next leg begins as soon as it is laid (src/core/journey/legs.ts `nextLeg`). Absent: he is on the leg.
    */
-  readonly through?: { readonly to: Goal | 'road'; readonly at: Tick }
+  readonly through?: { readonly to: Goal | 'road'; readonly at: Tick; readonly goes?: Tick; /** What was close behind him, which runs into the shut leaves. */ readonly after?: 'headline' | ActorId }
 }
 
 /** An area as he left it: whose pens stood open, who died there of its own, and which of the men fell and where. */
@@ -63,6 +63,17 @@ export interface Laying {
   readonly late: number
   /** His chair is in it, with the guard post and the airfield: he does not come to it by road. */
   readonly chair?: true
+  /** What is set where its ways are emptiest (src/core/journey/finds.ts). Absent: nothing. */
+  readonly finds?: readonly FindKind[]
+}
+
+/** A battery lamp left burning by a pushchair on its side; a set somebody left playing; a flare that has just been lit; a balloon under the one lamp that stands alone. */
+export type FindKind = 'lamp' | 'radio' | 'flare' | 'balloon'
+export interface Find {
+  readonly kind: FindKind
+  readonly at: Vec2
+  /** As an entity's: 0 leaves its front at +Z. */
+  readonly facing: number
 }
 
 /** The opening's animal as it goes from its own area to the last road: its kind and what he gave it. */
@@ -152,8 +163,15 @@ export interface JeepNight {
   readonly yaw: number
   /** Its motor runs. */
   readonly runs: boolean
-  /** Seconds the key has been held over, and how often it has coughed. */
+  /** Seconds its starter has gone, over all the turns of the key, and its motor after it for as long as that matters (`JEEP.key.settles`). */
   readonly turned: number
+  /** The key is turned: the starter goes until it coughs or the motor catches. */
+  readonly over?: true
+  /** The key he turns it with is down, since before this tick; and when it last coughed. */
+  readonly asks?: true
+  readonly coughed?: Tick
+  /** How far he leans on the wheel, -1 to 1, to the right. */
+  readonly lean?: number
   /** What it wanted is in it. */
   readonly has?: true
   /** On the road, driven: which arm, how far along it, how far off its middle (to the right), and its pace, metres a second. */
@@ -175,6 +193,9 @@ export interface InJeep {
   readonly door: Vec2
   readonly leaves?: Tick
 }
+
+/** He has come to one of an area's finds (`BreachLevel.finds`). */
+export type FindEvent = { readonly kind: 'find'; readonly what: FindKind; readonly at: Vec2 }
 
 /** What is seen and heard of a jeep (sounds, and the tools). */
 export type JeepEvent = {

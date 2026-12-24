@@ -11,7 +11,10 @@ import { GATE_LEAVE } from '../../data/mapNight.ts'
 import { TICK_HZ } from '../../data/scale.ts'
 import { distance, type Vec2 } from '../../geom/vec2.ts'
 import { wayDown } from '../../ground/ways.ts'
-import { groundAt } from '../../ground/world.ts'
+import { collidersIn } from '../../geom/colliders.ts'
+import { signedDistance } from '../../geom/shapes.ts'
+import { HEIGHTS } from '../../data/ground.ts'
+import { fitsAt, groundAt, worldOf } from '../../ground/world.ts'
 import { atTheLastRoom } from '../../testing/lastRoom.ts'
 import { oneNight, stepNight } from '../../testing/oneNight.ts'
 import { REFERENCE_PARK_NAMES, type ReferenceParkName } from '../../testing/referenceParks.ts'
@@ -19,7 +22,7 @@ import { breachView } from '../../view/firstPersonView.ts'
 import { gateFrame } from '../gateWay.ts'
 import { wayOut } from '../power.ts'
 import { bigOneWalks } from './bigOneNight.ts'
-import { bigGoes, bigHasGone, bigPasses } from './bigWay.ts'
+import { bigComesTo, bigGoes, bigHasGone, bigPasses } from './bigWay.ts'
 
 const last = new Map<ReferenceParkName, BreachAct>()
 /** The night with the last all-clear given and he still below, its hunters out of it, `seconds` on. */
@@ -70,7 +73,7 @@ describe.each(REFERENCE_PARK_NAMES)('the last walk on %s', (name) => {
     expect(still).toBeLessThanOrEqual(2)
   }, 120_000)
 
-  it('the gate stands shut until he comes to it, opens before him, and he is out over its line and nowhere before', () => {
+  it('the gate stands shut until he comes to it, opens before him, he is out past its line and nowhere before, and it is over once he goes on', () => {
     let act = up(sounded(name), 50)
     const { level } = act, gate = level.way!.town.gate
     // It has had its bite and is gone: the gate alone.
@@ -85,10 +88,17 @@ describe.each(REFERENCE_PARK_NAMES)('the last walk on %s', (name) => {
     const forward: FirstPersonInput = { ...IDLE_INPUT, moveZ: 1 }
     let [shut, ended] = [null as number | null, null as number | null]
     const outs: number[] = []
-    for (let i = 0; i < 25 * TICK_HZ && ended === null; i++) {
-      // Through, and there he turns round, stands, and walks back at the gate.
+    for (let i = 0; i < 40 * TICK_HZ && ended === null; i++) {
+      // Through, and there he turns round, stands, and walks back at the gate; and long after it has shut he turns again, and goes on along the road.
       const t = act.breach.leaving === undefined ? -1 : (act.breach.tick - act.breach.leaving.since) / TICK_HZ
-      const r = advanceBreach(act, t < 2 ? forward : t < 3 ? { ...IDLE_INPUT, yawDelta: Math.PI / TICK_HZ } : t < 5 ? IDLE_INPUT : forward)
+      if (t >= 20 && t < 20.02) {
+        // "He went out by accident", and the black came while he looked about (playtest far-3): it waits for him, and his look and his steps are his.
+        expect(breachView(act, []).way!.leaving!.fade).toBe(0)
+        expect(Math.abs(Math.atan2(Math.sin(act.breach.player.yaw - gate.yaw), Math.cos(act.breach.player.yaw - gate.yaw)))).toBeLessThan(0.3)
+        expect(Math.max(...outs.slice(-60))).toBeLessThanOrEqual(-GATE_LEAVE.free.step + 1e-6)
+      }
+      const turns = (t >= 2 && t < 3) || (t >= 20 && t < 21)
+      const r = advanceBreach(act, turns ? { ...IDLE_INPUT, yawDelta: Math.PI / TICK_HZ } : t >= 3 && t < 5 ? IDLE_INPUT : forward)
       if (!r.ok) throw new Error('refused')
       if (r.events.some((e) => e.kind === 'gateSlams')) shut = i
       if (r.state.act !== 'breach') { ended = i; break }
@@ -96,11 +106,9 @@ describe.each(REFERENCE_PARK_NAMES)('the last walk on %s', (name) => {
       if (act.breach.leaving !== undefined) outs.push(gateFrame(level.way!, act.breach.player.at).out)
     }
     expect(shut).not.toBeNull()
-    expect((ended! - shut!) / TICK_HZ).toBeGreaterThan(5)
-    // His own look (he has turned to the gate again), his own steps, and no way back in.
-    expect(Math.abs(Math.atan2(Math.sin(act.breach.player.yaw - gate.yaw), Math.cos(act.breach.player.yaw - gate.yaw)))).toBeLessThan(0.3)
-    expect(Math.max(...outs.slice(-60))).toBeLessThanOrEqual(-GATE_LEAVE.free.step + 1e-6)
-    expect(Math.min(...outs)).toBeLessThan(-GATE_LEAVE.free.step - 1)
+    expect(ended, 'he goes on, and it is over').not.toBeNull()
+    expect((ended! - shut!) / TICK_HZ).toBeGreaterThan(17)
+    expect(Math.min(...outs)).toBeLessThan(-GATE_LEAVE.free.away)
     // Nothing of a town or a card before the dark is over: its lamps go with the slam and come back late, and the picture is black before the card.
     expect(breachView(act, []).way!.leaving!.fade).toBeGreaterThan(0.8)
     expect(breachView(act, []).moments.map((m) => m.cue.sound).filter((s) => /^(animal|pack)\./.test(s))).toEqual([])
@@ -130,4 +138,22 @@ it('comes up onto a bridge whose foot it meets at a slant', () => {
 it('goes on from wherever it stands on its way', () => {
   const { level } = sounded('exposed')
   expect(bigPasses(level, { x: 75.9, z: 297 }, { x: 87.9, z: 275.3 }, { x: 254, z: 300 })).toBeGreaterThan(100)
+})
+
+// Exposed seeds 2 and 6, 2026-12-24: a charge left it with its shoulder in a footbridge's deck, every step was refused, and it stood under the hut he hid in for twenty minutes.
+it('goes on from under a footbridge, wherever its shoulder is in the deck', () => {
+  const { level, breach } = sounded('exposed'), w = worldOf(level), out = wayOut(level)
+  const stuck: { at: Vec2; y: number }[] = []
+  for (let x = 60; x < 600; x += 1.7) for (let z = 60; z < 520 && stuck.length < 5; z += 1.7) {
+    const at = { x, z }, y = groundAt(level, at)
+    if (y > -1.5 || stuck.some((q) => distance(q.at, at) < 12) || fitsAt(w, at, y, HEIGHTS.moves, HEIGHTS.fits.big.tall) || bigComesTo(level, at) === null) continue
+    if (collidersIn(w.set, { min: { x: x - 1, z: z - 1 }, max: { x: x + 1, z: z + 1 } }, (c) => c.id.startsWith('deck:')).some((c) => signedDistance(c.shape, at).distance < HEIGHTS.moves)) stuck.push({ at, y })
+  }
+  expect(stuck.length).toBeGreaterThan(0)
+  for (const { at, y } of stuck) {
+    let h: HeadlineState = { ...breach.headline, phase: 'called', at, feet: y, facing: 0 }
+    delete (h as { way?: unknown }).way
+    for (let i = 0; i < 8 * TICK_HZ; i++) h = bigGoes(level, h, out, 5, 1000 + i)
+    expect(distance(h.at, at), `${at.x},${at.z}`).toBeGreaterThan(5)
+  }
 })

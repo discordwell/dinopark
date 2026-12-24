@@ -28,12 +28,13 @@ import { aloft } from './aloft.ts'
 import { jeepUses, type JeepUse } from '../journey/jeep.ts'
 import * as exact from '../geom/exactMath.ts'
 import { aidAt, aidPoint, rackAt, rackPoint, refugeDark } from './power.ts'
+import { liesAt, looseNow } from './looseRounds.ts'
 
 export type Usable =
   | { readonly kind: 'lever'; readonly relay: LevelRelay; readonly at: Vec3 }
   | { readonly kind: 'rack'; readonly station: SiteCell; readonly at: Vec3 }
   | { readonly kind: 'radio'; readonly at: Vec3 }
-  /** R333: a hut's first-aid box with its dressing in it, while you are hurt. */
+  /** R333: a hut's first-aid box with its dressing in it, while you are hurt or carry none. */
   | { readonly kind: 'aid'; readonly station: SiteCell; readonly at: Vec3 }
   | { readonly kind: 'rounds'; readonly rounds: LooseRounds; readonly at: Vec3 }
   | { readonly kind: 'locked'; readonly thing: LockedThing; readonly at: Vec3 }
@@ -59,7 +60,7 @@ export type RoomUsable =
   | { readonly kind: 'crank'; readonly zone: number; readonly at: Vec3 }
 
 /** What `usableOf` reads of the night. */
-export type UsableFrom = Pick<BreachState, 'player' | 'relaysOn' | 'relayProgress' | 'racksTaken' | 'racksLeft' | 'aidUsed' | 'hurt' | 'holding' | 'hands' | 'rooms' | 'useHeld' | 'cables' | 'coasters' | 'jeeps' | 'part'>
+export type UsableFrom = Pick<BreachState, 'tick' | 'hits' | 'player' | 'relaysOn' | 'relayProgress' | 'racksTaken' | 'racksLeft' | 'aidUsed' | 'hurt' | 'holding' | 'hands' | 'rooms' | 'useHeld' | 'cables' | 'coasters' | 'jeeps' | 'part'>
 
 /**
  * A lever's bar (src/assets/looks/brochure/lever.ts `leverGrip`, the asset the night draws): across the box's front `z`
@@ -101,7 +102,7 @@ export function offLook(from: Vec2, yaw: number, to: Vec2): number {
 }
 
 /** The zone a pen's tunnel leads from, or null. */
-const zoneOfPen = (level: BreachLevel, pen: PenId | null): number | null => hatchOfPen(level, pen)?.zone ?? null
+export const zoneOfPen = (level: BreachLevel, pen: PenId | null): number | null => hatchOfPen(level, pen)?.zone ?? null
 
 /** Nearer a locker than this the hand goes to the lid this far before you, metres. */
 const LID_NEAR = 0.5
@@ -224,6 +225,7 @@ export function usableOf(level: BreachLevel, b: UsableFrom): Usable | null {
   if (b.player.underground !== null) {
     const zone = zoneOfPen(level, b.player.underground)
     for (const t of lockedOf(level)) if (t.zone !== undefined && t.zone === zone) locked(t)
+    for (const r of looseNow(level, b)) if (r.zone !== undefined && r.zone === zone && !b.hands.taken.includes(r.id) && gap(at, r.at) <= ARM.metres.rounds && offLook(at, yaw, r.at) <= radians(ARM.lookDegrees)) found.push({ u: { kind: 'rounds', rounds: r, at: { x: r.at.x, y: liesAt(level, r) + 0.05, z: r.at.z } }, off: offLook(at, yaw, r.at) })
     return best()
   }
   for (const { u, off } of upUsable(level, b)) if (off <= radians(ARM.roomDegrees)) found.push({ u, off })
@@ -245,7 +247,7 @@ export function usableOf(level: BreachLevel, b: UsableFrom): Usable | null {
     const bar = barFrom(b, relay, at)
     if (bar !== null) add({ kind: 'lever', relay, at: bar }, ARM.metres.lever)
   }
-  if (b.hurt !== undefined) for (const s of level.stations) {
+  if (b.hurt !== undefined || (b.hands !== undefined && b.hands.roll !== true)) for (const s of level.stations) {
     if (s.aid !== true || !aidAt(level, b, s.cell)) continue
     const p = aidPoint(level, s.cell), at3 = { x: p.x, y: groundAt(level, p) + p.y, z: p.z }
     if (gap(at, p) > ARM.metres.aid || (level.heights !== undefined && !clear(level, yourEye(level, b.player), at3))) continue
@@ -265,9 +267,9 @@ export function usableOf(level: BreachLevel, b: UsableFrom): Usable | null {
   }
   const radio = level.way?.airfield.radio
   if (radio !== undefined) add({ kind: 'radio', at: { x: radio.x, y: assetSpec('prop.crate').size[1] * WAY_RADIO.crate + (assetSpec('prop.radio').size[1] * WAY_RADIO.scale) / 2, z: radio.z } }, ARM.metres.radio)
-  for (const r of level.loose ?? []) {
-    if (b.hands.taken.includes(r.id)) continue
-    add({ kind: 'rounds', rounds: r, at: { x: r.at.x, y: groundAt(level, r.at) + 0.05, z: r.at.z } }, ARM.metres.rounds)
+  for (const r of looseNow(level, b)) {
+    if (r.zone !== undefined || b.hands.taken.includes(r.id)) continue
+    add({ kind: 'rounds', rounds: r, at: { x: r.at.x, y: liesAt(level, r) + 0.05, z: r.at.z } }, ARM.metres.rounds)
   }
   return best()
 }

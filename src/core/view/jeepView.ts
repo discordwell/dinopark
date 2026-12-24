@@ -31,7 +31,7 @@ export function jeepEntities(level: BreachLevel, b: BreachState): EntityView[] {
     const waits = !n.runs && n.dead === undefined && b.player.jeep === undefined, left = n.dead !== undefined && b.player.jeep === undefined
     const struck = n.struck >= JEEP.smash.blows - 2 ? 2 : n.struck >= 2 ? 1 : 0
     // The road's turn, and what his hands add to it, on the wheel.
-    const hub = onJeep(n, { ahead: WHEEL_AT.z, right: -WHEEL_AT.x }), turn = n.road === undefined ? 0 : wheelTurn(level, n)
+    const hub = onJeep(n, { ahead: WHEEL_AT.z, right: -WHEEL_AT.x }), turn = wheelTurn(level, n)
     return [
       entity(`jeep:${id}`, 'jeep.road', v3(n.at.x, y, n.at.z), { facing: facingOf(n.yaw), variant: (waits || left || (sits > 0 && !within) ? 1 : 0) + (within ? 2 : 0) + 4 * lampsOf(n) + 16 * struck }),
       entity(`jeep:wheel:${id}`, 'jeep.wheel', v3(hub.x, y + WHEEL_AT.y, hub.z), { facing: facingOf(n.yaw), tilt: -WHEEL_AT.lean, clip: 'turn', clipTime: Math.PI + turn }),
@@ -48,11 +48,13 @@ const along = (p: Vec2): number => (p.x * 1.7 + p.z * 2.3) % (2 * Math.PI)
 const WHEEL_AT = { x: 0.44, y: 1.2, z: 0.36, lean: 0.52, rim: 0.2 } as const
 /** Its key, to the right of the wheel under the dials. */
 const KEY_AT = { ahead: 0.42, right: -0.12, high: 1.1 } as const
-/** How far the wheel is turned: by the bend of the road just ahead. */
+/** How far the wheel is turned, to the right: where he leans on it, and with the bend of the road just ahead. */
 function wheelTurn(level: BreachLevel, n: NonNullable<BreachState['jeeps']>[number]): number {
+  const leans = (n.lean ?? 0) * 0.9
+  if (n.road === undefined) return leans
   const line = level.road!.lines[n.road!.arm]!, on = pointAlong(line, n.road!.along + 6).along, now = pointAlong(line, n.road!.along).along
   const bend = exact.atan2(now.x * on.z - now.z * on.x, now.x * on.x + now.z * on.z)
-  return Math.max(-1.1, Math.min(1.1, bend * 2.6))
+  return Math.max(-1.1, Math.min(1.1, bend * 2.6)) + leans
 }
 
 /** Where his hands are on its wheel, at ten and at two, going round a little with it; the right one at the key until it runs. Null: he sits in none, or it stands dead. */
@@ -61,13 +63,13 @@ export function jeepHands({ level, breach: b }: BreachAct): { readonly left: Vec
   if (sits === undefined || level.road === undefined) return null
   const n = b.jeeps![sits.id]!
   if (n.dead !== undefined) return null
-  const y = topAt(level, n.at), turn = n.road === undefined ? 0 : wheelTurn(level, n), lean = WHEEL_AT.lean
+  const y = topAt(level, n.at), turn = wheelTurn(level, n), lean = WHEEL_AT.lean
   // Round the rim from its top, to the right as he sits; its top leans away from him.
   const on = (a: number): Vec3 => {
     const [r, u] = [WHEEL_AT.rim * exact.sin(a), WHEEL_AT.rim * exact.cos(a)], p = onJeep(n, { ahead: WHEEL_AT.z + u * exact.sin(lean), right: -WHEEL_AT.x + r })
     return v3(p.x, y + WHEEL_AT.y + u * exact.cos(lean), p.z)
   }
-  const key = !n.runs && b.useHeld, at = onJeep(n, KEY_AT)
+  const key = !n.runs && (n.over === true || n.asks === true), at = onJeep(n, KEY_AT)
   return { left: on(-1 + turn * 0.6), right: key ? v3(at.x, y + KEY_AT.high, at.z) : on(1 + turn * 0.6), share: seatedShare(b, sits), key }
 }
 

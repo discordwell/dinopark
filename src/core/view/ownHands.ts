@@ -17,13 +17,14 @@ import { AMMO, JOB } from '../data/breach.ts'
 import { STATION_ROOM } from '../data/look.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { aimOf, pulledBy } from '../breach/ownHands.ts'
-import { usableOf } from '../breach/usable.ts'
+import { usableOf, zoneOfPen } from '../breach/usable.ts'
 import { HATCH_PEEK } from '../data/room.ts'
 import { forward } from '../geom/vec2.ts'
 import { groundAt } from '../ground/world.ts'
 import { jeepHands } from './jeepView.ts'
-import { roomReachOf } from './roomView.ts'
+import { belowRoom, roomReachOf } from './roomView.ts'
 import { spoken } from './speech.ts'
+import { liesAt, looseNow } from '../breach/looseRounds.ts'
 
 /** What the free hand goes to: the one thing use works (usable.ts), the lid you look out from under, the tunnel door's wheel in the opening. */
 function reachOf(act: BreachAct, caps: readonly Keycap[], hold: number | null, shut: number | null): WorldReach | null {
@@ -63,8 +64,8 @@ function reachOf(act: BreachAct, caps: readonly Keycap[], hold: number | null, s
         return { grip: 'take', at: u.at, done: null, strain: 0 }
       // R340: a jeep's door, its key held over, what it wants.
       case 'jeep': {
-        const { does, id } = u.use, turned = b.jeeps![id]?.turned ?? 0
-        return { grip: does === 'key' ? 'press' : 'take', at: u.at, done: does === 'key' && b.useHeld ? Math.min(1, turned / JEEP.key.seconds) : null, strain: does === 'key' && b.useHeld ? 0.6 : 0 }
+        const { does, id } = u.use, n = b.jeeps![id], turned = n?.turned ?? 0, over = n?.over === true || n?.asks === true
+        return { grip: does === 'key' ? 'press' : 'take', at: u.at, done: does === 'key' && over ? Math.min(1, turned / JEEP.key.seconds) : null, strain: does === 'key' && over ? 0.6 : 0 }
       }
       default:
         return roomReachOf(level, b, u)
@@ -172,8 +173,9 @@ export function withoutScreen(act: BreachAct, view: FirstPersonView, events: rea
   if (hands === null) return view
   const { keycaps: _keys, foldedMap: _fold, mends: _mends, jobLights: _lights, ...rest } = view
   const taken = act.breach.hands!.taken
-  const loose = (act.level.loose ?? []).filter((r) => !taken.includes(r.id)).map((r): EntityView => ({
-    key: `loose:${r.id}`, asset: 'prop.rounds', at: { x: r.at.x, y: groundAt(act.level, r.at), z: r.at.z }, facing: r.facing, clip: null, clipTime: 0, scale: 1, length: null, tint: 'none', variant: r.what === 'box' ? REVOLVER.chambers + 1 : r.rounds,
+  const { level, breach } = act, room = belowRoom(level, breach) ? zoneOfPen(level, breach.player.underground) : undefined
+  const loose = looseNow(level, breach).filter((r) => !taken.includes(r.id) && r.zone === room).map((r): EntityView => ({
+    key: `loose:${r.id}`, asset: 'prop.rounds', at: { x: r.at.x, y: liesAt(level, r), z: r.at.z }, facing: r.facing, clip: null, clipTime: 0, scale: 1, length: null, tint: 'none', variant: r.what === 'box' ? REVOLVER.chambers + 1 : r.rounds,
   }))
   return { ...rest, entities: [...view.entities.filter((e) => !overTheWorld(e)).map(shownAsItIs(act.level)), ...loose], sounds: spoken(act, events, view.sounds), hands }
 }

@@ -12,9 +12,11 @@ import type { Advance, BreachAct, EndingAct, GameEvent } from '../../contract/ga
 import { doorstepOf, levelColliders } from '../../level/geometry.ts'
 import { bigOneHears, jobWakes, sirenWakes } from '../breach/animals/step.ts'
 import { packEventsOf, preyOf, stepPackAnimals } from '../breach/animals/pack.ts'
+import { standClear } from '../breach/animals/standClear.ts'
 import { stepQuiet } from '../breach/animals/quiet.ts'
 import { bigOneBody } from '../breach/animals/spawn.ts'
 import { droppedMetres, prowls, soundsOf } from '../breach/animals/prowl.ts'
+import { trailOf } from '../breach/animals/ends.ts'
 import { stooped } from '../breach/stoop.ts'
 import { bigOneLeavesTheDoor, bigOneStirs, huntsTheNight, stepBigOne, warmHome } from '../breach/animals/bigOneNight.ts'
 import { endingCard } from '../breach/ending.ts'
@@ -31,10 +33,11 @@ import { detailAtDoor } from '../breach/party.ts'
 import { pickUpMap, stepMap } from '../breach/map.ts'
 import { stepFirstTimes } from '../breach/firstTimes.ts'
 import { stepStirs } from '../breach/stirs.ts'
+import { stepFinds } from '../journey/finds.ts'
 import { roomsHold, roomsInput, stepRooms, stepsUp, windAllClear } from '../breach/rooms.ts'
 import { stepPens } from '../breach/animals/holders.ts'
 import { armUnderMap, drawOther, heldMapInput, knocksMap, mapNightOn, mapUpNow, outAtTheGate, stepMapNight } from '../breach/mapNight.ts'
-import { passGate, stepLeave } from '../breach/gateLeave.ts'
+import { passGate, stepLeave, throughTheGap, underGate } from '../breach/gateLeave.ts'
 import { stepThrough, through, wentThrough } from '../journey/gates.ts'
 import { byJeeps, crossing, inJeepLight, jeepHolds, jeepStep, motorOf, starterHeard, stepJeeps, struckBy } from '../journey/jeep.ts'
 import { atTheJeep } from '../journey/jeepCalls.ts'
@@ -42,7 +45,7 @@ import { rackRifle } from '../breach/hands.ts'
 import { litAt } from '../breach/sight.ts'
 import { inLampLight, inTheLight } from '../breach/wayLamps.ts'
 import { comingUp, handsInput, pulledBy, shotCells, sprungBack, stepOwnHands, takeLoose, tryLocked } from '../breach/ownHands.ts'
-import { stepBinding, takeAid } from '../breach/aid.ts'
+import { bindsHisOwn, stepBinding, takeAid } from '../breach/aid.ts'
 import { takeFlares, throwFlare } from '../breach/flare.ts'
 import { offLook } from '../breach/usable.ts'
 import { postsOf } from '../breach/posts.ts'
@@ -89,7 +92,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   }
 
   // ---- R339: through a leg's gate, its leaves shutting behind you: the next leg begins as soon as it is laid (core/journey/legs.ts)
-  if (act.journey?.through !== undefined) return { ok: true, state: { ...act, breach: stepThrough({ ...act, breach: b }, input, events) }, events }
+  if (act.journey?.through !== undefined) return { ok: true, state: stepThrough({ ...act, breach: b }, input, events), events }
 
   // ---- R80: the waking after a death: your input is ignored while the screen shows the death and its red beat
   const waking = b.wokeAt !== undefined && b.tick - b.wokeAt <= Math.round((WAKE.holdSeconds + WAKE.redSeconds) * TICK_HZ)
@@ -108,7 +111,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   // R340: and a jeep on the road, with him in it.
   if (b.jeeps !== undefined) b = stepJeeps(level, b, input, input.use ? ((u) => (u?.kind === 'jeep' ? u.use : null))(usableOf(level, b)) : null, events)
   const before = b.player
-  const moved = jeepStep(level, b, input, TICK_SECONDS) ?? upStep(level, b, input, TICK_SECONDS) ?? movePlayer(level, before, input, TICK_SECONDS, b.rooms?.move !== undefined)
+  const moved = jeepStep(level, b, input, TICK_SECONDS) ?? upStep(level, b, input, TICK_SECONDS) ?? throughTheGap(level, b, input) ?? movePlayer(level, before, input, TICK_SECONDS, b.rooms?.move !== undefined)
   // Round eleven (BODY): you stop at a living animal's body.
   const free = moved.player.underground === null && moved.player.up === undefined && moved.player.jeep === undefined
   const stopped = free ? byJeeps(b, stopAtBodies(level, before.at, moved.player.at, b.actors, level.heights === undefined ? undefined : moved.player.feet)) : moved.player.at
@@ -123,6 +126,8 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   if ((player.stance !== 'crouch' || level.prowl !== undefined) && Math.floor(player.walkedMetres / PLAYER.strideMetres) > Math.floor(before.walkedMetres / PLAYER.strideMetres)) {
     events.push({ kind: 'footstep', stance: player.stance })
   }
+  const over = player.jeep === undefined ? underGate(level, b, player.at) : null
+  if (over !== null && underGate(level, b, before.at) === null) events.push({ kind: 'gateUnder', at: over })
   // Sound's ask of 2026-12-19T03:40Z: a step that went nowhere is heard.
   const stop: ReturnType<typeof stoppedShort> = player.up === undefined && player.jeep === undefined ? stoppedShort(level, before, player, input, TICK_SECONDS) : { stoppedMetres: undefined, bump: null }
   // R213: walked into the town's gate before it opens, it is heard locked.
@@ -221,6 +226,8 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     player = b.player
   }
   b = { ...b, noises }
+  // What a hunter's nose finds of your way (animals/ends.ts).
+  if (level.prowl !== undefined) b = { ...b, trail: trailOf(level, b.trail, player) }
   // home/rooms (R235): what the pens' animals hear of you, before they step.
   if (b.rooms !== undefined) b = stepPens(level, act.breach.player, b, events)
   // R326: and of the train of his coaster.
@@ -250,7 +257,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
 
   // ---- the animals and the headline (unit breach-animals)
   // lane/pack, 2026-12-19: under the second fight (BreachState.fight) the turned pairs are stepped by pack.ts; otherwise this is stepAnimals.
-  const animals = stepPackAnimals(level, {
+  const stepped = stepPackAnimals(level, {
     tick: b.tick,
     player,
     from: before.at,
@@ -267,7 +274,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     doorGrace: doorGrace || waking,
     lit,
     // R232: a prowling pair hears what you did this tick.
-    ...(b.prowl === undefined ? {} : { prowl: b.prowl, sounds: [...drowned(soundsOf(level, before, player, b.rooms?.acts ?? [], events, shotFrom, blast === null ? null : { at: blast.at, metres: blast.metres ?? JOB.earshotMetres }), trains, player.at), ...hornHeard(events), ...starterHeard(events)] }),
+    ...(b.prowl === undefined ? {} : { prowl: b.prowl, trail: b.trail, sounds: [...drowned(soundsOf(level, before, player, b.rooms?.acts ?? [], events, shotFrom, blast === null ? null : { at: blast.at, metres: blast.metres ?? JOB.earshotMetres }), trains, player.at), ...hornHeard(events), ...starterHeard(events)] }),
     ...(b.cables === undefined ? {} : { hums: humsOf(level, b)! }),
     ...(trains === undefined ? {} : { trains }),
     ...((motor) => (motor === undefined ? {} : { motor }))(motorOf(level, b)),
@@ -284,6 +291,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     ...(waking || b.boarding !== undefined ? { helpless: true } : {}),
     ...(b.rooms !== undefined && b.useHeld && (b.hurt === undefined || b.withYou.length > 0) && usableOf(level, b)?.kind === 'wheel' ? { busy: true as const } : {}),
   }, b.fight, preyOf(b))
+  const animals = { ...stepped, actors: standClear(level, b, player, stepped.actors) }
   // For sound (asked by look): each loud act, and each actor whose attention turned this tick.
   for (const noise of b.noises) events.push({ kind: 'noise', noise })
   // R81: an animal near you that begins to warn knocks the map down (under the map's night, R183 (1): `knocksMap`).
@@ -342,7 +350,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   const mended = mend(b, inside !== null && inside !== level.strongpoint && level.stations.some((s) => s.cell === inside && s.aid === undefined) && !refugeDark(level, b.relaysOn, inside), mindedNow(b))
   b = mended.state
   events.push(...mended.events)
-  b = stepBinding(b, events)
+  b = stepBinding(bindsHisOwn(b, mindedNow(b)), events)
 
   // ---- relays (r77, R19) and the strongpoint door (r75)
   const onBefore = b.relaysOn
@@ -367,6 +375,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   b = stepQuiet(level, b, (at) => inTheLight(level, act.park, b, at, b.tick))
   // 2026-12-23: where nothing hunts near you, something of your own park stirs (STIRS).
   b = stepStirs(level, b, events)
+  b = stepFinds(level, b, events)
   // ---- R219, R220: the big one's errands on the map's night (nothing on today's)
   b = stepBigOne(level, b, events as BreachEvent[])
 
@@ -387,7 +396,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   const on = act.journey === undefined ? null : wentThrough(level, b)
   if (on !== null) return { ok: true, state: through(act, b, on, events), events }
   // lane/way (R178 (4)): under the map's night the night ends at the town's gate, open; R222: as it shuts behind you.
-  if (mapNightOn(level) && outAtTheGate(level, b)) {
+  if (mapNightOn(level) && level.onward !== true && outAtTheGate(level, b)) {
     const leaving = passGate(level, b, events)
     return leaving === null ? end(act, b, 'escape', events) : { ok: true, state: { ...act, breach: leaving }, events }
   }

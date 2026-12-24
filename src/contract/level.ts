@@ -21,7 +21,7 @@ import type { LandLevel } from './land.ts'
 import type { HousesLevel } from './houses.ts'
 import type { OwnLevel } from './ownPark.ts'
 import type { LooseRounds } from './ownHands.ts'
-import type { RoadLevel } from './journey.ts'
+import type { Find, RoadLevel } from './journey.ts'
 
 /**
  * The builder choice that put a threat where it is (r87, R14). Every lethal hit carries one.
@@ -345,6 +345,8 @@ export interface BreachLevel {
   readonly onward?: true
   /** R341 (src/core/journey/worse.ts): those who did not get away, where they lie. Absent: none is shown. */
   readonly lie?: readonly LyingDead[]
+  /** R343 (src/core/journey/finds.ts): what is set where its ways are emptiest. Absent: nothing. */
+  readonly finds?: readonly Find[]
 }
 
 /** Somebody who did not get away. */

@@ -12,7 +12,7 @@ import * as exact from '../../geom/exactMath.ts'
 import { nearestOnSegment } from '../roomPlace.ts'
 import { add, distance, scale, sub, type Spot, type Vec2 } from '../../geom/vec2.ts'
 import { netOf, openNear, walksStraight, hasWay, wayBetween, wayDown, type Gait, type Net } from '../../ground/ways.ts'
-import { groundAt, moveBody, spotOf, worldOf } from '../../ground/world.ts'
+import { fitsAt, groundAt, moveBody, spotOf, worldOf } from '../../ground/world.ts'
 import { tickOf } from '../../ids.ts'
 import { wrapAngle } from '../player.ts'
 import { wayOut } from '../power.ts'
@@ -151,6 +151,13 @@ export function bigGoes(level: BreachLevel, h: HeadlineState, to: Vec2, speed: n
     // Held at the lip of a floor its way goes up onto, beside where it would have stepped over it: up it.
     const by = HEIGHTS.bound.speed * TICK_SECONDS
     if (gap <= LIP && Math.abs(next.y - here.y) <= LIP) return { ...kept, at: add(h.at, scale(sub(next, h.at), Math.min(gap, speed * pace * TICK_SECONDS) / gap)), feet: here.y + Math.max(-by, Math.min(by, next.y - here.y)), facing }
+    // It has come to stand in something, with its shoulder in a footbridge's deck after a charge: out of that to where it fits, or it stood there for the rest of the night, three
+    // metres from the hut he hid in (exposed seeds 2 and 6, 2026-12-24).
+    const out = fitsAt(worldOf(level), h.at, here.y, HEIGHTS.moves, HEIGHTS.fits.big.tall) ? null : bigStands(level, h.at)
+    if (out !== null && distance(out, h.at) > 1e-3) {
+      const step = Math.min(1, (speed * TICK_SECONDS) / distance(out, h.at)), at = add(h.at, scale(sub(out, h.at), step))
+      return { ...kept, at, feet: here.y + (out.y - here.y) * step, facing, way: { ...way, left: [], asked: tickOf((tick as number) - ASKS_SECONDS * TICK_HZ) } }
+    }
     // Held by something its way did not have: from here again.
     return { ...kept, facing, way: { ...way, left: [] } }
   }

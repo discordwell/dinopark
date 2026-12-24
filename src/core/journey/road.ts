@@ -122,8 +122,8 @@ const BIG_PEN = 991
 /** A number no pen has, for the road's own large one: after those that got away, who go before it (jeep.ts `whoCrosses`). */
 const WILD_PEN = 990
 
-/** What stops a walk at the road's gates: the art's own walls (WAY_BODIES.gate); the leaves only where he came from, and at the town's. */
-export const gateColliders = (e: RoadEnd, i: number): Collider[] => WAY_BODIES.gate.flatMap((w, k): Collider[] => (k === 0 && e.to !== null && e.to !== 'town' ? [] : [{ id: `road:gate:${i}:${k}`, shape: { kind: 'wall', a: onThing(e.at, e.yaw, w.a), b: onThing(e.at, e.yaw, w.b), thickness: w.thickness }, blocksMove: true, blocksSight: true }]))
+/** What stops a walk at the road's gates: the art's own walls (WAY_BODIES.gate); the leaves where he came from, and at the town's, and in one that stands open a line no animal goes over: what hunts him stays on this side of it. */
+export const gateColliders = (e: RoadEnd, i: number): Collider[] => WAY_BODIES.gate.flatMap((w, k): Collider[] => (k === 0 && e.to !== null && e.to !== 'town' ? [{ id: `road:gate:${i}:open`, shape: { kind: 'wall', a: onThing(e.at, e.yaw, w.a), b: onThing(e.at, e.yaw, w.b), thickness: 0.4 }, blocksMove: true, blocksSight: false, lets: 'person' }] : [{ id: `road:gate:${i}:${k}`, shape: { kind: 'wall', a: onThing(e.at, e.yaw, w.a), b: onThing(e.at, e.yaw, w.b), thickness: w.thickness }, blocksMove: true, blocksSight: true }]))
 
 /** The edges of its ground, in place of the site's. */
 function edges(): Collider[] {

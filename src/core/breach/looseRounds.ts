@@ -1,17 +1,23 @@
 /**
  * lane/no-screen, 2026-12-22 (R238): the revolver's rounds lying in the night (LOOSE): by the guard post on the first walk,
  * by the jobs the gate waits for, by a wreck, by the town's gate and in the rooms of an area's heart; each on open ground beside the thing, where you come to it, and in
- * nobody's way. Laid once, from the level alone (`withNoScreen`), the same on every machine.
+ * nobody's way; by a siren in its room, and in a house on its floor (`liesAt`). Laid once, from the level alone (`withNoScreen`), the same on every machine.
  */
+import type { BreachState } from '../../contract/breach.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { LooseRounds } from '../../contract/ownHands.ts'
 import { LOOSE } from '../data/ownHands.ts'
+import { FINDS } from '../data/journey.ts'
+import { ROOM } from '../data/room.ts'
 import { levelColliders } from '../../level/geometry.ts'
 import { collidersIn } from '../geom/colliders.ts'
 import { signedDistance } from '../geom/shapes.ts'
 import { moveCircle } from '../geom/move.ts'
 import { add, forward, right, scale, sub, type Vec2 } from '../geom/vec2.ts'
 import { cellOfWorld } from '../ids.ts'
+import { floorAt, groundAt, worldOf } from '../ground/world.ts'
+import { inArea } from '../../level/built.ts'
+import { clearBelow, depthUnder } from './roomPlace.ts'
 import { doorRelaysOf } from './power.ts'
 
 /** Whether rounds can lie at `p`, seen and walked to from `from`: on the site, nothing within a hand's width that stops a walk, nothing between. */
@@ -39,12 +45,18 @@ export function layLooseRounds(level: BreachLevel): readonly LooseRounds[] {
   // On the first walk, a little to the side of the way you face as control comes back.
   const back = way.checkpoint.back
   if (back !== null) lay(LOOSE.firstWalk, [[4.2, -0.75], [4.2, 0.75], [3.2, -0.7], [5.5, -0.7], [2.4, 0]].map(([ahead, side]) => ({ at: add(back.at, add(scale(forward(back.yaw), ahead!), scale(right(back.yaw), side!))), from: back.at })))
-  // By each job the gate waits for, before its box and to one side, seen from its lever.
+  // By each job the gate waits for, before its box and to one side, seen from its lever; a siren's in the room it stands in (till 2026-12-24 over it, in a pen's pit).
   doorRelaysOf(level).forEach((id, i) => {
     const r = level.relays.find((x) => x.id === id)!
     // A box's front is local +Z: the yaw that looks out of it.
     const out2 = (r.facing ?? 0) + Math.PI
-    const stand = add(r.box, scale(forward(out2), 1.3))
+    const stand = add(r.box, scale(forward(out2), 1.3)), room = r.zone === undefined ? undefined : level.rooms?.[r.zone]
+    if (room !== undefined) {
+      const n = LOOSE.atJobs[i % LOOSE.atJobs.length]!
+      const at = [near, far, 0.9].flatMap((m) => [1, -1].flatMap((s) => [0.4, 1.4, 2.4].map((f) => add(stand, add(scale(right(out2), s * m), scale(forward(out2), f)))))).find((p) => clearBelow(room, p))
+      if (n > 0 && at !== undefined) out.push({ id: out.length, at, zone: r.zone!, facing: (out.length * 2.399) % (2 * Math.PI), what: n >= LOOSE.box ? 'box' : 'rounds', rounds: n })
+      return
+    }
     lay(LOOSE.atJobs[i % LOOSE.atJobs.length]!, [near, far].flatMap((m) => [1, -1].map((s) => ({ at: add(stand, add(scale(right(out2), s * m), scale(forward(out2), 0.4))), from: stand }))))
   })
   // By the wreck nearer the radio, on the radio's side of it; and by the town's gate, on the park's side.
@@ -57,9 +69,41 @@ export function layLooseRounds(level: BreachLevel): readonly LooseRounds[] {
   }
   const gate = way.town
   lay(LOOSE.atGate, [3, -3, 4.5, -4.5, 1.5, -1.5].map((s) => ({ at: add(gate.at, add(scale(right(gate.gate.yaw), s), scale(forward(gate.gate.yaw), 0.6))), from: add(gate.at, scale(forward(gate.gate.yaw), 1.2)) })))
+  // By whoever set a lamp down or lit a flare on his way (src/core/journey/finds.ts).
+  for (const f of level.finds ?? []) if (FINDS.rounds[f.kind] > 0) lay(FINDS.rounds[f.kind], [0.8, -0.8, 1.2, -1.2].map((m) => ({ at: add(f.at, scale(right(f.facing), m)), from: add(f.at, scale(right(f.facing), m * 1.4)) })))
   // In the rooms of an area's heart, where its plan puts them (src/core/data/houses/hearts): a reason to go in.
   for (const { at, rounds } of level.houses?.cartridges ?? []) out.push({ id: out.length, at, facing: (out.length * 2.399) % (2 * Math.PI), what: rounds >= LOOSE.box ? 'box' : 'rounds', rounds })
   return out
+}
+
+/**
+ * How high they lie: on the ground, on the lowest floor of a house over it (a playtester of 2026-12-24 "found no loose rounds all night": a house's rounds lay under its
+ * floor, by a metre and a half or by their own height), on the floor of a keepers' room.
+ */
+export function liesAt(level: BreachLevel, { at, zone }: LooseRounds): number {
+  if (zone !== undefined) return -ROOM.floorDepthMetres - depthUnder(level, level.rooms![zone]!)
+  const ground = groundAt(level, at)
+  return !inArea(level, at) ? ground : Math.max(ground + HOUSE_PAVING, floorAt(worldOf(level), at, ground + LOWEST_FLOOR))
+}
+/** A house's paving is drawn so thick over the ground (data/houses/build.ts `ground`); its lowest floor, if it stands on legs, is no higher than this and a step. */
+const HOUSE_PAVING = 0.03
+const LOWEST_FLOOR = 1.3
+
+/** The ids of what the fallen leave, over any the night itself lays. */
+const LEFT_BY = 900
+
+/** What lies loose now: the night's own, and beside each man who has fallen for you here what was in his hand. */
+export function looseNow(level: BreachLevel, b: Pick<BreachState, 'hits' | 'tick'>): readonly LooseRounds[] {
+  const laid = level.loose ?? []
+  if (level.loose === undefined) return laid
+  const left = b.hits.flatMap((h): LooseRounds[] => {
+    if (h.takenBy === 'player' || !h.died || h.fell === undefined || (h.tick as number) < 0 || (h.downAt ?? h.tick) > b.tick) return []
+    const { at, yaw } = h.fell
+    if (h.feet !== undefined && Math.abs(h.feet - groundAt(level, at)) > 0.6) return []
+    const beside = [0.75, -0.75, 1.1, -1.1].map((m) => add(at, scale(right(yaw), m))).find((p) => lies(level, p, at)) ?? at
+    return [{ id: LEFT_BY + h.takenBy, at: beside, facing: yaw, what: 'rounds', rounds: LOOSE.byTheFallen }]
+  }).filter((r) => r.rounds > 0)
+  return left.length === 0 ? laid : [...laid, ...left]
 }
 
 const dist2 = (a: Vec2, b: Vec2): number => (a.x - b.x) * (a.x - b.x) + (a.z - b.z) * (a.z - b.z)

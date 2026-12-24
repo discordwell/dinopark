@@ -8,9 +8,10 @@ import type { PackId, Seed } from '../../../contract/ids.ts'
 import type { PairMind, ProwlEvent } from '../../../contract/prowl.ts'
 import { REVOLVER } from '../../data/ownHands.ts'
 import { PROWLERS } from '../../data/prowl.ts'
+import { PASSES } from '../../data/stirs.ts'
 import { SITE, TICK_HZ } from '../../data/scale.ts'
 import { nightOf } from '../../frontback/night.ts'
-import { distance, type Vec2 } from '../../geom/vec2.ts'
+import { distance, type Spot, type Vec2 } from '../../geom/vec2.ts'
 import { atTheDoor } from '../../testing/cut.ts'
 import { REFERENCE_PARK_NAMES, referencePark, type ReferenceParkName } from '../../testing/referenceParks.ts'
 import { advanceBreach } from '../../acts/breach.ts'
@@ -19,7 +20,7 @@ import { fitsAt, groundAt, worldOf } from '../../ground/world.ts'
 import { withWay } from '../mapNight.ts'
 import { inTheLight } from '../wayLamps.ts'
 import { oneNight } from '../../testing/oneNight.ts'
-import { HUNTER, openNear, reached } from '../../ground/ways.ts'
+import { HUNTER, openNear, reached, wayBetween } from '../../ground/ways.ts'
 import { paceOf, slotOf } from './prowlRounds.ts'
 import { stepQuiet } from './quiet.ts'
 import { QUIET_SENDS } from '../../data/breach.ts'
@@ -205,7 +206,7 @@ describe('R232: what it knows', () => {
     }
     expect(longest / TICK_HZ).toBeLessThan(1)
   })
-  it('one who is gone from where it had him is looked for there, then given up with a long call, and it goes back to its round', () => {
+  it('one who is gone from where it had him is looked for there; then it leaves off, in one way or another (ends.test.ts), and goes back to its round', () => {
     const { act, pack, spot } = watched('compact', 14)
     let a = put(act, spot, false)
     while (mindOf(a, pack).knows !== 'coming') a = step(a).act
@@ -221,7 +222,7 @@ describe('R232: what it knows', () => {
       if (knew.at(-1) !== mindOf(a, pack).knows) knew.push(mindOf(a, pack).knows)
       nearest = Math.min(nearest, ...pairOf(a, pack).map((x) => distance(x.at, spot)))
     }
-    expect(knew).toEqual(['coming', 'searching', 'givingUp', 'unaware'])
+    expect(knew.filter((k) => k !== 'ending')).toEqual(['coming', 'searching', 'givingUp', 'unaware'])
     expect(all).toContain('sniff')
     expect(nearest).toBeLessThan(5)
   })
@@ -331,9 +332,41 @@ describe('R256: one place is not safe for ever', () => {
       a = step(a, CROUCH).act
       expect(mindOf(a, sent!).knows).not.toBe('coming')
     }
-    expect(['unaware', 'givingUp']).toContain(mindOf(a, sent!).knows)
+    expect(['unaware', 'givingUp', 'ending']).toContain(mindOf(a, sent!).knows)
   })
 })
+
+// far-3, 2026-12-24 (1199 to 1216): "same steps, same place, neither found me nor left. Very tense at first, then it felt stuck." It stood on the edge of the yard he crept in.
+it('one that looks for him from an edge it cannot come down by looks over, and goes on to look elsewhere', () => {
+  const act = night('compact'), { level } = act
+  const pack = level.prowl!.rounds.find((r) => r.pen === undefined)!.pack, first = pairOf(act, pack)[0]!
+  const on = (x: number, z: number) => ({ x, z, y: groundAt(level, { x, z }) }), away = on(level.way!.checkpoint.back!.at.x, level.way!.checkpoint.back!.at.z)
+  /** Its way to him ends where it stands. */
+  const endsHere = (up: Spot, q: Spot): boolean => {
+    const way = wayBetween(level, HUNTER(first.kind), up, openNear(level, 'small', q, 3) ?? q, PROWLERS.looksFor), end = way?.at.at(-1) ?? up
+    return distance(end, up) < 1.5 && distance(end, q) > 3
+  }
+  let edges = 0
+  for (let x = 190; x < 420 && edges < 3; x += 7) for (let z = 150; z < 420 && edges < 3; z += 7) {
+    const up = openNear(level, 'small', on(x, z), 1)
+    const down = [0, 1, 2, 3].map((k) => on(x + 7 * Math.cos((k * Math.PI) / 2), z + 7 * Math.sin((k * Math.PI) / 2)))
+      .find((q) => up !== null && up.y - q.y > 1 && up.y - q.y < 3.5 && endsHere(up, q))
+    if (up === null || down === undefined || act.breach.actors.some((a) => a.pack !== null && a.pack !== pack && distance(a.at, up) < 45)) continue
+    edges++
+    let a: BreachAct = { ...act, breach: { ...act.breach, actors: act.breach.actors.map((q) => (q.id === first.id ? { ...q, at: { x: up.x, z: up.z }, feet: up.y } : q)),
+      prowl: act.breach.prowl!.map((m): PairMind => (m.pack === pack ? { pack, along: m.along, knows: 'searching', since: act.breach.tick, sure: 0.2, sensed: down, senser: first.id, until: tickOf(act.breach.tick + 14 * TICK_HZ) } : m)) } }
+    let far = 0
+    for (let i = 0; i < 25 * TICK_HZ && mindOf(a, pack).knows === 'searching'; i++) {
+      // A glimpse of him now and again, and never more than that.
+      const m = mindOf(a, pack), here = i % 40 < 8 ? down : away
+      a = put({ ...a, breach: { ...a.breach, prowl: a.breach.prowl!.map((q) => (q === m ? { ...m, sure: Math.min(m.sure, 0.3) } : q)) } }, here, true)
+      a = step(a, CROUCH).act
+      far = Math.max(far, distance(a.breach.actors[first.id]!.at, up))
+    }
+    expect(far, `from ${up.x},${up.z}`).toBeGreaterThan(5)
+  }
+  expect(edges).toBeGreaterThan(1)
+}, 120_000)
 
 // Found playing it (2026-12-22): four minutes across a park with nothing heard; the pair the quiet sent went to where you had stood.
 describe('R215: the quiet sends a pair', () => {
@@ -352,7 +385,10 @@ describe('R215: the quiet sends a pair', () => {
     const still = sentTo(at)!
     const east = sentTo({ x: at.x - 24, z: at.z })!, west = sentTo({ x: at.x + 24, z: at.z })!
     expect(distance(still, at)).toBeLessThan(QUIET_SENDS.shortMetres[0]! + 5)
-    expect(east.x - west.x).toBeGreaterThan(40)
+    // Its place is where its way first comes within hearing of where he will be, some twenty metres on at least; so it is a different one each way he walks.
+    expect(distance(east, { x: at.x + 20, z: at.z })).toBeLessThan(PASSES.shortMetres + 1)
+    expect(distance(west, { x: at.x - 20, z: at.z })).toBeLessThan(PASSES.shortMetres + 1)
+    expect(east.x - west.x).toBeGreaterThan(8)
   })
 })
 

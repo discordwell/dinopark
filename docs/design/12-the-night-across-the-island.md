@@ -103,13 +103,21 @@ for longer than a minute; stopped at any time, each says they would go on.
 
 - **A leg** is a level of the one night, laid from the island and the journey alone (`src/core/journey/legs.ts`), in the worker, while he is on the leg before:
   the road once a hall has sounded, the next area once he is a little way down one arm. A save has the journey and the night on it, and lays the
-  same ground again. Between two legs the gate shuts behind him and it is dark for three seconds; he keeps walking.
+  same ground again. Between two legs lies a gate, and he
+  goes through it himself: it opens as he comes, he walks out between its leaves wherever he fits, two steps past them they shut behind him, and what was close on his heels hits
+  them. Out there it stays light for as long as he stands, looks about or turns back. It grows dark once he goes on along the road (a playtester of 2026-12-24 went out by both of
+  its gates "by accident"). The town's gate ends the night in the same way.
 - **An area** has one hall with tunnels to its eight nearest pens. Come to by road it has no chair of his and no airfield. How far it has gone
   (0 to 3) is its place in his order, a step sooner where it was rated unsafe by day and a step later where it was very safe (`areas.ts` `gone`).
   No more than 7 or 8 pairs of hunters walk free there. Of the huts nearest his ways from the gate to the hatches at least three hold 3 to 5 rounds.
   Where an area has a keepers' yard by day it has one by night: the laboratory and its eggs are the landing's.
 - **Met once in a night**: the watch's log is twelve pages, two in each area and one on each road, and the other huts have a bare pad. The machine in a hall
   has a bolt for every area of the night; the little town gate opens with the last.
+- **Where the ways are emptiest** something is set, farthest from everything else, seen or heard from a long way off: a battery lamp left burning by a pushchair on its side, a set
+  somebody left playing, a flare that has just been lit, a balloon under the one lamp that stands alone. Each does one thing as he comes and is over. Each kind is met once in a
+  night, one or two in an area (`finds.ts`).
+- **A room one is led into** has a light that shows, from where one comes in, what is in it. In this rain a lamp shows a floor from some ten metres and no farther. Rounds lie on a house's
+  floor and by the siren in its room. A hut's first-aid box gives whoever is whole its dressing to take along, and it goes on by itself after the next bite, once it is quiet.
 - **A road** is 400 to 650 m, its arms set out the way the island's own do, with a signpost where they part. Something to hide by is never more
   than 24 m off. What got away by day is on it. On its horizon stands the smoke over what is bad.
 - **To know where one is**: over every gate its name stands in lit letters, seen from some 110 m, and over an area's own gate, from within, THE ROAD. Every 95 m
@@ -117,7 +125,8 @@ for longer than a minute; stopped at any time, each says they would go on.
   what stops the jeep.
 - **A jeep that runs** stands within 60 m of the gate he comes out of, a lamp on and its door's bell going, and it is the only one that has either: a wreck is dark
   and shut. On the first road it wants nothing;
-  later it wants a battery, a wheel or its key, which lie near by. One key drives it, and ahead turns the starter too. A fork is taken by the side he keeps to. Turned
+  later it wants a battery, a wheel or its key, which lie near by. One key drives it. A turn of the key is one cough and the next turn catches, use and ahead alike;
+  the wheel under his hands goes where he leans. A fork is taken by the side he keeps to. Turned
   aside it goes no farther than there is room. Once on every drive something large stands in its lamps, never at a bridge. It stops at a tree or a wreck four
   fifths of the way. None of them is at it for fourteen seconds, and then they look for him back along the way it came.
 - **The road to the town** has the opening's animal on it (R335), which waits half way and, not having found him, again before the gate, unless it has bitten him.

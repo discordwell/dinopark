@@ -11,7 +11,7 @@ import type { RelayId, SiteCell, Tick } from '../../contract/ids.ts'
 import type { BreachLevel, LevelAnimal } from '../../contract/level.ts'
 import type { Bearings, Gun, MapNight, Way, WayLevel, WaySign } from '../../contract/way.ts'
 import { aloft } from './aloft.ts'
-import { LESSON, BEARINGS, boardHalf, CHECKPOINT, MAP_LIE, PISTOL, PLACE_SIGNS, RADIO, TOWN_GATE, WAY_BODIES } from '../data/mapNight.ts'
+import { GATE_LEAVE, LESSON, BEARINGS, boardHalf, CHECKPOINT, MAP_LIE, PISTOL, PLACE_SIGNS, RADIO, TOWN_GATE, WAY_BODIES } from '../data/mapNight.ts'
 import { AMMO, PLAYER } from '../data/breach.ts'
 import { BIG_ONE_NIGHT } from '../data/animals.ts'
 import { biteOf } from '../data/opening.ts'
@@ -33,7 +33,7 @@ import { IGNORING } from './animals/step.ts'
 import { groundWaysOut, mendApproaches } from './wayApproach.ts'
 import { layZones } from './zones.ts'
 import { startRooms } from './rooms.ts'
-import { clearTheGatesWay, gapHalf, gateFrame, gateParted } from './gateWay.ts'
+import { clearTheGatesWay, gateFrame, gateParted } from './gateWay.ts'
 import { allNightLamps, burningAt, jobLamps } from './wayLamps.ts'
 import { byAName } from './roomPlace.ts'
 import { atTheGate, gateNameInView, inView, onThing, signPosts, wayColliders } from './wayBodies.ts'
@@ -714,8 +714,8 @@ export function outAtTheGate(level: BreachLevel, b: BreachState): boolean {
   if (level.way === undefined || opens === undefined || b.player.underground !== null || aloft(level, b.player)) return false
   // R214: or anywhere in the open gap, its whole width (TOWN_GATE.gap).
   const { across, out } = gateFrame(level.way, b.player.at)
-  // As its leaves part he is through wherever he fits between them: held there till they stood in the piers, new-1 ran 2 s against nothing he could see (2026-12-23).
-  if (TOWN_GATE.comes.on && b.hands !== undefined) return Math.abs(across) <= Math.min(TOWN_GATE.gap.half, gapHalf(gateParted(b))) && out <= TOWN_GATE.comes.line && out >= -TOWN_GATE.comes.beyond
+  // On the one night he has gone through between its leaves by his own feet (gateLeave.ts `throughTheGap`) and is a step or two past them.
+  if (TOWN_GATE.comes.on && b.hands !== undefined) return gateParted(b) > 0 && Math.abs(across) <= GATE_LEAVE.free.road.half + 0.01 && out <= -TOWN_GATE.comes.past && out >= -TOWN_GATE.comes.beyond
   if (b.tick - opens < ticksOf(MAP_LIE.gateOpenSeconds)) return false
   return distance(b.player.at, level.way.town.gate.at) <= MAP_LIE.gateReachMetres || (Math.abs(across) <= TOWN_GATE.gap.half && Math.abs(out) <= TOWN_GATE.gap.deep)
 }

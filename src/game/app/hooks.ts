@@ -72,6 +72,8 @@ export interface LegsHook {
   ahead(act: BreachAct): void
   /** He is through the gate: the next leg, stepped into; null while it is still being laid. */
   next(act: BreachAct): BreachAct | null
+  /** What lies ready for him where he is headed, as it was laid; null: nothing yet. */
+  waiting(): BreachAct | null
 }
 
 /** A mounted screen behind one type: it draws the view it was mounted for, or a placeholder panel. */
@@ -241,6 +243,9 @@ function soundsOf(view: ScreenView | null, events: readonly GameEvent[]): readon
   return view && view.screen !== 'card' ? view.view.sounds : soundsFor(events)
 }
 
+/** So long, milliseconds, the dark between two legs waits for the printed map, most. */
+const SHEET_WAITS = 2500
+
 /**
  * The browser host. `headless` stops the frame loop and the sound: the clock moves only through
  * hooks.step. `start` replaces the new game, for a page opened on a fixture or a continued run.
@@ -391,6 +396,9 @@ export function createApp(stage: Stage, options: { readonly headless: boolean; r
         }
       }
       await stage.readied()
+      // Between two legs the new area's map is printed in the dark, or whoever raised it at once held an old coarse one; it is not waited for beyond this.
+      const sheet = legComes && game.act === 'breach' ? game.level.paper : undefined
+      if (sheet !== undefined) await Promise.race([import('../paper/held.ts').then(({ sheetOf }) => sheetOf(stage.renderer, sheet)).catch(() => null), new Promise((done) => setTimeout(done, SHEET_WAITS))])
       await options.behind
       if (stopped) return
       ready = { key: mountKey(game, ui), ...screen }
@@ -475,7 +483,14 @@ export function createApp(stage: Stage, options: { readonly headless: boolean; r
   const onward = (legs: LegsHook): void => {
     const { game } = session
     if (game.act !== 'breach' || game.journey === undefined) return
-    if (!legOver(game)) return void (game.breach.tick % 10 === 0 && legs.ahead(game))
+    if (!legOver(game)) {
+      if (game.breach.tick % 10 !== 0) return
+      legs.ahead(game)
+      // Once he is out by the gate the small pictures of the next area's map are drawn, one between two frames.
+      const sheet = game.journey.through === undefined || options.headless ? undefined : legs.waiting()?.level.paper
+      if (sheet !== undefined) void import('../paper/held.ts').then(({ picturesFor }) => picturesFor(stage.renderer, sheet)).catch(() => null)
+      return
+    }
     const next = legs.next(game)
     if (next === null) return
     session.goOn(next)

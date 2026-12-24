@@ -343,6 +343,8 @@ export interface GateLeave {
   readonly after?: 'headline' | ActorId
   /** R335, the one night: his feet and his eyes stay his own (GATE_LEAVE.free). Absent: he is walked out and turned round. */
   readonly free?: true
+  /** Then: when he went on along the road, everything behind him over, and it grew dark. Absent: he has not. */
+  readonly goes?: Tick
 }
 
 // ---------------------------------------------------------------- events (for sound)
@@ -374,6 +376,8 @@ export type WayEvent =
   /** R222: its leaves start to slide shut behind you, and meet. */
   | { readonly kind: 'gateCloses'; readonly at: Vec2 }
   | { readonly kind: 'gateSlams'; readonly at: Vec2 }
+  /** He steps onto the steel in an open gate's road, going out by it. */
+  | { readonly kind: 'gateUnder'; readonly at: Vec2 }
   /** R222: what was after you, standing at `from`, hits the shut leaves at `at` from the park's side; `heavy`: one of the large ones. */
   | { readonly kind: 'gateStruck'; readonly at: Vec2; readonly by: 'headline' | ActorId; readonly heavy: boolean; readonly from: Vec2 }
   /**

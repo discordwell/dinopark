@@ -1,22 +1,25 @@
 /**
  * The gates between the legs of the journey (R339): an area's own, which its hall's all-clear opens, and those at a road's far ends, which
  * stand open. He walks through by himself, the leaves come together behind him, and nothing on this side of them can reach him any more:
- * what is after him runs to them. The next leg begins once it is laid (legs.ts).
+ * what is after him runs to them. He stands there as long as he likes; as he goes on along the road it grows dark, and the next leg begins once
+ * it is laid (legs.ts).
  */
 import type { BreachState, FirstPersonInput } from '../../contract/breach.ts'
 import type { BreachAct, GameEvent } from '../../contract/game.ts'
-import type { Goal, Journey, LeftArea } from '../../contract/journey.ts'
+import type { SiteCell } from '../../contract/ids.ts'
+import type { Goal, Journey, LeftArea, RoadEnd } from '../../contract/journey.ts'
 import type { BreachLevel } from '../../contract/level.ts'
+import type { WayLevel } from '../../contract/way.ts'
+import type { Vec2 } from '../geom/vec2.ts'
 import { litAt } from '../breach/sight.ts'
 import { outAtTheGate } from '../breach/mapNight.ts'
-import { goesOn } from '../breach/gateLeave.ts'
 import { gateFrame, gateParted } from '../breach/gateWay.ts'
-import { movePlayer } from '../breach/player.ts'
+import { after, fromGateFrame, goesAway, goesOn, heavy, reach } from '../breach/gateLeave.ts'
 import { preyOf, stepPackAnimals } from '../breach/animals/pack.ts'
-import { LEG_GATE } from '../data/journey.ts'
+import { LEG_GATE, ROAD_LIES } from '../data/journey.ts'
 import { PLAYER } from '../data/breach.ts'
-import { TOWN_GATE } from '../data/mapNight.ts'
-import { TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
+import { GATE_LEAVE, TOWN_GATE } from '../data/mapNight.ts'
+import { TICK_HZ } from '../data/scale.ts'
 import { killedByHome } from '../breach/ending.ts'
 
 /** Which way out of the leg he has just gone, if any: the road out of an area, or a road's end. Null: none; and never the town's gate, which ends the night. */
@@ -25,11 +28,16 @@ export function wentThrough(level: BreachLevel, b: BreachState): Goal | 'road' |
   if (road === undefined) return outAtTheGate(level, b) ? 'road' : null
   for (const e of road.ends) {
     if (e.to === null || e.to === 'town') continue
-    const { across, out } = gateFrame({ town: { cell: level.door, at: e.at, gate: { at: e.at, yaw: e.yaw } } }, b.player.at)
-    if (Math.abs(across) <= TOWN_GATE.gap.half && out <= -LEG_GATE.pastMetres && out > -8) return e.to
+    const { across, out } = gateFrame(asWay(e), b.player.at)
+    // Between its piers or round them: no wall stands beside a road's gate.
+    if (Math.abs(across) <= ROAD_LIES.beyond.noFence && out <= -TOWN_GATE.comes.past && out > -ROAD_LIES.gateIn) return e.to
   }
   return null
 }
+
+const asWay = (e: Pick<RoadEnd, 'at' | 'yaw'>): Pick<WayLevel, 'town'> => ({ town: { cell: 0 as SiteCell, at: e.at, gate: { at: e.at, yaw: e.yaw } } })
+/** The gate he went through to `to`, in whose frame he and what is behind it are told apart. */
+const gateTo = (level: BreachLevel, to: Goal | 'road'): Pick<WayLevel, 'town'> => { const e = level.road?.ends.find((x) => x.to === to); return e === undefined ? level.way! : asWay(e) }
 
 /** The area as he leaves it, for the morning after. */
 export function leftAs({ level, park, breach }: BreachAct, area: LeftArea['area']): LeftArea {
@@ -50,24 +58,34 @@ export function leftAs({ level, park, breach }: BreachAct, area: LeftArea['area'
 export function through(act: BreachAct, b: BreachState, to: Goal | 'road', events: GameEvent[]): BreachAct {
   const j = act.journey!
   const { leg } = j
-  events.push({ kind: 'gatePassed', at: b.player.at }, { kind: 'gateCloses', at: b.player.at })
+  const gate = gateTo(act.level, to).town.gate.at, by = after(act.level, b, gate)
+  events.push({ kind: 'gatePassed', at: b.player.at }, { kind: 'gateCloses', at: gate })
   const journey: Journey = {
-    ...j, through: { to, at: b.tick },
+    ...j, through: { to, at: b.tick, ...(by === undefined ? {} : { after: by }) },
     ...(leg.kind === 'area' ? { done: [...j.done, leg.area], past: [...j.past, leftAs({ ...act, breach: b }, leg.area)] } : {}),
   }
   return { ...act, journey, breach: { ...b, holding: null, noises: [], map: b.map === null ? null : { ...b.map, raisedSeconds: 0, circle: null } } }
 }
 
 /** One tick between the leaves and the next leg: his feet and his eyes are his own, and what he left goes on behind steel. */
-export function stepThrough(act: BreachAct, input: FirstPersonInput, events: GameEvent[]): BreachState {
-  const { level, breach: b, journey } = act
-  const before = b.player
-  // Out of an area as out by the town's gate: the shut leaves' body, which stays when they are open, does not hold him.
-  const mine = { ...input, sprint: false }, { way } = level
-  const player = way !== undefined && journey!.through!.to === 'road' ? goesOn({ ...level, way }, before, gateParted(b), (b.tick - journey!.through!.at) / TICK_HZ, mine)
-    : { ...movePlayer(level, before, mine, TICK_SECONDS).player, cooldown: Math.max(0, before.cooldown - 1) }
+export function stepThrough(act: BreachAct, input: FirstPersonInput, events: GameEvent[]): BreachAct {
+  const { level, breach: b } = act, journey = act.journey!, gone = journey.through!
+  const before = b.player, way = gateTo(level, gone.to)
+  const player = goesOn(level, way, before, level.road === undefined ? gateParted(b) : 1, input, true)
   if (Math.floor(player.walkedMetres / PLAYER.strideMetres) > Math.floor(before.walkedMetres / PLAYER.strideMetres)) events.push({ kind: 'footstep', stance: player.stance })
   const animals = stepPackAnimals(level, { tick: b.tick, player, from: before.at, shotFrom: null, shotHit: null, noises: [], actors: b.actors, attention: b.attention, headline: b.headline, walkedCells: 0, unarmed: !b.armed, doorGrace: false, lit: litAt(level, player.at), helpless: true }, b.fight, preyOf(b))
-  if (b.tick - journey!.through!.at === Math.round(LEG_GATE.shutSeconds * 0.8 * TICK_HZ)) events.push({ kind: 'gateSlams', at: player.at })
-  return { ...b, player, noises: [], actors: animals.actors, attention: animals.attention, headline: animals.headline }
+  // Nor does anything come out after him: not between the leaves, nor round the gate, beside which no wall runs (by hand, 2026-12-24: one stood on his side of it).
+  const behind = (p: Vec2, kind: Parameters<typeof reach>[0]): Vec2 => { const { across, out } = gateFrame(way, p), least = reach(kind); return out >= least || Math.abs(across) > LEG_GATE.wide ? p : fromGateFrame(way, across, least) }
+  const actors = animals.actors.map((a) => (a.mode === 'dead' ? a : { ...a, at: behind(a.at, a.kind) }))
+  const headline = level.bigOne === undefined ? animals.headline : { ...animals.headline, at: behind(animals.headline.at, level.bigOne.species) }
+  if (b.tick - gone.at === Math.round(LEG_GATE.shutSeconds * 0.8 * TICK_HZ)) events.push({ kind: 'gateSlams', at: way.town.gate.at })
+  if (gone.after !== undefined && b.tick - gone.at === Math.round(LEG_GATE.hitSeconds * TICK_HZ)) {
+    const by = gone.after, kind = by === 'headline' ? level.bigOne!.species : actors[by]!.kind
+    events.push({ kind: 'gateStruck', at: fromGateFrame(way, 0, 0.4), by, heavy: heavy(b, by), from: fromGateFrame(way, 0, reach(kind)) })
+  }
+  const goes = gone.goes === undefined && b.tick - gone.at >= (gone.after === undefined ? LEG_GATE.shutSeconds : LEG_GATE.hitSeconds + 0.5) * TICK_HZ && goesAway(way, before, player, input, GATE_LEAVE.free.away)
+  return {
+    ...act, ...(goes ? { journey: { ...journey, through: { ...gone, goes: b.tick } } } : {}),
+    breach: { ...b, player, noises: [], actors, attention: animals.attention, headline },
+  }
 }

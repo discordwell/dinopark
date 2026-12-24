@@ -253,7 +253,7 @@ describe('a lamp that comes and goes', () => {
     const { lamp, i } = planOf(level.houses!.houses.find((h) => h.key === 'lodge:house')!).lamps!.map((lamp, i) => ({ lamp, i })).find(({ lamp }) => lamp.beat !== undefined)!
     const { at } = houseLampsOf(level).find((l) => l.key === `lodge:house:${i}`)!
     for (let t = 0; t < lamp.beat!.every * 30; t += 15) {
-      const glass = houseMovers(level, { ...breach, tick: t as never, player: { ...breach.player, at } }).filter((e) => e.key.startsWith('mover:lamp:'))
+      const glass = houseMovers(level, { ...breach, tick: t as never, player: { ...breach.player, at } }).filter((e) => e.key === `mover:lamp:lodge:house:${i}`)
       expect(glass.length, `${t}`).toBe(onTheBeat(lamp.beat, t) ? 1 : 0)
     }
   })

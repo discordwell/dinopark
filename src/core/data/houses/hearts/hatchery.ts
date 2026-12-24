@@ -62,7 +62,7 @@ function nests(mother: boolean): Plan {
       // Round it: what was being carried in, and the beds along the guests' side.
       box(14, 1.6, 22, 4, 1.7, 'crates'), hay(50, 2, 55, 4.4, 2), box(92, 1.8, 98, 4, 1.3, 'crates'), hay(116, 2, 120, 4.4), ...bed(48, 43.4, 60, 46.6), ...bed(80, 43.4, 94, 46.6), ...bed(114, 43.4, 130, 46.6), prop('barrier', 30, 44.6, 0.2), prop('cart', 66, 44.4, 1), prop('bench', 97, 42.4), box(141.4, 30, 143.2, 36, 1.3, 'crates'),
     ],
-    lamps: [bulb(24, 24, F + 2.8), { ...bulb(47, 24, F + 2.8), beat: { every: 12, lit: 3, at: mother ? 0 : 5 } }, bulb(72, 24, F + 2.8, !mother), bulb(97, 24, F + 2.8, mother), bulb(120, 24, F + 2.8, false), redLamp(X1 - 0.3, 26.6, F + 2.6), tube(88, 36, F + 2.9, false)],
+    lamps: [bulb(24, 24, F + 2.8), { ...bulb(47, 24, F + 2.8), beat: { every: 12, lit: 3, at: mother ? 0 : 5 } }, bulb(72, 24, F + 2.8, !mother), bulb(97, 24, F + 2.8, mother), { ...bulb(120, 24, F + 2.8), beat: { every: 15, lit: 9.4, at: 6 } }, redLamp(X1 - 0.3, 26.6, F + 2.6), tube(88, 36, F + 2.9, false)],
   }
 }
 

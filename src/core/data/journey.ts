@@ -28,17 +28,38 @@ export const BOLT_AREAS: readonly Exclude<Goal, 'town'>[] = ['landing', 'stables
 
 /** A gate between a leg and the next (the area's gate on its road, and the road's own ends). */
 export const LEG_GATE = {
-  /** He is through it this far past its line. */
-  pastMetres: 1.1,
   /** Its leaves come together behind him over this long; no sooner than this does the next leg begin. */
   shutSeconds: 2.6,
+  /** Nothing comes past its line for so far to either side of it once he is through. */
+  wide: 34,
+  /** What was close behind him is at them so long after he is through. */
+  hitSeconds: 3,
   /** Where he stands as the next leg begins, metres before its gate's line. */
   inMetres: 2.6,
-  /** Between them it goes dark before his eyes from and to these seconds after he is through, and clears from and to these of the next leg. */
-  darkens: [1.1, 2.3],
+  /** Between them it goes dark before his eyes from and to these seconds after he goes on, and clears from and to these of the next leg. */
+  darkens: [0, 1.2],
   clears: [0.5, 2.2],
   /** Past a road's fork by this much, the area at the end of that arm is laid. */
   armMetres: 26,
+} as const
+
+/**
+ * What is set where the ways of an area are emptiest (src/core/journey/finds.ts), after a playtester's four walks of over a minute with nothing in them. Each kind once a night.
+ * `clear`: no nearer to anything that is something already, metres; `aside`: so far beside his way; `room`: with so much open ground round it, or where there is none so wide so much, looked for at so many places; `near`: he has come to it; `over`: how many seconds after that it is done.
+ */
+export const FINDS = {
+  kinds: ['lamp', 'radio', 'flare', 'balloon'],
+  clear: 24,
+  every: 5,
+  aside: [5, 7, 9, 4, 11],
+  room: [3.2, 1.9, 1.1],
+  tries: 60,
+  near: { lamp: 4.5, radio: 4, flare: 6, balloon: 6 },
+  over: { lamp: 16, radio: 11, flare: 13, balloon: 0.7 },
+  /** Rounds by the lamp's owner and by whoever lit the flare. */
+  rounds: { lamp: 3, radio: 0, flare: 2, balloon: 0 },
+  /** How far off each is heard. */
+  heard: { radio: 62, flare: 34 },
 } as const
 
 /** A road between two areas: how it lies. */
@@ -46,7 +67,9 @@ export const ROAD_LIES = {
   /** The ground it is laid on, in site cells: across and down, inside the site's 30 by 20. */
   cells: { from: 4, to: 26, top: 0, bottom: 20 },
   /** A gate stands this far inside the ground's edge. */
-  gateIn: 5,
+  gateIn: 10,
+  /** Past that edge the ground and the road go on so far, seen from the gates and never come to: no fence stands so near a gate's road, and trees stand along it. */
+  beyond: { metres: 24, noFence: 16, trees: { every: 3.4, out: [4.6, 12] } },
   /** Two arms' ends are no nearer each other than this, round the middle (radians). */
   apart: 0.95,
   /** Its fork lies this far along the way from the gate he comes out of to the middle of the ground. */
@@ -125,8 +148,13 @@ export const JEEP = {
   /** Getting in and getting down. */
   inSeconds: 1.1,
   outSeconds: 0.8,
-  /** The key: held over so long it catches; at `cough` it dies once and is turned again without letting go; in one that wants something ahead held so long gets him down. */
-  key: { seconds: 2.9, cough: 1.45, givesUp: 1.4 },
+  /**
+   * The key. A turn of it runs the starter to a cough at `cough`, however soon he lets go; the next catches, at `seconds` of the starter in all. Kept down it is turned again
+   * `again` after the cough. In one that wants something ahead held so long gets him down. And use, tapped at it, gets him down no sooner than `settles` after it caught.
+   */
+  key: { seconds: 2.9, cough: 1.45, again: 0.9, givesUp: 1.4, settles: 1.5 },
+  /** The wheel goes with his lean, so much of the whole way over a second, rolling and standing; standing, one who leans on it all the way over gets down. */
+  wheel: { rolls: 4, stands: 0.85 },
   /** Its paces: driven, held to at the fork so that nobody has to be quick, and backwards; how it gathers and how it slows. */
   pace: { drives: 9.2, hurries: 11.4, fork: 4, back: 2.2, gathers: 2.6, brakes: 5.4, coasts: 1.5 },
   /** How far off the middle of the road it goes, and how quickly. */
@@ -142,7 +170,7 @@ export const JEEP = {
   /** It stands at what stops it this far short; its motor dies so long after; and ahead, still held, gets him down no sooner than so long after that. */
   stop: { short: 6.3, dies: 0.9, looks: 2 },
   /** What comes to it once it stands: none of them is there sooner than this after it stopped, so that whoever gets down and goes has time. They strike it every so often, so many times, its lamps out at these blows, and then look about. */
-  smash: { soonest: 14, every: 0.8, blows: 12, dark: [3, 6], reach: 3.1, /** Then they look about for whoever was in it, so far back along the way it came. */ back: 18, /** On their way to it they see somebody out of its light from no farther. */ sees: 6.5, /** and before `soonest` nobody, but whom they walk into. */ bumps: 2.6 },
+  smash: { soonest: 14, every: 0.8, blows: 12, dark: [3, 6], /** Its head no farther than this from the jeep's side. */ reach: 0.7, /** Then they look about for whoever was in it, so far back along the way it came. */ back: 18, /** On their way to it they see somebody out of its light from no farther. */ sees: 6.5, /** and before `soonest` nobody, but whom they walk into. */ bumps: 2.6 },
   /** The one time something stands across the road: how far ahead it steps out, how near the jeep comes to it, and how long it looks into the lamps. */
   across: { ahead: 36, short: 8.5, comes: 1.9, looks: 3.4, goes: 3, off: 8 },
 } as const

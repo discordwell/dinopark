@@ -38,11 +38,17 @@ const inFrame = (n: Pick<JeepNight, 'at' | 'yaw'>, p: Vec2): { readonly ahead: n
 }
 const held = (v: number, most: number): number => Math.max(-most, Math.min(most, v))
 
+/** How deep a place lies in a jeep, metres; less than 0 outside it. */
+export function inAJeep(n: Pick<JeepNight, 'at' | 'yaw'>, at: Vec2): number {
+  const p = inFrame(n, at)
+  return Math.min(J.half.long - Math.abs(p.ahead), J.half.wide - Math.abs(p.right))
+}
+
 /** Where he comes to a stop who would walk into a standing jeep: at its side. */
-export function byJeeps(b: Pick<BreachState, 'jeeps' | 'player'>, to: Vec2): Vec2 {
+export function byJeeps(b: Pick<BreachState, 'jeeps'>, to: Vec2, body: number = J.body): Vec2 {
   let at = to
   b.jeeps?.forEach((n) => {
-    const p = inFrame(n, at), [long, wide] = [J.half.long + J.body, J.half.wide + J.body], over = { ahead: long - Math.abs(p.ahead), right: wide - Math.abs(p.right) }
+    const p = inFrame(n, at), [long, wide] = [J.half.long + body, J.half.wide + body], over = { ahead: long - Math.abs(p.ahead), right: wide - Math.abs(p.right) }
     if (over.ahead <= 0 || over.right <= 0) return
     at = onJeep(n, over.ahead < over.right ? { ahead: Math.sign(p.ahead || 1) * long, right: p.right } : { ahead: p.ahead, right: Math.sign(p.right || 1) * wide })
   })
@@ -140,6 +146,7 @@ export function stepJeeps(level: BreachLevel, given: BreachState, input: FirstPe
   if (seconds(b, s.since as number) < J.inSeconds) return b
   const leave = (): BreachState => {
     say(s.id, 'out')
+    if (!n.runs && n.dead === undefined) { const { over: _o, asks: _a, coughed: _c, lean: _l, ...rest } = n; set(s.id, { ...rest, turned: 0 }) }
     return { ...b, player: { ...b.player, jeep: { ...s, leaves: b.tick, door: downBeside(level, b.jeeps![s.id]!, b.player.yaw) } } }
   }
   const still = (n.road?.pace ?? 0) < 0.4
@@ -147,28 +154,35 @@ export function stepJeeps(level: BreachLevel, given: BreachState, input: FirstPe
   if (n.dead !== undefined) return pressed || input.moveX !== 0 || input.moveZ < 0 || (input.moveZ > 0 && seconds(b, n.dead as number) > J.stop.looks) ? leave() : b
   if (!n.runs) {
     // Not running: aside and back get him out of it, and ahead turns the key as use does, since whoever sits at a wheel presses that to go.
-    const go = input.moveZ > 0
-    if (input.moveX !== 0 || input.moveZ < 0) return leave()
-    if (!input.use && !go) { if (n.turned > 0) set(s.id, { ...n, turned: 0 }); return b }
-    const turned = n.turned + TICK_SECONDS
+    const go = input.moveZ > 0, asks = input.use || go, lean = leant(n, input.moveX, J.wheel.stands)
+    if (input.moveZ < 0 || (!asks && input.moveX !== 0 && Math.abs(lean) >= 1)) return leave()
+    const { over, asks: asked, ...rest } = n, held = { ...rest, lean, ...(asks ? { asks: true as const } : {}) }
     if (wantOf(road, n, s.id) !== null) {
       // It has not all it needs: the key clicks, and ahead held on after that gets him down.
-      if (n.turned === 0) say(s.id, 'dead')
-      if (go && turned >= J.key.givesUp) { set(s.id, { ...n, turned: 0 }); return leave() }
-      set(s.id, { ...n, turned })
+      if (asks && asked !== true) say(s.id, 'dead')
+      const turned = asks ? n.turned + TICK_SECONDS : 0
+      if (go && turned >= J.key.givesUp) return leave()
+      set(s.id, { ...held, turned })
       return b
     }
-    if (n.turned === 0) say(s.id, 'turns')
-    if (n.turned < J.key.cough && turned >= J.key.cough) { say(s.id, 'coughs'); say(s.id, 'turns') }
-    if (turned < J.key.seconds) { set(s.id, { ...n, turned }); return b }
+    // "Whether his keys started the jeep or it would have started anyway he does not know" (playtest far-3): each turn of it is one of his, with its own cough.
+    const turns = over !== true && asks && (asked !== true || (n.coughed !== undefined && seconds(b, n.coughed as number) >= J.key.again))
+    if (turns) say(s.id, 'turns')
+    if (over !== true && !turns) { set(s.id, held); return b }
+    const turned = n.turned + TICK_SECONDS
+    if (n.turned < J.key.cough && turned >= J.key.cough) { say(s.id, 'coughs'); set(s.id, { ...held, turned, coughed: b.tick }); return b }
+    if (turned < J.key.seconds) { set(s.id, { ...held, turned, over: true }); return b }
     say(s.id, 'catches')
-    const o = nearestArm(road, n.at)
-    set(s.id, { ...n, runs: true, turned, road: { arm: o.arm, along: o.along, off: o.off, pace: 0 } })
+    const o = nearestArm(road, n.at), { asks: _asks, coughed: _coughed, ...runs } = held
+    set(s.id, { ...runs, runs: true, turned, road: { arm: o.arm, along: o.along, off: o.off, pace: 0 } })
     return b
   }
-  if (pressed && still) return leave()
+  if (pressed && still && n.turned >= J.key.seconds + J.key.settles) return leave()
   return drive(level, road, b, s.id, input, say, set, () => b)
 }
+
+/** How far he leans on its wheel a tick later, going `rate` of the whole way over a second. */
+const leant = (n: JeepNight, to: number, rate: number): number => { const was = n.lean ?? 0, most = rate * TICK_SECONDS; return was + Math.max(-most, Math.min(most, to - was)) }
 
 /** The arm a point lies by, how far along it, and how far to its right. */
 function nearestArm(road: RoadLevel, at: Vec2): { readonly arm: number; readonly along: number; readonly off: number } {
@@ -221,7 +235,7 @@ function drive(level: BreachLevel, road: RoadLevel, b: BreachState, id: number, 
   const wantYaw = yawAlong(pointAlong(line, Math.min(metresOf(line), along + 3)).along) - input.moveX * 0.09 * Math.min(1, Math.abs(pace) / 4)
   const turn = wrapAngle(wantYaw - n.yaw) * Math.min(1, (Math.abs(pace) / 3.2) * TICK_SECONDS * 2.6)
   const yaw = wrapAngle(n.yaw + turn)
-  let next: JeepNight = { ...n, at, yaw, road: { arm, along, off, pace } }
+  let next: JeepNight = { ...n, turned: Math.min(J.key.seconds + J.key.settles, n.turned + TICK_SECONDS), at, yaw, lean: leant(n, input.moveX, J.wheel.rolls), road: { arm, along, off, pace } }
 
   // ---- what stands across the road
   if (met === undefined && was.along < across && across - along <= J.across.ahead) { next = { ...next, met: { at: b.tick, ...whoCrosses(b, q.at) } }; say(id, 'held') }

@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { IDLE_INPUT, type FirstPersonInput } from '../../contract/breach.ts'
 import type { BreachAct } from '../../contract/game.ts'
-import type { Goal, RoadSpec } from '../../contract/journey.ts'
+import type { Goal, JeepNight, RoadSpec } from '../../contract/journey.ts'
 import { advanceBreach } from '../acts/breach.ts'
 import { wrapAngle } from '../breach/player.ts'
 import { TICK_HZ } from '../data/scale.ts'
@@ -13,7 +13,9 @@ import { signedDistance } from '../geom/shapes.ts'
 import { groundAt, inTheWay, topAt, worldOf } from '../ground/world.ts'
 import { onwardTo } from '../ground/ways.ts'
 import { oneNight } from '../testing/oneNight.ts'
-import { breachView } from '../view/firstPersonView.ts'
+import { breachScenery, breachView } from '../view/firstPersonView.ts'
+import { fromGateFrame } from '../breach/gateLeave.ts'
+import { gateFrame } from '../breach/gateWay.ts'
 import { onJeep } from './jeep.ts'
 import { roadNight } from './road.ts'
 import { metresOf, offLine, pointAlong } from './roadLine.ts'
@@ -24,7 +26,7 @@ const from = oneNight('compact')
 
 describe('a road of the night', () => {
   it.each([1, 2, 3, 4, 5, 6])('%i: is walked from its gate to every end, and has something to hide by all along', (seed) => {
-    const { level } = roadNight(specOf(seed), from), road = level.road!
+    const act = roadNight(specOf(seed), from), { level } = act, road = level.road!
     const spot = (p: { x: number; z: number }) => ({ ...p, y: groundAt(level, p) })
     road.lines.forEach((line, i) => {
       const end = road.ends[i + 1]!
@@ -46,12 +48,100 @@ describe('a road of the night', () => {
       }
       expect(most, `metres of road to ${end.to} with nothing to hide by`).toBeLessThanOrEqual(24)
     })
+    // Out by any of its gates the road goes on, on ground that is there, and nothing stands across it: he is left to look about out there (far-3, 889 to 912), and ten metres
+    // on stood the island's fence, square over the road, with nothing behind it.
+    const seen = [...breachScenery(level, act.park).entities, ...level.land!.stands.map((s) => ({ key: s.id, at: s.at }))]
+    for (const e of road.ends) {
+      const way = { town: { cell: level.door, at: e.at, gate: { at: e.at, yaw: e.yaw } } }
+      expect(seen.filter((x) => !/^road:gate|^way:gate/.test(x.key)).filter((x) => { const f = gateFrame(way, x.at); return f.out < -0.5 && f.out > -30 && Math.abs(f.across) < 3.4 }).map((x) => x.key), `past the gate to ${e.to}`).toEqual([])
+      const edge = fromGateFrame(way, 0, -30), { min, max } = level.land!.bounds
+      expect(edge.x > min.x && edge.x < max.x && edge.z > min.z && edge.z < max.z, 'the ground is laid out there').toBe(true)
+    }
     expect(roadNight(specOf(seed), from).level, 'the same road from the same spec').toEqual(level)
   }, 60_000)
 })
 
 const middle = (s: BreachAct['level']['geometry']['colliders'][number]['shape']): { x: number; z: number } =>
   s.kind === 'circle' ? s.center : s.kind === 'wall' ? { x: (s.a.x + s.b.x) / 2, z: (s.a.z + s.b.z) / 2 } : { x: (s.min.x + s.max.x) / 2, z: (s.min.z + s.max.z) / 2 }
+
+// By hand, 2026-12-24: running for it he saw neither pier nor name in the last five metres, and turned round on its very line; so it is felt underfoot and heard overhead.
+it('out by a road\'s gate his boots ring on its steel once, no rain falls on him under it, and he is out two steps on', () => {
+  let act = roadNight({ ...specOf(1), late: 0 }, from)
+  const end = act.level.road!.ends.find((e) => e.to !== null && e.to !== 'town')!, way = { town: { cell: act.level.door, at: end.at, gate: { at: end.at, yaw: end.yaw } } }
+  act = { ...act, journey: { areas: ['landing', end.to as Exclude<Goal, 'town'>], before: 0, owns: ['landing', end.to as Exclude<Goal, 'town'>], seen: ['landing'], done: ['landing'], past: [], leg: { kind: 'road', road: act.level.road!.spec } } as unknown as NonNullable<BreachAct['journey']>, breach: { ...act.breach, actors: act.breach.actors.map((a) => ({ ...a, mode: 'dead' as const })), player: { ...act.breach.player, at: fromGateFrame(way, 1, 4), yaw: end.yaw + Math.PI, underground: null, inside: null } } }
+  let rings = 0, dry = 0, out = Infinity
+  for (let i = 0; i < 6 * TICK_HZ && act.journey!.through === undefined; i++) {
+    const n = advanceBreach(act, { ...IDLE_INPUT, moveZ: 1 })
+    if (!n.ok || n.state.act !== 'breach') throw new Error('the night is over')
+    rings += n.events.filter((e) => e.kind === 'gateUnder').length
+    act = n.state
+    if (breachView(act, []).rain === false) dry++
+    out = gateFrame(way, act.breach.player.at).out
+  }
+  expect([rings, dry > 4, act.journey!.through?.to]).toEqual([1, true, end.to])
+  expect(out).toBeGreaterThan(-2)
+  // What hunts him has come round the gate's pier: it is on the other side of it none the less.
+  const past = act.breach.actors.map((a, i) => (i === 0 ? { ...a, mode: 'prowl' as const, at: fromGateFrame(way, 9, -1.5) } : a))
+  act = { ...act, breach: { ...act.breach, actors: past } }
+  for (let i = 0; i < 2 * TICK_HZ; i++) {
+    const n = advanceBreach(act, { ...IDLE_INPUT, yawDelta: 0.05 })
+    if (!n.ok || n.state.act !== 'breach') throw new Error('the night is over')
+    act = n.state
+    expect(gateFrame(way, act.breach.actors[0]!.at).out).toBeGreaterThan(1)
+  }
+})
+
+describe('its key and its wheel', () => {
+  const sat = (): { readonly step: (input: Partial<FirstPersonInput>, ticks?: number) => void; readonly said: string[]; readonly jeep: () => JeepNight; readonly act: () => BreachAct } => {
+    let act = roadNight({ ...specOf(2), late: 0 }, from)
+    const spec = act.level.road!.jeeps[0]!, said: string[] = []
+    act = { ...act, breach: { ...act.breach, player: { ...act.breach.player, at: onJeep(spec, { ahead: 0, right: -1.9 }), yaw: spec.yaw - Math.PI / 2, underground: null, inside: null } } }
+    const step = (input: Partial<FirstPersonInput>, ticks = 1): void => { for (let i = 0; i < ticks; i++) {
+      const n = advanceBreach(act, { ...IDLE_INPUT, ...input })
+      if (!n.ok || n.state.act !== 'breach') throw new Error('the night is over')
+      for (const e of n.events) if (e.kind === 'jeep') said.push(e.what)
+      act = n.state
+    } }
+    step({ use: true })
+    step({}, 1.5 * TICK_HZ)
+    said.length = 0
+    return { step, said, jeep: () => act.breach.jeeps![0]!, act: () => act }
+  }
+  // "Whether his keys started the jeep or it would have started anyway he does not know" (playtest far-3).
+  it.each([['use', { use: true }], ['ahead', { moveZ: 1 }]] as const)('a tap of %s is a turn of the key with its own cough, and the next catches', (_name, key) => {
+    const { step, said, jeep } = sat()
+    step(key, 3)
+    step({}, 3 * TICK_HZ)
+    expect(said, 'one turn, one cough, and nothing by itself').toEqual(['turns', 'coughs'])
+    expect(jeep().runs).toBe(false)
+    step(key, 3)
+    step({}, 2 * TICK_HZ)
+    expect(said).toEqual(['turns', 'coughs', 'turns', 'catches'])
+    expect(jeep().runs).toBe(true)
+  })
+  it('tapped at without end it runs, and he sits in it', () => {
+    const { step, jeep, act } = sat()
+    for (let i = 0; i < 4 * TICK_HZ; i++) step({ use: i % 6 < 3 })
+    expect([jeep().runs, act().breach.player.jeep?.leaves]).toEqual([true, undefined])
+  })
+  it('the wheel goes where he leans, standing and rolling, and his hands with it; leant on all the way he gets down', () => {
+    const { step, jeep, act } = sat(), wheel = (): number => breachView(act(), []).entities.find((e) => e.key === 'jeep:wheel:0')!.clipTime
+    const rest = wheel()
+    step({ moveX: 1 }, 15)
+    expect(wheel() - rest, 'to the right').toBeGreaterThan(0.25)
+    step({}, 30)
+    expect(wheel()).toBeCloseTo(rest)
+    expect(act().breach.player.jeep?.leaves, 'a lean does not put him out of it').toBeUndefined()
+    step({ use: true }, 5 * TICK_HZ)
+    step({ moveZ: 1 }, 3 * TICK_HZ)
+    const straight = jeep().lean
+    step({ moveZ: 1, moveX: -1 }, 10)
+    expect([straight, jeep().lean]).toEqual([0, -1])
+    const again = sat()
+    again.step({ moveX: -1 }, 1.5 * TICK_HZ)
+    expect(again.act().breach.player.jeep?.leaves).toBeDefined()
+  })
+})
 
 describe('the jeep that runs', () => {
   const drive = (seed: number, hides: boolean, hand: -1 | 0 | 1 = 0): { readonly touched: ReadonlySet<string>; readonly act: BreachAct; readonly hurts: number; readonly seconds: number; readonly off: number; /** Metres his seat was under what the road goes over, and the highest it went over the bare ground. */ readonly under: number; readonly over: number } => {

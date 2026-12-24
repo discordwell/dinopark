@@ -69,7 +69,7 @@ const barnA: Plan = {
     // Before it: the bales by the door, a water butt, the grooms' bench.
     hay(20, 38.4, 25, 41, 2), hay(25.6, 40, 28, 43), hay(44, 39, 47.6, 41.4, 2), prop('urn', 31.6, 38), prop('bench', 12, 37, 0), hay(60, 40.6, 65, 42.8), prop('cart', 8, 42, 0.8), hay(20, 1.4, 26, 3.6, 2), hay(48, 2, 51, 4.6),
   ],
-  lamps: [bulb(36, 29.6, 2.75), bulb(36, 37.1, 3.4), bulb(12, 21, 2.9, false), tube(57, 21, 3, false), lantern(70.6, 21, 3.6, false), redLamp(3.4, 23.8, 2.6)],
+  lamps: [bulb(36, 29.6, 2.75), bulb(36, 37.1, 3.4), { ...bulb(12, 21, 2.9), beat: { every: 11, lit: 7.6 } }, { ...tube(57, 21, 3), beat: { every: 9, lit: 5.2, at: 4 } }, lantern(70.6, 21, 3.6), redLamp(3.4, 23.8, 2.6)],
 }
 
 /** The second barn: the saddles and the grooms at one end, the big stall at the other, open to its roof. */
@@ -109,7 +109,7 @@ const barnB: Plan = {
     hay(24, 39, 29, 41.4, 2), hay(43, 38, 45.4, 42), prop('saddleBig', 60, 38, PI), hay(64, 40, 69, 42.4, 1), prop('bench', 12, 37, 0), prop('cart', 50, 41, 0.4), hay(56, 1.4, 62, 3.6, 2), hay(28, 2, 31, 4.6),
   ],
   // One bulb at the far end of the aisle, before the half door: from the first barn it is a long dark way with that at its end.
-  lamps: [bulb(41.6, 21, 2.9), bulb(36, 37.1, 3.4, false), tube(12, 13, 2.95, false), bulb(15.6, 28, 2.6, false), redLamp(27.3, 23.8, 2.6)],
+  lamps: [bulb(41.6, 21, 2.9), { ...bulb(36, 37.1, 3.4), beat: { every: 14, lit: 10.8, at: 3 } }, tube(12, 13, 2.95, false), bulb(15.6, 28, 2.6), redLamp(27.3, 23.8, 2.6)],
 }
 
 /** The riding yard: a rail round sand, an arch at either end of its open side, the trough down its middle. */

@@ -1,5 +1,6 @@
 /** R333: what is lit on a hut is what is inside it, and the dressing in it is taken by hand, once. */
 import { describe, expect, it } from 'vitest'
+import { IDLE_INPUT, type FirstPersonInput } from '../../contract/breach.ts'
 import type { BreachAct } from '../../contract/game.ts'
 import { BINDING } from '../data/ownHands.ts'
 import { TICK_HZ } from '../data/scale.ts'
@@ -11,7 +12,7 @@ import { fromCheckpoint } from '../scripted/roomBot.ts'
 import { NIGHT_PLAYERS } from '../testing/night.ts'
 import { oneNight } from '../testing/oneNight.ts'
 import { breachView } from '../view/firstPersonView.ts'
-import { aidAt, rackAt, stationHolds } from './power.ts'
+import { aidAt, aidPoint, rackAt, stationHolds } from './power.ts'
 
 const PARKS = ['compact', 'sprawling', 'exposed'] as const
 
@@ -23,6 +24,34 @@ describe('R333: the huts of the one night', () => {
     for (const kind of ['rounds', 'aid', 'roundsaid', '']) expect(kinds, kind).toContain(kind)
     const lamps = new Set(breachView(act, []).entities.map((e) => e.key))
     for (const s of level.stations) expect(lamps.has(`lamp:station:${s.cell}`), `${s.cell}`).toBe(stationHolds(level, b, s.cell))
+  })
+
+  // "The first-aid box would have to tell me whether it helped" (playtest far-3, 1397 to 1409): he had mended by himself before he reached it.
+  it('gives whoever is whole the dressing to take with him, and it goes on by his own hands once he is bitten and it is quiet', () => {
+    const begun = fromCheckpoint(oneNight('compact')).act, { level } = begun, b = begun.breach
+    const hut = level.stations.find((s) => s.aid === true && s.rounds === 0)!, p = aidPoint(level, hut.cell), c = cellCentreWorld(hut.cell, level.cellWorldMetres)
+    const at = { x: p.x, z: p.z + 0.9 }, box = { x: p.x, y: groundAt(level, c) + p.y, z: p.z }, feet = groundAt(level, at)
+    let act: BreachAct = { ...begun, breach: { ...b, actors: b.actors.map((a) => ({ ...a, mode: 'dead' as const })), player: { ...b.player, at, feet, inside: hut.cell, yaw: 0, pitch: Math.atan2(box.y - feet - 1.65, 0.9) } } }
+    const said: string[] = []
+    const step = (input: Partial<FirstPersonInput>, ticks = 1): void => { for (let i = 0; i < ticks; i++) {
+      const r = advanceGame(act, { act: 'breach', input: { ...IDLE_INPUT, ...input } })
+      if (!r.ok || r.state.act !== 'breach') throw new Error('the night went on without him')
+      act = r.state
+      said.push(...r.events.flatMap((e) => (e.kind === 'binds' ? [e.did] : e.kind === 'mended' ? [e.kind] : [])))
+    } }
+    step({})
+    step({ use: true })
+    expect(act.breach.hands!.roll, 'it is in his coat').toBe(true)
+    expect(breachView(act, []).hands!.took, 'and he sees it in his hand').toMatchObject({ what: 'roll' })
+    expect(stationHolds(level, act.breach, hut.cell), 'the box is empty').toBe(false)
+    step({}, 6 * TICK_HZ)
+    expect(said, 'whole, he keeps it').toEqual([])
+    act = { ...act, breach: { ...act.breach, hurt: { at: act.breach.tick, by: 'fall' as const } } }
+    step({}, 2 * TICK_HZ)
+    expect(said, 'not at once').toEqual([])
+    step({}, 6 * TICK_HZ)
+    expect(said).toEqual([...Array.from({ length: BINDING.turns }, () => 'wind'), 'tight', 'mended'])
+    expect([act.breach.hurt, act.breach.hands!.roll, act.breach.hands!.bound]).toEqual([undefined, undefined, true])
   })
 
   it('mends whoever is hurt by the box inside and not for standing on its ground, once, and is dark after', () => {

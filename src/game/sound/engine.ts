@@ -810,6 +810,7 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
       const at = AT_THE_BEAT.has(cue.sound) && now - diedAt < WAKE.holdSeconds ? diedAt + WAKE.holdSeconds : now + (cue.after ?? 0)
       // Round five: by day a cue is heard from where it is on the screen (scene.ts onScreen), through the day's cues.
       // lane/no-screen (R239): a spoken line is a recording through its own mouth; said over or twice, it is not said.
+      if (cue.sound.startsWith('player.')) speech.overtakes(cue.sound, now)
       if (cue.sound === 'voice.say') {
         const { node } = place(cue)
         if (cue.line !== undefined) speech.say(cue.line, { ctx, out: node, t: at, rng }, spokenInto)

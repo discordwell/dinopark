@@ -12,6 +12,7 @@ import { stepAnimals } from './animals/step.ts'
 import { inPen } from './animals/holders.ts'
 import { thinkProwl } from './animals/prowl.ts'
 import { outAtTheGate } from './mapNight.ts'
+import { fromGateFrame } from './gateLeave.ts'
 import { movePlayer } from './player.ts'
 import { gateAt, hatchAt, inHeldPen } from './roomPlace.ts'
 import { usableOf } from './usable.ts'
@@ -90,7 +91,7 @@ test('a pair kept in a pen comes at nobody who goes over it', () => {
 
 test('the town’s gate is gone out by on foot', () => {
   const open: BreachState = { ...b, mapNight: { ...b.mapNight!, gateOpens: 0 as never }, tick: Math.ceil(MAP_LIE.gateOpenSeconds * 30 + 1) as never }
-  const at = level.way!.town.gate.at
+  const at = fromGateFrame(level.way!, 0, -2.5)
   expect(outAtTheGate(level, { ...open, player: you(at) })).toBe(true)
   expect(outAtTheGate(level, { ...open, player: you(at, UP) })).toBe(false)
 })
