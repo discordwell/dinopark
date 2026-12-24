@@ -27,10 +27,10 @@ const ORDER: readonly Offer['kind'][] = ['buyer', 'sign', 'film', 'museum', 'cla
 export function saleOf(run: Run): SpeciesId | null {
   const { park } = run
   const have = (s: SpeciesId): number => park.pens.filter((p) => p.species === s).length + (park.ahead ?? []).filter((a) => a.species === s).length
-  const room = (s: SpeciesId): number => Number(fitsAnywhere(park, s, false))
   const times = (s: SpeciesId): number => run.sales.filter((x) => x === s).length
-  const [species] = (Object.keys(FB_SPECIES) as SpeciesId[]).filter((s) => FB_SPECIES[s].round <= park.round && s !== run.sales.at(-1))
-    .sort((a, b) => times(a) - times(b) || room(b) - room(a) || have(a) - have(b) || FB_SPECIES[b].priceM - FB_SPECIES[a].priceM)
+  const all = (Object.keys(FB_SPECIES) as SpeciesId[]).filter((s) => FB_SPECIES[s].round <= park.round && s !== run.sales.at(-1)), fits = new Set(all.filter((s) => fitsAnywhere(park, s, false)))
+  const room = (s: SpeciesId): number => Number(fits.has(s))
+  const [species] = all.sort((a, b) => room(b) - room(a) || times(a) - times(b) || have(a) - have(b) || FB_SPECIES[b].priceM - FB_SPECIES[a].priceM)
   return species ?? null
 }
 

@@ -5,7 +5,7 @@ import { RIDE_CROWDS } from '../data/gondola.ts'
 import { coasterTaste } from '../frontback/coasterRead.ts'
 import { readLine, tasteOf } from '../frontback/line.ts'
 import { playRunning } from '../running/play.ts'
-import { crowdOf, thrillMade } from './lineView.ts'
+import { crowdOf, lineSays, readDrawn, thrillMade } from './lineView.ts'
 import { LINE_CARD } from './lineWords.ts'
 
 it('names each thing that adds to a line’s Thrill with what it adds, and they come to the number on the card', () => {
@@ -20,6 +20,21 @@ it('names each thing that adds to a line’s Thrill with what it adds, and they 
     }
   }
   expect(read).toBeGreaterThan(1)
+}, 60_000)
+
+it('says beside the hand what the next post brings the riders to scream at, as it is drawn', () => {
+  let said = 0
+  for (const seed of [2, 4]) {
+    const { run } = playRunning(seed, 'optimiser', { lines: 'good' })
+    for (const { posts } of run.park.lines ?? []) for (let k = 1; k < posts.length; k++) {
+      const before = readDrawn(run.park, posts.slice(0, k), false), after = readDrawn(run.park, posts.slice(0, k + 1), false)!
+      const more = after.thrills.some((t) => t.why !== 'cabin' && t.at > (before?.long ?? 0) + 1e-6)
+      const rows = lineSays(run.park, { posts: posts.slice(0, k), next: 'low' }, { add: [posts[k]!], closes: null, fault: null, station: false }, after, before, { guests: 0, loses: [] }, 100)
+      expect(rows.some((r) => /Thrill \+\d/.test(r.text))).toBe(more)
+      if (more) said++
+    }
+  }
+  expect(said).toBeGreaterThan(1)
 }, 60_000)
 
 it('says on which side of the gap more would ride, and they would', () => {
