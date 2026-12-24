@@ -1,5 +1,6 @@
 /** The closing year's months (R269, R329): each asks one thing about an animal of the player's, and saying yes does what its card says. */
 import { describe, expect, it } from 'vitest'
+import type { SpeciesId } from '../../contract/park.ts'
 import { FB_SPECIES } from '../data/frontBack.ts'
 import { RUN_CLOSING, RUN_OFFERS } from '../data/running.ts'
 import { SW } from '../frontback/pieces.ts'
@@ -68,6 +69,15 @@ describe('the closing year', () => {
     expect(kinds().has('sign') || kinds().has('museum')).toBe(false)
     made(run)
     expect(kinds().has('sign') && kinds().has('museum')).toBe(true)
+  })
+
+  it('sells first what there is room for, whatever was sold how often', () => {
+    const run = closing(1), fits = (s: SpeciesId): boolean => penOptions({ ...run.park, cashM: 1e6 }, [s], () => 'wire', 1000, false, false).some((a) => act({ ...run.park, cashM: 1e6 }, a).ok)
+    for (let i = 0; i < 6; i++) {
+      const species = saleOf(run)!, others = (Object.keys(FB_SPECIES) as SpeciesId[]).filter((s) => FB_SPECIES[s].round <= run.park.round && s !== run.sales.at(-1))
+      if (others.some(fits)) expect(fits(species), species).toBe(true)
+      run.sales.push(species)
+    }
   })
 
   // play-run-1, play-run-3 (2026-12-22): both said yes to a diplodocus no ground of theirs would take; day-1 (2026-12-23) tried about 25 places for his.
