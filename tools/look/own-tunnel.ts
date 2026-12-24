@@ -64,7 +64,7 @@ await driveBuild(1500, async (page, url) => {
   /** On through it as far as `to` metres in. */
   const on = async (g: GlassWay, to: number, input: Partial<FirstPersonInput>): Promise<void> => { for (let i = 0; i < 200 && alongGlass(g, now.you.at).m < to; i++) await at(rib(g, Math.min(g.long, alongGlass(g, now.you.at).m + 5)), 4, { moveZ: 1, ...input }) }
 
-  if (only.includes('far')) { const g = await open('glass:-22'); await at(rib(g, 6)); await shot('from-afar'); const r = g.ribs[g.ribs.length >> 1]!; await at({ ...r.at, y: r.y + 3 }); await shot('its-side') }
+  if (only.includes('far')) { const g = await open('glass:-22'); await at(rib(g, 6)); await shot('from-afar'); const r = g.ribs[g.ribs.length >> 1]!; await at({ ...r.at, y: r.y + 3 }); await shot('its-side'); now = await go({ map: true }, 45); await shot('map') }
   if (only.includes('gate')) { const g = await open('glass:-7'); await at(rib(g, 12)); await shot('gate') }
   if (only.includes('in')) {
     const g = await open('glass:9')

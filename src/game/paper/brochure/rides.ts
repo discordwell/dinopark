@@ -2,7 +2,7 @@
  * The gondolas on the brochure sheet (brochure.ts): the cable from post to post with its cabins on it, its towers, and its stations under their striped roofs, in the line's own colours;
  * and the coasters (R326): the rails on their sleepers as they run, and the station's striped awning.
  */
-import type { PaperRide, PaperTrack } from '../../../contract/paper.ts'
+import type { PaperGlass, PaperRide, PaperTrack } from '../../../contract/paper.ts'
 import { lineInk } from '../../../assets/looks/brochure/gondola/index.ts'
 import type { Box, SheetContext } from '../sheet.ts'
 import { INK } from './ink.ts'
@@ -63,6 +63,24 @@ export function drawStation({ ctx, at }: SheetContext, ride: PaperRide, i: numbe
   ctx.fillStyle = lineInk[ride.ink.lamps]; ctx.fill(); ctx.lineWidth = 0.8; ctx.stroke()
   ctx.restore()
   return { x: x - ROOF - 0.6, y: y - ROOF * 0.62 - 1.6, w: ROOF * 2 + 1.2, h: ROOF * 1.52 + 2.2 }
+}
+
+/** A glass tunnel of his: a pale hall from fence to fence, its ribs across it, under whichever ride goes through. */
+export function drawGlass({ ctx, at }: SheetContext, glass: PaperGlass): Box[] {
+  const p = glass.at.map(at), W = 5.4, across = (i: number): readonly [number, number] => { const a = p[Math.max(0, i - 1)]!, b = p[Math.min(p.length - 1, i + 1)]!, l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(-(b[1] - a[1]) / l) * W, ((b[0] - a[0]) / l) * W] }
+  ctx.save()
+  ctx.lineJoin = 'round'
+  ctx.beginPath()
+  p.forEach(([x, y], i) => { const [u, v] = across(i); (i ? ctx.lineTo : ctx.moveTo).call(ctx, x + u, y + v) })
+  for (let i = p.length - 1; i >= 0; i--) { const [u, v] = across(i); ctx.lineTo(p[i]![0] - u, p[i]![1] - v) }
+  ctx.closePath()
+  ctx.fillStyle = INK.waterLight; ctx.fill()
+  ctx.strokeStyle = INK.navy; ctx.lineWidth = 1.3; ctx.stroke()
+  ctx.beginPath()
+  p.forEach(([x, y], i) => { if (i % 3) return; const [u, v] = across(i); ctx.moveTo(x + u, y + v); ctx.lineTo(x - u, y - v) })
+  ctx.strokeStyle = lineInk[glass.ink.frame]; ctx.lineWidth = 1.2; ctx.stroke()
+  ctx.restore()
+  return p.map(([x, y]) => ({ x: x - W, y: y - W, w: W * 2, h: W * 2 }))
 }
 
 /** Half the way between the two rails, from one sleeper to the next, and how far a sleeper sticks out past a rail. */

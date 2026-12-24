@@ -17,7 +17,7 @@ import { INK, LEAST_TYPE, TYPE, linesOf, say, sizeOf, type Set as Setting } from
 import { drawGround, WAY } from './brochure/ground.ts'
 import { cross, deck, fence, gate, hatch, MOAT, outline, shapeOf, stairs, stand } from './brochure/marks.ts'
 import { drawPanel, frame } from './brochure/panel.ts'
-import { drawCable, drawStation, drawStop, drawTrack } from './brochure/rides.ts'
+import { drawCable, drawGlass, drawStation, drawStop, drawTrack } from './brochure/rides.ts'
 import { wear } from './brochure/wear.ts'
 
 export const SHEET_SHAPE = { width: 1060, height: 620, map: { x: 26, y: 30, w: 840, h: 560 } } as const
@@ -165,7 +165,7 @@ export const brochure: SheetDrawing = {
     ].sort((a, b) => a.y - b.y)
     const rides = (paper.rides ?? []).flatMap((ride, r) => ride.posts.flatMap((p, i) => (p.station ? [{ key: `ride:${r}:${i}`, name: ride.name, draw: () => drawStation(c, ride, i) }] : [])))
     // R326: his coasters' rails under the cables, which hang over them; names keep off both.
-    const tracks = paper.tracks ?? [], run = tracks.flatMap((t) => drawTrack(c, t))
+    const tracks = paper.tracks ?? [], halls = (paper.glass ?? []).flatMap((g) => drawGlass(c, g)), run = [...halls, ...tracks.flatMap((t) => drawTrack(c, t))]
     for (const [t, track] of tracks.entries()) rides.push({ key: `track:${t}`, name: track.name, draw: () => drawStop(c, track) })
     for (const ride of paper.rides ?? []) drawCable(c, ride)
     const boxes = new Map<string, Box>()
