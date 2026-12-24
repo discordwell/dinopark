@@ -1,0 +1,87 @@
+// Whether a night can be finished: every place it sends him to is walked to from where he wakes, and no ground is got on to and not off.
+//
+//   node tools/play/finish.ts [--who=follower,careful,optimiser] [--seeds=1-36] [--as=bare,built,full] [--more=parks,isles] [--only=follower:16,built:2] [--jobs=3] [--why]
+//
+// - `bare`: the scripted builder's zoo with nothing he built for pleasure; `built`: with his gondolas, coasters and garden as he laid them; `full`: with all of the garden (testing/ownZoo.ts).
+// - lost: a hatch, a keepers' gate, a hut's rack, the radio or the town's gate that no place in reach comes near; a gondola's and a coaster's stair are counted apart (`rides`).
+// - held: ground outside a shut pen that one gets on to and not off on one's own feet, or in a pen and not out by its gate either; in square metres, with where the largest is.
+// --why: what stands between, by the cheapest way through it.
+import { spawn } from 'node:child_process'
+import type { BreachAct } from '../../src/contract/game.ts'
+import type { Seed } from '../../src/contract/ids.ts'
+import { shutOff, type ShutOff } from '../../src/core/breach/wayThrough.ts'
+import { withOneNight } from '../../src/core/breach/oneNight.ts'
+import { cutArea } from '../../src/core/areas/night.ts'
+import { playIsle } from '../../src/core/areas/play.ts'
+import { landingZoo } from '../../src/core/areas/zoo.ts'
+import { nightOf } from '../../src/core/frontback/night.ts'
+import { withoutRides } from '../../src/core/frontback/rides.ts'
+import { playRunning } from '../../src/core/running/play.ts'
+import { atTheDoor } from '../../src/core/testing/cut.ts'
+import { furnished } from '../../src/core/testing/ownZoo.ts'
+import { seedsOf, startOf } from './one-night.ts'
+
+const DAYS = { follower: 16, careful: 11, optimiser: 14 } as const
+type Who = keyof typeof DAYS
+const arg = (name: string, or: string): string => process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3) ?? or
+
+/** The nights of one scripted zoo, by name. */
+function* nightsOf(what: string, as: readonly string[]): Generator<readonly [string, () => BreachAct]> {
+  const [who, seed] = what.split(':') as [string, string?]
+  if (who === 'landing' || who === 'stables') {
+    const isle = playIsle(Number(seed), landingZoo(Number(seed)), 'sensible', 22).isle
+    const cut = cutArea(isle, who)
+    if (cut !== null) yield [what, () => withOneNight(atTheDoor(cut.act))]
+    return
+  }
+  if (!(who in DAYS)) {
+    const start = startOf(who, seed === undefined ? undefined : Number(seed))
+    if (start !== null) yield [what, () => start.act]
+    return
+  }
+  const n = Number(seed) as Seed
+  const { park } = playRunning(n, who as Who, { days: DAYS[who as Who], leaves: true, lines: 'good', coasters: 'good' }).run
+  for (const how of as) {
+    const given = how === 'bare' ? withoutRides({ ...park, decor: [] }) : how === 'full' ? furnished(park) : park
+    yield [`${who} ${seed} ${how}`, () => withOneNight(atTheDoor(nightOf(given, n).act))]
+  }
+}
+
+const square = (s: ShutOff): string => `lost ${s.lost.length}${s.lost.length === 0 ? '' : ` (${s.lost.map((g) => `${g.name} ${g.at.x.toFixed(1)},${g.at.z.toFixed(1)}`).join('; ')})`} rides ${s.rides.length}${s.rides.length === 0 ? '' : ` (${s.rides.map((g) => `${g.name} ${g.at.x.toFixed(1)},${g.at.z.toFixed(1)}`).join('; ')})`} held ${s.held.map((h) => `${h.square.toFixed(1)} m2 at ${h.at.x.toFixed(1)},${h.at.z.toFixed(1)},${h.at.y.toFixed(1)}${h.pen === undefined ? '' : ` pen ${h.pen}`}`).join('; ') || '0'}`
+
+if (process.argv.includes('--one')) {
+  const why = process.argv.includes('--why')
+  for (const [name, lay] of nightsOf(arg('what', ''), arg('as', 'bare,built,full').split(','))) {
+    const t = performance.now()
+    try {
+      const { level } = lay()
+      const ms = performance.now() - t
+      const s = shutOff(level)
+      const bad = s.lost.length + s.rides.length + s.held.length > 0
+      console.log(`${bad ? 'BAD' : 'ok '} ${name} ${(ms / 1000).toFixed(1)} s ${bad ? square(s) : ''}`)
+      if (why && bad) for (const g of [...s.lost, ...s.rides, ...s.held]) console.log(`      ${'name' in g ? g.name : 'held'} ${g.at.x.toFixed(1)},${g.at.z.toFixed(1)}: ${g.through()}`)
+    } catch (e) { console.log(`ERR ${name} ${String((e as Error).stack).slice(0, 300)}`) }
+  }
+  process.exit(0)
+}
+
+const more = arg('more', '')
+const only = arg('only', '')
+const todo = only !== '' ? only.split(',') : [
+  ...arg('who', 'follower,careful,optimiser').split(',').filter((w) => w !== '').flatMap((w) => seedsOf(arg('seeds', '1-36'))!.map((s) => `${w}:${s}`)),
+  ...(more.includes('parks') ? ['compact', 'sprawling', 'exposed', 'thin', 'rich', 'fenced', ...Array.from({ length: 12 }, (_, i) => `built:${i + 1}`)] : []),
+  ...(more.includes('isles') ? Array.from({ length: 12 }, (_, i) => [`landing:${i + 1}`, `stables:${i + 1}`]).flat() : []),
+]
+const [asked, bad] = [{ n: 0 }, { n: 0 }]
+await Promise.all(Array.from({ length: Number(arg('jobs', '3')) }, async () => {
+  for (let next = todo.shift(); next !== undefined; next = todo.shift()) {
+    const child = spawn(process.execPath, [import.meta.filename, '--one', `--what=${next}`, `--as=${arg('as', 'bare,built,full')}`, ...(process.argv.includes('--why') ? ['--why'] : [])], { stdio: ['ignore', 'pipe', 'inherit'] })
+    let out = ''
+    child.stdout.on('data', (d) => { out += d })
+    await new Promise((done) => child.on('close', done))
+    process.stdout.write(out)
+    asked.n += out.split('\n').filter((l) => /^(BAD|ok |ERR)/.test(l)).length
+    bad.n += out.split('\n').filter((l) => /^(BAD|ERR)/.test(l)).length
+  }
+}))
+console.log(`${asked.n} nights laid, ${bad.n} that cannot be finished or hold him`)

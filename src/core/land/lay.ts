@@ -31,8 +31,15 @@ import { waysAcross } from './place/across.ts'
 /** What of the flat night never stands on the land: the river is waded, and what grew or stood along the walk is laid again. */
 const GONE = /^(water|trunk|body):/
 
-export function landOf(level: BreachLevel, park: ParkState): LandLevel | null {
-  let site = siteOf(level, park)
+/** The site with these pens level with the ground round them. */
+function standingLevel(site: Site, pens: readonly SitePen['id'][]): Site {
+  if (pens.length === 0) return site
+  const up = (p: SitePen): SitePen => (pens.includes(p.id) ? { ...p, sunk: false } : p)
+  return { ...site, pens: site.pens.map(up), zones: site.zones.map((q) => ({ ...q, pens: q.pens.map(up) })) }
+}
+
+export function landOf(level: BreachLevel, park: ParkState, raised: readonly SitePen['id'][] = []): LandLevel | null {
+  let site = standingLevel(siteOf(level, park), raised)
   if (site.pens.length === 0) return null
   const stays = level.geometry.colliders.filter((c) => c.blocksMove && !GONE.test(c.id))
   const solids = createColliderSet(stays.filter((c) => !c.id.startsWith('site:')))
@@ -67,9 +74,7 @@ export function landOf(level: BreachLevel, park: ParkState): LandLevel | null {
   let tiles = ground.copy()
   let { cuts, walks, tracks } = laidOver(tiles)
   while (cuts.shut.length > 0) {
-    const { shut } = cuts
-    const up = <P extends { readonly id: SitePen['id'] }>(p: P): P => (shut.includes(p.id) ? { ...p, sunk: false } : p)
-    site = { ...site, pens: site.pens.map(up), zones: site.zones.map((q) => ({ ...q, pens: q.pens.map(up) })) }
+    site = standingLevel(site, cuts.shut)
     tiles = ground.copy()
     ;({ cuts, walks, tracks } = laidOver(tiles))
   }
