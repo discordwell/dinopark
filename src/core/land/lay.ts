@@ -6,13 +6,14 @@
  * night's own still does.
  */
 import type { PenId } from '../../contract/ids.ts'
-import type { LandCharacter, LandLevel, LandRun, LandWay, LandZone } from '../../contract/land.ts'
+import type { LandCharacter, LandLevel, LandRun, LandWay, LandZone, LandStand } from '../../contract/land.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { ParkState } from '../../contract/park.ts'
 import { LAND } from '../data/land.ts'
 import { cos, sin } from '../geom/exactMath.ts'
 import { createColliderSet } from '../geom/colliders.ts'
 import { shapeBounds, signedDistance, type Collider, type Shape } from '../geom/shapes.ts'
+import { onTheTownsRoad } from '../breach/gateWay.ts'
 import { townGround } from '../breach/townWall.ts'
 import { standBodies, thingPieces } from './bodies.ts'
 import { add, distance, scale, type Vec2 } from '../geom/vec2.ts'
@@ -110,10 +111,12 @@ export function landOf(level: BreachLevel, park: ParkState): LandLevel | null {
   }
   const flat: LandLevel = { ...bare, things: bare.things.filter(even) }
   const planted = scattered(site, flat, solids)
-  const stood: LandLevel = { ...flat, stands: [...flat.stands, ...planted.stands] }
+  // Ferns filled the open gate and a boulder lay in the road beyond (two nights by hand, 2026-12-23).
+  const off = (s: LandStand): boolean => level.way === undefined || !onTheTownsRoad(level.way, s.at, s.radius)
+  const stood: LandLevel = { ...flat, stands: [...flat.stands, ...planted.stands.filter(off)] }
   const ways = zones.map((_, i) => waysAcross(site, level, stood, dug, drains, solids, i))
   planted.cover(ways.flat().map((w) => w.at))
-  return { ...stood, stands: [...bare.stands, ...planted.stands], zones: zones.map((z, i) => ({ ...z, ways: ways[i]! })) }
+  return { ...stood, stands: [...bare.stands, ...planted.stands.filter(off)], zones: zones.map((z, i) => ({ ...z, ways: ways[i]! })) }
 }
 
 /**
