@@ -6,7 +6,7 @@ import { STANDS_CLEAR } from '../../data/animals.ts'
 import { JEEP } from '../../data/journey.ts'
 import { TICK_HZ } from '../../data/scale.ts'
 import { add, distance, type Vec2 } from '../../geom/vec2.ts'
-import { signedDistance } from '../../geom/shapes.ts'
+import { signedDistance, type Collider } from '../../geom/shapes.ts'
 import { groundAt, worldOf } from '../../ground/world.ts'
 import type { Tick } from '../../../contract/ids.ts'
 import type { PairMind } from '../../../contract/prowl.ts'
@@ -15,6 +15,8 @@ import { atTheJeep, MOTOR_LINE } from '../../journey/jeepCalls.ts'
 import { followOn } from './follows.ts'
 import { bodyIn } from '../../testing/bodiesIn.ts'
 import { oneNight } from '../../testing/oneNight.ts'
+import { roundOf } from './prowlRounds.ts'
+import { feedingSpot } from './spawn.ts'
 import { standClear } from './standClear.ts'
 
 const { level, breach } = oneNight('compact')
@@ -85,4 +87,15 @@ it('at a jeep of the road that has stopped they stand with their heads at its si
   })
   for (const a of stood) expect(bodyIn(level, { jeeps: [{ at: open, yaw: 0, runs: false, turned: 0, struck: 0 }] }, a)?.metres ?? 0, JSON.stringify(a.at)).toBeLessThan(0.3)
   expect(atTheJeep(motor, [mind], stood)).toBe(2)
+})
+
+// built 7: one lay with its tail in a rock for as long as he was near.
+it('a pair feeds round its food where both stand clear, as long as they are', () => {
+  const pack = level.packs.find((p) => p.species === 'velociraptor' && roundOf(level, p.id)?.pen === undefined)!
+  const rock: Collider = { id: 'land:rock:by', shape: { kind: 'circle', center: add(open, { x: 4, z: 0 }), radius: 1.6 }, blocksMove: true, blocksSight: true }
+  const by = (colliders: readonly Collider[]) => {
+    const l = { ...level, geometry: { ...level.geometry, colliders }, packs: level.packs.map((p) => (p.id === pack.id ? { ...p, at: open, cell: -1 as never, count: 2 } : p)) }
+    return [0, 1].map((i) => { const at = feedingSpot(l, l.packs.find((p) => p.id === pack.id)!, i); return bodyIn(l, {}, one(at, Math.atan2(at.x - open.x, at.z - open.z)))?.metres ?? 0 })
+  }
+  expect(Math.max(...by([...level.geometry.colliders, rock]))).toBeLessThan(0.3)
 })
