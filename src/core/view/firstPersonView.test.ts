@@ -616,7 +616,8 @@ describe('the breach world', () => {
   test('R121: a lit station shows its rack\'s rounds as brass through its glass, none once the rack is drawn to nothing', () => {
     const st = act.breach.waiting.find((w) => w.members.includes(memberId(2)))!.station
     const rounds = level.stations.find((s) => s.cell === st)!.rounds
-    const variant = (patch: Partial<BreachAct['breach']>) => keyed(breachView(withBreach(patch), []), `station:${st}`)?.variant
+    // What lies on its bench, a page of the watch's log, is told in the thousands.
+    const variant = (patch: Partial<BreachAct['breach']>) => (keyed(breachView(withBreach(patch), []), `station:${st}`)?.variant ?? 0) % STATION_ROOM.log
     expect(rounds).toBeGreaterThan(0)
     // On a night before R333 every station mends you, and its first-aid sign is lit.
     const lit = STATION_ROOM.brass + STATION_ROOM.aid
@@ -625,7 +626,7 @@ describe('the breach world', () => {
     expect(variant({ racksLeft: [{ station: st, rounds: 40 }] })).toBe(lit + STATION_ROOM.brassMost)
     expect(variant({ racksTaken: [st] })).toBe(lit)
     const none = { ...level, stations: level.stations.map((s) => (s.cell === st ? { ...s, rounds: 0 } : s)) }
-    expect(keyed(breachView(withBreach({}, none), []), `station:${st}`)?.variant).toBe(lit)
+    expect((keyed(breachView(withBreach({}, none), []), `station:${st}`)?.variant ?? 0) % STATION_ROOM.log).toBe(lit)
   })
 
   // Round eleven (R121, R122): three strangers did not notice they were armed; the rounds from a rack are heard going into the rifle.
