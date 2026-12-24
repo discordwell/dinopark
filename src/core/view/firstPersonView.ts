@@ -42,7 +42,7 @@ import { breathingOf } from '../breach/breath.ts'
 import { foldedMapOf, keycapsOf } from './keycaps.ts'
 import { belowRoom, eyeDrop, keeperGaps, roomEntities, roomLamps, roomHoldShare, roomMoments, roomViewOf, zonePen } from './roomView.ts'
 import { landFrame, landScenery } from './landView.ts'
-import { leavesOf, roadGates, shutLeaves } from './roadView.ts'
+import { besideRoad, leavesOf, roadGates, shutLeaves } from './roadView.ts'
 import { fanYawOf, mapNightViewOf, wayViewOf } from './wayView.ts'
 import { gunHolds } from '../breach/mapNight.ts'
 import { smallOnes } from '../breach/stirs.ts'
@@ -652,7 +652,7 @@ export function breachScenery(level: BreachLevel, park: ParkState, risk?: RiskRe
   const kept = [...walkRails(level, tornRails(out.filter((e) => !standsOnTheSet(level, e) && staysByHouses(level, e)), level, park)).map(lowered), ...(comesByRoad(level) ? [] : openingScenery(level))]
   // R42, R56: the map in your hands is the builder's picture of this park.
   // The builder's meadow (art/land) and walk runs, so the map and the night lay the day's flowers and walk life.
-  const plan = risk && { site: { width: SITE.width, height: SITE.height, cellWorldMetres: m }, entities: [...[...parkEntities(park, risk), ...stands].filter((e) => staysByHouses(level, e)), ...houses(level)], meadow: meadowOf(park) }
+  const plan = risk && { site: { width: SITE.width, height: SITE.height, cellWorldMetres: m }, entities: [...[...parkEntities(park, risk), ...stands].filter((e) => staysByHouses(level, e)), ...houses(level)], meadow: level.road === undefined ? meadowOf(park) : besideRoad(level.road, meadowOf(park), m) }
   const rigs = relayRigs(level, park)
   const cables = [...rigs.flatMap((r) => (r.cable ? [r.cable] : [])), ...feedCables(level, park, rigs)]
   // art/exhibits: the pens' records, for the night and the map to lay each pen's exhibit (the builder's day records when its scenery carries them).
