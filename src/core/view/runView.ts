@@ -597,7 +597,8 @@ export function handSays(run: Run, park: FbPark, hand: HandFrame, anyWay = false
     if (!why) return []
     // Where the ground is what refuses it, what is in the way and the nearest ground that would not.
     const off = r.code === 'off-site' || r.code === 'parcel-closed', near = off || held.kind === 'stake' ? null : nearFit(park, held, middleCell(hand), anyWay ? TURNS : [hand.turn])
-    return [line(null, blockedBy(park, r) ?? why, true), ...(off || held.kind === 'stake' ? [] : [line(null, nearSays(near))])]
+    return [line(null, blockedBy(park, r) ?? why, true), ...(off || held.kind === 'stake' ? [] : [line(null, nearSays(park, held, near))]
+)]
   }
   if (held.kind === 'stake') return []
   const gain = Math.round(drawsOf(pr.after) - drawsOf(park))

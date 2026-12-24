@@ -20,7 +20,7 @@ import { STAR_ROUND } from '../../core/frontback/rules.ts'
 import type { Run } from '../../core/running/state.ts'
 import { besideTheWay, middleOfSpot, towardWalk } from '../../core/view/gardenRow.ts'
 import { darkWalk, goldRow, pieceSays, pieceUnder, plantSays, small } from '../../core/view/gardenView.ts'
-import { CAME_ALONG, DRAW_HINT, FIELD_HINT, INK_NAME, IN_A_PEN, LOOK_NAME, NEW, NOT_HERE, PIECE_BUTTON, PIECE_NAME, TAKE_UP } from '../../core/view/gardenWords.ts'
+import { CAME_ALONG, COMES_TO, DRAW_HINT, PEN_HINT, FIELD_HINT, INK_NAME, IN_A_PEN, LOOK_NAME, NEW, NOT_HERE, PIECE_BUTTON, PIECE_NAME, TAKE_UP } from '../../core/view/gardenWords.ts'
 import type { HandLine } from '../../core/view/runView.ts'
 import { GOLD_EDGE, createEdgeButton } from '../builder/edgeMark.ts'
 import { drawTo } from '../builder/isoPointer.ts'
@@ -373,6 +373,8 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
       if (held && held !== 'take') {
         under = picks(held, lookOf(held), inkOf(held))
         if (held === 'statue') { const now = shown(park); under += `<div class="gd-pick">${[...park.pens.map((p) => ({ id: p.id, name: p.name })), ...(host.others?.() ?? []).map((o) => ({ id: o.pen, name: o.name }))].map((p) => `<button class="${p.id === now ? 'on' : ''}" data-action="whose" data-i="${p.id}">${esc(p.name)}</button>`).join('')}</div>` }
+        // What a thing in a pen is for, with it in hand (day-1 learned what a post is after days).
+        if (held in COMES_TO) under += `<div class="gd-hint">${esc(PEN_HINT(COMES_TO[held as keyof typeof COMES_TO]))}</div>`
         const every = EVERY[held]
         under += `<div class="gd-hint">${every ? esc(held === 'flowers' ? FIELD_HINT : DRAW_HINT) : ''}${SCENERY[held].run || held === 'flowers' ? '' : `<kbd>${esc(KEY.turn)}</kbd> ${esc(PIECE_BUTTON.turn)}`}</div>`
       }

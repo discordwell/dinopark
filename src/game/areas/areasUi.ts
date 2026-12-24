@@ -89,7 +89,7 @@ export interface UiModel {
   /** Somebody's ask was clicked: where it is done is ringed. */
   readonly ring: Where | null
   /** Who says it: the assistant, or whoever runs a heart, or who asks for this wish there. */
-  readonly line: { readonly who: HeartId | null; readonly text: string; readonly by?: WishId; /** Somebody else of that heart's than who runs it. */ readonly as?: string } | null
+  readonly line: { readonly who: HeartId | null; readonly text: string; readonly by?: WishId; /** Somebody else of that heart's than who runs it. */ readonly as?: string; /** A click on it leads somewhere. */ readonly goes?: boolean } | null
   /** Under what is in hand: its best place here, or the one thing that would make one (areasWords.ts ROOM_SAYS); null while that is being looked for. */
   readonly room: { readonly text: string; readonly button: string | null; readonly good: boolean } | null
   /** Over that ground: the best place, or what goes where first and what then, in the island's metres. */
@@ -186,6 +186,7 @@ const CSS = `
 .ar .say .badge{width:52px;height:52px;flex:none;border-radius:50%;background:var(--gold);border:2.5px solid var(--ink);padding:8px;box-sizing:border-box}
 .ar .say .t{background:var(--stock);border:2px solid var(--ink);border-radius:14px;padding:8px 14px;font-weight:600;font-size:15px;box-shadow:2px 3px 0 #0326334d;margin-bottom:5px;text-wrap:balance;max-width:440px}
 .ar .say .t.long{max-width:600px;font-size:14px}
+.ar .say .t b.goes{margin-top:3px;font:800 13px system-ui;color:#136372;text-decoration:underline;text-underline-offset:2px}
 .ar .say .t b{display:block;font:700 13px Georgia,serif;color:#136372}
 .ar .wish{right:8px;width:206px;box-sizing:border-box;padding:7px 9px;display:flex;flex-direction:column;gap:7px;overflow-y:auto;scrollbar-width:thin}
 .ar .wish>*{flex-shrink:0}
@@ -482,7 +483,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     const open = host.querySelector('.run-animal.docked:not([hidden])')?.getBoundingClientRect(), from = tools.hidden ? 8 : tools.getBoundingClientRect().right + 8, beside = open && open.width > 0 && open.left - from > 300 ? open : null
     say.style.left = beside ? px((from + beside.left - 8) / 2) : ''
     say.style.maxWidth = beside ? px(beside.left - 8 - from) : ''
-    set(say, `${m.line.who ? `<div class="badge">${HERO[m.line.who]}</div>` : `<div class="face">${faces.neutral}</div>`}<div class="t${m.line.text.length > 180 ? ' long' : ''}" data-a="say">${m.line.who ? `<b>${m.line.as ?? askerOf(m.line.who, m.line.by ?? null)}</b>` : ''}${esc(m.line.text)}</div>`)
+    set(say, `${m.line.who ? `<div class="badge">${HERO[m.line.who]}</div>` : `<div class="face">${faces.neutral}</div>`}<div class="t${m.line.text.length > 180 ? ' long' : ''}" data-a="say">${m.line.who ? `<b>${m.line.as ?? askerOf(m.line.who, m.line.by ?? null)}</b>` : ''}${esc(m.line.text)}${m.line.goes ? '<b class="goes">Show me &#9656;</b>' : ''}</div>`)
   }
 
   // ---------------------------------------------------------------- what stands over the ground

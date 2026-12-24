@@ -66,7 +66,10 @@ export const GARDEN_SAYS = {
 /** What its animal does at each piece in a pen. */
 export const COMES_TO = { rack: 'eat', pool: 'drink', shade: 'rest', post: 'scratch' } as const
 
+export const PEN_HINT = (does: string): string => `Inside a pen. Where it stands is where the animal will ${does}.`
+
 /** Why a piece cannot stand there. */
+
 export const NOT_HERE: Readonly<Record<'off-site' | 'parcel-closed' | 'ground' | 'occupied' | 'way' | 'lane' | 'walk' | 'works' | 'pen' | 'taken', string>> = {
   'off-site': 'Off our land.', 'parcel-closed': 'This land is not ours yet.', ground: 'Not on water or rock.', occupied: 'Something stands here.', way: 'People walk here.', lane: 'The keepers drive here.',
   walk: 'It goes over a straight walk.', works: 'It goes over a lane or a yard.', pen: 'It goes inside a pen.', taken: 'Nothing of ours to take up here.',

@@ -26,7 +26,10 @@ import { emptyOf, emptyPens, fitsIn } from '../../core/areas/empty.ts'
 import { fedIn, type Found, type InHand, type Place } from '../../core/areas/places.ts'
 import { litGround, type Lit } from '../../core/frontback/facing.ts'
 import { cornerUnder, fitCells, fitCorners, partSide, type Part } from '../../core/areas/fits.ts'
-import { LENT_M, groundOf, newArea } from '../../core/areas/site.ts'
+import { savesNow, smallThings, type Small } from '../../core/areas/idle.ts'
+import { LENT_M, groundOf, lent, newArea } from '../../core/areas/site.ts'
+import { readCoasters } from '../../core/frontback/coasterRead.ts'
+import { lullOf } from '../../core/view/coasterView.ts'
 import { loudCells, readIsle, viewCells, type AreaReading } from '../../core/areas/reading.ts'
 import { coveredBy, fanOf, shadeOf } from '../../core/areas/net.ts'
 import { atJeepGate, jeepGateCells, rangeLand, rectCells, reshaped } from '../../core/areas/range.ts'
@@ -150,6 +153,9 @@ const READ = 4
 const GREETS = 25
 /** Seconds with nobody speaking before advice nobody asked for. */
 const BREATH = 5
+/** Seconds without a click on the island after which he is waiting, and something small of his own may be named. */
+const STILL = 12
+
 const readFor = (text: string): number => Math.max(READ, text.length / FB_VIEW.readCharsPerSecond)
 /** How much higher a young one calls, in cents. */
 const YOUNG_CENTS = 900
@@ -283,7 +289,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   /** These words while this holds. */
   const while_ = (text: string, holds: () => boolean) => (): string | null => (holds() ? text : null)
   const wishSaid = new Map<HeartId, number>()
-  const sayWish = (h: HeartId): void => { const w = wishNow(r.isle, h); if (w) say(h, () => (wishNow(r.isle, h)?.id === w.id ? WISH_ASKED(w.id, whereOf(r.isle, h, w.id)) : null), 9, w.id) }
+  const sayWish = (h: HeartId): void => { const w = wishNow(r.isle, h); if (w) say(h, () => (wishNow(r.isle, h)?.id === w.id ? WISH_ASKED(w.id, whereOf(r.isle, h, w.id), areaOf(r.isle, h)?.ranges.some((x) => x.pack !== null) === true)
+ : null), 9, w.id) }
   /** An ask that was clicked: where it is done stays ringed till something else is done; and with the animal in hand that makes a tower (`tool`), the ground for it. */
   let shown: { readonly heart: HeartId; readonly wish: WishId; readonly tool: string | null } | null = null
   const ringNow = (): Where | null => { const w = shown && wishNow(r.isle, shown.heart); return shown && w?.id === shown.wish && active === shown.heart ? whereOf(r.isle, shown.heart, w.id) : null }
@@ -424,8 +431,11 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   const groundIn = (id: HeartId, range: number): { x: number; z: number } | null => { const a = areaOf(r.isle, id), g = a && groundOf(a, range); return g ? localOf(id, g.cells[Math.floor(g.cells.length / 2)]!) : null }
 
   // ---------------------------------------------------------------- the clock, the zoo's (R272)
+  /** When he last did anything to the island, on the page's clock. */
+  let didAt = 0
   const enterNow = (e: IsleEntry): boolean => {
     if (!enterIsle(r, e)) return false
+    didAt = clock
     keep()
     return true
   }
@@ -604,7 +614,12 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     },
     close() { inspect = null },
     wheel(e) { onWheel(e) },
-    line() { if (line$) line$ = { ...line$, until: clock } },
+    line() {
+      const go = line$?.text === leads?.text ? leads?.go : undefined
+      if (line$) line$ = { ...line$, until: clock }
+      leads = null
+      go?.()
+    },
     garden(action, data) {
       inspect = asked = null
       if (tab === 'rides') { putDownAll(); lines.now().shelfDid(action, data); return }
@@ -1551,7 +1566,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const g = pointer && scene.groundAt(pointer.x, pointer.y)
     const wishes: Ask[] = HEARTS.flatMap((h) => { const w = wishNow(isle, h), at = w && whereOf(isle, h, w.id); return w && at ? [{ ...w, at }] : [] })
     const model: UiModel = {
-      isle, reading: read, active, whole, looking: looking && areaOf(isle, looking) ? null : looking, tab, tool, garden: whole || looking || !areaOf(isle, active) ? null : tab === 'garden' ? gardenShelf() : tab === 'rides' ? ridesShelf() : null, wanted: whole || looking || !areaOf(isle, active) ? null : hedgeAsked() ? 'garden' : tab !== 'build' && breed.wants() ? 'build' : null, inspect, wishes, ring, line: line$,
+      isle, reading: read, active, whole, looking: looking && areaOf(isle, looking) ? null : looking, tab, tool, garden: whole || looking || !areaOf(isle, active) ? null : tab === 'garden' ? gardenShelf() : tab === 'rides' ? ridesShelf() : null, wanted: whole || looking || !areaOf(isle, active) ? null : hedgeAsked() ? 'garden' : tab !== 'build' && breed.wants() ? 'build' : null, inspect, wishes, ring, line: line$ && line$.text === leads?.text ? { ...line$, goes: true } : line$,
 
  watching: watch, under: right,
       tip: planting ? (planting.lines.length && pointer ? { held: around(pointer), clear: panelsNow(), lines: planting.lines, bad: planting.bad } : null)
@@ -1615,6 +1630,15 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const shore = Math.min(view.x + 60, view.z + 160, 3100 - view.x, 1900 - view.z)
     return { kind: 'island', centre: { x: view.x, z: view.z }, span: view.half * 2 * aspect(), coast: Math.max(0, Math.min(1, 1 - shore / 700)), town: TOWN, animals, guests }
   }
+  /** The day something small was last offered, and the way to it from the line that says so. */
+  let suggested = -1, leads: { readonly text: string; readonly go: () => void } | null = null
+  /** A coaster of his with a stretch where nothing happens, or little of a Thrill. */
+  const hasLull = (area: HeartId, ride: number): boolean => { const read = readCoasters(lent(areaOf(r.isle, area)!, r.isle.day)).get(ride); return !!read && lullOf(read) }
+  const goSmall = (s: Small): void => {
+    if (s.kind === 'ride') { enter(s.area); putDown(); tab = 'rides'; lines.now().open(s.ride) }
+    else if (s.kind === 'garden') { if (active !== s.area) enter(s.area); putDown(); tab = 'garden' }
+    else { find(s.area, s.pen); if (s.kind === 'pen') card.dressing() }
+  }
   /** With nothing said: the wish that opened, or what the money is for. */
   const hint = (read: ReturnType<typeof readIsle>): void => {
     const { isle } = r
@@ -1633,6 +1657,10 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const drawn = isle.drawings?.find((d) => d.shipped) ?? isle.drawings?.at(-1)
     if (drawn && site && site.pens.length > 2 && isle.cashM > 16 && !isle.areas.some((a) => a.site.coasters?.length || a.site.chalk) && once('drawing', null, (drawn.shipped ? SAY.shipped : SAY.drawing)(drawn.name), 10)) return
     if (site && site.pens.length > 2 && isle.day >= 2 && isle.cashM > 14 && !isle.areas.some((a) => a.site.lines?.length) && once('gondola', null, isle.gondola ? SAY.gondolaCrate(isle.gondola.name) : SAY.gondola, 10)) return
+    if (h && !looking && isle.day !== suggested && !paused && !tool && inspect === null && clock > didAt + STILL && savesNow(isle)) {
+      const s = smallThings(isle, h).find((x) => !said.has(`small:${JSON.stringify(x)}`) && (x.kind !== 'ride' || hasLull(x.area, x.ride)))
+      if (s) { suggested = isle.day; const text = SAY.small[s.kind](s.name); if (once(`small:${JSON.stringify(s)}`, null, text, 14)) leads = { text, go: () => goSmall(s) }; return }
+    }
     const next = nextArea(isle)
     if (next && isle.cashM > next.priceM + 4 && isle.crates.length === 0) once(`buy:${next.id}`, null, SAY.buy, 8)
   }

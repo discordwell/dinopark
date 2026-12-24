@@ -164,7 +164,9 @@ export const WISH_SHORT: Readonly<Record<WishId, string>> = {
 }
 
 /** A wish as its heart says it, and in the few words of its card: the tower's by what stands there, so that nobody hunts for one that cannot be (isle-4b: ten clicks, and none to be found). */
-export const WISH_ASKED = (wish: WishId, at: Where | null): string => {
+export const WISH_ASKED = (wish: WishId, at: Where | null, toothed = false): string => {
+  // He had bought his tyrannosaur already (isle-4b): "before anything with teeth" came too late.
+  if (wish === 'prey' && toothed) return 'Two dozen plant-eaters, or what you have in there with teeth goes hungry. Give them time to breed.'
   if (at?.on !== 'tower') return WISH_SAYS[wish]
   const { tower: t } = at, three = KIND_SEEN[t.tag]
   if (!t.with) return `From ${t.sees[0]}’s platform they see ${three}: ${inARow(t.sees)}. Put a tower there. It is a button on ${t.sees[0]}’s card.`
@@ -339,6 +341,13 @@ export const SAY = {
   shipped: (name: string): string => `${name} came over in pieces, all of it. It stands again wherever you like, for no more than the path to it. It is under Rides.`,
   gondola: 'We could hang a gondola over all this. It carries people to what is too far to walk to. I put it under Rides.',
   gondolaCrate: (name: string): string => `The cabins of ${name} are still in the hold. We could hang them over this. Look under Rides.`,
+  /** While he saves, one a day at the most: something of his own that costs little. A click on it goes there. */
+  small: {
+    ride: (name: string): string => `While we save: ${name} has a quiet stretch. Click a piece of it, and there could be a hump there.`,
+    pen: (name: string): string => `While we save: ${name}’s pen is as pens come. Its fence, its ground, its plants and its sign are yours to choose, and cost nothing.`,
+    coat: (name: string): string => `While we save: ${name} still wears the coat it came in. A click on its card gives it another.`,
+    garden: (name: string): string => `While we save: there is nothing to look at on the walk to ${name}. A bed of flowers is $30K.`,
+  },
   buy: 'We can afford the next piece of the island. Zoom out and have a look.',
   /** Who answers a siren in an area with no station of its own. */
   farOff: 'No station stands there: ours come by the road.',

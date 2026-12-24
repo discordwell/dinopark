@@ -249,7 +249,7 @@ export const IN_THE_WAY = {
   touches: (thing: string): string => `Leave a row of ground between it and ${thing}.`,
 } as const
 export const NEAR_FIT = {
-  at: (off: number): string => `The nearest ground for it is white: ${count(off, 'square')} from here.`,
+  at: (off: number, ink: 'white' | 'gold'): string => `The nearest ground for it is ${ink}: ${count(off, 'square')} from here.`,
   none: 'No ground here takes it now.',
 } as const
 export const TOO_DEAR = (needM: number, haveM: number): string => `$${needM.toFixed(1)}M with the way to it. We have $${haveM.toFixed(1)}M.`
