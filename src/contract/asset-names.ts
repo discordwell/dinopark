@@ -307,7 +307,7 @@ export const ASSETS = [
   // lane/no-screen, 2026-12-22 (R238): variant 1 to 6, so many loose .44 rounds; 7, a small carton on its side.
   { name: 'prop.rounds', size: [0.36, 0.09, 0.3], pivot: 'base', clips: [], what: 'Revolver rounds dropped on the ground beside a belt pouch, or a small carton of them, taken by hand in the breach.' },
   { name: 'prop.radio', size: [0.3, 0.4, 0.2], pivot: 'base', clips: [], what: 'The radio by the bunker door that gives the roll call.' },
-  { name: 'prop.jeep', size: [2.70, 2.10, 4.5], pivot: 'base', clips: ['idle', 'wreck'], what: 'Park jeep: response team vehicle on the console, a wreck in the breach.' },
+  { name: 'prop.jeep', size: [2.80, 2.46, 4.9], pivot: 'base', clips: ['idle', 'wreck'], what: 'Park jeep: response team vehicle on the console, a wreck in the breach.' },
 
   // Effects.
   { name: 'fx.muzzle', size: [0.4, 0.4, 0.6], pivot: 'centre', clips: ['fire'], what: 'Muzzle flash of the rifle and the detail.' },
