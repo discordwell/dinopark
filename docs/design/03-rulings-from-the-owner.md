@@ -732,6 +732,15 @@ reversible; four lines covered the ground a stranger was looking at. The price f
 keeps its picture. The assistant is silent meanwhile, and gone when he has nothing to say; a spoiled view he speaks of once for each pen, and again
 when there is something new to do about it. Undo: `twoRows` giving every line its own; `MIDDLE` in `src/game/running/overheads.ts` at nothing.
 
+**R354. On the island's night every keepers' hall is a room of its own, and what he finds below ground is new each time.** The coordinating session's
+(2026-12-24, `home/halls`), reversible; a stranger held by nearly everything said four times that the hall was the same room again, and that the tunnels
+to it were dull. The hatchery's, the stables', the high land's, the range's and the cliffs' halls have each their plan, light, sound and what is left of
+whoever was there, and one thing done by hand that is in no other and changes what waits overhead; the landing keeps the room there was. The siren is
+wound as before, and nothing down there is explained. What happens or stands in a tunnel comes once in a night and is dealt out over its areas, so that
+no walk is longer than about twenty-five seconds without something new. A ladder stands free in a small lit room. On the island's sheet the pen's ring
+finds him on the road as it does in an area. A night on one park is as it was. Undo: `HALLS` in `src/core/data/halls.ts` empty; `HAPPENS.first` beyond
+any tunnel. Measured by `tools/look/hall-frames.ts`.
+
 **R333. What is lit on a hut's roof is what is inside it.** The coordinating session's (2026-12-23), reversible; it carries R216 and R226 into the one night. Three of four fresh players walked to huts by their lit roof sign and found an empty rack, one of them three times in a row; the sign's green cross was true (whoever is hurt is bandaged there), and nobody unhurt could know it. Rounds and bandages have each a lamp and a sign of their own, told apart from as far as either is seen; what is used up goes dark; a hut with neither is a dark house. Undo: the one sign. Carried out 2026-12-23, `home/night-mend`: round-13/one-night.md.
 
 **R334. The first half minute teaches and does not kill.** The coordinating session's (2026-12-23), reversible. The careful player of the four was caught twice in thirty seconds, before having a gun or a choice ("any move was punished and I learned nothing"), and named it the worst of a night they would pay for; another froze by luck. Whatever a player does while the first animal stares is answered by something that shows the night's rule (what moves is seen, what is still and dark is not), and the first mistake costs somebody else, as the owner's guard does ("the guard runs in"). Nobody is caught twice there. Undo: the opening as it was. Carried out 2026-12-23, `home/night-mend`: round-13/one-night.md.

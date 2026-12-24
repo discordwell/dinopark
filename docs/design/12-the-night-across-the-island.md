@@ -111,6 +111,14 @@ for longer than a minute; stopped at any time, each says they would go on.
   (0 to 3) is its place in his order, a step sooner where it was rated unsafe by day and a step later where it was very safe (`areas.ts` `gone`).
   No more than 7 or 8 pairs of hunters walk free there. Of the huts nearest his ways from the gate to the hatches at least three hold 3 to 5 rounds.
   Where an area has a keepers' yard by day it has one by night: the laboratory and its eggs are the landing's.
+- **Each area's hall is its own** (R354; `src/core/data/halls.ts`), chosen by the area alone, laid with it, its siren on the one wall without a door. The hatchery's is a dark room with a
+  quilted tent of lamps over tubs of eggs: one lamp is out, its shell broken from inside, and something cries by it; pull the cord and it goes in to the warmth, and what walks overhead for it is
+  quiet. The stables' is a long feed hall with a saddle for each riding animal and one tree bare; its lever runs the feed, and what stands over the hatches goes to eat. The high land's is cut in the
+  rock under a shaft of rain, and the wind is in its siren, which turns by itself, heard all down the tunnels, and will not be wound until the damper is shut; afterwards something leans over the
+  grate. The range's is a larder with a hoist, and what goes up keeps its hunters busy. The cliffs' is a net loft with bars on the gorge, a lamp on a swivel, and what hangs there. The old woods and
+  the town road have the landing's room in a dress of their own. Only the damper has to be found.
+- **The tunnels** (`src/core/data/tunnelHappens.ts`): the lamps go out toward him and come back; knocks on a pipe; steam; a loudspeaker; a barrow; a telephone; feet that keep his pace overhead on the
+  landing, small ones in the duct at the hatchery, elsewhere what gathers over that hall. Each once in a night, and so are the keepers' things that stand along the way, dealt out over the areas.
 - **Met once in a night**: the watch's log is twelve pages, two in each area and one on each road, and the other huts have a bare pad. The machine in a hall
   has a bolt for every area of the night; the little town gate opens with the last.
 - **Where the ways are emptiest** something is set, farthest from everything else, seen or heard from a long way off: a battery lamp left burning by a pushchair on its side, a set
