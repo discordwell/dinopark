@@ -22,7 +22,7 @@ export const LAND = {
    * you are in the cut, and one down it; and a battery lamp at your right hand as you go up, the share `along` of its length, `out` metres off its side, so high
    * over the ground there. No animal sees you the farther for its light (wayLamps.ts has it not): it is dim, and you are on the steps for two seconds.
    */
-  up: { rail: 0.95, /** The rail down each of its sides, in from its wall. */ inner: 0.1, lamp: { along: 0.4, out: 0.42, high: 2.1, power: 2 } },
+  up: { rail: 0.95, /** The rail down each of its sides, at the face of its wall, or its end holds who comes round into it. */ inner: 0.02, lamp: { along: 0.4, out: 0.42, high: 2.1, power: 2 } },
   /**
    * 2026-12-23: how an edge is known before a foot goes over it: the coping's blocks painted by turns, a bollard every `every` metres of a drop of `from` metres
    * or more where no fence stands on it, `high` over the ground; and loose stone underfoot within `loose` metres of it, some of which goes over (sounds.ts).

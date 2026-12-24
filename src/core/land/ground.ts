@@ -568,7 +568,7 @@ export function railsOf(g: Shape, w: Pick<LandWay, 'at' | 'half'>): readonly Rai
 }
 
 /**
- * Those rails as walls, and the ones down its two sides, which stand a hand within its own walls and begin with them: out past the wall it goes up through, their ends made corners with it that
+ * Those rails as walls, and the ones down its two sides, which stand at the face of its own walls and begin with them: out past the wall it goes up through, their ends made corners with it that
  * held who came along it (new-1, 2026-12-23), and where the wall beside them is low he crept with his eyes through the rail (new-2).
  */
 function railsUp(g: Shape, w: LandWay): Collider[] {

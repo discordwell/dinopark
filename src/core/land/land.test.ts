@@ -256,7 +256,7 @@ describe.each(nights)('$name', ({ act: night }) => {
         // On up it, pressed to its side, his eyes stay on this side of its rail (new-2 looked through it, sprawling).
         for (let i = 0; i < 4 * TICK_HZ && of(you.at)[0] < long - 0.4; i++) {
           you = movePlayer(at, { ...you, yaw: Math.atan2(-(ux * 0.8 - uz * s * 0.6), -(uz * 0.8 + ux * s * 0.6)) }, { ...IDLE_INPUT, moveZ: 1, crouch: true }, 1 / TICK_HZ).player
-          if (of(you.at)[0] > 0.4) expect(Math.abs(of(you.at)[1]), `${w.id}, side ${s}, ${of(you.at)[0].toFixed(1)} m up`).toBeLessThan(w.half - LAND.up.inner - 0.3)
+          if (of(you.at)[0] > 0.4) expect(Math.abs(of(you.at)[1]), `${w.id}, side ${s}, ${of(you.at)[0].toFixed(1)} m up`).toBeLessThan(w.half - LAND.up.inner - 0.33)
         }
       }
     }
