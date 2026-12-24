@@ -2,9 +2,11 @@
 //
 //   node tools/play/atFences.ts [--gates=compact,sprawling,exposed,built:2] [--nights=compact:3,sprawling:5] [--journeys=3:8] [--policy=sneak|stand] [--minutes=15] [--seconds=40] [--jobs=2] [--where] [--trace=PEN]
 //
+// --states: the stands are not played but written as dist/look-states/gate-<park>-<pen>.json, to be opened on the page (`?state=look-states/...`, tools/proof/hand.ts).
 // gates: at every shut keepers' gate of a park he stands behind it, looking out, and a pair of hunters outside has seen him: `seconds` of each. nights and journeys as inThings.ts has them.
 // A line each: seconds a hunter had something of that kind within its length and was within 30 m of him; of those, how many more than DEEP of it was beyond it; the most that was; by what.
 import { spawn } from 'node:child_process'
+import { mkdirSync, writeFileSync } from 'node:fs'
 import type { Actor, BreachState } from '../../src/contract/breach.ts'
 import { IDLE_INPUT } from '../../src/contract/breach.ts'
 import type { BreachAct } from '../../src/contract/game.ts'
@@ -85,7 +87,7 @@ const said = (what: string, c: Count): void => {
 }
 
 /** Behind each shut keepers' gate, a pair outside that has seen him. */
-function atGates(act: BreachAct, c: Count): void {
+function atGates(act: BreachAct, c: Count, name: string): void {
   const { level, breach } = act, only = arg('trace', '')
   const gates = level.geometry.colliders.filter((x) => /^gate:\d+:shut/.test(x.id) && x.shape.kind === 'wall')
   const pack = breach.prowl!.map((m) => m.pack).find((p) => breach.actors.some((a) => a.pack === p && a.kind === (arg('kind', 'dilophosaurus') as Actor['kind']) && a.mode !== 'dead')) ?? breach.prowl![0]!.pack
@@ -103,6 +105,12 @@ function atGates(act: BreachAct, c: Count): void {
       let now: BreachAct = { ...act, breach: { ...breach, tick: (breach.tick as number) as BreachState['tick'], player: { ...breach.player, at: him, feet: y, yaw: Math.atan2(n.x * side, n.z * side), underground: null, inside: null },
         actors: breach.actors.map((x) => { const k = pair.findIndex((p) => p.id === x.id); return k < 0 ? (huntsBySight(x.kind) ? { ...x, mode: 'dead' as const } : x) : { ...x, at: out(7, k === 0 ? -2 : 2), feet: groundAt(level, out(7, k === 0 ? -2 : 2)), mode: 'alert' as const, timer: 0.3 } }),
         prowl: breach.prowl!.map((m) => (m.pack === pack ? { ...m, knows: 'coming' as const, since: breach.tick, sure: 1 } : m)) } }
+      if (process.argv.includes('--states')) {
+        mkdirSync('dist/look-states', { recursive: true })
+        writeFileSync(`dist/look-states/gate-${name}-${g.id.split(':')[1]}.json`, JSON.stringify(now))
+        console.log(`   gate-${name}-${g.id.split(':')[1]}`)
+        continue
+      }
       const count = counter(c, only === '' ? undefined : (line) => console.log(line))
       stood++
       for (let t = 0; t < Number(arg('seconds', '40')) * TICK_HZ; t++) {
@@ -120,7 +128,7 @@ function atGates(act: BreachAct, c: Count): void {
 
 if (process.argv.includes('--one')) {
   const [how, what] = arg('what', '').split('=') as [string, string], c = none()
-  if (how === 'gates') { const [p, s] = what.split(':'); atGates(startOf(p!, s === undefined ? undefined : Number(s))!.act, c) }
+  if (how === 'gates') { const [p, s] = what.split(':'); atGates(startOf(p!, s === undefined ? undefined : Number(s))!.act, c, p!) }
   else {
     const { playIsle } = await import('../../src/core/areas/play.ts'), { landingZoo } = await import('../../src/core/areas/zoo.ts'), { withOneNight } = await import('../../src/core/breach/oneNight.ts')
     const { cutJourney, layingOf, nextLeg } = await import('../../src/core/journey/legs.ts'), { legOver } = await import('../../src/core/journey/clock.ts'), { atTheDoor } = await import('../../src/core/testing/cut.ts')
@@ -150,7 +158,7 @@ const todo = ['gates', 'nights', 'journeys'].flatMap((how) => arg(how, '').split
 let [near, through] = [0, 0]
 await Promise.all(Array.from({ length: Number(arg('jobs', '2')) }, async () => {
   for (let what = todo.shift(); what !== undefined; what = todo.shift()) {
-    const child = spawn(process.execPath, [import.meta.filename, '--one', `--what=${what}`, ...process.argv.slice(2).filter((a) => /^--(minutes|seconds|where|trace|kind)/.test(a))], { stdio: ['ignore', 'pipe', 'inherit'] })
+    const child = spawn(process.execPath, [import.meta.filename, '--one', `--what=${what}`, ...process.argv.slice(2).filter((a) => /^--(minutes|seconds|where|trace|kind|states)/.test(a))], { stdio: ['ignore', 'pipe', 'inherit'] })
     let out = ''
     child.stdout.on('data', (d) => { out += d })
     await new Promise((done) => child.on('close', done))
