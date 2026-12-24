@@ -9,38 +9,24 @@ import type { BreachLevel } from '../../../contract/level.ts'
 import { LONG, STANDS_CLEAR } from '../../data/animals.ts'
 import { HEIGHTS } from '../../data/ground.ts'
 import { TICK_SECONDS } from '../../data/scale.ts'
-import { collidersIn } from '../../geom/colliders.ts'
 import * as exact from '../../geom/exactMath.ts'
-import { signedDistance } from '../../geom/shapes.ts'
 import { distance, scale, sub, type Vec2 } from '../../geom/vec2.ts'
-import { groundAt, isBore, isEdge, moveBody, worldOf } from '../../ground/world.ts'
+import { groundAt, moveBody, worldOf } from '../../ground/world.ts'
 import { fitOf } from '../../ground/ways.ts'
 import { wrapAngle } from '../player.ts'
+import { deepIn } from './longBody.ts'
+import { roundOf } from './prowlRounds.ts'
 import { byJeeps, inAJeep } from '../../journey/jeep.ts'
 
-type Long = keyof typeof LONG
 type Standing = Pick<BreachState, 'jeeps' | 'actors'>
-/** Its trunk and neck, metres over its feet: what is lower it stands over, and what is higher is over it. */
-const TRUNK = { velociraptor: [0.64, 1.1], dilophosaurus: [1.2, 2.1] } as const
-
 const forward = (facing: number): Vec2 => ({ x: -exact.sin(facing), z: -exact.cos(facing) })
-
-/** How deep its nose (`way` 1) or its tail (-1) lies in what has a body, metres; 0: clear. */
-export function deepIn(level: BreachLevel, jeeps: BreachState['jeeps'], a: Pick<Actor, 'kind' | 'at' | 'feet'>, facing: number, way: 1 | -1): number {
-  const kind = a.kind as Long, long = way > 0 ? LONG[kind].nose : LONG[kind].tail, [low, high] = TRUNK[kind], feet = a.feet ?? groundAt(level, a.at), dir = forward(facing), { set } = worldOf(level)
-  let deep = 0
-  for (let s = 0.5; s < long + 0.15; s += 0.3) {
-    const m = Math.min(s, long) * way, p = { x: a.at.x + dir.x * m, z: a.at.z + dir.z * m }
-    // Posts a person goes between it looks through (land's slip).
-    for (const c of collidersIn(set, { min: p, max: p }, (q) => q.blocksMove && q.lets === undefined && !isEdge(q) && !isBore(q) && (q.band === undefined || (q.band.from < feet + high && q.band.to > feet + low)))) deep = Math.max(deep, -signedDistance(c.shape, p).distance)
-    jeeps?.forEach((n) => { deep = Math.max(deep, inAJeep(n, p)) })
-  }
-  return deep
-}
+/** How deep its nose (`way` 1) or its tail (-1) lies in what has a body, a jeep too. */
+const deep = (level: BreachLevel, jeeps: BreachState['jeeps'], a: Pick<Actor, 'kind' | 'at' | 'feet'>, facing: number, way: 1 | -1): number =>
+  deepIn(level, a, facing, way, jeeps === undefined ? undefined : (p) => Math.max(-9, ...jeeps.map((n) => inAJeep(n, p))))
 
 /** The least turn that has it clear at both ends, radians to the one hand or the other; 0 where none does. */
 function turnsTo(level: BreachLevel, jeeps: BreachState['jeeps'], a: Actor): number {
-  for (let k = 1; k <= 12; k++) for (const by of [k, -k].map((n) => (n * Math.PI) / 12)) if (Math.max(deepIn(level, jeeps, a, a.facing + by, 1), deepIn(level, jeeps, a, a.facing + by, -1)) <= STANDS_CLEAR.in) return by
+  for (let k = 1; k <= 12; k++) for (const by of [k, -k].map((n) => (n * Math.PI) / 12)) if (Math.max(deep(level, jeeps, a, a.facing + by, 1), deep(level, jeeps, a, a.facing + by, -1)) <= STANDS_CLEAR.in) return by
   return 0
 }
 
@@ -74,17 +60,19 @@ function along(jeeps: NonNullable<BreachState['jeeps']>, at: Vec2, metres: numbe
 }
 
 function gaveBack(level: BreachLevel, jeeps: BreachState['jeeps'], a: Actor): Actor {
-  const [nose, tail] = [deepIn(level, jeeps, a, a.facing, 1), deepIn(level, jeeps, a, a.facing, -1)]
+  const [nose, tail] = [deep(level, jeeps, a, a.facing, 1), deep(level, jeeps, a, a.facing, -1)]
   if (nose <= STANDS_CLEAR.in && tail <= STANDS_CLEAR.in) return a
   if (a.prowl?.does === 'sleeps') {
     const by = turnsTo(level, jeeps, a), most = (STANDS_CLEAR.turns * Math.PI * TICK_SECONDS) / 180
     return by === 0 ? a : { ...a, facing: wrapAngle(a.facing + Math.sign(by) * Math.min(Math.abs(by), most)) }
   }
+  // One that feeds at home is set back at its place each tick (prowl.ts homeSpot): giving back from there it would tread to and fro.
+  if (a.pack !== null && roundOf(level, a.pack)?.habit !== undefined && (a.prowl?.does === 'eats' || a.prowl?.does === 'listens')) return a
   // Between two things it stands as it is.
   if (nose > STANDS_CLEAR.in && tail > STANDS_CLEAR.in) return a
   const way = nose > tail ? -1 : 1, step = Math.min(STANDS_CLEAR.pace * TICK_SECONDS, Math.max(nose, tail))
   const moved = moveBody(worldOf(level), a.at, a.feet ?? groundAt(level, a.at), scale(forward(a.facing), way * step), HEIGHTS.fits[fitOf(a.kind)].radius, HEIGHTS.fits[fitOf(a.kind)].tall, TICK_SECONDS, true)
   const next = { ...a, at: moved.at, ...(a.feet === undefined ? {} : { feet: moved.feet }) }
   // Not into something with its other end.
-  return deepIn(level, jeeps, next, a.facing, way) <= STANDS_CLEAR.in ? next : a
+  return deep(level, jeeps, next, a.facing, way) <= STANDS_CLEAR.in ? next : a
 }
