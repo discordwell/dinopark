@@ -179,7 +179,10 @@ export function nextLeg(isle: Isle, act: BreachAct): BreachAct {
 
 /** The night with its first `n` legs taken as walked, by the first arm of each road, armed as at the guard post: for the test page and the tools. */
 export function onToLeg(isle: Isle, night: BreachAct, n: number): BreachAct {
-  let act: BreachAct = { ...night, breach: { ...night.breach, armed: true, rounds: 6, opening: null, phase: 'crossing' } }
+  const { culled, injured } = night.level.detail, { breach: b } = night
+  // Whoever answers at the guard post is with him from there.
+  const withYou = b.withYou.length > 0 ? b.withYou : night.park.detail.map((m) => m.id).filter((m) => !culled.includes(m) && !injured.includes(m) && !b.dead.includes(m))
+  let act: BreachAct = { ...night, breach: { ...b, armed: true, rounds: 6, opening: null, phase: 'crossing', withYou } }
   for (let i = 0; i < n; i++) {
     const j = act.journey!, { leg } = j, at = act.breach.tick
     act = nextLeg(isle, { ...act, journey: { ...j, ...(leg.kind === 'area' ? { done: [...j.done, leg.area] } : {}), through: { to: leg.kind === 'area' ? 'road' : leg.road.to[0]!, at } }, breach: { ...act.breach, mapNight: { ...act.breach.mapNight!, armedAt: act.breach.mapNight!.armedAt ?? at } } })

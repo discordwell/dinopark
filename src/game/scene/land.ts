@@ -263,8 +263,11 @@ function square(m: Cut, g: Ground, f: ReturnType<typeof surfaceFields>, i: numbe
     const k = (j + dj) * g.cols + i + di
     return [min.x + i + di, min.z + j + dj, g.out[k]!, f.pave[k]!, f.earth[k]!, f.gravel[k]!, f.bed[k]!, g.top[k]!, g.floor[k]!]
   }
-  // Wound so a face looks up.
-  const whole = [corner(0, 0), corner(0, wide), corner(wide, wide), corner(wide, 0)]
+  // Wound so a face looks up. A square of two metres has the middle of a side with it where the ground bends there: its neighbour of one metre stands on that point,
+  // and between the two a black line lay on the ground (seen in the town's street, 2026-12-24).
+  const bends = (a: Corner, b: Corner, c: Corner): readonly Corner[] => (Math.abs(b[TOP]! - (a[TOP]! + c[TOP]!) / 2) > 0.004 ? [b] : [])
+  const [p, q, r, t] = [corner(0, 0), corner(0, wide), corner(wide, wide), corner(wide, 0)]
+  const whole = wide === 1 ? [p, q, r, t] : [p, ...bends(p, corner(0, 1), q), q, ...bends(q, corner(1, 2), r), r, ...bends(r, corner(2, 1), t), t, ...bends(t, corner(1, 0), p)]
   const [cx, cz] = [min.x + i + wide / 2, min.z + j + wide / 2]
   const lay = (piece: readonly Corner[], layer: number, surface: number, ink: string): void => {
     if (piece.length < 3) return

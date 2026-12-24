@@ -308,7 +308,8 @@ export const makeHorror: MakeHorror = (stage) => {
     frame(at) {
       weather.frame(at)
       smoke?.frame(camera.position, now, view?.room?.below === true)
-      names?.frame(camera.position, now, view?.room?.below === true)
+      // R355: nor once he is out by the town's gate, where they are for whoever is within.
+      names?.frame(camera.position, now, view?.room?.below === true || view?.town !== undefined && view.way?.leaving !== undefined)
       eyes.set(pairs)
       blood.frame(now)
       strikes.frame(now)

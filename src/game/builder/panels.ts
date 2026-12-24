@@ -267,7 +267,10 @@ export function createPanel(overlay: HTMLElement, className: string, onAction: (
     set(next: string): boolean {
       if (next === html) return false
       html = next
+      // A list that scrolls (`data-scrolls`, its name) stays where it was: the next clicks had painted other crates (day-2, 2026-12-24).
+      const was = new Map([...el.querySelectorAll<HTMLElement>('[data-scrolls]')].map((l) => [l.dataset.scrolls, l.scrollTop]))
       el.innerHTML = next
+      for (const l of el.querySelectorAll<HTMLElement>('[data-scrolls]')) l.scrollTop = was.get(l.dataset.scrolls) ?? 0
       return true
     },
     dispose: () => el.remove(),

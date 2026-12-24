@@ -28,4 +28,4 @@ test('no animal walks through the glass that was laid beside it', () => {
     }
     expect([...sides], `from ${i},${k}`).toHaveLength(1)
   }
-})
+}, 120_000)

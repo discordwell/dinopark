@@ -167,6 +167,8 @@ export type SoundName =
   | 'jeep.bell' | 'jeep.door' | 'jeep.fits' | 'jeep.dead' | 'jeep.starter' | 'jeep.coughs' | 'jeep.catches' | 'jeep.idles' | 'jeep.rolls' | 'jeep.drives' | 'jeep.brakes' | 'jeep.stops' | 'jeep.cools' | 'jeep.struck' | 'jeep.glass'
   // R343: what is set where an area's ways are emptiest.
   | 'find.tune' | 'find.dies' | 'find.flare' | 'find.lets'
+  // R355: past the town's gate, the houses' shutters and a door; and behind it what he left there.
+  | 'town.shutter' | 'town.door' | 'gate.scrapes' | 'gate.leans'
   | 'cable.horn' | 'cable.starts' | 'cable.stops' | 'cable.dies' | 'cable.hum' | 'cable.idles' | 'cable.motor' | 'cable.clunk' | 'cable.mast' | 'cable.creak' | 'cable.rung' | 'cable.rain' | 'fountain.falls'
   // R326, his coaster at night: its brake let off, its bell; the chain, the wheels, the rush of it, over a crest, braked home; the compressor, its valve; timber that gives, and the wind at the head of the climb.
   | 'train.off' | 'train.bell' | 'train.chain' | 'train.rolls' | 'train.rush' | 'train.falls' | 'train.brakes' | 'train.fills' | 'train.ready' | 'train.creaks' | 'train.wind'
@@ -519,6 +521,8 @@ export interface FirstPersonView {
   readonly roofed?: true
   /** R294: how far the eye is over the mist that lies on the ground, 0 on it to 1 well over it: one sees farther from there, and only shapes. Absent: 0. */
   readonly over?: number
+  /** R355: what of the town past its gate is lit and open. Absent: this ground has no town. */
+  readonly town?: TownView
   /** R351: the glass of his tunnels as it is. Absent: he has none. */
   readonly glass?: readonly GlassNight[]
   readonly hud: HudView
@@ -739,6 +743,20 @@ export interface PenSignView {
   readonly kind: string | null
 }
 
+/** The town past its gate as it stands (R355): each house by its make (data/townEnd.ts TOWN_HOUSES) with its front along its +Z; its walls a bay each, by their feet; the windows that will be lit, in their order. */
+export interface TownScene {
+  readonly houses: readonly { readonly make: number; readonly at: Vec3; readonly facing: number }[]
+  readonly walls: readonly { readonly a: Vec3; readonly b: Vec3 }[]
+  /** A window's middle, half its width and half its height. */
+  readonly panes: readonly { readonly at: Vec3; readonly facing: number; readonly w: number; readonly h: number }[]
+  /** Whose door can open. */
+  readonly door: { readonly house: number }
+  /** The gate's middle and the way out of it, for what else stands about (metres past it, and to the right of who goes out). */
+  readonly gate: { readonly at: Vec3; readonly out: { readonly x: number; readonly z: number } }
+}
+/** And in a frame: seconds since each window's shutters were opened, in TownScene's order, and since the door was; below 0: shut. */
+export interface TownView { readonly panes: readonly number[]; readonly door: number }
+
 export interface SceneryView {
   readonly key: string
   readonly entities: readonly EntityView[]
@@ -788,6 +806,8 @@ export interface SceneryView {
   readonly smoke?: readonly { readonly at: Vec3; readonly strength: 1 | 2 | 3 }[]
   /** R340, on a road of the journey: the names standing over the gates it goes to, each at its gate's foot and turned as the gate; `fails`: a letter of it goes on and off. */
   readonly gateNames?: readonly { readonly text: string; readonly at: Vec3; readonly facing: number; readonly fails: boolean }[]
+  /** R355, on the road to the town: what stands past its gate. */
+  readonly town?: TownScene
   /** Where the pens' names hang in the keepers' rooms and tunnels (src/core/view/roomPieces.ts nameSpots); absent: a night without them. */
   readonly namesBelow?: readonly NameSpot[]
   /** R242, R264: the night's look of horror over everything drawn (src/game/horror). Absent: today's. */
@@ -1176,7 +1196,7 @@ export type CardView =
    * for the line that counts the dead out of view.
    */
   /** `out`: how an escape was made, for the card's picture (R223): 'town', on foot through the town's gate; absent, the helicopter. */
-  | { readonly card: 'ending'; readonly ending: 'contain' | 'escape'; readonly out?: 'town'; readonly title: string; readonly lines: readonly string[]; /** The one night: who of his radio lived, in a sentence. */ readonly living?: string; readonly deaths: readonly string[]; readonly faces?: readonly (MemberId | null)[]; readonly score: string | null }
+  | { readonly card: 'ending'; readonly ending: 'contain' | 'escape'; readonly out?: 'town'; readonly title: string; readonly lines: readonly string[]; /** The one night: who of his radio lived, in a sentence. */ readonly living?: string; /** R355: out by the town's gate and down in its street: who of them stands there, by roster place, for the picture. */ readonly there?: readonly MemberId[]; readonly deaths: readonly string[]; readonly faces?: readonly (MemberId | null)[]; readonly score: string | null }
 
 /** The screens' own state, kept by the shell and never in GameState. */
 export interface ScreenUi {

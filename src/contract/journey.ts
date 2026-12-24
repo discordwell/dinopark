@@ -9,7 +9,7 @@
 import type { Vec2 } from '../core/geom/vec2.ts'
 import type { HeartId } from '../core/data/areas.ts'
 import type { PackSpecies, ParkStray, SpeciesId } from './park.ts'
-import type { LandCharacter } from './land.ts'
+import type { LandCharacter, LandWay } from './land.ts'
 import type { ActorId, Tick } from './ids.ts'
 import type { FirstTime } from './room.ts'
 import type { LevelAnimal } from './level.ts'
@@ -124,6 +124,31 @@ export interface RoadLevel {
   /** What stops a jeep on each arm, by the arm's place in `lines`: it does not go the whole road (R340). */
   readonly blocks: readonly RoadBlock[]
   readonly posts: readonly RoadPost[]
+  /** What lies past the town's gate, on the road that goes to it (R355). */
+  readonly town?: TownEnd
+}
+
+/** A house of the town (R355): what it is drawn as (its place in data/townEnd.ts TOWN_HOUSES), its foot, and its front's facing, as an entity's. */
+export interface TownHouseAt {
+  readonly make: number
+  readonly at: Vec2
+  readonly facing: number
+}
+
+/** Past the town's gate (R355): the way down into its street, its houses, its first lamp and the places by it. */
+export interface TownEnd {
+  /** The gate, as its RoadEnd has it. */
+  readonly gate: { readonly at: Vec2; readonly yaw: number }
+  /** The middle of the way from the gate's line on, a point every few metres, with its height. */
+  readonly way: LandWay
+  /** The lanes off it. */
+  readonly lanes: readonly LandWay[]
+  readonly houses: readonly TownHouseAt[]
+  /** The dry stone walls beside it, a bay each, seen from the way's side. */
+  readonly walls: readonly { readonly a: Vec2; readonly b: Vec2 }[]
+  readonly lamp: Vec2
+  /** Where each of his men stands by the lamp, by roster place. */
+  readonly stand: readonly Vec2[]
 }
 
 /** A signpost by the road: a board for each of `arms` (their places in `lines`) and one back the way he came. */
