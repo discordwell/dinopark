@@ -95,8 +95,11 @@ export function atPanes(t: PaneTick, given: Actor, steps: PaneSteps): Actor | nu
   const tick = t.input.tick as number, middle = (p: number): number => (g.ribs[p >> 1]!.m + g.ribs[(p >> 1) + 1]!.m) / 2
   // By a gap near him what is small comes in, and what is not stands at it.
   const gap = hard.hard > 0 ? gapBy(t, k, g, side, you.m) : null
+  const others = given.pack === null ? [] : t.input.actors.filter((x) => x.pack === given.pack && x.mode !== 'dead' && x.id !== given.id), second = others.some((x) => x.id < given.id)
   if (gap !== null && small(given) && Math.abs(middle(gap) - you.m) < G.far * 1.5) {
     const before = beforePane(g, gap, standsOff(given))
+    // One after the other.
+    if (distance(given.at, before) < 1.6 && others.some((x) => x.through !== undefined || (!second && distance(x.at, before) < distance(given.at, before) - 0.3))) return { ...without(given), mode: 'stalk', timer: 0, facing: yawTo(given.at, t.player.at) }
     if (distance(given.at, before) < 1.2) return { ...without(given), mode: 'stalk', timer: 0, through: { glass: k, pane: gap, to: 'in' } }
     return { ...steps.walk(without(given), before, speedOf(given.kind)), mode: 'stalk', timer: 0 }
   }
@@ -105,10 +108,11 @@ export function atPanes(t: PaneTick, given: Actor, steps: PaneSteps): Actor | nu
   if (at !== undefined) { const off = (you.m - middle(at.pane)) * (goes === 0 ? Math.sign(you.m - middle(at.pane)) : goes); if (off > G.past || Math.abs(you.m - middle(at.pane)) > G.far) at = undefined }
   if (at === undefined) {
     // The two of a pair to two panes side by side.
-    const beside = given.pack === null || t.input.actors.every((x) => x.pack !== given.pack || x.mode === 'dead' || x.id >= given.id) ? 0 : 3
+    const beside = second ? 3 : 0
     at = { glass: k, pane: paneAt(g, Math.max(0.1, Math.min(g.long - 0.1, you.m + goes * (hard.hard > 0 ? G.ahead - beside : 4))), side), next: tickOf(tick + Math.round(hard.every * 0.6 * TICK_HZ)) }
   }
-  const spot = beforePane(g, at.pane, standsOff(given, isGone(t, k, at.pane))), a: Actor = { ...given, atPane: at, timer: 0, mode: given.pack === null ? homeMode(t, given) : 'stalk' }, { penned: _p, planted: _q, searchAt: _s, ...bare } = a
+  // Two at one pane stand side by side at it.
+  const mid = beforePane(g, at.pane, standsOff(given, isGone(t, k, at.pane))), on = g.ribs[at.pane >> 1]!.ahead, aside = others.length === 0 ? 0 : second ? G.abreast : -G.abreast, spot = { x: mid.x + on.x * aside, z: mid.z + on.z * aside }, a: Actor = { ...given, atPane: at, timer: 0, mode: given.pack === null ? homeMode(t, given) : 'stalk' }, { penned: _p, planted: _q, searchAt: _s, ...bare } = a
   if (distance(a.at, spot) > 0.9) {
     const moved = steps.walk(bare, spot, speedOf(a.kind))
     // As near as it gets, it is there.

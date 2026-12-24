@@ -237,7 +237,7 @@ export const GLASS_NIGHT = {
   /** What minds him goes to the pane he comes to: so many metres `ahead` of him as he goes, and to another once he is `past` it or it lies `far` off. */
   ahead: 9, past: 4.5, far: 16,
   /** How far off the glass each one's middle stands, so that its nose is at it (LONG); a large one that reaches in where a pane was; and at what one comes through there, metres a second. */
-  stands: { velociraptor: 2, dilophosaurus: 2.75, tyrannosaurus: 5.2, triceratops: 3.7, stegosaurus: 3.6, diplodocus: 6, gallimimus: 2.2 }, reaches: 2.7, comes: 5.5,
+  stands: { velociraptor: 2, dilophosaurus: 2.75, tyrannosaurus: 5.2, triceratops: 3.7, stegosaurus: 3.6, diplodocus: 6, gallimimus: 2.2 }, abreast: 0.7, reaches: 2.7, comes: 5.5,
   /** Its blows by what it did there by day: points, seconds from one to the next, and of those the last ones it draws back in. `hard` 0: it only comes to look, as it did. */
   blows: {
     leaps: { hard: 1, every: 1.35, draws: 0.45 }, spits: { hard: 0.8, every: 1.7, draws: 0.5 }, bites: { hard: 3, every: 2.7, draws: 0.9 }, pushes: { hard: 2, every: 2.4, draws: 0.8 }, thumps: { hard: 2, every: 3, draws: 0.9 },
