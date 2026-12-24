@@ -2,6 +2,7 @@
 //
 //   node tools/look/house-rooms.ts URL OUT [--legs=0,2,4] [--query='seed=5&days=24'] [--only=gunRoom,hotel]
 //     and of what is set where its ways are emptiest (R343, src/core/journey/finds.ts), from sixteen metres and from four
+//     --from=16,4   how far off those are photographed from
 //     the page is opened at each leg of the night across the island (R339); a picture is LEG-AREA-HOUSE-NAME.jpg, without hands
 //
 // 2026-12-24, after a playtester's 90 seconds in a gun room that had twelve rounds in it, "in black with nothing I could find" (docs/play/far-3).
@@ -86,7 +87,7 @@ for (const leg of legs) {
       const from = [5, 3.6, 2.4].map(clear).find((l) => l.length > 0)?.[0]
       if (from !== undefined) look(`rounds-${i}`, from, c.at, y + 1.65, y + 0.1)
     }
-    if (only === undefined || only.includes('finds')) for (const f of it.finds) for (const metres of [16, 4]) {
+    if (only === undefined || only.includes('finds')) for (const f of it.finds) for (const metres of (flags.get('from') ?? '16,4').split(',').map(Number)) {
       const p = { x: f.at.x + metres * Math.sin(f.facing), z: f.at.z + metres * Math.cos(f.facing) }
       const on = (q: { x: number; z: number }): number => groundAt({ land: it.land } as unknown as BreachLevel, q)
       look(`find-${f.kind}-${metres}`, p, f.at, on(p) + 1.65, on(f.at) + 0.8)
