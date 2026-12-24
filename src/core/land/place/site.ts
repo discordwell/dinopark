@@ -16,7 +16,7 @@ import { linePads } from '../../breach/cableways.ts'
 import { coasterPads, lowRails } from '../../breach/coasters.ts'
 import { SITE } from '../../data/scale.ts'
 import { atan2 } from '../../geom/exactMath.ts'
-import { penCells } from '../../park/footprint.ts'
+import { penCells as cellsOfPen } from '../../park/footprint.ts'
 import { shapeBounds, type Collider } from '../../geom/shapes.ts'
 import { add, distance, scale, type Bounds, type Vec2 } from '../../geom/vec2.ts'
 import { cellAt, cellCentreWorld, cellX, cellY } from '../../ids.ts'
@@ -236,7 +236,7 @@ export function siteOf(level: BreachLevel, park: ParkState): Site {
     benches: park.views.flatMap((v) => {
       const pen = park.pens.find((p) => p.id === v.pen)
       if (v.kind === 'glass' || pen === undefined) return []
-      const at = centre(v.cells[0]!), to = middleOf(boundsOf(penCells(pen).map(cellBox))), off = viewBenchSpot(atan2(to.x - at.x, to.z - at.z))
+      const at = centre(v.cells[0]!), to = middleOf(boundsOf(cellsOfPen(pen).map(cellBox))), off = viewBenchSpot(atan2(to.x - at.x, to.z - at.z))
       return [{ x: at.x + off.x, z: at.z + off.z }]
     }),
     trees: level.geometry.colliders.flatMap((c) => (c.id.startsWith('trunk:') && c.shape.kind === 'circle' ? [c.shape.center] : [])),
