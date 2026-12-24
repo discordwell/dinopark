@@ -16,7 +16,9 @@ import { SPECIES } from '../data/species.ts'
 import * as exact from '../geom/exactMath.ts'
 import { distance } from '../geom/vec2.ts'
 import { hash } from '../land/ground.ts'
+import { cellCentreWorld } from '../ids.ts'
 import { gapBetween } from '../park/facts.ts'
+import { offLine } from './roadLine.ts'
 
 const luck = (level: Pick<BreachLevel, 'seed'>, a: number, b: number): number => hash(level.seed * 31 + a, b * 17 + 5)
 
@@ -32,6 +34,28 @@ export function worsened(level: BreachLevel, park: PublicPark, late: number): Br
   }))
   const stations = level.stations.map((s, i) => (luck(level, s.cell as number, 2 + i) < WORSE.dry[late]! ? { ...s, rounds: 0, ...(s.woundRounds === undefined ? {} : { woundRounds: 0 }) } : s))
   return { ...level, animals, territories: [...level.territories, ...roams], stations }
+}
+
+/** An area he comes to by road with no more pairs of hunters free in it than WORSE.pairs; those that a pen of his lost stay before those strewn over the ground. */
+export function thinned(level: BreachLevel, late: number): BreachLevel {
+  const hunts = level.packs.filter((p) => p.species !== 'compy'), most = WORSE.pairs[late]!
+  if (hunts.length <= most) return level
+  const order = [...hunts].sort((a, b) => Number(a.cause.kind === 'scatter') - Number(b.cause.kind === 'scatter') || luck(level, a.id as number, 7) - luck(level, b.id as number, 7))
+  const gone = new Set(order.slice(most).map((p) => p.id))
+  return { ...level, packs: level.packs.filter((p) => !gone.has(p.id)) }
+}
+
+/**
+ * The huts he goes by hold rounds, however late he comes (R341 keeps the rest of them dry): "four rounds in thirteen minutes and two areas" (playtest far-2, 31). Asked
+ * of the ground as it is laid, for that is when his ways are known: from the gate he comes in at to each hatch, as the crow flies.
+ */
+export function stocked(level: BreachLevel, late: number): BreachLevel {
+  const from = level.way?.town.gate.at, { share, least, holds } = WORSE.passed, [low, high] = holds[late]!
+  if (from === undefined || level.rooms === undefined) return level
+  const ways = level.rooms.flatMap((r) => r.hatches.map((h) => [from, h.at]))
+  const near = new Map(level.stations.map((s) => [s.cell, Math.min(...ways.map((w) => offLine(w, cellCentreWorld(s.cell, level.cellWorldMetres)).d))]))
+  const passed = new Set([...near].sort((a, b) => a[1] - b[1] || a[0] - b[0]).slice(0, Math.max(least, Math.ceil(level.stations.length * share))).map(([c]) => c))
+  return { ...level, stations: level.stations.map((s) => (passed.has(s.cell) ? { ...s, dark: false, rounds: Math.max(s.rounds, low + Math.floor(luck(level, s.cell as number, 5) * (high - low + 1))) } : s)) }
 }
 
 /** What of his own is found thrown down: the statues he set up. */

@@ -22,6 +22,7 @@ import { besideTheWay, middleOfSpot, towardWalk } from '../../core/view/gardenRo
 import { darkWalk, goldRow, pieceSays, pieceUnder, plantSays, small } from '../../core/view/gardenView.ts'
 import { CAME_ALONG, DRAW_HINT, FIELD_HINT, INK_NAME, IN_A_PEN, LOOK_NAME, NEW, NOT_HERE, PIECE_BUTTON, PIECE_NAME, TAKE_UP } from '../../core/view/gardenWords.ts'
 import type { HandLine } from '../../core/view/runView.ts'
+import { GOLD_EDGE, createEdgeButton } from '../builder/edgeMark.ts'
 import { drawTo } from '../builder/isoPointer.ts'
 import { createPanel, esc } from '../builder/panels.ts'
 import type { Shelf } from '../builder/shelves.ts'
@@ -41,6 +42,11 @@ export interface GardenHost {
   act(action: Action): boolean
   play(sound: SoundName, volume?: number): void
   screenOf(x: number, z: number, y?: number): { x: number; y: number } | null
+  /** The same whether or not it is on the window. */
+  pageOf(x: number, z: number): { x: number; y: number } | null
+  /** The view goes there; and whether a panel lies over a point of the page: for the mark that points to gold off the window. */
+  look(x: number, z: number): void
+  covered(x: number, y: number): boolean
 }
 
 /** One frame of what is in hand. */
@@ -82,6 +88,8 @@ export interface GardenHand {
 
 /** Laid along a drag, one after another or one in so many spots, and kept in hand; the rest are set one at a time. */
 const EVERY: Readonly<Partial<Record<SceneryKind, number>>> = { flowers: 1, hedge: 1, wall: 1, trees: 1, bench: 3, lamp: 4, topiary: 2, roof: 4 }
+/** Pixels in from the window's edge that the mark stands. */
+const EDGE = 26
 /** The most a drag lays at once. */
 const MOST = 160
 /** Pixels at the window's right that the money, the clock and the wishes take. */
@@ -213,6 +221,17 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
   const pixelsFrom = (point: Point, spot: number): number => {
     const m = middleOfSpot(spot), a = host.screenOf(point.x, point.z), b = host.screenOf(m.x, m.z)
     return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : Infinity
+  }
+
+  // Gold spots none of which is on the window clear of the panels: a mark at its edge towards the nearest, and a click goes there (day-1 looked for them a minute in another place).
+  let pointed: Point = { x: 0, z: 0 }, goldAt: Point | null = null
+  const edge = createEdgeButton(overlay, () => { if (goldAt) host.look(goldAt.x, goldAt.z) })
+  const pointToGold = (): void => {
+    const row = held === 'hedge' || held === 'wall' || held === 'trees' ? goldRow(host.park(), pointed) : null, mid = row?.put.map((s) => middleOfSpot(s.spot)) ?? []
+    const at = mid.map((m) => host.pageOf(m.x, m.z)), seen = at.some((p) => p && p.x > EDGE && p.y > EDGE && p.x < innerWidth - EDGE && p.y < innerHeight - EDGE && !host.covered(p.x, p.y))
+    goldAt = !mid.length || seen ? null : { x: mid.reduce((n, m) => n + m.x, 0) / mid.length, z: mid.reduce((n, m) => n + m.z, 0) / mid.length }
+    const to = goldAt && (at.find((p) => p) ?? null)
+    edge.show(to ? { at: to, colour: '#ffb928', icon: GOLD_EDGE } : null, EDGE, (p) => host.covered(p.x, p.y))
   }
 
   let plan: { key: string; of: FbPark; kind: SceneryKind; action: Decor; out: Outcome; now: GardenNow } | null = null
@@ -377,6 +396,7 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
       host.play('ui.turn')
     },
     putDown() {
+      edge.show(null, EDGE, () => false)
       const had = held !== null || looked !== null
       held = null
       moving = null
@@ -386,6 +406,8 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
       return had
     },
     frame(point) {
+      if (point) pointed = point
+      pointToGold()
       if (held === null) return null
       if (held === 'take') return point ? takes(point) : null
       const now = point ? planned(point)?.now : undefined

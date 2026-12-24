@@ -41,6 +41,8 @@ import { ROAD_GROUND, roadLies, type Lies } from './roadLies.ts'
 import { metresOf, offLine, pointAlong } from './roadLine.ts'
 import { countryOf, roadLand, type Kept } from './roadLand.ts'
 import { layJeeps } from './roadJeeps.ts'
+import { layMarks } from './roadMarks.ts'
+import { layPosts } from './roadPosts.ts'
 import { startJeeps } from './jeep.ts'
 
 const cell = (x: number, y: number): SiteCell => cellAt(x, y)!
@@ -141,9 +143,11 @@ export function roadNight(spec: RoadSpec, from: Pick<BreachAct, 'version' | 'see
     ...huts.map((c) => ({ at: cellCentreWorld(c, M), radius: 8 })),
     ...lies.bridges.flatMap((b) => [-1, 1].map((s) => ({ at: add(b.at, scale(b.along, s * 11)), radius: 2.5 }))),
   ]
-  const jeeps = layJeeps(spec, lies, huts.map((c) => cellCentreWorld(c, M)))
-  const bareLand = roadLand(spec, lies, [...kept, ...jeeps.kept])
-  const land = { ...bareLand, stands: [...bareLand.stands, ...jeeps.stands], things: [...bareLand.things, ...jeeps.things] }
+  const middles = huts.map((c) => cellCentreWorld(c, M)), jeeps = layJeeps(spec, lies, middles), posts = layPosts(lies, middles, jeeps.blocks)
+  kept.push(...posts.map((p) => ({ at: p.at, radius: 2.4 })))
+  const marks = layMarks(spec, lies, [...kept, ...jeeps.kept])
+  const bareLand = roadLand(spec, lies, [...kept, ...jeeps.kept, ...marks.map((k) => ({ at: k.at, radius: k.radius + 1.5 }))])
+  const land = { ...bareLand, stands: [...bareLand.stands, ...jeeps.stands, ...marks], things: [...bareLand.things, ...jeeps.things, ...posts.map((p, i) => ({ id: `sign:road:${i}`, asset: 'prop.sign.pip' as const, at: p.at, facing: 0 }))] }
   const inside = (c: SiteCell): boolean => cellX(c) >= ROAD_LIES.cells.from && cellX(c) < ROAD_LIES.cells.to && cellY(c) >= ROAD_LIES.cells.top && cellY(c) < ROAD_LIES.cells.bottom
   const grid = park.terrain.map((_, i): CellKind => {
     const c = i as SiteCell
@@ -166,7 +170,7 @@ export function roadNight(spec: RoadSpec, from: Pick<BreachAct, 'version' | 'see
   const large = wildOne(spec, lies, inside)
   const lead: SpeciesId = 'velociraptor'
   const big = town === undefined || spec.big === undefined ? null : bigOn(spec.big, lies)
-  const road: RoadLevel = { spec, ends: lies.ends, fork: lies.fork, lines: lies.lines, country: countryOf(spec), jeeps: jeeps.jeeps, blocks: jeeps.blocks }
+  const road: RoadLevel = { spec, ends: lies.ends, fork: lies.fork, lines: lies.lines, country: countryOf(spec), jeeps: jeeps.jeeps, blocks: jeeps.blocks, posts }
   const rounds = ROAD_LIFE.hut.rounds[Math.min(3, spec.late)]!
   const bare: BreachLevel = {
     version: 1, rulesVersion: RULES_VERSION, seed: spec.seed, cellWorldMetres: M,

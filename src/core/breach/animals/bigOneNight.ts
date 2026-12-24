@@ -32,7 +32,7 @@ import { warmWay, wayDown } from '../../ground/ways.ts'
 import { ALONGSIDE } from '../../data/ownNight.ts'
 import { rumblesOf } from '../train.ts'
 import { bigAnswers } from './alongside.ts'
-import { BIG_BODY, bigByNet, bigComesTo, bigGoesRound, bigPasses, bigUnderWay } from './bigWay.ts'
+import { BIG_BODY, bigByNet, bigComesTo, bigGets, bigGoesRound, bigPasses, bigUnderWay } from './bigWay.ts'
 import { startHeadline } from './spawn.ts'
 
 /** Whether this night's big one goes by the rules here: the map's night with a big one out, and not the one-room prototype. */
@@ -199,7 +199,9 @@ export function stepBigOne(level: BreachLevel, given: BreachState, events: Breac
     if (h.hunt === undefined) return h.until !== undefined ? b : { ...b, headline: errand(h, b, 'about', h.at, { sensors: done, crossed: done }) }
     if (h.hunt.leg === 'gone') {
       // R339: the road to the town is long, and it comes back to it, once, while most of the way to the gate is still before him.
-      const back = level.road !== undefined && h.hunt.passes === undefined && b.tick - (h.hunt.since as number) >= ticks(ROAD_LIFE.big.backSeconds) && distance(b.player.at, level.way.town.gate.at) >= ROAD_LIFE.big.whileMetres
+      // But not after it has had its teeth in him.
+      const bit = b.hits.some((x) => x.takenBy === 'player' && x.by === 'headline' && (x.tick as number) >= 0)
+      const back = level.road !== undefined && !bit && h.hunt.passes === undefined && b.tick - (h.hunt.since as number) >= ticks(ROAD_LIFE.big.backSeconds) && distance(b.player.at, level.way.town.gate.at) >= ROAD_LIFE.big.whileMetres
       return back ? { ...b, headline: errand({ ...h, phase: 'called' }, b, 'about', h.at, { sensors: done, crossed: done, passes: 1 }) } : b
     }
     // It goes off at once, turned or having bitten, and hears no sensor while it would have rested; it stood where it was a
@@ -237,7 +239,11 @@ function nextErrand(level: BreachLevel & { readonly way: WayLevel }, b: BreachSt
   const last = level.road !== undefined || (level.onward !== true && socketsDone(level, b.relaysOn) >= socketsOf(level))
   const there = h.goal === undefined || distance(h.at, h.goal) <= ARRIVED || (hunt.by !== undefined && tick >= hunt.by)
   // R335: from when you are down in the last of the rooms, or it has crossed your way to it, so that it is there before you: a train (R326) does not keep it from that.
-  if (bigByNet(level) && level.onward !== true && (last || (jobsLeft(level, b.relaysOn).length === 1 && (b.player.underground !== null || hunt.leg === 'cuts' || hunt.leg === 'stands' || ((hunt.leg === 'about' || hunt.leg === 'train') && hunt.crossed >= hunt.sensors))))) return theLastWalk(level, b, h, hunt, events, last)
+  if (bigByNet(level) && level.onward !== true && (last || (jobsLeft(level, b.relaysOn).length === 1 && (b.player.underground !== null || hunt.leg === 'cuts' || hunt.leg === 'stands' || ((hunt.leg === 'about' || hunt.leg === 'train') && hunt.crossed >= hunt.sensors))))) {
+    const walks = theLastWalk(level, b, h, hunt, events, last)
+    // No place ahead of him yet: about as before. It stood where it was, 36 m from the hut he hid in, for the rest of the night (exposed seed 4, 2026-12-24).
+    if (walks !== h || last || hunt.leg !== 'about') return walks
+  }
   const stands = (leg: HuntLeg, seconds: number, facing: number): HeadlineState => ({ ...h, facing, hunt: { ...kept(hunt), leg, since: b.tick, until: tickOf(tick + ticks(seconds)), ...(hunt.you === undefined ? {} : { you: hunt.you }) } })
   // R326: the train it came to its fence for by day is out: it goes there again, and roars at it as it goes by.
   const train = !last && PASSING.includes(hunt.leg) ? bigAnswers(level, rumblesOf(level, b), h.at, errandPace('train')) : null
@@ -561,7 +567,7 @@ function crossingAhead(level: BreachLevel & { readonly way: WayLevel }, b: Breac
         const across = forward(along + (side * off * Math.PI) / 180)
         const near = C.aside.map((m) => add(at, scale(across, m))).find((p) => clearLine(nav, at, p))
         const far = C.past.map((m) => add(at, scale(across, -m))).find((p) => clearLine(nav, at, p))
-        if (near === undefined || far === undefined || !clearLine(nav, near, far) || (bigByNet(level) && bigComesTo(level, near) === null)) continue
+        if (near === undefined || far === undefined || !clearLine(nav, near, far) || (bigByNet(level) && (bigComesTo(level, near) === null || !bigGets(level, near, far)))) continue
         const from = near
         if (distance(from, you) < C.atMetres || distance(at, level.way.town.gate.at) < N.hunts.gateMetres) continue
         if (passesWithin(h.at, from, you) < Math.min(HEARD_AHEAD, distance(h.at, you) - 1)) continue

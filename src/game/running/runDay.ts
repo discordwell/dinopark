@@ -126,12 +126,15 @@ async function goesOn(stage: Stage, start: RunDayStart, games: Games, last: Game
   }
   // Its picture and what was said of it are here before the island is.
   const early = !room && !straight && last.says ? plateFor(games, last, before(last.says)) : null
-  const [{ openIsle, playIsleDay }, { SAYS_ISLE, SAYS_NIGHT }] = await Promise.all([import('../areas/isleDay.ts'), import('../areas/areasWords.ts')])
+  const [{ openIsle, playIsleDay, workAheadLeft }, { SAYS_ISLE, SAYS_NIGHT }] = await Promise.all([import('../areas/isleDay.ts'), import('../areas/areasWords.ts')])
   const left = openIsle(stands.isle)
   if (!left) { early?.plate.away(); return false }
   const keep = keeperIn(games.play(last.n)), says = stands.at === 'night' ? SAYS_NIGHT(left.run) : SAYS_ISLE(left.run)
   const open = (): void => playIsleDay(stage, { seed: left.run.isle.seed, headless: start.headless, zoo: { cashM: 0, crates: [] }, left, ...(stands.at === 'night' ? { night: stands.night } : {}), keep })
-  if (straight) { open(); said(left.gone) } else await under(stage, games, last, before(says), room, open, () => said(left.gone), early)
+  if (straight) { open(); said(left.gone) } else {
+    if (stands.at === 'night' && !start.headless) workAheadLeft(left, stands.night)
+    await under(stage, games, last, before(says), room, open, () => said(left.gone), early)
+  }
   return true
 }
 

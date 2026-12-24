@@ -8,7 +8,8 @@ import type { EntityView } from '../../contract/view.ts'
 import type { FbPark } from '../../core/frontback/park.ts'
 import { onRelief } from '../../core/view/dayRelief.ts'
 import { reliefMesh } from './dayRelief.ts'
-import type { GroundAnswer, GroundAsk, GroundOf } from './dayGround.worker.ts'
+import type { GroundOf } from '../../core/areas/relief.ts'
+import type { GroundAnswer, GroundAsk } from './dayGround.worker.ts'
 
 /** Seconds a place has to stand unchanged before its ground is laid again. */
 const SETTLED = 0.6

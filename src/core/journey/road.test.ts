@@ -8,9 +8,12 @@ import { wrapAngle } from '../breach/player.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { ROAD_LIES } from '../data/journey.ts'
 import { distance } from '../geom/vec2.ts'
-import { groundAt, topAt } from '../ground/world.ts'
+import { collidersIn } from '../geom/colliders.ts'
+import { signedDistance } from '../geom/shapes.ts'
+import { groundAt, inTheWay, topAt, worldOf } from '../ground/world.ts'
 import { onwardTo } from '../ground/ways.ts'
 import { oneNight } from '../testing/oneNight.ts'
+import { breachView } from '../view/firstPersonView.ts'
 import { onJeep } from './jeep.ts'
 import { roadNight } from './road.ts'
 import { metresOf, offLine, pointAlong } from './roadLine.ts'
@@ -29,6 +32,8 @@ describe('a road of the night', () => {
       expect(metresOf(line)).toBeLessThan(760)
       const steps = pointAlong(line, road.blocks[i]!.crosses).at
       expect(topAt(level, steps) - groundAt(level, steps), 'what steps out before a jeep is on the ground, and on no bridge').toBeLessThan(0.1)
+      // Its signposts stand clear of every arm, and the day's meadow keeps off it: a drift has no body.
+      for (const p of road.posts) expect(offLine(line, p.at).d, 'metres from a signpost to an arm').toBeGreaterThan(4.4)
       const way = onwardTo(level, spot(pointAlong(line, 4).at), spot(pointAlong(line, metresOf(line) - 4).at))
       expect(way, `a way to ${end.to}`).not.toBeNull()
       // Something that stands between him and what looks for him, or that he creeps into, within a run of any place on it.
@@ -49,11 +54,12 @@ const middle = (s: BreachAct['level']['geometry']['colliders'][number]['shape'])
   s.kind === 'circle' ? s.center : s.kind === 'wall' ? { x: (s.a.x + s.b.x) / 2, z: (s.a.z + s.b.z) / 2 } : { x: (s.min.x + s.max.x) / 2, z: (s.min.z + s.max.z) / 2 }
 
 describe('the jeep that runs', () => {
-  const drive = (seed: number, hides: boolean): { readonly act: BreachAct; readonly hurts: number; readonly seconds: number; readonly off: number; /** Metres his seat was under what the road goes over, and the highest it went over the bare ground. */ readonly under: number; readonly over: number } => {
+  const drive = (seed: number, hides: boolean, hand: -1 | 0 | 1 = 0): { readonly touched: ReadonlySet<string>; readonly act: BreachAct; readonly hurts: number; readonly seconds: number; readonly off: number; /** Metres his seat was under what the road goes over, and the highest it went over the bare ground. */ readonly under: number; readonly over: number } => {
     let act = roadNight({ ...specOf(2), seed, late: 0 }, from)
     const spec = act.level.road!.jeeps[0]!
     act = { ...act, breach: { ...act.breach, player: { ...act.breach.player, at: onJeep(spec, { ahead: 0, right: -1.9 }), yaw: spec.yaw - Math.PI / 2, underground: null, inside: null } } }
     let hurts = 0, off = 0, seconds = 0, under = 0, over = 0
+    const touched = new Set<string>()
     const step = (input: Partial<FirstPersonInput>): void => {
       const n = advanceBreach(act, { ...IDLE_INPUT, ...input })
       if (!n.ok || n.state.act !== 'breach') throw new Error('the night is over')
@@ -66,10 +72,21 @@ describe('the jeep that runs', () => {
     expect(act.breach.jeeps![0]!.runs, 'he who sits at the wheel and only holds ahead starts it').toBe(true)
     // One key held, and nothing else: nobody has to be quick, and it never leaves its road.
     for (; seconds < 120 && act.breach.jeeps![0]!.dead === undefined; seconds += 1 / TICK_HZ) {
-      step({ moveZ: 1 })
+      step({ moveZ: 1, moveX: hand })
       const { at, feet } = act.breach.player
       under = Math.max(under, topAt(act.level, at) - feet!)
       over = Math.max(over, feet! - groundAt(act.level, at))
+      // Drawn round him, and not put on the ground under the bridge again.
+      const seen = breachView(act, []), drawn = seen.entities.find((e) => e.key === 'jeep:0')!
+      expect(Math.abs(drawn.at.y - topAt(act.level, act.breach.jeeps![0]!.at)), 'metres the jeep is drawn off what it stands on').toBeLessThan(0.01)
+      // Every frame of the ride has its wheel before his eyes, as low as it is where the jeep stands.
+      const wheel = seen.entities.find((e) => e.key === 'jeep:wheel:0')!
+      expect(Math.abs(seen.camera.at.y - wheel.at.y - 0.42), 'the wheel under his eyes').toBeLessThan(0.12)
+      const box = act.breach.jeeps![0]!
+      if (box.road!.along > 60) for (const ahead of [-1.3, 0, 1.3]) {
+        const p = onJeep(box, { ahead, right: 0 }), y = topAt(act.level, p)
+        for (const c of collidersIn(worldOf(act.level).set, { min: { x: p.x - 1.2, z: p.z - 1.2 }, max: { x: p.x + 1.2, z: p.z + 1.2 } }, (c) => inTheWay(c, y, 1.6))) if (signedDistance(c.shape, p).distance < 1.1) touched.add(c.id)
+      }
       const n = act.breach.jeeps![0]!
       off = Math.max(off, offLine(act.level.road!.lines[n.road!.arm]!, n.at).d)
     }
@@ -81,8 +98,13 @@ describe('the jeep that runs', () => {
       if (hides) step({ moveZ: away ? 1 : 0, crouch: !away, yawDelta: i < 40 ? wrapAngle(j.yaw + 1.75 - p.yaw) : 0 })
       else step({})
     }
-    return { act, hurts, seconds, off, under, over }
+    return { act, hurts, seconds, off, under, over, touched }
   }
+  it.each([-1, 1] as const)('turned to one side (%i) the whole way it goes by everything and through nothing', (hand) => {
+    const { act: end, touched } = drive(5, true, hand)
+    expect([...touched], 'what stood in its body on the way').toEqual([])
+    expect(end.breach.jeeps![0]!.dead).toBeDefined()
+  }, 60_000)
   it('goes at one key to where the road stops it, and is torn open where it stands; who is off the road by then is let be', () => {
     const { act, hurts, seconds, off, under, over } = drive(17, true)
     expect(seconds).toBeGreaterThan(25)

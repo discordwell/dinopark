@@ -22,7 +22,44 @@ export const SAVE_FORMAT = 5
  * A print of a thing by what is in it, whatever order it was written in: an island that was saved and opened has an animal's genes in another, and the
  * night laid on it was taken for one on another ground (2026-12-23).
  */
-export const printOf = (thing: unknown): string => fnv1a(JSON.stringify(thing, (_key, v: unknown) => (v !== null && typeof v === 'object' && !Array.isArray(v) && !ArrayBuffer.isView(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1))) : v)))
+export function printOf(thing: unknown): string {
+  let hash = FNV
+  const feed = (text: string): void => { for (let i = 0; i < text.length; i++) hash = Math.imul(hash ^ text.charCodeAt(i), 0x01000193) }
+  // The same text as JSON.stringify's, its keys in order, fed as it is written: a level's is some megabytes.
+  const write = (v: unknown): void => {
+    if (typeof v === 'number') return feed(Number.isFinite(v) ? String(v) : 'null')
+    if (typeof v === 'string') return feed(JSON.stringify(v))
+    if (v === null || typeof v !== 'object') return feed(JSON.stringify(v) ?? 'null')
+    if (ArrayBuffer.isView(v)) return feed(JSON.stringify(v))
+    if (Array.isArray(v)) {
+      feed('[')
+      for (let i = 0; i < v.length; i++) {
+        if (i > 0) feed(',')
+        write(v[i])
+      }
+      return feed(']')
+    }
+    const of = v as Readonly<Record<string, unknown>>
+    let keys = Object.keys(of).sort()
+    // Whole numbers come first in any object, by their size.
+    if (keys.some((k) => k !== '' && k.charCodeAt(0) < 58)) keys = Object.keys(Object.fromEntries(keys.map((k) => [k, 0])))
+    let first = true
+    feed('{')
+    for (const k of keys) {
+      const its = of[k]
+      if (its === undefined || typeof its === 'function' || typeof its === 'symbol') continue
+      feed(first ? named(k) : `,${named(k)}`)
+      first = false
+      write(its)
+    }
+    feed('}')
+  }
+  write(thing)
+  return (hash >>> 0).toString(16).padStart(8, '0')
+}
+const names = new Map<string, string>()
+const named = (key: string): string => { let n = names.get(key); if (n === undefined) { n = `${JSON.stringify(key)}:`; if (names.size < 4096) names.set(key, n) } return n }
+const FNV = 0x811c9dc5
 
 /** FNV-1a, 32 bits, as hex. */
 export function fnv1a(text: string): string {

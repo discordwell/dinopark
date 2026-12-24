@@ -188,7 +188,10 @@ function clearance(site: Site, meadow: MeadowView, laid: readonly Disc[]): (at: 
   const open = new Set<number>(meadow.clear)
   const paving = new Set<number>()
   for (const run of meadow.walks) for (const p of run.points) paving.add(Math.floor(p.z / m) * site.width + Math.floor(p.x / m))
-  const touches = (at: Vec3, radius: number, d: Disc) => exact.hypot2(at.x - d.x, at.z - d.z) < d.r + radius
+  const touches = (at: Vec3, radius: number, d: Disc) => {
+    const dx = at.x - d.x, dz = at.z - d.z, by = d.r + radius
+    return Math.abs(dx) < by && Math.abs(dz) < by && exact.hypot2(dx, dz) < by
+  }
   return (at, radius) => {
     if (at.x - radius < 0 || at.z - radius < 0 || at.x + radius > site.width * m || at.z + radius > site.height * m) return false
     const home = Math.floor(at.z / m) * site.width + Math.floor(at.x / m)

@@ -7,7 +7,7 @@ import type { LandLevel, LandZone } from '../../../contract/land.ts'
 import type { BreachLevel } from '../../../contract/level.ts'
 import { LAND } from '../../data/land.ts'
 import type { ColliderSet } from '../../geom/colliders.ts'
-import { shapeBounds, signedDistance } from '../../geom/shapes.ts'
+import { gapTo, shapeBounds } from '../../geom/shapes.ts'
 import { add, distance, scale, type Vec2 } from '../../geom/vec2.ts'
 import { cellCentreWorld } from '../../ids.ts'
 import { isThick, outOfBox } from '../ground.ts'
@@ -134,7 +134,7 @@ function walked(site: Site, land: LandLevel, cuts: Cuts, solids: ColliderSet, bo
     const b = shapeBounds(c.shape)
     // A fence is thinner than the squares are wide: held off by enough that no step goes through it from one to the next.
     const thin = c.shape.kind === 'wall' && c.shape.thickness < 0.6 ? 0.9 : 0
-    if (near(middleOf(b)) && !/^(fence|gate):/.test(c.id)) t.solid(b, (p) => signedDistance(c.shape, p).distance - thin)
+    if (near(middleOf(b)) && !/^(fence|gate):/.test(c.id)) t.solid(b, (p) => gapTo(c.shape, p.x, p.z) - thin)
   }
   // Round a viewing deck, whose stair and booth fill half of what its legs stand round.
   for (const b of decksOf(solids.colliders)) if (near(middleOf(b))) t.solid(b, (p) => outOfBox(b, 0, p.x, p.z))

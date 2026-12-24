@@ -19,10 +19,12 @@ export const LAND = {
   flight: { ramp: { half: 2.6, metres: [12, 9.5, 7.5] }, steps: { half: 1.15, /** A court's own, where no others go. */ narrow: 0.6, metres: [5.4, 4.4, 3.6] }, along: { from: 30, first: 9, every: 28, yard: 15, step: 2 } },
   /**
    * 2026-12-23: how a way up is known from below in the dark: a rail round it on the guests' ground so high, that stands over the wall wherever
-   * you are in the cut, and one down it; and a battery lamp at your right hand as you go up, the share `along` of its length, `out` metres off its side, so high
-   * over the ground there. No animal sees you the farther for its light (wayLamps.ts has it not): it is dim, and you are on the steps for two seconds.
+   * you are in the cut, and one down it; and a battery lamp on a post at the corner of its mouth, at your right hand as you go up, `off` metres off its side and
+   * so high over the ground there, on an arm slantwise to `over` metres before the mouth, over the cut: it lights the wall's break, the first steps and the floor before them, which
+   * the wall hid while it stood half way up (playtest new-2: "turned round three times looking for the ramp"). No animal sees you the farther for its light
+   * (wayLamps.ts has it not): it is dim, and you are on the steps for two seconds.
    */
-  up: { rail: 0.95, /** The rail down each of its sides, at the face of its wall, or its end holds who comes round into it. */ inner: 0.02, lamp: { along: 0.4, out: 0.42, high: 2.1, power: 2 } },
+  up: { rail: 0.95, /** The rail down each of its sides, at the face of its wall, or its end holds who comes round into it. */ inner: 0.02, lamp: { off: 0.42, over: 0.85, high: 1.9, power: 2 } },
   /**
    * 2026-12-23: how an edge is known before a foot goes over it: the coping's blocks painted by turns, a bollard every `every` metres of a drop of `from` metres
    * or more where no fence stands on it, `high` over the ground; and loose stone underfoot within `loose` metres of it, some of which goes over (sounds.ts).
@@ -137,6 +139,12 @@ export const LAND = {
 
 /** What a signpost's boards name (src/core/view/signposts.ts, 2026-12-23): the two ways out, and this many of the pens nearest it by their own names; nothing you stand within `hereMetres` of already. */
 export const SIGNPOST = { pens: 2, hereMetres: 14 } as const
+
+/**
+ * The boards with a pen's name along its fence (src/core/view/penSigns.ts, 2026-12-23): one about every so many metres of a side, none within `gate` of a gate, which has
+ * its own; the ground looked at from `look[0]` to `look[1]` metres out, where a body `clear` wide and `tall` must have room. `fence`: how far a fence's own thickness goes out.
+ */
+export const PEN_SIGN = { every: 24, gate: 6, look: [0.7, 2], clear: 0.5, tall: 2.6, fence: { wire: 0.15, electric: 0.44, moat: 0.9 } } as const
 
 /** How the night's print takes the land (src/game/scene/night.ts): what is not the flat night's. [guess], judged on the screen. */
 export const LAND_LOOK = {

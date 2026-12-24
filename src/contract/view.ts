@@ -491,6 +491,8 @@ export interface FirstPersonView {
   readonly breathing?: Breathing
   /** The one night (src/contract/room.ts): the zone's room you are under, or the nearest. Absent on every other night. */
   readonly room?: RoomView
+  /** What carries him as it drives (R340), by its entities' keys and how its lamps' begin: between two ticks it is drawn with the eye, or the eye would hang back into its seat. */
+  readonly rides?: { readonly entities: readonly string[]; readonly lamps: string }
   /**
    * Round nineteen, step 5 (BreachState.boarding): seconds since you reached the helicopter's pad, of `of`
    * (HELI_BOARD.seconds), while your input is ignored before the night ends; the view draws the climb and the
@@ -711,6 +713,17 @@ export interface SignpostView {
   readonly boards: readonly { readonly text: string; readonly to: number }[]
 }
 
+/** A board with a pen's name hung out over the walk beside it, or (`flat`) on the fence itself: the foot of what it hangs on, the way out of the pen (as an entity's facing), how far out that reaches, and whether it has a post of its own. `kind`: the small words under the name; null where the name is the kind. */
+export interface PenSignView {
+  readonly at: Vec3
+  readonly out: number
+  readonly from: number
+  readonly post: boolean
+  readonly flat: boolean
+  readonly name: string
+  readonly kind: string | null
+}
+
 export interface SceneryView {
   readonly key: string
   readonly entities: readonly EntityView[]
@@ -752,8 +765,12 @@ export interface SceneryView {
   readonly isle?: IslePaper
   /** The land's signposts with the names of places on their boards, on the one night (src/core/view/signposts.ts); absent: the day's own signs. */
   readonly signposts?: readonly SignpostView[]
+  /** The pens' names along their fences, on the one night (src/core/view/penSigns.ts). */
+  readonly penSigns?: readonly PenSignView[]
   /** R341, on a road of the journey: the smoke over the areas it goes to, on their bearings, by how bad each is. */
   readonly smoke?: readonly { readonly at: Vec3; readonly strength: 1 | 2 | 3 }[]
+  /** R340, on a road of the journey: the names standing over the gates it goes to, each at its gate's foot and turned as the gate; `fails`: a letter of it goes on and off. */
+  readonly gateNames?: readonly { readonly text: string; readonly at: Vec3; readonly facing: number; readonly fails: boolean }[]
   /** Where the pens' names hang in the keepers' rooms and tunnels (src/core/view/roomPieces.ts nameSpots); absent: a night without them. */
   readonly namesBelow?: readonly NameSpot[]
   /** R242, R264: the night's look of horror over everything drawn (src/game/horror). Absent: today's. */
@@ -1140,7 +1157,7 @@ export type CardView =
    * for the line that counts the dead out of view.
    */
   /** `out`: how an escape was made, for the card's picture (R223): 'town', on foot through the town's gate; absent, the helicopter. */
-  | { readonly card: 'ending'; readonly ending: 'contain' | 'escape'; readonly out?: 'town'; readonly title: string; readonly lines: readonly string[]; readonly deaths: readonly string[]; readonly faces?: readonly (MemberId | null)[]; readonly score: string | null }
+  | { readonly card: 'ending'; readonly ending: 'contain' | 'escape'; readonly out?: 'town'; readonly title: string; readonly lines: readonly string[]; /** The one night: who of his radio lived, in a sentence. */ readonly living?: string; readonly deaths: readonly string[]; readonly faces?: readonly (MemberId | null)[]; readonly score: string | null }
 
 /** The screens' own state, kept by the shell and never in GameState. */
 export interface ScreenUi {

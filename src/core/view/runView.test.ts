@@ -1,17 +1,20 @@
 /** What the running zoo says of itself (R259, R268 to R270). */
 import { describe, expect, it } from 'vitest'
 import { MOVE } from '../data/frontBack.ts'
+import { CELL_WORLD_METRES } from '../data/scale.ts'
 import { act, type Action } from '../frontback/actions.ts'
 import { preview, reading } from '../frontback/hand.ts'
-import { TURNS, type FbPark } from '../frontback/park.ts'
+import { TURNS, penEnds, xOf, yOf, type FbPark } from '../frontback/park.ts'
 import { parkAtRound } from '../frontback/play.ts'
 import { penOptions } from '../frontback/players.ts'
+import { ofDay, tickAt } from '../running/clock.ts'
 import { threatNow } from '../running/escapes.ts'
 import { playRunning } from '../running/play.ts'
 import { drawsOf } from '../running/sights.ts'
 import { startRun, tickRun } from '../running/step.ts'
 import type { Run } from '../running/state.ts'
-import { animalView, crossedOut, handSays, threatView } from './runView.ts'
+import { animalView, crossedOut, handSays, penSays, thoughtSays, threatView } from './runView.ts'
+import { POINTED, ROOM_HELPS } from './runWords.ts'
 import { towerCard, type HandFrame } from './fbView.ts'
 
 const open = (seed: number, round: number): Run => {
@@ -108,3 +111,27 @@ it('names the animal the THREAT needle means', () => {
   expect(threatNow(run, 1000)).toBeGreaterThan(0)
   expect(threatNow(run, 0)).toBe(0)
 })
+
+// day-1, 2026-12-23, step 1667: "19 came to look today, 447 yesterday" at 13:05 with 988 guests in: most who come for a far pen reach it in the afternoon.
+it('counts with those who have looked at a pen by one o’clock those who are on their way to it', () => {
+  let seen = 0
+  playRunning(2, 'careful', { days: 7, onTick(run) {
+    if (ofDay(run.tick) !== tickAt(13) || run.escape || run.stage !== 'rounds' || run.past.length < 4) return
+    for (const p of run.park.pens) {
+      const says = penSays(run, p.id)!, coming = run.parties.filter((q) => q.pen === p.id && q.doing !== 'look').reduce((n, q) => n + q.size, 0)
+      expect(says.count).toContain('so far today')
+      if (coming > 40) { seen++; expect(says.count).toContain(`${coming} on their way`) }
+    }
+  } })
+  expect(seen).toBeGreaterThan(0)
+}, 60_000)
+
+// day-1, step 358: "No room at the rail. They gave up.", and for three days no word of what to do about it.
+it('says with a thought of no room what would hold more, where that can be had', () => {
+  const { run } = playRunning(4, 'optimiser', { lines: 'good' }), at = (cell: number) => ({ x: (xOf(cell) + 0.5) * CELL_WORLD_METRES, z: (yOf(cell) + 0.5) * CELL_WORLD_METRES })
+  const line = run.park.lines![0]!, pen = run.park.pens.find((p) => !p.tower)!
+  const few = { park: { ...run.park, lines: [{ ...line, cabins: 1 }] } }
+  expect(thoughtSays(few, 'full', at(line.posts[0]!.what === 'station' ? line.posts[0]!.door : 0))).toBe(`${POINTED.thoughts.fullRide} ${ROOM_HELPS.cabins}`)
+  const says = thoughtSays(run, 'full', at(penEnds(pen).front)), can = act({ ...run.park, cashM: 1e6 }, { type: 'tower', id: pen.id }).ok
+  expect(says).toBe(`${POINTED.thoughts.full} ${can ? ROOM_HELPS.tower : ROOM_HELPS.towerLater}`)
+}, 60_000)

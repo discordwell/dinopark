@@ -3,10 +3,10 @@
  * that is worth and why, and the test ride's one sentence. The rules are frontback/line.ts's and lineAct.ts's; the words
  * are lineWords.ts's; the screen is src/game/running/lineHand.ts.
  */
-import { LINE } from '../data/gondola.ts'
+import { LINE, RIDE_CROWDS, type CabinKind } from '../data/gondola.ts'
 import { act, type Refusal } from '../frontback/actions.ts'
 import { drawsOf } from '../running/sights.ts'
-import { asDrawn, cabinsFirst, lineById, postAt, readLine, ropeAt, ropeOf, type LineReading } from '../frontback/line.ts'
+import { asDrawn, cabinsFirst, lineById, postAt, readLine, ropeAt, ropeOf, type LineReading, type ThrillMark } from '../frontback/line.ts'
 import { thingsOf, type Mark, type SightMark, type WorksMark } from '../frontback/rideSight.ts'
 import { cableFault, cableSquares, doorPathM, linePrice, postCells, postFault, reaches, squaresInReach, stationNear, stationSpots } from '../frontback/lineAct.ts'
 import { reading } from '../frontback/hand.ts'
@@ -14,7 +14,7 @@ import { lineUpkeepM, ridesOf } from '../frontback/rides.ts'
 import { towersToward } from '../frontback/lineWay.ts'
 import { H, W, buildingById, cellOf, isLane, isPath, penById, xOf, yOf, type FbLine, type FbPark, type LinePost } from '../frontback/park.ts'
 import { statueOf } from '../frontback/pieces.ts'
-import { BROUGHT_TO, LINE_CARD, LINE_HAND, LINE_REFUSED, MARK_SAYS, RIDE_SAYS, HERD_CALLED, SIGHT_CALLED, STATUE_CALLED, WORKS_CALLED } from './lineWords.ts'
+import { BROUGHT_TO, LINE_CARD, LINE_HAND, LINE_REFUSED, LINE_THRILL, MARK_SAYS, RIDE_SAYS, HERD_CALLED, SIGHT_CALLED, STATUE_CALLED, WORKS_CALLED } from './lineWords.ts'
 import { namesOf } from './runWords.ts'
 
 /** What the player holds of a line he is drawing: the posts he has clicked, and what the next click puts down on open ground. */
@@ -138,8 +138,8 @@ export function sightName(park: FbPark, { thing }: Pick<SightMark, 'thing'>): st
 }
 
 /** What stands on a square, as people call it; null where nothing does. */
-function standsAt(park: FbPark, cell: number, posts: readonly LinePost[]): string | null {
-  if (posts.some((p) => postCells(p).includes(cell))) return LINE_HAND.itself
+const standsAt = (park: FbPark, cell: number, posts: readonly LinePost[]): string | null => (posts.some((p) => postCells(p).includes(cell)) ? LINE_HAND.itself : thingAt(park, cell))
+export function thingAt(park: FbPark, cell: number): string | null {
   const k = park.kind[cell]!, owner = park.owner[cell]!
   if (isLane(k)) return WORKS_CALLED.lane
   if (isPath(k)) return 'the walk'
@@ -153,7 +153,15 @@ function standsAt(park: FbPark, cell: number, posts: readonly LinePost[]): strin
 }
 
 /** Whom a ride of this Thrill is for (tasteOf): said while it is drawn, not after it is paid (zoo-3 raised every tower and had fewer guests for it). */
-export const crowdOf = (thrill: number): string => (thrill <= 3.6 ? LINE_CARD.families : thrill >= 5.4 ? LINE_CARD.bold : LINE_CARD.between)
+export const crowdOf = (thrill: number): string => (thrill <= RIDE_CROWDS.families ? LINE_CARD.families : thrill >= RIDE_CROWDS.bold ? LINE_CARD.bold : LINE_CARD.between)
+/** What one thing adds to a line's Thrill, as it is said beside the hand. */
+const thrillSays = (park: FbPark, t: ThrillMark, cabin: CabinKind): string =>
+  t.why === 'over' ? LINE_THRILL.over(penById(park, t.pen ?? -1)?.name ?? HERD_CALLED, t.worth) : t.why === 'long' ? LINE_THRILL.long(t.worth) : t.why === 'fall' ? LINE_THRILL.fall(t.worth) : `${LINE_THRILL.cabin[cabin]}: Thrill +${t.worth.toFixed(1)}`
+/** All that a line's Thrill is made of, for whoever points at the number. */
+export const thrillMade = (park: FbPark, r: LineReading, cabin: CabinKind = 'closed'): string => {
+  const all = r.thrills.map((t) => thrillSays(park, t, cabin))
+  return LINE_THRILL.made([...new Set(all)].map((text) => LINE_THRILL.times(text, all.filter((x) => x === text).length)))
+}
 
 export interface HandRow { readonly icon: 'view' | 'eye' | 'paw' | 'money' | null; readonly text: string; readonly bad: boolean }
 /** The lines under the hand: the price, what this click would show, what it would spoil; or why it cannot be. `cashM` is what he has: an area's own purse holds nothing. */
@@ -178,8 +186,10 @@ export function lineSays(park: FbPark, hold: Hold, aim: Aim, reading: LineReadin
   const more = aim.add.length - (aim.closes === 'ring' ? 0 : 1)
   if (more > 0) out.push(row(null, LINE_HAND.far(more)))
   if (reading) {
+    // What this click brings the riders to scream at: the one thing that is most of it.
+    const from = before?.long ?? 0, [top] = reading.thrills.filter((t) => t.why !== 'cabin' && t.at > from + 1e-6).sort((a, b) => b.worth - a.worth)
+    if (top) out.push(row('paw', thrillSays(park, top, 'closed')))
     // What it sees and what spoils it stands on the ground itself, each with its number; what is near and hidden does not.
-    const from = before?.long ?? 0
     const hides = reading.hidden.filter((h) => h.at > from - 1 && !(before?.hidden ?? []).some((b) => b.pen === h.pen))
     if (hides.length) out.push(row('eye', LINE_HAND.hides(namesOf(hides.map((h) => penById(park, h.pen)?.name ?? ''))), true))
   }

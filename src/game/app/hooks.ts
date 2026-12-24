@@ -7,7 +7,7 @@ import type { PlayerState } from '../../contract/breach.ts'
 import type { DinoHooks } from '../../contract/hooks.ts'
 import type { Advance, EndingCard, GameEvent, GameInput, GameState } from '../../contract/game.ts'
 import type { BreachLevel } from '../../contract/level.ts'
-import type { SceneryView, ScreenUi, ScreenView, SoundCue } from '../../contract/view.ts'
+import type { SceneryView, ScreenUi, ScreenView, SoundCue, Vec3 } from '../../contract/view.ts'
 import { PLAYER } from '../../core/data/breach.ts'
 import { SAVE_EVENTS, worthKeeping } from '../../core/save.ts'
 import { isNotImplemented } from '../../core/todo.ts'
@@ -225,7 +225,10 @@ export function betweenTicks(view: ScreenView | null, then: PlayerState | null, 
     return { ...view, view: { ...view.view, camera: { ...camera, at, walked, yaw: camera.yaw - turn, pitch: back(then?.pitch ?? 0, camera.pitch) } } }
   }
   const pitch = Math.max(-PITCH_LIMIT, Math.min(PITCH_LIMIT, camera.pitch + look.pitch))
-  return { ...view, view: { ...view.view, camera: { ...camera, at, walked, yaw: camera.yaw + look.yaw, pitch } } }
+  // What drives him goes with his eye (playtest far-2: the dashboard gone in one frame of so many, his eye still in the seat's back).
+  const { rides, entities, lamps } = view.view, along = <T extends { readonly at: Vec3 }>(e: T): T => ({ ...e, at: { ...e.at, x: e.at.x - moved('x'), z: e.at.z - moved('z') } })
+  const carried = rides === undefined || lag === 0 ? {} : { entities: entities.map((e) => (rides.entities.includes(e.key) ? along(e) : e)), lamps: lamps.map((l) => (l.key.startsWith(rides.lamps) ? along(l) : l)) }
+  return { ...view, view: { ...view.view, ...carried, camera: { ...camera, at, walked, yaw: camera.yaw + look.yaw, pitch } } }
 }
 
 function listenerOf(view: ScreenView | null): Listener | null {
@@ -244,7 +247,7 @@ function soundsOf(view: ScreenView | null, events: readonly GameEvent[]): readon
  * `saving` saves the run after each discrete input, at SAVE_EVENTS, every SAVES_EVERY seconds and when the page is hidden or
  * left. A night that cannot be saved asks before it is left.
  */
-export function createApp(stage: Stage, options: { readonly headless: boolean; readonly start: GameState; readonly saving?: Saving; readonly ui?: Partial<ScreenUi>; readonly cutByClick?: boolean; /** Something else is drawn over the page, and goes on while the night's screen is built behind it. */ readonly behind?: boolean; readonly morning?: MorningHook; readonly legs?: LegsHook }): App {
+export function createApp(stage: Stage, options: { readonly headless: boolean; readonly start: GameState; readonly saving?: Saving; readonly ui?: Partial<ScreenUi>; readonly cutByClick?: boolean; /** Something else is drawn over the page, and goes on while the night's screen is built behind it, and until this. */ readonly behind?: boolean | Promise<void>; readonly morning?: MorningHook; readonly legs?: LegsHook }): App {
   /** The page cut to the night from the player's own click (the zoo's last stake), which holds the mouse: the night does not wait for another. */
   let cutByClick = options.cutByClick ?? false
   // The zoo is built on its own screen (running/runGame.ts); this app plays the night it is handed.
@@ -361,7 +364,7 @@ export function createApp(stage: Stage, options: { readonly headless: boolean; r
   let time = 0
   let savedAt = 0
   /** The night waits, still and undrawn, until its screen is made (`settle`). */
-  let held = options.behind === true && !options.headless && screenOf(session.game, session.ui) === 'firstPerson'
+  let held = options.behind !== undefined && options.behind !== false && !options.headless && screenOf(session.game, session.ui) === 'firstPerson'
   let ready: Mounted | null = null
   /** The leg before is gone and the next one's screen is being built. */
   let legComes = false
@@ -388,6 +391,8 @@ export function createApp(stage: Stage, options: { readonly headless: boolean; r
         }
       }
       await stage.readied()
+      await options.behind
+      if (stopped) return
       ready = { key: mountKey(game, ui), ...screen }
     } finally {
       held = false

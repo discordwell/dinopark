@@ -41,6 +41,7 @@ export const hunts = (s: SpeciesId): boolean => FB_SPECIES[s].tags.includes('hun
 export const BUILDING: Readonly<Record<PaperBuildingKind, { readonly asset: AssetName; readonly name: string; readonly width: number }>> = {
   visitorCenter: { asset: 'building.visitor-center', name: 'Visitor center', width: 45 },
   laboratory: { asset: 'building.lab', name: 'Laboratory', width: 44 },
+  yard: { asset: 'building.yard', name: "Keepers' yard", width: 36 },
   controlRoom: { asset: 'building.bunker', name: 'Control room', width: 30 },
   shelter: { asset: 'building.strongpoint', name: 'Staff shelter', width: 27 },
   station: { asset: 'station.security', name: 'Security', width: 17.5 },
@@ -135,7 +136,7 @@ export const brochure: SheetDrawing = {
           key: b.key,
           y,
           draw: () => {
-            const box = stand(c, { asset, turn: 0, pitch: 40, ...(b.kind === 'station' ? { clip: 'staffed' as const } : b.kind === 'visitorCenter' || b.kind === 'laboratory' ? {} : { clip: 'closed' as const }) }, [x, y + (b.kind === 'station' ? 3 : 0)], width)
+            const box = stand(c, { asset, turn: 0, pitch: 40, ...(b.kind === 'station' ? { clip: 'staffed' as const } : b.kind === 'visitorCenter' || b.kind === 'laboratory' || b.kind === 'yard' ? {} : { clip: 'closed' as const }) }, [x, y + (b.kind === 'station' ? 3 : 0)], width)
             if (b.aid !== true) return box
             const mark: Point = [box.x + box.w - 1.5, box.y + 2.5]
             cross(ctx, mark, 4)

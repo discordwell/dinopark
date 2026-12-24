@@ -13,6 +13,8 @@ import { wetGLSL, wetSkin } from './wetSkin.ts'
 
 /** It is drawn at this distance from the eye, inside the clip planes, scaled to match. */
 const DRAWN = NIGHT_PRINT.far * 0.93
+/** A standing eye's height over the ground; of a lower one the ground hides the rest. */
+const FOOT = 1.7
 
 export function smokes(all: NonNullable<SceneryView['smoke']>): { readonly object: T.Object3D; frame(eye: T.Vector3, seconds: number, under: boolean): void; dispose(): void } {
   const stock = wetSkin()
@@ -48,7 +50,7 @@ export function smokes(all: NonNullable<SceneryView['smoke']>): { readonly objec
     mesh.frustumCulled = false
     mesh.renderOrder = -1
     object.add(mesh)
-    return { mesh, at: new T.Vector3(at.x, at.y, at.z) }
+    return { mesh, at }
   })
   return {
     object,
@@ -57,7 +59,8 @@ export function smokes(all: NonNullable<SceneryView['smoke']>): { readonly objec
       clock.value = seconds
       for (const { mesh, at } of each) {
         const [dx, dz] = [at.x - eye.x, at.z - eye.z], far = Math.hypot(dx, dz) || 1, k = DRAWN / Math.max(far, DRAWN)
-        mesh.position.set(eye.x + dx * k, eye.y + (at.y - eye.y) * k, eye.z + dz * k)
+        // Its foot on the last of the ground that is drawn, for nothing is drawn between that and the true horizon, and the fires hung in the air there (playtest far-2, 433).
+        mesh.position.set(eye.x + dx * k, eye.y - FOOT, eye.z + dz * k)
         mesh.scale.setScalar(k)
         // Flat to whoever looks: nobody goes round it.
         mesh.rotation.y = Math.atan2(-dx, -dz)

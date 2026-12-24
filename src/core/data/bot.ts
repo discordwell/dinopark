@@ -40,6 +40,8 @@ export const BOT = {
   knowsSeconds: 40,
   /** Round sixteen: in a station, it stays in while the big one searching for it stands this near (breachBot.ts). */
   bigOneWaitMetres: 40,
+  /** On the one night, where the big one may stand about for as long as it likes, it waits for it no longer than this and goes on. */
+  bigOneWaitSeconds: 40,
   /** World metres beyond a charge's reach it steps off the charge's line. */
   dodgeMarginMetres: 1.5,
   /** A loose large animal within this many cells is walked round (the cells within 1 of it cost `avoidCost`). */

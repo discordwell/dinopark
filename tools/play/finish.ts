@@ -1,6 +1,6 @@
 // Whether a night can be finished: every place it sends him to is walked to from where he wakes, and no ground is got on to and not off.
 //
-//   node tools/play/finish.ts [--who=follower,careful,optimiser] [--seeds=1-36] [--as=bare,built,full] [--more=parks,isles] [--only=follower:16,built:2] [--jobs=3] [--why]
+//   node tools/play/finish.ts [--who=follower,careful,optimiser] [--seeds=1-36] [--as=bare,built,full] [--more=parks,isles,journey [--days=5,9,24]] [--only=follower:16,built:2] [--jobs=3] [--why]
 //
 // - `bare`: the scripted builder's zoo with nothing he built for pleasure; `built`: with his gondolas, coasters and garden as he laid them; `full`: with all of the garden (testing/ownZoo.ts).
 // - lost: a hatch, a keepers' gate, a hut's rack, the radio or the town's gate that no place in reach comes near; a gondola's and a coaster's stair are counted apart (`rides`).
@@ -18,6 +18,9 @@ import { areaOf } from '../../src/core/areas/state.ts'
 import { HEART, type HeartId } from '../../src/core/data/areas.ts'
 import { landingZoo } from '../../src/core/areas/zoo.ts'
 import { nightOf } from '../../src/core/frontback/night.ts'
+import type { Journey } from '../../src/contract/journey.ts'
+import { goalsOf } from '../../src/core/journey/areas.ts'
+import { cutJourney, layLeg, legAfter } from '../../src/core/journey/legs.ts'
 import { withoutRides } from '../../src/core/frontback/rides.ts'
 import { playRunning } from '../../src/core/running/play.ts'
 import { atTheDoor } from '../../src/core/testing/cut.ts'
@@ -30,7 +33,20 @@ const arg = (name: string, or: string): string => process.argv.find((a) => a.sta
 
 /** The nights of one scripted zoo, by name. */
 function* nightsOf(what: string, as: readonly string[]): Generator<readonly [string, () => BreachAct]> {
-  const [who, seed] = what.split(':') as [string, string?]
+  const [who, seed, days] = what.split(':') as [string, string?, string?]
+  if (who === 'journey') {
+    // Every leg of the night across that island in his own order (R339): each area as he comes to it, and the road out of it.
+    const isle = playIsle(Number(seed), landingZoo(Number(seed)), 'sensible', Number(days), { desk: 'good' }).isle
+    let j = cutJourney(isle)?.act.journey
+    while (j !== undefined) {
+      const at: Journey = j, area = at.seen.at(-1)!
+      yield [`${what} ${area}`, () => layLeg(isle, at)]
+      const road: Journey = legAfter(isle, { ...at, done: [...at.done, area] }, 'road'), [to] = goalsOf(road)
+      yield [`${what} road from ${area}`, () => layLeg(isle, road)]
+      j = to === undefined || to === 'town' ? undefined : legAfter(isle, road, to)
+    }
+    return
+  }
   if (who in HEART) {
     const { isle } = playIsle(Number(seed), landingZoo(Number(seed)), 'sensible', 22)
     // An area he did not open is laid as it stands when it opens.
@@ -74,6 +90,7 @@ const only = arg('only', '')
 const todo = only !== '' ? only.split(',') : [
   ...arg('who', 'follower,careful,optimiser').split(',').filter((w) => w !== '').flatMap((w) => seedsOf(arg('seeds', '1-36'))!.map((s) => `${w}:${s}`)),
   ...(more.includes('parks') ? ['compact', 'sprawling', 'exposed', 'thin', 'rich', 'fenced', ...Array.from({ length: 12 }, (_, i) => `built:${i + 1}`)] : []),
+  ...(more.includes('journey') ? seedsOf(arg('seeds', '1-36'))!.flatMap((s) => arg('days', '5,9,24').split(',').map((d) => `journey:${s}:${d}`)) : []),
   ...(more.includes('isles') ? Array.from({ length: 12 }, (_, i) => Object.keys(HEART).map((h) => `${h}:${i + 1}`)).flat() : []),
 ]
 const [asked, bad] = [{ n: 0 }, { n: 0 }]

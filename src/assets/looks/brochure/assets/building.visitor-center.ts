@@ -146,7 +146,8 @@ function gateway(m: Cut) {
     for (const x of [2.29, 4.38]) {
       m.box(sea, s * x, 0.67, 10.86, 0.58, 1.23, 2.13)
       m.box(red, s * x, 1.31, 10.86, 0.63, 0.18, 2.16)
-      m.beam(paper, [s * x, 0.99, 11.6], [s * (x - 1.34), 0.99, 11.6], 0.13)
+      // Their arms are torn off by night: a metre up, one stopped him standing and crouched for ten seconds (playtest far-1, 1299 to 1323).
+      if (!m.night) m.beam(paper, [s * x, 0.99, 11.6], [s * (x - 1.34), 0.99, 11.6], 0.13)
     }
   }
   for (const s of [-1, 1])

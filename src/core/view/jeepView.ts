@@ -6,7 +6,7 @@ import type { BreachState } from '../../contract/breach.ts'
 import type { BreachAct } from '../../contract/game.ts'
 import type { JeepEvent } from '../../contract/journey.ts'
 import type { BreachLevel } from '../../contract/level.ts'
-import type { EntityView, LampView, OpeningMoment, SoundCue, Vec3 } from '../../contract/view.ts'
+import type { EntityView, FirstPersonView, LampView, OpeningMoment, SoundCue, Vec3 } from '../../contract/view.ts'
 import { JEEP } from '../data/journey.ts'
 import { WARNING } from '../data/look.ts'
 import { TICK_HZ } from '../data/scale.ts'
@@ -69,6 +69,12 @@ export function jeepHands({ level, breach: b }: BreachAct): { readonly left: Vec
   }
   const key = !n.runs && b.useHeld, at = onJeep(n, KEY_AT)
   return { left: on(-1 + turn * 0.6), right: key ? v3(at.x, y + KEY_AT.high, at.z) : on(1 + turn * 0.6), share: seatedShare(b, sits), key }
+}
+
+/** The jeep he is driven in, once he sits and it rolls. */
+export function ridesIn(b: BreachState): FirstPersonView['rides'] {
+  const s = b.player.jeep, pace = s === undefined ? 0 : (b.jeeps![s.id]!.road?.pace ?? 0)
+  return s === undefined || s.leaves !== undefined || pace === 0 ? undefined : { entities: [`jeep:${s.id}`, `jeep:wheel:${s.id}`], lamps: `lamp:jeep:${s.id}:` }
 }
 
 /** Its lamps: two pools on the road before it, near and far; the one that was left on, and the light inside its open door. */

@@ -21,12 +21,12 @@ import { JOIN } from '../frontback/pieces.ts'
 import { shapeBounds, signedDistance, type Collider, type Shape } from '../geom/shapes.ts'
 import { distance, type Spot, type Vec2 } from '../geom/vec2.ts'
 import { groundAt } from '../ground/world.ts'
-import { isReached, leadsBack, nodeCentre, netOf, reached, wayBetween } from '../ground/ways.ts'
+import { isReached, nodeCentre, netOf, wayBetween } from '../ground/ways.ts'
 import { cellCentreWorld } from '../ids.ts'
 import { hash } from '../land/ground.ts'
 import { levelNav } from '../../level/geometry.ts'
 import { openingPoint } from './opening.ts'
-import { DROPS, onGround, sentTo } from './wayThrough.ts'
+import { DROPS, onGround, sentTo, walksOf } from './wayThrough.ts'
 import { flatPosts, lineSpots } from './cableways.ts'
 import { coasterSpots, flatCoasters, underRails } from './coasters.ts'
 
@@ -229,18 +229,12 @@ function standing(bare: BreachLevel, pieces: readonly NightPiece[]): BreachLevel
 // ---------------------------------------------------------------- 3. nowhere shut off
 
 
-interface Ways { readonly level: BreachLevel; readonly start: Spot; readonly gates: readonly (readonly [Spot, Spot])[]; readonly seen: Uint8Array }
-function waysOf(level: BreachLevel): Ways {
-  const start = onGround(level, openingPoint(level, { u: 0, v: -4 }))
-  const gates = (level.rooms ?? []).flatMap((r) => r.hatches.filter((h) => h.fence === 'whole').map((h) => [onGround(level, h.gate.outside), onGround(level, h.gate.inside)] as const))
-  return { level, start, gates, seen: reached(level, DROPS, start, gates) }
-}
-const gets = (w: Ways, g: { readonly at: Vec2; readonly within: number }): boolean => isReached(w.level, w.seen, onGround(w.level, g.at), g.within)
+const gets = (level: BreachLevel, g: { readonly at: Vec2; readonly within: number }): boolean => isReached(level, walksOf(level).seen, onGround(level, g.at), g.within)
 /** Places outside a pen one gets into and out of no more on one's feet, one for each quarter of a square metre: a keepers' gate and the tunnels behind it are no way out for whoever only fell in. */
-function heldIn(w: Ways): Spot[] {
-  const back = leadsBack(w.level, DROPS, [w.start]), net = netOf(w.level), out: Spot[] = []
-  const pens = (w.level.land?.pits ?? []).filter((p) => p.pen !== undefined).map((p) => p.box)
-  for (let n = 0; n < w.seen.length; n++) if (w.seen[n] === 1 && back[n] === 0) {
+function heldIn(level: BreachLevel): Spot[] {
+  const { seen, back } = walksOf(level), net = netOf(level), out: Spot[] = []
+  const pens = (level.land?.pits ?? []).filter((p) => p.pen !== undefined).map((p) => p.box)
+  for (let n = 0; n < seen.length; n++) if (seen[n] === 1 && back[n] === 0) {
     const p = nodeCentre(net, n)
     if (!pens.some((b) => p.x > b.min.x && p.x < b.max.x && p.z > b.min.z && p.z < b.max.z)) out.push(p)
   }
@@ -251,17 +245,17 @@ function heldIn(w: Ways): Spot[] {
 export function ownOpened(level: BreachLevel): { readonly level: BreachLevel; readonly traps: readonly Spot[] } {
   if (level.own === undefined) return { level, traps: [] }
   const goals = sentTo(level), bare = bareOf(level)
-  let now = level, without: Ways | null = null, traps: readonly Spot[] = []
+  let now = level, traps: readonly Spot[] = []
   for (let n = 0; n < 12; n++) {
-    const w = waysOf(now), lost = goals.filter((g) => !gets(w, g)), held = heldIn(w)
+    const lost = goals.filter((g) => !gets(now, g)), held = heldIn(now)
     traps = [...(held.length < HELD ? [] : held), ...lost.map((g) => onGround(now, g.at))]
     // Asked only once something is amiss: the net without his things is another whole net.
-    const free = lost.length === 0 && held.length < HELD ? null : (without ??= waysOf(bare))
-    if (free === null) break
-    const free2 = lost.filter((g) => gets(free, g)).map((g) => [free.start, onGround(bare, g.at)] as const)
-    const wasHeld = held.length < HELD ? null : new Set(heldIn(free).map(key))
+    if (lost.length === 0 && held.length < HELD) break
+    const { start } = walksOf(bare)
+    const free = lost.filter((g) => gets(bare, g)).map((g) => [start, onGround(bare, g.at)] as const)
+    const wasHeld = held.length < HELD ? null : new Set(heldIn(bare).map(key))
     const caught = wasHeld === null ? [] : held.filter((p) => !wasHeld.has(key(p)))
-    const legs = [...free2, ...(caught.length < HELD ? [] : [[caught[caught.length >> 1]!, free.start] as const])]
+    const legs = [...free, ...(caught.length < HELD ? [] : [[caught[caught.length >> 1]!, start] as const])]
     const stood = new Map(now.own!.pieces.filter((p) => p.broken !== true).map((p) => [p.id, p]))
     const hit = new Set(legs.flatMap(([a, b]) => crossed(now, bare, a, b)).filter((id) => stood.has(id)))
     if (hit.size === 0) break

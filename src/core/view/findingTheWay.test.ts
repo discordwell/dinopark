@@ -9,10 +9,11 @@ import type { Seed } from '../../contract/ids.ts'
 import type { LandLevel } from '../../contract/land.ts'
 import { withOneNight } from '../breach/oneNight.ts'
 import { LAND, SIGNPOST } from '../data/land.ts'
+import { SPECIES } from '../data/species.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
-import { groundAt } from '../ground/world.ts'
+import { fitsAt, groundAt, worldOf } from '../ground/world.ts'
 import { islandNight } from '../island/night.ts'
-import { goesUp, groundOf, outOfBox, sampleAt, sideOf } from '../land/ground.ts'
+import { goesUp, groundOf, insideRim, outOfBox, sampleAt, sideOf } from '../land/ground.ts'
 import { along } from '../land/place/cuts.ts'
 import { SIDES } from '../land/place/site.ts'
 import { newRisk } from '../park/newPark.ts'
@@ -94,9 +95,38 @@ describe.each(nights)('on $name', ({ act }) => {
     expect(Math.max(0, ...queue.map((k) => steps[k]!))).toBeLessThan(55)
     // Each of them lit, whatever else is dark.
     const up = land.ways.filter(goesUp)
-    for (const w of up.slice(0, 4)) expect(breachView(at({ x: w.at[0]![0], z: w.at[0]![1] }), []).lamps.some((l) => l.key === `lamp:${w.id}` && l.on)).toBe(true)
+    for (const w of up.slice(0, 4)) {
+      const lamp = breachView(at({ x: w.at[0]![0], z: w.at[0]![1] }), []).lamps.find((l) => l.key === `lamp:${w.id}`)!
+      expect(lamp.on).toBe(true)
+      // It hangs out over the floor the way goes up from: on the ground behind the wall's face it lit nothing one sees from the yard (playtest new-2, 1302 to 1312).
+      expect(sampleAt(g, lamp.at.x, lamp.at.z).out, w.id).toBeLessThan(0)
+      expect(distance(lamp.at, { x: w.at[1]![0], z: w.at[1]![1] }), w.id).toBeLessThan(w.half + 2)
+    }
     // And each is on the map.
     expect(paper.lines.filter((l) => l.kind === 'steps').length).toBe(up.length)
+  })
+
+  it('whoever goes along a pen has its name before him, in the map’s own word', () => {
+    const signs = breachScenery(level, act.park).penSigns!
+    const w = worldOf(level)
+    let [beside, named] = [0, 0]
+    for (const pen of paper.pens) {
+      const own = signs.filter((s) => insideRim(pen.outline, { x: s.at.x - Math.sin(s.out), z: s.at.z - Math.cos(s.out) }))
+      for (const s of own) expect(s.name).toBe(pen.name ?? SPECIES[pen.species].name)
+      pen.outline.forEach((a, i) => {
+        const b = pen.outline[(i + 1) % pen.outline.length]!
+        const long = distance(a, b)
+        for (let t = 2; t < long; t += 4) for (const o of [2.5, -2.5]) {
+          const p = { x: a.x + ((b.x - a.x) * t + (b.z - a.z) * o) / long, z: a.z + ((b.z - a.z) * t - (b.x - a.x) * o) / long }
+          const s = sampleAt(g, p.x, p.z)
+          if (insideRim(pen.outline, p) || s.out < 0.3 || s.out > 90 || !fitsAt(w, p, s.top, 0.35, 1.8)) continue
+          beside++
+          if (own.some((q) => distance(q.at, p) < 13)) named++
+        }
+      })
+    }
+    expect(beside).toBeGreaterThan(100)
+    expect(named / beside).toBeGreaterThan(0.95)
   })
 
   it('a step by an edge with nothing on it is heard to be one, and no other step is', () => {
