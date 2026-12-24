@@ -402,6 +402,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   // ---------------------------------------------------------------- the clock, the zoo's (R272)
   const enterNow = (e: IsleEntry): boolean => {
     if (!enterIsle(r, e)) return false
+    if (e.kind === 'big') start.onSoon?.(r, false)
     keep()
     return true
   }
@@ -417,7 +418,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   const comes = (): void => {
     if (r.escape || r.cut) return
     if (ofDay(r.tick) === 0) start.onSoon?.(r, false)
-    if (bigNow(r, quiet)) { enterNow({ tick: r.tick, kind: 'big' }); start.onSoon?.(r, false); return }
+    if (bigNow(r, quiet)) { enterNow({ tick: r.tick, kind: 'big' }); return }
     const c = dueOut(r, quiet)
     if (c) enterNow({ tick: r.tick, kind: 'out', ...c })
   }
