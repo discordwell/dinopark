@@ -48,8 +48,19 @@ export function roof(m: Cut, h: TownHouse, seed: number) {
     case 'gable': {
       gables(m, x, z, e, r, 0, seed)
       stack(m, s*1.13, s < 0 ? -1.9 : 2.38, r + 0.58, s > 0)
-      m.panel('#101516', 0, 5.93, z+0.02, 0.91, 1.03)
-      for (let i = 0; i < 4; i++) m.panel('#383931', 0, 5.6+i*0.19, z+0.044, 0.75, 0.094)
+      // Some attics are boarded end-on. The last has a small pair of storm doors.
+      if (s > 0) {
+        for (let i=-6; i<=6; i++) {
+          const high = (r-e)*(1-(Math.abs(i)+0.5)/7)
+          m.panel(i%3 ? '#222524' : '#343531', i*x/7, e+high/2, z+0.017, x/7-0.045, high)
+        }
+        m.panel(tar, 0, 5.91, z+0.03, 1.32, 1.44)
+        for (const u of [-0.28, 0.28]) m.panel('#333430', u, 5.91, z+0.04, 0.51, 1.2)
+        m.panel(lip, 0, 5.17, z+0.06, 1.62, 0.11)
+      } else {
+        m.panel('#101516', 0, 5.93, z+0.02, 0.91, 1.03)
+        for (let i = 0; i < 4; i++) m.panel('#383931', 0, 5.6+i*0.19, z+0.044, 0.75, 0.094)
+      }
       break
     }
     case 'steps':
@@ -95,7 +106,7 @@ export function roof(m: Cut, h: TownHouse, seed: number) {
 function hood(m: Cut, x: number, top: number, half: number, out: number) {
   sheet(m, [x-half,top,out], [x+half,top,out], [x+half,top+0.4,0], [x-half,top+0.4,0], 4, 1)
   for (const u of [x-half+0.15,x+half-0.15]) {
-    m.beam(wood, [u,top-0.52,0], [u,top-0.07,out-0.14], 0.12)
+    m.beam(wood, [u,top-(out>1.2 ? 0.24 : 0.52),0], [u,top-0.07,out-0.14], 0.12)
   }
 }
 
@@ -112,19 +123,35 @@ export function fittings(m: Cut, h: TownHouse, seed: number) {
     hood(m, -1.2, 2.62, 2.1, 1.46)
     m.panel(iron, -1.2, 1.43, 0.046, 0.18, 1.66)
     m.panel(tar, -1.2, 2.94, 0.017, 4.36, 0.45)
+    for (let i=0; i<9; i++) {
+      const x = -2.54+i*0.33
+      m.panel(i%3 ? '#262825' : '#30332e', x, 1.45, 0.041, 0.29, 1.52)
+    }
+    for (const y of [0.96,1.91]) m.panel('#433c31', -1.2, y, 0.048, 3.3, 0.115)
+    m.box(iron, x-0.3, 2.34, 0.12, 0.21, 4.88, 0.19)
+    m.beam(rust, [x-0.3,4.72,0.12], [x-0.56,5.46,0.12], 0.21)
   } else if (h.make === 'balcony') {
-    // A drying gallery, the rail coming back to the wall between the two upper doors.
-    const b = x-0.32, middle = seed % 2 ? 0.56 : -0.56
-    m.box(wood, 0, 2.92, 0.74, 2*b+0.47, 0.22, 1.48)
-    for (const u of [-b, middle, b]) {
-      m.box(iron, u, 2.57, 1.32, 0.2, 6, 0.21)
-      for (const hand of [-1,1]) if (Math.abs(u+hand) < b) m.beam(wood, [u,2.03,1.32], [u+hand*0.85,2.87,1.32], 0.145)
+    // Under the sills, one low rail all the way round the drying gallery.
+    const b = x-0.25
+    m.box(wood, 0, 2.37, 0.74, 2*b+0.24, 0.17, 1.48)
+    m.panel(tar, 0, 2.31, 1.49, 2*b+0.24, 0.1)
+    for (const u of [-b, 0.32, b]) {
+      m.box(iron, u, 2.47, 1.32, 0.18, 5.82, 0.18)
+      m.panel('#4a4034', u+0.055, 2.55, 1.415, 0.055, 5.66)
+      if (u > -b) m.beam(wood, [u,1.68,1.32], [u-0.83,2.32,1.32], 0.15)
+      m.beam(wood, [u,4.84,1.32], [u,5.59,0.2], 0.13)
     }
-    for (const [a, k] of [[-b,-3.12], [-0.9,0.79], [3.02,b]] as const) {
-      m.box(lip, (a+k)/2, 4.02, 1.35, k-a+0.08, 0.105, 0.13)
-      for (let u=a; u<=k+0.01; u+=0.35) m.panel(wood, u, 3.5, 1.35, 0.108, 1.06)
+    m.box('#3d3c36', 0, 3.14, 1.35, 2*b+0.19, 0.112, 0.14)
+    for (let i=1; i<19; i++) m.panel(wood, b*(i/9.5-1), 2.78, 1.35, 0.1, 0.72)
+    for (const u of [-b,b]) m.box(wood, u, 3.14, 0.69, 0.13, 0.105, 1.32)
+    m.box(tar, 0, 5.41, 0.73, 2*b+0.36, 0.16, 1.56)
+    // Heavy wet cloth doubled back over the rail.
+    const left = seed % 2 ? 1.02 : -2.72
+    for (let i=0; i<6; i++) {
+      const x0=left+i*0.23, hem=2.54+0.07*Math.cos(i)
+      m.quad(i%2 ? '#514e44' : '#423f34', [x0,hem,1.49], [x0+0.23,2.54+0.07*Math.cos(i+1),1.49],
+        [x0+0.23,3.21,1.44], [x0,3.21,1.44])
     }
-    for (const u of [-b,b]) m.box(wood, u, 4.02, 0.69, 0.13, 0.115, 1.32)
   } else {
     // Six stone treads run across the face, with the high doorstep to the right.
     for (let i=0; i<6; i++) {
@@ -134,6 +161,6 @@ export function fittings(m: Cut, h: TownHouse, seed: number) {
     m.box(wood, 1.13, 0.46, 0.72, 1.84, 1.76, 1.34)
     m.beam(tar, [-1.67,1,1.39], [0.43,2.24,1.39], 0.11)
     for (const [u,t] of [[-1.66,1], [0.43,2.24], [1.96,2.24]] as const) m.box(iron, u, t/2, 1.39, 0.14, t, 0.14)
-    m.box(iron, 1.19, 2.24, 1.39, 1.56, 0.12, 0.12)
+    m.box(iron, 1.96, 2.24, 0.72, 0.12, 0.12, 1.42)
   }
 }

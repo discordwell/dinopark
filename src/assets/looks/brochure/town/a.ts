@@ -9,7 +9,7 @@ const tar = '#101415', iron = '#1b2122', edge = '#545348'
 const boards = [
   ['#383b38', '#41433d', '#373936', '#303434', '#4b4940'],
   ['#343f40', '#283738', '#3a4341', '#303735', '#444843'],
-  ['#46362f', '#493e34', '#3f3431', '#322d2b', '#483c36'],
+  ['#4e3329', '#523c31', '#47352d', '#342825', '#4d3730'],
 ] as const
 
 // Draw a course in one or two lengths, leaving the door clear even in the foundation.
@@ -111,6 +111,19 @@ function side(m: Cut, h: TownHouse, seed: number) {
   }
 }
 
+// A seine put away wet. Cork floats on the head rope, dark folds below it.
+function seine(m: Cut, half: number) {
+  let last: V = [-half,2.28,0.12]
+  for (let i=1; i<=9; i++) {
+    const x = half*(2*i/9-1), y = 2.28-0.68*Math.sin(i*Math.PI/9)
+    const end: V = [x,y,i%2 ? 0.18 : 0.12]
+    m.quad(i%2 ? '#343635' : '#192123', last, end, [x,0.29+y*0.32,0.085], [last[0],0.29+last[1]*0.32,0.085])
+    m.quad(i%3 ? '#716852' : '#633923', last, end, [x,y+0.12,end[2]], [last[0],last[1]+0.12,last[2]])
+    m.panel(tar, x, y+0.056, 0.185, 0.066, 0.18)
+    last=end
+  }
+}
+
 function house(m: Cut, h: TownHouse, sunk: number, seed: number) {
   const old = m.surface
   const { half: { x, z }, eaves, door: d } = h
@@ -130,6 +143,7 @@ function house(m: Cut, h: TownHouse, sunk: number, seed: number) {
   for (const s of [-1, 1]) m.at([s*x, 0, 0], s*Math.PI/2, () => {
     face(m, h, r, seed, sunk, z, false)
     side(m, h, seed)
+    if (s === -1 && h.make === 'gable' && seed%2 === 0) seine(m, 3.09)
   })
   m.surface = tile.outcrop
   m.panel('#1e2726', 0, (eaves - sunk)/2, -z, 2*x, eaves + sunk)
@@ -158,13 +172,21 @@ function passage(m: Cut, h: TownHouse) {
   m.surface = tile.lit
   // Light comes around a turn, above a dark dado. Leave the middle quite empty.
   const wall = (x: number, z: number, b: number, k: number, base: string, light: string) => {
-    m.wash('#492a1c', base, [x, 0, z], [b, 0, k], [b, 0.69, k], [x, 0.69, z])
-    m.quad('#482e1f', [x, 0.69, z], [b, 0.69, k], [b, 0.77, k], [x, 0.77, z])
+    m.wash('#22140c', '#7f4523', [x, 0, z], [b, 0, k], [b, 0.69, k], [x, 0.69, z])
+    m.quad('#261c19', [x, 0.69, z], [b, 0.69, k], [b, 0.77, k], [x, 0.77, z])
     m.wash(base, light, [x, 0.77, z], [b, 0.77, k], [b, top, k], [x, top, z])
   }
-  wall(-w, -1.6, w, -1.6, '#e79849', '#ffe79d')
-  for (const s of [-1, 1]) wall(s*w, 0.061, s*w, -1.6, '#a75722', '#eca64e')
-  m.wash('#f5bc69', '#9b5b26', [-w, 0, 0.06], [w, 0, 0.06], [w, 0, -1.6], [-w, 0, -1.6])
+  wall(-w, -1.6, w, -1.6, '#e08735', '#ffdc85')
+  for (const s of [-1, 1]) wall(s*w, 0.061, s*w, -1.6, '#673216', '#b86b2f')
+  // The edge of another room at the turn and light caught on the boards.
+  m.panel('#6b391b', w-0.105, half, -1.58, 0.21, top)
+  m.panel('#371c12', w-0.22, half, -1.56, 0.074, top)
+  for (const s of [-1,1]) {
+    const x = s*(w-0.005)
+    m.quad('#422214', [x,0,0.055], [x,0,-0.23], [x,top,-0.23], [x,top,0.055])
+    m.quad('#a65526', [x,0.78,-1.56], [x,0.78,-1.03], [x,1.84,-0.32], [x,1.97,-1.56])
+  }
+  m.wash('#e4a352', '#74401e', [-w, 0, 0.06], [w, 0, 0.06], [w, 0, -1.6], [-w, 0, -1.6])
   m.quad('#bf7c41', [-w, top, 0.06], [w, top, 0.06], [w, top, -1.6], [-w, top, -1.6])
   m.surface = old
 }
