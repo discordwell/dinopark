@@ -481,7 +481,8 @@ export function createApp(stage: Stage, options: { readonly headless: boolean; r
   const loop = createLoop(
     {
       step() {
-        if (stopped || held) return
+        // Before its first screen has come on nobody has said yet whether the night waits for a click (`away`): no tick of it goes by.
+        if (stopped || held || (mounted === null && !options.headless)) return
         previous = playerOf(session.game)
         if (!away && !isStopped()) session.tick()
         if (options.legs) onward(options.legs)
