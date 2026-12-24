@@ -34,17 +34,27 @@ export function withAid(level: BreachLevel): BreachLevel {
   return { ...level, stations: level.stations.map((s) => ({ ...s, aid: chosen.includes(s.cell) })) }
 }
 
-/** Use at a hut's box, hurt: the dressing is out of it for the night and goes on (stepBinding). Null: it is not what use works now. */
+/** Use at a hut's box: the dressing is out of it for the night, and goes on (stepBinding), or whole he takes it with him. Null: it is not what use works now. */
 export function takeAid(level: BreachLevel, b: BreachState, events: GameEvent[]): BreachState | null {
   const u = usableOf(level, b)
   if (u?.kind !== 'aid' || b.hands === undefined) return null
   events.push({ kind: 'tried', what: 'aid', at: u.at })
   // He has seen it empty: his hand does not go back to it (locked.ts).
-  return binds({ ...b, aidUsed: [...(b.aidUsed ?? []), u.station], hands: { ...b.hands, tried: [...(b.hands.tried ?? []), `aid:${u.station}`] } })
+  const hands = { ...b.hands, tried: [...(b.hands.tried ?? []), `aid:${u.station}`] }, out = { ...b, aidUsed: [...(b.aidUsed ?? []), u.station], hands }
+  return b.hurt !== undefined ? binds(out) : { ...out, hands: { ...hands, roll: true, took: { tick: b.tick, what: 'roll', rounds: 0 } } }
 }
 
 /** Hurt, and with hands of your own: you begin to wind a dressing round your arm, from a hut's box or, in a keepers' room, your own coat. One begun goes on. */
 export const binds = (b: BreachState): BreachState => (b.hurt === undefined || b.hands === undefined || b.hands.binding !== undefined ? b : { ...b, hands: { ...b.hands, binding: 0 } })
+
+/** The one in his coat goes on by his own hands, once he is hurt, on his feet and nothing has been awake to him for a little (`minded`: something is now). */
+export function bindsHisOwn(b: BreachState, minded: boolean): BreachState {
+  const { hurt, hands, player } = b
+  if (hands?.roll !== true || hurt === undefined || hands.binding !== undefined || minded || player.jeep !== undefined || player.up !== undefined || b.rooms?.move !== undefined || b.holding !== null) return b
+  if (b.tick - Math.max(hurt.at, hurt.mindedAt ?? 0) < BINDING.quietSeconds * TICK_HZ) return b
+  const { roll: _r, ...rest } = hands
+  return binds({ ...b, hands: rest })
+}
 
 const TICKS = Math.round(BINDING.seconds * TICK_HZ)
 const windAt = Array.from({ length: BINDING.turns }, (_, i) => Math.round((BINDING.from + ((BINDING.to - BINDING.from) * i) / BINDING.turns) * TICKS))

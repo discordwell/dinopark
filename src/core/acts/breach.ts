@@ -42,7 +42,7 @@ import { rackRifle } from '../breach/hands.ts'
 import { litAt } from '../breach/sight.ts'
 import { inLampLight, inTheLight } from '../breach/wayLamps.ts'
 import { comingUp, handsInput, pulledBy, shotCells, sprungBack, stepOwnHands, takeLoose, tryLocked } from '../breach/ownHands.ts'
-import { stepBinding, takeAid } from '../breach/aid.ts'
+import { bindsHisOwn, stepBinding, takeAid } from '../breach/aid.ts'
 import { takeFlares, throwFlare } from '../breach/flare.ts'
 import { offLook } from '../breach/usable.ts'
 import { postsOf } from '../breach/posts.ts'
@@ -342,7 +342,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   const mended = mend(b, inside !== null && inside !== level.strongpoint && level.stations.some((s) => s.cell === inside && s.aid === undefined) && !refugeDark(level, b.relaysOn, inside), mindedNow(b))
   b = mended.state
   events.push(...mended.events)
-  b = stepBinding(b, events)
+  b = stepBinding(bindsHisOwn(b, mindedNow(b)), events)
 
   // ---- relays (r77, R19) and the strongpoint door (r75)
   const onBefore = b.relaysOn

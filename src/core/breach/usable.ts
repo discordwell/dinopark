@@ -33,7 +33,7 @@ export type Usable =
   | { readonly kind: 'lever'; readonly relay: LevelRelay; readonly at: Vec3 }
   | { readonly kind: 'rack'; readonly station: SiteCell; readonly at: Vec3 }
   | { readonly kind: 'radio'; readonly at: Vec3 }
-  /** R333: a hut's first-aid box with its dressing in it, while you are hurt. */
+  /** R333: a hut's first-aid box with its dressing in it, while you are hurt or carry none. */
   | { readonly kind: 'aid'; readonly station: SiteCell; readonly at: Vec3 }
   | { readonly kind: 'rounds'; readonly rounds: LooseRounds; readonly at: Vec3 }
   | { readonly kind: 'locked'; readonly thing: LockedThing; readonly at: Vec3 }
@@ -245,7 +245,7 @@ export function usableOf(level: BreachLevel, b: UsableFrom): Usable | null {
     const bar = barFrom(b, relay, at)
     if (bar !== null) add({ kind: 'lever', relay, at: bar }, ARM.metres.lever)
   }
-  if (b.hurt !== undefined) for (const s of level.stations) {
+  if (b.hurt !== undefined || (b.hands !== undefined && b.hands.roll !== true)) for (const s of level.stations) {
     if (s.aid !== true || !aidAt(level, b, s.cell)) continue
     const p = aidPoint(level, s.cell), at3 = { x: p.x, y: groundAt(level, p) + p.y, z: p.z }
     if (gap(at, p) > ARM.metres.aid || (level.heights !== undefined && !clear(level, yourEye(level, b.player), at3))) continue

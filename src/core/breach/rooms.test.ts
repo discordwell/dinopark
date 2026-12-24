@@ -375,7 +375,10 @@ describe('the all-clear (R236)', () => {
     const way = compact.level.way!
     p = walkTo(placed(p, fromGateFrame(way, 0, 12)), fromGateFrame(way, 0, -3), { straight: true, within: 0.5, seconds: 12 })
     expect(eventsOf(p, 'gateOpens').length).toBe(1)
+    // Through it, and it waits for him to go on along the road (gateLeave.ts).
     p = hold(p, 16)
+    expect(p.ended).toBeNull()
+    p = hold({ ...p, act: { ...p.act, breach: { ...p.act.breach, player: { ...p.act.breach.player, yaw: way.town.gate.yaw + Math.PI } } } }, 5, { moveZ: 1 })
     expect(p.ended).toBe('ended')
   })
 })

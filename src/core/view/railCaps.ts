@@ -18,19 +18,33 @@ const kindOf = (c: Collider): Kind | null => {
   return k in RAIL_CAP.tops ? (k as Kind) : null
 }
 
+/** What is left of a wall's line outside every gap. */
+function without({ a, b }: { readonly a: Vec2; readonly b: Vec2 }, gaps: readonly { readonly at: Vec2; readonly radius: number }[]): { readonly a: Vec2; readonly b: Vec2 }[] {
+  const l = exact.hypot2(b.x - a.x, b.z - a.z), dir = { x: (b.x - a.x) / l, z: (b.z - a.z) / l }, at = (t: number): Vec2 => ({ x: a.x + dir.x * t, z: a.z + dir.z * t })
+  let left: [number, number][] = [[0, l]]
+  for (const g of gaps) {
+    const t = (g.at.x - a.x) * dir.x + (g.at.z - a.z) * dir.z, off = Math.abs((g.at.x - a.x) * dir.z - (g.at.z - a.z) * dir.x)
+    if (off >= g.radius) continue
+    const half = Math.sqrt(g.radius * g.radius - off * off)
+    left = left.flatMap(([u, v]) => ([[u, Math.min(v, t - half)], [Math.max(u, t + half), v]] as [number, number][]).filter(([p, q]) => q - p > 0.05))
+  }
+  return left.map(([u, v]) => ({ a: at(u), b: at(v) }))
+}
+
 /**
  * The caps of every collider that stops the walk and is a rail, a fence or a wall (RAIL_CAP.tops), joined along each line;
  * water has its bank rail instead (bankRails). R213: a ground's fence and a pen's carry their wire under the cap
  * (RAIL_CAP.wire): a mesh, or an electric pen's strands (`fences`: each pen's fence by its id, as the night draws it; a
  * pen not in it, a moat's wall, none).
  */
-export function railCaps(colliders: readonly Collider[], fences: ReadonlyMap<number, 'wire' | 'electric' | 'heavy'> = new Map()): RailCap[] {
+export function railCaps(colliders: readonly Collider[], fences: ReadonlyMap<number, 'wire' | 'electric' | 'heavy'> = new Map(), gaps: readonly { readonly at: Vec2; readonly radius: number }[] = []): RailCap[] {
   const pieces: RailCap[] = []
   for (const c of colliders) {
     const kind = c.blocksMove ? kindOf(c) : null
     if (kind === null || kind === 'water') continue
     const wire = !RAIL_CAP.wire.on ? undefined : kind === 'groundFence' ? 'mesh' : kind === 'fence' ? WIRES[fences.get(Number(c.id.split(':')[1])) ?? 'heavy'] : undefined
-    if (c.shape.kind === 'wall') pieces.push({ a: c.shape.a, b: c.shape.b, y: RAIL_CAP.tops[kind], across: RAIL_CAP.across, ...(wire === undefined ? {} : { wire }) })
+    // The site's edge has no fence where a road goes on through it (`gaps`), nor a cap there.
+    if (c.shape.kind === 'wall') for (const { a, b } of kind === 'site' ? without(c.shape, gaps) : [c.shape]) pieces.push({ a, b, y: RAIL_CAP.tops[kind], across: RAIL_CAP.across, ...(wire === undefined ? {} : { wire }) })
   }
   return joined(pieces)
 }

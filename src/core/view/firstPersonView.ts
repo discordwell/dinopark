@@ -650,7 +650,7 @@ export function breachScenery(level: BreachLevel, park: ParkState, risk?: RiskRe
   const pens = park.pens.map((p) => ({ pen: p.id, species: p.species, x: cellX(p.corner) * m, z: cellY(p.corner) * m, span: penSide(p) * m }))
   // Look round twenty-six (stranger U: "Fences at night are invisible walls"): a pale cap along what stops the walk.
   // R213: and the fence's own wire under its cap, by each pen's fence as drawn (FENCES).
-  const caps = railCaps(level.geometry.colliders, new Map(park.pens.map((p) => [p.id as number, FENCE_WIRE[p.tier]] as const)))
+  const caps = railCaps(level.geometry.colliders, new Map(park.pens.map((p) => [p.id as number, FENCE_WIRE[p.tier]] as const)), level.road?.ends.map((e) => ({ at: e.at, radius: ROAD_LIES.beyond.noFence })))
   // R212 (ruling S): the walk's life as the night leaves it, here where the rules can give it bodies (src/core/breach/bodies.ts).
   // Map night round four (R208): none of it in front of the town gate's names.
   // At the bodies' rejoin (WORDS_CLEAR): nor where it can hide a place's name.

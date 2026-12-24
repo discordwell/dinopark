@@ -394,7 +394,7 @@ export function createHands(press: Press): OwnHandsRig {
       const gunWay = (d: Vector3): Vector3 => d.applyQuaternion(gunTurn)
       let want: Wrist | null = null
       let near = 0.075
-      let palmful = 0
+      let palmful = 0, rolled = false
       if (h.binding !== null && h.binding < 0.97) {
         // The forearm held up across you, the hand shut on the pain of it.
         want = held(v(0.018, 0.004 + 0.006 * Math.sin(s * 9), -0.36), v(0.66, 0.42, -0.3), v(-0.25, -0.5, 0.8), blend(HAND.rest, HAND.fist, 0.55 + 0.45 * between(h.binding, 0.74, 0.84)))
@@ -406,6 +406,7 @@ export function createHands(press: Press): OwnHandsRig {
         const away = between(t, 0.62, 1.0)
         want = { at: show.at.clone().lerp(DOWN.at, away), turn: show.turn.clone().slerp(DOWN.turn, away), pose: blend(HAND.cup, HAND.fist, away) }
         palmful = h.took.what === 'box' ? -1 : Math.min(6, h.took.rounds)
+        rolled = h.took.what === 'roll' && away < 0.95
         near = 0.06
       } else if (pistol && open > 0.02) {
         // First it pushes the cylinder out; then it comes under it, palm up, the loose rounds in it, or closes under the frame.
@@ -486,6 +487,10 @@ export function createHands(press: Press): OwnHandsRig {
 
       // ---- the small things: in the palm, between the fingers, falling
       const hand = new Matrix4().compose(now.at, now.turn, v(1, 1, 1))
+      if (rolled && seen) {
+        wrap.roll.visible = true
+        hand.clone().multiply(new Matrix4().compose(v(0, 0.062, 0.045), new Quaternion().setFromEuler(new Euler(0, 0.15, 0.2)), v(1.5, 1.35, 1.35))).decompose(wrap.roll.position, wrap.roll.quaternion, wrap.roll.scale)
+      }
       const inPalm = (i: number): Matrix4 => {
         const [x, y] = PALMED[i]!
         // Lying across the palm, their points toward the fingers, each a little askew.

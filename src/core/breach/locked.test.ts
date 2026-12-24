@@ -51,7 +51,8 @@ describe.each(['compact', 'sprawling', 'exposed'] as const)('%s', (park) => {
     expect((dx * Math.sin(shelter.facing) + dz * Math.cos(shelter.facing)) / Math.hypot(dx, dz)).toBeGreaterThan(0.99)
   })
   it.each(things.map((t) => [t.id, t] as const))('%s: the hand goes to it, E rattles it, and the hand leaves it be after', (_, t) => {
-    const s = before(act, t)
+    // A box answers so to whoever is whole and has its dressing in his coat already (aid.ts).
+    const s = before(t.what === 'aid' ? { ...act, breach: { ...act.breach, hands: { ...act.breach.hands!, roll: true } } } : act, t)
     expect(s, 'nowhere to stand and reach it').not.toBeNull()
     expect(ownHandsOf(s!, breachView(s!, []))!.reach).not.toBeNull()
     const one = stepNight(s!, { ...IDLE_INPUT, use: true })

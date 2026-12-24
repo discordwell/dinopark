@@ -127,12 +127,12 @@ export const SPEECH_SOUND = {
    * R265: nobody talks over an animal. While one has the air (it growls, it is coming, a hunter awake to you or looking for you is within `withinMetres`, or one on its round within `besideMetres`)
    * no line begins, and the clock of everything still to be said stands: a line waits for up to `waits` of its own, and once it has been quiet for
    * `afterSeconds` they go on from where they stood; one that has waited longer is never said. What you are saying is broken off (`breaksSeconds`)
-   * and, where it matters (`again`), said from the start once it is over. A radio is not yours to stop: it goes down to `to` of itself until it is.
+   * and, where it matters (`again`), said from the start once it is over (not "One more like that and I am dead": far-3 heard it anew after one more had come, and he was not). A radio is not yours to stop: it goes down to `to` of itself until it is.
    * A man shouting as he runs in is part of what is happening and waits for nobody.
    */
   yields: { withinMetres: 14, besideMetres: 9, afterSeconds: 1.4, betweenSeconds: 0.35, breaksSeconds: 0.09, to: 0.06 },
   waits: { you: 9, rescue: 90, here: 40, lost: 14, still: 16, shout: 0, eye: 30 },
-  again: { 'you.lockdown': 120, 'you.locked': 120, 'you.out': 40, 'you.room': 60, 'you.hatch': 12, 'you.last': 120, 'you.shut': 120, 'you.roads': 120, 'you.road': 60, 'you.hurt': 60, 'you.wreck': 40, 'you.eye': 30 } as Readonly<Record<string, number>>,
+  again: { 'you.lockdown': 120, 'you.locked': 120, 'you.out': 40, 'you.room': 60, 'you.hatch': 12, 'you.last': 120, 'you.shut': 120, 'you.roads': 120, 'you.road': 60, 'you.wreck': 40, 'you.eye': 30 } as Readonly<Record<string, number>>,
 } as const
 
 /** How long a line waits for the animals before it is not said at all, seconds. */

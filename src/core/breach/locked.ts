@@ -7,7 +7,7 @@
  * - `bar`: across the shelter by the airfield, shut all night.
  * - `bay`: the treatment bay's in a keepers' room.
  * - `radio`: on a station's bench: nobody.
- * - `aid`: a hut's first-aid box while you are whole: its lid, and nothing you need (hurt, the hand takes the dressing: aid.ts).
+ * - `aid`: a hut's first-aid box while you are whole and carry its like already: its lid, and nothing you need (else the hand takes the dressing: aid.ts).
  */
 import type { SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'

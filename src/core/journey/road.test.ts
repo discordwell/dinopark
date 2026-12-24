@@ -13,7 +13,9 @@ import { signedDistance } from '../geom/shapes.ts'
 import { groundAt, inTheWay, topAt, worldOf } from '../ground/world.ts'
 import { onwardTo } from '../ground/ways.ts'
 import { oneNight } from '../testing/oneNight.ts'
-import { breachView } from '../view/firstPersonView.ts'
+import { breachScenery, breachView } from '../view/firstPersonView.ts'
+import { fromGateFrame } from '../breach/gateLeave.ts'
+import { gateFrame } from '../breach/gateWay.ts'
 import { onJeep } from './jeep.ts'
 import { roadNight } from './road.ts'
 import { metresOf, offLine, pointAlong } from './roadLine.ts'
@@ -24,7 +26,7 @@ const from = oneNight('compact')
 
 describe('a road of the night', () => {
   it.each([1, 2, 3, 4, 5, 6])('%i: is walked from its gate to every end, and has something to hide by all along', (seed) => {
-    const { level } = roadNight(specOf(seed), from), road = level.road!
+    const act = roadNight(specOf(seed), from), { level } = act, road = level.road!
     const spot = (p: { x: number; z: number }) => ({ ...p, y: groundAt(level, p) })
     road.lines.forEach((line, i) => {
       const end = road.ends[i + 1]!
@@ -46,6 +48,15 @@ describe('a road of the night', () => {
       }
       expect(most, `metres of road to ${end.to} with nothing to hide by`).toBeLessThanOrEqual(24)
     })
+    // Out by any of its gates the road goes on, on ground that is there, and nothing stands across it: he is left to look about out there (far-3, 889 to 912), and ten metres
+    // on stood the island's fence, square over the road, with nothing behind it.
+    const seen = [...breachScenery(level, act.park).entities, ...level.land!.stands.map((s) => ({ key: s.id, at: s.at }))]
+    for (const e of road.ends) {
+      const way = { town: { cell: level.door, at: e.at, gate: { at: e.at, yaw: e.yaw } } }
+      expect(seen.filter((x) => !/^road:gate|^way:gate/.test(x.key)).filter((x) => { const f = gateFrame(way, x.at); return f.out < -0.5 && f.out > -30 && Math.abs(f.across) < 3.4 }).map((x) => x.key), `past the gate to ${e.to}`).toEqual([])
+      const edge = fromGateFrame(way, 0, -30), { min, max } = level.land!.bounds
+      expect(edge.x > min.x && edge.x < max.x && edge.z > min.z && edge.z < max.z, 'the ground is laid out there').toBe(true)
+    }
     expect(roadNight(specOf(seed), from).level, 'the same road from the same spec').toEqual(level)
   }, 60_000)
 })
