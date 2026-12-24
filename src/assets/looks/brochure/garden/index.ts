@@ -128,8 +128,8 @@ export function gardenAssets(animals: ReadonlyMap<string, LitDef>): readonly Lit
       garden.plinth(m, s.look)
       const lines = s.moment ? cutLines(s.moment) : null
       for (let q = 0; q < 4; q++) m.at([0, 0, 0], (q * Math.PI) / 2, () => {
-        lettering(m, s.name, 0, lines ? 1.97 : 1.75, 3.27, Math.min(4.9, s.name.length * (lines ? 0.62 : 0.84)), lines ? 0.6 : 0.86, ink)
-        lines?.forEach((line, i) => { const text = cut(line); lettering(m, text, 0, 1.52 - i * 0.27, 3.27, Math.min(4.95, text.length * 0.2), 0.2, ink) })
+        lettering(m, s.name, 0, lines ? 2.07 : 1.75, 3.27, Math.min(4.9, s.name.length * (lines ? 0.52 : 0.84)), lines ? 0.46 : 0.86, ink)
+        lines?.forEach((line, i) => { const text = cut(line); lettering(m, text, 0, 1.65 - i * 0.33, 3.27, Math.min(4.95, text.length * 0.25), 0.27, ink) })
       })
       // Stone and gold are the whole of it, the painted one wears its own coat (zoo-1, zoo-2, zoo-3: gold had been gold at its block alone).
       const metal = s.look === 1 ? GOLDS : s.look === 0 ? STONES : null
