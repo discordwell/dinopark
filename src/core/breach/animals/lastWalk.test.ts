@@ -11,7 +11,10 @@ import { GATE_LEAVE } from '../../data/mapNight.ts'
 import { TICK_HZ } from '../../data/scale.ts'
 import { distance, type Vec2 } from '../../geom/vec2.ts'
 import { wayDown } from '../../ground/ways.ts'
-import { groundAt } from '../../ground/world.ts'
+import { collidersIn } from '../../geom/colliders.ts'
+import { signedDistance } from '../../geom/shapes.ts'
+import { HEIGHTS } from '../../data/ground.ts'
+import { fitsAt, groundAt, worldOf } from '../../ground/world.ts'
 import { atTheLastRoom } from '../../testing/lastRoom.ts'
 import { oneNight, stepNight } from '../../testing/oneNight.ts'
 import { REFERENCE_PARK_NAMES, type ReferenceParkName } from '../../testing/referenceParks.ts'
@@ -19,7 +22,7 @@ import { breachView } from '../../view/firstPersonView.ts'
 import { gateFrame } from '../gateWay.ts'
 import { wayOut } from '../power.ts'
 import { bigOneWalks } from './bigOneNight.ts'
-import { bigGoes, bigHasGone, bigPasses } from './bigWay.ts'
+import { bigComesTo, bigGoes, bigHasGone, bigPasses } from './bigWay.ts'
 
 const last = new Map<ReferenceParkName, BreachAct>()
 /** The night with the last all-clear given and he still below, its hunters out of it, `seconds` on. */
@@ -135,4 +138,22 @@ it('comes up onto a bridge whose foot it meets at a slant', () => {
 it('goes on from wherever it stands on its way', () => {
   const { level } = sounded('exposed')
   expect(bigPasses(level, { x: 75.9, z: 297 }, { x: 87.9, z: 275.3 }, { x: 254, z: 300 })).toBeGreaterThan(100)
+})
+
+// Exposed seeds 2 and 6, 2026-12-24: a charge left it with its shoulder in a footbridge's deck, every step was refused, and it stood under the hut he hid in for twenty minutes.
+it('goes on from under a footbridge, wherever its shoulder is in the deck', () => {
+  const { level, breach } = sounded('exposed'), w = worldOf(level), out = wayOut(level)
+  const stuck: { at: Vec2; y: number }[] = []
+  for (let x = 60; x < 600; x += 1.7) for (let z = 60; z < 520 && stuck.length < 5; z += 1.7) {
+    const at = { x, z }, y = groundAt(level, at)
+    if (y > -1.5 || stuck.some((q) => distance(q.at, at) < 12) || fitsAt(w, at, y, HEIGHTS.moves, HEIGHTS.fits.big.tall) || bigComesTo(level, at) === null) continue
+    if (collidersIn(w.set, { min: { x: x - 1, z: z - 1 }, max: { x: x + 1, z: z + 1 } }, (c) => c.id.startsWith('deck:')).some((c) => signedDistance(c.shape, at).distance < HEIGHTS.moves)) stuck.push({ at, y })
+  }
+  expect(stuck.length).toBeGreaterThan(0)
+  for (const { at, y } of stuck) {
+    let h: HeadlineState = { ...breach.headline, phase: 'called', at, feet: y, facing: 0 }
+    delete (h as { way?: unknown }).way
+    for (let i = 0; i < 8 * TICK_HZ; i++) h = bigGoes(level, h, out, 5, 1000 + i)
+    expect(distance(h.at, at), `${at.x},${at.z}`).toBeGreaterThan(5)
+  }
 })
