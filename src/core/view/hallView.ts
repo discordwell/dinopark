@@ -87,7 +87,8 @@ export function hallMoments(level: BreachLevel, b: BreachState, room: ZoneRoom, 
   if (windTurns(level, b, z) !== null && metres < 90) every('turns', 3.1, () => ({ sound: 'hall.turns', at: at(0, plan.half.long - 1, 2.6), volume: 1 }))
   // What gathers, once the siren is heard over the ground: at the first sound of it, and on for a while after it holds.
   const since = night.thrownAt === undefined ? (sounded(night) ? 0 : null) : (b.tick - night.thrownAt) / TICK_HZ
-  const quiet = done !== undefined && (plan.over === 'mother' || (plan.over === 'wings' && night.thrownAt === undefined))
+  // Warm, the young one's mother is not heard; the herd goes to its feed, and is heard no more over him; what the hoist sent up keeps the pack there, louder for it.
+  const quiet = done !== undefined && (plan.over === 'mother' || (plan.over === 'herd' && (b.tick - done) / TICK_HZ > 3) || (plan.over === 'wings' && night.thrownAt === undefined))
   if (since !== null && since < OVER_STAYS && !quiet && metres < 60) every('over', night.thrownAt === undefined ? 3.4 : 5.2, () => { const p = hallPoint(room, { x: some(b.tick + 3) * plan.half.wide, z: some(b.tick + 11) * plan.half.long * 0.7 }); return { sound: overSound(plan.over), at: v3(p.x, 0, p.z), volume: 1, over: ROOM.floorDepthMetres } })
   return out
 }
