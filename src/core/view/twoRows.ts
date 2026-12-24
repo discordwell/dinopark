@@ -11,9 +11,10 @@ export interface Rows { readonly rows: readonly (readonly HandLine[])[]; readonl
 export function twoRows(lines: readonly HandLine[]): Rows {
   const first = lines.find((l) => l.icon === 'money') ?? lines[0]
   if (!first) return { rows: [], left: [] }
-  const rest = lines.filter((l) => l !== first), top: HandLine[] = [first], under: HandLine[] = [], left: HandLine[] = []
+  // What the hand itself puts first comes right after the price: how high a track goes, before who would lose by it.
+  const lead = lines[0] === first ? [] : [lines[0]!], rest = lines.filter((l) => l !== first && l !== lead[0]), top: HandLine[] = [first], under: HandLine[] = [], left: HandLine[] = []
   const long = (row: readonly HandLine[]): number => row.reduce((n, l) => n + l.text.length + 4, 0)
-  for (const l of [...rest.filter((x) => x.bad), ...rest.filter((x) => !x.bad)]) {
+  for (const l of [...lead, ...rest.filter((x) => x.bad), ...rest.filter((x) => !x.bad)]) {
     if (!under.length || long(under) + l.text.length <= ROW) under.push(l)
     else if (long(top) + l.text.length <= ROW) top.push(l)
     else left.push(l)

@@ -283,8 +283,8 @@ export const TOWER_WORDS = {
   there: (platform: string | null, tag: Tag): string => `On the ${TOWER_GROUND[tag]} ground people ${platform === null ? 'here' : `at ${platform}’s rail`} would see three ${SCENE_NAME[tag]} at once: a viewing tower pays.`,
   next: (sees: readonly string[], animal: string, tag: Tag): string => `From here people see ${sees.join(' and ')}. With a ${animal} on the ${TOWER_GROUND[tag]} ground they would see three ${SCENE_NAME[tag]} at once, and a viewing tower can go up here.`,
   // Three lines on the sheet (FB_VIEW.tallNoteChars): a longer one ran under its button.
-  note: (take: string, tag: Tag): string => `New: viewing towers, where people see three ${SCENE_NAME[tag]} at once. ${take.charAt(0).toUpperCase()}${take.slice(1)} on the ${TOWER_GROUND[tag]} ground does it: ${Math.round(SCENE_BONUS * 100)}% more guests.`,
-  noteUp: (pen: string): string => `New: viewing towers, where people see three of a kind at once: ${Math.round(SCENE_BONUS * 100)}% more guests. At ${pen}’s rail they do. Click it.`,
+  note: (take: string, tag: Tag): string => `New: viewing towers, where people see three ${SCENE_NAME[tag]} at once. ${take.charAt(0).toUpperCase()}${take.slice(1)} on the ${TOWER_GROUND[tag]} ground does it: +${Math.round(SCENE_BONUS * 100)}% guests.`,
+  noteUp: (pen: string): string => `New: viewing towers, where people see three of a kind at once: +${Math.round(SCENE_BONUS * 100)}% guests. At ${pen}’s rail they do. Click it.`,
   need: (animal: string, platform: string | null, tag: Tag): string => `With a ${animal} on the ${TOWER_GROUND[tag]} ground people ${platform === null ? 'at its rail' : `at ${platform}’s rail`} would see three ${SCENE_NAME[tag]} at once: a viewing tower could go up there.`,
   moved: (name: string, platform: string | null, tag: Tag, turned: boolean): string => `${turned ? 'Turned the way the arrow goes' : 'Moved to where the arrow points'}, ${name} would be the third ${TOWER_KIND[tag]} people see at once from ${platform === null ? 'its own' : `${platform}’s`} rail: a viewing tower could go up there. Click ${name} to move it.`,
 } as const

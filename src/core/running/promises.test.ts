@@ -54,7 +54,8 @@ describe('an animal at half its price', () => {
     for (const p of run.park.pens.slice(0, 3)) enter(run, { tick: run.tick, kind: 'act', action: { type: 'sell', id: p.id } })
     run.park = { ...run.park, cashM: 500 }
     run.flowM = 0
-    const place = penOptions(run.park, [run.park.sale!.species], () => 'wire', 40, false, false).find((a): a is Extract<Action, { type: 'pen' }> => a.type === 'pen' && act(run.park, a).ok)!
+    // Where the way to it takes up nothing that pays the animal back in part.
+    const place = penOptions(run.park, [run.park.sale!.species], () => 'wire', 40, false, false).find((a): a is Extract<Action, { type: 'pen' }> => { const out = a.type === 'pen' && act(run.park, a); return out && out.ok && out.priceM >= run.park.sale!.priceM })!
     const whole = act(run.park, place)
     const billM = whole.ok ? whole.priceM : NaN
     run.park = { ...run.park, cashM: billM + spareM }
