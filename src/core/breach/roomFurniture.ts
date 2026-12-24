@@ -80,6 +80,7 @@ function lay(room: RoomLevel): Furniture[] {
     mouth: () => room.hatches.map((h) => h.mouth),
     far: () => [],
   }
+  const toSiren = forward(room.lever.facing)
   const turn: Readonly<Partial<Record<FurnitureKind, StandsBy>>> = F.turns[Math.abs(Math.round(c.x / 12) + 2 * Math.round(c.z / 12)) % F.turns.length]!
   // R352: a hall of its own has the board of its pens, and then what is its own.
   const plan = planOf(room), stands = hallBoxes(room), own = plan !== undefined && plan.pieces.length > 0 ? plan.pieces : undefined
@@ -87,6 +88,8 @@ function lay(room: RoomLevel): Furniture[] {
   for (const [kind, spec, which] of kinds) {
     let best: { piece: Furniture; cost: number } | null = null
     for (const s of sidesOf(room)) {
+      // The wall a hall's siren stands against is the hall's own from corner to corner.
+      if (own !== undefined && s.o.x * toSiren.x + s.o.z * toSiren.z > 0.5) continue
       const middle = on(c, s.o, s.reach)
       const u = rightOf(s.o)
       const front = { x: -s.o.x, z: -s.o.z }

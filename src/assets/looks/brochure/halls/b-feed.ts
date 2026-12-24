@@ -8,7 +8,7 @@ import { bow, glow, shade, slab, some, stand } from './b-lib.ts'
 const [plank, dark, pale] = ['#6b5031', '#4c3822', '#8a6a3c']
 const [hay, chaff] = ['#b99a4c', '#d2b768']
 const cloths = ['#a33b2e', '#3f6f72', '#c08f36', '#5a4a8a'] as const
-const LAMPS: readonly (readonly [number, number])[] = [[-3, -12.6], [3, -8], [-3, -3], [3, 2], [-3, 7], [3, 11.4]]
+const LAMPS: readonly (readonly [number, number])[] = [[-3, -12.6], [3, -8], [-3, -3], [3, 2], [-3, 7], [2.6, 12.4]]
 
 function saddle(m: Cut, z: number, n: number): void {
   m.at([0, 0, z], 0, () => {

@@ -7,6 +7,7 @@ import { HOIST, larderLamps, larderPiece, larderShell, larderThing, larderWall }
 import { loftLamps, loftPiece, loftShell, loftThing, loftWall, SWIVEL } from './b-loft.ts'
 import { DAMPER, weatherLamps, weatherLooks, weatherPiece, weatherPieceLamps, weatherShell, weatherThing, weatherWall } from './b-weather.ts'
 import { TUBS } from '../../../../core/data/halls.ts'
+import type { Light } from '../press.ts'
 import type { Drawn, HallHand, Moving } from './seam.ts'
 
 /** The design model's hand: to be drawn; till then the session's (R352). */
@@ -61,7 +62,9 @@ export const handA: HallHand = {
   pieceLamps: (hall, own) => (hall === 'hatchery' ? broodPieceLamps(own) : hall === 'stables' ? feedPieceLamps(own) : hall === 'high' ? weatherPieceLamps(own) : []),
   thing,
   thingLamps: (hall, _share, since) => {
-    if (since === null) return []
+    // A caged lamp over each lever, so that it is seen from the door.
+    const by: Light[] = hall === 'stables' ? [[FEED.x, 3, FEED.z - 0.9, 2.2, undefined, 'hall']] : hall === 'high' ? [[DAMPER.x, 2.3, DAMPER.z - 0.9, 1.8, undefined, 'hall']] : hall === 'safari' ? [[HOIST.x, 3.1, HOIST.z - 0.6, 1.6, undefined, 'tube']] : hall === 'aviary' ? [[SWIVEL.x, 2.7, SWIVEL.z - 0.8, 1.4, undefined, 'hall']] : []
+    if (since === null || hall === 'stables' || hall === 'high' || hall === 'safari') return by
     if (hall === 'hatchery') return broodBurns(since) > 0.2 ? [[TUBS.dark.x, 1.62, TUBS.dark.z, 3 * broodBurns(since), undefined, 'brood']] : []
     if (hall === 'aviary' && since > 0.45) { const along = ease(clamp((since - 0.5) / 2.2)); return [[SWIVEL.x + 0.5 + 8.6 * along, 2.3, 12.0, 4, undefined, 'beam'], [SWIVEL.x, 1.5, SWIVEL.z + 0.5, 1.5, undefined, 'hall']] }
     return []

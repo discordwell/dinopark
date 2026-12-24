@@ -299,12 +299,17 @@ export function tunnelsOf(room: Bounds, hatches: readonly Vec2[], { shut, corner
 /** Half a hall's ground along x and z, its siren's wall the way `faces` looks (a yaw). */
 const halfFacing = ({ half }: HallPlan, faces: number): Vec2 => (Math.abs(forward(faces).x) > 0.5 ? { x: half.long, z: half.wide } : { x: half.wide, z: half.long })
 
-/** R352: which way a hall lies: the wall without a door where its tunnels are the shortest for it, and no hatch that stands already over its roof. Ties go north, south, west, east. */
-function hallFaces(plan: HallPlan, at: Vec2, pens: readonly Vec2[], stalls: readonly Vec2[]): number {
+/** Whether a tunnel to `h` runs back through the hall it comes from. */
+export const throughHall = (box: Bounds, h: Vec2, { mouth, bend }: Pick<ZoneHatch, 'mouth' | 'bend'>): boolean => {
+  const inner = shrink(box, 0.5)
+  return (bend === undefined ? [[mouth, h] as const] : [[mouth, bend] as const, [bend, h] as const]).some((leg) => gapBetween(leg, [inner.min, inner.max]) <= 0)
+}
+
+/** R352: which way a hall lies: with the wall that has no door where no tunnel then runs through the hall, and they are the shortest. `to`: the hatches of a hall that stands on `box`. Ties go north, south, west, east. */
+function hallFaces(plan: HallPlan, at: Vec2, hatches: (box: Bounds) => readonly Vec2[]): number {
   const cost = (faces: number): number => {
-    const half = halfFacing(plan, faces), box = { min: sub(at, half), max: add(at, half) }, to = [...pens, ...stalls]
-    const over = stalls.filter((p) => Math.abs(p.x - at.x) < half.x + 3 && Math.abs(p.z - at.z) < half.z + 3).length
-    return over * 1e4 + tunnelsOf(box, to, { shut: forward(faces), corner: plan.corner }).reduce((s, t, i) => s + (t.bend === undefined ? distance(t.mouth, to[i]!) : distance(t.mouth, t.bend) + distance(t.bend, to[i]!)), 0)
+    const half = halfFacing(plan, faces), box = { min: sub(at, half), max: add(at, half) }, to = hatches(box)
+    return tunnelsOf(box, to, { shut: forward(faces), corner: plan.corner }).reduce((s, t, i) => s + (throughHall(box, to[i]!, t) ? 1e4 : 0) + (t.bend === undefined ? distance(t.mouth, to[i]!) : distance(t.mouth, t.bend) + distance(t.bend, to[i]!)), 0)
   }
   return [0, Math.PI, Math.PI / 2, -Math.PI / 2].map((faces) => ({ faces, cost: cost(faces) })).reduce((a, b) => (b.cost < a.cost - 1e-6 ? b : a)).faces
 }
@@ -481,7 +486,9 @@ export function layZones(act: Pick<BreachAct, 'park'>, given: BreachLevel & { re
     if (mast === null) return null
     masts.add(mast.cell)
     // R352: an area's own hall is as large as it is, and has no door in the wall its siren stands against.
-    const plan = hall === undefined || hall === 'landing' ? undefined : HALLS[hall], faces = plan === undefined ? undefined : hallFaces(plan, mast.at, group.map((i) => mids[i]!), stalls.map((s) => s.hatch))
+    const plan = hall === undefined || hall === 'landing' ? undefined : HALLS[hall], faces = plan === undefined ? undefined : hallFaces(plan, mast.at, (box) => [
+      ...group.map((i) => gateAndHatch(bare, nav, door, squares[i]!, given.houses?.gates[pens[i]!.pen], mainGate(gateInside(park, park.pens.find((x) => x.id === pens[i]!.pen)!), m), box).hatch), ...stalls.map((s) => s.hatch),
+    ])
     const half = plan === undefined ? ROOM.half : halfFacing(plan, faces!)
     const roomBox: Bounds = { min: sub(mast.at, half), max: add(mast.at, half) }
     const choices = group.map(choiceOf)
