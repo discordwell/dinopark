@@ -43,7 +43,7 @@ function door(m: Cut, s: number, open: boolean, stranded: boolean) {
     m.panel(red, s * 0.49, 0.749, 0.044, 0.96, 0.127)
     m.panel(gold, s * 0.49, 0.859, 0.044, 0.96, 0.062)
     m.box(ink, s * 0.838, 1.187, 0.066, 0.174, 0.056, 0.044)
-    m.label(badge, s * 0.412, 0.981, 0.052, 0.567, 0.534, m.night)
+    m.label(badge, s * 0.412, 0.981, 0.052, 0.567, 0.534, m.night && !stranded)
     m.beam(ink, [s * 0.016, 1.225, 0], [s * 0.29, 1.827, 0], 0.065)
     m.box(ink, s * 0.951, 1.502, 0, 0.066, 0.689, 0.066)
     m.box(paper, s * 0.617, 1.814, 0, 0.725, 0.065, 0.064)
@@ -203,11 +203,9 @@ export default define('prop.jeep', (press) =>
       0,
       () => {
         m.box(ink, 0, 0, 0, 2.276, 0.216, 0.274)
-        if (stranded) {
-          m.surface = tile.cap
-          m.panel(cream, 0, 0, .141, 2.19, .138)
-          m.surface = tile.enamel
-        } else m.label(stripe, 0, 0, 0.141, 1.836, 0.17)
+        // No strip of it shines in the dark: that was read for a lamp.
+        if (stranded) m.panel(sea, 0, 0, 0.141, 2.19, 0.138)
+        else m.label(stripe, 0, 0, 0.141, 1.836, 0.17)
         m.label(title, 0, 0, 0.149, 0.677, 0.164)
       },
       1,
