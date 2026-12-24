@@ -572,6 +572,8 @@ export const VOICES = {
     level: 0.5, formants: [480, 1100], formantQ: 2.6,
     down: { clothHz: 1500, cloth: 0.55, clothSeconds: 0.26, footHz: 74, foot: 0.7, footAt: 0.17, breathAt: 0.24, breathSeconds: 0.75, breath: 0.8 },
     /** Off an edge: both boots, one after the other, the ground giving under them, and the breath knocked out. [guess] */
+    /** 2026-12-24: a hunter over an edge in one bound (new-2, 1356: one stood 3 m before him, come off a wall without a sound): its claws leaving the stone, and it landing as far off as it fell. */
+    bounds: { rakes: 3, rakeSeconds: 0.05, rakeApart: 0.035, rakeHz: 2900, rake: 0.8, landAt: 0.27, thudHz: 74, thudToHz: 36, thud: 1.5, thudSeconds: 0.2, dirtHz: 760, dirt: 1, dirtSeconds: 0.14, second: 0.07 },
     land: { bootHz: [96, 78], bootToHz: 44, boot: 1.5, apart: 0.055, dirtHz: 620, dirt: 0.9, dirtSeconds: 0.16, breathAt: 0.07, breathSeconds: 0.34, breath: 1.3 },
     up: { clothHz: 2300, cloth: 0.5, clothSeconds: 0.2, footHz: 112, foot: 0.5, footAt: 0.12, breathAt: 0.02, breathSeconds: 0.42, breath: 0.7 },
   },

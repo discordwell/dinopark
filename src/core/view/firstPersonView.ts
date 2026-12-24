@@ -1634,7 +1634,7 @@ const BREACH_EVENT_KIND: Readonly<Record<BreachEvent['kind'], true>> = {
   // home/prowl: what a pair does that is seen and heard.
   prowl: true, cable: true, coaster: true, fell: true,
   // R334: the opening's.
-  deskAsks: true, domeHunter: true, domeBlow: true, landed: true,
+  deskAsks: true, domeHunter: true, domeBlow: true, landed: true, bounds: true,
 }
 const BREACH_EVENT_KINDS: ReadonlySet<string> = new Set(Object.keys(BREACH_EVENT_KIND))
 

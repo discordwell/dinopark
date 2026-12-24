@@ -148,7 +148,10 @@ export function stepAnimals(level: BreachLevel, input: AnimalTickInput): AnimalT
   const stepped = fell === undefined ? went : went.map((a) => (a.pack === fell.pack && a.mode !== 'dead' ? { ...a, mateFell: input.tick } : a))
   // On a night with heights each stands on what is under it: a slope walked, an edge taken in a bound.
   const actors = level.heights === undefined ? stepped : stepped.map((a, k): Actor => {
-    const feet = landed(worldOf(level), a.at, feetOf(level, input.actors[k]!), TICK_SECONDS)
+    const stood = feetOf(level, input.actors[k]!), feet = landed(worldOf(level), a.at, stood, TICK_SECONDS)
+    // Leaving what it stood on for something a bound off, it is heard.
+    const goes = floorAt(worldOf(level), a.at, stood) - stood
+    if (a.pack !== null && Math.abs(goes) > BOUND_HEARD && Math.abs(floorAt(worldOf(level), input.actors[k]!.at, stood) - stood) < 0.1) t.events.push({ kind: 'bounds', actor: a.id, at: a.at, metres: Math.abs(goes), down: goes < 0 })
     return a.feet === feet ? a : { ...a, feet }
   })
   const headline = stepHeadline(t, input.headline)
@@ -161,6 +164,8 @@ export function stepAnimals(level: BreachLevel, input: AnimalTickInput): AnimalT
 
 // ---------------------------------------------------------------- the truce (R43, R54, R59)
 
+/** An edge lower than this it steps over, metres. */
+const BOUND_HEARD = 0.9
 /** An actor's attention this tick; an actor the input has none for ignores you (R43). */
 const attentionOf = (t: Tick, a: Actor): ActorAttention => t.attention[a.id] ?? IGNORING
 
