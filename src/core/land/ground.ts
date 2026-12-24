@@ -61,21 +61,39 @@ export function noise(x: number, z: number): number {
 /** How far `x, z` lies from a way's middle line, and the way's height at the nearest point of it. */
 export function alongWay(way: Pick<LandWay, 'at'>, x: number, z: number): { d: number; y: number } {
   let best = Infinity
-  let y = way.at[0]![2]
-  for (let k = 0; k + 1 < way.at.length; k++) {
-    const [ax, az, ay] = way.at[k]!
-    const [bx, bz, by] = way.at[k + 1]!
-    const [ux, uz] = [bx - ax, bz - az]
-    const l2 = ux * ux + uz * uz
+  const { at } = way
+  let y = at[0]![2]
+  for (let k = 0; k + 1 < at.length; k++) {
+    const a = at[k]!, b = at[k + 1]!, ax = a[0], az = a[1], ux = b[0] - ax, uz = b[1] - az, l2 = ux * ux + uz * uz
     const t = l2 === 0 ? 0 : clamp(((x - ax) * ux + (z - az) * uz) / l2, 0, 1)
-    const [ex, ez] = [x - ax - ux * t, z - az - uz * t]
-    const d2 = ex * ex + ez * ez
+    const ex = x - ax - ux * t, ez = z - az - uz * t, d2 = ex * ex + ez * ez
     if (d2 < best) {
       best = d2
-      y = ay + (by - ay) * t
+      y = a[2] + (b[2] - a[2]) * t
     }
   }
   return { d: sqrt(best), y }
+}
+
+/** The boxes round some lines, four numbers each, for who asks which of them come near a place: most are out of the question by their box. Kept by the list, which does not change. */
+const boxed = new WeakMap<readonly unknown[], Float64Array>()
+export function boxesOf(lines: readonly Pick<LandWay, 'at'>[]): Float64Array {
+  let b = boxed.get(lines)
+  if (b === undefined || b.length !== lines.length * 4) {
+    b = new Float64Array(lines.length * 4)
+    for (let i = 0; i < lines.length; i++) {
+      let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity
+      for (const q of lines[i]!.at) { x0 = min(x0, q[0]); z0 = min(z0, q[1]); x1 = max(x1, q[0]); z1 = max(z1, q[1]) }
+      b.set([x0, z0, x1, z1], i * 4)
+    }
+    boxed.set(lines, b)
+  }
+  return b
+}
+/** Whether a place is more than `by` metres off the i-th of those boxes, and so of the line in it; false says nothing. */
+export const offBox = (boxes: Float64Array, i: number, x: number, z: number, by: number): boolean => {
+  const far = by + 1e-6
+  return x < boxes[i * 4]! - far || z < boxes[i * 4 + 1]! - far || x > boxes[i * 4 + 2]! + far || z > boxes[i * 4 + 3]! + far
 }
 
 /** Metres outside a box with round corners (negative inside). */
@@ -683,7 +701,8 @@ export function onCrossing(c: LandCrossing, x: number, z: number): number | null
 /** Whether nothing stands on a cut's edge at `p` between a foot and the drop (`pen`: whose wall it is): no fence, no bridge's end, no way up with rails of its own. */
 export function openBrink(land: LandLevel, p: Vec2, pen: PenId | undefined): boolean {
   if (land.crossings.some((c) => c.kind === 'deck' && onCrossing({ ...c, half: c.half + 0.4 }, p.x, p.z) !== null)) return false
-  if (land.ways.some((w) => goesUp(w) && alongWay(w, p.x, p.z).d < w.half + 0.5)) return false
+  const boxes = boxesOf(land.ways)
+  if (land.ways.some((w, i) => !offBox(boxes, i, p.x, p.z, w.half + 0.5) && goesUp(w) && alongWay(w, p.x, p.z).d < w.half + 0.5)) return false
   if (pen === undefined) return true
   const pit = land.pits.find((q) => q.pen === pen)!
   return land.haha.some((h) => h.pen === pen && h.sides.includes(sideOf(pit, p)))

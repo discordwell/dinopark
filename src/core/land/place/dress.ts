@@ -16,7 +16,7 @@ import { walkPieces } from '../../view/walkLife.ts'
 import { groundOf, hash, isThick, outOfBox, sampleAt } from '../ground.ts'
 import { outOfCuts, type Cuts } from './cuts.ts'
 import { inside, middleOf, type Site } from './site.ts'
-import { fromSegment, onto, type Tiles } from './route.ts'
+import { fromSegment, offAll, onto, type Tiles } from './route.ts'
 
 type Mound = LandLevel['mounds'][number]
 type Clearing = LandLevel['clearings'][number]
@@ -81,7 +81,7 @@ export function furnish(site: Site, tiles: Tiles, cuts: Cuts, ways: readonly Lan
   for (const s of site.spots) shelf.put(s.at, Math.min(6, s.radius * 0.7))
   const clear = (p: Vec2, r: number, own?: string): boolean =>
     inside(site.bounds, p, -r - 2) && !site.kept.some((b) => inside(b, p, r + 1)) && outOfCuts(cuts, p) > r + 0.8 && offDecks(p, r + 0.4) && offSolids(p, r + 0.3) && !shelf.meets(p, r) &&
-    ways.every((w) => w.id === own || onto(w.at, p).d > (w.kind === 'stream' ? w.half + 3.5 : w.half) + r)
+    offAll(ways, p, (w) => (w.id === own ? -Infinity : (w.kind === 'stream' ? w.half + 3.5 : w.half) + r))
 
   // ---- each zone's tall mark, by its yard
   zones.forEach((zone, z) => {
@@ -144,7 +144,7 @@ export function furnish(site: Site, tiles: Tiles, cuts: Cuts, ways: readonly Lan
       for (const s of [1, -1]) {
         const p = add(mid, scale(n, s * (w.half + 0.75)))
         const d = distance(p, c) + 3 * hash(Math.round(p.x), Math.round(p.z))
-        if ((best === null || d < best.d) && outOfCuts(cuts, p) > 0.9 && offDecks(p, 0.5) && offSolids(p, 0.6) && !shelf.meets(p, 0.5) && ways.every((o) => onto(o.at, p).d > o.half + 0.4)) best = { at: p, d }
+        if ((best === null || d < best.d) && outOfCuts(cuts, p) > 0.9 && offDecks(p, 0.5) && offSolids(p, 0.6) && !shelf.meets(p, 0.5) && offAll(ways, p, (o) => o.half + 0.4)) best = { at: p, d }
       }
     }
     if (best === null || posts.meets(best.at, 4)) continue
@@ -157,7 +157,7 @@ export function furnish(site: Site, tiles: Tiles, cuts: Cuts, ways: readonly Lan
     if (yard === null) return
     const spots = [[0.24, 0.24], [0.76, 0.7], [0.76, 0.24], [0.24, 0.76]].map(([u, v]): Vec2 => ({ x: yard.min.x + (yard.max.x - yard.min.x) * u!, z: yard.min.z + (yard.max.z - yard.min.z) * v! }))
     const mast = site.zones[z]!.mast
-    const taken = spots.filter((p) => distance(p, mast) > 4 && offDecks(p, 1) && cuts.ways.every((w) => onto(w.at, p).d > w.half + 0.5)).slice(0, 2)
+    const taken = spots.filter((p) => distance(p, mast) > 4 && offDecks(p, 1) && offAll(cuts.ways, p, (w) => w.half + 0.5)).slice(0, 2)
     taken.forEach((at, i) => out.lamps.push({ at, on: i === 0 || hash(z, 3) > 0.6 }))
   })
 
