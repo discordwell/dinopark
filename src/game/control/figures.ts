@@ -15,6 +15,7 @@ import { cutKey, lookOf, type Genes, type Look } from '../../core/data/genes.ts'
 import { SPECIES } from '../../core/data/species.ts'
 import type { FbPen } from '../../core/frontback/park.ts'
 import { RAMP, SIZE, type Tint } from './look.ts'
+import { compiled } from '../../gfx/compiled.ts'
 
 export type FigureName = SpeciesId | 'guest' | 'team' | 'keepers' | 'truck' | 'helicopter'
 const WAYS = 16
@@ -228,7 +229,7 @@ function isReady(renderer: WebGLRenderer, name: FigureName, variant: number): bo
   if (known !== undefined) return known
   readied.set(key, false)
   const { root } = instanceOf(name, variant).root, done = (): void => { readied.set(key, true) }
-  onStrip(renderer, ({ scene, camera }) => { void renderer.compileAsync(root, camera, scene).then(done, done) })
+  onStrip(renderer, ({ scene, camera }) => { void compiled(renderer, root, camera, scene).then(done, done) })
   return false
 }
 

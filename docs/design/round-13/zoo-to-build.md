@@ -145,7 +145,7 @@ gone on tomorrow, and this is what had annoyed them.
   would hold it, and counts as said only when it has stood to be read (R332): 72 of 77 escapes in 24 scripted zoos are told of so, half of
   them two minutes ahead, and the other five were behind electric fences already. The dial pointed at says the same. What the purse alone brings (an animal, land, a
   tower) is said once and not again for three days (`src/core/view/voice.ts`). "More room" is said only when no animal fits.
-- **The themed tower** is spoken of only while some ground makes one, with whose platform, what it sees and what is missing, and
+- **The themed tower** (called a viewing tower since 2026-12-24: nobody had understood the other name) is spoken of only while some ground makes one, with whose platform, what it sees and what is missing, and
   that ground lit, and only where the pen and its tower together bring more guests than there are (`src/core/view/towerSays.ts`). A pen he says to turn stays turned that way in the hand.
 - **The hand shows where.** A gold square is the best place for the animal in hand that keepers reach, with a mark at the window's
   edge while it is out of sight, which is pressed to go there; where there is none, "Another keeper yard first." Hedges are drawn on to

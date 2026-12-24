@@ -16,6 +16,7 @@ import { CELL_WORLD_METRES } from '../data/scale.ts'
 import { ALL_CLEAR, ROOM, ROOM_MOVES } from '../data/room.ts'
 import { cableCues } from './cableView.ts'
 import { jeepCues } from './jeepView.ts'
+import { paneCues } from './glassNightView.ts'
 import { coasterCues } from './trainView.ts'
 import { cue } from './daySounds.ts'
 import type { Spot, Vec2 } from '../geom/vec2.ts'
@@ -446,6 +447,9 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     // R326: his coaster's.
     case 'coaster':
       return coasterCues(event)
+    // R351: the glass of his tunnel.
+    case 'pane':
+      return paneCues(event)
     // Mended: in a lit station at once, or after the quiet stretch (HURT.station, HURT.quiet).
     case 'mended':
       return [cue(event.why === 'station' ? 'player.mend.station' : 'player.mend.quiet')]

@@ -1,4 +1,5 @@
 /** Unit `breach-animals`. The actors and the headline when the breach starts, and where each pen is. */
+import { onOwnSide } from '../tunnels.ts'
 import type { Actor, HeadlineState } from '../../../contract/breach.ts'
 import type { PenId, SiteCell } from '../../../contract/ids.ts'
 import type { BreachLevel, LevelPack } from '../../../contract/level.ts'
@@ -154,7 +155,7 @@ export function heldHome(level: Pick<BreachLevel, 'relays' | 'animals' | 'cellWo
   return near === undefined ? penCentre(level, pen) : cellCentreWorld(near, m)
 }
 
-export function penCentre(level: Pick<BreachLevel, 'animals' | 'cellWorldMetres' | 'door'>, pen: PenId): Vec2 {
+export function penCentre(level: Pick<BreachLevel, 'animals' | 'cellWorldMetres' | 'door'> & Partial<Pick<BreachLevel, 'own' | 'rooms'>>, pen: PenId): Vec2 {
   const cells = penCells(level, pen)
   const m = level.cellWorldMetres
   if (cells.length === 0) return cellCentreWorld(level.door, m)
@@ -165,7 +166,7 @@ export function penCentre(level: Pick<BreachLevel, 'animals' | 'cellWorldMetres'
     x += p.x
     z += p.z
   }
-  return { x: x / cells.length, z: z / cells.length }
+  return onOwnSide(level, pen, { x: x / cells.length, z: z / cells.length })
 }
 
 /** The cells of a pen, as the level lists them. */

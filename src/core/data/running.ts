@@ -105,6 +105,8 @@ export const RUN_KEEPERS = {
 export const RUN_ESCAPE = {
   /** Seconds of play after an escape before another can come: never more than one in four minutes. */
   restSeconds: 240,
+  /** And after a try that a fence held, which cost him nothing: half of it, so that strong fences do not end the escapes. */
+  heldSeconds: 120,
   /** The hours an animal can get out, with the zoo full. */
   from: 10,
   to: 16.5,
@@ -120,8 +122,13 @@ export const RUN_ESCAPE = {
   dueThreat: 0.6,
   /** The animal that was out last is this much less likely to be the next. */
   again: 0.1,
-  /** The share of the tries at an electric fence that it holds: of those at wire it holds none. An animal behind it tries as often as behind wire and is out half as often, one alone of its kind as much as one of many. */
+  /** The share of the tries at an electric fence that it holds after the first, which it always does: of those at wire it holds none. An animal behind it is no less likely to try than behind wire, one alone of its kind as much as one of many. */
   holds: 0.5,
+  /** Before the first of all is out: the chance at each half hour that the animal it would have been goes for its new strong fence, ahead of the first one's hour; and the seconds of play from a fence that held to the first, time to hear who is next. */
+  firstTry: 0.35,
+  nextSeconds: 20,
+  /** And so many fences hold before it at the most: then it is one behind wire, or where there is none one whose fence has held. */
+  heldBefore: 2,
   /** Ticks the zoo goes on after an animal is out, before the chair turns: guests are seen to run. */
   beforeTicks: 16,
   /** Ticks the pen stays shut after its animal was led home and nobody was hurt. Any other end leaves it broken (control/result.ts). */

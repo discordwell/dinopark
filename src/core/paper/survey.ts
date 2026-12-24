@@ -111,6 +111,7 @@ export function surveyOf(level: BreachLevel, park: PublicPark, built?: MapSource
     lines: [...linesOf(m, level), ...(land?.lines ?? [])],
     ground: land?.ground ?? { banks: [], streams: [], cuts: [], yards: [], houses: [], courts: [] },
     ...(level.own?.lines === undefined ? {} : { rides: level.own.lines.map(({ line }) => ({ name: line.name, posts: line.posts.map((p) => ({ at: { x: p.x, z: p.z }, station: p.what === 'station' })), ring: line.ring, ink: line.ink })) }),
+    ...(level.own?.glass === undefined ? {} : { glass: level.own.glass.map((g) => ({ at: g.ribs.map((r) => r.at), ink: g.of.ink })) }),
     ...(level.own?.coasters === undefined ? {} : { tracks: level.own.coasters.map((c) => ({ name: c.of.name, at: c.path.filter((_, i) => i % 2 === 0).map(({ x, z }) => ({ x, z })), station: { at: c.station.at, out: c.station.out }, ink: c.of.ink })) }),
   }
 }

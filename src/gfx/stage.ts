@@ -1,4 +1,5 @@
 import { Color, DirectionalLight, HemisphereLight, PerspectiveCamera, Scene, Vector3, WebGLRenderer, type Camera } from 'three'
+import { compiled } from './compiled.ts'
 
 export const SKY = 0xa9c8e8
 const SUN_DIRECTION = new Vector3(-0.45, 0.8, 0.4).normalize()
@@ -97,6 +98,6 @@ export function createStage(): Stage {
     },
     // The breach's print draws through the walking camera; the builder's lens draws plainly.
     render: () => (print ? print.render(scene, camera) : renderer.render(scene, view ?? camera)),
-    readied: () => (print ? (print.compile?.(scene, camera) ?? Promise.resolve()) : renderer.compileAsync(scene, view ?? camera)),
+    readied: () => (print ? (print.compile?.(scene, camera) ?? Promise.resolve()) : compiled(renderer, scene, view ?? camera)),
   }
 }

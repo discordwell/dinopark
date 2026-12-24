@@ -3,6 +3,7 @@
  * that is worth and why, and the test ride's one sentence. The rules are frontback/line.ts's and lineAct.ts's; the words
  * are lineWords.ts's; the screen is src/game/running/lineHand.ts.
  */
+import { cutBy } from './cutSays.ts'
 import { LINE, RIDE_CROWDS, type CabinKind } from '../data/gondola.ts'
 import { act, type Refusal } from '../frontback/actions.ts'
 import { drawsOf } from '../running/sights.ts'
@@ -146,12 +147,12 @@ export function drawnPriceM(park: FbPark, posts: readonly LinePost[], ring: bool
 }
 
 /** What the line does to the park once it stands open: guests a day more, those it carries to a pen too far off among them; and the pens it costs a star, where a tower takes the hedge or the trees that hid the works. */
-export interface LineDoes { readonly guests: number; readonly loses: readonly string[] }
+export interface LineDoes { readonly guests: number; readonly loses: readonly string[]; /** What it takes up of his planting (cutSays.ts). */ readonly cuts?: string | null }
 export function lineDoes(park: FbPark, posts: readonly LinePost[], ring: boolean, of?: FbLine): LineDoes {
   const out = act({ ...park, cashM: 1e6 }, { type: 'line', do: 'lay', id: of?.id ?? null, posts, ring, set: { open: true } })
   if (!out.ok) return { guests: 0, loses: [] }
   const was = new Map(reading(park).pens.map((r) => [r.pen.id, r.stars]))
-  return { guests: Math.round(drawsOf(out.park) - drawsOf(park)), loses: reading(out.park).pens.filter((r) => r.stars < (was.get(r.pen.id) ?? 0)).map((r) => r.pen.name) }
+  return { guests: Math.round(drawsOf(out.park) - drawsOf(park)), loses: reading(out.park).pens.filter((r) => r.stars < (was.get(r.pen.id) ?? 0)).map((r) => r.pen.name), cuts: cutBy(park, out.park, out.laid)?.text ?? null }
 }
 
 /** Guests a day an open line brings the park it stands in: what `lineDoes` had promised of it (played by hand: +79 before the click, and 41 on the card after). */
@@ -226,7 +227,7 @@ function glassRows(park: FbPark, hold: Hold, aim: Aim): HandRow[] {
   const row = (text: string, bad = false): HandRow => ({ icon: null, text, bad })
   return [row(TUNNEL_HAND.through(t.place.name ? capital(t.place.name) : '', t.long, TUNNEL.priceM.mouths + (t.to - t.from) * TUNNEL.priceM.square)), ...(t.place.kind === 'pen' && !t.place.lives ? [row(TUNNEL_HAND.empty)] : []), ...(things.length ? [row(TUNNEL_HAND.takes(things.map((p) => p.kind)), true)] : [])]
 }
-export interface HandRow { readonly icon: 'view' | 'eye' | 'paw' | 'money' | null; readonly text: string; readonly bad: boolean }
+export interface HandRow { readonly icon: 'view' | 'eye' | 'paw' | 'money' | 'flower' | null; readonly text: string; readonly bad: boolean }
 /** The lines under the hand: the price, what this click would show, what it would spoil; or why it cannot be. `cashM` is what he has: an area's own purse holds nothing. */
 export function lineSays(park: FbPark, hold: Hold, aim: Aim, reading: LineReading | null, before: LineReading | null, does: LineDoes, cashM: number): HandRow[] {
   const row = (icon: HandRow['icon'], text: string, bad = false): HandRow => ({ icon, text, bad })
@@ -246,6 +247,7 @@ export function lineSays(park: FbPark, hold: Hold, aim: Aim, reading: LineReadin
   if (aim.closes && reading) out.push(row(null, `${LINE_CARD.thrill} ${reading.thrill.toFixed(1)}. ${crowdOf(reading.thrill)}`), row(null, hold.of ? LINE_HAND.builds : LINE_HAND.whole))
   if (aim.closes && reading && !hold.of) out.push(row(null, LINE_HAND.runs(lineUpkeepM(cabinsFirst(reading.long)))))
   if (does.loses.length) out.push(row('eye', LINE_HAND.loses(namesOf(does.loses)), true))
+  if (does.cuts) out.push(row('flower', does.cuts, true))
   const wayM = aim.add.reduce((n, p) => n + doorPathM(park, p), 0)
   if (wayM >= 0.25) out.push(row(null, LINE_HAND.path(wayM)))
   const more = aim.add.filter((p) => p.what !== 'mouth').length - (aim.closes === 'ring' || aim.add.at(-1)?.what === 'mouth' ? 0 : 1)

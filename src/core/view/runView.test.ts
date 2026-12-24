@@ -60,12 +60,12 @@ describe('what is in hand', () => {
 it('crosses out the views of clicked pens whose guests see lanes or yards, in the round where that counts', () => {
   const views = [3, 7, 11].flatMap((seed) => {
     const { park } = open(seed, 3)
-    return park.pens.map((p) => crossedOut(park, p.id, { kind: 'open' }).length)
+    return park.pens.map((p) => crossedOut(park, p.id).length)
   })
   expect(views).toContain(1)
   expect(views).toContain(0)
   const early = open(3, 1).park
-  for (const p of early.pens) expect(crossedOut(early, p.id, { kind: 'open' })).toEqual([])
+  for (const p of early.pens) expect(crossedOut(early, p.id)).toEqual([])
 })
 
 it('offers a tower for the cash the clock has earned, not the cash of the last click', () => {
@@ -131,7 +131,9 @@ it('says with a thought of no room what would hold more, where that can be had',
   const { run } = playRunning(4, 'optimiser', { lines: 'good' }), at = (cell: number) => ({ x: (xOf(cell) + 0.5) * CELL_WORLD_METRES, z: (yOf(cell) + 0.5) * CELL_WORLD_METRES })
   const line = run.park.lines![0]!, pen = run.park.pens.find((p) => !p.tower)!
   const few = { park: { ...run.park, lines: [{ ...line, cabins: 1 }] } }
-  expect(thoughtSays(few, 'full', at(line.posts[0]!.what === 'station' ? line.posts[0]!.door : 0))).toBe(`${POINTED.thoughts.fullRide} ${ROOM_HELPS.cabins}`)
+  // A station of its own path, not one at a pen's very rail.
+  const door = line.posts.flatMap((p) => (p.what === 'station' && !run.park.pens.some((q) => penEnds(q).front === p.door) ? [p.door] : []))[0]!
+  expect(thoughtSays(few, 'full', at(door))).toBe(`${POINTED.thoughts.fullRide} ${ROOM_HELPS.cabins}`)
   const says = thoughtSays(run, 'full', at(penEnds(pen).front)), can = act({ ...run.park, cashM: 1e6 }, { type: 'tower', id: pen.id }).ok
   expect(says).toBe(`${POINTED.thoughts.full} ${can ? ROOM_HELPS.tower : ROOM_HELPS.towerLater}`)
 }, 60_000)

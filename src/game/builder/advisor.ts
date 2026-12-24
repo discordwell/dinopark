@@ -104,6 +104,8 @@ export function createAdvisor(overlay: HTMLElement): Advisor {
     shown = key
     say.innerHTML = (picNow ? `<span class="pic" aria-hidden="true">${picNow}</span>` : '') + esc(text)
     say.hidden = text === ''
+    // With nothing to say he is not there: over the lab his face alone stood in the way.
+    el.style.visibility = text === '' && !silent ? 'hidden' : ''
     say.classList.toggle('react', live !== null)
     say.classList.toggle('long', text.length > 90)
     say.classList.toggle('act', live === null && action !== null)
