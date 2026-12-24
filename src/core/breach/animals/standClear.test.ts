@@ -6,11 +6,11 @@ import { STANDS_CLEAR } from '../../data/animals.ts'
 import { JEEP } from '../../data/journey.ts'
 import { TICK_HZ } from '../../data/scale.ts'
 import { add, distance, type Vec2 } from '../../geom/vec2.ts'
-import { groundAt } from '../../ground/world.ts'
+import { signedDistance } from '../../geom/shapes.ts'
+import { groundAt, worldOf } from '../../ground/world.ts'
 import { inAJeep } from '../../journey/jeep.ts'
 import { bodyIn } from '../../testing/bodiesIn.ts'
 import { oneNight } from '../../testing/oneNight.ts'
-import { rackPoint } from '../power.ts'
 import { standClear } from './standClear.ts'
 
 const { level, breach } = oneNight('compact')
@@ -22,8 +22,10 @@ function after(b: BreachState, a: Actor, seconds: number, goes: (a: Actor) => Ac
   for (let i = 0; i < seconds * TICK_HZ; i++) a = standClear(level, { jeeps: b.jeeps, actors: [a] }, b.player, [goes(a)])[0]!
   return a
 }
-// Open ground: before a hut's door, past its case.
-const open = add(rackPoint(level, level.stations[0]!.cell), { x: 0, z: 9 })
+// Open ground, level and with nothing standing for eight metres round.
+const { min, max } = level.geometry.bounds, solids = worldOf(level).set.colliders.filter((c) => c.blocksMove)
+const open = Array.from({ length: 4000 }, (_, i) => ({ x: min.x + 20 + ((i * 7) % (max.x - min.x - 40)), z: min.z + 20 + ((i * 3.7) % (max.z - min.z - 40)) }))
+  .find((p) => solids.every((c) => signedDistance(c.shape, p).distance > 8) && [-4, 0, 4].every((x) => [-4, 0, 4].every((z) => Math.abs(groundAt(level, add(p, { x, z })) - groundAt(level, p)) < 0.4)))!
 
 describe('a hunter', () => {
   const jeep = { at: open, yaw: 0, runs: false, turned: 0, struck: 0 }
