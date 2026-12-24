@@ -124,7 +124,7 @@ export function createLand(land: Ground['land'], wells: SceneryView['wells'] = [
   for (const r of land.runs) put((r.a.x + r.b.x) / 2, (r.a.z + r.b.z) / 2, (m) => run(m, g, r))
   for (const r of land.ramps) if (r.fallen === true) put(r.head[0], r.head[1], (m) => {
     const [dx, dz] = [r.foot[0] - r.head[0], r.foot[1] - r.head[1]]
-    m.at([r.head[0], 0, r.head[1]], Math.atan2(dx, dz), () => rubble(m, r.half, Math.hypot(dx, dz), -r.foot[2], Math.round(r.head[0])))
+    m.at([r.head[0], r.head[2], r.head[1]], Math.atan2(dx, dz), () => rubble(m, r.half, Math.hypot(dx, dz), r.head[2] - r.foot[2], Math.round(r.head[0])))
   })
   for (const w of land.ways) {
     // Water and steps by the length, so a river's patches are drawn as they come into view.
@@ -317,6 +317,7 @@ function wall(m: Cut, g: Ground, e: Ground['edges'][number]): void {
   const top = e.high + 0.06
   // Painted by turns, as a quay's edge is, where nothing else stands between a foot and the drop.
   const ink = !brink ? INK.coping : Math.floor(mid.x + mid.z + 0.5) % 2 === 0 ? INK.painted : INK.stone
+  if (brink) m.surface = tile.lip
   m.quad(ink, at(-0.02, top - c, o), at(1.02, top - c, o), at(1.02, top, o), at(-0.02, top, o))
   m.quad(ink, at(-0.02, top, o), at(1.02, top, o), at(1.02, top, i), at(-0.02, top, i))
   if (!brink) return

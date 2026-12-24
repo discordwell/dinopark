@@ -54,7 +54,8 @@ export function endingCard(act: BreachAct): EndingCard {
     // R160: the claw's man is shown when it took him in your frame (stranger T, at the door: "Okafor died at the control
     // room", a scene the night never played); the cull's others are the cut's, never shown.
     if (fate === 'culled') return { member: member.id, name: member.name, fate, shown: !cut.includes(member.id) }
-    if (fate === 'died') return { member: member.id, name: member.name, fate, shown: breach.hits.some((h) => h.takenBy === member.id) && seenDown(breach, member.id) }
+    // In the one night he ran in before your eyes and you called him by his name (speech.ts), whether or not you stayed to see him lie: he is on the card.
+    if (fate === 'died') return { member: member.id, name: member.name, fate, shown: breach.hits.some((h) => h.takenBy === member.id && (h.downAt === undefined || breach.tick >= h.downAt)) && (breach.hands !== undefined || seenDown(breach, member.id)) }
     return { member: member.id, name: member.name, fate }
   })
   // R14: every Cause names a builder choice, so a hit has a cause unless one is missing.

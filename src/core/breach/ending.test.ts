@@ -30,5 +30,8 @@ describe('the card names the dead the night showed', () => {
     const at = (tick: number): BreachAct => ({ ...act, breach: { ...act.breach, tick: tickOf(tick), dead: [member.id], hits: [hit] } })
     expect(endingCard(at(120)).fates.find((f) => f.member === member.id)?.shown).toBe(false)
     expect(endingCard(at(200)).fates.find((f) => f.member === member.id)?.shown).toBe(true)
+    // In the one night one who ran in is named though he was never looked at lying (by hand, 2026-12-23: "Dana. Dana!", and no Dana on the card).
+    const unseen = { ...hit, fell: { at: { x: 0, z: 0 }, yaw: 0 } } as Hit, night = (hands: boolean): BreachAct => ({ ...act, breach: { ...at(200).breach, hits: [unseen], ...(hands ? { hands: {} as never } : {}) } })
+    expect([true, false].map((h) => endingCard(night(h)).fates.find((f) => f.member === member.id)?.shown)).toEqual([true, false])
   })
 })
