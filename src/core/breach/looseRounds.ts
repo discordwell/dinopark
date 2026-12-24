@@ -17,7 +17,7 @@ import { moveCircle } from '../geom/move.ts'
 import { add, forward, right, scale, sub, type Vec2 } from '../geom/vec2.ts'
 import { cellOfWorld } from '../ids.ts'
 import { floorAt, groundAt, worldOf } from '../ground/world.ts'
-import { inArea } from '../../level/built.ts'
+import { builtColliders, inArea } from '../../level/built.ts'
 import { clearBelow, depthUnder } from './roomPlace.ts'
 import { doorRelaysOf } from './power.ts'
 
@@ -75,12 +75,13 @@ export function layLooseRounds(level: BreachLevel): readonly LooseRounds[] {
   // In the rooms of an area's heart, where its plan puts them (src/core/data/houses/hearts): a reason to go in.
   for (const { at, rounds } of level.houses?.cartridges ?? []) out.push({ id: out.length, at, facing: (out.length * 2.399) % (2 * Math.PI), what: rounds >= LOOSE.box ? 'box' : 'rounds', rounds })
   // On what stands in those rooms at the height of a hand: here and there one, not the same in every area.
-  const tops = levelColliders(level).colliders.flatMap((c) => {
+  const bodies = builtColliders(level.houses?.houses ?? []), tops = bodies.flatMap((c) => {
     if (!/^built:[^:]+:(cart|table):/.test(c.id) || c.band === undefined) return []
-    const { min, max } = shapeBounds(c.shape), mid = { x: (min.x + max.x) / 2, z: (min.z + max.z) / 2 }
+    const { min, max } = shapeBounds(c.shape), mid = { x: (min.x + max.x) / 2, z: (min.z + max.z) / 2 }, band = c.band
     // Toward the side a person comes to it by.
-    const reach = Math.min(max.x - min.x, max.z - min.z) / 2, side = ([[1, 0], [-1, 0], [0, 1], [0, -1]] as const).map(([x, z]) => ({ x, z })).find((s) => { const p = add(mid, scale(s, (s.x === 0 ? max.z - min.z : max.x - min.x) / 2 + 0.6)); return !collidersIn(levelColliders(level), { min: { x: p.x - 0.4, z: p.z - 0.4 }, max: { x: p.x + 0.4, z: p.z + 0.4 } }, (q) => q.blocksMove && q.band !== undefined && q.band.from < c.band!.to && q.band.to > c.band!.from + 0.5).some((q) => signedDistance(q.shape, p).distance < 0.38) })
-    return side === undefined ? [] : [{ at: add(mid, scale(side, Math.max(0, reach - 0.18))), on: c.band.to }]
+    const stops = (p: Vec2): boolean => bodies.some((q) => q !== c && q.blocksMove && q.band !== undefined && q.band.from < band.to && q.band.to > band.from + 0.5 && signedDistance(q.shape, p).distance < 0.38)
+    const side = [{ x: 1, z: 0 }, { x: -1, z: 0 }, { x: 0, z: 1 }, { x: 0, z: -1 }].find((s) => !stops(add(mid, scale(s, (s.x === 0 ? max.z - min.z : max.x - min.x) / 2 + 0.6))))
+    return side === undefined ? [] : [{ at: add(mid, scale(side, Math.max(0, (side.x === 0 ? max.z - min.z : max.x - min.x) / 2 - 0.22))), on: band.to }]
   })
   const rng = createRng(level.seed).fork('tops')
   for (let n = 0; n < LOOSE.onTops.places && tops.length > 0; n++) { const [t] = tops.splice(rng.int(tops.length), 1); out.push({ id: out.length, at: t!.at, on: t!.on, facing: (out.length * 2.399) % (2 * Math.PI), what: 'rounds', rounds: LOOSE.onTops.each }) }
