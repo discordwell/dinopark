@@ -218,5 +218,6 @@ export default define('prop.jeep', (press) =>
     })
     return m
   }),
-  clip => clip === 'wreck' ? [[-0.674, 0.971, 2.22, 1.05], [.674, .905, 2.22, .81]] : [],
+  // Nor does a wreck throw any light: see its lamps.
+  () => [],
 )

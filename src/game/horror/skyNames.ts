@@ -13,7 +13,7 @@ import { wetGLSL } from './wetSkin.ts'
 /** Drawn no farther from the eye than this, inside the clip planes, scaled to match. */
 const DRAWN = NIGHT_PRINT.far * 0.9
 /** The letters' foot over the ground, how high they are, the most a name is wide, metres; seen from so far, and whole from so near. */
-const N = { foot: 8.5, high: 2.3, wide: 17, from: 170, whole: 55, rows: 7, cols: 5, gap: 1.7 } as const
+const N = { foot: 8.5, high: 2.3, wide: 17, from: 230, whole: 60, rows: 7, cols: 5, gap: 1.7 } as const
 
 /** Five dots by seven a letter, a row a number, its highest bit the left dot: letters that stand apart on a picture 180 rows high. */
 const DOTS: Readonly<Record<string, readonly number[]>> = {
@@ -66,7 +66,7 @@ export function skyNames(all: NonNullable<SceneryView['gateNames']>): { readonly
           float beat=floor(clock*11.), on=abs(of-fails)<.5 ? step(.62,fract(sin(beat*12.9898)*43758.5453))*.8+.12 : 1.;
           vec3 c=of<.5 ? vec3(.02,.026,.03) : vec3(1.,.63,.27)*(.12+.88*on);
           // The farther, the more of the night's air is before it; the iron is gone first.
-          float haze=smoothstep(${N.whole.toFixed(1)}*.4,${N.from.toFixed(1)},far)*(of<.5 ? 1. : .86);
+          float haze=smoothstep(${N.whole.toFixed(1)}*.4,${N.from.toFixed(1)},far)*(of<.5 ? 1. : .82);
           if (of<.5 && far>${N.whole.toFixed(1)}) discard;
           gl_FragColor=vec4(screen(mix(c,air,haze),.5),1.);
         }`,

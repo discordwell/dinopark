@@ -59,15 +59,6 @@ it('roots the wide parts of the night clumps and keeps the longest leaves low', 
   }
 })
 
-it('puts the two wreck lights low and on opposite sides of the bonnet', () => {
-  const car = specimen('prop.jeep')
-  car.parts('wreck')
-  const lights = worldLights(car.root)
-  expect(lights.every(([,y,,p]) => y < 1 && p > 0)).toBe(true)
-  expect(lights[1]![0] - lights[0]![0]).toBeGreaterThan(1)
-  car.dispose()
-})
-
 it('keeps the fallen plate and all three sheared rails clear of the gate-width passage', () => {
   for (const variant of [0,1,105,199]) {
     const bay = specimen('fence.broken', variant)
