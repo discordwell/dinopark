@@ -34,9 +34,9 @@ test('the dome of the room one wakes in does not lie on the town’s gate, and a
   expect(level.land!.pits.some((p) => p.id === 'court:7')).toBe(false)
 }, 60_000)
 
-test('a slot between a tank and the wall holds a boulder', () => {
+test('a slot between a tank and the wall has boxes in it', () => {
   const { park } = playRunning(10, 'optimiser', { days: 14, leaves: true, lines: 'good', coasters: 'good' }).run
   const { level } = withOneNight(atTheDoor(nightOf(withoutRides({ ...park, decor: [] }), 10 as Seed).act))
   expect(told(level)).toEqual([])
-  expect(level.land!.stands.some((s) => s.id.startsWith('opened:rock:'))).toBe(true)
+  expect(level.land!.stands.some((s) => s.id.startsWith('opened:fill:'))).toBe(true)
 }, 60_000)

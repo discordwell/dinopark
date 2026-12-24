@@ -2,7 +2,7 @@
  * No night sends him where he cannot walk, and none holds him (2026-12-23). What the land digs and stands, what the night draws, the town's wall and what he built for pleasure are each laid
  * by a rule of its own that knows little of the others, and between them they shut a hut, a hatch or the town's gate off, or held him in a court or behind a pile, on one night of eight. So the whole is asked (wayThrough.ts), and where
  * something is shut off or holds him the way with the least in it is opened: a rock or a pile less, a hedge or a torn bay's rails gone, a bay of an open ground's fence broken, one of his own
- * things lying in a heap, a stretch of a cut's wall fallen in, which is walked up. Where none of that helps a pen is not sunk, or a boulder lies in a slot nobody gets out of. Laid again with that before anybody sees it, so the picture, the walls and the printed map are one.
+ * things lying in a heap, a stretch of a cut's wall fallen in, which is walked up. Where none of that helps a pen is not sunk, or something stands in a slot nobody gets out of. Laid again with that before anybody sees it, so the picture, the walls and the printed map are one.
  * A shut pen's fence, a house, a hut and the town's wall are never opened.
  */
 import type { LandCrossing, LandLevel, LandRamp, LandStand } from '../../contract/land.ts'
@@ -34,12 +34,12 @@ export interface Opened {
   readonly own: ReadonlySet<number>
   /** Where a cut's wall fell in. */
   readonly ramps: readonly LandRamp[]
-  /** Boulders that lie in a slot between a cut's wall and what is not taken away, as high as the wall: nobody comes down into it. */
-  readonly rocks: readonly LandStand[]
+  /** What stands in a slot between a cut's wall and what is not taken away, as high as the wall: nobody comes down into it. */
+  readonly fills: readonly LandStand[]
   /** Pens that are not sunk after all: before their keepers' gate there is no room for a way up. The land is dug again round those. */
   readonly raised: ReadonlySet<PenId>
 }
-export const NOTHING_OPENED: Opened = { land: new Set(), gone: new Set(), solids: new Set(), own: new Set(), ramps: [], rocks: [], raised: new Set() }
+export const NOTHING_OPENED: Opened = { land: new Set(), gone: new Set(), solids: new Set(), own: new Set(), ramps: [], fills: [], raised: new Set() }
 
 /** In half metres walked: what each costs beside going round. */
 const PRICE = { stand: 8, mark: 60, lamp: 12, own: 14, scenery: 16, body: 30, fence: 50, wall: 40 } as const
@@ -51,10 +51,10 @@ const landId = (c: Pick<Collider, 'id'>): string => c.id.slice(5).replace(/#\d+$
 const sceneryKey = (c: Pick<Collider, 'id'>): string => c.id.replace(/^(seen|torn|hide):/, '').replace(/#\d+(:\d+)?$/, '')
 
 export function landOpened(land: LandLevel, o: Opened): LandLevel {
-  if (o.land.size === 0 && o.gone.size === 0 && o.ramps.length === 0 && o.rocks.length === 0) return land
+  if (o.land.size === 0 && o.gone.size === 0 && o.ramps.length === 0 && o.fills.length === 0) return land
   const stays = (s: { readonly id: string }): boolean => !o.land.has(s.id)
   return {
-    ...land, stands: [...land.stands.filter(stays), ...o.rocks], things: land.things.filter(stays), runs: land.runs.filter(stays), lamps: land.lamps.filter((_, i) => !o.land.has(`lamp:${i}`)),
+    ...land, stands: [...land.stands.filter(stays), ...o.fills], things: land.things.filter(stays), runs: land.runs.filter(stays), lamps: land.lamps.filter((_, i) => !o.land.has(`lamp:${i}`)),
     ...(o.ramps.length === 0 ? {} : { ramps: [...land.ramps, ...o.ramps] }), ...(o.gone.size === 0 ? {} : { gone: [...o.gone] }),
   }
 }
@@ -129,7 +129,7 @@ export function toOpen(level: BreachLevel, park: ParkState, risk: RiskRecord | u
       return f === null ? null : PRICE.wall
     },
   }
-  const more = { land: new Set(had.land), gone: new Set(had.gone), solids: new Set(had.solids), own: new Set(had.own), ramps: [...had.ramps], rocks: [...had.rocks], raised: new Set(had.raised) }
+  const more = { land: new Set(had.land), gone: new Set(had.gone), solids: new Set(had.solids), own: new Set(had.own), ramps: [...had.ramps], fills: [...had.fills], raised: new Set(had.raised) }
   const leaveOut = (c: Collider): void => {
     const [kind] = c.id.split(':')
     if (kind === 'land') more.land.add(landId(c))
@@ -150,13 +150,13 @@ export function toOpen(level: BreachLevel, park: ParkState, risk: RiskRecord | u
       for (const s of collidersIn(net.world.set, box, (q) => q.id.startsWith('land:') && prices.solid(q) !== null)) if ([0, 0.25, 0.5, 0.75, 1].some((t) => signedDistance(s.shape, { x: f.head.x + (f.foot.x - f.head.x) * t, z: f.head.z + (f.foot.z - f.head.z) * t }).distance < FALLEN.half + 0.4)) leaveOut(s)
     }
   }
-  const size = (o: Opened): number => o.land.size + o.gone.size + o.solids.size + o.own.size + o.ramps.length + o.rocks.length + o.raised.size
+  const size = (o: Opened): number => o.land.size + o.gone.size + o.solids.size + o.own.size + o.ramps.length + o.fills.length + o.raised.size
   if (size(more) > size(had)) return more
   // Nothing helps: the pen it is about comes up out of the ground, and its keepers' gate opens on the level.
   for (const pen of pensShut(level, net, lost, held)) more.raised.add(pen)
   if (more.raised.size > had.raised.size) return { ...NOTHING_OPENED, raised: more.raised }
-  // A slot no wider than he is, which nothing opens: a boulder lies in it.
-  if (land !== undefined) for (const { nodes } of held) if (nodes.length <= SLOT.nodes && nodes.every((n) => n < net.cols * net.rows)) more.rocks.push(boulderIn(level, nodes.map((n) => nodeCentre(net, n)), more.rocks.length))
+  // A slot no wider than he is, which nothing opens: something stands in it.
+  if (land !== undefined) for (const { nodes } of held) if (nodes.length <= SLOT.nodes && nodes.every((n) => n < net.cols * net.rows)) more.fills.push(filled(level, nodes.map((n) => nodeCentre(net, n)), more.fills.length))
   return size(more) > size(had) ? more : null
 }
 
@@ -171,10 +171,12 @@ function pensShut(level: BreachLevel, net: Net, lost: readonly Goal[], held: rea
   ].map((h) => h.pen)
 }
 
-/** Ground this small is a slot; the boulder in one, and how far it comes over the wall. */
-const SLOT = { nodes: 8, radius: 0.5, over: 0.25 } as const
-function boulderIn(level: BreachLevel, slot: readonly Spot[], n: number): LandStand {
+/** Ground this small is a slot; how far what stands in one goes past it, and how high it comes over the wall. */
+const SLOT = { nodes: 8, past: 0.4, over: 0.25 } as const
+/** In a pen a boulder, in the keepers' yards and roads two of the stores' boxes, one on the other. */
+function filled(level: BreachLevel, slot: readonly Spot[], n: number): LandStand {
   const at = { x: slot.reduce((s, p) => s + p.x, 0) / slot.length, z: slot.reduce((s, p) => s + p.z, 0) / slot.length }
   const rim = Math.max(...[-1.5, 0, 1.5].flatMap((x) => [-1.5, 0, 1.5].map((z) => groundAt(level, { x: at.x + x, z: at.z + z }))))
-  return { id: `opened:rock:${n}`, kind: 'rock', at, radius: SLOT.radius + Math.max(...slot.map((p) => distance(p, at))), top: rim - slot[0]!.y + SLOT.over, yaw: at.x + at.z }
+  const inPen = level.land!.pits.some((p) => p.pen !== undefined && at.x > p.box.min.x && at.x < p.box.max.x && at.z > p.box.min.z && at.z < p.box.max.z)
+  return { id: `opened:fill:${n}`, kind: inPen ? 'rock' : 'crates', at, radius: SLOT.past + Math.max(...slot.map((p) => distance(p, at))), top: rim - slot[0]!.y + SLOT.over, yaw: inPen ? at.x + at.z : 0 }
 }
