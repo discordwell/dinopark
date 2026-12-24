@@ -134,7 +134,7 @@ export function createAtGlass(): AtGlass {
       lets.set(p.id, Math.max(0, (lets.get(p.id) ?? 0) - life))
       if (now.blinds) { all.delete(p.id); return null }
       // Who comes in next, or is in it.
-      const lead = (q: Passer): number => (q.way > 0 ? from - q.s : q.s - to), comes = now.by.filter((q) => { const l = lead(q); return l < q.v * COMES && (q.way > 0 ? q.s < to + 0.2 : q.s > from - 0.2) }).sort((a, b) => lead(a) - lead(b))
+      const lead = (q: Passer): number => (q.way > 0 ? from - q.s : q.s - to), comes = now.by.filter((q) => { const l = lead(q); return l < q.v * (now.does === 'stoops' ? COMES * 1.7 : COMES) && (q.way > 0 ? q.s < to + 0.2 : q.s > from - 0.2) }).sort((a, b) => lead(a) - lead(b))
       let g = all.get(p.id)
       const held = g && comes.find((q) => q.key === g!.key), next = held ?? (g && g.past === null ? undefined : comes.find((q) => q.test || !(lets.get(p.id)! > 0)))
       if (next && (!g || g.key !== next.key)) all.set(p.id, (g = { key: next.key, test: next.test === true, t: 0, past: null, up: g?.up ?? 0, blow: 0, speed: g?.speed ?? 0, m: line.near(at.x, at.z).m, hopped: null, home: null, does: now.does, from: (Math.sign(line.near(at.x, at.z).off) || side) as 1 | -1 }))
@@ -225,7 +225,7 @@ export function createAtGlass(): AtGlass {
           const back = now.does === 'thumps', reach = { bites: TUNNEL.halfM + long * 0.36, spits: TUNNEL.halfM + long * 1.25, pushes: TUNNEL.halfM + long * 0.86, thumps: TUNNEL.halfM + long * 0.72, stoops: TUNNEL.halfM + long * 0.62 }[now.does as 'bites'] ?? TUNNEL.halfM + long
           if (g.past !== null && g.past > AFTER) return done()
           const every = EVERY[now.does] ?? 0, near = inside && Math.abs(its - mid) < line.long * 0.42, k = every ? (g.blow % every) / every : 0
-          const lean = now.does === 'pushes' && near ? Math.sin(k * Math.PI) * 3.2 : 0, q = beside(line, mid, side, reach - lean), moving = goes(q.x, q.z, small ? HURRIES : HURRIES * (now.does === 'stoops' ? 0.5 : 0.8), watch(mid) + (back ? Math.PI : 0))
+          const lean = now.does === 'pushes' && near ? Math.sin(k * Math.PI) * 3.2 : 0, q = beside(line, mid, side, reach - lean), moving = goes(q.x, q.z, small ? HURRIES : HURRIES * (now.does === 'stoops' ? 0.62 : 0.8), watch(mid) + (back ? Math.PI : 0))
           if (moving && Math.hypot(q.x - at.x, q.z - at.z) > 6) return pose(now.does === 'pushes' ? 'run' : small ? 'run' : 'walk', g.t * (small ? LEGS : 1.3))
           if (near && every) { const was = Math.floor(g.blow / every + 0.5); g.blow += seconds; if (Math.floor(g.blow / every + 0.5) > was) knock(mid, now.does === 'bites' ? ROOF : 4) } else g.blow = 0
           switch (now.does) {

@@ -230,7 +230,7 @@ export function lineSays(park: FbPark, hold: Hold, aim: Aim, reading: LineReadin
   if (more > 0) out.push(row(null, LINE_HAND.far(more)))
   if (reading) {
     // What this click brings the riders to scream at: the one thing that is most of it.
-    const from = before?.long ?? 0, [top] = reading.thrills.filter((t) => t.why !== 'cabin' && t.at > from + 1e-6).sort((a, b) => b.worth - a.worth)
+    const from = before?.long ?? 0, [top] = reading.thrills.filter((t) => t.why !== 'cabin' && t.at > from + 1e-6).sort((a, b) => (hold.next === 'glass' ? Number(b.why === 'glass') - Number(a.why === 'glass') : 0) || b.worth - a.worth)
     if (top) out.push(row('paw', thrillSays(park, top, 'closed')))
     // What it sees and what spoils it stands on the ground itself, each with its number; what is near and hidden does not.
     const hides = reading.hidden.filter((h) => h.at > from - 1 && !(before?.hidden ?? []).some((b) => b.pen === h.pen))

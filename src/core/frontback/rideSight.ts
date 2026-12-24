@@ -260,7 +260,7 @@ function spoils(park: FbPark, samples: readonly Sample[], glass: boolean): Works
 }
 
 /** How much people want to see it: what makes one sight the best of a ride. */
-const wonder = (m: Pick<SightMark, 'thing' | 'worth'>): number => m.worth * (m.thing.species ? FB_SPECIES[m.thing.species].crowd : m.thing.kind === 'herd' ? 500 : 40)
+const wonder = (m: Pick<SightMark, 'thing' | 'worth' | 'within'>): number => m.worth * (m.within ? 1.8 : 1) * (m.thing.species ? FB_SPECIES[m.thing.species].crowd : m.thing.kind === 'herd' ? 500 : 40)
 
 /** How a ride looks at what it passes. */
 export interface RideLook {
