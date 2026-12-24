@@ -68,8 +68,10 @@ export interface Stage { readonly act: BreachAct; readonly at: Vec2 }
 
 /** The one night of a test park, and an open level place on it to stand an animal at. */
 export function openStage(park: Parameters<typeof oneNight>[0] = 'exposed'): Stage {
-  const act = oneNight(park)
-  const { level } = act
+  const laid = oneNight(park)
+  // Whatever this park's big one is, the table's is the tyrannosaur.
+  const level = { ...laid.level, bigOne: { ...laid.level.bigOne!, species: 'tyrannosaurus' as const }, headline: { ...laid.level.headline, species: 'tyrannosaurus' as const } }
+  const act: BreachAct = { ...laid, level }
   const m = level.cellWorldMetres
   let best: { at: Vec2; rough: number } | null = null
   for (let x = 60; x < 900; x += 12)
@@ -188,20 +190,28 @@ function shape(night: DrawnNight, act: BreachAct, body: Actor, step: number): st
   const { at, yaw, scale } = bodyOf(seenBy(act, body), yourEye(act.level, act.breach.player))
   const out: string[] = []
   const slabs = new Map<number, [x0: number, x1: number, y0: number, y1: number]>()
-  const feet: [number, number, number][] = []
+  const feet: (readonly [number, number, number])[] = []
   const [sin, cos] = [Math.sin(yaw), Math.cos(yaw)]
-  const parts = night.parts()
-  for (const { leg, corners } of parts)
-    for (let i = 0; i < corners.length; i += 3) {
-      const [dx, dy, dz] = [corners[i]! - at.x, corners[i + 1]! - at.y, corners[i + 2]! - at.z]
-      const [x, y, z] = [(dx * cos - dz * sin) / scale, dy / scale, (dx * sin + dz * cos) / scale]
+  for (const { leg, corners } of night.parts())
+    for (let i = 0; i < corners.length; i += 9) {
+      const three = [0, 3, 6].map((j) => {
+        const [dx, dy, dz] = [corners[i + j]! - at.x, corners[i + j + 1]! - at.y, corners[i + j + 2]! - at.z]
+        return [(dx * cos - dz * sin) / scale, dy / scale, (dx * sin + dz * cos) / scale] as const
+      })
       if (leg) {
-        feet.push([x, y, z])
+        feet.push(...three)
         continue
       }
-      const n = Math.round(z / step)
-      const s = slabs.get(n) ?? [Infinity, -Infinity, Infinity, -Infinity]
-      slabs.set(n, [Math.min(s[0], x), Math.max(s[1], x), Math.min(s[2], y), Math.max(s[3], y)])
+      // Where the plane across its length at every `step` cuts the triangle.
+      for (const [p, q] of [[three[0]!, three[1]!], [three[1]!, three[2]!], [three[2]!, three[0]!]] as const) {
+        const [lo, hi] = p[2] <= q[2] ? [p, q] : [q, p]
+        for (let n = Math.ceil(lo[2] / step); n * step <= hi[2]; n++) {
+          const t = hi[2] - lo[2] < 1e-9 ? 0 : (n * step - lo[2]) / (hi[2] - lo[2])
+          const [x, y] = [lo[0] + (hi[0] - lo[0]) * t, lo[1] + (hi[1] - lo[1]) * t]
+          const c = slabs.get(n) ?? [Infinity, -Infinity, Infinity, -Infinity]
+          slabs.set(n, [Math.min(c[0], x), Math.max(c[1], x), Math.min(c[2], y), Math.max(c[3], y)])
+        }
+      }
     }
   const r = (v: number): string => String(Math.round(v * 100) / 100)
   const rows = [...slabs].sort((a, b) => a[0] - b[0])
