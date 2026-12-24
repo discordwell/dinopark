@@ -9,6 +9,7 @@ import type { ActorId, PackId, RelayId, SiteCell } from '../../contract/ids.ts'
 import type { GuardScene, SoundCue, SoundName, Vec3 } from '../../contract/view.ts'
 import { GUARD_SCENE, WARNING } from '../data/look.ts'
 import { guardDown, guardSceneOf } from '../guardScene.ts'
+import { hypot } from '../geom/exactMath.ts'
 import { right } from '../geom/vec2.ts'
 import { BUMP, HURT, PACK_HEARD, PACK_RISE, SAVE_SOUND, TOWN_GATE_SOUND, VOICES, WINDUP } from '../data/sound.ts'
 import { CELL_WORLD_METRES } from '../data/scale.ts'
@@ -24,7 +25,7 @@ const ground = (p: Vec2): Vec3 => ({ x: p.x, y: 0, z: p.z })
 /** A round going in where it ends, and through leaves on its way, behind the bang and later the farther off (ROUND_SOUND). */
 const goesIn = (ends: RoundEnds | undefined): SoundCue[] => {
   if (ends === undefined) return []
-  const heard = (what: RoundIn | 'leaves', at: Vec3): SoundCue => ({ ...cue(`round.${what}`, at), after: ROUND_SOUND.afterSeconds + Math.hypot(at.x - ends.from.x, at.y - ends.from.y, at.z - ends.from.z) / ROUND_SOUND.metresASecond })
+  const heard = (what: RoundIn | 'leaves', at: Vec3): SoundCue => ({ ...cue(`round.${what}`, at), after: ROUND_SOUND.afterSeconds + hypot(at.x - ends.from.x, at.y - ends.from.y, at.z - ends.from.z) / ROUND_SOUND.metresASecond })
   return [...(ends.leaves === undefined ? [] : [heard('leaves', ends.leaves)]), ...(ends.in === null ? [] : [heard(ends.in, ends.at)])]
 }
 const atCell = (cell: SiteCell): Vec3 => ground(cellCentreWorld(cell, CELL_WORLD_METRES))

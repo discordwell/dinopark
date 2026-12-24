@@ -254,7 +254,7 @@ function boltsOf(b: Pick<BreachState, 'rooms'>, own: number): number {
  */
 export function areasBolts({ areas, done, seen }: Pick<Journey, 'areas' | 'done' | 'seen'>): number {
   const here = seen.at(-1)!, order = [...done.filter((a) => a !== here), here, ...areas.filter((a) => a !== here && !done.includes(a))]
-  const own = order.indexOf(here), names = order.reduce((n, a, i) => n + (BOLT_AREAS.indexOf(a) + 1) * 10 ** i, 0)
+  const own = order.indexOf(here), names = order.reduceRight((n, a) => n * 10 + BOLT_AREAS.indexOf(a) + 1, 0)
   return areas.length + 10 * own + 100 * ((1 << own) - 1) + 100_000 * names
 }
 
