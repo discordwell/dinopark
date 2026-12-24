@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { IDLE_INPUT, type FirstPersonInput } from '../../contract/breach.ts'
 import type { BreachAct } from '../../contract/game.ts'
-import type { Goal, RoadSpec } from '../../contract/journey.ts'
+import type { Goal, JeepNight, RoadSpec } from '../../contract/journey.ts'
 import { advanceBreach } from '../acts/breach.ts'
 import { wrapAngle } from '../breach/player.ts'
 import { TICK_HZ } from '../data/scale.ts'
@@ -52,6 +52,58 @@ describe('a road of the night', () => {
 
 const middle = (s: BreachAct['level']['geometry']['colliders'][number]['shape']): { x: number; z: number } =>
   s.kind === 'circle' ? s.center : s.kind === 'wall' ? { x: (s.a.x + s.b.x) / 2, z: (s.a.z + s.b.z) / 2 } : { x: (s.min.x + s.max.x) / 2, z: (s.min.z + s.max.z) / 2 }
+
+describe('its key and its wheel', () => {
+  const sat = (): { readonly step: (input: Partial<FirstPersonInput>, ticks?: number) => void; readonly said: string[]; readonly jeep: () => JeepNight; readonly act: () => BreachAct } => {
+    let act = roadNight({ ...specOf(2), late: 0 }, from)
+    const spec = act.level.road!.jeeps[0]!, said: string[] = []
+    act = { ...act, breach: { ...act.breach, player: { ...act.breach.player, at: onJeep(spec, { ahead: 0, right: -1.9 }), yaw: spec.yaw - Math.PI / 2, underground: null, inside: null } } }
+    const step = (input: Partial<FirstPersonInput>, ticks = 1): void => { for (let i = 0; i < ticks; i++) {
+      const n = advanceBreach(act, { ...IDLE_INPUT, ...input })
+      if (!n.ok || n.state.act !== 'breach') throw new Error('the night is over')
+      for (const e of n.events) if (e.kind === 'jeep') said.push(e.what)
+      act = n.state
+    } }
+    step({ use: true })
+    step({}, 1.5 * TICK_HZ)
+    said.length = 0
+    return { step, said, jeep: () => act.breach.jeeps![0]!, act: () => act }
+  }
+  // "Whether his keys started the jeep or it would have started anyway he does not know" (playtest far-3).
+  it.each([['use', { use: true }], ['ahead', { moveZ: 1 }]] as const)('a tap of %s is a turn of the key with its own cough, and the next catches', (_name, key) => {
+    const { step, said, jeep } = sat()
+    step(key, 3)
+    step({}, 3 * TICK_HZ)
+    expect(said, 'one turn, one cough, and nothing by itself').toEqual(['turns', 'coughs'])
+    expect(jeep().runs).toBe(false)
+    step(key, 3)
+    step({}, 2 * TICK_HZ)
+    expect(said).toEqual(['turns', 'coughs', 'turns', 'catches'])
+    expect(jeep().runs).toBe(true)
+  })
+  it('tapped at without end it runs, and he sits in it', () => {
+    const { step, jeep, act } = sat()
+    for (let i = 0; i < 4 * TICK_HZ; i++) step({ use: i % 6 < 3 })
+    expect([jeep().runs, act().breach.player.jeep?.leaves]).toEqual([true, undefined])
+  })
+  it('the wheel goes where he leans, standing and rolling, and his hands with it; leant on all the way he gets down', () => {
+    const { step, jeep, act } = sat(), wheel = (): number => breachView(act(), []).entities.find((e) => e.key === 'jeep:wheel:0')!.clipTime
+    const rest = wheel()
+    step({ moveX: 1 }, 15)
+    expect(wheel() - rest, 'to the right').toBeGreaterThan(0.25)
+    step({}, 30)
+    expect(wheel()).toBeCloseTo(rest)
+    expect(act().breach.player.jeep?.leaves, 'a lean does not put him out of it').toBeUndefined()
+    step({ use: true }, 5 * TICK_HZ)
+    step({ moveZ: 1 }, 3 * TICK_HZ)
+    const straight = jeep().lean
+    step({ moveZ: 1, moveX: -1 }, 10)
+    expect([straight, jeep().lean]).toEqual([0, -1])
+    const again = sat()
+    again.step({ moveX: -1 }, 1.5 * TICK_HZ)
+    expect(again.act().breach.player.jeep?.leaves).toBeDefined()
+  })
+})
 
 describe('the jeep that runs', () => {
   const drive = (seed: number, hides: boolean, hand: -1 | 0 | 1 = 0): { readonly touched: ReadonlySet<string>; readonly act: BreachAct; readonly hurts: number; readonly seconds: number; readonly off: number; /** Metres his seat was under what the road goes over, and the highest it went over the bare ground. */ readonly under: number; readonly over: number } => {

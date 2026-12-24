@@ -708,10 +708,12 @@ const comesToTheGate = (level: BreachLevel, b: BreachState, gate: Vec2): boolean
   return gap <= TOWN_GATE.comes.at || (gap <= TOWN_GATE.comes.metres && openBetween(level, b.player.at, gate, 3.5))
 }
 
+/** Whether the gate's leaves stand in their piers. */
+export const gateIsOpen = (b: BreachState): boolean => b.mapNight?.gateOpens !== undefined && b.tick - b.mapNight.gateOpens >= ticksOf(MAP_LIE.gateOpenSeconds)
+
 /** R178 (4): the night ends at the town's gate once it stands open and you are at it. */
 export function outAtTheGate(level: BreachLevel, b: BreachState): boolean {
-  const opens = b.mapNight?.gateOpens
-  if (level.way === undefined || opens === undefined || b.tick - opens < ticksOf(MAP_LIE.gateOpenSeconds)) return false
+  if (level.way === undefined || !gateIsOpen(b)) return false
   if (b.player.underground !== null || aloft(level, b.player)) return false
   // R214: or anywhere in the open gap, its whole width (TOWN_GATE.gap).
   const { across, out } = gateFrame(level.way, b.player.at)

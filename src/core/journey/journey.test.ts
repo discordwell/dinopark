@@ -25,7 +25,7 @@ import { TOWN_WALL } from '../breach/townWall.ts'
 import { shutOff } from '../breach/wayThrough.ts'
 import { ROAD_GROUND } from './roadLies.ts'
 import { goalsOf, startJourney } from './areas.ts'
-import { legOver } from './clock.ts'
+import { legOver, veilOf } from './clock.ts'
 import { cutJourney, headedFor, layingOf, layLeg, nextLeg } from './legs.ts'
 import { morningsOf } from './morning.ts'
 
@@ -44,7 +44,17 @@ function goneOut(given: BreachAct, to?: Goal): BreachAct {
   // It opens as he stands before it, and he walks through.
   for (let i = 0; i < 40 * TICK_HZ && act.journey!.through === undefined; i++) act = step(act, { ...IDLE_INPUT, moveZ: i > 8 * TICK_HZ || road !== undefined ? 1 : 0 })
   expect(act.journey!.through?.to, 'he is through the gate').toBe(to ?? 'road')
-  while (!legOver(act)) act = step(act)
+  // Whoever stands there and looks about, or turns back, is not taken on: "he went out by the great gate by accident" (playtest far-3, 889 to 912).
+  const line = act.breach.player.at
+  for (let i = 0; i < 6 * TICK_HZ; i++) act = step(act, { ...IDLE_INPUT, yawDelta: 0.05 })
+  expect([legOver(act), veilOf(act)], 'standing there he stays, and it is light').toEqual([false, 0])
+  act = { ...act, breach: { ...act.breach, player: { ...act.breach.player, yaw: gate.yaw } } }
+  for (let i = 0; i < 4 * TICK_HZ; i++) act = step(act, { ...IDLE_INPUT, moveZ: 1 })
+  expect(distance(act.breach.player.at, line), 'nor back through the leaves').toBeLessThan(3)
+  expect(legOver(act)).toBe(false)
+  act = { ...act, breach: { ...act.breach, player: { ...act.breach.player, yaw: gate.yaw + Math.PI } } }
+  for (let i = 0; i < 12 * TICK_HZ && !legOver(act); i++) act = step(act, { ...IDLE_INPUT, moveZ: 1 })
+  expect(legOver(act), 'he goes on along the road, and it is the next leg').toBe(true)
   return act
 }
 

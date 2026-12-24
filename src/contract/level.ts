@@ -343,6 +343,8 @@ export interface BreachLevel {
   readonly byRoad?: true
   /** R339: its gate leads to a road and not to the town, so what R335 says of the last walk does not happen here. */
   readonly onward?: true
+  /** The solids, by id, that let his own feet by and nothing else's: an open gate's leaves (src/core/journey/gates.ts `underHisFeet`). Never kept. Absent: none. */
+  readonly parted?: ReadonlySet<string>
   /** R341 (src/core/journey/worse.ts): those who did not get away, where they lie. Absent: none is shown. */
   readonly lie?: readonly LyingDead[]
 }

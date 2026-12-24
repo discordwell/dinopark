@@ -28,14 +28,17 @@ export const BOLT_AREAS: readonly Exclude<Goal, 'town'>[] = ['landing', 'stables
 
 /** A gate between a leg and the next (the area's gate on its road, and the road's own ends). */
 export const LEG_GATE = {
-  /** He is through it this far past its line. */
-  pastMetres: 1.1,
+  /** He is through it this far past its line: a step or two of his own beyond the leaves. Nearer than `back` he does not come to them again, nor what hunts him from within. */
+  pastMetres: 2.3,
+  back: 1.1,
+  /** And goes on once he walks away from it and is so far past: "he went out by the great gate by accident" (playtest far-3, 889 to 912), the dark came by the clock. */
+  onMetres: 4.2,
   /** Its leaves come together behind him over this long; no sooner than this does the next leg begin. */
   shutSeconds: 2.6,
   /** Where he stands as the next leg begins, metres before its gate's line. */
   inMetres: 2.6,
-  /** Between them it goes dark before his eyes from and to these seconds after he is through, and clears from and to these of the next leg. */
-  darkens: [1.1, 2.3],
+  /** Between them it goes dark before his eyes from and to these seconds after he goes on, and clears from and to these of the next leg. */
+  darkens: [0, 1.2],
   clears: [0.5, 2.2],
   /** Past a road's fork by this much, the area at the end of that arm is laid. */
   armMetres: 26,
@@ -46,7 +49,7 @@ export const ROAD_LIES = {
   /** The ground it is laid on, in site cells: across and down, inside the site's 30 by 20. */
   cells: { from: 4, to: 26, top: 0, bottom: 20 },
   /** A gate stands this far inside the ground's edge. */
-  gateIn: 5,
+  gateIn: 10,
   /** Two arms' ends are no nearer each other than this, round the middle (radians). */
   apart: 0.95,
   /** Its fork lies this far along the way from the gate he comes out of to the middle of the ground. */
@@ -125,8 +128,13 @@ export const JEEP = {
   /** Getting in and getting down. */
   inSeconds: 1.1,
   outSeconds: 0.8,
-  /** The key: held over so long it catches; at `cough` it dies once and is turned again without letting go; in one that wants something ahead held so long gets him down. */
-  key: { seconds: 2.9, cough: 1.45, givesUp: 1.4 },
+  /**
+   * The key. A turn of it runs the starter to a cough at `cough`, however soon he lets go; the next catches, at `seconds` of the starter in all. Kept down it is turned again
+   * `again` after the cough. In one that wants something ahead held so long gets him down. And use, tapped at it, gets him down no sooner than `settles` after it caught.
+   */
+  key: { seconds: 2.9, cough: 1.45, again: 0.9, givesUp: 1.4, settles: 1.5 },
+  /** The wheel goes with his lean, so much of the whole way over a second, rolling and standing; standing, one who leans on it all the way over gets down. */
+  wheel: { rolls: 4, stands: 0.85 },
   /** Its paces: driven, held to at the fork so that nobody has to be quick, and backwards; how it gathers and how it slows. */
   pace: { drives: 9.2, hurries: 11.4, fork: 4, back: 2.2, gathers: 2.6, brakes: 5.4, coasts: 1.5 },
   /** How far off the middle of the road it goes, and how quickly. */

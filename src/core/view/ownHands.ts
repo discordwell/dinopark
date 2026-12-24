@@ -63,8 +63,8 @@ function reachOf(act: BreachAct, caps: readonly Keycap[], hold: number | null, s
         return { grip: 'take', at: u.at, done: null, strain: 0 }
       // R340: a jeep's door, its key held over, what it wants.
       case 'jeep': {
-        const { does, id } = u.use, turned = b.jeeps![id]?.turned ?? 0
-        return { grip: does === 'key' ? 'press' : 'take', at: u.at, done: does === 'key' && b.useHeld ? Math.min(1, turned / JEEP.key.seconds) : null, strain: does === 'key' && b.useHeld ? 0.6 : 0 }
+        const { does, id } = u.use, n = b.jeeps![id], turned = n?.turned ?? 0, over = n?.over === true || n?.asks === true
+        return { grip: does === 'key' ? 'press' : 'take', at: u.at, done: does === 'key' && over ? Math.min(1, turned / JEEP.key.seconds) : null, strain: does === 'key' && over ? 0.6 : 0 }
       }
       default:
         return roomReachOf(level, b, u)
