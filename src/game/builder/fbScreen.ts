@@ -78,6 +78,8 @@ export interface FbModel {
 export interface RunningPart {
   /** Its panels on the page, which a ticket on the land keeps clear of as it does of this screen's own. */
   readonly panels: readonly HTMLElement[]
+  /** The pen looked at is being dressed: nothing is laid over its colours. */
+  readonly dressing?: boolean
   /** The keepers on their rounds. */
   readonly keepers: readonly GuestView[]
   /** Seconds of the zoo's life this frame: none while it is paused. */
@@ -1273,7 +1275,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
         const cell = at ? Math.floor(at.z / M) * W + Math.floor(at.x / M) : -1
         if (at && cell >= 0 && cell < W * H) marks.push({ cell: cell as never, colour: '#ed4034', opacity: 0.6 })
       }
-      if (m.inspecting !== null) {
+      if (m.inspecting !== null && !m.running?.dressing) {
         const pen = penById(m.park, m.inspecting)
         if (pen) for (const c of squareCells(pen.corner, sideOf(pen)) ?? []) marks.push({ cell: c as never, colour: '#ffb928', opacity: 0.22 })
       }

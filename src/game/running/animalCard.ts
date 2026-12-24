@@ -93,6 +93,8 @@ export interface AnimalCard {
   readonly el: HTMLElement
   /** The pen's own look laid open as the next card comes. */
   dressing(): void
+  /** Its pen's look lies open. */
+  isDressing(): boolean
   /** R350: the look to draw a pen in while the button that would give it is pointed at: seen before the click; null: as it is. */
   tries(): { readonly pen: number; readonly look: PenLook } | null
   /** `born`: on the island, what it was born with and the way to its mates (areas/breedUi.ts), and the one place it opens in, by the pixel its right side ends at. `at` where the pen's right corner is on the page; `near`: the view itself is close to the animal. `top`: pixels kept clear at the window's top; `clear`: panels it keeps off. */
@@ -230,6 +232,7 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
   return {
     el,
     dressing() { opened = true },
+    isDressing: () => pen !== null && opened && !el.hidden,
     tries: () => (pen !== null && opened && walks && !el.hidden && !look.walk && paper.querySelector('[data-action="walk"]:hover') ? { pen, look: { ...look, walk: { day: 0 } } } : null),
     window: () => (el.hidden || el.classList.contains('near') ? null : live.getBoundingClientRect()),
     frame(v, at, near, topRoom, naming, clear, born) {
