@@ -7,7 +7,7 @@
 import { COMFORT } from '../../core/view/comfort.ts'
 import * as T from 'three'
 import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
-import type { EntityView, LightingPreset, RailCap, SoundCue } from '../../contract/view.ts'
+import type { EntityView, LightingPreset, RailCap, SceneryView, SoundCue } from '../../contract/view.ts'
 import { HANDS, HURT_HELD, MAP_FACE, MOVING_REACH, NIGHT_PRINT } from '../../core/data/look.ts'
 import { createPairing } from './sockets.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
@@ -15,7 +15,7 @@ import { builderDay, type SceneLighting } from '../../gfx/lighting.ts'
 import { compyPack } from '../../assets/looks/brochure/pack-stock.ts'
 import { flinchHeld } from '../../assets/looks/brochure/index.ts'
 import { createEntityLayer } from '../render/entities.ts'
-import type { MountFirstPerson } from '../screens.ts'
+import type { MountFirstPerson, Screen as Mounted, ScreenHost } from '../screens.ts'
 import { createBriefLights, createMuzzleFlash } from '../scene/brief.ts'
 import { createMovingLights, createNightAir, createNightLight, entityLights, handLamps, type NightAir } from '../scene/night.ts'
 import { createMarks, lampMarks, tagged } from '../scene/marks.ts'
@@ -62,7 +62,14 @@ import type { FirstPersonView } from '../../contract/view.ts'
 /** Scenery farther than this is hidden; the fog has swallowed it anyway. */
 const DRAW_METRES: Readonly<Record<LightingPreset, number>> = { breachNight: NIGHT_PRINT.drawMetres, consoleDusk: 220, builderDay: 400 }
 
+/** Mounted at once. */
 export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
+  const steps = mounting(host, scenery)
+  for (;;) { const r = steps.next(); if (r.done === true) return r.value }
+}
+
+/** Mounted a piece at a time, for a page that goes on drawing something else before it (app/hooks.ts `settles`): each `yield` is a place to let a frame go by. */
+export function* mounting(host: ScreenHost, scenery: SceneryView): Generator<undefined, Mounted<FirstPersonView>, undefined> {
   const { stage, overlay } = host
   const { scene, camera } = stage
 
@@ -89,6 +96,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   // R242: the night's look over everything drawn (src/game/horror).
   const horrorSize = new T.Vector2(1, 1)
   const horror = breach && scenery.horror ? makeHorror({ camera, root, viewport: horrorSize, still: stillViews, scenery, ...(scenery.paper ? { pens: scenery.paper.pens } : {}) }) : null
+  yield
   const printer = breach ? createNightPrint(renderer, horror?.grade) : null
   const night = printer ? createNightLight(printer.viewport, stillViews) : null
   // R57, R79: each light drawn by its kind (marks.ts); the helicopter's running lights far off are points (points.ts).
@@ -178,10 +186,13 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   const look = breach ? 'breach' : 'builder'
   // The walk's life and the meadow's flowers are drawn instanced by asset and variant, as the builder draws them.
   const still = createEntityLayer(sceneryGroup, { shareStill: true, prepare, look, instanced: new Set([...INSTANCED, ...WALK_LIFE_INSTANCED, ...GARDEN_INSTANCED, 'plant.meadow']) })
+  yield
   still.sync(stillViews)
+  yield
   // The land (src/contract/land.ts): the ground itself, with its walls, water, rock and bridges, in place of the lawn, made round the eye as it goes.
   const land = scenery.land === undefined ? null : createLand(scenery.land, scenery.wells)
   if (land !== null) root.add(land.group)
+  yield
   const kerb = night ? createKerb(scenery.entities) : null
   if (kerb && night) {
     night.apply(kerb, 'kerb')
@@ -209,12 +220,14 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   }
   // R57: the cat's eyes along the paving's edges, found once; round ten: and the cables' collars, so a lead over open ground reads.
   const reflectors = night ? [...reflectorPoints(scenery.entities), ...collarPoints(scenery.cables ?? [])] : []
+  yield
   // R294: his gondolas' stations, towers and cables, culled with the rest.
   const cableways = drawCableways(breach ? scenery.own : undefined)
   // R326: and his coasters, their trains apart, which are among what moves.
   registerAssets([nightHead])
   const coasters = drawCoasters(breach ? scenery.own : undefined), headOn = headsOf(breach ? scenery.own : undefined)
   for (const piece of [...cableways.pieces, ...coasters.pieces]) sceneryGroup.add(piece)
+  yield
   const reach = cullSpheres(sceneryGroup)
   // The look's compys draw as one batch for every live one (its compyPack): a feeding party is three draws.
   // An effect (fx.*) shows in the view only in the frame of its event; the layer plays its clip to the end.
@@ -232,19 +245,23 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   // The builder's picture of the park, rendered once when the map is first held up.
   let picture: ParkPicture | null = null
   // art/exhibits: the paper shows each pen as the exhibit built by day.
-  const plan = scenery.plan && { ...scenery.plan, entities: exhibitsOnPaper(scenery.plan.entities, scenery.pens) }
+  // Where the printed map is coming, nobody has today's in his hands before it: its picture is not made (0.3 s of the night's first frame).
+  const plan = scenery.paper === undefined && scenery.plan !== undefined ? { ...scenery.plan, entities: exhibitsOnPaper(scenery.plan.entities, scenery.pens) } : undefined
   const mapFace = createMapFace(() => (plan ? (picture = parkPicture(renderer, plan, { width: MAP_FACE.picture[0], height: MAP_FACE.picture[1] }, { northUp: MAP_FACE.northUp })) : null), plan?.site.cellWorldMetres ?? CELL_WORLD_METRES)
   // home/paper-map (R240): the printed map in the hands, where the level has one: loaded only then, and until it
   // is printed the night holds today's.
   let paper: import('../paper/held.ts').HeldPaper | null = null
   let gone = false
-  if (scenery.paper) {
-    const survey = scenery.paper
-    void import('../paper/held.ts').then(async ({ sheetOf, createHeldPaper }) => {
-      const made = await sheetOf(renderer, survey)
-      if (gone) return
-      mapFace.printed(made.canvas)
-      paper = createHeldPaper(renderer.domElement, made)
+  if (scenery.paper || scenery.isle) {
+    const { paper: survey, isle } = scenery
+    void import('../paper/held.ts').then(async ({ sheetOf, isleOf, createHeldPaper }) => {
+      // The area he is in on top, the island on the back; on a road the island alone (R342).
+      const area = survey === undefined ? [] : [await sheetOf(renderer, survey)]
+      const back = isle === undefined ? [] : [await isleOf(renderer, isle)]
+      const [top, ...rest] = [...area, ...back]
+      if (gone || top === undefined) return
+      mapFace.printed(top.canvas)
+      paper = createHeldPaper(renderer.domElement, [top, ...rest])
     })
   }
   // The map's face as drawn, for the look tools (.audit and tools/look); play never reads it.

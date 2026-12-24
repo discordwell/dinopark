@@ -20,10 +20,12 @@ import type { BreachProfile } from '../data/bot.ts'
 import { BEARINGS, MAP_LIE, MAP_READERS, WAY_MEASURE, type MapReader } from '../data/mapNight.ts'
 import { MAP, PLAYER } from '../data/breach.ts'
 import { TICK_HZ } from '../data/scale.ts'
-import { distance, sub, add, type Vec2 } from '../geom/vec2.ts'
-import { cellCentreWorld } from '../ids.ts'
+import { distance, forward, sub, add, type Vec2 } from '../geom/vec2.ts'
+import { cellCentreWorld, cellOfWorld } from '../ids.ts'
 import { drawnBearings } from '../breach/mapNight.ts'
 import { wrapAngle } from '../breach/player.ts'
+import { offLine } from '../journey/roadLine.ts'
+import type { RoadLevel } from '../../contract/journey.ts'
 import { costTo, inSight } from './feet.ts'
 
 /** What the map-reading player holds in its head between ticks (BotMind.way). */
@@ -80,6 +82,15 @@ export interface WayGoal {
   readonly why: 'relay' | 'gate' | 'look'
 }
 
+/** Which arm he is for: the road's seed gives his taste, and once he is well down one, that one. */
+export function armFor(road: RoadLevel, at: Vec2): number {
+  const taste = road.spec.seed % road.lines.length
+  if (road.fork === null) return 0
+  const all = road.lines.map((l) => offLine(l, at)), fork = offLine(road.lines[0]!, road.fork).along
+  const best = all.reduce((k, o, i) => (o.d < all[k]!.d - 0.01 ? i : k), 0)
+  return all[best]!.along > fork + 20 && all.every((o, i) => i === best || o.d > all[best]!.d + 6) ? best : taste
+}
+
 /** Walking cost from where it believes it stands to `to`. */
 const costFor = (level: BreachLevel, b: BreachState, from: Vec2, to: Vec2): number => costTo(level, b, from, to, 1)
 
@@ -93,6 +104,9 @@ export function wayGoal(level: BreachLevel, b: BreachState, mind: WayMind | unde
   const way = level.way
   if (night === undefined || way === undefined) return null
   const from = believed(b, mind).player.at
+  // R339: on a road, the end of the arm it is for (driverBot.ts); and through its gate.
+  const end = level.road?.ends[armFor(level.road, from) + 1]
+  if (end !== undefined && end.to !== 'town') return { at: { x: end.at.x - forward(end.yaw).x * 3, z: end.at.z - forward(end.yaw).z * 3 }, cell: cellOfWorld(end.at, level.cellWorldMetres)!, why: 'gate' }
   if (night.gateOpens !== undefined) {
     // R335: out is over its line, not before it.
     const over = b.hands !== undefined && distance(from, way.town.at) < 5 ? fromGateFrame(way, 0, TOWN_GATE.comes.line - 0.15) : way.town.at

@@ -8,6 +8,7 @@ import type { PackId, Tick } from '../../../contract/ids.ts'
 import type { BreachLevel } from '../../../contract/level.ts'
 import type { PairMind, Prowling } from '../../../contract/prowl.ts'
 import { CABLE_HEARD, FOLLOWS as F } from '../../data/ownNight.ts'
+import { JEEP } from '../../data/journey.ts'
 import { HEIGHTS } from '../../data/ground.ts'
 import { TICK_HZ } from '../../data/scale.ts'
 import { add, distance, scale, sub, type Spot, type Vec2 } from '../../geom/vec2.ts'
@@ -16,6 +17,7 @@ import { fitOf, HUNTER, openNear, wayBetween } from '../../ground/ways.ts'
 import { tickOf } from '../../ids.ts'
 import { PROWLERS } from '../../data/prowl.ts'
 import { roundOf, yawOf } from './prowlRounds.ts'
+import { MOTOR_LINE } from '../../journey/jeepCalls.ts'
 
 /** A cabin whose motor runs, or that hangs dead: where it is, and by which stair whoever is in it comes down. */
 export interface Hum {
@@ -53,6 +55,7 @@ export function followCables(level: BreachLevel, input: Pick<AnimalTickInput, 't
   /** Over anything it could come up to: a bound's height over its feet. */
   const outOfReach = (m: PairMind): boolean => player.up !== undefined && pairs.get(m.pack)!.every((a) => feetOf(level, player) - feetOf(level, a) > HEIGHTS.bound.most)
   const next = minds.map((m): PairMind => {
+    if (m.follows?.line === MOTOR_LINE) return m
     if (m.knows !== 'following') {
       const calm = m.follows === undefined ? m : lets(m, m.knows, m.since)
       // One that comes at him while he hangs over it goes along under him.
@@ -115,16 +118,16 @@ export function followCables(level: BreachLevel, input: Pick<AnimalTickInput, 't
 /** One tick of one of a pair that goes by the hum; `walk` takes it a step down a way (prowl.ts `down`). */
 export function followOn(level: BreachLevel, a: Actor, mind: PairMind, i: number, tick: Tick, walk: (a: Actor, way: readonly Spot[], pace: number) => { readonly a: Actor; readonly way: readonly Spot[] }, turn: (from: number, to: number) => number): Actor {
   // One of them on each side of the cabin's way, where whoever looks over its side has it under his eyes.
-  const f = mind.follows!, to = f.waits ?? (f.side === undefined ? f.at : add(f.at, add(scale(f.side, i % 2 === 0 ? F.besideMetres : -F.besideMetres), scale({ x: f.side.z, z: -f.side.x }, (f.rank ?? 0) * F.rankMetres))))
+  const f = mind.follows!, beside = f.near === true ? 1.5 : f.pace === undefined ? F.besideMetres : JEEP.calls.beside, to = f.waits ?? (f.side === undefined ? f.at : add(f.at, add(scale(f.side, i % 2 === 0 ? beside : -beside), scale({ x: f.side.z, z: -f.side.x }, (f.rank ?? 0) * (f.pace === undefined ? F.rankMetres : f.near === true ? 1.6 : 0)))))
   const inMode = (x: Actor, prowl: Prowling): Actor => ({ ...x, mode: 'prowl', timer: 0, prowl })
   const since = (does: Prowling['does']): Tick => (a.prowl?.does === does ? a.prowl.since : tick)
-  const gap = distance(a.at, to), stops = f.waits === undefined ? F.stopsMetres + i * 2 : 1.2 + i * 2.2
+  const gap = distance(a.at, to), stops = f.pace !== undefined ? 0.9 : f.waits === undefined ? F.stopsMetres + i * 2 : 1.2 + i * 2.2
   if (gap <= stops) return inMode({ ...a, facing: turn(a.facing, yawOf(a.at, f.at)) }, { does: 'looks', since: since('looks'), stage: 3 })
-  const pace = gap > F.pace.farMetres ? F.pace.far : F.pace.near
+  const pace = f.pace ?? (gap > F.pace.farMetres ? F.pace.far : F.pace.near)
   let way = a.prowl?.way ?? []
   // It goes by its ears: where the hum is now, asked once a second. A way it has not got (`[]`) is not asked for again before that: asked
   // every tick, it was 40 ms of each one while a pen lay between them (2026-12-23).
-  if (a.prowl?.way === undefined || ((tick as number) + (a.id as number) * 7) % TICK_HZ === 0) {
+  if (a.prowl?.way === undefined || ((tick as number) + (a.id as number) * 7) % (f.pace === undefined ? TICK_HZ : TICK_HZ / 3) === 0) {
     const p = openNear(level, fitOf(a.kind), { x: to.x, z: to.z, y: groundAt(level, to) }, 7)
     way = p === null ? [] : (wayBetween(level, HUNTER(a.kind), spotOf(level, a), p, PROWLERS.looksFor)?.at.slice(1) ?? [])
   }

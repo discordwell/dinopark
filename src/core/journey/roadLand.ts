@@ -1,0 +1,196 @@
+/**
+ * The country a road goes through (R340, R343), as the night's ground has it (src/contract/land.ts): the road between its ditches, the river
+ * under its bridge, footpaths off into the wood and back, and all along it something to be behind. Made of what the areas' own land is made of
+ * (LAND_CHARACTERS), so the same feet, eyes and pictures know it. From the road's spec alone: the same road every time it is laid. Pure.
+ */
+import type { RoadSpec } from '../../contract/journey.ts'
+import type { LandCharacter, LandCrossing, LandLamp, LandLevel, LandPoint, LandStand, LandStop, LandWay } from '../../contract/land.ts'
+import { ROAD_LIES } from '../data/journey.ts'
+import { LAND, LAND_CHARACTERS } from '../data/land.ts'
+import { areaSpec, type HeartId } from '../data/areas.ts'
+import { add, distance, scale, type Vec2 } from '../geom/vec2.ts'
+import * as exact from '../geom/exactMath.ts'
+import { standOf } from '../land/place/dress.ts'
+import { createRng } from '../rng.ts'
+import { ROAD_GROUND, type Lies } from './roadLies.ts'
+import { evenly, metresOf, offLine, pointAlong } from './roadLine.ts'
+
+const L = ROAD_LIES
+
+/** What the land round an area is made of out on its road. */
+const COUNTRY: Readonly<Record<'shore' | 'meadow' | 'plain' | 'cliff' | 'high' | 'forest', LandCharacter>> = { shore: 'water', meadow: 'wood', plain: 'heaps', cliff: 'quarry', high: 'quarry', forest: 'wood' }
+
+/** The country from the gate he comes out of on: the area's he leaves, then that of where he is going. */
+export function countryOf(spec: RoadSpec): readonly LandCharacter[] {
+  const of = (h: HeartId): LandCharacter => COUNTRY[areaSpec(h).land]
+  const to = spec.to[0]!
+  const first = of(spec.from), then = to === 'town' ? 'garden' : of(to)
+  return first === then ? [first, first === 'wood' ? 'heaps' : 'wood'] : [first, then]
+}
+
+const side = (v: Vec2): Vec2 => ({ x: -v.z, z: v.x })
+const point = (p: Vec2, y = 0): LandPoint => [p.x, p.z, y]
+const inGround = (p: Vec2, by = 3): boolean => p.x > ROAD_GROUND.min.x + by && p.x < ROAD_GROUND.max.x - by && p.z > ROAD_GROUND.min.z + by && p.z < ROAD_GROUND.max.z - by
+
+/** What has a place on the ground already, which nothing that is laid later stands in: a middle and how far round it is kept. */
+export interface Kept { readonly at: Vec2; readonly radius: number }
+
+/** The road's surface, in one length for its trunk and one for each arm past the fork. */
+function surfaces(lies: Lies): { readonly id: string; readonly at: readonly Vec2[] }[] {
+  const { lines, fork } = lies
+  if (fork === null) return [{ id: 'road:0', at: lines[0]! }]
+  const s = offLine(lines[0]!, fork).along
+  const from = (line: readonly Vec2[], a: number, b: number): Vec2[] => { const n = Math.max(1, Math.round((b - a) / 4)); return Array.from({ length: n + 1 }, (_, i) => pointAlong(line, a + ((b - a) * i) / n).at) }
+  return [{ id: 'road:trunk', at: from(lines[0]!, 0, s) }, ...lines.map((l, i) => ({ id: `road:${i}`, at: from(l, offLine(l, fork).along - 1, metresOf(l)) }))]
+}
+
+export function roadLand(spec: RoadSpec, lies: Lies, kept: readonly Kept[]): LandLevel {
+  const rng = createRng(spec.seed).fork('country')
+  const country = countryOf(spec)
+  const mid = { x: (ROAD_GROUND.min.x + ROAD_GROUND.max.x) / 2, z: (ROAD_GROUND.min.z + ROAD_GROUND.max.z) / 2 }
+  const start = lies.ends[0]!.at
+  // Two kinds of country, each round its own end of the road, so that the banks change on the way.
+  const out = { x: mid.x - start.x, z: mid.z - start.z }
+  const zoneBox = (at: Vec2): LandLevel['zones'][number]['box'] => ({ min: { x: at.x - 60, z: at.z - 60 }, max: { x: at.x + 60, z: at.z + 60 } })
+  const zones: LandLevel['zones'] = [
+    { character: country[0]!, box: zoneBox(add(start, scale(out, 0.25))), pens: [], yard: start, ways: [] },
+    { character: country[1]!, box: zoneBox(add(mid, scale(out, 0.75))), pens: [], yard: mid, ways: [] },
+  ]
+  const characterAt = (p: Vec2): LandCharacter => (distance(p, start) < distance(mid, start) * 0.95 ? country[0]! : country[1]!)
+
+  // ---- the road, the river, the bridges
+  const roads = surfaces(lies).map((s): LandWay => ({ id: s.id, kind: 'drive', half: L.half, at: s.at.map((p) => point(p)) }))
+  const river: LandWay = { id: 'stream:0', kind: 'stream', half: L.river.half, at: lies.river.map((p) => point(p, LAND.streamBed)) }
+  const bank = L.river.half - LAND.streamBed / LAND.streamSlope
+  const crossings: LandCrossing[] = lies.bridges.map((b, i) => ({ id: `road:bridge:${i}`, kind: 'deck', a: add(b.at, scale(b.along, -bank - 0.8)), b: add(b.at, scale(b.along, bank + 0.8)), half: 2.4, upper: 0, lower: LAND.streamBed }))
+
+  const offRoad = (p: Vec2): number => Math.min(...lies.lines.map((l) => offLine(l, p).d)) - L.half
+  const offRiver = (p: Vec2): number => offLine(lies.river, p).d - L.river.half
+  const clear = (p: Vec2, r: number): boolean => kept.every((k) => distance(k.at, p) > k.radius + r)
+
+  // ---- its ditches: a length on one hand, a gap, a length on the other or on both
+  const ditches: LandWay[] = []
+  lies.lines.forEach((line, arm) => {
+    const from = lies.fork === null || arm === 0 ? 20 : offLine(line, lies.fork).along + 14
+    for (const hand of [1, -1] as const) {
+      const r = rng.fork(`ditch:${arm}:${hand}`)
+      let s = from + r.next() * 24
+      for (let k = 0; ; k++) {
+        const long = L.ditch.long[0] + (L.ditch.long[1] - L.ditch.long[0]) * r.next()
+        const end = s + long
+        if (end > metresOf(line) - 22) break
+        const o = L.half + L.ditch.out
+        const pts = Array.from({ length: Math.round(long / 4) + 1 }, (_, i) => { const q = pointAlong(line, s + (long * i) / Math.round(long / 4)); return add(q.at, scale(side(q.along), o * hand)) })
+        // None through the river, over another arm or where something stands.
+        if (pts.every((p) => offRoad(p) > L.ditch.out - 0.8 && offRiver(p) > 9 && clear(p, 1.6) && inGround(p))) {
+          ditches.push({ id: `ditch:${arm}:${hand}:${k}`, kind: 'track', half: L.ditch.half, at: pts.map((p, i) => point(p, i === 0 || i === pts.length - 1 ? -0.1 : i === 1 || i === pts.length - 2 ? -L.ditch.deep * 0.7 : -L.ditch.deep)) })
+        }
+        s = end + L.ditch.gap[0] + (L.ditch.gap[1] - L.ditch.gap[0]) * r.next()
+      }
+    }
+  })
+  const offDitch = (p: Vec2): number => Math.min(99, ...ditches.map((d) => { const [a, z] = [d.at[0]!, d.at[d.at.length - 1]!]; const span = distance({ x: a[0], z: a[1] }, { x: z[0], z: z[1] }); return distance(p, { x: (a[0] + z[0]) / 2, z: (a[1] + z[1]) / 2 }) > span ? 99 : offLine(d.at.map(([x, q]) => ({ x, z: q })), p).d - d.half }))
+
+  // ---- footpaths that leave it and come back
+  const tracks: LandWay[] = []
+  lies.lines.forEach((line, arm) => {
+    const r = rng.fork(`tracks:${arm}`)
+    const total = metresOf(line)
+    const from = lies.fork === null || arm === 0 ? 34 : offLine(line, lies.fork).along + 20
+    for (let s = from + r.next() * 30, k = 0; s + 70 < total; s += L.tracks.every * (0.8 + 0.4 * r.next()), k++) {
+      const long = 48 + 34 * r.next()
+      const off = L.tracks.out[0] + (L.tracks.out[1] - L.tracks.out[0]) * r.next()
+      const hand = r.next() < 0.5 ? 1 : -1
+      const at = (t: number, o: number): Vec2 => { const q = pointAlong(line, Math.min(total - 8, s + long * t)); return add(q.at, scale(side(q.along), o * hand)) }
+      const pts = evenly([at(0, 0), at(0.06, off * 0.45), at(0.3, off), at(0.7, off * (0.8 + 0.3 * r.next())), at(0.94, off * 0.45), at(1, 0)], 4)
+      if (pts.every((p) => inGround(p, 8) && clear(p, 1)) && pts.slice(4, -4).every((p) => offRoad(p) > 5)) tracks.push({ id: `track:${arm}:${k}`, kind: 'track', half: LAND.half.track, at: pts.map((p) => point(p)) })
+    }
+  })
+
+  const ways = [...roads, ...tracks, ...ditches, river]
+  const paths = tracks.map((t) => t.at.map(([x, z]) => ({ x, z })))
+  const offTrack = (p: Vec2): number => Math.min(99, ...paths.map((t) => offLine(t, p).d - LAND.half.track))
+
+  // ---- what stands beside it, then over the country
+  const stands: LandStand[] = []
+  const stood = new Map<string, LandStand[]>()
+  const key = (p: Vec2): string => `${Math.floor(p.x / 8)}:${Math.floor(p.z / 8)}`
+  const reachOf = (s: Pick<LandStand, 'radius' | 'half'>): number => s.radius + (s.half ?? 0)
+  const roomFor = (p: Vec2, r: number, gap: number): boolean => {
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const s of stood.get(`${Math.floor(p.x / 8) + i}:${Math.floor(p.z / 8) + j}`) ?? []) if (distance(s.at, p) < reachOf(s) + r + gap) return false
+    return true
+  }
+  const put = (s: LandStand): void => { stands.push(s); stood.set(key(s.at), [...(stood.get(key(s.at)) ?? []), s]) }
+  const drawn = <T extends { readonly share: number }>(of: readonly T[], pick: number): T => {
+    let left = pick * of.reduce((n, o) => n + o.share, 0)
+    for (const o of of) { left -= o.share; if (left <= 0) return o }
+    return of[of.length - 1]!
+  }
+  lies.lines.forEach((line, arm) => {
+    const r = rng.fork(`beside:${arm}`)
+    const from = lies.fork === null || arm === 0 ? 14 : offLine(line, lies.fork).along + 8
+    let hand: 1 | -1 = 1
+    for (let s = from, k = 0; s < metresOf(line) - 12; s += (L.beside.every * (0.75 + 0.5 * r.next())) / 2, k++) {
+      hand = hand === 1 ? -1 : 1
+      const q = pointAlong(line, s)
+      const make = drawn(LAND_CHARACTERS[characterAt(q.at)].walk.filter((b) => b.top > 1), r.next())
+      const reach = make.radius + (make.half ?? 0) * 0.35
+      // On the road's own verge, or past the ditch where one runs there.
+      let o = L.half + L.beside.out[0] + (L.beside.out[1] - L.beside.out[0]) * r.next() + reach
+      const lean = (r.next() - 0.5) * 0.7
+      const p0 = add(q.at, scale(side(q.along), o * hand))
+      if (offDitch(p0) < reach + 0.3) o = L.half + L.ditch.out + L.ditch.half + 0.7 + reach
+      const p = add(q.at, scale(side(q.along), o * hand))
+      if (!inGround(p) || offRoad(p) < reach * 0.8 + 0.4 || offDitch(p) < reach || offRiver(p) < 5 || offTrack(p) < reach + 0.3 || !clear(p, reach) || !roomFor(p, reach, 0.9)) continue
+      put({ id: `beside:${arm}:${k}`, kind: make.kind, at: p, radius: make.radius, ...(make.half === undefined ? {} : { half: make.half }), top: make.top, yaw: exact.atan2(-q.along.z, q.along.x) + lean })
+    }
+  })
+  {
+    const r = rng.fork('over')
+    const { min, max } = ROAD_GROUND
+    const step = L.over.every
+    for (let z = min.z + step, j = 0; z < max.z - step; z += step, j++) for (let x = min.x + step + (j % 2) * step * 0.5, i = 0; x < max.x - step; x += step, i++) {
+      const [a, b, c, d, e] = [r.next(), r.next(), r.next(), r.next(), r.next()] as const
+      const p = { x: x + (a - 0.5) * step * 0.9, z: z + (b - 0.5) * step * 0.9 }
+      const off = offRoad(p)
+      if (off > L.over.out || c > L.over.share || !inGround(p, 4)) continue
+      const make = drawn(LAND_CHARACTERS[characterAt(p)].over, d)
+      const s = standOf(make.kind, e, a * Math.PI * 2)
+      const reach = reachOf(s)
+      // By the river its own reeds, and no tree in the road's way.
+      const wet = offRiver(p)
+      if (off < reach + (make.kind === 'tree' ? 3.4 : 1.6) || wet < 3.6 || offDitch(p) < reach + 0.2 || offTrack(p) < reach + 0.4 || !clear(p, reach) || !roomFor(p, reach, make.kind === 'tree' ? 1.4 : 0.8)) continue
+      const reeds = wet < 11 && s.kind !== 'tree' && s.kind !== 'rock' ? standOf('reeds', e, s.yaw) : s
+      put({ id: `over:${i}:${j}`, at: p, ...reeds })
+    }
+  }
+
+  // ---- its lamps, most of them dead
+  const lamps: LandLamp[] = []
+  lies.lines.forEach((line, arm) => {
+    const r = rng.fork(`lamps:${arm}`)
+    const from = lies.fork === null || arm === 0 ? 30 : offLine(line, lies.fork).along + 24
+    let hand: 1 | -1 = 1
+    for (let s = from; s < metresOf(line) - 14; s += L.lamps.every) {
+      hand = hand === 1 ? -1 : 1
+      const q = pointAlong(line, s)
+      const p = add(q.at, scale(side(q.along), (L.half + 0.8) * hand))
+      const on = r.next() < L.lamps.burns[Math.min(3, spec.late)]!
+      if (clear(p, 0.6) && offRiver(p) > 5 && !lamps.some((l) => distance(l.at, p) < 14)) lamps.push({ at: p, on })
+    }
+  })
+  const lampless = stands.filter((s) => lamps.every((l) => distance(l.at, s.at) > reachOf(s) + 0.5))
+
+  // ---- where a round may stop: over the river, down at it, and at the bends of the footpaths
+  const stops: LandStop[] = [
+    ...lies.bridges.map((b) => ({ at: b.at, why: 'bridge' as const })),
+    ...paths.flatMap((t) => [{ at: t[Math.floor(t.length / 2)]!, why: 'look' as const }]),
+    ...lies.lines.flatMap((l) => Array.from({ length: Math.floor(metresOf(l) / 55) }, (_, i) => ({ at: pointAlong(l, 30 + 55 * i).at, why: 'look' as const }))),
+  ]
+  const { min, max } = ROAD_GROUND
+  return {
+    bounds: ROAD_GROUND, sheet: ROAD_GROUND, rim: [min, { x: max.x, z: min.z }, max, { x: min.x, z: max.z }],
+    pits: [], ways, crossings, clearings: kept.filter((k) => k.radius >= 2.6).map((k) => ({ at: k.at, radius: k.radius })), pads: [], level: [], ramps: [], mounds: [],
+    stands: lampless, runs: [], things: [], lamps, zones, stops, haha: [],
+  }
+}

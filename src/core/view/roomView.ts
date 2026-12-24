@@ -6,6 +6,7 @@
  */
 import { usableOf } from '../breach/usable.ts'
 import type { BreachState } from '../../contract/breach.ts'
+import type { Journey } from '../../contract/journey.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { RoomHatch, RoomMove, RoomView, ZoneNight, ZoneRoom } from '../../contract/room.ts'
 import type { EntityView, LampView, OpeningMoment, Vec3 } from '../../contract/view.ts'
@@ -103,7 +104,7 @@ const insideMemo = new WeakMap<ZoneRoom, EntityView[]>()
  * What of the zones is drawn this tick: above, the hatches, keeper's gates, beds and masts near enough to be seen (ROOM_LOOK.seenMetres);
  * below, the zone you are under, whole. A mast's lamp burns once its all-clear is signalled.
  */
-export function roomEntities(level: BreachLevel, b: BreachState): EntityView[] {
+export function roomEntities(level: BreachLevel, b: BreachState, journey?: Pick<Journey, 'areas' | 'done'>): EntityView[] {
   if (level.rooms === undefined || b.rooms === undefined) return []
   const under = hatchOfPen(level, b.player.underground)
   const below = belowRoom(level, b)
@@ -119,7 +120,7 @@ export function roomEntities(level: BreachLevel, b: BreachState): EntityView[] {
       return [...inside, ...sunk(level, room, [
         ...room.hatches.map((h, i) => hatchOf(level, b, h, night, z, i, key, true)),
         ...roomDoors(level, room, b.rooms!.doors, key), ...roomLife(level, room, b.tick / TICK_HZ, night.thrownAt !== undefined, key),
-        allClear(b, room, night, z, key),
+        allClear(b, room, night, z, key, journey),
       ])]
     }
     const near = (p: Vec2): boolean => distance(p, b.player.at) <= ROOM_LOOK.seenMetres
@@ -188,12 +189,12 @@ function gateOf(level: BreachLevel, b: BreachState, h: RoomHatch, night: ZoneNig
 }
 
 /** The all-clear at its wall, wound as far as it has been. */
-function allClear(b: BreachState, room: ZoneRoom, night: ZoneNight, zone: number, key: string): EntityView {
+function allClear(b: BreachState, room: ZoneRoom, night: ZoneNight, zone: number, key: string, journey?: Pick<Journey, 'areas' | 'done'>): EntityView {
   const toWall = forward(room.lever.facing)
   const at = add(room.lever.at, scale(toWall, ROOM.leverOffWallMetres - ROOM_ART.clearBack))
   const share = Math.min(1, night.lever / ALL_CLEAR.seconds)
   const clip = night.thrownAt !== undefined ? { clip: 'dead' as const, clipTime: (b.tick - night.thrownAt) / TICK_HZ } : share > 0 ? { clip: 'hold' as const, clipTime: share } : { clip: 'on' as const, clipTime: 0 }
-  return entity(`${key}:panel`, ART.clear, at3(at, FLOOR_Y), { variant: boltsOf(b, zone), facing: facingAlong({ x: -toWall.x, z: -toWall.z }), ...clip })
+  return entity(`${key}:panel`, ART.clear, at3(at, FLOOR_Y), { variant: journey === undefined ? boltsOf(b, zone) : areasBolts(journey), facing: facingAlong({ x: -toWall.x, z: -toWall.z }), ...clip })
 }
 
 /**
@@ -245,6 +246,9 @@ function boltsOf(b: Pick<BreachState, 'rooms'>, own: number): number {
   const zones = b.rooms!.zones
   return zones.length + 10 * own + 100 * zones.reduce((bits, z, i) => (i !== own && z.thrownAt !== undefined ? bits | (1 << i) : bits), 0)
 }
+
+/** The same on the journey (R339), where the gate has a bolt for each area of the night: the one he is in comes after those he has seen to. */
+export const areasBolts = ({ areas, done }: Pick<Journey, 'areas' | 'done'>): number => areas.length + 10 * Math.min(done.length, areas.length - 1) + 100 * ((1 << done.length) - 1)
 
 const at3 = (p: Vec2, y: number): Vec3 => v3(p.x, y, p.z)
 

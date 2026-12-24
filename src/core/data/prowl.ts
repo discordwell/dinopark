@@ -104,6 +104,11 @@ export const PROWLERS = {
      * coiled, it creeps so at `coilPace`. What it can reach with its teeth it bites, open ground or not (`overMetres`).
      */
     sidleMetres: 1.5, sidleSeconds: 1.2, sidlePace: 2, coilPace: 0.75, keepsMetres: 2.4, overMetres: 2.6, neckMetres: 1,
+    /**
+     * 2026-12-24 (new-1, 160 to 164: the mate of one shot dead stood and stared behind the body while two rounds missed, "a bit too patient"): it stares for
+     * `staresSeconds`, and until `wildSeconds` after it goes from side to side at `wildPace` as it growls and coils.
+     */
+    wild: { staresSeconds: 0.5, wildSeconds: 5, wildPace: 3 },
     /** Its blood had, it is off at this pace for so long, and does not stand beside you or stroll away (one-2, 385 s). */
     offSeconds: 4, offPace: 5.5, offMetres: 18,
   },

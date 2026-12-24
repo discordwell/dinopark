@@ -4,7 +4,8 @@ import { describe, expect, it } from 'vitest'
 import type { NavGrid } from '../geom/nav.ts'
 import { corridorLevel } from '../../testing/levels.ts'
 import { cellCentreWorld } from '../ids.ts'
-import { clearLine, fieldTo, warmField } from './way.ts'
+import { BOT } from '../data/bot.ts'
+import { clearLine, fieldsHeld, fieldTo, warmField } from './way.ts'
 
 /** A 10 by 10 grid of 1 m cells with the cells given blocked. */
 function grid(blocked: readonly [number, number][]): NavGrid {
@@ -55,5 +56,16 @@ describe('warmField', () => {
     while (warmField(level, other, 2, { metres: 4, cost: 6 }, 997) === 0);
     expect(fieldTo(level, other, 2, [], { metres: 4, cost: 6 }).some((d) => Number.isFinite(d) && d > 10)).toBe(true)
     expect(fieldTo(level, other, 2, [], { metres: 4, cost: 6 })).toEqual(fieldTo(structuredClone(level), other, 2, [], { metres: 4, cost: 6 }))
+  })
+})
+
+// 2026-12-23: in the hatchery an animal that walked round to a place that moved asked for a field a step, and all were kept: 1.6 GB in one night.
+describe('the fields a level keeps', () => {
+  it('are the last asked for and no more, and one let go is built again the same', () => {
+    const level = corridorLevel(), at = cellCentreWorld(level.door, level.cellWorldMetres)
+    const first = Float32Array.from(fieldTo(level, at, 1))
+    for (let i = 1; i <= BOT.fieldsKept * 2; i++) fieldTo(level, { x: at.x + i * 0.02, z: at.z }, 1)
+    expect(fieldsHeld(level)).toBeLessThanOrEqual(BOT.fieldsKept)
+    expect(fieldTo(level, at, 1)).toEqual(first)
   })
 })

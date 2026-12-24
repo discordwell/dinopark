@@ -45,6 +45,10 @@ export const LINES: Readonly<Record<string, SpokenLine>> = {
   'you.hatch': { by: 'you', text: 'There. The hatch. That is the way down.' },
   'you.room': { by: 'you', text: 'The siren. Wind it up, and keep winding until it holds.' },
   'you.last': { by: 'you', text: "That's the last of them. The gate. Go to the gate." },
+  // R339, DRAFT: on the night across the island, what holds an area's gate, found at it or heard from the airfield's radio; and the first all-clear given.
+  'you.shut': { by: 'you', text: "Locked. It stays locked until the keepers' room sounds the all-clear. And that is under the pens. I have to go in through a pen." },
+  'you.roads': { by: 'you', text: "The town, then. By the roads. Every gate stays locked until the keepers' room behind it sounds the all-clear. And that is under the pens. I have to go in through a pen." },
+  'you.road': { by: 'you', text: "That's one. The gate. The road is behind it." },
   'you.dry': { by: 'you', text: "Empty. It's empty." },
   // R334, DRAFT: after a guard has died for you in the control room, why.
   'you.moved': { by: 'you', text: 'It saw me move.' },
@@ -123,7 +127,7 @@ export const SPEECH_SOUND = {
    */
   yields: { withinMetres: 14, besideMetres: 9, afterSeconds: 1.4, betweenSeconds: 0.35, breaksSeconds: 0.09, to: 0.06 },
   waits: { you: 9, rescue: 90, here: 40, lost: 14, still: 16, shout: 0 },
-  again: { 'you.lockdown': 120, 'you.locked': 120, 'you.out': 40, 'you.room': 60, 'you.hatch': 12, 'you.last': 120, 'you.hurt': 60, 'you.wreck': 40 } as Readonly<Record<string, number>>,
+  again: { 'you.lockdown': 120, 'you.locked': 120, 'you.out': 40, 'you.room': 60, 'you.hatch': 12, 'you.last': 120, 'you.shut': 120, 'you.roads': 120, 'you.road': 60, 'you.hurt': 60, 'you.wreck': 40 } as Readonly<Record<string, number>>,
 } as const
 
 /** How long a line waits for the animals before it is not said at all, seconds. */

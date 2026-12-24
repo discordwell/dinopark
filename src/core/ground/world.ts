@@ -64,6 +64,9 @@ export function floorAt(w: World, p: Vec2, feet: number): number {
 /** The ground at `p` for something put down there with nothing known of where it came from. */
 export const groundAt = (level: BreachLevel, p: Vec2): number => (level.land === undefined ? 0 : placedAt(groundOf(level.land), p))
 
+/** The top of what a wheel goes on at `p`: the ground, or a bridge's planks over it. */
+export const topAt = (level: BreachLevel, p: Vec2): number => (level.land === undefined ? 0 : floorAt(worldOf(level), p, Infinity))
+
 /** How high a body's feet stand: its own, or the ground where it has just been put. 0 on every night without heights. */
 export const feetOf = (level: BreachLevel, body: Pick<Actor | PlayerState, 'at' | 'feet'>): number => body.feet ?? (level.heights === undefined ? 0 : groundAt(level, body.at))
 

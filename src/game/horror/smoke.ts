@@ -1,0 +1,72 @@
+/**
+ * The smoke over the areas a road goes to (R341): "the smoke over an area, seen from the road, tells which are bad". It is farther off than the
+ * night's air lets anything be seen, so it stands on the sky: on its true bearing, as large as it would be from here, behind whatever stands
+ * near by, the fire's light at its foot and what the sky leaves on its rims.
+ */
+import * as T from 'three'
+import type { SceneryView } from '../../contract/view.ts'
+import { Cut } from '../../assets/looks/brochure/ink.ts'
+import { journeyHand } from '../../assets/looks/brochure/journey/index.ts'
+import { lookStock } from '../../assets/looks/brochure/press.ts'
+import { NIGHT_PRINT } from '../../core/data/look.ts'
+import { wetGLSL, wetSkin } from './wetSkin.ts'
+
+/** It is drawn at this distance from the eye, inside the clip planes, scaled to match. */
+const DRAWN = NIGHT_PRINT.far * 0.93
+
+export function smokes(all: NonNullable<SceneryView['smoke']>): { readonly object: T.Object3D; frame(eye: T.Vector3, seconds: number, under: boolean): void; dispose(): void } {
+  const stock = wetSkin()
+  const object = new T.Group(), clock = { value: 0 }
+  const material = new T.ShaderMaterial({
+    side: T.DoubleSide,
+    uniforms: { ...lookStock('breach').lightUniforms, clock },
+    vertexShader: `
+      attribute vec4 paint; uniform float clock; varying vec3 world, ink; varying float high;
+      void main() {
+        vec3 p=position; high=clamp(p.y/170.,0.,1.);
+        // It leans with the wind and breathes, the more the higher.
+        p.x+=high*high*(5.*sin(clock*.11)+2.4*sin(clock*.29+p.y*.05)); p.y+=high*1.6*sin(clock*.19+p.x*.04);
+        vec4 w=modelMatrix*vec4(p,1.); world=w.xyz; ink=paint.rgb; gl_Position=projectionMatrix*viewMatrix*w;
+      }`,
+    fragmentShader: `
+      ${wetGLSL}
+      uniform float clock; varying vec3 world, ink; varying float high;
+      void main() {
+        vec3 eye=normalize(world-cameraPosition), air=horizon(eye,clock)+dp.fog.colour;
+        // Its foot is the fire's, never quite still; above it is soot, darker than the sky it stands on.
+        float hot=max(0.,ink.r-max(ink.g,ink.b)), flicker=.86+.09*sin(clock*7.3+world.x*3.)+.05*sin(clock*13.7+world.y*5.);
+        vec3 c=ink*(.34+.9*hot*flicker);
+        float haze=mix(.34,.12,smoothstep(0.,.5,high))*(1.-.8*smoothstep(.12,.5,hot));
+        gl_FragColor=vec4(screen(mix(c,air,haze),.6),1.);
+      }`,
+  })
+  const each = all.map(({ at, strength }) => {
+    const m = new Cut({ night: true, stock })
+    journeyHand.smoke(m, strength)
+    const drawn = m.finish(false) as T.Mesh
+    const mesh = new T.Mesh(drawn.geometry, material)
+    mesh.frustumCulled = false
+    mesh.renderOrder = -1
+    object.add(mesh)
+    return { mesh, at: new T.Vector3(at.x, at.y, at.z) }
+  })
+  return {
+    object,
+    frame(eye, seconds, under) {
+      object.visible = !under
+      clock.value = seconds
+      for (const { mesh, at } of each) {
+        const [dx, dz] = [at.x - eye.x, at.z - eye.z], far = Math.hypot(dx, dz) || 1, k = DRAWN / Math.max(far, DRAWN)
+        mesh.position.set(eye.x + dx * k, eye.y + (at.y - eye.y) * k, eye.z + dz * k)
+        mesh.scale.setScalar(k)
+        // Flat to whoever looks: nobody goes round it.
+        mesh.rotation.y = Math.atan2(-dx, -dz)
+      }
+    },
+    dispose() {
+      object.removeFromParent()
+      for (const { mesh } of each) mesh.geometry.dispose()
+      material.dispose()
+    },
+  }
+}

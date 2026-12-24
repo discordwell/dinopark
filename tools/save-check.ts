@@ -1,4 +1,4 @@
-// Usage: node tools/save-check.ts [older|zoo|escape|move|island|night|morning|games|versions ...]   (all of them with none named)
+// Usage: node tools/save-check.ts [older|zoo|escape|move|island|night|morning|journey|games|versions ...]   (all of them with none named)
 // One save from end to end (R313, R314): on the built page, at the plain address, the game is left in the middle of each of its parts by a
 // reload and goes on from there. What a part begins from is worked out here by the rules and written into the browser as the page
 // writes it (src/game/app/gameSave.ts), so that each takes a minute or two and not the hours a person plays to it.
@@ -9,6 +9,8 @@
 //   island   the same of an escape on the island
 //   night    the big one, some seconds of the night, the reload, the night to the bit as it was
 //   morning  out through the town's gate, the ending card, the reload on it, and the island's next morning
+//   journey  the night across the island (R339) left on its first road and in its second area, the same place and hour after the reload; and out by the
+//            last gate, the next morning with what became of every area
 //   games    a second zoo beside the first, one opened, one thrown away, one taken out as a file and put back
 //   versions a game of every version kept in src/core/keep/old, in each of its parts, opened from the browser's own text and played on
 import { readdirSync, readFileSync } from 'node:fs'
@@ -26,7 +28,10 @@ import { keepZoo, zooOf } from '../src/core/keep/zooKeep.ts'
 import type { OldGame } from '../src/core/keep/old.ts'
 import { dueOut } from '../src/core/areas/escapes.ts'
 import { landingZoo } from '../src/core/areas/zoo.ts'
+import { IDLE_INPUT } from '../src/contract/breach.ts'
 import { advanceBreach } from '../src/core/acts/breach.ts'
+import { cutJourney, layingOf, onToLeg } from '../src/core/journey/legs.ts'
+import { atTheDoor } from '../src/core/testing/cut.ts'
 import { withOneNight } from '../src/core/breach/oneNight.ts'
 import { resumeEscape, type Fight } from '../src/core/control/escape.ts'
 import { DAY_TICKS } from '../src/core/running/clock.ts'
@@ -42,7 +47,7 @@ import { driveBuild } from './drive.ts'
 
 type Win = Window & { __run?: RunHooks; __areas?: AreasHooks; __dino?: DinoHooks; __control?: ControlHooks }
 const KEY = 'dinopark.game'
-const PARTS = ['older', 'zoo', 'escape', 'move', 'island', 'night', 'morning', 'games', 'versions'] as const
+const PARTS = ['older', 'zoo', 'escape', 'move', 'island', 'night', 'morning', 'journey', 'games', 'versions'] as const
 type Part = (typeof PARTS)[number]
 const asked = process.argv.slice(2) as Part[]
 const wanted = (p: Part): boolean => asked.length === 0 || asked.includes(p)
@@ -50,7 +55,11 @@ const check = (ok: boolean, what: string): void => {
   if (!ok) throw new Error(`FAILED: ${what}`)
   console.log(`  ok: ${what}`)
 }
-const same = (a: unknown, b: unknown, what: string): void => check(JSON.stringify(a) === JSON.stringify(b), what)
+const same = (a: unknown, b: unknown, what: string): void => {
+  const [x, y] = [JSON.stringify(a), JSON.stringify(b)]
+  if (x !== y) console.log(`  it is     ${x?.slice(0, 300)}\n  should be ${y?.slice(0, 300)}`)
+  check(x === y, what)
+}
 
 // ---------------------------------------------------------------- where each part begins, by the rules
 
@@ -182,7 +191,7 @@ await driveBuild(3000, async (page, url) => {
     await throughAnEscape(isleOn, /The island, day/, () => page.evaluate(() => { const { park } = (window as Win).__control!.escape(); return { ...park, kind: Array.from(park.kind), owner: Array.from(park.owner), pathParent: Array.from(park.pathParent), laneParent: Array.from(park.laneParent) } }) as never, run.escape!.case)
   }
 
-  const evening = wanted('night') || wanted('morning') ? until('big') : null
+  const evening = wanted('night') || wanted('morning') || wanted('journey') ? until('big') : null
   if (wanted('night')) {
     console.log('night')
     await lay(stands({ at: 'island', isle: encodeIsle({ run: evening! }, Date.now()) }))
@@ -232,6 +241,44 @@ await driveBuild(3000, async (page, url) => {
     const day = await page.evaluate(() => (window as Win).__areas!.isle().day)
     check(day === there.day + 1, `a reload on the card opens the morning of day ${day + 1}`)
   }
+
+  if (wanted('journey')) {
+    console.log('journey')
+    const { isle: there } = evening!, isle = encodeIsle({ run: evening! }, Date.now()), far = cutJourney(there)!
+    const first = far.act.journey!, areas = first.areas.length
+    const begun: BreachAct = { ...withOneNight(atTheDoor(far.act), { built: far.built, how: layingOf(there, first) }), journey: first }
+    const forward = (act: BreachAct, ticks: number, input = { ...IDLE_INPUT, moveZ: 1 }): BreachAct => {
+      for (let i = 0; i < ticks && act.breach.leaving === undefined; i++) { const n = advanceBreach(act, input); if (!n.ok || n.state.act !== 'breach') throw new Error('the night was over too soon'); act = n.state }
+      return act
+    }
+    const opened = async (act: BreachAct): Promise<void> => {
+      await lay(stands({ at: 'night', isle, night: encodeNight(act, Date.now()) }))
+      await goOn(/the night of day/)
+      await page.waitForFunction(() => (window as Win).__dino?.ready === true)
+    }
+    for (const legs of [1, 2]) {
+      const act = forward(onToLeg(there, begun, legs), 5 * 30), j = act.journey!
+      await opened(act)
+      const now = await page.evaluate(() => { const g = (window as Win).__dino!.state().game; return g.act === 'breach' ? { tick: g.breach.tick, at: g.breach.player.at, journey: g.journey, ground: g.ground } : null })
+      same(now, { tick: act.breach.tick, at: act.breach.player.at, journey: j, ground: act.ground }, `left ${j.leg.kind === 'road' ? 'on the first road' : `in ${j.leg.area}`}, and there again on the same ground`)
+    }
+    // Out by the last gate: he stands before it on the road to the town.
+    let last = onToLeg(there, begun, areas * 2 - 1)
+    const { gate } = last.level.way!.town, out = { x: -Math.sin(gate.yaw), z: -Math.cos(gate.yaw) }
+    last = { ...last, breach: { ...last.breach, player: { ...last.breach.player, at: { x: gate.at.x + out.x * 4, z: gate.at.z + out.z * 4 }, yaw: gate.yaw + Math.PI } } }
+    last = forward(forward(last, 10 * 30, IDLE_INPUT), 20 * 30)
+    check(last.breach.leaving !== undefined, 'out through the town\'s gate')
+    await opened(last)
+    await page.mouse.click(480, 200)
+    for (let i = 0; i < 40 && (await page.evaluate(() => (window as Win).__dino!.state().game.act)) === 'breach'; i++) await page.evaluate(() => { for (let k = 0; k < 30; k++) (window as Win).__dino!.step(1 / 30) })
+    await page.evaluate(() => (window as Win).__dino!.step(1))
+    check(((await kept()) as Stands).at === 'island', 'the morning is kept as the card comes up')
+    await goOn(/The island, day/)
+    await page.waitForFunction(() => (window as Win).__areas !== undefined)
+    await isleOn(1)
+    check(await page.evaluate(() => (window as Win).__areas!.isle().day) === there.day + 1, 'and is the next one')
+  }
+
   if (wanted('games')) {
     console.log('games')
     await lay({ ...stands(zooAt(12)) })

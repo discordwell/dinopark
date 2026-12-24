@@ -11,6 +11,8 @@
  */
 import type { Vec2 } from '../core/geom/vec2.ts'
 import type { ActorId, RelayId, SiteCell, Tick } from './ids.ts'
+import type { Goal } from './journey.ts'
+import type { IslePaper } from './paper.ts'
 
 /** The night's way of finding the way out. 'map': the held map's night; absent: today's (the lead, the marks, the sign). */
 export type Way = 'map'
@@ -81,6 +83,8 @@ export interface WayLevel {
 /** A place's name where it stands (WayLevel.signs): a board on two posts (the airfield's, each sensor's) or the town's gate's lintel. */
 export interface WaySign {
   readonly place: 'airfield' | 'town' | 'sensor'
+  /** Its words, where they are not the place's own (PLACE_SIGNS.names): the gate of an area on the journey leads to a road, not to the town (R339). */
+  readonly name?: string
   readonly at: Vec2
   /** The way its front face looks, as PlayerState.yaw. */
   readonly yaw: number
@@ -230,6 +234,8 @@ export interface MapNightView {
    * rack), at its cell's middle; `emptied` once you have drawn its rack dry. Off until asked for.
    */
   readonly points: readonly { readonly kind: 'rack'; readonly x: number; readonly y: number; readonly emptied: boolean }[] | null
+  /** R342, on the journey: the second sheet, the island, with what he has put on it: the halls that have sounded struck out, the place he is in, and the way he has come. `on`: it is the one that comes up, for he is on a road. */
+  readonly isle?: { readonly sheet: IslePaper; readonly done: readonly string[]; readonly came: readonly string[]; readonly on: boolean }
   /** 08 section 2.5: the lesson's line and the margin's two drawings show on this raise (R206: never "Press M to bring up the map."). */
   readonly lesson: boolean
   /**
@@ -270,6 +276,8 @@ export interface WayView {
    * shut, `open` 1 in the piers to 0 meeting, and `give` metres pushed toward the town by what hit them; `dark`, the
    * lamps under its lintel out for an instant at a large one's blow. Absent before.
    */
+  /** R339: through a gate on the journey, `to` where, its leaves coming together behind you, `open` 1 in the piers to 0. Absent: no. */
+  readonly shutting?: { readonly to: Goal | 'road'; readonly open: number }
   readonly leaving?: { readonly seconds: number; readonly open: number; readonly give: number; readonly dark: boolean; /** R335: his look stays the mouse's; and how far the picture has gone to black, 0 to 1. */ readonly free?: true; readonly fade?: number }
   /**
    * R194 (ruling A): each place's name where it stands (WayLevel.signs): the airfield's sign on its apron, on two posts

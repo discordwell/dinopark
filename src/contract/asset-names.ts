@@ -253,6 +253,12 @@ export const ASSETS = [
   { name: 'garden.wallTorn', size: [6, 4.6, 6], pivot: 'base', clips: [], what: 'A painted wall broken through.' },
   { name: 'garden.heap', size: [6, 1, 6], pivot: 'base', clips: [], what: 'What is left of a piece of the garden, in a heap.' },
   // R294: a cabin of his gondola at night, hung from its cable: `on` lit, `open` lit with its door aside, `dead` dark, `hold` dead between towers, swinging.
+  // R340, R341: the night across the island (src/assets/looks/brochure/journey).
+  { name: 'jeep.road', size: [2.4, 2.1, 4.5], pivot: 'base', clips: [], what: 'The jeep on a road at night that runs, by its variant: its door open or shut, seen from its seat, its lamps, what was done to it.' },
+  { name: 'jeep.wheel', size: [0.44, 0.44, 0.08], pivot: 'base', clips: ['turn'], what: 'Its steering wheel, its hub at the pivot, turned by the clip: half a turn of the clock is straight ahead.' },
+  { name: 'jeep.part', size: [0.94, 0.36, 0.94], pivot: 'base', clips: [], what: 'What a jeep on the road wants, lying near by: variant 0 its battery, 1 a wheel.' },
+  { name: 'smoke.far', size: [60, 170, 8], pivot: 'base', clips: [], what: 'The smoke over an area of the island, seen from its road; variants 1 to 3 by how bad it is.' },
+  { name: 'bridge.out', size: [6.4, 3.8, 17], pivot: 'base', clips: [], what: 'A timber road bridge over the river, its middle gone.' },
   { name: 'line.cabin', size: [2.5, 3.5, 3.3], pivot: 'base', clips: ['on', 'open', 'dead', 'hold'], what: 'A gondola cabin one stands in, in the player’s colours.' },
   // R326: a car of his coaster at night, its wheels on the rails at y 0, and the head of his own animal that the front one wears: `on` its lamps burn, `dead` they do not.
   { name: 'coaster.car', size: [1.6, 1.2, 2.6], pivot: 'base', clips: ['on', 'dead'], what: 'A car of his coaster, empty, its bars down, in the player’s colours.' },

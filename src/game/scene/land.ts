@@ -317,6 +317,7 @@ function wall(m: Cut, g: Ground, e: Ground['edges'][number]): void {
   const top = e.high + 0.06
   // Painted by turns, as a quay's edge is, where nothing else stands between a foot and the drop.
   const ink = !brink ? INK.coping : Math.floor(mid.x + mid.z + 0.5) % 2 === 0 ? INK.painted : INK.stone
+  if (brink) m.surface = tile.lip
   m.quad(ink, at(-0.02, top - c, o), at(1.02, top - c, o), at(1.02, top, o), at(-0.02, top, o))
   m.quad(ink, at(-0.02, top, o), at(1.02, top, o), at(1.02, top, i), at(-0.02, top, i))
   if (!brink) return

@@ -10,6 +10,7 @@ import type { BreachAct, GameEvent } from '../../contract/game.ts'
 import type { BreachState } from '../../contract/breach.ts'
 import type { OwnHands, OwnHandsView, WorldReach } from '../../contract/ownHands.ts'
 import type { EntityView, FirstPersonView, Keycap } from '../../contract/view.ts'
+import { JEEP } from '../data/journey.ts'
 import { BINDING, LOOK_IN, REVOLVER, SWAP } from '../data/ownHands.ts'
 import { AMMO, JOB } from '../data/breach.ts'
 import { TICK_HZ } from '../data/scale.ts'
@@ -18,6 +19,7 @@ import { usableOf } from '../breach/usable.ts'
 import { HATCH_PEEK } from '../data/room.ts'
 import { forward } from '../geom/vec2.ts'
 import { groundAt } from '../ground/world.ts'
+import { jeepHands } from './jeepView.ts'
 import { roomReachOf } from './roomView.ts'
 import { spoken } from './speech.ts'
 
@@ -57,6 +59,11 @@ function reachOf(act: BreachAct, caps: readonly Keycap[], hold: number | null, s
       case 'rungs':
       case 'rope':
         return { grip: 'take', at: u.at, done: null, strain: 0 }
+      // R340: a jeep's door, its key held over, what it wants.
+      case 'jeep': {
+        const { does, id } = u.use, turned = b.jeeps![id]!.turned
+        return { grip: does === 'key' ? 'press' : 'take', at: u.at, done: does === 'key' && b.useHeld ? Math.min(1, turned / JEEP.key.seconds) : null, strain: does === 'key' && b.useHeld ? 0.6 : 0 }
+      }
       default:
         return roomReachOf(level, b, u)
     }
@@ -94,10 +101,12 @@ export function ownHandsOf(act: BreachAct, view: FirstPersonView): OwnHandsView 
   }
   const took = secondsSince(b, h.took?.tick)
   const caps = view.keycaps ?? []
+  // R340: at a jeep's wheel both hands are on it, and what is in reach is the key; stopped for good, the door.
+  const wheel = jeepHands(act), sits = b.player.jeep !== undefined
   const waking = b.wokeAt !== undefined && b.tick - b.wokeAt < 60
   return {
     gun,
-    drawn: paper || waking || b.leaving !== undefined || h.binding !== undefined ? 0 : swapped,
+    drawn: paper || waking || b.leaving !== undefined || (wheel?.share ?? 0) > 0.15 || h.binding !== undefined ? 0 : swapped,
     raised: h.raised,
     aim: aimOf(b),
     hammer: h.hammer,
@@ -109,7 +118,8 @@ export function ownHandsOf(act: BreachAct, view: FirstPersonView): OwnHandsView 
     loading: gun === 'revolver' ? loading : null,
     loose: h.loose,
     magazine: gun === 'rifle' && h.open > 0 ? { out: h.open, rounds: b.rounds, holds: AMMO.doorRifle.holds } : null,
-    reach: paper || h.binding !== undefined || h.open > 0 || h.raised > 0.5 ? null : reachOf(act, caps, view.hud.hold, view.opening?.doorShut ?? null),
+    ...(wheel === null || paper ? {} : { wheel }),
+    reach: paper || h.binding !== undefined || h.open > 0 || h.raised > 0.5 || (sits && b.jeeps![b.player.jeep!.id]!.dead === undefined) ? null : reachOf(act, caps, view.hud.hold, view.opening?.doorShut ?? null),
     took: took === null || took > 1.2 || h.took === undefined ? null : { seconds: took, what: h.took.what, rounds: h.took.rounds },
     binding: h.binding === undefined ? null : h.binding / (BINDING.seconds * TICK_HZ),
     bound: h.bound === true,

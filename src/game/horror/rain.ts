@@ -6,7 +6,7 @@ import type { EntityView } from '../../contract/view.ts'
 import { earthGLSL, type Earth } from './earth.ts'
 
 /** What has a roof and an inside you stand in: a station, the desk at the tunnel's mouth, a cabin of his gondola. They are drawn from the frame's view, not its scenery. */
-const ROOFED: ReadonlySet<string> = new Set(['station.security', 'station.checkpoint', 'line.cabin'])
+const ROOFED: ReadonlySet<string> = new Set(['station.security', 'station.checkpoint', 'line.cabin', 'jeep.road'])
 
 /** The roof nearest you, whether you stand under it or look in. */
 export function roofBy(entities: readonly EntityView[], eye: { readonly x: number; readonly z: number }): EntityView | null {

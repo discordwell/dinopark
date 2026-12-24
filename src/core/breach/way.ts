@@ -18,7 +18,8 @@ import * as exact from '../geom/exactMath.ts'
 /**
  * Walking cost from every nav cell to a goal (Dijkstra, eight ways, never cutting a blocked
  * corner, slow ground dearer as r74 and R21 make it, and dearer again by `offWalkCost`). A level is immutable, so the memo is
- * invisible: the same level and goal always give the same field.
+ * invisible: the same level and goal always give the same field. The `BOT.fieldsKept` last asked for are kept: an animal that walks round to a
+ * place that moves asks for another each time, and on one ground a night held 1.6 GB of them (2026-12-23, the hatchery).
  */
 const fieldMemo = new WeakMap<BreachLevel, Map<string, Float32Array>>()
 
@@ -48,9 +49,24 @@ export function fieldTo(level: BreachLevel, goal: Vec2, offWalkCost: number, avo
       if (oldest !== undefined) byGoal.delete(oldest)
     }
     byGoal.set(key, field)
+    if (byGoal.size > BOT.fieldsKept) byGoal.delete(byGoal.keys().next().value!)
+  } else if (byGoal.size === BOT.fieldsKept) {
+    byGoal.delete(key)
+    byGoal.set(key, field)
   }
   return field
 }
+/** The fields a level has, and the weights they share, as they go from the worker that laid the night to the page (src/core/ground/made.ts). */
+export interface FieldsPart { readonly fields: readonly (readonly [string, Float32Array])[]; readonly weights: readonly (readonly [string, Float32Array])[]; readonly widths: Float32Array | null }
+export const fieldsPart = (level: BreachLevel): FieldsPart => ({ fields: [...(fieldMemo.get(level) ?? [])], weights: [...(weightMemo.get(level) ?? [])], widths: widthMemo.get(level) ?? null })
+export function fieldsMade(level: BreachLevel, { fields, weights, widths }: FieldsPart): void {
+  fieldMemo.set(level, new Map(fields))
+  weightMemo.set(level, new Map(weights))
+  if (widths !== null) widthMemo.set(level, widths)
+}
+
+/** How many fields a level holds, for the test. */
+export const fieldsHeld = (level: BreachLevel): number => fieldMemo.get(level)?.size ?? 0
 
 const fieldKey = (goal: Vec2, offWalkCost: number, avoid: readonly SiteCell[], narrow: Narrow | undefined): string =>
   `${goal.x.toFixed(2)},${goal.z.toFixed(2)}:${offWalkCost}${narrow === undefined ? '' : `~${narrow.metres}x${narrow.cost}`}:${avoid.join(',')}`

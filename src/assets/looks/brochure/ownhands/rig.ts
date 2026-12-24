@@ -66,6 +66,8 @@ const frameOf = (wrist: Vector3, along: Vector3, palm: Vector3): Quaternion => n
 const held = (at: Vector3, along: Vector3, palm: Vector3, pose: HandPose): Wrist => ({ at, turn: frameOf(at, along, palm), pose })
 
 /** Out of the frame, by the coat. */
+/** Where the right hand comes from without a gun in it. */
+const AWAY = held(v(0.24, -0.42, -0.2), v(-0.25, 0.55, -0.8), v(-0.8, 0.1, 0.3), HAND.rest)
 const DOWN = held(v(-0.24, -0.42, -0.2), v(0.25, 0.55, -0.8), v(0.8, 0.1, 0.3), HAND.rest)
 
 const JACKET = { cloth: '#17242b', fold: '#0d161b', cuff: '#24363e', edge: '#3b4f57' } as const
@@ -220,7 +222,7 @@ export function createHands(press: Press): OwnHandsRig {
   root.add(palmed.mesh, inFingers.mesh, fired.mesh, carton.mesh)
 
   /** The left hand as it was, and the gun's swing, from frame to frame. */
-  let leftWas: Wrist | null = null
+  let leftWas: Wrist | null = null, rightWas: Wrist | null = null
   const lag = v(0, 0, 0)
 
   const place = (mesh: Object3D, w: Wrist): void => {
@@ -367,8 +369,19 @@ export function createHands(press: Press): OwnHandsRig {
       }
       const wrist = R.at.clone().applyMatrix4(gunTo)
       const rightHand: Wrist = { at: wrist, turn: frameOf(R.at, R.along, R.palm).premultiply(gunTurn), pose: grip }
-      right.mesh.visible = cuffs[0].visible = gunned
-      if (gunned) {
+      // R340: both of them on a jeep's wheel; the gun is in the coat.
+      const W = h.wheel !== undefined && h.wheel.share > 0 ? h.wheel : null
+      right.mesh.visible = cuffs[0].visible = gunned || W !== null
+      if (W !== null) {
+        const on = onWheel(W.right, 1, W.key, s, h.hurt), k = clamp(W.share), f = seconds <= 0 || rightWas === null ? 1 : 1 - Math.exp(-seconds / 0.09)
+        const to: Wrist = { at: AWAY.at.clone().lerp(on.at, k), turn: AWAY.turn.clone().slerp(on.turn, k), pose: blend(HAND.rest, on.pose, k) }
+        const from = rightWas ?? to, hold: Wrist = { at: from.at.clone().lerp(to.at, f), turn: from.turn.clone().slerp(to.turn, f), pose: blend(from.pose, to.pose, f) }
+        rightWas = hold
+        right.write(hold.pose)
+        place(right.mesh, hold)
+        dress(cuffs[0], hold, 1, 0, k)
+      } else rightWas = null
+      if (gunned && W === null) {
         right.write(rightHand.pose)
         place(right.mesh, rightHand)
         dress(cuffs[0], rightHand, 1, open)
@@ -417,6 +430,10 @@ export function createHands(press: Press): OwnHandsRig {
       } else if (mag > 0.02) {
         want = held(magazineTo(mag).at.clone().add(v(-0.092, -0.142, 0.012)), v(0.62, 0.62, -0.42), v(0.72, -0.2, 0.55), HAND.pinch)
         near = 0.05
+      } else if (W !== null) {
+        const on = onWheel(W.left, -1, false, s, h.hurt), k = clamp(W.share)
+        want = { at: DOWN.at.clone().lerp(on.at, k), turn: DOWN.turn.clone().slerp(on.turn, k), pose: blend(HAND.rest, on.pose, k) }
+        near = 0.09
       } else if (h.reach !== null && h.reach.share > 0) want = reaching(h.reach, s, h.hurt)
       else if (gunned && pistol && up > 0.05) {
         // Over the right hand from the left, as the gun comes up.
@@ -532,6 +549,13 @@ export function createHands(press: Press): OwnHandsRig {
       root.traverse((o) => (o as Mesh).geometry?.dispose())
     },
   }
+}
+
+/** R340: a hand on a jeep's wheel at the rim's point `at`, `side` -1 the left; or the right one at the key, between finger and thumb. */
+function onWheel(at: { readonly x: number; readonly y: number; readonly z: number }, side: 1 | -1, key: boolean, s: number, hurt: boolean): Wrist {
+  const shake = hurt ? 0.0022 : 0.0009, p = v(at.x + shake * Math.sin(s * 31 + side), at.y + shake * Math.sin(s * 37 + 2 * side), at.z)
+  if (key) return held(p.add(v(0.03, -0.045, 0.155)), v(-0.2, 0.18, -1), v(-0.75, -0.5, -0.2), HAND.pinch)
+  return held(p.add(v(side * 0.03, -0.062, 0.078)), v(side * -0.3, 0.66, -0.72), v(side * -0.22, -0.55, -0.8), HAND.fist)
 }
 
 /** The free hand gone out to a thing it can use (OwnHands.reach): open and a little unsure while it waits; closed on it and straining while it works it. */
