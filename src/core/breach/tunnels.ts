@@ -84,7 +84,8 @@ function onItsWay(g: GlassWay, p: Vec2): boolean {
   return ([[g.ribs[0]!, -1], [g.ribs.at(-1)!, 1]] as const).some(([r, k]) => { const d = sub(p, r.at), on = dot(d, r.ahead) * k; return on >= 0 && on < 3 && Math.abs(dot(d, r.right)) < S.gate })
 }
 /** Whether a place is in any of his glass, or so near it that what stands there would stand through a pane. */
-export const inHisWay = (level: Pick<BreachLevel, 'own'>, p: Vec2): boolean => (level.own?.glass ?? []).some((g) => { const { m, off } = alongGlass(g, p); return Math.abs(off) < S.half + 0.9 && (m > 0 && m < g.long || onItsWay(g, p)) })
+export const inHisWay = (level: Pick<BreachLevel, 'own'>, p: Vec2): boolean => inWays(level.own?.glass ?? [], p)
+const inWays = (ways: readonly GlassWay[], p: Vec2): boolean => ways.some((g) => { const { m, off } = alongGlass(g, p); return Math.abs(off) < S.half + 0.9 && (m > 0 && m < g.long || onItsWay(g, p)) })
 /** Of a fence's wall what is left beside the gateways: the glass goes through where it lay, and at a corner of the pen through both. */
 function cutWall(c: Collider, ways: readonly GlassWay[]): Collider[] {
   if (c.shape.kind !== 'wall') return [c]
@@ -124,7 +125,7 @@ export function withTunnels(level: BreachLevel, park: ParkState): BreachLevel {
   const own = tunnelsIn(level, park)
   if (own.length === 0) return level
   const glass = own.map((of): GlassWay => raised(level, { of, ...ribsOf(of.path, (p) => groundAt(level, p)) })), pens = new Set<number>(own.map((t) => t.pen))
-  const kept = level.geometry.colliders.filter((c) => !isGlass(c)).flatMap((c) => { const pen = /^fence:(\d+):/.exec(c.id)?.[1]; return pen !== undefined && pens.has(Number(pen)) ? cutWall(c, glass.filter((g) => (g.of.pen as number) === Number(pen))) : [c] })
+  const kept = level.geometry.colliders.filter((c) => !isGlass(c)).flatMap((c) => { const pen = /^(?:fence|gate):(\d+):/.exec(c.id)?.[1]; return pen !== undefined && pens.has(Number(pen)) ? cutWall(c, glass.filter((g) => (g.of.pen as number) === Number(pen))) : c.id.startsWith('bollard:') && c.shape.kind === 'circle' && inWays(glass, c.shape.center) ? [] : [c] })
   const stands = glass.flatMap((g, k): Collider[] => {
     const band = (i: number, j: number, over = -0.6): { readonly from: number; readonly to: number } => { const ys = [g.ribs[i]!.y, g.ribs[j]!.y]; return { from: Math.min(...ys) + over, to: Math.max(...ys) + S.high + Math.max(g.ribs[i]!.rise, g.ribs[j]!.rise) } }
     const panes = Array.from({ length: panesOf(g) }, (_, p): Collider => { const [a, b] = footOf(g, p); return { id: paneId(k, p), shape: { kind: 'wall', a, b, thickness: 0.14 }, blocksMove: true, blocksSight: false, band: band(p >> 1, (p >> 1) + 1) } })
