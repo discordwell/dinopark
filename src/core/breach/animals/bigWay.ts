@@ -87,6 +87,15 @@ function pulled(net: Net, way: readonly Spot[]): readonly Spot[] {
   return out
 }
 
+/** Whether it gets from one place to another without a long way round: its walk across his way was given a far side it could not reach, and it stood (exposed, 2026-12-24). */
+export function bigGets(level: BreachLevel, from: Vec2, to: Vec2): boolean {
+  const a: Spot = { x: from.x, z: from.z, y: groundAt(level, from) }, b = bigStands(level, to)
+  if (b === null) return false
+  if (walksStraight(netOf(level), BODY, a, b)) return true
+  const way = wayTo(level, a, b)
+  return way.length > 0 && way.reduce((m, p, i) => m + distance(i === 0 ? a : way[i - 1]!, p), 0) <= distance(a, b) * 1.5 + 4
+}
+
 /** How near its walk from one place to another comes to `you`, metres: by the ways it goes, and not by the line between; 0 where it has none. */
 export function bigPasses(level: BreachLevel, from: Vec2, to: Vec2, you: Vec2): number {
   const at = (p: Vec2): Spot => ({ x: p.x, z: p.z, y: groundAt(level, p) })
