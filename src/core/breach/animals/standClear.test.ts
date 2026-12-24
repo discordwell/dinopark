@@ -8,7 +8,11 @@ import { TICK_HZ } from '../../data/scale.ts'
 import { add, distance, type Vec2 } from '../../geom/vec2.ts'
 import { signedDistance } from '../../geom/shapes.ts'
 import { groundAt, worldOf } from '../../ground/world.ts'
+import type { Tick } from '../../../contract/ids.ts'
+import type { PairMind } from '../../../contract/prowl.ts'
 import { inAJeep } from '../../journey/jeep.ts'
+import { atTheJeep, MOTOR_LINE } from '../../journey/jeepCalls.ts'
+import { followOn } from './follows.ts'
 import { bodyIn } from '../../testing/bodiesIn.ts'
 import { oneNight } from '../../testing/oneNight.ts'
 import { standClear } from './standClear.ts'
@@ -63,4 +67,22 @@ describe('a hunter', () => {
     const far = { ...b, player: { ...b.player, at: add(open, { x: STANDS_CLEAR.metres + 20, z: 0 }) } }
     expect(after(far, near, 1).at).toEqual(near.at)
   })
+})
+
+// far-3's own: the first two at the jeep he had just got down from stood 1.5 m from its middle.
+it('at a jeep of the road that has stopped they stand with their heads at its side, and near enough to strike it', () => {
+  const road = { x: 0, z: -1 }, motor = { at: open, ahead: road, pace: 0, metres: 100, his: false, dead: JEEP.smash.soonest + 1, struck: 0, left: 0 }
+  const pair = [0, 1].map((i) => one(add(open, { x: i === 0 ? 9 : -9, z: 1 }), 0, { id: i as Actor['id'] }))
+  const mind = { pack: raptor.pack!, knows: 'following', since: breach.tick, sure: 0, along: 0, follows: { line: MOTOR_LINE, at: { ...open, y: groundAt(level, open) }, side: { x: 1, z: 0 }, rank: 0, pace: 4, near: true } } as PairMind
+  const stood = pair.map((a, i) => {
+    for (let t = 0; t < 6 * TICK_HZ; t++) a = followOn(level, a, mind, i, (breach.tick + t) as Tick, (x, way, pace) => {
+      const to = way[0]
+      if (to === undefined) return { a: x, way }
+      const gap = distance(x.at, to), m = Math.min(gap, pace / TICK_HZ)
+      return gap < 0.1 ? { a: x, way: way.slice(1) } : { a: { ...x, at: { x: x.at.x + ((to.x - x.at.x) * m) / gap, z: x.at.z + ((to.z - x.at.z) * m) / gap } }, way }
+    }, (_, to) => to)
+    return a
+  })
+  for (const a of stood) expect(bodyIn(level, { jeeps: [{ at: open, yaw: 0, runs: false, turned: 0, struck: 0 }] }, a)?.metres ?? 0, JSON.stringify(a.at)).toBeLessThan(0.3)
+  expect(atTheJeep(motor, [mind], stood)).toBe(2)
 })

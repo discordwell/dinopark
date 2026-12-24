@@ -7,6 +7,7 @@ import type { Actor, AnimalTickInput, BreachEvent } from '../../../contract/brea
 import type { PackId, Tick } from '../../../contract/ids.ts'
 import type { BreachLevel } from '../../../contract/level.ts'
 import type { PairMind, Prowling } from '../../../contract/prowl.ts'
+import { noseOf } from '../../data/animals.ts'
 import { CABLE_HEARD, FOLLOWS as F } from '../../data/ownNight.ts'
 import { JEEP } from '../../data/journey.ts'
 import { HEIGHTS } from '../../data/ground.ts'
@@ -117,11 +118,12 @@ export function followCables(level: BreachLevel, input: Pick<AnimalTickInput, 't
 
 /** One tick of one of a pair that goes by the hum; `walk` takes it a step down a way (prowl.ts `down`). */
 export function followOn(level: BreachLevel, a: Actor, mind: PairMind, i: number, tick: Tick, walk: (a: Actor, way: readonly Spot[], pace: number) => { readonly a: Actor; readonly way: readonly Spot[] }, turn: (from: number, to: number) => number): Actor {
+  // At a jeep that has stopped its head is at its side, and not in it: 1.5 m from its middle it stood with its head through to the other door (far-3, 2026-12-23).
   // One of them on each side of the cabin's way, where whoever looks over its side has it under his eyes.
-  const f = mind.follows!, beside = f.near === true ? 1.5 : f.pace === undefined ? F.besideMetres : JEEP.calls.beside, to = f.waits ?? (f.side === undefined ? f.at : add(f.at, add(scale(f.side, i % 2 === 0 ? beside : -beside), scale({ x: f.side.z, z: -f.side.x }, (f.rank ?? 0) * (f.pace === undefined ? F.rankMetres : f.near === true ? 1.6 : 0)))))
+  const f = mind.follows!, beside = f.near === true ? JEEP.half.wide + noseOf(a.kind) + 0.1 : f.pace === undefined ? F.besideMetres : JEEP.calls.beside, to = f.waits ?? (f.side === undefined ? f.at : add(f.at, add(scale(f.side, i % 2 === 0 ? beside : -beside), scale({ x: f.side.z, z: -f.side.x }, (f.rank ?? 0) * (f.pace === undefined ? F.rankMetres : f.near === true ? 1.6 : 0)))))
   const inMode = (x: Actor, prowl: Prowling): Actor => ({ ...x, mode: 'prowl', timer: 0, prowl })
   const since = (does: Prowling['does']): Tick => (a.prowl?.does === does ? a.prowl.since : tick)
-  const gap = distance(a.at, to), stops = f.pace !== undefined ? 0.9 : f.waits === undefined ? F.stopsMetres + i * 2 : 1.2 + i * 2.2
+  const gap = distance(a.at, to), stops = f.near === true ? 0.4 : f.pace !== undefined ? 0.9 : f.waits === undefined ? F.stopsMetres + i * 2 : 1.2 + i * 2.2
   if (gap <= stops) return inMode({ ...a, facing: turn(a.facing, yawOf(a.at, f.at)) }, { does: 'looks', since: since('looks'), stage: 3 })
   const pace = f.pace ?? (gap > F.pace.farMetres ? F.pace.far : F.pace.near)
   let way = a.prowl?.way ?? []

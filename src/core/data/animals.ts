@@ -98,6 +98,7 @@ export const LONG = {
   velociraptor: { nose: 1.96, tail: 2.38 },
   dilophosaurus: { nose: 2.7, tail: 3.3 },
 } as const
+export const noseOf = (kind: string): number => (kind in LONG ? LONG[kind as keyof typeof LONG].nose : 1)
 /**
  * One that stands with more than `in` metres of itself in what has a body gives back at `pace`, and one that sleeps lies round at `turns` degrees a second, while he is within `metres`
  * (far-3, 2026-12-23: a raptor stood with its head and shoulders in a jeep). [guess] all.
