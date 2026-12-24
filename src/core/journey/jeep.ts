@@ -13,7 +13,7 @@ import type { MadeSound } from '../../contract/prowl.ts'
 import { JEEP as J, ROAD_LIES } from '../data/journey.ts'
 import { TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
 import { stride, wrapAngle } from '../breach/player.ts'
-import { groundAt } from '../ground/world.ts'
+import { topAt } from '../ground/world.ts'
 import { openNear } from '../ground/ways.ts'
 import { add, distance, scale, type Vec2 } from '../geom/vec2.ts'
 import * as exact from '../geom/exactMath.ts'
@@ -126,7 +126,7 @@ export function stepJeeps(level: BreachLevel, given: BreachState, input: FirstPe
   if (s.leaves !== undefined) {
     if (seconds(b, s.leaves as number) < J.outSeconds) return b
     const { jeep: _j, ...player } = b.player
-    return { ...b, player: { ...player, at: s.door, feet: groundAt(level, s.door) } }
+    return { ...b, player: { ...player, at: s.door, feet: topAt(level, s.door) } }
   }
   if (seconds(b, s.since as number) < J.inSeconds) return b
   const leave = (): BreachState => {
@@ -221,7 +221,7 @@ function drive(level: BreachLevel, road: RoadLevel, b: BreachState, id: number, 
   else { if (braked && was.pace > 3 && most < was.pace - 0.4) say(id, 'brakes'); set(id, next) }
   const moved = now()
   const seat = onJeep(next, J.seat)
-  return { ...moved, player: { ...moved.player, at: seat, feet: groundAt(level, seat), yaw: wrapAngle(moved.player.yaw + turn) } }
+  return { ...moved, player: { ...moved.player, at: seat, feet: topAt(level, seat), yaw: wrapAngle(moved.player.yaw + turn) } }
 }
 /** Who steps out before it: a large one that is alive and out of his sight, one of his own first; nobody, where the road has none left. */
 function whoCrosses(b: BreachState, from: Vec2): { readonly actor: ActorId | null; readonly hand: 1 | -1 } {
@@ -239,7 +239,7 @@ export function crossing(level: BreachLevel, b: BreachState): BreachState {
   const share = t < X.comes ? 1 - t / X.comes : t < X.comes + X.looks ? 0 : -(t - X.comes - X.looks) / X.goes
   const at = add(q.at, scale(v, X.off * share)), stands = share === 0
   const facing = stands ? yawAlong(scale(v, -1)) + 0.5 * met.hand : yawAlong(scale(v, -1))
-  return { ...b, actors: b.actors.map((a) => (a.id === met.actor ? { ...a, at, feet: groundAt(level, at), facing, mode: stands ? 'rest' as const : 'wander' as const, timer: 0 } : a)) }
+  return { ...b, actors: b.actors.map((a) => (a.id === met.actor ? { ...a, at, feet: topAt(level, at), facing, mode: stands ? 'rest' as const : 'wander' as const, timer: 0 } : a)) }
 }
 
 /** From far off the road's middle it comes back to it a little at a time. */
@@ -249,7 +249,7 @@ const towards = (was: number, to: number): number => was + Math.max(-1.4 * TICK_
 function downBeside(level: BreachLevel, n: JeepNight, yaw: number): Vec2 {
   const looks = wrapAngle(yaw - n.yaw) < -0.5 ? 1 : -1, out = Math.abs(J.door.right)
   const places = [{ ahead: J.door.ahead, right: looks * out }, { ahead: J.door.ahead, right: -looks * out }, { ahead: -J.half.long - 0.8, right: 0 }].map((p) => onJeep(n, p))
-  const open = places.map((p) => openNear(level, 'person', { ...p, y: groundAt(level, p) }, 1.1)).find((p) => p !== null)
+  const open = places.map((p) => openNear(level, 'person', { ...p, y: topAt(level, p) }, 1.1)).find((p) => p !== null)
   return open ? { x: open.x, z: open.z } : places[0]!
 }
 
@@ -262,7 +262,7 @@ export function jeepStep(level: BreachLevel, b: BreachState, input: FirstPersonI
   const seat = onJeep(n, J.seat), k = seatedShare(b, s), at = add(scale(s.door, 1 - k), scale(seat, k))
   // As he sits down he comes round to look where it points; from then on his look is his own.
   const comes = s.leaves === undefined && k < 1 ? 0.15 : 0
-  return { player: { ...rest, yaw: wrapAngle(yaw + wrapAngle(n.yaw - yaw) * comes), pitch: pitch * (1 - comes), sprintLeft, at, feet: groundAt(level, at), inside: null, stance: input.crouch ? 'crouch' : 'walk' }, walkedCells: 0 }
+  return { player: { ...rest, yaw: wrapAngle(yaw + wrapAngle(n.yaw - yaw) * comes), pitch: pitch * (1 - comes), sprintLeft, at, feet: topAt(level, at), inside: null, stance: input.crouch ? 'crouch' : 'walk' }, walkedCells: 0 }
 }
 
 /** The jeep that is heard, for what comes to it (jeepCalls.ts); undefined: none is. */

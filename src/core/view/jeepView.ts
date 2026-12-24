@@ -12,7 +12,7 @@ import { WARNING } from '../data/look.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import * as exact from '../geom/exactMath.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
-import { groundAt } from '../ground/world.ts'
+import { topAt } from '../ground/world.ts'
 import { lampsOf, onJeep, seatedShare, wantOf } from '../journey/jeep.ts'
 import { entity, v3 } from './parkPlan.ts'
 import { pointAlong } from '../journey/roadLine.ts'
@@ -27,7 +27,7 @@ export function jeepEntities(level: BreachLevel, b: BreachState): EntityView[] {
   return b.jeeps.flatMap((n, id): EntityView[] => {
     if (distance(n.at, b.player.at) > DRAWN) return []
     const wants = road.jeeps[id]!.wants, lies = wants !== undefined && wantOf(road, n, id) !== null && b.part === undefined
-    const y = groundAt(level, n.at), sits = b.player.jeep?.id === id ? seatedShare(b, b.player.jeep) : 0, within = sits > 0.5
+    const y = topAt(level, n.at), sits = b.player.jeep?.id === id ? seatedShare(b, b.player.jeep) : 0, within = sits > 0.5
     const waits = !n.runs && n.dead === undefined && b.player.jeep === undefined, left = n.dead !== undefined && b.player.jeep === undefined
     const struck = n.struck >= JEEP.smash.blows - 2 ? 2 : n.struck >= 2 ? 1 : 0
     // The road's turn, and what his hands add to it, on the wheel.
@@ -35,7 +35,7 @@ export function jeepEntities(level: BreachLevel, b: BreachState): EntityView[] {
     return [
       entity(`jeep:${id}`, 'jeep.road', v3(n.at.x, y, n.at.z), { facing: facingOf(n.yaw), variant: (waits || left || (sits > 0 && !within) ? 1 : 0) + (within ? 2 : 0) + 4 * lampsOf(n) + 16 * struck }),
       entity(`jeep:wheel:${id}`, 'jeep.wheel', v3(hub.x, y + WHEEL_AT.y, hub.z), { facing: facingOf(n.yaw), tilt: -WHEEL_AT.lean, clip: 'turn', clipTime: Math.PI + turn }),
-      ...(lies ? [entity(`jeep:part:${id}`, wants.what === 'key' ? 'person.keeper' : 'jeep.part', v3(wants.at.x, groundAt(level, wants.at), wants.at.z), wants.what === 'key' ? { clip: 'death', clipTime: 60, facing: id + 1.3 } : { variant: wants.what === 'wheel' ? 1 : 0, facing: along(wants.at) })] : []),
+      ...(lies ? [entity(`jeep:part:${id}`, wants.what === 'key' ? 'person.keeper' : 'jeep.part', v3(wants.at.x, topAt(level, wants.at), wants.at.z), wants.what === 'key' ? { clip: 'death', clipTime: 60, facing: id + 1.3 } : { variant: wants.what === 'wheel' ? 1 : 0, facing: along(wants.at) })] : []),
     ]
   })
 }
@@ -60,7 +60,7 @@ export function jeepHands({ level, breach: b }: BreachAct): { readonly left: Vec
   if (sits === undefined || level.road === undefined) return null
   const n = b.jeeps![sits.id]!
   if (n.dead !== undefined) return null
-  const y = groundAt(level, n.at), turn = n.road === undefined ? 0 : wheelTurn(level, n), lean = WHEEL_AT.lean
+  const y = topAt(level, n.at), turn = n.road === undefined ? 0 : wheelTurn(level, n), lean = WHEEL_AT.lean
   // Round the rim from its top, to the right as he sits; its top leans away from him.
   const on = (a: number): Vec3 => {
     const [r, u] = [WHEEL_AT.rim * exact.sin(a), WHEEL_AT.rim * exact.cos(a)], p = onJeep(n, { ahead: WHEEL_AT.z + u * exact.sin(lean), right: -WHEEL_AT.x + r })
@@ -75,7 +75,7 @@ export function jeepLamps(level: BreachLevel, b: BreachState): LampView[] {
   return (b.jeeps ?? []).flatMap((n, id): LampView[] => {
     const left = lampsOf(n)
     if (left === 0) return []
-    const at = (ahead: number, right: number): Vec3 => { const p = onJeep(n, { ahead, right }); return v3(p.x, groundAt(level, p), p.z) }
+    const at = (ahead: number, right: number): Vec3 => { const p = onJeep(n, { ahead, right }); return v3(p.x, topAt(level, p), p.z) }
     const beam = (key: string, ahead: number, right: number, power: number, high: number): LampView => { const p = at(ahead, right); return { key: `lamp:jeep:${id}:${key}`, at: p, lightY: p.y + high, colour: 0xffe2b0, on: true, light: { power, pool: 'hall' }, ...(key === 'head' ? { far: true as const } : {}) } }
     // Left on for hours, it is low and comes and goes.
     const low = !n.runs && n.dead === undefined ? 0.45 + 0.12 * exact.sin((b.tick as number) * 0.21) * exact.sin((b.tick as number) * 0.037) : 1
@@ -94,13 +94,13 @@ export function jeepEye(level: BreachLevel, b: BreachState, eye: Vec3): Vec3 {
   const s = b.player.jeep
   if (s === undefined || b.jeeps === undefined) return eye
   const n = b.jeeps[s.id]!, k = seatedShare(b, s), low = b.player.stoop ?? 0
-  const seat = groundAt(level, n.at) + JEEP.seat.eye + (JEEP.seat.low - JEEP.seat.eye) * low
+  const seat = topAt(level, n.at) + JEEP.seat.eye + (JEEP.seat.low - JEEP.seat.eye) * low
   const pace = Math.abs(n.road?.pace ?? 0), m = n.road?.along ?? 0
   const bump = Math.min(1, pace / 6) * (0.03 * exact.sin(m * 1.9) + 0.02 * exact.sin(m * 4.3 + 1)) + (n.runs ? 0.004 * exact.sin((b.tick as number) * 1.9) : 0)
   return { ...eye, y: eye.y + (seat - eye.y) * k + bump * k }
 }
 
-const at3 = (level: BreachLevel, p: Vec2, high: number): Vec3 => v3(p.x, groundAt(level, p) + high, p.z)
+const at3 = (level: BreachLevel, p: Vec2, high: number): Vec3 => v3(p.x, topAt(level, p) + high, p.z)
 
 /** What goes on sounding of them: the open door's bell and the lamp's hum of the one that waits, and the motor of the one that runs. */
 export function jeepMoments(level: BreachLevel, b: BreachState, seconds: number): OpeningMoment[] {

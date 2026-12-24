@@ -8,7 +8,7 @@ import { wrapAngle } from '../breach/player.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { ROAD_LIES } from '../data/journey.ts'
 import { distance } from '../geom/vec2.ts'
-import { groundAt } from '../ground/world.ts'
+import { groundAt, topAt } from '../ground/world.ts'
 import { onwardTo } from '../ground/ways.ts'
 import { oneNight } from '../testing/oneNight.ts'
 import { onJeep } from './jeep.ts'
@@ -47,11 +47,11 @@ const middle = (s: BreachAct['level']['geometry']['colliders'][number]['shape'])
   s.kind === 'circle' ? s.center : s.kind === 'wall' ? { x: (s.a.x + s.b.x) / 2, z: (s.a.z + s.b.z) / 2 } : { x: (s.min.x + s.max.x) / 2, z: (s.min.z + s.max.z) / 2 }
 
 describe('the jeep that runs', () => {
-  const drive = (seed: number, hides: boolean): { readonly act: BreachAct; readonly hurts: number; readonly seconds: number; readonly off: number } => {
+  const drive = (seed: number, hides: boolean): { readonly act: BreachAct; readonly hurts: number; readonly seconds: number; readonly off: number; /** Metres his seat was under what the road goes over, and the highest it went over the bare ground. */ readonly under: number; readonly over: number } => {
     let act = roadNight({ ...specOf(2), seed, late: 0 }, from)
     const spec = act.level.road!.jeeps[0]!
     act = { ...act, breach: { ...act.breach, player: { ...act.breach.player, at: onJeep(spec, { ahead: 0, right: -1.9 }), yaw: spec.yaw - Math.PI / 2, underground: null, inside: null } } }
-    let hurts = 0, off = 0, seconds = 0
+    let hurts = 0, off = 0, seconds = 0, under = 0, over = 0
     const step = (input: Partial<FirstPersonInput>): void => {
       const n = advanceBreach(act, { ...IDLE_INPUT, ...input })
       if (!n.ok || n.state.act !== 'breach') throw new Error('the night is over')
@@ -65,6 +65,9 @@ describe('the jeep that runs', () => {
     // One key held, and nothing else: nobody has to be quick, and it never leaves its road.
     for (; seconds < 120 && act.breach.jeeps![0]!.dead === undefined; seconds += 1 / TICK_HZ) {
       step({ moveZ: 1 })
+      const { at, feet } = act.breach.player
+      under = Math.max(under, topAt(act.level, at) - feet!)
+      over = Math.max(over, feet! - groundAt(act.level, at))
       const n = act.breach.jeeps![0]!
       off = Math.max(off, offLine(act.level.road!.lines[n.road!.arm]!, n.at).d)
     }
@@ -76,13 +79,15 @@ describe('the jeep that runs', () => {
       if (hides) step({ moveZ: away ? 1 : 0, crouch: !away, yawDelta: i < 40 ? wrapAngle(j.yaw + 1.75 - p.yaw) : 0 })
       else step({})
     }
-    return { act, hurts, seconds, off }
+    return { act, hurts, seconds, off, under, over }
   }
   it('goes at one key to where the road stops it, and is torn open where it stands; who is off the road by then is let be', () => {
-    const { act, hurts, seconds, off } = drive(17, true)
+    const { act, hurts, seconds, off, under, over } = drive(17, true)
     expect(seconds).toBeGreaterThan(25)
     expect(seconds).toBeLessThan(75)
     expect(off).toBeLessThan(ROAD_LIES.half)
+    expect(over, 'the river is crossed').toBeGreaterThan(2)
+    expect(under, 'on the bridge and not under it').toBeLessThan(0.1)
     expect(act.breach.jeeps![0]!.struck).toBeGreaterThan(5)
     expect(hurts).toBe(0)
   }, 60_000)
