@@ -217,21 +217,21 @@ export const safari: Room = {
   work(p) {
     const root = control('safari')
     part(root, p, [0, 0, 0], m => {
-      m.box(K.iron, 0, 1.85, -.17, 1.72, 3.7, .65)
-      m.box('#314a47', 0, 1.81, .15, 1.52, 3.37, .182)
+      m.box(K.iron, 0, 1.85, -.087, .694, 3.7, .517)
+      m.box('#314a47', 0, 1.81, .163, .652, 3.37, .143)
       for (const s of sides) {
-        m.box(K.ochre, s * .634, 2.43, .239, .078, 3.71, .129)
-        m.box(K.steel, s * .75, 2.49, .193, .057, 4.921, .055)
-        m.box(K.iron, s * .44, 1.21, .313, .165, 1.12, .148)
-        for (let i = 0; i < 9; i++) m.box(i % 2 ? K.steel : grout, s * .44, .723 + i * .115, .394, i % 2 ? .114 : .049, .089, .081)
-        m.beam(ice, [s * .286, 1.3, .319], [0, 1.61, .319], .083, .03)
+        m.box(K.ochre, s * .299, 2.43, .236, .067, 3.71, .129)
+        m.box(K.steel, s * .315, 3.6, .193, .057, 2.71, .055)
+        m.box(K.iron, s * .237, 1.21, .26, .13, 1.12, .106)
+        for (let i = 0; i < 9; i++) m.box(i % 2 ? K.steel : grout, s * .237, .723 + i * .115, .32, i % 2 ? .114 : .049, .089, .054)
+        m.beam(ice, [s * .149, 1.428, .315], [0, 1.61, .315], .058, .03)
       }
       m.box(K.iron, 0, 4.43, .20, 1.78, .32, .21)
       m.box(K.ochre, 0, 4.45, .34, 1.47, .13, .14)
-      m.box(ice, 0, .62, .242, 1.22, .066, .047)
+      m.box(ice, 0, .62, .242, .644, .066, .047)
       m.box(voidInk, 0, 1.31, .261, .279, 1.13, .08)
     })
-    const wheel = part(root, p, [0, 2.45, .36], m => {
+    const wheel = part(root, p, [0, 2.405, .31], m => {
       m.at([0, 0, 0], 0, () => {
         m.lathe(K.ochre, [[-.088, .66, .66], [.088, .66, .66], [.088, .541, .541], [-.088, .541, .541]], 16, false)
         m.post(K.iron, 0, 0, 0, .174, .25)
@@ -239,14 +239,14 @@ export const safari: Room = {
           const [x, z] = arc(i, 6)
           m.beam(i % 2 ? K.bone : K.steel, [0, 0, 0], [x * .592, 0, z * .592], .114)
         }
-      }, 1, 0, PI / 2)
+      }, .665, 0, PI / 2)
     })
     const handle = part(root, p, [0, 1.35, .5], m => {
       for (const s of sides) {
-        m.box(K.ochre, s * .44, 0, -.062, .21, .29, .16)
-        m.box(K.soot, s * .44, 0, .014, .092, .137, .04)
+        m.box(K.ochre, s * .237, 0, -.095, .185, .29, .201)
+        m.box(K.soot, s * .237, 0, .014, .092, .137, .04)
       }
-      grip(m, 0, 0, .361)
+      grip(m, 0, 0, .233)
     })
     const loads = LARDER.xs.flatMap((x, j) => [0, 1].map(k => part(root, p, [-3.6 - x, 0, 0], m => {
       for (let i = k * 3; i < k * 3 + 3; i++) {

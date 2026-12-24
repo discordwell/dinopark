@@ -66,7 +66,7 @@ export default define('keeper.shaft', (press, variant) => {
   // What is over your head: its plate and its name (nameSpots) either side of the ladder.
   plateOf(m, plate, -0.88, 1.78, -1.46, 0.66)
   return instance(m.finish(false))
-}, (_clip, _t, variant) => (variant % 10 === 1 ? [[0, 3.9, -0.3, 4.2, undefined, 'exit'], [0, 1.5, 0.9, 1.6, undefined, 'exit']] : [[0.3, 3.3, 0.4, 3, undefined, 'tunnel']]))
+}, (_clip, _t, variant) => (variant % 10 === 1 ? [[0, 3.9, -0.3, 1.9, undefined, 'exit']] : [[0.3, 3.3, 0.4, 3, undefined, 'tunnel']]))
 
 /**
  * 2026-12-24, on the island's night (ROOM_ART.foot): a little room at the foot of a hatch, four metres wide, its ladder standing free in the middle of it to be walked round and seen from every

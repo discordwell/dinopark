@@ -108,6 +108,8 @@ export interface RoomView {
   readonly below: boolean
   /** In the room itself (lit; the rain is not drawn below). */
   readonly inRoom: boolean
+  /** R354: it is an area's own hall, which has its own sound in place of every keepers' room's hum. */
+  readonly own?: true
   /** In a tunnel with its door shut: the ground the room behind it takes, its glassed bay too, none of whose lamps reaches you. Absent: the door stands open, or you are not there. */
   readonly behindDoor?: Bounds
   /** Each hatch: its turn 0 to 1, whether it stands a hand's width open, and whether an animal stands at it (its window's picture). */

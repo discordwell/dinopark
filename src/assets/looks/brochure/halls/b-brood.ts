@@ -75,10 +75,13 @@ export function broodShell(m: Cut): void {
     for (let i = 0; i < 4; i++) { m.box(K.soot, s * 4.6 + 0.55, 2.98 - i * 0.3, 10.72, 0.7, 0.2, 0.03); glow(m, () => m.box(i === 3 && s < 0 ? '#38231a' : '#ff9a3c', s * 4.6 + 0.3, 2.98 - i * 0.3, 10.69, 0.09, 0.09, 0.02)) }
     pipe(m, K.lagging, s > 0 ? 5.9 : -10.8, s > 0 ? 10.8 : -5.9, 2.7, 10.7, 0.12, 6)
   }
+  shade(m, -2.6, 9.4, 5, 3.5, 0.26, '#5d6f5c', '#ffc46c')
   bow(m, [-9, 4.6, 3], [-3.4, 3.1, -1], 0.5, K.soot, 0.03)
 }
 
-export const broodLamps = (): Light[] => TUBS.zs.flatMap((z) => TUBS.xs.map((x): Light => [x, HOOD - 0.1, z, 3, undefined, 'brood'])).filter((l) => !(l[0] === TUBS.dark.x && l[2] === TUBS.dark.z))
+/** Seven lamps over seven tubs, and one bare one by the siren, for whoever comes to wind it. */
+export const broodLamps = (): Light[] => [[-2.6, 3.4, 9.4, 2, undefined, 'hall'], ...tubLamps()]
+const tubLamps = (): Light[] => TUBS.zs.flatMap((z) => TUBS.xs.map((x): Light => [x, HOOD - 0.1, z, 3, undefined, 'brood'])).filter((l) => !(l[0] === TUBS.dark.x && l[2] === TUBS.dark.z))
 
 /** Cork and battens to over his head, and old whitewash. */
 export function broodWall(m: Cut): void {

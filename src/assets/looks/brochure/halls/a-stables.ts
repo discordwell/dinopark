@@ -225,25 +225,25 @@ export const stables: Room = {
   work(p) {
     const root = control('stables')
     part(root, p, [0, 0, 0], m => {
-      m.box(K.iron, 0, 1.46, -.015, 1.38, 2.92, .65)
-      m.box('#2c5048', 0, 1.51, .312, 1.27, 2.7, .117)
-      m.box('#1e2b26', 0, 1.054, .374, .34, 1.04, .04)
+      m.box(K.iron, 0, 1.46, -.068, .694, 2.92, .56)
+      m.box('#2c5048', 0, 1.51, .229, .644, 2.7, .076)
+      m.box('#1e2b26', 0, 1.054, .27, .247, 1.04, .04)
       for (const s of sides) {
-        m.box(K.ochre, s * .56, 1.02, .382, .07, 1.26, .05)
-        for (let i = 0; i < 4; i++) m.beam(K.bone, [s * .44, .72 + i * .22, .386], [s * .25, .61 + i * .22, .386], .062, .02)
+        m.box(K.ochre, s * .302, 1.02, .289, .04, 1.26, .05)
+        for (let i = 0; i < 4; i++) m.beam(K.bone, [s * .25, .72 + i * .22, .293], [s * .116, .61 + i * .22, .293], .048, .02)
       }
-      gauge(m, 0, 2.29, .376, .377, -.64)
-      pipe(m, K.steel, -.28, .28, .842, .388, .154)
+      gauge(m, 0, 2.29, .284, .313, -.64)
+      pipe(m, K.steel, -.282, .282, 1.026, .261, .107)
       // Ears of barley embossed on the loading plate.
-      for (const s of sides) m.at([s * .42, 1.72, .39], 0, () => {
+      for (const s of sides) m.at([s * .185, 1.72, .29], 0, () => {
         m.box(brass, 0, .05, 0, .023, .31, .02)
         for (const t of sides) for (let i = 0; i < 3; i++) m.beam(brass, [0, i * .077, 0], [t * .084, i * .077 + .094, 0], .043, .018)
-      }, 1, -s * .28)
+      }, .87, -s * .24)
       m.box(K.iron, 0, 2.44, -.24, 4.72, .15, .18)
     })
-    const lever = part(root, p, [0, .842, .388], m => {
-      for (const s of sides) m.beam(K.ochre, [s * .185, 0, 0], [s * .185, .508, .162], .081)
-      grip(m, .508, .162, .4)
+    const lever = part(root, p, [0, 1.026, .261], m => {
+      for (const s of sides) m.beam(K.ochre, [s * .185, 0, 0], [s * .185, .324, .289], .081)
+      grip(m, .324, .289, .306)
     })
     const grain = part(root, p, [0, 1.37, 0], m => {
       for (const s of sides) {
@@ -258,7 +258,7 @@ export const stables: Room = {
       }
     })
     return { root, pose(share, since) {
-      lever.rotation.x = 2.35 * share
+      lever.rotation.x = 1.57 * share
       grain.scale.y = 1 - .945 * clamp((since ?? 0) / HALL_WORK.runs.feed)
     } }
   },

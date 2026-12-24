@@ -57,7 +57,7 @@ function youngOne(level: BreachLevel, room: ZoneRoom, night: ZoneNight, tick: nu
   return [entity(`${key}:young`, `animal.${kind}`, at3(hallPoint(room, p), floor + up), { facing: hallFacing(room) + toward, scale: YOUNG.scale[kind] ?? 0.2, ...look, clipTime: share > 0 && share < 1 ? seconds * 2.2 : share === 1 ? 0.2 * exact.sin(seconds * 0.9) + 0.4 : seconds * 1.6, ...(share === 1 ? { tilt: 0 } : {}) })]
 }
 /** Its size beside a grown one's, the seconds of its walk to the lamp, and how high the straw of its tub stands. */
-const YOUNG = { scale: { triceratops: 0.17, stegosaurus: 0.16, diplodocus: 0.08, gallimimus: 0.24 } as Readonly<Partial<Record<SpeciesId, number>>>, walks: 3.4, straw: 0.62 } as const
+const YOUNG = { scale: { triceratops: 0.24, stegosaurus: 0.23, diplodocus: 0.11, gallimimus: 0.33 } as Readonly<Partial<Record<SpeciesId, number>>>, walks: 3.4, straw: 0.62 } as const
 
 /** What of an area's own hall moves or changes: its shell with its lamps, the thing done by hand, and who is in it. `floor`: its floor, world y. */
 export function hallLife(level: BreachLevel, b: Pick<BreachState, 'rooms' | 'tick'>, room: ZoneRoom, z: number, key: string, floor: number): EntityView[] {

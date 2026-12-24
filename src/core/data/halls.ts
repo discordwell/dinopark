@@ -95,7 +95,7 @@ export const HALLS: Readonly<Record<HallId, HallPlan>> = {
     corner: 3,
     solids: rows(TUBS.xs, TUBS.zs, 1.5, 1.5),
     pieces: [{ own: 0, wide: 3.4, deep: 0.8, by: 'far' }, { own: 1, wide: 2.4, deep: 0.8, by: 'lever' }, { own: 2, wide: 2.2, deep: 1.7, by: 'mouth' }, { own: 3, wide: 3.4, deep: 0, by: 'far' }],
-    work: { what: 'lamp', at: TUBS.dark, turn: 0, hand: { high: 1.62, out: 0.62 }, seconds: 0.7 },
+    work: { what: 'lamp', at: TUBS.dark, turn: 0, hand: { high: 1.62, out: 0.62 }, /** One tug, as a lamp's cord wants. */ seconds: 0.25 },
     over: 'mother',
   },
   /** Long and timbered, pipes as thick as a man down its walls, a row of saddles down its middle and one tree with none on it. */

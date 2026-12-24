@@ -1,3 +1,4 @@
+import { Group } from 'three'
 import { BASIN, HALL_WORK } from '../../../../core/data/halls.ts'
 import { Cut, PI, arc, loft, random, tile, type V } from '../ink.ts'
 import { K, pipe, round, streak, tide } from '../keeper.ts'
@@ -230,39 +231,56 @@ export const high: Room = {
   local: own => own === 0 ? [lamp(0, 2.23, .83, 'ember')] : [],
   work(p) {
     const root = control('high')
+    // The register is set into the siren wall. Only the hand slide
+    // stands forward, on the square allowed by hallBoxes.
+    const vent = new Group()
+    root.add(vent)
+    vent.position.z = -.327
+    vent.scale.z = .3
     part(root, p, [0, 0, 0], m => {
-      m.box(K.soot, 0, 2.52, -.26, 1.97, 4.94, .43)
-      m.box(verdigris, 0, .377, .02, 1.99, .754, .51)
-      lit(m, () => m.panel('#39647c', 0, 1.64, -.039, 1.78, 1.81))
+      m.at([0, 0, vent.position.z], 0, () => {
+        m.box(K.soot, 0, 2.52, -.26, 1.97, 4.94, .43)
+        m.box(verdigris, 0, .377, .02, 1.99, .754, .51)
+        lit(m, () => m.panel('#39647c', 0, 1.64, -.039, 1.78, 1.81))
+        for (const s of sides) {
+          m.box(K.steel, s * .899, 2.18, .074, .17, 3.38, .53)
+          m.box(K.ochre, s * .891, 1.5, .332, .074, .89, .027)
+          m.box(copper, s * .68, 4.35, -.045, .12, 1.28, .136)
+        }
+        m.box(K.steel, 0, 3.86, .12, 1.97, .185, .53)
+        m.box(K.steel, 0, .74, .12, 1.97, .185, .53)
+        m.box(verdigris, 0, 3.16, -.012, 1.76, 1.27, .5)
+        pipe(m, K.iron, -1, 1, 2.55, .32, .054)
+        for (const s of sides) {
+          for (let k = 0; k < 6; k++) m.box(K.iron, s * .346, 2.711 + k * .18, .228, .6, .094, .092)
+        }
+      }, [1, 1, vent.scale.z])
+      m.box(K.iron, 0, .352, 0, .675, .704, .654)
+      m.box(verdigris, 0, .721, 0, .696, .065, .68)
+      m.box(K.soot, 0, .886, .266, .42, .307, .094)
       for (const s of sides) {
-        m.box(K.steel, s * .899, 2.18, .074, .17, 3.38, .53)
-        m.box(K.ochre, s * .891, 1.5, .332, .074, .89, .027)
-        m.box(copper, s * .68, 4.35, -.045, .12, 1.28, .136)
-      }
-      m.box(K.steel, 0, 3.86, .12, 1.97, .185, .53)
-      m.box(K.steel, 0, .74, .12, 1.97, .185, .53)
-      m.box(verdigris, 0, 3.16, -.012, 1.76, 1.27, .5)
-      pipe(m, K.iron, -1, 1, 2.55, .32, .054)
-      for (const s of sides) {
-        m.box(K.iron, s * .52, 1.6, .352, .146, 1.71, .1)
-        m.box(copper, s * .52, 1.52, .413, .074, 1.41, .03)
-        m.beam(K.bone, [s * .123, 1.16, .443], [0, .934, .443], .056, .024)
-        for (let k = 0; k < 6; k++) m.box(K.iron, s * .346, 2.711 + k * .18, .228, .6, .094, .092)
+        m.box(K.iron, s * .272, 1.232, .227, .138, 1.394, .181)
+        m.box(copper, s * .272, 1.27, .324, .086, 1.269, .038)
+        m.beam(K.bone, [s * .096, .947, .322], [0, .83, .322], .047, .021)
+        m.box(K.steel, s * .272, 1.886, 0, .126, .131, .59)
       }
     })
-    const blades = Array.from({ length: 5 }, (_, i) => part(root, p, [0, .994 + i * .342, .137], m => {
+    const blades = Array.from({ length: 5 }, (_, i) => part(vent, p, [0, .994 + i * .342, .137], m => {
       m.box('#3a716e', 0, 0, 0, 1.65, .074, .356)
       m.box(K.bright, 0, 0, .154, 1.66, .086, .056)
       m.box(K.iron, 0, 0, -.16, 1.66, .074, .026)
     }))
     const slider = part(root, p, [0, 1.4, .5], m => {
-      m.box(verdigris, 0, 0, -.086, 1.22, .125, .163)
-      pipe(m, K.ochre, -.46, .46, 0, 0, .09)
-      for (let j = -3; j <= 3; j++) pipe(m, K.bone, j * .106 - .022, j * .106 + .022, 0, 0, .095, 8)
-      for (const s of sides) m.box(K.iron, s * .53, 0, -.09, .161, .223, .18)
+      m.box(verdigris, 0, 0, -.086, .65, .125, .163)
+      pipe(m, K.ochre, -.295, .295, 0, 0, .09)
+      for (let j = -2; j <= 2; j++) pipe(m, K.bone, j * .078 - .016, j * .078 + .016, 0, 0, .095, 8)
+      for (const s of sides) m.box(K.iron, s * .271, 0, -.081, .152, .223, .263)
     })
     // Each ribbon pivots on the guard bar. The wind has torn the ends apart.
-    const flags = part(root, p, [0, 2.55, .38], m => {
+    const stream = new Group()
+    root.add(stream)
+    stream.position.set(0, 2.55, -.217)
+    const flags = part(stream, p, [0, 0, 0], m => {
       for (let i = -2; i <= 2; i++) {
         const x = i * .341, l = .87 + .23 * Math.cos(i * 5.9 + 3 * i), s = i % 2 ? -1 : 1
         const col = i % 2 ? '#ffc156' : '#fff3cb'
@@ -276,8 +294,9 @@ export const high: Room = {
       const shut = since === null ? .42 * share : .42 + .58 * clamp(since / HALL_WORK.runs.damper)
       for (const b of blades) b.rotation.x = -.085 - 1.46 * shut
       slider.position.y = 1.4 - .345 * share
-      flags.rotation.x = -1.39 * (1 - shut)
-      flags.rotation.z = .42 * (1 - shut)
+      stream.scale.z = 1 - .986 * clamp(shut * 4)
+      flags.rotation.x = -1.39 * (1 - clamp((shut - .25) / .75))
+      flags.rotation.z = .094 * (1 - shut)
     } }
   },
   light: (_, since) => [lamp(-2.54, 2.51, 6.18, since === null ? 'sky' : 'tube', 2)],

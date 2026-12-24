@@ -361,7 +361,7 @@ function asPlaced(game: GameState, view: ScreenView | null): SoundScene {
     ...holdOf(game),
     jobs: b.relaysOn.filter(Boolean).length,
     // home/rooms: below, its hum, the feet overhead and what lies at a hatch (below.ts).
-    ...(under !== undefined ? { below: { inRoom: under.inRoom, hatches: under.at ?? [] } } : {}),
+    ...(under !== undefined ? { below: { inRoom: under.inRoom, ...(under.own === true ? { quiet: true as const } : {}), hatches: under.at ?? [] } } : {}),
     ...(b.hurt ? { hurt: (b.tick - b.hurt.at) / TICK_HZ } : {}),
     ...breathOfYou(b),
     // Sound thirteen (round nineteen's HELI_BOARD): and the seconds since you began to board it.
