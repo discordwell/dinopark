@@ -4,6 +4,7 @@
  * the all-clear; what of it is heard; what waits at a hatch because it saw you go down it; and where a lost night begins
  * again. The zones are laid in zones.ts; what the pens' animals do about it is animals/holders.ts.
  */
+import { aloft } from './aloft.ts'
 import { stoodStill } from './cableways.ts'
 import { stoodAgain } from './train.ts'
 import type { Actor, ActorAttention, BreachState, FirstPersonInput, PlayerState } from '../../contract/breach.ts'
@@ -22,12 +23,13 @@ import { mend } from './hits.ts'
 import { wrapAngle } from './player.ts'
 import { startRoom } from './room.ts'
 import { doorsMoved } from './roomDoors.ts'
-import { type HatchAt, hatchesOf, holderOf, inTheRoom, keptPenOf, tunnelWay, zoneBelow } from './roomPlace.ts'
+import { clearBelow, type HatchAt, hatchesOf, holderOf, inTheRoom, keptPenOf, tunnelWay, zoneBelow } from './roomPlace.ts'
 import { packsInEarshot, socketsDone, socketsOf } from './power.ts'
 import { usableOf, type UsableFrom } from './usable.ts'
 import { IGNORING } from './animals/step.ts'
 import { sprung, standGuard, startMinds } from './animals/prowl.ts'
-import { groundAt } from '../ground/world.ts'
+import { feetOf, groundAt } from '../ground/world.ts'
+import { netOf, PERSON, walksStraight } from '../ground/ways.ts'
 import { indexInPack, spawnActors, startHeadline } from './animals/spawn.ts'
 
 type Zoned = BreachLevel & { readonly rooms: readonly ZoneRoom[] }
@@ -60,7 +62,8 @@ export const roomsInput = (b: Pick<BreachState, 'rooms'>, input: FirstPersonInpu
 export function stepsUp(level: BreachLevel, b: UsableFrom, input: FirstPersonInput): FirstPersonInput {
   if (!input.use || b.rooms === undefined || input.moveX !== 0 || input.moveZ !== 0) return input
   const works = usableOf(level, b)
-  if (works?.kind !== 'wheel' && works?.kind !== 'crank') return input
+  if (works === null) return lastStep(level, b, input)
+  if (works.kind !== 'wheel' && works.kind !== 'crank') return input
   const { at, yaw } = b.player
   // At the machine, to where it is wound from: from beside it or from against it too.
   const off = sub(works.kind === 'wheel' ? works.x.h.at : level.rooms![works.zone]!.lever.at, at)
@@ -72,6 +75,23 @@ export function stepsUp(level: BreachLevel, b: UsableFrom, input: FirstPersonInp
   const [ahead, side] = [forward(yaw), right(yaw)]
   const pace = (back ? -0.7 : 0.7) / Math.max(metres, 0.1)
   return { ...input, sprint: false, moveX: (off.x * side.x + off.z * side.z) * pace, moveZ: (off.x * ahead.x + off.z * ahead.z) * pace }
+}
+
+/** Nothing in reach of his hands and E held: the last step to what would be, ahead of him or a little to one side: a hatch, a jeep's door, a box (ROOM.stepToUse). */
+function lastStep(level: BreachLevel, b: UsableFrom, input: FirstPersonInput): FirstPersonInput {
+  const { at, yaw, underground, up } = b.player
+  if (up !== undefined || (underground === null && aloft(level, b.player))) return input
+  const [ahead, side] = [forward(yaw), right(yaw)], S = ROOM.stepToUse, below = underground === null ? undefined : zoneBelow(level, b.player)
+  const from = { ...at, y: feetOf(level, b.player) }
+  for (const metres of S.metres) for (const off of S.aside) {
+    const by = add(at, add(scale(ahead, metres), scale(side, off))), y = below === undefined ? groundAt(level, by) : from.y
+    // By open ground: not at what lies behind a fence.
+    if (below === undefined ? !walksStraight(netOf(level), PERSON, from, { ...by, y }) : !clearBelow(below, by)) continue
+    if (usableOf(level, { ...b, player: { ...b.player, at: by, ...(below === undefined ? { feet: y } : {}) } }) === null) continue
+    const long = exact.hypot2(metres, off)
+    return { ...input, sprint: false, moveX: off / long, moveZ: metres / long }
+  }
+  return input
 }
 
 /** How far a move has gone, 0 to 1. */

@@ -42,6 +42,20 @@ describe('betweenTicks', () => {
     expect(camera(betweenTicks(away, now, now, still, 0.5)).at.x).toBeCloseTo(now.at.x + 3, 9)
   })
 
+  // Playtest far-2 (2026-12-24): the dashboard and the wheel went for a frame of the drive now and then: the eye was drawn a third of a metre back, in the seat's back.
+  it('draws the jeep that carries him with the eye, and nothing else', () => {
+    if (view?.screen !== 'firstPerson') throw new Error('not a first-person view')
+    const thing = (key: string) => ({ ...view.view.entities[0]!, key, at: { x: now.at.x, y: 0, z: now.at.z } })
+    const lamp = { key: 'lamp:jeep:0:head', at: { x: now.at.x, y: 0, z: now.at.z }, colour: 0, on: true }
+    const drives: ScreenView = { ...view, view: { ...view.view, entities: [thing('jeep:0'), thing('jeep:wheel:0'), thing('jeep:1')], lamps: [lamp], rides: { entities: ['jeep:0', 'jeep:wheel:0'], lamps: 'lamp:jeep:0:' } } }
+    const then = { ...now, at: { x: now.at.x - 0.36, z: now.at.z } }
+    const at = betweenTicks(drives, then, now, still, 0.25)
+    if (at?.screen !== 'firstPerson') throw new Error('not a first-person view')
+    expect(at.view.camera.at.x).toBeCloseTo(view.view.camera.at.x - 0.27, 9)
+    expect(at.view.entities.map((e) => now.at.x - e.at.x)).toEqual([expect.closeTo(0.27, 9), expect.closeTo(0.27, 9), 0])
+    expect(now.at.x - at.view.lamps[0]!.at.x).toBeCloseTo(0.27, 9)
+  })
+
   it('draws a jump, such as a reload at a station, at once', () => {
     const then = { ...now, at: { x: now.at.x + 40, z: now.at.z } }
     expect(camera(betweenTicks(view, then, now, still, 0)).at).toEqual(camera(view).at)

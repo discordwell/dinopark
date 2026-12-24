@@ -112,6 +112,14 @@ export interface RoadLevel {
   readonly jeeps: readonly RoadJeep[]
   /** What stops a jeep on each arm, by the arm's place in `lines`: it does not go the whole road (R340). */
   readonly blocks: readonly RoadBlock[]
+  readonly posts: readonly RoadPost[]
+}
+
+/** A signpost by the road: a board for each of `arms` (their places in `lines`) and one back the way he came. */
+export interface RoadPost {
+  readonly at: Vec2
+  readonly fork: boolean
+  readonly arms: readonly number[]
 }
 
 /** What a jeep wants before it runs, one thing at the most. */

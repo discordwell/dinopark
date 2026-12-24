@@ -160,6 +160,9 @@ vec3 screen(vec3 color,float gradient){
   // The darkest steps are broken up: cut clean, the light you carry lay on a black window as a disc with an edge (playtest two-1, 1262).
   if(peak<.031*mix(.7,1.3,stepper)) return vec3(0.);
   stepper=mix(.5,stepper,max(gradient*smoothstep(.03,.10,peak),.7*(1.-smoothstep(.07,.13,peak))));
+  // A warm light that runs over the top keeps its warmth: cut off at white in all three, the night's last step took it for the sky's and laid a blue blot
+  // on whatever a lamp shone on (playtest far-2, 122, 153, 163).
+  color=min(color,mix(vec3(1.),vec3(1.,.96,.74),smoothstep(1.05,1.3,color.r/max(color.b,.001))));
   return floor(clamp(color,0.,1.)*${print.levels}.+stepper)/${print.levels}.;
 }
 vec3 screen(vec3 color){ return screen(color,0.); }

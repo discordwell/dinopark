@@ -57,7 +57,7 @@ export interface PaperRun {
   readonly bridge: boolean
 }
 
-export type PaperBuildingKind = 'visitorCenter' | 'laboratory' | 'controlRoom' | 'station' | 'shelter' | 'heart'
+export type PaperBuildingKind = 'visitorCenter' | 'laboratory' | 'yard' | 'controlRoom' | 'station' | 'shelter' | 'heart'
 
 export interface PaperBuilding {
   readonly key: string

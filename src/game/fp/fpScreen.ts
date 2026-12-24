@@ -270,6 +270,13 @@ export function* mounting(host: ScreenHost, scenery: SceneryView): Generator<und
   ;(window as unknown as { __fpMapOnSheet?: unknown }).__fpMapOnSheet = (x: number, z: number) => mapFace.onSheet(x, z)
   // Look round twenty-three: the shader programs compiled so far, by name, for tools/look/door-programs.ts (one compiled again and again stalls the frame).
   ;(window as unknown as { __fpPrograms?: unknown }).__fpPrograms = () => (renderer.info.programs ?? []).map((p: { name: string; cacheKey: string }) => `${p.name} ${p.cacheKey.length}`)
+  // What is drawn at a point of the picture (0 to 1 from its left and its top), nearest first, for a builder who asks what a thing in it is (tools/proof/hand.ts `at`).
+  ;(window as unknown as { __fpAt?: unknown }).__fpAt = (u: number, v: number) => {
+    const ray = new T.Raycaster()
+    ray.setFromCamera(new T.Vector2(2 * u - 1, 1 - 2 * v), camera)
+    const named = (o: T.Object3D | null): string => (o === null ? '' : `${named(o.parent)}/${o.name || o.type}`)
+    return ray.intersectObjects(root.children, true).filter((h) => h.object.visible).slice(0, 12).map((h) => `${h.distance.toFixed(1)} m ${named(h.object)}${h.instanceId === undefined ? '' : `#${h.instanceId}`} at ${h.point.x.toFixed(1)},${h.point.y.toFixed(1)},${h.point.z.toFixed(1)}`)
+  }
   const overWorld = createHeldOverWorld()
   // Round eight: the hands come up and go down over HANDS.seconds, not in one frame (the view says where they hang).
   const heldY = new Map<string, number>()

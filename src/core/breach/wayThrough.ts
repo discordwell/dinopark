@@ -6,7 +6,7 @@ import type { PenId } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import { PLAYER } from '../data/breach.ts'
 import { HEIGHTS } from '../data/ground.ts'
-import { LEG_GATE } from '../data/journey.ts'
+import { JEEP, LEG_GATE } from '../data/journey.ts'
 import { ROOM } from '../data/room.ts'
 import { collidersIn } from '../geom/colliders.ts'
 import { openingPoint } from '../geom/planPoint.ts'
@@ -30,7 +30,12 @@ export function sentTo(level: BreachLevel): readonly Goal[] {
     ...hatches.map((h) => ({ name: `hatch of pen ${h.pen}`, at: h.at, within: ROOM.reachMetres, pen: h.pen })),
     ...hatches.filter((h) => h.fence === 'whole').map((h) => ({ name: `gate of pen ${h.pen}`, at: h.gate.outside, within: 1.5, pen: h.pen })),
     ...level.stations.map((s) => ({ name: `station ${s.cell}`, at: rackPoint(level, s.cell), within: PLAYER.relayReachMetres })),
-    ...(level.way === undefined ? [] : [...(level.byRoad === true ? [] : [{ name: 'the radio', at: level.way.airfield.radio, within: 3 }]), { name: 'the town’s gate', at: level.way.town.at, within: 3 }]),
+    ...(level.way === undefined || level.road !== undefined ? [] : [...(level.byRoad === true ? [] : [{ name: 'the radio', at: level.way.airfield.radio, within: 3 }]), { name: 'the town’s gate', at: level.way.town.at, within: 3 }]),
+    // On a road between two areas: each end of it, the jeep near its beginning and what that wants.
+    ...(level.road === undefined ? [] : [
+      ...level.road.ends.slice(1).map((e) => ({ name: `the end to ${e.to}`, at: e.at, within: 3 })),
+      ...level.road.jeeps.flatMap((j) => [{ name: 'the jeep', at: j.at, within: JEEP.reach }, ...(j.wants === undefined ? [] : [{ name: `the ${j.wants.what} it wants`, at: j.wants.at, within: JEEP.reach }])]),
+    ]),
     // Nobody is told of a drain; it is the hidden way across its zone (LandZone.ways), and one who has crept through it from the pen stands at its mouth.
     ...(level.land?.crossings ?? []).filter((c) => c.id.startsWith('drain:')).map((c) => ({ name: c.id, at: c.a, within: 1.2 })),
   ]
@@ -43,10 +48,10 @@ const ridesOf = (level: BreachLevel): readonly Goal[] => [
 
 export const onGround = (level: BreachLevel, p: Vec2): Spot => ({ x: p.x, z: p.z, y: groundAt(level, p) })
 
-/** Where he is as the night on this ground begins: before the door of the room he wakes in, or inside the gate of an area he comes to by road (journey/legs.ts `stepInto`). */
+/** Where he is as the night on this ground begins: before the door of the room he wakes in, or inside the gate of an area he comes to by road, or before the one he comes out of on to a road (journey/legs.ts `stepInto`). */
 function beginsAt(level: BreachLevel): Spot {
-  const { gate } = level.way?.town ?? {}
-  return onGround(level, level.byRoad === true && gate !== undefined ? add(gate.at, scale(forward(gate.yaw), LEG_GATE.inMetres)) : openingPoint(level, { u: 0, v: -4 }))
+  const gate = level.road?.ends[0] ?? (level.byRoad === true ? level.way?.town.gate : undefined)
+  return onGround(level, gate !== undefined ? add(gate.at, scale(forward(gate.yaw), LEG_GATE.inMetres)) : openingPoint(level, { u: 0, v: -4 }))
 }
 /** Where he gets to from where he wakes, and from where he gets back there: on his feet alone (`back`), and by the keepers' gates too (`home`). */
 export interface Walks { readonly start: Spot; readonly seen: Uint8Array; readonly back: Uint8Array; readonly home: Uint8Array }

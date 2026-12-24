@@ -9,6 +9,8 @@ import type { Actor, ActorAttention, AnimalTickInput, AnimalTickResult, BigHunt,
 import type { ActorId, PackId, SiteCell } from '../../../contract/ids.ts'
 import type { BreachLevel, CellKind } from '../../../contract/level.ts'
 import { aloft, jawsReach } from '../aloft.ts'
+import { collidersIn } from '../../geom/colliders.ts'
+import { signedDistance } from '../../geom/shapes.ts'
 import { ANIMAL_UNSEEN, ANIMAL_WAY, BIG_ONE, BIG_ONE_NIGHT, STRIKE_WARNING, FLOCK, FODDER, HEADLINE, LARGE, REACH, HUNTER_SIGHT, LEADER_PATROL, RELAY_SEARCH, SMALL, TRUCE } from '../../data/animals.ts'
 import { SITE, TICK_HZ, TICK_SECONDS } from '../../data/scale.ts'
 import { createRng } from '../../rng.ts'
@@ -676,7 +678,7 @@ function fodderStep(t: Tick, given: Actor, alerted: readonly PackId[]): Actor {
       const sensed = !t.growls ? a : seen ? { ...a, sensedAt: t.player.at } : a
       // A leap needs open ground to you: through a window, over a rail or into a culvert it does not go; it finds the way round first.
       const paces = mind !== undefined && t.level.heights !== undefined
-      const open = openTo(t, a) || (paces && distance(a.at, t.player.at) <= PROWLERS.hunt.overMetres && nearInHeight(t, a, HEIGHTS.bite))
+      const open = openTo(t, a) || (paces && distance(a.at, t.player.at) <= PROWLERS.hunt.overMetres && nearInHeight(t, a, HEIGHTS.bite) && !walledOff(t, a, a.at))
       const inReach = distance(a.at, t.player.at) <= FODDER.stalkMetres + EPSILON && open
       const barked = mind === undefined || (t.input.tick as number) - (mind.since as number) >= PROWLERS.hunt.barkSeconds * TICK_HZ
       const free = !t.growls || (barked && !t.resting && !committedElse(t, a.id))
@@ -745,7 +747,7 @@ function fodderStep(t: Tick, given: Actor, alerted: readonly PackId[]): Actor {
       const at = leapt(t, a, { x: -exact.sin(a.facing) * step, z: -exact.cos(a.facing) * step })
       // Held by what stands between, it bites over it, as far as its neck goes.
       const neck = mind !== undefined && t.level.heights !== undefined && distance(at, a.at) < step * 0.3 ? PROWLERS.hunt.neckMetres : 0
-      if (!t.packSafe && nearInHeight(t, a, HEIGHTS.bite) && distance(at, t.player.at) <= REACH.fodderMetres + neck + EPSILON) {
+      if (!t.packSafe && nearInHeight(t, a, HEIGHTS.bite) && distance(at, t.player.at) <= REACH.fodderMetres + neck + EPSILON && !walledOff(t, a, at)) {
         // R77, R123: one pounce never costs more than one life: a leap after the first this tick, or
         // in the moments after a member stepped in, is spent, and the leaper lands beside you.
         const hit = land(t, a, false, true)
@@ -1769,6 +1771,20 @@ const bigReaches = (t: Tick, at: Vec2): boolean => jawsReach(t.level, bigEyes(t,
 
 /** Whether its feet are near enough yours, up and down, for a bite. */
 const nearInHeight = (t: Tick, a: Pick<Actor, 'at' | 'feet'>, metres: number): boolean => t.level.heights === undefined || Math.abs(feetOf(t.level, a) - feetOf(t.level, t.player)) <= metres
+
+/** Whether something higher than its jaws stands between it at `from` and you, a shut gate or a fence: it bites over what is lower, and through nothing (new-2, 19:45). */
+function walledOff(t: Tick, a: Actor, from: Vec2): boolean {
+  if (t.level.heights === undefined) return false
+  const you = t.player.at, gap = distance(from, you), jaws = Math.max(feetOf(t.level, a), feetOf(t.level, t.player)) + JAWS
+  if (gap < 0.5) return false
+  const near = collidersIn(worldOf(t.level).set, { min: { x: Math.min(from.x, you.x), z: Math.min(from.z, you.z) }, max: { x: Math.max(from.x, you.x), z: Math.max(from.z, you.z) } }, (c) => c.blocksMove && (c.band === undefined || (c.band.to > jaws && c.band.from < jaws)))
+  return near.some((c) => {
+    for (let m = 0.1; m < gap - 0.1; m += 0.1) if (signedDistance(c.shape, { x: from.x + ((you.x - from.x) * m) / gap, z: from.z + ((you.z - from.z) * m) / gap }).distance < 0.06) return true
+    return false
+  })
+}
+/** How high it bites, metres over its feet. */
+const JAWS = 1.3
 
 /** Whether a hunter runs straight in at you: open ground for its body all the way but the last step. True on every night without heights. */
 function openTo(t: Tick, a: Actor): boolean {
