@@ -38,11 +38,17 @@ const inFrame = (n: Pick<JeepNight, 'at' | 'yaw'>, p: Vec2): { readonly ahead: n
 }
 const held = (v: number, most: number): number => Math.max(-most, Math.min(most, v))
 
+/** How deep a place lies in a jeep, metres; less than 0 outside it. */
+export function inAJeep(n: Pick<JeepNight, 'at' | 'yaw'>, at: Vec2): number {
+  const p = inFrame(n, at)
+  return Math.min(J.half.long - Math.abs(p.ahead), J.half.wide - Math.abs(p.right))
+}
+
 /** Where he comes to a stop who would walk into a standing jeep: at its side. */
-export function byJeeps(b: Pick<BreachState, 'jeeps' | 'player'>, to: Vec2): Vec2 {
+export function byJeeps(b: Pick<BreachState, 'jeeps'>, to: Vec2, body: number = J.body): Vec2 {
   let at = to
   b.jeeps?.forEach((n) => {
-    const p = inFrame(n, at), [long, wide] = [J.half.long + J.body, J.half.wide + J.body], over = { ahead: long - Math.abs(p.ahead), right: wide - Math.abs(p.right) }
+    const p = inFrame(n, at), [long, wide] = [J.half.long + body, J.half.wide + body], over = { ahead: long - Math.abs(p.ahead), right: wide - Math.abs(p.right) }
     if (over.ahead <= 0 || over.right <= 0) return
     at = onJeep(n, over.ahead < over.right ? { ahead: Math.sign(p.ahead || 1) * long, right: p.right } : { ahead: p.ahead, right: Math.sign(p.right || 1) * wide })
   })

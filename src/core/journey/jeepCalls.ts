@@ -8,7 +8,10 @@ import type { Actor, BreachEvent } from '../../contract/breach.ts'
 import type { PackId, Tick } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { PairMind } from '../../contract/prowl.ts'
+import { noseOf } from '../data/animals.ts'
 import { JEEP } from '../data/journey.ts'
+import * as exact from '../geom/exactMath.ts'
+import { inAJeep } from './jeep.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { roundOf } from '../breach/animals/prowlRounds.ts'
 import { topAt } from '../ground/world.ts'
@@ -103,6 +106,6 @@ function joins(m: PairMind, tick: Tick, at: Spot, saw: boolean): PairMind {
 /** How many of them are at the jeep, near enough to strike it, no sooner than they may be. */
 export function atTheJeep(motor: Motor | undefined, minds: readonly PairMind[] | undefined, actors: readonly Actor[]): number {
   if (motor === undefined || motor.dead === undefined || motor.dead < JEEP.smash.soonest || minds === undefined) return 0
-  const packs = new Set(minds.filter(byMotor).map((m) => m.pack))
-  return actors.filter((a) => a.mode !== 'dead' && a.pack !== null && packs.has(a.pack) && distance(a.at, motor.at) <= JEEP.smash.reach).length
+  const packs = new Set(minds.filter(byMotor).map((m) => m.pack)), jeep = { at: motor.at, yaw: exact.atan2(-motor.ahead.x, -motor.ahead.z) }
+  return actors.filter((a) => a.mode !== 'dead' && a.pack !== null && packs.has(a.pack) && -inAJeep(jeep, a.at) <= noseOf(a.kind) + JEEP.smash.reach).length
 }

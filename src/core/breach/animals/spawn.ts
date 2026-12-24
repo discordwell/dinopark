@@ -2,12 +2,13 @@
 import type { Actor, HeadlineState } from '../../../contract/breach.ts'
 import type { PenId, SiteCell } from '../../../contract/ids.ts'
 import type { BreachLevel, LevelPack } from '../../../contract/level.ts'
-import { FODDER } from '../../data/animals.ts'
+import { FODDER, LONG, STANDS_CLEAR } from '../../data/animals.ts'
 import { PACKS, SPECIES } from '../../data/species.ts'
 import { actorId, cellCentreWorld } from '../../ids.ts'
 import { distance, type Vec2 } from '../../geom/vec2.ts'
 import * as exact from '../../geom/exactMath.ts'
 import { holderSpot, keptPenOf, layAt, onRound } from '../roomPlace.ts'
+import { deepIn } from './longBody.ts'
 import { prowlStart, roundOf } from './prowlRounds.ts'
 
 /** Whether an exhibit's animal has an actor of its own: not the headline or the big one, a loose one that hunts in a pack, nor one that is out on a road (R343). */
@@ -92,8 +93,29 @@ export function feedingSpot(level: BreachLevel, pack: LevelPack, i: number, tick
   const c = pack.at ?? cellCentreWorld(pack.cell, level.cellWorldMetres)
   const sharing = level.packs.filter((p) => p.cell === pack.cell)
   const k = Math.max(0, sharing.indexOf(pack))
-  const angle = (2 * Math.PI * (i * sharing.length + k)) / Math.max(1, pack.count * sharing.length)
+  const angle = (2 * Math.PI * (i * sharing.length + k)) / Math.max(1, pack.count * sharing.length) + ringTurn(level, sharing, c)
   return { x: c.x + exact.cos(angle) * FODDER.feedSpreadMetres, z: c.z + exact.sin(angle) * FODDER.feedSpreadMetres }
+}
+
+const turned = new WeakMap<BreachLevel, Map<number, number>>()
+/** How far the ring round some food is turned, so that all who feed there stand clear of what has a body as long as they are: 0 where they do as it is, and where no turn has them clear (one lay 139 s with its tail in a rock). */
+function ringTurn(level: BreachLevel, packs: readonly LevelPack[], c: Vec2): number {
+  const first = packs[0]
+  if (level.heights === undefined || first === undefined || packs.some((p) => !(p.species in LONG))) return 0
+  let of = turned.get(level)
+  if (of === undefined) turned.set(level, (of = new Map()))
+  const known = of.get(first.id)
+  if (known !== undefined) return known
+  const n = packs.reduce((s, p) => s + p.count, 0), r = FODDER.feedSpreadMetres
+  const clear = (turn: number): boolean => Array.from({ length: n }, (_, j) => j).every((j) => {
+    const angle = (2 * Math.PI * j) / n + turn, at = { x: c.x + exact.cos(angle) * r, z: c.z + exact.sin(angle) * r }, kind = packs[j % packs.length]!.species as Actor['kind']
+    // Its head to the food.
+    const facing = exact.atan2(exact.cos(angle), exact.sin(angle))
+    return deepIn(level, { kind, at }, facing, -1) <= STANDS_CLEAR.in && deepIn(level, { kind, at }, facing, 1) <= STANDS_CLEAR.in
+  })
+  const turn = [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6].map((k) => (k * Math.PI) / 6).find(clear) ?? 0
+  of.set(first.id, turn)
+  return turn
 }
 
 /** Where pack animal `a` of `pack` feeds now: on the ring round `Actor.feedsAt` (a pair a job woke, 09 rule 10), else `feedingSpot`. */

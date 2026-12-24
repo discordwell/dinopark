@@ -93,6 +93,18 @@ export const BODY = {
   largeOver: 0.1,
 } as const
 
+/** How far a hunter is drawn ahead of its middle and behind it, standing: measured on its skin at night (tools/actors/drawnBody.ts). Its middle alone is what its steps are asked for. */
+export const LONG = {
+  velociraptor: { nose: 1.96, tail: 2.38 },
+  dilophosaurus: { nose: 2.7, tail: 3.3 },
+} as const
+export const noseOf = (kind: string): number => (kind in LONG ? LONG[kind as keyof typeof LONG].nose : 1)
+/**
+ * One that stands with more than `in` metres of itself in what has a body gives back at `pace`, and one that sleeps lies round at `turns` degrees a second, while he is within `metres`
+ * (far-3, 2026-12-23: a raptor stood with its head and shoulders in a jeep). [guess] all.
+ */
+export const STANDS_CLEAR = { in: 0.2, pace: 0.9, turns: 60, metres: 70 } as const
+
 /** r70, table 3.7: large animals. */
 export const LARGE = {
   territoryCells: 5,
