@@ -458,6 +458,11 @@ async function perform(op: string, q: URLSearchParams): Promise<string> {
       if (q.get('builder') !== '1') throw new Refusal('unknown op at')
       return (await page.evaluate(([x, y]) => (window as unknown as { __fpAt?: (u: number, v: number) => string[] }).__fpAt?.(x!, y!) ?? [], [Number(q.get('x')), Number(q.get('y'))])).join('\n')
     }
+    case 'drawn': {
+      // For a builder (&builder=1): the moving things of the scene whose name holds `like`, where each stands and whether it is hidden.
+      if (q.get('builder') !== '1') throw new Refusal('unknown op drawn')
+      return (await page.evaluate((like) => (window as unknown as { __fpDrawn?: (like: string) => string[] }).__fpDrawn?.(like) ?? [], q.get('like') ?? '')).join('\n')
+    }
     case 'night': {
       // For tools that steer a play by the ground's own ways (HAND_CHECK=1), and never for a player: the act as it stands, its typed arrays named.
       if (process.env.HAND_CHECK !== '1') throw new Refusal('unknown op night')

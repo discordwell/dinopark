@@ -116,10 +116,10 @@ function takes(act: BreachAct, tick: number): Stands | null {
   return best.back < 100 ? null : { at: best.at, faces: best.faces, since: tick, there: null, hot: tick, fired: tick, lures: 0 }
 }
 
-const hunters = (b: BreachState): Actor[] => b.actors.filter((a) => a.mode !== 'dead' && a.pack !== null && b.prowl?.some((m) => m.pack === a.pack) === true)
+export const hunters = (b: BreachState): Actor[] => b.actors.filter((a) => a.mode !== 'dead' && a.pack !== null && b.prowl?.some((m) => m.pack === a.pack) === true)
 
 /** The hunters he has before his eyes now, the nearest first. */
-function inSight(act: BreachAct): Actor[] {
+export function inSight(act: BreachAct): Actor[] {
   const { level, breach: b, park } = act, eye = yourEye(level, b.player)
   return hunters(b).map((a) => ({ a, d: distance(a.at, b.player.at) })).filter(({ a, d }) => {
     if (d > STAND.litMetres || Math.abs(wrap(yawOf(b.player.at, a.at) - b.player.yaw)) > STAND.frame) return false
@@ -131,7 +131,7 @@ function inSight(act: BreachAct): Actor[] {
 const turnBy = (b: BreachState, to: number): number => Math.max(-STAND.turnsPerSecond / TICK_HZ, Math.min(STAND.turnsPerSecond / TICK_HZ, wrap(to - b.player.yaw)))
 const walks = (b: BreachState, to: Vec2): FirstPersonInput => ({ ...IDLE_INPUT, moveZ: 1, yawDelta: wrap(yawOf(b.player.at, to) - b.player.yaw) })
 
-function shoots(act: BreachAct, a: Actor, since: number): FirstPersonInput {
+export function shoots(act: BreachAct, a: Actor, since: number): FirstPersonInput {
   const { level, breach: b } = act, d = distance(a.at, b.player.at)
   // His sights wander about it, slowly.
   const slip = createRng(level.seed).fork(`stand:${a.id}:${Math.floor((b.tick as number) / ticks(0.6))}`).next() * 2 - 1
