@@ -1,0 +1,239 @@
+/** R354: the areas' own keepers' halls and what happens once in a tunnel (HALL_SOUND, src/core/data/hallSound.ts), each made from the synth's pieces, heard where it is. */
+import type { SoundName } from '../../contract/view.ts'
+import { HALL_SOUND as V } from '../../core/data/hallSound.ts'
+import { envelope, filter, gain, noise, osc, type Strike, strike, swell, tremolo, vibrato } from './synth.ts'
+
+const into = (s: Strike, level: number): Strike => {
+  const g = gain(s.ctx, level)
+  g.connect(s.out)
+  return { ...s, out: g }
+}
+/** Air through a band: up, held, down. */
+function air(s: Strike, at: number, seconds: number, type: BiquadFilterType, hz: number, q: number, level: number, rise = seconds * 0.35, fall = seconds * 0.35): BiquadFilterNode {
+  const e = envelope(s.ctx), f = filter(s.ctx, type, hz, q)
+  swell(e.gain, s.t + at, level, rise, seconds, fall)
+  noise(s, s.t + at, seconds + 0.05).connect(f).connect(e).connect(s.out)
+  return f
+}
+/** Something struck: a short burst through a band. */
+function tick(s: Strike, at: number, hz: number, q: number, level: number, seconds: number): void {
+  const e = envelope(s.ctx)
+  strike(e.gain, s.t + at, level, 0.006, seconds)
+  noise(s, s.t + at, seconds + 0.02).connect(filter(s.ctx, 'bandpass', hz, q)).connect(e).connect(s.out)
+}
+/** A body that rings or thuds at `hz`, sinking to `to`. */
+function ring(s: Strike, at: number, type: OscillatorType, hz: number, to: number, level: number, seconds: number): void {
+  const e = envelope(s.ctx), o = osc(s, type, hz, s.t + at, seconds + 0.05)
+  strike(e.gain, s.t + at, level, 0.008, seconds)
+  o.frequency.exponentialRampToValueAtTime(to, s.t + at + seconds)
+  o.connect(e).connect(s.out)
+}
+/** A held note, up and down. */
+function note(s: Strike, at: number, type: OscillatorType, hz: number, level: number, seconds: number, rise: number, fall: number, to: AudioNode = s.out): OscillatorNode {
+  const e = envelope(s.ctx), o = osc(s, type, hz, s.t + at, seconds + 0.05)
+  swell(e.gain, s.t + at, level, rise, seconds, fall)
+  o.connect(e).connect(to)
+  return o
+}
+/** Metal that gives under weight: a rough note through a band. */
+function creak(s: Strike, at: number, [from, to]: readonly [number, number], band: number, level: number, seconds: number): void {
+  const e = envelope(s.ctx), o = osc(s, 'sawtooth', from, s.t + at, seconds + 0.05)
+  swell(e.gain, s.t + at, level, seconds * 0.2, seconds, seconds * 0.4)
+  o.frequency.linearRampToValueAtTime(to, s.t + at + seconds)
+  o.connect(filter(s.ctx, 'bandpass', band, 3)).connect(e).connect(s.out)
+}
+/** A foot on the ground over a roof of earth: the thud, and what it shakes down. */
+function step(s: Strike, at: number, hz: number, dust: number, level: number): void {
+  ring(s, at, 'sine', hz * 1.5, hz, level, 0.42)
+  air(s, at, 0.3, 'lowpass', dust, 0.7, level * 0.6, 0.01, 0.26)
+  tick(s, at + 0.12 + s.rng() * 0.1, 2600, 1.2, level * 0.05, 0.05)
+}
+/** As it comes down through the ground. */
+const buried = (s: Strike, hz = 420): Strike => { const f = filter(s.ctx, 'lowpass', hz, 0.7); f.connect(s.out); return { ...s, out: f } }
+
+export type HallCue = Extract<SoundName, `hall.${string}` | `over.${string}` | `way.${string}` | 'crank.torn'>
+
+export const HALL_VOICE: Readonly<Record<HallCue, (s: Strike) => void>> = {
+  // ---- what each hall sounds like by itself
+  'hall.warm': (given) => {
+    const v = V.beds.warm, s = into(given, v.level)
+    v.hz.forEach((hz, i) => note(s, 0, i === 0 ? 'triangle' : 'sine', hz, v.parts[i]! * 0.5, v.seconds, 0.8, 0.8))
+    for (const at of v.ticks) if (s.rng() < 0.6) tick(s, at, v.tickHz, 4, 0.35, 0.03)
+  },
+  'hall.grain': (given) => {
+    const v = V.beds.grain, s = into(given, v.level)
+    for (let i = 0; i < v.falls; i++) tick(s, s.rng() * v.seconds, v.hz * (0.6 + 0.8 * s.rng()), 3, 0.12 + 0.3 * s.rng() * s.rng(), 0.02)
+    air(s, 0, v.seconds, 'lowpass', v.airHz, 0.7, v.air, 0.8, 0.8)
+  },
+  'hall.wind': (given) => {
+    const v = V.beds.wind, s = into(given, v.level)
+    for (const [hz, at, seconds] of v.pipes) {
+      const swells = 0.35 + 0.4 * s.rng()
+      vibrato(s, note(s, at, 'triangle', hz, 0.34 * swells, seconds, seconds * 0.45, seconds * 0.45), 0.7, 14, seconds + at)
+      air(s, at, seconds, 'bandpass', hz * 2, 5, v.breath * swells, seconds * 0.45, seconds * 0.45)
+    }
+  },
+  'hall.cold': (given) => {
+    const v = V.beds.cold, s = into(given, v.level)
+    v.hz.forEach((hz, i) => note(s, 0, i === 2 ? 'square' : 'triangle', hz, v.parts[i]! * 0.4, v.seconds, 0.8, 0.8))
+    for (let i = 0; i < v.rattles; i++) tick(s, 1.2 + i * 0.055 + 0.02 * s.rng(), v.rattleHz, 5, 0.16, 0.03)
+  },
+  'hall.sea': (given) => {
+    const v = V.beds.sea, s = into(given, v.level)
+    air(s, 0, v.seconds, 'lowpass', v.lowHz, 0.7, 0.8, v.seconds * 0.45, v.seconds * 0.5)
+    air(s, v.seconds * 0.3, v.seconds * 0.65, 'highpass', v.highHz, 0.7, v.high, v.seconds * 0.12, v.seconds * 0.5)
+  },
+  // ---- the thing done by hand
+  'hall.give': (given) => { const v = V.work.give; creak(into(given, v.level), 0, v.hz, v.bandHz, 1, v.seconds) },
+  'hall.cord': (given) => {
+    const v = V.work.cord, s = into(given, v.level)
+    tick(s, 0, v.clickHz, 3, 1, 0.04)
+    tick(s, 0.07, v.clickHz * 0.7, 3, 0.5, 0.04)
+    v.hz.forEach((hz, i) => note(s, v.humAt, i === 0 ? 'sawtooth' : 'sine', hz, (v.hum * 0.4) / (i + 1), v.seconds, 0.5, 0.7))
+  },
+  'hall.feed': (given) => {
+    const v = V.work.feed, s = into(given, v.level)
+    air(s, 0, v.seconds, 'bandpass', v.hz, 0.6, 0.55, 0.5, 2.2)
+    air(s, 0, v.seconds, 'lowpass', v.lowHz, 0.8, v.low, 0.25, 2.2)
+    note(s, 0.1, 'triangle', v.pipeHz, 0.16, v.seconds - 0.4, 0.6, 2.4)
+    for (let i = 0; i < v.ticks; i++) tick(s, 0.15 + s.rng() * (v.seconds - 0.6), v.hz * (0.8 + 1.6 * s.rng()), 3, 0.25 + 0.4 * s.rng(), 0.03)
+  },
+  'hall.damper': (given) => {
+    const v = V.work.damper, s = into(given, v.level)
+    creak(s, 0, v.groanHz, 380, 0.8, v.groanSeconds)
+    for (const at of v.slamsAt) {
+      ring(s, at, 'sine', v.slamHz * 1.4, v.slamHz * 0.8, 0.9, 0.3)
+      ring(s, at, 'triangle', v.ringHz * (0.95 + 0.1 * s.rng()), v.ringHz * 0.9, v.ring * 0.4, 0.7)
+      tick(s, at, 1500, 0.8, 0.8, 0.07)
+    }
+  },
+  'hall.hoist': (given) => {
+    const v = V.work.hoist, s = into(given, v.level)
+    for (let at = 0; at < v.seconds; at += v.everySeconds) tick(s, at + 0.02 * s.rng(), v.linkHz * (0.85 + 0.3 * s.rng()), 6, 0.45, 0.05)
+    air(s, 0, v.seconds, 'lowpass', v.rollHz * 2.5, 1, v.roll, 0.4, 0.8)
+    note(s, 0, 'triangle', v.rollHz, v.roll * 0.4, v.seconds, 0.4, 0.8)
+    for (const at of v.squealsAt) creak(s, at, v.squealHz, 1400, v.squeal, 0.7)
+  },
+  'hall.beam': (given) => {
+    const v = V.work.beam, s = into(given, v.level)
+    creak(s, 0, v.squealHz, 1300, v.squeal, v.squealSeconds)
+    tick(s, v.strikeAt, 900, 1.2, 1, 0.09)
+    note(s, v.strikeAt, 'sawtooth', v.buzzHz, v.buzz * 0.4, v.seconds - v.strikeAt, 0.03, 0.9)
+  },
+  'crank.torn': (given) => {
+    const v = V.work.torn, s = into(given, v.level)
+    for (let i = 0; i < v.ticks; i++) { const at = v.seconds * (i / v.ticks) ** 1.6; tick(s, at, v.hz, 5, 0.6, 0.03); tick(s, at, v.bodyHz, 2, 0.4, 0.05) }
+    ring(s, 0, 'sine', v.knockHz * 1.5, v.knockHz * 0.7, 1, 0.3)
+  },
+  // ---- the small ones
+  'hall.tap': (given) => {
+    const v = V.small.tap, s = into(given, v.level)
+    for (const at of v.at) if (s.rng() < 0.85) { tick(s, at, v.hz * (0.9 + 0.2 * s.rng()), 7, 0.9, v.seconds); ring(s, at, 'sine', 640, 560, 0.2, 0.05) }
+  },
+  'hall.peep': (given) => {
+    const v = V.small.peep, s = into(given, v.level), rough = tremolo(s, 46, v.rasp, 1.2)
+    rough.connect(s.out)
+    for (const at of v.at) {
+      const e = envelope(s.ctx), o = osc(s, 'triangle', v.hz[0], s.t + at, v.seconds + 0.05), [, top, end] = v.hz
+      swell(e.gain, s.t + at, 0.7, 0.03, v.seconds, 0.09)
+      o.frequency.linearRampToValueAtTime(top, s.t + at + v.seconds * 0.4)
+      o.frequency.linearRampToValueAtTime(end, s.t + at + v.seconds)
+      o.connect(e).connect(rough)
+    }
+  },
+  'hall.turns': (given) => {
+    const v = V.small.turns, s = into(given, v.level), low = filter(s.ctx, 'lowpass', v.lowpassHz, 1), [from, top, end] = v.hz
+    low.connect(s.out)
+    const o = note(s, 0, 'sawtooth', from, 0.5, v.seconds, v.seconds * 0.35, v.seconds * 0.45, low)
+    o.frequency.linearRampToValueAtTime(top, s.t + v.seconds * 0.45)
+    o.frequency.linearRampToValueAtTime(end, s.t + v.seconds)
+    tick(s, v.seconds * 0.2, 2300, 5, 0.12, 0.03)
+    tick(s, v.seconds * 0.62, 2300, 5, 0.12, 0.03)
+  },
+  'hall.hooks': (given) => {
+    const v = V.small.hooks, s = into(given, v.level)
+    creak(s, 0, v.creakHz, 760, 0.5, v.seconds)
+    for (let i = 0; i < v.links; i++) tick(s, s.rng() * v.seconds, v.linkHz * (0.8 + 0.5 * s.rng()), 7, 0.4, 0.05)
+  },
+  'hall.wing': (given) => {
+    const v = V.small.wing, s = into(given, v.level), flaps = tremolo(s, v.rate, 0.9, v.seconds)
+    flaps.connect(s.out)
+    air({ ...s, out: flaps }, 0, v.seconds, 'bandpass', v.hz, 0.8, 0.9, 0.08, 0.3)
+  },
+  // ---- what gathers over each
+  'over.herd': (given) => {
+    const v = V.over.herd, s = buried(into(given, v.level))
+    let at = 0
+    for (let i = 0; i < v.steps; i++) { step(s, at, v.hz * (0.9 + 0.25 * s.rng()), v.dustHz, 0.6 + 0.4 * s.rng()); at += 0.16 + 0.42 * s.rng() }
+  },
+  'over.mother': (given) => {
+    const v = V.over.mother, s = buried(into(given, v.level))
+    for (const at of v.stepsAt) step(s, at, v.hz, 260, 1)
+    const o = note(s, v.callAt, 'sawtooth', v.callHz[0], v.call, v.seconds - v.callAt, 0.5, 0.9)
+    o.frequency.linearRampToValueAtTime(v.callHz[1], s.t + v.seconds)
+    vibrato(s, o, 5.2, 28, v.seconds)
+  },
+  'over.looks': (given) => {
+    const v = V.over.looks, s = into(given, v.level), low = buried(s)
+    v.stepsAt.forEach((at, i) => step(low, at, v.hz, 280, 0.7 + 0.15 * i))
+    // Down the shaft its breath comes clear.
+    air(s, v.breathAt, 1, 'bandpass', v.breathHz, 1.1, v.breath * 0.7, 0.4, 0.4)
+    air(s, v.breathAt + 1.15, 1, 'bandpass', v.breathHz * 0.72, 1.1, v.breath, 0.25, 0.6)
+    for (let i = 0; i < 7; i++) tick(s, v.breathAt - 0.4 + s.rng() * 1.6, 2400 + 1400 * s.rng(), 5, 0.12, 0.03)
+  },
+  'over.pack': (given) => {
+    const v = V.over.pack, s = buried(into(given, v.level), 900)
+    for (let i = 0; i < v.taps; i++) { const at = s.rng() * (v.seconds - 0.2); ring(s, at, 'sine', v.hz * 0.6, v.hz * 0.4, 0.5, 0.09); tick(s, at, v.hz * 3, 2, 0.4, 0.04) }
+    for (const at of v.yipsAt) { const o = note(s, at, 'triangle', v.yipHz[0], v.yip, 0.17, 0.02, 0.1); o.frequency.linearRampToValueAtTime(v.yipHz[1], s.t + at + 0.1) }
+  },
+  'over.wings': (given) => {
+    const v = V.over.wings, s = buried(into(given, v.level), 1100)
+    v.beatsAt.forEach((at, i) => air(s, at, 0.24, 'lowpass', v.hz * 2, 0.8, 1 - 0.2 * i, 0.05, 0.16))
+    ring(s, v.landAt, 'sine', 95, 62, 0.7, 0.25)
+    creak(s, v.landAt + 0.08, [v.scrapeHz * 0.18, v.scrapeHz * 0.13], v.scrapeHz, v.scrape, 0.6)
+  },
+  // ---- in a tunnel
+  'way.paces': (given) => { const v = V.way.paces; step(buried(into(given, v.level)), 0, v.hz, v.dustHz, 1) },
+  'way.scurry': (given) => {
+    const v = V.way.scurry, s = into(given, v.level)
+    for (let i = 0; i < v.taps; i++) { const at = (i / v.taps) * v.seconds + 0.03 * s.rng(); tick(s, at, v.hz * (0.8 + 0.5 * s.rng()), 4, 0.7, 0.035); ring(s, at, 'triangle', v.ringHz, v.ringHz * 0.96, 0.1, 0.12) }
+  },
+  'way.knock': (given) => {
+    const v = V.way.knock, s = into(given, v.level)
+    for (const at of v.at) { v.hz.forEach((hz, i) => ring(s, at, 'triangle', hz, hz * 0.99, 0.6 / (i + 1), v.seconds)); tick(s, at, 1700, 1.5, 0.7, 0.03) }
+  },
+  'way.steam': (given) => {
+    const v = V.way.steam, s = into(given, v.level)
+    tick(s, 0, 700, 1.2, 1, 0.08)
+    air(s, 0, v.seconds, 'highpass', v.hz, 0.7, 0.6, 0.03, 1.6)
+    air(s, 0, v.seconds * 0.5, 'bandpass', v.shriekHz, 9, 0.9, 0.05, 1)
+  },
+  'way.speaker': (given) => {
+    const v = V.way.speaker, s = into(given, v.level), speaker = filter(s.ctx, 'bandpass', v.speakerHz, 0.9)
+    speaker.connect(s.out)
+    const thin: Strike = { ...s, out: speaker }
+    tick(thin, 0, v.clickHz, 2, 1, 0.05)
+    note(thin, 0.02, 'sawtooth', 100, 0.12, v.seconds - 0.1, 0.05, 0.3)
+    air(thin, 0.02, v.seconds - 0.1, 'highpass', 900, 0.7, 0.1, 0.05, 0.2)
+    // The four notes the park shuts with, on a tape that drags.
+    v.notes.forEach(([at, hz], i) => { const o = note(thin, at, 'triangle', hz, 0.7, v.long, 0.02, v.long * 0.7); vibrato(thin, o, 1.7, v.wowCents, v.long + at); o.frequency.linearRampToValueAtTime(hz * (1 - 0.02 * i), s.t + at + v.long) })
+    // And somebody, or something, breathes in and does not say anything.
+    air(thin, v.breathAt, 0.8, 'bandpass', 1500, 1, v.breath, 0.5, 0.2)
+    tick(thin, v.seconds - 0.15, v.clickHz, 2, 0.8, 0.05)
+  },
+  'way.cart': (given) => {
+    const v = V.way.cart, s = into(given, v.level)
+    for (let at = 0.1; at < v.seconds - 0.2; at += v.everySeconds) creak(s, at, v.squeakHz, 1500, 0.4, 0.24)
+    air(s, 0, v.seconds, 'lowpass', v.rollHz * 2, 1, v.roll, 0.5, 0.9)
+    tick(s, v.seconds - 0.12, 420, 1.5, 0.8, 0.09)
+  },
+  'way.phone': (given) => {
+    const v = V.way.phone, s = into(given, v.level)
+    for (const [at, long] of v.rings) {
+      const shakes = tremolo({ ...s, t: s.t + at }, v.beatHz, 0.95, long + 0.3, 'square')
+      shakes.connect(s.out)
+      v.hz.forEach((hz) => { note(s, at, 'triangle', hz, 0.4, long, 0.01, 0.06, shakes); note(s, at, 'sine', hz * 2.4, 0.12, long, 0.01, 0.06, shakes) })
+      ring(s, at + long, 'triangle', v.hz[0], v.hz[0] * 0.995, 0.2, 0.5)
+    }
+  },
+}

@@ -452,12 +452,13 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
     const R = ROOM_SOUND
     const below = scene?.below
     const started: HeldStart[] = []
-    if (below?.inRoom && !hum) {
+    const hums = below?.inRoom === true && below.quiet !== true
+    if (hums && !hum) {
       const level = gain(ctx, R.hum.level)
       level.connect(cues)
       hum = { level, sources: roomHumOf({ ctx, out: level, t: now, rng }, R.hum.heldSeconds) }
       started.push(heldAtYou('room.hum', R.hum.level))
-    } else if (!below?.inRoom && hum) {
+    } else if (!hums && hum) {
       cut(hum, now, R.hum.outSeconds)
       hum = null
       started.push(heldAtYou('room.hum:stop', 0))

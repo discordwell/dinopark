@@ -38,6 +38,8 @@ import { stepFirstTimes } from '../breach/firstTimes.ts'
 import { stepStirs } from '../breach/stirs.ts'
 import { stepFinds } from '../journey/finds.ts'
 import { roomsHold, roomsInput, stepRooms, stepsUp, windAllClear } from '../breach/rooms.ts'
+import { stepHallWork } from '../breach/hallWork.ts'
+import { stepTunnels } from '../breach/tunnelHappens.ts'
 import { stepPens } from '../breach/animals/holders.ts'
 import { armUnderMap, drawOther, heldMapInput, knocksMap, mapNightOn, mapUpNow, outAtTheGate, stepMapNight } from '../breach/mapNight.ts'
 import { passGate, stepLeave, throughTheGap, underGate } from '../breach/gateLeave.ts'
@@ -145,7 +147,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   if (level.prowl !== undefined && (player.stance === 'crouch') !== (before.stance === 'crouch')) events.push({ kind: 'stooped', down: player.stance === 'crouch' })
   // home/rooms (R234 to R236, src/core/breach/rooms.ts): the zones' gates, hatches and rooms (the one night's).
   if (b.rooms !== undefined) {
-    b = stepRooms(level, act.breach, { ...b, player }, asked, events)
+    b = stepTunnels(level, stepRooms(level, act.breach, { ...b, player }, asked, events), act.journey === undefined ? 1 : act.journey.areas.length - act.journey.seen.length + 1, events)
     player = b.player
   }
 
@@ -368,7 +370,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   const heardBefore = events.length
   b = holdRelay(level, b, relay, events)
   // home/rooms (R236): a zone's all-clear, wound by hand in its room, is its job.
-  b = windAllClear(level, b, input.use, events)
+  b = stepHallWork(level, windAllClear(level, b, input.use, events), input.use, events)
   // ---- 05 rules 8 and 11: the big one hears the pulled job's horn, and the last socket's siren wakes the way home
   for (const e of events.slice(heardBefore)) {
     if (e.kind !== 'jobPulled') continue

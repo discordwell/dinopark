@@ -9,6 +9,8 @@ import { cellX, cellY } from '../ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { RoomHatch, RoomLevel, RoomsNight, ZoneHatch, ZoneRoom } from '../../contract/room.ts'
 import { HOLDER, KEEPER_GATE, PEN_WAYS, ROOM } from '../data/room.ts'
+import { hallOf, type HallPlan } from '../data/halls.ts'
+import * as exact from '../geom/exactMath.ts'
 import { ROOM_ART } from '../data/roomArt.ts'
 import { PLAYER } from '../data/breach.ts'
 import { TICK_SECONDS } from '../data/scale.ts'
@@ -137,11 +139,37 @@ export function nearestOnSegment(p: Vec2, a: Vec2, b: Vec2): Vec2 {
 /** The distance from `p` to the segment a-b. */
 const toSegment = (p: Vec2, a: Vec2, b: Vec2): number => distance(p, nearestOnSegment(p, a, b))
 
+/** R354: what a hall is that is a room of its own; undefined: the keepers' room as every park has it. */
+export const planOf = (room: Pick<RoomLevel, 'hall'>): HallPlan | undefined => hallOf(room.hall)
+
+/** The facing (an entity's: local +Z turned) of a hall's own frame, whose +Z goes to its siren. */
+export const hallFacing = (room: Pick<RoomLevel, 'lever'>): number => { const f = forward(room.lever.facing); return exact.atan2(f.x, f.z) }
+
+/** A place of a hall's own frame (data/halls.ts) in the world, and the way back. */
+export function hallPoint(room: Pick<RoomLevel, 'lever' | 'room'>, { x, z }: Vec2): Vec2 {
+  const f = forward(room.lever.facing)
+  return { x: room.room.at.x + x * f.z + z * f.x, z: room.room.at.z - x * f.x + z * f.z }
+}
+export function inHallFrame(room: Pick<RoomLevel, 'lever' | 'room'>, p: Vec2): Vec2 {
+  const f = forward(room.lever.facing), d = sub(p, room.room.at)
+  return { x: d.x * f.z - d.z * f.x, z: d.x * f.x + d.z * f.z }
+}
+
+/** Whether a body stands clear in the small room at a ladder's foot (ROOM_ART.foot), of the ladder in the middle of it; null: it is not there. */
+function clearAtFoot(h: RoomHatch, p: Vec2): boolean | null {
+  const F = ROOM_ART.foot, way = tunnelWay(h), d = sub(p, h.at), r = PLAYER.radius
+  const back = dot(d, way), side = Math.abs(d.x * way.z - d.z * way.x)
+  if (back < -F.past + r || back > F.toRoom - r || side > F.half - r) return null
+  return side > F.rails + r || Math.abs(back + ROOM.rungsMetres) > F.thick + r
+}
+
 /** Whether a body of PLAYER.radius stands clear below ground at `p`: in the room, or in a tunnel from its mouth to its ladder. */
 export function clearBelow(room: RoomLevel, p: Vec2): boolean {
   const r = PLAYER.radius
   const box = { min: sub(room.room.at, room.room.half), max: add(room.room.at, room.room.half) }
-  if (within(p, shrink(box, r))) return !within(p, grow(panelBox(room), r)) && !furnitureBoxes(room).some((f) => within(p, grow(f, r)))
+  if (within(p, shrink(box, r))) return !within(p, grow(panelBox(room), r)) && !furnitureBoxes(room).some((f) => within(p, grow(f, r))) && !hallBoxes(room).some((f) => within(p, grow(f, r)))
+  // On the journey a ladder stands in a little room and is walked round.
+  if (room.hall !== undefined) for (const h of room.hatches) { const at = clearAtFoot(h, p); if (at !== null) return at }
   const half = ROOM.tunnelWidthMetres / 2 - r
   // A tunnel's floor runs on a step into the room: ended at the wall, a body coming out of its mouth close to one side stood in
   // neither, and one who pressed on aslant stuck there (a scripted player, exposed seed 2, for forty minutes; a hand's step-mode walk, home/room-art).
@@ -208,6 +236,22 @@ export function panelBox(room: RoomLevel): Bounds {
   const middle = add(room.lever.at, scale(toWall, ROOM.leverOffWallMetres - ROOM.panel.deepMetres / 2))
   const half = Math.abs(toWall.x) > 0.5 ? { x: ROOM.panel.deepMetres / 2, z: ROOM.panel.acrossMetres / 2 } : { x: ROOM.panel.acrossMetres / 2, z: ROOM.panel.deepMetres / 2 }
   return { min: sub(middle, half), max: add(middle, half) }
+}
+
+const known = new WeakMap<RoomLevel, readonly Bounds[]>()
+/** What stands free in a hall of its own, and the thing in it that is done by hand, as the ground each takes. */
+export function hallBoxes(room: RoomLevel): readonly Bounds[] {
+  let all = known.get(room)
+  if (all === undefined) {
+    const plan = planOf(room), w = plan?.work
+    // The brooding lamp hangs over its tub.
+    const solids = plan === undefined ? [] : [...plan.solids, ...(w === undefined || w.what === 'lamp' ? [] : [{ ...w.at, w: 0.7, d: 0.7 }])]
+    known.set(room, (all = solids.map(({ x, z, w, d }) => {
+      const [a, b] = [hallPoint(room, { x: x - w / 2, z: z - d / 2 }), hallPoint(room, { x: x + w / 2, z: z + d / 2 })]
+      return { min: { x: Math.min(a.x, b.x), z: Math.min(a.z, b.z) }, max: { x: Math.max(a.x, b.x), z: Math.max(a.z, b.z) } }
+    })))
+  }
+  return all
 }
 
 /** Whether `p` is in the room itself (not a tunnel). */

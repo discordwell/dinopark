@@ -167,6 +167,10 @@ export type SoundName =
   | 'find.tune' | 'find.dies' | 'find.flare' | 'find.lets'
   // R355: past the town's gate, the houses' shutters and a door; and behind it what he left there.
   | 'town.shutter' | 'town.door' | 'gate.scrapes' | 'gate.leans'
+  // R354: an area's own keepers' hall: what it sounds like by itself, the thing done by hand in it, what is small in it, what gathers over it; and what happens once in a tunnel.
+  | 'hall.warm' | 'hall.grain' | 'hall.wind' | 'hall.cold' | 'hall.sea' | 'hall.give' | 'hall.cord' | 'hall.feed' | 'hall.damper' | 'hall.hoist' | 'hall.beam' | 'crank.torn'
+  | 'hall.tap' | 'hall.peep' | 'hall.turns' | 'hall.hooks' | 'hall.wing' | 'over.herd' | 'over.mother' | 'over.looks' | 'over.pack' | 'over.wings'
+  | 'way.paces' | 'way.scurry' | 'way.knock' | 'way.steam' | 'way.speaker' | 'way.cart' | 'way.phone'
   | 'cable.horn' | 'cable.starts' | 'cable.stops' | 'cable.dies' | 'cable.hum' | 'cable.idles' | 'cable.motor' | 'cable.clunk' | 'cable.mast' | 'cable.creak' | 'cable.rung' | 'cable.rain' | 'fountain.falls'
   // R326, his coaster at night: its brake let off, its bell; the chain, the wheels, the rush of it, over a crest, braked home; the compressor, its valve; timber that gives, and the wind at the head of the climb.
   | 'train.off' | 'train.bell' | 'train.chain' | 'train.rolls' | 'train.rush' | 'train.falls' | 'train.brakes' | 'train.fills' | 'train.ready' | 'train.creaks' | 'train.wind'

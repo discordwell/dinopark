@@ -11,7 +11,7 @@ import type { HeartId } from '../core/data/areas.ts'
 import type { PackSpecies, ParkStray, SpeciesId } from './park.ts'
 import type { LandCharacter, LandWay } from './land.ts'
 import type { ActorId, Tick } from './ids.ts'
-import type { FirstTime } from './room.ts'
+import type { FirstTime, MetBelow } from './room.ts'
 import type { LevelAnimal } from './level.ts'
 
 /** Where a road goes: an area he has still to see to, or the town, whose gate is the last. */
@@ -40,6 +40,8 @@ export interface Journey {
   readonly past: readonly LeftArea[]
   /** What he has been told the first time (RoomsNight.first): it is not said again in the next area. */
   readonly told?: readonly FirstTime[]
+  /** R354: what has happened to him in the tunnels (RoomsNight.below): none of it a second time tonight. */
+  readonly below?: MetBelow
   /**
    * He is through the gate at the leg's end, on the way to `to`, since `at`: its leaves shut behind him. He may stand there and look about as long as he likes; once
    * they are shut and he goes on along the road, `goes`, it grows dark, and the next leg begins as soon as it is laid (src/core/journey/legs.ts `nextLeg`). Absent: he is on the leg.
@@ -63,6 +65,8 @@ export interface Laying {
   readonly late: number
   /** His chair is in it, with the guard post and the airfield: he does not come to it by road. */
   readonly chair?: true
+  /** R354: whose hall it is: the area's own (src/core/data/halls.ts). */
+  readonly hall: HeartId
   /** What is set where its ways are emptiest (src/core/journey/finds.ts). Absent: nothing. */
   readonly finds?: readonly FindKind[]
 }

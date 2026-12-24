@@ -1,0 +1,109 @@
+/**
+ * R354: an area's own keepers' hall in the frame (src/core/data/halls.ts; the art is src/assets/looks/brochure/halls): what of it stands still, and what moves in it: the thing done by
+ * hand, the young one of the hatchery, what looks down the shaft of the high land. roomPieces.ts lays its doors, its tunnels and its pens' board as every room's.
+ */
+import type { BreachState } from '../../contract/breach.ts'
+import type { BreachLevel } from '../../contract/level.ts'
+import type { SpeciesId } from '../../contract/park.ts'
+import type { ZoneNight, ZoneRoom } from '../../contract/room.ts'
+import type { EntityView, OpeningMoment, SoundCue, Vec3 } from '../../contract/view.ts'
+import { hallFacing, hallPoint, inTheRoom, planOf } from '../breach/roomPlace.ts'
+import { ALL_CLEAR, ROOM } from '../data/room.ts'
+import { HALL_SOUND } from '../data/hallSound.ts'
+import { WARNING } from '../data/look.ts'
+import { HALL_IDS, HALL_WORK, TUBS, YOUNG_OF, type Grown, type HallId } from '../data/halls.ts'
+import { TICK_HZ } from '../data/scale.ts'
+import * as exact from '../geom/exactMath.ts'
+import { distance, type Vec2 } from '../geom/vec2.ts'
+import { entity, v3 } from './parkPlan.ts'
+import { overSound } from './belowView.ts'
+
+/** The hall's number in the art; null: it is the room every park has. */
+export const hallIndex = (room: Pick<ZoneRoom, 'hall'>): number | null => (planOf(room) === undefined ? null : HALL_IDS.indexOf(room.hall as HallId))
+
+const at3 = (p: Vec2, y: number): Vec3 => v3(p.x, y, p.z)
+const clamp = (t: number): number => Math.max(0, Math.min(1, t))
+
+/** How far something stands over the shaft of the high land's hall, 0 to 1: it comes some seconds after the siren holds, stays, and goes. */
+export function shadeOver(room: Pick<ZoneRoom, 'hall'>, night: ZoneNight, tick: number): number {
+  if (planOf(room)?.over !== 'looks' || night.thrownAt === undefined) return 0
+  const t = (tick - night.thrownAt) / TICK_HZ - LOOKS.after
+  return t <= 0 || t >= LOOKS.stays ? 0 : exact.square(clamp(t / LOOKS.comes)) * clamp((LOOKS.stays - t) / LOOKS.goes)
+}
+const LOOKS = { after: 7, comes: 2.6, stays: 26, goes: 1.2 } as const
+
+/** How fast the siren's crank goes round by itself with the wind in it, and how far round it is by now, in turns; null: nothing turns it. */
+export function windTurns(level: Pick<BreachLevel, 'rooms'>, b: Pick<BreachState, 'rooms' | 'tick'>, z: number): number | null {
+  const n = b.rooms?.zones[z]
+  if (n === undefined || planOf(level.rooms![z]!)?.work?.what !== 'damper' || n.own?.done !== undefined || n.lever > 0) return null
+  // Its pace swells and sinks; the turns are that pace summed.
+  const [slow, fast] = HALL_WORK.wind.turns, t = b.tick / TICK_HZ, mean = (slow + fast) / 2, sway = (fast - slow) / 2
+  return mean * t - (sway / 0.7) * exact.cos(0.7 * t)
+}
+
+/** Where the young one is, and how it lies: by the cold tub till its lamp burns, then in its straw. */
+function youngOne(level: BreachLevel, room: ZoneRoom, night: ZoneNight, tick: number, key: string, floor: number): EntityView[] {
+  const count = new Map<Grown, number>()
+  for (const h of room.hatches) { const s = level.animals.find((a) => a.pen === h.pen)?.species, y = s === undefined ? undefined : YOUNG_OF[s]; if (y !== undefined) count.set(y, (count.get(y) ?? 0) + 1) }
+  const kind: Grown = [...count].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0]?.[0] ?? 'triceratops'
+  const done = night.own?.done, since = done === undefined ? null : (tick - done) / TICK_HZ - HALL_WORK.runs.lamp
+  const { hides, lies } = TUBS.young, share = since === null ? 0 : clamp(since / YOUNG.walks)
+  const way = { x: lies.x - hides.x, z: lies.z - hides.z }, long = exact.hypot2(way.x, way.z)
+  // Into the straw by the side it comes from, and round once in it.
+  const in_ = (long - TUBS.radius * 0.35) / long, p = { x: hides.x + way.x * in_ * share, z: hides.z + way.z * in_ * share }
+  const seconds = tick / TICK_HZ, up = share > 0.78 ? YOUNG.straw * clamp((share - 0.78) / 0.12) : 0
+  const toward = share > 0 ? exact.atan2(way.x, way.z) : exact.atan2(-1, -0.35)
+  const look = share > 0 ? { clip: share < 1 ? ('walk' as const) : ('idle' as const) } : { clip: 'idle' as const }
+  return [entity(`${key}:young`, `animal.${kind}`, at3(hallPoint(room, p), floor + up), { facing: hallFacing(room) + toward, scale: YOUNG.scale[kind] ?? 0.2, ...look, clipTime: share > 0 && share < 1 ? seconds * 2.2 : share === 1 ? 0.2 * exact.sin(seconds * 0.9) + 0.4 : seconds * 1.6, ...(share === 1 ? { tilt: 0 } : {}) })]
+}
+/** Its size beside a grown one's, the seconds of its walk to the lamp, and how high the straw of its tub stands. */
+const YOUNG = { scale: { triceratops: 0.24, stegosaurus: 0.23, diplodocus: 0.11, gallimimus: 0.33 } as Readonly<Partial<Record<SpeciesId, number>>>, walks: 3.4, straw: 0.62 } as const
+
+/** What of an area's own hall moves or changes: its shell with its lamps, the thing done by hand, and who is in it. `floor`: its floor, world y. */
+export function hallLife(level: BreachLevel, b: Pick<BreachState, 'rooms' | 'tick'>, room: ZoneRoom, z: number, key: string, floor: number): EntityView[] {
+  const which = hallIndex(room)
+  if (which === null) return []
+  const night = b.rooms!.zones[z]!, own = night.own, facing = hallFacing(room), at = at3(room.room.at, floor), seconds = b.tick / TICK_HZ
+  const shade = shadeOver(room, night, b.tick)
+  const thing = own?.done !== undefined ? { clip: 'on' as const, clipTime: (b.tick - own.done) / TICK_HZ } : { clip: 'hold' as const, clipTime: own?.share ?? 0 }
+  return [
+    entity(`${key}:floor`, 'keeper.own.hall', at, { facing, variant: which, ...(shade > 0 ? { clip: 'on' as const, clipTime: shade } : { clip: 'idle' as const, clipTime: seconds }) }),
+    entity(`${key}:thing`, 'keeper.own.thing', at, { facing, variant: which, ...thing }),
+    ...(planOf(room)?.work?.what === 'lamp' ? youngOne(level, room, night, b.tick, key, floor) : []),
+  ]
+}
+
+/** What a hall sounds like by itself, what is small in it, and what gathers over it: each sound once (OpeningMoment). `floor`: its floor, world y. */
+export function hallMoments(level: BreachLevel, b: BreachState, room: ZoneRoom, seconds: number, floor: number): OpeningMoment[] {
+  const plan = planOf(room), z = level.rooms!.indexOf(room), night = b.rooms!.zones[z]!, out: OpeningMoment[] = []
+  if (plan === undefined) return []
+  const within = inTheRoom(room, b.player.at), H = HALL_HEARS[room.hall as HallId]
+  const every = (key: string, period: number, cue: () => SoundCue, when = true): void => { const n = Math.floor(seconds / period); if (when && seconds - n * period < WARNING.momentWindow) out.push({ key: `hall:${key}:${n}`, cue: cue() }) }
+  const at = (x: number, z_: number, high: number): Vec3 => at3(hallPoint(room, { x, z: z_ }), floor + high), done = night.own?.done, metres = distance(b.player.at, room.room.at)
+  if (within) every('bed', H.every, () => ({ sound: H.bed, at: at(0, 0, 3), volume: 1 }), !(plan.work?.what === 'damper' && done !== undefined))
+  if (within && H.small !== undefined) every('small', H.small.every, () => ({ sound: H.small!.sound, at: at(some(b.tick) * plan.half.wide * 0.7, some(b.tick + 7) * plan.half.long * 0.6, 1.2), volume: 0.8 }), !(plan.work?.what === 'hoist' && done !== undefined))
+  // The young one, till its lamp burns; the siren that turns by itself, heard all down the tunnels before the hall is seen.
+  if (plan.work?.what === 'lamp' && done === undefined && metres < HALL_WORK.cry.metres) every('cry', HALL_WORK.cry.every, () => ({ sound: 'hall.peep', at: at(TUBS.young.hides.x, TUBS.young.hides.z, 0.3), volume: 1 }))
+  if (windTurns(level, b, z) !== null && metres < 90) every('turns', 3.1, () => ({ sound: 'hall.turns', at: at(0, plan.half.long - 1, 2.6), volume: 1 }))
+  // What gathers, once the siren is heard over the ground: at the first sound of it, and on for a while after it holds.
+  const since = night.thrownAt === undefined ? (sounded(night) ? 0 : null) : (b.tick - night.thrownAt) / TICK_HZ
+  // Warm, the young one's mother is not heard; the herd goes to its feed, and is heard no more over him; what the hoist sent up keeps the pack there, louder for it.
+  const quiet = done !== undefined && (plan.over === 'mother' || (plan.over === 'herd' && (b.tick - done) / TICK_HZ > 3) || (plan.over === 'wings' && night.thrownAt === undefined))
+  if (since !== null && since < OVER_STAYS && !quiet && metres < 60) every('over', night.thrownAt === undefined ? 3.4 : 5.2, () => { const p = hallPoint(room, { x: some(b.tick + 3) * plan.half.wide, z: some(b.tick + 11) * plan.half.long * 0.7 }); return { sound: overSound(plan.over), at: v3(p.x, 0, p.z), volume: 1, over: ROOM.floorDepthMetres } })
+  return out
+}
+/** Each hall's own bed and how often its grain begins again, and what small thing is heard in it now and then. */
+const HALL_HEARS: Readonly<Record<HallId, { readonly bed: SoundCue['sound']; readonly every: number; readonly small?: { readonly sound: SoundCue['sound']; readonly every: number } }>> = {
+  hatchery: { bed: 'hall.warm', every: HALL_SOUND.beds.warm.every, small: { sound: 'hall.tap', every: 6.3 } },
+  stables: { bed: 'hall.grain', every: HALL_SOUND.beds.grain.every },
+  high: { bed: 'hall.wind', every: HALL_SOUND.beds.wind.every },
+  safari: { bed: 'hall.cold', every: HALL_SOUND.beds.cold.every, small: { sound: 'hall.hooks', every: 7.1 } },
+  aviary: { bed: 'hall.sea', every: HALL_SOUND.beds.sea.every, small: { sound: 'hall.wing', every: 8.3 } },
+}
+/** So long after the siren holds they are still over him. */
+const OVER_STAYS = 30
+/** A number from -1 to 1 that changes with the tick a sound begins at. */
+const some = (n: number): number => exact.sin(n * 12.9898) * exact.sin(n * 0.731)
+
+/** Whether the siren over a hall has been wound far enough to be heard, or held (what gathers over it comes then). */
+export const sounded = (night: ZoneNight): boolean => night.thrownAt !== undefined || night.lever >= ALL_CLEAR.heardFromSeconds

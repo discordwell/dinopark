@@ -176,7 +176,8 @@ export default define('keeper.clear', (press, shown) => {
   const a = instance(root, { on: 1, hold: 1, dead: 3 }, (clip, t) => {
     const f = clip === 'dead' ? 1 : clip === 'hold' ? clamp(t) : 0
     hub.rotation.set(PI / 2, 0, 0)
-    hub.rotateY(-2 * PI * TURNS * f)
+    // R354: with the wind in it the wheel goes round by itself, `t` of a turn (roomView.ts).
+    hub.rotateY(-2 * PI * (clip === 'on' ? t : TURNS * f))
     letters.geometry.setDrawRange(0, upTo[Math.floor(f * (upTo.length - 1) + 1e-6)]!)
     letters.visible = f > 0
     alarm.visible = f < 1

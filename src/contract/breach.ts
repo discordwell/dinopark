@@ -174,7 +174,7 @@ export interface Actor {
    * home/rooms (R235; 09 rule 7): it saw you go down, or the siren called it to the hatch it lives beside: it waits here, at that hatch
    * (`zone`, `hatch`), until it senses you again or `until`. Absent: it waits nowhere.
    */
-  readonly watches?: { readonly zone: number; readonly hatch: number; readonly at: Vec2; readonly until: Tick }
+  readonly watches?: { readonly zone: number; readonly hatch: number; readonly at: Vec2; readonly until: Tick; /** R354: not at the hatch: it was called off it, and eats where `at` is. */ readonly eats?: true }
   /**
    * Round nine (the standoff): seconds a fodder animal has hunted you without reaching you, counting up;
    * past FODDER.standoffSeconds it gives up and goes back to its food, and the count runs from minus

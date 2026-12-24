@@ -43,6 +43,8 @@ export function worldLights(root: Object3D, lights: readonly Light[] = root.user
  * survives placement, and the first five fields remain the signal API. */
 // Round eleven, the houses (src/contract/houses.ts): `street`, a lantern over paving.
 export type Pool = 'sodium' | 'hall' | 'tunnel' | 'torch' | 'flare' | 'arc' | 'runway' | 'vault' | 'street' | 'ember' | 'exit' | 'cold'
+  // R354, the areas' own halls: a brooding lamp low over a tub, the night sky down a shaft, a bare tube on white tile, a lamp on a swivel, its light far and narrow.
+  | 'brood' | 'sky' | 'tube' | 'beam'
 
 // [reach in metres, peak, quadratic spread, air radius in metres].
 // Express the falloff in squared metres so the covered fragments only need
@@ -59,6 +61,10 @@ export function poolShape([, y,, power, mark, pool]: Light): [number, number, nu
   // 2026-12-23: the battery lamp by steps up out of a cut; a heat lamp over a bed, under which what lies there is seen from the fence and nothing else is lit.
   if (pool === 'exit') return [9.2, 1.95, .03, 1.2]
   if (pool === 'ember') return [5, .8, .1, .8]
+  if (pool === 'brood') return [5.4, 1.75, .085, .7]
+  if (pool === 'sky') return [9, 1.5, .034, 1.5]
+  if (pool === 'tube') return [10, 1.6, .03, .7]
+  if (pool === 'beam') return [15, 2.1, .012, .9]
   if (pool === 'street') return [11.5, 1.9, .016, 1.9]
   // Round nine (look, 2026-12-18): a torch lights the same ground at any height, about 6.5 m round its
   // foot. The packet's 3.5 m reach from a banner's 3 m lit under 2 m of ground, so no banner's pool
