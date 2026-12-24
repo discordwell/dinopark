@@ -174,7 +174,7 @@ export function told(night: DrawnNight, act: BreachAct, body: Actor, cell = CELL
 }
 
 /** One place: the animal in `pose` facing the stage's own way, you `metres` off round `from`, your feet `above` its own; drawn for `seconds` first. */
-export function place(night: DrawnNight, stage: Stage, clock: { seconds: number }, kind: Kind, pose: string, from: number, metres: number, above: number, seconds = 1.2): { act: BreachAct; body: Actor } {
+export function place(night: DrawnNight, stage: Stage, clock: { seconds: number }, kind: Kind, pose: string, from: number, metres: number, above: number, seconds = pose === 'waits' ? 3 : 1.2): { act: BreachAct; body: Actor } {
   const p = POSES[kind]![pose]!
   const facing = 0
   const yaw = facing + (from * Math.PI) / 180

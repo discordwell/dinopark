@@ -60,6 +60,23 @@ export function looksRound(seed: number, seconds: number): number {
   return 1.4 * LIFE.glance * (side(k - 1) + (side(k) - side(k - 1)) * smooth((s - k * LIFE.lookSeconds) / LIFE.snapSeconds))
 }
 
+const STILL_HEAD = { x: 0, y: 0, z: 0 } as const
+/** What a head bent down does there at `seconds` of the night, in hips' heights over 0.88: across, up, ahead. */
+export function headStirs(name: HoldName, seed: number, seconds: number): { readonly x: number; readonly y: number; readonly z: number } {
+  if (name === 'scent') {
+    // Quick and small, from place to place over the ground, and a breath drawn at each.
+    const c = Math.floor(seconds * 2.6 + seed * 9)
+    return { x: 0.2 * exact.sin(c * 2.4), z: 0.11 * exact.sin(c * 3.9 + 1), y: 0.03 * Math.max(0, exact.sin(seconds * 16)) }
+  }
+  if (name === 'guard') return { x: 0, z: 0, y: 0.5 * smooth(exact.sin(seconds * 0.43 + seed * 20) * 7 - 5.6) }
+  if (name !== 'feed') return STILL_HEAD
+  // It pulls, and rests, and pulls; and every so often it stops, and is listening.
+  const c = (seconds * 0.37 + seed * 3) % 1
+  const pull = c < 0.16 ? exact.sin((c / 0.16) * Math.PI) : 0
+  const listen = smooth(exact.sin(seconds * 0.31 + seed * 20) * 6 - 4.6)
+  return { x: 0.05 * pull * exact.sin(seconds * 17), y: 0.09 * pull + 0.55 * listen, z: -0.12 * pull - 0.05 * listen }
+}
+
 const smooth = (x: number): number => { const t = Math.min(1, Math.max(0, x)); return t * t * (3 - 2 * t) }
 /**
  * It studies you with one eye, as a bird does, and changes the eye it uses; only on the spring do both come round to you: how far its skull is turned off you,
@@ -154,8 +171,8 @@ function kneeOf(hip: Yz, ankle: Yz, thigh: number, shin: number): Yz {
   return [hip[0] + uy * along + uz * bend, hip[1] + uz * along - uy * bend]
 }
 
-/** The leap: its hips this much higher and its feet this much under them and ahead, shares of the hip's height (pose.ts: it goes flat, at the height of your chest). */
-const LEAP = { up: 0.36, under: 0.48, ahead: 0.3 } as const
+/** The leap: how much higher its hips are at the top of it, by kind, how long it is drawn for, seconds, and how far under them and ahead its feet are, shares of the hip's height (pose.ts). */
+const LEAP = { up: { velociraptor: 0.73, dilophosaurus: 0.23, gallimimus: 0, compy: 0.4 }, seconds: 0.625, under: 0.48, ahead: 0.3 } as const
 /** The head bent down to the ground, over it by this share of the hip's height (over 0.88, pose.ts `bent`). */
 const BENT: Readonly<Partial<Record<HoldName, number>>> = { feed: 0.2, scent: 0.17, guard: 0.62 }
 /** How far down its skull points where it does not look at you, radians. */
@@ -168,8 +185,9 @@ function strideOf(k: number, speed: number): number {
   return going * stride * (1 - Math.max(0.36 + 0.28 * run * run * (3 - 2 * run), 1 - (0.94 * k) / stride)) * 0.5
 }
 
-/** One two-legged kind as `name` holds it, at scale 1; `gaze`: its skull's turn across and down, from its own way ahead, where it is on you; `sunk`: how far into its coil it is. */
-function standing(kind: keyof typeof FRAMES, name: HoldName, gaze: { readonly across: number; readonly down: number } | null, speed = 0, sunk = 1): Bar[] {
+/** One two-legged kind as `name` holds it, at scale 1; `gaze`: its skull's turn across and down, from its own way ahead, where it is on you; `stirs`: what its bent head does;
+ * `sunk`: how far into its coil it is; `leapt`: how far up in its leap. */
+function standing(kind: keyof typeof FRAMES, name: HoldName, { gaze, speed, stirs, sunk, leapt }: { readonly gaze: { readonly across: number; readonly down: number } | null; readonly speed: number; readonly stirs: ReturnType<typeof headStirs>; readonly sunk: number; readonly leapt: number }): Bar[] {
   const frame: Frame = FRAMES[kind]
   const held = (n: HoldName): Hold => frame.holds?.[n] ?? HOLDS[n]
   // Sinking into its coil out of its call it is on the way from the one to the other.
@@ -179,14 +197,14 @@ function standing(kind: keyof typeof FRAMES, name: HoldName, gaze: { readonly ac
   const k = frame.hip / 0.88
   const bind = at.map((i, n): Yz => (n === at.length - 1 ? frame.hinge : placeOn(spine, i)))
   const [t4, t3, t2, t1, pelvis, chest, neck1, neck2, head] = bind as [Yz, Yz, Yz, Yz, Yz, Yz, Yz, Yz, Yz]
-  const hip: Yz = [frame.hip * H.h + (name === 'spring' ? LEAP.up * frame.hip : 0), H.lean * k]
+  const hip: Yz = [frame.hip * H.h + leapt * LEAP.up[kind] * frame.hip, H.lean * k]
   const back = H.pitch
   const upper = 1.35 * back - 0.02
   const chestAt = plus(hip, turned(minus(chest, pelvis), back))
   const root = plus(chestAt, turned(minus(neck1, chest), upper))
   // The skull's hinge, and the neck from the shoulders to it, bowed up and back.
   const bent = BENT[name]
-  let nape: Yz = bent === undefined ? [hip[0] + frame.hinge[0] + H.up * k - 0.25 * k * back, hip[1] + frame.hinge[1] + H.ahead * k] : [bent * k, hip[1] + frame.hinge[1] * 0.92]
+  let nape: Yz = bent === undefined ? [hip[0] + frame.hinge[0] + H.up * k - 0.25 * k * back, hip[1] + frame.hinge[1] + H.ahead * k] : [(bent + stirs.y) * k, hip[1] + frame.hinge[1] * 0.92 + stirs.z * k]
   const [l1, l2] = [longOf(minus(neck2, neck1)), longOf(minus(head, neck2))]
   const far = longOf(minus(nape, root))
   const d = Math.min((l1 + l2) * 1.06, Math.max((l1 + l2) * 0.45, far))
@@ -229,7 +247,7 @@ function standing(kind: keyof typeof FRAMES, name: HoldName, gaze: { readonly ac
   const [across, down] = gaze === null ? [0, DOWN[name] ?? 0.06] : [gaze.across, gaze.down]
   const reach = S.reach * 0.9
   const [cd, sd] = [exact.cos(down), exact.sin(down)]
-  bars.push({ a: [0, nape[0] + S.up, nape[1]], b: [exact.sin(across) * cd * reach, nape[0] + S.up - sd * reach, nape[1] + exact.cos(across) * cd * reach], ra: S.high, rb: S.high * 0.8, flat: S.wide / S.high })
+  bars.push({ a: [stirs.x * k, nape[0] + S.up, nape[1]], b: [stirs.x * k + exact.sin(across) * cd * reach, nape[0] + S.up - sd * reach, nape[1] + exact.cos(across) * cd * reach], ra: S.high, rb: S.high * 0.8, flat: S.wide / S.high })
   // The legs, from the hip to where each foot is.
   const { thigh, shin, meta, toes, thick } = frame.leg
   // Which foot is where as it goes only the screen's clock says: a leg is met anywhere in its swing.
@@ -310,7 +328,11 @@ export function bodyOf({ e: given, looks, does, speed, seconds }: Seen, eye: Spo
     across: Math.max(-2, Math.min(2, toYou)) + eyesYouFrom(name, toYou, e.clipTime, seed, seconds),
     down: -Math.max(-0.7, Math.min(0.8, exact.atan2(eye.y - 0.12 - head, Math.max(0.3, exact.hypot2(eye.x - at.x, eye.z - at.z))))),
   } : name === 'track' ? { across: castsAbout(seed, seconds), down: DOWN.track! } : name === 'walk' || name === 'ease' ? { across: looksRound(seed, seconds), down: 0.06 } : null
-  return { at: place, yaw, scale, bars: standing(kind, name, gaze, speed / scale, e.clip === 'attack' && e.clipTime < GROWL_BODY.coilSeconds ? sunkIn(GROWL_BODY.coilSeconds - e.clipTime) : 1) }
+  return { at: place, yaw, scale, bars: standing(kind, name, {
+    gaze, speed: speed / scale, stirs: headStirs(name, seed, seconds),
+    sunk: e.clip === 'attack' && e.clipTime < GROWL_BODY.coilSeconds ? sunkIn(GROWL_BODY.coilSeconds - e.clipTime) : 1,
+    leapt: name === 'spring' ? exact.sin(Math.PI * Math.min(1, e.clipTime / LEAP.seconds)) : 0,
+  }) }
 }
 
 /** How far a hold has eased into its next in `t` seconds, at nine a second (pose.ts `go`; its series, whose bits are the same on every machine). */

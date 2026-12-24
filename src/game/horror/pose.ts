@@ -13,7 +13,7 @@
 import * as T from 'three'
 import type { EntityView, FirstPersonView } from '../../contract/view.ts'
 import { HOLDS } from '../../core/data/nightBodies.ts'
-import { castsAbout, eyesYouFrom, holdOf, looksRound, seedOf, type NightDoes } from '../../core/breach/nightBody.ts'
+import { castsAbout, eyesYouFrom, headStirs, holdOf, looksRound, seedOf, type NightDoes } from '../../core/breach/nightBody.ts'
 import { BONE, BONES, type Body, type Hold, type HoldName } from './body.ts'
 
 const TAU = Math.PI * 2
@@ -264,23 +264,10 @@ export function pose(body: Body, bones: readonly T.Bone[], held: Held, e: Entity
   if (bent !== null) hinge.set(0, bent * k - hip.y, build.hinge[1] * 0.92)
   hinge.add(hip)
   if (bent === null) hinge.y -= 0.25 * k * pitch
-  if (name === 'scent') {
-    // Quick and small, from place to place over the ground, and a breath drawn at each.
-    const c = Math.floor(now * 2.6 + held.seed * 9)
-    hinge.x += 0.2 * k * Math.sin(c * 2.4)
-    hinge.z += 0.11 * k * Math.sin(c * 3.9 + 1)
-    hinge.y += 0.03 * k * Math.max(0, Math.sin(now * 16))
-  }
-  if (name === 'guard') hinge.y += 0.5 * k * smooth(Math.sin(now * 0.43 + held.seed * 20) * 7 - 5.6)
-  if (name === 'feed') {
-    // It pulls, and rests, and pulls; and every so often it stops, and is listening.
-    const c = (now * 0.37 + held.seed * 3) % 1
-    const pull = c < 0.16 ? Math.sin((c / 0.16) * Math.PI) : 0
-    const listen = smooth(Math.sin(now * 0.31 + held.seed * 20) * 6 - 4.6)
-    hinge.y += 0.09 * k * pull + 0.55 * k * listen
-    hinge.z -= 0.12 * k * pull + 0.05 * k * listen
-    hinge.x += 0.05 * k * pull * Math.sin(now * 17)
-  }
+  const stirs = headStirs(name, held.seed, night)
+  hinge.x += stirs.x * k
+  hinge.y += stirs.y * k
+  hinge.z += stirs.z * k
   const aim = q[1]!
   /** How far round from the way its body lies you are. */
   let toYou = 0
