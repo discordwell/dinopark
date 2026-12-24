@@ -744,6 +744,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   const giveEscape = (): void => {
     if (options.headless) return
     if (run.park.pens.length) fetchControls()
+    if (run.escape && !control) controls?.readyControl(stage, run.park, run.escape.case)
     if (!run.escape || control || runs(run) || !controls) return
     control = controls.openControl({ stage, overlay }, { ...run.park, cashM: cashOf(run) }, run.escape.case, finish, { left, ordered: keep, first: run.met.length <= 1 })
 

@@ -254,11 +254,25 @@ function doorway(into: Group, x: number, z: number, a: number, steel: Material, 
   g.add(knob)
 }
 
+/** The room made before the chair turns in it, its programs asked of the card, which has them by then. */
+let kept: { readonly aspect: number; readonly made: ReturnType<typeof room> } | null = null
+export function readyRoom(renderer: WebGLRenderer): void {
+  const aspect = window.innerWidth / window.innerHeight
+  if (kept?.aspect === aspect) return
+  if (kept) free(kept.made.scene)
+  kept = { aspect, made: room(aspect) }
+  const shadows = renderer.shadowMap.enabled
+  renderer.shadowMap.enabled = false
+  void renderer.compileAsync(kept.made.scene, new PerspectiveCamera(FOV, aspect, 0.05, 40)).catch(() => {})
+  renderer.shadowMap.enabled = shadows
+}
+
 /** Lays the turn over the page: `builder` and `control` are the two pictures, each the size of the window. */
 export function createTurn(host: HTMLElement, builder: HTMLElement, control: HTMLElement): Turn {
   let width = window.innerWidth, height = window.innerHeight
   const camera = new PerspectiveCamera(FOV, width / height, 0.05, 40)
-  let made = room(width / height)
+  let made = kept?.aspect === width / height ? kept.made : room(width / height)
+  kept = null
   const css = new CSS3DRenderer()
   css.domElement.style.cssText = 'position:absolute;inset:0;pointer-events:none;overflow:hidden'
   host.append(css.domElement)

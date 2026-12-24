@@ -107,12 +107,13 @@ function seenBodies(level: BreachLevel, drawn: readonly EntityView[], solids: re
     const [cs, sn] = [exact.cos(e.facing), exact.sin(e.facing)]
     return print.filter(([x0, x1, z0, z1]) => {
       const [nx, nz] = [Math.max(1, Math.round((x1 - x0) / 0.3)), Math.max(1, Math.round((z1 - z0) / 0.3))]
+      const most = 0.15 * nx * nz
       let bare = 0
       for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
         const [x, z] = [(x0 + ((i + 0.5) * (x1 - x0)) / nx) * e.scale, (z0 + ((j + 0.5) * (z1 - z0)) / nz) * e.scale]
-        if (!has({ x: e.at.x + x * cs + z * sn, z: e.at.z - x * sn + z * cs })) bare++
+        if (!has({ x: e.at.x + x * cs + z * sn, z: e.at.z - x * sn + z * cs }) && ++bare > most) return true
       }
-      return bare > 0.15 * nx * nz
+      return false
     }).flatMap((r, i) => onRectangle(r, e.at, e.facing, e.scale).map((shape, k): Collider => ({
       id: ROUGH_DRAWN.test(e.key) ? `${ROUGH_DRAWN.exec(e.key)![1]}:drawn:${i}` : `seen:${e.key}#${i}${k === 0 ? '' : `:${k}`}`, shape, blocksMove: true, blocksSight: ROUGH_DRAWN.test(e.key),
       band: { from: y - 0.5, to: ROUGH_DRAWN.test(e.key) ? y + 9 : high },
