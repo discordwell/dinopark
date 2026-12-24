@@ -17,6 +17,7 @@ import * as exact from '../geom/exactMath.ts'
 import { aidAt, aidPoint, rackAt, rackPoint } from '../breach/power.ts'
 import { rackRoom } from '../breach/hands.ts'
 import { LEVER_BAR } from '../breach/usable.ts'
+import { looseNow } from '../breach/looseRounds.ts'
 
 /** How a scripted player uses its hands. [guess] all: they describe players, not the game. */
 export const HANDS_BOT = {
@@ -54,7 +55,7 @@ export function errandOf(level: BreachLevel, b: BreachState, shunned: readonly s
   if (h === undefined || b.player.underground !== null) return null
   const you = b.player.at
   const set = levelColliders(level)
-  const loose = (level.loose ?? [])
+  const loose = looseNow(level, b)
     .filter((r) => !h.taken.includes(r.id) && !shunned.includes(`rounds:${r.id}`) && distance(r.at, you) <= HANDS_BOT.looseMetres && lineOfSight(set, you, r.at))
     .sort((x, y) => distance(x.at, you) - distance(y.at, you))[0]
   if (loose !== undefined) return { key: `rounds:${loose.id}`, stand: loose.at, at: loose.at }
