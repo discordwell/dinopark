@@ -42,7 +42,7 @@ export const planOf = (drawn: ReadonlySet<AreaId>): IslandPlan => ({ areas: AREA
 export const PLANE = { comes: 7, goes: 18 } as const
 
 /** What of an area shapes its ground: its site, and what stands in it that the zoo has not. */
-const groundShape = (a: Area): string => `${shapeOf(a.site)}|${a.resorts.map((r) => `${r.id}:${r.corner}:${r.turn}`).join()}|${a.sky ? `${a.sky.masts.join()}:${a.sky.lookouts.map((l) => l.corner).join()}` : ''}`
+const groundShape = (a: Area): string => `${shapeOf(a.site)}|${a.resorts.map((r) => `${r.id}:${r.corner}:${r.turn}`).join()}|${a.sky ? `${a.sky.masts.join()}:${a.sky.lookouts.map((l) => l.corner).join()}` : ''}|${a.ride?.join() ?? ''}`
 
 export interface IslandView { readonly x: number; readonly z: number; readonly half: number }
 

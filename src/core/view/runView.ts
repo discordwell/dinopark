@@ -6,11 +6,12 @@
 import type { SpeciesId } from '../../contract/park.ts'
 import { hasCome, statueOf } from '../frontback/pieces.ts'
 import { PRETTY_SAYS, RESTING, STATUE_SAYS } from './gardenWords.ts'
-import { BRIDGE, FB_FENCE, FB_SPECIES, MOVE, NEAR_MISS, NOVELTY, ROUNDS, type PartyId } from '../data/frontBack.ts'
+import { BRIDGE, FB_FENCE, FB_SPECIES, MOVE, NEAR_MISS, NOVELTY, ROUNDS, TOWER, type PartyId } from '../data/frontBack.ts'
+import { CELL_WORLD_METRES } from '../data/scale.ts'
 import { MOVE_CLOCK } from '../data/theMove.ts'
 import { RUN_CLOCK, RUN_LETTERS, RUN_OFFERS } from '../data/running.ts'
 import { act } from '../frontback/actions.ts'
-import { TURNS, cellOf, isPath, penById, xOf, yOf, type FbPark, type PenLook } from '../frontback/park.ts'
+import { TURNS, cellOf, isPath, penById, penEnds, xOf, yOf, type FbPark, type PenLook } from '../frontback/park.ts'
 import { bestWay } from '../frontback/facing.ts'
 import { reading } from '../frontback/hand.ts'
 import { attentionOrder } from '../frontback/attention.ts'
@@ -23,10 +24,10 @@ import { caseNow, restlessAll, threatNow } from '../running/escapes.ts'
 import { nextBill } from '../running/keepers.ts'
 import { askOf } from '../running/rounds.ts'
 import { drawsOf, gateOf, sightsIn, sightsOf, stepsTo, walkTo, wayTo, wordShare } from '../running/sights.ts'
-import { lineById, readLines } from '../frontback/line.ts'
-import { trainAt } from '../frontback/coaster.ts'
+import { cabinsMost, lineById, readLines, ropeOf } from '../frontback/line.ts'
+import { runFor, trainAt, trainsMost } from '../frontback/coaster.ts'
 import { coasterById, readCoasters } from '../frontback/coasterRead.ts'
-import { readingOf, rideById } from '../frontback/rides.ts'
+import { readingOf, rideById, ridesOf } from '../frontback/rides.ts'
 import { COASTER_RIDER } from './coasterWords.ts'
 import type { SightMark } from '../frontback/rideSight.ts'
 import { crateOf } from '../frontback/lineAct.ts'
@@ -35,7 +36,7 @@ import type { FbLine } from '../frontback/park.ts'
 import { lineClock } from '../running/clock.ts'
 import { sightName } from './lineView.ts'
 import { RIDER_SAYS } from './lineWords.ts'
-import { cashOf, type DayTally, type GaveUp, type Offer, type Party, type Run } from '../running/state.ts'
+import { cashOf, type DayTally, type GaveUp, type Offer, type Party, type Run, type Thought } from '../running/state.ts'
 import type { Need } from '../frontback/players.ts'
 import { STAR_ROUND } from '../frontback/rules.ts'
 import { litFor, waysHere } from './bestTurn.ts'
@@ -43,7 +44,7 @@ import { goodSpot } from './goodSpot.ts'
 import { towerHere, towerNext, towerThere } from './towerSays.ts'
 import { towerCard, viewsSpoiled, type FbFrame, type HandFrame, type TowerCard } from './fbView.ts'
 import { animalName } from './fbWords.ts'
-import { BILL_NEXT, CARD_WORDS, CLOSING_LINE, DOING_SAYS, GOING_SAYS, GUEST_SAYS, HAND_SAYS, HELD_BY, LEAVING, OFFER_SAYS, PACK_SAYS, PATH_SAYS, PEN_SAYS, RAIL_SAYS, REFUSED_ALL, REFUSED_WHY, SHORT_DRAW, SHORT_TODAY, THREAT_SAYS, TOO_DEAR, WHY_LINE, WOULD_BRING, namesOf } from './runWords.ts'
+import { BILL_NEXT, CARD_WORDS, CLOSING_LINE, DOING_SAYS, GOING_SAYS, GUEST_SAYS, HAND_SAYS, HELD_BY, LEAVING, OFFER_SAYS, PACK_SAYS, PATH_SAYS, PEN_SAYS, POINTED, RAIL_SAYS, ROOM_HELPS, REFUSED_ALL, REFUSED_WHY, SHORT_DRAW, SHORT_TODAY, THREAT_SAYS, TOO_DEAR, WHY_LINE, WOULD_BRING, namesOf } from './runWords.ts'
 
 /** What an animal is called on its sign; the herd by its kind. */
 export const nameOf = (park: FbPark, pen: number): string => penById(park, pen)?.name ?? rideById(park, pen)?.name ?? (park.herd?.id === pen ? 'The mammoths' : '')
@@ -305,6 +306,22 @@ function overNow(run: Run, line: FbLine, p: Party): string {
   return near ? sightName(run.park, near) : ''
 }
 
+/** What would take more people where there was no room, as this zoo stands; '' where nothing would (day-1 saw them give up for days and never found what to do about it). */
+function roomHelps(park: FbPark, id: number): string {
+  const line = lineById(park, id), coaster = coasterById(park, id), pen = penById(park, id)
+  if (line) return line.cabins < cabinsMost(line, ropeOf(park, line).long) ? ROOM_HELPS.cabins : ''
+  if (coaster) return coaster.trains < trainsMost(runFor(coaster)!) ? ROOM_HELPS.trains : ''
+  if (!pen || pen.tower || park.round < TOWER.round) return ''
+  return towerCard({ ...park, cashM: 1e6 }, id).offer ? ROOM_HELPS.tower : ROOM_HELPS.towerLater
+}
+/** What a thought over a head means, and where it was had: `at`, in the park's metres. */
+export function thoughtSays(run: Pick<Run, 'park'>, thought: Thought, at: { readonly x: number; readonly z: number }): string {
+  if (thought !== 'full') return POINTED.thoughts[thought]
+  const here = (cell: number): number => (cell < 0 ? Infinity : Math.hypot((xOf(cell) + 0.5) * CELL_WORLD_METRES - at.x, (yOf(cell) + 0.5) * CELL_WORLD_METRES - at.z))
+  const near = [...run.park.pens.map((p) => ({ id: p.id, ride: false, d: here(penEnds(p).front) })), ...ridesOf(run.park).map((r) => ({ id: r.id, ride: true, d: Math.min(...r.stops.map((d) => here(d.door))) }))].sort((a, b) => a.d - b.d)[0]
+  return near ? [near.ride ? POINTED.thoughts.fullRide : POINTED.thoughts.full, roomHelps(run.park, near.id)].filter(Boolean).join(' ') : POINTED.thoughts.full
+}
+
 export interface PenSaysView {
   /** Who stood at it today, and yesterday. */
   readonly count: string
@@ -318,7 +335,8 @@ export function penSays(run: Run, pen: number): PenSaysView | null {
   const s = sightsIn(run).find((x) => x.pen === pen)
   const now = today.pens.get(pen)
   const was = run.past.at(-1)?.pens.get(pen)
-  const count = PEN_SAYS.looked(now?.looked ?? 0, was?.looked ?? null)
+  const coming = ofDay(run.tick) >= GATE_FROM && ofDay(run.tick) < CLOSES ? run.parties.reduce((n, q) => n + (q.pen === pen && q.doing !== 'look' ? q.size : 0), 0) : null
+  const count = PEN_SAYS.looked(now?.looked ?? 0, coming, was?.looked ?? null)
   const r = reading(park).pens.find((p) => p.pen.id === pen)
   const star = run.fame.get(pen)
   if (star && run.tick < star.from) return { count, held: { icon: 'shut', text: PEN_SAYS.filmed } }
@@ -329,7 +347,7 @@ export function penSays(run: Run, pen: number): PenSaysView | null {
   if (s.lack === 'eye') return { count, held: { icon: 'eye', text: PEN_SAYS.eye } }
   const worst = now ? worstOf(now.gaveUp) : null
   const d = run.draw.get(pen)
-  if (worst && now && worst.n * 10 > now.looked) return { count, held: { icon: worst.why, text: HELD_BY[worst.why](worst.n) } }
+  if (worst && now && worst.n * 10 > now.looked) return { count, held: { icon: worst.why, text: [HELD_BY[worst.why](worst.n), worst.why === 'full' ? roomHelps(park, pen) : ''].filter(Boolean).join(' ') } }
   if (d && d.now < s.guests * wordShare(d.word) * 0.9) return { count, held: { icon: 'walk', text: PEN_SAYS.rising(Math.round(d.now), s.guests) } }
   if (s.nth === 1 && s.stars < 3 && park.round < STAR_ROUND.unspoilt) return { count, held: { icon: 'heart', text: PEN_SAYS.nothingYet } }
   if (s.nth > 1) return { count, held: { icon: 'same', text: PEN_SAYS.same(animalName(penById(park, pen)!.species).toLowerCase(), NOVELTY[Math.min(s.nth, NOVELTY.length) - 1]!) } }

@@ -42,7 +42,7 @@ import { resultOf, type EscapeResult } from '../../core/control/result.ts'
 import { isRide } from '../../core/frontback/rides.ts'
 import { H, N, TURNS, W, buildingsOf, cellOf, endsOf, isPath, penById, penEnds, sideOf, squareCells, xOf, yOf, type Turn } from '../../core/frontback/park.ts'
 import { DAY_TICKS, GATE_FROM, OPEN_TICKS, dayNamed, hourAt, ofDay, tickAt } from '../../core/running/clock.ts'
-import { byNow, gateSays, guestSays, pathSays, type Says } from '../../core/view/runView.ts'
+import { byNow, gateSays, guestSays, pathSays, thoughtSays, type Says } from '../../core/view/runView.ts'
 import { BACK_HOME, IS_OUT, POINTED } from '../../core/view/runWords.ts'
 import { HEDGE_FIRST } from '../../core/view/gardenWords.ts'
 import { middleOf as middleOfPiece } from '../../core/frontback/pieces.ts'
@@ -1373,7 +1373,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const area = areaOf(r.isle, active), p = pointer
     if (!p || !area || tool || press || view.half > WHOLE_FROM || looking) return null
     const thought = over_.thoughtAt(p.x, p.y)
-    if (thought) return POINTED.thoughts[thought]
+    if (thought) return thoughtSays({ park: area.site }, thought.thought, thought)
     const board = scene.boards(active).find((b) => p.x >= b.left && p.x <= b.left + b.width && p.y >= b.top && p.y <= b.top + b.height)
     if (!board) return null
     const s = areaSpec(active), off = (pen: { corner: number; species: SpeciesId; turn: Turn }): number => { const f = mid(Math.max(0, penEnds({ id: 0, name: '', fence: 'wire', ...pen }).front)); return Math.hypot(f.x + s.x - board.x, f.z + s.z - board.z) }

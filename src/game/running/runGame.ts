@@ -24,7 +24,7 @@ import type { ZooAsLeft } from '../../core/keep/zooKeep.ts'
 import { cashOf, type Run, type RunEvent, type Timed } from '../../core/running/state.ts'
 import { rodeIn } from '../../core/running/ride.ts'
 import { drawsOf, gateOf, walkTo, wayTo } from '../../core/running/sights.ts'
-import { animalView, askView, betweenAsks, billRows, byNow, calendarOf, closingView, crossedOut, packSays, gateSays, guestSays, handSays, offerView, pathSays, shortOf, threatView, whyToday, type Says } from '../../core/view/runView.ts'
+import { animalView, askView, betweenAsks, billRows, byNow, calendarOf, closingView, crossedOut, packSays, gateSays, guestSays, handSays, offerView, pathSays, shortOf, thoughtSays, threatView, whyToday, type Says } from '../../core/view/runView.ts'
 import { NO_ROOM, BACK_HOME, BILL_NEXT, CLOSING_LINE, FIRST_STAR_IS, IS_OUT, LANES_PAID, LONG_WALK, NOBODY_ASKS, NO_DICE_MEANS, POINTED, RUN_FIRST, RUN_NEED, SALE_FIRST, SALE_FULL, SEALED, SALE_SAYS, STAMP_UNDER, THREAT_IS, THREAT_POINTED, WITH_THE_POST, YARD_FIRST, asName, namesOf } from '../../core/view/runWords.ts'
 import { bestTurn, litFor } from '../../core/view/bestTurn.ts'
 import { goodSpot } from '../../core/view/goodSpot.ts'
@@ -816,7 +816,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     if (pointer.on?.closest('.bill')) return BILL_NEXT.why
     if (!pointer.plan || held || rides.holding() || !building()) return null
     const thought = over_.thoughtAt(pointer.x, pointer.y)
-    if (thought) return POINTED.thoughts[thought]
+    if (thought) return thoughtSays(run, thought.thought, thought)
+
     const less = reading(run.park).towers.filter((t) => t.shared || t.tag === null)
     const badge = less.length ? screen.signs('platform.tower').find((b) => less.some((t) => t.pen === b.pen) && pointer.x >= b.left && pointer.x <= b.left + b.width && pointer.y >= b.top && pointer.y <= b.top + b.height) : undefined
     if (badge) return POINTED.tower(towerCard(run.park, badge.pen).sees ?? '')

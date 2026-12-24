@@ -86,6 +86,13 @@ export const GUEST_SAYS = {
   home: (seen: number): string => (seen === 0 ? 'Home, then.' : seen === 1 ? 'Home now. Worth it.' : `Home now. We saw ${seen}!`),
 } as const
 
+/** What takes more people, after "no room": said only where it can be had. */
+export const ROOM_HELPS = {
+  tower: 'A themed tower there holds more: the button is on its card.',
+  towerLater: 'Only a themed tower holds more, where one platform sees three of a kind.',
+  cabins: 'More cabins would carry them.',
+  trains: 'One more train would carry them.',
+} as const
 /** What sent guests away, with how many. */
 export const HELD_BY: Readonly<Record<GaveUp, (n: number) => string>> = {
   far: (n) => `${count(n, 'guest')} turned back today: too far to walk.`,
@@ -95,7 +102,9 @@ export const HELD_BY: Readonly<Record<GaveUp, (n: number) => string>> = {
 
 /** What a pen's card says of its day. */
 export const PEN_SAYS = {
-  looked: (today: number, yesterday: number | null): string => (yesterday === null ? `${today} came to look today.` : `${today} came to look today, ${yesterday} yesterday.`),
+  /** While the gate is open, whoever is still on the way to it counts too: at one o'clock a far pen has seen hardly anybody (day-1: "19 came to look today, 447 yesterday", with 988 in). */
+  looked: (today: number, coming: number | null, yesterday: number | null): string =>
+    coming === null ? `${today} came to look today${yesterday === null ? '' : `, ${yesterday} yesterday`}.` : `${coming > 0 ? `${coming} on their way. ` : ''}${today} so far today${yesterday === null ? '' : `, ${yesterday} in all yesterday`}.`,
   shut: 'Shut while its keepers settle it.',
   filmed: 'The film crew has its platform this month.',
   path: 'No path to its front.',
@@ -160,7 +169,7 @@ export const FIRST_STAR_IS = (pen: string): string => `Guests can see ${pen}: â˜
 /** The animal's card: its window, the people now at its rail, and the fence that can be bought for it. */
 export const CARD_WORDS = {
   closer: 'Closer',
-  rail: (now: number, looked: string): string => (now > 0 ? `${count(now, 'guest')} at the rail now. ${looked}` : looked),
+  rail: (now: number, looked: string): string => (now > 0 ? `${count(now, 'guest')} at the rail. ${looked}` : looked),
   fence: 'Electric fence',
   fenceDoes: 'Half as likely to get out.',
   /** Beside the guests a second tower brings: the pen whose tower it takes from. */
@@ -424,6 +433,7 @@ export const POINTED = {
     same: 'They have seen one of these already.',
     far: 'Too far to walk. They turned back.',
     full: 'No room at the rail. They gave up.',
+    fullRide: 'They waited too long for a seat, and gave up.',
     shut: 'The pen was shut.',
     scared: 'They are running from the animal that is out.',
     pretty: 'They stopped for something by the walk.',
@@ -432,7 +442,7 @@ export const POINTED = {
     tame: 'They want a wilder ride than this one.',
     wild: 'Too wild a ride for the little ones.',
     dear: 'The ride cost more than they thought it worth.',
-  } satisfies Readonly<Record<Thought, string>>,
+  } satisfies Readonly<Record<Thought | 'fullRide', string>>,
 } as const
 
 /** The clock's buttons, read aloud and on hover. */
