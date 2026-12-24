@@ -7,6 +7,7 @@ import type { BreachAct } from '../../contract/game.ts'
 import type { Goal, Journey, Laying } from '../../contract/journey.ts'
 import type { BreachSnapshot, BreachState, Hit } from '../../contract/breach.ts'
 import type { Tick } from '../../contract/ids.ts'
+import type { HandsState } from '../../contract/ownHands.ts'
 import type { MapNight } from '../../contract/way.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import { cutArea, type Cuttable } from '../areas/night.ts'
@@ -126,11 +127,13 @@ export function stepInto(last: BreachAct, fresh: BreachAct): BreachAct {
   const player = { ...body, at, yaw: inAt.yaw, pitch: 0, stance: 'walk' as const, underground: null, inside: null, cooldown: 0 }
   const { armed, rounds, withYou, dead, reloads, grabSeen, longerWindow, lostNights, hurt, hurtTold, flares, hands, mapNight, rooms } = was
   const told = rooms?.first ?? last.journey!.told
+  // What his hand last took is in the coat by now: with the old clock's time on it the hand would hold it up till the end of the night.
+  const { took: _k, ...held } = hands ?? ({} as Partial<HandsState>)
   const him = {
     player, armed, rounds, withYou, dead, hits: was.hits.map((h) => leftBehind(h, by)), reloads,
     ...(grabSeen === undefined ? {} : { grabSeen }), ...(longerWindow === undefined ? {} : { longerWindow }), ...(lostNights === undefined ? {} : { lostNights: lostNights.map((t) => tickOf(t - by)) }),
     ...(hurt === undefined ? {} : { hurt: moved(hurt, ['at', 'mindedAt'], by) }), ...(hurtTold === undefined ? {} : { hurtTold: tickOf(hurtTold - by) }), ...(flares === undefined ? {} : { flares }),
-    ...(hands === undefined ? {} : { hands: { ...moved(hands, ['shotAt'], by), taken: [], tried: [], raised: 0, steady: 0, hammer: 0, open: 0, looked: 0 } }),
+    ...(hands === undefined ? {} : { hands: { ...moved(held as HandsState, ['shotAt'], by), taken: [], tried: [], raised: 0, steady: 0, hammer: 0, open: 0, looked: 0 } }),
     ...(mapNight === undefined ? {} : { mapNight: nightCarried(mapNight, fresh.breach.mapNight!, by, level) }),
   }
   const b: BreachState = {
