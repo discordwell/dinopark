@@ -15,7 +15,7 @@ import { outAtTheGate } from '../breach/mapNight.ts'
 import { gateFrame, gateParted } from '../breach/gateWay.ts'
 import { after, fromGateFrame, goesAway, goesOn, heavy, heldBack, reach } from '../breach/gateLeave.ts'
 import { preyOf, stepPackAnimals } from '../breach/animals/pack.ts'
-import { LEG_GATE } from '../data/journey.ts'
+import { LEG_GATE, ROAD_LIES } from '../data/journey.ts'
 import { PLAYER } from '../data/breach.ts'
 import { GATE_LEAVE, TOWN_GATE } from '../data/mapNight.ts'
 import { TICK_HZ } from '../data/scale.ts'
@@ -28,7 +28,8 @@ export function wentThrough(level: BreachLevel, b: BreachState): Goal | 'road' |
   for (const e of road.ends) {
     if (e.to === null || e.to === 'town') continue
     const { across, out } = gateFrame(asWay(e), b.player.at)
-    if (Math.abs(across) <= TOWN_GATE.gap.half && out <= -TOWN_GATE.comes.past && out > -8) return e.to
+    // Between its piers or round them: no wall stands beside a road's gate.
+    if (Math.abs(across) <= ROAD_LIES.beyond.noFence && out <= -TOWN_GATE.comes.past && out > -ROAD_LIES.gateIn) return e.to
   }
   return null
 }

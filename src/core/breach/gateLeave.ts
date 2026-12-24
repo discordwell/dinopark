@@ -171,8 +171,10 @@ export function goesOn(level: BreachLevel, way: Pick<WayLevel, 'town'>, before: 
   const { fireHeld: _held, stoppedMetres: _stopped, ...body } = { ...before, yaw: s.yaw, pitch: s.pitch, stance: s.stance, sprintLeft: s.sprintLeft }
   const { across, out } = gateFrame(way, add(before.at, scale(s.dir, s.metres)))
   const to = Math.max(-free.road.out, isOut ? Math.min(out, -free.step) : out)
-  const half = to > -TOWN_GATE.gap.deep ? Math.max(0, Math.min(TOWN_GATE.gap.half - 0.5, gapHalf(parted))) : free.road.half
-  const was = gateFrame(way, before.at), aside = Math.max(-half, Math.min(half, across))
+  const was = gateFrame(way, before.at)
+  // Whoever came round the gate's side is not put on the road: he comes to it by himself.
+  const half = to > -TOWN_GATE.gap.deep ? Math.max(0, Math.min(TOWN_GATE.gap.half - 0.5, gapHalf(parted))) : Math.max(free.road.half, Math.abs(was.across))
+  const aside = Math.max(-half, Math.min(half, across))
   const ways = to > -TOWN_GATE.gap.deep ? [] : [[aside, to], [was.across, to], [aside, was.out]].map(([a, o]) => fromGateFrame(way, a!, o!))
   const at = to > -TOWN_GATE.gap.deep ? fromGateFrame(way, aside, to) : (ways.find((p) => !stands(level, p)) ?? (stands(level, before.at) ? ways[0]! : before.at))
   return { ...body, at, inside: null, underground: null, ...(level.heights === undefined ? {} : { feet: groundAt(level, at) }), ...stooped(before, s.stance), walkedMetres: before.walkedMetres + distance(before.at, at), cooldown: Math.max(0, before.cooldown - 1) }
