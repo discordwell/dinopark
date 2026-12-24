@@ -35,6 +35,5 @@ describe('the star for gold spots off the window', () => {
   it('is gone once one of them is seen, and where there are none', () => {
     expect(offWindow(win, [{ x: 1500, y: 900 }, { x: 900, y: 600 }], 26, panel)).toBeNull()
     expect(offWindow(win, [], 26, panel)).toBeNull()
-    expect(offWindow(win, [null], 26, panel)).toBeNull()
   })
 })

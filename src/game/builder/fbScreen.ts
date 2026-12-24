@@ -29,7 +29,7 @@ import { STAR_ROUND } from '../../core/frontback/rules.ts'
 import type { Lack } from '../../core/frontback/rules.ts'
 import { memorialPieces } from '../../assets/looks/brochure/morning.ts'
 import { blockedUnder, nearFit } from '../../core/view/nearFit.ts'
-import { GOLD_EDGE, createEdgeButton } from './edgeMark.ts'
+import { GOLD_EDGE, createEdgeButton, offWindow } from './edgeMark.ts'
 import { buildingEntities, builtEntities, cellCentre, fbEntities, fbMeadow, fbOpening, fbPenPlans, laneDepths, occupiedGlow, penEntities, plotEntity } from './fbScene.ts'
 import { armouryOutOfReachM, gateRound, heldPaid, heldPriceM, fitsKept, lostLines, openFirst, ownerMoment, repeatKind, saleSign, towersOpened, towerSpots, shortOfCash, shownGain, shutOf, stationSpots, viewsSpoiled, tileTitle, type FbFrame, type HandFrame, type Held, type OwnerMoment, type PaletteTile, type Shut } from '../../core/view/fbView.ts'
 import { ARMOURY_WORD, BROKEN_LABEL, BUTTON, OPEN_FIRST, STAKE_NO_ROOM, ICE_AGE_LETTER, ICE_AGE_PART, MEND_BOWL, MEND_PATH, FITS_CASH, FITS_WAY_CASH, FITS_NOWHERE, FITS_TURNED, LACK_FIRST, LAND_ASKS, LAND_FIRST, LAND_YES, LANES_LAID, NO_STATION_SPOT, PART_NAME, LIT_GROUND, REPEAT_KIND, RED_LINE, SHUT_LINE, animalName, ticketOf } from '../../core/view/fbWords.ts'
@@ -143,6 +143,8 @@ export interface FbScreen {
   screenAt(cell: number): { x: number; y: number } | null
   /** Where a point of the ground (world metres), `y` metres up, is on the page; null off the view. */
   screenOf(x: number, z: number, y?: number): { x: number; y: number } | null
+  /** The same, off the window too. */
+  pageOf(x: number, z: number): { x: number; y: number }
   /** A pen's animal drawn close in a box of the page, after the frame (the running zoo's card); or whatever is at a place in the air. */
   closeUp(pen: number | { readonly x: number; readonly y: number; readonly z: number; readonly half: number }, box: DOMRect): void
   /** Half the view's height in metres, and the metres a CSS pixel spans. */
@@ -497,13 +499,12 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     const margin = FB_VIEW.towerEdgePixels
     const middles = spots.map((t) => {
       const c = cellCentre(cellOf(Math.min(W - 1, xOf(t.corner) + (side >> 1)), Math.min(H - 1, yOf(t.corner) + (side >> 1))))
-      return { ...t, at: scene.toScreen(c.x, c.z) }
+      return { ...t, at: scene.pageAt(c.x, c.z) }
     })
-    const seen = middles.some(({ at }) => at !== null && at.x >= margin && at.y >= margin && at.x <= innerWidth - margin && at.y <= innerHeight - margin && !covered(at.x, at.y, 0))
-    const cx = innerWidth / 2, cy = innerHeight / 2
-    const far = seen ? null : middles.filter((m) => m.at !== null).reduce<(typeof middles)[number] | null>((a, b) => (a && Math.hypot(a.at!.x - cx, a.at!.y - cy) <= Math.hypot(b.at!.x - cx, b.at!.y - cy) ? a : b), null)
+    const cx = innerWidth / 2, cy = innerHeight / 2, byNearness = [...middles].sort((a, b) => Math.hypot(a.at.x - cx, a.at.y - cy) - Math.hypot(b.at.x - cx, b.at.y - cy))
+    const to = offWindow({ width: innerWidth, height: innerHeight }, byNearness.map((m) => m.at), margin, (p) => covered(p.x, p.y, 0)), far = to && byNearness[0]
     if (far) edgeAt = squareCells(far.corner, side) ?? []
-    towerEdge.show(far?.at ? { at: far.at, colour: far.colour, icon: far.icon } : null, margin, (p) => covered(p.x, p.y, margin / 2))
+    towerEdge.show(far ? { at: far.at, colour: far.colour, icon: far.icon } : null, margin, (p) => covered(p.x, p.y, margin / 2))
   }
   const TOWER_EDGE = 'M-4 7V-3L-6 -3L0 -9L6 -3L4 -3V7Z'
   let towerMoveKey = ''
@@ -1329,6 +1330,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     hover: () => scene.hover() as number | null,
     pointer: () => scene.pointer(),
     screenOf: (x, z, y) => scene.toScreen(x, z, y),
+    pageOf: (x, z) => scene.pageAt(x, z),
     closeUp: (pen, box) => scene.closeUp(typeof pen === 'number' ? `pen:${pen}:animal` : pen, box),
     half: () => scene.half(),
     metresPerPixel: () => scene.metresPerPixel(),

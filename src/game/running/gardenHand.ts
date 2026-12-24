@@ -45,7 +45,7 @@ export interface GardenHost {
   /** Those of his that live in other areas of the island, a statue of whom can stand here too: each by a number no pen has (below nought). */
   others?(): readonly StatueOf[]
   /** The same whether or not it is on the window. */
-  pageOf(x: number, z: number): { x: number; y: number } | null
+  pageOf(x: number, z: number): { x: number; y: number }
   /** The view goes there; and whether a panel lies over a point of the page: for the mark that points to gold off the window. */
   look(x: number, z: number): void
   covered(x: number, y: number): boolean
