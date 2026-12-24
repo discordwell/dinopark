@@ -15,6 +15,8 @@ import { LESSON, LOCKDOWN, lockdownLine, MAP_LIE, PLACE_SIGNS, RADIO } from '../
 import { ZONE_NAME } from '../data/room.ts'
 import { isleSheetOf } from '../paper/isle.ts'
 import { LEG_GATE } from '../data/journey.ts'
+import { metresOf, offLine, pointAlong, yawAlong } from '../journey/roadLine.ts'
+import { wrapAngle } from '../breach/player.ts'
 import type { Journey } from '../../contract/journey.ts'
 import type { Vec2 } from '../geom/vec2.ts'
 import { TICK_HZ } from '../data/scale.ts'
@@ -73,6 +75,16 @@ const signName = (s: Pick<WaySign, 'place' | 'name'>): string | null => s.name ?
 /** R203 (J): how far every ring reaches on the ground to each side of its middle, site cells (PLACE_SIGNS.ringMetres). */
 const radiusOf = (level: BreachLevel): { readonly radius?: number } => (PLACE_SIGNS.ringMetres === null ? {} : { radius: PLACE_SIGNS.ringMetres / level.cellWorldMetres })
 
+/** R354 (two playtesters: "I do not know which way along the road I walk"): the pen's ring on the island's sheet: the road he is on is that between two gates there, and he is so far along it. */
+function penOnRoad(level: BreachLevel, from: string, drawn: ReturnType<typeof drawnBearings>): Pick<NonNullable<MapNightView['isle']>, 'pen'> {
+  const { road } = level
+  if (road === undefined) return {}
+  // Of the arms the one he is nearest, by where the pen has him; before they part, the first.
+  const off = road.lines.map((l) => offLine(l, drawn.centre)), arm = off.reduce((best, o, i) => (o.d < off[best]!.d - 0.5 ? i : best), 0), line = road.lines[arm]!
+  const metres = Math.max(1, metresOf(line)), ahead = pointAlong(line, off[arm]!.along).along
+  return { pen: { from, to: road.spec.to[arm]!, share: Math.min(1, off[arm]!.along / metres), reach: drawn.radiusMetres / metres, turn: wrapAngle(drawn.yaw - yawAlong(ahead)), halfAngle: drawn.halfAngle } }
+}
+
 /** MapView.way: the fan from the circle's centre, the rings, the points of interest while shown, the lesson on this raise. */
 export function mapNightViewOf(act: BreachAct): MapNightView | undefined {
   const { level, breach: b } = act
@@ -112,7 +124,7 @@ export function mapNightViewOf(act: BreachAct): MapNightView | undefined {
     pointsAsked: night.pointsAsked === true,
     ways: (level.way.opened ?? []).map((o) => ({ x: o.at.x / m, y: o.at.z / m })),
     blocks: paperBlocks(level, act.park),
-    ...(act.journey === undefined ? {} : { isle: { sheet: isleSheetOf(act.journey), done: act.journey.done, came: act.journey.seen, on: level.road !== undefined } }),
+    ...(act.journey === undefined ? {} : { isle: { sheet: isleSheetOf(act.journey), done: act.journey.done, came: act.journey.seen, on: level.road !== undefined, ...penOnRoad(level, act.journey.seen.at(-1)!, drawn) } }),
   }
 }
 

@@ -12,7 +12,7 @@ import { BufferAttribute, BufferGeometry, CanvasTexture, Color, Group, LinearFil
 import { lookStock } from '../../assets/looks/brochure/index.ts'
 import { createHand, handFrame, sleeve } from '../../assets/looks/brochure/ownHands.ts'
 import type { IslePaper, ParkPaper } from '../../contract/paper.ts'
-import { drawIsleMarks, isleMarksKey, islandSheet } from './island.ts'
+import { drawIsleMarks, guessOnIsle, isleMarksKey, islandSheet } from './island.ts'
 import type { FirstPersonView } from '../../contract/view.ts'
 import { MAP_FACE } from '../../core/data/look.ts'
 import { LESSON } from '../../core/data/mapNight.ts'
@@ -377,7 +377,7 @@ export function createHeldPaper(night: HTMLCanvasElement, sheets: readonly [Made
     const night2 = map?.way
     if (!map || !night2) return
     if (made.isle === true) {
-      u.uGuessAt!.value = [0, 0, 1, 0]
+      penned(night2.isle === undefined ? null : guessOnIsle(night2.isle))
       if (night2.isle === undefined || marked === isleMarksKey(night2.isle)) return
       marked = isleMarksKey(night2.isle)
       const units = marks.canvas.width / W
@@ -397,16 +397,18 @@ export function createHeldPaper(night: HTMLCanvasElement, sheets: readonly [Made
       if (taught !== null) drawLesson(marks, shape, { ...made.printed, words: [...made.printed.words, ...names.map((box) => ({ text: '', of: 'pen', box }))] }, taught, LESSON.margin)
       marksTexture.needsUpdate = true
     }
-    if (guessNow) {
-      const g = guessNow
-      const now = `${g.r.toFixed(1)},${g.facing.toFixed(2)},${g.half.toFixed(2)}`
-      if (now !== guessed) {
-        guessed = now
-        drawGuess(guess, guess.canvas.width, g)
-        guessTexture.needsUpdate = true
-      }
-      u.uGuessAt!.value = [g.x, g.y, guessReach(g), 1]
-    } else u.uGuessAt!.value = [0, 0, 1, 0]
+    penned(guessNow)
+  }
+  /** The pen's guess where it stands now, drawn again when its shape has changed; none. */
+  const penned = (g: Guess | null): void => {
+    if (g === null) { u.uGuessAt!.value = [0, 0, 1, 0]; return }
+    const now = `${g.r.toFixed(1)},${g.facing.toFixed(2)},${g.half.toFixed(2)}`
+    if (now !== guessed) {
+      guessed = now
+      drawGuess(guess, guess.canvas.width, g)
+      guessTexture.needsUpdate = true
+    }
+    u.uGuessAt!.value = [g.x, g.y, guessReach(g), 1]
   }
 
   // Rain: a drop darkens the paper where it lands; the sheet keeps the last few dozen.
