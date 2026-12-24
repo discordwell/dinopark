@@ -21,8 +21,8 @@ import type { Isle } from '../../src/core/areas/state.ts'
 const FOUR = ['follower:1:built', 'careful:5:full', 'optimiser:16:built', 'follower:16:built']
 const NIGHTS = [
   ...FOUR, ...[2, 3, 4, 7, 11, 28].map((s) => `follower:${s}:${['bare', 'built', 'full'][s % 3]}`), ...[1, 4, 8, 13, 29, 32].map((s) => `careful:${s}:${['built', 'full', 'bare'][s % 3]}`),
-  ...[3, 8, 10, 12, 17, 30].map((s) => `optimiser:${s}:${['full', 'built', 'full'][s % 3]}`), ...['compact', 'sprawling', 'exposed', 'thin', 'rich', 'fenced'].map((p) => `park:${p}`),
-  'heart:stables:1', 'heart:aviary:3', 'heart:hatchery:5', 'heart:cliffs:7', 'heart:safari:9', 'leg:3:14:0', 'leg:3:14:r0', 'leg:3:14:1', 'leg:5:24:0', 'leg:5:24:1', 'leg:5:24:2',
+  ...[3, 8, 10, 12, 17, 30].map((s) => `optimiser:${s}:${['full', 'built', 'full'][s % 3]}`), ...['compact', 'sprawling', 'exposed'].map((p) => `park:${p}`),
+  'heart:stables:1', 'heart:aviary:3', 'heart:hatchery:5', 'heart:safari:9', 'leg:3:14:0', 'leg:3:14:r0', 'leg:3:14:1', 'leg:5:24:0', 'leg:5:24:1', 'leg:5:24:2',
 ]
 type Kept = { readonly act: BreachAct } | { readonly isle: Cuttable; readonly journey: Journey } | { readonly act: BreachAct; readonly how: Laying }
 
