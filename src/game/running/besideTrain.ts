@@ -57,7 +57,8 @@ export function createBeside(): Beside {
   /** The train that is by, or will be in a moment. */
   const coming = (pen: number): ((t: TrainNow) => { readonly train: TrainNow; readonly answer: Answer; readonly s: number } | []) => (train) => {
     const answer = train.answers.find((a) => a.pen === pen)
-    if (!answer) return []
+    // One whose home the train goes through is at the glass (atGlass.ts).
+    if (!answer || answer.glass !== undefined) return []
     const s = train.s - MIDDLE, lead = (pointAt(train.run, Math.max(0, answer.from)).v * COASTER_RUN.faster * COMES) / M
     return s > answer.from - lead && s < answer.to + 0.4 ? { train, answer, s } : []
   }
@@ -121,7 +122,7 @@ export function createBeside(): Beside {
         }
         case 'peers': return pose('roar')
         case 'runs': case 'flies': return pose(g.past !== null ? 'roar' : 'idle')
-        case 'looks': return pose(near ? 'warn' : 'idle')
+        default: return pose(near ? 'warn' : 'idle')
       }
     },
   }

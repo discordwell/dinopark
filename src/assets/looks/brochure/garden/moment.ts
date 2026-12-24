@@ -1,6 +1,7 @@
 /** How a statue shows a moment (R349): the pose its animal is held in, and what stands on the plinth with it, by which the moment is known from over the walk. The plinth's top is at y 3.2, 6.8 m square; the animal looks to +Z. */
 import type { SpeciesId } from '../../../../contract/park.ts'
 import type { AnswerKind } from '../../../../core/data/coaster.ts'
+import { AT_GLASS } from '../../../../core/data/tunnel.ts'
 import type { Moment } from '../../../../core/frontback/park.ts'
 import { arc, gold, ink, paper, PI, red, sea, type Cut, type V } from '../ink.ts'
 
@@ -24,6 +25,17 @@ function rails(m: Cut, metal: Metal): void {
   const at = (t: number, x: number, up = 0): V => [x, TOP + 0.5 + 1.5 * t * t + up, -3.2 + 6.4 * t]
   for (const x of [2.35, 3.25]) for (let i = 0; i < 6; i++) m.beam(metal ? metal(3) : red, at(i / 6, x, 0.12), at((i + 1) / 6, x, 0.12), 0.17)
   for (let i = 0; i <= 8; i++) { const t = i / 8, [, y, z] = at(t, 0); m.box(metal ? metal(1) : paper, 2.8, y, z, 1.35, 0.12, 0.26); if (i % 4 === 0) m.box(metal ? metal(0) : sea, 2.8, (TOP + y) / 2, z, 0.2, y - TOP, 0.2) }
+}
+/** The same where the ride goes through glass: hoops over the rails, and panes between them. */
+function glassed(m: Cut, metal: Metal): void {
+  for (const x of [2.35, 3.25]) m.box(metal ? metal(3) : red, x, TOP + 0.42, 0, 0.17, 0.17, 6.4)
+  for (let i = 0; i <= 6; i++) m.box(metal ? metal(1) : paper, 2.8, TOP + 0.3, -3 + i, 1.35, 0.12, 0.26)
+  const at = (j: number, z: number, r: number): V => { const a = (j / 6) * PI; return [2.8 + Math.cos(a) * r * 0.8, TOP + 0.2 + Math.sin(a) * r * 1.15, z] }
+  for (let k = 0; k < 4; k++) for (let j = 0; j < 6; j++) {
+    const z = -3.1 + k * 2.067
+    m.beam(metal ? metal(0) : sea, at(j, z, 1.2), at(j + 1, z, 1.2), 0.16)
+    if (k < 3 && (j + k) % 3) m.quad(metal ? metal(2) : '#94ebe3', at(j, z, 1.16), at(j + 1, z, 1.16), at(j + 1, z + 2.067, 1.16), at(j, z + 2.067, 1.16))
+  }
 }
 /** The fence it came through: two posts and what is left of the bars between them. */
 function broken(m: Cut, metal: Metal): void {
@@ -58,10 +70,12 @@ function poster(m: Cut, metal: Metal): void {
 }
 
 const HUNTS: ReadonlySet<SpeciesId> = new Set(['velociraptor', 'dilophosaurus', 'tyrannosaurus'])
-const DOES: Readonly<Record<AnswerKind, readonly [string, number]>> = { races: ['run', 0.2], runs: ['run', 0.2], charges: ['run', 0.35], roars: ['roar', 0.9], swings: ['attack', 0.5], peers: ['idle', 0.6], flies: ['run', 0.2], looks: ['roar', 0.5] }
+const DOES: Readonly<Record<AnswerKind, readonly [string, number]>> = { races: ['run', 0.2], runs: ['run', 0.2], charges: ['run', 0.35], roars: ['roar', 0.9], swings: ['attack', 0.5], peers: ['idle', 0.6], flies: ['run', 0.2], looks: ['roar', 0.5],
+  leaps: ['leap', 0.4], spits: ['attack', 0.4], bites: ['attack', 0.6], pushes: ['attack', 0.4], thumps: ['attack', 0.5], stoops: ['eat', 0.5], hops: ['run', 0.2], lands: ['roar', 0.5], gathers: ['idle', 0.6] }
+const GLASS: ReadonlySet<AnswerKind> = new Set(AT_GLASS)
 export function standOf(m: Moment, species: SpeciesId): Stand {
   switch (m.what) {
-    case 'beside': return { hold: DOES[m.does ?? 'looks'], beside: rails }
+    case 'beside': return { hold: DOES[m.does ?? 'looks'], beside: m.does && GLASS.has(m.does) ? glassed : rails }
     case 'out': return { hold: HUNTS.has(species) ? ['run', 0.05] : ['walk', 0.3], beside: broken }
     case 'hatched': return { hold: ['idle', 0.3], long: 5, tall: 3.4, up: TOP + 0.55, beside: shell }
     case 'posters': return { hold: ['roar', 0.9], long: 9.6, tall: 6.2, beside: poster }

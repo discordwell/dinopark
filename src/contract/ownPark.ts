@@ -33,9 +33,9 @@ export interface OwnPiece {
   readonly pen?: PenId
 }
 
-/** What holds one of his cables up: a station on its two squares by two, its stairs on the side it faces; or a tower, low or high. `x`, `z`: the middle of its ground. */
+/** What holds one of his cables up: a station on its two squares by two, its stairs on the side it faces; a tower, low or high; or a mouth of a glass tunnel (R351), two of them one after the other with the glass between. `x`, `z`: the middle of its ground. */
 export interface OwnPost {
-  readonly what: 'station' | 'low' | 'high'
+  readonly what: 'station' | 'low' | 'high' | 'mouth'
   readonly x: number
   readonly z: number
   readonly turn?: OwnTurn

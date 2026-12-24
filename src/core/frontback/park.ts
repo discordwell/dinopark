@@ -258,6 +258,8 @@ export interface PastBreakout {
 export type LinePost =
   | { readonly what: 'station'; readonly corner: number; readonly turn: Turn; readonly door: number }
   | { readonly what: 'mast'; readonly cell: number; readonly high: boolean }
+  /** R351: a mouth of a glass tunnel, on a free square outside the fence. They come two after each other, and the cable between the two runs in glass (tunnel.ts). */
+  | { readonly what: 'mouth'; readonly cell: number }
 
 export interface FbLine {
   readonly id: number
@@ -283,7 +285,10 @@ export interface FbLine {
   /** The most View it ever had, and the day it last showed something new (its first among them). */
   readonly best: number
   readonly news: number
+  readonly glass?: GlassDays
 }
+/** R351: how those whose homes a ride goes through in glass have borne it up to a day, by the place (tunnel.ts Place.key), 0 for one at ease to 1; and the day its blinds are down, when nobody looks in or out. Absent in a ride with no tunnel. */
+export interface GlassDays { readonly day: number; readonly worn: readonly { readonly at: string; readonly by: number }[]; readonly blinds?: number }
 
 /** The last thing done to a line, while nothing else has been done since: taken back whole (act 'line', `do: 'back'`). */
 export interface LineBack {
@@ -296,8 +301,8 @@ export interface LineBack {
 
 /** The eight ways a train goes, clockwise from north. */
 export type Way8 = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7
-/** Where a piece of track ends: the middle of a square, the way the train goes there, and how high, in steps (COASTER.stepM). What lies between two of them is one piece (coaster.ts). */
-export interface TrackNode { readonly cell: number; readonly way: Way8; readonly up: number }
+/** Where a piece of track ends: the middle of a square, the way the train goes there, and how high, in steps (COASTER.stepM). What lies between two of them is one piece (coaster.ts). `glass` (R351): the piece that ends here runs in a tunnel, on the ground (`up` 0 at both its ends). */
+export interface TrackNode { readonly cell: number; readonly way: Way8; readonly up: number; readonly glass?: true }
 /** A coaster's station, two squares by two as a gondola's: people come up at the side it faces, the track runs along the other. */
 export interface CoasterStation {
   readonly corner: number
@@ -331,13 +336,14 @@ export interface FbCoaster {
   /** The most Thrill it ever had, and the day it was last news. */
   readonly best: number
   readonly news: number
+  readonly glass?: GlassDays
 }
 /** A coaster on paper: its track in squares from its station's corner, the station facing south. It goes where the player goes. */
 export interface Drawing {
   readonly id: number
   readonly name: string
   readonly flip: boolean
-  readonly track: readonly { readonly x: number; readonly y: number; readonly way: Way8; readonly up: number }[]
+  readonly track: readonly { readonly x: number; readonly y: number; readonly way: Way8; readonly up: number; readonly glass?: true }[]
   readonly look: CoasterLook
   readonly ink: FbCoaster['ink']
   readonly tune: LineTune

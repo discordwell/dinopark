@@ -8,16 +8,17 @@ import { FB_SPECIES } from '../data/frontBack.ts'
 import { CELL_WORLD_METRES } from '../data/scale.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import type { TrackPoint } from './coaster.ts'
-import { penEnds, sideOf, xOf, yOf, type FbPark } from './park.ts'
+import { cellOf, penEnds, sideOf, xOf, yOf, type FbPark } from './park.ts'
 import { middleOf } from './pieces.ts'
 import { STAR_ROUND, keeperSteps } from './rules.ts'
 import { furnitureOf } from './scenery.ts'
+import { glassShare, placeAt, specOf, turnsBack, type Bearing, type Place } from './tunnel.ts'
 
 export interface Answer {
   /** Its pen, or for one under the cliffs' net IN_THE_NET less its number. */
   readonly pen: number
   readonly name: string
-  readonly species: SpeciesId | 'pteranodon'
+  readonly species: SpeciesId | 'pteranodon' | 'herd'
   readonly does: AnswerKind
   /** Squares along the track from where it comes to where it stops, and where it is at its best. */
   readonly from: number
@@ -29,15 +30,17 @@ export interface Answer {
   readonly nth: number
   /** Thrill. */
   readonly worth: number
+  /** At the glass of a tunnel through its home (R351): how worn it is by it, 0 at ease to 1. */
+  readonly glass?: number
 }
 /** Why one that is close by does nothing: it is hungry, its pen is broken, it stands too far in, or the track is too high or too low for it. */
-export type Silent = 'hungry' | 'broken' | 'far' | 'high' | 'low'
+export type Silent = 'hungry' | 'broken' | 'far' | 'high' | 'low' | 'worn' | 'blinds'
 export interface Quiet { readonly pen: number; readonly name: string; readonly at: number; readonly why: Silent }
 export interface Answers { readonly answers: readonly Answer[]; readonly quiet: readonly Quiet[] }
 
 /** What stands for a pen where a pteranodon answers: this, less its place among those of its net. */
 export const IN_THE_NET = -100
-export const answerOf = (species: SpeciesId | 'pteranodon'): AnswerSpec => COASTER_ANSWERS[species] ?? COASTER_ANSWERS.other
+export const answerOf = (species: SpeciesId | 'pteranodon' | 'herd'): AnswerSpec => (species === 'herd' ? COASTER_ANSWERS.other : COASTER_ANSWERS[species] ?? COASTER_ANSWERS.other)
 
 const hungry = new WeakMap<FbPark, ReadonlySet<number>>()
 /** The pens no keeper brings food to: whoever waits for his dinner does not run beside a train. */
@@ -63,14 +66,44 @@ const neighbours = (park: FbPark): Neighbour[] => [
 ]
 
 /** What of a kind's best is left at a speed. */
-export function paceAt(spec: AnswerSpec, v: number): number {
+export function paceAt(spec: Pick<AnswerSpec, 'slow' | 'fast'>, v: number): number {
   return v <= spec.slow ? 1 : v >= spec.fast ? 0.5 : 1 - (0.5 * (v - spec.slow)) / (spec.fast - spec.slow)
 }
 
+const FRESH: Bearing = { worn: () => 0, blinds: false }
+/** Whom it stands for: a pen, the first of a net's flock, or a herd by less than any of these. */
+const idOf = (p: Place): number => (p.kind === 'net' ? IN_THE_NET : p.kind === 'herd' ? -1000 - p.id : p.id)
+/** Who comes to the glass as somebody goes by in it, and who does not and why; each place once. */
+export function atTheGlass(park: FbPark, points: readonly Pick<TrackPoint, 'x' | 'y' | 's' | 'v' | 'glass'>[], { worn, blinds }: Bearing = FRESH): Answers & { readonly homes: ReadonlySet<number> } {
+  const answers: Answer[] = [], quiet: Quiet[] = [], homes = new Set<number>(), by = new Map<Place, { from: number; to: number; v: number; n: number }>(), none = hungryIn(park)
+  for (const p of points) {
+    const place = p.glass ? placeAt(park, cellOf(Math.floor(p.x), Math.floor(p.y))) : undefined
+    if (!place?.lives) continue
+    const was = by.get(place)
+    if (was) { was.to = p.s; was.v += p.v; was.n++ } else by.set(place, { from: p.s, to: p.s, v: p.v, n: 1 })
+  }
+  for (const [place, q] of by) {
+    if (q.to - q.from < 0.2) continue
+    const spec = specOf(place)!, pen = idOf(place), at = (q.from + q.to) / 2, tired = worn(place)
+    const name = place.kind === 'net' ? park.about!.net!.flyers[0]! : place.name
+    homes.add(pen)
+    if (place.kind === 'net') for (let i = 1; i < park.about!.net!.flyers.length; i++) homes.add(IN_THE_NET - i)
+    const why: Silent | null = none.has(pen) ? 'hungry' : park.broken.includes(pen) ? 'broken' : blinds ? 'blinds' : turnsBack(tired) ? 'worn' : null
+    if (why) quiet.push({ pen, name, at, why })
+    if (why && why !== 'worn') continue
+    const pace = paceAt(spec, q.v / q.n)
+    answers.push({ pen, name, species: place.lives!, does: spec.does, from: q.from, to: q.to, at, pace, nth: 1, worth: spec.worth * pace * glassShare(tired), glass: tired })
+  }
+  return { answers, quiet, homes }
+}
+
 /** Who answers a train on this track, in the order it comes to them. */
-export function answersTo(park: FbPark, points: readonly TrackPoint[]): Answers {
-  const found: Omit<Answer, 'nth'>[] = [], quiet: Quiet[] = [], none = hungryIn(park), A = COASTER_ANSWER
+export function answersTo(park: FbPark, points: readonly TrackPoint[], bearing?: Bearing): Answers {
+  const inside = points.some((p) => p.glass) ? atTheGlass(park, points, bearing) : null
+  const found: Omit<Answer, 'nth'>[] = [...(inside?.answers ?? [])], quiet: Quiet[] = [...(inside?.quiet ?? [])], none = hungryIn(park), A = COASTER_ANSWER
   for (const pen of neighbours(park)) {
+    // One whose home it goes through has its hands full with the glass.
+    if (inside?.homes.has(pen.pen)) continue
     const spec = answerOf(pen.species)
     const own = furnitureOf(park, pen.pen).map((f) => { const m = middleOf(f); return { x: m.x / CELL_WORLD_METRES, y: m.z / CELL_WORLD_METRES } })
     /** The stretches it keeps up over. */

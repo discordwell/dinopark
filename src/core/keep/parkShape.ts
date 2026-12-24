@@ -8,6 +8,7 @@ import { RUN_OFFERS } from '../data/running.ts'
 import { SCENERY } from '../data/scenery.ts'
 import {
   N, TURNS, type Ahead, type Attack, type Attention, type BestDay, type Chalk, type CoasterBack, type CoasterHead, type CoasterStation, type Drawing, type Fallen, type FbBuilding, type FbCoaster, type FbGround, type FbHerd, type FbLine,
+  type GlassDays,
   type FbPark, type FbPen, type FbPiece, type FbPlot, type Had, type LineBack, type LinePost, type Moment, type PastBreakout, type PenLook, type RoundRecord, type Sale, type Security, type TrackNode, type WalkLook,
 } from '../frontback/park.ts'
 import { bool, cellsOf, digits, either, flag, list, maybe, namedCells, namesOf, notKept, num, oneOf, orNull, pair, priced, recordOf, str, thing, whole, type Maybe, type Shape } from './shape.ts'
@@ -58,24 +59,26 @@ const sale = thing<Sale>({ species, priceM: num })
 const linePost: Shape<LinePost> = either<'what', LinePost>('what', {
   station: thing<Extract<LinePost, { what: 'station' }>>({ what: oneOf('station'), corner: num, turn, door: num }),
   mast: thing<Extract<LinePost, { what: 'mast' }>>({ what: oneOf('mast'), cell: num, high: bool }),
+  mouth: thing<Extract<LinePost, { what: 'mouth' }>>({ what: oneOf('mouth'), cell: num }),
 })
+const glassDays = maybe(thing<GlassDays>({ day: num, worn: list(thing<GlassDays['worn'][number]>({ at: str, by: num })), blinds: maybe(num) }))
 const lineInks = thing<FbLine['ink']>({ cabins: ink, towers: ink, lamps: ink })
 const line = thing<FbLine>({
-  id: num, posts: whole(linePost), ring: bool, name: str, named: flag, cabin: oneOf(...CABIN_KINDS), cabins: num, ink: lineInks, tune, fareM: maybe(num), theme: maybe(oneOf<Tag>(...TAGS)), costM: num, open: flag, best: num, news: num,
+  id: num, posts: whole(linePost), ring: bool, name: str, named: flag, cabin: oneOf(...CABIN_KINDS), cabins: num, ink: lineInks, tune, fareM: maybe(num), theme: maybe(oneOf<Tag>(...TAGS)), costM: num, open: flag, best: num, news: num, glass: glassDays,
 })
 const lineBack = thing<LineBack>({ id: num, was: orNull(line), priceM: num, decor: maybe(list(piece)) })
 export const lineCrate = { name: str, named: flag, ink: lineInks, tune, cabin: oneOf(...CABIN_KINDS), cabins: num, best: num }
 
 const way = oneOf(0, 1, 2, 3, 4, 5, 6, 7)
-const node = thing<TrackNode>({ cell: num, way, up: num })
+const node = thing<TrackNode>({ cell: num, way, up: num, glass: flag })
 const station = thing<CoasterStation>({ corner: num, turn, door: num, flip: bool })
 const head = thing<CoasterHead>({ pen: num, species, name: str, coat: maybe(str), genes: maybe(genes) })
 const coasterInks = thing<FbCoaster['ink']>({ train: ink, rails: ink, posts: ink })
 const coasterLook = oneOf(...COASTER_LOOKS)
 const coaster = thing<FbCoaster>({
-  id: num, station, track: whole(node), name: str, named: flag, look: coasterLook, ink: coasterInks, tune, trains: num, head: maybe(head), camera: maybe(num), fareM: maybe(num), costM: num, open: maybe(num), best: num, news: num,
+  id: num, station, track: whole(node), name: str, named: flag, look: coasterLook, ink: coasterInks, tune, trains: num, head: maybe(head), camera: maybe(num), fareM: maybe(num), costM: num, open: maybe(num), best: num, news: num, glass: glassDays,
 })
-export const drawing = thing<Drawing>({ id: num, name: str, flip: bool, track: whole(thing<Drawing['track'][number]>({ x: num, y: num, way, up: num })), look: coasterLook, ink: coasterInks, tune, head: maybe(head), thrill: num, shipped: flag })
+export const drawing = thing<Drawing>({ id: num, name: str, flip: bool, track: whole(thing<Drawing['track'][number]>({ x: num, y: num, way, up: num, glass: flag })), look: coasterLook, ink: coasterInks, tune, head: maybe(head), thrill: num, shipped: flag })
 const ahead = thing<Ahead>({ key: num, species, name: str, wood: maybe(num), day: num })
 const chalk = thing<Chalk>({ station, before: whole(node), after: whole(node), of: maybe(num), paper: maybe(num) })
 const coasterBack = thing<CoasterBack>({ id: num, was: orNull(coaster), priceM: num, decor: maybe(list(piece)) })

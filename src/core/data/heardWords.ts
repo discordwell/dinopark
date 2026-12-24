@@ -33,6 +33,13 @@ export const HEARD_WORDS: Readonly<Record<string, string>> = {
   'coaster.chain': 'a chain clacking',
   'coaster.rush': 'wheels rushing over rails',
   'coaster.scream': 'people screaming for fun',
+  // The glass tunnel (R351), by day and by night.
+  'glass.thud': 'something heavy against thick glass',
+  'glass.claws': 'claws running over glass',
+  'glass.spit': 'something wet slapping on glass',
+  'pane.struck': 'a blow on thick glass, close to you',
+  'pane.gives': 'glass ticking and an iron frame groaning',
+  'pane.gone': 'a great pane of glass coming down',
   // The cliffs by day (R275).
   'sky.cry': 'a harsh cry of a large bird',
   'sky.plunge': 'something diving into water',

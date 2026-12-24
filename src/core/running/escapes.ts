@@ -14,7 +14,7 @@ import { afterEscape, cleanEnd, type EscapeResult } from '../control/result.ts'
 import { happenedTo } from '../frontback/moments.ts'
 import { calledDay } from './clock.ts'
 import type { Case, CaseKind } from '../control/state.ts'
-import { stirredBy } from '../frontback/coasterRead.ts'
+import { stirredBy, trainStirs } from '../frontback/coasterRead.ts'
 import { breakoutChance } from '../frontback/day.ts'
 import { reading } from '../frontback/hand.ts'
 import { draftOf, penById, penEnds, type FbPark } from '../frontback/park.ts'
@@ -24,7 +24,7 @@ import { setPark, settled } from './rounds.ts'
 import { tell, type Run } from './state.ts'
 
 /** Why an animal is the one: hunger, a coaster's trains that go by it, what it is behind wire, wire alone, or that it is the last left to try a strong fence. */
-export type Restless = 'hungry' | 'stirred' | 'hunter' | 'wire' | 'strong'
+export type Restless = 'hungry' | 'stirred' | 'cabins' | 'hunter' | 'wire' | 'strong'
 export interface Likely {
   readonly pen: number
   /** How likely it is to be out, its fence reckoned with: what the THREAT needle adds up. */
@@ -43,7 +43,7 @@ export function likelies(park: FbPark): readonly Likely[] {
   if (!out) {
     out = reading(park).pens.filter((p) => !p.broken).map((p): Likely => ({
       pen: p.pen.id, chance: breakoutChance(park, p.pen.id, p.kept), tries: breakoutChance(park, p.pen.id, p.kept) / FB_FENCE[p.pen.fence].risk,
-      why: p.lack === 'bowl' ? 'hungry' : stirredBy(park, p.pen.id) >= STIRRED ? 'stirred' : p.pen.fence !== 'wire' ? 'strong' : WILD[p.pen.species].nature === 'hunter' || WILD[p.pen.species].nature === 'tyrant' ? 'hunter' : 'wire',
+      why: p.lack === 'bowl' ? 'hungry' : stirredBy(park, p.pen.id) >= STIRRED ? (trainStirs(park, p.pen.id) ? 'stirred' : 'cabins') : p.pen.fence !== 'wire' ? 'strong' : WILD[p.pen.species].nature === 'hunter' || WILD[p.pen.species].nature === 'tyrant' ? 'hunter' : 'wire',
     })).sort((a, b) => b.tries - a.tries || a.pen - b.pen)
     kept.set(park, out)
   }

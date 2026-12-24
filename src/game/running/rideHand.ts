@@ -15,6 +15,7 @@ import type { Placed } from '../builder/gondolaScene.ts'
 import type { Shelf } from '../builder/shelves.ts'
 import { tuneSeconds } from '../sound/lineVoices.ts'
 import { createCoasterHand, type Snap, type TrainNow } from './coasterHand.ts'
+import type { GlassNow } from './atGlass.ts'
 import { createLineHand } from './lineHand.ts'
 import type { HandAsk } from './overheads.ts'
 
@@ -99,6 +100,8 @@ export interface OneRideHand extends RideHand {
 export interface AllRides extends RideHand {
   /** Every train that runs now, for the animals beside it. */
   trains(): readonly TrainNow[]
+  /** Every home a ride goes through in glass, and what goes through it now (R351). */
+  glass(): readonly GlassNow[]
   /** A camera by a track that goes off in this frame: whose, and what it looks at; and the picture it took. */
   snap(): Snap | null
   took(id: number, url: string): void
@@ -111,7 +114,7 @@ export function createRideHand(host: RideHost): AllRides {
     host.play('line.tune', volume, { count: i, at })
     tuneAt = clock + LINE_SOUND.tune.everySeconds + tuneSeconds(i)
   }
-  const line: OneRideHand = createLineHand({ ...host, park: host.park, playTune, opened() { coaster.putDown(); coaster.close(); host.opened() } })
+  const line = createLineHand({ ...host, park: host.park, playTune, opened() { coaster.putDown(); coaster.close(); host.opened() } })
   const coaster = createCoasterHand({ ...host, park: host.park, playTune, opened() { line.putDown(); line.close(); host.opened() } })
   const both = [line, coaster] as const, still = new Group(), moving = new Group()
   /** The one in use. */
@@ -161,6 +164,7 @@ export function createRideHand(host: RideHost): AllRides {
     window: () => line.window() ?? coaster.window(),
     seat: (ride, car, k) => (rideById(host.park(), ride)?.kind === 'coaster' ? coaster : line).seat(ride, car, k),
     trains: () => coaster.trains(),
+    glass: () => [...line.glass(), ...coaster.glass()],
     snap: () => coaster.snap(),
     took: (id, url) => coaster.took(id, url),
     els: both.flatMap((h) => h.els),

@@ -13,14 +13,20 @@ import { reading } from '../frontback/hand.ts'
 import { lineUpkeepM, ridesOf } from '../frontback/rides.ts'
 import { towersToward } from '../frontback/lineWay.ts'
 import { H, W, buildingById, cellOf, isLane, isPath, penById, xOf, yOf, type FbLine, type FbPark, type LinePost } from '../frontback/park.ts'
-import { statueOf } from '../frontback/pieces.ts'
+import { middleOf, statueOf } from '../frontback/pieces.ts'
+import { COASTER_HAND, WILL_NOT } from './coasterWords.ts'
 import { BROUGHT_TO, LINE_CARD, LINE_HAND, LINE_REFUSED, LINE_THRILL, MARK_SAYS, RIDE_SAYS, HERD_CALLED, SIGHT_CALLED, STATUE_CALLED, WORKS_CALLED } from './lineWords.ts'
 import { namesOf } from './runWords.ts'
+import { mouthsTo, placeBy, placeFault, waysAcross } from '../frontback/tunnelWay.ts'
+import { glassBy, inGlassWay, lineTunnels, mouthsIn, placeAt } from '../frontback/tunnel.ts'
+import { furnitureOf } from '../frontback/scenery.ts'
+import { GLASS_DOES, GLASS_NOT, GLASS_WILL, TUNNEL_HAND, TUNNEL_REFUSED, capital } from './tunnelWords.ts'
+import { TUNNEL } from '../data/tunnel.ts'
 
 /** What the player holds of a line he is drawing: the posts he has clicked, and what the next click puts down on open ground. */
 export interface Hold {
   readonly posts: readonly LinePost[]
-  readonly next: 'low' | 'high' | 'station'
+  readonly next: 'low' | 'high' | 'station' | 'glass'
   /** The standing line that is gone on with from one of its ends: `posts` are its own, then the new ones. */
   readonly of?: FbLine
 }
@@ -37,6 +43,8 @@ export interface Aim {
   readonly station: boolean
   /** A tower was in hand, over a path: a station there is what the click would mean. */
   readonly onPath?: true
+  /** The pointer is over a home the cable could go right through instead (R351). */
+  readonly offers?: true
 }
 
 /** Squares off the pointer a tower may stand and still be the one pointed at. */
@@ -51,6 +59,7 @@ export function litFor(park: FbPark, hold: Hold): readonly number[] {
   let out = of.get(key)
   // Before the first of them, and with a station chosen: the ground a station fits on.
   if (!out && (!last || hold.next === 'station')) of.set(key, (out = [...new Set(stationSpots(park, ownOf(hold), hold.posts).flatMap((s) => postCells(s.post)))]))
+  if (!out && hold.next === 'glass') of.set(key, (out = []))
   if (!out) of.set(key, (out = squaresInReach(park, last!, hold.next === 'high', ownOf(hold), hold.posts)))
   return out
 }
@@ -64,8 +73,30 @@ const nearest = (cells: readonly number[], at: { readonly x: number; readonly y:
   return best
 }
 
-/** What a click at `at` (squares on the plan) would do. */
+/** The squares its mouths could stand on about the home at the pointer, with glass in hand. */
+export const litForGlass = (park: FbPark, hold: Hold, at: { readonly x: number; readonly y: number }): readonly number[] => (hold.next === 'glass' && hold.posts.length ? waysAcross(park, at, ownOf(hold)) : [])
+/** What a click at `at` (squares on the plan) would do; and whether the cable could go right through whoever lives there. */
 export function aimAt(park: FbPark, hold: Hold, at: { readonly x: number; readonly y: number }): Aim | null {
+  const last = hold.posts.at(-1), own = ownOf(hold)
+  if (hold.next === 'glass' && last) {
+    const way = mouthsTo(park, last, at, false, own, hold.posts)
+    if ('code' in way) return { add: [], closes: null, fault: way, station: false }
+    const bad = ownTwice(park, [...hold.posts, ...way.add], own)
+    return { add: way.add, closes: null, fault: bad, station: false }
+  }
+  const aim = aimOver(park, hold.next === 'glass' ? { ...hold, next: 'low' } : hold, at), place = aim && last ? placeAt(park, cellOf(Math.floor(at.x), Math.floor(at.y))) : undefined
+  return aim && place?.lives && !aim.closes && !placeFault(park, place, 0, own) && !mouthsIn(hold.posts).some((i) => lineTunnelAt(park, hold.posts, i, own) === place.key) ? { ...aim, offers: true } : aim
+}
+/** The home one of its own tunnels goes through. */
+function lineTunnelAt(park: FbPark, posts: readonly LinePost[], i: number, own: number): string | null {
+  const all = lineTunnels(park, { posts: posts.slice(Math.max(0, i - 1), i + 3), ring: false }, own)
+  return 'code' in all ? null : all[0]?.place.key ?? null
+}
+function ownTwice(park: FbPark, posts: readonly LinePost[], own: number): Refusal | null {
+  const all = lineTunnels(park, { posts, ring: false }, own)
+  return 'code' in all ? all : null
+}
+function aimOver(park: FbPark, hold: Hold, at: { readonly x: number; readonly y: number }): Aim | null {
   const under = cellOf(Math.floor(at.x), Math.floor(at.y))
   if (under < 0) return null
   const { posts, next } = hold, last = posts.at(-1), first = posts[0], own = ownOf(hold)
@@ -156,25 +187,37 @@ export function thingAt(park: FbPark, cell: number): string | null {
 export const crowdOf = (thrill: number): string => (thrill <= RIDE_CROWDS.families ? LINE_CARD.families : thrill >= RIDE_CROWDS.bold ? LINE_CARD.bold : LINE_CARD.between)
 /** What one thing adds to a line's Thrill, as it is said beside the hand. */
 const thrillSays = (park: FbPark, t: ThrillMark, cabin: CabinKind): string =>
-  t.why === 'over' ? LINE_THRILL.over(penById(park, t.pen ?? -1)?.name ?? HERD_CALLED, t.worth) : t.why === 'long' ? LINE_THRILL.long(t.worth) : t.why === 'fall' ? LINE_THRILL.fall(t.worth) : `${LINE_THRILL.cabin[cabin]}: Thrill +${t.worth.toFixed(1)}`
+  t.why === 'glass' ? GLASS_WILL[t.answer!.does as keyof typeof GLASS_WILL](t.answer!.name, t.worth) : t.why === 'over' ? LINE_THRILL.over(penById(park, t.pen ?? -1)?.name ?? HERD_CALLED, t.worth) : t.why === 'long' ? LINE_THRILL.long(t.worth) : t.why === 'fall' ? LINE_THRILL.fall(t.worth) : `${LINE_THRILL.cabin[cabin]}: Thrill +${t.worth.toFixed(1)}`
 /** All that a line's Thrill is made of, for whoever points at the number. */
 export const thrillMade = (park: FbPark, r: LineReading, cabin: CabinKind = 'closed'): string => {
   const all = r.thrills.map((t) => thrillSays(park, t, cabin))
   return LINE_THRILL.made([...new Set(all)].map((text) => LINE_THRILL.times(text, all.filter((x) => x === text).length)))
 }
 
+/** Of a tunnel in hand: through whom, how much glass and what that costs; and what of his own has to go for it. */
+function glassRows(park: FbPark, hold: Hold, aim: Aim): HandRow[] {
+  const pair = aim.add.slice(-2)
+  if (pair.length < 2 || pair.some((p) => p.what !== 'mouth')) return []
+  const all = lineTunnels(park, { posts: [hold.posts.at(-1)!, ...aim.add].slice(-3), ring: false }, ownOf(hold)), t = 'code' in all ? undefined : all[0]
+  if (!t) return []
+  const things = t.place.kind === 'pen' ? furnitureOf(park, t.place.id).filter((p) => { const m = middleOf(p); return inGlassWay(park, m.x, m.z, 3, [t]) }) : []
+  const row = (text: string, bad = false): HandRow => ({ icon: null, text, bad })
+  return [row(TUNNEL_HAND.through(t.place.name ? capital(t.place.name) : '', t.long, TUNNEL.priceM.mouths + (t.to - t.from) * TUNNEL.priceM.square)), ...(t.place.kind === 'pen' && !t.place.lives ? [row(TUNNEL_HAND.empty)] : []), ...(things.length ? [row(TUNNEL_HAND.takes(things.map((p) => p.kind)), true)] : [])]
+}
 export interface HandRow { readonly icon: 'view' | 'eye' | 'paw' | 'money' | null; readonly text: string; readonly bad: boolean }
 /** The lines under the hand: the price, what this click would show, what it would spoil; or why it cannot be. `cashM` is what he has: an area's own purse holds nothing. */
 export function lineSays(park: FbPark, hold: Hold, aim: Aim, reading: LineReading | null, before: LineReading | null, does: LineDoes, cashM: number): HandRow[] {
   const row = (icon: HandRow['icon'], text: string, bad = false): HandRow => ({ icon, text, bad })
+  const through = aim.offers ? [row(null, TUNNEL_HAND.offer)] : []
   if (aim.fault) {
     const { code } = aim.fault
-    if (aim.onPath || !aim.station || code === 'span') return [row(null, aim.onPath ? LINE_HAND.onPath : LINE_REFUSED[code] ?? '', true)]
+    if (aim.fault.code === 'glass') return [row(null, TUNNEL_REFUSED[aim.fault.why](glassBy(park, aim.fault.cell)), true)]
+    if (aim.onPath || !aim.station || code === 'span') return [row(null, aim.onPath ? LINE_HAND.onPath : LINE_REFUSED[code] ?? '', true), ...through]
     const cell = 'cell' in aim.fault ? aim.fault.cell : -1, what = (code === 'occupied' || code === 'ground') && cell >= 0 ? standsAt(park, cell, hold.posts) : null
     return [row(null, LINE_HAND.noStation(what ? LINE_HAND.inTheWay(what) : LINE_REFUSED[code] ?? '', stationSpots(park, ownOf(hold), hold.posts).length > 0), true)]
   }
   const posts = [...hold.posts, ...aim.add], priceM = drawnPriceM(park, posts, aim.closes === 'ring', hold.of)
-  const out: HandRow[] = []
+  const out: HandRow[] = [...glassRows(park, hold, aim)]
   if (aim.closes === 'ring') out.push(row(null, LINE_HAND.ring))
   if (aim.closes && reading) out.push(row('money', priceM <= cashM + 1e-9 ? LINE_HAND.inAll(priceM, does.guests) : LINE_HAND.short(priceM, cashM), false))
   else out.push(row('money', LINE_HAND.soFar(priceM)))
@@ -183,16 +226,20 @@ export function lineSays(park: FbPark, hold: Hold, aim: Aim, reading: LineReadin
   if (does.loses.length) out.push(row('eye', LINE_HAND.loses(namesOf(does.loses)), true))
   const wayM = aim.add.reduce((n, p) => n + doorPathM(park, p), 0)
   if (wayM >= 0.25) out.push(row(null, LINE_HAND.path(wayM)))
-  const more = aim.add.length - (aim.closes === 'ring' ? 0 : 1)
+  const more = aim.add.filter((p) => p.what !== 'mouth').length - (aim.closes === 'ring' || aim.add.at(-1)?.what === 'mouth' ? 0 : 1)
   if (more > 0) out.push(row(null, LINE_HAND.far(more)))
   if (reading) {
     // What this click brings the riders to scream at: the one thing that is most of it.
-    const from = before?.long ?? 0, [top] = reading.thrills.filter((t) => t.why !== 'cabin' && t.at > from + 1e-6).sort((a, b) => b.worth - a.worth)
+    const from = before?.long ?? 0, [top] = reading.thrills.filter((t) => t.why !== 'cabin' && t.at > from + 1e-6).sort((a, b) => (hold.next === 'glass' ? Number(b.why === 'glass') - Number(a.why === 'glass') : 0) || b.worth - a.worth)
     if (top) out.push(row('paw', thrillSays(park, top, 'closed')))
     // What it sees and what spoils it stands on the ground itself, each with its number; what is near and hidden does not.
     const hides = reading.hidden.filter((h) => h.at > from - 1 && !(before?.hidden ?? []).some((b) => b.pen === h.pen))
     if (hides.length) out.push(row('eye', LINE_HAND.hides(namesOf(hides.map((h) => penById(park, h.pen)?.name ?? ''))), true))
+    const comes = reading.answers.filter((a) => a.at > from - 1), shy = reading.quiet.find((q) => q.at > from - 1)
+    if (hold.next === 'glass' && comes.length) out.push(row(null, COASTER_HAND.stirs(namesOf(comes.map((a) => a.name))), true))
+    else if (hold.next === 'glass' && shy) out.push(row(null, WILL_NOT[shy.why](shy.name), true))
   }
+  out.push(...through)
   return out
 }
 
@@ -237,7 +284,8 @@ function nearBy(park: FbPark, line: Shape, s: number): string {
 
 /** The same with what it is at there: "Rook at its rack". */
 const seenAs = (park: FbPark, m: SightMark): string => (m.brought && BROUGHT_TO[m.brought]?.(sightName(park, m))) || sightName(park, m)
-const goodAt = (park: FbPark, line: Shape, m: SightMark): string =>
+const goodAt = (park: FbPark, line: Shape, m: SightMark, r?: LineReading): string =>
+  m.within ? ((a) => (a ? GLASS_DOES[a.does as keyof typeof GLASS_DOES](a.name) : RIDE_SAYS.within(sightName(park, m))))(r?.answers.find((a) => Math.abs(a.at - m.at) < 4)) :
   m.thing.kind === 'water' ? RIDE_SAYS.water(nearBy(park, line, m.at)) : !m.close ? RIDE_SAYS.above(sightName(park, m)) : m.over ? RIDE_SAYS.over(seenAs(park, m)) : RIDE_SAYS.past(seenAs(park, m))
 const badAt = (park: FbPark, line: Shape, m: Extract<Mark, { mark: 'works' | 'dull' }>): string => {
   const what = m.mark === 'dull' ? RIDE_SAYS.dull : WORKS_CALLED[m.what], n = towersBefore(park, line, m.mark === 'dull' ? m.from : m.at)
@@ -246,7 +294,7 @@ const badAt = (park: FbPark, line: Shape, m: Extract<Mark, { mark: 'works' | 'du
 /** "Best: low over Rook. Worst: the keeper yard after the third tower." */
 export function rideSentence(park: FbPark, line: Shape, r: LineReading): string {
   if (!r.best) return RIDE_SAYS.nothing
-  const best = goodAt(park, line, r.best), ends = r.marks.some((m) => m.mark === 'finale'), end = r.best.at * 2 < r.long ? RIDE_SAYS.start : RIDE_SAYS.end
+  const best = goodAt(park, line, r.best, r), ends = r.marks.some((m) => m.mark === 'finale'), end = r.best.at * 2 < r.long ? RIDE_SAYS.start : RIDE_SAYS.end
   return `${RIDE_SAYS.best(ends ? end(best) : best)} ${r.worst ? RIDE_SAYS.worst(badAt(park, line, r.worst)) : RIDE_SAYS.clean}`
 }
 

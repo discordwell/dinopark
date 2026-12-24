@@ -18,6 +18,7 @@ import { sightsIn } from '../../core/running/sights.ts'
 import type { Run } from '../../core/running/state.ts'
 import { createRng, type Rng } from '../../core/rng.ts'
 import type { Doing } from '../../core/view/runView.ts'
+import { createAtGlass, type GlassNow, type Knock } from './atGlass.ts'
 import { createBeside, type Cry } from './besideTrain.ts'
 import type { TrainNow } from './coasterHand.ts'
 import { cellCentre } from '../builder/fbScene.ts'
@@ -25,7 +26,7 @@ import type { AnimalPose } from '../builder/roam.ts'
 
 export interface Life {
   /** Everyone `seconds` of the zoo's life on. `trains`: those that run now, the empty one by the page's own time (`page`). */
-  frame(run: Run, seconds: number, trains?: readonly TrainNow[], page?: number): ReadonlyMap<string, AnimalPose>
+  frame(run: Run, seconds: number, trains?: readonly TrainNow[], page?: number, glass?: readonly GlassNow[]): ReadonlyMap<string, AnimalPose>
   /** What it is about, and whether it is still on its way to it. */
   doing(pen: number): { readonly what: Doing; readonly there: boolean } | null
   /** Animals that called to their platform in this frame. */
@@ -36,6 +37,8 @@ export interface Life {
   sparks(): readonly { readonly pen: number; readonly x: number; readonly z: number }[]
   /** Animals that cried out at a train in this frame. */
   cries(): readonly Cry[]
+  /** Blows at a ride's glass in this frame (R351). */
+  knocks(): readonly Knock[]
 }
 
 /** Metres a second at the plan's size: at ease, and coming to its feed. */
@@ -81,7 +84,7 @@ const OWN: Readonly<Partial<Record<Doing, { readonly kind: SceneryKind; readonly
 const hunts = (p: FbPen): boolean => WILD[p.species].nature === 'hunter' || WILD[p.species].nature === 'tyrant'
 
 export function createLife(): Life {
-  const all = new Map<number, Animal>(), beside = createBeside()
+  const all = new Map<number, Animal>(), beside = createBeside(), atGlass = createAtGlass()
   let time = 0
   let called: { pen: number; x: number; z: number }[] = [], sparks: { pen: number; x: number; z: number }[] = []
   const inside = (v: number): number => Math.min(1 - EDGE, Math.max(EDGE, v))
@@ -201,8 +204,11 @@ export function createLife(): Life {
   const tried = new Set<number>()
 
   return {
-    frame(run, seconds, trains = [], page = seconds) {
+    frame(run, seconds, trains = [], page = seconds, glass = []) {
       beside.begin()
+      atGlass.begin()
+      const through = new Map(glass.map((g) => [g.tunnel.place.id, g] as const))
+      atGlass.only(new Set(through.keys()))
       time += seconds
       called = []
       sparks = []
@@ -224,8 +230,22 @@ export function createLife(): Life {
         if (tried.delete(p.id)) begin(a, park, p, 'tries')
         const crowd = looking.get(p.id) ?? 0, hungry = sights.get(p.id)?.lack === 'bowl'
         const hour = hourAt(run.tick), night = hour < UP || hour > DOWN
+        const fenced = a.doing === 'tries' || a.doing === 'stung', window = through.get(p.id)
+        // A ride through its very home calls it to the glass (R351); between two of them it lives on its own side of that.
+        if (window) {
+          const comes = fenced ? null : atGlass.frame(p, a, window, night ? 'asleep' : time < a.fedTo ? 'fed' : 'up', seconds, page)
+          if (comes) {
+            a.goal = null
+            a.left = 0.4
+            if (a.doing !== 'beside') { a.last = a.doing; a.doing = 'beside' }
+            a.there = true
+            poses.set(`pen:${p.id}:animal`, comes)
+            continue
+          }
+          Object.assign(a, atGlass.keeps(p, window.tunnel, a))
+          if (a.goal) Object.assign(a.goal, atGlass.keeps(p, window.tunnel, a.goal))
+        }
         // A train by its fence calls it away from anything, its own day besides (R324).
-        const fenced = a.doing === 'tries' || a.doing === 'stung'
         const by = !fenced && (trains.length || beside.does(p.id)) ? beside.frame(p, a, trains, seconds, page) : null
         if (by) {
           a.goal = null
@@ -278,5 +298,6 @@ export function createLife(): Life {
     tries: (pen) => void tried.add(pen),
     sparks: () => sparks,
     cries: beside.cries,
+    knocks: atGlass.knocks,
   }
 }

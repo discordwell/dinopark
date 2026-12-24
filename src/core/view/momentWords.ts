@@ -4,6 +4,8 @@ import type { Moment } from '../frontback/park.ts'
 
 const DOES: Readonly<Record<AnswerKind, string>> = {
   races: 'Running beside', runs: 'Running beside', roars: 'Roaring at', charges: 'Charging beside', swings: 'Swinging at', peers: 'Looking in at', flies: 'Flying beside', looks: 'Looking up at',
+  // At a ride's glass (data/tunnel.ts).
+  leaps: 'Up on the glass of', spits: 'Spitting at', bites: 'Biting at', pushes: 'Pushing at', thumps: 'Thumping at', stoops: 'Looking down at', hops: 'Hopping over', lands: 'Sitting on', gathers: 'All round',
 }
 export const MASON = {
   asks: 'Which moment?',

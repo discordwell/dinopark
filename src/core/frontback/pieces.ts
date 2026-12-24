@@ -8,6 +8,7 @@
 import type { SpeciesId } from '../../contract/park.ts'
 import type { Genes } from '../data/genes.ts'
 import { SCENERY, SCENERY_SELLS, SPOT, type SceneryKind } from '../data/scenery.ts'
+import { inGlassWay } from './tunnel.ts'
 import {
   H, KIND, TURNS, W, cellOf, doorOf, inParcel, isLane, isPath, penEnds, sideOf, xOf, yOf, type FbPark, type FbPen, type FbPiece, type Moment, type Turn,
 } from './park.ts'
@@ -134,7 +135,7 @@ export type Unfit =
   /** It stands only over a walk, over the works, or inside a pen. */
   | { readonly code: 'wants'; readonly what: 'walk' | 'works' | 'pen' }
 
-type Ground = Pick<FbPark, 'kind' | 'owner' | 'terrain' | 'pens' | 'buildings' | 'herd' | 'grounds' | 'lines' | 'round' | 'bridged' | 'late' | 'bought'>
+type Ground = Pick<FbPark, 'kind' | 'owner' | 'terrain' | 'pens' | 'buildings' | 'herd' | 'grounds' | 'lines' | 'coasters' | 'round' | 'bridged' | 'late' | 'bought'>
 
 /** The pen a piece of furniture stands in, one that stands empty too (R331), or undefined. */
 export const penAround = (park: Pick<FbPark, 'kind' | 'owner' | 'pens' | 'grounds'>, spot: number): FbPen | undefined => {
@@ -163,6 +164,8 @@ export function unfit(park: Ground, p: Placed): Unfit | null {
       const hit = spots.find(at)
       if (hit !== undefined) return { code: 'way', cell: cellOfSpot(hit) }
     }
+    // Nor in the glass of a ride that goes through (R351).
+    if (park.lines?.length || park.coasters?.length) { const at = middleOf(p); if (inGlassWay(park as FbPark, at.x, at.z, (Math.min(...spanOf(p.kind, p.turn)) * SPOT.metres) / 2)) return { code: 'way', cell: cellOfSpot(p.spot) } }
     return null
   }
   for (const s of spots) {

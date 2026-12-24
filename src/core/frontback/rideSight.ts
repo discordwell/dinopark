@@ -7,21 +7,23 @@
  * Lengths are in squares along the ride from where it begins; a point is in squares on the plan, its height in metres.
  */
 import { LINE, RIDE_SEES } from '../data/gondola.ts'
+import { GLASS_VIEW } from '../data/tunnel.ts'
 import { FB_BUILDING, FB_SPECIES, type BuildingKind } from '../data/frontBack.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import { CELL_WORLD_METRES } from '../data/scale.ts'
 import { LOOKS, SCENERY, SCENERY_DOES, SPOT, type SceneryKind, type Worth } from '../data/scenery.ts'
 import { hides, worksSeen, type Point3 } from './hides.ts'
-import { H, KIND, W, buildingById, isLane, sideOf, xOf, yOf, type FbPark } from './park.ts'
+import { H, KIND, W, buildingById, cellOf, isLane, sideOf, xOf, yOf, type FbPark } from './park.ts'
 import { cornerSpot, laidOn, middleOf, spanOf as groundOf, sxOf, syOf } from './pieces.ts'
 import { furnitureOf } from './scenery.ts'
+import { glassShare, placeAt, type Bearing } from './tunnel.ts'
 
 export interface At { readonly x: number; readonly y: number }
 export const apart = (a: At, b: At): number => Math.sqrt((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y))
 /** Squares between two samples of a ride. */
 export const STEP = 0.25
 /** A moment of a ride. `h`: metres of cable from which a cabin would hang with its floor where this rider's is, so that every ride is measured by the gondola's two heights. */
-export interface Sample extends At { readonly s: number; readonly h: number }
+export interface Sample extends At { readonly s: number; readonly h: number; /** In a glass tunnel (R351). */ readonly glass?: true }
 
 /** How high the cable hangs between a low tower (0) and a high one (1). */
 const upOf = (h: number): number => Math.min(1, Math.max(0, (h - LINE.headM.low) / (LINE.headM.high - LINE.headM.low)))
@@ -117,6 +119,8 @@ export interface SightMark {
   readonly close: boolean
   /** Straight over it. */
   readonly over: boolean
+  /** From inside its home, through the glass. */
+  readonly within?: true
   /** What the player set in its pen that brings it under the cable there, or null. */
   readonly brought: SceneryKind | null
   /** Which of its sort it is on this ride, from 1; and whether an older line shows it already. */
@@ -170,15 +174,17 @@ export const still = (k: SightKind): k is Exclude<SightKind, 'animal' | 'herd'> 
 const round2 = (n: number): number => Math.round(n * 100) / 100
 
 /** The sights of a ride, each once where it is seen best, in the order the line comes to them, before they are weighed against each other. */
-function looks(park: FbPark, samples: readonly Sample[], glass: boolean, share?: RideLook['share']): { seen: Omit<SightMark, 'nth' | 'sold'>[]; behind: { pen: number; at: number }[] } {
+function looks(park: FbPark, samples: readonly Sample[], glass: boolean, share?: RideLook['share'], bearing?: Bearing): { seen: Omit<SightMark, 'nth' | 'sold'>[]; behind: { pen: number; at: number }[] } {
   const seen: Omit<SightMark, 'nth' | 'sold'>[] = [], behind: { pen: number; at: number }[] = []
   for (const thing of thingsOf(park)) {
-    let top: { sample: Sample; gap: number; close: boolean; rank: number } | null = null
+    let top: { sample: Sample; gap: number; close: boolean; rank: number; within?: number } | null = null
     // What the player set in its pen that a low cabin passes: the animal is looked at there. Its mark stays where the ride shows it best, so that a rack never costs a line by moving it.
     let brought: { kind: SceneryKind; d: number } | null = null
     const own = thing.kind === 'animal' ? furnitureOf(park, thing.pen!).map((p) => ({ kind: p.kind, x: middleOf(p).x / CELL_WORLD_METRES, y: middleOf(p).z / CELL_WORLD_METRES })) : []
     let first: Sample | null = null
     for (const sample of samples) {
+      // Nobody looks out through blinds.
+      if (sample.glass && bearing?.blinds) continue
       const up = upOf(sample.h)
       const { near, far } = still(thing.kind) ? RIDE_SEES.still : RIDE_SEES.live
       const reach = near + (far - near) * up
@@ -190,14 +196,16 @@ function looks(park: FbPark, samples: readonly Sample[], glass: boolean, share?:
       const middle = { x: (box[0] + box[2]) / 2, y: (box[1] + box[3]) / 2 }
       if (close) for (const p of own) { const d = apart(sample, p); if (d <= RIDE_SEES.brought.squares && (!brought || d < brought.d) && !hidden(park, eyeAt(sample), thing, box)) brought = { kind: p.kind, d } }
       // Close before far, slowly before fast, over it before beside it, and over its middle before its edge.
-      const rank = (close ? 0 : 100) + (share && share(sample) < 1 ? 30 : 0) + gap * 4 + 0.1 * apart(sample, middle)
+      // Seen from between them, in the glass that goes through where it lives.
+      const within = sample.glass && gap === 0 && thing.kind in GLASS_VIEW ? placeAt(park, cellOf(Math.floor(sample.x), Math.floor(sample.y))) : undefined
+      const rank = (within ? -50 : 0) + (close ? 0 : 100) + (share && share(sample) < 1 ? 30 : 0) + gap * 4 + 0.1 * apart(sample, middle)
       if (top && rank >= top.rank) continue
       if (hidden(park, eyeAt(sample), thing, box)) { first ??= sample; continue }
-      top = { sample, gap, close, rank }
+      top = { sample, gap, close, rank, ...(within ? { within: glassShare(bearing?.worn(within) ?? 0) } : {}) }
     }
     if (!top) { if (first && thing.pen !== null) behind.push({ pen: thing.pen, at: first.s }); continue }
     const each = RIDE_SEES.worth[thing.kind], by = (brought as { kind: SceneryKind } | null)?.kind ?? null
-    seen.push({ mark: 'sight', thing, at: top.sample.s, worth: ((top.close ? each.close : each.far) + (by ? RIDE_SEES.brought.worth : 0)) * (share ? share(top.sample) : 1), close: top.close, over: top.gap === 0, brought: by })
+    seen.push({ mark: 'sight', thing, at: top.sample.s, worth: ((top.within === undefined ? (top.close ? each.close : each.far) : each.close + (GLASS_VIEW[thing.kind as keyof typeof GLASS_VIEW] - each.close) * top.within) + (by ? RIDE_SEES.brought.worth : 0)) * (share ? share(top.sample) : 1), close: top.close, over: top.gap === 0, brought: by, ...(top.within === undefined ? {} : { within: true }) })
   }
   return { seen: seen.sort((a, b) => a.at - b.at || (a.thing.key < b.thing.key ? -1 : 1)), behind }
 }
@@ -252,7 +260,7 @@ function spoils(park: FbPark, samples: readonly Sample[], glass: boolean): Works
 }
 
 /** How much people want to see it: what makes one sight the best of a ride. */
-const wonder = (m: Pick<SightMark, 'thing' | 'worth'>): number => m.worth * (m.thing.species ? FB_SPECIES[m.thing.species].crowd : m.thing.kind === 'herd' ? 500 : 40)
+const wonder = (m: Pick<SightMark, 'thing' | 'worth' | 'within'>): number => m.worth * (m.within ? 1.8 : 1) * (m.thing.species ? FB_SPECIES[m.thing.species].crowd : m.thing.kind === 'herd' ? 500 : 40)
 
 /** How a ride looks at what it passes. */
 export interface RideLook {
@@ -264,6 +272,8 @@ export interface RideLook {
   readonly older?: ReadonlySet<string>
   /** It goes by there too fast to be looked at: the share that is left of what it is worth, 1 for all of it. */
   readonly share?: (p: Sample) => number
+  /** How those behind its glass bear it. */
+  readonly bearing?: Bearing
 }
 export interface Shows {
   readonly marks: readonly Mark[]
@@ -274,7 +284,7 @@ export interface Shows {
   readonly view: number
 }
 export function showsOf(park: FbPark, samples: readonly Sample[], long: number, look: RideLook): Shows {
-  const { seen, behind } = looks(park, samples, look.glass === true, look.share)
+  const { seen, behind } = looks(park, samples, look.glass === true, look.share, look.bearing)
   const count = new Map<string, number>()
   const sights = seen.map((m): SightMark => {
     const nth = (count.get(m.thing.sort) ?? 0) + 1, sold = look.older?.has(m.thing.key) === true

@@ -9,10 +9,12 @@ import { FB_SPECIES } from '../data/frontBack.ts'
 import { LINE_NAME_MAX } from '../data/gondola.ts'
 import { LINE, LINE_DRAW, LINE_INKS, LINE_TUNES, ROOF_M, type LineInk, type LineTune } from '../data/gondola.ts'
 import { lay, type Laid, type Outcome, type Refusal } from './actions.ts'
-import { endsOfStation, longOf, runFor, sameEnd, shapeOf, trainsMost, type PieceShape, type TrackPoint, type TrackRun } from './coaster.ts'
+import { endsOfStation, longOf, roundsADay, runFor, sameEnd, shapeOf, trainsMost, type PieceShape, type TrackPoint, type TrackRun } from './coaster.ts'
 import { coasterById, readCoaster } from './coasterRead.ts'
 import { postFault } from './lineAct.ts'
 import { KIND, buildingById, cellOf, draftOf, inParcel, isLane, isPath, penById, squareCells, xOf, yOf, type Chalk, type CoasterStation, type Draft, type Drawing, type FbCoaster, type FbPark, type LinePost, type TrackNode, type Turn, type Way8 } from './park.ts'
+import { glassM, placeAt, sound, soundAfter, together, trackFaults, trackTunnels, tunnelsBy, wornNow, type Tunnel } from './tunnel.ts'
+import { TUNNEL } from '../data/tunnel.ts'
 import { prune } from './ways.ts'
 
 export interface CoasterSet {
@@ -26,6 +28,8 @@ export interface CoasterSet {
   readonly head?: number
   readonly camera?: number
   readonly open?: true
+  /** The blinds of its glass down for today, or up again (R351). */
+  readonly blinds?: boolean
 }
 export type CoasterAction =
   /** Built (`id` null) or changed: the whole track as it is to run. `paper`: the drawing it is set down from. */
@@ -49,17 +53,18 @@ export const stationCells = (st: Pick<CoasterStation, 'corner'>): readonly numbe
 // ------------------------------------------------------------------ over what it goes
 
 /** A square a track passes over, how low it is there and how high, in metres, and the squares along it it passes from and to. */
-export interface Over { readonly cell: number; readonly low: number; readonly high: number; readonly from: number; readonly to: number }
+export interface Over { readonly cell: number; readonly low: number; readonly high: number; readonly from: number; readonly to: number; /** In a glass tunnel: `high` is its roof. */ readonly glass?: true }
 /** How far into a square a track has to come to be over it: past a corner it is not. */
 const EDGE = 0.08
 /** The squares a stretch of track passes over, in the order it comes to them; one it comes to twice is there twice. */
-export function overOf(points: readonly Pick<TrackPoint, 'x' | 'y' | 's' | 'h'>[]): Over[] {
-  const out: { cell: number; low: number; high: number; from: number; to: number }[] = []
+export function overOf(points: readonly Pick<TrackPoint, 'x' | 'y' | 's' | 'h' | 'glass'>[]): Over[] {
+  const out: { cell: number; low: number; high: number; from: number; to: number; glass?: true }[] = []
   for (const p of points) {
     const x = Math.floor(p.x), y = Math.floor(p.y), fx = p.x - x, fy = p.y - y
     if (fx < EDGE || fy < EDGE || fx > 1 - EDGE || fy > 1 - EDGE) continue
-    const cell = cellOf(x, y), last = out.at(-1)
-    if (last?.cell === cell) { last.low = Math.min(last.low, p.h); last.high = Math.max(last.high, p.h); last.to = p.s } else out.push({ cell, low: p.h, high: p.h, from: p.s, to: p.s })
+    const cell = cellOf(x, y), last = out.at(-1), top = p.glass ? TUNNEL.topM : p.h
+    if (last?.cell === cell) { last.low = Math.min(last.low, p.h); last.high = Math.max(last.high, top); last.to = p.s } else out.push({ cell, low: p.h, high: top, from: p.s, to: p.s })
+    if (p.glass) out.at(-1)!.glass = true
   }
   return out
 }
@@ -107,10 +112,12 @@ export function crossedBy(park: FbPark, own: number): Crossed {
 /** Metres to a coaster station's roof. */
 const STATION_ROOF = 15
 
+/** In glass a track goes over nothing: it goes through (tunnel.ts says where it may). */
+const THROUGH = { m: 0 } as const
 /** What is wrong with the squares a stretch of track goes over, or null. `slack`: metres it may be short by, for what the pieces after it have bent. */
 export function overFault(park: FbPark, over: readonly Over[], own: number, crossed: Crossed, slack = 0): Refusal | null {
   for (const o of over) {
-    const need = needsAt(park, o.cell, own)
+    const need = o.glass && placeAt(park, o.cell) ? THROUGH : needsAt(park, o.cell, own)
     if ('code' in need) return need
     if (o.low < need.m - slack - 1e-6) return { code: 'low', cell: o.cell, needM: need.m }
     for (const c of crossed.get(o.cell) ?? []) if (o.low < c.high + COASTER_CLEAR.track - slack && o.high > c.low - COASTER_CLEAR.track + slack) return { code: 'low', cell: o.cell, needM: c.high + COASTER_CLEAR.track }
@@ -129,6 +136,8 @@ export function groundOf(park: FbPark, run: Pick<TrackRun, 'points' | 'whole' | 
   const free = (c: number): boolean => !mine.has(c) && (park.kind[c] === KIND.free || (own >= 0 && park.owner[c] === own))
   let last = 0.5, spare: Over | null = null, fault: Refusal | null = null
   for (const o of overOf(run.points)) {
+    // Glass stands on the ground it goes through.
+    if (o.glass) { if (free(o.cell)) cells.add(o.cell); last = o.to; spare = null; continue }
     if (!free(o.cell)) { if (!mine.has(o.cell) && o.from - last > COASTER.post && !spare) fault ??= { code: 'post', cell: o.cell }; else if (spare && o.from - last > COASTER.post) { posts.push(spare.cell); last = (spare.from + spare.to) / 2; spare = null } continue }
     if (o.low < COASTER_CLEAR.path || (park.terrain[o.cell] === 'forest' && o.low < COASTER_CLEAR.woods)) cells.add(o.cell)
     const s = (o.from + o.to) / 2
@@ -172,8 +181,10 @@ export function trackFault(park: FbPark, station: CoasterStation, track: readonl
   if (!track.length || !sameEnd(track.at(-1)!, endsOfStation(station).home)) return no({ code: 'half-track' })
   const run = runFor({ station, track })
   if (!run?.whole) return no({ code: 'half-track' }, run)
-  for (const q of run.pieces) if (q.to.up < COASTER.up.least || q.to.up > COASTER.up.most || steep(q.from, q.to, q.shape)) return no({ code: 'steep', cell: q.to.cell }, run)
+  for (const q of run.pieces) if ((q.to.up < COASTER.up.least && q.to.up !== 0) || q.to.up > COASTER.up.most || steep(q.from, q.to, q.shape)) return no({ code: 'steep', cell: q.to.cell }, run)
   if (run.long < COASTER.least) return no({ code: 'half-track' }, run)
+  const glass = trackTunnels(park, track, run.points, own)
+  if ('code' in glass) return no(glass, run)
   const crossed = crossedBy(park, own), ends = new Set(stationCells(station))
   // Its own station: only the piece that leaves it and the one that comes home are on its ground.
   const over = overOf(run.points), roofed = over.find((o) => ends.has(o.cell) && o.from > 1.6 && o.to < run.long - 1.6 && o.low < STATION_ROOF + 1)
@@ -209,11 +220,15 @@ export function coastersClear(park: FbPark): Refusal | null {
 /** One piece's price, its chain aside: by its length, and the height it stands at. */
 export function pieceM(from: TrackNode, to: TrackNode): number {
   const p = shapeOf(from, to), P = COASTER.priceM
-  return p ? cents(longOf(from.way, p) * (P.square + P.step * ((from.up + to.up) / 2 - COASTER.up.least))) : 0
+  if (!p) return 0
+  const long = longOf(from.way, p)
+  // Glass by the square, its mouths with the first piece of it.
+  if (to.glass) return cents(long * (P.square + TUNNEL.priceM.square) + (from.glass ? 0 : glassM(0)))
+  return cents(long * (P.square + P.step * Math.max(0, (from.up + to.up) / 2 - COASTER.up.least)))
 }
 const chainSquares = (run: TrackRun): number => run.pieces.reduce((n, q) => n + (q.chain ? q.long : 0), 0)
 export const chainM = (run: TrackRun): number => cents(chainSquares(run) * COASTER.priceM.chain)
-const keyOf = (a: TrackNode, b: TrackNode): string => `${a.cell},${a.way},${a.up}>${b.cell},${b.way},${b.up}`
+const keyOf = (a: TrackNode, b: TrackNode): string => `${a.cell},${a.way},${a.up}>${b.cell},${b.way},${b.up}${b.glass ? 'g' : ''}`
 const piecesOf = (station: CoasterStation, track: readonly TrackNode[]): { key: string; m: number }[] => {
   const nodes = [endsOfStation(station).out, ...track]
   return track.map((to, i) => ({ key: keyOf(nodes[i]!, to), m: pieceM(nodes[i]!, to) }))
@@ -249,14 +264,14 @@ function quarter(x: number, y: number, n: number): [number, number] {
 /** A drawing's track where its station stands. A square off the site is -1. */
 export function placed(d: Pick<Drawing, 'track'>, st: Pick<CoasterStation, 'corner' | 'turn'>): TrackNode[] {
   const n = EAST[st.turn], x0 = xOf(st.corner), y0 = yOf(st.corner)
-  return d.track.map((t) => { const [x, y] = quarter(t.x, t.y, n); return { cell: cellOf(x0 + x, y0 + y), way: ((t.way + 2 * n) % 8) as Way8, up: t.up } })
+  return d.track.map((t) => { const [x, y] = quarter(t.x, t.y, n); return { cell: cellOf(x0 + x, y0 + y), way: ((t.way + 2 * n) % 8) as Way8, up: t.up, ...(t.glass ? { glass: true as const } : {}) } })
 }
 /** A coaster as it goes on paper. */
 export function drawingOf(c: Omit<FbCoaster, 'id' | 'costM' | 'best' | 'news'>, id: number, thrill: number): Drawing {
   const n = (4 - EAST[c.station.turn]) % 4, x0 = xOf(c.station.corner), y0 = yOf(c.station.corner)
   return {
     id, name: c.name, flip: c.station.flip, look: c.look, ink: c.ink, tune: c.tune, ...(c.head ? { head: c.head } : {}), thrill,
-    track: c.track.map((t) => { const [x, y] = quarter(xOf(t.cell) - x0, yOf(t.cell) - y0, n); return { x, y, way: ((t.way + 2 * n) % 8) as Way8, up: t.up } }),
+    track: c.track.map((t) => { const [x, y] = quarter(xOf(t.cell) - x0, yOf(t.cell) - y0, n); return { x, y, way: ((t.way + 2 * n) % 8) as Way8, up: t.up, ...(t.glass ? { glass: true as const } : {}) } }),
   }
 }
 /**
@@ -280,18 +295,21 @@ export function setDown(park: FbPark, d: Drawing, station: CoasterStation): SetD
     const run = runFor({ station, track: track.slice(0, i + 1) })
     return run !== null && !overFault(on.park, overOf(run.points.slice(run.pieces[i]!.a, run.pieces[i]!.b + 1)).filter((o) => !ends.has(o.cell)), on.id, crossed, 0.6)
   })
+  // A tunnel stands whole or not at all, with the way down to it and up: where nobody lives under it, all of that is his to lay.
+  for (const { a, b, fault } of trackFaults(on.park, track, track.every((t) => t.cell >= 0) ? runFor({ station, track })?.points ?? null : null, on.id)) if (fault || !good[a] || !good[b]) { const [from, to] = together(track, a); for (let i = from; i <= to; i++) good[i] = false }
   const wrong = track.flatMap((_, i) => (good[i] ? [] : [i]))
   if (!wrong.length) {
     const { fault, run } = trackFault(on.park, station, track, on.id)
     if (!fault) return { before: track, after: [], track, wrong }
     // Each piece fits by itself and the whole does not: it is the one over the square where it fails, as a rule too long a span between two posts.
     const cell = 'cell' in fault ? fault.cell : -1, at = run ? run.pieces.findIndex((q) => overOf(run.points.slice(q.a, q.b + 1)).some((o) => o.cell === cell)) : -1
-    wrong.push(at < 0 ? track.length - 1 : at)
+    const [a, b] = together(track, at < 0 ? track.length - 1 : at)
+    for (let i = a; i <= b; i++) wrong.push(i)
   }
   const first = wrong[0]!, last = wrong.at(-1)!
   // What comes after the last that does not fit begins where that one was to end.
-  const after = track.slice(last).filter((t) => t.cell >= 0)
-  return { before: track.slice(0, Math.max(0, first)), after: last < track.length - 1 && after.length && after.every((t, i) => i === 0 || shapeOf(after[i - 1]!, t)) ? after : [home], track, wrong }
+  const after = soundAfter(track, last).filter((t) => t.cell >= 0)
+  return { before: sound(track, first), after: last < track.length - 1 && after.length && after.every((t, i) => i === 0 || shapeOf(after[i - 1]!, t)) ? after : [home], track, wrong }
 }
 
 // ------------------------------------------------------------------ the act
@@ -332,8 +350,9 @@ export function coasterAct(park: FbPark, action: CoasterAction, finish: Finish):
           id, station, track, name: paper && !(park.coasters ?? []).some((c) => c.name === paper.name) ? paper.name : freeName(park), look: paper?.look ?? 'timber',
           ink: paper?.ink ?? { train: 'red', rails: 'gold', posts: 'cream' }, tune: paper?.tune ?? 'march', trains: 1, ...(paper?.head ? { head: paper.head } : {}), costM, best: 0, news: park.day,
         }
-      const c = dressed(park, plain, was ? { ...action.set, trains: plain.trains } : { ...action.set, trains })
-      if (!c) return refuse({ code: 'name' })
+      const made = dressed(park, plain, was ? { ...action.set, trains: plain.trains } : { ...action.set, trains })
+      if (!made) return refuse({ code: 'name' })
+      const c = glazed(park, made, was, trackTunnels(on.park, track, run.points, id) as readonly Tunnel[])
       occupy(draft, [...stationCells(station), ...cells], id)
       draft.coasters = was ? park.coasters!.map((x) => (x.id === id ? c : x)) : [...(park.coasters ?? []), c]
       draft.chalk = undefined
@@ -351,8 +370,9 @@ export function coasterAct(park: FbPark, action: CoasterAction, finish: Finish):
       if (!was) return refuse({ code: 'unknown', id: action.id })
       const run = runFor(was)!, { set } = action
       if (set.trains !== undefined && (set.trains < 1 || set.trains > trainsMost(run))) return refuse({ code: 'same' })
-      const c = dressed(park, was, set)
-      if (!c) return refuse({ code: 'name' })
+      const made = dressed(park, was, set)
+      if (!made) return refuse({ code: 'name' })
+      const c = set.trains === undefined && set.blinds === undefined ? made : glazed(park, made, was, tunnelsBy(park, was.id), set.blinds)
       const more = (c.trains - was.trains) * COASTER.priceM.train, priceM = cents(more > 0 || was.open === undefined ? more : more * COASTER.sellShare)
       const draft = draftOf(park), opens = c.open !== undefined && was.open === undefined
       draft.coasters = park.coasters!.map((x) => (x.id === c.id ? { ...c, costM: cents(was.costM + more), ...(opens ? { news: park.day, best: readCoaster(park, c)!.thrill } : {}) } : x))
@@ -391,6 +411,12 @@ export function coasterAct(park: FbPark, action: CoasterAction, finish: Finish):
     }
     case 'tear': return { ok: true, park: { ...park, drawings: (park.drawings ?? []).filter((d) => d.id !== action.drawing) }, priceM: 0, laid: NONE }
   }
+}
+
+/** A coaster with what its glass is to those behind it, as of today; none in one that has no tunnel. */
+function glazed(park: FbPark, c: FbCoaster, was: FbCoaster | null, tunnels: readonly Tunnel[], blinds?: boolean): FbCoaster {
+  const { glass: _, ...bare } = c, glass = wornNow(park, was, tunnels.map((t) => t.place), was ? roundsADay(runFor(was)!, was.trains) : 0, blinds === undefined ? was?.glass?.blinds : blinds ? park.day : undefined)
+  return glass ? { ...bare, glass } : bare
 }
 
 function dressed(park: FbPark, c: FbCoaster, set: CoasterSet): FbCoaster | null {

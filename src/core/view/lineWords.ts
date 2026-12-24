@@ -33,9 +33,10 @@ export const LINE_TILES = {
   low: 'Low tower',
   high: 'High tower',
   station: 'Station',
+  glass: 'Glass tunnel',
 } as const
 /** What each post is good for, under its tile's name. */
-export const POST_SAYS = { low: 'close by, not over roofs', high: 'sees far, and everything', station: 'on and off' } as const
+export const POST_SAYS = { low: 'close by, not over roofs', high: 'sees far, and everything', station: 'on and off', glass: 'right through where they live' } as const
 
 /** What the hand says, first line first. */
 export const LINE_HAND = {
@@ -78,6 +79,8 @@ export const LINE_REFUSED: Readonly<Partial<Record<Refusal['code'], string>>> = 
   house: 'Too low to pass over that roof. A high tower would clear it.',
   tall: 'No cable goes over that. Go round it.',
   'half-line': 'It has to go from a station to a station.',
+  low: 'Too low over what stands there.',
+  glass: 'No glass goes through there.',
 }
 
 export const SIGHT_CALLED: Readonly<Record<Exclude<SightKind, 'animal' | 'statue'>, string>> = { herd: 'the mammoths', water: 'water', woods: 'treetops', rocks: 'rocks', fountain: 'the fountain', arch: 'the arch', topiary: 'the topiary', garden: 'the garden' }
@@ -94,6 +97,7 @@ export const RIDE_SAYS = {
   clean: 'Nothing spoils it.',
   nothing: 'There is nothing to see from it yet.',
   over: (name: string): string => `low over ${name}`,
+  within: (name: string): string => `right through ${name}, in glass`,
   past: (name: string): string => `close past ${name}`,
   above: (name: string): string => `${name} from up there`,
   water: (whose: string): string => (whose ? `low over the water at ${of(whose)}` : 'low over the water'),

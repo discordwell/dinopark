@@ -1,14 +1,18 @@
 /**
  * The zoo as the test page opens it (`?day=run` with more in the address), saved nowhere: `&at=move`, a scripted builder's zoo at the
  * move's last card and the island after it; `&played=<builder>&days=<n>`, the zoo as a scripted builder has it on the morning
- * after so many days, to go on from (`&lines=good|careless`: he lays gondolas too; `&coasters=good|careless`: a coaster, the day after it can be had; `&gardens=none`: he lays no scenery);
+ * after so many days, to go on from (`&lines=good|careless`: he lays gondolas too; `&coasters=good|careless`: a coaster, the day after it can be had; `&gardens=none`: he lays no scenery;
+ * `&tunnel=<nth pen>|line<nth pen>`: then a coaster, or a gondola, with glass through that pen, from 0; `&cash=<$M>`: what is in the purse);
  * `&escape=<kind>`, one escape of that kind after another in any of them, or `none`; `held`: one try after another at an electric fence that holds. A test park on the clock is app/testParks.ts's.
  */
 import { cornered } from '../../core/testing/ownZoo.ts'
 import { ORDER } from '../../core/control/cases.ts'
 import { DAY_TICKS } from '../../core/running/clock.ts'
 import { playRunning, type Builder } from '../../core/running/play.ts'
-import { zooOf } from '../../core/keep/zooKeep.ts'
+import { zooOf, type ZooAsLeft } from '../../core/keep/zooKeep.ts'
+import { createRng } from '../../core/rng.ts'
+import { actNow, setPark, settled } from '../../core/running/rounds.ts'
+import { tunnelCoaster, tunnelLine } from '../../core/running/tunnelBuilders.ts'
 import type { RunLog } from '../../core/running/step.ts'
 import type { Stage } from '../../gfx/stage.ts'
 import { playZoo, toIsland, ZOO_ENDS_AT } from './runDay.ts'
@@ -22,8 +26,17 @@ export function openTestDay(stage: Stage, params: URLSearchParams, seed: number,
   const escape = escapeAsked(params)
   const builder = params.get('played')
 
+  const asked = (left: ZooAsLeft): ZooAsLeft => {
+    const { run } = left, tunnel = params.get('tunnel'), cash = params.get('cash')
+    if (tunnel !== null) {
+      const cable = tunnel.startsWith('line'), pen = run.park.pens[Number(cable ? tunnel.slice(4) : tunnel)]?.id, rich = settled(run, { cashM: 1000 }), action = (cable ? tunnelLine : tunnelCoaster)(rich, createRng(seed).fork('tunnel'), 90, pen), had = settled(run).cashM
+      if (action) { setPark(run, rich); actNow(run, action); setPark(run, { ...run.park, cashM: had }) }
+    }
+    if (cash !== null) setPark(run, settled(run, { cashM: Number(cash) }))
+    return left
+  }
   const play = (log?: RunLog): void => {
-    const game = playZoo(stage, { start, ...(log ? { left: zooOf(log, start) } : {}), headless, ...(escape ? { escape } : {}), onMoved: (run) => void toIsland(stage, run, headless, undefined, game) })
+    const game = playZoo(stage, { start, ...(log ? { left: asked(zooOf(log, start)) } : {}), headless, ...(escape ? { escape } : {}), onMoved: (run) => void toIsland(stage, run, headless, undefined, game) })
   }
   const from = ({ entries, run }: ReturnType<typeof playRunning>): void => play({ ...start, entries, tick: run.tick })
   if (params.get('at') === 'move') return from(playRunning(seed, 'careful', { leaves: true }))
