@@ -32,6 +32,7 @@ import { detailAtDoor } from '../breach/party.ts'
 import { pickUpMap, stepMap } from '../breach/map.ts'
 import { stepFirstTimes } from '../breach/firstTimes.ts'
 import { stepStirs } from '../breach/stirs.ts'
+import { stepFinds } from '../journey/finds.ts'
 import { roomsHold, roomsInput, stepRooms, stepsUp, windAllClear } from '../breach/rooms.ts'
 import { stepPens } from '../breach/animals/holders.ts'
 import { armUnderMap, drawOther, heldMapInput, knocksMap, mapNightOn, mapUpNow, outAtTheGate, stepMapNight } from '../breach/mapNight.ts'
@@ -369,6 +370,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   b = stepQuiet(level, b, (at) => inTheLight(level, act.park, b, at, b.tick))
   // 2026-12-23: where nothing hunts near you, something of your own park stirs (STIRS).
   b = stepStirs(level, b, events)
+  b = stepFinds(level, b, events)
   // ---- R219, R220: the big one's errands on the map's night (nothing on today's)
   b = stepBigOne(level, b, events as BreachEvent[])
 

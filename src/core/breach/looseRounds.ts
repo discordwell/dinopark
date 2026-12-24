@@ -7,6 +7,7 @@ import type { BreachState } from '../../contract/breach.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { LooseRounds } from '../../contract/ownHands.ts'
 import { LOOSE } from '../data/ownHands.ts'
+import { FINDS } from '../data/journey.ts'
 import { ROOM } from '../data/room.ts'
 import { levelColliders } from '../../level/geometry.ts'
 import { collidersIn } from '../geom/colliders.ts'
@@ -68,6 +69,8 @@ export function layLooseRounds(level: BreachLevel): readonly LooseRounds[] {
   }
   const gate = way.town
   lay(LOOSE.atGate, [3, -3, 4.5, -4.5, 1.5, -1.5].map((s) => ({ at: add(gate.at, add(scale(right(gate.gate.yaw), s), scale(forward(gate.gate.yaw), 0.6))), from: add(gate.at, scale(forward(gate.gate.yaw), 1.2)) })))
+  // By whoever set a lamp down or lit a flare on his way (src/core/journey/finds.ts).
+  for (const f of level.finds ?? []) if (FINDS.rounds[f.kind] > 0) lay(FINDS.rounds[f.kind], [0.8, -0.8, 1.2, -1.2].map((m) => ({ at: add(f.at, scale(right(f.facing), m)), from: add(f.at, scale(right(f.facing), m * 1.4)) })))
   // In the rooms of an area's heart, where its plan puts them (src/core/data/houses/hearts): a reason to go in.
   for (const { at, rounds } of level.houses?.cartridges ?? []) out.push({ id: out.length, at, facing: (out.length * 2.399) % (2 * Math.PI), what: rounds >= LOOSE.box ? 'box' : 'rounds', rounds })
   return out

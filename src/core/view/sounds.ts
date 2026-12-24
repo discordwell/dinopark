@@ -428,6 +428,9 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     // R340: a jeep's, from where it stands.
     case 'jeep':
       return jeepCues(event)
+    // Heard from what it does (view/findsView.ts).
+    case 'find':
+      return []
     // R326: his coaster's.
     case 'coaster':
       return coasterCues(event)

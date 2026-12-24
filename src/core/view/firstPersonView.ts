@@ -88,6 +88,7 @@ import { houseLamps, houseMoments, houseMovers, houseOutlines, houses, roofsOf, 
 import { inArea } from '../../level/built.ts'
 import { shyPace } from '../breach/animals/gunshy.ts'
 import { paceOf, roundOf } from '../breach/animals/prowlRounds.ts'
+import { findEntities, findLamps, findMoments } from './findsView.ts'
 
 /** Presentation numbers: how things look, never what the rules decide. */
 export const LOOK = {
@@ -1623,7 +1624,7 @@ const breachEvents = (events: readonly GameEvent[]): BreachEvent[] =>
 // Edited by the actors lane, 2026-12-19 (round eleven): every kind of the breach's events, named once per kind, so one added
 // to BreachEvent fails the build here instead of being dropped from the frame (the rules' `guardSaves` was, found wiring R140).
 const BREACH_EVENT_KIND: Readonly<Record<BreachEvent['kind'], true>> = {
-  jeep: true, shot: true, dryFire: true, stooped: true, tried: true, nightStirs: true, actorDown: true, packAlerted: true, leap: true, charge: true, windup: true, backedOff: true, flinch: true, hit: true,
+  jeep: true, find: true, shot: true, dryFire: true, stooped: true, tried: true, nightStirs: true, actorDown: true, packAlerted: true, leap: true, charge: true, windup: true, backedOff: true, flinch: true, hit: true,
   memberJoined: true, clawTear: true, grab: true, raptorDrop: true, doorSlam: true, chomp: true, attention: true,
   noise: true, steppedIn: true, scatter: true, memberWaits: true, reloaded: true, animalLooks: true, pairLooks: true,
   saved: true, refilled: true, holdProgress: true, relayOn: true, jobPulled: true, lastSocket: true, doorOpen: true,
@@ -2205,6 +2206,8 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   if (b.jeeps !== undefined) {
     entities.push(...jeepEntities(level, b))
     lamps.push(...jeepLamps(level, b))
+    entities.push(...findEntities(level, b))
+    lamps.push(...findLamps(level, b))
   }
   if (b.coasters !== undefined && b.player.underground === null) {
     entities.push(...coasterEntities(level, b))
@@ -2272,7 +2275,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     ...(!belowRoom(level, b) && underRoof(level, b) ? { roofed: true as const } : {}),
     hud,
     sounds: b.coasters === undefined ? sounds(events, b, level) : heardFromHigh(level, b, sounds(events, b, level)),
-    moments: [...truceMoments(b), ...footfalls(b, entities, b.player.at, seconds), ...prowlHeard(level, b, seconds), ...roomMoments(level, b, seconds), ...jeepMoments(level, b, seconds), ...(level.houses === undefined || belowRoom(level, b) ? [] : houseMoments(level, b)), ...ownMoments(level, b, seconds), ...coasterMoments(level, b, seconds)],
+    moments: [...truceMoments(b), ...footfalls(b, entities, b.player.at, seconds), ...prowlHeard(level, b, seconds), ...roomMoments(level, b, seconds), ...jeepMoments(level, b, seconds), ...findMoments(level, b, seconds), ...(level.houses === undefined || belowRoom(level, b) ? [] : houseMoments(level, b)), ...ownMoments(level, b, seconds), ...coasterMoments(level, b, seconds)],
     ...((b.cables === undefined && b.coasters === undefined) || b.player.underground !== null ? {} : { over: seesOver(level, b) }),
     glints,
     opening: null,

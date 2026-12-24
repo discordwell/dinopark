@@ -8,7 +8,7 @@ import type { Hum } from '../core/breach/animals/follows.ts'
 import type { Rumble } from '../core/breach/animals/alongside.ts'
 import type { Aloft, CableEvent, CableNight, CoasterEvent, CoasterNight } from './ownPark.ts'
 import type { Motor } from '../core/journey/jeepCalls.ts'
-import type { InJeep, JeepEvent, JeepNight, JeepWant } from './journey.ts'
+import type { FindEvent, InJeep, JeepEvent, JeepNight, JeepWant } from './journey.ts'
 import type { Spot, Vec2 } from '../core/geom/vec2.ts'
 import type { ActorId, MemberId, PackId, PenId, RelayId, SiteCell, Tick } from './ids.ts'
 import type { Cause } from './level.ts'
@@ -605,6 +605,8 @@ export interface BreachState extends BreachSnapshot {
   readonly arrived?: { readonly snapshot: BreachSnapshot; readonly gun: MapNight['gun']; readonly holstered?: MapNight['holstered']; readonly hands: HandsState }
   /** R340: the road's jeeps as they are now, and what for one of them he carries. Absent: no road, or none. */
   readonly jeeps?: readonly JeepNight[]
+  /** When he came to each of `BreachLevel.finds`, null: not yet. Absent: to none. */
+  readonly finds?: readonly (Tick | null)[]
   readonly part?: JeepWant
   /** R222: the town's gate is passed and the night is closing (GATE_LEAVE); it ends by itself. Absent: not passed. */
   readonly leaving?: GateLeave
@@ -1028,6 +1030,7 @@ export type BreachEvent =
   | ProwlEvent
   | CableEvent
   | JeepEvent
+  | FindEvent
   | CoasterEvent
   /** R294: you came down off a height that hurts, so many metres: hurt as by a bite, and nobody can take it for you. */
   | { readonly kind: 'fell'; readonly at: Vec2; readonly metres: number }

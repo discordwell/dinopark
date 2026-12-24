@@ -1,0 +1,80 @@
+/** What is set where a night's way is emptiest (src/core/journey/finds.ts), as it is seen and heard: from a long way off as it was left, and once he has come to it as its one thing happens. */
+import type { BreachState } from '../../contract/breach.ts'
+import type { FindKind } from '../../contract/journey.ts'
+import type { BreachLevel } from '../../contract/level.ts'
+import type { EntityView, LampView, OpeningMoment, SoundCue, Vec3 } from '../../contract/view.ts'
+import { assetSpec } from '../../contract/asset-names.ts'
+import { FINDS } from '../data/journey.ts'
+import { LAND } from '../data/land.ts'
+import { WARNING } from '../data/look.ts'
+import { TICK_HZ } from '../data/scale.ts'
+import * as exact from '../geom/exactMath.ts'
+import { distance, type Vec2 } from '../geom/vec2.ts'
+import { groundAt } from '../ground/world.ts'
+import { metFor } from '../journey/finds.ts'
+import { FIND_PLACES } from '../journey/findPlaces.ts'
+import { entity, v3 } from './parkPlan.ts'
+
+/** Farther than this nothing of them but their light is in the frame. */
+const DRAWN = 80
+
+/** A point of its own frame in the world: +Z before it. */
+const from = (at: Vec2, facing: number, [x, z]: readonly [number, number]): Vec2 => { const [c, s] = [exact.cos(facing), exact.sin(facing)]; return { x: at.x + x * c + z * s, z: at.z - x * s + z * c } }
+
+/** How it burns, 0 to 1: steady till he comes, then down and out over its last seconds. */
+function burns(kind: FindKind, met: number | null, tick: number): number {
+  const over = FINDS.over[kind], shivers = 0.92 + 0.08 * exact.sin(tick * 0.9) * exact.sin(tick * 0.37)
+  if (kind === 'balloon') return 1
+  if (met === null || met < over * 0.55) return shivers
+  if (met >= over) return 0
+  // It fails, comes back lower, and goes.
+  const k = (met - over * 0.55) / (over * 0.45)
+  return exact.sin(tick * (1.1 + 2 * k)) * exact.sin(tick * 0.53) > 0.25 + 0.5 * k ? 0.08 : shivers * (1 - 0.55 * k)
+}
+
+export function findEntities(level: BreachLevel, b: BreachState): EntityView[] {
+  return (level.finds ?? []).flatMap((f, i): EntityView[] => {
+    if (distance(f.at, b.player.at) > DRAWN) return []
+    const met = metFor(b, i), lit = burns(f.kind, met, b.tick) > 0, seconds = b.tick / TICK_HZ
+    const put = (what: string, asset: EntityView['asset'], place: readonly [number, number], turn = 0, more: Parameters<typeof entity>[3] = {}, high = 0): EntityView => { const p = from(f.at, f.facing, place); return entity(`find:${i}:${what}`, asset, v3(p.x, groundAt(level, p) + high, p.z), { facing: f.facing + turn, ...more }) }
+    const P = FIND_PLACES
+    if (f.kind === 'lamp') return [put('lamp', 'prop.handlamp', P.lamp.lamp, -Math.PI / 2), put('left', 'prop.left', P.lamp.chair, 0.7)]
+    if (f.kind === 'radio') { const crate = P.radio.scale; return [put('crate', 'prop.crate', [0, 0], 0.4, { scale: crate }), put('set', 'prop.radio', [0, 0], 0, { scale: 1.5 }, assetSpec('prop.crate').size[1] * crate)] }
+    if (f.kind === 'flare') return [put('flare', 'prop.flare', [0, 0], 0.9, { scale: 1.6, ...(lit ? { clip: 'burn', clipTime: seconds } : {}) }), ...(lit ? [put('glow', 'fx.flare-glow', [0, 0], 0.9, { clip: 'burn', clipTime: seconds, scale: 0.6 * burns(f.kind, met, b.tick) }, 1.8)] : [])]
+    // It is let go of as he comes, and the wind has it.
+    const up = met === null ? 0 : Math.max(0, met - FINDS.over.balloon), goes = up * up * 0.45
+    return [
+      put('post', 'prop.lamp', P.balloon.post, 0, { clip: 'on' }), put('bench', 'prop.bench', P.balloon.bench),
+      ...(up > 16 ? [] : [put('balloon', 'prop.balloons', [P.balloon.tied[0] + goes * 0.5 + 0.25 * exact.sin(up * 1.7), P.balloon.tied[1] - goes * 0.3], 0.2 * exact.sin(seconds * 1.3), {}, up * 1.7)]),
+    ]
+  })
+}
+
+export function findLamps(level: BreachLevel, b: BreachState): LampView[] {
+  return (level.finds ?? []).flatMap((f, i): LampView[] => {
+    const k = burns(f.kind, metFor(b, i), b.tick), on = k > 0
+    const lamp = (key: string, place: readonly [number, number], high: number, power: number, pool?: 'hall' | 'street', far = false): LampView => { const p = from(f.at, f.facing, place), y = groundAt(level, p); return { key: `lamp:find:${i}:${key}`, at: v3(p.x, y, p.z), lightY: y + high, colour: 0xffe2b0, on, light: { power, ...(pool === undefined ? {} : { pool }) }, ...(far ? { far: true as const } : {}) } }
+    // Its glass, and what it throws along the ground.
+    if (f.kind === 'lamp') return [lamp('glass', FIND_PLACES.lamp.lamp, 0.35, 2.6 * k), lamp('near', [0, 2.4], 1, 6.5 * k, 'hall'), lamp('far', [0, 6], 1.7, 6 * k, 'hall')]
+    if (f.kind === 'radio') return [lamp('dial', [0, 0.35], 0.95, 2 * k)]
+    if (f.kind === 'flare') return [lamp('fire', [0, 0], 0.7, -7.5 * k, 'hall')]
+    const post = from(f.at, f.facing, FIND_PLACES.balloon.post), y = groundAt(level, post)
+    return [{ key: `lamp:find:${i}:post`, at: v3(post.x, y + assetSpec('prop.lamp').size[1], post.z), lightY: y + LAND.lamp.head, colour: 0xffd7a0, on: true }]
+  })
+}
+
+/** What goes on sounding of them; and each one's end, once. */
+export function findMoments(level: BreachLevel, b: BreachState, seconds: number): OpeningMoment[] {
+  if (level.finds === undefined || b.player.underground !== null) return []
+  return level.finds.flatMap((f, i): OpeningMoment[] => {
+    const d = distance(f.at, b.player.at), met = metFor(b, i), at: Vec3 = v3(f.at.x, groundAt(level, f.at) + 0.6, f.at.z)
+    const beat = (every: number, sound: SoundCue['sound'], volume: number): OpeningMoment[] => { const k = Math.floor(seconds / every); return seconds - k * every < Math.min(WARNING.momentWindow, every) ? [{ key: `find:${i}:${k}`, cue: { sound, at, volume } }] : [] }
+    const once = (when: number, sound: SoundCue['sound'], volume: number): OpeningMoment[] => (met !== null && met >= when && met < when + WARNING.momentWindow ? [{ key: `find:${i}:end`, cue: { sound, at, volume } }] : [])
+    switch (f.kind) {
+      case 'radio': return met === null ? (d < FINDS.heard.radio ? beat(4.1, 'find.tune', 1) : []) : once(0, 'find.dies', 1)
+      case 'flare': return burns('flare', met, b.tick) > 0 && d < FINDS.heard.flare ? beat(1.1, 'find.flare', 0.9) : []
+      case 'lamp': return once(FINDS.over.lamp - 2.4, 'stir.lamp', 0.7)
+      case 'balloon': return once(FINDS.over.balloon, 'find.lets', 1)
+    }
+  })
+}

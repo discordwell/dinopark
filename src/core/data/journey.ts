@@ -41,6 +41,23 @@ export const LEG_GATE = {
   armMetres: 26,
 } as const
 
+/**
+ * What is set where the ways of an area are emptiest (src/core/journey/finds.ts), after a playtester's four walks of over a minute with nothing in them. Each kind once a night.
+ * `clear`: no nearer to anything that is something already, metres; `aside`: so far beside his way; `near`: he has come to it; `over`: how many seconds after that it is done.
+ */
+export const FINDS = {
+  kinds: ['lamp', 'radio', 'flare', 'balloon'],
+  clear: 24,
+  every: 5,
+  aside: [5, 7, 9, 4],
+  near: { lamp: 4.5, radio: 4, flare: 6, balloon: 6 },
+  over: { lamp: 16, radio: 11, flare: 13, balloon: 0.7 },
+  /** Rounds by the lamp's owner and by whoever lit the flare. */
+  rounds: { lamp: 3, radio: 0, flare: 2, balloon: 0 },
+  /** How far off each is heard. */
+  heard: { radio: 62, flare: 34 },
+} as const
+
 /** A road between two areas: how it lies. */
 export const ROAD_LIES = {
   /** The ground it is laid on, in site cells: across and down, inside the site's 30 by 20. */
