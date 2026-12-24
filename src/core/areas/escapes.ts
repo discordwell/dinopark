@@ -12,7 +12,7 @@ import type { Case, CaseKind, Fate } from '../control/state.ts'
 import { buildingsOf, penById, type FbPark, type FbPen } from '../frontback/park.ts'
 import { createRng } from '../rng.ts'
 import { ofDay, tickAt } from '../running/clock.ts'
-import { breakOut, endEscape, heldBy, likelies, triedOf, type Likely } from '../running/escapes.ts'
+import { breakOut, endEscape, heldBy, likelies, throwsOf, triedOf, type Likely } from '../running/escapes.ts'
 import { leftEmpty } from './empty.ts'
 import { gotAway } from './lost.ts'
 import { fieldOf } from './night.ts'
@@ -45,7 +45,7 @@ export function dueOut(r: IsleRun, quiet: number): { readonly area: HeartId; rea
   if (createRng(isle.seed).fork(`out:${r.tick}`).next() >= chance) return null
   const next = nextOut(isle, r.tick)
   // The first on the island comes, whatever stands round it: it is what the men and the stations are learned by.
-  return next && { ...next, held: isle.outs === 0 ? null : heldBy(areaOf(isle, next.area)!.site, next.case.pens, createRng(isle.seed).fork(`holds:${r.tick}`).next()) }
+  return next && { ...next, held: isle.outs === 0 ? null : heldBy(areaOf(isle, next.area)!.site, next.case.pens, throwsOf(isle.seed, r.tick)) }
 }
 
 const comes = new WeakMap<Isle, { readonly shut: number; readonly out: { readonly area: HeartId; readonly case: Case } | null }>()

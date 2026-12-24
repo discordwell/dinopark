@@ -89,9 +89,13 @@ export interface Try { readonly case: Case; readonly held: number | null }
 /**
  * Whether an electric fence holds a try, by a throw of its own, and whose (R332). Two strangers paid $3M again and again and saw the
  * very animal get out; measured, one alone of its kind was out as often behind it as behind wire, since only the choice among many
- * turned on the fence. Now it is the try that turns on it: one in two is held, whoever makes it.
+ * turned on the fence. Now it is the try that turns on it: one in two is held, whoever makes it; where two go together each strong fence
+ * has its own throw, and one that holds is enough. `roll`: a new throw at each call.
  */
-export const heldBy = (park: FbPark, pens: readonly number[], roll: number): number | null => { const wired = pens.find((id) => (penById(park, id)?.fence ?? 'wire') !== 'wire'); return wired !== undefined && roll < RUN_ESCAPE.holds ? wired : null }
+export const heldBy = (park: FbPark, pens: readonly number[], roll: () => number): number | null => pens.find((id) => (penById(park, id)?.fence ?? 'wire') !== 'wire' && roll() < RUN_ESCAPE.holds) ?? null
+
+/** The throws of a tick's fences, one after another. */
+export const throwsOf = (seed: number, tick: number): (() => number) => { const rng = createRng(seed).fork(`holds:${tick}`); return () => rng.next() }
 
 /** Whether an animal goes for its fence at this tick, and what comes of it, `quiet` seconds of play after the last was over; asked at every tick, answered on the half hours. The first of all, and the first two of the closing year, are held by nothing. */
 export function dueEscape(run: Run, quiet: number): Try | null {
@@ -101,7 +105,7 @@ export function dueEscape(run: Run, quiet: number): Try | null {
   const sure = run.met.length === 0 || owed(run)
   if (sure ? t < tickAt(hourOf(run)) : createRng(run.seed).fork(`out:${run.tick}`).next() >= (RUN_ESCAPE.anHour + RUN_ESCAPE.threatAdds * triesNow(run, quiet)) / 2) return null
   const c = caseNow(run)
-  return c && { case: c, held: sure ? null : heldBy(run.park, c.pens, createRng(run.seed).fork(`holds:${run.tick}`).next()) }
+  return c && { case: c, held: sure ? null : heldBy(run.park, c.pens, throwsOf(run.seed, run.tick)) }
 }
 
 /** The kinds that have been tried, the oldest first: those that came to an escape, and those a fence held, each in its place. */

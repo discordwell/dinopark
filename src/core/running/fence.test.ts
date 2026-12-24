@@ -44,8 +44,13 @@ describe('an electric fence', () => {
     expect(electric.held).toBeGreaterThan(0)
     expect(electric.out).toBeGreaterThan(0)
     const { park } = zoo('electric'), pen = park.pens[0]!.id
-    const share = Array.from({ length: 1000 }, (_, i) => heldBy(park, [pen], (i + 0.5) / 1000)).filter((x) => x === pen).length / 1000
+    const share = Array.from({ length: 1000 }, (_, i) => heldBy(park, [pen], () => (i + 0.5) / 1000)).filter((x) => x === pen).length / 1000
     expect(share).toBeCloseTo(RUN_ESCAPE.holds, 2)
+    // Two together: a throw for each strong fence, none for wire.
+    const two = [park.pens[0]!.id, park.pens[1]!.id], rolls = (...all: number[]) => () => all.shift()!
+    expect(heldBy(park, two, rolls(0.9, 0.1))).toBe(two[1])
+    expect(heldBy(park, two, rolls(0.9, 0.9))).toBeNull()
+    expect(heldBy({ ...park, pens: park.pens.map((p) => (p.id === two[1] ? { ...p, fence: 'wire' as const } : p)) }, two, rolls(0.9, 0.1))).toBeNull()
   }, 60_000)
 
   it('never holds the first of all', () => {
