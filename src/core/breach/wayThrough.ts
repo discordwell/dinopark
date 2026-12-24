@@ -10,7 +10,7 @@ import { ROOM } from '../data/room.ts'
 import { collidersIn } from '../geom/colliders.ts'
 import { openingPoint } from '../geom/planPoint.ts'
 import { signedDistance, type Collider } from '../geom/shapes.ts'
-import type { Spot, Vec2 } from '../geom/vec2.ts'
+import { distance, type Spot, type Vec2 } from '../geom/vec2.ts'
 import { groundAt, inTheWay, isBore, isEdge } from '../ground/world.ts'
 import { isReached, leadsBack, netOf, nodeCentre, PERSON, reached, stepsTo, type Gait, type Net } from '../ground/ways.ts'
 import { rackPoint } from './power.ts'
@@ -94,9 +94,40 @@ export function heldIn(level: BreachLevel, net: Net, w: Walks): readonly HeldNod
       for (let dj = -2; dj <= 2; dj++) for (let di = -2; di <= 2; di++) for (const n of held.get(k + dj * net.cols + di) ?? []) if (!done.has(n)) { done.add(n); nodes.push(n) }
     }
     const pen = penAt(first)
-    out.push({ nodes, ...(pen === undefined ? {} : { pen }) })
+    if (!squeezesOut(level, net, nodes, pen === undefined ? w.back : w.home)) out.push({ nodes, ...(pen === undefined ? {} : { pen }) })
   }
   return out.sort((a, b) => b.nodes.length - a.nodes.length)
+}
+
+/** The fine step a narrow way is looked for by, and how much ground is worth looking at so. */
+const FINE = { step: 0.1, nodes: 400, places: 60_000 } as const
+/** Whether one gets from ground the net holds shut to ground that leads back after all, between two things where the net's half metres find no way. */
+function squeezesOut(level: BreachLevel, net: Net, nodes: readonly number[], back: Uint8Array): boolean {
+  const cells = net.cols * net.rows
+  if (nodes.length > FINE.nodes || nodes.some((n) => n >= cells)) return false
+  const r = PLAYER.radius
+  const { x: x0, z: z0 } = nodeCentre(net, nodes[0]!)
+  const place = (i: number, j: number): Vec2 => ({ x: x0 + i * FINE.step, z: z0 + j * FINE.step })
+  const clear = (p: Vec2, y: number): boolean => collidersIn(net.world.set, { min: { x: p.x - r, z: p.z - r }, max: { x: p.x + r, z: p.z + r } }, (c) => c.blocksMove && c.lets !== 'person' && !isBore(c) && inTheWay(c, y, HEIGHTS.you.crouch)).every((c) => signedDistance(c.shape, p).distance > r - 1e-3)
+  const known = new Set<number>()
+  const key = (i: number, j: number): number => (i + 4000) * 8000 + j + 4000
+  const queue: (readonly [number, number, number])[] = nodes.map((n) => { const p = nodeCentre(net, n); return [Math.round((p.x - x0) / FINE.step), Math.round((p.z - z0) / FINE.step), net.y[n]!] as const })
+  for (const [i, j] of queue) known.add(key(i, j))
+  for (let h = 0; h < queue.length && queue.length < FINE.places; h++) {
+    const [i, j, y] = queue[h]!
+    const p = place(i, j)
+    const k = Math.floor((p.z - net.origin.z) / S) * net.cols + Math.floor((p.x - net.origin.x) / S)
+    if (back[k] === 1 && Math.abs(net.y[k]! - y) <= HEIGHTS.step && distance(p, nodeCentre(net, k)) < FINE.step) return true
+    for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+      if (known.has(key(i + di, j + dj))) continue
+      const q = place(i + di, j + dj)
+      const to = groundAt(level, q)
+      if (Math.abs(to - y) > HEIGHTS.step || !clear(q, to)) continue
+      known.add(key(i + di, j + dj))
+      queue.push([i + di, j + dj, to])
+    }
+  }
+  return false
 }
 
 // ---------------------------------------------------------------- the cheapest way through
@@ -127,7 +158,12 @@ export function wayThrough(level: BreachLevel, among: Uint8Array, ends: readonly
   const solid = (c: Collider): boolean => !isEdge(c) && !isBore(c) && c.lets !== 'person' && c.blocksMove
   const near = (p: Vec2, y: number, by: number): readonly Collider[] =>
     collidersIn(set, { min: { x: p.x - by, z: p.z - by }, max: { x: p.x + by, z: p.z + by } }, (c) => solid(c) && inTheWay(c, y, HEIGHTS.you.crouch)).filter((c) => signedDistance(c.shape, p).distance < by - 1e-3)
-  const inWay = (k: number): readonly Collider[] => ((net.open[k]! & 1) !== 0 ? [] : near(at(k), net.y[k]!, r))
+  /** What shuts a cell; where that is a cut's wall alone, what stands so near it that nobody passes between the two. */
+  const inWay = (k: number): readonly Collider[] => {
+    if ((net.open[k]! & 1) !== 0) return []
+    const by = near(at(k), net.y[k]!, r)
+    return by.length > 0 ? by : near(at(k), net.y[k]!, r + 0.3).filter((c) => prices.solid(c) !== null)
+  }
   /** What stands on the lip between two cells that are open both. */
   const onLip = (a: number, b: number): readonly Collider[] => {
     if ((net.open[a]! & net.open[b]! & 1) === 0 || stepsTo(net, DROPS, a, b)) return []
@@ -139,9 +175,8 @@ export function wayThrough(level: BreachLevel, among: Uint8Array, ends: readonly
   const enter = (k: number): number => {
     let p = prices1.get(k)
     if (p === undefined) {
-      const by = inWay(k)
       // Shut by a cut's edge and nothing else: gone by where the edge is climbed, dearer than to take away what stands beside it.
-      prices1.set(k, (p = by.length === 0 && (net.open[k]! & 1) === 0 ? LIP : dearest(by)))
+      prices1.set(k, (p = (net.open[k]! & 1) !== 0 ? 0 : Math.max(LIP, dearest(inWay(k)))))
     }
     return p
   }
