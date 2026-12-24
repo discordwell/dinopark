@@ -174,5 +174,5 @@ function joined(level: BreachLevel, at: Vec2): boolean {
 /** The places the night's bodies cut off from the door: joined to it on the level before them (beforeBodies), not on `level`. */
 export function cutOff(level: BreachLevel): readonly (readonly [string, Vec2])[] {
   const before = beforeBodies(level)
-  return placesOf(level).filter(([, at]) => joined(before, at) && !joined(level, at))
+  return placesOf(level).filter(([, at]) => !joined(level, at) && joined(before, at))
 }

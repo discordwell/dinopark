@@ -1744,6 +1744,10 @@ export function tracerFrom(muzzle: Vec3, end: Vec3): { at: Vec3; facing: number;
 
 export function breachView(act: BreachAct, events: readonly GameEvent[]): FirstPersonView {
   warmLeads(act)
+  return frameOf(act, events)
+}
+/** The view, and no work beside it for views to come. */
+export function frameOf(act: BreachAct, events: readonly GameEvent[]): FirstPersonView {
   // lane/no-screen (R237): with your own hands, nothing over the picture; every other night's frame is as it was.
   return asBorn(act, withoutScreen(act, openingFrame(act, landFrame(act.level, act.breach, parkFrame(act, events))), events))
 }

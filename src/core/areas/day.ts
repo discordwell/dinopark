@@ -10,7 +10,8 @@ import { withJars } from './laboratory.ts'
 import { herdNight, rangeLand, suggestedKeep, touching } from './range.ts'
 import { groundOf } from './site.ts'
 import { areaOf, withArea, type Area, type Happened, type Isle, type LetterOutcome, type Range } from './state.ts'
-import { wishNow } from './wishes.ts'
+import { whereOf } from './where.ts'
+import { orderOf, wishNow } from './wishes.ts'
 
 export interface Passed { readonly isle: Isle; readonly happened: readonly Happened[] }
 
@@ -125,5 +126,20 @@ export function wishesMet(isle: Isle): Passed {
     if (gift && !next.bred.jars.some((j) => j.copy === gift[1])) next = { ...next, bred: withJars(next.bred, [{ trait: gift[0], copy: gift[1], of: null }], happened) }
     next = { ...next, cashM: next.cashM + w.paysM, wishes: { ...next.wishes, [heart]: (next.wishes[heart] ?? 0) + 1 }, asks: { ...next.asks, [heart]: next.day + 1 } }
   }
-  return { isle: next, happened }
+  return { isle: askable(next), happened }
+}
+
+/**
+ * Nobody asks for what cannot be had (where.ts): a wish that nothing on its heart's ground lets stand waits behind the first that
+ * can be done now; where none can, that heart is quiet till the morning.
+ */
+export function askable(isle: Isle): Isle {
+  let next = isle
+  for (const heart of HEARTS) {
+    const w = wishNow(next, heart)
+    if (!w || w.done || whereOf(next, heart, w.id)) continue
+    const at = next.wishes[heart] ?? 0, order = orderOf(next, heart), can = order.find((id, i) => i > at && whereOf(next, heart, id) !== null)
+    next = can ? { ...next, order: { ...next.order, [heart]: [...order.slice(0, at), can, ...order.slice(at).filter((id) => id !== can)] } } : { ...next, asks: { ...next.asks, [heart]: next.day + 1 } }
+  }
+  return next
 }

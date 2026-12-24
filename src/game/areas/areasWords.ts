@@ -13,6 +13,7 @@ import type { Area } from '../../core/areas/state.ts'
 import { HEART, NET, RATING, areaSpec, type AreaId, type HeartId, type LetterId, type PieceKind, type WishId } from '../../core/data/areas.ts'
 import type { Tag } from '../../core/data/frontBack.ts'
 import type { NightReport } from '../../core/frontback/morning.ts'
+import type { Shelf, Tile, Where } from '../../core/areas/where.ts'
 import { KIND, isPath } from '../../core/frontback/park.ts'
 import { daysAt } from '../../core/running/clock.ts'
 import { animalName } from '../../core/view/fbWords.ts'
@@ -100,7 +101,7 @@ export const WISH_SAYS: Readonly<Record<WishId, string>> = {
   quietBeds: "Nobody sleeps beside the runway. Build me a resort where you can't hear the planes.",
   roomView: 'Give a resort two things to wake up to. Water, an animal, a herd.',
   threeStars: "Three animals with three stars, right where they land, and they'll stay the week.",
-  tower: 'Put up a tower that sees three kinds that go together. Three kinds of hunter. Three big ones. Click an animal to see what a tower there would look at.',
+  tower: 'Put up a tower that sees three kinds that go together.',
   threeViews: 'One resort with three things out of its windows. They will fight over the rooms.',
   sixStars: 'Six animals here with three stars, and nobody will ask how long the flight was.',
   manySaddles: 'Fifty riders a day want saddles. The long necks carry whole families.',
@@ -154,12 +155,36 @@ export const KIND_SEEN: Readonly<Record<Tag, string>> = {
 /** A wish in the few words of its card. */
 export const WISH_SHORT: Readonly<Record<WishId, string>> = {
   quietBeds: 'A resort out of earshot of the planes', roomView: 'A resort with two things to look at', threeStars: 'Animals here with three stars',
-  tower: 'A tower that sees three hunters, or three big kinds', threeViews: 'One resort, things to look at', sixStars: 'Animals here with three stars', manySaddles: 'Riders the animals can carry', grandLoop: 'Things to see on the loop', station: 'Safety on the open range', greatRange: 'Squares of range at the jeep gate',
+  tower: 'A tower that sees three that go together', threeViews: 'One resort, things to look at', sixStars: 'Animals here with three stars', manySaddles: 'Riders the animals can carry', grandLoop: 'Things to see on the loop', station: 'Safety on the open range', greatRange: 'Squares of range at the jeep gate',
   loop: 'A riding loop, squares long', saddles: 'Animals the grooms can reach', loopWater: 'The loop past water', loopClear: 'Sights on a loop nothing crosses', loopHunter: 'The loop past a hunter',
   range: 'Squares of range at the jeep gate', prey: 'Plant-eaters on the jeep range', hunters: 'Raptors on it, and hunting open', breeding: 'Hunters and plant-eaters on a second range', lodgeBeds: 'A resort here, away from the guns',
   raptorHeads: 'Raptors shot on the range', rexHead: 'A tyrannosaur shot on the jeep range',
   lookout: 'A lookout that sees them fly', dive: 'Water under the net', flock: 'Pteranodons under the net', cliffBeds: 'A resort that looks out on them', greatNet: 'Squares under the net', allShows: 'Things guests see them do',
   pair: 'Two of a kind that can see each other', calls: 'Kinds of young with a grown one in sight of the yard', teeth: 'Hunters and plant-eaters both laying', away: 'Raised here, standing in other areas', fullYard: 'Young in the yard at once', rexEgg: 'A tyrannosaur’s egg',
+}
+
+/** A wish as its heart says it, and in the few words of its card: the tower's by what stands there, so that nobody hunts for one that cannot be (isle-4b: ten clicks, and none to be found). */
+export const WISH_ASKED = (wish: WishId, at: Where | null): string => {
+  if (at?.on !== 'tower') return WISH_SAYS[wish]
+  const { tower: t } = at, three = KIND_SEEN[t.tag]
+  if (!t.with) return `From ${t.sees[0]}’s platform they see ${three}: ${inARow(t.sees)}. Put a tower there. It is a button on ${t.sees[0]}’s card.`
+  const who = t.with.name ?? `a ${animalName(t.with.species).toLowerCase()}`
+  return `Let me show you a place. With ${who} there, one platform sees ${three}, and a tower can go up on it.`
+}
+export const WISH_SHORT_NOW = (wish: WishId, at: Where): string => (at.on === 'tower' ? `A tower that sees ${KIND_SEEN[at.tower.tag]}` : WISH_SHORT[wish])
+/** The tools' shelves, as their tabs say. */
+export const SHELF_NAME: Readonly<Record<Shelf | 'garden' | 'rides', string>> = { animals: 'Animals', build: 'Build', range: 'Range', loop: 'Loop', net: 'Net', young: 'Young', garden: 'Garden', rides: 'Rides' }
+const TILE_NAME = (t: Tile): string => (t.startsWith('lot:') ? (ANIMAL_PLURAL[t.slice(4)] ?? t.slice(4)) : { resort: 'a resort', station: 'a guard station', fence: 'a new range', loop: 'draw a loop', mast: 'a mast', lookout: 'a lookout', flyer: 'a pteranodon' }[t as Exclude<Tile, `lot:${string}`>])
+/** Under an ask, where it is done: a click leads there. */
+export const WHERE_SAYS = (at: Where, area: Area): string =>
+  at.on === 'shelf' ? (at.tile ? `${SHELF_NAME[at.shelf]}: ${TILE_NAME(at.tile)}` : SHELF_NAME[at.shelf])
+    : at.on === 'range' ? 'On the range’s sign'
+      : at.on === 'pen' ? `On ${area.site.pens.find((p) => p.id === at.pen)?.name ?? 'its'}’s card`
+        : at.tower.with ? 'Show me where' : `On ${at.tower.sees[0]}’s card`
+/** What is in hand is the one that makes the tower asked for: whose ground the gold is. */
+export const FOR_TOWER = (at: Extract<Where, { on: 'tower' }>, area: Area): string => {
+  const { pen, tag, with: w } = at.tower, whose = pen === null || (w?.act.do === 'site' && w.act.action.type === 'move' && w.act.action.id === pen) ? 'its own' : `${area.site.pens.find((p) => p.id === pen)?.name ?? ''}’s`
+  return `On the gold, ${whose} platform sees ${KIND_SEEN[tag]}. Then the tower is a button on ${whose === 'its own' ? 'its' : whose} card.`
 }
 
 export const HELD_BY = (r: IsleReading): string => {
@@ -296,6 +321,9 @@ export const WILD_SAYS: Readonly<Record<Exclude<AreaId, HeartId>, string>> = {
 }
 
 export const SAY = {
+  /** On a tile that buys at one click, once it was clicked. */
+  buyFor: (m: number): string => `Buy for $${m.toFixed(0)}M?`,
+
   landed: 'This is us. The animals came over in crates: put each one where you want it.',
   crates: 'Guests come up the path at the front. Keepers come by the lane at the back.',
   firstBeds: (rooms: number): string => `They sleep where there are rooms, and only ${rooms} are let. Build a resort.`,

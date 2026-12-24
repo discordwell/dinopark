@@ -323,7 +323,7 @@ function wall(m: Cut, g: Ground, e: Ground['edges'][number]): void {
   m.quad(ink, at(-0.02, top, o), at(1.02, top, o), at(1.02, top, i), at(-0.02, top, i))
   if (!brink) return
   m.quad(ink, at(1.02, top - 0.1, i), at(-0.02, top - 0.1, i), at(-0.02, top, i), at(1.02, top, i))
-  const post = bollardOn(g.land, e, { x: nx, z: nz })
+  const post = bollardOn(g.land, e, () => ({ x: nx, z: nz }))
   if (post === null) return
   m.surface = tile.enamel
   const h = LAND.brink.high

@@ -26,7 +26,7 @@ import { spawnActors, startHeadline } from './animals/spawn.ts'
 import { withBodies } from './bodies.ts'
 import { landOpened, NOTHING_OPENED, toOpen, type Opened } from './opened.ts'
 import { withHeights } from './heights.ts'
-import { breachView } from '../view/firstPersonView.ts'
+import { frameOf } from '../view/firstPersonView.ts'
 import type { MapSource } from '../../contract/paper.ts'
 import type { EntityView } from '../../contract/view.ts'
 import { atan2 } from '../geom/exactMath.ts'
@@ -56,7 +56,7 @@ function laidOut(act: BreachAct, heart: ReturnType<typeof heartOf>, how?: Laying
   const cleared = new Set<number>((how?.late ?? 0) === 0 ? [] : thrownDown(act.park))
   let open: Opened = NOTHING_OPENED
   /** The night's own things, before anything is dug. */
-  const built = (): { readonly roomed: BreachAct; readonly housed: BreachLevel } => {
+  const built = (): { readonly roomed: BreachAct; readonly housed: BreachLevel; readonly frame: readonly EntityView[] } => {
     const begun: BreachAct = { ...act, level: { ...withOwnPieces(act.level, act.park, cleared), heights: true, ...(heart === null ? {} : { houses: housesOf(heart) }) } }
     const all = withWay(begun, 'map', { rooms: true, ...(how === undefined ? {} : { halls: how.halls, late: how.late }) })
     // R339, R341: an area he comes to by road has no chair of his; the later he comes the fewer of its lamps burn.
@@ -65,24 +65,25 @@ function laidOut(act: BreachAct, heart: ReturnType<typeof heartOf>, how?: Laying
     const round = heart === null ? roomed.level : withBodies(layHouses(roomed.level, heart), act.park, act.risk)
     // The town's wall stands where the town is: an area's gate on the journey (R339) leads to a road.
     const housed: BreachLevel = { ...round, geometry: { ...round.geometry, colliders: [...round.geometry.colliders, ...(how === undefined ? townWall(round, act.park) : [])] } }
-    return { roomed, housed }
+    // What the night's frame draws standing still beside its scenery, on flat ground yet: the stations and their boxes, the shelter, the airfield's radio, the town's gate.
+    const frame = frameOf(roomed, []).entities.filter((e) => /^(station:|building:strongpoint|way:(checkpoint|gate|radio|wreck)|lamp:station:)/.test(e.key))
+    // And the lamp posts by the hatches.
+    for (const h of (roomed.level.rooms ?? []).flatMap((r) => r.hatches)) if (h.bed !== undefined) frame.push(standing('keeper.bed', h.bed, atan2(h.at.x - h.bed.x, h.at.z - h.bed.z)))
+    return { roomed, housed, frame }
   }
   /** And the land dug round them. */
-  const dug = ({ roomed, housed }: ReturnType<typeof built>): { readonly roomed: BreachAct; readonly housed: BreachLevel; readonly land: LandLevel | null } => {
+  const dug = (own: ReturnType<typeof built>): ReturnType<typeof built> & { readonly land: LandLevel | null } => {
+    const { housed } = own
     const laid = landOf(housed, act.park, [...open.raised])
-    return { roomed, housed, land: laid === null || housed.own === undefined ? laid : { ...laid, lamps: [...laid.lamps, ...ownLamps(housed)] } }
+    return { ...own, land: laid === null || housed.own === undefined ? laid : { ...laid, lamps: [...laid.lamps, ...ownLamps(housed)] } }
   }
   /** Everything stood on it, but what is opened. */
-  const stood = ({ roomed, housed, land: whole }: ReturnType<typeof dug>): { readonly tall: BreachLevel; readonly traps: readonly Spot[] } => {
+  const stood = ({ housed, frame, land: whole }: ReturnType<typeof dug>): { readonly tall: BreachLevel; readonly traps: readonly Spot[] } => {
     const land = whole === null ? null : landOpened(whole, open)
     const kept = housed.geometry.colliders.filter((c) => !open.solids.has(c.id))
     const grounded: BreachLevel = { ...housed, ...(land === null ? {} : { land }), geometry: { ...housed.geometry, colliders: land === null ? kept : [...kept.filter((c) => flatKept(housed, land, c)), ...landColliders(housed, land)] } }
     // What the player built for pleasure (R287): at the heights it stands at, and torn open where it stood across the only way.
     const his = ownStands(grounded, act.park, open.own)
-    // What the night's frame draws standing still beside its scenery, on flat ground yet: the stations and their boxes, the shelter, the airfield's radio, the town's gate.
-    const frame = breachView(roomed, []).entities.filter((e) => /^(station:|building:strongpoint|way:(checkpoint|gate|radio|wreck)|lamp:station:)/.test(e.key))
-    // And the lamp posts by the hatches.
-    for (const h of (roomed.level.rooms ?? []).flatMap((r) => r.hatches)) if (h.bed !== undefined) frame.push(standing('keeper.bed', h.bed, atan2(h.at.x - h.bed.x, h.at.z - h.bed.z)))
     const { level: tall, traps } = ownOpened(clearWalks(withHeights(withCoasters(withCableways(his, act.park, [...topsOf(his), ...railTops(his, act.park), ...cableTops(act.park, his.cellWorldMetres)]), act.park), act.park, act.risk, frame)))
     return { tall, traps }
   }

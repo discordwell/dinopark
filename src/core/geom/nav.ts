@@ -225,25 +225,25 @@ function orthogonalNeighbours(cols: number, rows: number, k: number): number[] {
 
 /** Labels joined walkable areas by flood fill. Diagonal moves need both sides open, so four ways reach the same cells. */
 function labelRegions(cols: number, rows: number, blocked: Uint8Array): Int32Array {
-  const region = new Int32Array(cols * rows).fill(-1), queue = new Int32Array(cols * rows)
+  const region = new Int32Array(cols * rows).fill(-1)
+  // Row by row: each cell takes the label of the one before it or over it, and labels that meet are one from there on; numbered at last as they come, row by row.
+  const one: number[] = []
+  const root = (l: number): number => { while (one[l] !== l) l = one[l] = one[one[l]!]!; return l }
+  for (let j = 0, k = 0; j < rows; j++) for (let i = 0; i < cols; i++, k++) {
+    if (blocked[k] === 1) continue
+    const west = i > 0 ? region[k - 1]! : -1, north = j > 0 ? region[k - cols]! : -1
+    if (west === -1 && north === -1) { region[k] = one.length; one.push(one.length); continue }
+    region[k] = west === -1 ? north : west
+    if (west === -1 || north === -1 || west === north) continue
+    const a = root(west), b = root(north)
+    if (a !== b) one[Math.max(a, b)] = Math.min(a, b)
+  }
+  const named = new Int32Array(one.length).fill(-1)
   let label = 0
-  for (let seed = 0; seed < region.length; seed++) {
-    if (blocked[seed] || region[seed] !== -1) continue
-    let tail = 0
-    const add = (k: number): void => {
-      if (blocked[k] === 1 || region[k] !== -1) return
-      region[k] = label
-      queue[tail++] = k
-    }
-    add(seed)
-    for (let head = 0; head < tail; head++) {
-      const k = queue[head]!, i = k % cols
-      if (i > 0) add(k - 1)
-      if (i < cols - 1) add(k + 1)
-      if (k >= cols) add(k - cols)
-      if (k < (rows - 1) * cols) add(k + cols)
-    }
-    label++
+  for (let k = 0; k < region.length; k++) {
+    if (region[k] === -1) continue
+    const r = root(region[k]!)
+    region[k] = named[r] === -1 ? (named[r] = label++) : named[r]!
   }
   return region
 }

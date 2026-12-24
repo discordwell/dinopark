@@ -179,6 +179,7 @@ export function withHeights(level: BreachLevel, park: ParkState, risk?: RiskReco
     return [lowWall(level, e, h.half, h.tall)]
   })
   const laid = [...colliders, ...drawn]
-  const seen = seenBodies(level, [...scenery.entities, ...(scenery.life?.laid ?? []), ...stood], [...laid, ...worldOf(level).set.colliders.filter((c) => !level.geometry.colliders.includes(c))])
+  const its = new Set(level.geometry.colliders)
+  const seen = seenBodies(level, [...scenery.entities, ...(scenery.life?.laid ?? []), ...stood], [...laid, ...worldOf(level).set.colliders.filter((c) => !its.has(c))])
   return { ...level, geometry: { ...level.geometry, colliders: [...laid, ...seen, ...overhead(level, scenery.entities)] } }
 }

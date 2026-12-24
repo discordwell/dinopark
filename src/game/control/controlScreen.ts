@@ -9,6 +9,7 @@ import { words } from '../front/words.ts'
 import { COMFORT } from '../../core/view/comfort.ts'
 import { isStopped } from '../front/stopped.ts'
 import { CONTROL_TICKS } from '../../core/data/control.ts'
+import { CREW_CALLS } from '../../core/view/controlWords.ts'
 import { giveOrder, resumeEscape, startEscape, stepEscape, type Fight } from '../../core/control/escape.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import { SITE_X, SITE_Y, type Spot } from '../../core/control/ground.ts'
@@ -17,13 +18,13 @@ import { armed, loose, type Case, type Escape, type Order } from '../../core/con
 import { sideOf, xOf, yOf, type FbPark } from '../../core/frontback/park.ts'
 import type { Stage } from '../../gfx/stage.ts'
 import { drawnWhole } from '../tech/drawnWhole.ts'
-import { CSS, createBar, type Bar } from './bar.ts'
+import { CSS, callOf, createBar, type Bar } from './bar.ts'
 import { createFigures, type Figures } from './figures.ts'
 import { createControlSound } from './hear.ts'
 import { lensOf, onGround, onScreen, widened, type Box, type Lens } from '../../core/view/controlFrame.ts'
 import { drawMap, type Standing } from './map.ts'
 import { createPicture, type Hand, type Picture, type Shown } from './picture.ts'
-import { TURN_CSS, TURN_SECONDS, createTurn, type Turn } from './turn.ts'
+import { BEATS, TURN_CSS, TURN_SECONDS, createTurn, type Turn } from './turn.ts'
 
 export interface ControlHost {
   readonly stage: Stage
@@ -74,11 +75,13 @@ export interface ControlOptions {
   readonly big?: (() => void) | undefined
   /** It was left in the middle: it goes on from there, the chair turning to it again. */
   readonly left?: Fight | undefined
+  /** Nobody has sat here before: until somebody is sent the crew calls over its cards what a click does and what it is for. */
+  readonly first?: boolean | undefined
   /** Called after each order taken, for the save. */
   readonly ordered?: (() => void) | undefined
 }
 
-export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: EscapeResult) => void, { big, left, ordered }: ControlOptions = {}): ControlView {
+export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: EscapeResult) => void, { big, left, first = false, ordered }: ControlOptions = {}): ControlView {
   const { stage } = host
   const canvas = stage.renderer.domElement
   const style = document.createElement('style')
@@ -202,8 +205,16 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
     const q = e.units.filter((x) => usable(x.id)).map((x) => ({ id: x.id, at: picture.unitAt(e, x, 1) })).map((x) => ({ id: x.id, d: Math.hypot(x.at.x - p.x, x.at.y - 8 * u - p.y) })).sort((m, n) => m.d - n.d)[0]
     return q && q.d < GRAB * u ? q.id : null
   }
+  /** This screen has the glass, or is coming up in it: a click counts from here on, where it looks to be. */
+  const inside = (): boolean => beat === 'fight' || (beat === 'there' && t >= BEATS.into[0])
+  /** A point of the page on this screen's own picture, which the chair's turn still has smaller. */
+  const onRoot = (ev: PointerEvent): { x: number; y: number } => {
+    if (beat !== 'there') return { x: ev.clientX, y: ev.clientY }
+    const at = root.getBoundingClientRect()
+    return at.width > 0 ? { x: ((ev.clientX - at.left) / at.width) * width, y: ((ev.clientY - at.top) / at.height) * height } : { x: ev.clientX, y: ev.clientY }
+  }
   const give = (order: Order): boolean => {
-    if (beat !== 'fight') return false
+    if (!inside()) return false
     const ok = giveOrder(e, order)
     if (order.kind === 'send') sound.play(ok ? 'radio.chatter' : 'ui.refuse', 0.8)
     else if (order.kind === 'arms' && ok) sound.play('ui.click')
@@ -220,12 +231,17 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
     }
   }
   const inBar = (target: EventTarget | null): boolean => target instanceof Element && target.closest('.ctl-bar') !== null
+  /** Until when, on the clock, the crew says that one of them is to be clicked first. */
+  let whom = -1
+  const cardAt = (p: { x: number; y: number }): HTMLElement | undefined => bar.cards.find((el) => { const b = el.getBoundingClientRect(); return p.x >= b.left && p.x <= b.right && p.y >= b.top && p.y <= b.bottom })
   const onDown = (ev: PointerEvent): void => {
-    if (beat !== 'fight' || !holder.contains(ev.target as Node)) return
+    if (!holder.contains(ev.target as Node)) return
+    // While the chair turns there is nothing under the hand: heard, and no more.
+    if (!inside()) { if (beat === 'there' || beat === 'back') sound.play('ui.refuse', 0.35); return }
     ev.preventDefault()
-    const p = { x: ev.clientX, y: ev.clientY }
+    const p = onRoot(ev)
     point = p
-    const card = ev.target instanceof Element ? ev.target.closest<HTMLElement>('.ctl-card') : null
+    const card = beat === 'there' ? cardAt({ x: ev.clientX, y: ev.clientY }) ?? null : ev.target instanceof Element ? ev.target.closest<HTMLElement>('.ctl-card') : null
     if (card) {
       const id = Number(card.dataset.unit)
       if (!usable(id)) { sound.play('ui.refuse', 0.5); return }
@@ -241,9 +257,10 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
     if (chosen !== null) { sendTo(chosen, p); chosen = null; return }
     const unit = unitNear(p)
     if (unit !== null) { held = unit; pressed = p; sound.play('ui.pick', 0.6) }
+    else if (beastNear(p) !== null) { whom = clock + 3.5; sound.play('ui.refuse', 0.5) }
   }
   const onMove = (ev: PointerEvent): void => {
-    point = { x: ev.clientX, y: ev.clientY }
+    point = onRoot(ev)
     const at = document.elementFromPoint(ev.clientX, ev.clientY)
     overBar = inBar(at)
     const card = at?.closest<HTMLElement>('.ctl-card')
@@ -254,7 +271,7 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
     const id = held, from = pressed!
     held = null
     pressed = null
-    const p = { x: ev.clientX, y: ev.clientY }
+    const p = onRoot(ev)
     // Let go where it was taken: it is chosen, and the next click sends it.
     if (Math.hypot(p.x - from.x, p.y - from.y) < 8 * u) { chosen = chosen === id ? null : id; return }
     if (inBar(document.elementFromPoint(p.x, p.y))) return
@@ -300,6 +317,14 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
     const unit = e.units.find((x) => x.kind === 'keepers')!, card = bar.cards[unit.id]!.getBoundingClientRect()
     return { from: { x: card.left + card.width / 2, y: card.top }, unit: unit.id, beast: 0, t: ((t - 1.6) % 2.4) / 2.4 }
   }
+  /** What the crew calls: the first time, until one of them is sent; and whenever the animal was clicked with nobody chosen. */
+  const calls = (): ReadonlyMap<number, string> | null => {
+    if (beat !== 'fight' || big) return null
+    const it = (e.beasts.find(loose) ?? e.beasts[0]!).name, id = held ?? chosen, able = e.units.filter((x) => usable(x.id))
+    if (id === null && clock < whom) return new Map(able.map((x) => [x.id, CREW_CALLS.whom]))
+    if (!first || e.orders.some((o) => o.order.kind === 'send')) return null
+    return new Map(id !== null ? [[id, CREW_CALLS.chosen(it)]] : able.map((x) => [x.id, callOf(e, x, it)]))
+  }
   let rolled = 0
   const paint = (): void => {
     // A play-test's step shows its last frame alone (tools/proof/stepClock.ts).
@@ -309,6 +334,7 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
     k.setTransform(ratio, 0, 0, ratio, 0, 0)
     picture.draw(k, e, Math.min(1, acc * CONTROL_TICKS), clock, hand(), shown())
     bar.sync(e, held ?? chosen)
+    bar.calls(calls())
     bar.roll(e, clock - rolled)
     rolled = clock
   }

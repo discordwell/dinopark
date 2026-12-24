@@ -138,8 +138,8 @@ export function sightName(park: FbPark, { thing }: Pick<SightMark, 'thing'>): st
 }
 
 /** What stands on a square, as people call it; null where nothing does. */
-function standsAt(park: FbPark, cell: number, posts: readonly LinePost[]): string | null {
-  if (posts.some((p) => postCells(p).includes(cell))) return LINE_HAND.itself
+const standsAt = (park: FbPark, cell: number, posts: readonly LinePost[]): string | null => (posts.some((p) => postCells(p).includes(cell)) ? LINE_HAND.itself : thingAt(park, cell))
+export function thingAt(park: FbPark, cell: number): string | null {
   const k = park.kind[cell]!, owner = park.owner[cell]!
   if (isLane(k)) return WORKS_CALLED.lane
   if (isPath(k)) return 'the walk'
