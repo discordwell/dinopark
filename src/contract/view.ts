@@ -491,6 +491,8 @@ export interface FirstPersonView {
   readonly breathing?: Breathing
   /** The one night (src/contract/room.ts): the zone's room you are under, or the nearest. Absent on every other night. */
   readonly room?: RoomView
+  /** What carries him as it drives (R340), by its entities' keys and how its lamps' begin: between two ticks it is drawn with the eye, or the eye would hang back into its seat. */
+  readonly rides?: { readonly entities: readonly string[]; readonly lamps: string }
   /**
    * Round nineteen, step 5 (BreachState.boarding): seconds since you reached the helicopter's pad, of `of`
    * (HELI_BOARD.seconds), while your input is ignored before the night ends; the view draws the climb and the

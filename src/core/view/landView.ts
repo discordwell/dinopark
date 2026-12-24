@@ -18,7 +18,7 @@ import { ownRoofs } from './ownView.ts'
 import { entity, v3 } from './parkPlan.ts'
 import { nameSpots } from './roomPieces.ts'
 import { signpostsOf } from './signposts.ts'
-import { forkSignpost, smokeOver } from './roadView.ts'
+import { roadSignposts, smokeOver } from './roadView.ts'
 
 const within = (land: LandLevel, p: { readonly x: number; readonly z: number }): boolean =>
   p.x >= land.bounds.min.x && p.x <= land.bounds.max.x && p.z >= land.bounds.min.z && p.z <= land.bounds.max.z
@@ -73,7 +73,7 @@ export function landScenery(level: BreachLevel, flat: SceneryView): SceneryView 
   }
   entities.push(...planting(land, g))
   const gone = new Set(land.gone ?? [])
-  const signposts = level.road !== undefined ? forkSignpost(level.road, (p) => surfaceAt(g, p.x, p.z)) : level.paper === undefined ? undefined : signpostsOf(land, level.paper)
+  const signposts = level.road !== undefined ? roadSignposts(level.road, (p) => surfaceAt(g, p.x, p.z)) : level.paper === undefined ? undefined : signpostsOf(land, level.paper)
   for (const t of land.things) if (signposts === undefined || t.asset !== 'prop.sign.pip') entities.push(entity(`land:thing:${t.id}`, t.asset, v3(t.at.x, surfaceAt(g, t.at.x, t.at.z), t.at.z), { facing: t.facing, ...(t.asset === 'prop.jeep' ? { clip: 'wreck' as const } : {}) }))
   return {
     ...flat,
@@ -179,7 +179,7 @@ const WALK_LAMPS = /^lamp:\d+$/
 const FROM_EYE = /:(muzzle|tracer|spark|blood)$/
 
 /** What gives its own height already: the keeper rooms' pieces, above and below (roomView.ts), the houses with what moves in them (builtView.ts), what the player built (ownView.ts), and the small ones that run across (stirs.ts). */
-const OWN_HEIGHT = /^(zone\d|room:|built:|mover:|own:|stir:|lamp:(bed|hatch|mast|built|own):)/
+const OWN_HEIGHT = /^(zone\d|room:|built:|mover:|own:|stir:|jeep:|lamp:(bed|hatch|mast|built|own):)/
 
 /** The frame on the land. `flat` has its animals (and their eyes) and its camera at their heights already (firstPersonView). */
 export function landFrame(level: BreachLevel, b: BreachState, flat: FirstPersonView): FirstPersonView {
