@@ -341,14 +341,14 @@ function laidIn(room: Bounds, hatches: readonly Vec2[], order: readonly number[]
 }
 
 /** Half a hall's ground along x and z, its siren's wall the way `faces` looks (a yaw). */
-function halfFacing(plan: HallPlan | undefined, faces: number): Vec2 {
+export function halfFacing(plan: HallPlan | undefined, faces: number): Vec2 {
   if (plan === undefined) return ROOM.half
   const { long, wide } = plan.half
   return Math.abs(forward(faces).x) > 0.5 ? { x: long, z: wide } : { x: wide, z: long }
 }
 
 /** Where a hall that faces so has its doors. */
-const doorsOf = (plan: HallPlan | undefined, faces: number): DoorWalls => ({ siren: sirenWall(plan, faces), ...(plan === undefined ? {} : { corner: plan.corner }) })
+export const doorsOf = (plan: HallPlan | undefined, faces: number): DoorWalls => ({ siren: sirenWall(plan, faces), ...(plan === undefined ? {} : { corner: plan.corner }) })
 
 /** Whether a tunnel to `h` runs back through the hall it comes from. */
 export const throughHall = (box: Bounds, h: Vec2, { mouth, bend }: Pick<ZoneHatch, 'mouth' | 'bend'>): boolean => {
@@ -360,7 +360,7 @@ export const throughHall = (box: Bounds, h: Vec2, { mouth, bend }: Pick<ZoneHatc
 const sirenWall = (plan: HallPlan | undefined, faces: number): { readonly out: Vec2; readonly clear: number } => ({ out: forward(faces), clear: plan === undefined ? ROOM.panel.acrossMetres / 2 + ROOM_ART.tunnel.wide / 2 + 0.5 : Infinity })
 
 /** R354: which way a hall lies: with its siren's wall where no tunnel then runs through the hall, and they are the shortest. `to`: the hatches of a hall that stands on `box`. Ties go north, south, west, east. */
-function hallFaces(plan: HallPlan | undefined, at: Vec2, hatches: (box: Bounds) => readonly Vec2[]): number {
+export function hallFaces(plan: HallPlan | undefined, at: Vec2, hatches: (box: Bounds) => readonly Vec2[]): number {
   const cost = (faces: number): number => {
     const half = halfFacing(plan, faces), box = { min: sub(at, half), max: add(at, half) }, to = hatches(box)
     return faults(box, to, tunnelsOf(box, to, doorsOf(plan, faces))).cost
