@@ -180,6 +180,8 @@ export const RIDER_SAYS = {
   up: ['You can see everything.', 'It swings!', 'Hold on to your hat.'],
   rode: [(p) => `We flew over ${p}!`, (p) => `Again! ${p} was right there.`, (p) => `The best bit was ${p}.`] as readonly ((pen: string) => string)[],
   nothing: 'It was a nice sit down.',
+  /** On the island, of one that came over from the zoo (R358). */
+  known: (ride: string): string => `We rode ${ride} at the old zoo. We came for it.`,
   works: 'From up there it’s all lanes and yards.',
   tame: 'Too tame for me.',
   wild: 'Too wild for the little one.',

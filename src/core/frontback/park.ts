@@ -109,6 +109,8 @@ export interface FbPiece {
   readonly day: number
   /** A statue's animal: its pen, and what it was when it was cast, for when it is gone. */
   readonly of?: { readonly pen: number; readonly species: SpeciesId; readonly name: string; readonly coat?: string; readonly genes?: Genes; /** R349: what of its life it is held in; absent: as it stands. */ readonly moment?: Moment }
+  /** R362: a plate on it with his own words. */
+  readonly plate?: string
   /** On the island: a statue that came over in its animal's crate (R329). It cost nothing here and brings nothing back: taken up, it waits to be stood somewhere else. */
   readonly came?: true
 }

@@ -150,7 +150,7 @@ export function crew(e: Escape, u: Unit): void {
       }
       const to = 'spot' in aim ? (u.stop ??= stopFor(e.ground, u.at, aim.spot)) : footing(e.ground, 'truck', aimAt(e, aim))
       const b = 'beast' in aim ? e.beasts[aim.beast]! : null
-      const stop = b ? (b.mood === 'asleep' || b.mood === 'slowed' ? 7 : u.kind === 'keepers' ? KEEPERS_STOP : b.seen ? TEAM.stops : 10) : 2
+      const stop = b ? (b.mood === 'asleep' || b.mood === 'slowed' ? 7 : u.kind === 'keepers' ? KEEPERS_STOP : !b.seen ? 10 : b.wild.nature === 'runner' ? ARMS[e.arms].metres * TEAM.stopsReach : TEAM.stops) : 2
       const close = b && b.seen && far(u.at, b.at) <= stop && clear(e.ground, u.at, b.at)
       if (moveOn(e, u, to, 'truck', u.kind === 'keepers' ? KEEPERS.cart : TEAM.truck, b ? 6 : 2) || close) {
         go(u, 'down', e.tick + ticks(TEAM.down))
@@ -338,12 +338,28 @@ function airTo(u: Unit, to: Spot, near: number): boolean {
   return d - step <= near
 }
 
+// ---------------------------------------------------------------- what they wait for
+
+/** Why men sent at an animal do nothing to it now: it is too far for what they fire, something stands between, it was lost sight of, or it runs from the keepers' feed. Null: they are at it, or on their way. */
+export type Waits = 'far' | 'blocked' | 'lost' | 'runs'
+export function waitsFor(e: Escape, u: Unit): Waits | null {
+  if (!u.aim || !('beast' in u.aim) || !armed(u) || (u.mode !== 'walk' && u.mode !== 'stand' && u.mode !== 'board')) return null
+  const b = e.beasts[u.aim.beast]!
+  if (!loose(b) || b.mood === 'slowed' || b.downAt >= 0) return null
+  if (!b.seen) return 'lost'
+  if (u.kind === 'keepers') return b.pace > 0.5 && b.wild.nature !== 'hunter' && far(b.at, u.at) > RUNNER.feedM ? 'runs' : null
+  const { metres } = ARMS[e.arms]
+  return far(b.at, u.at) > metres ? 'far' : sees(e, u.at, b.at, metres / (e.case.rain ? 0.6 : 1), LOOKS_OUT) ? null : 'blocked'
+}
+
 // ---------------------------------------------------------------- shooting
 
 /** What a unit's people shoot at now: what they were sent at when it is in reach, else the nearest animal that is. */
 export function shoot(e: Escape, u: Unit): void {
   const air = u.kind === 'helicopter'
-  if (air ? u.mode !== 'fly' : u.mode !== 'stand' && u.mode !== 'walk') return
+  // On their feet, or from the bed of the truck as it comes up to what they were sent at: darts only.
+  const aboard = u.kind === 'team' && (u.mode === 'ride' || u.mode === 'down')
+  if (air ? u.mode !== 'fly' : u.mode !== 'stand' && u.mode !== 'walk' && !(aboard && e.arms === 'stun')) return
   if (!armed(u) || e.tick < u.readyAt) return
   const arms: Arms = u.kind === 'keepers' ? 'stun' : e.arms
   const a = air ? ARMS.door[arms] : ARMS[arms]
@@ -351,12 +367,12 @@ export function shoot(e: Escape, u: Unit): void {
     // The keepers feed what can be fed: no dart for it unless they were sent at it and it runs.
     && !(u.kind === 'keepers' && (b.wild.nature === 'grazer' || b.wild.nature === 'tyrant'))
   const aimed = u.aim && 'beast' in u.aim ? e.beasts[u.aim.beast]! : null
-  const b = aimed && inReach(aimed) ? aimed : e.beasts.filter(inReach).sort((p, q) => far(p.at, u.at) - far(q.at, u.at))[0]
+  const b = aimed && inReach(aimed) ? aimed : aboard ? null : e.beasts.filter(inReach).sort((p, q) => far(p.at, u.at) - far(q.at, u.at))[0]
   if (!b) return
   const slow = u.kind === 'keepers' ? 1.7 : 1 + 0.25 * u.down
   u.readyAt = e.tick + ticks(a.every * slow)
   const unseen = !air && u.kind === 'team' && u.covered && (b.knows.get(u.id)?.tick ?? -1e9) < e.tick - ticks(3)
-  const chance = (unseen ? ARMS.hidden : a.hit)[b.pace < 0.5 ? 0 : b.pace < b.wild.run * 0.65 ? 1 : 2]! * (e.case.rain ? ARMS.rain : 1) * (u.kind === 'keepers' ? KEEPERS.volley / 0.7 : 1)
+  const chance = (unseen ? ARMS.hidden : a.hit)[b.pace < 0.5 ? 0 : b.pace < b.wild.run * 0.65 ? 1 : 2]! * (e.case.rain ? ARMS.rain : 1) * (u.kind === 'keepers' ? KEEPERS.volley / 0.7 : 1) * (aboard ? TEAM.aboardHits : 1)
   const hit = e.rng.next() < chance
   if (!air) turnTo(u, b.at)
   e.events.push({ kind: 'shot', unit: u.id, from: u.at, to: b.at, arms, hit, beast: b.id })

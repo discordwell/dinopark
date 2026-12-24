@@ -32,6 +32,10 @@ const good = (text: string): Line => ({ good: true, text: cap(text) }), bad = (t
 /** Why another kind waits while there is a lamp free: the nurse keeps it for the animal he wants. */
 const SAVED = (first: SpeciesId): string => `The last lamp is kept for a ${animalName(first).toLowerCase()}`
 
+/** All of them have a pair that lays. The hand and the head nurse say it in the same words: she promised eggs where the tip saw no nest free (day-2, 2026-12-24). */
+const TAKEN = (b: BroodReading): string => `${b.holds.nests === 2 ? 'both' : `all ${b.holds.nests}`} nests are taken`
+export const nestsFull = (b: BroodReading): boolean => b.pairs.filter((p) => p.lays).length >= b.holds.nests
+
 /** What a pen in the hand means to the nests: its mate, who would see it, whom it would stop, and the yard. `id` is the pen's own. */
 export function penLines(before: AreaReading, after: AreaReading, id: number): Line[] {
   const now = after.brood!, was = before.brood!, me = now.parents.find((p) => p.pen === id)!, species = kindOf(after, id)!
@@ -43,7 +47,7 @@ export function penLines(before: AreaReading, after: AreaReading, id: number): L
     const mate = whoIs(after, pair.pens[0] === id ? pair.pens[1] : pair.pens[0])
     if (pair.lays) out.push(good(`It sees ${mate}: eggs every ${HATCHERY.seasonDays} days`))
     else if (pair.why === 'hungry') out.push(dim(`It sees ${mate}: they lay once keepers feed them both`))
-    else if (pair.why === 'nests') out.push(bad(`It sees ${mate}, but every nest is taken`))
+    else if (pair.why === 'nests') out.push(bad(`It sees ${mate}. They would wait: ${TAKEN(now)}`))
     else if (pair.why === 'lamps') out.push(bad(`It sees ${mate}, but no lamp is free`))
     else if (pair.why === 'saved') out.push(dim(SAVED(now.first!)))
     else if (me.hunter === null) out.push(bad(`${mate} is in sight of a hunter, and will not sit`))
@@ -93,7 +97,7 @@ export const pairSays = (a: AreaReading, p: PairReading): Line => {
   const hunted = p.pens.map((id) => a.brood!.parents.find((q) => q.pen === id)!).find((q) => q.hunter !== null)
   return p.lays ? good(`Eggs ${eggsWhen(a, p)}`)
     : p.why === 'hunter' ? bad(`${whoIs(a, hunted!.hunter!)} can see ${whoIs(a, hunted!.pen)}`)
-      : p.why === 'hungry' ? bad('Not fed: no keepers reach them both') : p.why === 'lamps' ? bad('No lamp is free') : p.why === 'saved' ? dim(SAVED(a.brood!.first!)) : bad('Every nest is taken')
+      : p.why === 'hungry' ? bad('Not fed: no keepers reach them both') : p.why === 'lamps' ? bad('No lamp is free') : p.why === 'saved' ? dim(SAVED(a.brood!.first!)) : bad(`They wait: ${TAKEN(a.brood!)}`)
 }
 
 /** A pen's card: what it is to the nests. */
@@ -117,7 +121,7 @@ export const YARD_SAYS = (b: BroodReading): string => `${b.young.length} young, 
 
 export const SAY_BROOD = {
   about: `Two of a kind that see each other lay here, ${NURSERY.nests} pairs at a time. The lamp keeps the eggs warm, and the yard holds ${NURSERY.room} young ones.`,
-  gold: (name: string): string => `Gold is the ground ${name} can see. Stand it there and the two will lay.`,
+  gold: (name: string, b: BroodReading): string => `Gold is the ground ${name} can see. ${nestsFull(b) ? `Stand it there and the two are a pair. They would wait to lay: ${TAKEN(b)}.` : 'Stand it there and the two will lay.'}`,
   red: (name: string): string => `Red is the ground ${name} can see. My houses, a wood or anything you build throws a shadow in it.`,
   grown: (name: string): string => `${name} is grown. Stand it in a pen, here or in another area, or let a buyer have it.`,
   full: 'The yard is full. The next egg waits until somebody leaves.',

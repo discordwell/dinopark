@@ -21,7 +21,7 @@ import { attackOn, nextPart, nightAhead, pickUpCuts, projectOf, stakeFault, wait
 import { laneOff, type Standing } from './laneOff.ts'
 import { STAR_ROUND, brokenThing, mendPriceM, mendTurns, readPark } from './rules.ts'
 import { fieldOf, layRoute, prune, routeTo, type Field, type Mode } from './ways.ts'
-import { SCENERY, SCENERY_SELLS, type SceneryKind } from '../data/scenery.ts'
+import { PLATES, PLATE_MAX, SCENERY, SCENERY_SELLS, type SceneryKind } from '../data/scenery.ts'
 import { WALK, WALK_PIECES } from '../data/corners.ts'
 import { lookOfPen } from './corners.ts'
 import { cutOn, happenedTo } from './moments.ts'
@@ -69,6 +69,8 @@ export type Action =
   | { readonly type: 'decor'; readonly put: readonly Put[]; readonly take: readonly number[] }
   /** R301: a pen's own look. Free; no number changes. R350: `look.walk`, the walk to it as well, costs WALK.priceM once, and what is chosen for a piece of it nothing. */
   | { readonly type: 'dress'; readonly id: number; readonly look: PenLook }
+  /** R362: his own words on a plate, on a piece that stands; none takes it off. Free. */
+  | { readonly type: 'plate'; readonly id: number; readonly text: string }
   /** The crate one of them will travel in painted: a pen's animal, or one bought into a crate (`ahead`). */
   | { readonly type: 'wood'; readonly id: number; readonly ahead?: true; readonly wood: number }
   /** The animal for sale bought straight into a crate: no ground is wanted for it here, and it goes along. */
@@ -84,6 +86,8 @@ export interface Put {
   readonly of?: number
   /** A statue of one of his that stands in another area of the island: who it is, since no pen here has it. */
   readonly model?: Omit<NonNullable<FbPiece['of']>, 'pen'>
+  /** The plate that was on it, where a standing one is set anew. */
+  readonly plate?: string
   /** R349: what of its life a statue shows, and the ground this park is (moments.ts): the zoo, or an area of the island. */
   readonly moment?: { readonly had: Had; readonly on: string }
 }
@@ -505,7 +509,7 @@ function rule(park: FbPark, action: Action): Outcome {
         if (pen && !cast && put.moment) pens = happenedTo(pens, pen.id, put.moment.had)
         const moment = cast ? cast.moment : put.moment && cutOn(put.moment.had, put.moment.on), shows = moment ? { moment } : {}
         decor = [...decor, {
-          id: draft.nextPiece ?? 1, kind: put.kind, spot: put.spot, turn: put.turn, look: cast?.look ?? put.look, ink: put.ink, day: park.day, ...(cast === undefined ? {} : { came: true as const }),
+          id: draft.nextPiece ?? 1, kind: put.kind, spot: put.spot, turn: put.turn, look: cast?.look ?? put.look, ink: put.ink, day: park.day, ...(put.plate ? { plate: put.plate } : {}), ...(cast === undefined ? {} : { came: true as const }),
           ...(pen ? { of: { pen: pen.id, species: pen.species, name: pen.name, ...(pen.coat ? { coat: pen.coat } : {}), ...(pen.genes ? { genes: pen.genes } : {}), ...shows } } : put.kind === 'statue' ? { of: { pen: -1, ...put.model!, ...shows } } : {}),
         }]
         draft.nextPiece = (draft.nextPiece ?? 1) + 1
@@ -514,6 +518,13 @@ function rule(park: FbPark, action: Action): Outcome {
       draft.decor = decor
       if (pens !== park.pens) draft.pens = [...pens]
       return finish(draft, priceM, NONE)
+    }
+    case 'plate': {
+      const on = park.decor?.find((p) => p.id === action.id), text = action.text.replace(/\s+/g, ' ').trim().slice(0, PLATE_MAX)
+      if (!on || !PLATES.has(on.kind)) return refuse({ code: 'unknown', id: action.id })
+      if ((on.plate ?? '') === text) return refuse({ code: 'same' })
+      const { plate: _, ...bare } = on
+      return { ok: true, park: { ...park, decor: park.decor!.map((p) => (p === on ? (text ? { ...bare, plate: text } : bare) : p)) }, priceM: 0, laid: NONE }
     }
     case 'wood': {
       const of = action.ahead ? park.ahead?.find((a) => a.key === action.id) : park.pens.find((p) => p.id === action.id)

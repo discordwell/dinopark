@@ -158,6 +158,8 @@ export type SoundName =
   | 'line.tower' | 'line.sight' | 'line.spoil' | 'line.open' | 'line.tune'
   // R324: a piece of a coaster's track laid (count: how many lie), its chain taking a train up, a train going by (count: how fast, 1 to 5), its people as it falls.
   | 'coaster.piece' | 'coaster.chain' | 'coaster.rush' | 'coaster.scream'
+  // R361: a ride's long dive, a train down its great fall or a cabin let out between two high towers (count: how deep or how long, 1 to 5).
+  | 'ride.dive'
   // R351: an animal at the glass of a ride that goes through its home (count: how heavy, 1 to 3), claws along the roof of it, what a dilophosaurus does to it;
   // and at night a pane of it struck (count: how broken it is after, 0 to 2), giving, and gone.
   | 'glass.thud' | 'glass.claws' | 'glass.spit' | 'pane.struck' | 'pane.gives' | 'pane.gone'

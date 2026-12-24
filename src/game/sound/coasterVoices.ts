@@ -48,6 +48,23 @@ export function trainRushes(s: Strike): void {
     o.connect(f).connect(s.out)
   }
 }
+/** A ride's long dive (R361): over the top with a rattle, a held breath, then the air going down and down, and what it hangs on humming lower with it. `count`: 1 to 5. */
+export function divesDown(s: Strike): void {
+  const v = COASTER_SOUND.dive, deep = Math.min(5, Math.max(1, s.count ?? 3)), long = v.seconds[0] + ((v.seconds[1] - v.seconds[0]) * (deep - 1)) / 4, from = s.t + 0.26
+  for (let i = 0; i < v.rattles; i++) {
+    const t = s.t + i * 0.055, o = osc(s, 'square', v.rattleHz * (i % 2 ? 0.75 : 1), t, 0.05), e = envelope(s.ctx)
+    strike(e.gain, t, 0.12, 0.002, 0.045)
+    o.connect(e).connect(s.out)
+  }
+  const n = noise(s, from, long), band = filter(s.ctx, 'bandpass', v.fromHz, 1.1), air = envelope(s.ctx)
+  band.frequency.exponentialRampToValueAtTime(v.toHz, from + long * 0.86)
+  strike(air.gain, from, 1, long * 0.5, long)
+  n.connect(band).connect(air).connect(s.out)
+  const hum = osc(s, 'triangle', v.humHz[0], from, long), e = envelope(s.ctx)
+  hum.frequency.exponentialRampToValueAtTime(v.humHz[1], from + long * 0.9)
+  strike(e.gain, from, 0.42, long * 0.35, long)
+  hum.connect(e).connect(s.out)
+}
 /** Four people going down, hands up; none of them in tune. */
 export function ridersScream(s: Strike): void {
   const v = COASTER_SOUND.scream

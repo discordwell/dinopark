@@ -7,9 +7,9 @@
 import { lineInk } from '../../assets/looks/brochure/gondola/index.ts'
 import { CABIN_KINDS, CABIN_ROUND, LINE, LINE_CABINS, LINE_DRAW, type CabinKind } from '../../core/data/gondola.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
-import { cabinsFirst, cabinsMost, headM, lineById, postAt, readLine, readLines, ropeAt, ropeOf, type LineReading } from '../../core/frontback/line.ts'
+import { cabinsFirst, cabinsMost, divesOf, headM, lineById, postAt, readLine, readLines, ropeAt, ropeOf, type LineReading } from '../../core/frontback/line.ts'
 import type { Mark } from '../../core/frontback/rideSight.ts'
-import { linePrice, postCells, soldM, stationNearest, type LineSet } from '../../core/frontback/lineAct.ts'
+import { lineCells, linePrice, postCells, soldM, stationNearest, type LineSet } from '../../core/frontback/lineAct.ts'
 import { xOf, yOf, type FbLine, type FbPark, type LinePost } from '../../core/frontback/park.ts'
 import { lineClock } from '../../core/running/clock.ts'
 import { NOTHING_HELD, aimAt, bringTo, crowdOf, drawnPriceM, lineDoes, lineGain, lineSays, litFor, litForGlass, markSays, readDrawn, rideSentence, settingsFor, sightName, stuckAt, thrillMade, type Aim, type HandRow, type Hold, type LineDoes, type Setting } from '../../core/view/lineView.ts'
@@ -47,6 +47,8 @@ const NOTHING_DONE: LineDoes = { guests: 0, loses: [] }
 const RIDE = { squares: [0.9, 1.7], seconds: 19, half: 28 }
 /** Half the view's height, in metres, from which the stations' boards can be read. */
 const BOARDS_WITHIN = 240
+/** Half the view's height, metres, within which a cabin is heard as it dives (R361), and seconds between two of them. */
+const HEARD_WITHIN = 170, DIVES_APART = 2.5
 /** Pixels off a tower or a cable a press still takes it. */
 const GRAB = { post: 13, cable: 7 }
 
@@ -383,7 +385,8 @@ export function createLineHand(host: OneRideHost): LineHand {
   let halfNow = 0, clock = 0, backUntil = 0, tickWas = -1, backOf: unknown = null
   const BACK_SECONDS = 12
 
-  let ridden = 0
+  let ridden = 0, diveAt = -9
+  const cabinWas = new Map<string, { readonly s: number; readonly way: 1 | -1 }>()
   const tool: LineHand = {
     glass() {
       const park = host.park()
@@ -395,6 +398,7 @@ export function createLineHand(host: OneRideHost): LineHand {
     },
     els: [lineCard.el],
     has: (id) => lineById(host.park(), id) !== undefined,
+    drawnOn: () => (draft.of ? [] : lineCells(draft)),
     tests: () => test !== null,
     tunes: () => lines().filter((l) => l.open && l.tune !== 'none').map((l) => { const p = postAt(l.posts[0]!); return { tune: l.tune, at: { x: p.x * M, z: p.y * M } } }),
     seat: scene.seat,
@@ -543,7 +547,12 @@ export function createLineHand(host: OneRideHost): LineHand {
         const s = shape(), r = s && read(s.posts, s.ring, s.line)
         if (!s || !r) test = null
         else {
+          const was = test.s
           test.s += seconds * Math.min(RIDE.squares[1]!, Math.max(RIDE.squares[0]!, r.long / RIDE.seconds))
+          // What is only felt answers too: the end of his ride, two high towers over an empty meadow, had been silent (day-2, 2026-12-24).
+          const passed = (at: number): boolean => at >= was && at < test!.s
+          for (const d of divesOf(ropeOf(park, { posts: s.posts, ring: s.ring }), s.posts)) if (d.way === 1 && passed(d.at)) host.play('ride.dive', 1, { count: d.deep })
+          for (const t of r.thrills) if ((t.why === 'long' || t.why === 'fall') && passed(t.at)) lineCard.pop(LINE_CARD.thrill, t.worth, { x: 0.5, y: 0.45 })
           for (; test.seen < r.marks.length && r.marks[test.seen]!.at <= test.s; test.seen++) {
             const m = r.marks[test.seen]!
             if (m.mark === 'finale') continue
@@ -555,6 +564,7 @@ export function createLineHand(host: OneRideHost): LineHand {
         }
       }
       const shown = lines().filter((l) => l.id !== dragged && l.id !== draft.of?.id)
+      if (half < HEARD_WITHIN) for (const l of shown) if (l.open) hearDives(park, l, half)
       const keys = scene.frame({ park, lines: shown, drawn, clock: lineClock(tick), test: test ? { line: test.line, s: Math.min(test.s, 1e6), way: 1 } : null, resting: new Set(lines().filter((l) => !l.open).map((l) => l.id)), half, mpp }, seconds)
       return { still: scene.still, moving: scene.moving, keys }
     },
@@ -585,6 +595,21 @@ export function createLineHand(host: OneRideHost): LineHand {
   }
   return tool
 
+  /** Its cabins going down a long dive, where the view is near enough to hear them. */
+  function hearDives(park: FbPark, l: FbLine, half: number): void {
+    const dives = divesOf(ropeOf(park, l), l.posts), round = dives.length ? roundFor(park, l) : null
+    if (round) for (let k = 0; k < l.cabins; k++) {
+      const c = cabinAt(round, l, k, ridden), key = `${l.id}:${k}`, was = cabinWas.get(key)
+      cabinWas.set(key, c)
+      if (!was || was.way !== c.way || clock - diveAt < DIVES_APART) continue
+      const d = dives.find((x) => x.way === c.way && (c.way > 0 ? was.s <= x.at && c.s > x.at : was.s >= x.at && c.s < x.at))
+      if (!d) continue
+      const p = ropeAt(round.rope, c.s), at = { x: p.x * M, z: p.y * M }, on = host.screenOf(at.x, at.z, p.h)
+      if (!on || on.x < 0 || on.y < 0 || on.x > innerWidth || on.y > innerHeight) continue
+      diveAt = clock
+      host.play('ride.dive', 0.6 * (1 - (0.8 * half) / HEARD_WITHIN), { at, count: d.deep })
+    }
+  }
   /** Where in the test cabin's window a mark is, 0 to 1 each way: the one angle the view ever has. */
   function inWindow(m: Mark): { x: number; y: number } {
     const p = placeOf(host.park(), m), c = scene.testAt()

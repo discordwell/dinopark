@@ -5,7 +5,7 @@
  */
 import type { SpeciesId } from '../../contract/park.ts'
 import { hasCome, statueOf } from '../frontback/pieces.ts'
-import { PRETTY_SAYS, RESTING, STATUE_SAYS } from './gardenWords.ts'
+import { PLATE, PRETTY_SAYS, RESTING, STATUE_SAYS } from './gardenWords.ts'
 import { cornerSays } from './cornerWords.ts'
 import { momentTold } from './momentWords.ts'
 import { onTheSpot } from '../frontback/moments.ts'
@@ -272,6 +272,7 @@ export function guestSays(run: Run, p: Party): Says {
       const at = trainAt(r.run, coaster.trains, p.ride!.cabin, lineClock(run.tick)), by = at.stands ? undefined : r.answers.find((a) => at.s > a.from - 0.5 && at.s < a.to + 0.8)
       return { icon: 'ride', text: by ? W.by[p.id % W.by.length]!(by.name) : W.up[p.id % W.up.length]! }
     }
+    if (coaster.zoo && p.id % 4 === 1) return { icon: 'ride', text: RIDER_SAYS.known(coaster.name) }
     const best = [...r.answers].sort((a, b) => b.worth - a.worth)[p.id % 3 === 2 ? 1 : 0] ?? r.answers[0]
     return { icon: 'ride', text: best && p.id % 5 !== 4 ? W.rode[best.does](best.name) : W.plain[p.id % W.plain.length]! }
   }
@@ -285,16 +286,18 @@ export function guestSays(run: Run, p: Party): Says {
   if (p.about !== undefined && (p.thought === 'rode' || p.thought === 'tame' || p.thought === 'wild' || p.thought === 'dear' || (p.thought === 'works' && rideById(park, p.about)))) {
     const r = readingOf(park, p.about), best = r?.best ? sightName(park, r.best) : ''
     switch (p.thought) {
-      case 'rode': return { icon: 'ride', text: best ? RIDER_SAYS.rode[p.id % RIDER_SAYS.rode.length]!(best) : RIDER_SAYS.nothing }
+      case 'rode': return { icon: 'ride', text: p.id % 4 === 1 && lineById(park, p.about)?.zoo ? RIDER_SAYS.known(lineById(park, p.about)!.name) : best ? RIDER_SAYS.rode[p.id % RIDER_SAYS.rode.length]!(best) : RIDER_SAYS.nothing }
       case 'works': return { icon: 'eye', text: RIDER_SAYS.works }
       default: return { icon: p.thought, text: RIDER_SAYS[p.thought] }
     }
   }
   const before = p.doing === 'rest' ? park.decor?.find((d) => d.id === p.seat) : undefined, cut = before && statueOf(park, before)
   if (cut?.moment) return { icon: 'flower', text: momentTold(cut.moment, cut.name, true) }
+  if (before?.plate) return { icon: 'flower', text: PLATE.reads[p.id % PLATE.reads.length]!(before.plate) }
   if (p.doing === 'rest') return { icon: 'heart', text: RESTING }
   if (p.thought === 'pretty' && run.tick - p.thoughtAt < 60) {
     const piece = park.decor?.find((d) => d.id === p.piece), of = piece ? statueOf(park, piece) : null, what = p.pretty.at(-1)
+    if (piece?.plate) return { icon: 'flower', text: PLATE.reads[p.id % PLATE.reads.length]!(piece.plate) }
     if (of) return { icon: 'flower', text: of.moment ? momentTold(of.moment, of.name, onTheSpot(piece!)) : STATUE_SAYS(of.name) }
     if (what && what !== 'statue') return { icon: 'flower', text: PRETTY_SAYS[what] }
   }

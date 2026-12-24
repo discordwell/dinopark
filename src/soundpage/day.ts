@@ -117,6 +117,8 @@ const cueRows: readonly Row[] = [
   { id: 'coaster.chain', sound: 'coaster.chain', cue: one('coaster.chain'), tells: 'A chain takes the train up', event: 'a train in view on its chain', deserves: 2 },
   { id: 'coaster.rush', sound: 'coaster.rush', cue: { sound: 'coaster.rush', at: null, volume: 1, count: 4 }, tells: 'The train goes by', event: 'a train in view goes fast', deserves: 2 },
   { id: 'coaster.scream', sound: 'coaster.scream', cue: one('coaster.scream'), tells: 'They love it', event: 'a train in view falls', deserves: 3 },
+  { id: 'ride.dive:1', sound: 'ride.dive', cue: { sound: 'ride.dive', at: null, volume: 1, count: 1 }, tells: 'It goes down, a little', event: 'a cabin let out from a high tower to a low one', deserves: 3, seconds: 3 },
+  { id: 'ride.dive:5', sound: 'ride.dive', cue: { sound: 'ride.dive', at: null, volume: 1, count: 5 }, tells: 'It goes down and down', event: 'a train down its great fall, or a cabin on its longest way between two high towers', deserves: 3, seconds: 3 },
   { id: 'glass.thud', sound: 'glass.thud', cue: { sound: 'glass.thud', at: null, volume: 1, count: 3 }, tells: 'It is at the glass', event: 'an animal strikes the glass of a ride that goes through its pen', deserves: 3 },
   { id: 'glass.claws', sound: 'glass.claws', cue: one('glass.claws'), tells: 'It runs along over them', event: 'a raptor on the roof of the glass', deserves: 3 },
   { id: 'glass.spit', sound: 'glass.spit', cue: one('glass.spit'), tells: 'It spat at them', event: 'a dilophosaurus at the glass', deserves: 3 },

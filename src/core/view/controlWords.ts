@@ -34,8 +34,17 @@ export const CREW_CALLS = {
   helicopter: (it: string): string => `Up here. Click us, then ${it}, or any ground you want us on.`,
   /** The one that was clicked. */
   chosen: (it: string): string => `Now click ${it}. Or a place on the ground, and we wait there.`,
+  /** Men sent at one that runs, once it has kept out of their reach for a while: the thing that catches it (commanders.ts). */
+  outrun: (it: string): string => `${it} outruns us. Click us, then the ground where it is going, and we wait for it there.`,
   /** The animal clicked with nobody chosen. */
   whom: 'Click one of us first.',
+} as const
+/** Under men who were sent at an animal and do nothing to it: what they wait for (day-2, 2026-12-24: guards stood beside a runner for twenty seconds, and nothing said why). */
+export const CREW_WAITS = {
+  far: { stun: 'Too far for a dart', lethal: 'Too far' },
+  blocked: 'No clear shot',
+  lost: 'Lost sight of it',
+  runs: 'It runs from us',
 } as const
 /** Beside how many lie on the ground: nobody dies of a small escape (isle-4b read the number for an hour and did not know). */
 export const HURT_WORD = { guests: 'hurt', men: 'of ours hurt' } as const

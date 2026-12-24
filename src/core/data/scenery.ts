@@ -66,6 +66,12 @@ export const SHED = {
   first: ['flowers', 'hedge', 'trees', 'bench', 'pool', 'shade', 'post'],
   then: ['lamp', 'rack', 'fountain', 'stall', 'wall', 'roof', 'statue', 'arch', 'topiary'],
 } as const satisfies { first: readonly SceneryKind[]; then: readonly SceneryKind[] }
+/**
+ * R362: what a plate can be screwed to, and the letters it takes. His own words, free, at any hour: in a quiet afternoon he had "no wish I could pay
+ * for" (day-2, 2026-12-24). Whoever sits down there or stops to look reads it out.
+ */
+export const PLATES: ReadonlySet<SceneryKind> = new Set<SceneryKind>(['bench', 'statue', 'fountain', 'arch', 'topiary', 'trees'])
+export const PLATE_MAX = 44
 export const FURNITURE = ['rack', 'pool', 'shade', 'post'] as const satisfies readonly SceneryKind[]
 
 /** What a piece brings back when it is taken up: all of it on the day it was laid, then half. */

@@ -32,6 +32,14 @@ export const builds = (park: FbPark, h: Half, add: readonly TrackNode[]): boolea
   return all !== null && !trackFault(park, h.station, all, h.of ?? -1).fault
 }
 
+/** The squares a coaster in chalk stands on and goes over: nothing is proposed there (R360). */
+export function chalkGround(c: Pick<Half, 'station' | 'before' | 'after'>): ReadonlySet<number> {
+  const out = new Set(stationCells(c.station)), run = c.before.length ? runFor({ station: c.station, track: c.before }) : null
+  for (const o of overOf(run?.points ?? [])) out.add(o.cell)
+  for (let i = 1; i < c.after.length; i++) { const a = c.after[i - 1]!, p = shapeOf(a, c.after[i]!); if (p) for (const o of overOf(lineOf(a, p, c.after[i]!.up))) out.add(o.cell) }
+  return out
+}
+
 const STATION_TALL = 15
 const crossedKept = new WeakMap<readonly TrackNode[], { readonly park: FbPark; readonly after: readonly TrackNode[]; readonly crossed: Crossed }>()
 /** The track that stands already, the other coasters' and this one's own two halves. */

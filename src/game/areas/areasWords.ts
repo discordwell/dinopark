@@ -18,6 +18,7 @@ import type { Shelf, Tile, Where } from '../../core/areas/where.ts'
 import { KIND, isPath } from '../../core/frontback/park.ts'
 import { daysAt } from '../../core/running/clock.ts'
 import { animalName } from '../../core/view/fbWords.ts'
+import { PLATE } from '../../core/view/gardenWords.ts'
 import { esc, money, moneyDelta } from '../builder/panels.ts'
 
 export const LETTER_FROM: Readonly<Record<LetterId, string>> = { council: 'Island council', tourism: 'Tourist Board', paper: 'The Sunday paper', investors: 'The investors', airline: 'The airline', television: 'The television people', cruise: 'The cruise line', record: 'The Book of Records' }
@@ -354,6 +355,7 @@ export const SAY = {
     ride: (name: string): string => `While we save: ${name} has a quiet stretch. Click a piece of it, and there could be a hump there.`,
     pen: (name: string): string => `While we save: ${name}’s pen is as pens come. Its fence, its ground, its plants and its sign are yours to choose, and cost nothing.`,
     coat: (name: string): string => `While we save: ${name} still wears the coat it came in. A click on its card gives it another.`,
+    plate: PLATE.offer,
     garden: (name: string): string => `While we save: there is nothing to look at on the walk to ${name}. A bed of flowers is $30K.`,
   },
   buy: 'We can afford the next piece of the island. Zoom out and have a look.',
@@ -415,7 +417,7 @@ export const SAY = {
   noRooms: 'No rooms for them yet',
   noSeats: 'No seats on the planes for them',
   /** In red before the click: a resort had been set with its back to everything for $22.4M (day-2, 2026-12-24). */
-  get blindResort() { return `Its windows look out on nothing. ${KEY.turn} turns it` },
+  get blindResort() { return `Looks out on nothing. ${KEY.turn} turns it` },
   /** Over what was just set down, while the clock stands (R359). */
   justSet: { turn: 'Turn it', back: (m: number): string => (Math.abs(m) >= 0.05 ? `Take it back, ${moneyDelta(m)}` : 'Take it back'), no: 'It can stand no other way here' },
   /** Beside a ride in hand: what it is to the place besides those who ride it (R358), and why hardly anybody would come for it there. */

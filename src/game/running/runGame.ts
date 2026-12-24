@@ -73,7 +73,8 @@ import { createHud, letterNote, newsNote, partySends, stampNote } from './hud.ts
 import { middleOf } from '../../core/frontback/pieces.ts'
 import { screenKind, screenWanted, type Screen } from '../../core/frontback/screen.ts'
 import { attentionOrder } from '../../core/frontback/attention.ts'
-import { HEDGE_NEED, SHED_SAYS } from '../../core/view/gardenWords.ts'
+import { HEDGE_NEED, PLATE, SHED_SAYS } from '../../core/view/gardenWords.ts'
+import { bareOfPlate } from '../../core/frontback/scenery.ts'
 import { createGardenHand } from './gardenHand.ts'
 import { createOverheads } from './overheads.ts'
 import { createPeople } from './people.ts'
@@ -1218,6 +1219,9 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     /** Nobody is speaking or waits to: what has no hurry comes then. In the frame a gondola opened the word on its roof was taken over by the one on its chairs, and never said (seen on the page, 2026-12-24). */
     const silent = (): boolean => chat.length === 0 && clock >= chatTo && screen.reacting() === null && !screen.speaks() && !hud.slows()
     const chairless = (): boolean => run.park.lines?.some((l) => l.open && l.cabin === 'closed') === true
+    // In an afternoon in which nobody asks for anything: something of his own to make, for nothing (R362).
+    const bare = betweenAsks(run)?.kind === 'none' && ofDay(run.tick) > OPEN_TICKS / 2 && !saidOnce.has('plate') && silent() ? bareOfPlate(run.park) : null
+    if (bare) once('plate', PLATE.offer(bare.name), FB_VIEW.reactSeconds * 2.5, () => bareOfPlate(run.park) !== null)
     if (run.park.round >= CABIN_ROUND.chair && chairless() && silent()) once('chairs', CHAIRS_COME, FB_VIEW.reactSeconds * 2, chairless)
     // That there is a coaster is said to whoever sits here, not on the day it came: a zoo gone on with later had been told it before he was there (co-new-2: $66M, and never noticed).
     const laid = (): boolean => (run.park.coasters?.length ?? 0) > 0 || run.park.chalk !== undefined || rides.holding()

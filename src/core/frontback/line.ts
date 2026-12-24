@@ -45,6 +45,18 @@ export function sagOf(posts: readonly LinePost[], i: number, long: number): numb
   if (inGlass(posts, i)) return 0
   return posts[i]!.what === 'mouth' || posts[(i + 1) % posts.length]!.what === 'mouth' ? full * TUNNEL.sag : full
 }
+/**
+ * Where a cabin is let out into a long dive (R361): off one high tower towards the next a long way on, or down from a high one to a low one.
+ * `at` is in squares along the cable, `way` how it goes there, `deep` 1 to 5.
+ */
+export function divesOf(rope: Rope, posts: readonly LinePost[]): readonly { readonly at: number; readonly way: 1 | -1; readonly deep: number }[] {
+  const high = (i: number): boolean => { const p = posts[i]!; return p.what === 'mast' && p.high }
+  return rope.spans.flatMap((q) => {
+    const a = high(q.from), b = high(q.to), from = { at: q.s, way: 1 as const }, back = { at: q.s + q.long, way: -1 as const }
+    if (a && b) { const deep = Math.min(5, 3 + (q.long - RIDE_THRILL.longFrom)); return q.long >= RIDE_THRILL.longFrom ? [{ ...from, deep }, { ...back, deep }] : [] }
+    return a !== b ? [{ ...(a ? from : back), deep: 2 }] : []
+  })
+}
 export interface RopeAt extends At { /** Metres of cable over the ground. */ readonly h: number; readonly span: number }
 /** The cable `s` squares along it. */
 export function ropeAt(rope: Rope, s: number): RopeAt {
