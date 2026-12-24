@@ -538,6 +538,8 @@ export interface AnimalView {
   /** On the island: what else is true of it there, and what crating it up for another area costs. */
   readonly notes?: readonly { readonly text: string; readonly good: boolean | null }[]
   readonly crateM?: number
+  /** Set down since the clock last moved: it can be turned, or taken back whole (R359), in the words of its buttons. */
+  readonly justSet?: { readonly turns: boolean; readonly turn: string; readonly back: string }
   /** And what its electric fence brings back, taken down. */
   readonly unfenceM?: number
 }
