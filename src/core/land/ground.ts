@@ -280,11 +280,16 @@ function build(land: LandLevel): Ground {
   const level = new Float32Array(n)
   const valley = new Float32Array(n).fill(FAR)
   const over = (box: Bounds, by: number, visit: (k: number, x: number, z: number) => void): void => nodesNear(bounds, cols, rows, box.min.x, box.min.z, box.max.x, box.max.z, by, visit)
-  /** Every node within `by` of a stretch, with its distance to it and the stretch's height at its nearest point. */
-  const along = ({ ax, az, ux, uz, l2, ay, by: end }: Stretch, by: number, visit: (k: number, d: number, y: number) => void): void => {
+  /** Every node within `by` of a stretch, into `near`: which, its distance to it and the stretch's height at its nearest point. How many there are. */
+  const near = { k: new Int32Array(4096), d: new Float64Array(4096), y: new Float64Array(4096) }
+  const along = ({ ax, az, ux, uz, l2, ay, by: end }: Stretch, by: number): number => {
     const x0 = bounds.min.x, z0 = bounds.min.z, far = by * by * (1 + 1e-9)
     const i0 = max(0, Math.ceil(min(ax, ax + ux) - by - x0)), i1 = min(cols - 1, whole(max(ax, ax + ux) + by - x0))
     const j0 = max(0, Math.ceil(min(az, az + uz) - by - z0)), j1 = min(rows - 1, whole(max(az, az + uz) + by - z0))
+    const most = max(0, i1 - i0 + 1) * max(0, j1 - j0 + 1)
+    if (near.k.length < most) Object.assign(near, { k: new Int32Array(most * 2), d: new Float64Array(most * 2), y: new Float64Array(most * 2) })
+    const { k: ks, d: ds, y: ys } = near
+    let count = 0
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
       const px = x0 + i - ax, pz = z0 + j - az
       let t = l2 === 0 ? 0 : (px * ux + pz * uz) / l2
@@ -292,14 +297,18 @@ function build(land: LandLevel): Ground {
       const ex = px - ux * t, ez = pz - uz * t, d2 = ex * ex + ez * ez
       if (d2 > far) continue
       const d = sqrt(d2)
-      if (d <= by) visit(j * cols + i, d, ay + (end - ay) * t)
+      if (d > by) continue
+      ks[count] = j * cols + i
+      ds[count] = d
+      ys[count++] = ay + (end - ay) * t
     }
+    return count
   }
   /** What is level draws the ground round it to its own height, the nearer the harder. */
   const draws = (k: number, d: number, y: number): void => {
-    const near = 1 / ((0.35 + d) * (0.35 + d) * (0.35 + d))
-    weight[k] = weight[k]! + near
-    level[k] = level[k]! + near * y
+    const by = 1 / ((0.35 + d) * (0.35 + d) * (0.35 + d))
+    weight[k] = weight[k]! + by
+    level[k] = level[k]! + by * y
     if (d < open[k]!) open[k] = d
   }
 
@@ -315,14 +324,14 @@ function build(land: LandLevel): Ground {
     }
     if (d < 0) deep[k] = min(deep[k]!, d)
   }))
-  for (const w of land.ways) if (walled(w)) for (const s of stretchesOf(w.at)) along(s, w.half + REACH, (k, d, y) => {
+  for (const w of land.ways) if (walled(w)) for (const s of stretchesOf(w.at)) for (let q = 0, end = along(s, w.half + REACH); q < end; q++) {
     // Inside a pit its floor holds; a road that runs into it only opens its wall.
-    if (d - w.half < out[k]!) {
-      out[k] = d - w.half
-      floor[k] = y
-      pit[k] = -1
-    }
-  })
+    const k = near.k[q]!, d = near.d[q]! - w.half
+    if (d >= out[k]!) continue
+    out[k] = d
+    floor[k] = near.y[q]!
+    pit[k] = -1
+  }
   for (let k = 0; k < n; k++) if (out[k]! < REACH && land.pits[pit[k]!]?.y !== 0) draws(k, max(0, out[k]!), max(0, floor[k]!))
   // A pen that stands level is level ground: guests look over its fence.
   land.pits.forEach((p) => { if (p.y === 0) over(p.box, 0, (k) => { out[k] = FAR; floor[k] = 0; pit[k] = -1; open[k] = 0 }) })
@@ -332,14 +341,14 @@ function build(land: LandLevel): Ground {
     if (walled(w)) continue
     if (w.kind === 'stream') {
       if (inPit(land, w)) continue
-      for (const s of stretchesOf(w.at)) along(s, w.half + REACH, (k, d, y) => {
-        const o = max(0, d - w.half)
+      for (const s of stretchesOf(w.at)) for (let q = 0, end = along(s, w.half + REACH); q < end; q++) {
+        const k = near.k[q]!, y = near.y[q]!, o = max(0, near.d[q]! - w.half)
         valley[k] = min(valley[k]!, y + o * LAND.streamSlope)
         open[k] = min(open[k]!, max(0, o + y / LAND.streamSlope))
-      })
+      }
       continue
     }
-    for (const s of stretchesOf(w.at)) along(s, w.half + REACH, (k, d, y) => draws(k, max(0, d - w.half), y))
+    for (const s of stretchesOf(w.at)) for (let q = 0, end = along(s, w.half + REACH); q < end; q++) draws(near.k[q]!, max(0, near.d[q]! - w.half), near.y[q]!)
   }
   for (const p of land.pads) over(p.box, REACH, (k, x, z) => draws(k, max(0, outOfBox(p.box, p.round, x, z)), 0))
   for (const c of land.clearings) over({ min: c.at, max: c.at }, c.radius + REACH, (k, x, z) => {
@@ -393,21 +402,22 @@ function build(land: LandLevel): Ground {
     if (deep[k]! >= 0 || pit[k]! < 0) continue
     const p = land.pits[pit[k]!]!
     if (p.pen === undefined || p.y === 0) continue
-    const [x, z] = [bounds.min.x + (k % cols), bounds.min.z + whole(k / cols)]
-    floor[k] = floor[k]! + swell(x, z, out[k]!)
+    floor[k] = floor[k]! + swell(bounds.min.x + (k % cols), bounds.min.z + whole(k / cols), out[k]!)
   }
-  for (const w of land.ways) if (inPit(land, w)) for (const s of stretchesOf(w.at)) along(s, w.half + 10, (k, d, y) => {
-    if (out[k]! < 0) floor[k] = min(floor[k]!, d * 0.35 + y - w.half * 0.35)
-  })
+  for (const w of land.ways) if (inPit(land, w)) for (const s of stretchesOf(w.at)) for (let q = 0, end = along(s, w.half + 10); q < end; q++) {
+    const k = near.k[q]!
+    if (out[k]! < 0) floor[k] = min(floor[k]!, near.d[q]! * 0.35 + near.y[q]! - w.half * 0.35)
+  }
   for (const m of land.mounds) if (inAPit(land, m.at)) heap(m, true)
   for (const p of land.level) if (p.y !== undefined) over({ min: p, max: p }, 9, (k, x, z) => {
     if (out[k]! >= 0) return
     const t = clamp((sqrt(square(x - p.x) + square(z - p.z)) - 2.5) / 6.5, 0, 1)
     floor[k] = p.y! + (floor[k]! - p.y!) * t
   })
-  for (const r of land.ramps) for (const s of stretchesOf([r.head, r.foot])) along(s, r.half + 5, (k, d, y) => {
-    if (out[k]! < 1.5) floor[k] = max(floor[k]!, y - max(0, d - r.half) * 0.75)
-  })
+  for (const r of land.ramps) for (const s of stretchesOf([r.head, r.foot])) for (let q = 0, end = along(s, r.half + 5); q < end; q++) {
+    const k = near.k[q]!
+    if (out[k]! < 1.5) floor[k] = max(floor[k]!, near.y[q]! - max(0, near.d[q]! - r.half) * 0.75)
+  }
 
   /** Earth heaped here, on the floor of a cut or on the top. */
   function heap(m: LandLevel['mounds'][number], cut: boolean): void {
@@ -441,8 +451,7 @@ function swells(land: LandLevel): (x: number, z: number, out: number) => number 
     let clear = -out - 0.8
     if (clear <= 0) return 0
     for (const p of land.level) {
-      const [dx, dz] = [x - p.x, z - p.z]
-      const d2 = dx * dx + dz * dz
+      const dx = x - p.x, dz = z - p.z, d2 = dx * dx + dz * dz
       if (d2 < 150) clear = min(clear, sqrt(d2) - W.level)
     }
     for (const w of inside) clear = min(clear, alongWay(w, x, z).d - w.half - 0.8)
