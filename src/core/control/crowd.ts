@@ -4,7 +4,8 @@
  * gate goes on letting more in.
  */
 import { BILL, CONTROL_TICKS, GUESTS, NOISE, ticks } from '../data/control.ts'
-import { along, cellMiddle, clear, far, footing, inSite, paceOn, toward, wayTo, type Shun, type Spot } from './ground.ts'
+import { along, cellMiddle, clear, far, footing, inSite, paceOn, standable, toward, wayTo, type Shun, type Spot } from './ground.ts'
+import { cos, sin } from '../geom/exactMath.ts'
 import { hear } from './minds.ts'
 import { about, between, loose, makeNoise, sees, type Escape, type Guest } from './state.ts'
 
@@ -47,6 +48,7 @@ export function guest(e: Escape, g: Guest): void {
     const afraid = e.beasts.some((b) => loose(b) && b.mood !== 'in' && b.wild.nature !== 'runner' && far(b.at, g.at) < 120)
     if (afraid && g.mood !== 'run') for (const o of e.guests) if (o.mood === 'run' && o.id !== g.id && far(o.at, g.at) < 12 && e.rng.next() < 0.3) { panic(e, g, o.at, 0.6); break }
   }
+  if (turn && !e.evacuated) heeds(e, g)
   if (g.mood === 'run') {
     if (e.tick >= g.screamAt) {
       makeNoise(e, 'scream', g.at, -1, (b, h, d) => hear(e, b, h, d))
@@ -58,10 +60,12 @@ export function guest(e: Escape, g: Guest): void {
       leaveBy(e, g, false)
     } else if (!g.way.length) leaveBy(e, g, true)
   }
-  if (e.evacuated && g.mood === 'stroll') {
+  if (e.evacuated && (g.mood === 'stroll' || g.mood === 'clear' || g.mood === 'hide' || g.mood === 'freeze')) {
     // The word goes round: not all at once.
     if (e.tick - e.evacuatedAt > (g.id * 7) % 22) { g.mood = 'leave'; leaveBy(e, g, false) }
   }
+  // Clear of it he strolls there; behind something, or stock still, he stays.
+  if (g.mood === 'clear' && !g.way.length) { g.mood = 'stroll'; g.place = g.at; g.until = e.tick + ticks(3) }
   if (g.mood === 'stroll') {
     if (e.tick < g.until) return
     if (!g.way.length) {
@@ -77,7 +81,7 @@ export function guest(e: Escape, g: Guest): void {
     }
   }
   if (!g.way.length) return
-  const speed = (g.mood === 'run' ? GUESTS.runs : g.mood === 'leave' ? GUESTS.leaves : GUESTS.walk) * (0.9 + ((g.id * 13) % 7) * 0.035)
+  const speed = (g.mood === 'run' ? GUESTS.runs : g.mood === 'leave' ? GUESTS.leaves : g.mood === 'clear' || g.mood === 'hide' ? GUESTS.hurries : GUESTS.walk) * (0.9 + ((g.id * 13) % 7) * 0.035)
   const from = g.at
   g.at = along(g.at, g.way, (speed * paceOn(e.ground, 'foot', g.at)) / CONTROL_TICKS)
   const d = far(from, g.at)
@@ -89,6 +93,59 @@ export function guest(e: Escape, g: Guest): void {
   }
   if (g.mood === 'leave' && !g.way.length && g.door >= 0) leaveBy(e, g, false)
 }
+
+/** What is out and hunts, awake, nearest to somebody. */
+function huntsNear(e: Escape, at: Spot): { readonly at: Spot; readonly d: number } | null {
+  let best: { at: Spot; d: number } | null = null
+  for (const b of e.beasts) {
+    if (!loose(b) || b.mood === 'in' || b.mood === 'slowed' || (b.wild.nature !== 'hunter' && b.wild.nature !== 'tyrant')) continue
+    const d = far(b.at, at)
+    if (!best || d < best.d) best = { at: b.at, d }
+  }
+  return best
+}
+/** He has heard that something is out, or it has come nearer: he gets clear of it, gets behind something, or stands stock still. Gone or asleep, he strolls on. */
+function heeds(e: Escape, g: Guest): void {
+  if (g.mood === 'run' || g.mood === 'leave') return
+  const near = huntsNear(e, g.at)
+  if (!near || near.d > GUESTS.off) {
+    if (g.mood === 'hide' || g.mood === 'freeze') { g.mood = 'stroll'; g.place = g.at; g.way = []; g.until = e.tick + ticks(1 + (g.id % 4)) }
+    g.knew = Infinity
+    return
+  }
+  const [soon, late] = GUESTS.hears
+  if (near.d > GUESTS.knows || near.d > g.knew - GUESTS.nearer || e.tick < ticks(soon + ((g.id * 7) % 10) * 0.1 * (late - soon))) return
+  g.knew = near.d
+  const kind = (g.id * 3) % 10, spot = kind < GUESTS.clears ? clearOf(e, g, near.at) : kind < GUESTS.clears + GUESTS.hides ? behind(e, g, near.at) : null
+  g.way = spot ? wayTo(e.ground, 'foot', g.at, spot, -1, shunned(e)) : []
+  g.mood = !g.way.length ? (kind >= GUESTS.clears && !clear(e.ground, near.at, g.at) ? 'hide' : 'freeze') : kind < GUESTS.clears ? 'clear' : 'hide'
+  if (!g.way.length) g.face = toward({ x: 0, y: 0 }, { x: near.at.x - g.at.x, y: near.at.y - g.at.y }, 1)
+}
+/** A place on a path farther from it than he is, by a way that does not lead past it. */
+function clearOf(e: Escape, g: Guest, from: Spot): Spot | null {
+  let best: Spot | null = null, most = far(from, g.at) + 15
+  for (const p of strollPlaces(e)) {
+    const m = far(p, g.at)
+    if (m < 20 || m > 110) continue
+    const worth = far(p, from) - m * 0.35 - ((g.id * 13 + Math.round(p.x)) % 9)
+    if (worth > most) { most = worth; best = p }
+  }
+  return best
+}
+/** The nearest ground a wall, a rock or trees shut off from it. */
+function behind(e: Escape, g: Guest, from: Spot): Spot | null {
+  if (!clear(e.ground, from, g.at)) return null
+  let best: Spot | null = null, least = Infinity
+  for (let ring = 9; ring <= 63; ring += 9) for (let i = 0; i < 16; i++) {
+    const [x, y] = ROUND[i]!, p = { x: g.at.x + x * ring, y: g.at.y + y * ring }
+    if (!standable(e.ground, p) || far(p, from) < Math.max(24, far(g.at, from) - 12) || clear(e.ground, from, p)) continue
+    const cost = ring + ((g.id * 5 + i) % 4) * 2
+    if (cost < least) { least = cost; best = p }
+  }
+  return best
+}
+/** Sixteen ways round a point, by exact means (geom/exactMath.ts). */
+const ROUND: readonly (readonly [number, number])[] = Array.from({ length: 16 }, (_, i) => { const a = (i * Math.PI) / 8; return [cos(a), sin(a)] as const })
 
 function panic(e: Escape, g: Guest, from: Spot, share = 1): void {
   const fresh = g.mood !== 'run'
@@ -128,4 +185,4 @@ export function comeIn(e: Escape): void {
     g.way = wayTo(e.ground, 'foot', at, footing(e.ground, 'foot', { x: e.crowd.x + (e.rng.next() - 0.5) * 20, y: e.crowd.y + (e.rng.next() - 0.5) * 20 }))
   }
 }
-export const newGuest = (id: number, at: Spot, place: Spot): Guest => ({ id, at, face: { x: 0, y: 1 }, mood: 'stroll', place, way: [], until: 0, screamAt: 0, door: -1, sentHome: false })
+export const newGuest = (id: number, at: Spot, place: Spot): Guest => ({ id, at, face: { x: 0, y: 1 }, mood: 'stroll', place, way: [], until: 0, screamAt: 0, door: -1, sentHome: false, knew: Infinity })

@@ -8,6 +8,7 @@ import { RUN_CLOCK } from '../data/running.ts'
 import { createRng, type Rng } from '../rng.ts'
 import { act, type Action } from '../frontback/actions.ts'
 import { animalPriceM, type FbPark } from '../frontback/park.ts'
+import { isShipped, shipM } from '../frontback/coasterAct.ts'
 import { PLAYER, TOUCH, newMemo, penOptions, sensibleClick, unlockedSpecies, type PlayerName } from '../frontback/players.ts'
 import { moreDraw } from './advice.ts'
 import { gardenNow, scatteredLike, type Gardens } from './gardener.ts'
@@ -50,6 +51,8 @@ export interface Leaving {
   /** Whether he buys DinoTopia's animals. */
   readonly buys: boolean
   readonly goodbye: boolean
+  /** He makes for the crossing what he can: each month's half-price animal straight into a crate, and his coasters taken apart and sent. */
+  readonly cargo?: boolean
   readonly stays: number
 }
 const LEAVING: Readonly<Record<Builder, Leaving>> = {
@@ -75,6 +78,8 @@ export interface PlayRunning {
   readonly days?: number
   /** Play the closing year too, to the last card of the move. */
   readonly leaves?: boolean | Leaving
+  /** Leaving, he takes along all that can be paid for (Leaving.cargo). */
+  readonly cargo?: boolean
   /** He lays gondolas too, well or carelessly: the first when he has two animals and the money lies about, one more a letter at most. */
   readonly lines?: LineBuilder
   /** He lays a coaster too, once it has come and there is money for one. */
@@ -100,7 +105,7 @@ function careless(park: FbPark, rng: Rng): Action | null {
 export function playRunning(seed: number, player: Builder, options: PlayRunning = {}): Played {
   const { endsAt = 3, pace = PERSON, days = 60, answers = player === 'careless' ? 'idle' : 'first-timer', onTick } = options
   const gardens = options.gardens ?? (player === 'careless' ? 'none' : 'placed')
-  const leaving = options.leaves === true ? LEAVING[player] : options.leaves || null
+  const leaves = options.leaves === true ? LEAVING[player] : options.leaves || null, leaving = leaves && options.cargo ? { ...leaves, cargo: true } : leaves
   const run = startRun({ seed, endsAt })
   const entries: Entry[] = []
   const clicks: { at: number; action: Action }[] = []
@@ -197,13 +202,17 @@ function leave(run: Run, how: Leaving, asked: Set<number>, enterNow: (e: Entry) 
   if (sale) {
     asked.add(move.month)
     const park = { ...run.park, cashM: cashOf(run) }
+    if (how.cargo && park.cashM > sale.priceM + 3 && enterNow({ tick, kind: 'act', action: { type: 'ahead' } })) return 'did'
     const action = how.buys && park.cashM > 12 ? penOptions(park, [sale.species], () => 'wire', 40, false, false).find((a) => act(park, a).ok) : undefined
     if (action && enterNow({ tick, kind: 'act', action })) return 'did'
   }
   if (run.offer && (enterNow({ tick, kind: 'offer', take: how.takes(run, run.offer) }) || enterNow({ tick, kind: 'offer', take: false }))) return 'did'
   if (!move.said.includes('lease')) return null
   if (how.goodbye && enterNow({ tick, kind: 'goodbye' })) return 'did'
-  return move.month >= leaseMonth(move) + how.stays && enterNow({ tick, kind: 'move' }) ? 'gone' : null
+  if (move.month < leaseMonth(move) + how.stays) return null
+  const ship = how.cargo ? run.park.coasters?.find((c) => c.open !== undefined && !isShipped(run.park, c) && shipM(c) <= cashOf(run)) : undefined
+  if (ship && enterNow({ tick, kind: 'act', action: { type: 'coaster', do: 'ship', id: ship.id } })) return 'did'
+  return enterNow({ tick, kind: 'move' }) ? 'gone' : null
 }
 
 /** The escape the run stands at, played to its end by a scripted hand. */

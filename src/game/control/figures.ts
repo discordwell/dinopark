@@ -209,6 +209,10 @@ function take(renderer: WebGLRenderer, batch: readonly Want[]): void {
   drawnWhole(() => onStrip(renderer, (at) => {
     const drawn = drawStrip(renderer, at, batch), { w, h } = drawn, pixels = new Uint8Array(w * h * 4)
     coming = renderer.readRenderTargetPixelsAsync(at.target, 0, STRIP.h - h, w, h, pixels).then(() => { back.push({ drawn, pixels }) })
+    // Three leaves the buffer it reads into bound till the card has filled it, and a picture anybody takes at once meanwhile is refused, and
+    // empty: the crews' cards had none (2026-12-24, in a person's browser as in a play-test's).
+    const gl = renderer.getContext() as WebGL2RenderingContext
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null)
   }))
   const over = (): void => { flying--; for (const w of batch) onTheWay.delete(w.key) }
   void (coming ?? Promise.resolve()).then(over, over)
@@ -264,7 +268,7 @@ export function createFigures(renderer: WebGLRenderer, pens: readonly Pick<FbPen
     ...Array.from({ length: guests }, (_, v): Many => ['guest', 'stand', 'people', v, EVEN]),
     ['team', 'stand', 'crew', 0, EVEN], ['keepers', 'stand', 'crew', 0, EVEN], ['truck', 'park', 'crew', 0, EVEN], ...(air ? [['helicopter', 'fly', 'crew', 0, EVEN] satisfies Many] : []),
     ...loose.map((p): Many => [p.species, 'stand', 'out', body.get(p.id)!, EVERY]),
-    ...Array.from({ length: guests }, (_, v): Many => ['guest', 'walk', 'people', v, EVEN]), ['team', 'walk', 'crew', 0, EVEN], ['truck', 'ride', 'crew', 0, EVERY],
+    ...Array.from({ length: guests }, (_, v): Many => ['guest', 'walk', 'people', v, EVEN]), ...Array.from({ length: guests }, (_, v): Many => ['guest', 'run', 'people', v, EVEN]), ['team', 'walk', 'crew', 0, EVEN], ['truck', 'ride', 'crew', 0, EVERY],
     ...loose.map((p): Many => [p.species, 'run', 'out', body.get(p.id)!, EVERY]),
   ]
   /** Of `all` those not looked at yet, and what is wanted of those that were, by its size. */

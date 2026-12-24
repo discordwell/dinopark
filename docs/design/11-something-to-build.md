@@ -326,7 +326,11 @@ difference was not the length. It was whether something of his own was under way
 - **Nobody asks for what cannot be found** (`src/core/areas/where.ts`, `src/core/view/needAt.ts`): a wish that nothing on the ground
   lets stand waits behind the first that can be done, and each ask leads to where it is done.
 
-Not built: a last season for the guests that he chooses (posters of one of his animals, evenings by lamplight).
+- **A night by lamplight** (2026-12-24, `src/core/running/evening.ts`): in the closing year he puts on a night for the guests, and picks
+  who is on the posters, which ride runs late and which night: tonight, next month's or the one after. The longer the posters hang the
+  more come, so there is a month to look forward to; an animal that has had its night draws fewer to a second. It is $6M, which next
+  month's brings back (`tools/play/evenings.ts`: 29% more people, 8 zoos). Its month has a string of lamps on the strip, the pen is lit at
+  dusk with people at its rail, and the last card tells who came. It is a button and one line of the assistant's, no letter.
 
 ## 7c. How fast the island brings new things (2026-12-24)
 

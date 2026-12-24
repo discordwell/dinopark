@@ -6,7 +6,7 @@
  */
 import { GRAZER, HOME, HUNTER, PAIR, RUNNER, SENSES, TYRANT, ticks } from '../data/control.ts'
 import { FINE, GROUND, SITE_X, SITE_Y, clear, far, footing, goes, inSite, squareAt, toward, underTrees, wayTo, type Shun, type Spot } from './ground.ts'
-import { about, armed, between, goTo, inAir, loose, onFoot, sees, turnTo, weather, type Beast, type Escape, type Guest, type Heard, type Unit } from './state.ts'
+import { about, armed, between, goTo, inAir, loose, onFoot, sees, showsAs, turnTo, weather, type Beast, type Escape, type Guest, type Heard, type Unit } from './state.ts'
 
 /** What frightens or threatens an animal now: men on foot, a truck on the move, the helicopter, with how it knows. */
 interface Threat {
@@ -50,7 +50,7 @@ function preyOf(e: Escape, b: Beast, metres: number, wary: boolean): Guest[] {
   // A man it ran over is kept under a number of his own below nought (tramples, `run`): no unit to look up.
   const guarded = wary ? [...b.knows].filter(([id, k]) => id >= 0 && e.tick - k.tick < ticks(15) && e.units[id]!.kind !== 'helicopter').map(([, k]) => k.at) : []
   return e.guests
-    .filter((g) => about(g) && sees(e, b.at, g.at, metres) && !guarded.some((s) => far(s, g.at) < HUNTER.guardM * b.nerve))
+    .filter((g) => about(g) && sees(e, b.at, g.at, metres * showsAs(g)) && !guarded.some((s) => far(s, g.at) < HUNTER.guardM * b.nerve))
     .sort((p, q) => far(p.at, b.at) - far(q.at, b.at) || p.id - q.id)
 }
 
