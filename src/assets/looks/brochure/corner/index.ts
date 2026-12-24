@@ -6,11 +6,13 @@ import { define } from '../definition.ts'
 import { Cut, instance } from '../ink.ts'
 import type { LitDef } from '../lights.ts'
 import { hand } from './hand.ts'
-import { dressAt } from './seam.ts'
+import { dressAt, type CornerHand } from './seam.ts'
 
-export { hand as corner } from './hand.ts'
 export { dressAt, dressOf, stonesOfCode, type Dress, type Gable } from './seam.ts'
 export { cornerWalk, stoneInk } from './walk.ts'
+
+/** Who draws it; the art page can put another hand's pieces in their place (lookspage/corner). */
+export const corner: CornerHand = { ...hand }
 
 /** A stand, a parasol, a flag or a lamp of the walk's own says what it wears over this, clear of the night's faces on their banners (WALK_LAMP). */
 export const WORN = 1000
@@ -36,6 +38,6 @@ export function cornerPlant(key: string, wears: number, at: Vec3, k: number, cel
 }
 export const cornerAssets: readonly LitDef[] = [define(CORNER_PLANT, (press, variant) => {
   const m = new Cut(press), d = dressAt(Math.floor(variant / FORMS))
-  if (d) hand.plant(m, d, variant % FORMS)
+  if (d) corner.plant(m, d, variant % FORMS)
   return instance(m.finish())
 })]
