@@ -1,6 +1,6 @@
 // Whether a night can be finished: every place it sends him to is walked to from where he wakes, and no ground is got on to and not off.
 //
-//   node tools/play/finish.ts [--who=follower,careful,optimiser] [--seeds=1-36] [--as=bare,built,full] [--more=parks,isles] [--jobs=3] [--why]
+//   node tools/play/finish.ts [--who=follower,careful,optimiser] [--seeds=1-36] [--as=bare,built,full] [--more=parks,isles] [--only=follower:16,built:2] [--jobs=3] [--why]
 //
 // - `bare`: the scripted builder's zoo with nothing he built for pleasure; `built`: with his gondolas, coasters and garden as he laid them; `full`: with all of the garden (testing/ownZoo.ts).
 // - lost: a hatch, a keepers' gate, a hut's rack, the radio or the town's gate that no place in reach comes near; a gondola's and a coaster's stair are counted apart (`rides`).
@@ -66,7 +66,8 @@ if (process.argv.includes('--one')) {
 }
 
 const more = arg('more', '')
-const todo = [
+const only = arg('only', '')
+const todo = only !== '' ? only.split(',') : [
   ...arg('who', 'follower,careful,optimiser').split(',').filter((w) => w !== '').flatMap((w) => seedsOf(arg('seeds', '1-36'))!.map((s) => `${w}:${s}`)),
   ...(more.includes('parks') ? ['compact', 'sprawling', 'exposed', 'thin', 'rich', 'fenced', ...Array.from({ length: 12 }, (_, i) => `built:${i + 1}`)] : []),
   ...(more.includes('isles') ? Array.from({ length: 12 }, (_, i) => [`landing:${i + 1}`, `stables:${i + 1}`]).flat() : []),

@@ -8,11 +8,13 @@
 import type { LandLevel, LandRamp } from '../../contract/land.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { ParkState, RiskRecord } from '../../contract/park.ts'
+import { HEIGHTS } from '../data/ground.ts'
 import { LAND } from '../data/land.ts'
 import { collidersIn } from '../geom/colliders.ts'
 import { signedDistance, type Collider } from '../geom/shapes.ts'
 import { add, distance, scale, type Vec2 } from '../geom/vec2.ts'
-import { isReached, netOf } from '../ground/ways.ts'
+import { inTheWay } from '../ground/world.ts'
+import { isReached, netOf, nodeCentre } from '../ground/ways.ts'
 import { groundOf, intoTheCut, type Ground, type LandEdge } from '../land/ground.ts'
 import { fromSegment } from '../land/place/route.ts'
 import { breachScenery } from '../view/firstPersonView.ts'
@@ -114,6 +116,15 @@ export function toOpen(level: BreachLevel, park: ParkState, risk: RiskRecord | u
     else if (kind === 'own') more.own.add(ownId(c))
     else if (kind === 'seen' || kind === 'torn' || kind === 'hide') more.gone.add(sceneryKey(c))
     else more.solids.add(c.id)
+  }
+  // In a culvert: what stands before its mouths, where the ground's own way does not go.
+  for (const h of held) for (const c of land?.crossings ?? []) {
+    if (c.kind !== 'pipe' || !h.nodes.some((n) => n >= net.cols * net.rows && Math.abs(net.y[n]! - c.lower) < 0.2 && fromSegment([c.a.x, c.a.z], [c.b.x, c.b.z], nodeCentre(net, n)) < c.half)) continue
+    const along = scale({ x: c.b.x - c.a.x, z: c.b.z - c.a.z }, 1 / distance(c.a, c.b))
+    for (const [end, out] of [[c.a, -1], [c.b, 1]] as const) for (const m of [-0.6, 0, 0.6, 1.2, 1.8]) {
+      const p = add(end, scale(along, out * m))
+      for (const s of collidersIn(net.world.set, { min: { x: p.x - 0.5, z: p.z - 0.5 }, max: { x: p.x + 0.5, z: p.z + 0.5 } }, (q) => q.blocksMove && inTheWay(q, c.lower, HEIGHTS.you.crouch) && prices.solid(q) !== null)) if (signedDistance(s.shape, p).distance < 0.45) leaveOut(s)
+    }
   }
   const ways = [...lost.map((q) => wayThrough(level, w.seen, endsOf(level, q), false, prices)), ...held.map((h) => wayThrough(level, h.pen === undefined ? w.back : w.home, h.nodes.map((n) => net.cell[n]!), true, prices))]
   for (const way of ways) {

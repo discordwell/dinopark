@@ -105,6 +105,8 @@ export interface Climb { readonly from: Spot; readonly to: Spot }
 /** What it costs to open a thing or a climb, in half metres walked; null: it is not opened. */
 export interface Prices { readonly solid: (c: Collider) => number | null; readonly climb: (c: Climb) => number | null }
 
+const LIP = 12
+
 /** For whoever only asks what stands there: everything has a price, what is never opened the highest. */
 const ANYTHING: Prices = { solid: (c) => (/^(land|own|torn):/.test(c.id) ? 10 : /^(seen|hide|body|groundFence):/.test(c.id) ? 40 : 400), climb: () => 60 }
 
@@ -133,7 +135,11 @@ export function wayThrough(level: BreachLevel, among: Uint8Array, ends: readonly
   const prices1 = new Map<number, number>()
   const enter = (k: number): number => {
     let p = prices1.get(k)
-    if (p === undefined) prices1.set(k, (p = dearest(inWay(k))))
+    if (p === undefined) {
+      const by = inWay(k)
+      // Shut by a cut's edge and nothing else: gone by where the edge is climbed, dearer than to take away what stands beside it.
+      prices1.set(k, (p = by.length === 0 && (net.open[k]! & 1) === 0 ? LIP : dearest(by)))
+    }
     return p
   }
   /** From the lower cell to the higher. */
