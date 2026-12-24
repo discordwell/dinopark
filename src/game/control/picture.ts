@@ -295,7 +295,7 @@ export function createPicture(numbers: ReadonlyMap<number, string>, lens: () => 
         const moving = a && far(a, g.at) > 0.03
         // Running they are drawn running; behind something, or stock still, they are down on their heels.
         const flees = g.mood === 'run' || g.mood === 'clear' || g.mood === 'hide'
-        put(at, 'guest', !moving ? 'stand' : flees ? 'run' : 'walk', `g${g.id}`, g.face, 'people', { variant: g.id % 3, pace: g.mood === 'run' ? 2.4 : flees ? 1.7 : 1.1, ...(!moving && (g.mood === 'hide' || g.mood === 'freeze') ? { small: 0.72 } : {}) })
+        put(at, 'guest', !moving ? 'stand' : flees ? 'run' : 'walk', `g${g.id}`, g.face, 'people', { variant: g.id % 3, pace: g.mood === 'run' ? 2.4 : flees ? 1.7 : 1.1, ...(!moving && (g.mood === 'hide' || g.mood === 'freeze') ? { small: 0.6 } : {}) })
       }
       for (const b of e.beasts) {
         if ((!b.seen && b.fate === null) || b.fate === 'gone' || b.fate === 'carried') continue
