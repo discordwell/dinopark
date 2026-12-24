@@ -179,10 +179,24 @@ the same hedge hides one animal from another: a mother no hunter looks at lays (
 **Being seen.** A fountain, an arch, a garden, a topiary beast and **a statue of one of his own animals**, by name, in its colours. Each
 kind counts once for a walk or a ride.
 
+**The statue of a moment** (R349, built 2026-12-24). Of an animal something has happened to the mason asks which moment: *the day Sentry got out*, *running
+beside The Runaway Bramble*, *just hatched*, *on the posters*. The statue is held in it, with what makes it known from over the walk (the broken fence, a stretch
+of rail, the shell, the poster), and two lines are cut under the name. While it is in hand the square where it happened is ringed in gold; set within 32 m of
+that, people go up to it and stop, each once. What has happened is written on the animal (`FbPen.had`) and goes where it goes, so a statue of one who lives in
+another area can stand on the spot. Of an animal nothing has happened to he asks nothing. There is no list, no count, and never a word that one is missing.
+
 **Inside the pen.** A feed rack, a pool, a shade tree, a scratching post: where it stands is where the animal stands, so the
 player brings his animal to the rail, or under the cable at feeding time. This is the strongest of them: he directs the show.
 
 **The pen's own look.** Fence, ground, planting and sign have styles and colours. Free or nearly, and no number changes.
+
+**And the walk to it** (R350, built 2026-12-24). One more choice under the pen's own: the platform's roof, the paving, the lamps and the stands before the pen
+wear what it wears. The cloth and the posts are the fence's, the boards the sign's, the plants the planting's, and what *lies* on everything is the ground's:
+snow in banks with icicles, terracotta, dunes, grass, blossom. It costs $0.4M once and pays nothing. It is seen while the button is pointed at, and taken back
+with it. Under it each of the four pieces can be chosen by hand, and stays as chosen; so does a lamp, a stall or a bench he laid himself in a colour other than
+the one it comes in. The walk is a pen's as far as five squares from its rail, where no other pen's rail is nearer (`src/core/frontback/corners.ts`); at a
+border the stones of both lie among each other, and two pens that look over one square have each its own side of it. The first one to come into a corner
+in new clothes says what he sees ("There are icicles on the roof!"). It goes along to the island with the pen's look.
 
 **Lamps.** Guests stay later where the walk is lit.
 
@@ -281,6 +295,10 @@ ends: the climb to the lever, and what waits where he gets off. It goes only whe
 all-clear is given on foot.
 
 **The scenery** is cover, light and noise where he put it.
+
+**The corners** (R350). In a dark that takes the colour out of everything, the stones of a corner, the earth beside them and what a coloured lamp lights keep
+theirs (`src/game/horror/storm.ts`): *his* snow, *his* red lamps. Nothing says so. No rule of the night reads any of it (`ParkState.corners`), and a zoo without
+it has the night it had. A statue of a moment is a body like any other, in the shape of what it shows.
 
 **The animals** are the ones he made (R257). A big one is heard and cannot follow through a door; a small one can. A deep voice
 carries farther, to him and to the others. A striped one is hard to see. A calm one takes longer to be sure of him. A glowing one

@@ -1,11 +1,13 @@
 // What the player built for pleasure as it stands at night (R287), photographed on the built page: one picture of each kind of piece, a few steps
 // off, as the eye has it, and any other place asked for.
-//   node tools/look/own-night.ts <out dir> ['query'] [--only hedge,statue] [--lit] [--at name:x,z,degrees[,height[,pitch]] ...] [--off 8]
+//   node tools/look/own-night.ts <out dir> ['query'] [--only hedge,statue] [--lit] [--at name:x,z,degrees[,height[,pitch]] ...] [--off 8] [--walks 6]
 // `query` is the address's (src/game/running/ownNightPage.ts); without one, seed 5's zoo with all of the garden. `--lit` lights everything evenly.
 // The page is built first unless DRIVE_NO_BUILD=1.
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import type { DinoHooks } from '../../src/contract/hooks.ts'
+import type { LandLevel } from '../../src/contract/land.ts'
+import { groundOf, surfaceAt } from '../../src/core/land/ground.ts'
 import { driveBuild } from '../drive.ts'
 
 const args = process.argv.slice(2)
@@ -36,6 +38,22 @@ await driveBuild(1500, async (page, url) => {
     }
     return list
   }, { only, off })
+  // `--walks N`: a few steps before the platforms of the first N pens whose looks go out over their walks, and where they meet the next.
+  const walks = Number(after('--walks')[0] ?? 0)
+  if (walks > 0) eyes.push(...await page.evaluate((n) => {
+    const g = (window as unknown as { __dino: DinoHooks }).__dino.state().game
+    if (g.act !== 'breach') return []
+    const { corners, pens } = g.park, near = (corners?.pens ?? []).slice(0, n)
+    return near.flatMap((c) => {
+      const pen = pens.find((p) => p.id === c.pen)!, cells = corners!.walk.filter((w) => w.edge > 0 && Math.max(Math.abs((w.cell % 30) - (pen.corner % 30) - 1), Math.abs(Math.floor(w.cell / 30) - Math.floor(pen.corner / 30) - 1)) < 4)
+      return cells.filter((w) => w.joins === 5 || w.joins === 10).slice(0, 1).map((w) => ({ name: `walk-${pen.id}`, x: ((w.cell % 30) + 0.5) * 24 - (w.joins === 10 ? 11 : 0), z: (Math.floor(w.cell / 30) + 0.5) * 24 + (w.joins === 5 ? 11 : 0), y: 1.65, yaw: w.joins === 10 ? -Math.PI / 2 : 0, pitch: -0.16 }))
+    })
+  }, walks))
+  if (walks > 0) {
+    // On the ground of the night's land.
+    const ground = groundOf(await page.evaluate(() => { const g = (window as unknown as { __dino: DinoHooks }).__dino.state().game; return g.act === 'breach' ? g.level.land! : null }) as LandLevel)
+    for (const e of eyes) if (e.name.startsWith('walk-')) e.y = surfaceAt(ground, e.x, e.z) + 1.65
+  }
   for (const a of after('--at')) {
     const [name, rest] = a.split(':') as [string, string], [x, z, deg, y = 1.65, pitch = 0] = rest.split(',').map(Number)
     eyes.push({ name, x: x!, z: z!, y, yaw: (-deg! * Math.PI) / 180, pitch })

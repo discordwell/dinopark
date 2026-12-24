@@ -9,7 +9,7 @@
 import type { Vec2 } from '../core/geom/vec2.ts'
 import type { Does } from './prowl.ts'
 import type { LandLevel } from './land.ts'
-import type { OwnLevel } from './ownPark.ts'
+import type { OwnCorners, OwnLevel } from './ownPark.ts'
 import type { AssetName, ClipName } from './asset-names.ts'
 import type { Look as Traits } from '../core/data/genes.ts'
 import type { PlacedBuilding, Refusal, RegulationOverlay } from './builder.ts'
@@ -72,6 +72,8 @@ export interface LampView {
    * relay toward the station it wakes, that station's own lamp last of those, then the rest outward.
    */
   readonly lead?: number
+  /** R350: the colour of its glass, 0 to 1 each, where a player gave it one. Absent: the lamps' own. */
+  readonly tint?: readonly [number, number, number]
   /** Look round twenty-four (R157 (2)): a lamp on the lit way to the lead, burning brighter (NIGHT_PRINT.power.wayLamp). */
   readonly way?: true
   /**
@@ -751,7 +753,7 @@ export interface SceneryView {
    * art/exhibits, round eight: each pen's record (its id, its animal, its square in world metres), so the
    * night and the map in your hands lay the exhibit built by day (`exhibitPieces`) where the pen floor was.
    */
-  readonly pens?: readonly Pick<PenPlan, 'pen' | 'species' | 'x' | 'z' | 'span'>[]
+  readonly pens?: readonly Pick<PenPlan, 'pen' | 'species' | 'x' | 'z' | 'span' | 'look'>[]
   /**
    * The walk's life as the night leaves it (src/core/view/walkLife.ts `nightLife`): the night's walk pieces that stand
    * (`laid`, keyed as the day laid them), and the keys of the banner posts in `entities` that come down beside a
@@ -766,6 +768,8 @@ export interface SceneryView {
   readonly wells?: readonly Vec2[]
   /** What the player built for pleasure (R287), drawn by src/game/scene/ownGarden.ts where it stands. Absent: none. */
   readonly own?: OwnLevel
+  /** R350: the walks that wear their pens' looks, by the square. Absent: none does. */
+  readonly corners?: OwnCorners
   /** What keeps the rain off among the houses (`BreachLevel.houses`): each roof and upper floor from above, and its height. Absent: none. */
   readonly roofs?: readonly { readonly min: Vec2; readonly max: Vec2; readonly top: number }[]
   /** home/paper-map (src/contract/paper.ts): the printed map in the hands, in place of the builder's picture on `fp.map`. Absent: today's map. */
@@ -1065,6 +1069,8 @@ export interface GroundBox {
 export interface MeadowView {
   /** What the player laid himself (R299): the day's own flowers, benches and flags step aside for it, and nothing else moves. */
   readonly over?: readonly Disc[]
+  /** R350: what the day's stands, parasols and flags wear where they stand on a square of somebody's corner (core/data/corners.ts wearCode). */
+  readonly wears?: ReadonlyMap<number, number>
   readonly seed: number
   readonly clear: readonly SiteCell[]
   /**

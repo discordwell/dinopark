@@ -21,10 +21,25 @@ import {
   badge,
   stripe,
 } from '../kit.ts'
+import { corner, dressAt, type Dress } from '../corner/index.ts'
 
 // The arcade runs straight through underneath. Leave a slot between the two
 // awnings and in the deck for the independent beacon at the cell centre.
-function awning(m: Cut, s: number) {
+function awning(m: Cut, s: number, worn: Dress | null) {
+  if (!worn) stripes(m, s)
+  const post = worn?.frame ?? sea, knob = worn?.trim ?? gold
+  for (const x of [s * 1.33, s * 6.02]) {
+    for (const end of [-1, 1]) {
+      m.beam(post, [x, 6.52, 0], [x, 5.78, 2.32 * end], 0.11)
+      m.box(post, x, 4.21, end * 1.89, 0.16, 3.62, 0.16)
+      m.box(knob, x, 5.57, end * 1.89, 0.29, 0.29, 0.29)
+    }
+  }
+  if (!worn && (!m.night || s < 0)) pennant(m, s * 5.67, 6.56, 0, 0.73)
+}
+
+/** The awning of a platform as walks come. */
+function stripes(m: Cut, s: number) {
   for (let i = 0; i < 7; i++) {
     const x = s * (0.78 + i * 0.82),
       next = x + 0.82 * s
@@ -52,14 +67,6 @@ function awning(m: Cut, s: number) {
     }
   }
   m.box(gold, 3.65 * s, 6.64, 0, 5.82, 0.13, 0.15)
-  for (const x of [s * 1.33, s * 6.02]) {
-    for (const end of [-1, 1]) {
-      m.beam(sea, [x, 6.52, 0], [x, 5.78, 2.32 * end], 0.11)
-      m.box(sea, x, 4.21, end * 1.89, 0.16, 3.62, 0.16)
-      m.box(gold, x, 5.57, end * 1.89, 0.29, 0.29, 0.29)
-    }
-  }
-  if (!m.night || s < 0) pennant(m, s * 5.67, 6.56, 0, 0.73)
 }
 
 function scope(m: Cut) {
@@ -81,10 +88,11 @@ function scope(m: Cut) {
   }
 }
 
-export default define('platform.viewing', (press) => {
-  const m = new Cut(press)
+export default define('platform.viewing', (press, variant) => {
+  const m = new Cut(press), worn = dressAt(variant)
+  if (worn) corner.roof(m, worn, { ridge: 6.63, eave: 5.93, half: 6.52, deep: 2.4, slot: 0.78, stripe: 0.82 })
   for (const s of [-1, 1]) {
-    awning(m, s)
+    awning(m, s, worn)
     m.at([s * 3.65, 0, 0], 0, () => planks(m, 5.16, 4.38, 2.83))
     for (const z of [-1.64, 1.64]) {
       m.box(sea, 0, 2.59, z, 2.18, 0.41, 1.11)
@@ -108,7 +116,7 @@ export default define('platform.viewing', (press) => {
       }
       if (!m.night || s < 0) m.label(badge, 0, 5.78, 2.416, 1.83, 1.73, true)
       m.box(ink, 0, 5.95, 2.22, 12.42, 0.16, 0.19)
-      m.box(sea, 0, 5.9, 2.22, 2.64, 0.67, 0.12)
+      m.box(worn?.board[0] ?? sea, 0, 5.9, 2.22, 2.64, 0.67, 0.12)
       light(m, [0, 5.42, 2.27], 0.81, 0.11, s < 0)
     })
   }

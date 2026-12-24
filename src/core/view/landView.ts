@@ -11,9 +11,13 @@ import type { BreachLevel } from '../../contract/level.ts'
 import type { EntityView, FirstPersonView, LampView, RailCap, SceneryView, Vec3 } from '../../contract/view.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import { LAND } from '../data/land.ts'
+import { WORN, isWorn, lampTint } from '../data/corners.ts'
+import { CELL_WORLD_METRES, SITE } from '../data/scale.ts'
+import { takesCorner } from '../data/scenery.ts'
+import { cornerPlant } from './cornerView.ts'
 import type { Vec2 } from '../geom/vec2.ts'
 import * as exact from '../geom/exactMath.ts'
-import { alongWay, boxesOf, goesUp, groundOf, noise, offBox, sampleAt, sideOf, surfaceAt, surfaceKind, upLampOf, type Ground } from '../land/ground.ts'
+import { alongWay, boxesOf, goesUp, groundOf, noise, offBox, pavedAt, sampleAt, sideOf, surfaceAt, surfaceKind, upLampOf, type Ground } from '../land/ground.ts'
 import { ownRoofs } from './ownView.ts'
 import { entity, v3 } from './parkPlan.ts'
 import { nameSpots } from './roomPieces.ts'
@@ -75,7 +79,9 @@ export function landScenery(level: BreachLevel, flat: SceneryView): SceneryView 
   entities.push(...planting(land, g))
   const gone = new Set(land.gone ?? [])
   const signposts = level.road !== undefined ? roadSignposts(level.road, (p) => surfaceAt(g, p.x, p.z)) : level.paper === undefined ? undefined : signpostsOf(land, level.paper)
-  for (const t of land.things) if (signposts === undefined || t.asset !== 'prop.sign.pip') entities.push(entity(`land:thing:${t.id}`, t.asset, v3(t.at.x, surfaceAt(g, t.at.x, t.at.z), t.at.z), { facing: t.facing, ...(t.asset === 'prop.jeep' ? { clip: 'wreck' as const } : {}) }))
+  const worn = wornOn(flat.corners)
+  entities.push(...edgesOf(land, g, flat.corners, level.cellWorldMetres))
+  for (const t of land.things) if (signposts === undefined || t.asset !== 'prop.sign.pip') entities.push(entity(`land:thing:${t.id}`, t.asset, v3(t.at.x, surfaceAt(g, t.at.x, t.at.z), t.at.z), { facing: t.facing, ...(isWorn(t.asset) && worn(t.at)?.stands ? { variant: WORN + worn(t.at)!.stands } : {}), ...(t.asset === 'prop.jeep' ? { clip: 'wreck' as const } : {}) }))
   return {
     ...flat,
     entities: gone.size === 0 ? entities : entities.filter((e) => !gone.has(e.key)),
@@ -92,6 +98,31 @@ export function landScenery(level: BreachLevel, flat: SceneryView): SceneryView 
     ...(flat.life === undefined ? {} : { life: { ...flat.life, laid: [] } }),
     ...(level.own === undefined ? {} : { own: level.own, roofs: [...(flat.roofs ?? []), ...ownRoofs(level.own)] }),
   }
+}
+
+type WornCell = NonNullable<SceneryView['corners']>['walk'][number]
+const wornCells = new WeakMap<NonNullable<SceneryView['corners']>, ReadonlyMap<number, WornCell>>()
+/** R350: the square of a corner a thing beside a walk stands on; undefined where the walk is as walks come. */
+export function wornOn(corners: SceneryView['corners']): (at: { readonly x: number; readonly z: number }) => WornCell | undefined {
+  if (corners === undefined) return () => undefined
+  let cells = wornCells.get(corners)
+  if (cells === undefined) wornCells.set(corners, (cells = new Map(corners.walk.map((w) => [w.cell as number, w] as const))))
+  const all = cells
+  return (at) => all.get(Math.floor(at.z / CELL_WORLD_METRES) * SITE.width + Math.floor(at.x / CELL_WORLD_METRES))
+}
+
+/** What grows along the walk's edge in a corner, where the day has it: the low of it, which nobody runs into. */
+function edgesOf(land: LandLevel, g: Ground, corners: SceneryView['corners'], m: number): EntityView[] {
+  return (corners?.walk ?? []).flatMap((w) => {
+    const alongX = w.joins === 10, alongZ = w.joins === 5
+    if (w.edge === 0 || (!alongX && !alongZ)) return []
+    const c = { x: ((w.cell % SITE.width) + 0.5) * m, z: (Math.floor(w.cell / SITE.width) + 0.5) * m }
+    return [-1, 1].flatMap((edge) => [0, 1, 2, 3].flatMap((k) => {
+      const t = ((k + 0.5) / 4 - 0.5) * m, at = { x: c.x + (alongX ? t : edge * 6.6), z: c.z + (alongX ? edge * 6.6 : t) }
+      if (crowded(land, at) || pavedAt(g, at.x, at.z, 0.6) || land.stands.some((s) => Math.abs(s.at.x - at.x) + Math.abs(s.at.z - at.z) < 2)) return []
+      return cornerPlant(`land:edge:${w.cell}:${edge}:${k}`, w.edge, v3(at.x, surfaceAt(g, at.x, at.z) - 0.05, at.z), k + (edge > 0 ? 4 : 0), w.cell, true)
+    }))
+  })
 }
 
 /** The ways across a land's zones, as lines. */
@@ -190,9 +221,16 @@ const FROM_EYE = /:(muzzle|tracer|spark|blood)$/
 /** What gives its own height already: the keeper rooms' pieces, above and below (roomView.ts), the houses with what moves in them (builtView.ts), what the player built (ownView.ts), and the small ones that run across (stirs.ts). */
 const OWN_HEIGHT = /^(zone\d|room:|built:|mover:|own:|stir:|jeep:|find:|lamp:(bed|hatch|mast|built|own):)/
 
+/** The light of a corner's lamp, where its glass has a colour. */
+function tinted(l: LandLevel['lamps'][number], worn: ReturnType<typeof wornOn>, own: BreachLevel['own']): Pick<LampView, 'tint'> {
+  const his = l.own === undefined ? undefined : own?.pieces.find((p) => p.id === l.own), wears = his !== undefined && !takesCorner(his) ? 0 : (worn(l.at)?.lamps ?? 0)
+  const tint = wears === 0 ? null : lampTint(wears)
+  return tint === null ? {} : { tint }
+}
+
 /** The frame on the land. `flat` has its animals (and their eyes) and its camera at their heights already (firstPersonView). */
-export function landFrame(level: BreachLevel, b: BreachState, flat: FirstPersonView): FirstPersonView {
-  const { land } = level
+export function landFrame(level: BreachLevel, b: BreachState, flat: FirstPersonView, corners?: SceneryView['corners']): FirstPersonView {
+  const { land } = level, worn = wornOn(corners)
   if (land === undefined) return flat
   const here = (p: { readonly x: number; readonly z: number }): number => liftAt(level, p)
   const entities = flat.entities.flatMap((e): EntityView[] => {
@@ -207,7 +245,7 @@ export function landFrame(level: BreachLevel, b: BreachState, flat: FirstPersonV
   })
   const lamps: LampView[] = [
     ...flat.lamps.filter((l) => !WALK_LAMPS.test(l.key)),
-    ...land.lamps.map((l, i): LampView => ({ key: `lamp:land:${i}`, at: v3(l.at.x, here(l.at) + assetSpec('prop.lamp').size[1], l.at.z), lightY: here(l.at) + LAND.lamp.head, colour: 0xffd7a0, on: l.on && !gutters(b, i), lead: i })),
+    ...land.lamps.map((l, i): LampView => ({ key: `lamp:land:${i}`, at: v3(l.at.x, here(l.at) + assetSpec('prop.lamp').size[1], l.at.z), lightY: here(l.at) + LAND.lamp.head, colour: 0xffd7a0, on: l.on && !gutters(b, i), lead: i, ...tinted(l, worn, level.own) })),
     ...land.ways.filter(goesUp).map((w): LampView => {
       const { post, glass } = upLampOf(w)
       const y = here(post) + LAND.up.lamp.high
@@ -215,7 +253,7 @@ export function landFrame(level: BreachLevel, b: BreachState, flat: FirstPersonV
     }),
   ]
   // One the player set stands as he drew it (game/scene/ownGarden.ts); its light is a lamp's.
-  const posts = land.lamps.flatMap((l, i) => (l.own === undefined ? [entity(`lamp:land:${i}`, 'prop.lamp', v3(l.at.x, here(l.at), l.at.z), { clip: l.on && !gutters(b, i) ? 'on' : 'dead' })] : []))
+  const posts = land.lamps.flatMap((l, i) => (l.own === undefined ? [entity(`lamp:land:${i}`, 'prop.lamp', v3(l.at.x, here(l.at), l.at.z), { clip: l.on && !gutters(b, i) ? 'on' : 'dead', ...(worn(l.at)?.lamps ? { variant: WORN + worn(l.at)!.lamps } : {}) })] : []))
   return {
     ...flat,
     entities: [...entities, ...posts],

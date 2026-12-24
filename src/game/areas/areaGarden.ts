@@ -14,7 +14,7 @@ import { SCENERY, SPOT, type SceneryKind } from '../../core/data/scenery.ts'
 import type { HeartId } from '../../core/data/areas.ts'
 import type { Action } from '../../core/frontback/actions.ts'
 import { reading } from '../../core/frontback/hand.ts'
-import { penEnds, type FbPark } from '../../core/frontback/park.ts'
+import { penEnds, type FbPark, type Had } from '../../core/frontback/park.ts'
 import { hidesWanted } from '../../core/areas/pace.ts'
 import type { Run } from '../../core/running/state.ts'
 import { viewCrosses } from '../../assets/looks/brochure/index.ts'
@@ -39,6 +39,7 @@ export interface AreaGardenHost {
   play(sound: SoundName, volume?: number): void
   screenOf(x: number, z: number, y?: number): { x: number; y: number } | null
   others(): readonly StatueOf[]
+  moments(id: number): readonly Had[]
   pageOf(x: number, z: number): { x: number; y: number }
   look(x: number, z: number): void
   covered(x: number, y: number): boolean
@@ -82,7 +83,7 @@ export function createAreaGarden(overlay: HTMLElement, host: AreaGardenHost): Ar
     kept = { isle, at, site: area.site, ride: area.ride, park: same ? kept!.park : lent(area, isle.day, isle.cashM) }
     return kept.park
   }
-  const hand = createGardenHand(overlay, { park, run: () => host.run()!, act: host.act, play: host.play, screenOf: host.screenOf, others: host.others, pageOf: host.pageOf, look: host.look, covered: host.covered })
+  const hand = createGardenHand(overlay, { park, run: () => host.run()!, act: host.act, play: host.play, screenOf: host.screenOf, others: host.others, moments: host.moments, ground: host.active, pageOf: host.pageOf, look: host.look, covered: host.covered })
 
   const wanted = (): ReturnType<typeof hidesWanted> => hidesWanted(areaOf(host.isle(), host.active())!.site)
 

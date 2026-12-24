@@ -5,6 +5,7 @@
  * `&tunnel=<nth pen>|line<nth pen>`: then a coaster, or a gondola, with glass through that pen, from 0; `&cash=<$M>`: what is in the purse);
  * `&escape=<kind>`, one escape of that kind after another in any of them, or `none`; `held`: one try after another at an electric fence that holds. A test park on the clock is app/testParks.ts's.
  */
+import { cornered } from '../../core/testing/ownZoo.ts'
 import { ORDER } from '../../core/control/cases.ts'
 import { DAY_TICKS } from '../../core/running/clock.ts'
 import { playRunning, type Builder } from '../../core/running/play.ts'
@@ -44,5 +45,8 @@ export function openTestDay(stage: Stage, params: URLSearchParams, seed: number,
   const built = (days: number): ReturnType<typeof playRunning> => playRunning(seed, builder as Builder, { days, leaves: true, ...(lines === 'good' || lines === 'careless' ? { lines } : {}), ...(coasters === 'good' || coasters === 'careless' ? { coasters } : {}), ...(params.get('gardens') === 'none' ? { gardens: 'none' as const } : {}) })
   const zoo = built(Number(params.get('days') ?? 8))
   // He has left by then: his last day but one.
-  from(zoo.run.stage === 'moved' ? built(Math.max(1, Math.floor(zoo.run.tick / DAY_TICKS) - 1)) : zoo)
+  const played = zoo.run.stage === 'moved' ? built(Math.max(1, Math.floor(zoo.run.tick / DAY_TICKS) - 1)) : zoo
+  // `&walks=all`: every pen dressed another way with the walk to it, as far as his money goes (R350).
+  const worn = params.get('walks') === 'all' ? cornered(played.run.park).pens.map((p) => ({ tick: played.run.tick, kind: 'act' as const, action: { type: 'dress' as const, id: p.id, look: p.look! } })) : []
+  from({ ...played, entries: [...played.entries, ...worn] })
 }

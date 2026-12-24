@@ -4,6 +4,7 @@
  * for it; and the keepers on their lanes. A figure keeps one copy of the crowd's from the gate to the gate, and a copy
  * nobody wears stands unseen, so people who come and go never make the crowd again (crowd.ts).
  */
+import { walksUp } from '../../core/frontback/moments.ts'
 import { PLAN_LOOK } from '../../core/data/planLook.ts'
 import { RUN_KEEPERS } from '../../core/data/running.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
@@ -117,6 +118,13 @@ export function createPeople(seat: (line: number, cabin: number, k: number) => {
       const c = piece ? middleOf(piece) : cellCentre(p.at)
       const [fx, fz] = piece ? TOWARD[piece.turn] : TOWARD.south
       const n = (p.id % 3) - 1, across = piece?.kind === 'bench' ? (k - 0.5) * 1.3 + n * 0.5 : (k - 1) * 1.6 + n * 2.4
+      // R349: before a statue of what happened here they stand and look up at it, those behind over the heads of those before.
+      if (piece?.kind === 'statue' && !walksUp(park, p.at, piece)) {
+        // Where a fence is between they stop on the walk, and look over.
+        const on = cellCentre(p.at), dx = c.x - on.x, dz = c.z - on.z, l = Math.hypot(dx, dz) || 1
+        return { x: on.x + (dx / l) * 2.2 - (dz / l) * across, y: 0, z: on.z + (dz / l) * 2.2 + (dx / l) * across, facing: Math.atan2(dx, dz) }
+      }
+      if (piece?.kind === 'statue') { const far = 5.4 + (p.id % 3) * 1.5; return { x: c.x + fx * far + fz * across * 1.3, y: 0, z: c.z + fz * far + fx * across * 1.3, facing: Math.atan2(-fx, -fz) } }
       const out = piece?.kind === 'bench' ? (k < 2 ? 0.5 : 2) : 3.6 + (p.id % 2) * 1.2
       return { x: c.x + fx * out + fz * across, y: piece?.kind === 'bench' && k < 2 ? SEAT_Y : 0, z: c.z + fz * out + fx * across, facing: Math.atan2(fx, fz) }
     }

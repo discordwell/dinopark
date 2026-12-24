@@ -10,7 +10,7 @@ import {
 import type { Genes } from '../data/genes.ts'
 import {
   KIND, animalPriceM, cheb, draftOf, endsOf, groundTakes, inParcel, isLane, isSolid, landNamed, penEnds, ringOf, sideOf, squareCells,
-  type Draft, type FbBuilding, type FbPark, type FbPen, type FbPiece, type FbPlot, type PenLook, type Turn,
+  type Draft, type FbBuilding, type FbPark, type FbPen, type FbPiece, type FbPlot, type Had, type PenLook, type Turn,
 } from './park.ts'
 import { lineById } from './line.ts'
 import { lineAct, lineCells, linesClear, sellLine, type LineAction } from './lineAct.ts'
@@ -20,9 +20,12 @@ import { glassLeft, tunnelsOf } from './tunnel.ts'
 import { attackOn, nextPart, nightAhead, pickUpCuts, projectOf, stakeFault, waitOf } from './iceAge.ts'
 import { STAR_ROUND, brokenThing, mendPriceM, mendTurns, readPark } from './rules.ts'
 import { fieldOf, layRoute, prune, routeTo, type Field, type Mode } from './ways.ts'
-import { SCENERY, type SceneryKind } from '../data/scenery.ts'
+import { SCENERY, SCENERY_SELLS, type SceneryKind } from '../data/scenery.ts'
+import { WALK, WALK_PIECES } from '../data/corners.ts'
+import { lookOfPen } from './corners.ts'
+import { cutOn, happenedTo } from './moments.ts'
 import { CRATE_WOODS } from '../data/theMove.ts'
-import { carried, hasCome, refusedAt, remembered, settled, worthM, type Unfit } from './pieces.ts'
+import { carried, castIs, castOf, hasCome, refusedAt, remembered, settled, worthM, type Unfit } from './pieces.ts'
 
 export type PlaceableBuilding = Exclude<BuildingKind, 'visitorCenter' | 'lab'>
 
@@ -63,7 +66,7 @@ export type Action =
    * ones before it left. A piece turned, coloured or moved is taken up and laid again in one act, free on the day it was laid.
    */
   | { readonly type: 'decor'; readonly put: readonly Put[]; readonly take: readonly number[] }
-  /** R301: a pen's own look. Free; no number changes. */
+  /** R301: a pen's own look. Free; no number changes. R350: `look.walk`, the walk to it as well, costs WALK.priceM once, and what is chosen for a piece of it nothing. */
   | { readonly type: 'dress'; readonly id: number; readonly look: PenLook }
   /** The crate one of them will travel in painted: a pen's animal, or one bought into a crate (`ahead`). */
   | { readonly type: 'wood'; readonly id: number; readonly ahead?: true; readonly wood: number }
@@ -80,6 +83,8 @@ export interface Put {
   readonly of?: number
   /** A statue of one of his that stands in another area of the island: who it is, since no pen here has it. */
   readonly model?: Omit<NonNullable<FbPiece['of']>, 'pen'>
+  /** R349: what of its life a statue shows, and the ground this park is (moments.ts): the zoo, or an area of the island. */
+  readonly moment?: { readonly had: Had; readonly on: string }
 }
 
 /** Why a click is refused. Every refusal carries one as a value; the screen owns its picture and words (R118 (1)). */
@@ -481,7 +486,7 @@ function rule(park: FbPark, action: Action): Outcome {
         const p = park.decor?.find((x) => x.id === id)
         if (!p) return refuse({ code: 'unknown', id })
         priceM -= worthM(park, p)
-        if (p.came && p.of) pens = pens.map((q) => (q.id === p.of!.pen ? { ...q, casts: [...(q.casts ?? []), p.look] } : q))
+        if (p.came && p.of) pens = pens.map((q) => (q.id === p.of!.pen ? { ...q, casts: [...(q.casts ?? []), castOf(q, p)] } : q))
       }
       let decor: readonly FbPiece[] = (park.decor ?? []).filter((p) => !action.take.includes(p.id))
       for (const put of action.put) {
@@ -492,11 +497,14 @@ function rule(park: FbPark, action: Action): Outcome {
         const pen = put.kind === 'statue' ? pens.find((p) => p.id === put.of) : undefined
         if (put.kind === 'statue' && !pen && !put.model) return refuse({ code: 'unknown', id: put.of ?? -1 })
         // One that came over with its animal is only stood up (R329).
-        const cast = pen?.casts?.[0]
+        const cast = pen?.casts?.length ? castIs(pen, pen.casts[0]!) : undefined
         if (pen && cast !== undefined) pens = pens.map((q) => { if (q !== pen) return q; const { casts, ...rest } = q; return casts!.length > 1 ? { ...rest, casts: casts!.slice(1) } : rest })
+        // What it does beside a ride is written on the animal once it is cut in stone: the statue goes where it goes, and the ride may not.
+        if (pen && !cast && put.moment) pens = happenedTo(pens, pen.id, put.moment.had)
+        const moment = cast ? cast.moment : put.moment && cutOn(put.moment.had, put.moment.on), shows = moment ? { moment } : {}
         decor = [...decor, {
-          id: draft.nextPiece ?? 1, kind: put.kind, spot: put.spot, turn: put.turn, look: cast ?? put.look, ink: put.ink, day: park.day, ...(cast === undefined ? {} : { came: true as const }),
-          ...(pen ? { of: { pen: pen.id, species: pen.species, name: pen.name, ...(pen.coat ? { coat: pen.coat } : {}), ...(pen.genes ? { genes: pen.genes } : {}) } } : put.kind === 'statue' ? { of: { pen: -1, ...put.model! } } : {}),
+          id: draft.nextPiece ?? 1, kind: put.kind, spot: put.spot, turn: put.turn, look: cast?.look ?? put.look, ink: put.ink, day: park.day, ...(cast === undefined ? {} : { came: true as const }),
+          ...(pen ? { of: { pen: pen.id, species: pen.species, name: pen.name, ...(pen.coat ? { coat: pen.coat } : {}), ...(pen.genes ? { genes: pen.genes } : {}), ...shows } } : put.kind === 'statue' ? { of: { pen: -1, ...put.model!, ...shows } } : {}),
         }]
         draft.nextPiece = (draft.nextPiece ?? 1) + 1
         if (cast === undefined) priceM += spec.priceM
@@ -522,11 +530,14 @@ function rule(park: FbPark, action: Action): Outcome {
     case 'dress': {
       const pen = park.pens.find((p) => p.id === action.id)
       if (!pen) return refuse({ code: 'unknown', id: action.id })
-      const { fence, ground, plants, sign } = action.look, was = pen.look ?? { fence: 0, ground: 0, plants: 0, sign: 0 }
-      if (was.fence === fence && was.ground === ground && was.plants === plants && was.sign === sign) return refuse({ code: 'same' })
+      const { fence, ground, plants, sign, walk } = action.look, was = lookOfPen(pen)
+      if (was.fence === fence && was.ground === ground && was.plants === plants && was.sign === sign && !walk === !was.walk && WALK_PIECES.every((p) => walk?.[p] === was.walk?.[p])) return refuse({ code: 'same' })
       const draft = draftOf(park)
-      draft.pens = draft.pens.map((p) => (p.id === pen.id ? { ...p, look: { fence, ground, plants, sign } } : p))
-      return finish(draft, 0, NONE)
+      const chosen = Object.fromEntries(WALK_PIECES.flatMap((p) => { const n = walk?.[p]; return n === undefined ? [] : [[p, n]] }))
+      const look: PenLook = { fence, ground, plants, sign, ...(walk ? { walk: { ...chosen, day: was.walk?.day ?? park.day } } : {}) }
+      draft.pens = draft.pens.map((p) => (p.id === pen.id ? { ...p, look } : p))
+      const backM = was.walk && !walk ? WALK.priceM * (was.walk.day === park.day ? 1 : SCENERY_SELLS) : 0
+      return finish(draft, (walk && !was.walk ? WALK.priceM : 0) - backM, NONE)
     }
     case 'land': {
       const plot = LAND.plots[park.bought]

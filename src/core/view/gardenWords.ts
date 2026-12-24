@@ -95,7 +95,12 @@ export const HEDGE_FIRST = (pen: string, by: Screen): string => `From ${pen}’s
 export const HEDGE_NEED = (pen: string, by: Screen): string => `Guests at ${pen}’s rail can see the works. Hide them behind ${SCREENS[by]}, or move the pen.`
 
 /** The pen's own look, on its animal's card (R301). */
-export const PEN_WORDS = { open: 'Its pen', fence: 'Fence', ground: 'Ground', plants: 'Plants', sign: 'Sign' } as const
+export const PEN_WORDS = {
+  open: 'Its pen', fence: 'Fence', ground: 'Ground', plants: 'Plants', sign: 'Sign',
+  // R350, 2026-12-24: the walk before it in the same look; its pieces, each of which can be chosen by hand.
+  walk: 'And the walk to it', walkDoes: 'The roof, the paving, the lamps and the stands wear what the pen wears.', walkBack: 'Once more to take it back.',
+  roof: 'Roof', paving: 'Paving', lamps: 'Lamps', stall: 'Stands', asPen: 'as the pen', asCome: 'as walks come',
+} as const
 
 
 /** The assistant, once each, on the morning a new kind comes to the garden (R309): what it is, and what it does here. `animal`: the one he has cared for most; `line`: a gondola goes over the park. */

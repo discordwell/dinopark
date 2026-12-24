@@ -6,6 +6,7 @@
  * meadow's flowers and scrub. The builder, the console and the paper map lay the same plan.
  */
 import { groundFields, serviceApproaches } from '../../assets/looks/brochure/index.ts'
+import { WORN, isWorn } from '../../core/data/corners.ts'
 import type { EntityView, ExhibitRecord, MeadowView } from '../../contract/view.ts'
 import { penExhibits } from './exhibits.ts'
 import { dayGround, islandForms } from './island.ts'
@@ -33,7 +34,19 @@ const SHAPES_GROUND: ReadonlySet<string> = new Set(['ground.forest', 'ground.wat
 type Ground = ReturnType<ReturnType<typeof dayGround>>
 /** The day's own dressing of a site, less what stands where the player has laid something of his (R299). */
 export function ownGround(site: Parameters<typeof dayGround>[0]): (meadow: MeadowView | undefined) => Ground {
-  const groundOf = dayGround(site)
+  const laidBare = dayGround(site)
+  let dressed: { of: Ground; wears: MeadowView['wears']; day: Ground } | null = null
+  /** The walk's stands in what their corner wears (R350); it is in their keys, by which they are drawn again. */
+  const groundOf = (meadow: MeadowView | undefined): Ground => {
+    const bare = laidBare(meadow), wears = meadow?.wears
+    if (!wears) return bare
+    if (dressed?.of !== bare || dressed.wears !== wears) {
+      const m = site.cellWorldMetres, as = (e: EntityView): EntityView => { const w = isWorn(e.asset) ? wears.get(Math.floor(e.at.z / m) * site.width + Math.floor(e.at.x / m)) : undefined; return w ? { ...e, key: `${e.key}:${w}`, variant: WORN + w } : e }
+      const life = bare.life.map(as)
+      dressed = { of: bare, wears, day: { flowers: bare.flowers, life, flags: life.filter((e) => e.clip === 'flutter') } }
+    }
+    return dressed.day
+  }
   let stepped: { of: Ground; over: MeadowView["over"]; day: Ground } | null = null
   return (meadow) => {
     const own = groundOf(meadow), over = meadow?.over ?? []
@@ -44,7 +57,7 @@ export function ownGround(site: Parameters<typeof dayGround>[0]): (meadow: Meado
 }
 /** All that a site's still scenery is laid from: one key, one layout. */
 export const layoutKey = (still: readonly EntityView[], pens: readonly ExhibitRecord[], meadow: MeadowView | undefined, day: Ground): string =>
-  `${still.map((e) => `${e.key}@${e.at.x},${e.at.z}:${e.variant ?? 0}`).join('|')}#${pens.map((p) => `${p.pen}:${p.species}:${p.x},${p.z},${p.span}:${p.feeding?.x},${p.feeding?.z}:${p.look?.ground},${p.look?.plants}`).join('|')}#${day.life.length}:${day.flowers.length}:${meadow?.over?.length ? day.life.map((e) => e.key).join('|') : ''}`
+  `${still.map((e) => `${e.key}@${e.at.x},${e.at.z}:${e.variant ?? 0}`).join('|')}#${pens.map((p) => `${p.pen}:${p.species}:${p.x},${p.z},${p.span}:${p.feeding?.x},${p.feeding?.z}:${p.look?.ground},${p.look?.plants}`).join('|')}#${day.life.length}:${day.flowers.length}:${meadow?.over?.length || meadow?.wears ? day.life.map((e) => e.key).join('|') : ''}`
 
 /**
  * Lays the day plan for a site, again only when what stands changes: `still` is the plan's still scenery

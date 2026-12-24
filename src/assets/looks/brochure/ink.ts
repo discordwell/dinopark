@@ -108,6 +108,7 @@ export const tile = {
   sedge: 84, // reeds and ferns growing out of the land at a height of their own (the map's u), bending round you; a fern's leaves are cut (`frond`)
   leafage: 85, // a clipped hedge: small leaves over a flat face
   lip: 87, // the wet painted stone along an open drop (LAND.brink): the low sky lies on it, and the rain runs over
+  stone: 95, // a stone of a walk that wears its pen (corner/walk.ts): the paving's own, in its own ink
   skyline: 86, // a house of a heart past the fog: its outline against the lit air (built.far)
 }
 export interface Press {

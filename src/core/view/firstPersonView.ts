@@ -549,6 +549,10 @@ export const sceneryMade = (level: BreachLevel, scenery: SceneryView): void => v
  * forest cells, walk lamps, viewing points with exhibit signs. Things that change in the breach
  * (relays, the strongpoint door, animals, people) are in `breachView`.
  */
+/** R350: a pen whose look goes out over its walk has its own ground and planting by night as well. */
+const withLooks = (pens: NonNullable<SceneryView['pens']>, corners: ParkState['corners']): NonNullable<SceneryView['pens']> =>
+  corners === undefined ? pens : pens.map((p) => { const own = corners.pens.find((c) => c.pen === p.pen); return own === undefined ? p : { ...p, look: { ground: own.ground, plants: own.plants } } })
+
 export function breachScenery(level: BreachLevel, park: ParkState, risk?: RiskRecord): SceneryView {
   const had = handed.get(level)
   if (had !== undefined) return had
@@ -657,7 +661,7 @@ export function breachScenery(level: BreachLevel, park: ParkState, risk?: RiskRe
   // Map night round four (R208): none of it in front of the town gate's names.
   // At the bodies' rejoin (WORDS_CLEAR): nor where it can hide a place's name.
   const life = nightLife({ width: SITE.width, height: SITE.height, cellWorldMetres: m }, plan?.meadow ?? meadowOf(park), kept, level.relays.map((r) => r.box), (p, e) => inArea(level, p) || (way !== undefined && (beforeTheGatesName(way, p) || hidesAName(way, e.asset, p, e.scale) || inTheGatesWay(way, p))))
-  return landScenery(level, { key: `breach:${level.seed}:${level.rulesVersion}`, entities: kept, bounds: boundsOf(kept, m), cables, railCaps: caps, gatePosts: level.way === undefined ? [] : gatePosts(level.geometry.colliders), pens, animals: level.animals, life, ...(plan ? { plan } : {}), ...(level.paper === undefined ? {} : { paper: level.paper }), ...(level.houses === undefined ? {} : { roofs: roofsOf(level) }), ...(level.rooms === undefined ? {} : { wells: level.rooms.flatMap((r) => r.hatches.map((h) => ({ x: h.at.x, z: h.at.z }))) }) })
+  return landScenery(level, { key: `breach:${level.seed}:${level.rulesVersion}`, entities: kept, bounds: boundsOf(kept, m), cables, railCaps: caps, gatePosts: level.way === undefined ? [] : gatePosts(level.geometry.colliders), pens: withLooks(pens, park.corners), animals: level.animals, life, ...(park.corners === undefined ? {} : { corners: park.corners }), ...(plan ? { plan } : {}), ...(level.paper === undefined ? {} : { paper: level.paper }), ...(level.houses === undefined ? {} : { roofs: roofsOf(level) }), ...(level.rooms === undefined ? {} : { wells: level.rooms.flatMap((r) => r.hatches.map((h) => ({ x: h.at.x, z: h.at.z }))) }) })
 }
 
 /**
@@ -1765,7 +1769,7 @@ export function breachView(act: BreachAct, events: readonly GameEvent[]): FirstP
 /** The view, and no work beside it for views to come. */
 export function frameOf(act: BreachAct, events: readonly GameEvent[]): FirstPersonView {
   // lane/no-screen (R237): with your own hands, nothing over the picture; every other night's frame is as it was.
-  return asBorn(act, withoutScreen(act, openingFrame(act, landFrame(act.level, act.breach, parkFrame(act, events))), events))
+  return asBorn(act, withoutScreen(act, openingFrame(act, landFrame(act.level, act.breach, parkFrame(act, events), act.park.corners)), events))
 }
 
 /**

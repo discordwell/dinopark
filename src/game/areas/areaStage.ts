@@ -41,7 +41,7 @@ import { createHerds } from './herds.ts'
 /** What the lines that stand change with, before they are laid for this frame. */
 const linesKey = (also: Also | null, site: Pick<FbPark, 'lines'>): string => also?.keys.still ?? (site.lines ?? []).map((l) => `${l.id}${JSON.stringify(l.posts)}${Object.values(l.ink).join()}`).join('|')
 
-const PLAN_INSTANCED: ReadonlySet<string> = new Set([...INSTANCED, ...WALK_LIFE_INSTANCED, 'fence.wire', 'fence.electric', 'fence.heavy', 'prop.lamp'])
+const PLAN_INSTANCED: ReadonlySet<string> = new Set([...INSTANCED, ...WALK_LIFE_INSTANCED, 'fence.wire', 'fence.electric', 'fence.heavy', 'prop.lamp', 'corner.plant'])
 const SEATED: ReadonlySet<string> = new Set(['prop.sign.gate', 'platform.tower'])
 
 /** What is held over the area before a click: laid on its own layer, so the still scenery is not laid again. */

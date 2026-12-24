@@ -14,7 +14,7 @@ import { SITE_X, SITE_Y, type Ground, along, cellMiddle, far, footing, gateOf, g
 import { comeIn, guest, newGuest, strollPlaces } from './crowd.ts'
 import { crew, drugs, hides, send, shoot } from './crew.ts'
 import { mind } from './minds.ts'
-import { LOOKS_OUT, about, armed, inAir, onFoot, sees, type Beast, type Case, type Escape, type Order, type TimedOrder, type Unit, type UnitKind } from './state.ts'
+import { LOOKS_OUT, about, armed, inAir, loose, onFoot, sees, type Beast, type Case, type Escape, type Order, type TimedOrder, type Unit, type UnitKind } from './state.ts'
 
 const mean = (cells: readonly Spot[]): Spot => ({ x: cells.reduce((n, s) => n + s.x, 0) / cells.length, y: cells.reduce((n, s) => n + s.y, 0) / cells.length })
 
@@ -36,7 +36,7 @@ export function startEscape(park: FbPark, c: Case): Escape {
       at: g.out, face: { x: (g.out.x - g.middle.x) / d, y: (g.out.y - g.middle.y) / d }, pace: 0,
       mood: 'wake', until: ticks(wild.nature === 'runner' ? SENSES.bolts : SENSES.wakes) + id * 12, goal: null, way: [], wayFor: null, wayAt: 0,
       heard: null, fright: null, nervousTo: 0, prey: -1, preyUnit: -1, preyAt: 0, knows: new Map(), bored: new Map(), nerve: 1, had: 0, put: 0, putAt: -1e9,
-      darts: 0, rounds: 0, downAt: -1, wakesAt: 0, thinkAt: id * 2, seen: true, shown: g.out, shownAt: 0, callAt: ticks(6), fate: null, decoy: c.kind === 'pair' && id === 0,
+      darts: 0, rounds: 0, downAt: -1, wakesAt: 0, thinkAt: id * 2, seen: true, shown: g.out, shownAt: 0, callAt: ticks(6), fate: null, decoy: c.kind === 'pair' && id === 0, mark: g.out, marked: false,
     }
   })
   const from = mean(beasts.map((b) => b.at))
@@ -170,7 +170,7 @@ export function stepEscape(e: Escape): void {
   for (const u of e.units) if (u.comesAt > 0 && e.tick >= u.comesAt) { u.comesAt = 0; u.grounded = false; e.events.push({ kind: 'arrive', unit: u.id, at: u.at }) }
   for (const u of e.units) { u.covered = hides(e, u); crew(e, u) }
   for (const u of e.units) shoot(e, u)
-  for (const b of e.beasts) { drugs(e, b); mind(e, b) }
+  for (const b of e.beasts) { drugs(e, b); mind(e, b); if (!b.marked && loose(b) && far(b.at, b.out) > far(b.mark, b.out)) b.mark = b.at }
   for (const g of e.guests) guest(e, g)
   comeIn(e)
   look(e)

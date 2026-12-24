@@ -55,3 +55,9 @@ export function lineClock(tick: number): number {
 export const rideTickOf = (tickOfDay: number): number => tickOfDay - RIDES_FROM
 /** Of those, the ones in which a train still sets out for a last time: it is home when the gate has shut and everybody turns for home. */
 export const RIDES_TILL = CLOSES - RIDES_FROM + 20
+
+/** A day of the park (park.day as it stood that day) as the zoo's calendar has it: by its number, and by its month in the closing year. */
+export const calledDay = (run: { readonly park: { readonly day: number }; readonly move: { readonly month: number } | null }, day: number): string => {
+  const month = run.move === null ? 0 : run.move.month + 1 - (run.park.day - day)
+  return month > 0 ? `Month ${month}` : `Day ${day + 1}`
+}

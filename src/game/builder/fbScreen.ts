@@ -78,6 +78,8 @@ export interface FbModel {
 export interface RunningPart {
   /** Its panels on the page, which a ticket on the land keeps clear of as it does of this screen's own. */
   readonly panels: readonly HTMLElement[]
+  /** The pen looked at is being dressed: nothing is laid over its colours. */
+  readonly dressing?: boolean
   /** The keepers on their rounds. */
   readonly keepers: readonly GuestView[]
   /** Seconds of the zoo's life this frame: none while it is paused. */
@@ -157,8 +159,8 @@ export interface FbScreen {
   staysWith(): number | null
   /** Glides the view to a point of the ground, zoomed in to `step` or nearer. */
   look(x: number, z: number, step?: number): void
-  /** Glides it, at its zoom, so that the middle of these cells comes to the middle of the room right of `edge` pixels. */
-  lookClear(cells: readonly number[], edge: number): void
+  /** Glides it, at its zoom, so that the middle of these cells comes to the middle of the room right of `edge` pixels and left of `to`. */
+  lookClear(cells: readonly number[], edge?: number, to?: number): void
   /** Round twenty-four: each pen's gate board as the last frame drew it, in CSS pixels (the move's answers stand by them); or each tower's roof badge. */
   signs(of?: 'prop.sign.gate' | 'platform.tower'): readonly PenSign[]
   /** R137: whether one of the lost's cards is open (its sign clicked), for the sound. */
@@ -467,10 +469,10 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
    * the palette, not the window's own middle. Stranger R (timeline 08:14, 08:35): picking a card
    * slid the view to its lit ground, and that ground lay under the left panel; a ghost there hid its price.
    */
-  const glideClear = (cells: readonly number[], edge = 0): void => {
+  const glideClear = (cells: readonly number[], edge = 0, to = innerWidth): void => {
     const xs = cells.map((c) => cellCentre(c))
     const x = xs.reduce((a, c) => a + c.x, 0) / xs.length, z = xs.reduce((a, c) => a + c.z, 0) / xs.length
-    const left = Math.max(edge, pal.el.hidden ? 0 : pal.el.getBoundingClientRect().right)
+    const left = Math.max(edge, pal.el.hidden ? 0 : pal.el.getBoundingClientRect().right), aside = left - (innerWidth - to)
     // The screen's pixels per ground metre at this zoom, read off the view (a metre east and a metre south).
     const o = scene.toScreen(x, z), e = scene.toScreen(x + 1, z), sth = scene.toScreen(x, z + 1)
     if (!o || !e || !sth) return scene.glide(x, z, Infinity, FB_VIEW.glideSeconds)
@@ -478,7 +480,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     const det = a * d - b * c
     if (Math.abs(det) < 1e-9) return scene.glide(x, z, Infinity, FB_VIEW.glideSeconds)
     // The view's middle goes this many metres from the spot, so the spot lands half the palette's room right of the window's middle.
-    const dx = (d * (left / 2)) / det, dz = (-c * (left / 2)) / det
+    const dx = (d * (aside / 2)) / det, dz = (-c * (aside / 2)) / det
     scene.glide(x - dx, z - dz, Infinity, FB_VIEW.glideSeconds)
   }
   /** Whether a screen point lies within `pad` pixels of a panel that is showing (the palette, the advisor, a card, the zoo's own). */
@@ -1273,7 +1275,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
         const cell = at ? Math.floor(at.z / M) * W + Math.floor(at.x / M) : -1
         if (at && cell >= 0 && cell < W * H) marks.push({ cell: cell as never, colour: '#ed4034', opacity: 0.6 })
       }
-      if (m.inspecting !== null) {
+      if (m.inspecting !== null && !m.running?.dressing) {
         const pen = penById(m.park, m.inspecting)
         if (pen) for (const c of squareCells(pen.corner, sideOf(pen)) ?? []) marks.push({ cell: c as never, colour: '#ffb928', opacity: 0.22 })
       }

@@ -195,14 +195,15 @@ export const garden: GardenHand = {
     const glass = lampLight(col) ?? '#fff0b8'
     for (const [x, y, r] of [[-1.35, 5.68, 0.46], [1.35, 5.68, 0.46], [0, 6.25, 0.54]] as const) m.lathe(glass, [[y - 0.44, r * 0.6, r * 0.6, x], [y, r, r, x], [y + 0.44, r * 0.7, r * 0.7, x]], 7)
   },
-  stall(m, look, col) {
+  stall(m, look, col, roof) {
     m.box(sea, 0, 0.12, 0, 5, 0.24, 4)
     m.box(paper, 0, 0.9, 1.1, 4.4, 1.35, 1)
     m.box(col, 0, 1.68, 1.2, 4.7, 0.2, 1.4)
     for (let i = 0; i < 5; i++) m.panel(i % 2 ? col : paper, -1.76 + i * 0.88, 0.88, 1.61, 0.88, 1.2)
     m.box(paper, 0, 1.9, -1.5, 4.4, 3.4, 0.3)
     for (const x of [-2.15, 2.15]) for (const z of [-1.5, 1.6]) m.box(gold, x, 1.85, z, 0.22, 3.5, 0.22)
-    for (let i = 0; i < 8; i++) {
+    if (roof) roof({ ridge: 4.45, eave: 3.4, half: 2.72, deep: 2.3, slot: 0, stripe: 0.68 })
+    else for (let i = 0; i < 8; i++) {
       const x = (i - 3.5) * 0.68, c = i % 2 ? paper : col
       m.quad(c, [x - 0.34, 3.35, 2.45], [x + 0.34, 3.35, 2.45], [x + 0.34, 4.45, -0.2], [x - 0.34, 4.45, -0.2])
       m.quad(c, [x + 0.34, 3.5, -2.1], [x - 0.34, 3.5, -2.1], [x - 0.34, 4.45, -0.2], [x + 0.34, 4.45, -0.2])
