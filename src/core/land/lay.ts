@@ -38,6 +38,8 @@ function standingLevel(site: Site, pens: readonly SitePen['id'][]): Site {
   return { ...site, pens: site.pens.map(up), zones: site.zones.map((q) => ({ ...q, pens: q.pens.map(up) })) }
 }
 
+/** Half as long as a deck's bench, and a hand. */
+const BENCH = 1.05
 /** What of a land hangs on the level alone, and not on which pens are sunk: read once however often it is dug. */
 interface Unbroken { readonly park: ParkState; readonly site: Site; readonly stays: readonly Collider[]; readonly solids: ColliderSet; readonly streams: LandWay[]; readonly ground: Tiles }
 const unbroken = new WeakMap<BreachLevel, Unbroken>()
@@ -47,7 +49,7 @@ function unbrokenOf(level: BreachLevel, park: ParkState): Unbroken {
   const site = siteOf(level, park)
   const stays = level.geometry.colliders.filter((c) => c.blocksMove && !GONE.test(c.id))
   // The benches the night draws beside its decks have their bodies only once all of it is laid (heights.ts): a kiosk stood round one, sunshades over others, and one in the mouth of a drain.
-  const benches = site.benches.map((at, i): Collider => ({ id: `bench:${i}`, shape: { kind: 'circle', center: at, radius: 1.05 }, blocksMove: true, blocksSight: false }))
+  const benches = site.benches.map((at, i): Collider => ({ id: `bench:${i}`, shape: { kind: 'circle', center: at, radius: BENCH }, blocksMove: true, blocksSight: false }))
   const solids = createColliderSet([...stays.filter((c) => !c.id.startsWith('site:')), ...benches])
   const streams = streamsOf(site)
   const ground = new Tiles(site.bounds)
@@ -95,7 +97,7 @@ export function landOf(level: BreachLevel, park: ParkState, raised: readonly Sit
   }
   // No drain comes out under a viewing deck: its stair stood over the ditch, and who had crept through could not get up out of it (2026-12-23).
   const dry = tiles.copy()
-  for (const b of [...decksOf(stays), ...benches.map((c) => shapeBounds(c.shape)), ...townGround(level)]) dry.solid(b, (q) => outOfBox(b, 0, q.x, q.z))
+  for (const b of [...decksOf(stays), ...site.benches.map((p) => ({ min: { x: p.x - BENCH, z: p.z - BENCH }, max: { x: p.x + BENCH, z: p.z + BENCH } })), ...townGround(level)]) dry.solid(b, (q) => outOfBox(b, 0, q.x, q.z))
   const drains = drainsOf(site, dry, cuts, [...walks.ways, ...tracks.ways], streams, [...walks.crossings, ...tracks.crossings])
   const dug: Cuts = { ...cuts, pits: [...cuts.pits, ...drains.pits], level: [...cuts.level, ...drains.level] }
   const crossings = [...walks.crossings, ...tracks.crossings, ...drains.pipes]
