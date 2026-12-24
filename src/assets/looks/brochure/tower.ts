@@ -1,3 +1,4 @@
+import { TOWER_WEARS, corner, dressAt } from './corner/index.ts'
 import { blue, Cut, glass, gold, ink, instance, lemon, paper, PI, red, sea, tile, type Press } from './ink.ts'
 import { lettering } from './lettering.ts'
 import { course } from './architecture.ts'
@@ -153,7 +154,7 @@ function gallery(m: Cut, y: number, color: string) {
 }
 
 export function tower(press: Press, variant: number) {
-  const n = Math.abs(variant) % 24
+  const n = Math.abs(variant) % TOWER_WEARS, worn = dressAt(Math.floor(variant / TOWER_WEARS))
   const mark = towerMarks[n % 6]!,
     grand = n % 12 >= 6
   const m = new Cut(press)
@@ -190,7 +191,9 @@ export function tower(press: Press, variant: number) {
   if (grand) gallery(m, 4.56, color)
   gallery(m, y, color)
   course(m, sea, y + 2.54, 0.27, 15.78, 4.81, 0.88)
-  for (let i = 0; i < 11; i++) {
+  // R350: his own look over the walk goes over its roof as well; the badge on it stays its mark's.
+  if (worn) corner.roof(m, worn, { ridge: y + 3.42, eave: y + 2.8, half: 7.81, deep: 2.41, slot: 0, stripe: 1.42 })
+  else for (let i = 0; i < 11; i++) {
     const x = (i - 5) * 1.42,
       paint = i % 2 ? paper : grand ? gold : red
     for (const s of [-1, 1]) {

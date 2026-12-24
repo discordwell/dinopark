@@ -37,7 +37,9 @@ import { LETTER, MENDED_NOW, STAR_EARNED, animalName, nearMissNeeds } from '../.
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import type { Stage } from '../../gfx/stage.ts'
 import { lampInk } from '../../assets/looks/brochure/garden/index.ts'
-import { cellCentre } from '../builder/fbScene.ts'
+import { wornLight } from '../../assets/looks/brochure/corner/index.ts'
+import { cornersOf, wearsAt } from '../../core/frontback/corners.ts'
+import { cellCentre, wornBy } from '../builder/fbScene.ts'
 import { mountFbScreen, shutLine, type FbPhase } from '../builder/fbScreen.ts'
 import { landingOf } from '../../core/frontback/move.ts'
 import { saidInOrder } from '../move/said.ts'
@@ -853,12 +855,12 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   const lightsOf = (park: FbPark): readonly Light[] => {
     let out = lightsKept.get(park)
     if (!out) {
-      const lights: Light[] = []
-      for (let c = 0; c < park.kind.length; c++) if (isPath(park.kind[c]!) && (xOf(c) + yOf(c)) % 2 === 0) lights.push({ ...cellCentre(c), r: 15 })
+      const lights: Light[] = [], corners = cornersOf(park), worn = (c: number): { readonly ink?: string } => wornLight(wearsAt(corners.get(c)?.pen, 'lamps'))
+      for (let c = 0; c < park.kind.length; c++) if (isPath(park.kind[c]!) && (xOf(c) + yOf(c)) % 2 === 0) lights.push({ ...cellCentre(c), r: 15, ...worn(c) })
       for (const b of park.buildings) lights.push({ x: (xOf(b.corner) + 1) * M, z: (yOf(b.corner) + 1) * M, r: b.kind === 'visitorCenter' ? 44 : 32 })
-      for (const p of park.pens) lights.push({ ...cellCentre(Math.max(0, penEnds(p).front)), r: 20 })
+      for (const p of park.pens) lights.push({ ...cellCentre(Math.max(0, penEnds(p).front)), r: 20, ...worn(penEnds(p).front) })
       // The player's own lamps, twice each: they are the brightest thing on the walk.
-      for (const p of park.decor ?? []) if (p.kind === 'lamp') lights.push({ ...middleOf(p), r: 19, ...lampInk(p) }, { ...middleOf(p), r: 8, ...lampInk(p) })
+      for (const p of park.decor ?? []) if (p.kind === 'lamp') { const w = wornBy(p, corners), ink = w ? wornLight(w) : lampInk(p); lights.push({ ...middleOf(p), r: 19, ...ink }, { ...middleOf(p), r: 8, ...ink }) }
       lightsKept.set(park, (out = lights))
     }
     return out
@@ -929,6 +931,15 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     return NOBODY_ASKS[b?.kind === 'sealed' || b?.kind === 'none' ? b.kind : run.park.record.at(-1)!.met ? 'met' : 'missed']
   }
 
+  /** The zoo with the walk to a pen in its look, while the button for it is pointed at (R350). */
+  let tried: { readonly of: FbPark; readonly pen: number; readonly park: FbPark } | null = null
+  const asTried = (park: FbPark): FbPark => {
+    const t = building() && !held ? card.tries() : null
+    if (!t) return park
+    if (tried?.of !== park || tried.pen !== t.pen) { const out = act({ ...park, cashM: cashOf(run) }, { type: 'dress', id: t.pen, look: t.look }); tried = { of: park, pen: t.pen, park: out.ok ? { ...out.park, cashM: park.cashM } : park } }
+    return tried.park
+  }
+
   const draw = (seconds: number, life: number, news: readonly Timed<RunEvent>[]): void => {
     const free = building()
     const at = screen.hover()
@@ -997,7 +1008,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     garden.card()
     const phase: FbPhase = run.escape ? { kind: 'out', pens: run.escape.case.pens } : run.cut ? { kind: 'end' } : park.over ? { kind: 'build', open: true } : { kind: 'build' }
     screen.draw({
-      park, frame, phase, inspecting, guests: seen.guests, held: free ? held : null, turn, naming: inspecting === null ? null : naming,
+      park: asTried(park), frame, phase, inspecting, guests: seen.guests, held: free ? held : null, turn, naming: inspecting === null ? null : naming,
       running: { panels: [...hud.panels, ...rides.els], keepers: seen.keepers, life, arriving: t > GATE_FROM - 40 && t < GATE_TO, poses, cashM: cashOf(run), crossed, shelves: shelvesNow(park), tab, garden: planting, also, marks: free ? [...rides.marks(), ...farWay(park).map((cell) => ({ cell, colour: '#ffb928', opacity: 0.75 })), ...(tower?.cells ?? []).map((cell) => ({ cell, colour: TOWER_MARK_COLOUR[tower!.tag], opacity: FB_VIEW.towerSpotOpacity }))] : [], gain, anyWay: turnsItself(), asked: leads && { cells: leads.cells, there() { if (leads.tab) tab = leads.tab; if (leads.pen !== null) { inspecting = leads.pen; rides.close(); garden.putDown() } sound?.play('ui.pick', 0.6) } } },
     }, seconds)
     // The clicked pen's animal: its card, and the window in it (drawn after the frame).

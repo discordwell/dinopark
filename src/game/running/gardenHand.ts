@@ -3,6 +3,8 @@
  * drawn in a row, turned, coloured, taken up again. What it shows is the act done to a copy, as the builder's own hand
  * does. What is laid in rows stays in hand until it is put down; of the rest one is set, as a pen is.
  */
+import { cornersOf } from '../../core/frontback/corners.ts'
+import { wornBy } from '../builder/fbScene.ts'
 import { px, tall, wide, words } from '../front/words.ts'
 import { KEY } from '../../core/view/keyNames.ts'
 import { GARDEN_INKS, gardenPiece } from '../../assets/looks/brochure/garden/index.ts'
@@ -280,7 +282,7 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
     const at = new Map(put.flatMap((p) => (spotsOf(p) ?? []).map((s) => [s, p.kind] as const)))
     const laid = kindOn(park.decor, over)
     const statue = of === null ? null : away() ?? (moving?.of && !park.pens.some((p) => p.id === moving!.of!.pen) ? moving.of : { pen: of, ...park.pens.find((p) => p.id === of)! })
-    const ghost = put.map((p) => gardenPiece('ghost', p, (s) => at.get(s) ?? laid(s), statue ? statueOf(park, { ...p, id: -1, day: 0, of: { pen: statue.pen, species: statue.species, name: statue.name, ...(statue.coat ? { coat: statue.coat } : {}), ...(statue.genes ? { genes: statue.genes } : {}) } }) : null, park.kind[cellOfSpot(p.spot)] === KIND.building, out.ok ? 'ghostOk' : 'ghostBad'))
+    const ghost = put.map((p) => gardenPiece('ghost', p, (s) => at.get(s) ?? laid(s), statue ? statueOf(park, { ...p, id: -1, day: 0, of: { pen: statue.pen, species: statue.species, name: statue.name, ...(statue.coat ? { coat: statue.coat } : {}), ...(statue.genes ? { genes: statue.genes } : {}) } }) : null, park.kind[cellOfSpot(p.spot)] === KIND.building, out.ok ? 'ghostOk' : 'ghostBad', wornBy(p, cornersOf(park))))
     const marks: CellMark[] = []
     // The free ground round the pointer, faintly: what a spot is.
     if (!rowed && SCENERY[kind].place !== 'works') {

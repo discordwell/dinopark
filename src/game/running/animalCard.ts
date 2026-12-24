@@ -8,12 +8,16 @@
 import { px, tall, wide as wideOf, words } from '../front/words.ts'
 import { coatInk, type Coat } from '../../assets/looks/brochure/index.ts'
 import { PEN_LOOKS } from '../../assets/looks/brochure/pen-look.ts'
+import { GARDEN_INKS } from '../../assets/looks/brochure/garden/seam.ts'
+import { dressOf, stonesOfCode } from '../../assets/looks/brochure/corner/seam.ts'
+import { WALK_CHOICES, WALK_PIECES, type WalkPiece } from '../../core/data/corners.ts'
+import type { SpeciesId } from '../../contract/park.ts'
 import { glyph } from '../../assets/looks/brochure/ui/icons.ts'
 import { coatParts } from '../../core/data/coatMix.ts'
 import { FB_PLAYERS } from '../../core/data/frontBack.ts'
 import { BUTTON, MENDS_IN, MEND_NOW } from '../../core/view/fbWords.ts'
 import type { AnimalView } from '../../core/view/runView.ts'
-import type { PenLook } from '../../core/frontback/park.ts'
+import type { PenLook, WalkLook } from '../../core/frontback/park.ts'
 import { PEN_WORDS } from '../../core/view/gardenWords.ts'
 import { CARD_WORDS } from '../../core/view/runWords.ts'
 import { clearOf } from '../builder/boxPlace.ts'
@@ -52,6 +56,11 @@ export const CARD_CSS = `
 .run-animal .look i{width:52px;font:600 12px system-ui,sans-serif;color:#45616a}
 .run-animal .look button.ink{width:23px;height:23px;min-height:0;padding:0;border-radius:6px;border:2px solid var(--ink);opacity:1}
 .run-animal .look button.ink.on{outline:3px solid var(--gold);outline-offset:1px}
+.run-animal .pieces{gap:4px}
+.run-animal .pieces .piece{flex:1;min-width:0;min-height:0;padding:3px 2px 2px;font:600 11px system-ui,sans-serif;display:grid;justify-items:center;gap:2px}
+.run-animal .pieces .piece.on{box-shadow:inset 0 0 0 2px var(--gold)}
+.run-animal .pieces .piece i{width:22px;height:13px;border:1.5px solid var(--ink);border-radius:4px}
+.run-animal .by{gap:4px}.run-animal .by button.pens{border-radius:50%;margin-right:4px}
 .run-animal .do{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .run-animal .do button{min-height:30px;line-height:1.15;padding:4px 6px}
 .run-animal .do .wide{grid-column:1/3}
@@ -82,6 +91,8 @@ export interface AnimalCard {
   readonly el: HTMLElement
   /** The pen's own look laid open as the next card comes. */
   dressing(): void
+  /** R350: the look to draw a pen in while the button that would give it is pointed at: seen before the click; null: as it is. */
+  tries(): { readonly pen: number; readonly look: PenLook } | null
   /** `born`: on the island, what it was born with and the way to its mates (areas/breedUi.ts), and the one place it opens in, by the pixel its right side ends at. `at` where the pen's right corner is on the page; `near`: the view itself is close to the animal. `top`: pixels kept clear at the window's top; `clear`: panels it keeps off. */
   frame(view: AnimalView | null, at: { x: number; y: number } | null, near: boolean, top: number, naming: boolean, clear: readonly HTMLElement[], born?: { readonly shows: string; readonly mates: string; readonly right: number }): void
   /** The window's place on the page while it shows, or null. */
@@ -95,17 +106,27 @@ const ADVISOR = 84
 const PLAIN: PenLook = { fence: 0, ground: 0, plants: 0, sign: 0 }
 /** Each choice's swatches, two inks each: the pen as it comes first. */
 const two = (a: string, b: string): string => `linear-gradient(135deg,${a} 50%,${b} 50%)`
-export const PEN_SWATCHES: readonly (readonly [keyof PenLook, readonly string[]])[] = [
+export const PEN_SWATCHES: readonly (readonly [Exclude<keyof PenLook, 'walk'>, readonly string[]])[] = [
   ['fence', PEN_LOOKS.fence.map((l) => (l ? two(l.post, l.band) : two('#fff5d5', '#136372')))],
   ['ground', PEN_LOOKS.ground.map((l) => (l ? two(l.floor, l.bed) : two('#fff5d5', '#b2d839')))],
   ['plants', PEN_LOOKS.plants.map((l) => (l ? two(l.leaves[1], l.flower) : two('#fff5d5', '#458859')))],
   ['sign', PEN_LOOKS.sign.map((l) => (l ? two(l.field, l.line) : two('#136372', '#ffb928')))],
 ]
 
+/** R350, a piece of the walk by hand: first as the pen has it, then as walks come, then the colours or the grounds there are. */
+function walkSwatches(piece: WalkPiece, species: SpeciesId, look: PenLook): readonly { readonly n: number | null; readonly ink: string }[] {
+  const { fence, ground, plants, sign } = look, own = dressOf({ species, fence, ground, plants, sign, ink: 0 })
+  const stone = (n: number): string => { const s = stonesOfCode(n); return two(s.inks[0], s.edge[0]) }
+  const pens = piece === 'paving' ? two((PEN_LOOKS.ground[ground] ?? own.soil).floor, own.soil.bed) : piece === 'lamps' ? two(own.light ?? '#fff0b8', own.frame) : two(...own.cloth)
+  const comes = piece === 'paving' ? stone(0) : piece === 'lamps' ? two('#fff0b8', '#136372') : two('#ed4034', '#fff5d5')
+  return [{ n: null, ink: pens }, { n: 0, ink: comes }, ...Array.from({ length: WALK_CHOICES[piece] }, (_, i) => ({ n: i + 1, ink: piece === 'paving' ? stone(i + 1) : GARDEN_INKS[i]! }))]
+}
+
 const isCoat = (name: string): name is Coat => Object.hasOwn(coatInk, name)
 
+const plainWalk = (look: PenLook): PenLook => { const { walk: _, ...pen } = look; return pen }
 /** What costs money, or takes the animal out of its pen: not done by a click where the last one was, which was on something else before the card came (breeds-3: $3M for a fence nobody wanted). */
-const COSTS: ReadonlySet<string> = new Set(['mend', 'tower', 'fence', 'unfence', 'crate', 'move', 'sell'])
+const COSTS: ReadonlySet<string> = new Set(['mend', 'tower', 'fence', 'unfence', 'crate', 'move', 'sell', 'walk'])
 /** Pixels the pointer has to have gone since the card opened. */
 const ARMED = 5
 export const isArmed = (action: string, opened: { readonly x: number; readonly y: number } | null, now: { readonly x: number; readonly y: number }): boolean =>
@@ -127,6 +148,8 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
   /** The pen's own look is laid open on the card, and what it wears. */
   let opened = false
   let look: PenLook = PLAIN
+  /** The piece of the walk whose colours are laid open, and whether the walk can be had now. */
+  let piece: WalkPiece | null = null, walks = false
   /** Where the card lies, and for what place of its pen on the page: it grows and shrinks downward from there, never from under the hand. */
   let lies: { y: number; at: number } | null = null
   /** Where "Its pen" was on the page when it was pressed, until the card is drawn again; and where that put a card that lies by the window's foot. */
@@ -148,7 +171,12 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
     else if (action === 'crate') on.crate?.(pen)
     else if (action === 'pen') { opened = !opened; pressedAt = paper.querySelector('[data-action="pen"]')?.getBoundingClientRect().top ?? null }
     else if (action === 'dress') on.dress(pen, { ...look, [data.of as keyof PenLook]: Number(data.i) })
-    else if (action === 'sell') {
+    else if (action === 'walk') on.dress(pen, look.walk ? plainWalk(look) : { ...look, walk: { day: 0 } })
+    else if (action === 'piece') piece = piece === data.of ? null : data.of as WalkPiece
+    else if (action === 'byHand' && look.walk && piece) {
+      const { [piece]: _, ...others } = look.walk
+      on.dress(pen, { ...look, walk: { ...others, ...(data.n === '' ? {} : { [piece]: Number(data.n) }) } as WalkLook })
+    } else if (action === 'sell') {
       if (sure === 'sell') { sure = null; on.sell(pen) } else sure = 'sell'
     }
   })
@@ -178,9 +206,22 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
     of.innerHTML = html
   }
 
+  /** The walk to the pen in its look, and under it, once it has it, its pieces to choose by hand, one at a time. */
+  const walkRows = (v: AnimalView): string => {
+    walks = v.walk?.affordable === true
+    if (!v.walk) return ''
+    const has = look.walk, price = v.walk.priceM
+    const button = `<button class="wide walk${has ? ' on' : ''}" data-action="walk" ${v.walk.affordable ? '' : 'disabled'}>${esc(PEN_WORDS.walk)} ${has ? '&#10003;' : money(price)}<small>${has ? `${esc(PEN_WORDS.walkBack)} +${money(-price)}` : esc(PEN_WORDS.walkDoes)}</small></button>`
+    if (!has) return button
+    const tiles = WALK_PIECES.map((p) => { const all = walkSwatches(p, v.species, look), now = all.find((s) => s.n === (has[p] ?? null)) ?? all[0]!; return `<button class="piece${piece === p ? ' on' : ''}" data-action="piece" data-of="${p}"><i style="background:${now.ink}"></i>${esc(PEN_WORDS[p])}</button>` }).join('')
+    const open = piece, row = open ? `<div class="row wide look by">${walkSwatches(open, v.species, look).map((s, i) => { const on_ = s.n === (has[open] ?? null); return `<button class="ink${on_ ? ' on' : ''}${i === 0 ? ' pens' : ''}" data-action="byHand" data-n="${s.n ?? ''}" style="background:${s.ink}" title="${esc(i === 0 ? PEN_WORDS.asPen : i === 1 ? PEN_WORDS.asCome : '')}" aria-label="${esc(PEN_WORDS[open])} ${esc(i === 0 ? PEN_WORDS.asPen : i === 1 ? PEN_WORDS.asCome : String(i - 1))}" ${on_ ? 'disabled' : ''}></button>` }).join('')}</div>` : ''
+    return `${button}<div class="row wide pieces">${tiles}</div>${row}`
+  }
+
   return {
     el,
     dressing() { opened = true },
+    tries: () => (pen !== null && opened && walks && !el.hidden && !look.walk && paper.querySelector('[data-action="walk"]:hover') ? { pen, look: { ...look, walk: { day: 0 } } } : null),
     window: () => (el.hidden || el.classList.contains('near') ? null : live.getBoundingClientRect()),
     frame(v, at, near, topRoom, naming, clear, born) {
       el.hidden = v === null
@@ -192,6 +233,7 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
         sure = null
         named = false
         lies = stands = null
+        piece = null
         offered.clear()
         pressed.clear()
         top.dataset.html = ''
@@ -213,7 +255,7 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
       const worn = coatParts(v.coat).body
       const coats = `<div class="row coats">${FB_PLAYERS.coats.filter(isCoat).map((c) => `<button class="coat${worn === c ? ' on' : ''}" data-action="paint" data-coat="${c}" style="background:${coatInk[c]}" aria-label="${c}" ${worn === c ? 'disabled' : ''}></button>`).join('')}</div>`
       look = v.look ?? PLAIN
-      const pens = `<button class="wide own${opened ? ' on' : ''}" data-action="pen">${esc(PEN_WORDS.open)}</button>` + (opened ? PEN_SWATCHES.map(([of, inks]) => `<div class="row wide look"><i>${esc(PEN_WORDS[of])}</i>${inks.map((c, i) => `<button class="ink${look[of] === i ? ' on' : ''}" data-action="dress" data-of="${of}" data-i="${i}" style="background:${c}" aria-label="${esc(PEN_WORDS[of])} ${i + 1}" ${look[of] === i ? 'disabled' : ''}></button>`).join('')}</div>`).join('') : '')
+      const pens = `<button class="wide own${opened ? ' on' : ''}" data-action="pen">${esc(PEN_WORDS.open)}</button>` + (opened ? PEN_SWATCHES.map(([of, inks]) => `<div class="row wide look"><i>${esc(PEN_WORDS[of])}</i>${inks.map((c, i) => `<button class="ink${look[of] === i ? ' on' : ''}" data-action="dress" data-of="${of}" data-i="${i}" style="background:${c}" aria-label="${esc(PEN_WORDS[of])} ${i + 1}" ${look[of] === i ? 'disabled' : ''}></button>`).join('')}</div>`).join('') + walkRows(v) : '')
       // The same for every animal, so that each button is where it was on the last one's card.
       const wide = 'wide', small = (t: string): string => `<small>${esc(t)}</small>`
       if (v.mend) offered.set('mend', MEND_NOW)

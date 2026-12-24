@@ -38,7 +38,7 @@ export interface Packing {
 }
 
 /** Whether a pen looks other than as pens come. */
-export const isDressed = (p: Pick<FbPen, 'look'>): boolean => p.look !== undefined && (p.look.fence > 0 || p.look.ground > 0 || p.look.plants > 0 || p.look.sign > 0)
+export const isDressed = (p: Pick<FbPen, 'look'>): boolean => p.look !== undefined && (p.look.fence > 0 || p.look.ground > 0 || p.look.plants > 0 || p.look.sign > 0 || p.look.walk !== undefined)
 
 const kept = new WeakMap<FbPark, Packing>()
 export function packingOf(park: FbPark): Packing {

@@ -19,7 +19,9 @@ import { coasterAct, coastersClear, sellCoaster, type CoasterAction } from './co
 import { attackOn, nextPart, nightAhead, pickUpCuts, projectOf, stakeFault, waitOf } from './iceAge.ts'
 import { STAR_ROUND, brokenThing, mendPriceM, mendTurns, readPark } from './rules.ts'
 import { fieldOf, layRoute, prune, routeTo, type Field, type Mode } from './ways.ts'
-import { SCENERY, type SceneryKind } from '../data/scenery.ts'
+import { SCENERY, SCENERY_SELLS, type SceneryKind } from '../data/scenery.ts'
+import { WALK, WALK_PIECES } from '../data/corners.ts'
+import { lookOfPen } from './corners.ts'
 import { CRATE_WOODS } from '../data/theMove.ts'
 import { carried, hasCome, refusedAt, remembered, settled, worthM, type Unfit } from './pieces.ts'
 
@@ -62,7 +64,7 @@ export type Action =
    * ones before it left. A piece turned, coloured or moved is taken up and laid again in one act, free on the day it was laid.
    */
   | { readonly type: 'decor'; readonly put: readonly Put[]; readonly take: readonly number[] }
-  /** R301: a pen's own look. Free; no number changes. */
+  /** R301: a pen's own look. Free; no number changes. R350: `look.walk`, the walk to it as well, costs WALK.priceM once, and what is chosen for a piece of it nothing. */
   | { readonly type: 'dress'; readonly id: number; readonly look: PenLook }
   /** The crate one of them will travel in painted: a pen's animal, or one bought into a crate (`ahead`). */
   | { readonly type: 'wood'; readonly id: number; readonly ahead?: true; readonly wood: number }
@@ -519,11 +521,14 @@ function rule(park: FbPark, action: Action): Outcome {
     case 'dress': {
       const pen = park.pens.find((p) => p.id === action.id)
       if (!pen) return refuse({ code: 'unknown', id: action.id })
-      const { fence, ground, plants, sign } = action.look, was = pen.look ?? { fence: 0, ground: 0, plants: 0, sign: 0 }
-      if (was.fence === fence && was.ground === ground && was.plants === plants && was.sign === sign) return refuse({ code: 'same' })
+      const { fence, ground, plants, sign, walk } = action.look, was = lookOfPen(pen)
+      if (was.fence === fence && was.ground === ground && was.plants === plants && was.sign === sign && !walk === !was.walk && WALK_PIECES.every((p) => walk?.[p] === was.walk?.[p])) return refuse({ code: 'same' })
       const draft = draftOf(park)
-      draft.pens = draft.pens.map((p) => (p.id === pen.id ? { ...p, look: { fence, ground, plants, sign } } : p))
-      return finish(draft, 0, NONE)
+      const chosen = Object.fromEntries(WALK_PIECES.flatMap((p) => { const n = walk?.[p]; return n === undefined ? [] : [[p, n]] }))
+      const look: PenLook = { fence, ground, plants, sign, ...(walk ? { walk: { ...chosen, day: was.walk?.day ?? park.day } } : {}) }
+      draft.pens = draft.pens.map((p) => (p.id === pen.id ? { ...p, look } : p))
+      const backM = was.walk && !walk ? WALK.priceM * (was.walk.day === park.day ? 1 : SCENERY_SELLS) : 0
+      return finish(draft, (walk && !was.walk ? WALK.priceM : 0) - backM, NONE)
     }
     case 'land': {
       const plot = LAND.plots[park.bought]

@@ -165,7 +165,7 @@ export type { DrawnBoard }
 const LIGHT = PLAN_LOOK.light
 
 /** The plan draws its fences and lamps instanced too: a park lays hundreds of the same bay and post. */
-const PLAN_INSTANCED: ReadonlySet<string> = new Set([...INSTANCED, ...WALK_LIFE_INSTANCED, 'fence.wire', 'fence.electric', 'fence.heavy', 'prop.lamp'])
+const PLAN_INSTANCED: ReadonlySet<string> = new Set([...INSTANCED, ...WALK_LIFE_INSTANCED, 'fence.wire', 'fence.electric', 'fence.heavy', 'prop.lamp', 'corner.plant'])
 /** What spaceSigns seats: art/morning2's boards and banners, art/zoo's towers (their roof badge) and sale boards. */
 const SEATED: ReadonlySet<string> = new Set(['prop.sign.gate', 'prop.sign.scene', 'platform.tower', 'prop.sign.sale'])
 

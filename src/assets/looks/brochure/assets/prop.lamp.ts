@@ -1,10 +1,10 @@
 import { portrait } from '../wildlife.ts'
+import { corner, wornDress } from '../corner/index.ts'
 import { walkLamp } from '../fixtures.ts'
 import { WALK_LAMP } from '../../../../core/data/look.ts'
 import { define, Cut, arc, gold, ink, instance, paper, red, sea, tile, banner } from '../kit.ts'
 
-export default define('prop.lamp', (press, variant) => {
-  const m = new Cut(press)
+function plain(m: Cut, variant: number): void {
   // Look, round thirteen (stranger H: "a teal hatted figure standing in the ferns by sprawling's start all night",
   // actors round five): unlit, the teal foot with its gold band and the teal head under its brim read as a man in
   // a hat. At night the post is one dark post, foot to head; the banner on it is lit by its torch (R102), and a
@@ -44,10 +44,17 @@ export default define('prop.lamp', (press, variant) => {
     if (!bare) c.panel(ink, 0, 3.94, 0, 1.64, 2.39)
     c.disc(ink, 0, 6.52, 0, 0.85, 0.85, 8)
   })
+}
+
+export default define('prop.lamp', (press, variant) => {
+  const m = new Cut(press), worn = wornDress(variant)
+  if (worn) corner.lamp(m, worn)
+  else plain(m, variant)
   const root = m.finish()
   const glass = new Cut(press)
   glass.surface = tile.lit
-  glass.post(paper, 0, 6.07, 0, 0.41, 0.87, 0.65)
+  if (worn) corner.lampGlass(glass, worn)
+  else glass.post(paper, 0, 6.07, 0, 0.41, 0.87, 0.65)
   const bulb = glass.finish(false)
   root.add(bulb)
   return instance(root, { dead: 1, on: 1 }, (clip) => {

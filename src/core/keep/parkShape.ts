@@ -8,7 +8,7 @@ import { RUN_OFFERS } from '../data/running.ts'
 import { SCENERY } from '../data/scenery.ts'
 import {
   N, TURNS, type Ahead, type Attack, type Attention, type BestDay, type Chalk, type CoasterBack, type CoasterHead, type CoasterStation, type Drawing, type Fallen, type FbBuilding, type FbCoaster, type FbGround, type FbHerd, type FbLine,
-  type FbPark, type FbPen, type FbPiece, type FbPlot, type LineBack, type LinePost, type PastBreakout, type PenLook, type RoundRecord, type Sale, type Security, type TrackNode,
+  type FbPark, type FbPen, type FbPiece, type FbPlot, type LineBack, type LinePost, type PastBreakout, type PenLook, type RoundRecord, type Sale, type Security, type TrackNode, type WalkLook,
 } from '../frontback/park.ts'
 import { bool, cellsOf, digits, either, flag, list, maybe, namedCells, namesOf, notKept, num, oneOf, orNull, pair, priced, recordOf, str, thing, whole, type Maybe, type Shape } from './shape.ts'
 
@@ -23,7 +23,8 @@ export const genes: Shape<Genes> = thing<Genes>({ size: pairOf('size'), coat: pa
 export const trait = oneOf(...TRAITS)
 export const copy: Shape<Copy> = oneOf(...Object.values(COPIES).flat() as Copy[])
 
-export const penLook: Shape<PenLook> = thing<PenLook>({ fence: num, ground: num, plants: num, sign: num })
+const walkLook = thing<WalkLook>({ day: num, roof: maybe(num), paving: maybe(num), lamps: maybe(num), stall: maybe(num) })
+export const penLook: Shape<PenLook> = thing<PenLook>({ fence: num, ground: num, plants: num, sign: num, walk: maybe(walkLook) })
 export const attention: Shape<Attention> = thing<Attention>({ named: num, painted: num, moved: num, looked: num, tower: num } satisfies Record<keyof typeof ATTENTION, Shape<number>>)
 
 const pen = thing<FbPen>({

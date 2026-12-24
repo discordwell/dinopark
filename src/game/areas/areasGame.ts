@@ -7,6 +7,8 @@
 import { Group, type Object3D } from 'three'
 import { handPreview, penDisplay, viewCrosses, type Placement } from '../../assets/looks/brochure/index.ts'
 import { lampInk } from '../../assets/looks/brochure/garden/index.ts'
+import { wornLight } from '../../assets/looks/brochure/corner/index.ts'
+import { cornersOf, wearsAt } from '../../core/frontback/corners.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import type { EntityView } from '../../contract/view.ts'
 import type { SoundCue } from '../../contract/view.ts'
@@ -54,7 +56,7 @@ import { HAMMER_SAYS, LACK_FIRST, animalName } from '../../core/view/fbWords.ts'
 import { mendOrder } from '../../core/frontback/view.ts'
 import { towerCard } from '../../core/view/fbView.ts'
 import type { Stage } from '../../gfx/stage.ts'
-import { builtEntities, penEntities } from '../builder/fbScene.ts'
+import { builtEntities, penEntities, wornBy } from '../builder/fbScene.ts'
 import { LETTER_CSS } from '../builder/letterCss.ts'
 import { looseAt } from '../builder/loose.ts'
 import { esc, mountOverlay, money, moneyDelta } from '../builder/panels.ts'
@@ -842,6 +844,14 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     },
     close() { inspect = null; staying = null; if (before) { glideTo(before, 0.7); before = null } },
   })
+  /** The island with the walk to a pen in its look, while the button for it is pointed at (R350). */
+  let tried: { readonly of: Isle; readonly pen: number; readonly isle: Isle } | null = null
+  const asTried = (isle: Isle): Isle => {
+    const t = card.tries()
+    if (!t) return isle
+    if (tried?.of !== isle || tried.pen !== t.pen) { const out = tryAct(isle, { do: 'site', area: active, action: { type: 'dress', id: t.pen, look: t.look } }); tried = { of: isle, pen: t.pen, isle: out.ok ? out.isle : isle } }
+    return tried.isle
+  }
   const dusk = createDusk(stage.scene)
   let lit: { readonly areas: readonly unknown[]; readonly from: HeartId; readonly lights: readonly Light[] } | null = null
   /** What gives light after dark, over every area of ours, laid from the corner of the one in view. */
@@ -851,12 +861,13 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const o = areaSpec(active), out: Light[] = []
     for (const a of areas) {
       const s = areaSpec(a.id), dx = s.x - o.x, dz = s.z - o.z
-      const put = (x: number, z: number, radius: number): void => void out.push({ x: x + dx, z: z + dz, r: radius })
-      a.site.kind.forEach((k, c) => { if (isPath(k) && (xOf(c) + yOf(c)) % 2 === 0) { const p = mid(c); put(p.x, p.z, 15) } })
+      const corners = cornersOf(a.site), worn = (c: number): { readonly ink?: string } => wornLight(wearsAt(corners.get(c)?.pen, 'lamps'))
+      const put = (x: number, z: number, radius: number, ink: { readonly ink?: string } = {}): void => void out.push({ x: x + dx, z: z + dz, r: radius, ...ink })
+      a.site.kind.forEach((k, c) => { if (isPath(k) && (xOf(c) + yOf(c)) % 2 === 0) { const p = mid(c); put(p.x, p.z, 15, worn(c)) } })
       for (const b of a.site.buildings) put((xOf(b.corner) + 1) * M, (yOf(b.corner) + 1) * M, 32)
-      for (const p of a.site.pens) { const f = mid(Math.max(0, penEnds(p).front)); put(f.x, f.z, 20) }
+      for (const p of a.site.pens) { const f = mid(Math.max(0, penEnds(p).front)); put(f.x, f.z, 20, worn(penEnds(p).front)) }
       // The player's own lamps, twice each, as in the zoo.
-      for (const l of a.site.decor ?? []) if (l.kind === 'lamp') { const m = middleOfPiece(l); for (const r of [19, 8]) out.push({ x: m.x + dx, z: m.z + dz, r, ...lampInk(l) }) }
+      for (const l of a.site.decor ?? []) if (l.kind === 'lamp') { const m = middleOfPiece(l), w = wornBy(l, corners); for (const r of [19, 8]) out.push({ x: m.x + dx, z: m.z + dz, r, ...(w ? wornLight(w) : lampInk(l)) }) }
       for (const s2 of a.resorts) put((xOf(s2.corner) + s2.side / 2) * M, (yOf(s2.corner) + s2.side / 2) * M, 62)
     }
     lit = { areas, from: active, lights: out }
@@ -1533,7 +1544,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const going = lines.frame(seconds, view.half, (2 * view.half) / Math.max(1, innerHeight), !paused && isleRuns(r), r.tick + (paused ? 0 : Math.min(1, owed)))
     const roped = going && !whole && !looking ? lines.now() : null
     marks.show(whole ? [] : roped?.holding() || drags ? washesOf(roped?.marks() ?? []) : planting?.washes ?? now.washes)
-    const read = readIsle(isle), run = walkOf(r, active), t = ofDay(r.tick), open = t > GATE_FROM && t < OPEN_TICKS
+    const read = readIsle(asTried(isle)), run = walkOf(r, active), t = ofDay(r.tick), open = t > GATE_FROM && t < OPEN_TICKS
     // Everyone in the area in view, as the zoo's own screens have them.
     const lived = run && !looking ? of(lives, active, createLife) : null, folk = run && !looking ? of(people, active, (id) => createPeople((l, cabin, k) => lines.seat(id, l, cabin, k))) : null
     const poses = run && lived ? lived.frame(run, life, lines.has(active) ? lines.now().trains() : [], seconds) : new Map()

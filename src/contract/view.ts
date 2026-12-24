@@ -1062,6 +1062,8 @@ export interface GroundBox {
 export interface MeadowView {
   /** What the player laid himself (R299): the day's own flowers, benches and flags step aside for it, and nothing else moves. */
   readonly over?: readonly Disc[]
+  /** R350: what the day's stands, parasols and flags wear where they stand on a square of somebody's corner (core/data/corners.ts wearCode). */
+  readonly wears?: ReadonlyMap<number, number>
   readonly seed: number
   readonly clear: readonly SiteCell[]
   /**

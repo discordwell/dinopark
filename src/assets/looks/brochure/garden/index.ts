@@ -18,6 +18,7 @@ import { lettering } from '../lettering.ts'
 import type { LitDef } from '../lights.ts'
 import { readName, wreathName } from '../signs.ts'
 import { cast } from './bake.ts'
+import { PIECE_WEARS, corner, dressAt, type Dress } from '../corner/index.ts'
 import { garden } from './hand.ts'
 import { GARDEN_INKS, lampLight, type Joins } from './seam.ts'
 import { heap, hedgeTorn, wallTorn } from './torn.ts'
@@ -30,6 +31,9 @@ const joinsIn = (mask: number): Joins => ({ north: (mask & JOIN.north) > 0, east
 /** A variant is look * 96 + ink * 16 + joins. */
 export const pieceVariant = (look: number, colour: number, joins = 0): number => look * 96 + colour * 16 + joins
 const read = (v: number): { look: number; col: string; joins: Joins } => ({ look: Math.floor(v / 96), col: GARDEN_INKS[Math.floor(v / 16) % 6]!, joins: joinsIn(v % 16) })
+
+/** A piece of his that wears its corner (R350), and its own variant under that. */
+const wears = (v: number): { own: number; worn: Dress | null } => ({ own: v % PIECE_WEARS, worn: dressAt(Math.floor(v / PIECE_WEARS)) })
 
 const drawn = (name: AssetName, draw: (m: Cut, look: number, col: string, joins: Joins) => void): LitDef =>
   define(name, (press, variant) => {
@@ -71,8 +75,12 @@ export function gardenAssets(animals: ReadonlyMap<string, LitDef>): readonly Lit
     drawn('garden.roof', (m, _look, _col, joins) => garden.roof(m, joins)),
     drawn('garden.flowers', (m, _look, col, joins) => garden.flowers(m, joins, col)),
     drawn('garden.trees', (m, look) => garden.trees(m, look)),
-    drawn('garden.bench', (m, _look, col) => garden.bench(m, col)),
-    drawn('garden.stall', (m, look, col) => garden.stall(m, look, col)),
+    define('garden.bench', (press, variant) => { const { own, worn } = wears(variant), m = new Cut(press); garden.bench(m, worn?.cloth[0] ?? read(own).col); return instance(m.finish()) }),
+    define('garden.stall', (press, variant) => {
+      const { own, worn } = wears(variant), { look, col } = read(own), m = new Cut(press)
+      garden.stall(m, look, col, worn && ((g) => corner.roof(m, worn, g)))
+      return instance(m.finish())
+    }),
     drawn('garden.fountain', (m, look, col) => garden.fountain(m, look, col)),
     drawn('garden.arch', (m, look, col) => garden.arch(m, look, col)),
     drawn('garden.rack', (m, _look, col) => garden.rack(m, col)),
@@ -80,11 +88,13 @@ export function gardenAssets(animals: ReadonlyMap<string, LitDef>): readonly Lit
     drawn('garden.shade', (m, look) => garden.shade(m, look)),
     drawn('garden.post', (m, look) => garden.post(m, look)),
     define('garden.lamp', (press, variant) => {
-      const m = new Cut(press), { col } = read(variant), root = new Group()
-      garden.lamp(m, col)
+      const { own, worn } = wears(variant), m = new Cut(press), { col } = read(own), root = new Group()
+      if (worn) corner.lamp(m, worn)
+      else garden.lamp(m, col)
       const glass = new Cut(press)
       glass.surface = tile.lit
-      garden.lampGlass(glass, col)
+      if (worn) corner.lampGlass(glass, worn)
+      else garden.lampGlass(glass, col)
       root.add(m.finish(), glass.finish(false))
       return instance(root)
     }),
@@ -119,9 +129,9 @@ export const FACING: Readonly<Record<Turn, number>> = { south: 0, east: Math.PI 
 const OVER_A_YARD = 9
 
 /** A piece where it stands, laid or in hand. `at` gives the kinds beside it, for its joins; `yard`: it roofs a building. */
-export function gardenPiece(key: string, p: Pick<FbPiece, 'kind' | 'spot' | 'turn' | 'look' | 'ink'>, at: (spot: number) => SceneryKind | undefined, of: StatueOf | null, yard = false, tint: EntityView['tint'] = 'none'): EntityView {
+export function gardenPiece(key: string, p: Pick<FbPiece, 'kind' | 'spot' | 'turn' | 'look' | 'ink'>, at: (spot: number) => SceneryKind | undefined, of: StatueOf | null, yard = false, tint: EntityView['tint'] = 'none', wears = 0): EntityView {
   const { x, z } = middleOf(p), spec = SCENERY[p.kind], joins = spec.run ? joinsOf(p, at) : 0
-  const variant = p.kind === 'statue' && of ? statueVariant(p.look, of) : pieceVariant(p.look, p.ink, joins)
+  const variant = p.kind === 'statue' && of ? statueVariant(p.look, of) : pieceVariant(p.look, p.ink, joins) + PIECE_WEARS * wears
   return {
     key: `${key}:${p.kind}:${p.spot}:${p.turn}:${variant}:${yard ? 'y' : ''}`, asset: gardenAsset(p.kind), at: { x, y: yard ? OVER_A_YARD : 0, z }, facing: spec.run ? 0 : FACING[p.turn], variant,
     clip: null, clipTime: 0, scale: 1, length: null, tint, ...(p.kind === 'statue' && of?.genes ? { traits: lookOf(of.species, of.genes) } : {}),

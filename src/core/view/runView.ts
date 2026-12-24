@@ -8,10 +8,12 @@ import { hasCome, statueOf } from '../frontback/pieces.ts'
 import { PRETTY_SAYS, RESTING, STATUE_SAYS } from './gardenWords.ts'
 import { BRIDGE, FB_FENCE, FB_SPECIES, MOVE, NEAR_MISS, NOVELTY, ROUNDS, TOWER, type PartyId } from '../data/frontBack.ts'
 import { CELL_WORLD_METRES } from '../data/scale.ts'
+import { SCENERY_SELLS } from '../data/scenery.ts'
+import { WALK } from '../data/corners.ts'
 import { MOVE_CLOCK } from '../data/theMove.ts'
 import { RUN_CLOCK, RUN_LETTERS, RUN_OFFERS } from '../data/running.ts'
 import { act } from '../frontback/actions.ts'
-import { TURNS, cellOf, isPath, penById, penEnds, xOf, yOf, type FbPark, type PenLook } from '../frontback/park.ts'
+import { TURNS, cellOf, isPath, penById, penEnds, xOf, yOf, type FbPark, type FbPen, type PenLook } from '../frontback/park.ts'
 import { bestWay } from '../frontback/facing.ts'
 import { reading } from '../frontback/hand.ts'
 import { attentionOrder } from '../frontback/attention.ts'
@@ -492,6 +494,8 @@ export interface AnimalView {
   readonly coat: string | null
   /** R301: its pen's own look; null as it came. */
   readonly look: PenLook | null
+  /** R350: what it costs to have the walk to it wear the same, or what taking that back brings; null where no walk comes to it. */
+  readonly walk: { readonly priceM: number; readonly affordable: boolean } | null
   readonly does: string
   readonly stars: 0 | 1 | 2 | 3
   readonly count: string
@@ -542,6 +546,14 @@ function towerOf(park: FbPark, pen: number, lit: boolean): Upgrade {
   return out
 }
 
+/** The walk to a pen in the pen's own look: its price, or less than nothing for one that has it. */
+function walkOffer(park: FbPark, p: FbPen, cashM: number): AnimalView['walk'] {
+  const { front } = penEnds(p)
+  if (front < 0 || !isPath(park.kind[front]!)) return null
+  const has = p.look?.walk, priceM = has ? -WALK.priceM * (has.day === park.day ? 1 : SCENERY_SELLS) : WALK.priceM
+  return { priceM, affordable: priceM <= cashM }
+}
+
 /** `frame`: the screen's own reading of the park (its signs, mends and the advisor's need). */
 export function animalView(run: Run, pen: number, doing: { readonly what: Doing; readonly there: boolean } | null, frame: Pick<FbFrame, 'signs' | 'mends' | 'need'>): AnimalView | null {
   const p = penById(run.park, pen), says = penSays(run, pen)
@@ -557,7 +569,7 @@ export function animalView(run: Run, pen: number, doing: { readonly what: Doing;
   const { tower, brings, shares } = towerOf(run.park, pen, run.offers === null)
   const fenceM = FB_FENCE.electric.priceM - FB_FENCE[p.fence].priceM
   return {
-    pen, name: p.name, species: p.species, coat: p.coat ?? null, look: p.look ?? null, does: doing ? (doing.there ? null : GOING_SAYS[doing.what]) ?? DOING_SAYS[doing.what] : '', stars: sign?.stars ?? 0,
+    pen, name: p.name, species: p.species, coat: p.coat ?? null, look: p.look ?? null, walk: walkOffer(run.park, p, cash), does: doing ? (doing.there ? null : GOING_SAYS[doing.what]) ?? DOING_SAYS[doing.what] : '', stars: sign?.stars ?? 0,
     count: CARD_WORDS.rail(looking.reduce((n, q) => n + q.size, 0), says.count), held: says.held, quote,
     broken: sign?.broken === true, mendsIn: row?.days ?? null, mend: row && row.need === null ? { priceM: row.priceM, affordable: row.priceM <= cash } : null,
     fence: p.fence === 'wire' && run.park.round >= STAR_ROUND.kept ? { priceM: fenceM, affordable: fenceM <= cash } : null,

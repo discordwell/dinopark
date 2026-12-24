@@ -11,6 +11,7 @@ import { ADVISOR, BRIDGE, BUILDING_SIDE, FB_GROUND, FB_SITE, FB_SPECIES, LAND, R
 import { penLess, type Genes } from '../data/genes.ts'
 import type { CabinKind, LineInk, LineTune } from '../data/gondola.ts'
 import type { SceneryKind } from '../data/scenery.ts'
+import type { WalkPiece } from '../data/corners.ts'
 import type { CoasterLook } from '../data/coaster.ts'
 import { generateTerrain } from '../park/site.ts'
 
@@ -68,6 +69,14 @@ export interface PenLook {
   readonly ground: number
   readonly plants: number
   readonly sign: number
+  /** R350: and the walk to it (corners.ts); absent: the walk is as walks come. */
+  readonly walk?: WalkLook
+}
+
+/** The walk before a pen in the pen's look. A piece that is not named here wears what the pen wears; one that is was chosen by hand (WALK_CHOICES; 0: as walks come). */
+export type WalkLook = { readonly [P in WalkPiece]?: number } & {
+  /** park.day when it was laid: taken back on the same day it brings back all it cost. */
+  readonly day: number
 }
 
 /** R299: one piece of the player's own scenery (src/core/data/scenery.ts, pieces.ts). It stands on spots, never on what guests or keepers walk on. */
