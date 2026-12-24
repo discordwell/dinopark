@@ -719,7 +719,7 @@ function railed(m: Cut, g: Ground, w: LandWay): void {
     for (const h of [high, high * 0.52]) m.beam(INK.rail, [a.x, a.y + h, a.z], [b.x, b.y + h, b.z], 0.065)
   }
   for (const s of [-1, 1]) {
-    const inner = s * (w.half - 0.1)
+    const inner = s * (w.half - LAND.up.inner)
     for (const t of [0, long * 0.5]) m.beam(INK.rail, on(t, inner, floor(t)), on(t, inner, floor(t) + high), 0.07)
     m.beam(INK.rail, on(0, inner, floor(0) + high), on(long, inner, head[2] + high), 0.065)
   }

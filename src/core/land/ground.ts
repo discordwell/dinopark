@@ -568,15 +568,22 @@ export function railsOf(g: Shape, w: Pick<LandWay, 'at' | 'half'>): readonly Rai
 }
 
 /**
- * Those rails as walls. The ones down its two sides stand within its own walls and begin with them: out past the wall it goes up through, their ends made corners with it that held who came
- * along it (new-1, 2026-12-23).
+ * Those rails as walls, and the ones down its two sides, which stand a hand within its own walls and begin with them: out past the wall it goes up through, their ends made corners with it that
+ * held who came along it (new-1, 2026-12-23), and where the wall beside them is low he crept with his eyes through the rail (new-2).
  */
 function railsUp(g: Shape, w: LandWay): Collider[] {
   const [foot, head] = [w.at[1]!, w.at[2]!]
   const long = sqrt(square(head[0] - foot[0]) + square(head[1] - foot[1]))
   const [ux, uz] = [(head[0] - foot[0]) / long, (head[1] - foot[1]) / long]
   const rail = (id: string, a: Vec2, b: Vec2, low: number, high: number): Collider => ({ id: `rails:${w.id}:${id}`, shape: { kind: 'wall', a, b, thickness: 0.08 }, blocksMove: true, blocksSight: false, lets: 'animal', band: { from: low, to: high + LAND.up.rail } })
-  return railsOf(g, w).map(({ a, b }, i) => rail(String(i), a, b, min(a.y, b.y) + 0.1, max(a.y, b.y)))
+  // Not down a court's own narrow steps, which they would shut.
+  const inner = w.half <= 0.9 ? [] : [-1, 1].flatMap((s) => Array.from({ length: Math.ceil(long / 1.5) }, (_, k): Collider => {
+    const n = Math.ceil(long / 1.5), [t, u] = [(k * long) / n, ((k + 1) * long) / n]
+    const on = (m: number): Vec2 => ({ x: foot[0] + ux * m - uz * s * (w.half - LAND.up.inner), z: foot[1] + uz * m + ux * s * (w.half - LAND.up.inner) })
+    const y = (m: number): number => foot[2] + ((head[2] - foot[2]) * m) / long
+    return rail(`${s < 0 ? 'left' : 'right'}:${k}`, on(t), on(u), min(y(t), y(u)) - 0.2, max(y(t), y(u)))
+  }))
+  return [...railsOf(g, w).map(({ a, b }, i) => rail(String(i), a, b, min(a.y, b.y) + 0.1, max(a.y, b.y))), ...inner]
 }
 
 /** The line where `out` is 0, cell by cell, with the ground's height on each side of it; only where the wall is more than a step. */

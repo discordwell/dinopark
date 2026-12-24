@@ -8,13 +8,15 @@ import type { PenId, SiteCell } from '../../../contract/ids.ts'
 import type { LandSide } from '../../../contract/land.ts'
 import type { BreachLevel } from '../../../contract/level.ts'
 import type { FenceTier, ParkState } from '../../../contract/park.ts'
-import { buildingDoor, gateInside } from '../../../level/geometry.ts'
+import { buildingDoor, gateInside, viewBenchSpot } from '../../../level/geometry.ts'
 import { penSquare } from '../../breach/roomPlace.ts'
 import { openingPoint } from '../../geom/planPoint.ts'
 import { ownInPen, ownSpots } from '../../breach/ownScenery.ts'
 import { linePads } from '../../breach/cableways.ts'
 import { coasterPads, lowRails } from '../../breach/coasters.ts'
 import { SITE } from '../../data/scale.ts'
+import { atan2 } from '../../geom/exactMath.ts'
+import { penCells } from '../../park/footprint.ts'
 import { shapeBounds, type Collider } from '../../geom/shapes.ts'
 import { add, distance, scale, type Bounds, type Vec2 } from '../../geom/vec2.ts'
 import { cellAt, cellCentreWorld, cellX, cellY } from '../../ids.ts'
@@ -80,6 +82,8 @@ export interface Site {
   readonly ridges: readonly Vec2[]
   /** R294, R326: the ways of the player's gondolas from post to post, and the lower lengths of his coasters' rails: no tree of the land's grows into a cabin or a train. */
   readonly cables: readonly (readonly [Vec2, Vec2])[]
+  /** The benches beside the viewing decks, which the night draws there. */
+  readonly benches: readonly Vec2[]
   /** Where the park's own trees stand by day. */
   readonly trees: readonly Vec2[]
 }
@@ -229,6 +233,12 @@ export function siteOf(level: BreachLevel, park: ParkState): Site {
     lamps: use.flatMap((u, c) => (u === 'walk' || u === 'road' ? [{ cell: c as SiteCell, on: burn.has(c) }] : [])),
     ridges: use.flatMap((u, c) => ((u === 'open' || u === 'forest') && park.terrain[c] === 'ridge' ? [centre(c as SiteCell)] : [])),
     cables: level.own === undefined ? [] : [...lowRails(level, park), ...(park.own?.lines ?? []).flatMap(({ posts, ring }) => posts.flatMap((p, i) => { const q = posts[i + 1] ?? (ring ? posts[0] : undefined); return q === undefined ? [] : [[p, q] as const] }))],
+    benches: park.views.flatMap((v) => {
+      const pen = park.pens.find((p) => p.id === v.pen)
+      if (v.kind === 'glass' || pen === undefined) return []
+      const at = centre(v.cells[0]!), to = middleOf(boundsOf(penCells(pen).map(cellBox))), off = viewBenchSpot(atan2(to.x - at.x, to.z - at.z))
+      return [{ x: at.x + off.x, z: at.z + off.z }]
+    }),
     trees: level.geometry.colliders.flatMap((c) => (c.id.startsWith('trunk:') && c.shape.kind === 'circle' ? [c.shape.center] : [])),
   }
 }

@@ -15,6 +15,7 @@ import { landingZoo } from '../areas/zoo.ts'
 import { withOneNight } from '../breach/oneNight.ts'
 import { openingPoint } from '../breach/opening.ts'
 import { movePlayer } from '../breach/player.ts'
+import { LAND } from '../data/land.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { nightOf } from '../frontback/night.ts'
 import { eventsOf, fromCheckpoint, tick, toward, walkTo, type Played } from '../scripted/roomBot.ts'
@@ -252,6 +253,11 @@ describe.each(nights)('$name', ({ act: night }) => {
         let you: PlayerState = { ...night.breach.player, at: at0, feet: from.y, yaw: Math.atan2(-to.x, -to.z), inside: null, underground: null }
         for (let i = 0; i < 2 * TICK_HZ; i++) you = movePlayer(at, you, { ...IDLE_INPUT, moveZ: 1, crouch: true }, 1 / TICK_HZ).player
         expect(of(you.at)[0], `${w.id}, side ${s}: ${JSON.stringify(you.at)}`).toBeGreaterThan(0)
+        // On up it, pressed to its side, his eyes stay on this side of its rail (new-2 looked through it, sprawling).
+        for (let i = 0; i < 4 * TICK_HZ && of(you.at)[0] < long - 0.4; i++) {
+          you = movePlayer(at, { ...you, yaw: Math.atan2(-(ux * 0.8 - uz * s * 0.6), -(uz * 0.8 + ux * s * 0.6)) }, { ...IDLE_INPUT, moveZ: 1, crouch: true }, 1 / TICK_HZ).player
+          if (of(you.at)[0] > 0.4) expect(Math.abs(of(you.at)[1]), `${w.id}, side ${s}, ${of(you.at)[0].toFixed(1)} m up`).toBeLessThan(w.half - LAND.up.inner - 0.3)
+        }
       }
     }
   })
