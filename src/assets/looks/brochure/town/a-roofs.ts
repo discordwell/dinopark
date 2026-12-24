@@ -17,7 +17,8 @@ function sheet(m: Cut, a: V, b: V, c: V, d: V, count: number, seed: number) {
     const l = i/count, r = (i+1)/count
     const paint = (i + seed) % 7 === 0 ? '#352928' : (i + seed) % 3 ? '#222b2e' : '#2b3132'
     m.quad(paint, along(a,b,l,0.012), along(a,b,r,0.012), along(d,c,r,0.012), along(d,c,l,0.012))
-    m.quad(i % 3 ? lip : rust, along(a,b,l,0.013), along(a,b,l+0.007,0.065), along(d,c,l+0.007,0.065), along(d,c,l,0.013))
+    const fold = l + 0.095/count
+    m.quad(i % 4 ? '#808780' : '#4e4241', along(a,b,l,0.014), along(a,b,fold,0.084), along(d,c,fold,0.084), along(d,c,l,0.014))
   }
 }
 
@@ -113,15 +114,15 @@ export function fittings(m: Cut, h: TownHouse, seed: number) {
     m.panel(tar, -1.2, 2.94, 0.017, 4.36, 0.45)
   } else if (h.make === 'balcony') {
     // A drying gallery, the rail coming back to the wall between the two upper doors.
-    const b = x-0.32
+    const b = x-0.32, middle = seed % 2 ? 0.56 : -0.56
     m.box(wood, 0, 2.92, 0.74, 2*b+0.47, 0.22, 1.48)
-    for (const u of [-b, 0, b]) {
+    for (const u of [-b, middle, b]) {
       m.box(iron, u, 2.57, 1.32, 0.2, 6, 0.21)
       for (const hand of [-1,1]) if (Math.abs(u+hand) < b) m.beam(wood, [u,2.03,1.32], [u+hand*0.85,2.87,1.32], 0.145)
     }
-    for (const [a, k] of [[-b,-3.12], [-0.88,0.78], [3.02,b]] as const) {
+    for (const [a, k] of [[-b,-3.12], [-0.9,0.79], [3.02,b]] as const) {
       m.box(lip, (a+k)/2, 4.02, 1.35, k-a+0.08, 0.105, 0.13)
-      for (let u=a; u<=k+0.01; u+=0.27) m.panel(wood, u, 3.5, 1.35, 0.108, 1.06)
+      for (let u=a; u<=k+0.01; u+=0.35) m.panel(wood, u, 3.5, 1.35, 0.108, 1.06)
     }
     for (const u of [-b,b]) m.box(wood, u, 4.02, 0.69, 0.13, 0.115, 1.32)
   } else {

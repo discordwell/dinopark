@@ -48,6 +48,8 @@ function face(m: Cut, h: TownHouse, r: () => number, seed: number, sunk: number,
   for (let i = 1; i < cuts.length; i++) {
     const y = cuts[i - 1]!, t = cuts[i]!
     if (t <= y) continue
+    // Below shoulder height the cladding print has metal plates. Keep the timber there.
+    m.surface = y < 2.04 && t > 1.24 ? tile.enamel : tile.cladding
     span(y, t, (a, b) => {
       const run = (left: number, right: number) => {
         const colour = wood[Math.floor(r() * wood.length)]!
@@ -98,13 +100,13 @@ function side(m: Cut, h: TownHouse, seed: number) {
   for (const x of [-1.5, 1.5]) {
     if (x < 0 && seed % 2 === 1) continue
     m.panel(tar, x, y, 0.03, 1.14, 1.46)
-    m.panel('#222827', x, y, 0.04, 0.93, 1.26)
-    m.panel('#46443d', x, y - 0.73, 0.06, 1.42, 0.13)
+    m.panel('#393e3c', x, y, 0.04, 0.93, 1.26)
+    m.panel('#65645a', x, y - 0.73, 0.06, 1.42, 0.13)
     m.panel(iron, x, y, 0.05, 0.085, 1.28)
   }
   if (h.eaves > 4.5) {
     m.panel('#171e1d', 0, 1.33, 0.02, 2.27, 1.2)
-    for (const x of [-0.51, 0.51]) m.panel('#293331', x, 1.33, 0.036, 0.92, 1)
+    for (const x of [-0.51, 0.51]) m.panel('#434c47', x, 1.33, 0.036, 0.92, 1)
     m.panel(iron, 0, 1.29, 0.05, 2.62, 0.16)
   }
 }
