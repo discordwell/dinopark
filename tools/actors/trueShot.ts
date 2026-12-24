@@ -1,12 +1,13 @@
 // Does a round from the raised gun meet what the picture shows under its middle, and nothing else? Every kind that comes for you, in each pose it is
 // drawn in on the one night, from ahead, the side and behind, from level ground, from above and from below:
 //
-//   node tools/actors/true-shot.ts [--kinds=velociraptor,...] [--poses=stands,...] [--metres=2,5,10,20] [--each]
+//   node tools/actors/true-shot.ts [--kinds=velociraptor,...] [--poses=stands,...] [--metres=2,5,9,20] [--each]
 //
 // The drawn body is the screen's own (drawnBody.ts); the rules' answer is asked for a round flown at every cell of a grid of CELL metres laid over it
 // (src/core/breach/nightBody.ts roundMeets, as fireRay asks it). Of the drawn cells, `missed` are those no round meets and that lie more than a HAND
 // from one that does; `air`, as a share of the drawn body too, those a round meets more than a HAND outside the drawn body; `far` how far out the
-// farthest is, metres. A row is the worst of its places; --each prints them all.
+// farthest is, metres. A row is the worst of its places; --each prints them all. (At 10 m to the
+// millimetre one that waits turns to you or does not: NOTICE. Past the fog, 26 m and its own length, nothing of it is drawn.)
 import type { Actor, ActorAttention, BreachState } from '../../src/contract/breach.ts'
 import type { BreachAct } from '../../src/contract/game.ts'
 import type { Does, Knows, PairMind } from '../../src/contract/prowl.ts'
@@ -247,7 +248,7 @@ export function table(args: readonly string[]): void {
   const each = args.includes('--each')
   const picture = args.includes('--picture')
   const stage = openStage()
-  const metres = (flag('metres') ?? ['2', '5', '10', '20']).map(Number)
+  const metres = (flag('metres') ?? ['2', '5', '9', '20']).map(Number)
   const clock = { seconds: 0 }
   console.log('kind          pose    missed   air   far | worst missed at           | worst air at')
   for (const kind of (flag('kinds') ?? Object.keys(POSES)) as Kind[])
