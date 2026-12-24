@@ -380,7 +380,7 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
     const priceM = whole && !c ? laidPriceM(host.park(), hold, groundOf(host.park(), hold)!, whole) : 0, pens = r.answers.filter((a) => stirs(a) >= 0.3).map((a) => a.name)
     const paper = c && drawingOf(c, 0, 0)
     return {
-      id: c ? c.id : 'drawn', name: c ? c.name : null, riding, rode: ((n) => (n ? LINE_CARD.rode(n.yesterday, n.today) : ''))(c?.open !== undefined ? host.rode(c.id) : null), coaster: c, reading: r, notes: notesOf(park, r), per: host.per ?? 1, sentence: coasterSentence(park, r), at: riding ? test!.s : null,
+      id: c ? c.id : 'drawn', name: c ? c.name : null, riding, rode: ((n) => (n ? LINE_CARD.rode(n.yesterday, n.today) : ''))(c?.open !== undefined ? host.rode(c.id) : null), here: c?.open !== undefined ? host.here?.(c.id) ?? null : null, coaster: c, reading: r, notes: notesOf(park, r), per: host.per ?? 1, sentence: coasterSentence(park, r), at: riding ? test!.s : null,
       before: since(card!, r), told: !riding, crowd: crowdOf(r.thrill), build: !c && whole ? { priceM, paid: priceM <= host.cashM() + 1e-9, stuck: stuck(whole) } : null,
       backM: c && park.coasterBack?.id === c.id && (c.open === undefined || backUntil > clock) ? park.coasterBack.priceM : null,
       sellM: !c || (c.open === undefined && park.coasterBack?.id === c.id && park.coasterBack.was === null) ? null : coasterSoldM(c),

@@ -149,7 +149,7 @@ export function drawnPriceM(park: FbPark, posts: readonly LinePost[], ring: bool
 }
 
 /** What the line does to the park once it stands open: guests a day more, those it carries to a pen too far off among them; and the pens it costs a star, where a tower takes the hedge or the trees that hid the works. */
-export interface LineDoes { readonly guests: number; readonly loses: readonly string[]; /** What it takes up of his planting (cutSays.ts). */ readonly cuts?: string | null; /** The click would be refused, and why: said in the place of a number (day-2 read "+0 guests" there, 2026-12-24). */ readonly no?: string }
+export interface LineDoes { readonly guests: number; readonly loses: readonly string[]; /** What it takes up of his planting (cutSays.ts). */ readonly cuts?: string | null; /** The click would be refused, and why: said in the place of a number (day-2 read "+0 guests" there, 2026-12-24). */ readonly no?: string; /** What else it is to the place (areas/rideHere.ts), on the island. */ readonly says?: readonly HandRow[] }
 export function lineDoes(park: FbPark, posts: readonly LinePost[], ring: boolean, of?: FbLine): LineDoes {
   const out = act({ ...park, cashM: 1e6 }, { type: 'line', do: 'lay', id: of?.id ?? null, posts, ring, set: { open: true } })
   if (!out.ok) return { guests: 0, loses: [], no: LINE_REFUSED[out.refusal.code] ?? CANNOT_STAND }
@@ -249,6 +249,7 @@ export function lineSays(park: FbPark, hold: Hold, aim: Aim, reading: LineReadin
   // First what the click does: a player who meant a tower had set the last station by a walk, and thought his drawing lost (day-2, 2026-12-24).
   if (aim.closes && reading) out.push(row(null, hold.of ? LINE_HAND.builds : LINE_HAND.whole), row(null, `${LINE_CARD.thrill} ${reading.thrill.toFixed(1)}. ${crowdOf(reading.thrill)}`))
   if (aim.closes && reading && !hold.of) out.push(row(null, LINE_HAND.runs(lineUpkeepM(cabinsFirst(reading.long)))))
+  if (aim.closes && !hold.of) out.push(...(does.says ?? []))
   if (does.loses.length) out.push(row('eye', LINE_HAND.loses(namesOf(does.loses)), true))
   if (does.cuts) out.push(row('flower', does.cuts, true))
   const wayM = aim.add.reduce((n, p) => n + doorPathM(park, p), 0)
