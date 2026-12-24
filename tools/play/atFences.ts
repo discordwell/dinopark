@@ -12,6 +12,7 @@ import { IDLE_INPUT } from '../../src/contract/breach.ts'
 import type { BreachAct } from '../../src/contract/game.ts'
 import { advanceBreach } from '../../src/core/acts/breach.ts'
 import { across } from '../../src/core/breach/animals/longBody.ts'
+import { roundOf } from '../../src/core/breach/animals/prowlRounds.ts'
 import { COMES_ROUND, wantsToLie } from '../../src/core/breach/nightBody.ts'
 import { huntsBySight } from '../../src/core/breach/sight.ts'
 import { wrapAngle } from '../../src/core/breach/player.ts'
@@ -99,7 +100,9 @@ function atGates(begun: BreachAct, c: Count, name: string): void {
   }
   const { level, breach } = act, only = arg('trace', '')
   const gates = level.rooms!.flatMap((z, zone) => z.hatches.map((h, k) => ({ ...h.gate, id: `gate:${zone}.${k}` })))
-  const pack = breach.prowl!.map((m) => m.pack).find((p) => breach.actors.some((a) => a.pack === p && a.kind === (arg('kind', 'dilophosaurus') as Actor['kind']) && a.mode !== 'dead')) ?? breach.prowl![0]!.pack
+  // One of those that walk free: what is kept in a pen comes at nobody outside it.
+  const free = breach.prowl!.map((m) => m.pack).filter((p) => roundOf(level, p)?.pen === undefined && breach.actors.filter((a) => a.pack === p && a.mode !== 'dead').length === 2)
+  const pack = free.find((p) => breach.actors.some((a) => a.pack === p && a.kind === (arg('kind', 'dilophosaurus') as Actor['kind']))) ?? free[0]!
   const rousedAt = (x: Actor, p: Vec2): Actor => {
     const { prowl: _calm, lies: _lies, ...a } = x, near = openNear(level, 'big', { ...p, y: groundAt(level, p) }, 5) ?? { ...p, y: groundAt(level, p) }
     return { ...a, at: { x: near.x, z: near.z }, feet: near.y, mode: 'alert', timer: 0.3 }
