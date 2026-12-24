@@ -601,7 +601,8 @@ export function breachScenery(level: BreachLevel, park: ParkState, risk?: RiskRe
     out.push(entity(key, asset, on(cellsCentre(cells, m)), more))
   if (level.road !== undefined) out.push(...roadGates(level.road))
   else if (park.visitorCenter !== null) building('building:visitorCenter', 'building.visitor-center', buildingCells('visitorCenter', park.visitorCenter))
-  if (level.road === undefined) building('building:lab', 'building.lab', park.lab !== null ? buildingCells('lab', park.lab) : [level.lab])
+  // An area he comes to by road has its keepers' yard there, as by day; the laboratory and what was hatched in it are the landing's, and are met once (R339).
+  if (level.road === undefined) building('building:lab', level.byRoad === true ? 'building.yard' : 'building.lab', park.lab !== null ? buildingCells('lab', park.lab) : [level.lab])
   // home/areas (R253): an area's heart and its resorts, each by its place in HEART_PIECES, its front to the side it faced by day.
   // What it has no piece for (the cliffs' net, R275) is told to whoever raises the hearts, and not drawn.
   const stands = (park.stands ?? []).filter((s) => HEART_PIECES.includes(s.what)).map((s) => entity(`stand:${s.key}`, 'building.heart', v3((s.x + s.w / 2) * m, 0, (s.y + s.d / 2) * m), { facing: standFacing(s), variant: HEART_PIECES.indexOf(s.what) }))

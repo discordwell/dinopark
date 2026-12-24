@@ -8,7 +8,7 @@ import { assetSpec, type AssetName } from '../../src/contract/asset-names.ts'
 const DRAWN: readonly { readonly asset: AssetName; readonly variant?: number; readonly clip?: string; /** A place on the floor inside it, where it is gone into by a door drawn shut. */ readonly inside?: readonly [x: number, z: number]; /** And that door, which opens as one comes. */ readonly door?: Rect; /** Only so near its middle: a tree's trunk. */ readonly trunk?: number }[] = [
   // Lit it is furnished otherwise than dark.
   ...(['staffed', 'empty'] as const).map((clip) => ({ asset: 'station.security' as const, clip, inside: [-0.6, 1] as const, door: [-2.8, -1.1, 0.4, 3] as const })), { asset: 'station.ammo' }, { asset: 'station.checkpoint' }, { asset: 'prop.crate' }, { asset: 'prop.radio' }, { asset: 'prop.bench' }, { asset: 'prop.bin' },
-  { asset: 'prop.lamp' }, { asset: 'platform.deck' }, { asset: 'platform.deck', variant: 1 }, { asset: 'building.strongpoint', clip: 'closed' }, { asset: 'building.lab' }, { asset: 'building.visitor-center' },
+  { asset: 'prop.lamp' }, { asset: 'platform.deck' }, { asset: 'platform.deck', variant: 1 }, { asset: 'building.strongpoint', clip: 'closed' }, { asset: 'building.lab' }, { asset: 'building.yard' }, { asset: 'building.visitor-center' },
   { asset: 'gate.containment', clip: 'closed' }, { asset: 'gate.pen', clip: 'open' }, { asset: 'gate.pen', clip: 'closed' }, { asset: 'keeper.bed' }, { asset: 'vehicle.helicopter-wreck' }, { asset: 'vehicle.helicopter-wreck', variant: 1 },
   { asset: 'prop.sign.exhibit' }, { asset: 'prop.sign.regulation' }, { asset: 'prop.flowerbed' }, { asset: 'prop.jeep', clip: 'wreck' },
   { asset: 'plant.sea-almond', trunk: 0.4 }, { asset: 'plant.areca', trunk: 0.4 }, { asset: 'garden.pool' },

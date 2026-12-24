@@ -78,6 +78,8 @@ export const WORSE = {
   /** The share of its pens that held on the landing and stand open here; of its huts with nothing in them; of its lamps that burn. */
   open: [0, 0.2, 0.45, 0.7],
   dry: [0, 0.25, 0.55, 0.8],
+  /** But of those nearest his ways from the gate to the hatches so great a share, and no fewer than so many, hold rounds, from so many to so many each: whoever looks into two huts he goes by in an area has six to ten. */
+  passed: { share: 0.6, least: 3, holds: [[4, 5], [3, 5], [3, 4], [3, 4]] },
   burns: [1, 0.72, 0.45, 0.22],
   /** How many lie about, and how far apart. */
   dead: [0, 3, 7, 12],
@@ -97,8 +99,8 @@ export const ROAD_LIFE = {
   wild: { at: 0.5, squares: 2, aside: 26 },
   /** R335: on the road to the town the opening's animal stands at this share of it as he comes out of the last gate. Turned, or having bitten, it is back after so long while the gate is still so far off. */
   big: { at: 0.5, backSeconds: 45, whileMetres: 150, /** It stands and waits until he is so near, then comes to meet him; having found nobody, it stands next so far short of the gate. */ comesFrom: 75, gateMetres: 45 },
-  /** Its huts: one an arm at about this share of its length, and the rounds in each, by how late it is; nothing: a dark hut. */
-  hut: { at: [0.46, 0.62], rounds: [4, 3, 2, 0] },
+  /** Its huts: one an arm at about this share of its length, and the rounds in each, by how late it is. */
+  hut: { at: [0.46, 0.62], rounds: [4, 4, 3, 3] },
 } as const
 
 /**

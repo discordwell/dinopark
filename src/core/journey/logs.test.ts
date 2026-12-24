@@ -24,6 +24,8 @@ it('lays no page of the watch’s log twice in a night, and one or two in every 
     const act = layLeg(isle, j), pages = pagesOf(act)
     if (act.level.stations.some((s) => s.dark !== true)) expect(pages.length, `${j.leg.kind} ${j.seen.length}`).toBeGreaterThan(0)
     met.push(...pages)
+    // Four rounds in two areas was too few (the same player, 31): two huts he goes by hold six at the least.
+    if (act.level.byRoad === true) expect(act.level.stations.filter((s) => s.rounds >= 3 && s.dark !== true).length, `huts with rounds, area ${j.seen.length}`).toBeGreaterThanOrEqual(Math.min(3, act.level.stations.length))
     if (j.leg.kind === 'area') j = legAfter(isle, { ...j, done: [...j.done, j.leg.area] }, 'road')
     else { const to = goalsOf(j)[0]!; if (to === 'town') break; j = legAfter(isle, j, to) }
   }
