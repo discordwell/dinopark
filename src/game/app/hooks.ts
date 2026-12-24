@@ -436,7 +436,8 @@ export function createApp(stage: Stage, options: { readonly headless: boolean; r
       if (made === null) overlay.replaceChildren()
       if (!goesOn) {
         session.input.releaseAll()
-        away = opening && !options.headless && firstPerson() && !cutByClick
+        // Whose click came while something still stood before the night has the view already.
+        away = opening && !options.headless && firstPerson() && !cutByClick && document.pointerLockElement !== canvas
       }
       cutByClick = false
       if (!firstPerson() && document.pointerLockElement === canvas) document.exitPointerLock()
