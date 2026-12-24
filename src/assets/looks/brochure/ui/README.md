@@ -43,6 +43,7 @@ Place one print beside the existing copy. I chose 216 × 136 to fit inside the 6
 |---|---|---|
 | `demoDay` | `cards.demoDay[view.passed ? 'passed' : 'failed']` | Funding and approval, or a pencil returning to the plan |
 | `ipo` | `cards.ipo[view.outcome]` | `public` bell, `bridge` three extra days and cash, `sold` key changing hands |
+| `ending`, down in the town | `street(view.there)` | Its first lamp in the rain, whoever of the men stands under it, each by his hat, and the player coming into its light (R355) |
 | `ending` | `cards.ending[view.out ?? view.ending]` | `contain` secured gate, `escape` helicopter leaving the pad, `town` the town's gate shut behind someone walking away from it (R223) |
 
 The ending act has the ID, while the current ending `CardView` only carries the title. Prefer forwarding `act.card.ending` through the view. With today's view alone, select `contain` for “Contained” and `escape` for “Escaped”. A sale changes the figures on the ending card. The picture follows how the night ended.

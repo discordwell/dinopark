@@ -1,0 +1,118 @@
+/** R355: past the town's gate, on a road laid as the night lays it: the dark, the windows, the lamp, the names, and the card's truth. */
+import { describe, expect, it } from 'vitest'
+import { IDLE_INPUT, type BreachEvent, type FirstPersonInput } from '../../contract/breach.ts'
+import type { BreachAct, EndingAct, GameEvent } from '../../contract/game.ts'
+import type { MemberId, Tick } from '../../contract/ids.ts'
+import { advanceBreach } from '../acts/breach.ts'
+import { playIsle } from '../areas/play.ts'
+import { landingZoo } from '../areas/zoo.ts'
+import { callOf, darkFor } from '../breach/townRoad.ts'
+import { TICK_HZ } from '../data/scale.ts'
+import { TOWN_END } from '../data/townEnd.ts'
+import { distance } from '../geom/vec2.ts'
+import { groundAt } from '../ground/world.ts'
+import { walksOn } from '../scripted/walksOn.ts'
+import { cardView } from '../view/cardView.ts'
+import { breachView } from '../view/firstPersonView.ts'
+import { startJourney } from './areas.ts'
+import { layLeg, onToLeg } from './legs.ts'
+import { pastGate } from './townEnd.ts'
+
+const isle = playIsle(3, landingZoo(3), 'sensible', 14, { desk: 'good' }).isle
+const road = ((): BreachAct => {
+  const first = layLeg(isle, startJourney(isle))
+  for (let n = 1; n < 12; n += 2) { const act = onToLeg(isle, first, n); if (act.level.road?.town !== undefined) return act }
+  throw new Error('no road goes to the town')
+})()
+const town = road.level.road!.town!
+
+/** Six metres before the open gate, nothing after him; `dead`: these of his men have died for him. */
+function atTheGate(dead: readonly MemberId[]): BreachAct {
+  const b = road.breach, at = pastGate(town.gate, -6, 0), tick = (60 * TICK_HZ) as Tick
+  return { ...road, breach: { ...b, tick, withYou: b.withYou.filter((m) => !dead.includes(m)), dead, actors: b.actors.map((a) => ({ ...a, mode: 'dead' as const })), headline: { ...b.headline, phase: 'away' as const },
+    player: { ...b.player, at, feet: groundAt(road.level, at), yaw: town.gate.yaw + Math.PI, pitch: 0, inside: null, underground: null }, mapNight: { ...b.mapNight!, gateFound: tick, gateOpens: (tick - 5 * TICK_HZ) as Tick } } }
+}
+interface Told { readonly ended: EndingAct; readonly at: Record<string, number[]>; readonly events: readonly GameEvent[]; readonly seconds: number }
+/** Walked to the card; seconds since he passed the gate at which each kind of thing came. */
+function walked(from: BreachAct, how: (act: BreachAct, t: number) => FirstPersonInput = (a) => walksOn(a) ?? { ...IDLE_INPUT, moveZ: 1 }): Told {
+  let act = from
+  const at: Record<string, number[]> = {}, events: GameEvent[] = []
+  for (let i = 0; i < 150 * TICK_HZ; i++) {
+    const t = act.breach.leaving === undefined ? -1 : (act.breach.tick - act.breach.leaving.since) / TICK_HZ
+    const r = advanceBreach(act, how(act, t))
+    if (!r.ok) throw new Error('refused')
+    events.push(...r.events)
+    for (const e of r.events as BreachEvent[]) (at[e.kind] ??= []).push(t)
+    if (r.state.act === 'ending') return { ended: r.state, at, events, seconds: t }
+    if (r.state.act !== 'breach') throw new Error(r.state.act)
+    act = r.state
+  }
+  throw new Error('the night did not end')
+}
+
+describe("down from the town's gate (R355)", () => {
+  const all = road.breach.withYou
+
+  it('is dark for some seconds, then a window, the lamp, the names of all of them, and the card, about half a minute after the slam for one who walks', () => {
+    const w = walked(atTheGate([]))
+    expect(w.at.townWindow![0]).toBeGreaterThan(w.at.gateSlams![0]! + 5.5)
+    expect(w.at.townLamp![0]).toBeGreaterThan(w.at.townWindow![0]!)
+    expect(w.events.flatMap((e) => (e.kind === 'townName' ? [e.member] : []))).toEqual([...all].sort((a, b) => a - b))
+    expect(w.seconds - w.at.gateSlams![0]!).toBeGreaterThan(20)
+    expect(w.seconds - w.at.gateSlams![0]!).toBeLessThan(40)
+    expect(w.ended.card.there).toEqual([...all].sort((a, b) => a - b))
+  }, 120_000)
+
+  it('has a silence for one who died, which the card names; with none left nobody is called and a door opens', () => {
+    const one = walked(atTheGate([all[1]!]))
+    expect(one.events.flatMap((e) => (e.kind === 'townName' && e.lost === true ? [e.member] : []))).toEqual([all[1]])
+    expect(one.ended.card.there).not.toContain(all[1])
+    const none = walked(atTheGate(all))
+    expect(none.at.townName).toBeUndefined()
+    expect(none.at.townDoor).toHaveLength(1)
+    expect(none.at.townWindow!.length).toBeGreaterThan(3)
+    expect(none.ended.card.there).toEqual([])
+  }, 120_000)
+
+  it('waits for him: who stands at the shut gate and looks back at it is left to it, and then walks down', () => {
+    const w = walked(atTheGate([]), (a, t) => (t >= 1 && t < 2 ? { ...IDLE_INPUT, yawDelta: Math.PI / TICK_HZ } : t >= 2 && t < 40 ? IDLE_INPUT : t >= 40 && t < 41 ? { ...IDLE_INPUT, yawDelta: Math.PI / TICK_HZ } : walksOn(a) ?? { ...IDLE_INPUT, moveZ: 1 }))
+    expect(w.at.townWindow![0]).toBeGreaterThan(40)
+    expect(w.at.townWindow![0]).toBeLessThan(42)
+  }, 120_000)
+
+  // far-4, 2026-12-24: "The card says Okafor is alive. I had seen him gone in the first seconds ... It also names a Lindqvist. I had never heard of a Lindqvist."
+  it('names on the card whom the claw took as dead, and nobody he has not heard of', () => {
+    const { detail } = road.level, w = walked(atTheGate([])), card = cardView(w.ended), name = (m: MemberId): string => road.park.detail.find((d) => d.id === m)!.name
+    if (card.card !== 'ending') throw new Error(card.card)
+    const said = JSON.stringify([card.deaths, card.living])
+    expect(detail.inRoom).not.toBeNull()
+    expect(card.deaths.join(' ')).toContain(name(detail.inRoom!))
+    expect(card.living).not.toContain(name(detail.inRoom!))
+    for (const m of [...detail.culled, ...detail.injured]) if (m !== detail.inRoom) expect(said).not.toContain(name(m))
+    for (const m of all) expect(card.living).toContain(name(m))
+  }, 120_000)
+
+  it('shows nothing of the town before the dark is over, and nothing but his own steps is heard in it', () => {
+    let act = atTheGate([])
+    const dark = darkFor({})
+    let heard: string[] = [], lit = 0
+    for (let i = 0; i < 30 * TICK_HZ && (act.breach.leaving === undefined || (act.breach.tick - act.breach.leaving.since) / TICK_HZ < dark - 0.05); i++) {
+      const r = advanceBreach(act, walksOn(act) ?? { ...IDLE_INPUT, moveZ: 1 })
+      if (!r.ok || r.state.act !== 'breach') throw new Error('over too soon')
+      act = r.state
+      const t = act.breach.leaving === undefined ? -1 : (act.breach.tick - act.breach.leaving.since) / TICK_HZ, view = breachView(act, r.events)
+      if (t < 4) continue
+      heard = heard.concat([...view.sounds.map((s) => s.sound), ...view.moments.map((m) => m.cue.sound)].filter((s) => !s.startsWith('step.')))
+      lit += view.lamps.filter((l) => /^(way:)?town:/.test(l.key) && l.on).length
+    }
+    expect(heard).toEqual([])
+    expect(lit).toBe(0)
+  }, 120_000)
+
+  it('its houses stand clear of the way and of the men, and the call is as long as their names', () => {
+    for (const p of town.stand) for (const h of town.houses) expect(distance(p, h.at)).toBeGreaterThan(5)
+    const call = callOf(road.level, { withYou: all, dead: [] })
+    expect(call.at(-1)!.to).toBeLessThan(12)
+    expect(TOWN_END.call.metres).toBeGreaterThan(20)
+  })
+})

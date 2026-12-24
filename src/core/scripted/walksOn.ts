@@ -9,7 +9,7 @@ import { fromGateFrame } from '../breach/gateLeave.ts'
 import { gapHalf, gateFrame, gateParted } from '../breach/gateWay.ts'
 import { wrapAngle } from '../breach/player.ts'
 import { distance, sub, type Vec2 } from '../geom/vec2.ts'
-import { yawAlong } from '../journey/roadLine.ts'
+import { offLine, pointAlong, yawAlong } from '../journey/roadLine.ts'
 
 /** So near before it he goes by what he sees and by no way of the net's. */
 const NEAR = { out: 4.5, across: 8 }
@@ -17,7 +17,12 @@ const NEAR = { out: 4.5, across: 8 }
 /** Null: he is at none. */
 export function walksOn({ level, breach: b, journey }: BreachAct): FirstPersonInput | null {
   const toward = (yaw: number): FirstPersonInput => ({ ...IDLE_INPUT, moveZ: 1, yawDelta: wrapAngle(yaw - b.player.yaw) })
-  const to = journey?.through?.to
+  const to = journey?.through?.to, town = level.road?.town
+  // R355: down the way to the town's first lamp, as it bends.
+  if (to === undefined && town !== undefined && b.leaving?.free === true) {
+    const line = town.way.at.map(([x, z]) => ({ x, z })), next = pointAlong(line, offLine(line, b.player.at).along + 5).at
+    return toward(yawAlong(sub(next, b.player.at)))
+  }
   if (to !== undefined || b.leaving?.free === true) return toward((level.road?.ends.find((e) => e.to === to) ?? level.way!.town.gate).yaw + Math.PI)
   const { way } = level, open = gapHalf(gateParted(b))
   if (way === undefined || b.hands === undefined || b.leaving !== undefined || !TOWN_GATE.comes.on || open <= 0.4 || b.player.underground !== null || b.player.up !== undefined || b.player.jeep !== undefined) return null

@@ -1194,7 +1194,7 @@ export type CardView =
    * for the line that counts the dead out of view.
    */
   /** `out`: how an escape was made, for the card's picture (R223): 'town', on foot through the town's gate; absent, the helicopter. */
-  | { readonly card: 'ending'; readonly ending: 'contain' | 'escape'; readonly out?: 'town'; readonly title: string; readonly lines: readonly string[]; /** The one night: who of his radio lived, in a sentence. */ readonly living?: string; readonly deaths: readonly string[]; readonly faces?: readonly (MemberId | null)[]; readonly score: string | null }
+  | { readonly card: 'ending'; readonly ending: 'contain' | 'escape'; readonly out?: 'town'; readonly title: string; readonly lines: readonly string[]; /** The one night: who of his radio lived, in a sentence. */ readonly living?: string; /** R355: out by the town's gate and down in its street: who of them stands there, by roster place, for the picture. */ readonly there?: readonly MemberId[]; readonly deaths: readonly string[]; readonly faces?: readonly (MemberId | null)[]; readonly score: string | null }
 
 /** The screens' own state, kept by the shell and never in GameState. */
 export interface ScreenUi {

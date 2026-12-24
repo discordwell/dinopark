@@ -1,6 +1,6 @@
 /** Unit `shell`. The cards: demo day, the IPO bell and the bridge card, the ending. Plain DOM panels. */
 import type { CardView } from '../../contract/view.ts'
-import { cards } from '../../assets/looks/brochure/ui/cards.ts'
+import { cards, street } from '../../assets/looks/brochure/ui/cards.ts'
 import { detail } from '../../assets/looks/brochure/ui/detail.ts'
 import { hasPicture, showLastPicture } from '../builder/snapshot.ts'
 import type { MountCard } from '../screens.ts'
@@ -132,7 +132,7 @@ export const mountCard = ((host, morning: (() => void) | null = null) => {
     if (view.card === 'ending') backdrop.style.cssText += ';filter:brightness(.07) saturate(.5);background:#010304'
     // Astra's print for the card (ui/cards.ts), beside the copy: how the round went, or how the night ended.
     const print = element('figure', 'print')
-    print.innerHTML = view.card === 'demoDay' ? cards.demoDay[view.passed ? 'passed' : 'failed'] : view.card === 'ipo' ? cards.ipo[view.outcome] : cards.ending[view.out ?? view.ending]
+    print.innerHTML = view.card === 'demoDay' ? cards.demoDay[view.passed ? 'passed' : 'failed'] : view.card === 'ipo' ? cards.ipo[view.outcome] : view.there !== undefined ? street(view.there) : cards.ending[view.out ?? view.ending]
     print.style.margin = '0'
     const copy = element('div', 'copy')
     copy.append(...parts, button)

@@ -116,6 +116,8 @@ export interface EndingCard {
   readonly killed?: readonly { readonly cause: Cause; readonly count: number }[]
   /** lane/way, 2026-12-20: `town`, an escape under the map's night, out by the town's gate (no helicopter). Absent: today's night. */
   readonly out?: 'town'
+  /** R355: who of them stood by the town's first lamp as he came down to it. Absent: a night that does not end there. */
+  readonly there?: readonly MemberId[]
 }
 
 export interface EndingAct extends ActBase {
