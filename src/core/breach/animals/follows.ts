@@ -140,7 +140,7 @@ export function followOn(level: BreachLevel, a: Actor, mind: PairMind, i: number
     const d = sub(a.at, c.at), along = d.x * c.ahead.x + d.z * c.ahead.z, right = { x: -c.ahead.z, z: c.ahead.x }, hand = d.x * right.x + d.z * right.z >= 0 ? 1 : -1, off = Math.abs(d.x * right.x + d.z * right.z)
     const want = JEEP.sill.head - noseOf(a.kind), pace = Math.max(2, Math.min(JEEP.sill.most, c.pace + (want - along) * 2.2)), near = off + Math.max(-0.12, Math.min(0.12, JEEP.sill.near - off))
     const to = add(add(c.at, scale(c.ahead, along + pace / TICK_HZ)), scale(right, hand * near)), y = groundAt(level, to)
-    return { ...a, at: { x: to.x, z: to.z }, feet: y, facing: yawOf({ x: 0, z: 0 }, c.ahead), mode: 'prowl', timer: 0, prowl: { does: 'goes', since: a.prowl?.does === 'goes' ? a.prowl.since : tick } }
+    return { ...a, at: { x: to.x, z: to.z }, feet: y, facing: yawOf({ x: 0, z: 0 }, c.ahead), mode: 'prowl', timer: 0, /* its head up, at him */ prowl: { does: 'looks', since: a.prowl?.does === 'looks' ? a.prowl.since : tick, stage: 3 } }
   }
   // At a jeep that has stopped its head is at its side, and not in it: 1.5 m from its middle it stood with its head through to the other door (far-3, 2026-12-23).
   // One of them on each side of the cabin's way, where whoever looks over its side has it under his eyes.
