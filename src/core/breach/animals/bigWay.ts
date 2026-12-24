@@ -49,8 +49,9 @@ function wayTo(level: BreachLevel, here: Spot, to: Spot): readonly Spot[] {
   const found = distance(here, to) > FAR ? null : wayBetween(level, BODY, here, to, LOOKS)
   if (found?.there === true) return found.at.slice(1)
   const out = wayOut(level), gate: Spot = { x: out.x, z: out.z, y: groundAt(level, out) }
-  const mine = wayDown(level, here, gate, 0, BODY), its = mine === null ? null : wayDown(level, to, gate, 0, BODY)
+  const from = begins(level, here, gate), mine = wayDown(level, from, gate, 0, BODY), its = mine === null ? null : wayDown(level, to, gate, 0, BODY)
   if (mine === null || its === null) return []
+  const on = (way: readonly Spot[]): readonly Spot[] => (from === here ? way : [from, ...way])
   // Over from the one to the other where that is shortest: only where the two met, it went off to the meeting and came back by whom it had left (sprawling, his first minute).
   const net = netOf(level), over: { readonly i: number; readonly k: number; readonly metres: number }[] = []
   for (let i = 0; i < mine.length; i += 6) for (let k = 0; k < its.length; k += 6) {
@@ -63,16 +64,29 @@ function wayTo(level: BreachLevel, here: Spot, to: Spot): readonly Spot[] {
     const [m, t] = [mine[o.i]!.at, its[o.k]!.at]
     // Beside one that would not do, no other is asked.
     if (at !== null && distance(at, m) < 4) continue
-    if (walksStraight(net, BODY, m, t)) return pulled(net, [...mine.slice(0, o.i + 1), ...its.slice(0, o.k + 1).reverse()].map((q) => q.at))
+    if (walksStraight(net, BODY, m, t)) return on(pulled(net, [...mine.slice(0, o.i + 1), ...its.slice(0, o.k + 1).reverse()].map((q) => q.at)))
     at = m
     if (++tried >= 60) break
   }
   const round = new Map(its.map((q, k) => [`${Math.round(q.at.x)},${Math.round(q.at.z)}`, k]))
   for (const [i, m] of mine.entries()) {
     const k = round.get(`${Math.round(m.at.x)},${Math.round(m.at.z)}`)
-    if (k !== undefined && walksStraight(net, BODY, m.at, its[k]!.at)) return pulled(net, [...mine.slice(0, i + 1), ...its.slice(0, k + 1).reverse()].map((q) => q.at))
+    if (k !== undefined && walksStraight(net, BODY, m.at, its[k]!.at)) return on(pulled(net, [...mine.slice(0, i + 1), ...its.slice(0, k + 1).reverse()].map((q) => q.at)))
   }
   return []
+}
+
+/**
+ * Where its way begins: here, or the nearest place round it that has one. On its straight walk between two good places the net's cell under it may be one of a closed corner
+ * beside: from there it had no way anywhere, and stood for minutes while he walked three hundred metres off (exposed seed 4, 2026-12-24).
+ */
+function begins(level: BreachLevel, here: Spot, gate: Spot): Spot {
+  if (hasWay(level, here, gate, BODY)) return here
+  for (const off of [1, 1.5, 2, 3, 4, 5]) for (let k = 0; k < 12; k++) {
+    const p = { x: here.x + exact.cos((k * Math.PI) / 6) * off, z: here.z + exact.sin((k * Math.PI) / 6) * off }, at = bigStands(level, p, 0.6)
+    if (at !== null && Math.abs(at.y - here.y) <= LIP && hasWay(level, at, gate, BODY)) return at
+  }
+  return here
 }
 
 /** A way node by node, drawn tight: each place the farthest its body walks straight to from the last (every second one it cut corners, and was held at them). */
