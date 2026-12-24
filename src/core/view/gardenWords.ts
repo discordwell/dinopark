@@ -1,5 +1,6 @@
 /** The words of the player's own scenery (R299 to R301): few and plain; the assistant's, or said of the thing in hand. */
 import { SCENERY_DOES, type SceneryKind } from '../data/scenery.ts'
+import type { Screen } from '../frontback/screen.ts'
 
 const count = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`
 
@@ -45,6 +46,8 @@ export const GARDEN_SAYS = {
   looks: 'For looks. It brings nobody more.',
   /** Beside a lane or a yard the riders look down on: what is only high beside it hides nothing from them. */
   notFromAbove: (ride: string, roof: boolean): string => `It hides nothing from ${ride}: they look straight down on it.${roof ? ' A roof over it would.' : ''}`,
+  /** A roof in hand off the squares its riders look down on, which are gold. */
+  roofGold: (ride: string): string => `Over the gold it would hide the works from ${ride}.`,
   beds: (n: number): string => `${count(n, 'bed')} by this walk. ${SCENERY_DOES.gardenBeds} make a garden.`,
   garden: 'A garden: people sit down in it.',
   rests: (names: string): string => `A rest on the way to ${names}.`,
@@ -85,10 +88,11 @@ export const PIECE_SAYS = {
   statue: (name: string): string => `${name}, for good.`,
 } as const
 
-/** The assistant, once: the first time guests see the works, with the hedge ringed on the palette. */
-export const HEDGE_FIRST = (pen: string): string => `From ${pen}’s rail they see our lanes and yards. A hedge between would hide them.`
+const SCREENS: Readonly<Record<Screen, string>> = { hedge: 'a hedge', wall: 'a painted wall', trees: 'a row of trees' }
+/** The assistant, once: the first time guests see the works, with what would hide them ringed on the palette: he said a hedge, and with one in hand it was too low and the gold wanted trees. */
+export const HEDGE_FIRST = (pen: string, by: Screen): string => `From ${pen}’s rail they see our lanes and yards. ${SCREENS[by].charAt(0).toUpperCase()}${SCREENS[by].slice(1)} between would hide them.`
 /** His need while a view is spoilt, after that. */
-export const HEDGE_NEED = (pen: string): string => `Guests at ${pen}’s rail can see the works. Hide them behind a hedge, or move the pen.`
+export const HEDGE_NEED = (pen: string, by: Screen): string => `Guests at ${pen}’s rail can see the works. Hide them behind ${SCREENS[by]}, or move the pen.`
 
 /** The pen's own look, on its animal's card (R301). */
 export const PEN_WORDS = { open: 'Its pen', fence: 'Fence', ground: 'Ground', plants: 'Plants', sign: 'Sign' } as const
