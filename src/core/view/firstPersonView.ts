@@ -511,18 +511,6 @@ const penHold = (level: BreachLevel, pen: PenState): 'held' | 'loose' => {
   return animal && animal.state !== 'held' ? 'loose' : 'held'
 }
 
-/**
- * The cell a building's doorway opens onto: the one side of its door cell the rules' geometry leaves
- * unwalled (src/level/geometry.ts walls every other side as `${kind}:wall:${neighbour}`).
- */
-function doorwayOf(level: BreachLevel, kind: string, door: SiteCell): SiteCell {
-  const walled = new Set(level.geometry.colliders.filter((c) => c.id.startsWith(`${kind}:wall:`)).map((c) => c.id.slice(`${kind}:wall:`.length)))
-  const x = cellX(door)
-  const y = cellY(door)
-  const sides = ([[0, 1], [1, 0], [0, -1], [-1, 0]] as const).map(([dx, dy]) => cellAt(x + dx, y + dy))
-  return sides.find((n): n is SiteCell => n !== null && !walled.has(String(n))) ?? door
-}
-
 /** R214: the points of a thing the night lays that can stand in the town gate's way: a span's two ends and middle, else its middle within its half size. */
 function entityReach(e: EntityView): Vec2[] {
   const size = assetSpec(e.asset).size
@@ -1772,7 +1760,7 @@ export function boardingEye(level: BreachLevel, b: BreachState): { at: Vec3; yaw
   const B = BOARDING
   const m = level.cellWorldMetres
   const sp = centreOf(level.strongpoint, m)
-  const door = centreOf(doorwayOf(level, 'strongpoint', level.strongpoint), m)
+  const door = centreOf(level.strongpointStep, m)
   const facing = door.x === sp.x && door.z === sp.z ? 0 : facingToward({ x: door.x - sp.x, z: door.z - sp.z })
   const [c, n] = [exact.cos(facing), exact.sin(facing)]
   // As three turns an object by `facing` about Y; into the shelter (its -Z) is the rules' yaw `facing`.
@@ -1951,7 +1939,9 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   // red to white, and its bar, facing its doorway.
   const allOn = level.relays.length > 0 && doorOpen(level, b.relaysOn)
   const sp = centreOf(level.strongpoint, m)
-  const spDoor = centreOf(doorwayOf(level, 'strongpoint', level.strongpoint), m)
+  // Its door is where the rules, the map and the airfield have it. It was read off the walls about it, of which the one night's ground keeps none, so there it was
+  // always drawn to the south, and its bar stood on another side than the one that answers a hand (playtest new-1, 361 to 368; locked.ts).
+  const spDoor = centreOf(level.strongpointStep, m)
   entities.push(entity('building:strongpoint', 'building.strongpoint', on(sp), {
     clip: allOn ? 'open' : 'closed',
     // Round sixteen: the kit's sockets on the door (shelterVariant); its lamps only where a job's shape is not the kit's.

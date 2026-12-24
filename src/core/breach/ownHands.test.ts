@@ -220,9 +220,9 @@ describe('the hand never lies: it goes to what use does, and use does nothing el
     const { level } = act
     const cell = level.stations.find((s) => s.rounds > 0)!.cell
     const p = rackPoint(level, cell)
-    const from = (dx: number) => usableOf(level, { ...act.breach, player: { ...act.breach.player, at: { x: p.x + dx, z: p.z }, feet: groundAt(level, p), yaw: dx > 0 ? Math.PI / 2 : -Math.PI / 2 } })
-    expect(from(2)).toBeNull()
-    expect(from(-1)?.kind).toBe('rack')
+    const from = (dz: number) => usableOf(level, { ...act.breach, player: { ...act.breach.player, at: { x: p.x, z: p.z + dz }, feet: groundAt(level, p), yaw: dz < 0 ? Math.PI : 0 } })
+    expect(from(-1.75)).toBeNull()
+    expect(from(1)?.kind).toBe('rack')
   }, 120_000)
   it('rounds on the ground go in the coat with one press, once', () => {
     const lying = out.level.loose![0]!

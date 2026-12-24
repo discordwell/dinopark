@@ -9,7 +9,7 @@ import type { BreachLevel, LevelRelay } from '../../contract/level.ts'
 import type { Actor, ActorAttention, BreachEvent, BreachSnapshot, BreachState, FirstPersonInput, Noise, NoiseKind, PlayerState } from '../../contract/breach.ts'
 import { IDLE_INPUT } from '../../contract/breach.ts'
 import type { Advance, BreachAct, EndingAct, GameEvent } from '../../contract/game.ts'
-import { levelColliders } from '../../level/geometry.ts'
+import { doorstepOf, levelColliders } from '../../level/geometry.ts'
 import { bigOneHears, jobWakes, sirenWakes } from '../breach/animals/step.ts'
 import { packEventsOf, preyOf, stepPackAnimals } from '../breach/animals/pack.ts'
 import { stepQuiet } from '../breach/animals/quiet.ts'
@@ -493,7 +493,7 @@ function atTheCase(level: BreachLevel, b: BreachState, station: SiteCell): boole
   const p = rackPoint(level, station)
   const gap = distance(p, b.player.at)
   const looks = gap < 0.6 || offLook(b.player.at, b.player.yaw, p) <= (ARM.lookDegrees * Math.PI) / 180
-  return looks && gap <= ARM.metres.rack && (level.heights === undefined || clear(level, yourEye(level, b.player), { ...p, y: groundAt(level, p) + 1 }))
+  return looks && gap <= ARM.metres.rack && (level.heights === undefined || (doorstepOf(level, b.player.at) === null && clear(level, yourEye(level, b.player), { ...p, y: groundAt(level, p) + 1 })))
 }
 
 /** The nearest point of a cell to `at`: where you stand at its door. */
