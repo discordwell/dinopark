@@ -442,7 +442,7 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
   const shoot = (park: FbPark, c: FbCoaster, r: CoasterReading, riders: number): void => {
     const s = cameraAt(r, c.camera), p = pointAt(r.run, Math.max(0, s - 0.55)), a = r.answers.find((x) => s > x.from - 0.4 && s < x.to + 0.6), pen = a && penById(park, a.pen)
     let x = p.x * M, z = p.y * M, y = p.h, half = 15
-    if (pen) {
+    if (pen && a?.glass !== undefined) { half = 22; y = 6 } else if (pen) {
       const side = sideOf(pen) * M, px = xOf(pen.corner) * M, pz = yOf(pen.corner) * M, bx = Math.min(px + side - 8, Math.max(px + 8, x)), bz = Math.min(pz + side - 8, Math.max(pz + 8, z))
       half = Math.min(30, Math.max(17, Math.hypot(bx - x, bz - z, y - 3) * 0.55 + 12))
       x = (x + bx) / 2; z = (z + bz) / 2; y = (y + 4) / 2

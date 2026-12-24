@@ -65,6 +65,7 @@ import { createAnimalCard } from '../running/animalCard.ts'
 import { createDusk, type Light } from '../running/dusk.ts'
 import { createHud, letterNote, stampNote } from '../running/hud.ts'
 import { createLife } from '../running/life.ts'
+import { KNOCKS } from '../running/atGlass.ts'
 import { createOverheads } from '../running/overheads.ts'
 import { createPeople } from '../running/people.ts'
 import { createVoice } from '../running/voice.ts'
@@ -1563,6 +1564,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       cues.push({ sound: 'relay.breaker', at, volume: 0.8 }, { sound: 'park.gasp', at: null, volume: 0.35 })
       if (p) { cues.push({ sound: 'animal.roar', at, volume: 0.7, by: p.species, cents: voiceCents(p.genes) }); say(null, FENCE_HELD(p.name), 6) }
     }
+    for (const k of lived?.knocks() ?? []) cues.push({ sound: KNOCKS[k.how].sound, at: { x: areaSpec(active).x + k.x, y: 2, z: areaSpec(active).z + k.z }, volume: 0.6, count: KNOCKS[k.how].heavy })
     for (const c of lived?.cries() ?? []) cues.push({ sound: c.how === 'roar' ? 'animal.roar' : 'animal.call', at: { x: areaSpec(active).x + c.x, y: 2, z: areaSpec(active).z + c.z }, volume: 0.6, by: penById(areaOf(isle, active)!.site, c.pen)!.species })
     if (pictured && start.onPicture && !glide && !control) {
       pictured = false

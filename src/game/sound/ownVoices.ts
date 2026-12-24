@@ -1,6 +1,8 @@
 /** What the player built, heard at night (R287, R294; numbers in src/core/data/ownSound.ts): his gondola's motor, horn and cabins, and a fountain that still runs. */
 import { OWN_SOUND as O } from '../../core/data/ownSound.ts'
 import type { SoundName } from '../../contract/view.ts'
+import { GLASS_SOUND } from '../../core/data/glassSound.ts'
+import { paneGives, paneGone, paneStruck } from './paneVoices.ts'
 import { between, envelope, filter, gain, noise, osc, shaper, strike, swell, tremolo, type Strike } from './synth.ts'
 
 const into = (s: Strike, level: number): Strike => { const g = gain(s.ctx, level); g.connect(s.out); return { ...s, out: g } }
@@ -163,7 +165,7 @@ function wind(s: Strike): void {
   e.connect(s.out)
 }
 
-type OwnCue = Extract<SoundName, `cable.${string}` | `train.${string}` | 'fountain.falls'>
+type OwnCue = Extract<SoundName, `cable.${string}` | `train.${string}` | `pane.${string}` | 'fountain.falls'>
 export const OWN_VOICE: Readonly<Record<OwnCue, (s: Strike) => void>> = {
   'cable.horn': (s) => horn(into(s, O.horn.level)),
   'cable.starts': (s) => { const i = into(s, O.starts.level); clang(i, 210, 0.3, 0.8); thud(i, 90, 42, 0.2, 0.9); runUp(later(i, 0.12), O.starts.fromHz, O.starts.hz, O.starts.seconds, 0.8) },
@@ -198,4 +200,7 @@ export const OWN_VOICE: Readonly<Record<OwnCue, (s: Strike) => void>> = {
   'train.ready': (s) => { const i = into(s, T.ready.level); hiss(i, 0.35, 0.8, 2400); clang(later(i, 0.12), 172, 0.35, 0.8) },
   'train.creaks': (s) => creak(into(s, T.creaks.level), T.creaks.hz, T.creaks.seconds, 1),
   'train.wind': (s) => wind(into(s, T.wind.level)),
+  'pane.struck': (s) => paneStruck(into(s, GLASS_SOUND.level.struck)),
+  'pane.gives': (s) => paneGives(into(s, GLASS_SOUND.level.gives)),
+  'pane.gone': (s) => paneGone(into(s, GLASS_SOUND.level.gone)),
 }

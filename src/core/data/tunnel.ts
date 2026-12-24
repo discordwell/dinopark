@@ -12,8 +12,8 @@ import type { SpeciesId } from '../../contract/park.ts'
 export const TUNNEL = {
   /** Squares of a pen, a pool or a pasture it may cross. [R351] */
   most: 6,
-  /** $M: its two mouths, and each square of glass. */
-  priceM: { mouths: 3, square: 1.5 },
+  /** $M: its two mouths, and each square of glass. [measured: tools/play/tunnels.ts. At 3 and 1.5 it paid later than the same ride without one in 16 zoos of 20] */
+  priceM: { mouths: 2, square: 1.1 },
   /** Metres over the ground of a coaster's rails in it, and of a cabin's floor. */
   railM: 1.2,
   floorM: 1.2,

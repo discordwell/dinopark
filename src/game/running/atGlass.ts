@@ -9,6 +9,7 @@
  */
 import { animalRoom } from '../../assets/looks/brochure/day-pen.ts'
 import type { ClipName } from '../../contract/asset-names.ts'
+import type { SoundName } from '../../contract/view.ts'
 import { TUNNEL, type GlassKind } from '../../core/data/tunnel.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
 import { sideOf, xOf, yOf, type FbPen } from '../../core/frontback/park.ts'
@@ -32,6 +33,11 @@ export interface GlassNow {
 /** A blow at the glass in this frame, for the ear and the eye. */
 export interface Knock { readonly pen: number; readonly how: GlassKind; readonly x: number; readonly z: number; readonly y: number }
 export type Mood = 'up' | 'fed' | 'asleep'
+/** What each blow sounds like, and how heavy it is. */
+export const KNOCKS: Readonly<Record<GlassKind, { readonly sound: SoundName; readonly heavy: number }>> = {
+  leaps: { sound: 'glass.claws', heavy: 1 }, spits: { sound: 'glass.spit', heavy: 1 }, bites: { sound: 'glass.thud', heavy: 3 }, pushes: { sound: 'glass.thud', heavy: 2 }, thumps: { sound: 'glass.thud', heavy: 3 },
+  stoops: { sound: 'glass.thud', heavy: 1 }, hops: { sound: 'glass.claws', heavy: 1 }, lands: { sound: 'glass.claws', heavy: 1 }, gathers: { sound: 'glass.thud', heavy: 1 },
+}
 
 /** Metres of the plan on the glass's roof, and how high one goes that hops over it. */
 const ROOF = TUNNEL.topM + 0.2, HOP = TUNNEL.topM + 5

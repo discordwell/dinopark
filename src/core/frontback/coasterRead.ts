@@ -144,6 +144,8 @@ export function stirredBy(park: FbPark, pen: number): number {
   }
   return most
 }
+/** Whether a coaster's trains are among what stirs it. */
+export const trainStirs = (park: FbPark, pen: number): boolean => (park.coasters ?? []).some((c) => c.open !== undefined && readCoasters(park).get(c.id)!.answers.some((a) => a.pen === pen))
 /** The same of one answer: a long race stirs more than a short one. */
 export function stirs(a: Pick<Answer, 'species' | 'from' | 'to' | 'glass'>): number {
   if (a.glass !== undefined) return GLASS_ANSWERS[a.species].stirs
