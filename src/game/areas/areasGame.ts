@@ -484,7 +484,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const cut = r.cut ? (): void => { over = true; start.onCut?.(r) } : undefined
     if (cut && (!r.escape || start.headless)) return cut()
     if (!r.escape || start.headless) return
-    control = openControl({ stage, overlay }, fieldOf(areaOf(r.isle, r.escape.area)!), r.escape.case, finish, { big: cut, left: unfinished, ordered: keep, first: r.isle.met.length <= 1 })
+    control = openControl({ stage, overlay }, fieldOf(areaOf(r.isle, r.escape.area)!), r.escape.case, finish, { big: cut, left: unfinished, ordered: keep, first: r.isle.met.length <= 1 || (r.isle.outs <= 1 && 'guards') })
     unfinished = undefined
   }
 

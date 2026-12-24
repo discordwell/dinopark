@@ -75,8 +75,8 @@ export interface ControlOptions {
   readonly big?: (() => void) | undefined
   /** It was left in the middle: it goes on from there, the chair turning to it again. */
   readonly left?: Fight | undefined
-  /** Nobody has sat here before: until somebody is sent the crew calls over its cards what a click does and what it is for. */
-  readonly first?: boolean | undefined
+  /** Nobody has sat here before: until somebody is sent the crew calls over its cards what a click does and what it is for. 'guards': he knows the others from the zoo, and only the command center's men are new. */
+  readonly first?: boolean | 'guards' | undefined
   /** Called after each order taken, for the save. */
   readonly ordered?: (() => void) | undefined
 }
@@ -365,7 +365,7 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
     const it = (e.beasts.find(loose) ?? e.beasts[0]!).name, id = held ?? chosen, able = e.units.filter((x) => usable(x.id))
     if (id === null && clock < whom) return new Map(able.map((x) => [x.id, CREW_CALLS.whom]))
     if (!first || e.orders.some((o) => o.order.kind === 'send')) return null
-    return new Map(id !== null ? [[id, CREW_CALLS.chosen(it)]] : able.map((x) => [x.id, callOf(e, x, it)]))
+    return new Map(id !== null ? [[id, CREW_CALLS.chosen(it)]] : able.filter((x) => first === true || (x.kind === 'team' && park.buildings.find((b) => b.id === x.building)?.kind === 'control')).map((x) => [x.id, callOf(e, x, it)]))
   }
   let rolled = 0
   const paint = (): void => {
