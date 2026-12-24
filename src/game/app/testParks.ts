@@ -36,7 +36,7 @@ export function openTestPark(stage: Stage, params: URLSearchParams, headless: bo
     const unarm = door.arm((atDoor) => { const run = game.hooks.run(); cut(atItsCut(run.seed, settled(run)), atDoor, false) })
   }
   /** `from`: the park it was cut from; without one (an island) the ending card's button loads the page again. `byClick`: the player's click cut to it. `gone`: no zoo stood on the page before it. */
-  const night = (laid: Promise<BreachAct>, from: AtItsCut | undefined, { byClick = false, gone = false }): void => whileItIsLaid(laid, (act) => {
+  const night = (laid: Promise<BreachAct>, from: AtItsCut | undefined, { byClick = false, gone = false }): void => whileItIsLaid(laid, (act, due) => {
     let morning: (() => void) | null = null
     const after = from && ((park): MorningHook => ({
       ended(level, card) {
@@ -51,14 +51,14 @@ export function openTestPark(stage: Stage, params: URLSearchParams, headless: bo
         morning()
       },
     }))(from.park)
-    const app = playNight(stage, act, { headless, saving: { works: true, save: () => {} }, byClick, morning: after })
+    const app = playNight(stage, act, { headless, saving: { works: true, save: () => {} }, byClick, morning: after, due })
     // N ends the night on the page: its card, and the morning after.
     door.armNight(() => {
       const g = app.hooks.state().game
       if (g.act === 'breach') app.replace(endNight(g, from?.park))
     })
     return app.settled
-  }, gone)
+  }, gone, headless ? 0 : undefined)
 
   const { cutFrom } = door
   if (door.night) night(door.night, cutFrom, { gone: true })

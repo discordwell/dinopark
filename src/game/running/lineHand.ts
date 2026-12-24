@@ -12,7 +12,7 @@ import type { Mark } from '../../core/frontback/rideSight.ts'
 import { linePrice, postCells, soldM, stationNearest, type LineSet } from '../../core/frontback/lineAct.ts'
 import { xOf, yOf, type FbLine, type FbPark, type LinePost } from '../../core/frontback/park.ts'
 import { lineClock } from '../../core/running/clock.ts'
-import { NOTHING_HELD, aimAt, bringTo, crowdOf, drawnPriceM, lineDoes, lineGain, lineSays, litFor, markSays, readDrawn, rideSentence, settingsFor, sightName, type Aim, type HandRow, type Hold, type LineDoes, type Setting } from '../../core/view/lineView.ts'
+import { NOTHING_HELD, aimAt, bringTo, crowdOf, drawnPriceM, lineDoes, lineGain, lineSays, litFor, markSays, readDrawn, rideSentence, settingsFor, sightName, thrillMade, type Aim, type HandRow, type Hold, type LineDoes, type Setting } from '../../core/view/lineView.ts'
 import { LINE_CARD, LINE_HAND, LINE_TILES, POST_SAYS, THEME_LINE, WORKS_CALLED } from '../../core/view/lineWords.ts'
 import { SCENE_NAME } from '../../core/view/fbWords.ts'
 import { createGondolaScene, type DrawnLine } from '../builder/gondolaScene.ts'
@@ -312,7 +312,7 @@ export function createLineHand(host: OneRideHost): OneRideHand {
     const tower = line && picked !== null && line.posts[picked]?.what === 'mast' ? (line.posts[picked] as Extract<LinePost, { what: 'mast' }>) : null
     const theme = r.themes[0]
     return {
-      id: line ? line.id : 'drawn', name: line ? line.name : null, line, reading: r, per: host.per ?? 1, sentence: rideSentence(park, s, r), says: r.marks.map((m) => markSays(park, m)), riding: riding !== null, at: riding, told: riding === null && !inHand,
+      id: line ? line.id : 'drawn', name: line ? line.name : null, line, reading: r, per: host.per ?? 1, sentence: rideSentence(park, s, r), made: thrillMade(park, r, line?.cabin), says: r.marks.map((m) => markSays(park, m)), riding: riding !== null, at: riding, told: riding === null && !inHand,
       before: since(key, r), crowd: crowdOf(r.thrill), rode: ((n) => (n ? LINE_CARD.rode(n.yesterday, n.today) : ''))(line?.open ? host.rode(line.id) : null),
       gain: line?.open && !host.does ? lineGain(park, line) : null,
       build: line || !draft.closed ? null : { priceM: drawnPriceM(park, s.posts, s.ring), paid: drawnPriceM(park, s.posts, s.ring) <= host.cashM() + 1e-9, guests: does(park, s.posts, s.ring).guests },
@@ -331,7 +331,7 @@ export function createLineHand(host: OneRideHost): OneRideHand {
   /** What the line drawn so far is worth, the post in hand with it. */
   const farNow = (): string => {
     const s = shape(), r = s && s.posts.length > 1 ? read(s.posts, s.ring, null) : null
-    return r ? soFar(r, r.marks.map((m) => markSays(host.park(), m)), crowdOf(r.thrill)) : ''
+    return r ? soFar(r, r.marks.map((m) => markSays(host.park(), m)), crowdOf(r.thrill), thrillMade(host.park(), r, draft.of?.cabin)) : ''
   }
   /** What was last done can be taken back for so many seconds. */
   let halfNow = 0, clock = 0, backUntil = 0, backOf: unknown = null

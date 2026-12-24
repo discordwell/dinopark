@@ -21,7 +21,7 @@ import { STAR_ROUND, mendTurns } from '../frontback/rules.ts'
 import { DAY_TICKS, GATE_TO, OPEN_TICKS, daysAt, ofDay } from './clock.ts'
 import { offerComes, roomMade, saleComes } from './offers.ts'
 import { ridesChanged } from './ride.ts'
-import { shedBrings } from './shed.ts'
+import { shedBrings, shedNow } from './shed.ts'
 import { cashOf, emptyDay, tell, type Run } from './state.ts'
 
 const SPECIES = Object.keys(FB_SPECIES) as SpeciesId[]
@@ -237,6 +237,11 @@ export function actNow(run: Run, action: Action): Outcome {
   if (was.lines !== out.park.lines || was.coasters !== out.park.coasters) ridesChanged(run, was)
   if (before && !out.park.sale) tell(run, { kind: 'sale', species: saleComes(run), why: 'room' })
   else if (MAKES_ROOM.has(action.type)) roomMade(run)
+  const piece = shedNow(run.park)
+  if (piece) {
+    setPark(run, { ...run.park, shed: [...run.park.shed!, piece] })
+    tell(run, { kind: 'shed', piece })
+  }
   if (nightAhead(run.park)) cutNow(run)
   return out
 }

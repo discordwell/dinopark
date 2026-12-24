@@ -3,6 +3,7 @@
  * place somebody has set his heart on is moved a few squares and not hunted for (day-1, steps 153 to 190: nine refusals for a
  * diplodocus by the river). The best ground there is stays gold (goodSpot.ts); this is the ground nearest to where he points.
  */
+import { hypot2 } from '../geom/exactMath.ts'
 import { KIND, TURNS, cheb, groundTakes, penById, squareCells, xOf, yOf, type FbPark, type Turn } from '../frontback/park.ts'
 import type { Refusal } from '../frontback/actions.ts'
 import { litFor, richOf } from './bestTurn.ts'
@@ -19,7 +20,7 @@ export function nearFit(park: FbPark, held: Held, cell: number, turns: readonly 
   let best: (NearFit & { readonly far: number }) | null = null
   for (const corner of new Set(turns.flatMap((t) => fitCorners(rich, held, t)))) {
     const cells = squareCells(corner, side)!, feeds = cells.every((c) => fed.has(c)), off = cheb(corner, want)
-    const far = Math.hypot(xOf(corner) - xOf(want), yOf(corner) - yOf(want)) + (feeds ? 0 : UNFED)
+    const far = hypot2(xOf(corner) - xOf(want), yOf(corner) - yOf(want)) + (feeds ? 0 : UNFED)
     if (!best || far < best.far) best = { cells, off, fed: feeds, far }
   }
   return best

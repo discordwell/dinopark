@@ -1118,6 +1118,8 @@ export interface AnimalTickInput {
    * nothing growls or bites. Absent: false.
    */
   readonly helpless?: boolean
+  /** The one night: your hands are on a hatch's wheel or the crank, and one bite now would not be the end of you (PROWLERS.hunt.busy). */
+  readonly busy?: true
 }
 
 export interface AnimalTickResult {
