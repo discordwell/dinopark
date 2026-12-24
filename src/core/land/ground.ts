@@ -280,17 +280,20 @@ function build(land: LandLevel): Ground {
   const valley = new Float32Array(n).fill(FAR)
   const over = (box: Bounds, by: number, visit: (k: number, x: number, z: number) => void): void => nodesNear(bounds, cols, rows, box.min.x, box.min.z, box.max.x, box.max.z, by, visit)
   /** Every node within `by` of a stretch, with its distance to it and the stretch's height at its nearest point. */
-  const along = (s: Stretch, by: number, visit: (k: number, d: number, y: number) => void): void =>
-    nodesNear(bounds, cols, rows, min(s.ax, s.ax + s.ux), min(s.az, s.az + s.uz), max(s.ax, s.ax + s.ux), max(s.az, s.az + s.uz), by, (k, x, z) => {
-      const px = x - s.ax
-      const pz = z - s.az
-      let t = s.l2 === 0 ? 0 : (px * s.ux + pz * s.uz) / s.l2
+  const along = ({ ax, az, ux, uz, l2, ay, by: end }: Stretch, by: number, visit: (k: number, d: number, y: number) => void): void => {
+    const x0 = bounds.min.x, z0 = bounds.min.z, far = by * by * (1 + 1e-9)
+    const i0 = max(0, Math.ceil(min(ax, ax + ux) - by - x0)), i1 = min(cols - 1, whole(max(ax, ax + ux) + by - x0))
+    const j0 = max(0, Math.ceil(min(az, az + uz) - by - z0)), j1 = min(rows - 1, whole(max(az, az + uz) + by - z0))
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const px = x0 + i - ax, pz = z0 + j - az
+      let t = l2 === 0 ? 0 : (px * ux + pz * uz) / l2
       t = t < 0 ? 0 : t > 1 ? 1 : t
-      const ex = px - s.ux * t
-      const ez = pz - s.uz * t
-      const d = sqrt(ex * ex + ez * ez)
-      if (d <= by) visit(k, d, s.ay + (s.by - s.ay) * t)
-    })
+      const ex = px - ux * t, ez = pz - uz * t, d2 = ex * ex + ez * ez
+      if (d2 > far) continue
+      const d = sqrt(d2)
+      if (d <= by) visit(j * cols + i, d, ay + (end - ay) * t)
+    }
+  }
   /** What is level draws the ground round it to its own height, the nearer the harder. */
   const draws = (k: number, d: number, y: number): void => {
     const near = 1 / ((0.35 + d) * (0.35 + d) * (0.35 + d))

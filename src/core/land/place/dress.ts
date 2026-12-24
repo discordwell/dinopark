@@ -475,6 +475,23 @@ export function scattered(site: Site, land: LandLevel, solids: ColliderSet): Pla
     }
     for (const line of lines) coverOne(line, kept)
   }
+  /** What of `out` hides, by squares of 6 metres. */
+  const hiding = new Map<number, LandStand[]>(), HIDES = 6
+  let sorted = 0
+  const hidden = (p: Vec2): boolean => {
+    for (; sorted < out.length; sorted++) {
+      const o = out[sorted]!, k = Math.floor(o.at.z / HIDES) * 4096 + Math.floor(o.at.x / HIDES)
+      if (!hides(o)) continue
+      const had = hiding.get(k)
+      if (had === undefined) hiding.set(k, [o])
+      else had.push(o)
+    }
+    const i = Math.floor(p.x / HIDES), j = Math.floor(p.z / HIDES)
+    for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) for (const o of hiding.get((j + dj) * 4096 + i + di) ?? []) {
+      if (Math.abs(o.at.x - p.x) < HIDES && Math.abs(o.at.z - p.z) < HIDES && distance(o.at, p) - (o.half ?? 0) * 0.6 - o.radius < LAND.cover.near) return true
+    }
+    return false
+  }
   const coverOne = (line: readonly Vec2[], kept: Shelf): void => {
     const C = LAND.cover
     let bare = 0
@@ -484,7 +501,7 @@ export function scattered(site: Site, land: LandLevel, solids: ColliderSet): Pla
       const u = scale({ x: b.x - a.x, z: b.z - a.z }, 1 / Math.max(1e-6, l))
       for (let t = 0; t < l; t += 1) {
         const p = add(a, scale(u, t))
-        if (out.some((o) => Math.abs(o.at.x - p.x) < 6 && Math.abs(o.at.z - p.z) < 6 && hides(o) && distance(o.at, p) - (o.half ?? 0) * 0.6 - o.radius < C.near)) {
+        if (hidden(p)) {
           bare = 0
           continue
         }
