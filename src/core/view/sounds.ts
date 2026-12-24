@@ -10,7 +10,7 @@ import { guardDown, guardSceneOf } from '../guardScene.ts'
 import { right } from '../geom/vec2.ts'
 import { BUMP, HURT, PACK_HEARD, PACK_RISE, SAVE_SOUND, TOWN_GATE_SOUND, VOICES, WINDUP } from '../data/sound.ts'
 import { CELL_WORLD_METRES } from '../data/scale.ts'
-import { ALL_CLEAR, ROOM } from '../data/room.ts'
+import { ALL_CLEAR, ROOM, ROOM_MOVES } from '../data/room.ts'
 import { cableCues } from './cableView.ts'
 import { coasterCues } from './trainView.ts'
 import { cue } from './daySounds.ts'
@@ -316,7 +316,8 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
       return []
     // home/rooms, 2026-12-22 (src/contract/room.ts): the way in and the room, in the voices sound sixteen made for them (ROOM_SOUND).
     case 'keeperGate':
-      return [cue('gate.clack', ground(event.at))]
+      // And behind you by itself: new-2 (1155) did not know, and opened it again to what was after him.
+      return [cue('gate.clack', ground(event.at)), { ...cue('gate.falls', ground(event.at)), after: ROOM_MOVES.gate + 0.15 }]
     case 'wheel':
       return [{ ...cue('hatch.ratchet', ground(event.at)), share: event.share }]
     case 'hatchAjar':

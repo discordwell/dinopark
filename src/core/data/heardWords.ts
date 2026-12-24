@@ -167,6 +167,7 @@ export const HEARD_WORDS: Readonly<Record<string, string>> = {
   'night.siren': 'a siren',
   // home/rooms (R235, R236): the way into a keeper room and the all-clear in it.
   'gate.clack': 'a wire gate clacking',
+  'gate.falls': 'the wire gate falling shut on its latch',
   'hatch.ratchet': 'a steel wheel ratcheting',
   'hatch.ajar': 'a heavy lid coming off its seal',
   'hatch.open': 'a steel hatch swung over',
