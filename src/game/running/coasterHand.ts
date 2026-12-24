@@ -74,6 +74,15 @@ const BOARDS_WITHIN = 240
 const MIDDLE = 0.75
 /** Half the view's height, metres, from which a train is not heard any more. */
 const HEARD_WITHIN = 170
+/** Metres of a fall from which it is a dive (R361). */
+const DIVE_FROM = 12
+/** Metres it falls from here to where it stops falling. */
+function fallsBy({ points }: TrackRun, s: number): number {
+  let i = points.findIndex((p) => p.s >= s), low = points[Math.max(0, i)]?.h ?? 0
+  const from = low
+  for (; i >= 0 && i < points.length && points[i]!.h <= low + 0.5; i++) low = Math.min(low, points[i]!.h)
+  return from - low
+}
 /** Pixels off the track a press still takes it. */
 const GRAB = 16
 const BACK_SECONDS = 12
@@ -479,6 +488,9 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
     if (!on || on.x < 0 || on.y < 0 || on.x > innerWidth || on.y > innerHeight) return
     const loud = 1 - (0.8 * half) / HEARD_WITHIN
     if (t.run.pieces[p.piece]?.chain && clock - now.chainAt > 0.95) { now.chainAt = clock; host.play('coaster.chain', loud, { at }) }
+    // Its long falls are heard as what they are, on the empty train as on a full one (day-2, 2026-12-24: "no sound of its own that I heard").
+    const deep = begins ? fallsBy(t.run, t.s) : 0
+    if (deep >= DIVE_FROM) { now.rushAt = clock + 0.6; host.play('ride.dive', loud, { at, count: Math.round(1 + ((deep - DIVE_FROM) / 24) * 4) }) }
     if (begins && t.riders > 0) host.play('coaster.scream', loud, { at })
     if ((begins || p.v > 13) && clock - now.rushAt > 1.4) { now.rushAt = clock; host.play('coaster.rush', loud, { at, count: Math.round((p.v - 6) / 4) }) }
   }

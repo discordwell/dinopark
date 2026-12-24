@@ -11,7 +11,7 @@ import { write, type LineCardView } from './lineCard.ts'
 it('says of a line that is only drawn what the hand said of it, on the island as in the zoo', () => {
   const { run } = playRunning(2, 'optimiser', { lines: 'good' }), line = run.park.lines![0]!
   for (const per of [1, PEN.per]) {
-    const drawn = { line: null, reading: readLine(run.park, line), per, sentence: '', says: [], at: null, riding: false, before: null, told: true, crowd: '', gain: null, build: { priceM: 8, paid: true, guests: 7, stuck: null }, backM: null, sellM: null, cashM: 20, tower: null, hint: false, onward: false, carries: null } as unknown as LineCardView
+    const drawn = { line: null, reading: readLine(run.park, line), per, sentence: '', says: [], at: null, riding: false, before: null, told: true, crowd: '', gain: null, build: { priceM: 8, paid: true, says: [], guests: 7, stuck: null }, backM: null, sellM: null, cashM: 20, tower: null, hint: false, onward: false, carries: null } as unknown as LineCardView
     expect(write(drawn, false)).toContain('+7 guests a day')
   }
 }, 60_000)
@@ -29,7 +29,7 @@ it('says which tower of a drawn line is in the way, and of what, when a lane has
   laid[postCells(line.posts[i]!)[0]!] = KIND.lane
   const is = stuckAt(bare(laid, owner), line)
   expect(is).toEqual({ post: i, says: 'Tower 1 is in the way of the keepers’ lane now. Drag it aside.' })
-  const card = write({ line: null, reading: readLine(free, line), per: 1, sentence: '', says: [], at: null, riding: false, before: null, told: true, crowd: '', gain: null, build: { priceM: 8, paid: true, guests: 7, stuck: is!.says }, backM: null, sellM: null, cashM: 20, tower: null, hint: false, onward: false, carries: null } as unknown as LineCardView, false)
+  const card = write({ line: null, reading: readLine(free, line), per: 1, sentence: '', says: [], at: null, riding: false, before: null, told: true, crowd: '', gain: null, build: { priceM: 8, paid: true, says: [], guests: 7, stuck: is!.says }, backM: null, sellM: null, cashM: 20, tower: null, hint: false, onward: false, carries: null } as unknown as LineCardView, false)
   expect(card).toContain(is!.says)
   expect(card).toMatch(/data-action="build"[^>]*disabled/)
 }, 60_000)
