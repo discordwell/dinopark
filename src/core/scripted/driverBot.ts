@@ -96,7 +96,9 @@ export function nextDriverStep(act: BreachAct, skill: number, given: DriverMind,
   if (n.dead !== undefined) {
     // Down from it: off the road by the shortest open way that is out of its lamps, and flat till they have been.
     if (mind.down === undefined) {
-      const all = [1, -1].flatMap((hand) => [0, 0.5, 1].map((back) => onJeep(n, { ahead: -back * DRIVER.hides, right: hand * DRIVER.hides })))
+      // On the side he got down on: the jeep is between him and the other.
+      const his = distance(b.player.at, onJeep(n, { ahead: 0, right: 1 })) < distance(b.player.at, onJeep(n, { ahead: 0, right: -1 })) ? 1 : -1
+      const all = [his, -his].flatMap((hand) => [0, 0.5, 1].map((back) => onJeep(n, { ahead: -back * DRIVER.hides, right: hand * DRIVER.hides })))
       const to = all.find((p) => openAhead(level, b, p)) ?? all[0]!
       return sneaks({ ...mind, down: { at: tick, to } }, walks(level, act, to))
     }
