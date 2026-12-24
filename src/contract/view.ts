@@ -18,7 +18,7 @@ import type { AlarmId, MemberId, PenId, SiteCell, ViewId } from './ids.ts'
 import type { BreakdownLine, FearBand, GateReport, Moment, ValueChange, ValueGauge } from './ratings.ts'
 import type { ActName } from './game.ts'
 import type { Rounds } from './park.ts'
-import type { MapNoteKind, OpeningBeat } from './breach.ts'
+import type { MapNoteKind, OpeningBeat, RoundEnds } from './breach.ts'
 import type { BreachLevel } from './level.ts'
 import type { RoomView } from './room.ts'
 import type { OwnHandsView } from './ownHands.ts'
@@ -176,6 +176,8 @@ export type SoundName =
   | 'bulkhead.open' | 'bulkhead.shut' | 'room.drip' | 'room.monitor'
   // 2026-12-23: the town's gate's bolt dropping on the all-clear's own little gate; rain on a hatch's steel lid; stones your boots send over an edge.
   | 'clear.bolt' | 'hatch.rain' | 'edge.stones'
+  // 2026-12-24: a round going in where it ends (RoundEnds, breach.ts): earth, water, stone, wood, tin, and the leaves it goes through.
+  | 'round.earth' | 'round.water' | 'round.stone' | 'round.wood' | 'round.metal' | 'round.leaves'
   // 2026-12-23 (STIRS): the night where nothing hunts near you: a stall's tune running down, a flag's rope on its pole, a bin gone over, a bough down, a lamp guttering, the small ones running.
   | 'stir.stall' | 'stir.flag' | 'stir.bin' | 'stir.bough' | 'stir.lamp' | 'stir.small'
   | 'chair.roll' | 'truck.arrive' | 'rotor.pass' | 'gates.shut' | 'gates.open'
@@ -577,6 +579,8 @@ export interface FirstPersonView {
    * landed on. Absent: none hit.
    */
   readonly struck?: readonly string[]
+  /** 2026-12-24: the rounds that flew in this frame's events, on the one night: from where to where and into what, for the screen to show there. Absent: none. */
+  readonly flights?: readonly RoundEnds[]
   /**
    * Lane/actors round fourteen (R150: "if you spent forever painting a dinosaur, then that painted dinosaur should show up a
    * lot"): the coat the player painted each animal by day (core's coat names, FB_PLAYERS.coats), by entity key, so it wears
@@ -713,6 +717,17 @@ export interface SignpostView {
   readonly boards: readonly { readonly text: string; readonly to: number }[]
 }
 
+/** A board with a pen's name hung out over the walk beside it, or (`flat`) on the fence itself: the foot of what it hangs on, the way out of the pen (as an entity's facing), how far out that reaches, and whether it has a post of its own. `kind`: the small words under the name; null where the name is the kind. */
+export interface PenSignView {
+  readonly at: Vec3
+  readonly out: number
+  readonly from: number
+  readonly post: boolean
+  readonly flat: boolean
+  readonly name: string
+  readonly kind: string | null
+}
+
 export interface SceneryView {
   readonly key: string
   readonly entities: readonly EntityView[]
@@ -754,6 +769,8 @@ export interface SceneryView {
   readonly isle?: IslePaper
   /** The land's signposts with the names of places on their boards, on the one night (src/core/view/signposts.ts); absent: the day's own signs. */
   readonly signposts?: readonly SignpostView[]
+  /** The pens' names along their fences, on the one night (src/core/view/penSigns.ts). */
+  readonly penSigns?: readonly PenSignView[]
   /** R341, on a road of the journey: the smoke over the areas it goes to, on their bearings, by how bad each is. */
   readonly smoke?: readonly { readonly at: Vec3; readonly strength: 1 | 2 | 3 }[]
   /** R340, on a road of the journey: the names standing over the gates it goes to, each at its gate's foot and turned as the gate; `fails`: a letter of it goes on and off. */

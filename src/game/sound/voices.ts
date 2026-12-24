@@ -8,6 +8,7 @@ import { DAY_VOICE } from './dayVoices.ts'
 import { PROTO_VOICE } from './protoVoices.ts'
 import { PROWL_VOICE } from './prowlVoices.ts'
 import { STIR_VOICE } from './stirVoices.ts'
+import { ROUND_VOICE } from './roundVoices.ts'
 import { OWN_VOICE } from './ownVoices.ts'
 import { JEEP_VOICE } from './jeepVoices.ts'
 import { HANDS_VOICE } from './ownHandsVoices.ts'
@@ -2117,6 +2118,7 @@ export const VOICE: Readonly<Record<SoundName, Voice>> = {
   ...PROWL_VOICE,
   ...HANDS_VOICE,
   ...STIR_VOICE,
+  ...ROUND_VOICE,
   // A spoken line is a recording, played by the engine (speech.ts), not made here.
   'voice.say': () => {},
   'animal.stumble': (s, kind) => stumble(into(s, ROOM_SOUND.stumble.level), kind),

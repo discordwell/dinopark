@@ -121,13 +121,15 @@ const FAR = 99
 
 /** The ways up out of the cuts: their steps, and a yard's ramp. */
 export const goesUp = (w: Pick<LandWay, 'kind' | 'id'>): boolean => w.kind === 'steps' || w.id.startsWith('ramp:')
-/** Where the lamp by a way up stands (LAND.up): on the guests' ground at its right hand as you go up. */
-export function upLampOf(w: Pick<LandWay, 'at' | 'half'>): Vec2 {
+/** The lamp at the mouth of a way up (LAND.up): its post on the guests' ground, and its glass on an arm out over the cut. */
+export function upLampOf(w: Pick<LandWay, 'at' | 'half'>): { readonly post: Vec2; readonly glass: Vec2 } {
   const [foot, head] = [w.at[1]!, w.at[2]!]
   const [dx, dz] = [head[0] - foot[0], head[1] - foot[1]]
   const l = sqrt(dx * dx + dz * dz)
-  const { along, out } = LAND.up.lamp
-  return { x: foot[0] + dx * along - (dz / l) * (w.half + out), z: foot[1] + dz * along + (dx / l) * (w.half + out) }
+  const { off, over } = LAND.up.lamp
+  const at = (along: number, side: number): Vec2 => ({ x: foot[0] + (dx * along - dz * side) / l, z: foot[1] + (dz * along + dx * side) / l })
+  // The wall's line lies just before the foot.
+  return { post: at(0.3, w.half + off), glass: at(-0.2 - over, w.half * 0.6) }
 }
 
 /** The ways cut down between walls. */

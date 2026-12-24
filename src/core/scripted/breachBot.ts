@@ -18,9 +18,10 @@ import { SITE, TICK_HZ } from '../data/scale.ts'
 import { cellCentreWorld, cellOfWorld } from '../ids.ts'
 import type { NavGrid } from '../geom/nav.ts'
 import { distance, forward, sub, type Vec2 } from '../geom/vec2.ts'
+import { middleOf } from '../breach/nightBody.ts'
 import { spineOf } from '../breach/shot.ts'
-import { eyeHeightOf } from '../ground/sight.ts'
-import { feetOf } from '../ground/world.ts'
+import { drawnActor } from '../view/firstPersonView.ts'
+import { yourEye } from '../ground/sight.ts'
 import { rackRoom } from '../breach/hands.ts'
 import { bigOneBody } from '../breach/animals/spawn.ts'
 import { penCells } from '../park/footprint.ts'
@@ -430,10 +431,11 @@ function shoot(act: BreachAct, actor: Actor, skill: number, p: Profile = BREACH_
   const error = (rng.fork(`aim:${b.tick}`).next() * 2 - 1) * BOT.aimErrorRadians * (1 - skill)
   const roll = rng.fork(`miss:${b.tick}`).next()
   const wide = roll < p.hitShare ? 0 : (roll < (1 + p.hitShare) / 2 ? 1 : -1) * p.missRadians
-  const yaw = yawTo(b.player.at, actor.at) + error + wide
-  // R135 (1): a round meets the body only where the sight is up and down too: the hand puts it on the body's middle.
-  const spine = spineOf(actor)
-  const pitch = exact.atan2((spine.low + spine.high) / 2 + feetOf(act.level, actor) - feetOf(act.level, b.player) - eyeHeightOf(b.player), distance(b.player.at, actor.at))
+  // R135 (1): a round meets the body only where the sight is up and down too: the hand puts it on the body's middle, on the one night on the drawn one's.
+  const eye = yourEye(act.level, b.player), spine = spineOf(actor)
+  const middle = act.level.heights === undefined ? { ...actor.at, y: (spine.low + spine.high) / 2 } : middleOf(drawnActor(act.level, b, actor), eye)
+  const yaw = yawTo(b.player.at, middle) + error + wide
+  const pitch = exact.atan2(middle.y - eye.y, distance(b.player.at, middle))
   return { ...IDLE_INPUT, yawDelta: turn(b.player.yaw, yaw), pitchDelta: pitch - b.player.pitch, fire: b.player.cooldown === 0, ...(b.hands === undefined ? {} : { aim: true }) }
 }
 
@@ -734,7 +736,7 @@ function thinks(
   // wedged far off by a gate's leaf never came, and a bot that waited for it waited all night).
   const shelterStep = cellCentreWorld(level.strongpointStep, level.cellWorldMetres)
   const atShelterDoor = b.headline.siren === true && b.rounds < BIG_ONE.hitsToTurn && distance(b.headline.at, shelterStep) < distance(b.player.at, shelterStep)
-  if (b.player.inside !== null && b.player.inside !== level.strongpoint && level.bigOne !== undefined && b.headline.phase === 'called' && (atShelterDoor || distance(b.headline.at, b.player.at) <= BOT.bigOneWaitMetres)) return out(IDLE_INPUT)
+  if (b.player.inside !== null && b.player.inside !== level.strongpoint && level.bigOne !== undefined && b.headline.phase === 'called' && (atShelterDoor || distance(b.headline.at, b.player.at) <= BOT.bigOneWaitMetres) && !(b.headline.hunt !== undefined && b.quiet?.about !== undefined && tick - (b.quiet.about.since as number) > ticksOf(BOT.bigOneWaitSeconds))) return out(IDLE_INPUT)
 
   if (reacting) {
     // The headline's strike (r91): run for a station or a tunnel.

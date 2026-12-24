@@ -12,6 +12,8 @@
  */
 import * as T from 'three'
 import type { EntityView, FirstPersonView } from '../../contract/view.ts'
+import { HOLDS } from '../../core/data/nightBodies.ts'
+import { castsAbout, eyesYouFrom, headStirs, holdOf, looksRound, seedOf, type NightDoes } from '../../core/breach/nightBody.ts'
 import { BONE, BONES, type Body, type Hold, type HoldName } from './body.ts'
 
 const TAU = Math.PI * 2
@@ -40,26 +42,6 @@ export interface Puppet {
 /** Down for good, once it lies: what the day's rig holds stiff in the air goes slack (two-3, 1300 to 1302: "its feet and tail stick up stiffly"). */
 const SLACK = /^(death|save|struggle)/
 const FOLLOWED = /^(death|knockdown|stun|save|struggle|dartFall|sleep|seize|rise|stunned|hurt|stumble)/
-
-/** A hunter's holds; a kind's own (`Build.holds`) stand before them. */
-const HOLDS = {
-  ease: { h: 0.93, pitch: 0.02, up: -0.12, ahead: 0.06, lean: 0, gape: 0, still: 0, arm: 0, tail: 0.02 },
-  walk: { h: 0.88, pitch: 0.05, up: -0.2, ahead: 0.1, lean: 0.02, gape: 0, still: 0, arm: 0, tail: 0.03 },
-  look: { h: 0.96, pitch: -0.05, up: 0.02, ahead: 0, lean: 0, gape: 0, still: 0.6, arm: 0, tail: 0.0 },
-  warn: { h: 0.78, pitch: 0.12, up: -0.32, ahead: 0.04, lean: -0.03, gape: 0, still: 1, arm: 0, tail: 0.05 },
-  coil: { h: 0.7, pitch: 0.16, up: -0.34, ahead: 0.04, lean: -0.15, gape: 0, still: 1, arm: 0.12, tail: 0.04 },
-  run: { h: 0.88, pitch: 0.06, up: -0.24, ahead: 0.12, lean: 0.06, gape: 0.05, still: 0, arm: 0.1, tail: -0.02 },
-  spring: { h: 0.86, pitch: 0.04, up: -0.3, ahead: 0.2, lean: 0.12, gape: 0.85, still: 0, arm: 1, tail: 0.05 },
-  feed: { h: 0.78, pitch: 0.44, up: 0, ahead: 0, lean: -0.04, gape: 0.12, still: 0, arm: 0, tail: 0.3 },
-  // What a hunter does that no day's clip has (R267): on your track, its head low and going from side to side; its nose on the ground where you
-  // were; low and still, its eyes on a place; and over a hatch, its head down to the glass.
-  track: { h: 0.84, pitch: 0.17, up: -0.42, ahead: 0.12, lean: 0.04, gape: 0, still: 0, arm: 0, tail: 0.08 },
-  scent: { h: 0.8, pitch: 0.36, up: 0, ahead: 0, lean: -0.02, gape: 0, still: 0.4, arm: 0, tail: 0.24 },
-  stare: { h: 0.8, pitch: 0.1, up: -0.28, ahead: 0.05, lean: -0.03, gape: 0, still: 1, arm: 0, tail: 0.05 },
-  // Its long call, given up: its neck up and out, its throat open, the back as level as it was.
-  call: { h: 0.98, pitch: -0.1, up: 0.13, ahead: -0.04, lean: -0.02, gape: 0.42, still: 1, arm: 0, tail: -0.03 },
-  guard: { h: 0.72, pitch: 0.34, up: 0, ahead: 0, lean: -0.05, gape: 0, still: 0.8, arm: 0, tail: 0.2 },
-} as const satisfies Record<HoldName, Hold>
 
 interface Foot { at: T.Vector3; yaw: number; from: T.Vector3; to: T.Vector3; fromYaw: number; toYaw: number; t: number; seconds: number; swinging: boolean; lift: number }
 
@@ -100,12 +82,7 @@ export interface Held {
   since: number
 }
 
-export const seedOf = (key: string): number => {
-  let h = 2166136261
-  for (let i = 0; i < key.length; i++) h = Math.imul(h ^ key.charCodeAt(i), 16777619)
-  h = Math.imul(h ^ (h >>> 15), 0x85ebca6b)
-  return ((h ^ (h >>> 13)) >>> 0) / 4294967296
-}
+export { seedOf }
 
 const foot = (): Foot => ({ at: new T.Vector3(), yaw: 0, from: new T.Vector3(), to: new T.Vector3(), fromYaw: 0, toYaw: 0, t: 1, seconds: 0.3, swinging: false, lift: 0 })
 
@@ -123,31 +100,12 @@ const ONE = new T.Vector3(1, 1, 1)
 const X = new T.Vector3(1, 0, 0)
 const UP = new T.Vector3(0, 1, 0)
 
-/** What each animal of a prowling pair does (FirstPersonView.prowls), where that is not told by its clip. */
-type Does = NonNullable<FirstPersonView['prowls']>[string]
-const DOING: Readonly<Partial<Record<Does, HoldName>>> = { walks: 'walk', goes: 'track', listens: 'look', looks: 'stare', sniffs: 'scent', guards: 'guard' }
-
-const holdOf = (e: EntityView, looks: boolean, does: Does | undefined): HoldName => {
-  const doing = does === undefined ? undefined : DOING[does]
-  if (doing !== undefined) return doing
-  switch (e.clip) {
-    case 'warn': case 'roar': case 'feint': case 'wait': return 'warn'
-    case 'attack': return 'coil'
-    case 'leap': return 'spring'
-    case 'run': case 'charge': case 'limpRun': return 'run'
-    case 'eat': return 'feed'
-    case 'walk': case 'limp': case 'pace': case 'circleCall': return 'walk'
-    case 'watch': case 'listen': case 'turnCall': return 'look'
-    case 'mourn': return 'call'
-    default: return looks ? 'look' : 'ease'
-  }
-}
-
 /**
  * Places `bones` (matrices in the root's own frame) for this frame. `root` is where the animal stands in the world, `you`
- * the eye, `looks` whether the rules say it looks at you, `does` what the rules have it do on its round, `lie` how high the ground is at a place.
+ * the eye, `looks` whether the rules say it looks at you, `does` what the rules have it do on its round, `lie` how high the ground is at a place,
+ * `night` the rules' own clock: which way its head is turned a round has to know as well (nightBody.ts).
  */
-export function pose(body: Body, bones: readonly T.Bone[], held: Held, e: EntityView, puppet: Puppet, root: T.Object3D, you: { readonly x: number; readonly y: number; readonly z: number }, looks: boolean, now: number, does?: Does, lie: (x: number, z: number) => number = () => 0): void {
+export function pose(body: Body, bones: readonly T.Bone[], held: Held, e: EntityView, puppet: Puppet, root: T.Object3D, you: { readonly x: number; readonly y: number; readonly z: number }, looks: boolean, now: number, does?: NightDoes, lie: (x: number, z: number) => number = () => 0, night = now): void {
   const { build, bind } = body
   const k = build.hip / 0.88
   const scale = root.scale.y || 1
@@ -306,23 +264,10 @@ export function pose(body: Body, bones: readonly T.Bone[], held: Held, e: Entity
   if (bent !== null) hinge.set(0, bent * k - hip.y, build.hinge[1] * 0.92)
   hinge.add(hip)
   if (bent === null) hinge.y -= 0.25 * k * pitch
-  if (name === 'scent') {
-    // Quick and small, from place to place over the ground, and a breath drawn at each.
-    const c = Math.floor(now * 2.6 + held.seed * 9)
-    hinge.x += 0.2 * k * Math.sin(c * 2.4)
-    hinge.z += 0.11 * k * Math.sin(c * 3.9 + 1)
-    hinge.y += 0.03 * k * Math.max(0, Math.sin(now * 16))
-  }
-  if (name === 'guard') hinge.y += 0.5 * k * smooth(Math.sin(now * 0.43 + held.seed * 20) * 7 - 5.6)
-  if (name === 'feed') {
-    // It pulls, and rests, and pulls; and every so often it stops, and is listening.
-    const c = (now * 0.37 + held.seed * 3) % 1
-    const pull = c < 0.16 ? Math.sin((c / 0.16) * Math.PI) : 0
-    const listen = smooth(Math.sin(now * 0.31 + held.seed * 20) * 6 - 4.6)
-    hinge.y += 0.09 * k * pull + 0.55 * k * listen
-    hinge.z -= 0.12 * k * pull + 0.05 * k * listen
-    hinge.x += 0.05 * k * pull * Math.sin(now * 17)
-  }
+  const stirs = headStirs(name, held.seed, night)
+  hinge.x += stirs.x * k
+  hinge.y += stirs.y * k
+  hinge.z += stirs.z * k
   const aim = q[1]!
   /** How far round from the way its body lies you are. */
   let toYou = 0
@@ -339,15 +284,13 @@ export function pose(body: Body, bones: readonly T.Bone[], held: Held, e: Entity
     const way = v[6]!.set(0, 0, 1).applyQuaternion(puppet.skull)
     const turned = Math.atan2(way.x, way.z)
     const down = name === 'feed' ? 0.95 : name === 'scent' ? 1.05 : name === 'guard' ? 0.8 : name === 'track' ? 0.42 : name === 'call' ? -0.62 : clamp(-Math.asin(clamp(way.y, -1, 1)), -0.12, 0.3) + 0.06
-    // On your track it looks to one side and the other as it goes; staring it looks where its body lies.
-    const side = name === 'track' ? 0.6 * Math.sin(Math.floor(now * 1.7 + held.seed * 9) * 2.1) : name === 'stare' || name === 'scent' || name === 'guard' || name === 'call' ? 0 : clamp(turned, -2.4, 2.4)
+    // On your track it looks to one side and the other as it goes, on its round about it; staring it looks where its body lies.
+    const side = name === 'track' ? castsAbout(held.seed, night) : (name === 'walk' || name === 'ease') && !build.gentle ? looksRound(held.seed, night) : name === 'stare' || name === 'scent' || name === 'guard' || name === 'call' ? 0 : clamp(turned, -2.4, 2.4)
     aim.setFromEuler(euler.set(down, yaw + side, 0, 'YXZ'))
   }
   // It studies you with one eye, as a bird does, and changes the eye it uses; only on the spring do both come round to you.
-  const eyed = name === 'warn' || name === 'look' ? 0.62 : name === 'coil' ? 0.62 * smooth((e.clipTime - 0.12) / 0.3) : 0
-  // Off to its side you have the near eye: the far one would turn its face round over its own back.
-  const other = Math.abs(toYou) > 0.7 ? -Math.sign(toYou) : Math.sin(now / 3.1 + held.seed * 40) > 0 ? 1 : -1
-  if (gazeYou && !follows && eyed > 0) aim.multiply(q[2]!.setFromAxisAngle(UP, eyed * other))
+  const eyed = eyesYouFrom(name, toYou, e.clipTime, held.seed, night)
+  if (gazeYou && !follows && eyed !== 0) aim.multiply(q[2]!.setFromAxisAngle(UP, eyed))
   // It cocks its head, seldom, and holds it so.
   const c = (now / 7.3 + held.seed * 5) % 1
   held.cock += (((c > 0.62 && name !== 'spring' && name !== 'run' ? (held.seed > 0.5 ? 0.3 : -0.3) : 0) * (name === 'look' || name === 'warn' ? 1 : 0.4)) - held.cock) * go(16, dt)

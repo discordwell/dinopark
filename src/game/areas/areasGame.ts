@@ -58,7 +58,7 @@ import { looseAt } from '../builder/loose.ts'
 import { esc, mountOverlay, money, moneyDelta } from '../builder/panels.ts'
 import type { Rect } from '../builder/boxPlace.ts'
 import { dullClicks } from '../running/dullClicks.ts'
-import { openControl, type ControlView } from '../control/controlScreen.ts'
+import { openControl, readyControl, type ControlView } from '../control/controlScreen.ts'
 import { createAnimalCard } from '../running/animalCard.ts'
 import { createDusk, type Light } from '../running/dusk.ts'
 import { createHud, letterNote, stampNote } from '../running/hud.ts'
@@ -478,6 +478,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (left) { ({ active, tab } = left); left = null }
   }
   const giveEscape = (): void => {
+    if (r.escape && !control && !start.headless) readyControl(stage, fieldOf(areaOf(r.isle, r.escape.area)!), r.escape.case)
     if (control || over || isleRuns(r)) return
     // The big one comes the same way, and does not turn back.
     const cut = r.cut ? (): void => { over = true; start.onCut?.(r) } : undefined

@@ -97,7 +97,7 @@ Three fresh players from an island in its last evening, told nothing: each goes 
 differed; each names something of their own they met; one drives, one walks, and neither was a mistake; nobody asks where to go
 for longer than a minute; stopped at any time, each says they would go on.
 
-## 9. As it is built (2026-12-23)
+## 9. As it is built (2026-12-24)
 
 `&journey=1` in the address turns it on; `JOURNEY_AT_THE_CUT` in `src/game/app/cutNight.ts` will, for everyone. `&leg=N` on the test page begins N legs in.
 
@@ -106,12 +106,21 @@ for longer than a minute; stopped at any time, each says they would go on.
   same ground again. Between two legs the gate shuts behind him and it is dark for three seconds; he keeps walking.
 - **An area** has one hall with tunnels to its eight nearest pens. Come to by road it has no chair of his and no airfield. How far it has gone
   (0 to 3) is its place in his order, a step sooner where it was rated unsafe by day and a step later where it was very safe (`areas.ts` `gone`).
+  No more than 7 or 8 pairs of hunters walk free there. Of the huts nearest his ways from the gate to the hatches at least three hold 3 to 5 rounds.
+  Where an area has a keepers' yard by day it has one by night: the laboratory and its eggs are the landing's.
+- **Met once in a night**: the watch's log is twelve pages, two in each area and one on each road, and the other huts have a bare pad. The machine in a hall
+  has a bolt for every area of the night; the little town gate opens with the last.
 - **A road** is 400 to 650 m, its arms set out the way the island's own do, with a signpost where they part. Something to hide by is never more
   than 24 m off. What got away by day is on it. On its horizon stands the smoke over what is bad.
-- **A jeep that runs** stands within 60 m of the gate he comes out of, a lamp on and its door's bell going. On the first road it wants nothing;
-  later it wants a battery, a wheel or its key, which lie near by. One key drives it. A fork is taken by the side he keeps to. Once on every
-  drive something large stands in its lamps. It stops at a tree or a wreck four fifths of the way; they are on it twelve seconds later.
-- **The road to the town** has the opening's animal on it (R335), which waits half way and, not having found him, again before the gate.
+- **To know where one is**: over every gate its name stands in lit letters, seen from some 110 m, and over an area's own gate, from within, THE ROAD. Every 95 m
+  or so a tall mark stands by the road, no two of a make while there are makes left. A signpost stands before the fork, one ahead of each hut and one past
+  what stops the jeep.
+- **A jeep that runs** stands within 60 m of the gate he comes out of, a lamp on and its door's bell going, and it is the only one that has either: a wreck is dark
+  and shut. On the first road it wants nothing;
+  later it wants a battery, a wheel or its key, which lie near by. One key drives it, and ahead turns the starter too. A fork is taken by the side he keeps to. Turned
+  aside it goes no farther than there is room. Once on every drive something large stands in its lamps, never at a bridge. It stops at a tree or a wreck four
+  fifths of the way. None of them is at it for fourteen seconds, and then they look for him back along the way it came.
+- **The road to the town** has the opening's animal on it (R335), which waits half way and, not having found him, again before the gate, unless it has bitten him.
 - **The paper's back** is the island. On a road it is what comes up; in an area, one turn of the wheel towards him at arm's length turns it over.
 
-Not built: the mount; a bridge that is out as what stops a jeep (it is drawn); the coaster's train off its brake.
+Not built: the mount; a halt in place of the visitor centre by a later area's gate; a bridge that is out as what stops a jeep (it is drawn); the coaster's train off its brake.

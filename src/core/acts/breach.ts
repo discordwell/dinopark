@@ -6,7 +6,7 @@
 import { leadOf, leadPlaceOf, warmLead } from '../breach/lead.ts'
 import type { ActorId, SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel, LevelRelay } from '../../contract/level.ts'
-import type { Actor, ActorAttention, BreachEvent, BreachSnapshot, BreachState, FirstPersonInput, Noise, NoiseKind, PlayerState } from '../../contract/breach.ts'
+import type { Actor, ActorAttention, BreachEvent, BreachSnapshot, BreachState, FirstPersonInput, Noise, NoiseKind, PlayerState, RoundEnds } from '../../contract/breach.ts'
 import { IDLE_INPUT } from '../../contract/breach.ts'
 import type { Advance, BreachAct, EndingAct, GameEvent } from '../../contract/game.ts'
 import { doorstepOf, levelColliders } from '../../level/geometry.ts'
@@ -46,8 +46,9 @@ import { stepBinding, takeAid } from '../breach/aid.ts'
 import { takeFlares, throwFlare } from '../breach/flare.ts'
 import { offLook } from '../breach/usable.ts'
 import { postsOf } from '../breach/posts.ts'
-import { bodyMeets, groundAhead, shotMeets, sightOnMiddle } from '../breach/shot.ts'
-import { clear, eyeHeightOf, lineReach, topOfYou, yourEye, youSee } from '../ground/sight.ts'
+import { BODY_REACH, middleOf, roundMeets, type Seen } from '../breach/nightBody.ts'
+import { groundAhead, shotMeets, sightOnMiddle } from '../breach/shot.ts'
+import { clear, eyeHeightOf, leavesOnTheWay, lineStop, roundIn, topOfYou, yourEye, youSee } from '../ground/sight.ts'
 import { feetOf, groundAt } from '../ground/world.ts'
 import { HEIGHTS } from '../data/ground.ts'
 import { ARM } from '../data/ownHands.ts'
@@ -56,7 +57,8 @@ import { BIG_ONE_NIGHT, FODDER, TRUCE } from '../data/animals.ts'
 import { SITE, TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
 import { cellCentreWorld, cellOfWorld, tickOf } from '../ids.ts'
 import { lineOfSight, raycast } from '../geom/ray.ts'
-import { add, distance, forward, scale, type Vec2 } from '../geom/vec2.ts'
+import { add, distance, forward, scale, type Spot, type Vec2 } from '../geom/vec2.ts'
+import { drawnActor, drawnBigOne } from '../view/firstPersonView.ts'
 import * as exact from '../geom/exactMath.ts'
 
 /** A hold that has run this long has run its full time; sums of tick lengths fall a hair short. */
@@ -162,12 +164,12 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
       pressed,
       seed: level.seed,
       fire(line, sure) {
-        const shot = fireRay(level, line, b.actors, b.attention, b.shotTrail ?? [], b.headline, sure)
+        const shot = fireRay(level, b, line, sure)
         shotFrom = player.at
         shotHit = shot.hit
         shotBigOne = shot.bigOne
         const heavy = b.mapNight?.gun === 'pistol' ? { heavy: true as const } : {}
-        events.push({ kind: 'shot', from: player.at, to: shot.to, hit: shot.hit, ...(shot.bigOne ? { bigOne: true as const } : {}), ...(b.mapNight === undefined ? {} : { gun: b.mapNight.gun, rounds: b.rounds - 1 }), ...heavy })
+        events.push({ kind: 'shot', from: player.at, to: shot.to, hit: shot.hit, ...(shot.bigOne ? { bigOne: true as const } : {}), ...(b.mapNight === undefined ? {} : { gun: b.mapNight.gun, rounds: b.rounds - 1 }), ...heavy, ...(shot.ends === undefined ? {} : { ends: shot.ends }) })
       },
     }, events)
     player = b.player
@@ -185,11 +187,11 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     if (rounds > 0) {
       rounds -= 1
       player = { ...player, cooldown: Math.round(AMMO.fireSeconds * TICK_HZ) }
-      const shot = fireRay(level, player, b.actors, b.attention, b.shotTrail ?? [], b.headline)
+      const shot = fireRay(level, b, player)
       shotFrom = player.at
       shotHit = shot.hit
       shotBigOne = shot.bigOne
-      events.push({ kind: 'shot', from: player.at, to: shot.to, hit: shot.hit, ...(shot.bigOne ? { bigOne: true as const } : {}), ...(b.mapNight === undefined ? {} : { gun: b.mapNight.gun, rounds }) })
+      events.push({ kind: 'shot', from: player.at, to: shot.to, hit: shot.hit, ...(shot.bigOne ? { bigOne: true as const } : {}), ...(b.mapNight === undefined ? {} : { gun: b.mapNight.gun, rounds }), ...(shot.ends === undefined ? {} : { ends: shot.ends }) })
     } else events.push({ kind: 'dryFire' })
   }
 
@@ -559,30 +561,40 @@ function startSneak(level: BreachLevel, b: BreachState, events: GameEvent[]): Br
 
 /**
  * r81: the ray meets the first standing actor within range, short of any wall; R135 (1): and of the ground, and
- * only where it passes the body up and down as well as across (shotMeets); R135 (2): where the animal stands or stood in
+ * only where it passes the body up and down as well as across (shotMeets; on the one night roundMeets, the body as drawn); R135 (2): where the animal stands or stood in
  * `trail`, the ticks of the quarter second before. 05 rule 2: a shot fired within
  * `AMMO.sureDegrees` of the middle of a one-hit animal that has not seen you (ignoring you, its sight clock at
  * nothing), across and up and down, and nearer than what the ray meets never misses it.
  */
 function fireRay(
   level: BreachLevel,
+  b: BreachState,
   player: PlayerState,
-  actors: readonly Actor[],
-  attention: readonly ActorAttention[],
-  trail: readonly (readonly Actor[])[],
-  big: BreachState['headline'],
   aimed = true,
-): { to: Vec2; hit: ActorId | null; bigOne: boolean } {
+): { to: Vec2; hit: ActorId | null; bigOne: boolean; ends?: RoundEnds } {
+  const { actors, attention, headline: big } = b
+  const trail = b.shotTrail ?? []
   const dir = forward(player.yaw)
   const range = AMMO.rangeCells * level.cellWorldMetres
   const colliders = levelColliders(level)
   // R135 (1): the round flies along the sight, up and down too, to a wall, the ground or its range.
   // On a night with heights it flies over the ground as it lies, to what stands at the height it passes (src/core/ground/sight.ts).
-  const wall = level.heights !== undefined
-    ? lineReach(level, yourEye(level, player), dir, exact.tan(player.pitch), range)
-    : Math.min(raycast(colliders, player.at, dir, range, (c) => c.blocksSight)?.distance ?? range, groundAhead(player.pitch, eyeHeightOf(player)))
-  const meets = level.heights === undefined ? shotMeets : bodyMeets
-  const lift = (a: Pick<Actor, 'at' | 'feet'>): number => (level.heights === undefined ? 0 : feetOf(level, a) - feetOf(level, player))
+  const slope = exact.tan(player.pitch)
+  const stop = level.heights === undefined ? null : lineStop(level, yourEye(level, player), dir, slope, range)
+  const wall = stop !== null ? stop.metres : Math.min(raycast(colliders, player.at, dir, range, (c) => c.blocksSight)?.distance ?? range, groundAhead(player.pitch, eyeHeightOf(player)))
+  // On the one night it meets the body the picture shows, as that stands (nightBody.ts); metres along the ground, as the wall's.
+  const [eye, flat] = [yourEye(level, player), exact.cos(player.pitch)]
+  const way: Spot = { x: dir.x * flat, y: exact.sin(player.pitch), z: dir.z * flat }
+  const met = (seen: Seen, reach: number): number | null => {
+    const s = roundMeets(seen, eye, way, reach / flat)
+    return s === null ? null : s * flat
+  }
+  // Whose body, wherever its pose has it, cannot come near the line is not asked for it.
+  const far = (a: Actor): boolean => {
+    const [x, z] = [a.at.x - player.at.x, a.at.z - player.at.z]
+    return Math.abs(x * dir.z - z * dir.x) > BODY_REACH || x * dir.x + z * dir.z < -BODY_REACH
+  }
+  const meets = (a: Actor, reach: number): number | null => (level.heights === undefined ? shotMeets(player, a, a.at, reach) : far(a) ? null : met(drawnActor(level, b, a), reach))
   let best: { id: ActorId; t: number } | null = null
   // Round twenty-two (actors' 17:22Z, stranger W n612): an animal a man's scene holds and kills (`busy.dies`) is the
   // scene's; a round passes it, where it stands and where it stood, as it passes the dead.
@@ -592,7 +604,7 @@ function fireRay(
     // R135 (2): where it stands, or where it stood in the quarter second before the press.
     for (const was of [actor, ...trail.map((past) => past[actor.id])]) {
       if (was === undefined || was.id !== actor.id || passed(was)) continue
-      const t = meets(player, was, was.at, best?.t ?? wall, lift(was))
+      const t = meets(was, best?.t ?? wall)
       if (t !== null && (best === null || t < best.t)) best = { id: actor.id, t }
     }
   }
@@ -602,15 +614,30 @@ function fireRay(
     if (passed(a) || a.rounds !== FODDER.roundsToDrop || att === undefined || att.state !== 'ignoring' || att.noticed > 0) return false
     const d = distance(player.at, a.at)
     if (d > range || (best !== null && d >= best.t)) return false
+    const within = (AMMO.sureDegrees * Math.PI) / 180
+    if (level.heights !== undefined) {
+      const m = middleOf(drawnActor(level, b, a), eye)
+      const [x, y, z] = [m.x - eye.x, m.y - eye.y, m.z - eye.z]
+      return x * way.x + y * way.y + z * way.z >= exact.hypot(x, y, z) * exact.cos(within) && youSee(level, player, a)
+    }
     const off = Math.abs(exact.atan2(exact.sin(yawOf(player.at, a.at) - player.yaw), exact.cos(yawOf(player.at, a.at) - player.yaw)))
-    return off <= (AMMO.sureDegrees * Math.PI) / 180 && sightOnMiddle(player, a, d, AMMO.sureDegrees, lift(a)) && (level.heights === undefined ? lineOfSight(colliders, player.at, a.at) : youSee(level, player, a))
+    return off <= within && sightOnMiddle(player, a, d, AMMO.sureDegrees) && lineOfSight(colliders, player.at, a.at)
   }).sort((x, y) => distance(player.at, x.at) - distance(player.at, y.at))[0]
   // 05 rule 8: the big one is shot as an animal is, its body as wide as its kind's.
   // R135 (1): its body up and down as well as across, as its kind is drawn.
-  const bigT = level.bigOne === undefined ? null : meets(player, bigOneBody(level.bigOne, big), big.at, best?.t ?? wall, lift(big))
-  if (sure !== undefined && (bigT === null || distance(player.at, sure.at) < bigT)) return { to: sure.at, hit: sure.id, bigOne: false }
-  if (bigT !== null) return { to: add(player.at, scale(dir, bigT)), hit: null, bigOne: true }
-  return { to: add(player.at, scale(dir, best?.t ?? wall)), hit: best?.id ?? null, bigOne: false }
+  const bigT = level.bigOne === undefined ? null : level.heights === undefined ? shotMeets(player, bigOneBody(level.bigOne, big), big.at, best?.t ?? wall) : met(drawnBigOne(level, b), best?.t ?? wall)
+  /** Where it ended `metres` along the ground, and in what, for the eye and the ear; the leaves it went through on the way. */
+  const ends = (metres: number, met: boolean): { ends?: RoundEnds } => {
+    if (stop === null) return {}
+    const over = { x: eye.x + dir.x * metres, z: eye.z + dir.z * metres }, y = eye.y + slope * metres
+    // The line is felt along in steps: where it went into the ground is on it, and not under it.
+    const at: Spot = { ...over, y: !met && stop.by === 'ground' ? Math.max(y, groundAt(level, over)) : y }
+    const through = leavesOnTheWay(level, eye, dir, slope, metres)
+    return { ends: { from: eye, at, in: met ? null : roundIn(level, stop, at), ...(through === null ? {} : { leaves: through }) } }
+  }
+  if (sure !== undefined && (bigT === null || distance(player.at, sure.at) < bigT)) return { to: sure.at, hit: sure.id, bigOne: false, ...ends(distance(player.at, sure.at), true) }
+  if (bigT !== null) return { to: add(player.at, scale(dir, bigT)), hit: null, bigOne: true, ...ends(bigT, true) }
+  return { to: add(player.at, scale(dir, best?.t ?? wall)), hit: best?.id ?? null, bigOne: false, ...ends(best?.t ?? wall, best !== null) }
 }
 
 /** The yaw that faces from `from` to `to` (as `PlayerState.yaw`: 0 faces -z). */
