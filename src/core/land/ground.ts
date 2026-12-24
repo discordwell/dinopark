@@ -351,13 +351,14 @@ function build(land: LandLevel): Ground {
   const steepest = new Float32Array(n)
   for (let j = 0, k = 0; j < rows; j++)
     for (let i = 0; i < cols; i++, k++) {
-      const [x, z] = [bounds.min.x + i, bounds.min.z + j]
+      const x = bounds.min.x + i, z = bounds.min.z + j
       const base = weight[k] === 0 ? 0 : level[k]! / weight[k]!
       const b = banks(k, x, z)
       top[k] = min(base + bankAt(b, open[k]!, x, z), valley[k]!)
       steepest[k] = B.steepest + b.steps * 0.1
     }
   for (const m of land.mounds) if (!inAPit(land, m.at)) heap(m, false)
+  const { SQRT2 } = Math
   const under = (k: number, o: number, far: number): void => {
     const most = top[o]! + steepest[k]! * far
     if (top[k]! > most) top[k] = most
@@ -365,14 +366,14 @@ function build(land: LandLevel): Ground {
   for (let j = 0, k = 0; j < rows; j++) for (let i = 0; i < cols; i++, k++) {
     if (i > 0) under(k, k - 1, 1)
     if (j > 0) under(k, k - cols, 1)
-    if (i > 0 && j > 0) under(k, k - cols - 1, Math.SQRT2)
-    if (i + 1 < cols && j > 0) under(k, k - cols + 1, Math.SQRT2)
+    if (i > 0 && j > 0) under(k, k - cols - 1, SQRT2)
+    if (i + 1 < cols && j > 0) under(k, k - cols + 1, SQRT2)
   }
   for (let j = rows - 1, k = n - 1; j >= 0; j--) for (let i = cols - 1; i >= 0; i--, k--) {
     if (i + 1 < cols) under(k, k + 1, 1)
     if (j + 1 < rows) under(k, k + cols, 1)
-    if (i + 1 < cols && j + 1 < rows) under(k, k + cols + 1, Math.SQRT2)
-    if (i > 0 && j + 1 < rows) under(k, k + cols - 1, Math.SQRT2)
+    if (i + 1 < cols && j + 1 < rows) under(k, k + cols + 1, SQRT2)
+    if (i > 0 && j + 1 < rows) under(k, k + cols - 1, SQRT2)
   }
 
   // ---- over a culvert the earth covers it: a ditch's banks fall away to its mouth, and hung in it as turf at the height of a head
@@ -424,7 +425,7 @@ function build(land: LandLevel): Ground {
   // What is no higher than your waist is drawn as a wall and got up on (HEIGHTS.clamber).
   const walls = edges.flatMap((e, k): Collider[] => e.high - e.low <= HEIGHTS.clamber.metres ? [] : [{ id: `edge:${k}`, shape: { kind: 'wall', a: e.a, b: e.b, thickness: 0.2 }, blocksMove: true, blocksSight: false, band: { from: e.low, to: e.high } }])
   const posts = edges.flatMap((e, k): Collider[] => {
-    const at = bollardOn(land, e, intoTheCut(shape, e))
+    const at = bollardOn(land, e, () => intoTheCut(shape, e))
     return at === null ? [] : [{ id: `bollard:${k}`, shape: { kind: 'circle', center: at, radius: 0.1 }, blocksMove: true, blocksSight: false, lets: 'animal', band: { from: e.high - 0.3, to: e.high + 0.06 + LAND.brink.high } }]
   })
   return { ...shape, edges, stops: [...walls, ...posts, ...land.crossings.flatMap((c) => [...sideWalls(shape, c), ...(c.kind === 'deck' ? underDeck(shape, c) : mouthsOf(c))]), ...land.ways.flatMap((w) => (goesUp(w) ? railsUp(shape, w) : []))] }
@@ -722,11 +723,12 @@ export function intoTheCut(g: Pick<Ground, 'land' | 'cols' | 'rows' | 'top' | 'f
   return sampleAt(g, mid.x + n.x * 0.3, mid.z + n.z * 0.3).out > sampleAt(g, mid.x - n.x * 0.3, mid.z - n.z * 0.3).out ? { x: -n.x, z: -n.z } : n
 }
 
-/** Where the bollard on a length of an open drop's edge stands (LAND.brink), `into` the step toward the cut; null for most of them. */
-export function bollardOn(land: LandLevel, e: LandEdge, into: Vec2): Vec2 | null {
+/** Where the bollard on a length of an open drop's edge stands (LAND.brink), `toward` gives the step into the cut; null for most of them. */
+export function bollardOn(land: LandLevel, e: LandEdge, toward: () => Vec2): Vec2 | null {
   const mid = { x: (e.a.x + e.b.x) / 2, z: (e.a.z + e.b.z) / 2 }
   const run = Math.abs(e.b.x - e.a.x) > Math.abs(e.b.z - e.a.z) ? mid.x : mid.z
   if (whole(run) % LAND.brink.every !== 0 || e.high - e.low <= LAND.brink.from || !openBrink(land, mid, e.pen)) return null
+  const into = toward()
   return { x: mid.x - into.x * 0.27, z: mid.z - into.z * 0.27 }
 }
 
