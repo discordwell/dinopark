@@ -41,6 +41,13 @@ const CARD_CSS = `
 .card .print svg{display:block;width:100%;height:100%}
 .card .beside{display:flex;gap:18px;align-items:flex-start}
 .card .beside>.copy{flex:1;min-width:0}
+/* 2026-12-24 (new-1: "a little fast and a little bright" after the roaring): it is still night when it comes, and it comes slowly out of the dark; the bright morning is behind its button. */
+.card[data-card='ending']{--stock:#0a1318;--ink:#b9c4bd;--sea:#8fb0ac;border-color:#22323a;box-shadow:none;animation:night-card 2.6s ease 1.4s both}
+.card[data-card='ending'] .print{filter:brightness(.36) saturate(.5)}
+.card[data-card='ending'] .face{filter:brightness(.6) saturate(.6)}
+.card[data-card='ending'] ul.deaths li{color:#d3a698}
+.card[data-card='ending'] button.primary{background:#16262d;color:#cfd8cf;border-color:#33464e;box-shadow:none}
+@keyframes night-card{from{opacity:0}to{opacity:1}}
 @container page (max-width:620px){.card .beside{flex-direction:column}}
 .card[data-card] button.primary:focus-visible{outline:3px solid var(--gold)}
 `
@@ -114,12 +121,15 @@ export const mountCard = ((host, morning: (() => void) | null = null) => {
           })
           parts.push(element('h2', '', 'The dead'), dead)
         }
+        if (view.living !== undefined) parts.push(element('p', 'living', view.living))
         if (view.score !== null) parts.push(element('p', 'score', view.score))
         button.textContent = morning ? TO_THE_MORNING : NIGHT_OVER
         button.onclick = morning ?? (() => location.reload())
         break
     }
     panel.dataset.card = view.card
+    // Behind the ending's card is the night it came out of.
+    if (view.card === 'ending') backdrop.style.cssText += ';filter:brightness(.07) saturate(.5);background:#010304'
     // Astra's print for the card (ui/cards.ts), beside the copy: how the round went, or how the night ended.
     const print = element('figure', 'print')
     print.innerHTML = view.card === 'demoDay' ? cards.demoDay[view.passed ? 'passed' : 'failed'] : view.card === 'ipo' ? cards.ipo[view.outcome] : cards.ending[view.out ?? view.ending]

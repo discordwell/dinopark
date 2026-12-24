@@ -19,7 +19,7 @@ import { breachView } from '../../view/firstPersonView.ts'
 import { gateFrame } from '../gateWay.ts'
 import { wayOut } from '../power.ts'
 import { bigOneWalks } from './bigOneNight.ts'
-import { bigGoes, bigHasGone } from './bigWay.ts'
+import { bigGoes, bigHasGone, bigPasses } from './bigWay.ts'
 
 const last = new Map<ReferenceParkName, BreachAct>()
 /** The night with the last all-clear given and he still below, its hunters out of it, `seconds` on. */
@@ -124,4 +124,10 @@ it('comes up onto a bridge whose foot it meets at a slant', () => {
   h = rest
   for (let t = 0; t < 40 * TICK_HZ; t++) h = bigGoes(level, h, to, N.pace.cuts, t)
   expect(distance(at, h.at)).toBeGreaterThan(120)
+})
+
+// Exposed seed 4, 2026-12-24: on its straight walk between two good places the cell under it was one of a closed corner beside, and it had no way anywhere from there.
+it('goes on from wherever it stands on its way', () => {
+  const { level } = sounded('exposed')
+  expect(bigPasses(level, { x: 75.9, z: 297 }, { x: 87.9, z: 275.3 }, { x: 254, z: 300 })).toBeGreaterThan(100)
 })

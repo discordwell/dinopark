@@ -83,7 +83,14 @@ const endedLine = (card: EndingCard): string =>
  * (R137's lines stay the morning's).
  */
 function nightCard({ card, park }: EndingAct): CardView {
-  return { card: 'ending', ending: card.ending, ...(card.out === undefined ? {} : { out: card.out }), title: card.ending === 'contain' ? 'Contained' : 'Escaped', lines: [endedLine(card)], ...deathLines(card, park), score: null }
+  return { card: 'ending', ending: card.ending, ...(card.out === undefined ? {} : { out: card.out }), title: card.ending === 'contain' ? 'Contained' : 'Escaped', lines: [endedLine(card)], ...deathLines(card, park), ...livingLine(card), score: null }
+}
+
+/** Out by the town's gate he is told of the men who answered him by name on the radio all night (new-1: he never met them): who of them lived. */
+function livingLine(card: EndingCard): { living?: string } {
+  const names = card.out === 'town' ? card.fates.filter((f) => f.fate === 'survived').map((f) => f.name) : []
+  if (names.length === 0) return {}
+  return { living: names.length === 1 ? `${names[0]} is alive.` : `${names.slice(0, -1).join(', ')} and ${names.at(-1)} are alive.` }
 }
 
 function deathLines(card: EndingCard, park: ParkState): { deaths: string[]; faces: (MemberId | null)[] } {

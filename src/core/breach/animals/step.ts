@@ -680,7 +680,7 @@ function fodderStep(t: Tick, given: Actor, alerted: readonly PackId[]): Actor {
       const paces = mind !== undefined && t.level.heights !== undefined
       const open = openTo(t, a) || (paces && distance(a.at, t.player.at) <= PROWLERS.hunt.overMetres && nearInHeight(t, a, HEIGHTS.bite) && !walledOff(t, a, a.at))
       const inReach = distance(a.at, t.player.at) <= FODDER.stalkMetres + EPSILON && open
-      const barked = mind === undefined || (t.input.tick as number) - (mind.since as number) >= PROWLERS.hunt.barkSeconds * TICK_HZ
+      const barked = mind === undefined || (t.input.tick as number) - (mind.since as number) >= (t.input.busy === true ? PROWLERS.hunt.busy.barkSeconds : PROWLERS.hunt.barkSeconds) * TICK_HZ
       const free = !t.growls || (barked && !t.resting && !committedElse(t, a.id))
       if (striker && seen && inReach && free && (flank ? shown > EPSILON : shown >= FODDER.showSeconds - EPSILON)) return crouched(t, { ...sensed, shown })
       // R182 (1): come up on you out of your view, it does not walk round into it: it turns to you and growls from where it is.
@@ -1434,10 +1434,10 @@ function told<A extends Telling>(t: Tick, by: ActorId | 'headline', a: A): A {
     return { ...a, toldAt: t.input.tick }
   }
   if (fresh(t, a) || t.resting) return a
-  const seen = inFrame(t, a.at, a)
-  t.events.push({ kind: 'tell', by, at: a.at, inSeconds: growlAsks(seen), seen })
+  const seen = inFrame(t, a.at, a), soon = seen || (t.input.busy === true && by !== 'headline')
+  t.events.push({ kind: 'tell', by, at: a.at, inSeconds: growlAsks(soon), seen })
   const { toldSeen: _was, ...rest } = a
-  return { ...rest, toldAt: t.input.tick, ...(seen ? { toldSeen: true as const } : {}) } as A
+  return { ...rest, toldAt: t.input.tick, ...(soon ? { toldSeen: true as const } : {}) } as A
 }
 
 /** R139: at an attack's start, a striker not in your frame lately tells at once, so its hit need not wait. R182 (1): every striker growls. */
