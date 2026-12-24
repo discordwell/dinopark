@@ -292,7 +292,7 @@ export const REFUSED = (r: AreaRefusal, area?: Area, anyWay = false): string => 
  */
 export const ROOM_SAYS = (it: string, area: Area, areaName: string, f: Found, needs: number | null): { readonly text: string; readonly button: string | null; readonly good: boolean } => {
   const { best, makes } = f, unfed = best !== null && needs !== null && best.way.fed === 0
-  if (best && !unfed) return { text: `Gold is the best place here for ${it}, ${money(best.way.priceM)}.`, button: null, good: true }
+  if (best && !unfed) return { text: `Gold is the best place here for ${it}, ${money(best.way.priceM)}.${best.way.mate === 1 ? ' There is room in its sight for another of its kind.' : best.way.mate === 0 ? ' There is no room in its sight for a mate.' : ''}`, button: null, good: true }
   const lead = unfed ? `No keeper gets to any ground ${it} fits on here.` : `${capped(it)} fits nowhere here yet.`
   if (makes) {
     const what = makes.what === 'yard' ? 'A keepers’ yard' : makes.what === 'crate' ? null : THING(area, makes.id), m = money(makes.priceM)

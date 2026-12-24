@@ -92,4 +92,4 @@ export const WISH_GIVES: Readonly<Record<string, Asked>> = { flock: ['crown', 'c
  * Animals of one kind that share so many traits make a breed, once so many of them live here. Named, it is a thing people come
  * for (R311): each of it draws as the first of its kind does, so many of them in one area; without a name the second draws half.
  */
-export const BREED = { animals: 3, traits: 3, most: 4 } as const
+export const BREED = { animals: 3, traits: 3, most: 4, /** Letters its name has: it stands on cards and on the printed map, never on a pen's board, which takes eight (day-2, 2026-12-24: "Brambling" became "The Bramblin"). */ nameMax: 14 } as const

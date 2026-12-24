@@ -6,7 +6,7 @@
  * else moved, a yard built, somebody crated up. What it proposes has been done whole on a copy, its ways with it, and the thing
  * in hand stood after it. It works in small steps, so that a screen can look while it draws.
  */
-import { MOVE_IN, OURS, type HeartId } from '../data/areas.ts'
+import { HATCHERY, MOVE_IN, OURS, type HeartId } from '../data/areas.ts'
 import { BUILDING_SIDE, FB_SPECIES, MOVE, STARS } from '../data/frontBack.ts'
 import { WILD } from '../data/control.ts'
 import { cachedField, lifted } from '../frontback/actions.ts'
@@ -18,6 +18,7 @@ import { areaAct, type AreaAct } from './acts.ts'
 import { waysAt, type IsleWay } from './facing.ts'
 import { fitCorners, partSide, type Part } from './fits.ts'
 import { loudCells, viewCells } from './reading.ts'
+import { screens, sees } from './sight.ts'
 import { LENT_M, dropGround, fromDraft, lent, newArea, siteDraft } from './site.ts'
 import { areaOf, areaPriceM, withArea, type Area, type Isle } from './state.ts'
 
@@ -97,9 +98,20 @@ function wayAt(isle: Isle, id: HeartId, hand: InHand, s: Pick<Spot, 'corner' | '
   const area = areaOf(isle, id)!, own = hand.ignore >= 0 ? hand.ignore : area.site.nextId
   const [way] = waysAt(isle, id, own, (turn) => hand.act(id, s.corner, turn), [s.turn])
   if (!way) return null
-  if (hand.kind !== 'station') return { corner: s.corner, turn: s.turn, way }
+  if (hand.kind !== 'station') return { corner: s.corner, turn: s.turn, way: 'pen' in hand.part && area.brood ? { ...way, mate: roomForTwo(way, id, own, hand) } : way }
   const calls = [doorOf(area.site.buildings[0]!), ...area.site.pens.filter((p) => WILD[p.species].nature !== 'grazer').map((p) => penEnds(p).front)].filter((c) => c >= 0)
   return { corner: s.corner, turn: s.turn, way: { ...way, fed: -Math.round(callsOf(calls, s.corner) / 2) } }
+}
+/** Whether one that stands there with nobody of its kind in sight has room for one: a pen as large, fed, that the two see each other from: 1; 2 where it has its mate already, 0 where there is no such ground. (day-2, 2026-12-24: a grown one set on the gold for $3.9M, with no ground beside it for whom it was meant for.) */
+function roomForTwo(way: IsleWay, id: HeartId, own: number, hand: InHand): number {
+  const after = way.tried.after.areas.find((a) => a.area.id === id)!, me = after.brood?.parents.find((p) => p.pen === own), pen = after.area.site.pens.find((p) => p.id === own)
+  if (!me || !pen || me.mate !== null || !('pen' in hand.part)) return 2
+  const side = partSide(hand.part), walk = stepsWithFood(lent(after.area)), shut = screens(after.area), cells = squareCells(pen.corner, sideOf(pen)) ?? [], reach = FB_SPECIES[hand.part.pen].reach
+  return Number(TURNS.some((turn) => fitCorners(after.area, hand.part, turn).some((corner) => {
+    if (cheb(corner, pen.corner) > HATCHERY.sight + side) return false
+    const n = walk[endsOf(corner, side, turn).back] ?? -1
+    return n >= 0 && n <= reach && sees(shut, cells, squareCells(corner, side)!)
+  })))
 }
 /** Whether a place will do: for an animal, that it is fed there. */
 const does = (hand: InHand, p: Place | null): p is Place => p !== null && (!('pen' in hand.part) || p.way.fed > 0)

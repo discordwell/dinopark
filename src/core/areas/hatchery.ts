@@ -259,7 +259,7 @@ export function broodStep(area: Area, read: BroodReading, tally: Tally): Area {
     // With no room in the yard for all that hatch, they wait on their lamp.
     const hatch = c.settled ? c.eggs.length : c.keep
     const other = read.first !== null && c.species !== read.first
-    if (c.days + STEP < c.needs || young.length + hatch > read.holds.room || (other && young.filter((y) => y.species !== read.first).length + hatch > read.holds.room - EGGS.saves.room)) { lie.push({ ...c, days: Math.min(c.needs, c.days + STEP) }); continue }
+    if (c.days + STEP < c.needs || young.length + hatch > read.holds.room || (other && !c.now && young.filter((y) => y.species !== read.first).length + hatch > read.holds.room - EGGS.saves.room)) { lie.push({ ...c, days: Math.min(c.needs, c.days + STEP) }); continue }
     let now = c
     if (!c.settled) {
       const s = settledWith(c, nurseKeeps(c, tally.bred.want))
@@ -304,4 +304,4 @@ export function withYoung(area: Area, key: number, change: (y: Young) => Young |
   return to ? { ...area, brood: { ...area.brood!, young: area.brood!.young.map((q) => (q.key === key ? to : q)) } } : null
 }
 export const isGrown = (y: Young): boolean => y.days >= HATCHERY.growDays
-export const goodName = (name: string): string | null => { const n = name.trim(); return n && n.length <= NAME_MAX ? n : null }
+export const goodName = (name: string, most: number = NAME_MAX): string | null => { const n = name.trim(); return n && n.length <= most ? n : null }

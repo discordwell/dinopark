@@ -15,7 +15,7 @@ import { cornerSpot, settled, spotAt, sxOf, syOf } from '../frontback/pieces.ts'
 import { layGates } from '../frontback/grounds.ts'
 import { coastersClear } from '../frontback/coasterAct.ts'
 import { fromCrate, linesClear, type LineAction } from '../frontback/lineAct.ts'
-import type { Asked } from '../data/breeding.ts'
+import { BREED, type Asked } from '../data/breeding.ts'
 import { NO_BRED, enrolled, forSale, ownedOf, renamed, type Owned } from './bred.ts'
 import { emptyOf, fenceM, fitsIn, housed, movedIn, theirs, type Mover } from './empty.ts'
 import { hasJar, hasLab, mayNudge, twinM, writeEgg, writeM, written } from './laboratory.ts'
@@ -61,6 +61,8 @@ export type AreaAct =
   | { readonly do: 'pair'; readonly area: HeartId; readonly a: number; readonly b: number }
   /** An egg on the lamp kept; with as many kept as may be, the others go to other parks. */
   | { readonly do: 'egg'; readonly area: HeartId; readonly clutch: number; readonly egg: number }
+  /** One that is ready and waits for room let into the place in the yard the nurse keeps for the animal he wants (R363). */
+  | { readonly do: 'hatch'; readonly area: HeartId; readonly clutch: number }
   /** A grown young one, or one in its crate, into the pen of another of its kind, beside that one's mate; the other goes into a crate. Or into a pen that stands empty (R331), of whatever kind it is. */
   | { readonly do: 'swap'; readonly area: HeartId; readonly pen: number; readonly from: Exclude<Owned['at'], { readonly kind: 'pen' }> }
   /** The one of a kind that is for sale, into a pen that stands empty. */
@@ -231,7 +233,7 @@ export function areaAct(isle: Isle, a: AreaAct): AreaOutcome {
     return out.ok ? pay({ ...out.isle, cashM: isle.cashM }, crated.priceM + out.priceM - MOVE_IN.crateM, out.laid) : out
   }
   if (a.do === 'breed') {
-    const name = goodName(a.name)
+    const name = goodName(a.name, BREED.nameMax)
     if (!name || !a.shows.length || isle.bred.breeds.some((b) => b.name === name)) return no({ code: 'name' })
     return pay({ ...isle, bred: { ...isle.bred, breeds: [...isle.bred.breeds, { name, species: a.species, shows: a.shows }] } }, 0)
   }
@@ -376,6 +378,12 @@ export function areaAct(isle: Isle, a: AreaAct): AreaOutcome {
       const kept = c.kept.includes(a.egg) ? c.kept.filter((i) => i !== a.egg) : [...c.kept, a.egg], full = kept.length >= c.keep
       const s = full ? settledWith(c, kept) : { clutch: { ...c, kept }, paidM: 0 }
       return done({ ...area, brood: { ...area.brood!, clutches: area.brood!.clutches.map((x) => (x === c ? s.clutch : x)) } }, -s.paidM)
+    }
+    case 'hatch': {
+      const c = area.brood?.clutches.find((x) => x.key === a.clutch)
+      if (!c) return no({ code: 'unknown', id: a.clutch })
+      if (c.now) return no({ code: 'same' })
+      return done({ ...area, brood: { ...area.brood!, clutches: area.brood!.clutches.map((x) => (x === c ? { ...c, now: true } : x)) } }, 0)
     }
     case 'write': {
       const c = area.brood?.clutches.find((x) => x.key === a.clutch), e = c?.eggs[a.egg]
