@@ -216,6 +216,10 @@ export interface RoomsNight {
   readonly acts?: readonly { readonly what: 'gate' | 'wheel' | 'wheelQuiet' | 'lid'; readonly at: Vec2 }[]
   /** How far up each pressure door of the zone you are under is, 0 shut to 1 (roomDoors.ts). Absent: all shut, or you are not below. */
   readonly doors?: readonly number[]
+  /** A hatch's wheel your hands are at since E went down there; `goes`: E was let go at once and they turn on by themselves (rooms.ts turnsOn). Absent: at none. */
+  readonly turns?: { readonly since: Tick; readonly goes?: true }
+  /** E, down still, has done something already: held on it opens no gate as well. */
+  readonly spent?: true
   /** The times you have come up out of a hatch. Absent: never. */
   readonly outs?: number
   /** The first times that have been, in their order. Absent: none. */

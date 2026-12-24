@@ -34,6 +34,8 @@ export const ROOM = {
   /** [guess] The hatch, its wheel and the lever are worked from within this many metres (the rack's, PLAYER.useRangeMetres). Undo: any. */
   reachMetres: PLAYER.useRangeMetres,
   /** [09] rule 2, 08 section 5.3: "Turning the wheel takes time, about 3 seconds". It keeps its turn when let go. Undo: 0 (a press opens it). */
+  /** E let go within so long of going down at a wheel was a press, and they turn it to its end by themselves (far-4, 1012 to 1018 and 744: a gate wanted a press and a hatch wanted E held: "that cost me seconds twice"). */
+  tapSeconds: 0.4,
   wheelSeconds: 3,
   /**
    * 2026-12-23 (one-2, 545 to 550: E pressed at a hatch in the middle of the picture, a step too far off, a raptor behind him): the wheel is taken from
