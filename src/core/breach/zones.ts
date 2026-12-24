@@ -142,9 +142,10 @@ function nightsOf(p: PenChoice): readonly PenHold[] {
 /**
  * R235: what each pen of a zone holds: of every way its pens can stand, the one with two ways in that differ, no more than one pen
  * open to anyone (and that only where this night's draw says the zone has one), something on its round, and the fewest
- * packs brought in from outside; what is left equal, the seed decides.
+ * packs brought in from outside; what is left equal, the seed decides. On the journey (R339) `gaps` is how far each lies from the area's gate, and of the pens that
+ * stand open one is among the nearest: the only one that did was 565 m off, and the area took a quarter of an hour.
  */
-function holdsOf(pens: readonly PenChoice[], seed: number, zone: number, late: number): readonly PenHold[] {
+function holdsOf(pens: readonly PenChoice[], seed: number, zone: number, late: number, gaps: readonly number[]): readonly PenHold[] {
   const rng = createRng(seed).fork(`rooms:${zone}`)
   const wantsOpen = rng.fork('open').next() < PEN_WAYS.openShare
   const taste = pens.map((p) => new Map(nightsOf(p).map((h) => [h, rng.fork(`${p.animal.pen}:${h}`).next() * 6] as const)))
@@ -152,7 +153,9 @@ function holdsOf(pens: readonly PenChoice[], seed: number, zone: number, late: n
     const kinds = new Set(holds)
     const opens = holds.filter(open).length
     const held = holds.filter((h) => h === 'held').length
+    const walk = late === 0 || opens === 0 ? 0 : (Math.min(...gaps.filter((_, i) => open(holds[i]!))) - Math.min(...gaps)) / WORSE.walk
     return (
+      walk +
       (kinds.size < 2 && held === 0 ? 200 : 0) + (opens === holds.length ? 120 : 0) + Math.max(0, opens - WORSE.ways[late]!) * 60 +
       (late > 0 ? Math.max(0, WORSE.ways[late]! - opens) * 25 : wantsOpen ? (opens === 0 ? 10 : 0) : opens * 40) + (held === 0 ? 15 : (held - 1) * 8) - kinds.size * 6 +
       holds.reduce((s, h, i) => s + (h === 'feeding' ? 8 : 0) + taste[i]!.get(h)!, 0)
@@ -461,7 +464,7 @@ export function layZones(act: Pick<BreachAct, 'park'>, given: BreachLevel & { re
     masts.add(mast.cell)
     const roomBox: Bounds = { min: sub(mast.at, ROOM.half), max: add(mast.at, ROOM.half) }
     const choices = group.map(choiceOf)
-    const holds = holdsOf(choices, given.seed, z, late)
+    const holds = holdsOf(choices, given.seed, z, late, group.map((i) => distance(mids[i]!, given.way.town.gate.at)))
     const hatches = group.map((i, k): ZoneHatch => {
       const c = choices[k]!
       const hold = holds[k]!

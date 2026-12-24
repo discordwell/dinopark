@@ -83,7 +83,8 @@ function pairsOf(spec: RoadSpec, lies: Lies, huts: readonly SiteCell[], blocks: 
   const rng = createRng(spec.seed).fork('pairs')
   const trunk = lies.fork === null ? 0 : offLine(lies.lines[0]!, lies.fork).along
   const metres = trunk + lies.lines.reduce((n, l) => n + metresOf(l) - trunk, 0)
-  const n = Math.max(L.least, Math.min(L.most, Math.round((metres / L.every) * (1 + L.late * (spec.late / 3)))))
+  // The road to the town is the big one's (R335): beside it there are the fewest.
+  const n = spec.to.includes('town') ? L.least : Math.max(L.least, Math.min(L.most, Math.round((metres / L.every) * (1 + L.late * (spec.late / 3)))))
   // Places down the arms by turns, as far apart as there is room for.
   const places: Vec2[] = lies.lines.flatMap((l) => Array.from({ length: Math.floor(metresOf(l) / 12) }, (_, i) => pointAlong(l, 6 + 12 * i)))
     .map((p) => add(p.at, scale({ x: -p.along.z, z: p.along.x }, (rng.next() < 0.5 ? -1 : 1) * (8 + 16 * rng.next()))))
