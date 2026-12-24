@@ -39,13 +39,13 @@ import { withoutScreen } from './ownHands.ts'
 import { GATE_LEAVE, TOWN_GATE } from '../data/mapNight.ts'
 import { bigByNet, bigHasGone } from '../breach/animals/bigWay.ts'
 import { fromGateFrame, leavingFor, townLampsLit, underGate } from '../breach/gateLeave.ts'
-import { breathingOf } from '../breach/breath.ts'
+import { townBreath } from '../breach/townRoad.ts'
 import { foldedMapOf, keycapsOf } from './keycaps.ts'
 import { belowRoom, eyeDrop, keeperGaps, roomEntities, roomLamps, roomHoldShare, roomMoments, roomViewOf, zonePen } from './roomView.ts'
 import { landFrame, landScenery } from './landView.ts'
 import { besideRoad, leavesOf, roadGates, shutLeaves } from './roadView.ts'
 import { fanYawOf, mapNightViewOf, wayViewOf } from './wayView.ts'
-import { townAir, townBreath, townFrame, townMoments, townViewOf } from './townView.ts'
+import { townAir, townFrame, townMoments, townViewOf } from './townView.ts'
 import { gunHolds } from '../breach/mapNight.ts'
 import { smallOnes } from '../breach/stirs.ts'
 import { crankAt, holderOf, zoneBelow } from '../breach/roomPlace.ts'
@@ -2280,7 +2280,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   // Round sixteen (R132 (2), actors' 20:53Z: "the only shake a player ever feels is a member's: it says 'I was hit'"): the
   // camera shakes for a hit you take, never for one a man takes for you.
   const hurt = hurtOf(b)
-  const breathing = townBreath(level, b, breathingOf(b)), rides = ridesIn(b)
+  const breathing = townBreath(level, b), rides = ridesIn(b)
   return {
     ...(rides === undefined ? {} : { rides }),
     ...(b.boarding === undefined ? {} : { boarding: { seconds: (b.tick - b.boarding) / TICK_HZ, of: HELI_BOARD.seconds } }),

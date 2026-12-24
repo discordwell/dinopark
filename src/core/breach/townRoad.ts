@@ -10,6 +10,7 @@ import type { MemberId, Tick } from '../../contract/ids.ts'
 import type { TownEnd } from '../../contract/journey.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { GateLeave } from '../../contract/way.ts'
+import type { Breathing } from '../../contract/view.ts'
 import { PLAYER } from '../data/breach.ts'
 import { HEIGHTS } from '../data/ground.ts'
 import { GATE_LEAVE } from '../data/mapNight.ts'
@@ -23,6 +24,7 @@ import { add, distance, scale, type Vec2 } from '../geom/vec2.ts'
 import { groundAt, inTheWay, isEdge, worldOf } from '../ground/world.ts'
 import { offLine, pointAlong } from '../journey/roadLine.ts'
 import { fromGate, onHouse, pastGate } from '../journey/townEnd.ts'
+import { breathingOf } from './breath.ts'
 import { stride, wrapAngle } from './player.ts'
 import { stooped } from './stoop.ts'
 
@@ -125,4 +127,12 @@ export function airOver(b: Pick<BreachState, 'tick' | 'leaving'>): number {
 export function townLampOn(b: Pick<BreachState, 'tick' | 'leaving'>): boolean {
   const t = wokeFor(b) - T.lampAt
   return t >= 0 && !T.lampStutters.some(([from, to]) => t >= from && t < to)
+}
+
+/** His own breath, however he came: he hears it from the slam on, while there is nothing else to hear, and less as the windows are lit. */
+export function townBreath(level: Pick<BreachLevel, 'road'>, b: BreachState): Breathing | undefined {
+  const own = breathingOf(b)
+  if (townOf(level) === undefined || b.leaving === undefined) return own
+  const B = T.breath, heavy = B.heavy * (1 - Math.max(0, Math.min(1, (wokeFor(b) - B.till) / B.fades)))
+  return heavy <= (own?.heavy ?? 0) ? own : { heavy, spent: own?.spent === true, clock: b.tick / TICK_HZ }
 }

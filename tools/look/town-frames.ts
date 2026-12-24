@@ -3,6 +3,7 @@
 //   --at    seconds since the first window was lit; `dark`: 3 s before it; `slam`: as the leaves meet; `call:N`: N seconds after the men began to call; `black:N`: after it grows dark
 //   --men   who lives: all; `one`: one of them is dead; none
 //   --eyes  metres down the way, on its middle, looking to the first lamp; `s,side` that far to the right of the gate's axis; `s,side>s,side,y` looks at a place y metres over its ground; `gate` back at the gate from 14 m
+//   --ask=U,V  what is drawn at that place of each picture (0 to 1 from its left and its top), nearest first
 //   --states  only writes dist/look-states/town-MEN-AT.json; `--at=before` 9 m before the gate, everything opened, to be played from (tools/proof/hand.ts, ?state=look-states/town-all-before.json), `--at=before-big` with the big one near
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -91,6 +92,7 @@ else {
         await page.screenshot({ path: to, type: 'jpeg', quality: 86, timeout: 300_000 })
         const cost = await page.evaluate(() => (window as unknown as { __fpCost?: () => { calls: number; triangles: number; meshes: Record<string, number> } }).__fpCost?.() ?? null)
         console.log(`${who} ${at} ${name}: ${cost === null ? '' : `calls ${cost.calls} triangles ${cost.triangles}`}`)
+        if (flags.has('ask')) { const [u, v] = flags.get('ask')!.split(',').map(Number) as [number, number]; console.log((await page.evaluate(([a, b]) => (window as unknown as { __fpAt: (u: number, v: number) => string[] }).__fpAt(a!, b!), [u, v])).slice(0, 5).join('\n')) }
         if (cost && flags.has('meshes')) console.log('   ', Object.entries(cost.meshes).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(', '))
       }
     }
