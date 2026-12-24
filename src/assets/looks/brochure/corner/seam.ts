@@ -3,8 +3,8 @@
  * (../pen-look.ts), and what lies on everything there, by its ground. One dress for the platform's roof, the lamps, the stands and
  * the plants, so that they are of a piece; the stones have their own (`STONES`). Sizes in metres, +Y up.
  */
-import { readWear, stonesAre, type Wear } from '../../../../core/data/corners.ts'
-import { GARDEN_INKS, lampLight } from '../garden/seam.ts'
+import { lightOf, readWear, stonesAre, type Wear } from '../../../../core/data/corners.ts'
+import { GARDEN_INKS } from '../garden/seam.ts'
 import { habitats } from '../habitat.ts'
 import { blue, gold, ink, paper, red, sea, type Cut } from '../ink.ts'
 import { PEN_LOOKS, type PlantLook } from '../pen-look.ts'
@@ -33,17 +33,12 @@ export interface Dress {
 const CLOTH: readonly (readonly [string, string])[] = [[sea, paper], ['#a85a34', '#ffdd99'], [red, paper], ['#ffffff', '#a9cfe0'], [ink, gold], ['#8f63d9', '#ffc2d8']]
 const FRAME: readonly (readonly [string, string])[] = [[sea, gold], ['#7a4126', '#e6a05c'], [paper, red], ['#ffffff', '#b9d3e0'], [ink, gold], ['#5f3fa0', '#ff6fa3']]
 const BOARD: readonly (readonly [string, string])[] = [[gold, sea], [red, paper], ['#2f9e4b', '#d9f06a'], ['#8f63d9', '#ff9dc0']]
-/** The sign's light first, since its board is what is read from afar; then the fence's; then the ground's. */
-const SIGN_LIGHT = [null, '#ff8d7e', '#b4f28a', '#c39bff'] as const
-const FENCE_LIGHT = [null, '#ffb46b', '#ff8d7e', null, '#ffd257', '#ffa3c6'] as const
-const SOIL_LIGHT = [null, null, '#ffb070', null, '#d3b0ff', '#bfe9ff'] as const
-
 export function dressOf(w: Wear): Dress {
   const home = habitats[w.species], soil = PEN_LOOKS.ground[w.ground] ?? home, plants = PEN_LOOKS.plants[w.plants] ?? home
   const hand = w.ink ? GARDEN_INKS[w.ink - 1]! : null, [frame, trim] = FRAME[w.fence]!
   return {
     cloth: hand ? [hand, hand === paper ? blue : paper] : CLOTH[w.fence]!, board: hand && w.sign === 0 ? [hand, paper] : BOARD[w.sign]!, frame, trim,
-    light: hand ? lampLight(hand) : SIGN_LIGHT[w.sign] ?? FENCE_LIGHT[w.fence] ?? SOIL_LIGHT[w.ground] ?? null,
+    light: lightOf(w),
     lies: LIES[w.ground]!, soil, leaves: plants.leaves, flower: plants.flower, crown: plants.crown,
   }
 }

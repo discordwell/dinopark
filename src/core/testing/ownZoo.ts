@@ -71,6 +71,15 @@ export function headed(park: FbPark): FbPark {
   return out
 }
 
+/** The park with every pen dressed another way, and the walk to it (R350): the test page's `&walks=all`. */
+export function cornered(given: FbPark): FbPark {
+  const LOOKS = [[4, 5, 2, 0], [2, 2, 4, 1], [5, 4, 3, 3], [1, 3, 1, 0], [3, 1, 3, 2], [0, 0, 0, 0]] as const
+  return given.pens.reduce((park, p, i) => {
+    const [fence, ground, plants, sign] = LOOKS[i % LOOKS.length]!, out = act({ ...park, cashM: 1e4 }, { type: 'dress', id: p.id, look: { fence, ground, plants, sign, walk: { day: 0 } } })
+    return out.ok ? { ...out.park, cashM: park.cashM } : park
+  }, given)
+}
+
 /** The park with a closed ring of hedges round a block of its cells, a spot out from it: a zone somebody walled shut. */
 export function hedgedRound(given: FbPark, x0: number, y0: number, x1: number, y1: number): FbPark {
   let park = given

@@ -6,7 +6,7 @@
  * meadow's flowers and scrub. The builder, the console and the paper map lay the same plan.
  */
 import { groundFields, serviceApproaches } from '../../assets/looks/brochure/index.ts'
-import { WORN, isWorn } from '../../assets/looks/brochure/corner/index.ts'
+import { WORN, isWorn } from '../../core/data/corners.ts'
 import type { EntityView, ExhibitRecord, MeadowView } from '../../contract/view.ts'
 import { penExhibits } from './exhibits.ts'
 import { dayGround, islandForms } from './island.ts'

@@ -5,14 +5,16 @@
 import { FACING, gardenAsset, pieceVariant, statueVariant } from '../../assets/looks/brochure/garden/index.ts'
 import type { AssetName } from '../../contract/asset-names.ts'
 import type { NightPiece, OwnLevel } from '../../contract/ownPark.ts'
-import type { EntityView } from '../../contract/view.ts'
+import type { EntityView, SceneryView } from '../../contract/view.ts'
+import { PIECE_WEARS } from '../../core/data/corners.ts'
+import { wornOn } from '../../core/view/landView.ts'
 import { lookOf } from '../../core/data/genes.ts'
 import { SCENERY } from '../../core/data/scenery.ts'
 
 /** What is left of it: an end each side of a gap, or a heap as wide as it stood. */
 const LEFT: Readonly<Partial<Record<NightPiece['kind'], AssetName>>> = { hedge: 'garden.hedgeTorn', wall: 'garden.wallTorn' }
 
-function drawn(p: NightPiece): EntityView {
+function drawn(p: NightPiece, corners: SceneryView['corners']): EntityView {
   const spec = SCENERY[p.kind], at = { x: p.x, y: p.y, z: p.z }
   const base = { key: `own:${p.kind}:${p.id}`, at, clip: null, clipTime: 0, scale: 1, length: null, tint: 'none' as const }
   if (p.broken === true) {
@@ -21,7 +23,13 @@ function drawn(p: NightPiece): EntityView {
   }
   // A fountain the water has stopped in stands dry (garden/hand.ts).
   const look = p.kind === 'fountain' && p.runs !== true ? p.look + 2 : p.look
-  return { ...base, asset: gardenAsset(p.kind), facing: spec.run ? 0 : FACING[p.turn], variant: p.kind === 'statue' && p.of ? statueVariant(p.look, { pen: -1, ...p.of }) : pieceVariant(look, p.ink, p.joins), ...(p.of?.genes ? { traits: lookOf(p.of.species, p.of.genes) } : {}) }
+  return { ...base, asset: gardenAsset(p.kind), facing: spec.run ? 0 : FACING[p.turn], variant: p.kind === 'statue' && p.of ? statueVariant(p.look, { pen: -1, ...p.of }) : pieceVariant(look, p.ink, p.joins) + PIECE_WEARS * wears(p, corners), ...(p.of?.genes ? { traits: lookOf(p.of.species, p.of.genes) } : {}) }
 }
 
-export const ownStills = (own: OwnLevel | undefined): EntityView[] => (own?.pieces ?? []).map(drawn)
+/** What a lamp, a stall or a bench of his with no colour of its own wears, as by day (builder/fbScene.ts wornBy). */
+function wears(p: NightPiece, corners: SceneryView['corners']): number {
+  const w = p.ink === 0 && (p.kind === 'lamp' || p.kind === 'stall' || p.kind === 'bench') ? wornOn(corners)(p) : undefined
+  return w === undefined ? 0 : p.kind === 'lamp' ? w.lamps : w.stands
+}
+
+export const ownStills = (own: OwnLevel | undefined, corners?: SceneryView['corners']): EntityView[] => (own?.pieces ?? []).map((p) => drawn(p, corners))

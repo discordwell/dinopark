@@ -40,6 +40,15 @@ export function readWear(code: number): Wear | null {
 /** No wear's code reaches this: what a variant already says stands over it. */
 export const WEARS = 1 + 7 * 6 * 5 * 6 * 4 * 7
 
+/** A stand, a parasol, a flag or a lamp of the walk's own says what it wears over this, clear of the night's faces on their banners (WALK_LAMP). */
+export const WORN = 1000
+/** And over their own variants: a themed tower (looks/brochure/tower.ts), and a piece the player laid himself (looks/brochure/garden). */
+export const TOWER_WEARS = 24
+export const PIECE_WEARS = 1024
+/** The pieces of the walk's own life that wear their corner. */
+const STANDS: ReadonlySet<string> = new Set(['prop.ices', 'prop.parasol', 'prop.flags', 'prop.flowerbed'])
+export const isWorn = (asset: string): boolean => STANDS.has(asset)
+
 /** The stones of a walk: 0 as walks come, 1 to 5 a ground of the pens', 6 and up an animal's own ground as its pen comes. */
 export const stonesOf = (w: Pick<Wear, 'species' | 'ground'>): number => (w.ground > 0 ? w.ground : 6 + WHO.indexOf(w.species))
 export const stonesAre = (stones: number): Pick<Wear, 'species' | 'ground'> | null =>
@@ -73,3 +82,20 @@ export function stoneAt(p: Paving, joins: number, x: number, z: number, roll: nu
 }
 /** Metres before the edge of a square over which its stones go over into the next one's. */
 const BLEND = 10
+
+/**
+ * The light of a corner's lamps and the colour of their glass, by what is chosen by hand, else by the sign, the fence, the ground, whichever
+ * first has one; null: the warm light every lamp has. Here and not with the art, since the night's lamps are the rules' to light.
+ */
+const INK_LIGHT = [null, null, null, '#ff8d7e', '#ffa3c6', '#bb96ff', '#74f2ef'] as const
+const SIGN_LIGHT = [null, '#ff8d7e', '#b4f28a', '#c39bff'] as const
+const FENCE_LIGHT = [null, '#ffb46b', '#ff8d7e', null, '#ffd257', '#ffa3c6'] as const
+const SOIL_LIGHT = [null, null, '#ffb070', null, '#d3b0ff', '#bfe9ff'] as const
+export const lightOf = (w: Wear): string | null => (w.ink ? INK_LIGHT[w.ink]! : SIGN_LIGHT[w.sign] ?? FENCE_LIGHT[w.fence] ?? SOIL_LIGHT[w.ground] ?? null)
+/** The same for the night's ground, where a tint has to be deeper to be told from the next: 0 to 1 each. */
+export function lampTint(code: number): readonly [number, number, number] | null {
+  const w = readWear(code), ink = w && lightOf(w)
+  if (!ink) return null
+  const n = parseInt(ink.slice(1), 16), rgb = [n >> 16, (n >> 8) & 255, n & 255].map((v) => (v * v) / 65025) as [number, number, number], most = Math.max(...rgb)
+  return [rgb[0] / most, rgb[1] / most, rgb[2] / most]
+}

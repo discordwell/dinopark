@@ -38,7 +38,7 @@ import { cutAt, type Cut } from '../testing/cut.ts'
 import { BUILDING_SIDE, type FenceKind } from '../data/frontBack.ts'
 import { leaderOf } from './attention.ts'
 import { groundsAtCut } from './grounds.ts'
-import { ownCells, ownCoastersOf, ownParkOf } from './ownPark.ts'
+import { ownCells, ownCoastersOf, ownCornersOf, ownParkOf } from './ownPark.ts'
 import { withoutRides } from './rides.ts'
 import { reading } from './hand.ts'
 import type { NightReport } from './morning.ts'
@@ -179,7 +179,7 @@ export function parkStateOf(built: FbPark): ParkState {
   const bunker = controls[0] ? doorSide(controls[0]) : (near((c, onto) => !domeOnGate(cell(doorOf(vc)), { inside: cell(c), outside: cell(onto) })) ?? near())
   if (bunker !== null) for (const on of [taken, supplied]) on.add(bunker)
   const strongpoint = shelter ? doorSide(shelter) : near()
-  const own = ownParkOf(built), coasters = ownCoastersOf(built)
+  const own = ownParkOf(built), coasters = ownCoastersOf(built), corners = ownCornersOf(built)
   return {
     version: 1,
     rulesVersion: RULES_VERSION,
@@ -207,6 +207,7 @@ export function parkStateOf(built: FbPark): ParkState {
     leader: leader === null ? null : penId(leader),
     ...(own === undefined ? {} : { own }),
     ...(coasters === undefined ? {} : { coasters }),
+    ...(corners === undefined ? {} : { corners }),
     // 06 rule 2: the park's open grounds as the cut gives them, for the night to walk and the band to read (gameplay's ask, 04:40Z).
     grounds: groundsAtCut(park).map((g) => ({ id: g.id, name: g.name, cells: g.cells.map(cell), front: cell(g.front), back: g.back >= 0 ? cell(g.back) : null, head: g.head, hunter: g.hunter, ...(g.hunter && isPackSpecies(g.species) ? { species: g.species } : {}), out: g.out === 'out' })),
   }

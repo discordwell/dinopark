@@ -64,6 +64,7 @@ import type { Rect } from '../builder/boxPlace.ts'
 import { dullClicks } from '../running/dullClicks.ts'
 import { openControl, readyControl, type ControlView } from '../control/controlScreen.ts'
 import { createAnimalCard, roomBeside } from '../running/animalCard.ts'
+import { createAloud } from '../running/aloud.ts'
 import { createDusk, type Light } from '../running/dusk.ts'
 import { createHud, letterNote, stampNote } from '../running/hud.ts'
 import { createLife } from '../running/life.ts'
@@ -785,6 +786,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   /** Under the pointer, in the metres of the area in view. */
   const pointOf = (p: { x: number; y: number } | null): { x: number; z: number } | null => { const g = p && scene.groundAt(p.x, p.y), s = areaSpec(active); return g && { x: g.x - s.x, z: g.z - s.z } }
   const people = new Map<HeartId, ReturnType<typeof createPeople>>()
+  const alouds = new Map<HeartId, ReturnType<typeof createAloud>>()
   const lives = new Map<HeartId, ReturnType<typeof createLife>>()
   /** The pen whose animal was last heard as its card opened. */
   let heardOn: number | undefined
@@ -1650,13 +1652,13 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       for (const c of called) if (toPage(c.x, c.z)) cues.push({ sound: 'animal.call', at: { x: areaSpec(active).x + c.x, y: 2, z: areaSpec(active).z + c.z }, volume: 0.4, by: penById(run.park, c.pen)!.species, cents: voiceCents(penById(run.park, c.pen)!.genes) })
     }
     for (const [id, w] of r.walks) heard.set(id, w.run.told)
-    const said = saidNow()
-    if (!said) asked = null
+    const answer = saidNow(), said = answer ?? (run && folk && !whole ? of(alouds, active, () => createAloud((x, z) => toPage(x, z) !== null))(run.park, folk.at(), life) : null)
+    if (!answer) asked = null
     over_.say(said?.says ?? null)
     // The dial, pointed at: who goes next and what would hold it (R332).
     const dial = overlay.querySelector('.threat:hover')?.getBoundingClientRect()
     if (dial && threat) over_.tip(threat.says, dial.left, dial.top - 18)
-    else over_.tip(said ? null : pointedAt(), pointer?.x ?? 0, pointer?.y ?? 0)
+    else over_.tip(answer ? null : pointedAt(), pointer?.x ?? 0, pointer?.y ?? 0)
     const where = new Map((folk?.at() ?? []).map((p) => [p.party.id, p]))
     const rope = r.escape || control ? null : roped?.hand() ?? null
     over_.hand(rope?.rows ?? null, rope?.foot ?? null, rope?.at ?? null, rope?.left, null, rope?.asks)

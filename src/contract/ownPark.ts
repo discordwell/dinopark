@@ -78,6 +78,22 @@ export interface OwnCoaster {
   readonly answers: readonly { readonly pen: PenId; readonly species: SpeciesId | 'pteranodon'; readonly does: AnswerKind; readonly from: number; readonly to: number }[]
 }
 
+/** R350: the walks that wear their pens' looks, as the day has them (core/frontback/corners.ts), for the night to draw: no rule of the night reads it. Each number is a code of core/data/corners.ts. */
+export interface OwnCorners {
+  readonly walk: readonly {
+    readonly cell: SiteCell
+    /** The sides the walk goes on at (north 1, east 2, south 4, west 8). */
+    readonly joins: number
+    /** Its stones and those it goes over into (pavingCode), and what its lamp, its stands and the plants at its edge wear; 0: as walks come. */
+    readonly paving: number
+    readonly lamps: number
+    readonly stands: number
+    readonly edge: number
+  }[]
+  /** The pens they are before, their ground and planting, and what the platform at the rail wears. */
+  readonly pens: readonly { readonly pen: PenId; readonly ground: number; readonly plants: number; readonly roof: number }[]
+}
+
 export interface OwnPark {
   readonly pieces: readonly OwnPiece[]
   readonly lines?: readonly OwnLine[]

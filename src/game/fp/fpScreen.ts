@@ -22,6 +22,7 @@ import { createMarks, lampMarks, tagged } from '../scene/marks.ts'
 import { createKerb, reflectorPoints } from '../scene/kerb.ts'
 import { collarPoints, createCables } from '../scene/cable.ts'
 import { createLand } from '../scene/land.ts'
+import { cornerGround } from '../scene/cornerGround.ts'
 import { groundOf, surfaceAt } from '../../core/land/ground.ts'
 import { createFenceWire, createRailCap, FENCE_WIRE_NAME, RAIL_CAP_NAME } from '../scene/railCap.ts'
 import { createFarPoints, heliPoints, lampPoints } from '../scene/points.ts'
@@ -185,12 +186,12 @@ export function* mounting(host: ScreenHost, scenery: SceneryView): Generator<und
   const prepare = night ? (root: T.Object3D, asset: string) => night.apply(root, asset) : undefined
   const look = breach ? 'breach' : 'builder'
   // The walk's life and the meadow's flowers are drawn instanced by asset and variant, as the builder draws them.
-  const still = createEntityLayer(sceneryGroup, { shareStill: true, prepare, look, instanced: new Set([...INSTANCED, ...WALK_LIFE_INSTANCED, ...GARDEN_INSTANCED, 'plant.meadow']) })
+  const still = createEntityLayer(sceneryGroup, { shareStill: true, prepare, look, instanced: new Set([...INSTANCED, ...WALK_LIFE_INSTANCED, ...GARDEN_INSTANCED, 'plant.meadow', 'corner.plant']) })
   yield
   still.sync(stillViews)
   yield
   // The land (src/contract/land.ts): the ground itself, with its walls, water, rock and bridges, in place of the lawn, made round the eye as it goes.
-  const land = scenery.land === undefined ? null : createLand(scenery.land, scenery.wells)
+  const land = scenery.land === undefined ? null : createLand(scenery.land, scenery.wells, cornerGround(scenery))
   if (land !== null) root.add(land.group)
   yield
   const kerb = night ? createKerb(scenery.entities) : null

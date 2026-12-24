@@ -31,8 +31,8 @@ import { createRng } from '../../core/rng.ts'
 import { mendTurns, type Lack } from '../../core/frontback/rules.ts'
 import { checkpointOf } from '../../core/frontback/checkpoint.ts'
 import { fenceVariant } from '../../assets/looks/brochure/pen-look.ts'
-import { TOWER_WEARS, WORN, cornerPlant } from '../../assets/looks/brochure/corner/index.ts'
-import { pavingCode } from '../../core/data/corners.ts'
+import { TOWER_WEARS, WORN, pavingCode } from '../../core/data/corners.ts'
+import { cornerPlant } from '../../core/view/cornerView.ts'
 import { cornersOf, pavingAt, wearsAt, type Corners } from '../../core/frontback/corners.ts'
 import { gardenPiece } from '../../assets/looks/brochure/garden/index.ts'
 import { SCENERY, SPOT } from '../../core/data/scenery.ts'
@@ -513,7 +513,7 @@ export function fbEntities(park: FbPark, skip = -1, laneShown: (cell: number) =>
 
   const masks = pathMasks(park), corners = cornersOf(park)
   for (const [c, mask] of masks) {
-    const w = centre(c), paving = pavingAt(corners, c)
+    const w = centre(c), paving = pavingAt(park, corners, c)
     out.push(entity(`walk:${c}`, 'ground.path', v3(w.x, LAYER.path, w.z), { variant: paving ? mask + pavingCode(paving) : mask }))
   }
   const own = laidGround(park)

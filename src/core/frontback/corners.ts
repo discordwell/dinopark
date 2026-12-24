@@ -59,10 +59,10 @@ export const wearsAt = (pen: Pick<FbPen, 'species' | 'look'> | undefined, piece:
 
 const stones = (pen: FbPen | undefined): number => { const w = pen && wearOf(pen, 'paving'); return w ? stonesOf(w) : 0 }
 /** The stones of a square of walk, and into whose it goes over on each side; null where all of it is as walks come. */
-export function pavingAt(corners: Corners, cell: number): Paving | null {
-  const at = corners.get(cell), x = cell % W
-  const beside = [cell - W, x < W - 1 ? cell + 1 : -1, cell + W, x > 0 ? cell - 1 : -1].map((n) => stones(corners.get(n)?.pen))
-  const own = stones(at?.pen)
+export function pavingAt(park: Pick<FbPark, 'kind'>, corners: Corners, cell: number): Paving | null {
+  const at = corners.get(cell), x = cell % W, own = stones(at?.pen)
+  // Where no walk goes on there is nothing to go over into.
+  const beside = [cell - W, x < W - 1 ? cell + 1 : -1, cell + W, x > 0 ? cell - 1 : -1].map((n) => (n >= 0 && n < N && isPath(park.kind[n]!) ? stones(corners.get(n)?.pen) : own))
   if (at?.across) {
     // Each has the stones on its own side of the walk.
     for (const pen of [at.pen, at.across]) beside[(TURNS.indexOf(pen.turn) + 2) % 4] = stones(pen)

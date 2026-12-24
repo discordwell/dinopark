@@ -1,0 +1,31 @@
+/** The first one to come into a corner in its new clothes says so aloud (R350): once for each look of each pen, and nothing while something else is being asked. */
+import type { Party } from '../../core/running/state.ts'
+import { cornersOf } from '../../core/frontback/corners.ts'
+import type { FbPark } from '../../core/frontback/park.ts'
+import { cornerSays } from '../../core/view/cornerWords.ts'
+import type { Says } from '../../core/view/runView.ts'
+
+const SECONDS = 4.2
+interface Walker { readonly party: Party; readonly x: number; readonly z: number }
+export interface Said { readonly says: Says; readonly at: { readonly x: number; readonly z: number; readonly y: number } }
+
+/** `seen`: whether a place in the zoo is on the page. */
+export function createAloud(seen: (x: number, z: number) => boolean): (park: FbPark, walkers: readonly Walker[], life: number) => Said | null {
+  let heard: Set<string> | null = null
+  let now: { readonly id: number; readonly text: string; left: number } | null = null
+  return (park, walkers, life) => {
+    const corners = cornersOf(park)
+    // What stands as the page opens is no news.
+    if (!heard) heard = new Set(park.pens.map((p) => `${p.id}:${JSON.stringify(p.look)}`))
+    if (now && (now.left -= life) <= 0) now = null
+    if (!now && corners.size) for (const { party, x, z } of walkers) {
+      const pen = party.doing === 'walk' || party.doing === 'look' ? corners.get(party.at)?.pen : undefined, key = pen?.look?.walk ? `${pen.id}:${JSON.stringify(pen.look)}` : null
+      if (!key || heard.has(key) || !seen(x, z)) continue
+      heard.add(key)
+      const text = cornerSays(corners, party.at, party.id, (p) => p.name)
+      if (text) { now = { id: party.id, text, left: SECONDS }; break }
+    }
+    const who = now && walkers.find((w) => w.party.id === now!.id)
+    return who ? { says: { icon: 'flower', text: now!.text }, at: { x: who.x, z: who.z, y: 5 } } : null
+  }
+}

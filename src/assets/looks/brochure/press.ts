@@ -20,7 +20,8 @@ const f = (n: number): string => n.toFixed(4)
 /** FAR_SHAPES.colour as a GLSL vec3. */
 const farColour = `vec3(${[16, 8, 0].map((k) => f(((far.colour >> k) & 255) / 255)).join(',')})`
 
-export type Light = [...V, number, Signal?, Pool?] // negative power selects a red safety lamp
+/** Negative power selects a red safety lamp. The last: the colour of a player's own glass, where the pool's is the lamps' own. */
+export type Light = [...V, number, Signal?, Pool?, (readonly [number, number, number])?]
 
 export interface Lighting extends LightControls {
   /** World-space sun direction, pointing towards the light. */
@@ -237,7 +238,7 @@ function printShop(night: boolean) {
           }
           // The water and bank stay at grade over the full meadow at grazing angles.
           if(paint.w==${tile.water}. || paint.w==${tile.bank}.) gl_Position.z-=.0095;
-          else if(gl_Position.w>${print.snap.beyondMetres} && paint.w!=2. && paint.w!=3. && paint.w!=14. && paint.w!=${tile.socket}. && paint.w!=${tile.track}. && paint.w!=${tile.kerb}. && paint.w!=${tile.paving}. && paint.w!=${tile.land}.) {
+          else if(gl_Position.w>${print.snap.beyondMetres} && paint.w!=2. && paint.w!=3. && paint.w!=${tile.stone}. && paint.w!=14. && paint.w!=${tile.socket}. && paint.w!=${tile.track}. && paint.w!=${tile.kerb}. && paint.w!=${tile.paving}. && paint.w!=${tile.land}.) {
             vec2 grid=viewport*${print.snap.perPixel / 2}.;
             gl_Position.xy=floor(gl_Position.xy/gl_Position.w*grid+.5)/grid*gl_Position.w;
           }
@@ -283,6 +284,8 @@ function printShop(night: boolean) {
         int kind=int(ink.w+.5);
         bool kerb=kind==${tile.kerb}, pavingStrip=kind==${tile.paving};
         if(pavingStrip) kind=3;
+        bool cornerStone=kind==${tile.stone};
+        if(cornerStone) kind=3;
         vec3 base=ink.rgb;
         vec3 n=gl_FrontFacing?norm:-norm;
         vec2 coord=st;
@@ -378,6 +381,7 @@ function printShop(night: boolean) {
           #endif
         }
         if(kind==3) base=texture2D(paving,world.xz/6.).rgb;
+        if(cornerStone) base=ink.rgb*min(1.16,.24+1.02*dot(base,vec3(.299,.587,.114)));
         // An animal of its own (bodies/markings.ts): its markings, its red throat, its pale belly.
         int worn=int(wear.w+.5);
         #ifdef NIGHT
@@ -921,6 +925,7 @@ function printShop(night: boolean) {
       else if (pool === 'street') colour.set(1, .84, .54, glow)
       else if (pool === 'torch') colour.set(1, .76, .48, glow)
       else if (pool === 'arc') colour.set(.55, .29, 1, glow)
+      else if (entry[6] !== undefined) colour.set(...entry[6], glow)
       else if (power < 0) colour.set(...print.signal, glow)
       else colour.set(1, 1, 1, glow)
     })

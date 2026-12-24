@@ -21,7 +21,7 @@ export function nightStills(scenery: SceneryView): readonly EntityView[] {
   const { plan, life } = scenery
   const walk = plan?.meadow && life ? walkNight(plan.site, plan.meadow, scenery.entities, life) : { standing: scenery.entities, laid: [] }
   const pens = scenery.land === undefined ? scenery.pens : penFloors(scenery.land, scenery.pens)
-  return spoorStills([...riverForms(exhibitsAtNight(walk.standing, pens)), ...arrivalScenery(walk.standing), ...walk.laid, ...ownStills(scenery.own)], scenery.animals)
+  return spoorStills([...riverForms(exhibitsAtNight(walk.standing, pens)), ...arrivalScenery(walk.standing), ...walk.laid, ...ownStills(scenery.own, scenery.corners)], scenery.animals)
 }
 
 /** art/land at night: the water tiles take their bank forms (`landForms`), keeping their joined sides; nothing else changes. */

@@ -1,4 +1,5 @@
-import { TOWER_WEARS, corner, dressAt } from './corner/index.ts'
+import { TOWER_WEARS } from '../../../core/data/corners.ts'
+import { corner, dressAt } from './corner/index.ts'
 import { blue, Cut, glass, gold, ink, instance, lemon, paper, PI, red, sea, tile, type Press } from './ink.ts'
 import { lettering } from './lettering.ts'
 import { course } from './architecture.ts'
