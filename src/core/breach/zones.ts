@@ -26,6 +26,8 @@ import { regionAt } from './bodies.ts'
 import { gateFrame } from './gateWay.ts'
 import { penSquare, ringLength } from './roomPlace.ts'
 import { leverOf, mainGate, yawTo, zoneFences } from './room.ts'
+import { besideGlass } from './tunnels.ts'
+import { GLASS_STANDS } from '../data/ownNight.ts'
 
 const middleOf = (b: Bounds): Vec2 => ({ x: (b.min.x + b.max.x) / 2, z: (b.min.z + b.max.z) / 2 })
 const clampTo = (p: Vec2, b: Bounds): Vec2 => ({ x: Math.min(b.max.x, Math.max(b.min.x, p.x)), z: Math.min(b.max.z, Math.max(b.min.z, p.z)) })
@@ -112,6 +114,8 @@ interface PenChoice {
   readonly near: readonly LevelPack[]
   readonly big: boolean
   readonly given?: PenHold
+  /** His tunnel goes through it. */
+  readonly glass?: true
 }
 
 const isHunter = (s: string): boolean => s === 'velociraptor' || s === 'dilophosaurus'
@@ -123,6 +127,8 @@ function nightsOf(p: PenChoice): readonly PenHold[] {
   const { animal } = p
   // Laid by hand, its night came with the place.
   if (p.given !== undefined) return [p.given]
+  // R351: what came up to his glass by day is there when he comes through it, if it is in its pen at all.
+  if (p.glass === true) { const { glass: _g, ...rest } = p, all = nightsOf(rest), home = all.filter((h) => h !== 'out' && h !== 'feeding'); return home.length > 0 ? home : all }
   const role = SPECIES[animal.species].breach.role.kind
   if (p.big) return ['out']
   // 07's den: its own animal lies dead in it, the pair that broke in feeding over it, or gone from it.
@@ -314,10 +320,16 @@ export function loopRound(squares: readonly Bounds[]): readonly Vec2[] {
 }
 
 /** What a pen's animals keep to: the square of their round inside its fence, the seconds of it with its stops, and where they lie or eat. */
-function keptIn(sq: Bounds, hatch: Vec2, gate: Vec2, pack: PackId | null, hold: PenHold): PenKept {
+function keptIn(sq: Bounds, hatch: Vec2, gate: Vec2, pack: PackId | null, hold: PenHold, glass?: readonly Vec2[]): PenKept {
   const W = pack === null ? PEN_WAYS.large : PEN_WAYS.pair
   const inner = shrink(sq, Math.min(W.insetMetres, (sq.max.x - sq.min.x) / 2 - 6))
-  const ring = [inner.min, { x: inner.max.x, z: inner.min.z }, inner.max, { x: inner.min.x, z: inner.max.z }]
+  // R351: with his tunnel through it, on the hatch's side of that.
+  const aside = (p: Vec2): Vec2 => (glass === undefined ? p : besideGlass(glass, hatch, p, GLASS_STANDS.off))
+  const ring = [inner.min, { x: inner.max.x, z: inner.min.z }, inner.max, { x: inner.min.x, z: inner.max.z }].map(aside).flatMap((p, i, all) => {
+    // And round a bend of it.
+    const q = all[(i + 1) % all.length]!, bent = glass === undefined ? [] : [0.25, 0.5, 0.75].map((t) => { const m = add(p, scale(sub(q, p), t)), o = aside(m); return { o, by: distance(m, o) } }).filter((x) => x.by > 0.5).sort((a, b) => b.by - a.by).slice(0, 1).map((x) => x.o)
+    return [p, ...bent]
+  })
   // Beside the hatch along the fence, on the pen's middle's side and a little further in: seen from outside, and not in the way in.
   const off = hold === 'feeding' ? PEN_WAYS.feedsMetres : PEN_WAYS.liesMetres
   const inward = scale(sub(hatch, gate), 1 / Math.max(1e-6, distance(hatch, gate)))
@@ -325,7 +337,7 @@ function keptIn(sq: Bounds, hatch: Vec2, gate: Vec2, pack: PackId | null, hold: 
   const to = sub(middleOf(sq), hatch)
   const s = to.x * side.x + to.z * side.z >= 0 ? 1 : -1
   const far = pack === null ? off + 2 : off
-  const at = clampTo(add(hatch, add(scale(side, s * far * 0.96), scale(inward, far * 0.28))), shrink(sq, 3))
+  const at = clampTo(aside(clampTo(add(hatch, add(scale(side, s * far * 0.96), scale(inward, far * 0.28))), shrink(sq, 3))), shrink(sq, 3))
   return { pack, ring, roundSeconds: ringLength(ring) / W.pace + ring.length * W.stopSeconds, at }
 }
 
@@ -417,6 +429,7 @@ export function layZones(act: Pick<BreachAct, 'park'>, given: BreachLevel & { re
       own: given.packs.filter((p) => (p.cause.kind === 'fence' || p.cause.kind === 'stun') && p.cause.pen === animal.pen).sort(near),
       near: taken.size >= mayTake ? [] : grounds.filter((p) => !taken.has(p.id)).sort(near),
       big: given.bigOne?.pen === animal.pen,
+      ...(park.own?.tunnels?.some((x) => x.pen === animal.pen) === true ? { glass: true as const } : {}),
       ...(given.houses?.gates[animal.pen] === undefined ? {} : { given: given.houses.gates[animal.pen]!.hold }),
     }
   }
@@ -473,6 +486,7 @@ export function layZones(act: Pick<BreachAct, 'park'>, given: BreachLevel & { re
       const role = SPECIES[animal.species].breach.role.kind
       const { hatch, gate } = gateAndHatch(bare, nav, door, sq, given.houses?.gates[c.pen.id], mainGate(gateInside(park, c.pen), m), roomBox)
       const broken = hold === 'out' && (c.big || (role === 'large' && animal.state === 'loose'))
+      const glass = park.own?.tunnels?.find((x) => x.pen === animal.pen)?.path
       // The pair that keeps it, or eats in it; a hunter held today as one exhibit is a pair as every pen of its kind is.
       let pack: LevelPack | undefined
       if (isHunter(animal.species) && (hold === 'held' || hold === 'asleep')) {
@@ -482,7 +496,7 @@ export function layZones(act: Pick<BreachAct, 'park'>, given: BreachLevel & { re
         if (pack === undefined) throw new Error(`zones: no pair to feed in pen ${animal.pen}`)
         taken.add(pack.id)
       }
-      const keeps = hold === 'held' || hold === 'asleep' || hold === 'feeding' ? keptIn(sq, hatch, gate.at, pack?.id ?? null, hold) : undefined
+      const keeps = hold === 'held' || hold === 'asleep' || hold === 'feeding' ? keptIn(sq, hatch, gate.at, pack?.id ?? null, hold, glass) : undefined
       if (pack !== undefined && keeps !== undefined) {
         const { truce: _t, den: _d, ...rest } = pack
         packs.set(pack.id, { ...rest, behaviour: 'feeding', cell: cellOfWorld(keeps.at, m) ?? animal.cells[0]!, at: keeps.at, ...(hold === 'feeding' ? { den: animal.pen } : {}) })
@@ -495,7 +509,7 @@ export function layZones(act: Pick<BreachAct, 'park'>, given: BreachLevel & { re
       else if (hold === 'kept') animals.set(animal.pen, { ...own, state: 'loose' })
       return {
         pen: animal.pen, hold, at: hatch, facing: yawTo(hatch, gate.at), mouth: hatch, gate, fence: broken ? 'broken' : 'whole',
-        ...(broken ? {} : { bed: keeps?.at ?? keptIn(sq, hatch, gate.at, null, 'asleep').at }),
+        ...(broken ? {} : { bed: keeps?.at ?? keptIn(sq, hatch, gate.at, null, 'asleep', glass).at }),
         ...(keeps === undefined ? {} : { keeps }),
         ...(keeps === undefined || keeps.pack === null ? {} : { holder: { pack: keeps.pack, ring: keeps.ring, roundSeconds: keeps.roundSeconds } }),
       }

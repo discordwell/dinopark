@@ -29,6 +29,7 @@ import { openingPoint } from './opening.ts'
 import { DROPS, onGround, sentTo, walksOf } from './wayThrough.ts'
 import { flatPosts, lineSpots } from './cableways.ts'
 import { coasterSpots, flatCoasters, underRails } from './coasters.ts'
+import { flatTunnels, tunnelSpots } from './tunnels.ts'
 
 // ---------------------------------------------------------------- what of a piece is solid
 
@@ -105,6 +106,7 @@ export function withOwnPieces(given: BreachLevel, park: ParkState, cleared: Read
     ...given.geometry.colliders,
     ...flatPosts(park),
     ...flatCoasters(given, park),
+    ...flatTunnels(park),
     ...pieces.flatMap((p): Collider[] => [...bodiesOf(p, null, torn.has(p.id)), ...(WALKED_ROUND.has(p.kind) && !torn.has(p.id) ? [{ id: `own:${p.kind}:${p.id}#ground`, shape: groundOf(p), blocksMove: true, blocksSight: false }] : [])]),
   ])
   let level = laid()
@@ -165,7 +167,7 @@ function shutBy(level: BreachLevel, before: BreachLevel, torn: ReadonlySet<numbe
 
 /** Ground the night keeps level about his things, and digs nothing near (the land's site, src/core/land/place/site.ts). What stands in a pen is on its floor. */
 export function ownSpots(level: BreachLevel, park: ParkState): { readonly at: Vec2; readonly radius: number; readonly keep: number }[] {
-  return [...lineSpots(level, park), ...coasterSpots(level, park), ...(level.own?.pieces ?? []).flatMap((p) => {
+  return [...lineSpots(level, park), ...coasterSpots(level, park), ...tunnelSpots(level, park), ...(level.own?.pieces ?? []).flatMap((p) => {
     if (p.pen !== undefined || p.dug === true) return []
     const wide = Math.max(...SCENERY[p.kind].spots) - 1
     return [{ at: { x: p.x, z: p.z }, radius: OWN_GROUND.level[wide]!, keep: OWN_GROUND.keep[wide]! }]

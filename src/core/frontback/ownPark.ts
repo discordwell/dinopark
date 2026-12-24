@@ -1,6 +1,6 @@
 /** What the player built for pleasure, written for the night (src/contract/ownPark.ts), where he put it to the metre. */
 import type { SiteCell } from '../../contract/ids.ts'
-import type { OwnCoaster, OwnLine, OwnPark, OwnPiece } from '../../contract/ownPark.ts'
+import type { OwnCoaster, OwnLine, OwnPark, OwnPiece, OwnTunnel } from '../../contract/ownPark.ts'
 import { COASTER_RUN } from '../data/coaster.ts'
 import { SCENERY } from '../data/scenery.ts'
 import { CELL_WORLD_METRES as M } from '../data/scale.ts'
@@ -11,7 +11,9 @@ import { postAt } from './line.ts'
 import { WAY, endsOfStation, trainAt } from './coaster.ts'
 import { postsOf, stationCells } from './coasterAct.ts'
 import { readCoasters } from './coasterRead.ts'
-import { penById, squareCells, xOf, yOf, type FbPark } from './park.ts'
+import { cellOf, penById, squareCells, xOf, yOf, type FbPark } from './park.ts'
+import { GLASS_ANSWERS } from '../data/tunnel.ts'
+import { tunnelsOf } from './tunnel.ts'
 import { cellOfSpot, joinsOf, kindOn, middleOf, penAround, spotsOf, statueOf } from './pieces.ts'
 
 /** His scenery and his gondolas, and the cells they and his coasters stand on; undefined for a park with none of the three. */
@@ -27,9 +29,30 @@ export function ownParkOf(park: FbPark): OwnPark | undefined {
     id: l.id, name: l.name, ring: l.ring, cabin: l.cabin, cabins: l.cabins, ink: l.ink,
     posts: l.posts.map((p) => { const at = postAt(p), here = { x: at.x * M, z: at.y * M }; return p.what === 'station' ? { what: 'station', ...here, turn: p.turn } : { what: p.what === 'mouth' ? 'mouth' : p.high ? 'high' : 'low', ...here } }),
   }))
-  return pieces.length === 0 && lines.length === 0 && !park.coasters?.length ? undefined : { pieces, ...(lines.length === 0 ? {} : { lines }), cells: [...ownCells(park)].sort((a, b) => a - b) as SiteCell[] }
+  const tunnels = ownTunnelsOf(park)
+  return pieces.length === 0 && lines.length === 0 && !park.coasters?.length ? undefined : { pieces, ...(lines.length === 0 ? {} : { lines }), ...(tunnels.length === 0 ? {} : { tunnels }), cells: [...ownCells(park)].sort((a, b) => a - b) as SiteCell[] }
 }
 
+/** Where his rides go through a pen in glass: from the point where each crosses its fence to where it crosses it again. */
+function ownTunnelsOf(park: FbPark): readonly OwnTunnel[] {
+  return tunnelsOf(park).flatMap((t): OwnTunnel[] => {
+    const pen = t.place.kind === 'pen' ? penById(park, t.place.id) : undefined, c = park.coasters?.find((x) => x.id === t.ride), l = park.lines?.find((x) => x.id === t.ride)
+    if (!pen) return []
+    const isIn = (p: { readonly x: number; readonly y: number }): boolean => t.place.cells.has(cellOf(Math.floor(p.x), Math.floor(p.y))), first = t.points.findIndex(isIn), last = t.points.findLastIndex(isIn)
+    // Where it crosses the fence, between a point in the pen and one out of it.
+    const over = (p: { readonly x: number; readonly y: number }, q: { readonly x: number; readonly y: number } | undefined): { readonly x: number; readonly y: number }[] => {
+      if (q === undefined) return []
+      let [lo, hi] = [0, 1]
+      for (let i = 0; i < 12; i++) { const m = (lo + hi) / 2; if (isIn({ x: p.x + (q.x - p.x) * m, y: p.y + (q.y - p.y) * m })) lo = m; else hi = m }
+      return lo < 0.02 ? [] : [{ x: p.x + (q.x - p.x) * lo, y: p.y + (q.y - p.y) * lo }]
+    }
+    if (first < 0) return []
+    const inside = [...over(t.points[first]!, t.points[first - 1]), ...t.points.slice(first, last + 1), ...over(t.points[last]!, t.points[last + 1])]
+
+    const path = inside.map((p) => ({ x: cm(p.x * M), z: cm(p.y * M) }))
+    return path.length < 3 ? [] : [{ ride: t.ride, pen: penId(pen.id), does: GLASS_ANSWERS[pen.species].does, path, ink: c ? { frame: c.ink.posts, trim: c.ink.rails } : { frame: l!.ink.towers, trim: l!.ink.cabins } }]
+  })
+}
 /** To the centimetre, which keeps a night's save small. */
 const cm = (m: number): number => Math.round(m * 100) / 100
 /** His coasters as the night will want them; undefined for a park with none. */

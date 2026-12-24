@@ -28,6 +28,9 @@ import { usableOf } from '../breach/usable.ts'
 import { cableHolds, fallen, hornHeard, humsOf, inCabinLight, stepCables, upStep } from '../breach/ride.ts'
 import { drowned, inBrakeLight, rumblesOf } from '../breach/train.ts'
 import { trainWakes } from '../breach/animals/alongside.ts'
+import { goesToLook } from '../breach/animals/prowl.ts'
+import { goneOf, stepGlass } from '../breach/tunnels.ts'
+import { GLASS_NIGHT } from '../data/ownNight.ts'
 import { advanceOpening } from '../breach/opening.ts'
 import { detailAtDoor } from '../breach/party.ts'
 import { pickUpMap, stepMap } from '../breach/map.ts'
@@ -111,7 +114,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   // R340: and a jeep on the road, with him in it.
   if (b.jeeps !== undefined) b = stepJeeps(level, b, input, input.use ? ((u) => (u?.kind === 'jeep' ? u.use : null))(usableOf(level, b)) : null, events)
   const before = b.player
-  const moved = jeepStep(level, b, input, TICK_SECONDS) ?? upStep(level, b, input, TICK_SECONDS) ?? throughTheGap(level, b, input) ?? movePlayer(level, before, input, TICK_SECONDS, b.rooms?.move !== undefined)
+  const moved = jeepStep(level, b, input, TICK_SECONDS) ?? upStep(level, b, input, TICK_SECONDS) ?? throughTheGap(level, b, input) ?? movePlayer(level, before, input, TICK_SECONDS, b.rooms?.move !== undefined, goneOf(b.glass))
   // Round eleven (BODY): you stop at a living animal's body.
   const free = moved.player.underground === null && moved.player.up === undefined && moved.player.jeep === undefined
   const stopped = free ? byJeeps(b, stopAtBodies(level, before.at, moved.player.at, b.actors, level.heights === undefined ? undefined : moved.player.feet)) : moved.player.at
@@ -265,6 +268,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     shotHit,
     noises: b.noises,
     ...(b.rooms === undefined ? {} : { rooms: b.rooms }),
+    ...(b.glass === undefined ? {} : { glass: b.glass }),
     actors: b.actors,
     attention: b.attention,
     headline: b.headline,
@@ -311,6 +315,12 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   const unstepped = b
   b = { ...(crouched ? unspent : b), actors: animals.actors, attention: animals.attention, headline: animals.headline, shotTrail, ...(animals.prowl === undefined ? {} : { prowl: animals.prowl }) }
   events.push(...animals.events)
+  // R351: the glass he is in, and what it has taken; one that goes is heard about the park.
+  if (b.glass !== undefined) {
+    const from = events.length
+    b = stepGlass(level, b, animals.blows ?? [], events.flatMap((e) => (e.kind === 'shot' ? [{ from: e.from, to: e.to }] : [])), events)
+    for (const e of events.slice(from)) if (e.kind === 'pane' && e.what === 'gone') b = { ...b, prowl: goesToLook(level, b, e.at, GLASS_NIGHT.heardCells * level.cellWorldMetres) ?? b.prowl! }
+  }
   // lane/pack, 2026-12-19: the second fight's wounds, runs, follows and rises, from this tick's change (none under today's).
   events.push(...packEventsOf(unstepped, b))
 

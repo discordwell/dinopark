@@ -9,7 +9,7 @@
 import type { Vec2 } from '../core/geom/vec2.ts'
 import type { Does } from './prowl.ts'
 import type { LandLevel } from './land.ts'
-import type { OwnLevel } from './ownPark.ts'
+import type { GlassNight, OwnLevel } from './ownPark.ts'
 import type { AssetName, ClipName } from './asset-names.ts'
 import type { Look as Traits } from '../core/data/genes.ts'
 import type { PlacedBuilding, Refusal, RegulationOverlay } from './builder.ts'
@@ -515,6 +515,8 @@ export interface FirstPersonView {
   readonly roofed?: true
   /** R294: how far the eye is over the mist that lies on the ground, 0 on it to 1 well over it: one sees farther from there, and only shapes. Absent: 0. */
   readonly over?: number
+  /** R351: the glass of his tunnels as it is. Absent: he has none. */
+  readonly glass?: readonly GlassNight[]
   readonly hud: HudView
   readonly sounds: readonly SoundCue[]
   /**

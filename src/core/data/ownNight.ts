@@ -214,3 +214,32 @@ export const ALONGSIDE = {
  * (`hears`), and sees over the mist (`sees`, on what a tower gives), both at `to` and higher.
  */
 export const ON_HIGH = { from: 6, to: 20, share: 1.4, most: 3, crouched: 0.62, hears: 2, sees: 1.3 } as const
+
+/**
+ * R351, his glass tunnel at night (src/core/breach/tunnels.ts), metres: half its breadth, from one rib to the next, how high it is, and what a gateway leaves over a head, which is too
+ * low for a large one. `level`: ground kept level about its middle line and so far `before` its gateways. `gate`: half of what a gateway takes of the fence. `door`: what lives there keeps so far off its middle.
+ */
+export const GLASS_STANDS = { half: 3, rib: 3, high: 4.75, lintel: 2.75, level: 6.5, before: 5, gate: 3.3, pier: { off: 3.2, radius: 0.34 }, off: 5.5 } as const
+
+/**
+ * R351: what the glass takes. A pane `holds` so many points; from `stars` on it is starred, from `webs` on all of it is cracks, and from `gives` on it goes on breaking by itself, a point every
+ * `creepSeconds`, and is heard to. One that walks through (PLAYER.walk) passes a pane about as it goes, one that runs has it hold behind him, and one that waits does not. `beside`: of a blow, what the panes next to it take.
+ */
+export const GLASS_NIGHT = {
+  holds: 7, stars: 1, webs: 4, gives: 5, creepSeconds: 1.5, beside: 0.25,
+  /** What lives there and sleeps is stirred so much a second by one who walks in glass through it, crouched half. */
+  stirs: 0.3, crouched: 0.5,
+  /** What minds him goes to the pane he comes to: so many metres `ahead` of him as he goes, and to another once he is `past` it or it lies `far` off. */
+  ahead: 9, past: 4.5, far: 16,
+  /** How far off the glass a hunter's middle stands, and a large one's; what one comes through a gap at, metres a second. */
+  stands: { small: 1.25, big: 2.7 }, comes: 5.5,
+  /** Its blows by what it did there by day: points, seconds from one to the next, and of those the last ones it draws back in. `hard` 0: it only comes to look, as it did. */
+  blows: {
+    leaps: { hard: 1, every: 1.35, draws: 0.45 }, spits: { hard: 0.8, every: 1.7, draws: 0.5 }, bites: { hard: 3, every: 2.7, draws: 0.9 }, pushes: { hard: 2, every: 2.4, draws: 0.8 }, thumps: { hard: 2, every: 3, draws: 0.9 },
+    stoops: { hard: 0, every: 9, draws: 0 }, hops: { hard: 0, every: 9, draws: 0 }, lands: { hard: 0, every: 9, draws: 0 }, gathers: { hard: 0, every: 9, draws: 0 },
+  },
+  /** A shot through one. */
+  shot: 7,
+  /** One that goes is heard as a shout is, by whatever is about. */
+  heardCells: 1.6,
+} as const

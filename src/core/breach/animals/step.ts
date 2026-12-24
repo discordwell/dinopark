@@ -8,6 +8,7 @@
 import type { Actor, ActorAttention, AnimalTickInput, AnimalTickResult, BigHunt, BreachEvent, Framed, HeadlineState, Noise, NoiseKind, PlayerState } from '../../../contract/breach.ts'
 import type { ActorId, PackId, SiteCell } from '../../../contract/ids.ts'
 import type { BreachLevel, CellKind } from '../../../contract/level.ts'
+import type { GlassBlow } from '../../../contract/ownPark.ts'
 import { aloft, jawsReach } from '../aloft.ts'
 import { collidersIn } from '../../geom/colliders.ts'
 import { signedDistance } from '../../geom/shapes.ts'
@@ -40,6 +41,8 @@ import { comesTo, fitOf, HUNTER, netOf, stepToward, walksStraight } from '../../
 import * as exact from '../../geom/exactMath.ts'
 import { holderHome, holderOf, inHeldPen, keptPenOf } from '../roomPlace.ts'
 import { trainPlace } from './alongside.ts'
+import { atPanes, inWhichGlass } from './atPanes.ts'
+import { goneOf, onOwnSide } from '../tunnels.ts'
 import { farCorner, inPen as standsInPen, keptPlace, largeMinds } from './holders.ts'
 
 type Hit = AnimalTickResult['hits'][number]
@@ -89,6 +92,9 @@ interface Tick {
   readonly began: { id: ActorId | null }
   /** R232 (prowl.ts): what each prowling pair knows this tick, and which of them have you in their eyes. Null without `&night=one`. */
   readonly prowl: Thought | null
+  /** R351: which of his tunnels' glass you are in; and the blows on it this tick. */
+  readonly glass: number | null
+  readonly blows: GlassBlow[]
 }
 
 /** R43: the truce's resting state. */
@@ -119,6 +125,8 @@ export function stepAnimals(level: BreachLevel, input: AnimalTickInput): AnimalT
     events: prowl === null ? [] : [...prowl.events],
     hits: [],
     prowl,
+    glass: inWhichGlass(level, input),
+    blows: [],
     attention,
     heard,
     scatter,
@@ -161,7 +169,7 @@ export function stepAnimals(level: BreachLevel, input: AnimalTickInput): AnimalT
     actors.forEach((a, k) => strikeOff(t, a.id, input.actors[k]!, a))
     strikeOff(t, 'headline', input.headline, headline)
   }
-  return { actors, attention, headline, hits: t.hits, events: t.events, ...(prowl === null ? {} : { prowl: prowl.minds }) }
+  return { actors, attention, headline, hits: t.hits, events: t.events, ...(t.blows.length === 0 ? {} : { blows: t.blows }), ...(prowl === null ? {} : { prowl: prowl.minds }) }
 }
 
 // ---------------------------------------------------------------- the truce (R43, R54, R59)
@@ -1083,7 +1091,7 @@ function wander(t: Tick, a: Actor, area: ReadonlySet<SiteCell>): Actor {
   if (cells.length === 0) return walkTo(t, a, home, LARGE.wanderSpeed)
   const leg = Math.floor(t.input.tick / (LARGE.wanderLegSeconds * TICK_HZ))
   const pick = cells[createRng(t.level.seed).fork(`wander:${a.id}:${leg}`).int(cells.length)] as SiteCell
-  return walkTo(t, a, cellCentreWorld(pick, t.level.cellWorldMetres), LARGE.wanderSpeed)
+  return walkTo(t, a, a.pen === null ? cellCentreWorld(pick, t.level.cellWorldMetres) : onOwnSide(t.level, a.pen, cellCentreWorld(pick, t.level.cellWorldMetres)), LARGE.wanderSpeed)
 }
 
 /** r71: a loose gallimimus flock is harmless; it wanders its pen and runs from you when you come close. */
@@ -1261,6 +1269,13 @@ function stepActor(t: Tick, a: Actor, alerted: readonly PackId[]): Actor {
     if (a.mode === 'crouch') return { ...shot, mode: 'stalk', timer: 0 }
     return a.pack === null ? shot : stepFodder(t, shot, alerted)
   }
+  // R351: he is in the glass that goes through its pen, or it is in there itself.
+  const mind = a.pack === null ? undefined : t.prowl?.byPack.get(a.pack)
+  const glass = t.input.glass === undefined ? null : atPanes(t, a, {
+    walk: (x, to, speed) => walkTo(t, x, to, speed), minds: mind === undefined ? attentionOf(t, a).state === 'hostile' : mind.knows === 'coming',
+    bites: (x) => { if (t.growls && t.resting) return x; const hit = land(t, x, true); return hit.held ?? { ...x, mode: 'rest', timer: KEEPER_EARS.stunnedKeepsAwaySeconds } },
+  })
+  if (glass !== null) return glass
   return a.pack === null ? stepLarge(t, a) : stepFodder(t, a, alerted)
 }
 
@@ -1777,7 +1792,8 @@ function walledOff(t: Tick, a: Actor, from: Vec2): boolean {
   if (t.level.heights === undefined) return false
   const you = t.player.at, gap = distance(from, you), jaws = Math.max(feetOf(t.level, a), feetOf(t.level, t.player)) + JAWS
   if (gap < 0.5) return false
-  const near = collidersIn(worldOf(t.level).set, { min: { x: Math.min(from.x, you.x), z: Math.min(from.z, you.z) }, max: { x: Math.max(from.x, you.x), z: Math.max(from.z, you.z) } }, (c) => c.blocksMove && (c.band === undefined || (c.band.to > jaws && c.band.from < jaws)))
+  const gone = goneOf(t.input.glass)
+  const near = collidersIn(worldOf(t.level).set, { min: { x: Math.min(from.x, you.x), z: Math.min(from.z, you.z) }, max: { x: Math.max(from.x, you.x), z: Math.max(from.z, you.z) } }, (c) => c.blocksMove && !gone.has(c.id) && (c.band === undefined || (c.band.to > jaws && c.band.from < jaws)))
   return near.some((c) => {
     for (let m = 0.1; m < gap - 0.1; m += 0.1) if (signedDistance(c.shape, { x: from.x + ((you.x - from.x) * m) / gap, z: from.z + ((you.z - from.z) * m) / gap }).distance < 0.06) return true
     return false

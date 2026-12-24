@@ -5,10 +5,11 @@
  */
 import type { Genes } from '../core/data/genes.ts'
 import type { AnswerKind, CoasterLook } from '../core/data/coaster.ts'
+import type { GlassKind } from '../core/data/tunnel.ts'
 import type { CabinKind, LineInk } from '../core/data/gondola.ts'
 import type { SceneryKind } from '../core/data/scenery.ts'
 import type { Bounds, Spot, Vec2 } from '../core/geom/vec2.ts'
-import type { PenId, SiteCell, Tick } from './ids.ts'
+import type { ActorId, PenId, SiteCell, Tick } from './ids.ts'
 import type { SpeciesId } from './park.ts'
 
 /** The side a piece's front faces (src/core/frontback/park.ts Turn). */
@@ -78,9 +79,25 @@ export interface OwnCoaster {
   readonly answers: readonly { readonly pen: PenId; readonly species: SpeciesId | 'pteranodon'; readonly does: AnswerKind; readonly from: number; readonly to: number }[]
 }
 
+/**
+ * A glass tunnel of one of his rides (R351; src/core/frontback/tunnel.ts), as it stands when the night comes: the stretch of it inside
+ * the fence of a pen, from where it goes in to where it comes out, world metres.
+ */
+export interface OwnTunnel {
+  readonly ride: number
+  readonly pen: PenId
+  /** What its animal did at the glass by day. */
+  readonly does: GlassKind
+  readonly path: readonly Vec2[]
+  /** The ride's colours, as its ribs and what is picked out on them have them. */
+  readonly ink: { readonly frame: LineInk; readonly trim: LineInk }
+}
+
 export interface OwnPark {
   readonly pieces: readonly OwnPiece[]
   readonly lines?: readonly OwnLine[]
+  /** R351: where his rides go through a pen in glass. Absent: nowhere. */
+  readonly tunnels?: readonly OwnTunnel[]
   /** The cells they stand on: what the night has to add to a park goes elsewhere. */
   readonly cells: readonly SiteCell[]
 }
@@ -107,6 +124,38 @@ export interface OwnLevel {
   readonly floors?: readonly OwnFloor[]
   /** His coasters (R326). Absent: he built none. */
   readonly coasters?: readonly CoasterWay[]
+  /** His rides' glass (R351). Absent: none goes through a pen. */
+  readonly glass?: readonly GlassWay[]
+}
+
+/**
+ * A glass tunnel at night (R351, src/core/breach/tunnels.ts): half as large as by day, which is a person's size, from one side of a pen's fence to another,
+ * open at both ends. Its panes stand between ribs a few metres apart, one on each side from the sill to the crown.
+ */
+export interface GlassWay {
+  readonly of: OwnTunnel
+  /** Its ribs: the middle of the floor there and how high the ground lies under it, the way on and to the right of it (unit steps), and the metres along. */
+  readonly ribs: readonly { readonly at: Vec2; readonly y: number; readonly ahead: Vec2; readonly right: Vec2; readonly m: number }[]
+  readonly long: number
+}
+/** One of them as it is tonight, by its place in `OwnLevel.glass`. */
+export interface GlassNight {
+  /** What each pane has taken (GLASS_NIGHT.holds, and it is gone): pane `2 i` is right of the way between ribs `i` and `i + 1`, `2 i + 1` left of it. */
+  readonly hurt: readonly number[]
+  /** He has been in it, and whoever lives there knows. */
+  readonly entered?: true
+}
+/** A blow of an animal's on a pane in a tick (animals/atPanes.ts). */
+export interface GlassBlow { readonly glass: number; readonly pane: number; readonly hard: number; readonly by: ActorId }
+/** A pane in a tick: `struck` (it holds), it is `giving`, it is `gone`. `hurt`: what it has taken by now. */
+export interface GlassEvent {
+  readonly kind: 'pane'
+  readonly glass: number
+  readonly pane: number
+  readonly at: Spot
+  readonly what: 'struck' | 'gives' | 'gone'
+  readonly broken: 0 | 1 | 2 | 3
+  readonly by: ActorId | 'you' | 'itself'
 }
 
 export interface OwnFloor {
