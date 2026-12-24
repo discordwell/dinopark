@@ -23,7 +23,7 @@ import { emptyDay, spend, type Run } from '../running/state.ts'
 import { areaAct, type AreaAct, type AreaOutcome } from './acts.ts'
 import { bigComes, bigSettled, morningAfterBig } from './bigOne.ts'
 import { broods } from './broods.ts'
-import { guns, heldFor, leaseTakes, letterDue, lettersMet, night, wishesMet, type Passed } from './day.ts'
+import { askable, guns, heldFor, leaseTakes, letterDue, lettersMet, night, wishesMet, type Passed } from './day.ts'
 import { escapeOver, isOut, talkOf } from './escapes.ts'
 import { lostHour } from './lost.ts'
 import { ordersCome } from './orders.ts'
@@ -198,6 +198,7 @@ function dawn(r: IsleRun): void {
     run.keepers = []
     run.nextParty = r.isle.day * 1000
   }
+  r.isle = askable(r.isle)
   r.began = r.isle
 }
 
