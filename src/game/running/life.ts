@@ -98,6 +98,9 @@ export function createLife(): Life {
     return { x: Math.min(1, Math.max(0, (c.x - xOf(p.corner) * M) / span)), z: Math.min(1, Math.max(0, (c.z - yOf(p.corner) * M) / span)) }
   }
 
+  /** The middle of a fence the plan is seen from (the south-east) and its board does not stand before: under the board one saw a spark and nobody. */
+  const seenSide = (p: FbPen): { x: number; z: number } => (gateOf(p, penEnds(p).front).z > 0.95 ? { x: 1, z: 0.5 } : { x: 0.5, z: 1 })
+
   /** What the player put in its pen for this, or null: the nearest to the rail where there are several (R300). */
   const set = (park: FbPark, p: FbPen, kind: SceneryKind): { x: number; z: number } | null => {
     const rail = railOf(p), all = furnitureOf(park, p.id).filter((f) => f.kind === kind).map(middleOf)
@@ -127,14 +130,14 @@ export function createLife(): Life {
     }
     switch (doing) {
       case 'tries': {
-        // Straight at the wire in front, nearer than it ever stands of itself.
-        const g = gateOf(p, ends.front), span = sideOf(p) * M, near = (v: number): number => Math.min(0.9, Math.max(0.1, v)), x0 = xOf(p.corner) * M, z0 = yOf(p.corner) * M, at = { x: x0 + near(g.x) * span, z: z0 + near(g.z) * span }
+        // Straight at the wire, nearer than it ever stands of itself.
+        const g = seenSide(p), span = sideOf(p) * M, near = (v: number): number => Math.min(0.9, Math.max(0.1, v)), x0 = xOf(p.corner) * M, z0 = yOf(p.corner) * M, at = { x: x0 + near(g.x) * span, z: z0 + near(g.z) * span }
         a.goal = { ...at, facing: Math.atan2(x0 + g.x * span - at.x, z0 + g.z * span - at.z) }
         a.left = 0.35
         break
       }
       case 'stung': {
-        const g = gateOf(p, ends.front)
+        const g = seenSide(p)
         a.goal = place(p, 1 - g.x, 1 - g.z, g)
         a.left = 6
         break
