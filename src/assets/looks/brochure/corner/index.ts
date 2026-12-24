@@ -4,14 +4,16 @@ import { PLANT_FORMS } from '../../../../core/view/cornerView.ts'
 import { define } from '../definition.ts'
 import { Cut, instance } from '../ink.ts'
 import type { LitDef } from '../lights.ts'
-import { hand } from './hand.ts'
+import { stone, verge } from './ground.ts'
+import { lamp, lampGlass } from './lamp.ts'
+import { plant } from './plants.ts'
+import { roof } from './roof.ts'
 import { dressAt, type CornerHand } from './seam.ts'
 
 export { dressAt, dressOf, stonesOfCode, type Dress, type Gable } from './seam.ts'
 export { cornerWalk, stoneInk } from './walk.ts'
 
-/** Who draws it; the art page can put another hand's pieces in their place (lookspage/corner). */
-export const corner: CornerHand = { ...hand }
+export const corner: CornerHand = { roof, lamp, lampGlass, plant, stone, verge }
 
 /** What such a piece wears; null: as it comes. */
 export const wornDress = (variant: number): ReturnType<typeof dressAt> => (variant > WORN && variant < WORN + WEARS ? dressAt(variant - WORN) : null)

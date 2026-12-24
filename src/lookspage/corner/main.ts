@@ -3,7 +3,6 @@
 //   &half=60 half the view's height in metres, &x= &z= its middle. Writes nothing; tools/look/ride-sheet.ts corner photographs it.
 import * as T from 'three'
 import { batchCopies, guestScale, lookStock, shadowPass } from '../../assets/looks/brochure/index.ts'
-import { corner as pieces } from '../../assets/looks/brochure/corner/index.ts'
 import { cornerPlant } from '../../core/view/cornerView.ts'
 import { Cut } from '../../assets/looks/brochure/ink.ts'
 import { flat } from '../../assets/looks/brochure/terrain.ts'
@@ -17,8 +16,6 @@ import { exhibitPieces } from '../../assets/looks/brochure/exhibits.ts'
 import { createIsoCamera } from '../../gfx/rigs/iso.ts'
 
 const q = new URLSearchParams(location.search)
-// &hand=a: the other hand's pieces, to be held against ours.
-if (q.get('hand') === 'a') Object.assign(pieces, (await import('../../assets/looks/brochure/corner/a.ts')).handA)
 const view = q.get('view') ?? 'walk', num = (k: string, d: number): number => Number(q.get(k) ?? d)
 const all = q.has('all')
 const [h0, x0, z0] = all ? [110, 0, 10] : ({ walk: [46, 0, 6], pieces: [20, 0, 0], meet: [40, 0, 0], plants: [14, 0, 0] } as Record<string, [number, number, number]>)[view] ?? [46, 0, 6]
