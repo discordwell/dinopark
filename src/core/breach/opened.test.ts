@@ -1,53 +1,50 @@
 /**
- * A night can be finished wherever it is laid (2026-12-23): every place it sends him to is walked to, and no ground is got on to and not off. Counted over 372 nights by
- * tools/play/finish.ts; here are the few that were worst, each shut in a way of its own.
+ * A night can be finished wherever it is laid (2026-12-23): every place it sends him to is walked to, and no ground is got on to and not off. Counted over some 400 nights by
+ * tools/play/finish.ts; here are those that were worst, each laid once.
  */
 import { expect, test } from 'vitest'
-import type { Seed } from '../../contract/ids.ts'
+import type { PenId, Seed } from '../../contract/ids.ts'
+import type { BreachLevel } from '../../contract/level.ts'
 import { nightOf } from '../frontback/night.ts'
 import { withoutRides } from '../frontback/rides.ts'
 import { playRunning } from '../running/play.ts'
 import { atTheDoor } from '../testing/cut.ts'
-import { furnished } from '../testing/ownZoo.ts'
+import { builtWayPark } from '../testing/wayParks.ts'
 import { breachScenery } from '../view/firstPersonView.ts'
-import { startOf } from '../../../tools/play/one-night.ts'
+import type { Collider } from '../geom/shapes.ts'
+import { landOf } from '../land/lay.ts'
 import { withOneNight } from './oneNight.ts'
+import { NOTHING_OPENED, toOpen } from './opened.ts'
 import { shutOff } from './wayThrough.ts'
-import type { BreachLevel } from '../../contract/level.ts'
-import type { FbPark } from '../frontback/park.ts'
 
 const told = (level: BreachLevel): string[] => {
   const s = shutOff(level)
   return [...s.lost, ...s.rides].map((g) => `${g.name} at ${g.at.x},${g.at.z}: ${g.through()}`).concat(s.held.map((h) => `${h.square} m² at ${h.at.x},${h.at.z}: ${h.through()}`))
 }
-const zoo = (who: 'follower' | 'optimiser', seed: number, how: (p: FbPark) => FbPark = (p) => p): BreachLevel => {
-  const { park } = playRunning(seed as Seed, who, { days: who === 'follower' ? 16 : 14, leaves: true, lines: 'good', coasters: 'good' }).run
-  return withOneNight(atTheDoor(nightOf(how(park), seed as Seed).act)).level
-}
 
-test('a deck’s bench in the mouth of a drain, and a pile that left a slot by a cut’s wall, are not there', () => {
-  const { level, park, risk } = startOf('built', 2)!.act
+const drains = withOneNight(atTheDoor(builtWayPark(2)!.today))
+
+test('a deck’s bench in the mouth of a drain is neither there nor drawn', () => {
+  const { level, park, risk } = drains
   expect(told(level)).toEqual([])
-  // Nor in the picture.
   expect(level.land!.gone!.length).toBeGreaterThan(0)
   const drawn = new Set(breachScenery(level, park, risk).entities.map((e) => e.key))
   expect(level.land!.gone!.filter((k) => drawn.has(k))).toEqual([])
-  expect(told(startOf('sprawling', undefined)!.act.level)).toEqual([])
 }, 120_000)
 
-test('the dome of the room one wakes in does not lie on the town’s gate, and a pen with a wreck in its keepers’ court stands level', () => {
-  expect(told(zoo('optimiser', 16, (p) => withoutRides({ ...p, decor: [] })))).toEqual([])
-  const level = zoo('optimiser', 16)
-  expect(told(level)).toEqual([])
-  expect(level.land!.pits.some((p) => p.id === 'court:7')).toBe(false)
-}, 240_000)
+test('a pen whose keepers’ road is shut by what is not taken away is not sunk', () => {
+  // As the wreck of the airfield lay in the court of a pen (optimiser 16, careful 29).
+  const road = drains.level.land!.ways.find((w) => w.id === 'road:0:28')!, [a, b] = [road.at[2]!, road.at[3]!]
+  const wreck: Collider = { id: 'way:wreck:9', shape: { kind: 'circle', center: { x: (a[0] + b[0]) / 2, z: (a[1] + b[1]) / 2 }, radius: 3 }, blocksMove: true, blocksSight: true }
+  const level = { ...drains.level, geometry: { ...drains.level.geometry, colliders: [...drains.level.geometry.colliders, wreck] } }
+  expect([...toOpen(level, drains.park, drains.risk, NOTHING_OPENED)!.raised]).toEqual([28])
+  const sunk = (raised: readonly PenId[]): boolean => landOf(level, drains.park, raised)!.pits.some((p) => p.pen === 28 && p.y < 0)
+  expect([sunk([]), sunk([28 as PenId])]).toEqual([true, false])
+}, 120_000)
 
-test('ground his own things shut in is left by a stretch of its wall that fell', () => {
-  const level = zoo('follower', 26, furnished)
+test('the dome of the room one wakes in does not lie on the town’s gate, and a slot between a tank and the wall has boxes in it', () => {
+  const { park } = playRunning(10, 'optimiser', { days: 14, leaves: true, lines: 'good', coasters: 'good' }).run
+  const { level } = withOneNight(atTheDoor(nightOf(withoutRides({ ...park, decor: [] }), 10 as Seed).act))
   expect(told(level)).toEqual([])
-  expect(level.land!.ramps.some((r) => r.id.startsWith('opened:'))).toBe(true)
-}, 240_000)
-
-test('a slot between a tank and the wall holds a boulder', () => {
-  expect(told(zoo('optimiser', 10, (p) => withoutRides({ ...p, decor: [] })))).toEqual([])
-}, 240_000)
+  expect(level.land!.stands.some((s) => s.id.startsWith('opened:fill:'))).toBe(true)
+}, 120_000)

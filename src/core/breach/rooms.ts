@@ -4,6 +4,7 @@
  * the all-clear; what of it is heard; what waits at a hatch because it saw you go down it; and where a lost night begins
  * again. The zones are laid in zones.ts; what the pens' animals do about it is animals/holders.ts.
  */
+import { aloft } from './aloft.ts'
 import { stoodStill } from './cableways.ts'
 import { stoodAgain } from './train.ts'
 import type { Actor, ActorAttention, BreachState, FirstPersonInput, PlayerState } from '../../contract/breach.ts'
@@ -27,7 +28,8 @@ import { packsInEarshot, socketsDone, socketsOf } from './power.ts'
 import { usableOf, type UsableFrom } from './usable.ts'
 import { IGNORING } from './animals/step.ts'
 import { sprung, standGuard, startMinds } from './animals/prowl.ts'
-import { groundAt } from '../ground/world.ts'
+import { feetOf, groundAt } from '../ground/world.ts'
+import { netOf, PERSON, walksStraight } from '../ground/ways.ts'
 import { indexInPack, spawnActors, startHeadline } from './animals/spawn.ts'
 
 type Zoned = BreachLevel & { readonly rooms: readonly ZoneRoom[] }
@@ -60,7 +62,8 @@ export const roomsInput = (b: Pick<BreachState, 'rooms'>, input: FirstPersonInpu
 export function stepsUp(level: BreachLevel, b: UsableFrom, input: FirstPersonInput): FirstPersonInput {
   if (!input.use || b.rooms === undefined || input.moveX !== 0 || input.moveZ !== 0) return input
   const works = usableOf(level, b)
-  if (works?.kind !== 'wheel' && works?.kind !== 'crank') return input
+  if (works === null) return walksUp(level, b, input)
+  if (works.kind !== 'wheel' && works.kind !== 'crank') return input
   const { at, yaw } = b.player
   // At the machine, to where it is wound from: from beside it or from against it too.
   const off = sub(works.kind === 'wheel' ? works.x.h.at : level.rooms![works.zone]!.lever.at, at)
@@ -72,6 +75,20 @@ export function stepsUp(level: BreachLevel, b: UsableFrom, input: FirstPersonInp
   const [ahead, side] = [forward(yaw), right(yaw)]
   const pace = (back ? -0.7 : 0.7) / Math.max(metres, 0.1)
   return { ...input, sprint: false, moveX: (off.x * side.x + off.z * side.z) * pace, moveZ: (off.x * ahead.x + off.z * ahead.z) * pace }
+}
+
+/** Nothing in reach of his hands and E held: on to what would be in reach a few steps ahead of him, a hatch, a jeep's door, a box (ROOM.walksToUse). */
+function walksUp(level: BreachLevel, b: UsableFrom, input: FirstPersonInput): FirstPersonInput {
+  const { at, yaw, underground, up } = b.player
+  if (underground !== null || up !== undefined || aloft(level, b.player)) return input
+  const ahead = forward(yaw), from = { ...at, y: feetOf(level, b.player) }, net = netOf(level)
+  for (const metres of ROOM.walksToUse) {
+    const by = add(at, scale(ahead, metres)), y = groundAt(level, by)
+    // By open ground: not at what lies behind a pen's fence.
+    if (!walksStraight(net, PERSON, from, { ...by, y })) return input
+    if (usableOf(level, { ...b, player: { ...b.player, at: by, feet: y } }) !== null) return { ...input, sprint: false, moveZ: 1 }
+  }
+  return input
 }
 
 /** How far a move has gone, 0 to 1. */

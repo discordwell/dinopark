@@ -125,9 +125,10 @@ export function packsInEarshot(b: Pick<BreachState, 'actors' | 'attention'>, rel
   return [...near].filter(([pack]) => !hostile.has(pack)).sort((x, y) => x[1] - y[1] || x[0] - y[0]).map(([pack]) => pack)
 }
 
-/** Round nineteen (RACK): where a station's rack (its ammunition locker) stands, out from the station's left side. */
+/** Round nineteen (RACK): where a station's rack (its ammunition locker) stands, out from the station's left side; on the one night, before it. */
 export function rackPoint(level: BreachLevel, station: SiteCell): Vec2 {
   const c = cellCentreWorld(station, level.cellWorldMetres)
+  if (level.heights !== undefined) return { x: c.x + RACK.front.x, z: c.z + RACK.front.z }
   return { x: c.x - (assetSpec('station.security').size[0] as number) / 2 - RACK.besideMetres, z: c.z }
 }
 

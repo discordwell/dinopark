@@ -33,9 +33,11 @@ export function lockedOf(level: BreachLevel): readonly LockedThing[] {
   if (all !== undefined) return all
   const out: LockedThing[] = []
   const w = openingPoint(level, { u: DOOR_WHEEL.hinge.x + DOOR_WHEEL.onLeaf.x, v: -(DOOR_WHEEL.hinge.z + DOOR_WHEEL.onLeaf.z) })
-  out.push({ id: 'door', what: 'door', at: { x: w.x, y: groundAt(level, w) + DOOR_WHEEL.onLeaf.y, z: w.z } })
+  // Where he comes by road neither the tunnel's door nor the shelter stands (firstPersonView.ts comesByRoad): no hand goes out to them.
+  const byRoad = level.road !== undefined || level.byRoad === true
+  if (!byRoad) out.push({ id: 'door', what: 'door', at: { x: w.x, y: groundAt(level, w) + DOOR_WHEEL.onLeaf.y, z: w.z } })
   const centre = (cell: SiteCell): Vec2 => cellCentreWorld(cell, level.cellWorldMetres)
-  if (level.way !== undefined) {
+  if (level.way !== undefined && !byRoad) {
     const [sp, step] = [centre(level.strongpoint), centre(level.strongpointStep)]
     const d = distance(sp, step)
     if (d > 0) {

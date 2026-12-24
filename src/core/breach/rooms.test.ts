@@ -316,6 +316,17 @@ describe('the all-clear (R236)', () => {
     for (const [k, x] of room.hatches.entries()) if (x.keeps !== undefined) expect(keepers(p, x).filter((a) => a.mode !== 'dead').every((a) => waitsAt(p.act.breach, a, { zone: z, hatch: k }))).toBe(true)
     expect(eventsOf(p, 'gateOpens')).toEqual([])
   })
+  // new-2, 1433 to 1438: he held E for three seconds a step too far from a hatch, two dilophosaurs coming, and nothing told him.
+  it('E held at a hatch a few steps off walks him up to it and turns its wheel', () => {
+    const { h, z } = find(compact, 'out')
+    const away = scale(sub(h.gate.inside, h.at), 1 / distance(h.gate.inside, h.at))
+    const from = add(h.at, scale(away, 5.5)), i = compact.level.rooms![z]!.hatches.indexOf(h)
+    let p = placed(night(compact), from)
+    p = { ...p, act: { ...p.act, breach: { ...p.act.breach, player: { ...p.act.breach.player, underground: null, inside: null, feet: groundAt(p.act.level, from), yaw: Math.atan2(away.x, away.z) } } } }
+    p = hold(p, 3, { use: true })
+    expect(distance(p.act.breach.player.at, h.at)).toBeLessThan(ROOM.wheelReachMetres)
+    expect(p.act.breach.rooms!.zones[z]!.wheels[i]!).toBeGreaterThan(0.5)
+  })
   // Found playing it (2026-12-23): walked on to the end of a tunnel, he went through the ladder's rungs, stood with it at his back, and E did nothing.
   it('a tunnel walked to its end has its ladder in reach', () => {
     for (const x of room.hatches) {

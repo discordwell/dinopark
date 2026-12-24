@@ -43,6 +43,13 @@ describe.each(['compact', 'sprawling', 'exposed'] as const)('%s', (park) => {
   it('has the door, the bar, a radio and a bay to try', () => {
     expect(new Set(things.map((t) => t.what))).toEqual(new Set(['door', 'bar', 'bay', 'radio', 'aid']))
   })
+  // Playtest new-1, 2026-12-24 (361 to 368, compact): E did nothing at the shelter's striped bar, for the shelter was drawn with its front to the south whatever side its door was on.
+  it('the bar one sees is the bar that answers', () => {
+    const shelter = breachView(act, []).entities.find((e) => e.asset === 'building.strongpoint')!
+    const bar = things.find((t) => t.what === 'bar')!
+    const [dx, dz] = [bar.at.x - shelter.at.x, bar.at.z - shelter.at.z]
+    expect((dx * Math.sin(shelter.facing) + dz * Math.cos(shelter.facing)) / Math.hypot(dx, dz)).toBeGreaterThan(0.99)
+  })
   it.each(things.map((t) => [t.id, t] as const))('%s: the hand goes to it, E rattles it, and the hand leaves it be after', (_, t) => {
     const s = before(act, t)
     expect(s, 'nowhere to stand and reach it').not.toBeNull()
