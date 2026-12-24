@@ -78,6 +78,8 @@ export const WORSE = {
   /** The share of its pens that held on the landing and stand open here; of its huts with nothing in them; of its lamps that burn. */
   open: [0, 0.2, 0.45, 0.7],
   dry: [0, 0.25, 0.55, 0.8],
+  /** Of the hunters' pairs that walk free there by the cut, no more than so many stay: two or three areas in a night of one area's pairs each is more than one is meant to meet. */
+  pairs: [7, 7, 8, 8],
   /** But of those nearest his ways from the gate to the hatches so great a share, and no fewer than so many, hold rounds, from so many to so many each: whoever looks into two huts he goes by in an area has six to ten. */
   passed: { share: 0.6, least: 3, holds: [[4, 5], [3, 5], [3, 4], [3, 4]] },
   burns: [1, 0.72, 0.45, 0.22],
