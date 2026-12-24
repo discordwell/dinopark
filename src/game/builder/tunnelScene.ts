@@ -29,21 +29,32 @@ const spotsOf = (way: GlassWay): TunnelSpot[] => way.map((p, i): TunnelSpot => {
 })
 const back = (s: TunnelSpot): TunnelSpot => ({ at: s.at, rise: s.rise, ahead: s.ahead.map((x) => -x) as V, right: s.right.map((x) => -x) as V })
 
-interface Laid { readonly spots: readonly TunnelSpot[]; readonly gates: readonly [TunnelSpot, TunnelSpot] }
+interface Laid { readonly spots: readonly TunnelSpot[]; readonly ribs: readonly TunnelSpot[]; readonly gates: readonly [TunnelSpot, TunnelSpot] }
+/** The places its ribs stand at: its two ends, and as evenly between them as the places it has allow. */
+export function ribsAlong(spots: readonly TunnelSpot[], every: number = TUNNEL_ART.ribM): TunnelSpot[] {
+  const s = [0]
+  for (let i = 1; i < spots.length; i++) s.push(s[i - 1]! + Math.hypot(spots[i]!.at[0] - spots[i - 1]!.at[0], spots[i]!.at[2] - spots[i - 1]!.at[2]))
+  const long = s.at(-1)!, n = Math.max(1, Math.round(long / every))
+  return Array.from({ length: n + 1 }, (_, k) => {
+    const at = (long * k) / n, j = Math.max(1, s.findIndex((x) => x >= at - 1e-6)), a = spots[j - 1]!, b = spots[j]!, t = Math.min(1, Math.max(0, (at - s[j - 1]!) / Math.max(1e-6, s[j]! - s[j - 1]!))), mix = (p: V, q: V): V => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t]
+    return { at: mix(a.at, b.at), ahead: mix(a.ahead, b.ahead), right: mix(a.right, b.right), rise: a.rise + (b.rise - a.rise) * t }
+  })
+}
 /** The stretch of a way that lies in somebody's home, a step to each side of its fence, and the two places it crosses that at, each looking in. */
 function laidOf(park: FbPark, way: GlassWay): Laid {
   const spots = spotsOf(way), cells = homeOf(park, way)?.cells, home = way.map((p) => cells?.has(cellOf(Math.floor(p.x), Math.floor(p.y))) === true)
   const first = home.indexOf(true), last = home.lastIndexOf(true)
   // Over ground where nobody lives (it cannot stand there) all of it is drawn, for the hand to show in red.
   const a = first < 0 ? 0 : Math.max(0, first - 1), b = last < 0 ? way.length - 1 : Math.min(way.length - 1, last + 1)
-  return { spots: spots.slice(a, b + 1), gates: [spots[a]!, back(spots[b]!)] }
+  const own = spots.slice(a, b + 1)
+  return { spots: own, ribs: ribsAlong(own), gates: [spots[a]!, back(spots[b]!)] }
 }
 
 /** Ribs, sills, bed and gateways of every tunnel of a ride, into the ride's own cut. */
 export function layFrames(m: Cut, park: FbPark, ways: readonly GlassWay[], ink: TunnelInks, blinds = false): void {
   for (const w of ways) {
-    const { spots, gates } = laidOf(park, w)
-    tunnel.frame(m, spots, ink)
+    const { spots, ribs, gates } = laidOf(park, w)
+    tunnel.frame(m, spots, ribs, ink)
     if (blinds) tunnel.blinds(m, spots, ink)
     for (const g of gates) tunnel.gate(m, g, ink)
   }
@@ -51,11 +62,11 @@ export function layFrames(m: Cut, park: FbPark, ways: readonly GlassWay[], ink: 
 
 let glass: MeshBasicMaterial | null = null
 /** The one material of all panes by day: seen through from both sides, never hiding what is in it. */
-const glassStock = (): MeshBasicMaterial => (glass ??= new MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.3, depthWrite: false, side: DoubleSide, forceSinglePass: true }))
+const glassStock = (): MeshBasicMaterial => (glass ??= new MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.42, depthWrite: false, side: DoubleSide, forceSinglePass: true }))
 /** The panes of every tunnel of a ride as one mesh; null for a ride with none. */
 export function panesOf(park: FbPark, ways: readonly GlassWay[]): Mesh | null {
   if (!ways.length) return null
-  const all = ways.map((w) => tunnel.panes(laidOf(park, w).spots)), one: BufferGeometry = all.length > 1 ? mergeGeometries(all) : all[0]!
+  const all = ways.map((w) => tunnel.panes(laidOf(park, w).ribs)), one: BufferGeometry = all.length > 1 ? mergeGeometries(all) : all[0]!
   if (all.length > 1) for (const g of all) g.dispose()
   const mesh = new Mesh(one, glassStock())
   mesh.renderOrder = 3

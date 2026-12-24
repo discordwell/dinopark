@@ -1,3 +1,3 @@
 // The glass tunnel (R351): its pieces and their sizes. Its colours are its ride's.
 export { tunnel } from './pieces.ts'
-export { TUNNEL_ART, type TunnelHand, type TunnelInks, type TunnelSpot } from './seam.ts'
+export { TUNNEL_ART, type Broken, type Side, type TunnelHand, type TunnelInks, type TunnelSpot } from './seam.ts'

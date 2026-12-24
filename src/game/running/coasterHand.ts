@@ -604,7 +604,7 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
           { action: 'co-home', says: COASTER_TILES.go },
         ] : undefined
         const at_ = host.screenOf(end.x * M, end.y * M, 0) ?? (asks ? { x: innerWidth / 2, y: innerHeight * 0.6 } : null), left = at_ !== null && (across ? dx - dy < 0 : at_.x > innerWidth * 0.62)
-        return { rows, at: at_ && { x: at_.x + (left ? -34 : 34), y: at_.y }, left, foot: across && at_ ? { x: at_.x, y: at_.y + 16 } : null, ...(asks ? { asks } : {}) }
+        return { rows, at: at_ && { x: at_.x + (left ? -34 : 34), y: at_.y }, left, foot: a.add.some((n) => n.glass) ? footOf(a.add.filter((n) => n.glass)) : across && at_ ? { x: at_.x, y: at_.y + 16 } : null, ...(asks ? { asks } : {}) }
       }
       const st = a.station
       return { rows, at: st ? host.screenOf((xOf(st.corner) + 2) * M, yOf(st.corner) * M, 6) : host.pointer().plan ? { x: host.pointer().x + 14, y: host.pointer().y } : null, left: false, foot: a.laid ? footOf(a.laid.track) : st ? host.screenOf((xOf(st.corner) + 2) * M, (yOf(st.corner) + 2) * M, 0) : null }
