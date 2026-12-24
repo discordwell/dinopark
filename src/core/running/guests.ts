@@ -12,7 +12,7 @@ import { leaseMonth } from '../frontback/move.ts'
 import { cheb, isPath, N } from '../frontback/park.ts'
 import { ARRIVAL_SHARE, CLOSES, GATE_TO, OPEN_TICKS, ofDay } from './clock.ts'
 import { MOMENT, SCENERY_DOES, type Worth } from '../data/scenery.ts'
-import { onTheSpot } from '../frontback/moments.ts'
+import { stopsFor } from '../frontback/moments.ts'
 import { alongOf } from '../frontback/scenery.ts'
 import { nextCell } from '../frontback/ways.ts'
 import { gateOf, reachShare, restLegs, sightsIn, sightsOf, stepsTo, wordShare, type Furnished, type Sight } from './sights.ts'
@@ -355,7 +355,7 @@ function passes(run: Run, p: Party): boolean {
     run.used.set(id, (run.used.get(id) ?? 0) + p.size)
   }
   // R349: a statue of what happened just here is stopped at, each once.
-  const spot = by.worth.find((w) => w.what === 'statue' && !p.used.includes(w.id) && onTheSpot(run.park.decor!.find((d) => d.id === w.id)!))?.id
+  const spot = by.worth.find((w) => w.what === 'statue' && !p.used.includes(w.id) && stopsFor(run.park, run.park.decor!.find((d) => d.id === w.id)!).has(p.at))?.id
   for (const { what, id } of by.worth) {
     if (p.pretty.includes(what)) continue
     p.pretty.push(what)

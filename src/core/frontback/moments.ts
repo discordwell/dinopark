@@ -9,8 +9,9 @@ import { calledDay } from '../running/clock.ts'
 import { CELL_WORLD_METRES as M } from '../data/scale.ts'
 import { MOMENT } from '../data/scenery.ts'
 import { hypot2 } from '../geom/exactMath.ts'
-import { cellOf, xOf, yOf, type FbPark, type FbPen, type FbPiece, type Had, type Moment } from './park.ts'
+import { cellOf, isSolid, xOf, yOf, type FbPark, type FbPen, type FbPiece, type Had, type Moment } from './park.ts'
 import { middleOf, type Placed } from './pieces.ts'
+import { seenFrom } from './scenery.ts'
 
 const same = (a: Moment, b: Moment): boolean => a.what === b.what && a.when === b.when && a.ride === b.ride
 /** The animals of a park with one thing more behind them. */
@@ -53,4 +54,24 @@ export function hadBefore(run: Parameters<typeof calledDay>[0] & { readonly park
     ...mine.filter((b) => b.day > shot).map((b): Had => ({ what: 'out', when: calledDay(run, b.day - 1), on: 'zoo' })),
     ...(run.evenings ?? []).filter((e) => e.guests !== null && e.pen === pen.id && e.name === pen.name).map((e): Had => ({ what: 'posters', when: `Month ${e.month + 1}`, on: 'zoo' })),
   ].filter((h) => !pen.had?.some((x) => same(x, h)))
+}
+
+/** Whether people on this square of walk can go up to a piece over open ground: no fence, no house and no water between. */
+export function walksUp(park: Pick<FbPark, 'kind' | 'terrain'>, cell: number, p: Placed): boolean {
+  const m = middleOf(p), a = { x: (xOf(cell) + 0.5) * M, z: (yOf(cell) + 0.5) * M }, far = hypot2(m.x - a.x, m.z - a.z), n = Math.ceil(far / 3)
+  if (far > 40) return false
+  for (let i = 1; i < n; i++) {
+    const c = cellOf(Math.floor((a.x + ((m.x - a.x) * i) / n) / M), Math.floor((a.z + ((m.z - a.z) * i) / n) / M))
+    if (c < 0 || isSolid(park.kind[c]!) || park.terrain[c] === 'water' || park.terrain[c] === 'ridge') return false
+  }
+  return true
+}
+const stopsKept = new WeakMap<FbPiece, { readonly kind: FbPark['kind']; readonly at: ReadonlySet<number> }>()
+/** The squares of walk at which people stop for a statue of what happened there: those one can go up to it from, or where there are none all it is seen from. */
+export function stopsFor(park: FbPark, p: FbPiece): ReadonlySet<number> {
+  const had = stopsKept.get(p)
+  if (had?.kind === park.kind) return had.at
+  const seen = onTheSpot(p) ? seenFrom(park, p) : [], near = seen.filter((c) => walksUp(park, c, p)), at = new Set(near.length ? near : seen)
+  stopsKept.set(p, { kind: park.kind, at })
+  return at
 }

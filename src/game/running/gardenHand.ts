@@ -256,11 +256,14 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
   // Gold spots none of which is on the window clear of the panels: a mark at its edge towards the nearest, and a click goes there (day-1 looked for them a minute in another place).
   let pointed: Point = { x: 0, z: 0 }, goldAt: Point | null = null
   const edge = createEdgeButton(overlay, () => { if (goldAt) host.look(goldAt.x, goldAt.z) })
+  /** The mark stands over the place itself where that is on the window, clear of the ground under it. */
+  const over = (p: { readonly x: number; readonly y: number }): { x: number; y: number } => ({ x: p.x, y: p.y - 44 * words() })
   const pointToGold = (): void => {
     const row = held === 'hedge' || held === 'wall' || held === 'trees' ? goldRow(host.park(), pointed) : null, spot = happened(host.park()), mid = spot !== null ? [middleOfCell(spot)] : row?.put.map((s) => middleOfSpot(s.spot)) ?? []
-    const covered = (p: { readonly x: number; readonly y: number }): boolean => host.covered(p.x, p.y), to = offWindow({ width: innerWidth, height: innerHeight }, mid.map((m) => host.pageOf(m.x, m.z)), EDGE, covered)
+    const covered = (p: { readonly x: number; readonly y: number }): boolean => host.covered(p.x, p.y), off = offWindow({ width: innerWidth, height: innerHeight }, mid.map((m) => host.pageOf(m.x, m.z)), EDGE, covered)
+    const to = off ?? (spot === null ? null : over(host.pageOf(mid[0]!.x, mid[0]!.z)))
     goldAt = to && { x: mid.reduce((n, m) => n + m.x, 0) / mid.length, z: mid.reduce((n, m) => n + m.z, 0) / mid.length }
-    edge.show(to && { at: to, colour: '#ffb928', icon: GOLD_EDGE }, EDGE, covered)
+    edge.show(to && { at: to, colour: '#ffb928', icon: GOLD_EDGE, over: off === null }, EDGE, covered)
   }
 
   let plan: { key: string; of: FbPark; kind: SceneryKind; action: Decor; out: Outcome; now: GardenNow } | null = null
@@ -315,7 +318,7 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
     if (over) for (const p of put) marks.push({ cell: cellOfSpot(p.spot) as never, colour: out.ok ? '#7bd389' : '#ed4034', opacity: 0.4 })
     // R349: where it happened, while a statue of it is in hand.
     const spot = happened(park)
-    if (spot !== null) marks.push({ cell: spot as never, colour: '#ffb928', opacity: 0.6, through: true })
+    if (spot !== null) for (let k = 0; k < SPOT.aCell ** 2; k++) { const i = k % SPOT.aCell, j = Math.floor(k / SPOT.aCell), s = cornerSpot(spot) + i + j * SW; if (!at.has(s)) marks.push({ cell: spot as never, spot: s, colour: '#ffb928', opacity: i % 3 && j % 3 ? 0.35 : 0.95, through: true }) }
     // While something that hides is in hand, every line from a platform to the works stands, and goes as it is cut.
     const minds = mindedIn(after, kind)
     // Where a hedge would do it, in gold: for the platform nearest the pointer that one would help.
