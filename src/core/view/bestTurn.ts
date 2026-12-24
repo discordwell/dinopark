@@ -23,10 +23,12 @@ function standsAt(rich: FbPark, held: Held, cell: number, turns: readonly Turn[]
   const off = (corner: number): number => Math.max(Math.abs(xOf(corner) - xOf(want)), Math.abs(yOf(corner) - yOf(want))), near = Math.min(...at.map(([c]) => off(c)))
   return at.filter(([c]) => off(c) === near)
 }
+/** $M a clear view may cost more than the cheapest way round, before a letter has asked for one: a walk right round a neighbour for $3.6M was no kindness. */
+const EARLY_M = 1.5
 /** What each of them comes to. */
 export function waysHere(park: FbPark, held: Held, cell: number, gain: (before: FbPark, after: FbPark) => number): Way[] {
   const rich = richOf(park), id = held.kind === 'moving' ? held.id : park.nextId
-  return standsAt(rich, held, cell).flatMap(([corner, turn]): Way[] => {
+  const ways = standsAt(rich, held, cell).flatMap(([corner, turn]): Way[] => {
     const pr = preview(rich, heldAction(held, corner, turn))
     if (!pr.ok) return []
     const mine = pr.reading.pens.find((p) => p.pen.id === id)
@@ -36,6 +38,9 @@ export function waysHere(park: FbPark, held: Held, cell: number, gain: (before: 
     const opens = mine ? Math.min(1, towersOpened(rich, pr).length) : 0
     return [{ turn, fed: mine ? Number(mine.kept) : pr.feeds.length, clear: sees.length === 0, spoils: rich.round >= STAR_ROUND.unspoilt ? viewsSpoiled(rich, pr, held.kind === 'moving' ? held.id : null).length : viewsLost(withLanesToCome(rich), soon).length, guests: gain(rich, pr.after) + 1000 * opens, priceM: pr.priceM }]
   })
+  if (rich.round >= STAR_ROUND.unspoilt) return ways
+  const least = Math.min(...ways.map((w) => w.priceM))
+  return ways.map((w) => (w.clear && w.priceM > least + EARLY_M ? { ...w, clear: false } : w))
 }
 
 /** The way the hand turns it there; the one it has where nothing fits. */
