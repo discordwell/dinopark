@@ -4,6 +4,7 @@
  * `BreachLevel.land` both functions give back what they were given.
  */
 import { gutters } from '../breach/stirs.ts'
+import { darkKiosks } from '../breach/kiosks.ts'
 import { lampGives } from '../breach/felt.ts'
 import { shakenTrees } from './feltView.ts'
 import { TOWN_WALL, wallFoot } from '../breach/townWall.ts'
@@ -13,7 +14,7 @@ import type { BreachLevel } from '../../contract/level.ts'
 import type { EntityView, FirstPersonView, LampView, RailCap, SceneryView, Vec3 } from '../../contract/view.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import { LAND } from '../data/land.ts'
-import { WORN, isWorn, lampTint } from '../data/corners.ts'
+import { SHUT_KIOSK, WORN, isWorn, lampTint } from '../data/corners.ts'
 import { ROAD_LAMPS } from '../data/journey.ts'
 import { WALK_LAMP } from '../data/look.ts'
 import { lampedAs } from '../journey/roadside.ts'
@@ -87,9 +88,13 @@ export function landScenery(level: BreachLevel, flat: SceneryView): SceneryView 
   entities.push(...planting(land, g), ...leftStalls(level))
   const gone = new Set(land.gone ?? [])
   const signposts = level.road !== undefined ? roadSignposts(level.road, (p) => surfaceAt(g, p.x, p.z)) : level.paper === undefined ? undefined : signpostsOf(land, level.paper)
-  const worn = wornOn(flat.corners)
+  const worn = wornOn(flat.corners), dark = darkKiosks(level)
+  const variantOf = (t: LandLevel['things'][number]): { readonly variant?: number } => {
+    const v = (isWorn(t.asset) && worn(t.at)?.stands ? WORN + worn(t.at)!.stands : 0) + (dark.has(t.id) ? SHUT_KIOSK : 0)
+    return v === 0 ? {} : { variant: v }
+  }
   entities.push(...edgesOf(land, g, flat.corners, level.cellWorldMetres))
-  for (const t of land.things) if (signposts === undefined || t.asset !== 'prop.sign.pip') entities.push(rested(over, entity(`land:thing:${t.id}`, t.asset, v3(t.at.x, 0, t.at.z), { facing: t.facing, ...(isWorn(t.asset) && worn(t.at)?.stands ? { variant: WORN + worn(t.at)!.stands } : {}), ...(t.asset === 'prop.jeep' ? { clip: 'wreck' as const } : {}) })))
+  for (const t of land.things) if (signposts === undefined || t.asset !== 'prop.sign.pip') entities.push(rested(over, entity(`land:thing:${t.id}`, t.asset, v3(t.at.x, 0, t.at.z), { facing: t.facing, ...variantOf(t), ...(t.asset === 'prop.jeep' ? { clip: 'wreck' as const } : {}) })))
   return {
     ...flat,
     entities: gone.size === 0 ? entities : entities.filter((e) => !gone.has(e.key)),

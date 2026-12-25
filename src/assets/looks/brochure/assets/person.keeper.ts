@@ -1,6 +1,6 @@
 import { define, cream, gold, ink, paper, red, sea, sides, staff } from '../kit.ts'
 
-/** `variant` 1, by night: there is a dressing in the pack, and the white cross says so; the others' has a plain label (far-4: "it looks like the very thing I need"). */
+/** `variant` 1, by night: there is a dressing in the pack, red with the white cross on it; the others carry a canvas satchel with nothing in it (far-4: "it looks like the very thing I need"). */
 export default define('person.keeper', (press, variant) =>
   staff(press, {
     size: [0.939, 0.97, 0.762],
@@ -26,10 +26,20 @@ export default define('person.keeper', (press, variant) =>
         m.beam(sea, [s * 0.128, 0.462, -0.073], [-s * 0.106, 0.186, -0.129], 0.059)
         m.box(gold, s * 0.112, 0.293, 0.154, 0.048, 0.044, 0.019)
       }
+      // By night only a pack with a dressing in it is the red one: a red box on a dead man's back that could not be opened was "his worst so far" (far-6, 540, R374).
+      // The others' is a canvas satchel, slack and turned out, its flap hanging.
+      if (press.night && variant !== 1) {
+        const canvas = '#4b4a3b'
+        m.box(canvas, 0, 0.128, -0.1, 0.27, 0.2, 0.06)
+        m.box(ink, 0, 0.232, -0.1, 0.24, 0.012, 0.045)
+        m.at([0.03, 0.226, -0.135], 0.12, () => m.box('#5a5846', 0, 0.075, -0.012, 0.26, 0.15, 0.014))
+        m.beam(canvas, [-0.12, 0.05, -0.13], [-0.2, -0.05, -0.12], 0.022)
+        return
+      }
       m.box(red, 0, 0.161, -0.13, 0.324, 0.284, 0.128)
       m.box(ink, 0, 0.19, -0.201, 0.333, 0.126, 0.029)
       m.panel(paper, 0, 0.19, -0.218, 0.184, 0.04)
-      if (!press.night || variant === 1) m.panel(paper, 0, 0.19, -0.22, 0.045, 0.108)
+      m.panel(paper, 0, 0.19, -0.22, 0.045, 0.108)
       m.box(cream, 0, 0.103, -0.2, 0.313, 0.026, 0.018)
     },
   }),

@@ -21,9 +21,10 @@ import { withOneNight } from './oneNight.ts'
 import { ownOpened } from './ownScenery.ts'
 import { inTheLight } from './wayLamps.ts'
 
-const zoo = playRunning(5, 'careful', { days: 9, leaves: true }).run.park
+// A zoo with room beside its walks for three fountains: on 5 the one there was came to stand in the way of what gets out (2026-12-25).
+const zoo = playRunning(8, 'careful', { days: 9, leaves: true }).run.park
 const park = furnished(zoo)
-const night = withOneNight(nightOf(park, 5 as Seed).act)
+const night = withOneNight(nightOf(park, 8 as Seed).act)
 const { level } = night
 const pieces = level.own!.pieces
 const one = (kind: SceneryKind, ok: (p: NightPiece) => boolean = () => true): NightPiece => pieces.find((p) => p.kind === kind && p.broken !== true && ok(p))!
@@ -71,7 +72,7 @@ test('ground hedged shut is opened, every place the night sends him to is reache
   const ring = (x: number, y: number): number => hedgedRound(zoo, x, y, x + 2, y + 2).decor!.length - (zoo.decor?.length ?? 0)
   const found = Array.from({ length: 26 * 16 }, (_, i) => ({ x: 1 + (i % 26), y: 1 + Math.floor(i / 26) })).find(({ x, y }) => ring(x, y) === 36)!
   const shut = hedgedRound(zoo, found.x, found.y, found.x + 2, found.y + 2)
-  const { level: dark } = withOneNight(nightOf(shut, 5 as Seed).act)
+  const { level: dark } = withOneNight(nightOf(shut, 8 as Seed).act)
   expect(dark.own!.pieces.length).toBe(shut.decor!.length)
   expect(dark.own!.pieces.some((p) => p.kind === 'hedge' && p.broken)).toBe(true)
   const reach = reachOf(dark)

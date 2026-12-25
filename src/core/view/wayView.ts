@@ -117,7 +117,7 @@ export function mapNightViewOf(act: BreachAct): MapNightView | undefined {
     pointsAsked: night.pointsAsked === true,
     ways: (level.way.opened ?? []).map((o) => ({ x: o.at.x / m, y: o.at.z / m })),
     blocks: paperBlocks(level, act.park),
-    ...(act.journey === undefined ? {} : { isle: { sheet: isleSheetOf(act.journey), done: act.journey.done, came: act.journey.seen, on: level.road !== undefined, ...penOnRoad(level, act.journey.seen.at(-1)!, b.player.at, night.bearings, drawn) } }),
+    ...(act.journey === undefined ? {} : { isle: { sheet: isleSheetOf(act.journey), done: act.journey.done, came: b.leaving !== undefined && level.road?.town !== undefined ? [...act.journey.seen, 'town'] : act.journey.seen, on: level.road !== undefined, ...penOnRoad(level, act.journey.seen.at(-1)!, b.player.at, night.bearings, drawn) } }),
   }
 }
 

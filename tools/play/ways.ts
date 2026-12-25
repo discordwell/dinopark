@@ -14,7 +14,7 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { deserialize, serialize } from 'node:v8'
 import { IDLE_INPUT, type BreachState, type FirstPersonInput } from '../../src/contract/breach.ts'
-import type { BreachAct } from '../../src/contract/game.ts'
+import type { BreachAct, GameEvent } from '../../src/contract/game.ts'
 import type { ActorId } from '../../src/contract/ids.ts'
 import { advanceBreach } from '../../src/core/acts/breach.ts'
 import { playIsle } from '../../src/core/areas/play.ts'
@@ -138,7 +138,7 @@ export function player(way: Way): (act: BreachAct, still?: number) => FirstPerso
   }
 }
 
-export function playNight(seed: number, days: number, way: Way, most: number, say: (text: string) => void = () => {}, keep?: string, roads?: string, from?: string) {
+export function playNight(seed: number, days: number, way: Way, most: number, say: (text: string) => void = () => {}, keep?: string, roads?: string, from?: string, watch?: (act: BreachAct, events: readonly GameEvent[], tick: number) => void) {
   const isle = isleOf(seed, days), cut = cutJourney(isle)
   if (cut === null) return { way, seed, days, ended: 'no night' }
   let act: BreachAct = from !== undefined ? nextLeg(isle, deserialize(readFileSync(from)) as BreachAct) : { ...withOneNight(atTheDoor(cut.act), { built: cut.built, how: layingOf(isle, cut.act.journey!) }), journey: cut.act.journey! }
@@ -199,6 +199,7 @@ export function playNight(seed: number, days: number, way: Way, most: number, sa
     if (n.fell3 === 0 && (next.state.breach.hands?.fell ?? 0) >= 3) n.fell3 = Math.round(ticks / TICK_HZ / 6) / 10
     if (from !== undefined && again) { done(); return row('again') }
     act = next.state
+    watch?.(act, next.events, ticks)
     const b = act.breach, gained = has(b) - before + shots
     if (!again && gained > 0 && b.opening === null) { n.found += gained; leg.found += gained }
     if (b.hurt !== undefined) n.bled++

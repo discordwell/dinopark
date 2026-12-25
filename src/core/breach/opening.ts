@@ -18,7 +18,7 @@ import { openingPoint, type PlanPoint } from '../geom/planPoint.ts'
 import { movePlayer, stride, wrapAngle } from './player.ts'
 import * as exact from '../geom/exactMath.ts'
 import { MOUTH_V, inTheFrame, planPoint, walkable, yawTo } from './openingPlan.ts'
-import { doorway, huntsTheDome, runsAtYou, stepDome, thrownTo } from './openingHunter.ts'
+import { atTheDoorway, doorway, huntsTheDome, runsAtYou, stepDome, thrownTo } from './openingHunter.ts'
 import { stooped } from './stoop.ts'
 export { openingPoint, type PlanPoint } from '../geom/planPoint.ts'
 export { planPoint } from './openingPlan.ts'
@@ -198,10 +198,14 @@ export function advanceOpening(level: BreachLevel, b: BreachState, input: FirstP
 
   // ---- the door (beat 4): hold use at it; its prompt first shows as you reach it
   const doorAt = o.doorAt ?? (beat === 'door' ? sinceCut : undefined)
-  const doorShut = beat === 'door' && input.use ? Math.min(1, o.doorShut + dt / OPENING.doorShutSeconds) : o.doorShut
+  // R374 (far-6, 111 to 120: "a raptor hung in the air for about ten seconds until I guessed E"): his hand is on the door already. Where nothing can take
+  // him any more, his guard having fallen for him or he having been caught often enough, his own arm pulls it to as the animal comes into the doorway; E is quicker.
+  const pulls = beat === 'door' && !input.use && o.raptor !== null && (hunts ? o.fallen !== undefined : o.deaths >= OPENING.catchesMost) && (o.doorShut > 0 || atTheDoorway(level, o.raptor))
+  const shuts = beat === 'door' && (input.use || pulls)
+  const doorShut = shuts ? Math.min(1, o.doorShut + dt / (pulls ? OPENING.ownArmSeconds : OPENING.doorShutSeconds)) : o.doorShut
 
   // ---- the raptor (beat 3)
-  const dome = hunts ? stepDome(level, b, o, { was: b.player, now: player, shutting: beat === 'door' && input.use, doorAt, sinceCut, dropAt: RAPTOR_AT }, events) : null
+  const dome = hunts ? stepDome(level, b, o, { was: b.player, now: player, shutting: shuts, doorAt, sinceCut, dropAt: RAPTOR_AT }, events) : null
   let raptor = dome === null ? o.raptor : dome.o.raptor
   // Round eighteen (stranger S, the coordinator: "four catches of the same scene before the fifth try lets them out is
   // too many: two at most"): after OPENING.catchesMost catches, the raptor drops only once you are at the door, comes no
@@ -254,7 +258,6 @@ export function advanceOpening(level: BreachLevel, b: BreachState, input: FirstP
     return { state: { ...b, ...grabSeen, ...dome.lost, player, opening: { ...kept, beat, beatSeconds: beat === o.beat ? o.beatSeconds + dt : 0, sinceCut, claw, taken, doorShut, ...dome.o, ...(doorAt === undefined ? {} : { doorAt }) } }, done: false, events }
   }
   const prey = through(level, at) ? doorway(level) : at
-  const shutting = beat === 'door' && input.use
   // Round sixteen (R139, the owner's: "if the player doesn't see it it doesn't matter"; the coordinator's (c)): it
   // catches you only once it has stood in your frame for STRIKE_WARNING.framedSeconds; till then it holds at your back.
   // The frame is the one on screen as this tick began (where you and it stood), not the one this tick has yet to draw.
@@ -262,7 +265,7 @@ export function advanceOpening(level: BreachLevel, b: BreachState, input: FirstP
   const shown = o.raptor
   const framedNow = shown !== null && inTheFrame(level, b.player, shown.at)
   const raptorFramed = framedNow ? (o.raptorFramed ?? 0) + dt : undefined
-  if (raptor !== null && !shutting && !spared && distance(raptor.at, prey) <= OPENING.raptorReachMetres + EPSILON && (raptorFramed ?? 0) >= STRIKE_WARNING.framedSeconds - EPSILON) {
+  if (raptor !== null && !shuts && !spared && distance(raptor.at, prey) <= OPENING.raptorReachMetres + EPSILON && (raptorFramed ?? 0) >= STRIKE_WARNING.framedSeconds - EPSILON) {
     // R51: caught. The opening starts again at the grab; no member, no reload, nothing on the card.
     const again = restartAtGrab(level, o)
     return { state: { ...b, ...grabSeen, player: restartPlayer(level), opening: again }, done: false, events }

@@ -102,7 +102,7 @@ export function stepDome(level: BreachLevel, b: BreachState, o: OpeningState, t:
     const { fallen } = o
     const { thrown } = o
     if (o.raptor === null) return { o: { ...(thrown === undefined ? {} : { thrown }), raptor: t.doorAt !== undefined && t.sinceCut >= Math.max(t.doorAt, fallen.at + H.mateSeconds) ? dropsIn() : null, fallen }, lost: null }
-    return { o: { raptor: t.shutting && atTheDoorway(level, o.raptor) ? o.raptor : runsAtYou(level, o.raptor, t.now.at, t.now.yaw, true, graceLeft(t), true), fallen, ...framed }, lost: null }
+    return { o: { raptor: t.shutting && atTheDoorway(level, o.raptor) ? held(o.raptor) : runsAtYou(level, o.raptor, t.now.at, t.now.yaw, true, graceLeft(t), true), fallen, ...framed }, lost: null }
   }
   if (o.raptor === null) return { o: { raptor: t.sinceCut >= t.dropAt - EPSILON ? dropsIn() : null, ...(t.sinceCut >= t.dropAt - EPSILON ? { hunter: { does: 'sniffs', since: t.sinceCut, sure: 0, place: -1, still: 0 } } : {}) }, lost: null }
   const hunter = o.hunter!
@@ -198,9 +198,12 @@ function landing(level: BreachLevel, you: Vec2): Vec2 {
   return distance(near, you) >= H.asideMetres ? near : openingPoint(level, { u: -H.lands.u, v: H.lands.v })
 }
 
+/** The door swinging to on it: it comes no farther, and snaps. */
+const held = (a: SceneAnimal): SceneAnimal => ({ ...a, clip: 'idle', clipSeconds: a.clip === 'idle' ? a.clipSeconds + TICK_SECONDS : 0 })
+
 /** At the door it reaches the doorway no sooner than the grace allows (OPENING.doorGraceSeconds). */
 const graceLeft = (t: DomeTick): number => (t.doorAt === undefined ? 0 : t.doorAt + OPENING.doorGraceSeconds - t.sinceCut)
-const atTheDoorway = (level: BreachLevel, a: SceneAnimal): boolean => distance(a.at, doorway(level)) <= OPENING.raptorReachMetres
+export const atTheDoorway = (level: BreachLevel, a: SceneAnimal): boolean => distance(a.at, doorway(level)) <= OPENING.raptorReachMetres
 
 /** `a` standing, its body come round toward `facing` at so many degrees a second. */
 function turned(a: SceneAnimal, facing: number, degrees: number, clip: SceneAnimal['clip']): SceneAnimal {

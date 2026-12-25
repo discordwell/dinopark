@@ -162,6 +162,7 @@ It is the game's own big night since 2026-12-24 (candidate 138): a stranger, far
 - **He gets down when he asks for it**, by E or by a key of his feet pressed anew, on the side that is road, and faces along it. Wherever he stands on a road the paper's arrow is narrow. The one whose battery is flat clicks, and he sits in it till he gets down.
 - **A road's huts** (R375): one an arm, its number on its roof (1 to 12 in a night, no two the same). On the first road every one has its dressing, on later ones every second. The first road's smashed jeep and its dead keeper with the white cross stand before the fork.
 - **The road's edges** have a painted post on each hand every twelve metres that gives a light back. A footpath has none.
+- **A light on a kiosk** means that something small lies on its counter (R374, `breach/kiosks.ts`): a third of an area's, far from one another. The others are dark, their shutters down.
 - **What only stands about holds nobody**: low things are got over, higher ones he is led round, a gap beside them that looks open is open (`breach/pastThings.ts`). Fences, gates and walls hold.
 - **An area's tyrannosaurus** is felt once in each area come to by road, each time another way (R371; `src/core/breach/felt.ts`): its tread comes up through the ground, or everything falls silent as it goes by, or it crosses before
   him, whole against the sky (R374; `animals/bigShown.ts`). He is not hunted by it.

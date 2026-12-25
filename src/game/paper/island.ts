@@ -513,6 +513,20 @@ export function guessOnIsle({ sheet, pen }: NonNullable<MapNightView['isle']>): 
 const PEN_LEAST = 9
 const PEN_BETWEEN = 0.8
 
+/** Places along a way, one every so many of the sheet's units, clear of its ends. */
+function strokesOn(way: readonly Point[]): Point[] {
+  const out: Point[] = []
+  let left = STRIKES
+  for (let k = 1; k < way.length; k++) {
+    const [[x0, y0], [x1, y1]] = [way[k - 1]!, way[k]!], long = Math.hypot(x1 - x0, y1 - y0)
+    let on = left
+    for (; on < long; on += STRIKES) out.push([x0 + ((x1 - x0) * on) / long, y0 + ((y1 - y0) * on) / long])
+    left = on - long
+  }
+  return out
+}
+const STRIKES = 30
+
 export function drawIsleMarks(ctx: Ctx, { sheet, done, came }: NonNullable<MapNightView['isle']>): void {
   ctx.save()
   ctx.fillStyle = '#fff'
@@ -536,10 +550,12 @@ export function drawIsleMarks(ctx: Ctx, { sheet, done, came }: NonNullable<MapNi
     for (let i = 1; i < came.length; i++) {
       const a = halls.find((q) => q.id === came[i - 1]),
         b = halls.find((q) => q.id === came[i])
-      if (!a || !b) continue
+      if (!a || (!b && came[i] !== 'town')) continue
       // Out by the gate of the one, along the roads, in by the gate of the other, and not across what lies between.
-      const way = [hallAt(a), ...gateToGate(sheet, a.id, b.id), hallAt(b)]
+      const way = [hallAt(a), ...gateToGate(sheet, a.id, b?.id ?? 'town'), ...(b ? [hallAt(b)] : [])]
       for (let k = 1; k < way.length; k++) line(ctx, way[k - 1]!, way[k]!, 39 + 7 * i + k)
+      // In the town at last, all of it is struck out behind him (R374; far-6, 231).
+      if (came.at(-1) === 'town') for (const [k, [x, y]] of strokesOn(way).entries()) cross(ctx, x, y, 7, 11 * i + k)
     }
     ctx.restore()
   }
