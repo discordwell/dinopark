@@ -15,7 +15,7 @@ import { HEIGHTS } from '../data/ground.ts'
 import { TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
 import { moveCircle } from '../geom/move.ts'
 import { distance, dot, forward, scale, sub, type Vec2 } from '../geom/vec2.ts'
-import { feetOf, groundAt, stopsAt, worldOf } from '../ground/world.ts'
+import { feetOf, groundAt, stopsAt, underFoot, worldOf } from '../ground/world.ts'
 import { levelColliders } from '../../level/geometry.ts'
 import { bodyOf } from './player.ts'
 
@@ -49,7 +49,9 @@ export function shouldered(level: BreachLevel, before: Pick<BreachState, 'actors
     // It came on, or turned: he is put aside as fast as it takes, no faster than one stumbles.
     const step = Math.min(first.deep, SHOULDER.pace * TICK_SECONDS), world = level.heights === undefined ? null : worldOf(level)
     const tries = [first.out, scale(first.out, -1)].map((way) => moveCircle(world?.set ?? levelColliders(level), player.at, scale(way, step), PLAYER.radius, world === null ? (c) => c.blocksMove : stopsAt(world, player.at, feet, HEIGHTS.you.crouch)).position)
-    const at = tries.find((p) => inIt(l, l.at, p).deep < first.deep - step * 0.2)
+    // Into no wall, and over no edge: to its other side then, or it stops.
+    const over = (p: Vec2): boolean => world !== null && underFoot(world, p, feet) < feet - HEIGHTS.lip.from && underFoot(world, player.at, feet) >= feet - HEIGHTS.lip.from
+    const at = tries.find((p) => inIt(l, l.at, p).deep < first.deep - step * 0.2 && !over(p))
     if (at === undefined) return stops()
     const again = player.shoved !== undefined && tick - player.shoved.at < SHOULDER.againSeconds * TICK_HZ
     // Off one that only stands there he slides, and is not thrown.
