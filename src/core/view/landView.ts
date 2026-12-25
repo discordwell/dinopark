@@ -12,6 +12,7 @@ import type { EntityView, FirstPersonView, LampView, RailCap, SceneryView, Vec3 
 import { assetSpec } from '../../contract/asset-names.ts'
 import { LAND } from '../data/land.ts'
 import { WORN, isWorn, lampTint } from '../data/corners.ts'
+import { WALK_LAMP } from '../data/look.ts'
 import { CELL_WORLD_METRES, SITE } from '../data/scale.ts'
 import { takesCorner } from '../data/scenery.ts'
 import { cornerPlant } from './cornerView.ts'
@@ -271,7 +272,7 @@ export function landFrame(level: BreachLevel, b: BreachState, flat: FirstPersonV
     }),
   ]
   // One the player set stands as he drew it (game/scene/ownGarden.ts); its light is a lamp's.
-  const posts = land.lamps.flatMap((l, i) => (l.own === undefined ? [set(level, entity(`lamp:land:${i}`, 'prop.lamp', v3(l.at.x, 0, l.at.z), { clip: l.on && !gutters(b, i) ? 'on' : 'dead', ...(worn(l.at)?.lamps ? { variant: WORN + worn(l.at)!.lamps } : {}) }))] : []))
+  const posts = land.lamps.flatMap((l, i) => (l.own === undefined ? [set(level, entity(`lamp:land:${i}`, 'prop.lamp', v3(l.at.x, 0, l.at.z), { clip: l.on && !gutters(b, i) ? 'on' : 'dead', ...(worn(l.at)?.lamps ? { variant: WORN + worn(l.at)!.lamps } : {}), ...(l.look === undefined ? {} : { variant: WALK_LAMP.bare, facing: l.along ?? 0 }) }))] : []))
   return {
     ...flat,
     entities: [...entities, ...posts],

@@ -96,6 +96,7 @@ else {
       await page.screenshot({ path: join(out, `${String(i).padStart(2, '0')}.jpg`), type: 'jpeg', quality: 88, timeout: 300_000 })
       const cost = await page.evaluate(() => (window as unknown as { __fpCost?: () => { calls: number; triangles: number; meshes: Record<string, number> } }).__fpCost?.() ?? null)
       console.log(`${i} ${spec} at ${eye.x.toFixed(1)},${eye.z.toFixed(1)}: calls ${cost?.calls} triangles ${cost?.triangles}`)
+      if (flags.has('marks')) console.log(land.stands.filter((s) => s.kind === 'mark').map((s) => `${s.look?.of ?? s.of} ${s.at.x.toFixed(0)},${s.at.z.toFixed(0)} ${Math.hypot(s.at.x - eye.x, s.at.z - eye.z).toFixed(0)} m`).sort((a, b) => Number(/ (\d+) m/.exec(a)![1]) - Number(/ (\d+) m/.exec(b)![1])).slice(0, 3).join('; '))
       if (flags.has('ask')) { const [u, v] = flags.get('ask')!.split(',').map(Number) as [number, number]; console.log((await page.evaluate(([a, b]) => (window as unknown as { __fpAt: (u: number, v: number) => string[] }).__fpAt(a!, b!), [u, v])).slice(0, 5).join('\n')) }
       if (cost && flags.has('meshes')) console.log('   ', Object.entries(cost.meshes).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(', '))
     }
