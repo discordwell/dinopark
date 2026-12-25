@@ -88,9 +88,11 @@ export function followMotor(level: BreachLevel, tick: Tick, motor: Motor | undef
       // R375: one that is ahead of it on its last stretch stands and looks into its lamps, and not where he will get down: there one stood three metres off in the dark, and he ran into its teeth.
       const first = pair[0], on = first === undefined ? 0 : (first.at.x - motor.at.x) * motor.ahead.x + (first.at.z - motor.at.z) * motor.ahead.z
       if (first !== undefined && motor.left < J.last && (m.follows!.waits !== undefined || on > 4)) return { ...m, follows: { line: MOTOR_LINE, rank: k, at: spot(motor.at), waits: m.follows!.waits ?? spot(clearOf(stopOf(motor), first.at)) } }
-      const at = add(motor.at, scale(motor.ahead, back ? -J.back : 1.5 - J.behind * k + motor.pace * 0.55))
+      // R375 (far-6, 3718: "looked out of the window: only bank"): the first pair with it comes on before its bonnet, on the road itself and in its lamps, and falls back to the windows.
+      const leads = !back && k === 0 && !drawnIn && ran > J.leads.from && ran < J.leads.to
+      const at = add(motor.at, scale(motor.ahead, back ? -J.back : 1.5 - J.behind * k + motor.pace * 0.55 + (leads ? J.leads.metres : 0)))
       const { close: _c, ...follows } = m.follows!, sill = back ? undefined : motor.sill
-      return { ...m, follows: { ...follows, ...(sill !== undefined && pair.some((a) => a.id === sill) ? { close: { actor: sill, at: motor.at, ahead: motor.ahead, pace: motor.pace } } : {}), at: spot(at), side, pace: back ? J.tired : Math.min(J.pace, Math.max(4.4, motor.pace + (gap - 5) * 0.35)) } }
+      return { ...m, follows: { ...follows, ...(sill !== undefined && pair.some((a) => a.id === sill) ? { close: { actor: sill, at: motor.at, ahead: motor.ahead, pace: motor.pace } } : {}), at: spot(at), side: leads ? scale(side, J.leads.aside) : side, pace: back ? J.tired : leads ? J.leads.pace : Math.min(J.pace, Math.max(4.4, motor.pace + (gap - 5) * 0.35)) } }
     }
     // It stands. None of them is at it before he has had time to be somewhere else.
     const left = Math.max(0.5, JEEP.smash.soonest - motor.dead!)

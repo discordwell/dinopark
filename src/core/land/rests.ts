@@ -1,9 +1,10 @@
 /**
  * How a thing rests on uneven ground (2026-12-25; a playtester: "boulders and a hay wagon hang in the air over the bank", "a dead log floats"): with the whole of
  * its foot. Set at the height of the ground under its middle, whatever stood on a bank hung over it on the one side. It leans with the ground as far as its kind
- * leans, and what is left it goes into the earth by. The picture alone: where a thing stands, and what of it stops a body, is as it was. Pure.
+ * leans, and what is left it goes into the earth by. What of it stops a body leans with it since R374 (lay.ts landColliders): kept level, a planter's upper end lay under his step and he walked through it. Pure.
  */
 import type { AssetName } from '../../contract/asset-names.ts'
+import type { LandStand } from '../../contract/land.ts'
 import type { Vec2 } from '../geom/vec2.ts'
 import * as exact from '../geom/exactMath.ts'
 
@@ -43,6 +44,19 @@ const FEET: Partial<Readonly<Record<AssetName, Foot>>> = {
   'plant.areca': { half: { x: 0.4, z: 0.4 }, leans: 0, sinks: 0.5 },
 }
 export const footOf = (asset: AssetName): Foot | undefined => FEET[asset]
+
+/** How far a stand's foot leans with its ground: a trunk lies as the bank lies, a pile a little; masonry and iron stand upright. */
+const LEANS: Partial<Readonly<Record<LandStand['kind'], number>>> = { log: 1, rock: 0.35, stack: 0.2, crates: 0.16, slab: 0.16 }
+/** What people set down by the road stands as they set it. */
+const LOOK_LEANS = { long: 0.6, block: 0.22, round: 0.14, wild: 0, mark: 0, lamp: 0 } as const
+
+/** How a stand of the land lies: how much higher than at its middle it is drawn at a place of the world. A flower bed is one of the look's own things, and sinks as they do. */
+export function standLies(ground: HeightAt, s: LandStand): (x: number, z: number) => number {
+  const bed = s.kind === 'bed' && s.look === undefined ? FEET['prop.flowerbed']! : undefined
+  const lie = lieOn(ground, s.at, s.yaw, bed ?? { half: { x: (s.half ?? 0) + s.radius * 0.8, z: s.radius * 0.8 }, leans: s.look === undefined ? (LEANS[s.kind] ?? 0) : LOOK_LEANS[s.look.piece], sinks: 0 })
+  const [b, c, d] = [exact.tan(lie.tilt), exact.cos(s.yaw), exact.sin(s.yaw)], a = exact.tan(lie.roll) / exact.cos(lie.tilt), down = bed === undefined ? 0 : lie.y - ground(s.at.x, s.at.z)
+  return (x, z) => { const [dx, dz] = [x - s.at.x, z - s.at.z]; return down + a * (dx * c - dz * d) + b * (dx * d + dz * c) }
+}
 
 const AT = [-1, 0, 1] as const
 

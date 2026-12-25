@@ -3,14 +3,15 @@
  * a thing that is seen therefore stands there from the first. Each kind, and each of the keepers' own things that stand along the way, is met once in a night (carried from area to area,
  * Journey.below) and dealt out over the areas there are; none of it is an animal, or can hurt.
  */
-import type { BreachState } from '../../contract/breach.ts'
+import type { BreachState, PlayerState } from '../../contract/breach.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { GameEvent } from '../../contract/game.ts'
 import type { MetBelow, RoomsNight, TunnelThing, ZoneHatch, ZoneRoom } from '../../contract/room.ts'
+import { PLAYER } from '../data/breach.ts'
 import { ROOM_ART } from '../data/roomArt.ts'
 import { ANYWHERE, AREAS_OWN, HAPPENS, type Happens } from '../data/tunnelHappens.ts'
 import { TICK_HZ } from '../data/scale.ts'
-import { distance, type Vec2 } from '../geom/vec2.ts'
+import { add, distance, scale, sub, type Vec2 } from '../geom/vec2.ts'
 import { createRng } from '../rng.ts'
 import { hatchOfPen, inTheRoom, nearestOnSegment, planOf, tunnelLegs } from './roomPlace.ts'
 
@@ -103,3 +104,23 @@ export function stepTunnels(level: BreachLevel, b: BreachState, areas: number, e
 /** What is going on in the tunnel he is in, or stands in it: with the seconds since he came to it, null while he has not. */
 export const thingsIn = (b: Pick<BreachState, 'rooms' | 'tick'>, hatch: number): readonly (TunnelThing & { readonly for: number | null })[] =>
   (b.rooms?.below?.things ?? []).filter((t) => t.hatch === hatch).map((t) => ({ ...t, for: t.since === undefined ? null : (b.tick - t.since) / TICK_HZ }))
+
+/** Where the barrow stands `t.for` seconds after it began to roll out of the dark, close by one wall, and the way its handle and its lantern look, toward him. It comes slower as it comes. */
+export function cartAt(h: ZoneHatch, t: TunnelThing & { readonly for: number | null }): { readonly at: Vec2; readonly way: Vec2 } {
+  const share = t.for === null ? 0 : Math.min(1, t.for / HAPPENS.over.cart), gone = HAPPENS.rolls * (1 - (1 - share) * (1 - share)), on = alongTunnel(h, t.metres + (t.out ? 1 : -1) * (HAPPENS.rolls - gone)), by = HAPPENS.barrow.off
+  return { at: { x: on.at.x - on.dir.z * by, z: on.at.z + on.dir.x * by }, way: t.out ? scale(on.dir, -1) : on.dir }
+}
+
+/** He goes round the barrow, by the side it leaves open (far-6, 852 to 854: he walked through it "as if it were air"). `was`: where he stood. */
+export function roundCart(level: Pick<BreachLevel, 'rooms'>, b: Pick<BreachState, 'rooms' | 'tick'>, was: Vec2, player: PlayerState): PlayerState {
+  const hatch = b.rooms?.below?.at
+  if (hatch === undefined || player.underground === null) return player
+  const h = level.rooms?.find((r) => r.hatches.some((x) => x.pen === player.underground))?.hatches[hatch], t = thingsIn(b, hatch).find((x) => x.what === 'cart' && x.for !== null)
+  if (h === undefined || t === undefined) return player
+  const { at, way } = cartAt(h, t), side = { x: -way.z, z: way.x }, B = HAPPENS.barrow, r = PLAYER.radius, off = (p: Vec2): readonly [number, number] => { const d = sub(p, at); return [Math.abs(d.x * way.x + d.z * way.z), Math.abs(d.x * side.x + d.z * side.z)] }
+  const into = (p: Vec2): boolean => { const [a, s] = off(p); return a < B.long + r && s < B.wide + r }
+  if (!into(player.at) || into(was)) return player
+  // To the tunnel's middle first, and then by it.
+  const step = distance(was, player.at), open = sub(alongTunnel(h, inTunnel(level.rooms!.find((x) => x.hatches.includes(h))!, was)?.metres ?? t.metres).at, was), long = distance({ x: 0, z: 0 }, open), aside = long < 0.05 ? was : add(was, scale(open, Math.min(step, long) / long))
+  return { ...player, at: into(aside) ? was : aside }
+}

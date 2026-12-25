@@ -59,3 +59,21 @@ it('whatever he has got into he gets out of', () => {
   expect(inside.z).toBeLessThan(1.2)
   expect(walks(gap, { seconds: 8 }).z).toBeLessThan(-1.2)
 })
+
+// far-6, 2026-12-25 (3526 to 3566): "I walk through planters and rocks as if they were air", and up and down inside one (3542). He went on while his feet came up: over four islands his middle was inside
+// what he got over in 17 walks of 100 at the things by his ways, with his feet more than a step under its top, and in 26 his feet went up and down again.
+it('he is up on what he gets over before he is over it, stands on its top to its far side, and is down again once', () => {
+  for (const [name, things] of [['a planter', [box('land:bed:walk:1', -2, 2, -0.6, 0.6, 1.12)]], ['a boulder in two beds', [box('land:rock:1', -1.2, 1.2, -1.2, 1.2, 0.7), box('land:rock:1#1', -0.8, 0.8, -0.8, 0.8, 1.1)]], ['a yard\u2019s rail', [box('built:nursery:house:rail:4.0', -3, 3, -0.06, 0.06, 1.1)]]] as const) {
+    const solid = things.map((c) => (c.id.startsWith('built:') ? { ...c, band: { from: 0, to: y + 1.1 } } : c)), on = { ...level, geometry: { ...level.geometry, colliders: [...level.geometry.colliders, ...solid] } }
+    let p = { ...breach.player, at: add(spot, { x: 0.3, z: 2.4 }), feet: groundAt(level, spot), yaw: 0, underground: null, inside: null }, [turns, way, far] = [0, 0, y]
+    for (let t = 0; t < 5 * TICK_HZ; t++) {
+      const given = { ...IDLE_INPUT, moveZ: 1 }, next = movePlayer(on, p, given, 1 / TICK_HZ).player, stop = stoppedShort(on, p, next, given, 1 / TICK_HZ), { stoppedMetres: _s, ...rest } = next
+      p = { ...rest, ...(stop.stoppedMetres === undefined ? {} : { stoppedMetres: stop.stoppedMetres }) } as typeof p
+      const feet = feetOf(on, p)
+      for (const c of solid) if (signedDistance(c.shape, p.at).distance < -0.05) expect(feet, name).toBeGreaterThan(c.band!.to - 0.5)
+      if (Math.abs(feet - far) > 0.2) { const d = Math.sign(feet - far); if (way !== 0 && d !== way) turns++; [way, far] = [d, feet] } else if ((feet - far) * way > 0) far = feet
+    }
+    expect(p.at.z - spot.z, name).toBeLessThan(-1.5)
+    expect(turns, name).toBe(1)
+  }
+})

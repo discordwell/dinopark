@@ -255,7 +255,8 @@ export function disagreements(act: BreachAct, only?: { readonly x: number; reado
   const net = netOf(level)
   const on = (p: Vec2): Spot => ({ ...p, y: groundAt(level, p) })
   const gates = (level.rooms ?? []).flatMap((r) => r.hatches.filter((h) => h.fence === 'whole').map((h) => [on(h.gate.outside), on(h.gate.inside)] as const))
-  const seen = reached(level, { ...PERSON, drops: true }, on(openingPoint(level, { u: 0, v: -4 })), gates)
+  // An area or a road he comes to by road is walked from where he comes in.
+  const seen = reached(level, { ...PERSON, drops: true }, on(level.byRoad === true || level.road !== undefined ? act.breach.player.at : openingPoint(level, { u: 0, v: -4 })), gates)
   const scenery = breachScenery(level, act.park, act.risk)
   const solid = (e: EntityView): boolean => !SOFT.test(e.asset)
   const stills = nightStills(scenery).filter(solid).map(placed)

@@ -25,7 +25,7 @@ function beside(lies: Pick<Lies, 'lines' | 'river'>, line: readonly Vec2[], alon
   return best.at
 }
 
-export function layPosts(lies: Lies, huts: readonly Vec2[], blocks: readonly Pick<RoadBlock, 'along'>[]): readonly RoadPost[] {
+export function layPosts(lies: Lies, huts: readonly Vec2[], blocks: readonly Pick<RoadBlock, 'along' | 'what'>[]): readonly RoadPost[] {
   const out: RoadPost[] = []
   const trunk = lies.fork === null ? 0 : offLine(lies.lines[0]!, lies.fork).along
   if (lies.fork !== null) {
@@ -34,7 +34,7 @@ export function layPosts(lies: Lies, huts: readonly Vec2[], blocks: readonly Pic
   }
   lies.lines.forEach((line, arm) => {
     // Beyond what stops a jeep, in its lamps: the road goes on, and to where.
-    out.push({ at: beside(lies, line, [0, 2, 4, 6].map((m) => blocks[arm]!.along + P.pastBlock + m), [-1, 1]), fork: false, arms: [arm] })
+    if (blocks[arm]!.what !== 'gate') out.push({ at: beside(lies, line, [0, 2, 4, 6].map((m) => blocks[arm]!.along + P.pastBlock + m), [-1, 1]), fork: false, arms: [arm] })
     const by = huts.map((h) => offLine(line, h)).filter((o) => o.d < P.hutWithin && o.along > trunk + P.pastFork).sort((a, b) => a.along - b.along)[0]
     if (by === undefined) return
     const from = Math.max(trunk + P.pastFork, by.along - P.beforeHut), tries = Array.from({ length: 6 }, (_, k) => from + 3 * k)
