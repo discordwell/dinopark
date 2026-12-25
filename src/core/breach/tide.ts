@@ -48,7 +48,7 @@ function goneOut(level: BreachLevel, b: BreachState, z: number): BreachState {
   // A crested one before a raptor: it is the taller, and known by its head from behind.
   const hunters = b.actors.filter((a) => a.pack !== null && free(a)), one = T.stands === undefined ? undefined : (hunters.find((a) => a.kind === 'dilophosaurus') ?? hunters[0])
   const out = b.actors.filter((a) => free(a) && a.id !== one?.id).map((a) => a.id), gone = new Set<number>(out)
-  const over = T.wire === undefined ? gate : T.wire.bays[T.wire.over]!.at
+  const over = overAt(T, gate)
   const actors = b.actors.map((a): Actor => {
     if (gone.has(a.id)) return { ...bare(a), at: NOWHERE, mode: a.pack === null ? 'rest' : 'prowl', ...(a.pack === null ? {} : { prowl: { does: 'walks', since: b.tick } }) }
     if (a.id !== one?.id) return a
@@ -71,6 +71,9 @@ function goneOut(level: BreachLevel, b: BreachState, z: number): BreachState {
     tide: { out, ...(one === undefined ? {} : { one: { id: one.id } }) },
   }
 }
+/** Where the others went over: the bay of wire that lies flat, or, with none beside this gate, the way they took. */
+const overAt = (T: NonNullable<BreachLevel['tide']>, gate: Vec2): Vec2 => (T.wire === undefined ? (T.stands?.goes[1] ?? gate) : T.wire.bays[T.wire.over]!.at)
+
 /** An animal with nothing on its mind. */
 function bare(a: Actor): Actor {
   const { shown: _a, struck: _b, sensedAt: _c, searchAt: _d, sent: _e, watches: _f, penned: _g, toldAt: _h, toldSeen: _i, heldSince: _j, framed: _k, wire: _l, planted: _m, turned: _n, busy: _o, standoff: _p, waits: _q, atPane: _r, through: _s, prowl: _t, feet: _u, lies: _v, ...rest } = a
@@ -96,7 +99,7 @@ export function stepTide(level: BreachLevel, b: BreachState, events: GameEvent[]
       events.push({ kind: 'prowl', pack: mind.pack, actor: a.id, at: a.at, what: 'givesUp' })
     }
     const since = one.goes === undefined ? null : (b.tick - one.goes) / TICK_HZ, opens = b.mapNight?.gateOpens, gate = level.way!.town.gate.at
-    const over = T.wire === undefined ? gate : T.wire.bays[T.wire.over]!.at, looks = since === null && opens !== undefined && (b.tick - opens) / TICK_HZ < TIDE.one.gate ? gate : over
+    const over = overAt(T, gate), looks = since === null && opens !== undefined && (b.tick - opens) / TICK_HZ < TIDE.one.gate ? gate : over
     if (since !== null && since >= TIDE.one.calls) {
       const at = along(T.stands!, (since - TIDE.one.calls) * TIDE.one.goes)
       if (at === null) {
