@@ -7,7 +7,7 @@ import { CABIN_KINDS, CABIN_ROUND, LINE, LINE_CABINS, LINE_DRAW, LINE_INKS, LINE
 import type { Tag } from '../data/frontBack.ts'
 import { cachedField, type Laid, type Outcome, type Refusal } from './actions.ts'
 import { cabinsFirst, cabinsMost, headM, lineById, passesOf, postAt, readLine, readLines, ropeOf, ropeAt, spanOf, type Drawn } from './line.ts'
-import { H, KIND, TURNS, W, buildingById, cellOf, draftOf, endsOf, inParcel, isLane, isPath, isSolid, squareCells, xOf, yOf, type Draft, type FbLine, type FbPark, type LineBack, type LinePost, type Turn } from './park.ts'
+import { H, KIND, TURNS, W, buildingById, cellOf, draftOf, endsOf, inParcel, isLane, isPath, isSolid, squareCells, xOf, yOf, type Draft, type FbLine, type FbPark, type LinePost, type Turn } from './park.ts'
 import { TUNNEL } from '../data/tunnel.ts'
 import { glassCells, lineMouth, lineTunnels, lineWays, mouthsIn, placeAt, tunnelsBy, wornNow, type Tunnel } from './tunnel.ts'
 import { prune } from './ways.ts'
@@ -236,7 +236,7 @@ export function lineAct(park: FbPark, action: LineAction, { lay, finish }: Tools
       prune(draft)
       draft.lines = draft.lines.map((x) => (x.id === id ? weighed({ ...draft }, l, was, park) : x))
       const allM = cents(priceM + pathM)
-      return finish(Object.assign(draft, { lineBack: { id, was, priceM: allM, ...earlier(park, id) } }), allM, { path, lane: [], pathM, laneM: 0 })
+      return finish(Object.assign(draft, { lineBack: { id, was, priceM: allM } }), allM, { path, lane: [], pathM, laneM: 0 })
     }
     case 'set': {
       const was = lineById(park, action.id)
@@ -252,9 +252,8 @@ export function lineAct(park: FbPark, action: LineAction, { lay, finish }: Tools
       const priceM = cents((moreM > 0 ? moreM : moreM * LINE.sellShare) + (l.cabin !== was.cabin ? l.cabins * LINE_CABINS.kindM[l.cabin] : 0))
       const draft = draftOf(park)
       draft.lines = park.lines!.map((x) => (x.id === l.id ? { ...l, costM: cents(was.costM + moreM) } : x))
-      // Paint is no news and no thing to take back; a cabin bought is both. And taking the cabin back leaves the paint and the name (day-3: they went with it).
-      if (priceM !== 0) draft.lineBack = { id: l.id, was, priceM, ...earlier(park, l.id) }
-      else if (park.lineBack?.id === l.id) draft.lineBack = alsoSet(park.lineBack, set)
+      // Paint is no news and no thing to take back; a cabin bought is both.
+      if (priceM !== 0) draft.lineBack = { id: l.id, was, priceM }
       return finish(draft, priceM, NONE)
     }
     case 'back': {
@@ -266,25 +265,10 @@ export function lineAct(park: FbPark, action: LineAction, { lay, finish }: Tools
       if (lineBack.was) for (const c of [...lineCells(lineBack.was), ...glassOver({ ...park, kind: draft.kind, owner: draft.owner, lines: draft.lines }, lineBack.was, lineBack.id)]) if (draft.kind[c] === KIND.free) { draft.kind[c] = KIND.building; draft.owner[c] = lineBack.id }
       prune(draft)
       if (lineBack.decor) draft.decor = lineBack.decor
-      const before = lineBack.before?.slice(0, -1), last = lineBack.before?.at(-1)
-      draft.lineBack = last && { ...last, ...(before?.length ? { before } : {}) }
+      draft.lineBack = undefined
       return finish(draft, -lineBack.priceM, NONE)
     }
   }
-}
-
-/** The most that is kept of what was done to a line before the last thing. */
-const BACKS = 12
-/** What was done to it before this and can be taken back after it. */
-function earlier(park: FbPark, id: number): Pick<LineBack, 'before'> {
-  if (park.lineBack?.id !== id) return {}
-  const { before = [], ...last } = park.lineBack
-  return { before: [...before, last].slice(-BACKS) }
-}
-/** What costs nothing, done to the line as it was before the last things bought for it too. */
-function alsoSet(back: LineBack, set: LineSet): LineBack {
-  const on = <T extends Omit<LineBack, 'before'>>(b: T): T => ({ ...b, was: b.was && (dressed(b.was, set) ?? b.was) })
-  return { ...on(back), ...(back.before ? { before: back.before.map(on) } : {}) }
 }
 
 /** The free squares its glass stands on, water or grass: the squares of a pen stay the pen's. */

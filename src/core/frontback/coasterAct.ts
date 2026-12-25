@@ -12,7 +12,7 @@ import { lay, type Laid, type Outcome, type Refusal } from './actions.ts'
 import { endsOfStation, longOf, roundsADay, runFor, sameEnd, shapeOf, trainsMost, type PieceShape, type TrackPoint, type TrackRun } from './coaster.ts'
 import { coasterById, readCoaster } from './coasterRead.ts'
 import { postFault } from './lineAct.ts'
-import { KIND, buildingById, cellOf, draftOf, inParcel, isLane, isPath, penById, squareCells, xOf, yOf, type Chalk, type CoasterBack, type CoasterStation, type Draft, type Drawing, type FbCoaster, type FbPark, type LinePost, type TrackNode, type Turn, type Way8 } from './park.ts'
+import { KIND, buildingById, cellOf, draftOf, inParcel, isLane, isPath, penById, squareCells, xOf, yOf, type Chalk, type CoasterStation, type Draft, type Drawing, type FbCoaster, type FbPark, type LinePost, type TrackNode, type Turn, type Way8 } from './park.ts'
 import { glassM, placeAt, sound, soundAfter, together, trackFaults, trackTunnels, tunnelsBy, wornNow, type Tunnel } from './tunnel.ts'
 import { TUNNEL } from '../data/tunnel.ts'
 import { prune } from './ways.ts'
@@ -365,7 +365,7 @@ export function coasterAct(park: FbPark, action: CoasterAction, finish: Finish):
       const news = !was || was.open === undefined || saidOf(now, c) !== saidOf(park, was) ? park.day : was.news
       draft.coasters = draft.coasters.map((x) => (x.id === id ? { ...c, news, best: c.open === undefined ? 0 : Math.max(was?.best ?? 0, thrill) } : x))
       const allM = cents(priceM + pathM)
-      return finish(Object.assign(draft, { coasterBack: { id, was, priceM: allM, ...earlier(park, id) } }), allM, { path: on.path, lane: [], pathM, laneM: 0 })
+      return finish(Object.assign(draft, { coasterBack: { id, was, priceM: allM } }), allM, { path: on.path, lane: [], pathM, laneM: 0 })
     }
     case 'set': {
       const was = coasterById(park, action.id)
@@ -378,8 +378,7 @@ export function coasterAct(park: FbPark, action: CoasterAction, finish: Finish):
       const more = (c.trains - was.trains) * COASTER.priceM.train, priceM = cents(more > 0 || was.open === undefined ? more : more * COASTER.sellShare)
       const draft = draftOf(park), opens = c.open !== undefined && was.open === undefined
       draft.coasters = park.coasters!.map((x) => (x.id === c.id ? { ...c, costM: cents(was.costM + more), ...(opens ? { news: park.day, best: readCoaster(park, c)!.thrill } : {}) } : x))
-      if (priceM !== 0) draft.coasterBack = { id: c.id, was, priceM, ...earlier(park, c.id) }
-      else if (park.coasterBack?.id === c.id) draft.coasterBack = alsoSet(park, park.coasterBack, set)
+      if (priceM !== 0) draft.coasterBack = { id: c.id, was, priceM }
       return finish(draft, priceM, NONE)
     }
     case 'back': {
@@ -391,8 +390,7 @@ export function coasterAct(park: FbPark, action: CoasterAction, finish: Finish):
       if (was) occupy(draft, [...stationCells(was.station), ...groundOf({ ...park, kind: draft.kind, owner: draft.owner }, runFor(was)!, back.id, was.station).cells], back.id)
       prune(draft)
       if (back.decor) draft.decor = back.decor
-      const before = back.before?.slice(0, -1), last = back.before?.at(-1)
-      draft.coasterBack = last && { ...last, ...(before?.length ? { before } : {}) }
+      draft.coasterBack = undefined
       return finish(draft, -back.priceM, NONE)
     }
     case 'chalk': return { ok: true, park: { ...park, chalk: action.chalk ?? undefined }, priceM: 0, laid: NONE }
@@ -421,18 +419,6 @@ export function coasterAct(park: FbPark, action: CoasterAction, finish: Finish):
 function glazed(park: FbPark, c: FbCoaster, was: FbCoaster | null, tunnels: readonly Tunnel[], blinds?: boolean): FbCoaster {
   const { glass: _, ...bare } = c, glass = wornNow(park, was, tunnels.map((t) => t.place), was ? roundsADay(runFor(was)!, was.trains) : 0, blinds === undefined ? was?.glass?.blinds : blinds ? park.day : undefined)
   return glass ? { ...bare, glass } : bare
-}
-
-/** As a gondola's (lineAct.ts): what was done to it before this, to be taken back after it; and what costs nothing, done to it as it was before too. */
-const BACKS = 12
-function earlier(park: FbPark, id: number): Pick<CoasterBack, 'before'> {
-  if (park.coasterBack?.id !== id) return {}
-  const { before = [], ...last } = park.coasterBack
-  return { before: [...before, last].slice(-BACKS) }
-}
-function alsoSet(park: FbPark, back: CoasterBack, set: CoasterSet): CoasterBack {
-  const on = <T extends Omit<CoasterBack, 'before'>>(b: T): T => ({ ...b, was: b.was && (dressed(park, b.was, set) ?? b.was) })
-  return { ...on(back), ...(back.before ? { before: back.before.map(on) } : {}) }
 }
 
 function dressed(park: FbPark, c: FbCoaster, set: CoasterSet): FbCoaster | null {

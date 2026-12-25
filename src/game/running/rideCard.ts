@@ -12,7 +12,6 @@ import { LINE_CARD, TUNE_NAME, fareSum } from '../../core/view/lineWords.ts'
 import type { GlassCard } from '../../core/view/tunnelView.ts'
 import { TUNNEL_CARD } from '../../core/view/tunnelWords.ts'
 import { createPanel, esc, marksWhole, money } from '../builder/panels.ts'
-import { createTwice } from './twice.ts'
 import { isPressed } from '../builder/press.ts'
 
 const CSS = `
@@ -58,7 +57,6 @@ const CSS = `
 .run-ride button.ink{width:21px;height:21px;min-width:0;padding:0;border-radius:50%;border:2px solid var(--ink)}
 .run-ride button.ink.on{outline:3px solid var(--gold);outline-offset:1px;opacity:1}
 .run-ride select{padding:2px 4px;font-size:13px}
-.run-ride .do.ends{display:grid;grid-template-columns:1fr 1fr}
 .run-ride button.sure{background:var(--gold);border-color:var(--ink)}
 .run-ride-far{margin-top:4px}
 .run-ride-far .strip{display:block;width:100%;height:34px;overflow:visible}
@@ -117,9 +115,9 @@ export function fareRow(r: RideReading, per: number): string {
 export const glassRow = (g: GlassCard | null): string => (g
   ? `${g.says ? `<div class="dim">${esc(g.says)}</div>` : ''}<div class="do"><button data-action="blinds" data-down="${g.down ? 0 : 1}" class="${g.down ? 'on' : ''}">${esc(g.down ? TUNNEL_CARD.up : TUNNEL_CARD.down)}</button><button data-action="holds" class="${g.asked ? 'on' : ''}">${esc(TUNNEL_CARD.ask)}</button></div>${g.asked ? `<div class="dim">${esc(TUNNEL_CARD.holds)}</div>` : ''}`
   : '')
-/** Take it back, and sell it: asked twice. Each has its own half of the row whether or not the other is there: "Sell" had grown over the place of the one that was gone (D68). */
+/** Take it back, and sell it: asked twice. */
 export const endRow = (backM: number | null, sellM: number | null, sure: boolean): string =>
-  `<div class="do ends">${backM !== null ? `<button data-action="back">${esc(LINE_CARD.back)} ${backM < 0 ? '−' : '+'}${money(Math.abs(backM))}</button>` : '<span></span>'}${sellM === null ? '' : `<button data-action="sell" class="${sure ? 'sure' : ''}">${esc(sure ? LINE_CARD.sure : LINE_CARD.sell)} +${money(sellM)}</button>`}</div>`
+  `<div class="do">${backM !== null ? `<button data-action="back">${esc(LINE_CARD.back)} ${backM < 0 ? '−' : '+'}${money(Math.abs(backM))}</button>` : ''}${sellM === null ? '' : `<button data-action="sell" class="${sure ? 'sure' : ''}">${esc(sure ? LINE_CARD.sure : LINE_CARD.sell)} +${money(sellM)}</button>`}</div>`
 
 // ---------------------------------------------------------------- the card
 
@@ -149,15 +147,16 @@ export function createRideCard<V extends RideCardBase>(overlay: HTMLElement, on:
   const style = document.createElement('style')
   style.textContent = CSS
   overlay.append(style)
-  const twice = createTwice()
-  let shown: number | 'drawn' | null = null
+  let sure = false, shown: number | 'drawn' | null = null
   /** Pixels the card stands off its place for the button under the pointer, until the pointer leaves it. */
   let lifted = 0
   /** It stands beside the list, settled as it opens; and how high, which goes no lower again while the room it has is the same. */
   let beside: boolean | null = null, high = { room: '', y: Infinity }
   const keyOf = (b: HTMLElement): string => JSON.stringify(b.dataset)
   const panel = createPanel(overlay, 'run-ride', (action, data) => {
-    if (twice.pressed(action, action === 'sell')) on.act(action, data)
+    if (action === 'sell' && !sure) { sure = true; return }
+    sure = false
+    on.act(action, data)
   })
   const { el } = panel
   el.hidden = true
@@ -189,15 +188,15 @@ export function createRideCard<V extends RideCardBase>(overlay: HTMLElement, on:
     window: () => (el.hidden || el.classList.contains('flat') ? null : live.getBoundingClientRect()),
     frame(v, topRoom, window_) {
       el.hidden = v === null
-      if (!v) { shown = null; twice.letGo(); return }
-      if (v.id !== shown) { shown = v.id; twice.letGo(); beside = null; top.dataset.html = '' }
+      if (!v) { shown = null; sure = false; return }
+      if (v.id !== shown) { shown = v.id; sure = false; beside = null; top.dataset.html = '' }
       // What the pointer is on stays under it: the words over the buttons grow and shrink with the day, and the next click fell on another (isle-4b, step 1921).
       const under_ = el.matches(':hover') ? el.querySelector<HTMLElement>('.paper button:hover,.paper select:hover') : null, was = under_ && { key: keyOf(under_), y: under_.getBoundingClientRect().top }
       const typing = document.activeElement === top.querySelector('input')
       if (!typing) set(top, `${v.name !== null ? `<input maxlength="${LINE_NAME_MAX}" value="${esc(v.name)}" aria-label="Name" spellcheck="false">` : `<b>${esc(LINE_CARD.drawn)}</b>`}<button class="ghost" data-action="x" aria-label="Close">&#10005;</button>`)
       el.classList.toggle('flat', !window_)
       skip.hidden = !v.riding
-      set(paper, write(v, twice.asks('sell')))
+      set(paper, write(v, sure))
       // Under the list of rides while there is room there, and beside it when there is none: over it, the list was seen through the window onto the ride.
       const whole = (paper.offsetTop + paper.scrollHeight + 4) * words(), list = !(beside = besideBy(beside, (innerHeight - 8 - topRoom - whole) / words())) ? undefined : overlay.querySelector('.fb-pal')?.getBoundingClientRect()
       const most = innerHeight - 16 - (list ? ADVISOR * words() : 0)

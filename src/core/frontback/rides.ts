@@ -82,7 +82,7 @@ export const isRide = (park: Pick<FbPark, 'lines' | 'coasters'>, id: number): bo
 /** The park as if no ride stood in it, its paths as they are: what the night is cut from until it has a use for one (11 sections 2b and 6). */
 export function withoutRides(park: FbPark): FbPark {
   if (!park.lines?.length && !park.coasters?.length) return park
-  const { lines = [], lineBack: _, coasters = [], coasterBack: __, chalk: ___, sold: ____, ...rest } = park, ids = new Set([...lines, ...coasters].map((r) => r.id)), kind = park.kind.slice(), owner = park.owner.slice()
+  const { lines = [], lineBack: _, coasters = [], coasterBack: __, chalk: ___, ...rest } = park, ids = new Set([...lines, ...coasters].map((r) => r.id)), kind = park.kind.slice(), owner = park.owner.slice()
   for (let c = 0; c < kind.length; c++) if (ids.has(owner[c]!)) { kind[c] = KIND.free; owner[c] = -1 }
   return { ...rest, kind, owner }
 }

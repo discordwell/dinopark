@@ -9,7 +9,7 @@ import { SCENERY } from '../data/scenery.ts'
 import {
   N, TURNS, type Ahead, type Attack, type Attention, type BestDay, type Chalk, type CoasterBack, type CoasterHead, type CoasterStation, type Drawing, type Fallen, type FbBuilding, type FbCoaster, type FbGround, type FbHerd, type FbLine,
   type GlassDays,
-  type FbPark, type FbPen, type FbPiece, type FbPlot, type Had, type LineBack, type LinePost, type Moment, type PastBreakout, type PenLook, type RoundRecord, type Sale, type Security, type Sold, type SoldSquare, type TrackNode, type WalkLook,
+  type FbPark, type FbPen, type FbPiece, type FbPlot, type Had, type LineBack, type LinePost, type Moment, type PastBreakout, type PenLook, type RoundRecord, type Sale, type Security, type TrackNode, type WalkLook,
 } from '../frontback/park.ts'
 import { bool, cellsOf, digits, either, flag, list, maybe, namedCells, namesOf, notKept, num, oneOf, orNull, pair, priced, recordOf, str, thing, whole, type Maybe, type Shape } from './shape.ts'
 
@@ -66,8 +66,7 @@ const lineInks = thing<FbLine['ink']>({ cabins: ink, towers: ink, lamps: ink })
 const line = thing<FbLine>({
   id: num, posts: whole(linePost), ring: bool, name: str, named: flag, cabin: oneOf(...CABIN_KINDS), cabins: num, ink: lineInks, tune, fareM: maybe(num), theme: maybe(oneOf<Tag>(...TAGS)), costM: num, open: flag, best: num, news: num, glass: glassDays, zoo: flag,
 })
-const lineWas = { id: num, was: orNull(line), priceM: num, decor: maybe(list(piece)) }
-const lineBack = thing<LineBack>({ ...lineWas, before: maybe(whole(thing<Omit<LineBack, 'before'>>(lineWas))) })
+const lineBack = thing<LineBack>({ id: num, was: orNull(line), priceM: num, decor: maybe(list(piece)) })
 export const lineCrate = { name: str, named: flag, ink: lineInks, tune, cabin: oneOf(...CABIN_KINDS), cabins: num, best: num }
 
 const way = oneOf(0, 1, 2, 3, 4, 5, 6, 7)
@@ -82,13 +81,7 @@ const coaster = thing<FbCoaster>({
 export const drawing = thing<Drawing>({ id: num, name: str, flip: bool, track: whole(thing<Drawing['track'][number]>({ x: num, y: num, way, up: num, glass: flag })), look: coasterLook, ink: coasterInks, tune, head: maybe(head), thrill: num, shipped: flag, zoo: flag })
 const ahead = thing<Ahead>({ key: num, species, name: str, wood: maybe(num), day: num })
 const chalk = thing<Chalk>({ station, before: whole(node), after: whole(node), of: maybe(num), paper: maybe(num) })
-const coasterWas = { id: num, was: orNull(coaster), priceM: num, decor: maybe(list(piece)) }
-const coasterBack = thing<CoasterBack>({ ...coasterWas, before: maybe(whole(thing<Omit<CoasterBack, 'before'>>(coasterWas))) })
-/** What was sold today, whole: with a part of it unreadable none of it can be put back. */
-const sold = thing<Sold>({
-  day: num, priceM: num, at: num, pen: maybe(pen), building: maybe(building), line: maybe(line), coaster: maybe(coaster), broken: flag, decor: maybe(list(piece)),
-  ground: whole(thing<SoldSquare>({ cell: num, kind: num, owner: num, path: num, lane: num, then: num })),
-})
+const coasterBack = thing<CoasterBack>({ id: num, was: orNull(coaster), priceM: num, decor: maybe(list(piece)) })
 
 export const parkShape: Shape<FbPark> = thing<FbPark>({
   stands: notKept, about: notKept,
@@ -96,6 +89,6 @@ export const parkShape: Shape<FbPark> = thing<FbPark>({
   kind: cellsOf(Uint8Array, N), owner: cellsOf(Int16Array, N), pathParent: cellsOf(Int16Array, N), laneParent: cellsOf(Int16Array, N),
   cashM: num, day: num, round: num, deadline: num, bridged: bool, late: bool, grantShare: num, nextId: num, record: list(roundRecord), breakouts: list(breakout), over: bool, project: bool, letter: orNull(num), herd: orNull(herd),
   nearSpot: orNull(num), bought: num, landOn: maybe(list(num)), landNamed: orNull(num), attention: recordOf(digits, attention) as Shape<FbPark['attention']>, grounds: list(ground), best: orNull(bestDay), plots: list(plot), attack: orNull(attack),
-  broken: list(num), fallen: list(fallen), sale: maybe(sale), ahead: maybe(list(priced(ahead, (a) => FB_SPECIES[a.species].priceM * RUN_OFFERS.saleShare), 'animal')), lines: maybe(list(priced(line, (l) => l.costM), 'gondola')), lineBack: maybe(lineBack), sold: maybe(list(sold)), coasters: maybe(list(priced(coaster, (c) => c.costM), 'coaster')), coasterBack: maybe(coasterBack), chalk: maybe(chalk), drawings: maybe(list(drawing)),
+  broken: list(num), fallen: list(fallen), sale: maybe(sale), ahead: maybe(list(priced(ahead, (a) => FB_SPECIES[a.species].priceM * RUN_OFFERS.saleShare), 'animal')), lines: maybe(list(priced(line, (l) => l.costM), 'gondola')), lineBack: maybe(lineBack), coasters: maybe(list(priced(coaster, (c) => c.costM), 'coaster')), coasterBack: maybe(coasterBack), chalk: maybe(chalk), drawings: maybe(list(drawing)),
   sightlines: flag, decor: maybe(list(priced(piece, pieceM), 'piece')), shed: maybe(list(namesOf(SCENERY))), nextPiece: maybe(num),
 })

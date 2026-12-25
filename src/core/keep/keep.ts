@@ -120,7 +120,7 @@ export function fitted(read: FbPark, lent: (p: FbPark) => FbPark = (p) => p): Fi
   }
   const stirred = park !== read
   if (stirred) {
-    const { lineBack: _l, coasterBack: _c, chalk: _k, sold: _s, ...rest } = park, here = new Set(park.pens.map((p) => p.id)), left = new Set(park.decor?.map((d) => d.id))
+    const { lineBack: _l, coasterBack: _c, chalk: _k, ...rest } = park, here = new Set(park.pens.map((p) => p.id)), left = new Set(park.decor?.map((d) => d.id))
     park = { ...rest, broken: park.broken.filter((id) => here.has(id)) }
     for (const d of read.decor ?? []) if (!left.has(d.id)) gone.push({ what: 'piece', name: d.kind in SCENERY ? d.kind : null, backM: pieceM(d) })
   }

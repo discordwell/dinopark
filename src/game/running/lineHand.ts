@@ -322,7 +322,7 @@ export function createLineHand(host: OneRideHost): LineHand {
           break
         case 'theme': if (line && r?.themes[0]) setLine(line.theme ? { theme: null } : { theme: r.themes[0], ...(line.named ? {} : { name: THEME_LINE[r.themes[0]] }) }); break
         case 'back': if (host.act({ type: 'line', do: 'back' })) { if (!openLine()) card = null; test = null; picked = null } break
-        case 'sell': if (line && host.act({ type: 'sell', id: line.id, back: true })) { card = null; test = null; host.play('ui.cash') } break
+        case 'sell': if (line && host.act({ type: 'sell', id: line.id })) { card = null; test = null; host.play('ui.cash') } break
         case 'height': {
           const post = line && picked !== null ? line.posts[picked] : undefined
           if (line && post?.what === 'mast') host.act({ type: 'line', do: 'lay', id: line.id, ring: line.ring, posts: line.posts.map((p, i) => (i === picked ? { ...post, high: data.high === '1' } : p)) })

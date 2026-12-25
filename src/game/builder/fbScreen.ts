@@ -41,8 +41,6 @@ import type { SiteCell } from '../../contract/ids.ts'
 import type { Stage } from '../../gfx/stage.ts'
 import { ADVISOR_CSS, createAdvisor } from './advisor.ts'
 import { createPanel, esc, money, mountOverlay } from './panels.ts'
-import './slid.ts'
-import { SURE_MS } from '../running/twice.ts'
 import { looseAt, withLoose } from './loose.ts'
 import { screenKind } from '../../core/frontback/screen.ts'
 import { HEDGE_FIRST } from '../../core/view/gardenWords.ts'
@@ -383,22 +381,20 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
    * took two clicks (the button grows) and the Armoury one; all three now take two, as the money moved is alike.
    */
   let certifySure: number | null = null
-  /** When either was pressed last: a click that was on its way answers neither. */
-  let pressedAt = 0
   const card = createPanel(overlay, 'fb-card', (action, data) => {
     if (action === 'move') {
       const id = Number(data.id)
-      if (moveSure === id && performance.now() - pressedAt >= SURE_MS) {
+      if (moveSure === id) {
         moveSure = null
         on.move(id)
-      } else { moveSure = id; pressedAt = performance.now() }
+      } else moveSure = id
     }
     if (action === 'certify') {
       const id = Number(data.id)
-      if (certifySure === id && performance.now() - pressedAt >= SURE_MS) {
+      if (certifySure === id) {
         certifySure = null
         on.certify(id)
-      } else { certifySure = id; pressedAt = performance.now() }
+      } else certifySure = id
     }
     if (action === 'x') on.closeCard()
   })

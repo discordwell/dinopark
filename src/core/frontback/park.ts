@@ -303,8 +303,6 @@ export interface LineBack {
   /** What was paid, with what the scenery it was laid over brought back; and that scenery, to be set out again. */
   readonly priceM: number
   readonly decor?: readonly FbPiece[]
-  /** What was done to it before that, each on its own, the oldest first: taken back after it, one by one (five cabins, five times). */
-  readonly before?: readonly Omit<LineBack, 'before'>[]
 }
 
 /** The eight ways a train goes, clockwise from north. */
@@ -380,26 +378,6 @@ export interface CoasterBack {
   readonly was: FbCoaster | null
   readonly priceM: number
   readonly decor?: readonly FbPiece[]
-  readonly before?: readonly Omit<CoasterBack, 'before'>[]
-}
-
-/** A square as it was before a sale: what stood on it, whose it was, and the squares its walk and its lane were laid from; and what the sale left there (`then`: a lane that went under a walk leaves the walk). */
-export interface SoldSquare { readonly cell: number; readonly kind: number; readonly owner: number; readonly path: number; readonly lane: number; readonly then: number }
-/** Something sold, as it was, to be taken back while the day lasts (sold.ts, D68). One of `pen`, `building`, `line` and `coaster`. */
-export interface Sold {
-  readonly day: number
-  /** What it brought, $M, and its place among its kind. */
-  readonly priceM: number
-  readonly at: number
-  readonly pen?: FbPen
-  readonly building?: FbBuilding
-  readonly line?: FbLine
-  readonly coaster?: FbCoaster
-  /** Its fence was down since a night. */
-  readonly broken?: true
-  /** The scenery that went with it, or was changed by it. */
-  readonly decor?: readonly FbPiece[]
-  readonly ground: readonly SoldSquare[]
 }
 
 /** An animal that goes for less than its own price for a while (src/core/running/offers.ts). */
@@ -494,8 +472,6 @@ export interface FbPark {
   readonly coasters?: readonly FbCoaster[]
   readonly coasterBack?: CoasterBack | undefined
   readonly chalk?: Chalk | undefined
-  /** What was sold today, the last one last. */
-  readonly sold?: readonly Sold[]
   /** R325: the drawings the player keeps. */
   readonly drawings?: readonly Drawing[]
   readonly about?: About | undefined

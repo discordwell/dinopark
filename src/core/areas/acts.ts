@@ -9,7 +9,6 @@ import { FB_SPECIES, MOVE, NAME_MAX, type FenceKind } from '../data/frontBack.ts
 import { bornCoat, genesOf, givesOf, ofItsKind, statsOf, type Genes } from '../data/genes.ts'
 import { HUNTER, PREY, isHunterKind, type HunterKind, type PreyKind } from '../data/island.ts'
 import { act, type Action, type Laid, type Refusal } from '../frontback/actions.ts'
-import { lastSold } from '../frontback/sold.ts'
 import type { Furnished } from '../frontback/packing.ts'
 import { KIND, inParcel, isSolid, squareCells, type FbGround, type Turn } from '../frontback/park.ts'
 import { cornerSpot, settled, spotAt, sxOf, syOf } from '../frontback/pieces.ts'
@@ -299,9 +298,6 @@ export function areaAct(isle: Isle, a: AreaAct): AreaOutcome {
       if (action.type === 'rename' && was) return pay({ ...withArea(isle, out.area), bred: renamed(isle.bred, was.who, action.name.trim()) }, 0)
       // A fence that is taken down, or whose animal is sold, brings back what it cost; a stout one sells for more.
       if (action.type === 'fence' && was) return done(out.area, fenceM(action.fence) - fenceM(was.fence))
-      // One that is taken back costs what it brought, and its name is worn again.
-      const again = action.type === 'unsell' ? lastSold({ sold: area.site.sold, day: isle.day })?.pen : undefined
-      if (again) return pay({ ...withArea(isle, out.area), ...(isle.gone ? { gone: isle.gone.filter((n) => n !== again.name) } : {}) }, out.priceM * statsOf(again.species, again.genes, isHunter(again.species)).sells + fenceM(again.fence), out.laid)
       return done(out.area, action.type === 'sell' && was ? out.priceM * statsOf(was.species, was.genes, isHunter(was.species)).sells - fenceM(was.fence) : out.priceM, out.laid)
     }
     case 'uncrate': {
