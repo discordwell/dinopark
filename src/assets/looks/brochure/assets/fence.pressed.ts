@@ -35,17 +35,17 @@ function rail(m: Cut, points: V[]) {
 }
 
 // A split vane snagged by the quill, with two barbs torn out of line.
-function feather(m: Cut, base: V, s: number) {
-  m.at(base, 0, () => {
-    const a: V = [0, 0, 0], b: V = [s * .26, -.25, .18], c: V = [s * .47, -.58, .4]
-    const torn: V = [s * .06, -.39, .22], tip: V = [s * .37, -.24, .17]
-    m.tri('#975033', a, b, [s * .03, -.22, .11])
+function feather(m: Cut, base: V, turn: number) {
+  m.at(base, turn, () => {
+    const a: V = [0, 0, 0], b: V = [-.26, -.25, .18], c: V = [-.47, -.58, .4]
+    const torn: V = [-.06, -.39, .22], tip: V = [-.37, -.24, .17]
+    m.tri('#975033', a, b, [-.03, -.22, .11])
     m.tri('#c7884b', b, c, torn)
     m.tri('#633128', a, tip, b)
-    m.tri('#963a23', b, [s * .46, -.36, .24], c)
-    m.tri(scrape, a, [s * .19, -.254, .165], c)
-    m.tri(rust, torn, [s * .16, -.39, .227], [s * .14, -.54, .3])
-    m.tri('#be884c', a, [s * .11, .065, -.075], [-s * .1, .16, -.043])
+    m.tri('#963a23', b, [-.46, -.36, .24], c)
+    m.tri(scrape, a, [-.19, -.254, .165], c)
+    m.tri(rust, torn, [-.16, -.39, .227], [-.14, -.54, .3])
+    m.tri('#be884c', a, [-.11, .065, -.075], [.1, .16, -.043])
   })
 }
 
@@ -76,11 +76,16 @@ export default define('fence.pressed', (press) => {
     // Catch the crimp in profile against the sky.
     const hook = s < 0 ? .16 : 0
     const pulled = s > 0
+    const height = pulled ? 1.128 : 2.015
+    for (const h of [height, .53]) {
+      m.quad(iron, side(4, h - .04, -.164), side(4, h + .133, -.164),
+        side(3.91, h + .127, .047), side(3.91, h - .03, .047))
+    }
     const tie = pulled ? side(3.72, 1.418, -.075) : side(3.691, 1.69, .108)
     const loose = pulled ? side(3.38, 1.154, .16) : side(3.51, 1.371, .225)
     m.beam(iron, tie, loose, .171, .166)
     strand(m, [
-      side(3.99, pulled ? 1.128 : 2.015, .014), tie, loose, side(3.244, .948, .474),
+      side(3.99, height, .014), tie, loose, side(3.244, .948, .474),
       side(2.79, .4, 1.103), side(2.36, .352, 1.54), side(2.103, .58 + hook, 1.912),
       side(2.217, .83 + hook, 2.036), side(2.515, .858, 1.856), side(2.57, .677, 1.76),
     ], .113, iron, scrape)
@@ -91,8 +96,8 @@ export default define('fence.pressed', (press) => {
     ])
     // The light upright stays went down with the crown.
     strand(m, [side(2.51, .175, .39), side(2.19, .172, 1.3), side(2.33, .414, 2.47)], .109, iron, post)
-    if (pulled) feather(m, tie, -1)
-    else feather(m, side(2.332, .926, 1.965), -1)
+    if (pulled) feather(m, tie, 0)
+    else feather(m, side(2.332, .939, 1.965), -.48)
   }
   strand(m, [
     [-3.99, .53, .02], [-3.17, .158, .18], [-2.06, .048, .445], [-.61, .02, .714],
