@@ -50,8 +50,8 @@ export function roadside(spec: RoadSpec, lies: Lies, land: LandLevel, huts: read
       }
     }
   })
-  // Its own stone or growth among the country's.
-  for (const s of verge) if (s.kind === 'rock' && !looks.has(s.id) && hash(Math.round(s.at.x * 13), Math.round(s.at.z * 13)) < K.wild) looks.set(s.id, { of: landOfWhom(spec, lies, s.at), piece: 'wild' })
+  // Its own stone or growth among the country's, and out over that: off the road every bank looked like every other (playtest far-5, 2926 to 2948).
+  for (const s of land.stands) if (s.kind === 'rock' && /^(beside|over):/.test(s.id) && !looks.has(s.id) && hash(Math.round(s.at.x * 13), Math.round(s.at.z * 13)) < K.wild) looks.set(s.id, { of: landOfWhom(spec, lies, s.at), piece: 'wild' })
   // Its tall thing: the mark that stands nearest its gate.
   const marks = land.stands.filter((s) => s.kind === 'mark')
   lies.ends.forEach((e) => {

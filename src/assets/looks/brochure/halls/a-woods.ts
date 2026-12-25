@@ -24,18 +24,20 @@ function wall(m: Cut) {
   }
   m.box('#644333', 1.73, 2.5, .087, .24, 5, .17)
   for (const y of [.45, 2.24, 3.81]) m.panel(K.iron, 1.73, y, .175, .24, .139)
+  const colours = [pitch, '#9b5931', bark, '#713c27', '#341d18']
   function root(path: [number, number, number][], depth: number) {
     const strips = path.map(([x, y, w]) => [-1, -.56, -.3, .27, .73, 1].map((t): V =>
       [x + w * t, y, .035 + depth * (1 - t * t)]))
     for (let j = 1; j < strips.length; j++) {
       const a = strips[j - 1]!, b = strips[j]!
-      ;[pitch, '#9b5931', bark, '#713c27', '#341d18'].forEach((col, i) => m.quad(col, a[i]!, a[i + 1]!, b[i + 1]!, b[i]!))
+      colours.forEach((col, i) => m.quad(col, a[i]!, a[i + 1]!, b[i + 1]!, b[i]!))
       m.tri('#41221c', a[2]!, [a[2]![0] + .069, a[2]![1], a[2]![2] + .013], b[2]!)
     }
   }
-  root([[.89, 0, .43], [.43, .9, .28], [.51, 1.8, .42], [-.24, 2.58, .47], [-.36, 3.2, .33]], .169)
-  root([[-1.5, 0, .16], [-1.14, 1.09, .26], [-.44, 1.44, .31], [-.08, 2.32, .35]], .119)
-  root([[-.48, 0, .54], [-.64, .64, .47], [-.1, 1.41, .42], [-.17, 2.33, .49], [-.7, 3.31, .52], [-.58, 3.93, .61], [.14, 5, .91]], .21)
+  root([[-1.71, 0, .22], [-1.41, 1.09, .31], [-.52, 1.44, .34], [.04, 2.32, .43]], .119)
+  root([[1.12, 0, .49], [.57, .53, .31], [.51, 1.62, .27], [1.09, 2.54, .38], [.96, 3.34, .47], [.17, 3.88, .42]], .144)
+  root([[-1.76, 2.57, .22], [-1.01, 3.03, .33], [-.72, 3.61, .37], [-1.06, 4.62, .44], [-.81, 5, .38]], .128)
+  root([[-.48, 0, .54], [-.64, .64, .47], [-.1, 1.41, .42], [-.17, 2.33, .49], [-.44, 3.21, .49], [.24, 4.22, .76], [.19, 5, .95]], .21)
 }
 
 function lantern(m: Cut) {
@@ -68,7 +70,7 @@ function tree(m: Cut) {
   const rings = [0, .34, .98, 1.82, 2.67, 3.36, 4.16, 5].map((y, j) =>
     Array.from({ length: n }, (_, i): V => {
       const a = i * 2 * PI / n + .093 * Math.sin(y * 1.34 + i * .41) + .047 * y
-      const x = Math.sin(a), z = Math.cos(a), edge = TRUNK.half / Math.max(Math.abs(x), Math.abs(z))
+      const x = Math.sin(a), z = Math.cos(a), edge = (TRUNK.half - .019) / Math.max(Math.abs(x), Math.abs(z))
       const rib = [.16, .09, -.11, -.05, .025, .01][i % 6]!
       const r = 1.16 + rib + .08 * Math.sin(3 * a + y) + .073 * rand() + .29 * clamp(y - 4)
       const flare = clamp(1 - y / (i % 12 < 8 ? 2.4 : 1.29)) * [1.7, 1.35, .24, .09, .41, .95][i % 6]!
@@ -79,7 +81,7 @@ function tree(m: Cut) {
     const k = (i + 1) % n, a = rings[j - 1]![i]!, b = rings[j - 1]![k]!, c = rings[j]![k]!, d = rings[j]![i]!
     const col = [cedar, bark, '#3c231e', '#73402a', '#593323', '#855135'][i % 6]!
     m.tri(col, a, b, c)
-    m.tri(rand() < .81 ? col : j < 3 ? '#483729' : '#643522', a, c, d)
+    m.tri(rand() < .81 ? col : j < 3 ? '#454733' : '#643522', a, c, d)
     if (rand() < .69) {
       const nick = (u: V, v: V, t: number): V => [1.011 * (u[0] + t * (v[0] - u[0])), u[1] + t * (v[1] - u[1]), 1.011 * (u[2] + t * (v[2] - u[2]))]
       m.tri(i % 5 ? '#3a211d' : '#ab6636', nick(a, b, .19), nick(a, b, .48), nick(a, c, .47 + rand() * .52))
@@ -90,14 +92,14 @@ function tree(m: Cut) {
     for (let i = 0; i < 4; i++) m.at([0, h + .165 * i, 0], angle + .37 * Math.sin(i * 2.4), () => {
       const w = .18 + rand() * .21
       m.lathe((_, j) => ['#bd8a53', '#e1bd77', '#9a5128'][j]!,
-        [[-.091, .11, .12, 0, 1.18], [0, w, .3, 0, 1.295], [.031, w, .3, 0, 1.295], [.068, w * .54, .18, 0, 1.2]], 8)
+        [[-.091, .11, .21, 0, 1.085], [0, w, .3, 0, 1.295], [.031, w, .3, 0, 1.295], [.068, w * .54, .18, 0, 1.2]], 8)
     })
   }
   lantern(m)
   // Roots pulled down with the roof timbers, forking back into the clay.
   for (let i = 0; i < 8; i++) m.at([0, 0, 0], i * PI / 4 + rand() * .24, () => {
-    const u = rand() * 1.3 - .65, h = 4.03 + .57 * rand(), l = 4.25 + rand() * 1.2
-    loft(m, [[.65, 4.34, .81, .82], [1.63, 4.48, .53, .66, .12], [2.48, h, .31, .42, u], [3.51, h + .09, .26, .32, u - .41], [l, 5.21, .14, .147, u]],
+    const u = rand() * 1.3 - .65, h = 3.95 + .64 * rand(), l = 4.18 + rand() * 1.06
+    loft(m, [[.65, 4.34, .81, .82], [1.63, 4.48, .53, .66, .12], [2.48, h, .31, .42, u], [3.51, h + .09, .26, .32, u - .41], [l, 5.15, .14, .147, u]],
       (_, k) => [bark, '#502c22', '#874a2f', '#643a2d'][k % 4]!)
     loft(m, [[2.34, h, .22, .24, u], [3, h + .19, .162, .166, u + .51], [3.46, h + .07, .118, .144, u + 1.16], [l - .13, 5.12, .067, .091, u + 1.62]], bark, 6)
     for (let j = 0; j < 4; j++) {
@@ -119,16 +121,16 @@ function stack(m: Cut) {
   }
   for (let j = 0; j < 7; j++) for (let i = 0; i < 8 - j % 2; i++) {
     if (j > 4 && i + rand() < (j - 4) * 2.5) continue
-    const x = .276 * (i - 3.5 + (j % 2) / 2), y = .348 + .24 * j, z = .9 - .13 * rand(), r = .125 + .021 * rand()
+    const x = .276 * (i - 3.5 + (j % 2) / 2), y = .348 + .24 * j, z = .892 - .13 * rand(), r = .125 + .021 * rand()
     m.at([x, y, z], 0, () => {
       const wood = rand() < .44 ? sap : '#cf8f51'
       loft(m, [[-z - .86, r * .06, r, .141], [0, 0, .14, r]], (_, k) => k % 3 ? bark : cedar, 7)
       m.at([0, 0, .003], 0, () => {
         m.disc(wood, 0, 0, 0, r * .91, r * .92, 7)
-        m.disc('#b37543', 0, .002, .008, r * .44, r * .42, 7)
-        m.tri(pitch, [0, .004, 0], [r, .004, .023], [r, .004, .053])
-      }, 1, rand() * PI, PI / 2)
-    })
+        m.disc('#b37543', 0, -.002, .008, r * .44, r * .42, 7)
+        m.tri(pitch, [0, -.004, 0], [r * .84, -.004, .023], [r * .84, -.004, .053])
+      }, 1, 0, -PI / 2)
+    }, 1, rand() * PI)
   }
   for (let i = 0; i < 42; i++) {
     const x = rand() * 2.4 - 1.2, z = .82 + rand() * .72
@@ -163,6 +165,19 @@ function shell(m: Cut) {
     tree(m)
   })
   m.at([5.2, 0, 8.6], PI, () => stack(m))
+  // Heat shield nailed over the roots behind the stove. Its upper
+  // courses have taken the soot from the leaky joint.
+  m.at([-3.6, 0, 9.74], PI, () => {
+    for (let j = 0; j < 6; j++) {
+      const w = 1.88 - Math.max(0, j - 2) * .352
+      m.box(j > 3 ? '#344144' : '#465254', 0, .225 + .427 * j, 0, w, .42, .044)
+      for (const s of sides) m.box(K.steel, s * (w / 2 - .07), .365 + .427 * j, .025, .044, .044, .018)
+    }
+    for (let i = -6; i <= 6; i++) {
+      const x = i * .053
+      m.tri('#283132', [x, 2.55, .024], [x + .047, 2.55, .024], [x, 2.34 - .52 * rand(), .024])
+    }
+  })
 }
 
 function bunks(m: Cut) {
@@ -287,9 +302,10 @@ function rig(m: Cut) {
   // A waist belt, crossed braces and two open leg loops.
   for (const s of sides) {
     m.beam('#984121', [-.045, 2.139, .358], [s * .294, 1.734, .337], .068, .035)
-    m.beam(cedar, [s * .294, 1.754, .337], [-s * .248, 1.092, .374], .089, .041)
-    m.at([s * .187, .846, .361], 0, () => m.lathe(bark, [[-.049, .18, .316], [.05, .18, .316], [.05, .133, .263], [-.049, .133, .263]], 10, false), 1, s * .17, PI / 2)
+    m.beam('#b56733', [s * .294, 1.754, .337], [-s * .248, 1.092, .374], .089, .041)
+    m.at([s * .187, .846, .361], 0, () => m.lathe(cedar, [[-.049, .18, .316], [.05, .18, .316], [.05, .133, .263], [-.049, .133, .263]], 10, false), 1, s * .17, PI / 2)
     m.box(brass, s * .18, 1.595, .373, .097, .11, .062)
+    m.box(K.ochre, s * .211, 1.077, .383, .105, .086, .129)
   }
   m.box(bark, 0, 1.174, .373, .742, .164, .144)
   m.box(brass, 0, 1.174, .45, .211, .14, .044)
@@ -305,9 +321,7 @@ function rig(m: Cut) {
   }, 1, -.236 + .166 * i)
 }
 
-function piece(m: Cut, own: number) {
-  ;[bunks, tools, vice, rig][own]!(m)
-}
+const pieces = [bunks, tools, vice, rig]
 
 // An old oil drum with a cast front and an ash drawer.
 function stove(m: Cut) {
@@ -336,7 +350,7 @@ function stove(m: Cut) {
     m.box(iron, 0, .657 + s * .154, .334, .474, .031, .031)
   }
   m.box(brass, .257, .663, .319, .138, .041, .053)
-  m.box(pitch, .308, .619, .318, .051, .141, .055)
+  m.box(pitch, .308, .619, .319, .051, .141, .061)
 }
 
 function flue(m: Cut) {
@@ -355,7 +369,7 @@ function flue(m: Cut) {
   // the other crosses the ceiling before running the length of the room.
   for (const s of sides) {
     const x = s > 0 ? 1.56 : -7.52
-    m.lathe((i, j) => j === 1 ? black : i % 4 ? '#4d5351' : '#626b69',
+    m.lathe((i, j) => j === 1 ? black : i % 4 ? '#41555d' : '#647778',
       [[2.16, .174, .164], [2.29, .205, .16, s * .078], [2.443, .221, .16, s * .26],
         [3.28, .242, .161, s * 1.296, .39], [3.58, .16, .16, s * 1.56, .5]], 12, false)
     for (const f of [0, .77]) m.at([s * (.323 + f), 2.497 + f * .81, .037 + .37 * f], 0, () => {
@@ -363,11 +377,11 @@ function flue(m: Cut) {
       m.post(brass, 0, .01, 0, .207, .041, .207, 12)
     }, 1, -s * .89, .439)
     if (s < 0) {
-      pipe(m, '#4d5351', x, -1.51, 3.557, .5, .16, 12)
+      pipe(m, '#41555d', x, -1.51, 3.557, .5, .16, 12)
       for (let i = 0; i < 3; i++) pipe(m, iron, -2.1 - i * 2, -1.94 - i * 2, 3.557, .5, .195)
     }
     m.post(iron, x, 3.564, .51, .226, .363, .199)
-    loft(m, [[.48, 3.568, .158, .158, x], [1.73, 3.98, .158, .158, x], [14.69, 3.98, .158, .158, x]], '#4d5351', 10)
+    loft(m, [[.48, 3.568, .158, .158, x], [1.73, 3.98, .158, .158, x], [14.69, 3.98, .158, .158, x]], '#41555d', 10)
     for (const z of [2.17, 6.56, 10.42, 14.63]) {
       m.at([x, 3.98, z], 0, () => m.post(black, 0, 0, 0, .193, .231, .193, 10), 1, 0, PI / 2)
       m.post(K.iron, x, 4.48, z, .122, 1.04)
@@ -378,21 +392,26 @@ function flue(m: Cut) {
 }
 
 function smoke(m: Cut) {
-  // Thin torn leaves, edge on to one another, curling up out of the seam.
-  for (let j = 0; j < 4; j++) m.at([0, 0, 0], j * 1.84, () => {
-    const h = .43 + j * .086
-    m.tri('#8c8e89', [0, -.04, 0], [.32, h * .48, -.06], [.131, h * .58, .069])
-    m.quad('#aaa89c', [.131, h * .58, .069], [.32, h * .48, -.06], [.38, h * .84, .083], [.29, h, .13])
-    m.tri('#706f6a', [.29, h, .13], [.38, h * .84, .083], [.234, h * 1.27, .08])
+  // Little overlapping curls with a thin neck at the leaking seam.
+  for (let j = 0; j < 3; j++) m.at([0, 0, 0], j * 2.16, () => {
+    const h = .39 + j * .14
+    const edge = (i: number, s: number): V => {
+      const t = i / 7, width = .019 + .117 * Math.sin(PI * t) ** 2
+      return [.32 * t + .11 * Math.sin(t * 5) + s * width, h * t, .103 * Math.sin(t * 6) + s * width * .52]
+    }
+    for (let i = 0; i < 7; i++) m.quad(j === 1 ? '#777f86' : '#979fa3', edge(i, -1), edge(i, 1), edge(i + 1, 1), edge(i + 1, -1))
   })
 }
 
-function draw(share: number, since: number | null) {
-  return since === null ? .24 * share : clamp((HALL_WORK.runs.smoke - since) * 1.65) * (.9 + .047 * Math.sin(17 * since) + .052 * Math.sin(8 * since))
+function draught(share: number, since: number | null) {
+  if (since === null) return .24 * share
+  const flare = .66 + .047 * Math.sin(17 * since) + .052 * Math.sin(8 * since)
+  return clamp((HALL_WORK.runs.smoke - since) * 1.65) * (.24 + clamp(5 * since) * flare)
 }
 
 export const woods: Room = {
-  shell, wall, piece,
+  shell, wall,
+  piece: (m, own) => pieces[own]!(m),
   lamps: () => [lamp(-1.68, 2.012, -3.18, 'hall', 2.83), lamp(1.99, 3.18, .84, 'brood', 1.44), lamp(4.9, 2.31, 6.64, 'ember', 1.52)],
   local: () => [],
   work(p) {
@@ -420,17 +439,18 @@ export const woods: Room = {
     const wisps = joints.map(at => part(root, p, at, smoke))
     return { root, pose(share, since) {
       lever.rotation.x = 2 * Math.atan2(.22, .374) * (since === null ? share : 1)
-      fire.scale.y = .31 + .69 * draw(share, since)
+      fire.scale.y = .31 + .69 * draught(share, since)
       wisps.forEach((w, i) => {
         const t = since ?? 0, a = clamp((t - i * .122) * 2.83) * clamp((HALL_WORK.runs.smoke - t) * 1.41)
         w.visible = a > 0
-        w.scale.setScalar(a * (.85 + .15 * Math.sin(t * 5.41 + i)))
-        w.rotation.y = t * .89 + i
+        const swell = .85 + .15 * Math.sin(t * 5.41 + i)
+        w.scale.set(a * swell, a * (.78 + .22 * Math.sin(t * 4.73 - i)), a * swell)
+        w.rotation.y = .5 * Math.sin(t * 2.26 + i) + i
       })
     } }
   },
   light: (share, since) => {
-    const heat = draw(share, since)
+    const heat = draught(share, since)
     return [lamp(-3.6, .72, 8.14, heat < .48 ? 'ember' : 'brood', 1.48 + heat * 2.21)]
   },
 }
