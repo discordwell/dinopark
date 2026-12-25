@@ -11,7 +11,7 @@ const PERIOD = 120 / 104
 /** Seconds it takes to be gone once you are mended. */
 const MEND = 1
 /** Between these seconds after the blow it draws back by so much of its reach and its strength. */
-const STAYS = { from: 5, to: 13, reach: 0.34, strength: 0.16 } as const
+const STAYS = { from: 5, to: 13, reach: 0.5, strength: 0.2 } as const
 
 export interface HurtVeins {
   readonly rgba: Uint8ClampedArray<ArrayBuffer>
