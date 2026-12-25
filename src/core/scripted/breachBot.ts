@@ -128,6 +128,8 @@ type Goal = { readonly at: Vec2; readonly why: 'relay' | 'station' | 'strongpoin
  * reached a waypoint and when a fight is over. Kept by the runner, never in the game's state.
  */
 export interface BotMind {
+  /** How many seconds' walk he goes out of his way to a first-aid box once he is hurt, where that is not as his profile has it (BOT.mendWithinSeconds). */
+  readonly cares?: number
   /** It stands reading the map until this tick. */
   readonly pauseUntil: number
   /** The tick it first saw the threat it now faces, or -1 with none. */
@@ -620,7 +622,7 @@ function thinks(
   // Round eight: the screen-only player takes its goal from what the screen shows (screenEye.ts).
   const screen = SCREEN_PROFILES.includes(profile) && b.opening === null && b.phase === 'crossing'
   const seen = screen ? look(act, mind.eye) : null
-  const nextMind: BotMind = { pauseUntil, threatSince, relaysOn, inside: b.player.inside, downAt, emptySince, fought: threat && mind.fought, gawked, hissed, eye: seen?.eye ?? mind.eye, firedAt: mind.firedAt, ...(looked === undefined ? {} : { seen: looked }), ...(mind.way === undefined ? {} : { way: mind.way }), ...(mind.rooms === undefined ? {} : { rooms: mind.rooms }), ...(mind.waysIn === undefined ? {} : { waysIn: mind.waysIn }), ...(mind.saw === undefined ? {} : { saw: mind.saw }), ...(mind.errand === undefined ? {} : { errand: mind.errand }), ...(mind.shunned === undefined ? {} : { shunned: mind.shunned }) }
+  const nextMind: BotMind = { ...(mind.cares === undefined ? {} : { cares: mind.cares }), pauseUntil, threatSince, relaysOn, inside: b.player.inside, downAt, emptySince, fought: threat && mind.fought, gawked, hissed, eye: seen?.eye ?? mind.eye, firedAt: mind.firedAt, ...(looked === undefined ? {} : { seen: looked }), ...(mind.way === undefined ? {} : { way: mind.way }), ...(mind.rooms === undefined ? {} : { rooms: mind.rooms }), ...(mind.waysIn === undefined ? {} : { waysIn: mind.waysIn }), ...(mind.saw === undefined ? {} : { saw: mind.saw }), ...(mind.errand === undefined ? {} : { errand: mind.errand }), ...(mind.shunned === undefined ? {} : { shunned: mind.shunned }) }
   // Round twenty-two: the rack it turned aside for, kept till it is in or the rack is spent.
   const rackFor = mind.rackFor !== undefined && b.player.inside !== mind.rackFor && rackAt(level, b, mind.rackFor) > 0 ? mind.rackFor : undefined
   let next: BotMind = rackFor === undefined ? nextMind : { ...nextMind, rackFor }
@@ -661,6 +663,8 @@ function thinks(
   const ringed = b.phase === 'contain' ? null : b.mapNight !== undefined ? mapGoal(level, b, mind.way) : seen !== null ? screenGoal(seen.goal) : tourGoal(level, b, stranded)
   // home/rooms: in a zone its hands, its feet below and the pen it chose are roomsBot's; the walk there and what comes are its own.
   const zone = ringed?.why === 'relay' ? level.relays.find((r) => r.cell === ringed.cell)?.zone : undefined
+  // R372: hurt, with a dressing in the coat and nothing after it, it stands and winds that on.
+  if (!urgent && b.hurt !== undefined && b.hands?.roll === true && usableOf(level, b)?.kind === 'arm') return out({ ...IDLE_INPUT, use: true })
   const rooms: RoomsStep | null = b.rooms === undefined || b.phase !== 'crossing' ? null : roomsStep(level, b, mind.rooms, zone ?? null, mind.waysIn ?? 'any', urgent)
   if (rooms !== null) next = { ...next, rooms: rooms.mind }
   // lane/no-screen (R237): a lever is worked from before its box, not from any side of it (a night of rooms has none in the open).
@@ -833,9 +837,11 @@ function thinks(
 
   // 05 rule 3, Addendum 15: hurt and nothing coming, it walks into a lit station near by to mend (the first-timer only
   // when one is very near: it does not yet know a station mends).
-  if (b.hurt !== undefined && !threat && p.mendWithinSeconds > 0) {
+  // R372: a wound lasts; who looks after himself goes farther for a box he knows of.
+  const mendsWithin = mind.cares ?? p.mendWithinSeconds
+  if (b.hurt !== undefined && b.hands?.roll !== true && !threat && mendsWithin > 0) {
     const ward = nearestRefuge(level, b, lit.filter((c) => c !== level.strongpoint && aidAt(level, b, c)), p, false)
-    if (ward && b.player.inside !== ward.cell && walkSecondsTo(level, b.player.at, [ward.at]) <= p.mendWithinSeconds) return out(walkTo(level, nb, strays(ward), false, p, ...sneakRound(ward)))
+    if (ward && b.player.inside !== ward.cell && walkSecondsTo(level, b.player.at, [ward.at]) <= mendsWithin) return out(walkTo(level, nb, strays(ward), false, p, ...sneakRound(ward)))
   }
 
   // Caution: refill before a relay whose packs need more rounds than you carry.

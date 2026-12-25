@@ -155,7 +155,7 @@ describe('05 rule 3, the state machine: well, hurt, a man\'s scene, well', () =>
     expect(r.events.map((e) => (e.kind === 'strikeOff' ? `${e.kind}:${e.by}` : e.kind))).toEqual(['hurt', 'strikeOff:1', 'strikeOff:2'])
     for (const id of [0, 1, 2]) fed(r.state.actors[id]!, YOU_HURT.packLetsBeSeconds)
     expect(r.state.actors[3]).toEqual(b.actors[3])
-    expect(landingNow(r.state)).toBe('saves')
+    expect(landingNow(level, r.state)).toBe('saves')
   })
 
   it('well: a hit hurts you, spends no man, and the raptor springs back and comes again', () => {
@@ -169,7 +169,7 @@ describe('05 rule 3, the state machine: well, hurt, a man\'s scene, well', () =>
     const back = r.state.actors[0]!
     expect(back.mode).toBe('stalk')
     expect(distance(back.at, b.player.at)).toBeGreaterThan(distance(b.actors[0]!.at, b.player.at))
-    expect(landingNow(r.state)).toBe('saves')
+    expect(landingNow(level, r.state)).toBe('saves')
   })
 
   // R181 (3), R182 (6): the first hurt of a save is named once, and the save remembers it through a lost night; each hurt
@@ -315,7 +315,7 @@ describe('05 rule 3, the state machine: well, hurt, a man\'s scene, well', () =>
   it('hurt with no man left: the hit lands on you and the night begins again, well', () => {
     const base = corridorBreachState(level)
     const b: BreachState = { ...base, actors: [raptor(base)], hurt: { at: tickOf(0), by: actorId(0) }, withYou: [] }
-    expect(landingNow(b)).toBe('kills')
+    expect(landingNow(level, b)).toBe('kills')
     const r = resolveHits(b, level, [raptorHit(b)])
     expect(r.state.hits.at(-1)).toMatchObject({ takenBy: 'player', died: true })
   })

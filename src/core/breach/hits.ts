@@ -37,14 +37,23 @@ import { youSee } from '../ground/sight.ts'
 import { netOf, PERSON, walksStraight } from '../ground/ways.ts'
 import { floorAt, spotOf, worldOf } from '../ground/world.ts'
 import { bigOneNear } from './animals/bigOneNight.ts'
+import { knowTheGun } from './animals/learned.ts'
 import { prowlersMind, startMinds } from './animals/prowl.ts'
 import { atTheRoomAgain } from './rooms.ts'
 import { freshHands } from './ownHands.ts'
 import * as exact from '../geom/exactMath.ts'
 
 /** What a hit that lands now does (AnimalTickInput.landing): hurts you well, brings a man's scene hurt, else ends the night. */
-export const landingNow = (b: Pick<BreachState, 'hurt' | 'withYou'>): 'hurts' | 'saves' | 'kills' =>
-  b.hurt === undefined ? 'hurts' : b.withYou.length > 0 ? 'saves' : 'kills'
+export const landingNow = (level: Pick<BreachLevel, 'road'>, b: Pick<BreachState, 'hurt' | 'withYou' | 'hits' | 'hands'>): 'hurts' | 'saves' | 'kills' =>
+  b.hurt === undefined ? 'hurts' : manNear(level, b) !== undefined ? 'saves' : 'kills'
+
+/**
+ * Who is near enough to take it for him now; undefined: nobody. The owner, 2026-12-19: "you shouldn't be losing guard very often". On the night with his own hands they are scattered
+ * ("No formation", their radio says), and one is near in each area and by the town; on the roads between the areas nobody is (R372; until then all five went with him from place to
+ * place, and whatever he did badly he could do eleven times: in 141 nights nobody had to begin again). One who fell since the place he began again from is alive again, and near.
+ */
+export const manNear = ({ road }: Pick<BreachLevel, 'road'>, b: Pick<BreachState, 'withYou' | 'hits' | 'hands'>): MemberId | undefined =>
+  b.hands !== undefined && ((road !== undefined && road.town === undefined) || b.hits.some((h) => h.takenBy !== 'player' && h.downAt !== undefined && (h.tick as number) >= 0 && !b.withYou.includes(h.takenBy))) ? undefined : b.withYou[0]
 
 const ticks = (seconds: number): number => Math.round(seconds * TICK_HZ)
 
@@ -59,7 +68,7 @@ export function resolveHits(state: BreachState, level: BreachLevel, hits: Animal
     const spell = { by: landing.by, pack: striker?.pack ?? null, until: tickOf(b.tick + ticks(YOU_HURT.spellSeconds)) }
     // R191 (4): under the map's night the pack that hurt you goes back to its food (YOU_HURT.packLetsBeSeconds).
     const lets = level.way !== undefined && YOU_HURT.packLetsBeSeconds > 0
-    const actors = striker?.pack != null ? b.actors.map((a) => (lets && a.pack === striker.pack ? letsBe(a, YOU_HURT.packLetsBeSeconds) : a.id === striker.id ? recoil(level, b, a) : a)) : b.actors
+    const actors = striker?.pack != null ? b.actors.map((a) => (lets && a.pack === striker.pack ? letsBe(a, YOU_HURT.packLetsBeSeconds * (knowTheGun(b) ? YOU_HURT.learnedShare : 1)) : a.id === striker.id ? recoil(level, b, a) : a)) : b.actors
     // R181 (3): the first hurt of the save is named once; R182 (6): each hurt says whether the map was up (under the map's
     // night lane/way's stepMapNight says it, from the key held).
     const first = b.hurtTold === undefined
@@ -67,13 +76,13 @@ export function resolveHits(state: BreachState, level: BreachLevel, hits: Animal
     const hurt: BreachEvent = { kind: 'hurt', by: landing.by, at: landing.at, ...(first ? { first: true as const } : {}), ...(mapUp ? { mapUp: true as const } : {}) }
     return { state: { ...b, actors, hurt: { at: b.tick, by: landing.by }, spell, ...(first ? { hurtTold: b.tick } : {}) }, events: [hurt, ...givenUp(b.actors, actors, landing.by)] }
   }
-  const member = b.withYou[0]
+  const member = manNear(level, b)
   if (member === undefined) {
     // R129 (2): hurt, with nobody with you: it lands on you; the caller begins the night again.
     const hit: Hit = { ...(b.player.feet ? { feet: b.player.feet } : {}), tick: b.tick, cause: landing.cause, takenBy: 'player', died: true, by: landing.by }
     return { state: { ...b, hits: [...b.hits, hit] }, events: [{ kind: 'hit', hit, by: landing.by, at: landing.at, you: { at: b.player.at, yaw: b.player.yaw } }] }
   }
-  // Hurt, with a man: his scene, and you are well again.
+  // Hurt, with a man: his scene, and you are well again; with hands of your own you are as hurt as you were (R372).
   const large = landing.large
   const ground = groundOf(level, b)
   const from = sideOf(ground, large)
@@ -94,6 +103,7 @@ export function resolveHits(state: BreachState, level: BreachLevel, hits: Animal
   const save: BreachEvent = {
     kind: 'guardSaves',
     member,
+    ...(b.hands === undefined ? {} : { hurtStill: true as const }),
     by: landing.by,
     at: lay.at,
     from,
@@ -106,10 +116,12 @@ export function resolveHits(state: BreachState, level: BreachLevel, hits: Animal
   }
   const lies = scene?.kind === 'stun' ? liesAt(level, b, scene) : null
   const { hurt: _well, spell: _spent, ...well } = b
-  const actors = striker === undefined ? b.actors : b.actors.map((a) => (a.id === striker.id ? (large ? stunned(a, lies) : diesWith(level, b, a, fell.at, from, guardSceneSeconds(scene), laid?.animal ?? null)) : striker.pack !== null && a.pack === striker.pack && level.way !== undefined ? letsBe(a, SAVE.packLetsBeSeconds) : a))
+  const actors = striker === undefined ? b.actors : b.actors.map((a) => (a.id === striker.id ? (large ? stunned(a, lies) : diesWith(level, b, a, fell.at, from, guardSceneSeconds(scene), laid?.animal ?? null)) : striker.pack !== null && a.pack === striker.pack && level.way !== undefined ? letsBe(a, SAVE.packLetsBeSeconds * (knowTheGun(b) ? YOU_HURT.learnedShare : 1)) : a))
   return {
     state: {
       ...well,
+      // R372: his man took this one for him; the wound he had is on his arm still, with nothing about it.
+      ...(b.hands === undefined ? {} : { hurt: { ...b.hurt, at: b.tick } }),
       actors,
       headline: landing.by === 'headline' ? stunnedHeadline(b.headline, b.tick, lies) : b.headline,
       hits: [...b.hits, hit],
@@ -154,11 +166,8 @@ export function mend(b: BreachState, inLitStation: boolean, minded = false): { r
   const quietFrom = hurt.mindedAt ?? hurt.at
   // Round twenty-four: no sooner than YOU_HURT.leastSeconds after the hurt, so the screen shows it.
   const why = b.tick - hurt.at < ticks(YOU_HURT.leastSeconds) ? null : inLitStation ? 'station' : b.tick - quietFrom >= ticks(YOU_HURT.mendQuietSeconds) ? 'quiet' : null
-  // With hands of his own he sees to it himself, as with a dressing (aid.ts stepBinding): the red went from the picture by itself, and "nobody said why" (far-4, 91, 115). Not with his hands full.
-  if (why === 'quiet' && b.hands !== undefined) {
-    const free = b.hands.binding === undefined && b.hands.pull === undefined && b.hands.open === 0 && b.holding === null && b.rooms?.move === undefined && b.rooms?.peek === undefined && b.player.jeep === undefined && b.player.up === undefined && !b.useHeld
-    return { state: { ...b, hurt, ...(free ? { hands: { ...b.hands, binding: 0 } } : {}) }, events: [] }
-  }
+  // R372: with hands of his own it lasts until he has seen to it (aid.ts): by itself it mended at some gates, at some huts, once on an open path, and he "never knew how my bandage worked" (far-5).
+  if (why === 'quiet' && b.hands !== undefined) return { state: { ...b, hurt }, events: [] }
   if (why === null) return { state: hurt === b.hurt ? b : { ...b, hurt }, events: [] }
   const { hurt: _mended, ...well } = b
   return { state: well, events: [{ kind: 'mended', why }] }

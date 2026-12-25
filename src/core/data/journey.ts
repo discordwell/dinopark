@@ -124,7 +124,7 @@ export const WORSE = {
   dead: [0, 3, 7, 12],
   apart: 22,
   /** The first keeper of them, and one in so many after him, has a dressing in his pack, the white cross on it (far-4, 4749 to 4774: "a first-aid case on her chest, and I am bleeding ... I felt mocked": none had). */
-  aidEvery: 4,
+  aidEvery: 12,
   /** The most pens that may stand open to anyone among a hall's, in place of one. */
   ways: [1, 2, 3, 4],
   /** What a pen that stands open costs in that choice for every so many metres it lies farther from the gate than the nearest pen. */
@@ -154,9 +154,9 @@ export const ROAD_LIFE = {
   /** The large one that has the road: its ground is so many squares round a place at this share of an arm. */
   wild: { at: 0.5, squares: 2, aside: 26 },
   /** R335: on the road to the town the opening's animal stands at this share of it as he comes out of the last gate. Turned, or having bitten, it is back after so long while the gate is still so far off. */
-  big: { at: 0.5, backSeconds: 45, whileMetres: 150, /** It stands and waits until he is so near, then comes to meet him; having found nobody, it stands next so far short of the gate. */ comesFrom: 75, gateMetres: 45 },
+  big: { at: 0.5, /** 45 until 2026-12-25, when a wound came to last (R372): whoever hid from it was found again before he could see to that. */ backSeconds: 100, whileMetres: 150, /** It stands and waits until he is so near, then comes to meet him; having found nobody, it stands next so far short of the gate. */ comesFrom: 75, gateMetres: 45 },
   /** Its huts: one an arm at about this share of its length, and the rounds in each, by how late it is. */
-  hut: { at: [0.46, 0.62], rounds: [4, 4, 3, 3] },
+  hut: { at: [0.46, 0.62], /** R372: half as many as till 2026-12-25 (4, 4, 3, 3): more than half of all he found in a night lay on its roads, and whoever shot at everything never ran dry. */ rounds: [2, 2, 2, 1] },
 } as const
 
 /**
@@ -218,7 +218,7 @@ export const ROAD_JEEPS = {
   smashed: [1, 2, 3, 4],
   /** Beside so many of the smashed ones a keeper lies, and by so many of those his rounds. */
   keeper: 0.6,
-  rounds: { share: 0.4, each: 2 },
+  rounds: { share: 0.4, each: 1 },
   runs: [1, 1, 0.75, 0.35],
   /**
    * What its lamp and its bell promise it keeps: it goes. But the one of the second road, once in a night, has all but run its battery down: its lamp is low and its bell slow, and they die as he turns

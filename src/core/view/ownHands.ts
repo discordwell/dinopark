@@ -21,7 +21,7 @@ import { aimOf, pulledBy } from '../breach/ownHands.ts'
 import { triedAs } from '../breach/locked.ts'
 import { usableOf, zoneOfPen } from '../breach/usable.ts'
 import { HATCH_PEEK } from '../data/room.ts'
-import { forward } from '../geom/vec2.ts'
+import { distance, forward } from '../geom/vec2.ts'
 import { groundAt } from '../ground/world.ts'
 import { jeepHands } from './jeepView.ts'
 import { belowRoom, roomReachOf } from './roomView.ts'
@@ -56,6 +56,9 @@ function reachOf(act: BreachAct, caps: readonly Keycap[], hold: number | null, s
       case 'aid':
       case 'rounds':
         return { grip: 'take', at: u.at, done: null, strain: 0 }
+      // R372: on his own arm; with no dressing in his coat it presses there.
+      case 'arm':
+        return { grip: 'arm', at: u.at, done: b.hands?.arm === undefined ? null : 1, strain: b.hands?.arm === undefined ? 0 : 0.7 }
       case 'locked':
         return { grip: GRIPS[u.thing.what], at: u.at, done: b.useHeld ? 0.04 : null, strain: b.useHeld && u.thing.what !== 'radio' && u.thing.what !== 'aid' ? 1 : 0 }
       // R294: his gondola's lever, a ladder's rungs, the cable over a cabin that hangs dead.
@@ -106,6 +109,8 @@ export function ownHandsOf(act: BreachAct, view: FirstPersonView): OwnHandsView 
   const swapped = h.swap === undefined ? 1 : Math.abs((2 * h.swap.ticks) / Math.round(SWAP.seconds * TICK_HZ) - 1)
   // The paper up, or both hands on it going down: no gun in the frame.
   const paper = view.entities.some((e) => e.key.startsWith('held:map'))
+  // R372: the dressing he winds on himself, and the one out of a box, are one to the eye.
+  const binding = h.binding !== undefined ? h.binding / (BINDING.seconds * TICK_HZ) : h.arm !== undefined && h.roll === true ? h.arm / (BINDING.own.seconds * TICK_HZ) : null
   const loading = h.loading === undefined ? null : {
     of: h.loading.of,
     share: Math.min(1, h.loading.seconds / (h.loading.of === 'cases' ? LOOK_IN.casesSeconds : LOOK_IN.roundSeconds)),
@@ -118,7 +123,7 @@ export function ownHandsOf(act: BreachAct, view: FirstPersonView): OwnHandsView 
   const waking = b.wokeAt !== undefined && b.tick - b.wokeAt < 60
   return {
     gun,
-    drawn: paper || waking || b.leaving !== undefined || (wheel?.share ?? 0) > 0.15 || h.binding !== undefined ? 0 : swapped,
+    drawn: paper || waking || b.leaving !== undefined || (wheel?.share ?? 0) > 0.15 || binding !== null ? 0 : swapped,
     raised: h.raised,
     aim: aimOf(b),
     hammer: h.hammer,
@@ -131,9 +136,9 @@ export function ownHandsOf(act: BreachAct, view: FirstPersonView): OwnHandsView 
     loose: h.loose,
     magazine: gun === 'rifle' && h.open > 0 ? { out: h.open, rounds: b.rounds, holds: AMMO.doorRifle.holds } : null,
     ...(wheel === null || paper ? {} : { wheel }),
-    reach: paper || h.binding !== undefined || h.open > 0 || h.raised > 0.5 || (sits && b.jeeps![b.player.jeep!.id]!.dead === undefined) ? null : reachOf(act, caps, view.hud.hold, view.opening?.doorShut ?? null),
+    reach: paper || binding !== null || h.open > 0 || h.raised > 0.5 || (sits && b.jeeps![b.player.jeep!.id]!.dead === undefined) ? null : reachOf(act, caps, view.hud.hold, view.opening?.doorShut ?? null),
     took: took === null || took > 1.2 || h.took === undefined ? null : { seconds: took, what: h.took.what, rounds: h.took.rounds },
-    binding: h.binding === undefined ? null : h.binding / (BINDING.seconds * TICK_HZ),
+    binding,
     bound: h.bound === true,
     walk: { metres: b.player.walkedMetres, pace: h.stir < 0.15 ? 'still' : b.player.stance === 'sprint' ? 'run' : b.player.stance === 'crouch' ? 'crouch' : 'walk' },
     low: b.player.stoop ?? 0,
@@ -184,7 +189,11 @@ export function withoutScreen(act: BreachAct, view: FirstPersonView, events: rea
   const taken = act.breach.hands!.taken
   const { level, breach } = act, room = belowRoom(level, breach) ? zoneOfPen(level, breach.player.underground) : undefined
   const loose = looseNow(level, breach).filter((r) => !taken.includes(r.id) && r.zone === room).map((r): EntityView => ({
-    key: `loose:${r.id}`, asset: 'prop.rounds', at: { x: r.at.x, y: liesAt(level, r), z: r.at.z }, facing: r.facing, clip: null, clipTime: 0, scale: 1, length: null, tint: 'none', variant: r.what === 'box' ? REVOLVER.chambers + 1 : r.rounds,
+    key: `loose:${r.id}`, asset: 'prop.rounds', at: { x: r.at.x, y: liesAt(level, r), z: r.at.z }, facing: r.facing, clip: null, clipTime: 0, scale: 1, length: null, tint: 'none', variant: r.what === 'roll' ? REVOLVER.chambers + 2 : r.what === 'box' ? REVOLVER.chambers + 1 : r.rounds,
   }))
-  return { ...rest, entities: [...view.entities.filter((e) => !overTheWorld(e)).map(shownAsItIs(act.level, act.breach)), ...loose], sounds: spoken(act, events, view.sounds), hands }
+  // R372: where he bled as he went.
+  const you = breach.player.at, bled = room !== undefined || breach.player.underground !== null ? [] : breach.trail.filter((p) => p.blood === true && distance(p.at, you) <= BINDING.drops.seenMetres).map((p): EntityView => ({
+    key: `bled:${p.seq}`, asset: 'prop.drops', at: { x: p.at.x, y: liesAt(level, { at: p.at }) + 0.012, z: p.at.z }, facing: p.seq * 1.7, clip: null, clipTime: 0, scale: 1, length: null, tint: 'none', variant: p.seq % 4,
+  }))
+  return { ...rest, entities: [...view.entities.filter((e) => !overTheWorld(e)).map(shownAsItIs(act.level, act.breach)), ...loose, ...bled], sounds: spoken(act, events, view.sounds), hands }
 }

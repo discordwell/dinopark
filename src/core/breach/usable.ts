@@ -14,10 +14,11 @@ import type { LockedThing, LooseRounds } from '../../contract/ownHands.ts'
 import type { Vec3 } from '../../contract/view.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import { doorstepOf } from '../../level/geometry.ts'
-import { ARM } from '../data/ownHands.ts'
+import { ARM, BINDING } from '../data/ownHands.ts'
 import { JOB } from '../data/breach.ts'
 import { WAY_RADIO } from '../data/look.ts'
 import { ROOM, ROOM_LOOK } from '../data/room.ts'
+import { TICK_HZ } from '../data/scale.ts'
 import type { Spot, Vec2 } from '../geom/vec2.ts'
 import { CABLE, CABLE_RUNS, CLIMBS } from '../data/ownNight.ts'
 import { clear, yourEye } from '../ground/sight.ts'
@@ -41,6 +42,8 @@ export type Usable =
   /** The same out of the pack of one who lies dead: which of `BreachLevel.lie`. */
   | { readonly kind: 'aid'; readonly lie: number; readonly at: Vec3 }
   | { readonly kind: 'rounds'; readonly rounds: LooseRounds; readonly at: Vec3 }
+  /** R372: his own arm, while he bleeds (aid.ts). */
+  | { readonly kind: 'arm'; readonly at: Vec3 }
   | { readonly kind: 'locked'; readonly thing: LockedThing; readonly at: Vec3 }
   | RoomUsable
   | UpUsable
@@ -216,12 +219,26 @@ function upUsable(level: BreachLevel, b: UsableFrom): { readonly u: UpUsable; re
   return out
 }
 
+/**
+ * Whether his own hand goes to his wounded arm now (behind all else it could take, before what is shut): with nothing after him that he could know of for a little (`hurt.mindedAt`, which
+ * hits.ts `mend` keeps), on his feet and with no gun open. One that lies silent for him he knows nothing of (animals/learned.ts).
+ */
+export const armWants = (b: Pick<UsableFrom, 'tick' | 'hurt' | 'hands' | 'player' | 'rooms' | 'useHeld'>): boolean =>
+  b.hurt !== undefined && b.hands !== undefined && b.hands.binding === undefined && b.hands.open === 0 && b.player.jeep === undefined && b.rooms?.move === undefined && b.rooms?.peek === undefined &&
+  ((b.hands.arm !== undefined && b.useHeld) || b.tick - Math.max(b.hurt.at, b.hurt.mindedAt ?? 0) >= BINDING.quietSeconds * TICK_HZ)
+
 /** The one thing use works now, or null. The lever you are pulling stays it until you look well away or step off (ARM.heldDegrees). */
 export function usableOf(level: BreachLevel, b: UsableFrom): Usable | null {
   if (b.hands === undefined) return null
   const { at, yaw } = b.player
   const pulling = b.holding !== null && 'relay' in b.holding.target ? b.holding.target.relay : null
   const found: { readonly u: Usable; readonly off: number }[] = roomUsable(level, b)
+  if (armWants(b)) {
+    const u: Usable = { kind: 'arm', at: { x: at.x - exact.sin(yaw) * 0.4, y: 1.2, z: at.z - exact.cos(yaw) * 0.4 } }
+    // Begun, it goes on whatever comes into reach.
+    if (b.hands.arm !== undefined && b.useHeld) return u
+    found.push({ u, off: 0.9 * Math.PI })
+  }
   const best = (): Usable | null => found.sort((x, y) => x.off - y.off)[0]?.u ?? null
   // Behind everything that can be used (its `off` a half turn more).
   const locked = (t: LockedThing): void => {
@@ -294,7 +311,7 @@ export function usableOf(level: BreachLevel, b: UsableFrom): Usable | null {
   const radio = level.way?.airfield.radio
   if (radio !== undefined) add({ kind: 'radio', at: { x: radio.x, y: assetSpec('prop.crate').size[1] * WAY_RADIO.crate + (assetSpec('prop.radio').size[1] * WAY_RADIO.scale) / 2, z: radio.z } }, ARM.metres.radio)
   for (const r of looseNow(level, b)) {
-    if (r.zone !== undefined || b.hands.taken.includes(r.id)) continue
+    if (r.zone !== undefined || b.hands.taken.includes(r.id) || (r.what === 'roll' && b.hands.roll === true)) continue
     add({ kind: 'rounds', rounds: r, at: { x: r.at.x, y: liesAt(level, r) + 0.05, z: r.at.z } }, ARM.metres.rounds)
   }
   return best()

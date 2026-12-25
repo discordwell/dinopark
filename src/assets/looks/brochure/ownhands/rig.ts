@@ -102,7 +102,7 @@ function smears(press: Press): { hand: Mesh; cuff: Mesh } {
 }
 
 /**
- * R333: a dressing round the left forearm, one long strip wound from the wrist toward the elbow, each turn half over the last. In the sleeve's own frame (elbow along +Y);
+ * R333: a dressing round the right forearm, where the blood is (R372: it was the left), one long strip wound from the wrist toward the elbow, each turn half over the last. In the sleeve's own frame (elbow along +Y);
  * drawn as far as it has been wound (BINDING, src/core/data/ownHands.ts).
  */
 const WRAP = { turns: 4, sides: 10, from: 0.036, to: 0.114, wide: 0.03 } as const
@@ -213,7 +213,7 @@ export function createHands(press: Press): OwnHandsRig {
   const wrap = dressing(press)
   wrap.strip.name = 'dressing'
   const wrapped = wrap.strip.geometry.getAttribute('position').count
-  cuffs[1].add(wrap.strip)
+  cuffs[0].add(wrap.strip)
   root.add(right.mesh, left.mesh, ...cuffs, wrap.roll)
   const palmed = createPieces(press, 6, cutRound)
   const inFingers = createPieces(press, 1, cutRound)
@@ -387,6 +387,22 @@ export function createHands(press: Press): OwnHandsRig {
         place(right.mesh, rightHand)
         dress(cuffs[0], rightHand, 1, open)
       }
+      // ---- a dressing (R372): the right forearm, which bleeds, held up across him, its hand shut on the pain; the left goes round it with the roll, and pulls its end tight
+      let winds: { readonly roll: Wrist; readonly at: Vector3; readonly here: number } | null = null
+      if (h.binding !== null && h.drawn < 0.05) {
+        const t = h.binding, wound = Math.min(between(t, BINDING.from, BINDING.to), 0.999), comes = between(t, 0, 0.1) * (1 - between(t, 0.93, 1))
+        const low = held(v(0.27, -0.42, -0.2), v(-0.25, 0.55, -0.8), v(-0.8, 0.1, 0.3), HAND.rest), across = held(v(-0.018, 0.004 + 0.006 * Math.sin(s * 9), -0.36), v(-0.66, 0.42, -0.3), v(0.25, -0.5, 0.8), blend(HAND.rest, HAND.fist, 0.55 + 0.45 * between(t, 0.74, 0.84)))
+        const arm: Wrist = { at: low.at.lerp(across.at, comes), turn: low.turn.slerp(across.turn, comes), pose: blend(HAND.rest, across.pose, comes) }
+        rightWas = arm
+        right.mesh.visible = cuffs[0].visible = true
+        right.write(arm.pose)
+        place(right.mesh, arm)
+        dress(cuffs[0], arm, 1)
+        cuffs[0].updateMatrix()
+        const roll = v(...wrapAt(wound, 0.02)).applyMatrix4(cuffs[0].matrix), pulled = between(t, BINDING.to, BINDING.tightAt) * (1 - between(t, 0.88, 1)), here = between(t, 0.06, 0.2) * (1 - between(t, 0.9, 1))
+        const grips = held(roll.clone().add(v(-0.078 - 0.06 * pulled, -0.034 + 0.05 * pulled, 0.045)), v(0.72, 0.5, -0.42), v(0.35, -0.75, -0.3), pulled > 0 ? blend(HAND.pinch, HAND.fist, pulled) : HAND.pinch)
+        winds = { at: roll, here, roll: { at: DOWN.at.clone().lerp(grips.at, here), turn: DOWN.turn.clone().slerp(grips.turn, here), pose: blend(HAND.rest, grips.pose, here) } }
+      }
       blood.hand.visible = blood.cuff.visible = h.hurt
 
       // ---- the left hand: where it is wanted most
@@ -395,10 +411,9 @@ export function createHands(press: Press): OwnHandsRig {
       let want: Wrist | null = null
       let near = 0.075
       let palmful = 0, rolled = false
-      if (h.binding !== null && h.binding < 0.97) {
-        // The forearm held up across you, the hand shut on the pain of it.
-        want = held(v(0.018, 0.004 + 0.006 * Math.sin(s * 9), -0.36), v(0.66, 0.42, -0.3), v(-0.25, -0.5, 0.8), blend(HAND.rest, HAND.fist, 0.55 + 0.45 * between(h.binding, 0.74, 0.84)))
-        near = 0.1
+      if (winds !== null) {
+        want = winds.roll
+        near = 0.03
       } else if (h.took !== null && h.took.seconds < 1.05) {
         // Brought up before the eye with what it took lying in it, looked at, and away into the coat.
         const t = h.took.seconds
@@ -436,7 +451,7 @@ export function createHands(press: Press): OwnHandsRig {
         const on = onWheel(W.left, -1, false, s, h.hurt), k = clamp(W.share)
         want = { at: DOWN.at.clone().lerp(on.at, k), turn: DOWN.turn.clone().slerp(on.turn, k), pose: blend(HAND.rest, on.pose, k) }
         near = 0.09
-      } else if (h.reach !== null && h.reach.share > 0) want = reaching(h.reach, s, h.hurt)
+      } else if (h.reach !== null && h.reach.share > 0) want = h.reach.grip === 'arm' ? onHisArm(h.reach, gunned ? rightHand : null, s) : reaching(h.reach, s, h.hurt)
       else if (gunned && pistol && up > 0.05) {
         // Over the right hand from the left, as the gun comes up.
         const over = held(inGun(v(-0.032, -0.0665, 0.076)), gunWay(v(0.32, -0.02, -1)), gunWay(v(1, 0.1, 0.22)), HAND.over)
@@ -460,28 +475,14 @@ export function createHands(press: Press): OwnHandsRig {
         dress(cuffs[1], now, -1, 0, h.reach === null ? 0 : clamp(h.reach.share))
       }
 
-      // ---- a dressing: the right hand goes round the arm with the roll, and pulls its end tight
+      // ---- the dressing itself, as far as it is wound
       const wound = h.binding === null ? (h.bound ? 1 : 0) : between(h.binding, BINDING.from, BINDING.to)
-      wrap.strip.visible = seen && wound > 0
+      wrap.strip.visible = right.mesh.visible && wound > 0
       wrap.strip.geometry.setDrawRange(0, Math.ceil((wound * wrapped) / 12) * 12)
-      wrap.roll.visible = false
-      if (h.binding !== null && h.drawn < 0.05) {
-        const t = h.binding
-        const share = Math.min(wound, 0.999)
-        cuffs[1].updateMatrix()
-        const roll = v(...wrapAt(share, 0.02)).applyMatrix4(cuffs[1].matrix)
-        const pulled = between(t, BINDING.to, BINDING.tightAt) * (1 - between(t, 0.88, 1))
-        const grips = held(roll.clone().add(v(0.078 + 0.06 * pulled, -0.034 + 0.05 * pulled, 0.045)), v(-0.72, 0.5, -0.42), v(-0.35, -0.75, -0.3), pulled > 0 ? blend(HAND.pinch, HAND.fist, pulled) : HAND.pinch)
-        const away = held(v(0.27, -0.42, -0.2), v(-0.25, 0.55, -0.8), v(-0.8, 0.1, 0.3), HAND.rest)
-        const here = between(t, 0.06, 0.2) * (1 - between(t, 0.9, 1))
-        const at: Wrist = { at: away.at.lerp(grips.at, here), turn: away.turn.slerp(grips.turn, here), pose: blend(HAND.rest, grips.pose, here) }
-        right.mesh.visible = cuffs[0].visible = true
-        right.write(at.pose)
-        place(right.mesh, at)
-        dress(cuffs[0], at, 1, 0.4)
-        wrap.roll.visible = here > 0.5 && wound < 1
-        wrap.roll.position.copy(roll)
-        wrap.roll.quaternion.copy(cuffs[1].quaternion)
+      wrap.roll.visible = winds !== null && winds.here > 0.5 && wound < 1
+      if (winds !== null) {
+        wrap.roll.position.copy(winds.at)
+        wrap.roll.quaternion.copy(cuffs[0].quaternion)
         wrap.roll.scale.set(1.05 - 0.6 * wound, 1, 1.05 - 0.6 * wound)
       }
 
@@ -562,6 +563,14 @@ function onWheel(at: { readonly x: number; readonly y: number; readonly z: numbe
   const shake = hurt ? 0.0022 : 0.0009, p = v(at.x + shake * Math.sin(s * 31 + side), at.y + shake * Math.sin(s * 37 + 2 * side), at.z)
   if (key) return held(p.add(v(0.03, -0.045, 0.155)), v(-0.2, 0.18, -1), v(-0.75, -0.5, -0.2), HAND.pinch)
   return held(p.add(v(side * 0.03, -0.062, 0.078)), v(side * -0.3, 0.66, -0.72), v(side * -0.22, -0.55, -0.8), HAND.fist)
+}
+
+/** R372: the free hand on his other forearm, where it bleeds: laid there while it only waits, shut on it as it presses. */
+function onHisArm(r: Reach, right: Wrist | null, s: number): Wrist {
+  const presses = r.done !== null
+  // Across before him to the right arm's wrist, over the top of it, all of the hand in the frame: it is the sign that E does something. The arm itself hangs below the frame.
+  const at = v(0.07, -0.1 - (presses ? 0.012 : 0) + 0.002 * Math.sin(s * 5), -0.36).add(right === null ? v(0, 0, 0) : v(0, Math.min(0, right.at.y + 0.2) * 0.3, 0)), out = held(at, v(0.9, -0.3, -0.3), v(-0.2, -0.86, -0.46), presses ? HAND.hook : HAND.open), k = clamp(r.share)
+  return { at: DOWN.at.clone().lerp(out.at, k), turn: DOWN.turn.clone().slerp(out.turn, k), pose: blend(HAND.rest, out.pose, k) }
 }
 
 /** How far under the look a waiting hand's wrist may lie, for each metre before the eye: its fingers are in the frame. */

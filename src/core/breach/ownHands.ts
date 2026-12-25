@@ -16,7 +16,7 @@ import type { Gun } from '../../contract/way.ts'
 import { AMMO, JOB } from '../data/breach.ts'
 import { TRUCE } from '../data/animals.ts'
 import { CHECKPOINT } from '../data/mapNight.ts'
-import { AIM, LEVER_FIGHTS, LOOK_IN, LOOSE, REVOLVER, SWAP, TAKING_UP, takingUpSeconds } from '../data/ownHands.ts'
+import { AIM, BINDING, LEVER_FIGHTS, LOOK_IN, LOOSE, REVOLVER, SWAP, TAKING_UP, takingUpSeconds } from '../data/ownHands.ts'
 import { TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
 import * as exact from '../geom/exactMath.ts'
 import { heavinessOf } from './breath.ts'
@@ -138,12 +138,17 @@ export function pressedOpen(b: BreachState, given: FirstPersonInput): BreachStat
 }
 
 /** The tick's input as your hands allow it: no run with the gun at the eye or the cylinder open, and no paper up while either is asked for. */
-export function handsInput(b: Pick<BreachState, 'hands' | 'mapNight'>, given: FirstPersonInput): FirstPersonInput {
+export function handsInput(b: Pick<BreachState, 'hands' | 'mapNight' | 'player'>, given: FirstPersonInput): FirstPersonInput {
   if (b.hands === undefined) return given
   // R333: both hands at a dressing. You may walk with it, and that is all.
   if (b.hands.binding !== undefined) {
     const { map: _map, aim: _aim, open: _open, swap: _swap, ...feet } = given
     return { ...feet, sprint: false, use: false, fire: false }
+  }
+  // R372: and at the one he winds on himself, for as long as he holds it: his look comes down to it, and what he hears he does not see.
+  if (b.hands.arm !== undefined && b.hands.roll === true && given.use) {
+    const { map: _map, aim: _aim, open: _open, swap: _swap, ...feet } = given, O = BINDING.own
+    return { ...feet, sprint: false, fire: false, yawDelta: given.yawDelta * O.turns, pitchDelta: (O.pitch - b.player.pitch) * O.comes }
   }
   // 2026-12-23 (playtest one-1 pressed the key for a third of a second: "the magazine shows for a blink"): a look begun is a look had.
   // The gun stays out until it has been looked into (LOOK_IN.lookSeconds), unless your hands or your legs are wanted for something else.
@@ -313,6 +318,10 @@ export function takeLoose(level: BreachLevel, b: BreachState, events: GameEvent[
   const u = usableOf(level, b)
   if (b.hands === undefined || u === null || u.kind !== 'rounds') return null
   const { id, what, rounds, at } = u.rounds
+  if (what === 'roll') {
+    events.push({ kind: 'tried', what: 'aid', at: u.at })
+    return { ...b, hands: { ...b.hands, roll: true, taken: [...b.hands.taken, id], took: { tick: b.tick, what, rounds: 0 } } }
+  }
   events.push({ kind: 'roundsTaken', what, rounds, at })
   return { ...b, hands: { ...b.hands, loose: Math.min(LOOSE.coat, b.hands.loose + rounds), taken: [...b.hands.taken, id], took: { tick: b.tick, what, rounds } } }
 }

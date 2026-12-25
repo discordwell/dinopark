@@ -14,7 +14,7 @@ import { oneNight } from '../testing/oneNight.ts'
 import { decodeSave, encodeSave } from '../save.ts'
 import { referenceWayPark } from '../testing/wayParks.ts'
 import { breachView } from '../view/firstPersonView.ts'
-import { fromGateFrame } from './gateLeave.ts'
+import { fromGateFrame, goesAway } from './gateLeave.ts'
 import { gateFrame } from './gateWay.ts'
 import { mapNightOn } from './mapNight.ts'
 import { huntsBySight } from './sight.ts'
@@ -37,6 +37,16 @@ function atTheOpenGate(after: 'big' | 'pack' | null): BreachAct {
 }
 
 const FORWARD: FirstPersonInput = { ...IDLE_INPUT, moveZ: 1 }
+
+// 2026-12-25: behind the hatchery's gate (24 islands, seed 5) a ditch's edge held whoever walked straight on 2.4 m past it, `free.away` was never reached and the night stood still.
+it('goes on for one who walks on past the gate and is held by something there', () => {
+  const { act } = referenceWayPark('compact'), { level } = act
+  if (!mapNightOn(level)) throw new Error('no gate')
+  const held = { ...act.breach.player, at: fromGateFrame(level.way, 0.4, -2.4), yaw: level.way.town.gate.yaw + Math.PI }
+  expect(goesAway(level.way, held, held, FORWARD, GATE_LEAVE.free.away)).toBe(true)
+  expect(goesAway(level.way, held, held, IDLE_INPUT, GATE_LEAVE.free.away), 'one who only stands there is left to it').toBe(false)
+})
+
 
 interface Left {
   readonly ended: EndingAct

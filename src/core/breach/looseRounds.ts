@@ -70,7 +70,7 @@ export function layLooseRounds(level: BreachLevel): readonly LooseRounds[] {
     lay(LOOSE.atWreck, [3.4, 4.2, 5].filter((m) => m < d).map((m) => ({ at: add(wreck.at, scale(to, m / d)), from: radio })))
   }
   const gate = way.town
-  lay(LOOSE.atGate, [3, -3, 4.5, -4.5, 1.5, -1.5].map((s) => ({ at: add(gate.at, add(scale(right(gate.gate.yaw), s), scale(forward(gate.gate.yaw), 0.6))), from: add(gate.at, scale(forward(gate.gate.yaw), 1.2)) })))
+  lay(level.road === undefined ? LOOSE.atGate : LOOSE.atRoad, [3, -3, 4.5, -4.5, 1.5, -1.5].map((s) => ({ at: add(gate.at, add(scale(right(gate.gate.yaw), s), scale(forward(gate.gate.yaw), 0.6))), from: add(gate.at, scale(forward(gate.gate.yaw), 1.2)) })))
   // By whoever set a lamp down or lit a flare on his way (src/core/journey/finds.ts).
   for (const f of level.finds ?? []) if (FINDS.rounds[f.kind] > 0) lay(FINDS.rounds[f.kind], [0.8, -0.8, 1.2, -1.2].map((m) => ({ at: add(f.at, scale(right(f.facing), m)), from: add(f.at, scale(right(f.facing), m * 1.4)) })))
   // In the rooms of an area's heart, where its plan puts them (src/core/data/houses/hearts): a reason to go in.
@@ -85,7 +85,12 @@ export function layLooseRounds(level: BreachLevel): readonly LooseRounds[] {
     return side === undefined ? [] : [{ at: add(mid, scale(side, Math.max(0, (side.x === 0 ? max.z - min.z : max.x - min.x) / 2 - 0.22))), on: band.to }]
   })
   const rng = createRng(level.seed).fork('tops')
-  for (let n = 0; n < LOOSE.onTops.places && tops.length > 0; n++) { const [t] = tops.splice(rng.int(tops.length), 1); out.push({ id: out.length, at: t!.at, on: t!.on, facing: (out.length * 2.399) % (2 * Math.PI), what: 'rounds', rounds: LOOSE.onTops.each }) }
+  // And in one area of two a roll of dressing on one more (R372).
+  const rolls = createRng(level.seed).fork('rolls').next() < LOOSE.onTops.rolls && level.rooms?.some((r) => r.hall !== undefined) === true ? 1 : 0
+  for (let n = 0; n < LOOSE.onTops.places + rolls && tops.length > 0; n++) {
+    const [t] = tops.splice(rng.int(tops.length), 1), roll = n >= LOOSE.onTops.places
+    out.push({ id: out.length, at: t!.at, on: t!.on, facing: (out.length * 2.399) % (2 * Math.PI), what: roll ? 'roll' : 'rounds', rounds: roll ? 0 : LOOSE.onTops.each })
+  }
   return out
 }
 
@@ -93,7 +98,7 @@ export function layLooseRounds(level: BreachLevel): readonly LooseRounds[] {
  * How high they lie: on the ground, on the lowest floor of a house over it (a playtester of 2026-12-24 "found no loose rounds all night": a house's rounds lay under its
  * floor, by a metre and a half or by their own height), on the floor of a keepers' room.
  */
-export function liesAt(level: BreachLevel, { at, zone, on }: LooseRounds): number {
+export function liesAt(level: BreachLevel, { at, zone, on }: Pick<LooseRounds, 'at' | 'zone' | 'on'>): number {
   if (on !== undefined) return on
   if (zone !== undefined) return -ROOM.floorDepthMetres - depthUnder(level, level.rooms![zone]!)
   const ground = groundAt(level, at)

@@ -126,7 +126,20 @@ It is the game's own big night since 2026-12-24 (candidate 138): a stranger, far
   somebody left playing, a flare that has just been lit, a balloon under the one lamp that stands alone. Each does one thing as he comes and is over. Each kind is met once in a
   night, one or two in an area (`finds.ts`).
 - **A room one is led into** has a light that shows, from where one comes in, what is in it. In this rain a lamp shows a floor from some ten metres and no farther. Rounds lie on a house's
-  floor and by the siren in its room. A hut's first-aid box gives whoever is whole its dressing to take along, and it goes on by itself after the next bite, once it is quiet.
+  floor and by the siren in its room. A hut's first-aid box gives whoever is whole its dressing to take along (R372, below).
+- **He is hunted** (R372; `src/core/breach/animals/learned.ts`, `PROWLERS.learns`). Who hides teaches them nothing. Once three or so of theirs have fallen to his gun within a few minutes, wherever
+  he is, all of them know what the bang means, and each fall counts for half as much after every seven minutes, so that who goes back to hiding finds them as they were. Till then one that is sure of him
+  barks and comes. Knowing the gun, it says nothing and goes out of his sight. Raptors: one lets itself be seen, round a corner, again and again, and the other comes by the side he does not look to. The
+  crested ones lie down where he has to pass, behind what he does not see round, out of the light, and are only a breath low down. They are on him as he comes by, looks away, has his gun open or his
+  hands at a dressing; the growl is still there, and short. A shot brings two pairs to lie about him where it brought one that walked up to it. One left of a pair goes home by a way he does not see, and is
+  back within a minute. One who runs has no gun up and is chased as ever. From the third area on their "huh" is cut short, and one bark in two is the only one.
+- **A wound lasts until he has seen to it** (R372; `src/core/breach/aid.ts`). The red draws back to the very edge and stays, he breathes, a drop lies at every other metre of his way, and what comes upon
+  one follows it. With nothing after him that he can know of, his left hand goes to his right arm, behind everything else it could go to; E held there winds the dressing he carries, six seconds with the
+  gun down and his eyes on his arm, and let go of it is undone. Without one the hand only presses, and no drop falls. A box with the cross dresses whoever comes to it hurt, as before. No gate, no quiet
+  and no keepers' room heals. An area has about one box, the first keeper who lies dead there has a dressing in his pack, and in every other area a roll lies on a table in a house.
+- **One of his men is near in each area and by the town, and none on the roads between** (R372; `manNear`). Till then all five went with him everywhere: whatever he did badly he could do eleven times, and in
+  141 scripted nights nobody had to begin again. A man who takes a bite for him leaves him as hurt as he was.
+- **Rounds on the roads** are half of what they were (R372): two in a hut, one by a keeper, one by the gate.
 - **A road** is 400 to 650 m, its arms set out the way the island's own do, with a signpost where they part. Something to hide by is never more
   than 24 m off. What got away by day is on it. On its horizon stands the smoke over what is bad.
 - **To know where one is**: over every gate its name stands in lit letters, seen from some 110 m, and over an area's own gate, from within, THE ROAD. Every 95 m

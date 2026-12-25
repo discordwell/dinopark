@@ -155,7 +155,11 @@ export interface PairMind {
    * `both`: each lies ready, they have called to each other, and at this tick they come. `lain`: since when they lie and wait, and whether so `still` that they do not even look round their corner.
    * Kept as they come, search and give up, and for a while after: they go round that place on their way home, and do not go in there again when something calls them to it.
    */
-  readonly gun?: { readonly at: Spot; readonly asked: Tick; readonly posts: readonly ShyPost[]; readonly tries: number; readonly comes?: boolean; readonly both?: Tick; readonly lain?: Tick; readonly still?: true }
+  readonly gun?: { readonly at: Spot; readonly asked: Tick; readonly posts: readonly ShyPost[]; readonly tries: number; /** R372 (animals/learned.ts): they know the gun, and this is how they go about him: 'waits' where he has to pass, or 'sides', one of them (`shows`) let be seen. */ readonly plan?: 'sides' | 'waits'; readonly shows?: ActorId; /** The places thought of for the next of them, the best first. */ readonly places?: readonly { readonly at: Spot; readonly side: boolean; readonly within?: number }[]; readonly comes?: boolean; readonly both?: Tick; readonly lain?: Tick; readonly still?: true }
+  /** R372, 'coming': the one that lay for him, which has the first bite. */
+  readonly leads?: ActorId
+  /** R372: it fled from his gun, and from this tick on it is back. */
+  readonly back?: Tick
   /** 'ending': what it does now. */
   readonly ends?: EndLeg
   /** The last end of its own you could hear or see, and when: the newest of all the pairs' is not taken again next. */
@@ -188,7 +192,7 @@ export type Does =
   | 'sleeps'
   /** Lying at a hatch, its eyes on it. */
   | 'guards'
-  /** Let down where it was, as it leaves off. */
+  /** Let down where it was, as it leaves off; or, knowing his gun, where he has to pass. */
   | 'lies'
   /** R326: flat out beside his coaster's train, its eyes on that; or out of a gun's sight. */
   | 'runs'
@@ -229,4 +233,6 @@ export type ProwlEvent = {
   readonly what: 'contact' | 'huh' | 'sniff' | 'letsGo' | 'searches' | 'casts' | 'bark' | 'lost' | 'givesUp' | 'calls' | 'lies'
   /** Of a 'huh': it had the smell of him, and draws it in first (far-5, 1814: crouched and still, "I did not know what gave me away"). */
   readonly nose?: true
+  /** R372: late in the night, a 'huh' cut short, a 'bark' that is one and not two. */
+  readonly short?: true
 }

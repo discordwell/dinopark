@@ -779,6 +779,8 @@ export interface PartyMember {
 export interface TrailPoint {
   readonly seq: number
   readonly at: Vec2
+  /** R372: a drop of his blood lies there. */
+  readonly blood?: true
 }
 
 /**
@@ -997,6 +999,8 @@ export type BreachEvent =
   | {
       readonly kind: 'guardSaves'
       readonly member: MemberId
+      /** R372: he took this bite for you, and the wound you had is still to be seen to. */
+      readonly hurtStill?: true
       /** 'opening': the raptor in the command center (R334), which is no actor of the night's. */
       readonly by: ActorId | 'headline' | 'opening'
       readonly at: Vec2
@@ -1074,6 +1078,13 @@ export type BreachEvent =
  * player, the detail, stations, relays and saves; breach-animals owns `stepAnimals`. Neither
  * reaches into the other's fields: the animals read the player and return the hits that would land.
  */
+/** R372: what those that know his gun go by, beside their own eyes and ears: whether his hands are at something they cannot leave in a blink (his gun open, the other coming up, a dressing); where whoever goes through this ground comes by; and what stands in the light. */
+export interface Learned {
+  readonly busy: boolean
+  readonly ways: () => readonly Vec2[]
+  readonly lit: (at: Spot) => boolean
+}
+
 export interface AnimalTickInput {
   readonly tick: Tick
   readonly player: PlayerState
@@ -1110,6 +1121,10 @@ export interface AnimalTickInput {
   /** R232: each prowling pair's mind as the last tick left it, and what you did this tick that can be heard. Absent without `&night=one`. */
   readonly prowl?: readonly PairMind[]
   readonly sounds?: readonly MadeSound[]
+  /** R372 (animals/learned.ts): so many of theirs lie by his gun tonight that the others know it. Absent: they do not. */
+  readonly learned?: Learned
+  /** R372: which area of the night this is, the first 1; on a road the one he comes from. Absent: a night on one park. */
+  readonly area?: number
   /** The way he has walked lately (BreachState.trail), as a hunter's nose has it (animals/ends.ts). */
   readonly trail?: readonly TrailPoint[]
   /** R294: the cabins of his gondola whose motor runs, or that hang dead (animals/follows.ts). Absent: he built none. */

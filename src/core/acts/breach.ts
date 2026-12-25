@@ -16,6 +16,7 @@ import { standClear } from '../breach/animals/standClear.ts'
 import { stepQuiet } from '../breach/animals/quiet.ts'
 import { bigOneBody } from '../breach/animals/spawn.ts'
 import { droppedMetres, prowls, soundsOf } from '../breach/animals/prowl.ts'
+import { learnedOf, taught } from '../breach/animals/learned.ts'
 import { trailOf } from '../breach/animals/ends.ts'
 import { stooped } from '../breach/stoop.ts'
 import { bigOneLeavesTheDoor, bigOneStirs, huntsTheNight, stepBigOne, warmHome } from '../breach/animals/bigOneNight.ts'
@@ -54,7 +55,7 @@ import { rackRifle } from '../breach/hands.ts'
 import { litAt } from '../breach/sight.ts'
 import { inLampLight, inTheLight } from '../breach/wayLamps.ts'
 import { comingUp, handsInput, pressedOpen, pulledBy, shotCells, sprungBack, stepOwnHands, takeLoose, tryLocked } from '../breach/ownHands.ts'
-import { bindsHisOwn, stepBinding, takeAid } from '../breach/aid.ts'
+import { knowsOfOne, stepArm, stepBinding, takeAid } from '../breach/aid.ts'
 import { takeFlares, throwFlare } from '../breach/flare.ts'
 import { offLook } from '../breach/usable.ts'
 import { postsOf } from '../breach/posts.ts'
@@ -249,7 +250,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   }
   b = { ...b, noises }
   // What a hunter's nose finds of your way (animals/ends.ts).
-  if (level.prowl !== undefined) b = { ...b, trail: trailOf(level, b.trail, player) }
+  if (level.prowl !== undefined) b = { ...b, trail: trailOf(level, b.trail, player, b.hurt !== undefined && b.hands?.arm === undefined && b.hands?.binding === undefined) }
   // home/rooms (R235): what the pens' animals hear of you, before they step.
   if (b.rooms !== undefined) b = stepPens(level, act.breach.player, b, events)
   // R326: and of the train of his coaster.
@@ -297,6 +298,8 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     doorGrace: doorGrace || waking,
     lit,
     // R232: a prowling pair hears what you did this tick.
+    ...((learned) => (learned === undefined ? {} : { learned }))(level.prowl === undefined ? undefined : learnedOf(level, b, (at) => inTheLight(level, act.park, b, { ...at, y: at.y + 1 }, b.tick))),
+    ...(act.journey === undefined ? {} : { area: act.journey.seen.length }),
     ...(b.prowl === undefined ? {} : { prowl: b.prowl, trail: b.trail, sounds: [...drowned(soundsOf(level, before, player, b.rooms?.acts ?? [], events, shotFrom, blast === null ? null : { at: blast.at, metres: blast.metres ?? JOB.earshotMetres }), trains, player.at), ...hornHeard(events), ...starterHeard(events)] }),
     ...(b.cables === undefined ? {} : { hums: humsOf(level, b)! }),
     ...(trains === undefined ? {} : { trains }),
@@ -304,7 +307,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     ...(huntsTheNight(level) || b.prowl !== undefined ? { inLight: () => (level.heights === undefined ? inLampLight(level, act.park, b.relaysOn, player.at, BIG_ONE_NIGHT.lampMetres) : inCabinLight(b) || inBrakeLight(level, b.player) || inJeepLight(b) || inTheLight(level, act.park, b, topOfYou(level, player), b.tick)) } : {}),
     ...(b.longerWindow === true ? { longerWindow: true } : {}),
     ...(shield ? { shielded: true } : {}),
-    landing: landingNow(b),
+    landing: landingNow(level, b),
     ...(spellNow(b) === undefined ? {} : { spell: spellNow(b) }),
     cover: () => postsOf(act),
     ...sceneOf(b),
@@ -312,7 +315,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     ...(b.flare === undefined ? {} : { flare: b.flare }),
     // R182 (1), rule 7: what you cannot break off: the waking after a death, boarding.
     ...(waking || b.boarding !== undefined ? { helpless: true } : {}),
-    ...(b.rooms !== undefined && b.useHeld && (b.hurt === undefined || b.withYou.length > 0) && usableOf(level, b)?.kind === 'wheel' ? { busy: true as const } : {}),
+    ...(b.rooms !== undefined && b.useHeld && landingNow(level, b) !== 'kills' && usableOf(level, b)?.kind === 'wheel' ? { busy: true as const } : {}),
   }, b.fight, preyOf(b))
   const cleared = { ...stepped, actors: standClear(level, b, player, stepped.actors) }
   // R371: a large one that walks on shoulders him aside.
@@ -337,6 +340,9 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   const unstepped = b
   b = { ...(crouched ? unspent : b), actors: animals.actors, attention: animals.attention, headline: animals.headline, shotTrail, ...(animals.prowl === undefined ? {} : { prowl: animals.prowl }) }
   events.push(...animals.events)
+  // R372: how many of those that hunt him have fallen to his guns: by that the others know them (animals/learned.ts).
+  const fell = b.hands === undefined ? 0 : animals.events.filter((e) => e.kind === 'actorDown' && e.by === 'you' && prowls(b, unstepped.actors[e.actor]?.pack ?? null)).length
+  if (fell > 0) b = { ...b, hands: taught(b.hands!, fell, b.tick) }
   // R351: the glass he is in, and what it has taken; one that goes is heard about the park.
   if (b.glass !== undefined) {
     const from = events.length
@@ -381,10 +387,10 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   // 05 rule 3, Addendum 15: hurt mends in a lit station, or after a stretch with nothing landing.
   const inside = b.player.inside
   // R333: in the one night by hand, from the box in the huts that have one (aid.ts), and not for standing on a hut's ground.
-  const mended = mend(b, inside !== null && inside !== level.strongpoint && level.stations.some((s) => s.cell === inside && s.aid === undefined) && !refugeDark(level, b.relaysOn, inside), mindedNow(b))
+  const mended = mend(b, inside !== null && inside !== level.strongpoint && level.stations.some((s) => s.cell === inside && s.aid === undefined) && !refugeDark(level, b.relaysOn, inside), b.hands === undefined ? mindedNow(b) : knowsOfOne(b))
   b = mended.state
   events.push(...mended.events)
-  b = stepBinding(bindsHisOwn(b, mindedNow(b)), events)
+  b = stepArm(stepBinding(b, events), input.use && usableOf(level, b)?.kind === 'arm', events)
 
   // ---- relays (r77, R19) and the strongpoint door (r75)
   const onBefore = b.relaysOn

@@ -56,10 +56,11 @@ const contact = (s: Strike, k: Kind | null): void => {
   note(s, s.t + 0.26, V.contact.purrHz * h, V.contact.purrHz * h * 0.86, 0.42, 0.5, [520 * h, 1150 * h], 24)
 }
 
-const huh = (s: Strike, k: Kind | null): void => {
+/** `seconds`: late in the night it is bitten off, before it has got to its height (R372). */
+const huh = (s: Strike, k: Kind | null, seconds: number = V.huh.seconds): void => {
   const h = higher(k)
   air(s, s.t, 900 * h, 1500 * h, 0.12, 0.55)
-  note(s, s.t + 0.13, V.huh.fromHz * h, V.huh.toHz * h, V.huh.seconds, 1, [780 * h, 1900 * h])
+  note(s, s.t + 0.13, V.huh.fromHz * h, (V.huh.fromHz + (V.huh.toHz - V.huh.fromHz) * (seconds / V.huh.seconds)) * h, seconds, 1, [780 * h, 1900 * h])
 }
 
 const sniff = (s: Strike, k: Kind | null): void => {
@@ -93,9 +94,9 @@ const seek = (s: Strike, k: Kind | null): void => {
   note(s, s.t + 0.05, V.seek.throatHz * h, V.seek.throatHz * h * 1.25, 0.9, 0.55, [430 * h, 980 * h], 33)
 }
 
-const bark = (s: Strike, k: Kind | null): void => {
+const bark = (s: Strike, k: Kind | null, times: 1 | 2 = 2): void => {
   const h = higher(k)
-  for (const [at, from, to, peak] of [[0, V.bark.hz, V.bark.hz * 0.72, 1], [V.bark.gapSeconds, V.bark.hz * 1.18, V.bark.hz * 0.66, 1.15]] as const) {
+  for (const [at, from, to, peak] of [[0, V.bark.hz, V.bark.hz * 0.72, 1], [V.bark.gapSeconds, V.bark.hz * 1.18, V.bark.hz * 0.66, 1.15]].slice(2 - times) as [number, number, number, number][]) {
     note(s, s.t + at, from * h, to * h, V.bark.seconds, peak, [950 * h, 2300 * h], 41)
     air(s, s.t + at, 2400 * h, 1200 * h, 0.08, 0.7)
   }
@@ -156,15 +157,17 @@ const lowBreath = (s: Strike, k: Kind | null): void => {
   breath(s, s.t + 0.95, h, V.lies.breathSeconds)
 }
 
-export type ProwlCue = Extract<SoundName, 'animal.contact' | 'animal.huh' | 'animal.sniff' | 'animal.snort' | 'animal.seek' | 'animal.bark' | 'animal.longCall' | 'animal.asleep' | 'animal.summons' | 'animal.lies' | 'animal.breath'>
+export type ProwlCue = Extract<SoundName, 'animal.huhShort' | 'animal.barkOnce' | 'animal.contact' | 'animal.huh' | 'animal.sniff' | 'animal.snort' | 'animal.seek' | 'animal.bark' | 'animal.longCall' | 'animal.asleep' | 'animal.summons' | 'animal.lies' | 'animal.breath'>
 
 export const PROWL_VOICE: Readonly<Record<ProwlCue, (s: Strike, kind: Kind | null) => void>> = {
   'animal.contact': (s, k) => contact(into(s, V.contact.level), k),
   'animal.huh': (s, k) => huh(into(s, V.huh.level), k),
+  'animal.huhShort': (s, k) => huh(into(s, V.huh.level), k, V.huh.short),
   'animal.sniff': (s, k) => sniff(into(s, V.sniff.level), k),
   'animal.snort': (s, k) => snort(into(s, V.snort.level), k),
   'animal.seek': (s, k) => seek(into(s, V.seek.level), k),
   'animal.bark': (s, k) => bark(into(s, V.bark.level), k),
+  'animal.barkOnce': (s, k) => bark(into(s, V.bark.level), k, 1),
   'animal.longCall': (s, k) => longCall(into(s, V.longCall.level), k),
   'animal.asleep': (s, k) => breathing(into(s, V.asleep.level), k),
   'animal.summons': (s, k) => summons(into(s, V.summons.level), k),

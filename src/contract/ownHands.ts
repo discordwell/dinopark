@@ -16,7 +16,8 @@ import type { Bounds, Vec2 } from '../core/geom/vec2.ts'
 export type Chamber = 'live' | 'spent' | 'empty'
 
 /** What the free hand does at the thing it goes out to: closes on a bar and pulls it down, turns a wheel, goes round with a knob or a crank's handle (`at` is where that is now), picks up, presses. */
-export type Grip = 'lever' | 'wheel' | 'crank' | 'take' | 'press'
+/** `arm`: on his own other forearm, wherever `at` is. */
+export type Grip = 'arm' | 'lever' | 'wheel' | 'crank' | 'take' | 'press'
 
 /** The free (left) hand gone out toward a thing it can use. */
 export interface Reach {
@@ -68,9 +69,9 @@ export interface OwnHands {
   readonly wheel?: { readonly left: Vec3; readonly right: Vec3; readonly share: number; readonly key: boolean }
   /** Seconds since the free hand closed on something it took, and what: it comes back toward the coat with it. Null: nothing taken lately. */
   readonly took: { readonly seconds: number; readonly what: 'rounds' | 'box' | 'roll'; readonly rounds: number } | null
-  /** A dressing wound round the left forearm by the right hand, 0 to 1 (the gun is away meanwhile); null: none being wound. */
+  /** A dressing wound round the right forearm by the left hand, 0 to 1 (the gun is away meanwhile); null: none being wound. */
   readonly binding: number | null
-  /** It is on: the left sleeve wears it. */
+  /** It is on: the right sleeve wears it. */
   readonly bound: boolean
   /** The walk under the hands: metres walked in all (the gait's phase, a step each 0.8 m) and how. */
   readonly walk: { readonly metres: number; readonly pace: 'still' | 'walk' | 'run' | 'crouch' }
@@ -128,14 +129,19 @@ export interface HandsState {
   readonly taken: readonly number[]
   /** What looked as if it could be used and could not, tried, by id, or by kind for the ShutKinds (LockedThing): the hand goes to none of it again. Absent: nothing. */
   readonly tried?: readonly string[]
-  /** R333: a dressing being wound round your left arm, ticks into it (BINDING, src/core/data/ownHands.ts; src/core/breach/aid.ts). Absent: none is. */
+  /** R333: a dressing being wound round your arm, ticks into it (BINDING, src/core/data/ownHands.ts; src/core/breach/aid.ts). Absent: none is. */
   readonly binding?: number
+  /** R372: E held on his wounded arm, ticks into it: the dressing in his coat is wound on (BINDING.own), or, with none, the arm is pressed. Absent: not. */
+  readonly arm?: number
   /** One is on it, for the rest of the night. Absent: none. */
   readonly bound?: true
-  /** A dressing in the coat, taken out of a hut's box while he was whole; it goes on once he is hurt and it is quiet (src/core/breach/aid.ts). Absent: none. */
+  /** A dressing in the coat, taken out of a hut's box or a pack while he was whole; he winds it on himself once he is hurt (src/core/breach/aid.ts). Absent: none. */
   readonly roll?: true
+  /** R372: what those that hunt him have learnt of his guns by `at`: one for each that fell to them, over all the night's areas, the older ones counting for less (animals/learned.ts). Absent: nothing. */
+  readonly fell?: number
+  readonly fellAt?: Tick
   /** The last taking: when, what. Absent: none. */
-  readonly took?: { readonly tick: Tick; readonly what: LooseRounds['what'] | 'roll'; readonly rounds: number }
+  readonly took?: { readonly tick: Tick; readonly what: LooseRounds['what']; readonly rounds: number }
 }
 
 /**
@@ -169,6 +175,7 @@ export interface LooseRounds {
   readonly on?: number
   /** Which way they lie, radians about up. */
   readonly facing: number
-  readonly what: 'rounds' | 'box'
+  /** 'roll' (R372): no rounds, a dressing, to be wound on by hand (aid.ts); one is all he carries. */
+  readonly what: 'rounds' | 'box' | 'roll'
   readonly rounds: number
 }

@@ -19,6 +19,7 @@ import { huntsBySight } from '../sight.ts'
 import { holderOf } from '../roomPlace.ts'
 import { costFrom, fieldTo, nextPoint, warmField } from '../way.ts'
 import { bigOneNear } from './bigOneNight.ts'
+import { knowTheGun } from './learned.ts'
 import { comesBy, liesStill, passesBy, passesByStill } from './prowl.ts'
 import { speedOf } from './spawn.ts'
 import { sentHome } from './step.ts'
@@ -100,14 +101,16 @@ export function stepQuiet(level: BreachLevel, b: BreachState, lit: (at: Spot) =>
     return { ...b, quiet: { since: tickOf(tick), sent: was.sent, about: again, ...(minds === null ? { missed: (was.missed ?? 0) + 1 } : {}) }, ...(minds === null ? {} : { prowl: minds }) }
   }
   const walkNow = walked === undefined || tick - walked.since < TICK_HZ ? { x: 0, z: 0 } : scale(sub(b.player.at, walked.at), TICK_HZ / (tick - walked.since))
-  const again = walked === undefined ? null : passesByStill(level, b, walkNow, lit)
+  const again = walked === undefined || knowTheGun(b) ? null : passesByStill(level, b, walkNow, lit)
   if (again !== null) return { ...clock(tick), prowl: again }
   if (minded(b, level.prowl === undefined ? QUIET_SENDS.nearMetres : V.nearMetres)) return clock(tick)
   // R231: under the prowl the pair that comes knows nothing of you: it comes by, unaware, and goes home (prowl.ts comesBy).
   if (walked !== undefined) {
     if (tick - since < after || tick - walked.since < V.overSeconds * TICK_HZ) return clock(since)
     const walk = scale(sub(b.player.at, walked.at), TICK_HZ / (tick - walked.since))
-    const minds = passesBy(level, b, walk, lit, was.missed) ?? comesBy(level, b, QUIET_SENDS.shortMetres[Math.min(was.sent, QUIET_SENDS.shortMetres.length - 1)] ?? 0, false, walk, was.missed)
+    // R372: those that know his gun do not walk by before it; they come to look for him.
+    const knows = knowTheGun(b)
+    const minds = (knows ? null : passesBy(level, b, walk, lit, was.missed)) ?? comesBy(level, b, QUIET_SENDS.shortMetres[Math.min(was.sent, QUIET_SENDS.shortMetres.length - 1)] ?? 0, knows, walk, was.missed)
     return minds === null ? missed(clock(tick - after + Math.round(QUIET_SENDS.againSeconds * TICK_HZ))) : { ...clock(tick, was.sent + 1), prowl: minds }
   }
   if (tick - since < after - Math.round(QUIET_SENDS.aheadSeconds * TICK_HZ)) return clock(since)

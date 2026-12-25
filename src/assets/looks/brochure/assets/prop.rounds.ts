@@ -22,7 +22,15 @@ export default define('prop.rounds', (press, variant) => {
   const m = new Cut(press)
   m.surface = tile.leaflet
   const dice = random(41 + variant * 17)
-  if (variant >= 7) {
+  if (variant === 8) {
+    // R372: a roll of dressing standing on its end by its torn paper, as a first-aid box has them.
+    m.at([-0.03, 0.001, 0.02], 0.4, () => m.panel('#b9b29a', 0, 0, 0, 0.17, 0.12), 1, -PI / 2)
+    m.at([0.02, 0.047, -0.01], 0.2, () => {
+      m.lathe((i, j) => (j === 1 ? (i % 2 ? '#e2dcc8' : '#cfc8b0') : '#b3ac95'), [[-0.0451, 0.002, 0.002], [-0.045, 0.043, 0.043], [0.045, 0.043, 0.043], [0.0451, 0.012, 0.012]], 9)
+      m.box('#8f2f26', 0, 0, 0.0425, 0.036, 0.011, 0.003)
+      m.box('#8f2f26', 0, 0, 0.0425, 0.011, 0.036, 0.003)
+    }, 1, 0, PI / 2)
+  } else if (variant >= 7) {
     m.at([-0.05, 0.036, 0], 0.35, () => {
       m.box(card, 0, 0, 0, 0.15, 0.072, 0.09)
       m.panel(inside, 0, 0, 0.0455, 0.136, 0.058)

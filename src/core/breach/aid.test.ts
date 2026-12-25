@@ -27,7 +27,7 @@ describe('R333: the huts of the one night', () => {
   })
 
   // "The first-aid box would have to tell me whether it helped" (playtest far-3, 1397 to 1409): he had mended by himself before he reached it.
-  it('gives whoever is whole the dressing to take with him, and it goes on by his own hands once he is bitten and it is quiet', () => {
+  it('gives whoever is whole the dressing to take with him, and bitten he winds it on by holding E once it is quiet; let go of, it is undone', () => {
     const begun = fromCheckpoint(oneNight('compact')).act, { level } = begun, b = begun.breach
     const hut = level.stations.find((s) => s.aid === true && s.rounds === 0)!, p = aidPoint(level, hut.cell), c = cellCentreWorld(hut.cell, level.cellWorldMetres)
     const at = { x: p.x, z: p.z + 0.9 }, box = { x: p.x, y: groundAt(level, c) + p.y, z: p.z }, feet = groundAt(level, at)
@@ -47,9 +47,19 @@ describe('R333: the huts of the one night', () => {
     step({}, 6 * TICK_HZ)
     expect(said, 'whole, he keeps it').toEqual([])
     act = { ...act, breach: { ...act.breach, hurt: { at: act.breach.tick, by: 'fall' as const } } }
+    const goesTo = (): string | undefined => breachView(act, []).hands!.reach?.grip
     step({}, 2 * TICK_HZ)
-    expect(said, 'not at once').toEqual([])
+    expect([said, goesTo()], 'not at once').toEqual([[], undefined])
     step({}, 6 * TICK_HZ)
+    expect([said, goesTo()], 'nor by itself: his hand goes to his arm').toEqual([[], 'arm'])
+    step({ use: true }, 3 * TICK_HZ)
+    expect([breachView(act, []).hands!.drawn, act.breach.hurt !== undefined], 'the gun is down meanwhile').toEqual([0, true])
+    step({})
+    said.length = 0
+    step({ use: true }, (BINDING.own.seconds * BINDING.tightAt - 0.5) * TICK_HZ)
+    expect(act.breach.hurt, 'let go of, it has to be begun again').toBeDefined()
+    step({ use: true }, TICK_HZ)
+    step({}, TICK_HZ)
     expect(said).toEqual([...Array.from({ length: BINDING.turns }, () => 'wind'), 'tight', 'mended'])
     expect([act.breach.hurt, act.breach.hands!.roll, act.breach.hands!.bound]).toEqual([undefined, undefined, true])
   })
@@ -77,21 +87,20 @@ describe('R333: the huts of the one night', () => {
     expect(act.breach.hands!.binding, 'it was one').toBeUndefined()
   })
 
-  // far-4, 91 and 115: "the wound healed by itself on the walk; nobody said why".
-  it('one that mends by itself in the quiet is bound by his own hands, seen and heard', () => {
+  // far-5: "I never knew how my bandage worked. It winds itself, at some huts, at some gates, and once on an open path" (R372).
+  it('leaves whoever has no dressing hurt, however quiet it is, and lets him press his arm', () => {
     const begun = fromCheckpoint(oneNight('compact')).act, b = begun.breach
     let act: BreachAct = { ...begun, breach: { ...b, hurt: { at: b.tick, by: 'fall' as const }, actors: b.actors.map((a) => ({ ...a, mode: 'dead' as const })) } }
-    const said: string[] = []
-    let bound = 0
-    for (let i = 0; i < 75 * TICK_HZ && act.breach.hurt !== undefined; i++) {
-      const r = advanceGame(act, { act: 'breach', input: IDLE_INPUT })
+    const step = (use: boolean, seconds: number): void => { for (let i = 0; i < seconds * TICK_HZ; i++) {
+      const r = advanceGame(act, { act: 'breach', input: { ...IDLE_INPUT, use } })
       if (!r.ok || r.state.act !== 'breach') throw new Error('the night went on without him')
       act = r.state
-      if (act.breach.hands!.binding !== undefined) bound++
-      said.push(...r.events.flatMap((e) => (e.kind === 'binds' ? [e.did] : e.kind === 'mended' ? [e.kind] : [])))
-    }
-    expect(said).toEqual([...Array.from({ length: BINDING.turns }, () => 'wind'), 'tight', 'mended'])
-    expect(bound / TICK_HZ).toBeGreaterThan(1)
+    } }
+    step(false, 75)
+    expect(act.breach.hurt).toBeDefined()
+    step(true, 10)
+    expect(act.breach.hurt).toBeDefined()
+    expect(breachView(act, []).hands!.reach).toMatchObject({ grip: 'arm', done: 1 })
   })
 
   it('mends whoever is hurt by the box inside and not for standing on its ground, once, and is dark after', () => {

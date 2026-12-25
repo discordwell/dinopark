@@ -66,7 +66,7 @@ export const SHELTER_STAIR = { footMetres: 7.6 } as const
  * Undo: `onEntering` true (a rack's rounds come as you enter, R121, as before round nineteen).
  */
 /** R333: about this share of the huts have a dressing in the box on the back wall, straight in from the door: where its lid is, metres from the hut's middle (its front is +z) and over its floor. */
-export const AID = { share: 0.45, box: { x: -1.9, y: 1.5, z: -1.6 } } as const
+export const AID = { share: 0.45, /** On the journey (R372): a wound lasts there until he has seen to it, and an area has about one; none where there are fewer huts than that. */ journey: 0.2, leastOf: 3, box: { x: -1.9, y: 1.5, z: -1.6 } } as const
 
 /**
  * `front` (2026-12-24, the one night): the case stands before the hut under its counter, two steps from the door, metres from the hut's middle. Out at the hut's
@@ -184,6 +184,8 @@ export const YOU_HURT = {
    * Undo: 0 (it springs back `recoilMetres` and comes again).
    */
   packLetsBeSeconds: 45,
+  /** R372: those that know his gun (PROWLERS.learns) are back so much sooner: he bleeds, and they have been waiting for it. */
+  learnedShare: 0.25,
   /**
    * Round twenty-four (R190's doorway): a hurt lasts at least this long, a lit station included, so a hurt taken at a
    * station's door and carried in the next tick is on the screen (BreachState.hurt) for a moment, not one frame. Mine. Undo: 0.

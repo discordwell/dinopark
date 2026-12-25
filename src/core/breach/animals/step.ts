@@ -570,6 +570,9 @@ function givingWay(t: Tick, a: Actor): Actor {
 }
 
 /** R125: what counts as standing in your view is counted only while it hunts you; back at its food it starts again. */
+/** R372: whether it lay for him, knowing his gun, and is on him from there: it has done its waiting, and its growl out of his view is as short as one he sees. Not where that bite would be his death: then it warns him as ever. */
+const springs = (t: Tick, a: Actor | undefined): boolean => a !== undefined && a.pack !== null && t.input.landing !== 'kills' && ((m) => m?.knows === 'coming' && m.leads === a.id)(t.prowl?.byPack.get(a.pack))
+
 const HUNTING_MODES: readonly Actor['mode'][] = ['alert', 'stalk', 'crouch', 'leap']
 
 function stepFodder(t: Tick, given: Actor, alerted: readonly PackId[]): Actor {
@@ -604,7 +607,7 @@ function fodderStep(t: Tick, given: Actor, alerted: readonly PackId[]): Actor {
     if (mind.knows !== 'coming') return prowlOn(t.level, given, mind, t.input.actors.filter((x) => x.pack === given.pack && x.mode !== 'dead' && x.id < given.id).length, t.input.tick, t.events)
     if (given.mode === 'prowl' || given.mode === 'feeding') {
       const { prowl: _calm, ...roused } = given
-      return { ...roused, mode: 'alert', timer: PROWLERS.hunt.barkSeconds / 2, facing: yawTo(given.at, t.player.at) }
+      return { ...roused, mode: 'alert', timer: springs(t, given) ? PROWLERS.learns.springs.barkSeconds : PROWLERS.hunt.barkSeconds / 2, facing: yawTo(given.at, t.player.at) }
     }
   }
   // home/rooms (R235): an animal of a zone's pen, or one waiting at a hatch, that minds nothing is where its night has it.
@@ -694,7 +697,7 @@ function fodderStep(t: Tick, given: Actor, alerted: readonly PackId[]): Actor {
       const paces = mind !== undefined && t.level.heights !== undefined
       const open = openTo(t, a) || (paces && distance(a.at, t.player.at) <= PROWLERS.hunt.overMetres && nearInHeight(t, a, HEIGHTS.bite) && !walledOff(t, a, a.at))
       const inReach = distance(a.at, t.player.at) <= FODDER.stalkMetres + EPSILON && open
-      const barked = mind === undefined || (t.input.tick as number) - (mind.since as number) >= (t.input.busy === true ? PROWLERS.hunt.busy.barkSeconds : PROWLERS.hunt.barkSeconds) * TICK_HZ
+      const barked = mind === undefined || (t.input.tick as number) - (mind.since as number) >= (springs(t, a) ? PROWLERS.learns.springs.barkSeconds : t.input.busy === true ? PROWLERS.hunt.busy.barkSeconds : PROWLERS.hunt.barkSeconds) * TICK_HZ
       const free = !t.growls || (barked && !t.resting && !committedElse(t, a.id))
       if (striker && seen && inReach && free && (flank ? shown > EPSILON : shown >= FODDER.showSeconds - EPSILON)) return crouched(t, { ...sensed, shown })
       // R182 (1): come up on you out of your view, it does not walk round into it: it turns to you and growls from where it is.
@@ -882,10 +885,13 @@ function inView(t: Tick, a: Actor): boolean {
  */
 function strikersOf(input: AnimalTickInput): Map<PackId, ActorId> {
   const p = input.player
+  // R372: the one that lay for him has the first bite.
+  const leads = new Set((input.prowl ?? []).flatMap((m) => (m.knows === 'coming' && m.leads !== undefined ? [m.leads as number] : [])))
   const off = (a: Actor): number => Math.abs(turnFrom(p.yaw, yawTo(p.at, a.at)))
   const better = (x: Actor, y: Actor): boolean => {
     const committed = (a: Actor): number => (a.mode === 'crouch' || a.mode === 'leap' ? 1 : 0)
     if (committed(x) !== committed(y)) return committed(x) > committed(y)
+    if (leads.has(x.id) !== leads.has(y.id)) return leads.has(x.id)
     if ((x.shown ?? 0) !== (y.shown ?? 0)) return (x.shown ?? 0) > (y.shown ?? 0)
     if (Math.abs(off(x) - off(y)) > EPSILON) return off(x) < off(y)
     return x.id < y.id
@@ -1459,7 +1465,7 @@ function told<A extends Telling>(t: Tick, by: ActorId | 'headline', a: A): A {
     return { ...a, toldAt: t.input.tick }
   }
   if (fresh(t, a) || t.resting) return a
-  const seen = inFrame(t, a.at, a), soon = seen || (t.input.busy === true && by !== 'headline')
+  const seen = inFrame(t, a.at, a), soon = seen || (by !== 'headline' && (t.input.busy === true || springs(t, t.input.actors[by])))
   t.events.push({ kind: 'tell', by, at: a.at, inSeconds: growlAsks(soon), seen })
   const { toldSeen: _was, ...rest } = a
   return { ...rest, toldAt: t.input.tick, ...(soon ? { toldSeen: true as const } : {}) } as A
