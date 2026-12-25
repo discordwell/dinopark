@@ -15,8 +15,8 @@ import { CRATE_INKS } from '../../assets/looks/brochure/crate-look.ts'
 import { CRATE_WOODS } from '../../core/data/theMove.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 
-import { AREAS, DEARER, HEART, HEARTS, HOLD, LOAN, LOTS, NET, NURSERY, OURS, PLANES, RANGE, RESORT, RIDE, TOWN, areaSpec, type AreaId, type HeartId, type WishId } from '../../core/data/areas.ts'
-import { FB_BUILDING, FB_PLAYERS, FB_SPECIES } from '../../core/data/frontBack.ts'
+import { AREAS, DEARER, HEART, HEARTS, HOLD, ISLE_DAY, LOAN, LOTS, NET, NURSERY, OURS, PLANES, RANGE, RESORT, RIDE, TOWN, areaSpec, type AreaId, type HeartId, type WishId } from '../../core/data/areas.ts'
+import { FB_BUILDING, FB_PLAYERS, FB_SPECIES, MOVE } from '../../core/data/frontBack.ts'
 import { HUNTER, PREY, isHunterKind, type HunterKind, type PreyKind } from '../../core/data/island.ts'
 import { animalPriceM, crateSellsM, flyerPriceM, loanMostM, lotPriceM, resortPriceM } from '../../core/areas/acts.ts'
 import { givenMasts } from '../../core/areas/net.ts'
@@ -41,6 +41,8 @@ import { SAY_BROOD } from './broodWords.ts'
 import { LOST_CSS, emptyCard, lostRow, spotAt } from './lostUi.ts'
 import { ANIMAL_PLURAL, HEART_SAYS, HUNT_SAYS, SAY, SHELF_NAME, SIGHT_NAME, VIEW_NAME, WHERE_SAYS, WILD_SAYS, WISH_SHORT_NOW, askerOf, showsSay } from './areasWords.ts'
 import { KEY } from '../../core/view/keyNames.ts'
+import { calledNow, inTheHall } from '../../core/areas/given.ts'
+import { hallSays } from '../../core/view/givenWords.ts'
 
 export type Tab = OwnShelf | 'garden' | 'rides'
 /** The shelves of an area's tools, in their order: what an area has no use for has no tab. */
@@ -293,10 +295,13 @@ export function placesKept(was: readonly (number | null)[], keys: readonly numbe
   return now
 }
 
+/** What a day costs for guards and strong fences over the whole island, $M: a row of its own wherever the bills stand (R373). */
+const guardsOf = (r: IsleReading): number => r.areas.reduce((n, a) => n + a.guardsM, 0)
 /** The island's rows under the zoo's clock: what a day brings, which opens the account, and the bank. */
 export const footOf = (isle: Isle, r: IsleReading, bills: { readonly hour: number; readonly m: number } | null): string => {
-  const net = r.takesM - r.costsM
-  return `<div class="isle-foot">${bills ? `<div class="bills${bills.m > isle.cashM ? ' bad' : ''}"><span>${SAY.billsAt(bills.hour)}</span><b class="n">${moneyDelta(-bills.m)}</b></div>` : ''}<button class="net ${net < 0 ? 'bad' : 'good'}" data-do="acct" title="What each area brings and costs">${moneyDelta(net)} a day</button>` +
+  const net = r.takesM - r.costsM, guardsM = guardsOf(r) / ISLE_DAY.pays.length
+  const due = (what: string, m: number): string => `<div class="bills${bills!.m > isle.cashM ? ' bad' : ''}"><span>${what}</span><b class="n">${moneyDelta(-m)}</b></div>`
+  return `<div class="isle-foot">${bills ? `${due(SAY.billsAt(bills.hour), bills.m - guardsM)}${guardsM >= 0.05 ? due(SAY.guards, guardsM) : ''}` : ''}<button class="net ${net < 0 ? 'bad' : 'good'}" data-do="acct" title="What each area brings and costs">${moneyDelta(net)} a day</button>` +
     `<div class="loan"><span title="${`${moneyDelta(-LOAN.stepM * LOAN.dayShare)} a day for each $${LOAN.stepM}M`}">Bank loan <b>$${isle.loanM}M</b></span><button data-do="repay" ${isle.loanM < LOAN.stepM || isle.cashM < LOAN.stepM ? 'disabled' : ''} title="Pay back $${LOAN.stepM}M" aria-label="Pay back">−</button><button data-do="borrow" ${isle.loanM >= loanMostM(isle) ? 'disabled' : ''} title="Borrow $${LOAN.stepM}M" aria-label="Borrow">+</button></div></div>`
 }
 
@@ -464,7 +469,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     if (!acctOpen) return
     const r = m.reading
     const row = (name: string, inM: number, outM: number, extra = ''): string => `<tr class="${extra}"><td>${name}</td><td class="n good">${inM ? `+${inM.toFixed(1)}` : ''}</td><td class="n bad">${outM ? `-${outM.toFixed(1)}` : ''}</td><td class="n"><b>${moneyDelta(inM - outM).replace('$', '').replace('M', '')}</b></td></tr>`
-    set(acct, `<b>A day, $M</b><table><tr class="dim"><td></td><td class="n">brings</td><td class="n">costs</td><td></td></tr>${r.areas.map((a) => row(`${areaSpec(a.area.id).name}, ${Math.round(a.guests)} guests`, a.takesM, a.costsM)).join('')}${row(`The lease<small class="dim">${SAY.leaseIs(HOLD.leaseM, HOLD.leaseShare, HOLD.clearM)}</small>`, 0, r.leaseM)}${m.isle.loanM ? row('The bank', 0, m.isle.loanM * LOAN.dayShare) : ''}${row('In all', r.takesM, r.costsM, 'sum')}</table>`)
+    set(acct, `<b>A day, $M</b><table><tr class="dim"><td></td><td class="n">brings</td><td class="n">costs</td><td></td></tr>${r.areas.map((a) => row(`${areaSpec(a.area.id).name}, ${Math.round(a.guests)} guests`, a.takesM, a.costsM - a.guardsM)).join('')}${guardsOf(r) > 0 ? row(SAY.guards, 0, guardsOf(r)) : ''}${row(`The lease<small class="dim">${SAY.leaseIs(HOLD.leaseM, HOLD.leaseShare, HOLD.clearM)}</small>`, 0, r.leaseM)}${m.isle.loanM ? row('The bank', 0, m.isle.loanM * LOAN.dayShare) : ''}${row('In all', r.takesM, r.costsM, 'sum')}</table>`)
   }
 
   const drawWishes = (m: UiModel): void => {
@@ -614,7 +619,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
           html = `<div class="h"><div class="ic">${buildIcon('resort')}</div><b>${r.resort.given ? 'The hotel' : 'Resort'}</b>${x}</div><div class="n">${r.rooms} rooms let of ${r.beds}, $${r.roomM.toFixed(2)}M a night each</div>` +
             (r.loud ? `<div class="bad">${r.loud === 'strip' ? 'The planes keep half of them away.' : 'The guns keep half of them away.'}</div>` : '') +
             `<div class="${r.views.length ? 'good' : 'dim'}">${r.views.length ? `Looks out on ${r.views.map(VIEW_NAME).join(', ')}.` : 'Looks out on nothing. Water, an animal or a herd before its door is worth more a room.'}</div>` +
-            (r.resort.given ? `<div class="dim">${SAY.givenStands}</div>` : `<div class="r">${justSetRow(m, i.id) ?? `<button data-a="moveResort" data-id="${i.id}">Move $1M</button><button data-a="pullDown" data-id="${i.id}">Pull down +$${RESORT.priceM / 2}M</button>`}</div>`)
+            (r.resort.given ? `${inTheHall(m.isle).length ? `<div>${esc(hallSays(inTheHall(m.isle).map((given) => ({ given, name: calledNow(m.isle, given) }))))}</div>` : ''}<div class="dim">${SAY.givenStands}</div>` : `<div class="r">${justSetRow(m, i.id) ?? `<button data-a="moveResort" data-id="${i.id}">Move $1M</button><button data-a="pullDown" data-id="${i.id}">Pull down +$${RESORT.priceM / 2}M</button>`}</div>`)
         }
       } else if (i.kind === 'range') {
         const r = a.ranges.find((q) => q.range.id === i.id)
@@ -662,7 +667,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
         if (b) {
           place((b.corner % 30) + 2, Math.floor(b.corner / 30))
           const name = b.kind === 'control' ? 'Command center' : b.kind === 'lab' ? 'Keeper yard' : b.kind === 'visitorCenter' ? 'Arrivals' : PART_NAME[b.kind as keyof typeof PART_NAME] ?? b.kind
-          html = `<div class="h"><b>${esc(name)}</b>${x}</div>` + (b.kind === 'station' ? `<div>Its men answer what gets out here.</div><div class="n">Safety here is ${a.rating} of 10. Guests like it from 3 to 7.</div>` : b.kind === 'lab' || b.kind === 'yard' ? '<div>Feeds the animals its lanes reach.</div>' : '') + (b.kind === 'yard' || b.kind === 'station' ? `<div class="r">${justSetRow(m, i.id) ?? `<button data-a="move" data-id="${i.id}">Move $1M</button>`}</div>` : '')
+          html = `<div class="h"><b>${esc(name)}</b>${x}</div>` + (b.kind === 'station' ? `<div>Its men answer what gets out here, for ${money(HOLD.station)} a day.</div><div class="n">Safety here is ${a.rating} of 10. Guests like it from 3 to 7.</div>` : b.kind === 'lab' || b.kind === 'yard' ? '<div>Feeds the animals its lanes reach.</div>' : '') + (b.kind === 'yard' || b.kind === 'station' ? `<div class="r">${justSetRow(m, i.id) ?? `<button data-a="move" data-id="${i.id}">Move $1M</button>${b.kind === 'station' ? `<button data-a="guardsGo" data-id="${i.id}">${esc(SAY.guardsGo)} +${money(FB_BUILDING.station.priceM * MOVE.sellShare)}</button>` : ''}`}</div>` : '')
         }
       }
     }

@@ -140,10 +140,10 @@ export const RUN_ESCAPE = {
 /** What people say of an escape: the share of its guests the zoo loses or gains the next hours, going back to nothing over so many days. [guess] */
 export const RUN_TALK = {
   /** For each guest hurt, and at most. */
-  aHurt: 0.05,
+  aHurt: 0.035,
   most: 0.3,
-  hurtDays: 2,
-  /** For one that was over with nobody hurt and every animal home. */
+  hurtDays: 5,
+  /** For one that was over with nobody hurt and every animal home; and for a fence that held before everybody's eyes (R373: with nothing to tell of it a fence kept people away). */
   clean: 0.08,
   cleanDays: 1,
 } as const
@@ -210,7 +210,7 @@ export const RUN_LETTERS = {
    * opens itself. The owner: "players will want to take some time to plan". [the session's; tools/play/pace.ts]
    */
   waits: 3,
-  /** After the zoo's last ask so many mornings bring no letter at all; then the Ministry's, which waits longer: the zoo is at its best, and what it has just been given is not yet built. */
+  /** After the zoo's last ask so many mornings bring no letter at all; then the Ministry's, which lies there for one: at four, waiting for it was the best a player could do and the dullest (R373). */
   quietDays: 2,
-  lastWaits: 4,
+  lastWaits: 1,
 } as const

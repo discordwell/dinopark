@@ -358,9 +358,10 @@ describe('a breed', () => {
     const genes: Genes = { size: ['big', null], marking: ['spots', null], temper: ['gentle', null] }
     const isle = settled(pairOn('triceratops', genes, genes)), guests = (i: Isle): number[] => readIsle(i).areas[0]!.pens.map((p) => p.guests)
     const [first, second] = guests(isle), named = done(isle, { do: 'breed', species: 'triceratops', shows: [['size', 'big'], ['marking', 'spots'], ['temper', 'gentle']], name: 'Titan' })
-    expect(second).toBeLessThan(first! * 0.7)
+    // The two lay, and draw what two that lay do (R373).
+    expect(second).toBeLessThan(first! * (HATCHERY.couple + 0.1))
     expect(guests(named)[0]).toBeCloseTo(first!)
-    expect(guests(named)[1]! / second!).toBeCloseTo(2)
+    expect(guests(named)[1]! / second!).toBeCloseTo(1 / HATCHERY.couple)
   })
 })
 

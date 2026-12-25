@@ -53,7 +53,6 @@ export const MOVE_WORDS = {
     carried: (cashM: number): string => `$${cashM.toFixed(1)}M`,
     carriedIs: 'carried from the zoo',
     landing: (councilM: number): string => `+ $${councilM.toFixed(1)}M`,
-    landingIs: 'from the island council, with its first letter',
     left: (startM: number): string => `= $${startM.toFixed(1)}M`,
     leftIs: 'to start the island with',
   },

@@ -21,7 +21,7 @@ import { draftOf, penById, penEnds, type FbPark } from '../frontback/park.ts'
 import { DAY_TICKS, ofDay, tickAt } from './clock.ts'
 import { scatter, sendHome } from './guests.ts'
 import { setPark, settled } from './rounds.ts'
-import { tell, type Run } from './state.ts'
+import { tell, type Run, type Talk } from './state.ts'
 
 /** Why an animal is the one: hunger, a coaster's trains that go by it, what it is behind wire, wire alone, or that it is the last left to try a strong fence. */
 export type Restless = 'hungry' | 'stirred' | 'cabins' | 'hunter' | 'wire' | 'strong'
@@ -140,9 +140,13 @@ export function fenceHeld(run: Run, pen: number, kind: CaseKind): boolean {
   run.holds = [...(run.holds ?? []), { pen, tick: run.tick, kind, met: run.met.length }]
   run.lastOut = pen
   run.lastOver = run.tick
+  run.talk = heldTalk(run.talk, run.tick, pen, penById(run.park, pen)!.name)
   tell(run, { kind: 'held', pen })
   return true
 }
+/** What people tell of a fence that held, where they are not still telling of somebody hurt. */
+export const heldTalk = (was: Talk | null, tick: number, pen: number, name: string): Talk =>
+  (was && was.share < 0 && tick < was.from + was.ticks ? was : { share: RUN_TALK.clean, from: tick, ticks: RUN_TALK.cleanDays * DAY_TICKS, pen, name })
 
 const comes = new WeakMap<FbPark, { readonly of: string; readonly case: Case | null }>()
 /**

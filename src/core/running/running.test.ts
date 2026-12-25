@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { ROUNDS } from '../data/frontBack.ts'
 import { MOVE_CLOCK } from '../data/theMove.ts'
-import { RUN_CLOCK, RUN_ESCAPE, RUN_ROUNDS, RUN_START_M } from '../data/running.ts'
+import { RUN_CLOCK, RUN_ESCAPE, RUN_ROUNDS, RUN_START_M, RUN_TALK } from '../data/running.ts'
 import { reading } from '../frontback/hand.ts'
 import type { Action } from '../frontback/actions.ts'
 import { newFbPark, penEnds } from '../frontback/park.ts'
@@ -193,15 +193,17 @@ describe('an escape', () => {
     expect(run.shut.has(pen.id)).toBe(false)
   })
 
-  it('that hurt people breaks the pen, empties the zoo when they were sent out, and keeps some away for a day or two', () => {
+  it('that hurt people breaks the pen, empties the zoo when they were sent out, and keeps some away for days', () => {
     const run = outAtNoon()
     const pen = run.park.pens[0]!
     go(run, 500)
     enter(run, { tick: run.tick, kind: 'result', result: led(pen.id, pen.name, { hurt: 4, sentHome: 20 }) })
     expect(run.park.broken).toEqual([pen.id])
     expect(run.parties.every((p) => p.pen < 0)).toBe(true)
-    expect(pull(run)).toBeCloseTo(0.8, 6)
+    expect(pull(run)).toBeCloseTo(1 - 4 * RUN_TALK.aHurt, 6)
     go(run, 2 * DAY_TICKS + 5)
+    expect(pull(run)).toBeLessThan(1)
+    go(run, (RUN_TALK.hurtDays - 2) * DAY_TICKS)
     expect(pull(run)).toBe(1)
   })
 

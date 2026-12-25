@@ -9,7 +9,7 @@
 import type { SpeciesId } from '../../contract/park.ts'
 import { EGGS, HATCHERY, HEART, MEETS, NURSERY, PEN, type HeartId } from '../data/areas.ts'
 import { isMixed } from '../data/coatMix.ts'
-import { CLUTCH, COPIES, bornCoat, childOf, copiesOf, givesOf, lacksOf, ofItsKind, shown, statsOf, withCopies, type Copy, type Genes, type Trait } from '../data/genes.ts'
+import { CLUTCH, COPIES, bornCoat, childOf, copiesOf, count, givesOf, lacksOf, ofItsKind, shown, statsOf, withCopies, type Copy, type Genes, type Trait } from '../data/genes.ts'
 import { FB_SPECIES, NAME_MAX, NOVELTY } from '../data/frontBack.ts'
 import type { ParkReading } from '../frontback/rules.ts'
 import { sideOf, squareCells, type FbPen } from '../frontback/park.ts'
@@ -294,6 +294,11 @@ export function coatShare(area: Area, pen: Pick<FbPen, 'id' | 'species' | 'coat'
   if (area.site.pens.some((p) => p.id !== pen.id && p.species === pen.species && p.coat === pen.coat && p.id < pen.id)) return 1
   return asFirst(nth)
 }
+/** What anybody sees from the rail of what an animal was born with. */
+const SEEN: readonly Trait[] = ['size', 'marking', 'crown', 'glow']
+/** Whether it shows something all over that none of its kind who stood here before it does (R373): what was bred for is nobody's second. */
+export const newLook = (area: Area, pen: Pick<FbPen, 'id' | 'species' | 'genes'>): boolean =>
+  SEEN.some((t) => shown(pen.genes, t).some((s) => s.n === 2 && !area.site.pens.some((p) => p.id < pen.id && p.species === pen.species && count(p.genes, t, s.copy) === 2)))
 /** What makes the so-manieth of its kind draw as the first of them. */
 export const asFirst = (nth: number): number => 1 / NOVELTY[Math.min(nth, NOVELTY.length) - 1]!
 

@@ -15,7 +15,7 @@ import type { Copy, Genes, Trait } from '../data/genes.ts'
 import type { HunterKind, PreyKind } from '../data/island.ts'
 import type { Furnished } from '../frontback/packing.ts'
 import type { Attention, Drawing, FbPark, Had, PenLook, Turn } from '../frontback/park.ts'
-import type { Hold, Talk } from '../running/state.ts'
+import type { Hold, Offer, Talk } from '../running/state.ts'
 import type { EscapeResult } from '../control/result.ts'
 
 /** A resort the player built, or the hotel that came with the landing. Its ground is in the site (`site.grounds`, same id). */
@@ -193,6 +193,18 @@ export interface Lost {
   readonly tries: number
 }
 
+/** Something he gave in the zoo's last year, and to whom (given.ts): the month's offer it was, whom it was about, and the days after the landing at which it turns up. */
+export interface Given {
+  readonly kind: Offer['kind']
+  readonly nth: number
+  readonly species: SpeciesId
+  /** The name it had in the zoo; and its number among the island's kin, where it came along. */
+  readonly name: string
+  readonly who?: number
+  readonly on: number
+  readonly came?: true
+}
+
 export interface LetterOutcome { readonly id: LetterId; readonly day: number; readonly how: 'met' | 'late' | 'missed' }
 
 /** A day gone by: who slept here that night, and the day's money. */
@@ -201,8 +213,12 @@ export interface Night { readonly day: number; readonly beds: number; readonly i
 /** What the zoo hands over at the landing: its money, its animals, and the kinds of escape met there. */
 export interface ZooLeft {
   readonly cashM: number
+  /** What the island council sends for it, $M; absent: what it sends for a zoo nobody counted (data/theMove.ts LANDING). */
+  readonly councilM?: number
   readonly crates: readonly Omit<Crate, 'key' | 'zoo'>[]
   readonly met?: readonly CaseKind[]
+  /** What he gave there in its last year, the first asked first. */
+  readonly given?: readonly Pick<Given, 'kind' | 'nth' | 'species' | 'name'>[]
   /** The zoo's gondola, packed: the first line on the island opens with it. */
   readonly gondola?: LineCrate
   /** His coasters on paper (R325): those that stood in the zoo, and every drawing he has kept, to be set down in any area. */
@@ -258,6 +274,8 @@ export interface Isle {
   /** Those of ours that got away and are out there (R331), the longest gone first, absent while there is none; and the last one's key. */
   readonly lost?: readonly Lost[]
   readonly lostKeys?: number
+  /** What he gave in the zoo's last year, the first to turn up first; absent where he gave nothing. */
+  readonly given?: readonly Given[]
 }
 
 /** Something that happened as the clock ran, for the screen to say where it happened. */
@@ -277,6 +295,8 @@ export type Happened =
   /** An animal is out (the clock goes on a moment, then stands), and it is over; the big one has come. */
   | { readonly kind: 'out'; readonly area: HeartId; readonly pens: readonly number[] }
   | { readonly kind: 'back'; readonly area: HeartId; readonly result: EscapeResult }
+  /** Something of what he gave in the zoo's last year has turned up; `name`: what the animal is called by now. */
+  | { readonly kind: 'given'; readonly given: Given; readonly name: string }
   /** One went for its electric fence, and it held. */
   | { readonly kind: 'held'; readonly area: HeartId; readonly pen: number }
   | { readonly kind: 'big' }

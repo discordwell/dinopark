@@ -25,6 +25,7 @@ import { bigComes, bigSettled, morningAfterBig } from './bigOne.ts'
 import { broods } from './broods.ts'
 import { askable, guns, heldFor, leaseTakes, letterDue, lettersMet, night, wishesMet, type Passed } from './day.ts'
 import { escapeOver, heldOn, isOut, talkOf } from './escapes.ts'
+import { givenComes } from './given.ts'
 import { lostHour } from './lost.ts'
 import { ordersCome } from './orders.ts'
 import { readIsle, type AreaReading, type IsleReading } from './reading.ts'
@@ -201,6 +202,7 @@ function dawn(r: IsleRun): void {
   r.isle = askable(r.isle)
   // A wish that is met as it opens is thanked for and never asked: the groom asked for water by a loop that had it (day-2, 2026-12-25).
   take(r, wishesMet(r.isle))
+  take(r, givenComes(r.isle))
   r.began = r.isle
 }
 

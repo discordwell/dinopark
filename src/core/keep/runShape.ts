@@ -2,7 +2,7 @@
 import type { Aim, Case, CaseKind, Order, TimedOrder } from '../control/state.ts'
 import type { Fight } from '../control/escape.ts'
 import type { EscapeResult } from '../control/result.ts'
-import type { MoveLineId } from '../data/theMove.ts'
+import { LANDING, type MoveLineId } from '../data/theMove.ts'
 import { SCENERY_DOES } from '../data/scenery.ts'
 import type { Carried, MoveState } from '../frontback/move.ts'
 import { N } from '../frontback/park.ts'
@@ -45,7 +45,8 @@ const tally = thing<DayTally>({
   day: num, guests: num, counted: num, byHalf: counts, takenM: num, keptM: num, escapesM: num, pens: mapOf(num, penDay), thoughts: recordOf(thought, num) as Shape<DayTally['thoughts']>, carried: maybe(mapOf(num, mapOf(num, num))),
 })
 export const talk = thing<Talk>({ share: num, from: num, ticks: num, pen: num, name: str })
-const offer = thing<Offer>({ kind: namesOf<Offer['kind']>({ buyer: 1, company: 1, sign: 1, film: 1, class: 1, museum: 1, camp: 1 }), month: num, until: num, pen: num, species, m: num, nth: num })
+export const offerKind = namesOf<Offer['kind']>({ buyer: 1, company: 1, sign: 1, film: 1, class: 1, museum: 1, camp: 1 })
+const offer = thing<Offer>({ kind: offerKind, month: num, until: num, pen: num, species, m: num, nth: num, taken: maybe(str) })
 const sealed = thing<Sealed>({ round: num, opensOn: num })
 
 const moveLine = namesOf<MoveLineId>({ goodNews: 1, badNews: 1, clock: 1, noDice: 1, nothingGreat: 1, lease: 1, resorts: 1 })
@@ -54,7 +55,7 @@ const evening = thing<Evening>({ on: num, hung: num, month: num, pen: num, name:
 /** The year the zoo has to close, without the zoo: that is the run's own (keep.ts puts it back). */
 export type YearLeft = Omit<MoveState, 'park'>
 const year = thing<YearLeft>({
-  month: num, said: list(moveLine), paid: orNull(num), moved: orNull(thing<Carried>({ month: num, forced: bool, cashM: num, animals: list(species), waited: num, heard: list(moveLine) })),
+  month: num, said: list(moveLine), paid: orNull(num), moved: orNull(thing<Carried>({ month: num, forced: bool, cashM: num, councilM: later(num, LANDING.usualM), animals: list(species), waited: num, heard: list(moveLine) })),
 })
 
 /** What of a zoo's clock is kept. What has happened is not: the screen has shown it, and no rule reads it. */

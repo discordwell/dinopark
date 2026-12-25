@@ -11,7 +11,7 @@ import type { IsleRun } from '../../core/areas/run.ts'
 import type { Show } from '../../core/areas/net.ts'
 import { PIECE_ID } from '../../core/areas/site.ts'
 import type { Area } from '../../core/areas/state.ts'
-import { HEART, NET, RATING, areaSpec, type AreaId, type HeartId, type LetterId, type PieceKind, type WishId } from '../../core/data/areas.ts'
+import { HEART, HOLD, NET, RATING, areaSpec, type AreaId, type HeartId, type LetterId, type PieceKind, type WishId } from '../../core/data/areas.ts'
 import type { Tag } from '../../core/data/frontBack.ts'
 import type { NightReport } from '../../core/frontback/morning.ts'
 import type { Shelf, Tile, Where } from '../../core/areas/where.ts'
@@ -64,6 +64,9 @@ export const ANIMAL_NOTE = {
   zoo: 'Came with us from the zoo.',
   saddle: 'The grooms can saddle it.',
   coat: 'Nobody has seen a coat like it: it draws as a first.',
+  look: 'No other of its kind here looks like this: it draws as a first.',
+  pair: 'They come to see the two of them.',
+  drawn: 'You drew it, and nobody else has one: half as many more come for it.',
   breed: (name: string): string => `They come to see a ${name}: it draws as a first.`,
   sees: (what: string): string => `A tower here would see ${what}.`,
   near: (names: readonly string[]): string => `From its platform you also see ${names.slice(0, 3).join(', ')}. With three kinds that go together, like three hunters, a button here raises a viewing tower: more guests for all three.`,
@@ -377,13 +380,16 @@ export const SAY = {
   dearer: (byM: number): string => `Once it is ours the others cost $${byM}M more.`,
   /** Over the purse, until they are paid: three players were in debt by them before they knew there were any (2026-12-22). */
   billsAt: (hour: number): string => `Bills at ${hour}:00`,
+  /** Their own row, so that whoever wants money back finds it (R373); and on a station's card, what sends its men away. */
+  guards: 'Guards, fences',
+  guardsGo: 'Send them home',
   billsTake: (m: number, hour: number): string => `The bills at ${hour}:00 take ${money(m)}, more than this leaves`,
   leaseIs: (m: number, share: number, over: number): string => `$${m}M, and ${Math.round(share * 100)}% of what comes in over $${over}M: it moves with every guest`,
   givenStands: 'It came with the island, and stays where it is.',
   crosses: (riders: number): string => (riders > 0 ? `It would cross the loop: ${riders} fewer ${riders === 1 ? 'rider' : 'riders'}` : 'It would cross the riding loop'),
   inView: (names: readonly string[]): string => `Those who come to see ${names.length > 2 ? `${names.slice(0, 2).join(', ')} and ${names.length - 2} more` : names.join(' and ')} would look at it`,
   /** On the tiles of the build tab, before anything teaches it the hard way. */
-  stationDoes: (road: number, have: boolean): string => `Its men go after what gets out. ${have ? 'We have one here' : road > 0 ? `None here: they come by road, ${road} seconds` : 'Only the command center’s guards are here'}`,
+  stationDoes: (road: number, have: boolean): string => `Its men go after what gets out, for ${money(HOLD.station)} a day. ${have ? 'We have one here' : road > 0 ? `None here: they come by road, ${road} seconds` : 'Only the command center’s guards are here'}`,
   planesBring: (seats: number, more: number, rooms: boolean): string => `${seats} seats: ${more >= 1 ? `${more} more would come${rooms ? ', and then the rooms are full' : ''}` : rooms ? 'nobody more, the rooms are full' : 'nobody more wants to come yet'}`,
   rangeCosts: (sideM: number): string => `$${sideM.toFixed(2)}M for each square along the fence, and its gate’s path`,
   /** At the edge of an area, and from too high. */

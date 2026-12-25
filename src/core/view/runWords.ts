@@ -3,7 +3,7 @@
  * thinks is what a guest would say; what a pen or a path lacks names the thing and nothing else.
  */
 import { KEY } from './keyNames.ts'
-import { BRIDGE, NEAR_MISS, SCENE_BONUS, type Tag } from '../data/frontBack.ts'
+import { BRIDGE, FB_FENCE, NEAR_MISS, SCENE_BONUS, type Tag } from '../data/frontBack.ts'
 import { RUN_KEEPERS } from '../data/running.ts'
 import type { Need } from '../frontback/players.ts'
 import type { EscapeResult } from '../control/result.ts'
@@ -191,9 +191,9 @@ export const CARD_WORDS = {
   rail: (now: number, looked: string): string => (now > 0 ? `${count(now, 'guest')} at the rail. ${looked}` : looked),
   fence: 'Electric fence',
   /** Said where it is bought, and true to the throw (core/running/escapes.ts): two strangers paid for it again and again, and saw the very animal get out. */
-  fenceDoes: 'It stops the first try, and after that one in two. Wire stops none.',
+  fenceDoes: `${sum(FB_FENCE.electric.dayM)} a day. It stops the first try, and after that one in two. Wire stops none.`,
   /** Once it has done so. */
-  fenceHeld: (n: number): string => `It stops one try in two. ${n === 1 ? 'Once' : n === 2 ? 'Twice' : `${n} times`} so far.`,
+  fenceHeld: (n: number): string => `${sum(FB_FENCE.electric.dayM)} a day. It stops one try in two. ${n === 1 ? 'Once' : n === 2 ? 'Twice' : `${n} times`} so far.`,
   /** Beside the guests a second tower brings: the pen whose tower it takes from. */
   towerShares: (pen: string): string => `It shares two animals with ${pen}’s tower, which loses a quarter.`,
   towerDoes: (guests: number): string => (guests > 0 ? `A storey higher, to see them all at once. ${guests} more guests a day.` : 'No more guests for it.'),
@@ -412,7 +412,7 @@ export const LOBBY_SAYS = {
 /** A month passed with one click (R329): the button, while it goes by, and what it brought. */
 export const PASS = { button: 'On to next month', brought: (guests: number, month: number): string => `and ${count(guests, 'guest')} in month ${month}` } as const
 /** The town told goodbye, once the island is named: the button, and what it does. */
-export const GOODBYE = { button: 'Say goodbye to the town', does: 'Everyone comes once more this month, and few after.' } as const
+export const GOODBYE = { button: 'Say goodbye to the town', does: 'Everyone comes once more this month, and few after. The council counts them.' } as const
 
 /** A letter that lies there, not opened (R308): on the strip, and the assistant's words as the first one comes. */
 export const SEALED = {
@@ -447,6 +447,9 @@ export const RUN_STRIP = {
 /** The next of the day's bills, under the clock before it goes (R327; zoo-3: "every morning at 08:00 -$200k, I think it is food. No one said"). */
 export const BILL_NEXT = {
   is: (hour: number, rides: boolean): string => `${String(hour).padStart(2, '0')}:00 food, wages${rides ? ', rides' : ''}`,
+  /** Their own row, so that whoever wants money back finds it (R373). */
+  fences: (hour: number): string => `${String(hour).padStart(2, '0')}:00 electric fences`,
+  fencesWhy: 'The current, and the men who walk along it. A fence comes down again on its animal’s card.',
   m: (m: number): string => `−${sum(m)}`,
   why: 'The keepers’ yards, the food, the vet for any animal no keeper feeds, and once a day what each gondola and coaster costs to run.',
   /** While an ask runs on money lent, or on a day late: what goes, and when. */

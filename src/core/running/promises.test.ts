@@ -153,7 +153,8 @@ it('gives back what land cost that was bought in the last days before the zoo is
   } })
   expect(run.stage).toBe('closing')
   expect(had).toBeLessThan(60)
-  expect(told).toBeCloseTo(60 - had, 6)
+  // And what he had bought himself in the days before it.
+  expect(told).toBeGreaterThanOrEqual(60 - had - 1e-6)
 }, 60_000)
 
 // play-run-2: "That cost $0.1M" after a card that said $150K.

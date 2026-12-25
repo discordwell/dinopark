@@ -270,6 +270,9 @@ export function askedSays(species: SpeciesId, wants: readonly Asked[]): string {
 export const WHOM_SAYS = (w: Whom): string => (w === 'any' ? 'Any kind' : w === 'hunter' ? 'A hunter' : w === 'grazer' ? 'A plant-eater' : cap(`a ${animalName(w).toLowerCase()}`))
 export const SAY_ORDER = {
   first: (from: string): string => `There is a letter for us that is not from the council. ${from} would like to buy an animal, and says which.`,
+  /** One that the animal he has drawn would do for (R373): as it comes, and on the board. */
+  like: (from: string, name: string): string => `${from} has written to us. What they want sounds a lot like ${name}. The letter is on the board.`,
+  drawn: (name: string): string => `${name} will do, once there is one. So will a brother or sister that shows this.`,
   sent: (name: string): string => `${name} is packed, with a label and a blanket.`,
   fits: (name: string, from: string): string => `${name} is grown, and just what ${from.charAt(0).toLowerCase()}${from.slice(1)} wrote for. The letter is on the board.`,
   none: 'Nobody here shows that yet.',

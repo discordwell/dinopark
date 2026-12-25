@@ -45,6 +45,8 @@ window: it steps, clicks, drags and shoots in the order given (`near:` brings th
 `node tools/play/wise/zoo.ts all` plays whole zoos by one who knows every rule and wants one thing only (one kind of animal, only rides, nothing beyond
 the ask, letters left lying, no lobbyists, each fence): a line of JSON a game, to be set seed by seed against `wise`. `node tools/play/wise/choices.ts` takes one zoo
 at the hour a card or a button comes and goes on with it both ways, nothing else touched: what each side of the decision gives, without the noise of two games.
+`node tools/play/wise/isle.ts all` does the same for whole islands, beside `sensible` (`--still`: his choices cost him no time; one standard error of 24 islands is a twentieth of the takings, so take 48).
+Each of them plays with other numbers for one run by `--set=RUN_TALK.hurtDays=2,LAB.nudgeM=1` (`tools/areas/numbers.ts`). `board.ts` finds an island with an order board to look at.
 
 ## The night
 

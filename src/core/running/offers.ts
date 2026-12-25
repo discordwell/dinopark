@@ -131,6 +131,8 @@ export function answerOffer(run: Run, take: boolean): boolean {
       run.campers = offer.until
     }
   }
+  // Whoever was told yes is met again on the island (areas/given.ts).
+  run.offered[run.offered.findLastIndex((o) => o.month === offer.month)] = { ...offer, taken: pen.name }
   run.offer = null
   return true
 }

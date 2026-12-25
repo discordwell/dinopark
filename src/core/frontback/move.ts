@@ -17,6 +17,8 @@ export interface Carried {
   /** True when the clock's end took the move for him. */
   readonly forced: boolean
   readonly cashM: number
+  /** What the island council sends, $M (running/council.ts). */
+  readonly councilM: number
   readonly animals: readonly SpeciesId[]
   /** Months with the gate shut and everything in crates, before the assistant had found the island: 0 for one who stayed till then. */
   readonly waited: number
@@ -85,7 +87,7 @@ export function monthNetM(park: FbPark): number {
 }
 
 const carry = (s: MoveState, forced: boolean, waited = 0, heard: readonly MoveLineId[] = []): Carried => ({
-  month: s.month, forced, cashM: s.park.cashM, animals: s.park.pens.map((p) => p.species), waited, heard,
+  month: s.month, forced, cashM: s.park.cashM, councilM: LANDING.usualM, animals: s.park.pens.map((p) => p.species), waited, heard,
 })
 /** Whether he may leave now. */
 export const mayLeave = (s: MoveState): boolean => !s.moved && (s.said.includes('lease') || s.month >= MOVE_CLOCK.leaveFrom)
@@ -123,13 +125,13 @@ export function stepMove(s: MoveState, input: MoveInput): MoveOutcome {
 }
 
 /** The money the island starts with: the zoo's, and what the council's letter brings. */
-export const landedM = (cashM: number): number => Math.max(0, cashM) + LANDING.councilM
+export const landedM = (cashM: number, councilM: number = LANDING.usualM): number => Math.max(0, cashM) + councilM
 
 /**
  * What the island council adds to the zoo's money, and the cash the island opens with (round twenty-two: the last card said
  * $101.8M and the island opened at $66.8M with nothing said).
  */
-export function landingOf(cashM: number): { readonly councilM: number; readonly startM: number } {
-  const startM = landedM(cashM)
+export function landingOf(cashM: number, councilM: number): { readonly councilM: number; readonly startM: number } {
+  const startM = landedM(cashM, councilM)
   return { councilM: startM - cashM, startM }
 }

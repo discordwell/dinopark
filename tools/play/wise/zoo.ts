@@ -5,6 +5,8 @@
  *
  * A line of JSON a game. `worth` is the money and the animals at their price as he leaves; compare two ways seed by seed.
  */
+// --set=RUN_TALK.hurtDays=2: other numbers for a run.
+import '../../areas/numbers.ts'
 import type { SpeciesId } from '../../../src/contract/park.ts'
 import { FB_SPECIES, ROUNDS } from '../../../src/core/data/frontBack.ts'
 import { RUN_CLOCK } from '../../../src/core/data/running.ts'
@@ -18,13 +20,15 @@ import { reading } from '../../../src/core/frontback/hand.ts'
 import { closeKinds } from '../../../src/core/frontback/scenery.ts'
 import { isShipped, shipM } from '../../../src/core/frontback/coasterAct.ts'
 import { leaseMonth } from '../../../src/core/frontback/move.ts'
+import { isDressed } from '../../../src/core/frontback/packing.ts'
+import { councilOf } from '../../../src/core/running/council.ts'
 import { attentionOrder } from '../../../src/core/frontback/attention.ts'
 import type { CommanderName } from '../../../src/core/control/commanders.ts'
 import type { EscapeResult } from '../../../src/core/control/result.ts'
 import { createRng, type Rng } from '../../../src/core/rng.ts'
 import { DAY_TICKS, ofDay, tickAt } from '../../../src/core/running/clock.ts'
 import { COASTER_BUILDER } from '../../../src/core/running/coasterBuilders.ts'
-import { dueEscape, likelies } from '../../../src/core/running/escapes.ts'
+import { caseNow, dueEscape } from '../../../src/core/running/escapes.ts'
 import { eveningBrings, eveningRefused, ridesOpen } from '../../../src/core/running/evening.ts'
 import { gardenNow } from '../../../src/core/running/gardener.ts'
 import { LINE_BUILDER } from '../../../src/core/running/lineBuilders.ts'
@@ -45,7 +49,11 @@ export interface Closing {
   readonly evenings: number
   readonly builds: boolean
   readonly ship: boolean
+  /** He goes on with the garden, and gives every pen a look of its own. */
+  readonly fine?: boolean
 }
+/** The round whose letter is the Ministry's. */
+const ENDS_AT = 3
 const LEAVES: Closing = { lobby: true, stays: 1, offers: 'sensible', sale: 'pen', goodbye: true, evenings: -1, builds: true, ship: false }
 
 export interface How {
@@ -67,7 +75,8 @@ export interface How {
   readonly coasters?: number
   /** Nothing beyond the party's ask. */
   readonly onlyAsk?: boolean
-  readonly post?: 'opens' | 'waits'
+  /** 'last': the Ministry's letter alone lies till it opens itself. */
+  readonly post?: 'opens' | 'waits' | 'last'
   readonly desk?: CommanderName
   readonly closing?: Partial<Closing>
 }
@@ -117,6 +126,12 @@ export const WAYS: Readonly<Record<string, How>> = {
   evening2: { ...WISE, closing: { evenings: 2 } },
   closingIdle: { ...WISE, closing: { builds: false } },
   ship: { ...WISE, closing: { ship: true } },
+  // The same months, once with not a click and once spent on the zoo (R373): `idle8` and `fine8` till the island is named by itself, `idle5` and `fine5` with the lobbyists paid.
+  ...Object.fromEntries(([[5, true, 1], [8, false, 1], [12, false, 12]] as const).flatMap(([till, lobby, stays]) => [
+    [`idle${till}`, { ...WISE, onlyAsk: true, post: 'last', closing: { lobby, stays, offers: 'none', sale: 'none', builds: false } } satisfies How],
+    [`fine${till}`, { ...WISE, closing: { lobby, stays, evenings: 1, fine: true } } satisfies How],
+    [`stops${till}`, { ...WISE, closing: { lobby, stays, offers: 'none', sale: 'none', builds: false } } satisfies How],
+  ])),
 }
 
 type Kind = 'pen' | 'yard' | 'tower' | 'land' | 'move' | 'fence' | 'line' | 'coaster' | 'decor' | 'furniture' | 'other'
@@ -145,7 +160,7 @@ function decide(run: Run, park: FbPark, how: How, mind: Mind): Action | null {
   const closing = run.stage === 'closing', ask = askOf(run), now = drawsOf(park)
   const enough = how.onlyAsk && (closing || ask === null || now >= ask * 1.05)
   const fenceOf = (s: SpeciesId): FenceKind => (how.fence === 'electric' || (how.fence === 'hunters' && FB_SPECIES[s].tags.includes('hunter')) ? 'electric' : 'wire')
-  if (how.fence === 'warned') { const l = likelies(park)[0], p = l && park.pens.find((x) => x.id === l.pen); if (p && p.fence === 'wire' && park.cashM > 3 && park.round >= 1) return { type: 'fence', id: p.id, fence: 'electric' } }
+  if (how.fence === 'warned') { const p = park.pens.find((x) => x.id === caseNow(run)?.pens[0]); if (p && p.fence === 'wire' && park.cashM > 3 && park.round >= 1) return { type: 'fence', id: p.id, fence: 'electric' } }
   if (how.yards) for (const p of reading(park).pens) if (p.lack === 'bowl' && once(`feed:${p.pen.id}:${park.pens.length}:${park.day}`)) { const a = feedPen(park, p.pen.id, 'optimiser'); if (a) return a }
   if (enough) return null
   if (how.base) { const a = closing ? sensibleClick(park) : PLAYER[how.base](park, mind.memo); if (a) return a }
@@ -206,7 +221,7 @@ function leave(run: Run, c: Closing, mind: Mind, put: (e: Entry) => boolean): 'd
 }
 
 export function playWay(seed: number, name: string, how: How, seen?: (run: Run) => void) {
-  const run = startRun({ seed, endsAt: 3 }), S = RUN_CLOCK.ticksASecond, rng: Rng = createRng(seed).fork(`wise:${name}`)
+  const run = startRun({ seed, endsAt: ENDS_AT }), S = RUN_CLOCK.ticksASecond, rng: Rng = createRng(seed).fork(`wise:${name}`)
   const mind: Mind = { laid: 0, coasters: 0, tried: new Set(), memo: newMemo() }, c: Closing = { ...LEAVES, ...how.closing }
   const spent: Partial<Record<Kind, number>> = {}, n: Partial<Record<Kind, number>> = {}, escapes: EscapeResult[] = [], days: { cash: number; guests: number; pens: number; draws: number }[] = [], entries: Entry[] = []
   let quiet = run.tick, due = 8 * S, lastAct = 0, idle = 0, longest = 0, looks = 0, open = 0, rich = 0, clicks = 0
@@ -219,14 +234,15 @@ export function playWay(seed: number, name: string, how: How, seen?: (run: Run) 
   }
   while (run.park.day < 60 && run.stage !== 'moved' && !run.cut) {
     if (run.escape && !runs(run)) { const result = playedBy(run, run.escape, how.desk ?? 'good'); escapes.push(result); put({ tick: run.tick, kind: 'result', result }); quiet = run.tick; continue }
-    if (run.sealed && how.post !== 'waits') put({ tick: run.tick, kind: 'open' })
+    if (run.sealed && how.post !== 'waits' && !(how.post === 'last' && run.sealed.round === ENDS_AT)) put({ tick: run.tick, kind: 'open' })
     if (news.tick < 0 && run.stage === 'closing') { news.tick = run.tick; news.cash = cashOf(run); news.guests = run.past.at(-1)?.guests ?? 0; news.pens = run.park.pens.length }
     if (run.tick >= due && !run.escape) {
       const said = run.stage === 'closing' ? leave(run, c, mind, put) : null
       if (said === 'gone') break
       const park: FbPark = { ...run.park, cashM: cashOf(run) }
       let a = said || (run.stage === 'closing' && !c.builds) ? null : decide(run, park, how, mind)
-      if (!a && how.garden && run.stage === 'rounds' && !how.onlyAsk) a = gardenNow(park)
+      if (!a && how.garden && (run.stage === 'rounds' || (c.fine && run.stage === 'closing')) && !how.onlyAsk) a = gardenNow(park)
+      if (!a && c.fine && run.stage === 'closing') { const p = park.pens.find((x) => !isDressed(x)); if (p) a = { type: 'dress', id: p.id, look: { fence: 1, ground: 1, plants: 1, sign: 1 } } }
       due = run.tick + (a && put({ tick: run.tick, kind: 'act', action: a }) ? 6 + rng.next() * 8 : 4) * S
     }
     if (!runs(run)) continue
@@ -245,13 +261,13 @@ export function playWay(seed: number, name: string, how: How, seen?: (run: Run) 
     if (ofDay(run.tick) === 0) days.push({ cash: Math.round(cashOf(run)), guests: run.past.at(-1)?.guests ?? 0, pens: run.park.pens.length, draws: Math.round(drawsOf(run.park)) })
     seen?.(run)
   }
-  const cash = run.move?.moved?.cashM ?? cashOf(run), animals = [...run.park.pens.map((p) => p.species), ...(run.park.ahead ?? []).map((x) => x.species)], animalsM = animals.reduce((m, s) => m + FB_SPECIES[s].priceM, 0)
+  const cash = run.move?.moved?.cashM ?? cashOf(run), animals = [...run.park.pens.map((p) => p.species), ...(run.park.ahead ?? []).map((x) => x.species)], animalsM = animals.reduce((m, s) => m + FB_SPECIES[s].priceM, 0), councilM = run.move?.moved?.councilM ?? councilOf(run).m
   return {
     run,
     entries,
     row: {
       way: name, seed, met: run.park.record.map((r) => (r.met ? r.day : -r.day)), asks: ROUNDS.slice(0, 3).map((r) => r.guests), newsDay: Math.floor(news.tick / DAY_TICKS) + 1, newsCash: news.cash, newsGuests: news.guests, newsPens: news.pens,
-      month: run.move?.month ?? 0, day: run.park.day + 1, minutes: run.tick / S / 60, cash, animals: animals.length, animalsM, worth: cash + animalsM, best: Math.max(0, ...run.past.map((d) => d.guests)),
+      month: run.move?.month ?? 0, day: run.park.day + 1, minutes: run.tick / S / 60, cash, animals: animals.length, animalsM, worth: cash + animalsM, council: councilM, landed: Math.max(0, cash) + councilM + animalsM, goodbye: councilOf(run).goodbye ?? 0, best: Math.max(0, ...run.past.map((d) => d.guests)),
       clicks, n, spent, escapes: escapes.length, held: run.holds?.length ?? 0, hurt: escapes.reduce((m, e) => m + e.hurt, 0), bill: escapes.reduce((m, e) => m + e.billM, 0), longest, open: open / Math.max(1, looks), rich: rich / Math.max(1, looks), taken: run.past.reduce((m, d) => m + d.takenM, 0), kept: run.past.reduce((m, d) => m + d.keptM, 0), days,
     },
   }

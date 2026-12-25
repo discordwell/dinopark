@@ -66,11 +66,15 @@ export const FB_SPECIES: Readonly<Record<SpeciesId, FbSpecies>> = {
 }
 
 export type FenceKind = 'wire' | 'electric' | 'moat'
-export const FB_FENCE: Readonly<Record<FenceKind, { priceM: number; risk: number; view: number }>> = {
-  /** [draft E] prices and risk; the moat's view cut ("a moat costs appeal") [draft E]. */
-  wire: { priceM: 0, risk: 1, view: 1 },
-  electric: { priceM: 3, risk: 0.5, view: 1 },
-  moat: { priceM: 6, risk: 0.25, view: 0.9 },
+export const FB_FENCE: Readonly<Record<FenceKind, { priceM: number; dayM: number; risk: number; view: number }>> = {
+  /**
+   * [draft E] risk; the moat's view cut ("a moat costs appeal") [draft E]. `dayM`: $M a day on the running clock, for the current and the men who
+   * walk along it (R373). A strong fence was paid for once and never thought of again, and "security is expensive and it should feel like something
+   * that you, the player, want to cut" (the owner, 2026-12-20): so it is cheap to put up and dear to keep. Round the one THREAT names it is worth it in 14 zoos of 24 once the first escape is over. [measured: tools/play/wise/choices.ts]
+   */
+  wire: { priceM: 0, dayM: 0, risk: 1, view: 1 },
+  electric: { priceM: 1, dayM: 0.08, risk: 0.5, view: 1 },
+  moat: { priceM: 6, dayM: 0.05, risk: 0.25, view: 0.9 },
 }
 
 /** 04 3.7: 0, 40, 70 or 100 percent by stars. [04] */

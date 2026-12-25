@@ -11,7 +11,7 @@ import { FB_SPECIES } from '../data/frontBack.ts'
 import { createRng } from '../rng.ts'
 import { ownedOf, type Owned } from './bred.ts'
 import { isHunter } from './hatchery.ts'
-import { areaOf, type Isle, type Order } from './state.ts'
+import { areaOf, type Isle, type Order, type Want } from './state.ts'
 
 export const isWhom = (whom: Whom, species: SpeciesId): boolean => whom === 'any' || (whom === 'hunter' ? isHunter(species) : whom === 'grazer' ? !isHunter(species) : whom === species)
 /** How much of one thing an animal shows: 0, 1 (a little) or 2 copies. */
@@ -52,18 +52,37 @@ function drawn(isle: Isle, easy: boolean, lately: readonly string[]): Omit<Order
   return f ? { id: f.id, whom: f.whom, wants: f.wants, ...(f.gives ? { gives: f.gives } : {}) } : one()
 }
 
+/** What somebody could ask for of the animal he has drawn, each trait once, as many as the board pays for. */
+const drawnAsks = (want: Want): Asked[] => ORDERS_ONE.filter((w, i, all) => showsOf(want.genes, w) > 0 && all.findIndex((x) => x[0] === w[0] && showsOf(want.genes, x) > 0) === i).slice(0, BOARD.paysM.length)
+/** Whether an order is for the animal he has drawn, two things of it at the least where he drew as many (R373): it would do as he drew it, and so would a brother that shows as much. */
+export const forHis = (isle: Isle, o: Pick<Order, 'whom' | 'wants'>): boolean => { const { want } = isle.bred; return want !== null && o.wants.length >= Math.min(2, drawnAsks(want).length) && fills(o, want) > 0 }
+/** Somebody who asks for it: one who always writes for such a one, or somebody who asks for all of it. Null while he has drawn nothing that anybody asks for. */
+function alsoWanted(isle: Isle): Omit<Order, 'key'> | null {
+  const { bred } = isle, wants = bred.want ? drawnAsks(bred.want) : [], up = new Set(bred.orders.map((o) => o.id)), late = bred.wrote ?? []
+  if (!wants.length) return null
+  const form = ORDERS_MORE.find((f) => !f.gives && (!f.needs || areaOf(isle, f.needs)) && !up.has(f.id) && !late.includes(f.id) && forHis(isle, f))
+  if (form) return { id: form.id, whom: form.whom, wants: form.wants }
+  const who = [...wants].sort((a, b) => Number(up.has(a[1])) - Number(up.has(b[1])) || late.indexOf(a[1]) - late.indexOf(b[1]))[0]!
+  return { id: who[1], whom: wants.length > 1 ? bred.want!.species : 'any', wants }
+}
+
 /** Whether somebody here could fill one of these. */
 const anyFills = (isle: Isle): boolean => isle.bred.orders.some((o) => mayGo(isle, o).length > 0)
-/** The morning's post: one more order where the board has room, for something he has while nothing on it is. */
+const posted = (isle: Isle, o: Omit<Order, 'key'>): Isle => {
+  const { bred } = isle, key = bred.lastOrder + 1
+  return { ...isle, bred: { ...bred, orders: [...bred.orders, { ...o, key }], lastOrder: key, wrote: [...(bred.wrote ?? []).filter((id) => id !== o.id), o.id].slice(-WROTE) } }
+}
+/** The morning's post: one more order where the board has room, for something he has while nothing on it is. And while none is for what he has drawn, one that is, whatever hangs there. */
 export function ordersCome(isle: Isle): Isle {
   const { bred } = isle
-  if (bred.clutches < BOARD.after || bred.orders.length >= BOARD.open) return isle
+  if (bred.clutches < BOARD.after) return isle
+  const his = bred.want && BOARD.wanted > 0 && bred.orders.length < BOARD.open + BOARD.wanted && !bred.orders.some((o) => forHis(isle, o)) ? alsoWanted(isle) : null
+  if (his) return posted(isle, his)
+  if (bred.orders.length >= BOARD.open) return isle
   // Whoever wrote of late does not write the same again (breeds-2: the harbour police's letter, twice in two days); but somebody writes for what is here, if only they can.
   const easy = !anyFills(isle), lately = bred.wrote ?? [], can = (o: Omit<Order, 'key'> | null): boolean => o !== null && (!easy || mayGo(isle, { ...o, key: 0 }).length > 0)
   const fresh = drawn(isle, easy, lately), o = can(fresh) ? fresh : drawn(isle, easy, []) ?? fresh
-  if (!o) return isle
-  const key = bred.lastOrder + 1
-  return { ...isle, bred: { ...bred, orders: [...bred.orders, { ...o, key }], lastOrder: key, wrote: [...lately.filter((id) => id !== o.id), o.id].slice(-WROTE) } }
+  return o ? posted(isle, o) : isle
 }
 /** How many of the last who wrote are remembered. */
 const WROTE = 8

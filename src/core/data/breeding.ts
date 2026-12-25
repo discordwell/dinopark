@@ -12,12 +12,15 @@ import type { Copy, Trait } from './genes.ts'
 /**
  * A lamp room with a yard before it, for any area that has no hatchery (R291). `nests`: pairs that may lay at once; `lamps`:
  * clutches on the lamp; `room`: young its yard holds.
+ *
+ * Its price, an egg's and the laboratory's are those at which working for an animal he has drawn costs a player a twentieth of what the island takes, in
+ * place of an eighth (R373). [tuned: tools/play/wise/isle.ts, 38 islands]
  */
-export const NURSERY = { side: 3, priceM: 7, upkeepM: 0.35, nests: 2, lamps: 2, room: 3, back: 0.5 } as const
+export const NURSERY = { side: 3, priceM: 4, upkeepM: 0.35, nests: 2, lamps: 2, room: 3, back: 0.5 } as const
 
 export const EGGS = {
   /** What another park gives for an egg not kept, of its kind's price. */
-  soldShare: 0.045,
+  soldShare: 0.08,
   /** The island's first pair has been courting since the zoo: its first clutch comes this many days after the two are settled. */
   firstDays: 0.5,
   /** The share of eggs with a copy that neither parent has, of its own kind: so a clutch is seldom three alike. */
@@ -76,16 +79,16 @@ export const ORDERS_MORE: readonly OrderForm[] = [
   { id: 'aquarium', whom: 'any', wants: [['voice', 'high'], ['marking', 'spots']], gives: ['glow', 'pale'] },
 ]
 /**
- * The board (R292). `open`: orders on it at most; `after`: clutches laid before the first comes. What one pays over what any
+ * The board (R292). `open`: orders on it at most, and `wanted` more while none of them is for what he has drawn (R373); `after`: clutches laid before the first comes. What one pays over what any
  * buyer gives, $M, for one thing, two and three shown fully, half of it for a little; more for a hunter.
  */
-export const BOARD = { open: 3, after: 2, paysM: [7, 18, 36], hunter: 1.4 } as const
+export const BOARD = { open: 3, wanted: 1, after: 2, paysM: [7, 18, 36], hunter: 1.4 } as const
 
 /**
  * The laboratory (R293), in the hatchery's hall. $M and days, both seen before the click. `extra`: the share of written eggs
  * that have one more thing in them than was ordered.
  */
-export const LAB = { nudgeM: 2, writeM: 6, borrowM: 10, writeDays: 1, extra: 0.2, twinShare: 1.5, twinDays: 3 } as const
+export const LAB = { nudgeM: 0.5, writeM: 2, borrowM: 4, writeDays: 1, extra: 0.2, twinShare: 1.5, twinDays: 3 } as const
 /** A sample that comes with a wish done, and from nowhere else as early: the falconer finds one under the net. */
 export const WISH_GIVES: Readonly<Record<string, Asked>> = { flock: ['crown', 'crest'] }
 /**

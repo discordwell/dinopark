@@ -393,7 +393,16 @@ function rule(park: FbPark, action: Action): Outcome {
       const pen = park.pens.find((p) => p.id === action.id)
       if (!pen && lineById(park, action.id)) return sellLine(park, action.id, finish)
       if (!pen && coasterById(park, action.id)) return sellCoaster(park, action.id, finish)
-      if (!pen) return park.buildings.some((b) => b.id === action.id) ? refuse({ code: 'fixed' }) : refuse({ code: 'unknown', id: action.id })
+      const house = pen ? undefined : park.buildings.find((b) => b.id === action.id)
+      if (house?.kind === 'station') {
+        // The guards sent home (R373): what a player who looks for money finds first.
+        const draft = draftOf(park)
+        vacate(draft, house.id)
+        draft.buildings = draft.buildings.filter((b) => b.id !== house.id)
+        prune(draft)
+        return finish(draft, -FB_BUILDING.station.priceM * MOVE.sellShare, NONE)
+      }
+      if (!pen) return refuse(house ? { code: 'fixed' } : { code: 'unknown', id: action.id })
       const draft = draftOf(park)
       vacate(draft, pen.id)
       draft.pens = draft.pens.filter((p) => p.id !== pen.id)

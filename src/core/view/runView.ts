@@ -108,7 +108,8 @@ export function askView(run: Run): AskView | null {
 export interface BillRow { readonly what: string; readonly why: string | null; readonly m: number }
 /** Every sum the clock may still take without a click, the next to come first: the day's bills, what was lent for an ask, the fee of a day late. */
 export function billRows(run: Run): BillRow[] {
-  const next = nextBill(run), out: BillRow[] = next ? [{ what: BILL_NEXT.is(next.hour, next.rides), why: BILL_NEXT.why, m: next.m }] : []
+  const next = nextBill(run), out: BillRow[] = next && next.m > next.fencesM ? [{ what: BILL_NEXT.is(next.hour, next.rides), why: BILL_NEXT.why, m: next.m - next.fencesM }] : []
+  if (next && next.fencesM > 0) out.push({ what: BILL_NEXT.fences(next.hour), why: BILL_NEXT.fencesWhy, m: next.fencesM })
   if (askOf(run) === null) return out
   if (run.park.bridged) out.push({ what: BILL_NEXT.loan(run.park.deadline), why: null, m: BRIDGE.loanM })
   if (run.park.late) out.push({ what: BILL_NEXT.late, why: null, m: NEAR_MISS.feeM })
@@ -214,7 +215,7 @@ export function whyToday(run: Run): Why {
   const all = sightsOf(park).reduce((n, s) => n + s.guests, 0)
   // What is said of the last escape, against everything the zoo draws.
   const talk = talkNow(run) - 1
-  if (run.talk && Math.abs(talk) > 0.02) put(run.talk.pen, talk < 0 ? 'hurt' : 'calm', talk * all)
+  if (run.talk && Math.abs(talk) > 0.01) put(run.talk.pen, talk < 0 ? 'hurt' : 'calm', talk * all)
   // The closing year's own reasons, each for the whole zoo.
   const tonight = eveningNow(run)
   if (tonight && (ahead ?? 0) >= 0) return { ahead, pen: tonight.pen, kind: 'lamps', text: WHY_LINE.lamps(tonight.name) }
@@ -234,7 +235,7 @@ export function shortOf(run: Run, more: More | null): string | null {
     // Twice in one game the pens promised 440, 434 and 436 came, and he said "That should do" to the last (played by hand, 2026-12-23).
     const by = expected(run), why = whyToday(run)
     // While they talk of the hurt it is known in the morning already: "That should do", and 719 of 1040 came (played by hand, 2026-12-23).
-    if (run.talk && talkNow(run) < 0.98 && by < ask) return SHORT_TODAY(by, ask, WHY_LINE.hurt(run.talk.name), ofDay(run.tick) >= GATE_TO)
+    if (run.talk && talkNow(run) < 0.99 && by < ask) return SHORT_TODAY(by, ask, WHY_LINE.hurt(run.talk.name), ofDay(run.tick) >= GATE_TO)
     return ofDay(run.tick) > (GATE_FROM + GATE_TO) / 2 && by < ask ? SHORT_TODAY(by, ask, why.kind !== null && HOLDS_BACK.has(why.kind) ? why.text : '', ofDay(run.tick) >= GATE_TO) : null
   }
   if (more) return SHORT_DRAW(draws, ask, WOULD_BRING(animalName(more.species).toLowerCase(), Math.round(more.gain)))
@@ -543,7 +544,7 @@ export interface AnimalView {
   readonly crateM?: number
   /** Set down since the clock last moved: it can be turned, or taken back whole (R359), in the words of its buttons. */
   readonly justSet?: { readonly turns: boolean; readonly turn: string; readonly back: string }
-  /** And what its electric fence brings back, taken down. */
+  /** What its electric fence brings back, taken down: on the island what it cost, in the zoo nothing but its cost a day. */
   readonly unfenceM?: number
 }
 
@@ -595,7 +596,7 @@ export function animalView(run: Run, pen: number, doing: { readonly what: Doing;
     count: CARD_WORDS.rail(looking.reduce((n, q) => n + q.size, 0), says.count), held: says.held, quote,
     broken: sign?.broken === true, mendsIn: row?.days ?? null, mend: row && row.need === null ? { priceM: row.priceM, affordable: row.priceM <= cash } : null,
     fence: p.fence === 'wire' && run.park.round >= STAR_ROUND.kept ? { priceM: fenceM, affordable: fenceM <= cash } : null,
-    fenced: p.fence === 'electric', stopped: run.holds?.filter((h) => h.pen === p.id).length ?? 0,
+    fenced: p.fence === 'electric', ...(p.fence === 'electric' ? { unfenceM: 0 } : {}), stopped: run.holds?.filter((h) => h.pen === p.id).length ?? 0,
     // The money is the clock's, which has run on since the park was last built in.
     tower: tower.offer ? { ...tower, offer: { ...tower.offer, affordable: tower.offer.priceM <= cash } } : tower, towerBrings: brings, towerShares: shares, towerWanted: frame.need.kind === 'tower' && frame.need.pen === pen,
     moveM: MOVE.priceM, sellM: FB_SPECIES[p.species].priceM * MOVE.sellShare,

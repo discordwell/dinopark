@@ -1,7 +1,7 @@
 /** The shapes (shape.ts) of the island as it is kept, with everybody on it. How to change one: keep.ts. */
 import type { IsleRun } from '../areas/run.ts'
 import {
-  NO_BROOD, type Area, type Bred, type Breed, type Brood, type Clutch, type Courting, type Crate, type Egg, type Flyer, type Head, type Isle, type Jar, type Kin, type LetterOutcome, type Lookout, type Lost, type Night, type Nursery, type Order, type Range,
+  NO_BROOD, type Area, type Bred, type Breed, type Brood, type Clutch, type Courting, type Crate, type Egg, type Flyer, type Given, type Head, type Isle, type Jar, type Kin, type LetterOutcome, type Lookout, type Lost, type Night, type Nursery, type Order, type Range,
   type Resort, type Sky, type Want, type Young,
 } from '../areas/state.ts'
 import { HEART, WISHES, type HeartId, type LetterId, type SpotId, type WishId } from '../data/areas.ts'
@@ -12,7 +12,7 @@ import type { Furnished } from '../frontback/packing.ts'
 import type { HunterKind, PreyKind } from '../data/island.ts'
 import type { LineCrate } from '../frontback/lineAct.ts'
 import { attention, copy, drawing, fence, genes, had, lineCrate, parkShape, penLook, species, trait, turn } from './parkShape.ts'
-import { caseKind, caseShape, hold, talk, walkShape, type WalkKept } from './runShape.ts'
+import { caseKind, caseShape, hold, offerKind, talk, walkShape, type WalkKept } from './runShape.ts'
 import { bool, flag, later, list, mapOf, maybe, namesOf, num, oneOf, orNull, pair, priced, recordOf, str, thing, whole, type Shape } from './shape.ts'
 
 const heart: Shape<HeartId> = namesOf<HeartId>(HEART)
@@ -60,6 +60,7 @@ export const isleShape: Shape<Isle> = thing<Isle>({
   letter: thing<Isle['letter']>({ open: num, by: num, late: bool, decided: list(thing<LetterOutcome>({ id: letter, day: num, how: oneOf('met', 'late', 'missed') })), from: maybe(num) }),
   wishes: recordOf(namesOf<HeartId>(WISHES), num), order: maybe(recordOf(heart, list(wish))), asks: recordOf(heart, num), nights: list(thing<Night>({ day: num, beds: num, inM: num, outM: num })), shut: list(thing<Isle['shut'][number]>({ area: heart, pen: num, until: num })),
   talk: later(orNull(talk), null), met: list(caseKind), outs: num, holds: maybe(list(heldThere)), lastOut: later(orNull(thing<NonNullable<Isle['lastOut']>>({ area: heart, pen: num })), null), lastOver: num, big: orNull(thing<NonNullable<Isle['big']>>({ on: num, came: orNull(num) })), bred, gone: maybe(list(str)), lost: maybe(list(lost)), lostKeys: maybe(num),
+  given: maybe(list(thing<Given>({ kind: offerKind, nth: num, species, name: str, who: maybe(num), on: num, came: flag }))),
 })
 
 /** What of the island's clock is kept: what has happened has been shown. */

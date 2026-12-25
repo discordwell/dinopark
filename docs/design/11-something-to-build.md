@@ -264,7 +264,10 @@ be had that is the player's to take: the dealer finds it for the day after, or t
 
 - *Orders*, three on a board, no due date, each from somebody with a reason: a children's farm wants something small and gentle;
   a film company wants a big striped hunter with a deep voice. One trait pays about $7M over the animal's price, two $18M, three $36M, half of it
-  for a little (R305, R311). One of the three can always be filled from what he has.
+  for a little (R305, R311). One of the three can always be filled from what he has. And once he has drawn an animal, one order, a fourth if need be, is
+  always for two or three things it will show: his own wish is somebody else's too, and a brother that shows as much will do (R373). The one he drew, once it is
+  there, draws half as many more than a first of its kind; two that lay are looked at together; one that shows something all over that no other of its kind here
+  shows is nobody's second.
 - *The island's hearts want different animals*: the stables gentle and big, the open range two founders whose coat the whole
   herd wears, the resorts high voices, the hunting lodge fierce with a great crown.
 - *Showing off*: three of a kind that share three traits may be given a breed's name, and then each of them, up to four, draws as
@@ -361,6 +364,14 @@ difference was not the length. It was whether something of his own was under way
   more come, so there is a month to look forward to; an animal that has had its night draws fewer to a second. It is $6M, which next
   month's brings back (`tools/play/evenings.ts`: 29% more people, 8 zoos). Its month has a string of lamps on the strip, the pen is lit at
   dusk with people at its rail, and the last card tells who came. It is a button and one line of the assistant's, no letter.
+- **What the zoo came to is what the island pays for** (R373, `src/core/running/council.ts`). The council's money was the same $24M for everybody, and one who
+  knew every rule had no reason to build after the last ask. Now it goes by the zoo's best day, by who came to say goodbye, and by how it looked from every
+  rail: a clean view, things to stop for on the way, a pen in a look of its own, a ride, a night by lamplight. The assistant says so in the second month, beside
+  his "nothing great"; from then on each forenoon he names the sum as it stands and the one thing that is missing, and the last card says what it was for.
+- **What he gave turns up** (R373, `src/core/areas/given.ts`). Whoever he sold, lent or gave something to in that year writes, comes or sends something on the
+  island, one every other morning from the third day; what they send hangs in the hotel's hall, and those who come say why at the animal's rail. It is no pay.
+  The film's star is talked of for two days, and the museum sends the statue back in gold; the rest is only good to know. The heart's button that cost
+  money still does.
 
 ## 7c. How fast the island brings new things (2026-12-24)
 
