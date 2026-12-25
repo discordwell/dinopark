@@ -141,6 +141,7 @@ const CSS = `
 .gd-plates{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .gd-plates div{position:absolute;left:0;top:0;max-width:210px;padding:1px 8px 2px;font:italic 600 12px/1.25 Georgia,serif;text-align:center;color:#3d2c08;background:linear-gradient(#f3d98a,#d8b04e);border:1.5px solid #7a5a16;border-radius:3px;box-shadow:1px 2px 0 #0326334d}
 .gd-plates div.bare{pointer-events:auto;cursor:pointer;border-style:dashed}
+.gd-lives{display:grid}.gd-lives>div{grid-area:1/1}.gd-lives .no{visibility:hidden}
 .gd-ask{font:700 12px system-ui,sans-serif;padding:3px 1px 0}
 .gd-had button{text-align:left;flex:1 1 100%}.gd-had small{float:right;font-weight:500;color:var(--dim);padding-left:8px}
 .gd-hint{font-size:12px;color:var(--dim);display:flex;flex-wrap:wrap;align-items:center;gap:3px 9px}
@@ -445,6 +446,17 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
     return chips + dots
   }
 
+  /** The moments of every animal, one over another, and only those of the one chosen to be seen: what stands under and over them keeps its place whoever is clicked (day-3, D77: the rows jumped by a line, and clicks missed). */
+  const livesOf = (park: FbPark): string => {
+    const id = shown(park), now = chosen(park), mine = lived(park), all = [...park.pens.map((p) => ({ id: p.id, name: p.name })), ...(host.others?.() ?? []).map((o) => ({ id: o.pen, name: o.name }))]
+    const block = (name: string, had: readonly Had[], on: boolean): string => {
+      const tile = (key: string, text: string, when: string): string => `<button class="${on && (now ? keyOf(now) : '') === key ? 'on' : ''}" ${on ? `data-action="which" data-key="${esc(key)}"` : 'disabled'}>${esc(text)}${when ? `<small>${esc(when)}</small>` : ''}</button>`
+      return `<div class="${on ? '' : 'no'}"><div class="gd-ask">${esc(MASON.asks)}</div><div class="gd-pick gd-had">${tile('', MASON.asIs(name), '')}${had.map((h) => tile(keyOf(h), momentSays(h, name), h.when)).join('')}</div></div>`
+    }
+    const rows = all.flatMap((a) => { const on = a.id === id, had = on ? mine : host.moments(a.id); return had.length ? [block(a.name, had, on)] : [] })
+    return rows.length ? `<div class="gd-lives">${rows.join('')}</div>` : ''
+  }
+
   const tool: GardenHand = {
     shelf(wanted) {
       const park = host.park(), kinds = ready(park)
@@ -460,11 +472,7 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
         if (!out) under += picks(held, lookOf(held), inkOf(held))
         if (held === 'statue' && !out) { const now = shown(park); under += `<div class="gd-pick">${[...park.pens.map((p) => ({ id: p.id, name: p.name })), ...(host.others?.() ?? []).map((o) => ({ id: o.pen, name: o.name }))].map((p) => `<button class="${p.id === now ? 'on' : ''}" data-action="whose" data-i="${p.id}">${esc(p.name)}</button>`).join('')}</div>` }
         // R349: the mason asks which moment, of those it has had; of one nothing has happened to he asks nothing.
-        const had = held === 'statue' ? lived(park) : []
-        if (had.length) {
-          const name = away()?.name ?? park.pens.find((p) => p.id === shown(park))?.name ?? '', now = chosen(park), tile = (key: string, text: string, when: string): string => `<button class="${(now ? keyOf(now) : '') === key ? 'on' : ''}" data-action="which" data-key="${esc(key)}">${esc(text)}${when ? `<small>${esc(when)}</small>` : ''}</button>`
-          under += `<div class="gd-ask">${esc(MASON.asks)}</div><div class="gd-pick gd-had">${tile('', MASON.asIs(name), '')}${had.map((h) => tile(keyOf(h), momentSays(h, name), h.when)).join('')}</div>`
-        }
+        if (held === 'statue' && !out && !moving) under += livesOf(park)
         // What a thing in a pen is for, with it in hand (day-1 learned what a post is after days).
         if (held in COMES_TO) under += `<div class="gd-hint">${esc(PEN_HINT(COMES_TO[held as keyof typeof COMES_TO]))}</div>`
         const every = out ? undefined : EVERY[held]

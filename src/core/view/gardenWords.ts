@@ -130,7 +130,7 @@ export const CALLED = (p: Pick<FbPiece, 'kind' | 'of' | 'plate'>): string => `${
 export const CRATED = {
   will: (names: string, n: number): string => `${capital(names)} ${n > 1 ? 'go into crates. They' : 'goes into a crate. It'} can stand again for nothing.`,
   did: (names: string, n: number): string => `${capital(names)} ${n > 1 ? 'are in crates. They stand' : 'is in a crate. It stands'} again for nothing, wherever you like: look under Garden.`,
-  tile: 'in a crate',
+  tile: 'free',
   asks: 'Out of its crate, for nothing',
   fresh: 'a new one',
   listed: 'It waits in a crate, and stands again for nothing.',

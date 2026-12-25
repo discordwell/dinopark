@@ -16,7 +16,7 @@ function missedIs({ missed: m, best }: Pick<Council, 'missed' | 'best'>): string
     case 'few': return `On the way to ${m.name} there is ${PIECE_IS[m.piece]}, and little else to stop for.`
     case 'plain': return `${of(m.name)} pen looks like any other.`
     case 'ride': return 'There is nothing here to ride.'
-    case 'full': return `Our best day brought ${guests(best)} guests. A fuller one would be worth more.`
+    case 'full': return `How it looks, they could not ask for more. Our best day brought ${guests(best)} guests: only a fuller one would be worth more.`
     case undefined: return 'There is nothing I would change.'
   }
 }
