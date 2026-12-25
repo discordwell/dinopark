@@ -88,7 +88,7 @@ export const BOARD = { open: 3, wanted: 1, after: 2, paysM: [7, 18, 36], hunter:
  * The laboratory (R293), in the hatchery's hall. $M and days, both seen before the click. `extra`: the share of written eggs
  * that have one more thing in them than was ordered.
  */
-export const LAB = { nudgeM: 1, writeM: 3, borrowM: 6, writeDays: 1, extra: 0.2, twinShare: 1.5, twinDays: 3 } as const
+export const LAB = { nudgeM: 0.5, writeM: 2, borrowM: 4, writeDays: 1, extra: 0.2, twinShare: 1.5, twinDays: 3 } as const
 /** A sample that comes with a wish done, and from nowhere else as early: the falconer finds one under the net. */
 export const WISH_GIVES: Readonly<Record<string, Asked>> = { flock: ['crown', 'crest'] }
 /**

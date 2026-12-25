@@ -34,10 +34,12 @@ export const HATCHERY = {
   feeM: 0.09,
   /**
    * R373: what the second of two that lay together draws, of what the first of its kind does (one that only stands there draws half: NOVELTY); and
-   * whether one that shows something all over that no other of its kind here shows draws as a first (1), as one in new colours does.
+   * whether one that shows something all over that no other of its kind here shows draws as a first (1), as one in new colours does. `got`: what one
+   * he had drawn before there was one draws, of a first of its kind: nobody else has it, and he worked ten days for it.
    */
   couple: 0.75,
   newLook: 1,
+  got: 1.5,
   upkeepM: 0.7,
   /**
    * What a buyer pays for a grown one, of its kind's price; less for each of the kind sold within `sellDays`. It was 1.25 for
