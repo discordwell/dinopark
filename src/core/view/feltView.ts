@@ -18,6 +18,9 @@ export function feltMoments(level: BreachLevel, b: BreachState): OpeningMoment[]
   }
   if (treads !== null) FELT.treads.at.forEach((when, i) => once(treads, when, `tread:${i}`, 'felt.tread', FELT.treads.from, FELT.treads.loud[i]!))
   if (hush !== null) { once(hush, FELT.hush.breathAt, 'breath', 'felt.breath', FELT.hush.breathFrom, 1); once(hush, FELT.hush.treadAt, 'after', 'felt.tread', FELT.treads.from, 0.8) }
+  // It is about to cross his way: heard first, from where it stands.
+  const h = b.headline, crosses = b.felt?.way === 'crosses' && h.phase === 'called' && h.hunt?.leg === 'crosses' ? (b.tick - h.hunt.since) / TICK_HZ : null
+  if (crosses !== null) FELT.shown.heard.forEach((when, i) => { if (crosses >= when && crosses < when + 0.5) out.push({ key: `felt:crosses:${i}`, cue: { sound: 'felt.tread', at: v3(h.at.x, groundAt(level, h.at) + 0.2, h.at.z), volume: FELT.shown.loud[i]! } }) })
   for (const s of shaken(level, b)) out.push({ key: `felt:tree:${s.id}`, cue: { sound: 'stir.bough', at: v3(s.at.x, groundAt(level, s.at) + 5, s.at.z), volume: 1.2 } })
   return out
 }

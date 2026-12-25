@@ -184,6 +184,8 @@ ISLES=/tmp/isles node tools/play/ways.ts turns 3 16 120 --trace --states=dist/lo
 One night by one way of getting through it, `sneak`, `driver`, `clever`, `run`, `shoot`, `stand` or `turns` (hides till he has the carbine, then shoots whatever hunter he sees), as a line of JSON: minutes, bites, men
 lost, how often he began again, rounds found and fired, minutes hurt, and for the hunters how often a pair that knew his gun went about him, was on him from where it lay, or came as ever, and how each hunt ended. `--trace`
 says each bite and by whom. Where the feet stand for a minute it says what is round him, and `--states` keeps the state for the page (`?state=look-states/ways-WAY-SEED-n.json`). The islands are played once and kept in `ISLES`.
+A bite's line says where he was with the jeep, what the pair knew, how long he had bled and could have dressed it, and what dressings were left on that leg. `--roads=DIR` keeps the night as it stands at the end of
+each area, and `--from=DIR/WAY-SEED-LEG.v8` plays only the road that comes after it: ninety roads in some eight minutes on eight cores, where the nights they are of take half an hour.
 
 ## The held map's circle and fan
 

@@ -153,10 +153,18 @@ It is the game's own big night since 2026-12-24 (candidate 138): a stranger, far
   the wheel under his hands goes where he leans. A fork is taken by the side he keeps to. Turned
   aside it goes no farther than there is room. Once on every drive something large stands in its lamps, never at a bridge. It stops at a tree or a wreck four
   fifths of the way. None of them is at it for fourteen seconds, and then they look for him back along the way it came.
-- **What runs beside the jeep** is a danger: one at a time draws in to a window, barks, and has its teeth in him a moment later unless the wheel is over: into it, and it is thrown off. Whoever is
-  hurt already loses a lamp by it and not his life (`jeepWindow.ts`; `tools/play/rides.ts` measures the drives).
+- **What runs beside the jeep** is a danger (R375, `jeepWindow.ts`; `tools/play/rides.ts` measures the drives). One at a time draws in to a window and barks. The first of a drive, which ran at him as the motor caught, has its teeth in
+  him some two seconds later at any pace, unless the wheel is over: into it, and it is thrown off. Later ones bite only where he creeps or stands, with the motor running too; at a fair pace one gallops there for four seconds, throws
+  itself at the door and is left behind. Past a fork the jeep gathers at once, and none barks in the sixty metres before one, where the wheel is wanted for the way. While the jeep rolls, whoever is hurt loses a lamp by it and not his life.
+  Those thrown off or run out stay behind for a quarter of a minute; no more than two pairs come on to the jeep's end, and one that is ahead of it there stands and looks into its lamps, clear of where he gets down.
+- **On the seat beside his** lies a roll of dressing, and two rounds for whoever has fewer than three: his hand has them as he sits down. Hurt, his hand goes to his arm before the key is touched, and E winds it on there.
+- **Both his hands are on the wheel.** A click is the horn: hunters come to it, and what stands across the road does not stay to look. With the other button, while the jeep stands or creeps, the gun is seen to come up.
+- **He gets down when he asks for it**, by E or by a key of his feet pressed anew, on the side that is road, and faces along it. Wherever he stands on a road the paper's arrow is narrow. The one whose battery is flat clicks, and he sits in it till he gets down.
+- **A road's huts** (R375): one an arm, its number on its roof (1 to 12 in a night, no two the same). On the first road every one has its dressing, on later ones every second. The first road's smashed jeep and its dead keeper with the white cross stand before the fork.
 - **The road's edges** have a painted post on each hand every twelve metres that gives a light back. A footpath has none.
 - **What only stands about holds nobody**: low things are got over, higher ones he is led round, a gap beside them that looks open is open (`breach/pastThings.ts`). Fences, gates and walls hold.
+- **An area's tyrannosaurus** is felt once in each area come to by road, each time another way (R371; `src/core/breach/felt.ts`): its tread comes up through the ground, or everything falls silent as it goes by, or it crosses before
+  him, whole against the sky (R374; `animals/bigShown.ts`). He is not hunted by it.
 - **The road to the town** has the opening's animal on it (R335), which waits half way and, not having found him, again before the gate, unless it has bitten him.
 - **Past the town's gate** the ground goes on for 130 m, down into a hollow, and the town is there (R355): `src/core/data/townEnd.ts` has every place and every second of it, `src/core/journey/townEnd.ts` lays it on the road's own
   land, `src/core/breach/townRoad.ts` says what comes when, `src/core/view/townView.ts` and `src/game/scene/town.ts` show it. It waits for him: the first window is lit when the dark is over and he looks that way. `tools/look/town-frames.ts` photographs any

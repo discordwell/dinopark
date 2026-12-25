@@ -3,6 +3,7 @@
  * signpost where its arms part, a board an arm. The rest of it is the land's (landView.ts).
  */
 import type { RoadLevel } from '../../contract/journey.ts'
+import type { BreachLevel } from '../../contract/level.ts'
 import type { EntityView, MeadowView, SceneryView, SignpostView } from '../../contract/view.ts'
 import type { WayView } from '../../contract/way.ts'
 import { fromGateFrame } from '../breach/gateLeave.ts'
@@ -40,6 +41,15 @@ export function shutLeaves(road: RoadLevel, way: Pick<WayView, 'shutting'>): Ent
 /** The names that stand over the gates it goes to, seen from afar; a letter fails where the area has fared badly. */
 export const namesOver = (road: RoadLevel, heightAt: (p: Vec2) => number): NonNullable<SceneryView['gateNames']> => road.ends.slice(1).map((e, i) => (
   { text: GATE_NAMES[e.to!], at: v3(e.at.x, heightAt(e.at), e.at.z), facing: facingOf(e.yaw), fails: (road.spec.bad[i] ?? 0) >= 2 }))
+
+/**
+ * R375 (far-6, 213: two security huts seventy metres apart, alike to a hair: "I thought I had walked in a circle"): each hut on the night's roads has a number of its own on its roof, no two the same in
+ * a night, turned to the side the road goes by on.
+ */
+export const numbersOver = (level: BreachLevel, road: RoadLevel, heightAt: (p: Vec2) => number): NonNullable<SceneryView['gateNames']> => level.stations.map((s, i) => {
+  const at = cellCentreWorld(s.cell, level.cellWorldMetres), l = [...road.lines].sort((p, q) => offLine(p, at).d - offLine(q, at).d)[0]!, by = pointAlong(l, offLine(l, at).along).at, dx = by.x - at.x, dz = by.z - at.z
+  return { text: String(3 * road.spec.late + i + 1), at: v3(at.x, heightAt(at), at.z), facing: Math.abs(dx) > Math.abs(dz) ? Math.sign(dx) * (Math.PI / 2) : dz > 0 ? 0 : Math.PI, fails: false, hut: true }
+})
 
 /** The same over an area's gate on its road, seen from within: the road is what it leads to. */
 export const nameOverGate = (gate: { readonly at: Vec2; readonly yaw: number }, heightAt: (p: Vec2) => number): NonNullable<SceneryView['gateNames']>[number] => ({ text: GATE_NAMES.road, at: v3(gate.at.x, heightAt(gate.at), gate.at.z), facing: facingOf(gate.yaw), fails: false })

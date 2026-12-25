@@ -733,6 +733,16 @@ the button on its card, or the one beside the track's end, each with its price. 
 Land bought five days or fewer before the Ministry's news comes back as money (`LAND.backDays`), and he keeps the use of it. Undo: `landSays` empty;
 `LAND.backDays` below nought.
 
+**R375. Who drives is as likely to get through as who walks.** The coordinating session's (2026-12-25, `home/wheels`), reversible. Under R372 one who hides and takes the jeep where one runs began again in 11 of 23
+scripted nights, one who hides and walks in 3 of 24. What killed him: a bite through the window at full speed, no dressing on any road, and at the drive's end every hunter the motor had drawn, with his blood
+leading to where he lay. Now a roll of dressing lies on the seat beside his and his hand has it as he sits down (and two rounds for whoever has fewer than three); hurt, he winds it on there before he turns the
+key, or wherever he gets down. The first that runs at the jeep as the motor catches still bites at any pace, after its bark; later ones only where he creeps or stands, and at a fair pace one gallops at the
+window, throws itself at the door and is left behind. What has run itself out stays behind; two pairs at the most come on to the jeep's end, and whoever lives there looks into its lamps and stands clear of where
+he gets down. Both hands are on the wheel: a click is the horn, which hunters come to and what stands across the road walks off from; the gun is seen to come up with the other button, and only while the
+jeep stands or creeps ("nothing tells which", far-6). He gets down when he asks for it, on the road, facing along it, and there the paper is sure which way he faces. Every arm of a road has a hut, each with a
+number of its own on its roof; on the first road every one has its dressing ("A station. Somewhere with a light on."), later every second one, and that road's smashed jeep and its dead keeper with the white
+cross stand before the fork. Undo: `JEEP.sill.fair` at 0 and `gallops` out of reach leave no harmless one; `JEEP.calls.seconds` out of reach; `n.took` set from the first. Measured by `tools/play/ways.ts`.
+
 **R372. Who shoots is hunted, and a wound lasts until he has seen to it.** The coordinating session's (2026-12-25, `home/hunted`), reversible; the owner: "too goofy and not horror enough", "the enemies should be
 intelligent", "They'll retreat quickly"; a playtester: "The first twenty-six minutes, when I never fired: that was the most frightening part", then "more a hunter than a hunted man", 25 dead by 31 rounds; one who
 knows every rule: "What takes the fear out is not the gun alone. It is that nothing he does badly lasts." Three or so of theirs shot within a few minutes, and the others know the gun: they go out of his sight, and one
@@ -755,6 +765,12 @@ On a walk what stands across it leaves room to go by and shows a painted end; no
 and warm, each with a shape of its own from afar, seen as far as a lit hut (`ROAD_LAMPS`; "one more lamp on every plain"): on the last roads three in ten of the places off the road were over ten seconds' walk from any
 light, now one in fifty (`tools/play/farLights.ts`). The night's end has no box: the square under its lamp goes on, he with his back to us, painted over the whole window and coming slowly out of the dark, the words small
 in it one after another, and some seconds later the one button, which nothing explains (`src/game/app/nightEnd.ts`). Undo: each by itself.
+
+**R374. What the night has is met, and not only written.** The coordinating session's (2026-12-25, `home/small-hours`), reversible. The tyrannosaurus of an area he comes to by road goes by before him where the
+night has it do so (one area of up to three; in the others it is felt or heard): once, whole, black against the sky, 20 to 40 m off, heard some seconds before, never hunting. It stands before him on his way, set down there
+out of his sight and hearing, and sets out when he would see it from where he is and as he looks, standing or walking on: over a road, behind a hedge or a fence, on a bank, at a walk's end
+(`src/core/breach/animals/bigShown.ts`, `FELT.shown`). Over 24 islands, 27 such areas: within 200 seconds of his walk in 12 of them before and in 21 to 23 now, clearly in his picture for three seconds in 2 before and in 16 now.
+Undo: `FELT.shown.least` out of reach (it calls instead).
 
 **R373. What he builds is worth something, also to one who knows every rule.** The coordinating session's (2026-12-25, `home/worth`), reversible; for the owner's "the 'build' game needs to have a lot of depth to it" and
 what a player who knew the rules had measured (`docs/play/wise-1`): after the zoo's last ask waiting beat everything. The Ministry's letter opens itself after one day. The island council's money goes by the zoo's best day,

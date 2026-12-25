@@ -24,8 +24,38 @@ export const FELT = {
   hush: { seconds: 11, breathAt: 5.6, breathFrom: 13, lies: 70, treadAt: 9.6 },
   /** So long after it was first looked for a place to cross his way, it calls instead. */
   crossSeconds: 260,
-  /** While it crosses the rain thins and the air opens, `share` of what one sees from over the mist (NIGHT_PRINT.overMetres): it goes by at 34 to 42 m, and at 33 the air had taken it. In over `seconds`, and shut again over its last `metres`. */
-  opens: { share: 0.75, seconds: 2.5, metres: 12 },
+  /** While it crosses the rain thins and the air opens, `share` of what one sees from over the mist (NIGHT_PRINT.overMetres): it goes by at 25 to 40 m, and at 26 the air had taken it. In over `seconds`, and shut again over its last `metres`. */
+  opens: { share: 1, seconds: 2.5, metres: 12 },
+  /**
+   * Where it can be shown (animals/bigShown.ts). A body is seen to `shut` metres, and with the air opened for it to `open`. It begins its walk `begins` metres from him, at least `ahead` of them the way he
+   * looks, and walks `metres` across to a place `over` metres to the other side of his way and so much `deeper` or less; it is never nearer than `nearest`, stand he or walk on. It is in his `picture` (radians
+   * to either side of its middle), from its `legs` to its `head` (metres over its feet), for `least` seconds if he stands and if he walks on, or it does not go: a second as far off as the first of `clear` counts whole, as far as the last not at all; looked at `every` so often, no tree's crown and no bridge before it; the sky behind all of it, at its `shoulders`, is
+   * worth `sky` seconds more; a line worth `enough` is taken at once.
+   */
+  shown: {
+    shut: 25, open: 54, clear: [40, 50], begins: [33, 60], ahead: 24, over: [18, 12, 26, 36], deeper: [0, 8, -8, 16, -16, 24], metres: [24, 66], nearest: 22, picture: 0.56, least: [1.6, 2.8], every: 0.8, legs: 1.9, head: 4.6, shoulders: 3.2, sky: 2, enough: 6,
+    /** Its head and its tail so far from its middle, metres. */
+    long: 2.8,
+    /** A tree's crown, a tall mark: so wide about its middle, from so high over its foot to so high. A bridge's boards and rails: from so far under what one walks on to so far over it. */
+    hides: { tree: { wide: 1.7, from: 2.4, to: 7 }, mark: { wide: 1, from: 0, to: 9 }, deck: [-0.6, 1.15] },
+    /** Heard so many seconds before it sets out: its tread, twice, `heard` so many seconds in, as loud as `loud` says. */
+    lead: 2, heard: [0, 1.15], loud: [0.55, 0.75],
+    /** To be before him it is set down, out of his hearing (`unheard` metres) from where to where, by one of these `places`, metres down the way he is on (within `onWay` of it; else straight before him, `straightOn` at most), `waits` metres ahead of and beside it, and stands there `seconds`. */
+    unheard: 65, places: [40, 80, 60, 100, 50, 120, 70, 140, 30], onWay: 14, straightOn: 30, waits: { ahead: [40, 34, 46], aside: [-20, 20, -30, 30, -12, 12], seconds: 60 },
+    /** Standing there within reach of his eyes and not to be shown, it takes some strides one of so many `ways`, so many `metres`. */
+    aside: { ways: 12, metres: [13, 22] },
+    /** He has come upon it: off it goes, so many metres straight away from him or turned so far from that, radians. */
+    off: { metres: [44, 30, 18], turns: [0, 0.35, 0.7, 1.05, 1.4] },
+    /** Till then it is about so far from him, and he does not come nearer to it than `passes`. */
+    about: 90, passes: 28,
+    /**
+     * On its line it goes straight, over what is no higher than `over`, through planting `planted` metres high, up and down a `bank` in one pace, as `wide` to each side and as `tall` as it is, looked at
+     * `every` so many metres. Its feet are where the ground is on the whole under a body so `long` to either side, and go up and down at `climbs` metres a second; it `turns` so many degrees a second.
+     */
+    strides: { over: 1.7, planted: 3.4, bank: 2.6, wide: 1.1, tall: 5, every: 0.75, long: 1.2, climbs: 4, turns: 110 },
+    /** He has come to stand this near the line it walks: it goes another way; within `again` seconds of having begun, it is shown another time. */
+    turnsAside: 20, again: 5,
+  },
   /** A tree this near its middle as it walks shakes, for him within `seen`. */
   trees: { metres: 5.5, seen: 80, roll: 0.075, hertz: 1.35 },
 } as const

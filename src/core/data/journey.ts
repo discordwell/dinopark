@@ -167,6 +167,10 @@ export const JEEP = {
   /** Half its length and half its width; the driver's seat and his eye in it, ahead and to the right of its middle, and over the ground; where he stands to get in. */
   half: { long: 2.25, wide: 1.2 },
   seat: { ahead: -0.2, right: -0.44, eye: 1.62, low: 1.08 },
+  /** R375: on the seat beside it lies a roll of dressing, so far over the ground: his hand takes it as he sits down, if he has none. */
+  roll: { ahead: -0.08, right: 0.42, high: 0.9 },
+  /** And beside that so many rounds, for whoever comes to it with fewer than `under`: who drives goes by the huts (far-6, 198: "not one round from minute five to minute twenty-eight"). */
+  shells: { under: 3, rounds: 2, ahead: 0.16, right: 0.3, high: 0.905 },
   door: { ahead: -0.25, right: -1.75 },
   /** How near its side he is to get in, and what lies on the ground for it to take that up; and how near his middle comes to it. */
   reach: 2.3,
@@ -192,23 +196,31 @@ export const JEEP = {
   draws: { from: 2.5, pace: 0.8, lean: 0.3, seconds: 0.3 },
   /** The wheel this far over at that pace, its tyres are heard to bite. */
   bites: { lean: 0.6, pace: 3 },
+  /**
+   * R375 (far-6, 193: "in the jeep the trigger fires when it stands and does nothing at speed, nothing tells which"): both his hands are on the wheel, and a click is the horn. The gun comes up only
+   * where he raises it while the jeep goes no faster than this. The horn is heard so far, by what hunts; what stands across the road does not stay to look, only so long. No oftener than `every`.
+   */
+  creeps: 2.4,
+  horn: { metres: 110, looks: 0.4 },
   /** At a fork a lean of this much takes the arm on that hand; within so many metres before it, it goes no faster than `pace.fork`. */
-  fork: { lean: 0.5, /** Where more than three arms part, the last on each hand by this much. */ far: 1.3, metres: 24, choose: 7 },
+  fork: { lean: 0.5, /** Round the bend it gathers again from so far past it (R375; until then only from `metres`, and what ran with it had it at a walk for twelve seconds). */ past: 4, /** Where more than three arms part, the last on each hand by this much. */ far: 1.3, metres: 24, choose: 7 },
   /** Its lamps: how far they light the road and whoever stands in them, and how wide, radians; and the ground round it. */
   lamps: { metres: 24, half: 0.34, round: 3.4 },
   /** What it calls: from how far, starting and running; how many pairs go with it at once; what they keep to its side and behind; how fast they can go. */
-  calls: { starter: 45, metres: 100, pairs: 3, /** With those that have fallen back, no more than so many. */ most: 5, beside: 4.6, behind: 2.4, pace: 11,
-    /** They run beside it for so long, and not over its last metres: then they fall behind at `tired`, and come on after it. Beside a large one that stands before it they keep back so far. */
-    seconds: 12, last: 115, tired: 5, back: 15, /** None joins from nearer than this to where it will stop, once it is near that. */ clear: 45, /** So long after it has stopped nothing goes by it any more. */ after: 75 },
+  calls: { starter: 45, metres: 100, pairs: 3, /** With those that have fallen back, no more than so many; and over its last stretch none joins once so many are with it. */ most: 5, end: 2, beside: 4.6, behind: 2.4, pace: 11,
+    /** They run beside it for so long: then they have run themselves out, stop in the road behind it and are seen to (R375; until then all of them came on after it, to where he got down). Over its last metres they fall behind at `tired`, and come on. Beside a large one that stands before it they keep back so far. */
+    seconds: 12, /** and they have no breath for him again for so long, seconds. */ breath: 16, /** But whoever still runs with it so near its end comes on to that, and is there while he is about it. */ comeOn: 200, last: 115, tired: 5, back: 15, /** Whoever is within this of where it will stop lives there; and keeps so far off that place till it has. */ lives: 70, off: 17, /** So long after it has stopped nothing goes by it any more. */ after: 75 },
   /**
    * One of them at his window (jeepWindow.ts): not before he has driven for `first` seconds, nor again within `again`; it runs level with him, no farther off than `beside`; it barks, and after
-   * `warns` it bites unless the wheel was over by `leans` of its way. Drawn in it runs `near` off the jeep's middle, level with the window. None with less than `least` metres to go, or slower than `pace`.
+   * `warns` it bites unless the wheel was over by `leans` of its way. Drawn in it runs `near` off the jeep's middle, level with the window. None over its last stretch (`calls.last`).
    */
-  sill: { first: 2, again: 5, warns: 1.5, /** The first of a drive barks so long: nobody knows yet what the wheel does. */ warnsFirst: 2.3, leans: 0.55, near: 2.05, /** Its head so far ahead of the jeep's middle, as it runs there; and as fast as this if it has to. */ head: 0.55, most: 14, beside: 7, ahead: 5, behind: 3.5, least: 40, pace: 4 },
-  /** It stands at what stops it this far short; its motor dies so long after; and ahead, still held, gets him down no sooner than so long after that. */
-  stop: { short: 6.3, dies: 0.9, looks: 2 },
+  /** R375: the first of a drive, that ran at him as the motor caught, has its teeth in him at any pace; a later one only where he goes slower than `fair`. At more it gallops at the window for `gallops`, throws
+   *  itself at the door and is left behind. None barks there from `chooses` metres before a fork to the fork itself: the wheel is wanted for the way. */
+  sill: { fair: 6.5, gallops: 4, chooses: 62, /** So long after he sat down in it one still counts as having run at him where it stood. */ early: 16, first: 2, again: 5, warns: 2, /** The first of a drive barks so long: nobody knows yet what the wheel does. */ warnsFirst: 2.3, leans: 0.55, near: 2.05, /** Its head so far ahead of the jeep's middle, as it runs there; and as fast as this if it has to. */ head: 0.55, most: 14, beside: 7, ahead: 5, behind: 3.5, /** The wheel throws one off only while it rolls, and whoever is hurt loses no more than a lamp only while it does. */ rolls: 1.5 },
+  /** It stands at what stops it this far short; its motor dies so long after. */
+  stop: { short: 6.3, dies: 0.9 },
   /** What comes to it once it stands: none of them is there sooner than this after it stopped, so that whoever gets down and goes has time. They strike it every so often, so many times, its lamps out at these blows, and then look about. */
-  smash: { soonest: 14, every: 0.8, blows: 12, dark: [3, 6], /** Its head no farther than this from the jeep's side. */ reach: 0.7, /** Then they look about for whoever was in it, so far back along the way it came. */ back: 18, /** On their way to it they see somebody out of its light from no farther. */ sees: 6.5, /** and before `soonest` nobody, but whom they walk into. */ bumps: 2.6 },
+  smash: { soonest: 14, /** Till so long after it stopped one that was left on the road still comes to it, from as far as its lamps are seen, if no other did. */ late: 45, seen: 190, every: 0.8, blows: 12, dark: [3, 6], /** Its head no farther than this from the jeep's side. */ reach: 0.7, /** Then they look about for whoever was in it, so far back along the way it came. */ back: 18, /** On their way to it they see somebody out of its light from no farther. */ sees: 6.5, /** and before `soonest` nobody, but whom they walk into. */ bumps: 2.6 },
   /** The one time something stands across the road: how far ahead it steps out, how near the jeep comes to it, and how long it looks into the lamps. */
   across: { ahead: 36, short: 8.5, comes: 1.9, looks: 3.4, goes: 3, off: 8 },
 } as const

@@ -17,6 +17,8 @@ export const JEEP_SOUND = {
   /** R371: the tyres on the side he turns to; two wheels in the verge. */
   bites: { level: 0.9, hz: [1500, 760], seconds: 0.5, stones: 9, stoneHz: 2100 },
   verge: { level: 1, hz: 420, seconds: 1.1, thuds: 6, thudHz: 84 },
+  /** R375: two reeds a third apart, as old jeeps have them. */
+  horn: { level: 0.95, hz: [349, 440], seconds: 0.62 },
   brakes: { level: 0.42, hz: [820, 610], seconds: 0.7 },
   stops: { level: 0.7, seconds: 1.8 },
   cools: { level: 0.3, hz: [1900, 3400], seconds: 1.5 },

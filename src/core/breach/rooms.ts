@@ -27,7 +27,7 @@ import { nobodyComes, swungIn } from './sirens.ts'
 import { HALL_WORK } from '../data/halls.ts'
 import { SIREN } from '../data/sirens.ts'
 import { boltsBehind, doorsMoved } from './roomDoors.ts'
-import { clearBelow, type HatchAt, hatchesOf, hatchOfPen, holderOf, inTheRoom, keptPenOf, tunnelWay, zoneBelow } from './roomPlace.ts'
+import { clearBelow, type HatchAt, hatchesOf, hatchOfPen, holderOf, inTheRoom, keptPenOf, stoodIn, tunnelWay, zoneBelow } from './roomPlace.ts'
 import { packsInEarshot, socketsDone, socketsOf } from './power.ts'
 import { triedAs } from './locked.ts'
 import { usableOf, type Usable, type UsableFrom } from './usable.ts'
@@ -505,7 +505,7 @@ export function atTheRoomAgain(b: BreachState, level: BreachLevel): BreachState 
     relayProgress: b.relayProgress,
     racksTaken: was.racksTaken, racksLeft: was.racksLeft,
     tick: b.tick,
-    player: { ...was.player, at: room.room.at, inside: null },
+    player: { ...was.player, at: stoodIn(room, was.player.at), inside: null },
     ...(level.prowl === undefined ? {} : { prowl: startMinds(level, b.tick, b.prowl)! }),
     actors,
     attention: actors.map(() => IGNORING),

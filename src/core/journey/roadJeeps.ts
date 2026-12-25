@@ -86,8 +86,10 @@ export function layJeeps(spec: RoadSpec, lies: Lies, huts: readonly Vec2[]): Jee
   // ---- the rest of them, smashed, along the arms by turns
   for (let k = 0; k < J.smashed[late]!; k++) {
     const l = lies.lines[k % lies.lines.length]!, total = metresOf(l)
-    for (let tries = 0; tries < 12; tries++) {
-      const s = total * (0.24 + 0.5 * rng.next()), q = pointAlong(l, s), hand = rng.next() < 0.5 ? 1 : -1
+    // R375 (far-6, 199: "the bite at 21:10 is still open at 28:12", on the first road he ever walked): the first road's stands where everybody comes by, before its arms part; its keeper has the white cross.
+    const trunk = late === 0 && k === 0 && lies.fork !== null ? offLine(lies.lines[0]!, lies.fork).along : null
+    for (let tries = 0; tries < 24; tries++) {
+      const s = trunk !== null && tries < 16 ? trunk * (0.42 + 0.44 * rng.next()) : total * (0.24 + 0.5 * rng.next()), q = pointAlong(l, s), hand = rng.next() < 0.5 ? 1 : -1
       const at = add(q.at, scale(right(q.along), (ROAD_LIES.half + 0.4 + 2.4 * rng.next()) * hand))
       if (!dry(at) || kept.some((x) => distance(x.at, at) < x.radius + 14) || huts.some((h) => distance(h, at) < 14) || (lies.fork !== null && distance(lies.fork, at) < 16)) continue
       wreck(`jeep:${k}`, at, yawAlong(q.along) + (rng.next() - 0.5) * 2.4)
