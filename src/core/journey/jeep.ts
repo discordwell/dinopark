@@ -211,7 +211,9 @@ export function armsByHand(road: RoadLevel): readonly number[] {
 /** The arm a jeep takes that keeps so far to the right of the middle as it comes to the fork. */
 function armBySide(road: RoadLevel, off: number): number {
   const hands = armsByHand(road)
-  return hands[off <= -J.fork.lean ? 0 : off >= J.fork.lean ? hands.length - 1 : Math.floor((hands.length - 1) / 2)]!
+  // Of four or five, an arm between the middle and the last on each hand is taken by keeping a little to that side.
+  const last = hands.length - 1, most = last > 2 ? J.fork.far : J.fork.lean
+  return hands[off <= -most ? 0 : off >= most ? last : off <= -J.fork.lean ? Math.min(1, last) : off >= J.fork.lean ? Math.max(last - 1, 0) : Math.floor(last / 2)]!
 }
 
 /**

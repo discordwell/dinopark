@@ -48,7 +48,7 @@ const along = (p: Vec2): number => (p.x * 1.7 + p.z * 2.3) % (2 * Math.PI)
 /** Where the wheel's hub sits and how it leans (src/assets/looks/brochure/journey/seam.ts WHEEL). */
 const WHEEL_AT = { x: 0.44, y: 1.2, z: 0.36, lean: 0.52, rim: 0.2 } as const
 /** The two arrows on its dashboard, above the dials to either side of the wheel. */
-const SIGNAL_AT = { x: 0.44, y: 1.31, z: 0.5, aside: 0.26, everyTicks: 24, onTicks: 14 } as const
+const SIGNAL_AT = { x: 0.44, y: 1.325, z: 0.45, aside: 0.17, everyTicks: 24, onTicks: 14 } as const
 /** The arrow that is lit this tick, of the one that blinks: 0 none. */
 const blinks = (b: Pick<BreachState, 'tick'>, hand: -1 | 0 | 1 | null): -1 | 0 | 1 => (hand === null || (b.tick as number) % SIGNAL_AT.everyTicks >= SIGNAL_AT.onTicks ? 0 : hand)
 /** Its key, to the right of the wheel under the dials. */
@@ -81,7 +81,7 @@ export function jeepHands({ level, breach: b }: BreachAct): { readonly left: Vec
 /** The jeep he is driven in, once he sits and it rolls. */
 export function ridesIn(b: BreachState): FirstPersonView['rides'] {
   const s = b.player.jeep, pace = s === undefined ? 0 : (b.jeeps![s.id]!.road?.pace ?? 0)
-  return s === undefined || s.leaves !== undefined || pace === 0 ? undefined : { entities: [`jeep:${s.id}`, `jeep:wheel:${s.id}`], lamps: `lamp:jeep:${s.id}:` }
+  return s === undefined || s.leaves !== undefined || pace === 0 ? undefined : { entities: [`jeep:${s.id}`, `jeep:wheel:${s.id}`, `jeep:signal:${s.id}`], lamps: `lamp:jeep:${s.id}:` }
 }
 
 /** Its lamps: two pools on the road before it, near and far; the one that was left on, and the light inside its open door. */

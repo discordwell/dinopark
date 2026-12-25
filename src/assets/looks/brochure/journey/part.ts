@@ -32,8 +32,9 @@ export function arrow(m: Cut, hand: 1 | -1): void {
   const was = m.surface
   m.surface = tile.lit
   m.at([0, 0, 0], Math.PI, () => {
-    m.tri(gold, [hand * 0.056, 0, 0], [0, hand * 0.04, 0], [0, hand * -0.04, 0])
-    m.panel(gold, hand * -0.024, 0, 0, 0.05, 0.034)
+    m.panel(ink, 0, 0, -0.004, 0.13, 0.075)
+    m.tri(gold, [hand * 0.056, 0, 0], [0, hand * 0.034, 0], [0, hand * -0.034, 0])
+    m.panel(gold, hand * -0.027, 0, 0, 0.055, 0.028)
   })
   m.surface = was
 }

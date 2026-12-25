@@ -167,7 +167,7 @@ export const JEEP = {
   /** How far off the middle of the road it goes, and how quickly. */
   aside: { most: 1.75, pace: 3.4, /** How far its nose goes round with the wheel, radians: at 0.09 "steering does almost nothing" (far-4). */ nose: 0.17, /** Its flank keeps so far from what stands there, up to so high; asked from so far behind it to so far ahead. */ clear: 0.18, tall: 1.6, behind: 3, ahead: 11 },
   /** At a fork a lean of this much takes the arm on that hand; within so many metres before it, it goes no faster than `pace.fork`. */
-  fork: { lean: 0.5, metres: 24, choose: 7 },
+  fork: { lean: 0.5, /** Where more than three arms part, the last on each hand by this much. */ far: 1.3, metres: 24, choose: 7 },
   /** Its lamps: how far they light the road and whoever stands in them, and how wide, radians; and the ground round it. */
   lamps: { metres: 24, half: 0.34, round: 3.4 },
   /** What it calls: from how far, starting and running; how many pairs go with it at once; what they keep to its side and behind; how fast they can go. */
