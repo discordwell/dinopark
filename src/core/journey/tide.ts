@@ -123,7 +123,8 @@ export function withTide(given: BreachLevel): BreachLevel {
   const { way, rooms } = given, room = rooms?.find((r) => r.siren === 'nobody')
   if (way === undefined || room === undefined || given.land === undefined) return given
   const gate = way.town.gate.at, kinds = kindsOf(given), rng = createRng(given.seed).fork('tide'), T = TIDE.trails
-  const ways = room.hatches.map((h) => walked(given, h.at, way.town.at))
+  // From outside the keeper's gate of each pen; what lies within it is that pen's own.
+  const ways = room.hatches.map((h) => { const out = walked(given, h.gate.outside, way.town.at); return out.length > 1 ? out : walked(given, h.at, way.town.at) })
   const { found, clears } = byTheGate(given, kinds, ways.filter((w) => w.length > 1)), level = without(given, clears), at: { readonly at: Vec2; readonly on: Vec2; readonly left: number }[] = []
   const put = (line: readonly Vec2[], s: number): void => {
     const q = pointAlong(line, s)
@@ -131,7 +132,8 @@ export function withTide(given: BreachLevel): BreachLevel {
   }
   // From the gate back along each way, the ground they have in common once; and one a little past the gate of each pen he may come up in.
   for (const w of ways) if (w.length > 1) for (const m of T.fromGate) if (metresOf(w) - m > T.fromLid) put(w, metresOf(w) - m)
-  room.hatches.forEach((h, i) => { const w = ways[i]!; if (w.length > 1) put(w, offLine(w, h.gate.at).along + T.fromLid) })
+  room.hatches.forEach((_, i) => { const w = ways[i]!; if (w.length > 1) put(w, Math.min(metresOf(w) * 0.5, T.fromLid)) })
+
   const prints = at.flatMap((p) => trails(level, kinds, p.at, p.on, rng, p.left < 60 ? 3 : 1 + rng.int(3), p.left < 34 ? 5 : p.left < 60 ? 4 : p.left < 130 ? 2 : 0))
   // The last of them leave his way for the wire, and lie beyond it.
   const { wire, stands } = found

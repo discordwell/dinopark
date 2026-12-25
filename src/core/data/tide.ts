@@ -11,7 +11,7 @@ export const TIDE = {
    * `alone` is not. Every `heavy`th that calls is one of the heavy ones, and the ground gives under it. They are `ahead` of where the way goes out as he comes up and go on at `pace`, no farther than `most`; each to its own
    * side of the way (`wide`). From `least` on it is heard as from there and no nearer, at so much of its loudness (`loud`, falling to `loudLast` over `fades`).
    */
-  calls: { first: 1.2, gaps: [13, 21], answers: [1.7, 3.1], on: [22, 60], alone: 4, heavy: 3, ahead: 26, pace: 0.7, most: 190, wide: 46, near: 74, far: 118, loud: 2.6, loudLast: 1.5, fades: 260, treads: [0.9, 2.3] },
+  calls: { first: 1.2, gaps: [13, 21], answers: [1.7, 3.1], on: [22, 60], alone: 4, heavy: 3, ahead: 26, pace: 0.7, most: 190, wide: 46, near: 74, far: 118, loud: 3.4, loudLast: 1.9, fades: 260, treads: [0.9, 2.3] },
   /** On the road they are so far before him, whatever he does, till they leave it; and from so far off the town's gate on he hears no more of them. */
   road: { ahead: 105, pace: 1.1, leaves: 112, still: 104, aside: [9, 20, 33, 48], first: 5 },
   /** How they went over the ground: a trail's prints so many, a stride so long, so far to either hand; `size`: how long a print is, over the drawing's own metre. */
@@ -20,7 +20,7 @@ export const TIDE = {
     many: { count: 4, stride: 2.1, apart: 0.35, size: 1 },
   } satisfies Record<PrintOf, { count: number; stride: number; apart: number; size: number }>,
   /** Their trails across his ways: on the last area's, at so many metres from its gate, and the first so far from each lid; on the road so far from its first gate, and one every so often; side by side so far off his line. */
-  trails: { fromGate: [17, 27, 39, 53, 70, 92, 118, 148, 182, 220, 262, 308, 358, 412], fromLid: 11, apart: 13, onRoad: [14, 31, 52, 77, 106], roadEvery: 38, aside: [-1.3, 0.9, 2.2, -2.5, 3.4], seen: 34 },
+  trails: { fromGate: [17, 27, 39, 53, 70, 92, 118, 148, 182, 220, 262, 308, 358, 412], fromLid: 6, apart: 13, onRoad: [14, 31, 52, 77, 106], roadEvery: 38, aside: [-1.3, 0.9, 2.2, -2.5, 3.4], seen: 34 },
   /**
    * The wire beside the last area's gate: so many bays from so far off its middle, on the side that is open; they went over the first or the second. One of the crested ones, or a raptor, stands `stands` metres [aside of the way, before the
    * gate] with its face to that bay. Within `sees` of it, nothing between, he has it before him; `waits` seconds after that it calls once, long, and goes over the wire after the others, at `goes` metres a second,
