@@ -19,7 +19,7 @@ export function duckPlace(level: BreachLevel, a: Actor, you: PlayerState): Spot 
   const eye = yourEye(level, you), tall = eyeOver(a.kind), here = spotOf(level, a)
   for (const metres of D.metres) for (let k = 0; k < 12; k++) {
     const yaw = ((k + (a.id as number) * 5) * Math.PI) / 6, p = { x: a.at.x + exact.cos(yaw) * metres, z: a.at.z + exact.sin(yaw) * metres }, gap = distance(p, you.at)
-    if (gap < D.off[0] || gap > D.off[1]) continue
+    if (gap < D.off[0]! || gap > D.off[1]!) continue
     const at = { ...p, y: groundAt(level, p) }
     if (seenShare(level, eye, { ...p, y: at.y + tall }, 0.3) === 0 && walksStraight(netOf(level), HUNTER(a.kind), here, at)) return at
   }
