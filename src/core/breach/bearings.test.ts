@@ -111,8 +111,10 @@ describe('08 section 2.3: the circle and the fan', () => {
       expect(off).toBeGreaterThanOrEqual(BEARINGS.truthLeast * b.circleMetres - 1e-9)
       expect(off).toBeLessThanOrEqual(BEARINGS.truthMost * b.circleMetres + 1e-9)
       const turn = Math.abs(wrapAngle(yaw - d.yaw))
-      expect(turn).toBeGreaterThanOrEqual(BEARINGS.truthLeast * d.halfAngle - 1e-9)
-      expect(turn).toBeLessThanOrEqual(BEARINGS.truthMost * d.halfAngle + 1e-9)
+      // 152: a fan wide open is still no farther off than one of facingOffDegrees.
+      const wide = Math.min(d.halfAngle, (BEARINGS.facingOffDegrees * Math.PI) / 180)
+      expect(turn).toBeGreaterThanOrEqual(BEARINGS.truthLeast * wide - 1e-9)
+      expect(turn).toBeLessThanOrEqual(BEARINGS.truthMost * wide + 1e-9)
       offs.add(`${Math.round((d.centre.x - at.x) / b.circleMetres * 10)},${Math.round((d.centre.z - at.z) / b.circleMetres * 10)}`)
     }
     // It wanders over the whole of the circle in a long night, not one place in it.
@@ -265,7 +267,7 @@ describe('08 section 2.2: holding the map, in the night', () => {
       const p = act.breach.player
       // As shares of the radius and the half angle: where the truth lies inside them, which tightening does not change.
       const r = map.circle!.radius * m
-      return { x: (map.circle!.x * m - p.at.x) / r, z: (map.circle!.y * m - p.at.z) / r, fan: wrapAngle(map.way!.fan.yaw - p.yaw) / map.way!.fan.halfAngle }
+      return { x: (map.circle!.x * m - p.at.x) / r, z: (map.circle!.y * m - p.at.z) / r, fan: wrapAngle(map.way!.fan.yaw - p.yaw) / Math.min(map.way!.fan.halfAngle, (BEARINGS.facingOffDegrees * Math.PI) / 180) }
     }
     const moved = (between: FirstPersonInput, ticks: number) => {
       let s = step(loose, up).act
