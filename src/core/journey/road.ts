@@ -69,19 +69,19 @@ function hutsOf(spec: RoadSpec, lies: Lies): SiteCell[] {
   lies.lines.forEach((line, arm) => {
     const share = ROAD_LIFE.hut.at[arm % ROAD_LIFE.hut.at.length]!
     const s = metresOf(line) * share
-    const all: { readonly c: SiteCell; readonly cost: number }[] = []
+    const all: { readonly c: SiteCell; readonly cost: number; readonly far: boolean }[] = []
     for (let i = 0; i < SITE.width * SITE.height; i++) {
       const at = cellCentreWorld(i as SiteCell, M)
       const off = offLine(line, at)
       const near = Math.min(...lies.lines.map((l) => offLine(l, at).d))
-      if (near < 11 || off.d > 24 || Math.abs(off.along - s) > 60 || offLine(lies.river, at).d < 17) continue
+      if (near < 11 || off.d > 24 || Math.abs(off.along - s) > 130 || offLine(lies.river, at).d < 17) continue
       if (lies.ends.some((e) => distance(e.at, at) < 60) || (lies.fork !== null && distance(lies.fork, at) < 34)) continue
       const cost = Math.abs(off.along - s) * 0.2 + off.d
-      all.push({ c: i as SiteCell, cost })
+      all.push({ c: i as SiteCell, cost, far: Math.abs(off.along - s) > 60 })
     }
-    all.sort((a, b) => a.cost - b.cost || a.c - b.c)
+    all.sort((a, b) => Number(a.far) - Number(b.far) || a.cost - b.cost || a.c - b.c)
     const off = (c: SiteCell): number => Math.min(Infinity, ...out.map((o) => distance(cellCentreWorld(o, M), cellCentreWorld(c, M))))
-    const its = all[0] !== undefined && off(all[0].c) > 90 ? all[0] : out.some((o) => offLine(line, cellCentreWorld(o, M)).d < 26) ? undefined : (all.find((x) => off(x.c) > 90) ?? all.find((x) => off(x.c) > 55))
+    const its = all[0]?.far === false && off(all[0].c) > 90 ? all[0] : out.some((o) => offLine(line, cellCentreWorld(o, M)).d < 26) ? undefined : (all.find((x) => off(x.c) > 90) ?? all.find((x) => off(x.c) > 55))
     if (its !== undefined) out.push(its.c)
   })
   return spec.late >= 3 ? out.slice(0, 1) : out

@@ -88,7 +88,8 @@ export function followMotor(level: BreachLevel, tick: Tick, motor: Motor | undef
     return { ...m, follows: { ...m.follows!, at: spot(motor.at), side, pace, near: true } }
   })
   // Where none came on with it to its end, one that was left behind comes up the road to it once it has its breath.
-  if (motor === undefined || (motor.dead ?? 0) > (next.some(byMotor) ? 6 : JEEP.smash.late) || motor.struck > 0) return next
+  const alone = motor?.dead !== undefined && !next.some(byMotor)
+  if (motor === undefined || (motor.dead ?? 0) > (alone ? JEEP.smash.late : 6) || motor.struck > 0) return next
   // Who hears it and is free comes too, the nearest first.
   const calm = (m: PairMind): boolean => (m.knows === 'unaware' || m.knows === 'curious' || m.knows === 'searching' || m.knows === 'givingUp') && free(m)
   // Those that have run themselves out are with it no more: others take it up from there (far-4, 1494 to 1541: "forty seconds in which nothing can happen").
@@ -96,7 +97,7 @@ export function followMotor(level: BreachLevel, tick: Tick, motor: Motor | undef
   // Nobody who would be there before it: where he gets down one stood three metres off in the dark, and he ran into its teeth (R375).
   const stops = add(motor.at, scale(motor.ahead, motor.dead === undefined && motor.left <= J.last ? motor.left : 0))
   while (next.filter(fresh).length < J.pairs && next.filter(byMotor).length < (motor.left > J.last ? J.most : J.end)) {
-    const by = next.map((m, k) => ({ m, k, d: near(pairs.get(m.pack), motor.at) })).filter((x) => calm(x.m) && x.d <= motor.metres && (motor.left > J.last || Math.min(x.d, near(pairs.get(x.m.pack), stops)) > J.clear)).sort((x, y) => x.d - y.d || x.m.pack - y.m.pack)[0]
+    const by = next.map((m, k) => ({ m, k, d: near(pairs.get(m.pack), motor.at) })).filter((x) => calm(x.m) && x.d <= (alone ? JEEP.smash.seen : motor.metres) && (motor.left > J.last || Math.min(x.d, near(pairs.get(x.m.pack), stops)) > J.clear)).sort((x, y) => x.d - y.d || x.m.pack - y.m.pack)[0]
     if (by === undefined) break
     say(by.m, 'bark')
     next[by.k] = joins(by.m, tick, spot(motor.at), false)
