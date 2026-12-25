@@ -76,10 +76,10 @@ export const ORDERS_MORE: readonly OrderForm[] = [
   { id: 'aquarium', whom: 'any', wants: [['voice', 'high'], ['marking', 'spots']], gives: ['glow', 'pale'] },
 ]
 /**
- * The board (R292). `open`: orders on it at most; `after`: clutches laid before the first comes. What one pays over what any
+ * The board (R292). `open`: orders on it at most, and `wanted` more while none of them is for what he has drawn (R373); `after`: clutches laid before the first comes. What one pays over what any
  * buyer gives, $M, for one thing, two and three shown fully, half of it for a little; more for a hunter.
  */
-export const BOARD = { open: 3, after: 2, paysM: [7, 18, 36], hunter: 1.4 } as const
+export const BOARD = { open: 3, wanted: 1, after: 2, paysM: [7, 18, 36], hunter: 1.4 } as const
 
 /**
  * The laboratory (R293), in the hatchery's hall. $M and days, both seen before the click. `extra`: the share of written eggs

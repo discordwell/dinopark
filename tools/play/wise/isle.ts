@@ -93,6 +93,8 @@ export function playWise(seed: number, name: string, w: IsleWay, days: number, s
   const bought: Record<string, number> = {}
   let guards = 0, quiet = 0, told = 0, free = 0, clicks = 0, idle = 0, asks = 0, ripe = 0, longest = 0, since = 0
   const choices = ['egg', 'young', 'send', 'sellCrate', 'want', 'ask', 'breed', 'pair', 'write', 'nudge', 'loan']
+  // --still: he stops the clock for what a person stops it for, his eggs and his letters (zoo-5: "I stopped the clock for every building bout"), so that they cost him money and no time.
+  const still = process.argv.includes('--still') ? [...choices, 'swap', 'nursery', 'crate'] : []
   while (r.tick < days * DAY_TICKS) {
     if (r.tick >= free && r.tick % S === 0) {
       const a = nextClick(r.isle, w.player ?? 'sensible', w.breeds ?? 'none', w), out = a && actOn(r, a)
@@ -103,7 +105,7 @@ export function playWise(seed: number, name: string, w: IsleWay, days: number, s
       // Nothing he would do, though the money for it is there.
       asks++
       if (!a && r.isle.cashM > 30) idle++
-      free = r.tick + (a && choices.includes(a.do) ? 4 : 10) * S
+      free = r.tick + (!a ? 10 : still.includes(a.do) ? 1 : choices.includes(a.do) ? 4 : 10) * S
     }
     tickIsle(r)
     quiet += 1 / S

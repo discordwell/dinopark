@@ -6,6 +6,7 @@
  * A line of JSON a decision and a seed: { what, seed, a, b, ... }, `a` and `b` $M at the end of the days looked at (cash, and animals at their price), b - a in `more`.
  */
 import { FB_SPECIES } from '../../../src/core/data/frontBack.ts'
+import type { CommanderName } from '../../../src/core/control/commanders.ts'
 import { RUN_CLOCK } from '../../../src/core/data/running.ts'
 import { act, type Action } from '../../../src/core/frontback/actions.ts'
 import { readLines } from '../../../src/core/frontback/line.ts'
@@ -28,7 +29,7 @@ function on(run: Run, days: number, escapes = true): { guests: number; hurt: num
   const till = run.tick + days * DAY_TICKS, seen = { guests: 0, hurt: 0, out: 0 }, from = run.past.length
   let quiet = run.lastOver
   while (run.tick < till && run.stage !== 'moved' && !run.cut) {
-    if (run.escape && !runs(run)) { const result = playedBy(run, run.escape, 'good'); seen.hurt += result.hurt; seen.out++; enter(run, { tick: run.tick, kind: 'result', result }); quiet = run.tick; continue }
+    if (run.escape && !runs(run)) { const result = playedBy(run, run.escape, desk); seen.hurt += result.hurt; seen.out++; enter(run, { tick: run.tick, kind: 'result', result }); quiet = run.tick; continue }
     tickRun(run)
     const out = escapes ? dueEscape(run, (run.tick - quiet) / S) : null
     if (out && out.held !== null) { enter(run, { tick: run.tick, kind: 'held', pen: out.held, case: out.case.kind }); quiet = run.tick } else if (out) enter(run, { tick: run.tick, kind: 'out', case: out.case })
@@ -38,6 +39,8 @@ function on(run: Run, days: number, escapes = true): { guests: number; hurt: num
 }
 
 const [, , seeds = '24', first = '201'] = process.argv, only = process.argv.find((a) => a.startsWith('--only='))?.slice(7)
+/** Who sits at the control screen: --desk=first-timer. */
+const desk = (process.argv.find((a) => a.startsWith('--desk='))?.slice(7) ?? 'good') as CommanderName
 const say = (row: Record<string, unknown>): void => console.log(JSON.stringify(row, (_, v) => (typeof v === 'number' ? Math.round(v * 100) / 100 : v)))
 for (let seed = Number(first); seed < Number(first) + Number(seeds); seed++) {
   // The wise player, who lets every offer go and stays the whole year, so that every month's question is met.

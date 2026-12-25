@@ -71,7 +71,7 @@ const posted = (isle: Isle, o: Omit<Order, 'key'>): Isle => {
 export function ordersCome(isle: Isle): Isle {
   const { bred } = isle
   if (bred.clutches < BOARD.after) return isle
-  const his = bred.want && bred.orders.length <= BOARD.open && !bred.orders.some((o) => wantFills(isle, o)) ? alsoWanted(isle) : null
+  const his = bred.want && BOARD.wanted > 0 && bred.orders.length < BOARD.open + BOARD.wanted && !bred.orders.some((o) => wantFills(isle, o)) ? alsoWanted(isle) : null
   if (his) return posted(isle, his)
   if (bred.orders.length >= BOARD.open) return isle
   // Whoever wrote of late does not write the same again (breeds-2: the harbour police's letter, twice in two days); but somebody writes for what is here, if only they can.
