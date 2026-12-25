@@ -72,12 +72,15 @@ export default define('fence.pressed', (press) => {
     // The standing bay still holds the ends of all three wires. The
     // highest one has recoiled and hooked back up outside the crossing.
     const side = (u: number, y: number, z: number): V => [s * u, y, z]
-    // The top tie has peeled back from the neighbour's post. Carry it
-    // down to the next fastening even on the uphill end of the bay.
+    // At one end the upper tie has slipped down to the next fastening.
+    // Catch the crimp in profile against the sky.
     const hook = s < 0 ? .16 : 0
+    const pulled = s > 0
+    const tie = pulled ? side(3.72, 1.418, -.075) : side(3.691, 1.69, .108)
+    const loose = pulled ? side(3.38, 1.154, .16) : side(3.51, 1.371, .225)
+    m.beam(iron, tie, loose, .171, .166)
     strand(m, [
-      side(3.99, 1.17, .03), side(3.87, 1.76 + hook, -.16), side(3.67, 1.966 + hook, -.19),
-      side(3.46, 1.81 + hook, -.044), side(3.39, 1.36, .23), side(3.26, .973, .474),
+      side(3.99, pulled ? 1.128 : 2.015, .014), tie, loose, side(3.244, .948, .474),
       side(2.79, .4, 1.103), side(2.36, .352, 1.54), side(2.103, .58 + hook, 1.912),
       side(2.217, .83 + hook, 2.036), side(2.515, .858, 1.856), side(2.57, .677, 1.76),
     ], .113, iron, scrape)
@@ -88,7 +91,8 @@ export default define('fence.pressed', (press) => {
     ])
     // The light upright stays went down with the crown.
     strand(m, [side(2.51, .175, .39), side(2.19, .172, 1.3), side(2.33, .414, 2.47)], .109, iron, post)
-    if (s < 0) feather(m, side(2.332, .926, 1.965), -1)
+    if (pulled) feather(m, tie, -1)
+    else feather(m, side(2.332, .926, 1.965), -1)
   }
   strand(m, [
     [-3.99, .53, .02], [-3.17, .158, .18], [-2.06, .048, .445], [-.61, .02, .714],
@@ -110,7 +114,5 @@ export default define('fence.pressed', (press) => {
       m.tri(iron, [-.168, .009, .109], [.146, .009, .084], [.019, .009, -.177])
     }, 1, x < 0 ? -.3 : .27, -.39)
   }
-  if (m.night) m.surface = tile.leaflet
-  feather(m, [3.412, 1.573, .113], -1)
   return instance(m.finish(false))
 })
