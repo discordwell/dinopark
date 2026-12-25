@@ -14,7 +14,7 @@ import { rested } from '../land/rests.ts'
 import { createRng } from '../rng.ts'
 import { entity, v3 } from './parkPlan.ts'
 
-const PRINT = ['raptor', 'crested', 'heavy', 'king'] as const
+const PRINT = ['raptor', 'crested', 'heavy', 'king', 'many'] as const
 
 export function tideEntities(level: BreachLevel, b: BreachState): EntityView[] {
   const T = level.tide!, p = b.player.at, seen = level.road !== undefined || b.tide !== undefined, on = (x: number, z: number): number => groundAt(level, { x, z })
@@ -22,19 +22,18 @@ export function tideEntities(level: BreachLevel, b: BreachState): EntityView[] {
     if (distance(w.at, p) > 90) return []
     // The bay they went over lies out from its foot, along the way they went.
     const flat = b.tide !== undefined && i === T.wire!.over
-    return [entity(`tide:wire:${i}`, 'fence.wire', v3(w.at.x, groundAt(level, w.at), w.at.z), { facing: w.facing, length: 8, ...(flat ? { tilt: lies(T, level) } : {}) })]
+    return [entity(`tide:wire:${i}`, flat ? 'fence.pressed' : 'fence.wire', v3(w.at.x, groundAt(level, w.at), w.at.z), { facing: flat ? outward(level) : w.facing, length: 8 })]
   })
   if (!seen) return wire
   return [
     ...wire,
-    ...T.prints.flatMap((f, i): EntityView[] => (distance(f.at, p) > TIDE.trails.seen ? [] : [rested(on, entity(`tide:print:${i}`, 'prop.print', v3(f.at.x, 0.012, f.at.z), { facing: f.facing, scale: TIDE.prints[f.of].size, variant: PRINT.indexOf(f.of) }))])),
+    ...T.prints.flatMap((f, i): EntityView[] => (distance(f.at, p) > TIDE.trails.seen ? [] : [onIt(rested(on, entity(`tide:print:${i}`, f.of === 'many' ? 'prop.trodden' : 'prop.print', v3(f.at.x, 0, f.at.z), { facing: f.facing, scale: TIDE.prints[f.of].size, variant: f.of === 'many' ? i % 4 : PRINT.indexOf(f.of) })), f.of === 'many' ? 0.012 : 0.022)])),
   ]
 }
-/** How far over it lies, radians: down on the side they went out by. */
-function lies(T: TideLevel, level: BreachLevel): number {
-  const bay = T.wire!.bays[T.wire!.over]!, gate = level.way!.town.gate, out = { x: exact.sin(gate.yaw), z: exact.cos(gate.yaw) }, front = { x: exact.sin(bay.facing), z: exact.cos(bay.facing) }
-  return (front.x * out.x + front.z * out.z > 0 ? -1 : 1) * 1.38
-}
+/** So much over the ground, that the ground does not come through it. */
+const onIt = (e: EntityView, by: number): EntityView => ({ ...e, at: { ...e.at, y: e.at.y + by } })
+/** The way out of this ground at its gate, as an entity's front looks. */
+const outward = (level: BreachLevel): number => { const { yaw } = level.way!.town.gate; return exact.atan2(exact.sin(yaw), exact.cos(yaw)) }
 
 interface Call { readonly at: number; readonly voice: number; /** How far on their way, over the one that calls first; and to which side of it. */ readonly on: number; readonly aside: number; readonly heavy: boolean }
 const known = new WeakMap<TideLevel, readonly Call[]>()

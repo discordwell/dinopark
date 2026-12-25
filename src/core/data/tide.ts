@@ -17,6 +17,7 @@ export const TIDE = {
   /** How they went over the ground: a trail's prints so many, a stride so long, so far to either hand; `size`: how long a print is, over the drawing's own metre. */
   prints: {
     raptor: { count: 6, stride: 1.12, apart: 0.13, size: 0.36 }, crested: { count: 5, stride: 1.62, apart: 0.24, size: 0.62 }, heavy: { count: 7, stride: 0.98, apart: 0.46, size: 0.58 }, king: { count: 3, stride: 3.1, apart: 0.52, size: 1.05 },
+    many: { count: 4, stride: 2.1, apart: 0.35, size: 1 },
   } satisfies Record<PrintOf, { count: number; stride: number; apart: number; size: number }>,
   /** Their trails across his ways: on the last area's, at so many metres from its gate, and the first so far from each lid; on the road so far from its first gate, and one every so often; side by side so far off his line. */
   trails: { fromGate: [17, 27, 39, 53, 70, 92, 118, 148, 182, 220, 262, 308, 358, 412], fromLid: 11, apart: 13, onRoad: [14, 31, 52, 77, 106], roadEvery: 38, aside: [-1.3, 0.9, 2.2, -2.5, 3.4], seen: 34 },

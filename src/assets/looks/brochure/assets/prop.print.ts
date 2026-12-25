@@ -1,7 +1,9 @@
 import { Cut, define, instance } from '../kit.ts'
+import { nightCoat } from '../living.ts'
+import { tile } from '../ink.ts'
 
 // R377: one print in wet ground, a metre from heel to the tip of the toes, its toes to +Z: pressed in dark, a lip of mud thrown up round it, and water standing in it that gives the night back.
-const pressed = '#0c0a0e', mud = '#4a3a30', lip = '#8d7660', water = '#5d7486'
+const pressed = '#0c0a0e', mud = '#6a5a4c', lip = '#a89277', water = '#9fb4c0'
 
 /** Toes of a hunter: how wide, how long, how far out. */
 function toes(m: Cut, all: readonly (readonly [x: number, turn: number, long: number, wide: number])[], heel: number): void {
@@ -31,5 +33,7 @@ export default define('prop.print', (press, variant) => {
     for (const x of [-0.24, 0, 0.24]) { m.disc(mud, x, 0.003, 0.4 - Math.abs(x) * 0.35, 0.14, 0.13, 7); m.disc(pressed, x, 0.006, 0.4 - Math.abs(x) * 0.35, 0.1, 0.09, 7) }
     m.disc(water, 0.03, 0.009, -0.05, 0.27, 0.24, 9)
   }
-  return instance(m.finish(false), {})
+  const still = m.finish(false)
+  if (press.night) nightCoat(still, tile.spoor)
+  return instance(still)
 })

@@ -88,8 +88,8 @@ export interface Find {
 /** The opening's animal as it goes from its own area to the last road: its kind and what he gave it. */
 export type BigOut = Pick<LevelAnimal, 'species' | 'coat' | 'genes'>
 
-/** Whose print it is: a raptor's, one of the crested ones', a plant-eater's, a tyrannosaur's. */
-export type PrintOf = 'raptor' | 'crested' | 'heavy' | 'king'
+/** Whose print it is: a raptor's, one of the crested ones', a plant-eater's, a tyrannosaur's; `many`: a piece of ground that a great many of them went over. */
+export type PrintOf = 'raptor' | 'crested' | 'heavy' | 'king' | 'many'
 
 /**
  * R377: once the night's last siren stands, all that hunts goes one way, to the town, and leaves this on the ways of the last area (where nothing of it is seen before that) and on the road to
