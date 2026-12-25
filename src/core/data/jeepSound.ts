@@ -14,6 +14,9 @@ export const JEEP_SOUND = {
   catches: { level: 0.8, seconds: 1.5 },
   /** The motor: how often its cylinders fire a second, standing, rolling, driven; each a grain laid over the next. */
   motor: { idles: { level: 0.42, hz: 27, seconds: 1.9 }, rolls: { level: 0.5, hz: 39, seconds: 1.6 }, drives: { level: 0.58, hz: 58, seconds: 1.4 } },
+  /** R371: the tyres on the side he turns to; two wheels in the verge. */
+  bites: { level: 0.9, hz: [1500, 760], seconds: 0.5, stones: 9, stoneHz: 2100 },
+  verge: { level: 1, hz: 420, seconds: 1.1, thuds: 6, thudHz: 84 },
   brakes: { level: 0.42, hz: [820, 610], seconds: 0.7 },
   stops: { level: 0.7, seconds: 1.8 },
   cools: { level: 0.3, hz: [1900, 3400], seconds: 1.5 },

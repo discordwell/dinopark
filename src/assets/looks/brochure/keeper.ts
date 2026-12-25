@@ -40,11 +40,16 @@ export function penSign(m: Cut, plate: number, y: number, z: number, to: 1 | -1,
   m.surface = before
 }
 
-/** An animal's enamel plate, as on its gate, in an iron frame. */
-export function plateOf(m: Cut, plate: number, x: number, y: number, z: number, size: number) {
+/** An animal's enamel plate, as on its gate, in an iron frame; lit from behind, or (`dark`) by what lamps there are. */
+export function plateOf(m: Cut, plate: number, x: number, y: number, z: number, size: number, dark = false) {
   const before = m.surface
   m.surface = tile.enamel
   m.box(K.iron, x, y, z, size + 0.09, size + 0.09, 0.03)
+  if (dark) {
+    m.label(portrait(200 + plate, true), x, y, z + 0.02, size, size)
+    m.surface = before
+    return
+  }
   m.surface = tile.socket
   const h = size / 2
   m.quad('#ffffff', [x - h, y - h, z + 0.02], [x + h, y - h, z + 0.02], [x + h, y + h, z + 0.02], [x - h, y + h, z + 0.02], portrait(200 + plate, true))

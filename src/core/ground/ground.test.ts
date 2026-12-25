@@ -65,7 +65,8 @@ describe('feet', () => {
     expect(up.at.z).toBeGreaterThan(92)
   })
   // new-2, 1325 to 1327: he let go at the stones and stepped back as he turned, and slid over the edge all the same.
-  it('is held at the lip of a drop: backward and sideways for good, ahead until he has pushed on, and not at a run', () => {
+  // far-5, 2113 s: the key held down along a black path took him over the rim of a pit.
+  it('is held at the lip of a drop: backward and sideways for good, ahead until he has pushed on, at a run for a moment, and not at all once he has let go and pushes again', () => {
     const go = (keys: Partial<FirstPersonInput>, yaw: number, seconds: number): PlayerState => {
       let p: PlayerState = { ...you(at(50, 52)), yaw }
       for (let t = 0; t < seconds; t += TICK_SECONDS) p = movePlayer(L, p, { ...IDLE_INPUT, ...keys }, TICK_SECONDS).player
@@ -76,6 +77,13 @@ describe('feet', () => {
     for (const held of [lip, aside]) expect(held.feet!).toBeGreaterThan(-0.5)
     expect(lip.at.z).toBeGreaterThan(53)
     for (const over of [ahead, run]) expect(over.feet!).toBeLessThan(-2)
+    // From the lip's first hold: time enough to let go, and then one short push is meant.
+    const to = (from: PlayerState, keys: Partial<FirstPersonInput>, seconds: number): PlayerState => { let p = from; for (let t = 0; t < seconds; t += TICK_SECONDS) p = movePlayer(L, p, { ...IDLE_INPUT, ...keys }, TICK_SECONDS).player; return p }
+    let edge: PlayerState = { ...you(at(50, 52)), yaw: Math.PI }
+    while (edge.lip === undefined) edge = to(edge, { moveZ: 1 }, TICK_SECONDS / 2)
+    expect(to(edge, { moveZ: 1 }, 1).feet!).toBeGreaterThan(-0.5)
+    expect(to(to(edge, {}, 5), {}, 1).feet!).toBeGreaterThan(-0.5)
+    expect(to(to(edge, {}, 0.5), { moveZ: 1 }, 0.8).feet!).toBeLessThan(-1)
     // Along the lip he goes on.
     expect(Math.abs(go({ moveZ: -1 }, 0.7, 6).at.x - 50)).toBeGreaterThan(3)
   })

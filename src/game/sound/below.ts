@@ -14,6 +14,8 @@ export interface Below {
   readonly inRoom: boolean
   /** R354: an area's own hall, with a sound of its own in place of the hum. */
   readonly quiet?: true
+  /** R371: the last siren's quiet: nor are feet heard overhead. */
+  readonly still?: true
   readonly hatches: readonly Vec2[]
 }
 
@@ -33,7 +35,7 @@ export function createBelow(): { update(below: Below, player: Vec2, animals: rea
       const O = ROOM_SOUND.overhead
       const R = ROOM_SOUND.rumble
       const steps: HeardAnimal[] = []
-      for (const a of animals) {
+      if (below.still !== true) for (const a of animals) {
         if (!a.key || a.stunned !== undefined || apart(a.at, player) > O.metres) continue
         const was = last.get(a.key)
         if (!was) {

@@ -28,12 +28,15 @@ import { HAPPENS } from '../data/tunnelHappens.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { WARNING } from '../data/look.ts'
 import { CLEAR_SOUND, KEEPER_SOUND } from '../data/sound.ts'
+import { HALL_SOUND } from '../data/hallSound.ts'
 import { add, distance, forward, scale, type Vec2 } from '../geom/vec2.ts'
 import { entity, v3 } from './parkPlan.ts'
 import { breathes } from './roomDress.ts'
 import { hallLife, hallMoments, windTurns } from './hallView.ts'
 import { lampOut, tunnelMoments, tunnelThings } from './belowView.ts'
 import { inTunnel } from '../breach/tunnelHappens.ts'
+import { currentIn, heldFor, nothingAtAll } from '../breach/sirens.ts'
+import { sirenMoments } from './sirenView.ts'
 import { hallWorkOf, workHand } from '../breach/hallAt.ts'
 import { ART, FLOOR_Y, dressOf, facingAlong, plateOf, roomDoors, roomLife, roomPieces, shaftOf } from './roomPieces.ts'
 import * as exact from '../geom/exactMath.ts'
@@ -135,7 +138,7 @@ export function roomEntities(level: BreachLevel, b: BreachState, journey?: Pick<
       if (inside === undefined) insideMemo.set(room, (inside = sunk(level, room, roomPieces(level, room, key))))
       return [...darkened(b, room, inside, key), ...sunk(level, room, [
         ...room.hatches.map((h, i) => hatchOf(level, b, h, night, z, i, key, true)),
-        ...roomDoors(level, room, b.rooms!.doors, key), ...roomLife(level, room, b.tick / TICK_HZ, key),
+        ...roomDoors(level, room, b.rooms!.doors, key, (heldFor(night, b.tick) ?? 0) >= HALL_SOUND.work.bolts.after ? night.bolted : undefined), ...roomLife(level, room, b.tick / TICK_HZ, key),
         ...hallLife(level, b, room, z, key, FLOOR_Y), ...tunnelThings(level, b, room, key, FLOOR_Y), allClear(level, b, room, night, z, key, journey),
       ])]
     }
@@ -308,6 +311,8 @@ export function roomViewOf(level: BreachLevel, b: BreachState): RoomView | undef
     ...(planOf(room) === undefined ? {} : { own: true as const }),
     ...(below && !inTheRoom(room, b.player.at) && (b.rooms!.doors ?? room.hatches.map((h) => (fromDoor(h, b.player.at) <= ROOM_ART.door.opens ? 1 : 0))).every((up) => up < 0.02) ? { behindDoor: { min: { x: room.room.at.x - room.room.half.x - BAY, z: room.room.at.z - room.room.half.z - BAY }, max: { x: room.room.at.x + room.room.half.x + BAY, z: room.room.at.z + room.room.half.z + BAY } } } : {}),
     deeper: depthUnder(level, room),
+    ...(room.siren === undefined || currentIn(room, night, b.tick) === 1 ? {} : { current: currentIn(room, night, b.tick) }),
+    ...(nothingAtAll(level, b) ? { still: true as const } : {}),
     hatches: room.hatches.map((h, i) => ({ turn: Math.min(1, (night.wheels[i] ?? 0) / ROOM.wheelSeconds), ajar: night.hatches[i]?.state === 'ajar', watched: watched(h.at, b.actors) })),
     lever: { share: Math.min(1, night.lever / ALL_CLEAR.seconds), thrown: night.thrownAt !== undefined },
     at: room.hatches.map((h) => ({ x: h.at.x, z: h.at.z })),
@@ -391,7 +396,8 @@ export function roomMoments(level: BreachLevel, b: BreachState, seconds: number)
   }
   const room = zoneBelow(level, b.player)
   if (room === undefined) return []
-  if (!inTheRoom(room, p)) {
+  const still = nothingAtAll(level, b)
+  if (!inTheRoom(room, p) && !still) {
     // One drop in three falls a beat late, and each from a side of its own.
     every('room:drip', K.drip.everySeconds, 0, (n) => {
       const turn = (n * 2.399963) % (2 * Math.PI)
@@ -399,9 +405,9 @@ export function roomMoments(level: BreachLevel, b: BreachState, seconds: number)
     })
   }
   // R354: an area's own hall, and what happens in its tunnels.
-  out.push(...hallMoments(level, b, room, seconds, FLOOR_Y), ...tunnelMoments(level, b, room, FLOOR_Y))
+  out.push(...(still ? [] : [...hallMoments(level, b, room, seconds, FLOOR_Y), ...tunnelMoments(level, b, room, FLOOR_Y)]), ...sirenMoments(level, b, room, FLOOR_Y))
   const bay = furnitureOf(room).find((f) => f.kind === 'bay')
-  if (bay !== undefined && breathes(dressOf(level, room)) && inTheRoom(room, p) && distance(bay.at, p) < K.monitor.metres) {
+  if (!still && bay !== undefined && breathes(dressOf(level, room)) && inTheRoom(room, p) && distance(bay.at, p) < K.monitor.metres) {
     const inside = { x: bay.at.x - bay.front.x * 2.5, z: bay.at.z - bay.front.z * 2.5 }
     every('room:monitor', K.monitor.everySeconds, 0.7, () => ({ sound: 'room.monitor', at: at3(inside, FLOOR_Y + 1.4), volume: 1 }))
     every('room:sleeper', CLEAR_SOUND.sleep.everySeconds, 1.9, () => ({ sound: 'animal.sleep', at: at3(inside, FLOOR_Y + 1.2), volume: 0.6 }))

@@ -8,6 +8,7 @@
  */
 import type { Vec2 } from '../core/geom/vec2.ts'
 import type { HeartId } from '../core/data/areas.ts'
+import type { SirenPlace } from '../core/data/sirens.ts'
 import type { PackSpecies, ParkStray, SpeciesId } from './park.ts'
 import type { LandCharacter, LandWay } from './land.ts'
 import type { ActorId, Tick } from './ids.ts'
@@ -38,6 +39,8 @@ export interface Journey {
   readonly before: Tick
   /** What each area he has left was like as he left it, for the morning after. */
   readonly past: readonly LeftArea[]
+  /** R371: something large has stood across the road in his lamps tonight: it is met once (playtest far-5: "the same scene again"). */
+  readonly crossed?: true
   /** What he has been told the first time (RoomsNight.first): it is not said again in the next area. */
   readonly told?: readonly FirstTime[]
   /** R354: what has happened to him in the tunnels (RoomsNight.below): none of it a second time tonight. */
@@ -67,6 +70,8 @@ export interface Laying {
   readonly chair?: true
   /** R354: whose hall it is: the area's own (src/core/data/halls.ts). */
   readonly hall: HeartId
+  /** R371: what its siren does to him (src/core/data/sirens.ts). Absent: it is the night's first. */
+  readonly siren?: SirenPlace
   /** What is set where its ways are emptiest (src/core/journey/finds.ts). Absent: nothing. */
   readonly finds?: readonly FindKind[]
 }
@@ -99,6 +104,8 @@ export interface RoadSpec {
   readonly wild: SpeciesId
   /** The kinds of the island's own that hunt out here (R141). */
   readonly hunters: readonly PackSpecies[]
+  /** R371: nothing stands across it in a jeep's lamps: that has been tonight. */
+  readonly crossed?: true
   /** Those that got away by day and are met on this road (R331, R343), by name and in their colours. */
   readonly strays: readonly ParkStray[]
 }
@@ -201,6 +208,8 @@ export interface JeepNight {
   readonly coughed?: Tick
   /** How far he leans on the wheel, -1 to 1, to the right. */
   readonly lean?: number
+  /** R371: the night's first draws to this side (1: the right) until he has held the wheel against it, so many seconds by now. */
+  readonly draws?: { readonly hand: 1 | -1; readonly against: number }
   /** What it wanted is in it. */
   readonly has?: true
   /** Its battery was all but flat, and gave out as he turned the key: dark and silent since this tick, until it has another. */
@@ -237,5 +246,5 @@ export type JeepEvent = {
   readonly kind: 'jeep'
   readonly id: number
   readonly at: Vec2
-  readonly what: 'in' | 'out' | 'part' | 'fits' | 'turns' | 'dead' | 'coughs' | 'catches' | 'brakes' | 'held' | 'stops' | 'struck' | 'dark'
+  readonly what: 'in' | 'out' | 'part' | 'fits' | 'turns' | 'dead' | 'coughs' | 'catches' | 'brakes' | 'held' | 'stops' | 'struck' | 'dark' | 'bites' | 'verge'
 }
