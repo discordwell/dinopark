@@ -10,7 +10,7 @@ const LEAF = ['#2f6b34', '#3f8040', '#26562f', '#54913f', '#1f4a2b'] as const
 
 /** Broad leaves thrown up from a point, filling a height and a radius. */
 /** A cut leaf from its foot out: along its rib, how high and how broad it is at each joint. */
-const RIB = [[0.02, 0, 0.35], [0.3, 0.68, 0.75], [0.58, 0.98, 1], [0.84, 0.86, 0.62], [1, 0.62, 0.06]] as const
+const RIB = [[0.02, 0, 0.35], [0.4, 0.84, 0.9], [0.76, 0.94, 0.8], [1, 0.62, 0.06]] as const
 
 export function clump(m: Cut, x: number, y: number, z: number, r: number, h: number, seed: number, n = 12, foot = y): void {
   const rng = random(seed)
@@ -75,7 +75,8 @@ export function block(m: Cut, p: BoxPart, seed: number): void {
         m.box('#a9a587', 0, 0.72, 0, run + 0.1, 0.12, deepIn + 0.1)
         m.box('#3b3122', 0, 0.76, 0, run - 0.16, 0.1, deepIn - 0.16)
         for (let s = -run / 2 + 0.9; s < run / 2; s += 1.8) m.box(teal, s, 0.36, 0, 0.5, 0.3, deepIn + 0.04)
-        const n = Math.max(2, Math.round((run * deepIn) / 0.42))
+        // By night a tuft to every 0.6 square metres, for its leaves are cut out one by one (far-faults 176).
+        const n = Math.max(2, Math.round((run * deepIn) / (m.night ? 0.6 : 0.42)))
         const rng = random(seed + 11)
         for (let i = 0; i < n; i++) clump(m, (rng() - 0.5) * (run - 0.3), 0.72, (rng() - 0.5) * (deepIn - 0.3), 0.55, Math.max(0.35, h - 0.72) * (0.85 + rng() * 0.45), seed + i * 17, 9, y + 0.72)
       })
