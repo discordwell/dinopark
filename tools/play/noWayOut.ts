@@ -5,6 +5,7 @@
 //
 // An island takes about a minute and a gigabyte; `--jobs` islands go side by side. In parts of ten minutes: --islands=1001-1030, 1031-1060 and so on. One line a leg, `ok` or `BAD` with what holds him,
 // where, and why; at the end how many. `--states`: each finding as a night one can open on the page (`?state=`). The legs are those of one night: from each fork he goes on by one arm or the other.
+// `--rest`: in place of that night's legs, the areas that are not in it (the scripted players seldom open some of them).
 // ISLES: a folder of islands ways.ts has kept, asked in place of today's (an island is another one as soon as its days go otherwise).
 //
 // - reach: a hatch, keepers' gate, hut, road's end or jeep that is not come to from where he enters; ground he gets on to and not off, by the net and by his own body.
@@ -20,15 +21,18 @@ import { deserialize } from 'node:v8'
 import type { BreachState } from '../../src/contract/breach.ts'
 import type { BreachAct } from '../../src/contract/game.ts'
 import type { PenId } from '../../src/contract/ids.ts'
+import type { Journey } from '../../src/contract/journey.ts'
 import type { ZoneRoom } from '../../src/contract/room.ts'
 import { playIsle } from '../../src/core/areas/play.ts'
 import type { IslePlayer } from '../../src/core/areas/players.ts'
-import type { Isle } from '../../src/core/areas/state.ts'
+import { newArea } from '../../src/core/areas/site.ts'
+import { areaOf, type Isle } from '../../src/core/areas/state.ts'
 import { landingZoo } from '../../src/core/areas/zoo.ts'
 import { nightLost } from '../../src/core/breach/hits.ts'
 import { withOneNight } from '../../src/core/breach/oneNight.ts'
 import { clearBelow, crankAt, ladderAt, machineAt, tunnelLegs } from '../../src/core/breach/roomPlace.ts'
 import { shutOff, walksOf } from '../../src/core/breach/wayThrough.ts'
+import { HEART, type HeartId } from '../../src/core/data/areas.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
 import { collidersIn } from '../../src/core/geom/colliders.ts'
 import { signedDistance } from '../../src/core/geom/shapes.ts'
@@ -36,7 +40,7 @@ import { add, distance, forward, scale, type Vec2 } from '../../src/core/geom/ve
 import { groundAt, inTheWay, isEdge, spotOf, worldOf } from '../../src/core/ground/world.ts'
 import { netOf, nodeNear } from '../../src/core/ground/ways.ts'
 import { goalsOf } from '../../src/core/journey/areas.ts'
-import { cutJourney, layingOf, onToLeg } from '../../src/core/journey/legs.ts'
+import { cutJourney, layingOf, layLeg, onToLeg, stepInto } from '../../src/core/journey/legs.ts'
 import { pointAlong } from '../../src/core/journey/roadLine.ts'
 import { atTheDoor } from '../../src/core/testing/cut.ts'
 import { getsAway, getsOff, goesOn, stoodAt, turnTo } from './getsOff.ts'
@@ -207,6 +211,18 @@ function* legsOf(isle: Isle, seed: number): Generator<readonly [string, BreachAc
   }
 }
 
+/** Each area that is not in that night, come to by road as its second; one he has not opened as it stands when it opens. */
+function* restOf(given: Isle, seed: number): Generator<readonly [string, BreachAct]> {
+  const first = cutJourney(given)?.act
+  if (first === undefined) return
+  const start = onToLeg(given, first, 0), { areas } = start.journey!, ids = Object.keys(HEART) as HeartId[]
+  for (const area of ids.filter((a) => !areas.includes(a))) {
+    const isle = areaOf(given, area) === undefined ? { ...given, areas: [...given.areas, newArea(seed, area, 0)] } : given
+    const j: Journey = { ...start.journey!, areas: [areas[0]!, area, ...areas.slice(1, 3)], seen: [areas[0]!, area], done: [areas[0]!], leg: { kind: 'area', area } }
+    yield [`${area}, not in that night`, stepInto({ ...start, journey: { ...j, seen: [areas[0]!] } }, layLeg(isle, j))]
+  }
+}
+
 const arg = (name: string, or: string): string => process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3) ?? or
 const only = arg('only', Object.keys(CHECKS).join(',')).split(',') as Check[], states = arg('states', '')
 
@@ -215,7 +231,7 @@ if (process.argv.includes('--one')) {
   const kept = `${process.env.ISLES}/${seed}-${days}.v8`, isle = process.env.ISLES && existsSync(kept) ? deserialize(readFileSync(kept)) as Isle : playIsle(Number(seed), landingZoo(Number(seed)), player, Number(days), { desk: 'good' }).isle
   let last = performance.now()
   try {
-    for (const [name, act] of legsOf(isle, Number(seed))) {
+    for (const [name, act] of process.argv.includes('--rest') ? restOf(isle, Number(seed)) : legsOf(isle, Number(seed))) {
       const found = only.flatMap((c) => { try { return CHECKS[c](act) } catch (e) { return [{ what: `the ${c} check broke`, at: { x: 0, z: 0 }, why: String((e as Error).stack).slice(0, 300) } as Found] } })
       console.log(`${found.every((f) => f.only) ? 'ok ' : 'BAD'} ${seed}:${days}:${player} ${name} ${((performance.now() - last) / 1000).toFixed(0)} s`)
       found.forEach((f, i) => {
@@ -232,7 +248,7 @@ const days = arg('days', '18,20,22,24').split(','), players = arg('players', 'se
 const todo = seedsOf(arg('islands', '1001-1030')).map((s) => `${s}:${days[s! % days.length]}:${players[s! % players.length]}`), asked = { legs: 0, bad: 0 }
 await Promise.all(Array.from({ length: Number(arg('jobs', '3')) }, async () => {
   for (let next = todo.shift(); next !== undefined; next = todo.shift()) {
-    const child = spawn(process.execPath, [import.meta.filename, '--one', `--what=${next}`, `--only=${only.join(',')}`, ...(states === '' ? [] : [`--states=${states}`])], { stdio: ['ignore', 'pipe', 'inherit'] })
+    const child = spawn(process.execPath, [import.meta.filename, '--one', `--what=${next}`, `--only=${only.join(',')}`, ...(process.argv.includes('--rest') ? ['--rest'] : []), ...(states === '' ? [] : [`--states=${states}`])], { stdio: ['ignore', 'pipe', 'inherit'] })
     let out = ''
     child.stdout.on('data', (d) => { out += d })
     await new Promise((done) => child.on('close', done))
