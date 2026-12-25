@@ -5,7 +5,7 @@ export const rhythms = {
   staffed: 'steady', shelter: 'steady', command: 'steady', visitor: 'steady', rescue: 'sweep',
   // 2026-12-23, the one night's small lamps: the one on a hatch's block, and the battery lamp by steps up out of a cut.
   hatch: 'steady', stairs: 'steady',
-  // R371: the lamps left burning on a road's tall marks (ROAD_LAMPS), each known from afar by its own shape and beat.
+  // R370: the lamps left burning on a road's tall marks (ROAD_LAMPS), each known from afar by its own shape and beat.
   'by.landing': 'blink', 'by.stables': 'steady', 'by.safari': 'steady', 'by.aviary': 'sweep', 'by.hatchery': 'breath', 'by.high': 'steady', 'by.woods': 'steady', 'by.townroad': 'steady', 'by.garden': 'steady', 'by.works': 'steady', 'by.water': 'steady', 'by.heaps': 'steady', 'by.wood': 'breath', 'by.quarry': 'steady',
 } as const
 export type Signal = keyof typeof rhythms
@@ -17,7 +17,7 @@ type Strike = (right: number, up: number, width: number, height: number, value: 
  * Sample depth at the lens once for the whole mark. The searchlight in the
  * cloud is sky, so test its strokes individually against the foreground. */
 export function signalPrint(kind: Signal, metres: number, time: number, strike: Strike) {
-  // R371: a road's own lamps are few and seen as far as a lit hut is, or half the open country had none to walk to.
+  // R370: a road's own lamps are few and seen as far as a lit hut is, or half the open country had none to walk to.
   const sky = kind === 'rescue', reach = kind.startsWith('by.') ? BY_REACH : kind === 'shelter' ? 18 : 120
   if (!sky && metres > reach) return
   const smooth = (t: number) => t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t)

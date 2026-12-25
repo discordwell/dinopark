@@ -468,7 +468,7 @@ function settle(m: Cut, from: number, over: (x: number, z: number) => number, ri
   m.reshape(([x, y, z]) => { const on = y + rise(x, z); return [x, y > low + foot ? on : Math.min(on, over(x, z) - 0.06), z] }, from)
 }
 
-/** R371: the lamp left burning on a road's tall mark: a storm lantern on a short arm, its panes lit. */
+/** R370: the lamp left burning on a road's tall mark: a storm lantern on a short arm, its panes lit. */
 function burning(m: Cut, s: LandStand, y: number): void {
   const name = s.lamp === true ? lampedAs(s) : null
   if (name === null) return

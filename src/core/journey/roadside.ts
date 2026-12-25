@@ -64,7 +64,7 @@ export function roadside(spec: RoadSpec, lies: Lies, land: LandLevel, huts: read
     const near = [...marks].filter((s) => !looks.has(s.id)).sort((a, b) => distance(a.at, e.at) - distance(b.at, e.at) || (a.id < b.id ? -1 : 1))[0]
     if (near !== undefined && distance(near.at, e.at) < K.tallWithin) looks.set(near.id, { of: areaOf(e.to ?? spec.from), piece: 'mark' })
   })
-  // And on every tall thing that ever had a lamp it burns: the open country has something to walk to (R371).
+  // And on every tall thing that ever had a lamp it burns: the open country has something to walk to (R370).
   const lit = new Set(marks.filter((s) => lampedAs({ ...s, ...(looks.has(s.id) ? { look: looks.get(s.id)! } : {}) }) !== null).map((s) => s.id))
   // And by each hut something of whoever kept it.
   const by = huts.flatMap((h, i): LandStand[] => {

@@ -132,7 +132,7 @@ export const WORSE = {
 } as const
 
 /**
- * R371 (playtest far-5, 44:03 to 45:26, 68:49 to 71:43: "black open ground with nothing on it", "one more lamp on every plain"): the lamp left burning on each make of a road's tall marks, in the mark's own
+ * R370 (playtest far-5, 44:03 to 45:26, 68:49 to 71:43: "black open ground with nothing on it", "one more lamp on every plain"): the lamp left burning on each make of a road's tall marks, in the mark's own
  * frame (metres; +X its right), where whoever worked there had one: the wind sock's, the mounting stair's, the high seat's window, the net mast's, the flue's, the weather mast's, the tree walk's bulbs, over
  * the hoarding, in the crown of the ribs, by the hopper's ladder, the wind pump's, the digger's. Each is known by its own shape from afar (signals.ts `by.`).
  */
