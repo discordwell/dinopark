@@ -468,11 +468,13 @@ function settle(m: Cut, from: number, over: (x: number, z: number) => number, ri
 
 /** The end of what reaches into a walk, painted by turns as a drop's edge is, so that it is seen from some steps off whatever stands behind it. */
 function paintedEnd(m: Cut, s: LandStand, y: number): void {
-  const [x, d, bands] = [s.end! * ((s.half ?? 0) + s.radius * 0.94), s.radius * 0.95, 4], high = Math.min(1.15, s.top * 0.8)
+  // Against the end of what is drawn there: slabs are laid unevenly, a trunk is cut off at its half.
+  const half = s.half ?? 0, reach = s.kind === 'slab' ? (half + s.radius * 0.8) * 0.94 : s.kind === 'log' ? half + 0.03 : half + s.radius * 0.88
+  const [x, d, bands] = [s.end! * reach, s.radius * (s.kind === 'log' ? 0.8 : 0.9), 4], high = Math.min(1.15, s.top * 0.8)
   m.at([s.at.x, y, s.at.z], s.yaw, () => {
     for (let k = 0; k < bands; k++) {
       m.surface = k % 2 === 0 ? tile.lip : tile.enamel
-      m.box(k % 2 === 0 ? INK.painted : INK.tarred, x, 0.32 + ((k + 0.5) * (high - 0.2)) / bands, 0, 0.07, (high - 0.2) / bands, 2 * d)
+      m.box(k % 2 === 0 ? INK.painted : INK.tarred, x, 0.32 + ((k + 0.5) * (high - 0.2)) / bands, 0, 0.16, (high - 0.2) / bands, 2 * d)
     }
   })
 }
