@@ -73,6 +73,17 @@ export const SHED = {
 export const PLATES: ReadonlySet<SceneryKind> = new Set<SceneryKind>(['bench', 'statue', 'fountain', 'arch', 'topiary', 'trees'])
 export const PLATE_MAX = 44
 export const FURNITURE = ['rack', 'pool', 'shade', 'post'] as const satisfies readonly SceneryKind[]
+/**
+ * Where each is set by the button that sets all four at a rail (frontback/furnish.ts), in this order: metres along the rail from its middle, and in from
+ * it. What drinks looks over the pool at the people; the tree, the tallest, stands at the side. [guess] And after how many rails furnished by hand there is such a button.
+ */
+export const FURNITURE_WHERE = {
+  pool: { along: 0, inward: 21 },
+  rack: { along: 15, inward: 9 },
+  post: { along: -15, inward: 9 },
+  shade: { along: -21, inward: 21 },
+} as const satisfies Record<(typeof FURNITURE)[number], { readonly along: number; readonly inward: number }>
+export const FURNISHED_BY_HAND = 2
 
 /** What a piece brings back when it is taken up: all of it on the day it was laid, then half. */
 export const SCENERY_SELLS = 0.5

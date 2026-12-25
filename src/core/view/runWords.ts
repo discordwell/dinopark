@@ -201,6 +201,9 @@ export const CARD_WORDS = {
   crateDoes: 'To stand in another area.',
   /** With an electric fence round it (breeds-2: $3M gone without a word). */
   crateFenced: 'To another area, its fence with it.',
+  /** R376: shade, post, rack and pool set at once, once he has furnished two rails by hand. */
+  furnish: (what: string): string => `${what.charAt(0).toUpperCase()}${what.slice(1)}`,
+  furnishDoes: (guests: number): string => `By the rail, as you had them last.${guests > 0 ? ` ${guests} more guests a day.` : ''}`,
   unfence: 'Take it down?',
   /** Under the price of an animal whose fence was paid for. */
   withFence: 'With its fence',

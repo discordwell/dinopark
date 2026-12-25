@@ -80,6 +80,8 @@ export interface AnimalCardHandlers {
   mend(pen: number): void
   tower(pen: number): void
   fence(pen: number): void
+  /** Shade, post, rack and pool set at its rail in one act (R376). */
+  furnish(pen: number): void
   /** On the island: the electric fence taken down again, for what it cost; and the animal into a crate, to stand in another area. */
   unfence?(pen: number): void
   crate?(pen: number): void
@@ -135,7 +137,7 @@ const isCoat = (name: string): name is Coat => Object.hasOwn(coatInk, name)
 
 const plainWalk = (look: PenLook): PenLook => { const { walk: _, ...pen } = look; return pen }
 /** What costs money, or takes the animal out of its pen: not done by a click where the last one was, which was on something else before the card came (breeds-3: $3M for a fence nobody wanted). */
-const COSTS: ReadonlySet<string> = new Set(['mend', 'tower', 'fence', 'unfence', 'crate', 'move', 'sell', 'walk'])
+const COSTS: ReadonlySet<string> = new Set(['mend', 'tower', 'fence', 'furnish', 'unfence', 'crate', 'move', 'sell', 'walk'])
 /** Pixels the pointer has to have gone since the card opened. */
 const ARMED = 5
 export const isArmed = (action: string, opened: { readonly x: number; readonly y: number } | null, now: { readonly x: number; readonly y: number }): boolean =>
@@ -168,8 +170,8 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
   /** While the pen is being dressed the card lies where it lay, whatever the view does (coaster-2: it moved under his clicks); null until it is drawn open. */
   let pinned: { readonly x: number; readonly y: number } | null = null
   let pressedAt: number | null = null, stands: { readonly y: number; readonly near: boolean } | null = null
-  /** The mend and the tower offered since this pen's card opened, and which of them was pressed: a button once shown keeps its place, or the next click falls on another. */
-  const offered = new Map<'mend' | 'tower', string>(), pressed = new Set<string>()
+  /** The mend, the tower and the rail's things offered since this pen's card opened, and which of them was pressed: a button once shown keeps its place, or the next click falls on another. */
+  const offered = new Map<'mend' | 'tower' | 'furnish', string>(), pressed = new Set<string>()
   const panel = createPanel(overlay, 'run-animal', (action, data) => {
     if (pen === null || !isArmed(action, from, pointer)) return
     if (action !== sure) sure = null
@@ -183,6 +185,7 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
     else if (action === 'mend') on.mend(pen)
     else if (action === 'tower') on.tower(pen)
     else if (action === 'fence') on.fence(pen)
+    else if (action === 'furnish') on.furnish(pen)
     else if (action === 'unfence') { if (sure === 'unfence') { sure = null; on.unfence?.(pen) } else sure = 'unfence' }
     else if (action === 'crate') on.crate?.(pen)
     else if (action === 'pen') { opened = !opened; pressedAt = paper.querySelector('[data-action="pen"]')?.getBoundingClientRect().top ?? null }
@@ -278,7 +281,8 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
       const wide = 'wide', small = (t: string): string => `<small>${esc(t)}</small>`
       if (v.mend) offered.set('mend', MEND_NOW)
       if (v.tower.offer) offered.set('tower', v.tower.offer.label)
-      const spent = (what: 'mend' | 'tower'): string => (offered.has(what) ? `<button class="wide" disabled>${esc(offered.get(what)!)}${pressed.has(what) ? ' &#10003;' : ''}</button>` : '')
+      if (v.furnish) offered.set('furnish', CARD_WORDS.furnish(v.furnish.what))
+      const spent = (what: 'mend' | 'tower' | 'furnish'): string => (offered.has(what) ? `<button class="wide" disabled>${esc(offered.get(what)!)}${pressed.has(what) ? ' &#10003;' : ''}</button>` : '')
       // What comes and goes stands last: guests speak and stop speaking, and the buttons must not move for it.
       const does = [
         v.mend ? `<button class="wide wanted" data-action="mend" ${v.mend.affordable ? '' : 'disabled'}>${esc(MEND_NOW)} ${money(v.mend.priceM)}</button>` : spent('mend'),
@@ -286,6 +290,7 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
           // Bought, it keeps its place: the row went, the card jumped, and the next click fell through to the ground (play-run-2).
           : v.fenced && v.unfenceM !== undefined ? `<button class="${wide}${sure === 'unfence' ? ' sure' : ''}" data-action="unfence" title="${esc(CARD_WORDS.fenceDoes)}">${sure === 'unfence' ? `${esc(CARD_WORDS.unfence)}${v.unfenceM > 0 ? ` +${money(v.unfenceM)}` : ''}` :`${esc(CARD_WORDS.fence)} &#10003;`}${small(fenceSays)}</button>`
             : v.fenced ? `<button class="${wide}" disabled>${esc(CARD_WORDS.fence)} &#10003;${small(fenceSays)}</button>` : '',
+        v.furnish ? `<button class="${wide}" data-action="furnish" ${v.furnish.affordable ? '' : 'disabled'}>${esc(CARD_WORDS.furnish(v.furnish.what))} ${money(v.furnish.priceM)}${small(CARD_WORDS.furnishDoes(v.furnish.guests))}</button>` : spent('furnish'),
         v.crateM === undefined ? '' : `<button class="${wide}" data-action="crate" title="${esc(CARD_WORDS.crateDoes)}">${esc(CARD_WORDS.crate)} ${money(v.crateM)}${small(v.unfenceM ? CARD_WORDS.crateFenced : CARD_WORDS.crateDoes)}</button>`,
         pens,
         ...(v.justSet ? [`<button data-action="turnSet" ${v.justSet.turns ? '' : 'disabled'}>${esc(v.justSet.turn)}</button>`, `<button data-action="takeBack">${esc(v.justSet.back)}</button>`] : [`<button data-action="move">${esc(BUTTON.moveSure)} ${money(v.moveM)}</button>`]),
