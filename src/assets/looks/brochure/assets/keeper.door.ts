@@ -42,7 +42,7 @@ export default define('keeper.door', (press, variant) => {
   // The pen's board, its own lamp over it.
   m.box(K.soot, 0, 3.8, 0.06, 3.22, 1.16, 0.1)
   m.box(K.green, 0, 3.8, 0.085, 3.12, 1.06, 0.07)
-  plateOf(m, plate, -1.08, 3.8, 0.14, 0.88)
+  plateOf(m, plate, -1.08, 3.8, 0.14, 0.88, out)
   m.box(K.iron, 0, 4.5, 0.2, 2.6, 0.09, 0.3)
   if (!out) m.surface = tile.interlock
   m.box(out ? K.soot : K.amber, 0, 4.43, 0.24, 2.4, 0.06, 0.16)

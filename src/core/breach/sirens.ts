@@ -27,7 +27,7 @@ export function currentIn(room: Pick<ZoneRoom, 'siren'>, n: ZoneNight, tick: num
   }
   if (room.siren === 'answered' && held !== null) {
     const F = SIREN.answered.flinch, t = held - SIREN.answered.last - F.from
-    return t < 0 || t > F.seconds ? 1 : F.to + (1 - F.to) * (t / F.seconds)
+    return t < 0 || t > F.seconds ? 1 : F.to + (1 - F.to) * (t / F.seconds) * (t / F.seconds)
   }
   return 1
 }

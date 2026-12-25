@@ -27,7 +27,7 @@ export const SIREN = {
     calls: [[2.6, 92, 0.1, 0], [4.7, 84, 0.62, 1], [6.3, 70, 0.33, 2], [7.5, 60, 0.85, 1], [8.8, 46, 0.5, 3], [9.7, 40, 0.08, 0], [10.9, 27, 0.72, 2], [11.5, 21, 0.27, 3]] as readonly (readonly [at: number, metres: number, turn: number, voice: number])[],
     /** From the note's end nothing else is heard. Then this, over his head, and what lives there comes to the hatches; the lamps give for a moment. */
     last: 15.6,
-    flinch: { from: 0.7, seconds: 1.1, to: 0.35 },
+    flinch: { from: 0.7, seconds: 1.7, to: 0.12 },
   },
   nobody: {
     /** The quiet begins as the steady note ends and lasts so long. What hunts there keeps so far from the hall and its hatches until it is over. */

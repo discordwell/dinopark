@@ -17,7 +17,7 @@ export function sirenMoments(level: BreachLevel, b: BreachState, room: ZoneRoom,
   if (room.siren === 'dark') once(SIREN.dark.back[0]![0], 'lit', () => ({ sound: 'hall.lit', at: v3(room.room.at.x, floor + 3, room.room.at.z), volume: 1 }))
   if (room.siren === 'answered') {
     for (const [when, metres, turn, voice] of SIREN.answered.calls) once(when, `answer:${when}`, () => ({ sound: 'over.answer', at: v3(p.x + metres * exact.cos(2 * Math.PI * turn), 0, p.z + metres * exact.sin(2 * Math.PI * turn)), volume: 1, count: voice + 1, over: ROOM.floorDepthMetres }))
-    once(SIREN.answered.last, 'roof', () => ({ sound: 'over.roof', at: v3(p.x, 0, p.z), volume: 1, over: ROOM.floorDepthMetres }))
+    once(SIREN.answered.last, 'roof', () => ({ sound: 'over.roof', at: v3(p.x + 0.8, 0, p.z + 0.6), volume: 1, over: ROOM.floorDepthMetres }))
   }
   return out
 }

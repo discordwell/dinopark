@@ -116,7 +116,8 @@ export function namePlates(still: readonly EntityView[], pens: ParkPaper['pens']
           vec3 brass=texture2D(face,at,-.6).rgb;
           wetHide(brass,vec4(0.),.55,n,world,eye,r,.5,c,glow,spot,colour,light,bounce,torch);
           // A door's board: under its own lamp, or with none, by the hall's.
-          if(lit!=0.) c=max(c,brass*(lit>0. ? .92 : .16)*dp.current);
+          if(lit>0.) c=max(c,brass*.92*dp.current);
+          if(lit<0.) c*=.34;
           gl_FragColor=vec4(screen(overAir(c,glow,spot,eye,r,colour),.45),1.);
         }`,
     })
