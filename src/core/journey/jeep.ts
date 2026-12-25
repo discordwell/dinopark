@@ -73,7 +73,7 @@ export function jeepUses(level: BreachLevel, b: Pick<BreachState, 'player' | 'je
     const hand = (p: { readonly ahead: number; readonly right: number }): Vec2 => onJeep(n, p)
     return n.runs || n.dead !== undefined ? [{ does: 'out', id: sits.id, at: hand({ ahead: 0.1, right: -1.15 }), high: 1.05 }] : [{ does: 'key', id: sits.id, at: hand({ ahead: 0.55, right: -0.1 }), high: 1.12 }]
   }
-  // A wreck offers nothing to the hand (playtest far-5, 149: "wasted": his hand came up at one and it answered as a jeep that might go).
+  // A wreck is none of these (playtest far-5, 149: "wasted": his hand came up at one and it answered as a jeep that might go): it rattles as what is shut does (shutThings.ts).
   return b.jeeps.flatMap((n, id): JeepUse[] => {
     const spec = road.jeeps[id]!, want = wantOf(road, n, id), out: JeepUse[] = []
     // Its door from anywhere beside it, whichever side he comes from: nobody looks for a handle in the rain.

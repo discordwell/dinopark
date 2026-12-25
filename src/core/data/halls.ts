@@ -177,6 +177,9 @@ export const HALL_WORK = {
   cry: { every: 5.5, metres: 60 },
 } as const
 
+/** The young one's walk to its lamp: how long it takes, how far on its way it is up in the straw; and how near its middle anybody's comes. */
+export const YOUNG_ONE = { walks: 3.4, up: 0.78, keeps: 0.66 } as const
+
 /** What the young one of the hatchery is, by the large one there is most of in its pens. */
 export type Grown = 'stegosaurus' | 'triceratops' | 'diplodocus' | 'gallimimus'
 export const YOUNG_OF: Readonly<Partial<Record<SpeciesId, Grown>>> = { stegosaurus: 'stegosaurus', triceratops: 'triceratops', diplodocus: 'diplodocus', gallimimus: 'gallimimus' }
