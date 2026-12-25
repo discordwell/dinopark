@@ -15,8 +15,8 @@ import { rested } from '../land/rests.ts'
 import { createRng } from '../rng.ts'
 import { entity, v3 } from './parkPlan.ts'
 
-/** The park's own toy among what visitors leave (prop.left), and a flock runner brought down (prop.spoor). */
-const PIP = 1, RUNNER = 0
+/** The park's own toy among what visitors leave (prop.left). */
+const PIP = 1
 const PRINT = ['raptor', 'crested', 'heavy', 'king', 'many'] as const
 
 export function tideEntities(level: BreachLevel, b: BreachState): EntityView[] {
@@ -30,7 +30,7 @@ export function tideEntities(level: BreachLevel, b: BreachState): EntityView[] {
   if (!seen) return wire
   return [
     ...wire,
-    ...T.left.map((x) => rested(on, entity(`tide:${x.what}`, x.what === 'kill' ? 'prop.spoor' : 'prop.left', v3(x.at.x, 0, x.at.z), { facing: x.facing, variant: x.what === 'kill' ? RUNNER : PIP }))),
+    ...T.left.map((x) => (x.what === 'kill' ? entity('tide:kill', 'animal.gallimimus', v3(x.at.x, groundAt(level, x.at), x.at.z), { facing: x.facing, clip: 'death', clipTime: 60 }) : rested(on, entity('tide:toy', 'prop.left', v3(x.at.x, 0, x.at.z), { facing: x.facing, variant: PIP })))),
     ...T.prints.flatMap((f, i): EntityView[] => (distance(f.at, p) > TIDE.trails.seen ? [] : [onIt(rested(on, entity(`tide:print:${i}`, f.of === 'many' ? 'prop.trodden' : 'prop.print', v3(f.at.x, 0, f.at.z), { facing: f.facing, scale: TIDE.prints[f.of].size, variant: f.of === 'many' ? i % 4 : PRINT.indexOf(f.of) })), (f.of === 'many' ? 0.012 : 0.022) + (hard(level, f) ? 0 : 0.05))])),
   ]
 }
