@@ -236,7 +236,7 @@ export const MAP_LIE = {
     { x: 7.5, z: 0, yaw: -1.19 },
   ],
   /** [guess] No wreck's body lies nearer than this to a fence, metres: a person goes by, and its blades do not hang in the wire. */
-  wireMetres: 3.4,
+  wireMetres: 2.4,
   /** [guess] How far one is moved for that, at the most. */
   shiftMetres: 9,
   /** [guess] And how near the radio and the pad's step one so moved may lie. */
