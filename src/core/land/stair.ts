@@ -54,6 +54,6 @@ export function stairFloors(land: LandLevel, ground: (p: Vec2) => number): Surfa
 }
 
 /** Where something lies on its upper landing, under the lamp, and how high over its foot. */
-export const onStair = (s: LandStand): { readonly at: Vec2; readonly high: number } => ({ at: placed(s, -2.45, -0.55), high: 2 * STAIR.high })
+export const onStair = (s: LandStand): { readonly at: Vec2; readonly high: number } => ({ at: placed(s, -2.7, 0.2), high: 2 * STAIR.high })
 /** How high over the ground it goes. */
 export const STAIR_HIGH = 2 * STAIR.high
