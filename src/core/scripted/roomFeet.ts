@@ -16,6 +16,12 @@ const key = (i: number, k: number): string => `${i},${k}`
 const middle = (i: number, k: number): Vec2 => ({ x: i * STEP, z: k * STEP })
 const ROUND: readonly (readonly [number, number])[] = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]
 
+const straight = (room: ZoneRoom, a: Vec2, b: Vec2): boolean => {
+  const n = Math.ceil(distance(a, b) / 0.06)
+  for (let s = 1; s <= n; s++) if (!clearBelow(room, { x: a.x + ((b.x - a.x) * s) / n, z: a.z + ((b.z - a.z) * s) / n })) return false
+  return true
+}
+
 /** The nearest net place to `p` that `ok` takes. */
 function nearest(p: Vec2, ok: (i: number, k: number) => boolean): readonly [number, number] | null {
   const [i0, k0] = [Math.round(p.x / STEP), Math.round(p.z / STEP)]
@@ -40,7 +46,7 @@ function fieldTo(room: ZoneRoom, to: Vec2): Field {
     const next: (readonly [number, number])[] = []
     for (const [i, k] of edge) for (const [di, dk] of ROUND) {
       const [a, b] = [i + di, k + dk]
-      if (out.has(key(a, b)) || !clearBelow(room, middle(a, b)) || !clearBelow(room, middle(i + di / 2, k + dk / 2))) continue
+      if (out.has(key(a, b)) || !clearBelow(room, middle(a, b)) || !straight(room, middle(i, k), middle(a, b))) continue
       out.set(key(a, b), n)
       next.push([a, b])
     }
@@ -48,12 +54,6 @@ function fieldTo(room: ZoneRoom, to: Vec2): Field {
   }
   all.set(name, out)
   return out
-}
-
-const straight = (room: ZoneRoom, a: Vec2, b: Vec2): boolean => {
-  const n = Math.ceil(distance(a, b) / 0.12)
-  for (let s = 1; s <= n; s++) if (!clearBelow(room, { x: a.x + ((b.x - a.x) * s) / n, z: a.z + ((b.z - a.z) * s) / n })) return false
-  return true
 }
 
 /** Where to walk straight to from `at`, below ground, on the way to `to`. */
@@ -65,8 +65,8 @@ export function onwardBelow(room: ZoneRoom, at: Vec2, to: Vec2): Vec2 {
     const next = ROUND.map(([di, dk]) => [i + di, k + dk] as const).filter(([a, b]) => (field.get(key(a, b)) ?? Infinity) < field.get(key(i, k))!)[0]
     if (next === undefined) return straight(room, at, to) ? to : aim
     ;[i, k] = next
-    // Stood on the place itself, he goes on to the next one, and his body slides by what he brushes.
-    if (distance(at, aim) > 0.15 && !straight(room, at, middle(i, k))) break
+    // Always on to the next one at the least, and his body slides by what he brushes.
+    if (n > 0 && !straight(room, at, middle(i, k))) break
     aim = middle(i, k)
   }
   return aim
