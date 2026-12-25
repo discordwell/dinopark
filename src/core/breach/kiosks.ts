@@ -28,7 +28,7 @@ export function darkKiosks(level: Pick<BreachLevel, 'land' | 'loose' | 'rooms'>)
 export function withKiosks(level: BreachLevel, laid: readonly LooseRounds[], stands: (p: Vec2) => boolean): readonly LooseRounds[] {
   if (!tells(level)) return laid
   const place = (t: LandThing, x: number, z: number): Vec2 => ({ x: t.at.x + x * exact.cos(t.facing) + z * exact.sin(t.facing), z: t.at.z - x * exact.sin(t.facing) + z * exact.cos(t.facing) })
-  const all = kiosksOf(level), rng = createRng(level.seed).fork('kiosks'), open = all.filter((t) => stands(place(t, KIOSKS.on.x, KIOSKS.before))), chosen: LandThing[] = []
+  const all = kiosksOf(level), rng = createRng(level.seed).fork(`kiosks:${level.rooms!.find((r) => r.hall !== undefined)!.hall!}`), open = all.filter((t) => stands(place(t, KIOSKS.on.x, KIOSKS.before))), chosen: LandThing[] = []
   // Far from one another, so that from one the next is a way off.
   for (let most = Math.min(open.length, Math.round(all.length * KIOSKS.share)); chosen.length < most; ) {
     const far = (t: LandThing): number => Math.min(...chosen.map((c) => distance(c.at, t.at)))
