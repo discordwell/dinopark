@@ -835,9 +835,11 @@ function thinks(
 
   // 05 rule 3, Addendum 15: hurt and nothing coming, it walks into a lit station near by to mend (the first-timer only
   // when one is very near: it does not yet know a station mends).
-  if (b.hurt !== undefined && !threat && p.mendWithinSeconds > 0) {
+  // R372: a wound lasts; with his own hands he goes farther for a box he knows of.
+  const mendsWithin = p.mendWithinSeconds > 0 && b.hands !== undefined ? Math.max(45, p.mendWithinSeconds) : p.mendWithinSeconds
+  if (b.hurt !== undefined && b.hands?.roll !== true && !threat && mendsWithin > 0) {
     const ward = nearestRefuge(level, b, lit.filter((c) => c !== level.strongpoint && aidAt(level, b, c)), p, false)
-    if (ward && b.player.inside !== ward.cell && walkSecondsTo(level, b.player.at, [ward.at]) <= p.mendWithinSeconds) return out(walkTo(level, nb, strays(ward), false, p, ...sneakRound(ward)))
+    if (ward && b.player.inside !== ward.cell && walkSecondsTo(level, b.player.at, [ward.at]) <= mendsWithin) return out(walkTo(level, nb, strays(ward), false, p, ...sneakRound(ward)))
   }
 
   // Caution: refill before a relay whose packs need more rounds than you carry.

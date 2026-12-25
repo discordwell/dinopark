@@ -37,6 +37,7 @@ import { youSee } from '../ground/sight.ts'
 import { netOf, PERSON, walksStraight } from '../ground/ways.ts'
 import { floorAt, spotOf, worldOf } from '../ground/world.ts'
 import { bigOneNear } from './animals/bigOneNight.ts'
+import { knowTheGun } from './animals/learned.ts'
 import { prowlersMind, startMinds } from './animals/prowl.ts'
 import { atTheRoomAgain } from './rooms.ts'
 import { freshHands } from './ownHands.ts'
@@ -67,7 +68,7 @@ export function resolveHits(state: BreachState, level: BreachLevel, hits: Animal
     const spell = { by: landing.by, pack: striker?.pack ?? null, until: tickOf(b.tick + ticks(YOU_HURT.spellSeconds)) }
     // R191 (4): under the map's night the pack that hurt you goes back to its food (YOU_HURT.packLetsBeSeconds).
     const lets = level.way !== undefined && YOU_HURT.packLetsBeSeconds > 0
-    const actors = striker?.pack != null ? b.actors.map((a) => (lets && a.pack === striker.pack ? letsBe(a, YOU_HURT.packLetsBeSeconds) : a.id === striker.id ? recoil(level, b, a) : a)) : b.actors
+    const actors = striker?.pack != null ? b.actors.map((a) => (lets && a.pack === striker.pack ? letsBe(a, YOU_HURT.packLetsBeSeconds * (knowTheGun(b) ? YOU_HURT.learnedShare : 1)) : a.id === striker.id ? recoil(level, b, a) : a)) : b.actors
     // R181 (3): the first hurt of the save is named once; R182 (6): each hurt says whether the map was up (under the map's
     // night lane/way's stepMapNight says it, from the key held).
     const first = b.hurtTold === undefined
@@ -114,7 +115,7 @@ export function resolveHits(state: BreachState, level: BreachLevel, hits: Animal
   }
   const lies = scene?.kind === 'stun' ? liesAt(level, b, scene) : null
   const { hurt: _well, spell: _spent, ...well } = b
-  const actors = striker === undefined ? b.actors : b.actors.map((a) => (a.id === striker.id ? (large ? stunned(a, lies) : diesWith(level, b, a, fell.at, from, guardSceneSeconds(scene), laid?.animal ?? null)) : striker.pack !== null && a.pack === striker.pack && level.way !== undefined ? letsBe(a, SAVE.packLetsBeSeconds) : a))
+  const actors = striker === undefined ? b.actors : b.actors.map((a) => (a.id === striker.id ? (large ? stunned(a, lies) : diesWith(level, b, a, fell.at, from, guardSceneSeconds(scene), laid?.animal ?? null)) : striker.pack !== null && a.pack === striker.pack && level.way !== undefined ? letsBe(a, SAVE.packLetsBeSeconds * (knowTheGun(b) ? YOU_HURT.learnedShare : 1)) : a))
   return {
     state: {
       ...well,

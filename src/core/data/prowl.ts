@@ -190,7 +190,7 @@ export const PROWLERS = {
     /** Where he will be, as they take it, this many seconds on. */
     aheadSeconds: 4,
     /** What has fled from his gun is back after so long, where he is no farther off than this, and comes looking for him from this near; without a way to him it tries again after `againSeconds`. */
-    back: { seconds: [40, 85], fromMetres: 190, shortMetres: 13, againSeconds: 15 },
+    back: { seconds: [25, 60], fromMetres: 190, shortMetres: 13, againSeconds: 15 },
   },
   /**
    * R372: from the third area of the night on they waste no breath: the "huh" is shorter, and one bark in so many is the only one. (the owner, 2026-12-21: "know the gameplay rule before

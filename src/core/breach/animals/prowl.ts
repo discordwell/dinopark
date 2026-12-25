@@ -10,7 +10,7 @@ import type { ActorId, PackId, Tick } from '../../../contract/ids.ts'
 import type { BreachLevel } from '../../../contract/level.ts'
 import type { Does, End, MadeSound, PairMind, ProwlEvent, Prowling, ProwlRound } from '../../../contract/prowl.ts'
 import type { RoomsNight } from '../../../contract/room.ts'
-import { PLAYER, YOU_HURT } from '../../data/breach.ts'
+import { PLAYER } from '../../data/breach.ts'
 import { PASSES } from '../../data/stirs.ts'
 import { ALONGSIDE, ON_HIGH } from '../../data/ownNight.ts'
 import { PROWLERS } from '../../data/prowl.ts'
@@ -390,9 +390,9 @@ function stepMind(level: BreachLevel, input: AnimalTickInput, m: PairMind, pair:
   const sensed = best === null ? m : { ...m, sensed: you, hadYou: tick, ...(heading === undefined ? {} : { heading }) }
   const at = { ...sensed, sure }
   // Knowing his gun, one that all but has him goes from his sight, unless it is on him already; and so where it hears him run.
-  if (learned !== undefined && !hidden && m.knows !== 'guarding' && m.knows !== 'following') {
+  // One who runs has no gun up, and they are after him.
+  if (learned !== undefined && !hidden && player.stance !== 'sprint' && m.knows !== 'guarding' && m.knows !== 'following') {
     if (best !== null && sure >= P.learns.sure && !(distance(best.a.at, player.at) <= P.learns.inMetres && walksStraight(netOf(level), HUNTER(best.a.kind), spotOf(level, best.a), here))) return liesForHim(tick, at, pair, you, player, stands)
-    if (best === null && heard?.s.kind === 'run') return liesForHim(tick, at, pair, spot(heard.s.at), player, false)
   }
   const settled = m.knows === 'searching' || (m.knows === 'curious' && (tick as number) - (m.since as number) >= ticks(P.sure.leastSeconds))
   if (best !== null && sure >= 1 - EPSILON && settled) {
@@ -490,8 +490,8 @@ const walksRound = (round: ProwlRound, m: Pick<PairMind, 'up'>): boolean => roun
  */
 const liesAgain = (round: ProwlRound): boolean => round.pen !== undefined && round.habit !== 'rounds' && round.metres < PEN_WAYS.pair.leastRoundMetres
 
-/** It has just had its blood (YOU_HURT.packLetsBeSeconds): for these seconds it only gets away from you. */
-const offNow = (a: Actor): boolean => (a.standoff ?? 0) < P.hunt.offSeconds - YOU_HURT.packLetsBeSeconds
+/** It has just had its blood (hits.ts `letsBe`): for these seconds it only gets away from you. */
+const offNow = (a: Actor, m: PairMind, tick: Tick): boolean => (a.standoff ?? 0) < 0 && m.knows === 'givingUp' && (tick as number) - (m.since as number) < ticks(P.hunt.offSeconds)
 
 /** Where it gets away to from `you`: open ground a run off, away from you or as near to that as there is. */
 function awayFrom(level: BreachLevel, a: Actor, you: Vec2, pen: Bounds | null): Spot | null {
@@ -508,7 +508,7 @@ function awayFrom(level: BreachLevel, a: Actor, you: Vec2, pen: Bounds | null): 
 /** Walking back: once the first of the pair is on its round, or home, it is on its round again. */
 function resting(level: BreachLevel, round: ProwlRound, m: PairMind, pair: readonly Actor[], tick: Tick): PairMind {
   const first = pair[0]!
-  if (pair.some(offNow)) return m
+  if (pair.some((a) => offNow(a, m, tick))) return m
   const along = walksRound(round, m) ? nearestAlong(round.ring, spotOf(level, first)) : 0
   const to = walksRound(round, m) ? slotOf(round, along, 0) : homeSpot(level, round, first, tick)
   return distance(first.at, to) <= 1.5 ? { ...m, knows: 'unaware', since: tick, along } : m
@@ -1017,7 +1017,7 @@ function go(level: BreachLevel, a: Actor, spots: readonly { readonly at: Spot; r
 function homeOn(level: BreachLevel, a: Actor, mind: PairMind, round: ProwlRound, i: number, tick: Tick, begun: boolean): Actor {
   const was = a.prowl
   // Its blood had, it is off at a run, with no call and no look back.
-  const off = offNow(a)
+  const off = offNow(a, mind, tick)
   if (begun && mind.senser !== undefined && !off) {
     // The long call, the other beside it with its head up.
     return inMode(a, { does: a.id === mind.senser ? 'calls' : 'listens', since: tick, until: after(tick, P.givesUp.callSeconds) })

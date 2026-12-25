@@ -184,6 +184,8 @@ export const YOU_HURT = {
    * Undo: 0 (it springs back `recoilMetres` and comes again).
    */
   packLetsBeSeconds: 45,
+  /** R372: those that know his gun (PROWLERS.learns) are back so much sooner: he bleeds, and they have been waiting for it. */
+  learnedShare: 0.4,
   /**
    * Round twenty-four (R190's doorway): a hurt lasts at least this long, a lit station included, so a hurt taken at a
    * station's door and carried in the next tick is on the screen (BreachState.hurt) for a moment, not one frame. Mine. Undo: 0.
