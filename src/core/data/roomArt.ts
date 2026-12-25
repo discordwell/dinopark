@@ -15,9 +15,9 @@ export const ROOM_ART = {
   shaft: { toRoom: 2.5, past: 1.5 },
   /**
    * 2026-12-24 (far-4, 3298 to 3308: he walked through the ladder "and lost it behind me", eight seconds): on the journey the foot of a hatch is a small room of its own, so far to
-   * each side of the ladder's shaft, on past it, and back toward the hall; the ladder stands free in it, `thick` to walk round, half its width `rails`.
+   * each side of the ladder's shaft, on past it, and back toward the hall; the ladder stands free in it, `thick`; nobody goes behind it.
    */
-  foot: { half: 2, past: 2.7, toRoom: 1.5, rails: 0.32, thick: 0.1 },
+  foot: { half: 2, past: 2.7, toRoom: 1.5, thick: 0.1 },
   /**
    * The pressure door where a tunnel meets the room: its way through is `half` to each side of its middle, in a bulkhead `deep` metres into the tunnel. It goes up as you
    * come within `opens` metres of its sill, in `seconds`, by when one who runs is not there yet, and comes down once you are `shuts` off.

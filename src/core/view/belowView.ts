@@ -3,7 +3,7 @@ import type { BreachState } from '../../contract/breach.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { RoomHatch, ZoneRoom } from '../../contract/room.ts'
 import type { EntityView, OpeningMoment, SoundCue } from '../../contract/view.ts'
-import { alongTunnel, inTunnel, thingsIn } from '../breach/tunnelHappens.ts'
+import { alongTunnel, cartAt, inTunnel, thingsIn } from '../breach/tunnelHappens.ts'
 import { planOf } from '../breach/roomPlace.ts'
 import type { HallOver } from '../data/halls.ts'
 import { ROOM } from '../data/room.ts'
@@ -24,12 +24,8 @@ export function tunnelThings(level: Pick<BreachLevel, 'rooms' | 'animals'>, b: P
   const h = room.hatches[hatch]!
   return thingsIn(b, hatch).flatMap((t, i): EntityView[] => {
     if (t.what === 'cart') {
-      // It comes to meet him: from past its place, and slower as it comes.
-      const share = t.for === null ? 0 : Math.min(1, t.for / HAPPENS.over.cart), gone = HAPPENS.rolls * (1 - exact.square(1 - share)), on = alongTunnel(h, t.metres + (t.out ? 1 : -1) * (HAPPENS.rolls - gone))
-      const side = { x: -on.dir.z, z: on.dir.x }
-      // Its handle and the lantern on it toward him, close by one wall: there is room to pass.
-      const way = { x: on.dir.x * (t.out ? -1 : 1), z: on.dir.z * (t.out ? -1 : 1) }
-      return [entity(`${key}:happens:${hatch}:${i}`, 'keeper.happens', v3(on.at.x + side.x * 1.08, floor + 0.05, on.at.z + side.z * 1.08), { facing: spanAlong(way), variant: 3, clip: 'on', clipTime: t.for ?? 0 })]
+      const { at, way } = cartAt(h, t)
+      return [entity(`${key}:happens:${hatch}:${i}`, 'keeper.happens', v3(at.x, floor + 0.05, at.z), { facing: spanAlong(way), variant: 3, clip: 'on', clipTime: t.for ?? 0 })]
     }
     if (t.what === 'stands') {
       const bay = freeBay(level, h, t.metres)

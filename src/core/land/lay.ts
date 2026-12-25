@@ -259,6 +259,15 @@ export function flatKept(_level: BreachLevel, land: LandLevel, c: Collider): boo
   return pit === undefined || open === undefined || !open.includes(sideOf(pit, middle))
 }
 
+const middleOf = (s: Shape): Vec2 => (s.kind === 'circle' ? s.center : s.kind === 'wall' ? scale(add(s.a, s.b), 0.5) : scale(add(s.min, s.max), 0.5))
+/** A length of wall whose ends lie so much higher and lower that one height is not its own, in pieces of a metre or so. */
+function lengthsOf(s: Shape, rise: (x: number, z: number) => number): readonly Shape[] {
+  if (s.kind !== 'wall' || Math.abs(rise(s.a.x, s.a.z) - rise(s.b.x, s.b.z)) < 0.15) return [s]
+  const n = Math.max(1, Math.round(distance(s.a, s.b)))
+  const at = (k: number): Vec2 => add(s.a, scale({ x: s.b.x - s.a.x, z: s.b.z - s.a.z }, k / n))
+  return Array.from({ length: n }, (_, k) => ({ ...s, a: at(k), b: at(k + 1) }))
+}
+
 /** Everything the land stands, as bodies: each hides what is behind it from its foot up to its top (`band`, world metres). */
 export function landColliders(level: BreachLevel, land: LandLevel): Collider[] {
   const g = groundOf(land)
@@ -274,7 +283,14 @@ export function landColliders(level: BreachLevel, land: LandLevel): Collider[] {
   const out: Collider[] = []
   for (const s of land.stands) {
     if (isThick(s)) out.push(body(s.id, { kind: 'circle', center: s.at, radius: s.radius * 0.85 }, s.at, s.top, { blocksMove: false, soft: LAND.thicketMetres }))
-    else standBodies(s).forEach((p, i) => out.push(body(i === 0 ? s.id : `${s.id}#${i}`, p.shape, s.at, p.to ?? s.top, p.from === undefined ? {} : { band: { from: foot(s.at) + p.from, to: foot(s.at) + (p.to ?? s.top) } })))
+    else {
+      // As high over its foot at each end as it is drawn there: a long one on a bank in lengths, each at its own height.
+      const y = foot(s.at), rise = standLies((x, z) => foot({ x, z }), s)
+      standBodies(s).flatMap((p) => lengthsOf(p.shape, rise).map((shape) => ({ ...p, shape }))).forEach((p, i) => {
+        const mid = middleOf(p.shape), by = y + rise(mid.x, mid.z), top = p.to ?? s.top
+        out.push(body(i === 0 ? s.id : `${s.id}#${i}`, p.shape, s.at, top, top > 0 ? { band: { from: by + (p.from ?? -0.5), to: by + top } } : {}))
+      })
+    }
   }
   for (const t of land.things) thingPieces(t.asset, t.at, t.facing).forEach((p, i) => out.push(body(i === 0 ? t.id : `${t.id}#${i}`, p.shape, t.at, LAND.things[t.asset]?.top ?? 0, { top: foot(t.at) + assetSpec(t.asset).size[1] })))
   for (const r of land.runs) {
