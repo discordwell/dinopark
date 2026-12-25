@@ -184,15 +184,15 @@ export const PROWLERS = {
     backDegrees: 70,
     /** Lying for him it is on him as he comes so near; and from so far off when he shows it his back, has his gun open or his hands full, or runs. It knows of him what it saw or heard so lately. */
     springsMetres: 5.5, /** From where it lay, on its feet so soon. */ springs: { barkSeconds: 0.2 }, opensMetres: 13, freshSeconds: 1.5,
-    /** Behind what he has to pass: so far along his way, so far off it, out of his sight till he is as near as `hidden`; on foot at this pace, and only where it is there before him. It lies there so long. */
+    /** Behind what he has to pass: so far along his way, so far off it, out of his sight till he is as near as `hidden`; on foot at this pace, and only where it is there before him. It lies there so long with nothing of him, and then they look for him. */
     /** It has him yet, on its way round what it lay behind, by his steps and for so long without them. */ losesSeconds: 5,
-    lair: { metres: [9, 27], offMetres: [1.7, 2.7, 4], hidden: 5, pace: 5.4, his: 3, apart: 4, waitsSeconds: 38, /** From there on it is not on his way any more. */ leftMetres: 28 },
+    lair: { metres: [9, 27], offMetres: [1.7, 2.7, 4], hidden: 5, pace: 5.4, his: 3, apart: 4, waitsSeconds: 14, /** From there on it is not on his way any more. */ leftMetres: 28 },
     /** Standing, he is come at from the side: the other of the two lets itself be seen, no nearer and no farther than this, every so often for so long, until his back is turned to the one that lies there, or so long. */
     shows: { metres: [10, 21], everySeconds: 2.2, seconds: 1.4, patienceSeconds: 10, callsSeconds: 0.5, stillSeconds: 2, stillMetres: 2.5 },
     /** His shot tells them where he is from so far off (`ears.shot` those that do not know it). */
     shotMetres: 75,
     /** What has fled from his gun is back after so long, where he is no farther off than this, and comes looking for him from this near; without a way to him it tries again after `againSeconds`. */
-    back: { seconds: [25, 60], fromMetres: 190, shortMetres: 13, againSeconds: 15 },
+    back: { seconds: [18, 45], fromMetres: 190, shortMetres: 13, againSeconds: 15 },
   },
   /**
    * R372: from the third area of the night on they waste no breath: the "huh" is shorter, and one bark in so many is the only one. (the owner, 2026-12-21: "know the gameplay rule before

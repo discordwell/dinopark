@@ -167,7 +167,8 @@ export function thinkLearned(level: BreachLevel, m: PairMind, now: LearnedNow): 
   const looked = pair.find((a) => a.prowl?.stage === STAGE.peeks && a.prowl.until === tick)
   if (g.lain !== undefined && looked !== undefined && !fresh && distance(looked.at, g.at) < PROWLERS.eyes.standMetres - 2 && empty(level, looked, g.at)) return 'searches'
   if (g.lain === undefined) return flank.every(there) ? but({ lain: tick }) : m
-  return since(g.lain) >= ticks(L.lair.waitsSeconds) ? 'givesUp' : m
+  // He did not come by: they are after him, and lie for him farther on. After so long at it they leave him, as any do.
+  return since(g.lain) >= ticks(L.lair.waitsSeconds) && !fresh ? 'searches' : m
 }
 
 /** When one that fled from his gun is back. */

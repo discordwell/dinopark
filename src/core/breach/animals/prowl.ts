@@ -373,7 +373,7 @@ function stepMind(level: BreachLevel, input: AnimalTickInput, m: PairMind, pair:
     const mind: PairMind = { ...m, sure: Math.min(seen, best === null ? 0.6 : 1), ...(best === null ? {} : { hadYou: tick }) }, thinks = { tick, pair, actors: input.actors, pen, had, say: (a: Actor, what: ProwlEvent['what']) => say(events, m, a, what) }
     const on = m.gun!.plan === undefined || learned === undefined ? thinkShy(level, mind, thinks)
       : thinkLearned(level, { ...mind, ...(had === null ? {} : { hadYou: tick }), ...(heading === undefined ? {} : { heading }) }, { ...thinks, you: player, stands, learned })
-    if (on === 'searches') return searching(tick, m, m.gun!.at, pair, events)
+    if (on === 'searches') return searching(tick, m, m.gun!.plan === undefined ? m.gun!.at : (m.sensed ?? m.gun!.at), pair, events)
     if (on === 'givesUp') return { ...goes(m, pair[0]!, 'givesUp'), gun: m.gun!, ...(learned === undefined ? {} : { back: backAt(tick, m) }) }
     // It lay for him, and says nothing: the growl is the first he hears of it. The other, if he sees that, barks.
     return 'comes' in on ? onHim(m, on.comes, pair.find((a) => a.id === m.gun!.shows), on.comes.id) : on
