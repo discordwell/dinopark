@@ -29,7 +29,6 @@ function kerb(m: Cut) {
 // Split each leaf on the midrib. The outside leaves curl down and the
 // narrow inside ones keep their points clear of the flowers.
 function leaves(m: Cut, x: number, z: number, height: number, turn: number) {
-  m.surface = tile.outcrop
   const base: V = [x, .515, z]
   for (let i = 0; i < 6; i++) {
     const [u, v] = arc(i + turn, 6)
@@ -72,14 +71,20 @@ function nightBed(m: Cut, worn: Dress | null) {
   kerb(m)
   // Stagger both rows, leaving the same passage through each.
   for (const [x, z, height, turn] of [
-    [-2.02, .3, .44, .3], [-1.87, -.34, .58, 2], [-1.34, .24, .55, 1.4], [-1.22, -.28, .38, .9],
-    [-.78, .36, .39, 3.5], [-.59, -.31, .57, .5], [-.24, .11, .41, 2.8],
+    [-2.02, .3, .4, .3], [-1.87, -.34, .58, 2], [-1.34, .24, .5, 1.4], [-1.22, -.28, .43, .9],
+    [-.78, .36, .41, 3.5], [-.59, -.31, .48, .5], [-.24, .11, .41, 2.8],
     [.82, -.22, .5, 1.1], [1.06, .34, .58, .05], [1.43, -.37, .37, 2.1],
     [1.82, .25, .49, 3.3], [2.03, -.29, .58, 1.6],
   ] as const) leaves(m, x, z, height, turn)
+  // A few sword blades break the skyline between the blooms.
+  m.surface = tile.outcrop
+  for (const [x, z, lean, h] of [[-1.62, .11, .16, 1.12], [-.91, -.13, -.23, 1.05], [1.53, .33, -.08, 1.1]] as const) {
+    m.tri('#527736', [x - .06, .52, z], [x + .058, .52, z + .06], [x + lean, h, z + .07])
+    m.tri('#7a9a3e', [x, .52, z - .085], [x + .086, .52, z], [x - lean, h - .11, z - .18])
+  }
   for (const [x, z, h, yaw, nod] of [
     [-2.02, .3, .45, -.58, 1.22], [-1.87, -.34, .38, -1.98, 1.67], [-1.34, .24, .41, .47, .95],
-    [-.59, -.31, .45, -2.2, 1.36], [-.24, .11, .375, .34, 1.82],
+    [-.59, -.31, .45, -2.73, 1.49], [-.24, .11, .375, .34, 1.82],
     [.82, -.22, .445, -.69, 1.49], [1.82, .25, .45, 1.09, 1.08],
   ] as const) {
     const colour = Math.abs(x) < 1 ? worn?.flower ?? gold : worn?.cloth[0] ?? (Math.abs(x) > 1.8 ? orange : red)
