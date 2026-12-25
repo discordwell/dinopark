@@ -111,8 +111,8 @@ export const outOfSight = (level: BreachLevel, a: Actor, view: Gunsight, pen: Bo
 }
 
 type Place = { readonly at: Spot; readonly side: boolean }
-/** Places for one of them out of the gun's sight, the best first: two on a side none fell on and none of the others takes, then the two nearest to where it stands; and where there is none, the dark. */
-export function placesFor(level: BreachLevel, a: Actor, gun: Spot, dead: readonly Vec2[], others: readonly Spot[], pen: Bounds | null, waits: boolean, faces?: number): readonly Place[] {
+/** `faces`: how he looks; `shown`: the other of the two lets itself be seen there. Places for one of them out of the gun's sight, the best first: two on a side none fell on and none of the others takes, then the two nearest to where it stands; and where there is none, the dark. */
+export function placesFor(level: BreachLevel, a: Actor, gun: Spot, dead: readonly Vec2[], others: readonly Spot[], pen: Bounds | null, waits: boolean, faces?: number, shown = false): readonly Place[] {
   const view = sightFrom(level, gun), mid = midOf(level, gun, pen), walk = walkFrom(level, a, mid)
   const unseen = outOfSight(level, a, view, pen)
   // What keeps it from one keeps it from those beside that.
@@ -143,7 +143,7 @@ export function placesFor(level: BreachLevel, a: Actor, gun: Spot, dead: readonl
     if (at !== null && (pen === null || within(at, pen))) far.push({ at, score: Math.min(G.farMetres, distance(at, gun)) - 0.5 * distance(a.at, at) })
   }
   // While he has the other before him, by his side or not at all: with two tried it went back into the dark behind that one, and came from where he looked, 28 times in 38 (R374, 2026-12-25).
-  if (faces !== undefined) {
+  if (faces !== undefined && shown) {
     const beside = round.filter(({ at }) => between(yawOf(gun, at), faces) > G.besideDegrees * DEGREES)
     return [...best(beside, true, 6, 4), ...best(round, true), ...best(near, false), ...best(far, false)]
   }
