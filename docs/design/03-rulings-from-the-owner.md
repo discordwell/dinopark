@@ -733,6 +733,15 @@ the button on its card, or the one beside the track's end, each with its price. 
 Land bought five days or fewer before the Ministry's news comes back as money (`LAND.backDays`), and he keeps the use of it. Undo: `landSays` empty;
 `LAND.backDays` below nought.
 
+**R369. What looks like the way is the way, and nothing he reaches for answers with nothing.** The coordinating session's (2026-12-24, `home/way-down`), reversible;
+a stranger lost four minutes at a hatch's back seen through a wall and at a great gate lit like a way in, and two more at a mark on the map ("the map promises it").
+The keepers' lantern, a lid with its wheel on every side, hangs on each gate and by each door a hatch lies behind, and nowhere else
+(`src/assets/looks/brochure/built/lantern.ts`). A hatch in a house lies whole inside it, no rain rings on it, and the map marks it where it lies. From behind a hatch says
+which way round to its lid. A pen's great gate, where the keepers have one of their own, is dark and chained. Doors, cupboards, gun racks, jeeps, crates, kiosks, cages and
+machines that stay shut answer E in their own sound (`src/core/breach/shutThings.ts`): the hand goes out to the first of each kind and to no other like it. The hand is
+always seen to be out, and two rounds before his feet at the guard post are the first thing it goes to. C held is down while it is held, C pressed stays; R pressed loads
+as R held does. The rounds laid through an area's houses are walked outside them by a pair too big for the doors, two at the least. Undo: each by itself, at its R369.
+
 **R357. A night by lamplight is seen to be full.** The coordinating session's (2026-12-24, `home/zoo-fair`), reversible; "the crowd is missing: small letdown on the
 night I waited two months for". From dusk till long past one up to 160 people more are drawn, three deep along the star's fence, on the walk to it and before the late
 ride; they are the picture's alone and pay nothing (`src/game/running/eveningCrowd.ts`). Measured in one page: no draw call more, 45,000 triangles more (a tenth),
