@@ -311,8 +311,6 @@ export function createHud(overlay: HTMLElement, on: HudHandlers): Hud {
   cash.addEventListener('click', (e) => {
     const b = e.target instanceof Element ? e.target.closest('button') : null
     if (!b) return
-    // Leaving with no island found is asked twice: there is no way back through the gate.
-    if (b.dataset.do === 'move' && (b.textContent === MOVE_WORDS.leave || b.textContent === MOVE_WORDS.leaveSure) && !twice.pressed('leave', true)) return
     if (b.dataset.do === 'pause') on.pause()
     else if (b.dataset.do === 'speed') on.speed(Number(b.dataset.i))
     else if (b.dataset.do === 'threat') on.threat()
@@ -391,7 +389,7 @@ export function createHud(overlay: HTMLElement, on: HudHandlers): Hud {
       const keys = `<div class="keys"><button data-do="pause" class="${v.speed < 0 ? 'on' : ''}" title="${esc(CLOCK_WORDS.pause)}" aria-label="${esc(CLOCK_WORDS.pause)}">${PAUSE}</button>${[0, 1, 2].map((i) => `<button data-do="speed" data-i="${i}" class="${v.speed === i ? 'on' : ''}" title="${esc(CLOCK_WORDS.speeds[i]!)}" aria-label="${esc(CLOCK_WORDS.speeds[i]!)}">${PLAY(i + 1)}</button>`).join('')}</div>`
       const c = v.closing
       const lobby = c?.lobby ? `<div class="act"><button data-do="lobby" ${c.lobby.affordable ? '' : 'disabled'}>${lobbyIcon}<span>${twice.asks('lobby') ? SURE(money(c.lobby.priceM)) : `${esc(MOVE_WORDS.lobby)} ${money(c.lobby.priceM)}`}</span></button><small>${esc(MOVE_WORDS.lobbyDoes)}</small></div>` : ''
-      const move = c?.canMove ? `<div class="act"><button data-do="move">${esc(!c.early ? MOVE_WORDS.move : twice.asks('leave') ? MOVE_WORDS.leaveSure : MOVE_WORDS.leave)}</button>${v.landing ? `<small>${esc(v.landing)}</small>` : ''}</div>` : ''
+      const move = c?.canMove ? `<div class="act"><button data-do="move">${esc(c.early ? MOVE_WORDS.leave : MOVE_WORDS.move)}</button>${v.landing ? `<small>${esc(v.landing)}</small>` : ''}</div>` : ''
       // The buttons for time stand first and what comes and goes under them: a new row on the bill had pushed them down under his click (day-3, 2026-12-25).
       const pass = c && v.month !== null ? `<div class="act"><button data-do="pass" class="pass">${esc(PASS.button)} &#9656;&#9656;</button></div>` : ''
       const lamps = v.evening && (v.evening.can || v.evening.says) ? `<div class="act">${v.evening.can ? `<button data-do="evening">${esc(EVENING_WORDS.button)}</button>` : ''}${v.evening.says ? `<small>${esc(v.evening.says)}</small>` : ''}</div>` : ''

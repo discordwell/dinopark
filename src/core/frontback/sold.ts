@@ -63,11 +63,15 @@ export function unsell(park: FbPark, finish: (draft: Draft, priceM: number) => O
   if (s.decor) {
     const was = new Map(s.decor.map((d) => [d.id, d]))
     draft.decor = (park.decor ?? []).filter((d) => !was.has(d.id))
-    for (const d of s.decor) {
-      const hit = refusedAt(draft, d)
+    // One that has gone into a crate since, or out of it to another place, is where it is now, and its animal's again.
+    const now = new Map(park.decor?.map((d) => [d.id, d])), boxed = new Set(park.crated?.map((d) => d.id))
+    for (const { spot, turn, ...d } of s.decor) {
+      if (boxed.has(d.id)) continue
+      const there = { ...d, spot: now.get(d.id)?.spot ?? spot, turn: now.get(d.id)?.turn ?? turn }, hit = refusedAt(draft, there)
       if (hit) return no({ code: 'occupied', cell: 'cell' in hit ? hit.cell : -1 })
-      draft.decor = [...draft.decor, d]
+      draft.decor = [...draft.decor, there]
     }
+    if (boxed.size) draft.crated = park.crated!.map((d) => was.get(d.id) ?? d)
     draft.decor = [...draft.decor].sort((a, b) => a.id - b.id)
   }
   // Its walk and its lane have to come out somewhere still: what they joined may have been taken up since.

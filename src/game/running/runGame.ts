@@ -37,7 +37,8 @@ import { towerNeed, towerNote } from '../../core/view/towerSays.ts'
 import { NOTHING_SPOKEN, reasonOf, spokenNext } from '../../core/view/voice.ts'
 import { FB_IDLE, fbFrame, heldAction, heldCorner, penClickedThrough, saleSign, screenAdvice, sectionsOpening, shutOf, towerCard, towerTurn, towerWay, type FbFrame, type Held } from '../../core/view/fbView.ts'
 import { reading } from '../../core/frontback/hand.ts'
-import { cutBy } from '../../core/view/cutSays.ts'
+import { cratedBy, cutBy } from '../../core/view/cutSays.ts'
+import { CRATED } from '../../core/view/gardenWords.ts'
 import { LETTER, MENDED_NOW, STAR_EARNED, animalName, nearMissNeeds } from '../../core/view/fbWords.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import type { SpeciesId } from '../../contract/park.ts'
@@ -68,6 +69,7 @@ import { lastSold, soldName } from '../../core/frontback/sold.ts'
 import { EVENING_SEEN, eveningAhead, eveningNow, eveningShines } from '../../core/running/evening.ts'
 import { EVENING_SAYS, EVENING_WORDS, eveningPlanned, eveningView } from '../../core/view/eveningView.ts'
 import { createPackCard } from './packCard.ts'
+import { createLeaveCard } from './leaveCard.ts'
 import { packingOf } from '../../core/frontback/packing.ts'
 import { photograph, pictureIn } from './picture.ts'
 import { createRideHand } from './rideHand.ts'
@@ -262,6 +264,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       ? action.type === 'mend' && action.id === earned.pen.id ? MENDED_NOW(earned.pen.name, earned.stars) : STAR_EARNED[earned.stars as 1 | 2 | 3](earned.pen.name)
       : first ? FIRST_STAR_IS(first.pen.name) : null
     if (said) voice.say(said, FB_VIEW.reactSeconds)
+    const boxed = cratedBy(before, run.park)
+    if (boxed && action.type !== 'decor') voice.say(CRATED.did(boxed.names, boxed.n), FB_VIEW.reactSeconds)
     return true
   }
   const look = (id: number | null): void => {
@@ -635,7 +639,19 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     asked = null
     look(pen)
     screen.look((xOf(p.corner) + sideOf(p) / 2) * M, (yOf(p.corner) + sideOf(p) / 2) * M)
-  }, (action) => { if (doAct(action)) sound?.play(action.type === 'wood' ? 'ui.click' : action.type === 'ahead' ? 'island.crate' : 'ui.cash') })
+  }, (action) => { if (doAct(action)) sound?.play(action.type === 'wood' ? 'ui.click' : action.type === 'ahead' ? 'island.crate' : 'ui.cash') }, (piece) => {
+    if (!building()) return
+    held = null
+    rides.putDown()
+    rides.close()
+    inspecting = null
+    asked = null
+    tab = 'garden'
+    garden.unbox(piece)
+  })
+  /** Whether the clock stood before he was asked whether to go. */
+  let goingAt: { readonly paused: boolean } | null = null
+  const leaving = createLeaveCard(overlay, (id) => { if (doAct({ type: 'coaster', do: 'ship', id })) sound?.play('ui.cash') }, () => void take({ tick: run.tick, kind: 'move' }))
   /** The THREAT dial's card: who is next, and a fence for that one. */
   const threatens = createThreatCard(overlay, {
     fence: (key) => { if (doAct({ type: 'fence', id: Number(key), fence: 'electric' })) sound?.play('ui.place') },
@@ -721,7 +737,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       if (evening.isOpen()) { composing = { paused }; paused = true }
       sound?.play('ui.card', 0.7)
     },
-    move: () => void take({ tick: run.tick, kind: 'move' }),
+    // Asked once, with what stays behind (D80); the clock stands meanwhile.
+    move: () => { if (leaving.isOpen()) return; leaving.open(); goingAt = { paused }; paused = true },
     offer(yes) {
       const o = run.offer
       if (!o) return
@@ -1075,6 +1092,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   const draw = (seconds: number, life: number, news: readonly Timed<RunEvent>[]): void => {
     const free = building()
     if (composing && !evening.isOpen()) { paused = composing.paused; composing = null }
+    if (goingAt && !leaving.isOpen()) { paused = goingAt.paused; goingAt = null }
     const at = screen.hover()
     if (at !== builtUnder) builtUnder = null
     const hover = builtUnder === null ? at : null
@@ -1151,7 +1169,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     const phase: FbPhase = run.escape ? { kind: 'out', pens: run.escape.case.pens } : run.cut ? { kind: 'end' } : park.over ? { kind: 'build', open: true } : { kind: 'build' }
     screen.draw({
       park: asTried(park), frame, phase, inspecting, guests: seen.guests, held: free ? held : null, turn, naming: inspecting === null ? null : naming,
-      running: { panels: [...hud.panels, ...rides.els, threatens.el, sold.el], dressing: card.isDressing(), holding: rides.holding() || garden.holding() !== null, keepers: seen.keepers, life, arriving: t > GATE_FROM - 40 && t < GATE_TO, poses, cashM: cashOf(run), crossed, shelves: shelvesNow(park), tab, garden: planting, also, marks: free ? [...rides.marks(), ...farWay(park).map((cell) => ({ cell, colour: '#ffb928', opacity: 0.75 })), ...(ahead?.cells ?? []).map((cell) => ({ cell, colour: '#8a4b2f', opacity: 0.7 })), ...cuts.map((cell) => ({ cell, colour: '#ed4034', opacity: 0.6 })), ...(tower?.cells ?? []).map((cell) => ({ cell, colour: TOWER_MARK_COLOUR[tower!.tag], opacity: FB_VIEW.towerSpotOpacity })), ...(meant?.marks ?? []), ...farStation().map((cell) => ({ cell, colour: '#ffb928', opacity: 0.85, through: true as const }))] : [], gain, anyWay: turnsItself(), asked: leads && { cells: leads.cells, there() { if (leads.tab) tab = leads.tab; if (leads.pen !== null) { inspecting = leads.pen; rides.close(); garden.putDown() } sound?.play('ui.pick', 0.6) } } },
+      running: { panels: [...hud.panels, ...rides.els, threatens.el, sold.el, leaving.el], dressing: card.isDressing(), holding: rides.holding() || garden.holding() !== null, keepers: seen.keepers, life, arriving: t > GATE_FROM - 40 && t < GATE_TO, poses, cashM: cashOf(run), crossed, shelves: shelvesNow(park), tab, garden: planting, also, marks: free ? [...rides.marks(), ...farWay(park).map((cell) => ({ cell, colour: '#ffb928', opacity: 0.75 })), ...(ahead?.cells ?? []).map((cell) => ({ cell, colour: '#8a4b2f', opacity: 0.7 })), ...cuts.map((cell) => ({ cell, colour: '#ed4034', opacity: 0.6 })), ...(tower?.cells ?? []).map((cell) => ({ cell, colour: TOWER_MARK_COLOUR[tower!.tag], opacity: FB_VIEW.towerSpotOpacity })), ...(meant?.marks ?? []), ...farStation().map((cell) => ({ cell, colour: '#ffb928', opacity: 0.85, through: true as const }))] : [], gain, anyWay: turnsItself(), asked: leads && { cells: leads.cells, there() { if (leads.tab) tab = leads.tab; if (leads.pen !== null) { inspecting = leads.pen; rides.close(); garden.putDown() } sound?.play('ui.pick', 0.6) } } },
     }, seconds)
     // The clicked pen's animal: its card, and the window in it (drawn after the frame).
     const shownPen = free && !held && inspecting !== null ? penById(park, inspecting) : undefined
@@ -1191,6 +1209,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       // The question waits while something is in hand: it lay over the ground being built on (play-run-3).
       closing, evening: closing && eveningLine(), offer: closing && !held && !evening.isOpen() ? offerView(run) : null, came: sums[0] ?? null, landing: closing?.canMove ? landsWith(closing.early) : null, stampedNow: stamped,
     }, seconds)
+    leaving.frame(closing?.canMove && free ? closing : null, closing ? landsWith(closing.early) : '')
     pack.frame(closing && free && !held && inspecting === null ? closing : null, hud.panels[0]!.getBoundingClientRect().bottom + 6, cashOf(run))
     evening.frame(closing && free && !held && inspecting === null ? (picked) => eveningView(run, picked) : null, hud.panels[0]!.getBoundingClientRect().bottom + 6)
 
@@ -1276,6 +1295,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     } else owed = 0
     // A zoo opened again after it was left is drawn once first: the last card stands over it.
     if (run.stage === 'moved' && drawn) {
+      if (over) return
       // The zoo stands as it was seen last until the next screen takes its place (play-run-3: "the park vanished", "Day 9", "Click the sale sign").
       over = true
       // Whole, however far behind the graphics card is: it is what stands there while the next screen comes (zoo-3: flat blue, with sums floating in it). Nothing on it answers any more.
