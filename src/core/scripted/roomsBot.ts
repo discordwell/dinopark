@@ -170,7 +170,7 @@ export function roomsStep(level: BreachLevel, b: BreachState, given: RoomsMind |
       }
       return { mind, input: IDLE_INPUT }
     }
-    if (distance(b.player.at, h.at) < 0.8) return { mind, input: press(b, ladderAt(h)) }
+    if (distance(b.player.at, h.at) < 1.1) return { mind, input: press(b, ladderAt(h)) }
     return { mind, input: toward(b, belowTo(level, zone, b.player.at, mind.hatch)) }
   }
 
