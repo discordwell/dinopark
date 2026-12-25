@@ -29,6 +29,8 @@ import { AMMO, COMPANION, HELI_BOARD, HOLDS, JOB, PLAYER, QUIET_SENDS } from '..
 import { BEACON_PLAIN, CHECKPOINT_EYE, GROWL_BODY, SHELTER_PLAIN, WAY_LAMPS, WALK_LAMP, WAY_RADIO, JOB_LIGHT, MEND_SIGN, NIGHT_PRINT, CABLE, EYES, FEED_DECK, FOOTFALLS, HANDS, HURT_HELD, PISTOL_HELD, LEVER, MAN_ROUTE, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, WALK_RAIL, PEN_GATE, RELAY_LOOK, SHOT_READ, SITE_EDGE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, STRIKE_MARK, WARNING, WARY, WATCHING, WAY, WAY_LIGHT, WITNESS, GROUND_BREAK, RUN_EYES, BOARDING, HELI_FLIGHT } from '../data/look.ts'
 import { FODDER, HUNTER_SIGHT, LARGE, REACH, SHOULDER, STRIKE_WARNING, TRUCE, BIG_ONE_NIGHT } from '../data/animals.ts'
 import { reeling } from '../breach/shoulder.ts'
+import { nobodyHeard } from '../breach/sirens.ts'
+import { SIREN } from '../data/sirens.ts'
 import { FENCES } from '../data/parts.ts'
 import { CELL_WORLD_METRES, SITE, TICK_HZ } from '../data/scale.ts'
 import { ROAD_LIES } from '../data/journey.ts'
@@ -1670,7 +1672,7 @@ const BREACH_EVENT_KIND: Readonly<Record<BreachEvent['kind'], true>> = {
   // home/prowl: what a pair does that is seen and heard.
   prowl: true, cable: true, coaster: true, pane: true, fell: true,
   // R334: the opening's.
-  deskAsks: true, domeHunter: true, domeBlow: true, landed: true, shouldered: true, bounds: true,
+  deskAsks: true, domeHunter: true, domeBlow: true, landed: true, shouldered: true, brink: true, bounds: true,
 }
 const BREACH_EVENT_KINDS: ReadonlySet<string> = new Set(Object.keys(BREACH_EVENT_KIND))
 
@@ -1870,6 +1872,10 @@ const entityOf = (level: BreachLevel, b: BreachState, a: Actor, seconds: number)
   const e = actorEntity(level, a, seconds, b.attention[a.id], b.player, b.armed, b.companion.seconds, a.pack === null || a.busy !== undefined ? undefined : b.prowl?.find((x) => x.pack === a.pack))
   return a.lies === undefined ? e : { ...e, lies: facingOfYaw(a.lies) }
 }
+
+/** R371: where nobody comes to a siren nothing alive is heard, but what is upon him. */
+const stillness = (level: BreachLevel, b: BreachState, cues: SoundCue[]): SoundCue[] =>
+  b.rooms === undefined || !nobodyHeard(level, b) ? cues : cues.filter((c) => !/^(animal|pack|big)\./.test(c.sound) || c.at === null || (b.player.underground === null && distance(c.at, b.player.at) < SIREN.nobody.nearMetres))
 
 /** Its eyes, where they are on you. */
 function glintsOf(b: BreachState, a: Actor, e: EntityView): Glint[] {
@@ -2307,7 +2313,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     rain: !belowRoom(level, b) && !underRoof(level, b) && underGate(level, b) === null,
     ...(!belowRoom(level, b) && (underRoof(level, b) || underGate(level, b) !== null) ? { roofed: true as const } : {}),
     hud,
-    sounds: b.coasters === undefined ? sounds(events, b, level) : heardFromHigh(level, b, sounds(events, b, level)),
+    sounds: stillness(level, b, b.coasters === undefined ? sounds(events, b, level) : heardFromHigh(level, b, sounds(events, b, level))),
     moments: [...truceMoments(b), ...footfalls(b, entities, b.player.at, seconds), ...prowlHeard(level, b, seconds), ...roomMoments(level, b, seconds), ...jeepMoments(level, b, seconds), ...findMoments(level, b, seconds), ...(level.houses === undefined || belowRoom(level, b) ? [] : houseMoments(level, b)), ...ownMoments(level, b, seconds), ...coasterMoments(level, b, seconds), ...townMoments(level, b)],
     ...((b.cables === undefined && b.coasters === undefined) || b.player.underground !== null ? (townAir(level, b) > 0 ? { over: townAir(level, b) } : {}) : { over: Math.max(seesOver(level, b), townAir(level, b)) }),
     ...(level.road?.town === undefined ? {} : { town: townViewOf(level, b)! }),

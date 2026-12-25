@@ -85,7 +85,7 @@ export const FODDER = {
  * Round eleven (actors' ask, round ten: the player walks into an animal's head): the player stops at a
  * living animal's body, this many metres from its middle (plus the player's radius): the raptor and the
  * dilophosaurus as measured; a large one along its whole length, half its width and `largeOver`. The small
- * ones and the gentle giant (which hurts only what blunders under it) do not stop you.
+ * ones do not stop you; the gentle giant's legs do (SHOULDER.legs).
  */
 export const BODY = {
   velociraptor: 0.9,
@@ -95,10 +95,10 @@ export const BODY = {
 
 /**
  * R371: a large animal that walks on into him (breach/shoulder.ts): asked of those within `near` metres; `give`: so much of him against its hide is nothing; he is put aside at `pace` metres a second at
- * most, before its face so much `back` for each metre to the side; from `moves` metres a second on he stumbles and it is heard, no sooner again than `againSeconds`; his knees are up after `seconds`.
+ * most, before its face so much `aside` for each metre out of it; from `moves` metres a second on he stumbles and it is heard, no sooner again than `againSeconds`; his knees are up after `seconds`.
  * `legs`: a diplodocus is over his head, and its four legs are what he meets.
  */
-export const SHOULDER = { near: 14, give: 0.06, pace: 9, back: 0.35, moves: 0.5, againSeconds: 1.6, seconds: 0.85, down: 0.26, pitch: 0.09, legs: { wide: 1.35, half: 2.7 } } as const
+export const SHOULDER = { near: 14, give: 0.06, pace: 12, aside: 1.1, moves: 0.5, againSeconds: 1.6, seconds: 0.85, down: 0.26, pitch: 0.09, legs: { wide: 1.35, half: 2.7 } } as const
 
 /** How far a hunter is drawn ahead of its middle and behind it, standing: measured on its skin at night (tools/actors/drawnBody.ts). Its middle alone is what its steps are asked for. */
 export const LONG = {

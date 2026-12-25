@@ -138,6 +138,11 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   if ((player.stance !== 'crouch' || level.prowl !== undefined) && Math.floor(player.walkedMetres / PLAYER.strideMetres) > Math.floor(before.walkedMetres / PLAYER.strideMetres)) {
     events.push({ kind: 'footstep', stance: player.stance })
   }
+  // R371: his foot has found an edge: he checks.
+  if (player.brink !== undefined && before.brink === undefined && player.lip !== undefined) {
+    events.push({ kind: 'brink', at: player.at })
+    player = { ...player, landed: { at: b.tick, metres: 0.6 } }
+  }
   const over = player.jeep === undefined ? underGate(level, b, player.at) : null
   if (over !== null && underGate(level, b, before.at) === null) events.push({ kind: 'gateUnder', at: over })
   // Sound's ask of 2026-12-19T03:40Z: a step that went nowhere is heard.

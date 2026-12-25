@@ -280,7 +280,7 @@ export function stepRooms(level: BreachLevel, before: Pick<BreachState, 'player'
 
   // ---- the room
   const room = zoneBelow(level, s.player)
-  n = room === undefined ? shutBehind(n) : { ...n, doors: doorsMoved(room, before.player.underground === null ? undefined : n.doors, s.player.at, TICK_SECONDS, events, boltedUnder(level, b), swungIn(room, n.zones[level.rooms.indexOf(room)]!, tick, s.player.underground)) }
+  n = room === undefined ? shutBehind(n) : { ...n, doors: doorsMoved(room, before.player.underground === null ? undefined : n.doors, s.player.at, TICK_SECONDS, events, boltedUnder(level, b), swungIn(room, n.zones[level.rooms.indexOf(room)]!, tick, s.player.underground, s.player.at)) }
   const isIn = room !== undefined && inTheRoom(room, s.player.at)
   if (isIn) {
     const z = level.rooms.indexOf(room)
@@ -406,8 +406,10 @@ export function windAllClear(level: BreachLevel, b: BreachState, use: boolean, e
   const here = works?.kind === 'crank' ? works.zone : null
   let s = b
   b.rooms.zones.forEach((zone, z) => {
-    if (zone.thrownAt !== undefined || (z !== here && zone.lever === 0)) return
     const room = level.rooms[z]!
+    // R371: the third siren's answers over, what lives there comes, as to any other.
+    if (room.siren === 'answered' && zone.thrownAt !== undefined && s.tick === zone.thrownAt + ticks(SIREN.answered.last)) s = { ...calledUp(level, s, z), horn: { at: room.mast.at, left: 1, next: tickOf(s.tick + 1), metres: ALL_CLEAR.earshotMetres } }
+    if (zone.thrownAt !== undefined || (z !== here && zone.lever === 0)) return
     const mast = room.mast.at
     if (z !== here) {
       const left = Math.max(0, zone.lever - TICK_SECONDS * ALL_CLEAR.fallsShare)
@@ -429,12 +431,12 @@ export function windAllClear(level: BreachLevel, b: BreachState, use: boolean, e
     if (siren === 'dark' && share >= SIREN.dark.sinks[0] && zone.lever / ALL_CLEAR.seconds < SIREN.dark.sinks[0]) events.push({ kind: 'lampsSink', at: room.room.at })
     s = { ...s, rooms: withZone(s.rooms!, z, { lever: wound, ...(loud ? { soundedAt: s.tick } : {}) }) }
     // R371: by its place in his night. The last one nobody comes to; the one that is answered, not before its note stands.
-    const comes = siren !== 'nobody' && (siren !== 'answered' || share === 1)
+    const comes = siren !== 'nobody' && siren !== 'answered'
     if (loud && comes) s = calledUp(level, s, z)
     if (loud && siren === 'nobody' && zone.lever < ALL_CLEAR.heardFromSeconds) s = nobodyComes(level, s, z)
     // Every callSeconds of winding a call goes out over the ground.
     const call = Math.floor((wound - ALL_CLEAR.heardFromSeconds) / ALL_CLEAR.callSeconds)
-    if (loud && siren !== 'nobody' && (zone.lever < ALL_CLEAR.heardFromSeconds || call > Math.floor((zone.lever - ALL_CLEAR.heardFromSeconds) / ALL_CLEAR.callSeconds))) {
+    if (loud && comes && (zone.lever < ALL_CLEAR.heardFromSeconds || call > Math.floor((zone.lever - ALL_CLEAR.heardFromSeconds) / ALL_CLEAR.callSeconds))) {
       s = { ...s, horn: { at: mast, left: 1, next: tickOf(s.tick + 1), metres: ALL_CLEAR.earshotMetres } }
     }
     if (share < 1) return

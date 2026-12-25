@@ -108,6 +108,8 @@ export interface PlayerState {
   readonly fell?: number
   /** The seconds you have pushed on at the lip of a drop that holds your foot (HEIGHTS.lip). Absent: at none. */
   readonly lip?: number
+  /** R371: where his foot last found the lip of a drop, while he is by it; `anew`: he has let go of the key since, and the next push is meant. */
+  readonly brink?: { readonly at: Vec2; readonly anew?: true }
   /** 2026-12-23: the tick you last came down off an edge a good way over the ground below, and how far: the eye goes down with it (LANDS). */
   readonly landed?: { readonly at: Tick; readonly metres: number }
   /** R371: the tick a large animal that walked on last shouldered him aside (breach/shoulder.ts): he stumbles. */
@@ -1053,6 +1055,8 @@ export type BreachEvent =
   /** You came down off an edge, `metres`, hurt by it or not: heard and felt. */
   /** A hunter takes an edge so high in one bound, up it or `down`: its claws leave the stone at `at`, and it lands. */
   | { readonly kind: 'bounds'; readonly actor: ActorId; readonly at: Vec2; readonly metres: number; readonly down: boolean }
+  /** R371: his foot has found the lip of a drop: he checks, and stones go down. */
+  | { readonly kind: 'brink'; readonly at: Vec2 }
   /** R371: a large animal walked on into him and has shouldered him aside. */
   | { readonly kind: 'shouldered'; readonly by: SpeciesId; readonly at: Vec2 }
   | { readonly kind: 'landed'; readonly at: Vec2; readonly metres: number; /** Into water. */ readonly wet?: true }

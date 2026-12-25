@@ -18,14 +18,14 @@ export const SIREN = {
     /** The lamps sink between these shares of the winding. */
     sinks: [0.04, 0.5],
     /** The door farthest behind him goes up at so much of it, and stands open so long after the note holds. */
-    door: { at: 0.7, stays: 12 },
+    door: { at: 0.7, stays: 45, /** It comes down as he comes so near. */ shyMetres: 9 },
     /** After the note holds the lamps come back at these seconds, each step so much of their light. */
     back: [[1.5, 0.3], [2.05, 0.62], [2.45, 0.5], [2.8, 1]] as readonly (readonly [at: number, share: number])[],
   },
   answered: {
     /** Seconds after the note holds, how far off (metres), and from where (turns round him); how high the voice. */
     calls: [[2.6, 92, 0.1, 0], [4.7, 84, 0.62, 1], [6.3, 70, 0.33, 2], [7.5, 60, 0.85, 1], [8.8, 46, 0.5, 3], [9.7, 40, 0.08, 0], [10.9, 27, 0.72, 2], [11.5, 21, 0.27, 3]] as readonly (readonly [at: number, metres: number, turn: number, voice: number])[],
-    /** Then nothing, and then this, over his head; the lamps give for a moment. */
+    /** From the note's end nothing else is heard. Then this, over his head, and what lives there comes to the hatches; the lamps give for a moment. */
     last: 15.6,
     flinch: { from: 0.7, seconds: 1.1, to: 0.35 },
   },
@@ -33,5 +33,7 @@ export const SIREN = {
     /** The quiet begins as the steady note ends and lasts so long. What hunts there keeps so far from the hall and its hatches until it is over. */
     seconds: 115,
     awayMetres: 70,
+    /** What is nearer than this above ground is heard all the same. */
+    nearMetres: 14,
   },
 } as const

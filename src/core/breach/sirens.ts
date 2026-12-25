@@ -32,17 +32,23 @@ export function currentIn(room: Pick<ZoneRoom, 'siren'>, n: ZoneNight, tick: num
   return 1
 }
 
-/** The pen whose door stands up by itself in the dark: the farthest from the siren that is not the one he came by. */
-export function swungIn(room: ZoneRoom, n: ZoneNight, tick: number, came: PenId | null): PenId | undefined {
+/** The pen whose door stands up by itself in the dark: the farthest from the siren that is not the one he came by. Once it is light, it comes down before he is at it. */
+export function swungIn(room: ZoneRoom, n: ZoneNight, tick: number, came: PenId | null, you: Vec2): PenId | undefined {
   const held = heldFor(n, tick), D = SIREN.dark.door
   if (room.siren !== 'dark' || (held === null ? wound(n) < D.at : held > D.stays)) return undefined
-  return room.hatches.filter((h) => h.pen !== came && h.pen !== n.bolted).sort((a, b) => distance(b.mouth, room.lever.at) - distance(a.mouth, room.lever.at))[0]?.pen
+  const door = room.hatches.filter((h) => h.pen !== came && h.pen !== n.bolted).sort((a, b) => distance(b.mouth, room.lever.at) - distance(a.mouth, room.lever.at))[0]
+  return door === undefined || (held !== null && distance(door.mouth, you) < D.shyMetres) ? undefined : door.pen
 }
 
-/** Whether it is as still as the last siren leaves it, below ground and above. */
-export const nothingAtAll = (level: Pick<BreachLevel, 'rooms'>, b: Night): boolean => level.rooms?.some((r, z) => {
-  const held = r.siren === 'nobody' ? heldFor(b.rooms!.zones[z]!, b.tick) : null
-  return held !== null && held >= ALL_CLEAR.holdsSeconds && held < SIREN.nobody.seconds
+/** Whether it is as still as the last siren leaves it, below ground and above; or, below, between the answers to the third. */
+export const nothingAtAll = (level: Pick<BreachLevel, 'rooms'>, b: Night & Pick<BreachState, 'player'>): boolean => level.rooms?.some((r, z) => {
+  const held = r.siren === undefined ? null : heldFor(b.rooms!.zones[z]!, b.tick)
+  return held !== null && (r.siren === 'nobody' ? held >= ALL_CLEAR.holdsSeconds && held < SIREN.nobody.seconds : r.siren === 'answered' && b.player.underground !== null && held < SIREN.answered.last + 1.5)
+}) === true
+/** Whether nobody comes to a siren that sounds, or has: what lives there is not heard, but what is upon him. */
+export const nobodyHeard = (level: Pick<BreachLevel, 'rooms'>, b: Night & Pick<BreachState, 'player'>): boolean => nothingAtAll(level, b) || level.rooms?.some((r, z) => {
+  const n = b.rooms!.zones[z]!, held = heldFor(n, b.tick)
+  return r.siren === 'nobody' && (held === null ? n.lever >= ALL_CLEAR.heardFromSeconds : held < SIREN.nobody.seconds)
 }) === true
 
 /** At the first sound of the last siren every pair that has not found him goes where it is farthest off, and what a pen keeps goes to the far end of it; there they stand and are silent. */

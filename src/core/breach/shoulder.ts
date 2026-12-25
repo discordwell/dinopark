@@ -19,20 +19,19 @@ import { feetOf, groundAt, stopsAt, worldOf } from '../ground/world.ts'
 import { levelColliders } from '../../level/geometry.ts'
 import { bodyOf } from './player.ts'
 
-/** A large animal's body on the ground as he meets it: how wide to each side of its middle line, and how far that runs before and behind its middle. Null: it is none. */
-export const trunkOf = (kind: Actor['kind']): { readonly wide: number; readonly half: number } | null =>
-  kind === 'diplodocus' ? SHOULDER.legs : kind === 'velociraptor' || kind === 'dilophosaurus' ? null : bodyOf(kind)
+/** A large animal's body on the ground as he meets it (player.ts bodyOf). Null: it is none. */
+export const trunkOf = (kind: Actor['kind']): ReturnType<typeof bodyOf> => (kind === 'velociraptor' || kind === 'dilophosaurus' ? null : bodyOf(kind))
 
 interface Large { readonly at: Vec2; readonly was: Vec2; readonly facing: number; readonly kind: SpeciesId; readonly feet: number }
 
-/** How deep `p` stands in it, metres (0 or less: clear), and the way out: off its flank, and hardly ever along it. */
+/** How deep `p` stands in it, metres (0 or less: clear), and the way out: off its flank, or from before it to a side. */
 function inIt(l: Large, at: Vec2, p: Vec2): { readonly deep: number; readonly out: Vec2 } {
   const { wide, half } = trunkOf(l.kind)!, ahead = forward(l.facing), side = { x: -ahead.z, z: ahead.x }, off = sub(p, at)
   const along = dot(off, ahead), across = dot(off, side), on = Math.max(-half, Math.min(half, along)), away = sub(off, scale(ahead, on)), gap = Math.sqrt(away.x * away.x + away.z * away.z)
-  const hand = across >= 0 ? 1 : -1
-  // Before its face it goes by him: to a side, and a little back from it.
-  const lean = Math.abs(along) > half ? SHOULDER.back * Math.sign(along) : 0
-  const out = { x: side.x * hand + ahead.x * lean, z: side.z * hand + ahead.z * lean }, long = Math.sqrt(out.x * out.x + out.z * out.z)
+  const hand = across >= 0 ? 1 : -1, off_ = gap > 0.05 ? scale(away, 1 / gap) : scale(side, hand)
+  // Before its face or behind its tail it goes by him: out of it, and to a side.
+  const past = Math.abs(along) > half ? SHOULDER.aside : 0
+  const out = { x: off_.x + side.x * hand * past, z: off_.z + side.z * hand * past }, long = Math.sqrt(out.x * out.x + out.z * out.z)
   return { deep: wide + PLAYER.radius - gap, out: scale(out, 1 / long) }
 }
 
@@ -50,7 +49,7 @@ export function shouldered(level: BreachLevel, before: Pick<BreachState, 'actors
     // It came on, or turned: he is put aside as fast as it takes, no faster than one stumbles.
     const step = Math.min(first.deep, SHOULDER.pace * TICK_SECONDS), world = level.heights === undefined ? null : worldOf(level)
     const tries = [first.out, scale(first.out, -1)].map((way) => moveCircle(world?.set ?? levelColliders(level), player.at, scale(way, step), PLAYER.radius, world === null ? (c) => c.blocksMove : stopsAt(world, player.at, feet, HEIGHTS.you.crouch)).position)
-    const at = tries.find((p) => inIt(l, l.at, p).deep < first.deep - step * 0.4)
+    const at = tries.find((p) => inIt(l, l.at, p).deep < first.deep - step * 0.2)
     if (at === undefined) return stops()
     const again = player.shoved !== undefined && tick - player.shoved.at < SHOULDER.againSeconds * TICK_HZ
     // Off one that only stands there he slides, and is not thrown.
@@ -62,12 +61,12 @@ export function shouldered(level: BreachLevel, before: Pick<BreachState, 'actors
   actors.forEach((a, i) => {
     if (a.mode === 'dead' || a.pack !== null || trunkOf(a.kind) === null) return
     const was = before.actors[i]?.at ?? a.at
-    meet({ at: a.at, was, facing: a.facing, kind: a.kind as SpeciesId, feet: feetOf(level, a) }, () => { actors = actors.map((x, k) => (k === i ? { ...x, at: was, ...(before.actors[i]?.feet === undefined ? {} : { feet: before.actors[i]!.feet! }) } : x)) })
+    meet({ at: a.at, was, facing: a.facing, kind: a.kind as SpeciesId, feet: feetOf(level, a) }, () => { actors = actors.map((x, k) => (k === i ? { ...x, at: was, facing: before.actors[i]?.facing ?? x.facing, ...(before.actors[i]?.feet === undefined ? {} : { feet: before.actors[i]!.feet! }) } : x)) })
   })
   // The opening's animal, where it is about at all.
   if (headline.phase === 'striking' || headline.phase === 'called' || headline.hunt !== undefined) {
     const was = before.headline.at
-    meet({ at: headline.at, was, facing: headline.facing, kind: level.headline.species, feet: groundAt(level, headline.at) }, () => { headline = { ...headline, at: was } })
+    meet({ at: headline.at, was, facing: headline.facing, kind: level.headline.species, feet: groundAt(level, headline.at) }, () => { headline = { ...headline, at: was, facing: before.headline.facing } })
   }
   return { player, actors, headline }
 }
