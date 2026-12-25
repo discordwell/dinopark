@@ -8,7 +8,7 @@
  */
 import * as T from 'three'
 import type { EntityView, LampView } from '../../contract/view.ts'
-import { EYES, FAR_LIGHTS, HELI_LIGHTS, NIGHT_PRINT } from '../../core/data/look.ts'
+import { BRASS_WINKS, EYES, FAR_LIGHTS, HELI_LIGHTS, NIGHT_PRINT } from '../../core/data/look.ts'
 import type { Light } from '../../assets/looks/brochure/index.ts'
 
 const F = FAR_LIGHTS
@@ -52,6 +52,19 @@ export function heliPoints(entities: readonly EntityView[], eye: { readonly x: n
   const [c, s] = [Math.cos(heli.facing), Math.sin(heli.facing)]
   const at = ([x, y, z]: readonly [number, number, number]) => [heli.at.x + x * c + z * s, heli.at.y + y, heli.at.z - x * s + z * c] as const
   return [[...at(HELI_LIGHTS.red), 'heliRed'], [...at(HELI_LIGHTS.white), 'heliWhite']]
+}
+
+/** The rounds that lie by him and wink now (BRASS_WINKS). */
+export function brassPoints(entities: readonly EntityView[], eye: { readonly x: number; readonly z: number }, time: number): FarLight[] {
+  const W = BRASS_WINKS
+  return entities.flatMap((e): FarLight[] => {
+    // A roll of dressing lies there white.
+    if (e.asset !== 'prop.rounds' || (e.variant ?? 0) >= 8) return []
+    const [x, z] = [eye.x - e.at.x, eye.z - e.at.z], metres = Math.hypot(x, z)
+    if (metres < W.metres[0] || metres > W.metres[1]) return []
+    const at = time / W.seconds + (Math.atan2(x, z) / (2 * Math.PI)) * W.turns + e.facing
+    return at - Math.floor(at) < W.share ? [[e.at.x, e.at.y + 0.03, e.at.z, 'brass']] : []
+  })
 }
 
 /** R294: the lamps that hang over the mist and are in view from beyond the drawn frame. */
@@ -98,7 +111,7 @@ export function createFarPoints(viewport: T.Vector2, depth: T.Texture, blend: 'a
       uniform vec2 viewport;
       uniform float time;
       uniform sampler2D depth;
-      const vec3 colours[${kinds.length}] = vec3[${kinds.length}](${vec3s(kinds.map((k) => (k.red ? NIGHT_PRINT.signal : F.white)))});
+      const vec3 colours[${kinds.length}] = vec3[${kinds.length}](${vec3s(kinds.map((k) => ('tint' in k ? k.tint : k.red ? NIGHT_PRINT.signal : F.white)))});
       const float pulses[${kinds.length}] = float[${kinds.length}](${floats(kinds.map((k) => (k.pulse ? 1 : 0)))});
       const float blinks[${kinds.length}] = float[${kinds.length}](${floats(kinds.map((k) => k.blinkHz))});
       const float bigger[${kinds.length}] = float[${kinds.length}](${floats(kinds.map((k) => k.bigger))});

@@ -14,9 +14,10 @@ import { createHand, handFrame, sleeve } from '../../assets/looks/brochure/ownHa
 import type { IslePaper, ParkPaper } from '../../contract/paper.ts'
 import { drawIsleMarks, guessOnIsle, isleMarksKey, islandSheet } from './island.ts'
 import type { FirstPersonView } from '../../contract/view.ts'
+import { compiled } from '../../gfx/compiled.ts'
 import { MAP_FACE } from '../../core/data/look.ts'
 import { LESSON } from '../../core/data/mapNight.ts'
-import { brochure } from './brochure.ts'
+import { brochure, SHEET_SHAPE } from './brochure.ts'
 import { drawGuess, drawLesson, drawMarks, guessOf, guessReach, marksKey, PEN_FACES, type Guess } from './ink.ts'
 import { drawAhead } from './pictures.ts'
 import { loadFaces, printSheet, scatter, SHEET, type SheetDrawing, type Printed } from './sheet.ts'
@@ -211,11 +212,30 @@ const smooth = (x: number): number => {
   return t * t * (3 - 2 * t)
 }
 
-/** `sheets`: what is on the board, the one on top first; the wheel, turned toward him at arm's length, turns it over (R342). */
-export function createHeldPaper(night: HTMLCanvasElement, sheets: readonly [MadeSheet, ...MadeSheet[]]): HeldPaper {
-  const { shape } = sheets[0].drawing
-  let made: MadeSheet = sheets[0]
-  const [W, H] = [shape.width, shape.height]
+/** What the paper is held by and drawn with, whatever is printed on it: a canvas over the night's, its programs, the hands. */
+export interface PaperStand {
+  readonly canvas: HTMLCanvasElement
+  readonly renderer: WebGLRenderer
+  readonly scene: Scene
+  readonly camera: PerspectiveCamera
+  readonly held: Group
+  readonly grips: readonly Group[]
+  readonly uniforms: Record<string, { value: unknown }>
+  readonly pages: { readonly marks: CanvasRenderingContext2D; readonly guess: CanvasRenderingContext2D; readonly wet: CanvasRenderingContext2D }
+  readonly textures: { readonly marks: Texture; readonly guess: Texture; readonly wet: Texture }
+  print(sheet: HTMLCanvasElement): Texture
+  fit(): void
+  /** Its programs are made and have drawn once. */
+  readonly ready: Promise<void>
+  dispose(): void
+}
+
+/**
+ * Made while the night's screen is, and drawn once with nothing on it: made with the sheet, it was whole only once that was printed, half a second after he took the control, and with programs the card
+ * had never seen that frame stood 75 to 200 ms (far-faults 180, 2026-12-25).
+ */
+export function createPaperStand(night: HTMLCanvasElement): PaperStand {
+  const { width: W, height: H } = SHEET_SHAPE
   const canvas = document.createElement('canvas')
   canvas.className = 'paper-map'
   canvas.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;display:none'
@@ -245,30 +265,26 @@ export function createHeldPaper(night: HTMLCanvasElement, sheets: readonly [Made
   const marks = page(2048, Math.round((2048 * H) / W))
   const guess = page(512, 512)
   const wet = page(1024, Math.round((1024 * H) / W))
-  const prints = sheets.map((s) => texture(s.canvas, true))
-  const [marksTexture, guessTexture, wetTexture] = [texture(marks.canvas, true), texture(guess.canvas, true), texture(wet.canvas, false)]
-  const view2 = new Vector2(1, 1)
-  const pool = new Vector2(0.9, 0.5)
-  const dim = { value: 1 }
-  const light = { value: new Vector3(HOLD.light.least, HOLD.light.most, HOLD.light.colour) }
-  const lamp = { value: new Vector3() }
+  const blank = texture(page(4, 4).canvas, true)
+  const textures = { marks: texture(marks.canvas, true), guess: texture(guess.canvas, true), wet: texture(wet.canvas, false) }
+  const view = { value: new Vector2(1, 1) }, pool = { value: new Vector2(0.9, 0.5) }, dim = { value: 1 }
+  const light = { value: new Vector3(HOLD.light.least, HOLD.light.most, HOLD.light.colour) }, lamp = { value: new Vector3() }
   const material = new ShaderMaterial({
     vertexShader: VERTEX,
     fragmentShader: FRAGMENT,
     transparent: true,
     premultipliedAlpha: true,
     uniforms: {
-      uSheet: { value: prints[0] }, uMarks: { value: marksTexture }, uGuess: { value: guessTexture }, uWet: { value: wetTexture },
-      uSize: { value: new Vector2(W, H) }, uView: { value: view2 }, uPool: { value: pool }, uGuessAt: { value: [0, 0, 1, 0] },
+      uSheet: { value: blank }, uMarks: { value: textures.marks }, uGuess: { value: textures.guess }, uWet: { value: textures.wet },
+      uSize: { value: new Vector2(W, H) }, uView: view, uPool: pool, uGuessAt: { value: [0, 0, 1, 0] },
       uFold: { value: 0 }, uWave: { value: 0 }, uTime: { value: 0 }, uLight: light, uLamp: lamp, uSharp: { value: -0.7 }, uDim: dim,
     },
   })
-  const u = material.uniforms as Record<string, { value: unknown }>
   const sheet = new Mesh(gridOf(W, H), material)
   sheet.frustumCulled = false
   const held = new Group()
   held.add(sheet)
-  const handInk = new ShaderMaterial({ vertexShader: HAND_VERTEX, fragmentShader: HAND_FRAGMENT, uniforms: { uView: { value: view2 }, uPool: { value: pool }, uLight: light, uLamp: lamp, uDim: dim } })
+  const handInk = new ShaderMaterial({ vertexShader: HAND_VERTEX, fragmentShader: HAND_FRAGMENT, uniforms: { uView: view, uPool: pool, uLight: light, uLamp: lamp, uDim: dim } })
   const grips = [-1, 1].map((side) => {
     const grip = gripOf(side as 1 | -1)
     grip.traverse((o) => {
@@ -280,6 +296,50 @@ export function createHeldPaper(night: HTMLCanvasElement, sheets: readonly [Made
   const scene = new Scene()
   scene.add(held)
   const camera = new PerspectiveCamera(HOLD.fov, 1, 10, 20000)
+  let size = '', gone = false
+  const fit = (): void => {
+    const ratio = Math.min(window.devicePixelRatio, 2)
+    const now = `${window.innerWidth}x${window.innerHeight}@${ratio}`
+    if (now === size) return
+    size = now
+    renderer.setPixelRatio(ratio)
+    renderer.setSize(window.innerWidth, window.innerHeight, false)
+    view.value.set(window.innerWidth * ratio, window.innerHeight * ratio)
+    camera.aspect = window.innerWidth / window.innerHeight
+    // One of the scene's units is one of the window's pixels where the sheet lies.
+    camera.position.set(0, 0, window.innerHeight / 2 / Math.tan((HOLD.fov * Math.PI) / 360))
+    camera.updateProjectionMatrix()
+  }
+  fit()
+  return {
+    canvas, renderer, scene, camera, held, grips, textures, fit,
+    uniforms: material.uniforms,
+    pages: { marks, guess, wet },
+    print: (from) => texture(from, true),
+    ready: compiled(renderer, scene, camera).then(() => { if (!gone) renderer.render(scene, camera) }),
+    dispose() {
+      gone = true
+      for (const t of [blank, textures.marks, textures.guess, textures.wet]) t.dispose()
+      sheet.geometry.dispose()
+      for (const g of grips) g.traverse((o) => void (o instanceof Mesh && o.geometry.dispose()))
+      material.dispose()
+      handInk.dispose()
+      renderer.dispose()
+      renderer.forceContextLoss()
+      canvas.remove()
+    },
+  }
+}
+
+/** `sheets`: what is on the board, the one on top first; the wheel, turned toward him at arm's length, turns it over (R342). The stand is the paper's from here on. */
+export function createHeldPaper(night: HTMLCanvasElement, stand: PaperStand, sheets: readonly [MadeSheet, ...MadeSheet[]]): HeldPaper {
+  const { shape } = sheets[0].drawing
+  let made: MadeSheet = sheets[0]
+  const [W, H] = [shape.width, shape.height]
+  const { canvas, renderer, scene, camera, held, grips, fit, uniforms: u, pages: { marks, guess, wet }, textures: { marks: marksTexture, guess: guessTexture, wet: wetTexture } } = stand
+  const prints = sheets.map((s) => stand.print(s.canvas))
+  u.uSheet!.value = prints[0]
+  const pool = u.uPool!.value as Vector2, dim = u.uDim as { value: number }, light = u.uLight as { value: Vector3 }, lamp = u.uLamp as { value: Vector3 }
 
   // ---------------------------------------------------------------- what the player does with it
 
@@ -444,25 +504,15 @@ export function createHeldPaper(night: HTMLCanvasElement, sheets: readonly [Made
   let raised = 0
   let hung = 0
   let time = 0
-  let size = ''
-  const fit = (): void => {
-    const ratio = Math.min(window.devicePixelRatio, 2)
-    const now = `${window.innerWidth}x${window.innerHeight}@${ratio}`
-    if (now === size) return
-    size = now
-    renderer.setPixelRatio(ratio)
-    renderer.setSize(window.innerWidth, window.innerHeight, false)
-    view2.set(window.innerWidth * ratio, window.innerHeight * ratio)
-    camera.aspect = window.innerWidth / window.innerHeight
-    // One of the scene's units is one of the window's pixels where the sheet lies.
-    camera.position.set(0, 0, window.innerHeight / 2 / Math.tan((HOLD.fov * Math.PI) / 360))
-    camera.updateProjectionMatrix()
-  }
+  let gone = false
 
-  // Drawn once as it is made, unseen: its big pictures are on the graphics card and its programs are ready before he first asks for it, or the
-  // frame in which it comes up waits for all of that.
-  fit()
-  renderer.render(scene, camera)
+  // Its big pictures go to the graphics card before he first asks for it, or the frame in which it comes up waits for them: each in a frame of its own.
+  void (async () => {
+    for (const p of prints) {
+      await new Promise((done) => requestAnimationFrame(done))
+      if (!gone) renderer.initTexture(p)
+    }
+  })()
 
   return {
     get lean() {
@@ -556,14 +606,9 @@ export function createHeldPaper(night: HTMLCanvasElement, sheets: readonly [Made
       window.removeEventListener('mousemove', onMove, true)
       window.removeEventListener('contextmenu', onMenu, true)
       window.removeEventListener('blur', away)
-      for (const t of [...prints, marksTexture, guessTexture, wetTexture]) t.dispose()
-      sheet.geometry.dispose()
-      for (const g of grips) g.traverse((o) => void (o instanceof Mesh && o.geometry.dispose()))
-      material.dispose()
-      handInk.dispose()
-      renderer.dispose()
-      renderer.forceContextLoss()
-      canvas.remove()
+      gone = true
+      for (const t of prints) t.dispose()
+      stand.dispose()
     },
   }
 }

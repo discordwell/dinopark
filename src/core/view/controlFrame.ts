@@ -25,6 +25,14 @@ export function lensFor(spots: readonly Spot[], box: Box, most: number): Lens {
   return { k, x: box.x + box.w / 2 - ((x0 + x1) / 2) * k, y: box.y + box.h / 2 - ((y0 + y1) / 2) * k }
 }
 
+/**
+ * The points of the control screen's own picture, `full` large, that a point of the page may mean while the chair's turn still brings its glass up,
+ * larger at every frame: as the glass lies now, then as it lay a moment ago (`lay`, the oldest first), for whoever clicks aims at what he saw, then as it will lie.
+ */
+export function meantOn(glass: Box | null, lay: readonly Box[], full: { readonly w: number; readonly h: number }, p: { readonly x: number; readonly y: number }): readonly { x: number; y: number }[] {
+  return [...(glass ? [glass, ...lay.toReversed()] : []), { x: 0, y: 0, ...full }].filter((b) => b.w > 0 && b.h > 0).map((b) => ({ x: ((p.x - b.x) / b.w) * full.w, y: ((p.y - b.y) / b.h) * full.h }))
+}
+
 /** Four spots `m` metres about one, so that it is never at the glass's edge. */
 const about = (s: Spot, m: number): Spot[] => [{ x: s.x - m, y: s.y - m }, { x: s.x + m, y: s.y + m }, { x: s.x + m, y: s.y - m }, { x: s.x - m, y: s.y + m }]
 

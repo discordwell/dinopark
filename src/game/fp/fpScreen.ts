@@ -26,7 +26,7 @@ import { createTown } from '../scene/town.ts'
 import { cornerGround } from '../scene/cornerGround.ts'
 import { groundOf, surfaceAt } from '../../core/land/ground.ts'
 import { createFenceWire, createRailCap, FENCE_WIRE_NAME, RAIL_CAP_NAME } from '../scene/railCap.ts'
-import { createFarPoints, heliPoints, lampPoints } from '../scene/points.ts'
+import { brassPoints, createFarPoints, heliPoints, lampPoints } from '../scene/points.ts'
 import { eyePairs, type Gaze } from '../../assets/looks/brochure/index.ts'
 import { createActors, fallen } from './actors.ts'
 import { nightStills } from './stills.ts'
@@ -264,16 +264,21 @@ export function* mounting(host: ScreenHost, scenery: SceneryView): Generator<und
   // is printed the night holds today's.
   let paper: import('../paper/held.ts').HeldPaper | null = null
   let gone = false
+  /** What holds it is ready before the night is shown, whatever has been printed by then. */
+  let stands: Promise<unknown> = Promise.resolve()
   if (scenery.paper || scenery.isle) {
     const { paper: survey, isle } = scenery
-    void import('../paper/held.ts').then(async ({ sheetOf, isleOf, createHeldPaper }) => {
+    const held = import('../paper/held.ts'), standing = held.then(({ createPaperStand }) => (gone ? null : createPaperStand(renderer.domElement)))
+    stands = standing.then((stand) => stand?.ready).catch(() => null)
+    void Promise.all([held, standing]).then(async ([{ sheetOf, isleOf, createHeldPaper }, stand]) => {
+      if (stand === null) return
       // The area he is in on top, the island on the back; on a road the island alone (R342).
       const area = survey === undefined ? [] : [await sheetOf(renderer, survey)]
       const back = isle === undefined ? [] : [await isleOf(renderer, isle)]
       const [top, ...rest] = [...area, ...back]
-      if (gone || top === undefined) return
+      if (gone || top === undefined) return stand.dispose()
       mapFace.printed(top.canvas)
-      paper = createHeldPaper(renderer.domElement, [top, ...rest])
+      paper = createHeldPaper(renderer.domElement, stand, [top, ...rest])
     })
   }
   // The map's face as drawn, for the look tools (.audit and tools/look); play never reads it.
@@ -327,7 +332,7 @@ export function* mounting(host: ScreenHost, scenery: SceneryView): Generator<und
   if (printer) {
     camera.near = NIGHT_PRINT.near
     camera.far = NIGHT_PRINT.far
-    stage.setPrint(printer)
+    stage.setPrint({ ...printer, compile: (scene, camera) => Promise.all([printer.compile?.(scene, camera), stands]).then(() => undefined) })
   }
 
   const brief = createBriefLights()
@@ -506,7 +511,7 @@ export function* mounting(host: ScreenHost, scenery: SceneryView): Generator<und
         const pairs = buried ? [] : actors.pairs().filter(seen)
         const nothing = unmarked || buried
         marks?.set(nothing ? [] : [...stillMarks, ...movingMarks(entities).filter(tagged), ...lampMarks(view.lamps)], camera, time, nothing ? {} : { handLamps: handLamps(view.entities), reflectors, doorLamps: doorLamps(view.entities), lead: mapUp ? null : led, jobLights: noJobLights ? [] : (view.jobLights ?? []), mends: view.mends ?? [], animals: view.entities, ...(covered === undefined ? {} : { covered }) })
-        points?.set(buried ? [] : [...heliPoints(entities, camera.position), ...lampPoints(view.lamps)], time)
+        points?.set(buried ? [] : [...heliPoints(entities, camera.position), ...lampPoints(view.lamps), ...brassPoints(entities, camera.position, time)], time)
         eyes?.set(horror ? horror.gazes(pairs) : pairs)
       }
       if (view.refused) mapFace.ask(view.refused)

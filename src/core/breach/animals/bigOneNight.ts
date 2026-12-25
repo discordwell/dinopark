@@ -14,6 +14,7 @@ import type { Tick } from '../../../contract/ids.ts'
 import type { BreachLevel } from '../../../contract/level.ts'
 import type { WayLevel } from '../../../contract/way.ts'
 import { levelColliders, levelNav } from '../../../level/geometry.ts'
+import { FELT } from '../../data/felt.ts'
 import { ROAD_LIFE } from '../../data/journey.ts'
 import { BIG_ONE_NIGHT as N } from '../../data/animals.ts'
 import { JOB, PLAYER } from '../../data/breach.ts'
@@ -32,6 +33,7 @@ import { warmWay, wayDown } from '../../ground/ways.ts'
 import { ALONGSIDE } from '../../data/ownNight.ts'
 import { rumblesOf } from '../train.ts'
 import { bigAnswers } from './alongside.ts'
+import { comesToIt, placeAhead, stepsAside, stepsOff, type Shown } from './bigShown.ts'
 import { BIG_BODY, bigByNet, bigComesTo, bigGets, bigGoesRound, bigPasses, bigUnderWay } from './bigWay.ts'
 import { startHeadline } from './spawn.ts'
 
@@ -262,11 +264,19 @@ function nextErrand(level: BreachLevel & { readonly way: WayLevel }, b: BreachSt
       return there || distance(h.at, you) >= N.about.closerMetres ? errand(h, b, 'about', h.at, kept(hunt)) : h
     case 'about': {
       if (last) return comesForYou(level, b, h, hunt)
+      // R371: it is to be seen once in an area he came to by road. It stands before him somewhere on his way; from there, or from wherever else it can be, breach/felt.ts has it cross.
+      const before = hunt.shows === true && b.player.underground === null && b.player.up === undefined ? placeAhead(level, b, h.at) : null
+      if (before !== null) {
+        const { way: _w, feet: _f, ...on } = h
+        return { ...on, at: before, goal: before, facing: yawTo(before, you), hunt: { ...kept(hunt), leg: 'waits', since: b.tick, until: tickOf(tick + ticks(FELT.shown.waits.seconds)) } }
+      }
       if (tick % THINKS !== 0) return h
+      // R371: on his way and he has come upon it.
+      const off = level.byRoad === true && distance(h.at, you) < N.about.clearMetres ? stepsOff(level, h.at, you) : null
+      if (off !== null) return walksTo(h, b, hunt, off)
       // Not from beside you: well off first. Planned from 24 m, its way ran by the refuge you were in; it turned aside, planned
       // again, and paced before the door for 37 minutes (the skilled scripted player, sprawling seed 3).
-      // R371: or it is to be seen once in an area he came to by road.
-      const crossing = (hunt.shows === true || (hunt.sensors >= N.crosses.fromSensor && hunt.crossed < hunt.sensors)) && distance(h.at, you) >= N.about.tooNear
+      const crossing = hunt.sensors >= N.crosses.fromSensor && hunt.crossed < hunt.sensors && distance(h.at, you) >= N.about.tooNear
       if (crossing && (hunt.retry === undefined || tick >= hunt.retry)) {
         const over = crossingAhead(level, b, h)
         if (over !== null) return errand(h, b, 'waits', over.from, { ...kept(hunt), over: { at: over.at, to: over.to } })
@@ -279,28 +289,42 @@ function nextErrand(level: BreachLevel & { readonly way: WayLevel }, b: BreachSt
       const lurk = lurkingPlace(level, b)
       if (lurk !== null && passesWithin(h.at, lurk, you) >= Math.min(N.about.clearMetres, distance(h.at, you) - 1)) return distance(h.at, lurk) <= ARRIVED * 2 || (h.goal !== undefined && distance(h.goal, lurk) === 0 && !there) ? h : about(lurk)
       const gap = distance(h.at, you)
-      const metres = hunt.sensors > 0 ? N.about.closerMetres : N.about.metres
-      if (!atYou && gap >= N.about.tooNear && gap <= metres + N.about.behind) return h
+      const metres = hunt.shows === true ? FELT.shown.about : hunt.sensors > 0 ? N.about.closerMetres : N.about.metres
+      if (!atYou && gap >= (hunt.shows === true ? FELT.shown.unheard : N.about.tooNear) && gap <= metres + N.about.behind) return h
       const shun = hunt.sensors > 0 ? null : nearerRing(level, you)
       return about(bigByNet(level) ? offTo(level, h.at, you, metres, shun) : roomFor(level, h.at, you, metres, shun))
     }
     case 'waits': {
-      const over = hunt.over!
       if (last) return comesForYou(level, b, h, hunt)
+      if (hunt.over === undefined) {
+        // R371: before him, to be shown; or on its way to stand somewhere else.
+        // Off from him, it goes on though he is near: it stood by him, thinking again and again (seed 23, he walked up to it as it went).
+        if (hunt.until === undefined) return !there && !inItsWay(h, you, Math.min(FELT.shown.turnsAside, distance(h.at, you) - 1)) ? h : hunt.shows !== true ? errand(h, b, 'about', h.at, kept(hunt)) : stands('waits', FELT.shown.waits.seconds, yawTo(h.at, you))
+        // He has come upon it, or goes another way than it stands by.
+        if (distance(h.at, you) < FELT.shown.passes || tick >= (hunt.until as number) || (tick % THINKS === 0 && !comesToIt(level, b, h.at))) return errand(h, b, 'about', h.at, kept(hunt))
+        const aside = b.player.underground === null && distance(h.at, you) < FELT.shown.unheard ? stepsAside(level, b, h.at) : null
+        return aside === null ? h : walksTo(h, b, hunt, aside)
+      }
+      const over = hunt.over
       const gap = distance(you, over.at)
       const again = (): HeadlineState => errand(h, b, 'about', h.at, { ...kept(hunt), retry: tickOf(tick + ticks(N.crosses.againSeconds)) })
       if (inItsWay(h, you) || gap < N.crosses.nearest) return again()
       if (!there) return h
       if (h.goal !== undefined && distance(h.at, h.goal) > ARRIVED) return again()
       if (gap <= N.crosses.atMetres && openBetween(level, you, over.at, 3)) {
-        const { shows: _s, ...goes } = kept(hunt)
-        return { ...errand(h, b, 'crosses', over.to, { ...goes, crossed: hunt.sensors, over }) }
+        return errand(h, b, 'crosses', over.to, { ...kept(hunt), crossed: hunt.sensors, over })
       }
       const since = hunt.until === undefined ? null : (hunt.until as number)
       if (since === null) return { ...stands('waits', N.crosses.waitSeconds, yawTo(h.at, over.at)), hunt: { ...stands('waits', N.crosses.waitSeconds, 0).hunt!, over } }
       return tick >= since || gap > N.crosses.ahead[1]! ? again() : h
     }
     case 'crosses':
+      if (level.byRoad === true) {
+        if (there) return errand(h, b, 'about', h.at, kept(hunt))
+        if (!inItsWay(h, you, FELT.shown.turnsAside)) return h
+        // He had hardly seen it: another time.
+        return errand(h, b, 'about', h.at, { ...kept(hunt), ...(tick - (hunt.since as number) < ticks(FELT.shown.again) ? { shows: true as const } : {}) })
+      }
       return last ? comesForYou(level, b, h, hunt) : there || inItsWay(h, you) ? errand(h, b, 'about', h.at, kept(hunt)) : h
     case 'cuts':
       return there ? stands('stands', N.hunts.standSeconds, yawTo(h.at, hunt.you ?? you)) : h
@@ -323,8 +347,21 @@ function nextErrand(level: BreachLevel & { readonly way: WayLevel }, b: BreachSt
 }
 
 /** Passing by, you stand where it is about to walk (`crosses.turnsAside`): it goes another way, so only one who walks up to it is seen. */
-const inItsWay = (h: HeadlineState, you: Vec2): boolean =>
-  h.goal !== undefined && distance(h.at, you) < N.about.clearMetres && distance(h.at, h.goal) > ARRIVED && passesWithin(h.at, h.goal, you) < N.crosses.turnsAside
+const inItsWay = (h: HeadlineState, you: Vec2, within: number = N.crosses.turnsAside): boolean =>
+  h.goal !== undefined && distance(h.at, you) < N.about.clearMetres && distance(h.at, h.goal) > ARRIVED && passesWithin(h.at, h.goal, you) < within
+
+/** R371: in an area he came to by road, straight to a place near by, at once (bigShown.ts `stridesOn`). */
+function walksTo(h: HeadlineState, b: BreachState, hunt: BigHunt, to: Vec2): HeadlineState {
+  const next = errand(h, b, 'waits', to, kept(hunt))
+  return { ...next, hunt: { ...next.hunt!, sets: b.tick } }
+}
+
+/** R371: it sets out over a line on which he sees it (bigShown.ts), once. */
+export function crossesOver(b: BreachState, h: HeadlineState, hunt: BigHunt, { at, to }: Shown): HeadlineState {
+  const { shows: _s, ...goes } = kept(hunt), { way: _w, ...on } = h
+  const next = errand(on, b, 'crosses', to, { ...goes, over: { at, to } }), later = (t: Tick): Tick => tickOf((t as number) + ticks(FELT.shown.lead))
+  return { ...next, hunt: { ...next.hunt!, sets: later(next.hunt!.sets!), by: later(next.hunt!.by!) } }
+}
 
 /** It turns its head's way slowly to one side and back past the other as it looks round, radians this tick. */
 const looksRound = (tick: number, seconds: number = N.hunts.lookSeconds): number => (0.9 * exact.cos((2 * Math.PI * tick) / ticks(seconds)) * 2 * Math.PI) / ticks(seconds)
@@ -547,8 +584,7 @@ function nextSensor(level: BreachLevel, b: BreachState): Vec2 | null {
  */
 function crossingAhead(level: BreachLevel & { readonly way: WayLevel }, b: BreachState, h: HeadlineState): { readonly at: Vec2; readonly from: Vec2; readonly to: Vec2 } | null {
   const you = b.player.at
-  // R371: his siren wound, he goes to the area's gate.
-  const to = nextSensor(level, b) ?? (level.onward === true ? level.way.town.at : null)
+  const to = nextSensor(level, b)
   if (to === null) return null
   const C = N.crosses
   const way = wayPoints(level, fieldTo(level, to, 1), you, C.ahead[1]! + 10)

@@ -100,7 +100,8 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
   /** `shownSaid`: how many young ones were told of for their looks alone; `labSeen`: he has found the laboratory's page himself. */
   let page: Page | null = null, draft: Want | null = null, why: string | null = null, shownSaid = 0, labSeen = false
   /** On the board, who was pressed once to be sent; in the laboratory, the jar and the egg in hand; the name being typed for a breed. */
-  let sure: string | null = null, jar: Asked | null = null, egg: EggAt | null = null, wrote: EggAt | null = null, naming = '', familyOf: SpeciesId | null = null
+  const sends = createTwice()
+  let jar: Asked | null = null, egg: EggAt | null = null, wrote: EggAt | null = null, naming = '', familyOf: SpeciesId | null = null
   const { isle } = on, bred = () => isle().bred
   /** Traits named to him: those met, those of the animal he wants, and those there is a jar of (breeds-2 paid $10M for a belly that shines, and the hatched one's card did not list it). */
   const met = (): readonly Trait[] => { const { met: m, want, jars } = bred(); return TRAITS.filter((t) => m.includes(t) || want?.genes[t] !== undefined || jars.some((j) => j.trait === t)) }
@@ -129,7 +130,7 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
     if (p?.kind === 'book') on.looked(({ lab: 'laboratory', want: 'want', orders: 'orders', family: 'family' } as const)[p.tab])
     wrote = null
     why = null
-    sure = null
+    sends.letGo()
     if (p?.kind === 'book' && p.tab === 'want') { draft = bred().want ?? draft ?? blank(); named = !!bred().want }
     if (p) on.sound('ui.card', 0.7)
   }
@@ -178,8 +179,7 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
       case 'send': {
         const key = `${d.order}:${d.at}`, from = JSON.parse(d.at!) as Owned['at'], who = ownedOf(isle(), HATCHERY.growDays).find((o) => JSON.stringify(o.at) === d.at)
         // An animal goes for good: a second press.
-        if (sure !== key) { sure = key; on.sound('ui.click'); break }
-        sure = null
+        if (!sends.pressed(key, true)) { on.sound('ui.click'); break }
         if (who && on.act({ do: 'send', order: Number(d.order), from })) { on.sound('island.coin'); on.say(null, SAY_ORDER.sent(who.name), 6); tellJars() }
         break
       }
@@ -279,7 +279,7 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
     return { species, genes: genesOfShown(o.wants) }
   }
   const board = () => bred().orders.map((o) => ({ o, drawn: forHis(isle(), o) ? bred().want!.name : null, picture: ((a) => picture(a.species, a.genes))(askedFor(o)), who: mayGo(isle(), o).map((w) => ({ who: w.who, share: w.share, paysM: sentM(o, w.who, w.share) })).sort((x, y) => y.share - x.share || y.paysM - x.paysM) }))
-  const ordersPage = (): string => ordersHtml(board(), sure)
+  const ordersPage = (): string => ordersHtml(board(), sends.waits())
   const eggsNow = () => isle().areas.flatMap((a) => (a.brood?.clutches ?? []).flatMap((clutch) => clutch.eggs.map((_, i) => ({ area: a.id, clutch, egg: i }))))
   const labPage = (names: readonly Trait[]): string => {
     const eggs = eggsNow(), at = egg && eggs.find((e) => e.area === egg!.area && e.clutch.key === egg!.clutch && e.egg === egg!.egg && !e.clutch.eggs[e.egg]!.wrote), g = at?.clutch.eggs[at.egg]?.genes

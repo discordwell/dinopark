@@ -766,6 +766,12 @@ and warm, each with a shape of its own from afar, seen as far as a lit hut (`ROA
 light, now one in fifty (`tools/play/farLights.ts`). The night's end has no box: the square under its lamp goes on, he with his back to us, painted over the whole window and coming slowly out of the dark, the words small
 in it one after another, and some seconds later the one button, which nothing explains (`src/game/app/nightEnd.ts`). Undo: each by itself.
 
+**R374. What the night has is met, and not only written.** The coordinating session's (2026-12-25, `home/small-hours`), reversible. The tyrannosaurus of an area he comes to by road goes by before him where the
+night has it do so (one area of up to three; in the others it is felt or heard): once, whole, black against the sky, 20 to 40 m off, heard some seconds before, never hunting. It stands before him on his way, set down there
+out of his sight and hearing, and sets out when he would see it from where he is and as he looks, standing or walking on: over a road, behind a hedge or a fence, on a bank, at a walk's end
+(`src/core/breach/animals/bigShown.ts`, `FELT.shown`). Over 24 islands, 27 such areas: within 200 seconds of his walk in 12 of them before and in 21 to 23 now, clearly in his picture for three seconds in 2 before and in 16 now.
+Undo: `FELT.shown.least` out of reach (it calls instead).
+
 **R373. What he builds is worth something, also to one who knows every rule.** The coordinating session's (2026-12-25, `home/worth`), reversible; for the owner's "the 'build' game needs to have a lot of depth to it" and
 what a player who knew the rules had measured (`docs/play/wise-1`): after the zoo's last ask waiting beat everything. The Ministry's letter opens itself after one day. The island council's money goes by the zoo's best day,
 the goodbye and how it looked, $17M to $45M in place of $24M for everybody, and the assistant says each forenoon what is missing. Whoever he sold, lent or gave to in that year turns up on the island, for no pay but a film's

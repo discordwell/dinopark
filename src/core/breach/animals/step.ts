@@ -31,6 +31,7 @@ import { levelColliders, levelNav } from '../../../level/geometry.ts'
 import { feedingNow, feedingSpot, heldHome, indexInPack, penCells, penCentre, speedOf } from './spawn.ts'
 import { heldAt, huntsBySight, sightMetres } from '../sight.ts'
 import { clearLine, fieldTo, localNextPoint, nextPoint, openNear } from '../way.ts'
+import { stridesOn } from './bigShown.ts'
 import { bigByNet, bigGoes, STOPS } from './bigWay.ts'
 import { bigOneSetsOut, errandPace, huntsTheNight, PASSING } from './bigOneNight.ts'
 import { attentionOf as prowlAttention, prowlOn, thinkProwl, type Thought } from './prowl.ts'
@@ -1565,6 +1566,7 @@ function stepHunt(t: Tick, h: HeadlineState, hunt: BigHunt): HeadlineState {
   if (seen && !(t.growls && (t.resting || committedElse(t, 'headline'))) && !flareHolds(t, h.at)) return startCharge(t, h, 0)
   if (!bigOneSetsOut(h, t.input.tick as number)) return h
   const goal = h.goal!
+  if (t.level.byRoad === true && (hunt.leg === 'crosses' || (hunt.leg === 'waits' && hunt.over === undefined))) return stridesOn(t.level, h, goal, errandPace(hunt.leg) * (h.damaged === true ? SAVE.damagedPace : 1))
   if (bigByNet(t.level)) return bigGoes(t.level, h, goal, errandPace(hunt.leg, distance(h.at, goal)) * (h.damaged === true ? SAVE.damagedPace : 1), t.input.tick as number, t.player.at)
   const next = hunt.leg === 'crosses' || (hunt.leg === 'leaves' && t.level.heights === undefined) ? goal : nextPoint(t.level, fieldTo(t.level, goal, 1), h.at, goal)
   return { ...h, ...walkPoint(t, h.at, next, errandPace(hunt.leg, distance(h.at, goal)) * (h.damaged === true ? SAVE.damagedPace : 1)) }

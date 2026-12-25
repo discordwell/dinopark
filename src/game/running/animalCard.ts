@@ -22,6 +22,7 @@ import { PEN_WORDS } from '../../core/view/gardenWords.ts'
 import { CARD_WORDS } from '../../core/view/runWords.ts'
 import { clearOf } from '../builder/boxPlace.ts'
 import { createPanel, esc, marksWhole, money } from '../builder/panels.ts'
+import { createTwice } from './twice.ts'
 import { isPressed } from '../builder/press.ts'
 import { picture } from './overheads.ts'
 
@@ -65,6 +66,7 @@ export const CARD_CSS = `
 .run-animal .do{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .run-animal .do button{min-height:30px;line-height:1.15;padding:4px 6px}
 .run-animal .do .wide{grid-column:1/3}
+.run-animal .do .gone{min-height:30px}
 .run-animal .do small{display:block;font-weight:500;font-size:11px;color:#45616a}
 .run-animal button.sure{background:var(--gold);border-color:var(--ink)}
 .run-animal button.wanted{box-shadow:inset 0 0 0 3px var(--gold)}
@@ -81,6 +83,8 @@ export interface AnimalCardHandlers {
   mend(pen: number): void
   tower(pen: number): void
   fence(pen: number): void
+  /** Shade, post, rack and pool set at its rail in one act (R376). */
+  furnish(pen: number): void
   /** On the island: the electric fence taken down again, for what it cost; and the animal into a crate, to stand in another area. */
   unfence?(pen: number): void
   crate?(pen: number): void
@@ -136,7 +140,7 @@ const isCoat = (name: string): name is Coat => Object.hasOwn(coatInk, name)
 
 const plainWalk = (look: PenLook): PenLook => { const { walk: _, ...pen } = look; return pen }
 /** What costs money, or takes the animal out of its pen: not done by a click where the last one was, which was on something else before the card came (breeds-3: $3M for a fence nobody wanted). */
-const COSTS: ReadonlySet<string> = new Set(['mend', 'tower', 'fence', 'unfence', 'crate', 'move', 'sell', 'walk'])
+const COSTS: ReadonlySet<string> = new Set(['mend', 'tower', 'fence', 'furnish', 'unfence', 'crate', 'move', 'sell', 'walk'])
 /** Pixels the pointer has to have gone since the card opened. */
 const ARMED = 5
 export const isArmed = (action: string, opened: { readonly x: number; readonly y: number } | null, now: { readonly x: number; readonly y: number }): boolean =>
@@ -155,7 +159,7 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
   const onPointer = (e: PointerEvent): void => { pointer.x = e.clientX; pointer.y = e.clientY; if (from && isArmed('sell', from, pointer)) from = null }
   for (const kind of ['pointermove', 'pointerdown'] as const) window.addEventListener(kind, onPointer, { capture: true })
   /** What was pressed once and wants a second press: selling a named animal is not one slip away (stranger L, N). */
-  let sure: 'sell' | 'unfence' | null = null
+  const twice = createTwice()
   let pen: number | null = null
   let named = false
   /** The pen's own look is laid open on the card, and what it wears. */
@@ -169,11 +173,13 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
   /** While the pen is being dressed the card lies where it lay, whatever the view does (coaster-2: it moved under his clicks); null until it is drawn open. */
   let pinned: { readonly x: number; readonly y: number } | null = null
   let pressedAt: number | null = null, stands: { readonly y: number; readonly near: boolean } | null = null
-  /** The mend and the tower offered since this pen's card opened, and which of them was pressed: a button once shown keeps its place, or the next click falls on another. */
-  const offered = new Map<'mend' | 'tower', string>(), pressed = new Set<string>()
+  /** The mend, the tower and the rail's things offered since this pen's card opened, and which of them was pressed: a button once shown keeps its place, or the next click falls on another. */
+  const offered = new Map<'mend' | 'tower' | 'furnish', string>(), pressed = new Set<string>()
+  /** It could be turned or taken back since this card opened: their row stays, empty, or "Sell" would stand where "Take it back" was as the clock goes on (D68). */
+  let hadSet = false
   const panel = createPanel(overlay, 'run-animal', (action, data) => {
     if (pen === null || !isArmed(action, from, pointer)) return
-    if (action !== sure) sure = null
+    if (!twice.pressed(action, action === 'sell' || action === 'unfence')) return
     pressed.add(action)
     if (action === 'x') on.close()
     else if (action === 'closer') on.closer()
@@ -184,7 +190,8 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
     else if (action === 'mend') on.mend(pen)
     else if (action === 'tower') on.tower(pen)
     else if (action === 'fence') on.fence(pen)
-    else if (action === 'unfence') { if (sure === 'unfence') { sure = null; on.unfence?.(pen) } else sure = 'unfence' }
+    else if (action === 'furnish') on.furnish(pen)
+    else if (action === 'unfence') on.unfence?.(pen)
     else if (action === 'crate') on.crate?.(pen)
     else if (action === 'pen') { opened = !opened; pressedAt = paper.querySelector('[data-action="pen"]')?.getBoundingClientRect().top ?? null }
     else if (action === 'dress') on.dress(pen, { ...look, [data.of as keyof PenLook]: Number(data.i) })
@@ -193,9 +200,7 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
     else if (action === 'byHand' && look.walk) {
       const { [piece]: _, ...others } = look.walk
       on.dress(pen, { ...look, walk: { ...others, ...(data.n === '' ? {} : { [piece]: Number(data.n) }) } as WalkLook })
-    } else if (action === 'sell') {
-      if (sure === 'sell') { sure = null; on.sell(pen) } else sure = 'sell'
-    }
+    } else if (action === 'sell') on.sell(pen)
   })
   const { el } = panel
   el.hidden = true
@@ -243,12 +248,13 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
     window: () => (el.hidden || el.classList.contains('near') ? null : live.getBoundingClientRect()),
     frame(v, at, near, topRoom, naming, clear, born) {
       el.hidden = v === null
-      if (!v) { pen = null; sure = null; named = false; lies = null; return }
+      if (!v) { pen = null; twice.letGo(); named = false; lies = null; return }
       const input = top.querySelector('input')
       if (pen !== v.pen) {
         pen = v.pen
         from = { ...pointer }
-        sure = null
+        twice.letGo()
+        hadSet = false
         named = false
         lies = stands = null
         piece = 'roof'
@@ -278,19 +284,22 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
       // The same for every animal, so that each button is where it was on the last one's card.
       const wide = 'wide', small = (t: string): string => `<small>${esc(t)}</small>`
       if (v.mend) offered.set('mend', MEND_NOW)
+      hadSet ||= v.justSet !== undefined
       if (v.tower.offer) offered.set('tower', v.tower.offer.label)
-      const spent = (what: 'mend' | 'tower'): string => (offered.has(what) ? `<button class="wide" disabled>${esc(offered.get(what)!)}${pressed.has(what) ? ' &#10003;' : ''}</button>` : '')
+      if (v.furnish) offered.set('furnish', CARD_WORDS.furnish(v.furnish.what))
+      const spent = (what: 'mend' | 'tower' | 'furnish'): string => (offered.has(what) ? `<button class="wide" disabled>${esc(offered.get(what)!)}${pressed.has(what) ? ' &#10003;' : ''}</button>` : '')
       // What comes and goes stands last: guests speak and stop speaking, and the buttons must not move for it.
       const does = [
         v.mend ? `<button class="wide wanted" data-action="mend" ${v.mend.affordable ? '' : 'disabled'}>${esc(MEND_NOW)} ${money(v.mend.priceM)}</button>` : spent('mend'),
         v.fence ? `<button class="${wide}" data-action="fence" title="${esc(CARD_WORDS.fenceDoes)}" ${v.fence.affordable ? '' : 'disabled'}>${esc(CARD_WORDS.fence)} ${money(v.fence.priceM)}${small(CARD_WORDS.fenceDoes)}</button>`
           // Bought, it keeps its place: the row went, the card jumped, and the next click fell through to the ground (play-run-2).
-          : v.fenced && v.unfenceM !== undefined ? `<button class="${wide}${sure === 'unfence' ? ' sure' : ''}" data-action="unfence" title="${esc(CARD_WORDS.fenceDoes)}">${sure === 'unfence' ? `${esc(CARD_WORDS.unfence)}${v.unfenceM > 0 ? ` +${money(v.unfenceM)}` : ''}` :`${esc(CARD_WORDS.fence)} &#10003;`}${small(fenceSays)}</button>`
+          : v.fenced && v.unfenceM !== undefined ? `<button class="${wide}${twice.asks('unfence') ? ' sure' : ''}" data-action="unfence" title="${esc(CARD_WORDS.fenceDoes)}">${twice.asks('unfence') ? `${esc(CARD_WORDS.unfence)}${v.unfenceM > 0 ? ` +${money(v.unfenceM)}` : ''}` :`${esc(CARD_WORDS.fence)} &#10003;`}${small(fenceSays)}</button>`
             : v.fenced ? `<button class="${wide}" disabled>${esc(CARD_WORDS.fence)} &#10003;${small(fenceSays)}</button>` : '',
+        v.furnish ? `<button class="${wide}" data-action="furnish" ${v.furnish.affordable ? '' : 'disabled'}>${esc(CARD_WORDS.furnish(v.furnish.what))} ${money(v.furnish.priceM)}${small(CARD_WORDS.furnishDoes(v.furnish.guests))}</button>` : spent('furnish'),
         v.crateM === undefined ? '' : `<button class="${wide}" data-action="crate" title="${esc(CARD_WORDS.crateDoes)}">${esc(CARD_WORDS.crate)} ${money(v.crateM)}${small(v.unfenceM ? CARD_WORDS.crateFenced : CARD_WORDS.crateDoes)}</button>`,
         pens,
-        ...(v.justSet ? [`<button data-action="turnSet" ${v.justSet.turns ? '' : 'disabled'}>${esc(v.justSet.turn)}</button>`, `<button data-action="takeBack">${esc(v.justSet.back)}</button>`] : [`<button data-action="move">${esc(BUTTON.moveSure)} ${money(v.moveM)}</button>`]),
-        v.justSet ? '' : `<button data-action="sell" class="${sure === 'sell' ? 'sure' : ''}">${esc(sure === 'sell' ? BUTTON.sellSure : BUTTON.sell)} +${money(v.sellM)}${v.unfenceM ? `<small>${esc(CARD_WORDS.withFence)}</small>` : ''}</button>`,
+        ...(v.justSet ? [`<button data-action="turnSet" ${v.justSet.turns ? '' : 'disabled'}>${esc(v.justSet.turn)}</button>`, `<button data-action="takeBack">${esc(v.justSet.back)}</button>`] : [...(hadSet ? ['<span class="gone"></span>', '<span class="gone"></span>'] : []), `<button data-action="move">${esc(BUTTON.moveSure)} ${money(v.moveM)}</button>`]),
+        v.justSet ? '' : `<button data-action="sell" class="${twice.asks('sell') ? 'sure' : ''}">${esc(twice.asks('sell') ? BUTTON.sellSure : BUTTON.sell)} +${money(v.sellM)}${v.unfenceM ? `<small>${esc(CARD_WORDS.withFence)}</small>` : ''}</button>`,
         v.tower.offer ? `<button class="wide${v.towerWanted ? ' wanted' : ''}" data-action="tower" ${v.tower.offer.affordable ? '' : 'disabled'}>${esc(v.tower.offer.label)} ${money(v.tower.offer.priceM)}<small>${esc(CARD_WORDS.towerDoes(v.towerBrings))}</small>${v.towerShares ? `<small>${esc(CARD_WORDS.towerShares(v.towerShares))}</small>` : ''}</button>` : spent('tower'),
       ].join('')
       // While its pen is being dressed the card is about nothing else.

@@ -138,11 +138,11 @@ export const PROWLERS = {
     /** Stands and stares so long first. Nearer than this, with open ground between, it is in its spring's reach and comes on: turning about there is the worse of the two. */
     staresSeconds: 0.45, pressMetres: 5, /** One that keeps out of his sight, or goes home from there, lets him be but where he is as near as this; and shows itself for no more on its way home. */ nearMetres: 5, /** Nearer than this whatever stands between. */ onHimMetres: 3.5,
     /** It lies this far off him, on a side at least so far round from where any fell, the second so far round from the first. */
-    postMetres: [8, 10.5, 13, 16.5, 20], awayDegrees: 60, apartDegrees: 75, /** On foot no farther than this from him. */ walkMetres: 30,
+    postMetres: [8, 10.5, 13, 16.5, 20], awayDegrees: 60, apartDegrees: 75, /** While he has one of them before him the other goes to lie so far round from there, and goes unseen outside his picture, so far to each side. */ besideDegrees: 65, pictureDegrees: 48, /** On foot no farther than this from him. */ walkMetres: 30,
     /** Fired from inside a pen that is shut, no farther than this from its keeper's gate: they lie about that, for by it he comes out. */
     gateMetres: 30,
-    /** Each step in the gun's sight costs it so many metres of going round; the whole way there may show it for so long, and be so long. */
-    dearMetres: 3, shownMetres: 15, roundMetres: 55, /** In his sight and this near one that fell, it does not go at all but where it has to. */ byDeadMetres: 5, /** Nor nearer to him than this, or than it stood. */ offMetres: 8,
+    /** Each step in the gun's sight costs it so many metres of going round; the whole way there may show it for so long (more where he has the other before him), and be so long. */
+    dearMetres: 3, shownMetres: 15, shownBesideMetres: 20, roundMetres: 55, /** In his sight and this near one that fell, it does not go at all but where it has to. */ byDeadMetres: 5, /** Nor nearer to him than this, or than it stood. */ offMetres: 8,
     /** With nothing near to be behind it goes so far off him, into the dark. */
     farMetres: 28,
     /** With so many dead there they do not go in to him at all: they wait. */

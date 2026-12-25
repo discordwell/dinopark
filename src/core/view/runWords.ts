@@ -201,6 +201,9 @@ export const CARD_WORDS = {
   crateDoes: 'To stand in another area.',
   /** With an electric fence round it (breeds-2: $3M gone without a word). */
   crateFenced: 'To another area, its fence with it.',
+  /** R376: shade, post, rack and pool set at once, once he has furnished two rails by hand. */
+  furnish: (what: string): string => `${what.charAt(0).toUpperCase()}${what.slice(1)}`,
+  furnishDoes: (guests: number): string => `By the rail, as you had them last.${guests > 0 ? ` ${guests} more guests a day.` : ''}`,
   unfence: 'Take it down?',
   /** Under the price of an animal whose fence was paid for. */
   withFence: 'With its fence',
@@ -487,6 +490,17 @@ export const LAB_CLICKED = 'They all hatch in here. Choose the next one on the l
 export const WITH_THE_POST = {
   land: (m: number) => ({ m: `+${sum(m)}`, for: 'for the land next door' }),
   party: (from: string, m: number) => ({ m: `+${sum(m)}`, for: `from ${from.charAt(0).toLowerCase()}${from.slice(1)}` }),
+} as const
+
+/** What was just sold, and taken back (D68). */
+export const SOLD = {
+  says: (name: string, m: string): string => `${name} is sold, for ${m}.`,
+  house: 'The house',
+  back: 'Take it back',
+  until: (key: string): string => `Until the day is over. The key ${key} does it too.`,
+  again: (name: string): string => `${name} is back, as it was.`,
+  taken: (name: string): string => `${name} has no room any more: something else stands there now.`,
+  cash: (name: string, m: string): string => `${name} brought ${m}, and that is what it costs to have it back.`,
 } as const
 
 /** What a thing on the plan means, said while it is pointed at (three pictures nobody could read, 2026-12-22). */

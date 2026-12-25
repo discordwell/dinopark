@@ -17,6 +17,7 @@ import { DAY_TICKS, hourAt } from '../../core/running/clock.ts'
 import { areaOf, letterNow, type Area, type Isle } from '../../core/areas/state.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import { gateSigns, mendOrder } from '../../core/frontback/view.ts'
+import { furnished } from '../../core/frontback/furnish.ts'
 import { penById, penEnds, xOf, yOf } from '../../core/frontback/park.ts'
 import { restlessAll, untried } from '../../core/running/escapes.ts'
 import { animalView, type AnimalView, type CalendarDay, type Doing, type Why } from '../../core/view/runView.ts'
@@ -151,7 +152,7 @@ export function animalOf(r: IsleRun, area: HeartId, pen: number, doing: { readon
   const run = walkOf(r, area), at = areaOf(r.isle, area)
   if (!run || !at) return null
   const site = run.park
-  const v = animalView({ ...run, flowM: r.isle.cashM, holds: r.isle.holds?.filter((h) => h.area === area) }, pen, doing, { signs: gateSigns(site), mends: site.broken.length ? mendOrder(site) : [], need: { kind: 'open' } })
+  const v = animalView({ ...run, flowM: r.isle.cashM, holds: r.isle.holds?.filter((h) => h.area === area) }, pen, doing, { signs: gateSigns(site), mends: site.broken.length ? mendOrder(site) : [], need: { kind: 'open' } }, r.isle.areas.reduce((n, a) => n + (a.id === area ? 0 : furnished(a.site)), 0))
   if (!v) return null
   const read = readIsle(r.isle).areas.find((a) => a.area.id === area)!, row = read.pens.find((p) => p.pen === pen)
   const own = site.pens.find((p) => p.id === pen)!
@@ -163,7 +164,7 @@ export function animalOf(r: IsleRun, area: HeartId, pen: number, doing: { readon
     ...v, quote: v.quote && breed ? BREED_QUOTE[(pen + Math.floor(r.isle.day)) % BREED_QUOTE.length]!(breed.name) : v.quote,
     held: row?.loud && v.held.icon === 'heart' ? { icon: 'far', text: ANIMAL_NOTE.loud(row.loud) } : row && row.walk < 0.9 && v.held.icon === 'heart' ? { icon: 'far', text: ANIMAL_NOTE.walk(1 - row.walk) } : v.held,
     tower: v.tower.offer && !tower ? { sees: near.length ? ANIMAL_NOTE.near(near) : null, sharedWith: null, offer: null } : v.tower,
-    towerBrings: tower?.guests ?? 0,
+    towerBrings: tower?.guests ?? 0, furnish: v.furnish && { ...v.furnish, guests: 0 },
     notes: [
       ...(own.zoo ? [{ good: null, text: ANIMAL_NOTE.zoo }] : []), ...(row?.own && row.own !== 'breed' ? [{ good: true, text: ANIMAL_NOTE[row.own] }] : []), ...(row?.breed && nthOf(read, pen) > 1 ? [{ good: true, text: ANIMAL_NOTE.breed(row.breed) }] : []), ...(read.brood ? parentSays(read, pen) : []),
       ...(read.ride?.saddled.includes(pen) ? [{ good: true, text: ANIMAL_NOTE.saddle }] : []), ...(tower ? [{ good: null, text: ANIMAL_NOTE.sees(tower.says) }] : []),

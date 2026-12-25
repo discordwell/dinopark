@@ -61,6 +61,8 @@ vec3 overAir(vec3 c, vec3 glow, vec2 spot, vec3 eye, float r, float colour){
   vec3 air=horizon(eye,time)+dp.fog.colour;
   // Beyond the beam the water film loses its fine reflections first.
   c*=1.-.27*smoothstep(10.,19.,r)*(1.-colour);
+  // And out there, where the air is open, nothing of the sky's light on its back is made out: it is black before it (R374, 179: its back was as pale as the mist it went by in).
+  c*=1.-.6*smoothstep(18.,27.,r)*smoothstep(27.,36.,dp.fog.far)*(1.-colour);
   return mix((c+glow)*vignette(spot),air,f*f*f);
 }
 `
