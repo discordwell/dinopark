@@ -63,14 +63,15 @@ function gates(act: BreachAct): Found[] {
   const { level } = act, open = allClear(act), w = walksOf(level), net = netOf(level)
   return (level.road?.ends.slice(1) ?? [{ to: 'the road', ...level.way!.town.gate }]).flatMap((e): Found[] => {
     const front = forward(e.yaw), side = { x: -front.z, z: front.x }
-    const goes = [0, 1.5, -1.5, 3, -3].some((off) => {
+    const by = [0, 1.5, -1.5, 3, -3, 4, -4].filter((off) => {
       const from = add(e.at, add(scale(front, 8), scale(side, off))), n = nodeNear(net, 'person', { ...from, y: groundAt(level, from) }, 1)
       if (n === -1 || w.seen[n] !== 1) return false
-      const past = add(e.at, scale(front, -6)), at = stoodAt(open, from, turnTo(from, 0, e.at)), to = (a: BreachAct): Vec2 => (distance(a.breach.player.at, e.at) > 1 && (a.breach.player.at.x - e.at.x) * front.x + (a.breach.player.at.z - e.at.z) * front.z > 0 ? e.at : past)
-      const went = goesOn(at, 20 * TICK_HZ, (a) => ({ moveZ: 1, yawDelta: turnTo(a.breach.player.at, a.breach.player.yaw, to(a)) }))
+      const past = add(from, scale(front, -14)), at = stoodAt(open, from, turnTo(from, 0, past))
+      const went = goesOn(at, 20 * TICK_HZ, (a) => ({ moveZ: 1, yawDelta: turnTo(a.breach.player.at, a.breach.player.yaw, past) }))
       return went.over
     })
-    return goes ? [] : [{ what: `the gate to ${e.to} is not gone through`, at: e.at, why: standing(act, e.at, 1).join(', ') || 'nothing stands in its middle', act: stoodAt(open, add(e.at, scale(front, 6)), turnTo(front, 0, { x: 0, z: 0 })) }]
+    // By its middle, as one walks up to it: a gate with a hut in it let him by at its piers alone, and who went for the middle stood there (island 5, 2026-12-25).
+    return by.includes(0) ? [] : [{ what: by.length === 0 ? `the gate to ${e.to} is not gone through` : `the gate to ${e.to} is gone through by its side alone (${by.join(', ')} m off its middle)`, at: e.at, why: standing(act, e.at, 1).join(', ') || 'nothing stands in its middle', act: stoodAt(open, add(e.at, scale(front, 6)), turnTo(front, 0, { x: 0, z: 0 })) }]
   })
 }
 
