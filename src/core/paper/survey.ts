@@ -23,7 +23,7 @@ import { groundOnPaper } from './ground.ts'
 import { HEART_PIECES } from '../view/firstPersonView.ts'
 
 /** What the paper calls each piece of a heart: the thing itself. */
-const HEART_NAMES: Readonly<Record<string, string>> = { strip: 'Airstrip', hotel: 'Hotel', resort: 'Resort', barn: 'Barn', treats: 'Treat store', rideYard: 'Riding yard', lodge: 'Lodge', jeepYard: 'Jeeps', gunRoom: 'Gun room' }
+const HEART_NAMES: Readonly<Record<string, string>> = { strip: 'Airstrip', hotel: 'Hotel', resort: 'Resort', barn: 'Barn', treats: 'Treat store', rideYard: 'Riding yard', lodge: 'Lodge', jeepYard: 'Jeeps', gunRoom: 'Gun room', nestHouse: 'House of nests', incubator: 'Egg hall', nursery: 'Young ones’ yard', silo: 'Silo', gorge: 'Gorge' }
 
 const FENCE: Readonly<Record<FenceTier, PaperFence>> = { 1: 'wire', 2: 'electric', 3: 'moat' }
 
