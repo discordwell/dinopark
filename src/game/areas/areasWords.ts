@@ -419,6 +419,9 @@ export const SAY = {
   noSeats: 'No seats on the planes for them',
   /** In red before the click: a resort had been set with its back to everything for $22.4M (day-2, 2026-12-24). */
   get blindResort() { return `Looks out on nothing. ${KEY.turn} turns it` },
+  /** Of one whose electric fence stayed at the zoo (Crate.strong): in the hand, and as it is set down. */
+  wireHere: 'Its electric fence stayed at the zoo: plain wire here',
+  wantsFence: (name: string, m: number): string => `${name} had an electric fence at the zoo, and it stayed there. This is plain wire. Another is ${money(m)}, on its card.`,
   /** On the card of one of his that is out on the riding loop, in place of what it does in its pen. */
   onLoop: 'Out on the loop, with somebody on its back',
   /** Over what was just set down, while the clock stands (R359). */
