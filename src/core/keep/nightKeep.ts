@@ -18,7 +18,7 @@ import type { Isle } from '../areas/state.ts'
 import { startJourney } from '../journey/areas.ts'
 import { wayOutWhole } from '../breach/animals/bigOneNight.ts'
 import { insideOf, movePlayer } from '../breach/player.ts'
-import { clearBelow, stoodIn, zoneBelow } from '../breach/roomPlace.ts'
+import { clearBelow, inTheRoom, stoodIn, zoneBelow } from '../breach/roomPlace.ts'
 import { PLAYER } from '../data/breach.ts'
 import { HEIGHTS } from '../data/ground.ts'
 import { TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
@@ -152,6 +152,13 @@ function plays(act: BreachAct): boolean {
   return [at.breach.player, ...at.breach.actors].every((b) => Number.isFinite(b.at.x) && Number.isFinite(b.at.z))
 }
 
+/** One left where he had woken inside what stands in a hall (roomPlace.ts stoodIn): he is out of it, on the floor beside. */
+function letOut(level: BreachLevel, was: BreachState): BreachState {
+  const room = zoneBelow(level, was.player), { at } = was.player
+  if (room === undefined || was.rooms?.move !== undefined || !inTheRoom(room, at) || clearBelow(room, at)) return was
+  return { ...was, player: { ...was.player, at: stoodIn(room, was.rooms?.last?.snapshot.player.at ?? at) } }
+}
+
 /** A night as it was left, on `laid`: the same night fresh laid by today's rules on the island it was cut from. Null where this build can make nothing of it. */
 export function openNight(text: string, laid: BreachAct): BreachAct | null {
   try {
@@ -161,7 +168,7 @@ export function openNight(text: string, laid: BreachAct): BreachAct | null {
     if (typeof read?.tick !== 'number' || !read.player || !Array.isArray(read.actors)) return null
     const was = asOfToday(read, laid.breach)
     if (was.opening === null) wayOutWhole(laid.level)
-    const ways = [...(file.ground !== undefined && file.ground === laid.ground ? [(): BreachState => was] : []), (): BreachState => onOtherGround(was, laid)]
+    const ways = [...(file.ground !== undefined && file.ground === laid.ground ? [(): BreachState => letOut(laid.level, was)] : []), (): BreachState => onOtherGround(was, laid)]
     for (const way of ways) {
       try {
         const act = { ...laid, breach: way() }
