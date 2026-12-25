@@ -646,6 +646,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
 
   const hold = (t: Tool | null): void => {
     const same = JSON.stringify(t) === JSON.stringify(tool)
+    // Opening the riders' tab has put the loop in his hand: a click on its tile is no wish to be rid of it (day-2, 2026-12-24). It says again how it is drawn; Escape lets go.
+    if (same && t?.kind === 'loop') { say(null, SAY.loop, 9); sound('ui.pick', 0.7); return }
     putDown()
     inspect = asked = null
     if (!same && t) {
