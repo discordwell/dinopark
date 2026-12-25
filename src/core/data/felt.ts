@@ -24,8 +24,8 @@ export const FELT = {
   hush: { seconds: 11, breathAt: 5.6, breathFrom: 13, lies: 70, treadAt: 9.6 },
   /** So long after it was first looked for a place to cross his way, it calls instead. */
   crossSeconds: 260,
-  /** While it crosses the rain thins and the air opens, `share` of what one sees from over the mist (NIGHT_PRINT.overMetres): it goes by at 34 to 42 m, and at 33 the air had taken it. In over `seconds`, and shut again over its last `metres`. */
-  opens: { share: 0.75, seconds: 2.5, metres: 12 },
+  /** While it crosses the rain thins and the air opens, `share` of what one sees from over the mist (NIGHT_PRINT.overMetres): it goes by at 25 to 40 m, and at 26 the air had taken it. In over `seconds`, and shut again over its last `metres`. */
+  opens: { share: 1, seconds: 2.5, metres: 12 },
   /**
    * Where it can be shown (animals/bigShown.ts). A body is seen to `shut` metres, and with the air opened for it to `open`. It begins its walk `begins` metres from him, at least `ahead` of them the way he
    * looks, and walks `metres` across to a place `over` metres to the other side of his way and so much `deeper` or less; it is never nearer than `nearest`, stand he or walk on. It is in his `picture` (radians
@@ -33,9 +33,9 @@ export const FELT = {
    * worth `sky` seconds more; a line worth `enough` is taken at once.
    */
   shown: {
-    shut: 25, open: 47, clear: [36, 46], begins: [33, 56], ahead: 24, over: [18, 12, 26, 36], deeper: [0, 8, -8, 16, -16, 24], metres: [24, 66], nearest: 22, picture: 0.56, least: [1.8, 3], every: 0.8, legs: 1.9, head: 4.6, shoulders: 3.2, sky: 2, enough: 6,
+    shut: 25, open: 54, clear: [40, 50], begins: [33, 60], ahead: 24, over: [18, 12, 26, 36], deeper: [0, 8, -8, 16, -16, 24], metres: [24, 66], nearest: 22, picture: 0.56, least: [1.6, 2.8], every: 0.8, legs: 1.9, head: 4.6, shoulders: 3.2, sky: 2, enough: 6,
     /** A tree's crown: so wide about its trunk, from so high over its foot to so high. A bridge's boards and rails: from so far under what one walks on to so far over it. */
-    hides: { crown: 2.2, from: 2.4, to: 7, deck: [-0.6, 1.15] },
+    hides: { crown: 1.7, from: 2.4, to: 7, deck: [-0.6, 1.15] },
     /** Heard so many seconds before it sets out: its tread, twice, `heard` so many seconds in, as loud as `loud` says. */
     lead: 2, heard: [0, 1.15], loud: [0.55, 0.75],
     /** To be before him it is set down, out of his hearing (`unheard` metres) from where to where, by one of these `places`, metres down the way he is on (within `onWay` of it; else straight before him, `straightOn` at most), `waits` metres ahead of and beside it, and stands there `seconds`. */
