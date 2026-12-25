@@ -86,8 +86,9 @@ export function helpLine(state: GameState, _ui: ScreenUi, controls: Controls = '
       }
       return ''
     }
+    // The night's end says what it has to say, and its one button needs no line (R370).
     case 'ending':
-      return `That was your run: read your fate, then press '${NIGHT_OVER}'.`
+      return ''
   }
 }
 

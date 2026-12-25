@@ -10,7 +10,9 @@ import * as T from 'three'
 import { Cut, lookStock, random, tile, type V } from '../../assets/looks/brochure/index.ts'
 import type { LandCrossing, LandLevel, LandRun, LandStand, LandWay } from '../../contract/land.ts'
 import type { SceneryView } from '../../contract/view.ts'
+import { ROAD_LAMPS } from '../../core/data/journey.ts'
 import { LAND } from '../../core/data/land.ts'
+import { lampedAs } from '../../core/journey/roadside.ts'
 import { NIGHT_PRINT } from '../../core/data/look.ts'
 import { alongWay, bollardOn, goesUp, groundOf, intoTheCut, noise, openBrink, pavedAt, railsOf, sampleAt, sidesOf, surfaceAt, trestlesOf, upLampOf, type Ground } from '../../core/land/ground.ts'
 import { BALE, bedsOf, coursesOf, rockMake } from '../../core/land/bodies.ts'
@@ -466,6 +468,22 @@ function settle(m: Cut, from: number, over: (x: number, z: number) => number, ri
   m.reshape(([x, y, z]) => { const on = y + rise(x, z); return [x, y > low + foot ? on : Math.min(on, over(x, z) - 0.06), z] }, from)
 }
 
+/** R370: the lamp left burning on a road's tall mark: a storm lantern on a short arm, its panes lit. */
+function burning(m: Cut, s: LandStand, y: number): void {
+  const name = s.lamp === true ? lampedAs(s) : null
+  if (name === null) return
+  const [x, high, z] = ROAD_LAMPS[name]
+  m.at([s.at.x, y, s.at.z], s.yaw, () => {
+    m.surface = tile.enamel
+    m.box(INK.tarred, x, high + 0.2, z, 0.3, 0.06, 0.3)
+    m.box(INK.tarred, x, high - 0.19, z, 0.28, 0.06, 0.28)
+    m.beam(INK.tarred, [x, high + 0.24, z], [x, high + 0.42, z - 0.35], 0.05)
+    m.surface = tile.interlock
+    m.box('#ffd890', x, high, z, 0.2, 0.3, 0.2)
+    m.surface = tile.enamel
+  })
+}
+
 /** The end of what reaches into a walk, painted by turns as a drop's edge is, so that it is seen from some steps off whatever stands behind it. */
 function paintedEnd(m: Cut, s: LandStand, y: number): void {
   // Against the end of what is drawn there: slabs are laid unevenly, a trunk is cut off at its half.
@@ -485,11 +503,12 @@ function upright(m: Cut, s: LandStand, y: number, r: () => number): void {
     // R370: whose land it is, as long, as deep and as high as what stood there.
     const { of, piece } = s.look, body = ROAD_BODY[piece], tall = piece === 'mark', heaped = piece === 'block' && s.half === undefined
     const size: V = tall ? [1, 1, 1] : heaped ? [0.72, s.top / body.top, 1.3] : [((s.half ?? 0) + s.radius) / body.x, s.top / body.top, s.radius / body.z]
-    return m.at([s.at.x, y, s.at.z], s.yaw, () => roadside.draw(m, of, piece, seed), size)
+    m.at([s.at.x, y, s.at.z], s.yaw, () => roadside.draw(m, of, piece, seed), size)
+    return burning(m, s, y)
   }
   if (s.kind === 'crates') return m.at([s.at.x, y, s.at.z], s.yaw, () => crates(m, s.half ?? 0.5, s.radius, s.top, seed, coursesOf(s)))
   if (s.kind === 'slab') return m.at([s.at.x, y, s.at.z], s.yaw, () => slabs(m, s.half ?? 1, s.radius, s.top, seed))
-  if (s.kind === 'mark') return m.at([s.at.x, y, s.at.z], s.yaw, () => mark(m, s.of!, seed))
+  if (s.kind === 'mark') { m.at([s.at.x, y, s.at.z], s.yaw, () => mark(m, s.of!, seed)); return burning(m, s, y) }
   if (s.kind === 'skip') return skip(m, s, y, r)
   if (s.kind === 'tank') return tank(m, s, y)
   if (s.kind === 'rock') return boulder(m, s, y, r)
