@@ -1,7 +1,8 @@
 /** The road between two areas (R340, R343): that it can be walked to every end, that there is something to hide by all along, and what its jeep does. */
 import { describe, expect, it } from 'vitest'
 import { IDLE_INPUT, type FirstPersonInput } from '../../contract/breach.ts'
-import type { BreachAct } from '../../contract/game.ts'
+import type { BreachAct, GameEvent } from '../../contract/game.ts'
+import type { ActorId } from '../../contract/ids.ts'
 import type { Goal, JeepNight, RoadSpec } from '../../contract/journey.ts'
 import { advanceBreach } from '../acts/breach.ts'
 import { wrapAngle } from '../breach/player.ts'
@@ -11,6 +12,7 @@ import { distance } from '../geom/vec2.ts'
 import { collidersIn } from '../geom/colliders.ts'
 import { signedDistance } from '../geom/shapes.ts'
 import { groundAt, inTheWay, topAt, worldOf } from '../ground/world.ts'
+import { cellCentreWorld, tickOf } from '../ids.ts'
 import { onwardTo } from '../ground/ways.ts'
 import { oneNight } from '../testing/oneNight.ts'
 import { breachScenery, breachView } from '../view/firstPersonView.ts'
@@ -151,6 +153,74 @@ describe('its key and its wheel', () => {
   })
 })
 
+/** Sat at the wheel of a first road's jeep, with what he holds and has. */
+function atTheWheel(seed: number, has: Partial<BreachAct['breach']> = {}) {
+  let act = roadNight({ ...specOf(2), seed, late: 0 }, from)
+  const n = act.breach.jeeps![0]!, events: GameEvent[] = []
+  act = { ...act, breach: { ...act.breach, ...has, player: { ...act.breach.player, at: onJeep(n, JEEP.door), jeep: { id: 0, since: act.breach.tick, door: onJeep(n, JEEP.door) } } } }
+  const step = (input: Partial<FirstPersonInput>, ticks = 1): void => {
+    for (let i = 0; i < ticks; i++) {
+      const r = advanceBreach(act, { ...IDLE_INPUT, ...input })
+      if (!r.ok || r.state.act !== 'breach') throw new Error('the night is over')
+      events.push(...r.events)
+      act = r.state
+    }
+  }
+  step({}, 2.5 * TICK_HZ)
+  return { step, now: () => act.breach, act: () => act, heard: (what: string) => events.filter((e) => e.kind === what || (e.kind === 'jeep' && e.what === what)).length }
+}
+
+describe('at its wheel (R375)', () => {
+  // far-6, 1485: "I looked for a horn, clicked, and fired my rifle through the windscreen into its side"; 1505: two clicks at speed did nothing, "nothing tells which".
+  it('a click is the horn, standing and driven; the gun is up only where he raises it, and the jeep stands', () => {
+    const { step, now, heard } = atTheWheel(5)
+    const had = now().rounds
+    step({ fire: true })
+    expect([heard('horn'), heard('shot'), now().rounds]).toEqual([1, 0, had])
+    step({ aim: true }, TICK_HZ)
+    step({ aim: true, fire: true })
+    step({ aim: true }, TICK_HZ)
+    expect([heard('horn'), heard('shot'), now().rounds]).toEqual([1, 1, had - 1])
+    step({ moveZ: 1 }, 7 * TICK_HZ)
+    expect(now().jeeps![0]!.road!.pace).toBeGreaterThan(JEEP.creeps)
+    step({ moveZ: 1, aim: true }, TICK_HZ)
+    expect(now().hands!.raised, 'both hands are on the wheel').toBe(0)
+    step({ moveZ: 1, aim: true, fire: true })
+    expect([heard('horn'), heard('shot')]).toEqual([2, 1])
+  })
+  it('the horn moves what stands across the road', () => {
+    const stood = (horn: boolean): number => {
+      const { step, now } = atTheWheel(5)
+      for (let i = 0; i < 90 * TICK_HZ && now().jeeps![0]!.met === undefined; i++) step({ moveZ: 1, moveX: now().jeeps![0]!.sill?.hand ?? 0 })
+      expect(now().jeeps![0]!.met?.actor).not.toBeNull()
+      step({ moveZ: 1 }, 3 * TICK_HZ)
+      if (horn) step({ moveZ: 1, fire: true })
+      let t = 0
+      for (; now().jeeps![0]!.met!.gone !== true; t++) step({ moveZ: 1 })
+      return t / TICK_HZ
+    }
+    expect(stood(true)).toBeLessThan(stood(false) - 1.5)
+  }, 60_000)
+  // far-6, 199: "the bite at 21:10 is still open at 28:12: the voice told him to look for a station with a light on; there was none on the road".
+  it('whoever is bitten on the first road finds a dressing on it, driven or on foot, whichever arm he takes', () => {
+    for (let seed = 1; seed <= 12; seed++) {
+      const { now, act } = atTheWheel(seed), { level } = act(), road = level.road!
+      expect(now().hands!.roll, `${seed}: from the seat beside his`).toBe(true)
+      expect(level.lie!.some((d) => d.aid === true && offLine(road.lines[0]!, d.at).along < offLine(road.lines[0]!, road.fork!).along), `${seed}: by the road before its arms part`).toBe(true)
+      road.lines.forEach((line, arm) => expect(level.stations.some((s) => s.aid === true && offLine(line, cellCentreWorld(s.cell, level.cellWorldMetres)).d < 32), `${seed}: a station with its box by arm ${arm}`).toBe(true))
+    }
+  }, 60_000)
+  it('hurt, he winds on what lay on the seat before he turns the key', () => {
+    const { step, now, heard } = atTheWheel(5, { hurt: { at: tickOf(-300), by: 0 as ActorId } })
+    step({}, TICK_HZ)
+    step({ use: true }, 9 * TICK_HZ)
+    expect([now().hurt, heard('turns')], 'and E held on is not the key').toEqual([undefined, 0])
+    step({})
+    step({ use: true }, 5 * TICK_HZ)
+    expect(now().jeeps![0]!.runs).toBe(true)
+  })
+})
+
 describe('the jeep that runs', () => {
   const drive = (seed: number, hides: boolean, hand: -1 | 0 | 1 = 0): { readonly touched: ReadonlySet<string>; readonly act: BreachAct; readonly hurts: number; readonly seconds: number; readonly off: number; /** Metres his seat was under what the road goes over, and the highest it went over the bare ground. */ readonly under: number; readonly over: number } => {
     let act = roadNight({ ...specOf(2), seed, late: 0 }, from)
@@ -190,6 +260,9 @@ describe('the jeep that runs', () => {
       off = Math.max(off, offLine(act.level.road!.lines[n.road!.arm]!, n.at).d)
     }
     expect(act.breach.jeeps![0]!.dead, 'the road does not let it through to the end').toBeDefined()
+    // One that had come to meet it stood three metres off in the dark, and he ran into its teeth as he got down (2026-12-25, three scripted nights).
+    const stopped = act.breach.jeeps![0]!.at
+    expect(Math.min(...act.breach.actors.filter((a) => a.pack !== null && a.mode !== 'dead').map((a) => distance(a.at, stopped))), 'metres to the nearest hunter where he gets down').toBeGreaterThan(12)
     expect(hurts, 'nothing lands on him who turns the wheel').toBe(0)
     step({ use: true })
     for (let i = 0; i < 45 * TICK_HZ; i++) {
