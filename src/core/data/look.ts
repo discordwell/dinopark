@@ -108,7 +108,7 @@ export const relayLens = [0, 9.76, 0] as const
  * `bare` (R227, the coordinating session's, 2026-12-22): prop.lamp's variant with no banner on its post, for a lamp that
  * burns where a banner would hide a place's name (firstPersonView.ts walkLamps).
  */
-export const WALK_LAMP = { offsetShare: 0.3, every: 2, bare: 300 } as const
+export const WALK_LAMP = { offsetShare: 0.3, every: 2, bare: 300, /** A hut's by a road stands so far off its edge. */ offRoadMetres: 1.8 } as const
 
 export const FAR_LIGHTS = {
   reach: 120,

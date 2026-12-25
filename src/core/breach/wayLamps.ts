@@ -22,6 +22,8 @@ import type { Spot, Vec2 } from '../geom/vec2.ts'
 import { BIG_ONE_NIGHT } from '../data/animals.ts'
 import { LAND } from '../data/land.ts'
 import { PEN_WAYS, ROOM_LOOK } from '../data/room.ts'
+import { ROAD_LIES } from '../data/journey.ts'
+import { offLine } from '../journey/roadLine.ts'
 import { clear } from '../ground/sight.ts'
 import { groundAt } from '../ground/world.ts'
 import { inArea, placed, planOf } from '../../level/built.ts'
@@ -61,8 +63,19 @@ export function walkAndLamps(level: BreachLevel, park: ParkState): { readonly po
   // A lit station's own lamp burns from the start when no job powers it.
   const stationLamps = level.stations
     .filter((s) => !s.dark && s.poweredBy === undefined)
-    .map((s) => ({ cell: s.cell, x: (cellX(s.cell) + 0.5 - WALK_LAMP.offsetShare) * m, z: (cellY(s.cell) + 0.5 + WALK_LAMP.offsetShare) * m }))
+    .map((s) => ({ cell: s.cell, ...stationLampAt(level, s.cell) }))
   return { points, lamps, stationLamps }
+}
+
+/**
+ * Where a hut's own lamp stands: before its west corner; on a road at whichever corner is clear of the wheels' way (R366; far-5, 1732 to 1735: "a lamp post stands
+ * straight on the bonnet and is gone").
+ */
+export function stationLampAt(level: Pick<BreachLevel, 'cellWorldMetres' | 'road'>, cell: SiteCell): Vec2 {
+  const m = level.cellWorldMetres, by = WALK_LAMP.offsetShare, lines = level.road?.lines ?? []
+  const corners = [[-1, 1], [1, 1], [-1, -1], [1, -1]].map(([x, z]): Vec2 => ({ x: (cellX(cell) + 0.5 + x! * by) * m, z: (cellY(cell) + 0.5 + z! * by) * m }))
+  const off = (p: Vec2): number => Math.min(Infinity, ...lines.map((l) => offLine(l, p).d))
+  return corners.find((p) => off(p) >= ROAD_LIES.half + WALK_LAMP.offRoadMetres) ?? corners.reduce((a, b) => (off(b) > off(a) ? b : a))
 }
 
 /**

@@ -86,6 +86,7 @@ import { coasterEntities, coasterLamps, coasterMoments, heardFromHigh, lampsFrom
 import { hearsFar } from '../breach/train.ts'
 import { pensOfPacks } from '../breach/animals/alongside.ts'
 import { jeepEntities, jeepEye, jeepLamps, jeepMoments, ridesIn } from './jeepView.ts'
+import { stationLampAt } from '../breach/wayLamps.ts'
 import { houseLamps, houseMoments, houseMovers, houseOutlines, houses, roofsOf, staysByHouses, underRoof } from './builtView.ts'
 import { inArea } from '../../level/built.ts'
 import { shyPace } from '../breach/animals/gunshy.ts'
@@ -341,9 +342,9 @@ function walkLamps(level: BreachLevel, park: ParkState): readonly WalkLamp[] {
   // R60, R79: a dark station is a refuge with no light of its own; a lit one's post stands while it is staffed (stationStaffed).
   for (const s of level.stations) {
     if (s.dark) continue
-    const c = centreOf(s.cell, m)
+    const c = centreOf(s.cell, m), aside = level.road === undefined ? { x: c.x - LOOK.lampOffset * m, z: c.z + LOOK.lampOffset * m } : stationLampAt(level, s.cell)
     // R74: a station waiting for a relay's power lights with that relay (gameplay lane); R79: only while staffed.
-    const at = v3(c.x - LOOK.lampOffset * m, lampTop, c.z + LOOK.lampOffset * m)
+    const at = v3(aside.x, lampTop, aside.z)
     lamps.push({ key: `lamp:station:${s.cell}`, at, relay: s.poweredBy ?? null, colour: LOOK.stationLampColour, station: s.cell, lead: 0, ...(hidesANameHere(level, at) ? { bare: true } : {}) })
   }
   const led = withLeads(level, lamps)
