@@ -11,7 +11,7 @@ import type { PenHold, ZoneHatch } from '../../contract/room.ts'
 import { PLAYER } from '../data/breach.ts'
 import { ROOM } from '../data/room.ts'
 import { TICK_HZ } from '../data/scale.ts'
-import { distance, type Vec2 } from '../geom/vec2.ts'
+import { add, distance, forward, scale, sub, type Vec2 } from '../geom/vec2.ts'
 import { cellOfWorld } from '../ids.ts'
 import { hallWorkAt, hallWorkOf, workPlace } from '../breach/hallAt.ts'
 import { crankAt, gateAt, hatchAt, hatchOfPen, isUp, ladderAt, machineAt, keptPenOf, onRound, penGround, tunnelLegs, within } from '../breach/roomPlace.ts'
@@ -195,7 +195,9 @@ export function roomsStep(level: BreachLevel, b: BreachState, given: RoomsMind |
   if (pen !== undefined && forIt) {
     const { h } = pen
     const quiet = h.hold === 'asleep' || h.hold === 'feeding'
-    const near = distance(b.player.at, h.at) <= ROOM.reachMetres - 0.4
+    // Behind its block is nothing but concrete (usable.ts): round to the front of it.
+    const front = forward(h.facing), over = sub(b.player.at, h.at), near = distance(b.player.at, h.at) <= ROOM.reachMetres - 0.4
+    if (near && over.x * front.x + over.z * front.z <= ROOM.hatchBlock.deepMetres / 2 - ROOM.hatchBlock.behindMetres) return { mind, input: walkIn(level, b, add(h.at, scale(front, 1.5)), { crouch: quiet && !threatened }) }
     const x = hatchAt(level, b.player)
     // The hatch in reach: down, whatever comes, if it is nearly open; else it fights.
     if (near && x !== null) {
