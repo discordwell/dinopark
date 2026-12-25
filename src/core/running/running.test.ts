@@ -200,7 +200,7 @@ describe('an escape', () => {
     enter(run, { tick: run.tick, kind: 'result', result: led(pen.id, pen.name, { hurt: 4, sentHome: 20 }) })
     expect(run.park.broken).toEqual([pen.id])
     expect(run.parties.every((p) => p.pen < 0)).toBe(true)
-    expect(pull(run)).toBeCloseTo(0.8, 6)
+    expect(pull(run)).toBeCloseTo(1 - 4 * RUN_TALK.aHurt, 6)
     go(run, 2 * DAY_TICKS + 5)
     expect(pull(run)).toBeLessThan(1)
     go(run, (RUN_TALK.hurtDays - 2) * DAY_TICKS)

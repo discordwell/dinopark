@@ -215,7 +215,7 @@ export function whyToday(run: Run): Why {
   const all = sightsOf(park).reduce((n, s) => n + s.guests, 0)
   // What is said of the last escape, against everything the zoo draws.
   const talk = talkNow(run) - 1
-  if (run.talk && Math.abs(talk) > 0.02) put(run.talk.pen, talk < 0 ? 'hurt' : 'calm', talk * all)
+  if (run.talk && Math.abs(talk) > 0.01) put(run.talk.pen, talk < 0 ? 'hurt' : 'calm', talk * all)
   // The closing year's own reasons, each for the whole zoo.
   const tonight = eveningNow(run)
   if (tonight && (ahead ?? 0) >= 0) return { ahead, pen: tonight.pen, kind: 'lamps', text: WHY_LINE.lamps(tonight.name) }
@@ -235,7 +235,7 @@ export function shortOf(run: Run, more: More | null): string | null {
     // Twice in one game the pens promised 440, 434 and 436 came, and he said "That should do" to the last (played by hand, 2026-12-23).
     const by = expected(run), why = whyToday(run)
     // While they talk of the hurt it is known in the morning already: "That should do", and 719 of 1040 came (played by hand, 2026-12-23).
-    if (run.talk && talkNow(run) < 0.98 && by < ask) return SHORT_TODAY(by, ask, WHY_LINE.hurt(run.talk.name), ofDay(run.tick) >= GATE_TO)
+    if (run.talk && talkNow(run) < 0.99 && by < ask) return SHORT_TODAY(by, ask, WHY_LINE.hurt(run.talk.name), ofDay(run.tick) >= GATE_TO)
     return ofDay(run.tick) > (GATE_FROM + GATE_TO) / 2 && by < ask ? SHORT_TODAY(by, ask, why.kind !== null && HOLDS_BACK.has(why.kind) ? why.text : '', ofDay(run.tick) >= GATE_TO) : null
   }
   if (more) return SHORT_DRAW(draws, ask, WOULD_BRING(animalName(more.species).toLowerCase(), Math.round(more.gain)))

@@ -140,7 +140,7 @@ export const RUN_ESCAPE = {
 /** What people say of an escape: the share of its guests the zoo loses or gains the next hours, going back to nothing over so many days. [guess] */
 export const RUN_TALK = {
   /** For each guest hurt, and at most. */
-  aHurt: 0.05,
+  aHurt: 0.035,
   most: 0.3,
   hurtDays: 5,
   /** For one that was over with nobody hurt and every animal home; and for a fence that held before everybody's eyes (R373: with nothing to tell of it a fence kept people away). */
