@@ -143,7 +143,7 @@ export const RUN_TALK = {
   aHurt: 0.05,
   most: 0.3,
   hurtDays: 5,
-  /** For one that was over with nobody hurt and every animal home. */
+  /** For one that was over with nobody hurt and every animal home; and for a fence that held before everybody's eyes (R373: with nothing to tell of it a fence kept people away). */
   clean: 0.08,
   cleanDays: 1,
 } as const

@@ -1,7 +1,7 @@
 /**
  * What each side of a decision gives: the same zoo at the same tick, gone on with twice, once each way, and nothing else done to it.
  *
- *   node tools/play/wise/choices.ts [seeds=24] [first=201]
+ *   node tools/play/wise/choices.ts [seeds=24] [first=201] [--only=fence] [--set=RUN_TALK.hurtDays=2]
  *
  * A line of JSON a decision and a seed: { what, seed, a, b, ... }, `a` and `b` $M at the end of the days looked at (cash, and animals at their price), b - a in `more`.
  */
@@ -37,7 +37,7 @@ function on(run: Run, days: number, escapes = true): { guests: number; hurt: num
   return seen
 }
 
-const [, , seeds = '24', first = '201'] = process.argv
+const [, , seeds = '24', first = '201'] = process.argv, only = process.argv.find((a) => a.startsWith('--only='))?.slice(7)
 const say = (row: Record<string, unknown>): void => console.log(JSON.stringify(row, (_, v) => (typeof v === 'number' ? Math.round(v * 100) / 100 : v)))
 for (let seed = Number(first); seed < Number(first) + Number(seeds); seed++) {
   // The wise player, who lets every offer go and stays the whole year, so that every month's question is met.
@@ -52,7 +52,7 @@ for (let seed = Number(first); seed < Number(first) + Number(seeds); seed++) {
   const rich = (run: Run): Run => { run.park = { ...run.park, cashM: run.park.cashM + 60 }; return run }
   /** Both ways from a tick: `ways` by name, each does something to the run at once; false: it could not. */
   const fork = (what: string, tick: number | undefined, days: number, ways: Record<string, (r: Run) => boolean | void>, escapes = true): void => {
-    if (tick === undefined) return
+    if (tick === undefined || (only && !what.startsWith(only))) return
     const out: Record<string, number> = {}, more: Record<string, number> = {}
     for (const [k, f] of Object.entries(ways)) {
       const r = rich(at(tick))

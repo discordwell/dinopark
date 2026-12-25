@@ -13,7 +13,7 @@ import type { Case, CaseKind, Fate } from '../control/state.ts'
 import { buildingsOf, penById, type FbPark, type FbPen } from '../frontback/park.ts'
 import { createRng } from '../rng.ts'
 import { ofDay, tickAt } from '../running/clock.ts'
-import { breakOut, endEscape, heldBy, likelies, spared, throwsOf, triedOf, untried, type Likely } from '../running/escapes.ts'
+import { breakOut, endEscape, heldBy, heldTalk, likelies, spared, throwsOf, triedOf, untried, type Likely } from '../running/escapes.ts'
 import { leftEmpty } from './empty.ts'
 import { gotAway } from './lost.ts'
 import { fieldOf } from './night.ts'
@@ -119,8 +119,9 @@ export function isOut(r: IsleRun, area: HeartId, c: Case): boolean {
 
 /** An electric fence held: everybody leaves theirs alone for a while. */
 export function heldOn(r: IsleRun, area: HeartId, pen: number, kind: CaseKind): boolean {
-  if (r.escape || r.cut || !areaOf(r.isle, area)?.site.pens.some((p) => p.id === pen)) return false
-  r.isle = { ...r.isle, holds: [...(r.isle.holds ?? []), { area, pen, tick: r.tick, kind, met: r.isle.met.length }], lastOut: { area, pen }, lastOver: r.tick }
+  const one = r.escape || r.cut ? undefined : areaOf(r.isle, area)?.site.pens.find((p) => p.id === pen)
+  if (!one) return false
+  r.isle = { ...r.isle, talk: heldTalk(r.isle.talk, r.tick, pen, one.name), holds: [...(r.isle.holds ?? []), { area, pen, tick: r.tick, kind, met: r.isle.met.length }], lastOut: { area, pen }, lastOver: r.tick }
   tell(r, { kind: 'held', area, pen })
   return true
 }
