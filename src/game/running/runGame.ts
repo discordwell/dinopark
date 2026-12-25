@@ -1035,9 +1035,9 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
    * What the long line about viewing platforms means, lit while it is read (day-3: "I never bought a platform by that name"): the platforms there are, one
    * before each pen; and the animal on the palette, with the ground for it, that would give one of them its three.
    */
-  const towerMeant = (park: FbPark): { readonly species: SpeciesId | null; readonly marks: readonly { readonly cell: number; readonly colour: string; readonly opacity: number }[] } => {
+  const towerMeant = (park: FbPark): { readonly species: SpeciesId | null; readonly marks: readonly { readonly cell: number; readonly colour: string; readonly opacity: number; readonly through: true }[] } => {
     const way = towerWay(park), species = way?.kind === 'pen' ? way.part.species : null, cells = way?.kind === 'pen' ? squareCells(way.corner, sideOf(way.part.species)) ?? [] : []
-    return { species, marks: [...park.pens.map((p) => ({ cell: penEnds(p).front, colour: '#ffb928', opacity: 0.85 })).filter((m) => m.cell >= 0), ...(way?.kind === 'pen' ? cells.map((cell) => ({ cell, colour: TOWER_MARK_COLOUR[way.tag], opacity: FB_VIEW.towerSpotOpacity })) : [])] }
+    return { species, marks: [...park.pens.map((p) => ({ cell: penEnds(p).front, colour: '#ffb928', opacity: 0.8, through: true as const })).filter((m) => m.cell >= 0), ...(way?.kind === 'pen' ? cells.map((cell) => ({ cell, colour: TOWER_MARK_COLOUR[way.tag], opacity: FB_VIEW.towerSpotOpacity, through: true as const })) : [])] }
   }
 
   const draw = (seconds: number, life: number, news: readonly Timed<RunEvent>[]): void => {

@@ -1742,7 +1742,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     // The dial, pointed at: who goes next and what would hold it (R332).
     const dial = overlay.querySelector('.threat:hover')?.getBoundingClientRect()
     const bar = overlay.querySelector('.strip [data-says]:hover') ?? overlay.querySelector('.strip[data-says]:hover')
-    if (dial && threat) over_.tip(threat.says, dial.left, dial.top - 18)
+    if (dial && threat && inspect?.kind !== 'pen') over_.tip(threat.says, dial.left, dial.top - 18)
     // And the marks and bars of a ride's line.
     else if (bar) { const b = bar.getBoundingClientRect(); over_.tip(bar.getAttribute('data-says'), b.left + b.width / 2, b.bottom - 14) }
     else over_.tip(answer ? null : pointedAt(), pointer?.x ?? 0, pointer?.y ?? 0)
