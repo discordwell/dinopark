@@ -89,7 +89,7 @@ export const PACK_WORDS = {
 /** Asked once before he goes (day-3, D80): what stays behind, and that nothing is done by the first of two clicks. */
 export const LEAVE = {
   stays: 'This would stay behind',
-  nothing: 'All your rides come with you',
+  nothing: 'What you made comes with you',
   comes: 'All of it comes, and stands again for nothing.',
   hangs: (gondola: string): string => `It stays where it hangs. The cabins of ${gondola} come.`,
   /** `early`: what stays of the ground is said with the gate's own words. */
