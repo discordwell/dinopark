@@ -1628,7 +1628,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const shownPen = !whole && !looking && !tool && !control && !breed.isOpen() && inspect?.kind === 'pen' ? penById(areaOf(isle, active)!.site, inspect.id) : undefined
     if (staying !== null && staying !== shownPen?.id) staying = null
     const corner = shownPen ? toPage((xOf(shownPen.corner) + sideOf(shownPen)) * M, yOf(shownPen.corner) * M) : null
-    const ring = ringNow(), animal = shownPen ? animalOf(r, active, shownPen.id, lived?.doing(shownPen.id) ?? null) : null, set = animal && justSet()
+    const ring = ringNow(), known = shownPen ? animalOf(r, active, shownPen.id, lived?.doing(shownPen.id) ?? null) : null, set = known && justSet()
+    const animal = known && scene.stageOf(active)?.rides(known.pen) ? { ...known, does: SAY.onLoop } : known
     const clicked = animal && set?.id === animal.pen ? { ...animal, justSet: { turns: set.turns, turn: SAY.justSet.turn, back: SAY.justSet.back(set.backM) } } : animal
     card.frame(clicked && ring?.on === 'tower' && ring.tower.pen === clicked.pen ? { ...clicked, towerWanted: true } : clicked, corner, staying !== null, hud.panels[0]!.getBoundingClientRect().bottom + 6, false, [...hud.right, ...ui.panels.slice(0, 3), ...breed.panels], shownPen ? { shows: breed.born(shownPen.species, shownPen.genes ?? {}), mates: breed.mates(active, shownPen.id), right: Math.min(innerWidth, ...hud.right.map((el) => el.getBoundingClientRect()).filter((b) => b.width > 0).map((b) => b.left)) } : undefined)
     // Its card opened, it is heard once in its own voice, unless it is asleep.

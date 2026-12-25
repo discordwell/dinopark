@@ -419,6 +419,8 @@ export const SAY = {
   noSeats: 'No seats on the planes for them',
   /** In red before the click: a resort had been set with its back to everything for $22.4M (day-2, 2026-12-24). */
   get blindResort() { return `Looks out on nothing. ${KEY.turn} turns it` },
+  /** On the card of one of his that is out on the riding loop, in place of what it does in its pen. */
+  onLoop: 'Out on the loop, with somebody on its back',
   /** Over what was just set down, while the clock stands (R359). */
   justSet: { turn: 'Turn it', back: (m: number): string => (Math.abs(m) >= 0.05 ? `Take it back, ${moneyDelta(m)}` : 'Take it back'), no: 'It can stand no other way here' },
   /** Beside a ride in hand: what it is to the place besides those who ride it (R358), and why hardly anybody would come for it there. */
