@@ -17,7 +17,7 @@ import { moveCircle } from '../geom/move.ts'
 import { distance, dot, forward, scale, sub, type Vec2 } from '../geom/vec2.ts'
 import { feetOf, groundAt, stopsAt, underFoot, worldOf } from '../ground/world.ts'
 import { levelColliders } from '../../level/geometry.ts'
-import { bodyOf } from './player.ts'
+import { bodyOf, wrapAngle } from './player.ts'
 
 /** A large animal's body on the ground as he meets it (player.ts bodyOf). Null: it is none. */
 export const trunkOf = (kind: Actor['kind']): ReturnType<typeof bodyOf> => (kind === 'velociraptor' || kind === 'dilophosaurus' ? null : bodyOf(kind))
@@ -66,6 +66,14 @@ export function shouldered(level: BreachLevel, before: Pick<BreachState, 'actors
     const { fell, ...body } = player
     player = { ...body, ...(falls ? { fell: fell! } : {}), at, ...(body.feet === undefined || falls ? {} : { feet: level.heights === undefined ? body.feet : groundUnder(level, at, body.feet) }), ...(goes && !again ? { shoved: { at: tick } } : {}) }
   }
+  // Beside him one that turns where it stands comes round as heavy as it is: at a stroke, as its look goes, its whole length went through him.
+  const heavy = SHOULDER.turns * TICK_SECONDS
+  actors = actors.map((a, i): Actor => {
+    const had = before.actors[i]?.facing
+    if (had === undefined || a.mode === 'dead' || a.mode === 'charge' || a.mode === 'swing' || a.pack !== null || trunkOf(a.kind) === null || distance(a.at, player.at) > SHOULDER.near) return a
+    const by = wrapAngle(a.facing - had)
+    return Math.abs(by) <= heavy ? a : { ...a, facing: wrapAngle(had + heavy * Math.sign(by)) }
+  })
   actors.forEach((a, i) => {
     if (a.mode === 'dead' || a.pack !== null || trunkOf(a.kind) === null) return
     const was = before.actors[i]?.at ?? a.at
