@@ -84,13 +84,13 @@ export const MOVE_CLOCK = {
  * for one who reckons nothing he built after the last ask was worth anything (wise-1, 2026-12-24). [measured: tools/play/wise/zoo.ts]
  */
 export const LANDING = {
-  leastM: 15,
+  leastM: 13,
   /** For its best day: nothing at `from` guests, all of it at `to`. */
-  best: { m: 16, from: 1200, to: 3600 },
+  best: { m: 19, from: 1200, to: 3600 },
   /** For those who came the month the town was told goodbye. */
   goodbye: { m: 5, to: 3000 },
   /** For how it looked: a point for each rail whose view is clean, one for so many kinds of thing to stop for on the way to it, one for a pen in a look of its own; and points for each ride, and each night by lamplight. */
-  looks: { m: 9, to: 27, stops: 3, ride: 2, evening: 1 },
+  looks: { m: 10, to: 27, stops: 3, ride: 2, evening: 1 },
   /** For a zoo nobody counted: one packed before there was a count, or made by hand for a test. */
   usualM: 24,
 } as const
