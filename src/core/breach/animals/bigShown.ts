@@ -12,12 +12,14 @@ import { PLAYER } from '../../data/breach.ts'
 import * as exact from '../../geom/exactMath.ts'
 import { add, distance, forward, right, scale, sub, type Spot, type Vec2 } from '../../geom/vec2.ts'
 import { clear } from '../../ground/sight.ts'
-import { netOf, walksStraight, wayDown } from '../../ground/ways.ts'
-import { groundAt } from '../../ground/world.ts'
+import { wayDown } from '../../ground/ways.ts'
+import { groundAt, isEdge, worldOf } from '../../ground/world.ts'
+import { collidersIn } from '../../geom/colliders.ts'
+import { signedDistance } from '../../geom/shapes.ts'
 import { wrapAngle } from '../player.ts'
 import { wayOut } from '../power.ts'
 import { nearestOnSegment } from '../roomPlace.ts'
-import { bigComesTo, bigStands, BIG_BODY } from './bigWay.ts'
+import { bigComesTo } from './bigWay.ts'
 import { yawOf } from './prowlRounds.ts'
 
 const S = FELT.shown
@@ -36,19 +38,34 @@ export function shownFrom(level: BreachLevel, he: Looks, from: Vec2): Shown | nu
   const ahead = forward(he.yaw), aside = right(he.yaw), d = sub(from, he.at)
   const f = d.x * ahead.x + d.z * ahead.z, r = d.x * aside.x + d.z * aside.z, gap = distance(from, he.at)
   if (gap < S.begins[0]! || gap > S.begins[1]! || f < S.ahead) return null
-  const net = netOf(level), start = spot(level, from)
   let best: Shown | null = null
   for (const over of S.over) for (const deeper of S.deeper) {
     const side = r >= 0 ? -over : over, deep = f + deeper
     const to = add(he.at, add(scale(ahead, deep), scale(aside, side))), long = distance(from, to)
     if (long < S.metres[0]! || long > S.metres[1]! || !keepsOff(he, ahead, from, to, long)) continue
-    const end = bigStands(level, to, 1.5)
-    if (end === null || !walksStraight(net, BIG_BODY, start, end)) continue
-    const worth = worthOf(level, he, ahead, from, end)
-    if (worth !== null && (best === null || worth > best.worth)) best = { to: { x: end.x, z: end.z }, at: add(from, scale(sub(end, from), 0.5)), worth }
+    if (!strides(level, from, to)) continue
+    const worth = worthOf(level, he, ahead, from, to)
+    if (worth !== null && (best === null || worth > best.worth)) best = { to, at: add(from, scale(sub(to, from), 0.5)), worth }
     if (best !== null && best.worth >= S.enough) return best
   }
   return best
+}
+
+/**
+ * Whether it walks a line straight, as an animal of its size does and not as the net has it (bigWay.ts), which takes it round every log and up no lip a raptor could not step on: over 7 islands 19 lines in
+ * 20 across his way were refused for that. It strides over what is no higher than `strides.over`, up and down as much a pace, and goes under nothing.
+ */
+export function strides(level: BreachLevel, from: Vec2, to: Vec2): boolean {
+  const T = S.strides, w = worldOf(level), long = distance(from, to), n = Math.ceil(long / T.every)
+  let was = groundAt(level, from)
+  for (let k = 0; k <= n; k++) {
+    const p = add(from, scale(sub(to, from), k / n)), foot = groundAt(level, p)
+    if (Math.abs(foot - was) > T.over) return false
+    was = foot
+    const stands = collidersIn(w.set, { min: { x: p.x - T.wide, z: p.z - T.wide }, max: { x: p.x + T.wide, z: p.z + T.wide } }, (c) => c.blocksMove && !isEdge(c) && (c.band === undefined || (c.band.to > foot + T.over && c.band.from < foot + T.tall)))
+    if (stands.some((c) => signedDistance(c.shape, p).distance < T.wide)) return false
+  }
+  return true
 }
 
 const PACE = BIG_ONE_NIGHT.pace.crosses
