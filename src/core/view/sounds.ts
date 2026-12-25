@@ -489,6 +489,7 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     // R232: a prowling pair, each thing it does in its own voice, where the one that does it stands.
     case 'prowl':
       // Two of the four players of 2026-12-23 heard one sniff "behind near" in a room with nobody in it: it stood in the pen over them.
+      if (event.nose === true && hearing?.machine === undefined) return [cue(PROWL_SOUNDS.sniff, ground(event.at), PROWL_VOICES.volume.sniff), { ...cue(PROWL_SOUNDS.huh, ground(event.at), PROWL_VOICES.volume.huh), after: 0.7 }]
       return hearing?.machine === undefined ? [cue(PROWL_SOUNDS[event.what], ground(event.at), PROWL_VOICES.volume[event.what])]
         : [{ ...cue(PROWL_SOUNDS[event.what], ground(event.at), PROWL_VOICES.volume[event.what] * PROWL_VOICES.throughEarth), over: ROOM.floorDepthMetres }]
     case 'footstep':

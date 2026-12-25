@@ -243,9 +243,12 @@ const say = (events: BreachEvent[], m: Pick<PairMind, 'pack'>, a: Actor, what: P
 
 const nearestTo = (pair: readonly Actor[], p: Vec2): Actor => [...pair].sort((a, b) => distance(a.at, p) - distance(b.at, p) || a.id - b.id)[0]!
 
+/** Down, still and in the dark, it is by his smell at a few metres and no longer by its eyes that he is found out (R369): that is heard. */
+const winded = (now: Pick<Now, 'player' | 'speed' | 'inLight'>): boolean => now.player.stance === 'crouch' && now.speed < 0.2 && !now.inLight
+
 /** It half saw or heard something at `at`: both stop, and the nearer goes to look. */
-function noticed(tick: Tick, m: PairMind, at: Spot, pair: readonly Actor[], events: BreachEvent[], senser = nearestTo(pair, at)): PairMind {
-  say(events, m, senser, 'huh')
+function noticed(tick: Tick, m: PairMind, at: Spot, pair: readonly Actor[], events: BreachEvent[], senser = nearestTo(pair, at), nose = false): PairMind {
+  events.push({ kind: 'prowl', pack: m.pack, actor: senser.id, at: senser.at, what: 'huh', ...(nose ? { nose } : {}) })
   const { until: _u, stands: _s, visits: _v, guards: _g, ends: _e, ...rest } = m
   return { ...rest, knows: 'curious', since: tick, sensed: at, senser: senser.id }
 }
@@ -390,7 +393,7 @@ function stepMind(level: BreachLevel, input: AnimalTickInput, m: PairMind, pair:
       // By the gun that felled one: round it again, and not in.
       if (best !== null && sure >= P.sure.curious && distance(best.a.at, player.at) > P.gun.springsMetres && mindsGun(m, player.at, tick)) return goesShy(tick, at, you)
       if (heard !== null && mindsGun(m, heard.s.at, tick)) return goesShy(tick, at, spot(heard.s.at))
-      if (best !== null && sure >= P.sure.curious) return wary && !beyond ? searching(tick, at, you, pair, events) : noticed(tick, at, you, pair, events, best.a)
+      if (best !== null && sure >= P.sure.curious) return wary && !beyond ? searching(tick, at, you, pair, events) : noticed(tick, at, you, pair, events, best.a, winded(now))
       if (heard !== null) return strong || (wary && !beyond) ? searching(tick, at, spot(heard.s.at), pair, events) : noticed(tick, at, spot(heard.s.at), pair, events)
       if (calling) return at
       if (m.knows === 'ending') return thinkEnds(level, at, endNow(m.ends!.lead)) ?? { ...calmed(m), knows: 'givingUp', since: tick, ...(m.gun === undefined ? {} : { gun: m.gun }) }
@@ -424,7 +427,7 @@ function stepMind(level: BreachLevel, input: AnimalTickInput, m: PairMind, pair:
       // Waiting by the stair, a sound near by is him.
       return (m.follows ?? m.runs)?.waits !== undefined && strong && !aloft(level, player) ? searching(tick, at, spot(heard!.s.at), pair, events) : at
     case 'guarding': {
-      if (best !== null && sure >= P.sure.curious) return noticed(tick, at, you, pair, events, best.a)
+      if (best !== null && sure >= P.sure.curious) return noticed(tick, at, you, pair, events, best.a, winded(now))
       if (heard !== null && heard.s.kind !== 'wheel' && heard.s.kind !== 'lid') return noticed(tick, at, spot(heard.s.at), pair, events)
       return m.guards === undefined || tick >= m.guards.until ? { ...calmed(at), knows: 'givingUp', since: tick } : at
     }
