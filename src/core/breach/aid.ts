@@ -30,7 +30,8 @@ export function withAid(level: BreachLevel): BreachLevel {
       chosen.push(left.reduce((a, b) => (off(b.cell) > off(a.cell) ? b : a)).cell)
     }
   }
-  const most = Math.round(huts.length * AID.share)
+  const journey = level.road !== undefined || level.rooms?.some((r) => r.hall !== undefined) === true
+  const most = journey ? (huts.length < AID.leastOf ? 0 : Math.max(1, Math.round(huts.length * AID.journey))) : Math.round(huts.length * AID.share)
   take(huts.filter((s) => s.rounds === 0), most - 1)
   take(huts.filter((s) => s.rounds > 0), most)
   return { ...level, stations: level.stations.map((s) => ({ ...s, aid: chosen.includes(s.cell) })) }

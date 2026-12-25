@@ -85,8 +85,9 @@ export function layLooseRounds(level: BreachLevel): readonly LooseRounds[] {
     return side === undefined ? [] : [{ at: add(mid, scale(side, Math.max(0, (side.x === 0 ? max.z - min.z : max.x - min.x) / 2 - 0.22))), on: band.to }]
   })
   const rng = createRng(level.seed).fork('tops')
-  // And on one more a roll of dressing (R372).
-  for (let n = 0; n < LOOSE.onTops.places + LOOSE.onTops.rolls && tops.length > 0; n++) {
+  // And in one area of two a roll of dressing on one more (R372).
+  const rolls = createRng(level.seed).fork('rolls').next() < LOOSE.onTops.rolls && level.rooms?.some((r) => r.hall !== undefined) === true ? 1 : 0
+  for (let n = 0; n < LOOSE.onTops.places + rolls && tops.length > 0; n++) {
     const [t] = tops.splice(rng.int(tops.length), 1), roll = n >= LOOSE.onTops.places
     out.push({ id: out.length, at: t!.at, on: t!.on, facing: (out.length * 2.399) % (2 * Math.PI), what: roll ? 'roll' : 'rounds', rounds: roll ? 0 : LOOSE.onTops.each })
   }

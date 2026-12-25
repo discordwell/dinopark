@@ -308,7 +308,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     ...(b.flare === undefined ? {} : { flare: b.flare }),
     // R182 (1), rule 7: what you cannot break off: the waking after a death, boarding.
     ...(waking || b.boarding !== undefined ? { helpless: true } : {}),
-    ...(b.rooms !== undefined && b.useHeld && (b.hurt === undefined || b.withYou.length > 0) && usableOf(level, b)?.kind === 'wheel' ? { busy: true as const } : {}),
+    ...(b.rooms !== undefined && b.useHeld && landingNow(b) !== 'kills' && usableOf(level, b)?.kind === 'wheel' ? { busy: true as const } : {}),
   }, b.fight, preyOf(b))
   const animals = { ...stepped, actors: standClear(level, b, player, stepped.actors) }
   // For sound (asked by look): each loud act, and each actor whose attention turned this tick.

@@ -94,7 +94,7 @@ export function layJeeps(spec: RoadSpec, lies: Lies, huts: readonly Vec2[]): Jee
       // The first of them always has its keeper by it, on the road's side, where a person who walks the road comes by him.
       const by = add(at, scale(right(q.along), -2.5 * hand)), turned = rng.next() * 2 * Math.PI, has = rng.next()
       if (k === 0 || has < J.keeper) {
-        lie.push({ at: by, facing: turned, who: 'keeper', ...(k === 0 ? { aid: true as const } : {}) })
+        lie.push({ at: by, facing: turned, who: 'keeper', ...(k === 0 && late % 2 === 0 ? { aid: true as const } : {}) })
         if (k === 0 || has < J.rounds.share) rounds.push({ at: add(by, scale(q.along, 0.9)), n: J.rounds.each })
       }
       break
