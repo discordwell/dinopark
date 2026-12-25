@@ -68,7 +68,7 @@ function called(s: Strike, { hz, rasp, seconds }: { readonly hz: readonly number
 /** As it comes down through the ground. */
 const buried = (s: Strike, hz = 420): Strike => { const f = filter(s.ctx, 'lowpass', hz, 0.7); f.connect(s.out); return { ...s, out: f } }
 
-export type HallCue = Extract<SoundName, `hall.${string}` | `over.${string}` | `way.${string}` | 'crank.torn' | 'animal.shoulders'>
+export type HallCue = Extract<SoundName, `hall.${string}` | `over.${string}` | `way.${string}` | 'crank.torn' | `felt.${string}` | 'animal.shoulders'>
 
 export const HALL_VOICE: Readonly<Record<HallCue, (s: Strike) => void>> = {
   // ---- what each hall sounds like by itself
@@ -141,6 +141,22 @@ export const HALL_VOICE: Readonly<Record<HallCue, (s: Strike) => void>> = {
     const v = V.work.torn, s = into(given, v.level)
     for (let i = 0; i < v.ticks; i++) { const at = v.seconds * (i / v.ticks) ** 1.6; tick(s, at, v.hz, 5, 0.6, 0.03); tick(s, at, v.bodyHz, 2, 0.4, 0.05) }
     ring(s, 0, 'sine', v.knockHz * 1.5, v.knockHz * 0.7, 1, 0.3)
+  },
+  // ---- R371: an area's largest hunter, felt
+  'felt.tread': (given) => {
+    const v = V.felt.tread, s = into(given, v.level), [from, to] = v.hz as unknown as [number, number], [low, high] = v.rattleHz as unknown as [number, number]
+    ring(s, 0, 'sine', from, to, 1, v.seconds)
+    ring(s, 0.02, 'triangle', from * 2.1, to * 1.8, 0.3, v.seconds * 0.5)
+    air(s, 0, 0.5, 'lowpass', v.bodyHz, 0.8, 1, 0.01, 0.42)
+    for (let i = 0; i < v.rattles; i++) tick(s, 0.07 + 0.5 * s.rng() * s.rng(), low + (high - low) * s.rng(), 9, v.rattle * (0.4 + 0.6 * s.rng()), 0.05)
+  },
+  'felt.breath': (given) => {
+    const v = V.felt.breath, s = into(given, v.level)
+    air(s, 0, v.inSeconds, 'bandpass', v.inHz, 0.9, 0.5, v.inSeconds * 0.7, v.inSeconds * 0.2)
+    air(s, v.inSeconds + 0.35, v.outSeconds, 'bandpass', v.outHz, 0.7, 1, 0.12, v.outSeconds * 0.8)
+    const rough = tremolo(s, 11, 0.5, v.inSeconds + v.outSeconds + 0.5)
+    rough.connect(s.out)
+    note(s, v.inSeconds + 0.35, 'sawtooth', v.chestHz, v.chest * 0.3, v.outSeconds, 0.2, v.outSeconds * 0.7, rough)
   },
   // ---- R371: a large animal's flank, and what it leaves him of his breath
   'animal.shoulders': (given) => {

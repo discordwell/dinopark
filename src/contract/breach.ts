@@ -4,6 +4,7 @@
  * Positions are world metres on the ground plane (Vec2: x east, z south).
  */
 import type { Vec3 } from './view.ts'
+import type { FeltWay } from '../core/data/felt.ts'
 import type { Hum } from '../core/breach/animals/follows.ts'
 import type { Rumble } from '../core/breach/animals/alongside.ts'
 import type { Aloft, CableEvent, CableNight, CoasterEvent, CoasterNight, GlassBlow, GlassEvent, GlassNight } from './ownPark.ts'
@@ -371,6 +372,8 @@ export interface BigHunt {
   readonly rears?: Tick
   /** R335: after the last siren, the tick you came up from below. Absent: not yet. */
   readonly up?: Tick
+  /** R371: in an area he comes to by road it crosses his way once, to be seen (breach/felt.ts); gone once it sets out over it. */
+  readonly shows?: true
 }
 
 /**
@@ -720,6 +723,8 @@ export interface BreachState extends BreachSnapshot {
   readonly quiet?: { readonly since: Tick; readonly sent: number; readonly toward?: Vec2; /** R256: the place you have been about, and since when (PROWLERS.linger). */ readonly about?: { readonly at: Vec2; readonly since: Tick }; /** Where you were a few seconds ago, for which way you are walking (PROWLERS.visits). */ readonly walked?: { readonly at: Vec2; readonly since: Tick }; /** How many pairs in a row had no way to come. */ readonly missed?: number }
   /** 2026-12-23: what stirs in the night where nothing hunts near you, and its clock (src/core/breach/stirs.ts). Absent: any night but the one. */
   readonly stirs?: StirsState
+  /** R371: how and since when the largest hunter of an area has been felt (breach/felt.ts), and where it was. Absent: not yet, or it has none. */
+  readonly felt?: { readonly way: FeltWay; readonly since: Tick; readonly from: Vec2 }
   /** R231, R232: what each prowling pair knows of you, present exactly when `BreachLevel.prowl` is. */
   readonly prowl?: readonly PairMind[]
   /**

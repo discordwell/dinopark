@@ -30,6 +30,7 @@ import { asideOfTrain, drowned, inBrakeLight, rumblesOf } from '../breach/train.
 import { trainWakes } from '../breach/animals/alongside.ts'
 import { goesToLook } from '../breach/animals/prowl.ts'
 import { shouldered } from '../breach/shoulder.ts'
+import { stepFelt } from '../breach/felt.ts'
 import { goneOf, stepGlass, thisSide } from '../breach/tunnels.ts'
 import { GLASS_NIGHT } from '../data/ownNight.ts'
 import { advanceOpening } from '../breach/opening.ts'
@@ -409,6 +410,8 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   b = stepFinds(level, b, events)
   // ---- R219, R220: the big one's errands on the map's night (nothing on today's)
   b = stepBigOne(level, b, events as BreachEvent[])
+  // R371: once in an area he comes to by road he knows that its largest hunter is near.
+  b = stepFelt(level, b, act.journey, events)
 
   // ---- R42, R56: the map up or down, and the blue ink
   const restored = level.relays.filter((r) => b.relaysOn[r.id] && !onBefore[r.id]).map((r) => r.cell)

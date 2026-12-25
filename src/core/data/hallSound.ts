@@ -53,6 +53,8 @@ export const HALL_SOUND = {
     voices: [{ hz: [96, 138, 70], rasp: 17, seconds: 2.5 }, { hz: [210, 262, 168], rasp: 0, seconds: 1.9 }, { hz: [320, 430, 190], rasp: 31, seconds: 1.1 }, { hz: [124, 171, 88], rasp: 23, seconds: 2.1 }],
     roof: { level: 2.6, stepHz: 40, callAt: 0.7, hz: [62, 96, 44], rasp: 14, seconds: 2.7, lowpassHz: 1300, rattleHz: 1900, breathAt: 3.9, breathHz: 460, breath: 0.8 },
   },
+  /** R371: an area's largest hunter felt: a tread through the ground, and all that is loose about him rattling after it; one long breath in, and out. */
+  felt: { tread: { level: 1.9, hz: [58, 23], seconds: 1.1, bodyHz: 130, rattles: 9, rattleHz: [1500, 4100], rattle: 0.12 }, breath: { level: 1.5, inHz: 300, outHz: 210, inSeconds: 1.5, outSeconds: 2.4, chestHz: 41, chest: 0.6 } },
   /** R371: a large animal shoulders him aside: the weight, its hide along him, his breath knocked out of him and got back. */
   shoulders: { level: 1.25, hz: 62, hideHz: 640, rubs: 0.62, breathHz: 820, breath: 0.75 },
   way: {
