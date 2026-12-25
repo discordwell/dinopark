@@ -16,6 +16,10 @@ import { animalPriceM, areaAct, loanMostM, lotPriceM, resortPriceM, tryAct, type
 import { breederClick, type Breeds } from '../../../src/core/areas/breeders.ts'
 import { nestsWorth, nextPen, seeOff } from '../../../src/core/areas/breeder.ts'
 import { emptyPens, fitsIn } from '../../../src/core/areas/empty.ts'
+import { fills, mayGo } from '../../../src/core/areas/orders.ts'
+import { forSale } from '../../../src/core/areas/bred.ts'
+import { sentM } from '../../../src/core/areas/acts.ts'
+import { youngPriceM } from '../../../src/core/areas/hatchery.ts'
 import { fetchM } from '../../../src/core/areas/lost.ts'
 import { isHunter } from '../../../src/core/areas/hatchery.ts'
 import { skyClick } from '../../../src/core/areas/cliffPlayers.ts'
@@ -49,6 +53,8 @@ export interface Habits {
   readonly rides?: number
   readonly coasters?: number
   readonly ridesFirst?: boolean
+  /** He serves the board: the egg that fills an order, one he has or one that is for sale, wherever that pays. */
+  readonly orders?: boolean
   /** The areas in the order he buys them, before the cheapest. */
   readonly order?: readonly HeartId[]
 }
@@ -273,6 +279,7 @@ export function nextClick(isle: Isle, player: IslePlayer, breeds: Breeds = 'none
   H = habits
   if (isle.day === 0 && isle.areas.length === 1 && isle.areas[0]!.site.pens.length === 0) rideFound.clear()
   if (H.loan === 'all' && isle.loanM + LOAN.stepM <= loanMostM(isle)) return { do: 'loan', take: true }
+  if (H.orders) { const a = orderClick(isle); if (a) return a }
   if (H.loan === 'never') return choose(isle, player)
   // What the nursery wants comes before anything else a click could do, with what the bank would lend in hand as for the rest.
   if (breeds !== 'none') {
@@ -376,4 +383,33 @@ function rideClick(isle: Isle, rng: Rng): Choice | null {
     if (coasters < (H.coasters ?? 0)) found('coaster', () => goodCoaster(lent(a, isle.day), rng.fork(`coaster${a.id}`), 45, 40))
   }
   return out.sort((x, y) => y.worth - x.worth)[0] ?? null
+}
+
+/** What the board pays him most for, over what he gives for it. */
+function orderClick(isle: Isle): AreaAct | null {
+  const { orders } = isle.bred
+  if (!orders.length) return null
+  let top: { act: AreaAct; gain: number } | null = null
+  const add = (act: AreaAct, gain: number, least: number): void => { if (gain > least && (!top || gain > top.gain)) top = { act, gain } }
+  for (const o of orders) {
+    for (const g of mayGo(isle, o).slice(0, 6)) {
+      const s = g.who.species, gives = g.who.at.kind === 'pen' ? animalPriceM(isle, s) + 1.5 : g.who.at.kind === 'crate' ? FB_SPECIES[s].priceM * 0.5 : youngPriceM(isle.areas.find((a) => a.brood)?.brood ?? { sold: [] } as never, s, g.who.genes)
+      add({ do: 'send', order: o.key, from: g.who.at }, sentM(o, g.who, g.share) - gives, 1)
+    }
+    for (const s of Object.keys(FB_SPECIES) as SpeciesId[]) {
+      const genes = forSale(isle, s), share = fills(o, { species: s, genes }), priceM = animalPriceM(isle, s)
+      if (share === 0 || priceM + 3 > isle.cashM) continue
+      const gain = sentM(o, { species: s, genes }, share) - priceM - 1.5
+      if (gain <= 3 || (top && gain <= (top as { gain: number }).gain)) continue
+      const at = look(isle, createRng(isle.seed).fork(`order:${o.key}:${s}:${isle.day}`), 12, (corner, turn) => ({ do: 'site', area: 'landing', action: { type: 'pen', species: s, corner, turn, fence: 'wire' } }), (t) => -t.priceM)
+      if (at) add(at.act, gain - (at.tried.priceM - priceM), 3)
+    }
+  }
+  // Of a clutch on the lamp the one somebody has asked for.
+  for (const a of isle.areas) for (const c of a.brood?.clutches ?? []) if (!c.settled && c.days > 0) {
+    const worth = (i: number): number => Math.max(0, ...orders.map((o) => { const share = fills(o, { species: c.species, genes: c.eggs[i]!.genes }); return share > 0 ? sentM(o, { species: c.species, genes: c.eggs[i]!.genes }, share) : 0 }))
+    const i = c.eggs.map((_, k) => k).filter((k) => !c.kept.includes(k)).sort((x, y) => worth(y) - worth(x))[0]
+    if (i !== undefined && worth(i) > 0) add({ do: 'egg', area: a.id, clutch: c.key, egg: i }, 0.5, 0)
+  }
+  return (top as { act: AreaAct } | null)?.act ?? null
 }

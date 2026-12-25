@@ -58,6 +58,8 @@ export const ISLE_WAYS: Readonly<Record<string, IsleWay>> = {
   zooAsk: { ...WISE, zoo: 'onlyAsk' },
   zooAtOnce: { ...WISE, zoo: 'atOnce' },
   zooStays: { ...WISE, zoo: 'stays12' },
+  serves: { orders: true },
+  servesBreeds: { orders: true, breeds: 'goal' },
   firstStables: { order: ['stables', 'aviary', 'hatchery', 'safari'] },
   firstCliffs: { order: ['aviary', 'stables', 'hatchery', 'safari'] },
   firstHatchery: { order: ['hatchery', 'stables', 'aviary', 'safari'] },
