@@ -21,6 +21,7 @@ import { areaOf, type Happened, type Isle, type Jar, type Order, type Want } fro
 import { penById, sideOf } from '../../core/frontback/park.ts'
 import { SURE, createTwice, isMuch } from '../running/twice.ts'
 import { esc, money } from '../builder/panels.ts'
+import { isPressed } from '../builder/press.ts'
 import { SAY_BROOD, eggsWhen, pairSays } from './broodWords.ts'
 import { animalName } from '../../core/view/fbWords.ts'
 import { COPY_NAME, DAYS_LEFT, type Longer, ORDER_FROM, SAY_BREED, SAY_BREEDS, SAY_LAB, SAY_ORDER, WAY_SAYS, calledBy, copySays, lookSays, rowsOf } from './breedWords.ts'
@@ -258,7 +259,7 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
   let stripFor: { readonly html: string | undefined; readonly most: number; readonly small: boolean } = { html: undefined, most: 0, small: false }
   const set = (el: HTMLElement, cls: string, html: string): void => {
     if (el.className !== cls) el.className = cls
-    if (kept.get(el) === html) return
+    if (kept.get(el) === html || isPressed(el)) return
     // A name being typed is not drawn over.
     const typing = el.contains(document.activeElement) && document.activeElement instanceof HTMLInputElement ? document.activeElement : null
     if (typing) { const at = typing.selectionStart; kept.set(el, html); el.innerHTML = html; const again = el.querySelector('input'); again?.focus(); again?.setSelectionRange(at, at); return }
