@@ -15,7 +15,8 @@ import { signedDistance } from '../../geom/shapes.ts'
 import { ANIMAL_UNSEEN, ANIMAL_WAY, BIG_ONE, BIG_ONE_NIGHT, STRIKE_WARNING, FLOCK, FODDER, HEADLINE, LARGE, LONG, REACH, HUNTER_SIGHT, LEADER_PATROL, RELAY_SEARCH, SMALL, TRUCE } from '../../data/animals.ts'
 import { SITE, TICK_HZ, TICK_SECONDS } from '../../data/scale.ts'
 import { createRng } from '../../rng.ts'
-import { COMPANION, FLARE, HOLDS, JOB, SAVE, SCENE_HOLD } from '../../data/breach.ts'
+import { COMPANION, FLARE, HOLDS, JOB, PLAYER, SAVE, SCENE_HOLD } from '../../data/breach.ts'
+import { bodyOf } from '../player.ts'
 import { seesFlare } from '../flare.ts'
 import { GUARD_SCENE, NIGHT_PRINT } from '../../data/look.ts'
 import { KEEPER_EARS } from '../../data/room.ts'
@@ -1166,8 +1167,8 @@ function stepHeld(t: Tick, a: Actor, home: Vec2): Actor {
   if (a.mode !== 'charge' && t.growls && t.resting) return { ...a, mode: 'home', facing: yawTo(a.at, t.player.at) }
   if (a.mode !== 'charge') t.events.push({ kind: 'charge', actor: a.id, at: a.at })
   const coming = a.mode !== 'charge' && t.growls ? told(t, a.id, a) : a
-  const moved = { ...walkTo(t, coming, t.player.at, paceOf(a)), mode: 'charge' as const }
-  if (!reaches(t, moved)) return moved
+  const moved = { ...walkTo(t, coming, t.player.at, paceOf(a)), mode: 'charge' as const, timer: a.mode === 'charge' ? a.timer + TICK_SECONDS : 0 }
+  if (!reaches(t, moved) && !cornered(t, moved)) return moved
   // R139: unwarned, it stands over you, telling, until its hit may land.
   const hit = land(t, moved, SPECIES[a.kind as keyof typeof SPECIES].breach.role.kind === 'large')
   if (hit.held) return hit.held
@@ -1215,8 +1216,8 @@ function stepKept(t: Tick, a: Actor): Actor {
     if (a.mode !== 'charge' && t.growls && t.resting) return { ...bare, mode: 'home', facing: yawTo(a.at, t.player.at) }
     if (a.mode !== 'charge') t.events.push({ kind: 'charge', actor: a.id, at: a.at })
     const coming = a.mode !== 'charge' && t.growls ? told(t, a.id, bare) : bare
-    const moved = { ...walkTo(t, coming, t.player.at, paceOf(a)), mode: 'charge' as const }
-    if (!reaches(t, moved)) return moved
+    const moved = { ...walkTo(t, coming, t.player.at, paceOf(a)), mode: 'charge' as const, timer: a.mode === 'charge' ? a.timer + TICK_SECONDS : 0 }
+    if (!reaches(t, moved) && !cornered(t, moved)) return moved
     const hit = land(t, moved, true)
     return hit.held ?? { ...moved, mode: 'rest', timer: KEEPER_EARS.stunnedKeepsAwaySeconds }
   }
@@ -1986,6 +1987,15 @@ function siteNeighbours(c: number): number[] {
 
 function reaches(t: Tick, a: Pick<Actor, 'at' | 'feet' | 'kind'>): boolean {
   return !t.safe && distance(a.at, t.player.at) <= REACH.largeMetres + EPSILON && jawsReach(t.level, a, t.player)
+}
+
+/**
+ * Its head is at one who has nowhere to go. It comes no nearer to him than its own length (shoulder.ts), farther off than `reaches` asks, and until 2026-12-25 a stegosaurus in its stall held him in the
+ * corner of it for good: it could not strike, and would not go. After so long before him it strikes, and goes home from it.
+ */
+function cornered(t: Tick, a: Pick<Actor, 'at' | 'feet' | 'kind' | 'facing' | 'timer'>): boolean {
+  const body = bodyOf(a.kind)
+  return body !== null && !t.safe && a.timer >= LARGE.cornersSeconds && distance(a.at, t.player.at) <= body.half + body.wide + PLAYER.radius + 0.3 && Math.abs(turnFrom(a.facing, yawTo(a.at, t.player.at))) < 0.4 && jawsReach(t.level, a, t.player)
 }
 
 /** lane/pack, 2026-12-19: one tick's walk as the animals walk, for the second fight's followers (pack.ts). */
