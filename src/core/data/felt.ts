@@ -29,23 +29,23 @@ export const FELT = {
   /**
    * Where it can be shown (animals/bigShown.ts). A body is seen to `shut` metres, and with the air opened for it to `open`. It begins its walk `begins` metres from him, at least `ahead` of them the way he
    * looks, and walks `metres` across to a place `over` metres to the other side of his way and so much `deeper` or less; it is never nearer than `nearest`, stand he or walk on. It is in his `picture` (radians
-   * to either side of its middle), from its `legs` to its `head` (metres over its feet), for `least` seconds or it does not go, looked at `every` so often, no tree's crown and no bridge before it; the sky behind all of it, at its `shoulders`, is
+   * to either side of its middle), from its `legs` to its `head` (metres over its feet), for `least` seconds if he stands and if he walks on, or it does not go: a second as far off as the first of `clear` counts whole, as far as the last not at all; looked at `every` so often, no tree's crown and no bridge before it; the sky behind all of it, at its `shoulders`, is
    * worth `sky` seconds more; a line worth `enough` is taken at once.
    */
   shown: {
-    shut: 25, open: 42, begins: [38, 64], ahead: 26, over: [18, 12, 26, 36], deeper: [0, 8, -8, 16, -16, 24], metres: [24, 66], nearest: 23, picture: 0.56, least: 3.4, every: 0.8, legs: 1.9, head: 4.6, shoulders: 3.2, sky: 2, enough: 7.5,
+    shut: 25, open: 47, clear: [36, 46], begins: [33, 56], ahead: 24, over: [18, 12, 26, 36], deeper: [0, 8, -8, 16, -16, 24], metres: [24, 66], nearest: 22, picture: 0.56, least: [1.8, 3], every: 0.8, legs: 1.9, head: 4.6, shoulders: 3.2, sky: 2, enough: 6,
     /** A tree's crown: so wide about its trunk, from so high over its foot to so high. A bridge's boards and rails: from so far under what one walks on to so far over it. */
     hides: { crown: 2.2, from: 2.4, to: 7, deck: [-0.6, 1.15] },
     /** Heard so many seconds before it sets out: its tread, twice, `heard` so many seconds in, as loud as `loud` says. */
     lead: 2, heard: [0, 1.15], loud: [0.55, 0.75],
     /** To be before him it is set down, out of his hearing (`unheard` metres) from where to where, by one of these `places`, metres down the way he is on (within `onWay` of it; else straight before him, `straightOn` at most), `waits` metres ahead of and beside it, and stands there `seconds`. */
-    unheard: 65, places: [40, 80, 60, 100, 50, 120, 70, 140, 30], onWay: 14, straightOn: 30, waits: { ahead: [44, 36, 52], aside: [-20, 20, -30, 30, -12, 12], seconds: 60 },
+    unheard: 65, places: [40, 80, 60, 100, 50, 120, 70, 140, 30], onWay: 14, straightOn: 30, waits: { ahead: [40, 34, 46], aside: [-20, 20, -30, 30, -12, 12], seconds: 60 },
     /** Standing there within reach of his eyes and not to be shown, it takes some strides one of so many `ways`, so many `metres`. */
     aside: { ways: 12, metres: [13, 22] },
     /** He has come upon it: off it goes, so many metres straight away from him or turned so far from that, radians. */
     off: { metres: [44, 30, 18], turns: [0, 0.35, 0.7, 1.05, 1.4] },
     /** Till then it is about so far from him, and he does not come nearer to it than `passes`. */
-    about: 90, passes: 34,
+    about: 90, passes: 28,
     /**
      * On its line it goes straight, over what is no higher than `over`, through planting `planted` metres high, up and down a `bank` in one pace, as `wide` to each side and as `tall` as it is, looked at
      * `every` so many metres. Its feet are where the ground is on the whole under a body so `long` to either side, and go up and down at `climbs` metres a second; it `turns` so many degrees a second.

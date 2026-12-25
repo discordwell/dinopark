@@ -124,7 +124,7 @@ function hidden({ trees, decks }: Over, eye: Spot, at: Spot): boolean {
   })
 }
 
-/** What the line is worth, seconds: how long he has it whole in his picture, the lesser of standing and walking on, and more where the sky is behind it. Null: not long enough. */
+/** What the line is worth, seconds: how long he has it whole in his picture, walking on and, for half as long, standing, and more where the sky is behind it. Null: not long enough. */
 function worthOf(level: BreachLevel, he: Looks, ahead: Vec2, from: Vec2, to: Vec2): number | null {
   const long = distance(from, to), step = PACE * S.every, n = Math.floor(long / step), all = oversOf(level)
   const near = (p: Vec2): boolean => distance(p, he.at) < S.open + 4
@@ -132,24 +132,25 @@ function worthOf(level: BreachLevel, he: Looks, ahead: Vec2, from: Vec2, to: Vec
   let stands = 0, walks = 0, sky = 0, looks = 0
   for (let k = 1; k <= n; k++) {
     const t = k * S.every, at = add(from, scale(sub(to, from), (k * step) / long)), foot = groundAt(level, at), far = seenTo(t, long - k * step)
-    const sees = (eyeAt: Vec2): boolean => {
-      const off = distance(at, eyeAt)
-      if (off > far - 2 || Math.abs(wrapAngle(yawOf(eyeAt, at) - he.yaw)) > S.picture) return false
+    /** How clearly he has it before him there, 0 to 1. */
+    const sees = (eyeAt: Vec2): number => {
+      const off = distance(at, eyeAt), clearly = Math.min(1, (S.clear[1]! - off) / (S.clear[1]! - S.clear[0]!))
+      if (clearly <= 0 || off > far - 2 || Math.abs(wrapAngle(yawOf(eyeAt, at) - he.yaw)) > S.picture) return 0
       const eye: Spot = { x: eyeAt.x, z: eyeAt.z, y: groundAt(level, eyeAt) + PLAYER.eyeHeight }
-      if (!clear(level, eye, { ...at, y: foot + S.legs }) || !clear(level, eye, { ...at, y: foot + S.head }) || hidden(over, eye, { ...at, y: foot + S.shoulders })) return false
+      if (!clear(level, eye, { ...at, y: foot + S.legs }) || !clear(level, eye, { ...at, y: foot + S.head }) || hidden(over, eye, { ...at, y: foot + S.shoulders })) return 0
       looks++
       // The ground behind its shoulders, as far as the air is open: none.
       const past = S.open / off, end = { x: eyeAt.x + (at.x - eyeAt.x) * past, z: eyeAt.z + (at.z - eyeAt.z) * past }
       if (groundAt(level, end) < eye.y + (foot + S.shoulders - eye.y) * past) sky++
-      return true
+      return clearly
     }
-    if (sees(he.at)) stands++
-    if (sees(add(he.at, scale(ahead, PLAYER.walk * (S.lead + t))))) walks++
+    stands += sees(he.at) * S.every
+    walks += sees(add(he.at, scale(ahead, PLAYER.walk * (S.lead + t)))) * S.every
     // What is left cannot be enough.
-    if (Math.min(stands, walks) + n - k < S.least / S.every) return null
+    const left = (n - k) * S.every
+    if (stands + left < S.least[0]! || walks + left < S.least[1]!) return null
   }
-  const seconds = Math.min(stands, walks) * S.every
-  return seconds < S.least ? null : seconds + (S.sky * sky) / Math.max(1, looks)
+  return stands < S.least[0]! || walks < S.least[1]! ? null : Math.min(walks, 2 * stands) + (S.sky * sky) / Math.max(1, looks)
 }
 
 const ways = new WeakMap<BreachLevel, Map<number, readonly Vec2[]>>()
