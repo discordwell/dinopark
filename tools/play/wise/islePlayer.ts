@@ -23,7 +23,7 @@ import { jeepGateCells, rangeLand } from '../../../src/core/areas/range.ts'
 import { readIsle } from '../../../src/core/areas/reading.ts'
 import { rideGates, rideOn } from '../../../src/core/areas/ride.ts'
 import { groundOf } from '../../../src/core/areas/site.ts'
-import { areaOf, nextArea, type Area, type Isle } from '../../../src/core/areas/state.ts'
+import { areaOf, areaPriceM, nextArea as cheapest, type Area, type Isle } from '../../../src/core/areas/state.ts'
 import { buildingsOf } from '../../../src/core/frontback/park.ts'
 import { lent } from '../../../src/core/areas/site.ts'
 import { goodLine } from '../../../src/core/running/lineBuilders.ts'
@@ -49,6 +49,8 @@ export interface Habits {
   readonly rides?: number
   readonly coasters?: number
   readonly ridesFirst?: boolean
+  /** The areas in the order he buys them, before the cheapest. */
+  readonly order?: readonly HeartId[]
 }
 export const ISLE_PLAYERS: readonly IslePlayer[] = ['sensible', 'zookeeper', 'hasty']
 
@@ -56,6 +58,8 @@ export const ISLE_PLAYERS: readonly IslePlayer[] = ['sensible', 'zookeeper', 'ha
 let H: Habits = {}
 const fenceOf = (s: SpeciesId): 'wire' | 'electric' => (H.fence === 'all' || (H.fence === 'hunters' && isHunter(s)) ? 'electric' : 'wire')
 
+/** The next area he buys: of his own order, or the cheapest. */
+const nextArea = (isle: Isle): ReturnType<typeof cheapest> => { const id = H.order?.find((x) => !areaOf(isle, x) && areaPriceM(isle, x) !== null); return id ? { id, priceM: areaPriceM(isle, id)! } : cheapest(isle) }
 type Ok = Extract<Tried, { ok: true }>
 export interface Choice { readonly act: AreaAct; readonly worth: number; readonly tried: Ok }
 
