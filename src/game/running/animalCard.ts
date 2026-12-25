@@ -22,6 +22,7 @@ import { PEN_WORDS } from '../../core/view/gardenWords.ts'
 import { CARD_WORDS } from '../../core/view/runWords.ts'
 import { clearOf } from '../builder/boxPlace.ts'
 import { createPanel, esc, marksWhole, money } from '../builder/panels.ts'
+import { isPressed } from '../builder/press.ts'
 import { picture } from './overheads.ts'
 
 export const CARD_CSS = `
@@ -217,7 +218,7 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
   })
 
   const set = (of: HTMLElement, html: string): void => {
-    if (of.dataset.html === html) return
+    if (of.dataset.html === html || isPressed(of)) return
     of.dataset.html = html
     of.innerHTML = html
   }
