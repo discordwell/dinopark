@@ -11,22 +11,24 @@ export const ROBBED = 120
 export const CARBINE = 140
 
 const plate = '#97a49d', iron = '#243235', steel = '#819591', black = '#10191e'
-const brass = ['#c87711', '#ed9f1c', '#ffd248', '#c47112', '#eda721', '#ffdb59'] as const
+const brass = ['#c87711', '#ed9f1c', '#ffd248', '#c47112', '#ffdb59'] as const
 
 // A shoulder, a short straight neck, then the copper point. The heel and the primer
 // only show on the rounds that have rolled out of the clips. All take the hut's light.
 function cartridge(m: Cut, loose = false) {
-  m.lathe((i, j) => j === 1 ? '#ffcd53' : brass[i]!, [
-    [0, 0.041, 0.041], [0.167, 0.04, 0.04], [0.19, 0.024, 0.024], [0.222, 0.024, 0.024],
-  ], 6, false)
-  const neck = ring(6, (s, c) => [0.024 * s, 0.222, 0.024 * c])
-  for (let i = 0; i < 6; i++) {
-    m.tri(i % 3 === 2 ? '#a44927' : '#5c281a', neck[i]!, neck[(i + 1) % 6]!, [0, 0.312, 0])
+  const copper = (i: number) => i === 4 || i === 2 ? '#aa4e2d' : '#5c281a'
+  m.lathe((i, j) => j === 3 ? copper(i) : j === 1 ? '#ffcd53' : brass[i]!, [
+    [0, 0.041, 0.041], [0.167, 0.04, 0.04], [0.19, 0.024, 0.024],
+    [0.22, 0.024, 0.024], [0.264, 0.019, 0.019],
+  ], 5, false)
+  const nose = ring(5, (s, c) => [0.019 * s, 0.264, 0.019 * c])
+  for (let i = 0; i < 5; i++) {
+    m.tri(copper(i), nose[i]!, nose[(i + 1) % 5]!, [0, 0.312, 0])
   }
   if (loose) {
-    m.lathe((_, j) => j ? '#542718' : '#ffd96a', [[-0.026, 0.044, 0.044], [-0.011, 0.044, 0.044], [0, 0.041, 0.041]], 6, false)
-    m.disc('#db993d', 0, -0.026, 0, 0.044, 0.044, 6)
-    m.disc('#674024', 0, -0.028, 0, 0.015, 0.015, 6)
+    m.lathe((_, j) => j ? '#542718' : '#ffd96a', [[-0.026, 0.044, 0.044], [-0.011, 0.044, 0.044], [0, 0.041, 0.041]], 5, false)
+    m.disc('#db993d', 0, -0.026, 0, 0.044, 0.044, 5)
+    m.disc('#674024', 0, -0.028, 0, 0.015, 0.015, 5)
   }
 }
 
@@ -37,28 +39,26 @@ const clips = [
   [0.357, -0.144, [13, 11, 12, 14]],
 ] as const
 
-function load(m: Cut, rounds: number) {
-  // The last clip takes its dark packing with it, baring the steel underneath.
-  m.at([0, 0.694, 0], 0, () => m.panel('#151d1c', 0, 0, 0, 1.08, 0.68), 1, 0, -PI / 2)
+function load(m: Cut, rounds: number, rifle: boolean) {
   for (const [x, z, slots] of clips) {
     if (rounds < slots[1]) continue
-    m.box(iron, x, 0.722, z, 0.351, 0.062, 0.13)
-    m.panel(steel, x, 0.742, z + 0.066, 0.351, 0.014)
+    m.box(iron, x, 0.032, z, 0.351, 0.062, 0.13)
+    m.panel(steel, x, 0.052, z + 0.066, 0.351, 0.014)
     for (const [i, slot] of slots.entries()) {
       if (rounds < slot) continue
-      m.at([x + (i - 1.5) * 0.088, 0.711, z], 0, () => cartridge(m), 1, -0.37, -0.38)
+      m.at([x + (i - 1.5) * 0.088, 0.021, z], 0, () => cartridge(m), 1, -0.37, rifle ? -0.97 : -0.38)
     }
   }
-  if (rounds >= 3) m.at([-0.46, 0.732, 0.18], 0.42, () => cartridge(m, true), 1, -PI / 2)
-  if (rounds >= 5) m.at([0.096, 0.732, 0.19], 0.64, () => cartridge(m, true), 1, -PI / 2)
+  if (rounds >= 3) m.at([-0.47, 0.042, 0.203], 0.32, () => cartridge(m, true), 1, -PI / 2)
+  if (rounds >= 5) m.at([0.096, 0.042, 0.19], 0.64, () => cartridge(m, true), 1, -PI / 2)
 }
 
-// Rest the comb on the raised rim, with the magazine just over the front.
-// Tip the sights away from the walk so the side shows from above.
+// Rest the stock on the raised back rim and tip the sights away from the walk
+// so the broad side shows both from above and from the approach.
 function carbine(m: Cut) {
   const wood = '#ba6432'
-  m.box(iron, -0.357, 0.748, 0.325, 0.102, 0.116, 0.116)
-  m.at([0, 0.899, 0.291], 0, () => {
+  m.box(iron, -0.357, 0.749, -0.3, 0.102, 0.118, 0.146)
+  m.at([0, 0.899, -0.299], 0, () => {
     m.surface = tile.enamelRed
     // Heel, comb and wrist of the wooden stock.
     const stock = [[-0.494, -0.117, 0.032], [-0.304, -0.071, 0.026], [-0.245, -0.04, 0.003], [-0.176, -0.053, 0.036]] as const
@@ -72,22 +72,22 @@ function carbine(m: Cut) {
     m.quad('#ed9641', [-0.488, -0.016, 0.038], [-0.317, 0.013, 0.038], [-0.305, 0.026, 0.038], [-0.488, 0.031, 0.038])
     m.box(black, -0.494, -0.043, 0, 0.023, 0.155, 0.084)
     m.beam(wood, [-0.159, -0.028, 0], [-0.198, -0.158, 0], 0.054, 0.058)
-    m.box('#253337', -0.038, 0, 0, 0.281, 0.107, 0.095)
-    m.box('#3b4745', 0.164, -0.008, 0, 0.148, 0.082, 0.076)
-    m.box(steel, -0.022, 0.031, 0, 0.326, 0.022, 0.099)
+    m.box('#324751', -0.038, 0, 0, 0.281, 0.107, 0.095)
+    m.box('#445454', 0.164, -0.008, 0, 0.148, 0.082, 0.076)
+    m.box('#9dafab', 0.007, 0.031, 0, 0.384, 0.029, 0.099)
     m.panel(black, -0.04, 0, 0.051, 0.108, 0.03)
     for (let i = 0; i < 4; i++) m.panel(black, 0.116 + 0.029 * i, -0.008, 0.04, 0.013, 0.046)
     m.box(black, -0.117, 0.069, 0, 0.046, 0.044, 0.045)
-    m.box(steel, -0.004, -0.131, 0, 0.094, 0.167, 0.068)
-    m.box(black, -0.004, -0.211, 0, 0.11, 0.023, 0.075)
-    for (const x of [-0.021, 0.012]) m.panel(iron, x, -0.134, 0.035, 0.012, 0.108)
-    m.panel(steel, -0.1, -0.093, 0, 0.116, 0.013)
+    m.box(steel, 0.018, -0.131, 0, 0.094, 0.167, 0.068)
+    m.box(black, 0.018, -0.211, 0, 0.11, 0.023, 0.075)
+    for (const x of [0.001, 0.034]) m.panel(iron, x, -0.134, 0.035, 0.012, 0.108)
+    m.panel(steel, -0.09, -0.093, 0, 0.143, 0.013)
     m.panel(steel, -0.122, -0.069, 0, 0.012, 0.04)
     // Blued barrel, foresight and the widened muzzle of fp.rifle.
     m.box('#39494d', 0.356, 0.009, 0, 0.267, 0.048, 0.045)
     m.box(black, 0.462, 0.009, 0, 0.079, 0.064, 0.064)
-    m.panel('#b8c4bc', 0.329, 0.023, 0.024, 0.191, 0.019)
-    m.panel(steel, 0.462, 0.026, 0.034, 0.079, 0.022)
+    m.panel('#c4d0ca', 0.329, 0.019, 0.024, 0.191, 0.024)
+    m.panel(steel, 0.462, 0.024, 0.034, 0.079, 0.027)
     m.box(steel, 0.293, 0.051, 0, 0.023, 0.089, 0.029)
     m.surface = tile.enamel
   }, 1, 0, -0.31)
@@ -131,8 +131,12 @@ function tray(press: Press, rounds: number, robbed: boolean, rifle: boolean): Cu
     m.at([0, 0.755, 0], 0, insert, 1, 0.06, 0.41)
     return m
   }
-  m.at([0, 0.69, 0], 0, insert)
-  if (rounds > 0) load(m, rounds)
+  // The clips lie lower in their packing under the gun. Lifting the last clip
+  // takes the packing with it, baring the steel insert.
+  if (rounds > 0) {
+    m.box('#151d1c', 0, 0.677, 0, 1.1, 0.026, 0.7)
+    m.at([0, 0.69, rifle ? 0.14 : 0], 0, () => load(m, rounds, rifle), rifle ? 0.82 : 1)
+  } else m.at([0, 0.69, 0], 0, insert)
   if (rifle) carbine(m)
   return m
 }

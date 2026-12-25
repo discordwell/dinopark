@@ -46,7 +46,7 @@ function egg(m: Cut, lean: number, seed: number, cracked: boolean) {
     return [a[0] + u * (b[0] - a[0]), y + v * (top - y), a[2] + u * (b[2] - a[2])]
   }
   const height = Math.hypot(0.15 * Math.cos(lean), 0.105 * Math.sin(lean))
-  m.at([0, 0.04 + height, 0], 0, () => {
+  m.at([0, 0.041 + height, 0], cracked ? 0.29 : seed * 0.1, () => {
     for (let i = 0; i < 8; i++) {
       m.tri(buff, [0, -0.16, 0], point(i + 1, 0), point(i, 0))
       m.tri(ivory, point(i, 5), point(i + 1, 5), [0, 0.16, 0])
@@ -100,15 +100,15 @@ function nest(m: Cut, x: number, y: number, seed: number, lean?: number) {
 }
 
 function halfShell(m: Cut, x: number, z: number, tip: number) {
-  m.at([x, 0.075, z], 0, () => {
+  m.at([x, 0.065, z], 0, () => {
+    const side = (k: number) => round(0.088, k, 8, 0.062)
+    const edge = (k: number) => round(0.108, k, 8, k % 2 ? 0.173 : 0.09)
     for (let i = 0; i < 8; i++) {
-      const side = (k: number) => round(0.094, k, 8, 0.07)
-      const edge = (k: number) => round(0.108, k, 8, k % 2 ? 0.177 : 0.092)
       m.tri(buff, [0, 0, 0], side(i + 1), side(i))
       m.quad(i % 3 ? ivory : buff, side(i), side(i + 1), edge(i + 1), edge(i))
+      m.tri('#653d22', side(i), side(i + 1), [0, 0.021, 0])
     }
-    m.disc('#61432a', 0, 0.071, 0, 0.094, 0.094, 8)
-  }, 1, tip, 0.35)
+  }, 1, tip, -0.17)
 }
 
 const PIECES: readonly ((m: Cut) => void)[] = [
@@ -143,14 +143,14 @@ const PIECES: readonly ((m: Cut) => void)[] = [
         m.tri(K.iron, [x, y, -1.17], [x, y, face], [x, y - 0.23, face])
       }
     }
-    nest(m, -0.52, 1.17, 0, 1.06)
+    nest(m, -0.55, 1.17, 0, 0.82)
     nest(m, -0.025, 1.17, 1, -0.51)
-    nest(m, 0.5, 1.17, 2, -1.34)
+    nest(m, 0.53, 1.17, 2, -1.24)
     nest(m, -0.49, 0.69, 3, -1.18)
     nest(m, 0.02, 0.69, 4, 0.68)
     nest(m, 0.51, 0.69, 5)
-    halfShell(m, 0.31, -0.64, 0.36)
-    halfShell(m, 0.59, -0.82, -0.39)
+    halfShell(m, 0.31, -0.64, 0.39)
+    halfShell(m, 0.62, -0.68, -0.28)
     m.surface = tile.enamel
     m.box(K.iron, 0, 1.78, face + 0.2, 1.73, 0.06, 0.34)
     m.surface = tile.interlock
