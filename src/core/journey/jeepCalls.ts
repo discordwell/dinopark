@@ -39,6 +39,10 @@ export interface Motor {
   readonly sill?: ActorId
 }
 
+/** R375: whether one that ran with it `since` then has run itself out: no more of it than for so long, and over its last stretch two pairs come on all the same, to where he gets down. */
+export const isBlown = (motor: Motor, m: PairMind, tick: Tick): boolean =>
+  byMotor(m) && motor.dead === undefined && motor.held !== true && motor.pace > J.tired && ((tick as number) - (m.since as number)) / TICK_HZ > J.seconds && (motor.left >= J.last || (m.follows!.rank ?? 0) >= J.end)
+
 /** The line a pair goes by that goes by a motor, where a gondola's has its number. */
 export const MOTOR_LINE = -1
 const J = JEEP.calls
@@ -73,9 +77,7 @@ export function followMotor(level: BreachLevel, tick: Tick, motor: Motor | undef
     const side = { x: -motor.ahead.z, z: motor.ahead.x }, gap = near(pair, motor.at)
     if (goes) {
       // It is near its end, or a large one is in the way: they hang back, and lose it by degrees.
-      const ran = ((tick as number) - (m.since as number)) / TICK_HZ, blown = ran > J.seconds && motor.pace > J.tired, back = blown || motor.left < J.last || motor.held === true
-      // R375: blown, they stop in the road behind him, and are not there when he gets down.
-      if (blown && (motor.left >= J.last || k >= J.end) && motor.held !== true) { say(m, 'givesUp'); return lets(m, 'givingUp') }
+      const ran = ((tick as number) - (m.since as number)) / TICK_HZ, drawnIn = motor.sill !== undefined && pair.some((a) => a.id === motor.sill), back = (ran > J.seconds && !drawnIn) || motor.left < J.last || motor.held === true
       const at = add(motor.at, scale(motor.ahead, back ? -J.back : 1.5 - J.behind * k + motor.pace * 0.55))
       const { close: _c, ...follows } = m.follows!, sill = back ? undefined : motor.sill
       return { ...m, follows: { ...follows, ...(sill !== undefined && pair.some((a) => a.id === sill) ? { close: { actor: sill, at: motor.at, ahead: motor.ahead, pace: motor.pace } } : {}), at: spot(at), side, pace: back ? J.tired : Math.min(J.pace, Math.max(4.4, motor.pace + (gap - 5) * 0.35)) } }

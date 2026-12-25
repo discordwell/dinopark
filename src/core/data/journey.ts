@@ -209,7 +209,7 @@ export const JEEP = {
   /** What it calls: from how far, starting and running; how many pairs go with it at once; what they keep to its side and behind; how fast they can go. */
   calls: { starter: 45, metres: 100, pairs: 3, /** With those that have fallen back, no more than so many; and over its last stretch none joins once so many are with it. */ most: 5, end: 2, beside: 4.6, behind: 2.4, pace: 11,
     /** They run beside it for so long: then they have run themselves out, stop in the road behind it and are seen to (R375; until then all of them came on after it, to where he got down). Over its last metres they fall behind at `tired`, and come on. Beside a large one that stands before it they keep back so far. */
-    seconds: 12, last: 115, tired: 5, back: 15, /** None joins from nearer than this to where it will stop, once it is near that. */ clear: 45, /** So long after it has stopped nothing goes by it any more. */ after: 75 },
+    seconds: 12, /** and they have no breath for him again for so long, seconds. */ breath: 16, last: 115, tired: 5, back: 15, /** None joins from nearer than this to where it will stop, once it is near that. */ clear: 45, /** So long after it has stopped nothing goes by it any more. */ after: 75 },
   /**
    * One of them at his window (jeepWindow.ts): not before he has driven for `first` seconds, nor again within `again`; it runs level with him, no farther off than `beside`; it barks, and after
    * `warns` it bites unless the wheel was over by `leans` of its way. Drawn in it runs `near` off the jeep's middle, level with the window. None with less than `least` metres to go, standing still or not.

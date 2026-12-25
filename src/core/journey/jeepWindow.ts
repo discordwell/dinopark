@@ -9,18 +9,34 @@
  */
 import type { AnimalTickResult, BreachState } from '../../contract/breach.ts'
 import type { GameEvent } from '../../contract/game.ts'
+import type { PackId } from '../../contract/ids.ts'
 import type { JeepNight } from '../../contract/journey.ts'
 import { JEEP } from '../data/journey.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import * as exact from '../geom/exactMath.ts'
 import { sub } from '../geom/vec2.ts'
-import { byMotor, type Motor } from './jeepCalls.ts'
+import { byMotor, isBlown, type Motor } from './jeepCalls.ts'
 
 const W = JEEP.sill
 type Hits = AnimalTickResult['hits']
 
-/** The jeep he drives a tick later, who is at its window, and the bite if there is one. */
-export function atTheWindow(b: BreachState, motor: Motor | undefined, events: GameEvent[]): { readonly state: BreachState; readonly hits: Hits } {
+/** A pair that is with it no more: it gives the long call, and has no breath for him for a while, so that he sees it stay behind. Until R375 it took the motor up again in the same second. */
+function leftBehind(b: BreachState, pack: PackId, events: GameEvent[]): BreachState {
+  const lead = b.actors.find((a) => a.pack === pack && a.mode !== 'dead')
+  if (lead !== undefined) events.push({ kind: 'prowl', pack, actor: lead.id, at: lead.at, what: 'givesUp' })
+  return {
+    ...b, actors: b.actors.map((a) => (a.pack === pack && a.mode !== 'dead' ? { ...a, standoff: -JEEP.calls.breath } : a)),
+    prowl: b.prowl!.map((m) => { if (m.pack !== pack) return m; const { follows: _f, ...gone } = m; return { ...gone, knows: 'givingUp' as const, since: b.tick } }),
+  }
+}
+
+/** The jeep he drives a tick later, who is at its window, and the bite if there is one; and those that have run themselves out beside it stay behind. */
+export function atTheWindow(given: BreachState, motor: Motor | undefined, events: GameEvent[]): { readonly state: BreachState; readonly hits: Hits } {
+  const at = given.player.jeep === undefined ? undefined : given.jeeps![given.player.jeep.id]!.sill?.actor, by = at === undefined ? undefined : given.actors[at]!.pack
+  const b = motor === undefined ? given : (given.prowl ?? []).filter((m) => m.pack !== by && isBlown(motor, m, given.tick)).reduce((s, m) => leftBehind(s, m.pack, events), given)
+  return windowNow(b, motor, events)
+}
+function windowNow(b: BreachState, motor: Motor | undefined, events: GameEvent[]): { readonly state: BreachState; readonly hits: Hits } {
   const id = b.player.jeep?.id, n = id === undefined ? undefined : b.jeeps![id]!
   if (id === undefined || n === undefined || motor === undefined || n.road === undefined) return { state: b, hits: [] }
   const set = (to: JeepNight): BreachState => ({ ...b, jeeps: b.jeeps!.map((x, i) => (i === id ? to : x)) })
@@ -33,8 +49,8 @@ export function atTheWindow(b: BreachState, motor: Motor | undefined, events: Ga
     const first = n.sillAt === undefined, bites = motor.pace < W.fair || (first && (at.since as number) - (b.player.jeep!.since as number) < W.early * TICK_HZ)
     // Thrown off by the wheel; or too slow for him, once it has done what it can.
     if (turned === 'into' || (!bites && since >= W.gallops)) {
-      events.push({ kind: 'jeep', id, at: n.at, what: 'struck' }, { kind: 'prowl', pack: a.pack!, actor: a.id, at: a.at, what: 'givesUp' })
-      return { state: { ...set({ ...rest, sillAt: b.tick }), prowl: b.prowl!.map((m) => { if (m.pack !== a.pack) return m; const { follows: _f, ...gone } = m; return { ...gone, knows: 'givingUp' as const, since: b.tick } }) }, hits: [] }
+      events.push({ kind: 'jeep', id, at: n.at, what: 'struck' })
+      return { state: leftBehind(set({ ...rest, sillAt: b.tick }), a.pack!, events), hits: [] }
     }
     if (!bites || since < (first ? W.warnsFirst : W.warns)) return { state: turned === at.turned ? b : set({ ...n, sill: { ...at, turned: 'away' } }), hits: [] }
     const done = set({ ...rest, sillAt: b.tick, bitten: (n.bitten ?? 0) + (turned === undefined ? 1 : 0) })
