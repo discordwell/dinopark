@@ -78,7 +78,8 @@ export const BREED_CSS = `
 .breed .tabs{display:flex;gap:5px;padding:10px 14px 2px;align-items:center}.breed .tabs button{padding:5px 12px;font-size:14px}.breed .tabs em{font-style:normal;background:#1fae5d;color:#fff;border-radius:9px;padding:0 6px;font-size:12px;margin-left:4px}
 .book{left:50%;top:max(12px,calc(50% - 275px));transform:translateX(-50%);width:760px;height:560px;max-height:calc(100% - 24px);display:flex;flex-direction:column}
 .book .bd{flex:1;overflow:auto;padding:6px 14px 14px;scrollbar-width:thin}
-.board{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;align-items:stretch}.board.four{grid-template-columns:repeat(4,1fr);gap:9px}
+.board{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;align-items:stretch}.board.four{grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.board.four .note{padding:14px 9px 11px}.board.four .note .like img{width:146px}.board.four .note .who{gap:4px;padding:3px 5px;font-size:13px}.board.four .note .who svg{width:22px;height:22px}.board.four .note .who small{font-size:11px}
 .note{background:#fffdf4;border:1.5px solid #12384933;border-radius:3px;box-shadow:2px 4px 0 #0326332e;padding:14px 12px 11px;display:flex;flex-direction:column;gap:7px;position:relative;min-height:330px}
 .note:nth-child(1){transform:rotate(-.7deg)}.note:nth-child(2){transform:rotate(.5deg)}.note:nth-child(3){transform:rotate(-.3deg)}
 .note:before{content:'';position:absolute;left:50%;top:-6px;width:13px;height:13px;border-radius:50%;background:#ed4034;border:2px solid #123849}
