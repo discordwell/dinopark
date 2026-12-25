@@ -33,11 +33,14 @@ export const FELT = {
    * worth `sky` seconds more; a line worth `enough` is taken at once.
    */
   shown: {
-    shut: 33, open: 54, begins: [38, 64], ahead: 26, over: [18, 26, 36], deeper: [0, 8, -8, 16], metres: [24, 66], nearest: 23, picture: 0.56, least: 4, every: 0.8, legs: 1.1, head: 4.6, shoulders: 3.2, sky: 2, enough: 7.5,
+    shut: 33, open: 54, begins: [38, 64], ahead: 26, over: [18, 26, 36], deeper: [0, 8, -8, 16], metres: [24, 66], nearest: 23, picture: 0.56, least: 4, every: 0.8, legs: 1.9, head: 4.6, shoulders: 3.2, sky: 2, enough: 7.5,
     /** To be there before him it looks at one of these `places` a time, metres down the way he is on (within `onWay` of it; else straight before him, `straightOn` at most), and stands `waits` metres ahead of and beside it. Going there it `passes` no nearer to him, and may come `lateSeconds` after him. */
     places: [30, 45, 60, 75, 90, 110], onWay: 14, straightOn: 30, waits: { ahead: [44, 36, 52], aside: [-20, 20, -30, 30, -12, 12], seconds: 20 }, passes: 30, lateSeconds: 5,
-    /** On its line it goes straight, over what is no higher than so many metres, as `wide` to each side and as `tall` as it is, looked at `every` so many metres. */
-    strides: { over: 1.25, wide: 1.1, tall: 5, every: 0.75 },
+    /**
+     * On its line it goes straight, over what is no higher than `over`, through planting `planted` metres high, up and down a `bank` in one pace, as `wide` to each side and as `tall` as it is, looked at
+     * `every` so many metres. Its feet are where the ground is on the whole under a body so `long` to either side, and go up and down at `climbs` metres a second; it `turns` so many degrees a second.
+     */
+    strides: { over: 1.7, planted: 3.4, bank: 2.6, wide: 1.1, tall: 5, every: 0.75, long: 1.2, climbs: 4, turns: 110 },
     /** He has come to stand this near the line it walks: it goes another way; within `again` seconds of having begun, it is shown another time. */
     turnsAside: 20, again: 5,
   },

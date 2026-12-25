@@ -4,11 +4,12 @@
  * along a rim, behind a fence, at the end of a lane, it is all one here. Until 2026-12-25 such places were looked for on the flat night's grid, on which every slope and sunk pen is solid: over 12 islands
  * it crossed in 5 areas of 15 within 200 s, and in one of them he had it before him for three seconds.
  */
-import type { BreachState } from '../../../contract/breach.ts'
+import type { BreachState, HeadlineState } from '../../../contract/breach.ts'
 import type { BreachLevel } from '../../../contract/level.ts'
 import { FELT } from '../../data/felt.ts'
 import { BIG_ONE_NIGHT } from '../../data/animals.ts'
 import { PLAYER } from '../../data/breach.ts'
+import { TICK_SECONDS } from '../../data/scale.ts'
 import * as exact from '../../geom/exactMath.ts'
 import { add, distance, forward, right, scale, sub, type Spot, type Vec2 } from '../../geom/vec2.ts'
 import { clear } from '../../ground/sight.ts'
@@ -45,27 +46,37 @@ export function shownFrom(level: BreachLevel, he: Looks, from: Vec2): Shown | nu
     if (long < S.metres[0]! || long > S.metres[1]! || !keepsOff(he, ahead, from, to, long)) continue
     if (!strides(level, from, to)) continue
     const worth = worthOf(level, he, ahead, from, to)
-    if (worth !== null && (best === null || worth > best.worth)) best = { to, at: add(from, scale(sub(to, from), 0.5)), worth }
+    if (worth !== null && (best === null || worth > best.worth) && bigComesTo(level, to) !== null) best = { to, at: add(from, scale(sub(to, from), 0.5)), worth }
     if (best !== null && best.worth >= S.enough) return best
   }
   return best
 }
 
+/** What it pushes through: planting. */
+const PLANTED = /^land:(hedge|bed|thicket|reeds):/
 /**
  * Whether it walks a line straight, as an animal of its size does and not as the net has it (bigWay.ts), which takes it round every log and up no lip a raptor could not step on: over 7 islands 19 lines in
- * 20 across his way were refused for that. It strides over what is no higher than `strides.over`, up and down as much a pace, and goes under nothing.
+ * 20 across his way were refused for that. It strides over what is no higher than `strides.over`, through planting, up and down a bank of `strides.bank`, and goes under nothing.
  */
 export function strides(level: BreachLevel, from: Vec2, to: Vec2): boolean {
   const T = S.strides, w = worldOf(level), long = distance(from, to), n = Math.ceil(long / T.every)
   let was = groundAt(level, from)
   for (let k = 0; k <= n; k++) {
     const p = add(from, scale(sub(to, from), k / n)), foot = groundAt(level, p)
-    if (Math.abs(foot - was) > T.over) return false
+    if (Math.abs(foot - was) > T.bank) return false
     was = foot
-    const stands = collidersIn(w.set, { min: { x: p.x - T.wide, z: p.z - T.wide }, max: { x: p.x + T.wide, z: p.z + T.wide } }, (c) => c.blocksMove && !isEdge(c) && (c.band === undefined || (c.band.to > foot + T.over && c.band.from < foot + T.tall)))
+    const stands = collidersIn(w.set, { min: { x: p.x - T.wide, z: p.z - T.wide }, max: { x: p.x + T.wide, z: p.z + T.wide } }, (c) => c.blocksMove && !isEdge(c) && (c.band === undefined || (c.band.from < foot + T.tall && c.band.to > foot + (PLANTED.test(c.id) ? T.planted : T.over))))
     if (stands.some((c) => signedDistance(c.shape, p).distance < T.wide)) return false
   }
   return true
+}
+
+/** One tick of its walk over such a line: straight, its feet on the ground as a body so long has it, up and down no faster than it can. */
+export function stridesOn(level: BreachLevel, h: HeadlineState, to: Vec2, speed: number): HeadlineState {
+  const T = S.strides, gap = distance(h.at, to), dir = scale(sub(to, h.at), 1 / Math.max(1e-6, gap)), at = add(h.at, scale(dir, Math.min(gap, speed * TICK_SECONDS)))
+  const under = [-T.long, 0, T.long].reduce((sum, m) => sum + groundAt(level, add(at, scale(dir, m))), 0) / 3, feet = h.feet ?? groundAt(level, h.at), by = T.climbs * TICK_SECONDS
+  const off = wrapAngle(yawOf(h.at, to) - h.facing), turn = (T.turns * Math.PI * TICK_SECONDS) / 180
+  return { ...h, at, feet: feet + Math.max(-by, Math.min(by, under - feet)), facing: wrapAngle(h.facing + Math.max(-turn, Math.min(turn, off))) }
 }
 
 const PACE = BIG_ONE_NIGHT.pace.crosses

@@ -344,8 +344,8 @@ const inItsWay = (h: HeadlineState, you: Vec2, within: number = N.crosses.turnsA
 
 /** R371: it sets out over a line on which he sees it (bigShown.ts), once. */
 export function crossesOver(b: BreachState, h: HeadlineState, hunt: BigHunt, { at, to }: Shown): HeadlineState {
-  const { shows: _s, ...goes } = kept(hunt)
-  return errand(h, b, 'crosses', to, { ...goes, over: { at, to } })
+  const { shows: _s, ...goes } = kept(hunt), { way: _w, ...on } = h
+  return errand(on, b, 'crosses', to, { ...goes, over: { at, to } })
 }
 
 /** It turns its head's way slowly to one side and back past the other as it looks round, radians this tick. */
