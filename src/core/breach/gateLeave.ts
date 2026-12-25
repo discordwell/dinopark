@@ -207,10 +207,14 @@ export function underGate(level: BreachLevel, b: Pick<BreachState, 'tick' | 'map
   return way === undefined ? null : way.town.gate.at
 }
 
-/** Whether he goes on along the road, away from the gate `way` and `on` metres past it: by his own feet, or against something that stands in the way of them. */
+/**
+ * Whether he goes on along the road, away from the gate `way` and `on` metres past it: by his own feet, or against something that stands in the way of them; held by that, a step or
+ * two past the gate is enough (2026-12-25: a ditch's edge 2.4 m behind the hatchery's gate held whoever walked straight on, and the night stood still).
+ */
 export function goesAway(way: Pick<WayLevel, 'town'>, before: PlayerState, player: PlayerState, input: FirstPersonInput, on: number): boolean {
   const out = (p: Vec2): number => gateFrame(way, p).out
-  return out(player.at) <= -on && (out(player.at) < out(before.at) - 0.01 || (input.moveZ > 0 && out(add(player.at, forward(player.yaw))) < out(player.at) - 0.5))
+  const held = distance(before.at, player.at) < 0.01, past = held ? Math.min(on, TOWN_GATE.comes.past) : on
+  return out(player.at) <= -past && (out(player.at) < out(before.at) - 0.01 || (input.moveZ > 0 && out(add(player.at, forward(player.yaw))) < out(player.at) - 0.5))
 }
 
 /** One tick of leaving: you go on and look back, what is after you runs to the leaves, and `done` says the night ends now. */
