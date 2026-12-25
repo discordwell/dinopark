@@ -18,6 +18,7 @@ import type { Isle } from '../areas/state.ts'
 import { startJourney } from '../journey/areas.ts'
 import { wayOutWhole } from '../breach/animals/bigOneNight.ts'
 import { insideOf, movePlayer } from '../breach/player.ts'
+import { goneAgain } from '../breach/tide.ts'
 import { clearBelow, inTheRoom, stoodIn, zoneBelow } from '../breach/roomPlace.ts'
 import { PLAYER } from '../data/breach.ts'
 import { HEIGHTS } from '../data/ground.ts'
@@ -110,7 +111,7 @@ function onOtherGround(was: BreachState, act: BreachAct): BreachState {
   })
   const lives = { actors, attention: fresh.attention, headline: { ...fresh.headline, ...(was.headline.damaged ? { damaged: true as const } : {}) } }
   const jobs = { relaysOn: byPlace(was.relaysOn, fresh.relaysOn), relayProgress: byPlace(was.relayProgress, fresh.relayProgress) }
-  const { horn: _horn, spell: _spell, leadHeld: _lead, shotTrail: _trail, doorSince: _door, boarding: _board, flare: _flare, longerWindow: _longer, coasters: _trains, glass: _glass, ...rest } = was
+  const { horn: _horn, spell: _spell, leadHeld: _lead, shotTrail: _trail, doorSince: _door, boarding: _board, flare: _flare, longerWindow: _longer, coasters: _trains, glass: _glass, tide, ...rest } = was
   const { rooms, mapNight } = was, zones = fresh.rooms?.zones.map((f, i): ZoneNight => {
     const z = rooms?.zones[i]
     // A pen's animals that had got up are back in it, and up; the ground they walk is today's. No door is bolted: it may be the last way out there is on it.
@@ -119,7 +120,7 @@ function onOtherGround(was: BreachState, act: BreachAct): BreachState {
   })
   const { move: _move, peek: _peek, acts: _acts, last, ...kept } = rooms ?? { zones: [] }
   const snapshot = (s: BreachSnapshot): BreachSnapshot => ({ ...s, ...lives, ...jobs, player: standing(level, s.player, fresh.player) })
-  return {
+  return goneAgain(level, {
     ...rest, ...lives, ...jobs, player, holding: null, noises: [], party: [], trail: [], companion: fresh.companion,
     save: { at: was.save.at, snapshot: snapshot(was.save.snapshot) },
     // R340: where he comes in again on this leg, and the road's jeeps where they stand.
@@ -134,7 +135,7 @@ function onOtherGround(was: BreachState, act: BreachAct): BreachState {
     ...(was.stirs ? { stirs: { since: was.stirs.since, waits: was.stirs.waits, count: was.stirs.count, used: was.stirs.used, last: was.stirs.last } } : {}),
     ...(was.quiet ? { quiet: { since: was.tick, sent: was.quiet.sent } } : {}),
     ...(mapNight ? { mapNight: { ...mapNight, rings: mapNight.rings.map((r) => (r.job === undefined ? r : { ...r, cell: level.relays.find((q) => q.id === r.job)?.cell ?? r.cell })) } } : {}),
-  }
+  }, tide)
 }
 
 // ---------------------------------------------------------------- opened

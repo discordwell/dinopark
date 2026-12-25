@@ -235,6 +235,19 @@ describe('the night across the island', () => {
     }
   }, 120_000)
 
+  // R377: marked as gone and back at their places, they stood about there like statues, whoever had begun again or opened a night kept by an older version.
+  it('leaves nobody in the last area after its siren but the one by the gate, also begun again and opened on other ground', () => {
+    const { areas } = landing.journey!, area = areas.at(-1)!, at = layLeg(isle, { ...landing.journey!, seen: areas, done: areas.slice(0, -1), leg: { kind: 'area', area } })
+    const h = at.level.rooms![0]!.hatches[0]!, way = tunnelLegs(h)[0]!, off = distance(way[0], way[1]), from = { x: way[0].x + ((way[1].x - way[0].x) / off) * 2, z: way[0].z + ((way[1].z - way[0].z) / off) * 2 }
+    let act: BreachAct = { ...at, breach: { ...at.breach, armed: true, opening: null, phase: 'crossing', player: { ...at.breach.player, at: from, yaw: Math.atan2(from.x - way[0].x, from.z - way[0].z), underground: h.pen, inside: null } } }
+    for (let i = 0; i < 6 * TICK_HZ && act.breach.rooms!.last === undefined; i++) act = step(act, { ...IDLE_INPUT, moveZ: 1 })
+    act = step({ ...act, breach: { ...act.breach, relaysOn: act.breach.relaysOn.map(() => true), rooms: { ...act.breach.rooms!, zones: act.breach.rooms!.zones.map((z) => ({ ...z, thrownAt: act.breach.tick })) } } })
+    const about = (a: BreachAct): number => a.breach.actors.filter((x) => x.pack !== null && x.mode !== 'dead' && x.id !== a.breach.tide?.one?.id && at.level.prowl!.rounds.some((r) => r.pack === x.pack && r.pen === undefined) && distance(x.at, h.at) < 700).length
+    expect([about(at) > 0, about(act)], 'as its note stands').toEqual([true, 0])
+    expect(about(step({ ...act, breach: nightLost(act.breach, act.level) })), 'begun again').toBe(0)
+    expect(about(openNight(encodeNight(act, 0), { ...at, ground: 'another' })!), 'opened on other ground').toBe(0)
+  }, 60_000)
+
   it('leads into the area he chose, later and worse, and from the last of them to the town with the opening\'s animal', () => {
     const to = road.level.road!.ends[2]!.to as Goal
     let act = nextLeg(isle, goneOut(road, to))

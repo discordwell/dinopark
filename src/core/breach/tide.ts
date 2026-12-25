@@ -80,6 +80,14 @@ function bare(a: Actor): Actor {
   return { ...rest, timer: 0 }
 }
 
+/** A night opened on ground laid anew, everything alive back at its place: after the last siren they are gone from there as well (keep/nightKeep.ts). `was`: as it was left. */
+export function goneAgain(level: BreachLevel, b: BreachState, was: TideNight | undefined): BreachState {
+  const z = level.rooms?.findIndex((r) => r.siren === 'nobody') ?? -1
+  if (level.tide === undefined || z < 0 || b.rooms?.zones[z]?.thrownAt === undefined) return b
+  const gone = goneOut(level, b, z)
+  return b.player.underground !== null ? gone : { ...gone, tide: { ...gone.tide!, up: was?.up ?? b.tick } }
+}
+
 /** One tick of it, in the area whose siren was the last. */
 export function stepTide(level: BreachLevel, b: BreachState, events: GameEvent[]): BreachState {
   const T = level.tide, z = level.rooms?.findIndex((r) => r.siren === 'nobody') ?? -1
