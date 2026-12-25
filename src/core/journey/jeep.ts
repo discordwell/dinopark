@@ -58,9 +58,6 @@ export function byJeeps(b: Pick<BreachState, 'jeeps'>, to: Vec2, body: number = 
 /** What a jeep still wants, and null when it has all it needs. */
 export const wantOf = (road: RoadLevel, n: JeepNight, id: number): JeepWant | null => (n.has === true ? null : (road.jeeps[id]!.wants?.what ?? null))
 
-/** The id of a jeep that is only a wreck. */
-export const WRECK = -1
-
 /** What use does about a jeep from where he is (usable.ts): its door, what it wants lying on the ground, the key and the way out. */
 export type JeepUse =
   | { readonly does: 'in' | 'fits' | 'part' | 'tried'; readonly id: number; readonly at: Vec2; readonly high: number }
@@ -76,10 +73,8 @@ export function jeepUses(level: BreachLevel, b: Pick<BreachState, 'player' | 'je
     const hand = (p: { readonly ahead: number; readonly right: number }): Vec2 => onJeep(n, p)
     return n.runs || n.dead !== undefined ? [{ does: 'out', id: sits.id, at: hand({ ahead: 0.1, right: -1.15 }), high: 1.05 }] : [{ does: 'key', id: sits.id, at: hand({ ahead: 0.55, right: -0.1 }), high: 1.12 }]
   }
-  // A smashed one is tried too, its door, and nothing; but not where the battery lies beside it.
-  const lies = road.jeeps.some((j, id) => j.wants !== undefined && b.part === undefined && wantOf(road, b.jeeps![id]!, id) !== null && distance(player.at, j.wants.at) <= J.reach)
-  const wrecks = lies ? [] : (level.land?.things ?? []).filter((t) => t.asset === 'prop.jeep' && distance(player.at, t.at) <= J.reach + J.half.wide).map((t): JeepUse => ({ does: 'tried', id: WRECK, at: t.at, high: 1.05 }))
-  return [...wrecks, ...b.jeeps.flatMap((n, id): JeepUse[] => {
+  // A wreck offers nothing to the hand (playtest far-5, 149: "wasted": his hand came up at one and it answered as a jeep that might go).
+  return b.jeeps.flatMap((n, id): JeepUse[] => {
     const spec = road.jeeps[id]!, want = wantOf(road, n, id), out: JeepUse[] = []
     // Its door from anywhere beside it, whichever side he comes from: nobody looks for a handle in the rain.
     const his = inFrame(n, player.at), by = { ahead: held(his.ahead, J.half.long * 0.6), right: held(his.right, J.half.wide * 0.95) }
@@ -91,7 +86,7 @@ export function jeepUses(level: BreachLevel, b: Pick<BreachState, 'player' | 'je
     if (want !== null && b.part === want && want !== 'key' && distance(player.at, nose) <= J.reach + 0.9) out.push({ does: 'fits', id, at: nose, high: 1 })
     else if (distance(player.at, side) <= J.reach && want !== 'wheel') out.push({ does: 'in', id, at: side, high: 1.05 })
     return out
-  })]
+  })
 }
 
 /** Where his eye is on the way into the seat or out of it: 0 at the door, 1 in it. */

@@ -94,6 +94,10 @@ function roundWell(piece: readonly Corner[], w: { readonly x: number; readonly z
 
 /** Patches nearer the eye than this are made (the night's fog ends at 34 m); past `gone` they are let go. */
 const NEAR = { made: 62, gone: 130 } as const
+/** A tall mark is lost in the lit air by here (tile.wicket). */
+const MARK_SEEN = 57
+/** The far land: a square of it, metres; how far it lies under the ground it stands for, by which the near ground covers it; no piece where the land lies lower than this, for a ray that runs down meets the ground there without one (illumination.ts `air`). */
+const FAR_LAND = { every: 8, under: 0.3, from: 0.5 } as const
 /** The milliseconds of a frame given to cutting the next patch: at a run it is whole thirty metres before it can be seen. */
 const CUT_MS = 2
 
@@ -130,7 +134,11 @@ export function createLand(land: Ground['land'], wells: SceneryView['wells'] = [
     if (i >= 0 && j >= 0 && i < cols && j < rows) on[j * cols + i]!.push(draw)
   }
   for (const e of g.edges) put((e.a.x + e.b.x) / 2, (e.a.z + e.b.z) / 2, (m) => wall(m, g, e))
-  for (const s of land.stands) put(s.at.x, s.at.z, (m) => stand(m, g, s))
+  // The tall marks are seen past the fog, each by itself: in a patch one came into the picture with the whole of its patch.
+  const marks = land.stands.filter((s) => s.kind === 'mark'), tall = new Map<LandStand, T.Mesh>()
+  for (const s of land.stands) if (s.kind !== 'mark') put(s.at.x, s.at.z, (m) => stand(m, g, s))
+  const far = farLand(g, press)
+  if (far !== null) group.add(far)
   for (const s of land.stakes ?? []) put(s.at.x, s.at.z, (m) => stake(m, surfaceAt(g, s.at.x, s.at.z), s))
   for (const c of land.crossings) put((c.a.x + c.b.x) / 2, (c.a.z + c.b.z) / 2, (m) => (c.kind === 'deck' ? footbridge(m, g, c) : culvert(m, c)))
   for (const r of land.runs) put((r.a.x + r.b.x) / 2, (r.a.z + r.b.z) / 2, (m) => run(m, g, r))
@@ -215,13 +223,56 @@ export function createLand(land: Ground['land'], wells: SceneryView['wells'] = [
         mesh.geometry.dispose()
         made.delete(k)
       }
+      for (const s of marks) {
+        const d = Math.hypot(s.at.x - x, s.at.z - z)
+        let mesh = tall.get(s)
+        if (d > NEAR.gone && mesh !== undefined) {
+          mesh.removeFromParent()
+          mesh.geometry.dispose()
+          tall.delete(s)
+        } else if (d < NEAR.made + 8 && mesh === undefined) {
+          const m = new Cut(press)
+          stand(m, g, s)
+          mesh = m.finish(false)
+          mesh.name = `patch:mark:${s.of}`
+          tall.set(s, mesh)
+          group.add(mesh)
+        }
+        if (mesh !== undefined) mesh.visible = d < Math.max(sees, MARK_SEEN)
+      }
     },
     dispose() {
       group.removeFromParent()
+      far?.geometry.dispose()
+      for (const mesh of tall.values()) mesh.geometry.dispose()
       for (const mesh of made.values()) mesh.geometry.dispose()
       made.clear()
     },
   }
+}
+
+/** The lie of the whole land in large squares, one piece: what of it stands over the level, dark against the lit air past the fog (tile.farland), so that whatever is seen out there has its ground under it. */
+function farLand(g: Ground, press: ReturnType<typeof lookStock>): T.Mesh | null {
+  const { min, max } = g.land.bounds, E = FAR_LAND.every
+  const [cols, rows] = [Math.floor((max.x - min.x) / E), Math.floor((max.z - min.z) / E)]
+  // A crest between two corners is not lost: each stands for the ground about it, nearer its highest than its middle.
+  const high = Array.from({ length: (cols + 1) * (rows + 1) }, (_, k) => {
+    const [x, z] = [min.x + (k % (cols + 1)) * E, min.z + Math.floor(k / (cols + 1)) * E]
+    const ys = [[0, 0], [3, 0], [-3, 0], [0, 3], [0, -3]].map(([dx, dz]) => surfaceAt(g, x + dx!, z + dz!)), mean = ys.reduce((a, b) => a + b, 0) / 5
+    return mean + (Math.max(...ys) - mean) * 0.6 - FAR_LAND.under
+  })
+  const m = new Cut(press)
+  m.surface = tile.farland
+  for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+    const at = (di: number, dj: number): V => [min.x + (i + di) * E, high[(j + dj) * (cols + 1) + i + di]!, min.z + (j + dj) * E]
+    const [a, b, c, d] = [at(0, 0), at(0, 1), at(1, 1), at(1, 0)]
+    if (Math.max(a[1], b[1], c[1], d[1]) > FAR_LAND.from) m.quad(INK.turf, a, b, c, d)
+  }
+  if (m.vertexCount === 0) return null
+  const mesh = m.finish(false)
+  mesh.name = 'patch:farland'
+  mesh.frustumCulled = false
+  return mesh
 }
 
 /** Metres out of each kind of ground at every node: paving, trodden earth, gravel, the streams' beds. */
