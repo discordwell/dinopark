@@ -265,7 +265,9 @@ be had that is the player's to take: the dealer finds it for the day after, or t
 - *Orders*, three on a board, no due date, each from somebody with a reason: a children's farm wants something small and gentle;
   a film company wants a big striped hunter with a deep voice. One trait pays about $7M over the animal's price, two $18M, three $36M, half of it
   for a little (R305, R311). One of the three can always be filled from what he has. And once he has drawn an animal, one order, a fourth if need be, is
-  always for something it will show: his own wish is somebody else's too, and a brother that shows as much will do (R373).
+  always for two or three things it will show: his own wish is somebody else's too, and a brother that shows as much will do (R373). The one he drew, once it is
+  there, draws half as many more than a first of its kind; two that lay are looked at together; one that shows something all over that no other of its kind here
+  shows is nobody's second.
 - *The island's hearts want different animals*: the stables gentle and big, the open range two founders whose coat the whole
   herd wears, the resorts high voices, the hunting lodge fierce with a great crown.
 - *Showing off*: three of a kind that share three traits may be given a breed's name, and then each of them, up to four, draws as

@@ -747,6 +747,14 @@ and warm, each with a shape of its own from afar, seen as far as a lit hut (`ROA
 light, now one in fifty (`tools/play/farLights.ts`). The night's end has no box: the square under its lamp goes on, he with his back to us, painted over the whole window and coming slowly out of the dark, the words small
 in it one after another, and some seconds later the one button, which nothing explains (`src/game/app/nightEnd.ts`). Undo: each by itself.
 
+**R373. What he builds is worth something, also to one who knows every rule.** The coordinating session's (2026-12-25, `home/worth`), reversible; for the owner's "the 'build' game needs to have a lot of depth to it" and
+what a player who knew the rules had measured (`docs/play/wise-1`): after the zoo's last ask waiting beat everything. The Ministry's letter opens itself after one day. The island council's money goes by the zoo's best day,
+the goodbye and how it looked, $17M to $45M in place of $24M for everybody, and the assistant says each forenoon what is missing. Whoever he sold, lent or gave to in that year turns up on the island, for no pay but a film's
+two days of talk and a statue in gold. A strong fence costs $1M and $80K a day, a guard station $0.5M a day, each seen on the bill in a row of its own and each to be done without at a click; the hurt are talked of for five
+days. One order on the board asks for the animal he has drawn; two that lay, one with a look of its own and the one he drew draw more; the laboratory, the nursery and an egg have other prices. The investors ask for 165. The
+numbers before and after, and what did not move: [`round-15/worth.md`](round-15/worth.md). Undo: `LANDING`, `RUN_LETTERS.lastWaits`, `GIVEN`, `FB_FENCE.dayM`, `HOLD.station`, `RUN_TALK`, `BOARD.wanted`, `HATCHERY.couple`,
+`newLook` and `got`, `LAB`, each by itself.
+
 **R369. What looks like the way is the way, and nothing he reaches for answers with nothing.** The coordinating session's (2026-12-24, `home/way-down`), reversible;
 a stranger lost four minutes at a hatch's back seen through a wall and at a great gate lit like a way in, and two more at a mark on the map ("the map promises it").
 The keepers' lantern, a lid with its wheel on every side, hangs on each gate and by each door a hatch lies behind, and nowhere else

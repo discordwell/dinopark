@@ -373,3 +373,7 @@ changed **[mine]**:
   tried: a lease that starts small and steps up each year held **[mine]**, so costs follow takings.
 
 A second table (`round-8/costs-2.md`) comes before any screen.
+
+**On the clock that runs (R373, 2026-12-25).** Guards and strong fences cost something every day, in a row of their own on the bill: $80K for an electric fence, $0.5M for a guard station, about a twentieth of a day's takings
+for one who has them everywhere. Either is done without at one click, on the animal's card and on the station's. Nothing warns that it matters but THREAT, and the hurt are talked of for five days
+([`round-15/worth.md`](round-15/worth.md)).
