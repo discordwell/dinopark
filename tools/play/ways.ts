@@ -112,6 +112,7 @@ export function playNight(seed: number, days: number, way: Way, most: number, sa
   if (cut === null) return { way, seed, days, ended: 'no night' }
   let act: BreachAct = { ...withOneNight(atTheDoor(cut.act), { built: cut.built, how: layingOf(isle, cut.act.journey!) }), journey: cut.act.journey! }
   let plays = player(way), ticks = 0, stood = { at: act.breach.player.at, since: 0 }
+  const hunts = new Map<number, { readonly since: number; readonly sprung: boolean }>(), ended: Record<string, number> = {}
   const n = { fired: 0, hit: 0, found: 0, hurts: 0, saves: 0, again: 0, dry: 0, armed: 0, still: 0, low: 0, below: 0, jeep: 0, near: 0, chased: 0, bled: 0, dressed: 0, comes: 0, men: 0, /** Pairs that went about him knowing his gun; of those, that were on him from where they lay; pairs that came as ever. */ plans: 0, sprung: 0, plain: 0, fell3: 0 }, down: Record<string, number> = {}, legs: Record<string, unknown>[] = []
   const lies = (a: BreachAct): number => looseNow(a.level, a.breach).reduce((m, r) => m + r.rounds, 0) + a.level.stations.reduce((m, x) => m + ((x as { rounds?: number }).rounds ?? 0), 0)
   let leg = { ticks: 0, hurts: 0, again: 0, fired: 0, found: 0, came: has(act.breach), lay: lies(act), again0: 0 }
@@ -127,13 +128,14 @@ export function playNight(seed: number, days: number, way: Way, most: number, sa
   const where = (a: BreachAct): string => `${Math.round(a.breach.player.at.x)},${Math.round(a.breach.player.at.z)}`
   const name = (a: BreachAct): string => { const l = a.journey!.leg; return l.kind === 'area' ? l.area : 'road' }
   const done = (): void => { legs.push({ leg: name(act), minutes: Math.round(leg.ticks / TICK_HZ / 6) / 10, hurts: leg.hurts, again: leg.again, fired: leg.fired, found: leg.found, came: leg.came, lay: leg.lay, left: has(act.breach) }) }
-  const row = (ended: string | null) => ({ way, seed, days, ended, areas: cut.act.journey!.areas.length, minutes: Math.round(ticks / TICK_HZ / 6) / 10, ...n, down, downAll: Object.values(down).reduce((x, y) => x + y, 0), left: has(act.breach), legs })
+  const row = (ended_: string | null) => ({ hunts: ended, way, seed, days, ended: ended_, areas: cut.act.journey!.areas.length, minutes: Math.round(ticks / TICK_HZ / 6) / 10, ...n, down, downAll: Object.values(down).reduce((x, y) => x + y, 0), left: has(act.breach), legs })
   n.men = act.breach.withYou.length
   for (; ticks < most * 60 * TICK_HZ; ticks++) {
     const before = has(act.breach), next = advanceBreach(act, plays(act, ticks - stood.since))
     if (!next.ok) throw new Error('the rules refused a step')
     leg.ticks++
     let shots = 0, again = false
+    const bit = next.events.some((e) => e.kind === 'hurt' || e.kind === 'guardSaves' || e.kind === 'reloaded') || act.breach.hurt?.at === act.breach.tick - 1
     for (const e of next.events as readonly { kind: string; hit?: unknown; by?: string; actor?: number }[]) {
       if (e.kind === 'shot') { shots++; if (e.hit !== null) n.hit++ }
       if (e.kind === 'actorDown' && e.by === 'you') { const k = act.breach.actors[e.actor!]?.kind ?? '?'; down[k] = (down[k] ?? 0) + 1 }
@@ -145,7 +147,9 @@ export function playNight(seed: number, days: number, way: Way, most: number, sa
     }
     n.fired += shots; leg.fired += shots
     if (next.state.act !== 'breach') { done(); return row(next.state.act === 'ending' ? (next.state.card.out ?? next.state.card.ending) : next.state.act) }
-    { const was = act.breach.prowl, now = next.state.breach.prowl; now?.forEach((m, k) => { const w = was?.[k]; if (w === undefined || w.pack !== m.pack || w.knows === m.knows) return; if (m.knows === 'shy' && m.gun?.plan !== undefined) n.plans++; if (m.knows === 'coming') { if (m.leads !== undefined) { n.sprung++; say(`${name(act)} ${Math.round(leg.ticks / TICK_HZ)} s sprung ${m.gun?.plan ?? '?'} from ${Math.min(...next.state.breach.actors.filter((a) => a.pack === m.pack && a.mode !== 'dead').map((a) => distance(a.at, act.breach.player.at))).toFixed(0)} m`) } else n.plain++ } }) }
+    { const was = act.breach.prowl, now = next.state.breach.prowl; now?.forEach((m, k) => { const w = was?.[k]; if (w === undefined || w.pack !== m.pack || w.knows === m.knows) return; if (m.knows === 'shy' && m.gun?.plan !== undefined) n.plans++; if (w.knows === 'coming') { const h = hunts.get(m.pack); if (h !== undefined) { const lost = [act, next.state].map((x) => x.act === 'breach' ? x.breach.actors.filter((a) => a.pack === m.pack && a.mode !== 'dead').length : 0), how = `${h.sprung ? 'sprung' : 'plain'} ${bit ? 'bit' : lost[1]! < lost[0]! || m.knows === 'shy' ? 'shot' : `lost`}`; ended[how] = (ended[how] ?? 0) + 1; hunts.delete(m.pack) } }
+      if (m.knows === 'coming') hunts.set(m.pack, { since: ticks, sprung: m.leads !== undefined })
+      if (m.knows === 'coming') { if (m.leads !== undefined) { n.sprung++; say(`${name(act)} ${Math.round(leg.ticks / TICK_HZ)} s sprung ${m.gun?.plan ?? '?'} from ${Math.min(...next.state.breach.actors.filter((a) => a.pack === m.pack && a.mode !== 'dead').map((a) => distance(a.at, act.breach.player.at))).toFixed(0)} m`) } else n.plain++ } }) }
     if (n.fell3 === 0 && (next.state.breach.hands?.fell ?? 0) >= 3) n.fell3 = Math.round(ticks / TICK_HZ / 6) / 10
     act = next.state
     const b = act.breach, gained = has(b) - before + shots
