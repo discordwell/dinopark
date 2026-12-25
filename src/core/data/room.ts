@@ -91,6 +91,8 @@ export const KEEPER_GATE = {
   stepMetres: 1.2,
   /** [guess] It is never laid within this many metres of the pen's big gate's middle along the same fence. Undo: 0. */
   clearOfGateMetres: 8,
+  /** R371: on the journey, nor so near a viewing deck's legs and stairs. */
+  clearOfDeckMetres: 6,
   /** [guess] It shows open this long after you go through it (then shut behind you). Undo: any. */
   openSeconds: 1.2,
 } as const
