@@ -290,13 +290,11 @@ export function createHud(overlay: HTMLElement, on: HudHandlers): Hud {
   const came = Object.assign(document.createElement('div'), { className: 'run-came', hidden: true })
   overlay.append(style, ask, cash, came, offer, post)
   /** The animal's offer was pressed once: named and painted, it is not one slip away from gone (play-run-1 sold Bramble with a click that missed "Bramble stays"). */
-  let sure = false, sureLeaves = false
   const twice = createTwice()
   offer.addEventListener('click', (e) => {
     const b = e.target instanceof Element ? e.target.closest('button') : null
     if (!b) return
-    if (b.dataset.do === 'yes' && b.dataset.asks !== undefined && !sure) { sure = true; return }
-    sure = false
+    if (!twice.pressed(b.dataset.do ?? '', b.dataset.do === 'yes' && b.dataset.asks !== undefined)) return
     on.offer(b.dataset.do === 'yes')
   })
   /** Seconds the month's offer has been up. */
@@ -312,8 +310,7 @@ export function createHud(overlay: HTMLElement, on: HudHandlers): Hud {
     const b = e.target instanceof Element ? e.target.closest('button') : null
     if (!b) return
     // Leaving with no island found is asked twice: there is no way back through the gate.
-    if (b.dataset.do === 'move' && b.textContent === MOVE_WORDS.leave) { sureLeaves = true; return }
-    sureLeaves = false
+    if (b.dataset.do === 'move' && (b.textContent === MOVE_WORDS.leave || b.textContent === MOVE_WORDS.leaveSure) && !twice.pressed('leave', true)) return
     if (b.dataset.do === 'pause') on.pause()
     else if (b.dataset.do === 'speed') on.speed(Number(b.dataset.i))
     else if (b.dataset.do === 'threat') on.threat()
@@ -392,8 +389,7 @@ export function createHud(overlay: HTMLElement, on: HudHandlers): Hud {
       const keys = `<div class="keys"><button data-do="pause" class="${v.speed < 0 ? 'on' : ''}" title="${esc(CLOCK_WORDS.pause)}" aria-label="${esc(CLOCK_WORDS.pause)}">${PAUSE}</button>${[0, 1, 2].map((i) => `<button data-do="speed" data-i="${i}" class="${v.speed === i ? 'on' : ''}" title="${esc(CLOCK_WORDS.speeds[i]!)}" aria-label="${esc(CLOCK_WORDS.speeds[i]!)}">${PLAY(i + 1)}</button>`).join('')}</div>`
       const c = v.closing
       const lobby = c?.lobby ? `<div class="act"><button data-do="lobby" ${c.lobby.affordable ? '' : 'disabled'}>${lobbyIcon}<span>${twice.asks('lobby') ? SURE(money(c.lobby.priceM)) : `${esc(MOVE_WORDS.lobby)} ${money(c.lobby.priceM)}`}</span></button><small>${esc(MOVE_WORDS.lobbyDoes)}</small></div>` : ''
-      if (!c?.early) sureLeaves = false
-      const move = c?.canMove ? `<div class="act"><button data-do="move">${esc(!c.early ? MOVE_WORDS.move : sureLeaves ? MOVE_WORDS.leaveSure : MOVE_WORDS.leave)}</button>${v.landing ? `<small>${esc(v.landing)}</small>` : ''}</div>` : ''
+      const move = c?.canMove ? `<div class="act"><button data-do="move">${esc(!c.early ? MOVE_WORDS.move : twice.asks('leave') ? MOVE_WORDS.leaveSure : MOVE_WORDS.leave)}</button>${v.landing ? `<small>${esc(v.landing)}</small>` : ''}</div>` : ''
       const pass = c && v.month !== null ? `<div class="act"><button data-do="pass" class="pass">${esc(PASS.button)} &#9656;&#9656;</button></div>` : ''
       const lamps = v.evening && (v.evening.can || v.evening.says) ? `<div class="act">${v.evening.can ? `<button data-do="evening">${esc(EVENING_WORDS.button)}</button>` : ''}${v.evening.says ? `<small>${esc(v.evening.says)}</small>` : ''}</div>` : ''
       const bye = c?.canSayGoodbye ? `<div class="act"><button data-do="goodbye">${esc(GOODBYE.button)}</button><small>${esc(GOODBYE.does)}</small></div>` : ''
@@ -404,8 +400,8 @@ export function createHud(overlay: HTMLElement, on: HudHandlers): Hud {
       const o = up || queue.length ? null : v.offer
       offer.hidden = o === null
       if (o) {
-        const html = `${o.species ? glyph({ tool: 'pen', species: o.species }) ?? '' : guestsMark}<p>${esc(o.says)}</p><div class="two">${sure && o.sure ? `<span class="again">${esc(CLOCK_WORDS.again)}</span>` : ''}<button data-do="no">${esc(o.no)}</button><button class="yes${sure && o.sure ? ' asks' : ''}" data-do="yes" ${o.sure ? 'data-asks' : ''} ${o.affordable ? '' : 'disabled'}>${esc((sure && o.sure) || o.yes)}</button></div><div class="left"><i></i></div>`
-        if (offer.dataset.says !== o.says) { offer.dataset.says = o.says; offered = 0; hurried = false; sure = false }
+        const html = `${o.species ? glyph({ tool: 'pen', species: o.species }) ?? '' : guestsMark}<p>${esc(o.says)}</p><div class="two">${twice.asks('yes') && o.sure ? `<span class="again">${esc(CLOCK_WORDS.again)}</span>` : ''}<button data-do="no">${esc(o.no)}</button><button class="yes${twice.asks('yes') && o.sure ? ' asks' : ''}" data-do="yes" ${o.sure ? 'data-asks' : ''} ${o.affordable ? '' : 'disabled'}>${esc((twice.asks('yes') && o.sure) || o.yes)}</button></div><div class="left"><i></i></div>`
+        if (offer.dataset.says !== o.says) { offer.dataset.says = o.says; offered = 0; hurried = false; if (twice.asks('yes')) twice.letGo() }
         set(offer, html)
         offered += seconds
         offer.querySelector<HTMLElement>('.left i')!.style.transform = `scaleX(${(1 - v.today).toFixed(3)})`

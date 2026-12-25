@@ -7,21 +7,32 @@
 export const isMuch = (priceM: number, cashM: number): boolean => priceM >= LEAST_M && priceM > cashM * SHARE
 const LEAST_M = 4, SHARE = 0.1
 
+/**
+ * Milliseconds after a press in which another is not its answer: a click that was already on its way says nothing (day-3 sold a gondola with three quick
+ * ones, 2026-12-25). One that comes too soon begins them anew.
+ */
+export const SURE_MS = 500
+
 export interface Twice {
   /** A button was pressed: whether it does it now. Another one pressed meanwhile lets the first go. */
   pressed(key: string, much: boolean): boolean
   /** Whether it waits for its second press. */
   asks(key: string): boolean
+  /** The button that waits, by its key, or null; and it is let go. */
+  waits(): string | null
+  letGo(): void
 }
-export function createTwice(): Twice {
-  let waits: string | null = null
+export function createTwice(clock: () => number = () => performance.now()): Twice {
+  let waits: { readonly key: string; readonly since: number } | null = null
   return {
     pressed(key, much) {
-      const now = !much || waits === key
-      waits = now ? null : key
-      return now
+      const now = clock(), does = !much || (waits?.key === key && now - waits.since >= SURE_MS)
+      waits = does ? null : { key, since: now }
+      return does
     },
-    asks: (key) => waits === key,
+    asks: (key) => waits?.key === key,
+    waits: () => waits?.key ?? null,
+    letGo() { waits = null },
   }
 }
 /** What stands on it while it waits. */
