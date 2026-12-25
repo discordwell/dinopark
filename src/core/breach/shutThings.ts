@@ -29,7 +29,7 @@ const PIECES: Partial<Record<PropName, { readonly what: ShutKind; readonly out: 
 }
 /** What stands about by its body's own box, by its id. */
 const BODIES: readonly { readonly id: RegExp; readonly what: ShutKind; readonly high: number }[] = [
-  { id: /^prop\.jeep:/, what: 'car', high: 1.05 }, { id: /^prop\.crate:/, what: 'crate', high: 0.9 }, { id: /^(body:stall:|land:.*prop\.ices)/, what: 'kiosk', high: 1.2 },
+  { id: /^prop\.jeep:/, what: 'car', high: 1.05 }, { id: /^(prop\.crate:|seen:wreck:)/, what: 'crate', high: 0.9 }, { id: /^(body:stall:|land:.*prop\.ices)/, what: 'kiosk', high: 1.2 },
 ]
 /** The two of the park's own buildings one walks up to: their doors are in the middle of their south fronts, and nobody opens. */
 const FRONTS = { ids: ['visitorCenter:', 'lab:'], half: 1.4, high: 1.1 } as const
