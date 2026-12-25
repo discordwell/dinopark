@@ -24,9 +24,11 @@ export function signalPrint(kind: Signal, metres: number, time: number, strike: 
   const value = sky ? 1 : smooth((metres - 11) / 11) * (1 - .36 * smooth((metres - 45) / 75)) * (reach > 120 ? 1 - .3 * smooth((metres - 130) / 110) : 1)
   // A perspective curve through the three print sizes. At 40 m both
   // terms are 80 * 29. The near end is where the mesh takes over.
-  const far = (120 - metres) * (40 - 11)
-  const near = (metres - 11) * (120 - 40)
-  const n = metres <= 11 ? 3 : metres >= 120 ? 1 : 1 + 2 * far / (far + near)
+  // One on a road's tall mark is as large as another at little over half its distance: its shape is what it is known by.
+  const size = reach > 120 ? metres * .55 : metres
+  const far = (120 - size) * (40 - 11)
+  const near = (size - 11) * (120 - 40)
+  const n = size <= 11 ? 3 : size >= 120 ? 1 : 1 + 2 * far / (far + near)
   const bar = (x: number, y: number, w: number, h: number, red = false, scale = 1) =>
     strike(x, y, w, h, value * scale, red)
   if (kind === 'shelter') {
