@@ -110,6 +110,12 @@ export const relayLens = [0, 9.76, 0] as const
  */
 export const WALK_LAMP = { offsetShare: 0.3, every: 2, bare: 300, /** A hut's by a road stands so far off its edge. */ offRoadMetres: 1.8 } as const
 
+/**
+ * R374: rounds that lie about wink as brass does, within `metres` of him: for `share` of every `seconds`, and again as he goes round them (`turns` winks to a whole way round). A single one by a
+ * keeper or a gate was not to be seen from three steps, and only the hand that went out to it told of it (looked at on 2026-12-25). It says nothing from farther off.
+ */
+export const BRASS_WINKS = { metres: [1.4, 11], seconds: 2.7, share: 0.09, turns: 14 } as const
+
 export const FAR_LIGHTS = {
   reach: 120,
   full: 45,
@@ -138,6 +144,8 @@ export const FAR_LIGHTS = {
     // (`sky`: past `reach`, at full value), where the kit's heliFar gives none and its hull is past the frame's far plane.
     heliRed: { red: true, pulse: false, blinkHz: 1, bigger: 1, eye: false, sky: true },
     heliWhite: { red: false, pulse: false, blinkHz: 0.7, bigger: 1, eye: false, sky: true },
+    // Brass on the ground (BRASS_WINKS): one pixel as he comes by it, and as near him.
+    brass: { red: false, pulse: false, blinkHz: 0, bigger: 0, eye: true, sky: false, tint: [1, 0.74, 0.34] },
   },
   /** A white light's colour. */
   white: [0.94, 1, 0.97],
