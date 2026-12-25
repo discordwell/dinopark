@@ -158,17 +158,17 @@ const overTheWorld = (e: EntityView): boolean => OLD_HELD.has(e.key) || e.asset 
  * A hut's case as it is drawn here (station.ammo TRAY, ROBBED): a tray open to the sky with its rounds standing in it; bare, once he has emptied it; its plate wrenched up,
  * where there was nothing in it when he came. Shut, it wears three painted rounds on its door, which were read as three rounds in it (2026-12-22).
  */
-const CASE = { tray: 100, robbed: 120 } as const
+const CASE = { tray: 100, robbed: 120, /** R371 (far-5, 128: "like candles, a tray of chips"): with the carbine lying across it, for one who has none yet. */ carbine: 140 } as const
 /**
  * A station that holds rounds says so by its light alone (R226). Its window counted them in cartridges half a metre high, 1 to 16 of them on a shelf of
  * 24; to a fresh player of 2026-12-23 they were brass "as big as my arm" on the counter, and she pressed E at them three times.
  */
 const STATION_HOLDS = 17
-const shownAsItIs = (level: BreachLevel) => (e: EntityView): EntityView => {
+const shownAsItIs = (level: BreachLevel, { mapNight }: Pick<BreachState, 'mapNight'>) => (e: EntityView): EntityView => {
   if (e.asset === 'station.ammo') {
     const rounds = e.clip === 'closed' ? 0 : (e.variant ?? 0)
     const had = level.stations.some((s) => s.rounds > 0 && e.key === `station:${s.cell}:ammo`)
-    return { ...e, clip: 'open', variant: rounds === 0 && !had ? CASE.robbed : CASE.tray + rounds }
+    return { ...e, clip: 'open', variant: rounds === 0 && !had ? CASE.robbed : (rounds > 0 && PISTOL.rackGivesRifle && mapNight?.gun === 'pistol' && mapNight.holstered?.gun !== 'rifle' ? CASE.carbine : CASE.tray) + rounds }
   }
   const shown = e.variant ?? 0
   const rounds = ((shown % STATION_ROOM.log) - 100) % 24
