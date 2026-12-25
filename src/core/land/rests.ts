@@ -29,6 +29,7 @@ const FEET: Partial<Readonly<Record<AssetName, Foot>>> = {
   'prop.debris': { half: { x: 1.3, z: 1 }, leans: 0.9, sinks: 0.3, moves: 3 },
   'prop.handlamp': { half: { x: 0.15, z: 0.15 }, leans: 0.9, sinks: 0.05, moves: 3 },
   'prop.spoor': { half: { x: 1.6, z: 1.6 }, leans: 0.9, sinks: 0, moves: 3 },
+  'prop.print': { half: { x: 0.2, z: 0.25 }, leans: 1.2, sinks: 0 },
   'prop.jeep': { half: { x: 0.9, z: 1.9 }, leans: 0.8, sinks: 0.3 },
   'prop.crate': { half: { x: 0.6, z: 0.6 }, leans: 0.7, sinks: 0.3 },
   'prop.left': { half: { x: 0.5, z: 0.5 }, leans: 0.7, sinks: 0.1 },

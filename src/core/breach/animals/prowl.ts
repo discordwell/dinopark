@@ -157,7 +157,7 @@ export function thinkProwl(level: BreachLevel, input: AnimalTickInput, minds: re
   const members = new Map<PackId, Actor[]>()
   // Whom this tick's shot fells (step.ts, once all have thought): what is left of its pair thinks without it.
   const struck = input.shotHit === null ? undefined : input.actors[input.shotHit], felled = struck !== undefined && struck.pack !== null && struck.rounds === 1 && struck.mode !== 'dead' ? struck : undefined
-  for (const a of input.actors) if (a.pack !== null && a.mode !== 'dead' && a.id !== felled?.id) members.set(a.pack, [...(members.get(a.pack) ?? []), a])
+  for (const a of input.actors) if (a.pack !== null && a.mode !== 'dead' && a.id !== felled?.id && input.out?.has(a.id) !== true) members.set(a.pack, [...(members.get(a.pack) ?? []), a])
   const sounds = input.sounds ?? []
   // R73's "one act wakes one thing", kept for what carries over the whole park: a shot or a horn sends the nearest pair to it, and the next one lifts its head.
   const called = new Map<PackId, 'goes' | 'looks'>()
@@ -1053,10 +1053,12 @@ const GUARDS_NEAR = 6
 /** 09 rule 7: at the hatch it saw you go down, or that the siren over its pen brought it to: it goes there and lies with its eyes on it. */
 function guardOn(level: BreachLevel, a: Actor, mind: PairMind, i: number, tick: Tick): Actor {
   const g = mind.guards!
+  // R377: it goes after the others (breach/tide.ts has its steps).
+  if (a.prowl?.does === 'runs') return a
   const to = g.at[i] ?? g.at[0]!
   const hatch = level.rooms![g.zone]!.hatches[g.hatch]!
   if (g.eats === true && (distance(a.at, to) <= 0.6 || (a.prowl?.does === 'eats' && distance(a.at, to) <= GUARDS_NEAR))) return inMode(a, doing(a, 'eats', tick))
-  if (distance(a.at, to) <= 0.6 || (a.prowl?.does === 'guards' && distance(a.at, to) <= GUARDS_NEAR)) return inMode({ ...a, facing: turned(a.facing, yawOf(a.at, hatch.at), P.turn.easy) }, doing(a, 'guards', tick))
+  if (distance(a.at, to) <= 0.6 || (a.prowl?.does === 'guards' && distance(a.at, to) <= GUARDS_NEAR)) return inMode({ ...a, facing: turned(a.facing, yawOf(a.at, g.looks ?? hatch.at), P.turn.easy) }, doing(a, g.looks === undefined ? 'guards' : 'listens', tick))
   const kept = a.prowl?.does === 'goes' && a.prowl.way !== undefined && a.prowl.way.length > 0 && distance(a.prowl.way.at(-1)!, to) < 1.5 ? a.prowl.way : [...wayTo(level, a, to, false), to]
   const on = down(level, a, kept, P.search.pace, P.turn.quick, tick)
   // As near as it gets: it lies there.

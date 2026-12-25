@@ -45,6 +45,7 @@ import { countryOf, roadLand, type Kept } from './roadLand.ts'
 import { layJeeps } from './roadJeeps.ts'
 import { roadside } from './roadside.ts'
 import { layMarks } from './roadMarks.ts'
+import { tideOnRoad } from './tide.ts'
 import { layPosts } from './roadPosts.ts'
 import { startJeeps } from './jeep.ts'
 import { townColliders, townEnd } from './townEnd.ts'
@@ -204,7 +205,7 @@ export function roadNight(spec: RoadSpec, from: Pick<BreachAct, 'version' | 'see
   }
   const solid: BreachLevel = { ...bare, geometry: { ...bare.geometry, colliders: [...bare.geometry.colliders, ...(town === undefined ? [] : townWallAcross(town, ROAD_GROUND)), ...landColliders(bare, land)] } }
   const tall = withHeights(solid, park, from.risk)
-  const level: BreachLevel = withAid(withStrays({ ...tall, ...prowlLevelOf(tall, park) }, park))
+  const level: BreachLevel = tideOnRoad(withAid(withStrays({ ...tall, ...prowlLevelOf(tall, park) }, park)))
   const actors = spawnActors(level)
   const tick = tickOf(0)
   const base = startBreach(park, from.risk, level)

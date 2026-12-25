@@ -32,7 +32,8 @@ import { trainWakes } from '../breach/animals/alongside.ts'
 import { goesToLook } from '../breach/animals/prowl.ts'
 import { shouldered } from '../breach/shoulder.ts'
 import { stepFelt } from '../breach/felt.ts'
-import { goneOf, stepGlass, thisSide } from '../breach/tunnels.ts'
+import { goneNow, outOf, stepTide } from '../breach/tide.ts'
+import { stepGlass, thisSide } from '../breach/tunnels.ts'
 import { GLASS_NIGHT } from '../data/ownNight.ts'
 import { advanceOpening } from '../breach/opening.ts'
 import { detailAtDoor } from '../breach/party.ts'
@@ -125,7 +126,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   // R340: and a jeep on the road, with him in it.
   if (b.jeeps !== undefined) b = stepJeeps(level, b, input, input.use ? ((u) => (u?.kind === 'jeep' ? u.use : u?.kind === 'arm' ? 'arm' : null))(usableOf(level, b)) : null, events)
   const before = b.player
-  const moved = jeepStep(level, b, input, TICK_SECONDS) ?? upStep(level, b, input, TICK_SECONDS) ?? throughTheGap(level, b, input) ?? movePlayer(level, before, input, TICK_SECONDS, b.rooms?.move !== undefined, goneOf(b.glass), boltedUnder(level, b), !nothingAfterHim(b))
+  const moved = jeepStep(level, b, input, TICK_SECONDS) ?? upStep(level, b, input, TICK_SECONDS) ?? throughTheGap(level, b, input) ?? movePlayer(level, before, input, TICK_SECONDS, b.rooms?.move !== undefined, goneNow(level, b), boltedUnder(level, b), !nothingAfterHim(b))
   // Round eleven (BODY): you stop at a living animal's body.
   const free = moved.player.underground === null && moved.player.up === undefined && moved.player.jeep === undefined
   const stopped = free ? byJeeps(b, stopAtBodies(level, before.at, moved.player.at, b.glass === undefined ? b.actors : thisSide(b.actors, b.glass), level.heights === undefined ? undefined : moved.player.feet)) : moved.player.at
@@ -289,6 +290,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     noises: b.noises,
     ...(b.rooms === undefined ? {} : { rooms: b.rooms }),
     ...(b.glass === undefined ? {} : { glass: b.glass }),
+    ...(b.tide === undefined ? {} : { out: outOf(b)! }),
     actors: b.actors,
     attention: b.attention,
     headline: b.headline,
@@ -417,7 +419,9 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   b = stepStirs(level, b, events)
   b = stepFinds(level, b, events)
   // ---- R219, R220: the big one's errands on the map's night (nothing on today's)
-  b = stepBigOne(level, b, events as BreachEvent[])
+  // R377: after the last siren none of it is here any more.
+  b = stepTide(level, b, events)
+  if (b.tide === undefined) b = stepBigOne(level, b, events as BreachEvent[])
   // R371: once in an area he comes to by road he knows that its largest hunter is near.
   b = stepFelt(level, b, act.journey, events)
 

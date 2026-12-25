@@ -137,7 +137,7 @@ export interface PairMind {
    */
   readonly visits?: { readonly at: Spot; readonly by: Tick; readonly until?: Tick; /** R256: there it looks round for you, as after one it lost, and does not only pass. */ readonly casts?: true; /** Out of your hearing it hurries until this tick (PASSES). */ readonly hurries?: Tick; /** How long it stands there, seconds, where not as any (PROWLERS.visits). */ readonly stands?: number; /** It goes by where you see it (PASSES). */ readonly passes?: true }
   /** Guarding: the hatch, the place each of the two lies at, and until when. */
-  readonly guards?: { readonly zone: number; readonly hatch: number; readonly at: readonly Spot[]; readonly until: Tick; /** R354: not at the hatch: called off it, they eat there. */ readonly eats?: true }
+  readonly guards?: { readonly zone: number; readonly hatch: number; readonly at: readonly Spot[]; readonly until: Tick; /** R354: not at the hatch: called off it, they eat there. */ readonly eats?: true; /** R377: on its feet, its head up, it looks that way and not at the hatch. */ readonly looks?: Vec2 }
   /**
    * R294, following: which of his lines, and where the cabin was last heard, and on which `side` its door is; how many went by it before this pair (`rank`), for they do not walk on each other; once that has stopped, where it `waits` by the stair, and until when. `saw`: it has had
    * him in its eyes up there; `second`: another pair has gone to the stair for it.

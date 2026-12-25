@@ -215,6 +215,7 @@ const cueRows: readonly Row[] = [
   { id: 'hall.dims', sound: 'hall.dims', cue: ahead('hall.dims', 1, 4), seconds: 5, tells: 'The siren is taking the light', event: 'the second siren, as he begins to wind', reach: 'the hall', deserves: 4 },
   { id: 'hall.lit', sound: 'hall.lit', cue: ahead('hall.lit', 1, 4), seconds: 3, tells: 'And gives it back', event: 'the second siren, once it holds', reach: 'the hall', deserves: 3 },
   { id: 'over.answer', sound: 'over.answer', cue: { ...ahead('over.answer', 1, 60), count: 1 }, seconds: 4, tells: 'It was heard', event: 'the third siren, once it holds', reach: 'all over the island', deserves: 4 },
+  { id: 'far.call', sound: 'far.call', cue: { ...ahead('far.call', 2.6, 80), count: 2 }, seconds: 4, tells: 'They are all over there, and going', event: 'after the last siren', reach: 'all over the last area and the last road', deserves: 4 },
   { id: 'over.roof', sound: 'over.roof', cue: ahead('over.roof', 1, 6), seconds: 7, tells: 'And it is here', event: 'the last of the answers', reach: 'right over him', deserves: 5 },
   { id: 'hall.smoke', sound: 'hall.smoke', cue: ahead('hall.smoke', 1, 1), seconds: 8, tells: 'It draws: that goes up everywhere', event: 'the flue opened', reach: 'at his hand', deserves: 3 },
   { id: 'hall.bell', sound: 'hall.bell', cue: ahead('hall.bell', 1, 1), seconds: 6, tells: 'All of them heard that', event: 'the bell rung', reach: 'at his hand', deserves: 4 },

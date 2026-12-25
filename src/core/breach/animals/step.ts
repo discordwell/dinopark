@@ -157,11 +157,12 @@ export function stepAnimals(level: BreachLevel, input: AnimalTickInput): AnimalT
       t.events.push({ kind: 'animalLooks', pack: a.pack, at: a.at, toward: player.at, seconds: TRUCE.lookSeconds })
     }
   }
-  const went = input.actors.map((a) => wild(t, a, unframed(t, stepActor(t, framing(t, held(t, a)), alerted))))
+  const went = input.actors.map((a) => input.out?.has(a.id) === true ? a : wild(t, a, unframed(t, stepActor(t, framing(t, held(t, a)), alerted))))
   const fell = prowl === undefined || prowl === null ? undefined : went.find((a, k) => a.mode === 'dead' && input.actors[k]!.mode !== 'dead' && a.pack !== null)
   const stepped = fell === undefined ? went : went.map((a) => (a.pack === fell.pack && a.mode !== 'dead' ? { ...a, mateFell: input.tick } : a))
   // On a night with heights each stands on what is under it: a slope walked, an edge taken in a bound.
   const actors = level.heights === undefined ? stepped : stepped.map((a, k): Actor => {
+    if (input.out?.has(a.id) === true) return a
     const stood = feetOf(level, input.actors[k]!), feet = landed(worldOf(level), a.at, stood, TICK_SECONDS)
     // Leaving what it stood on for something a bound off, it is heard.
     const goes = floorAt(worldOf(level), a.at, stood) - stood

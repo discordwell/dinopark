@@ -42,14 +42,14 @@ export function swungIn(room: ZoneRoom, n: ZoneNight, tick: number, came: PenId 
 }
 
 /** Whether it is as still as the last siren leaves it, below ground and above; or, below, between the answers to the third; or as an area's largest hunter goes by (felt.ts). */
-export const nothingAtAll = (level: Pick<BreachLevel, 'rooms'>, b: Night & Pick<BreachState, 'player' | 'felt'>): boolean => hushes(b) || level.rooms?.some((r, z) => {
+export const nothingAtAll = (level: Pick<BreachLevel, 'rooms'>, b: Night & Pick<BreachState, 'player' | 'felt' | 'tide'>): boolean => hushes(b) || level.rooms?.some((r, z) => {
   const held = r.siren === undefined ? null : heldFor(b.rooms!.zones[z]!, b.tick)
-  return held !== null && (r.siren === 'nobody' ? held >= ALL_CLEAR.holdsSeconds && held < SIREN.nobody.seconds : r.siren === 'answered' && b.player.underground !== null && held < SIREN.answered.last + 1.5)
+  return held !== null && (r.siren === 'nobody' ? held >= ALL_CLEAR.holdsSeconds && held < SIREN.nobody.seconds && b.tide?.up === undefined : r.siren === 'answered' && b.player.underground !== null && held < SIREN.answered.last + 1.5)
 }) === true
 /** Whether nobody comes to a siren that sounds, or has: what lives there is not heard, but what is upon him. */
-export const nobodyHeard = (level: Pick<BreachLevel, 'rooms'>, b: Night & Pick<BreachState, 'player' | 'felt'>): boolean => nothingAtAll(level, b) || level.rooms?.some((r, z) => {
+export const nobodyHeard = (level: Pick<BreachLevel, 'rooms'>, b: Night & Pick<BreachState, 'player' | 'felt' | 'tide'>): boolean => nothingAtAll(level, b) || level.rooms?.some((r, z) => {
   const n = b.rooms!.zones[z]!, held = heldFor(n, b.tick)
-  return r.siren === 'nobody' && (held === null ? n.lever >= ALL_CLEAR.heardFromSeconds : held < SIREN.nobody.seconds)
+  return r.siren === 'nobody' && (held === null ? n.lever >= ALL_CLEAR.heardFromSeconds : held < SIREN.nobody.seconds && b.tide?.up === undefined)
 }) === true
 
 /** At the first sound of the last siren every pair that has not found him goes where it is farthest off, and what a pen keeps goes to the far end of it; there they stand and are silent. */
