@@ -79,7 +79,7 @@ export interface RideHand {
   open(id: number): void
   close(): void
   /** What stands under the hand this frame, and where. */
-  hand(): { readonly rows: readonly HandRow[]; readonly at: { x: number; y: number } | null; readonly left: boolean; /** Under this place where there is room, and not beside `at`. */ readonly foot?: { x: number; y: number } | null; readonly asks?: readonly HandAsk[] } | null
+  hand(): { readonly rows: readonly HandRow[]; readonly at: { x: number; y: number } | null; readonly left: boolean; /** What of the page he works at, which the lines keep off: the track's end, and the rings it can go on to. */ readonly works?: readonly { x: number; y: number }[]; /** Under this place where there is room, and not beside `at`. */ readonly foot?: { x: number; y: number } | null; readonly asks?: readonly HandAsk[] } | null
   marks(): readonly { readonly cell: number; readonly colour: string; readonly opacity: number }[]
   /** Lays the rides for this frame: `tick` the run's with its fraction. */
   frame(tick: number, seconds: number, half: number, mpp: number, runs: boolean): { readonly still: Object3D; readonly moving: Object3D; readonly keys: { readonly still: string; readonly moving: string } }
@@ -90,6 +90,8 @@ export interface RideHand {
   /** Where the `k`th person of a cabin or a train sits. */
   seat(ride: number, car: number, k: number): Placed | null
   readonly els: readonly HTMLElement[]
+  /** What a sign over the park says, pointed at (rideMarks.ts). */
+  saysAt(x: number, y: number): string | null
   dispose(): void
 }
 /** One kind's own: what the two together ask of each. */
@@ -179,6 +181,7 @@ export function createRideHand(host: RideHost): AllRides {
     testing: () => clock < readTo,
     trains: () => coaster.trains(),
     glass: () => [...line.glass(), ...coaster.glass()],
+    saysAt: (x, y) => line.saysAt(x, y) ?? coaster.saysAt(x, y),
     snap: () => coaster.snap(),
     took: (id, url) => coaster.took(id, url),
     els: both.flatMap((h) => h.els),

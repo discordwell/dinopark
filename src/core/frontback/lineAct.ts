@@ -7,7 +7,7 @@ import { CABIN_KINDS, CABIN_ROUND, LINE, LINE_CABINS, LINE_DRAW, LINE_INKS, LINE
 import type { Tag } from '../data/frontBack.ts'
 import { cachedField, type Laid, type Outcome, type Refusal } from './actions.ts'
 import { cabinsFirst, cabinsMost, headM, lineById, passesOf, postAt, readLine, readLines, ropeOf, ropeAt, spanOf, type Drawn } from './line.ts'
-import { H, KIND, TURNS, W, buildingById, cellOf, draftOf, endsOf, inParcel, isLane, isPath, isSolid, squareCells, xOf, yOf, type Draft, type FbLine, type FbPark, type LineBack, type LinePost, type Turn } from './park.ts'
+import { H, KIND, TURNS, W, buildingById, cellOf, cheb, draftOf, endsOf, inParcel, isLane, isPath, isSolid, penEnds, squareCells, xOf, yOf, type Draft, type FbLine, type FbPark, type LineBack, type LinePost, type Turn } from './park.ts'
 import { TUNNEL } from '../data/tunnel.ts'
 import { glassCells, lineMouth, lineTunnels, lineWays, mouthsIn, placeAt, tunnelsBy, wornNow, type Tunnel } from './tunnel.ts'
 import { prune } from './ways.ts'
@@ -397,6 +397,20 @@ export function stationNearest(park: FbPark, at: { readonly x: number; readonly 
   for (const s of stationSpots(park, own, already)) {
     const dx = xOf(s.post.corner) + LINE.side / 2 - at.x, dy = yOf(s.post.corner) + LINE.side / 2 - at.y, d = dx * dx + dy * dy + s.wayM
     if (d < least - 1e-9) { best = s; least = d }
+  }
+  return best
+}
+
+/** Squares from a platform within which a station carries people to it. */
+const BY_A_PEN = 3
+/** Where a station would fit by a pen's platform, nearest to it and with the least path to lay; null where none does. */
+export function stationBy(park: FbPark, pen: number): StationSpot | null {
+  const of = park.pens.find((p) => p.id === pen), front = of ? penEnds(of).front : -1
+  if (front < 0) return null
+  let best: StationSpot | null = null, least = Infinity
+  for (const s of stationSpots(park)) {
+    const off = cheb(s.post.door, front), rank = off + WAY * s.wayM
+    if (off <= BY_A_PEN && rank < least - 1e-9) { best = s; least = rank }
   }
   return best
 }

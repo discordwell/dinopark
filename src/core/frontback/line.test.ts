@@ -6,7 +6,7 @@ import { reading } from './hand.ts'
 import { cabinAt, roundOf } from './cabins.ts'
 import { fareShare, readLine, ropeOf, tasteOf, type Drawn } from './line.ts'
 import type { Mark } from './rideSight.ts'
-import { lineFault, postFault, stationSpots } from './lineAct.ts'
+import { lineFault, postFault, stationBy, stationSpots } from './lineAct.ts'
 import { towersToward } from './lineWay.ts'
 import { KIND, W, cellOf, isPath, newFbPark, penEnds, squareCells, type FbPark, type LinePost } from './park.ts'
 
@@ -39,6 +39,15 @@ describe('laying a gondola', () => {
     // Only the last thing done, and only until something else is.
     const after = done(built, { type: 'pen', species: 'stegosaurus', corner: cellOf(24, 11), turn: 'south', fence: 'electric' })
     expect(act(after, { type: 'line', do: 'back' }).ok).toBe(false)
+  })
+
+  it('is advised for a pen only where a station fits by its platform (day-3, D71)', () => {
+    const park = parkWithPens(), one = park.pens[0]!, front = penEnds(one).front
+    const by = stationBy(park, one.id)!
+    expect(postFault(park, by.post)).toBeNull()
+    expect(Math.max(Math.abs((by.post.door % W) - (front % W)), Math.abs(Math.floor(by.post.door / W) - Math.floor(front / W)))).toBeLessThanOrEqual(3)
+    // Ridge on all that is free round it.
+    expect(stationBy({ ...park, terrain: park.terrain.map(() => 'ridge') } as FbPark, one.id)).toBeNull()
   })
 
   it('stands on free squares alone, trees, ridge and water among them, and reaches eight', () => {

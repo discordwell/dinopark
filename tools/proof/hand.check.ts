@@ -19,7 +19,8 @@
 //    end on the same clock, place and facing; and op=pause, op=hold and op=turn say step mode has no use for them. A held
 //    sound and its end are heard by side and nearness like any other; one on a day screen by its stereo side alone. A
 //    step's Escape lets the view's pointer go, as a person's browser does. And on a page that is still being made after its
-//    load event (its part imported late, as the game's night is), a click sent the moment hand.ts is up lands on it.
+//    load event (its part imported late, as the game's night is), a click sent the moment hand.ts is up lands on it. A click
+//    keeps the button down for four ticks of the game, the page drawing them, and says so.
 // 5. With --game: the game built (vite build; --no-build serves dist/ as it is) and served by vite preview, at
 //    ?park=exposed&attack=door in step mode: each of twenty steps moves the night's clock by its ticks, returns a
 //    screenshot that exists and lists what was heard, each sound by side and near or far or at you; the clock stands still
@@ -296,6 +297,23 @@ const calm = await twentyOnTheStepPage()
 check(calm.moved.join() === TWENTY_TICKS.join(), `the step page: each of twenty steps moves the night by its ticks: ${calm.moved.join(' ')}`)
 const loaded = await busy(twentyOnTheStepPage)
 check(calm.end === loaded.end && !calm.end.includes('no player'), `the step page: twenty steps end the same with every core busy: ${twice(calm, loaded)}`)
+
+// A panel written anew at every frame, as the money card was: a click that goes down and up between two frames is heard by it, and a person's is not.
+const anewPage = `<style>body{margin:0}button{width:300px;height:200px}</style><div id="panel"></div><div id="out">nothing</div><script>
+let n = 0, clicks = 0, held = 0, down = 0
+const panel = document.getElementById('panel'), out = document.getElementById('out')
+panel.addEventListener('click', () => clicks++)
+addEventListener('mousedown', () => { down = n }); addEventListener('mouseup', () => { held = n - down })
+const frame = () => { n++; panel.innerHTML = '<button>' + n + '</button>'; out.textContent = 'clicks ' + clicks + ' held ' + held; requestAnimationFrame(frame) }
+requestAnimationFrame(frame)
+</script>`
+await withHand(page(anewPage), ['--step'], async (op) => {
+  await op('op=step&ticks=3')
+  const said = await op('op=click&x=100&y=100')
+  check(/^ok, the button was down for 4 ticks: the game went on by 4 \(0\.133 s\)$/.test(said), `step mode: a click lasts as long as a person's, and says what the game's time went on by: "${said}"`)
+  const text = await op('op=text')
+  check(/clicks 0 held 4/.test(text), `and the page draws its frames meanwhile, so a panel written anew at each of them loses it, as it would a person's: "${text.replace(/\s+/g, ' ')}"`)
+})
 
 // A page still being made after its load event, as the game's night is (src/game/main.ts imports it after the page has
 // loaded): its part comes LATE_MS late and only then takes clicks. A click sent the moment hand.ts is up lands on it.

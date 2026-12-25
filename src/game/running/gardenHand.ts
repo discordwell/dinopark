@@ -1,7 +1,7 @@
 /**
  * The hand that furnishes the zoo (R299): a piece from the Garden tab over the spots of six metres, set with a click or
  * drawn in a row, turned, coloured, taken up again. What it shows is the act done to a copy, as the builder's own hand
- * does. What is laid in rows stays in hand until it is put down; of the rest one is set, as a pen is.
+ * does. What is in hand stays there until Escape or another choice, whatever it is.
  */
 import { cornersOf } from '../../core/frontback/corners.ts'
 import { wornBy } from '../builder/fbScene.ts'
@@ -69,6 +69,8 @@ export interface GardenNow {
   readonly lines: readonly HandLine[]
   /** The ground under it, west to east and north to south, in metres: where the lines stand. */
   readonly foot: { readonly x0: number; readonly z0: number; readonly x1: number; readonly z1: number } | null
+  /** The squares he works at, metres: where it goes, the gold and the dark ones, and the walk by it. The lines keep off them. */
+  readonly works: readonly Point[]
 }
 
 export interface GardenHand {
@@ -77,6 +79,8 @@ export interface GardenHand {
   /** The tab was left: what stood in it as new has been seen. */
   left(): void
   holding(): Held | null
+  /** A press and a pull draws a row of what is in hand, or takes up what it crosses; with anything else in hand it moves the view, as with nothing (day-3: a pull set down a statue). */
+  draws(): boolean
   /** A click in the tab. */
   pressed(action: string, data: DOMStringMap): void
   hold(kind: Held | null): void
@@ -99,7 +103,7 @@ export interface GardenHand {
   dispose(): void
 }
 
-/** Laid along a drag, one after another or one in so many spots, and kept in hand; the rest are set one at a time. */
+/** Laid along a drag, one after another or one in so many spots; the rest are set one at a time. */
 const EVERY: Readonly<Partial<Record<SceneryKind, number>>> = { flowers: 1, hedge: 1, wall: 1, trees: 1, bench: 3, lamp: 4, topiary: 2, roof: 4 }
 /** Pixels in from the window's edge that the mark stands. */
 const EDGE = 26
@@ -136,7 +140,8 @@ const CSS = `
 .gd-plates div.bare{pointer-events:auto;cursor:pointer;border-style:dashed}
 .gd-ask{font:700 12px system-ui,sans-serif;padding:3px 1px 0}
 .gd-had button{text-align:left;flex:1 1 100%}.gd-had small{float:right;font-weight:500;color:var(--dim);padding-left:8px}
-.gd-hint{font-size:12px;color:var(--dim);display:flex;align-items:center;gap:6px}
+.gd-hint{font-size:12px;color:var(--dim);display:flex;flex-wrap:wrap;align-items:center;gap:3px 9px}
+.gd-hint span{white-space:nowrap}
 .gd-hint kbd{font:700 11px system-ui;border:1.5px solid var(--ink);border-radius:4px;padding:0 5px;color:var(--ink)}
 `
 
@@ -256,6 +261,12 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
   /** The squares of works that riders of the open lines see. */
   const seenFromAbove = (park: FbPark): number[] => [...new Set((park.lines ?? []).filter((l) => l.open).flatMap((l) => readLines(park).get(l.id)!.marks.flatMap((m) => (m.mark === 'works' ? m.cells : []))))]
 
+  /** The walk within three squares of a point, two points to a square. */
+  const walkBy = (park: FbPark, at: Point): Point[] => {
+    const x0 = Math.floor(at.x / (SPOT.metres * SPOT.aCell)), y0 = Math.floor(at.z / (SPOT.metres * SPOT.aCell)), out: Point[] = []
+    for (let y = y0 - 3; y <= y0 + 3; y++) for (let x = x0 - 3; x <= x0 + 3; x++) { const c = cellOf(x, y); if (c >= 0 && isPath(park.kind[c]!)) { const m = middleOfCell(c); out.push(m, { x: m.x + 8, z: m.z + 8 }, { x: m.x - 8, z: m.z - 8 }) } }
+    return out
+  }
   const middleOfCell = (c: number): Point => ({ x: (xOf(c) + 0.5) * SPOT.metres * SPOT.aCell, z: (yOf(c) + 0.5) * SPOT.metres * SPOT.aCell })
   const farFrom = (point: Point, spot: number): number => Math.hypot(middleOfSpot(spot).x - point.x, middleOfSpot(spot).z - point.z)
   const pixelsFrom = (point: Point, spot: number): number => {
@@ -342,7 +353,8 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
     if (over) for (const cell of seenFromAbove(after)) marks.push({ cell: cell as never, colour: '#ffb928', opacity: 0.75 })
     const spots = [...at.keys(), ...left.map((s) => s.spot).filter((s) => farFrom(point, s) < GOLD_CLEAR)]
     const foot = spots.length ? { x0: Math.min(...spots.map(sxOf)) * 6, x1: (Math.max(...spots.map(sxOf)) + 1) * 6, z0: Math.min(...spots.map(syOf)) * 6, z1: (Math.max(...spots.map(syOf)) + 1) * 6 } : null
-    plan = { key, of: park, kind, action, out, now: { ghost, marks, after, crossed: minds, lines: put.length ? plantSays(park, kind, action, out) : [], foot } }
+    const works = [...marks.map((m) => (m.spot === undefined ? middleOfCell(m.cell as number) : middleOfSpot(m.spot))), ...walkBy(park, point)]
+    plan = { key, of: park, kind, action, out, now: { ghost, marks, after, crossed: minds, lines: put.length ? plantSays(park, kind, action, out) : [], foot, works } }
     return plan
   }
 
@@ -355,7 +367,7 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
     const marks = pieces.flatMap((p) => (spotsOf(p) ?? []).map((s): CellMark => ({ cell: cellOfSpot(s) as never, spot: s, colour: '#ed4034', opacity: 0.55 })))
     const back = pieces.reduce((n, p) => n + worthM(park, p), 0)
     const m = middleOf(pieces[0] ?? { kind: 'flowers', spot: Math.max(0, spotUnder(point.x, point.z)), turn: 'south' })
-    return { ghost: [], marks, after: park, crossed: [], lines: pieces.length ? [{ icon: 'money', text: `+${small(back)}`, bad: false }] : [{ icon: null, text: NOT_HERE.taken, bad: false }], foot: { x0: m.x - 3, x1: m.x + 3, z0: m.z - 3, z1: m.z + 3 } }
+    return { ghost: [], marks, after: park, crossed: [], lines: pieces.length ? [{ icon: 'money', text: `+${small(back)}`, bad: false }] : [{ icon: null, text: NOT_HERE.taken, bad: false }], foot: { x0: m.x - 3, x1: m.x + 3, z0: m.z - 3, z1: m.z + 3 }, works: marks.map((k) => middleOfSpot(k.spot!)) }
   }
   const takeUp = (ids: readonly number[]): void => {
     if (!ids.length) return
@@ -370,9 +382,9 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
     if (!host.act(p.action)) return
     host.play('ui.place')
     last = { ids: p.action.put.map((_, i) => from + i) }
-    // What is laid in rows stays in hand; of the rest one is put down and the hand is free (a fresh player laid a second tree by clicking an animal).
-    // The mason's stay too, while there is money for another: his second click had opened a card instead (day-2, 2026-12-24).
-    if (moving || (EVERY[p.kind] === undefined && (p.kind !== 'statue' || SCENERY.statue.priceM > host.park().cashM))) { moving = null; held = null }
+    // One rule for all of them: what is in hand stays there until Escape or another choice. A rack had left it where a lamp stayed, and the clicks after it
+    // opened animals' cards and moved the view (day-3, 2026-12-25). Only a piece that stood already, taken up to go elsewhere, is put down there.
+    if (moving) { moving = null; held = null }
   }
 
   // ---------------------------------------------------------------- the piece looked at
@@ -445,11 +457,12 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
         // What a thing in a pen is for, with it in hand (day-1 learned what a post is after days).
         if (held in COMES_TO) under += `<div class="gd-hint">${esc(PEN_HINT(COMES_TO[held as keyof typeof COMES_TO]))}</div>`
         const every = EVERY[held]
-        under += `<div class="gd-hint">${every ? esc(held === 'flowers' ? FIELD_HINT : DRAW_HINT) : ''}${SCENERY[held].run || held === 'flowers' ? '' : `<kbd>${esc(KEY.turn)}</kbd> ${esc(PIECE_BUTTON.turn)}`}</div>`
+        under += `<div class="gd-hint">${every ? `<span>${esc(held === 'flowers' ? FIELD_HINT : DRAW_HINT)}</span>` : ''}${SCENERY[held].run || held === 'flowers' ? '' : `<span><kbd>${esc(KEY.turn)}</kbd> ${esc(PIECE_BUTTON.turn)}</span>`}<span><kbd>${esc(KEY.away)}</kbd> ${esc(PIECE_BUTTON.away)}</span></div>`
       }
       return { tab: 'garden', small: true, tiles, ...(under ? { under } : {}) }
     },
     holding: () => held,
+    draws: () => held === 'take' || (held !== null && moving === null && EVERY[held] !== undefined),
     pressed(action, data) {
       if (action === 'shelf') this.hold(held === data.id ? null : (data.id as Held))
       else if (held && held !== 'take') {
@@ -497,7 +510,7 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
       if (now) return now
       // Nowhere to lay it just here: the lines still to be cut stand all the same.
       const park = host.park()
-      return { ghost: [], marks: [], after: park, crossed: mindedIn(park, held), lines: [], foot: null }
+      return { ghost: [], marks: [], after: park, crossed: mindedIn(park, held), lines: [], foot: null, works: [] }
     },
     click(point) {
       if (!point) return held !== null

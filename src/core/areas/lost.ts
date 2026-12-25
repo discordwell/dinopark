@@ -57,7 +57,7 @@ export function lostHour(isle: Isle): Passed {
     }
     next = change(null)
     // Into its own pen, if that waits for it; else in a crate by that area's road.
-    const area = areaOf(next, l.from.area)!, own = emptyOf(area.site, l.from.pen), in_ = own && own.empty.pen.name === l.animal.name && fitsIn(own.empty.pen, l.animal) ? movedIn(area, own, l.animal) : null
+    const area = areaOf(next, l.from.area)!, own = emptyOf(area.site, l.from.pen), in_ = own && own.empty.pen.name === l.animal.name && fitsIn(own.empty.pen, l.animal) ? movedIn(area, own, l.animal, isle.day) : null
     if (in_) next = { ...withArea(next, in_.area), cashM: next.cashM + in_.backM }
     else next = { ...next, crates: [...next.crates, { key: next.nextCrate, ...l.animal, ...(area.id === 'landing' ? {} : { at: area.id }) }], nextCrate: next.nextCrate + 1 }
     happened.push({ kind: 'fetched', key: l.key, name: l.animal.name, home, area: area.id, pen: in_ ? l.from.pen : null })

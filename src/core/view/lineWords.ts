@@ -19,7 +19,7 @@ export const nth = (n: number): string => NTH[n - 1] ?? `${n}th`
 export const LINE_COMES = 'If you have a minute: we could hang a gondola over all this. I put it under Rides.'
 
 /** The same where a pen stands further than people's legs last: the line answers what turned them back. */
-export const LINE_FOR_FAR = (pen: string): string => `${pen} is a long walk, and some turn back. A gondola would carry them there. It is under Rides.`
+export const LINE_FOR_FAR = (pen: string): string => `${pen} is a long walk, and some turn back. A gondola would carry them there: its station fits on the gold ground. It is under Rides.`
 
 /** The same, once, with the third letter, where a line is open: its other cabins. */
 export const CHAIRS_COME = 'The investors sent open chairs for the gondola. Wilder than cabins. They are on its card.'
@@ -126,6 +126,9 @@ export const BROUGHT_TO: Readonly<Partial<Record<SceneryKind, (name: string) => 
 const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1)
 /** A mark of the strip, pointed at. */
 export const MARK_SAYS = {
+  /** The line itself, pointed at beside its marks and bars: of a gondola, and of a coaster. */
+  line: 'The ride from end to end. Grey: nothing new to see. Red: our works.',
+  track: 'The ride from end to end: how high it is, and by its colour how fast. Orange under it: an animal goes along.',
   sight: (name: string, worth: number): string => `${capital(name)}: +${worth.toFixed(1)}`,
   again: 'the second of a kind counts half',
   sold: 'another gondola shows it too, so it counts half',
