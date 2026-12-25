@@ -63,6 +63,8 @@ export const BEARINGS = {
    */
   truthLeast: 0.25,
   truthMost: 0.8,
+  /** 152 (playtest far-5: "off by about 60 degrees"): the fan's middle line lies off the true facing as if the fan were never wider than this, degrees to each side: rough at its loosest, and at most `truthMost` of it wrong. */
+  facingOffDegrees: 45,
   /**
    * The coordinating session's ruling E (2026-12-20, R198): raising the map never by itself moves the circle or the fan.
    * Where the truth lies inside them (its share of the radius and the bearing from the middle; its share of the fan's
@@ -236,7 +238,11 @@ export const MAP_LIE = {
     { x: 7.5, z: 0, yaw: -1.19 },
   ],
   /** [guess] No wreck's body lies nearer than this to a fence, metres: a person goes by, and its blades do not hang in the wire. */
-  wireMetres: 3.4,
+  wireMetres: 2.4,
+  /** [guess] How far one is moved for that, at the most. */
+  shiftMetres: 9,
+  /** [guess] And how near the radio and the pad's step one so moved may lie. */
+  openMetres: 2.2,
   /** [guess] The radio stands this many metres out from the shelter's door, toward its step. Undo: any number. */
   radioOutMetres: 2,
 } as const

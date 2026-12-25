@@ -1,9 +1,10 @@
 /** The back of the Caldera folder. The survey locates every road and halt. The
  * engraver cuts the corners off the walls to fit the land, leaving the halts fixed. */
 import type { IslePaper } from '../../contract/paper.ts'
-import type { MapNightView } from '../../contract/way.ts'
+import type { MapNightView, PenOnRoad } from '../../contract/way.ts'
 import type { Vec2 } from '../../core/geom/vec2.ts'
 import { alongRoads } from '../../core/paper/isle.ts'
+import { armsOnIsle, placeOnIsle } from '../../core/paper/onIsle.ts'
 import { HEART_PIECES } from '../../core/view/firstPersonView.ts'
 import { emblem } from '../../assets/looks/brochure/ui/emblem.ts'
 import { brochure, FOLDS, SHEET_SHAPE } from './brochure.ts'
@@ -497,20 +498,20 @@ function gateToGate(sheet: IslePaper, from: string, to: string): readonly Point[
   return [out, ...alongRoads(sheet.roads, metres(out), metres(into)).map(at), into]
 }
 
-/** R354: about where he is on a road, in the pen's own hand (ink.ts drawGuess): so far along the way between its gates, its ring as wide as he is unsure, its fan the way he faces. Null in an area. */
+const armsOf = new WeakMap<PenOnRoad['lines'], ReturnType<typeof armsOnIsle>>()
+/** R354, 152: about where he is on a road, in the pen's own hand (ink.ts drawGuess). Its ring holds the place he stands on, however wide it is; its fan the way he faces. Null in an area. */
 export function guessOnIsle({ sheet, pen }: NonNullable<MapNightView['isle']>): Guess | null {
-  const way = pen === undefined ? [] : gateToGate(sheet, pen.from, pen.to), long = way.map((p, i) => (i === 0 ? 0 : Math.hypot(p[0] - way[i - 1]![0], p[1] - way[i - 1]![1]))), all = long.reduce((s, d) => s + d, 0)
-  if (pen === undefined || all < 1) return null
-  let left = pen.share * all, i = 1
-  while (i < way.length - 1 && left > long[i]!) left -= long[i++]!
-  const [a, b] = [way[i - 1]!, way[i]!], t = long[i]! < 1e-6 ? 0 : Math.min(1, left / long[i]!)
-  // Over a stretch, for the way a road goes and not one printed kink of it.
-  const [back, on] = [way[Math.max(0, i - 2)]!, way[Math.min(way.length - 1, i + 1)]!]
-  return { x: a[0] + (b[0] - a[0]) * t, y: a[1] + (b[1] - a[1]) * t, r: Math.max(PEN_LEAST, pen.reach * all * PEN_WIDE), facing: Math.atan2(on[1] - back[1], on[0] - back[0]) - pen.turn, half: pen.halfAngle }
+  if (pen === undefined) return null
+  let arms = armsOf.get(pen.lines)
+  if (arms === undefined) armsOf.set(pen.lines, (arms = armsOnIsle(pen.lines, pen.fork, pen.to.map((to) => gateToGate(sheet, pen.from, to).map(([x, y]) => ({ x: (x - 68) / K, z: (y - 110) / K }))))))
+  const { at: p, turn, scale, between } = placeOnIsle(arms, pen.at), [x, y] = at(p)
+  // Between two arms he may be on either: it reaches to both.
+  const r = Math.max(PEN_LEAST, pen.radius * scale * K, between * K * PEN_BETWEEN), off = pen.share * r
+  return { x: x + Math.cos(pen.angle) * off, y: y + Math.sin(pen.angle) * off, r, facing: turn - Math.PI / 2 - pen.yaw, half: pen.halfAngle }
 }
-/** The ring is never drawn smaller than this, sheet units; and so many times as wide as his doubt, for a road here is a fifth of what it is there. */
+/** The ring is never drawn smaller than this, sheet units; and so many times as wide as the arms he stands between are apart. */
 const PEN_LEAST = 9
-const PEN_WIDE = 1.7
+const PEN_BETWEEN = 0.8
 
 export function drawIsleMarks(ctx: Ctx, { sheet, done, came }: NonNullable<MapNightView['isle']>): void {
   ctx.save()
