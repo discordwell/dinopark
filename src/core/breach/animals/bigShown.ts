@@ -83,7 +83,7 @@ const PACE = BIG_ONE_NIGHT.pace.crosses
 /** It comes no nearer to him than it may, whether he stands or walks on as he looks. */
 function keepsOff(he: Looks, ahead: Vec2, from: Vec2, to: Vec2, long: number): boolean {
   for (let m = 0; m <= long; m += 3) {
-    const p = add(from, scale(sub(to, from), m / long)), on = add(he.at, scale(ahead, (PLAYER.walk * m) / PACE))
+    const p = add(from, scale(sub(to, from), m / long)), on = add(he.at, scale(ahead, PLAYER.walk * (S.lead + m / PACE)))
     if (distance(p, he.at) < S.nearest || distance(p, on) < S.nearest) return false
   }
   return true
@@ -107,7 +107,7 @@ function worthOf(level: BreachLevel, he: Looks, ahead: Vec2, from: Vec2, to: Vec
       return true
     }
     if (sees(he.at)) stands++
-    if (sees(add(he.at, scale(ahead, PLAYER.walk * t)))) walks++
+    if (sees(add(he.at, scale(ahead, PLAYER.walk * (S.lead + t))))) walks++
     // What is left cannot be enough.
     if (Math.min(stands, walks) + n - k < S.least / S.every) return null
   }
@@ -150,18 +150,18 @@ export function heGoesTo(level: BreachLevel, b: Pick<BreachState, 'player' | 're
 /** Places it could go to be shown from: round each of `places` on his way, each of the `waits` about it. One is looked at a tick. */
 const BESIDE = S.waits.ahead.flatMap((f) => S.waits.aside.map((r) => ({ f, r })))
 
-/** Where it goes to be before him: the place whose turn it is this tick, where it can come to it in time and not by him, and be shown from there. Null: not there. */
+/**
+ * Where it stands before him, to be shown as he comes: the place whose turn it is this tick; null: not there. It is set down there, out of his sight and hearing where it is and where it comes to be:
+ * walking, it had two or three times his way round every bank and pen, came late, and followed at his back.
+ */
 export function placeAhead(level: BreachLevel, b: Pick<BreachState, 'player' | 'relaysOn' | 'tick'>, big: Vec2): Vec2 | null {
   const turn = b.tick as number, metres = S.places[Math.floor(turn / BESIDE.length) % S.places.length]!, { f, r } = BESIDE[turn % BESIDE.length]!, you = b.player.at
+  if (distance(big, you) < S.unheard) return null
   const he = heGoesTo(level, b, metres), p = add(he.at, add(scale(forward(he.yaw), f), scale(right(he.yaw), r)))
-  if (distance(p, you) < S.begins[0]! || distance(big, p) > (metres / PLAYER.walk + S.lateSeconds) * bigHurries(big, you)) return null
-  if (distance(you, nearestOnSegment(you, big, p)) < Math.min(S.passes, distance(big, you) - 1)) return null
+  if (distance(p, you) < S.unheard) return null
   const at = bigComesTo(level, p)
   return at === null || shownFrom(level, he, at) === null ? null : { x: at.x, z: at.z }
 }
-
-/** Its pace to a place before him: out of his hearing it runs. */
-export const bigHurries = (big: Vec2, you: Vec2): number => (distance(big, you) > BIG_ONE_NIGHT.stepsHeardMetres + 4 ? S.runs : BIG_ONE_NIGHT.pace.waits)
 
 /** Whether he still comes toward where it stands. */
 export function comesToIt(level: BreachLevel, b: Pick<BreachState, 'player' | 'relaysOn'>, big: Vec2): boolean {
