@@ -13,7 +13,7 @@ import { collidersIn } from '../geom/colliders.ts'
 import { groundAt, worldOf } from '../ground/world.ts'
 import { cellX, cellY } from '../ids.ts'
 import { alongWay } from '../land/ground.ts'
-import { neighbours } from '../park/footprint.ts'
+import { buildingCells, neighbours } from '../park/footprint.ts'
 import { REFERENCE_PARK_NAMES, referencePark } from '../testing/referenceParks.ts'
 import { atTheDoor } from '../testing/cut.ts'
 import { builtWayPark } from '../testing/wayParks.ts'
@@ -74,6 +74,16 @@ test('the dome of the room one wakes in lies off the town’s gate wherever that
       else if (sides.some((d) => domeOnGate(gate, d))) turned++
     }
     expect(turned, name).toBeGreaterThan(0)
+  }
+})
+
+// Island 5's stables (2026-12-25): the night's own hut was stood beside the visitor center, and the open gate had its walls in it.
+test('the gate one leaves by never stands on a hut, wherever beside the visitor center one stands', () => {
+  for (const name of REFERENCE_PARK_NAMES) {
+    const { park } = referencePark(name), at = parkStateOf(park), center = buildingCells('visitorCenter', at.visitorCenter!), before = buildingDoor(at, 'visitorCenter', at.visitorCenter!).outside
+    const beside = [...new Set(center.flatMap((c) => neighbours(c)))].filter((c) => !center.includes(c) && c !== before && at.terrain[c] === 'open')
+    expect(beside.length, name).toBeGreaterThan(0)
+    for (const hut of beside) expect(buildingDoor({ ...at, stations: [...at.stations, hut] }, 'visitorCenter', at.visitorCenter!).outside, `${name}, a hut at ${hut}`).toBe(before)
   }
 })
 
