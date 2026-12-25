@@ -57,7 +57,7 @@ function ducks({ level, breach: b }: BreachAct, input: FirstPersonInput): boolea
 }
 
 /** A player: the state in, his hands out. */
-function player(way: Way): (act: BreachAct, still?: number) => FirstPersonInput {
+export function player(way: Way): (act: BreachAct, still?: number) => FirstPersonInput {
   let drive: DriverMind = FRESH_DRIVER, bot: BotMind = FRESH_MIND, aim: { id: ActorId; since: number } | null = null
   let stand: { faces: number; since: number; hot: number } | null = null, over = -1e9
   const aims = (act: BreachAct, most: number): FirstPersonInput | null => {
