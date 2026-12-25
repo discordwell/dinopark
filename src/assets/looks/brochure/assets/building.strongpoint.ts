@@ -358,8 +358,9 @@ function interlock(m: Cut, open: boolean, lamps: number[]) {
       m.quad(paper, [x, y - .22, 9.8], [x + s * .25, y - .22, 9.8],
         [x + s * .01, y + .22, 9.8], [x - s * .24, y + .22, 9.8])
     }
-    for (const dy of [-.111, .11])
-      m.at([s * .122, y + dy, 9.81], 0, () => m.panel(open ? paper : red, 0, 0, 0, .37, .107), 1, -s * .67)
+    // Shut all night, it says so with a cross: two arrows upward on it were a door that lifts (far-6, 662, R374).
+    if (open) for (const dy of [-.111, .11]) m.at([s * .122, y + dy, 9.81], 0, () => m.panel(paper, 0, 0, 0, .37, .107), 1, -s * .67)
+    else m.at([0, y, 9.81 + s * .002], 0, () => m.panel(red, 0, 0, 0, .64, .115), 1, s * .72)
   }
   if (lamps.length) socketPanel(m, lamps)
 }
