@@ -14,11 +14,11 @@ type P = { readonly x: number; readonly y: number; readonly h: number }
 /** One tunnel's middle line, `h` metres up the ride in it. */
 export type GlassWay = readonly P[]
 
-/** The stretches of a track that run in glass, each with the point it begins at. */
+/** The stretches of a track that run in glass, each with the point it begins at. A part of a track that begins where the glass before it ends has that one point of it, and no glass of its own. */
 export function glassWays(points: readonly (P & { readonly glass?: true })[]): readonly GlassWay[] {
   const out: P[][] = []
   points.forEach((p, i) => { if (!p.glass) return; if (points[i - 1]?.glass) out.at(-1)!.push(p); else out.push([...(points[i - 1] ? [points[i - 1]!] : []), p]) })
-  return out
+  return out.filter((way) => way.length > 1)
 }
 /** And of a line's cable. */
 export const mouthWays = (park: FbPark, line: Pick<FbLine, 'posts' | 'ring'>): readonly GlassWay[] => lineWays(park, line).map((w) => w.way)
