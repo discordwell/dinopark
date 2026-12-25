@@ -7,7 +7,7 @@
  * materials and the kit's light fields do; ground tiles (their slab shader reads the model matrix
  * for its cell size) do not.
  */
-import { Group, InstancedMesh, Matrix4, Mesh, Quaternion, Vector3, type Object3D } from 'three'
+import { Euler, Group, InstancedMesh, Matrix4, Mesh, Quaternion, Vector3, type Object3D } from 'three'
 import type { AssetInstance } from '../../contract/assets.ts'
 import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
 import type { EntityView } from '../../contract/view.ts'
@@ -25,12 +25,11 @@ export interface InstancedScenery {
   dispose(): void
 }
 
-const up = new Vector3(0, 1, 0)
 
 /** Each copy's matrices: a span with a `length` is laid as whole bays end to end, as the shared clones are. */
 function copies(e: EntityView): Matrix4[] {
   const spec = assetSpec(e.asset)
-  const base = new Matrix4().compose(new Vector3(e.at.x, e.at.y, e.at.z), new Quaternion().setFromAxisAngle(up, e.facing), new Vector3(e.scale, e.scale, e.scale))
+  const base = new Matrix4().compose(new Vector3(e.at.x, e.at.y, e.at.z), new Quaternion().setFromEuler(new Euler(-(e.tilt ?? 0), e.facing, e.roll ?? 0, 'YXZ')), new Vector3(e.scale, e.scale, e.scale))
   if (spec.pivot !== 'span' || e.length === null) return [base]
   const bays = Math.max(1, Math.round(e.length / spec.size[0]))
   const bay = e.length / bays

@@ -52,7 +52,7 @@ export const WALLS = {
 /** What is walked through and is no wall, whatever it is drawn as. */
 const SOFT = /^(ground\.|plant\.(meadow|rosette|heliconia)|animal\.|person\.|prop\.(half-mast|carcass|debris|spoor|trample|wreath|balloons|keycap|rounds|rifle|flare|fall|left|repair|welcome|plot)|garden\.flowers|marker\.|fx\.|fp\.|held)/
 /** Surfaces of the land's picture and of the look's that are air, water, ground or leaves, and the flat painting a building far off is lost behind. */
-const LEAVES = new Set<number>([ink.frontage, ink.sedge, ink.brook, ink.brush, ink.garden, ink.water, ink.sky, ink.breath, ink.skyline, ink.lagoon, ink.moat])
+const LEAVES = new Set<number>([ink.frontage, ink.sedge, ink.brook, ink.brush, ink.garden, ink.water, ink.sky, ink.breath, ink.skyline, ink.farland, ink.lagoon, ink.moat])
 const GROUND = new Set<number>([ink.lawn, ink.walk, ink.land])
 
 type Kind = 'through' | 'unseen' | 'slit' | 'fall' | 'pop'

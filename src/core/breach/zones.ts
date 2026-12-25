@@ -14,7 +14,7 @@ import type { HeartGate, HeartStall } from '../../contract/houses.ts'
 import { HEART_ZONE, KEEPER_GATE, PEN_WAYS, ROOM, ZONES } from '../data/room.ts'
 import { SPECIES } from '../data/species.ts'
 import { HALL, WORSE } from '../data/journey.ts'
-import type { HeartId } from '../data/areas.ts'
+import { RIDE, type HeartId } from '../data/areas.ts'
 import { hallOf, type HallPlan } from '../data/halls.ts'
 import { TOWN_GATE } from '../data/mapNight.ts'
 import { createRng } from '../rng.ts'
@@ -423,6 +423,16 @@ const isMount = (level: BreachLevel, a: LevelAnimal): boolean => {
   return role.kind === 'large' && role.attack !== 'hunt' && a.state !== 'headline' && a.night === undefined && level.bigOne?.pen !== a.pen
 }
 
+/**
+ * Whose stall it is where nobody sleeps in it tonight: the nearest of the player's own that carry riders and fit one, who is out leading the night or is its big one; else of those that carry riders and
+ * are kept in no stall. R370: on half the islands it stood empty and nothing said why (measured, 13 of 24).
+ */
+function missedFrom(level: BreachLevel, s: HeartStall, m: number): PenId | null {
+  const rides = (large: boolean): LevelAnimal[] => level.animals.filter((a) => RIDE.saddles[a.species] !== undefined && (SPECIES[a.species].breach.role.kind === 'large') === large)
+  const near = (a: LevelAnimal, b: LevelAnimal): number => distance(middleOf(penSquare(a.cells, m)), s.bed) - distance(middleOf(penSquare(b.cells, m)), s.bed) || a.pen - b.pen
+  return (rides(true).sort(near)[0] ?? rides(false).sort(near)[0])?.pen ?? null
+}
+
 // ---------------------------------------------------------------- the level
 
 export interface LaidZones {
@@ -528,8 +538,10 @@ export function layZones(act: Pick<BreachAct, 'park'>, given: BreachLevel & { re
       const { patrol: _p, night: _n, ...own } = mount
       animals.set(mount.pen, { ...own, state: 'held' })
     }
+    const missed = s.who === 'mount' && mount === undefined ? missedFrom(given, s, m) : null
     return {
       pen: mount?.pen ?? (nextPen++ as PenId), hold, stall: s.box, at: s.hatch, facing: yawTo(s.hatch, s.faces === undefined ? s.gate : add(s.hatch, s.faces)), mouth: s.hatch, fence: 'whole', bed: s.bed,
+      ...(mount !== undefined ? { whose: { pen: mount.pen, out: false } } : missed !== null ? { whose: { pen: missed, out: true } } : {}),
       gate: { at: s.gate, facing: yawTo(s.gate, add(s.gate, s.out)), inside: add(s.gate, scale(s.out, -KEEPER_GATE.stepMetres)), outside: add(s.gate, scale(s.out, KEEPER_GATE.stepMetres)) },
       ...(keeps === undefined ? {} : { keeps }),
       ...(keeps === undefined || keeps.pack === null ? {} : { holder: { pack: keeps.pack, ring: keeps.ring, roundSeconds: keeps.roundSeconds } }),

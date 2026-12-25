@@ -121,11 +121,12 @@ vec3 horizon(vec3 dir, float clock) {
 // 34 m out, some nine rows under the horizon; what is drawn past it (a station, the shelter, a far animal) stood on the
 // bare mist of those rows, over a gap. A ray that runs down to the ground meets the ground there too, dark where it is
 // near and lost in the mist by the horizon, so what stands out there stands on it.
+float farGround(float run) { return mix(${FAR_GROUND.near.toFixed(3)},1.,smoothstep(${FAR_GROUND.fromMetres.toFixed(1)},${FAR_GROUND.toMetres.toFixed(1)},run)); }
 vec3 air(vec3 dir, float clock) {
   vec3 mist=horizon(dir,clock);
   if(dp.interior || dir.y>=0.) return mist;
   float run=max(cameraPosition.y,.4)*length(dir.xz)/max(-dir.y,.0001);
-  return mist*mix(${FAR_GROUND.near.toFixed(3)},1.,smoothstep(${FAR_GROUND.fromMetres.toFixed(1)},${FAR_GROUND.toMetres.toFixed(1)},run));
+  return mist*farGround(run);
 }
 `
 

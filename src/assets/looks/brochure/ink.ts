@@ -109,8 +109,12 @@ export const tile = {
   leafage: 85, // a clipped hedge: small leaves over a flat face
   lip: 87, // the wet painted stone along an open drop (LAND.brink): the low sky lies on it, and the rain runs over
   stone: 95, // a stone of a walk that wears its pen (corner/walk.ts): the paving's own, in its own ink
+  farland: 88, // the lie of the land past the fog, dark against the lit air (src/game/scene/land.ts)
   skyline: 86, // a house of a heart past the fog: its outline against the lit air (built.far)
 }
+/** Over a surface's own number: what holds up something seen past the fog (tile.wicket). Lit as its kind is near by; in the fog it goes to dark iron as what it holds does, and no tank hangs in the air over legs the fog took. */
+export const HOLDS = 0.12
+
 export interface Press {
   night: boolean
   stock: T.ShaderMaterial
@@ -189,9 +193,9 @@ export class Cut {
       each([at(i), at(i + 1), at(i + 2)], (Math.round(r * 255) << 16) | (Math.round(g * 255) << 8) | Math.round(b * 255), w)
     }
   }
-  /** Moves every corner cut so far: an animal is made lean or stout before its joints are known. */
-  reshape(move: (p: V) => V) {
-    for (let i = 0; i < this.p.length; i += 3) move([this.p[i]!, this.p[i + 1]!, this.p[i + 2]!]).forEach((v, j) => (this.p[i + j] = v))
+  /** Moves every corner cut so far, or those since `from` were (`vertexCount`): an animal is made lean or stout before its joints are known, a stone's foot goes down to its ground. */
+  reshape(move: (p: V) => V, from = 0) {
+    for (let i = 3 * from; i < this.p.length; i += 3) move([this.p[i]!, this.p[i + 1]!, this.p[i + 2]!]).forEach((v, j) => (this.p[i + j] = v))
   }
   tri(color: string, a: V, b: V, c: V) {
     const n = parseInt(color.slice(1), 16)

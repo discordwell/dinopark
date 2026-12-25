@@ -1111,7 +1111,7 @@ export function hitRead(): {
       const share = Math.min(1, (now - fall.at) / HIT_READ.fallSeconds)
       const length = instance.clipLength('death')
       // The rules' clock runs the death clip as time remaining: its length is standing, 0 is down.
-      if (share < 1 && length > 0) instance.setPose('death', length * (1 - share))
+      if (share < 1 && length > 0) instance.setPose('death', length * (1 - HIT_READ.fallsFrom) * (1 - share))
       const thrown = HIT_READ.throwMetres * easeOut(share)
       root.position.x += fall.x * thrown
       root.position.z += fall.z * thrown

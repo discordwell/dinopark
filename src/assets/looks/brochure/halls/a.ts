@@ -6,8 +6,10 @@ import { stables } from './a-stables.ts'
 import { high, looks } from './a-high.ts'
 import { safari } from './a-safari.ts'
 import { aviary } from './a-aviary.ts'
+import { woods } from './a-woods.ts'
+import { townroad } from './a-townroad.ts'
 
-const rooms: Record<Drawn, Room> = { hatchery, stables, high, safari, aviary }
+const rooms: Record<Drawn, Room> = { hatchery, stables, high, safari, aviary, woods, townroad }
 
 export const handA: HallHand = {
   shell: (m, hall) => rooms[hall].shell(m),

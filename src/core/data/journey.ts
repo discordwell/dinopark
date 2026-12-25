@@ -95,6 +95,12 @@ export const ROAD_LIES = {
    * park, on each hand every so many metres, by turns, so far out, and what it gives back of a light. A footpath has none.
    */
   stakes: { every: 12, off: 0.45, from: 8 },
+  /**
+   * R370: whose land it is, told by what stands there. A place of the area's things every so many metres, the first so far from a gate, made of what stands within so far of it, so many together; seen from the
+   * road no farther off than `seen`; of the boulders between so great a share are its own; one area ends and the next begins at `half` of the way, mixed over so great a share of it; its tall
+   * thing no farther from its gate than that; by a hut one of its things so far from the hut's middle.
+   */
+  roadside: { every: 44, from: 24, about: 15, together: 3, seen: 13, wild: 0.4, half: 0.5, mixed: 0.1, tallWithin: 190, byHut: 5.6 },
   /** What stands along it: something to hide behind on each side every so many metres. */
   beside: { every: 7.5, out: [0.9, 3.6] },
   /** What stands over its country: one tried every so many metres, out to this far from the road; the share that stands. */

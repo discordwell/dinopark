@@ -208,6 +208,8 @@ const cueRows: readonly Row[] = [
   { id: 'hall.damper', sound: 'hall.damper', cue: ahead('hall.damper', 1, 1), seconds: 3, tells: 'That was the wind', event: 'the damper shut', reach: 'at his hand', deserves: 4 },
   { id: 'hall.hoist', sound: 'hall.hoist', cue: ahead('hall.hoist', 1, 1), seconds: 10, tells: 'All of it goes up', event: 'the hoist', reach: 'at his hand', deserves: 4 },
   { id: 'hall.beam', sound: 'hall.beam', cue: ahead('hall.beam', 1, 1), seconds: 3, tells: 'Now it is lit out there', event: 'the lamp turned', reach: 'at his hand', deserves: 3 },
+  { id: 'hall.smoke', sound: 'hall.smoke', cue: ahead('hall.smoke', 1, 1), seconds: 8, tells: 'It draws: that goes up everywhere', event: 'the flue opened', reach: 'at his hand', deserves: 3 },
+  { id: 'hall.bell', sound: 'hall.bell', cue: ahead('hall.bell', 1, 1), seconds: 6, tells: 'All of them heard that', event: 'the bell rung', reach: 'at his hand', deserves: 4 },
   { id: 'crank.torn', sound: 'crank.torn', cue: ahead('crank.torn', 1, 1), seconds: 3, tells: 'The wind has it', event: 'the siren\'s crank held with the damper open', reach: 'at his hand', deserves: 4 },
   { id: 'hall.tap', sound: 'hall.tap', cue: ahead('hall.tap', 1, 6), seconds: 2, tells: 'One of them is awake in there', event: 'every 6 s in the hatchery\'s hall', reach: 'in it', deserves: 2 },
   { id: 'hall.peep', sound: 'hall.peep', cue: ahead('hall.peep', 1, 6), seconds: 2, tells: 'Something very young wants something', event: 'every 5.5 s until its lamp burns', reach: '60 m, down the tunnels', deserves: 4 },

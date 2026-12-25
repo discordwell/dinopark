@@ -5,7 +5,7 @@
  */
 import * as T from 'three'
 import type { SceneryView } from '../../contract/view.ts'
-import { Cut } from '../../assets/looks/brochure/ink.ts'
+import { Cut, random, type V } from '../../assets/looks/brochure/ink.ts'
 import { journeyHand } from '../../assets/looks/brochure/journey/index.ts'
 import { lookStock } from '../../assets/looks/brochure/press.ts'
 import { NIGHT_PRINT } from '../../core/data/look.ts'
@@ -15,6 +15,16 @@ import { wetGLSL, wetSkin } from './wetSkin.ts'
 const DRAWN = NIGHT_PRINT.far * 0.93
 /** A standing eye's height over the ground; of a lower one the ground hides the rest. */
 const FOOT = 1.7
+
+/** No two pillars alike (playtest far-5: "the smoke pillars on the horizon are all the same"): each by where it burns, how high the wind lets it stand, how broad it grows, which way it goes over, where it has a waist. */
+function shaped(at: { readonly x: number; readonly z: number }, nth: number): (p: V) => V {
+  const r = random(Math.round(Math.abs(at.x) * 7 + Math.abs(at.z) * 13) + 101 * nth)
+  const [tall, wide, hand, lean, waist, knot, turn] = [0.62 + 0.5 * r(), 0.8 + 0.9 * r(), nth % 2 === 0 ? 1 : -1, 10 + 34 * r(), 0.25 + 0.45 * r(), 0.25 + 0.3 * r(), 6.28 * r()]
+  return ([x, y, z]) => {
+    const h = Math.max(0, Math.min(1, y / 170)), narrow = 1 - knot * Math.exp(-(((h - waist) / 0.1) ** 2))
+    return [hand * (x * (1 + (wide - 1) * h) * narrow + lean * h * h + 5 * Math.sin(h * 9 + turn) * h), y * tall, z]
+  }
+}
 
 export function smokes(all: NonNullable<SceneryView['smoke']>): { readonly object: T.Object3D; frame(eye: T.Vector3, seconds: number, under: boolean): void; dispose(): void } {
   const stock = wetSkin()
@@ -42,9 +52,10 @@ export function smokes(all: NonNullable<SceneryView['smoke']>): { readonly objec
         gl_FragColor=vec4(screen(mix(c,air,haze),.6),1.);
       }`,
   })
-  const each = all.map(({ at, strength }) => {
+  const each = all.map(({ at, strength }, i) => {
     const m = new Cut({ night: true, stock })
     journeyHand.smoke(m, strength)
+    m.reshape(shaped(at, i))
     const drawn = m.finish(false) as T.Mesh
     const mesh = new T.Mesh(drawn.geometry, material)
     mesh.frustumCulled = false

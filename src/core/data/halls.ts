@@ -9,10 +9,10 @@
 import type { SpeciesId } from '../../contract/park.ts'
 import type { HeartId } from './areas.ts'
 
-/** The areas whose hall is a room of its own. The landing has the keepers' room as it is drawn, and so have the old woods and the town road, each in a dress of its own (view/roomDress.ts): few nights go through those. */
-export type HallId = Exclude<HeartId, 'landing' | 'woods' | 'townroad'>
+/** The areas whose hall is a room of its own: all but the landing, which has the keepers' room as it is drawn. The old woods and the town road have theirs since R370. */
+export type HallId = Exclude<HeartId, 'landing'>
 /** In the order of the art's variants (src/assets/looks/brochure/halls). */
-export const HALL_IDS: readonly HallId[] = ['hatchery', 'stables', 'high', 'safari', 'aviary']
+export const HALL_IDS: readonly HallId[] = ['hatchery', 'stables', 'high', 'safari', 'aviary', 'woods', 'townroad']
 
 /** A box on the floor, by its middle, in the hall's frame. */
 export interface HallBox {
@@ -43,6 +43,10 @@ export type HallWork =
   | 'hoist'
   /** The lamp on its swivel, turned to the bars: what hangs there lets go. */
   | 'beam'
+  /** The flue of the smoke stove, opened: it goes up by every hatch, and what stands over them goes from it, up the wind to where it feeds. */
+  | 'smoke'
+  /** The rope of the shift's bell: it rings up over the hall, as at every shift's end, and those that hunt overhead come to see who does. */
+  | 'bell'
 
 export interface HallPlan {
   /** Half its length, toward the siren, and half its width. */
@@ -84,6 +88,10 @@ export const BASIN = { x: 0, z: -1.2, half: 1.5 } as const
 export const LARDER = { xs: [-2.5, 2.5], zs: [-8.4, -6, -3.6, -1.2, 1.2, 3.6], w: 0.9, d: 0.9, /** Where they go up. */ trap: { x: 0, z: 5.6 } } as const
 /** The net loft's racks, and the bars in the wall beside the siren. */
 export const NETS = { zs: [-7.4, -3.4, 0.6], w: 6.4, d: 0.9, bars: { from: 2.4, to: 7.2, low: 1.15, high: 3.1 } } as const
+
+/** The trunk of the oldest tree, which goes down through the woodmen's room, and the benches of the room under the town road, a row to each side of the way through. */
+export const TRUNK = { x: 0, z: -1.6, half: 1.7 } as const
+export const BENCHES = { xs: [-2.3, 2.3], zs: [-8.2, -4.4, -0.6, 3.2], w: 0.9, d: 2.6 } as const
 
 /** What an area's hall is; undefined: the keepers' room as it is drawn. */
 export const hallOf = (area: HeartId | undefined): HallPlan | undefined => (area === undefined ? undefined : (HALLS as Partial<Record<HeartId, HallPlan>>)[area])
@@ -135,6 +143,24 @@ export const HALLS: Readonly<Record<HallId, HallPlan>> = {
     work: { what: 'beam', at: { x: -4.6, z: 9.6 }, turn: Math.PI, hand: { high: 1.32, out: 0.42 }, seconds: 1 },
     over: 'wings',
   },
+  /** Dug out round the oldest tree of the woods: its trunk goes down through the middle of the room and its roots are the walls; a stove, bunks, and what woodmen keep dry. */
+  woods: {
+    half: { long: 10, wide: 9 },
+    corner: 3,
+    solids: [{ x: TRUNK.x, z: TRUNK.z, w: 2 * TRUNK.half, d: 2 * TRUNK.half }, { x: 5.2, z: 8.6, w: 2.6, d: 1.8 }],
+    pieces: [{ own: 0, wide: 2.6, deep: 1.1, by: 'far' }, { own: 1, wide: 3.2, deep: 0.9, by: 'lever' }, { own: 2, wide: 2.4, deep: 1.2, by: 'mouth' }, { own: 3, wide: 3, deep: 0.5, by: 'far' }],
+    work: { what: 'smoke', at: { x: -3.6, z: 8.9 }, turn: Math.PI, hand: { high: 1.4, out: 0.62 }, seconds: 1.5 },
+    over: 'herd',
+  },
+  /** Where those who came to work by the road from the town changed and waited: benches, hooks with coats on them, a clock that stamps cards, and a bell for the shift. */
+  townroad: {
+    half: { long: 13, wide: 7 },
+    corner: 3,
+    solids: [...rows(BENCHES.xs, BENCHES.zs, BENCHES.w, BENCHES.d), { x: 0, z: -11, w: 3, d: 1.1 }],
+    pieces: [{ own: 0, wide: 3.4, deep: 0.6, by: 'far' }, { own: 1, wide: 2.4, deep: 0.6, by: 'lever' }, { own: 2, wide: 3, deep: 0.8, by: 'mouth' }, { own: 3, wide: 2.2, deep: 0.9, by: 'far' }],
+    work: { what: 'bell', at: { x: -3.6, z: 12.2 }, turn: Math.PI, hand: { high: 1.45, out: 0.5 }, seconds: 0.8 },
+    over: 'pack',
+  },
 }
 
 /** How the thing done by hand in a hall goes on after it is done, and what it changes, seconds. */
@@ -142,7 +168,7 @@ export const HALL_WORK = {
   /** How long what kept a hatch of the hall's pens is at its feed, or stays away. */
   keepsAway: 75,
   /** The feed runs so long; the hoist; the shaft's louvres fall shut; the lamp comes up; the wings are gone. */
-  runs: { feed: 7, hoist: 9, damper: 1.2, lamp: 1.6, beam: 4 },
+  runs: { feed: 7, hoist: 9, damper: 1.2, lamp: 1.6, beam: 4, smoke: 8, bell: 6 },
   /** With the wind in it the siren goes round by itself between these shares of a turn a second, and whoever holds the crank gets it no farther than so much of the whole. */
   wind: { turns: [0.12, 0.42], winds: 0.4 },
   /** Down to the ground over the hall's middle they are drawn from so far. */

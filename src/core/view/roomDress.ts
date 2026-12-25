@@ -23,8 +23,6 @@ const OF: Readonly<Record<SpeciesId, readonly Dress[]>> = {
   diplodocus: ['sheet', 'eggs'],
 }
 
-const FIXED: Readonly<Partial<Record<HeartId, Dress>>> = { woods: 'sheet', townroad: 'gone' }
-
 const known = new WeakMap<NonNullable<BreachLevel['rooms']>, readonly Dress[]>()
 
 /** Each room's dress, in the zones' order: by the animals it has most of, a dress worn in the park already passed over while one is left. */
@@ -37,9 +35,7 @@ export function dressesOf(level: Pick<BreachLevel, 'rooms' | 'animals'>): readon
       const kinds = room.hatches.flatMap((h) => level.animals.find((a) => a.pen === h.pen)?.species ?? [])
       const count = (s: SpeciesId): number => kinds.filter((k) => k === s).length
       const wants = [...new Set(kinds)].sort((a, b) => count(b) - count(a) || kinds.indexOf(a) - kinds.indexOf(b)).flatMap((s) => OF[s])
-      // R354, on the journey: the two halls that wear the room as it is drawn have a dress each, which the landing's then never has.
-      const his = room.hall === undefined ? undefined : FIXED[room.hall]
-      worn.push(his ?? [...wants, ...DRESSES].find((d) => !worn.includes(d) && (room.hall === undefined || !Object.values(FIXED).includes(d))) ?? wants[0] ?? 'calf')
+      worn.push([...wants, ...DRESSES].find((d) => !worn.includes(d)) ?? wants[0] ?? 'calf')
     }
     known.set(level.rooms, (all = worn))
   }

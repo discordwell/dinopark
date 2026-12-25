@@ -174,6 +174,8 @@ export interface ZoneHatch extends RoomHatch {
   readonly bed?: Vec2
   /** What spends the night in it, for a pen held, asleep or feeding. Absent: nothing that minds you. */
   readonly keeps?: PenKept
+  /** A stall of the heart: the animal whose stall it is, by its pen, whose name is on its door; `out`: tonight it is not in it (it leads the night, or is the night's big one). Absent: a pen's hatch, or nobody's stall. */
+  readonly whose?: { readonly pen: PenId; readonly out: boolean }
 }
 
 /** The animals of a held, sleeping or feeding pen. `pack`: a pair of hunters; else the pen's own large animal (its actor's `pen`). */

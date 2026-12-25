@@ -20,7 +20,7 @@ import { standBodies, thingPieces } from './bodies.ts'
 import { add, distance, scale, type Vec2 } from '../geom/vec2.ts'
 import { cellCentreWorld } from '../ids.ts'
 import type { SiteCell } from '../../contract/ids.ts'
-import { groundOf, isThick, outOfBox, sampleAt, sideOf, surfaceAt } from './ground.ts'
+import { alongWay, groundOf, isThick, outOfBox, sampleAt, sideOf, surfaceAt } from './ground.ts'
 import { bridgedOver, dig, yardMiddle, type Cuts } from './place/cuts.ts'
 import { drainsOf } from './place/drains.ts'
 import { furnish, runsOf, scattered, zoneAt } from './place/dress.ts'
@@ -67,6 +67,13 @@ function unbrokenOf(level: BreachLevel, park: ParkState): Unbroken {
   const of: Unbroken = { park, site, stays, solids, streams, ground }
   unbroken.set(level, of)
   return of
+}
+
+/** The hedges that stand across a walk cut down to a standing man's chest (LAND.hedge.low); those along it as they are. */
+export const lowHedges = (land: LandLevel): LandLevel => ({ ...land, runs: land.runs.map((r) => (r.kind === 'hedge' && acrossAWalk(land, r) ? { ...r, top: LAND.hedge.low } : r)) })
+const acrossAWalk = (land: LandLevel, r: LandRun): boolean => {
+  const mid = scale(add(r.a, r.b), 0.5)
+  return land.ways.some((w) => w.kind === 'walk' && alongWay(w, mid.x, mid.z).d < w.half)
 }
 
 export function landOf(level: BreachLevel, park: ParkState, raised: readonly SitePen['id'][] = []): LandLevel | null {

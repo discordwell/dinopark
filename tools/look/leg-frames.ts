@@ -1,0 +1,113 @@
+// Usage: node tools/look/leg-frames.ts OUT [--seed=7] [--days=22] [--leg=1] [--eyes=0/40;0/120,3;312,204>320,210,1;rock:2;log:1;hut:0] [--size=800x500] [--no-actors] [--states=NAME] [--meshes] [--ask=U,V]
+// Any place of any leg of the night across the island on the built page, he standing there; each picture with its draw calls and triangles.
+//   --leg   legs begun: 0 the landing, 1 the road out of it, 2 the next area, and so on
+//   --eyes  `ARM/S[,SIDE][,TURN]` on a road, S metres along an arm, SIDE to the right of its middle, turned TURN degrees to the right of the way it goes;
+//           `x,z>x,z[,y]` from a place to a place y metres over its ground; `KIND:N[:FAR]` the Nth of the land's stands of a kind (land.stands), those on the steepest ground first, from 5 metres (FAR) down the slope;
+//           `hedge:N:FAR` one across a walk; `look:AREA:PIECE:FAR` one of an area's own things by a road (R370); `stall:0` before the half door of the area's stall, `stall:1` inside it;
+//           `hut:N:FAR` a hut from FAR metres off along the road or the walk; `mark:N:FAR` a tall mark the same
+//   --one=KIND[ --off=9]  one hunter of that kind so far before him and nobody else
+//   --states  only writes dist/look-states/NAME.json with him at the first eye, to be played from (tools/proof/hand.ts, ?state=look-states/NAME.json)
+import { mkdir, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import type { BreachAct } from '../../src/contract/game.ts'
+import type { Tick } from '../../src/contract/ids.ts'
+import { playIsle } from '../../src/core/areas/play.ts'
+import { landingZoo } from '../../src/core/areas/zoo.ts'
+import { TICK_HZ } from '../../src/core/data/scale.ts'
+import { cellCentreWorld } from '../../src/core/ids.ts'
+import { groundAt } from '../../src/core/ground/world.ts'
+import { startJourney } from '../../src/core/journey/areas.ts'
+import { layLeg, onToLeg } from '../../src/core/journey/legs.ts'
+import { offLine, pointAlong } from '../../src/core/journey/roadLine.ts'
+import { groundOf, surfaceAt } from '../../src/core/land/ground.ts'
+import { driveBuild, root } from '../drive.ts'
+
+const flags = new Map(process.argv.slice(2).filter((a) => a.startsWith('--')).map((a) => { const k = a.indexOf('='); return [a.slice(2, k < 0 ? undefined : k), k < 0 ? '' : a.slice(k + 1)] }))
+const out = process.argv.slice(2).find((a) => !a.startsWith('--')) ?? join(root, '.audit', 'leg-frames')
+const seed = Number(flags.get('seed') ?? 7), days = Number(flags.get('days') ?? 22), leg = Number(flags.get('leg') ?? 1), eyes = (flags.get('eyes') ?? '0/40').split(';')
+const isle = playIsle(seed, landingZoo(seed), 'sensible', days, { desk: 'good' }).isle
+const first = layLeg(isle, startJourney(isle)), act = leg === 0 ? first : onToLeg(isle, first, leg)
+const { level } = act, land = level.land!, g = groundOf(land), road = level.road
+console.log(`seed ${seed}, leg ${leg}: ${road === undefined ? act.journey?.seen.at(-1) : `road from ${road.spec.from} to ${road.spec.to.join(', ')}; country ${road.country.join(', ')}; arms ${road.lines.map((l) => Math.round(l.length * 4)).join(', ')} m`}`)
+
+interface P { readonly x: number; readonly z: number }
+interface Eye extends P { readonly y: number; readonly yaw: number; readonly pitch: number }
+function toward(from: P, to: P, high: number): Eye {
+  const y = groundAt(level, from) + 1.62, l = Math.hypot(to.x - from.x, to.z - from.z)
+  return { ...from, y, yaw: Math.atan2(-(to.x - from.x), -(to.z - from.z)), pitch: Math.atan2(surfaceAt(g, to.x, to.z) + high - y, l) }
+}
+/** From so far off along whatever is walked on nearest it. */
+function fromAfar(at: P, far: number, high: number): Eye {
+  const lines = road?.lines ?? land.ways.filter((w) => w.kind === 'walk' || w.kind === 'drive').map((w) => w.at.map(([x, z]) => ({ x, z })))
+  const line = [...lines].sort((a, b) => offLine(a, at).d - offLine(b, at).d)[0]!, s = offLine(line, at).along
+  return toward(pointAlong(line, Math.max(1, s - far)).at, at, high)
+}
+function eyeOf(name: string): Eye {
+  const on = /^(\d+)\/([\d.]+)(?:,(-?[\d.]+))?(?:,(-?[\d.]+))?$/.exec(name)
+  if (on !== null && road !== undefined) {
+    const q = pointAlong(road.lines[Number(on[1])]!, Number(on[2])), side = Number(on[3] ?? 0), turn = (Number(on[4] ?? 0) * Math.PI) / 180, at = { x: q.at.x - q.along.z * side, z: q.at.z + q.along.x * side }
+    const way = { x: q.along.x * Math.cos(turn) - q.along.z * Math.sin(turn), z: q.along.z * Math.cos(turn) + q.along.x * Math.sin(turn) }
+    return toward(at, { x: at.x + way.x * 30, z: at.z + way.z * 30 }, 1.62)
+  }
+  if (name.includes('>')) {
+    const [a, b] = name.split('>').map((t) => t.split(',').map(Number)) as [number[], number[]]
+    return toward({ x: a[0]!, z: a[1]! }, { x: b[0]!, z: b[1]! }, b[2] ?? 1)
+  }
+  const [kind, nth = '0', off] = name.split(':') as [string, string?, string?], n = Number(nth)
+  if (kind === 'hut') return fromAfar(cellCentreWorld(level.stations[n % level.stations.length]!.cell, level.cellWorldMetres), Number(off ?? 40), 1.6)
+  if (kind === 'look') {
+    // `look:AREA:PIECE:FAR`: one of an area's own things by the road.
+    const [, of, piece, far = '12'] = name.split(':'), of1 = [...land.stands, ...land.lamps].filter((s) => s.look?.of === of && s.look?.piece === piece)
+    return fromAfar(of1[Math.floor(of1.length / 2)]!.at, Number(far), piece === 'mark' ? 4 : piece === 'lamp' ? 3 : 0.8)
+  }
+  if (kind === 'hedge') {
+    // One across a walk, from so far off along it.
+    const low = land.runs.filter((r) => r.kind === 'hedge' && r.top < 1.6), r = low[n % low.length]!
+    return fromAfar({ x: (r.a.x + r.b.x) / 2, z: (r.a.z + r.b.z) / 2 }, Number(off ?? 5), 1.4)
+  }
+  if (kind === 'stall') {
+    // Before its half door, and from the door over its floor.
+    const h = level.rooms!.flatMap((r) => r.hatches).find((q) => q.stall !== undefined)!, { at, inside, outside } = h.gate, k = n === 0 ? 2.2 : -0.6
+    return toward({ x: at.x + (outside.x - inside.x) * k, z: at.z + (outside.z - inside.z) * k }, h.bed!, n === 0 ? 1.6 : 0.6)
+  }
+  if (kind === 'mark') return fromAfar(land.stands.filter((s) => s.kind === 'mark')[n]!.at, Number(off ?? 45), 4)
+  const slope = (p: P): P => ({ x: surfaceAt(g, p.x - 1.2, p.z) - surfaceAt(g, p.x + 1.2, p.z), z: surfaceAt(g, p.x, p.z - 1.2) - surfaceAt(g, p.x, p.z + 1.2) })
+  const steep = land.stands.filter((s) => s.kind === kind).map((s) => ({ s, down: slope(s.at) })).sort((a, b) => Math.hypot(b.down.x, b.down.z) - Math.hypot(a.down.x, a.down.z))
+  const { s, down } = steep[n]!, l = Math.max(0.01, Math.hypot(down.x, down.z)), far = Number(off ?? 5)
+  return toward({ x: s.at.x + (down.x / l) * far + 0.6, z: s.at.z + (down.z / l) * far }, s.at, 0.6)
+}
+function stood(e: Eye): BreachAct {
+  const b = act.breach, tick = Math.max(b.tick, 200 * TICK_HZ) as Tick
+  return { ...act, breach: { ...b, tick, opening: null, player: { ...b.player, at: { x: e.x, z: e.z }, feet: groundAt(level, e), yaw: e.yaw, pitch: e.pitch, inside: null, underground: null }, ...(flags.has('one') ? { actors: b.actors.map((x, i) => (i === b.actors.findIndex((q) => q.kind === flags.get('one')) ? { ...x, at: { x: e.x - Math.sin(e.yaw) * Number(flags.get('off') ?? 9), z: e.z - Math.cos(e.yaw) * Number(flags.get('off') ?? 9) }, facing: e.yaw + Math.PI } : { ...x, mode: 'dead' as const, at: { x: 2, z: 2 } })) } : {}), ...(flags.has('no-actors') ? { actors: b.actors.map((a) => ({ ...a, mode: 'dead' as const, at: { x: 2, z: 2 } })) } : {}) } }
+}
+const served = join(root, 'dist', 'look-states'), name = flags.get('states') ?? `leg-${seed}-${leg}`
+await mkdir(served, { recursive: true })
+if (flags.has('states')) await writeFile(join(served, `${name}.json`), JSON.stringify(stood(eyeOf(eyes[0]!))))
+else {
+  await mkdir(out, { recursive: true })
+  const [width, height] = (flags.get('size') ?? '800x500').split('x').map(Number) as [number, number]
+  await driveBuild(3600, async (page, url) => {
+    await page.setViewportSize({ width, height })
+    page.on('pageerror', (e) => console.log(`PAGE ERROR ${e.message}`))
+    await page.addInitScript(() => { Object.assign(window, { __fpNoHeld: true }) })
+    for (const [i, spec] of eyes.entries()) {
+      let eye: Eye
+      try { eye = eyeOf(spec) } catch { console.log(`${i} ${spec}: none here`); continue }
+      await mkdir(served, { recursive: true })
+      await writeFile(join(served, `${name}-${i}.json`), JSON.stringify(stood(eye)))
+      await page.goto('about:blank')
+      await page.goto(url(`index.html?headless=1&seed=1&state=look-states/${name}-${i}.json`))
+      await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0 })
+      await page.evaluate((e) => { ;(window as unknown as { __fpEye?: unknown }).__fpEye = e; window.__dino!.step(1 / 30); window.__dino!.step(0) }, eye)
+      // The boards' letters are the map's own type, fetched as it is.
+      await page.waitForTimeout(1500)
+      await page.evaluate(() => { window.__dino!.step(1 / 30); window.__dino!.step(0) })
+      await page.screenshot({ path: join(out, `${String(i).padStart(2, '0')}.jpg`), type: 'jpeg', quality: 88, timeout: 300_000 })
+      const cost = await page.evaluate(() => (window as unknown as { __fpCost?: () => { calls: number; triangles: number; meshes: Record<string, number> } }).__fpCost?.() ?? null)
+      console.log(`${i} ${spec} at ${eye.x.toFixed(1)},${eye.z.toFixed(1)}: calls ${cost?.calls} triangles ${cost?.triangles}`)
+      if (flags.has('marks')) console.log(land.stands.filter((s) => s.kind === 'mark').map((s) => `${s.look?.of ?? s.of} ${s.at.x.toFixed(0)},${s.at.z.toFixed(0)} ${Math.hypot(s.at.x - eye.x, s.at.z - eye.z).toFixed(0)} m`).sort((a, b) => Number(/ (\d+) m/.exec(a)![1]) - Number(/ (\d+) m/.exec(b)![1])).slice(0, 3).join('; '))
+      if (flags.has('ask')) { const [u, v] = flags.get('ask')!.split(',').map(Number) as [number, number]; console.log((await page.evaluate(([a, b]) => (window as unknown as { __fpAt: (u: number, v: number) => string[] }).__fpAt(a!, b!), [u, v])).slice(0, 5).join('\n')) }
+      if (cost && flags.has('meshes')) console.log('   ', Object.entries(cost.meshes).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(', '))
+    }
+  })
+}

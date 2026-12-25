@@ -6,6 +6,8 @@
  * - `feed`: what is kept in the stables' pens goes to where it is fed, head down, and leaves the hatches.
  * - `hoist`: the hunters that walk the range come to what was sent up, over the hall, and are nowhere else.
  * - `beam`: the wings go up all at once, and what lay at the hatches with them.
+ * - `smoke`: it goes up by the hatches; what is kept in the woods' pens goes from it to where it is fed, as at the stables.
+ * - `bell`: the hunters that walk about the town's road come to where it rings, over the hall, and are nowhere else.
  */
 import type { Actor, BreachState } from '../../contract/breach.ts'
 import type { GameEvent } from '../../contract/game.ts'
@@ -65,14 +67,15 @@ function changed(level: BreachLevel, s: BreachState, room: ZoneRoom, z: number, 
   const until = tickOf(s.tick + ticks(HALL_WORK.keepsAway))
   const calm = (a: Actor): boolean => a.mode !== 'dead' && a.mode !== 'stunned' && a.mode !== 'rest' && a.busy === undefined && s.prowl?.find((m) => m.pack === a.pack)?.knows !== 'coming'
   if (what === 'damper') return s
-  if (what !== 'feed') s = letGo(s, z)
-  if (what === 'feed') {
+  const feeds = what === 'feed' || what === 'smoke'
+  if (!feeds) s = letGo(s, z)
+  if (feeds) {
     room.hatches.forEach((h, hatch) => {
       const own = h.keeps === undefined ? [] : s.actors.filter((a) => calm(a) && keptPenOf(level, a)?.at === h)
       if (own.length > 0) s = sentTo(level, s, { zone: z, hatch, until }, own, (i) => layAt(h, i))
     })
   }
-  if (what === 'hoist') {
+  if (what === 'hoist' || what === 'bell') {
     const walks = new Set((s.prowl ?? []).filter((m) => m.knows !== 'coming').map((m) => m.pack))
     const free = s.actors.filter((a) => calm(a) && a.pack !== null && walks.has(a.pack) && keptPenOf(level, a) === null && distance(a.at, room.mast.at) <= HALL_WORK.callsMetres)
     if (free.length > 0) s = sentTo(level, s, { zone: z, hatch: 0, until }, free, (i) => add(room.mast.at, { x: 2.6 * exact.cos(i * 1.9), z: 2.6 * exact.sin(i * 1.9) }))
