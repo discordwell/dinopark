@@ -56,14 +56,25 @@ function fieldTo(room: ZoneRoom, to: Vec2): Field {
   return out
 }
 
-/** Where to walk straight to from `at`, below ground, on the way to `to`. */
+const aims = new WeakMap<Field, Map<string, Vec2 | null>>()
+/** Where to walk straight to from `at`, below ground, on the way to `to`: worked out once for each place of the net. */
 export function onwardBelow(room: ZoneRoom, at: Vec2, to: Vec2): Vec2 {
   const field = fieldTo(room, to), from = nearest(at, (i, k) => field.has(key(i, k)))
   if (from === null) return to
-  let [i, k] = from, aim: Vec2 = middle(i, k)
+  const known = aims.get(field) ?? new Map<string, Vec2 | null>(), name = key(...from)
+  aims.set(field, known)
+  let aim = known.get(name)
+  if (aim === undefined) known.set(name, (aim = aimFrom(room, field, from, to)))
+  return aim ?? to
+}
+
+/** Null: straight to where he goes. */
+function aimFrom(room: ZoneRoom, field: Field, from: readonly [number, number], to: Vec2): Vec2 | null {
+  const at = middle(...from)
+  let [i, k] = from, aim: Vec2 = at
   for (let n = 0; n < AHEAD; n++) {
     const next = ROUND.map(([di, dk]) => [i + di, k + dk] as const).filter(([a, b]) => (field.get(key(a, b)) ?? Infinity) < field.get(key(i, k))!)[0]
-    if (next === undefined) return straight(room, at, to) ? to : aim
+    if (next === undefined) return straight(room, at, to) ? null : aim
     ;[i, k] = next
     // Always on to the next one at the least, and his body slides by what he brushes.
     if (n > 0 && !straight(room, at, middle(i, k))) break

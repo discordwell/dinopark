@@ -44,16 +44,16 @@ import { freshHands } from './ownHands.ts'
 import * as exact from '../geom/exactMath.ts'
 
 /** What a hit that lands now does (AnimalTickInput.landing): hurts you well, brings a man's scene hurt, else ends the night. */
-export const landingNow = (b: Pick<BreachState, 'hurt' | 'withYou' | 'hits' | 'hands'>): 'hurts' | 'saves' | 'kills' =>
-  b.hurt === undefined ? 'hurts' : manNear(b) !== undefined ? 'saves' : 'kills'
+export const landingNow = (level: Pick<BreachLevel, 'road'>, b: Pick<BreachState, 'hurt' | 'withYou' | 'hits' | 'hands'>): 'hurts' | 'saves' | 'kills' =>
+  b.hurt === undefined ? 'hurts' : manNear(level, b) !== undefined ? 'saves' : 'kills'
 
 /**
  * Who is near enough to take it for him now; undefined: nobody. The owner, 2026-12-19: "you shouldn't be losing guard very often". On the night with his own hands they are scattered
- * ("No formation", their radio says), and one is near in each area and on each road (R372; until then all five went with him from place to place, and whatever he did badly he could
- * do eleven times: in 141 nights nobody had to begin again). One who fell since the place he began again from is alive again, and near.
+ * ("No formation", their radio says), and one is near in each area and by the town; on the roads between the areas nobody is (R372; until then all five went with him from place to
+ * place, and whatever he did badly he could do eleven times: in 141 nights nobody had to begin again). One who fell since the place he began again from is alive again, and near.
  */
-export const manNear = (b: Pick<BreachState, 'withYou' | 'hits' | 'hands'>): MemberId | undefined =>
-  b.hands !== undefined && b.hits.some((h) => h.takenBy !== 'player' && h.downAt !== undefined && (h.tick as number) >= 0 && !b.withYou.includes(h.takenBy)) ? undefined : b.withYou[0]
+export const manNear = ({ road }: Pick<BreachLevel, 'road'>, b: Pick<BreachState, 'withYou' | 'hits' | 'hands'>): MemberId | undefined =>
+  b.hands !== undefined && ((road !== undefined && road.town === undefined) || b.hits.some((h) => h.takenBy !== 'player' && h.downAt !== undefined && (h.tick as number) >= 0 && !b.withYou.includes(h.takenBy))) ? undefined : b.withYou[0]
 
 const ticks = (seconds: number): number => Math.round(seconds * TICK_HZ)
 
@@ -76,7 +76,7 @@ export function resolveHits(state: BreachState, level: BreachLevel, hits: Animal
     const hurt: BreachEvent = { kind: 'hurt', by: landing.by, at: landing.at, ...(first ? { first: true as const } : {}), ...(mapUp ? { mapUp: true as const } : {}) }
     return { state: { ...b, actors, hurt: { at: b.tick, by: landing.by }, spell, ...(first ? { hurtTold: b.tick } : {}) }, events: [hurt, ...givenUp(b.actors, actors, landing.by)] }
   }
-  const member = manNear(b)
+  const member = manNear(level, b)
   if (member === undefined) {
     // R129 (2): hurt, with nobody with you: it lands on you; the caller begins the night again.
     const hit: Hit = { ...(b.player.feet ? { feet: b.player.feet } : {}), tick: b.tick, cause: landing.cause, takenBy: 'player', died: true, by: landing.by }

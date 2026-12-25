@@ -300,7 +300,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     ...(huntsTheNight(level) || b.prowl !== undefined ? { inLight: () => (level.heights === undefined ? inLampLight(level, act.park, b.relaysOn, player.at, BIG_ONE_NIGHT.lampMetres) : inCabinLight(b) || inBrakeLight(level, b.player) || inJeepLight(b) || inTheLight(level, act.park, b, topOfYou(level, player), b.tick)) } : {}),
     ...(b.longerWindow === true ? { longerWindow: true } : {}),
     ...(shield ? { shielded: true } : {}),
-    landing: landingNow(b),
+    landing: landingNow(level, b),
     ...(spellNow(b) === undefined ? {} : { spell: spellNow(b) }),
     cover: () => postsOf(act),
     ...sceneOf(b),
@@ -308,7 +308,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     ...(b.flare === undefined ? {} : { flare: b.flare }),
     // R182 (1), rule 7: what you cannot break off: the waking after a death, boarding.
     ...(waking || b.boarding !== undefined ? { helpless: true } : {}),
-    ...(b.rooms !== undefined && b.useHeld && landingNow(b) !== 'kills' && usableOf(level, b)?.kind === 'wheel' ? { busy: true as const } : {}),
+    ...(b.rooms !== undefined && b.useHeld && landingNow(level, b) !== 'kills' && usableOf(level, b)?.kind === 'wheel' ? { busy: true as const } : {}),
   }, b.fight, preyOf(b))
   const animals = { ...stepped, actors: standClear(level, b, player, stepped.actors) }
   // For sound (asked by look): each loud act, and each actor whose attention turned this tick.
