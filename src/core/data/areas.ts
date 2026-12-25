@@ -396,7 +396,7 @@ export const HOLD = {
   richM: 80, richShare: 0.55,
   areaM: 0.5, strips: 0.5, yard: 0.6, armoury: 0.6,
   /** The men of a guard station (R373). With a strong fence round every animal (frontBack.ts FB_FENCE.dayM) about a twentieth of a day's takings. [measured: tools/play/wise/isle.ts] */
-  station: 0.8,
+  station: 0.5,
   /** The vet, for each animal no keeper feeds. [zoo: RUN_KEEPERS.vetM] */
   vetM: 0.7,
 } as const

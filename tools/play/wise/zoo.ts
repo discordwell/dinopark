@@ -28,7 +28,7 @@ import type { EscapeResult } from '../../../src/core/control/result.ts'
 import { createRng, type Rng } from '../../../src/core/rng.ts'
 import { DAY_TICKS, ofDay, tickAt } from '../../../src/core/running/clock.ts'
 import { COASTER_BUILDER } from '../../../src/core/running/coasterBuilders.ts'
-import { dueEscape, likelies } from '../../../src/core/running/escapes.ts'
+import { caseNow, dueEscape } from '../../../src/core/running/escapes.ts'
 import { eveningBrings, eveningRefused, ridesOpen } from '../../../src/core/running/evening.ts'
 import { gardenNow } from '../../../src/core/running/gardener.ts'
 import { LINE_BUILDER } from '../../../src/core/running/lineBuilders.ts'
@@ -160,7 +160,7 @@ function decide(run: Run, park: FbPark, how: How, mind: Mind): Action | null {
   const closing = run.stage === 'closing', ask = askOf(run), now = drawsOf(park)
   const enough = how.onlyAsk && (closing || ask === null || now >= ask * 1.05)
   const fenceOf = (s: SpeciesId): FenceKind => (how.fence === 'electric' || (how.fence === 'hunters' && FB_SPECIES[s].tags.includes('hunter')) ? 'electric' : 'wire')
-  if (how.fence === 'warned') { const l = likelies(park)[0], p = l && park.pens.find((x) => x.id === l.pen); if (p && p.fence === 'wire' && park.cashM > 3 && park.round >= 1) return { type: 'fence', id: p.id, fence: 'electric' } }
+  if (how.fence === 'warned') { const p = park.pens.find((x) => x.id === caseNow(run)?.pens[0]); if (p && p.fence === 'wire' && park.cashM > 3 && park.round >= 1) return { type: 'fence', id: p.id, fence: 'electric' } }
   if (how.yards) for (const p of reading(park).pens) if (p.lack === 'bowl' && once(`feed:${p.pen.id}:${park.pens.length}:${park.day}`)) { const a = feedPen(park, p.pen.id, 'optimiser'); if (a) return a }
   if (enough) return null
   if (how.base) { const a = closing ? sensibleClick(park) : PLAYER[how.base](park, mind.memo); if (a) return a }

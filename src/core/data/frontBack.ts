@@ -73,7 +73,7 @@ export const FB_FENCE: Readonly<Record<FenceKind, { priceM: number; dayM: number
    * that you, the player, want to cut" (the owner, 2026-12-20): so it is cheap to put up and dear to keep. [measured: tools/play/wise]
    */
   wire: { priceM: 0, dayM: 0, risk: 1, view: 1 },
-  electric: { priceM: 1.5, dayM: 0.1, risk: 0.5, view: 1 },
+  electric: { priceM: 1, dayM: 0.08, risk: 0.5, view: 1 },
   moat: { priceM: 6, dayM: 0.05, risk: 0.25, view: 0.9 },
 }
 

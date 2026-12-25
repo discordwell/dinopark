@@ -68,7 +68,7 @@ What makes it, all in `src/core/data/areas.ts`; each number was tried on ten see
   hatchery, cliffs, range.
 - **Bare ground (R282).** With every heart bought the scripted player sat on $124M at minute 60 with nothing new to want. Now the
   council sells the high land, the old woods and the town road, from $72M to $100M as they are bought. Nobody asks for anything there.
-- **Letters.** Eight. Each asks for more people than the last: 40, 100, 140, 190, 270, 330, 400, 500.
+- **Letters.** Eight. Each asks for more people than the last: 40, 100, 140, 165, 270, 330, 400, 500.
 - **Wishes.** One a day from each heart. A heart's people ask in the morning, so there is a reason to look at each area each day,
   and a player with eleven crates no longer meets four wishes in two minutes.
 - **What takes the money.** Planes to 760 seats; the big game hunter's two asks, for which one feeds up a pack and then buys a $50M

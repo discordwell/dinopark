@@ -17,7 +17,7 @@ soon for anybody who likes building.
   on. The assistant, once: "Another letter. It asks for nothing until you open it, so take your time."
 - **After the zoo's last ask, two mornings bring no letter.** The strip says so, and what the best day so far was; the assistant
   says "Nobody wants anything today. Build what you like." The money of the last ask is there, and everything there is to lay.
-- **Then the Ministry's letter, sealed like the others**, waits four days. It holds the good news, the bad news and the year.
+- **Then the Ministry's letter, sealed like the others**, waits one day (four, till a player who knew every rule had found that waiting for it was the best and the dullest he could do; R373). It holds the good news, the bad news and the year.
 - What a letter brings (the keepers and their lanes, the hunters, Rides) comes as it is opened, not before.
 
 So a player in a hurry clicks once a letter and loses nothing, and one who likes his zoo has it for as long as he says:

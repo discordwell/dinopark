@@ -91,7 +91,7 @@ export function playWise(seed: number, name: string, w: IsleWay, days: number, s
   const left = zooOf(seed, w.zoo ?? 'wise'), r = startIsle(landIsle(seed, { ...left, cashM: Math.max(-20, left.cashM + (w.purse ?? 0)) })), desk = w.desk ?? 'good', S = RUN_CLOCK.ticksASecond
   const n: Record<string, number> = {}, spent: Record<string, number> = {}, happened: (Happened & { tick: number })[] = [], escapes: EscapeResult[] = [], rows: { day: number; cash: number; loan: number; guests: number; wanted: number; rooms: number; net: number; pens: number; areas: number; held: string; clicks: number; idle: number; safe: number }[] = []
   const bought: Record<string, number> = {}
-  let quiet = 0, told = 0, free = 0, clicks = 0, idle = 0, asks = 0, ripe = 0, longest = 0, since = 0
+  let guards = 0, quiet = 0, told = 0, free = 0, clicks = 0, idle = 0, asks = 0, ripe = 0, longest = 0, since = 0
   const choices = ['egg', 'young', 'send', 'sellCrate', 'want', 'ask', 'breed', 'pair', 'write', 'nudge', 'loan']
   while (r.tick < days * DAY_TICKS) {
     if (r.tick >= free && r.tick % S === 0) {
@@ -121,6 +121,7 @@ export function playWise(seed: number, name: string, w: IsleWay, days: number, s
     seen?.(r)
     if (ofDay(r.tick) === 0) {
       const read = readIsle(r.isle), last = r.isle.nights.at(-1), mid = r.isle.areas.map(ratingOf).sort((x, y) => x - y)
+      guards += read.areas.reduce((n, a) => n + a.guardsM, 0)
       rows.push({ day: r.isle.day, cash: Math.round(r.isle.cashM), loan: r.isle.loanM, guests: Math.round(r.isle.guests), wanted: Math.round(read.wanted), rooms: read.rooms, net: Math.round(((last?.inM ?? 0) - (last?.outM ?? 0)) * 10) / 10, pens: r.isle.areas.reduce((m, a) => m + a.site.pens.length, 0), areas: r.isle.areas.length, held: read.heldBy, clicks, idle: Math.round((100 * idle) / Math.max(1, asks)), safe: mid[mid.length >> 1]! })
       clicks = 0; idle = 0; asks = 0
     }
@@ -137,7 +138,7 @@ export function playWise(seed: number, name: string, w: IsleWay, days: number, s
     cash: isle.cashM - isle.loanM, worth: isle.cashM - isle.loanM + animalsM, animals: isle.areas.reduce((m, a) => m + a.site.pens.length, 0), guests: isle.guests, taken, paid, ripe, idleFrom: from,
     g3: at(3)?.guests ?? 0, g6: at(6)?.guests ?? 0, g12: at(12)?.guests ?? 0, g18: at(18)?.guests ?? 0, c6: at(6)?.cash ?? 0, c12: at(12)?.cash ?? 0, c18: at(18)?.cash ?? 0, net6: at(6)?.net ?? 0, net12: at(12)?.net ?? 0, net24: at(24)?.net ?? 0,
     clicks: Object.values(n).reduce((x, y) => x + y, 0), n, spent, escapes: escapes.length, hurt: escapes.reduce((m, e) => m + e.hurt, 0), bill: escapes.reduce((m, e) => m + e.billM, 0), lost: isle.lost?.length ?? 0, longest: longest / S,
-    orders: isle.bred.filled, clutches: isle.bred.clutches, breeds: isle.bred.breeds.length, landed: Math.round(left.cashM), rows,
+    orders: isle.bred.filled, guards, guardShare: (100 * guards) / taken, clutches: isle.bred.clutches, breeds: isle.bred.breeds.length, landed: Math.round(left.cashM), rows,
   }
 }
 

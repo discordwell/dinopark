@@ -12,7 +12,7 @@ import { readLines } from '../../../src/core/frontback/line.ts'
 import { leaseMonth } from '../../../src/core/frontback/move.ts'
 import { penOptions } from '../../../src/core/frontback/players.ts'
 import { DAY_TICKS } from '../../../src/core/running/clock.ts'
-import { dueEscape, likelies } from '../../../src/core/running/escapes.ts'
+import { dueEscape, caseNow } from '../../../src/core/running/escapes.ts'
 import { ridesOpen } from '../../../src/core/running/evening.ts'
 import { councilOf } from '../../../src/core/running/council.ts'
 import { playedBy } from '../../../src/core/running/play.ts'
@@ -63,7 +63,7 @@ for (let seed = Number(first); seed < Number(first) + Number(seeds); seed++) {
     say({ what, seed, days, ...out, ...more })
   }
   const doing = (r: Run, action: Action): boolean => enter(r, { tick: r.tick, kind: 'act', action })
-  fork('fence', marks.get('fence'), 8, { wire: () => {}, warned: (r) => { const l = likelies(r.park)[0]; return l ? doing(r, { type: 'fence', id: l.pen, fence: 'electric' }) : false }, all: (r) => { for (const p of r.park.pens) doing(r, { type: 'fence', id: p.id, fence: 'electric' }) }, moats: (r) => { for (const p of r.park.pens) doing(r, { type: 'fence', id: p.id, fence: 'moat' }) } })
+  fork('fence', marks.get('fence'), 8, { wire: () => {}, warned: (r) => { const c = caseNow(r); return c ? doing(r, { type: 'fence', id: c.pens[0]!, fence: 'electric' }) : false }, all: (r) => { for (const p of r.park.pens) doing(r, { type: 'fence', id: p.id, fence: 'electric' }) }, moats: (r) => { for (const p of r.park.pens) doing(r, { type: 'fence', id: p.id, fence: 'moat' }) } })
   const line = marks.get('line')
   if (line !== undefined) {
     const l = at(line).park.lines!.find((x) => x.open)!, w = readLines(at(line).park).get(l.id)!.worthM

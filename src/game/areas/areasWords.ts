@@ -11,7 +11,7 @@ import type { IsleRun } from '../../core/areas/run.ts'
 import type { Show } from '../../core/areas/net.ts'
 import { PIECE_ID } from '../../core/areas/site.ts'
 import type { Area } from '../../core/areas/state.ts'
-import { HEART, NET, RATING, areaSpec, type AreaId, type HeartId, type LetterId, type PieceKind, type WishId } from '../../core/data/areas.ts'
+import { HEART, HOLD, NET, RATING, areaSpec, type AreaId, type HeartId, type LetterId, type PieceKind, type WishId } from '../../core/data/areas.ts'
 import type { Tag } from '../../core/data/frontBack.ts'
 import type { NightReport } from '../../core/frontback/morning.ts'
 import type { Shelf, Tile, Where } from '../../core/areas/where.ts'
@@ -386,7 +386,7 @@ export const SAY = {
   crosses: (riders: number): string => (riders > 0 ? `It would cross the loop: ${riders} fewer ${riders === 1 ? 'rider' : 'riders'}` : 'It would cross the riding loop'),
   inView: (names: readonly string[]): string => `Those who come to see ${names.length > 2 ? `${names.slice(0, 2).join(', ')} and ${names.length - 2} more` : names.join(' and ')} would look at it`,
   /** On the tiles of the build tab, before anything teaches it the hard way. */
-  stationDoes: (road: number, have: boolean): string => `Its men go after what gets out. ${have ? 'We have one here' : road > 0 ? `None here: they come by road, ${road} seconds` : 'Only the command center’s guards are here'}`,
+  stationDoes: (road: number, have: boolean): string => `Its men go after what gets out, for ${money(HOLD.station)} a day. ${have ? 'We have one here' : road > 0 ? `None here: they come by road, ${road} seconds` : 'Only the command center’s guards are here'}`,
   planesBring: (seats: number, more: number, rooms: boolean): string => `${seats} seats: ${more >= 1 ? `${more} more would come${rooms ? ', and then the rooms are full' : ''}` : rooms ? 'nobody more, the rooms are full' : 'nobody more wants to come yet'}`,
   rangeCosts: (sideM: number): string => `$${sideM.toFixed(2)}M for each square along the fence, and its gate’s path`,
   /** At the edge of an area, and from too high. */
