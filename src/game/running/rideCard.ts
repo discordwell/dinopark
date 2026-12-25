@@ -12,6 +12,7 @@ import { LINE_CARD, TUNE_NAME, fareSum } from '../../core/view/lineWords.ts'
 import type { GlassCard } from '../../core/view/tunnelView.ts'
 import { TUNNEL_CARD } from '../../core/view/tunnelWords.ts'
 import { createPanel, esc, marksWhole, money } from '../builder/panels.ts'
+import { isPressed } from '../builder/press.ts'
 
 const CSS = `
 .run-ride{left:8px;z-index:3;width:300px;padding:0;overflow:hidden;isolation:isolate;background:none!important}
@@ -177,7 +178,7 @@ export function createRideCard<V extends RideCardBase>(overlay: HTMLElement, on:
     if (e.target instanceof HTMLInputElement && (e.key === 'Enter' || e.key === 'Escape')) { if (e.key === 'Escape') e.target.value = e.target.defaultValue; e.target.blur() }
   })
   const set = (of: HTMLElement, html: string): void => {
-    if (of.dataset.html === html) return
+    if (of.dataset.html === html || isPressed(of)) return
     of.dataset.html = html
     of.innerHTML = html
   }

@@ -4,6 +4,7 @@
  * rule. The panels hold the edges of the window; the park is the picture.
  */
 import { px } from '../front/words.ts'
+import { isPressed, whenFree } from './press.ts'
 import type { StaffView } from '../../contract/view.ts'
 import { detail, stationFrame } from '../../assets/looks/brochure/ui/detail.ts'
 
@@ -264,10 +265,11 @@ export function createPanel(overlay: HTMLElement, className: string, onAction: (
     if (target instanceof HTMLSelectElement && target.dataset.action) onAction(target.dataset.action, { ...target.dataset, value: target.value }, target)
   })
   let html = ''
-  return {
+  const panel = {
     el,
     /** Whether it changed anything. */
     set(next: string): boolean {
+      if (isPressed(el)) { whenFree(el, () => void panel.set(next)); return false }
       if (next === html) return false
       html = next
       // A list that scrolls (`data-scrolls`, its name) stays where it was: the next clicks had painted other crates (day-2, 2026-12-24).
@@ -278,6 +280,7 @@ export function createPanel(overlay: HTMLElement, className: string, onAction: (
     },
     dispose: () => el.remove(),
   }
+  return panel
 }
 
 /** Whether what is typed would run past the end of a name box. */

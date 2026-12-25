@@ -16,6 +16,7 @@ import type { AskView, Between, BillRow, CalendarDay, ClosingView, OfferView, Wh
 import { MOVE_WORDS } from '../move/moveWords.ts'
 import { glyph } from '../../assets/looks/brochure/ui/icons.ts'
 import { esc, money } from '../builder/panels.ts'
+import { isPressed } from '../builder/press.ts'
 
 const CSS = `
 .run-ask{position:absolute;top:8px;left:50%;transform:translateX(-50%);width:586px;color:#123849;font:15px Arial,sans-serif;pointer-events:none}
@@ -326,7 +327,7 @@ export function createHud(overlay: HTMLElement, on: HudHandlers): Hud {
   post.addEventListener('click', (e) => { if (e.target instanceof Element && e.target.closest('button')) putAway() })
 
   const set = (el: HTMLElement, html: string): boolean => {
-    if (el.dataset.html === html) return false
+    if (el.dataset.html === html || isPressed(el)) return false
     el.dataset.html = html
     el.innerHTML = html
     return true
