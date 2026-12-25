@@ -10,7 +10,7 @@ import { PEN_SIGN } from '../data/land.ts'
 import { SPECIES } from '../data/species.ts'
 import * as exact from '../geom/exactMath.ts'
 import { add, distance, scale, type Vec2 } from '../geom/vec2.ts'
-import { fitsAt, worldOf } from '../ground/world.ts'
+import { fitsAt, groundAt, worldOf } from '../ground/world.ts'
 import { groundOf, insideRim, sampleAt, sideOf } from '../land/ground.ts'
 import { v3 } from './parkPlan.ts'
 
@@ -30,7 +30,7 @@ export function penSignsOf(level: BreachLevel, still: readonly EntityView[]): Pe
   const g = groundOf(land)
   const w = worldOf(level)
   const { every, look, gate, clear, tall } = PEN_SIGN
-  return paper.pens.flatMap((pen) => {
+  return [...stallSigns(level, paper.pens), ...paper.pens.flatMap((pen) => {
     const pit = land.pits.find((q) => (q.pen as number | undefined) === pen.id)
     const open = land.haha.find((h) => (h.pen as number) === pen.id)?.sides ?? []
     const fenced = pen.kind === 'pen' && !still.some((e) => e.key.startsWith(`pen:${pen.id}:broken:`))
@@ -59,5 +59,17 @@ export function penSignsOf(level: BreachLevel, still: readonly EntityView[]): Pe
         return []
       })
     })
+  })]
+}
+
+/** By the half door of a heart's stall the name of whose it is (R370): who sleeps in it, or who is out tonight and has left it empty. */
+function stallSigns(level: BreachLevel, pens: readonly PaperPen[]): PenSignView[] {
+  return (level.rooms ?? []).flatMap((r) => r.hatches).flatMap((h): PenSignView[] => {
+    const pen = h.whose === undefined ? undefined : pens.find((p) => p.id === (h.whose!.pen as number))
+    if (pen === undefined) return []
+    const { at, outside, inside } = h.gate, long = distance(outside, inside), out = { x: (outside.x - inside.x) / long, z: (outside.z - inside.z) / long }
+    const by = add(at, add(scale({ x: out.z, z: -out.x }, STALL_SIGN.aside), scale(out, STALL_SIGN.before)))
+    return [{ at: v3(by.x, groundAt(level, by), by.z), out: exact.atan2(out.x, out.z), from: 0, post: true, flat: true, ...wordsOf(pen) }]
   })
 }
+const STALL_SIGN = { aside: 1.75, before: 0.3 } as const

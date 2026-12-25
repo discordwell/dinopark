@@ -18,6 +18,7 @@ import { takesCorner } from '../data/scenery.ts'
 import { cornerPlant } from './cornerView.ts'
 import type { Vec2 } from '../geom/vec2.ts'
 import * as exact from '../geom/exactMath.ts'
+import { groundAt } from '../ground/world.ts'
 import { alongWay, boxesOf, goesUp, groundOf, noise, offBox, pavedAt, sampleAt, sideOf, surfaceAt, surfaceKind, upLampOf, type Ground } from '../land/ground.ts'
 import { footOf, rested } from '../land/rests.ts'
 import { ownRoofs } from './ownView.ts'
@@ -79,7 +80,7 @@ export function landScenery(level: BreachLevel, flat: SceneryView): SceneryView 
     if (e.key.startsWith('pen:') && crowded(land, at)) continue
     entities.push(rested(over, { ...e, at }))
   }
-  entities.push(...planting(land, g))
+  entities.push(...planting(land, g), ...leftStalls(level))
   const gone = new Set(land.gone ?? [])
   const signposts = level.road !== undefined ? roadSignposts(level.road, (p) => surfaceAt(g, p.x, p.z)) : level.paper === undefined ? undefined : signpostsOf(land, level.paper)
   const worn = wornOn(flat.corners)
@@ -209,6 +210,18 @@ function planting(land: LandLevel, g: Ground): EntityView[] {
     if (s.kind === 'tree') return [rested(over, entity(`land:${s.id}`, noise(s.at.x, s.at.z) > 0.45 ? 'plant.sea-almond' : 'plant.areca', v3(s.at.x, -0.1, s.at.z), { facing: s.yaw, scale: 0.85 + 0.3 * noise(s.at.z, s.at.x) }))]
     if (s.kind === 'bed' && s.look === undefined) return [rested(over, entity(`land:${s.id}`, 'prop.flowerbed', v3(s.at.x, -0.06, s.at.z), { facing: s.yaw }))]
     return []
+  })
+}
+
+/** R370: in a stall whose own is out tonight, the floor it tore up as it went, and what is left of its tie by the half door. */
+function leftStalls(level: BreachLevel): EntityView[] {
+  return (level.rooms ?? []).flatMap((r) => r.hatches).flatMap((h, i): EntityView[] => {
+    if (h.whose?.out !== true || h.bed === undefined) return []
+    const { inside } = h.gate, y = groundAt(level, h.bed), to = exact.atan2(inside.x - h.bed.x, inside.z - h.bed.z), k = 0.55
+    return [
+      entity(`built:stall:${i}:torn`, 'prop.spoor', v3(h.bed.x + (inside.x - h.bed.x) * k, y + 0.03, h.bed.z + (inside.z - h.bed.z) * k), { facing: to, variant: 3 }),
+      entity(`built:stall:${i}:boards`, 'prop.debris', v3(h.bed.x + (inside.x - h.bed.x) * 0.12, y, h.bed.z + (inside.z - h.bed.z) * 0.12), { facing: to + 0.6 }),
+    ]
   })
 }
 
