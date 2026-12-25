@@ -30,7 +30,7 @@ import { entity, v3 } from './parkPlan.ts'
 import { nameSpots } from './roomPieces.ts'
 import { penSignsOf } from './penSigns.ts'
 import { signpostsOf } from './signposts.ts'
-import { nameOverGate, namesOver, roadSignposts, smokeOver } from './roadView.ts'
+import { nameOverGate, namesOver, numbersOver, roadSignposts, smokeOver } from './roadView.ts'
 import { townScene } from './townView.ts'
 
 const within = (land: LandLevel, p: { readonly x: number; readonly z: number }): boolean =>
@@ -96,7 +96,7 @@ export function landScenery(level: BreachLevel, flat: SceneryView): SceneryView 
     land,
     ...(signposts === undefined ? {} : { signposts }),
     ...(level.road !== undefined || level.paper === undefined ? {} : { penSigns: penSignsOf(level, flat.entities) }),
-    ...(level.road === undefined ? {} : { smoke: smokeOver(level.road), gateNames: namesOver(level.road, (p) => surfaceAt(g, p.x, p.z)) }),
+    ...(level.road === undefined ? {} : { smoke: smokeOver(level.road), gateNames: [...namesOver(level.road, (p) => surfaceAt(g, p.x, p.z)), ...numbersOver(level, level.road, (p) => surfaceAt(g, p.x, p.z))] }),
     ...(level.road?.town === undefined ? {} : { town: townScene(level)! }),
     // And over an area's own gate, for whoever looks for the way out of it (far-1 sought it for a minute with the paper saying he stood at it).
     ...(level.onward !== true || level.way === undefined ? {} : { gateNames: [nameOverGate(level.way.town.gate, (p) => surfaceAt(g, p.x, p.z))] }),

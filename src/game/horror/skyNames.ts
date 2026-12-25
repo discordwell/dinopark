@@ -14,6 +14,8 @@ import { wetGLSL } from './wetSkin.ts'
 const DRAWN = NIGHT_PRINT.far * 0.9
 /** The letters' foot over the ground, how high they are, the most a name is wide, metres; seen from so far, and whole from so near. */
 const N = { foot: 8.5, high: 2.3, wide: 17, from: 230, whole: 60, rows: 7, cols: 5, gap: 1.7 } as const
+/** A hut's number (R375): so much smaller, its foot over the hut's own signs. */
+const HUT = { size: 0.55, foot: 5.3 } as const
 
 /** Five dots by seven a letter, a row a number, its highest bit the left dot: letters that stand apart on a picture 180 rows high. */
 const DOTS: Readonly<Record<string, readonly number[]>> = {
@@ -22,11 +24,13 @@ const DOTS: Readonly<Record<string, readonly number[]>> = {
   K: [17, 18, 20, 24, 20, 18, 17], L: [16, 16, 16, 16, 16, 16, 31], M: [17, 27, 21, 21, 17, 17, 17], N: [17, 25, 21, 19, 17, 17, 17], O: [14, 17, 17, 17, 17, 17, 14],
   P: [30, 17, 17, 30, 16, 16, 16], Q: [14, 17, 17, 17, 21, 18, 13], R: [30, 17, 17, 30, 20, 18, 17], S: [15, 16, 16, 14, 1, 1, 30], T: [31, 4, 4, 4, 4, 4, 4],
   U: [17, 17, 17, 17, 17, 17, 14], V: [17, 17, 17, 17, 17, 10, 4], W: [17, 17, 17, 21, 21, 27, 17], X: [17, 17, 10, 4, 10, 17, 17], Y: [17, 17, 10, 4, 4, 4, 4], Z: [31, 1, 2, 4, 8, 16, 31],
+  0: [14, 17, 19, 21, 25, 17, 14], 1: [4, 12, 4, 4, 4, 4, 14], 2: [14, 17, 1, 2, 4, 8, 31], 3: [31, 2, 4, 2, 1, 17, 14], 4: [2, 6, 10, 18, 31, 2, 2],
+  5: [31, 16, 30, 1, 1, 17, 14], 6: [6, 8, 16, 30, 17, 17, 14], 7: [31, 1, 2, 4, 8, 8, 8], 8: [14, 17, 17, 14, 17, 17, 14], 9: [14, 17, 17, 15, 1, 2, 12],
 }
 
 /** The lit strips of a name and the rail and posts it stands on, in metres round the middle of its foot. */
 export function lettered(text: string): { readonly position: Float32Array; readonly lit: Float32Array; readonly width: number } {
-  const name = text.toUpperCase().replace(/[^A-Z ]/g, ''), across = name.length * (N.cols + N.gap) - N.gap
+  const name = text.toUpperCase().replace(/[^A-Z0-9 ]/g, ''), across = name.length * (N.cols + N.gap) - N.gap
   const dot = Math.min(N.high / N.rows, N.wide / across), width = across * dot, high = N.rows * dot
   const position: number[] = [], lit: number[] = []
   // `lit`: the letter's number from 1, and 0 for the iron.
@@ -48,7 +52,7 @@ export function lettered(text: string): { readonly position: Float32Array; reado
 
 export function skyNames(all: NonNullable<SceneryView['gateNames']>): { readonly object: T.Object3D; frame(eye: T.Vector3, seconds: number, under: boolean): void; dispose(): void } {
   const object = new T.Group(), clock = { value: 0 }
-  const each = all.map(({ text, at, facing, fails }) => {
+  const each = all.map(({ text, at, facing, fails, hut }) => {
     const { position, lit } = lettered(text), geometry = new T.BufferGeometry()
     geometry.setAttribute('position', new T.BufferAttribute(position, 3))
     geometry.setAttribute('lit', new T.BufferAttribute(lit, 1))
@@ -56,15 +60,15 @@ export function skyNames(all: NonNullable<SceneryView['gateNames']>): { readonly
     const material = new T.ShaderMaterial({
       side: T.DoubleSide,
       // The letter whose tubes are going, where the area has fared badly.
-      uniforms: { ...lookStock('breach').lightUniforms, clock, far, fails: { value: fails ? 1 + (text.length * 7) % text.length + Math.floor(text.length / 3) : -1 } },
+      uniforms: { ...lookStock('breach').lightUniforms, clock, far, tube: { value: hut ? new T.Vector3(0.62, 0.86, 0.94) : new T.Vector3(1, 0.63, 0.27) }, fails: { value: fails ? 1 + (text.length * 7) % text.length + Math.floor(text.length / 3) : -1 } },
       vertexShader: 'attribute float lit; varying vec3 world; varying float of; void main(){ vec4 w=modelMatrix*vec4(position,1.); world=w.xyz; of=lit; gl_Position=projectionMatrix*viewMatrix*w; }',
       fragmentShader: `
         ${wetGLSL}
-        uniform float clock, far, fails; varying vec3 world; varying float of;
+        uniform float clock, far, fails; uniform vec3 tube; varying vec3 world; varying float of;
         void main() {
           vec3 eye=normalize(world-cameraPosition), air=horizon(eye,clock)+dp.fog.colour;
           float beat=floor(clock*11.), on=abs(of-fails)<.5 ? step(.62,fract(sin(beat*12.9898)*43758.5453))*.8+.12 : 1.;
-          vec3 c=of<.5 ? vec3(.02,.026,.03) : vec3(1.,.63,.27)*(.12+.88*on);
+          vec3 c=of<.5 ? vec3(.02,.026,.03) : tube*(.12+.88*on);
           // The farther, the more of the night's air is before it; the iron is gone first.
           float haze=smoothstep(${N.whole.toFixed(1)}*.4,${N.from.toFixed(1)},far)*(of<.5 ? 1. : .82);
           if (of<.5 && far>${N.whole.toFixed(1)}) discard;
@@ -76,19 +80,19 @@ export function skyNames(all: NonNullable<SceneryView['gateNames']>): { readonly
     mesh.rotation.y = facing
     mesh.name = 'gate name'
     object.add(mesh)
-    return { mesh, at, far, material }
+    return { mesh, at, far, material, foot: hut ? HUT.foot : N.foot, size: hut ? HUT.size : 1 }
   })
   return {
     object,
     frame(eye, seconds, under) {
       object.visible = !under
       clock.value = seconds
-      for (const { mesh, at, far } of each) {
-        const [dx, dy, dz] = [at.x - eye.x, at.y + N.foot - eye.y, at.z - eye.z], away = Math.hypot(dx, dz) || 1, k = Math.min(1, DRAWN / away)
+      for (const { mesh, at, far, foot, size } of each) {
+        const [dx, dy, dz] = [at.x - eye.x, at.y + foot - eye.y, at.z - eye.z], away = Math.hypot(dx, dz) || 1, k = Math.min(1, DRAWN / away)
         far.value = away
         mesh.visible = away < N.from
         mesh.position.set(eye.x + dx * k, eye.y + dy * k, eye.z + dz * k)
-        mesh.scale.setScalar(k)
+        mesh.scale.setScalar(k * size)
       }
     },
     dispose() {

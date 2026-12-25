@@ -41,6 +41,8 @@ export const BEARINGS = {
   /** ...and the fan 10 degrees for each quarter turn (90 degrees of yaw turned, either way). */
   quarterTurnDegrees: 90,
   fanGrowsDegrees: 10,
+  /** On a road between two areas the fan opens no wider than this: the road says which way he faces (R375). */
+  onRoadDegrees: 16,
   /** A run, a hit or a grab loosens both at this many times the rate. */
   shakenRate: 4,
   /**
