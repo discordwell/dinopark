@@ -28,6 +28,8 @@ export const TIDE = {
    */
   wire: { bays: 3, from: 12.6, clear: 1.1 },
   one: { stands: { aside: [8, 10, 12, 14], before: [7, 9.5, 12, 14.5, 17, 20] }, sees: 36, waits: 44, calls: 1.9, goes: 4.6, beyond: 46, gate: 2.6, breath: 14, breathEvery: 4.6 },
+  /** What they left lying on the road to the town: what a pair was eating, at so much of the way to where they leave the road; and farther on the park's own toy, that one of them had carried so far. So far beside his line, on so much open ground; the kill has a body. */
+  left: { kill: { at: [0.3, 0.36, 0.24, 0.42], room: 1.5, radius: 0.85, high: 0.7 }, toy: { at: [0.64, 0.7, 0.58, 0.76], room: 0.7 }, aside: [1.7, -1.7, 2.3, -2.3, 1.1, -1.1] },
   /** What stands in the pens stands at the end of them that is farthest from the lid, till so long after the siren. */
   pens: 900,
 } as const

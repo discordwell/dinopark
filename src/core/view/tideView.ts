@@ -14,6 +14,8 @@ import { rested } from '../land/rests.ts'
 import { createRng } from '../rng.ts'
 import { entity, v3 } from './parkPlan.ts'
 
+/** The park's own toy among what visitors leave (prop.left). */
+const PIP = 1
 const PRINT = ['raptor', 'crested', 'heavy', 'king', 'many'] as const
 
 export function tideEntities(level: BreachLevel, b: BreachState): EntityView[] {
@@ -27,6 +29,7 @@ export function tideEntities(level: BreachLevel, b: BreachState): EntityView[] {
   if (!seen) return wire
   return [
     ...wire,
+    ...T.left.map((x) => rested(on, entity(`tide:${x.what}`, x.what === 'kill' ? 'prop.carcass' : 'prop.left', v3(x.at.x, 0, x.at.z), { facing: x.facing, ...(x.what === 'toy' ? { variant: PIP } : {}) }))),
     ...T.prints.flatMap((f, i): EntityView[] => (distance(f.at, p) > TIDE.trails.seen ? [] : [onIt(rested(on, entity(`tide:print:${i}`, f.of === 'many' ? 'prop.trodden' : 'prop.print', v3(f.at.x, 0, f.at.z), { facing: f.facing, scale: TIDE.prints[f.of].size, variant: f.of === 'many' ? i % 4 : PRINT.indexOf(f.of) })), f.of === 'many' ? 0.012 : 0.022)])),
   ]
 }
