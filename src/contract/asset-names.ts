@@ -124,7 +124,7 @@ export const ASSETS = [
   // Breach 100 + pen number carries the fallen plate. Unnumbered 0 and 1 stay available.
   { name: 'fence.broken', size: [8, 4.72, 3.0], pivot: 'span', clips: [], what: 'A displaced fence bay where an animal got out, in the breach and on the console.' },
   // Night rail variants 0 whole, 1 scarf, 2 torn through (keep the centre clear of collision).
-  { name: 'fence.pressed', size: [8, 1.1, 5], pivot: 'span', clips: [], what: 'A bay of the wire fence pressed down by those that went over it, toward +Z.' },
+  { name: 'fence.pressed', size: [8, 2.2, 5], pivot: 'span', clips: [], what: 'A bay of the wire fence pressed down by those that went over it, toward +Z.' },
   { name: 'fence.light', size: [8, 1.55, 0.4], pivot: 'span', clips: [], what: 'Guest barrier rail along the walk and viewing points.' },
   { name: 'prop.rail.bank', size: [2, 1.47, .32], pivot: 'span', clips: [], what: 'River bank timber rail. Repeat bay 0, finish a crossing with post 1 or a right angle with post 2.' },
   // Zoo survey. fieldVariant(width, depth) tiles the whole rectangle in one mesh.

@@ -169,7 +169,7 @@ export function tideOnRoad(level: BreachLevel): BreachLevel {
   prints.push(...trails(level, kinds, turn.at, unit(add(turn.along, scale(side, 0.5))), rng, 3, 4), ...R.aside.flatMap((m) => trails(level, kinds, add(turn.at, scale(off, m)), off, rng, m < 25 ? 3 : 2, m < 40 ? 3 : 1)))
   const set = worldOf(level).set, L = TIDE.left, left = (['kill', 'toy'] as const).flatMap((what): TideLevel['left'][number][] => {
     const room = L[what].room
-    for (const share of L[what].at) for (const aside of L.aside) {
+    for (const share of L[what].at) for (const aside of L[what].aside) {
       const q = pointAlong(line, leaves * share), at = add(q.at, scale({ x: -q.along.z, z: q.along.x }, aside))
       if (huts.every((h) => Math.abs(h.along - leaves * share) > 22) && collidersIn(set, { min: { x: at.x - room, z: at.z - room }, max: { x: at.x + room, z: at.z + room } }, (c) => c.blocksMove).every((c) => signedDistance(c.shape, at).distance > room)) return [{ what, at, facing: exact.atan2(q.along.x, q.along.z) + (rng.next() - 0.5) * 1.6 }]
     }
