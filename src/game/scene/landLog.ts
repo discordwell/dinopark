@@ -109,28 +109,33 @@ function prong(m: Cut, a: Joint, tip: V) {
   m.tri('#62462c', a[2], a[0], tip)
 }
 
+/** So far out from the trunk's own side a root or a branch may stand, metres: nearer than his middle comes. */
+const OUT = .19
+
 function roots(m: Cut, x: number, radius: number, r: () => number) {
   // A fan of buttresses torn up with the tree, clawing back in both
-  // directions. The bases merge below the crown of the trunk.
+  // directions. The bases merge below the crown of the trunk. None of it
+  // stands out to a side or past the end where his body still goes by
+  // (OUT): he went through the tips with his face, creeping past.
   for (const side of [-1, 1]) {
     const high = side === 1 ? .54 : .4
     const heel = joint([x + .24, .39 * radius, side * .42 * radius], .24)
     const knee = joint([x + .16 * side, radius, side * (radius + .1)], .082)
     limb(m, heel, knee)
-    prong(m, knee, [x - .33, radius + high + r() * .13, side * (radius + .21)])
-    prong(m, knee, [x + .54, radius + high - .08, side * (radius + .45)])
+    prong(m, knee, [x - .2, radius + high + r() * .13, side * (radius + OUT)])
+    prong(m, knee, [x + .54, radius + high - .05, side * (radius + OUT)])
     const spread = joint([x + .14, -.04, side * radius * .67], .22, true)
-    const elbow = joint([x - .105, .12, side * (radius + .29)], .104, true)
+    const elbow = joint([x - .105, .12, side * (radius + .12)], .104, true)
     limb(m, spread, elbow)
-    prong(m, elbow, [x + .14, radius - .04 + .21 * r(), side * (radius + .65)])
-    prong(m, elbow, [x - .32, side > 0 ? -.13 : .07, side * (radius + .47)])
+    prong(m, elbow, [x + .3, radius + .16 + .21 * r(), side * (radius + OUT)])
+    prong(m, elbow, [x - .2, side > 0 ? -.24 : -.16, side * (radius + OUT)])
   }
   const base = joint([x + .04, radius, .04], .084)
   const crook = joint([x - .09, radius + .46, -.11], .077)
   limb(m, joint([x + .18, .49 * radius, 0], .21), base)
   limb(m, base, crook)
   prong(m, crook, [x + .36, radius + .71 + .075 * r(), .03])
-  prong(m, crook, [x - .34, radius + .62, -.33])
+  prong(m, crook, [x - .2, radius + .62, -.33])
 }
 
 function branch(m: Cut, root: V, fork: V, end: V, kink: V, tip: V) {
@@ -158,10 +163,10 @@ export function log(m: Cut, s: LandStand, y: number, r: () => number): void {
       [left + .64, w + .43 + .1 * r(), .49], [left + .09, w + .52, .34], [left + .25, w + .77, .19])
     branch(m, [right, w * .71, -.22 * w], [right + .21, w + .31, -.23],
       [right + .03, w + .66 + .12 * r(), -.43], [right + .58, w + .46, -.13], [right + .76, w + .73, .14])
-    const spur = joint([.13 * h, w * .39, w + .21], .083, true)
+    const spur = joint([.13 * h, w * .39, w + .1], .083, true)
     limb(m, joint([-.08 * h, w * .22, w * .69], .14, true), spur)
-    prong(m, spur, [.2 * h, w + .06, w + .51])
-    prong(m, spur, [.34 * h, w * .37, w + .48])
+    prong(m, spur, [.2 * h, w + .3, w + OUT])
+    prong(m, spur, [.34 * h, w * .37, w + OUT])
     m.surface = tile.enamel
   })
 }
