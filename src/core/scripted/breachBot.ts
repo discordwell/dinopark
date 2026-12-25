@@ -128,6 +128,8 @@ type Goal = { readonly at: Vec2; readonly why: 'relay' | 'station' | 'strongpoin
  * reached a waypoint and when a fight is over. Kept by the runner, never in the game's state.
  */
 export interface BotMind {
+  /** How many seconds' walk he goes out of his way to a first-aid box once he is hurt, where that is not as his profile has it (BOT.mendWithinSeconds). */
+  readonly cares?: number
   /** It stands reading the map until this tick. */
   readonly pauseUntil: number
   /** The tick it first saw the threat it now faces, or -1 with none. */
@@ -835,8 +837,8 @@ function thinks(
 
   // 05 rule 3, Addendum 15: hurt and nothing coming, it walks into a lit station near by to mend (the first-timer only
   // when one is very near: it does not yet know a station mends).
-  // R372: a wound lasts; with his own hands he goes farther for a box he knows of.
-  const mendsWithin = p.mendWithinSeconds > 0 && b.hands !== undefined ? Math.max(45, p.mendWithinSeconds) : p.mendWithinSeconds
+  // R372: a wound lasts; who looks after himself goes farther for a box he knows of.
+  const mendsWithin = mind.cares ?? p.mendWithinSeconds
   if (b.hurt !== undefined && b.hands?.roll !== true && !threat && mendsWithin > 0) {
     const ward = nearestRefuge(level, b, lit.filter((c) => c !== level.strongpoint && aidAt(level, b, c)), p, false)
     if (ward && b.player.inside !== ward.cell && walkSecondsTo(level, b.player.at, [ward.at]) <= mendsWithin) return out(walkTo(level, nb, strays(ward), false, p, ...sneakRound(ward)))

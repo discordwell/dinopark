@@ -37,6 +37,9 @@ import { atTheDoor } from '../../src/core/testing/cut.ts'
 import { NIGHT_PLAYERS } from '../../src/core/testing/night.ts'
 import { STAND, hunters, inSight, shoots, standAt } from './stand.ts'
 
+/** One who looks after himself goes some way for a first-aid box he knows of; those who run or shoot their way through take what they come by. */
+const CAREFUL: DriverMind = { ...FRESH_DRIVER, sneak: { ...FRESH_DRIVER.sneak, bot: { ...FRESH_MIND, cares: 45 } } }
+
 type Way = 'sneak' | 'driver' | 'run' | 'shoot' | 'stand' | 'clever' | 'turns'
 
 function isleOf(seed: number, days: number): Isle {
@@ -58,7 +61,7 @@ function ducks({ level, breach: b }: BreachAct, input: FirstPersonInput): boolea
 
 /** A player: the state in, his hands out. */
 export function player(way: Way): (act: BreachAct, still?: number) => FirstPersonInput {
-  let drive: DriverMind = FRESH_DRIVER, bot: BotMind = FRESH_MIND, aim: { id: ActorId; since: number } | null = null
+  let drive: DriverMind = CAREFUL, bot: BotMind = FRESH_MIND, aim: { id: ActorId; since: number } | null = null
   let stand: { faces: number; since: number; hot: number } | null = null, over = -1e9
   const aims = (act: BreachAct, most: number): FirstPersonInput | null => {
     const b = act.breach, seen = free(b) && has(b) > 0 ? inSight(act).filter((a) => distance(a.at, b.player.at) <= most) : [], tick = b.tick as number
@@ -85,7 +88,7 @@ export function player(way: Way): (act: BreachAct, still?: number) => FirstPerso
     // Against a wall where he takes the way to be, upright, he looks at the paper afresh, as one does who sees the wall.
     if (still < 40 * TICK_HZ) read = 0
     else if (still - read > 40 * TICK_HZ) { read = still; bot = FRESH_MIND }
-    if (still > 100 * TICK_HZ && tick > bold) { bold = tick + 45 * TICK_HZ; drive = FRESH_DRIVER; stand = null; over = tick }
+    if (still > 100 * TICK_HZ && tick > bold) { bold = tick + 45 * TICK_HZ; drive = CAREFUL; stand = null; over = tick }
     if (tick < bold) return aims(act, 8) ?? upright(act)
     if (way === 'sneak' || way === 'driver') return sneaks(act, way === 'driver')
     if (way === 'run') return aims(act, 6) ?? upright(act)
