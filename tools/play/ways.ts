@@ -112,6 +112,7 @@ export function playNight(seed: number, days: number, way: Way, most: number, sa
   if (cut === null) return { way, seed, days, ended: 'no night' }
   let act: BreachAct = { ...withOneNight(atTheDoor(cut.act), { built: cut.built, how: layingOf(isle, cut.act.journey!) }), journey: cut.act.journey! }
   let plays = player(way), ticks = 0, stood = { at: act.breach.player.at, since: 0 }
+  const by: Record<string, number> = {}, whose = (e: { by?: unknown }): string => { const a = typeof e.by === 'number' ? act.breach.actors[e.by] : undefined, k = e.by === 'headline' ? 'the big one' : a === undefined ? String(e.by) : a.pack === null ? `large ${a.kind}` : a.kind; by[k] = (by[k] ?? 0) + 1; return k }
   const hunts = new Map<number, { readonly since: number; readonly sprung: boolean }>(), ended: Record<string, number> = {}
   const n = { fired: 0, hit: 0, found: 0, hurts: 0, saves: 0, again: 0, dry: 0, armed: 0, still: 0, low: 0, below: 0, jeep: 0, near: 0, chased: 0, bled: 0, dressed: 0, comes: 0, men: 0, /** Pairs that went about him knowing his gun; of those, that were on him from where they lay; pairs that came as ever. */ plans: 0, sprung: 0, plain: 0, fell3: 0 }, down: Record<string, number> = {}, legs: Record<string, unknown>[] = []
   const lies = (a: BreachAct): number => looseNow(a.level, a.breach).reduce((m, r) => m + r.rounds, 0) + a.level.stations.reduce((m, x) => m + ((x as { rounds?: number }).rounds ?? 0), 0)
@@ -128,7 +129,7 @@ export function playNight(seed: number, days: number, way: Way, most: number, sa
   const where = (a: BreachAct): string => `${Math.round(a.breach.player.at.x)},${Math.round(a.breach.player.at.z)}`
   const name = (a: BreachAct): string => { const l = a.journey!.leg; return l.kind === 'area' ? l.area : 'road' }
   const done = (): void => { legs.push({ leg: name(act), minutes: Math.round(leg.ticks / TICK_HZ / 6) / 10, hurts: leg.hurts, again: leg.again, fired: leg.fired, found: leg.found, came: leg.came, lay: leg.lay, left: has(act.breach) }) }
-  const row = (ended_: string | null) => ({ hunts: ended, way, seed, days, ended: ended_, areas: cut.act.journey!.areas.length, minutes: Math.round(ticks / TICK_HZ / 6) / 10, ...n, down, downAll: Object.values(down).reduce((x, y) => x + y, 0), left: has(act.breach), legs })
+  const row = (ended_: string | null) => ({ by, hunts: ended, way, seed, days, ended: ended_, areas: cut.act.journey!.areas.length, minutes: Math.round(ticks / TICK_HZ / 6) / 10, ...n, down, downAll: Object.values(down).reduce((x, y) => x + y, 0), left: has(act.breach), legs })
   n.men = act.breach.withYou.length
   for (; ticks < most * 60 * TICK_HZ; ticks++) {
     const before = has(act.breach), next = advanceBreach(act, plays(act, ticks - stood.since))
@@ -139,8 +140,9 @@ export function playNight(seed: number, days: number, way: Way, most: number, sa
     for (const e of next.events as readonly { kind: string; hit?: unknown; by?: string; actor?: number }[]) {
       if (e.kind === 'shot') { shots++; if (e.hit !== null) n.hit++ }
       if (e.kind === 'actorDown' && e.by === 'you') { const k = act.breach.actors[e.actor!]?.kind ?? '?'; down[k] = (down[k] ?? 0) + 1 }
-      if (e.kind === 'hurt') { n.hurts++; leg.hurts++; say(`${name(act)} ${Math.round(leg.ticks / TICK_HZ)} s hurt at ${where(act)}`) }
-      if (e.kind === 'guardSaves') n.saves++
+      if (e.kind === 'hurt') { n.hurts++; leg.hurts++; say(`${name(act)} ${Math.round(leg.ticks / TICK_HZ)} s hurt by ${whose(e)} at ${where(act)}`) }
+      if (e.kind === 'guardSaves') { n.saves++; say(`${name(act)} ${Math.round(leg.ticks / TICK_HZ)} s a man for ${whose(e)}`) }
+      if (e.kind === 'hit' && (e as { hit: { takenBy?: string } }).hit.takenBy === 'player') say(`${name(act)} ${Math.round(leg.ticks / TICK_HZ)} s killed by ${whose(e)}`)
       if (e.kind === 'mended') n.dressed++
       if (e.kind === 'leap') n.comes++
       if (e.kind === 'reloaded') { n.again++; leg.again++; again = true; say(`${name(act)} ${Math.round(leg.ticks / TICK_HZ)} s begins again, was at ${where(act)}`) }
