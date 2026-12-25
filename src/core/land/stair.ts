@@ -26,7 +26,8 @@ export function stairPieces(): readonly StairPiece[] {
       // To the ground where one would knock his head on it from below.
       out.push({ shape: line(x, z - S.half + wide, x, z + S.half - wide, wide), from: from === 0 && to < S.head ? -0.5 : to - 0.42, to })
     }
-    for (const side of [-1, 1]) for (let k = 0; k < S.treads; k += 2) out.push({ shape: line(at(k / S.treads), z + side * S.half, at((k + 2) / S.treads), z + side * S.half, 0.05), from: up(k / S.treads), to: up((k + 2) / S.treads) + S.rail, name: 'rail' })
+    // The upper one's foot stands on the lower landing, and one turns on to it there: no rail between.
+    for (const side of [-1, 1]) for (let k = from > 0 && side > 0 ? 4 : 0; k < S.treads; k += 2) out.push({ shape: line(at(k / S.treads), z + side * S.half, at((k + 2) / S.treads), z + side * S.half, 0.05), from: up(k / S.treads), to: up((k + 2) / S.treads) + S.rail, name: 'rail' })
     const mid = (way * (L.from + L.to)) / 2, half = (L.to - L.from) / 2
     out.push({ shape: line(mid, -L.half + half, mid, L.half - half, half), from: head - 0.25, to: head })
     out.push({ shape: line(way * L.to, -L.half, way * L.to, L.half, 0.05), from: head - 0.2, to: head + S.rail, name: 'rail' })
