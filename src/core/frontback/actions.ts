@@ -337,7 +337,7 @@ function rule(park: FbPark, action: Action): Outcome {
       const sp = FB_SPECIES[action.species]
       if (sp.round > park.round) return refuse({ code: 'not-yet', round: sp.round })
       const draft = draftOf(park)
-      const pen: FbPen = { id: park.nextId, species: action.species, corner: action.corner, turn: action.turn, fence: action.fence, name: defaultName(park), ...(action.genes ? { genes: action.genes } : {}) }
+      const pen: FbPen = { id: park.nextId, species: action.species, corner: action.corner, turn: action.turn, fence: action.fence, name: defaultName(park), stands: park.day, ...(action.genes ? { genes: action.genes } : {}) }
       const stood = standPen(draft, park, pen, -1)
       if ('code' in stood) return refuse(stood)
       // R148: the first pen placed, where towers are in force, whose platform shares sights with another's.
@@ -376,7 +376,7 @@ function rule(park: FbPark, action: Action): Outcome {
       prune(draft)
       const lifted: FbPark = { ...draft }
       if (pen) {
-        const moved: FbPen = { ...pen, corner: action.corner, turn: action.turn }
+        const moved: FbPen = { ...pen, corner: action.corner, turn: action.turn, stands: park.day }
         const stood = standPen(draft, lifted, moved, -1)
         if ('code' in stood) return refuse(stood)
         if (draft.decor) draft.decor = carried(draft.decor, pen, moved)

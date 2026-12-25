@@ -24,6 +24,7 @@ import { enter, runs, startRun, tickRun, type Entry, type RunLog, type RunStart 
 import type { ZooAsLeft } from '../../core/keep/zooKeep.ts'
 import { cashOf, type Run, type RunEvent, type Timed } from '../../core/running/state.ts'
 import { rodeIn } from '../../core/running/ride.ts'
+import { stationBy } from '../../core/frontback/lineAct.ts'
 import { drawsOf, gateOf, walkTo, wayTo } from '../../core/running/sights.ts'
 import { animalView, askView, betweenAsks, billRows, byNow, calendarOf, closingView, crossedOut, gateSays, guestSays, handSays, offerView, pathSays, shortOf, thoughtSays, threatView, threatensView, whyToday, type Says } from '../../core/view/runView.ts'
 import { NO_ROOM, BACK_HOME, CLOSING_LINE, FENCE_HELD, FIRST_STAR_IS, IS_OUT, LAB_CLICKED, LAND_BACK, LANES_COME, LANES_PAID, NOBODY_ASKS, LOBBY_SAYS, PASS, POINTED, RUN_FIRST, RUN_NEED, SALE_FIRST, SEALED, SALE_SAYS, SOLD, STAMP_UNDER, THREAT_IS, THREAT_POINTED, WITH_THE_POST, asName, namesOf } from '../../core/view/runWords.ts'
@@ -266,6 +267,13 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   const look = (id: number | null): void => {
     // Kept for the night's order of who was cared for (R150); a park that takes no acts any more refuses it, and nobody need hear that.
     if (id !== null && run.park.pens.some((p) => p.id === id)) take({ tick: run.tick, kind: 'act', action: { type: 'look', id } })
+  }
+  /** The pen a gondola has been advised for. */
+  let farPen: number | null = null
+  /** The ground its station would fit on, while that is being said. */
+  const farStation = (): readonly number[] => {
+    const p = farPen === null ? undefined : penById(run.park, farPen), s = p && screen.reacting() === LINE_FOR_FAR(p.name) ? stationBy(run.park, p.id) : null
+    return s ? squareCells(s.post.corner, LINE.side) ?? [] : []
   }
   /** The last thing he did that can be taken back is a sale, and not something laid. */
   let saleLast = false
@@ -1003,6 +1011,9 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     const said = pointer.on?.closest('[data-says]')
     if (said) return said.getAttribute('data-says')
     if (!pointer.plan || held || rides.holding() || !building()) return null
+    // The signs over what a ride sees and what spoils it (day-3: a crossed eye and a minus, and no words).
+    const sign = rides.saysAt(pointer.x, pointer.y)
+    if (sign) return sign
     const thought = over_.thoughtAt(pointer.x, pointer.y)
     if (thought) return thoughtSays(run, thought.thought, thought)
 
@@ -1140,7 +1151,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     const phase: FbPhase = run.escape ? { kind: 'out', pens: run.escape.case.pens } : run.cut ? { kind: 'end' } : park.over ? { kind: 'build', open: true } : { kind: 'build' }
     screen.draw({
       park: asTried(park), frame, phase, inspecting, guests: seen.guests, held: free ? held : null, turn, naming: inspecting === null ? null : naming,
-      running: { panels: [...hud.panels, ...rides.els, threatens.el, sold.el], dressing: card.isDressing(), holding: rides.holding() || garden.holding() !== null, keepers: seen.keepers, life, arriving: t > GATE_FROM - 40 && t < GATE_TO, poses, cashM: cashOf(run), crossed, shelves: shelvesNow(park), tab, garden: planting, also, marks: free ? [...rides.marks(), ...farWay(park).map((cell) => ({ cell, colour: '#ffb928', opacity: 0.75 })), ...(ahead?.cells ?? []).map((cell) => ({ cell, colour: '#8a4b2f', opacity: 0.7 })), ...cuts.map((cell) => ({ cell, colour: '#ed4034', opacity: 0.6 })), ...(tower?.cells ?? []).map((cell) => ({ cell, colour: TOWER_MARK_COLOUR[tower!.tag], opacity: FB_VIEW.towerSpotOpacity })), ...(meant?.marks ?? [])] : [], gain, anyWay: turnsItself(), asked: leads && { cells: leads.cells, there() { if (leads.tab) tab = leads.tab; if (leads.pen !== null) { inspecting = leads.pen; rides.close(); garden.putDown() } sound?.play('ui.pick', 0.6) } } },
+      running: { panels: [...hud.panels, ...rides.els, threatens.el, sold.el], dressing: card.isDressing(), holding: rides.holding() || garden.holding() !== null, keepers: seen.keepers, life, arriving: t > GATE_FROM - 40 && t < GATE_TO, poses, cashM: cashOf(run), crossed, shelves: shelvesNow(park), tab, garden: planting, also, marks: free ? [...rides.marks(), ...farWay(park).map((cell) => ({ cell, colour: '#ffb928', opacity: 0.75 })), ...(ahead?.cells ?? []).map((cell) => ({ cell, colour: '#8a4b2f', opacity: 0.7 })), ...cuts.map((cell) => ({ cell, colour: '#ed4034', opacity: 0.6 })), ...(tower?.cells ?? []).map((cell) => ({ cell, colour: TOWER_MARK_COLOUR[tower!.tag], opacity: FB_VIEW.towerSpotOpacity })), ...(meant?.marks ?? []), ...farStation().map((cell) => ({ cell, colour: '#ffb928', opacity: 0.85, through: true as const }))] : [], gain, anyWay: turnsItself(), asked: leads && { cells: leads.cells, there() { if (leads.tab) tab = leads.tab; if (leads.pen !== null) { inspecting = leads.pen; rides.close(); garden.putDown() } sound?.play('ui.pick', 0.6) } } },
     }, seconds)
     // The clicked pen's animal: its card, and the window in it (drawn after the frame).
     const shownPen = free && !held && inspecting !== null ? penById(park, inspecting) : undefined
@@ -1318,7 +1329,9 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     if (run.park.round >= LINE.round && run.park.pens.length > 1 && !run.park.lines && silent() && cashOf(run) > LINE.priceM.station && ofDay(run.tick) > OPEN_TICKS / 4) once('gondola', LINE_COMES, FB_VIEW.reactSeconds * 2, () => !run.park.lines && !rides.holding())
     // And where people turn back from a pen for the walk, which it answers: said on the day it happens, if the line itself was not said in the same breath.
     if (run.park.round >= LINE.round && saidOnce.has('gondola') && !saidOnce.has('far') && silent()) {
-      const far = [...run.today.pens].find(([id, p]) => p.gaveUp.far >= FAR_PEOPLE && penById(run.park, id) && walkTo(run.park, id) < 0.9)
+      // Only where one could stop: four minutes went by over an advice no ground could take (day-3).
+      const far = [...run.today.pens].find(([id, p]) => p.gaveUp.far >= FAR_PEOPLE && penById(run.park, id) && walkTo(run.park, id) < 0.9 && stationBy(run.park, id))
+      if (far) farPen = far[0]
       if (far) once('far', LINE_FOR_FAR(penById(run.park, far[0])!.name), FB_VIEW.reactSeconds * 2, () => penById(run.park, far[0]) !== undefined && walkTo(run.park, far[0]) < 0.9)
     }
     // What the pictures over their heads are, once, as the first of them has liked what it saw (day-3: "the hearts above guests", never clear by day 5).

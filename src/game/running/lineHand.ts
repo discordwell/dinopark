@@ -208,7 +208,7 @@ export function createLineHand(host: OneRideHost): LineHand {
     return (r?.marks ?? []).flatMap((m) => {
       if ((m.mark !== 'sight' && m.mark !== 'works') || (test && m.at > test.s)) return []
       const at = placeOf(park, m)
-      return at ? [{ key: m.mark === 'sight' ? m.thing.key : `works:${m.what}:${m.cell}`, at, picture: m.mark === 'sight' ? 'eye' as const : 'crossed' as const, worth: m.worth }] : []
+      return at ? [{ key: m.mark === 'sight' ? m.thing.key : `works:${m.what}:${m.cell}`, at, picture: m.mark === 'sight' ? 'eye' as const : 'crossed' as const, worth: m.worth, says: markSays(park, m) }] : []
     })
   }
   /** Each open line's name and the best View it ever had, over its first station; a click on it opens its card. */
@@ -400,6 +400,7 @@ export function createLineHand(host: OneRideHost): LineHand {
     has: (id) => lineById(host.park(), id) !== undefined,
     drawnOn: () => (draft.of ? [] : lineCells(draft)),
     tests: () => test !== null,
+    saysAt: (x, y) => over.saysAt(x, y),
     tunes: () => lines().filter((l) => l.open && l.tune !== 'none').map((l) => { const p = postAt(l.posts[0]!); return { tune: l.tune, at: { x: p.x * M, z: p.y * M } } }),
     seat: scene.seat,
     holding: () => inHand,

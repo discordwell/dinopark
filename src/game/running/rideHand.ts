@@ -90,6 +90,8 @@ export interface RideHand {
   /** Where the `k`th person of a cabin or a train sits. */
   seat(ride: number, car: number, k: number): Placed | null
   readonly els: readonly HTMLElement[]
+  /** What a sign over the park says, pointed at (rideMarks.ts). */
+  saysAt(x: number, y: number): string | null
   dispose(): void
 }
 /** One kind's own: what the two together ask of each. */
@@ -179,6 +181,7 @@ export function createRideHand(host: RideHost): AllRides {
     testing: () => clock < readTo,
     trains: () => coaster.trains(),
     glass: () => [...line.glass(), ...coaster.glass()],
+    saysAt: (x, y) => line.saysAt(x, y) ?? coaster.saysAt(x, y),
     snap: () => coaster.snap(),
     took: (id, url) => coaster.took(id, url),
     els: both.flatMap((h) => h.els),

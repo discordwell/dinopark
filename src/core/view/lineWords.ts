@@ -19,7 +19,7 @@ export const nth = (n: number): string => NTH[n - 1] ?? `${n}th`
 export const LINE_COMES = 'If you have a minute: we could hang a gondola over all this. I put it under Rides.'
 
 /** The same where a pen stands further than people's legs last: the line answers what turned them back. */
-export const LINE_FOR_FAR = (pen: string): string => `${pen} is a long walk, and some turn back. A gondola would carry them there. It is under Rides.`
+export const LINE_FOR_FAR = (pen: string): string => `${pen} is a long walk, and some turn back. A gondola would carry them there: its station fits on the gold ground. It is under Rides.`
 
 /** The same, once, with the third letter, where a line is open: its other cabins. */
 export const CHAIRS_COME = 'The investors sent open chairs for the gondola. Wilder than cabins. They are on its card.'

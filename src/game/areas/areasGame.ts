@@ -62,6 +62,7 @@ import type { Stage } from '../../gfx/stage.ts'
 import { builtEntities, penEntities, wornBy } from '../builder/fbScene.ts'
 import { LETTER_CSS } from '../builder/letterCss.ts'
 import { looseAt } from '../builder/loose.ts'
+import { wheelThrough } from '../builder/wheelThrough.ts'
 import { esc, mountOverlay, money, moneyDelta } from '../builder/panels.ts'
 import type { Rect } from '../builder/boxPlace.ts'
 import { dullClicks } from '../running/dullClicks.ts'
@@ -1497,6 +1498,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   canvas.addEventListener('pointerup', onUp)
   canvas.addEventListener('pointerleave', onLeave)
   canvas.addEventListener('wheel', onWheel, { passive: false })
+  wheelThrough(overlay, canvas)
   canvas.addEventListener('contextmenu', onContext)
   window.addEventListener('keydown', onKey)
   const stopDulling = dullClicks(() => r.escape !== null && !control && !start.headless, () => sound('ui.refuse', 0.35))
@@ -1541,6 +1543,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   const pointedAt = (): string | null => {
     const area = areaOf(r.isle, active), p = pointer
     if (!p || !area || tool || press || view.half > WHOLE_FROM || looking) return null
+    const sign = lines.has(active) && !lines.now().holding() ? lines.now().saysAt(p.x, p.y) : null
+    if (sign) return sign
     const thought = over_.thoughtAt(p.x, p.y)
     if (thought) return thoughtSays({ park: area.site }, thought.thought, thought)
     const board = scene.boards(active).find((b) => p.x >= b.left && p.x <= b.left + b.width && p.y >= b.top && p.y <= b.top + b.height)

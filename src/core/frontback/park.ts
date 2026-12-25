@@ -60,6 +60,8 @@ export interface FbPen {
   readonly wood?: number
   /** R349: what has happened to it, the oldest first (moments.ts); absent: nothing yet. */
   readonly had?: readonly Had[]
+  /** The day of the park on which it came to stand where it stands; absent in saves from before it (2026-12-25). */
+  readonly stands?: number
 }
 
 /** R349: one thing that happened to an animal, as a mason can cut it. */

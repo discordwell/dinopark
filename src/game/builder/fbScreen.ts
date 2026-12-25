@@ -40,6 +40,7 @@ import { uncoveredPath, weaponsHeld, weaponsNeeded } from '../../core/frontback/
 import type { SiteCell } from '../../contract/ids.ts'
 import type { Stage } from '../../gfx/stage.ts'
 import { ADVISOR_CSS, createAdvisor } from './advisor.ts'
+import { wheelThrough } from './wheelThrough.ts'
 import { createPanel, esc, money, mountOverlay } from './panels.ts'
 import './slid.ts'
 import { SURE_MS } from '../running/twice.ts'
@@ -408,6 +409,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     if (!on.back?.()) on.putDown()
   }
   canvas.addEventListener('contextmenu', onContext)
+  wheelThrough(overlay, canvas)
   const onKey = (e: KeyboardEvent) => {
     if (e.target instanceof HTMLInputElement) return
     if (e.code === 'KeyR' && !e.repeat) on.turn()

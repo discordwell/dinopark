@@ -326,7 +326,7 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
       // While it is laid only the animals that answer and what is wrong are said on the ground: the rest is on the strip.
       if (inHand && n.kind === 'sight') return []
       const p = placeOf(s, n)
-      return p ? [{ key: `${n.kind}:${n.answer?.pen ?? (n.mark?.mark === 'sight' ? n.mark.thing.key : n.mark?.mark === 'works' ? n.mark.cell : n.piece)}`, at: p, picture: n.kind === 'answer' ? 'paw' : n.kind === 'sight' ? 'eye' : n.kind === 'works' ? 'crossed' : null, worth: n.worth, ...(n.kind === 'rough' ? { text: 'Too fast' } : {}) }] : []
+      return p ? [{ key: `${n.kind}:${n.answer?.pen ?? (n.mark?.mark === 'sight' ? n.mark.thing.key : n.mark?.mark === 'works' ? n.mark.cell : n.piece)}`, at: p, picture: n.kind === 'answer' ? 'paw' : n.kind === 'sight' ? 'eye' : n.kind === 'works' ? 'crossed' : null, worth: n.worth, says: n.says, ...(n.kind === 'rough' ? { text: 'Too fast' } : {}) }] : []
     })
     const q = picked === null ? undefined : s.reading.run.pieces[picked]
     if (q) { const p = s.reading.run.points[q.b]!; out.push({ key: 'picked', at: { x: p.x * M, z: p.y * M, y: p.h + 4 }, picture: null, worth: 1, text: `${Math.round(p.h)} m` }) }
@@ -513,6 +513,7 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
     has: (id) => coasterById(host.park(), id) !== undefined,
     drawnOn: () => (hold.station && !hold.of ? chalkGround({ station: hold.station, before: whole ?? hold.before, after: whole ? [] : hold.after }) : host.park().chalk ? chalkGround(host.park().chalk!) : []),
     tests: () => test !== null && test.till === null,
+    saysAt: (x, y) => over.saysAt(x, y),
     tunes: () => coasters().filter((c) => c.open !== undefined && c.tune !== 'none').map((c) => ({ tune: c.tune, at: middleOf(c) })),
     seat: scene.seat,
     trains: () => running,
