@@ -16,8 +16,8 @@ it('draws the herd of an animal of the player’s own colours and shape', () => 
   isle = act(isle, { do: 'range', area: 'safari', range: null, from: cellOf(8, 6), to: cellOf(17, 13) })
   isle = act(isle, { do: 'found', area: 'safari', range: isle.areas[1]!.ranges[0]!.id, crate: isle.crates[0]!.key })
   const parent = new Group(), herds = createHerds(parent), read = () => readIsle(isle).areas[1]!
-  expect(herds.draw(read(), 0.1, 1, true)).toBe(true)
-  for (let i = 0; i < 40; i++) expect(herds.draw(read(), 0.5, 1, true)).toBe(false)
+  expect(herds.draw(read(), 0.1, 1, 200, true)).toBe(true)
+  for (let i = 0; i < 40; i++) expect(herds.draw(read(), 0.5, 1, 200, true)).toBe(false)
   herds.dispose()
   expect(parent.children).toHaveLength(0)
 })
