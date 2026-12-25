@@ -674,7 +674,8 @@ function fodderStep(t: Tick, given: Actor, alerted: readonly PackId[]): Actor {
     case 'alert':
       // R54: hostility run out, it goes back to feeding.
       if (attentionOf(t, a).state === 'ignoring') return { ...a, mode: 'feeding', timer: 0 }
-      return a.timer - dt <= EPSILON ? { ...a, mode: 'stalk', timer: 0 } : { ...a, timer: a.timer - dt }
+      // R375: of two that know that gun one barks at him, and the other is on its way already (ducks.ts).
+      return a.timer - dt <= EPSILON || (t.input.wary === true && mind?.senser !== undefined && mind.senser !== a.id) ? { ...a, mode: 'stalk', timer: 0 } : { ...a, timer: a.timer - dt }
     case 'stalk': {
       if (attentionOf(t, a).state === 'ignoring') return { ...a, mode: 'feeding', timer: 0 }
       if (attentionOf(t, a).state === 'warning') return t.packSafe ? a : { ...shadow(t, a, speedOf(a.kind)), timer: 0 }

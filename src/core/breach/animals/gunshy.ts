@@ -302,7 +302,7 @@ export function shyOn(level: BreachLevel, a: Actor, mind: PairMind, tick: Tick, 
     default: {
       const here = spotOf(level, a), seen = inSight(level, a, g.at), fresh = now.spots === undefined || now.spots.length > 0
       // Gone out of his sight: it stops there, and looks back once.
-      if (!seen && edge !== undefined && (now.way?.length ?? 0) > 0 && distance(here, g.at) > G.peekMetres && (g.plan === undefined || g.shows === a.id)) return inMode(toward(a), { does: 'looks', since: tick, stage: STOPS, until: after(tick, G.stopsSeconds), ...kept })
+      if (!seen && g.quick !== true && edge !== undefined && (now.way?.length ?? 0) > 0 && distance(here, g.at) > G.peekMetres && (g.plan === undefined || g.shows === a.id)) return inMode(toward(a), { does: 'looks', since: tick, stage: STOPS, until: after(tick, G.stopsSeconds), ...kept })
       // Once it runs it runs on a little, and does not change its step at every post it passes behind.
       const runs = seen || (now.does === 'runs' && (tick as number) - (now.since as number) < ticks(0.7))
       const on = walk(a, now.way ?? [], runs ? G.dashPace : goesAt(mind, a))
