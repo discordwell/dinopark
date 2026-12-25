@@ -22,12 +22,12 @@ export const TIDE = {
   /** Their trails across his ways: on the last area's, at so many metres from its gate, and the first so far from each lid; on the road so far from its first gate, and one every so often; side by side so far off his line. */
   trails: { fromGate: [17, 28, 40, 53, 67, 83, 101, 121, 143, 167, 193, 221, 251, 283, 317, 353, 391, 431, 473], fromLid: 6, apart: 11, onRoad: [14, 31, 50, 72, 97], roadEvery: 30, aside: [-1.5, 1.4, 2.3, -2.5, 3.4], seen: 30 },
   /**
-   * The wire beside the last area's gate: so many bays from so far off its middle, on the side that is open; they went over the first or the second. One of the crested ones, or a raptor, stands `stands` metres [aside of the way, before the
-   * gate] with its face to that bay. Within `sees` of it, nothing between, he has it before him; `waits` seconds after that it calls once, long, and goes over the wire after the others, at `goes` metres a second,
+   * The wire beside the last area's gate: so many bays from so far off its middle, on the side that is open; they went over the first or the second. One of the crested ones, or a raptor, stands there, `stands` metres aside of the way and
+   * before the gate, where he sees it soonest and best, with its face to that bay. Within `sees` of it, nothing between, he has it before him; `waits` seconds after that it calls once, long, and goes over the wire after the others, at `goes` metres a second,
    * and `beyond` metres on it is gone. The gate rolls open as he comes: it looks round at that for so long (`gate`).
    */
   wire: { bays: 3, from: 12.6, clear: 1.1 },
-  one: { stands: [[10, 11], [9, 14], [12, 9], [8, 18], [13, 15]], sees: 36, waits: 44, calls: 1.9, goes: 4.6, beyond: 46, gate: 2.6, breath: 14, breathEvery: 4.6 },
+  one: { stands: { aside: [8, 10, 12, 14], before: [7, 9.5, 12, 14.5, 17, 20] }, sees: 36, waits: 44, calls: 1.9, goes: 4.6, beyond: 46, gate: 2.6, breath: 14, breathEvery: 4.6 },
   /** What stands in the pens stands at the end of them that is farthest from the lid, till so long after the siren. */
   pens: 900,
 } as const

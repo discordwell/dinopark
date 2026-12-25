@@ -98,14 +98,15 @@ function byTheGate(level: BreachLevel, kinds: readonly Kind[], ways: readonly (r
     // Some strides open before it and behind it, for who goes over.
     const run = bays.length === 0 ? null : inTheWay(at(mid, 5), at(mid, -6), 0.5)
     for (const id of run ?? []) clears.add(id)
-    const wire = bays.length === 0 ? {} : { wire: { bays, over } }, from = ways.flatMap((w) => [32, 24, 16].filter((m) => metresOf(w) > m).map((m) => pointAlong(w, metresOf(w) - m).at))
-    TIDE.one.stands.forEach(([aside, before], i) => {
+    const wire = bays.length === 0 ? {} : { wire: { bays, over } }, from: Vec2[] = []
+    for (const w of ways) for (const m of [36, 30, 24, 18]) if (metresOf(w) > m) { const q = pointAlong(w, metresOf(w) - m).at; if (from.every((p) => distance(p, q) > 3)) from.push(q) }
+    for (const aside of TIDE.one.stands.aside) for (const before of TIDE.one.stands.before) {
       const want = at(aside, before), its = inTheWay(want, want, 1), spot = its === null || its.size > 2 ? null : its.size > 0 ? { ...want, y: groundAt(level, want) } : openNear(level, fit, { ...want, y: groundAt(level, want) }, 1.6)
-      if (its === null || spot === null || Math.abs(spot.y - gateY) > 2.6) return
-      // Seen by whoever comes by any of the ways: best of all up on the bank, black before the sky.
-      const seen = from.filter((p) => openBetween(level, p, spot, 1.6)).length / Math.max(1, from.length)
-      tried.push({ found: { ...wire, stands: { at: { x: spot.x, z: spot.z }, goes: [at(mid, 2), at(mid, -3), at(mid + 4, -16), at(mid + 14, -TIDE.one.beyond)] } }, clears: new Set([...clears, ...its]), score: seen * 12 + Math.max(-1, Math.min(2, spot.y - gateY)) + bays.length * 1.5 - (clears.size + its.size) * 0.5 - i * 0.4 })
-    })
+      if (its === null || spot === null || Math.abs(spot.y - gateY) > 2.6) continue
+      // Seen by whoever comes by any of the ways, its legs too, the sooner the better: best of all up on the bank, black before the sky.
+      const seen = from.reduce((n, p) => n + (openBetween(level, p, spot, 2.2) ? 0.4 : 0) + (openBetween(level, p, spot, 0.9) ? 0.6 : 0), 0) / Math.max(1, from.length)
+      tried.push({ found: { ...wire, stands: { at: { x: spot.x, z: spot.z }, goes: [at(mid, 2), at(mid, -3), at(mid + 4, -16), at(mid + 14, -TIDE.one.beyond)] } }, clears: new Set([...clears, ...its]), score: seen * 14 + Math.max(-1, Math.min(2, spot.y - gateY)) + bays.length * 1.5 - (clears.size + its.size) * 0.5 - Math.abs(aside - 10) * 0.15 - Math.abs(before - 12) * 0.12 })
+    }
     if (bays.length > 0) tried.push({ found: wire, clears, score: bays.length - 100 })
   }
   return tried.sort((a, b) => b.score - a.score)[0] ?? { found: {}, clears: new Set(), score: 0 }
