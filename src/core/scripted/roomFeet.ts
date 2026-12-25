@@ -65,7 +65,8 @@ export function onwardBelow(room: ZoneRoom, at: Vec2, to: Vec2): Vec2 {
     const next = ROUND.map(([di, dk]) => [i + di, k + dk] as const).filter(([a, b]) => (field.get(key(a, b)) ?? Infinity) < field.get(key(i, k))!)[0]
     if (next === undefined) return straight(room, at, to) ? to : aim
     ;[i, k] = next
-    if (!straight(room, at, middle(i, k))) break
+    // Stood on the place itself, he goes on to the next one, and his body slides by what he brushes.
+    if (distance(at, aim) > 0.15 && !straight(room, at, middle(i, k))) break
     aim = middle(i, k)
   }
   return aim
