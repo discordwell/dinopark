@@ -2,7 +2,9 @@
 // outlines tell low from high and the ride from the zoo's houses at any distance, over the builder's deck and stairs, with
 // the builder's cabins, in which one sees who waves.
 import { Cut, cream, gold, ink, instance, paper, PI, sea, type Press } from '../ink.ts'
+import type { SpeciesId } from '../../../../contract/park.ts'
 import { flat } from '../terrain.ts'
+import { themeCrest } from './themed.ts'
 import { GONDOLA, type CabinLook, type GondolaHand, type LineInks } from './seam.ts'
 
 const steel = '#5f7880', boards = '#df9c56', plank = '#f5c682', pane = '#a9e6e1'
@@ -75,7 +77,7 @@ function tower(m: Cut, high: boolean, c: LineInks): void {
 }
 
 const SIDES = 8
-function cabin(press: Press, look: CabinLook, c: LineInks) {
+function cabin(press: Press, look: CabinLook, c: LineInks, crest?: SpeciesId) {
   const m = new Cut(press)
   m.box(ink, 0, 0, 0, 0.8, 0.5, 1.6)
   m.box(ink, 0, -0.55, 0, 0.35, 1, 0.35)
@@ -96,6 +98,7 @@ function cabin(press: Press, look: CabinLook, c: LineInks) {
     m.lathe((_, row) => (row === 0 ? paper : c.cabins), [[-1.45, 2.05, 2.8], [-1.2, 2.05, 2.8], [-0.95, 1.15, 1.7]], SIDES)
     m.box(c.lamps, 0, -3.2, 2.78, 0.75, 0.5, 0.2)
   }
+  if (crest) themeCrest(m, crest, look === 'chair')
   return instance(m.finish())
 }
 

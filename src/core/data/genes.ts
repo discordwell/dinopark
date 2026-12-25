@@ -212,6 +212,20 @@ export function chances(a: Genes, b: Genes, t: Trait): readonly Pair[] {
   return [[p[0], q[0]], [p[0], q[1]], [p[1], q[0]], [p[1], q[1]]]
 }
 
+/**
+ * What an egg may have of one trait, each as likely: the four chances; of a coat both ways round, since either parent may give the body (childOf), four of
+ * them where that comes to the same, else eight. The pair's sheet showed one way round alone: it promised yellow ones with red backs, and the nest gave
+ * a red one with a yellow back (day-2, 2026-12-25).
+ */
+export function eggsMay(a: Genes, b: Genes, t: Trait): readonly Pair[] {
+  const four = chances(a, b, t)
+  if (t !== 'coat') return four
+  const n = new Map<string, { readonly pair: Pair; n: number }>()
+  for (const [p, q] of four) for (const pair of [[p, q], [q, p]] as Pair[]) { const key = `${pair[0]}/${pair[1]}`, was = n.get(key); if (was) was.n++; else n.set(key, { pair, n: 1 }) }
+  const all = [...n.values()], by = all.every((x) => x.n % 2 === 0) ? 2 : 1
+  return all.flatMap((x) => Array.from({ length: x.n / by }, () => x.pair))
+}
+
 /** The record with one trait's copies put as given; a trait with two usual copies is not kept. */
 export function withCopies(g: Genes, t: Trait, pair: Pair): Genes {
   const { [t]: _was, ...rest } = g

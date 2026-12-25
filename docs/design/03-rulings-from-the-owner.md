@@ -770,6 +770,15 @@ panel says which it is. Undo: `mate` left out of `better`.
 "No clear shot", "Lost sight of it"; they fire darts from the truck as it comes up, and it stops within their reach of one that only runs. Runners lost by a first-timer in 60 escapes 31, and 28 now; nothing else moved (`tools/play/control.ts`).
 Undo: `CREW_WAITS` unsaid; `TEAM.aboardHits` 0, `stopsReach` 1.2.
 
+**R366. A ride on the posters wears its animals.** The coordinating session's (2026-12-25, `home/isle-rides`), reversible; three players took a theme, had guests for it and "saw no difference": it drew nothing at all. Now a hoarding with the
+three animals it is for stands over each station, and one of them is on the sides of every cabin (`src/assets/looks/brochure/gondola/themed.ts`); the button says that their pictures go up. Undo: `postersOf` empty.
+
+**R367. Who is ridden is his own.** The coordinating session's (2026-12-25, `home/isle-rides`), reversible; "Not my Sorrel": the one under the saddle was the plain one of its kind while his stood in its pen. The animals on the riding loop wear their own
+coats, size and marks, and each is out of its pen for its round and in it for as long after (`LAP_SECONDS`, `src/game/areas/herds.ts`); its card looks at it out there. Undo: `riding` empty.
+
+**R368. What is said is what is so, once more.** The coordinating session's (2026-12-25, `home/isle-rides`), reversible; the end of the same stranger's list. A pair's sheet shows a coat both ways round, as the nest gives it (`eggsMay`); the dealer says when his answer
+comes; one whose electric fence stayed at the zoo says so in the hand, and another is offered as it is set down; a heart does not ask for what it has; a crossing of the riding loop is a warning and not red. A breed's name has fourteen letters, and a forecast that grows says why.
+
 **R353. Beside the hand stand two rows and no more, and never over the middle of the window.** The coordinating session's (2026-12-24, `home/zoo-fair`),
 reversible; four lines covered the ground a stranger was looking at. The price first, then what is wrong, then the rest while it fits; what does not
 keeps its picture. The assistant is silent meanwhile, and gone when he has nothing to say; a spoiled view he speaks of once for each pen, and again

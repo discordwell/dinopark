@@ -199,6 +199,8 @@ function dawn(r: IsleRun): void {
     run.nextParty = r.isle.day * 1000
   }
   r.isle = askable(r.isle)
+  // A wish that is met as it opens is thanked for and never asked: the groom asked for water by a loop that had it (day-2, 2026-12-25).
+  take(r, wishesMet(r.isle))
   r.began = r.isle
 }
 

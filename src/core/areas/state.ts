@@ -168,6 +168,8 @@ export interface Crate {
   readonly at?: HeartId
   /** The hatchery raised it. */
   readonly raised?: true
+  /** In the zoo an electric fence stood round it, and stayed there: it is said, and another offered, as it is set down (day-2, 2026-12-25: he thought it had come along). */
+  readonly strong?: true
   /** The fence that was paid for round its last pen: it comes along, and stands round the next. */
   readonly fence?: FenceKind
 }

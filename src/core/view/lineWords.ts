@@ -161,8 +161,8 @@ export const LINE_CARD = {
   /** Between the two few get on, and it says on which side more would (day-1 flew one there: "learned there is a dead middle"). */
   between: `Too much for families, too tame for the bold: few get on. Families like it under ${RIDE_CROWDS.families}, the bold over ${RIDE_CROWDS.bold}.`,
   /** What the theme does, before it is pressed and after: "Name it for the large ones" had been pressed by three players, and none saw a change; "Theme it: the Cretaceous ones" said nothing to a fourth. */
-  theme: (name: string | null, tag: string, more: number): string => `${name === null ? `Put it on our posters: three ${tag} in one ride` : `Call it ${name}`}${more > 0 ? `, +${more} guests a day` : ''}`,
-  themed: (tag: string, more: number): string => `On our posters: three ${tag} in one ride ✓${more > 0 ? ` +${more} guests a day` : ''}`,
+  theme: (name: string | null, tag: string, more: number): string => `${name === null ? `Hang up their pictures: three ${tag} in one ride` : `Call it ${name}, and hang up their pictures`}${more > 0 ? `, +${more} guests a day` : ''}`,
+  themed: (tag: string, more: number): string => `Their pictures are up: three ${tag} in one ride ✓${more > 0 ? ` +${more} guests a day` : ''}`,
   /** Under a name that takes no more letters. */
   full: 'That is all the board has room for.',
   down: 'Take it down', low: 'Low', high: 'High', onward: 'Go on from here',
