@@ -17,8 +17,11 @@ const P = HEIGHTS.past
 /** What is set down in a house and is no part of it (level/built.ts: `built:<house>:<what>:<n>`, the house's own key with a colon in it): bales and boxes, trolleys, shelves, tables. */
 const IN_A_HOUSE = /^built:.+:(box|cart|table|tableOver|bench|rack|bin|cage|wheels|sofa|porter|seats|urn|mounting|lounger|saddle|saddleBig|wardrobe|vending|barrier|log|lampPost):[\d.]+$/
 
+/** The low rail round a yard, on the ground: to his waist, and he climbs it (far-6, 3986 to 4022: a minute behind one with a red cross in full view, "his body stands half through it"). One round a floor higher up holds him. */
+const yardRail = (c: Pick<Collider, 'id' | 'band'>): boolean => c.band !== undefined && c.band.from < 0.1 && /^built:.+:rail:[\d.]+$/.test(c.id)
+
 /** Whether it only stands about: not what keeps a place shut. */
-export const standsAbout = (c: Pick<Collider, 'id'>): boolean => /^(land:(?!chute|slip)|seen:|own:|body:|trunk:|hide:|prop\.|way:wreck|hatch:|torn:)/.test(c.id) && !/gate|fence|:over:/.test(c.id) || IN_A_HOUSE.test(c.id)
+export const standsAbout = (c: Pick<Collider, 'id' | 'band'>): boolean => yardRail(c) || /^(land:(?!chute|slip)|seen:|own:|body:|trunk:|hide:|prop\.|way:wreck|hatch:|torn:)/.test(c.id) && !/gate|fence|:over:/.test(c.id) || IN_A_HOUSE.test(c.id)
 
 /** How high what a collider was laid for truly is, world metres. */
 export const topOf = (c: Collider): number => c.top ?? c.band?.to ?? Infinity
@@ -34,6 +37,7 @@ export function getsOver(c: Collider, ground: number): boolean {
   if (!standsAbout(c)) return false
   const top = topOf(c)
   if (top <= ground + HEIGHTS.clamber.metres) return true
+  if (yardRail(c)) return top <= ground + P.over
   // Their bands begin half a metre in the ground they stand on (heights.ts seenBodies, land/bodies.ts).
   if (c.band === undefined || !/^(seen:|land:)/.test(c.id)) return false
   const foot = c.band.from + 0.5
