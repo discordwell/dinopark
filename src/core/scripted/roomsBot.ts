@@ -7,16 +7,18 @@
 import { IDLE_INPUT, type Actor, type BreachState, type FirstPersonInput } from '../../contract/breach.ts'
 import type { SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
-import type { PenHold, ZoneHatch, ZoneRoom } from '../../contract/room.ts'
+import type { PenHold, ZoneHatch } from '../../contract/room.ts'
 import { PLAYER } from '../data/breach.ts'
 import { ROOM } from '../data/room.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
 import { cellOfWorld } from '../ids.ts'
-import { crankAt, gateAt, hatchAt, hatchOfPen, inTheRoom, isUp, ladderAt, machineAt, keptPenOf, onRound, penGround, tunnelLegs, within } from '../breach/roomPlace.ts'
+import { hallWorkAt, hallWorkOf, workPlace } from '../breach/hallAt.ts'
+import { crankAt, gateAt, hatchAt, hatchOfPen, isUp, ladderAt, machineAt, keptPenOf, onRound, penGround, tunnelLegs, within } from '../breach/roomPlace.ts'
 import { waitsAt } from '../breach/rooms.ts'
 import { roundLater } from '../breach/animals/prowl.ts'
 import { costTo, onward } from './feet.ts'
+import { onwardBelow } from './roomFeet.ts'
 import * as exact from '../geom/exactMath.ts'
 
 /** The way in a player goes for where a zone has it: the pen's own night, or `shot`, a held pen's keepers put down from outside its fence. `any`: whichever costs it least. */
@@ -39,9 +41,6 @@ export interface RoomsMind {
 
 /** Stopped this far by something solid, in one place for so long, it goes round for `seconds` (compact seed 3: 33 minutes between a table and a lamp post). */
 const ROUND = { stoppedMetres: 4, placeMetres: 4, afterSeconds: 30, seconds: 1.5 } as const
-
-/** Below, how far off a room's walls it walks: its furniture stands along them. */
-const OFF_WALL_METRES = 3
 
 const FRESH: RoomsMind = { zone: -1, hatch: -1, shunned: [] }
 const yawTo = (from: Vec2, to: Vec2): number => exact.atan2(-(to.x - from.x), -(to.z - from.z))
@@ -109,43 +108,20 @@ function exit(level: BreachLevel, b: BreachState, zone: number, mind: RoomsMind)
   return of.reduce((a, c) => (c.cost < a.cost ? c : a)).i
 }
 
-/** The next point below ground on the way from `at` to `goal`: a hatch's ladder, or the room (null). */
-function belowTo(level: BreachLevel, zone: number, at: Vec2, goal: number | null): Vec2 {
+/** The next point below ground on the way from `at` to `goal`: a hatch's ladder, or the room's siren (null). */
+const belowTo = (level: BreachLevel, zone: number, at: Vec2, goal: number | null): Vec2 => {
   const room = level.rooms![zone]!
-  const inRoom = inTheRoom(room, at)
-  if (goal === null) {
-    if (inRoom) return offTheWalls(room, at) ?? room.lever.at
-    // In the tunnel it is in: back along it toward its mouth, and into the room.
-    const legs = room.hatches.flatMap((h, i) => tunnelLegs(h).map((l, k) => ({ i, k, l, d: offLeg(at, l) }))).sort((a, b) => a.d - b.d)[0]!
-    const end = legs.l[0]
-    if (distance(at, end) > 0.5) return end
-    return legs.k === 0 ? room.room.at : tunnelLegs(room.hatches[legs.i]!)[0]![0]
-  }
-  const path = tunnelLegs(room.hatches[goal]!)
-  const on = path.map((l, k) => ({ k, d: offLeg(at, l) })).filter((x) => x.d < 0.9).sort((a, b) => b.k - a.k)[0]
-  if (on !== undefined && !(inRoom && distance(at, path[0]![0]) > 0.6)) return path[on.k]![1]
-  if (inRoom) {
-    // Its furniture stands along the walls: away from them, along the middle to before the tunnel, and straight in.
-    const [mouth, next] = path[0]!
-    const d = distance(mouth, next)
-    const before = { x: mouth.x + ((mouth.x - next.x) / d) * OFF_WALL_METRES, z: mouth.z + ((mouth.z - next.z) / d) * OFF_WALL_METRES }
-    return offLeg(at, [mouth, before]) < 0.6 ? mouth : (offTheWalls(room, at) ?? before)
-  }
-  // In another hatch's tunnel: back to the room first.
-  return belowTo(level, zone, at, null)
+  return onwardBelow(room, at, goal === null ? room.lever.at : room.hatches[goal]!.at)
 }
-/** The nearest point of the room's open middle, or null in it. */
-function offTheWalls(room: ZoneRoom, at: Vec2): Vec2 | null {
-  const { at: c, half } = room.room
-  const near = (v: number, mid: number, h: number): number => Math.max(mid - h + OFF_WALL_METRES, Math.min(mid + h - OFF_WALL_METRES, v))
-  const to = { x: near(at.x, c.x, half.x), z: near(at.z, c.z, half.z) }
-  return distance(at, to) > 0.3 ? to : null
-}
-/** How far `p` is off a straight piece of tunnel. */
-function offLeg(p: Vec2, [a, b]: readonly [Vec2, Vec2]): number {
-  const l2 = (b.x - a.x) * (b.x - a.x) + (b.z - a.z) * (b.z - a.z)
-  const t = l2 === 0 ? 0 : Math.max(0, Math.min(1, ((p.x - a.x) * (b.x - a.x) + (p.z - a.z) * (b.z - a.z)) / l2))
-  return distance(p, { x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t })
+
+/** The thing of this hall that has to be done before its siren can be wound (R354: the damper in the high land's), where he works it; null: nothing. */
+function firstBelow(level: BreachLevel, b: BreachState, zone: number): FirstPersonInput | null {
+  const work = hallWorkOf(level, zone)
+  if (work?.what !== 'damper' || b.rooms!.zones[zone]!.own?.done !== undefined) return null
+  const room = level.rooms![zone]!, reach = hallWorkAt(level, b)
+  if (reach !== null && distance(b.player.at, reach.hand) < 1.2) return { ...IDLE_INPUT, use: true, ...facing(b, reach.hand) }
+  const { at, facing: front } = workPlace(room, work)
+  return toward(b, onwardBelow(room, b.player.at, { x: at.x + exact.sin(front) * 1.1, z: at.z + exact.cos(front) * 1.1 }))
 }
 
 export interface RoomsStep {
@@ -174,6 +150,8 @@ export function roomsStep(level: BreachLevel, b: BreachState, given: RoomsMind |
     const signalled = rooms.zones[zone]!.thrownAt !== undefined
     if (!signalled) {
       if (rooms.peek !== undefined) return { mind, input: { ...IDLE_INPUT, crouch: true } }
+      const first = firstBelow(level, b, zone)
+      if (first !== null) return { mind, input: first }
       if (machineAt(level, b) !== null) return { mind, input: { ...IDLE_INPUT, use: true, yawDelta: turn(b.player.yaw, yawTo(b.player.at, crankAt(level.rooms![zone]!))) } }
       return { mind, input: toward(b, belowTo(level, zone, b.player.at, null)) }
     }
