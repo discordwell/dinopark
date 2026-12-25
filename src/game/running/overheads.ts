@@ -322,9 +322,9 @@ export function createOverheads(overlay: HTMLElement, toScreen: (x: number, z: n
     frame(seconds, at, said, covered, names = [], life = seconds) {
       for (let i = thoughts.length - 1; i >= 0; i--) {
         const t = thoughts[i]!
-        // One that is pointed at waits to be read (day-3: "no words when pointed at": it had gone).
+        // One that is pointed at waits to be read, and where it is: it went off with its guest from under the pointer (day-3: "no words when pointed at").
         if (t !== read) t.left -= life
-        const now = at(t.id)
+        const now = t === read ? null : at(t.id)
         if (now) { t.x = now.x; t.z = now.z }
         if (t.left <= 0) { t.el.remove(); thoughts.splice(i, 1); continue }
         const head = toScreen(t.x, t.z, 3)
