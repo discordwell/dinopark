@@ -103,11 +103,11 @@ function oversOf(level: BreachLevel): Over {
 }
 /** Whether one of them stands before a place, seen from an eye. */
 function hidden({ trees, decks }: Over, eye: Spot, at: Spot): boolean {
-  const H = S.hides, d = sub(at, eye), long = exact.hypot2(d.x, d.z), way = { x: d.x / long, z: d.z / long }
+  const H = S.hides, d = sub(at, eye), rise = at.y - eye.y, long = exact.hypot2(d.x, d.z), way = { x: d.x / long, z: d.z / long }
   for (const t of trees) {
     const q = sub(t.at, eye), on = q.x * way.x + q.z * way.z
     if (on < 1 || on > long - 1 || Math.abs(q.x * way.z - q.z * way.x) > t.wide) continue
-    const y = eye.y + (d.y * on) / long - t.foot
+    const y = eye.y + (rise * on) / long - t.foot
     if (y > t.from && y < t.to) return true
   }
   return decks.some(({ a, b, half, upper }) => {
@@ -120,7 +120,7 @@ function hidden({ trees, decks }: Over, eye: Spot, at: Spot): boolean {
       t0 = Math.max(t0, Math.min(x, y)); t1 = Math.min(t1, Math.max(x, y))
       if (t0 > t1) return false
     }
-    const [y0, y1] = [eye.y + d.y * t0 - upper, eye.y + d.y * t1 - upper]
+    const [y0, y1] = [eye.y + rise * t0 - upper, eye.y + rise * t1 - upper]
     return Math.max(y0, y1) > H.deck[0]! && Math.min(y0, y1) < H.deck[1]!
   })
 }
