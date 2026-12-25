@@ -1,0 +1,136 @@
+/**
+ * The night across the island by five ways of getting through it, on the same islands: what each costs, how many rounds each finds and needs.
+ *
+ *   node tools/play/wise/night.ts <sneak|driver|run|shoot|stand|clever> <seed> [days=24] [minutes=100]
+ *
+ * sneak and driver are journey.ts's. run: upright, running whenever he can, shoots only what is on him. shoot: gunner.ts's, upright, shoots what he
+ * sees with the rounds he has found. stand: stand.ts's, his back to a wall now and again, with the rounds he has found and no others. clever: sneaks
+ * and drives, and shoots a hunter within 14 m that he sees while he has more than two rounds. WI_ISLES: a folder the islands are kept in.
+ */
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { deserialize, serialize } from 'node:v8'
+import { IDLE_INPUT, type BreachState, type FirstPersonInput } from '../../../src/contract/breach.ts'
+import type { BreachAct } from '../../../src/contract/game.ts'
+import type { ActorId } from '../../../src/contract/ids.ts'
+import { advanceBreach } from '../../../src/core/acts/breach.ts'
+import { playIsle } from '../../../src/core/areas/play.ts'
+import type { Isle } from '../../../src/core/areas/state.ts'
+import { landingZoo } from '../../../src/core/areas/zoo.ts'
+import { withOneNight } from '../../../src/core/breach/oneNight.ts'
+import { looseNow } from '../../../src/core/breach/looseRounds.ts'
+import { gunRounds } from '../../../src/core/breach/ownHands.ts'
+import { TICK_HZ } from '../../../src/core/data/scale.ts'
+import { distance } from '../../../src/core/geom/vec2.ts'
+import { legOver } from '../../../src/core/journey/clock.ts'
+import { cutJourney, layingOf, nextLeg } from '../../../src/core/journey/legs.ts'
+import { FRESH_MIND, nextBreachStep, type BotMind } from '../../../src/core/scripted/breachBot.ts'
+import { FRESH_DRIVER, nextDriverStep, type DriverMind } from '../../../src/core/scripted/driverBot.ts'
+import { withHands } from '../../../src/core/scripted/ownHandsBot.ts'
+import { walksOn } from '../../../src/core/scripted/walksOn.ts'
+import { atTheDoor } from '../../../src/core/testing/cut.ts'
+import { NIGHT_PLAYERS } from '../../../src/core/testing/night.ts'
+import { STAND, hunters, inSight, shoots, standAt } from '../stand.ts'
+
+type Way = 'sneak' | 'driver' | 'run' | 'shoot' | 'stand' | 'clever'
+
+function isleOf(seed: number, days: number): Isle {
+  const dir = process.env.WI_ISLES, file = `${dir}/${seed}-${days}.v8`
+  if (dir && existsSync(file)) return deserialize(readFileSync(file)) as Isle
+  const { isle } = playIsle(seed, landingZoo(seed), 'sensible', days, { desk: 'good' })
+  if (dir) { mkdirSync(dir, { recursive: true }); writeFileSync(`${file}.${process.pid}`, serialize(isle)); renameSync(`${file}.${process.pid}`, file) }
+  return isle
+}
+
+const has = (b: BreachState): number => { const g = gunRounds(b); return g.revolver + (g.rifle ?? 0) + (b.hands?.loose ?? 0) }
+const free = (b: BreachState): boolean => b.opening === null && b.armed && b.player.inside === null && b.player.underground === null && b.player.up === undefined && b.leaving === undefined && b.rooms?.move === undefined && b.player.jeep === undefined
+
+/** A player: the state in, his hands out. */
+function player(way: Way): (act: BreachAct) => FirstPersonInput {
+  let drive: DriverMind = FRESH_DRIVER, bot: BotMind = FRESH_MIND, aim: { id: ActorId; since: number } | null = null
+  let stand: { faces: number; since: number; hot: number } | null = null, over = -1e9
+  const aims = (act: BreachAct, most: number): FirstPersonInput | null => {
+    const b = act.breach, seen = free(b) && has(b) > 0 ? inSight(act).filter((a) => distance(a.at, b.player.at) <= most) : [], tick = b.tick as number
+    aim = seen.length === 0 ? null : seen.some((a) => a.id === aim?.id) ? aim : { id: seen[0]!.id, since: tick }
+    return aim === null ? null : shoots(act, b.actors[aim.id]!, tick - aim.since)
+  }
+  const loads = (act: BreachAct): FirstPersonInput | null => {
+    const b = act.breach, near = Math.min(Infinity, ...hunters(b).map((a) => distance(a.at, b.player.at)))
+    if (!free(b) || near < 14 || b.rounds >= 4 || (b.hands?.loose ?? 0) === 0) return null
+    const h = withHands(b, { ...IDLE_INPUT }, null)
+    return h.open === true || h.swap === true ? h : null
+  }
+  const sneaks = (act: BreachAct, drives: boolean): FirstPersonInput => { const s = nextDriverStep(act, 0.7, drive, drives); drive = s.mind; return s.input }
+  const upright = (act: BreachAct): FirstPersonInput => {
+    const step = nextBreachStep(act, NIGHT_PLAYERS.firstTimer, 'escape', 'firstTimer', bot)
+    bot = step.mind
+    return walksOn(act) ?? { ...step.input, crouch: false, sprint: step.input.moveZ > 0 && (way === 'run' || step.input.sprint) }
+  }
+  return (act) => {
+    const b = act.breach, tick = b.tick as number
+    if (way === 'sneak' || way === 'driver') return sneaks(act, way === 'driver')
+    if (way === 'run') return aims(act, 6) ?? upright(act)
+    if (way === 'shoot') return aims(act, STAND.litMetres) ?? (walksOn(act) === null ? loads(act) : null) ?? upright(act)
+    if (way === 'clever') return (has(b) > 2 ? aims(act, 14) : null) ?? (walksOn(act) === null ? loads(act) : null) ?? sneaks(act, true)
+    // With a wall at his back while a hunter is about, for as long as he has rounds.
+    if (!free(b) || has(b) === 0) stand = null
+    else if (stand === null && tick - over > 60 * TICK_HZ && tick % 15 === 0 && hunters(b).some((a) => distance(a.at, b.player.at) < 40)) { const s = standAt(act, b.player.at); if (s.back >= 100) stand = { faces: s.faces, since: tick, hot: tick } }
+    if (stand !== null) {
+      const shot = aims(act, STAND.litMetres)
+      if (shot !== null) { stand.hot = tick; return shot }
+      if (tick - stand.since > 200 * TICK_HZ || (tick - stand.since > 20 * TICK_HZ && tick - stand.hot > 25 * TICK_HZ)) { stand = null; over = tick } else {
+        const off = Math.atan2(Math.sin(stand.faces - b.player.yaw), Math.cos(stand.faces - b.player.yaw))
+        return loads(act) ?? withHands(b, { ...IDLE_INPUT, yawDelta: Math.max(-0.12, Math.min(0.12, off)) }, null)
+      }
+    }
+    return aims(act, 10) ?? sneaks(act, false)
+  }
+}
+
+export function playNight(seed: number, days: number, way: Way, most: number) {
+  const isle = isleOf(seed, days), cut = cutJourney(isle)
+  if (cut === null) return { way, seed, days, ended: 'no night' }
+  let act: BreachAct = { ...withOneNight(atTheDoor(cut.act), { built: cut.built, how: layingOf(isle, cut.act.journey!) }), journey: cut.act.journey! }
+  let plays = player(way), ticks = 0
+  const n = { fired: 0, hit: 0, found: 0, hurts: 0, saves: 0, again: 0, dry: 0, armed: 0, still: 0, low: 0, below: 0, jeep: 0, near: 0, chased: 0 }, down: Record<string, number> = {}, legs: Record<string, unknown>[] = []
+  const lies = (a: BreachAct): number => looseNow(a.level, a.breach).reduce((m, r) => m + r.rounds, 0) + a.level.stations.reduce((m, x) => m + ((x as { rounds?: number }).rounds ?? 0), 0)
+  let leg = { ticks: 0, hurts: 0, again: 0, fired: 0, found: 0, came: has(act.breach), lay: lies(act), again0: 0 }
+  const name = (a: BreachAct): string => { const l = a.journey!.leg; return l.kind === 'area' ? l.area : 'road' }
+  const done = (): void => { legs.push({ leg: name(act), minutes: Math.round(leg.ticks / TICK_HZ / 6) / 10, hurts: leg.hurts, again: leg.again, fired: leg.fired, found: leg.found, came: leg.came, lay: leg.lay, left: has(act.breach) }) }
+  const row = (ended: string | null) => ({ way, seed, days, ended, areas: cut.act.journey!.areas.length, minutes: Math.round(ticks / TICK_HZ / 6) / 10, ...n, down, downAll: Object.values(down).reduce((x, y) => x + y, 0), left: has(act.breach), legs })
+  for (; ticks < most * 60 * TICK_HZ; ticks++) {
+    const before = has(act.breach), next = advanceBreach(act, plays(act))
+    if (!next.ok) throw new Error('the rules refused a step')
+    leg.ticks++
+    let shots = 0, again = false
+    for (const e of next.events as readonly { kind: string; hit?: unknown; by?: string; actor?: number }[]) {
+      if (e.kind === 'shot') { shots++; if (e.hit !== null) n.hit++ }
+      if (e.kind === 'actorDown' && e.by === 'you') { const k = act.breach.actors[e.actor!]?.kind ?? '?'; down[k] = (down[k] ?? 0) + 1 }
+      if (e.kind === 'hurt') { n.hurts++; leg.hurts++ }
+      if (e.kind === 'guardSaves') n.saves++
+      if (e.kind === 'reloaded') { n.again++; leg.again++; again = true }
+    }
+    n.fired += shots; leg.fired += shots
+    if (next.state.act !== 'breach') { done(); return row(next.state.act === 'ending' ? (next.state.card.out ?? next.state.card.ending) : next.state.act) }
+    act = next.state
+    const b = act.breach, gained = has(b) - before + shots
+    if (!again && gained > 0 && b.opening === null) { n.found += gained; leg.found += gained }
+    if (b.armed) { n.armed++; if (has(b) === 0) n.dry++ }
+    if (b.player.underground !== null) n.below++
+    else if (b.player.jeep !== undefined) n.jeep++
+    if (hunters(b).some((a) => distance(a.at, b.player.at) < 20)) n.near++
+    if (b.prowl?.some((m) => (m as { does?: string }).does === 'hunts' || (m as { hunt?: unknown }).hunt !== undefined)) n.chased++
+    if (!legOver(act)) continue
+    done()
+    act = nextLeg(isle, act)
+    plays = player(way)
+    leg = { ticks: 0, hurts: 0, again: 0, fired: 0, found: 0, came: has(act.breach), lay: lies(act), again0: 0 }
+  }
+  done()
+  return row(null)
+}
+
+if (process.argv[1]?.endsWith('wise/night.ts')) {
+  const [, , way = 'sneak', seed = '1', days = '24', minutes = '100'] = process.argv, r = playNight(Number(seed), Number(days), way as Way, Number(minutes)) as Record<string, unknown>
+  for (const k of ['dry', 'armed', 'below', 'jeep', 'near', 'chased']) if (typeof r[k] === 'number') r[k] = Math.round((r[k] as number) / TICK_HZ / 6) / 10
+  console.log(JSON.stringify(r))
+}
