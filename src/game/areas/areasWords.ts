@@ -377,6 +377,9 @@ export const SAY = {
   dearer: (byM: number): string => `Once it is ours the others cost $${byM}M more.`,
   /** Over the purse, until they are paid: three players were in debt by them before they knew there were any (2026-12-22). */
   billsAt: (hour: number): string => `Bills at ${hour}:00`,
+  /** Their own row, so that whoever wants money back finds it (R373); and on a station's card, what sends its men away. */
+  guards: 'Guards, electric fences',
+  guardsGo: 'Send them home',
   billsTake: (m: number, hour: number): string => `The bills at ${hour}:00 take ${money(m)}, more than this leaves`,
   leaseIs: (m: number, share: number, over: number): string => `$${m}M, and ${Math.round(share * 100)}% of what comes in over $${over}M: it moves with every guest`,
   givenStands: 'It came with the island, and stays where it is.',

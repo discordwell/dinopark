@@ -1,10 +1,15 @@
-/** Other numbers of data/areas.ts for one run of a tool: `--set=DEARER.areaM=20,BIG_ONE.areas=3`. Imported before anything reads them. */
-import * as data from '../../src/core/data/areas.ts'
+/** Other numbers for one run of a tool, of the island's, the zoo's, its clock's or the move's: `--set=DEARER.areaM=20,RUN_TALK.hurtDays=2`. Imported before anything reads them. */
+import * as areas from '../../src/core/data/areas.ts'
+import * as breeding from '../../src/core/data/breeding.ts'
+import * as frontBack from '../../src/core/data/frontBack.ts'
+import * as running from '../../src/core/data/running.ts'
+import * as theMove from '../../src/core/data/theMove.ts'
 
+const TABLES = [areas, breeding, running, frontBack, theMove] as unknown as readonly Readonly<Record<string, unknown>>[]
 for (const one of process.argv.find((x) => x.startsWith('--set='))?.slice(6).split(',') ?? []) {
-  const [path, value] = one.split('=') as [string, string], keys = path.split('.')
-  let at = data as unknown as Record<string, unknown>
-  for (const k of keys.slice(0, -1)) at = at[k] as Record<string, unknown>
-  if (!(keys.at(-1)! in at)) throw new Error(`no ${path} in data/areas.ts`)
+  const [path, value] = one.split('=') as [string, string], [table, ...keys] = path.split('.') as [string, ...string[]]
+  let at = TABLES.find((t) => table in t)?.[table] as Record<string, unknown> | undefined
+  for (const k of keys.slice(0, -1)) at = at?.[k] as Record<string, unknown> | undefined
+  if (!at || !(keys.at(-1)! in at)) throw new Error(`no ${path} in the data`)
   at[keys.at(-1)!] = Number(value)
 }

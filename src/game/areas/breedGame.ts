@@ -14,7 +14,7 @@ import { breedOf, breedToName, generationOf, kinOf, ownedOf, type Owned } from '
 import { daysLeft, hopeOf, nextStep, towards, type Step } from '../../core/areas/goal.ts'
 import { mayPair, watcherOf } from '../../core/areas/hatchery.ts'
 import { hasLab, isBorrowed, mayNudge, twinM, writeM, written } from '../../core/areas/laboratory.ts'
-import { isWhom, mayGo } from '../../core/areas/orders.ts'
+import { isWhom, mayGo, wantFills } from '../../core/areas/orders.ts'
 import { readIsle, type AreaReading } from '../../core/areas/reading.ts'
 import { firstHatched, freePair, type Brought, type Thing } from '../../core/areas/pace.ts'
 import { areaOf, type Happened, type Isle, type Jar, type Order, type Want } from '../../core/areas/state.ts'
@@ -277,7 +277,7 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
     const kinds = kindsHere(), species = kinds.find((k) => isWhom(o.whom, k) && o.wants.every((w) => ofItsKind(k, w[0]).includes(w[1]) || w[0] === 'coat')) ?? kinds.find((k) => isWhom(o.whom, k)) ?? blank().species
     return { species, genes: genesOfShown(o.wants) }
   }
-  const board = () => bred().orders.map((o) => ({ o, picture: ((a) => picture(a.species, a.genes))(askedFor(o)), who: mayGo(isle(), o).map((w) => ({ who: w.who, share: w.share, paysM: sentM(o, w.who, w.share) })).sort((x, y) => y.share - x.share || y.paysM - x.paysM) }))
+  const board = () => bred().orders.map((o) => ({ o, drawn: wantFills(isle(), o) ? bred().want!.name : null, picture: ((a) => picture(a.species, a.genes))(askedFor(o)), who: mayGo(isle(), o).map((w) => ({ who: w.who, share: w.share, paysM: sentM(o, w.who, w.share) })).sort((x, y) => y.share - x.share || y.paysM - x.paysM) }))
   const ordersPage = (): string => ordersHtml(board(), sure)
   const eggsNow = () => isle().areas.flatMap((a) => (a.brood?.clutches ?? []).flatMap((clutch) => clutch.eggs.map((_, i) => ({ area: a.id, clutch, egg: i }))))
   const labPage = (names: readonly Trait[]): string => {
@@ -415,7 +415,10 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
         case 'jar': tellJar(h.jar); return true
         case 'order': {
           const o = bred().orders.find((x) => x.key === h.key)
+          const want = o && wantFills(isle(), o) ? bred().want : null
           if (o && h.key === 1) on.say(null, SAY_ORDER.first(ORDER_FROM[o.id]!.from), 11)
+          // Of each animal he draws the first of those who ask for one like it is spoken of; the others hang on the board.
+          else if (o && want) on.once(`like:${want.name}`, null, SAY_ORDER.like(ORDER_FROM[o.id]!.from, want.name), 9)
           on.sound('ui.card', 0.6)
           return true
         }

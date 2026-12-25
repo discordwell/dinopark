@@ -40,7 +40,7 @@ import { clickOf, setBy, takenBack, turnedRound, type Done } from '../../core/ar
 import { billsNext, enterIsle, isleRuns, restood, startIsle, tickIsle, walkOf, type IsleEntry, type IsleRun } from '../../core/areas/run.ts'
 import type { IsleAsLeft } from '../../core/keep/isleKeep.ts'
 import { mayBring, thingsReady, type Brought, type Thing } from '../../core/areas/pace.ts'
-import { areaOf, areaPriceM, letterNow, nextArea, type Area, type Happened, type Isle, type Lost, type ZooLeft } from '../../core/areas/state.ts'
+import { areaOf, areaPriceM, letterNow, nextArea, type Area, type Given, type Happened, type Isle, type Lost, type ZooLeft } from '../../core/areas/state.ts'
 import { towerNext, whereOf, type Where } from '../../core/areas/where.ts'
 import { wishNow } from '../../core/areas/wishes.ts'
 import { commander } from '../../core/control/commanders.ts'
@@ -66,7 +66,9 @@ import type { Rect } from '../builder/boxPlace.ts'
 import { dullClicks } from '../running/dullClicks.ts'
 import { openControl, readyControl, type ControlView } from '../control/controlScreen.ts'
 import { createAnimalCard, roomBeside } from '../running/animalCard.ts'
-import { createAloud } from '../running/aloud.ts'
+import { createAloud, type AtRail } from '../running/aloud.ts'
+import { calledNow, inTheHall } from '../../core/areas/given.ts'
+import { givenComes, givenRail } from '../../core/view/givenWords.ts'
 import { createDusk, type Light } from '../running/dusk.ts'
 import { createHud, letterNote, stampNote } from '../running/hud.ts'
 import { createLife } from '../running/life.ts'
@@ -433,6 +435,12 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         break
       }
       case 'seen': letters.push(h.key); break
+      case 'given': {
+        const text = givenComes(h.given, h.name), at = placeOf(h.given)
+        say(null, text, 10)
+        if (at) leads = { text, go: () => find(at.area, at.pen) }
+        break
+      }
       case 'fetched': {
         const at = h.home ? middleOf(h.area, h.pen ?? -1) : null
         if (at) float(at, `${h.name} is home`, true)
@@ -744,6 +752,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         case 'move': lift(id); break
         case 'moveResort': { tool = { kind: 'resort', moving: id }; const s = areaOf(r.isle, area)?.resorts.find((q) => q.id === id); if (s) turn = s.turn; inspect = null; sound('ui.pick'); break }
         case 'moveNursery': { tool = { kind: 'nursery', moving: id }; const n = areaOf(r.isle, area)?.nursery; if (n) turn = n.turn; inspect = null; sound('ui.pick'); break }
+        case 'guardsGo': if (doAct({ do: 'site', area, action: { type: 'sell', id } })) { inspect = null; sound('ui.place') } break
         case 'pullDown': if (doAct({ do: 'pullDown', area, resort: id })) { inspect = null; sound('ui.place') } break
         case 'moveIn': if (doAct({ do: 'swap', area, pen: id, from: JSON.parse(d.at!) as Extract<AreaAct, { do: 'swap' }>['from'] })) { sound('island.crate'); find(area, id) } break
         case 'refill': if (doAct({ do: 'refill', area, pen: id, species: d.kind as SpeciesId })) { sound('island.crate'); find(area, id) } break
@@ -1720,7 +1729,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       for (const c of called) if (toPage(c.x, c.z)) cues.push({ sound: 'animal.call', at: { x: areaSpec(active).x + c.x, y: 2, z: areaSpec(active).z + c.z }, volume: 0.4, by: penById(run.park, c.pen)!.species, cents: voiceCents(penById(run.park, c.pen)!.genes) })
     }
     for (const [id, w] of r.walks) heard.set(id, w.run.told)
-    const answer = saidNow(), said = answer ?? (run && folk && !whole ? of(alouds, active, () => createAloud((x, z) => toPage(x, z) !== null))(run.park, folk.at(), life) : null)
+    const answer = saidNow(), said = answer ?? (run && folk && !whole ? of(alouds, active, () => createAloud((x, z) => toPage(x, z) !== null, () => givenAt(active)))(run.park, folk.at(), life) : null)
     if (!answer) asked = null
     over_.say(said?.says ?? null)
     // The dial, pointed at: who goes next and what would hold it (R332).
@@ -1759,6 +1768,17 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const shore = Math.min(view.x + 60, view.z + 160, 3100 - view.x, 1900 - view.z)
     return { kind: 'island', centre: { x: view.x, z: view.z }, span: view.half * 2 * aspect(), coast: Math.max(0, Math.min(1, 1 - shore / 700)), town: TOWN, animals, guests }
   }
+  /** The pen of whoever something he gave is about. */
+  const placeOf = (g: Given): { readonly area: HeartId; readonly pen: number } | null => {
+    if (g.who === undefined) return null
+    for (const a of r.isle.areas) { const p = a.site.pens.find((x) => x.who === g.who); if (p) return { area: a.id, pen: p.id } }
+    return null
+  }
+  /** Those who have come for an animal of an area of late, at its rail. */
+  const givenAt = (area: HeartId): AtRail => new Map(inTheHall(r.isle).flatMap((g) => {
+    const at = r.isle.day - g.on <= 1 ? placeOf(g) : null, text = at?.area === area ? givenRail(g, calledNow(r.isle, g)) : null
+    return text ? [[at!.pen, { key: `given:${g.on}`, text }] as const] : []
+  }))
   /** The day something small was last offered, and the way to it from the line that says so. */
   let suggested = -1, leads: { readonly text: string; readonly go: () => void } | null = null
   /** A coaster of his with a stretch where nothing happens, or little of a Thrill. */

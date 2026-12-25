@@ -22,8 +22,9 @@ import { fieldOf } from '../../../src/core/areas/night.ts'
 import { ratingOf, readIsle } from '../../../src/core/areas/reading.ts'
 import { actOn, enterIsle, isleRuns, startIsle, tickIsle, type IsleRun } from '../../../src/core/areas/run.ts'
 import { areaOf, nextArea, type Happened, type Isle, type ZooLeft } from '../../../src/core/areas/state.ts'
-import { zooLeft } from '../../../src/core/areas/zoo.ts'
+import { leftOf, zooLeft } from '../../../src/core/areas/zoo.ts'
 import { DAY_TICKS, ofDay } from '../../../src/core/running/clock.ts'
+import { cashOf } from '../../../src/core/running/state.ts'
 import { nextClick, type Habits, type IslePlayer } from './islePlayer.ts'
 import { playWay, WAYS } from './zoo.ts'
 
@@ -78,7 +79,7 @@ function zooOf(seed: number, way: string): ZooLeft {
   // The zoos are kept on disk between runs: each takes as long as some days of the island.
   const dir = process.env.WI_ZOOS, file = `${dir}/${seed}-${way}.v8`
   if (dir && existsSync(file)) { const z = deserialize(readFileSync(file)) as ZooLeft; zoos.set(key, z); return z }
-  const { run } = playWay(seed, way, WAYS[way]!), z = zooLeft(run.park, run.move?.moved?.cashM ?? 0, run.met, run.move?.moved?.councilM)
+  const { run } = playWay(seed, way, WAYS[way]!), z = run.move?.moved ? leftOf(run) : zooLeft(run.park, cashOf(run), run.met)
   zoos.set(key, z)
   if (dir) { mkdirSync(dir, { recursive: true }); writeFileSync(`${file}.${process.pid}`, serialize(z)); renameSync(`${file}.${process.pid}`, file) }
   return z

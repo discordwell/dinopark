@@ -9,8 +9,12 @@ const SECONDS = 4.2
 interface Walker { readonly party: Party; readonly x: number; readonly z: number }
 export interface Said { readonly says: Says; readonly at: { readonly x: number; readonly z: number; readonly y: number } }
 
+/** What one at an animal's rail says for a reason of his own, once each: by the pen. */
+export type AtRail = ReadonlyMap<number, { readonly key: string; readonly text: string }>
+const NOBODY: AtRail = new Map()
+
 /** `seen`: whether a place in the zoo is on the page. */
-export function createAloud(seen: (x: number, z: number) => boolean): (park: FbPark, walkers: readonly Walker[], life: number) => Said | null {
+export function createAloud(seen: (x: number, z: number) => boolean, atRail: () => AtRail = () => NOBODY): (park: FbPark, walkers: readonly Walker[], life: number) => Said | null {
   let heard: Set<string> | null = null
   let now: { readonly id: number; readonly text: string; left: number } | null = null
   return (park, walkers, life) => {
@@ -18,6 +22,14 @@ export function createAloud(seen: (x: number, z: number) => boolean): (park: FbP
     // What stands as the page opens is no news.
     if (!heard) heard = new Set(park.pens.map((p) => `${p.id}:${JSON.stringify(p.look)}`))
     if (now && (now.left -= life) <= 0) now = null
+    const rails = now ? NOBODY : atRail()
+    if (rails.size) for (const { party, x, z } of walkers) {
+      const own = party.doing === 'look' ? rails.get(party.pen) : undefined
+      if (!own || heard.has(own.key) || !seen(x, z)) continue
+      heard.add(own.key)
+      now = { id: party.id, text: own.text, left: SECONDS }
+      break
+    }
     if (!now && corners.size) for (const { party, x, z } of walkers) {
       const pen = party.doing === 'walk' || party.doing === 'look' ? corners.get(party.at)?.pen : undefined, key = pen?.look?.walk ? `${pen.id}:${JSON.stringify(pen.look)}` : null
       if (!key || heard.has(key) || !seen(x, z)) continue

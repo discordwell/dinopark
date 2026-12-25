@@ -7,7 +7,7 @@
 import {
   AREAS, BREED, HATCHERY, HEART, HOLD, LOAN, LOUD, NET, NURSERY, PEN, PLANES, RANGE, RATING, RESORT, RIDE, RIDES_GIVE, ROAD, type AreaId, type HeartId,
 } from '../data/areas.ts'
-import { FB_SPECIES } from '../data/frontBack.ts'
+import { FB_FENCE, FB_SPECIES } from '../data/frontBack.ts'
 import { isMixed } from '../data/coatMix.ts'
 import { along, bornCoat, statsOf, type Stats } from '../data/genes.ts'
 import { HUNTER, PREY } from '../data/island.ts'
@@ -160,6 +160,8 @@ export interface AreaReading {
   readonly guests: number
   readonly takesM: number
   readonly costsM: number
+  /** What of it goes for guards and strong fences (R373). */
+  readonly guardsM: number
 }
 
 /** The one thing that holds guests back: no more want to come, no room for them, or no seat. */
@@ -345,13 +347,14 @@ function readArea(area: Area, drawn: SpeciesId | null, breeds: readonly Breed[])
   const feesM = items.reduce((n, [g, fee]) => n + g * fee, 0)
   const b = area.site.buildings
   const big = (s: (typeof area.site.pens)[number]['species']): number => (FB_SPECIES[s].large ? PEN.upkeepM.rex : FB_SPECIES[s].side >= 4 ? PEN.upkeepM.large : PEN.upkeepM.small)
-  const costsM = HOLD.areaM + (HEART[area.id].pieces.some((p) => p.what === 'strip') ? HOLD.strips : 0)
+  const guardsM = b.filter((x) => x.kind === 'station').length * HOLD.station + b.filter((x) => x.armoury).length * HOLD.armoury + area.site.pens.reduce((n, p) => n + FB_FENCE[p.fence].dayM, 0)
+  const costsM = guardsM + HOLD.areaM +(HEART[area.id].pieces.some((p) => p.what === 'strip') ? HOLD.strips : 0)
     + area.resorts.length * RESORT.upkeepM + area.ranges.length * RANGE.upkeepM + (area.ride ? RIDE.upkeepM : 0) + (area.nursery ? NURSERY.upkeepM : brood ? HATCHERY.upkeepM : 0)
-    + b.filter((x) => x.kind === 'station').length * HOLD.station + b.filter((x) => x.kind === 'yard').length * HOLD.yard + b.filter((x) => x.armoury).length * HOLD.armoury
+    + b.filter((x) => x.kind === 'yard').length * HOLD.yard
     + site.pens.reduce((n, p) => n + big(p.pen.species) * statsOf(p.pen.species, p.pen.genes, false).food + (p.lack === 'bowl' ? HOLD.vetM : 0), 0)
     + rides.reduce((n, l) => n + l.upkeepM, 0)
     + (sky ? sky.cells.length * NET.upkeepM.cell + area.sky!.flyers.length * NET.upkeepM.flyer + area.sky!.lookouts.length * NET.upkeepM.lookout : 0)
-  const r = { area, site, pens, resorts, ranges, ride, sky, lines, knownFor, decks, brood, rail, riders, rideFront, homes: door, rating, comfort, wanted: plain * comfort, costsM, plain, feesM }
+  const r = { area, site, pens, resorts, ranges, ride, sky, lines, knownFor, decks, brood, rail, riders, rideFront, homes: door, rating, comfort, wanted: plain * comfort, costsM, guardsM, plain, feesM }
   kept.set(area, { drawn, breeds, r })
   return r
 }

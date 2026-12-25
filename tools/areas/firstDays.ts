@@ -15,7 +15,7 @@ const row = (name: string, of: readonly (readonly number[])[], digits = 0): stri
 const days = Number(d), inM: number[][] = [], guests: number[][] = [], cash: number[][] = [], areas: number[][] = [], sum: number[] = []
 const start: number[] = [], crates: number[] = [], ships: number[] = [], left: number[] = []
 for (let seed = Number(f); seed < Number(f) + Number(n); seed++) {
-  const { run } = playRunning(seed, builder as Builder, { leaves: true, coasters: 'good', ...(cargo === 'yes' ? { cargo: true } : {}) }), zoo = zooLeft(run.park, run.move!.moved!.cashM, run.met, run.move!.moved!.councilM)
+  const { run } = playRunning(seed, builder as Builder, { leaves: true, coasters: 'good', ...(cargo === 'yes' ? { cargo: true } : {}) }), zoo = leftOf(run)
   start.push(zoo.cashM); crates.push(zoo.crates.length); left.push(run.past.length)
   ships.push(zoo.drawings?.filter((x) => (x as { shipped?: unknown }).shipped).length ?? 0)
   const { rows } = playIsle(seed, zoo, 'sensible', days)

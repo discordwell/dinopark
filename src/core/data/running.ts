@@ -142,7 +142,7 @@ export const RUN_TALK = {
   /** For each guest hurt, and at most. */
   aHurt: 0.05,
   most: 0.3,
-  hurtDays: 2,
+  hurtDays: 5,
   /** For one that was over with nobody hurt and every animal home. */
   clean: 0.08,
   cleanDays: 1,

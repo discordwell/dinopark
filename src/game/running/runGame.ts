@@ -26,7 +26,7 @@ import { cashOf, type Run, type RunEvent, type Timed } from '../../core/running/
 import { rodeIn } from '../../core/running/ride.ts'
 import { drawsOf, gateOf, walkTo, wayTo } from '../../core/running/sights.ts'
 import { animalView, askView, betweenAsks, billRows, byNow, calendarOf, closingView, crossedOut, gateSays, guestSays, handSays, offerView, pathSays, shortOf, thoughtSays, threatView, whyToday, type Says } from '../../core/view/runView.ts'
-import { NO_ROOM, BACK_HOME, BILL_NEXT, CLOSING_LINE, FENCE_HELD, FIRST_STAR_IS, IS_OUT, LAB_CLICKED, LAND_BACK, LANES_COME, LANES_PAID, NOBODY_ASKS, LOBBY_SAYS, PASS, POINTED, RUN_FIRST, RUN_NEED, SALE_FIRST, SEALED, SALE_SAYS, STAMP_UNDER, THREAT_IS, THREAT_POINTED, WITH_THE_POST, asName, namesOf } from '../../core/view/runWords.ts'
+import { NO_ROOM, BACK_HOME, CLOSING_LINE, FENCE_HELD, FIRST_STAR_IS, IS_OUT, LAB_CLICKED, LAND_BACK, LANES_COME, LANES_PAID, NOBODY_ASKS, LOBBY_SAYS, PASS, POINTED, RUN_FIRST, RUN_NEED, SALE_FIRST, SEALED, SALE_SAYS, STAMP_UNDER, THREAT_IS, THREAT_POINTED, WITH_THE_POST, asName, namesOf } from '../../core/view/runWords.ts'
 import { bestTurn, litFor } from '../../core/view/bestTurn.ts'
 import { COUNCIL_SAYS, LETTER_WAITS, closingSays } from '../../core/view/councilView.ts'
 import { councilOf } from '../../core/running/council.ts'
@@ -497,6 +497,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     mend: (pen) => void doAct({ type: 'mend', id: pen }),
     tower: (pen) => void doAct({ type: 'tower', id: pen }),
     fence: (pen) => void doAct({ type: 'fence', id: pen, fence: 'electric' }),
+    unfence: (pen) => void doAct({ type: 'fence', id: pen, fence: 'wire' }),
     dress: (pen, look) => void doAct({ type: 'dress', id: pen, look }),
     dressing(id, left, right) {
       const pen = penById(run.park, id), wall = Math.min(innerWidth, ...hud.right.map((el) => el.getBoundingClientRect()).filter((b) => b.width > 0).map((b) => b.left)), shelf = overlay.querySelector('.fb-pal')?.getBoundingClientRect().right ?? 0
@@ -960,7 +961,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   const pointedAt = (): string | null => {
     // The needle and the bills under the clock (zoo-2: a day and a half with THREAT, and pointing at it said nothing).
     if (pointer.on?.closest('.threat')) { const t = threatView(run, quiet); return t && THREAT_POINTED(t.says) }
-    if (pointer.on?.closest('.bill')) return BILL_NEXT.why
+    const bill = pointer.on?.closest('.bill')
+    if (bill) return bill.getAttribute('title')
     if (!pointer.plan || held || rides.holding() || !building()) return null
     const thought = over_.thoughtAt(pointer.x, pointer.y)
     if (thought) return thoughtSays(run, thought.thought, thought)

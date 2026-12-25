@@ -394,7 +394,9 @@ export const HOLD = {
   leaseM: 1, clearM: 22, leaseShare: 0.3,
   /** And a larger share of what it takes over `richM` (R281): the island of an hour's end took in more in a day than anything on it cost. */
   richM: 80, richShare: 0.55,
-  areaM: 0.5, strips: 0.5, station: 0.6, yard: 0.6, armoury: 0.6,
+  areaM: 0.5, strips: 0.5, yard: 0.6, armoury: 0.6,
+  /** The men of a guard station (R373). With a strong fence round every animal (frontBack.ts FB_FENCE.dayM) about a twentieth of a day's takings. [measured: tools/play/wise/isle.ts] */
+  station: 0.8,
   /** The vet, for each animal no keeper feeds. [zoo: RUN_KEEPERS.vetM] */
   vetM: 0.7,
 } as const
@@ -405,6 +407,12 @@ export const HOLD = {
  * `owedMostM` under nothing: what is over that nobody is paid, so a poor day is never the end (the bank, or an animal sold, brings it back).
  */
 export const LOAN = { stepM: 10, owedMostM: 10, mostM: [40, 50, 60, 80, 100] as const, dayShare: 0.035 } as const
+
+/**
+ * What he gave in the zoo's last year turns up (given.ts): the first on this many days after the landing, then one every so many. The film's star is
+ * talked of, a share more guests, going back to nothing over `days`: it was worth $2M in the zoo, and is no more here. [the session's]
+ */
+export const GIVEN = { first: 2, every: 2, film: { share: 0.035, days: 2 } } as const
 
 /** What opening an animal's crate costs, $M. What the landing starts with is in data/theMove.ts (LANDING). */
 export const MOVE_IN = { crateM: 1 } as const
@@ -439,7 +447,8 @@ export const LETTERS: readonly { readonly id: LetterId; readonly ask: number; re
   { id: 'council', ask: 40, days: 4, paysM: 14 },
   { id: 'tourism', ask: 100, days: 9, paysM: 18 },
   { id: 'paper', ask: 140, days: 9, paysM: 16 },
-  { id: 'investors', ask: 190, days: 10, paysM: 22 },
+  // 165 and not 190 (R373): days 5 to 11 were the slack ones, a week at 140 to 190 guests with this letter lying there.
+  { id: 'investors', ask: 165, days: 10, paysM: 22 },
   { id: 'airline', ask: 270, days: 12, paysM: 30 },
   // Those of the hour's second half (R281): the last is more than any one plane, bed or animal gives.
   { id: 'television', ask: 330, days: 12, paysM: 32 },

@@ -11,10 +11,12 @@ import { penById, type FbPark } from '../frontback/park.ts'
 import { drawingsLeft } from '../frontback/coasterAct.ts'
 import { crateOf } from '../frontback/lineAct.ts'
 import { playRunning, type Builder } from '../running/play.ts'
+import type { Run } from '../running/state.ts'
+import { givenOf } from './given.ts'
 import type { ZooLeft } from './state.ts'
 
-export const zooLeft = (park: FbPark, cashM: number, met: readonly CaseKind[] = [], councilM?: number): ZooLeft => ({
-  cashM, met, ...(councilM === undefined ? {} : { councilM }), ...((c) => (c ? { gondola: c } : {}))(crateOf(park)), ...((d) => (d.length ? { drawings: d } : {}))(drawingsLeft(park)),
+export const zooLeft = (park: FbPark, cashM: number, met: readonly CaseKind[] = [], more: Pick<ZooLeft, 'councilM' | 'given'> = {}): ZooLeft => ({
+  cashM, met, ...more, ...((c) => (c ? { gondola: c } : {}))(crateOf(park)), ...((d) => (d.length ? { drawings: d } : {}))(drawingsLeft(park)),
   // What was made for it goes with it: the list the zoo's last card was read from.
   crates: packingOf(park).animals.map((a) => {
     const p = penById(park, a.pen)!
@@ -22,9 +24,14 @@ export const zooLeft = (park: FbPark, cashM: number, met: readonly CaseKind[] = 
   }).concat(packingOf(park).ahead.map((a) => ({ species: a.species, name: a.name, genes: genesOf(a, park.mapSeed, `ahead:${a.key}`), ...(a.wood ? { wood: a.wood } : {}) }))),
 })
 
+/** All that goes along from a zoo that has been left. */
+export function leftOf(run: Run): ZooLeft {
+  const { cashM, councilM } = run.move!.moved!, given = givenOf(run)
+  return zooLeft(run.park, cashM, run.met, { councilM, ...(given.length ? { given } : {}) })
+}
+
 /** The running zoo of a scripted builder at its last card: `?areas=1`, and the measuring tools. */
 export function landingZoo(seed: number, builder: Builder = 'follower', coasters?: 'good' | 'careless'): ZooLeft {
   const { run } = playRunning(seed, builder, { leaves: true, ...(coasters ? { coasters } : {}) })
-  const { cashM, councilM } = run.move!.moved!
-  return zooLeft(run.park, cashM, run.met, councilM)
+  return leftOf(run)
 }

@@ -52,18 +52,32 @@ function drawn(isle: Isle, easy: boolean, lately: readonly string[]): Omit<Order
   return f ? { id: f.id, whom: f.whom, wants: f.wants, ...(f.gives ? { gives: f.gives } : {}) } : one()
 }
 
+/** Whether the animal he has drawn would do for an order, as he drew it: so would a brother of it that shows as much (R373). */
+export const wantFills = (isle: Isle, o: Pick<Order, 'whom' | 'wants'>): boolean => isle.bred.want !== null && fills(o, isle.bred.want) > 0
+/** Somebody who asks for what he has drawn: for as much of it as anybody does; null where nobody would. */
+function alsoWanted(isle: Isle): Omit<Order, 'key'> | null {
+  const { bred } = isle, up = new Set(bred.orders.map((o) => o.id)), late = bred.wrote ?? []
+  const all = [...ORDERS_MORE.filter((f) => !f.gives && (!f.needs || areaOf(isle, f.needs))).map(({ id, whom, wants }) => ({ id, whom, wants })), ...ORDERS_ONE.map((w) => ({ id: w[1], whom: 'any' as const, wants: [w] }))].filter((o) => !up.has(o.id) && wantFills(isle, o))
+  return all.sort((a, b) => b.wants.length - a.wants.length || late.indexOf(a.id) - late.indexOf(b.id))[0] ?? null
+}
+
 /** Whether somebody here could fill one of these. */
 const anyFills = (isle: Isle): boolean => isle.bred.orders.some((o) => mayGo(isle, o).length > 0)
-/** The morning's post: one more order where the board has room, for something he has while nothing on it is. */
+const posted = (isle: Isle, o: Omit<Order, 'key'>): Isle => {
+  const { bred } = isle, key = bred.lastOrder + 1
+  return { ...isle, bred: { ...bred, orders: [...bred.orders, { ...o, key }], lastOrder: key, wrote: [...(bred.wrote ?? []).filter((id) => id !== o.id), o.id].slice(-WROTE) } }
+}
+/** The morning's post: one more order where the board has room, for something he has while nothing on it is. And while none is for what he has drawn, one that is, whatever hangs there. */
 export function ordersCome(isle: Isle): Isle {
   const { bred } = isle
-  if (bred.clutches < BOARD.after || bred.orders.length >= BOARD.open) return isle
+  if (bred.clutches < BOARD.after) return isle
+  const his = bred.want && bred.orders.length <= BOARD.open && !bred.orders.some((o) => wantFills(isle, o)) ? alsoWanted(isle) : null
+  if (his) return posted(isle, his)
+  if (bred.orders.length >= BOARD.open) return isle
   // Whoever wrote of late does not write the same again (breeds-2: the harbour police's letter, twice in two days); but somebody writes for what is here, if only they can.
   const easy = !anyFills(isle), lately = bred.wrote ?? [], can = (o: Omit<Order, 'key'> | null): boolean => o !== null && (!easy || mayGo(isle, { ...o, key: 0 }).length > 0)
   const fresh = drawn(isle, easy, lately), o = can(fresh) ? fresh : drawn(isle, easy, []) ?? fresh
-  if (!o) return isle
-  const key = bred.lastOrder + 1
-  return { ...isle, bred: { ...bred, orders: [...bred.orders, { ...o, key }], lastOrder: key, wrote: [...lately.filter((id) => id !== o.id), o.id].slice(-WROTE) } }
+  return o ? posted(isle, o) : isle
 }
 /** How many of the last who wrote are remembered. */
 const WROTE = 8

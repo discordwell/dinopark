@@ -5,7 +5,7 @@
  * within its reach, frontback/rules.ts); they decide nothing themselves.
  */
 import { ridesOf } from '../frontback/rides.ts'
-import { ARMOURY, FB_BUILDING, FB_SPECIES } from '../data/frontBack.ts'
+import { ARMOURY, FB_BUILDING, FB_FENCE, FB_SPECIES } from '../data/frontBack.ts'
 import { RUN_KEEPERS } from '../data/running.ts'
 import { reading } from '../frontback/hand.ts'
 import { doorOf, isLane, penEnds, type FbBuilding, type FbPark } from '../frontback/park.ts'
@@ -62,7 +62,7 @@ function roundOf(park: FbPark, from: number, home: number, pens: readonly number
 }
 
 /** One thing the day's bills pay for: $M, and the cell its sum rises from. */
-export interface BillItem { readonly m: number; readonly cell: number; /** A gondola or a coaster, by the day. */ readonly ride?: true }
+export interface BillItem { readonly m: number; readonly cell: number; /** A gondola or a coaster, by the day. */ readonly ride?: true; /** A strong fence. */ readonly fence?: true }
 /**
  * What one of the day's rounds costs the zoo by the clock alone, item by item (R327): the yards' feed and wages, the vet for
  * whom no round reaches, and with the first round the other houses and the gondolas. The clock takes these and nothing else,
@@ -75,17 +75,18 @@ export function billOf(run: Pick<Run, 'park' | 'offers'>, round: number): BillIt
     for (const p of reading(park).pens) if (p.lack === 'bowl') out.push({ m: RUN_KEEPERS.vetM / RUN_KEEPERS.rounds.length, cell: penEnds(p.pen).front >= 0 ? penEnds(p.pen).front : p.pen.corner })
     if (first) for (const b of park.buildings) if (b.kind !== 'yard' && b.kind !== 'lab') out.push({ m: FB_BUILDING[b.kind].upkeepM + (b.armoury ? ARMOURY.upkeepM : 0), cell: doorOf(b) })
   }
+  if (first && !run.offers) for (const p of park.pens) if (FB_FENCE[p.fence].dayM > 0) out.push({ m: FB_FENCE[p.fence].dayM, cell: penEnds(p).front >= 0 ? penEnds(p).front : p.corner, fence: true })
   // A ride's motor and its men, once a day while it runs.
   if (first) for (const r of ridesOf(park)) if (r.open) out.push({ m: r.upkeepM, cell: r.stops[0]!.door, ride: true })
   return out.filter((b) => b.m > 0)
 }
 /** The next of the day's bills to come and its hour, as the zoo stands; tomorrow's first once today's are paid. Null while there is none. */
-export function nextBill(run: Pick<Run, 'park' | 'offers' | 'tick'>): { readonly hour: number; readonly m: number; /** What the rides cost to run is in it. */ readonly rides: boolean } | null {
+export function nextBill(run: Pick<Run, 'park' | 'offers' | 'tick'>): { readonly hour: number; readonly m: number; /** What the rides cost to run is in it. */ readonly rides: boolean; /** And so much of it for strong fences. */ readonly fencesM: number } | null {
   const t = ofDay(run.tick), at = RUN_KEEPERS.rounds.findIndex((h) => tickAt(h) > t)
   // One that comes to nothing (the afternoon's before there is a yard) is passed over.
   for (const round of at < 0 ? RUN_KEEPERS.rounds.keys() : [...RUN_KEEPERS.rounds.keys()].slice(at).concat(0)) {
     const items = billOf(run, round), m = items.reduce((n, b) => n + b.m, 0)
-    if (m > 0) return { hour: RUN_KEEPERS.rounds[round]!, m, rides: items.some((b) => b.ride) }
+    if (m > 0) return { hour: RUN_KEEPERS.rounds[round]!, m, rides: items.some((b) => b.ride), fencesM: items.reduce((n, b) => n + (b.fence ? b.m : 0), 0) }
   }
   return null
 }

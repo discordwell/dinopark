@@ -209,6 +209,8 @@ export interface Offer {
   readonly m: number
   /** How many of its kind came before it: another person asks. */
   readonly nth: number
+  /** He said yes: the name the animal had then. */
+  readonly taken?: string
 }
 
 /** A night by lamplight he has put on, or will (evening.ts). */
