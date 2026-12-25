@@ -237,6 +237,8 @@ export const MAP_LIE = {
   ],
   /** [guess] No wreck's body lies nearer than this to a fence, metres: a person goes by, and its blades do not hang in the wire. */
   wireMetres: 3.4,
+  /** [guess] How far one is moved for that, at the most. */
+  shiftMetres: 9,
   /** [guess] The radio stands this many metres out from the shelter's door, toward its step. Undo: any number. */
   radioOutMetres: 2,
 } as const

@@ -53,25 +53,18 @@ const yawTo = (from: Vec2, to: Vec2): number => exact.atan2(-(to.x - from.x), -(
 
 /**
  * R369 (far-5, 580 to 590: its blade through a pen's wire, and six loud seconds between the two): a wreck that would lie closer than MAP_LIE.wireMetres to a
- * fence lies so far off it, and one goes by. One that cannot, between two fences, lies where it lay.
+ * fence lies at the nearest place that is so far off every one, and one goes by; where there is none within MAP_LIE.shiftMetres, at the clearest there is.
  */
 function clearOfWire(level: BreachLevel, wreck: WayLevel['airfield']['wrecks'][number], i: number): WayLevel['airfield']['wrecks'][number] {
-  const wires = level.geometry.colliders.filter((c) => /^(fence|gate|groundFence):/.test(c.id))
+  const reach = MAP_LIE.shiftMetres + 12, wires = level.geometry.colliders.filter((c) => /^(fence|gate|groundFence):/.test(c.id) && signedDistance(c.shape, wreck.at).distance < reach)
   const body = (WAY_BODIES.wrecks[i % 2] ?? []).flatMap((w) => [w.a, w.b])
-  let at = wreck.at
-  for (let k = 0; k < 8; k++) {
-    let least = MAP_LIE.wireMetres as number, by: Vec2 | null = null
-    for (const p of body) {
-      const q = onThing(at, wreck.yaw, p)
-      for (const c of wires) {
-        const { distance: off, normal } = signedDistance(c.shape, q)
-        if (off < least) [least, by] = [off, scale(normal, MAP_LIE.wireMetres - off)]
-      }
-    }
-    if (by === null) return at === wreck.at ? wreck : { ...wreck, at }
-    at = add(at, by)
+  const off = (at: Vec2): number => Math.min(Infinity, ...body.flatMap((p) => { const q = onThing(at, wreck.yaw, p); return wires.map((c) => signedDistance(c.shape, q).distance) }))
+  let best = { at: wreck.at, off: off(wreck.at) }
+  for (let metres = 0.5; best.off < MAP_LIE.wireMetres && metres <= MAP_LIE.shiftMetres; metres += 0.5) for (let k = 0; k < 16; k++) {
+    const at = add(wreck.at, scale(forward((k * Math.PI) / 8), metres)), d = off(at)
+    if (d > best.off + 1e-9) best = { at, off: d }
   }
-  return wreck
+  return best.at === wreck.at ? wreck : { ...wreck, at: best.at }
 }
 
 /**
