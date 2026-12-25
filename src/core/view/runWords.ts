@@ -86,6 +86,18 @@ export const PACK_WORDS = {
   rest: (gondola: string | null): string => `${gondola ? `The cabins of ${gondola} come too. ` : ''}A pen looks as it does here, with what stands in it, as soon as its animal has its first pen on the island. From then on its statue waits in the Garden there.`,
 } as const
 
+/** Asked once before he goes (day-3, D80): what stays behind, and that nothing is done by the first of two clicks. */
+export const LEAVE = {
+  stays: 'This would stay behind',
+  nothing: 'What you made comes with you',
+  comes: 'All of it comes, and stands again for nothing.',
+  hangs: (gondola: string): string => `It stays where it hangs. The cabins of ${gondola} come.`,
+  /** `early`: what stays of the ground is said with the gate's own words. */
+  rest: (statues: boolean, early: boolean): string => [...(early ? [] : ['The houses, the walks and the garden stay too.']), ...(statues ? ['Your statues come along.'] : [])].join(' '),
+  notYet: 'Nothing has happened yet. Click once more, and it is done.',
+  stay: 'Not yet',
+} as const
+
 /** What a guest thinks. */
 export const GUEST_SAYS = {
   came: (pen: string): string => `We came to see ${pen}.`,

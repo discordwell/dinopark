@@ -17,7 +17,7 @@ import { keepersTick } from './keepers.ts'
 import { rideTick } from './ride.ts'
 import { breakOut, endEscape, fenceHeld } from './escapes.ts'
 import { answerOffer, sayGoodbye } from './offers.ts'
-import { actNow, checkMet, datesTick, moveAway, morningNow, openLetter, payLobby } from './rounds.ts'
+import { actNow, checkMet, datesTick, moveAway, morningNow, openLetter, payLobby, turnBack } from './rounds.ts'
 import { putOn, type EveningAsked } from './evening.ts'
 import { emptyDay, type Run } from './state.ts'
 
@@ -78,6 +78,8 @@ export type Entry = { readonly tick: number } & (
   /** A night by lamplight put on (evening.ts). */
   | ({ readonly kind: 'evening' } & EveningAsked)
   | { readonly kind: 'move' }
+  /** Turned round on the farewell page (D80). */
+  | { readonly kind: 'stay' }
   | { readonly kind: 'night'; readonly report: NightReport }
 )
 
@@ -104,6 +106,7 @@ export function enter(run: Run, e: Entry): boolean {
     case 'goodbye': return sayGoodbye(run)
     case 'evening': return putOn(run, { pen: e.pen, ride: e.ride, ahead: e.ahead })
     case 'move': return moveAway(run)
+    case 'stay': return turnBack(run)
     case 'night': return morningNow(run, e.report)
   }
 }

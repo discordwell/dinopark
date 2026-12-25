@@ -8,7 +8,8 @@
  * (plainAddress.test.ts).
  */
 import type { Run } from '../../core/running/state.ts'
-import type { RunStart } from '../../core/running/step.ts'
+import { enter, type RunStart } from '../../core/running/step.ts'
+import { stayed } from '../../core/frontback/move.ts'
 import { keepZoo, openZoo, openZooLog, type ZooAsLeft } from '../../core/keep/zooKeep.ts'
 import type { Gone } from '../../core/keep/keep.ts'
 import { goneLine } from '../../core/view/keptWords.ts'
@@ -56,13 +57,14 @@ export function endZoo(game: RunGame): void {
 }
 
 /** The zoo left behind: the move's last card, with what it carried and what the landing costs, then the island on the same clock. `zoo`: the page it is still on, left as the card stands over a picture of it. */
-export async function toIsland(stage: Stage, run: Run, headless: boolean, keep: IsleKeeper | undefined, zoo: RunGame): Promise<void> {
+export async function toIsland(stage: Stage, run: Run, headless: boolean, keep: IsleKeeper | undefined, zoo: RunGame, back: ((left: ZooAsLeft) => void) | null = null): Promise<void> {
   const [{ openMove }, { playIsleDay }, { leftOf }, { eveningsTold }, { COUNCIL_SAYS }, { councilOf }] = await Promise.all([import('../move/moveScreen.ts'), import('../areas/isleDay.ts'), import('../../core/areas/zoo.ts'), import('../../core/view/eveningView.ts'), import('../../core/view/councilView.ts'), import('../../core/running/council.ts')])
-  const photo = zoo.hooks.photo()
+  const photo = zoo.hooks.photo(), { entries } = zoo.hooks.log(), stay = { tick: run.tick, kind: 'stay' } as const
   endZoo(zoo)
   openMove(document.body, {
     at: run.move!, headless, photo, evenings: eveningsTold((run.evenings ?? []).filter((e) => e.guests !== null)), council: COUNCIL_SAYS.paidFor(councilOf(run)),
     days: { open: run.past.length, guests: run.past.reduce((n, d) => n + d.guests, run.today.guests), best: Math.max(run.park.best?.guests ?? 0, run.today.guests) },
+    onBack: back && stayed(run.move!) ? () => { if (enter(run, stay)) back({ run, entries: [...entries, stay] }) } : null,
     onIsland: () => playIsleDay(stage, { seed: run.seed, headless, zoo: leftOf(run), keep, towerTold: run.park.nearSpot !== null }),
   })
 }
@@ -92,7 +94,11 @@ export async function playGame(stage: Stage, start: RunDayStart): Promise<void> 
       // A zoo with nothing done in it is not worth a question on the next visit.
       onKeep: (z) => { if (z.entries?.length !== 0) save?.put({ at: 'zoo', zoo: keepZoo(z) }, saysOf(z.run)) },
       onPicture: save ? (photo) => save.picture(photo) : undefined,
-      onMoved: (run) => void toIsland(stage, run, start.headless, save ? keeperIn(save) : undefined, game),
+      onMoved: (run) => void toIsland(stage, run, start.headless, save ? keeperIn(save) : undefined, game, (z) => {
+        // The zoo once more, as it stood: kept as that at once, or the next visit would open on the farewell again.
+        save?.put({ at: 'zoo', zoo: keepZoo(z) }, saysOf(z.run))
+        zooIn(save)({ seed: run.seed, endsAt: run.endsAt }, z)
+      }),
     })
   }
   if (games && next !== 'begin') {

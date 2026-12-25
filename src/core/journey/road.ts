@@ -115,10 +115,13 @@ function pairsOf(spec: RoadSpec, lies: Lies, huts: readonly SiteCell[], blocks: 
 }
 
 /** The large one that has this road: wild, on a piece of ground beside one of its arms, met grazing by who walks and in the lamps by who drives. */
-function wildOne(spec: RoadSpec, lies: Lies, inside: (c: SiteCell) => boolean): { readonly animal: LevelAnimal; readonly territory: BreachLevel['territories'][number] } {
+function wildOne(spec: RoadSpec, lies: Lies, inside: (c: SiteCell) => boolean, huts: readonly SiteCell[]): { readonly animal: LevelAnimal; readonly territory: BreachLevel['territories'][number] } {
   const rng = createRng(spec.seed).fork('large'), W = ROAD_LIFE.wild, line = lies.lines[rng.int(lies.lines.length)]!
-  const q = pointAlong(line, metresOf(line) * W.at), hand = rng.next() < 0.5 ? 1 : -1
-  const home = [hand, -hand].map((h) => cellOfWorld(add(q.at, { x: -q.along.z * W.aside * h, z: q.along.x * W.aside * h }), M)).find((c) => c !== null && inside(c)) ?? cellOfWorld(q.at, M)!
+  const hand = rng.next() < 0.5 ? 1 : -1, beside = (share: number, h: number): SiteCell | null => { const q = pointAlong(line, metresOf(line) * share); return cellOfWorld(add(q.at, { x: -q.along.z * W.aside * h, z: q.along.x * W.aside * h }), M) }
+  // R375: with no hut on its ground. Since each has its dressing or its rounds he goes to them, and it stood over him there (five bites in 24 nights of one who hides, for none).
+  const all = W.shares.flatMap((share) => [hand, -hand].map((h) => beside(share, h))).filter((c): c is SiteCell => c !== null && inside(c))
+  const off = (c: SiteCell): number => Math.min(Infinity, ...huts.map((h) => Math.max(Math.abs(cellX(c) - cellX(h)), Math.abs(cellY(c) - cellY(h)))))
+  const home = all.find((c) => off(c) > W.squares) ?? [...all].sort((a, b) => off(b) - off(a) || a - b)[0] ?? cellOfWorld(pointAlong(line, metresOf(line) * W.shares[0]).at, M)!
   const cells = lies.lines.length === 0 ? [] : Array.from({ length: SITE.width * SITE.height }, (_, i) => i as SiteCell).filter((c) => inside(c) && Math.max(Math.abs(cellX(c) - cellX(home)), Math.abs(cellY(c) - cellY(home))) <= W.squares)
   const pen = WILD_PEN as PenId
   return { animal: { pen, species: spec.wild, state: 'loose', cause: { kind: 'scatter' }, cells: [home] }, territory: { pen, cells } }
@@ -179,7 +182,7 @@ export function roadNight(spec: RoadSpec, from: Pick<BreachAct, 'version' | 'see
     ...(town === undefined ? {} : { signs: [{ place: 'town' as const, at: town.at, yaw: town.yaw }] }),
   }
   const packs = pairsOf(spec, lies, huts, jeeps.blocks.map((b) => b.at))
-  const large = wildOne(spec, lies, inside)
+  const large = wildOne(spec, lies, inside, huts)
   const lead: SpeciesId = 'velociraptor'
   const big = town === undefined || spec.big === undefined ? null : bigOn(spec.big, lies)
   const road: RoadLevel = { spec, ends: lies.ends, fork: lies.fork, lines: lies.lines, country: countryOf(spec), jeeps: jeeps.jeeps, blocks: jeeps.blocks, posts, ...(past === undefined ? {} : { town: past }) }

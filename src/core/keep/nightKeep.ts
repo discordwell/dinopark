@@ -154,9 +154,9 @@ function plays(act: BreachAct): boolean {
 
 /** One left where he had woken inside what stands in a hall (roomPlace.ts stoodIn): he is out of it, on the floor beside. */
 function letOut(level: BreachLevel, was: BreachState): BreachState {
-  const room = zoneBelow(level, was.player), { at } = was.player
-  if (room === undefined || was.rooms?.move !== undefined || !inTheRoom(room, at) || clearBelow(room, at)) return was
-  return { ...was, player: { ...was.player, at: stoodIn(room, was.rooms?.last?.snapshot.player.at ?? at) } }
+  const room = zoneBelow(level, was.player), { at } = was.player, bolted = room === undefined ? undefined : was.rooms?.zones[level.rooms!.indexOf(room)]?.bolted
+  if (room === undefined || was.rooms?.move !== undefined || !inTheRoom(room, at) || clearBelow(room, at, bolted)) return was
+  return { ...was, player: { ...was.player, at: stoodIn(room, was.rooms?.last?.snapshot.player.at ?? at, bolted) } }
 }
 
 /** A night as it was left, on `laid`: the same night fresh laid by today's rules on the island it was cut from. Null where this build can make nothing of it. */
