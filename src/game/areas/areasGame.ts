@@ -169,6 +169,7 @@ const yardOf = (a: Pick<Area, 'nursery'> | undefined): number => (a?.nursery ? a
 const READ = 4
 /** Seconds on the island after which its first letter comes whatever is in the hand. */
 const GREETS = 25
+const NOBODY_RIDES: UiModel['riding'] = new Map()
 /** Seconds money that came is held out beside the purse. */
 const PAID_SECONDS = 7
 /** Seconds with nobody speaking before advice nobody asked for. */
@@ -1764,7 +1765,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       hoverArea: g && whole ? hoverArea(g) : null,
       floats: floats.map((f) => { const p = scene.toScreen(f.x, f.z, 12); return { ...p, text: f.text, good: f.good, age: f.age } }),
       busy: planting !== null || roped?.holding() === true, road: roadTo(isle, active), room: roomNow(), justSet: whole || looking ? null : justSet(), signs: whole || looking ? [] : signsNow(),
-      toScreen: scene.toScreen, shows: breed.shows, born: breed.born, picture: breed.young, places: breed.places, young: breed.use,
+      toScreen: scene.toScreen, shows: breed.shows, born: breed.born, picture: breed.young, places: breed.places, young: breed.use, riding: whole || looking ? NOBODY_RIDES : scene.stageOf(active)?.riding() ?? NOBODY_RIDES,
     }
     ui.draw(model)
     const asked_ = ui.panels[2]!.getBoundingClientRect()

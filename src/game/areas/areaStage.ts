@@ -78,6 +78,8 @@ export interface AreaStage {
   animalAt(pen: number): Body | null
   /** It carries somebody round the riding loop now. */
   rides(pen: number): boolean
+  /** All who are, by their pens, and where each is, in the site's metres. */
+  riding(): ReadonlyMap<number, Body>
   /** Its card's window looks at this pen's animal this frame: in the next it is drawn in full, however far off the view is. */
   watch(pen: number): void
   /** The animals that shine of themselves at dusk, where they stand, and how far their light falls. */
@@ -285,6 +287,7 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
       if (seat) { glow.position.set(seat.x, PLAN_LOOK.glow.y, seat.z); const s = Math.max(1, seat.span / M); glow.scale.set(s, 1, s) }
     },
     rides: (pen) => herds.riding().has(pen),
+    riding: () => herds.riding(),
     animalAt: (pen) => bodies.get(`pen:${pen}:animal`) ?? null,
     watch(pen) { watched = `pen:${pen}:animal` },
     shining: () => lights,
