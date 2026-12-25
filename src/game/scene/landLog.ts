@@ -11,7 +11,7 @@ function groove(m: Cut, colour: string, a: V, b: V, c: V, d: V, peel: boolean, r
     const p = (i: 0 | 1 | 2) => (a[i] * (1 - width) + d[i] * width) * (1 - t) + (b[i] * (1 - width) + c[i] * width) * t
     return [p(0), p(1) * lift, p(2) * lift]
   }
-  const ridge = lip(.22 + .26 * r(), .16 + .24 * r(), 1.08)
+  const ridge = lip(.22 + .26 * r(), .16 + .24 * r(), 1.055)
   m.tri(split, a, b, ridge)
   m.tri(colour, d, a, ridge)
   if (peel) {
@@ -30,8 +30,10 @@ function fracture(m: Cut, end: V[], half: number, radius: number, painted: boole
   // Dark rind around a pale, recessed heart. A check runs nearly to
   // the middle from one side. Leave the centre clear for the bands.
   const face = half - (painted ? .027 : .22)
-  const heart: V = [face - .025, -.05, .03]
-  const grain = end.map(([, y, z], i): V => [face + (painted ? 0 : .034 * (i % 3)), y * (i % 3 ? .8 : .64), z * .76])
+  const heart: V = [face - .038, -.05, .03]
+  const grain = end.map(([, y, z], i): V => [
+    face + (painted ? 0 : .056 * (i % 3)), y * (i === 0 ? .51 : .8), z * (i === 2 || i === 10 ? .54 : .8),
+  ])
   for (let i = 0; i < 12; i++) {
     const j = (i + 1) % 12
     const a = grain[i]!, b = grain[j]!
@@ -40,18 +42,19 @@ function fracture(m: Cut, end: V[], half: number, radius: number, painted: boole
       const crack: V = [a[0] * .68 + b[0] * .32, a[1] * .68 + b[1] * .32, a[2] * .68 + b[2] * .32]
       m.tri(split, heart, a, crack)
       m.tri(wood, heart, crack, b)
-    } else m.tri(wood, heart, a, b)
+    } else m.tri(i === 0 || i === 9 ? '#ba8b5d' : wood, heart, a, b)
     m.surface = tile.outcrop
-    m.quad(i === 0 || i === 9 ? '#b9895c' : bark[i]!, end[i]!, end[j]!, b, a)
     if (i === 1 || i === 3 || i === 9 || i === 11) {
+      // The outside of each splinter still carries bark.
       const [z, y] = arc(i + (i % 3 ? .32 : .61), 12)
-      const size = radius + (i === 11 ? .11 : i === 3 ? .015 : .074)
+      const size = radius + (i === 11 ? .12 : i === 3 ? .015 : .09)
       const point: V = [half, y * size, z * size]
       m.tri('#755338', end[i]!, end[j]!, point)
+      m.tri('#845431', b, point, end[j]!)
       m.surface = tile.leaflet
-      m.tri('#deb773', a, point, end[i]!)
-      m.tri('#b68a56', a, end[j]!, point)
-    }
+      m.tri('#d19c5c', a, point, end[i]!)
+      m.tri('#f5d392', a, b, point)
+    } else m.quad(bark[i]!, end[i]!, end[j]!, b, a)
   }
   m.surface = tile.outcrop
 }
@@ -65,7 +68,7 @@ function trunk(m: Cut, half: number, radius: number, painted: boolean, r: () => 
       : half - (painted ? .035 : .244) * (.28 + .72 * r())
     return [x, y * width, z * width]
   })
-  const butt = ring(0, radius + .07), mid = ring(1, radius - .012), end = ring(2, radius - .068)
+  const butt = ring(0, radius + .054), mid = ring(1, radius - .012), end = ring(2, radius - .068)
   for (let i = 0; i < 12; i++) {
     const j = (i + 1) % 12
     for (const [a, b] of [[butt, mid], [mid, end]] as const) {
@@ -100,7 +103,9 @@ function limb(m: Cut, a: Joint, b: Joint) {
 
 function prong(m: Cut, a: Joint, tip: V) {
   m.tri('#53402c', a[0], a[1], tip)
+  m.surface = tile.leaflet
   m.tri('#987352', a[1], a[2], tip)
+  m.surface = tile.outcrop
   m.tri('#62462c', a[2], a[0], tip)
 }
 
@@ -118,7 +123,7 @@ function roots(m: Cut, x: number, radius: number, r: () => number) {
     const elbow = joint([x - .105, .12, side * (radius + .29)], .104, true)
     limb(m, spread, elbow)
     prong(m, elbow, [x + .14, radius - .04 + .21 * r(), side * (radius + .65)])
-    if (side === 1) prong(m, elbow, [x - .32, -.13, side * (radius + .47)])
+    prong(m, elbow, [x - .32, side > 0 ? -.13 : .07, side * (radius + .47)])
   }
   const base = joint([x + .04, radius, .04], .084)
   const crook = joint([x - .09, radius + .46, -.11], .077)
@@ -130,9 +135,12 @@ function roots(m: Cut, x: number, radius: number, r: () => number) {
 
 function branch(m: Cut, root: V, fork: V, end: V, kink: V, tip: V) {
   const crotch = joint(fork, .078), broken = joint(end, .052), twig = joint(kink, .055)
+  broken[2][1] -= .078
   limb(m, joint(root, .099), crotch)
   limb(m, crotch, broken)
+  m.surface = tile.leaflet
   m.tri(wood, ...broken)
+  m.surface = tile.outcrop
   limb(m, crotch, twig)
   prong(m, twig, tip)
 }
@@ -146,8 +154,8 @@ export function log(m: Cut, s: LandStand, y: number, r: () => number): void {
     trunk(m, h, w, s.end !== undefined, r)
     roots(m, -h, w, r)
     const left = -.44 * h + .17 * r(), right = .28 * h + .2 * r()
-    branch(m, [left, w * .69, .28 * w], [left + .17, w + .23, .27],
-      [left - .07, w + .57 + .15 * r(), .46], [left + .53, w + .4, .14], [left + .62, w + .68, .23])
+    branch(m, [left, w * .69, .28 * w], [left + .19, w + .26, .29],
+      [left + .64, w + .43 + .1 * r(), .49], [left + .09, w + .52, .34], [left + .25, w + .77, .19])
     branch(m, [right, w * .71, -.22 * w], [right + .21, w + .31, -.23],
       [right + .03, w + .66 + .12 * r(), -.43], [right + .58, w + .46, -.13], [right + .76, w + .73, .14])
     const spur = joint([.13 * h, w * .39, w + .21], .083, true)
