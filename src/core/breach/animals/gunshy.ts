@@ -82,9 +82,11 @@ function gateOf(level: BreachLevel, at: Vec2): Vec2 | null {
 }
 
 /** The way to a place by what the gun does not see; the metres of it that it does, and whether those lead by where one fell, or in at him: breaking off by running past him at five metres it seemed to come for him. */
-export function quietWay(level: BreachLevel, a: Actor, to: Spot, view: Gunsight, gun: Vec2, dead: readonly Vec2[]): { readonly way: Way; readonly shown: number; readonly wrong: boolean } | null {
+/** `faces`: he keeps his eyes that way, and what goes by outside of his picture he does not see. */
+export function quietWay(level: BreachLevel, a: Actor, to: Spot, view: Gunsight, gun: Vec2, dead: readonly Vec2[], faces?: number): { readonly way: Way; readonly shown: number; readonly wrong: boolean } | null {
   const off = Math.min(G.offMetres, distance(a.at, gun) - 0.5), tall = eyeOver(a.kind), by = (p: Vec2): boolean => dead.some((d) => distance(d, p) < G.byDeadMetres)
-  const price = (p: Spot): number => (view.sees(p, tall) ? (by(p) ? 4 : 1) * G.dearMetres : 0) + (distance(p, gun) < off ? 3 * G.dearMetres : 0)
+  const seen = (p: Spot): boolean => (faces === undefined || between(yawOf(gun, p), faces) < G.pictureDegrees * DEGREES) && view.sees(p, tall)
+  const price = (p: Spot): number => (seen(p) ? (by(p) ? 4 : 1) * G.dearMetres : 0) + (distance(p, gun) < off ? 3 * G.dearMetres : 0)
   const way = wayBetween(level, HUNTER(a.kind), spotOf(level, a), to, G.looksFor, price)
   if (way === null || !way.there) return null
   let [shown, wrong] = [0, false]
@@ -92,7 +94,7 @@ export function quietWay(level: BreachLevel, a: Actor, to: Spot, view: Gunsight,
     const [p, q] = [way.at[k - 1]!, way.at[k]!], n = Math.max(1, Math.round(distance(p, q) / 0.5))
     for (let i = 1; i <= n; i++) {
       const at = { x: p.x + ((q.x - p.x) * i) / n, z: p.z + ((q.z - p.z) * i) / n, y: p.y + ((q.y - p.y) * i) / n }
-      if (!view.sees(at, tall)) continue
+      if (!seen(at)) continue
       shown += distance(p, q) / n
       // Away from where it stands beside one: that it has to.
       wrong ||= (by(at) && distance(at, a.at) > G.byDeadMetres) || distance(at, gun) < off - 0.7
@@ -114,9 +116,9 @@ export function placesFor(level: BreachLevel, a: Actor, gun: Spot, dead: readonl
   const view = sightFrom(level, gun), mid = midOf(level, gun, pen), walk = walkFrom(level, a, mid)
   const unseen = outOfSight(level, a, view, pen)
   // What keeps it from one keeps it from those beside that.
-  const best = (all: { at: Spot; score: number }[], side: boolean): Place[] => {
+  const best = (all: { at: Spot; score: number }[], side: boolean, most = 2, apart = 7): Place[] => {
     const out: Place[] = []
-    for (const { at } of all.sort((x, y) => y.score - x.score)) if (out.length < 2 && out.every((o) => distance(o.at, at) > 7)) out.push({ at, side })
+    for (const { at } of all.sort((x, y) => y.score - x.score)) if (out.length < most && out.every((o) => distance(o.at, at) > apart)) out.push({ at, side })
     return out
   }
   const round: { at: Spot; score: number }[] = [], fell = dead.map((d) => yawOf(gun, d)), taken = others.map((o) => yawOf(gun, o))
@@ -139,6 +141,11 @@ export function placesFor(level: BreachLevel, a: Actor, gun: Spot, dead: readonl
   for (const p of pen !== null ? [pen.min, pen.max, { x: pen.min.x, z: pen.max.z }, { x: pen.max.x, z: pen.min.z }] : [0, 0.5, -0.5, 1, -1, 1.5, -1.5].map((by) => off(gun, bearing + by, G.farMetres))) {
     const at = near.length > 0 ? null : openNear(level, fitOf(a.kind), { ...p, y: groundAt(level, p) }, 5)
     if (at !== null && (pen === null || within(at, pen))) far.push({ at, score: Math.min(G.farMetres, distance(at, gun)) - 0.5 * distance(a.at, at) })
+  }
+  // While he has the other before him, by his side or not at all: with two tried it went back into the dark behind that one, and came from where he looked, 28 times in 38 (R374, 2026-12-25).
+  if (faces !== undefined) {
+    const beside = round.filter(({ at }) => between(yawOf(gun, at), faces) > G.besideDegrees * DEGREES)
+    return [...best(beside, true, 6, 4), ...best(round, true), ...best(near, false), ...best(far, false)]
   }
   return [...best(round, true), ...best(near, false), ...best(far, false)]
 }
