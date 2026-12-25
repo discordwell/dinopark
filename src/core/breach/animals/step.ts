@@ -1544,7 +1544,7 @@ function stepHunt(t: Tick, h: HeadlineState, hunt: BigHunt): HeadlineState {
   if (seen && !(t.growls && (t.resting || committedElse(t, 'headline'))) && !flareHolds(t, h.at)) return startCharge(t, h, 0)
   if (!bigOneSetsOut(h, t.input.tick as number)) return h
   const goal = h.goal!
-  if (hunt.leg === 'crosses' && t.level.byRoad === true) return stridesOn(t.level, h, goal, errandPace('crosses') * (h.damaged === true ? SAVE.damagedPace : 1))
+  if ((hunt.leg === 'crosses' && t.level.byRoad === true) || (hunt.leg === 'waits' && hunt.shows === true)) return stridesOn(t.level, h, goal, errandPace(hunt.leg) * (h.damaged === true ? SAVE.damagedPace : 1))
   if (bigByNet(t.level)) return bigGoes(t.level, h, goal, errandPace(hunt.leg, distance(h.at, goal)) * (h.damaged === true ? SAVE.damagedPace : 1), t.input.tick as number, t.player.at)
   const next = hunt.leg === 'crosses' || (hunt.leg === 'leaves' && t.level.heights === undefined) ? goal : nextPoint(t.level, fieldTo(t.level, goal, 1), h.at, goal)
   return { ...h, ...walkPoint(t, h.at, next, errandPace(hunt.leg, distance(h.at, goal)) * (h.damaged === true ? SAVE.damagedPace : 1)) }

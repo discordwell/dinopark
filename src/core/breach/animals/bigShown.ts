@@ -163,6 +163,15 @@ export function placeAhead(level: BreachLevel, b: Pick<BreachState, 'player' | '
   return at === null || shownFrom(level, he, at) === null ? null : { x: at.x, z: at.z }
 }
 
+/** From where it stands before him and he sees no line of it, a few strides to a place near by from which he will: one looked at a tick. */
+export function stepsAside(level: BreachLevel, b: Pick<BreachState, 'player' | 'relaysOn' | 'tick'>, big: Vec2): Vec2 | null {
+  const turn = (b.tick as number) % (S.aside.ways * S.aside.metres.length), metres = S.aside.metres[turn % S.aside.metres.length]!, a = (2 * Math.PI * Math.floor(turn / S.aside.metres.length)) / S.aside.ways
+  const to = add(big, { x: exact.cos(a) * metres, z: exact.sin(a) * metres }), gap = distance(to, b.player.at)
+  if (gap < S.begins[0]! || gap > S.begins[1]! + 6 || distance(b.player.at, nearestOnSegment(b.player.at, big, to)) < S.passes) return null
+  const he = heGoesTo(level, b, (PLAYER.walk * metres) / BIG_ONE_NIGHT.pace.waits)
+  return shownFrom(level, he, to) === null || !strides(level, big, to) ? null : to
+}
+
 /** Whether he still comes toward where it stands. */
 export function comesToIt(level: BreachLevel, b: Pick<BreachState, 'player' | 'relaysOn'>, big: Vec2): boolean {
   const { at } = b.player, on = sub(heGoesTo(level, b, 24).at, at), it = sub(big, at)

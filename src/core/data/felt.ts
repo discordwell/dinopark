@@ -33,11 +33,13 @@ export const FELT = {
    * worth `sky` seconds more; a line worth `enough` is taken at once.
    */
   shown: {
-    shut: 33, open: 54, begins: [38, 64], ahead: 26, over: [18, 26, 36], deeper: [0, 8, -8, 16], metres: [24, 66], nearest: 23, picture: 0.56, least: 4, every: 0.8, legs: 1.9, head: 4.6, shoulders: 3.2, sky: 2, enough: 7.5,
+    shut: 33, open: 54, begins: [38, 64], ahead: 26, over: [18, 12, 26, 36], deeper: [0, 8, -8, 16, -16, 24], metres: [24, 66], nearest: 23, picture: 0.56, least: 3.4, every: 0.8, legs: 1.9, head: 4.6, shoulders: 3.2, sky: 2, enough: 7.5,
     /** Heard so many seconds before it sets out: its tread, twice, `heard` so many seconds in, as loud as `loud` says. */
     lead: 2, heard: [0, 1.15], loud: [0.55, 0.75],
     /** To be before him it is set down, out of his hearing (`unheard` metres) from where to where, by one of these `places`, metres down the way he is on (within `onWay` of it; else straight before him, `straightOn` at most), `waits` metres ahead of and beside it, and stands there `seconds`. */
     unheard: 65, places: [40, 80, 60, 100, 50, 120, 70, 140, 30], onWay: 14, straightOn: 30, waits: { ahead: [44, 36, 52], aside: [-20, 20, -30, 30, -12, 12], seconds: 60 },
+    /** Standing there within reach of his eyes and not to be shown, it takes some strides one of so many `ways`, so many `metres`. */
+    aside: { ways: 12, metres: [13, 22] },
     /** Till then it is about so far from him, and he does not come nearer to it than `passes`. */
     about: 90, passes: 34,
     /**

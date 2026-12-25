@@ -33,7 +33,7 @@ import { warmWay, wayDown } from '../../ground/ways.ts'
 import { ALONGSIDE } from '../../data/ownNight.ts'
 import { rumblesOf } from '../train.ts'
 import { bigAnswers } from './alongside.ts'
-import { comesToIt, placeAhead, type Shown } from './bigShown.ts'
+import { comesToIt, placeAhead, stepsAside, type Shown } from './bigShown.ts'
 import { BIG_BODY, bigByNet, bigComesTo, bigGets, bigGoesRound, bigPasses, bigUnderWay } from './bigWay.ts'
 import { startHeadline } from './spawn.ts'
 
@@ -295,8 +295,11 @@ function nextErrand(level: BreachLevel & { readonly way: WayLevel }, b: BreachSt
       if (last) return comesForYou(level, b, h, hunt)
       if (hunt.over === undefined) {
         // R371: he has come upon it, or goes another way than it stands by.
-        const over = distance(h.at, you) < FELT.shown.passes || tick >= (hunt.until as number) || (tick % THINKS === 0 && !comesToIt(level, b, h.at))
-        return over ? errand(h, b, 'about', h.at, kept(hunt)) : h
+        const walks = hunt.until === undefined
+        if (distance(h.at, you) < FELT.shown.passes || (walks ? hunt.by !== undefined && tick >= hunt.by : tick >= (hunt.until as number)) || (tick % THINKS === 0 && !comesToIt(level, b, h.at))) return errand(h, b, 'about', h.at, kept(hunt))
+        if (walks) return there ? stands('waits', FELT.shown.waits.seconds, yawTo(h.at, you)) : h
+        const aside = b.player.underground === null && distance(h.at, you) < FELT.shown.unheard ? stepsAside(level, b, h.at) : null
+        return aside === null ? h : { ...errand(h, b, 'waits', aside, kept(hunt)), hunt: { ...errand(h, b, 'waits', aside, kept(hunt)).hunt!, sets: b.tick } }
       }
       const over = hunt.over
       const gap = distance(you, over.at)
