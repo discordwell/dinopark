@@ -24,7 +24,9 @@ import { gunRounds } from '../../src/core/breach/ownHands.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
 import { collidersIn } from '../../src/core/geom/colliders.ts'
 import { distance } from '../../src/core/geom/vec2.ts'
-import { feetOf, worldOf } from '../../src/core/ground/world.ts'
+import { feetOf, fitsAt, floorAt, worldOf } from '../../src/core/ground/world.ts'
+import { PLAYER } from '../../src/core/data/breach.ts'
+import { HEIGHTS } from '../../src/core/data/ground.ts'
 import { legOver } from '../../src/core/journey/clock.ts'
 import { cutJourney, layingOf, nextLeg } from '../../src/core/journey/legs.ts'
 import { FRESH_MIND, nextBreachStep, type BotMind } from '../../src/core/scripted/breachBot.ts'
@@ -48,6 +50,12 @@ function isleOf(seed: number, days: number): Isle {
 const has = (b: BreachState): number => { const g = gunRounds(b); return g.revolver + (g.rifle ?? 0) + (b.hands?.loose ?? 0) }
 const free = (b: BreachState): boolean => b.opening === null && b.armed && b.player.inside === null && b.player.underground === null && b.player.up === undefined && b.leaving === undefined && b.rooms?.move === undefined && b.player.jeep === undefined
 
+/** Whether a step on he would have to go down to fit, or stands under something now. */
+function ducks({ level, breach: b }: BreachAct, input: FirstPersonInput): boolean {
+  const w = worldOf(level), yaw = b.player.yaw + input.yawDelta, feet = feetOf(level, b.player)
+  return b.player.underground === null && [0, 0.35, 0.7, 1.1].some((m) => { const p = { x: b.player.at.x - Math.sin(yaw) * m, z: b.player.at.z - Math.cos(yaw) * m }, f = floorAt(w, p, feet); return !fitsAt(w, p, f, PLAYER.radius, HEIGHTS.you.stand) && fitsAt(w, p, f, PLAYER.radius, HEIGHTS.you.crouch) })
+}
+
 /** A player: the state in, his hands out. */
 function player(way: Way): (act: BreachAct, still?: number) => FirstPersonInput {
   let drive: DriverMind = FRESH_DRIVER, bot: BotMind = FRESH_MIND, aim: { id: ActorId; since: number } | null = null
@@ -67,7 +75,8 @@ function player(way: Way): (act: BreachAct, still?: number) => FirstPersonInput 
   const upright = (act: BreachAct): FirstPersonInput => {
     const step = nextBreachStep(act, NIGHT_PLAYERS.firstTimer, 'escape', 'firstTimer', bot)
     bot = step.mind
-    return walksOn(act) ?? { ...step.input, crouch: false, sprint: step.input.moveZ > 0 && (way === 'run' || step.input.sprint) }
+    // Upright, but where nobody stands: under a stable's rail he goes down like anyone.
+    return walksOn(act) ?? { ...step.input, crouch: step.input.crouch && ducks(act, step.input), sprint: step.input.moveZ > 0 && (way === 'run' || step.input.sprint) }
   }
   /** Till when he goes on upright: the careful feet stood two minutes on one spot, as they do below where something waits over a hatch, and a person would try another way. */
   let bold = -1, read = 0
