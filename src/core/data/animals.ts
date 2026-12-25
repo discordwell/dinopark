@@ -117,8 +117,8 @@ export const STANDS_CLEAR = { in: 0.2, wire: 0.12, pace: 1.6, turns: 60, round: 
 /** r70, table 3.7: large animals. */
 export const LARGE = {
   territoryCells: 5,
-  /** Its head so long at one who has his back in a corner, it strikes (step.ts `cornered`). */
-  cornersSeconds: 1.2,
+  /** Its head so long at one who has his back in a corner, it strikes (step.ts `cornered`). At 1.2 it struck whoever crept by its stall as well: nine bites in 24 nights of one who hides, for one. */
+  cornersSeconds: 4.5,
   sightCells: 4,
   restWalkCells: 15,
   /** Table 3.5: the stegosaurus swings at anyone within this many cells. */
