@@ -12,6 +12,7 @@ import { NIGHT_PRINT } from '../../core/data/look.ts'
 import type { Print } from '../../gfx/stage.ts'
 import type { HorrorLook } from '../horror/look.ts'
 import { compiled } from '../../gfx/compiled.ts'
+import { drawnOnce } from '../../gfx/drawnOnce.ts'
 
 const f = (n: number) => n.toFixed(4)
 
@@ -32,6 +33,7 @@ export function createNightPrint(renderer: T.WebGLRenderer, grade?: HorrorLook['
   const P = NIGHT_PRINT
   const viewport = new T.Vector2(1, 1)
   // Half float keeps the soft taps' sums smooth before the last step. Linear filtering only matters to the sight's soft taps: the centre tap lands on a pixel's centre.
+  let gone = false
   const frame = new T.WebGLRenderTarget(1, 1, { type: T.HalfFloatType, minFilter: T.LinearFilter, magFilter: T.LinearFilter, samples: 0 })
   frame.depthTexture = new T.DepthTexture(1, 1, T.UnsignedIntType)
   const clip = { near: { value: P.near as number }, far: { value: P.far as number } }
@@ -117,9 +119,15 @@ export function createNightPrint(renderer: T.WebGLRenderer, grade?: HorrorLook['
       const all = [compiled(renderer, scene, camera)]
       renderer.setRenderTarget(null)
       all.push(compiled(renderer, press, flat), compiled(renderer, over, camera))
-      return Promise.all(all)
+      return Promise.all(all).then(() => {
+        if (gone) return
+        renderer.setRenderTarget(frame)
+        drawnOnce(renderer, scene, camera)
+        renderer.setRenderTarget(null)
+      })
     },
     dispose() {
+      gone = true
       canvas.style.imageRendering = ''
       frame.depthTexture?.dispose()
       frame.dispose()
