@@ -45,9 +45,16 @@ function shell(m: Cut, who: number) {
   m.box(K.iron, 2.12, 1.45, 0.1, 0.09, 0.5, 0.09)
   m.box(K.soot, 2.93, 2.72, 0.045, 0.8, 0.5, 0.02)
   m.box(K.mint, 2.93, 2.72, 0.055, 0.7, 0.4, 0.02)
-  // A white cross on the door: the only sign it needs.
-  m.box(K.bone, 2.93, 2.02, 0.05, 0.42, 0.13, 0.02)
-  m.box(K.bone, 2.93, 2.02, 0.052, 0.13, 0.42, 0.02)
+  // An animal's foot on the door, for it is they who are treated behind it. It had a white cross, which everywhere else in the night is a dressing for him
+  // (playtest far-4, 944 to 948). And a bar across it, with its lock: shut to whoever looks.
+  for (const [a, long] of [[-0.62, 0.3], [0, 0.36], [0.62, 0.3]] as const) m.at([2.93, 1.9, 0.052], 0, () => {
+    m.quad(K.bone, [-0.05, 0.02, 0], [0.05, 0.02, 0], [0.075, long * 0.6, 0], [-0.075, long * 0.6, 0])
+    m.tri(K.bone, [-0.075, long * 0.6, 0], [0.075, long * 0.6, 0], [0, long + 0.06, 0])
+  }, 1, a)
+  m.box(K.bone, 2.93, 1.87, 0.05, 0.2, 0.16, 0.02)
+  m.box(K.iron, 2.93, 1.38, 0.09, 1.96, 0.12, 0.05)
+  for (const x of [2.02, 3.84]) m.box(K.iron, x, 1.38, 0.07, 0.12, 0.24, 0.1)
+  m.box(K.ochre, 3.3, 1.26, 0.13, 0.17, 0.2, 0.06)
   m.surface = tile.armour
   for (const [x, w] of [[-3.75, 0.16], [-3.45, 0.06], [1.05, 0.13], [1.28, 0.05]] as const) m.quad('#6f8a80', [x, 0.95, 0.03], [x + w, 0.95, 0.03], [x + w + 0.5, 2.0, 0.03], [x + 0.5, 2.0, 0.03])
   m.surface = tile.enamel
