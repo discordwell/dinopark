@@ -48,7 +48,8 @@ export function stairFloors(land: LandLevel, ground: (p: Vec2) => number): Surfa
     const y = ground(s.at) + from, strip = (a: Vec2, b: Vec2, half: number, y0: number, y1: number): Surface => ({
       box: { min: { x: Math.min(a.x, b.x) - half - 0.3, z: Math.min(a.z, b.z) - half - 0.3 }, max: { x: Math.max(a.x, b.x) + half + 0.3, z: Math.max(a.z, b.z) + half + 0.3 } }, axis: null, y0, y1, strip: { a, b, half },
     })
-    return [strip(placed(s, way * S.runs[0], z), placed(s, way * S.runs[1], z), S.half, y, y + S.high), strip(placed(s, way * L.from, 0), placed(s, way * L.to, 0), L.half, y + S.high, y + S.high)]
+    return [strip(placed(s, way * S.runs[0], z), placed(s, way * S.runs[1], z), S.half, y, y + S.high), // A strip goes on a hand past its ends (STRIP_LAPS): begun at the flight's own head it lay over its last step, half a metre up from the one before.
+      strip(placed(s, way * (S.runs[1] + 0.25), 0), placed(s, way * L.to, 0), L.half, y + S.high, y + S.high)]
   }))
 }
 
