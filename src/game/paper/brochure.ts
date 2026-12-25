@@ -132,9 +132,10 @@ export const brochure: SheetDrawing = {
           y: heart.flat ? y - 1000 : y + (b.size.z * k) / 2,
           draw: () => {
             const box = stand(c, { asset, variant: heart.variant, turn: heart.flat ? 0 : (Math.atan2(b.door.x, b.door.z) * 180) / Math.PI, pitch: heart.flat ? 90 : 52 }, [x, y], b.size.x * k * (heart.flat ? 0.98 : 0.86))
-            if (b.hatch !== true) return box
-            // Its hatch is under its roof: the mark stands at its door's corner.
-            return boxesOf([box, hatch(ctx, [box.x + box.w - 5, box.y + box.h - 5])])
+            if (b.hatch === undefined) return box
+            // Its hatch is under its roof: the mark lies on the house where the hatch is in it, and never at its edge, where it was taken for the pen's beside it (far-5, 454 to 480).
+            const [hx, hy] = at(b.hatch), keep = (v: number, from: number, long: number): number => Math.max(from + Math.min(11, long / 2), Math.min(from + long - Math.min(11, long / 2), v))
+            return boxesOf([box, hatch(ctx, [keep(hx, box.x, box.w), keep(hy, box.y, box.h)])])
           },
         }
         return {

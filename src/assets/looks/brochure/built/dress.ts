@@ -27,6 +27,19 @@ const ARROWS: readonly (readonly [number, number, number])[] = [[2.08, -1.7, -2.
 const POSTERS: readonly (readonly [string, string])[] = [['FEEDING', 'TODAY AT 4'], ['MEET THE', 'RAPTORS'], ['BRING THE', 'CHILDREN']]
 const MENU: readonly (readonly string[])[] = [['HOT', 'BURGER', 'FRIES', 'PIE'], ['COLD', 'COLA', 'JUICE', 'TEA'], ['SWEET', 'CONE', 'CAKE', 'FUDGE']]
 
+/** The keepers' mark for a hatch, as on its own block and on the map: a ring, and a wheel's three spokes; lying flat, `r` across half. */
+function lidMark(m: Cut, r: number): void {
+  for (let i = 0; i < 12; i++) {
+    const [a, b] = [(i / 12) * Math.PI * 2, ((i + 1) / 12) * Math.PI * 2]
+    const p = (t: number, by: number): [number, number, number] => [Math.sin(t) * by, 0.004, Math.cos(t) * by]
+    m.quad(ink, p(a, r), p(b, r), p(b, r * 0.76), p(a, r * 0.76))
+  }
+  for (let i = 0; i < 3; i++) {
+    const a = Math.PI + (i * Math.PI * 2) / 3, [s, c] = [Math.sin(a), Math.cos(a)], w = r * 0.13
+    m.quad(ink, [c * w, 0.006, -s * w], [s * r * 0.8 + c * w, 0.006, c * r * 0.8 - s * w], [s * r * 0.8 - c * w, 0.006, c * r * 0.8 + s * w], [-c * w, 0.006, s * w])
+  }
+}
+
 const DRAW: Readonly<Record<DressName, (m: Cut, seed: number, size: number) => void>> = {
   ...HEART_DRESS,
   ...PLACE_DRESS,
@@ -171,6 +184,28 @@ const DRAW: Readonly<Record<DressName, (m: Cut, seed: number, size: number) => v
   },
   staffSign(m) {
     board(m, 'STAFF', 1.9, 0.48, ink, 0.72)
+  },
+  // Lit from within, the lid's mark on every side one comes from: seen along a wall as well as from before it.
+  hatchSign(m, _seed, size) {
+    const post = size === 2, y = post ? 1.9 : 0.34, z = post ? 0 : 0.27
+    if (post) m.post(ink, 0, 0.76, 0, 0.09, 1.52, 0.07, 6)
+    else m.box(ink, 0, y, 0.03, 0.4, 0.3, 0.1)
+    m.box(ink, 0, y, z, 0.66, 0.66, 0.44)
+    for (const [k, up] of [[0.4, y + 0.36], [0.4, y - 0.36]] as const) {
+      m.box(ink, 0, up, z, 0.74, 0.09, 0.52)
+      for (let i = 0; i < 5; i++) m.box('#ffc23d', -0.31 + i * 0.155, up, z, 0.075, 0.095, k + 0.13)
+    }
+    const face = (x: number, dz: number, yaw: number): void => m.at([x, y, z + dz], yaw, () => {
+      const was = m.surface
+      m.surface = m.night ? tile.lit : tile.enamel
+      m.box('#ffffff', 0, 0, 0, yaw % Math.PI === 0 ? 0.6 : 0.4, 0.6, 0.02)
+      m.surface = was
+      m.at([0, 0, 0.012], 0, () => lidMark(m, yaw % Math.PI === 0 ? 0.28 : 0.19), 1, 0, Math.PI / 2)
+    })
+    face(0, 0.225, 0)
+    face(0.335, 0, Math.PI / 2)
+    face(-0.335, 0, -Math.PI / 2)
+    if (post) face(0, -0.225, Math.PI)
   },
   // `size`: which of ARROWS: where the heart's food, shop and washroom lie from there. It had bars for words (playtest two-1, 097).
   arrowsSign(m, _seed, size) {

@@ -68,6 +68,10 @@ export type DressName =
   | 'headBig' | 'headSmall' | 'headHorns' | 'horns' | 'bridles' | 'harness' | 'number' | 'smear' | 'claws' | 'rug' | 'hides' | 'hotelSign' | 'gunSign' | 'treat' | 'halfDoor' | 'windsock' | 'planeTail' | 'planeNose' | 'propeller' | 'runwayLight' | 'keys' | 'liftFrame' | 'strawHeap' | 'beam' | 'vane'
   | 'chick' | 'eggSign' | 'eggShells' | 'wingDead' | 'ropes'
   | 'shards' | 'leaves' | 'cables' | 'paper' | 'poster' | 'menu' | 'awning' | 'lampOut' | 'pipes' | 'planks' | 'canopy' | 'drip' | 'streamer' | 'shopSign' | 'reptileSign' | 'foodSign' | 'staffSign' | 'arrowsSign'
+  /** The keepers' lit lantern with a hatch's lid on it, by each way in to a hatch that lies inside; `size` 2: on a post of its own. */
+  | 'hatchSign'
+  /** The keepers' lit lantern with a hatch's lid on it, by each way in to the hatch that lies inside: `size` 2 on a post of its own. */
+  | 'hatchSign'
 
 /** A lamp of a plan: where it hangs, how high, and whether it still burns. A hunter sees you far in its light (HUNTER_SIGHT). */
 export interface PlanLamp {
@@ -157,6 +161,8 @@ export interface HeartStall {
   readonly gate: Vec2
   readonly out: Vec2
   readonly hatch: Vec2
+  /** The way its wheel looks, a unit step along x or z, where its place has no room for it to look at its gate; absent, at its gate. */
+  readonly faces?: Vec2
   /** Where what is in it lies or eats. */
   readonly bed: Vec2
   /** `mount`: the nearest of the player's own large animals that carries riders, brought in for the night and asleep; `sleepers`, `eaters`: a pair of the park's hunters that got in. Where the park has none, it stands shut and empty. */

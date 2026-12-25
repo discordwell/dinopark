@@ -11,7 +11,7 @@
  */
 import type { Part, PieceNight, Plan } from '../../../../contract/houses.ts'
 import type { GivenStop } from '../../../../contract/prowl.ts'
-import { box, bulb, cloth, crawl, deck, door, dress, gable, glow, ground, high, holed, lantern, pane, post, prop, rail, redLamp, roof, stair, tube, wall, wx, wz } from '../build.ts'
+import { box, bulb, cloth, crawl, deck, door, dress, gable, glow, ground, high, holed, lantern, pane, post, prop, rail, redLamp, signLight, roof, stair, tube, wall, wx, wz } from '../build.ts'
 
 const PI = Math.PI
 /** The lodge's floor, on its stone foot; the gallery's; the eaves and the ridge. */
@@ -68,6 +68,8 @@ const lodge: Plan = {
     // serving hatch; one goes in from under the house, where the offal went out.
     ground(43, 10, 64, 22, 'concrete'), wz(43, 10, 22, 'steel', { to: G - 0.24, thick: 0.3, open: [{ at: 16, width: 1.8, from: 0, to: 1.3, fill: 'leaf' }, high(13, 1.7, F + 1.15, F + 2.3), high(19.6, 1.7, F + 1.15, F + 2.3)] }), wx(22, 43, 64, 'steel', { to: G - 0.24, thick: 0.3 }), wx(10.3, 43, 64, 'steel', { to: G - 0.24, thick: 0.16 }), wz(63.8, 10, 22, 'steel', { to: G - 0.24, thick: 0.16 }), dress('smear', 42, 16, 0.4), dress('smear', 40.6, 17, 1.7), dress('smear', 41, 14.6, 2.6), box(24, 12.4, 26, 18, F + 1.15, 'steel', { from: F }), box(30, 14.4, 38, 16, F + 1.15, 'steel', { from: F }), prop('rack', 41.6, 11, PI, F), prop('stove', 40.6, 20.6, PI, F), box(30, 19.8, 34, 21.4, F + 1.15, 'steel', { from: F }), dress('smear', 36, 18.4, 1, F), dress('claws', 42.8, 13.2, -PI / 2, F + 0.2),
     ...[[48.8, 11.4], [47.8, 19.6], [51.6, 11.4], [50.4, 20.6], [54.6, 11.6], [55.8, 20.6], [57.4, 15.8], [58.4, 19.6]].map(([x, z]) => prop('carcass', x!, z!, x! * 1.7, 0.5)),
+    // The keepers' lanterns: the hatch in it is come to from under the house, by the low way in the foot of its back wall or by the one beside its front steps.
+    dress('hatchSign', 38.6, 9.7, PI, 0.35), dress('hatchSign', 28.6, 57.1, 0, 0.35), dress('hatchSign', 23.4, 30.3, 0, 0.35), dress('hatchSign', 42.8, 17.4, -PI / 2, 0.4),
     // The butcher's blocks, end to end from the door to the hatch, a gap in the middle: on one side of them what eats, on the other the way past it.
     box(45.6, 13.4, 46.6, 18.2, 1.3, 'counter'), box(46.6, 13.4, 51.2, 14.3, 1.3, 'counter'), box(53, 13.4, 58.4, 14.3, 1.3, 'counter'), dress('smear', 52, 16, 0.4), dress('smear', 48.4, 16, 1.6), dress('claws', 63.6, 16, -PI / 2, 0.6),
     // East: the stair to the gallery, the bar.
@@ -81,7 +83,7 @@ const lodge: Plan = {
     box(1.6, 14, 3.4, 26, 1.7, 'crates'), box(14, 2.4, 24, 4.2, 1.7, 'crates'), box(36, 1.6, 46, 3.4, 1.7, 'crates'), box(68, 14, 69.8, 22, 1.7, 'crates'), prop('cart', 52, 4.4, 0.4), box(1.4, 38, 4, 41, 1.25, 'trough'), prop('carcass', 68.6, 34, 0), prop('carcass', 68.4, 37.4, 1), prop('barrier', 26, 68, 0.1), prop('antlerTree', 44, 61.6, 0), prop('antlerTree', 28, 61.6, 0), dress('smear', 67.4, 35.6, 0.2),
   ],
   movers: [{ what: 'swings', at: { x: 52.6, z: 18.4 }, turn: 0.4, base: G - 0.3 }],
-  lamps: [redLamp(36, 24.2, F + 0.5), { at: { x: 36, z: 25 }, y: F + 0.9, kind: 'ember', reach: 7, on: true }, { at: { x: 36, z: 28.4 }, y: F + 1.6, kind: 'ember', reach: 0, on: true }, bulb(28, 15, F + 2.8), { ...bulb(17, 38.6, F + 2.9), beat: { every: 9, lit: 1.8 } }, bulb(57, 38, F + 2.8), lantern(36, 55.4, 4.4), lantern(63, 55.4, 4.4), { ...tube(58, 16, F + 2.9), beat: { every: 10, lit: 6.2, at: 2 } }],
+  lamps: [signLight(38.6, 9.1, 0.7), signLight(28.6, 57.7, 0.7), signLight(23.4, 30.9, 0.7), signLight(42.2, 17.4, 0.7), redLamp(36, 24.2, F + 0.5), { at: { x: 36, z: 25 }, y: F + 0.9, kind: 'ember', reach: 7, on: true }, { at: { x: 36, z: 28.4 }, y: F + 1.6, kind: 'ember', reach: 0, on: true }, bulb(28, 15, F + 2.8), { ...bulb(17, 38.6, F + 2.9), beat: { every: 9, lit: 1.8 } }, bulb(57, 38, F + 2.8), lantern(36, 55.4, 4.4), lantern(63, 55.4, 4.4), { ...tube(58, 16, F + 2.9), beat: { every: 10, lit: 6.2, at: 2 } }],
 }
 
 /** The jeep yard: the long shed, jeeps in it and before it, a red pump, a rail round it with one wide gate. */

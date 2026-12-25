@@ -15,7 +15,7 @@ import { assetSpec } from '../../contract/asset-names.ts'
 import { gateInside } from '../../level/geometry.ts'
 import { isLane, isPath } from '../frontback/park.ts'
 import { SITE } from '../data/scale.ts'
-import { add, forward, normalize, scale, sub, type Vec2 } from '../geom/vec2.ts'
+import { add, forward, normalize, scale, sub, type Bounds, type Vec2 } from '../geom/vec2.ts'
 import { cellAt, cellCentreWorld, cellX, cellY } from '../ids.ts'
 import { penCells } from '../park/footprint.ts'
 import { pavedLayout } from '../view/dressing.ts'
@@ -41,7 +41,8 @@ export function surveyOf(level: BreachLevel, park: PublicPark, built?: MapSource
   const pens: PaperPen[] = park.pens.map((pen) => {
     const cells = penCells(pen)
     const own = built?.pens.find((p) => p.id === (pen.id as number))
-    const hatch = hatches.find((h) => h.pen === pen.id)
+    // An animal brought into a house for the night has its hatch there, which is the house's (buildingsOf).
+    const hatch = hatches.find((h) => h.pen === pen.id && h.stall === undefined)
     const door = gateInside(park, pen)
     const gate = { at: scale(add(centre(door.inside), centre(door.outside)), 0.5), out: normalize(sub(centre(door.outside), centre(door.inside))) }
     const view = fronts.find((v) => v.pen === pen.id)
@@ -182,6 +183,12 @@ export function outlineOf(cells: readonly SiteCell[], m: number): Vec2[] {
   return ring.map(([x, y]) => ({ x: x * m, z: y * m }))
 }
 
+/** The hatch that comes up inside a house standing on `box`. */
+function housed(level: BreachLevel, { min, max }: Bounds): Pick<PaperBuilding, 'hatch'> {
+  const h = (level.rooms ?? []).flatMap((r) => r.hatches).find((x) => x.stall !== undefined && x.at.x > min.x && x.at.x < max.x && x.at.z > min.z && x.at.z < max.z)
+  return h === undefined ? {} : { hatch: h.at }
+}
+
 function buildingsOf(level: BreachLevel, park: PublicPark): PaperBuilding[] {
   const m = level.cellWorldMetres
   const size = (asset: Parameters<typeof assetSpec>[0]): Vec2 => ({ x: assetSpec(asset).size[0], z: assetSpec(asset).size[2] })
@@ -199,7 +206,7 @@ function buildingsOf(level: BreachLevel, park: PublicPark): PaperBuilding[] {
     ...(park.stands ?? []).map((s): PaperBuilding => ({
       key: `stand:${s.key}`, kind: 'heart', at: { x: (s.x + s.w / 2) * m, z: (s.y + s.d / 2) * m }, size: { x: s.w * m, z: s.d * m }, door: { south, north: { x: 0, z: -1 }, east: { x: 1, z: 0 }, west: { x: -1, z: 0 } }[s.turn],
       heart: { variant: HEART_PIECES.indexOf(s.what), name: HEART_NAMES[s.what] ?? '', flat: s.walls === 'open' || s.walls === 'rail' },
-      ...((level.rooms ?? []).some((r) => r.hatches.some((h) => h.stall !== undefined && !park.pens.some((p) => p.id === h.pen) && h.at.x > s.x * m && h.at.x < (s.x + s.w) * m && h.at.z > s.y * m && h.at.z < (s.y + s.d) * m)) ? { hatch: true as const } : {}),
+      ...housed(level, { min: { x: s.x * m, z: s.y * m }, max: { x: (s.x + s.w) * m, z: (s.y + s.d) * m } }),
     })),
     ...huts,
   ]

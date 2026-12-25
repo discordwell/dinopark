@@ -250,7 +250,7 @@ export function windowOf(b: Pick<BreachState, 'actors'>, h: Pick<RoomHatch, 'at'
 }
 
 /** The way a hatch's wheel and slope face as drawn: toward its keeper's gate, where you come from. */
-const hatchFacing = (h: RoomHatch): number => facingAlong({ x: h.gate.at.x - h.at.x, z: h.gate.at.z - h.at.z })
+const hatchFacing = (h: RoomHatch): number => facingAlong(h.stall !== undefined ? forward(h.facing) : { x: h.gate.at.x - h.at.x, z: h.gate.at.z - h.at.z })
 
 const ease = (t: number): number => {
   const k = Math.min(1, Math.max(0, t))
@@ -385,7 +385,8 @@ export function roomMoments(level: BreachLevel, b: BreachState, seconds: number)
   const K = KEEPER_SOUND
   if (!belowRoom(level, b)) {
     // 2026-12-23: above, the rain rings on a hatch's hollow lid, and nothing else in a pen does: found by ear when the dark has it.
-    for (const { h, zone, hatch } of hatchesOf(level)) if (distance(h.at, p) <= K.rain.metres) every(`hatch:rain:${zone}:${hatch}`, K.rain.everySeconds, zone * 0.31 + hatch * 0.17, () => ({ sound: 'hatch.rain', at: at3(h.at, groundAt(level, h.at) + 0.8), volume: 1 }))
+    // No rain falls on one that lies in a house (far-5, 441 to 494: he heard it through the wall and tried the wall).
+    for (const { h, zone, hatch } of hatchesOf(level)) if (h.stall === undefined && distance(h.at, p) <= K.rain.metres) every(`hatch:rain:${zone}:${hatch}`, K.rain.everySeconds, zone * 0.31 + hatch * 0.17, () => ({ sound: 'hatch.rain', at: at3(h.at, groundAt(level, h.at) + 0.8), volume: 1 }))
     return out
   }
   const room = zoneBelow(level, b.player)

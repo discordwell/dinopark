@@ -10,7 +10,7 @@
  */
 import type { Opening, Part, PieceNight, Plan } from '../../../../contract/houses.ts'
 import type { GivenStop } from '../../../../contract/prowl.ts'
-import { box, bulb, cloth, crawl, deck, door, dress, gable, glow, ground, high, holed, lantern, pane, post, prop, rail, redLamp, roof, stair, tube, wall, wx, wz } from '../build.ts'
+import { box, bulb, cloth, crawl, deck, door, dress, gable, glow, ground, high, holed, lantern, pane, post, prop, rail, redLamp, roof, signLight, stair, tube, wall, wx, wz } from '../build.ts'
 
 const PI = Math.PI
 /** Its floors, and the roof over the third, which is shut. */
@@ -103,7 +103,9 @@ const hotel: Plan = {
     deck(8.6, 17, 21.4, 18.4, 0.42, 'belt', 0.42), deck(8.6, 29.6, 9.8, 38, 0.42, 'belt', 0.42), deck(8.6, 28.2, 21.4, 29.6, 0.42, 'belt', 0.42), deck(20, 18.4, 21.4, 28.2, 0.42, 'belt', 0.42), cloth(8.6, F - 0.1, 9.8, F + 0.1, 1.64, 0.42), cloth(9.8, F - 0.1, 12.2, F + 0.1, 1.3),
     box(13, 20.4, 17.4, 22.6, 1.4, 'cases'), box(12.4, 24.8, 15, 27, 2.1, 'cases'), box(22.6, 13, 25.4, 16, 1.4, 'cases'), box(22.8, 24, 25.4, 27.4, 2.1, 'cases'), box(12, 31, 16, 33.2, 1.4, 'cases'), prop('porter', 23.6, 20.4, 0.4), prop('porter', 18, 25, 1.4), prop('cart', 23, 31.6, 0.2), dress('paper', 16, 19.4), dress('claws', 17.5, 21.6, PI / 2, 0.3),
     // In its corner, behind bars, where the animals that came by air were let out of their crates.
-    wz(17.9, B, 16.4, 'steel', { to: U - 0.24, thick: 0.14, open: [pane(14.2, 4, 'mesh', 0.05, 2.7)] }), wx(16.4, L0, 17.9, 'steel', { to: U - 0.24, thick: 0.14, open: [pane(7, 5, 'mesh', 0.05, 2.7), { at: 11.6, width: 1.8, from: 0, to: 1.35, fill: 'leaf' }, pane(15.2, 4, 'mesh', 0.05, 2.7)] }), box(14.6, 12.6, 17, 14.6, 1.6, 'crates'), dress('strawHeap', 7.4, 14.2, 0.4), dress('strawHeap', 9.4, 13.6, 1.8), dress('smear', 11, 17.6, 0.6),
+    wz(17.9, B, 16.4, 'steel', { to: U - 0.24, thick: 0.14, open: [pane(14.2, 4, 'mesh', 0.05, 2.7)] }), wx(16.4, L0, 17.9, 'steel', { to: U - 0.24, thick: 0.14, open: [pane(7, 5, 'mesh', 0.05, 2.7), { at: 11.6, width: 1.8, from: 0, to: 1.35, fill: 'leaf' }, pane(15.2, 4, 'mesh', 0.05, 2.7)] }), dress('strawHeap', 7.4, 14.2, 0.4), dress('strawHeap', 9.4, 13.6, 1.8), dress('smear', 11, 17.6, 0.6),
+    // The keepers' lanterns: by the two doors at the back that lead to their hatch, and over its half door (far-5, 441 to 494: he knelt outside the wall it lies behind).
+    dress('hatchSign', 17.6, B - 0.2, PI, 1.6), dress('hatchSign', L0 - 0.2, 18.2, -PI / 2, 1.6), dress('hatchSign', 11.6, 16.47, 0, 1.75),
     // The dining room and the kitchen behind it.
     wx(23.4, R0, R1, 'panel', { to: U - 0.24, open: [door(50, 1.7, 'open', 2.3), pane(58, 5, 'open', 1.15, 2.3), door(66, 1.5, 'shut', 2.3)] }), ...[[49.4, 27], [54.6, 31], [60, 26.6], [65, 30.8]].map(([x, z], i) => prop(i % 2 === 0 ? 'table' : 'tableOver', x!, z!, x!)), prop('table', 60.6, 31), prop('tableOver', 50, 31.8, 0.4), box(52, 25, 56, 26, 1.15, 'counter'), box(49, 16.6, 55, 18, 1.15, 'steel'), box(58, 16.6, 64, 18, 1.15, 'steel'), prop('rack', 47, 20, PI / 2), prop('rack', 67.2, 15, -PI / 2), prop('stove', 56.4, 13, 0), prop('rack', 66, 22.6, PI), dress('shards', 50, 33), dress('smear', 56, 20, 1.4), dress('drip', 60, 20.6), wx(16, R0, 50, 'tile', { to: U - 0.24, open: [door(48, 1.6, 'open', 2.3)] }),
     // Before it: the pool under its tarpaulin, loungers, palms, the sun shades blown over.
@@ -119,7 +121,7 @@ const hotel: Plan = {
   ],
   lamps: [
     // What the lift lights when its doors are apart: the cab itself, the lobby before it, and the corridor over it by its shaft.
-    { at: { x: 27.4, z: 21 }, y: 2.5, kind: 'glow', reach: 3, on: true }, { at: { x: 31.6, z: 21.4 }, y: 1.9, kind: 'lit', reach: 5.5, on: true, beat: { every: 9, lit: 3.6 } }, { at: { x: 36.6, z: 24.6 }, y: 1.7, kind: 'lit', reach: 4.5, on: true, beat: { every: 9, lit: 3.6 } },
+    signLight(17.6, B - 0.8), signLight(L0 - 0.8, 18.2), signLight(11.6, 17.1, 2.1), { at: { x: 27.4, z: 21 }, y: 2.5, kind: 'glow', reach: 3, on: true }, { at: { x: 31.6, z: 21.4 }, y: 1.9, kind: 'lit', reach: 5.5, on: true, beat: { every: 9, lit: 3.6 } }, { at: { x: 36.6, z: 24.6 }, y: 1.7, kind: 'lit', reach: 4.5, on: true, beat: { every: 9, lit: 3.6 } },
     { at: { x: 35.4, z: 28.4 }, y: 0.9, kind: 'ember', reach: 2.6, on: true }, tube(13.6, 23.4, 2.9), { ...tube(57, 14, 2.9), beat: { every: 8, lit: 4.4, at: 3 } }, bulb(56, 29, 2.8), bulb(36, 39.4, 3), tube(9, 23, U + 2.9, false), { ...tube(59.5, 23, U + 2.85), beat: { every: 12, lit: 5, at: 2 } }, tube(48, 23, U + 2.85, false), lantern(60, 60, 4.2, false), lantern(36, 44.4), bulb(20, 11, 3), redLamp(68.3, 22, U + 2.6), redLamp(5, 23.8, 2.6),
   ],
 }
@@ -177,7 +179,7 @@ const hotelNight: PieceNight = {
     /** Behind the house. */
     { fit: 'big', stops: [stop(18, 8, 4, [S, W]), stop(34, 9, 0), stop(50, 8.6, 4, [S, E]), stop(61, 9.6, 2, [S]), stop(42, 6, 0)] },
   ],
-  stalls: [{ key: 'crates', box: { min: { x: 4.2, z: 12.2 }, max: { x: 17.8, z: 16.3 } }, gate: { x: 11.6, z: 16.4 }, out: { x: 0, z: 1 }, hatch: { x: 13, z: 13.6 }, bed: { x: 7.6, z: 14 }, who: 'sleepers' }],
+  stalls: [{ key: 'crates', box: { min: { x: 4.2, z: 12.2 }, max: { x: 17.8, z: 16.3 } }, gate: { x: 11.6, z: 16.4 }, out: { x: 0, z: 1 }, hatch: { x: 15.2, z: 14.25 }, faces: { x: -1, z: 0 }, bed: { x: 7.6, z: 14 }, who: 'sleepers' }],
 }
 
 export const LANDING_NIGHTS: Readonly<Record<string, PieceNight>> = {
