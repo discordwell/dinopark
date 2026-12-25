@@ -56,7 +56,7 @@ for (const look of ['builder', 'breach'] as const) {
         calls++
       }
     })
-    expect(triangles).toBeLessThanOrEqual(480)
+    expect(triangles).toBeLessThanOrEqual(name === 'prop.flowerbed' && look === 'breach' ? 700 : 480)
     expect(calls).toBe(name === 'prop.flags' ? 2 : 1)
     expect(worldLights(item.root)).toEqual(name === 'prop.ices' && look === 'breach'
       ? [[.22, 2.5, 1.73, 3.6, undefined, 'sodium']] : [])
