@@ -182,7 +182,7 @@ export const PROWLERS = {
     /** He looks so far past one that lies there: it is his side, or his back. */
     backDegrees: 70,
     /** Lying for him it is on him as he comes so near; and from so far off when he shows it his back, has his gun open or his hands full, or runs. It knows of him what it saw or heard so lately. */
-    springsMetres: 5.5, opensMetres: 13, freshSeconds: 1.5,
+    springsMetres: 5.5, /** From where it lay, on its feet so soon. */ springs: { barkSeconds: 0.2 }, opensMetres: 13, freshSeconds: 1.5,
     /** Behind what he has to pass: so far along his way, so far off it, out of his sight till he is as near as `hidden`; on foot at this pace, and only where it is there before him. It lies there so long. */
     lair: { metres: [9, 27], offMetres: [1.7, 2.7, 4], hidden: 5, pace: 5.4, his: 3, apart: 4, waitsSeconds: 38, /** From there on it is not on his way any more. */ leftMetres: 28 },
     /** Standing, he is come at from the side: the other of the two lets itself be seen, no nearer and no farther than this, every so often for so long, until his back is turned to the one that lies there, or so long. */
