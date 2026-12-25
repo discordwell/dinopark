@@ -26,7 +26,7 @@ const SAYS: Readonly<Record<Given['kind'], readonly [Words, ...Words[]]>> = {
   ],
   museum: [{ comes: (n) => `The town museum has had ${n} cast once more, in gold, and sent it after us. It waits in the Garden.`, hall: (n) => `the museum’s hall, with ${n} in the middle` }],
   class: [
-    { comes: (n) => `Class 3b is here, all twenty-six of them. They asked for nothing but the way to ${n}.`, hall: (n) => `${n}, drawn by all of class 3b`, rail: (n) => `We drew you every Friday, ${n}!` },
+    { comes: (n) => `Class 3b is here, all twenty-six of them. They asked for nothing but the way to ${n}.`, hall: (n) => `a drawing of ${n} by all of class 3b`, rail: (n) => `We drew you every Friday, ${n}!` },
     { comes: (n) => `The old couple who came to ${n} every day are at the hotel. They have brought their own chairs.`, hall: (n) => `the old couple’s picture with ${n}`, rail: (n) => `There you are, ${n}. It was a long way.` },
   ],
   camp: [
