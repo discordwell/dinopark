@@ -10,9 +10,10 @@ import { cos, sin } from '../geom/exactMath.ts'
 import type { Shape } from '../geom/shapes.ts'
 import type { Vec2 } from '../geom/vec2.ts'
 import { hash } from './ground.ts'
+import { stairPieces } from './stair.ts'
 
 /** A piece of a thing in its own frame, and between what heights over its foot (absent: from the ground to the thing's own top). */
-interface Piece { readonly shape: Shape; readonly from?: number; readonly to?: number }
+interface Piece { readonly shape: Shape; readonly from?: number; readonly to?: number; /** A rail holds whoever stands by it: its body is called so. */ readonly name?: 'rail' }
 
 const line = (ax: number, az: number, bx: number, bz: number, half: number): Shape => ({ kind: 'wall', a: { x: ax, z: az }, b: { x: bx, z: bz }, thickness: 2 * half })
 const round = (x: number, z: number, radius: number): Shape => ({ kind: 'circle', center: { x, z }, radius })
@@ -120,7 +121,7 @@ function tallBodies(of: NonNullable<LandStand['look']>['of']): Piece[] {
   const posts = (...at: readonly (readonly [number, number])[]): Piece[] => at.map(([x, z]) => ({ shape: round(x, z, 0.22) }))
   switch (of) {
     case 'landing': return filled(-2.6, -0.9, -1.1, 1.1)
-    case 'stables': return [...filled(-3.1, 0.1, -0.1, 1.6), ...posts([-3, -1.5], [2, -1.5], [3.3, -1.5], [2, 1.5], [3.3, 1.5], [2.5, 0])]
+    case 'stables': return [...stairPieces()]
     case 'safari': return hut(-2, 2.1, -2.4, 1.9, 0.3)
     case 'aviary': return [...filled(-1.6, 0.1, -1.1, 1.1), ...posts([-1.5, -2], [-1.5, 2])]
     case 'hatchery': return filled(-2.1, 2.1, -1.6, 1.6)

@@ -289,7 +289,7 @@ export function landColliders(level: BreachLevel, land: LandLevel): Collider[] {
       const y = foot(s.at), rise = standLies((x, z) => foot({ x, z }), s)
       standBodies(s).flatMap((p) => lengthsOf(p.shape, rise).map((shape) => ({ ...p, shape }))).forEach((p, i) => {
         const mid = middleOf(p.shape), by = y + rise(mid.x, mid.z), top = p.to ?? s.top
-        out.push(body(i === 0 ? s.id : `${s.id}#${i}`, p.shape, s.at, top, top > 0 ? { band: { from: by + (p.from ?? -0.5), to: by + top } } : {}))
+        out.push(body(i === 0 ? s.id : `${s.id}#${p.name ?? ''}${i}`, p.shape, s.at, top, top > 0 ? { band: { from: by + (p.from ?? -0.5), to: by + top } } : {}))
       })
     }
   }
