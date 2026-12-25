@@ -11,7 +11,7 @@ import type { PairMind } from '../../contract/prowl.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { TIDE } from '../data/tide.ts'
 import { distance, scale, add, sub, type Vec2 } from '../geom/vec2.ts'
-import { openBetween } from '../ground/sight.ts'
+import { youSee } from '../ground/sight.ts'
 import { groundAt } from '../ground/world.ts'
 import { tickOf } from '../ids.ts'
 import { NOWHERE } from '../journey/byRoad.ts'
@@ -100,7 +100,7 @@ export function stepTide(level: BreachLevel, b: BreachState, events: GameEvent[]
   if (was !== undefined && a !== undefined && a.mode !== 'dead' && mind?.knows === 'guarding' && mind.guards?.looks !== undefined) {
     const { player } = b, near = player.underground === null && distance(player.at, a.at) <= TIDE.one.sees
     let one = was
-    if (one.seen === undefined && near && (b.tick as number) % 6 === 0 && openBetween(level, player.at, a.at, 1.6)) one = { ...one, seen: b.tick }
+    if (one.seen === undefined && near && (b.tick as number) % 6 === 0 && youSee(level, player, a)) one = { ...one, seen: b.tick }
     // He lets it be, and it has stood long enough: it says so to the others, and goes.
     if (one.goes === undefined && one.seen !== undefined && b.tick - one.seen >= ticks(TIDE.one.waits)) {
       one = { ...one, goes: b.tick }
