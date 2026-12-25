@@ -1179,7 +1179,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
         advisor.instruct({ key: said.text, text: said.text, pic: said.pic, go: leads ? () => { if (!askedAt) return; askedAt.there(); if (askedAt.cells.length) glideClear(askedAt.cells) } : null, ...(moment ? { close: () => { ownerSaid.add(moment); owner = null } } : {}) })
       }
       advisor.through(m.held !== null || m.running.holding === true)
-      // With something in hand a click by a name board is for the ground under it (day-3: his pool opened Juniper's card).
+      // With something in hand a click by a name board is for the ground under it (with a track in hand it opened the card).
       onLand.classList.toggle('hand', m.held !== null || m.running.holding === true)
       advisor.frame(seconds)
 

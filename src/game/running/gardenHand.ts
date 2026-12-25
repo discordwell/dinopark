@@ -140,7 +140,8 @@ const CSS = `
 .gd-plates div.bare{pointer-events:auto;cursor:pointer;border-style:dashed}
 .gd-ask{font:700 12px system-ui,sans-serif;padding:3px 1px 0}
 .gd-had button{text-align:left;flex:1 1 100%}.gd-had small{float:right;font-weight:500;color:var(--dim);padding-left:8px}
-.gd-hint{font-size:12px;color:var(--dim);display:flex;align-items:center;gap:6px}
+.gd-hint{font-size:12px;color:var(--dim);display:flex;flex-wrap:wrap;align-items:center;gap:3px 9px}
+.gd-hint span{white-space:nowrap}
 .gd-hint kbd{font:700 11px system-ui;border:1.5px solid var(--ink);border-radius:4px;padding:0 5px;color:var(--ink)}
 `
 
@@ -456,7 +457,7 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
         // What a thing in a pen is for, with it in hand (day-1 learned what a post is after days).
         if (held in COMES_TO) under += `<div class="gd-hint">${esc(PEN_HINT(COMES_TO[held as keyof typeof COMES_TO]))}</div>`
         const every = EVERY[held]
-        under += `<div class="gd-hint">${every ? esc(held === 'flowers' ? FIELD_HINT : DRAW_HINT) : ''}${SCENERY[held].run || held === 'flowers' ? '' : `<kbd>${esc(KEY.turn)}</kbd> ${esc(PIECE_BUTTON.turn)}`} <kbd>${esc(KEY.away)}</kbd> ${esc(PIECE_BUTTON.away)}</div>`
+        under += `<div class="gd-hint">${every ? `<span>${esc(held === 'flowers' ? FIELD_HINT : DRAW_HINT)}</span>` : ''}${SCENERY[held].run || held === 'flowers' ? '' : `<span><kbd>${esc(KEY.turn)}</kbd> ${esc(PIECE_BUTTON.turn)}</span>`}<span><kbd>${esc(KEY.away)}</kbd> ${esc(PIECE_BUTTON.away)}</span></div>`
       }
       return { tab: 'garden', small: true, tiles, ...(under ? { under } : {}) }
     },
