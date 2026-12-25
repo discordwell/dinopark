@@ -370,6 +370,14 @@ const across = (c: LandCrossing, p: { x: number; z: number }): number => {
   return t < -0.05 || t > 1.05 ? Infinity : Math.hypot(p.x - c.a.x - ux * t, p.z - c.a.z - uz * t)
 }
 
+/** One thing of the land's by itself, as it is drawn on its ground: for whoever asks how it stands (tools/play/restsOf.ts). */
+export function drawnAlone(land: LandLevel, s: LandStand | LandRun): T.Mesh {
+  const m = new Cut(lookStock('breach'))
+  if ('a' in s) run(m, groundOf(land), s)
+  else stand(m, groundOf(land), s)
+  return m.finish(false)
+}
+
 /** What stands on the ground, at the height of the ground under it. */
 function stand(m: Cut, g: Ground, s: LandStand): void {
   const y = surfaceAt(g, s.at.x, s.at.z)
