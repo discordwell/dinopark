@@ -62,6 +62,7 @@ import type { Stage } from '../../gfx/stage.ts'
 import { builtEntities, penEntities, wornBy } from '../builder/fbScene.ts'
 import { LETTER_CSS } from '../builder/letterCss.ts'
 import { looseAt } from '../builder/loose.ts'
+import { PLAN_LOOK } from '../../core/data/planLook.ts'
 import { wheelThrough } from '../builder/wheelThrough.ts'
 import { cratedBy, cutBy, cutRows } from '../../core/view/cutSays.ts'
 import { CRATED } from '../../core/view/gardenWords.ts'
@@ -1405,7 +1406,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
 
   // ---------------------------------------------------------------- the pointer, the wheel, the keys
   let press: { x: number; y: number; moved: boolean; grab: { x: number; z: number } | null; view: IslandView; button: number } | null = null
-  const keys = new Set<string>()
+  const keys = new Set<string>(), tapped = new Set<string>()
   /** The press has taken up a post of a gondola, or its cable. */
   let drags = false
   const clampView = (v: IslandView): IslandView => { const most = wholeIsle().half; return { ...scene.ashore(v.x, v.z), half: Math.max(NEAREST, Math.min(most, v.half)) } }
@@ -1486,6 +1487,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (e.target instanceof HTMLInputElement || control || r.escape) return
     keys.add(e.code)
     if (e.repeat) return
+    tapped.add(e.code)
     if (e.code === 'KeyR' && !(lines.has(active) && lines.now().turn())) garden.hand.holding() ? garden.hand.turn() : tool ? turnHand() : setAgain('turn')
     if (e.code === 'KeyZ') { if (saleLast && soldNow()) unsell(); else if (!garden.hand.undo()) unsell() }
     if (e.code === 'Escape' && breed.isOpen()) { breed.open(null); return }
@@ -1642,12 +1644,14 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         const x = s.x + f.x - f.y * 1.22, z = s.z + f.z - f.y * 1.22, k = Math.min(1, seconds * 2.2)
         view = { x: view.x + (x - view.x) * k, z: view.z + (z - view.z) * k, half: view.half + ((view.half > 92 ? 60 : view.half) - view.half) * k }
       }
-    } else if (keys.size) {
-      const pan = view.half * 1.5 * Math.min(seconds, 0.1)
-      const across = (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0)
-      const up = (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0) - (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0)
+    } else if (keys.size || tapped.size) {
+      // A key let go before the next frame moves the view a step all the same, as in the zoo (day-3, D86).
+      const down = (code: string): boolean => keys.has(code) || tapped.has(code), pan = view.half * 1.5 * ([...tapped].some((c) => !keys.has(c)) ? PLAN_LOOK.panStepSeconds : Math.min(seconds, 0.1))
+      const across = (down('KeyD') || down('ArrowRight') ? 1 : 0) - (down('KeyA') || down('ArrowLeft') ? 1 : 0)
+      const up = (down('KeyW') || down('ArrowUp') ? 1 : 0) - (down('KeyS') || down('ArrowDown') ? 1 : 0)
       if (across || up) view = clampView({ ...view, x: view.x + (across - 2 * up) * pan * Math.SQRT1_2, z: view.z + (-across - 2 * up) * pan * Math.SQRT1_2 })
     }
+    tapped.clear()
     followView()
     scene.look(view)
     updateHand()
