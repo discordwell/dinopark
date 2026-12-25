@@ -15,6 +15,7 @@ import { postFault } from './lineAct.ts'
 import { KIND, buildingById, cellOf, draftOf, inParcel, isLane, isPath, penById, squareCells, xOf, yOf, type Chalk, type CoasterBack, type CoasterStation, type Draft, type Drawing, type FbCoaster, type FbPark, type LinePost, type TrackNode, type Turn, type Way8 } from './park.ts'
 import { glassM, placeAt, sound, soundAfter, together, trackFaults, trackTunnels, tunnelsBy, wornNow, type Tunnel } from './tunnel.ts'
 import { TUNNEL } from '../data/tunnel.ts'
+import { setOut } from './pieces.ts'
 import { prune } from './ways.ts'
 
 export interface CoasterSet {

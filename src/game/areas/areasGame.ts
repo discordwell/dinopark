@@ -545,7 +545,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     }
     const stood = 'area' in a ? areaOf(r.isle, a.area as HeartId)?.site : undefined
     if (!enterNow({ tick: r.tick, kind: 'act', act: a })) return false
-    const boxed = stood && !(a.do === 'site' && a.action.type === 'decor') ? cratedBy(stood, areaOf(r.isle, a.area as HeartId)!.site) : null
+    const boxed = stood && 'area' in a && !(a.do === 'site' && a.action.type === 'decor') ? cratedBy(stood, areaOf(r.isle, a.area as HeartId)!.site) : null
     if (boxed) say(null, CRATED.did(boxed.names, boxed.n), 7)
     // As in the zoo: what was sold can be had back while the day lasts (D68).
     if (a.do === 'site' && a.action.type === 'sell') { saleLast = true; soldIn = a.area; const s = soldNow(); if (s) sold.show(s) }

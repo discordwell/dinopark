@@ -13,7 +13,8 @@ import { castIs, cornerSpot, refusedAt } from './pieces.ts'
 
 const PLATE = 'He only wanted a ride'
 const does = (park: FbPark, action: Action): FbPark => { const out = act(park, action); if (!out.ok) throw new Error(`${action.type}: ${out.refusal.code}`); return out.park }
-const bare: FbPark = { ...settled(playRunning(3, 'careful', { days: 9, leaves: true, lines: 'good', coasters: 'good' }).run), cashM: 400 }
+// The builder has built over one of his own already.
+const bare = ((): FbPark => { const { crated: _, ...park } = settled(playRunning(3, 'careful', { days: 9, leaves: true, lines: 'good', coasters: 'good' }).run); return { ...park, cashM: 400 } })()
 /** The zoo with a statue that has a plate on it, on ground a pen could take. */
 const [pen] = bare.pens, spare = Array.from({ length: N }, (_, c) => c).filter((c) => c % W < W - 6 && act(bare, { type: 'pen', species: 'gallimimus', corner: c, turn: 'south', fence: 'wire' }).ok)
 const corner = spare[Math.floor(spare.length / 2)]!, spot = cornerSpot(corner + 1 + W)

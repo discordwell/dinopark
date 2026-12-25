@@ -10,6 +10,7 @@ import { cabinsFirst, cabinsMost, headM, lineById, passesOf, postAt, readLine, r
 import { H, KIND, TURNS, W, buildingById, cellOf, cheb, draftOf, endsOf, inParcel, isLane, isPath, isSolid, penEnds, squareCells, xOf, yOf, type Draft, type FbLine, type FbPark, type LineBack, type LinePost, type Turn } from './park.ts'
 import { TUNNEL } from '../data/tunnel.ts'
 import { glassCells, lineMouth, lineTunnels, lineWays, mouthsIn, placeAt, tunnelsBy, wornNow, type Tunnel } from './tunnel.ts'
+import { setOut } from './pieces.ts'
 import { prune } from './ways.ts'
 
 /** What the player may set on a standing line; the colours, the name and the tune cost nothing and change no number. */
