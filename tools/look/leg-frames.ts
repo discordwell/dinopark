@@ -74,7 +74,8 @@ else {
     page.on('pageerror', (e) => console.log(`PAGE ERROR ${e.message}`))
     await page.addInitScript(() => { Object.assign(window, { __fpNoHeld: true }) })
     for (const [i, spec] of eyes.entries()) {
-      const eye = eyeOf(spec)
+      let eye: Eye
+      try { eye = eyeOf(spec) } catch { console.log(`${i} ${spec}: none here`); continue }
       await mkdir(served, { recursive: true })
       await writeFile(join(served, `${name}-${i}.json`), JSON.stringify(stood(eye)))
       await page.goto('about:blank')
