@@ -162,7 +162,7 @@ function ofStand(s: LandStand): Piece[] {
     case 'skip': return block(half + r, 1.06 * r)
     case 'shed': return hut(-0.86 * r - 0.04, 0.86 * r + 0.04, -0.72 * r - 0.04, 0.72 * r + 0.1, 0.4)
     case 'log': return block(half, 0.95 * r)
-    case 'bed': return block(2.15, r)
+    case 'bed': return block(2.42, r)
     case 'seat': return block(half + 0.16, 1.05 * r)
     case 'mark': return markBodies(s.of)
     default: return half === 0 ? [{ shape: round(0, 0, r) }] : [{ shape: line(-half, 0, half, 0, r) }]

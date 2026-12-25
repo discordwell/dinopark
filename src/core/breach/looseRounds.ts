@@ -21,6 +21,7 @@ import { builtColliders, inArea } from '../../level/built.ts'
 import { clearBelow, depthUnder } from './roomPlace.ts'
 import { doorRelaysOf } from './power.ts'
 import { isStair, onStair } from '../land/stair.ts'
+import { withKiosks } from './kiosks.ts'
 
 /** Whether rounds can lie at `p`, seen and walked to from `from`: on the site, nothing within a hand's width that stops a walk, nothing between. */
 function lies(level: BreachLevel, p: Vec2, from: Vec2): boolean {
@@ -86,15 +87,15 @@ export function layLooseRounds(level: BreachLevel): readonly LooseRounds[] {
     return side === undefined ? [] : [{ at: add(mid, scale(side, Math.max(0, (side.x === 0 ? max.z - min.z : max.x - min.x) / 2 - 0.22))), on: band.to }]
   })
   const rng = createRng(level.seed).fork('tops')
-  // And in one area of two a roll of dressing on one more (R372).
-  const rolls = createRng(level.seed).fork('rolls').next() < LOOSE.onTops.rolls && level.rooms?.some((r) => r.hall !== undefined) === true ? 1 : 0
+  // And in one area of two a roll of dressing on one more (R372): by the area's own chance (till R374 by the island's alone, so a night had one in each of its areas or in none).
+  const hall = level.rooms?.find((r) => r.hall !== undefined)?.hall, rolls = hall !== undefined && createRng(level.seed).fork(`rolls:${hall}`).next() < LOOSE.onTops.rolls ? 1 : 0
   for (let n = 0; n < LOOSE.onTops.places + rolls && tops.length > 0; n++) {
     const [t] = tops.splice(rng.int(tops.length), 1), roll = n >= LOOSE.onTops.places
     out.push({ id: out.length, at: t!.at, on: t!.on, facing: (out.length * 2.399) % (2 * Math.PI), what: roll ? 'roll' : 'rounds', rounds: roll ? 0 : LOOSE.onTops.each })
   }
   // And under the lamp at the top of the tower by the stables' road, for whoever climbs up into its light (R374).
   for (const s of level.land?.stands.filter(isStair) ?? []) { const { at, high } = onStair(s); out.push({ id: out.length, at, on: groundAt(level, s.at) + high, facing: (out.length * 2.399) % (2 * Math.PI), what: 'rounds', rounds: LOOSE.onStair }) }
-  return out
+  return withKiosks(level, out, (p) => lies(level, p, p))
 }
 
 /**

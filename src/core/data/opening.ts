@@ -85,6 +85,8 @@ export const OPENING = {
   /** R51 `door`: you shut it by holding use within this many metres of it, for this long. */
   doorReachMetres: 1.5,
   doorShutSeconds: 1.5,
+  /** R374: how long his own arm takes to it where he holds no key and nothing can take him any more. */
+  ownArmSeconds: 3,
   /**
    * Round ten (2026-12-18, the brief's step 5; strangers D, E and F: letting go of the keys at "HOLD E
    * TO SHUT THE DOOR" and pressing E two seconds later had you caught): from the moment you reach the

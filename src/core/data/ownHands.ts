@@ -144,6 +144,13 @@ export const LOOSE = {
 } as const
 
 /**
+ * R374 (far-6, 1870: "The lit kiosks with the dark handprint: I went to one after another for an hour. Nothing was ever in them"; 228's ruling: "a light that is lit promises. A third of the
+ * kiosks hold something small (a roll, a round or two out of the same number as now); the others are not lit"): where on its counter, in its own frame, it lies, and how far
+ * before its middle one stands to take it. What lies there is taken from the area's other rounds, the largest heaps first, down to `leaves` each.
+ */
+export const KIOSKS = { share: 1 / 3, on: { x: 0.45, y: 1.2, z: 1.4 }, before: 2.15, leaves: 2 } as const
+
+/**
  * The deafness of it: a revolver's shot leaves your ears ringing (src/game/sound): the world drops by `db` and comes back over `backSeconds`.
  * That is what it costs you; `REVOLVER.heardCells` is what it tells the park.
  */

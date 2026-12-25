@@ -132,6 +132,8 @@ function bigOn(of: BigOut, lies: Lies): LevelAnimal {
   return { ...of, pen: BIG_PEN as PenId, state: 'headline', cause: { kind: 'scatter' }, cells: [cellOfWorld(at, M)!] }
 }
 const BIG_PEN = 991
+/** A hut's door, from its middle (the art's own: station.security). */
+const STATION_DOOR = { x: -1.9, z: 1.9 } as const
 /** A number no pen has, for the road's own large one: after those that got away, who go before it (jeep.ts `whoCrosses`). */
 const WILD_PEN = 990
 
@@ -204,7 +206,12 @@ export function roadNight(spec: RoadSpec, from: Pick<BreachAct, 'version' | 'see
   }
   const solid: BreachLevel = { ...bare, geometry: { ...bare.geometry, colliders: [...bare.geometry.colliders, ...(town === undefined ? [] : townWallAcross(town, ROAD_GROUND)), ...landColliders(bare, land)] } }
   const tall = withHeights(solid, park, from.risk)
-  const level: BreachLevel = withAid(withStrays({ ...tall, ...prowlLevelOf(tall, park) }, park))
+  const strayed = withStrays({ ...tall, ...prowlLevelOf(tall, park) }, park)
+  // R375: no large one, its own or one that got away, has its ground nearer than that to a hut's door: he goes to the huts since each has something for him (walked over the same 92 roads: no bite of theirs
+  // before the boxes, two with them).
+  const doors = huts.map((c) => { const at = cellCentreWorld(c, M); return { x: at.x + STATION_DOOR.x, z: at.z + STATION_DOOR.z } })
+  const clear = (c: SiteCell): boolean => { const at = cellCentreWorld(c, M); return doors.every((d) => { const [dx, dz] = [Math.max(0, Math.abs(d.x - at.x) - M / 2), Math.max(0, Math.abs(d.z - at.z) - M / 2)]; return dx * dx + dz * dz >= ROAD_LIFE.wild.offDoors * ROAD_LIFE.wild.offDoors }) }
+  const level: BreachLevel = withAid({ ...strayed, territories: strayed.territories.map((t) => ({ ...t, cells: t.cells.filter(clear) })) })
   const actors = spawnActors(level)
   const tick = tickOf(0)
   const base = startBreach(park, from.risk, level)

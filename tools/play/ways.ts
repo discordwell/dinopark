@@ -14,7 +14,7 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { deserialize, serialize } from 'node:v8'
 import { IDLE_INPUT, type BreachState, type FirstPersonInput } from '../../src/contract/breach.ts'
-import type { BreachAct } from '../../src/contract/game.ts'
+import type { BreachAct, GameEvent } from '../../src/contract/game.ts'
 import type { ActorId } from '../../src/contract/ids.ts'
 import { advanceBreach } from '../../src/core/acts/breach.ts'
 import { playIsle } from '../../src/core/areas/play.ts'
@@ -57,6 +57,9 @@ function isleOf(seed: number, days: number): Isle {
 
 const has = (b: BreachState): number => { const g = gunRounds(b); return g.revolver + (g.rifle ?? 0) + (b.hands?.loose ?? 0) }
 const free = (b: BreachState): boolean => b.opening === null && b.armed && b.player.inside === null && b.player.underground === null && b.player.up === undefined && b.leaving === undefined && b.rooms?.move === undefined && b.player.jeep === undefined
+
+/** On his feet below ground, at nothing. */
+const below = (b: BreachState): boolean => b.player.underground !== null && b.rooms?.move === undefined && b.rooms?.peek === undefined && b.leaving === undefined
 
 /** Whether a step on he would have to go down to fit, or stands under something now. */
 function ducks({ level, breach: b }: BreachAct, input: FirstPersonInput): boolean {
@@ -103,13 +106,16 @@ export function player(way: Way): (act: BreachAct, still?: number) => FirstPerso
     return walksOn(act) ?? { ...step.input, crouch: step.input.crouch && ducks(act, step.input), sprint: step.input.moveZ > 0 && (way === 'run' || step.input.sprint) }
   }
   /** Till when he goes on upright: the careful feet stood two minutes on one spot, as they do below where something waits over a hatch, and a person would try another way. */
-  let bold = -1, read = 0, other = -1, shuns: BotMind['rooms']
+  let dodge = { yaw: 0, until: -1e9, n: 0 }, bold = -1, read = 0, other = -1, shuns: BotMind['rooms']
   const afresh = (m: BotMind): BotMind => (shuns === undefined ? m : { ...m, rooms: shuns })
   return (act, still = 0) => {
     const b = act.breach, tick = b.tick as number
     // Against a wall where he takes the way to be, upright, he looks at the paper afresh, as one does who sees the wall.
     if (still < 40 * TICK_HZ) read = 0
     else if (still - read > 40 * TICK_HZ) { read = still; bot = afresh(FRESH_MIND) }
+    // A minute on one spot in the open: a step back and to a side, another side each time, as one does before a log (a road, seed 19: its net had no way from beside one, and it pressed on at that for seven minutes).
+    if (still > 60 * TICK_HZ && tick > dodge.until + 18 * TICK_HZ && (free(b) || below(b))) dodge = { yaw: b.player.yaw + Math.PI + [0.6, -0.6, 1.3, -1.3][dodge.n % 4]!, until: tick + 1.6 * TICK_HZ, n: dodge.n + 1 }
+    if (tick < dodge.until && (free(b) || below(b))) return { ...IDLE_INPUT, moveZ: 1, yawDelta: Math.atan2(Math.sin(dodge.yaw - b.player.yaw), Math.cos(dodge.yaw - b.player.yaw)) }
     // Longer still, at one way in or before a house (the safari lodge, seed 9): he tries another.
     if (still > 160 * TICK_HZ && tick > other && b.rooms !== undefined && b.player.underground === null) {
       other = tick + 120 * TICK_HZ
@@ -138,7 +144,7 @@ export function player(way: Way): (act: BreachAct, still?: number) => FirstPerso
   }
 }
 
-export function playNight(seed: number, days: number, way: Way, most: number, say: (text: string) => void = () => {}, keep?: string, roads?: string, from?: string) {
+export function playNight(seed: number, days: number, way: Way, most: number, say: (text: string) => void = () => {}, keep?: string, roads?: string, from?: string, watch?: (act: BreachAct, events: readonly GameEvent[], tick: number) => void) {
   const isle = isleOf(seed, days), cut = cutJourney(isle)
   if (cut === null) return { way, seed, days, ended: 'no night' }
   let act: BreachAct = from !== undefined ? nextLeg(isle, deserialize(readFileSync(from)) as BreachAct) : { ...withOneNight(atTheDoor(cut.act), { built: cut.built, how: layingOf(isle, cut.act.journey!) }), journey: cut.act.journey! }
@@ -199,6 +205,7 @@ export function playNight(seed: number, days: number, way: Way, most: number, sa
     if (n.fell3 === 0 && (next.state.breach.hands?.fell ?? 0) >= 3) n.fell3 = Math.round(ticks / TICK_HZ / 6) / 10
     if (from !== undefined && again) { done(); return row('again') }
     act = next.state
+    watch?.(act, next.events, ticks)
     const b = act.breach, gained = has(b) - before + shots
     if (!again && gained > 0 && b.opening === null) { n.found += gained; leg.found += gained }
     if (b.hurt !== undefined) n.bled++

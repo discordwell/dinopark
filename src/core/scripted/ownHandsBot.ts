@@ -56,9 +56,9 @@ export function errandOf(level: BreachLevel, b: BreachState, shunned: readonly s
   const you = b.player.at
   const set = levelColliders(level)
   const loose = looseNow(level, b)
-    .filter((r) => r.zone === undefined && (r.what !== 'roll' || h.roll !== true) && !h.taken.includes(r.id) && !shunned.includes(`rounds:${r.id}`) && distance(r.at, you) <= HANDS_BOT.looseMetres && lineOfSight(set, you, r.at))
+    .filter((r) => r.zone === undefined && (r.what !== 'roll' || h.roll !== true) && !h.taken.includes(r.id) && !shunned.includes(`rounds:${r.id}`) && distance(r.at, you) <= HANDS_BOT.looseMetres && lineOfSight(set, you, r.before ?? r.at))
     .sort((x, y) => distance(x.at, you) - distance(y.at, you))[0]
-  if (loose !== undefined) return { key: `rounds:${loose.id}`, stand: loose.at, at: loose.at }
+  if (loose !== undefined) return { key: `rounds:${loose.id}`, stand: loose.before ?? loose.at, at: loose.at }
   // R333: hurt, the box of a hut whose sign says it has one.
   // And whole, with none in the coat, to take along (R372).
   const wants = b.hurt !== undefined || h.roll !== true

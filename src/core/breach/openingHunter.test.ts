@@ -88,6 +88,13 @@ describe('the raptor in the room sees what moves and goes past what is still', (
       expect(p.act.breach.dead).toEqual([])
     }
   })
+  // far-6, 111 to 120: "a raptor frozen in mid air until I guessed E" (R374).
+  test('one whose guard has fallen and who holds no key at the door has it shut by his own arm, on the animal', () => {
+    const p = play(60, (a, t) => (t < 14 ? { ...IDLE_INPUT, moveX: t % 2 < 1 ? 1 : -1 } : a.breach.opening?.beat === 'door' ? IDLE_INPUT : out(a, {})))
+    expect(saves(p)).toHaveLength(1)
+    expect(p.events.some(({ e }) => e.kind === 'doorSlam')).toBe(true)
+    expect(p.act.breach.opening).toBeNull()
+  })
   test('the guard lost here stays lost when the night begins again', () => {
     const after = play(60, (a, t) => (t < 14 ? { ...IDLE_INPUT, moveX: t % 2 < 1 ? 1 : -1 } : out(a, {})))
     expect(after.act.breach.opening).toBeNull()
