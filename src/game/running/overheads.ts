@@ -10,6 +10,7 @@ import { twoRows } from '../../core/view/twoRows.ts'
 import type { HandLine, SaysIcon } from '../../core/view/runView.ts'
 import type { Thought } from '../../core/running/state.ts'
 import { esc } from '../builder/panels.ts'
+import { isPressed } from '../builder/press.ts'
 
 const CSS = `
 .run-over{position:absolute;inset:0;overflow:hidden;pointer-events:none}
@@ -210,7 +211,7 @@ export function createOverheads(overlay: HTMLElement, toScreen: (x: number, z: n
       if (!lines?.length || !at) return
       const two = twoRows(lines), html = two.rows.map((row, i) => `<div>${row.map((l) => `${l.icon === 'money' ? COIN : picture(l.icon)}<span class="${l.bad ? 'bad' : ''}">${esc(l.text)}</span>`).join('')}${i === 0 ? two.left.map((l) => (l.icon === 'money' ? '' : picture(l.icon)).replace('<svg', '<svg class="left"')).join('') : ''}</div>`).join('') +
         (asks.length ? `<div class="asks">${asks.map((a) => `<button data-action="${a.action}" class="${a.main ? 'main' : ''}">${esc(a.says)}</button>`).join('')}</div>` : '')
-      if (html !== handHtml) handEl.innerHTML = handHtml = html
+      if (html !== handHtml && !isPressed(handEl)) handEl.innerHTML = handHtml = html
       const w = wide(handEl), h = tall(handEl)
       const under = foot && foot.y + 12 + h < innerHeight - (ADVISOR * words()) ? { x: foot.x - w / 2, y: foot.y + 12 } : null
       const panels = boxesOf(`${TOP}, ${RIGHT}, .fb-pal`)

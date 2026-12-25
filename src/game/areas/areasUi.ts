@@ -32,6 +32,7 @@ import type { Shelf as OwnShelf, Tile, Where } from '../../core/areas/where.ts'
 import type { Wish } from '../../core/areas/wishes.ts'
 import { PART_NAME, animalName } from '../../core/view/fbWords.ts'
 import { esc, money, moneyDelta } from '../builder/panels.ts'
+import { isPressed } from '../builder/press.ts'
 import { besideHand, type Rect } from '../builder/boxPlace.ts'
 import { createTwice, isMuch } from '../running/twice.ts'
 import { shelfTiles, type Shelf } from '../builder/shelves.ts'
@@ -331,7 +332,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
   const twice = createTwice()
   let cashNow = 0
   const htmls = new Map<HTMLElement, string>()
-  const set = (p: HTMLElement, html: string): void => { if (htmls.get(p) !== html) { htmls.set(p, html); p.innerHTML = html } }
+  const set = (p: HTMLElement, html: string): void => { if (htmls.get(p) !== html && !isPressed(p)) { htmls.set(p, html); p.innerHTML = html } }
   const hidden = (p: HTMLElement, h: boolean): void => { if (p.hidden !== h) p.hidden = h }
 
   el.addEventListener('click', (e) => {

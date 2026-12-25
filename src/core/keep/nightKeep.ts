@@ -18,7 +18,7 @@ import type { Isle } from '../areas/state.ts'
 import { startJourney } from '../journey/areas.ts'
 import { wayOutWhole } from '../breach/animals/bigOneNight.ts'
 import { insideOf, movePlayer } from '../breach/player.ts'
-import { clearBelow, zoneBelow } from '../breach/roomPlace.ts'
+import { clearBelow, inTheRoom, stoodIn, zoneBelow } from '../breach/roomPlace.ts'
 import { PLAYER } from '../data/breach.ts'
 import { HEIGHTS } from '../data/ground.ts'
 import { TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
@@ -81,7 +81,7 @@ const NEAR = 30
 /** You where you stood, on today's ground: in the room or the tunnel you were in, or on the nearest open place; out of a cabin and off a ladder. */
 function standing(level: BreachLevel, you: PlayerState, start: PlayerState): PlayerState {
   const { up: _up, fell: _fell, jeep: _jeep, feet, stoppedMetres: _stopped, ...rest } = you, room = zoneBelow(level, you)
-  if (room) return { ...rest, at: clearBelow(room, you.at) ? you.at : room.room.at, inside: null }
+  if (room) return { ...rest, at: clearBelow(room, you.at) ? you.at : stoodIn(room, start.at), inside: null }
   const world = worldOf(level), y = feet ?? groundAt(level, you.at), floor = floorAt(world, you.at, y)
   if (Math.abs(floor - y) <= HEIGHTS.step && fitsAt(world, you.at, floor, PLAYER.radius, HEIGHTS.you.stand)) return { ...rest, underground: null, feet: floor, inside: insideOf(level, you.at) }
   const near = openNear(level, 'person', { ...you.at, y }, NEAR)
@@ -152,6 +152,13 @@ function plays(act: BreachAct): boolean {
   return [at.breach.player, ...at.breach.actors].every((b) => Number.isFinite(b.at.x) && Number.isFinite(b.at.z))
 }
 
+/** One left where he had woken inside what stands in a hall (roomPlace.ts stoodIn): he is out of it, on the floor beside. */
+function letOut(level: BreachLevel, was: BreachState): BreachState {
+  const room = zoneBelow(level, was.player), { at } = was.player
+  if (room === undefined || was.rooms?.move !== undefined || !inTheRoom(room, at) || clearBelow(room, at)) return was
+  return { ...was, player: { ...was.player, at: stoodIn(room, was.rooms?.last?.snapshot.player.at ?? at) } }
+}
+
 /** A night as it was left, on `laid`: the same night fresh laid by today's rules on the island it was cut from. Null where this build can make nothing of it. */
 export function openNight(text: string, laid: BreachAct): BreachAct | null {
   try {
@@ -161,7 +168,7 @@ export function openNight(text: string, laid: BreachAct): BreachAct | null {
     if (typeof read?.tick !== 'number' || !read.player || !Array.isArray(read.actors)) return null
     const was = asOfToday(read, laid.breach)
     if (was.opening === null) wayOutWhole(laid.level)
-    const ways = [...(file.ground !== undefined && file.ground === laid.ground ? [(): BreachState => was] : []), (): BreachState => onOtherGround(was, laid)]
+    const ways = [...(file.ground !== undefined && file.ground === laid.ground ? [(): BreachState => letOut(laid.level, was)] : []), (): BreachState => onOtherGround(was, laid)]
     for (const way of ways) {
       try {
         const act = { ...laid, breach: way() }
