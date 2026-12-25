@@ -25,7 +25,7 @@ export interface TickInput extends FirstPersonInput {
   readonly mapInjected?: true
   /**
    * 2026-12-23 (playtest one-3 held C and stood all the while, then tapped it to stand and crawled for fifty seconds): each press of C
-   * gets you down or up, and a run begun stands you up (breachInput, `&night=one`). R366, 2026-12-24 (far-5 held it, and stood where he meant to be down): it is
+   * gets you down or up, and a run begun stands you up (breachInput, `&night=one`). R369, 2026-12-24 (far-5 held it, and stood where he meant to be down): it is
    * both. Pressed, it stays; held for HELD_TICKS and more, it is for as long as it is held. Absent: up.
    */
   readonly staysDown?: true

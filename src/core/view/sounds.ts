@@ -73,7 +73,7 @@ export interface BreachHearing {
  */
 export const ROLL_CALL = { answered: /, with you[.,]/, silent: /, (no answer|taken in [^.]*)\.$/ } as const
 
-/** R366: what is shut answers the hand as what it is (src/core/breach/shutThings.ts). */
+/** R369: what is shut answers the hand as what it is (src/core/breach/shutThings.ts). */
 const SHUT_SOUNDS = {
   gate: 'step.bump.gate', back: 'relay.already', front: 'door.barred', roomDoor: 'door.barred', cupboard: 'aid.lid', gunRack: 'gate.clack', car: 'door.barred', crate: 'relay.already', kiosk: 'gate.clack', cage: 'gate.clack', machine: 'station.dead',
 } as const satisfies Record<ShutKind, SoundName>

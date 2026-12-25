@@ -4,7 +4,7 @@ export const HOUSE_MOVES = {
   seenMetres: 48,
   heardMetres: 60,
   /**
-   * R366 (far-5, 380 to 660 s: "lift doors shutting on something", at first wonderful, "later a loop"): from farther than `near` a thing is heard for the first
+   * R369 (far-5, 380 to 660 s: "lift doors shutting on something", at first wonderful, "later a loop"): from farther than `near` a thing is heard for the first
    * `tells` seconds of every `every` and then rests; near it, it goes on. Each kind by a clock of its own (`from`).
    */
   tells: { near: 15, seconds: 26, every: 110, from: { lift: 0, belt: 48, swings: 78 } },

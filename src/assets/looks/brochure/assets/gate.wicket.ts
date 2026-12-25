@@ -28,7 +28,7 @@ export default define('gate.wicket', (press, variant) => {
   m.box('#e4b04c', 0, 2.657, 0, 2.44, 0.29, 0.56)
   m.box(ink, 0, 2.94, 0, 1, 1, 0.56)
   m.shadowShape((c) => c.panel(ink, 0, 2.57, 0, 8, 0.47))
-  // R366: from outside, the keepers' lantern on its post: behind this gate is a way down, and behind the animals' great one is none.
+  // R369: from outside, the keepers' lantern on its post: behind this gate is a way down, and behind the animals' great one is none.
   m.surface = tile.enamel
   m.at([-1.02, 1.42, 0.27], 0, () => keepersLantern(m), 0.8)
   const root = m.finish()

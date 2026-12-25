@@ -127,7 +127,7 @@ export interface HandsTick {
 }
 
 /**
- * R366 (far-4, 107 and 184: two rounds taken off the ground, the key pressed to see, "nothing to put in", and never learned what they were): the cylinder's key
+ * R369 (far-4, 107 and 184: two rounds taken off the ground, the key pressed to see, "nothing to put in", and never learned what they were): the cylinder's key
  * pressed does what held it does. Let go of while it still swings out, the hands go on: a look, and whatever the coat has for it. Any of what stops a look stops it.
  */
 export function pressedOpen(b: BreachState, given: FirstPersonInput): BreachState {

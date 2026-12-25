@@ -195,7 +195,7 @@ export const SPARE_CENTER = { openMetres: 4 } as const
  * art/doors: a pen's gate at night is drawn as variant `nightVariant + penNumber` (numbered posts, open
  * with tracks leading out, shut with a locking seam), the builder's day gate as `penNumber`.
  */
-export const PEN_GATE = { nightVariant: 100, /** R366: unlit, a chain round its leaves. */ chainedVariant: 400 } as const
+export const PEN_GATE = { nightVariant: 100, /** R369: unlit, a chain round its leaves. */ chainedVariant: 400 } as const
 
 /**
  * art/left: the station room's variants. Lit, nobody on watch (R108, R116: no member is drawn waiting): `brass` + the

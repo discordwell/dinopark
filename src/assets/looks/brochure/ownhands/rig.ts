@@ -620,7 +620,7 @@ function reaching(r: Reach, s: number, hurt: boolean): Wrist {
   const reach = wrist.length()
   const most = working ? ARM + 0.16 : ARM
   if (reach > most) wrist.multiplyScalar(most / reach)
-  // R366: the hand gone out is how he knows that E does something (far-5, 769 and 788), so it is seen to be out: to what lies at his feet it points down from the
+  // R369: the hand gone out is how he knows that E does something (far-5, 769 and 788), so it is seen to be out: to what lies at his feet it points down from the
   // frame's lower edge, and is not itself below it.
   if (!working && wrist.y < SEEN_DOWN * wrist.z) { wrist.z = Math.min(wrist.z, -0.42); wrist.y = SEEN_DOWN * wrist.z }
   // Too near the eye it would fill the picture: a hand is never held against the face.

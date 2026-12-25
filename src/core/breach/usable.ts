@@ -230,7 +230,7 @@ export function usableOf(level: BreachLevel, b: UsableFrom): Usable | null {
     if (t.zone === undefined && level.heights !== undefined && (t.what === 'radio' || t.what === 'aid') && !clear(level, yourEye(level, b.player), { ...p, y: t.at.y + 0.2 })) return
     found.push({ u: { kind: 'locked', thing: t, at: { x: p.x, y: t.at.y, z: p.z } }, off: Math.PI + offLook(at, yaw, p) })
   }
-  // R366: and behind those what is shut of the night's own (shutThings.ts), in plain sight and at the height of his hands.
+  // R369: and behind those what is shut of the night's own (shutThings.ts), in plain sight and at the height of his hands.
   const shut = (t: LockedThing, feet: number): void => {
     const p = handOn(t, at), far = gap(p, at)
     if (far > ARM.metres.locked || Math.abs(t.at.y - feet - 1.1) > 0.9 || offLook(at, yaw, p) > radians(ARM.lookDegrees)) return

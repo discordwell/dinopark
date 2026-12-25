@@ -215,7 +215,7 @@ function armBySide(road: RoadLevel, off: number): number {
 }
 
 /**
- * R366 (far-5, 1734: "at the first fork nobody asked me which way; whether A and D were obeyed there I could not tell"): which of the two lamps on its dashboard
+ * R369 (far-5, 1734: "at the first fork nobody asked me which way; whether A and D were obeyed there I could not tell"): which of the two lamps on its dashboard
  * blinks as it comes to a fork, by the side he keeps to: the way it will go. -1 left, 1 right, 0 straight on; null: no fork near, or well past it.
  */
 export function signals(road: RoadLevel, n: JeepNight): -1 | 0 | 1 | null {

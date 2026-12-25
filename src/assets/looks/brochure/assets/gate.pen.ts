@@ -27,7 +27,7 @@ import { plaque } from '../plaque.ts'
 export default define('gate.pen', (press, variant) => {
   const m = new Cut(press)
   const reinforced = m.night && variant >= 100
-  // R366 (far-5, 522 to 560: lit as if it were the way in, and dead): where the keepers have a gate of their own this one is its animals', unlit and chained.
+  // R369 (far-5, 522 to 560: lit as if it were the way in, and dead): where the keepers have a gate of their own this one is its animals', unlit and chained.
   const chained = m.night && variant >= 400
   const structure = sea
   for (const x of [-3.36, 3.36]) {

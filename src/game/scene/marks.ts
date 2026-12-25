@@ -232,7 +232,7 @@ export function createMarks(print: NightPrint): Marks {
           const c = isRed ? red : typeof kind === 'object' && 'phase' in kind ? warm : kind === 'stairs' ? STAIRS_INK : kind === 'walk' ? warm : white
           rect(left, bottom, width, height, [value * c[0], value * c[1], value * c[2]], [u, v, -view.z - FAR_LIGHTS.pull, 0])
         }
-        // R366 (far-5, 265 to 585: "a small white point hangs in the sky over the pen from everywhere: what is it?"): a street lamp past the fog had nothing under it.
+        // R369 (far-5, 265 to 585: "a small white point hangs in the sky over the pen from everywhere: what is it?"): a street lamp past the fog had nothing under it.
         // Its post stands under its light, and what it lights lies at its foot.
         if (drawn && kind === 'walk' && range > LAMP_POST.from) {
           const value = Math.min(1, (range - LAMP_POST.from) / LAMP_POST.over) * strokes[0]![4]

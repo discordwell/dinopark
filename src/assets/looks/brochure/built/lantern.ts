@@ -1,5 +1,5 @@
 /**
- * R366: the keepers' lantern, lit from within, a hatch's lid on every side one comes from: by each door of a house their hatch lies in (hatchSign), and on each
+ * R369: the keepers' lantern, lit from within, a hatch's lid on every side one comes from: by each door of a house their hatch lies in (hatchSign), and on each
  * of their gates. Where it hangs, the way down is behind it; it hangs nowhere else.
  */
 import { ink, tile, type Cut } from '../ink.ts'

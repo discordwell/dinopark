@@ -1,5 +1,5 @@
 /**
- * R366, 2026-12-24 (playtest far-5, 522 to 560: E on the bar, the posts and the box of a pen's great gate, "no rattle, no word. Dead end that says nothing = bad
+ * R369, 2026-12-24 (playtest far-5, 522 to 560: E on the bar, the posts and the box of a pen's great gate, "no rattle, no word. Dead end that says nothing = bad
  * moment"; far-4: a jeep by a hut, a crate with a badge, a kiosk): the rest of what looks as if E would do something and is shut. Each kind is listed once here and
  * found by where the night drew it, never by hand: it rattles, clacks or knocks. The hand goes out to the first of a kind and, once he has tried that one, to no
  * other like it; E at another answers all the same. `locked.ts` has what was asked for before, each by itself.

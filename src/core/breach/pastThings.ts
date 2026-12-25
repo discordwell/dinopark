@@ -25,7 +25,7 @@ const topOf = (c: Collider): number => c.top ?? c.band?.to ?? Infinity
 
 /**
  * Whether he gets over it from ground at `ground`: what is no higher than his waist over it; and what is itself no higher than a packing case, standing by him on a bank or on the level
- * (R366; far-5, 1435 to 1449: held between two of them, "invisible at the feet"; a flower bed on a slope held whoever came to it from below).
+ * (R369; far-5, 1435 to 1449: held between two of them, "invisible at the feet"; a flower bed on a slope held whoever came to it from below).
  */
 export function getsOver(c: Collider, ground: number): boolean {
   if (!standsAbout(c)) return false

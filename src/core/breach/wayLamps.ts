@@ -68,7 +68,7 @@ export function walkAndLamps(level: BreachLevel, park: ParkState): { readonly po
 }
 
 /**
- * Where a hut's own lamp stands: before its west corner; on a road at whichever corner is clear of the wheels' way (R366; far-5, 1732 to 1735: "a lamp post stands
+ * Where a hut's own lamp stands: before its west corner; on a road at whichever corner is clear of the wheels' way (R369; far-5, 1732 to 1735: "a lamp post stands
  * straight on the bonnet and is gone").
  */
 export function stationLampAt(level: Pick<BreachLevel, 'cellWorldMetres' | 'road'>, cell: SiteCell): Vec2 {

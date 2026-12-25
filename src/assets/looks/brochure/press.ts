@@ -268,7 +268,7 @@ function printShop(night: boolean) {
       ${signFragment}
       uniform bool printInk;
       // A plate's own marks lie in boxes of it (weathering.ts MARKS), each with a bare place of the same courses 'bare' texels off. A square of the ground or
-      // the wall has one of them, or as a rule none (R366; far-5, 483 and 490: "the claw marks on every second slab are one picture repeated: cheap").
+      // the wall has one of them, or as a rule none (R369; far-5, 483 and 490: "the claw marks on every second slab are one picture repeated: cheap").
       vec3 markedOnce(sampler2D plate, vec2 uv, vec4 a, vec2 bareA, vec4 b, vec2 bareB, vec4 c, vec2 bareC, vec3 upTo) {
         vec2 cell=floor(uv), q=fract(uv), px=vec2(q.x,1.-q.y)*128.;
         float has=fract(sin(dot(cell,vec2(12.9898,78.233)))*43758.5453);

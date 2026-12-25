@@ -52,7 +52,7 @@ export const mapNightOn = (level: Pick<BreachLevel, 'way'>): level is BreachLeve
 const yawTo = (from: Vec2, to: Vec2): number => exact.atan2(-(to.x - from.x), -(to.z - from.z))
 
 /**
- * R366 (far-5, 580 to 590: its blade through a pen's wire, and six loud seconds between the two): a wreck that would lie closer than MAP_LIE.wireMetres to a
+ * R369 (far-5, 580 to 590: its blade through a pen's wire, and six loud seconds between the two): a wreck that would lie closer than MAP_LIE.wireMetres to a
  * fence lies so far off it, and one goes by. One that cannot, between two fences, lies where it lay.
  */
 function clearOfWire(level: BreachLevel, wreck: WayLevel['airfield']['wrecks'][number], i: number): WayLevel['airfield']['wrecks'][number] {

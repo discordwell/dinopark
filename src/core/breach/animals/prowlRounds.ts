@@ -414,7 +414,7 @@ export function prowlLevelOf(level: BreachLevel, park: Pick<ParkState, 'views'>)
     through.push(pack)
     rounds.push(given(level, pack, r))
   }
-  // R366: a place one pair walks is empty for a minute at a time. Where there are not two for it, a pair goes about singly, each of the two on a round of its own; where
+  // R369: a place one pair walks is empty for a minute at a time. Where there are not two for it, a pair goes about singly, each of the two on a round of its own; where
   // there is none, one of a pair that is kept in a pen has got out of it.
   const whole = (p: LevelPack): boolean => p.count > 1 && !parted.some((q) => q.id === p.id)
   while (through.length < P.leastThrough && unwalked.length > 0) {

@@ -43,7 +43,7 @@ export function layLooseRounds(level: BreachLevel): readonly LooseRounds[] {
     if (spot === undefined) return
     out.push({ id: out.length, at: spot.at, facing: (out.length * 2.399) % (2 * Math.PI), what: n >= LOOSE.box ? 'box' : 'rounds', rounds: n })
   }
-  // Before his feet as control comes back at the guard post, so that the first thing he sees of his left hand is that it goes out to something and E takes it (R366;
+  // Before his feet as control comes back at the guard post, so that the first thing he sees of his left hand is that it goes out to something and E takes it (R369;
   // far-5 learned at 810 s that the hand is the sign of use: "it was never told"). Where nothing can lie there, on the first walk, a little to the side of the way he faces.
   const back = way.checkpoint.back
   if (back !== null) lay(LOOSE.firstWalk, [[1.5, -0.3], [1.5, 0.3], [1.9, -0.5], [1.9, 0.5], [4.2, -0.75], [4.2, 0.75], [3.2, -0.7], [5.5, -0.7], [2.4, 0]].map(([ahead, side]) => ({ at: add(back.at, add(scale(forward(back.yaw), ahead!), scale(right(back.yaw), side!))), from: back.at })))

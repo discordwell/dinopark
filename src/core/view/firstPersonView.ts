@@ -232,7 +232,7 @@ function penEntities(pen: PenState, gate: Door, state: 'held' | 'loose', m: numb
   out.push(entity(`pen:${pen.id}:gate`, 'gate.pen', point(gateFixed.alongX, gateAlong, gateFixed.fixed), {
     facing: EDGE_FACING[gateEdge],
     clip: state === 'held' ? 'closed' : 'open',
-    // R366: shut on a night with keepers' gates (their wickets, zones.ts), the great gate is its animals' own and chained.
+    // R369: shut on a night with keepers' gates (their wickets, zones.ts), the great gate is its animals' own and chained.
     variant: (keepers && state === 'held' ? PEN_GATE.chainedVariant : PEN_GATE.nightVariant) + penNumber(pen.id),
   }))
   return out

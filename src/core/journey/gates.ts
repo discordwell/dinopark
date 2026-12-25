@@ -83,7 +83,7 @@ export function stepThrough(act: BreachAct, input: FirstPersonInput, events: Gam
     const by = gone.after, kind = by === 'headline' ? level.bigOne!.species : actors[by]!.kind
     events.push({ kind: 'gateStruck', at: fromGateFrame(way, 0, 0.4), by, heavy: heavy(b, by), from: fromGateFrame(way, 0, reach(kind)) })
   }
-  // R366 (far-5, 1487 to 1492: "M does nothing for some steps just outside the gate, then shows the island"): the paper is his here too, and still up as the road begins.
+  // R369 (far-5, 1487 to 1492: "M does nothing for some steps just outside the gate, then shows the island"): the paper is his here too, and still up as the road begins.
   const up = input.map === true, map = b.map === null ? null : { ...b.map, raisedSeconds: up ? b.map.raisedSeconds + TICK_SECONDS : 0 }
   if (up && b.map?.raisedSeconds === 0) events.push({ kind: 'mapUp' })
   const goes = gone.goes === undefined && b.tick - gone.at >= (gone.after === undefined ? LEG_GATE.shutSeconds : LEG_GATE.hitSeconds + 0.5) * TICK_HZ && goesAway(way, before, player, input, GATE_LEAVE.free.away)

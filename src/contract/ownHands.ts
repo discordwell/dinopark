@@ -139,7 +139,7 @@ export interface HandsState {
 }
 
 /**
- * R366: what of the night looks as if E would do something and is shut (src/core/breach/shutThings.ts), by kind: a pen's great gate, the back of a hatch's block, a
+ * R369: what of the night looks as if E would do something and is shut (src/core/breach/shutThings.ts), by kind: a pen's great gate, the back of a hatch's block, a
  * building's front door, a door of a room in a house, a cupboard, a rack of guns, a jeep that goes nowhere, a crate, a kiosk, a cage or a turnstile, a machine.
  */
 export type ShutKind = 'gate' | 'back' | 'front' | 'roomDoor' | 'cupboard' | 'gunRack' | 'car' | 'crate' | 'kiosk' | 'cage' | 'machine'
