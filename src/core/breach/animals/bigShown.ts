@@ -177,3 +177,13 @@ export function comesToIt(level: BreachLevel, b: Pick<BreachState, 'player' | 'r
   const { at } = b.player, on = sub(heGoesTo(level, b, 24).at, at), it = sub(big, at)
   return on.x * it.x + on.z * it.z > 0
 }
+
+/** Off from him by the straightest line there is away from him, and never past him: by the net's ways it came round by where he walked. Null: none here. */
+export function stepsOff(level: BreachLevel, big: Vec2, you: Vec2): Vec2 | null {
+  const gap = distance(big, you), away = yawOf(you, big)
+  for (const metres of S.off.metres) for (const turn of S.off.turns) for (const side of turn === 0 ? [0] : [1, -1]) {
+    const to = add(big, scale(forward(away + side * turn), metres))
+    if (distance(you, nearestOnSegment(you, big, to)) >= gap - 1 && strides(level, big, to) && bigComesTo(level, to) !== null) return to
+  }
+  return null
+}

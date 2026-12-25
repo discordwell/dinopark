@@ -40,6 +40,8 @@ export const FELT = {
     unheard: 65, places: [40, 80, 60, 100, 50, 120, 70, 140, 30], onWay: 14, straightOn: 30, waits: { ahead: [44, 36, 52], aside: [-20, 20, -30, 30, -12, 12], seconds: 60 },
     /** Standing there within reach of his eyes and not to be shown, it takes some strides one of so many `ways`, so many `metres`. */
     aside: { ways: 12, metres: [13, 22] },
+    /** He has come upon it: off it goes, so many metres straight away from him or turned so far from that, radians. */
+    off: { metres: [44, 30, 18], turns: [0, 0.35, 0.7, 1.05, 1.4] },
     /** Till then it is about so far from him, and he does not come nearer to it than `passes`. */
     about: 90, passes: 34,
     /**

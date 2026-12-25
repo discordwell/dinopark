@@ -33,7 +33,7 @@ import { warmWay, wayDown } from '../../ground/ways.ts'
 import { ALONGSIDE } from '../../data/ownNight.ts'
 import { rumblesOf } from '../train.ts'
 import { bigAnswers } from './alongside.ts'
-import { comesToIt, placeAhead, stepsAside, type Shown } from './bigShown.ts'
+import { comesToIt, placeAhead, stepsAside, stepsOff, type Shown } from './bigShown.ts'
 import { BIG_BODY, bigByNet, bigComesTo, bigGets, bigGoesRound, bigPasses, bigUnderWay } from './bigWay.ts'
 import { startHeadline } from './spawn.ts'
 
@@ -271,6 +271,9 @@ function nextErrand(level: BreachLevel & { readonly way: WayLevel }, b: BreachSt
         return { ...on, at: before, goal: before, facing: yawTo(before, you), hunt: { ...kept(hunt), leg: 'waits', since: b.tick, until: tickOf(tick + ticks(FELT.shown.waits.seconds)) } }
       }
       if (tick % THINKS !== 0) return h
+      // R371: on his way and he has come upon it.
+      const off = level.byRoad === true && distance(h.at, you) < N.about.clearMetres ? stepsOff(level, h.at, you) : null
+      if (off !== null) return walksTo(h, b, hunt, off)
       // Not from beside you: well off first. Planned from 24 m, its way ran by the refuge you were in; it turned aside, planned
       // again, and paced before the door for 37 minutes (the skilled scripted player, sprawling seed 3).
       const crossing = hunt.sensors >= N.crosses.fromSensor && hunt.crossed < hunt.sensors && distance(h.at, you) >= N.about.tooNear
@@ -294,12 +297,12 @@ function nextErrand(level: BreachLevel & { readonly way: WayLevel }, b: BreachSt
     case 'waits': {
       if (last) return comesForYou(level, b, h, hunt)
       if (hunt.over === undefined) {
-        // R371: he has come upon it, or goes another way than it stands by.
-        const walks = hunt.until === undefined
-        if (distance(h.at, you) < FELT.shown.passes || (walks ? hunt.by !== undefined && tick >= hunt.by : tick >= (hunt.until as number)) || (tick % THINKS === 0 && !comesToIt(level, b, h.at))) return errand(h, b, 'about', h.at, kept(hunt))
-        if (walks) return there ? stands('waits', FELT.shown.waits.seconds, yawTo(h.at, you)) : h
+        // R371: before him, to be shown; or on its way to stand somewhere else.
+        if (hunt.until === undefined) return !there && !inItsWay(h, you, FELT.shown.turnsAside) ? h : hunt.shows !== true ? errand(h, b, 'about', h.at, kept(hunt)) : stands('waits', FELT.shown.waits.seconds, yawTo(h.at, you))
+        // He has come upon it, or goes another way than it stands by.
+        if (distance(h.at, you) < FELT.shown.passes || tick >= (hunt.until as number) || (tick % THINKS === 0 && !comesToIt(level, b, h.at))) return errand(h, b, 'about', h.at, kept(hunt))
         const aside = b.player.underground === null && distance(h.at, you) < FELT.shown.unheard ? stepsAside(level, b, h.at) : null
-        return aside === null ? h : { ...errand(h, b, 'waits', aside, kept(hunt)), hunt: { ...errand(h, b, 'waits', aside, kept(hunt)).hunt!, sets: b.tick } }
+        return aside === null ? h : walksTo(h, b, hunt, aside)
       }
       const over = hunt.over
       const gap = distance(you, over.at)
@@ -345,6 +348,12 @@ function nextErrand(level: BreachLevel & { readonly way: WayLevel }, b: BreachSt
 /** Passing by, you stand where it is about to walk (`crosses.turnsAside`): it goes another way, so only one who walks up to it is seen. */
 const inItsWay = (h: HeadlineState, you: Vec2, within: number = N.crosses.turnsAside): boolean =>
   h.goal !== undefined && distance(h.at, you) < N.about.clearMetres && distance(h.at, h.goal) > ARRIVED && passesWithin(h.at, h.goal, you) < within
+
+/** R371: in an area he came to by road, straight to a place near by, at once (bigShown.ts `stridesOn`). */
+function walksTo(h: HeadlineState, b: BreachState, hunt: BigHunt, to: Vec2): HeadlineState {
+  const next = errand(h, b, 'waits', to, kept(hunt))
+  return { ...next, hunt: { ...next.hunt!, sets: b.tick } }
+}
 
 /** R371: it sets out over a line on which he sees it (bigShown.ts), once. */
 export function crossesOver(b: BreachState, h: HeadlineState, hunt: BigHunt, { at, to }: Shown): HeadlineState {
