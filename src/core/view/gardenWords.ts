@@ -54,6 +54,8 @@ export const GARDEN_SAYS = {
   tooSoon: 'Too near the gate. Nobody is tired yet.',
   sits: 'People who have walked a while sit down here.',
   passes: (n: number): string => `About ${n} a day come past.`,
+  /** Everybody buys at one stall a visit. */
+  soldTo: 'They have all been to a stall by then.',
   lit: (names: string): string => `The walk to ${names} is lit: people stay later.`,
   // In squares, since one lamp lights one to four of them: "10 more lamps" stood at ten after six (zoo-3).
   lamps: (name: string, lit: number, wants: number): string => `The walk to ${name}: ${lit} of its squares lit, and ${wants} make it a lit walk. The dark ones are gold.`,
@@ -84,7 +86,7 @@ export const NO_CASH = (needM: string, haveM: string): string => `${needM}, and 
 /** A piece clicked: what became of it today. */
 export const PIECE_SAYS = {
   sat: (n: number): string => (n ? `${count(n, 'guest')} sat down here today.` : 'Nobody has sat here today.'),
-  bought: (n: number): string => (n ? `${count(n, 'guest')} bought something here today.` : 'Nobody has bought anything today.'),
+  bought: (n: number, m: string): string => (n ? `${count(n, 'guest')} bought something here today: ${m}.` : 'Nobody has bought anything today.'),
   looked: (n: number): string => (n ? `${count(n, 'guest')} stopped to look today.` : 'Nobody has stopped here today.'),
   hides: (names: string): string => `It hides the works from the guests at ${names}.`,
   statue: (name: string): string => `${name}, for good.`,

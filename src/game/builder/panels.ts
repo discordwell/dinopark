@@ -234,7 +234,7 @@ export const PANEL_CSS = `
 
 /** The first click into a name in here marks all of it, so that what is typed takes its place (zoo-2: "Bramblke"). */
 export function marksWhole(el: HTMLElement): void {
-  let fresh: HTMLInputElement | null = null
+  let fresh: HTMLInputElement | null = null, came: HTMLInputElement | null = null
   el.addEventListener('focusin', (e) => {
     if (!(e.target instanceof HTMLInputElement)) return
     fresh = e.target
@@ -242,7 +242,10 @@ export function marksWhole(el: HTMLElement): void {
   })
   // The press that brought the focus puts the cursor somewhere as it is let go.
   el.addEventListener('click', (e) => {
-    if (fresh && e.target === fresh) fresh.select()
+    // The second click of a double one too, which marks a single word: "The Big One" became "The Big Snowdrop" (day-3).
+    if (fresh && e.target === fresh) came = fresh
+    else if (e.detail < 2 || e.target !== came) came = null
+    came?.select()
     fresh = null
   })
 }

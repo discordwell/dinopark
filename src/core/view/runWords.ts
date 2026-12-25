@@ -44,7 +44,8 @@ export const WHY_LINE: Readonly<Record<WhyKind, (pen: string, squares?: number) 
   trains: (p) => `${p} is full: it wants one more train`,
   shut: (p) => `${p}’s pen was shut`,
   hurt: (p) => `They talk about ${p} and the hurt`,
-  calm: (p) => `${p} is in the papers`,
+  /** "Bramble is in the papers" told nobody that it is why more come (day-3). */
+  calm: (p) => `They read about ${p} in the papers`,
   star: (p) => `They come for ${p}, from the films`,
   goodbye: () => 'They come to say goodbye',
   lamps: (p) => `They come for ${p}’s night`,
@@ -133,7 +134,10 @@ export const PEN_SAYS = {
   // "Nothing holds it back" under a raptor read as: no fence holds her (zoo-1, step 651).
   nothing: 'It draws all the guests it can.',
   /** Fewer than three stars, and no more to be had yet. */
-  nothingYet: 'As good as it can be for now. The next star comes with a later letter.',
+  nothingYet: 'As good as it can be for now. The second star is for one that keepers feed. They come with a later letter.',
+  /** With keepers, and no letter yet that asks for clear views: what the third star is for, and whether this rail will have it, for he can see to it before (day-3: "a lid I could do nothing about"). */
+  clearYet: 'As good as it can be for now. The third star is for a clear view, once a letter asks for one, and this rail has it.',
+  worksYet: 'The third star is for a clear view, once a letter asks for one. From this rail they will see our lanes or yards.',
 } as const
 
 /** What an animal is about, on its card and in the window onto it (R270). */
@@ -541,6 +545,7 @@ export const RUN_FIRST = {
   /** The purse under nothing (day-1 waited for something bad to come of it): what it stops, and what ends it. */
   debt: 'The bills took more than we had. We can build nothing until the guests have brought it back. That is all it does.',
   gate: 'The gate is open. They come for what we build.',
+  heart: 'A heart over a guest: they liked what they saw.',
   night: 'Closing time. The gate opens again at dawn.',
   click: 'Click a guest, a pen or a path to hear what they think.',
 } as const

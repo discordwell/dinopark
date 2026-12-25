@@ -177,6 +177,8 @@ export interface FbScreen {
   reacting(): string | null
   /** One of the owner's long lines is on screen: what can wait, waits. */
   speaks(): boolean
+  /** Which of them is being read now, or null: what it is about is lit meanwhile. */
+  speaksOf(): OwnerMoment | null
   dispose(): void
 }
 
@@ -1026,6 +1028,8 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   let layingFrom: number | null = null
   let owner: { moment: OwnerMoment; pens: number; day: number; from: number; shown: boolean; times: number; shownAt?: number; readFor: number } | null = null
   let speaking = false
+  /** Seconds his hands have been free and nobody has spoken: a long line begins where it is not cut off at once. */
+  let idle = 0
   /** The park the last frame drew: the owner's moments are arrivals, read against it. */
   let ownerPark: FbPark | null = null
   return {
@@ -1108,8 +1112,8 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       // line covered the map while the player worked), and waits while a part is in hand.
       // Said, it goes at the next part, a part in hand, or a day run (seed 1 after core round eleven: "Underwhelmed?" stood
       // from the headline into the IPO in place of the Ice Age's sentence, no part placed after the tyrannosaur).
-      if (owner?.shown && (m.park.pens.length !== owner.pens || m.held !== null || m.park.day !== owner.day)) {
-        // Hands are seldom empty for long: one hardly begun waits and is said again whole, once (zoo-3 had the darts joke four or five times on day 1).
+      if (owner?.shown && (m.park.pens.length !== owner.pens || m.held !== null || m.park.day !== owner.day || m.inspecting !== null)) {
+        // Each is said once: one cut off before a word of it was read waits, and is said whole (day-3 had the viewing platforms three times, word for word; zoo-3 the darts joke four or five).
         if (owner.readFor < FB_VIEW.ownerBegunSeconds && owner.times < 2) owner = { ...owner, shown: false }
         else { ownerSaid.add(owner.moment); owner = null }
       }
@@ -1120,10 +1124,11 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       // to a card, and is gone for good once it has been up as long as it takes to read.
       if (owner && owner.readFor >= OWNER_LINES[owner.moment].length / FB_VIEW.readCharsPerSecond) { ownerSaid.add(owner.moment); owner = null }
       const behindCard = m.inspecting !== null
+      idle = m.held === null && !behindCard && m.running.holding !== true && !advisor.reacting() ? idle + seconds : 0
       // The eye is named before the owner's raptor line (and a lack before his tower line) that comes with it (the words lane's item 3; stranger N met
       // the eye's rule only after lifting a pen, the raptor line having stood in its place); the raptor line follows a beat later.
       const introFirst = intro !== null && (owner?.moment === 'expect' || owner?.moment === 'tower') && clock - intro.from < FB_VIEW.introBeatSeconds
-      const ownerNow = owner && !introFirst && !behindCard && m.held === null && clock - owner.from >= (owner.moment === 'underwhelmed' ? FB_VIEW.ownerBeatSeconds : 0) ? OWNER_LINES[owner.moment] : null
+      const ownerNow = owner && !introFirst && !behindCard && m.held === null && clock - owner.from >= (owner.moment === 'underwhelmed' ? FB_VIEW.ownerBeatSeconds : 0) && (owner.shown || owner.moment === 'clone' || idle >= FB_VIEW.ownerBeatSeconds) ? OWNER_LINES[owner.moment] : null
       // His line is an instruction, under any reaction: when it comes, the reaction goes, or a star earned by the
       // same click stood over it until the next part dropped it unread (first-half-check, seed 1's tyrannosaur
       // after core round eleven: "Biscuit is fed" in place of "Underwhelmed?").
@@ -1242,7 +1247,8 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       if (freshColumns && m.park.day > freshColumns.day) freshColumns = null
       lastParcel = f.parcelMaxX
       // Not under what has been built there since: the wash lay as a pale grid over a new pen's pool (zoo-3).
-      if (sale?.asks && onSale) for (let x = onSale.x; x < onSale.x + onSale.columns; x++) for (let y = 0; y < H; y++) marks.push({ cell: (y * W + x) as never, colour: '#ffb928', opacity: 0.45 })
+      // What the sign sells is seen as it is pointed at, before the click (day-3 paid $6M for "the whole field": it was three squares wide).
+      if (sale && onSale && (sale.asks || saleButton.matches(':hover'))) for (let x = onSale.x; x < onSale.x + onSale.columns; x++) for (let y = 0; y < H; y++) marks.push({ cell: (y * W + x) as never, colour: '#ffb928', opacity: 0.45 })
       if (freshColumns) for (let x = freshColumns.from;
  x <= freshColumns.to; x++) for (let y = 0; y < H; y++) if (m.park.kind[y * W + x] === KIND.free) marks.push({ cell: (y * W + x) as never, colour: '#ffb928', opacity: FB_VIEW.freshLandOpacity })
       // Every cell where the held part fits, faintly, while it is in hand (round twelve, the coordinator's hand play).
@@ -1374,6 +1380,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     },
     reacting: () => advisor.reaction(),
     speaks: () => speaking,
+    speaksOf: () => (speaking && !advisor.reacting() ? owner?.moment ?? null : null),
     spoilt: () => spoiltNamed,
     dispose() {
       handShown?.dispose()

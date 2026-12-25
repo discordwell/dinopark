@@ -95,7 +95,7 @@ export function mindKeys(): void {
   for (const type of ['keydown', 'keyup'] as const) window.addEventListener(type, put, { capture: true })
   // What stands on the caps of this keyboard, where the browser can say.
   const board = (navigator as { keyboard?: { getLayoutMap?: () => Promise<ReadonlyMap<string, string>> } }).keyboard
-  const named = (): void => void Object.assign(KEY, { turn: keyFor('day.turn'), trackUp: keyFor('day.trackUp'), trackDown: keyFor('day.trackDown'), glass: keyFor('day.glass'), map: keyFor('night.map') })
+  const named = (): void => void Object.assign(KEY, { turn: keyFor('day.turn'), away: keyFor('day.putDown'), trackUp: keyFor('day.trackUp'), trackDown: keyFor('day.trackDown'), glass: keyFor('day.glass'), map: keyFor('night.map') })
   onSettings(named)
   board?.getLayoutMap?.().then((map) => { caps = map; named() }, () => {})
 }

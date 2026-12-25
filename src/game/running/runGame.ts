@@ -34,11 +34,12 @@ import { goodSpot } from '../../core/view/goodSpot.ts'
 import { needAt } from '../../core/view/needAt.ts'
 import { towerNeed, towerNote } from '../../core/view/towerSays.ts'
 import { NOTHING_SPOKEN, reasonOf, spokenNext } from '../../core/view/voice.ts'
-import { FB_IDLE, fbFrame, heldAction, heldCorner, penClickedThrough, saleSign, screenAdvice, sectionsOpening, shutOf, towerCard, towerTurn, type FbFrame, type Held } from '../../core/view/fbView.ts'
+import { FB_IDLE, fbFrame, heldAction, heldCorner, penClickedThrough, saleSign, screenAdvice, sectionsOpening, shutOf, towerCard, towerTurn, towerWay, type FbFrame, type Held } from '../../core/view/fbView.ts'
 import { reading } from '../../core/frontback/hand.ts'
 import { cutBy } from '../../core/view/cutSays.ts'
 import { LETTER, MENDED_NOW, STAR_EARNED, animalName, nearMissNeeds } from '../../core/view/fbWords.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
+import type { SpeciesId } from '../../contract/park.ts'
 import type { Stage } from '../../gfx/stage.ts'
 import { lampInk } from '../../assets/looks/brochure/garden/index.ts'
 import { wornLight } from '../../assets/looks/brochure/corner/index.ts'
@@ -144,7 +145,7 @@ const handKey = (held: Held, turn: Turn): string => `${JSON.stringify(held)}:${t
 /** CSS pixels round a guest's feet inside which a click is on them. */
 const GUEST_PICK = 13
 const M = CELL_WORLD_METRES
-/** The zoom step the view goes in to, or nearer, as the garden is opened for the first time (PLAN_LOOK.zoomSteps). */
+/** The zoom step the view goes in to, or nearer, as something for the garden is first taken in hand (PLAN_LOOK.zoomSteps). */
 const GARDEN_STEP = 4
 /** Seconds between two escapes the test page asks for. */
 const ASKED_GAP = 6
@@ -443,13 +444,6 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       tab = t
       garden.putDown()
       sound?.play('ui.click', 0.6)
-      // The first time, in to where a hedge is seen for one: the zoo opens so wide that a spot is a few pixels.
-      if (t !== 'garden' || saidOnce.has('garden')) return
-      saidOnce.add('garden')
-      // The platform nearest the middle of the window.
-      const off = (p: { x: number; z: number }): number => { const s = screen.screenOf(p.x, p.z); return s ? Math.hypot(s.x - innerWidth / 2, s.y - innerHeight / 2) : Infinity }
-      const at = run.park.pens.map((p) => cellCentre(penEnds(p).front)).sort((a, b) => off(a) - off(b))[0]
-      if (at) screen.look(at.x, at.z, GARDEN_STEP)
     },
     shelf(of, action, data) {
       if (!building()) return
@@ -463,6 +457,14 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       inspecting = null
       asked = null
       garden.pressed(action, data)
+      // The first time he takes something of it in hand, in to where a hedge is seen for one: the zoo opens so wide that a spot is a few pixels. Not as the
+      // tab is opened: one who had only looked in stood right before Bramble while he chose his next animal (day-3, 2026-12-25).
+      if (garden.holding() === null || saidOnce.has('garden')) return
+      saidOnce.add('garden')
+      // The platform nearest the middle of the window.
+      const off = (p: { x: number; z: number }): number => { const s = screen.screenOf(p.x, p.z); return s ? Math.hypot(s.x - innerWidth / 2, s.y - innerHeight / 2) : Infinity }
+      const at = run.park.pens.map((p) => cellCentre(penEnds(p).front)).sort((a, b) => off(a) - off(b))[0]
+      if (at) screen.look(at.x, at.z, GARDEN_STEP)
     },
     draws: () => building() && (garden.holding() !== null || (!held && rides.draws())),
     drawn(done) {
@@ -1027,6 +1029,15 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     return tried.park
   }
 
+  /**
+   * What the long line about viewing platforms means, lit while it is read (day-3: "I never bought a platform by that name"): the platforms there are, one
+   * before each pen; and the animal on the palette, with the ground for it, that would give one of them its three.
+   */
+  const towerMeant = (park: FbPark): { readonly species: SpeciesId | null; readonly marks: readonly { readonly cell: number; readonly colour: string; readonly opacity: number }[] } => {
+    const way = towerWay(park), species = way?.kind === 'pen' ? way.part.species : null, cells = way?.kind === 'pen' ? squareCells(way.corner, sideOf(way.part.species)) ?? [] : []
+    return { species, marks: [...park.pens.map((p) => ({ cell: penEnds(p).front, colour: '#ffb928', opacity: 0.85 })).filter((m) => m.cell >= 0), ...(way?.kind === 'pen' ? cells.map((cell) => ({ cell, colour: TOWER_MARK_COLOUR[way.tag], opacity: FB_VIEW.towerSpotOpacity })) : [])] }
+  }
+
   const draw = (seconds: number, life: number, news: readonly Timed<RunEvent>[]): void => {
     const free = building()
     if (composing && !evening.isOpen()) { paused = composing.paused; composing = null }
@@ -1040,6 +1051,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     const need: Need = base.need.kind === 'land' && roomLeft(park) ? { kind: 'open' } : base.need
     spoken = spokenNext(spoken, need, run.park.day, seconds, free && !held && inspecting === null && screen.reacting() === null && !screen.speaks(), need.kind === 'eye' ? screenKind(park, need.pen) : null)
     const more = moreNow(park, need.kind)
+    const meant = free && screen.speaksOf() === 'tower' ? towerMeant(park) : null
     // The best place for the animal in hand, in gold, whatever the purse holds; and none where keepers could feed it nowhere.
     const kind = held?.kind === 'part' && held.part.type === 'pen' ? held.part.species : null
     const gold = kind ? goodSpot(park, kind) : null
@@ -1062,7 +1074,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       need,
       towerMove: spoken.quiet ? null : base.towerMove,
       palette: base.palette.map((p) => {
-        const hinted = p.part.type === 'pen' ? p.hinted || more?.species === p.part.species : p.hinted || (unfed && p.part.kind === 'yard')
+        const hinted = p.part.type === 'pen' ? p.hinted || more?.species === p.part.species || meant?.species === p.part.species : p.hinted || (unfed && p.part.kind === 'yard')
         return hinted === p.hinted ? p : { ...p, hinted }
       }),
       ...(kind ? { suggested: gold?.fed ? squareCells(gold.corner, sideOf(kind)) ?? [] : [] } : {}),
@@ -1105,7 +1117,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     const phase: FbPhase = run.escape ? { kind: 'out', pens: run.escape.case.pens } : run.cut ? { kind: 'end' } : park.over ? { kind: 'build', open: true } : { kind: 'build' }
     screen.draw({
       park: asTried(park), frame, phase, inspecting, guests: seen.guests, held: free ? held : null, turn, naming: inspecting === null ? null : naming,
-      running: { panels: [...hud.panels, ...rides.els, threatens.el], dressing: card.isDressing(), holding: rides.holding() || garden.holding() !== null, keepers: seen.keepers, life, arriving: t > GATE_FROM - 40 && t < GATE_TO, poses, cashM: cashOf(run), crossed, shelves: shelvesNow(park), tab, garden: planting, also, marks: free ? [...rides.marks(), ...farWay(park).map((cell) => ({ cell, colour: '#ffb928', opacity: 0.75 })), ...(ahead?.cells ?? []).map((cell) => ({ cell, colour: '#8a4b2f', opacity: 0.7 })), ...cuts.map((cell) => ({ cell, colour: '#ed4034', opacity: 0.6 })), ...(tower?.cells ?? []).map((cell) => ({ cell, colour: TOWER_MARK_COLOUR[tower!.tag], opacity: FB_VIEW.towerSpotOpacity }))] : [], gain, anyWay: turnsItself(), asked: leads && { cells: leads.cells, there() { if (leads.tab) tab = leads.tab; if (leads.pen !== null) { inspecting = leads.pen; rides.close(); garden.putDown() } sound?.play('ui.pick', 0.6) } } },
+      running: { panels: [...hud.panels, ...rides.els, threatens.el], dressing: card.isDressing(), holding: rides.holding() || garden.holding() !== null, keepers: seen.keepers, life, arriving: t > GATE_FROM - 40 && t < GATE_TO, poses, cashM: cashOf(run), crossed, shelves: shelvesNow(park), tab, garden: planting, also, marks: free ? [...rides.marks(), ...farWay(park).map((cell) => ({ cell, colour: '#ffb928', opacity: 0.75 })), ...(ahead?.cells ?? []).map((cell) => ({ cell, colour: '#8a4b2f', opacity: 0.7 })), ...cuts.map((cell) => ({ cell, colour: '#ed4034', opacity: 0.6 })), ...(tower?.cells ?? []).map((cell) => ({ cell, colour: TOWER_MARK_COLOUR[tower!.tag], opacity: FB_VIEW.towerSpotOpacity })), ...(meant?.marks ?? [])] : [], gain, anyWay: turnsItself(), asked: leads && { cells: leads.cells, there() { if (leads.tab) tab = leads.tab; if (leads.pen !== null) { inspecting = leads.pen; rides.close(); garden.putDown() } sound?.play('ui.pick', 0.6) } } },
     }, seconds)
     // The clicked pen's animal: its card, and the window in it (drawn after the frame).
     const shownPen = free && !held && inspecting !== null ? penById(park, inspecting) : undefined
@@ -1282,6 +1294,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       const far = [...run.today.pens].find(([id, p]) => p.gaveUp.far >= FAR_PEOPLE && penById(run.park, id) && walkTo(run.park, id) < 0.9)
       if (far) once('far', LINE_FOR_FAR(penById(run.park, far[0])!.name), FB_VIEW.reactSeconds * 2, () => penById(run.park, far[0]) !== undefined && walkTo(run.park, far[0]) < 0.9)
     }
+    // What the pictures over their heads are, once, as the first of them has liked what it saw (day-3: "the hearts above guests", never clear by day 5).
+    if (!saidOnce.has('heart') && run.parties.some((p) => p.thought === 'lovely') && silent()) once('heart', RUN_FIRST.heart, FB_VIEW.reactSeconds)
     // Who is about to try its fence is said aloud, once for each, with what would hold it, when nothing else is being said (R332).
     if (ofDay(run.tick) > GATE_FROM && ofDay(run.tick) < GATE_TO && !run.escape && silent()) {
       const t = threatView(run, quiet)

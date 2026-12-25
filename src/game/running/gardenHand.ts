@@ -454,7 +454,7 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
         // What a thing in a pen is for, with it in hand (day-1 learned what a post is after days).
         if (held in COMES_TO) under += `<div class="gd-hint">${esc(PEN_HINT(COMES_TO[held as keyof typeof COMES_TO]))}</div>`
         const every = EVERY[held]
-        under += `<div class="gd-hint">${every ? esc(held === 'flowers' ? FIELD_HINT : DRAW_HINT) : ''}${SCENERY[held].run || held === 'flowers' ? '' : `<kbd>${esc(KEY.turn)}</kbd> ${esc(PIECE_BUTTON.turn)}`} <kbd>Esc</kbd> ${esc(PIECE_BUTTON.away)}</div>`
+        under += `<div class="gd-hint">${every ? esc(held === 'flowers' ? FIELD_HINT : DRAW_HINT) : ''}${SCENERY[held].run || held === 'flowers' ? '' : `<kbd>${esc(KEY.turn)}</kbd> ${esc(PIECE_BUTTON.turn)}`} <kbd>${esc(KEY.away)}</kbd> ${esc(PIECE_BUTTON.away)}</div>`
       }
       return { tab: 'garden', small: true, tiles, ...(under ? { under } : {}) }
     },

@@ -378,7 +378,7 @@ export function penSays(run: Run, pen: number): PenSaysView | null {
   const d = run.draw.get(pen)
   if (worst && now && worst.n * 10 > now.looked) return { count, held: { icon: worst.why, text: [HELD_BY[worst.why](worst.n), worst.why === 'full' ? roomHelps(park, pen) : ''].filter(Boolean).join(' ') } }
   if (d && d.now < s.guests * wordShare(d.word) * 0.9) return { count, held: { icon: 'walk', text: PEN_SAYS.rising(Math.round(d.now), s.guests) } }
-  if (s.nth === 1 && s.stars < 3 && park.round < STAR_ROUND.unspoilt) return { count, held: { icon: 'heart', text: PEN_SAYS.nothingYet } }
+  if (s.nth === 1 && s.stars < 3 && park.round < STAR_ROUND.unspoilt) return { count, held: park.round < STAR_ROUND.kept ? { icon: 'heart', text: PEN_SAYS.nothingYet } : worksBy(park).get(pen)?.length ? { icon: 'eye', text: PEN_SAYS.worksYet } : { icon: 'heart', text: PEN_SAYS.clearYet } }
   if (s.nth > 1) return { count, held: { icon: 'same', text: PEN_SAYS.same(animalName(penById(park, pen)!.species).toLowerCase(), NOVELTY[Math.min(s.nth, NOVELTY.length) - 1]!) } }
   return { count, held: { icon: 'heart', text: PEN_SAYS.nothing } }
 }
