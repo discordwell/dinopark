@@ -42,7 +42,7 @@ export const CARD_CSS = `
 .run-animal .leaves{position:relative;display:grid;grid-template-columns:1fr 1fr;background:#fff5d5;border-bottom:2px solid var(--ink)}
 .run-animal .leaves button{min-height:29px;padding:2px 6px;border:0;border-radius:0;box-shadow:none;background:#efe2b8;color:#45616a}
 .run-animal .leaves button+button{border-left:2px solid var(--ink)}
-.run-animal .leaves button.on{background:none;color:var(--ink)}
+.run-animal .leaves button.on{background:none;color:var(--ink);box-shadow:inset 0 3px 0 var(--gold)}
 .run-animal .paper{position:relative;box-sizing:border-box;overflow-y:auto;padding:8px 10px 10px;display:flex;flex-direction:column;gap:6px}
 .run-animal .paper>*{flex-shrink:0}
 .run-animal .does{font-weight:700;font-size:14px}

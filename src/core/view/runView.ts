@@ -599,7 +599,7 @@ function fenceOffer(run: Run, p: FbPen): AnimalView['fence'] {
 /** One the THREAT dial has named, on its card: who it is, and the fence that is to be had for it or that it has. */
 export function threatensView(run: Run, pen: number): (Pick<AnimalView, 'name' | 'species' | 'fence' | 'fenced'>) | null {
   const p = penById(run.park, pen)
-  return p ? { name: p.name, species: p.species, fence: fenceOffer(run, p), fenced: p.fence === 'electric' } : null
+  return p ? { name: p.name, species: p.species, fence: fenceOffer(run, p), fenced: p.fence !== 'wire' } : null
 }
 
 /** The walk to a pen in the pen's own look: its price, or less than nothing for one that has it. */

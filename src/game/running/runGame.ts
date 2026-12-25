@@ -976,7 +976,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   /** What the picture under the pointer means: a thought, a tower that earns less, the lab with its light (three nobody could read, 2026-12-22). */
   const pointedAt = (): string | null => {
     // The needle and the bills under the clock (zoo-2: a day and a half with THREAT, and pointing at it said nothing).
-    if (pointer.on?.closest('.threat')) { const t = threatView(run, quiet); return t && THREAT_POINTED(t.says) }
+    if (pointer.on?.closest('.threat') && !threatens.isOpen()) { const t = threatView(run, quiet); return t && THREAT_POINTED(t.says) }
     const bill = pointer.on?.closest('.bill')
     if (bill) return bill.getAttribute('title')
     if (!pointer.plan || held || rides.holding() || !building()) return null
