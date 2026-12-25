@@ -2,7 +2,7 @@
 import type { Aim, Case, CaseKind, Order, TimedOrder } from '../control/state.ts'
 import type { Fight } from '../control/escape.ts'
 import type { EscapeResult } from '../control/result.ts'
-import type { MoveLineId } from '../data/theMove.ts'
+import { LANDING, type MoveLineId } from '../data/theMove.ts'
 import { SCENERY_DOES } from '../data/scenery.ts'
 import type { Carried, MoveState } from '../frontback/move.ts'
 import { N } from '../frontback/park.ts'
@@ -54,7 +54,7 @@ const evening = thing<Evening>({ on: num, hung: num, month: num, pen: num, name:
 /** The year the zoo has to close, without the zoo: that is the run's own (keep.ts puts it back). */
 export type YearLeft = Omit<MoveState, 'park'>
 const year = thing<YearLeft>({
-  month: num, said: list(moveLine), paid: orNull(num), moved: orNull(thing<Carried>({ month: num, forced: bool, cashM: num, animals: list(species), waited: num, heard: list(moveLine) })),
+  month: num, said: list(moveLine), paid: orNull(num), moved: orNull(thing<Carried>({ month: num, forced: bool, cashM: num, councilM: later(num, LANDING.usualM), animals: list(species), waited: num, heard: list(moveLine) })),
 })
 
 /** What of a zoo's clock is kept. What has happened is not: the screen has shown it, and no rule reads it. */

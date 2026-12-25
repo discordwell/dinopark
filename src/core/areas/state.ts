@@ -201,6 +201,8 @@ export interface Night { readonly day: number; readonly beds: number; readonly i
 /** What the zoo hands over at the landing: its money, its animals, and the kinds of escape met there. */
 export interface ZooLeft {
   readonly cashM: number
+  /** What the island council sends for it, $M; absent: what it sends for a zoo nobody counted (data/theMove.ts LANDING). */
+  readonly councilM?: number
   readonly crates: readonly Omit<Crate, 'key' | 'zoo'>[]
   readonly met?: readonly CaseKind[]
   /** The zoo's gondola, packed: the first line on the island opens with it. */

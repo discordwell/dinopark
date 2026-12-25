@@ -79,8 +79,18 @@ export const MOVE_CLOCK = {
 } as const
 
 /**
- * What the island council sends with its letter, $M (R273), as every party's letter brought money in the zoo. The runway, the hotel
- * and the command center are the council's own and stand there. The running zoo's builders come over with $2M to $20M and nine to
- * sixteen animals (tools/areas/zoos.ts); a landing at $35M left most of them nothing.
+ * What the island council sends with its letter, $M (R273, R373), as every party's letter brought money in the zoo. The runway, the hotel and the
+ * command center are the council's own and stand there. It goes by what the zoo came to (running/council.ts): it was the same $24M for everybody, and
+ * for one who reckons nothing he built after the last ask was worth anything (wise-1, 2026-12-24). [measured: tools/play/wise/zoo.ts]
  */
-export const LANDING = { councilM: 24 } as const
+export const LANDING = {
+  leastM: 15,
+  /** For its best day: nothing at `from` guests, all of it at `to`. */
+  best: { m: 14, from: 1200, to: 3000 },
+  /** For those who came the month the town was told goodbye. */
+  goodbye: { m: 6, to: 2500 },
+  /** For how it looked: a point for each rail whose view is clean, one for so many kinds of thing to stop for on the way to it, one for a pen in a look of its own; and points for each ride, and each night by lamplight. */
+  looks: { m: 10, to: 24, stops: 3, ride: 2, evening: 1 },
+  /** For a zoo nobody counted: one packed before there was a count, or made by hand for a test. */
+  usualM: 24,
+} as const

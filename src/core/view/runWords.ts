@@ -412,7 +412,7 @@ export const LOBBY_SAYS = {
 /** A month passed with one click (R329): the button, while it goes by, and what it brought. */
 export const PASS = { button: 'On to next month', brought: (guests: number, month: number): string => `and ${count(guests, 'guest')} in month ${month}` } as const
 /** The town told goodbye, once the island is named: the button, and what it does. */
-export const GOODBYE = { button: 'Say goodbye to the town', does: 'Everyone comes once more this month, and few after.' } as const
+export const GOODBYE = { button: 'Say goodbye to the town', does: 'Everyone comes once more this month, and few after. The council counts them.' } as const
 
 /** A letter that lies there, not opened (R308): on the strip, and the assistant's words as the first one comes. */
 export const SEALED = {

@@ -13,8 +13,8 @@ import { crateOf } from '../frontback/lineAct.ts'
 import { playRunning, type Builder } from '../running/play.ts'
 import type { ZooLeft } from './state.ts'
 
-export const zooLeft = (park: FbPark, cashM: number, met: readonly CaseKind[] = []): ZooLeft => ({
-  cashM, met, ...((c) => (c ? { gondola: c } : {}))(crateOf(park)), ...((d) => (d.length ? { drawings: d } : {}))(drawingsLeft(park)),
+export const zooLeft = (park: FbPark, cashM: number, met: readonly CaseKind[] = [], councilM?: number): ZooLeft => ({
+  cashM, met, ...(councilM === undefined ? {} : { councilM }), ...((c) => (c ? { gondola: c } : {}))(crateOf(park)), ...((d) => (d.length ? { drawings: d } : {}))(drawingsLeft(park)),
   // What was made for it goes with it: the list the zoo's last card was read from.
   crates: packingOf(park).animals.map((a) => {
     const p = penById(park, a.pen)!
@@ -25,5 +25,6 @@ export const zooLeft = (park: FbPark, cashM: number, met: readonly CaseKind[] = 
 /** The running zoo of a scripted builder at its last card: `?areas=1`, and the measuring tools. */
 export function landingZoo(seed: number, builder: Builder = 'follower', coasters?: 'good' | 'careless'): ZooLeft {
   const { run } = playRunning(seed, builder, { leaves: true, ...(coasters ? { coasters } : {}) })
-  return zooLeft(run.park, run.move!.moved!.cashM, run.met)
+  const { cashM, councilM } = run.move!.moved!
+  return zooLeft(run.park, cashM, run.met, councilM)
 }

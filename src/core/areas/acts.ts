@@ -164,7 +164,7 @@ export function landIsle(seed: number, zoo: ZooLeft): Isle {
     return { key: i + 1, species: c.species, name: c.name, zoo: true as const, ...(c.coat ? { coat: c.coat } : {}), genes, who: k.who, ...(c.care ? { care: c.care } : {}), ...theirs(c), ...(c.own ? { own: c.own } : {}), ...(c.strong ? { strong: true as const } : {}) }
   })
   return {
-    seed, day: 0, cashM: landedM(zoo.cashM), loanM: 0, guests: 0, planes: 0, town: false,
+    seed, day: 0, cashM: landedM(zoo.cashM, zoo.councilM), loanM: 0, guests: 0, planes: 0, town: false,
     areas: [newArea(seed, 'landing', 0)],
     crates, nextCrate: crates.length + 1, ...(zoo.gondola ? { gondola: zoo.gondola } : {}), ...(zoo.drawings ? { drawings: zoo.drawings.map((d) => ({ ...d, zoo: true as const })) } : {}),
     letter: { open: 0, by: LETTERS[0]!.days, late: false, decided: [] },

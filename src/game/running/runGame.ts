@@ -25,9 +25,11 @@ import type { ZooAsLeft } from '../../core/keep/zooKeep.ts'
 import { cashOf, type Run, type RunEvent, type Timed } from '../../core/running/state.ts'
 import { rodeIn } from '../../core/running/ride.ts'
 import { drawsOf, gateOf, walkTo, wayTo } from '../../core/running/sights.ts'
-import { animalView, askView, betweenAsks, billRows, byNow, calendarOf, closingView, crossedOut, packSays, gateSays, guestSays, handSays, offerView, pathSays, shortOf, thoughtSays, threatView, whyToday, type Says } from '../../core/view/runView.ts'
+import { animalView, askView, betweenAsks, billRows, byNow, calendarOf, closingView, crossedOut, gateSays, guestSays, handSays, offerView, pathSays, shortOf, thoughtSays, threatView, whyToday, type Says } from '../../core/view/runView.ts'
 import { NO_ROOM, BACK_HOME, BILL_NEXT, CLOSING_LINE, FENCE_HELD, FIRST_STAR_IS, IS_OUT, LAB_CLICKED, LAND_BACK, LANES_COME, LANES_PAID, NOBODY_ASKS, LOBBY_SAYS, PASS, POINTED, RUN_FIRST, RUN_NEED, SALE_FIRST, SEALED, SALE_SAYS, STAMP_UNDER, THREAT_IS, THREAT_POINTED, WITH_THE_POST, asName, namesOf } from '../../core/view/runWords.ts'
 import { bestTurn, litFor } from '../../core/view/bestTurn.ts'
+import { COUNCIL_SAYS, LETTER_WAITS, closingSays } from '../../core/view/councilView.ts'
+import { councilOf } from '../../core/running/council.ts'
 import { goodSpot } from '../../core/view/goodSpot.ts'
 import { needAt } from '../../core/view/needAt.ts'
 import { towerNeed, towerNote } from '../../core/view/towerSays.ts'
@@ -828,9 +830,12 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       case 'news':
         if (e.news === 'closure') says(['goodNews', 'badNews', 'clock'])
         else if (e.news === 'resorts') says(['resorts'])
-        else if (e.news === 'lease') hud.post({ html: newsNote('lease', run.move?.month ?? 0, null, MOVE_LINES.lease.text), seconds: 12, slows: true, shown: () => sound?.play('move.lease') })
-        else {
+        else if (e.news === 'lease') {
+          hud.post({ html: newsNote('lease', run.move?.month ?? 0, null, MOVE_LINES.lease.text), seconds: 12, slows: true, shown: () => sound?.play('move.lease') })
+          chat.push({ text: COUNCIL_SAYS.been(councilOf(run)) })
+        } else {
           chat.push({ text: e.news === 'noDice' ? LOBBY_SAYS.answer(MOVE_LINES.noDice.text) : MOVE_LINES[e.news].text })
+          if (e.news === 'nothingGreat') chat.push({ text: COUNCIL_SAYS.first })
         }
         break
       case 'offer':
@@ -981,10 +986,17 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     garden.shelf(hedgeWanted(park) ?? (run.stage === 'closing' && (run.move?.month ?? 0) > 0 && !hasStatue() ? 'statue' : null)),
   ]
 
+  /** What he would start the island with if he left now, under the button. */
+  const landsWith = (early: boolean): string => {
+    const cashM = cashOf(run), { councilM, startM } = landingOf(cashM, councilOf(run).m)
+    return (early ? MOVE_WORDS.leaveDoes : MOVE_WORDS.moveDoes)(cashM, councilM, startM)
+  }
+
   /** While nobody asks for anything the advisor has no "that should do" to say. */
   const quietLine = (need: string): string | null => {
     if (need !== 'open' || run.stage !== 'rounds' || run.park.over || run.park.record.length === 0 || askOf(run) !== null) return null
     const b = betweenAsks(run)
+    if (run.sealed?.round === run.endsAt) return LETTER_WAITS(run.park.best?.guests ?? 0)
     // "They have what they asked for" stood over an ask that had been missed (played by hand, 2026-12-23).
     return NOBODY_ASKS[b?.kind === 'sealed' || b?.kind === 'none' ? b.kind : run.park.record.at(-1)!.met ? 'met' : 'missed']
   }
@@ -1026,7 +1038,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     // What is in hand has its own two lines beside it: he says nothing over them.
     const words = free && held && hover !== null && base.hand ? ''
       // In the closing year nobody asks for more guests: only what is wrong with a pen comes before the packing. Nor does he say beside the notice what stands on it.
-      : closingShown && run.stage === 'closing' && (need.kind === 'open' || reasonOf(need) !== null) ? (hud.slows() ? '' : packSays(run)) : needSays()
+      : closingShown && run.stage === 'closing' && (need.kind === 'open' || reasonOf(need) !== null) ? (hud.slows() ? '' : closingSays(run)) : needSays()
     const leads = free && !held && !spoken.quiet && words === needSays() ? needAt(park, need) : null
     const frame: FbFrame = {
       ...base,
@@ -1107,7 +1119,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       byNow: yesterday ? byNow(yesterday, run.tick) : null, why: whyToday(run), counted: run.stage === 'rounds' ? run.today.counted : run.today.guests,
       cashM: cashOf(run), bills: billRows(run), inM: run.today.takenM, outM: run.today.keptM + run.today.escapesM, threat: run.park.pens.length ? threatNow(run, quiet) : null, threatIs: THREAT_IS, day: run.park.day + 1, month: closing && run.move ? run.move.month + 1 : null, speed: paused ? -1 : hud.slows() ? 0 : speed,
       // The question waits while something is in hand: it lay over the ground being built on (play-run-3).
-      closing, evening: closing && eveningLine(), offer: closing && !held && !evening.isOpen() ? offerView(run) : null, came: sums[0] ?? null, landing: closing?.canMove ? (closing.early ? MOVE_WORDS.leaveDoes(cashOf(run), landingOf(cashOf(run)).councilM, landingOf(cashOf(run)).startM) : MOVE_WORDS.moveDoes(cashOf(run), landingOf(cashOf(run)).councilM, landingOf(cashOf(run)).startM)) : null, stampedNow: stamped,
+      closing, evening: closing && eveningLine(), offer: closing && !held && !evening.isOpen() ? offerView(run) : null, came: sums[0] ?? null, landing: closing?.canMove ? landsWith(closing.early) : null, stampedNow: stamped,
     }, seconds)
     pack.frame(closing && free && !held && inspecting === null ? closing : null, hud.panels[0]!.getBoundingClientRect().bottom + 6, cashOf(run))
     evening.frame(closing && free && !held && inspecting === null ? (picked) => eveningView(run, picked) : null, hud.panels[0]!.getBoundingClientRect().bottom + 6)

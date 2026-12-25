@@ -210,7 +210,7 @@ export const RUN_LETTERS = {
    * opens itself. The owner: "players will want to take some time to plan". [the session's; tools/play/pace.ts]
    */
   waits: 3,
-  /** After the zoo's last ask so many mornings bring no letter at all; then the Ministry's, which waits longer: the zoo is at its best, and what it has just been given is not yet built. */
+  /** After the zoo's last ask so many mornings bring no letter at all; then the Ministry's, which lies there for one: at four, waiting for it was the best a player could do and the dullest (R373). */
   quietDays: 2,
-  lastWaits: 4,
+  lastWaits: 1,
 } as const

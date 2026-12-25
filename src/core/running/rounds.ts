@@ -19,6 +19,7 @@ import { moveStart, stepMove, type MoveState } from '../frontback/move.ts'
 import type { FbPark, RoundRecord } from '../frontback/park.ts'
 import { STAR_ROUND, mendTurns } from '../frontback/rules.ts'
 import { DAY_TICKS, GATE_TO, OPEN_TICKS, daysAt, ofDay } from './clock.ts'
+import { councilOf } from './council.ts'
 import { eveningDawn } from './evening.ts'
 import { offerComes, saleComes } from './offers.ts'
 import { ridesChanged } from './ride.ts'
@@ -197,8 +198,8 @@ function month(run: Run): void {
   if (run.move.moved) run.stage = 'moved'
   else offerComes(run, run.move.month)
 }
-/** The move's state with the clock's money in place of the month it would have added. */
-const carried = (run: Run, s: MoveState): MoveState => ({ ...s, park: settled(run), moved: s.moved && { ...s.moved, cashM: cashOf(run) } })
+/** The move's state with the clock's money in place of the month it would have added, and what the council pays for the zoo as it stands. */
+const carried = (run: Run, s: MoveState): MoveState => ({ ...s, park: settled(run), moved: s.moved && { ...s.moved, cashM: cashOf(run), councilM: councilOf({ ...run, move: s }).m } })
 
 export function payLobby(run: Run): boolean {
   if (run.stage !== 'closing' || !run.move) return false

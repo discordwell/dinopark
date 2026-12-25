@@ -24,6 +24,8 @@ export interface MoveStart {
   readonly days: { readonly open: number; readonly guests: number; readonly best: number }
   /** The nights by lamplight he put on, and who came; '' where there was none. */
   readonly evenings: string
+  /** Whose the money is that comes to his, and what it is for (core/view/councilView.ts). */
+  readonly council: string
   /** The card's click: it is off the page, and the island is the caller's to open. */
   readonly onIsland: () => void
 }
@@ -61,7 +63,7 @@ const CSS = `
 const PHOTO_WAITS = 1500
 
 export function openMove(root: HTMLElement,
- { at, headless, photo, days, evenings, onIsland }: MoveStart): void {
+ { at, headless, photo, days, evenings, council, onIsland }: MoveStart): void {
   const moved = at.moved
   if (!moved) throw new Error('the last card is of a zoo that has moved')
   const style = document.createElement('style')
@@ -70,7 +72,7 @@ export function openMove(root: HTMLElement,
   const el = document.createElement('div')
   el.className = 'sized mv'
   if (photo) el.style.background = `url(${photo.seen}) center/cover no-repeat`
-  const { councilM, startM } = landingOf(moved.cashM)
+  const { councilM, startM } = landingOf(moved.cashM, moved.councilM)
   const row = (sum: string, is: string, of = ''): string => `<tr${of}><td>${esc(sum)}</td><td>${esc(is)}</td></tr>`
   const packing = packingOf(at.park), things = T.endThings(packing.animals.filter((a) => a.look).length, packing.animals.reduce((n, a) => n + a.casts.length, 0), packing.gondola, packing.drawings, packing.shipped)
   // What was said while everything lay in crates is read first (R329): his script, whole and in its order.
@@ -81,7 +83,7 @@ export function openMove(root: HTMLElement,
   const last = `<div class="card" role="dialog">${photo ? `<div class="photo"><img src="${photo.whole}" alt=""></div>` : `<div class="print">${movePicture('lease', moved.month)}</div>`}
     ${moved.forced ? `<p>${esc(T.endForced)}</p>` : ''}<p>${esc(T.endDays(days.open, days.guests, days.best))}</p>${evenings ? `<p>${esc(evenings)}</p>` : ''}<p>${esc(T.endGo(packing.animals.length + packing.ahead.length))}</p>
     <div class="who">${[...packing.animals, ...packing.ahead].map((a) => `<span${a.wood ? ` style="border-color:${CRATE_INKS[CRATE_WOODS[a.wood]!].board};background:${CRATE_INKS[CRATE_WOODS[a.wood]!].panel}"` : ''}>${glyph({ tool: 'pen', species: a.species }) ?? ''}${esc(a.name)}</span>`).join('')}</div>${things ? `<p class="things">${esc(things)}</p>` : ''}
-    <table class="sum">${row(T.sum.carried(moved.cashM), T.sum.carriedIs)}${row(T.sum.landing(councilM), T.sum.landingIs)}${row(T.sum.left(startM), T.sum.leftIs, ' class="is"')}</table>
+    <table class="sum">${row(T.sum.carried(moved.cashM), T.sum.carriedIs)}${row(T.sum.landing(councilM), council)}${row(T.sum.left(startM), T.sum.leftIs, ' class="is"')}</table>
     <button class="go">${esc(T.toIsland)}</button></div>`
   root.append(el)
   const sound = createMoveSound(headless, at.park)

@@ -78,7 +78,7 @@ function zooOf(seed: number, way: string): ZooLeft {
   // The zoos are kept on disk between runs: each takes as long as some days of the island.
   const dir = process.env.WI_ZOOS, file = `${dir}/${seed}-${way}.v8`
   if (dir && existsSync(file)) { const z = deserialize(readFileSync(file)) as ZooLeft; zoos.set(key, z); return z }
-  const { run } = playWay(seed, way, WAYS[way]!), z = zooLeft(run.park, run.move?.moved?.cashM ?? 0, run.met)
+  const { run } = playWay(seed, way, WAYS[way]!), z = zooLeft(run.park, run.move?.moved?.cashM ?? 0, run.met, run.move?.moved?.councilM)
   zoos.set(key, z)
   if (dir) { mkdirSync(dir, { recursive: true }); writeFileSync(`${file}.${process.pid}`, serialize(z)); renameSync(`${file}.${process.pid}`, file) }
   return z
