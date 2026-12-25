@@ -44,7 +44,8 @@ export const WHY_LINE: Readonly<Record<WhyKind, (pen: string, squares?: number) 
   trains: (p) => `${p} is full: it wants one more train`,
   shut: (p) => `${p}’s pen was shut`,
   hurt: (p) => `They talk about ${p} and the hurt`,
-  calm: (p) => `${p} is in the papers`,
+  /** "Bramble is in the papers" told nobody that it is why more come (day-3). */
+  calm: (p) => `They read about ${p} in the papers`,
   star: (p) => `They come for ${p}, from the films`,
   goodbye: () => 'They come to say goodbye',
   lamps: (p) => `They come for ${p}’s night`,
@@ -133,7 +134,10 @@ export const PEN_SAYS = {
   // "Nothing holds it back" under a raptor read as: no fence holds her (zoo-1, step 651).
   nothing: 'It draws all the guests it can.',
   /** Fewer than three stars, and no more to be had yet. */
-  nothingYet: 'As good as it can be for now. The next star comes with a later letter.',
+  nothingYet: 'As good as it can be for now. The second star is for one that keepers feed. They come with a later letter.',
+  /** With keepers, and no letter yet that asks for clear views: what the third star is for, and whether this rail will have it, for he can see to it before (day-3: "a lid I could do nothing about"). */
+  clearYet: 'As good as it can be for now. The third star is for a clear view, once a letter asks for one, and this rail has it.',
+  worksYet: 'The third star is for a clear view, once a letter asks for one. From this rail they will see our lanes or yards.',
 } as const
 
 /** What an animal is about, on its card and in the window onto it (R270). */
@@ -188,10 +192,14 @@ export const FIRST_STAR_IS = (pen: string): string => `Guests can see ${pen}: �
 /** The animal's card: its window, the people now at its rail, and the fence that can be bought for it. */
 export const CARD_WORDS = {
   closer: 'Closer',
+  /** The card's two leaves: this and PEN_WORDS.open. */
+  itself: 'The animal',
   rail: (now: number, looked: string): string => (now > 0 ? `${count(now, 'guest')} at the rail. ${looked}` : looked),
   fence: 'Electric fence',
   /** Said where it is bought, and true to the throw (core/running/escapes.ts): two strangers paid for it again and again, and saw the very animal get out. */
   fenceDoes: `${sum(FB_FENCE.electric.dayM)} a day. It stops the first try, and after that one in two. Wire stops none.`,
+  /** Under THREAT's own words, which say what it does. */
+  fenceKeeps: `An electric fence costs ${sum(FB_FENCE.electric.dayM)} a day for as long as it stands.`,
   /** Once it has done so. */
   fenceHeld: (n: number): string => `${sum(FB_FENCE.electric.dayM)} a day. It stops one try in two. ${n === 1 ? 'Once' : n === 2 ? 'Twice' : `${n} times`} so far.`,
   /** Beside the guests a second tower brings: the pen whose tower it takes from. */
@@ -202,8 +210,9 @@ export const CARD_WORDS = {
   /** With an electric fence round it (breeds-2: $3M gone without a word). */
   crateFenced: 'To another area, its fence with it.',
   /** R376: shade, post, rack and pool set at once, once he has furnished two rails by hand. */
-  furnish: (what: string): string => `${what.charAt(0).toUpperCase()}${what.slice(1)}`,
-  furnishDoes: (guests: number): string => `By the rail, as you had them last.${guests > 0 ? ` ${guests} more guests a day.` : ''}`,
+  furnish: 'Furnish its rail',
+  furnishDoes: (what: string, guests: number): string => `${what.charAt(0).toUpperCase()}${what.slice(1)}, as you had them last.${guests > 0 ? ` ${guests} more guests a day.` : ''}`,
+  furnished: 'By its rail. Each of them can be moved, or taken up again.',
   unfence: 'Take it down?',
   /** Under the price of an animal whose fence was paid for. */
   withFence: 'With its fence',
@@ -217,6 +226,8 @@ export const HAND_SAYS = {
   costs: (m: number): string => `$${m.toFixed(1)}M in all`,
   // Under a million in thousands: "+$0.0M a day" on a rock or a fountain read as nothing (zoo-1, zoo-2).
   brings: (m: number): string => `${m < 0 ? '−' : '+'}${sum(Math.abs(m))} a day`,
+  /** The same while the purse is short of it. */
+  would: (m: number): string => `It would bring ${m < 0 ? '−' : '+'}${sum(Math.abs(m))} a day here.`,
   fed: 'Keepers can feed it here.',
   /** What is wrong and what mends it: the light ground is what the keepers reach. */
   hungry: 'Hungry here: no keeper gets to it. The light ground they reach.',
@@ -278,7 +289,11 @@ export const NEAR_FIT = {
   at: (off: number, ink: 'white' | 'gold'): string => `The nearest ground for it is ${ink}: ${count(off, 'square')} from here.`,
   none: 'No ground here takes it now.',
 } as const
-export const TOO_DEAR = (needM: number, haveM: number): string => `$${needM.toFixed(1)}M with the way to it. We have $${haveM.toFixed(1)}M.`
+export const TOO_DEAR = (needM: number, haveM: number): string => {
+  // "$11.5M with the way to it. We have $11.5M." (day-3)
+  const few = needM.toFixed(1) === haveM.toFixed(1) ? 2 : 1
+  return `$${needM.toFixed(few)}M with the way to it. We have $${haveM.toFixed(few)}M.`
+}
 
 /** The ground a tower's kind is lit in (fbLook.ts TOWER_MARK_COLOUR), by name. */
 const TOWER_GROUND: Readonly<Record<Tag, string>> = { hunter: 'orange', grazer: 'green', large: 'blue', colossal: 'violet', jurassic: 'yellow', cretaceous: 'pink' }
@@ -357,7 +372,9 @@ export const BACK_HOME = (r: EscapeResult, newcomer: (pen: number) => string | n
  * needle is how near that is (R259, R268: four players could not say what it promised; R283: two more were told one
  * animal and met another).
  */
-export const THREAT_SAYS: Readonly<Record<Restless | 'none' | 'rest' | 'both' | 'untried', (pens: readonly string[]) => string>> & { readonly fenced: string } = {
+export const THREAT_SAYS: Readonly<Record<Restless | 'none' | 'rest' | 'both' | 'untried', (pens: readonly string[]) => string>> & { readonly fenced: string; readonly there: string } = {
+  /** The assistant's, aloud: where one is to be had. */
+  there: ' Click THREAT to put one up.',
   /** After an animal behind wire: what an electric fence round it would change (zoo-3 wired Clover and met Juniper; zoo-2: "what did the electric fence do for me?"). */
   fenced: ' An electric one stops the first try, and after that one in two.',
   hungry: (p) => `Next to try the fence: ${both(p)}. Hungry ones do: a keeper yard in reach would settle ${p.length > 1 ? 'them' : 'it'}.`,
@@ -547,6 +564,7 @@ export const RUN_FIRST = {
   /** The purse under nothing (day-1 waited for something bad to come of it): what it stops, and what ends it. */
   debt: 'The bills took more than we had. We can build nothing until the guests have brought it back. That is all it does.',
   gate: 'The gate is open. They come for what we build.',
+  heart: 'A heart over a guest: they liked what they saw.',
   night: 'Closing time. The gate opens again at dawn.',
   click: 'Click a guest, a pen or a path to hear what they think.',
 } as const

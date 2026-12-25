@@ -174,7 +174,7 @@ stands there, the straight way through a pen that is otherwise a way round, and 
 dinosaur coloring!"
 
 Pieces stand on spots of six metres inside a square (sixteen to a square), turned as the player likes, placed one by one or
-drawn in a row. They cost little, sell for all they cost on the day they are laid and half later, and never block a guest or a keeper.
+drawn in a row. What is in the hand stays there until Escape or another choice, whatever it is (R376). They cost little, sell for all they cost on the day they are laid and half later, and never block a guest or a keeper.
 Built (R299 to R301): [`round-13/scenery.md`](round-13/scenery.md); the kinds come one a morning (R309,
 [`round-13/zoo-to-build.md`](round-13/zoo-to-build.md)).
 
@@ -195,7 +195,9 @@ that, people go up to it and stop, each once. What has happened is written on th
 another area can stand on the spot. Of an animal nothing has happened to he asks nothing. There is no list, no count, and never a word that one is missing.
 
 **Inside the pen.** A feed rack, a pool, a shade tree, a scratching post: where it stands is where the animal stands, so the
-player brings his animal to the rail, or under the cable at feeding time. This is the strongest of them: he directs the show.
+player brings his animal to the rail, or under the cable at feeding time. This is the strongest of them: he directs the show. The fourth time it was "a chore, no longer a
+choice" (day-3): who has set all four at two rails by hand finds a button on the next animal's card that sets what is missing at its rail in one act, for its price, each
+where that animal uses it in sight of the guests and looking as he had the last one look (R376, `src/core/frontback/furnish.ts`). They are pieces like any other afterwards.
 
 **The pen's own look.** Fence, ground, planting and sign have styles and colours. Free or nearly, and no number changes.
 

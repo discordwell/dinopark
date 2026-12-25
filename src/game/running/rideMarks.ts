@@ -15,6 +15,8 @@ export interface RideMark {
   readonly worth: number
   /** In place of what it gives. */
   readonly text?: string
+  /** What it says while it is pointed at. */
+  readonly says?: string
 }
 export interface RideBoard {
   readonly id: number
@@ -24,6 +26,8 @@ export interface RideBoard {
 }
 export interface RideMarks {
   frame(marks: readonly RideMark[], boards: readonly RideBoard[]): void
+  /** What the mark at a point of the page says, or null: a click there is still the ground's. */
+  saysAt(x: number, y: number): string | null
   clear(): void
   dispose(): void
 }
@@ -54,6 +58,7 @@ export function createRideMarks(host: Pick<RideHost, 'overlay' | 'screenOf' | 'c
   else host.overlay.append(layer)
   layer.append(style)
 
+  const words_ = new WeakMap<HTMLElement, string>()
   const marksUp = new Map<string, HTMLElement>(), boardsUp = new Map<number, HTMLButtonElement>()
   const keep = <K>(up: Map<K, HTMLElement>, wanted: ReadonlySet<K>): void => { for (const [key, e] of up) if (!wanted.has(key)) { e.remove(); up.delete(key) } }
   const write = (e: HTMLElement, html: string): void => { if (e.dataset.html !== html) e.innerHTML = e.dataset.html = html }
@@ -72,6 +77,7 @@ export function createRideMarks(host: Pick<RideHost, 'overlay' | 'screenOf' | 'c
           layer.append(e)
           marksUp.set(m.key, e)
         }
+        words_.set(e, m.says ?? '')
         e.classList.toggle('bad', m.worth < 0)
         e.classList.toggle('paw', m.picture === 'paw')
         write(e, `${m.picture ? `<svg viewBox="0 0 30 30" aria-hidden="true">${PICTURES[m.picture]}</svg>` : ''}<span>${m.text === undefined ? `${m.worth >= 0 ? '+' : '−'}${Math.abs(m.worth).toFixed(1)}` : esc(m.text)}</span>`)
@@ -95,6 +101,10 @@ export function createRideMarks(host: Pick<RideHost, 'overlay' | 'screenOf' | 'c
         e.style.transform = `translate(${px(on.x)}, ${px(on.y)}) translate(-50%, -100%)`
       }
       keep(boardsUp as Map<number, HTMLElement>, named)
+    },
+    saysAt(x, y) {
+      for (const e of [...marksUp.values()].reverse()) { const r = e.getBoundingClientRect(); if (x >= r.left - 3 && x <= r.right + 3 && y >= r.top - 3 && y <= r.bottom + 3) return words_.get(e) || null }
+      return null
     },
     clear() {
       keep(marksUp, new Set())

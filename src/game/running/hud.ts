@@ -54,7 +54,7 @@ const CSS = `
 .run-money{top:8px;right:8px;width:206px;padding:8px 12px 10px;display:flex;flex-direction:column;gap:5px}
 .run-money .m{font-size:21px;font-weight:800;font-variant-numeric:tabular-nums;text-align:right}
 .run-money .m.low{color:#c0341f}
-.run-money .t{font-size:12px;text-align:right;color:#45616a;font-variant-numeric:tabular-nums}
+.run-money .t{white-space:nowrap;font-size:12px;text-align:right;color:#45616a;font-variant-numeric:tabular-nums}
 .run-money .threat{width:150px;height:56px;align-self:flex-end;padding:0;border:0;background:none;cursor:pointer}
 .run-money .threat svg{display:block;width:100%;height:100%}
 .run-money .now{display:flex;align-items:baseline;justify-content:space-between;font-weight:800;font-size:15px;border-top:1.5px solid var(--rule);padding-top:5px}
@@ -216,6 +216,8 @@ export interface Hud {
   hurry(): void
   /** Nothing waits in the post. */
   empty(): boolean
+  /** A window onto a ride is open there, a hole in its card: what of the ask and the days would lie in it is not drawn (day-3: they covered its top). */
+  clears(box: DOMRect | null): void
   putAway(): void
   dispose(): void
 }
@@ -390,10 +392,11 @@ export function createHud(overlay: HTMLElement, on: HudHandlers): Hud {
       const c = v.closing
       const lobby = c?.lobby ? `<div class="act"><button data-do="lobby" ${c.lobby.affordable ? '' : 'disabled'}>${lobbyIcon}<span>${twice.asks('lobby') ? SURE(money(c.lobby.priceM)) : `${esc(MOVE_WORDS.lobby)} ${money(c.lobby.priceM)}`}</span></button><small>${esc(MOVE_WORDS.lobbyDoes)}</small></div>` : ''
       const move = c?.canMove ? `<div class="act"><button data-do="move">${esc(!c.early ? MOVE_WORDS.move : twice.asks('leave') ? MOVE_WORDS.leaveSure : MOVE_WORDS.leave)}</button>${v.landing ? `<small>${esc(v.landing)}</small>` : ''}</div>` : ''
+      // The buttons for time stand first and what comes and goes under them: a new row on the bill had pushed them down under his click (day-3, 2026-12-25).
       const pass = c && v.month !== null ? `<div class="act"><button data-do="pass" class="pass">${esc(PASS.button)} &#9656;&#9656;</button></div>` : ''
       const lamps = v.evening && (v.evening.can || v.evening.says) ? `<div class="act">${v.evening.can ? `<button data-do="evening">${esc(EVENING_WORDS.button)}</button>` : ''}${v.evening.says ? `<small>${esc(v.evening.says)}</small>` : ''}</div>` : ''
       const bye = c?.canSayGoodbye ? `<div class="act"><button data-do="goodbye">${esc(GOODBYE.button)}</button><small>${esc(GOODBYE.does)}</small></div>` : ''
-      set(cash, `<div class="m${v.cashM < 0 ? ' low' : ''}">${v.cashM < 0 ? '-' : ''}$${Math.abs(v.cashM).toFixed(2)}M</div><div class="t">${esc(TODAY_MONEY(v.inM, v.outM))}</div>${threat}<div class="now"><b>${esc(v.month === null ? CLOCK_WORDS.day(v.day) : CLOCK_WORDS.monthOf(v.month))}</b><span>${v.speed < 0 ? CLOCK_WORDS.paused : clockText(v.hour)}</span></div>${(v.bills ?? []).map((b) => `<div class="bill${b.m > v.cashM ? ' bad' : ''}"${b.why ? ` title="${esc(b.why)}"` : ''}><span>${esc(b.what)}</span><b>${esc(BILL_NEXT.m(b.m))}</b></div>`).join('')}${keys}${pass}${lamps}${lobby}${bye}${move}${v.foot ?? ''}`)
+      set(cash, `<div class="m${v.cashM < 0 ? ' low' : ''}">${v.cashM < 0 ? '-' : ''}$${Math.abs(v.cashM).toFixed(2)}M</div><div class="t">${esc(TODAY_MONEY(v.inM, v.outM))}</div><div class="now"><b>${esc(v.month === null ? CLOCK_WORDS.day(v.day) : CLOCK_WORDS.monthOf(v.month))}</b><span>${v.speed < 0 ? CLOCK_WORDS.paused : clockText(v.hour)}</span></div>${keys}${pass}${threat}${lamps}${lobby}${bye}${move}${(v.bills ?? []).map((b) => `<div class="bill${b.m > v.cashM ? ' bad' : ''}"${b.why ? ` title="${esc(b.why)}"` : ''}><span>${esc(b.what)}</span><b>${esc(BILL_NEXT.m(b.m))}</b></div>`).join('')}${v.foot ?? ''}`)
       came.hidden = v.came === null
       if (v.came) set(came, `<b>${esc(v.came.m)}</b>${esc(v.came.for)}`)
       // The post is read first: the island's own news lay under a card about buses.
@@ -430,6 +433,11 @@ export function createHud(overlay: HTMLElement, on: HudHandlers): Hud {
     slows: () => !hurried && ((up !== null && up.note.slows) || (!offer.hidden && offered < OFFER_SECONDS)),
     hurry() { hurried = true },
     empty: () => up === null && queue.length === 0,
+    clears(box) {
+      const r = box && ask.getBoundingClientRect(), into = r && box.top < r.bottom && box.bottom > r.top && box.left < r.right ? box.right - r.left : 0
+      const clip = r && into > 0 ? `inset(-9px -9px -14px ${((into + 7) * ask.offsetWidth / r.width).toFixed(0)}px)` : ''
+      if (ask.style.clipPath !== clip) ask.style.clipPath = clip
+    },
     putAway,
     dispose() {
       for (const el of [style, ask, cash, came, offer, post]) el.remove()

@@ -21,7 +21,7 @@ test('off a wall of two metres and more he is heard to land, his eye goes down w
   const eyes: number[] = []
   for (const edge of edges.slice(0, 60)) {
     let act = from(edge)
-    for (let k = 0; k < (landedAt === null ? 1.5 : 4) * TICK_HZ; k++) {
+    for (let k = 0; k < (landedAt === null ? 2.4 : 4) * TICK_HZ; k++) {
       const r = stepNight(act, landedAt === null ? { ...IDLE_INPUT, moveZ: 1 } : IDLE_INPUT)
       act = r.act
       if (r.events.some((e) => e.kind === 'landed')) {

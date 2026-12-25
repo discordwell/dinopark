@@ -32,7 +32,7 @@ const momentIn = { what: oneOf('out', 'beside', 'hatched', 'posters'), when: str
 export const had: Shape<Had> = thing<Had>({ ...momentIn, on: str })
 const pen = thing<FbPen>({
   id: num, species, corner: num, turn, fence, name: str, named: flag, tower: maybe(oneOf(3, 5)), coat: maybe(str), genes: maybe(genes), who: maybe(num), breed: notKept, zoo: flag,
-  look: maybe(penLook), casts: maybe(list(num)), wood: maybe(num), had: maybe(list(had)),
+  look: maybe(penLook), casts: maybe(list(num)), wood: maybe(num), had: maybe(list(had)), stands: maybe(num),
 })
 const building = thing<FbBuilding>({ id: num, kind: namesOf(FB_BUILDING), corner: num, turn, armoury: bool, weapons: num })
 const piece = thing<FbPiece>({

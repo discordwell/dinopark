@@ -288,29 +288,23 @@ function ticksOf(q: URLSearchParams): number {
   return ticks
 }
 
-async function step(q: URLSearchParams): Promise<string> {
-  const ticks = ticksOf(q)
-  const inputs = stepInputs(q)
-  await settle()
-  // A loop's first frame moves it no time (src/game/tech/loop.ts); one drawn now, at no time, lets every tick of the
-  // step count, a loop started since the last step's included (2026-12-20, the tool's choice, as the draw before
-  // op=shot and op=text).
+/** How many of a step's last frames have to be drawn, 0 for all of them. */
+async function toDraw(): Promise<number> {
   // Only the night and the control screen's fight draw themselves whole each frame. A day screen draws what changed and keeps it (the island showed two
   // players nothing but sea, 2026-12-22: it had drawn itself in a frame that was not made), so there every frame is drawn.
   // The running zoo (`?day=run`, 2026-12-22) and the island of areas (`?areas=1`) draw themselves whole each frame too: a
   // month's step is a minute's frames, one of them seen. The chair's turn is drawn all through.
-  const seen = DRAW_ALL
+  return DRAW_ALL
     ? 0
-    : await page.evaluate(() => {
+    : page.evaluate(() => {
         const control = (window as { __control?: { beat(): string } }).__control
         if (control) return control.beat() === 'fight' ? 1 : 0
         return window.__dino?.state().game.act === 'breach' || '__areas' in window || (window as { __run?: unknown }).__run ? 1 : 0
       })
-  const spare = seen > 0
-  await page.evaluate((unseen) => window.__handClock!.redraw(unseen), spare)
-  const start = await page.evaluate(() => window.__handClock!.frame)
-  landing.push({ frame: start + REACTION_TICK, inputs })
-  const end = start + ticks
+}
+
+/** Runs the page's frames from `start` to `end`, each input given landing at its own, and returns the wall milliseconds they took. `seen`: how many of the last are drawn, 0 for all. */
+async function runTo(start: number, end: number, seen: number): Promise<number> {
   let at = start
   let ms = 0
   while (at < end) {
@@ -318,11 +312,53 @@ async function step(q: URLSearchParams): Promise<string> {
     const next = Math.min(end, (landing[0]?.frame ?? Infinity) - 1)
     const began = performance.now()
     // The step shows its last frame alone; the rest run unseen (stepClock.ts).
-    await page.evaluate(([count, unseen]) => window.__handClock!.run(count!, unseen), [next - at, spare ? Math.max(0, next - at - (next === end ? seen : 0)) : 0])
+    await page.evaluate(([count, unseen]) => window.__handClock!.run(count!, unseen), [next - at, seen > 0 ? Math.max(0, next - at - (next === end ? seen : 0)) : 0])
     ms += performance.now() - began
     at = next
   }
-  drawn = { frames: ticks, ms }
+  return ms
+}
+const frameNow = (): Promise<number> => page.evaluate(() => window.__handClock!.frame)
+
+/** Milliseconds a person's finger keeps a button down, and in step mode the whole ticks of it; ticks between the two presses of a double click. */
+const PRESS_MS = 120
+const PRESS_TICKS = Math.round(PRESS_MS / TICK_MS), BETWEEN_TICKS = 2
+/**
+ * A click as a person makes it: the button stays down while the page draws some frames. Down and up between two frames, it never met a panel that was
+ * written anew in between and lost every real click on it (2026-12-25: 10 of 12 on the buttons for time, and no play-test had seen it).
+ */
+async function clickAt(x: number, y: number, button: 'left' | 'right', times: 1 | 2): Promise<string> {
+  const m = page.mouse
+  await m.move(x, y)
+  const seen = stepMode ? await toDraw() : 0, start = stepMode ? await frameNow() : 0
+  const passes = async (ticks: number): Promise<void> => {
+    if (!stepMode) return void (await page.waitForTimeout(ticks * TICK_MS))
+    const at = await frameNow()
+    await runTo(at, at + ticks, seen)
+  }
+  for (let clickCount = 1; clickCount <= times; clickCount++) {
+    if (clickCount > 1) await passes(BETWEEN_TICKS)
+    await m.down({ button, clickCount })
+    await passes(PRESS_TICKS)
+    await m.up({ button, clickCount })
+  }
+  if (!stepMode) return 'ok'
+  const ticks = (await frameNow()) - start
+  return `ok, the button was down for ${PRESS_TICKS} ticks${times > 1 ? ' each time' : ''}: the game went on by ${ticks} (${(ticks * TICK_SECONDS).toFixed(3)} s)`
+}
+
+async function step(q: URLSearchParams): Promise<string> {
+  const ticks = ticksOf(q)
+  const inputs = stepInputs(q)
+  await settle()
+  // A loop's first frame moves it no time (src/game/tech/loop.ts); one drawn now, at no time, lets every tick of the
+  // step count, a loop started since the last step's included (2026-12-20, the tool's choice, as the draw before
+  // op=shot and op=text).
+  const seen = await toDraw()
+  await page.evaluate((unseen) => window.__handClock!.redraw(unseen), seen > 0)
+  const start = await frameNow()
+  landing.push({ frame: start + REACTION_TICK, inputs })
+  drawn = { frames: ticks, ms: await runTo(start, start + ticks, seen) }
   const heard = (await takeHeard()).map((h) => spoken(h, start * TICK_MS, '+'))
   return [
     `${ticks} ticks = ${(ticks * TICK_SECONDS).toFixed(3)} s (a tick is 1/${TICK_HZ} s); its inputs land ${(REACTION_MS / 1000).toFixed(3)} s in, read from tick ${REACTION_TICK}`,
@@ -375,12 +411,12 @@ async function perform(op: string, q: URLSearchParams): Promise<string> {
       // travel: a click at the centre straight after a turn swung the view back (night-local-5 to -7).
       if (await locked()) {
         await m.down()
-        await page.waitForTimeout(60)
+        await page.waitForTimeout(PRESS_MS)
         await m.up()
-      } else await m.click(n('x'), n('y'), { delay: 60 })
+      } else return clickAt(n('x'), n('y'), 'left', 1)
       break
-    case 'rclick': await m.click(n('x'), n('y'), { button: 'right', delay: 60 }); break
-    case 'dbl': await m.dblclick(n('x'), n('y')); break
+    case 'rclick': return clickAt(n('x'), n('y'), 'right', 1)
+    case 'dbl': return clickAt(n('x'), n('y'), 'left', 2)
     case 'move':
       await m.move(n('x'), n('y'), { steps: Math.max(1, n('steps')) })
       break

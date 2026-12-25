@@ -16,7 +16,7 @@ import { lampedAs } from '../../core/journey/roadside.ts'
 import { NIGHT_PRINT } from '../../core/data/look.ts'
 import { alongWay, bollardOn, goesUp, groundOf, intoTheCut, noise, openBrink, pavedAt, railsOf, sampleAt, sidesOf, surfaceAt, trestlesOf, upLampOf, type Ground } from '../../core/land/ground.ts'
 import { BALE, bedsOf, coursesOf, rockMake } from '../../core/land/bodies.ts'
-import { lieOn } from '../../core/land/rests.ts'
+import { standLies } from '../../core/land/rests.ts'
 import { ROAD_BODY, roadside } from '../../assets/looks/brochure/roadside/index.ts'
 import { chute, crates, feed, hedge, mark, rubble, slabs, slip } from './landPieces.ts'
 
@@ -436,12 +436,8 @@ export function drawnAlone(land: LandLevel, s: LandStand | LandRun): T.Mesh {
   return m.finish(false)
 }
 
-/** How far a stand's foot leans with its ground (rests.ts): a trunk lies as the bank lies, a pile a little; masonry and iron stand upright. */
-const LEANS: Partial<Readonly<Record<LandStand['kind'], number>>> = { log: 1, rock: 0.35, stack: 0.2, crates: 0.16, slab: 0.16 }
 /** An area's sign on a lamp's post is drawn so much larger than it was made: at its own size it was lost at thirty paces. */
 const LAMP_SIGN = 1.5
-/** What people set down by the road stands as they set it. */
-const LOOK_LEANS = { long: 0.6, block: 0.22, round: 0.14, wild: 0, mark: 0, lamp: 0 } as const
 /** How far up from its lowest a stand's corners are its foot, which goes down to the ground under it: a boulder's lowest bed lies tilted. */
 const FOOT = { rock: 0.5, log: 0.34, other: 0.32 } as const
 
@@ -455,9 +451,7 @@ function stand(m: Cut, g: Ground, s: LandStand): void {
   upright(m, s, y, r)
   if (s.end !== undefined) paintedEnd(m, s, y)
   // Then it goes over with the slope, and its foot's corners into the ground under each, so that no side of it hangs over a bank.
-  const lie = lieOn(over, s.at, s.yaw, { half: { x: (s.half ?? 0) + s.radius * 0.8, z: s.radius * 0.8 }, leans: s.look === undefined ? (LEANS[s.kind] ?? 0) : LOOK_LEANS[s.look.piece], sinks: 0 })
-  const [b, c, d] = [Math.tan(lie.tilt), Math.cos(s.yaw), Math.sin(s.yaw)], a = Math.tan(lie.roll) / Math.cos(lie.tilt)
-  const rise = (x: number, z: number): number => { const [dx, dz] = [x - s.at.x, z - s.at.z]; return a * (dx * c - dz * d) + b * (dx * d + dz * c) }
+  const rise = standLies(over, s)
   settle(m, from, over, rise, FOOT[s.kind === 'rock' || s.kind === 'log' ? s.kind : 'other'])
 }
 

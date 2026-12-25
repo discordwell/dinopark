@@ -34,7 +34,7 @@ export const FB_VIEW = {
   /** On the running clock, a long line of his is put away after its letters at this many a second. */
   readCharsPerSecond: 20,
   /** Up for less than this before a hand is filled or a day turns, it has not been said. */
-  ownerBegunSeconds: 4,
+  ownerBegunSeconds: 1.5,
   /**
    * Round twenty-five (R179, 08 section 3.1): the guard post's look by day, art's `station.checkpoint` variant 0 (the one
    * the art's own day proof stands at a tunnel door); 81 is its far print. [builder's choice]

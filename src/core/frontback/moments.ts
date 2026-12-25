@@ -28,9 +28,12 @@ function besideAt(r: CoasterReading, from: number, to: number): number {
 
 /** What this pen's animal has had, on the ground `on`, the oldest first. `dayOf`: a day of the park as its calendar says it. */
 export function momentsOf(park: FbPark, pen: FbPen, on: string, dayOf: (day: number) => string): Had[] {
+  // Since both of them stand there: Nettle came in month 2, and was offered "Running beside The Big Snowdrop, Day 6", which had been Sorrel (day-3).
+  // Of one from an older save it is known only whether it came after the ride, by their numbers.
+  const since = (c: { readonly id: number; readonly open?: number }): number => Math.max(c.open!, pen.stands ?? (pen.id > c.id ? park.day : 0))
   const beside = (park.coasters ?? []).flatMap((c): Had[] => {
     const r = c.open === undefined ? undefined : readCoasters(park).get(c.id), a = r?.answers.find((x) => x.pen === pen.id)
-    return a ? [{ what: 'beside', when: dayOf(c.open!), at: besideAt(r!, a.from, a.to), on, ride: c.name, does: a.does }] : []
+    return a ? [{ what: 'beside', when: dayOf(since(c)), at: besideAt(r!, a.from, a.to), on, ride: c.name, does: a.does }] : []
   })
   return [...(pen.had ?? []), ...beside.filter((b) => !pen.had?.some((h) => same(h, b)))]
 }

@@ -62,6 +62,7 @@ import type { Stage } from '../../gfx/stage.ts'
 import { builtEntities, penEntities, wornBy } from '../builder/fbScene.ts'
 import { LETTER_CSS } from '../builder/letterCss.ts'
 import { looseAt } from '../builder/loose.ts'
+import { wheelThrough } from '../builder/wheelThrough.ts'
 import { esc, mountOverlay, money, moneyDelta } from '../builder/panels.ts'
 import type { Rect } from '../builder/boxPlace.ts'
 import { dullClicks } from '../running/dullClicks.ts'
@@ -946,12 +947,13 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     },
     close() { inspect = null; staying = null; if (before) { glideTo(before, 0.7); before = null } },
   })
-  /** The island with the walk to a pen in its look, while the button for it is pointed at (R350). */
-  let tried: { readonly of: Isle; readonly pen: number; readonly isle: Isle } | null = null
+  /** The island with the walk to a pen in its look, or its rail furnished, while the button for it is pointed at (R350, R376). */
+  let tried: { readonly of: Isle; readonly key: string; readonly isle: Isle } | null = null
   const asTried = (isle: Isle): Isle => {
     const t = card.tries()
     if (!t) return isle
-    if (tried?.of !== isle || tried.pen !== t.pen) { const out = tryAct(isle, { do: 'site', area: active, action: { type: 'dress', id: t.pen, look: t.look } }); tried = { of: isle, pen: t.pen, isle: out.ok ? out.isle : isle } }
+    const key = `${active}:${t.pen}:${t.look ? 'walk' : 'rail'}`
+    if (tried?.of !== isle || tried.key !== key) { const site = areaOf(isle, active)?.site, action = t.look ? { type: 'dress' as const, id: t.pen, look: t.look } : site ? atItsRail(site, t.pen) : null, out = action ? tryAct(isle, { do: 'site', area: active, action }) : { ok: false as const }; tried = { of: isle, key, isle: out.ok ? out.isle : isle } }
     return tried.isle
   }
   const dusk = createDusk(stage.scene)
@@ -1425,7 +1427,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     pointer = { x: e.clientX, y: e.clientY }
     if (!press) return
     if (Math.hypot(e.clientX - press.x, e.clientY - press.y) > 6) press.moved = true
-    const plants = garden.hand.holding() !== null && press.button === 0, draws = plants || drags || (tool?.kind === 'range' && press.button === 0)
+    const plants = garden.hand.draws() && press.button === 0, draws = plants || drags || (tool?.kind === 'range' && press.button === 0)
     if (drags && press.moved) lines.now().drawn(false)
     if (plants && press.moved) garden.hand.drawn(pointOf(pointer), false)
     if (press.moved && press.grab && !draws) {
@@ -1438,7 +1440,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const p = press
     press = null
     pointer = { x: e.clientX, y: e.clientY }
-    if (garden.hand.holding() !== null && p.button === 0 && p.moved) return garden.hand.drawn(pointOf(pointer), true)
+    if (garden.hand.draws() && p.button === 0 && p.moved) return garden.hand.drawn(pointOf(pointer), true)
     if (drags) { drags = false; if (p.moved) return lines.now().drawn(true) }
     if (tool?.kind === 'range' && p.button === 0) {
       // A drag fences from where it began to where it is let go; a click sets the first corner and the next click the other.
@@ -1496,6 +1498,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   canvas.addEventListener('pointerup', onUp)
   canvas.addEventListener('pointerleave', onLeave)
   canvas.addEventListener('wheel', onWheel, { passive: false })
+  wheelThrough(overlay, canvas)
   canvas.addEventListener('contextmenu', onContext)
   window.addEventListener('keydown', onKey)
   const stopDulling = dullClicks(() => r.escape !== null && !control && !start.headless, () => sound('ui.refuse', 0.35))
@@ -1540,6 +1543,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   const pointedAt = (): string | null => {
     const area = areaOf(r.isle, active), p = pointer
     if (!p || !area || tool || press || view.half > WHOLE_FROM || looking) return null
+    const sign = lines.has(active) && !lines.now().holding() ? lines.now().saysAt(p.x, p.y) : null
+    if (sign) return sign
     const thought = over_.thoughtAt(p.x, p.y)
     if (thought) return thoughtSays({ park: area.site }, thought.thought, thought)
     const board = scene.boards(active).find((b) => p.x >= b.left && p.x <= b.left + b.width && p.y >= b.top && p.y <= b.top + b.height)
@@ -1700,6 +1705,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const snap = roped?.snap()
     if (snap) roped!.took(snap.id, photograph(stage, (box) => scene.closeUp(snap.at, box)))
     const cabin = roped?.window()
+    hud.clears(cabin?.box ?? null)
     if (cabin) scene.closeUp(cabin.at, cabin.box)
     const window_ = card.window()
     // The window is a hole to the animal: a card so long that it starts beside the letter would show the letter in it, so that waits.
@@ -1760,16 +1766,19 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     over_.say(said?.says ?? null)
     // The dial, pointed at: who goes next and what would hold it (R332).
     const dial = overlay.querySelector('.threat:hover')?.getBoundingClientRect()
-    if (dial && threat) over_.tip(threat.says, dial.left, dial.top - 18)
+    const bar = overlay.querySelector('.strip [data-says]:hover') ?? overlay.querySelector('.strip[data-says]:hover')
+    if (dial && threat && inspect?.kind !== 'pen') over_.tip(threat.says, dial.left, dial.top - 18)
+    // And the marks and bars of a ride's line.
+    else if (bar) { const b = bar.getBoundingClientRect(); over_.tip(bar.getAttribute('data-says'), b.left + b.width / 2, b.bottom - 14) }
     else over_.tip(answer ? null : pointedAt(), pointer?.x ?? 0, pointer?.y ?? 0)
     const where = new Map((folk?.at() ?? []).map((p) => [p.party.id, p]))
     const rope = r.escape || control ? null : roped?.hand() ?? null
-    over_.hand(rope?.rows ?? null, rope?.foot ?? null, rope?.at ?? null, rope?.left, null, rope?.asks)
+    over_.hand(rope?.rows ?? null, rope?.foot ?? null, rope?.at ?? null, rope?.left, null, rope?.asks, rope?.works)
     if (inspect || tool || roped?.showing() || roped?.holding() || garden.hand.holding() !== null || whole) sold.close()
     { const s = control || r.escape ? null : soldNow(), list = ui.panels[0]?.getBoundingClientRect(); sold.frame(s, soldM, (list?.right ?? 0) + 8, hud.panels[0]!.getBoundingClientRect().bottom + 6) }
     if (roped) roped.card(control || r.escape ? null : ui.panels[1]!.getBoundingClientRect().bottom + 8)
     else if (lines.has(active)) lines.now().card(null)
-    over_.frame(whole ? 99 : seconds, (id) => where.get(id) ?? null, said?.at ?? null, (x, y) => [...hud.panels, ...ui.panels, ...breed.panels].some((el) => { const b = el.getBoundingClientRect(); return b.width > 0 && x > b.left - 14 && x < b.right + 14 && y > b.top - 10 && y < b.bottom + 10 }))
+    over_.frame(whole ? 99 : seconds, (id) => where.get(id) ?? null, said?.at ?? null, (x, y) => [...hud.panels, ...ui.panels, ...breed.panels].some((el) => { const b = el.getBoundingClientRect(); return b.width > 0 && x > b.left - 14 && x < b.right + 14 && y > b.top - 10 && y < b.bottom + 10 }), [], whole ? 99 : paused ? 0 : seconds)
     // A shower comes with an escape in the rain, and passes a while after.
     if (r.escape?.case.rain) dryAt = clock + SHOWER
     rain = Math.max(0, Math.min(1, rain + (clock < dryAt ? seconds / 0.8 : -seconds / 5)))

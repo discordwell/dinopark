@@ -337,9 +337,9 @@ export function areaAct(isle: Isle, a: AreaAct): AreaOutcome {
       // A pen is as large as its animal needs: one smaller all over, or no longer so, wants a pen of its own.
       if (!fitsIn(stands?.empty.pen ?? was!, y)) return no({ code: 'other-size' })
       const gone = (next: Isle): Isle => (from.kind === 'young' ? withArea(next, { ...areaOf(next, from.area)!, brood: { ...areaOf(next, from.area)!.brood!, young: areaOf(next, from.area)!.brood!.young.filter((q) => q.key !== from.key) } }) : { ...next, crates: next.crates.filter((q) => q.key !== from.key) })
-      if (stands) { const m = movedIn(area, stands, y); return pay(gone(withArea(isle, m.area)), MOVE_IN.crateM - m.backM) }
+      if (stands) { const m = movedIn(area, stands, y, isle.day); return pay(gone(withArea(isle, m.area)), MOVE_IN.crateM - m.backM) }
       // The fence stays with the pen; whoever comes with a better one brings it.
-      const now = housed(was!, y), { [was!.id]: _care, ...attention } = area.site.attention, mine = 'care' in y ? y.care : undefined
+      const now = housed(was!, y, isle.day), { [was!.id]: _care, ...attention } = area.site.attention, mine = 'care' in y ? y.care : undefined
       const next = gone(withArea(isle, { ...area, site: { ...area.site, attention: mine ? { ...attention, [was!.id]: mine } : attention, pens: area.site.pens.map((p) => (p === was ? now.pen : p)) } }))
       const { fence: _fence, ...animal } = animalIn(area, was!), crate: Crate = { key: isle.nextCrate, ...animal, ...(area.id === 'landing' ? {} : { at: area.id }) }
       return pay({ ...next, crates: [...next.crates, crate], nextCrate: isle.nextCrate + 1 }, MOVE_IN.crateM - now.backM)
@@ -349,7 +349,7 @@ export function areaAct(isle: Isle, a: AreaAct): AreaOutcome {
       if (!stands) return no({ code: 'unknown', id: a.pen })
       if (!fitsIn(stands.empty.pen, { species: a.species, genes })) return no({ code: 'other-size' })
       const n = newcomer(isle, a.species, area.site.nextId * 3 + a.area.length)
-      return pay({ ...withArea(isle, movedIn(area, stands, n.who).area), bred: n.bred }, animalPriceM(isle, a.species))
+      return pay({ ...withArea(isle, movedIn(area, stands, n.who, isle.day).area), bred: n.bred }, animalPriceM(isle, a.species))
     }
     case 'young': {
       const y = area.brood?.young.find((q) => q.key === a.key)
