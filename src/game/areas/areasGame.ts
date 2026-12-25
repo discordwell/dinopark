@@ -925,12 +925,13 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     },
     close() { inspect = null; staying = null; if (before) { glideTo(before, 0.7); before = null } },
   })
-  /** The island with the walk to a pen in its look, while the button for it is pointed at (R350). */
-  let tried: { readonly of: Isle; readonly pen: number; readonly isle: Isle } | null = null
+  /** The island with the walk to a pen in its look, or its rail furnished, while the button for it is pointed at (R350, R376). */
+  let tried: { readonly of: Isle; readonly key: string; readonly isle: Isle } | null = null
   const asTried = (isle: Isle): Isle => {
     const t = card.tries()
     if (!t) return isle
-    if (tried?.of !== isle || tried.pen !== t.pen) { const out = tryAct(isle, { do: 'site', area: active, action: { type: 'dress', id: t.pen, look: t.look } }); tried = { of: isle, pen: t.pen, isle: out.ok ? out.isle : isle } }
+    const key = `${active}:${t.pen}:${t.look ? 'walk' : 'rail'}`
+    if (tried?.of !== isle || tried.key !== key) { const site = areaOf(isle, active)?.site, action = t.look ? { type: 'dress' as const, id: t.pen, look: t.look } : site ? atItsRail(site, t.pen) : null, out = action ? tryAct(isle, { do: 'site', area: active, action }) : { ok: false as const }; tried = { of: isle, key, isle: out.ok ? out.isle : isle } }
     return tried.isle
   }
   const dusk = createDusk(stage.scene)

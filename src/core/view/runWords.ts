@@ -188,6 +188,8 @@ export const FIRST_STAR_IS = (pen: string): string => `Guests can see ${pen}: â˜
 /** The animal's card: its window, the people now at its rail, and the fence that can be bought for it. */
 export const CARD_WORDS = {
   closer: 'Closer',
+  /** The card's two leaves: this and PEN_WORDS.open. */
+  itself: 'The animal',
   rail: (now: number, looked: string): string => (now > 0 ? `${count(now, 'guest')} at the rail. ${looked}` : looked),
   fence: 'Electric fence',
   /** Said where it is bought, and true to the throw (core/running/escapes.ts): two strangers paid for it again and again, and saw the very animal get out. */
@@ -202,8 +204,9 @@ export const CARD_WORDS = {
   /** With an electric fence round it (breeds-2: $3M gone without a word). */
   crateFenced: 'To another area, its fence with it.',
   /** R376: shade, post, rack and pool set at once, once he has furnished two rails by hand. */
-  furnish: (what: string): string => `${what.charAt(0).toUpperCase()}${what.slice(1)}`,
-  furnishDoes: (guests: number): string => `By the rail, as you had them last.${guests > 0 ? ` ${guests} more guests a day.` : ''}`,
+  furnish: 'Furnish its rail',
+  furnishDoes: (what: string, guests: number): string => `${what.charAt(0).toUpperCase()}${what.slice(1)}, as you had them last.${guests > 0 ? ` ${guests} more guests a day.` : ''}`,
+  furnished: 'By its rail. Each of them can be moved, or taken up again.',
   unfence: 'Take it down?',
   /** Under the price of an animal whose fence was paid for. */
   withFence: 'With its fence',
@@ -357,7 +360,9 @@ export const BACK_HOME = (r: EscapeResult, newcomer: (pen: number) => string | n
  * needle is how near that is (R259, R268: four players could not say what it promised; R283: two more were told one
  * animal and met another).
  */
-export const THREAT_SAYS: Readonly<Record<Restless | 'none' | 'rest' | 'both' | 'untried', (pens: readonly string[]) => string>> & { readonly fenced: string } = {
+export const THREAT_SAYS: Readonly<Record<Restless | 'none' | 'rest' | 'both' | 'untried', (pens: readonly string[]) => string>> & { readonly fenced: string; readonly there: string } = {
+  /** The assistant's, aloud: where one is to be had. */
+  there: ' Click THREAT to put one up.',
   /** After an animal behind wire: what an electric fence round it would change (zoo-3 wired Clover and met Juniper; zoo-2: "what did the electric fence do for me?"). */
   fenced: ' An electric one stops the first try, and after that one in two.',
   hungry: (p) => `Next to try the fence: ${both(p)}. Hungry ones do: a keeper yard in reach would settle ${p.length > 1 ? 'them' : 'it'}.`,

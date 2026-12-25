@@ -25,7 +25,7 @@ import type { ZooAsLeft } from '../../core/keep/zooKeep.ts'
 import { cashOf, type Run, type RunEvent, type Timed } from '../../core/running/state.ts'
 import { rodeIn } from '../../core/running/ride.ts'
 import { drawsOf, gateOf, walkTo, wayTo } from '../../core/running/sights.ts'
-import { animalView, askView, betweenAsks, billRows, byNow, calendarOf, closingView, crossedOut, gateSays, guestSays, handSays, offerView, pathSays, shortOf, thoughtSays, threatView, whyToday, type Says } from '../../core/view/runView.ts'
+import { animalView, askView, betweenAsks, billRows, byNow, calendarOf, closingView, crossedOut, gateSays, guestSays, handSays, offerView, pathSays, shortOf, thoughtSays, threatView, threatensView, whyToday, type Says } from '../../core/view/runView.ts'
 import { NO_ROOM, BACK_HOME, CLOSING_LINE, FENCE_HELD, FIRST_STAR_IS, IS_OUT, LAB_CLICKED, LAND_BACK, LANES_COME, LANES_PAID, NOBODY_ASKS, LOBBY_SAYS, PASS, POINTED, RUN_FIRST, RUN_NEED, SALE_FIRST, SEALED, SALE_SAYS, STAMP_UNDER, THREAT_IS, THREAT_POINTED, WITH_THE_POST, asName, namesOf } from '../../core/view/runWords.ts'
 import { bestTurn, litFor } from '../../core/view/bestTurn.ts'
 import { COUNCIL_SAYS, LETTER_WAITS, closingSays } from '../../core/view/councilView.ts'
@@ -60,6 +60,7 @@ import { calledDay } from '../../core/running/clock.ts'
 import { SIDES_SEEN, createLife, type Place } from './life.ts'
 import { KNOCKS } from './atGlass.ts'
 import { createEveningCard } from './eveningCard.ts'
+import { createThreatCard } from './threatCard.ts'
 import { EVENING_SEEN, eveningAhead, eveningNow, eveningShines } from '../../core/running/evening.ts'
 import { EVENING_SAYS, EVENING_WORDS, eveningPlanned, eveningView } from '../../core/view/eveningView.ts'
 import { createPackCard } from './packCard.ts'
@@ -413,6 +414,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     putDown() {
       if (control) return
       garden.putDown()
+      threatens.close()
       if (rides.putDown()) return
       rides.close()
       held = null
@@ -604,6 +606,11 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     look(pen)
     screen.look((xOf(p.corner) + sideOf(p) / 2) * M, (yOf(p.corner) + sideOf(p) / 2) * M)
   }, (action) => { if (doAct(action)) sound?.play(action.type === 'wood' ? 'ui.click' : action.type === 'ahead' ? 'island.crate' : 'ui.cash') })
+  /** The THREAT dial's card: who is next, and a fence for that one. */
+  const threatens = createThreatCard(overlay, {
+    fence: (key) => { if (doAct({ type: 'fence', id: Number(key), fence: 'electric' })) sound?.play('ui.place') },
+    open(key) { rides.close(); inspecting = Number(key); look(inspecting) },
+  })
   /** The night by lamplight: whom, which ride and when, on its poster. */
   const evening = createEveningCard(overlay, (asked) => {
     const up = take({ tick: run.tick, kind: 'evening', ...asked })
@@ -648,9 +655,13 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     },
     threat() {
       const t = threatView(run, quiet)
-      if (!t) return
-      // As it stands from one moment to the next: a fence bought while he speaks changes the name.
-      voice.say(() => threatView(run, quiet)?.says ?? null, FB_VIEW.reactSeconds * 2)
+      if (!t || !building()) return
+      threatens.toggle()
+      sound?.play('ui.card', 0.7)
+      if (!threatens.isOpen()) return
+      inspecting = null
+      asked = null
+      rides.close()
       const p = t.pen === null ? undefined : penById(run.park, t.pen)
       if (p) screen.look((xOf(p.corner) + sideOf(p) / 2) * M, (yOf(p.corner) + sideOf(p) / 2) * M)
     },
@@ -1006,12 +1017,13 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     return NOBODY_ASKS[b?.kind === 'sealed' || b?.kind === 'none' ? b.kind : run.park.record.at(-1)!.met ? 'met' : 'missed']
   }
 
-  /** The zoo with the walk to a pen in its look, while the button for it is pointed at (R350). */
-  let tried: { readonly of: FbPark; readonly pen: number; readonly park: FbPark } | null = null
+  /** The zoo with the walk to a pen in its look, or its rail furnished, while the button for it is pointed at (R350, R376). */
+  let tried: { readonly of: FbPark; readonly key: string; readonly park: FbPark } | null = null
   const asTried = (park: FbPark): FbPark => {
     const t = building() && !held ? card.tries() : null
     if (!t) return park
-    if (tried?.of !== park || tried.pen !== t.pen) { const out = act({ ...park, cashM: cashOf(run) }, { type: 'dress', id: t.pen, look: t.look }); tried = { of: park, pen: t.pen, park: out.ok ? { ...out.park, cashM: park.cashM } : park } }
+    const key = `${t.pen}:${t.look ? 'walk' : 'rail'}`
+    if (tried?.of !== park || tried.key !== key) { const action = t.look ? { type: 'dress' as const, id: t.pen, look: t.look } : atItsRail(park, t.pen), out = action ? act({ ...park, cashM: cashOf(run) }, action) : { ok: false as const }; tried = { of: park, key, park: out.ok ? { ...out.park, cashM: park.cashM } : park } }
     return tried.park
   }
 
@@ -1093,7 +1105,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     const phase: FbPhase = run.escape ? { kind: 'out', pens: run.escape.case.pens } : run.cut ? { kind: 'end' } : park.over ? { kind: 'build', open: true } : { kind: 'build' }
     screen.draw({
       park: asTried(park), frame, phase, inspecting, guests: seen.guests, held: free ? held : null, turn, naming: inspecting === null ? null : naming,
-      running: { panels: [...hud.panels, ...rides.els], dressing: card.isDressing(), holding: rides.holding() || garden.holding() !== null, keepers: seen.keepers, life, arriving: t > GATE_FROM - 40 && t < GATE_TO, poses, cashM: cashOf(run), crossed, shelves: shelvesNow(park), tab, garden: planting, also, marks: free ? [...rides.marks(), ...farWay(park).map((cell) => ({ cell, colour: '#ffb928', opacity: 0.75 })), ...(ahead?.cells ?? []).map((cell) => ({ cell, colour: '#8a4b2f', opacity: 0.7 })), ...cuts.map((cell) => ({ cell, colour: '#ed4034', opacity: 0.6 })), ...(tower?.cells ?? []).map((cell) => ({ cell, colour: TOWER_MARK_COLOUR[tower!.tag], opacity: FB_VIEW.towerSpotOpacity }))] : [], gain, anyWay: turnsItself(), asked: leads && { cells: leads.cells, there() { if (leads.tab) tab = leads.tab; if (leads.pen !== null) { inspecting = leads.pen; rides.close(); garden.putDown() } sound?.play('ui.pick', 0.6) } } },
+      running: { panels: [...hud.panels, ...rides.els, threatens.el], dressing: card.isDressing(), holding: rides.holding() || garden.holding() !== null, keepers: seen.keepers, life, arriving: t > GATE_FROM - 40 && t < GATE_TO, poses, cashM: cashOf(run), crossed, shelves: shelvesNow(park), tab, garden: planting, also, marks: free ? [...rides.marks(), ...farWay(park).map((cell) => ({ cell, colour: '#ffb928', opacity: 0.75 })), ...(ahead?.cells ?? []).map((cell) => ({ cell, colour: '#8a4b2f', opacity: 0.7 })), ...cuts.map((cell) => ({ cell, colour: '#ed4034', opacity: 0.6 })), ...(tower?.cells ?? []).map((cell) => ({ cell, colour: TOWER_MARK_COLOUR[tower!.tag], opacity: FB_VIEW.towerSpotOpacity }))] : [], gain, anyWay: turnsItself(), asked: leads && { cells: leads.cells, there() { if (leads.tab) tab = leads.tab; if (leads.pen !== null) { inspecting = leads.pen; rides.close(); garden.putDown() } sound?.play('ui.pick', 0.6) } } },
     }, seconds)
     // The clicked pen's animal: its card, and the window in it (drawn after the frame).
     const shownPen = free && !held && inspecting !== null ? penById(park, inspecting) : undefined
@@ -1115,6 +1127,10 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     }
     if (free) rides.card((overlay.querySelector('.fb-pal')?.getBoundingClientRect().bottom ?? 60) + 8)
     else rides.card(null)
+    // One card at a time.
+    if (inspecting !== null || rides.showing() || evening.isOpen()) threatens.close()
+    const threat = free ? threatView(run, quiet) : null
+    threatens.frame(threat && { says: threat.says, next: threat.pens.map(String), of: (key) => { const v = threatensView(run, Number(key)); return v && { key, ...v } } }, innerWidth - hud.right[0]!.getBoundingClientRect().left + 8, hud.panels[0]!.getBoundingClientRect().bottom + 6)
     if (stamped && clock > stamped.until) stamped = null
     const closing = closingShown ? closingView(run) : null
     const shut = shutOf(park)
@@ -1350,6 +1366,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       garden.dispose()
       hud.dispose()
       pack.dispose()
+      threatens.dispose()
       evening.dispose()
       screen.dispose()
       overlay.remove()

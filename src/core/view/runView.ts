@@ -475,8 +475,9 @@ export function closingView(run: Run): ClosingView | null {
 // ---------------------------------------------------------------- the THREAT needle
 
 export interface ThreatView {
-  /** The pen the next animal gets out of, and the line that names it, or both where two go together. */
+  /** The pen the next animal gets out of, all of them where two go together, and the line that names them. */
   readonly pen: number | null
+  readonly pens: readonly number[]
   readonly says: string
   /** It can come at any hour now, and something would still hold it: the same line, to be said aloud once (R332). */
   readonly warns: string | null
@@ -487,7 +488,7 @@ const SEEN_TICKS = 40
 export function threatView(run: Run, quiet: number): ThreatView | null {
   if (!run.park.pens.length) return null
   const next = caseNow(run)
-  if (!next) return { pen: null, says: THREAT_SAYS.none([]), warns: null }
+  if (!next) return { pen: null, pens: [], says: THREAT_SAYS.none([]), warns: null }
   const names = next.pens.map((id) => nameOf(run.park, id)), held = run.holds?.at(-1)
   // The one whose fence held today, while nothing else is due: that is what he paid for.
   const kept = held && run.tick - held.tick >= SEEN_TICKS && Math.floor(held.tick / DAY_TICKS) === Math.floor(run.tick / DAY_TICKS) && penById(run.park, held.pen)
@@ -498,8 +499,8 @@ export function threatView(run: Run, quiet: number): ThreatView | null {
   // Two that go together: a fence round either of them would change it.
   const two = !rest && next.pens.length > 1 && run.park.round >= STAR_ROUND.kept && next.pens.some((id) => penById(run.park, id)?.fence === 'wire')
   const says = THREAT_SAYS[rest ? 'rest' : why ?? 'both'](names) + (fence || (two && why !== 'hungry') ? THREAT_SAYS.fenced : '')
-  if (kept && rest) return { pen: kept.id, says: HELD_TODAY(kept.name, clockText(hourAt(held.tick))), warns: null }
-  return { pen: next.pens[0]!, says: kept && soon ? `${HELD_AT(kept.name, clockText(hourAt(held.tick)))} ${says}` : says, warns: !rest && run.park.round >= STAR_ROUND.kept && (fence || two || why === 'hungry') ? says : null }
+  if (kept && rest) return { pen: kept.id, pens: [kept.id], says: HELD_TODAY(kept.name, clockText(hourAt(held.tick))), warns: null }
+  return { pen: next.pens[0]!, pens: next.pens, says: kept && soon ? `${HELD_AT(kept.name, clockText(hourAt(held.tick)))} ${says}` : says, warns: !rest && run.park.round >= STAR_ROUND.kept && (fence || two || why === 'hungry') ? says + (why === 'hungry' ? '' : THREAT_SAYS.there) : null }
 }
 /** Worked out once for each park and what it has met: the line is asked for at every frame it stands. */
 
@@ -590,6 +591,17 @@ function railOffer(park: FbPark, pen: number, cashM: number, elsewhere: number):
 const FURNITURE_SAID = ['shade', 'post', 'rack', 'pool'] as const
 const listOf = (all: readonly string[]): string => (all.length < 2 ? all.join('') : `${all.slice(0, -1).join(', ')} and ${all.at(-1)}`)
 
+/** An electric fence for a pen behind wire, once there are any. */
+function fenceOffer(run: Run, p: FbPen): AnimalView['fence'] {
+  const priceM = FB_FENCE.electric.priceM - FB_FENCE[p.fence].priceM
+  return p.fence === 'wire' && run.park.round >= STAR_ROUND.kept ? { priceM, affordable: priceM <= cashOf(run) + 1e-9 } : null
+}
+/** One the THREAT dial has named, on its card: who it is, and the fence that is to be had for it or that it has. */
+export function threatensView(run: Run, pen: number): (Pick<AnimalView, 'name' | 'species' | 'fence' | 'fenced'>) | null {
+  const p = penById(run.park, pen)
+  return p ? { name: p.name, species: p.species, fence: fenceOffer(run, p), fenced: p.fence === 'electric' } : null
+}
+
 /** The walk to a pen in the pen's own look: its price, or less than nothing for one that has it. */
 function walkOffer(park: FbPark, p: FbPen, cashM: number): AnimalView['walk'] {
   const { front } = penEnds(p)
@@ -611,12 +623,11 @@ export function animalView(run: Run, pen: number, doing: { readonly what: Doing;
   const lines = doing?.there && says.held.icon !== 'eye' ? RAIL_SAYS[doing.what] : []
   const quote = first ? (lines.length ? lines[first.id % lines.length]!(p.name) : guestSays(run, first).text) : null
   const { tower, brings, shares } = towerOf(run.park, pen, run.offers === null)
-  const fenceM = FB_FENCE.electric.priceM - FB_FENCE[p.fence].priceM
   return {
     pen, name: p.name, species: p.species, coat: p.coat ?? null, look: p.look ?? null, walk: walkOffer(run.park, p, cash), does: doing ? (doing.there ? null : GOING_SAYS[doing.what]) ?? DOING_SAYS[doing.what] : '', stars: sign?.stars ?? 0,
     count: CARD_WORDS.rail(looking.reduce((n, q) => n + q.size, 0), says.count), held: says.held, quote,
     broken: sign?.broken === true, mendsIn: row?.days ?? null, mend: row && row.need === null ? { priceM: row.priceM, affordable: row.priceM <= cash } : null,
-    fence: p.fence === 'wire' && run.park.round >= STAR_ROUND.kept ? { priceM: fenceM, affordable: fenceM <= cash } : null,
+    fence: fenceOffer(run, p),
     fenced: p.fence === 'electric', ...(p.fence === 'electric' ? { unfenceM: 0 } : {}), stopped: run.holds?.filter((h) => h.pen === p.id).length ?? 0,
     // The money is the clock's, which has run on since the park was last built in.
     tower: tower.offer ? { ...tower, offer: { ...tower.offer, affordable: tower.offer.priceM <= cash } } : tower, towerBrings: brings, towerShares: shares, towerWanted: frame.need.kind === 'tower' && frame.need.pen === pen,
