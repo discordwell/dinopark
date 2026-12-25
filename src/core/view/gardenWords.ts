@@ -20,7 +20,7 @@ export const INK_NAME = ['White', 'Gold', 'Red', 'Pink', 'Violet', 'Blue'] as co
 export const TAKE_UP = 'Take up'
 /** Over the tiles that stand inside a pen. */
 export const IN_A_PEN = 'In a pen'
-export const PIECE_BUTTON = { turn: 'Turn', away: 'Put away', move: 'Move', take: (m: string): string => `Take up +${m}` } as const
+export const PIECE_BUTTON = { turn: 'Turn', away: 'Put away', move: 'Move', take: (m: string): string => `Take up +${m}`, crate: 'Into a crate' } as const
 
 /** Under the tiles, while something is in hand. */
 export const DRAW_HINT = 'Drag to draw a row.'

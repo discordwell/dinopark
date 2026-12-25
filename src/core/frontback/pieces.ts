@@ -223,6 +223,8 @@ export const worthM = (park: Pick<FbPark, 'day'>, p: FbPiece): number => (p.came
 
 /** What is never lost: a statue, and whatever has his own words on it. */
 export const isKept = (p: Pick<FbPiece, 'kind' | 'plate'>): boolean => p.kind === 'statue' || p.plate !== undefined
+/** What there is only one of: his own words are on it, or a moment is cut in it. Taken up, it waits in a crate, where any other is sold (day-3, D75: "He only wanted a ride"). */
+export const isDear = (p: Pick<FbPiece, 'plate' | 'of'>): boolean => p.plate !== undefined || p.of?.moment !== undefined
 
 /** The scenery that still has its ground, and what the pieces something was built over bring back; a kept one goes into a crate and brings back nothing. */
 export function settled(park: Ground & Pick<FbPark, 'decor' | 'crated' | 'day'>): { readonly decor: readonly FbPiece[] | undefined; readonly crated: readonly FbPiece[] | undefined; readonly backM: number } {

@@ -4,7 +4,7 @@ import { KEY } from '../../core/view/keyNames.ts'
 import type { AreaRefusal } from '../../core/areas/acts.ts'
 import { emptyOf } from '../../core/areas/empty.ts'
 import type { Found } from '../../core/areas/places.ts'
-import type { IsleReading } from '../../core/areas/reading.ts'
+import type { IsleReading, ResortReading } from '../../core/areas/reading.ts'
 import type { Sight } from '../../core/areas/ride.ts'
 import type { Shy } from '../../core/areas/rideHere.ts'
 import type { IsleRun } from '../../core/areas/run.ts'
@@ -149,7 +149,7 @@ export const WISH_SAYS: Readonly<Record<WishId, string>> = {
 /** What each says when it stands: of the thing itself, since what stood already is paid for the morning it is asked. */
 export const WISH_MET: Readonly<Record<WishId, string>> = {
   quietBeds: 'Not a propeller to be heard from there.', roomView: 'Two things to wake up to. I have put up the price of breakfast.',
-  threeStars: 'Three stars, three times over. They are staying the week.', tower: 'They went up it for five minutes, and I have had to fetch them down.',
+  threeStars: 'Three animals, and three stars on every one of them. People are staying the week.', tower: 'They went up it for five minutes, and I have had to fetch them down.',
   threeViews: 'Three things out of one window. They are fighting over the rooms.', sixStars: 'Nobody has asked about the flight all day.',
   loop: 'Out by the red, home by the blue. There is a queue.', saddles: 'Three under saddle, and I have only been bitten the once.',
   loopWater: 'Past the water. Now everybody has the photograph.', loopClear: 'Nothing across the loop. Nobody has been trodden on.',
@@ -160,6 +160,15 @@ export const WISH_MET: Readonly<Record<WishId, string>> = {
   lookout: 'There. Now they look up.', dive: 'Fish! Did you see that? Straight in.', flock: 'Ten, and they all turn at once.', cliffBeds: 'Somebody is waking up to that.', greatNet: 'Look at them go. They have stopped turning back.', allShows: 'All five of them. I may retire.',
   pair: 'They have seen each other. Give them a day.', calls: 'Two of them calling, and my rail is full.', teeth: 'An egg with teeth in it, and nobody frightened off hers.', away: 'Three of mine, out in the world. I am not crying.', fullYard: 'Six bowls, and six heads in them.', rexEgg: 'It takes two of us to turn it over.',
 }
+/** The same as it is said: a hotel manager's word on what a resort looks on names the resort (day-3, D82: "which hotel?"). */
+export function wishMet(id: WishId, read: IsleReading): string {
+  const at = id === 'roomView' || id === 'threeViews' ? read.areas.flatMap((a) => a.resorts.filter((r) => !r.resort.given && r.joined).map((r) => ({ a, n: r.views.length }))).sort((x, y) => y.n - x.n)[0] : undefined
+  if (!at) return WISH_MET[id]
+  const where = `The resort ${at.a.area.id === 'landing' ? 'at the landing' : at.a.area.id === 'safari' ? 'on the open range' : `at ${areaSpec(at.a.area.id).name.replace(/^The /, 'the ')}`} has`
+  return id === 'roomView' ? `${where} two things to wake up to now. I have put up the price of breakfast there.` : `${where} three things out of its windows. They are fighting over the rooms.`
+}
+/** Beside the purse as somebody pays (day-3, D82: "+$7.0M, and I could not find the money"). */
+export const PAID_BY = (who: string, m: number): { readonly m: string; readonly for: string } => ({ m: moneyDelta(m), for: `from ${who.charAt(0).toLowerCase()}${who.slice(1)}` })
 /** What a tower sees three of. */
 export const KIND_SEEN: Readonly<Record<Tag, string>> = {
   jurassic: 'three kinds from the Jurassic', cretaceous: 'three kinds from the Cretaceous', large: 'three big kinds', colossal: 'three giant kinds', hunter: 'three kinds of hunter', grazer: 'three kinds of plant-eater',
@@ -317,7 +326,16 @@ export const SHOW_SAYS: Readonly<Record<Show, string>> = { circle: 'circle', han
 /** `Rook`, `Rook and Moss`, `Rook, Moss and Fig`; nothing for none. */
 const inARow = (names: readonly string[]): string => (names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0] ?? '')
 export const showsSay = (shows: readonly Show[]): string => inARow(shows.map((s) => SHOW_SAYS[s]))
-export const VIEW_NAME = (v: string): string => (v.startsWith('ride:') ? esc(v.slice(5)) : v === 'herd' ? 'a herd' : v === 'flyers' ? 'the pteranodons' : v === 'water' ? 'water' : v === 'voice' ? 'somebody who sings' : `a ${v}`)
+export const VIEW_NAME = (v: string): string => (v.startsWith('ride:') ? esc(v.slice(5)) : v === 'herd' ? 'a herd' : v === 'flyers' ? 'the pteranodons' : v === 'water' ? 'water' : v === 'voice' ? 'an animal with a high voice' : `a ${v}`)
+/** What a resort has before its windows, each by the name it goes by here: an animal's own, two of a kind together, for a window counts a kind once (day-3, D88: "what counts as a thing to look at?"). */
+export const WINDOWS = (area: Area, r: Pick<ResortReading, 'views' | 'sees' | 'sings'>): string[] => r.views.map((v) => {
+  const who = r.sees.flatMap((id) => area.site.pens.find((p) => p.id === id && p.species === v)?.name ?? [])
+  return v === 'voice' ? `${esc(area.site.pens.find((p) => p.id === r.sings)?.name ?? '')}’s high voice` : who.length ? esc(two(who)) : VIEW_NAME(v)
+})
+/** Under a resort in the hand and on its card, while there is room for one more: what a window counts and what it does not. */
+export const WINDOW_WANTS = (has: number, m: number): string => `${has === 0 ? 'One thing' : has === 1 ? 'A second thing' : 'A third thing'} before its door is ${money(m)} a night more: water, an animal, a herd or a ride. Nothing from the Garden counts.`
+/** Why the rooms in the hand would bring nobody: as many as want to come have a bed, or the planes are full (day-3, D92: "-0.5M a day"). */
+export const ROOMS_EMPTY = (held: IsleReading['heldBy'], wanted: number, rooms: number, seats: number): string => (held === 'seats' ? `They would stand empty: the planes seat ${seats}, and are full` : `They would stand empty: ${wanted} want to come, for ${rooms} rooms we have`)
 
 /** What stands in each heart, for the card of an area for sale. */
 export const HEART_SAYS: Readonly<Record<HeartId, string>> = {
@@ -389,7 +407,7 @@ export const SAY = {
   crosses: (riders: number): string => (riders > 0 ? `It would cross the loop: ${riders} fewer ${riders === 1 ? 'rider' : 'riders'}` : 'It would cross the riding loop'),
   inView: (names: readonly string[]): string => `Those who come to see ${names.length > 2 ? `${names.slice(0, 2).join(', ')} and ${names.length - 2} more` : names.join(' and ')} would look at it`,
   /** On the tiles of the build tab, before anything teaches it the hard way. */
-  stationDoes: (road: number, have: boolean): string => `Its men go after what gets out, for ${money(HOLD.station)} a day. ${have ? 'We have one here' : road > 0 ? `None here: they come by road, ${road} seconds` : 'Only the command center’s guards are here'}`,
+  stationDoes: (road: number, have: boolean): string => `Guards who catch an animal that gets out, for ${money(HOLD.station)} a day. ${have ? 'We have one here' : road > 0 ? `None here: they come by road, ${road} seconds` : 'Only the command center’s guards are here'}`,
   planesBring: (seats: number, more: number, rooms: boolean): string => `${seats} seats: ${more >= 1 ? `${more} more would come${rooms ? ', and then the rooms are full' : ''}` : rooms ? 'nobody more, the rooms are full' : 'nobody more wants to come yet'}`,
   rangeCosts: (sideM: number): string => `$${sideM.toFixed(2)}M for each square along the fence, and its gate’s path`,
   /** At the edge of an area, and from too high. */

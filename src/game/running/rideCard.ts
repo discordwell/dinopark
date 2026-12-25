@@ -124,6 +124,8 @@ export const endRow = (backM: number | null, sellM: number | null, sure: boolean
 
 // ---------------------------------------------------------------- the card
 
+/** The list it stands under or beside: the zoo's, and the island's, which this did not know: its rows lay over two thirds of the window onto a first ride (day-3, D89). */
+const LIST = '.fb-pal, .ar .tools'
 /** Room left under a card as it opens, for the rows a clicked tower or piece of track adds. */
 const PIECE_ROWS = 96
 /**
@@ -200,7 +202,7 @@ export function createRideCard<V extends RideCardBase>(overlay: HTMLElement, on:
       skip.hidden = !v.riding
       set(paper, write(v, twice.asks('sell')))
       // Under the list of rides while there is room there, and beside it when there is none: over it, the list was seen through the window onto the ride.
-      const whole = (paper.offsetTop + paper.scrollHeight + 4) * words(), list = !(beside = besideBy(beside, (innerHeight - 8 - topRoom - whole) / words())) ? undefined : overlay.querySelector('.fb-pal')?.getBoundingClientRect()
+      const whole = (paper.offsetTop + paper.scrollHeight + 4) * words(), list = !(beside = besideBy(beside, (innerHeight - 8 - topRoom - whole) / words())) ? undefined : overlay.querySelector(LIST)?.getBoundingClientRect()
       const most = innerHeight - 16 - (list ? ADVISOR * words() : 0)
       paper.style.maxHeight = whole > most ? px(most - paper.offsetTop * words()) : ''
       el.style.left = px(list ? list.right + 8 : 8 * words())

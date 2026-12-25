@@ -51,7 +51,7 @@ const animal = (s: SpeciesId, g?: Genes, coat = bornCoat(g)): AssetInstance => {
 }
 
 /** Of the size it has in its pen: the loop is a narrower place, and has bends. */
-const ON_THE_LOOP = 0.6
+const ON_THE_LOOP = 0.85
 /** Seconds a round of the loop takes at the most. */
 const LAP_SECONDS = 45
 /**
