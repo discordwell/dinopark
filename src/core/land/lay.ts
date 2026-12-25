@@ -17,6 +17,7 @@ import { gapTo, shapeBounds, signedDistance, type Collider, type Shape } from '.
 import { onTheTownsRoad } from '../breach/gateWay.ts'
 import { townGround } from '../breach/townWall.ts'
 import { standBodies, thingPieces } from './bodies.ts'
+import { standLies } from './rests.ts'
 import { add, distance, scale, sub, type Vec2 } from '../geom/vec2.ts'
 import { cellCentreWorld } from '../ids.ts'
 import type { SiteCell } from '../../contract/ids.ts'
