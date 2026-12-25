@@ -184,7 +184,8 @@ export interface RoadJeep {
 }
 
 export interface RoadBlock {
-  readonly what: 'mast' | 'wreck' | 'bridge'
+  /** `gate`: nothing lies across; it is the gate at the arm's end that it stops at. */
+  readonly what: 'mast' | 'wreck' | 'bridge' | 'gate'
   /** Metres along its arm, and the way the arm goes there (a yaw). */
   readonly along: number
   readonly at: Vec2

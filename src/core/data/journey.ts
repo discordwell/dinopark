@@ -207,7 +207,7 @@ export const JEEP = {
   /** Its lamps: how far they light the road and whoever stands in them, and how wide, radians; and the ground round it. */
   lamps: { metres: 24, half: 0.34, round: 3.4 },
   /** What it calls: from how far, starting and running; how many pairs go with it at once; what they keep to its side and behind; how fast they can go. */
-  calls: { starter: 45, metres: 100, pairs: 3, /** With those that have fallen back, no more than so many; and over its last stretch none joins once so many are with it. */ most: 5, end: 2, beside: 4.6, behind: 2.4, pace: 11,
+  calls: { starter: 45, metres: 100, pairs: 3, /** With those that have fallen back, no more than so many; and over its last stretch none joins once so many are with it. */ most: 5, end: 2, beside: 4.6, behind: 2.4, pace: 11, /** The first pair by turns before it: so much farther on, at this share of `beside`, as fast as that; so many seconds of every so many. */ leads: { metres: 5.5, aside: 0.62, pace: 13, seconds: 4, every: 7 },
     /** They run beside it for so long: then they have run themselves out, stop in the road behind it and are seen to (R375; until then all of them came on after it, to where he got down). Over its last metres they fall behind at `tired`, and come on. Beside a large one that stands before it they keep back so far. */
     seconds: 12, /** and they have no breath for him again for so long, seconds. */ breath: 16, /** But whoever still runs with it so near its end comes on to that, and is there while he is about it. */ comeOn: 200, last: 115, tired: 5, back: 15, /** Whoever is within this of where it will stop lives there; and keeps so far off that place till it has. */ lives: 70, off: 17, /** So long after it has stopped nothing goes by it any more. */ after: 75 },
   /**
@@ -244,6 +244,10 @@ export const ROAD_JEEPS = {
   part: [16, 30],
   /** Something steps out before it at about this share of the way to what stops it, so far from the river. */
   crosses: { at: 0.62, river: 16 },
+  /** R375 (far-6: "nothing to choose: the ride always ends at the junction before the gate"): on so great a share of the arms, by the island's seed, nothing lies across, and it goes to the gate; never on the road to the town. */
+  through: 0.34,
+  /** There it is stopped so far before the arm's end. */
+  gate: 3,
   /** What stops it, at this share of each arm. */
   block: [0.8, 0.87],
 } as const

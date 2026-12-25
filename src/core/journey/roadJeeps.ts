@@ -60,17 +60,20 @@ export function layJeeps(spec: RoadSpec, lies: Lies, huts: readonly Vec2[]): Jee
   }
 
   // ---- what stops one, on every arm
+  const free = createRng(spec.seed).fork('through')
   const blocks = lies.lines.map((l, arm): RoadBlock => {
+    const through = free.next() < J.through && spec.to[arm] !== 'town'
     let along = metresOf(l) * between(J.block)
     while (!dry(pointAlong(l, along).at) || huts.some((h) => distance(h, pointAlong(l, along).at) < 26)) along -= 5
-    const q = pointAlong(l, along), what = rng.next() < 0.5 ? 'mast' as const : 'wreck' as const
-    const across = right(q.along), lean = (rng.next() - 0.5) * 0.5
-    kept.push({ at: q.at, radius: 5.4 })
+    const across_ = rng.next() < 0.5 ? 'mast' as const : 'wreck' as const, what = through ? 'gate' as const : across_, lean = (rng.next() - 0.5) * 0.5
+    if (through) along = metresOf(l) - J.gate
+    const q = pointAlong(l, along), across = right(q.along)
+    if (what !== 'gate') kept.push({ at: q.at, radius: 5.4 })
     if (what === 'mast') {
       // A great tree, down across it, its crown in the ditch: round its root end there is room for a person.
       const yaw = exact.atan2(-across.z, across.x) + lean
       stands.push({ id: `block:${arm}:trunk`, kind: 'log', at: add(q.at, scale(across, 0.5)), radius: 0.62, half: 4.3, top: 1.25, yaw }, { id: `block:${arm}:bough`, kind: 'thicket', at: add(q.at, scale(across, 5.6)), radius: 1.9, top: 1.7, yaw: 0 })
-    } else {
+    } else if (what === 'wreck') {
       wreck(`jeep:block:${arm}:a`, add(q.at, scale(across, -1.2)), yawAlong(across) + lean)
       wreck(`jeep:block:${arm}:b`, add(add(q.at, scale(across, 2.6)), scale(q.along, 1.4)), yawAlong(q.along) + 0.9 + lean)
       stands.push({ id: `block:${arm}:load`, kind: 'crates', at: add(add(q.at, scale(across, 1)), scale(q.along, -2.4)), radius: 0.8, half: 0.6, top: 1.5, yaw: lean })
