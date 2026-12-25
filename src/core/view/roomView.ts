@@ -358,7 +358,7 @@ export function roomReachOf(level: BreachLevel, b: BreachState, u: RoomUsable): 
 }
 
 /** How far down the hand has each hall's thing when it is done, metres. */
-const HALL_PULL = { lamp: 0.22, feed: 0.62, damper: 0.62, hoist: 0.55, beam: 0 } as const
+const HALL_PULL = { lamp: 0.22, feed: 0.62, damper: 0.62, hoist: 0.55, beam: 0, smoke: 0.5, bell: 0.34 } as const
 
 /** A point of a frame at `o` turned by `facing` (local +Z the front). */
 const turned = (o: Vec2, facing: number, x: number, z: number): Vec2 => ({ x: o.x + x * exact.cos(facing) + z * exact.sin(facing), z: o.z - x * exact.sin(facing) + z * exact.cos(facing) })

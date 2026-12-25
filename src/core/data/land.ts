@@ -44,7 +44,11 @@ export const LAND = {
   /** A pen's drain: how long its bore may be, how long its ditch, and how far its end keeps from the pen's hatch and ramps. */
   drain: { metres: [9, 11, 13, 15, 17, 20], ditch: 11, apart: 6 },
   /** Hedges: across a walk one every `every` metres, `past` its middle, from alternate sides; along it `out` metres off its edge, `long` at a time. */
-  hedge: { every: 13, past: 0.9, reach: 5.4, out: 1.5, long: 8, half: 0.55, top: 2.15 },
+  /** On the night across the island what stands across a walk ends so far from its middle. */
+  across: { clear: 0.95 },
+  hedge: { every: 13, past: 0.9, reach: 5.4, out: 1.5, long: 8, half: 0.55, top: 2.15,
+    /** One across a walk, on the night across the island: who stands sees over it to where the walk goes on, who crouches is hidden by it (playtest far-5, 2504: "three times into black leaves"). A park's own night stays as it was. */
+    low: 1.32 },
   /** The posts of a slip, middle to middle: a person's 0.7 m goes between, a hunter's 0.8 does not. */
   slip: { every: 0.92, post: 0.09, top: 2.6 },
   /** The mouth of a feed chute through a fence: this high, so who creeps goes under its flap. */

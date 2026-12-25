@@ -9,7 +9,7 @@ import { adjust, lampSlots, lightGLSL, nightDefaults, type LightControls } from 
 import { FAR_FRONT as front, FAR_SHAPES as far, NIGHT_BODY as body, NIGHT_PRINT as print, PAINTED_NEAR as painted } from '../../../core/data/look.ts'
 import * as T from 'three'
 import type { Look } from '../../../contract/assets.ts'
-import { tile, type V } from './ink.ts'
+import { HOLDS, tile, type V } from './ink.ts'
 import { poolShape, type Pool } from './lights.ts'
 import type { Signal } from './signals.ts'
 import { apron, fieldsGLSL, groundFields } from './fields.ts'
@@ -222,7 +222,8 @@ function printShop(night: boolean) {
           }
           // Behind a mast and before the sky, over the house itself while both are drawn.
           if(paint.w==${tile.skyline}.) gl_Position.z=min(gl_Position.z-.002*gl_Position.w,gl_Position.w-.0042);
-          if(paint.w>=${tile.wicket}. && paint.w<=${tile.beaconWhite}.) {
+          if(paint.w==${tile.farland}.) gl_Position.z=min(gl_Position.z,gl_Position.w-.0042);
+          if((paint.w>=${tile.wicket}. && paint.w<=${tile.beaconWhite}.) || abs(fract(paint.w)-${HOLDS})<.02) {
             // Keep perspective and depth tests against nearer walls. Compress
             // only the last metre and beyond, preserving order within the mast.
             gl_Position.z=min(gl_Position.z,gl_Position.w-.005);
@@ -441,11 +442,16 @@ function printShop(night: boolean) {
           if(abs(fract(ink.w)-.25)<.1) fog*=1.-${f(1 - front.hutFog)}*smoothstep(${f(front.clearFrom)},${f(front.clearBy)},distanceToEye);
           // A narrow bank above the ground, with the zenith kept completely black.
           vec3 haze=dp.fog.colour;
-          if(kind==16 || distanceToEye>dp.fog.near) haze+=air(eye,time);
+          // The land stands dark against the lit air also where it rises over the horizon, as it lies under it (2026-12-25: huts and tanks past the fog hung in the air wherever their ground was a bank).
+          bool farland=kind==${tile.farland};
+          if(farland && distanceToEye<dp.fog.far-1.5) discard;
+          if(!dp.interior && (farland || kind==2 || kind==3 || kind==${tile.land})) haze+=horizon(eye,time)*farGround(distanceToEye);
+          else if(kind==16 || distanceToEye>dp.fog.near) haze+=air(eye,time);
           // R279: a house's own faces (built.house, two fifths over their kind) go black in the fog, as its outline is that takes over from them.
           float gone=smoothstep(95.,210.,distanceToEye);
           if(kind==${tile.skyline} || abs(fract(ink.w)-.4)<.05) haze*=mix(.24*smoothstep(25.,40.,distanceToEye),1.,gone);
           else if(kind!=16) haze*=1.-dp.roofed;
+          if(abs(fract(ink.w)-${HOLDS})<.02) haze=mix(vec3(.05,.063,.067),haze,smoothstep(43.,56.,distanceToEye));
           if(kind==${tile.skyline}) {
             // R279: a heart is known by its shape: what is left of a house in the fog is where the lit air stops.
             // It takes over from the house itself where that is all but black, and comes out of the black as the air comes between.
@@ -526,7 +532,7 @@ function printShop(night: boolean) {
           if(timber && distanceToEye>=dp.fog.far) {
             outputInk(haze,.12,0.); return;
           }
-          if(kind==16 || distanceToEye>=dp.fog.far) {
+          if(kind==16 || farland || distanceToEye>=dp.fog.far) {
             int count=lightCount(world.y);
             for(int i=0;i<count;i++) {
               vec3 toLamp=lamps[i].xyz-cameraPosition;

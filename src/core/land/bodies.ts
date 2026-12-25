@@ -114,6 +114,21 @@ function markBodies(of: LandStand['of']): Piece[] {
     default: return block(1.26, 1.62)
   }
 }
+/** R370: what of an area's tall thing by its road stands between a knee and a head (src/assets/looks/brochure/roadside): the wind sock's foot, the stair one mounts by, a high seat's legs, a net's mast, a flue's house, a weather box, a trunk and its fallen bridge, a hoarding's posts. */
+function tallBodies(of: NonNullable<LandStand['look']>['of']): Piece[] {
+  const filled = (x0: number, x1: number, z0: number, z1: number): Piece[] => block((x1 - x0) / 2, (z1 - z0) / 2).map((p) => ({ shape: moved(p.shape, (x0 + x1) / 2, (z0 + z1) / 2) }))
+  const posts = (...at: readonly (readonly [number, number])[]): Piece[] => at.map(([x, z]) => ({ shape: round(x, z, 0.22) }))
+  switch (of) {
+    case 'landing': return filled(-2.6, -0.9, -1.1, 1.1)
+    case 'stables': return [...filled(-3.1, 0.1, -0.1, 1.6), ...posts([-3, -1.5], [2, -1.5], [3.3, -1.5], [2, 1.5], [3.3, 1.5], [2.5, 0])]
+    case 'safari': return hut(-2, 2.1, -2.4, 1.9, 0.3)
+    case 'aviary': return [...filled(-1.6, 0.1, -1.1, 1.1), ...posts([-1.5, -2], [-1.5, 2])]
+    case 'hatchery': return filled(-2.1, 2.1, -1.6, 1.6)
+    case 'high': return filled(-1.2, 1.2, -1.1, 1.1)
+    case 'woods': return [{ shape: round(-1, -0.2, 1.2) }, ...filled(1.9, 2.6, -1.3, 1)]
+    case 'townroad': return [-2.1, 2.1].flatMap((x) => [{ shape: round(x, 0, 0.7) }, { shape: line(x, -2, x, 0, 0.16) }])
+  }
+}
 const moved = (s: Shape, x: number, z: number): Shape => {
   const by = (p: Vec2): Vec2 => ({ x: p.x + x, z: p.z + z })
   return s.kind === 'circle' ? { ...s, center: by(s.center) } : s.kind === 'wall' ? { ...s, a: by(s.a), b: by(s.b) } : { ...s, min: by(s.min), max: by(s.max) }
@@ -123,6 +138,9 @@ const moved = (s: Shape, x: number, z: number): Shape => {
 function ofStand(s: LandStand): Piece[] {
   const half = s.half ?? 0
   const r = s.radius
+  // R370: what an area had there in place of a boulder is as broad and stands straight up; its tall thing has its own foot.
+  if (s.look !== undefined && s.kind === 'rock') return [{ shape: round(0, 0, 0.92 * r) }]
+  if (s.look !== undefined && s.kind === 'mark') return tallBodies(s.look.of)
   switch (s.kind) {
     case 'rock': return bedsOf(s).map((b, i) => ({ shape: round(b.x, b.z, b.wide * 0.95), from: i === 0 ? -0.5 : b.from, to: b.to }))
     case 'crates': {

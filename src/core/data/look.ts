@@ -1980,7 +1980,9 @@ export const HIT_READ = {
   flashSeconds: 0.25,
   flinchShare: 0.5,
   knockMetres: 0.4,
-  fallSeconds: 0.9,
+  fallSeconds: 0.62,
+  /** So much of the death clip's beginning is left out: it stands upright through it, and one shot as it ran low rose and stood for half a second before it fell (playtest far-5, 1873, 2131). */
+  fallsFrom: 0.42,
   throwMetres: 1.2,
   aliveWithinSeconds: 0.6,
   /**

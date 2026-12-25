@@ -4,7 +4,7 @@
  * crates, cut stone, a wall fallen in; and each zone's one tall thing (LandZone.character), which is what a player knows the
  * zone by against the mist. In the look's stock, a few hundred triangles each at most.
  */
-import { Cut, random, tile, type V } from '../../assets/looks/brochure/index.ts'
+import { Cut, HOLDS, random, tile, type V } from '../../assets/looks/brochure/index.ts'
 import type { LandCharacter } from '../../contract/land.ts'
 import type { coursesOf } from '../../core/land/bodies.ts'
 
@@ -233,7 +233,7 @@ function pillar(m: Cut, seed: number): void {
       return [0.11 * v + cos(a) * w * k * (0.9 + 0.2 * ((j * 7 + i) % 3) / 2), v, sin(a) * w * k]
     })
     const [under, lip, top] = [ring(y, 0.95), ring(y + h * 0.75, 1.04), ring(y + h, 0.92)]
-    m.surface = i > 2 ? tile.wicket : tile.outcrop
+    m.surface = i > 2 ? tile.wicket : tile.outcrop + HOLDS
     for (let j = 0; j < sides; j++) {
       const k = (j + 1) % sides
       m.quad(i > 2 ? pick(SKY.stone, i + j) : STONE[(i + j) % 4]!, under[k]!, under[j]!, lip[j]!, lip[k]!)
@@ -250,7 +250,7 @@ function hopper(m: Cut): void {
   for (const y of [4.5, 5.6, 6.7]) m.post(SKY.iron[1], 0, y, 0, 1.6, 0.14, 1.6, 10)
   m.post(SKY.iron[2], 0, 3.75, 0, 0.42, 1.2, 1.5, 10)
   m.post(SKY.iron[1], 0, 7.85, 0, 1.6, 0.75, 0.25, 10)
-  m.surface = tile.enamel
+  m.surface = tile.enamel + HOLDS
   for (const x of [-1.25, 1.25]) for (const z of [-1.25, 1.25]) m.beam('#4a5654', [x * 1.15, 0, z * 1.15], [x, 4.5, z], 0.17)
   for (const s of [-1, 1]) {
     m.beam('#4a5654', [s * 1.4, 0.8, -1.4], [s * 1.3, 3.4, 1.3], 0.08)
@@ -263,17 +263,17 @@ function hopper(m: Cut): void {
 
 /** A wind pump on a lattice: its wheel of blades stopped, two of them gone, its tail out. */
 function pump(m: Cut): void {
-  m.surface = tile.enamel
+  m.surface = tile.enamel + HOLDS
   const at = (x: number, z: number, y: number): V => [x * (1.35 - y * 0.145), y, z * (1.35 - y * 0.145)]
   const legs = [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const
   for (const [i, [x, z]] of legs.entries()) {
     const [u, v] = legs[(i + 1) % 4]!
-    m.surface = tile.enamel
+    m.surface = tile.enamel + HOLDS
     m.beam('#4a5654', at(x, z, 0), at(x, z, 4), 0.13)
     m.surface = tile.wicket
     m.beam(SKY.iron[1], at(x, z, 4), at(x, z, 7.6), 0.12)
     for (const y of [0.2, 2, 3.8, 5.6]) {
-      m.surface = y < 3.5 ? tile.enamel : tile.wicket
+      m.surface = y < 3.5 ? tile.enamel + HOLDS : tile.wicket
       m.beam(y < 3.5 ? '#4a5654' : SKY.iron[0], at(x, z, y), at(u, v, y + 1.7), 0.06)
       m.beam(y < 3.5 ? '#4a5654' : SKY.iron[0], at(x, z, y + 1.7), at(u, v, y + 1.7), 0.07)
     }
@@ -297,7 +297,7 @@ function pump(m: Cut): void {
 
 /** A digger where its driver left it: tracks, cab, the arm up over its heap and the bucket hanging. */
 function digger(m: Cut): void {
-  m.surface = tile.enamel
+  m.surface = tile.enamel + HOLDS
   for (const s of [-1, 1]) {
     m.box('#2b2b28', s * 0.95, 0.42, 0, 0.55, 0.8, 3.1)
     m.box('#4a4740', s * 0.95, 0.44, 0, 0.6, 0.34, 2.4)
@@ -311,7 +311,7 @@ function digger(m: Cut): void {
   m.beam(SKY.iron[1], [0.45, 5.7, 2.1], [0.5, 7.2, 3.9], 0.36)
   m.beam(SKY.iron[0], [0.5, 7.2, 3.9], [0.5, 4.3, 5], 0.3)
   m.beam(SKY.iron[2], [0.2, 2.6, 0.9], [0.3, 5.2, 2.5], 0.14)
-  m.surface = tile.enamel
+  m.surface = tile.enamel + HOLDS
   m.box('#5a5148', 0.5, 3.85, 5, 1.05, 0.8, 0.85)
   for (let i = 0; i < 4; i++) m.box('#c9bda2', 0.12 + i * 0.25, 3.36, 5.35, 0.1, 0.26, 0.12)
 }

@@ -15,6 +15,7 @@
  */
 import type { Bounds, Vec2 } from '../core/geom/vec2.ts'
 import type { PenId } from './ids.ts'
+import type { Goal } from './journey.ts'
 
 /** A point of a way: world x and z, and the way's height there. */
 export type LandPoint = readonly [x: number, z: number, y: number]
@@ -82,9 +83,16 @@ export interface LandStand {
   readonly top: number
   /** Its turn and its look. */
   readonly yaw: number
+  /** R370: it reaches into a walk: the end along its own X that does is painted, to be seen from a few steps in the dark. */
+  readonly end?: 1 | -1
   /** A `mark`: which zone's. */
   readonly of?: LandCharacter
+  /** R370, on a road of the journey: whose land it goes through there, and which of that area's things is drawn in this body in place of its kind's own. */
+  readonly look?: RoadsideLook
 }
+
+/** `long`, `block`, `round`: something people of that area had out there, as long and low as a log, as a stack of slabs, as a boulder; `wild`: what grows or lies there by itself; `mark`: its one tall thing; `lamp`: what hangs on a lamp's post. */
+export interface RoadsideLook { readonly of: Exclude<Goal, 'town'>; readonly piece: 'long' | 'block' | 'round' | 'wild' | 'mark' | 'lamp' }
 
 /**
  * A length of something that stands along a line, from `a` to `b` (home/world-enclosure's pieces): `hedge`: clipped, over your
@@ -154,6 +162,9 @@ export interface LandThing {
 export interface LandLamp {
   readonly at: Vec2
   readonly on: boolean
+  /** R370: what an area hangs on its post, on a road, and the way the road goes there. */
+  readonly look?: RoadsideLook
+  readonly along?: number
   /** One the player set by day (the id of its piece, `BreachLevel.own`), which stands as he drew it. */
   readonly own?: number
 }

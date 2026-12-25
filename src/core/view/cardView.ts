@@ -88,7 +88,8 @@ function nightCard({ card, park }: EndingAct): CardView {
 
 /** Out by the town's gate he is told of the men who answered him by name on the radio all night (new-1: he never met them): who of them lived. */
 function livingLine(card: EndingCard): { living?: string } {
-  const names = card.out === 'town' ? card.fates.filter((f) => f.fate === 'survived').map((f) => f.name) : []
+  // Whoever stands in the town and has said his name is alive, whatever the cut's books make of him (far-5: "Reyes, who spoke first, is not on it").
+  const names = card.out === 'town' ? card.fates.filter((f) => f.fate === 'survived' || card.there?.includes(f.member) === true).map((f) => f.name) : []
   if (names.length === 0) return {}
   return { living: names.length === 1 ? `${names[0]} is alive.` : `${names.slice(0, -1).join(', ')} and ${names.at(-1)} are alive.` }
 }

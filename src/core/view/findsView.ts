@@ -12,11 +12,15 @@ import * as exact from '../geom/exactMath.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
 import { groundAt } from '../ground/world.ts'
 import { metFor } from '../journey/finds.ts'
+import { rested } from '../land/rests.ts'
 import { FIND_PLACES } from '../journey/findPlaces.ts'
 import { entity, v3 } from './parkPlan.ts'
 
 /** A point of its own frame in the world: +Z before it. */
 const from = (at: Vec2, facing: number, [x, z]: readonly [number, number]): Vec2 => { const [c, s] = [exact.cos(facing), exact.sin(facing)]; return { x: at.x + x * c + z * s, z: at.z - x * s + z * c } }
+
+/** What of a find stands by itself on the ground, with nothing on it that is reckoned from it. */
+const STANDS: ReadonlySet<string> = new Set(['left', 'post', 'bench'])
 
 /** How it burns, 0 to 1: steady till he comes, then down and out over its last seconds. */
 function burns(kind: FindKind, met: number | null, tick: number): number {
@@ -32,7 +36,7 @@ function burns(kind: FindKind, met: number | null, tick: number): number {
 export function findEntities(level: BreachLevel, b: BreachState): EntityView[] {
   return (level.finds ?? []).flatMap((f, i): EntityView[] => {
     const met = metFor(b, i), lit = burns(f.kind, met, b.tick) > 0, seconds = b.tick / TICK_HZ
-    const put = (what: string, asset: EntityView['asset'], place: readonly [number, number], turn = 0, more: Parameters<typeof entity>[3] = {}, high = 0): EntityView => { const p = from(f.at, f.facing, place); return entity(`find:${i}:${what}`, asset, v3(p.x, groundAt(level, p) + high, p.z), { facing: f.facing + turn, ...more }) }
+    const put = (what: string, asset: EntityView['asset'], place: readonly [number, number], turn = 0, more: Parameters<typeof entity>[3] = {}, high = 0): EntityView => { const p = from(f.at, f.facing, place), e = entity(`find:${i}:${what}`, asset, v3(p.x, 0, p.z), { facing: f.facing + turn, ...more }), on = (x: number, z: number): number => groundAt(level, { x, z }); return STANDS.has(what) ? rested(on, e) : { ...e, at: { ...e.at, y: on(p.x, p.z) + high } } }
     const P = FIND_PLACES
     if (f.kind === 'lamp') return [put('lamp', 'prop.handlamp', P.lamp.lamp, -Math.PI / 2), put('left', 'prop.left', P.lamp.chair, 0.7)]
     if (f.kind === 'radio') { const crate = P.radio.scale; return [put('crate', 'prop.crate', [0, 0], 0.4, { scale: crate }), put('set', 'prop.radio', [0, 0], 0, { scale: 1.5 }, assetSpec('prop.crate').size[1] * crate)] }

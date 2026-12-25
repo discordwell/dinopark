@@ -123,7 +123,9 @@ export function doorWords(level: BreachLevel, h: RoomHatch): { readonly name: st
   const house = level.paper?.buildings.find((x) => x.hatch !== undefined && x.heart !== undefined && Math.abs(x.hatch.x - h.at.x) + Math.abs(x.hatch.z - h.at.z) < 0.5)
   const species = level.animals.find((a) => a.pen === h.pen)?.species, kind = species === undefined ? null : SPECIES[species].name
   const name = house?.heart?.name ?? level.paper?.pens.find((p) => p.id === h.pen)?.name ?? null
-  return name === null ? { name: kind ?? '', kind: null } : { name, kind }
+  // A stall's own, by its name (R370).
+  const own = h.whose === undefined ? undefined : level.paper?.pens.find((p) => p.id === h.whose!.pen)?.name
+  return name === null ? { name: kind ?? '', kind: null } : { name, kind: own ?? kind }
 }
 
 /** The doors of a room, each as far up as `up` says (RoomsNight.doors); the one that is `bolted` with its lamp red. */

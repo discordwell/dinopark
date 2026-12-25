@@ -28,6 +28,8 @@ export const HALL_SOUND = {
     bolts: { level: 1.7, after: 3.2, at: [0.1, 0.62], slideHz: 1250, slamHz: 74, ringHz: 410, ring: 0.5 },
     dims: { level: 0.8, hz: [100, 38], parts: [1, 0.55, 0.3], ticks: 7, seconds: 4.4 },
     lit: { level: 0.95, at: [0, 0.55, 0.95, 1.3], hz: 100, hum: 0.32, clunkHz: 210, seconds: 2.4 },
+    smoke: { level: 0.95, creakHz: [150, 205], creakSeconds: 0.8, knockAt: 0.82, knockHz: 210, drawsAt: 0.9, lowHz: 230, low: 0.8, highHz: 900, high: 0.22, crackles: 26, seconds: 7.4 },
+    bell: { level: 0.32, at: [0, 0.34, 0.68, 1.02, 1.4], hz: [392, 784, 1067, 1568], parts: [0.5, 1, 0.55, 0.3], clapHz: 2600, rings: 3.6 },
     torn: { level: 0.85, ticks: 16, hz: 2300, bodyHz: 620, seconds: 1.4, knockHz: 105 },
   },
   small: {

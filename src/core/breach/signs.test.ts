@@ -61,7 +61,8 @@ describe.each(REFERENCE_PARK_NAMES)('R194 (A) on %s', (name) => {
     const found = referencePark(name)
     const chosen = wayLevelOf(atTheDoor(nightOf(found.park, found.seed as Seed).act)).signs!.find((s) => s.place === 'airfield')!
     expect(distance(chosen.at, airfield.at)).toBeLessThanOrEqual(airfield.beside === true ? PLACE_SIGNS.board.besideMetres : 0)
-    for (const w of way.airfield.wrecks) expect(distance(chosen.at, w.at)).toBeLessThan(PLACE_SIGNS.readMetres / 2)
+    // On sprawling one lies three metres farther off than it was laid, clear of a pen's wire (R369).
+    for (const w of way.airfield.wrecks) expect(distance(chosen.at, w.at)).toBeLessThan(PLACE_SIGNS.readMetres / 2 + 2)
     expect(lineOfSight(levelColliders(start.level), airfield.at, way.airfield.radio)).toBe(true)
     expect([town.at, town.yaw]).toEqual([way.town.gate.at, way.town.gate.yaw])
     // Coming the way the apron faces, it is in sight and read from its reading distance in. R212: from where a walker

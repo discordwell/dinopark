@@ -225,6 +225,8 @@ export const HEARD_WORDS: Readonly<Record<string, string>> = {
   'hall.damper': 'heavy slats falling shut, one after another',
   'hall.hoist': 'a chain running, and wheels on a rail',
   'hall.beam': 'a swivel squealing, and a big lamp striking',
+  'hall.smoke': 'an iron flap creaking open, and a fire drawing breath up a long pipe',
+  'hall.bell': 'a big handbell on the wall, rung hard, and its ring going up a shaft',
   'crank.torn': 'a crank spinning away, clattering',
   'felt.tread': 'a tread so heavy that the ground gives and loose things rattle',
   'felt.breath': 'one long breath, very deep and very large',

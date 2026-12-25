@@ -137,6 +137,21 @@ export const HALL_VOICE: Readonly<Record<HallCue, (s: Strike) => void>> = {
     tick(s, v.strikeAt, 900, 1.2, 1, 0.09)
     note(s, v.strikeAt, 'sawtooth', v.buzzHz, v.buzz * 0.4, v.seconds - v.strikeAt, 0.03, 0.9)
   },
+  'hall.smoke': (given) => {
+    const v = V.work.smoke, s = into(given, v.level)
+    creak(s, 0, v.creakHz, 640, 0.7, v.creakSeconds)
+    ring(s, v.knockAt, 'triangle', v.knockHz, v.knockHz * 0.8, 0.7, 0.35)
+    air(s, v.drawsAt, v.seconds - v.drawsAt, 'lowpass', v.lowHz, 0.9, v.low, 1.1, 2.6)
+    air(s, v.drawsAt, v.seconds - v.drawsAt, 'bandpass', v.highHz, 0.8, v.high, 1.4, 2.6)
+    for (let i = 0; i < v.crackles; i++) tick(s, v.drawsAt + s.rng() * (v.seconds - v.drawsAt - 0.8), 1700 + 1900 * s.rng(), 4, 0.2 + 0.35 * s.rng(), 0.02)
+  },
+  'hall.bell': (given) => {
+    const v = V.work.bell, s = into(given, v.level)
+    v.at.forEach((at, i) => {
+      tick(s, at, v.clapHz, 2, 0.5, 0.03)
+      v.hz.forEach((hz, k) => ring(s, at, 'sine', hz * (1 + 0.002 * i), hz * 0.998, v.parts[k]! * (i === v.at.length - 1 ? 0.55 : 0.42), v.rings / (1 + 0.5 * k)))
+    })
+  },
   'crank.torn': (given) => {
     const v = V.work.torn, s = into(given, v.level)
     for (let i = 0; i < v.ticks; i++) { const at = v.seconds * (i / v.ticks) ** 1.6; tick(s, at, v.hz, 5, 0.6, 0.03); tick(s, at, v.bodyHz, 2, 0.4, 0.05) }
