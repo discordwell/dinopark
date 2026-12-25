@@ -75,7 +75,7 @@ export function followMotor(level: BreachLevel, tick: Tick, motor: Motor | undef
       // It is near its end, or a large one is in the way: they hang back, and lose it by degrees.
       const ran = ((tick as number) - (m.since as number)) / TICK_HZ, blown = ran > J.seconds && motor.pace > J.tired, back = blown || motor.left < J.last || motor.held === true
       // R375: blown, they stop in the road behind him, and are not there when he gets down.
-      if (blown && motor.left >= J.last && motor.held !== true) { say(m, 'givesUp'); return lets(m, 'givingUp') }
+      if (blown && (motor.left >= J.last || k >= J.end) && motor.held !== true) { say(m, 'givesUp'); return lets(m, 'givingUp') }
       const at = add(motor.at, scale(motor.ahead, back ? -J.back : 1.5 - J.behind * k + motor.pace * 0.55))
       const { close: _c, ...follows } = m.follows!, sill = back ? undefined : motor.sill
       return { ...m, follows: { ...follows, ...(sill !== undefined && pair.some((a) => a.id === sill) ? { close: { actor: sill, at: motor.at, ahead: motor.ahead, pace: motor.pace } } : {}), at: spot(at), side, pace: back ? J.tired : Math.min(J.pace, Math.max(4.4, motor.pace + (gap - 5) * 0.35)) } }
@@ -90,8 +90,10 @@ export function followMotor(level: BreachLevel, tick: Tick, motor: Motor | undef
   const calm = (m: PairMind): boolean => (m.knows === 'unaware' || m.knows === 'curious' || m.knows === 'searching' || m.knows === 'givingUp') && free(m)
   // Those that have run themselves out are with it no more: others take it up from there (far-4, 1494 to 1541: "forty seconds in which nothing can happen").
   const fresh = (m: PairMind): boolean => byMotor(m) && ((tick as number) - (m.since as number)) / TICK_HZ <= J.seconds
+  // Nobody who would be there before it: where he gets down one stood three metres off in the dark, and he ran into its teeth (R375).
+  const stops = add(motor.at, scale(motor.ahead, motor.dead === undefined && motor.left <= J.last ? motor.left : 0))
   while (next.filter(fresh).length < J.pairs && next.filter(byMotor).length < (motor.left > J.last ? J.most : J.end)) {
-    const by = next.map((m, k) => ({ m, k, d: near(pairs.get(m.pack), motor.at) })).filter((x) => calm(x.m) && x.d <= motor.metres && (motor.left > J.last || x.d > J.clear)).sort((x, y) => x.d - y.d || x.m.pack - y.m.pack)[0]
+    const by = next.map((m, k) => ({ m, k, d: near(pairs.get(m.pack), motor.at) })).filter((x) => calm(x.m) && x.d <= motor.metres && (motor.left > J.last || Math.min(x.d, near(pairs.get(x.m.pack), stops)) > J.clear)).sort((x, y) => x.d - y.d || x.m.pack - y.m.pack)[0]
     if (by === undefined) break
     say(by.m, 'bark')
     next[by.k] = joins(by.m, tick, spot(motor.at), false)
