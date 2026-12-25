@@ -104,8 +104,10 @@ function shutBelow(act: BreachAct, room: ZoneRoom, bolted: PenId | undefined): s
   for (const h of room.hatches) if (h.pen !== bolted && !gets(ladderAt(h), 1.3)) out.push(`no way to the ladder of pen ${h.pen}`)
   return out
 }
+/** Whoever begins again lies a while before his feet are his own. */
+const WAKES = 3 * TICK_HZ
 /** Whether his own body takes some steps there. */
-const steps = (act: BreachAct): boolean => Array.from({ length: 8 }, (_, k) => (k * Math.PI) / 4).some((yaw) => distance(goesOn({ ...act, breach: { ...act.breach, player: { ...act.breach.player, yaw } } }, 3 * TICK_HZ, () => ({ moveZ: 1 })).act.breach.player.at, act.breach.player.at) > 1.5)
+const steps = (act: BreachAct): boolean => Array.from({ length: 8 }, (_, k) => (k * Math.PI) / 4).some((yaw) => distance(goesOn({ ...act, breach: { ...act.breach, player: { ...act.breach.player, yaw } } }, WAKES + 3 * TICK_HZ, () => ({ moveZ: 1 })).act.breach.player.at, act.breach.player.at) > 1.5)
 
 const homeGoal = (act: BreachAct, h: ZoneRoom['hatches'][number]): Vec2 => (h.fence === 'whole' ? h.gate.inside : mean(act))
 const leadsHome = (act: BreachAct): boolean => { const n = nodeNear(netOf(act.level), 'person', spotOf(act.level, act.breach.player), 1.5); return n !== -1 && walksOf(act.level).home[n] === 1 }
@@ -127,8 +129,8 @@ function hatches(act: BreachAct): Found[] {
 
 function again(act: BreachAct): Found[] {
   const out: Found[] = [], { level } = act
-  const gone = goesOn(act, TICK_HZ, () => ({ moveZ: 1 })).act, woke: BreachAct = { ...act, breach: nightLost(gone.breach, level) }, here = stoodAt(woke, woke.breach.player.at, woke.breach.player.yaw)
-  if (woke.breach.player.underground === null && (!leadsHome(here) || !getsAway(here, mean(act)))) out.push({ what: 'where this leg begins again he does not get away', at: here.breach.player.at, why: standing(act, here.breach.player.at, 1.2).join(', '), act: here })
+  const gone = goesOn(act, TICK_HZ, () => ({ moveZ: 1 })).act, woke: BreachAct = { ...act, breach: nightLost(gone.breach, level) }, here = goesOn(woke, WAKES, () => ({})).act
+  if (here.breach.player.underground === null && (!leadsHome(here) || !getsAway(here, mean(act)))) out.push({ what: 'where this leg begins again he does not get away', at: here.breach.player.at, why: standing(act, here.breach.player.at, 1.2).join(', '), act: here })
   for (const room of level.rooms ?? []) for (const h of room.hatches) {
     // In by its door, as he comes the first time; the night is lost there, or later with that door bolted behind him.
     const [mouth, on] = tunnelLegs(h)[0]!, long = Math.max(1e-6, distance(mouth, on)), from = add(mouth, scale({ x: on.x - mouth.x, z: on.z - mouth.z }, Math.min(3, long) / long)), s = stoodAt(act, from)
