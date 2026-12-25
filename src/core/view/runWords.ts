@@ -191,9 +191,9 @@ export const CARD_WORDS = {
   rail: (now: number, looked: string): string => (now > 0 ? `${count(now, 'guest')} at the rail. ${looked}` : looked),
   fence: 'Electric fence',
   /** Said where it is bought, and true to the throw (core/running/escapes.ts): two strangers paid for it again and again, and saw the very animal get out. */
-  fenceDoes: `$${FB_FENCE.electric.dayM.toFixed(1)}M a day. It stops the first try, and after that one in two. Wire stops none.`,
+  fenceDoes: `${sum(FB_FENCE.electric.dayM)} a day. It stops the first try, and after that one in two. Wire stops none.`,
   /** Once it has done so. */
-  fenceHeld: (n: number): string => `$${FB_FENCE.electric.dayM.toFixed(1)}M a day. It stops one try in two. ${n === 1 ? 'Once' : n === 2 ? 'Twice' : `${n} times`} so far.`,
+  fenceHeld: (n: number): string => `${sum(FB_FENCE.electric.dayM)} a day. It stops one try in two. ${n === 1 ? 'Once' : n === 2 ? 'Twice' : `${n} times`} so far.`,
   /** Beside the guests a second tower brings: the pen whose tower it takes from. */
   towerShares: (pen: string): string => `It shares two animals with ${pen}’s tower, which loses a quarter.`,
   towerDoes: (guests: number): string => (guests > 0 ? `A storey higher, to see them all at once. ${guests} more guests a day.` : 'No more guests for it.'),
