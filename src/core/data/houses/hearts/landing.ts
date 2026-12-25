@@ -104,8 +104,6 @@ const hotel: Plan = {
     box(13, 20.4, 17.4, 22.6, 1.4, 'cases'), box(12.4, 24.8, 15, 27, 2.1, 'cases'), box(22.6, 13, 25.4, 16, 1.4, 'cases'), box(22.8, 24, 25.4, 27.4, 2.1, 'cases'), box(12, 31, 16, 33.2, 1.4, 'cases'), prop('porter', 23.6, 20.4, 0.4), prop('porter', 18, 25, 1.4), prop('cart', 23, 31.6, 0.2), dress('paper', 16, 19.4), dress('claws', 17.5, 21.6, PI / 2, 0.3),
     // In its corner, behind bars, where the animals that came by air were let out of their crates.
     wz(17.9, B, 16.4, 'steel', { to: U - 0.24, thick: 0.14, open: [pane(14.2, 4, 'mesh', 0.05, 2.7)] }), wx(16.4, L0, 17.9, 'steel', { to: U - 0.24, thick: 0.14, open: [pane(7, 5, 'mesh', 0.05, 2.7), { at: 11.6, width: 1.8, from: 0, to: 1.35, fill: 'leaf' }, pane(15.2, 4, 'mesh', 0.05, 2.7)] }), dress('strawHeap', 7.4, 14.2, 0.4), dress('strawHeap', 9.4, 13.6, 1.8), dress('smear', 11, 17.6, 0.6),
-    // The keepers' lanterns: by the two doors at the back that lead to their hatch, and over its half door (far-5, 441 to 494: he knelt outside the wall it lies behind).
-    dress('hatchSign', 17.6, B - 0.2, PI, 1.6), dress('hatchSign', L0 - 0.2, 18.2, -PI / 2, 1.6), dress('hatchSign', 11.6, 16.47, 0, 1.75),
     // The dining room and the kitchen behind it.
     wx(23.4, R0, R1, 'panel', { to: U - 0.24, open: [door(50, 1.7, 'open', 2.3), pane(58, 5, 'open', 1.15, 2.3), door(66, 1.5, 'shut', 2.3)] }), ...[[49.4, 27], [54.6, 31], [60, 26.6], [65, 30.8]].map(([x, z], i) => prop(i % 2 === 0 ? 'table' : 'tableOver', x!, z!, x!)), prop('table', 60.6, 31), prop('tableOver', 50, 31.8, 0.4), box(52, 25, 56, 26, 1.15, 'counter'), box(49, 16.6, 55, 18, 1.15, 'steel'), box(58, 16.6, 64, 18, 1.15, 'steel'), prop('rack', 47, 20, PI / 2), prop('rack', 67.2, 15, -PI / 2), prop('stove', 56.4, 13, 0), prop('rack', 66, 22.6, PI), dress('shards', 50, 33), dress('smear', 56, 20, 1.4), dress('drip', 60, 20.6), wx(16, R0, 50, 'tile', { to: U - 0.24, open: [door(48, 1.6, 'open', 2.3)] }),
     // Before it: the pool under its tarpaulin, loungers, palms, the sun shades blown over.
@@ -121,9 +119,19 @@ const hotel: Plan = {
   ],
   lamps: [
     // What the lift lights when its doors are apart: the cab itself, the lobby before it, and the corridor over it by its shaft.
-    signLight(17.6, B - 0.8), signLight(L0 - 0.8, 18.2), signLight(11.6, 17.1, 2.1), { at: { x: 27.4, z: 21 }, y: 2.5, kind: 'glow', reach: 3, on: true }, { at: { x: 31.6, z: 21.4 }, y: 1.9, kind: 'lit', reach: 5.5, on: true, beat: { every: 9, lit: 3.6 } }, { at: { x: 36.6, z: 24.6 }, y: 1.7, kind: 'lit', reach: 4.5, on: true, beat: { every: 9, lit: 3.6 } },
+    { at: { x: 27.4, z: 21 }, y: 2.5, kind: 'glow', reach: 3, on: true }, { at: { x: 31.6, z: 21.4 }, y: 1.9, kind: 'lit', reach: 5.5, on: true, beat: { every: 9, lit: 3.6 } }, { at: { x: 36.6, z: 24.6 }, y: 1.7, kind: 'lit', reach: 4.5, on: true, beat: { every: 9, lit: 3.6 } },
     { at: { x: 35.4, z: 28.4 }, y: 0.9, kind: 'ember', reach: 2.6, on: true }, tube(13.6, 23.4, 2.9), { ...tube(57, 14, 2.9), beat: { every: 8, lit: 4.4, at: 3 } }, bulb(56, 29, 2.8), bulb(36, 39.4, 3), tube(9, 23, U + 2.9, false), { ...tube(59.5, 23, U + 2.85), beat: { every: 12, lit: 5, at: 2 } }, tube(48, 23, U + 2.85, false), lantern(60, 60, 4.2, false), lantern(36, 44.4), bulb(20, 11, 3), redLamp(68.3, 22, U + 2.6), redLamp(5, 23.8, 2.6),
   ],
+}
+
+/**
+ * The keepers' lanterns of the landing's own hotel, by the two doors at the back that lead to their hatch and over its half door (far-5, 441 to 494: he knelt
+ * outside the wall it lies behind). A resort is the same house and has no hatch, and none of these.
+ */
+const hotelHatch: Plan = {
+  day: 'the keepers\' lanterns in the hotel that comes with the landing',
+  parts: [dress('hatchSign', 17.6, B - 0.2, PI, 1.6), dress('hatchSign', L0 - 0.2, 18.2, -PI / 2, 1.6), dress('hatchSign', 11.6, 16.47, 0, 1.75)],
+  lamps: [signLight(17.6, B - 0.8), signLight(L0 - 0.8, 18.2), signLight(11.6, 17.1, 2.1)],
 }
 
 /** The strip: paving as wide as a street of houses, and the plane that brought the first guests, its tail down. In its own frame x runs along it. */
@@ -161,7 +169,7 @@ const plane: Plan = {
   lamps: [{ at: { x: -4, z: 0 }, y: 3.6, kind: 'tube', reach: 3, on: false }, { ...glow(10.4, -0.4, 2.7), beat: { every: 5, lit: 4 } }, redLamp(-12.6, 0, 7.4)],
 }
 
-export const LANDING_PLANS = { hotel, strip, plane }
+export const LANDING_PLANS = { hotel, strip, plane, hotelHatch }
 
 const [N, S, E, W] = [0, PI, -PI / 2, PI / 2]
 const stop = (x: number, z: number, wait: number, looks: readonly number[] = [], y = 0): GivenStop => ({ at: { x, z, y }, wait, looks })
@@ -179,11 +187,12 @@ const hotelNight: PieceNight = {
     /** Behind the house. */
     { fit: 'big', stops: [stop(18, 8, 4, [S, W]), stop(34, 9, 0), stop(50, 8.6, 4, [S, E]), stop(61, 9.6, 2, [S]), stop(42, 6, 0)] },
   ],
+  /** The hotel's: a resort is laid without (breach/houses.ts). */
   stalls: [{ key: 'crates', box: { min: { x: 4.2, z: 12.2 }, max: { x: 17.8, z: 16.3 } }, gate: { x: 11.6, z: 16.4 }, out: { x: 0, z: 1 }, hatch: { x: 15.2, z: 14.25 }, faces: { x: -1, z: 0 }, bed: { x: 7.6, z: 14 }, who: 'sleepers' }],
 }
 
 export const LANDING_NIGHTS: Readonly<Record<string, PieceNight>> = {
-  hotel: hotelNight,
+  hotel: { ...hotelNight, houses: [...hotelNight.houses, { key: 'hatch', plan: 'hotelHatch', at: { x: 0, z: 0 }, turn: 0 }] },
   resort: hotelNight,
   strip: {
     houses: [{ key: 'ground', plan: 'strip', at: { x: 0, z: 0 }, turn: 0 }, { key: 'plane', plan: 'plane', at: { x: 214, z: 22 }, turn: 0 }],
