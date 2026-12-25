@@ -15,7 +15,7 @@ import { assetSpec } from '../../contract/asset-names.ts'
 import { gateInside } from '../../level/geometry.ts'
 import { isLane, isPath } from '../frontback/park.ts'
 import { SITE } from '../data/scale.ts'
-import { add, forward, normalize, scale, sub, type Bounds, type Vec2 } from '../geom/vec2.ts'
+import { add, forward, normalize, scale, sub, type Vec2 } from '../geom/vec2.ts'
 import { cellAt, cellCentreWorld, cellX, cellY } from '../ids.ts'
 import { penCells } from '../park/footprint.ts'
 import { pavedLayout } from '../view/dressing.ts'
@@ -183,9 +183,10 @@ export function outlineOf(cells: readonly SiteCell[], m: number): Vec2[] {
   return ring.map(([x, y]) => ({ x: x * m, z: y * m }))
 }
 
-/** The hatch that comes up inside a house standing on `box`. */
-function housed(level: BreachLevel, { min, max }: Bounds): Pick<PaperBuilding, 'hatch'> {
-  const h = (level.rooms ?? []).flatMap((r) => r.hatches).find((x) => x.stall !== undefined && x.at.x > min.x && x.at.x < max.x && x.at.z > min.z && x.at.z < max.z)
+/** The hatch that comes up inside a piece of an area's heart: of pieces that lie over one another (the net over the gorge), the smallest round it has it. */
+function housed(level: BreachLevel, stands: NonNullable<PublicPark['stands']>, of: NonNullable<PublicPark['stands']>[number]): Pick<PaperBuilding, 'hatch'> {
+  const m = level.cellWorldMetres, holds = (s: typeof of, p: Vec2): boolean => p.x > s.x * m && p.x < (s.x + s.w) * m && p.z > s.y * m && p.z < (s.y + s.d) * m
+  const h = (level.rooms ?? []).flatMap((r) => r.hatches).find((x) => x.stall !== undefined && stands.filter((s) => holds(s, x.at)).sort((a, b) => a.w * a.d - b.w * b.d)[0] === of)
   return h === undefined ? {} : { hatch: h.at }
 }
 
@@ -206,7 +207,7 @@ function buildingsOf(level: BreachLevel, park: PublicPark): PaperBuilding[] {
     ...(park.stands ?? []).map((s): PaperBuilding => ({
       key: `stand:${s.key}`, kind: 'heart', at: { x: (s.x + s.w / 2) * m, z: (s.y + s.d / 2) * m }, size: { x: s.w * m, z: s.d * m }, door: { south, north: { x: 0, z: -1 }, east: { x: 1, z: 0 }, west: { x: -1, z: 0 } }[s.turn],
       heart: { variant: HEART_PIECES.indexOf(s.what), name: HEART_NAMES[s.what] ?? '', flat: s.walls === 'open' || s.walls === 'rail' },
-      ...housed(level, { min: { x: s.x * m, z: s.y * m }, max: { x: (s.x + s.w) * m, z: (s.y + s.d) * m } }),
+      ...housed(level, park.stands ?? [], s),
     })),
     ...huts,
   ]

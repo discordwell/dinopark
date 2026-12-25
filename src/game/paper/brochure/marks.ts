@@ -158,6 +158,11 @@ export function deck(ctx: Ctx, onFence: Point, out: Point, tower: boolean): Box 
   return out[0] === 0 ? { x: cx - w / 2 - 1, y: cy - d / 2 - 1, w: w + 2, h: d + 2 } : { x: cx - d / 2 - 1, y: cy - w / 2 - 1, w: d + 2, h: w + 2 }
 }
 
+/** Where the mark of a thing that lies in a house goes, on the house's picture `box`: where the thing is, and never at the picture's edge, where it is taken for what stands beside the house. */
+export function markOn([x, y]: Point, box: Box): Point {
+  const keep = (v: number, from: number, long: number): number => { const in_ = Math.min(11, long / 2); return Math.max(from + in_, Math.min(from + long - in_, v)) }
+  return [keep(x, box.x, box.w), keep(y, box.y, box.h)]
+}
 /** The keepers' hatch: a round steel lid with its wheel. */
 export function hatch(ctx: Ctx, [x, y]: Point, r = 6.4): Box {
   ctx.beginPath()

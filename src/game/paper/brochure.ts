@@ -15,7 +15,7 @@ import { around, between, boxesOf, grown, overlap, placeWords, plainly, roomsIn,
 import type { Box, SheetDrawing, PrintedThing, PrintedWord, SheetContext } from './sheet.ts'
 import { INK, LEAST_TYPE, TYPE, linesOf, say, sizeOf, type Set as Setting } from './brochure/ink.ts'
 import { drawGround, WAY } from './brochure/ground.ts'
-import { cross, deck, fence, gate, hatch, MOAT, outline, shapeOf, stairs, stand } from './brochure/marks.ts'
+import { cross, deck, fence, gate, hatch, markOn, MOAT, outline, shapeOf, stairs, stand } from './brochure/marks.ts'
 import { drawPanel, frame } from './brochure/panel.ts'
 import { drawCable, drawGlass, drawStation, drawStop, drawTrack } from './brochure/rides.ts'
 import { wear } from './brochure/wear.ts'
@@ -133,9 +133,8 @@ export const brochure: SheetDrawing = {
           draw: () => {
             const box = stand(c, { asset, variant: heart.variant, turn: heart.flat ? 0 : (Math.atan2(b.door.x, b.door.z) * 180) / Math.PI, pitch: heart.flat ? 90 : 52 }, [x, y], b.size.x * k * (heart.flat ? 0.98 : 0.86))
             if (b.hatch === undefined) return box
-            // Its hatch is under its roof: the mark lies on the house where the hatch is in it, and never at its edge, where it was taken for the pen's beside it (far-5, 454 to 480).
-            const [hx, hy] = at(b.hatch), keep = (v: number, from: number, long: number): number => Math.max(from + Math.min(11, long / 2), Math.min(from + long - Math.min(11, long / 2), v))
-            return boxesOf([box, hatch(ctx, [keep(hx, box.x, box.w), keep(hy, box.y, box.h)])])
+            // Its hatch is under its roof (far-5, 454 to 480 and 1650 to 1770: at the picture's corner, wherever it lay, it was looked for in the pen beside it and in a heap of straw).
+            return boxesOf([box, hatch(ctx, markOn(at(b.hatch), box))])
           },
         }
         return {
