@@ -264,16 +264,21 @@ export function* mounting(host: ScreenHost, scenery: SceneryView): Generator<und
   // is printed the night holds today's.
   let paper: import('../paper/held.ts').HeldPaper | null = null
   let gone = false
+  /** What holds it is ready before the night is shown, whatever has been printed by then. */
+  let stands: Promise<unknown> = Promise.resolve()
   if (scenery.paper || scenery.isle) {
     const { paper: survey, isle } = scenery
-    void import('../paper/held.ts').then(async ({ sheetOf, isleOf, createHeldPaper }) => {
+    const held = import('../paper/held.ts'), standing = held.then(({ createPaperStand }) => (gone ? null : createPaperStand(renderer.domElement)))
+    stands = standing.then((stand) => stand?.ready).catch(() => null)
+    void Promise.all([held, standing]).then(async ([{ sheetOf, isleOf, createHeldPaper }, stand]) => {
+      if (stand === null) return
       // The area he is in on top, the island on the back; on a road the island alone (R342).
       const area = survey === undefined ? [] : [await sheetOf(renderer, survey)]
       const back = isle === undefined ? [] : [await isleOf(renderer, isle)]
       const [top, ...rest] = [...area, ...back]
-      if (gone || top === undefined) return
+      if (gone || top === undefined) return stand.dispose()
       mapFace.printed(top.canvas)
-      paper = createHeldPaper(renderer.domElement, [top, ...rest])
+      paper = createHeldPaper(renderer.domElement, stand, [top, ...rest])
     })
   }
   // The map's face as drawn, for the look tools (.audit and tools/look); play never reads it.
@@ -327,7 +332,7 @@ export function* mounting(host: ScreenHost, scenery: SceneryView): Generator<und
   if (printer) {
     camera.near = NIGHT_PRINT.near
     camera.far = NIGHT_PRINT.far
-    stage.setPrint(printer)
+    stage.setPrint({ ...printer, compile: (scene, camera) => Promise.all([printer.compile(scene, camera), stands]).then(() => undefined) })
   }
 
   const brief = createBriefLights()
