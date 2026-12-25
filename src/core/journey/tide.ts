@@ -10,7 +10,7 @@ import { SPECIES } from '../data/species.ts'
 import { TIDE } from '../data/tide.ts'
 import { collidersIn } from '../geom/colliders.ts'
 import * as exact from '../geom/exactMath.ts'
-import type { Collider } from '../geom/shapes.ts'
+import { signedDistance, type Collider } from '../geom/shapes.ts'
 import { add, distance, scale, sub, type Vec2 } from '../geom/vec2.ts'
 import { openBetween } from '../ground/sight.ts'
 import { fitOf, footingOf, onwardTo, openNear } from '../ground/ways.ts'
@@ -35,7 +35,7 @@ const isHeavy = (k: Kind): boolean => k !== 'velociraptor' && k !== 'dilophosaur
 /** Trails side by side across a place, `on` the way they went (a unit step): the prints that fall on open ground. */
 function trails(level: BreachLevel, kinds: readonly Kind[], at: Vec2, on: Vec2, rng: Rng, many: number, trodden = 0): TideLevel['prints'][number][] {
   const side = { x: -on.z, z: on.x }, set = worldOf(level).set, hunts = kinds.filter((k) => !isHeavy(k)), heavy = kinds.filter(isHeavy)
-  const open = (p: Vec2): boolean => collidersIn(set, { min: { x: p.x - 0.3, z: p.z - 0.3 }, max: { x: p.x + 0.3, z: p.z + 0.3 } }, (c) => c.blocksMove).length === 0 && !['water', 'thicket'].includes(footingOf(level, p, groundAt(level, p)))
+  const open = (p: Vec2): boolean => collidersIn(set, { min: { x: p.x - 0.3, z: p.z - 0.3 }, max: { x: p.x + 0.3, z: p.z + 0.3 } }, (c) => c.blocksMove).every((c) => signedDistance(c.shape, p).distance > 0.2 || (c.band !== undefined && (c.band.from > groundAt(level, p) + 0.5 || c.band.to < groundAt(level, p) + 0.1))) && !['water', 'thicket'].includes(footingOf(level, p, groundAt(level, p)))
   // Where most of them went the ground itself is trodden up, a piece of it after another.
   const M = TIDE.prints.many, ground = Array.from({ length: trodden }, (_, k) => {
     const p = add(add(at, scale(on, (k - (trodden - 1) / 2) * M.stride)), scale(side, (rng.next() - 0.5) * 2 * M.apart))
@@ -134,7 +134,7 @@ export function withTide(given: BreachLevel): BreachLevel {
   for (const w of ways) if (w.length > 1) for (const m of T.fromGate) if (metresOf(w) - m > T.fromLid) put(w, metresOf(w) - m)
   room.hatches.forEach((_, i) => { const w = ways[i]!; if (w.length > 1) put(w, Math.min(metresOf(w) * 0.5, T.fromLid)) })
 
-  const prints = at.flatMap((p) => trails(level, kinds, p.at, p.on, rng, p.left < 60 ? 3 : 1 + rng.int(3), p.left < 34 ? 5 : p.left < 60 ? 4 : p.left < 130 ? 2 : 0))
+  const prints = at.flatMap((p) => trails(level, kinds, p.at, p.on, rng, p.left < 60 ? 2 : 1, p.left < 60 ? 4 : p.left < 140 ? 3 : 2))
   // The last of them leave his way for the wire, and lie beyond it.
   const { wire, stands } = found
   if (wire !== undefined) {
@@ -163,7 +163,7 @@ export function tideOnRoad(level: BreachLevel): BreachLevel {
   const hand = huts.some((h) => h.hand === 1 && Math.abs(h.along - leaves) < 70) ? -1 : huts.some((h) => h.hand === -1 && Math.abs(h.along - leaves) < 70) ? 1 : rng.next() < 0.5 ? 1 : -1
   const places: number[] = [...T.onRoad]
   for (let s = T.onRoad.at(-1)! + T.roadEvery; s < leaves - 8; s += T.roadEvery * (0.75 + 0.5 * rng.next())) places.push(s)
-  const prints = places.filter((s) => s < leaves - 8).flatMap((s) => { const q = pointAlong(line, s); return trails(level, kinds, q.at, q.along, rng, 2 + rng.int(2), 2 + rng.int(3)) })
+  const prints = places.filter((s) => s < leaves - 8).flatMap((s) => { const q = pointAlong(line, s); return trails(level, kinds, q.at, q.along, rng, 1 + rng.int(2), 2 + rng.int(3)) })
   const turn = pointAlong(line, leaves), side = scale({ x: -turn.along.z, z: turn.along.x }, hand), off = unit(add(scale(turn.along, 0.45), side))
   prints.push(...trails(level, kinds, turn.at, unit(add(turn.along, scale(side, 0.5))), rng, 3, 4), ...R.aside.flatMap((m) => trails(level, kinds, add(turn.at, scale(off, m)), off, rng, m < 25 ? 3 : 2, m < 40 ? 3 : 1)))
   const tide: TideLevel = { prints, left: [], way: [...line.filter((p) => offLine(line, p).along < leaves), turn.at, add(turn.at, scale(off, 60)), add(turn.at, scale(off, 220))], kinds }

@@ -20,7 +20,7 @@ export const TIDE = {
     many: { count: 4, stride: 2.1, apart: 0.35, size: 1 },
   } satisfies Record<PrintOf, { count: number; stride: number; apart: number; size: number }>,
   /** Their trails across his ways: on the last area's, at so many metres from its gate, and the first so far from each lid; on the road so far from its first gate, and one every so often; side by side so far off his line. */
-  trails: { fromGate: [17, 27, 39, 53, 70, 92, 118, 148, 182, 220, 262, 308, 358, 412], fromLid: 6, apart: 13, onRoad: [14, 31, 52, 77, 106], roadEvery: 38, aside: [-1.3, 0.9, 2.2, -2.5, 3.4], seen: 34 },
+  trails: { fromGate: [17, 28, 40, 53, 67, 83, 101, 121, 143, 167, 193, 221, 251, 283, 317, 353, 391, 431, 473], fromLid: 6, apart: 11, onRoad: [14, 31, 50, 72, 97], roadEvery: 30, aside: [-1.5, 1.4, 2.3, -2.5, 3.4], seen: 30 },
   /**
    * The wire beside the last area's gate: so many bays from so far off its middle, on the side that is open; they went over the first or the second. One of the crested ones, or a raptor, stands `stands` metres [aside of the way, before the
    * gate] with its face to that bay. Within `sees` of it, nothing between, he has it before him; `waits` seconds after that it calls once, long, and goes over the wire after the others, at `goes` metres a second,
