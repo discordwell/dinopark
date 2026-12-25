@@ -11,7 +11,8 @@ import { distance, scale, sub, add, type Vec2 } from '../geom/vec2.ts'
 import { feetOf } from '../ground/world.ts'
 import { tickOf } from '../ids.ts'
 import { createRng } from '../rng.ts'
-import { bigOneWalks, huntsTheNight } from './animals/bigOneNight.ts'
+import { bigOneWalks, crossesOver, huntsTheNight } from './animals/bigOneNight.ts'
+import { shownFrom } from './animals/bigShown.ts'
 import { standGuard } from './animals/prowl.ts'
 import { nothingAfterHim } from './mapNight.ts'
 
@@ -29,8 +30,11 @@ export function stepFelt(level: BreachLevel, b: BreachState, journey: Journey | 
   if (journey === undefined || level.byRoad !== true || level.bigOne?.species !== 'tyrannosaurus' || !huntsTheNight(level) || (b.tick as number) % 6 !== 0) return b
   const { headline: h, player, felt } = b
   if (felt !== undefined) {
-    // It was to cross his way: it has, or after so long it only calls.
-    if (felt.way !== 'crosses' || h.hunt?.shows !== true || secondsSince(b, felt.since) < FELT.crossSeconds || !quietly(b)) return b
+    // It was to cross his way: it has; or it does as soon as he would see it whole from where he is; or after so long it only calls.
+    if (felt.way !== 'crosses' || h.hunt?.shows !== true || h.phase !== 'called' || !quietly(b, true)) return b
+    const line = shownFrom(level, player, h.at, ((b.tick as number) / 6) % 2 === 0 ? 0 : 1)
+    if (line !== null) return { ...b, headline: crossesOver(b, h, h.hunt, line) }
+    if (secondsSince(b, felt.since) < FELT.crossSeconds) return b
     const { shows: _s, ...hunt } = h.hunt
     events.push({ kind: 'bigOneCalls', from: h.at })
     return { ...b, headline: { ...h, hunt }, felt: { way: 'calls', since: b.tick, from: h.at } }
@@ -49,10 +53,10 @@ export function stepFelt(level: BreachLevel, b: BreachState, journey: Journey | 
   return { ...next, prowl }
 }
 
-/** He is out in the open and has it to himself: nothing after him nor awake by him, no map up, some time after he came up. */
-function quietly(b: BreachState): boolean {
+/** He is out in the open and has it to himself: nothing after him nor awake by him, no map up, some time after he came up. `stirs`: whatever small thing stirs by him meanwhile (it stood before him for 14 seconds while a frog did). */
+function quietly(b: BreachState, stirs = false): boolean {
   const { player } = b
-  if (player.underground !== null || player.inside !== null || player.fell !== undefined || !nothingAfterHim(b) || (b.map?.raisedSeconds ?? 0) > 0 || b.stirs?.on !== undefined) return false
+  if (player.underground !== null || player.inside !== null || player.fell !== undefined || !nothingAfterHim(b) || (b.map?.raisedSeconds ?? 0) > 0 || (!stirs && b.stirs?.on !== undefined)) return false
   if (b.rooms?.move !== undefined || b.rooms?.peek !== undefined) return false
   return !b.actors.some((a) => a.mode !== 'dead' && a.pack !== null && a.prowl?.does !== 'sleeps' && distance(a.at, player.at) < FELT.clearMetres)
 }
@@ -81,7 +85,7 @@ export function lampGives(b: Pick<BreachState, 'felt' | 'tick' | 'player'>, at: 
 export function opensFor(level: Pick<BreachLevel, 'byRoad'>, { headline: h, player, tick }: Pick<BreachState, 'headline' | 'player' | 'tick'>): number {
   if (level.byRoad !== true || h.phase !== 'called' || h.hunt?.leg !== 'crosses' || h.hunt.over === undefined || player.underground !== null) return 0
   const O = FELT.opens, eased = (x: number): number => { const t = Math.max(0, Math.min(1, x)); return t * t * (3 - 2 * t) }
-  return O.share * eased(secondsSince({ tick }, h.hunt.since) / O.seconds) * eased(distance(h.at, h.hunt.over.to) / O.metres)
+  return O.share * eased(secondsSince({ tick }, h.hunt.sets ?? h.hunt.since) / O.seconds) * eased(distance(h.at, h.hunt.over.to) / O.metres)
 }
 
 /** A place `metres` from him the way it is. */

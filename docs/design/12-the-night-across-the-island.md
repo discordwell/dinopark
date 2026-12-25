@@ -157,6 +157,8 @@ It is the game's own big night since 2026-12-24 (candidate 138): a stranger, far
   hurt already loses a lamp by it and not his life (`jeepWindow.ts`; `tools/play/rides.ts` measures the drives).
 - **The road's edges** have a painted post on each hand every twelve metres that gives a light back. A footpath has none.
 - **What only stands about holds nobody**: low things are got over, higher ones he is led round, a gap beside them that looks open is open (`breach/pastThings.ts`). Fences, gates and walls hold.
+- **An area's tyrannosaurus** is felt once in each area come to by road, each time another way (R371; `src/core/breach/felt.ts`): its tread comes up through the ground, or everything falls silent as it goes by, or it crosses before
+  him, whole against the sky (R374; `animals/bigShown.ts`). He is not hunted by it.
 - **The road to the town** has the opening's animal on it (R335), which waits half way and, not having found him, again before the gate, unless it has bitten him.
 - **Past the town's gate** the ground goes on for 130 m, down into a hollow, and the town is there (R355): `src/core/data/townEnd.ts` has every place and every second of it, `src/core/journey/townEnd.ts` lays it on the road's own
   land, `src/core/breach/townRoad.ts` says what comes when, `src/core/view/townView.ts` and `src/game/scene/town.ts` show it. It waits for him: the first window is lit when the dark is over and he looks that way. `tools/look/town-frames.ts` photographs any
