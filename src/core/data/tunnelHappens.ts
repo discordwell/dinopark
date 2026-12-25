@@ -39,5 +39,7 @@ export const HAPPENS = {
   dark: { ahead: 30, each: 0.36, back: 5.4 },
   /** How far the barrow rolls; how near the telephone lets him come. */
   rolls: 7.5,
+  /** The barrow: so far off the tunnel's middle, half as long and half as wide as it is. */
+  barrow: { off: 1.08, long: 0.7, wide: 0.36 },
   answers: 2.6,
 } as const

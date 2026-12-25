@@ -127,7 +127,8 @@ test('a step off a deck into nothing is a fall that hurts', () => {
   // Out where the cable goes: the edge that has no rail.
   const edge = cabinSpot(line(SHORT), s.stops[0]! + 5, 0), over = cabinSpot(line(SHORT), s.stops[0]! + 9, 0)
   let p: Played = { ...start, act: { ...start.act, breach: { ...start.act.breach, player: { ...you(start), at: edge, yaw: yawTo(edge, over) } } } }
-  for (let k = 0; k < 4 * TICK_HZ; k++) p = tick(p, { ...IDLE_INPUT, moveZ: 1 })
+  // The lip holds him for 1.7 seconds of pushing on.
+  for (let k = 0; k < 6 * TICK_HZ; k++) p = tick(p, { ...IDLE_INPUT, moveZ: 1 })
   expect(eventsOf(p, 'fell')).toHaveLength(1)
   expect(p.act.breach.hurt?.by).toBe('fall')
 })

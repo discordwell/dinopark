@@ -105,6 +105,8 @@ export function nextDriverStep(act: BreachAct, skill: number, given: DriverMind,
     return { input: { ...IDLE_INPUT, moveZ: 1, moveX: Math.abs(side - off) < 0.15 ? 0 : side > off ? 1 : -1 }, mind }
   }
   if (n.dead !== undefined) {
+    // Driven to the very gate, he goes in at it.
+    if (n.road !== undefined && road.blocks[n.road.arm]!.what === 'gate') return sneaks(over)
     // Down from it: off the road by the shortest open way that is out of its lamps, and flat till they have been.
     if (mind.down === undefined) {
       // On the side he got down on: the jeep is between him and the other.

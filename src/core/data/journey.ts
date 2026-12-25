@@ -188,7 +188,7 @@ export const JEEP = {
   /** Its paces: driven, held to at the fork so that nobody has to be quick, and backwards; how it gathers and how it slows. */
   pace: { drives: 9.2, hurries: 11.4, fork: 4, back: 2.2, gathers: 2.6, brakes: 5.4, /** Foot off, it is standing within three seconds (far-5, 3626: it drove on by itself as he read the map, at 1.5). */ coasts: 3.1 },
   /** How far off the middle of the road it goes, and how quickly. */
-  aside: { most: 1.75, pace: 3.9, /** How far its nose goes round with the wheel, radians, and how fast: at 0.09 "steering does almost nothing" (far-4), at 0.17 "whether A and D steer I still could not tell" (far-5, 156). */ nose: 0.27, comes: 4.4, /** Its flank keeps so far from what stands there, up to so high; asked from so far behind it to so far ahead. */ clear: 0.18, tall: 1.6, behind: 3, ahead: 11 },
+  aside: { most: 1.75, pace: 3.9, /** How far its nose goes round with the wheel, radians, and how fast: at 0.09 "steering does almost nothing" (far-4), at 0.17 "whether A and D steer I still could not tell" (far-5, 156). */ nose: 0.27, comes: 4.4, /** Its flank keeps so far from what stands there, up to so high, with its nose turned that way (0.18 until R375: the nose went through a mark's foot); asked from so far behind it to so far ahead. */ clear: 0.32, tall: 1.6, behind: 3, ahead: 11 },
   /**
    * R371 (far-5, 156): he has to feel that the wheel answers, from the first drive on. The night's first jeep draws to one side as it gathers, from `from` metres a second on and at `pace`, its wheel
    * so far round with it (`lean`), its tyres in the verge at the end; and keeps drawing until he has held the wheel against it for `seconds`.
@@ -207,7 +207,7 @@ export const JEEP = {
   /** Its lamps: how far they light the road and whoever stands in them, and how wide, radians; and the ground round it. */
   lamps: { metres: 24, half: 0.34, round: 3.4 },
   /** What it calls: from how far, starting and running; how many pairs go with it at once; what they keep to its side and behind; how fast they can go. */
-  calls: { starter: 45, metres: 100, pairs: 3, /** With those that have fallen back, no more than so many; and over its last stretch none joins once so many are with it. */ most: 5, end: 2, beside: 4.6, behind: 2.4, pace: 11,
+  calls: { starter: 45, metres: 100, pairs: 3, /** With those that have fallen back, no more than so many; and over its last stretch none joins once so many are with it. */ most: 5, end: 2, beside: 4.6, behind: 2.4, pace: 11, /** The first pair for a while before it: so much farther on, at this share of `beside`, as fast as that; from so long after they took it up till then. */ leads: { metres: 5.5, aside: 0.62, pace: 13, from: 2, to: 8 },
     /** They run beside it for so long: then they have run themselves out, stop in the road behind it and are seen to (R375; until then all of them came on after it, to where he got down). Over its last metres they fall behind at `tired`, and come on. Beside a large one that stands before it they keep back so far. */
     seconds: 12, /** and they have no breath for him again for so long, seconds. */ breath: 16, /** But whoever still runs with it so near its end comes on to that, and is there while he is about it. */ comeOn: 200, last: 115, tired: 5, back: 15, /** Whoever is within this of where it will stop lives there; and keeps so far off that place till it has. */ lives: 70, off: 17, /** So long after it has stopped nothing goes by it any more. */ after: 75 },
   /**
@@ -244,6 +244,10 @@ export const ROAD_JEEPS = {
   part: [16, 30],
   /** Something steps out before it at about this share of the way to what stops it, so far from the river. */
   crosses: { at: 0.62, river: 16 },
+  /** R375 (far-6: "nothing to choose: the ride always ends at the junction before the gate"): on so great a share of the arms, by the island's seed, nothing lies across, and it goes to the gate; never on the road to the town. */
+  through: 0.34,
+  /** There it is stopped so far before the arm's end. */
+  gate: 3,
   /** What stops it, at this share of each arm. */
   block: [0.8, 0.87],
 } as const
