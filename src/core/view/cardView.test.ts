@@ -184,6 +184,15 @@ describe('the ending card (r94, r87)', () => {
     expect(cardView({ ...ending, card: { ...card, out: 'town' } })).toMatchObject({ living: 'Dana is alive.' })
   })
 
+  // far-5, 2026-12-25: "Reyes, who spoke first, is not on it. I still wonder who he is." Out of sight he was the cut's; he answered the radio, and stood in the square.
+  test('names everybody who stands in the town as alive, whatever the cut made of him', () => {
+    const card = { ...ending.card, out: 'town' as const, there: [memberId(1), memberId(2)], hits: [], fates: [
+      { member: memberId(0), name: 'Okafor', fate: 'culled' as const, shown: true }, { member: memberId(1), name: 'Reyes', fate: 'culled' as const, shown: false },
+      { member: memberId(2), name: 'Dana', fate: 'survived' as const }, { member: memberId(5), name: 'Lindqvist', fate: 'culled' as const, shown: false },
+    ] }
+    expect(cardView({ ...ending, card })).toMatchObject({ living: 'Reyes and Dana are alive.', deaths: ['Okafor was taken by the claw.'] })
+  })
+
   test('05 section 6: the card says nothing of saves, of nights begun again or of how long the breach took', () => {
     const v = cardView({ ...ending, card: { ...ending.card, reloads: 2 } })
     if (v.card !== 'ending') throw new Error(`got the ${v.card} card`)
