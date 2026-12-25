@@ -6,13 +6,15 @@ const { foot, post, cap, band, crest } = WIRE_AS_IT_COMES
 
 // One dark face and the narrow wet fold above it. Run the same section
 // round the bends so even the loose wire ends have a continuous outline.
-function strand(m: Cut, points: V[], width = .086, face = iron, edge = steel) {
+function strand(m: Cut, points: V[], width = .099, face = iron, edge = steel) {
   const high = ([x, y, z]: V): V => [x, y + width * .75, z - width * .41]
-  const back = ([x, y, z]: V): V => [x, y + width * .91, z + width * .32]
+  const back = ([x, y, z]: V): V => [x, y + width * .96, z + width * .51]
   for (let i = 1; i < points.length; i++) {
     const a = points[i - 1]!, b = points[i]!
     m.quad(face, a, b, high(b), high(a))
+    if (m.night) m.surface = tile.armour
     m.quad(edge, high(a), high(b), back(b), back(a))
+    m.surface = tile.enamel
   }
 }
 
@@ -26,7 +28,9 @@ function rail(m: Cut, points: V[]) {
     m.quad(iron, a, b, top(b), top(a))
     m.quad(i === 3 ? steel : band, top(a), top(b), far(b), far(a))
     m.quad(iron, far(a), far(b), b, a)
-    m.tri(i % 2 ? scrape : crest, top(a), top(b), [a[0], a[1] + .173, a[2] + .135])
+    if (m.night) m.surface = tile.armour
+    m.tri(i % 2 ? scrape : crest, top(a), top(b), [a[0], a[1] + .179, a[2] + .206])
+    m.surface = tile.enamel
   }
 }
 
@@ -53,7 +57,9 @@ export default define('fence.pressed', (press) => {
     const knee: V = [x, s < 0 ? .55 : .73, .08]
     m.box(foot, x, .235, 0, .48, .47, .34)
     m.box(iron, x, knee[1] - .18, .04, .427, .44, .29)
+    if (m.night) m.surface = tile.armour
     m.beam(post, knee, end, .415, .29)
+    m.surface = tile.enamel
     m.beam(cap, end, [end[0] - s * .09, end[1] + .01, end[2] + .268], .49, .328)
     // Paint torn back from the two forks of the sheared socket.
     for (const d of [-1, 1]) {
@@ -66,27 +72,30 @@ export default define('fence.pressed', (press) => {
     // The standing bay still holds the ends of all three wires. The
     // highest one has recoiled and hooked back up outside the crossing.
     const side = (u: number, y: number, z: number): V => [s * u, y, z]
-    const hook = s < 0 ? .1 : 0
+    // The top tie has peeled back from the neighbour's post. Carry it
+    // down to the next fastening even on the uphill end of the bay.
+    const hook = s < 0 ? .16 : 0
     strand(m, [
-      side(3.99, 2.015, 0), side(3.63, 1.53, .1), side(3.24, .973, .474),
-      side(2.73, .51, 1.103), side(2.248, .432, 1.65), side(2.135, .68 + hook, 1.91),
-      side(2.33, .93 + hook, 1.81), side(2.592, .84, 1.682),
-    ], .106, iron, scrape)
+      side(3.99, 1.17, .03), side(3.87, 1.76 + hook, -.16), side(3.67, 1.966 + hook, -.19),
+      side(3.46, 1.81 + hook, -.044), side(3.39, 1.36, .23), side(3.26, .973, .474),
+      side(2.79, .4, 1.103), side(2.36, .352, 1.54), side(2.103, .58 + hook, 1.912),
+      side(2.217, .83 + hook, 2.036), side(2.515, .858, 1.856), side(2.57, .677, 1.76),
+    ], .113, iron, scrape)
     strand(m, [
       side(3.97, 1.273, .025), side(3.342, .716, .26), side(2.44, .285, .86),
       side(1.77, .151, 1.412), side(1.22, .059, 1.544), side(.906, .171, 1.854),
-      side(1.11, .246, 2.01),
+      side(1.11, .241, 2.01),
     ])
     // The light upright stays went down with the crown.
     strand(m, [side(2.51, .175, .39), side(2.19, .172, 1.3), side(2.33, .414, 2.47)], .109, iron, post)
-    if (s < 0) feather(m, side(2.35, .995, 1.81), -1)
+    if (s < 0) feather(m, side(2.332, .926, 1.965), -1)
   }
   strand(m, [
     [-3.99, .53, .02], [-3.17, .158, .18], [-2.06, .048, .445], [-.61, .02, .714],
     [.32, .031, .939], [1.86, .051, .5], [2.83, .173, .285], [3.99, .53, .027],
   ])
   // The lower crossbar is torn in two and dragged forward at the break.
-  strand(m, [[-3.2, .62, 1.92], [-2.19, .213, 2.267], [-1.44, .16, 2.716], [-.84, .064, 2.59], [.224, .086, 3.17]], .149, band, steel)
+  strand(m, [[-3.2, .62, 1.92], [-2.19, .211, 2.267], [-1.44, .16, 2.716], [-.84, .064, 2.59], [.224, .086, 3.17]], .149, band, steel)
   strand(m, [[3.28, .419, 2.05], [2.4, .24, 2.385], [1.18, .063, 2.35], [.63, .12, 2.696]], .149, band, steel)
   m.tri(scrape, [.224, .086, 3.17], [.224, .209, 3.11], [.464, .123, 3.34])
   m.tri(scrape, [.63, .12, 2.696], [.63, .23, 2.636], [.436, .254, 2.82])
@@ -102,6 +111,6 @@ export default define('fence.pressed', (press) => {
     }, 1, x < 0 ? -.3 : .27, -.39)
   }
   if (m.night) m.surface = tile.leaflet
-  feather(m, [2.32, .922, 1.81], 1)
+  feather(m, [3.412, 1.573, .113], -1)
   return instance(m.finish(false))
 })

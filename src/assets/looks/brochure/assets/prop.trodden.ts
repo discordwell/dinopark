@@ -5,27 +5,38 @@ const deep = '#08070a', earth = '#302521', ridge = '#867661', wet = '#839da6'
 
 // Keep three clear forks in the newest tracks. Older, smaller ones go
 // underneath, with a toe or a heel obliterated by the next foot.
-function stamp(m: Cut, big: boolean, fresh: boolean) {
-  const p = (x: number, z: number, h = 0): V => [x, h, z]
-  m.quad(deep, p(-.093, -.47), p(-.219, -.322), p(.209, -.322), p(.083, -.49))
-  m.quad(deep, p(-.219, -.322), p(-.178, -.147), p(.165, -.147), p(.209, -.322))
+function stamp(m: Cut, big: boolean, fresh: boolean, hand: number) {
+  const p = (x: number, z: number, h = 0): V => [hand * x, h, z]
+  m.quad(deep, p(-.102, -.494), p(-.184, -.351), p(.169, -.351), p(.057, -.47))
+  m.quad(deep, p(-.184, -.351), p(-.177, -.044), p(.128, -.044), p(.169, -.351))
   for (const s of [-1, 0, 1]) {
-    const x = s * .113, reach = s ? .468 + s * .025 : .76
-    const spread = s * (big ? .36 : .4), width = big ? .112 : .096
-    const toe = (along: number, side: number, h = .002): V =>
-      p(x + spread * along + width * side * (s ? .8 : 1), -.26 + reach * along - s * width * side * .64, h)
-    m.quad(deep, toe(0, -.69), toe(.52, -1), toe(.52, 1), toe(0, .69))
-    m.quad(deep, toe(.52, -1), toe(.75, -.68), toe(.75, .68), toe(.52, 1))
-    m.tri(deep, toe(.75, -.68), toe(1, 0), toe(.75, .68))
-    // A slice of turned mud, tapering into the claw slit.
-    const edge = s === 1 ? -1 : 1
-    m.tri(ridge, toe(.31, .88 * edge), toe(.89, .32 * edge), toe(.53, 1.6 * edge, .012))
+    const x = s * .115, reach = s ? .402 + s * .035 : .67
+    const spread = s * (big ? .357 : .39), width = s ? .086 : .106
+    const toe = (t: number, u: number, h = .002): V =>
+      p(x + spread * t + width * u, -.17 + reach * t - s * width * u * .85, h)
+    const tip = toe(1, s ? -.43 * s : .19)
+    if (big) {
+      // A waist, a knuckle, then a much narrower raking cut.
+      m.quad(deep, toe(0, -1.1), toe(.4, -.74), toe(.4, .64), toe(0, 1.1))
+      m.quad(deep, toe(.4, -.74), toe(.59, -.97), toe(.55, .99), toe(.4, .64))
+      m.quad(deep, toe(.59, -.97), toe(.69, -.54), toe(.67, .64), toe(.55, .99))
+      m.tri(deep, toe(.68, -.48), tip, toe(.66, .4))
+      m.tri(earth, toe(.56, -.96, .006), toe(.635, -.31, .006), toe(.68, -.62, .006))
+      m.tri(ridge, toe(.66, .4), tip, toe(.69, .95, .01))
+    } else {
+      m.quad(deep, toe(0, -1.13), toe(.62, -.92), toe(.64, .83), toe(0, 1.04))
+      m.tri(deep, toe(.62, -.92), tip, toe(.64, .83))
+    }
+    if (s !== 1) m.tri(ridge, toe(.17, .92), toe(.51, .82), toe(.32, 1.47, .013))
   }
-  m.tri(earth, p(.114, -.452), p(.22, -.315), p(.291, -.525, .009))
-  m.tri(ridge, p(-.083, -.47), p(-.216, -.326), p(-.252, -.485, .013))
-  if (fresh) {
-    m.tri('#374747', p(-.139, -.362, .004), p(.035, -.26, .004), p(.121, -.341, .004))
-    m.tri(wet, p(-.122, -.353, .006), p(.083, -.314, .006), p(.05, -.367, .006))
+  m.tri(ridge, p(-.094, -.498), p(-.184, -.351), p(-.245, -.461, .013))
+  if (big) {
+    m.tri('#514337', p(.02, -.47), p(.17, -.351), p(.163, -.488, .008))
+    m.tri('#736656', p(.163, -.488, .008), p(.17, -.351), p(.241, -.427))
+    m.tri('#394648', p(-.163, -.317, .004), p(-.044, -.204, .004), p(.083, -.329, .004))
+    m.tri(wet, p(-.126, -.31, .006), p(-.08, -.253, .006), p(.038, -.32, .006))
+  } else if (fresh) {
+    m.tri(wet, p(.02, -.409, .006), p(.117, -.33, .006), p(.092, -.235, .006))
   }
 }
 
@@ -50,8 +61,8 @@ function slip(m: Cut, x: number, z: number, length: number, drift: number) {
     const point: V = [b, .004, end]
     const back: V = [a, .004, z + .08 * Math.abs(i)]
     const side: V = [a + drift * .48 + .033, .004, z + length * .45]
-    m.quad(earth, back, [side[0] - .068, .004, side[2]], point, side)
-    m.tri(i === 0 ? wet : ridge, side, point, [side[0] + .029, .012, side[2] - .142])
+    m.quad(deep, back, [side[0] - .068, .004, side[2]], point, side)
+    m.tri(i === 0 ? wet : ridge, side, point, [side[0] + .042, .017, side[2] - .142])
   }
 }
 
@@ -66,13 +77,16 @@ function clod(m: Cut, x: number, z: number, w: number) {
 export default define('prop.trodden', (press, variant) => {
   const m = new Cut(press), kind = ((variant % 4) + 4) % 4
   const hand = kind % 2 ? -1 : 1
-  slip(m, hand * .564, -1.19, 1.16, -.065 * hand)
-  slip(m, -hand * .646, -.19 + .08 * kind, 1.36 - .08 * kind, .091 * hand)
+  slip(m, hand * .718, -1.19, 1.28, -.065 * hand)
+  slip(m, -hand * .789, -.34 + .08 * kind, 1.51 - .08 * kind, .091 * hand)
   trails[kind]!.forEach(([x, z, turn], i) => {
     const big = i >= 4
-    m.at([x, .008 + i * .0027, z], turn, () => stamp(m, big, big || i === kind), big ? .94 : .53)
-    const side = x > 0 ? 1 : -1
-    clod(m, x + side * (big ? .464 : .219), z - (big ? .31 : .181), big ? .074 : .045)
+    m.at([x, .008 + i * .0027, z], turn, () => stamp(m, big, i === kind, i % 2 ? hand : -hand), big ? .94 : .53)
+    if (big) {
+      const side = x > 0 ? 1 : -1
+      clod(m, x + side * .423, z - .351, .072)
+      clod(m, x + side * .521, z - .402, .036)
+    }
   })
   const still = m.finish(false)
   if (press.night) nightCoat(still, tile.spoor)
