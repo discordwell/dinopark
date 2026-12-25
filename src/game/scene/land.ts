@@ -236,7 +236,9 @@ export function createLand(land: Ground['land'], wells: SceneryView['wells'] = [
           const m = new Cut(press)
           stand(m, g, s)
           mesh = m.finish(false)
-          mesh.name = `patch:mark:${s.of}`
+          mesh.name = `patch:mark:${s.look?.of ?? s.of}`
+          // It stands past the camera's far plane, where its depth is held (press.ts): the view's own test would drop it there.
+          mesh.frustumCulled = false
           tall.set(s, mesh)
           group.add(mesh)
         }

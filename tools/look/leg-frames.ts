@@ -56,8 +56,8 @@ function eyeOf(name: string): Eye {
   if (kind === 'hut') return fromAfar(cellCentreWorld(level.stations[n % level.stations.length]!.cell, level.cellWorldMetres), Number(off ?? 40), 1.6)
   if (kind === 'look') {
     // `look:AREA:PIECE:FAR`: one of an area's own things by the road.
-    const [, of, piece, far = '12'] = name.split(':'), of1 = land.stands.filter((s) => s.look?.of === of && s.look?.piece === piece)
-    return fromAfar(of1[Math.floor(of1.length / 2)]!.at, Number(far), piece === 'mark' ? 4 : 0.8)
+    const [, of, piece, far = '12'] = name.split(':'), of1 = [...land.stands, ...land.lamps].filter((s) => s.look?.of === of && s.look?.piece === piece)
+    return fromAfar(of1[Math.floor(of1.length / 2)]!.at, Number(far), piece === 'mark' ? 4 : piece === 'lamp' ? 3 : 0.8)
   }
   if (kind === 'stall') {
     // Before its half door, and from the door over its floor.
