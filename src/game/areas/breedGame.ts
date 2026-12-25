@@ -22,6 +22,7 @@ import { penById, sideOf } from '../../core/frontback/park.ts'
 import { SURE, createTwice, isMuch } from '../running/twice.ts'
 import { esc, money } from '../builder/panels.ts'
 import { SAY_BROOD, eggsWhen, pairSays } from './broodWords.ts'
+import { animalName } from '../../core/view/fbWords.ts'
 import { COPY_NAME, DAYS_LEFT, type Longer, ORDER_FROM, SAY_BREED, SAY_BREEDS, SAY_LAB, SAY_ORDER, WAY_SAYS, calledBy, copySays, lookSays, rowsOf } from './breedWords.ts'
 import type { YoungUse } from './broodUi.ts'
 import { BREED_CSS, bookHtml, bornHtml, clicked, familyHtml, labHtml, lampHtml, matchHtml, nearHtml, ordersHtml, pairsNow, stripHtml, tinned, wantHtml, type Tab } from './breedUi.ts'
@@ -192,7 +193,7 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
         on.sound('ui.card', 0.7)
         break
       }
-      case 'ask': if (on.act({ do: 'ask', species: d.s as SpeciesId, what: [d.t as Trait, d.v as Copy] })) on.sound('ui.pick'); break
+      case 'ask': if (on.act({ do: 'ask', species: d.s as SpeciesId, what: [d.t as Trait, d.v as Copy] })) { on.sound('ui.pick'); on.say(null, SAY_BREED.asked(animalName(d.s as SpeciesId).toLowerCase(), copySays(d.s as SpeciesId, d.v as Copy, 1)), 9) } break
       case 'jar': wrote = null; jar = jar?.[1] === d.v ? null : [d.t as Trait, d.v as Copy]; on.sound('ui.click'); break
       case 'labEgg': wrote = null; egg = { area: d.area as HeartId, clutch: Number(d.clutch), egg: Number(d.egg) }; on.sound('ui.click'); break
       case 'write': {

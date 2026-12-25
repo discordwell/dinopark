@@ -161,7 +161,7 @@ export function landIsle(seed: number, zoo: ZooLeft): Isle {
   const crates = zoo.crates.map((c, i) => {
     const genes = genesOf(c, seed, c.name), k = enrolled(bred, { name: c.name, species: c.species, genes, of: null, born: 0 })
     bred = k.bred
-    return { key: i + 1, species: c.species, name: c.name, zoo: true as const, ...(c.coat ? { coat: c.coat } : {}), genes, who: k.who, ...(c.care ? { care: c.care } : {}), ...theirs(c), ...(c.own ? { own: c.own } : {}) }
+    return { key: i + 1, species: c.species, name: c.name, zoo: true as const, ...(c.coat ? { coat: c.coat } : {}), genes, who: k.who, ...(c.care ? { care: c.care } : {}), ...theirs(c), ...(c.own ? { own: c.own } : {}), ...(c.strong ? { strong: true as const } : {}) }
   })
   return {
     seed, day: 0, cashM: landedM(zoo.cashM), loanM: 0, guests: 0, planes: 0, town: false,
