@@ -29,11 +29,13 @@ export const FELT = {
   /**
    * Where it can be shown (animals/bigShown.ts). A body is seen to `shut` metres, and with the air opened for it to `open`. It begins its walk `begins` metres from him, at least `ahead` of them the way he
    * looks, and walks `metres` across to a place `over` metres to the other side of his way and so much `deeper` or less; it is never nearer than `nearest`, stand he or walk on. It is in his `picture` (radians
-   * to either side of its middle), from its `legs` to its `head` (metres over its feet), for `least` seconds or it does not go, looked at `every` so often; the sky behind all of it, at its `shoulders`, is
+   * to either side of its middle), from its `legs` to its `head` (metres over its feet), for `least` seconds or it does not go, looked at `every` so often, no tree's crown and no bridge before it; the sky behind all of it, at its `shoulders`, is
    * worth `sky` seconds more; a line worth `enough` is taken at once.
    */
   shown: {
-    shut: 33, open: 54, begins: [38, 64], ahead: 26, over: [18, 12, 26, 36], deeper: [0, 8, -8, 16, -16, 24], metres: [24, 66], nearest: 23, picture: 0.56, least: 3.4, every: 0.8, legs: 1.9, head: 4.6, shoulders: 3.2, sky: 2, enough: 7.5,
+    shut: 25, open: 42, begins: [38, 64], ahead: 26, over: [18, 12, 26, 36], deeper: [0, 8, -8, 16, -16, 24], metres: [24, 66], nearest: 23, picture: 0.56, least: 3.4, every: 0.8, legs: 1.9, head: 4.6, shoulders: 3.2, sky: 2, enough: 7.5,
+    /** A tree's crown: so wide about its trunk, from so high over its foot to so high. A bridge's boards and rails: from so far under what one walks on to so far over it. */
+    hides: { crown: 2.2, from: 2.4, to: 7, deck: [-0.6, 1.15] },
     /** Heard so many seconds before it sets out: its tread, twice, `heard` so many seconds in, as loud as `loud` says. */
     lead: 2, heard: [0, 1.15], loud: [0.55, 0.75],
     /** To be before him it is set down, out of his hearing (`unheard` metres) from where to where, by one of these `places`, metres down the way he is on (within `onWay` of it; else straight before him, `straightOn` at most), `waits` metres ahead of and beside it, and stands there `seconds`. */
