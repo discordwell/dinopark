@@ -6,7 +6,7 @@ export const rhythms = {
   // 2026-12-23, the one night's small lamps: the one on a hatch's block, and the battery lamp by steps up out of a cut.
   hatch: 'steady', stairs: 'steady',
   // R371: the lamps left burning on a road's tall marks (ROAD_LAMPS), each known from afar by its own shape and beat.
-  'by.landing': 'blink', 'by.stables': 'steady', 'by.safari': 'steady', 'by.aviary': 'sweep', 'by.hatchery': 'breath', 'by.high': 'steady', 'by.woods': 'steady', 'by.townroad': 'steady', 'by.garden': 'steady', 'by.works': 'steady', 'by.water': 'steady', 'by.heaps': 'steady',
+  'by.landing': 'blink', 'by.stables': 'steady', 'by.safari': 'steady', 'by.aviary': 'sweep', 'by.hatchery': 'breath', 'by.high': 'steady', 'by.woods': 'steady', 'by.townroad': 'steady', 'by.garden': 'steady', 'by.works': 'steady', 'by.water': 'steady', 'by.heaps': 'steady', 'by.wood': 'breath', 'by.quarry': 'steady',
 } as const
 export type Signal = keyof typeof rhythms
 /** How far off a lamp on a road's tall mark is seen, metres. */
@@ -76,6 +76,8 @@ export function signalPrint(kind: Signal, metres: number, time: number, strike: 
     case 'by.works': bar(0, 0, n, n); bar(0, -(3 * n + 2), 1, 1, false, .8); break
     case 'by.water': bar(0, 0, n, n, false, .8); break
     case 'by.heaps': for (const s of [-1, 1]) bar(s * n, 0, n, n); break
+    case 'by.wood': bar(0, 0, n, n, false, .62 + .2 * Math.sin(time * 2.3) * Math.sin(time * 5.1)); break
+    case 'by.quarry': bar(0, 0, n, n); bar(0, n + 1, 1, 1, false, .8); break
     case 'staffed':
       // Leave the upper shelf of brass clear at 20 m. Allow one extra
       // pixel at handover so rounding the pair cannot bridge the mullion.

@@ -134,11 +134,13 @@ export const WORSE = {
 /**
  * R371 (playtest far-5, 44:03 to 45:26, 68:49 to 71:43: "black open ground with nothing on it", "one more lamp on every plain"): the lamp left burning on each make of a road's tall marks, in the mark's own
  * frame (metres; +X its right), where whoever worked there had one: the wind sock's, the mounting stair's, the high seat's window, the net mast's, the flue's, the weather mast's, the tree walk's bulbs, over
- * the hoarding, in the crown of the ribs, by the hopper's ladder, the wind pump's, the digger's. A dead tree and a pillar of stone have none. Each is known by its own shape from afar (signals.ts `by.`).
+ * the hoarding, in the crown of the ribs, by the hopper's ladder, the wind pump's, the digger's. Each is known by its own shape from afar (signals.ts `by.`).
  */
 export const ROAD_LAMPS = {
   landing: [-1.85, 7.35, 0.3], stables: [-2.9, 6.3, 0.2], safari: [0, 6.45, 1.62], aviary: [-1.65, 6.9, 0.4], hatchery: [1.05, 5.2, 0.95], high: [0.2, 5.8, 0.1], woods: [-1, 6.3, 2], townroad: [0, 7.8, 0.95],
   garden: [0, 5.75, 0.2], works: [0, 4.4, 1.95], water: [0, 6.7, 1.05], heaps: [-0.55, 3.15, 0.85],
+  // A lantern somebody hung in a dead tree, and the climbers' on the head of a pillar of stone.
+  wood: [0.85, 4.35, -0.25], quarry: [0.5, 7.2, 0.3],
 } as const satisfies Readonly<Record<string, readonly [number, number, number]>>
 export type LampedMark = keyof typeof ROAD_LAMPS
 
