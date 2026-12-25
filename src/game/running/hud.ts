@@ -216,6 +216,8 @@ export interface Hud {
   hurry(): void
   /** Nothing waits in the post. */
   empty(): boolean
+  /** A window onto a ride is open there, a hole in its card: what of the ask and the days would lie in it is not drawn (day-3: they covered its top). */
+  clears(box: DOMRect | null): void
   putAway(): void
   dispose(): void
 }
@@ -435,6 +437,11 @@ export function createHud(overlay: HTMLElement, on: HudHandlers): Hud {
     slows: () => !hurried && ((up !== null && up.note.slows) || (!offer.hidden && offered < OFFER_SECONDS)),
     hurry() { hurried = true },
     empty: () => up === null && queue.length === 0,
+    clears(box) {
+      const r = box && ask.getBoundingClientRect(), into = r && box.top < r.bottom && box.bottom > r.top && box.left < r.right ? box.right - r.left : 0
+      const clip = r && into > 0 ? `inset(-9px -9px -14px ${((into + 7) * ask.offsetWidth / r.width).toFixed(0)}px)` : ''
+      if (ask.style.clipPath !== clip) ask.style.clipPath = clip
+    },
     putAway,
     dispose() {
       for (const el of [style, ask, cash, came, offer, post]) el.remove()

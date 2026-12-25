@@ -19,9 +19,9 @@ import { LINE as GONDOLA } from '../data/gondola.ts'
 import { MOVE_CLOCK } from '../data/theMove.ts'
 import { RUN_CLOCK, RUN_LETTERS, RUN_OFFERS } from '../data/running.ts'
 import { act } from '../frontback/actions.ts'
-import { TURNS, cellOf, isPath, penById, penEnds, xOf, yOf, type FbPark, type FbPen, type PenLook } from '../frontback/park.ts'
+import { TURNS, cellOf, isPath, penById, penEnds, xOf, yOf, type FbPark, type FbPen, type PenLook, type Turn } from '../frontback/park.ts'
 import { bestWay } from '../frontback/facing.ts'
-import { reading } from '../frontback/hand.ts'
+import { preview, reading, type Preview } from '../frontback/hand.ts'
 import { attentionOrder } from '../frontback/attention.ts'
 import { mayLeave, monthsLeft, stageOf } from '../frontback/move.ts'
 import { isShipped, shipM } from '../frontback/coasterAct.ts'
@@ -50,13 +50,13 @@ import { RIDER_SAYS } from './lineWords.ts'
 import { cashOf, type DayTally, type GaveUp, type Offer, type Party, type Run, type Thought } from '../running/state.ts'
 import type { Need } from '../frontback/players.ts'
 import { STAR_ROUND } from '../frontback/rules.ts'
-import { litFor, waysHere } from './bestTurn.ts'
+import { litFor, richOf, waysHere } from './bestTurn.ts'
 import { goodSpot } from './goodSpot.ts'
 import { viewsLost, worksBy } from '../frontback/laneOff.ts'
 import { cutBy } from './cutSays.ts'
 import { blockedBy, nearFit, nearSays } from './nearFit.ts'
 import { towerHere, towerNext, towerThere } from './towerSays.ts'
-import { towerCard, viewsSpoiled, type FbFrame, type HandFrame, type TowerCard } from './fbView.ts'
+import { heldAction, towerCard, viewsSpoiled, type FbFrame, type HandFrame, type Held, type TowerCard } from './fbView.ts'
 import { animalName } from './fbWords.ts'
 import { BILL_NEXT, CARD_WORDS, CLOSING_LINE, DOING_SAYS, GOING_SAYS, GUEST_SAYS, HAND_SAYS, HELD_BY, LEAVING, LONG_WALK, ONE_A_PEN, YARD_FIRST, OFFER_SAYS, PACK_SAYS, PATH_SAYS, PEN_SAYS, POINTED, RAIL_SAYS, ROOM_HELPS, REFUSED_ALL, REFUSED_WHY, SHORT_DRAW, SHORT_TODAY, HELD_AT, HELD_TODAY, THREAT_SAYS, clockText, TOO_DEAR, WHY_LINE, WOULD_BRING, namesOf } from './runWords.ts'
 
@@ -650,6 +650,14 @@ export interface HandLine {
   readonly bad: boolean
 }
 
+let lastCould: { readonly of: FbPark; readonly key: string; readonly pr: Preview } | null = null
+/** What a click would do with money for it, worked out again only when the hand has gone elsewhere. */
+function couldBe(rich: FbPark, held: Held, corner: number, turn: Turn): Preview {
+  const key = `${JSON.stringify(held)}:${corner}:${turn}`
+  if (lastCould?.of !== rich || lastCould.key !== key) lastCould = { of: rich, key, pr: preview(rich, heldAction(held, corner, turn)) }
+  return lastCould.pr
+}
+
 /**
  * The lines beside what is in hand (R259): the click's price whole and what it brings a day, who feeds it, what is seen; or why the
  * place is refused. `anyWay`: the hand has tried every way round there (R312), so what it lacks no turn would give it.
@@ -659,7 +667,13 @@ export function handSays(run: Run, park: FbPark, hand: HandFrame, anyWay = false
   const line = (icon: HandLine['icon'], text: string, bad = false): HandLine => ({ icon, text, bad })
   if (!pr.ok) {
     const r = pr.refusal
-    if (r.code === 'cash') return [line('money', TOO_DEAR(r.priceM, r.cashM), true)]
+    // What it would do here is said before it can be paid for: he was saving for one, and could not compare (day-3, 2026-12-25).
+    if (r.code === 'cash') {
+      const rich = richOf(park), could = couldBe(rich, held, hand.corner, hand.turn), dear = line('money', TOO_DEAR(r.priceM, r.cashM), true)
+      if (!could.ok || held.kind === 'stake') return [dear]
+      const m = Math.round(drawsOf(could.after) - drawsOf(rich)) * A_GUEST_M
+      return [dear, ...(m ? [line(null, HAND_SAYS.would(m), m < 0)] : []), ...handSays(run, rich, { ...hand, preview: could }, anyWay).slice(1)]
+    }
     const why = ((anyWay ? REFUSED_ALL : {}) as Partial<Record<string, string>>)[r.code] ?? (REFUSED_WHY as Partial<Record<string, string>>)[r.code]
     if (!why) return []
     // Where the ground is what refuses it, what is in the way and the nearest ground that would not.

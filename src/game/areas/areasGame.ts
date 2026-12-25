@@ -1405,7 +1405,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     pointer = { x: e.clientX, y: e.clientY }
     if (!press) return
     if (Math.hypot(e.clientX - press.x, e.clientY - press.y) > 6) press.moved = true
-    const plants = garden.hand.holding() !== null && press.button === 0, draws = plants || drags || (tool?.kind === 'range' && press.button === 0)
+    const plants = garden.hand.draws() && press.button === 0, draws = plants || drags || (tool?.kind === 'range' && press.button === 0)
     if (drags && press.moved) lines.now().drawn(false)
     if (plants && press.moved) garden.hand.drawn(pointOf(pointer), false)
     if (press.moved && press.grab && !draws) {
@@ -1418,7 +1418,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const p = press
     press = null
     pointer = { x: e.clientX, y: e.clientY }
-    if (garden.hand.holding() !== null && p.button === 0 && p.moved) return garden.hand.drawn(pointOf(pointer), true)
+    if (garden.hand.draws() && p.button === 0 && p.moved) return garden.hand.drawn(pointOf(pointer), true)
     if (drags) { drags = false; if (p.moved) return lines.now().drawn(true) }
     if (tool?.kind === 'range' && p.button === 0) {
       // A drag fences from where it began to where it is let go; a click sets the first corner and the next click the other.
@@ -1680,6 +1680,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const snap = roped?.snap()
     if (snap) roped!.took(snap.id, photograph(stage, (box) => scene.closeUp(snap.at, box)))
     const cabin = roped?.window()
+    hud.clears(cabin?.box ?? null)
     if (cabin) scene.closeUp(cabin.at, cabin.box)
     const window_ = card.window()
     // The window is a hole to the animal: a card so long that it starts beside the letter would show the letter in it, so that waits.

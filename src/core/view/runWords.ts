@@ -198,6 +198,8 @@ export const CARD_WORDS = {
   fence: 'Electric fence',
   /** Said where it is bought, and true to the throw (core/running/escapes.ts): two strangers paid for it again and again, and saw the very animal get out. */
   fenceDoes: `${sum(FB_FENCE.electric.dayM)} a day. It stops the first try, and after that one in two. Wire stops none.`,
+  /** Under THREAT's own words, which say what it does. */
+  fenceKeeps: `An electric fence costs ${sum(FB_FENCE.electric.dayM)} a day for as long as it stands.`,
   /** Once it has done so. */
   fenceHeld: (n: number): string => `${sum(FB_FENCE.electric.dayM)} a day. It stops one try in two. ${n === 1 ? 'Once' : n === 2 ? 'Twice' : `${n} times`} so far.`,
   /** Beside the guests a second tower brings: the pen whose tower it takes from. */
@@ -224,6 +226,8 @@ export const HAND_SAYS = {
   costs: (m: number): string => `$${m.toFixed(1)}M in all`,
   // Under a million in thousands: "+$0.0M a day" on a rock or a fountain read as nothing (zoo-1, zoo-2).
   brings: (m: number): string => `${m < 0 ? '−' : '+'}${sum(Math.abs(m))} a day`,
+  /** The same while the purse is short of it. */
+  would: (m: number): string => `It would bring ${m < 0 ? '−' : '+'}${sum(Math.abs(m))} a day here.`,
   fed: 'Keepers can feed it here.',
   /** What is wrong and what mends it: the light ground is what the keepers reach. */
   hungry: 'Hungry here: no keeper gets to it. The light ground they reach.',
@@ -285,7 +289,11 @@ export const NEAR_FIT = {
   at: (off: number, ink: 'white' | 'gold'): string => `The nearest ground for it is ${ink}: ${count(off, 'square')} from here.`,
   none: 'No ground here takes it now.',
 } as const
-export const TOO_DEAR = (needM: number, haveM: number): string => `$${needM.toFixed(1)}M with the way to it. We have $${haveM.toFixed(1)}M.`
+export const TOO_DEAR = (needM: number, haveM: number): string => {
+  // "$11.5M with the way to it. We have $11.5M." (day-3)
+  const few = needM.toFixed(1) === haveM.toFixed(1) ? 2 : 1
+  return `$${needM.toFixed(few)}M with the way to it. We have $${haveM.toFixed(few)}M.`
+}
 
 /** The ground a tower's kind is lit in (fbLook.ts TOWER_MARK_COLOUR), by name. */
 const TOWER_GROUND: Readonly<Record<Tag, string>> = { hunter: 'orange', grazer: 'green', large: 'blue', colossal: 'violet', jurassic: 'yellow', cretaceous: 'pink' }

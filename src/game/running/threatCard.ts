@@ -87,7 +87,7 @@ export function createThreatCard(overlay: HTMLElement, on: { fence(key: string):
       const rows = named.flatMap((key) => v.of(key) ?? [])
       panel.set(`<div class="head"><span>${esc(THREAT_NAME)}</span><button class="ghost" data-action="x" aria-label="Close">&#10005;</button></div><p>${esc(v.says)}</p>` +
         rows.map((r) => `<div class="who">${glyph({ tool: 'pen', species: r.species }) ?? ''}<b>${esc(r.name)}</b>${r.fence ? `<button class="buy" data-action="fence" data-key="${esc(r.key)}" ${r.fence.affordable ? '' : 'disabled'}>${esc(CARD_WORDS.fence)} ${money(r.fence.priceM)}</button>` : r.fenced ? `<button disabled>${esc(CARD_WORDS.fence)} &#10003;</button>` : `<button data-action="open" data-key="${esc(r.key)}">${esc(CARD_WORDS.itself)}</button>`}</div>`).join('') +
-        (rows.some((r) => r.fence || r.fenced) ? `<small>${esc(CARD_WORDS.fenceDoes)}</small>` : ''))
+        (rows.some((r) => r.fence || r.fenced) ? `<small>${esc(CARD_WORDS.fenceKeeps)}</small>` : ''))
       panel.el.style.right = px(right)
       panel.el.style.left = 'auto'
       panel.el.style.top = px(top)

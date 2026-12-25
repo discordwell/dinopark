@@ -466,7 +466,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       const at = run.park.pens.map((p) => cellCentre(penEnds(p).front)).sort((a, b) => off(a) - off(b))[0]
       if (at) screen.look(at.x, at.z, GARDEN_STEP)
     },
-    draws: () => building() && (garden.holding() !== null || (!held && rides.draws())),
+    draws: () => building() && (garden.holding() !== null ? garden.draws() : !held && rides.draws()),
     drawn(done) {
       if (garden.holding() !== null) garden.drawn(building() ? screen.pointer() : null, done)
       else rides.drawn(done)
@@ -1188,6 +1188,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     const window_ = control ? null : card.window()
     if (window_ && inspecting !== null) screen.closeUp(inspecting, window_)
     const cabin = control ? null : rides.window()
+    hud.clears(cabin?.box ?? null)
     if (cabin) screen.closeUp(cabin.at, cabin.box)
     control?.rendered()
     sent = ghost
