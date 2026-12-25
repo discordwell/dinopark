@@ -34,7 +34,7 @@ describe('the statue of a moment (R349)', () => {
   })
 
   it('what one does beside a ride is of the day from which both stood there, and not of the ride\'s first (day-3, D69)', () => {
-    const { park } = playRunning(3, 'careful', { days: 9, coasters: 'good' }).run
+    const { park } = playRunning(5, 'careful', { days: 9, coasters: 'good', leaves: true }).run
     const [with_] = park.coasters!.flatMap((c) => (readCoasters(park).get(c.id)?.answers ?? []).map((a) => ({ open: c.open!, pen: penById(park, a.pen)! })))
     const { open, pen } = with_!, when = (p: FbPen): string => momentsOf(park, p, 'zoo', String).find((h) => h.what === 'beside')!.when
     expect(pen.stands).toBeLessThanOrEqual(park.day)
