@@ -14,13 +14,15 @@ import { penOptions } from '../../../src/core/frontback/players.ts'
 import { DAY_TICKS } from '../../../src/core/running/clock.ts'
 import { dueEscape, likelies } from '../../../src/core/running/escapes.ts'
 import { ridesOpen } from '../../../src/core/running/evening.ts'
+import { councilOf } from '../../../src/core/running/council.ts'
 import { playedBy } from '../../../src/core/running/play.ts'
 import { cashOf, type Run } from '../../../src/core/running/state.ts'
 import { enter, replay, runs, tickRun, type Entry, type RunLog } from '../../../src/core/running/step.ts'
 import { playWay, WAYS } from './zoo.ts'
 
 const S = RUN_CLOCK.ticksASecond
-const worth = (run: Run): number => cashOf(run) + [...run.park.pens.map((p) => p.species), ...(run.park.ahead ?? []).map((x) => x.species)].reduce((m, s) => m + FB_SPECIES[s].priceM, 0)
+/** With what the council would pay for it as it stands, once it is to close (R373). */
+const worth = (run: Run): number => cashOf(run) + (run.move ? councilOf(run).m : 0) + [...run.park.pens.map((p) => p.species), ...(run.park.ahead ?? []).map((x) => x.species)].reduce((m, s) => m + FB_SPECIES[s].priceM, 0)
 /** Goes on with nothing done for so many days; escapes are played by a good hand. `quiet` seconds since the last. */
 function on(run: Run, days: number, escapes = true): { guests: number; hurt: number; out: number } {
   const till = run.tick + days * DAY_TICKS, seen = { guests: 0, hurt: 0, out: 0 }, from = run.past.length

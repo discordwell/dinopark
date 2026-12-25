@@ -9,13 +9,14 @@ import { packSays } from './runView.ts'
 const PIECE_IS: Readonly<Record<Worth, string>> = { ...SIGHT_CALLED, statue: 'the statue' }
 const guests = (n: number): string => n.toLocaleString('en-US')
 const likedIs = (l: Liked): string => (l.what === 'walk' ? `${PIECE_IS[l.piece]} on the way to ${l.name}` : l.what === 'look' ? `the look of ${of(l.name)} pen` : l.name)
-function missedIs({ missed: m }: Pick<Council, 'missed'>): string {
+function missedIs({ missed: m, best }: Pick<Council, 'missed' | 'best'>): string {
   switch (m?.what) {
     case 'works': return `From ${of(m.name)} rail you see our lanes and yards.`
     case 'bare': return `There is nothing to stop for on the way to ${m.name}.`
     case 'few': return `On the way to ${m.name} there is ${PIECE_IS[m.piece]}, and little else to stop for.`
     case 'plain': return `${of(m.name)} pen looks like any other.`
     case 'ride': return 'There is nothing here to ride.'
+    case 'full': return `Our best day brought ${guests(best)} guests. A fuller one would be worth more.`
     case undefined: return 'There is nothing I would change.'
   }
 }
@@ -31,7 +32,9 @@ export const COUNCIL_SAYS = {
   still: (c: Council): string => `The council pays ${sum(c)} as we stand, and looks once more the day we go. ${missedIs(c)}`,
   /** On the last card, beside the sum: whose it is and what for. */
   paidFor: (c: Council): string => {
-    const all = [`${guests(c.best)} guests on one day`, ...(c.goodbye ? [`${guests(c.goodbye)} who came to say goodbye`] : []), ...(c.liked ? [likedIs(c.liked)] : [])]
+    // Most often the fullest day is the one on which the town came to say goodbye.
+    const days = c.goodbye === c.best ? [`${guests(c.best)} guests in one day, to say goodbye`] : [`${guests(c.best)} guests on our best day`, ...(c.goodbye ? [`${guests(c.goodbye)} who came to say goodbye`] : [])]
+    const all = [...days, ...(c.liked ? [likedIs(c.liked)] : [])]
     return `from the island council, for ${all.length > 1 ? `${all.slice(0, -1).join(', ')} and ${all.at(-1)}` : all[0]}`
   },
 } as const

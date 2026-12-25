@@ -16,8 +16,8 @@ import type { Run } from './state.ts'
 
 /** What they stopped for: a ride, something by the walk to an animal, its pen's look, or the animal itself. */
 export type Liked = { readonly what: 'ride' | 'look' | 'animal'; readonly name: string } | { readonly what: 'walk'; readonly name: string; readonly piece: Worth }
-/** What they missed: a view of the works, a walk with nothing by it or with one or two things alone, a pen as it came, or a ride. */
-export type Missed = { readonly what: 'works' | 'bare' | 'plain'; readonly name: string } | { readonly what: 'few'; readonly name: string; readonly piece: Worth } | { readonly what: 'ride' }
+/** What they missed: a view of the works, a walk with nothing by it or with one or two things alone, a pen as it came, or a ride; and where none of these, a day as full as they have seen elsewhere. */
+export type Missed = { readonly what: 'works' | 'bare' | 'plain'; readonly name: string } | { readonly what: 'few'; readonly name: string; readonly piece: Worth } | { readonly what: 'ride' | 'full' }
 export interface Council {
   /** $M they send. */
   readonly m: number
@@ -62,5 +62,5 @@ export function councilOf(run: Run): Council {
   const { park } = run, { looks } = LANDING, pens = reading(park).pens, best = Math.max(run.park.best?.guests ?? 0, run.today.guests), goodbye = goodbyeOf(run)
   const points = pens.reduce((n, p) => n + pointsOf(p), 0) + looks.ride * ridesOpen(park).length + looks.evening * eveningsPast(run).length
   const m = LANDING.leastM + LANDING.best.m * share(best, LANDING.best.from, LANDING.best.to) + LANDING.goodbye.m * share(goodbye ?? 0, 0, LANDING.goodbye.to) + looks.m * share(points, 0, looks.to)
-  return { m: Math.round(m * 10) / 10, best, goodbye, liked: likedOf(park, pens), missed: points >= looks.to ? null : missedOf(park, pens) }
+  return { m: Math.round(m * 10) / 10, best, goodbye, liked: likedOf(park, pens), missed: (points >= looks.to ? null : missedOf(park, pens)) ?? (best < LANDING.best.to ? { what: 'full' } : null) }
 }
