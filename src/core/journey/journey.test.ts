@@ -224,6 +224,11 @@ describe('the night across the island', () => {
       expect(inTheRoom(room, woke) || distance(woke, way[0]) < 1, `${area}: in it again`).toBe(true)
       const goes = (from: BreachAct): number => Math.max(...[0, 1, 2, 3].map((k) => { let a: BreachAct = { ...from, breach: { ...from.breach, player: { ...from.breach.player, yaw: (k * Math.PI) / 2 } } }; for (let i = 0; i < 4 * TICK_HZ; i++) a = step(a, { ...IDLE_INPUT, moveZ: 1 }); return distance(a.breach.player.at, from.breach.player.at) }))
       expect(goes(act), `${area}: metres he gets from where he woke`).toBeGreaterThan(1.5)
+      // Nor in the doorway he came in by, which is bolted once the siren has sounded (a scripted night of the high land, seed 2).
+      const shut = { ...act.breach, rooms: { ...act.breach.rooms!, zones: act.breach.rooms!.zones.map((z) => ({ ...z, bolted: h.pen })) } }
+      expect(goes({ ...act, breach: nightLost(shut, act.level) }), `${area}: and with that door bolted`).toBeGreaterThan(1.5)
+      const inIt = { ...act, breach: { ...shut, player: { ...act.breach.player, at: act.breach.rooms!.last!.snapshot.player.at } } }
+      expect(goes({ ...act, breach: openNight(encodeNight(inIt, 0), inside)!.breach }), `${area}: and out of a night left in that doorway`).toBeGreaterThan(1.5)
       // And a night that was left while he stood in there lets him out as it is opened.
       const left = { ...act, breach: { ...act.breach, player: { ...act.breach.player, at: room.room.at } } }
       expect(goes({ ...act, breach: openNight(encodeNight(left, 0), inside)!.breach }), `${area}: and out of a night left in it`).toBeGreaterThan(1.5)
