@@ -281,7 +281,7 @@ function drive(level: BreachLevel, road: RoadLevel, b: BreachState, id: number, 
   const heldAt = met?.actor != null && met.gone !== true ? across - J.across.short : Infinity
   const stopsAt = Math.min(block.along - J.stop.short, was.along <= heldAt + 1 ? heldAt : Infinity)
   const wants = input.moveZ > 0 ? cruise : input.moveZ < 0 ? (was.pace > 0.2 ? 0 : -P.back) : 0
-  const gather = wants > was.pace ? P.gatwinds : input.moveZ === 0 ? P.coasts : P.brakes
+  const gather = wants > was.pace ? P.gathers : input.moveZ === 0 ? P.coasts : P.brakes
   let pace = was.pace + Math.max(-P.brakes * TICK_SECONDS, Math.min(gather * TICK_SECONDS, wants - was.pace))
   if (wants < was.pace) pace = Math.max(wants, was.pace - gather * TICK_SECONDS)
   // By itself it never runs into anything: it slows for what is ahead as he sees it.
