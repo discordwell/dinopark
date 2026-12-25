@@ -171,10 +171,11 @@ export const PROWLERS = {
   /**
    * R372, 2026-12-25 (animals/learned.ts; the owner: "too goofy and not horror enough", "the enemies should be intelligent"; far-5: "from about 26:00 I was more a hunter than
    * a hunted man", 25 dead by 31 rounds, for each walked up to him): once so many of theirs lie by his gun tonight, whatever the area, all of them know what the bang and the
-   * light mean. Who hides teaches them nothing.
+   * light mean. Who hides teaches them nothing, and who goes back to it is forgotten: three within a few minutes, and each counts for half as much after so many more. (Three in the
+   * whole night, as first thought, had them know one who hid and shot nine in an hour, each of them in his own defence: he was bitten as often as one who shot at everything.)
    */
   learns: {
-    after: 3,
+    after: 2.6, halves: 7,
     /** So sure of him (`sure`) they go about him; the others come at 1. */
     sure: 0.55,
     /** Sure of him no farther off than this, and nothing between, it comes on as ever: turning about there is the worse of the two. */
@@ -184,6 +185,7 @@ export const PROWLERS = {
     /** Lying for him it is on him as he comes so near; and from so far off when he shows it his back, has his gun open or his hands full, or runs. It knows of him what it saw or heard so lately. */
     springsMetres: 5.5, /** From where it lay, on its feet so soon. */ springs: { barkSeconds: 0.2 }, opensMetres: 13, freshSeconds: 1.5,
     /** Behind what he has to pass: so far along his way, so far off it, out of his sight till he is as near as `hidden`; on foot at this pace, and only where it is there before him. It lies there so long. */
+    /** It has him yet, on its way round what it lay behind, by his steps and for so long without them. */ losesSeconds: 5,
     lair: { metres: [9, 27], offMetres: [1.7, 2.7, 4], hidden: 5, pace: 5.4, his: 3, apart: 4, waitsSeconds: 38, /** From there on it is not on his way any more. */ leftMetres: 28 },
     /** Standing, he is come at from the side: the other of the two lets itself be seen, no nearer and no farther than this, every so often for so long, until his back is turned to the one that lies there, or so long. */
     shows: { metres: [10, 21], everySeconds: 2.2, seconds: 1.4, patienceSeconds: 10, callsSeconds: 0.5, stillSeconds: 2, stillMetres: 2.5 },

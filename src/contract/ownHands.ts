@@ -137,8 +137,9 @@ export interface HandsState {
   readonly bound?: true
   /** A dressing in the coat, taken out of a hut's box or a pack while he was whole; he winds it on himself once he is hurt (src/core/breach/aid.ts). Absent: none. */
   readonly roll?: true
-  /** R372: how many of those that hunt him have fallen to his guns tonight, over all its areas (PROWLERS.learns). Absent: none. */
+  /** R372: what those that hunt him have learnt of his guns by `at`: one for each that fell to them, over all the night's areas, the older ones counting for less (animals/learned.ts). Absent: nothing. */
   readonly fell?: number
+  readonly fellAt?: Tick
   /** The last taking: when, what. Absent: none. */
   readonly took?: { readonly tick: Tick; readonly what: LooseRounds['what']; readonly rounds: number }
 }

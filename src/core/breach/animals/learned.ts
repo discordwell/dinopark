@@ -8,6 +8,7 @@
 import type { Actor, BreachState, Learned, PlayerState } from '../../../contract/breach.ts'
 import type { Tick } from '../../../contract/ids.ts'
 import type { BreachLevel } from '../../../contract/level.ts'
+import type { HandsState } from '../../../contract/ownHands.ts'
 import type { PairMind } from '../../../contract/prowl.ts'
 import { PROWLERS } from '../../data/prowl.ts'
 import { TICK_HZ } from '../../data/scale.ts'
@@ -28,8 +29,17 @@ const ticks = (seconds: number): number => Math.round(seconds * TICK_HZ)
 const after = (t: Tick, seconds: number): Tick => tickOf((t as number) + ticks(seconds))
 const between = (a: number, b: number): number => Math.abs(exact.atan2(exact.sin(a - b), exact.cos(a - b)))
 
+/** What they have learnt of his guns by now: each that fell counts for half as much after every `L.halves` minutes, so that who goes back to hiding finds them again as they were. */
+function learntBy(h: Pick<HandsState, 'fell' | 'fellAt'>, tick: Tick): number {
+  let halves = ((tick as number) - ((h.fellAt ?? tick) as number)) / (L.halves * 60 * TICK_HZ), left = h.fell ?? 0
+  for (; halves >= 1 && left > 0.01; halves--) left /= 2
+  return left * (1 - Math.max(0, Math.min(1, halves)) / 2)
+}
+/** The hands with so many more of theirs fallen to them. */
+export const taught = (h: HandsState, fell: number, tick: Tick): HandsState => ({ ...h, fell: learntBy(h, tick) + fell, fellAt: tick })
+
 /** Whether so many of theirs lie by his gun that the rest know it. */
-export const knowTheGun = (b: Pick<BreachState, 'armed' | 'hands'>): boolean => b.armed && (b.hands?.fell ?? 0) >= L.after
+export const knowTheGun = (b: Pick<BreachState, 'armed' | 'hands' | 'tick'>): boolean => b.armed && b.hands?.fell !== undefined && learntBy(b.hands, b.tick) >= L.after
 
 /** What they go by that know it; undefined: they do not. `lit`: whether a place stands in a lamp's light. */
 export function learnedOf(level: BreachLevel, b: BreachState, lit: Learned['lit']): Learned | undefined {

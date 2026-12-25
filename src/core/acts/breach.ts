@@ -16,7 +16,7 @@ import { standClear } from '../breach/animals/standClear.ts'
 import { stepQuiet } from '../breach/animals/quiet.ts'
 import { bigOneBody } from '../breach/animals/spawn.ts'
 import { droppedMetres, prowls, soundsOf } from '../breach/animals/prowl.ts'
-import { learnedOf } from '../breach/animals/learned.ts'
+import { learnedOf, taught } from '../breach/animals/learned.ts'
 import { trailOf } from '../breach/animals/ends.ts'
 import { stooped } from '../breach/stoop.ts'
 import { bigOneLeavesTheDoor, bigOneStirs, huntsTheNight, stepBigOne, warmHome } from '../breach/animals/bigOneNight.ts'
@@ -332,7 +332,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   events.push(...animals.events)
   // R372: how many of those that hunt him have fallen to his guns: by that the others know them (animals/learned.ts).
   const fell = b.hands === undefined ? 0 : animals.events.filter((e) => e.kind === 'actorDown' && e.by === 'you' && prowls(b, unstepped.actors[e.actor]?.pack ?? null)).length
-  if (fell > 0) b = { ...b, hands: { ...b.hands!, fell: (b.hands!.fell ?? 0) + fell } }
+  if (fell > 0) b = { ...b, hands: taught(b.hands!, fell, b.tick) }
   // R351: the glass he is in, and what it has taken; one that goes is heard about the park.
   if (b.glass !== undefined) {
     const from = events.length

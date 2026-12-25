@@ -350,9 +350,9 @@ function stepMind(level: BreachLevel, input: AnimalTickInput, m: PairMind, pair:
   }
 
   if (coming) {
-    const heardRun = heard !== null && heard.s.kind === 'run' && Math.min(...pair.map((a) => distance(a.at, player.at))) <= P.hunt.runHeardMetres && !hidden
+    const heardRun = heard !== null && (heard.s.kind === 'run' || (heard.s.kind === 'step' && m.leads !== undefined)) && Math.min(...pair.map((a) => distance(a.at, player.at))) <= P.hunt.runHeardMetres && !hidden
     if (!beyond && (best !== null || heardRun)) return { ...m, sure: 1, hadYou: tick, sensed: here, ...(heading === undefined ? {} : { heading }) }
-    if ((tick as number) - ((m.hadYou ?? m.since) as number) < ticks(P.hunt.losesSeconds) || pair.some((a) => a.mode === 'leap')) return m
+    if ((tick as number) - ((m.hadYou ?? m.since) as number) < ticks(m.leads === undefined ? P.hunt.losesSeconds : P.learns.losesSeconds) || pair.some((a) => a.mode === 'leap')) return m
     // It has lost you: it casts about where it last had you, a little on the way you were going.
     const last = inside(level, pen, m.sensed ?? spotOf(level, pair[0]!))
     const on = m.heading === undefined ? last : (openNear(level, fitOf(pair[0]!.kind), { ...add(last, scale(m.heading, 3)), y: last.y }, 3) ?? last)
