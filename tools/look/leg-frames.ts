@@ -3,7 +3,7 @@
 //   --leg   legs begun: 0 the landing, 1 the road out of it, 2 the next area, and so on
 //   --eyes  `ARM/S[,SIDE][,TURN]` on a road, S metres along an arm, SIDE to the right of its middle, turned TURN degrees to the right of the way it goes;
 //           `x,z>x,z[,y]` from a place to a place y metres over its ground; `KIND:N[:FAR]` the Nth of the land's stands of a kind (land.stands), those on the steepest ground first, from 5 metres (FAR) down the slope;
-//           `hedge:N:FAR` one across a walk; `look:AREA:PIECE:FAR` one of an area's own things by a road (R370); `stall:0` before the half door of the area's stall, `stall:1` inside it;
+//           `hedge:N:FAR` one across a walk; `end:N:FAR` what else reaches into one; `look:AREA:PIECE:FAR` one of an area's own things by a road (R370); `stall:0` before the half door of the area's stall, `stall:1` inside it;
 //           `hut:N:FAR` a hut from FAR metres off along the road or the walk; `mark:N:FAR` a tall mark the same
 //   --one=KIND[ --off=9]  one hunter of that kind so far before him and nobody else
 //   --states  only writes dist/look-states/NAME.json with him at the first eye, to be played from (tools/proof/hand.ts, ?state=look-states/NAME.json)
@@ -59,6 +59,11 @@ function eyeOf(name: string): Eye {
     // `look:AREA:PIECE:FAR`: one of an area's own things by the road.
     const [, of, piece, far = '12'] = name.split(':'), of1 = [...land.stands, ...land.lamps].filter((s) => s.look?.of === of && s.look?.piece === piece)
     return fromAfar(of1[Math.floor(of1.length / 2)]!.at, Number(far), piece === 'mark' ? 4 : piece === 'lamp' ? 3 : 0.8)
+  }
+  if (kind === 'end') {
+    // What reaches into a walk, its painted end toward him, from so far off along it.
+    const all = land.stands.filter((q) => q.end !== undefined)
+    return fromAfar(all[(n * 7) % all.length]!.at, Number(off ?? 8), 0.9)
   }
   if (kind === 'hedge') {
     // One across a walk, from so far off along it.
