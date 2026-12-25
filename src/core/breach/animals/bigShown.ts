@@ -89,13 +89,13 @@ function keepsOff(he: Looks, ahead: Vec2, from: Vec2, to: Vec2, long: number): b
   return true
 }
 
-interface Over { readonly trees: readonly { readonly at: Vec2; readonly foot: number }[]; readonly decks: readonly { readonly a: Vec2; readonly b: Vec2; readonly half: number; readonly upper: number }[] }
+interface Over { readonly trees: readonly { readonly at: Vec2; readonly foot: number; readonly wide: number; readonly from: number; readonly to: number }[]; readonly decks: readonly { readonly a: Vec2; readonly b: Vec2; readonly half: number; readonly upper: number }[] }
 const overs = new WeakMap<BreachLevel, Over>()
-/** What the picture has and the rules' sight does not: crowns of trees, the boards and rails of bridges. */
+/** What the picture has and the rules' sight does not: crowns of trees, a road's tall marks, the boards and rails of bridges. */
 function oversOf(level: BreachLevel): Over {
   let known = overs.get(level)
   if (known === undefined) overs.set(level, (known = {
-    trees: (level.land?.stands ?? []).filter((s) => s.kind === 'tree').map(({ at }) => ({ at, foot: groundAt(level, at) })),
+    trees: (level.land?.stands ?? []).filter((s) => s.kind === 'tree' || s.kind === 'mark').map(({ at, kind }) => ({ at, foot: groundAt(level, at), ...S.hides[kind as 'tree' | 'mark'] })),
     decks: (level.land?.crossings ?? []).filter((c) => c.kind === 'deck'),
   }))
   return known
@@ -105,9 +105,9 @@ function hidden({ trees, decks }: Over, eye: Spot, at: Spot): boolean {
   const H = S.hides, d = sub(at, eye), long = exact.hypot2(d.x, d.z), way = { x: d.x / long, z: d.z / long }
   for (const t of trees) {
     const q = sub(t.at, eye), on = q.x * way.x + q.z * way.z
-    if (on < 1 || on > long - 1 || Math.abs(q.x * way.z - q.z * way.x) > H.crown) continue
+    if (on < 1 || on > long - 1 || Math.abs(q.x * way.z - q.z * way.x) > t.wide) continue
     const y = eye.y + (d.y * on) / long - t.foot
-    if (y > H.from && y < H.to) return true
+    if (y > t.from && y < t.to) return true
   }
   return decks.some(({ a, b, half, upper }) => {
     // The bridge's own measure: along it and across it, where the line comes in and goes out.
@@ -129,6 +129,7 @@ function worthOf(level: BreachLevel, he: Looks, ahead: Vec2, from: Vec2, to: Vec
   const long = distance(from, to), step = PACE * S.every, n = Math.floor(long / step), all = oversOf(level)
   const near = (p: Vec2): boolean => distance(p, he.at) < S.open + 4
   const over: Over = { trees: all.trees.filter((t) => near(t.at)), decks: all.decks.filter((c) => near(c.a) || near(c.b)) }
+  const goes = scale(sub(to, from), 1 / long)
   let stands = 0, walks = 0, sky = 0, looks = 0
   for (let k = 1; k <= n; k++) {
     const t = k * S.every, at = add(from, scale(sub(to, from), (k * step) / long)), foot = groundAt(level, at), far = seenTo(t, long - k * step)
@@ -138,6 +139,8 @@ function worthOf(level: BreachLevel, he: Looks, ahead: Vec2, from: Vec2, to: Vec
       if (clearly <= 0 || off > far - 2 || Math.abs(wrapAngle(yawOf(eyeAt, at) - he.yaw)) > S.picture) return 0
       const eye: Spot = { x: eyeAt.x, z: eyeAt.z, y: groundAt(level, eyeAt) + PLAYER.eyeHeight }
       if (!clear(level, eye, { ...at, y: foot + S.legs }) || !clear(level, eye, { ...at, y: foot + S.head }) || hidden(over, eye, { ...at, y: foot + S.shoulders })) return 0
+      // From its head to its tail, or it is a dark place in a gap.
+      for (const m of [S.long, -S.long]) { const end = { ...add(at, scale(goes, m)), y: foot + S.shoulders }; if (!clear(level, eye, end) || hidden(over, eye, end)) return 0 }
       looks++
       // The ground behind its shoulders, as far as the air is open: none.
       const past = S.open / off, end = { x: eyeAt.x + (at.x - eyeAt.x) * past, z: eyeAt.z + (at.z - eyeAt.z) * past }

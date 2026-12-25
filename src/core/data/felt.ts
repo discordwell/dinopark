@@ -34,8 +34,10 @@ export const FELT = {
    */
   shown: {
     shut: 25, open: 54, clear: [40, 50], begins: [33, 60], ahead: 24, over: [18, 12, 26, 36], deeper: [0, 8, -8, 16, -16, 24], metres: [24, 66], nearest: 22, picture: 0.56, least: [1.6, 2.8], every: 0.8, legs: 1.9, head: 4.6, shoulders: 3.2, sky: 2, enough: 6,
-    /** A tree's crown: so wide about its trunk, from so high over its foot to so high. A bridge's boards and rails: from so far under what one walks on to so far over it. */
-    hides: { crown: 1.7, from: 2.4, to: 7, deck: [-0.6, 1.15] },
+    /** Its head and its tail so far from its middle, metres. */
+    long: 2.8,
+    /** A tree's crown, a tall mark: so wide about its middle, from so high over its foot to so high. A bridge's boards and rails: from so far under what one walks on to so far over it. */
+    hides: { tree: { wide: 1.7, from: 2.4, to: 7 }, mark: { wide: 1, from: 0, to: 9 }, deck: [-0.6, 1.15] },
     /** Heard so many seconds before it sets out: its tread, twice, `heard` so many seconds in, as loud as `loud` says. */
     lead: 2, heard: [0, 1.15], loud: [0.55, 0.75],
     /** To be before him it is set down, out of his hearing (`unheard` metres) from where to where, by one of these `places`, metres down the way he is on (within `onWay` of it; else straight before him, `straightOn` at most), `waits` metres ahead of and beside it, and stands there `seconds`. */
