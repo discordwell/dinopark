@@ -3,7 +3,7 @@
 //   --leg   legs begun: 0 the landing, 1 the road out of it, 2 the next area, and so on
 //   --eyes  `ARM/S[,SIDE][,TURN]` on a road, S metres along an arm, SIDE to the right of its middle, turned TURN degrees to the right of the way it goes;
 //           `x,z>x,z[,y]` from a place to a place y metres over its ground; `KIND:N[:FAR]` the Nth of the land's stands of a kind (land.stands), those on the steepest ground first, from 5 metres (FAR) down the slope;
-//           `hedge:N:FAR` one across a walk; `end:N:FAR` what else reaches into one; `look:AREA:PIECE:FAR` one of an area's own things by a road (R370); `stall:0` before the half door of the area's stall, `stall:1` inside it;
+//           `jeep` by the door of the road's jeep, `wreck:N:FAR` a wreck; `hedge:N:FAR` one across a walk; `end:N:FAR` what else reaches into one; `look:AREA:PIECE:FAR` one of an area's own things by a road (R370); `stall:0` before the half door of the area's stall, `stall:1` inside it;
 //           `hut:N:FAR` a hut from FAR metres off along the road or the walk; `mark:N:FAR` a tall mark the same
 //   --one=KIND[ --off=9]  one hunter of that kind so far before him and nobody else
 //   --states  only writes dist/look-states/NAME.json with him at the first eye, to be played from (tools/proof/hand.ts, ?state=look-states/NAME.json)
@@ -60,6 +60,12 @@ function eyeOf(name: string): Eye {
     const [, of, piece, far = '12'] = name.split(':'), of1 = [...land.stands, ...land.lamps].filter((s) => s.look?.of === of && s.look?.piece === piece)
     return fromAfar(of1[Math.floor(of1.length / 2)]!.at, Number(far), piece === 'mark' ? 4 : piece === 'lamp' ? 3 : 0.8)
   }
+  if (kind === 'jeep') {
+    // By the door of the road's jeep, and `wreck:N` by a wreck of it.
+    const j = road!.jeeps[0]!, [sn, cs] = [Math.sin(j.yaw), Math.cos(j.yaw)], put = (ahead: number, right: number): P => ({ x: j.at.x - sn * ahead + cs * right, z: j.at.z - cs * ahead - sn * right })
+    return toward(put(-0.25, -2.1), put(-0.25, 0), 1.2)
+  }
+  if (kind === 'wreck') return fromAfar(land.things.filter((t) => t.asset === 'prop.jeep')[n]!.at, Number(off ?? 3.4), 1)
   if (kind === 'end') {
     // What reaches into a walk, its painted end toward him, from so far off along it.
     const all = land.stands.filter((q) => q.end !== undefined)
