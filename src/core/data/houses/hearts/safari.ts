@@ -142,7 +142,7 @@ export const SAFARI_NIGHTS: Readonly<Record<string, PieceNight>> = {
       /** About the front of it, among the hides. */
       { fit: 'big', stops: [stop(36, 66, 4, [N, S, E]), stop(52, 69.4, 0), stop(69, 60, 3, [N, W]), stop(52, 61, 0), stop(22, 66.6, 3, [N, W]), stop(6, 60, 3, [N, E])] },
     ],
-    stalls: [{ key: 'cold', box: { min: { x: 43.2, z: 10.2 }, max: { x: 63.8, z: 21.8 } }, gate: { x: 43, z: 16 }, out: { x: -1, z: 0 }, hatch: { x: 61, z: 12.4 }, bed: { x: 52.6, z: 18.4 }, who: 'eaters' }],
+    stalls: [{ key: 'cold', box: { min: { x: 43.2, z: 10.2 }, max: { x: 63.8, z: 21.8 } }, gate: { x: 43, z: 16 }, out: { x: -1, z: 0 }, hatch: { x: 61, z: 12.45 }, faces: { x: -1, z: 0 }, bed: { x: 52.6, z: 18.4 }, who: 'eaters' }],
   },
   jeepYard: {
     houses: HOUSE('jeepYard'),
