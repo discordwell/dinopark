@@ -130,6 +130,8 @@ export const LOOSE = {
   atGate: 3,
   /** By the gate he comes out on a road by (R372: 3 until then). */
   atRoad: 1,
+  /** At the top of the tower by the stables' road (land/stair.ts). */
+  onStair: 2,
   /**
    * On a keepers' trolley or a table in an area's houses: so many of those there are have some, so many each (far-4, 92: in the barns he searched a trolley and shelves with one round left: "a pity, I
    * searched well").

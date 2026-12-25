@@ -53,7 +53,7 @@ import { STAR_ROUND } from '../frontback/rules.ts'
 import { litFor, richOf, waysHere } from './bestTurn.ts'
 import { goodSpot } from './goodSpot.ts'
 import { viewsLost, worksBy } from '../frontback/laneOff.ts'
-import { cutBy } from './cutSays.ts'
+import { cutBy, cutRows } from './cutSays.ts'
 import { blockedBy, nearFit, nearSays } from './nearFit.ts'
 import { towerHere, towerNext, towerThere } from './towerSays.ts'
 import { heldAction, towerCard, viewsSpoiled, type FbFrame, type HandFrame, type Held, type TowerCard } from './fbView.ts'
@@ -438,6 +438,8 @@ export interface ClosingView {
   readonly sale: { readonly species: SpeciesId; readonly priceM: number; readonly affordable: boolean } | null
   /** The coasters that stand open: what it costs to take all of one along, and whether that is paid. */
   readonly ships: readonly { readonly id: number; readonly name: string; readonly priceM: number; readonly affordable: boolean; readonly paid: boolean }[]
+  /** The other gondolas that stand open, by name: the cabins of one come along, and these stay (lineAct.ts crateOf). */
+  readonly hang: readonly string[]
   /** The town can be told goodbye. */
   readonly canSayGoodbye: boolean
   readonly monthsLeft: number
@@ -464,6 +466,7 @@ export function closingView(run: Run): ClosingView | null {
     packing: packingOf(run.park),
     sale: run.park.sale ? { ...run.park.sale, affordable: cashOf(run) >= run.park.sale.priceM } : null,
     ships: (run.park.coasters ?? []).filter((c) => c.open !== undefined).map((c) => ({ id: c.id, name: c.name, priceM: shipM(c), affordable: cashOf(run) >= shipM(c), paid: isShipped(run.park, c) })),
+    hang: ((all) => { const one = all.reduce<(typeof all)[number] | null>((a, b) => (!a || b.best > a.best ? b : a), null); return all.filter((l) => l !== one).map((l) => l.name) })((run.park.lines ?? []).filter((l) => l.open)),
     canSayGoodbye: stage === 'located' && run.goodbye === null,
     monthsLeft: monthsLeft(run.move),
     lobby: run.move.paid === null && stage === 'clock' ? { priceM: MOVE_CLOCK.lobbyM, affordable: cashOf(run) >= MOVE_CLOCK.lobbyM } : null,
@@ -648,6 +651,8 @@ export interface HandLine {
   readonly text: string
   /** It would be better otherwise. */
   readonly bad: boolean
+  /** Said whatever else there is to say, on a row of its own (twoRows.ts). */
+  readonly own?: true
 }
 
 let lastCould: { readonly of: FbPark; readonly key: string; readonly pr: Preview } | null = null
@@ -701,7 +706,7 @@ export function handSays(run: Run, park: FbPark, hand: HandFrame, anyWay = false
     }
     if (long < 0.9) out.push(line('walk', LONG_WALK(1 - long, park.round >= GONDOLA.round), true))
     if (spoilt.length) out.push(line('eye', HAND_SAYS.spoils(names(spoilt)), true))
-    if (cut) out.push(line('flower', cut.text, true))
+    out.push(...cutRows(cut))
     // From the first lanes on, though it is a star only from the third letter: by then three of a stranger's views were gone (day-2).
     if (park.round >= STAR_ROUND.kept && worksBy(pr.after).get(id)!.length) out.push(line('eye', best?.clear ? HAND_SAYS.turnClear : anyWay ? HAND_SAYS.worksAll : HAND_SAYS.works, true))
     if (mine.kept && park.round >= STAR_ROUND.kept) out.push(line('bowl', HAND_SAYS.fed))
@@ -710,7 +715,7 @@ export function handSays(run: Run, park: FbPark, hand: HandFrame, anyWay = false
   } else {
     out.push(pr.feeds.length ? line('bowl', HAND_SAYS.feeds(names(pr.feeds))) : line('bowl', HAND_SAYS.feedsNone, true))
     if (spoilt.length) out.push(line('eye', HAND_SAYS.spoils(names(spoilt)), true))
-    if (cut) out.push(line('flower', cut.text, true))
+    out.push(...cutRows(cut))
   }
   const tower = mine ? towerHere(park, hand) ?? towerThere(park, held, anyWay ? TURNS : [hand.turn]) : null
   if (tower) out.push(line('heart', tower))

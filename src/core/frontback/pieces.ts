@@ -10,7 +10,7 @@ import type { Genes } from '../data/genes.ts'
 import { SCENERY, SCENERY_SELLS, SPOT, type SceneryKind } from '../data/scenery.ts'
 import { inGlassWay } from './tunnel.ts'
 import {
-  H, KIND, TURNS, W, cellOf, doorOf, inParcel, isLane, isPath, penEnds, sideOf, xOf, yOf, type FbPark, type FbPen, type FbPiece, type Moment, type Turn,
+  H, KIND, TURNS, W, cellOf, doorOf, inParcel, isLane, isPath, penEnds, sideOf, xOf, yOf, type Cast, type Draft, type FbPark, type FbPen, type FbPiece, type Moment, type Turn,
 } from './park.ts'
 
 /** Spots across the site and down it. */
@@ -221,14 +221,24 @@ const NOBODY: ReadonlySet<number> = new Set()
 /** What taking a piece up brings back, $M. */
 export const worthM = (park: Pick<FbPark, 'day'>, p: FbPiece): number => (p.came ? 0 : SCENERY[p.kind].priceM * (p.day === park.day ? 1 : SCENERY_SELLS))
 
-/** The scenery that still has its ground, and what the pieces something was built over bring back. */
-export function settled(park: Ground & Pick<FbPark, 'decor' | 'day'>): { readonly decor: readonly FbPiece[] | undefined; readonly backM: number } {
-  if (!park.decor?.length) return { decor: park.decor, backM: 0 }
+/** What is never lost: a statue, and whatever has his own words on it. */
+export const isKept = (p: Pick<FbPiece, 'kind' | 'plate'>): boolean => p.kind === 'statue' || p.plate !== undefined
+
+/** The scenery that still has its ground, and what the pieces something was built over bring back; a kept one goes into a crate and brings back nothing. */
+export function settled(park: Ground & Pick<FbPark, 'decor' | 'crated' | 'day'>): { readonly decor: readonly FbPiece[] | undefined; readonly crated: readonly FbPiece[] | undefined; readonly backM: number } {
+  const { crated } = park
+  if (!park.decor?.length) return { decor: park.decor, crated, backM: 0 }
   const stay = park.decor.filter((p) => unfit(park, p) === null)
-  if (stay.length === park.decor.length) return { decor: park.decor, backM: 0 }
-  let backM = 0
-  for (const p of park.decor) if (!stay.includes(p)) backM += worthM(park, p)
-  return { decor: stay, backM }
+  if (stay.length === park.decor.length) return { decor: park.decor, crated, backM: 0 }
+  const gone = park.decor.filter((p) => !stay.includes(p)), kept = gone.filter(isKept)
+  return { decor: stay, crated: kept.length ? [...(crated ?? []), ...kept] : crated, backM: gone.reduce((m, p) => m + (isKept(p) ? 0 : worthM(park, p)), 0) }
+}
+
+/** The scenery as it was before something was laid over it, set out again: what had gone into a crate for that is out of it. */
+export function setOut(draft: Draft, decor: readonly FbPiece[]): void {
+  draft.decor = decor
+  const still = draft.crated?.filter((p) => !decor.some((q) => q.id === p.id))
+  if (draft.crated) draft.crated = still?.length ? still : undefined
 }
 
 /** A pen's furniture carried along when the pen is moved from `was` to `now`, turned with it. */
@@ -300,22 +310,24 @@ export const kindOn = (decor: readonly FbPiece[] | undefined, over = false): ((s
 }
 
 /** A statue on its way in a crate, as one number: its look, and over that which of what its animal has had it shows, counted from 1 (`FbPen.had`). */
-export const castOf = (pen: Pick<FbPen, 'had'>, p: Pick<FbPiece, 'look' | 'of'>): number => {
-  const m = p.of?.moment
-  return p.look + SCENERY.statue.looks * (1 + (m ? (pen.had ?? []).findIndex((h) => h.what === m.what && h.when === m.when && h.ride === m.ride) : -1))
+export const castOf = (pen: Pick<FbPen, 'had'>, p: Pick<FbPiece, 'look' | 'of' | 'plate'>): Cast => {
+  const m = p.of?.moment, cast = p.look + SCENERY.statue.looks * (1 + (m ? (pen.had ?? []).findIndex((h) => h.what === m.what && h.when === m.when && h.ride === m.ride) : -1))
+  return p.plate ? { cast, plate: p.plate } : cast
 }
 /** And read back; its moment without the square, which is of another ground. */
-export function castIs(pen: Pick<FbPen, 'had'>, cast: number): { readonly look: number; readonly moment?: Moment } {
+export function castIs(pen: Pick<FbPen, 'had'>, of: Cast): { readonly look: number; readonly moment?: Moment; readonly plate?: string } {
+  const cast = typeof of === 'number' ? of : of.cast, plate = typeof of === 'number' ? {} : { plate: of.plate }
   const had = pen.had?.[Math.floor(cast / SCENERY.statue.looks) - 1], look = cast % SCENERY.statue.looks
-  if (!had) return { look }
+  if (!had) return { look, ...plate }
   const { on: _on, at: _at, ...moment } = had
-  return { look, moment }
+  return { look, moment, ...plate }
 }
 
 export type StatueOf = NonNullable<FbPiece['of']>
-/** The scenery once the animal of pen `id` is gone: its statues stay as it was, whoever has the pen after it. */
-export function remembered(park: Pick<FbPark, 'pens' | 'decor'>, id: number): readonly FbPiece[] | undefined {
-  return park.decor?.some((p) => p.of?.pen === id) ? park.decor.map((p) => (p.of?.pen === id ? { ...p, of: { ...statueOf(park, p)!, pen: -1 } } : p)) : park.decor
+/** The scenery once the animal of pen `id` is gone: its statues stay as it was, whoever has the pen after it, those in crates too. */
+export function remembered(park: Pick<FbPark, 'pens' | 'decor' | 'crated'>, id: number): Pick<FbPark, 'decor' | 'crated'> {
+  const all = (of: readonly FbPiece[]): readonly FbPiece[] => (of.some((p) => p.of?.pen === id) ? of.map((p) => (p.of?.pen === id ? { ...p, of: { ...statueOf(park, p)!, pen: -1 } } : p)) : of)
+  return { ...(park.decor ? { decor: all(park.decor) } : {}), ...(park.crated ? { crated: all(park.crated) } : {}) }
 }
 /** The animal a statue shows: as it is now while it lives here, else as it was when it was cast. */
 export function statueOf(park: Pick<FbPark, 'pens'>, p: FbPiece): StatueOf | null {

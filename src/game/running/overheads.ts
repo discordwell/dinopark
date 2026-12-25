@@ -30,6 +30,7 @@ const CSS = `
 .run-hand[hidden]{display:none}
 .run-hand div{display:flex;align-items:center;gap:6px;white-space:nowrap}
 .run-hand div>span+svg,.run-hand div>span+span{margin-left:8px}
+.run-hand div.own{white-space:normal;max-width:min(400px,60vw)}
 .run-hand .left{opacity:.85;width:16px;height:16px}
 .run-hand .bad{color:#c0341f}
 .run-hand .asks{gap:7px;margin-top:5px}
@@ -219,7 +220,7 @@ export function createOverheads(overlay: HTMLElement, toScreen: (x: number, z: n
       const at = foot ?? side
       handEl.hidden = !lines?.length || !at
       if (!lines?.length || !at) return void (lay = null)
-      const two = twoRows(lines), html = two.rows.map((row, i) => `<div>${row.map((l) => `${l.icon === 'money' ? COIN : picture(l.icon)}<span class="${l.bad ? 'bad' : ''}">${esc(l.text)}</span>`).join('')}${i === 0 ? two.left.map((l) => (l.icon === 'money' ? '' : picture(l.icon)).replace('<svg', '<svg class="left"')).join('') : ''}</div>`).join('') +
+      const two = twoRows(lines), html = two.rows.map((row, i) => `<div${row[0]!.own ? ' class="own"' : ''}>${row.map((l) => `${l.icon === 'money' ? COIN : picture(l.icon)}<span class="${l.bad ? 'bad' : ''}">${esc(l.text)}</span>`).join('')}${i === 0 ? two.left.map((l) => (l.icon === 'money' ? '' : picture(l.icon)).replace('<svg', '<svg class="left"')).join('') : ''}</div>`).join('') +
         (asks.length ? `<div class="asks">${asks.map((a) => `<button data-action="${a.action}" class="${a.main ? 'main' : ''}">${esc(a.says)}</button>`).join('')}</div>` : '')
       if (html !== handHtml && !isPressed(handEl)) handEl.innerHTML = handHtml = html
       const w = wide(handEl), h = tall(handEl)
@@ -322,9 +323,9 @@ export function createOverheads(overlay: HTMLElement, toScreen: (x: number, z: n
     frame(seconds, at, said, covered, names = [], life = seconds) {
       for (let i = thoughts.length - 1; i >= 0; i--) {
         const t = thoughts[i]!
-        // One that is pointed at waits to be read (day-3: "no words when pointed at": it had gone).
+        // One that is pointed at waits to be read, and where it is: it went off with its guest from under the pointer (day-3: "no words when pointed at").
         if (t !== read) t.left -= life
-        const now = at(t.id)
+        const now = t === read ? null : at(t.id)
         if (now) { t.x = now.x; t.z = now.z }
         if (t.left <= 0) { t.el.remove(); thoughts.splice(i, 1); continue }
         const head = toScreen(t.x, t.z, 3)
@@ -359,12 +360,11 @@ export function createOverheads(overlay: HTMLElement, toScreen: (x: number, z: n
       }
       if (line && said) {
         const p = toScreen(said.x, said.z, said.y ?? 4)
-        saidEl.style.visibility = p ? '' : 'hidden'
-        if (p) {
-          const w = wide(saidEl), h = tall(saidEl)
-          saidEl.style.left = px(Math.min(innerWidth - w - 8, Math.max(8, p.x - w / 2)))
-          saidEl.style.top = px(Math.max(8, p.y - h - 16))
-        }
+        const w = wide(saidEl), h = tall(saidEl), x = p ? Math.min(innerWidth - w - 8, Math.max(8, p.x - w / 2)) : 0, y = p ? Math.max(8, p.y - h - 16) : 0
+        // What somebody by a hotel says lay over the title of the hotel's open card.
+        saidEl.style.visibility = p && ![[x, y], [x + w, y], [x, y + h], [x + w, y + h]].some(([a, b]) => covered(a!, b!)) ? '' : 'hidden'
+        saidEl.style.left = px(x)
+        saidEl.style.top = px(y)
       }
     },
     dispose() {

@@ -17,6 +17,7 @@ import type { ZooLeft } from './state.ts'
 
 export const zooLeft = (park: FbPark, cashM: number, met: readonly CaseKind[] = [], more: Pick<ZooLeft, 'councilM' | 'given'> = {}): ZooLeft => ({
   cashM, met, ...more, ...((c) => (c ? { gondola: c } : {}))(crateOf(park)), ...((d) => (d.length ? { drawings: d } : {}))(drawingsLeft(park)),
+  ...((k) => (k.length ? { kept: k } : {}))(packingOf(park).kept),
   // What was made for it goes with it: the list the zoo's last card was read from.
   crates: packingOf(park).animals.map((a) => {
     const p = penById(park, a.pen)!

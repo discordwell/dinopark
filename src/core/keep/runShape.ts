@@ -55,7 +55,7 @@ const evening = thing<Evening>({ on: num, hung: num, month: num, pen: num, name:
 /** The year the zoo has to close, without the zoo: that is the run's own (keep.ts puts it back). */
 export type YearLeft = Omit<MoveState, 'park'>
 const year = thing<YearLeft>({
-  month: num, said: list(moveLine), paid: orNull(num), moved: orNull(thing<Carried>({ month: num, forced: bool, cashM: num, councilM: later(num, LANDING.usualM), animals: list(species), waited: num, heard: list(moveLine) })),
+  month: num, said: list(moveLine), paid: orNull(num), moved: orNull(thing<Carried>({ month: num, forced: bool, cashM: num, councilM: later(num, LANDING.usualM), animals: list(species), waited: num, heard: list(moveLine) })), late: flag,
 })
 
 /** What of a zoo's clock is kept. What has happened is not: the screen has shown it, and no rule reads it. */

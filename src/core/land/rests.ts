@@ -32,7 +32,8 @@ const FEET: Partial<Readonly<Record<AssetName, Foot>>> = {
   'prop.jeep': { half: { x: 0.9, z: 1.9 }, leans: 0.8, sinks: 0.3 },
   'prop.crate': { half: { x: 0.6, z: 0.6 }, leans: 0.7, sinks: 0.3 },
   'prop.left': { half: { x: 0.5, z: 0.5 }, leans: 0.7, sinks: 0.1 },
-  'prop.flowerbed': { half: { x: 1.6, z: 0.8 }, leans: 0.5, sinks: 0.3 },
+  // Built, and level: leaning as a bank leans they lay about "like stranded boats" (far-6, 1904 to 2038). What of one the bank takes is in the earth.
+  'prop.flowerbed': { half: { x: 2, z: 0.7 }, leans: 0.1, sinks: 0.55 },
   'prop.bench': { half: { x: 0.9, z: 0.35 }, leans: 0.14, sinks: 0.25 },
   'prop.ices': { half: { x: 1.1, z: 0.9 }, leans: 0.05, sinks: 0.4 },
   'prop.bin': { half: { x: 0.3, z: 0.3 }, leans: 0.14, sinks: 0.25 },

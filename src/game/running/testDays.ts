@@ -35,9 +35,10 @@ export function openTestDay(stage: Stage, params: URLSearchParams, seed: number,
     if (cash !== null) setPark(run, settled(run, { cashM: Number(cash) }))
     return left
   }
-  const play = (log?: RunLog): void => {
-    const game = playZoo(stage, { start, ...(log ? { left: asked(zooOf(log, start)) } : {}), headless, ...(escape ? { escape } : {}), onMoved: (run) => void toIsland(stage, run, headless, undefined, game) })
+  const goOn = (left?: ZooAsLeft): void => {
+    const game = playZoo(stage, { start, ...(left ? { left } : {}), headless, ...(escape ? { escape } : {}), onMoved: (run) => void toIsland(stage, run, headless, undefined, game, goOn) })
   }
+  const play = (log?: RunLog): void => goOn(log && asked(zooOf(log, start)))
   const from = ({ entries, run }: ReturnType<typeof playRunning>): void => play({ ...start, entries, tick: run.tick })
   if (params.get('at') === 'move') return from(playRunning(seed, 'careful', { leaves: true }))
   if (builder === null) return play()

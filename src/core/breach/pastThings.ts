@@ -21,7 +21,7 @@ const IN_A_HOUSE = /^built:.+:(box|cart|table|tableOver|bench|rack|bin|cage|whee
 const yardRail = (c: Pick<Collider, 'id' | 'band'>): boolean => c.band !== undefined && c.band.from < 0.1 && /^built:.+:rail:[\d.]+$/.test(c.id)
 
 /** Whether it only stands about: not what keeps a place shut. */
-export const standsAbout = (c: Pick<Collider, 'id' | 'band'>): boolean => yardRail(c) || /^(land:(?!chute|slip)|seen:|own:|body:|trunk:|hide:|prop\.|way:wreck|hatch:|torn:)/.test(c.id) && !/gate|fence|:over:/.test(c.id) || IN_A_HOUSE.test(c.id)
+export const standsAbout = (c: Pick<Collider, 'id' | 'band'>): boolean => yardRail(c) || /^(land:(?!chute|slip)|seen:|own:|body:|trunk:|hide:|prop\.|way:wreck|hatch:|torn:)/.test(c.id) && !/gate|fence|:over:|#rail/.test(c.id) || IN_A_HOUSE.test(c.id)
 
 /** How high what a collider was laid for truly is, world metres. */
 export const topOf = (c: Collider): number => c.top ?? c.band?.to ?? Infinity

@@ -13,13 +13,14 @@ import { moveCircle, type Blocks } from '../geom/move.ts'
 import { signedDistance, type Collider, type Shape } from '../geom/shapes.ts'
 import { distance, type Bounds, type Spot, type Vec2 } from '../geom/vec2.ts'
 import { crossingAt, footingAt, groundOf, placedAt, type Ground } from '../land/ground.ts'
+import { stairFloors } from '../land/stair.ts'
 import { heightOn, surfacesOf, type Surface } from '../../level/built.ts'
 
 export interface World {
   /** Everything solid, what the land adds with it (a cut's edges, a bridge's rails, a culvert's sides), each with its band. */
   readonly set: ColliderSet
   readonly land: Ground | null
-  /** The houses' floors and stairs, and the ground they lie in. */
+  /** The houses' floors and stairs, a road's tower's, and the ground they lie in. */
   readonly surfaces: readonly Surface[]
   readonly over: Bounds | null
 }
@@ -31,7 +32,7 @@ export function worldOf(level: BreachLevel): World {
   const had = memo.get(key)
   if (had !== undefined && had.land === level.land && had.houses === level.houses) return had.world
   const land = level.land === undefined ? null : groundOf(level.land)
-  const surfaces = [...surfacesOf(level.houses?.houses ?? []), ...(level.own?.floors ?? [])]
+  const surfaces = [...surfacesOf(level.houses?.houses ?? []), ...(level.own?.floors ?? []), ...(level.land === undefined || land === null ? [] : stairFloors(level.land, (p) => placedAt(land, p)))]
   const over = surfaces.length === 0 ? null : {
     min: { x: Math.min(...surfaces.map((s) => s.box.min.x)), z: Math.min(...surfaces.map((s) => s.box.min.z)) },
     max: { x: Math.max(...surfaces.map((s) => s.box.max.x)), z: Math.max(...surfaces.map((s) => s.box.max.z)) },

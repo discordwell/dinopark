@@ -22,7 +22,7 @@ import type { WayView } from '../../contract/way.ts'
 import type { Does, PairMind } from '../../contract/prowl.ts'
 import { PROWLERS, PROWL_LOOK, PROWL_VOICES } from '../data/prowl.ts'
 import { eyeHeightOf, lineReach } from '../ground/sight.ts'
-import { feetOf, isEdge } from '../ground/world.ts'
+import { feetOf, isEdge, groundAt } from '../ground/world.ts'
 import { brinkBy, groundOf } from '../land/ground.ts'
 import type { RoomView } from '../../contract/room.ts'
 import { AMMO, COMPANION, HELI_BOARD, HOLDS, JOB, PLAYER, QUIET_SENDS } from '../data/breach.ts'
@@ -31,6 +31,7 @@ import { FODDER, HUNTER_SIGHT, LARGE, REACH, SHOULDER, STRIKE_WARNING, TRUCE, BI
 import { reeling } from '../breach/shoulder.ts'
 import { nobodyHeard } from '../breach/sirens.ts'
 import { opensFor, trembles } from '../breach/felt.ts'
+import { isStair, STAIR_HIGH } from '../land/stair.ts'
 import { FELT } from '../data/felt.ts'
 import { feltMoments } from './feltView.ts'
 import { SIREN } from '../data/sirens.ts'
@@ -1779,6 +1780,12 @@ export function tracerFrom(muzzle: Vec3, end: Vec3): { at: Vec3; facing: number;
   return { at: v3((muzzle.x + end.x) / 2, (muzzle.y + end.y) / 2, (muzzle.z + end.z) / 2), facing: facingToward({ x: dx, z: dz }), tilt: exact.atan2(dy, level), metres }
 }
 
+/** How far the air is open to him over what the mist lets see: past the town's gate, as the tyrannosaurus goes by, and up on the tower by the stables' road (land/stair.ts): over the road, to its lamps and letters. */
+function airOf(level: BreachLevel, b: BreachState): number {
+  const up = level.road === undefined || b.player.underground !== null || level.land?.stands.some((s) => isStair(s) && distance(s.at, b.player.at) < 5) !== true ? 0 : Math.max(0, Math.min(1, (feetOf(level, b.player) - groundAt(level, b.player.at) - 1.5) / (STAIR_HIGH - 1.5)))
+  return Math.max(townAir(level, b), opensFor(level, b), up)
+}
+
 export function breachView(act: BreachAct, events: readonly GameEvent[]): FirstPersonView {
   warmLeads(act)
   return frameOf(act, events)
@@ -2318,7 +2325,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     hud,
     sounds: stillness(level, b, b.coasters === undefined ? sounds(events, b, level) : heardFromHigh(level, b, sounds(events, b, level))),
     moments: [...truceMoments(b), ...footfalls(b, entities, b.player.at, seconds), ...prowlHeard(level, b, seconds), ...roomMoments(level, b, seconds), ...jeepMoments(level, b, seconds), ...findMoments(level, b, seconds), ...(level.houses === undefined || belowRoom(level, b) ? [] : houseMoments(level, b)), ...ownMoments(level, b, seconds), ...coasterMoments(level, b, seconds), ...townMoments(level, b), ...feltMoments(level, b)],
-    ...((b.cables === undefined && b.coasters === undefined) || b.player.underground !== null ? (Math.max(townAir(level, b), opensFor(level, b)) > 0 ? { over: Math.max(townAir(level, b), opensFor(level, b)) } : {}) : { over: Math.max(seesOver(level, b), townAir(level, b), opensFor(level, b)) }),
+    ...((b.cables === undefined && b.coasters === undefined) || b.player.underground !== null ? (airOf(level, b) > 0 ? { over: airOf(level, b) } : {}) : { over: Math.max(seesOver(level, b), airOf(level, b)) }),
     ...(level.road?.town === undefined ? {} : { town: townViewOf(level, b)! }),
     ...(b.glass === undefined ? {} : { glass: b.glass }),
     glints,

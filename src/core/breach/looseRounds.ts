@@ -20,6 +20,7 @@ import { floorAt, groundAt, worldOf } from '../ground/world.ts'
 import { builtColliders, inArea } from '../../level/built.ts'
 import { clearBelow, depthUnder } from './roomPlace.ts'
 import { doorRelaysOf } from './power.ts'
+import { isStair, onStair } from '../land/stair.ts'
 
 /** Whether rounds can lie at `p`, seen and walked to from `from`: on the site, nothing within a hand's width that stops a walk, nothing between. */
 function lies(level: BreachLevel, p: Vec2, from: Vec2): boolean {
@@ -91,6 +92,8 @@ export function layLooseRounds(level: BreachLevel): readonly LooseRounds[] {
     const [t] = tops.splice(rng.int(tops.length), 1), roll = n >= LOOSE.onTops.places
     out.push({ id: out.length, at: t!.at, on: t!.on, facing: (out.length * 2.399) % (2 * Math.PI), what: roll ? 'roll' : 'rounds', rounds: roll ? 0 : LOOSE.onTops.each })
   }
+  // And under the lamp at the top of the tower by the stables' road, for whoever climbs up into its light (R374).
+  for (const s of level.land?.stands.filter(isStair) ?? []) { const { at, high } = onStair(s); out.push({ id: out.length, at, on: groundAt(level, s.at) + high, facing: (out.length * 2.399) % (2 * Math.PI), what: 'rounds', rounds: LOOSE.onStair }) }
   return out
 }
 

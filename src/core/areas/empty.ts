@@ -4,7 +4,7 @@
  * (`FbGround.empty`), so nothing is built on it and no guest comes for it.
  */
 import { FB_FENCE, type FenceKind } from '../data/frontBack.ts'
-import { penEnds, sideOf, squareCells, type FbGround, type FbPark, type FbPen, type Had, type PenLook } from '../frontback/park.ts'
+import { penEnds, sideOf, squareCells, type Cast, type FbGround, type FbPark, type FbPen, type Had, type PenLook } from '../frontback/park.ts'
 import type { Area, Crate } from './state.ts'
 
 /** A pen that stands empty. */
@@ -27,7 +27,7 @@ export const fencesMet = (stands: FenceKind, comes: FenceKind | undefined): { re
   (fenceM(comes) > fenceM(stands) ? { fence: comes!, backM: fenceM(stands) } : { fence: stands, backM: fenceM(comes) })
 
 /** What was made for an animal, which goes where it goes (R329): how its pen looks, and the statues of it nobody has stood up yet. */
-export const theirs = (x: { readonly look?: PenLook | undefined; readonly casts?: readonly number[] | undefined; readonly wood?: number | undefined; readonly had?: readonly Had[] | undefined }): { readonly look?: PenLook; readonly casts?: readonly number[]; readonly wood?: number; readonly had?: readonly Had[] } => ({ ...(x.had?.length ? { had: x.had } : {}), ...(x.look ? { look: x.look } : {}), ...(x.casts?.length ? { casts: x.casts } : {}), ...(x.wood ? { wood: x.wood } : {}) })
+export const theirs = (x: { readonly look?: PenLook | undefined; readonly casts?: readonly Cast[] | undefined; readonly wood?: number | undefined; readonly had?: readonly Had[] | undefined }): { readonly look?: PenLook; readonly casts?: readonly Cast[]; readonly wood?: number; readonly had?: readonly Had[] } => ({ ...(x.had?.length ? { had: x.had } : {}), ...(x.look ? { look: x.look } : {}), ...(x.casts?.length ? { casts: x.casts } : {}), ...(x.wood ? { wood: x.wood } : {}) })
 
 /** Whoever moves into a pen: out of a crate, the nursery's yard, or bought. */
 export type Mover = Pick<Crate, 'species' | 'name' | 'coat' | 'genes' | 'who' | 'zoo' | 'care' | 'fence' | 'look' | 'casts' | 'wood' | 'had'>
