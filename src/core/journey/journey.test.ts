@@ -9,6 +9,7 @@ import { startIsle } from '../areas/run.ts'
 import { landingZoo } from '../areas/zoo.ts'
 import { advanceBreach } from '../acts/breach.ts'
 import { gateFrame } from '../breach/gateWay.ts'
+import { inTheRoom, tunnelLegs } from '../breach/roomPlace.ts'
 import { endingCard } from '../breach/ending.ts'
 import { withOneNight } from '../breach/oneNight.ts'
 import { encodeIsle, openIsle } from '../keep/isleKeep.ts'
@@ -17,6 +18,7 @@ import { nightLost } from '../breach/hits.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { distance, forward } from '../geom/vec2.ts'
 import { breachView } from '../view/firstPersonView.ts'
+import { HALL_IDS } from '../data/halls.ts'
 import { ISLE_ROADS } from '../data/isleRoads.ts'
 import { BOLT_AREAS } from '../data/journey.ts'
 import { alongRoads } from '../paper/isle.ts'
@@ -207,6 +209,23 @@ describe('the night across the island', () => {
     expect(again.rounds).toBe(road.breach.rounds)
     expect(again.dead).toEqual(road.breach.dead)
   })
+
+  // Ten of fourteen scripted nights that stuck (2026-12-25) stood on the middle of a hall, inside a net or a rack: whoever died in an area after he had been in its hall was put there and could not move.
+  it('begins a night lost in any area again in its hall, where he can walk', () => {
+    const at = layLeg(isle, { ...landing.journey!, seen: ['landing', 'stables'], done: ['landing'], leg: { kind: 'area', area: 'stables' } })
+    for (const area of HALL_IDS) {
+      const room = { ...at.level.rooms![0]!, hall: area }, h = room.hatches[0]!
+      const inside = { ...at, level: { ...at.level, rooms: [room] } }, way = tunnelLegs(h)[0]!, off = distance(way[0], way[1]), from = { x: way[0].x + ((way[1].x - way[0].x) / off) * 2, z: way[0].z + ((way[1].z - way[0].z) / off) * 2 }
+      let act: BreachAct = { ...inside, breach: { ...inside.breach, armed: true, opening: null, phase: 'crossing', player: { ...inside.breach.player, at: from, yaw: Math.atan2(from.x - way[0].x, from.z - way[0].z), underground: h.pen, inside: null } } }
+      for (let i = 0; i < 6 * TICK_HZ && act.breach.rooms!.last === undefined; i++) act = step(act, { ...IDLE_INPUT, moveZ: 1 })
+      expect(act.breach.rooms!.last?.zone, `${area}: he is in its hall`).toBe(0)
+      act = { ...act, breach: nightLost(act.breach, act.level) }
+      const woke = act.breach.player.at
+      expect(inTheRoom(room, woke) || distance(woke, way[0]) < 1, `${area}: in it again`).toBe(true)
+      const goes = [0, 1, 2, 3].map((k) => { let a: BreachAct = { ...act, breach: { ...act.breach, player: { ...act.breach.player, yaw: (k * Math.PI) / 2 } } }; for (let i = 0; i < 4 * TICK_HZ; i++) a = step(a, { ...IDLE_INPUT, moveZ: 1 }); return distance(a.breach.player.at, woke) })
+      expect(Math.max(...goes), `${area}: metres he gets from where he woke`).toBeGreaterThan(1.5)
+    }
+  }, 120_000)
 
   it('leads into the area he chose, later and worse, and from the last of them to the town with the opening\'s animal', () => {
     const to = road.level.road!.ends[2]!.to as Goal

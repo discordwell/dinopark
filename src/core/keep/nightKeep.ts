@@ -18,7 +18,7 @@ import type { Isle } from '../areas/state.ts'
 import { startJourney } from '../journey/areas.ts'
 import { wayOutWhole } from '../breach/animals/bigOneNight.ts'
 import { insideOf, movePlayer } from '../breach/player.ts'
-import { clearBelow, zoneBelow } from '../breach/roomPlace.ts'
+import { clearBelow, stoodIn, zoneBelow } from '../breach/roomPlace.ts'
 import { PLAYER } from '../data/breach.ts'
 import { HEIGHTS } from '../data/ground.ts'
 import { TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
@@ -81,7 +81,7 @@ const NEAR = 30
 /** You where you stood, on today's ground: in the room or the tunnel you were in, or on the nearest open place; out of a cabin and off a ladder. */
 function standing(level: BreachLevel, you: PlayerState, start: PlayerState): PlayerState {
   const { up: _up, fell: _fell, jeep: _jeep, feet, stoppedMetres: _stopped, ...rest } = you, room = zoneBelow(level, you)
-  if (room) return { ...rest, at: clearBelow(room, you.at) ? you.at : room.room.at, inside: null }
+  if (room) return { ...rest, at: clearBelow(room, you.at) ? you.at : stoodIn(room, start.at), inside: null }
   const world = worldOf(level), y = feet ?? groundAt(level, you.at), floor = floorAt(world, you.at, y)
   if (Math.abs(floor - y) <= HEIGHTS.step && fitsAt(world, you.at, floor, PLAYER.radius, HEIGHTS.you.stand)) return { ...rest, underground: null, feet: floor, inside: insideOf(level, you.at) }
   const near = openNear(level, 'person', { ...you.at, y }, NEAR)
