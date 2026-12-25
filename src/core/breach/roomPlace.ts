@@ -264,12 +264,13 @@ export function inTheRoom(room: RoomLevel, p: Vec2): boolean {
  * Where he is stood in a room when he begins again there: its middle, where that is open floor; else where he `came` in; else the open floor nearest the middle. In four of the seven areas' own halls
  * something stands in the middle (a net, a tree of saddles, the basin, the trunk), and until 2026-12-25 whoever died in an area whose hall he had been in woke inside it and could never take a step.
  */
-export function stoodIn(room: RoomLevel, came: Vec2): Vec2 {
+export function stoodIn(room: RoomLevel, came: Vec2, bolted?: PenId): Vec2 {
   const middle = room.room.at
-  for (const p of [middle, came]) if (clearBelow(room, p)) return p
-  for (let r = 0.25; r < length(room.room.half); r += 0.25) for (let k = 0; k < 16; k++) {
-    const a = (k * Math.PI) / 8, p = add(middle, { x: exact.cos(a) * r, z: exact.sin(a) * r })
-    if (inTheRoom(room, p) && clearBelow(room, p)) return p
+  for (const p of [middle, came]) if (clearBelow(room, p, bolted)) return p
+  // The door he came in by is bolted by the time the siren has sounded, and its doorway holds whoever is stood in it: before it then, in the room.
+  for (const from of [came, middle]) for (let r = 0.25; r < length(room.room.half); r += 0.25) for (let k = 0; k < 16; k++) {
+    const a = (k * Math.PI) / 8, p = add(from, { x: exact.cos(a) * r, z: exact.sin(a) * r })
+    if (inTheRoom(room, p) && clearBelow(room, p, bolted)) return p
   }
   return middle
 }

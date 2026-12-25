@@ -151,8 +151,8 @@ export const ROAD_LIFE = {
   /** None lives within this many metres of the gate he comes out of. */
   clearOfStart: 95,
   clearOfBlock: 48,
-  /** The large one that has the road: its ground is so many squares round a place at this share of an arm. */
-  wild: { at: 0.5, squares: 2, aside: 26 },
+  /** The large one that has the road: its ground is so many squares round a place at the first of these shares of an arm where no hut lies on it. */
+  wild: { shares: [0.5, 0.42, 0.58, 0.34, 0.66, 0.26, 0.74], squares: 2, aside: 26 },
   /** R335: on the road to the town the opening's animal stands at this share of it as he comes out of the last gate. Turned, or having bitten, it is back after so long while the gate is still so far off. */
   big: { at: 0.5, /** 45 until 2026-12-25, when a wound came to last (R372): whoever hid from it was found again before he could see to that. */ backSeconds: 100, whileMetres: 150, /** It stands and waits until he is so near, then comes to meet him; having found nobody, it stands next so far short of the gate. */ comesFrom: 75, gateMetres: 45 },
   /** Its huts: one an arm at about this share of its length, and the rounds in each, by how late it is. */

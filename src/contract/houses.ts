@@ -70,8 +70,8 @@ export type DressName =
   | 'shards' | 'leaves' | 'cables' | 'paper' | 'poster' | 'menu' | 'awning' | 'lampOut' | 'pipes' | 'planks' | 'canopy' | 'drip' | 'streamer' | 'shopSign' | 'reptileSign' | 'foodSign' | 'staffSign' | 'arrowsSign'
   /** The keepers' lit lantern with a hatch's lid on it, by each way in to a hatch that lies inside; `size` 2: on a post of its own. */
   | 'hatchSign'
-  /** The keepers' lit lantern with a hatch's lid on it, by each way in to the hatch that lies inside: `size` 2 on a post of its own. */
-  | 'hatchSign'
+  /** The same on a wall that has no way in, with an arrow under it toward the nearest that has: to the right as one faces it, `size` 2 to the left. */
+  | 'hatchWay'
 
 /** A lamp of a plan: where it hangs, how high, and whether it still burns. A hunter sees you far in its light (HUNTER_SIGHT). */
 export interface PlanLamp {

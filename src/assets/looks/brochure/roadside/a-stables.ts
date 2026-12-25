@@ -115,7 +115,9 @@ function steps(m: Cut, r: Rand) {
     for (const t of sides) {
       const u = z + t * .752
       m.beam(bottom ? hide : black, [-3 * s, y + .144, u], [1.72 * s, y + 2.71, u], .323)
-      for (let i = 0; i <= 4; i++) {
+      // From the lower landing one turns on to the upper flight: no rail between them there (core/land/stair.ts).
+      const turns = !bottom && t > 0
+      for (let i = turns ? 2 : 0; i <= 4; i++) {
         const x = s * (-2.876 + i * 1.12), h = y + .12 + i * .66
         if (bottom && i === 4) m.surface = tile.wicket
         m.box(bottom && i < 4 ? oak : sky, x, h + .485, u, .149, 1.073, .149)
@@ -126,7 +128,7 @@ function steps(m: Cut, r: Rand) {
         m.surface = tile.wicket
         m.beam(edge, [.224, 3, u], [1.71, 3.87, u], .176)
         m.surface = held
-      } else m.beam(edge, [2.97, 3.93, u], [-1.71, 6.69, u], .176)
+      } else m.beam(edge, turns ? [.636, 5.295, u] : [2.97, 3.93, u], [-1.71, 6.69, u], .176)
     }
     m.surface = tile.wicket
     for (const t of sides) {

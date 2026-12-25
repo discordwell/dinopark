@@ -1,6 +1,6 @@
 /**
  * R369: the keepers' lantern, lit from within, a hatch's lid on every side one comes from: by each door of a house their hatch lies in (hatchSign), and on each
- * of their gates. Where it hangs, the way down is behind it; it hangs nowhere else.
+ * of their gates. Where it hangs alone, the way down is behind it; with an arrow under it, that way along the wall.
  */
 import { ink, tile, type Cut } from '../ink.ts'
 
@@ -38,4 +38,17 @@ export function keepersLantern(m: Cut, post = false): void {
   face(0.335, 0, Math.PI / 2)
   face(-0.335, 0, -Math.PI / 2)
   if (post) face(0, -0.225, Math.PI)
+}
+
+/** R374 (far-6, 4123 to 4175: round a house of nests in the dark, "no door on two sides, no sign there of where it is"): the lantern on a blind wall, and under it, lit too, the way along the wall to the door. */
+export function lanternAlong(m: Cut, left: boolean): void {
+  keepersLantern(m)
+  const side = left ? -1 : 1, was = m.surface
+  m.box(ink, 0, -0.36, 0.09, 1.3, 0.44, 0.1)
+  m.surface = m.night ? tile.lit : tile.enamel
+  m.box('#ffffff', 0, -0.36, 0.145, 1.2, 0.34, 0.02)
+  m.surface = was
+  m.box(ink, -side * 0.14, -0.36, 0.16, 0.62, 0.1, 0.012)
+  m.tri(ink, [side * 0.16, -0.23, 0.168], [side * 0.16, -0.49, 0.168], [side * 0.5, -0.36, 0.168])
+  m.tri(ink, [side * 0.16, -0.49, 0.168], [side * 0.16, -0.23, 0.168], [side * 0.5, -0.36, 0.168])
 }
