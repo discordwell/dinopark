@@ -160,6 +160,8 @@ function createLayer(print: NightPrint, over: boolean, order: number, name: stri
   }
 }
 
+/** A street lamp seen from afar: `from` and `over`, the metres its post comes in by, where the lamp itself is lost in the dark; `metres` high; how bright beside its light, and how many pixels of ground at its foot. */
+const LAMP_POST = { from: 26, over: 10, metres: 7, post: 0.3, pool: 0.55, wide: 7 } as const
 /** The battery lamp by a way up (LAND.up). */
 const STAIRS_INK = [0.42, 0.9, 0.55] as const
 
@@ -227,8 +229,17 @@ export function createMarks(print: NightPrint): Marks {
           const left = Math.floor(u * w + dx - (width - 1) / 2)
           const bottom = Math.floor(v * h + dy - (height - 1) / 2)
           drawn ||= inFrame(left, bottom, width, height)
-          const c = isRed ? red : typeof kind === 'object' && 'phase' in kind ? warm : kind === 'stairs' ? STAIRS_INK : white
+          const c = isRed ? red : typeof kind === 'object' && 'phase' in kind ? warm : kind === 'stairs' ? STAIRS_INK : kind === 'walk' ? warm : white
           rect(left, bottom, width, height, [value * c[0], value * c[1], value * c[2]], [u, v, -view.z - FAR_LIGHTS.pull, 0])
+        }
+        // R366 (far-5, 265 to 585: "a small white point hangs in the sky over the pen from everywhere: what is it?"): a street lamp past the fog had nothing under it.
+        // Its post stands under its light, and what it lights lies at its foot.
+        if (drawn && kind === 'walk' && range > LAMP_POST.from) {
+          const value = Math.min(1, (range - LAMP_POST.from) / LAMP_POST.over) * strokes[0]![4]
+          for (const p of stemPixels(x, y - 0.3, z, camera as T.PerspectiveCamera, w, h, y - LAMP_POST.metres)) {
+            const k = value * (p.foot ? LAMP_POST.pool : LAMP_POST.post), wide = p.foot ? LAMP_POST.wide : 1
+            rect(p.x - (wide - 1) / 2, p.y, wide, 1, [k * warm[0], k * warm[1], k * warm[2]], [p.u, p.v, p.depth - JOB_STEM.pull, 1])
+          }
         }
         if (drawn) count(typeof kind === 'string' ? kind : 'reflector' in kind ? 'reflector' : 'deck' in kind ? 'deck' : 'on' in kind ? 'doorLamp' : 'handLamp')
       }
@@ -589,10 +600,10 @@ const STEM_INK = { todo: hexRgb(JOB_LAMP_INK.todo.bezel), done: hexRgb(JOB_LAMP_
  * (`u`, `v`, 0 to 1) and its depth along the look in metres; the foot's own pixel marked, when the foot is in front of
  * the eye. Nothing behind the eye; nothing off the frame.
  */
-export function stemPixels(x: number, top: number, z: number, camera: T.PerspectiveCamera, w: number, h: number): { x: number; y: number; u: number; v: number; depth: number; foot: boolean }[] {
+export function stemPixels(x: number, top: number, z: number, camera: T.PerspectiveCamera, w: number, h: number, bottom = 0): { x: number; y: number; u: number; v: number; depth: number; foot: boolean }[] {
   camera.updateMatrixWorld()
   const near = camera.near * 1.5
-  const foot = new T.Vector3(x, 0, z).applyMatrix4(camera.matrixWorldInverse)
+  const foot = new T.Vector3(x, bottom, z).applyMatrix4(camera.matrixWorldInverse)
   const head = new T.Vector3(x, top, z).applyMatrix4(camera.matrixWorldInverse)
   if (foot.z > -near && head.z > -near) return []
   const clipped = (p: T.Vector3, q: T.Vector3) => (p.z <= -near ? p.clone() : p.clone().lerp(q, (-near - p.z) / (q.z - p.z)))
