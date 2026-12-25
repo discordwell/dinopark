@@ -10,6 +10,7 @@ import { cabinsFirst, cabinsMost, headM, lineById, passesOf, postAt, readLine, r
 import { H, KIND, TURNS, W, buildingById, cellOf, cheb, draftOf, endsOf, inParcel, isLane, isPath, isSolid, penEnds, squareCells, xOf, yOf, type Draft, type FbLine, type FbPark, type LineBack, type LinePost, type Turn } from './park.ts'
 import { TUNNEL } from '../data/tunnel.ts'
 import { glassCells, lineMouth, lineTunnels, lineWays, mouthsIn, placeAt, tunnelsBy, wornNow, type Tunnel } from './tunnel.ts'
+import { setOut } from './pieces.ts'
 import { prune } from './ways.ts'
 
 /** What the player may set on a standing line; the colours, the name and the tune cost nothing and change no number. */
@@ -265,7 +266,7 @@ export function lineAct(park: FbPark, action: LineAction, { lay, finish }: Tools
       draft.lines = lineBack.was ? park.lines!.map((l) => (l.id === lineBack.id ? lineBack.was! : l)) : park.lines!.filter((l) => l.id !== lineBack.id)
       if (lineBack.was) for (const c of [...lineCells(lineBack.was), ...glassOver({ ...park, kind: draft.kind, owner: draft.owner, lines: draft.lines }, lineBack.was, lineBack.id)]) if (draft.kind[c] === KIND.free) { draft.kind[c] = KIND.building; draft.owner[c] = lineBack.id }
       prune(draft)
-      if (lineBack.decor) draft.decor = lineBack.decor
+      if (lineBack.decor) setOut(draft, lineBack.decor)
       const before = lineBack.before?.slice(0, -1), last = lineBack.before?.at(-1)
       draft.lineBack = last && { ...last, ...(before?.length ? { before } : {}) }
       return finish(draft, -lineBack.priceM, NONE)

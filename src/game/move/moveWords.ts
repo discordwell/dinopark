@@ -28,9 +28,8 @@ export const MOVE_WORDS = {
   goOn: 'Go on',
   lobby: 'Lobbyists',
   move: 'Move to the island',
-  /** The same before the island is named (R329), pressed once and twice; what it does stands under it. */
+  /** The same before the island is named (R329); what it does stands under it. */
   leave: 'Shut the gate and pack',
-  leaveSure: 'Sure? Shut it for good',
   leaveDoes: (cashM: number, councilM: number, startM: number): string => `Nobody has found us a place yet. We wait for one with everything in crates, and earn nothing till then. The houses, the walks and the garden stay behind. Your $${cashM.toFixed(1)}M, and $${councilM.toFixed(1)}M from whoever takes us in: $${startM.toFixed(1)}M to start with.`,
   /** Before the assistant's news, for one who did not stay for it. */
   waited: (months: number): string => `The gate is shut and everything is in crates. ${months === 1 ? 'A month' : `${['Two', 'Three', 'Four', 'Five', 'Six'][months - 2] ?? months} months`} later:`,
@@ -57,5 +56,7 @@ export const MOVE_WORDS = {
     leftIs: 'to start the island with',
   },
   toIsland: 'To the island',
+  /** From any of these pages, till the island has begun (day-3, D80). */
+  back: 'Back to the zoo',
 } as const
 

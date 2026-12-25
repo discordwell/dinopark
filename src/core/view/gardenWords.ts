@@ -1,5 +1,6 @@
 /** The words of the player's own scenery (R299 to R301): few and plain; the assistant's, or said of the thing in hand. */
 import { SCENERY_DOES, type SceneryKind } from '../data/scenery.ts'
+import type { FbPiece } from '../frontback/park.ts'
 import type { Screen } from '../frontback/screen.ts'
 
 const count = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`
@@ -122,6 +123,19 @@ export const SHED_SAYS: Readonly<Partial<Record<SceneryKind, (animal: string, li
 }
 /** In place of a statue's price on the island, while one that came over with its animal has not been stood up (R329). */
 export const CAME_ALONG = 'came along'
+export const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1)
+/** One of his own pieces by name, with the words on its plate: "the statue of Sorrel (“He only wanted a ride”)". */
+export const CALLED = (p: Pick<FbPiece, 'kind' | 'of' | 'plate'>): string => `${p.kind === 'statue' && p.of ? `the statue of ${p.of.name}` : `your ${PIECE_NAME[p.kind].toLowerCase()}`}${p.plate ? ` (“${p.plate}”)` : ''}`
+/** What is built over and never lost (day-3, D75): before the click, after it, in the Garden and on the List. `n`: how many. */
+export const CRATED = {
+  will: (names: string, n: number): string => `${capital(names)} ${n > 1 ? 'go into crates. They' : 'goes into a crate. It'} can stand again for nothing.`,
+  did: (names: string, n: number): string => `${capital(names)} ${n > 1 ? 'are in crates. They stand' : 'is in a crate. It stands'} again for nothing, wherever you like: look under Garden.`,
+  tile: 'in a crate',
+  asks: 'Out of its crate, for nothing',
+  fresh: 'a new one',
+  listed: 'It waits in a crate, and stands again for nothing.',
+  stand: 'Stand it up',
+} as const
 /** On a tile that came this morning. */
 export const NEW = 'New'
 

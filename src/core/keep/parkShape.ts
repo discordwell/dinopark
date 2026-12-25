@@ -7,7 +7,7 @@ import { CABIN_KINDS, LINE_INKS, LINE_TUNES } from '../data/gondola.ts'
 import { RUN_OFFERS } from '../data/running.ts'
 import { SCENERY } from '../data/scenery.ts'
 import {
-  N, TURNS, type Ahead, type Attack, type Attention, type BestDay, type Chalk, type CoasterBack, type CoasterHead, type CoasterStation, type Drawing, type Fallen, type FbBuilding, type FbCoaster, type FbGround, type FbHerd, type FbLine,
+  N, TURNS, type Ahead, type Attack, type Attention, type BestDay, type Cast, type Chalk, type CoasterBack, type CoasterHead, type CoasterStation, type Drawing, type Fallen, type FbBuilding, type FbCoaster, type FbGround, type FbHerd, type FbLine,
   type GlassDays,
   type FbPark, type FbPen, type FbPiece, type FbPlot, type Had, type LineBack, type LinePost, type Moment, type PastBreakout, type PenLook, type RoundRecord, type Sale, type Security, type Sold, type SoldSquare, type TrackNode, type WalkLook,
 } from '../frontback/park.ts'
@@ -30,9 +30,12 @@ export const attention: Shape<Attention> = thing<Attention>({ named: num, painte
 
 const momentIn = { what: oneOf('out', 'beside', 'hatched', 'posters'), when: str, at: maybe(num), ride: maybe(str), does: maybe(oneOf(...ANSWERS)) }
 export const had: Shape<Had> = thing<Had>({ ...momentIn, on: str })
+const plated = thing<Exclude<Cast, number>>({ cast: num, plate: str })
+/** A statue on its way: a number, or with its plate. */
+export const cast: Shape<Cast> = { is: `number or ${plated.is}`, read: (raw, on) => (typeof raw === 'number' ? num.read(raw, on) : plated.read(raw, on)), write: (v) => (typeof v === 'number' ? v : plated.write(v)) }
 const pen = thing<FbPen>({
   id: num, species, corner: num, turn, fence, name: str, named: flag, tower: maybe(oneOf(3, 5)), coat: maybe(str), genes: maybe(genes), who: maybe(num), breed: notKept, zoo: flag,
-  look: maybe(penLook), casts: maybe(list(num)), wood: maybe(num), had: maybe(list(had)), stands: maybe(num),
+  look: maybe(penLook), casts: maybe(list(cast)), wood: maybe(num), had: maybe(list(had)), stands: maybe(num),
 })
 const building = thing<FbBuilding>({ id: num, kind: namesOf(FB_BUILDING), corner: num, turn, armoury: bool, weapons: num })
 const piece = thing<FbPiece>({
@@ -97,5 +100,5 @@ export const parkShape: Shape<FbPark> = thing<FbPark>({
   cashM: num, day: num, round: num, deadline: num, bridged: bool, late: bool, grantShare: num, nextId: num, record: list(roundRecord), breakouts: list(breakout), over: bool, project: bool, letter: orNull(num), herd: orNull(herd),
   nearSpot: orNull(num), bought: num, landOn: maybe(list(num)), landNamed: orNull(num), attention: recordOf(digits, attention) as Shape<FbPark['attention']>, grounds: list(ground), best: orNull(bestDay), plots: list(plot), attack: orNull(attack),
   broken: list(num), fallen: list(fallen), sale: maybe(sale), ahead: maybe(list(priced(ahead, (a) => FB_SPECIES[a.species].priceM * RUN_OFFERS.saleShare), 'animal')), lines: maybe(list(priced(line, (l) => l.costM), 'gondola')), lineBack: maybe(lineBack), sold: maybe(list(sold)), coasters: maybe(list(priced(coaster, (c) => c.costM), 'coaster')), coasterBack: maybe(coasterBack), chalk: maybe(chalk), drawings: maybe(list(drawing)),
-  sightlines: flag, decor: maybe(list(priced(piece, pieceM), 'piece')), shed: maybe(list(namesOf(SCENERY))), nextPiece: maybe(num),
+  sightlines: flag, decor: maybe(list(priced(piece, pieceM), 'piece')), crated: maybe(list(priced(piece, pieceM), 'piece')), shed: maybe(list(namesOf(SCENERY))), nextPiece: maybe(num),
 })

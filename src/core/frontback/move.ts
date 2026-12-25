@@ -37,6 +37,8 @@ export interface MoveState {
   readonly paid: number | null
   /** Null until the move; then what went with it. */
   readonly moved: Carried | null
+  /** The clock had run out, and he turned round: the month that runs is the last, and the next end of it moves him for good. */
+  readonly late?: true
 }
 
 /** 'clock': the clock runs and no site is found; 'located': the island is named and the move is the player's; 'island-not-built': moved, and nothing of the island exists yet. */
@@ -91,6 +93,13 @@ const carry = (s: MoveState, forced: boolean, waited = 0, heard: readonly MoveLi
 })
 /** Whether he may leave now. */
 export const mayLeave = (s: MoveState): boolean => !s.moved && (s.said.includes('lease') || s.month >= MOVE_CLOCK.leaveFrom)
+
+/** The year as it was before he left, for one who turns round on the farewell page: the island has not begun (day-3, D80). Null where he has done so after the clock's end already. */
+export function stayed(s: MoveState): MoveState | null {
+  const { moved, late } = s
+  if (!moved || (moved.forced && late)) return null
+  return { ...s, moved: null, month: s.month - moved.waited, said: s.said.filter((id) => !moved.heard.includes(id)), ...(moved.forced ? { late: true as const } : {}) }
+}
 
 export function stepMove(s: MoveState, input: MoveInput): MoveOutcome {
   if (s.moved) return { ok: false, refusal: { code: 'over' } }

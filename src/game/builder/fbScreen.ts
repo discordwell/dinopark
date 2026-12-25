@@ -217,6 +217,8 @@ const CSS = `
 ${LETTER_CSS}.fb-marks{position:absolute;inset:0;pointer-events:none}
 .fb-name{position:absolute;padding:0;border:0;background:none;cursor:text;pointer-events:auto}
 .fb-marks.hand .fb-name{pointer-events:none}
+/* While he speaks of viewing platforms: each stands under its pen's board, which hid the light on it. */
+.fb-marks.platforms .fb-name{outline:3px solid #ffb928;outline-offset:3px;border-radius:4px}
 .fb-name:hover{outline:2px dashed #ffb928;outline-offset:1px;border-radius:4px}
 .fb-sale{position:absolute;padding:0;border:0;background:none;cursor:pointer;pointer-events:auto}
 .fb-sale b.asks{white-space:normal;width:190px;padding:6px 9px 7px;font:600 14px/1.3 system-ui,sans-serif;text-align:left}.fb-sale b.asks i{display:block;margin-top:5px;padding:4px 8px;border:2px solid #123849;border-radius:6px;background:#ffb928;font:800 14px system-ui,sans-serif;text-align:center}.fb-sale b.asks i:hover{background:#ffd057}
@@ -1034,6 +1036,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   let layingFrom: number | null = null
   let owner: { moment: OwnerMoment; pens: number; day: number; from: number; shown: boolean; times: number; shownAt?: number; readFor: number } | null = null
   let speaking = false
+  const speaksOf = (): ReturnType<FbScreen['speaksOf']> => (speaking && !advisor.reacting() ? owner?.moment ?? null : null)
   /** Seconds his hands have been free: a long line begins where it is not cut off at once. */
   let idle = 0
   /** The park the last frame drew: the owner's moments are arrivals, read against it. */
@@ -1187,6 +1190,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       advisor.through(m.held !== null || m.running.holding === true)
       // With something in hand a click by a name board is for the ground under it (with a track in hand it opened the card).
       onLand.classList.toggle('hand', m.held !== null || m.running.holding === true)
+      onLand.classList.toggle('platforms', speaksOf() === 'tower')
       advisor.frame(seconds)
 
       // A part taken in hand that fits nowhere in view: the view glides to the advisor's good spot, so a
@@ -1386,7 +1390,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     },
     reacting: () => advisor.reaction(),
     speaks: () => speaking,
-    speaksOf: () => (speaking && !advisor.reacting() ? owner?.moment ?? null : null),
+    speaksOf,
     spoilt: () => spoiltNamed,
     dispose() {
       handShown?.dispose()
