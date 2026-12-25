@@ -7,6 +7,8 @@
  */
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { deserialize, serialize } from 'node:v8'
+// --set=BOARD.paysM.0=14: other numbers for a run (tools/areas/numbers.ts).
+import '../../areas/numbers.ts'
 import { AREAS, HEARTS, LETTERS, WISHES } from '../../../src/core/data/areas.ts'
 import { FB_SPECIES } from '../../../src/core/data/frontBack.ts'
 import { RUN_CLOCK } from '../../../src/core/data/running.ts'
@@ -64,6 +66,7 @@ export const ISLE_WAYS: Readonly<Record<string, IsleWay>> = {
   firstCliffs: { order: ['aviary', 'stables', 'hatchery', 'safari'] },
   firstHatchery: { order: ['hatchery', 'stables', 'aviary', 'safari'] },
   firstRange: { order: ['safari', 'stables', 'aviary', 'hatchery'] },
+  rich2: { purse: 230 },
   poorer: { ...WISE, purse: -30 },
   richer: { ...WISE, purse: 100 },
 }
