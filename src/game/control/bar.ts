@@ -176,7 +176,8 @@ export function createBar(e: Escape, figures: Figures, numbers: ReadonlyMap<numb
   const leave = make('ctl-leave', LEAVE_REST.says, 'button')
   leave.dataset.tip = LEAVE_REST.does
   leave.hidden = true
-  bar.append(out, arms, evacuate, leave)
+  bar.append(out, arms, evacuate)
+  bar.append(leave)
   const beasts = e.beasts.map((b) => {
     const row = make('ctl-beast')
     const film = document.createElement('canvas')
