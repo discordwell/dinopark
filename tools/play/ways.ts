@@ -2,12 +2,14 @@
  * The night across the island by seven ways of getting through it, on the same islands: what each costs, how many rounds each finds and needs, how often he
  * begins again (docs/play/wise-1's table; home/hunted, R372).
  *
- *   node tools/play/ways.ts <sneak|driver|clever|run|shoot|stand|turns> <seed> [days=16] [minutes=120] [--trace] [--states=DIR]
+ *   node tools/play/ways.ts <sneak|driver|clever|run|shoot|stand|turns> <seed> [days=16] [minutes=120] [--trace] [--states=DIR] [--roads=DIR] [--from=FILE]
  *
  * sneak and driver are journey.ts's. run: upright, running whenever he can, shoots only what is on him. shoot: gunner.ts's, upright, shoots what he
  * sees with the rounds he has found. stand: stand.ts's, his back to a wall now and again, with the rounds he has found and no others. clever: sneaks
  * and drives, and shoots a hunter within 14 m that he sees while he has more than two rounds. turns: a playtester's way (far-5): hides till he has the
  * carbine, and from there on shoots whatever hunter he sees, going on as he did. A row of JSON a night. ISLES: a folder the islands are kept in.
+ * --roads keeps the night as it stands at the end of each area (WAY-SEED-LEG.v8); --from plays the one road that comes after such a night, and ends with it.
+ * With --states the last half minute before each death is kept too, a state every two seconds (ways-WAY-SEED-diesK-SECONDS.json).
  */
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { deserialize, serialize } from 'node:v8'
@@ -28,6 +30,9 @@ import { feetOf, fitsAt, floorAt, worldOf } from '../../src/core/ground/world.ts
 import { PLAYER } from '../../src/core/data/breach.ts'
 import { HEIGHTS } from '../../src/core/data/ground.ts'
 import { legOver } from '../../src/core/journey/clock.ts'
+import { packHolds, aidAt } from '../../src/core/breach/power.ts'
+import { usableOf } from '../../src/core/breach/usable.ts'
+import { cellCentreWorld } from '../../src/core/ids.ts'
 import { cutJourney, layingOf, nextLeg } from '../../src/core/journey/legs.ts'
 import { FRESH_MIND, nextBreachStep, type BotMind } from '../../src/core/scripted/breachBot.ts'
 import { FRESH_DRIVER, nextDriverStep, type DriverMind } from '../../src/core/scripted/driverBot.ts'
@@ -57,6 +62,22 @@ const free = (b: BreachState): boolean => b.opening === null && b.armed && b.pla
 function ducks({ level, breach: b }: BreachAct, input: FirstPersonInput): boolean {
   const w = worldOf(level), yaw = b.player.yaw + input.yawDelta, feet = feetOf(level, b.player)
   return b.player.underground === null && [0, 0.35, 0.7, 1.1].some((m) => { const p = { x: b.player.at.x - Math.sin(yaw) * m, z: b.player.at.z - Math.cos(yaw) * m }, f = floorAt(w, p, feet); return !fitsAt(w, p, f, PLAYER.radius, HEIGHTS.you.stand) && fitsAt(w, p, f, PLAYER.radius, HEIGHTS.you.crouch) })
+}
+
+/** Where he is with the road's jeep, for a line of the trace. */
+function atTheJeepNow({ breach: b }: BreachAct): string {
+  const n = b.jeeps?.[0], s = b.player.jeep, ago = (t: number): number => Math.round((b.tick - t) / TICK_HZ)
+  if (n === undefined) return 'no jeep'
+  if (s === undefined) return n.dead !== undefined ? `on foot, ${distance(n.at, b.player.at).toFixed(0)} m from it, stopped ${ago(n.dead as number)} s ago` : `on foot, ${distance(n.at, b.player.at).toFixed(0)} m from it, ${n.runs ? 'running' : 'not started'}`
+  if (s.leaves !== undefined) return 'getting down'
+  if (n.dead !== undefined) return `in it, stopped ${ago(n.dead as number)} s ago`
+  if (!n.runs) return `in it ${ago(s.since as number)} s, at the key`
+  return `drives at ${(n.road?.pace ?? 0).toFixed(1)}${n.met !== undefined && n.met.gone !== true ? ', something stands across' : ''}${n.sill !== undefined ? ', one at the window' : ''}`
+}
+/** The dressings that are left on this leg, the nearest first. */
+function dressings({ level, breach: b }: BreachAct): readonly { readonly what: string; readonly m: number }[] {
+  const off = (p: { readonly x: number; readonly z: number }): number => Math.round(distance(p, b.player.at))
+  return [...looseNow(level, b).filter((r) => r.what === 'roll' && b.hands?.taken.includes(r.id) !== true).map((r) => ({ what: 'roll', m: off(r.at) })), ...(level.lie ?? []).flatMap((d, k) => (packHolds(level, b, k) ? [{ what: 'pack', m: off(d.at) }] : [])), ...level.stations.filter((x) => x.aid === true && aidAt(level, b, x.cell)).map((x) => ({ what: 'box', m: off(cellCentreWorld(x.cell, level.cellWorldMetres)) }))].sort((x, y) => x.m - y.m)
 }
 
 /** A player: the state in, his hands out. */
@@ -110,16 +131,19 @@ export function player(way: Way): (act: BreachAct, still?: number) => FirstPerso
   }
 }
 
-export function playNight(seed: number, days: number, way: Way, most: number, say: (text: string) => void = () => {}, keep?: string) {
+export function playNight(seed: number, days: number, way: Way, most: number, say: (text: string) => void = () => {}, keep?: string, roads?: string, from?: string) {
   const isle = isleOf(seed, days), cut = cutJourney(isle)
   if (cut === null) return { way, seed, days, ended: 'no night' }
-  let act: BreachAct = { ...withOneNight(atTheDoor(cut.act), { built: cut.built, how: layingOf(isle, cut.act.journey!) }), journey: cut.act.journey! }
+  let act: BreachAct = from !== undefined ? nextLeg(isle, deserialize(readFileSync(from)) as BreachAct) : { ...withOneNight(atTheDoor(cut.act), { built: cut.built, how: layingOf(isle, cut.act.journey!) }), journey: cut.act.journey! }
+  /** The last half minute, a state every two seconds; how long he has bled with nothing after him that he knew of, and of that with a dressing in his coat. */
+  let past: BreachAct[] = [], calm = { bled: 0, had: 0 }
   let plays = player(way), ticks = 0, stood = { at: act.breach.player.at, since: 0 }
   const by: Record<string, number> = {}, whose = (e: { by?: unknown }): string => { const a = typeof e.by === 'number' ? act.breach.actors[e.by] : undefined, k = e.by === 'headline' ? 'the big one' : a === undefined ? String(e.by) : a.pack === null ? `large ${a.kind}` : a.kind; by[k] = (by[k] ?? 0) + 1; return k }
   const hunts = new Map<number, { readonly since: number; readonly sprung: boolean }>(), ended: Record<string, number> = {}
   const n = { fired: 0, hit: 0, found: 0, hurts: 0, saves: 0, again: 0, dry: 0, armed: 0, still: 0, low: 0, below: 0, jeep: 0, near: 0, chased: 0, bled: 0, dressed: 0, comes: 0, men: 0, /** Pairs that went about him knowing his gun; of those, that were on him from where they lay; pairs that came as ever. */ plans: 0, sprung: 0, plain: 0, fell3: 0, /** Ticks over 25 ms and over 60 ms, and the longest. */ slow: 0, stalls: 0, longest: 0 }, down: Record<string, number> = {}, legs: Record<string, unknown>[] = []
   const lies = (a: BreachAct): number => looseNow(a.level, a.breach).reduce((m, r) => m + r.rounds, 0) + a.level.stations.reduce((m, x) => m + ((x as { rounds?: number }).rounds ?? 0), 0)
   let leg = { ticks: 0, hurts: 0, again: 0, fired: 0, found: 0, came: has(act.breach), lay: lies(act), again0: 0 }
+  let atJeep: number | undefined
   /** Where the feet stand a minute: what is round him there, and the state itself, for the page (`?state=look-states/ways-WAY-SEED-n.json`). */
   let kept = 0
   const stands = (a: BreachAct, name: string): void => {
@@ -128,6 +152,10 @@ export function playNight(seed: number, days: number, way: Way, most: number, sa
     say(`  stands ${name}-${kept} at ${at.x.toFixed(2)},${at.z.toFixed(2)} feet ${feet.toFixed(2)} among ${by.slice(0, 12).join(' | ')}`)
     if (keep !== undefined) { mkdirSync(keep, { recursive: true }); writeFileSync(`${keep}/ways-${name}-${kept}.json`, JSON.stringify(a)) }
     kept++
+  }
+  const how = (e: { by?: unknown }): string => {
+    const b = act.breach, a = typeof e.by === 'number' ? b.actors[e.by] : undefined, m = b.prowl?.find((x) => x.pack === a?.pack), left = dressings(act)
+    return `${atTheJeepNow(act)}; ${m === undefined ? 'no pair' : `${m.leads !== undefined ? 'sprung' : m.knows} ${Math.round((b.tick - (m.since as number)) / TICK_HZ)} s`}; ${b.player.stance}; ${b.hurt === undefined ? 'whole' : `hurt ${Math.round((b.tick - (b.hurt.at as number)) / TICK_HZ)} s, ${Math.round(calm.bled / TICK_HZ)} s of them calm`}, ${b.hands?.roll === true ? 'a roll' : 'no roll'}${calm.had > 0 ? ` (could wind it for ${Math.round(calm.had / TICK_HZ)} s)` : ''}; rounds ${has(b)}; dressings left ${left.slice(0, 3).map((x) => `${x.what} ${x.m} m`).join(', ') || 'none'}`
   }
   const where = (a: BreachAct): string => `${Math.round(a.breach.player.at.x)},${Math.round(a.breach.player.at.z)}`
   const name = (a: BreachAct): string => { const l = a.journey!.leg; return l.kind === 'area' ? l.area : 'road' }
@@ -146,9 +174,12 @@ export function playNight(seed: number, days: number, way: Way, most: number, sa
     for (const e of next.events as readonly { kind: string; hit?: unknown; by?: string; actor?: number }[]) {
       if (e.kind === 'shot') { shots++; if (e.hit !== null) n.hit++ }
       if (e.kind === 'actorDown' && e.by === 'you') { const k = act.breach.actors[e.actor!]?.kind ?? '?'; down[k] = (down[k] ?? 0) + 1 }
-      if (e.kind === 'hurt') { n.hurts++; leg.hurts++; say(`${name(act)} ${Math.round(leg.ticks / TICK_HZ)} s hurt by ${whose(e)} at ${where(act)}`) }
-      if (e.kind === 'guardSaves') { n.saves++; say(`${name(act)} ${Math.round(leg.ticks / TICK_HZ)} s a man for ${whose(e)}`) }
-      if (e.kind === 'hit' && (e as { hit: { takenBy?: string } }).hit.takenBy === 'player') say(`${name(act)} ${Math.round(leg.ticks / TICK_HZ)} s killed by ${whose(e)}`)
+      if (e.kind === 'hurt') { n.hurts++; leg.hurts++; say(`${name(act)} ${Math.round(leg.ticks / TICK_HZ)} s hurt by ${whose(e)} at ${where(act)}: ${how(e)}`) }
+      if (e.kind === 'guardSaves') { n.saves++; say(`${name(act)} ${Math.round(leg.ticks / TICK_HZ)} s a man for ${whose(e)}: ${how(e)}`) }
+      if (e.kind === 'hit' && (e as { hit: { takenBy?: string } }).hit.takenBy === 'player') {
+        say(`${name(act)} ${Math.round(leg.ticks / TICK_HZ)} s killed by ${whose(e)}: ${how(e)}`)
+        if (keep !== undefined) { mkdirSync(keep, { recursive: true }); past.forEach((a, k) => writeFileSync(`${keep}/ways-${way}-${seed}-dies${n.again}-${String((past.length - k) * 2).padStart(2, '0')}.json`, JSON.stringify(a))) }
+      }
       if (e.kind === 'mended') n.dressed++
       if (e.kind === 'leap') n.comes++
       if (e.kind === 'reloaded') { n.again++; leg.again++; again = true; say(`${name(act)} ${Math.round(leg.ticks / TICK_HZ)} s begins again, was at ${where(act)}`) }
@@ -163,6 +194,10 @@ export function playNight(seed: number, days: number, way: Way, most: number, sa
     const b = act.breach, gained = has(b) - before + shots
     if (!again && gained > 0 && b.opening === null) { n.found += gained; leg.found += gained }
     if (b.hurt !== undefined) n.bled++
+    if (b.hurt === undefined || again) calm = { bled: 0, had: 0 }
+    else if (usableOf(act.level, b)?.kind === 'arm') calm = { bled: calm.bled + 1, had: calm.had + (b.hands?.roll === true ? 1 : 0) }
+    if (ticks % (2 * TICK_HZ) === 0) past = [...past.slice(-14), act]
+    if (b.jeeps?.[0] !== undefined && (b.player.jeep !== undefined) !== (atJeep !== undefined)) { say(`${name(act)} ${Math.round(leg.ticks / TICK_HZ)} s ${b.player.jeep !== undefined ? 'gets in' : `down after ${Math.round((ticks - atJeep!) / TICK_HZ)} s`}${b.hurt === undefined ? '' : ', hurt'}${b.hands?.roll === true ? ', a roll' : ''}, ${b.jeeps[0].bitten ?? 0} bites at the window`); atJeep = b.player.jeep !== undefined ? ticks : undefined }
     if (b.armed) { n.armed++; if (has(b) === 0) n.dry++ }
     if (b.player.underground !== null) n.below++
     else if (b.player.jeep !== undefined) n.jeep++
@@ -175,6 +210,8 @@ export function playNight(seed: number, days: number, way: Way, most: number, sa
     if (ticks - stood.since > 7 * 60 * TICK_HZ || leg.ticks > 30 * 60 * TICK_HZ) { done(); return { ...row('stuck'), stuckAt: [Math.round(b.player.at.x), Math.round(b.player.at.z)], below: b.player.underground !== null, rooms: (JSON.stringify(b.rooms) ?? "").slice(0, 600) } }
     if (!legOver(act)) continue
     done()
+    if (from !== undefined) return row('road')
+    if (roads !== undefined && act.journey!.leg.kind === 'area') { mkdirSync(roads, { recursive: true }); writeFileSync(`${roads}/${way}-${seed}-${legs.length}.v8`, serialize(act)) }
     act = nextLeg(isle, act)
     plays = player(way)
     stood = { at: act.breach.player.at, since: ticks }
@@ -185,7 +222,8 @@ export function playNight(seed: number, days: number, way: Way, most: number, sa
 }
 
 if (process.argv[1]?.endsWith('play/ways.ts')) {
-  const [, , way = 'sneak', seed = '1', days = '16', minutes = '120'] = process.argv.filter((x) => !x.startsWith('--')), r = playNight(Number(seed), Number(days), way as Way, Number(minutes), process.argv.includes('--trace') ? (text) => console.error(text) : undefined, process.argv.find((x) => x.startsWith('--states='))?.slice(9)) as Record<string, unknown>
+  const flag = (name: string): string | undefined => process.argv.find((x) => x.startsWith(`--${name}=`))?.slice(name.length + 3)
+  const [, , way = 'sneak', seed = '1', days = '16', minutes = '120'] = process.argv.filter((x) => !x.startsWith('--')), r = playNight(Number(seed), Number(days), way as Way, Number(minutes), process.argv.includes('--trace') ? (text) => console.error(text) : undefined, flag('states'), flag('roads'), flag('from')) as Record<string, unknown>
   for (const k of ['bled', 'dry', 'armed', 'below', 'jeep', 'near', 'chased']) if (typeof r[k] === 'number') r[k] = Math.round((r[k] as number) / TICK_HZ / 6) / 10
   console.log(JSON.stringify(r))
 }
