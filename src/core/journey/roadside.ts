@@ -61,7 +61,8 @@ export function roadside(spec: RoadSpec, lies: Lies, land: LandLevel, huts: read
   // Its tall thing: the mark that stands nearest its gate.
   const marks = land.stands.filter((s) => s.kind === 'mark')
   lies.ends.forEach((e) => {
-    const near = [...marks].filter((s) => !looks.has(s.id)).sort((a, b) => distance(a.at, e.at) - distance(b.at, e.at) || (a.id < b.id ? -1 : 1))[0]
+    // Not the one that stands over the road: in its place a wind sock's foot stood in the middle of it, and the jeep went through that (R375).
+    const near = [...marks].filter((s) => !looks.has(s.id) && lies.lines.every((l) => offLine(l, s.at).d > ROAD_LIES.half)).sort((a, b) => distance(a.at, e.at) - distance(b.at, e.at) || (a.id < b.id ? -1 : 1))[0]
     if (near !== undefined && distance(near.at, e.at) < K.tallWithin) looks.set(near.id, { of: areaOf(e.to ?? spec.from), piece: 'mark' })
   })
   // And on every tall thing that ever had a lamp it burns: the open country has something to walk to (R370).
