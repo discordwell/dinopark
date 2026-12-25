@@ -176,10 +176,10 @@ export const PROWLERS = {
    */
   learns: {
     /**
-     * R375, far-6 (animals/ducks.ts): once so much of theirs has fallen to his gun lately, of two that come at him the one that waits its turn goes behind the nearest thing within `metres` that hides it, no
+     * R375, far-6 (animals/ducks.ts): once so much of theirs has fallen to his gun lately (0.9 at first: who hides shoots some nine an hour in his own defence, and began again in 6 nights of 24 for 3), of two that come at him the one that waits its turn goes behind the nearest thing within `metres` that hides it, no
      * nearer and no farther from him than `off`, stays there so long, and does so again no sooner than `again`. As he fires, no farther off than `rushMetres` it comes in, for so long as good as the first.
      */
-    ducks: { after: 0.9, metres: [2.5, 4.5, 7, 9.5], off: [6, 20], stays: 1.8, again: 5, pace: 6.5, rushMetres: 16, rushSeconds: 3, everyTicks: 8 },
+    ducks: { after: 1.8, metres: [2.5, 4.5, 7, 9.5], off: [6, 20], stays: 1.8, again: 5, pace: 6.5, rushMetres: 16, rushSeconds: 3, everyTicks: 8 },
     after: 2.6, halves: 7,
     /** So sure of him (`sure`) they go about him; the others come at 1. */
     sure: 0.55,
