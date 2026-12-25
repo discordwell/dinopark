@@ -115,8 +115,9 @@ It is the game's own big night since 2026-12-24 (candidate 138): a stranger, far
   quilted tent of lamps over tubs of eggs: one lamp is out, its shell broken from inside, and something cries by it; pull the cord and it goes in to the warmth, and what walks overhead for it is
   quiet. The stables' is a long feed hall with a saddle for each riding animal and one tree bare; its lever runs the feed, and what stands over the hatches goes to eat. The high land's is cut in the
   rock under a shaft of rain, and the wind is in its siren, which turns by itself, heard all down the tunnels, and will not be wound until the damper is shut; afterwards something leans over the
-  grate. The range's is a larder with a hoist, and what goes up keeps its hunters busy. The cliffs' is a net loft with bars on the gorge, a lamp on a swivel, and what hangs there. The old woods and
-  the town road have the landing's room in a dress of their own. Only the damper has to be found.
+  grate. The range's is a larder with a hoist, and what goes up keeps its hunters busy. The cliffs' is a net loft with bars on the gorge, a lamp on a swivel, and what hangs there. The old woods' is
+  dug round the trunk of their oldest tree, with a stove whose smoke goes up by every hatch and sends off what stands there; the town road's is where those who worked here changed and waited, and its shift bell calls the
+  hunters to the ground over it (R370). Only the damper has to be found.
 - **The tunnels** (`src/core/data/tunnelHappens.ts`): the lamps go out toward him and come back; knocks on a pipe; steam; a loudspeaker; a barrow; a telephone; feet that keep his pace overhead on the
   landing, small ones in the duct at the hatchery, elsewhere what gathers over that hall. Each once in a night, and so are the keepers' things that stand along the way, dealt out over the areas.
 - **Met once in a night**: the watch's log is twelve pages, two in each area and one on each road, and the other huts have a bare pad. The machine in a hall
@@ -129,7 +130,8 @@ It is the game's own big night since 2026-12-24 (candidate 138): a stranger, far
 - **A road** is 400 to 650 m, its arms set out the way the island's own do, with a signpost where they part. Something to hide by is never more
   than 24 m off. What got away by day is on it. On its horizon stands the smoke over what is bad.
 - **To know where one is**: over every gate its name stands in lit letters, seen from some 110 m, and over an area's own gate, from within, THE ROAD. Every 95 m
-  or so a tall mark stands by the road, no two of a make while there are makes left. A signpost stands before the fork, one ahead of each hut and one past
+  or so a tall mark stands by the road, no two of a make while there are makes left. Whose land it is what stands there tells (R370, `roadside.ts`): baggage by the landing's half of a road, bales and saddles
+  by the stables', nests and nets by the cliffs', and so on, each area's sign on its lamps and its one tall thing by its gate. A signpost stands before the fork, one ahead of each hut and one past
   what stops the jeep.
 - **A jeep that runs** stands within 60 m of the gate he comes out of, a lamp on and its door's bell going, and it is the only one that has either: a wreck is dark
   and shut. On the first road it wants nothing;

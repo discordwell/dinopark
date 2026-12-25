@@ -72,4 +72,4 @@ function stallSigns(level: BreachLevel, pens: readonly PaperPen[]): PenSignView[
     return [{ at: v3(by.x, groundAt(level, by), by.z), out: exact.atan2(out.x, out.z), from: 0, post: true, flat: true, ...wordsOf(pen) }]
   })
 }
-const STALL_SIGN = { aside: 1.75, before: 0.3 } as const
+const STALL_SIGN = { aside: -1.65, before: 0.3 } as const

@@ -733,6 +733,16 @@ the button on its card, or the one beside the track's end, each with its price. 
 Land bought five days or fewer before the Ministry's news comes back as money (`LAND.backDays`), and he keeps the use of it. Undo: `landSays` empty;
 `LAND.backDays` below nought.
 
+**R370. Everything rests on its ground, and what stands along a road tells whose land it is.** The coordinating session's (2026-12-25, `home/roadside`), reversible; a playtester in the night across the
+island: "logs and boulders float over the banks everywhere", "the same boulder, lamp and plank hut come again and again along the road", "in the open country every bank looks alike". A thing used to be set
+at the height of the ground under its middle, so on a bank half of it hung (over 24 islands 522 things an area and 69 a road; now 7 and 1.4: `tools/play/rests.ts`). Now it leans with the slope as far as its
+kind leans and goes into the earth by the rest (`src/core/land/rests.ts`); what stops a body has not moved. Past the fog the lie of the land stands dark against the lit air, and what is seen out there has its
+legs and its ground. Along a road every 44 metres or so two or three of the things that stood there are the area's own, in the same place and as large, so that the walk keeps its rhythm: baggage, saddles and
+round bales, gun cases, skiffs and nests, egg cradles, dry stone, a sawn trunk, a pram and a heap of bags; its own stone out over its country, its sign on the lamps' posts, and by its gate its one tall thing.
+Half way the one area ends and the next begins (`src/core/journey/roadside.ts`; no arrow and no word). Hedges across a walk are seen over by who stands, on the journey alone. A wreck offers nothing to the
+hand. No two pillars of smoke are alike. One that is shot goes straight down from how it ran. The old woods and the town road have keepers' halls of their own (R354): a room round the oldest tree, with a stove
+whose smoke goes up by the hatches, and the room where those who worked here changed, with the shift's bell. A stall bears the name of whose it is, and one left empty shows how. Undo: each by itself.
+
 **R369. What looks like the way is the way, and nothing he reaches for answers with nothing.** The coordinating session's (2026-12-24, `home/way-down`), reversible;
 a stranger lost four minutes at a hatch's back seen through a wall and at a great gate lit like a way in, and two more at a mark on the map ("the map promises it").
 The keepers' lantern, a lid with its wheel on every side, hangs on each gate and by each door a hatch lies behind, and nowhere else
