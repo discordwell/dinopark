@@ -27,8 +27,10 @@ const RAIN = { every: 0.5, to: 20, long: 0.32, aside: 0.04 } as const
 /** The muzzle from the eye with the gun at the hip, metres: ahead, to the right, down. At the eye it is on the line. */
 const MUZZLE = [0.75, 0.16, 0.2] as const
 const MOST = 72
+/** No bit is born larger than this share of its way from the eye: a round through the fern beside his face threw up leaves as large as fir trees (playtest far-6, 2026-12-25). */
+const NEAR = 0.035
 
-interface Bit { readonly at: T.Vector3; readonly v: T.Vector3; readonly born: number; readonly size: T.Vector3; readonly turn: T.Quaternion; readonly spin: number; readonly floor: number }
+interface Bit { readonly at: T.Vector3; readonly v: T.Vector3; readonly born: number; readonly size: T.Vector3; readonly turn: T.Quaternion; readonly axis: T.Vector3; readonly spin: number; readonly floor: number }
 
 export interface Strikes { readonly object: T.Object3D; flown(ends: RoundEnds, seed: number, now: number, raining: boolean, raised: number): void; frame(now: number): void; dispose(): void }
 
@@ -64,13 +66,15 @@ export function createStrikes(material: T.ShaderMaterial): Strikes {
     bits.push(bit)
   }
   /** Thrown up at `at`, back the way the round came and to all sides, a tall narrow fountain in the middle of it. */
-  const thrown = (kind: Kind, at: T.Vector3, back: T.Vector3, seed: number, now: number): void => {
-    const t = THROWS[kind]
+  const thrown = (kind: Kind, at: T.Vector3, eye: T.Vector3, back: T.Vector3, seed: number, now: number): void => {
+    const t = THROWS[kind], most = NEAR * at.distanceTo(eye)
     for (let i = 0; i < t.count; i++) {
       const [round, high, far] = [roll(seed, i) * Math.PI * 2, 0.35 + 0.65 * roll(seed, i + 40), roll(seed, i + 80)]
       const v = new T.Vector3(Math.sin(round) * t.out * far, t.up * high, Math.cos(round) * t.out * far).addScaledVector(back, 0.35 * t.out)
-      const size = t.size * (0.6 + 1.1 * roll(seed, i + 120))
-      add(kind, { at: at.clone(), v, born: now, size: new T.Vector3(size, size * 1.6, size), turn: new T.Quaternion().setFromAxisAngle(up, round), spin: (roll(seed, i + 160) - 0.5) * 14, floor: kind === 'earth' || kind === 'water' ? at.y : at.y - 3 })
+      const size = Math.min(most, t.size * (0.6 + 1.1 * roll(seed, i + 120)))
+      // Each lies its own way and turns about its own axis: upright, dark with a pale tip, they stood there like trees.
+      const own = (n: number): T.Vector3 => new T.Vector3(roll(seed, i + n) - 0.5, roll(seed, i + n + 40) - 0.5, roll(seed, i + n + 80) - 0.5).normalize()
+      add(kind, { at: at.clone(), v, born: now, size: new T.Vector3(size, size * 1.6, size), turn: new T.Quaternion().setFromAxisAngle(own(200), 2 * round), axis: own(400), spin: (roll(seed, i + 160) - 0.5) * 14, floor: kind === 'earth' || kind === 'water' ? at.y : at.y - 3 })
     }
   }
   return {
@@ -83,8 +87,8 @@ export function createStrikes(material: T.ShaderMaterial): Strikes {
       if (metres < 1e-6) return
       way.multiplyScalar(1 / metres)
       const back = way.clone().multiplyScalar(-1).setY(0)
-      if (ends.in !== null) thrown(ends.in, at, back, seed, now)
-      if (ends.leaves !== undefined) thrown('leaves', new T.Vector3(ends.leaves.x, ends.leaves.y, ends.leaves.z), way.clone().setY(0).multiplyScalar(0.6), seed + 3, now)
+      if (ends.in !== null) thrown(ends.in, at, from, back, seed, now)
+      if (ends.leaves !== undefined) thrown('leaves', new T.Vector3(ends.leaves.x, ends.leaves.y, ends.leaves.z), from, way.clone().setY(0).multiplyScalar(0.6), seed + 3, now)
       if (!raining) return
       // From the muzzle, which at the hip is not where the eye is: so the way it went is seen, and seen to end off the middle.
       const [out, aside, down] = MUZZLE, hip = 1 - raised
@@ -97,7 +101,7 @@ export function createStrikes(material: T.ShaderMaterial): Strikes {
         const off = new T.Vector3((roll(seed, i) - 0.5) * RAIN.aside, (roll(seed, i + 50) - 0.5) * RAIN.aside, 0)
         // Farther off a dash is thicker, so that it does not fall between the print's rows.
         const wide = THROWS.rain.size * (0.5 + d / 7)
-        add('rain', { at: start.clone().addScaledVector(flight, d).add(off), v: off.clone().multiplyScalar(9), born: now + 0.0015 * d, size: new T.Vector3(wide, wide, RAIN.long * (0.7 + 0.6 * roll(seed, i + 90))), turn: along, spin: 0, floor: -Infinity })
+        add('rain', { at: start.clone().addScaledVector(flight, d).add(off), v: off.clone().multiplyScalar(9), born: now + 0.0015 * d, size: new T.Vector3(wide, wide, RAIN.long * (0.7 + 0.6 * roll(seed, i + 90))), turn: along, axis: up, spin: 0, floor: -Infinity })
       }
     },
     frame(now) {
@@ -118,7 +122,7 @@ export function createStrikes(material: T.ShaderMaterial): Strikes {
             b.at.addScaledVector(b.v, dt)
           }
           const left = Math.max(0, 1 - Math.max(0, age - t.hangs * 0.5) / t.hangs)
-          m.compose(b.at, b.spin === 0 ? b.turn : q.setFromAxisAngle(up, b.spin * age).multiply(b.turn), s.copy(b.size).multiplyScalar(left))
+          m.compose(b.at, b.spin === 0 ? b.turn : q.setFromAxisAngle(b.axis, b.spin * age).multiply(b.turn), s.copy(b.size).multiplyScalar(left))
           mesh.setMatrixAt(n++, m)
         }
         mesh.count = n
