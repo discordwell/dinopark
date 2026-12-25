@@ -567,9 +567,9 @@ function onWheel(at: { readonly x: number; readonly y: number; readonly z: numbe
 
 /** R372: the free hand on his other forearm, where it bleeds: laid there while it only waits, shut on it as it presses. */
 function onHisArm(r: Reach, right: Wrist | null, s: number): Wrist {
-  const presses = r.done !== null, wrist = right?.at.clone() ?? v(0.2, -0.25, -0.34)
-  // Across to the right wrist and over the top of it, all of the hand in the frame: it is the sign that E does something.
-  const at = wrist.add(v(-0.112, 0.03 + 0.002 * Math.sin(s * 5) - (presses ? 0.008 : 0), 0.026)), out = held(at, v(0.93, 0.2, -0.3), v(0.16, -0.93, -0.32), presses ? HAND.hook : HAND.open), k = clamp(r.share)
+  const presses = r.done !== null
+  // Across before him to the right arm's wrist, over the top of it, all of the hand in the frame: it is the sign that E does something. The arm itself hangs below the frame.
+  const at = v(0.075, -0.118 - (presses ? 0.012 : 0) + 0.002 * Math.sin(s * 5), -0.36).add(right === null ? v(0, 0, 0) : v(0, Math.min(0, right.at.y + 0.2) * 0.3, 0)), out = held(at, v(0.9, -0.3, -0.3), v(-0.2, -0.86, -0.46), presses ? HAND.hook : HAND.open), k = clamp(r.share)
   return { at: DOWN.at.clone().lerp(out.at, k), turn: DOWN.turn.clone().slerp(out.turn, k), pose: blend(HAND.rest, out.pose, k) }
 }
 
