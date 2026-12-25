@@ -3,7 +3,7 @@
  *
  *   node tools/play/wise/zoo.ts <ways, or all> [seeds=24] [first=201] [--json]
  *
- * A line of JSON a game; tools/play/wise/table.ts makes the table.
+ * A line of JSON a game. `worth` is the money and the animals at their price as he leaves; compare two ways seed by seed.
  */
 import type { SpeciesId } from '../../../src/contract/park.ts'
 import { FB_SPECIES, ROUNDS } from '../../../src/core/data/frontBack.ts'
