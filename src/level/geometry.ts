@@ -90,7 +90,8 @@ export function domeOnGate(gate: SiteCell, door: Door): boolean {
  * Section 4 step 3: a building is blocked except its door cell. The door faces the walk or service
  * road the building joins (r38); with none beside it, the first dry free cell, then any dry cell
  * (lowest cell index first). R95(e): the strongpoint's door faces the public walk where the walk passes
- * it, the walk the route arrives by, before a service road. The room you wake in has it on a side from which its dome leaves the town's gate free (domeOnGate), while it has one.
+ * it, the walk the route arrives by, before a service road. The visitor center's is never on a hut's square while there is another: the town's gate, or an area's own, stands
+ * there, and one stood in a hut's walls and let nobody out (R374; island 5, the stables: the night's own hut beside the center). The room you wake in has it on a side from which its dome leaves the town's gate free (domeOnGate), while it has one.
  */
 export function buildingDoor(park: ParkState, kind: BuildingKind, corner: SiteCell): Door {
   const cells = buildingCells(kind, corner)
@@ -105,10 +106,11 @@ export function buildingDoor(park: ParkState, kind: BuildingKind, corner: SiteCe
     }
   }
   ring.sort((a, b) => a.outside - b.outside || a.inside - b.inside)
+  const huts = new Set<SiteCell>(kind === 'visitorCenter' ? park.stations : []), open = ring.filter((d) => !huts.has(d.outside))
   const walk = new Set(kind === 'strongpoint' ? park.walk : [])
   const first = (of: readonly Door[]): Door | undefined => of.find((d) => walk.has(d.outside)) ?? of.find((d) => net.has(d.outside)) ?? of.find((d) => !taken.has(d.outside))
   const gate = kind === 'bunker' && corner === park.bunker && park.visitorCenter !== null ? buildingDoor(park, 'visitorCenter', park.visitorCenter).outside : null
-  const door = (gate === null ? undefined : first(ring.filter((d) => !domeOnGate(gate, d)))) ?? first(ring) ?? ring[0]
+  const door = (gate === null ? undefined : first(ring.filter((d) => !domeOnGate(gate, d)))) ?? first(open) ?? first(ring) ?? ring[0]
   if (!door) throw new Error(`level: the ${kind} at cell ${corner} has no dry cell beside it`)
   return door
 }
