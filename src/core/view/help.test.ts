@@ -9,7 +9,7 @@ import { breachView } from './firstPersonView.ts'
 import { advanceGame, newGame } from '../game.ts'
 import { seedOf } from '../ids.ts'
 import { scriptedInput } from '../scripted/run.ts'
-import { NIGHT_OVER, helpLine } from './help.ts'
+import { helpLine } from './help.ts'
 import { keycapLine, keycapsOf } from './keycaps.ts'
 import { relayBoxGap } from '../../level/pads.ts'
 import { IDLE_UI, viewOf } from './screen.ts'
@@ -97,7 +97,8 @@ describe('helpLine', () => {
       else expect(m.said, `${m.act}: ${m.line}`).toBe(1)
     }
     expect(final.act).toBe('ending')
-    expect(helpLine(final, IDLE_UI)).toContain(NIGHT_OVER)
+    // The night's end has one button and no line that explains it (R370).
+    expect(helpLine(final, IDLE_UI)).toBe('')
     expect([...new Set([...moments.map((m) => m.act), final.act])]).toEqual(['seed', 'demoDay', 'build', 'operations', 'ipo', 'breach', 'ending'])
     // The owner: "There's way too much text." In the breach, a short line, and none for most of it.
     expect(Math.max(...breachLines.map((l) => l.length))).toBeLessThanOrEqual(60)

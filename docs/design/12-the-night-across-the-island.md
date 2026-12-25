@@ -131,7 +131,7 @@ It is the game's own big night since 2026-12-24 (candidate 138): a stranger, far
   than 24 m off. What got away by day is on it. On its horizon stands the smoke over what is bad.
 - **To know where one is**: over every gate its name stands in lit letters, seen from some 110 m, and over an area's own gate, from within, THE ROAD. Every 95 m
   or so a tall mark stands by the road, no two of a make while there are makes left. Whose land it is what stands there tells (R370, `roadside.ts`): baggage by the landing's half of a road, bales and saddles
-  by the stables', nests and nets by the cliffs', and so on, each area's sign on its lamps and its one tall thing by its gate. A signpost stands before the fork, one ahead of each hut and one past
+  by the stables', nests and nets by the cliffs', and so on, each area's sign on its lamps and its one tall thing by its gate. On every tall thing a lamp still burns, each known from afar by its shape, seen to 250 m. A signpost stands before the fork, one ahead of each hut and one past
   what stops the jeep.
 - **A jeep that runs** stands within 60 m of the gate he comes out of, a lamp on and its door's bell going, and it is the only one that has either: a wreck is dark
   and shut. On the first road it wants nothing;

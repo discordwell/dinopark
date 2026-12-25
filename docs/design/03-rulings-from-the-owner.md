@@ -741,7 +741,11 @@ legs and its ground. Along a road every 44 metres or so two or three of the thin
 round bales, gun cases, skiffs and nests, egg cradles, dry stone, a sawn trunk, a pram and a heap of bags; its own stone out over its country, its sign on the lamps' posts, and by its gate its one tall thing.
 Half way the one area ends and the next begins (`src/core/journey/roadside.ts`; no arrow and no word). Hedges across a walk are seen over by who stands, on the journey alone. A wreck offers nothing to the
 hand. No two pillars of smoke are alike. One that is shot goes straight down from how it ran. The old woods and the town road have keepers' halls of their own (R354): a room round the oldest tree, with a stove
-whose smoke goes up by the hatches, and the room where those who worked here changed, with the shift's bell. A stall bears the name of whose it is, and one left empty shows how. Undo: each by itself.
+whose smoke goes up by the hatches, and the room where those who worked here changed, with the shift's bell. A stall bears the name of whose it is, and one left empty shows how.
+On a walk what stands across it leaves room to go by and shows a painted end; no heap lies under a footbridge. In the open country between the areas a lamp somebody left burning is on each of a road's tall things, few
+and warm, each with a shape of its own from afar, seen as far as a lit hut (`ROAD_LAMPS`; "one more lamp on every plain"): on the last roads three in ten of the places off the road were over ten seconds' walk from any
+light, now one in fifty (`tools/play/farLights.ts`). The night's end has no box: the square under its lamp goes on, he with his back to us, painted over the whole window and coming slowly out of the dark, the words small
+in it one after another, and some seconds later the one button, which nothing explains (`src/game/app/nightEnd.ts`). Undo: each by itself.
 
 **R369. What looks like the way is the way, and nothing he reaches for answers with nothing.** The coordinating session's (2026-12-24, `home/way-down`), reversible;
 a stranger lost four minutes at a hatch's back seen through a wall and at a great gate lit like a way in, and two more at a mark on the map ("the map promises it").

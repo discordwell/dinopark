@@ -30,7 +30,7 @@ import { createSoundPlayer, type Listener, type SoundPlayer } from '../sound/sou
 import { bindInput } from '../tech/input.ts'
 import { createLoop } from '../tech/loop.ts'
 import { bindTouch } from '../tech/touch.ts'
-import { mountCard, READ_THEN_MORNING } from './cards.ts'
+import { mountCard } from './cards.ts'
 import { pauseKeys } from '../fp/pauseKeys.ts'
 import type { Saving } from './saving.ts'
 import { createSession } from './session.ts'
@@ -471,7 +471,7 @@ export function createApp(stage: Stage, options: { readonly headless: boolean; r
     if (corner && corner.el.style.display !== shows) corner.el.style.display = shows
     const say = signSays(away, looked, touchUp)
     if (signLine.textContent !== say) signLine.textContent = say
-    const line = toMorning && game.act === 'ending' ? READ_THEN_MORNING : helpLine(game, ui, touchUp ? 'touch' : 'keys')
+    const line = helpLine(game, ui, touchUp ? 'touch' : 'keys')
     if (help.textContent !== line) help.textContent = line
     const refusal: SoundCue[] = refused ? [{ sound: 'ui.refuse', at: null, volume: 1 }] : []
     refused = false
