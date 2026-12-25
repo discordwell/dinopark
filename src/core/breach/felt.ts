@@ -31,7 +31,7 @@ export function stepFelt(level: BreachLevel, b: BreachState, journey: Journey | 
   const { headline: h, player, felt } = b
   if (felt !== undefined) {
     // It was to cross his way: it has; or it does as soon as he would see it whole from where he is; or after so long it only calls.
-    if (felt.way !== 'crosses' || h.hunt?.shows !== true || h.phase !== 'called' || !quietly(b)) return b
+    if (felt.way !== 'crosses' || h.hunt?.shows !== true || h.phase !== 'called' || !quietly(b, true)) return b
     const line = shownFrom(level, player, h.at)
     if (line !== null) return { ...b, headline: crossesOver(b, h, h.hunt, line) }
     if (secondsSince(b, felt.since) < FELT.crossSeconds) return b
@@ -53,10 +53,10 @@ export function stepFelt(level: BreachLevel, b: BreachState, journey: Journey | 
   return { ...next, prowl }
 }
 
-/** He is out in the open and has it to himself: nothing after him nor awake by him, no map up, some time after he came up. */
-function quietly(b: BreachState): boolean {
+/** He is out in the open and has it to himself: nothing after him nor awake by him, no map up, some time after he came up. `stirs`: whatever small thing stirs by him meanwhile (it stood before him for 14 seconds while a frog did). */
+function quietly(b: BreachState, stirs = false): boolean {
   const { player } = b
-  if (player.underground !== null || player.inside !== null || player.fell !== undefined || !nothingAfterHim(b) || (b.map?.raisedSeconds ?? 0) > 0 || b.stirs?.on !== undefined) return false
+  if (player.underground !== null || player.inside !== null || player.fell !== undefined || !nothingAfterHim(b) || (b.map?.raisedSeconds ?? 0) > 0 || (!stirs && b.stirs?.on !== undefined)) return false
   if (b.rooms?.move !== undefined || b.rooms?.peek !== undefined) return false
   return !b.actors.some((a) => a.mode !== 'dead' && a.pack !== null && a.prowl?.does !== 'sleeps' && distance(a.at, player.at) < FELT.clearMetres)
 }
