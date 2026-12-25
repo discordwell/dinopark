@@ -260,6 +260,9 @@ export interface Actor {
   readonly turned?: Turned
   /** It hunts you and has no way to you: its place at the wire or the wall between, since when, and where you stood then (animals/atTheWire.ts). Absent: it has one, or minds you not. */
   readonly wire?: { readonly at: Vec2; readonly since: Tick; readonly him: Vec2 }
+  /** R375: it hunts you beside the other of its pair, and is behind something, or was, since when (animals/ducks.ts); and the tick you fired at the other, and it came in. */
+  readonly ducks?: { readonly at: Spot; readonly since: Tick }
+  readonly rushes?: Tick
   /** R231: what one of a prowling pair is doing while it is not coming at you. Absent without `&night=one`, and while it comes. */
   readonly prowl?: Prowling
 }
@@ -1123,6 +1126,8 @@ export interface AnimalTickInput {
   readonly sounds?: readonly MadeSound[]
   /** R372 (animals/learned.ts): so many of theirs lie by his gun tonight that the others know it. Absent: they do not. */
   readonly learned?: Learned
+  /** R375: something of theirs has fallen to his gun lately (animals/ducks.ts). */
+  readonly wary?: true
   /** R372: which area of the night this is, the first 1; on a road the one he comes from. Absent: a night on one park. */
   readonly area?: number
   /** The way he has walked lately (BreachState.trail), as a hunter's nose has it (animals/ends.ts). */

@@ -46,6 +46,7 @@ import { atPanes, inWhichGlass, without } from './atPanes.ts'
 import { goneOf, onOwnSide } from '../tunnels.ts'
 import { farCorner, inPen as standsInPen, keptPlace, largeMinds } from './holders.ts'
 import { atItsPlace, wirePlace } from './atTheWire.ts'
+import { duckPlace } from './ducks.ts'
 
 type Hit = AnimalTickResult['hits'][number]
 
@@ -691,11 +692,16 @@ function fodderStep(t: Tick, given: Actor, alerted: readonly PackId[]): Actor {
       const flank = a.pack !== null && t.shownPacks.has(a.pack)
       // Once one has leapt the pack comes in company: every one of it is a striker, each coming into your frame. R182 (1),
       // rule 6: one bites at a time, the one longest in your view first (`strikersOf`); the rest wait where you can see them.
-      const striker = a.pack === null || (flank && !t.growls) || t.strikers.get(a.pack) === a.id
+      const rushes = a.rushes !== undefined && (t.input.tick as number) - (a.rushes as number) < PROWLERS.learns.ducks.rushSeconds * TICK_HZ
+      const striker = a.pack === null || (flank && !t.growls) || t.strikers.get(a.pack) === a.id || rushes
       // R182 (1), rule 1: it goes by what it last saw or heard of you, not by where you are.
       const sensed = !t.growls ? a : seen ? { ...a, sensedAt: t.player.at } : a
       // A leap needs open ground to you: through a window, over a rail or into a culvert it does not go; it finds the way round first.
       const paces = mind !== undefined && t.level.heights !== undefined
+      if (paces && !striker && t.input.wary === true && !t.packSafe) {
+        const now = waitsBehind(t, a, seen && viewed)
+        if (now !== null) return now
+      }
       const open = openTo(t, a) || (paces && distance(a.at, t.player.at) <= PROWLERS.hunt.overMetres && nearInHeight(t, a, HEIGHTS.bite) && !walledOff(t, a, a.at))
       const inReach = distance(a.at, t.player.at) <= FODDER.stalkMetres + EPSILON && open
       const barked = mind === undefined || (t.input.tick as number) - (mind.since as number) >= (springs(t, a) ? PROWLERS.learns.springs.barkSeconds : t.input.busy === true ? PROWLERS.hunt.busy.barkSeconds : PROWLERS.hunt.barkSeconds) * TICK_HZ
@@ -786,6 +792,20 @@ function fodderStep(t: Tick, given: Actor, alerted: readonly PackId[]): Actor {
   }
 }
 
+/** R375 (ducks.ts): the other of two that hunt one whose gun they have seen at work. It comes in as he fires; else it goes behind something, and is there a while. Null: it does as ever. */
+function waitsBehind(t: Tick, a: Actor, inSight: boolean): Actor | null {
+  const D = PROWLERS.learns.ducks, tick = t.input.tick as number, { waits: _w, ...rest } = a
+  if (t.input.shotFrom !== null && distance(a.at, t.player.at) <= D.rushMetres) { const { ducks: _d, ...out } = rest; return { ...out, rushes: t.input.tick, timer: 0, facing: yawTo(a.at, t.player.at) } }
+  const since = a.ducks === undefined ? Infinity : (tick - (a.ducks.since as number)) / TICK_HZ
+  if (since > D.stays) {
+    if (since < D.again || !inSight || (tick + (a.id as number) * 3) % D.everyTicks !== 0) return null
+    const at = duckPlace(t.level, a, t.player)
+    return at === null ? null : { ...rest, ducks: { at, since: t.input.tick }, shown: 0, timer: 0 }
+  }
+  const moved = distance(a.at, a.ducks!.at) <= 0.4 ? { ...rest, facing: yawTo(a.at, t.player.at) } : walkTo(t, rest, a.ducks!.at, D.pace)
+  return { ...moved, shown: 0, timer: 0 }
+}
+
 /** On its own side of you, a spring off (PROWLERS.hunt.keepsMetres): a raptor come up behind stood in the player's own place, growling, for two seconds. */
 function beforeYou(t: Tick, a: Actor): Vec2 {
   const gap = distance(a.at, t.player.at)
@@ -829,7 +849,7 @@ function wild(t: Tick, was: Actor, a: Actor): Actor {
   const W = PROWLERS.hunt.wild
   if (a.mateFell === undefined || t.level.heights === undefined || t.packSafe || (a.pack !== null && t.prowl?.byPack.get(a.pack)?.knows === 'shy') || (a.mode !== 'prowl' && a.mode !== 'alert' && a.mode !== 'stalk' && a.mode !== 'crouch')) return a
   const since = ((t.input.tick as number) - (a.mateFell as number)) / TICK_HZ
-  if (since < W.staresSeconds || since > W.wildSeconds || distance(was.at, a.at) >= W.wildPace * TICK_SECONDS * 0.4 || distance(a.at, t.player.at) > FODDER.circleMetres * 2) return a
+  if ((since < W.staresSeconds && t.input.wary !== true) || since > W.wildSeconds || distance(was.at, a.at) >= W.wildPace * TICK_SECONDS * 0.4 || distance(a.at, t.player.at) > FODDER.circleMetres * 2) return a
   return { ...sidling(t, { ...a, at: was.at }, was.at, W.wildPace), facing: yawTo(was.at, t.player.at) }
 }
 
