@@ -11,7 +11,7 @@ import type { RideNote } from '../../core/view/coasterView.ts'
 import { COASTER_CARD, COASTER_TILES } from '../../core/view/coasterWords.ts'
 import type { LineDoes } from '../../core/view/lineView.ts'
 import { coasterUpkeepM } from '../../core/frontback/rides.ts'
-import { LINE_CARD, LINE_HAND } from '../../core/view/lineWords.ts'
+import { LINE_CARD, LINE_HAND, MARK_SAYS } from '../../core/view/lineWords.ts'
 import type { GlassCard } from '../../core/view/tunnelView.ts'
 import { esc, money } from '../builder/panels.ts'
 import { TOP_M, speedInk } from '../builder/coasterScene.ts'
@@ -67,22 +67,22 @@ export function profileSvg(r: CoasterReading, notes: readonly RideNote[], at: nu
   }
   const body = `<path d="${shape(0, points.length - 1)}L${x(r.long).toFixed(1)} ${FOOT}L6 ${FOOT}Z" fill="#cfe6df"/>`
   const chains = r.run.pieces.filter((q) => q.chain).map((q) => `<path d="M${x(points[q.a]!.s).toFixed(1)} ${FOOT + 1.5}H${x(points[q.b]!.s).toFixed(1)}" stroke="#123849" stroke-width="2.500" stroke-dasharray="2 2"/>`).join('')
-  const dull = notes.filter((n) => n.kind === 'dull').map((n) => `<path d="M${x(n.from).toFixed(1)} ${FOOT + 6}H${x(n.to).toFixed(1)}" stroke="#a9b3b0" stroke-width="3" stroke-linecap="round"/>`).join('')
-  const band = notes.filter((n) => n.kind === 'answer').map((n) => `<path d="M${x(n.from).toFixed(1)} ${FOOT + 1.5}H${Math.max(x(n.to), x(n.from) + 4).toFixed(1)}" stroke="#ff9a3a" stroke-width="5" stroke-linecap="round"/>`).join('')
+  const dull = notes.filter((n) => n.kind === 'dull').map((n) => `<path data-says="${esc(n.says)}" d="M${x(n.from).toFixed(1)} ${FOOT + 6}H${x(n.to).toFixed(1)}" stroke="#a9b3b0" stroke-width="3" stroke-linecap="round"/>`).join('')
+  const band = notes.filter((n) => n.kind === 'answer').map((n) => `<path data-says="${esc(n.says)}" d="M${x(n.from).toFixed(1)} ${FOOT + 1.5}H${Math.max(x(n.to), x(n.from) + 4).toFixed(1)}" stroke="#ff9a3a" stroke-width="5" stroke-linecap="round"/>`).join('')
   let last = -99, row = 0
   const dots = notes.map((n, i) => {
     if (n.kind === 'dull') return ''
-    const px = x(n.at), g = (py: number, scale: number, picture: string): string => `<g data-action="mark" data-i="${i}" transform="translate(${px.toFixed(1)} ${py.toFixed(1)}) scale(${scale})" opacity="${at === null || at >= n.at ? 1 : 0.32}"><title>${esc(n.says)}</title><g transform="translate(-15 -15)">${picture}</g></g>`
+    const px = x(n.at), g = (py: number, scale: number, picture: string): string => `<g data-action="mark" data-i="${i}" data-says="${esc(n.says)}" transform="translate(${px.toFixed(1)} ${py.toFixed(1)}) scale(${scale})" opacity="${at === null || at >= n.at ? 1 : 0.32}"><g transform="translate(-15 -15)">${picture}</g></g>`
     if (n.kind === 'works') return g(FOOT + 7, 0.36, CROSSED)
     if (n.kind === 'sight') return g(FOOT + 7, 0.36, EYE)
-    if (n.kind === 'thrill' || n.kind === 'rough') return `<g data-action="mark" data-i="${i}"><title>${esc(n.says)}</title><circle cx="${px.toFixed(1)}" cy="${y(points.find((p) => p.s >= n.at)?.h ?? 0).toFixed(1)}" r="${n.kind === 'rough' ? 5 : 3.5}" fill="${n.kind === 'rough' ? '#ed4034' : '#fff5d5'}" stroke="#123849" stroke-width="1.500"/></g>`
+    if (n.kind === 'thrill' || n.kind === 'rough') return `<g data-action="mark" data-i="${i}" data-says="${esc(n.says)}"><circle cx="${px.toFixed(1)}" cy="${y(points.find((p) => p.s >= n.at)?.h ?? 0).toFixed(1)}" r="${n.kind === 'rough' ? 5 : 3.5}" fill="${n.kind === 'rough' ? '#ed4034' : '#fff5d5'}" stroke="#123849" stroke-width="1.500"/></g>`
     row = px - last < 17 ? 1 - row : 0
     last = px
     return g(row ? 17 : 6, 0.56, PAW)
   }).join('')
   const pick = picked === null ? '' : ((q) => (q ? `<path d="M${x(points[q.a]!.s).toFixed(1)} ${FOOT}V${y(points[q.a]!.h).toFixed(1)}L${x(points[q.b]!.s).toFixed(1)} ${y(points[q.b]!.h).toFixed(1)}V${FOOT}Z" fill="#ffb92888"/>` : ''))(r.run.pieces[picked])
   const car = at === null ? '' : `<path d="M${x(at).toFixed(1)} 2V${FOOT}" stroke="#123849" stroke-width="2"/><circle cx="${x(at).toFixed(1)}" cy="${y(points.find((p) => p.s >= at)?.h ?? 0).toFixed(1)}" r="5" fill="#ed4034" stroke="#123849" stroke-width="2"/>`
-  return `<svg class="strip" style="height:${H}px" viewBox="0 0 ${W} ${H}" role="img" aria-label="The ride">${body}${pick}<path d="M6 ${FOOT}H${W - 6}" stroke="#123849" stroke-width="1.500"/>${chains}${band}${dull}${strokes}${dots}${car}</svg>`
+  return `<svg class="strip" style="height:${H}px" viewBox="0 0 ${W} ${H}" role="img" aria-label="The ride" data-says="${esc(MARK_SAYS.track)}">${body}${pick}<path d="M6 ${FOOT}H${W - 6}" stroke="#123849" stroke-width="1.500"/>${chains}${band}${dull}${strokes}${dots}${car}</svg>`
 }
 
 /** The track so far and its numbers, small: under the tiles while it is laid. */

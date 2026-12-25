@@ -79,7 +79,12 @@ export function shouldered(level: BreachLevel, before: Pick<BreachState, 'actors
   actors.forEach((a, i) => {
     if (a.mode === 'dead' || a.pack !== null || trunkOf(a.kind) === null) return
     const was = before.actors[i]?.at ?? a.at
-    meet({ at: a.at, was, facing: a.facing, kind: a.kind as SpeciesId, feet: feetOf(level, a) }, () => { actors = actors.map((x, k) => (k === i ? { ...x, at: was, facing: before.actors[i]?.facing ?? x.facing, ...(before.actors[i]?.feet === undefined ? {} : { feet: before.actors[i]!.feet! }) } : x)) })
+    meet({ at: a.at, was, facing: a.facing, kind: a.kind as SpeciesId, feet: feetOf(level, a) }, () => {
+      const facing = before.actors[i]?.facing ?? a.facing, l = { at: was, was, facing, kind: a.kind as SpeciesId, feet: feetOf(level, a) }
+      // One that goes from him has no room to turn: it backs away, its head to him. Until 2026-12-25 it stood, and he in the corner of a barn before it, for the rest of the night (a scripted night, seed 21).
+      const backs = distance(a.at, player.at) > distance(was, player.at) + 1e-6 && inIt(l, a.at, player.at).deep <= inIt(l, was, player.at).deep
+      actors = actors.map((x, k) => (k !== i ? x : { ...x, facing, ...(backs ? {} : { at: was, ...(before.actors[i]?.feet === undefined ? {} : { feet: before.actors[i]!.feet! }) }) }))
+    })
   })
   // The big one, where the night has a large one and it is about at all.
   const { species } = level.bigOne ?? level.headline

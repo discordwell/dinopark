@@ -79,7 +79,7 @@ export interface RideHand {
   open(id: number): void
   close(): void
   /** What stands under the hand this frame, and where. */
-  hand(): { readonly rows: readonly HandRow[]; readonly at: { x: number; y: number } | null; readonly left: boolean; /** Under this place where there is room, and not beside `at`. */ readonly foot?: { x: number; y: number } | null; readonly asks?: readonly HandAsk[] } | null
+  hand(): { readonly rows: readonly HandRow[]; readonly at: { x: number; y: number } | null; readonly left: boolean; /** What of the page he works at, which the lines keep off: the track's end, and the rings it can go on to. */ readonly works?: readonly { x: number; y: number }[]; /** Under this place where there is room, and not beside `at`. */ readonly foot?: { x: number; y: number } | null; readonly asks?: readonly HandAsk[] } | null
   marks(): readonly { readonly cell: number; readonly colour: string; readonly opacity: number }[]
   /** Lays the rides for this frame: `tick` the run's with its fraction. */
   frame(tick: number, seconds: number, half: number, mpp: number, runs: boolean): { readonly still: Object3D; readonly moving: Object3D; readonly keys: { readonly still: string; readonly moving: string } }
@@ -90,6 +90,8 @@ export interface RideHand {
   /** Where the `k`th person of a cabin or a train sits. */
   seat(ride: number, car: number, k: number): Placed | null
   readonly els: readonly HTMLElement[]
+  /** What a sign over the park says, pointed at (rideMarks.ts). */
+  saysAt(x: number, y: number): string | null
   dispose(): void
 }
 /** One kind's own: what the two together ask of each. */
@@ -104,6 +106,8 @@ export interface OneRideHand extends RideHand {
 export interface AllRides extends RideHand {
   /** The squares of whatever is drawn and not built yet (R360). */
   drawnOn(): ReadonlySet<number>
+  /** An empty one goes round on its test ride, or has come home so lately that what it came to is still being read: nothing gets out meanwhile. */
+  testing(): boolean
   /** Every train that runs now, for the animals beside it. */
   trains(): readonly TrainNow[]
   /** Every home a ride goes through in glass, and what goes through it now (R351). */
@@ -113,8 +117,11 @@ export interface AllRides extends RideHand {
   took(id: number, url: string): void
 }
 
+/** Seconds in which what a test ride came to is read. */
+const READ_SECONDS = 8
+
 export function createRideHand(host: RideHost): AllRides {
-  let clock = 0, tuneAt = 3
+  let clock = 0, tuneAt = 3, readTo = 0
   const playTune: OneRideHost['playTune'] = (tune, at, volume) => {
     const i = LINE_TUNES.indexOf(tune)
     host.play('line.tune', volume, { count: i, at })
@@ -158,6 +165,7 @@ export function createRideHand(host: RideHost): AllRides {
     frame(tick, seconds, half, mpp, runs) {
       clock += seconds
       const drawn = both.map((h) => h.frame(tick, seconds, half, mpp, runs))
+      if (both.some((h) => h.tests())) readTo = clock + READ_SECONDS
       for (const d of drawn) { if (d.still.parent !== still) still.add(d.still); if (d.moving.parent !== moving) moving.add(d.moving) }
       // Near one of their stations, one hears what it plays.
       if (clock >= tuneAt && half < LINE_SOUND.tune.fromHalfM && runs && !both.some((h) => h.tests())) {
@@ -170,8 +178,10 @@ export function createRideHand(host: RideHost): AllRides {
     card(top) { for (const h of both) h.card(top) },
     window: () => line.window() ?? coaster.window(),
     seat: (ride, car, k) => (rideById(host.park(), ride)?.kind === 'coaster' ? coaster : line).seat(ride, car, k),
+    testing: () => clock < readTo,
     trains: () => coaster.trains(),
     glass: () => [...line.glass(), ...coaster.glass()],
+    saysAt: (x, y) => line.saysAt(x, y) ?? coaster.saysAt(x, y),
     snap: () => coaster.snap(),
     took: (id, url) => coaster.took(id, url),
     els: both.flatMap((h) => h.els),

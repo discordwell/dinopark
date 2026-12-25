@@ -31,18 +31,18 @@ export const theirs = (x: { readonly look?: PenLook | undefined; readonly casts?
 
 /** Whoever moves into a pen: out of a crate, the nursery's yard, or bought. */
 export type Mover = Pick<Crate, 'species' | 'name' | 'coat' | 'genes' | 'who' | 'zoo' | 'care' | 'fence' | 'look' | 'casts' | 'wood' | 'had'>
-/** The pen as it stands with somebody else in it, and what the fence it brought along is worth. */
-export function housed(pen: FbPen, who: Mover): { readonly pen: FbPen; readonly backM: number } {
+/** The pen as it stands with somebody else in it from this day on, and what the fence it brought along is worth. */
+export function housed(pen: FbPen, who: Mover, day: number): { readonly pen: FbPen; readonly backM: number } {
   const { coat: _c, genes: _g, who: _w, zoo: _z, named: _n, casts: _s, wood: _p, had: _h, ...stands } = pen, { fence, backM } = fencesMet(pen.fence, who.fence)
-  return { backM, pen: { ...stands, fence, species: who.species, name: who.name, ...(who.coat ? { coat: who.coat } : {}), ...(who.genes ? { genes: who.genes } : {}), ...(who.who === undefined ? {} : { who: who.who }), ...(who.zoo ? { zoo: true as const } : {}), ...theirs(who) } }
+  return { backM, pen: { ...stands, stands: day, fence, species: who.species, name: who.name, ...(who.coat ? { coat: who.coat } : {}), ...(who.genes ? { genes: who.genes } : {}), ...(who.who === undefined ? {} : { who: who.who }), ...(who.zoo ? { zoo: true as const } : {}), ...theirs(who) } }
 }
 /** Whether it is a pen of the size this animal needs. */
 export const fitsIn = (pen: Pick<FbPen, 'species' | 'genes'>, who: Pick<Mover, 'species' | 'genes'>): boolean =>
   sideOf(pen) === sideOf({ species: who.species, ...(who.genes ? { genes: who.genes } : {}) })
 
 /** Somebody moves into an empty pen of its size. */
-export function movedIn(area: Area, g: EmptyPen, who: Mover): { readonly area: Area; readonly backM: number } {
-  const { site } = area, { pen, backM } = housed(g.empty.pen, who)
+export function movedIn(area: Area, g: EmptyPen, who: Mover, day: number): { readonly area: Area; readonly backM: number } {
+  const { site } = area, { pen, backM } = housed(g.empty.pen, who, day)
   return { backM, area: { ...area, site: { ...site, grounds: site.grounds.filter((x) => x.id !== g.id), pens: [...site.pens, pen].sort((p, q) => p.id - q.id), attention: who.care ? { ...site.attention, [pen.id]: who.care } : site.attention } } }
 }
 

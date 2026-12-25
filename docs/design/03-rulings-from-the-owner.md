@@ -733,6 +733,16 @@ the button on its card, or the one beside the track's end, each with its price. 
 Land bought five days or fewer before the Ministry's news comes back as money (`LAND.backDays`), and he keeps the use of it. Undo: `landSays` empty;
 `LAND.backDays` below nought.
 
+**R375. Who drives is as likely to get through as who walks.** The coordinating session's (2026-12-25, `home/wheels`), reversible. Under R372 one who hides and takes the jeep where one runs began again in 11 of 23
+scripted nights, one who hides and walks in 3 of 24. What killed him: a bite through the window at full speed, no dressing on any road, and at the drive's end every hunter the motor had drawn, with his blood
+leading to where he lay. Now a roll of dressing lies on the seat beside his and his hand has it as he sits down (and two rounds for whoever has fewer than three); hurt, he winds it on there before he turns the
+key, or wherever he gets down. The first that runs at the jeep as the motor catches still bites at any pace, after its bark; later ones only where he creeps or stands, and at a fair pace one gallops at the
+window, throws itself at the door and is left behind. What has run itself out stays behind; two pairs at the most come on to the jeep's end, and whoever lives there looks into its lamps and stands clear of where
+he gets down. Both hands are on the wheel: a click is the horn, which hunters come to and what stands across the road walks off from; the gun is seen to come up with the other button, and only while the
+jeep stands or creeps ("nothing tells which", far-6). He gets down when he asks for it, on the road, facing along it, and there the paper is sure which way he faces. Every arm of a road has a hut, each with a
+number of its own on its roof; on the first road every one has its dressing ("A station. Somewhere with a light on."), later every second one, and that road's smashed jeep and its dead keeper with the white
+cross stand before the fork. Undo: `JEEP.sill.fair` at 0 and `gallops` out of reach leave no harmless one; `JEEP.calls.seconds` out of reach; `n.took` set from the first. Measured by `tools/play/ways.ts`.
+
 **R372. Who shoots is hunted, and a wound lasts until he has seen to it.** The coordinating session's (2026-12-25, `home/hunted`), reversible; the owner: "too goofy and not horror enough", "the enemies should be
 intelligent", "They'll retreat quickly"; a playtester: "The first twenty-six minutes, when I never fired: that was the most frightening part", then "more a hunter than a hunted man", 25 dead by 31 rounds; one who
 knows every rule: "What takes the fear out is not the gun alone. It is that nothing he does badly lasts." Three or so of theirs shot within a few minutes, and the others know the gun: they go out of his sight, and one

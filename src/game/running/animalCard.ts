@@ -22,6 +22,7 @@ import { PEN_WORDS } from '../../core/view/gardenWords.ts'
 import { CARD_WORDS } from '../../core/view/runWords.ts'
 import { clearOf } from '../builder/boxPlace.ts'
 import { createPanel, esc, marksWhole, money } from '../builder/panels.ts'
+import { createTwice } from './twice.ts'
 import { isPressed } from '../builder/press.ts'
 import { picture } from './overheads.ts'
 
@@ -39,16 +40,19 @@ export const CARD_CSS = `
 .run-animal .glass i{position:absolute;left:8px;bottom:7px;font:700 13px system-ui,sans-serif;color:#fff8e0;background:#123849d9;border-radius:9px;padding:2px 9px}
 .run-animal.near{background:#fff5d5!important}
 .run-animal.near .live,.run-animal.near .glass{display:none}
+.run-animal .leaves{position:relative;display:grid;grid-template-columns:1fr 1fr;background:#fff5d5;border-bottom:2px solid var(--ink)}
+.run-animal .leaves button{min-height:29px;padding:2px 6px;border:0;border-radius:0;box-shadow:none;background:#efe2b8;color:#45616a}
+.run-animal .leaves button+button{border-left:2px solid var(--ink)}
+.run-animal .leaves button.on{background:none;color:var(--ink);box-shadow:inset 0 3px 0 var(--gold)}
 .run-animal .paper{position:relative;box-sizing:border-box;overflow-y:auto;padding:8px 10px 10px;display:flex;flex-direction:column;gap:6px}
 .run-animal .paper>*{flex-shrink:0}
 .run-animal .does{font-weight:700;font-size:14px}
 .run-animal .row{display:flex;align-items:center;gap:8px}
 .run-animal .stars{font-size:19px;letter-spacing:2px;color:#507883;line-height:1}
 .run-animal .stars b{color:#ffca28;-webkit-text-stroke:1px #123849}
-.run-animal .row .run-count{min-height:32px;display:flex;align-items:center}
-/* On the island the buttons under it stand where they stood on the last animal's card: room for three lines of guests, and three of what holds it back. */
-.run-animal.docked .row .run-count{height:48px;overflow:hidden}.run-animal.docked .run-held{height:50px;overflow:hidden}
-.run-animal .run-held{min-height:34px}
+.run-animal .row .run-count{display:flex;align-items:center}
+/* The buttons under it stand still while its lines change, and where they stood on the last animal's card: room for three lines of guests, and three of what holds it back. */
+.run-animal .row .run-count{height:48px;overflow:hidden}.run-animal .run-held{height:50px;overflow:hidden}
 .run-animal .quote{min-height:34px;font:italic 600 13px/1.3 Georgia,serif;color:#45616a}
 .run-animal .coats{gap:5px}
 .run-animal button.coat{width:24px;height:24px;min-width:0;padding:0;border-radius:50%;border:2px solid var(--ink);box-shadow:none}
@@ -65,6 +69,7 @@ export const CARD_CSS = `
 .run-animal .do{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .run-animal .do button{min-height:30px;line-height:1.15;padding:4px 6px}
 .run-animal .do .wide{grid-column:1/3}
+.run-animal .do .gone{min-height:30px}
 .run-animal .do small{display:block;font-weight:500;font-size:11px;color:#45616a}
 .run-animal button.sure{background:var(--gold);border-color:var(--ink)}
 .run-animal button.wanted{box-shadow:inset 0 0 0 3px var(--gold)}
@@ -81,6 +86,8 @@ export interface AnimalCardHandlers {
   mend(pen: number): void
   tower(pen: number): void
   fence(pen: number): void
+  /** Shade, post, rack and pool set at its rail in one act (R376). */
+  furnish(pen: number): void
   /** On the island: the electric fence taken down again, for what it cost; and the animal into a crate, to stand in another area. */
   unfence?(pen: number): void
   crate?(pen: number): void
@@ -99,8 +106,8 @@ export interface AnimalCard {
   dressing(): void
   /** Its pen's look lies open. */
   isDressing(): boolean
-  /** R350: the look to draw a pen in while the button that would give it is pointed at: seen before the click; null: as it is. */
-  tries(): { readonly pen: number; readonly look: PenLook } | null
+  /** What a button that is pointed at would do, seen before the click: the look to draw a pen in (R350), or with none its rail furnished (R376); null: as it is. */
+  tries(): { readonly pen: number; readonly look?: PenLook } | null
   /** `born`: on the island, what it was born with and the way to its mates (areas/breedUi.ts), and the one place it opens in, by the pixel its right side ends at. `at` where the pen's right corner is on the page; `near`: the view itself is close to the animal. `top`: pixels kept clear at the window's top; `clear`: panels it keeps off. */
   frame(view: AnimalView | null, at: { x: number; y: number } | null, near: boolean, top: number, naming: boolean, clear: readonly HTMLElement[], born?: { readonly shows: string; readonly mates: string; readonly right: number }): void
   /** The window's place on the page while it shows, or null. */
@@ -136,7 +143,7 @@ const isCoat = (name: string): name is Coat => Object.hasOwn(coatInk, name)
 
 const plainWalk = (look: PenLook): PenLook => { const { walk: _, ...pen } = look; return pen }
 /** What costs money, or takes the animal out of its pen: not done by a click where the last one was, which was on something else before the card came (breeds-3: $3M for a fence nobody wanted). */
-const COSTS: ReadonlySet<string> = new Set(['mend', 'tower', 'fence', 'unfence', 'crate', 'move', 'sell', 'walk'])
+const COSTS: ReadonlySet<string> = new Set(['mend', 'tower', 'fence', 'furnish', 'unfence', 'crate', 'move', 'sell', 'walk'])
 /** Pixels the pointer has to have gone since the card opened. */
 const ARMED = 5
 export const isArmed = (action: string, opened: { readonly x: number; readonly y: number } | null, now: { readonly x: number; readonly y: number }): boolean =>
@@ -155,25 +162,29 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
   const onPointer = (e: PointerEvent): void => { pointer.x = e.clientX; pointer.y = e.clientY; if (from && isArmed('sell', from, pointer)) from = null }
   for (const kind of ['pointermove', 'pointerdown'] as const) window.addEventListener(kind, onPointer, { capture: true })
   /** What was pressed once and wants a second press: selling a named animal is not one slip away (stranger L, N). */
-  let sure: 'sell' | 'unfence' | null = null
+  const twice = createTwice()
   let pen: number | null = null
   let named = false
   /** The pen's own look is laid open on the card, and what it wears. */
   let opened = false
+  /** The next card opens at its pen's look. */
+  let dresses = false
   let look: PenLook = PLAIN
   /** The piece of the walk whose colours are laid open, and whether the walk can be had now. */
   let piece: WalkPiece = 'roof', walks = false
-  /** Where the card lies, and for what place of its pen on the page: it grows and shrinks downward from there, never from under the hand. */
-  let lies: { y: number; at: number } | null = null
-  /** Where "Its pen" was on the page when it was pressed, until the card is drawn again; and where that put a card that lies by the window's foot. */
+  /** Where the card lies, how large, and for what place of its pen on the page (null: by the window's foot): it grows and shrinks downward from there, never from under the hand. */
+  let lies: { readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly at: number | null; readonly near: boolean } | null = null
+  /** Another leaf was turned to: the card may rise once to have room for it. The height its paper has there where it holds more: the rest scrolls. */
+  let leafed = false, cap: number | null = null
   /** While the pen is being dressed the card lies where it lay, whatever the view does (coaster-2: it moved under his clicks); null until it is drawn open. */
   let pinned: { readonly x: number; readonly y: number } | null = null
-  let pressedAt: number | null = null, stands: { readonly y: number; readonly near: boolean } | null = null
-  /** The mend and the tower offered since this pen's card opened, and which of them was pressed: a button once shown keeps its place, or the next click falls on another. */
-  const offered = new Map<'mend' | 'tower', string>(), pressed = new Set<string>()
+  /** The mend, the tower and the rail's things offered since this pen's card opened, and which of them was pressed: a button once shown keeps its place, or the next click falls on another. */
+  const offered = new Map<'mend' | 'tower' | 'furnish', string>(), pressed = new Set<string>()
+  /** It could be turned or taken back since this card opened: their row stays, empty, or "Sell" would stand where "Take it back" was as the clock goes on (D68). */
+  let hadSet = false
   const panel = createPanel(overlay, 'run-animal', (action, data) => {
     if (pen === null || !isArmed(action, from, pointer)) return
-    if (action !== sure) sure = null
+    if (!twice.pressed(action, action === 'sell' || action === 'unfence')) return
     pressed.add(action)
     if (action === 'x') on.close()
     else if (action === 'closer') on.closer()
@@ -184,18 +195,17 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
     else if (action === 'mend') on.mend(pen)
     else if (action === 'tower') on.tower(pen)
     else if (action === 'fence') on.fence(pen)
-    else if (action === 'unfence') { if (sure === 'unfence') { sure = null; on.unfence?.(pen) } else sure = 'unfence' }
+    else if (action === 'furnish') on.furnish(pen)
+    else if (action === 'unfence') on.unfence?.(pen)
     else if (action === 'crate') on.crate?.(pen)
-    else if (action === 'pen') { opened = !opened; pressedAt = paper.querySelector('[data-action="pen"]')?.getBoundingClientRect().top ?? null }
+    else if (action === 'leaf') { leafed = opened !== (data.of === 'pen'); opened = data.of === 'pen' }
     else if (action === 'dress') on.dress(pen, { ...look, [data.of as keyof PenLook]: Number(data.i) })
     else if (action === 'walk') on.dress(pen, look.walk ? plainWalk(look) : { ...look, walk: { day: 0 } })
     else if (action === 'piece') piece = data.of as WalkPiece
     else if (action === 'byHand' && look.walk) {
       const { [piece]: _, ...others } = look.walk
       on.dress(pen, { ...look, walk: { ...others, ...(data.n === '' ? {} : { [piece]: Number(data.n) }) } as WalkLook })
-    } else if (action === 'sell') {
-      if (sure === 'sell') { sure = null; on.sell(pen) } else sure = 'sell'
-    }
+    } else if (action === 'sell') on.sell(pen)
   })
   const { el } = panel
   el.hidden = true
@@ -204,8 +214,8 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
   const live = Object.assign(document.createElement('div'), { className: 'live' })
   const glass = Object.assign(document.createElement('button'), { className: 'glass', title: CARD_WORDS.closer })
   glass.dataset.action = 'closer'
-  const paper = Object.assign(document.createElement('div'), { className: 'paper' })
-  el.append(top, live, glass, paper)
+  const leaves = Object.assign(document.createElement('div'), { className: 'leaves' }), paper = Object.assign(document.createElement('div'), { className: 'paper' })
+  el.append(top, live, glass, leaves, paper)
   marksWhole(el)
   el.addEventListener('change', (e) => {
     if (e.target instanceof HTMLInputElement && pen !== null) on.rename(pen, e.target.value)
@@ -237,26 +247,30 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
 
   return {
     el,
-    dressing() { opened = true },
+    dressing() { dresses = true },
     isDressing: () => pen !== null && opened && !el.hidden,
-    tries: () => (pen !== null && opened && walks && !el.hidden && !look.walk && paper.querySelector('[data-action="walk"]:hover') ? { pen, look: { ...look, walk: { day: 0 } } } : null),
+    tries: () => (pen === null || el.hidden ? null : opened && walks && !look.walk && paper.querySelector('[data-action="walk"]:hover') ? { pen, look: { ...look, walk: { day: 0 } } } : paper.querySelector('[data-action="furnish"]:enabled:hover') ? { pen } : null),
     window: () => (el.hidden || el.classList.contains('near') ? null : live.getBoundingClientRect()),
     frame(v, at, near, topRoom, naming, clear, born) {
       el.hidden = v === null
-      if (!v) { pen = null; sure = null; named = false; lies = null; return }
+      if (!v) { pen = null; twice.letGo(); named = false; lies = null; return }
       const input = top.querySelector('input')
       if (pen !== v.pen) {
         pen = v.pen
         from = { ...pointer }
-        sure = null
+        twice.letGo()
+        hadSet = false
         named = false
-        lies = stands = null
+        lies = null
+        // Each opens at the animal itself: at its pen's colours, as the last one was left, the fence was not to be found (day-3: "how to buy it took a minute").
+        opened = false
         piece = 'roof'
         pinned = null
         offered.clear()
         pressed.clear()
         top.dataset.html = ''
       }
+      if (dresses) { opened = true; dresses = false }
       if (!input || document.activeElement !== input) set(top, `${glyph({ tool: 'pen', species: v.species }) ?? ''}<input maxlength="8" value="${esc(v.name)}" aria-label="Name" spellcheck="false"><button class="ghost" data-action="x" aria-label="Close">&#10005;</button>`)
       if (naming && !named) {
         // One click on the sign's name and the keys type over it (R111).
@@ -274,51 +288,46 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
       const worn = coatParts(v.coat).body
       const coats = `<div class="row coats">${FB_PLAYERS.coats.filter(isCoat).map((c) => `<button class="coat${worn === c ? ' on' : ''}" data-action="paint" data-coat="${c}" style="background:${coatInk[c]}" aria-label="${c}" ${worn === c ? 'disabled' : ''}></button>`).join('')}</div>`
       look = v.look ?? PLAIN
-      const pens = `<button class="wide own${opened ? ' on' : ''}" data-action="pen">${esc(PEN_WORDS.open)}</button>` + (opened ? PEN_SWATCHES.map(([of, inks]) => `<div class="row wide look"><i>${esc(PEN_WORDS[of])}</i>${inks.map((c, i) => `<button class="ink${look[of] === i ? ' on' : ''}" data-action="dress" data-of="${of}" data-i="${i}" style="background:${c}" aria-label="${esc(PEN_WORDS[of])} ${i + 1}" ${look[of] === i ? 'disabled' : ''}></button>`).join('')}</div>`).join('') + walkRows(v) : '')
+      const leaf = (of: string, text: string, on: boolean): string => `<button data-action="leaf" data-of="${of}" class="${on ? 'on' : ''}" aria-pressed="${on}">${esc(text)}</button>`
+      set(leaves, leaf('animal', CARD_WORDS.itself, !opened) + leaf('pen', PEN_WORDS.open, opened))
+      const pens = !opened ? '' : PEN_SWATCHES.map(([of, inks]) => `<div class="row wide look"><i>${esc(PEN_WORDS[of])}</i>${inks.map((c, i) => `<button class="ink${look[of] === i ? ' on' : ''}" data-action="dress" data-of="${of}" data-i="${i}" style="background:${c}" aria-label="${esc(PEN_WORDS[of])} ${i + 1}" ${look[of] === i ? 'disabled' : ''}></button>`).join('')}</div>`).join('') + walkRows(v)
       // The same for every animal, so that each button is where it was on the last one's card.
       const wide = 'wide', small = (t: string): string => `<small>${esc(t)}</small>`
       if (v.mend) offered.set('mend', MEND_NOW)
+      hadSet ||= v.justSet !== undefined
       if (v.tower.offer) offered.set('tower', v.tower.offer.label)
-      const spent = (what: 'mend' | 'tower'): string => (offered.has(what) ? `<button class="wide" disabled>${esc(offered.get(what)!)}${pressed.has(what) ? ' &#10003;' : ''}</button>` : '')
+      if (v.furnish) offered.set('furnish', CARD_WORDS.furnish)
+      const spent = (what: 'mend' | 'tower' | 'furnish'): string => (offered.has(what) ? `<button class="wide" disabled>${esc(offered.get(what)!)}${pressed.has(what) ? ' &#10003;' : ''}${what === 'furnish' ? small(CARD_WORDS.furnished) : ''}</button>` : '')
       // What comes and goes stands last: guests speak and stop speaking, and the buttons must not move for it.
       const does = [
         v.mend ? `<button class="wide wanted" data-action="mend" ${v.mend.affordable ? '' : 'disabled'}>${esc(MEND_NOW)} ${money(v.mend.priceM)}</button>` : spent('mend'),
         v.fence ? `<button class="${wide}" data-action="fence" title="${esc(CARD_WORDS.fenceDoes)}" ${v.fence.affordable ? '' : 'disabled'}>${esc(CARD_WORDS.fence)} ${money(v.fence.priceM)}${small(CARD_WORDS.fenceDoes)}</button>`
           // Bought, it keeps its place: the row went, the card jumped, and the next click fell through to the ground (play-run-2).
-          : v.fenced && v.unfenceM !== undefined ? `<button class="${wide}${sure === 'unfence' ? ' sure' : ''}" data-action="unfence" title="${esc(CARD_WORDS.fenceDoes)}">${sure === 'unfence' ? `${esc(CARD_WORDS.unfence)}${v.unfenceM > 0 ? ` +${money(v.unfenceM)}` : ''}` :`${esc(CARD_WORDS.fence)} &#10003;`}${small(fenceSays)}</button>`
+          : v.fenced && v.unfenceM !== undefined ? `<button class="${wide}${twice.asks('unfence') ? ' sure' : ''}" data-action="unfence" title="${esc(CARD_WORDS.fenceDoes)}">${twice.asks('unfence') ? `${esc(CARD_WORDS.unfence)}${v.unfenceM > 0 ? ` +${money(v.unfenceM)}` : ''}` :`${esc(CARD_WORDS.fence)} &#10003;`}${small(fenceSays)}</button>`
             : v.fenced ? `<button class="${wide}" disabled>${esc(CARD_WORDS.fence)} &#10003;${small(fenceSays)}</button>` : '',
+        v.furnish ? `<button class="${wide}" data-action="furnish" ${v.furnish.affordable ? '' : 'disabled'}>${esc(CARD_WORDS.furnish)} ${money(v.furnish.priceM)}${small(CARD_WORDS.furnishDoes(v.furnish.what, v.furnish.guests))}</button>` : spent('furnish'),
         v.crateM === undefined ? '' : `<button class="${wide}" data-action="crate" title="${esc(CARD_WORDS.crateDoes)}">${esc(CARD_WORDS.crate)} ${money(v.crateM)}${small(v.unfenceM ? CARD_WORDS.crateFenced : CARD_WORDS.crateDoes)}</button>`,
-        pens,
-        ...(v.justSet ? [`<button data-action="turnSet" ${v.justSet.turns ? '' : 'disabled'}>${esc(v.justSet.turn)}</button>`, `<button data-action="takeBack">${esc(v.justSet.back)}</button>`] : [`<button data-action="move">${esc(BUTTON.moveSure)} ${money(v.moveM)}</button>`]),
-        v.justSet ? '' : `<button data-action="sell" class="${sure === 'sell' ? 'sure' : ''}">${esc(sure === 'sell' ? BUTTON.sellSure : BUTTON.sell)} +${money(v.sellM)}${v.unfenceM ? `<small>${esc(CARD_WORDS.withFence)}</small>` : ''}</button>`,
+        ...(v.justSet ? [`<button data-action="turnSet" ${v.justSet.turns ? '' : 'disabled'}>${esc(v.justSet.turn)}</button>`, `<button data-action="takeBack">${esc(v.justSet.back)}</button>`] : [...(hadSet ? ['<span class="gone"></span>', '<span class="gone"></span>'] : []), `<button data-action="move">${esc(BUTTON.moveSure)} ${money(v.moveM)}</button>`]),
+        v.justSet ? '' : `<button data-action="sell" class="${twice.asks('sell') ? 'sure' : ''}">${esc(twice.asks('sell') ? BUTTON.sellSure : BUTTON.sell)} +${money(v.sellM)}${v.unfenceM ? `<small>${esc(CARD_WORDS.withFence)}</small>` : ''}</button>`,
         v.tower.offer ? `<button class="wide${v.towerWanted ? ' wanted' : ''}" data-action="tower" ${v.tower.offer.affordable ? '' : 'disabled'}>${esc(v.tower.offer.label)} ${money(v.tower.offer.priceM)}<small>${esc(CARD_WORDS.towerDoes(v.towerBrings))}</small>${v.towerShares ? `<small>${esc(CARD_WORDS.towerShares(v.towerShares))}</small>` : ''}</button>` : spent('tower'),
       ].join('')
       // While its pen is being dressed the card is about nothing else.
       if (opened) set(paper, `<div class="do">${pens}</div>`)
       else set(paper, `${near ? `<div class="does">${esc(v.does)}</div>` : ''}<div class="row">${stars}<span class="run-count">${esc(v.count)}</span></div>${held}${coats}<div class="do">${does}${born?.mates ?? ''}</div>${born?.shows ?? ''}${v.tower.sees ? `<div class="run-count">${esc(v.tower.sees)}</div>` : ''}${(v.notes ?? []).map((n) => `<div class="run-count${n.good === null ? '' : n.good ? ' good' : ' bad'}">${esc(n.text)}</div>`).join('')}<div class="quote">${v.quote ? `&ldquo;${esc(v.quote)}&rdquo;` : ''}</div>`)
-      // Never taller than the window over the advisor's line: what is more scrolls under the name and the window on it.
-      paper.style.maxHeight = px(Math.max(160 * words(), innerHeight - 16 - ADVISOR * words() - paper.offsetTop * words()))
-      const w = wideOf(el), h = tall(el)
+      // Under the hand, and while its pen keeps its place on the page, the card lies where it lay: its lines change, and nothing that is clicked moves
+      // (day-3, 2026-12-25: he chose colours beside what he meant). What it has no more room for scrolls under the name and the window on it.
+      const docked = born !== undefined && !near, anchor = near || !at ? null : at.y, margin = anchor === null ? 8 : ADVISOR * words(), head = paper.offsetTop * words()
+      const under = lies !== null && lies.near === near && pointer.x >= lies.x && pointer.x <= lies.x + lies.w && pointer.y >= lies.y && pointer.y <= lies.y + lies.h
+      const still = under || (lies !== null && lies.near === near && (anchor === null ? lies.at === null : lies.at !== null && Math.abs(lies.at - anchor) < 2))
+      if (!still || leafed) cap = null
+      paper.style.maxHeight = px(docked ? Math.max(180 * words(), innerHeight - 8 - topRoom - head) : cap ?? Math.max(160 * words(), innerHeight - 16 - ADVISOR * words() - head))
+      const w = wideOf(el), h = tall(el), foot = innerHeight - h - margin
       let x = near || !at ? 8 : Math.min(innerWidth - w - 8, Math.max(8, at.x + 10))
-      const foot = innerHeight - h - ADVISOR * words()
-      let y = near || !at ? innerHeight - h - 8 : Math.min(foot, Math.max(topRoom, at.y - 60))
-      if (!near && at) {
-        if (lies && Math.abs(lies.at - at.y) < 2) y = Math.min(foot, lies.y)
-        lies = { y, at: at.y }
-      } else lies = null
-      // "Its pen" stays under the pointer that pressed it, open or shut: the card lay elsewhere then, and the next click fell beside it and closed it (co-new-1).
-      const button = pressedAt === null ? null : paper.querySelector('[data-action="pen"]')
-      if (pressedAt !== null && button) {
-        const low = near || !at ? innerHeight - h - 8 : foot
-        y = Math.max(8, Math.min(low, pressedAt - (button.getBoundingClientRect().top - el.getBoundingClientRect().top)))
-        if (lies) lies = { ...lies, y }
-        else stands = { y, near }
-      } else if (stands && stands.near === near && (near || !at)) y = Math.min(innerHeight - h - 8, stands.y)
-      else stands = null
-      pressedAt = null
+      let y = still ? (leafed ? Math.min(foot, lies!.y) : lies!.y) : anchor === null ? foot : Math.min(foot, Math.max(topRoom, anchor - 60))
+      leafed = false
       // On the island it opens in one place, by the money, so that each button is where it was on the last one (breeds-3); its buttons stand over what differs from animal to animal.
-      const docked = born !== undefined && !near
       if (docked) { x = Math.max(8, born.right - w - 8); y = topRoom }
+      else if (under) x = lies!.x
       // The window onto the animal is a hole in the card: over a list, the list showed where he should be (isle-2).
       else {
         x = clearOf(x, y, w, h, clear.map((panel) => panel.getBoundingClientRect()), innerWidth)
@@ -333,10 +342,11 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
         x = pinned.x
         y = docked ? pinned.y : Math.min(foot, pinned.y)
       }
+      y = Math.max(8, y)
+      lies = { x, y, w, h, at: anchor, near }
+      if (!docked && y + h > innerHeight - margin + 1) cap = Math.max(160 * words(), innerHeight - margin - y - head)
       el.style.left = px(x)
-      el.style.top = px(Math.max(8, y))
-      // What is more than the window holds there scrolls under the buttons.
-      if (docked) paper.style.maxHeight = px(Math.max(180 * words(), innerHeight - 8 - topRoom - paper.offsetTop * words()))
+      el.style.top = px(y)
       glass.style.top = `${live.offsetTop + 2}px`
     },
     dispose() {

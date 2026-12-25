@@ -19,7 +19,7 @@ export const INK_NAME = ['White', 'Gold', 'Red', 'Pink', 'Violet', 'Blue'] as co
 export const TAKE_UP = 'Take up'
 /** Over the tiles that stand inside a pen. */
 export const IN_A_PEN = 'In a pen'
-export const PIECE_BUTTON = { turn: 'Turn', move: 'Move', take: (m: string): string => `Take up +${m}` } as const
+export const PIECE_BUTTON = { turn: 'Turn', away: 'Put away', move: 'Move', take: (m: string): string => `Take up +${m}` } as const
 
 /** Under the tiles, while something is in hand. */
 export const DRAW_HINT = 'Drag to draw a row.'
@@ -48,17 +48,22 @@ export const GARDEN_SAYS = {
   notFromAbove: (ride: string, roof: boolean): string => `It hides nothing from ${ride}: they look straight down on it.${roof ? ' A roof over it would.' : ''}`,
   /** A roof in hand off the squares its riders look down on, which are gold. */
   roofGold: (ride: string): string => `Over the gold it would hide the works from ${ride}.`,
+  roofMore: (n: number, ride: string): string => `It hides a part of the works. ${n === 1 ? 'One more' : `${n} more`} beside it on the gold, and ${ride} does not see them.`,
   beds: (n: number): string => `${count(n, 'bed')} by this walk. ${SCENERY_DOES.gardenBeds} make a garden.`,
   garden: 'A garden: people sit down in it.',
   rests: (names: string): string => `A rest on the way to ${names}.`,
   tooSoon: 'Too near the gate. Nobody is tired yet.',
   sits: 'People who have walked a while sit down here.',
   passes: (n: number): string => `About ${n} a day come past.`,
+  /** Everybody buys at one stall a visit. */
+  soldTo: 'They have all been to a stall by then.',
   lit: (names: string): string => `The walk to ${names} is lit: people stay later.`,
   // In squares, since one lamp lights one to four of them: "10 more lamps" stood at ten after six (zoo-3).
   lamps: (name: string, lit: number, wants: number): string => `The walk to ${name}: ${lit} of its squares lit, and ${wants} make it a lit walk. The dark ones are gold.`,
   litTwice: 'A lamp lights these squares already.',
   closeBy: (name: string, does: string): string => `${name} will ${does} here, right at the rail.`,
+  /** It stays in his hand: a second by the same rail brings nobody more. */
+  hasOne: (name: string): string => `${name} has one at the rail already.`,
   farOff: (name: string, does: string): string => `${name} will ${does} here, a long way from the rail.`,
   /** Beside a ride: that its riders see it, that they would with a few beds more, and that people walk about in it when they come off. */
   ridersSee: (ride: string): string => `The riders of ${ride} see it.`,
@@ -82,7 +87,7 @@ export const NO_CASH = (needM: string, haveM: string): string => `${needM}, and 
 /** A piece clicked: what became of it today. */
 export const PIECE_SAYS = {
   sat: (n: number): string => (n ? `${count(n, 'guest')} sat down here today.` : 'Nobody has sat here today.'),
-  bought: (n: number): string => (n ? `${count(n, 'guest')} bought something here today.` : 'Nobody has bought anything today.'),
+  bought: (n: number, m: string): string => (n ? `${count(n, 'guest')} bought something here today: ${m}.` : 'Nobody has bought anything today.'),
   looked: (n: number): string => (n ? `${count(n, 'guest')} stopped to look today.` : 'Nobody has stopped here today.'),
   hides: (names: string): string => `It hides the works from the guests at ${names}.`,
   statue: (name: string): string => `${name}, for good.`,

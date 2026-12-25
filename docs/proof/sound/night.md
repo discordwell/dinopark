@@ -78,7 +78,7 @@ Rendered by `node tools/sound/table.ts`: each row alone in the night's space, a 
 | `step.crouch` | You are creeping | footstep (crouch) | seen at half the distance (HUNTER_SIGHT.crouchShare 0.5) | 5 | 1.23 | -40.9 | -53.7 | -50.2 | -48.4 | -54.2 | 125 | 178 | 0 | `crank.torn` 2.1 + 9.1 | [png](night/step.crouch.png) |
 | `player.die` | You are dead | hit (you) | you | 1 | 1.51 | -6.0 | -23.3 | -18.8 | -15.9 | -19.2 | 63 | 192 | 271 | `animal.flinch:stegosaurus` 4.1 + 6.7 | [png](night/player.die.png) |
 | `player.wake` | You are back | reloaded | you | 3 | 1.65 | -7.7 | -24.7 | -21.5 | -19.1 | -21.5 | 63 | 177 | 611 | `animal.flinch:tyrannosaurus` 2.9 + 8.4 | [png](night/player.wake.png) |
-| `member.step` | A man steps in front of you | steppedIn | beside you | 2 | 1.55 | -10.7 | -29.5 | -23.5 | -21.3 | -21.5 | 500 | 647 | 180 | `jeep.brakes` 5.6 + 4.4 | [png](night/member.step.png) |
+| `member.step` | A man steps in front of you | steppedIn | beside you | 2 | 1.55 | -10.7 | -29.5 | -23.5 | -21.3 | -21.5 | 500 | 647 | 180 | `jeep.horn` 2.6 + 3.4 | [png](night/member.step.png) |
 | `member.hit` | He took it for you | hit (a member) | beside you | 1 | 1.25 | -2.9 | -17.6 | -14.7 | -11.9 | -16.0 | 63 | 180 | 65 | `gate.claws` 4.3 + 5.6 | [png](night/member.hit.png) |
 | `member.die` | He is dead | hit (a member, died), after member.hit | beside you | 3 | 2.58 | -16.1 | -34.7 | -31.5 | -24.9 | -25.1 | 1000 | 1030 | 50 | `gate.scrapes` 3.6 + 6.6 | [png](night/member.die.png) |
 | `player.hurt` | You are hurt: the next one kills | hurt | you | 1 | 1.42 | -7.0 | -19.2 | -18.3 | -14.1 | -23.6 | 63 | 99 | 25 | `alarm.dies` 4.8 + 4.2 | [png](night/player.hurt.png) |
@@ -161,9 +161,10 @@ Rendered by `node tools/sound/table.ts`: each row alone in the night's space, a 
 | `jeep.drives` | It goes | every 0.9 s | 100 m, to an animal | 5 | 2.33 | -6.0 | -17.8 | -16.2 | -13.7 | -17.9 | 63 | 136 | 361 | `jeep.rolls` 2.3 + 3.8 | [png](night/jeep.drives.png) |
 | `jeep.bites` | It goes where I turn it | the wheel over at a pace | under him, on that side | 3 | 0.90 | -9.1 | -26.3 | -20.2 | -18.3 | -18.7 | 2000 | 1825 | 50 | `find.lets` 4.3 + 2.9 | [png](night/jeep.bites.png) |
 | `jeep.verge` | It is off the road on this side | the first jeep drawing to the verge | under him, on that side | 3 | 1.89 | -6.2 | -21.3 | -18.6 | -17.2 | -22.3 | 63 | 127 | 15 | `animal.stumble:triceratops` 3.1 + 4.7 | [png](night/jeep.verge.png) |
+| `jeep.horn` | That was me, and everything has heard it | a click at the wheel | 110 m, by what hunts | 4 | 0.90 | -4.2 | -16.2 | -12.8 | -11.3 | -11.4 | 500 | 740 | 20 | `member.step` 2.6 + 3.4 | [png](night/jeep.horn.png) |
 | `jeep.brakes` | Something is in the way | jeep brakes | you, in it | 4 | 1.49 | -21.9 | -39.1 | -32.2 | -30.0 | -30.2 | 2000 | 1433 | 120 | `find.lets` 1.5 + 7.0 | [png](night/jeep.brakes.png) |
 | `jeep.stops` | It goes no farther | jeep stops | you, in it | 2 | 1.96 | -3.6 | -18.7 | -18.0 | -15.3 | -18.8 | 63 | 227 | 296 | `animal.near:tyrannosaurus` 2.9 + 6.8 | [png](night/jeep.stops.png) |
-| `jeep.cools` | It is dead, and hot | every 1.7 s for half a minute | near it | 5 | 1.99 | -12.1 | -32.9 | -25.5 | -21.3 | -21.7 | 4000 | 3380 | 246 | `pack.chitter` 1.8 + 9.0 | [png](night/jeep.cools.png) |
+| `jeep.cools` | It is dead, and hot | every 1.7 s for half a minute | near it | 5 | 1.99 | -12.1 | -32.9 | -25.5 | -21.3 | -21.7 | 4000 | 3380 | 246 | `pack.chitter:leap` 1.8 + 9.0 | [png](night/jeep.cools.png) |
 | `jeep.struck` | They are at it | jeep struck | 60 m | 2 | 1.61 | -3.2 | -20.3 | -17.1 | -13.2 | -18.7 | 125 | 135 | 5 | `jeep.coughs` 2.4 + 4.0 | [png](night/jeep.struck.png) |
 | `jeep.glass` | One of its lamps is gone | jeep dark | 60 m | 3 | 1.49 | -4.9 | -23.6 | -16.1 | -12.0 | -13.6 | 4000 | 5640 | 25 | `pack.chitter` 3.2 + 5.6 | [png](night/jeep.glass.png) |
 | `cable.horn` | The gondola is about to move, and everything near knows it | cable horn (the lever is home) | 80 m, to an animal | 2 | 2.53 | -8.0 | -19.6 | -15.1 | -14.0 | -14.3 | 250 | 448 | 65 | `jeep.starter` 4.7 + 3.4 | [png](night/cable.horn.png) |
@@ -258,7 +259,7 @@ Rendered by `node tools/sound/table.ts`: each row alone in the night's space, a 
 | `bed:insects` | The night's insects | outside at night | everywhere | 5 | 39.92 | -25.7 | -47.5 | -40.8 | -35.8 | -36.5 | 4000 | 4426 | 1288 |  | [png](night/bed_insects.png) |
 | `bed:calls` | The night's calls | outside at night | everywhere | 5 | 22.49 | -17.8 | -42.6 | -31.9 | -28.2 | -28.8 | 500 | 360 | 20226 |  | [png](night/bed_calls.png) |
 
-### Pairs a person could confuse (77)
+### Pairs a person could confuse (78)
 
 Two rows whose third-octave profiles differ by less than 4 dB on average (colour) and whose loudness every 20 ms from their starts differs by less than 5 dB on average (shape) over the 20 ms steps where either is within 20 dB of its loudest (the sound, not the night's reverb after it), both floored at -30 dB under their loudest. Rows of the same sound (an animal's hiss and its roused hiss; held rows that tell the same thing, as one sound at two distances) are not compared.
 
@@ -290,6 +291,7 @@ Two rows whose third-octave profiles differ by less than 4 dB on average (colour
 - `room.hum` and `hall.dims`: colour 2.9 dB, shape 2.8 dB apart
 - `relay.already` and `gate.slam`: colour 3.1 dB, shape 2.7 dB apart
 - `hall.dims` and `relay.hold`: colour 3.0 dB, shape 2.9 dB apart
+- `member.step` and `jeep.horn`: colour 2.6 dB, shape 3.4 dB apart
 - `cable.clunk` and `animal.overhead:velociraptor`: colour 3.5 dB, shape 2.5 dB apart
 - `jeep.catches` and `cable.starts`: colour 2.6 dB, shape 3.4 dB apart
 - `jeep.rolls` and `jeep.drives`: colour 2.3 dB, shape 3.8 dB apart
@@ -340,7 +342,7 @@ Two rows whose third-octave profiles differ by less than 4 dB on average (colour
 - `gate.claws` and `rifle.shot`: colour 3.9 dB, shape 5.0 dB apart
 - `animal.step:triceratops` and `jeep.door`: colour 3.9 dB, shape 5.0 dB apart
 
-### Louder than they deserve (163)
+### Louder than they deserve (164)
 
 A row whose loudest moment is more than 3 LU over a row that deserves more, with the one it outshouts most and how many it outshouts.
 
@@ -459,6 +461,7 @@ A row whose loudest moment is more than 3 LU over a row that deserves more, with
 - `jeep.drives` is 16.6 LU over `hall.give` (and 153 more)
 - `jeep.bites` is 12.1 LU over `hall.give` (and 14 more)
 - `jeep.verge` is 13.1 LU over `hall.give` (and 18 more)
+- `jeep.horn` is 19.0 LU over `hall.give` (and 109 more)
 - `jeep.stops` is 4.1 LU over `pane.gives` (and 0 more)
 - `jeep.cools` is 9.1 LU over `hall.give` (and 48 more)
 - `jeep.struck` is 6.2 LU over `pane.gives` (and 1 more)

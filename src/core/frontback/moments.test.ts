@@ -4,8 +4,9 @@ import { parkShape } from '../keep/parkShape.ts'
 import { TODAY } from '../keep/shape.ts'
 import { SCENERY } from '../data/scenery.ts'
 import { act, type Put } from './actions.ts'
+import { readCoasters } from './coasterRead.ts'
 import { cutOn, happenedTo, isleDay, momentsOf, onTheSpot } from './moments.ts'
-import { N, xOf, yOf, type FbPark, type FbPen, type Had } from './park.ts'
+import { N, penById, xOf, yOf, type FbPark, type FbPen, type Had } from './park.ts'
 import { castIs, castOf, cornerSpot, refusedAt } from './pieces.ts'
 
 const zoo = (): FbPark => ({ ...playRunning(5, 'careful', { days: 9, leaves: true }).run.park, cashM: 50 })
@@ -30,6 +31,15 @@ describe('the statue of a moment (R349)', () => {
     expect(read.pens.find((p) => p.id === pen.id)!.had).toEqual(set.park.pens.find((p) => p.id === pen.id)!.had)
     expect(castIs(pen, castOf(pen, statue))).toEqual({ look: 1, moment: { what: 'out', when: out.when } })
     expect(onTheSpot({ ...statue, spot: cornerSpot(0) })).toBe(false)
+  })
+
+  it('what one does beside a ride is of the day from which both stood there, and not of the ride\'s first (day-3, D69)', () => {
+    const { park } = playRunning(5, 'careful', { days: 9, coasters: 'good', leaves: true }).run
+    const [with_] = park.coasters!.flatMap((c) => (readCoasters(park).get(c.id)?.answers ?? []).map((a) => ({ open: c.open!, pen: penById(park, a.pen)! })))
+    const { open, pen } = with_!, when = (p: FbPen): string => momentsOf(park, p, 'zoo', String).find((h) => h.what === 'beside')!.when
+    expect(pen.stands).toBeLessThanOrEqual(park.day)
+    expect(when({ ...pen, stands: 0 })).toBe(String(open))
+    expect(when({ ...pen, stands: open + 3 })).toBe(String(open + 3))
   })
 
   it('the same day in the zoo and on the island are two days', () => {

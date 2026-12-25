@@ -25,6 +25,7 @@ import { PLATES, PLATE_MAX, SCENERY, SCENERY_SELLS, type SceneryKind } from '../
 import { WALK, WALK_PIECES } from '../data/corners.ts'
 import { lookOfPen } from './corners.ts'
 import { cutOn, happenedTo } from './moments.ts'
+import { unsell, withSold } from './sold.ts'
 import { CRATE_WOODS } from '../data/theMove.ts'
 import { carried, castIs, castOf, hasCome, refusedAt, remembered, settled, worthM, type Unfit } from './pieces.ts'
 
@@ -34,7 +35,8 @@ export type Action =
   | { readonly type: 'pen'; readonly species: SpeciesId; readonly corner: number; readonly turn: Turn; readonly fence: FenceKind; /** On the island: what it was born with (R290). */ readonly genes?: Genes }
   | { readonly type: 'building'; readonly kind: PlaceableBuilding; readonly corner: number; readonly turn: Turn }
   | { readonly type: 'move'; readonly id: number; readonly corner: number; readonly turn: Turn }
-  | { readonly type: 'sell'; readonly id: number }
+  /** `back`: by the player's own hand on its card, to be had back while the day lasts (sold.ts): not what an offer takes for more, nor what goes into a crate. */
+  | { readonly type: 'sell'; readonly id: number; readonly back?: true }
   | { readonly type: 'fence'; readonly id: number; readonly fence: FenceKind }
   | { readonly type: 'certify'; readonly id: number; readonly weapons: number }
   | { readonly type: 'rename'; readonly id: number; readonly name: string }
@@ -73,6 +75,8 @@ export type Action =
   | { readonly type: 'plate'; readonly id: number; readonly text: string }
   /** The crate one of them will travel in painted: a pen's animal, or one bought into a crate (`ahead`). */
   | { readonly type: 'wood'; readonly id: number; readonly ahead?: true; readonly wood: number }
+  /** The last thing sold today put back as it was, for what it brought (sold.ts). */
+  | { readonly type: 'unsell' }
   /** The animal for sale bought straight into a crate: no ground is wanted for it here, and it goes along. */
   | { readonly type: 'ahead' }
 
@@ -312,7 +316,7 @@ const ATTENDED: Partial<Readonly<Record<Action['type'], AttentionAct>>> = { rena
  * with an exhibit animal is counted in its attention (R150).
  */
 export function act(park: FbPark, action: Action): Outcome {
-  const out = rule(park, action)
+  const done = rule(park, action), out = done.ok && action.type === 'sell' && action.back ? { ...done, park: withSold(park, done.park, action.id, -done.priceM) } : done
   if (out.ok && out.park.kind !== park.kind) {
     // Whatever was built: nobody's home goes from round a ride's glass, no train may strike it, and no cabin the glass.
     const struck = glassLeft(park, out.park) ?? (park.coasters?.length ? coastersClear(out.park) : null) ?? (out.park.lines?.length && tunnelsOf(out.park).length ? linesClear(out.park) : null)
@@ -333,7 +337,7 @@ function rule(park: FbPark, action: Action): Outcome {
       const sp = FB_SPECIES[action.species]
       if (sp.round > park.round) return refuse({ code: 'not-yet', round: sp.round })
       const draft = draftOf(park)
-      const pen: FbPen = { id: park.nextId, species: action.species, corner: action.corner, turn: action.turn, fence: action.fence, name: defaultName(park), ...(action.genes ? { genes: action.genes } : {}) }
+      const pen: FbPen = { id: park.nextId, species: action.species, corner: action.corner, turn: action.turn, fence: action.fence, name: defaultName(park), stands: park.day, ...(action.genes ? { genes: action.genes } : {}) }
       const stood = standPen(draft, park, pen, -1)
       if ('code' in stood) return refuse(stood)
       // R148: the first pen placed, where towers are in force, whose platform shares sights with another's.
@@ -372,7 +376,7 @@ function rule(park: FbPark, action: Action): Outcome {
       prune(draft)
       const lifted: FbPark = { ...draft }
       if (pen) {
-        const moved: FbPen = { ...pen, corner: action.corner, turn: action.turn }
+        const moved: FbPen = { ...pen, corner: action.corner, turn: action.turn, stands: park.day }
         const stood = standPen(draft, lifted, moved, -1)
         if ('code' in stood) return refuse(stood)
         if (draft.decor) draft.decor = carried(draft.decor, pen, moved)
@@ -528,6 +532,7 @@ function rule(park: FbPark, action: Action): Outcome {
       if (pens !== park.pens) draft.pens = [...pens]
       return finish(draft, priceM, NONE)
     }
+    case 'unsell': return unsell(park, (draft, priceM) => finish(draft, priceM, NONE))
     case 'plate': {
       const on = park.decor?.find((p) => p.id === action.id), text = action.text.replace(/\s+/g, ' ').trim().slice(0, PLATE_MAX)
       if (!on || !PLATES.has(on.kind)) return refuse({ code: 'unknown', id: action.id })

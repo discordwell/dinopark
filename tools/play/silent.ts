@@ -60,7 +60,7 @@ export function silences(seed: number, days: number, minutes: number, way: 'snea
     if (seconds > SECONDS && lastAct !== null) out[which].push({ seconds: Math.round(seconds), at: Math.round((r.since - began) / TICK_HZ), leg: legOf(lastAct), where: whereOf(lastAct), metres: Math.round(r.metres), from: [Math.round(r.from.x), Math.round(r.from.z)], to: [Math.round(last!.x), Math.round(last!.z)], nearest: Math.round(r.near) })
     runs[which] = { since: tick, metres: 0, from: last ?? { x: 0, z: 0 }, near: Infinity }
   }
-  const row = playNight(seed, days, way, minutes, () => {}, undefined, (act, events, tick) => {
+  const row = playNight(seed, days, way, minutes, () => {}, undefined, undefined, undefined, (act, events, tick) => {
     ticks = tick
     const t = tick / TICK_HZ, b = act.breach, p = b.player.at
     ctx.currentTime = t

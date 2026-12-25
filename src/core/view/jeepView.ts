@@ -9,11 +9,12 @@ import type { BreachLevel } from '../../contract/level.ts'
 import type { EntityView, FirstPersonView, LampView, OpeningMoment, SoundCue, Vec3 } from '../../contract/view.ts'
 import { JEEP } from '../data/journey.ts'
 import { WARNING } from '../data/look.ts'
+import { REVOLVER } from '../data/ownHands.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import * as exact from '../geom/exactMath.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
 import { topAt } from '../ground/world.ts'
-import { lampsOf, onJeep, seatedShare, signals, wantOf } from '../journey/jeep.ts'
+import { lampsOf, onJeep, seatedShare, shellsOn, signals, wantOf } from '../journey/jeep.ts'
 import { entity, v3 } from './parkPlan.ts'
 import { pointAlong } from '../journey/roadLine.ts'
 
@@ -36,6 +37,9 @@ export function jeepEntities(level: BreachLevel, b: BreachState): EntityView[] {
       entity(`jeep:${id}`, 'jeep.road', v3(n.at.x, y, n.at.z), { facing: facingOf(n.yaw), variant: (waits || left || (sits > 0 && !within) ? 1 : 0) + (within ? 2 : 0) + 4 * lampsOf(n) + 16 * struck }),
       entity(`jeep:wheel:${id}`, 'jeep.wheel', v3(hub.x, y + WHEEL_AT.y, hub.z), { facing: facingOf(n.yaw), tilt: -WHEEL_AT.lean, clip: 'turn', clipTime: Math.PI + turn }),
       ...(within && blinks(b, signals(road, n)) !== 0 ? [((hand: 1 | -1) => { const p = onJeep(n, { ahead: SIGNAL_AT.z, right: -SIGNAL_AT.x + hand * SIGNAL_AT.aside }); return entity(`jeep:signal:${id}`, 'jeep.part', v3(p.x, y + SIGNAL_AT.y, p.z), { facing: facingOf(n.yaw), variant: hand < 0 ? 2 : 3 }) })(blinks(b, signals(road, n)) as 1 | -1)] : []),
+      // R375: the dressing on the seat beside his, until his hand has it.
+      ...(n.took === true ? [] : [((p) => entity(`jeep:roll:${id}`, 'prop.rounds', v3(p.x, y + JEEP.roll.high, p.z), { facing: facingOf(n.yaw) + 0.5, variant: REVOLVER.chambers + 2 }))(onJeep(n, JEEP.roll))]),
+      ...(!shellsOn(b, n) ? [] : [((p) => entity(`jeep:shells:${id}`, 'prop.rounds', v3(p.x, y + JEEP.shells.high, p.z), { facing: facingOf(n.yaw) + 1.1, variant: JEEP.shells.rounds }))(onJeep(n, JEEP.shells))]),
       // Whoever had the key goes on lying there without it.
       ...(wants !== undefined && (!taken || wants.what === 'key') ? [entity(`jeep:part:${id}`, wants.what === 'key' ? 'person.keeper' : 'jeep.part', v3(wants.at.x, topAt(level, wants.at), wants.at.z), wants.what === 'key' ? { clip: 'death', clipTime: 60, facing: id + 1.3 } : { variant: wants.what === 'wheel' ? 1 : 0, facing: along(wants.at) })] : []),
     ]
@@ -67,7 +71,7 @@ export function jeepHands({ level, breach: b }: BreachAct): { readonly left: Vec
   const sits = b.player.jeep
   if (sits === undefined || level.road === undefined) return null
   const n = b.jeeps![sits.id]!
-  if (n.dead !== undefined) return null
+  if (n.dead !== undefined || n.flat !== undefined) return null
   const y = topAt(level, n.at), turn = wheelTurn(level, n), lean = WHEEL_AT.lean
   // Round the rim from its top, to the right as he sits; its top leans away from him.
   const on = (a: number): Vec3 => {
@@ -81,7 +85,7 @@ export function jeepHands({ level, breach: b }: BreachAct): { readonly left: Vec
 /** The jeep he is driven in, once he sits and it rolls. */
 export function ridesIn(b: BreachState): FirstPersonView['rides'] {
   const s = b.player.jeep, pace = s === undefined ? 0 : (b.jeeps![s.id]!.road?.pace ?? 0)
-  return s === undefined || s.leaves !== undefined || pace === 0 ? undefined : { entities: [`jeep:${s.id}`, `jeep:wheel:${s.id}`, `jeep:signal:${s.id}`], lamps: `lamp:jeep:${s.id}:` }
+  return s === undefined || s.leaves !== undefined || pace === 0 ? undefined : { entities: [`jeep:${s.id}`, `jeep:wheel:${s.id}`, `jeep:signal:${s.id}`, `jeep:roll:${s.id}`, `jeep:shells:${s.id}`], lamps: `lamp:jeep:${s.id}:` }
 }
 
 /** Its lamps: two pools on the road before it, near and far; the one that was left on, and the light inside its open door. */
@@ -143,7 +147,7 @@ export function jeepMoments(level: BreachLevel, b: BreachState, seconds: number)
 
 const HEARD: Readonly<Record<JeepEvent['what'], readonly [SoundCue['sound'], number] | null>> = {
   in: ['jeep.door', 1], out: ['jeep.door', 1], part: ['rack.take', 0.8], fits: ['jeep.fits', 1], turns: ['jeep.starter', 1], dead: ['jeep.dead', 0.8], coughs: ['jeep.coughs', 1], catches: ['jeep.catches', 1],
-  brakes: ['jeep.brakes', 1], held: null, stops: ['jeep.stops', 1], struck: ['jeep.struck', 1], dark: ['jeep.glass', 1], bites: ['jeep.bites', 1], verge: ['jeep.verge', 1],
+  brakes: ['jeep.brakes', 1], held: null, stops: ['jeep.stops', 1], struck: ['jeep.struck', 1], dark: ['jeep.glass', 1], bites: ['jeep.bites', 1], verge: ['jeep.verge', 1], horn: ['jeep.horn', 1],
 }
 /** What one of its doings sounds like, from where it is. */
 export function jeepCues(e: JeepEvent): SoundCue[] {

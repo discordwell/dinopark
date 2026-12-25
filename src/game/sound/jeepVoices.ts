@@ -95,6 +95,17 @@ export const JEEP_VOICE: Readonly<Record<JeepCue, (s: Strike) => void>> = {
     noise(s, s.t, v.seconds + 0.05).connect(filter(s.ctx, 'lowpass', v.hz * 2.4, 0.8)).connect(tremolo(s, 17, 0.7, v.seconds)).connect(e).connect(i.out)
     for (let k = 0; k < v.thuds; k++) { const t = s.t + (v.seconds * (k + 0.5 * s.rng())) / v.thuds, g = envelope(s.ctx), o = osc(s, 'sine', v.thudHz, t, 0.2); strike(g.gain, t, 0.8, 0.005, 0.14); o.connect(g).connect(i.out) }
   },
+  'jeep.horn': (s) => {
+    const v = J.horn, i = into(s, v.level), e = envelope(s.ctx), grit = shaper(s.ctx, 3)
+    swell(e.gain, s.t, 0.8, 0.018, v.seconds, 0.09)
+    grit.connect(filter(s.ctx, 'bandpass', 1150, 0.55)).connect(e).connect(i.out)
+    for (const [k, hz] of v.hz.entries()) {
+      const o = osc(s, 'sawtooth', hz * 0.97, s.t, v.seconds + 0.1)
+      o.frequency.linearRampToValueAtTime(hz, s.t + 0.05)
+      o.connect(gain(s.ctx, k === 0 ? 0.6 : 0.5)).connect(grit)
+      osc(s, 'square', hz * 2.003, s.t, v.seconds + 0.1).connect(gain(s.ctx, 0.12)).connect(grit)
+    }
+  },
   'jeep.brakes': (s) => {
     const v = J.brakes, i = into(s, v.level), e = envelope(s.ctx), o = osc(s, 'sawtooth', v.hz[0], s.t, v.seconds)
     o.frequency.linearRampToValueAtTime(v.hz[1], s.t + v.seconds)

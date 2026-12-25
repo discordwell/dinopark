@@ -7,6 +7,7 @@ import { IDLE_INPUT, type FirstPersonInput } from '../../contract/breach.ts'
 import type { BreachAct } from '../../contract/game.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import { wrapAngle } from '../breach/player.ts'
+import { usableOf } from '../breach/usable.ts'
 import { PROWLERS } from '../data/prowl.ts'
 import { seenShare } from '../ground/sight.ts'
 import { feetOf, groundAt } from '../ground/world.ts'
@@ -87,13 +88,16 @@ export function nextDriverStep(act: BreachAct, skill: number, given: DriverMind,
   if (down !== null) return down
   const { low, ...up } = given, mind: DriverMind = low === undefined ? up : { ...up, bold: (act.breach.tick as number) + DRIVER.big.goes * TICK_HZ }
   const { level, breach: b } = act, { road } = level, tick = b.tick as number
-  const sneaks = (m: DriverMind, way?: FirstPersonInput): { input: FirstPersonInput; mind: DriverMind } => { const s = nextSneakStep(act, skill, m.sneak, way); return { input: s.input, mind: { ...m, sneak: s.mind } } }
+  // R375: hurt, with a dressing in his coat and nothing about that he knows of, he winds that on wherever he stands (breachBot.ts), and goes or hides on after it.
+  const winds = b.hurt !== undefined && b.hands?.roll === true && usableOf(level, b)?.kind === 'arm'
+  const sneaks = (m: DriverMind, way?: FirstPersonInput): { input: FirstPersonInput; mind: DriverMind } => { const s = nextSneakStep(act, skill, m.sneak, winds ? undefined : way); return { input: s.input, mind: { ...m, sneak: s.mind } } }
   if (road === undefined || b.jeeps === undefined || b.jeeps.length === 0 || mind.over === true || !drives) return sneaks(mind)
   const n = b.jeeps[0]!, sits = b.player.jeep, over: DriverMind = { sneak: mind.sneak, over: true }
   if (sits !== undefined) {
     if (sits.leaves !== undefined) return { input: IDLE_INPUT, mind }
     if (n.dead !== undefined) return { input: { ...IDLE_INPUT, use: tick % 2 === 0 }, mind }
-    if (!n.runs) return { input: { ...IDLE_INPUT, use: true }, mind }
+    // Hurt, he winds on what lay on the seat first; then lets go of the key that did it, and turns the jeep's.
+    if (!n.runs) return { input: { ...IDLE_INPUT, use: n.wound !== true || b.hurt !== undefined }, mind }
     const hands = armsByHand(road), k = hands.indexOf(armFor(road, n.at)), side = hands.length === 1 ? 0 : k === 0 ? -1.2 : k === hands.length - 1 ? 1.2 : 0
     const off = n.road?.off ?? 0
     // One has barked at his window: two times in three he has the wheel over in time, into it.
@@ -101,6 +105,8 @@ export function nextDriverStep(act: BreachAct, skill: number, given: DriverMind,
     return { input: { ...IDLE_INPUT, moveZ: 1, moveX: Math.abs(side - off) < 0.15 ? 0 : side > off ? 1 : -1 }, mind }
   }
   if (n.dead !== undefined) {
+    // Driven to the very gate, he goes in at it.
+    if (n.road !== undefined && road.blocks[n.road.arm]!.what === 'gate') return sneaks(over)
     // Down from it: off the road by the shortest open way that is out of its lamps, and flat till they have been.
     if (mind.down === undefined) {
       // On the side he got down on: the jeep is between him and the other.

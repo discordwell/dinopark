@@ -138,7 +138,7 @@ export function followOn(level: BreachLevel, a: Actor, mind: PairMind, i: number
   const c = mind.follows!.close
   if (c !== undefined && c.actor === a.id) {
     const d = sub(a.at, c.at), along = d.x * c.ahead.x + d.z * c.ahead.z, right = { x: -c.ahead.z, z: c.ahead.x }, hand = d.x * right.x + d.z * right.z >= 0 ? 1 : -1, off = Math.abs(d.x * right.x + d.z * right.z)
-    const want = JEEP.sill.head - noseOf(a.kind), pace = Math.max(2, Math.min(JEEP.sill.most, c.pace + (want - along) * 2.2)), near = off + Math.max(-0.12, Math.min(0.12, JEEP.sill.near - off))
+    const want = JEEP.sill.head - noseOf(a.kind), pace = Math.max(Math.min(2, c.pace - 1), Math.min(JEEP.sill.most, c.pace + (want - along) * 2.2)), near = off + Math.max(-0.12, Math.min(0.12, JEEP.sill.near - off))
     const to = add(add(c.at, scale(c.ahead, along + pace / TICK_HZ)), scale(right, hand * near)), y = groundAt(level, to)
     return { ...a, at: { x: to.x, z: to.z }, feet: y, facing: yawOf({ x: 0, z: 0 }, c.ahead), mode: 'prowl', timer: 0, /* its head up, at him */ prowl: { does: 'looks', since: a.prowl?.does === 'looks' ? a.prowl.since : tick, stage: 3 } }
   }

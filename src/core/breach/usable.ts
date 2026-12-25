@@ -28,7 +28,7 @@ import { shutThings } from './shutThings.ts'
 import { crankAt, gateAt, hatchAt, hatchOfPen, ladderAt, machineAt, type HatchAt } from './roomPlace.ts'
 import { aloft } from './aloft.ts'
 import { hallWorkAt } from './hallAt.ts'
-import { jeepUses, type JeepUse } from '../journey/jeep.ts'
+import { jeepUses, jeepWaits, type JeepUse } from '../journey/jeep.ts'
 import * as exact from '../geom/exactMath.ts'
 import { aidAt, aidPoint, packHolds, rackAt, rackPoint, refugeDark } from './power.ts'
 import { liesAt, looseNow } from './looseRounds.ts'
@@ -222,9 +222,10 @@ function upUsable(level: BreachLevel, b: UsableFrom): { readonly u: UpUsable; re
 /**
  * Whether his own hand goes to his wounded arm now (behind all else it could take, before what is shut): with nothing after him that he could know of for a little (`hurt.mindedAt`, which
  * hits.ts `mend` keeps), on his feet and with no gun open. One that lies silent for him he knows nothing of (animals/learned.ts).
+ * R375: and with a dressing in his coat in the seat of a jeep before he turns the key, where he has just found one: whoever got in hurt pressed E for his arm and started the motor.
  */
-export const armWants = (b: Pick<UsableFrom, 'tick' | 'hurt' | 'hands' | 'player' | 'rooms' | 'useHeld'>): boolean =>
-  b.hurt !== undefined && b.hands !== undefined && b.hands.binding === undefined && b.hands.open === 0 && b.player.jeep === undefined && b.rooms?.move === undefined && b.rooms?.peek === undefined &&
+export const armWants = (b: Pick<UsableFrom, 'tick' | 'hurt' | 'hands' | 'player' | 'rooms' | 'useHeld' | 'jeeps'>): boolean =>
+  b.hurt !== undefined && b.hands !== undefined && b.hands.binding === undefined && b.hands.open === 0 && (b.player.jeep === undefined || (b.hands.roll === true && jeepWaits(b))) && b.rooms?.move === undefined && b.rooms?.peek === undefined &&
   ((b.hands.arm !== undefined && b.useHeld) || b.tick - Math.max(b.hurt.at, b.hurt.mindedAt ?? 0) >= BINDING.quietSeconds * TICK_HZ)
 
 /** The one thing use works now, or null. The lever you are pulling stays it until you look well away or step off (ARM.heldDegrees). */
@@ -270,7 +271,7 @@ export function usableOf(level: BreachLevel, b: UsableFrom): Usable | null {
   if (aloft(level, b.player)) return best()
   const uses = jeepUses(level, b)
   // At the wheel the hand goes to the key or the door wherever he looks.
-  if (b.player.jeep !== undefined) { const u = uses[0]; return u === undefined ? null : { kind: 'jeep', use: u, at: { x: u.at.x, y: (b.player.feet ?? 0) + u.high, z: u.at.z } } }
+  if (b.player.jeep !== undefined) { const u = uses[0], arm = found.find((x) => x.u.kind === 'arm'); return arm !== undefined ? arm.u : u === undefined ? null : { kind: 'jeep', use: u, at: { x: u.at.x, y: (b.player.feet ?? 0) + u.high, z: u.at.z } } }
   for (const u of uses) { const off = offLook(at, yaw, u.at); if (off <= radians(ARM.roomDegrees)) found.push({ u: { kind: 'jeep', use: u, at: { x: u.at.x, y: groundAt(level, u.at) + u.high, z: u.at.z } }, off }) }
   for (const t of lockedOf(level)) if (t.zone === undefined) locked(t)
   const add = (u: Usable, metres: number): void => {

@@ -70,6 +70,8 @@ const NOTHING_DONE: LineDoes = { guests: 0, loses: [] }
 /** A test ride takes no longer than so many seconds, however long the track; and metres of half height its window shows. */
 const RIDE = { seconds: 26, half: 34, slow: 0.6 }
 const BOARDS_WITHIN = 240
+/** Points of the track behind its end that the hand's lines keep off (day-3: they lay over the very piece he was drawing). */
+const TAIL = 90, NO_RINGS: readonly number[] = []
 /** Squares behind the front of a train its middle is. */
 const MIDDLE = 0.75
 /** Half the view's height, metres, from which a train is not heard any more. */
@@ -324,7 +326,7 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
       // While it is laid only the animals that answer and what is wrong are said on the ground: the rest is on the strip.
       if (inHand && n.kind === 'sight') return []
       const p = placeOf(s, n)
-      return p ? [{ key: `${n.kind}:${n.answer?.pen ?? (n.mark?.mark === 'sight' ? n.mark.thing.key : n.mark?.mark === 'works' ? n.mark.cell : n.piece)}`, at: p, picture: n.kind === 'answer' ? 'paw' : n.kind === 'sight' ? 'eye' : n.kind === 'works' ? 'crossed' : null, worth: n.worth, ...(n.kind === 'rough' ? { text: 'Too fast' } : {}) }] : []
+      return p ? [{ key: `${n.kind}:${n.answer?.pen ?? (n.mark?.mark === 'sight' ? n.mark.thing.key : n.mark?.mark === 'works' ? n.mark.cell : n.piece)}`, at: p, picture: n.kind === 'answer' ? 'paw' : n.kind === 'sight' ? 'eye' : n.kind === 'works' ? 'crossed' : null, worth: n.worth, says: n.says, ...(n.kind === 'rough' ? { text: 'Too fast' } : {}) }] : []
     })
     const q = picked === null ? undefined : s.reading.run.pieces[picked]
     if (q) { const p = s.reading.run.points[q.b]!; out.push({ key: 'picked', at: { x: p.x * M, z: p.y * M, y: p.h + 4 }, picture: null, worth: 1, text: `${Math.round(p.h)} m` }) }
@@ -365,7 +367,7 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
         case 'camera': { const q = picked === null ? undefined : s.reading.run.pieces[picked]; if (q) { set(c.id, { camera: (s.reading.run.points[q.a]!.s + s.reading.run.points[q.b]!.s) / 2 }); host.play('ui.click') } break }
         case 'draw': if (host.act({ type: 'coaster', do: 'draw', id: c.id })) host.play('ui.card'); break
         case 'back': if (host.act({ type: 'coaster', do: 'back' })) { if (!openOne()) card = null; test = null; picked = null } break
-        case 'sell': if (host.act({ type: 'sell', id: c.id })) { card = null; test = null; host.play('ui.cash') } break
+        case 'sell': if (host.act({ type: 'sell', id: c.id, back: true })) { card = null; test = null; host.play('ui.cash') } break
       }
     },
   })
@@ -460,6 +462,10 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
     return doesKept.does
   }
   /** The lowest place in the window of a drawing where it would lie. */
+  /** The rings in sight, and what of the track leads to where the hand is, as points of the page. */
+  let rings: readonly number[] = []
+  const worksAt = (run: TrackRun, to: number): { x: number; y: number }[] =>
+    [...rings.map((c) => host.screenOf((xOf(c) + 0.5) * M, (yOf(c) + 0.5) * M, 0)), ...run.points.slice(Math.max(0, to - TAIL), to + 1).flatMap((p, k) => (k % 3 ? [] : [host.screenOf(p.x * M, p.y * M, p.h), host.screenOf(p.x * M, p.y * M, 0)]))].filter((p) => p !== null)
   const footOf = (track: readonly TrackNode[]): { x: number; y: number } | null => {
     const at = track.map((t) => host.screenOf((xOf(t.cell) + 1) * M, (yOf(t.cell) + 1) * M, 0)).filter((p) => p !== null), xs = at.map((p) => p.x)
     return at.length ? { x: (Math.min(...xs) + Math.max(...xs)) / 2, y: Math.max(...at.map((p) => p.y)) } : null
@@ -507,6 +513,7 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
     has: (id) => coasterById(host.park(), id) !== undefined,
     drawnOn: () => (hold.station && !hold.of ? chalkGround({ station: hold.station, before: whole ?? hold.before, after: whole ? [] : hold.after }) : host.park().chalk ? chalkGround(host.park().chalk!) : []),
     tests: () => test !== null && test.till === null,
+    saysAt: (x, y) => over.saysAt(x, y),
     tunes: () => coasters().filter((c) => c.open !== undefined && c.tune !== 'none').map((c) => ({ tune: c.tune, at: middleOf(c) })),
     seat: scene.seat,
     trains: () => running,
@@ -650,7 +657,7 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
           { action: 'co-home', says: COASTER_TILES.go },
         ] : undefined
         const at_ = host.screenOf(end.x * M, end.y * M, 0) ?? (asks ? { x: innerWidth / 2, y: innerHeight * 0.6 } : null), left = at_ !== null && (across ? dx - dy < 0 : at_.x > innerWidth * 0.62)
-        return { rows, at: at_ && { x: at_.x + (left ? -34 : 34), y: at_.y }, left, foot: a.add.some((n) => n.glass) ? footOf(a.add.filter((n) => n.glass)) : across && at_ ? { x: at_.x, y: at_.y + 16 } : null, ...(asks ? { asks } : {}) }
+        return { rows, at: at_ && { x: at_.x + (left ? -34 : 34), y: at_.y }, left, foot: a.add.some((n) => n.glass) ? footOf(a.add.filter((n) => n.glass)) : across && at_ ? { x: at_.x, y: at_.y + 16 } : null, ...(asks ? { asks } : { works: worksAt(run!, i!) }) }
       }
       const st = a.station
       return { rows, at: st ? host.screenOf((xOf(st.corner) + 2) * M, yOf(st.corner) * M, 6) : host.pointer().plan ? { x: host.pointer().x + 14, y: host.pointer().y } : null, left: false, foot: a.laid ? footOf(a.laid.track) : st ? host.screenOf((xOf(st.corner) + 2) * M, (yOf(st.corner) + 2) * M, 0) : null }
@@ -680,6 +687,7 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
         const s = stood(park, a.station), ok = !('code' in s) && !a.fault
         drawn = { park: ok ? (s as { park: FbPark }).park : park, id: ok ? (s as { id: number }).id : -1, station: a.station, before: NONE, add: a.laid?.before ?? NONE, after: a.laid?.after ?? NONE, look: hold.paper?.look ?? 'timber', ink: hold.paper?.ink ?? { train: 'red', rails: 'gold', posts: 'cream' }, bad: !ok, ends: [], goal: null, ...(a.laid ? { paper: a.laid } : {}) }
       }
+      rings = drawn?.ends ?? NO_RINGS
       // The empty train goes round, or over the piece just laid; each thing it passes counts as it passes.
       if (test) {
         const s = shape(), piece = test.till !== null, run = piece ? hold.station && runFor({ station: hold.station, track: hold.before }) : s?.reading.run

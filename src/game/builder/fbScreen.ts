@@ -40,7 +40,10 @@ import { uncoveredPath, weaponsHeld, weaponsNeeded } from '../../core/frontback/
 import type { SiteCell } from '../../contract/ids.ts'
 import type { Stage } from '../../gfx/stage.ts'
 import { ADVISOR_CSS, createAdvisor } from './advisor.ts'
+import { wheelThrough } from './wheelThrough.ts'
 import { createPanel, esc, money, mountOverlay } from './panels.ts'
+import './slid.ts'
+import { SURE_MS } from '../running/twice.ts'
 import { looseAt, withLoose } from './loose.ts'
 import { screenKind } from '../../core/frontback/screen.ts'
 import { HEDGE_FIRST } from '../../core/view/gardenWords.ts'
@@ -177,6 +180,8 @@ export interface FbScreen {
   reacting(): string | null
   /** One of the owner's long lines is on screen: what can wait, waits. */
   speaks(): boolean
+  /** Which of them is being read now, or null: what it is about is lit meanwhile. */
+  speaksOf(): OwnerMoment | null
   dispose(): void
 }
 
@@ -211,6 +216,7 @@ const CSS = `
 .fb-pal .turn kbd{font:700 12px system-ui;border:1.5px solid var(--ink);border-radius:4px;padding:0 5px;margin-left:auto}
 ${LETTER_CSS}.fb-marks{position:absolute;inset:0;pointer-events:none}
 .fb-name{position:absolute;padding:0;border:0;background:none;cursor:text;pointer-events:auto}
+.fb-marks.hand .fb-name{pointer-events:none}
 .fb-name:hover{outline:2px dashed #ffb928;outline-offset:1px;border-radius:4px}
 .fb-sale{position:absolute;padding:0;border:0;background:none;cursor:pointer;pointer-events:auto}
 .fb-sale b.asks{white-space:normal;width:190px;padding:6px 9px 7px;font:600 14px/1.3 system-ui,sans-serif;text-align:left}.fb-sale b.asks i{display:block;margin-top:5px;padding:4px 8px;border:2px solid #123849;border-radius:6px;background:#ffb928;font:800 14px system-ui,sans-serif;text-align:center}.fb-sale b.asks i:hover{background:#ffd057}
@@ -378,20 +384,22 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
    * took two clicks (the button grows) and the Armoury one; all three now take two, as the money moved is alike.
    */
   let certifySure: number | null = null
+  /** When either was pressed last: a click that was on its way answers neither. */
+  let pressedAt = 0
   const card = createPanel(overlay, 'fb-card', (action, data) => {
     if (action === 'move') {
       const id = Number(data.id)
-      if (moveSure === id) {
+      if (moveSure === id && performance.now() - pressedAt >= SURE_MS) {
         moveSure = null
         on.move(id)
-      } else moveSure = id
+      } else { moveSure = id; pressedAt = performance.now() }
     }
     if (action === 'certify') {
       const id = Number(data.id)
-      if (certifySure === id) {
+      if (certifySure === id && performance.now() - pressedAt >= SURE_MS) {
         certifySure = null
         on.certify(id)
-      } else certifySure = id
+      } else { certifySure = id; pressedAt = performance.now() }
     }
     if (action === 'x') on.closeCard()
   })
@@ -401,6 +409,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     if (!on.back?.()) on.putDown()
   }
   canvas.addEventListener('contextmenu', onContext)
+  wheelThrough(overlay, canvas)
   const onKey = (e: KeyboardEvent) => {
     if (e.target instanceof HTMLInputElement) return
     if (e.code === 'KeyR' && !e.repeat) on.turn()
@@ -685,10 +694,10 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       return
     }
     // A part the purse does not reach yet fills as the money comes in: something to watch while saving
-    // (39 s at the fastest speed with every button grey, play-run-2).
+    // (39 s at the fastest speed with every button grey, play-run-2). It is taken in hand all the same: what it would bring is seen before it is paid for (day-3).
     const filled = (t: PaletteTile): string => (t.affordable ? '' : ` style="--has:${Math.floor((Math.max(0, m.running.cashM) / t.priceM) * 50) * 2}%"`)
     const tiles = f.palette.map((t) =>
-      `<button class="dp-tile${t.id === held ? ' on' : ''}${t.hinted && t.id !== held ? ' wanted' : ''}${filled(t) ? ' saving' : ''}"${filled(t)} data-action="hold" data-id="${t.id}" ${t.affordable ? '' : 'disabled'} title="${esc(t.part.type === 'pen' ? tileTitle(t.part.species) : t.name)}">` +
+      `<button class="dp-tile${t.id === held ? ' on' : ''}${t.hinted && t.id !== held ? ' wanted' : ''}${filled(t) ? ' saving' : ''}"${filled(t)} data-action="hold" data-id="${t.id}" title="${esc(t.part.type === 'pen' ? tileTitle(t.part.species) : t.name)}">` +
       `${tileIcon(t)}<span class="nm"><b>${esc(t.name)}</b><span class="sub"><span class="pr">${t.fullM === null ? '' : `<s>${money(t.fullM)}</s> `}${money(t.priceM)}</span></span></span></button>`).join('')
     // The hand's turn, as a picture: the pen from above, its pale front where the deck and the gate sign go.
     const turn = m.held ? `<button class="turn" data-action="turn" title="${esc(`${BUTTON.turn} (${KEY.turn})`)}"><span class="pic" style="transform:scale(1,.58) rotate(${TURN_DEG[m.turn] + 45}deg)">${TURN_SVG}</span><b>${esc(BUTTON.turn)}</b><kbd>${esc(KEY.turn)}</kbd></button>` : ''
@@ -1025,6 +1034,8 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   let layingFrom: number | null = null
   let owner: { moment: OwnerMoment; pens: number; day: number; from: number; shown: boolean; times: number; shownAt?: number; readFor: number } | null = null
   let speaking = false
+  /** Seconds his hands have been free: a long line begins where it is not cut off at once. */
+  let idle = 0
   /** The park the last frame drew: the owner's moments are arrivals, read against it. */
   let ownerPark: FbPark | null = null
   return {
@@ -1107,8 +1118,8 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       // line covered the map while the player worked), and waits while a part is in hand.
       // Said, it goes at the next part, a part in hand, or a day run (seed 1 after core round eleven: "Underwhelmed?" stood
       // from the headline into the IPO in place of the Ice Age's sentence, no part placed after the tyrannosaur).
-      if (owner?.shown && (m.park.pens.length !== owner.pens || m.held !== null || m.park.day !== owner.day)) {
-        // Hands are seldom empty for long: one hardly begun waits and is said again whole, once (zoo-3 had the darts joke four or five times on day 1).
+      if (owner?.shown && (m.park.pens.length !== owner.pens || m.held !== null || m.park.day !== owner.day || m.inspecting !== null)) {
+        // Each is said once: one cut off before a word of it was read waits, and is said whole (day-3 had the viewing platforms three times, word for word; zoo-3 the darts joke four or five).
         if (owner.readFor < FB_VIEW.ownerBegunSeconds && owner.times < 2) owner = { ...owner, shown: false }
         else { ownerSaid.add(owner.moment); owner = null }
       }
@@ -1119,10 +1130,11 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       // to a card, and is gone for good once it has been up as long as it takes to read.
       if (owner && owner.readFor >= OWNER_LINES[owner.moment].length / FB_VIEW.readCharsPerSecond) { ownerSaid.add(owner.moment); owner = null }
       const behindCard = m.inspecting !== null
+      idle = m.held === null && !behindCard && m.running.holding !== true ? idle + seconds : 0
       // The eye is named before the owner's raptor line (and a lack before his tower line) that comes with it (the words lane's item 3; stranger N met
       // the eye's rule only after lifting a pen, the raptor line having stood in its place); the raptor line follows a beat later.
       const introFirst = intro !== null && (owner?.moment === 'expect' || owner?.moment === 'tower') && clock - intro.from < FB_VIEW.introBeatSeconds
-      const ownerNow = owner && !introFirst && !behindCard && m.held === null && clock - owner.from >= (owner.moment === 'underwhelmed' ? FB_VIEW.ownerBeatSeconds : 0) ? OWNER_LINES[owner.moment] : null
+      const ownerNow = owner && !introFirst && !behindCard && m.held === null && clock - owner.from >= (owner.moment === 'underwhelmed' ? FB_VIEW.ownerBeatSeconds : 0) && (owner.shown || owner.moment === 'clone' || idle >= FB_VIEW.ownerBeatSeconds) ? OWNER_LINES[owner.moment] : null
       // His line is an instruction, under any reaction: when it comes, the reaction goes, or a star earned by the
       // same click stood over it until the next part dropped it unread (first-half-check, seed 1's tyrannosaur
       // after core round eleven: "Biscuit is fed" in place of "Underwhelmed?").
@@ -1173,6 +1185,8 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
         advisor.instruct({ key: said.text, text: said.text, pic: said.pic, go: leads ? () => { if (!askedAt) return; askedAt.there(); if (askedAt.cells.length) glideClear(askedAt.cells) } : null, ...(moment ? { close: () => { ownerSaid.add(moment); owner = null } } : {}) })
       }
       advisor.through(m.held !== null || m.running.holding === true)
+      // With something in hand a click by a name board is for the ground under it (with a track in hand it opened the card).
+      onLand.classList.toggle('hand', m.held !== null || m.running.holding === true)
       advisor.frame(seconds)
 
       // A part taken in hand that fits nowhere in view: the view glides to the advisor's good spot, so a
@@ -1239,7 +1253,8 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       if (freshColumns && m.park.day > freshColumns.day) freshColumns = null
       lastParcel = f.parcelMaxX
       // Not under what has been built there since: the wash lay as a pale grid over a new pen's pool (zoo-3).
-      if (sale?.asks && onSale) for (let x = onSale.x; x < onSale.x + onSale.columns; x++) for (let y = 0; y < H; y++) marks.push({ cell: (y * W + x) as never, colour: '#ffb928', opacity: 0.45 })
+      // What the sign sells is seen as it is pointed at, before the click (day-3 paid $6M for "the whole field": it was three squares wide).
+      if (sale && onSale && (sale.asks || saleButton.matches(':hover'))) for (let x = onSale.x; x < onSale.x + onSale.columns; x++) for (let y = 0; y < H; y++) marks.push({ cell: (y * W + x) as never, colour: '#ffb928', opacity: 0.45 })
       if (freshColumns) for (let x = freshColumns.from;
  x <= freshColumns.to; x++) for (let y = 0; y < H; y++) if (m.park.kind[y * W + x] === KIND.free) marks.push({ cell: (y * W + x) as never, colour: '#ffb928', opacity: FB_VIEW.freshLandOpacity })
       // Every cell where the held part fits, faintly, while it is in hand (round twelve, the coordinator's hand play).
@@ -1371,6 +1386,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     },
     reacting: () => advisor.reaction(),
     speaks: () => speaking,
+    speaksOf: () => (speaking && !advisor.reacting() ? owner?.moment ?? null : null),
     spoilt: () => spoiltNamed,
     dispose() {
       handShown?.dispose()

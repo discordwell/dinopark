@@ -60,17 +60,20 @@ export function layJeeps(spec: RoadSpec, lies: Lies, huts: readonly Vec2[]): Jee
   }
 
   // ---- what stops one, on every arm
+  const free = createRng(spec.seed).fork('through')
   const blocks = lies.lines.map((l, arm): RoadBlock => {
+    const through = free.next() < J.through && spec.to[arm] !== 'town'
     let along = metresOf(l) * between(J.block)
     while (!dry(pointAlong(l, along).at) || huts.some((h) => distance(h, pointAlong(l, along).at) < 26)) along -= 5
-    const q = pointAlong(l, along), what = rng.next() < 0.5 ? 'mast' as const : 'wreck' as const
-    const across = right(q.along), lean = (rng.next() - 0.5) * 0.5
-    kept.push({ at: q.at, radius: 5.4 })
+    const across_ = rng.next() < 0.5 ? 'mast' as const : 'wreck' as const, what = through ? 'gate' as const : across_, lean = (rng.next() - 0.5) * 0.5
+    if (through) along = metresOf(l) - J.gate
+    const q = pointAlong(l, along), across = right(q.along)
+    if (what !== 'gate') kept.push({ at: q.at, radius: 5.4 })
     if (what === 'mast') {
       // A great tree, down across it, its crown in the ditch: round its root end there is room for a person.
       const yaw = exact.atan2(-across.z, across.x) + lean
       stands.push({ id: `block:${arm}:trunk`, kind: 'log', at: add(q.at, scale(across, 0.5)), radius: 0.62, half: 4.3, top: 1.25, yaw }, { id: `block:${arm}:bough`, kind: 'thicket', at: add(q.at, scale(across, 5.6)), radius: 1.9, top: 1.7, yaw: 0 })
-    } else {
+    } else if (what === 'wreck') {
       wreck(`jeep:block:${arm}:a`, add(q.at, scale(across, -1.2)), yawAlong(across) + lean)
       wreck(`jeep:block:${arm}:b`, add(add(q.at, scale(across, 2.6)), scale(q.along, 1.4)), yawAlong(q.along) + 0.9 + lean)
       stands.push({ id: `block:${arm}:load`, kind: 'crates', at: add(add(q.at, scale(across, 1)), scale(q.along, -2.4)), radius: 0.8, half: 0.6, top: 1.5, yaw: lean })
@@ -86,8 +89,10 @@ export function layJeeps(spec: RoadSpec, lies: Lies, huts: readonly Vec2[]): Jee
   // ---- the rest of them, smashed, along the arms by turns
   for (let k = 0; k < J.smashed[late]!; k++) {
     const l = lies.lines[k % lies.lines.length]!, total = metresOf(l)
-    for (let tries = 0; tries < 12; tries++) {
-      const s = total * (0.24 + 0.5 * rng.next()), q = pointAlong(l, s), hand = rng.next() < 0.5 ? 1 : -1
+    // R375 (far-6, 199: "the bite at 21:10 is still open at 28:12", on the first road he ever walked): the first road's stands where everybody comes by, before its arms part; its keeper has the white cross.
+    const trunk = late === 0 && k === 0 && lies.fork !== null ? offLine(lies.lines[0]!, lies.fork).along : null
+    for (let tries = 0; tries < 24; tries++) {
+      const s = trunk !== null && tries < 16 ? trunk * (0.42 + 0.44 * rng.next()) : total * (0.24 + 0.5 * rng.next()), q = pointAlong(l, s), hand = rng.next() < 0.5 ? 1 : -1
       const at = add(q.at, scale(right(q.along), (ROAD_LIES.half + 0.4 + 2.4 * rng.next()) * hand))
       if (!dry(at) || kept.some((x) => distance(x.at, at) < x.radius + 14) || huts.some((h) => distance(h, at) < 14) || (lies.fork !== null && distance(lies.fork, at) < 16)) continue
       wreck(`jeep:${k}`, at, yawAlong(q.along) + (rng.next() - 0.5) * 2.4)

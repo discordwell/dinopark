@@ -33,6 +33,8 @@ export interface RoomsMind {
   readonly leaving?: true
   /** Hatches it looked out of and went back down from, and until when it lets them be. */
   readonly shunned: readonly { readonly hatch: number; readonly until: number }[]
+  /** How many lids it has looked out of and gone down from again, on its way out. */
+  readonly looks?: number
   /** Stopped by something its way would have it walk through, it walks this heading until then, as a person steps back and round. */
   readonly round?: { readonly yaw: number; readonly until: number }
   /** Where something solid stopped it, and since when. */
@@ -155,7 +157,7 @@ export function roomsStep(level: BreachLevel, b: BreachState, given: RoomsMind |
       if (machineAt(level, b) !== null) return { mind, input: { ...IDLE_INPUT, use: true, yawDelta: turn(b.player.yaw, yawTo(b.player.at, crankAt(level.rooms![zone]!))) } }
       return { mind, input: toward(b, belowTo(level, zone, b.player.at, null)) }
     }
-    if (mind.leaving !== true || mind.zone !== zone) mind = { ...mind, zone, hatch: exit(level, b, zone, mind), leaving: true }
+    if (mind.leaving !== true || mind.zone !== zone) { const { looks: _l, ...rest } = mind; mind = { ...rest, zone, hatch: exit(level, b, zone, mind), leaving: true } }
     const h = level.rooms![zone]!.hatches[mind.hatch]!
     if (rooms.peek !== undefined) {
       const by = b.actors.filter((a) => a.mode !== 'dead' && a.mode !== 'stunned' && (a.pack !== null || keptPenOf(level, a) !== null) && distance(a.at, h.at) < 26 && (h.fence === 'broken' || within(a.at, squareOf(level, h)) || waitsAt(b, a, { zone, hatch: mind.hatch }) || b.attention[a.id]?.state === 'hostile'))
@@ -163,9 +165,11 @@ export function roomsStep(level: BreachLevel, b: BreachState, given: RoomsMind |
       const free = by.length === 0 && (h.hold === 'out' || h.hold === 'kept' || clearFor(level, b, h, WALKER_METRES, 5))
       const long = tick - (rooms.peek.since as number)
       if (free && long > TICK_HZ) return { mind, input: press(b, null) }
-      // Something lies there, or nothing has cleared in a minute: down again, and another.
+      // Something lies there, or nothing has cleared in a minute: down again, and another. After four of them a person goes, once none of them is at the lid (safari, seed 18: from one lid to the other and back for half an hour).
+      const looks = mind.looks ?? 0
+      if (looks >= 4 && long > 6 * TICK_HZ && by.every((a) => distance(a.at, h.at) > 6)) return { mind, input: press(b, null) }
       if ((waiting && long > 3 * TICK_HZ) || long > 60 * TICK_HZ) {
-        mind = { zone, hatch: mind.hatch, shunned: [...mind.shunned.filter((s) => s.until > tick), { hatch: mind.hatch, until: tick + 45 * TICK_HZ }], leaving: true }
+        mind = { zone, hatch: mind.hatch, shunned: [...mind.shunned.filter((s) => s.until > tick), { hatch: mind.hatch, until: tick + 45 * TICK_HZ }], leaving: true, looks: looks + 1 }
         return { mind: { ...mind, hatch: exit(level, b, zone, mind) }, input: { ...IDLE_INPUT, crouch: true } }
       }
       return { mind, input: IDLE_INPUT }
