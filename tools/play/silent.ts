@@ -5,7 +5,8 @@
  *   node tools/play/silent.ts <seed> [days=16] [minutes=120] [--way=sneak] [--names]
  *
  * One row of JSON a night: `rain`, stretches with nothing at all; `animals`, stretches without an animal heard or seen, with nothing come to and nothing found,
- * whatever else is heard (a bough, a far fire, his own voice). Each: seconds, seconds into the leg, the leg, where he was, how far he went, and what is on him.
+ * whatever else is heard (a bough, a far fire, his own voice); `plain`, the same where an animal counts as heard only at four times the least a sound is heard
+ * at all: what a person takes in over the rain (it finds the stretches a playtester wrote down, far-6, where the first two find almost none). Each: seconds, seconds into the leg, the leg, where he was, how far he went, and what is on him.
  * `--names` counts what is heard and what happens, by name. ISLES: a folder the islands are kept in.
  */
 import type { BreachAct } from '../../src/contract/game.ts'
@@ -32,7 +33,7 @@ const OWN = /^(step|breath|rain|wind|weather|drip|hands|gun|rifle|revolver|kit|h
 /** What of the rules' events is only himself going on. */
 const NOTHING = new Set(['footstep', 'stooped', 'hands', 'binds', 'bumped', 'winded', 'mapOpened', 'mapShut'])
 /** Nearer than this he has come to a thing, metres, each once a leg; a large animal stands out against the sky so far off. */
-const COMES = 9, LARGE = 45, SECONDS = 60
+const COMES = 9, LARGE = 45, SECONDS = 60, PLAIN = 4 * HEARING.leastGain
 
 interface Stretch { readonly seconds: number; readonly at: number; readonly leg: string; readonly where: string; readonly metres: number; readonly from: readonly [number, number]; readonly to: readonly [number, number]; readonly nearest: number }
 
@@ -50,11 +51,11 @@ export function silences(seed: number, days: number, minutes: number, way: 'snea
   const ctx = new NullContext(), engine = createEngine(ctx as unknown as BaseAudioContext, ctx.destination as unknown as AudioNode, seed), moments = createOpeningSounds()
   const open = new Map<string, number>([['animal.feed', 0], ['animal.coming', 0], ['animal.growl:held', 0], ['animal.stun', 0]])
   const names: Record<string, number> = {}, count = (n: string): void => void (names[n] = (names[n] ?? 0) + 1)
-  const runs = { rain: { since: 0, metres: 0, from: { x: 0, z: 0 }, near: Infinity }, animals: { since: 0, metres: 0, from: { x: 0, z: 0 }, near: Infinity } }, out: { rain: Stretch[]; animals: Stretch[] } = { rain: [], animals: [] }
+  const runs = { rain: { since: 0, metres: 0, from: { x: 0, z: 0 }, near: Infinity }, animals: { since: 0, metres: 0, from: { x: 0, z: 0 }, near: Infinity }, plain: { since: 0, metres: 0, from: { x: 0, z: 0 }, near: Infinity } }, out: { rain: Stretch[]; animals: Stretch[]; plain: Stretch[] } = { rain: [], animals: [], plain: [] }
   let level: BreachAct['level'] | null = null, began = 0, near: { at: Vec2; r: number }[] = [], last: Vec2 | null = null, state = '', lastAct: BreachAct | null = null, ticks = 0
   const legOf = (a: BreachAct): string => (a.journey!.leg.kind === 'area' ? `${a.journey!.leg.area}` : 'road')
   const whereOf = ({ breach: b }: BreachAct): string => (b.player.underground !== null ? (b.rooms?.move === undefined ? 'below' : 'ladder') : b.player.jeep !== undefined ? 'jeep' : b.player.inside !== null ? 'hut' : 'open')
-  const ends = (which: 'rain' | 'animals', tick: number): void => {
+  const ends = (which: 'rain' | 'animals' | 'plain', tick: number): void => {
     const r = runs[which], seconds = (tick - r.since) / TICK_HZ
     if (seconds > SECONDS && lastAct !== null) out[which].push({ seconds: Math.round(seconds), at: Math.round((r.since - began) / TICK_HZ), leg: legOf(lastAct), where: whereOf(lastAct), metres: Math.round(r.metres), from: [Math.round(r.from.x), Math.round(r.from.z)], to: [Math.round(last!.x), Math.round(last!.z)], nearest: Math.round(r.near) })
     runs[which] = { since: tick, metres: 0, from: last ?? { x: 0, z: 0 }, near: Infinity }
@@ -63,8 +64,8 @@ export function silences(seed: number, days: number, minutes: number, way: 'snea
     ticks = tick
     const t = tick / TICK_HZ, b = act.breach, p = b.player.at
     ctx.currentTime = t
-    let animal = false, other = false, met = false
-    if (act.level !== level) { ends('rain', tick); ends('animals', tick); level = act.level; began = tick; near = places(act); last = null }
+    let animal = false, plain = false, other = false, met = false
+    if (act.level !== level) { ends('rain', tick); ends('animals', tick); ends('plain', tick); level = act.level; began = tick; near = places(act); last = null }
     const now = `${b.player.underground !== null}${b.player.inside !== null}${b.player.jeep !== undefined}${b.player.up?.on}`
     if (now !== state) { state = now; met = true }
     for (const e of events as readonly { kind: string }[]) if (!NOTHING.has(e.kind)) { count(`e:${e.kind}`); if (['roundsTaken', 'tried', 'mended', 'shot', 'hurt', 'reloaded', 'lidOpens', 'jobDone', 'hit', 'guardSaves'].includes(e.kind)) met = true }
@@ -75,13 +76,13 @@ export function silences(seed: number, days: number, minutes: number, way: 'snea
       if (open.has(key)) open.set(key, open.get(key)! + 1)
       if (gain < HEARING.leastGain) return
       count(key)
-      if (key.startsWith('animal.') || key.startsWith('pack.')) animal = true
+      if (key.startsWith('animal.') || key.startsWith('pack.')) { animal = true; if (gain >= PLAIN) plain = true }
       else if (!OWN.test(key)) other = true
     }
     for (const h of engine.update(scene, listener, t)) hear(h.key, h.gain)
     for (const cue of [...(view.screen !== 'card' ? view.view.sounds : []), ...moments(view)] as readonly SoundCue[]) { const h = engine.cue(cue, scene, listener, t); if (h) hear(cue.sound, h.gain) }
     if ([...open.values()].some((n) => n > 0)) animal = true
-    if (!animal && tick % 6 === 0 && b.player.underground === null) {
+    if (!plain && tick % 6 === 0 && b.player.underground === null) {
       const eye = yourEye(act.level, b.player)
       for (const a of b.actors) {
         const d = distance(a.at, p)
@@ -92,15 +93,16 @@ export function silences(seed: number, days: number, minutes: number, way: 'snea
         const off = Math.atan2(-(a.at.x - p.x), -(a.at.z - p.z)) - b.player.yaw
         if (Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) > STAND.frame) continue
         const top = { ...a.at, y: feetOf(act.level, a as never) + (large ? 2.2 : 1.1) }
-        if (clear(act.level, eye, top) && (large || d <= STAND.darkMetres || inTheLight(act.level, act.park, b, top, b.tick))) { animal = true; count('seen'); break }
+        if (clear(act.level, eye, top) && (large || d <= STAND.darkMetres || inTheLight(act.level, act.park, b, top, b.tick))) { animal = plain = true; count('seen'); break }
       }
     }
     if (last !== null) for (const r of Object.values(runs)) r.metres += Math.min(3, distance(p, last))
     last = p; lastAct = act
     if (animal || met) ends('animals', tick)
+    if (plain || met) ends('plain', tick)
     if (animal || met || other) ends('rain', tick)
   })
-  ends('rain', ticks); ends('animals', ticks)
+  ends('rain', ticks); ends('animals', ticks); ends('plain', ticks)
 
   return { seed, way, ended: (row as { ended: unknown }).ended, minutes: (row as { minutes?: number }).minutes, ...out, ...(process.argv.includes('--names') ? { names: Object.fromEntries(Object.entries(names).sort((a, b) => b[1] - a[1])) } : {}) }
 }
