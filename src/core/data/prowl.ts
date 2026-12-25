@@ -14,6 +14,12 @@ export const PROWLERS = {
     everyMetres: 115,
     firstMetres: 70,
     postMetres: 190,
+    /**
+     * R369: of the rounds that came with an area's houses, `least` are walked where there are animals for them, and up to `enough` while more than `leaves` pairs are left for
+     * the rest of its ground; `outsideMetres`: how far off a stop inside a house a pair too big for it still stands to look in.
+     */
+    through: { least: 2, enough: 3, leaves: 2 },
+    outsideMetres: 13,
     /** A round's places lie within this of its pair's post or home, each leg this long, in a straight line, and `most` places at most. */
     reachMetres: 46,
     legMetres: [14, 46],

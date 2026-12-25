@@ -227,4 +227,6 @@ export type ProwlEvent = {
    * about where they lost you; 'givesUp': the long call; 'calls': it calls the other to it; 'lies': it lets itself down.
    */
   readonly what: 'contact' | 'huh' | 'sniff' | 'letsGo' | 'searches' | 'casts' | 'bark' | 'lost' | 'givesUp' | 'calls' | 'lies'
+  /** Of a 'huh': it had the smell of him, and draws it in first (far-5, 1814: crouched and still, "I did not know what gave me away"). */
+  readonly nose?: true
 }

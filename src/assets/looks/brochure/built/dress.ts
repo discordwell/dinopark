@@ -4,6 +4,7 @@ import { lettering } from '../lettering.ts'
 import { gold, ink, paper, random, tile, type Cut } from '../ink.ts'
 import { badge, banner } from '../plates.ts'
 import { HEART_DRESS } from './hearts.ts'
+import { keepersLantern } from './lantern.ts'
 import { PLACE_DRESS } from './places.ts'
 import { cream, deep, frost, teal } from './walls.ts'
 
@@ -172,6 +173,7 @@ const DRAW: Readonly<Record<DressName, (m: Cut, seed: number, size: number) => v
   staffSign(m) {
     board(m, 'STAFF', 1.9, 0.48, ink, 0.72)
   },
+  hatchSign: (m, _seed, size) => keepersLantern(m, size === 2),
   // `size`: which of ARROWS: where the heart's food, shop and washroom lie from there. It had bars for words (playtest two-1, 097).
   arrowsSign(m, _seed, size) {
     m.post(ink, 0, 1.35, 0, 0.07, 2.7, 0.06, 6)

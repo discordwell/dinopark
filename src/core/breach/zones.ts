@@ -529,7 +529,7 @@ export function layZones(act: Pick<BreachAct, 'park'>, given: BreachLevel & { re
       animals.set(mount.pen, { ...own, state: 'held' })
     }
     return {
-      pen: mount?.pen ?? (nextPen++ as PenId), hold, stall: s.box, at: s.hatch, facing: yawTo(s.hatch, s.gate), mouth: s.hatch, fence: 'whole', bed: s.bed,
+      pen: mount?.pen ?? (nextPen++ as PenId), hold, stall: s.box, at: s.hatch, facing: yawTo(s.hatch, s.faces === undefined ? s.gate : add(s.hatch, s.faces)), mouth: s.hatch, fence: 'whole', bed: s.bed,
       gate: { at: s.gate, facing: yawTo(s.gate, add(s.gate, s.out)), inside: add(s.gate, scale(s.out, -KEEPER_GATE.stepMetres)), outside: add(s.gate, scale(s.out, KEEPER_GATE.stepMetres)) },
       ...(keeps === undefined ? {} : { keeps }),
       ...(keeps === undefined || keeps.pack === null ? {} : { holder: { pack: keeps.pack, ring: keeps.ring, roundSeconds: keeps.roundSeconds } }),
@@ -616,10 +616,10 @@ export function layZones(act: Pick<BreachAct, 'park'>, given: BreachLevel & { re
   })
   const stands = (id: string, center: Vec2, radius: number): Collider => ({ id, shape: { kind: 'circle', center, radius }, blocksMove: true, blocksSight: false })
   // The block a hatch's lid leans back on, away from its gate (zone.hatch: 4 m of it, a metre and a half high): walked through until 2026-12-23.
-  const blockOf = (id: string, h: { readonly at: Vec2; readonly gate: { readonly at: Vec2 } }): Collider => {
+  const blockOf = (id: string, h: ZoneHatch): Collider => {
     const B = ROOM.hatchBlock
     const d = distance(h.at, h.gate.at)
-    const front = { x: (h.gate.at.x - h.at.x) / d, z: (h.gate.at.z - h.at.z) / d }
+    const front = h.stall !== undefined ? forward(h.facing) : { x: (h.gate.at.x - h.at.x) / d, z: (h.gate.at.z - h.at.z) / d }
     const middle = add(h.at, scale(front, -B.behindMetres))
     const half = scale({ x: -front.z, z: front.x }, (B.wideMetres - B.deepMetres) / 2)
     return { id, shape: { kind: 'wall', a: sub(middle, half), b: add(middle, half), thickness: B.deepMetres }, blocksMove: true, blocksSight: false }

@@ -564,6 +564,8 @@ function onWheel(at: { readonly x: number; readonly y: number; readonly z: numbe
   return held(p.add(v(side * 0.03, -0.062, 0.078)), v(side * -0.3, 0.66, -0.72), v(side * -0.22, -0.55, -0.8), HAND.fist)
 }
 
+/** How far under the look a waiting hand's wrist may lie, for each metre before the eye: its fingers are in the frame. */
+const SEEN_DOWN = 0.38
 /** The free hand gone out to a thing it can use (OwnHands.reach): open and a little unsure while it waits; closed on it and straining while it works it. */
 function reaching(r: Reach, s: number, hurt: boolean): Wrist {
   const at = v(r.at.x, r.at.y, r.at.z)
@@ -618,6 +620,9 @@ function reaching(r: Reach, s: number, hurt: boolean): Wrist {
   const reach = wrist.length()
   const most = working ? ARM + 0.16 : ARM
   if (reach > most) wrist.multiplyScalar(most / reach)
+  // R369: the hand gone out is how he knows that E does something (far-5, 769 and 788), so it is seen to be out: to what lies at his feet it points down from the
+  // frame's lower edge, and is not itself below it.
+  if (!working && wrist.y < SEEN_DOWN * wrist.z) { wrist.z = Math.min(wrist.z, -0.42); wrist.y = SEEN_DOWN * wrist.z }
   // Too near the eye it would fill the picture: a hand is never held against the face.
   if (far < 0.35) wrist.z = Math.min(wrist.z, -0.24)
   wrist.add(tremble)

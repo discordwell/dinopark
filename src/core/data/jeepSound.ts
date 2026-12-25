@@ -8,6 +8,7 @@ export const JEEP_SOUND = {
   door: { level: 0.6 },
   fits: { level: 0.6 },
   dead: { level: 0.5 },
+  ticks: { level: 0.28 },
   starter: { level: 0.5, hz: 96, beats: 6.4, seconds: 1.45 },
   coughs: { level: 0.75, seconds: 0.6 },
   catches: { level: 0.8, seconds: 1.5 },

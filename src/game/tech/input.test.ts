@@ -155,14 +155,24 @@ describe('R233: C under the prowling night', () => {
   const b = { prowl: [], map: null } as unknown as BreachState
   const crouched = (input: ReturnType<typeof createInput>, night: BreachState = b): boolean => breachInput(night, input.take(climbs(night))).crouch
   // Playtest one-3, 2026-12-23: "holding C only works while it is held and a tap is what keeps you down": it held C, let go and stood without
-  // knowing; later it tapped C to stand and crawled for fifty seconds. A press is one thing, however long.
-  it.each([1, 3, 20])('a press of %i ticks gets you down and you stay down; the next one gets you up', (ticks) => {
+  // knowing; later it tapped C to stand and crawled for fifty seconds. A press is one thing.
+  it.each([1, 3, 12])('a press of %i ticks gets you down and you stay down; the next one gets you up', (ticks) => {
     const input = createInput()
     const press = (): void => { input.press('KeyC', false); for (let i = 0; i < ticks; i++) crouched(input); input.release('KeyC') }
     press()
     for (let i = 0; i < 40; i++) expect(crouched(input)).toBe(true)
     press()
     for (let i = 0; i < 40; i++) expect(crouched(input)).toBe(false)
+  })
+  // Playtest far-5, 2026-12-24: it held C from step to step, let go once and pressed it again, and stood where it meant to be down.
+  it('held for half a second and longer, it is down for as long as it is held, and pressed again while up gets you down', () => {
+    const input = createInput()
+    for (const _ of [1, 2]) {
+      input.press('KeyC', false)
+      for (let i = 0; i < 40; i++) expect(crouched(input)).toBe(true)
+      input.release('KeyC')
+      for (let i = 0; i < 40; i++) expect(crouched(input)).toBe(false)
+    }
   })
   it('a run begun stands you up; the run key still down from before does not', () => {
     const input = createInput()

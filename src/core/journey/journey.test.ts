@@ -47,6 +47,8 @@ function goneOut(given: BreachAct, to?: Goal): BreachAct {
   // It opens as he stands before it, and he walks through.
   for (let i = 0; i < 40 * TICK_HZ && act.journey!.through === undefined; i++) act = step(act, { ...IDLE_INPUT, moveZ: i > 8 * TICK_HZ || road !== undefined ? 1 : 0 })
   expect(act.journey!.through?.to, 'he is through the gate').toBe(to ?? 'road')
+  // Playtest far-5, 1487 to 1492: M did nothing until the road had begun.
+  expect(step(act, { ...IDLE_INPUT, map: true }).breach.map!.raisedSeconds, 'the paper comes up outside the gate').toBeGreaterThan(0)
   // Whoever stands there and looks about, or turns back, is not taken on: "he went out by the great gate by accident" (playtest far-3, 889 to 912).
   const line = act.breach.player.at
   for (let i = 0; i < 6 * TICK_HZ; i++) act = step(act, { ...IDLE_INPUT, yawDelta: 0.05 })

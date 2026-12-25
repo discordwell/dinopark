@@ -71,6 +71,7 @@ export const JEEP_VOICE: Readonly<Record<JeepCue, (s: Strike) => void>> = {
   'jeep.door': (s) => { const i = into(s, J.door.level); sheet(i, 150, 0.22, 0.5); thump(later(i, 0.05), 105, 48, 0.2, 0.9); sheet(later(i, 0.09), 420, 0.1, 0.3) },
   'jeep.fits': (s) => { const i = into(s, J.fits.level); thump(i, 130, 60, 0.18, 0.7); sheet(later(i, 0.35), 330, 0.2, 0.5); sheet(later(i, 0.8), 240, 0.34, 0.8); thump(later(i, 0.82), 95, 45, 0.24, 0.9) },
   'jeep.dead': (s) => { const i = into(s, J.dead.level); sheet(i, 900, 0.05, 0.6); sheet(later(i, 0.11), 700, 0.05, 0.4) },
+  'jeep.ticks': (s) => sheet(into(s, J.ticks.level), 2300, 0.02, 0.5),
   'jeep.starter': (s) => starter(into(s, J.starter.level), J.starter.seconds, 1),
   'jeep.coughs': (s) => { const i = into(s, J.coughs.level); pop(i, 1); pop(later(i, 0.13), 0.7); pop(later(i, 0.21), 0.4); motor(later(i, 0.02), { hz: 20, seconds: J.coughs.seconds }, 0, 0.5) },
   'jeep.catches': (s) => {

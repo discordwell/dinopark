@@ -10,7 +10,7 @@
  */
 import type { Part, PieceNight, Plan } from '../../../../contract/houses.ts'
 import type { GivenStop } from '../../../../contract/prowl.ts'
-import { bed, box, bulb, crawl, deck, door, dress, gable, ground, hay, holed, lantern, pane, post, prop, rail, redLamp, roof, stair, tube, wall, wx, wz } from '../build.ts'
+import { bed, box, bulb, crawl, deck, door, dress, gable, ground, hay, holed, lantern, pane, post, prop, rail, redLamp, signLight, roof, stair, tube, wall, wx, wz } from '../build.ts'
 
 const PI = Math.PI
 /** A nest house's boards, over a space one creeps through; its eaves; the gutter along the opening in its roof. */
@@ -57,12 +57,14 @@ function nests(mother: boolean): Plan {
         ground(X0, Z0, 31.4, Z1, 'straw'), ground(31.4, Z0, B, Z1, 'concrete'), wx(Z1, X0, B, 'panel', { to: EAVES, thick: 0.3, open: [door(34.2, 3, 'open', 2.6), pane(16, 4, 'mesh', 2.2, 3.4)] }), wx(Z0, X0, B, 'panel', { to: EAVES, thick: 0.3, open: [pane(12, 4, 'mesh', 2.2, 3.4), door(34.2, 1.7, 'broken', 2.3)] }), wz(X0, Z0, Z1, 'panel', { to: EAVES, thick: 0.3, open: [pane(24, 5, 'mesh', 2.2, 3.4)] }), dress('eggSign', X0 - 0.2, 24, -PI / 2, F + 2.6, 1.1),
         stair(B, 22.6, B + 4, 25.4, 'e', F), rail(B, Z0 + 0.3, B, 22.6, F), rail(B, 25.4, B, Z1 - 0.3, F), rail(B + 0.2, 22.6, B + 4, 22.6, F), rail(B + 0.2, 25.4, B + 4, 25.4, F), box(32.2, 28.4, 34, 31.6, 1.3, 'crates'), prop('cart', 33.4, 15, 0.3), prop('bin', 36.2, 20.6),
         wz(31.4, 17.4, 30.6, 'stall', { to: 1.35, thick: 0.24, open: [{ at: 24, width: 1.8, from: 0, to: 1.35, fill: 'leaf' }] }), wz(31.4, Z0, 17.4, 'stall', { to: EAVES, thick: 0.24 }), wz(31.4, 30.6, Z1, 'stall', { to: EAVES, thick: 0.24, open: [pane(35, 3, 'mesh', 1.4, 2.6)] }), dress('number', 31.6, 21.4, PI / 2, 2.6),
+        // The keepers' lanterns by the lobby's two doors, and on a post by the half door.
+        dress('hatchSign', 32, Z1 + 0.15, 0, 1.6), dress('hatchSign', 35.8, Z0 - 0.15, PI, 1.6), dress('hatchSign', 31.75, 25.6, PI / 2, 0, 2),
         prop('nest', 14.4, 33.6, 2.2), hay(22, 9, 27, 11.6, 2), hay(26.8, 33, 30.4, 36, 1), box(5, 20, 6.4, 27, 1.2, 'trough'), hay(12.4, 14.6, 15.4, 16.8, 1), ...([[18, 19, 0.4], [22, 24, 1.4], [15, 24, 2.2], [24.6, 17, 3], [10, 28, 0.8], [9, 12, 2]] as const).map(([x, z, a]) => dress('strawHeap', x, z, a)),
       ] : []),
       // Round it: what was being carried in, and the beds along the guests' side.
       box(14, 1.6, 22, 4, 1.7, 'crates'), hay(50, 2, 55, 4.4, 2), box(92, 1.8, 98, 4, 1.3, 'crates'), hay(116, 2, 120, 4.4), ...bed(48, 43.4, 60, 46.6), ...bed(80, 43.4, 94, 46.6), ...bed(114, 43.4, 130, 46.6), prop('barrier', 30, 44.6, 0.2), prop('cart', 66, 44.4, 1), prop('bench', 97, 42.4), box(141.4, 30, 143.2, 36, 1.3, 'crates'),
     ],
-    lamps: [bulb(24, 24, F + 2.8), { ...bulb(47, 24, F + 2.8), beat: { every: 12, lit: 3, at: mother ? 0 : 5 } }, bulb(72, 24, F + 2.8, !mother), bulb(97, 24, F + 2.8, mother), { ...bulb(120, 24, F + 2.8), beat: { every: 15, lit: 9.4, at: 6 } }, redLamp(X1 - 0.3, 26.6, F + 2.6), tube(88, 36, F + 2.9, false)],
+    lamps: [...(mother ? [signLight(32, Z1 + 0.7), signLight(35.8, Z0 - 0.7), signLight(32.4, 25.6)] : []), bulb(24, 24, F + 2.8), { ...bulb(47, 24, F + 2.8), beat: { every: 12, lit: 3, at: mother ? 0 : 5 } }, bulb(72, 24, F + 2.8, !mother), bulb(97, 24, F + 2.8, mother), { ...bulb(120, 24, F + 2.8), beat: { every: 15, lit: 9.4, at: 6 } }, redLamp(X1 - 0.3, 26.6, F + 2.6), tube(88, 36, F + 2.9, false)],
   }
 }
 

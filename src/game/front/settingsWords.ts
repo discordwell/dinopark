@@ -42,6 +42,6 @@ export const SETTINGS_WORDS = {
     'day.pause': 'Stop the clock, start it', 'day.speed1': 'Slow', 'day.speed2': 'Fast', 'day.speed3': 'Fastest', 'day.turn': 'Turn what is in your hand', 'day.putDown': 'Put it down', 'day.undo': 'Take back the last piece of the garden',
     'day.trackUp': 'Coaster: next piece climbs', 'day.trackDown': 'Coaster: next piece falls', 'day.glass': 'A ride: right through, in glass',
     'night.forward': 'Forward', 'night.back': 'Back', 'night.left': 'Left', 'night.right': 'Right', 'night.run': 'Run', 'night.low': 'Get down, and up again', 'night.use': 'Use what your hand goes to', 'night.map': 'The map',
-    'night.fire': 'Fire', 'night.aim': 'Raise the gun', 'night.open': 'Open the gun; hold to load it', 'night.other': 'The other gun',
+    'night.fire': 'Fire', 'night.aim': 'Raise the gun', 'night.open': 'Open the gun, and load it', 'night.other': 'The other gun',
   } satisfies Record<KeyId, string>,
 } as const
