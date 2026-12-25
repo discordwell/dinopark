@@ -129,7 +129,7 @@ export function stepJeeps(level: BreachLevel, given: BreachState, asked: FirstPe
   if (road === undefined || given.jeeps === undefined || given.jeeps.length === 0) return given
   let b = given
   // E held on his own arm is not the key's, nor is it once the dressing is on, until he lets go.
-  const at = b.player.jeep?.id, winds = at !== undefined && (works === 'arm' || (asked.use && b.jeeps![at]!.wound === true)), use = works === 'arm' ? null : works, input = winds ? { ...asked, use: false } : asked
+  const at = b.player.jeep?.id, winds = at !== undefined && (works === 'arm' || ((asked.use || b.hands?.binding !== undefined) && b.jeeps![at]!.wound === true)), use = works === 'arm' ? null : works, input = winds ? { ...asked, use: false } : asked
   if (at !== undefined && winds !== (b.jeeps![at]!.wound === true)) { const { wound: _w, ...rest } = b.jeeps![at]!; b = { ...b, jeeps: b.jeeps!.map((n, i) => (i === at ? { ...rest, ...(winds ? { wound: true as const } : {}) } : n)) } }
   const say = (id: number, what: JeepEvent['what'], at = b.jeeps![id]!.at): void => void events.push({ kind: 'jeep', id, at, what })
   const set = (id: number, to: JeepNight): void => { b = { ...b, jeeps: b.jeeps!.map((n, i) => (i === id ? to : n)) } }
