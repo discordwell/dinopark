@@ -212,3 +212,17 @@ wild land next to ours, the crates, the animal bar and the build bar. `op=look&z
 `op=act` sends one of the core's island commands (`IslandAct`): the look names the query each button sends, as
 `do=set&zone=24&to=Tours`, with the screen's names for its words, and `op=help` lists them all. `do=month` ends
 the month.
+
+## Before a larger release
+
+```
+node tools/play/noWayOut.ts --islands=1010-1034 --jobs=6 [--states=dir]
+node tools/play/noWayOut.ts --islands=2001-2030 --jobs=6 --rest --players=sensible,zookeeper,hasty
+```
+
+asks of many islands, without playing a night, whether there is a place it cannot be ended from: whatever he is sent to is come to on foot, his own body goes through every gate, down and up every
+hatch and away from there, and away from wherever he begins again or a jeep leaves him; a line a leg, `BAD` with the place and what stands there. `--rest` asks the areas a scripted night seldom has.
+Take islands nobody has asked yet. `finish.ts` asks the ground alone, of a whole zoo's nights too.
+
+`node tools/play/silent.ts <seed> [days] [minutes]` plays the one who hides across an island and lists every stretch of over a minute in which he hears no animal, sees none, comes to nothing and
+finds nothing.
