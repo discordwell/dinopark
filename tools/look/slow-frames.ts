@@ -7,6 +7,7 @@
 // shows none, whatever was mended in between. Two candidates "had none" that way (far-faults 178, 2026-12-25). So each run here puts a line of its own into every fragment
 // shader, which never does anything, and the driver has seen none of them; `--warm` leaves it out, as for somebody who has played before.
 import { chromium } from 'playwright'
+import { keepPointerInPage } from '../proof/pagePointer.ts'
 
 const args = process.argv.slice(2), at = args.indexOf('--over'), over = at < 0 ? 45 : Number(args[at + 1]), address = args[0]
 if (address === undefined) throw new Error('which page?')
@@ -15,6 +16,7 @@ interface Told { readonly frames: readonly (readonly [at: number, ms: number])[]
 
 const browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] })
 const page = await (await browser.newContext({ viewport: { width: 1512, height: 860 }, deviceScaleFactor: 2 })).newPage()
+await page.addInitScript(keepPointerInPage)
 await page.addInitScript((cold: boolean) => {
   const calls: Call[] = [], gl = WebGL2RenderingContext.prototype as unknown as Record<string, (...a: unknown[]) => unknown>
   ;(window as unknown as { __calls: Call[] }).__calls = calls
