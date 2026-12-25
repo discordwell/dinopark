@@ -491,7 +491,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (ofDay(r.tick) === 0) start.onSoon?.(r, false)
     if (bigNow(r, quiet)) { enterNow({ tick: r.tick, kind: 'big' }); return }
     // As in the zoo, a test ride comes home first.
-    if (lines.has(active) && lines.now().tests()) return
+    if (lines.has(active) && lines.now().testing()) return
     const c = dueOut(r, quiet)
     if (!c) return
     if (c.held === null) return void enterNow({ tick: r.tick, kind: 'out', area: c.area, case: c.case })

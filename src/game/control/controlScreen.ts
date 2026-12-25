@@ -22,7 +22,7 @@ import { drawnWhole } from '../tech/drawnWhole.ts'
 import { CSS, callOf, createBar, type Bar } from './bar.ts'
 import { createFigures, type Figures } from './figures.ts'
 import { createControlSound } from './hear.ts'
-import { lensOf, onGround, onScreen, widened, type Box, type Lens } from '../../core/view/controlFrame.ts'
+import { lensOf, meantOn, onGround, onScreen, widened, type Box, type Lens } from '../../core/view/controlFrame.ts'
 import { drawMap, type Standing } from './map.ts'
 import { createPicture, type Hand, type Picture, type Shown } from './picture.ts'
 import { BEATS, TURN_CSS, TURN_SECONDS, createTurn, readyRoom, type Turn } from './turn.ts'
@@ -249,14 +249,12 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
   /** This screen has the glass, or is coming up in it: a click counts from here on, where it looks to be. */
   const inside = (): boolean => beat === 'fight' || (beat === 'there' && t >= BEATS.into[0])
   /** Where the glass has lain on the page as it came up, the last of them last; it is coming up, or has filled the window for less than a hand takes to answer. */
-  const lain: DOMRect[] = []
+  const lain: Box[] = []
+  const glassNow = (): Box => { const b = root.getBoundingClientRect(); return { x: b.left, y: b.top, w: b.width, h: b.height } }
   const rising = (): boolean => beat === 'there' || (beat === 'fight' && t < REACTS)
-  /**
-   * The points of this screen's own picture a point of the page may mean. The chair's turn still has it smaller, and larger at every frame: first as it
-   * lies now, then as it lay a moment ago, for whoever clicks aims at what he saw (day-3, 2026-12-25: his first two clicks were lost), then as it will lie.
-   */
+  /** The points of this screen's own picture a point of the page may mean, the likeliest first (day-3, 2026-12-25: his first two clicks were lost as the glass came up). */
   const means = (ev: PointerEvent): readonly { x: number; y: number }[] =>
-    (!rising() ? [] : [root.getBoundingClientRect(), ...lain.toReversed()]).filter((b) => b.width > 0).map((b) => ({ x: ((ev.clientX - b.left) / b.width) * width, y: ((ev.clientY - b.top) / b.height) * height })).concat({ x: ev.clientX, y: ev.clientY })
+    meantOn(rising() ? glassNow() : null, lain, { w: width, h: height }, { x: ev.clientX, y: ev.clientY })
   const onRoot = (ev: PointerEvent): { x: number; y: number } => means(ev)[0]!
   const give = (order: Order): boolean => {
     if (!inside()) return false
@@ -460,7 +458,7 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
       figures.more(AHEAD.here)
       if (beat === 'there') {
         paint()
-        if (inside()) lain.push(root.getBoundingClientRect())
+        if (inside()) lain.push(glassNow())
         if (t >= TURN_SECONDS) {
           holder.replaceChildren(root)
           turn?.dispose()

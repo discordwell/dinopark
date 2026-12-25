@@ -104,8 +104,8 @@ export interface OneRideHand extends RideHand {
 export interface AllRides extends RideHand {
   /** The squares of whatever is drawn and not built yet (R360). */
   drawnOn(): ReadonlySet<number>
-  /** An empty one goes round on its test ride: nothing gets out until it has come home. */
-  tests(): boolean
+  /** An empty one goes round on its test ride, or has come home so lately that what it came to is still being read: nothing gets out meanwhile. */
+  testing(): boolean
   /** Every train that runs now, for the animals beside it. */
   trains(): readonly TrainNow[]
   /** Every home a ride goes through in glass, and what goes through it now (R351). */
@@ -115,8 +115,11 @@ export interface AllRides extends RideHand {
   took(id: number, url: string): void
 }
 
+/** Seconds in which what a test ride came to is read. */
+const READ_SECONDS = 8
+
 export function createRideHand(host: RideHost): AllRides {
-  let clock = 0, tuneAt = 3
+  let clock = 0, tuneAt = 3, readTo = 0
   const playTune: OneRideHost['playTune'] = (tune, at, volume) => {
     const i = LINE_TUNES.indexOf(tune)
     host.play('line.tune', volume, { count: i, at })
@@ -160,6 +163,7 @@ export function createRideHand(host: RideHost): AllRides {
     frame(tick, seconds, half, mpp, runs) {
       clock += seconds
       const drawn = both.map((h) => h.frame(tick, seconds, half, mpp, runs))
+      if (both.some((h) => h.tests())) readTo = clock + READ_SECONDS
       for (const d of drawn) { if (d.still.parent !== still) still.add(d.still); if (d.moving.parent !== moving) moving.add(d.moving) }
       // Near one of their stations, one hears what it plays.
       if (clock >= tuneAt && half < LINE_SOUND.tune.fromHalfM && runs && !both.some((h) => h.tests())) {
@@ -172,7 +176,7 @@ export function createRideHand(host: RideHost): AllRides {
     card(top) { for (const h of both) h.card(top) },
     window: () => line.window() ?? coaster.window(),
     seat: (ride, car, k) => (rideById(host.park(), ride)?.kind === 'coaster' ? coaster : line).seat(ride, car, k),
-    tests: () => both.some((h) => h.tests()),
+    testing: () => clock < readTo,
     trains: () => coaster.trains(),
     glass: () => [...line.glass(), ...coaster.glass()],
     snap: () => coaster.snap(),

@@ -863,7 +863,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   const wiredNow = (): Case | null => { const p = quiet < ASKED_GAP ? undefined : run.park.pens.find((x) => x.fence === 'electric'); return p ? { kind: 'hunter', pens: [p.id], rain: false, seed: 1 } : null }
   const escapes = (): void => {
     // Nor in the middle of a test ride: it waits until that has come home (day-3: a breakout cut off the first ride of the coaster he had just built).
-    if (run.escape || options.escape === 'none' || rides.tests()) return
+    if (run.escape || options.escape === 'none' || rides.testing()) return
     const asked = options.escape === 'held' ? wiredNow() : options.escape ? askedFor(options.escape) : null, due = options.escape ? asked && { case: asked, held: options.escape === 'held' ? asked.pens[0]! : null } : dueEscape(run, quiet)
     if (!due) return
     if (due.held === null) return void take({ tick: run.tick, kind: 'out', case: due.case })
