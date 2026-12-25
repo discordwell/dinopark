@@ -103,13 +103,20 @@ export function player(way: Way): (act: BreachAct, still?: number) => FirstPerso
     return walksOn(act) ?? { ...step.input, crouch: step.input.crouch && ducks(act, step.input), sprint: step.input.moveZ > 0 && (way === 'run' || step.input.sprint) }
   }
   /** Till when he goes on upright: the careful feet stood two minutes on one spot, as they do below where something waits over a hatch, and a person would try another way. */
-  let bold = -1, read = 0
+  let bold = -1, read = 0, other = -1, shuns: BotMind['rooms']
+  const afresh = (m: BotMind): BotMind => (shuns === undefined ? m : { ...m, rooms: shuns })
   return (act, still = 0) => {
     const b = act.breach, tick = b.tick as number
     // Against a wall where he takes the way to be, upright, he looks at the paper afresh, as one does who sees the wall.
     if (still < 40 * TICK_HZ) read = 0
-    else if (still - read > 40 * TICK_HZ) { read = still; bot = FRESH_MIND }
-    if (still > 100 * TICK_HZ && tick > bold) { bold = tick + 45 * TICK_HZ; drive = CAREFUL; stand = null; over = tick }
+    else if (still - read > 40 * TICK_HZ) { read = still; bot = afresh(FRESH_MIND) }
+    // Longer still, at one way in or before a house (the safari lodge, seed 9): he tries another.
+    if (still > 160 * TICK_HZ && tick > other && b.rooms !== undefined && b.player.underground === null) {
+      other = tick + 120 * TICK_HZ
+      const in_ = bot.rooms ?? drive.sneak.bot.rooms
+      if (in_ !== undefined && in_.hatch >= 0) { shuns = { zone: in_.zone, hatch: -1, shunned: [...(shuns?.shunned ?? []), { hatch: in_.hatch, until: tick + 900 * TICK_HZ }] }; bot = afresh(FRESH_MIND); drive = { ...CAREFUL, sneak: { ...CAREFUL.sneak, bot: afresh(CAREFUL.sneak.bot) } } }
+    }
+    if (still > 100 * TICK_HZ && tick > bold) { bold = tick + 45 * TICK_HZ; drive = { ...CAREFUL, sneak: { ...CAREFUL.sneak, bot: afresh(CAREFUL.sneak.bot) } }; stand = null; over = tick }
     if (tick < bold) return aims(act, 8) ?? upright(act)
     if (way === 'sneak' || way === 'driver') return sneaks(act, way === 'driver')
     if (way === 'run') return aims(act, 6) ?? upright(act)

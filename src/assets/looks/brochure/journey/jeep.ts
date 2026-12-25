@@ -83,7 +83,8 @@ function door(m: Cut, s: number, look: JeepLook) {
       m.panel(torn ? brick : '#d94820', s * 1.18, -.136, -.049, .103, .085)
       m.surface = tile.leaflet
       m.beam(ink, [s * .02, .231, 0], [s * .273, 1.038, 0], .046)
-      m.beam(cream, [s * 1.25, .227, 0], [s * 1.25, 1.038, 0], .054)
+      // Dark, and slim: he goes by it with his eye a hand's breadth off, and in cream it stood there as a bright bar with the lamp's rings on it (playtest far-6, 3655).
+      m.beam(ink, [s * 1.25, .227, 0], [s * 1.25, 1.038, 0], .038)
       m.box(paper, s * .757, 1.051, 0, 1.046, .068, .066)
     }
     m.surface = tile.enamel
