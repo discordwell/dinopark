@@ -160,7 +160,8 @@ function clearAtFoot(h: RoomHatch, p: Vec2): boolean | null {
   const F = ROOM_ART.foot, way = tunnelWay(h), d = sub(p, h.at), r = PLAYER.radius
   const back = dot(d, way), side = Math.abs(d.x * way.z - d.z * way.x)
   if (back < -F.past + r || back > F.toRoom - r || side > F.half - r) return null
-  return side > F.rails + r || Math.abs(back + ROOM.rungsMetres) > F.thick + r
+  // Nor behind it, by its sides: led round it he stood at the blind wall with the ladder at his back and no hand (far-4, 3298; far-6, 3311 to 3320: "walked THROUGH the ladder").
+  return back > F.thick + r - ROOM.rungsMetres
 }
 
 /** Whether a body of PLAYER.radius stands clear below ground at `p`: in the room, or in a tunnel from its mouth to its ladder, and not in the doorway of the one that is `bolted`. */
@@ -276,6 +277,9 @@ export function stoodIn(room: RoomLevel, came: Vec2): Vec2 {
 /** One step below ground: taken where it ends clear, else along x or z alone, else a little to either side of where you push, else not at all. */
 export function walkBelow(room: RoomLevel, from: Vec2, delta: Vec2, bolted?: PenId): Vec2 {
   if (length(delta) > 0 && clearBelow(room, add(from, delta), bolted)) return add(from, delta)
+  // Kept standing behind a ladder, where nobody comes any more: out by whatever way he goes from the wall.
+  const foot = clearBelow(room, from) ? undefined : room.hatches.find((h) => distance(h.at, from) < ROOM_ART.foot.past + 0.5)
+  if (foot !== undefined && distance(add(from, delta), foot.at) < distance(from, foot.at)) return add(from, delta)
   for (const step of [toTheWay(room, from, delta), { x: delta.x, z: 0 }, { x: 0, z: delta.z }, aslant(delta, 1), aslant(delta, -1)]) {
     if (step !== null && length(step) > 1e-9 && clearBelow(room, add(from, step), bolted)) return add(from, step)
   }

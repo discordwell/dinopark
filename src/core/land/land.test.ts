@@ -70,7 +70,8 @@ describe('feet and edges', () => {
   it('a pen is dropped into from its guests’ wall, heard as a run is, and not climbed out of', () => {
     const top = placed(empty, add(wall, scale(out, 1.6)))
     expect(feet(top)).toBeGreaterThan(-0.3)
-    const down = seconds(top, 2.2, add(wall, scale(out, -4)))
+    // He is held at the lip for 1.7 seconds of pushing on.
+    const down = seconds(top, 3, add(wall, scale(out, -4)))
     expect(feet(down)).toBeLessThan(-0.6 * depthOf(land, pen))
     expect(eventsOf(down, 'noise').some((e) => e.noise.kind === 'sprint')).toBe(true)
     expect(feet(seconds(down, 3, add(wall, scale(out, 5))))).toBeLessThan(-0.6 * depthOf(land, pen))
