@@ -882,10 +882,13 @@ function inView(t: Tick, a: Actor): boolean {
  */
 function strikersOf(input: AnimalTickInput): Map<PackId, ActorId> {
   const p = input.player
+  // R372: the one that lay for him has the first bite.
+  const leads = new Set((input.prowl ?? []).flatMap((m) => (m.knows === 'coming' && m.leads !== undefined ? [m.leads as number] : [])))
   const off = (a: Actor): number => Math.abs(turnFrom(p.yaw, yawTo(p.at, a.at)))
   const better = (x: Actor, y: Actor): boolean => {
     const committed = (a: Actor): number => (a.mode === 'crouch' || a.mode === 'leap' ? 1 : 0)
     if (committed(x) !== committed(y)) return committed(x) > committed(y)
+    if (leads.has(x.id) !== leads.has(y.id)) return leads.has(x.id)
     if ((x.shown ?? 0) !== (y.shown ?? 0)) return (x.shown ?? 0) > (y.shown ?? 0)
     if (Math.abs(off(x) - off(y)) > EPSILON) return off(x) < off(y)
     return x.id < y.id

@@ -169,6 +169,35 @@ export const PROWLERS = {
     bodyMetres: 14, bodyNearMetres: 24,
   },
   /**
+   * R372, 2026-12-25 (animals/learned.ts; the owner: "too goofy and not horror enough", "the enemies should be intelligent"; far-5: "from about 26:00 I was more a hunter than
+   * a hunted man", 25 dead by 31 rounds, for each walked up to him): once so many of theirs lie by his gun tonight, whatever the area, all of them know what the bang and the
+   * light mean. Who hides teaches them nothing.
+   */
+  learns: {
+    after: 3,
+    /** So sure of him (`sure`) they go about him; the others come at 1. */
+    sure: 0.55,
+    /** Sure of him no farther off than this, and nothing between, it comes on as ever: turning about there is the worse of the two. */
+    inMetres: 6.5,
+    /** He looks so far past one that lies there: it is his side, or his back. */
+    backDegrees: 70,
+    /** Lying for him it is on him as he comes so near; and from so far off when he shows it his back, has his gun open or his hands full, or runs. It knows of him what it saw or heard so lately. */
+    springsMetres: 5.5, opensMetres: 13, freshSeconds: 1.5,
+    /** Behind what he has to pass: so far along his way, so far off it, out of his sight till he is as near as `hidden`; on foot at this pace, and only where it is there before him. It lies there so long. */
+    lair: { metres: [9, 27], offMetres: [1.7, 2.7, 4], hidden: 5, pace: 5.4, his: 3, apart: 4, waitsSeconds: 38, /** From there on it is not on his way any more. */ leftMetres: 28 },
+    /** Standing, he is come at from the side: the other of the two lets itself be seen, no nearer and no farther than this, every so often for so long, until his back is turned to the one that lies there, or so long. */
+    shows: { metres: [10, 21], everySeconds: 2.2, seconds: 1.4, patienceSeconds: 10, callsSeconds: 0.5, stillSeconds: 2, stillMetres: 2.5 },
+    /** Where he will be, as they take it, this many seconds on. */
+    aheadSeconds: 4,
+    /** What has fled from his gun is back after so long, where he is no farther off than this, and comes looking for him from this near; without a way to him it tries again after `againSeconds`. */
+    back: { seconds: [40, 85], fromMetres: 190, shortMetres: 13, againSeconds: 15 },
+  },
+  /**
+   * R372: from the third area of the night on they waste no breath: the "huh" is shorter, and one bark in so many is the only one. (the owner, 2026-12-21: "know the gameplay rule before
+   * breaking the gameplay rule": by then he has heard both a good many times.)
+   */
+  late: { fromArea: 3, once: 2 },
+  /**
    * 2026-12-24 (animals/ends.ts; far-1, twenty minutes in and unhurt: "the same 'huh, sniff, snort, gone' three times. By the third I was no longer afraid"): how one leaves
    * off that has lost him, by the place and the night's own chance, never as the last did that he could hear or see.
    */
@@ -239,7 +268,7 @@ export const PROWL_LOOK = {
 /** R232: a prowling pair's voices (src/game/sound/prowlVoices.ts), and how loud each cue is asked for (`volume`; the engine's law halves it with each doubling past 10 m). */
 export const PROWL_VOICES = {
   contact: { level: 0.9, hz: 1900, gapSeconds: 0.11, purrHz: 128 },
-  huh: { level: 1.5, fromHz: 290, toHz: 520, seconds: 0.24 },
+  huh: { level: 1.5, fromHz: 290, toHz: 520, seconds: 0.24, /** From the third area on. */ short: 0.11 },
   sniff: { level: 1.6, count: 4, seconds: 0.1, everySeconds: 0.19 },
   snort: { level: 1.5, seconds: 0.42 },
   seek: { level: 1.4, clicks: 9, hz: 1500, gapSeconds: [0.05, 0.17], throatHz: 86 },

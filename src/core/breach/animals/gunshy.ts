@@ -21,17 +21,18 @@ import { tickOf } from '../../ids.ts'
 import { penGround, within } from '../roomPlace.ts'
 import { yawOf } from './prowlRounds.ts'
 
-const G = PROWLERS.gun
+const G = PROWLERS.gun, LEARNS = PROWLERS.learns
 const DEGREES = Math.PI / 180
 /** What one of them is about (Actor.prowl.stage). */
-const [GOES, STOPS, TO_EDGE, PEEKS, LIES] = [0, 1, 2, 3, 4]
+export const STAGE = { goes: 0, stops: 1, toEdge: 2, peeks: 3, lies: 4 } as const
+const { goes: GOES, stops: STOPS, toEdge: TO_EDGE, peeks: PEEKS, lies: LIES } = STAGE
 const ticks = (seconds: number): number => Math.round(seconds * TICK_HZ)
 const after = (t: Tick, seconds: number): Tick => tickOf((t as number) + ticks(seconds))
 const off = (p: Vec2, yaw: number, metres: number): Vec2 => ({ x: p.x - exact.sin(yaw) * metres, z: p.z - exact.cos(yaw) * metres })
 const between = (a: number, b: number): number => Math.abs(exact.atan2(exact.sin(a - b), exact.cos(a - b)))
 
 /** What whoever fired from `at` has in his sight, standing there. */
-const sightFrom = (level: BreachLevel, at: Spot): Gunsight => gunsight(level, { x: at.x, z: at.z, y: at.y + PLAYER.eyeHeight }, G.sightMetres)
+export const sightFrom = (level: BreachLevel, at: Spot): Gunsight => gunsight(level, { x: at.x, z: at.z, y: at.y + PLAYER.eyeHeight }, G.sightMetres)
 
 /** The pair knows that gun now. `from`: where it fired, or, come upon a dead one, where whoever it looks for was. */
 export function goesShy(tick: Tick, m: PairMind, from: Spot): PairMind {
@@ -81,7 +82,7 @@ function gateOf(level: BreachLevel, at: Vec2): Vec2 | null {
 }
 
 /** The way to a place by what the gun does not see; the metres of it that it does, and whether those lead by where one fell, or in at him: breaking off by running past him at five metres it seemed to come for him. */
-function quietWay(level: BreachLevel, a: Actor, to: Spot, view: Gunsight, gun: Vec2, dead: readonly Vec2[]): { readonly way: Way; readonly shown: number; readonly wrong: boolean } | null {
+export function quietWay(level: BreachLevel, a: Actor, to: Spot, view: Gunsight, gun: Vec2, dead: readonly Vec2[]): { readonly way: Way; readonly shown: number; readonly wrong: boolean } | null {
   const off = Math.min(G.offMetres, distance(a.at, gun) - 0.5), tall = eyeOver(a.kind), by = (p: Vec2): boolean => dead.some((d) => distance(d, p) < G.byDeadMetres)
   const price = (p: Spot): number => (view.sees(p, tall) ? (by(p) ? 4 : 1) * G.dearMetres : 0) + (distance(p, gun) < off ? 3 * G.dearMetres : 0)
   const way = wayBetween(level, HUNTER(a.kind), spotOf(level, a), to, G.looksFor, price)
@@ -100,16 +101,18 @@ function quietWay(level: BreachLevel, a: Actor, to: Spot, view: Gunsight, gun: V
   return { way, shown, wrong }
 }
 
+/** The nearest open place to one that is asked for, where he has nothing of `a`: its whole body, and not on the very edge. */
+export const outOfSight = (level: BreachLevel, a: Actor, view: Gunsight, pen: Bounds | null) => (p: Vec2): Spot | null => {
+  const at = openNear(level, fitOf(a.kind), { ...p, y: groundAt(level, p) }, 0.8), tall = eyeOver(a.kind)
+  if (at === null || shutIn(level, at) !== shutIn(level, a.at) || (pen !== null && !within(at, pen))) return null
+  return [[0, 0], [0.8, 0], [-0.8, 0], [0, 0.8], [0, -0.8]].some(([x, z]) => view.sees({ x: at.x + x!, z: at.z + z!, y: at.y }, tall)) ? null : at
+}
+
 type Place = { readonly at: Spot; readonly side: boolean }
 /** Places for one of them out of the gun's sight, the best first: two on a side none fell on and none of the others takes, then the two nearest to where it stands; and where there is none, the dark. */
-function placesFor(level: BreachLevel, a: Actor, gun: Spot, dead: readonly Vec2[], others: readonly Spot[], pen: Bounds | null, waits: boolean): readonly Place[] {
-  const view = sightFrom(level, gun), tall = eyeOver(a.kind), mid = midOf(level, gun, pen), own = shutIn(level, a.at), walk = walkFrom(level, a, mid)
-  const unseen = (p: Vec2): Spot | null => {
-    const at = openNear(level, fitOf(a.kind), { ...p, y: groundAt(level, p) }, 0.8)
-    if (at === null || shutIn(level, at) !== own || (pen !== null && !within(at, pen))) return null
-    // Its whole body, and not on the very edge.
-    return [[0, 0], [0.8, 0], [-0.8, 0], [0, 0.8], [0, -0.8]].some(([x, z]) => view.sees({ x: at.x + x!, z: at.z + z!, y: at.y }, tall)) ? null : at
-  }
+export function placesFor(level: BreachLevel, a: Actor, gun: Spot, dead: readonly Vec2[], others: readonly Spot[], pen: Bounds | null, waits: boolean, faces?: number): readonly Place[] {
+  const view = sightFrom(level, gun), mid = midOf(level, gun, pen), walk = walkFrom(level, a, mid)
+  const unseen = outOfSight(level, a, view, pen)
   // What keeps it from one keeps it from those beside that.
   const best = (all: { at: Spot; score: number }[], side: boolean): Place[] => {
     const out: Place[] = []
@@ -124,7 +127,7 @@ function placesFor(level: BreachLevel, a: Actor, gun: Spot, dead: readonly Vec2[
     const yaw = yawOf(gun, at), away = Math.min(Math.PI, ...fell.map((f) => between(f, yaw))), apart = Math.min(Math.PI, ...taken.map((o) => between(o, yaw)))
     // Not both by one new side either: he shot them there one after the other (24 standing nights, 2026-12-24: four and more from one place 7 times, and once without).
     if (away < G.awayDegrees * DEGREES || apart < G.apartDegrees * DEGREES) continue
-    round.push({ at, score: 4 * Math.min(away, 2.1) + 3 * Math.min(apart, 2) - 0.35 * distance(a.at, at) - 0.4 * Math.abs(metres - 10) })
+    round.push({ at, score: 4 * Math.min(away, 2.1) + 3 * Math.min(apart, 2) + (faces === undefined ? 0 : 2 * Math.min(between(yaw, faces), 2.4)) - 0.35 * distance(a.at, at) - 0.4 * Math.abs(metres - 10) })
   }
   const near: { at: Spot; score: number }[] = []
   for (const metres of [0, 3, 6, 9, 13]) for (let k = 0; k < (metres === 0 ? 1 : 16); k++) {
@@ -223,7 +226,7 @@ const inMode = (a: Actor, prowl: Prowling): Actor => {
 const inSight = (level: BreachLevel, a: Pick<Actor, 'at' | 'feet' | 'kind'>, gun: Spot): boolean => clear(level, { x: gun.x, z: gun.z, y: gun.y + PLAYER.eyeHeight }, eyeOf(level, a))
 
 /** Whether it has that place wholly before its eyes, a step to every side of it: he had shifted half a step, and it took him for gone. */
-const empty = (level: BreachLevel, a: Actor, gun: Spot): boolean => [[0, 0], [1.6, 0], [-1.6, 0], [0, 1.6], [0, -1.6]].every(([x, z]) => inSight(level, a, { x: gun.x + x!, z: gun.z + z!, y: gun.y }))
+export const empty = (level: BreachLevel, a: Actor, gun: Spot): boolean => [[0, 0], [1.6, 0], [-1.6, 0], [0, 1.6], [0, -1.6]].every(([x, z]) => inSight(level, a, { x: gun.x + x!, z: gun.z + z!, y: gun.y }))
 
 /** The nearest place to where it lies from which it has that place before its eyes, a step or three off. */
 function edgeOf(level: BreachLevel, a: Actor, gun: Spot): Spot | null {
@@ -238,14 +241,18 @@ function edgeOf(level: BreachLevel, a: Actor, gun: Spot): Spot | null {
 }
 
 /** How fast it goes now, for its steps as they are heard. */
-export const shyPace = (m: PairMind, a: Actor, tick: Tick): number => (m.gun?.both !== undefined && tick >= m.gun.both ? G.comesPace : a.prowl?.does === 'runs' ? G.dashPace : a.prowl?.stage === TO_EDGE ? G.peekPace : G.roundPace)
+export const shyPace = (m: PairMind, a: Actor, tick: Tick): number => (m.gun?.both !== undefined && tick >= m.gun.both ? G.comesPace : a.prowl?.does === 'runs' ? G.dashPace : a.prowl?.stage === TO_EDGE ? G.peekPace : goesAt(m, a))
+/** Out of his sight: one that has to be there before him makes haste (R372), and is heard for it. */
+const goesAt = ({ gun }: PairMind, a: Actor): number => (gun?.plan !== undefined && distance(a.at, gun.at) > G.postMetres[1]! ? LEARNS.lair.pace : G.roundPace)
 
 /** One tick of one of a pair that knows that gun; `walk` takes it a step down a way (prowl.ts `down`), `turn` turns it. */
 export function shyOn(level: BreachLevel, a: Actor, mind: PairMind, tick: Tick, walk: (a: Actor, way: readonly Spot[], pace: number) => { readonly a: Actor; readonly way: readonly Spot[] }, turn: (from: number, to: number) => number): Actor {
   const g = mind.gun!, post = g.posts.find((p) => p.actor === a.id), was = a.prowl, toward = (x: Actor): Actor => ({ ...x, facing: turn(x.facing, yawOf(x.at, g.at)) })
   const doing = (does: Prowling['does'], rest: Omit<Prowling, 'does' | 'since'>): Prowling => ({ does, since: was?.does === does && was.stage === rest.stage ? was.since : tick, ...rest })
-  if (g.both !== undefined && tick >= g.both) {
-    const way = tick === g.both || was?.way === undefined || was.way.length === 0 ? (wayBetween(level, HUNTER(a.kind), spotOf(level, a), g.at, 3000)?.at.slice(1) ?? []) : was.way
+  // The one he looks at stays where he sees it, a beat longer than the one that is on its way (R372).
+  const starts = g.both === undefined ? undefined : g.shows === a.id ? after(g.both, 1.5) : g.both
+  if (starts !== undefined && tick >= starts) {
+    const way = tick === starts || was?.way === undefined || was.way.length === 0 ? (wayBetween(level, HUNTER(a.kind), spotOf(level, a), g.at, 3000)?.at.slice(1) ?? []) : was.way
     const on = walk(a, way, G.comesPace)
     return on.way.length === 0 ? inMode(toward(on.a), doing('looks', { stage: GOES })) : inMode(on.a, doing('runs', { stage: GOES, way: on.way }))
   }
@@ -261,7 +268,7 @@ export function shyOn(level: BreachLevel, a: Actor, mind: PairMind, tick: Tick, 
       return inMode(toward(a), now.until !== undefined && tick < now.until ? now : (peeks() ?? { does: 'goes', since: tick, stage: GOES, ...kept, spots: [] }))
     case TO_EDGE: {
       const on = walk(a, edge === undefined ? [] : [edge], G.peekPace)
-      return on.way.length > 0 && (tick as number) - (now.since as number) < ticks(3) ? inMode(on.a, now) : inMode(on.a, { does: 'looks', since: tick, stage: PEEKS, until: after(tick, G.peeksSeconds), ...kept })
+      return on.way.length > 0 && (tick as number) - (now.since as number) < ticks(3) ? inMode(on.a, now) : inMode(on.a, { does: 'looks', since: tick, stage: PEEKS, until: after(tick, g.shows === a.id ? LEARNS.shows.seconds : G.peeksSeconds), ...kept })
     }
     case PEEKS:
       if (tick < now.until!) return inMode(toward(a), now)
@@ -269,7 +276,8 @@ export function shyOn(level: BreachLevel, a: Actor, mind: PairMind, tick: Tick, 
     case LIES: {
       const into = g.lain === undefined ? 0 : (tick as number) - (g.lain as number) + (a.id as number) * 11
       // Not nearer than that; and not where two lie dead: there it only listens.
-      if (into > 0 && into % ticks(G.peeksEverySeconds) === 0 && into <= G.peeks * ticks(G.peeksEverySeconds) && distance(a.at, g.at) >= G.peekMetres && g.still !== true) {
+      // R372: the one that is to be seen is, again and again; one that lies where he has to pass is not.
+      if (g.shows === a.id ? (tick as number) - (now.since as number) >= ticks(LEARNS.shows.everySeconds) : g.plan === undefined && into > 0 && into % ticks(G.peeksEverySeconds) === 0 && into <= G.peeks * ticks(G.peeksEverySeconds) && distance(a.at, g.at) >= G.peekMetres && g.still !== true) {
         const to = peeks()
         if (to !== null) return inMode(a, to)
       }
@@ -278,11 +286,11 @@ export function shyOn(level: BreachLevel, a: Actor, mind: PairMind, tick: Tick, 
     default: {
       const here = spotOf(level, a), seen = inSight(level, a, g.at), fresh = now.spots === undefined || now.spots.length > 0
       // Gone out of his sight: it stops there, and looks back once.
-      if (!seen && edge !== undefined && (now.way?.length ?? 0) > 0 && distance(here, g.at) > G.peekMetres) return inMode(toward(a), { does: 'looks', since: tick, stage: STOPS, until: after(tick, G.stopsSeconds), ...kept })
+      if (!seen && edge !== undefined && (now.way?.length ?? 0) > 0 && distance(here, g.at) > G.peekMetres && (g.plan === undefined || g.shows === a.id)) return inMode(toward(a), { does: 'looks', since: tick, stage: STOPS, until: after(tick, G.stopsSeconds), ...kept })
       // Once it runs it runs on a little, and does not change its step at every post it passes behind.
       const runs = seen || (now.does === 'runs' && (tick as number) - (now.since as number) < ticks(0.7))
-      const on = walk(a, now.way ?? [], runs ? G.dashPace : G.roundPace)
-      if (on.way.length === 0) return inMode(on.a, { does: 'guards', since: tick, stage: LIES })
+      const on = walk(a, now.way ?? [], runs ? G.dashPace : goesAt(mind, a))
+      if (on.way.length === 0) return inMode(on.a, { does: g.plan === undefined || g.shows === a.id ? 'guards' : 'lies', since: tick, stage: LIES })
       return inMode(on.a, doing(runs ? 'runs' : 'goes', { stage: GOES, way: on.way, ...(seen && fresh ? { spots: [{ at: here, toward: g.at }] } : now.spots === undefined ? {} : { spots: now.spots }) }))
     }
   }

@@ -24,7 +24,7 @@ import { add, distance, scale, sub, type Bounds, type Spot, type Vec2 } from '..
 import { cellCentreWorld, tickOf } from '../../ids.ts'
 import { clear, eyeOf, seenShare, topOfYou } from '../../ground/sight.ts'
 import { feetOf, groundAt, moveBody, spotOf, worldOf } from '../../ground/world.ts'
-import { fitOf, footingOf, HUNTER, openNear, rings, wayBetween } from '../../ground/ways.ts'
+import { fitOf, footingOf, HUNTER, netOf, openNear, rings, walksStraight, wayBetween } from '../../ground/ways.ts'
 import { inArea } from '../../../level/built.ts'
 import { isUp, layAt, penGround, within } from '../roomPlace.ts'
 import { coveredByWater } from '../ownScenery.ts'
@@ -35,6 +35,7 @@ import { followTrains, runOn } from './alongside.ts'
 import { endOn, lastEnd, leavesOff, thinkEnds, type EndNow } from './ends.ts'
 import { followCables, followOn } from './follows.ts'
 import { goesShy, hisBack, homeRound, mindsGun, pressesOn, seesDead, shyOn, thinkShy } from './gunshy.ts'
+import { backAt, liesForHim, thinkLearned } from './learned.ts'
 import { followMotor } from '../../journey/jeepCalls.ts'
 import { JEEP } from '../../data/journey.ts'
 import { nearestAlong, paceOf, roundOf, slotOf, startAlong, wayMetres, yawOf } from './prowlRounds.ts'
@@ -215,7 +216,9 @@ export function thinkProwl(level: BreachLevel, input: AnimalTickInput, minds: re
   }
   // What is heard from where you are: the pair's own quiet clicks near by, its other voices farther off.
   const far = hearsFar(level, player), told = events.filter((e) => e.kind !== 'prowl' || distance(e.at, player.at) <= (e.what === 'contact' ? P.contactHeardMetres : P.voiceHeardMetres) * far)
-  return { minds: next, byPack: new Map(next.map((m) => [m.pack, m])), eyes, events: told }
+  // R372: from the third area on, a "huh" cut short, and now and then a bark that is the only one.
+  const late = (input.area ?? 1) >= P.late.fromArea, short = (e: ProwlEvent): boolean => e.what === 'huh' || (e.what === 'bark' && (Math.floor((input.tick as number) / TICK_HZ) + (e.pack as number)) % P.late.once === 0)
+  return { minds: next, byPack: new Map(next.map((m) => [m.pack, m])), eyes, events: late ? told.map((e) => (e.kind === 'prowl' && short(e) ? { ...e, short: true as const } : e)) : told }
 }
 
 /** Whether a pair is calm and free enough, and near enough, to come over to one that calls. */
@@ -286,6 +289,8 @@ function stepMind(level: BreachLevel, input: AnimalTickInput, m: PairMind, pair:
   const here = spotOf(level, player)
   const spot = (p: Vec2): Spot => inside(level, pen, { ...p, y: distance(p, player.at) < 3 ? here.y : groundAt(level, p) })
   const letBe = pair.some((a) => (a.standoff ?? 0) < 0)
+  // R372: those that know his gun go about him another way, but for what is kept in a pen.
+  const learned = pen === null ? input.learned : undefined, stands = now.speed < 0.4
   // It has had its blood, or has given you up for a while (FODDER.standoffSeconds): back to its round, and it minds nothing till then.
   if (letBe) return m.knows === 'givingUp' ? resting(level, round, m, pair, tick) : m.knows === 'unaware' ? onRound(level, round, m, pair, tick, events) : { ...calmed(m), knows: 'givingUp', since: tick, sensed: here }
 
@@ -317,6 +322,12 @@ function stepMind(level: BreachLevel, input: AnimalTickInput, m: PairMind, pair:
     if (share <= 1 && (heard === null || share < heard.share)) heard = { s, share }
   }
 
+  /** It is on him, `first` before the other; `barks`: which of them says so, if any. */
+  const onHim = (was: PairMind, senser: Actor, barks: Actor | undefined, first: ActorId): PairMind => {
+    if (barks !== undefined) say(events, m, barks, 'bark')
+    const { until: _u, ...rest } = was
+    return { ...rest, knows: 'coming', since: tick, senser: senser.id, sure: 1, sensed: here, hadYou: tick, leads: first }
+  }
   /** Home, with the long call or a snort; without a sound where the last one he heard went so. */
   const goes = (was: PairMind, lead: Actor, how: 'letsGo' | 'givesUp'): PairMind => {
     const quiet = now.last === 'gone', told = !quiet && distance(lead.at, player.at) <= P.voiceHeardMetres
@@ -351,21 +362,26 @@ function stepMind(level: BreachLevel, input: AnimalTickInput, m: PairMind, pair:
   if (m.knows === 'shy') {
     // On him as it lies or goes round, or come together with its mate, it is on him.
     const comes = m.gun!.both !== undefined && tick >= m.gun!.both, seen = best === null ? m.sure : Math.min(1, m.sure + best.rate * TICK_SECONDS)
-    if (best !== null && !beyond && (hisBack(m, best.a, player) || (seen >= 1 - EPSILON && (comes || distance(best.a.at, player.at) <= (best.a.prowl?.does === 'guards' ? P.gun.springsMetres : P.gun.nearMetres / 2))))) {
-      say(events, m, best.a, 'bark')
-      const { until: _u, ...rest } = m
-      return { ...rest, knows: 'coming', since: tick, senser: best.a.id, sure: 1, sensed: here, hadYou: tick }
+    if (best !== null && !beyond && (hisBack(m, best.a, player) || (seen >= 1 - EPSILON && (comes || distance(best.a.at, player.at) <= (best.a.prowl?.does === 'guards' && m.gun!.plan === undefined ? P.gun.springsMetres : P.gun.nearMetres / 2))))) {
+      const first = pair.find((a) => a.id !== m.gun!.shows) ?? best.a
+      return m.gun!.plan === undefined ? onHim(m, best.a, best.a, best.a.id) : onHim(m, best.a, pair.find((a) => a.id === m.gun!.shows), first.id)
     }
     const strong = heard !== null && heard.share <= P.ears.knowsShare
     const had = best !== null ? here : now.loud?.kind === 'shot' && pair.some((a) => distance(a.at, now.loud!.at) <= now.loud!.metres) ? spot(now.loud.at) : strong ? spot(heard!.s.at) : null
-    const on = thinkShy(level, { ...m, sure: Math.min(seen, best === null ? 0.6 : 1), ...(best === null ? {} : { hadYou: tick }) }, { tick, pair, actors: input.actors, pen, had, say: (a, what) => say(events, m, a, what) })
+    const mind: PairMind = { ...m, sure: Math.min(seen, best === null ? 0.6 : 1), ...(best === null ? {} : { hadYou: tick }) }, thinks = { tick, pair, actors: input.actors, pen, had, say: (a: Actor, what: ProwlEvent['what']) => say(events, m, a, what) }
+    const on = m.gun!.plan === undefined || learned === undefined ? thinkShy(level, mind, thinks)
+      : thinkLearned(level, { ...mind, ...(had === null ? {} : { hadYou: tick }), ...(heading === undefined ? {} : { heading }) }, { ...thinks, you: player, stands, learned })
     if (on === 'searches') return searching(tick, m, m.gun!.at, pair, events)
-    return on === 'givesUp' ? { ...goes(m, pair[0]!, 'givesUp'), gun: m.gun! } : on
+    if (on === 'givesUp') return { ...goes(m, pair[0]!, 'givesUp'), gun: m.gun!, ...(learned === undefined ? {} : { back: backAt(tick, m) }) }
+    // It lay for him, and says nothing: the growl is the first he hears of it. The other, if he sees that, barks.
+    return 'comes' in on ? onHim(m, on.comes, pair.find((a) => a.id === m.gun!.shows), on.comes.id) : on
   }
 
   // A shot or a horn: the nearest pair comes to where it was, the next lifts its head.
   if (now.called !== undefined && now.loud !== undefined) {
     if (mindsGun(m, now.loud.at, tick)) return goesShy(tick, m, spot(now.loud.at))
+    // They know what it is: nobody walks up to it any more.
+    if (learned !== undefined && now.loud.kind === 'shot' && now.called === 'goes') return liesForHim(tick, m, pair, spot(now.loud.at), player, stands)
     return now.called === 'goes' ? searching(tick, m, spot(now.loud.at), pair, events) : noticed(tick, m, spot(now.loud.at), pair, events)
   }
 
@@ -373,10 +389,15 @@ function stepMind(level: BreachLevel, input: AnimalTickInput, m: PairMind, pair:
   const you = inside(level, pen, here)
   const sensed = best === null ? m : { ...m, sensed: you, hadYou: tick, ...(heading === undefined ? {} : { heading }) }
   const at = { ...sensed, sure }
+  // Knowing his gun, one that all but has him goes from his sight, unless it is on him already; and so where it hears him run.
+  if (learned !== undefined && !hidden && m.knows !== 'guarding' && m.knows !== 'following') {
+    if (best !== null && sure >= P.learns.sure && !(distance(best.a.at, player.at) <= P.learns.inMetres && walksStraight(netOf(level), HUNTER(best.a.kind), spotOf(level, best.a), here))) return liesForHim(tick, at, pair, you, player, stands)
+    if (best === null && heard?.s.kind === 'run') return liesForHim(tick, at, pair, spot(heard.s.at), player, false)
+  }
   const settled = m.knows === 'searching' || (m.knows === 'curious' && (tick as number) - (m.since as number) >= ticks(P.sure.leastSeconds))
   if (best !== null && sure >= 1 - EPSILON && settled) {
     say(events, m, best.a, 'bark')
-    const { until: _u, stands: _s, visits: _v, guards: _g, ends: _e, ...rest } = at
+    const { until: _u, stands: _s, visits: _v, guards: _g, ends: _e, leads: _l, ...rest } = at
     return { ...rest, knows: 'coming', since: tick, senser: best.a.id, sure: 1 }
   }
   const wary = m.wary !== undefined && tick < m.wary
@@ -401,7 +422,8 @@ function stepMind(level: BreachLevel, input: AnimalTickInput, m: PairMind, pair:
         const { up: _up, ...lies } = at
         return { ...lies, knows: 'unaware', since: tick, lay: tick }
       }
-      return m.knows === 'givingUp' ? resting(level, round, at, pair, tick) : onRound(level, round, at, pair, tick, events)
+      if (m.knows === 'givingUp') return resting(level, round, at, pair, tick)
+      return learned !== undefined && at.back !== undefined && tick >= at.back && !hidden ? comesBack(level, at, pair[0]!, here, tick) : onRound(level, round, at, pair, tick, events)
     }
     case 'curious': {
       if (heard !== null && (strong || (tick as number) - (m.since as number) > ticks(1)) && !beyond) return searching(tick, at, spot(heard.s.at), pair, events)
@@ -450,7 +472,7 @@ function upNow(m: PairMind): PairMind {
 
 /** A mind with what it was after gone. */
 function calmed(m: PairMind): PairMind {
-  const { sensed: _a, heading: _b, hadYou: _c, senser: _d, until: _e, stands: _f, visits: _g, guards: _h, gun: _i, ends: _j, ...rest } = m
+  const { sensed: _a, heading: _b, hadYou: _c, senser: _d, until: _e, stands: _f, visits: _g, guards: _h, gun: _i, ends: _j, leads: _k, ...rest } = m
   return { ...rest, sure: 0 }
 }
 
@@ -555,6 +577,15 @@ export function comesBy(level: BreachLevel, b: BreachState, short: number, casts
     return b.prowl!.map((x) => (x.pack === m.pack ? comes : x))
   }
   return null
+}
+
+/** R372: one that fled from his gun comes for him again, as one that was sent: to near where he is, by the ways, and there it casts about. Where it has no way to him now it tries again. */
+function comesBack(level: BreachLevel, m: PairMind, first: Actor, you: Spot, tick: Tick): PairMind {
+  const B = P.learns.back, { back: _b, stands: _s, gun: _g, ...rest } = m
+  const way = distance(first.at, you) > B.fromMetres ? null : wayBetween(level, HUNTER(first.kind, true), spotOf(level, first), you, P.looksFor)
+  if (way === null || !way.there) return { ...m, back: after(tick, B.againSeconds) }
+  const metres = way.metres - B.shortMetres, to = shortened(way.at[0]!, way.at.slice(1), metres).at(-1)
+  return metres < 5 || to === undefined ? rest : { ...rest, visits: { at: to, by: after(tick, metres / P.visits.pace + 25), casts: true } }
 }
 
 /** The calm free pairs, nearest `to` first. */

@@ -76,6 +76,8 @@ export const HEARD_WORDS: Readonly<Record<string, string>> = {
   // R232 (`&night=one`).
   'animal.contact': 'two soft clicks and a purr',
   'animal.huh': 'a short note going up, like a question',
+  'animal.huhShort': 'half a note going up, bitten off',
+  'animal.barkOnce': 'one sharp bark',
   'animal.sniff': 'quick sniffing',
   'animal.snort': 'a breath blown out through a nose',
   'animal.seek': 'uneven clicking over a low growl in the throat',
