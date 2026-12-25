@@ -161,7 +161,7 @@ function createLayer(print: NightPrint, over: boolean, order: number, name: stri
 }
 
 /** A street lamp seen from afar: `from` and `over`, the metres its post comes in by, where the lamp itself is lost in the dark; `metres` high; how bright beside its light, and how many pixels of ground at its foot. */
-const LAMP_POST = { from: 26, over: 10, metres: 7, post: 0.3, pool: 0.55, wide: 7 } as const
+const LAMP_POST = { from: 26, over: 10, metres: 7, post: 0.13, pool: 0.32, wide: 7 } as const
 /** The battery lamp by a way up (LAND.up). */
 const STAIRS_INK = [0.42, 0.9, 0.55] as const
 
