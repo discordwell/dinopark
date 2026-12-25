@@ -71,7 +71,7 @@ export function jeepHands({ level, breach: b }: BreachAct): { readonly left: Vec
   const sits = b.player.jeep
   if (sits === undefined || level.road === undefined) return null
   const n = b.jeeps![sits.id]!
-  if (n.dead !== undefined) return null
+  if (n.dead !== undefined || n.flat !== undefined) return null
   const y = topAt(level, n.at), turn = wheelTurn(level, n), lean = WHEEL_AT.lean
   // Round the rim from its top, to the right as he sits; its top leans away from him.
   const on = (a: number): Vec3 => {

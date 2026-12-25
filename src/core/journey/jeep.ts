@@ -73,7 +73,7 @@ export function jeepUses(level: BreachLevel, b: Pick<BreachState, 'player' | 'je
     const n = b.jeeps[sits.id]!
     if (sits.leaves !== undefined) return []
     const hand = (p: { readonly ahead: number; readonly right: number }): Vec2 => onJeep(n, p)
-    return n.runs || n.dead !== undefined ? [{ does: 'out', id: sits.id, at: hand({ ahead: 0.1, right: -1.15 }), high: 1.05 }] : [{ does: 'key', id: sits.id, at: hand({ ahead: 0.55, right: -0.1 }), high: 1.12 }]
+    return n.runs || n.dead !== undefined || n.flat !== undefined ? [{ does: 'out', id: sits.id, at: hand({ ahead: 0.1, right: -1.15 }), high: 1.05 }] : [{ does: 'key', id: sits.id, at: hand({ ahead: 0.55, right: -0.1 }), high: 1.12 }]
   }
   // A wreck is none of these (playtest far-5, 149: "wasted": his hand came up at one and it answered as a jeep that might go): it rattles as what is shut does (shutThings.ts).
   return b.jeeps.flatMap((n, id): JeepUse[] => {
@@ -188,16 +188,21 @@ export function stepJeeps(level: BreachLevel, given: BreachState, asked: FirstPe
     return { ...b, player: { ...b.player, jeep: { ...s, leaves: b.tick, door: downBeside(level, b.jeeps![s.id]!, b.player.yaw) } } }
   }
   const still = (n.road?.pace ?? 0) < 0.4
-  // Stopped for good: any key of his feet, but the one that drove it here only once he has seen what stopped him.
-  if (n.dead !== undefined) return pressed || input.moveX !== 0 || input.moveZ < 0 || (input.moveZ > 0 && seconds(b, n.dead as number) > J.stop.looks) ? leave() : b
+  // Stopped for good, he gets down when he asks for it: by E, or by a key of his feet pressed anew. One he has held since he drove is none ("he is put out of the seat without pressing anything", far-6, 2724).
+  if (n.dead !== undefined) {
+    const feet = input.moveX !== 0 || input.moveZ !== 0
+    if (pressed || (feet && n.asks !== true)) return leave()
+    if (!feet && n.asks === true) { const { asks: _a, ...rest } = n; set(s.id, rest) }
+    return b
+  }
   if (!n.runs) {
     // Not running: aside and back get him out of it, and ahead turns the key as use does, since whoever sits at a wheel presses that to go.
     const go = input.moveZ > 0, asks = input.use || go, lean = leant(n, input.moveX, J.wheel.stands)
     if (input.moveZ < 0 || (!asks && input.moveX !== 0 && Math.abs(lean) >= 1)) return leave()
     const { over, asks: asked, ...rest } = n, held = { ...rest, lean, ...(asks ? { asks: true as const } : {}) }, want = wantOf(road, n, s.id)
     if (want === 'battery') {
-      // One turn is all that is left in it: the starter groans, and the lamps and the bell go with it. The key again, and he gets down.
-      if (n.flat !== undefined) { if (asks && asked !== true) return leave(); set(s.id, held); return b }
+      // One turn is all that is left in it: the starter groans, and the lamps and the bell go with it. From then on the key only clicks, and his hand is for the door.
+      if (n.flat !== undefined) { if (pressed) return leave(); if (go && asked !== true) say(s.id, 'dead'); set(s.id, held); return b }
       const goes = over === true || (asks && asked !== true)
       if (goes && over !== true) say(s.id, 'turns')
       const turned = goes ? n.turned + TICK_SECONDS : 0
@@ -312,7 +317,7 @@ function drive(level: BreachLevel, road: RoadLevel, b: BreachState, id: number, 
   if (met === undefined && road.spec.crossed !== true && was.along < across && across - along <= J.across.ahead) { next = { ...next, met: { at: b.tick, ...whoCrosses(b, q.at) } }; say(id, 'held') }
   else if (met !== undefined && met.gone !== true && seconds(b, met.at as number) >= J.across.comes + looksFor(met) + J.across.goes) next = { ...next, met: { ...met, gone: true } }
   // ---- the end of its road
-  if (block.along - J.stop.short - along < 0.25 && pace < 0.3) { next = { ...next, dead: b.tick, runs: false, road: { ...next.road!, pace: 0 } }; set(id, next); say(id, 'stops') }
+  if (block.along - J.stop.short - along < 0.25 && pace < 0.3) { next = { ...next, dead: b.tick, runs: false, ...(input.moveX !== 0 || input.moveZ !== 0 ? { asks: true as const } : {}), road: { ...next.road!, pace: 0 } }; set(id, next); say(id, 'stops') }
   else { if (braked && was.pace > 3 && most < was.pace - 0.4) say(id, 'brakes'); set(id, next) }
   const moved = now()
   const seat = onJeep(next, J.seat)
@@ -337,10 +342,15 @@ export function crossing(level: BreachLevel, b: BreachState): BreachState {
   return { ...b, actors: b.actors.map((a) => (a.id === met.actor ? { ...a, at, feet: topAt(level, at), facing, mode: stands ? 'rest' as const : 'wander' as const, timer: 0 } : a)) }
 }
 
-/** Where he gets down: on the side he looks to, or at the driver's door where he looks ahead; on the other, or behind, where there is no open ground. */
+/**
+ * Where he gets down: on the side he looks to, or at the driver's door where he looks ahead; on the other where only that is on the road (far-6, 207: four minutes lost in black land beside it), or
+ * where there is no open ground; or behind.
+ */
 function downBeside(level: BreachLevel, n: JeepNight, yaw: number): Vec2 {
   const looks = wrapAngle(yaw - n.yaw) < -0.5 ? 1 : -1, out = Math.abs(J.door.right)
-  const places = [{ ahead: J.door.ahead, right: looks * out }, { ahead: J.door.ahead, right: -looks * out }, { ahead: -J.half.long - 0.8, right: 0 }].map((p) => onJeep(n, p))
+  const [at, other, behind] = [{ ahead: J.door.ahead, right: looks * out }, { ahead: J.door.ahead, right: -looks * out }, { ahead: -J.half.long - 0.8, right: 0 }].map((p) => onJeep(n, p)) as [Vec2, Vec2, Vec2]
+  const onRoad = (p: Vec2): boolean => level.road?.lines.some((l) => offLine(l, p).d <= ROAD_LIES.half) === true
+  const places = !onRoad(at) && onRoad(other) ? [other, at, behind] : [at, other, behind]
   const open = places.map((p) => openNear(level, 'person', { ...p, y: topAt(level, p) }, 1.1)).find((p) => p !== null)
   return open ? { x: open.x, z: open.z } : places[0]!
 }
@@ -353,7 +363,8 @@ export function jeepStep(level: BreachLevel, b: BreachState, input: FirstPersonI
   const { fell: _f, winded: _w, ...rest } = b.player
   const seat = onJeep(n, J.seat), k = seatedShare(b, s), at = add(scale(s.door, 1 - k), scale(seat, k))
   // As he sits down he comes round to look where it points; from then on his look is his own.
-  const comes = s.leaves === undefined && k < 1 ? 0.15 : 0
+  // And as he gets down, unless he looks back over his shoulder: he stands on the road with the way it goes before him.
+  const comes = k < 1 && (s.leaves === undefined || Math.abs(wrapAngle(n.yaw - yaw)) < 2.2) ? 0.15 : 0
   return { player: { ...rest, yaw: wrapAngle(yaw + wrapAngle(n.yaw - yaw) * comes), pitch: pitch * (1 - comes), sprintLeft, at, feet: topAt(level, at), inside: null, stance: input.crouch ? 'crouch' : 'walk' }, walkedCells: 0 }
 }
 

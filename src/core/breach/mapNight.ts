@@ -46,6 +46,8 @@ import { signedDistance, type Shape } from '../geom/shapes.ts'
 import { penCells } from '../park/footprint.ts'
 import { createColliderSet } from '../geom/colliders.ts'
 import * as exact from '../geom/exactMath.ts'
+import { offLine } from '../journey/roadLine.ts'
+import { ROAD_LIES } from '../data/journey.ts'
 
 /** Whether the level is laid for the map's night (`withWay`): the one question every rule asks of it. */
 export const mapNightOn = (level: Pick<BreachLevel, 'way'>): level is BreachLevel & { readonly way: WayLevel } => level.way !== undefined
@@ -578,7 +580,9 @@ export function stepMapNight(level: BreachLevel, before: BreachState, b: BreachS
     seed: level.seed,
   }, TICK_SECONDS)
   // Below ground the name and the picture at a ladder or a tunnel's door tell him, and so his paper, where he is, map up or not (playtest far-3: it had him under the next pen).
-  const bearings = byAName(level, b.player) ? tightened(stepped) : stepped
+  // R375 (far-6, 207): down from a jeep he knows the place, and wherever he stands on a road he knows by it which way he faces.
+  const down = before.player.jeep !== undefined && b.player.jeep === undefined, onRoad = b.player.underground === null && level.road?.lines.some((l) => offLine(l, b.player.at).d <= ROAD_LIES.half) === true
+  const bearings = byAName(level, b.player) || down ? tightened(stepped) : onRoad ? { ...stepped, fanDegrees: Math.min(stepped.fanDegrees, BEARINGS.onRoadDegrees) } : stepped
   // R182 (6): each hurt is kept with whether the map was up as it landed.
   if (wasUp) events.forEach((e, i) => {
     if (e.kind === 'hit' || e.kind === 'hurt') events[i] = { ...e, mapUp: true }
