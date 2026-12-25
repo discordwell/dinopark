@@ -6,7 +6,7 @@
  *   node tools/areas/firstDays.ts [seeds=12] [first=1] [zoo player=careful] [days=10] [cargo=no|yes]
  */
 import { playIsle } from '../../src/core/areas/play.ts'
-import { zooLeft } from '../../src/core/areas/zoo.ts'
+import { leftOf } from '../../src/core/areas/zoo.ts'
 import { playRunning, type Builder } from '../../src/core/running/play.ts'
 
 const [, , n = '12', f = '1', builder = 'careful', d = '10', cargo = 'no'] = process.argv

@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { BIG_ONE, HOLD, ISLE_DAY, ISLE_ESCAPE, LETTERS, LOST, WISHES, type HeartId } from '../data/areas.ts'
 import { RUN_CLOCK, RUN_ESCAPE } from '../data/running.ts'
-import { ANIMAL_NAMES } from '../data/frontBack.ts'
+import { ANIMAL_NAMES, FB_FENCE } from '../data/frontBack.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import { ORDER } from '../control/cases.ts'
 import { commander } from '../control/commanders.ts'
@@ -259,12 +259,12 @@ describe('a fence that was paid for', () => {
     const pen = (name: string) => areaOf(r.isle, 'landing')!.site.pens.find((p) => p.name === name)!
     const paid = (act: AreaAct): number => { const was = r.isle.cashM; does(r, act); return was - r.isle.cashM }
     const { id } = pen('Marigold'), wire = tryAct(r.isle, { do: 'site', area: 'landing', action: { type: 'sell', id } })
-    expect(paid({ do: 'site', area: 'landing', action: { type: 'fence', id, fence: 'electric' } })).toBeCloseTo(3, 6)
+    expect(paid({ do: 'site', area: 'landing', action: { type: 'fence', id, fence: 'electric' } })).toBeCloseTo(FB_FENCE.electric.priceM, 6)
     // Taken for a slip, it is taken back.
-    expect(paid({ do: 'site', area: 'landing', action: { type: 'fence', id, fence: 'wire' } })).toBeCloseTo(-3, 6)
+    expect(paid({ do: 'site', area: 'landing', action: { type: 'fence', id, fence: 'wire' } })).toBeCloseTo(-FB_FENCE.electric.priceM, 6)
     does(r, { do: 'site', area: 'landing', action: { type: 'fence', id, fence: 'electric' } })
     const sold = tryAct(r.isle, { do: 'site', area: 'landing', action: { type: 'sell', id } })
-    expect(sold.ok && wire.ok && wire.priceM - sold.priceM).toBeCloseTo(3, 6)
+    expect(sold.ok && wire.ok && wire.priceM - sold.priceM).toBeCloseTo(FB_FENCE.electric.priceM, 6)
     const at = pen('Marigold')
     does(r, { do: 'crate', area: 'landing', pen: id })
     const crate = r.isle.crates.at(-1)!, plain = tryAct({ ...r.isle, crates: r.isle.crates.map(({ fence: _fence, ...c }) => c) }, { do: 'uncrate', area: 'landing', crate: crate.key, corner: at.corner, turn: at.turn })

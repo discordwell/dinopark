@@ -29,7 +29,7 @@ it('names who goes next, where, and what would hold it, and says so aloud only a
   expect(actOn(r, { do: 'uncrate', area: 'landing', crate: 1, corner: cellOf(12, 4), turn: 'west' }).ok).toBe(true)
   const pen = areaOf(r.isle, 'landing')!.site.pens[0]!, soon = threatOf(r, 200)!
   expect(soon.at).toEqual({ area: 'landing', pen: pen.id })
-  expect(soon.says).toMatch(/Fennel, at the landing.*electric fence.*\$3\.0M/i)
+  expect(soon.says).toMatch(/Fennel, at the landing.*electric fence.*\$1\.5M/i)
   expect(soon.warns).toMatch(/Fennel.*only wire/)
   expect(threatOf(r, 20)!.warns).toBeNull()
   // The cure taken, the dial says what is left to do, and no longer that.
