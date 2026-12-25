@@ -92,7 +92,8 @@ export const LEAVE = {
   nothing: 'All your rides come with you',
   comes: 'All of it comes, and stands again for nothing.',
   hangs: (gondola: string): string => `It stays where it hangs. The cabins of ${gondola} come.`,
-  rest: (statues: boolean): string => `The houses, the walks and the garden stay too.${statues ? ' Your statues come along.' : ''}`,
+  /** `early`: what stays of the ground is said with the gate's own words. */
+  rest: (statues: boolean, early: boolean): string => [...(early ? [] : ['The houses, the walks and the garden stay too.']), ...(statues ? ['Your statues come along.'] : [])].join(' '),
   notYet: 'Nothing has happened yet. Click once more, and it is done.',
   stay: 'Not yet',
 } as const

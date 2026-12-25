@@ -1295,6 +1295,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     } else owed = 0
     // A zoo opened again after it was left is drawn once first: the last card stands over it.
     if (run.stage === 'moved' && drawn) {
+      if (over) return
       // The zoo stands as it was seen last until the next screen takes its place (play-run-3: "the park vanished", "Day 9", "Click the sale sign").
       over = true
       // Whole, however far behind the graphics card is: it is what stands there while the next screen comes (zoo-3: flat blue, with sums floating in it). Nothing on it answers any more.

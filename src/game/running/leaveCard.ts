@@ -19,6 +19,7 @@ const CSS = `
 .run-leave .row small{grid-column:1;font-size:12.5px;line-height:1.3;color:#45616a}
 .run-leave .row button{grid-column:2;grid-row:1/3;min-height:34px;min-width:118px}
 .run-leave .row button.sure{background:var(--gold)}
+.run-leave p:empty{display:none}
 .run-leave p{margin:0;font-size:13.5px;line-height:1.35}
 .run-leave .two{display:grid;grid-template-columns:1fr 1fr;gap:9px}
 .run-leave .two button{min-height:40px;font-size:14.5px}
@@ -42,7 +43,7 @@ export function leaveHtml({ ships, hang, packing, early }: Going, sums: string, 
     `<button data-action="ship" data-id="${c.id}" class="${asks(`ship:${c.id}`) ? 'sure' : ''}" ${c.affordable ? '' : 'disabled'}>${esc((asks(`ship:${c.id}`) ? SURE : PACK_WORDS.ship)(money(c.priceM)))}</button>`)))
   const lines = hang.map((name) => row(name, LEAVE.hangs(packing.gondola ?? '')))
   const left = ships.some((c) => !c.paid) || hang.length > 0
-  return `<b>${esc(left ? LEAVE.stays : LEAVE.nothing)}</b>${rides.length + lines.length ? `<div class="rows">${rides.join('')}${lines.join('')}</div>` : ''}<p>${esc(LEAVE.rest(packing.animals.some((a) => a.casts.length > 0) || packing.kept.length > 0))}</p><p>${esc(sums)}</p>` +
+  return `<b>${esc(left ? LEAVE.stays : LEAVE.nothing)}</b>${rides.length + lines.length ? `<div class="rows">${rides.join('')}${lines.join('')}</div>` : ''}<p>${esc(LEAVE.rest(packing.animals.some((a) => a.casts.length > 0) || packing.kept.length > 0, early))}</p><p>${esc(sums)}</p>` +
     `<div class="two"><button data-action="x">${esc(LEAVE.stay)}</button><button data-action="go" class="go">${esc(early ? MOVE_WORDS.leave : MOVE_WORDS.move)}</button></div>`
 }
 

@@ -123,7 +123,7 @@ export const SHED_SAYS: Readonly<Partial<Record<SceneryKind, (animal: string, li
 }
 /** In place of a statue's price on the island, while one that came over with its animal has not been stood up (R329). */
 export const CAME_ALONG = 'came along'
-const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1)
+export const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1)
 /** One of his own pieces by name, with the words on its plate: "the statue of Sorrel (“He only wanted a ride”)". */
 export const CALLED = (p: Pick<FbPiece, 'kind' | 'of' | 'plate'>): string => `${p.kind === 'statue' && p.of ? `the statue of ${p.of.name}` : `your ${PIECE_NAME[p.kind].toLowerCase()}`}${p.plate ? ` (“${p.plate}”)` : ''}`
 /** What is built over and never lost (day-3, D75): before the click, after it, in the Garden and on the List. `n`: how many. */

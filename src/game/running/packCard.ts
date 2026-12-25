@@ -11,7 +11,7 @@ import { CRATE_WOODS } from '../../core/data/theMove.ts'
 import type { Action } from '../../core/frontback/actions.ts'
 import { animalName } from '../../core/view/fbWords.ts'
 import type { ClosingView } from '../../core/view/runView.ts'
-import { CALLED, CRATED } from '../../core/view/gardenWords.ts'
+import { CALLED, CRATED, capital } from '../../core/view/gardenWords.ts'
 import { LEAVE, PACK_WORDS } from '../../core/view/runWords.ts'
 import { createPanel, esc, money } from '../builder/panels.ts'
 import { PEN_SWATCHES } from './animalCard.ts'
@@ -69,7 +69,7 @@ export function packRows(closing: Shown, asks: (key: string) => boolean): string
     return `<div class="row"><button class="look" data-action="look" data-pen="${a.pen}">${glyph({ tool: 'pen', species: a.species }) ?? '<span></span>'}<b>${esc(a.name)}</b>${swatches}<i>${a.casts.length ? `${GARDEN_ICON.statue}${a.casts.length > 1 ? a.casts.length : ''}` : esc(PACK_WORDS.noStatue)}</i></button>${crate(a.pen, a.wood)}</div>`
   }).join('') + p.ahead.map((a) => `<div class="row"><button class="look" disabled>${glyph({ tool: 'pen', species: a.species }) ?? '<span></span>'}<b>${esc(a.name)}</b><i>${esc(PACK_WORDS.ahead)}</i></button>${crate(a.key, a.wood ?? 0, true)}</div>`).join('')
   const buy = (icon: string, name: string, does: string, button: string): string => `<div class="buy">${icon}<span><b>${esc(name)}</b><small>${esc(does)}</small></span>${button}</div>`
-  const more = p.crated.map((d) => buy(GARDEN_ICON[d.kind], CALLED(d), CRATED.listed, `<button data-action="stand" data-id="${d.id}">${esc(CRATED.stand)}</button>`)).join('') + (sale ? buy(glyph({ tool: 'pen', species: sale.species }) ?? '<span></span>', PACK_WORDS.sale(animalName(sale.species).toLowerCase()), asks('ahead:') ? LEAVE.notYet : PACK_WORDS.saleDoes, `<button data-action="ahead" ${sale.affordable ? '' : 'disabled'}>${esc((asks('ahead:') ? SURE : PACK_WORDS.take)(money(sale.priceM)))}</button>`) : '') +
+  const more = p.crated.map((d) => buy(GARDEN_ICON[d.kind], capital(CALLED(d)), CRATED.listed, `<button data-action="stand" data-id="${d.id}">${esc(CRATED.stand)}</button>`)).join('') + (sale ? buy(glyph({ tool: 'pen', species: sale.species }) ?? '<span></span>', PACK_WORDS.sale(animalName(sale.species).toLowerCase()), asks('ahead:') ? LEAVE.notYet : PACK_WORDS.saleDoes, `<button data-action="ahead" ${sale.affordable ? '' : 'disabled'}>${esc((asks('ahead:') ? SURE : PACK_WORDS.take)(money(sale.priceM)))}</button>`) : '') +
     ships.map((c) => buy('<svg viewBox="0 0 32 32" fill="none" stroke="#123849" stroke-width="2.6"><path d="M2 27C8 27 8 7 15 7s6 16 15 16"/><path d="M8 27v-7M15 27V8M23 27v-6" stroke-width="1.8"/></svg>', c.name, asks(`ship:${c.id}`) ? LEAVE.notYet : PACK_WORDS.shipDoes, `<button data-action="ship" data-id="${c.id}" ${c.affordable && !c.paid ? '' : 'disabled'}>${esc(c.paid ? PACK_WORDS.shipped : (asks(`ship:${c.id}`) ? SURE : PACK_WORDS.ship)(money(c.priceM)))}</button>`)).join('')
   return `<div class="head"><span>${esc(PACK_WORDS.title)}</span><button class="ghost" data-action="x" aria-label="Close">&#10005;</button></div><div class="list" data-scrolls="crates">${rows}</div>${more ? `<div class="more">${more}</div>` : ''}<div class="rest">${esc(PACK_WORDS.rest(p.gondola))}</div>`
 }
