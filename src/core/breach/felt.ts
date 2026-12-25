@@ -77,6 +77,13 @@ export function lampGives(b: Pick<BreachState, 'felt' | 'tick' | 'player'>, at: 
   return t !== null && T.at.some((s) => t >= s && t < s + T.lamps.seconds) && distance(at, b.player.at) <= T.lamps.metres
 }
 
+/** How far the air opens for it as it crosses his way, 0 to FELT.opens.share: it is seen whole, and only as a shape. */
+export function opensFor(level: Pick<BreachLevel, 'byRoad'>, { headline: h, player, tick }: Pick<BreachState, 'headline' | 'player' | 'tick'>): number {
+  if (level.byRoad !== true || h.phase !== 'called' || h.hunt?.leg !== 'crosses' || h.hunt.over === undefined || player.underground !== null) return 0
+  const O = FELT.opens, eased = (x: number): number => { const t = Math.max(0, Math.min(1, x)); return t * t * (3 - 2 * t) }
+  return O.share * eased(secondsSince({ tick }, h.hunt.since) / O.seconds) * eased(distance(h.at, h.hunt.over.to) / O.metres)
+}
+
 /** A place `metres` from him the way it is. */
 export const towardIt = (b: Pick<BreachState, 'headline' | 'player'>, metres: number): Vec2 => { const d = sub(b.headline.at, b.player.at), long = Math.max(1e-6, distance(b.headline.at, b.player.at)); return add(b.player.at, scale(d, Math.min(1, metres / long))) }
 

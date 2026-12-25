@@ -30,7 +30,7 @@ import { BEACON_PLAIN, CHECKPOINT_EYE, GROWL_BODY, SHELTER_PLAIN, WAY_LAMPS, WAL
 import { FODDER, HUNTER_SIGHT, LARGE, REACH, SHOULDER, STRIKE_WARNING, TRUCE, BIG_ONE_NIGHT } from '../data/animals.ts'
 import { reeling } from '../breach/shoulder.ts'
 import { nobodyHeard } from '../breach/sirens.ts'
-import { trembles } from '../breach/felt.ts'
+import { opensFor, trembles } from '../breach/felt.ts'
 import { FELT } from '../data/felt.ts'
 import { feltMoments } from './feltView.ts'
 import { SIREN } from '../data/sirens.ts'
@@ -2318,7 +2318,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     hud,
     sounds: stillness(level, b, b.coasters === undefined ? sounds(events, b, level) : heardFromHigh(level, b, sounds(events, b, level))),
     moments: [...truceMoments(b), ...footfalls(b, entities, b.player.at, seconds), ...prowlHeard(level, b, seconds), ...roomMoments(level, b, seconds), ...jeepMoments(level, b, seconds), ...findMoments(level, b, seconds), ...(level.houses === undefined || belowRoom(level, b) ? [] : houseMoments(level, b)), ...ownMoments(level, b, seconds), ...coasterMoments(level, b, seconds), ...townMoments(level, b), ...feltMoments(level, b)],
-    ...((b.cables === undefined && b.coasters === undefined) || b.player.underground !== null ? (townAir(level, b) > 0 ? { over: townAir(level, b) } : {}) : { over: Math.max(seesOver(level, b), townAir(level, b)) }),
+    ...((b.cables === undefined && b.coasters === undefined) || b.player.underground !== null ? (Math.max(townAir(level, b), opensFor(level, b)) > 0 ? { over: Math.max(townAir(level, b), opensFor(level, b)) } : {}) : { over: Math.max(seesOver(level, b), townAir(level, b), opensFor(level, b)) }),
     ...(level.road?.town === undefined ? {} : { town: townViewOf(level, b)! }),
     ...(b.glass === undefined ? {} : { glass: b.glass }),
     glints,

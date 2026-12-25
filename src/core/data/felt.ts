@@ -24,6 +24,8 @@ export const FELT = {
   hush: { seconds: 11, breathAt: 5.6, breathFrom: 13, lies: 70, treadAt: 9.6 },
   /** So long after it was first looked for a place to cross his way, it calls instead. */
   crossSeconds: 260,
+  /** While it crosses the rain thins and the air opens, `share` of what one sees from over the mist (NIGHT_PRINT.overMetres): it goes by at 34 to 42 m, and at 33 the air had taken it. In over `seconds`, and shut again over its last `metres`. */
+  opens: { share: 0.75, seconds: 2.5, metres: 12 },
   /** A tree this near its middle as it walks shakes, for him within `seen`. */
   trees: { metres: 5.5, seen: 80, roll: 0.075, hertz: 1.35 },
 } as const
