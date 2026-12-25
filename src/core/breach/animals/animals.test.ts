@@ -391,6 +391,18 @@ describe('large animals (r70, r71)', () => {
     expect(inside.hits[0]).toMatchObject({ cause: { kind: 'fence', pen: penId(7) }, large: true })
   })
 
+  // A scripted night of 2026-12-25 (seed 21) stood in the corner of a stall for the rest of it: its stegosaurus stops its own length short of one who has nowhere to go (shoulder.ts), which is farther
+  // off than it could strike from, and it did not go away either.
+  it('one that has you in the corner of its pen strikes, and goes home from it', () => {
+    const lvl = withAnimal('stegosaurus', 'held'), you = at(penMiddle.x, penMiddle.z), stops = 4.2
+    const r = run(lvl, { actors: spawnActors(lvl), player: you }, 14 * TICK_HZ, (_t, now) => {
+      const a = now.actors[0]!, d = distance(a.at, you.at), k = d < stops && a.mode === 'charge' ? stops / Math.max(d, 0.1) : 1
+      return { player: { ...you, yaw: Math.atan2(-(a.at.x - you.at.x), -(a.at.z - you.at.z)) }, actors: [{ ...a, at: { x: you.at.x + (a.at.x - you.at.x) * k, z: you.at.z + (a.at.z - you.at.z) * k } }, ...now.actors.slice(1)] }
+    })
+    expect(r.hits).toHaveLength(1)
+    expect(r.actors[0]!.mode).toBe('rest')
+  })
+
   it('r71: a loose gallimimus flock is harmless', () => {
     const lvl = withAnimal('gallimimus', 'loose')
     const r = run(lvl, { actors: spawnActors(lvl), player: at(penMiddle.x, penMiddle.z) }, 5 * TICK_HZ)
