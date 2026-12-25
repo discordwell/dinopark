@@ -26,7 +26,7 @@ export function createCrewSays(seen: (x: number, z: number) => boolean, flash: (
       s.t += life
       if (s.t > SPEAKS + RESTS) { s.t = 0; s.times++ }
       const lines = AT_THE_RAIL[o.kind][o.nth ? 1 : 0]!
-      if (s.t < SPEAKS && s.times < TIMES) return { says: { icon: 'eye', text: lines[s.times % lines.length]!(pen.name) }, at: { x, z, y: 6 } }
+      if (s.t < SPEAKS && s.times < TIMES) return { says: { icon: 'view', text: lines[s.times % lines.length]!(pen.name) }, at: { x, z, y: 6 } }
     }
     return null
   }
