@@ -12,6 +12,7 @@ import type { HandsState } from './ownHands.ts'
 import type { MapNight } from './way.ts'
 import type { HeartId } from '../core/data/areas.ts'
 import type { HallWork } from '../core/data/halls.ts'
+import type { SirenPlace } from '../core/data/sirens.ts'
 import type { Happens } from '../core/data/tunnelHappens.ts'
 
 // ---------------------------------------------------------------- the level (laid by layZones, never by the generator)
@@ -73,6 +74,8 @@ export interface RoomLevel {
    * Absent: a night of one park, whose rooms are as they were.
    */
   readonly hall?: HeartId
+  /** R371, on the journey: what its siren does to him by its place in his night (src/core/data/sirens.ts). Absent: the first, or a night of one park. */
+  readonly siren?: SirenPlace
 }
 
 // ---------------------------------------------------------------- the rules' state (BreachState.room)
@@ -118,6 +121,10 @@ export interface RoomView {
   readonly lever: { readonly share: number; readonly thrown: boolean }
   /** home/rooms: where each of `hatches` stands (world x, z). */
   readonly at?: readonly { readonly x: number; readonly z: number }[]
+  /** R371: what of their current the lamps have left, 0 to 1 (breach/sirens.ts). Absent: all of it. */
+  readonly current?: number
+  /** R371: the last siren's quiet: nothing is heard of the place itself, below or above. */
+  readonly still?: true
   /** How much lower than ROOM.floorDepthMetres its floor lies, under pens that are sunk (roomPlace.ts depthUnder). */
   readonly deeper: number
   /** home/rooms: your eye is under a hatch's lid, a hand's width up: how far it still shuts the view, 1 to 0 as you climb out. Absent: not there. */
@@ -206,6 +213,8 @@ export interface ZoneNight extends RoomNight {
   readonly risen: readonly (Tick | null)[]
   /** The tick the siren over the room was last heard (it was being wound). */
   readonly soundedAt?: Tick
+  /** R371: the pen whose door the siren took its current from as it held, the one he had come by: its bolt is home for the night (breach/roomDoors.ts). Absent: every door opens. */
+  readonly bolted?: PenId
 }
 
 /**
@@ -284,6 +293,10 @@ export type RoomsEvent =
   /** With the wind in it the siren's crank is torn out of his hand. */
   | { readonly kind: 'crankTorn'; readonly at: Vec2 }
   /** Signalled: the steady note holds by itself, `done` of `needed`; the town's gate answers from `gate`. */
+  /** R371: the second siren begins to take the lamps' current. */
+  | { readonly kind: 'lampsSink'; readonly at: Vec2 }
+  /** R371: the bolt of the door he came by goes home, as the siren holds. */
+  | { readonly kind: 'doorBolts'; readonly zone: number; readonly hatch: number; readonly at: Vec2 }
   | { readonly kind: 'allClear'; readonly zone: number; readonly at: Vec2; readonly gate: Vec2; readonly done: number; readonly needed: number }
   /** What saw you go in lies down at the hatch, or gives it up. */
   | { readonly kind: 'watches'; readonly actor: ActorId; readonly at: Vec2 }

@@ -29,6 +29,8 @@ import { cableHolds, fallen, hornHeard, humsOf, inCabinLight, stepCables, upStep
 import { asideOfTrain, drowned, inBrakeLight, rumblesOf } from '../breach/train.ts'
 import { trainWakes } from '../breach/animals/alongside.ts'
 import { goesToLook } from '../breach/animals/prowl.ts'
+import { shouldered } from '../breach/shoulder.ts'
+import { stepFelt } from '../breach/felt.ts'
 import { goneOf, stepGlass, thisSide } from '../breach/tunnels.ts'
 import { GLASS_NIGHT } from '../data/ownNight.ts'
 import { advanceOpening } from '../breach/opening.ts'
@@ -37,7 +39,8 @@ import { pickUpMap, stepMap } from '../breach/map.ts'
 import { stepFirstTimes } from '../breach/firstTimes.ts'
 import { stepStirs } from '../breach/stirs.ts'
 import { stepFinds } from '../journey/finds.ts'
-import { roomsHold, roomsInput, stepRooms, stepsUp, turnsOn, windAllClear } from '../breach/rooms.ts'
+import { boltedUnder, roomsHold, roomsInput, stepRooms, stepsUp, turnsOn, windAllClear } from '../breach/rooms.ts'
+import { roundYoung } from '../breach/hallAt.ts'
 import { stepHallWork } from '../breach/hallWork.ts'
 import { stepTunnels } from '../breach/tunnelHappens.ts'
 import { stepPens } from '../breach/animals/holders.ts'
@@ -121,12 +124,13 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   // R340: and a jeep on the road, with him in it.
   if (b.jeeps !== undefined) b = stepJeeps(level, b, input, input.use ? ((u) => (u?.kind === 'jeep' ? u.use : null))(usableOf(level, b)) : null, events)
   const before = b.player
-  const moved = jeepStep(level, b, input, TICK_SECONDS) ?? upStep(level, b, input, TICK_SECONDS) ?? throughTheGap(level, b, input) ?? movePlayer(level, before, input, TICK_SECONDS, b.rooms?.move !== undefined, goneOf(b.glass))
+  const moved = jeepStep(level, b, input, TICK_SECONDS) ?? upStep(level, b, input, TICK_SECONDS) ?? throughTheGap(level, b, input) ?? movePlayer(level, before, input, TICK_SECONDS, b.rooms?.move !== undefined, goneOf(b.glass), boltedUnder(level, b))
   // Round eleven (BODY): you stop at a living animal's body.
   const free = moved.player.underground === null && moved.player.up === undefined && moved.player.jeep === undefined
   const stopped = free ? byJeeps(b, stopAtBodies(level, before.at, moved.player.at, b.glass === undefined ? b.actors : thisSide(b.actors, b.glass), level.heights === undefined ? undefined : moved.player.feet)) : moved.player.at
   let player = stopped === moved.player.at ? moved.player : { ...moved.player, at: stopped, inside: aloft(level, { ...moved.player, at: stopped }) ? null : insideOf(level, stopped) }
   if (b.glass !== undefined) player = asideOfTrain(level, b, player)
+  if (b.rooms !== undefined && b.rooms.move === undefined) player = roundYoung(level, b, before.at, player)
   let walkedCells = moved.walkedCells
   const barred = !doorOpen(level, b.relaysOn)
   if (player.inside === level.strongpoint && before.inside !== level.strongpoint && barred) {
@@ -136,6 +140,11 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   // R233: crouched, your feet are heard too, by you alone (soundsOf).
   if ((player.stance !== 'crouch' || level.prowl !== undefined) && Math.floor(player.walkedMetres / PLAYER.strideMetres) > Math.floor(before.walkedMetres / PLAYER.strideMetres)) {
     events.push({ kind: 'footstep', stance: player.stance })
+  }
+  // R371: his foot has found an edge: he checks.
+  if (player.brink !== undefined && before.brink === undefined && player.lip !== undefined) {
+    events.push({ kind: 'brink', at: player.at })
+    player = { ...player, landed: { at: b.tick, metres: 0.6 } }
   }
   const over = player.jeep === undefined ? underGate(level, b, player.at) : null
   if (over !== null && underGate(level, b, before.at) === null) events.push({ kind: 'gateUnder', at: over })
@@ -305,7 +314,10 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     ...(waking || b.boarding !== undefined ? { helpless: true } : {}),
     ...(b.rooms !== undefined && b.useHeld && (b.hurt === undefined || b.withYou.length > 0) && usableOf(level, b)?.kind === 'wheel' ? { busy: true as const } : {}),
   }, b.fight, preyOf(b))
-  const animals = { ...stepped, actors: standClear(level, b, player, stepped.actors) }
+  const cleared = { ...stepped, actors: standClear(level, b, player, stepped.actors) }
+  // R371: a large one that walks on shoulders him aside.
+  const put = shouldered(level, b, { player, actors: cleared.actors, headline: cleared.headline }, b.tick, events), animals = { ...cleared, actors: put.actors, headline: put.headline }
+  if (put.player !== player) b = { ...b, player: (player = put.player) }
   // For sound (asked by look): each loud act, and each actor whose attention turned this tick.
   for (const noise of b.noises) events.push({ kind: 'noise', noise })
   // R81: an animal near you that begins to warn knocks the map down (under the map's night, R183 (1): `knocksMap`).
@@ -400,6 +412,8 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   b = stepFinds(level, b, events)
   // ---- R219, R220: the big one's errands on the map's night (nothing on today's)
   b = stepBigOne(level, b, events as BreachEvent[])
+  // R371: once in an area he comes to by road he knows that its largest hunter is near.
+  b = stepFelt(level, b, act.journey, events)
 
   // ---- R42, R56: the map up or down, and the blue ink
   const restored = level.relays.filter((r) => b.relaysOn[r.id] && !onBefore[r.id]).map((r) => r.cell)

@@ -16,6 +16,8 @@ import { distance, type Vec2 } from '../../core/geom/vec2.ts'
 import { OPENING, OPENING_PLAN } from '../../core/data/opening.ts'
 import { openingPoint } from '../../core/breach/opening.ts'
 import { townBreath } from '../../core/breach/townRoad.ts'
+import { nobodyHeard } from '../../core/breach/sirens.ts'
+import { SIREN } from '../../core/data/sirens.ts'
 import { faced } from '../../core/breach/nightFace.ts'
 import { PLAN_LOOK } from '../../core/data/planLook.ts'
 import { COMING_SOUND, DAY_BED, GROWTH, HOMEWARD, RAIN, WALLED } from '../../core/data/sound.ts'
@@ -160,6 +162,8 @@ export type SoundScene =
       readonly animals: readonly HeardAnimal[]
       /** The nearest living hunter, in metres (Infinity with none). */
       readonly hunterMetres: number
+      /** R371: after the last siren: nothing that lives is heard, and the wind is down (RoomView.still). */
+      readonly still?: true
       readonly visitorCenter: Vec2 | null
       /** The dead lamps' posts within `POSTS_METRES` of you, for the drowned speaker (hush.ts). */
       readonly posts?: readonly Vec2[]
@@ -332,6 +336,8 @@ function asPlaced(game: GameState, view: ScreenView | null): SoundScene {
   for (const [i, a] of animals.entries()) {
     if (Math.hypot(a.at.x - p.x, a.at.z - p.z) <= WALLED.metres && !(level.heights === undefined ? lineOfSight(colliders, p, a.at) : youSee(level, b.player, a))) animals[i] = { ...a, walled: true }
   }
+  // R371: where nobody comes to a siren nothing alive is heard, but what is upon him.
+  if (b.rooms !== undefined && nobodyHeard(level, b)) animals.splice(0, animals.length, ...animals.filter((a) => a.coming !== undefined || (b.player.underground === null && Math.hypot(a.at.x - p.x, a.at.z - p.z) < SIREN.nobody.nearMetres)))
   const hunterMetres = animals.reduce((near, a) => (a.hunts ? Math.min(near, Math.hypot(a.at.x - p.x, a.at.z - p.z)) : near), Infinity)
   const eating = new Map<string, Eating & { readonly metres: number }>()
   b.actors.forEach((a, id) => {
@@ -353,6 +359,7 @@ function asPlaced(game: GameState, view: ScreenView | null): SoundScene {
     surface: under !== undefined ? (under.inRoom ? 'paving' : 'grille') : underfoot(level, b.player),
     animals,
     hunterMetres,
+    ...(view?.screen === 'firstPerson' && view.view.room?.still === true ? { still: true as const } : {}),
     visitorCenter: cellCentreWorld(game.park.visitorCenter, level.cellWorldMetres),
     ...postsNear(view, p),
     fallen,
@@ -361,7 +368,7 @@ function asPlaced(game: GameState, view: ScreenView | null): SoundScene {
     ...holdOf(game),
     jobs: b.relaysOn.filter(Boolean).length,
     // home/rooms: below, its hum, the feet overhead and what lies at a hatch (below.ts).
-    ...(under !== undefined ? { below: { inRoom: under.inRoom, ...(under.own === true ? { quiet: true as const } : {}), hatches: under.at ?? [] } } : {}),
+    ...(under !== undefined ? { below: { inRoom: under.inRoom, ...(under.own === true || under.still === true ? { quiet: true as const } : {}), ...(under.still === true ? { still: true as const } : {}), hatches: under.at ?? [] } } : {}),
     ...(b.hurt ? { hurt: (b.tick - b.hurt.at) / TICK_HZ } : {}),
     ...breathOfYou(level, b),
     // Sound thirteen (round nineteen's HELI_BOARD): and the seconds since you began to board it.

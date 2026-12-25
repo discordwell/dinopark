@@ -83,6 +83,8 @@ export interface LandStand {
   readonly top: number
   /** Its turn and its look. */
   readonly yaw: number
+  /** R370: it reaches into a walk: the end along its own X that does is painted, to be seen from a few steps in the dark. */
+  readonly end?: 1 | -1
   /** A `mark`: which zone's. */
   readonly of?: LandCharacter
   /** R370, on a road of the journey: whose land it goes through there, and which of that area's things is drawn in this body in place of its kind's own. */

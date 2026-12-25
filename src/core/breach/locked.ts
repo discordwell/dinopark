@@ -5,15 +5,17 @@
  *
  * - `door`: the tunnel's, that you shut on the way out. What came down it after you is behind it still.
  * - `bar`: across the shelter by the airfield, shut all night.
- * - `bay`: the treatment bay's in a keepers' room.
+ * - `bay`: the treatment bay's in a keepers' room, and a hall's door that is bolted (boltedDoor).
  * - `radio`: on a station's bench: nobody.
  * - `aid`: a hut's first-aid box while you are whole and carry its like already: its lid, and nothing you need (else the hand takes the dressing: aid.ts).
  */
 import type { SiteCell } from '../../contract/ids.ts'
+import type { BreachState } from '../../contract/breach.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { LockedThing, ShutKind } from '../../contract/ownHands.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import { DOOR_WHEEL } from '../data/look.ts'
+import { ROOM_ART } from '../data/roomArt.ts'
 import * as exact from '../geom/exactMath.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
 import { groundAt } from '../ground/world.ts'
@@ -21,6 +23,7 @@ import { cellCentreWorld } from '../ids.ts'
 import { openingPoint } from './opening.ts'
 import { aidPoint } from './power.ts'
 import { furnitureOf } from './roomFurniture.ts'
+import { tunnelLegs } from './roomPlace.ts'
 
 /** Where on each the hand goes, in its asset's own frame (src/assets/looks/brochure/assets: building.strongpoint, keeper.bay, station.security). */
 const PLACES = { bar: { high: 1.5, half: 1.3 }, bay: { x: 2.93, y: 1.4, z: 0.12, half: 0.85 }, radio: { x: 0.4, y: 1.3, z: -1.07 } } as const
@@ -65,6 +68,14 @@ export function lockedOf(level: BreachLevel): readonly LockedThing[] {
   })
   known.set(level, (all = out))
   return all
+}
+
+/** R371: the door of a hall whose bolt went home behind him (roomDoors.ts), from either side of it; it rattles as the treatment bay's does. */
+export function boltedDoor(level: BreachLevel, b: Pick<BreachState, 'rooms'>, zone: number): LockedThing | undefined {
+  const pen = b.rooms?.zones[zone]?.bolted, h = level.rooms?.[zone]?.hatches.find((x) => x.pen === pen)
+  if (pen === undefined || h === undefined) return undefined
+  const [mouth, on] = tunnelLegs(h)[0]!, d = Math.max(1e-6, distance(mouth, on)), into = { x: (on.x - mouth.x) / d, z: (on.z - mouth.z) / d }
+  return { id: `bolt:${zone}`, what: 'bay', at: { x: mouth.x + into.x * ROOM_ART.door.deep, y: 1.24, z: mouth.z + into.z * ROOM_ART.door.deep }, along: { x: -into.z, z: into.x }, half: 0.4, zone }
 }
 
 /** Where your hand lies on it from where you stand. */

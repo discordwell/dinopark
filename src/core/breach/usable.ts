@@ -22,7 +22,7 @@ import type { Spot, Vec2 } from '../geom/vec2.ts'
 import { CABLE, CABLE_RUNS, CLIMBS } from '../data/ownNight.ts'
 import { clear, yourEye } from '../ground/sight.ts'
 import { groundAt } from '../ground/world.ts'
-import { handOn, lockedOf, nearIt } from './locked.ts'
+import { boltedDoor, handOn, lockedOf, nearIt } from './locked.ts'
 import { shutThings } from './shutThings.ts'
 import { crankAt, gateAt, hatchAt, hatchOfPen, ladderAt, machineAt, type HatchAt } from './roomPlace.ts'
 import { aloft } from './aloft.ts'
@@ -241,6 +241,8 @@ export function usableOf(level: BreachLevel, b: UsableFrom): Usable | null {
   if (b.player.underground !== null) {
     const zone = zoneOfPen(level, b.player.underground)
     for (const t of lockedOf(level)) if (t.zone !== undefined && t.zone === zone) locked(t)
+    const bolted = zone === null ? undefined : boltedDoor(level, b, zone)
+    if (bolted !== undefined) locked(bolted)
     for (const t of shutThings(level)) if (t.zone !== undefined && t.zone === zone) shut(t, 0)
     for (const r of looseNow(level, b)) if (r.zone !== undefined && r.zone === zone && !b.hands.taken.includes(r.id) && gap(at, r.at) <= ARM.metres.rounds && offLook(at, yaw, r.at) <= radians(ARM.lookDegrees)) found.push({ u: { kind: 'rounds', rounds: r, at: { x: r.at.x, y: liesAt(level, r) + 0.05, z: r.at.z } }, off: offLook(at, yaw, r.at) })
     return best()

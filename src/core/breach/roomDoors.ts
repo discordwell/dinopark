@@ -5,6 +5,8 @@
  * width open that never opened farther (two-1, 986 and 1586; two-3, 1543 to 1578; two-4, 1614 and 1629).
  */
 import type { GameEvent } from '../../contract/game.ts'
+import type { BreachLevel } from '../../contract/level.ts'
+import type { PenId } from '../../contract/ids.ts'
 import type { RoomHatch, RoomLevel } from '../../contract/room.ts'
 import { ROOM_ART } from '../data/roomArt.ts'
 import type { Vec2 } from '../geom/vec2.ts'
@@ -20,13 +22,23 @@ export function fromDoor(h: RoomHatch, p: Vec2): number {
   return distance(p, { x: mouth.x + side.x * off, z: mouth.z + side.z * off })
 }
 
-/** The doors of the zone you are under a tick later, with you at `at` below: how far up each is, 0 shut to 1; and each that set off, or came home, told. */
-export function doorsMoved(room: RoomLevel, was: readonly number[] | undefined, at: Vec2, dt: number, events: GameEvent[]): readonly number[] {
+/**
+ * R371, 2026-12-25 (playtest far-5: "the second time the same with nothing: dull"): as a siren holds, the machine takes its current from the lock of the door he came by, whose bolt goes
+ * home for the night: he leaves by another, in a pen he has not seen. Never where that would leave him one way or none: a hall with so many others he can go up by keeps it. On the
+ * journey alone. A pen its own tyrannosaurus is up and about in is not counted as a way.
+ */
+export function boltsBehind(level: Pick<BreachLevel, 'animals'>, room: RoomLevel, came: PenId): PenId | undefined {
+  const others = room.hatches.filter((h) => h.pen !== came && !(h.hold === 'held' && level.animals.find((a) => a.pen === h.pen)?.species === 'tyrannosaurus'))
+  return room.hall !== undefined && others.length >= ROOM_ART.door.waysLeft ? came : undefined
+}
+
+/** The doors of the zone you are under a tick later, with you at `at` below: how far up each is, 0 shut to 1; and each that set off, or came home, told. The one that is `bolted` stays down; one is `swung` up with nobody at it (sirens.ts). */
+export function doorsMoved(room: RoomLevel, was: readonly number[] | undefined, at: Vec2, dt: number, events: GameEvent[], bolted?: PenId, swung?: PenId): readonly number[] {
   const D = ROOM_ART.door
   return room.hatches.map((h, hatch) => {
     const up = was?.[hatch] ?? 0
     const gap = fromDoor(h, at)
-    const now = gap <= D.opens || (up > 0 && gap < D.shuts) ? Math.min(1, up + dt / D.seconds) : Math.max(0, up - dt / D.seconds)
+    const now = h.pen !== bolted && (h.pen === swung || gap <= D.opens || (up > 0 && gap < D.shuts)) ? Math.min(1, up + dt / D.seconds) : Math.max(0, up - dt / D.seconds)
     if (up === 0 && now > 0) events.push({ kind: 'roomDoor', hatch, opens: true, at: h.mouth })
     else if (up > 0 && now === 0) events.push({ kind: 'roomDoor', hatch, opens: false, at: h.mouth })
     return now

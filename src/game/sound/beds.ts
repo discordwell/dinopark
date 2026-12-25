@@ -388,6 +388,9 @@ export function createDayBed(ctx: BaseAudioContext, out: AudioNode, hearing: Hea
   }
 }
 
+/** R371: what is left of the wind and the rain in the quiet after the last siren. */
+const STILL = { wind: 0.12, rain: 0.3 } as const
+
 export function createNightBed(ctx: BaseAudioContext, out: AudioNode, hearing: Hearing, rng: () => number, at: number, tuning: NightTuning['bed'] = SPOKEN.bed): Bed {
   const bus = bedBus(ctx, out, at)
   const s: Strike = { ctx, out: bus.level, t: at, rng }
@@ -423,6 +426,7 @@ export function createNightBed(ctx: BaseAudioContext, out: AudioNode, hearing: H
     return { pan: p, hz: between(rng, I.hz), next: at + rng(), gain: I.gain * (0.4 + rng() * 0.6), restsAt: at + between(rng, I.singSeconds) }
   })
   let hushed = false
+  let still = false
   let nextCall = at + between(rng, tuning.calls.everySeconds) / 2
   let nextSpeaker = tuning.speaker ? at + between(rng, tuning.speaker.everySeconds) / 2 : Infinity
   let tannoyHeard = false
@@ -454,6 +458,12 @@ export function createNightBed(ctx: BaseAudioContext, out: AudioNode, hearing: H
         rain.on = raining
         rain.level.gain.setTargetAtTime(!rain.on ? 0 : scene.rain ? 1 : tuning.rain, now, RAIN.inSeconds / 3)
       }
+      // R371: after the last siren the wind is down and the rain all but.
+      if ((scene.still === true) !== still) {
+        still = scene.still === true
+        parts.wind.gain.setTargetAtTime(still ? STILL.wind : 1, now, still ? 0.8 : 5)
+        if (rain?.on) rain.level.gain.setTargetAtTime((scene.rain ? 1 : tuning.rain) * (still ? STILL.rain : 1), now, still ? 1 : 5)
+      }
       if (rain?.on) {
         for (; rain.next < until; rain.next += (rng() * 2) / RAIN.drips) {
           const p = new StereoPannerNode(ctx, { pan: rng() * 2 - 1 })
@@ -479,7 +489,7 @@ export function createNightBed(ctx: BaseAudioContext, out: AudioNode, hearing: H
         nextWave += seconds
       }
       // The insects go quiet when something that hunts is near, and come back slowly once it has gone.
-      const near = scene.hunterMetres < tuning.insects.hushMetres
+      const near = scene.hunterMetres < tuning.insects.hushMetres || scene.still === true
       if (near !== hushed) {
         hushed = near
         hush.gain.setTargetAtTime(near ? 0 : 1, now, (near ? I.hushSeconds : tuning.insects.backSeconds) / 3)
@@ -526,7 +536,7 @@ export function createNightBed(ctx: BaseAudioContext, out: AudioNode, hearing: H
       // A far call, placing an animal somewhere out there.
       if (nextCall < until) {
         const far = scene.animals.filter((a) => Math.hypot(a.at.x - scene.player.x, a.at.z - scene.player.z) >= N.calls.minMetres)
-        if (placed && far.length) {
+        if (placed && far.length && scene.still !== true) {
           const a = pick(rng, far)
           callOf({ ctx, out: hearing.place(a.at, tuning.calls.volume), t: nextCall, rng }, a.kind)
         }
@@ -536,7 +546,7 @@ export function createNightBed(ctx: BaseAudioContext, out: AudioNode, hearing: H
       if (tuning.speaker && nextSpeaker < until) {
         const T = tuning.speaker
         const post = speakerPost(scene.posts ?? [], scene.player, T.metres)
-        if (placed && post && scene.hunterMetres > tuning.insects.hushMetres) {
+        if (placed && post && !near) {
           const wet = filter(ctx, 'lowpass', T.hz, 2.5)
           wet.connect(tremolo({ ctx, out: wet, t: nextSpeaker, rng }, T.gurgleHz, 0.75, 9)).connect(hearing.place(post, T.volume * DAY_CUES.chime.level))
           chimeOf({ ctx, out: wet, t: nextSpeaker, rng }, T)

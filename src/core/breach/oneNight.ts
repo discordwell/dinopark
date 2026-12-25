@@ -14,7 +14,7 @@ import type { BreachState } from '../../contract/breach.ts'
 import type { BreachAct } from '../../contract/game.ts'
 import type { LandLevel } from '../../contract/land.ts'
 import type { BreachLevel } from '../../contract/level.ts'
-import { flatKept, landColliders, landOf, lowHedges } from '../land/lay.ts'
+import { flatKept, landColliders, landOf, lowHedges, openUnder, passable } from '../land/lay.ts'
 import { printOf } from '../save.ts'
 import { IGNORING } from './animals/step.ts'
 import { withAid } from './aid.ts'
@@ -60,7 +60,7 @@ function laidOut(act: BreachAct, heart: ReturnType<typeof heartOf>, how?: Laying
   /** The night's own things, before anything is dug. */
   const built = (): { readonly roomed: BreachAct; readonly housed: BreachLevel; readonly frame: readonly EntityView[] } => {
     const begun: BreachAct = { ...act, level: { ...withOwnPieces(act.level, act.park, cleared), heights: true, ...(heart === null ? {} : { houses: housesOf(heart) }) } }
-    const all = withWay(begun, 'map', { rooms: true, ...(how === undefined ? {} : { halls: how.halls, hall: how.hall, late: how.late }) })
+    const all = withWay(begun, 'map', { rooms: true, ...(how === undefined ? {} : { halls: how.halls, hall: how.hall, late: how.late, siren: how.siren }) })
     // R339, R341: an area he comes to by road has no chair of his; the later he comes the fewer of its lamps burn.
     const roomed = how === undefined ? all : { ...all, level: darkened(how.chair === true ? all.level : byRoad(all.level, act.park), how.late) }
     // The heart's houses, and the walk's bodies laid again round them.
@@ -77,7 +77,7 @@ function laidOut(act: BreachAct, heart: ReturnType<typeof heartOf>, how?: Laying
   const dug = (own: ReturnType<typeof built>): ReturnType<typeof built> & { readonly land: LandLevel | null } => {
     const { housed } = own
     const whole = landOf(housed, act.park, [...open.raised, ...glassPens(act.park).filter((p) => !open.raised.has(p))])
-    const laid = whole === null || how === undefined ? whole : lowHedges(whole)
+    const laid = whole === null || how === undefined ? whole : passable(lowHedges(openUnder(whole)))
     return { ...own, land: laid === null || housed.own === undefined ? laid : { ...laid, lamps: [...laid.lamps, ...ownLamps(housed)] } }
   }
   /** Everything stood on it, but what is opened. */
