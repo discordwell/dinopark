@@ -197,6 +197,7 @@ export function playNight(seed: number, days: number, way: Way, most: number, sa
     if (b.hurt !== undefined) n.bled++
     if (b.hurt === undefined || again) calm = { bled: 0, had: 0 }
     else if (usableOf(act.level, b)?.kind === 'arm') calm = { bled: calm.bled + 1, had: calm.had + (b.hands?.roll === true ? 1 : 0) }
+    if (b.jeeps?.[0]?.dead !== undefined && b.tick - (b.jeeps[0].dead as number) === 20 * TICK_HZ) say(`${name(act)} ${Math.round(leg.ticks / TICK_HZ)} s ${new Set(hunters(b).filter((a) => distance(a.at, b.jeeps![0]!.at) < 30).map((a) => a.pack)).size} pairs at the jeep, he is ${distance(b.player.at, b.jeeps[0].at).toFixed(0)} m off`)
     if (ticks % (2 * TICK_HZ) === 0) past = [...past.slice(-14), act]
     if (b.jeeps?.[0] !== undefined && (b.player.jeep !== undefined) !== (atJeep !== undefined)) { say(`${name(act)} ${Math.round(leg.ticks / TICK_HZ)} s ${b.player.jeep !== undefined ? 'gets in' : `down after ${Math.round((ticks - atJeep!) / TICK_HZ)} s`}${b.hurt === undefined ? '' : ', hurt'}${b.hands?.roll === true ? ', a roll' : ''}, ${b.jeeps[0].bitten ?? 0} bites at the window`); atJeep = b.player.jeep !== undefined ? ticks : undefined }
     if (b.armed) { n.armed++; if (has(b) === 0) n.dry++ }

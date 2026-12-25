@@ -201,7 +201,7 @@ export const JEEP = {
   creeps: 2.4,
   horn: { metres: 110, looks: 0.4 },
   /** At a fork a lean of this much takes the arm on that hand; within so many metres before it, it goes no faster than `pace.fork`. */
-  fork: { lean: 0.5, /** Where more than three arms part, the last on each hand by this much. */ far: 1.3, metres: 24, choose: 7 },
+  fork: { lean: 0.5, /** Round the bend it gathers again from so far past it (R375; until then only from `metres`, and what ran with it had it at a walk for twelve seconds). */ past: 4, /** Where more than three arms part, the last on each hand by this much. */ far: 1.3, metres: 24, choose: 7 },
   /** Its lamps: how far they light the road and whoever stands in them, and how wide, radians; and the ground round it. */
   lamps: { metres: 24, half: 0.34, round: 3.4 },
   /** What it calls: from how far, starting and running; how many pairs go with it at once; what they keep to its side and behind; how fast they can go. */
@@ -214,7 +214,7 @@ export const JEEP = {
    */
   /** R375: the first of a drive, that ran at him as the motor caught, has its teeth in him at any pace; a later one only where he goes slower than `fair`. At more it gallops at the window for `gallops`, throws
    *  itself at the door and is left behind. None barks there from `chooses` metres before a fork to the fork itself: the wheel is wanted for the way. */
-  sill: { fair: 6.5, gallops: 4, chooses: 26, /** So long after he sat down in it one still counts as having run at him where it stood. */ early: 16, first: 2, again: 5, warns: 1.5, /** The first of a drive barks so long: nobody knows yet what the wheel does. */ warnsFirst: 2.3, leans: 0.55, near: 2.05, /** Its head so far ahead of the jeep's middle, as it runs there; and as fast as this if it has to. */ head: 0.55, most: 14, beside: 7, ahead: 5, behind: 3.5, least: 40, /** The wheel throws one off only while it rolls, and whoever is hurt loses no more than a lamp only while it does. */ rolls: 1.5 },
+  sill: { fair: 6.5, gallops: 4, chooses: 62, /** So long after he sat down in it one still counts as having run at him where it stood. */ early: 16, first: 2, again: 5, warns: 2, /** The first of a drive barks so long: nobody knows yet what the wheel does. */ warnsFirst: 2.3, leans: 0.55, near: 2.05, /** Its head so far ahead of the jeep's middle, as it runs there; and as fast as this if it has to. */ head: 0.55, most: 14, beside: 7, ahead: 5, behind: 3.5, least: 40, /** The wheel throws one off only while it rolls, and whoever is hurt loses no more than a lamp only while it does. */ rolls: 1.5 },
   /** It stands at what stops it this far short; its motor dies so long after; and ahead, still held, gets him down no sooner than so long after that. */
   stop: { short: 6.3, dies: 0.9, looks: 2 },
   /** What comes to it once it stands: none of them is there sooner than this after it stopped, so that whoever gets down and goes has time. They strike it every so often, so many times, its lamps out at these blows, and then look about. */

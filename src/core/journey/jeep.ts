@@ -253,7 +253,7 @@ function drive(level: BreachLevel, road: RoadLevel, b: BreachState, id: number, 
   if (road.fork !== null && was.along <= fork && was.along + J.fork.choose > fork) arm = armBySide(road, was.off)
   const line = road.lines[arm]!, block = road.blocks[arm]!
   // How fast it may go: slowly by the fork; no farther than what stops it, nor than what stands across.
-  const nearFork = Math.abs(was.along - fork) < J.fork.metres
+  const nearFork = fork - was.along < J.fork.metres && was.along - fork < J.fork.past
   const cruise = nearFork ? P.fork : input.sprint ? P.hurries : P.drives
   const met = n.met, across = road.blocks[arm]!.crosses
   const heldAt = met?.actor != null && met.gone !== true ? across - J.across.short : Infinity
