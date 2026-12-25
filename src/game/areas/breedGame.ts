@@ -11,7 +11,7 @@ import { COPIES, DRAWN, TRAITS, givesOf, lacksOf, ofItsKind, shown, withCopies, 
 import type { Asked } from '../../core/data/breeding.ts'
 import { sentM, type AreaAct } from '../../core/areas/acts.ts'
 import { breedOf, breedToName, generationOf, kinOf, ownedOf, type Owned } from '../../core/areas/bred.ts'
-import { daysLeft, nextStep, towards, type Step } from '../../core/areas/goal.ts'
+import { daysLeft, hopeOf, nextStep, towards, type Step } from '../../core/areas/goal.ts'
 import { mayPair, watcherOf } from '../../core/areas/hatchery.ts'
 import { hasLab, isBorrowed, mayNudge, twinM, writeM, written } from '../../core/areas/laboratory.ts'
 import { isWhom, mayGo } from '../../core/areas/orders.ts'
@@ -22,7 +22,7 @@ import { penById, sideOf } from '../../core/frontback/park.ts'
 import { SURE, createTwice, isMuch } from '../running/twice.ts'
 import { esc, money } from '../builder/panels.ts'
 import { SAY_BROOD, eggsWhen, pairSays } from './broodWords.ts'
-import { COPY_NAME, DAYS_LEFT, ORDER_FROM, SAY_BREED, SAY_BREEDS, SAY_LAB, SAY_ORDER, WAY_SAYS, calledBy, copySays, lookSays, rowsOf } from './breedWords.ts'
+import { COPY_NAME, DAYS_LEFT, type Longer, ORDER_FROM, SAY_BREED, SAY_BREEDS, SAY_LAB, SAY_ORDER, WAY_SAYS, calledBy, copySays, lookSays, rowsOf } from './breedWords.ts'
 import type { YoungUse } from './broodUi.ts'
 import { BREED_CSS, bookHtml, bornHtml, clicked, familyHtml, labHtml, lampHtml, matchHtml, nearHtml, ordersHtml, pairsNow, stripHtml, tinned, wantHtml, type Tab } from './breedUi.ts'
 import type { Portraits } from './portrait.ts'
@@ -320,15 +320,19 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
     return ownedOf(isle(), HATCHERY.growDays).flatMap((o) => { const t = towards(want, o.species, o.genes); return t && t.has > 0 ? [{ name: o.name, t }] : [] }).sort((p, q) => q.t.has - p.t.has)[0] ?? null
   }
   /** The whole of what is pinned as it was last reckoned, and who of its kind was here: when it takes longer, whoever has gone since is why. */
-  let reckoned: { readonly want: Want; readonly days: number; readonly names: readonly string[]; readonly was: { readonly days: number; readonly gone: string } | null } | null = null
+  let reckoned: { readonly want: Want; readonly days: number; readonly names: readonly string[]; readonly was: Longer | null } | null = null
   const daysSaid = (w: Want, step: Step): string => {
     const days = step.kind === 'here' ? null : daysLeft(isle(), w)
     if (days === null) return ''
     if (w !== bred().want) return DAYS_LEFT(days, null)
     const names = ownedOf(isle(), HATCHERY.growDays).filter((o) => o.species === w.species).map((o) => o.name)
     if (reckoned?.want !== w) reckoned = { want: w, days, names, was: null }
-    else if (days !== reckoned.days) { const gone = reckoned.names.find((n) => !names.includes(n)); reckoned = { want: w, days, names, was: days > reckoned.days && gone ? { days: reckoned.days, gone } : null } }
-    return DAYS_LEFT(days, reckoned.was)
+    else if (days !== reckoned.days) {
+      const from = reckoned.days, gone = reckoned.names.find((n) => !names.includes(n)), waits = days > from && !gone ? hopeOf(isle(), w) : null
+      // A day more for no reason one could name is the reckoning's own: it says what it said.
+      if (days !== from + 1 || gone || waits) reckoned = { want: w, days, names, was: days <= from ? null : gone ? { days: from, gone } : waits ? { days: from, waits } : { days: from, eggs: true } }
+    }
+    return DAYS_LEFT(reckoned.days, reckoned.was)
   }
   /** Which pages there are: each from the time there is something on it. */
   const tabs = (): readonly { tab: Tab; n: number }[] => {

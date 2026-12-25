@@ -111,6 +111,12 @@ function planned(isle: Isle, species: SpeciesId): Planned[] {
   const grown = (o: Owned): number => (o.at.kind !== 'young' || o.at.grown ? 0 : growDays - (isle.areas.flatMap((a) => a.brood?.young ?? []).find((y) => y.who === o.who)?.days ?? growDays))
   return [...ownedOf(isle, growDays).filter((o) => o.species === species).map((o): Planned => ({ ...o, gives: givesOf(o), wait: grown(o) })), ...lie]
 }
+/** An egg or a young one that comes nearer to it than anybody grown, by what it is called: the rest of the way goes through it, once it is grown. */
+export function hopeOf(isle: Isle, want: Want): string | null {
+  const own = planned(isle, want.species), lacks = (o: Planned): number => lacksOf(want.genes, o.gives)
+  const least = Math.min(Infinity, ...own.filter((o) => o.wait <= 0).map(lacks)), next = own.filter((o) => o.wait > 0).sort((a, b) => lacks(a) - lacks(b))[0]
+  return next && lacks(next) < least ? next.name : null
+}
 const steps = new WeakMap<readonly Owned[], Map<Want, Step>>()
 /** The next step toward what is wanted, from the animals he has. */
 export function nextStep(isle: Isle, want: Want): Step {

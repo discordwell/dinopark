@@ -129,6 +129,8 @@ export const RESTING = 'Ah. My feet.'
 /** R362: his own words on a plate, and how those who sit there or stop there read them out. */
 export const PLATE = {
   ask: 'A plate on it: your words',
+  /** On the one the assistant speaks of, until it is clicked. */
+  bare: 'Your words',
   reads: [(t) => `“${t}”`, (t) => `It says “${t}”.`, (t) => `Read this one: “${t}”`, (t) => `“${t}” Who wrote that?`] as readonly ((text: string) => string)[],
   /** The assistant, once, in an afternoon in which nobody asks for anything. */
   offer: (what: string): string => `A plate would go on ${what}, with your own words on it. It costs nothing. Click it, and write.`,

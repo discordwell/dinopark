@@ -92,6 +92,8 @@ export interface GardenHand {
   undo(): void
   /** Opens the card of a piece that stands. */
   open(id: number): void
+  /** A bare plate stands out on this piece, to be clicked, until its card has been opened (R362); null: on none. */
+  invite(id: number | null): void
   /** The piece looked at: its small card on the page. */
   card(): void
   dispose(): void
@@ -131,6 +133,7 @@ const CSS = `
 .run-piece .gd-plate{font:600 13px Georgia,serif;padding:5px 8px;border:1.5px solid var(--ink);border-radius:5px;background:#fffdf4;color:var(--ink);width:100%;box-sizing:border-box}
 .gd-plates{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .gd-plates div{position:absolute;left:0;top:0;max-width:210px;padding:1px 8px 2px;font:italic 600 12px/1.25 Georgia,serif;text-align:center;color:#3d2c08;background:linear-gradient(#f3d98a,#d8b04e);border:1.5px solid #7a5a16;border-radius:3px;box-shadow:1px 2px 0 #0326334d}
+.gd-plates div.bare{pointer-events:auto;cursor:pointer;border-style:dashed}
 .gd-ask{font:700 12px system-ui,sans-serif;padding:3px 1px 0}
 .gd-had button{text-align:left;flex:1 1 100%}.gd-had small{float:right;font-weight:500;color:var(--dim);padding-left:8px}
 .gd-hint{font-size:12px;color:var(--dim);display:flex;align-items:center;gap:6px}
@@ -392,18 +395,23 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
   panel.el.addEventListener('keydown', (e) => { if (e.target instanceof HTMLInputElement) { e.stopPropagation(); if (e.key === 'Enter' || e.key === 'Escape') e.target.blur() } })
   /** The plates near enough to be read, each on the foot of what it is on. */
   const plates = document.createElement('div'), brass = new Map<number, HTMLElement>()
+  let invited: number | null = null
   plates.className = 'gd-plates'
   overlay.prepend(plates)
+  plates.addEventListener('click', () => { if (invited !== null) { tool.open(invited); host.play('ui.card', 0.7) } })
   const drawPlates = (): void => {
     const seen = new Set<number>()
     for (const p of host.park().decor ?? []) {
-      if (!p.plate) continue
+      const asks = !p.plate && p.id === invited
+      if (!p.plate && !asks) continue
       const m = middleOf(p), at = host.screenOf(m.x, m.z, 0.6), beside = host.screenOf(m.x + 10, m.z, 0.6)
-      if (!at || !beside || at.x < 0 || at.y < 0 || at.x > innerWidth || at.y > innerHeight || Math.hypot(beside.x - at.x, beside.y - at.y) < PLATE_PX * 10 || (host.covered(at.x, at.y))) continue
+      if (!at || !beside || at.x < 0 || at.y < 0 || at.x > innerWidth || at.y > innerHeight || (!asks && Math.hypot(beside.x - at.x, beside.y - at.y) < PLATE_PX * 10) || (host.covered(at.x, at.y))) continue
       seen.add(p.id)
       let el = brass.get(p.id)
       if (!el) { el = document.createElement('div'); plates.append(el); brass.set(p.id, el) }
-      if (el.textContent !== p.plate) el.textContent = p.plate
+      const text = p.plate ?? PLATE.bare
+      if (el.textContent !== text) el.textContent = text
+      el.className = asks ? 'bare' : ''
       el.style.transform = `translate(${Math.round(at.x)}px,${Math.round(at.y + 6)}px) translate(-50%,0)`
     }
     for (const [id, el] of brass) if (!seen.has(id)) { el.remove(); brass.delete(id) }
@@ -416,7 +424,7 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
     return chips + dots
   }
 
-  return {
+  const tool: GardenHand = {
     shelf(wanted) {
       const park = host.park(), kinds = ready(park)
       const seen = (known ??= new Set(park.shed ?? SCENERY_KINDS))
@@ -522,7 +530,8 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
       const { decor } = host.park(), ids = last.ids.filter((id) => decor?.some((p) => p.id === id))
       takeUp(ids)
     },
-    open(id) { held = moving = null; looked = id },
+    open(id) { held = moving = null; looked = id; if (id === invited) invited = null },
+    invite(id) { invited = id },
     card() {
       drawPlates()
       const park = host.park(), p = park.decor?.find((x) => x.id === looked)
@@ -546,4 +555,5 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
       style.remove()
     },
   }
+  return tool
 }

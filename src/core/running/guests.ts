@@ -356,6 +356,8 @@ function passes(run: Run, p: Party): boolean {
   }
   // R349: a statue of what happened just here is stopped at, each once.
   const spot = by.worth.find((w) => w.what === 'statue' && !p.used.includes(w.id) && stopsFor(run.park, run.park.decor!.find((d) => d.id === w.id)!).has(p.at))?.id
+  // One with his own words on it is read before anything beside it is looked at, though they have seen a statue already (R362).
+  const plate = by.worth.find((w) => !p.used.includes(w.id) && run.park.decor!.find((d) => d.id === w.id)!.plate)?.id
   for (const { what, id } of by.worth) {
     if (p.pretty.includes(what)) continue
     p.pretty.push(what)
@@ -363,6 +365,7 @@ function passes(run: Run, p: Party): boolean {
     use(id)
     if (p.thought !== 'pretty' && run.tick - p.thoughtAt > SCENERY_DOES.restTicks) think(run, p, 'pretty')
   }
+  if (plate !== undefined) { use(plate); p.piece = plate; if (p.thought !== 'pretty' || run.tick > p.thoughtAt) think(run, p, 'pretty') }
   if (by.stall.length && !p.bought) {
     p.bought = true
     use(by.stall[0]!)
