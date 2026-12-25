@@ -629,15 +629,17 @@ function hideFarMoving(group: T.Object3D, eye: T.Vector3): void {
 function publishCost(counted: { readonly calls: number; readonly triangles: number }, world: T.Object3D): void {
   ;(window as unknown as { __fpCost?: unknown }).__fpCost = () => {
     // Shown meshes by the asset that owns them, so a frame's draws can be traced to what made them.
-    const meshes: Record<string, number> = {}
+    const meshes: Record<string, number> = {}, each: Record<string, number> = {}
     world.traverseVisible((o) => {
       if (!(o as T.Mesh).isMesh) return
       let owner: T.Object3D | null = o
       while (owner && !/^[a-z]+\.|^patch:|@/.test(owner.name)) owner = owner.parent
       const name = owner ? owner.name.replace(/@.*/, '').replace(/^patch:.*/, 'patch') : 'other'
       meshes[name] = (meshes[name] ?? 0) + 1
+      const { geometry } = o as T.Mesh, many = (o as T.InstancedMesh).isInstancedMesh ? (o as T.InstancedMesh).count : 1
+      each[name] = (each[name] ?? 0) + (many * Math.min(geometry.drawRange.count, geometry.index?.count ?? geometry.getAttribute('position')?.count ?? 0)) / 3
     })
-    return { calls: counted.calls, triangles: counted.triangles, meshes }
+    return { calls: counted.calls, triangles: counted.triangles, meshes, /** Triangles by the same names, those out of the picture too. */ each }
   }
 }
 

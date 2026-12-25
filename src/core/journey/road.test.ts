@@ -133,11 +133,13 @@ describe('its key and its wheel', () => {
     expect(wheel()).toBeCloseTo(rest)
     expect(act().breach.player.jeep?.leaves, 'a lean does not put him out of it').toBeUndefined()
     step({ use: true }, 5 * TICK_HZ)
+    step({ moveZ: 1 }, 1)
+    const stood = jeep().road!.off
     step({ moveZ: 1 }, 3 * TICK_HZ)
     // R371, 156 (far-5: "whether A and D steer he still could not tell"): the night's first draws to one side, its wheel a little round with it, until he has held it against that; then it goes straight.
     const drawn = jeep().lean!, hand = Math.sign(drawn), off = jeep().road!.off
     expect(Math.abs(drawn)).toBeCloseTo(JEEP.draws.lean)
-    expect(off * hand).toBeGreaterThan(0.3)
+    expect((off - stood) * hand, 'away from the edge it stood at, over the road').toBeGreaterThan(1)
     step({ moveZ: 1, moveX: -hand }, 10)
     expect(jeep().lean).toBe(-hand)
     expect((jeep().road!.off - off) * hand, 'it answers').toBeLessThan(-0.5)

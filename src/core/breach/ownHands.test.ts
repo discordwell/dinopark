@@ -351,7 +351,8 @@ describe('the frame has nothing over the world', () => {
       const drawn = lockers.find((e) => e.key === `station:${s.cell}:ammo`)
       if (drawn === undefined) continue
       const holds = rackAt(out.level, out.breach, s.cell)
-      expect([drawn.clip, drawn.variant]).toEqual(['open', holds > 0 ? 100 + holds : 120])
+      // R371 (far-5, 128): while he has no carbine yet one lies across it.
+      expect([drawn.clip, drawn.variant]).toEqual(['open', holds > 0 ? 140 + holds : 120])
     }
     expect(lockers.some((e) => e.variant === 120) && lockers.some((e) => e.variant !== 120)).toBe(true)
     const emptied = out.level.stations.find((s) => s.rounds > 0)!.cell

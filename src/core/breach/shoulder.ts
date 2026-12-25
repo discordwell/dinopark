@@ -54,11 +54,13 @@ export function shouldered(level: BreachLevel, before: Pick<BreachState, 'actors
     const tries = [first.out, scale(first.out, -1)].map((way) => goesTo(way, step))
     // Into no wall, and over no edge: to its other side then, or it stops.
     const over = (p: Vec2): boolean => world !== null && underFoot(world, p, feet) < feet - HEIGHTS.lip.from && underFoot(world, player.at, feet) >= feet - HEIGHTS.lip.from
-    // Come down off a wall between it and that wall, he works his way along it to its nearer end, or the other.
+    // Come down off a wall between it and that wall, he works his way along it to its nearer end, or the other: never from before its face to under it.
     const ahead = forward(l.facing), end = (player.at.x - l.at.x) * ahead.x + (player.at.z - l.at.z) * ahead.z >= 0 ? 1 : -1, slides = SHOULDER.slides * TICK_SECONDS
-    const at = tries.find((p) => (falls ? distance(p, player.at) > step * 0.5 : inIt(l, l.at, p).deep < first.deep - step * 0.2 && !over(p))) ??
-      (first.deep <= SHOULDER.wedged ? undefined : [end, -end].map((s) => goesTo(scale(ahead, s), slides)).find((p) => distance(p, player.at) > slides * 0.5 && !over(p)))
+    const aside = tries.find((p) => (falls ? distance(p, player.at) > step * 0.5 : inIt(l, l.at, p).deep < first.deep - step * 0.2 && !over(p)))
+    const at = aside ?? (first.deep <= SHOULDER.wedged ? undefined : [end, -end].map((s) => goesTo(scale(ahead, s), slides)).find((p) => distance(p, player.at) > slides * 0.5 && inIt(l, l.at, p).deep < first.deep + 0.01 && !over(p)))
     if (at === undefined) return stops()
+    // And as long as he does it goes no farther: one that ran on went through him the while.
+    if (aside === undefined) stops()
     const again = player.shoved !== undefined && tick - player.shoved.at < SHOULDER.againSeconds * TICK_HZ
     // Off one that only stands there he slides, and is not thrown.
     const goes = distance(l.at, l.was) > SHOULDER.moves * TICK_SECONDS

@@ -179,7 +179,7 @@ export function stepJeeps(level: BreachLevel, given: BreachState, input: FirstPe
     if (turned < J.key.seconds) { set(s.id, { ...held, turned, over: true }); return b }
     say(s.id, 'catches')
     const o = nearestArm(road, n.at), { asks: _asks, coughed: _coughed, ...runs } = held
-    const draws = road.spec.late === 0 ? { draws: { hand: ((b.tick as number) & 1) === 0 ? 1 as const : -1 as const, against: 0 } } : {}
+    const draws = road.spec.late === 0 ? { draws: { hand: o.off > 0.5 ? -1 as const : o.off < -0.5 ? 1 as const : ((b.tick as number) & 1) === 0 ? 1 as const : -1 as const, against: 0 } } : {}
     set(s.id, { ...runs, ...draws, runs: true, turned, road: { arm: o.arm, along: o.along, off: o.off, pace: 0 } })
     return b
   }
