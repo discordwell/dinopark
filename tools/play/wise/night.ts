@@ -90,7 +90,7 @@ export function playNight(seed: number, days: number, way: Way, most: number) {
   const isle = isleOf(seed, days), cut = cutJourney(isle)
   if (cut === null) return { way, seed, days, ended: 'no night' }
   let act: BreachAct = { ...withOneNight(atTheDoor(cut.act), { built: cut.built, how: layingOf(isle, cut.act.journey!) }), journey: cut.act.journey! }
-  let plays = player(way), ticks = 0
+  let plays = player(way), ticks = 0, stood = { at: act.breach.player.at, since: 0 }
   const n = { fired: 0, hit: 0, found: 0, hurts: 0, saves: 0, again: 0, dry: 0, armed: 0, still: 0, low: 0, below: 0, jeep: 0, near: 0, chased: 0 }, down: Record<string, number> = {}, legs: Record<string, unknown>[] = []
   const lies = (a: BreachAct): number => looseNow(a.level, a.breach).reduce((m, r) => m + r.rounds, 0) + a.level.stations.reduce((m, x) => m + ((x as { rounds?: number }).rounds ?? 0), 0)
   let leg = { ticks: 0, hurts: 0, again: 0, fired: 0, found: 0, came: has(act.breach), lay: lies(act), again0: 0 }
@@ -120,11 +120,13 @@ export function playNight(seed: number, days: number, way: Way, most: number) {
     if (hunters(b).some((a) => distance(a.at, b.player.at) < 20)) n.near++
     if (b.prowl?.some((m) => (m as { does?: string }).does === 'hunts' || (m as { hunt?: unknown }).hunt !== undefined)) n.chased++
     // Stuck: the scripted feet find no way on. What came before it counts, and the row says where.
-    if (leg.ticks > 25 * 60 * TICK_HZ) { done(); return { ...row('stuck'), stuckAt: [Math.round(b.player.at.x), Math.round(b.player.at.z)], below: b.player.underground !== null, rooms: JSON.stringify(b.rooms).slice(0, 600) } }
+    if (distance(b.player.at, stood.at) > 9) stood = { at: b.player.at, since: ticks }
+    if (ticks - stood.since > 5 * 60 * TICK_HZ || leg.ticks > 30 * 60 * TICK_HZ) { done(); return { ...row('stuck'), stuckAt: [Math.round(b.player.at.x), Math.round(b.player.at.z)], below: b.player.underground !== null, rooms: JSON.stringify(b.rooms).slice(0, 600) } }
     if (!legOver(act)) continue
     done()
     act = nextLeg(isle, act)
     plays = player(way)
+    stood = { at: act.breach.player.at, since: ticks }
     leg = { ticks: 0, hurts: 0, again: 0, fired: 0, found: 0, came: has(act.breach), lay: lies(act), again0: 0 }
   }
   done()
