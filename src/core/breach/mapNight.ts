@@ -54,17 +54,20 @@ const yawTo = (from: Vec2, to: Vec2): number => exact.atan2(-(to.x - from.x), -(
 
 /**
  * R369 (far-5, 580 to 590: its blade through a pen's wire, and six loud seconds between the two): a wreck that would lie closer than MAP_LIE.wireMetres to a
- * fence lies at the nearest place that is so far off every one, and one goes by; where there is none within MAP_LIE.shiftMetres, at the clearest there is.
+ * fence lies at the nearest place that is so far off every one, and one goes by; where there is none within MAP_LIE.shiftMetres, at the clearest there is. `open`: what is come to between the two.
  */
-function clearOfWire({ park, level }: Pick<BreachAct, 'park' | 'level'>, wreck: WayLevel['airfield']['wrecks'][number], i: number): WayLevel['airfield']['wrecks'][number] {
+function clearOfWire({ park, level }: Pick<BreachAct, 'park' | 'level'>, wreck: WayLevel['airfield']['wrecks'][number], i: number, open: readonly Vec2[]): WayLevel['airfield']['wrecks'][number] {
   // The ground of every pen and range, whose fence stands on its edge: which of them stand tonight is settled after this (zones.ts).
   const m = level.cellWorldMetres, reach = MAP_LIE.shiftMetres + 12, half = { x: m / 2, z: m / 2 }
   const fenced = [...park.pens.flatMap((p) => penCells(p)), ...(park.grounds ?? []).flatMap((g) => g.cells)].map((c): Shape => { const mid = cellCentreWorld(c, m); return { kind: 'box', min: sub(mid, half), max: add(mid, half) } }).filter((b) => signedDistance(b, wreck.at).distance < reach)
   const body = (WAY_BODIES.wrecks[i % 2] ?? []).flatMap((w) => [w.a, w.b])
   const off = (at: Vec2): number => Math.min(Infinity, ...body.flatMap((p) => { const q = onThing(at, wreck.yaw, p); return fenced.map((b) => signedDistance(b, q).distance) }))
-  let best = { at: wreck.at, off: off(wreck.at) }
+  if (off(wreck.at) >= MAP_LIE.wireMetres) return wreck
+  // And moved, it leaves the radio and the way to it as open as they were laid.
+  const both = (at: Vec2): number => Math.min(off(at), ...body.flatMap((p) => { const q = onThing(at, wreck.yaw, p); return open.map((o) => distance(o, q) + MAP_LIE.wireMetres - MAP_LIE.openMetres) }))
+  let best = { at: wreck.at, off: both(wreck.at) }
   for (let metres = 0.5; best.off < MAP_LIE.wireMetres && metres <= MAP_LIE.shiftMetres; metres += 0.5) for (let k = 0; k < 16; k++) {
-    const at = add(wreck.at, scale(forward((k * Math.PI) / 8), metres)), d = off(at)
+    const at = add(wreck.at, scale(forward((k * Math.PI) / 8), metres)), d = both(at)
     if (d > best.off + 1e-9) best = { at, off: d }
   }
   return best.at === wreck.at ? wreck : { ...wreck, at: best.at }
@@ -87,8 +90,8 @@ export function wayLevelOf(act: Pick<BreachAct, 'park' | 'level'>): WayLevel {
   const along = yawTo(pad, foot)
   const step = cellCentreWorld(level.strongpointStep, m)
   const apron = add(step, scale(forward(yawTo(pad, step)), MAP_LIE.apronOutMetres))
-  const wrecks = MAP_LIE.wrecks.map((w) => ({ at: add(add(apron, scale(forward(along), w.z)), scale(right(along), -w.x)), yaw: along + w.yaw })).map((w, i) => clearOfWire(act, w, i))
   const radio = add(step, scale(forward(yawTo(step, pad)), -MAP_LIE.radioOutMetres))
+  const wrecks = MAP_LIE.wrecks.map((w) => ({ at: add(add(apron, scale(forward(along), w.z)), scale(right(along), -w.x)), yaw: along + w.yaw })).map((w, i) => clearOfWire(act, w, i, [radio, step]))
   // The town: the guests' way in, outside the visitor center's door; its gate across the road, facing the park. R199 (F):
   // the gate has a body, so where you stand at it is out on the park's side of its leaves.
   const door = buildingDoor(park, 'visitorCenter', park.visitorCenter)

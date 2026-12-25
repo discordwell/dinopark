@@ -239,6 +239,8 @@ export const MAP_LIE = {
   wireMetres: 3.4,
   /** [guess] How far one is moved for that, at the most. */
   shiftMetres: 9,
+  /** [guess] And how near the radio and the pad's step one so moved may lie. */
+  openMetres: 2.2,
   /** [guess] The radio stands this many metres out from the shelter's door, toward its step. Undo: any number. */
   radioOutMetres: 2,
 } as const
