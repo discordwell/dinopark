@@ -100,8 +100,8 @@ export function roomPieces(level: BreachLevel, room: RoomLevel, key = 'room'): E
   return out
 }
 
-/** What breathes and lights in a room: the animal asleep in its bay, a tag a pen on the board, its lamp red while that fence stands broken and the zone has not signalled. */
-export function roomLife(level: BreachLevel, room: RoomLevel, seconds: number, signalled: boolean, key = 'room'): EntityView[] {
+/** What breathes and lights in a room: the animal asleep in its bay, a tag a pen on the board with its gate shut, or open and red where its animals are out: the siren does not bring them home. */
+export function roomLife(level: BreachLevel, room: RoomLevel, seconds: number, key = 'room'): EntityView[] {
   return furnitureOf(room).flatMap((f): EntityView[] => {
     const facing = facingAlong(f.front)
     if (f.kind === 'bay') return [entity(`${key}:bay`, ART.bay, at3(f.at, FLOOR_Y), { facing, variant: DRESSES.indexOf(dressOf(level, room)), clip: 'idle', clipTime: seconds % 2.5 })]
@@ -109,7 +109,7 @@ export function roomLife(level: BreachLevel, room: RoomLevel, seconds: number, s
     const u = rightOf({ x: -f.front.x, z: -f.front.z })
     return room.hatches.map((h, i) => {
       const at = on(f.at, u, (i - (room.hatches.length - 1) / 2) * 0.64)
-      return entity(`${key}:tag:${i}`, ART.board, at3(at, FLOOR_Y + 2.16), { facing, variant: 1000 + tunnelVariant(0, plateOf(level, h), h.pen), clip: h.hold === 'out' && !signalled ? 'on' : 'dead' })
+      return entity(`${key}:tag:${i}`, ART.board, at3(at, FLOOR_Y + 2.16), { facing, variant: 1000 + tunnelVariant(0, plateOf(level, h), h.pen), clip: h.hold === 'out' ? 'on' : 'dead' })
     })
   })
 }
@@ -133,7 +133,7 @@ export function nameSpots(level: BreachLevel): NameSpot[] {
       spots.push({ pen, at: v3(o.x + x * c + z * s, o.y + y - by, o.z - x * s + z * c), facing: f, width, height })
     }
     const pens = new Map(room.hatches.map((h) => [h.pen as number, h]))
-    for (const e of [...roomPieces(level, room), ...roomDoors(level, room, undefined), ...roomLife(level, room, 0, false)]) {
+    for (const e of [...roomPieces(level, room), ...roomDoors(level, room, undefined), ...roomLife(level, room, 0)]) {
       const pen = Math.floor((e.variant ?? 0) / 100) - (e.asset === ART.board ? 10 : 0)
       if (!pens.has(pen)) continue
       if (e.asset === ART.door) hang(pen, e.at, e.facing, 0.46, 3.78, 0.13, 1.42, 0.42)

@@ -47,7 +47,7 @@ it('keeps every piece of the keeper area within its budget, whatever it shows', 
     ['keeper.bay', [3], 3300, 8, 2],
     ['keeper.bay', [1, 4], 3300, 8, 1],
     ['keeper.rack', [0, 1, 2, 3, 4], 1700, 1, 1],
-    ['keeper.board', [0, 2840], 190, 2, 0],
+    ['keeper.board', [0, 2840], 210, 2, 0],
     ['keeper.bench', [0, 1, 2, 3, 4], 1500, 1, 1],
     ['keeper.lockers', [0, 1, 2, 3, 4], 1200, 1, 0],
     ['keeper.stores', [0, 1, 2, 3, 4], 900, 1, 0],
@@ -127,13 +127,13 @@ it('keeps the crossing and the exterior within separate budgets', () => {
   if (process.env.LOOK_COSTS) console.log('crossing, pen and held', totals)
   for (let v = 1; v <= 4; v++) {
     const port = make('zone.hatch', v)
-    expect(count(port.root)).toEqual([[1613, 1615, 1622, 1594][v - 1], 3, 1])
+    expect(count(port.root)).toEqual([[1651, 1653, 1660, 1632][v - 1], 3, 1])
     if (process.env.LOOK_COSTS) console.log('glass', v, count(port.root))
     port.dispose()
   }
   expect(totals).toEqual([
     [8730, 35, 16],
-    [2537, 6, 1],
+    [2833, 6, 1],
     [2047, 6, 0],
   ])
   const copies = ['zone.wall', 'zone.ladder'].flatMap((key, i) =>

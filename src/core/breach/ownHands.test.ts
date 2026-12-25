@@ -160,14 +160,22 @@ describe('the cylinder looked into and loaded', () => {
 
   // Playtest one-1, 146: a third of a second on the key, and "the magazine shows for a blink and its lower end is off the picture".
   it('a tap is a whole look: it comes all the way out, stays to be counted, and shuts by itself; a run or a shot wanted shuts it at once', () => {
-    const tapped = run(two, { open: true }, 4).act
+    const none = withHands(two, { loose: 0 }, {}), tapped = run(none, { open: true }, 4).act
     const wide = run(tapped, {}, ticks(2), (a) => a.breach.hands!.open === 1)
     expect(wide.act.breach.hands!.open).toBe(1)
     const seen = run(wide.act, {}, ticks(3), (a) => a.breach.hands!.open < 1)
     expect(seen.ticks / TICK_HZ).toBeGreaterThan(LOOK_IN.lookSeconds - 0.1)
     const shut = run(seen.act, {}, ticks(1)).act.breach
-    expect([shut.hands!.open, shut.rounds, shut.hands!.loose]).toEqual([0, 2, 5])
+    expect([shut.hands!.open, shut.rounds, shut.hands!.loose]).toEqual([0, 2, 0])
     for (const wanted of [{ sprint: true, moveZ: 1 }, { aim: true }]) expect(run(wide.act, wanted, ticks(LOOK_IN.shutSeconds) + 1).act.breach.hands!.open).toBe(0)
+  })
+
+  // Playtest far-4, 107 and 184: it took the two rounds by the guard post, pressed the key to see what they were, saw a cylinder with nothing put in, and never learned.
+  it('a tap with rounds in the coat loads them, and shuts by itself; the sights asked for shut it before', () => {
+    const tapped = run(two, { open: true }, 4).act, done = run(tapped, {}, ticks(12), (a) => a.breach.hands!.open === 0).act.breach
+    expect([done.rounds, done.hands!.loose, done.hands!.pressed]).toEqual([6, 1, undefined])
+    const one = run(tapped, {}, ticks(12), (a) => a.breach.rounds === 3).act, shut = run(one, { aim: true }, ticks(1)).act.breach
+    expect([shut.hands!.open, shut.rounds]).toEqual([0, 3])
   })
 
   it('takes both hands: no shot, no run, no lever while it is open', () => {

@@ -10,7 +10,7 @@
 import type { SiteCell, Tick } from './ids.ts'
 import type { Vec3 } from './view.ts'
 import type { Gun } from './way.ts'
-import type { Vec2 } from '../core/geom/vec2.ts'
+import type { Bounds, Vec2 } from '../core/geom/vec2.ts'
 
 /** What a chamber of the cylinder holds: a round, a fired case, or nothing. */
 export type Chamber = 'live' | 'spent' | 'empty'
@@ -118,13 +118,15 @@ export interface HandsState {
   readonly open: number
   /** Seconds since it stood wholly open; below 0 while it is being shut. */
   readonly looked: number
+  /** Its key was let go of as it swung out: pressed and not held, it is looked into and loaded all the same (pressedOpen). Absent: held, or shut. */
+  readonly pressed?: true
   /** What the left hand does at the open cylinder and for how many seconds. Absent: nothing. */
   readonly loading?: { readonly of: 'cases' | 'round'; readonly seconds: number }
   /** The guns changing hands: ticks into it, and the gun coming up. Absent: not. */
   readonly swap?: { readonly ticks: number; readonly to: Gun }
   /** The loose rounds of the world already taken, by id (`BreachLevel.loose`). */
   readonly taken: readonly number[]
-  /** What looked as if it could be used and could not, tried, by id (LockedThing): the hand goes to none of it again. Absent: nothing. */
+  /** What looked as if it could be used and could not, tried, by id, or by kind for the ShutKinds (LockedThing): the hand goes to none of it again. Absent: nothing. */
   readonly tried?: readonly string[]
   /** R333: a dressing being wound round your left arm, ticks into it (BINDING, src/core/data/ownHands.ts; src/core/breach/aid.ts). Absent: none is. */
   readonly binding?: number
@@ -136,10 +138,18 @@ export interface HandsState {
   readonly took?: { readonly tick: Tick; readonly what: LooseRounds['what'] | 'roll'; readonly rounds: number }
 }
 
+/**
+ * R369: what of the night looks as if E would do something and is shut (src/core/breach/shutThings.ts), by kind: a pen's great gate, the back of a hatch's block, a
+ * building's front door, a door of a room in a house, a cupboard, a rack of guns, a jeep that goes nowhere, a crate, a kiosk, a cage or a turnstile, a machine.
+ */
+export type ShutKind = 'gate' | 'back' | 'front' | 'roomDoor' | 'cupboard' | 'gunRack' | 'car' | 'crate' | 'kiosk' | 'cage' | 'machine'
+
 /** 2026-12-23: a door that stays shut, a radio nobody answers (src/core/breach/locked.ts). */
 export interface LockedThing {
   readonly id: string
-  readonly what: 'door' | 'bar' | 'bay' | 'radio' | 'aid'
+  readonly what: 'door' | 'bar' | 'bay' | 'radio' | 'aid' | ShutKind
+  /** A body one comes to from any side: the hand goes to its nearest. */
+  readonly box?: Bounds
   readonly at: Vec3
   /** Long: `half` to each side of its middle, `along` it (a unit step). */
   readonly along?: Vec2

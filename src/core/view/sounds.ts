@@ -6,6 +6,7 @@ import { TOWN_END } from '../data/townEnd.ts'
 import { ROUND_SOUND } from '../data/roundSound.ts'
 import { PROWL_VOICES } from '../data/prowl.ts'
 import type { GameEvent } from '../../contract/game.ts'
+import type { ShutKind } from '../../contract/ownHands.ts'
 import type { ProwlEvent } from '../../contract/prowl.ts'
 import type { ActorId, PackId, RelayId, SiteCell } from '../../contract/ids.ts'
 import type { GuardScene, SoundCue, SoundName, Vec3 } from '../../contract/view.ts'
@@ -71,6 +72,11 @@ export interface BreachHearing {
  * (asked of gameplay), sound.test.ts holds these to a generated level's lines.
  */
 export const ROLL_CALL = { answered: /, with you[.,]/, silent: /, (no answer|taken in [^.]*)\.$/ } as const
+
+/** R369: what is shut answers the hand as what it is (src/core/breach/shutThings.ts). */
+const SHUT_SOUNDS = {
+  gate: 'step.bump.gate', back: 'relay.already', front: 'door.barred', roomDoor: 'door.barred', cupboard: 'aid.lid', gunRack: 'gate.clack', car: 'door.barred', crate: 'relay.already', kiosk: 'gate.clack', cage: 'gate.clack', machine: 'station.dead',
+} as const satisfies Record<ShutKind, SoundName>
 
 /** lane/no-screen (R238): what each of the hands' doings sounds like, with the revolver and with the rifle. */
 const HANDS_CUE: Readonly<Record<Extract<GameEvent, { kind: 'hands' }>['did'], readonly [SoundName, SoundName]>> = {
@@ -139,6 +145,7 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
       return event.what === 'call' ? [{ ...cue('animal.call', where(event.at), 0.8), ...(event.by === undefined ? {} : { by: event.by }) }] : [cue(event.what === 'fence' ? 'step.bump.fence' : `stir.${event.what}`, where(event.at))]
     // What came down the tunnel after you is behind its door still, and hears you at it.
     case 'tried':
+      if (event.what in SHUT_SOUNDS) return [cue(SHUT_SOUNDS[event.what as keyof typeof SHUT_SOUNDS], event.at)]
       return event.what === 'radio' ? [cue('radio.static', event.at)] : event.what === 'aid' ? [cue('aid.lid', event.at)]
         : [cue('door.barred', event.at), ...(event.what === 'door' && event.again !== true ? [{ ...cue('gate.claws', event.at, 0.6), after: 0.8 }] : [])]
     case 'stooped':
@@ -482,6 +489,7 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     // R232: a prowling pair, each thing it does in its own voice, where the one that does it stands.
     case 'prowl':
       // Two of the four players of 2026-12-23 heard one sniff "behind near" in a room with nobody in it: it stood in the pen over them.
+      if (event.nose === true && hearing?.machine === undefined) return [cue(PROWL_SOUNDS.sniff, ground(event.at), PROWL_VOICES.volume.sniff), { ...cue(PROWL_SOUNDS.huh, ground(event.at), PROWL_VOICES.volume.huh), after: 0.7 }]
       return hearing?.machine === undefined ? [cue(PROWL_SOUNDS[event.what], ground(event.at), PROWL_VOICES.volume[event.what])]
         : [{ ...cue(PROWL_SOUNDS[event.what], ground(event.at), PROWL_VOICES.volume[event.what] * PROWL_VOICES.throughEarth), over: ROOM.floorDepthMetres }]
     case 'footstep':

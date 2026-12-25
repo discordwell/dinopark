@@ -203,17 +203,32 @@ export function armsByHand(road: RoadLevel): readonly number[] {
   const off = road.lines.map((l) => wrapAngle(yawAlong({ x: pointAlong(l, s + 26).at.x - road.fork!.x, z: pointAlong(l, s + 26).at.z - road.fork!.z }) - come))
   return road.lines.map((_, i) => i).sort((a, b) => off[b]! - off[a]! || a - b)
 }
+/** The arm a jeep takes that keeps so far to the right of the middle as it comes to the fork. */
+function armBySide(road: RoadLevel, off: number): number {
+  const hands = armsByHand(road)
+  // Of four or five, an arm between the middle and the last on each hand is taken by keeping a little to that side.
+  const last = hands.length - 1, most = last > 2 ? J.fork.far : J.fork.lean
+  return hands[off <= -most ? 0 : off >= most ? last : off <= -J.fork.lean ? Math.min(1, last) : off >= J.fork.lean ? Math.max(last - 1, 0) : Math.floor(last / 2)]!
+}
 
+/**
+ * R369 (far-5, 1734: "at the first fork nobody asked me which way; whether A and D were obeyed there I could not tell"): which of the two lamps on its dashboard
+ * blinks as it comes to a fork, by the side he keeps to: the way it will go. -1 left, 1 right, 0 straight on; null: no fork near, or well past it.
+ */
+export function signals(road: RoadLevel, n: JeepNight): -1 | 0 | 1 | null {
+  if (road.fork === null || n.road === undefined || !n.runs) return null
+  const fork = offLine(road.lines[0]!, road.fork).along, to = fork - n.road.along
+  if (to > J.fork.metres + 6 || to < -10) return null
+  const hands = armsByHand(road), k = hands.indexOf(to < J.fork.choose ? n.road.arm : armBySide(road, n.road.off))
+  return k === 0 ? -1 : k === hands.length - 1 ? 1 : 0
+}
 
 function drive(level: BreachLevel, road: RoadLevel, b: BreachState, id: number, input: FirstPersonInput, say: (id: number, what: JeepEvent['what']) => void, set: (id: number, to: JeepNight) => void, now: () => BreachState): BreachState {
   const P = J.pace, n = b.jeeps![id]!, was = n.road!
   let arm = was.arm
   const fork = road.fork === null ? Infinity : offLine(road.lines[0]!, road.fork).along
   // Which arm: the side he keeps to as he comes to it; in the middle, the middle one, or the first of two.
-  if (road.fork !== null && was.along <= fork && was.along + J.fork.choose > fork) {
-    const hands = armsByHand(road), k = was.off <= -J.fork.lean ? 0 : was.off >= J.fork.lean ? hands.length - 1 : Math.floor((hands.length - 1) / 2)
-    arm = hands[k]!
-  }
+  if (road.fork !== null && was.along <= fork && was.along + J.fork.choose > fork) arm = armBySide(road, was.off)
   const line = road.lines[arm]!, block = road.blocks[arm]!
   // How fast it may go: slowly by the fork; no farther than what stops it, nor than what stands across.
   const nearFork = Math.abs(was.along - fork) < J.fork.metres

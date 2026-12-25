@@ -27,7 +27,8 @@ import { HALL_WORK } from '../data/halls.ts'
 import { doorsMoved } from './roomDoors.ts'
 import { clearBelow, type HatchAt, hatchesOf, holderOf, inTheRoom, keptPenOf, tunnelWay, zoneBelow } from './roomPlace.ts'
 import { packsInEarshot, socketsDone, socketsOf } from './power.ts'
-import { usableOf, type UsableFrom } from './usable.ts'
+import { triedAs } from './locked.ts'
+import { usableOf, type Usable, type UsableFrom } from './usable.ts'
 import { IGNORING } from './animals/step.ts'
 import { sprung, standGuard, startMinds } from './animals/prowl.ts'
 import { feetOf, groundAt } from '../ground/world.ts'
@@ -79,7 +80,7 @@ export const roomsInput = (b: Pick<BreachState, 'rooms'>, input: FirstPersonInpu
 export function stepsUp(level: BreachLevel, b: UsableFrom, input: FirstPersonInput): FirstPersonInput {
   if (!input.use || b.rooms === undefined || input.moveX !== 0 || input.moveZ !== 0) return input
   const works = usableOf(level, b)
-  if (works === null) return lastStep(level, b, input)
+  if (works === null || onlyShut(works)) return lastStep(level, b, input)
   if (works.kind !== 'wheel' && works.kind !== 'crank') return input
   const { at, yaw } = b.player
   // At the machine, to where it is wound from: from beside it or from against it too.
@@ -94,6 +95,9 @@ export function stepsUp(level: BreachLevel, b: UsableFrom, input: FirstPersonInp
   return { ...input, sprint: false, moveX: (off.x * side.x + off.z * side.z) * pace, moveZ: (off.x * ahead.x + off.z * ahead.z) * pace }
 }
 
+/** Nothing his hands can work: what is only shut (shutThings.ts) neither draws him a step nor keeps him from one to what is not. */
+const onlyShut = (u: Usable): boolean => u.kind === 'locked' && triedAs(u.thing) !== u.thing.id
+
 /** Nothing in reach of his hands and E held: the last step to what would be, ahead of him or a little to one side: a hatch, a jeep's door, a box (ROOM.stepToUse). */
 function lastStep(level: BreachLevel, b: UsableFrom, input: FirstPersonInput): FirstPersonInput {
   const { at, yaw, underground, up } = b.player
@@ -104,7 +108,8 @@ function lastStep(level: BreachLevel, b: UsableFrom, input: FirstPersonInput): F
     const by = add(at, add(scale(ahead, metres), scale(side, off))), y = below === undefined ? groundAt(level, by) : from.y
     // By open ground: not at what lies behind a fence.
     if (below === undefined ? !walksStraight(netOf(level), PERSON, from, { ...by, y }) : !clearBelow(below, by)) continue
-    if (usableOf(level, { ...b, player: { ...b.player, at: by, ...(below === undefined ? { feet: y } : {}) } }) === null) continue
+    const there = usableOf(level, { ...b, player: { ...b.player, at: by, ...(below === undefined ? { feet: y } : {}) } })
+    if (there === null || onlyShut(there)) continue
     const long = exact.hypot2(metres, off)
     return { ...input, sprint: false, moveX: off / long, moveZ: metres / long }
   }

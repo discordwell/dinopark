@@ -25,7 +25,8 @@ export interface TickInput extends FirstPersonInput {
   readonly mapInjected?: true
   /**
    * 2026-12-23 (playtest one-3 held C and stood all the while, then tapped it to stand and crawled for fifty seconds): each press of C
-   * gets you down or up, however long it is held, and a run begun stands you up (breachInput, `&night=one`). Absent: up.
+   * gets you down or up, and a run begun stands you up (breachInput, `&night=one`). R369, 2026-12-24 (far-5 held it, and stood where he meant to be down): it is
+   * both. Pressed, it stays; held for HELD_TICKS and more, it is for as long as it is held. Absent: up.
    */
   readonly staysDown?: true
   /** Down by an injected input (`act({ crouch: true })`), not by a key. Absent: not. */
@@ -77,6 +78,8 @@ const MOVE_KEYS: Record<string, readonly [number, number]> = {
 const SPRINT_KEYS = ['ShiftLeft', 'ShiftRight']
 // Not Ctrl: Ctrl+W, crouching while walking forward, closes the tab and no page can stop it.
 const CROUCH_KEYS = ['KeyC']
+/** C down for so many ticks is held, not pressed: half a second. */
+const HELD_TICKS = 15
 const USE_KEYS = ['KeyE']
 // lane/no-screen (R237): in the night with no screen nothing names the key, so the others a hand tries first do it too (breachInput).
 const USE_TOO = ['KeyF', 'Enter', 'Space']
@@ -117,6 +120,8 @@ export function createInput(): Input {
   let mapPressed = false
   let down = false
   let crouchPressed = false
+  /** Ticks C has been down since a press of it that got you down; null: no such press, or let go of. */
+  let crouchFor: number | null = null
   let runBegun = false
   let swap = false
   let tapped = false
@@ -132,7 +137,8 @@ export function createInput(): Input {
   return {
     take(climbing = false) {
       if (runBegun) down = false
-      if (crouchPressed && !climbing) down = !down
+      if (crouchPressed && !climbing) crouchFor = (down = !down) ? 0 : null
+      else if (crouchFor !== null) crouchFor++
       let x = held.moveX
       let z = held.moveZ
       for (const code of keys) {
@@ -201,9 +207,13 @@ export function createInput(): Input {
     },
     release(code) {
       keys.delete(code)
+      if (!CROUCH_KEYS.includes(code)) return
+      if (crouchFor !== null && crouchFor >= HELD_TICKS) down = false
+      crouchFor = null
     },
     releaseAll() {
       keys.clear()
+      crouchFor = null
       dropPresses()
     },
     standUp() {

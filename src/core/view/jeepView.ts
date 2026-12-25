@@ -13,7 +13,7 @@ import { TICK_HZ } from '../data/scale.ts'
 import * as exact from '../geom/exactMath.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
 import { topAt } from '../ground/world.ts'
-import { lampsOf, onJeep, seatedShare, wantOf } from '../journey/jeep.ts'
+import { lampsOf, onJeep, seatedShare, signals, wantOf } from '../journey/jeep.ts'
 import { entity, v3 } from './parkPlan.ts'
 import { pointAlong } from '../journey/roadLine.ts'
 
@@ -35,6 +35,7 @@ export function jeepEntities(level: BreachLevel, b: BreachState): EntityView[] {
     return [
       entity(`jeep:${id}`, 'jeep.road', v3(n.at.x, y, n.at.z), { facing: facingOf(n.yaw), variant: (waits || left || (sits > 0 && !within) ? 1 : 0) + (within ? 2 : 0) + 4 * lampsOf(n) + 16 * struck }),
       entity(`jeep:wheel:${id}`, 'jeep.wheel', v3(hub.x, y + WHEEL_AT.y, hub.z), { facing: facingOf(n.yaw), tilt: -WHEEL_AT.lean, clip: 'turn', clipTime: Math.PI + turn }),
+      ...(within && blinks(b, signals(road, n)) !== 0 ? [((hand: 1 | -1) => { const p = onJeep(n, { ahead: SIGNAL_AT.z, right: -SIGNAL_AT.x + hand * SIGNAL_AT.aside }); return entity(`jeep:signal:${id}`, 'jeep.part', v3(p.x, y + SIGNAL_AT.y, p.z), { facing: facingOf(n.yaw), variant: hand < 0 ? 2 : 3 }) })(blinks(b, signals(road, n)) as 1 | -1)] : []),
       // Whoever had the key goes on lying there without it.
       ...(wants !== undefined && (!taken || wants.what === 'key') ? [entity(`jeep:part:${id}`, wants.what === 'key' ? 'person.keeper' : 'jeep.part', v3(wants.at.x, topAt(level, wants.at), wants.at.z), wants.what === 'key' ? { clip: 'death', clipTime: 60, facing: id + 1.3 } : { variant: wants.what === 'wheel' ? 1 : 0, facing: along(wants.at) })] : []),
     ]
@@ -46,6 +47,10 @@ const along = (p: Vec2): number => (p.x * 1.7 + p.z * 2.3) % (2 * Math.PI)
 
 /** Where the wheel's hub sits and how it leans (src/assets/looks/brochure/journey/seam.ts WHEEL). */
 const WHEEL_AT = { x: 0.44, y: 1.2, z: 0.36, lean: 0.52, rim: 0.2 } as const
+/** The two arrows on its dashboard, above the dials to either side of the wheel. */
+const SIGNAL_AT = { x: 0.44, y: 1.325, z: 0.45, aside: 0.17, everyTicks: 24, onTicks: 14 } as const
+/** The arrow that is lit this tick, of the one that blinks: 0 none. */
+const blinks = (b: Pick<BreachState, 'tick'>, hand: -1 | 0 | 1 | null): -1 | 0 | 1 => (hand === null || (b.tick as number) % SIGNAL_AT.everyTicks >= SIGNAL_AT.onTicks ? 0 : hand)
 /** Its key, to the right of the wheel under the dials. */
 const KEY_AT = { ahead: 0.42, right: -0.12, high: 1.1 } as const
 /** How far the wheel is turned, to the right: where he leans on it, and with the bend of the road just ahead. */
@@ -76,7 +81,7 @@ export function jeepHands({ level, breach: b }: BreachAct): { readonly left: Vec
 /** The jeep he is driven in, once he sits and it rolls. */
 export function ridesIn(b: BreachState): FirstPersonView['rides'] {
   const s = b.player.jeep, pace = s === undefined ? 0 : (b.jeeps![s.id]!.road?.pace ?? 0)
-  return s === undefined || s.leaves !== undefined || pace === 0 ? undefined : { entities: [`jeep:${s.id}`, `jeep:wheel:${s.id}`], lamps: `lamp:jeep:${s.id}:` }
+  return s === undefined || s.leaves !== undefined || pace === 0 ? undefined : { entities: [`jeep:${s.id}`, `jeep:wheel:${s.id}`, `jeep:signal:${s.id}`], lamps: `lamp:jeep:${s.id}:` }
 }
 
 /** Its lamps: two pools on the road before it, near and far; the one that was left on, and the light inside its open door. */
@@ -126,6 +131,7 @@ export function jeepMoments(level: BreachLevel, b: BreachState, seconds: number)
     if (n.runs && d < 90) {
       const pace = Math.abs(n.road?.pace ?? 0)
       beat(pace > 6 ? 0.9 : pace > 1 ? 1.1 : 1.4, `motor:${id}`, pace > 6 ? 'jeep.drives' : pace > 1 ? 'jeep.rolls' : 'jeep.idles', at3(level, n.at, 1), mine ? 0.8 : 1)
+      if (mine && level.road !== undefined && (signals(level.road, n) ?? 0) !== 0) beat(SIGNAL_AT.everyTicks / TICK_HZ / 2, `signal:${id}`, 'jeep.ticks', at3(level, n.at, 1.2), 1)
     } else if (n.dead !== undefined && d < 40 && ((b.tick as number) - (n.dead as number)) / TICK_HZ < 30) beat(1.7, `ticks:${id}`, 'jeep.cools', at3(level, n.at, 0.8), 0.7)
     else if (!n.runs && n.dead === undefined && n.flat === undefined && b.player.jeep === undefined && d < 55) {
       const tired = level.road !== undefined && wantOf(level.road, n, id) === 'battery'

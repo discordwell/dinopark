@@ -10,7 +10,7 @@
  */
 import type { Part, PieceNight, Plan } from '../../../../contract/houses.ts'
 import type { GivenStop } from '../../../../contract/prowl.ts'
-import { bed, box, bulb, crawl, deck, door, dress, ground, hay, lantern, legs, pane, post, prop, rail, redLamp, roof, stair, wx, wz } from '../build.ts'
+import { bed, box, bulb, crawl, deck, door, dress, ground, hay, lantern, legs, pane, post, prop, rail, redLamp, signLight, roof, stair, wx, wz } from '../build.ts'
 
 const PI = Math.PI
 /** The gorge's floor, and the shelves halfway up it: over a hunter's bound from the rim to the floor (HEIGHTS.bound.most). */
@@ -46,7 +46,9 @@ const gorge: Plan = {
     box(105, 45.6, 121, 52.6, L - 0.24, 'ledge', { from: D }), deck(105, 45.6, 121, 52.6, L, 'dirt'), stair(121, 46, 128, 48.6, 'w', L, D), prop('nestRock', 108.4, 49.8, 0.4, L), prop('nestRock', 116.6, 50, 2, L), rock(112.4, 46.5, 4, 1.4, 1.25, L), rock(106.2, 46.6, 2, 1.6, 1.3, L),
     // The place at the boards' foot, barred on two sides: the hatch, and what the light is on. Crates from its half door to the hatch, a gap in the middle.
     wz(88, 14.2, 27, 'steel', { from: D, to: D + 3.2, open: [{ at: 17.4, width: 1.8, from: 0, to: 1.3, fill: 'leaf' }, pane(22.6, 5, 'mesh', 0.9, 2.4)] }), wx(27, 70.6, 88, 'steel', { from: D, to: D + 3.2, open: [pane(79.6, 9, 'mesh', 0.9, 2.4)] }), wz(70.8, 14.2, 27, 'steel', { from: D, to: D + 3.2, open: [pane(23, 4, 'mesh', 0.9, 2.4)] }),
-    box(76, 19, 80.8, 20, D + 1.3, 'crates', { from: D }), box(82.6, 19, 87.6, 20, D + 1.3, 'crates', { from: D }), roof(70.8, 14.2, 77, 27, D + 3.5), dress('wingDead', 80.4, 23.8, 0.5, D), dress('smear', 82.6, 21.6, 0.8, D), dress('smear', 90.6, 19, 1.9, D), dress('claws', 88.16, 20, PI / 2, D + 0.4), dress('number', 88.2, 15.4, PI / 2, D + 2.5),
+    box(76, 19, 80.8, 20, D + 1.3, 'crates', { from: D }), box(82.6, 19, 87.6, 20, D + 1.3, 'crates', { from: D }), roof(70.8, 14.2, 77, 27, D + 3.5), dress('wingDead', 80.4, 23.8, 0.5, D), dress('smear', 82.6, 21.6, 0.8, D), dress('smear', 90.6, 19, 1.9, D), dress('claws', 88.16, 20, PI / 2, D + 0.4),
+    // The keepers' lanterns: at the head of their boards, and by the half door at the foot.
+    dress('hatchSign', 127.2, 12, PI, 0, 2), dress('hatchSign', 88.1, 19.2, PI / 2, D + 1.6), dress('number', 88.2, 15.4, PI / 2, D + 2.5),
     // Its floor, from the slide in the west to the slide in the east: rocks to stand behind and to crouch behind, and the net in three places.
     rock(38, 29, 6, 4.4, 2.6), rock(27, 50, 5, 4, 1.3), rock(43, 36, 3.6, 3, 1.3), rock(47, 49, 4, 3.4, 2.4), rock(52.6, 41, 3.4, 3, 1.3), rock(29, 28, 4, 3, 1.3), rock(64, 40, 4.6, 3.6, 2.6), rock(59, 53, 3.6, 3, 1.3), rock(70, 34, 3.4, 3, 1.3), rock(73.6, 48, 5, 4, 2.4), rock(36, 53.6, 3, 2.6, 1.3),
     ...fold(52, 26, 62, 34), rock(57, 30, 1.6, 1.4, 1.1), prop('nest', 80, 37.4, 2.6, D),
@@ -64,7 +66,7 @@ const gorge: Plan = {
     prop('spyglass', 62, 60), prop('spyglass', 70, 60), prop('spyglass', 134, 62), prop('spyglass', 142, 62), prop('bench', 66, 62.4, PI), prop('bench', 138, 64.4, PI), prop('stall', 84, 64, PI), prop('tableOver', 90, 60.6, 0.6), prop('table', 88, 67), prop('bin', 95, 58), ...bed(22, 62, 34, 65), ...bed(60, 65.4, 74, 68), ...bed(112, 56, 122, 58.6), ...bed(126, 66, 138, 69), ...bed(172, 63, 182, 66), hay(108, 62, 111, 65), ...fold(36, 61, 44, 68, 0), ...fold(148.4, 63.6, 155, 68, 0), rock(160, 67.6, 4, 3, 1.3, 0), rock(118, 66, 4.4, 3.4, 1.3, 0), prop('barrier', 104, 57, 0.2), prop('barrier', 96, 66, 1.2),
   ],
   movers: [{ what: 'flyer', at: { x: 110.6, z: 15.02 }, turn: 1.1, base: L + 1.15 }],
-  lamps: [bulb(81, 22.4, D + 2.9), lantern(129.6, 11.6, 3.6), bulb(138, 11.4, 2.7, false), redLamp(100, 12.8, 1.4), lantern(100, 54.6, 3.8, false)],
+  lamps: [signLight(127.2, 11.4), signLight(88.7, 19.2, D + 1.9), bulb(81, 22.4, D + 2.9), lantern(129.6, 11.6, 3.6), bulb(138, 11.4, 2.7, false), redLamp(100, 12.8, 1.4), lantern(100, 54.6, 3.8, false)],
 }
 
 /** A rock that stands alone: gone round, pressed against, or crept through. */

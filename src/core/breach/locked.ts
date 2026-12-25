@@ -11,7 +11,7 @@
  */
 import type { SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
-import type { LockedThing } from '../../contract/ownHands.ts'
+import type { LockedThing, ShutKind } from '../../contract/ownHands.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import { DOOR_WHEEL } from '../data/look.ts'
 import * as exact from '../geom/exactMath.ts'
@@ -23,7 +23,7 @@ import { aidPoint } from './power.ts'
 import { furnitureOf } from './roomFurniture.ts'
 
 /** Where on each the hand goes, in its asset's own frame (src/assets/looks/brochure/assets: building.strongpoint, keeper.bay, station.security). */
-const PLACES = { bar: { high: 1.5, half: 1.3 }, bay: { x: 2.12, y: 1.45, z: 0.12 }, radio: { x: 0.4, y: 1.3, z: -1.07 } } as const
+const PLACES = { bar: { high: 1.5, half: 1.3 }, bay: { x: 2.93, y: 1.4, z: 0.12, half: 0.85 }, radio: { x: 0.4, y: 1.3, z: -1.07 } } as const
 
 const known = new WeakMap<BreachLevel, readonly LockedThing[]>()
 
@@ -59,9 +59,9 @@ export function lockedOf(level: BreachLevel): readonly LockedThing[] {
     const bay = furnitureOf(room).find((f) => f.kind === 'bay')
     if (bay === undefined) return
     // The frame's front is local +Z, which the piece turns into the room.
-    const { x, y, z } = PLACES.bay
+    const { x, y, z, half } = PLACES.bay
     const [s, c] = [bay.front.x, bay.front.z]
-    out.push({ id: `bay:${zone}`, what: 'bay', at: { x: bay.at.x + x * c + z * s, y, z: bay.at.z - x * s + z * c }, zone })
+    out.push({ id: `bay:${zone}`, what: 'bay', at: { x: bay.at.x + x * c + z * s, y, z: bay.at.z - x * s + z * c }, along: { x: c, z: -s }, half, zone })
   })
   known.set(level, (all = out))
   return all
@@ -69,10 +69,19 @@ export function lockedOf(level: BreachLevel): readonly LockedThing[] {
 
 /** Where your hand lies on it from where you stand. */
 export function handOn(t: LockedThing, you: Vec2): Vec2 {
+  if (t.box !== undefined) { const { min, max } = t.box; return { x: Math.max(min.x, Math.min(max.x, you.x)), z: Math.max(min.z, Math.min(max.z, you.z)) } }
   if (t.along === undefined) return t.at
   const by = Math.max(-t.half!, Math.min(t.half!, (you.x - t.at.x) * t.along.x + (you.z - t.at.z) * t.along.z))
   return { x: t.at.x + t.along.x * by, z: t.at.z + t.along.z * by }
 }
+
+/** What `tried` keeps of it: itself, or its kind (shutThings.ts). */
+export const triedAs = (t: LockedThing): string => (NAMED.has(t.what) ? t.id : t.what)
+const NAMED: ReadonlySet<LockedThing['what']> = new Set(['door', 'bar', 'bay', 'radio', 'aid'])
+const SHUT_KINDS: ReadonlySet<string> = new Set<ShutKind>(['gate', 'back', 'front', 'roomDoor', 'cupboard', 'gunRack', 'car', 'crate', 'kiosk', 'cage', 'machine'])
+
+/** Of what his hand has tried, what it knows of everywhere: the kinds, and no one door of the place he leaves. */
+export const kindsTried = (hands: { readonly tried?: readonly string[] }): readonly string[] => (hands.tried ?? []).filter((x) => SHUT_KINDS.has(x))
 
 export const nearIt = (t: LockedThing, you: Vec2): number => {
   const p = handOn(t, you)

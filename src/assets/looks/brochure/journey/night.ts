@@ -8,7 +8,7 @@ import { define } from '../definition.ts'
 import { Cut, instance, PI } from '../ink.ts'
 import type { LitDef } from '../lights.ts'
 import { journeyHand, type JeepLook } from './index.ts'
-import { part } from './part.ts'
+import { arrow, part } from './part.ts'
 
 /** How it stands, as an entity carries it. */
 export const jeepVariant = (l: JeepLook): number => l.door + 2 * (l.within ? 1 : 0) + 4 * l.lamps + 16 * l.struck
@@ -31,6 +31,6 @@ export const journeyAssets: readonly LitDef[] = [
     return instance(root, { turn: 2 * PI }, (_, t) => { rim.rotation.z = t - PI })
   }),
   define('smoke.far', (press, variant) => cut(press, (m) => journeyHand.smoke(m, Math.max(1, Math.min(3, variant)) as 1 | 2 | 3))),
-  define('jeep.part', (press, variant) => cut(press, (m) => part(m, variant === 1))),
+  define('jeep.part', (press, variant) => cut(press, (m) => (variant >= 2 ? arrow(m, variant === 2 ? -1 : 1) : part(m, variant === 1)))),
   define('bridge.out', (press) => cut(press, (m) => journeyHand.bridge(m))),
 ]

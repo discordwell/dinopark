@@ -8,12 +8,12 @@ import { keyFor, type KeyId } from '../front/keys.ts'
 const KEYS: readonly (readonly [readonly [KeyId, ...KeyId[]], string])[] = [
   [['night.forward', 'night.left', 'night.back', 'night.right'], 'walk'],
   [['night.run'], 'run'],
-  [['night.low'], 'get down; again, up'],
+  [['night.low'], 'get down, and again, up; held, down while you hold it'],
   [['night.use'], 'use what your hand goes to'],
   [['night.map'], 'the map'],
   [['night.fire'], 'fire'],
   [['night.aim'], 'raise the gun'],
-  [['night.open'], 'open the gun; hold to load it'],
+  [['night.open'], 'open the gun, and load it'],
   [['night.other'], 'the other gun'],
 ]
 
