@@ -60,13 +60,16 @@ function wild(park: PublicPark, huts: readonly SiteCell[], spec: RoadSpec): Publ
   }
 }
 
-/** The road's huts: one an arm, in the cell beside it whose middle stands nearest the verge. */
+/**
+ * The road's huts: one an arm, in the cell beside it whose middle stands nearest the verge. R375: where that is too near another arm's hut the arm has its own farther along (the third arm of a first
+ * road had none in 13 of 24, and the voice sends whoever is hurt to look for a station).
+ */
 function hutsOf(spec: RoadSpec, lies: Lies): SiteCell[] {
   const out: SiteCell[] = []
   lies.lines.forEach((line, arm) => {
     const share = ROAD_LIFE.hut.at[arm % ROAD_LIFE.hut.at.length]!
     const s = metresOf(line) * share
-    let best: { c: SiteCell; cost: number } | null = null
+    const all: { readonly c: SiteCell; readonly cost: number }[] = []
     for (let i = 0; i < SITE.width * SITE.height; i++) {
       const at = cellCentreWorld(i as SiteCell, M)
       const off = offLine(line, at)
@@ -74,9 +77,12 @@ function hutsOf(spec: RoadSpec, lies: Lies): SiteCell[] {
       if (near < 11 || off.d > 24 || Math.abs(off.along - s) > 60 || offLine(lies.river, at).d < 17) continue
       if (lies.ends.some((e) => distance(e.at, at) < 60) || (lies.fork !== null && distance(lies.fork, at) < 34)) continue
       const cost = Math.abs(off.along - s) * 0.2 + off.d
-      if (best === null || cost < best.cost) best = { c: i as SiteCell, cost }
+      all.push({ c: i as SiteCell, cost })
     }
-    if (best !== null && !out.includes(best.c) && out.every((c) => distance(cellCentreWorld(c, M), cellCentreWorld(best!.c, M)) > 90)) out.push(best.c)
+    all.sort((a, b) => a.cost - b.cost || a.c - b.c)
+    const off = (c: SiteCell): number => Math.min(Infinity, ...out.map((o) => distance(cellCentreWorld(o, M), cellCentreWorld(c, M))))
+    const its = all[0] !== undefined && off(all[0].c) > 90 ? all[0] : out.some((o) => offLine(line, cellCentreWorld(o, M)).d < 26) ? undefined : (all.find((x) => off(x.c) > 90) ?? all.find((x) => off(x.c) > 55))
+    if (its !== undefined) out.push(its.c)
   })
   return spec.late >= 3 ? out.slice(0, 1) : out
 }

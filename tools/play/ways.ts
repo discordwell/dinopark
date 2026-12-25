@@ -8,7 +8,7 @@
  * sees with the rounds he has found. stand: stand.ts's, his back to a wall now and again, with the rounds he has found and no others. clever: sneaks
  * and drives, and shoots a hunter within 14 m that he sees while he has more than two rounds. turns: a playtester's way (far-5): hides till he has the
  * carbine, and from there on shoots whatever hunter he sees, going on as he did. A row of JSON a night. ISLES: a folder the islands are kept in.
- * --roads keeps the night as it stands at the end of each area (WAY-SEED-LEG.v8); --from plays the one road that comes after such a night, and ends with it.
+ * --roads keeps the night as it stands at the end of each area (WAY-SEED-LEG.v8); --from plays the one road that comes after such a night, and ends with it, or with his death on it.
  * With --states the last half minute before each death is kept too, a state every two seconds (ways-WAY-SEED-diesK-SECONDS.json).
  */
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
@@ -190,6 +190,7 @@ export function playNight(seed: number, days: number, way: Way, most: number, sa
       if (m.knows === 'coming') hunts.set(m.pack, { since: ticks, sprung: m.leads !== undefined })
       if (m.knows === 'coming') { if (m.leads !== undefined) { n.sprung++; say(`${name(act)} ${Math.round(leg.ticks / TICK_HZ)} s sprung ${m.gun?.plan ?? '?'} from ${Math.min(...then.breach.actors.filter((a) => a.pack === m.pack && a.mode !== 'dead').map((a) => distance(a.at, act.breach.player.at))).toFixed(0)} m`) } else n.plain++ } }) }
     if (n.fell3 === 0 && (next.state.breach.hands?.fell ?? 0) >= 3) n.fell3 = Math.round(ticks / TICK_HZ / 6) / 10
+    if (from !== undefined && again) { done(); return row('again') }
     act = next.state
     const b = act.breach, gained = has(b) - before + shots
     if (!again && gained > 0 && b.opening === null) { n.found += gained; leg.found += gained }

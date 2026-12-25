@@ -7,6 +7,7 @@ import { IDLE_INPUT, type FirstPersonInput } from '../../contract/breach.ts'
 import type { BreachAct } from '../../contract/game.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import { wrapAngle } from '../breach/player.ts'
+import { usableOf } from '../breach/usable.ts'
 import { PROWLERS } from '../data/prowl.ts'
 import { seenShare } from '../ground/sight.ts'
 import { feetOf, groundAt } from '../ground/world.ts'
@@ -87,7 +88,9 @@ export function nextDriverStep(act: BreachAct, skill: number, given: DriverMind,
   if (down !== null) return down
   const { low, ...up } = given, mind: DriverMind = low === undefined ? up : { ...up, bold: (act.breach.tick as number) + DRIVER.big.goes * TICK_HZ }
   const { level, breach: b } = act, { road } = level, tick = b.tick as number
-  const sneaks = (m: DriverMind, way?: FirstPersonInput): { input: FirstPersonInput; mind: DriverMind } => { const s = nextSneakStep(act, skill, m.sneak, way); return { input: s.input, mind: { ...m, sneak: s.mind } } }
+  // R375: hurt, with a dressing in his coat and nothing about that he knows of, he winds that on wherever he stands (breachBot.ts), and goes or hides on after it.
+  const winds = b.hurt !== undefined && b.hands?.roll === true && usableOf(level, b)?.kind === 'arm'
+  const sneaks = (m: DriverMind, way?: FirstPersonInput): { input: FirstPersonInput; mind: DriverMind } => { const s = nextSneakStep(act, skill, m.sneak, winds ? undefined : way); return { input: s.input, mind: { ...m, sneak: s.mind } } }
   if (road === undefined || b.jeeps === undefined || b.jeeps.length === 0 || mind.over === true || !drives) return sneaks(mind)
   const n = b.jeeps[0]!, sits = b.player.jeep, over: DriverMind = { sneak: mind.sneak, over: true }
   if (sits !== undefined) {

@@ -119,11 +119,12 @@ export function ownHandsOf(act: BreachAct, view: FirstPersonView): OwnHandsView 
   const took = secondsSince(b, h.took?.tick)
   const caps = view.keycaps ?? []
   // R340: at a jeep's wheel both hands are on it, and what is in reach is the key; stopped for good, the door.
-  const wheel = jeepHands(act), sits = b.player.jeep !== undefined
+  // R375: his hands leave the wheel for the gun, and it is seen to come up (jeep.ts jeepHolds).
+  const sits = b.player.jeep !== undefined, gunOut = sits ? Math.min(1, 3 * Math.max(h.raised, h.open, h.swap === undefined ? 0 : 1)) : 0, wheel = gunOut > 0 ? null : jeepHands(act)
   const waking = b.wokeAt !== undefined && b.tick - b.wokeAt < 60
   return {
     gun,
-    drawn: paper || waking || b.leaving !== undefined || (wheel?.share ?? 0) > 0.15 || binding !== null ? 0 : swapped,
+    drawn: paper || waking || b.leaving !== undefined || (wheel?.share ?? 0) > 0.15 || binding !== null ? 0 : sits && b.jeeps![b.player.jeep!.id]!.dead === undefined ? swapped * gunOut : swapped,
     raised: h.raised,
     aim: aimOf(b),
     hammer: h.hammer,

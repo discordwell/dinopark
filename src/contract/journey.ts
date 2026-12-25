@@ -219,11 +219,15 @@ export interface JeepNight {
   /** It stands at what stops it for good, since this tick, and its motor is dead. */
   readonly dead?: Tick
   /** What it was held up by on the way has been: the animal across the road, in its lamps. */
-  readonly met?: { readonly at: Tick; /** Which animal, and the hand it steps out from. */ readonly actor: ActorId | null; readonly hand: 1 | -1; readonly gone?: true }
+  readonly met?: { readonly at: Tick; /** Which animal, and the hand it steps out from. */ readonly actor: ActorId | null; readonly hand: 1 | -1; readonly gone?: true; /** He has sounded the horn at it: it does not stay to look. */ readonly horn?: true }
   /** One that runs beside has drawn in to his window on the `hand` side (1: the right), since when, and which way he has turned the wheel since; when the last one was there, and how many got their teeth in (journey/jeepWindow.ts). */
   readonly sill?: { readonly actor: ActorId; readonly hand: 1 | -1; readonly since: Tick; readonly turned?: 'into' | 'away' }
   readonly sillAt?: Tick
   readonly bitten?: number
+  /** One of its two lamps is broken, by one that came to the window while he was hurt. */
+  readonly dark?: true
+  /** R375: the roll of dressing that lay on the seat beside his is in his coat. */
+  readonly took?: true
   /** Blows it has had from what came to it, and the tick of the last. */
   readonly struck: number
   readonly struckAt?: Tick
@@ -246,5 +250,5 @@ export type JeepEvent = {
   readonly kind: 'jeep'
   readonly id: number
   readonly at: Vec2
-  readonly what: 'in' | 'out' | 'part' | 'fits' | 'turns' | 'dead' | 'coughs' | 'catches' | 'brakes' | 'held' | 'stops' | 'struck' | 'dark' | 'bites' | 'verge'
+  readonly what: 'in' | 'out' | 'part' | 'fits' | 'turns' | 'dead' | 'coughs' | 'catches' | 'brakes' | 'held' | 'stops' | 'struck' | 'dark' | 'bites' | 'verge' | 'horn'
 }

@@ -33,6 +33,8 @@ export interface Motor {
   readonly left: number
   /** A large one stands before it: they keep back. */
   readonly held?: true
+  /** Metres to the fork it comes to; less than 0 past it. Absent: there is none. */
+  readonly fork?: number
   /** Who has drawn in to his window. */
   readonly sill?: ActorId
 }
@@ -70,8 +72,10 @@ export function followMotor(level: BreachLevel, tick: Tick, motor: Motor | undef
     if (motor.struck >= JEEP.smash.blows) { if (k === 0) return search(lets(m, 'searching'), spot(add(motor.at, scale(motor.ahead, -JEEP.smash.back))), pair); say(m, 'givesUp'); return lets(m, 'givingUp') }
     const side = { x: -motor.ahead.z, z: motor.ahead.x }, gap = near(pair, motor.at)
     if (goes) {
-      // They have run themselves out, or it is near its end, or a large one is in the way: they hang back, and lose it by degrees.
-      const ran = ((tick as number) - (m.since as number)) / TICK_HZ, back = ran > J.seconds || motor.left < J.last || motor.held === true
+      // It is near its end, or a large one is in the way: they hang back, and lose it by degrees.
+      const ran = ((tick as number) - (m.since as number)) / TICK_HZ, blown = ran > J.seconds && motor.pace > J.tired, back = blown || motor.left < J.last || motor.held === true
+      // R375: blown, they stop in the road behind him, and are not there when he gets down.
+      if (blown && motor.left >= J.last && motor.held !== true) { say(m, 'givesUp'); return lets(m, 'givingUp') }
       const at = add(motor.at, scale(motor.ahead, back ? -J.back : 1.5 - J.behind * k + motor.pace * 0.55))
       const { close: _c, ...follows } = m.follows!, sill = back ? undefined : motor.sill
       return { ...m, follows: { ...follows, ...(sill !== undefined && pair.some((a) => a.id === sill) ? { close: { actor: sill, at: motor.at, ahead: motor.ahead, pace: motor.pace } } : {}), at: spot(at), side, pace: back ? J.tired : Math.min(J.pace, Math.max(4.4, motor.pace + (gap - 5) * 0.35)) } }

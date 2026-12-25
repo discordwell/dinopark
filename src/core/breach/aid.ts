@@ -31,7 +31,8 @@ export function withAid(level: BreachLevel): BreachLevel {
     }
   }
   const journey = level.road !== undefined || level.rooms?.some((r) => r.hall !== undefined) === true
-  const most = journey ? (huts.length < AID.leastOf ? 0 : Math.max(1, Math.round(huts.length * AID.journey))) : Math.round(huts.length * AID.share)
+  // R375: on the night's first road every hut has one, whichever way he turns there. "A station. Somewhere with a light on", he says to himself after the first bite (far-6), and 159 of 163 arms had none.
+  const most = level.road?.spec.late === 0 ? huts.length : journey ? (huts.length < AID.leastOf ? 0 : Math.max(1, Math.round(huts.length * AID.journey))) : Math.round(huts.length * AID.share)
   take(huts.filter((s) => s.rounds === 0), most - 1)
   take(huts.filter((s) => s.rounds > 0), most)
   return { ...level, stations: level.stations.map((s) => ({ ...s, aid: chosen.includes(s.cell) })) }
