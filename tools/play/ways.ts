@@ -145,7 +145,7 @@ export function playNight(seed: number, days: number, way: Way, most: number, sa
     if (distance(b.player.at, stood.at) > 9) stood = { at: b.player.at, since: ticks }
     if (ticks - stood.since === 60 * TICK_HZ) stands(act, `${way}-${seed}`)
     if (ticks % (30 * TICK_HZ) === 0 && ticks - stood.since > 40 * TICK_HZ) say(`${name(act)} ${Math.round(leg.ticks / TICK_HZ)} s stands ${Math.round((ticks - stood.since) / TICK_HZ)} s at ${b.player.at.x.toFixed(1)},${b.player.at.z.toFixed(1)} yaw ${b.player.yaw.toFixed(2)} ${b.player.stance} stopped ${(b.player.stoppedMetres ?? 0).toFixed(1)} below ${b.player.underground !== null} inside ${b.player.inside !== null} near ${hunters(b).filter((a) => distance(a.at, b.player.at) < 30).map((a) => `${a.kind.slice(0, 4)} ${distance(a.at, b.player.at).toFixed(0)} ${a.mode}/${a.prowl?.does ?? ''}`).join('; ')}`)
-    if (ticks - stood.since > 7 * 60 * TICK_HZ || leg.ticks > 30 * 60 * TICK_HZ) { done(); return { ...row('stuck'), stuckAt: [Math.round(b.player.at.x), Math.round(b.player.at.z)], below: b.player.underground !== null, rooms: JSON.stringify(b.rooms).slice(0, 600) } }
+    if (ticks - stood.since > 7 * 60 * TICK_HZ || leg.ticks > 30 * 60 * TICK_HZ) { done(); return { ...row('stuck'), stuckAt: [Math.round(b.player.at.x), Math.round(b.player.at.z)], below: b.player.underground !== null, rooms: (JSON.stringify(b.rooms) ?? "").slice(0, 600) } }
     if (!legOver(act)) continue
     done()
     act = nextLeg(isle, act)
