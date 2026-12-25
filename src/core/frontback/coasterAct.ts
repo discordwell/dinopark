@@ -390,7 +390,7 @@ export function coasterAct(park: FbPark, action: CoasterAction, finish: Finish):
       draft.coasters = was ? park.coasters!.map((c) => (c.id === back.id ? was : c)) : park.coasters!.filter((c) => c.id !== back.id)
       if (was) occupy(draft, [...stationCells(was.station), ...groundOf({ ...park, kind: draft.kind, owner: draft.owner }, runFor(was)!, back.id, was.station).cells], back.id)
       prune(draft)
-      if (back.decor) draft.decor = back.decor
+      if (back.decor) setOut(draft, back.decor)
       const before = back.before?.slice(0, -1), last = back.before?.at(-1)
       draft.coasterBack = last && { ...last, ...(before?.length ? { before } : {}) }
       return finish(draft, -back.priceM, NONE)

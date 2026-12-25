@@ -98,7 +98,7 @@ function write(v: CoasterCardView, sure: boolean): string {
   const said = v.told ? `<p class="said">${esc(v.sentence)}</p><div class="dim">${esc(v.crowd)} ${v.build && !v.build.stuck ? `${esc(LINE_CARD.would(v.build.does.guests))}. ${(v.build.does.says ?? []).map((s) => `${esc(s.text)} `).join('')}` : ''}${c?.open !== undefined ? esc(LINE_CARD.brings(v.here?.guests ?? Math.round(r.guests / v.per))) + '.' : ''}${v.here?.says ? ` ${esc(v.here.says)}` : ''}${v.rode ? ` ${esc(v.rode)}.` : ''}${v.stirred ? ` ${esc(v.stirred)}.` : ''}${c || v.build ? ` ${esc(LINE_HAND.runs(coasterUpkeepM(c?.trains ?? 1)))}.` : ''}</div>` : ''
   const photo = v.told && v.photo ? `<figure class="run-photo"><img src="${v.photo.url}" alt=""><figcaption>${esc(v.photo.says)}</figcaption></figure>` : ''
   const does = v.build
-    ? `${v.build.stuck ? `<p class="said">${esc(v.build.stuck)}</p>` : ''}<div class="do"><button data-action="build" class="open" ${v.build.paid && !v.build.stuck ? '' : 'disabled'}>${esc(COASTER_TILES.build)} ${money(v.build.priceM)}</button></div>`
+    ? `${v.build.stuck ? `<p class="said">${esc(v.build.stuck)}</p>` : v.build.does.cuts ? `<p class="said cuts">${esc(v.build.does.cuts)}</p>` : ''}<div class="do"><button data-action="build" class="open" ${v.build.paid && !v.build.stuck ? '' : 'disabled'}>${esc(COASTER_TILES.build)} ${money(v.build.priceM)}</button></div>`
     : riding ? '' : `<div class="do"><button data-action="ride">${esc(v.before ? LINE_CARD.again : LINE_CARD.ride)}</button>${c && c.open === undefined ? `<button data-action="open" class="open">${esc(COASTER_CARD.open)}</button>` : ''}</div>`
   const hint = v.told && v.hint && c && !p ? `<div class="dim">${esc(COASTER_CARD.hint)}</div>` : ''
   let settings = ''

@@ -265,7 +265,7 @@ export function lineAct(park: FbPark, action: LineAction, { lay, finish }: Tools
       draft.lines = lineBack.was ? park.lines!.map((l) => (l.id === lineBack.id ? lineBack.was! : l)) : park.lines!.filter((l) => l.id !== lineBack.id)
       if (lineBack.was) for (const c of [...lineCells(lineBack.was), ...glassOver({ ...park, kind: draft.kind, owner: draft.owner, lines: draft.lines }, lineBack.was, lineBack.id)]) if (draft.kind[c] === KIND.free) { draft.kind[c] = KIND.building; draft.owner[c] = lineBack.id }
       prune(draft)
-      if (lineBack.decor) draft.decor = lineBack.decor
+      if (lineBack.decor) setOut(draft, lineBack.decor)
       const before = lineBack.before?.slice(0, -1), last = lineBack.before?.at(-1)
       draft.lineBack = last && { ...last, ...(before?.length ? { before } : {}) }
       return finish(draft, -lineBack.priceM, NONE)

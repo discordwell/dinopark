@@ -268,7 +268,10 @@ export function areaAct(isle: Isle, a: AreaAct): AreaOutcome {
   const done = (next: Area, priceM: number, laid?: Laid): AreaOutcome => {
     // A house of the area's own under a standing gondola or a coaster, as one of the zoo's (lineAct.ts linesClear).
     const struck = (next.site.lines?.length ? linesClear(lent(next)) : null) ?? (next.site.coasters?.length ? coastersClear(lent(next)) : null)
-    return struck ? no(struck) : pay(withArea(isle, next), priceM, laid)
+    if (struck) return no(struck)
+    // What stood where it is laid gives way, as under one of the zoo's (pieces.ts settled).
+    const { site } = next, left = settled({ ...site, day: isle.day })
+    return pay(withArea(isle, left.decor && left.decor !== site.decor ? { ...next, site: { ...site, decor: left.decor, ...(left.crated ? { crated: left.crated } : {}) } } : next), priceM - left.backM, laid)
   }
   switch (a.do) {
     case 'site': {
@@ -447,8 +450,7 @@ export function areaAct(isle: Isle, a: AreaAct): AreaOutcome {
         // An empty pen taken down: its fence and its furniture bring back what they do.
         const draft = siteDraft(area)
         dropGround(draft, stands.id)
-        const site = fromDraft(area, draft), left = settled({ ...site, day: isle.day })
-        return done({ ...area, site: left.decor && left.decor !== site.decor ? { ...site, decor: left.decor } : site }, -fenceM(stands.empty.pen.fence) - left.backM)
+        return done({ ...area, site: fromDraft(area, draft) }, -fenceM(stands.empty.pen.fence))
       }
       const deck =area.sky?.lookouts.find((l) => l.id === a.resort)
       if (deck) {

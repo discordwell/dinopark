@@ -11,6 +11,7 @@ import { CRATE_WOODS } from '../../core/data/theMove.ts'
 import type { Action } from '../../core/frontback/actions.ts'
 import { animalName } from '../../core/view/fbWords.ts'
 import type { ClosingView } from '../../core/view/runView.ts'
+import { CALLED, CRATED } from '../../core/view/gardenWords.ts'
 import { PACK_WORDS } from '../../core/view/runWords.ts'
 import { createPanel, esc, money } from '../builder/panels.ts'
 import { PEN_SWATCHES } from './animalCard.ts'
@@ -68,13 +69,13 @@ export function packRows(closing: Shown, asks: (key: string) => boolean): string
     return `<div class="row"><button class="look" data-action="look" data-pen="${a.pen}">${glyph({ tool: 'pen', species: a.species }) ?? '<span></span>'}<b>${esc(a.name)}</b>${swatches}<i>${a.casts.length ? `${GARDEN_ICON.statue}${a.casts.length > 1 ? a.casts.length : ''}` : esc(PACK_WORDS.noStatue)}</i></button>${crate(a.pen, a.wood)}</div>`
   }).join('') + p.ahead.map((a) => `<div class="row"><button class="look" disabled>${glyph({ tool: 'pen', species: a.species }) ?? '<span></span>'}<b>${esc(a.name)}</b><i>${esc(PACK_WORDS.ahead)}</i></button>${crate(a.key, a.wood ?? 0, true)}</div>`).join('')
   const buy = (icon: string, name: string, does: string, button: string): string => `<div class="buy">${icon}<span><b>${esc(name)}</b><small>${esc(does)}</small></span>${button}</div>`
-  const more = (sale ? buy(glyph({ tool: 'pen', species: sale.species }) ?? '<span></span>', PACK_WORDS.sale(animalName(sale.species).toLowerCase()), PACK_WORDS.saleDoes, `<button data-action="ahead" data-much="${sale.priceM}" ${sale.affordable ? '' : 'disabled'}>${esc((asks('ahead:') ? SURE : PACK_WORDS.take)(money(sale.priceM)))}</button>`) : '') +
+  const more = p.crated.map((d) => buy(GARDEN_ICON[d.kind], CALLED(d), CRATED.listed, `<button data-action="stand" data-id="${d.id}">${esc(CRATED.stand)}</button>`)).join('') + (sale ? buy(glyph({ tool: 'pen', species: sale.species }) ?? '<span></span>', PACK_WORDS.sale(animalName(sale.species).toLowerCase()), PACK_WORDS.saleDoes, `<button data-action="ahead" data-much="${sale.priceM}" ${sale.affordable ? '' : 'disabled'}>${esc((asks('ahead:') ? SURE : PACK_WORDS.take)(money(sale.priceM)))}</button>`) : '') +
     ships.map((c) => buy('<svg viewBox="0 0 32 32" fill="none" stroke="#123849" stroke-width="2.6"><path d="M2 27C8 27 8 7 15 7s6 16 15 16"/><path d="M8 27v-7M15 27V8M23 27v-6" stroke-width="1.8"/></svg>', c.name, PACK_WORDS.shipDoes, `<button data-action="ship" data-id="${c.id}" data-much="${c.priceM}" ${c.affordable && !c.paid ? '' : 'disabled'}>${esc(c.paid ? PACK_WORDS.shipped : (asks(`ship:${c.id}`) ? SURE : PACK_WORDS.ship)(money(c.priceM)))}</button>`)).join('')
   return `<div class="head"><span>${esc(PACK_WORDS.title)}</span><button class="ghost" data-action="x" aria-label="Close">&#10005;</button></div><div class="list" data-scrolls="crates">${rows}</div>${more ? `<div class="more">${more}</div>` : ''}<div class="rest">${esc(PACK_WORDS.rest(p.gondola))}</div>`
 }
 
-/** `look`: an animal of the list was clicked; `act`: something of it bought or painted. */
-export function createPackCard(overlay: HTMLElement, look: (pen: number) => void, act: (action: Action) => void): PackCard {
+/** `look`: an animal of the list was clicked; `act`: something of it bought or painted; `stand`: a piece out of its crate into the hand. */
+export function createPackCard(overlay: HTMLElement, look: (pen: number) => void, act: (action: Action) => void, stand: (piece: number) => void): PackCard {
   const style = document.createElement('style')
   style.textContent = CSS
   overlay.append(style)
@@ -85,6 +86,7 @@ export function createPackCard(overlay: HTMLElement, look: (pen: number) => void
     if (!twice.pressed(`${action}:${data.id ?? ''}`, data.much !== undefined && isMuch(Number(data.much), cashM))) return
     if (action === 'x') open = false
     else if (action === 'look') { open = false; look(Number(data.pen)) }
+    else if (action === 'stand') { open = false; stand(Number(data.id)) }
     else if (action === 'wood') act({ type: 'wood', id: Number(data.id), ...(data.ahead ? { ahead: true } : {}), wood: (Number(data.wood) + 1) % CRATE_WOODS.length })
     else if (action === 'ahead') act({ type: 'ahead' })
     else if (action === 'ship') act({ type: 'coaster', do: 'ship', id: Number(data.id) })

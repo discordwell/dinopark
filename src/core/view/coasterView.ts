@@ -3,12 +3,12 @@
  * the animals beside it will do and what that is worth, and the test ride's one sentence. The rules are frontback/coaster*.ts's;
  * the words are coasterWords.ts's; the screen is src/game/running/coasterHand.ts.
  */
-import { cutBy } from './cutSays.ts'
+import { cutBy, cutUnder } from './cutSays.ts'
 import { COASTER } from '../data/coaster.ts'
 import { act, type Action, type Refusal } from '../frontback/actions.ts'
 import type { Answer } from '../frontback/answers.ts'
 import { endsOfStation, longOf, pointAt, runFor, sameEnd, type TrackRun } from '../frontback/coaster.ts'
-import { coasterPrice, fromZoo, needsAt, overOf, setDown, stationCells, stood, stepsOf, trackFault, type SetDown, type Stood } from '../frontback/coasterAct.ts'
+import { coasterPrice, fromZoo, groundOf as trackGround, needsAt, overOf, setDown, stationCells, stood, stepsOf, trackFault, type SetDown, type Stood } from '../frontback/coasterAct.ts'
 import { readCoaster, stirs, type CoasterReading, type ThrillAt } from '../frontback/coasterRead.ts'
 import { blockedBy, builds, comesHome, fitted, goalOf, goesOn, headOf, nextPieces, wayHome, wayTo, wholeOf, type Half, type Next } from '../frontback/coasterWay.ts'
 import { reading } from '../frontback/hand.ts'
@@ -236,6 +236,7 @@ function glassOf(on: Stood, hold: CoasterHold, aim: CoasterAim, run: TrackRun): 
   const long = run.pieces.slice(a, b + 1).reduce((s, q) => s + q.long, 0), things = t.place.kind === 'pen' ? furnitureOf(on.park, t.place.id).filter((p) => { const m = middleOf(p); return inGlassWay(on.park, m.x, m.z, 3, [t]) }) : []
   return [row(null, TUNNEL_HAND.through(t.place.name ? capital(t.place.name) : '', t.long, glassM(long))), ...(t.place.kind === 'pen' && !t.place.lives ? [row(null, TUNNEL_HAND.empty)] : []), ...(things.length ? [row(null, TUNNEL_HAND.takes(things.map((p) => p.kind)), true)] : [])]
 }
+const cutRow = (cuts: string | null | undefined): HandRow[] => (cuts ? [{ icon: 'flower', text: cuts, bad: true }] : [])
 /** The lines under the hand: how high and how fast there, who will answer and what for, what it costs; or why it cannot be. */
 export function coasterSays(park: FbPark, hold: CoasterHold, aim: CoasterAim, on: Stood | null, now: CoasterReading | null, before: CoasterReading | null, does: LineDoes, cashM: number): HandRow[] {
   const through = aim.offers ? [row(null, TUNNEL_HAND.offer)] : []
@@ -258,7 +259,7 @@ export function coasterSays(park: FbPark, hold: CoasterHold, aim: CoasterAim, on
     }
     // In the zoo people walk there from the gate and home again.
     const from = st && !('code' in st) && st.park.buildings.some((b) => b.kind === 'visitorCenter') ? reachShare(stepsTo(st.park, gateOf(st.park))[aim.station!.door]!) : 1
-    return [row(null, COASTER_HAND.first), ...(from < 0.9 ? [row(null, LONG_WALK(1 - from), true)] : []), row('money', COASTER_HAND.soFar(COASTER.priceM.station + wayM)), ...(wayM >= 0.25 ? [row(null, LINE_HAND.path(wayM))] : [])]
+    return [row(null, COASTER_HAND.first), ...(from < 0.9 ? [row(null, LONG_WALK(1 - from), true)] : []), row('money', COASTER_HAND.soFar(COASTER.priceM.station + wayM)), ...(wayM >= 0.25 ? [row(null, LINE_HAND.path(wayM))] : []), ...cutRow(st && !('code' in st) ? cutUnder(park, st.park, [], { path: st.path, lane: [] })?.text : null)]
   }
   const out: HandRow[] = [], run = now?.run, end = run?.points.at(aim.closes ? -5 : -1), n = hold.before.length
   if (!run || !end || !now) return out
@@ -292,7 +293,7 @@ export function coasterSays(park: FbPark, hold: CoasterHold, aim: CoasterAim, on
   if (aim.closes && !hold.of) out.push(...(does.says ?? []), row(null, LINE_HAND.runs(coasterUpkeepM(1))))
   out.push(...through)
   if (does.loses.length) out.push(row('eye', LINE_HAND.loses(namesOf(does.loses)), true))
-  if (does.cuts) out.push(row('flower', does.cuts, true))
+  out.push(...cutRow(aim.closes ? does.cuts : cutUnder(park, on.park, trackGround(on.park, run, on.id, hold.station).cells, { path: on.path, lane: [] })?.text))
   return out
 }
 

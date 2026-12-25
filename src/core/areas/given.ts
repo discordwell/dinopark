@@ -5,6 +5,7 @@
  */
 import { GIVEN, HATCHERY } from '../data/areas.ts'
 import { DAY_TICKS } from '../running/clock.ts'
+import type { Cast } from '../frontback/park.ts'
 import type { Run } from '../running/state.ts'
 import { ownedOf } from './bred.ts'
 import type { Passed } from './day.ts'
@@ -42,7 +43,7 @@ export function givenComes(isle: Isle): Passed {
 }
 /** One more cast of it, to wait in the Garden with those that came along: with its pen, or in its crate. */
 function castAgain(isle: Isle, who: number): Isle {
-  const more = <T extends { readonly casts?: readonly number[] }>(x: T): T => ({ ...x, casts: [...(x.casts ?? []), GOLD] })
+  const more = <T extends { readonly casts?: readonly Cast[] }>(x: T): T => ({ ...x, casts: [...(x.casts ?? []), GOLD] })
   const area = isle.areas.find((a) => a.site.pens.some((p) => p.who === who))
   return area ? withArea(isle, { ...area, site: { ...area.site, pens: area.site.pens.map((p) => (p.who === who ? more(p) : p)) } }) : { ...isle, crates: isle.crates.map((c) => (c.who === who ? more(c) : c)) }
 }

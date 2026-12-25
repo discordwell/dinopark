@@ -37,7 +37,8 @@ import { towerNeed, towerNote } from '../../core/view/towerSays.ts'
 import { NOTHING_SPOKEN, reasonOf, spokenNext } from '../../core/view/voice.ts'
 import { FB_IDLE, fbFrame, heldAction, heldCorner, penClickedThrough, saleSign, screenAdvice, sectionsOpening, shutOf, towerCard, towerTurn, towerWay, type FbFrame, type Held } from '../../core/view/fbView.ts'
 import { reading } from '../../core/frontback/hand.ts'
-import { cutBy } from '../../core/view/cutSays.ts'
+import { cratedBy, cutBy } from '../../core/view/cutSays.ts'
+import { CRATED } from '../../core/view/gardenWords.ts'
 import { LETTER, MENDED_NOW, STAR_EARNED, animalName, nearMissNeeds } from '../../core/view/fbWords.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import type { SpeciesId } from '../../contract/park.ts'
@@ -262,6 +263,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       ? action.type === 'mend' && action.id === earned.pen.id ? MENDED_NOW(earned.pen.name, earned.stars) : STAR_EARNED[earned.stars as 1 | 2 | 3](earned.pen.name)
       : first ? FIRST_STAR_IS(first.pen.name) : null
     if (said) voice.say(said, FB_VIEW.reactSeconds)
+    const boxed = cratedBy(before, run.park)
+    if (boxed && action.type !== 'decor') voice.say(CRATED.did(boxed.names, boxed.n), FB_VIEW.reactSeconds)
     return true
   }
   const look = (id: number | null): void => {
@@ -635,7 +638,16 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     asked = null
     look(pen)
     screen.look((xOf(p.corner) + sideOf(p) / 2) * M, (yOf(p.corner) + sideOf(p) / 2) * M)
-  }, (action) => { if (doAct(action)) sound?.play(action.type === 'wood' ? 'ui.click' : action.type === 'ahead' ? 'island.crate' : 'ui.cash') })
+  }, (action) => { if (doAct(action)) sound?.play(action.type === 'wood' ? 'ui.click' : action.type === 'ahead' ? 'island.crate' : 'ui.cash') }, (piece) => {
+    if (!building()) return
+    held = null
+    rides.putDown()
+    rides.close()
+    inspecting = null
+    asked = null
+    tab = 'garden'
+    garden.unbox(piece)
+  })
   /** The THREAT dial's card: who is next, and a fence for that one. */
   const threatens = createThreatCard(overlay, {
     fence: (key) => { if (doAct({ type: 'fence', id: Number(key), fence: 'electric' })) sound?.play('ui.place') },

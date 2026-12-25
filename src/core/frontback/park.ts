@@ -55,7 +55,7 @@ export interface FbPen {
   /** R301: the pen's own look (act 'dress'; the screen's to draw, no number changes); absent: as pens come. */
   readonly look?: PenLook
   /** On the island (R329): statues of it that came over and have not been stood up yet, each by its look. */
-  readonly casts?: readonly number[]
+  readonly casts?: readonly Cast[]
   /** The colour the player painted its crate (data/theMove.ts CRATE_WOODS); absent: plain wood. */
   readonly wood?: number
   /** R349: what has happened to it, the oldest first (moments.ts); absent: nothing yet. */
@@ -64,6 +64,8 @@ export interface FbPen {
   readonly stands?: number
 }
 
+/** A statue on its way in its animal's crate: its look and its moment as one number (pieces.ts `castOf`), and the plate that is on it. */
+export type Cast = number | { readonly cast: number; readonly plate: string }
 /** R349: one thing that happened to an animal, as a mason can cut it. */
 export interface Moment {
   /** It got out; it runs beside a ride's train, or does what its kind does there; it hatched; it was on the posters. */
@@ -508,6 +510,8 @@ export interface FbPark {
   readonly sightlines?: true
   /** R299: the player's own scenery, oldest first; absent while he has laid none. */
   readonly decor?: readonly FbPiece[]
+  /** What was built over and is never lost (pieces.ts `isKept`), each whole in a crate, to stand again for nothing: his second coaster had swallowed two statues, one with his own words on it (day-3, D75). */
+  readonly crated?: readonly FbPiece[]
   /** R309: the kinds of it that have come so far, in the order they came; absent where all of them are there. */
   readonly shed?: readonly SceneryKind[]
   /** The id its next piece takes: their own count, so that a hedge never moves the names and numbers of the animals after it. */

@@ -3,7 +3,7 @@
  * that is worth and why, and the test ride's one sentence. The rules are frontback/line.ts's and lineAct.ts's; the words
  * are lineWords.ts's; the screen is src/game/running/lineHand.ts.
  */
-import { cutBy } from './cutSays.ts'
+import { cutBy, cutUnder } from './cutSays.ts'
 import { LINE, RIDE_CROWDS, type CabinKind } from '../data/gondola.ts'
 import { act, type Refusal } from '../frontback/actions.ts'
 import { drawsOf } from '../running/sights.ts'
@@ -251,7 +251,8 @@ export function lineSays(park: FbPark, hold: Hold, aim: Aim, reading: LineReadin
   if (aim.closes && reading && !hold.of) out.push(row(null, LINE_HAND.runs(lineUpkeepM(cabinsFirst(reading.long)))))
   if (aim.closes && !hold.of) out.push(...(does.says ?? []))
   if (does.loses.length) out.push(row('eye', LINE_HAND.loses(namesOf(does.loses)), true))
-  if (does.cuts) out.push(row('flower', does.cuts, true))
+  const cuts = aim.closes ? does.cuts : cutUnder(park, { ...park, lines: [...(park.lines ?? []), { id: -9, posts } as unknown as FbLine] }, posts.flatMap(postCells), { path: [], lane: [] })?.text
+  if (cuts) out.push(row('flower', cuts, true))
   const wayM = aim.add.reduce((n, p) => n + doorPathM(park, p), 0)
   if (wayM >= 0.25) out.push(row(null, LINE_HAND.path(wayM)))
   const more = aim.add.filter((p) => p.what !== 'mouth').length - (aim.closes === 'ring' || aim.add.at(-1)?.what === 'mouth' ? 0 : 1)

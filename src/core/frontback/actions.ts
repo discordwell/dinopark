@@ -27,7 +27,7 @@ import { lookOfPen } from './corners.ts'
 import { cutOn, happenedTo } from './moments.ts'
 import { unsell, withSold } from './sold.ts'
 import { CRATE_WOODS } from '../data/theMove.ts'
-import { carried, castIs, castOf, hasCome, refusedAt, remembered, settled, worthM, type Unfit } from './pieces.ts'
+import { carried, castIs, castOf, hasCome, isKept, refusedAt, remembered, settled, worthM, type Unfit } from './pieces.ts'
 
 export type PlaceableBuilding = Exclude<BuildingKind, 'visitorCenter' | 'lab'>
 
@@ -68,7 +68,7 @@ export type Action =
    * R299: the player's own scenery, all at once: pieces taken up by their ids, then pieces laid, each on the ground the
    * ones before it left. A piece turned, coloured or moved is taken up and laid again in one act, free on the day it was laid.
    */
-  | { readonly type: 'decor'; readonly put: readonly Put[]; readonly take: readonly number[] }
+  | { readonly type: 'decor'; readonly put: readonly Put[]; readonly take: readonly number[]; /** What is taken up goes into a crate again, for nothing: one stood up out of it by mistake (FbPark.crated). */ readonly crate?: true }
   /** R301: a pen's own look. Free; no number changes. R350: `look.walk`, the walk to it as well, costs WALK.priceM once, and what is chosen for a piece of it nothing. */
   | { readonly type: 'dress'; readonly id: number; readonly look: PenLook }
   /** R362: his own words on a plate, on a piece that stands; none takes it off. Free. */
@@ -94,6 +94,8 @@ export interface Put {
   readonly plate?: string
   /** R349: what of its life a statue shows, and the ground this park is (moments.ts): the zoo, or an area of the island. */
   readonly moment?: { readonly had: Had; readonly on: string }
+  /** One that waits in its crate (FbPark.crated), by its id: it stands as it was, and the rest of this says nothing. */
+  readonly crate?: number
 }
 
 /** Why a click is refused. Every refusal carries one as a value; the screen owns its picture and words (R118 (1)). */
@@ -232,15 +234,15 @@ function vacate(draft: Draft, id: number): void {
 function finish(draft: Draft, asksM: number, laid: Laid, ride: 'line' | 'coaster' | null = null): Outcome {
   // R299: what was laid over takes up the scenery that stood there, and pays for it.
   const stood = draft.decor, left = settled(draft)
-  if (left.decor !== stood) draft.decor = left.decor
+  if (left.decor !== stood) { draft.decor = left.decor; draft.crated = left.crated }
   const priceM = asksM - left.backM
   if (priceM > draft.cashM + 1e-9) return refuse({ code: 'cash', priceM, cashM: draft.cashM })
   draft.cashM -= priceM
   // What was last done to a gondola or a coaster can be taken back until anything else is done.
   if (ride !== 'line' && draft.lineBack) draft.lineBack = undefined
-  else if (draft.lineBack && left.backM > 0) draft.lineBack = { ...draft.lineBack, priceM, decor: stood! }
+  else if (draft.lineBack && left.decor !== stood) draft.lineBack = { ...draft.lineBack, priceM, decor: stood! }
   if (ride !== 'coaster' && draft.coasterBack) draft.coasterBack = undefined
-  else if (draft.coasterBack && left.backM > 0) draft.coasterBack = { ...draft.coasterBack, priceM, decor: stood! }
+  else if (draft.coasterBack && left.decor !== stood) draft.coasterBack = { ...draft.coasterBack, priceM, decor: stood! }
   Object.assign(draft, projectOf(draft))
   // Core round thirteen: the first act that leaves the plot named marks the round it was named in (park.ts landNamed).
   if (draft.landNamed === null && landNamed(draft)) draft.landNamed = draft.round
@@ -412,7 +414,7 @@ function rule(park: FbPark, action: Action): Outcome {
       draft.pens = draft.pens.filter((p) => p.id !== pen.id)
       draft.broken = park.broken.filter((id) => id !== pen.id)
       // Its statues stay, as it was.
-      if (draft.decor) draft.decor = remembered(park, pen.id)
+      Object.assign(draft, remembered(park, pen.id))
       prune(draft)
       return finish(draft, -FB_SPECIES[pen.species].priceM * MOVE.sellShare, NONE)
     }
@@ -500,10 +502,11 @@ function rule(park: FbPark, action: Action): Outcome {
       if (!action.put.length && !action.take.length) return refuse({ code: 'same' })
       const draft = draftOf(park)
       let priceM = 0
-      let pens = park.pens
+      let pens = park.pens, crated = park.crated ?? []
       for (const id of action.take) {
         const p = park.decor?.find((x) => x.id === id)
         if (!p) return refuse({ code: 'unknown', id })
+        if (action.crate && isKept(p)) { crated = [...crated, p]; continue }
         priceM -= worthM(park, p)
         if (p.came && p.of) pens = pens.map((q) => (q.id === p.of!.pen ? { ...q, casts: [...(q.casts ?? []), castOf(q, p)] } : q))
       }
@@ -513,6 +516,14 @@ function rule(park: FbPark, action: Action): Outcome {
         if (!hasCome(park, put.kind)) return refuse({ code: 'not-yet' })
         const why = refusedAt({ ...park, decor }, put)
         if (why) return refuse(why)
+        // One out of its crate stands as it did, for nothing.
+        if (put.crate !== undefined) {
+          const box = crated.find((p) => p.id === put.crate)
+          if (box?.kind !== put.kind) return refuse({ code: 'unknown', id: put.crate })
+          crated = crated.filter((p) => p !== box)
+          decor = [...decor, { ...box, spot: put.spot, turn: put.turn }]
+          continue
+        }
         const pen = put.kind === 'statue' ? pens.find((p) => p.id === put.of) : undefined
         if (put.kind === 'statue' && !pen && !put.model) return refuse({ code: 'unknown', id: put.of ?? -1 })
         // One that came over with its animal is only stood up (R329).
@@ -522,13 +533,14 @@ function rule(park: FbPark, action: Action): Outcome {
         if (pen && !cast && put.moment) pens = happenedTo(pens, pen.id, put.moment.had)
         const moment = cast ? cast.moment : put.moment && cutOn(put.moment.had, put.moment.on), shows = moment ? { moment } : {}
         decor = [...decor, {
-          id: draft.nextPiece ?? 1, kind: put.kind, spot: put.spot, turn: put.turn, look: cast?.look ?? put.look, ink: put.ink, day: park.day, ...(put.plate ? { plate: put.plate } : {}), ...(cast === undefined ? {} : { came: true as const }),
+          id: draft.nextPiece ?? 1, kind: put.kind, spot: put.spot, turn: put.turn, look: cast?.look ?? put.look, ink: put.ink, day: park.day, ...(put.plate || cast?.plate ? { plate: put.plate ?? cast!.plate! } : {}), ...(cast === undefined ? {} : { came: true as const }),
           ...(pen ? { of: { pen: pen.id, species: pen.species, name: pen.name, ...(pen.coat ? { coat: pen.coat } : {}), ...(pen.genes ? { genes: pen.genes } : {}), ...shows } } : put.kind === 'statue' ? { of: { pen: -1, ...put.model!, ...shows } } : {}),
         }]
         draft.nextPiece = (draft.nextPiece ?? 1) + 1
         if (cast === undefined) priceM += spec.priceM
       }
       draft.decor = decor
+      if (crated.length || park.crated) draft.crated = crated.length ? crated : undefined
       if (pens !== park.pens) draft.pens = [...pens]
       return finish(draft, priceM, NONE)
     }
@@ -614,6 +626,6 @@ export function layLanesForStandingPens(park: FbPark): FbPark {
     draft.cashM -= way.priceM
   }
   const left = settled(draft)
-  if (left.decor !== draft.decor) { draft.decor = left.decor; draft.cashM += left.backM }
+  if (left.decor !== draft.decor) { draft.decor = left.decor; draft.crated = left.crated; draft.cashM += left.backM }
   return draft
 }
