@@ -382,7 +382,7 @@ export function drawnAlone(land: LandLevel, s: LandStand | LandRun): T.Mesh {
 /** How far a stand's foot leans with its ground (rests.ts): a trunk lies as the bank lies, a pile a little; masonry and iron stand upright. */
 const LEANS: Partial<Readonly<Record<LandStand['kind'], number>>> = { log: 1, stack: 0.2, crates: 0.16, slab: 0.16, skip: 0.3 }
 /** How far up from its lowest a stand's corners are its foot, which goes down to the ground under it: a boulder's lowest bed lies tilted. */
-const FOOT = { rock: 0.5, log: 0.2, other: 0.32 } as const
+const FOOT = { rock: 0.5, log: 0.34, other: 0.32 } as const
 
 /** What stands on the ground, with the whole of its foot on it. */
 function stand(m: Cut, g: Ground, s: LandStand): void {

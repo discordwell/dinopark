@@ -106,6 +106,8 @@ export function restsOf(act: BreachAct): readonly Rest[] {
     for (const c of land.crossings) { const deck = c.kind === 'deck' ? onCrossing(c, x, z) : null; if (deck !== null && y > deck - 0.6 && deck > top) return deck }
     return top
   }
+  // What stands along the top of a wall is held by the ground on one side of it.
+  const either = (x: number, z: number, y: number): number => Math.max(...[[0, 0], [0.8, 0], [-0.8, 0], [0, 0.8], [0, -0.8]].map(([dx, dz]) => ground(x + dx!, z + dz!, y)))
   const out: Rest[] = []
   const add = (r: Rest | null): void => { if (r !== null) out.push(r) }
   const none = new T.Matrix4()
@@ -117,18 +119,18 @@ export function restsOf(act: BreachAct): readonly Rest[] {
     for (let i = 0; i < own.length; i += 3) { own[i]! -= at.x; own[i + 1]! -= y; own[i + 2]! -= at.z }
     if ('a' in s && s.kind === 'chute') {
       const yaw = Math.atan2(s.a.z - s.b.z, s.b.x - s.a.x), through = own.filter((_, i) => { const k = i - (i % 3); return Math.abs(own[k]! * Math.sin(yaw) + own[k + 2]! * Math.cos(yaw)) < 0.4 })
-      add(restOf('land:chute', s.id, through, none.makeTranslation(at.x, y, at.z), at, ground))
+      add(restOf('land:chute', s.id, through, none.makeTranslation(at.x, y, at.z), at, either))
     } else if (own.length > 0) add(restOf(`land:${s.kind}${'of' in s && s.of !== undefined ? `:${s.of}` : ''}`, s.id, own, none.makeTranslation(at.x, y, at.z), at, ground))
   }
   const seen = new Set<string>()
   const thing = (e: EntityView): void => {
-    if (NOT.test(e.asset) || OWN.test(e.key) || seen.has(e.key) || assetSpec(e.asset).pivot === 'eye') return
+    if (/^find:\d+:(set|balloon)$/.test(e.key) || NOT.test(e.asset) || OWN.test(e.key) || seen.has(e.key) || assetSpec(e.asset).pivot === 'eye') return
     if (e.length !== null || (e.asset.startsWith('animal.') && !/dead|carcass|left|lies/.test(`${e.key} ${e.clip}`))) return
     seen.add(e.key)
     const own = assetShape(e).at, line = ON_A_WALL.test(e.asset) ? own.filter((_, i) => Math.abs(own[i - (i % 3) + 2]!) < 0.4) : own
     const m = new T.Matrix4().makeRotationFromEuler(new T.Euler(-(e.tilt ?? 0), e.facing, e.roll ?? 0, 'YXZ')).scale(new T.Vector3(e.scale, e.scale, e.scale)).setPosition(e.at.x, e.at.y, e.at.z)
     // Over what it stands clear of its ground by where that is level.
-    const flat = restOf(e.asset, e.key, line, new T.Matrix4().makeScale(e.scale, e.scale, e.scale), { x: 0, z: 0 }, () => 0), r = restOf(e.asset, e.key, line, m, e.at, ground)
+    const flat = restOf(e.asset, e.key, line, new T.Matrix4().makeScale(e.scale, e.scale, e.scale), { x: 0, z: 0 }, () => 0), r = restOf(e.asset, e.key, line, m, e.at, ON_A_WALL.test(e.asset) ? either : ground)
     if (r !== null) out.push({ ...r, gap: +(r.gap - Math.max(0, flat?.gap ?? 0)).toFixed(2) })
   }
   nightStills(breachScenery(level, act.park, act.risk)).forEach(thing)
