@@ -565,7 +565,7 @@ function onWheel(at: { readonly x: number; readonly y: number; readonly z: numbe
 }
 
 /** How far under the look a waiting hand's wrist may lie, for each metre before the eye: its fingers are in the frame. */
-const SEEN_DOWN = 0.46
+const SEEN_DOWN = 0.38
 /** The free hand gone out to a thing it can use (OwnHands.reach): open and a little unsure while it waits; closed on it and straining while it works it. */
 function reaching(r: Reach, s: number, hurt: boolean): Wrist {
   const at = v(r.at.x, r.at.y, r.at.z)
