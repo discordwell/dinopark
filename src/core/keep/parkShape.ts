@@ -87,7 +87,7 @@ const coasterBack = thing<CoasterBack>({ ...coasterWas, before: maybe(whole(thin
 /** What was sold today, whole: with a part of it unreadable none of it can be put back. */
 const sold = thing<Sold>({
   day: num, priceM: num, at: num, pen: maybe(pen), building: maybe(building), line: maybe(line), coaster: maybe(coaster), broken: flag, decor: maybe(list(piece)),
-  ground: whole(thing<SoldSquare>({ cell: num, kind: num, owner: num, path: num, lane: num })),
+  ground: whole(thing<SoldSquare>({ cell: num, kind: num, owner: num, path: num, lane: num, then: num })),
 })
 
 export const parkShape: Shape<FbPark> = thing<FbPark>({

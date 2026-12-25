@@ -6,7 +6,7 @@
 import { linesClear } from './lineAct.ts'
 import { coastersClear } from './coasterAct.ts'
 import type { Outcome, Refusal } from './actions.ts'
-import { KIND, N, doorOf, draftOf, penEnds, type Draft, type FbPark, type Sold, type SoldSquare } from './park.ts'
+import { N, doorOf, draftOf, penEnds, type Draft, type FbPark, type Sold, type SoldSquare } from './park.ts'
 import { refusedAt } from './pieces.ts'
 
 /** The most sales of a day that are kept. */
@@ -21,7 +21,7 @@ export function withSold(before: FbPark, after: FbPark, id: number, priceM: numb
   const ground: SoldSquare[] = []
   for (let cell = 0; cell < N; cell++) {
     if (before.kind[cell] === after.kind[cell] && before.owner[cell] === after.owner[cell] && before.pathParent[cell] === after.pathParent[cell] && before.laneParent[cell] === after.laneParent[cell]) continue
-    ground.push({ cell, kind: before.kind[cell]!, owner: before.owner[cell]!, path: before.pathParent[cell]!, lane: before.laneParent[cell]! })
+    ground.push({ cell, kind: before.kind[cell]!, owner: before.owner[cell]!, path: before.pathParent[cell]!, lane: before.laneParent[cell]!, then: after.kind[cell]! })
   }
   const at = (all: readonly { readonly id: number }[] | undefined): number => all?.findIndex((x) => x.id === id) ?? -1
   const pen = before.pens[at(before.pens)], building = before.buildings[at(before.buildings)], line = before.lines?.[at(before.lines)], coaster = before.coasters?.[at(before.coasters)]
@@ -48,11 +48,11 @@ export function unsell(park: FbPark, finish: (draft: Draft, priceM: number) => O
   for (const q of s.ground) {
     // A walk that was laid there again since is as good as the one there was.
     if (draft.kind[q.cell] === q.kind && draft.owner[q.cell] === q.owner && (q.path === -2 || draft.pathParent[q.cell] !== -2) && (q.lane === -2 || draft.laneParent[q.cell] !== -2)) continue
-    if (draft.kind[q.cell] !== KIND.free) return no({ code: 'occupied', cell: q.cell })
+    if (draft.kind[q.cell] !== q.then) return no({ code: 'occupied', cell: q.cell })
     draft.kind[q.cell] = q.kind
     draft.owner[q.cell] = q.owner
-    draft.pathParent[q.cell] = q.path
-    draft.laneParent[q.cell] = q.lane
+    if (draft.pathParent[q.cell] === -2) draft.pathParent[q.cell] = q.path
+    if (draft.laneParent[q.cell] === -2) draft.laneParent[q.cell] = q.lane
   }
   const into = <T>(all: readonly T[], x: T): T[] => [...all.slice(0, s.at), x, ...all.slice(s.at)]
   if (s.pen) draft.pens = into(draft.pens, s.pen)

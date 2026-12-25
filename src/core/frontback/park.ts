@@ -383,8 +383,8 @@ export interface CoasterBack {
   readonly before?: readonly Omit<CoasterBack, 'before'>[]
 }
 
-/** A square as it was before a sale: what stood on it, whose it was, and the squares its walk and its lane were laid from. */
-export interface SoldSquare { readonly cell: number; readonly kind: number; readonly owner: number; readonly path: number; readonly lane: number }
+/** A square as it was before a sale: what stood on it, whose it was, and the squares its walk and its lane were laid from; and what the sale left there (`then`: a lane that went under a walk leaves the walk). */
+export interface SoldSquare { readonly cell: number; readonly kind: number; readonly owner: number; readonly path: number; readonly lane: number; readonly then: number }
 /** Something sold, as it was, to be taken back while the day lasts (sold.ts, D68). One of `pen`, `building`, `line` and `coaster`. */
 export interface Sold {
   readonly day: number
