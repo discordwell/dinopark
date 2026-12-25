@@ -10,6 +10,7 @@ import { RIDE_TICKS } from '../running/clock.ts'
 import { atTheGlass, type Answer, type Quiet } from './answers.ts'
 import { bearingOf, inGlass, lineWays } from './tunnel.ts'
 import { FB_SPECIES, TAGS, type Tag } from '../data/frontBack.ts'
+import type { SpeciesId } from '../../contract/park.ts'
 import { xOf, yOf, type FbLine, type FbPark, type LinePost } from './park.ts'
 import { STEP, apart, showsOf, type At, type RideReading, type Sample } from './rideSight.ts'
 
@@ -180,6 +181,13 @@ export function readLines(park: FbPark): ReadonlyMap<number, LineReading> {
     for (const l of park.lines ?? []) out.set(l.id, readLine(park, l))
   }
   return out
+}
+/** The animals a line is on the posters for, three kinds of the sort it is named for, in the order it comes to them; none while it has no theme, or no three of it under it any more. */
+export function postersOf(park: FbPark, line: FbLine): readonly SpeciesId[] {
+  const r = line.theme && line.open ? readLines(park).get(line.id) : undefined
+  if (!r || !line.theme || !r.themes.includes(line.theme)) return []
+  const kinds = r.marks.flatMap((m) => (m.mark === 'sight' && m.thing.species && FB_SPECIES[m.thing.species].tags.includes(line.theme!) ? [m.thing.species] : []))
+  return [...new Set(kinds)].slice(0, 3)
 }
 /** Every line of a site as it reads with what else stands about it (`lent`): whoever walks there asks by the site alone. */
 export function readLinesAs(site: FbPark, lent: FbPark): ReadonlyMap<number, LineReading> {

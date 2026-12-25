@@ -23,7 +23,7 @@ import { groundOnPaper } from './ground.ts'
 import { HEART_PIECES } from '../view/firstPersonView.ts'
 
 /** What the paper calls each piece of a heart: the thing itself. */
-const HEART_NAMES: Readonly<Record<string, string>> = { strip: 'Airstrip', hotel: 'Hotel', resort: 'Resort', barn: 'Barn', treats: 'Treat store', rideYard: 'Riding yard', lodge: 'Lodge', jeepYard: 'Jeeps', gunRoom: 'Gun room' }
+const HEART_NAMES: Readonly<Record<string, string>> = { strip: 'Airstrip', hotel: 'Hotel', resort: 'Resort', barn: 'Barn', treats: 'Treat store', rideYard: 'Riding yard', lodge: 'Lodge', jeepYard: 'Jeeps', gunRoom: 'Gun room', nestHouse: 'House of nests', incubator: 'Egg hall', nursery: 'Young ones’ yard', silo: 'Silo', gorge: 'Gorge' }
 
 const FENCE: Readonly<Record<FenceTier, PaperFence>> = { 1: 'wire', 2: 'electric', 3: 'moat' }
 
@@ -41,7 +41,8 @@ export function surveyOf(level: BreachLevel, park: PublicPark, built?: MapSource
   const pens: PaperPen[] = park.pens.map((pen) => {
     const cells = penCells(pen)
     const own = built?.pens.find((p) => p.id === (pen.id as number))
-    const hatch = hatches.find((h) => h.pen === pen.id)
+    // An animal brought into a house for the night has its hatch there, which is the house's (buildingsOf).
+    const hatch = hatches.find((h) => h.pen === pen.id && h.stall === undefined)
     const door = gateInside(park, pen)
     const gate = { at: scale(add(centre(door.inside), centre(door.outside)), 0.5), out: normalize(sub(centre(door.outside), centre(door.inside))) }
     const view = fronts.find((v) => v.pen === pen.id)
@@ -58,7 +59,7 @@ export function surveyOf(level: BreachLevel, park: PublicPark, built?: MapSource
       fence: FENCE[pen.tier],
       front: view === undefined ? null : { at: centre(view.cells[0]!), to: towardCells(view.cells[0]!, cells), tower: own?.tower !== undefined },
       // Where the keepers have a gate of their own beside a hatch, the pen's big gate is for its animal.
-      gates: hatch === undefined ? [{ ...gate, for: 'keepers' }] : [{ at: hatch.gate.at, out: normalize(sub(hatch.gate.outside, hatch.gate.inside)), for: 'keepers' }, { ...gate, for: 'animals' }],
+      gates: hatch === undefined ? [{ ...gate, for: level.rooms === undefined ? 'keepers' : 'animals' }] : [{ at: hatch.gate.at, out: normalize(sub(hatch.gate.outside, hatch.gate.inside)), for: 'keepers' }, { ...gate, for: 'animals' }],
       hatch: hatch?.at ?? null,
     }
   })
@@ -182,6 +183,13 @@ export function outlineOf(cells: readonly SiteCell[], m: number): Vec2[] {
   return ring.map(([x, y]) => ({ x: x * m, z: y * m }))
 }
 
+/** The hatch that comes up inside a piece of an area's heart: of pieces that lie over one another (the net over the gorge), the smallest round it has it. */
+function housed(level: BreachLevel, stands: NonNullable<PublicPark['stands']>, of: NonNullable<PublicPark['stands']>[number]): Pick<PaperBuilding, 'hatch'> {
+  const m = level.cellWorldMetres, holds = (s: typeof of, p: Vec2): boolean => p.x > s.x * m && p.x < (s.x + s.w) * m && p.z > s.y * m && p.z < (s.y + s.d) * m
+  const h = (level.rooms ?? []).flatMap((r) => r.hatches).find((x) => x.stall !== undefined && stands.filter((s) => holds(s, x.at)).sort((a, b) => a.w * a.d - b.w * b.d)[0] === of)
+  return h === undefined ? {} : { hatch: h.at }
+}
+
 function buildingsOf(level: BreachLevel, park: PublicPark): PaperBuilding[] {
   const m = level.cellWorldMetres
   const size = (asset: Parameters<typeof assetSpec>[0]): Vec2 => ({ x: assetSpec(asset).size[0], z: assetSpec(asset).size[2] })
@@ -199,7 +207,7 @@ function buildingsOf(level: BreachLevel, park: PublicPark): PaperBuilding[] {
     ...(park.stands ?? []).map((s): PaperBuilding => ({
       key: `stand:${s.key}`, kind: 'heart', at: { x: (s.x + s.w / 2) * m, z: (s.y + s.d / 2) * m }, size: { x: s.w * m, z: s.d * m }, door: { south, north: { x: 0, z: -1 }, east: { x: 1, z: 0 }, west: { x: -1, z: 0 } }[s.turn],
       heart: { variant: HEART_PIECES.indexOf(s.what), name: HEART_NAMES[s.what] ?? '', flat: s.walls === 'open' || s.walls === 'rail' },
-      ...((level.rooms ?? []).some((r) => r.hatches.some((h) => h.stall !== undefined && !park.pens.some((p) => p.id === h.pen) && h.at.x > s.x * m && h.at.x < (s.x + s.w) * m && h.at.z > s.y * m && h.at.z < (s.y + s.d) * m)) ? { hatch: true as const } : {}),
+      ...housed(level, park.stands ?? [], s),
     })),
     ...huts,
   ]

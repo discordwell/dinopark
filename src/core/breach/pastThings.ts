@@ -23,8 +23,19 @@ export const standsAbout = (c: Pick<Collider, 'id'>): boolean => /^(land:(?!chut
 /** How high what a collider was laid for truly is, world metres. */
 const topOf = (c: Collider): number => c.top ?? c.band?.to ?? Infinity
 
-/** Whether he gets over it from ground at `ground`. */
-export const getsOver = (c: Collider, ground: number): boolean => standsAbout(c) && topOf(c) <= ground + HEIGHTS.clamber.metres
+/**
+ * Whether he gets over it from ground at `ground`: what is no higher than his waist over it; and what is itself no higher than a packing case, standing by him on a bank or on the level
+ * (R369; far-5, 1435 to 1449: held between two of them, "invisible at the feet"; a flower bed on a slope held whoever came to it from below).
+ */
+export function getsOver(c: Collider, ground: number): boolean {
+  if (!standsAbout(c)) return false
+  const top = topOf(c)
+  if (top <= ground + HEIGHTS.clamber.metres) return true
+  // Their bands begin half a metre in the ground they stand on (heights.ts seenBodies, land/bodies.ts).
+  if (c.band === undefined || !/^(seen:|land:)/.test(c.id)) return false
+  const foot = c.band.from + 0.5
+  return top - foot <= P.over && top <= ground + P.upTo && foot <= ground + HEIGHTS.clamber.metres
+}
 
 /** What he stands on at `p` of the low things about, or -Infinity. */
 export function lowTop(set: ColliderSet, p: Vec2, ground: number): number {

@@ -145,7 +145,7 @@ const CSS = `
 .ar button.on{background:var(--gold);border-color:var(--ink)}
 .ar svg{display:block;width:100%;height:100%}
 .ar .n{font-variant-numeric:tabular-nums}
-.ar .bad{color:var(--bad)}.ar .good{color:var(--good)}.ar .dim{color:#123849a6}
+.ar .bad{color:var(--bad)}.ar .warn{color:#9a5b00}.ar .good{color:var(--good)}.ar .dim{color:#123849a6}
 .ar .home{top:8px;left:8px;display:flex;gap:6px;padding:5px;align-items:center}
 .ar .home button{display:flex;align-items:center;gap:6px;height:34px}
 .ar .home .ic{width:24px;height:24px}

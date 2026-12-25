@@ -226,6 +226,7 @@ const cueRows: readonly Row[] = [
   { id: 'way.speaker', sound: 'way.speaker', cue: ahead('way.speaker', 1, 6), seconds: 7, tells: 'The park says good night, and somebody breathes', event: 'once a night', reach: 'on the wall', deserves: 4 },
   { id: 'way.cart', sound: 'way.cart', cue: ahead('way.cart', 1, 6), seconds: 4, tells: 'Nobody pushed that', event: 'once a night', reach: '14 m ahead', deserves: 3 },
   { id: 'way.phone', sound: 'way.phone', cue: ahead('way.phone', 1, 6), seconds: 4, tells: 'It rings for somebody', event: 'every 2.7 s till he stands before it, once a night', reach: '22 m', deserves: 4 },
+  { id: 'jeep.ticks', sound: 'jeep.ticks', cue: ahead('jeep.ticks', 1, 1), seconds: 1, tells: 'It turns off at the fork', event: 'jeep signal', reach: 'at your hand', deserves: 2 },
   { id: 'jeep.dead', sound: 'jeep.dead', cue: ahead('jeep.dead', 1, 1), seconds: 3, tells: 'It wants something', event: 'jeep dead', reach: 'at your hand', deserves: 3 },
   { id: 'jeep.starter', sound: 'jeep.starter', cue: ahead('jeep.starter', 1, 1), seconds: 3, tells: 'It turns over, and everything near hears it', event: 'jeep turns', reach: '45 m, to an animal', deserves: 3 },
   { id: 'jeep.coughs', sound: 'jeep.coughs', cue: ahead('jeep.coughs', 1, 1), seconds: 3, tells: 'Nearly', event: 'jeep coughs', reach: '45 m, to an animal', deserves: 3 },

@@ -205,6 +205,7 @@ export const HEARD_WORDS: Readonly<Record<string, string>> = {
   'jeep.door': 'a car door',
   'jeep.fits': 'something heavy set in place, and a lid slammed',
   'jeep.dead': 'a key turned, and nothing',
+  'jeep.ticks': 'an arrow on the dashboard ticking as it blinks',
   'town.shutter': 'shutters unbarred and folded back against a wall',
   'town.door': 'a house door unlatched, and swinging open',
   'gate.scrapes': 'claws let slowly down the steel, and a breath at the gap',

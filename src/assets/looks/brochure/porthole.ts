@@ -121,20 +121,21 @@ export function porthole(m: Cut, watch: number) {
   m.surface = tile.enamel
 }
 
-// A compressed view down the well. The two narrow rails draw the eye
-// to the little air bottle and barrel on the wall at the foot.
+// A view down the well: its rings one under another, and the ladder going down through them to a lit floor. It had an air rifle on the
+// wall at the foot, which hangs in no foot of any ladder (playtest far-4, 739: "a gun in a lit room; I found no gun below").
 export function downGlass(m: Cut) {
   m.surface = tile.interlock
   m.panel('#fff7c6', 0, 0, 0, 2.1, 2.1)
   shapeWell(m)
-  m.panel('#9eae91', 0.25, 0.02, 0.005, 0.86, 0.48)
-  m.panel('#224150', 0.26, 0.05, 0.009, 0.68, 0.065)
-  m.panel('#224150', 0.41, -0.02, 0.011, 0.11, 0.17)
-  m.panel('#24827c', 0.135, -0.025, 0.012, 0.29, 0.092)
-  for (const x of [0.52, 0.59]) m.panel('#975932', x, 0.005, 0.012, 0.031, 0.19)
-  for (const x of [0.005, 0.078, 0.151, 0.224, 0.297]) m.panel('#395757', x, -0.134, 0.014, 0.023, 0.091)
-  for (const x of [-0.84, -0.4]) m.panel('#776944', x, 0, 0.015, 0.07, 1.89)
-  for (const y of [-0.62, -0.24, 0.1, 0.41, 0.67]) m.panel('#8f8662', -0.62, y, 0.019, 0.44, 0.06)
+  for (const [r, y, col] of [[0.66, 0.05, '#b9ac74'], [0.6, 0.06, '#f3dc9c'], [0.47, 0.1, '#a89a62'], [0.42, 0.11, '#ffeeba'], [0.3, 0.15, '#8f8350'], [0.26, 0.155, '#fffbe2']] as const)
+    m.at([0, y, 0.004 + (0.7 - r) * 0.01], 0, () => m.disc(col, 0, 0, 0, r, r, 8), 1, 0, Math.PI / 2)
+  // Its two rails draw together as they go down, the rungs closer and closer.
+  const x = (y: number): number => 0.36 - 0.2 * ((y + 0.95) / 1.15)
+  for (const s of [-1, 1]) for (let k = 0; k < 4; k++) {
+    const [lo, hi] = [-0.95 + k * 0.2875, -0.95 + (k + 1) * 0.2875], w = 0.05 - k * 0.008
+    m.quad('#4c4a33', [s * x(lo) - w, lo, 0.02], [s * x(lo) + w, lo, 0.02], [s * x(hi) + w, hi, 0.02], [s * x(hi) - w, hi, 0.02])
+  }
+  for (const [y, h] of [[-0.72, 0.09], [-0.42, 0.075], [-0.18, 0.06], [0.01, 0.045], [0.14, 0.035]] as const) m.panel('#5d5a3e', 0, y, 0.021, 2 * x(y), h)
   m.surface = tile.enamel
 }
 

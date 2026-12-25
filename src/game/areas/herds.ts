@@ -17,9 +17,10 @@ import { HEART } from '../../core/data/areas.ts'
 import { SPECIES } from '../../core/data/species.ts'
 import { herdLook } from '../../core/areas/range.ts'
 import type { AreaReading } from '../../core/areas/reading.ts'
-import { bornCoat, lookKey, lookOf, type Genes } from '../../core/data/genes.ts'
-import { W, xOf, yOf } from '../../core/frontback/park.ts'
+import { bornCoat, drawnScale, lookKey, lookOf, type Genes } from '../../core/data/genes.ts'
+import { W, xOf, yOf, type FbPen } from '../../core/frontback/park.ts'
 import { createRng, type Rng } from '../../core/rng.ts'
+import type { Body } from '../builder/lived.ts'
 import { mid } from './areaEntities.ts'
 
 /** Heads drawn of a herd at most: past it the range's sign carries the count. */
@@ -30,22 +31,26 @@ interface Mover { readonly asset: AssetInstance; readonly batch: string; x: numb
 interface Flock { readonly key: string; readonly movers: Mover[]; readonly cells: readonly number[]; readonly rng: Rng; focus: number; until: number }
 
 export interface Herds {
-  /** Moves everything on by `seconds` and draws it, the jeeps and the riders home when it is not `open`, animals `grow` times life size; true when who is drawn changed. */
-  draw(area: AreaReading, seconds: number, grow: number, open: boolean): boolean
+  /** Moves everything on by `seconds` and draws it, the jeeps and the riders home when it is not `open`, animals `grow` times life size; true when who is drawn changed. `loose`: the pens whose animals have got out, which carry nobody. */
+  draw(area: AreaReading, seconds: number, grow: number, open: boolean, loose?: readonly number[]): boolean
+  /** Those out on the riding loop now, by their pens, and where each is: it is not in its pen meanwhile (day-2, 2026-12-24: "Not my Sorrel"). */
+  riding(): ReadonlyMap<number, Body>
   readonly root: Object3D
   dispose(): void
 }
 
 /** One of a kind, or of a herd that takes after its founders (range.ts herdLook). */
-const animal = (s: SpeciesId, g?: Genes): AssetInstance => {
+const animal = (s: SpeciesId, g?: Genes, coat = bornCoat(g)): AssetInstance => {
   const a = getAsset(SPECIES[s].asset, assetSpec(SPECIES[s].asset).size, 0, 'builder', g && lookOf(s, g))
-  if (g?.coat) setCoat(a, bornCoat(g))
+  if (coat) setCoat(a, coat)
   return a
 }
 
-/** An animal under a rider: the stables' saddle, and a guest on it. */
-function mounted(s: SpeciesId, outfit: number): AssetInstance {
-  const a = animal(s)
+/** Seconds a round of the loop takes at the most; and as long again each of them is in its pen, for those who come to see it there. */
+const LAP_SECONDS = 45
+/** One of his under a rider, in its own coat, marks and crown: the stables' saddle, and a guest on it. */
+function mounted({ species: s, genes, coat }: Pick<FbPen, 'species' | 'genes' | 'coat'>, outfit: number): AssetInstance {
+  const a = animal(s, genes, coat ?? bornCoat(genes))
   const seat = new Cut(lookStock('builder'))
   saddle(seat)
   const [, high] = assetSpec(SPECIES[s].asset).size
@@ -67,7 +72,8 @@ export function createHerds(parent: Object3D): Herds {
   const root = new Group()
   parent.add(root)
   let flocks: Flock[] = []
-  let riders: { asset: AssetInstance; batch: string; phase: number }[] = []
+  let riders: { asset: AssetInstance; batch: string; phase: number; pen: number; size: number; is: readonly [number, number, number] }[] = []
+  const riding = new Map<number, Body>()
   let ridersKey = ''
   let batch: ReturnType<typeof batchCopies> | null = null
   let clock = 0
@@ -113,12 +119,12 @@ export function createHerds(parent: Object3D): Herds {
     }
     for (const f of flocks) if (!next.includes(f) && !next.some((g) => g.key.split(':')[0] === f.key.split(':')[0])) { changed = true; for (const m of f.movers) m.asset.dispose() }
     flocks = next
-    const saddled = a.ride ? a.ride.saddled.flatMap((id) => a.area.site.pens.find((p) => p.id === id)?.species ?? []) : []
-    const rk = a.area.ride ? saddled.slice(0, 7).join() : ''
+    const saddled = a.ride && a.area.ride ? a.ride.saddled.flatMap((id) => a.area.site.pens.find((p) => p.id === id) ?? []).slice(0, 7) : []
+    const wornBy = (p: FbPen): string => `${p.id}/${p.species}/${p.genes ? lookKey(p.genes) : ''}/${p.coat ?? bornCoat(p.genes) ?? ''}/${drawnScale(p.genes)}`, rk = saddled.map(wornBy).join()
     if (rk !== ridersKey) {
       changed = true
       for (const r of riders) r.asset.dispose()
-      riders = rk ? saddled.slice(0, 7).map((s, i) => ({ asset: mounted(s, i % 12), batch: `r:${s}:${i}`, phase: i / Math.min(7, saddled.length) })) : []
+      riders = saddled.map((p, i) => ({ asset: mounted(p, i % 12), batch: `r:${wornBy(p)}`, phase: i / saddled.length, pen: p.id, size: drawnScale(p.genes), is: assetSpec(SPECIES[p.species].asset).size }))
       ridersKey = rk
     }
     if (changed) {
@@ -130,7 +136,8 @@ export function createHerds(parent: Object3D): Herds {
   }
   return {
     root,
-    draw(a, seconds, grow, open) {
+    riding: () => riding,
+    draw(a, seconds, grow, open, loose = []) {
       const changed = sync(a)
       clock += seconds
       for (const f of flocks) {
@@ -157,18 +164,20 @@ export function createHerds(parent: Object3D): Herds {
         }
       }
       const line = a.area.ride
+      riding.clear()
       if (line && riders.length) {
-        // Once round in the time a walk takes, resting in the yard before the next.
-        const lap = line.length * M, pace = 6.5
+        // Once round, then as long in its own pen, one after another.
+        const lap = line.length * M, pace = Math.max(6.5, lap / LAP_SECONDS)
         for (const r of riders) {
-          const at = ((clock * pace) / lap + r.phase) % 1.18
+          const at = ((clock * pace) / lap + 2 * r.phase) % 2
           const s = Math.min(line.length - 1.001, at * line.length)
-          const home = at >= 1 || !open
+          const home = at >= 1 || !open || loose.includes(r.pen)
           const i = Math.floor(s), a0 = mid(line[i]!), a1 = mid(line[Math.min(line.length - 1, i + 1)]!), k = s - i
           const x = a0.x + (a1.x - a0.x) * k, z = a0.z + (a1.z - a0.z) * k
           if (!home) { r.asset.root.position.set(x, 0.1, z); const want = Math.atan2(a1.x - a0.x, a1.z - a0.z), was = r.asset.root.rotation.y; r.asset.root.rotation.y = was + Math.atan2(Math.sin(want - was), Math.cos(want - was)) * Math.min(1, seconds * 5) }
-          else r.asset.root.position.set(mid(line[0]!).x + 18 + r.phase * 40, 0.1, mid(line[0]!).z - 40)
-          r.asset.root.scale.setScalar(Math.min(grow, 2.4) * 0.85)
+          const scale = Math.min(grow, 2.4) * 0.85 * r.size
+          if (!home) riding.set(r.pen, { x, z, long: r.is[2] * scale, tall: r.is[1] * scale * 1.25 })
+          r.asset.root.scale.setScalar(home ? 0 : scale)
           r.asset.setPose(home ? 'idle' : 'walk', clock * 1.1 + r.phase * 9)
         }
       }

@@ -34,7 +34,7 @@ const sky = thing<Sky>({ masts: list(num), flyers: list(thing<Flyer>({ id: num, 
 const area = thing<Area>({
   id: heart, site: parkShape, resorts: list(resort), ranges: list(range), ride: orNull(whole(num)), sky: orNull(sky), shot: maybe(recordOf(hunter, num)), since: num, brood: maybe(brood), nursery: maybe(nursery),
 })
-const animal = { species, name: str, coat: maybe(str), genes: maybe(genes), who: maybe(num), zoo: flag, care: maybe(attention), look: maybe(penLook), casts: maybe(list(num)), had: maybe(list(had)), wood: maybe(num), own: maybe(list(thing<Furnished>({ kind: namesOf(SCENERY), dx: num, dy: num, turn, look: num, ink: num }))), raised: flag, fence: maybe(fence) }
+const animal = { species, name: str, coat: maybe(str), genes: maybe(genes), who: maybe(num), zoo: flag, strong: flag, care: maybe(attention), look: maybe(penLook), casts: maybe(list(num)), had: maybe(list(had)), wood: maybe(num), own: maybe(list(thing<Furnished>({ kind: namesOf(SCENERY), dx: num, dy: num, turn, look: num, ink: num }))), raised: flag, fence: maybe(fence) }
 const crate = thing<Crate>({ key: num, ...animal, at: maybe(heart) })
 const lost = thing<Lost>({
   key: num, animal: thing<Lost['animal']>(animal), from: thing<Lost['from']>({ area: heart, pen: num }), day: num, due: num,

@@ -163,6 +163,8 @@ export function houseMoments(level: BreachLevel, b: Pick<BreachState, 'player' |
   for (const m of moversOf(level)) {
     if (distance(m.at, b.player.at) > M.heardMetres && (m.line === undefined || distance(m.line[0]!, b.player.at) > M.heardMetres)) continue
     if (m.what === 'flyer' || m.what === 'young') continue
+    const near = Math.min(distance(m.at, b.player.at), ...(m.line ?? []).map((p) => distance(p, b.player.at))) <= M.tells.near
+    if (!near && (seconds - M.tells.from[m.what] + M.tells.every) % M.tells.every >= M.tells.seconds) continue
     const at = on3(m.at, (m.base ?? 0) + 1.2)
     if (m.what === 'lift') {
       const { every: turn, lit, at: from = 0 } = m.beat!

@@ -4,8 +4,12 @@ import { WebGLRenderer } from 'three'
 import type { ParkPaper } from '../../src/contract/paper.ts'
 import { createPictures, type PictureOf } from '../../src/game/paper/pictures.ts'
 import { brochure } from '../../src/game/paper/brochure.ts'
+import { registerAssets } from '../../src/assets/registry.ts'
+import { heartAssets } from '../../src/assets/looks/brochure/areas/nightHeart.ts'
 import { loadFaces, printSheet, type Printed, type SheetShape } from '../../src/game/paper/sheet.ts'
 
+// An area's houses, which the island's pages load for themselves.
+registerAssets(heartAssets)
 const renderer = new WebGLRenderer({ antialias: true, alpha: true })
 const pictures = createPictures(renderer)
 let last: { canvas: HTMLCanvasElement; printed: Printed } | null = null

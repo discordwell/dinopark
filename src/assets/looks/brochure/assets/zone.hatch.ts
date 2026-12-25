@@ -3,8 +3,8 @@ import { downGlass, porthole, hatchSight } from '../porthole.ts'
 
 /**
  * 2026-12-23: a hatch is found from every side of its pen. Three players of four walked round one, or into it, in the dark: its glow
- * faced its gate alone and its back was a black box. So its block wears the keepers' yellow and black all round, the map's own
- * mark for a hatch on the sides you could not tell it from, and a caged lamp on a stalk that is seen from anywhere (roomView.ts roomLamps).
+ * faced its gate alone and its back was a black box. So its block wears the keepers' yellow and black all round, a board with the map's own
+ * mark for a hatch where you could not tell it from, and a caged lamp on a stalk that is seen from anywhere (roomView.ts roomLamps).
  */
 function byItsLamp(m: Cut) {
   const [wide, front, back] = [1.984, -1.1, -1.8]
@@ -20,16 +20,28 @@ function byItsLamp(m: Cut) {
   band([wide, 0, back], [-wide, 0, back])
   band([-wide, 0, back], [-wide, 0, front])
   band([wide, 0, front], [wide, 0, back])
-  const lid = (x: number, z: number, yaw: number): void => m.at([x, 0.6, z], yaw, () => {
-    m.at([0, 0, 0], 0, () => {
-      m.disc(ink, 0, 0, 0, 0.45, 0.45, 8)
-      m.disc('#dfe4cf', 0, 0.004, 0, 0.36, 0.36, 10)
-      m.disc(ink, 0, 0.008, 0, 0.2, 0.2, 6)
-    }, 1, 0, PI / 2)
-    for (const a of [0, (2 * PI) / 3, (4 * PI) / 3]) m.at([0, 0, 0.016], 0, () => m.panel('#dfe4cf', 0, 0.09, 0, 0.05, 0.17), 1, a)
+  // 2026-12-24 (far-5, 441 to 494 and 931: a round plate with a wheel on it, on the back, was the wheel to him, and he tried it for forty seconds): on these three
+  // sides it is a printed board, the mark small on it, with arrows round to the side the lid is on.
+  const board = (x: number, z: number, yaw: number, arrows: readonly (1 | -1)[]): void => m.at([x, 0.62, z], yaw, () => {
+    const half = arrows.length === 2 ? 1.02 : 0.29
+    m.panel(ink, 0, 0, 0, 2 * half + 0.09, 0.63)
+    m.panel('#dfe4cf', 0, 0, 0.004, 2 * half, 0.54)
+    const q = (r: number, k: number): V => [r * Math.sin((k * PI) / 6), r * Math.cos((k * PI) / 6), 0.008]
+    if (arrows.length === 2) {
+      for (let k = 0; k < 12; k++) m.quad(ink, q(0.15, k), q(0.21, k), q(0.21, k + 1), q(0.15, k + 1))
+      for (const a of [0, (2 * PI) / 3, (4 * PI) / 3]) m.at([0, 0, 0.008], 0, () => m.panel(ink, 0, 0.08, 0, 0.045, 0.16), 1, a)
+    }
+    for (const s of arrows) {
+      const from = arrows.length === 2 ? 0.36 : -0.21, to = arrows.length === 2 ? 0.92 : 0.23
+      const [l, r] = [Math.min(s * from, s * (to - 0.2)), Math.max(s * from, s * (to - 0.2))]
+      m.quad(ink, [l, -0.06, 0.008], [r, -0.06, 0.008], [r, 0.06, 0.008], [l, 0.06, 0.008])
+      const [tip, foot] = [s * to, s * (to - 0.24)]
+      if (s > 0) m.tri(ink, [foot, -0.19, 0.008], [tip, 0, 0.008], [foot, 0.19, 0.008])
+      else m.tri(ink, [foot, 0.19, 0.008], [tip, 0, 0.008], [foot, -0.19, 0.008])
+    }
   })
-  lid(0, back - 0.006, PI)
-  for (const s of sides) lid(wide * s, -1.45, (s * PI) / 2)
+  board(0, back - 0.006, PI, [1, -1])
+  for (const s of sides) board(wide * s, -1.45, (s * PI) / 2, [s > 0 ? -1 : 1])
   // The lamp: a pipe up off the coping, a glass in a cage under a small hat, behind the hinge so that the lid swings up clear of it. Nothing of it
   // hides the glass from where a person stands.
   m.beam('#364e54', [0, 1.45, -1.5], [0, 2.62, -1.5], 0.08)

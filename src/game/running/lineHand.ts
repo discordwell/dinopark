@@ -7,7 +7,7 @@
 import { lineInk } from '../../assets/looks/brochure/gondola/index.ts'
 import { CABIN_KINDS, CABIN_ROUND, LINE, LINE_CABINS, LINE_DRAW, type CabinKind } from '../../core/data/gondola.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
-import { cabinsFirst, cabinsMost, divesOf, headM, lineById, postAt, readLine, readLines, ropeAt, ropeOf, type LineReading } from '../../core/frontback/line.ts'
+import { cabinsFirst, cabinsMost, divesOf, postersOf, headM, lineById, postAt, readLine, readLines, ropeAt, ropeOf, type LineReading } from '../../core/frontback/line.ts'
 import type { Mark } from '../../core/frontback/rideSight.ts'
 import { lineCells, linePrice, postCells, soldM, stationNearest, type LineSet } from '../../core/frontback/lineAct.ts'
 import { xOf, yOf, type FbLine, type FbPark, type LinePost } from '../../core/frontback/park.ts'
@@ -214,7 +214,7 @@ export function createLineHand(host: OneRideHost): LineHand {
   /** Each open line's name and the best View it ever had, over its first station; a click on it opens its card. */
   const boardsNow = (half: number): RideBoard[] => (inHand || test || half > BOARDS_WITHIN ? [] : lines().filter((l) => l.open).map((l) => {
     const p = postAt(l.posts[0]!)
-    return { id: l.id, at: { x: p.x * M, z: p.y * M, y: 25 }, name: l.name, best: Math.max(l.best, read(l.posts, l.ring, l)?.view ?? 0) }
+    return { id: l.id, at: { x: p.x * M, z: p.y * M, y: postersOf(host.park(), l).length ? 37 : 25 }, name: l.name, best: Math.max(l.best, read(l.posts, l.ring, l)?.view ?? 0) }
   }))
 
   // ---------------------------------------------------------------- what is clicked

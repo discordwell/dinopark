@@ -175,6 +175,8 @@ export const WAY_SAYS = {
 } as const
 
 export const SAY_BREED = {
+  /** The dealer, as he is paid to look for one: nothing had answered till the morning after (day-2, 2026-12-25). */
+  asked: (kind: string, is: string): string => `The dealer is looking for a ${kind} that is ${is}. He has one for us tomorrow: it will be for sale here, among the new animals.`,
   /** Two of a kind stand in sight of each other, and there is nowhere for an egg. */
   nursery: (a: string, b: string): string => `${a} and ${b} can see each other, and I think they like what they see. Build a nursery here and there will be eggs.`,
   /** The same two, and a hunter that looks at one of them (R310): what stops them, and the two ways out. */

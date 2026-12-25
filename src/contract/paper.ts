@@ -70,7 +70,7 @@ export interface PaperBuilding {
   /** A piece of an area's heart, or a resort (`ParkState.stands`): its picture as the day has it (building.heart's variant), what it is called, and whether it lies flat (a yard, the strip). */
   readonly heart?: { readonly variant: number; readonly name: string; readonly flat: boolean }
   /** A keepers' hatch comes up inside it (far-4, 95: he came up in the barn under the sleeper: "my mistake, but the map let me make it"). */
-  readonly hatch?: true
+  readonly hatch?: Vec2
   /** R333: a security hut with a first-aid box in it. */
   readonly aid?: boolean
 }

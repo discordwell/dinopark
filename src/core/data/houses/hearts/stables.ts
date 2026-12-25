@@ -10,7 +10,7 @@
  */
 import type { Part, PieceNight, Plan } from '../../../../contract/houses.ts'
 import type { GivenStop } from '../../../../contract/prowl.ts'
-import { bulb, box, cloth, crawl, deck, door, dress, gable, ground, half, hay, high, holed, lantern, pane, post, prop, rail, redLamp, stair, tube, wall, wx, wz } from '../build.ts'
+import { bulb, box, cloth, crawl, deck, door, dress, gable, ground, half, hay, high, holed, lantern, pane, post, prop, rail, redLamp, signLight, stair, tube, wall, wx, wz } from '../build.ts'
 
 const PI = Math.PI
 /** The loft's floor, and the eaves and the ridge over it. */
@@ -106,10 +106,12 @@ const barnB: Plan = {
     rail(24, A0, 24, A1, LOFT), rail(27, A0, 27, A1, LOFT), rail(45, Z0, 45, 13, LOFT), wall(45, 16, 45, A0, 'stall', { from: LOFT, to: LOFT + 1.2, thick: 0.12 }), wall(45, 25.1, 56, 25.1, 'stall', { from: LOFT, to: LOFT + 1.2, thick: 0.12 }), rail(56, 25.1, X1, 25.1, LOFT), rail(45, A1, 45, 25.1, LOFT),
     hay(6, 14.4, 10, 17, 2, LOFT), hay(14, 6.4, 22, 8.8, 3, LOFT), hay(29, 12.8, 32, 17, 2, LOFT), hay(38, 6.6, 41, 9, 1, LOFT), hay(40.4, 13, 43.4, 15.4, 2, LOFT), hay(6, 26, 12, 28.4, 2, LOFT), hay(18, 31, 24, 35, 3, LOFT), hay(29, 25, 32, 28, 1, LOFT), hay(48, 31, 55, 35.4, 2, LOFT), hay(60, 27.6, 63, 30, 1, LOFT), hay(64.6, 32, 68.6, 35.4, 2, LOFT),
     dress('beam', 14, 21, PI / 2, EAVES - 0.4), dress('beam', 36, 21, PI / 2, EAVES - 0.4), dress('beam', 57, 15, PI / 2, EAVES - 0.4), dress('strawHeap', 32, 30, 0.4), dress('strawHeap', 40, 12, 2), dress('smear', 42, 21.6, 0.2), dress('leaves', 36, 39),
+    // The keepers' lanterns: this barn has their hatch in it and the other has none; and one by the half door it lies behind.
+    dress('hatchSign', 31.4, Z0 - 0.12, PI, 1.6), dress('hatchSign', 39.4, Z1 + 0.12, 0, 1.6), dress('hatchSign', X1 + 0.12, 28.6, PI / 2, 1.6), dress('hatchSign', 44.76, 23.4, -PI / 2, 1.6),
     hay(24, 39, 29, 41.4, 2), hay(43, 38, 45.4, 42), prop('saddleBig', 60, 38, PI), hay(64, 40, 69, 42.4, 1), prop('bench', 12, 37, 0), prop('cart', 50, 41, 0.4), hay(56, 1.4, 62, 3.6, 2), hay(28, 2, 31, 4.6),
   ],
   // One bulb at the far end of the aisle, before the half door: from the first barn it is a long dark way with that at its end.
-  lamps: [bulb(41.6, 21, 2.9), { ...bulb(36, 37.1, 3.4), beat: { every: 14, lit: 10.8, at: 3 } }, /* over the trestles; dead till 2026-12-24 (far-4, 93 and 114: "too dark to read") */ { ...tube(12, 13, 2.95), beat: { every: 10, lit: 6.6, at: 2 } }, bulb(15.6, 28, 2.6), redLamp(27.3, 23.8, 2.6)],
+  lamps: [signLight(31.4, Z0 - 0.7), signLight(39.4, Z1 + 0.7), signLight(X1 + 0.7, 28.6), signLight(44.3, 23.4), bulb(41.6, 21, 2.9), { ...bulb(36, 37.1, 3.4), beat: { every: 14, lit: 10.8, at: 3 } }, /* over the trestles; dead till 2026-12-24 (far-4, 93 and 114: "too dark to read") */ { ...tube(12, 13, 2.95), beat: { every: 10, lit: 6.6, at: 2 } }, bulb(15.6, 28, 2.6), redLamp(27.3, 23.8, 2.6)],
 }
 
 /** The riding yard: a rail round sand, an arch at either end of its open side, the trough down its middle. */

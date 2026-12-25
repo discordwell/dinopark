@@ -76,6 +76,8 @@ export interface AreaStage {
   bind(): void
   /** Where a pen's animal stands now, and how large it is drawn. */
   animalAt(pen: number): Body | null
+  /** It carries somebody round the riding loop now. */
+  rides(pen: number): boolean
   /** Its card's window looks at this pen's animal this frame: in the next it is drawn in full, however far off the view is. */
   watch(pen: number): void
   /** The animals that shine of themselves at dusk, where they stand, and how far their light falls. */
@@ -203,8 +205,11 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
       lights = []
       const close = watched
       watched = null
-      const posed = standing_.map((e) => {
-        const pen = byKey.get(e.key)
+      // Who carries riders round the loop is out there, and not in its pen; a card open on it looks at it there.
+      const riding = herds.riding()
+      const posed = standing_.flatMap((e) => {
+        const pen = byKey.get(e.key), ridden = pen && riding.get(pen.pen as number)
+        if (ridden) { bodies.set(e.key, ridden); return [] }
         if (!pen) {
           const home = byKey.get(animalKey(e.key))
           // Out of its pen it is as large as the plan draws it in it (builder/loose.ts).
@@ -249,7 +254,7 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
       laidTrail(held?.trail ? null : a.area.ride, true)
       heldTrail(held?.trail?.line ?? null, held?.trail?.home ?? false)
       const grow = Math.min(PLAN_LOOK.guestScale, Math.max(1, half / PLAN_LOOK.guestLifeSizeBelow))
-      const herdsChanged = herds.draw(a, seconds, grow, open), yardChanged = yard.draw(a, seconds, grow, open)
+      const herdsChanged = herds.draw(a, seconds, grow, open, about?.out), yardChanged = yard.draw(a, seconds, grow, open)
       const flockChanged = cliffs?.move(a, seconds, 1 + (grow - 1) * 1.45, guestScale(half), chasedBy(about?.trains ?? [])) ?? false
       const flagsChanged = flutter.draw(day.flags, time)
       // In a picture of the area its gondolas stand still.
@@ -279,6 +284,7 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
       glow.visible = seat !== null
       if (seat) { glow.position.set(seat.x, PLAN_LOOK.glow.y, seat.z); const s = Math.max(1, seat.span / M); glow.scale.set(s, 1, s) }
     },
+    rides: (pen) => herds.riding().has(pen),
     animalAt: (pen) => bodies.get(`pen:${pen}:animal`) ?? null,
     watch(pen) { watched = `pen:${pen}:animal` },
     shining: () => lights,
