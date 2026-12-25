@@ -13,6 +13,7 @@ import type { LockedThing, OwnHands, OwnHandsView, WorldReach } from '../../cont
 import type { EntityView, FirstPersonView, Keycap } from '../../contract/view.ts'
 import { JEEP } from '../data/journey.ts'
 import { AIM, BINDING, LOOK_IN, REVOLVER, SWAP } from '../data/ownHands.ts'
+import { PISTOL } from '../data/mapNight.ts'
 import { AMMO, JOB } from '../data/breach.ts'
 import { STATION_ROOM } from '../data/look.ts'
 import { TICK_HZ } from '../data/scale.ts'
@@ -185,5 +186,5 @@ export function withoutScreen(act: BreachAct, view: FirstPersonView, events: rea
   const loose = looseNow(level, breach).filter((r) => !taken.includes(r.id) && r.zone === room).map((r): EntityView => ({
     key: `loose:${r.id}`, asset: 'prop.rounds', at: { x: r.at.x, y: liesAt(level, r), z: r.at.z }, facing: r.facing, clip: null, clipTime: 0, scale: 1, length: null, tint: 'none', variant: r.what === 'box' ? REVOLVER.chambers + 1 : r.rounds,
   }))
-  return { ...rest, entities: [...view.entities.filter((e) => !overTheWorld(e)).map(shownAsItIs(act.level)), ...loose], sounds: spoken(act, events, view.sounds), hands }
+  return { ...rest, entities: [...view.entities.filter((e) => !overTheWorld(e)).map(shownAsItIs(act.level, act.breach)), ...loose], sounds: spoken(act, events, view.sounds), hands }
 }
