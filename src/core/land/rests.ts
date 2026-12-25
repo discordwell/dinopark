@@ -59,6 +59,12 @@ export function standLies(ground: HeightAt, s: LandStand): (x: number, z: number
   return (x, z) => { const [dx, dz] = [x - s.at.x, z - s.at.z]; return down + a * (dx * c - dz * d) + b * (dx * d + dz * c) }
 }
 
+/** The same of one of the park's own things (`rested`): how high its foot is drawn under a place of the world. */
+export function thingLies(ground: HeightAt, asset: AssetName, at: Vec2, facing: number): (x: number, z: number) => number {
+  const lie = lieOn(ground, at, facing, FEET[asset]!), [b, c, d] = [exact.tan(lie.tilt), exact.cos(facing), exact.sin(facing)], a = exact.tan(lie.roll) / exact.cos(lie.tilt)
+  return (x, z) => { const [dx, dz] = [x - at.x, z - at.z]; return lie.y + a * (dx * c - dz * d) + b * (dx * d + dz * c) }
+}
+
 const AT = [-1, 0, 1] as const
 
 /** How a foot lies at a place, turned by `facing` as an entity is. */

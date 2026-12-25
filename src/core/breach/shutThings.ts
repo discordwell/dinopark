@@ -29,7 +29,7 @@ const PIECES: Partial<Record<PropName, { readonly what: ShutKind; readonly out: 
 }
 /** What stands about by its body's own box, by its id. */
 const BODIES: readonly { readonly id: RegExp; readonly what: ShutKind; readonly high: number }[] = [
-  { id: /^(prop\.jeep:|land:jeep:)/, what: 'car', high: 1.05 }, { id: /^(prop\.crate:|seen:wreck:)/, what: 'crate', high: 0.9 }, { id: /^(body:stall:|land:.*prop\.ices)/, what: 'kiosk', high: 1.2 },
+  { id: /^(prop\.jeep:|land:jeep:)/, what: 'car', high: 1.05 }, { id: /^(prop\.crate:|seen:wreck:)/, what: 'crate', high: 0.9 }, { id: /^body:stall:/, what: 'kiosk', high: 1.2 }, { id: /^land:.*prop\.ices/, what: 'kiosk', high: 1.55 },
 ]
 /** The two of the park's own buildings one walks up to: their doors are in the middle of their south fronts, and nobody opens. */
 const FRONTS = { ids: ['visitorCenter:', 'lab:'], half: 1.4, high: 1.1 } as const
@@ -46,6 +46,8 @@ export function shutThings(level: BreachLevel): readonly LockedThing[] {
     const { at, y, ...rest } = t
     out.push({ ...rest, at: { x: at.x, y, z: at.z } })
   }
+  // A kiosk with its light on has something on its counter, and that is what the hand goes to.
+  const lit = new Set((level.loose ?? []).flatMap((r) => r.kiosk ?? []))
   for (const c of level.geometry.colliders) {
     const { shape } = c
     // The great gate of a pen, which is its animals' own where the keepers have one beside their hatch.
@@ -54,7 +56,7 @@ export function shutThings(level: BreachLevel): readonly LockedThing[] {
       put({ id: c.id, what: 'gate', at, y: groundAt(level, at) + 1.4, along: scale(sub(shape.b, shape.a), 1 / long), half: Math.min(long / 2, 2.6) })
     }
     const body = BODIES.find((b) => b.id.test(c.id))
-    if (body === undefined) continue
+    if (body === undefined || (body.what === 'kiosk' && lit.has(c.id.replace(/^land:|#\d+$/g, '')))) continue
     const { min, max } = shapeBounds(shape), at = { x: (min.x + max.x) / 2, z: (min.z + max.z) / 2 }
     put({ id: c.id, what: body.what, at, y: groundAt(level, at) + body.high, box: { min, max } })
   }

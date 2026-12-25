@@ -21,6 +21,7 @@ import { builtColliders, inArea } from '../../level/built.ts'
 import { clearBelow, depthUnder } from './roomPlace.ts'
 import { doorRelaysOf } from './power.ts'
 import { isStair, onStair } from '../land/stair.ts'
+import { withKiosks } from './kiosks.ts'
 
 /** Whether rounds can lie at `p`, seen and walked to from `from`: on the site, nothing within a hand's width that stops a walk, nothing between. */
 function lies(level: BreachLevel, p: Vec2, from: Vec2): boolean {
@@ -94,7 +95,7 @@ export function layLooseRounds(level: BreachLevel): readonly LooseRounds[] {
   }
   // And under the lamp at the top of the tower by the stables' road, for whoever climbs up into its light (R374).
   for (const s of level.land?.stands.filter(isStair) ?? []) { const { at, high } = onStair(s); out.push({ id: out.length, at, on: groundAt(level, s.at) + high, facing: (out.length * 2.399) % (2 * Math.PI), what: 'rounds', rounds: LOOSE.onStair }) }
-  return out
+  return withKiosks(level, out, (p) => lies(level, p, p))
 }
 
 /**

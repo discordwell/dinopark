@@ -173,6 +173,9 @@ export interface LooseRounds {
   readonly zone?: number
   /** They lie on something, at this height, world metres. Absent: on the floor or the ground. */
   readonly on?: number
+  /** They lie on the counter of this kiosk (`LandLevel.things`), and one stands `before` it to take them. */
+  readonly kiosk?: string
+  readonly before?: Vec2
   /** Which way they lie, radians about up. */
   readonly facing: number
   /** 'roll' (R372): no rounds, a dressing, to be wound on by hand (aid.ts); one is all he carries. */
