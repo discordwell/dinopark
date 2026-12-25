@@ -359,12 +359,11 @@ export function createOverheads(overlay: HTMLElement, toScreen: (x: number, z: n
       }
       if (line && said) {
         const p = toScreen(said.x, said.z, said.y ?? 4)
-        saidEl.style.visibility = p ? '' : 'hidden'
-        if (p) {
-          const w = wide(saidEl), h = tall(saidEl)
-          saidEl.style.left = px(Math.min(innerWidth - w - 8, Math.max(8, p.x - w / 2)))
-          saidEl.style.top = px(Math.max(8, p.y - h - 16))
-        }
+        const w = wide(saidEl), h = tall(saidEl), x = p ? Math.min(innerWidth - w - 8, Math.max(8, p.x - w / 2)) : 0, y = p ? Math.max(8, p.y - h - 16) : 0
+        // What somebody by a hotel says lay over the title of the hotel's open card.
+        saidEl.style.visibility = p && ![[x, y], [x + w, y], [x, y + h], [x + w, y + h]].some(([a, b]) => covered(a!, b!)) ? '' : 'hidden'
+        saidEl.style.left = px(x)
+        saidEl.style.top = px(y)
       }
     },
     dispose() {
