@@ -267,7 +267,7 @@ function forWish(isle: Isle, area: Area, wish: WishId, rng: Rng, tries: number):
  */
 export function nextClick(isle: Isle, player: IslePlayer, breeds: Breeds = 'none', habits: Habits = {}): AreaAct | null {
   H = habits
-  if (isle.day === 0 && isle.areas.length === 1 && isle.areas[0]!.site.pens.length === 0) rideTried.clear()
+  if (isle.day === 0 && isle.areas.length === 1 && isle.areas[0]!.site.pens.length === 0) rideFound.clear()
   if (H.loan === 'all' && isle.loanM + LOAN.stepM <= loanMostM(isle)) return { do: 'loan', take: true }
   if (H.loan === 'never') return choose(isle, player)
   // What the nursery wants comes before anything else a click could do, with what the bank would lend in hand as for the rest.
@@ -304,7 +304,7 @@ function choose(isle: Isle, player: IslePlayer): AreaAct | null {
   const nowRead = readIsle(isle)
   if (H.beds === 'first' && isle.areas[0]!.resorts.length < 8 && isle.cashM >= resortPriceM(isle) + 1 && nowRead.rooms < nowRead.wanted + 200) { const b = beds(isle, rng, tries); if (b) return pays(b) }
   if (H.stations === 'each') for (const a of isle.areas) if (a.site.pens.length >= 3 && buildingsOf(a.site, 'station').length < 1 && isle.cashM >= FB_BUILDING.station.priceM + 1) { const s = look(isle, rng, tries >> 1, (corner, turn) => ({ do: 'site', area: a.id, action: { type: 'building', kind: 'station', corner, turn } }), (t) => t.wanted - t.priceM * 0.1); if (s) return pays(s) }
-  if (H.ridesFirst) { const x = rideClick(isle, rng); if (x) return x }
+  if (H.ridesFirst && !isle.crates.length) { const x = rideClick(isle, rng); if (x) return pays(x) }
   const home = homeAgain(isle)
   if (home) return home
   const nursery = isle.areas.find((a) => a.id === 'hatchery')
@@ -340,14 +340,14 @@ function choose(isle: Isle, player: IslePlayer): AreaAct | null {
     if (next && H.areas !== 'never' && (H.areas !== 'late' || isle.day >= 12) && isle.cashM >= next.priceM + (player === 'hasty' ? 0 : 6)) return { do: 'buy', area: next.id }
     if (next && H.areas !== 'never' && isle.areas.length === 1 && isle.areas[0]!.site.pens.length >= 7) return null
   }
-  const c = moreToSee(isle, rng, tries, 0)
+  const c = moreToSee(isle, rng, tries, 0), x = (H.rides ?? 0) + (H.coasters ?? 0) > 0 ? rideClick(isle, rng) : null
+  if (x && x.worth > (c?.worth ?? 0)) return pays(x)
   if (c) return pays(c)
   // A station where guests do not feel safe, or a tower where three of a kind are in sight.
   for (const a of r.areas) {
     if (H.stations !== 'never' && a.rating < 3 && isle.cashM >= FB_BUILDING.station.priceM + 1) { const s = look(isle, rng, tries >> 1, (corner, turn) => ({ do: 'site', area: a.area.id, action: { type: 'building', kind: 'station', corner, turn } }), (t) => t.wanted); if (s && s.tried.wanted > 1) return pays(s) }
     for (const p of a.site.pens) if (!p.pen.tower && isle.cashM >= 7) { const t = tryAct(isle, { do: 'site', area: a.area.id, action: { type: 'tower', id: p.pen.id } }); if (t.ok && t.wanted > 2) return { do: 'site', area: a.area.id, action: { type: 'tower', id: p.pen.id } } }
   }
-  { const x = rideClick(isle, rng); if (x) return x }
   // Money to spare: a second of a kind, where it still brings some.
   if (isle.cashM > 24) { const more = moreToSee(isle, rng, tries, 12, true); if (more && more.tried.wanted > 1.5) return pays(more) }
   if (player === 'sensible' && isle.cashM > 30) { const act = swap(isle, rng, tries); if (act) return act }
@@ -355,23 +355,21 @@ function choose(isle: Isle, player: IslePlayer): AreaAct | null {
   return null
 }
 
-/** He looks once a day in each area: the hand tries dozens of ways for one. */
-const rideTried = new Set<string>()
+/** He looks once a day in each area for the best gondola and the best coaster there: the hand tries dozens of ways for one. */
+const rideFound = new Map<string, Extract<AreaAct, { do: 'site' }>['action'] | null>()
 /** The next ride he wants: a gondola or a coaster, where it brings most of the areas he has. */
-function rideClick(isle: Isle, rng: Rng): AreaAct | null {
-  if (isle.cashM < 16) return null
-  const lines = isle.areas.reduce((n, a) => n + (a.site.lines?.length ?? 0), 0), coasters = isle.areas.reduce((n, a) => n + (a.site.coasters?.length ?? 0), 0)
-  const out: Choice[] = []
+function rideClick(isle: Isle, rng: Rng): Choice | null {
+  const lines = isle.areas.reduce((n, a) => n + (a.site.lines?.length ?? 0), 0), coasters = isle.areas.reduce((n, a) => n + (a.site.coasters?.length ?? 0), 0), out: Choice[] = []
   for (const a of isle.areas) {
     if (a.site.pens.length < 3) continue
-    const park = lent(a, isle.day), key = (k: string): boolean => { const id = `${k}${a.id}:${isle.seed}:${isle.day}`; return rideTried.has(id) ? false : (rideTried.add(id), true) }
-    if (lines < (H.rides ?? 0) && key('line')) { const l = goodLine(park, rng.fork(`line${a.id}`), Math.min(20, isle.cashM)); if (l) out.push(...ridden(isle, a.id, l)) }
-    if (coasters < (H.coasters ?? 0) && isle.cashM > 34 && key('coaster')) { const l = goodCoaster(park, rng.fork(`coaster${a.id}`), Math.min(60, isle.cashM), 40); if (l) out.push(...ridden(isle, a.id, l)) }
+    const found = (what: string, make: () => Extract<AreaAct, { do: 'site' }>['action'] | null): void => {
+      const id = `${what}${a.id}:${isle.seed}:${isle.day}`
+      if (!rideFound.has(id)) rideFound.set(id, make())
+      const action = rideFound.get(id), act: AreaAct | null = action ? { do: 'site', area: a.id, action } : null, t = act && tryAct({ ...isle, cashM: 999 }, act)
+      if (act && t?.ok && t.wanted > 1) out.push({ act, tried: t, worth: penWorth(t) })
+    }
+    if (lines < (H.rides ?? 0)) found('line', () => goodLine(lent(a, isle.day), rng.fork(`line${a.id}`), 20))
+    if (coasters < (H.coasters ?? 0)) found('coaster', () => goodCoaster(lent(a, isle.day), rng.fork(`coaster${a.id}`), 45, 40))
   }
-  const top = out.sort((x, y) => y.worth - x.worth)[0]
-  return top && top.tried.priceM <= isle.cashM ? top.act : null
-}
-function ridden(isle: Isle, area: HeartId, action: Extract<AreaAct, { do: 'site' }>['action']): Choice[] {
-  const act: AreaAct = { do: 'site', area, action }, t = tryAct(isle, act)
-  return t.ok && t.wanted > 1 ? [{ act, tried: t, worth: penWorth(t) }] : []
+  return out.sort((x, y) => y.worth - x.worth)[0] ?? null
 }
