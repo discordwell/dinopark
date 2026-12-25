@@ -99,6 +99,9 @@ else {
       await page.goto(url(`index.html?headless=1&seed=1&state=look-states/${name}-${i}.json`))
       await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0 })
       await page.evaluate((e) => { ;(window as unknown as { __fpEye?: unknown }).__fpEye = e; window.__dino!.step(1 / 30); window.__dino!.step(0) }, eye)
+      // The boards' letters are the map's own type, fetched as it is.
+      await page.waitForTimeout(1500)
+      await page.evaluate(() => { window.__dino!.step(1 / 30); window.__dino!.step(0) })
       await page.screenshot({ path: join(out, `${String(i).padStart(2, '0')}.jpg`), type: 'jpeg', quality: 88, timeout: 300_000 })
       const cost = await page.evaluate(() => (window as unknown as { __fpCost?: () => { calls: number; triangles: number; meshes: Record<string, number> } }).__fpCost?.() ?? null)
       console.log(`${i} ${spec} at ${eye.x.toFixed(1)},${eye.z.toFixed(1)}: calls ${cost?.calls} triangles ${cost?.triangles}`)
