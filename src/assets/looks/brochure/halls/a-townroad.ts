@@ -1,4 +1,4 @@
-import { BENCHES, HALL_WORK } from '../../../../core/data/halls.ts'
+import { BENCHES, COUNTER, HALL_WORK } from '../../../../core/data/halls.ts'
 import { Cut, PI, arc, random, type V } from '../ink.ts'
 import { K, pipe, streak } from '../keeper.ts'
 import { clamp, control, flat, lamp, lit, part, sides, type Room } from './a-common.ts'
@@ -46,7 +46,7 @@ function pendant(m: Cut, z: number, weak: boolean) {
 }
 
 function counter(m: Cut) {
-  m.at([0, 0, -11], 0, () => {
+  m.at([COUNTER.x, 0, COUNTER.z], 0, () => {
     m.box(edging, 0, .495, 0, 2.918, .99, 1.024)
     m.box(dark, 0, .076, 0, 2.977, .152, 1.062)
     for (let i = -7; i <= 7; i++) m.box(i % 4 ? paint : '#447669', .19 * i, .561, 0, .181, .819, 1.036)
