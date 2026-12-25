@@ -6,7 +6,7 @@ import type { Goal, JeepNight, RoadSpec } from '../../contract/journey.ts'
 import { advanceBreach } from '../acts/breach.ts'
 import { wrapAngle } from '../breach/player.ts'
 import { TICK_HZ } from '../data/scale.ts'
-import { ROAD_LIES } from '../data/journey.ts'
+import { JEEP, ROAD_LIES } from '../data/journey.ts'
 import { distance } from '../geom/vec2.ts'
 import { collidersIn } from '../geom/colliders.ts'
 import { signedDistance } from '../geom/shapes.ts'
@@ -134,9 +134,15 @@ describe('its key and its wheel', () => {
     expect(act().breach.player.jeep?.leaves, 'a lean does not put him out of it').toBeUndefined()
     step({ use: true }, 5 * TICK_HZ)
     step({ moveZ: 1 }, 3 * TICK_HZ)
-    const straight = jeep().lean
-    step({ moveZ: 1, moveX: -1 }, 10)
-    expect([straight, jeep().lean]).toEqual([0, -1])
+    // R371, 156 (far-5: "whether A and D steer he still could not tell"): the night's first draws to one side, its wheel a little round with it, until he has held it against that; then it goes straight.
+    const drawn = jeep().lean!, hand = Math.sign(drawn), off = jeep().road!.off
+    expect(Math.abs(drawn)).toBeCloseTo(JEEP.draws.lean)
+    expect(off * hand).toBeGreaterThan(0.3)
+    step({ moveZ: 1, moveX: -hand }, 10)
+    expect(jeep().lean).toBe(-hand)
+    expect((jeep().road!.off - off) * hand, 'it answers').toBeLessThan(-0.5)
+    step({ moveZ: 1 }, TICK_HZ)
+    expect(jeep().lean).toBe(0)
     const again = sat()
     again.step({ moveX: -1 }, 1.5 * TICK_HZ)
     expect(again.act().breach.player.jeep?.leaves).toBeDefined()
