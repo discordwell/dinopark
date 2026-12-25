@@ -27,11 +27,13 @@ import { plaque } from '../plaque.ts'
 export default define('gate.pen', (press, variant) => {
   const m = new Cut(press)
   const reinforced = m.night && variant >= 100
+  // R366 (far-5, 522 to 560: lit as if it were the way in, and dead): where the keepers have a gate of their own this one is its animals', unlit and chained.
+  const chained = m.night && variant >= 400
   const structure = sea
   for (const x of [-3.36, 3.36]) {
     m.box(structure, x, 2.7, 0, 1.26, 5.4, 1.26)
-    if (m.night) m.surface = tile.fence
-    m.box(cream, x, 3.27, 0, 1.18, 3.91, 1.39)
+    if (m.night && !chained) m.surface = tile.fence
+    m.box(chained ? '#5d6a66' : cream, x, 3.27, 0, 1.18, 3.91, 1.39)
     m.surface = tile.enamel
     m.box(structure, x, 0.62, 0, 1.39, 1.24, 1.64)
     m.box(gold, x, 4.94, 0, 1.4, 0.35, 1.57)
@@ -41,7 +43,7 @@ export default define('gate.pen', (press, variant) => {
     m.post(m.night ? ink : red, x, 5.77, 0.26, 0.24, 0.32, 0.19, 6)
     m.surface = tile.enamel
     if (m.night) for (const sign of [-1, 1]) {
-      m.at([x*(reinforced ? .952 : .972),3.44,sign*.77], sign < 0 ? PI : 0, () => {
+      if (!chained) m.at([x*(reinforced ? .952 : .972),3.44,sign*.77], sign < 0 ? PI : 0, () => {
         if (reinforced) {
           m.surface = tile.leaflet
           m.panel([blue, red, gold, sea][penNumber(variant)%4]!, 0, -.01, -.01, 1.72, 1.95)
@@ -53,7 +55,7 @@ export default define('gate.pen', (press, variant) => {
     m.label(stripe, x, 1.37, 0.76, 1.21, 0.3)
     m.panel(paper, x, 5.31, 0.819, 1.13, 0.12)
   }
-  if (reinforced) return stockade(m)
+  if (reinforced) return stockade(m, chained)
   const painted = !m.night && variant >= 200
   if (painted) {
     m.box(sea, 0, 5.1, 0, 5.6, .57, .38)
@@ -116,23 +118,24 @@ export default define('gate.pen', (press, variant) => {
 
 // A fixed lintel ties the two portrait piers together even when both leaves
 // have swung towards the walk. Keep the flight of the animal below the beam.
-function stockade(m: Cut) {
-  m.surface = tile.leaflet
+function stockade(m: Cut, chained: boolean) {
+  const [bright, pale] = chained ? [tile.enamel, tile.enamel] : [tile.leaflet, tile.cap], white = chained ? '#77827c' : cream
+  m.surface = bright
   m.box(ink, 0, 5.12, 0, 5.6, .56, .58)
   for (const s of [-1, 1]) {
-    m.surface = tile.cap
-    m.panel(cream, 0, 5.34, s * .31, 5.57, .16)
-    m.surface = tile.leaflet
+    m.surface = pale
+    m.panel(white, 0, 5.34, s * .31, 5.57, .16)
+    m.surface = bright
     m.label(stripe, 0, 5.06, s * .32, 5.5, .29, true)
     for (const y of [.61, 3.87]) {
       m.panel('#788684', s * 2.65, y, .57, .36, .4)
-      m.at([s * 2.47, y, .2], PI / 2, () => m.panel(cream, 0, 0, 0, .74, .4))
+      m.at([s * 2.47, y, .2], PI / 2, () => m.panel(white, 0, 0, 0, .74, .4))
     }
   }
   const root = m.finish(false)
   // Each matched pair is one rigid cut. Keep only the fitted pair on the
   // frame so the open sweep never contributes to the sealed gate's bounds.
-  const shut = doors(m.press, false), free = doors(m.press, true)
+  const shut = doors(m.press, false, chained), free = doors(m.press, true, false)
   const mud = new Cut(m.press)
   tracks(mud)
   const trail = mud.finish(false)
@@ -149,8 +152,9 @@ function stockade(m: Cut) {
   } }
 }
 
-function doors(press: Press, open: boolean) {
+function doors(press: Press, open: boolean, chained: boolean) {
   const m = new Cut(press)
+  const [bright, pale] = chained ? [tile.enamel, tile.enamel] : [tile.leaflet, tile.cap], white = chained ? '#77827c' : cream, bar = chained ? '#6e3426' : red
   for (const s of [-1, 1]) {
     const yaw = open ? s * (s < 0 ? 1.09 : .97) : 0
     m.at([s * 2.64, 0, .19], yaw, () => {
@@ -158,36 +162,36 @@ function doors(press: Press, open: boolean) {
       const x = -s * 1.32
       m.surface = tile.hatch
       m.box('#31424c', x, 1, 0, 2.57, 1.63, .17)
-      m.surface = tile.leaflet
+      m.surface = bright
       for (let j = 1; j <= 4; j++) {
         m.panel('#9caaa5', -s * j * .52, 3.05, 0, .103, 2.46)
-        m.at([-s * j * .52, 3.05, 0], PI / 2, () => m.panel(cream, 0, 0, 0, .13, 2.46))
+        m.at([-s * j * .52, 3.05, 0], PI / 2, () => m.panel(white, 0, 0, 0, .13, 2.46))
       }
       m.box('#859893', -s * .09, 2.32, 0, .18, 4.36, .32)
       // Reflective latch stile. The pair frames a black opening or meets
       // in the centre behind the crossbar, even from the hinge side.
-      m.surface = tile.cap
-      m.box('#d3c283', -s * 2.49, 2.32, 0, .22, 4.36, .32)
-      m.surface = tile.leaflet
+      m.surface = pale
+      m.box(chained ? '#6f6b52' : '#d3c283', -s * 2.49, 2.32, 0, .22, 4.36, .32)
+      m.surface = bright
       for (const y of [.3, 1.77, 4.32]) m.box(ink, x, y, 0, 2.63, .35, .39)
-      m.surface = tile.cap
-      m.beam('#cdb06e', [-s * .18, 1.92, .16], [-s * 2.47, 4.18, .16], .205)
+      m.surface = pale
+      m.beam(chained ? '#6d6448' : '#cdb06e', [-s * .18, 1.92, .16], [-s * 2.47, 4.18, .16], .205)
       for (const side of [-1, 1]) {
-        m.panel(cream, x, 4.39, side * .21, 2.59, .17)
+        m.panel(white, x, 4.39, side * .21, 2.59, .17)
         m.label(stripe, x, 1.78, side * .208, 2.6, .31, true)
-        m.panel(cream, x, 1.55, side * .21, 2.59, .16)
+        m.panel(white, x, 1.55, side * .21, 2.59, .16)
       }
-      m.surface = tile.leaflet
-      if (!open) for (const u of [.29, 2.34]) m.panel(cream, -s * u, .64, .098, .088, .088)
+      m.surface = bright
+      if (!open) for (const u of [.29, 2.34]) m.panel(white, -s * u, .64, .098, .088, .088)
       // Heavy dogs part at the seam.
       m.box(ink, -s * 2.3, 1.69, .286, .65, .71, .16)
-      m.surface = open ? tile.cap : tile.stop
-      m.box(open ? '#498c83' : red, -s * 2.31, 1.69, .414, .66, .28, .13)
+      m.surface = open ? pale : chained ? bright : tile.stop
+      m.box(open ? '#498c83' : bar, -s * 2.31, 1.69, .414, .66, .28, .13)
       if (!open) {
-        m.panel(red, x, 1.76, .49, 2.63, .22)
-        m.panel(red, x, 1.76, -.23, 2.63, .22)
+        m.panel(bar, x, 1.76, .49, 2.63, .22)
+        m.panel(bar, x, 1.76, -.23, 2.63, .22)
       }
-      m.surface = tile.leaflet
+      m.surface = bright
       if (open) {
         // A wing of pale tape on each swung dog points into the gap.
         m.surface = tile.lit
@@ -196,8 +200,26 @@ function doors(press: Press, open: boolean) {
       } else m.panel(paper, -s * 2.1, 1.69, .49, .08, .22)
     }, 1, open ? s * (s < 0 ? .014 : .046) : 0)
   }
+  if (chained) chain(m)
   return m.finish(false)
 }
+
+/** A chain three times round where the two leaves meet, and the lock that hangs from it: seen from either side. */
+function chain(m: Cut) {
+  m.surface = tile.armour
+  for (const s of [-1, 1]) {
+    for (const [y0, y1] of [[1.28, 1.52], [1.44, 1.36], [1.33, 1.2]] as const) for (let i = 0; i < 9; i++) {
+      const [u, v] = [i / 9, (i + 1) / 9], at = (t: number): V => [-.62 + 1.24 * t, y0 + (y1 - y0) * t - .1 * Math.sin(PI * t), .62 * s]
+      m.beam(i % 2 ? '#b9c3bd' : '#7f8b88', at(u), at(v), i % 2 ? .05 : .085)
+    }
+    m.box('#c79a3a', .02, 1.02, .66 * s, .3, .3, .12)
+    m.box(ink, .02, .99, .73 * s, .06, .12, .02)
+    m.beam('#c9d2cc', [-.08, 1.16, .66 * s], [-.08, 1.32, .66 * s], .05)
+    m.beam('#c9d2cc', [.12, 1.16, .66 * s], [.12, 1.32, .66 * s], .05)
+    m.beam('#c9d2cc', [-.08, 1.32, .66 * s], [.12, 1.32, .66 * s], .05)
+  }
+}
+
 
 // Mud heaped up on the trailing edge of each three-toed print and the
 // lengthening scratches made by the claws as the foot slips on the paving.

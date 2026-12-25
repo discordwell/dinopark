@@ -69,10 +69,15 @@ export function lockedOf(level: BreachLevel): readonly LockedThing[] {
 
 /** Where your hand lies on it from where you stand. */
 export function handOn(t: LockedThing, you: Vec2): Vec2 {
+  if (t.box !== undefined) { const { min, max } = t.box; return { x: Math.max(min.x, Math.min(max.x, you.x)), z: Math.max(min.z, Math.min(max.z, you.z)) } }
   if (t.along === undefined) return t.at
   const by = Math.max(-t.half!, Math.min(t.half!, (you.x - t.at.x) * t.along.x + (you.z - t.at.z) * t.along.z))
   return { x: t.at.x + t.along.x * by, z: t.at.z + t.along.z * by }
 }
+
+/** What `tried` keeps of it: itself, or its kind (shutThings.ts). */
+export const triedAs = (t: LockedThing): string => (NAMED.has(t.what) ? t.id : t.what)
+const NAMED: ReadonlySet<LockedThing['what']> = new Set(['door', 'bar', 'bay', 'radio', 'aid'])
 
 export const nearIt = (t: LockedThing, you: Vec2): number => {
   const p = handOn(t, you)

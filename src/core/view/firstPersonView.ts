@@ -180,7 +180,7 @@ function edgeOf(gate: Door): Edge {
  * crosses (`gate`, the rules' gateInside, where its leaves collide). A held pen's fence stands; a loose
  * one (r69) leaves broken bays and an open gate.
  */
-function penEntities(pen: PenState, gate: Door, state: 'held' | 'loose', m: number, fenceClip: ClipName | null = null): EntityView[] {
+function penEntities(pen: PenState, gate: Door, state: 'held' | 'loose', m: number, fenceClip: ClipName | null = null, keepers = false): EntityView[] {
   const side = penSide(pen)
   const x0 = cellX(pen.corner) * m
   const z0 = cellY(pen.corner) * m
@@ -231,7 +231,8 @@ function penEntities(pen: PenState, gate: Door, state: 'held' | 'loose', m: numb
   out.push(entity(`pen:${pen.id}:gate`, 'gate.pen', point(gateFixed.alongX, gateAlong, gateFixed.fixed), {
     facing: EDGE_FACING[gateEdge],
     clip: state === 'held' ? 'closed' : 'open',
-    variant: PEN_GATE.nightVariant + penNumber(pen.id),
+    // R366: shut on a night with keepers' gates (their wickets, zones.ts), the great gate is its animals' own and chained.
+    variant: (keepers && state === 'held' ? PEN_GATE.chainedVariant : PEN_GATE.nightVariant) + penNumber(pen.id),
   }))
   return out
 }
@@ -598,7 +599,7 @@ export function breachScenery(level: BreachLevel, park: ParkState, risk?: RiskRe
   level.lie?.forEach((d, i) => d.aid === true ? undefined : void out.push(entity(`lie:${i}`, d.who === 'keeper' ? 'person.keeper' : 'person.guest', on(d.at), { facing: d.facing, clip: 'death', clipTime: 60, variant: d.who === 'keeper' ? 0 : i })))
   for (const pen of park.pens) {
     // An electric fence changes with its relay, so it is drawn with the breach's moving parts.
-    out.push(...glassGaps(level, keeperGaps(level, penEntities(pen, gateInside(park, pen), penHold(level, pen), m).filter((e) => e.asset !== 'fence.electric'))))
+    out.push(...glassGaps(level, keeperGaps(level, penEntities(pen, gateInside(park, pen), penHold(level, pen), m, null, level.rooms !== undefined).filter((e) => e.asset !== 'fence.electric'))))
   }
 
   // Look round twenty-one (R149): an open ground's fence, broken open where its packs came out (groundFence.ts).

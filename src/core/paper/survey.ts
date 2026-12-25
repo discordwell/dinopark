@@ -59,7 +59,7 @@ export function surveyOf(level: BreachLevel, park: PublicPark, built?: MapSource
       fence: FENCE[pen.tier],
       front: view === undefined ? null : { at: centre(view.cells[0]!), to: towardCells(view.cells[0]!, cells), tower: own?.tower !== undefined },
       // Where the keepers have a gate of their own beside a hatch, the pen's big gate is for its animal.
-      gates: hatch === undefined ? [{ ...gate, for: 'keepers' }] : [{ at: hatch.gate.at, out: normalize(sub(hatch.gate.outside, hatch.gate.inside)), for: 'keepers' }, { ...gate, for: 'animals' }],
+      gates: hatch === undefined ? [{ ...gate, for: level.rooms === undefined ? 'keepers' : 'animals' }] : [{ at: hatch.gate.at, out: normalize(sub(hatch.gate.outside, hatch.gate.inside)), for: 'keepers' }, { ...gate, for: 'animals' }],
       hatch: hatch?.at ?? null,
     }
   })

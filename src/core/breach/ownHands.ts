@@ -21,6 +21,7 @@ import { TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
 import * as exact from '../geom/exactMath.ts'
 import { heavinessOf } from './breath.ts'
 import { layLooseRounds } from './looseRounds.ts'
+import { triedAs } from './locked.ts'
 import { usableOf } from './usable.ts'
 
 const ticks = (seconds: number): number => Math.round(seconds * TICK_HZ)
@@ -309,9 +310,9 @@ export function tryLocked(level: BreachLevel, b: BreachState, events: GameEvent[
   const u = usableOf(level, b)
   if (b.hands === undefined || u === null || u.kind !== 'locked') return null
   const tried = b.hands.tried ?? []
-  const again = tried.includes(u.thing.id)
+  const as = triedAs(u.thing), again = tried.includes(as)
   events.push({ kind: 'tried', what: u.thing.what, at: u.at, ...(again ? { again: true as const } : {}) })
-  return again ? b : { ...b, hands: { ...b.hands, tried: [...tried, u.thing.id] } }
+  return again ? b : { ...b, hands: { ...b.hands, tried: [...tried, as] } }
 }
 
 /** How far a job's bar has come after one more tick of leaning on it, `seconds` of the pull already made (LEVER_FIGHTS): it sticks at each of its sticks. */

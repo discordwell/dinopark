@@ -9,7 +9,7 @@
 import type { BreachAct, GameEvent } from '../../contract/game.ts'
 import type { BreachState } from '../../contract/breach.ts'
 import type { BreachLevel } from '../../contract/level.ts'
-import type { OwnHands, OwnHandsView, WorldReach } from '../../contract/ownHands.ts'
+import type { LockedThing, OwnHands, OwnHandsView, WorldReach } from '../../contract/ownHands.ts'
 import type { EntityView, FirstPersonView, Keycap } from '../../contract/view.ts'
 import { JEEP } from '../data/journey.ts'
 import { AIM, BINDING, LOOK_IN, REVOLVER, SWAP } from '../data/ownHands.ts'
@@ -17,6 +17,7 @@ import { AMMO, JOB } from '../data/breach.ts'
 import { STATION_ROOM } from '../data/look.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { aimOf, pulledBy } from '../breach/ownHands.ts'
+import { triedAs } from '../breach/locked.ts'
 import { usableOf, zoneOfPen } from '../breach/usable.ts'
 import { HATCH_PEEK } from '../data/room.ts'
 import { forward } from '../geom/vec2.ts'
@@ -26,12 +27,17 @@ import { belowRoom, roomReachOf } from './roomView.ts'
 import { spoken } from './speech.ts'
 import { liesAt, looseNow } from '../breach/looseRounds.ts'
 
+/** How the hand takes what is shut. */
+const GRIPS = {
+  door: 'wheel', bar: 'lever', bay: 'take', radio: 'press', aid: 'take', gate: 'lever', back: 'press', front: 'lever', roomDoor: 'take', cupboard: 'take', gunRack: 'take', car: 'take', crate: 'take', kiosk: 'lever', cage: 'take', machine: 'press',
+} as const satisfies Record<LockedThing['what'], string>
+
 /** What the free hand goes to: the one thing use works (usable.ts), the lid you look out from under, the tunnel door's wheel in the opening. */
 function reachOf(act: BreachAct, caps: readonly Keycap[], hold: number | null, shut: number | null): WorldReach | null {
   const { breach: b, level } = act
   const usable = usableOf(level, b)
   // What it has tried and found shut it does not go out to again.
-  const u = usable?.kind === 'locked' && !b.useHeld && b.hands?.tried?.includes(usable.thing.id) === true ? null : usable
+  const u = usable?.kind === 'locked' && !b.useHeld && b.hands?.tried?.includes(triedAs(usable.thing)) === true ? null : usable
   if (u !== null) {
     switch (u.kind) {
       case 'lever': {
@@ -48,7 +54,7 @@ function reachOf(act: BreachAct, caps: readonly Keycap[], hold: number | null, s
       case 'rounds':
         return { grip: 'take', at: u.at, done: null, strain: 0 }
       case 'locked':
-        return { grip: ({ door: 'wheel', bar: 'lever', bay: 'take', radio: 'press', aid: 'take' } as const)[u.thing.what], at: u.at, done: b.useHeld ? 0.04 : null, strain: b.useHeld && u.thing.what !== 'radio' && u.thing.what !== 'aid' ? 1 : 0 }
+        return { grip: GRIPS[u.thing.what], at: u.at, done: b.useHeld ? 0.04 : null, strain: b.useHeld && u.thing.what !== 'radio' && u.thing.what !== 'aid' ? 1 : 0 }
       // R294: his gondola's lever, a ladder's rungs, the cable over a cabin that hangs dead.
       case 'cable': {
         const seconds = b.cables![u.line]!.pull?.seconds ?? 0, pulling = b.useHeld && seconds > 0

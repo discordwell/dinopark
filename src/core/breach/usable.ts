@@ -23,6 +23,7 @@ import { CABLE, CABLE_RUNS, CLIMBS } from '../data/ownNight.ts'
 import { clear, yourEye } from '../ground/sight.ts'
 import { groundAt } from '../ground/world.ts'
 import { handOn, lockedOf, nearIt } from './locked.ts'
+import { shutThings } from './shutThings.ts'
 import { crankAt, gateAt, hatchAt, hatchOfPen, ladderAt, machineAt, type HatchAt } from './roomPlace.ts'
 import { aloft } from './aloft.ts'
 import { hallWorkAt } from './hallAt.ts'
@@ -229,14 +230,25 @@ export function usableOf(level: BreachLevel, b: UsableFrom): Usable | null {
     if (t.zone === undefined && level.heights !== undefined && (t.what === 'radio' || t.what === 'aid') && !clear(level, yourEye(level, b.player), { ...p, y: t.at.y + 0.2 })) return
     found.push({ u: { kind: 'locked', thing: t, at: { x: p.x, y: t.at.y, z: p.z } }, off: Math.PI + offLook(at, yaw, p) })
   }
+  // R366: and behind those what is shut of the night's own (shutThings.ts), in plain sight and at the height of his hands.
+  const shut = (t: LockedThing, feet: number): void => {
+    const p = handOn(t, at), far = gap(p, at)
+    if (far > ARM.metres.locked || Math.abs(t.at.y - feet - 1.1) > 0.9 || offLook(at, yaw, p) > radians(ARM.lookDegrees)) return
+    const by = Math.min(0.2, far / 2) / Math.max(far, 1e-6), before = { x: p.x + (at.x - p.x) * by, z: p.z + (at.z - p.z) * by, y: t.at.y }
+    if (t.zone === undefined && level.heights !== undefined && !clear(level, yourEye(level, b.player), before)) return
+    found.push({ u: { kind: 'locked', thing: t, at: { x: p.x, y: t.at.y, z: p.z } }, off: 2 * Math.PI + offLook(at, yaw, p) })
+  }
   if (b.player.underground !== null) {
     const zone = zoneOfPen(level, b.player.underground)
     for (const t of lockedOf(level)) if (t.zone !== undefined && t.zone === zone) locked(t)
+    for (const t of shutThings(level)) if (t.zone !== undefined && t.zone === zone) shut(t, 0)
     for (const r of looseNow(level, b)) if (r.zone !== undefined && r.zone === zone && !b.hands.taken.includes(r.id) && gap(at, r.at) <= ARM.metres.rounds && offLook(at, yaw, r.at) <= radians(ARM.lookDegrees)) found.push({ u: { kind: 'rounds', rounds: r, at: { x: r.at.x, y: liesAt(level, r) + 0.05, z: r.at.z } }, off: offLook(at, yaw, r.at) })
     return best()
   }
   for (const { u, off } of upUsable(level, b)) if (off <= radians(ARM.roomDegrees)) found.push({ u, off })
-  if (b.player.up !== undefined || aloft(level, b.player)) return best()
+  if (b.player.up !== undefined) return best()
+  if (b.player.jeep === undefined) { const feet = b.player.feet ?? groundAt(level, at); for (const t of shutThings(level)) if (t.zone === undefined) shut(t, feet) }
+  if (aloft(level, b.player)) return best()
   const uses = jeepUses(level, b)
   // At the wheel the hand goes to the key or the door wherever he looks.
   if (b.player.jeep !== undefined) { const u = uses[0]; return u === undefined ? null : { kind: 'jeep', use: u, at: { x: u.at.x, y: (b.player.feet ?? 0) + u.high, z: u.at.z } } }
