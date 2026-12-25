@@ -404,13 +404,29 @@ export function prowlLevelOf(level: BreachLevel, park: Pick<ParkState, 'views'>)
     rounds.push({ pack: pack.id, habit, home: at, ring: [], metres: 0, places: [] })
   }
   // ---- the rounds that came with ground laid by hand, each to the nearest free pair of its build
+  const parted: LevelPack[] = [], unwalked: GivenRound[] = [], through: LevelPack[] = []
   for (const r of level.houses?.rounds ?? []) {
     // One laid in the open for what is too big for a door is walked by any pair where the park has none so big.
     const at = r.stops[0]!.at
     const pack = nearestFree(at, Infinity, (p) => fitOf(p.species) === r.fit) ?? (r.fit === 'big' ? nearestFree(at, Infinity) : undefined)
-    if (pack === undefined) continue
+    if (pack === undefined) { unwalked.push(r); continue }
     free.delete(pack)
+    through.push(pack)
     rounds.push(given(level, pack, r))
+  }
+  // R366: a place one pair walks is empty for a minute at a time. Where there are not two for it, a pair goes about singly, each of the two on a round of its own; where
+  // there is none, one of a pair that is kept in a pen has got out of it.
+  const whole = (p: LevelPack): boolean => p.count > 1 && !parted.some((q) => q.id === p.id)
+  while (through.length < P.leastThrough && unwalked.length > 0) {
+    const penOf = level.packs.filter((p) => inPens.has(p.id) && huntsBySight(p.species))
+    const found = [...through, ...penOf].filter(whole).flatMap((p) => { const r = unwalked.find((x) => x.fit === fitOf(p.species)) ?? unwalked.find((x) => x.fit === 'big'); return r === undefined ? [] : [{ p, r }] })[0]
+    if (found === undefined) break
+    const { p, r } = found, { den: _den, at: _at, ...own } = p, stop = r.stops[0]!.at
+    const one: LevelPack = { ...own, id: (Math.max(...level.packs.map((x) => x.id as number), ...parted.map((x) => x.id as number)) + 1) as PackId, count: 1, at: { x: stop.x, z: stop.z } }
+    parted.push({ ...p, count: p.count - 1 }, one)
+    through.push(one)
+    unwalked.splice(unwalked.indexOf(r), 1)
+    rounds.push(given(level, one, r))
   }
   for (const at of level.houses?.feeds ?? []) {
     const pack = nearestFree(at, Infinity, (p) => fitOf(p.species) === 'small')
@@ -467,7 +483,7 @@ export function prowlLevelOf(level: BreachLevel, park: Pick<ParkState, 'views'>)
     }
     still('feeds')
   })
-  return { prowl: { rounds: rounds.sort((a, b) => a.pack - b.pack) }, packs: level.packs.map((p) => moved.get(p.id) ?? p) }
+  return { prowl: { rounds: rounds.sort((a, b) => a.pack - b.pack) }, packs: [...level.packs.map((p) => { const part = parted.find((x) => x.id === p.id), now = moved.get(p.id) ?? p; return part === undefined ? now : { ...now, count: part.count } }), ...parted.filter((p) => !level.packs.some((x) => x.id === p.id))] }
 }
 
 /** How far along its round a pair starts the night: anywhere on it, fixed by its number. */

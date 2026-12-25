@@ -19,7 +19,7 @@ import { preyOf, stepPackAnimals } from '../breach/animals/pack.ts'
 import { LEG_GATE, ROAD_LIES } from '../data/journey.ts'
 import { PLAYER } from '../data/breach.ts'
 import { GATE_LEAVE, TOWN_GATE } from '../data/mapNight.ts'
-import { TICK_HZ } from '../data/scale.ts'
+import { TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
 import { killedByHome } from '../breach/ending.ts'
 
 /** Which way out of the leg he has just gone, if any: the road out of an area, or a road's end. Null: none; and never the town's gate, which ends the night. */
@@ -83,9 +83,12 @@ export function stepThrough(act: BreachAct, input: FirstPersonInput, events: Gam
     const by = gone.after, kind = by === 'headline' ? level.bigOne!.species : actors[by]!.kind
     events.push({ kind: 'gateStruck', at: fromGateFrame(way, 0, 0.4), by, heavy: heavy(b, by), from: fromGateFrame(way, 0, reach(kind)) })
   }
+  // R366 (far-5, 1487 to 1492: "M does nothing for some steps just outside the gate, then shows the island"): the paper is his here too, and still up as the road begins.
+  const up = input.map === true, map = b.map === null ? null : { ...b.map, raisedSeconds: up ? b.map.raisedSeconds + TICK_SECONDS : 0 }
+  if (up && b.map?.raisedSeconds === 0) events.push({ kind: 'mapUp' })
   const goes = gone.goes === undefined && b.tick - gone.at >= (gone.after === undefined ? LEG_GATE.shutSeconds : LEG_GATE.hitSeconds + 0.5) * TICK_HZ && goesAway(way, before, player, input, GATE_LEAVE.free.away)
   return {
     ...act, ...(goes ? { journey: { ...journey, through: { ...gone, goes: b.tick } } } : {}),
-    breach: { ...b, player, noises: [], actors, attention: animals.attention, headline },
+    breach: { ...b, player, map, noises: [], actors, attention: animals.attention, headline },
   }
 }

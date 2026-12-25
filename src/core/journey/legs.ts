@@ -19,7 +19,8 @@ import { doorRelaysOf } from '../breach/power.ts'
 import { snapshotOf } from '../acts/breach.ts'
 import { LEG_GATE } from '../data/journey.ts'
 import { MAP_LIE } from '../data/mapNight.ts'
-import { TICK_HZ } from '../data/scale.ts'
+import { TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
+import { kindsTried } from '../breach/locked.ts'
 import { add, forward, scale } from '../geom/vec2.ts'
 import { tickOf } from '../ids.ts'
 import type { HeartId } from '../data/areas.ts'
@@ -133,11 +134,11 @@ export function stepInto(last: BreachAct, fresh: BreachAct): BreachAct {
     player, armed, rounds, withYou, dead, hits: was.hits.map((h) => leftBehind(h, by)), reloads,
     ...(grabSeen === undefined ? {} : { grabSeen }), ...(longerWindow === undefined ? {} : { longerWindow }), ...(lostNights === undefined ? {} : { lostNights: lostNights.map((t) => tickOf(t - by)) }),
     ...(hurt === undefined ? {} : { hurt: moved(hurt, ['at', 'mindedAt'], by) }), ...(hurtTold === undefined ? {} : { hurtTold: tickOf(hurtTold - by) }), ...(flares === undefined ? {} : { flares }),
-    ...(hands === undefined ? {} : { hands: { ...moved(held as HandsState, ['shotAt'], by), taken: [], tried: [], raised: 0, steady: 0, hammer: 0, open: 0, looked: 0 } }),
+    ...(hands === undefined ? {} : { hands: { ...moved(held as HandsState, ['shotAt'], by), taken: [], tried: kindsTried(hands), raised: 0, steady: 0, hammer: 0, open: 0, looked: 0 } }),
     ...(mapNight === undefined ? {} : { mapNight: nightCarried(mapNight, fresh.breach.mapNight!, by, level) }),
   }
   const b: BreachState = {
-    ...fresh.breach, ...him, phase: 'crossing', opening: null, tick: tickOf(0), map: { raisedSeconds: 0, circle: null, notes: [], ...(was.map?.heldOnce === true ? { heldOnce: true as const } : {}) }, doorSince: null,
+    ...fresh.breach, ...him, phase: 'crossing', opening: null, tick: tickOf(0), map: { raisedSeconds: (was.map?.raisedSeconds ?? 0) > 0 ? TICK_SECONDS : 0, circle: null, notes: [], ...(was.map?.heldOnce === true ? { heldOnce: true as const } : {}) }, doorSince: null,
     ...(fresh.breach.rooms === undefined ? {} : { rooms: { ...fresh.breach.rooms, ...(told === undefined ? {} : { first: told }), ...(met === undefined ? {} : { below: { ...met, things: [] } }) } }),
   }
   const snapshot: BreachSnapshot = snapshotOf(b)

@@ -11,7 +11,7 @@
  */
 import type { SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
-import type { LockedThing } from '../../contract/ownHands.ts'
+import type { LockedThing, ShutKind } from '../../contract/ownHands.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import { DOOR_WHEEL } from '../data/look.ts'
 import * as exact from '../geom/exactMath.ts'
@@ -78,6 +78,10 @@ export function handOn(t: LockedThing, you: Vec2): Vec2 {
 /** What `tried` keeps of it: itself, or its kind (shutThings.ts). */
 export const triedAs = (t: LockedThing): string => (NAMED.has(t.what) ? t.id : t.what)
 const NAMED: ReadonlySet<LockedThing['what']> = new Set(['door', 'bar', 'bay', 'radio', 'aid'])
+const SHUT_KINDS: ReadonlySet<string> = new Set<ShutKind>(['gate', 'back', 'front', 'roomDoor', 'cupboard', 'gunRack', 'car', 'crate', 'kiosk', 'cage', 'machine'])
+
+/** Of what his hand has tried, what it knows of everywhere: the kinds, and no one door of the place he leaves. */
+export const kindsTried = (hands: { readonly tried?: readonly string[] }): readonly string[] => (hands.tried ?? []).filter((x) => SHUT_KINDS.has(x))
 
 export const nearIt = (t: LockedThing, you: Vec2): number => {
   const p = handOn(t, you)
