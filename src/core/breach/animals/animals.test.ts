@@ -100,12 +100,13 @@ describe('fodder (r81, table 3.7)', () => {
 const m = level.cellWorldMetres
 
 /** Steps `ticks` ticks from `start` on `lvl`, threading actors and the headline. */
-function run(lvl: BreachLevel, start: Partial<AnimalTickInput>, ticks: number, each: (t: number, now: AnimalTickInput) => Partial<AnimalTickInput> = () => ({})) {
+function run(lvl: BreachLevel, start: Partial<AnimalTickInput>, ticks: number, each: (t: number, now: AnimalTickInput) => Partial<AnimalTickInput> = () => ({}), on: () => BreachLevel = () => lvl, after: (now: AnimalTickInput) => void = () => {}) {
   const results: AnimalTickResult[] = []
   let i = input(start)
   for (let t = 0; t < ticks; t++) {
-    const r = stepAnimals(lvl, { ...i, tick: tickOf(t), ...each(t, i) })
+    const r = stepAnimals(on(), { ...i, tick: tickOf(t), ...each(t, i) })
     results.push(r)
+    after({ ...i, actors: r.actors })
     i = { ...i, actors: r.actors, attention: r.attention, headline: r.headline }
   }
   return { results, actors: i.actors, headline: i.headline, hits: results.flatMap((r) => r.hits), events: results.flatMap((r) => r.events) }
@@ -393,14 +394,27 @@ describe('large animals (r70, r71)', () => {
 
   // A scripted night of 2026-12-25 (seed 21) stood in the corner of a stall for the rest of it: its stegosaurus stops its own length short of one who has nowhere to go (shoulder.ts), which is farther
   // off than it could strike from, and it did not go away either.
-  it('one that has you in the corner of its pen strikes, and goes home from it', () => {
-    const lvl = withAnimal('stegosaurus', 'held'), you = at(penMiddle.x, penMiddle.z), stops = 4.2
-    const r = run(lvl, { actors: spawnActors(lvl), player: you }, 14 * TICK_HZ, (_t, now) => {
-      const a = now.actors[0]!, d = distance(a.at, you.at), k = d < stops && a.mode === 'charge' ? stops / Math.max(d, 0.1) : 1
-      return { player: { ...you, yaw: Math.atan2(-(a.at.x - you.at.x), -(a.at.z - you.at.z)) }, actors: [{ ...a, at: { x: you.at.x + (a.at.x - you.at.x) * k, z: you.at.z + (a.at.z - you.at.z) * k } }, ...now.actors.slice(1)] }
-    })
-    expect(r.hits).toHaveLength(1)
-    expect(r.actors[0]!.mode).toBe('rest')
+  it('one that has you shut in, in the corner of its pen, strikes, and goes home; one who works a wheel before it with room to go it lets be', () => {
+    const open = withAnimal('stegosaurus', 'held'), you = at(penMiddle.x, penMiddle.z), stops = 4.2
+    const strikes = (shut: boolean) => {
+      let lvl = open
+      const r = run(open, { actors: spawnActors(open), player: you }, 14 * TICK_HZ, (_t, now) => {
+        const a = now.actors[0]!, d = distance(a.at, you.at), k = d < stops && a.mode === 'charge' ? stops / Math.max(d, 0.1) : 1
+        return { player: { ...you, yaw: Math.atan2(-(a.at.x - you.at.x), -(a.at.z - you.at.z)) }, actors: [{ ...a, at: { x: you.at.x + (a.at.x - you.at.x) * k, z: you.at.z + (a.at.z - you.at.z) * k } }, ...now.actors.slice(1)] }
+      }, () => lvl, (now) => {
+        // Walls at his back and to both sides of him, as in a stall's corner, once it is before him.
+        const a = now.actors[0]!
+        if (!shut || lvl !== open || distance(a.at, you.at) > stops + 0.5) return
+        const yaw = Math.atan2(a.at.x - you.at.x, a.at.z - you.at.z), p = (ahead: number, side: number) => ({ x: you.at.x + Math.sin(yaw) * ahead + Math.cos(yaw) * side, z: you.at.z + Math.cos(yaw) * ahead - Math.sin(yaw) * side })
+        const wall = (id: string, from: { x: number; z: number }, to: { x: number; z: number }) => ({ id, shape: { kind: 'wall' as const, a: from, b: to, thickness: 0.1 }, blocksMove: true, blocksSight: false })
+        lvl = { ...open, geometry: { ...open.geometry, colliders: [...open.geometry.colliders, wall('back', p(-0.45, -0.5), p(-0.45, 0.5)), wall('left', p(-0.5, 0.45), p(0.7, 0.45)), wall('right', p(-0.5, -0.45), p(0.7, -0.45))] } }
+      })
+      return r
+    }
+    const shut = strikes(true)
+    expect(shut.hits).toHaveLength(1)
+    expect(shut.actors[0]!.mode).toBe('rest')
+    expect(strikes(false).hits).toHaveLength(0)
   })
 
   it('r71: a loose gallimimus flock is harmless', () => {

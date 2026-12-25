@@ -16,6 +16,7 @@ import { TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
 import { moveCircle } from '../geom/move.ts'
 import { distance, dot, forward, scale, sub, type Vec2 } from '../geom/vec2.ts'
 import { feetOf, groundAt, stopsAt, underFoot, worldOf } from '../ground/world.ts'
+import type { Collider } from '../geom/shapes.ts'
 import { levelColliders } from '../../level/geometry.ts'
 import { bodyOf, wrapAngle } from './player.ts'
 
@@ -33,6 +34,16 @@ function inIt(l: Large, at: Vec2, p: Vec2): { readonly deep: number; readonly ou
   const past = Math.abs(along) > half ? SHOULDER.aside : 0
   const out = { x: off_.x + side.x * hand * past, z: off_.z + side.z * hand * past }, long = Math.sqrt(out.x * out.x + out.z * out.z)
   return { deep: wide + PLAYER.radius - gap, out: scale(out, 1 / long) }
+}
+
+/** Whether whoever stands before it has no step to take: a wall, or its body, whichever way he goes. One who works a wheel there, or creeps by, has. */
+export function shutInBy(level: BreachLevel, a: Pick<Actor, 'at' | 'facing' | 'kind'> & { readonly feet?: number }, player: PlayerState): boolean {
+  const feet = feetOf(level, player), l = { at: a.at, was: a.at, facing: a.facing, kind: a.kind as SpeciesId, feet: a.feet ?? feet }, deep = inIt(l, a.at, player.at).deep, world = level.heights === undefined ? null : worldOf(level)
+  const stops = world === null ? (c: Collider): boolean => c.blocksMove : stopsAt(world, player.at, feet, HEIGHTS.you.crouch)
+  return Array.from({ length: 12 }, (_, k) => forward((k * Math.PI) / 6)).every((way) => {
+    const to = moveCircle(world?.set ?? levelColliders(level), player.at, scale(way, SHOULDER.step), PLAYER.radius, stops).position
+    return distance(to, player.at) < SHOULDER.step * 0.6 || inIt(l, a.at, to).deep > Math.max(0, deep) + 0.05
+  })
 }
 
 export interface Shouldered { readonly player: PlayerState; readonly actors: readonly Actor[]; readonly headline: HeadlineState }

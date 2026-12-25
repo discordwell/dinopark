@@ -98,7 +98,7 @@ export const BODY = {
  * most, before its face so much `aside` for each metre out of it; from `moves` metres a second on he stumbles and it is heard, no sooner again than `againSeconds`; his knees are up after `seconds`.
  * `legs`: a diplodocus is over his head, and its four legs are what he meets.
  */
-export const SHOULDER = { near: 14, give: 0.06, pace: 12, aside: 1.1, moves: 0.5, againSeconds: 1.6, /** So deep and with no way aside, he works along it at so many metres a second. */ wedged: 0.25, slides: 3.6, /** Fallen toward it from no more than so high over it. */ falls: 3.2, /** It turns about by him no faster than this, radians a second; and squares up to him before a charge at this. */ turns: 2.4, squares: 4.6, seconds: 0.85, down: 0.26, pitch: 0.09, legs: { wide: 1.35, half: 2.7 } } as const
+export const SHOULDER = { /** A step he would take, metres (`shutInBy`). */ step: 0.6, near: 14, give: 0.06, pace: 12, aside: 1.1, moves: 0.5, againSeconds: 1.6, /** So deep and with no way aside, he works along it at so many metres a second. */ wedged: 0.25, slides: 3.6, /** Fallen toward it from no more than so high over it. */ falls: 3.2, /** It turns about by him no faster than this, radians a second; and squares up to him before a charge at this. */ turns: 2.4, squares: 4.6, seconds: 0.85, down: 0.26, pitch: 0.09, legs: { wide: 1.35, half: 2.7 } } as const
 
 /** How far a hunter is drawn ahead of its middle and behind it, standing: measured on its skin at night (tools/actors/drawnBody.ts). Its middle alone is what its steps are asked for. */
 export const LONG = {
@@ -117,8 +117,8 @@ export const STANDS_CLEAR = { in: 0.2, wire: 0.12, pace: 1.6, turns: 60, round: 
 /** r70, table 3.7: large animals. */
 export const LARGE = {
   territoryCells: 5,
-  /** Its head so long at one who has his back in a corner, it strikes (step.ts `cornered`). At 1.2 it struck whoever crept by its stall as well: nine bites in 24 nights of one who hides, for one. */
-  cornersSeconds: 4.5,
+  /** Its head so long at one it has shut in, with no step for him to take, it strikes (step.ts `cornered`). Until 2026-12-25, 22:00Z, it struck whoever worked a wheel before it as well. */
+  cornersSeconds: 1.8,
   sightCells: 4,
   restWalkCells: 15,
   /** Table 3.5: the stegosaurus swings at anyone within this many cells. */

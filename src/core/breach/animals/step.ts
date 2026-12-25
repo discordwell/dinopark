@@ -17,6 +17,7 @@ import { SITE, TICK_HZ, TICK_SECONDS } from '../../data/scale.ts'
 import { createRng } from '../../rng.ts'
 import { COMPANION, FLARE, HOLDS, JOB, PLAYER, SAVE, SCENE_HOLD } from '../../data/breach.ts'
 import { bodyOf } from '../player.ts'
+import { shutInBy } from '../shoulder.ts'
 import { seesFlare } from '../flare.ts'
 import { GUARD_SCENE, NIGHT_PRINT } from '../../data/look.ts'
 import { KEEPER_EARS } from '../../data/room.ts'
@@ -2018,7 +2019,7 @@ function reaches(t: Tick, a: Pick<Actor, 'at' | 'feet' | 'kind'>): boolean {
  */
 function cornered(t: Tick, a: Pick<Actor, 'at' | 'feet' | 'kind' | 'facing' | 'timer'>): boolean {
   const body = bodyOf(a.kind)
-  return body !== null && !t.safe && a.timer >= LARGE.cornersSeconds && distance(a.at, t.player.at) <= body.half + body.wide + PLAYER.radius + 0.3 && Math.abs(turnFrom(a.facing, yawTo(a.at, t.player.at))) < 0.4 && jawsReach(t.level, a, t.player)
+  return body !== null && !t.safe && a.timer >= LARGE.cornersSeconds && distance(a.at, t.player.at) <= body.half + body.wide + PLAYER.radius + 0.3 && Math.abs(turnFrom(a.facing, yawTo(a.at, t.player.at))) < 0.4 && jawsReach(t.level, a, t.player) && shutInBy(t.level, a, t.player)
 }
 
 /** lane/pack, 2026-12-19: one tick's walk as the animals walk, for the second fight's followers (pack.ts). */
