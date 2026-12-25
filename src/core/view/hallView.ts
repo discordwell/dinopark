@@ -7,11 +7,12 @@ import type { BreachLevel } from '../../contract/level.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import type { ZoneNight, ZoneRoom } from '../../contract/room.ts'
 import type { EntityView, OpeningMoment, SoundCue, Vec3 } from '../../contract/view.ts'
+import { youngOnItsWay } from '../breach/hallAt.ts'
 import { hallFacing, hallPoint, inTheRoom, planOf } from '../breach/roomPlace.ts'
 import { ALL_CLEAR, ROOM } from '../data/room.ts'
 import { HALL_SOUND } from '../data/hallSound.ts'
 import { WARNING } from '../data/look.ts'
-import { HALL_IDS, HALL_WORK, TUBS, YOUNG_OF, type Grown, type HallId } from '../data/halls.ts'
+import { HALL_IDS, HALL_WORK, TUBS, YOUNG_OF, YOUNG_ONE, type Grown, type HallId } from '../data/halls.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import * as exact from '../geom/exactMath.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
@@ -46,18 +47,14 @@ function youngOne(level: BreachLevel, room: ZoneRoom, night: ZoneNight, tick: nu
   const count = new Map<Grown, number>()
   for (const h of room.hatches) { const s = level.animals.find((a) => a.pen === h.pen)?.species, y = s === undefined ? undefined : YOUNG_OF[s]; if (y !== undefined) count.set(y, (count.get(y) ?? 0) + 1) }
   const kind: Grown = [...count].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0]?.[0] ?? 'triceratops'
-  const done = night.own?.done, since = done === undefined ? null : (tick - done) / TICK_HZ - HALL_WORK.runs.lamp
-  const { hides, lies } = TUBS.young, share = since === null ? 0 : clamp(since / YOUNG.walks)
-  const way = { x: lies.x - hides.x, z: lies.z - hides.z }, long = exact.hypot2(way.x, way.z)
-  // Into the straw by the side it comes from, and round once in it.
-  const in_ = (long - TUBS.radius * 0.35) / long, p = { x: hides.x + way.x * in_ * share, z: hides.z + way.z * in_ * share }
-  const seconds = tick / TICK_HZ, up = share > 0.78 ? YOUNG.straw * clamp((share - 0.78) / 0.12) : 0
+  const { share, at: p } = youngOnItsWay(tick, night.own?.done), way = { x: TUBS.young.lies.x - TUBS.young.hides.x, z: TUBS.young.lies.z - TUBS.young.hides.z }
+  const seconds = tick / TICK_HZ, up = share > YOUNG_ONE.up ? YOUNG.straw * clamp((share - YOUNG_ONE.up) / 0.12) : 0
   const toward = share > 0 ? exact.atan2(way.x, way.z) : exact.atan2(-1, -0.35)
   const look = share > 0 ? { clip: share < 1 ? ('walk' as const) : ('idle' as const) } : { clip: 'idle' as const }
   return [entity(`${key}:young`, `animal.${kind}`, at3(hallPoint(room, p), floor + up), { facing: hallFacing(room) + toward, scale: YOUNG.scale[kind] ?? 0.2, ...look, clipTime: share > 0 && share < 1 ? seconds * 2.2 : share === 1 ? 0.2 * exact.sin(seconds * 0.9) + 0.4 : seconds * 1.6, ...(share === 1 ? { tilt: 0 } : {}) })]
 }
-/** Its size beside a grown one's, the seconds of its walk to the lamp, and how high the straw of its tub stands. */
-const YOUNG = { scale: { triceratops: 0.24, stegosaurus: 0.23, diplodocus: 0.11, gallimimus: 0.33 } as Readonly<Partial<Record<SpeciesId, number>>>, walks: 3.4, straw: 0.62 } as const
+/** Its size beside a grown one's, and how high the straw of its tub stands. */
+const YOUNG = { scale: { triceratops: 0.24, stegosaurus: 0.23, diplodocus: 0.11, gallimimus: 0.33 } as Readonly<Partial<Record<SpeciesId, number>>>, straw: 0.62 } as const
 
 /** What of an area's own hall moves or changes: its shell with its lamps, the thing done by hand, and who is in it. `floor`: its floor, world y. */
 export function hallLife(level: BreachLevel, b: Pick<BreachState, 'rooms' | 'tick'>, room: ZoneRoom, z: number, key: string, floor: number): EntityView[] {

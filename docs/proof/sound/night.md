@@ -123,6 +123,8 @@ Rendered by `node tools/sound/table.ts`: each row alone in the night's space, a 
 | `hall.damper` | That was the wind | the damper shut | at his hand | 4 | 2.06 | -4.8 | -22.4 | -18.6 | -14.8 | -20.0 | 125 | 203 | 621 | `town.shutter` 2.4 + 6.6 | [png](night/hall.damper.png) |
 | `hall.hoist` | All of it goes up | the hoist | at his hand | 4 | 9.56 | -13.2 | -23.7 | -22.6 | -21.2 | -26.9 | 63 | 96 | 576 | `hall.cold` 3.2 + 1.6 | [png](night/hall.hoist.png) |
 | `hall.beam` | Now it is lit out there | the lamp turned | at his hand | 3 | 2.28 | -10.7 | -28.0 | -24.5 | -22.1 | -22.2 | 1000 | 365 | 551 | `hall.cord` 2.5 + 5.2 | [png](night/hall.beam.png) |
+| `hall.smoke` | It draws: that goes up everywhere | the flue opened | at his hand | 3 | 7.35 | -8.4 | -29.0 | -26.3 | -21.0 | -23.2 | 250 | 306 | 812 | `train.brakes` 3.4 + 6.4 | [png](night/hall.smoke.png) |
+| `hall.bell` | All of them heard that | the bell rung | at his hand | 4 | 3.85 | -13.2 | -26.8 | -22.7 | -20.0 | -20.0 | 1000 | 737 | 541 | `find.tune` 2.7 + 5.5 | [png](night/hall.bell.png) |
 | `crank.torn` | The wind has it | the siren's crank held with the damper open | at his hand | 4 | 1.40 | -6.2 | -24.4 | -23.2 | -17.6 | -28.1 | 125 | 151 | 5 | `cable.clunk` 3.6 + 1.6 | [png](night/crank.torn.png) |
 | `hall.tap` | One of them is awake in there | every 6 s in the hatchery's hall | in it | 2 | 1.43 | -11.7 | -35.2 | -30.3 | -27.5 | -27.6 | 500 | 811 | 5 | `animal.call:velociraptor` 2.3 + 6.2 | [png](night/hall.tap.png) |
 | `hall.peep` | Something very young wants something | every 5.5 s until its lamp burns | 60 m, down the tunnels | 4 | 1.89 | -11.0 | -25.1 | -17.9 | -15.8 | -16.0 | 2000 | 2174 | 25 | `pack.chitter@20m` 1.7 + 5.8 | [png](night/hall.peep.png) |
@@ -153,7 +155,7 @@ Rendered by `node tools/sound/table.ts`: each row alone in the night's space, a 
 | `jeep.stops` | It goes no farther | jeep stops | you, in it | 2 | 1.96 | -3.6 | -18.7 | -18.0 | -15.3 | -18.8 | 63 | 227 | 296 | `animal.near:tyrannosaurus` 2.9 + 6.8 | [png](night/jeep.stops.png) |
 | `jeep.cools` | It is dead, and hot | every 1.7 s for half a minute | near it | 5 | 1.99 | -12.1 | -32.9 | -25.5 | -21.3 | -21.7 | 4000 | 3380 | 246 | `pack.chitter` 1.8 + 9.0 | [png](night/jeep.cools.png) |
 | `jeep.struck` | They are at it | jeep struck | 60 m | 2 | 1.61 | -3.2 | -20.3 | -17.1 | -13.2 | -18.7 | 125 | 135 | 5 | `jeep.coughs` 2.4 + 4.0 | [png](night/jeep.struck.png) |
-| `jeep.glass` | One of its lamps is gone | jeep dark | 60 m | 3 | 1.49 | -4.9 | -23.6 | -16.1 | -12.0 | -13.6 | 4000 | 5640 | 25 | `pack.chitter:leap` 3.2 + 5.6 | [png](night/jeep.glass.png) |
+| `jeep.glass` | One of its lamps is gone | jeep dark | 60 m | 3 | 1.49 | -4.9 | -23.6 | -16.1 | -12.0 | -13.6 | 4000 | 5640 | 25 | `pack.chitter` 3.2 + 5.6 | [png](night/jeep.glass.png) |
 | `cable.horn` | The gondola is about to move, and everything near knows it | cable horn (the lever is home) | 80 m, to an animal | 2 | 2.53 | -8.0 | -19.6 | -15.1 | -14.0 | -14.3 | 250 | 448 | 65 | `jeep.starter` 4.7 + 3.4 | [png](night/cable.horn.png) |
 | `cable.starts` | The motor runs | cable starts, wakes | 45 m, to an animal | 3 | 2.75 | -7.5 | -19.1 | -21.4 | -19.2 | -26.8 | 63 | 104 | 5 | `jeep.idles` 0.5 + 4.9 | [png](night/cable.starts.png) |
 | `cable.stops` | The motor has stopped | cable stops | the deck | 4 | 2.39 | -11.1 | -22.0 | -23.9 | -21.2 | -29.3 | 63 | 103 | 120 | `jeep.idles` 0.4 + 4.6 | [png](night/cable.stops.png) |
@@ -173,7 +175,7 @@ Rendered by `node tools/sound/table.ts`: each row alone in the night's space, a 
 | `train.rolls` | Where it is now | every 0.55 s while it is out, louder the faster | 58 m, to an animal; far, to you | 3 | 1.78 | -8.4 | -25.4 | -22.3 | -20.0 | -28.0 | 125 | 113 | 316 | `cable.idles` 1.1 + 6.5 | [png](night/train.rolls.png) |
 | `train.rush` | It comes fast | every 0.7 s off a chain, louder the faster | far | 3 | 1.88 | -12.5 | -28.8 | -22.7 | -19.4 | -19.8 | 1000 | 1441 | 351 | `fountain.falls` 3.7 + 1.7 | [png](night/train.rush.png) |
 | `train.falls` | It has gone over a crest | coaster falls | far | 2 | 3.59 | -9.4 | -27.2 | -23.1 | -18.6 | -18.9 | 1000 | 647 | 1584 | `job:3` 3.5 + 6.0 | [png](night/train.falls.png) |
-| `train.brakes` | It is home, and what followed it with it | coaster stands | far | 2 | 3.60 | -8.9 | -27.9 | -24.9 | -18.9 | -24.8 | 125 | 225 | 1689 | `breath.spent+growl` 2.9 + 10.0 | [png](night/train.brakes.png) |
+| `train.brakes` | It is home, and what followed it with it | coaster stands | far | 2 | 3.60 | -8.9 | -27.9 | -24.9 | -18.9 | -24.8 | 125 | 225 | 1689 | `hall.smoke` 3.4 + 6.4 | [png](night/train.brakes.png) |
 | `train.fills` | Its brake has no air yet | every 0.5 s within 26 m of the station until it has | the station | 4 | 0.90 | -9.7 | -27.0 | -24.8 | -22.8 | -32.5 | 63 | 100 | 5 | `cable.clunk` 4.7 + 6.4 | [png](night/train.fills.png) |
 | `train.ready` | It can be let off again | coaster ready | the station | 3 | 1.14 | -10.3 | -30.9 | -24.9 | -22.3 | -23.7 | 250 | 743 | 120 | `jeep.dead` 5.0 + 2.7 | [png](night/train.ready.png) |
 | `train.creaks` | Tall timber stands over you | now and then within 22 m of a foot of it | near it | 5 | 1.88 | -16.9 | -34.5 | -30.1 | -27.3 | -27.5 | 500 | 402 | 261 | `job.horn` 4.8 + 3.8 | [png](night/train.creaks.png) |
@@ -199,7 +201,7 @@ Rendered by `node tools/sound/table.ts`: each row alone in the night's space, a 
 | `animal.growl:velociraptor@9m-ahead-left` | It is ahead of you on your left | the rules' growl, ahead and to the left (45 degrees): the mirror of the one behind-left | from where it stands, to its bite | 1 | 2.94 | -1.4 | -21.5 | -16.5 | -13.6 | -14.4 | 2000 | 695 | 100 | `animal.growl:velociraptor@9m-ahead` 0.7 + 0.2 | [png](night/animal.growl_velociraptor@9m-ahead-left.png) |
 | `animal.growl:velociraptor@6m` | It can bite you, and will in a second | the rules' growl, in your view, in biting reach (GROWL.reachMetres) | from where it stands, to its bite | 1 | 2.06 | -3.0 | -19.4 | -14.1 | -12.2 | -12.9 | 2000 | 775 | 266 | `animal.growl:velociraptor@9m-ahead` 0.2 + 6.8 | [png](night/animal.growl_velociraptor@6m.png) |
 | `animal.growl:tyrannosaurus@12m-behind` | Something huge is behind you and will strike | the rules' growl, the big one out of your view | from where it stands, to its bite | 1 | 2.92 | -0.7 | -14.4 | -12.2 | -10.7 | -15.2 | 63 | 153 | 451 | `train.wind` 3.0 + 5.3 | [png](night/animal.growl_tyrannosaurus@12m-behind.png) |
-| `animal.prowl:velociraptor@10m` | Something awake to you is prowling there | the scene: an animal awake to you within EARS.nearMetres (PROWL) | within 18 m | 2 | 7.98 | -10.4 | -33.5 | -28.1 | -24.4 | -26.0 | 125 | 385 | 180 | `job:3` 2.0 + 13.2 | [png](night/animal.prowl_velociraptor@10m.png) |
+| `animal.prowl:velociraptor@10m` | Something awake to you is prowling there | the scene: an animal awake to you within EARS.nearMetres (PROWL) | within 18 m | 2 | 7.98 | -10.4 | -33.5 | -28.1 | -24.4 | -26.0 | 125 | 385 | 180 | `hall.smoke` 2.9 + 8.2 | [png](night/animal.prowl_velociraptor@10m.png) |
 | `breath.short` | I cannot run much longer | the scene: a run with under BREATH_LEFT.short seconds left | you | 4 | 1.87 | -14.6 | -29.6 | -26.3 | -24.0 | -24.0 | 1000 | 902 | 175 | `breath.spent` 0.5 + 9.8 | [png](night/breath.short.png) |
 | `breath.spent` | I am out of breath: I cannot run | the scene: PlayerState.winded | you, until PLAYER.secondWindSeconds are back | 3 | 2.37 | -9.9 | -27.0 | -23.6 | -18.8 | -18.8 | 1000 | 884 | 155 | `breath.short` 0.5 + 9.8 | [png](night/breath.spent.png) |
 | `breath.spent+growl` | It is behind me and will bite, and I cannot run | the scene, with the rules' growl | you; and 9 m behind | 1 | 2.37 | -4.6 | -19.7 | -17.1 | -13.6 | -17.3 | 63 | 221 | 742 | `animal.growl:velociraptor@9m-behind` 0.4 + 4.9 | [png](night/breath.spent_growl.png) |
@@ -321,7 +323,7 @@ Two rows whose third-octave profiles differ by less than 4 dB on average (colour
 - `gate.claws` and `rifle.shot`: colour 3.9 dB, shape 5.0 dB apart
 - `animal.step:triceratops` and `jeep.door`: colour 3.9 dB, shape 5.0 dB apart
 
-### Louder than they deserve (151)
+### Louder than they deserve (153)
 
 A row whose loudest moment is more than 3 LU over a row that deserves more, with the one it outshouts most and how many it outshouts.
 
@@ -402,32 +404,34 @@ A row whose loudest moment is more than 3 LU over a row that deserves more, with
 - `find.flare` is 10.7 LU over `hall.give` (and 69 more)
 - `find.lets` is 3.5 LU over `hall.give` (and 0 more)
 - `hall.cord` is 7.1 LU over `hall.give` (and 3 more)
-- `hall.feed` is 13.3 LU over `hall.give` (and 53 more)
-- `hall.damper` is 15.5 LU over `hall.give` (and 81 more)
+- `hall.feed` is 13.3 LU over `hall.give` (and 54 more)
+- `hall.damper` is 15.5 LU over `hall.give` (and 82 more)
 - `hall.hoist` is 9.2 LU over `hall.give` (and 20 more)
 - `hall.beam` is 8.2 LU over `hall.give` (and 5 more)
-- `crank.torn` is 12.7 LU over `hall.give` (and 48 more)
-- `hall.peep` is 14.6 LU over `hall.give` (and 74 more)
-- `hall.turns` is 13.2 LU over `hall.give` (and 52 more)
-- `over.herd` is 15.7 LU over `hall.give` (and 86 more)
-- `over.mother` is 16.1 LU over `hall.give` (and 86 more)
-- `over.looks` is 13.9 LU over `hall.give` (and 59 more)
-- `over.pack` is 12.5 LU over `hall.give` (and 46 more)
+- `hall.smoke` is 9.4 LU over `hall.give` (and 7 more)
+- `hall.bell` is 10.3 LU over `hall.give` (and 28 more)
+- `crank.torn` is 12.7 LU over `hall.give` (and 49 more)
+- `hall.peep` is 14.6 LU over `hall.give` (and 75 more)
+- `hall.turns` is 13.2 LU over `hall.give` (and 53 more)
+- `over.herd` is 15.7 LU over `hall.give` (and 87 more)
+- `over.mother` is 16.1 LU over `hall.give` (and 87 more)
+- `over.looks` is 13.9 LU over `hall.give` (and 60 more)
+- `over.pack` is 12.5 LU over `hall.give` (and 47 more)
 - `over.wings` is 9.7 LU over `hall.give` (and 24 more)
-- `way.paces` is 14.6 LU over `hall.give` (and 74 more)
+- `way.paces` is 14.6 LU over `hall.give` (and 75 more)
 - `way.scurry` is 3.8 LU over `hall.give` (and 0 more)
 - `way.knock` is 12.4 LU over `hall.give` (and 46 more)
-- `way.steam` is 15.3 LU over `hall.give` (and 133 more)
-- `way.speaker` is 13.8 LU over `hall.give` (and 58 more)
+- `way.steam` is 15.3 LU over `hall.give` (and 135 more)
+- `way.speaker` is 13.8 LU over `hall.give` (and 59 more)
 - `way.cart` is 11.1 LU over `hall.give` (and 12 more)
-- `way.phone` is 14.4 LU over `hall.give` (and 70 more)
+- `way.phone` is 14.4 LU over `hall.give` (and 71 more)
 - `jeep.dead` is 8.6 LU over `hall.give` (and 5 more)
 - `jeep.starter` is 7.9 LU over `hall.give` (and 3 more)
 - `jeep.coughs` is 12.0 LU over `hall.give` (and 14 more)
 - `jeep.catches` is 8.4 LU over `pane.gives` (and 9 more)
 - `jeep.idles` is 11.9 LU over `hall.give` (and 87 more)
-- `jeep.rolls` is 14.4 LU over `hall.give` (and 122 more)
-- `jeep.drives` is 16.6 LU over `hall.give` (and 148 more)
+- `jeep.rolls` is 14.4 LU over `hall.give` (and 124 more)
+- `jeep.drives` is 16.6 LU over `hall.give` (and 150 more)
 - `jeep.stops` is 4.1 LU over `pane.gives` (and 0 more)
 - `jeep.cools` is 9.1 LU over `hall.give` (and 48 more)
 - `jeep.struck` is 6.2 LU over `pane.gives` (and 1 more)
@@ -460,7 +464,7 @@ A row whose loudest moment is more than 3 LU over a row that deserves more, with
 - `animal.overhead:velociraptor` is 3.2 LU over `hall.give` (and 0 more)
 - `animal.stumble:triceratops` is 13.6 LU over `hall.give` (and 19 more)
 - `animal.slur:triceratops` is 5.9 LU over `hall.give` (and 2 more)
-- `animal.overhead:triceratops` is 14.2 LU over `hall.give` (and 68 more)
+- `animal.overhead:triceratops` is 14.2 LU over `hall.give` (and 69 more)
 - `breath.short` is 6.4 LU over `hall.give` (and 2 more)
 - `breath.spent` is 11.6 LU over `hall.give` (and 13 more)
 - `player.hurt:breath` is 3.5 LU over `hall.give` (and 0 more)
@@ -468,7 +472,7 @@ A row whose loudest moment is more than 3 LU over a row that deserves more, with
 - `animal.hiss:found` is 6.3 LU over `pane.gives` (and 1 more)
 - `animal.hiss:roused` is 5.2 LU over `pane.gives` (and 0 more)
 - `animal.feed:velociraptor` is 7.3 LU over `hall.give` (and 5 more)
-- `animal.limp:triceratops` is 13.0 LU over `hall.give` (and 51 more)
+- `animal.limp:triceratops` is 13.0 LU over `hall.give` (and 52 more)
 - `animal.limp:velociraptor:run` is 12.1 LU over `hall.give` (and 14 more)
 - `pack.follow:3` is 5.7 LU over `hall.give` (and 1 more)
 - `pack.follow@16m:ahead` is 4.2 LU over `hall.give` (and 0 more)

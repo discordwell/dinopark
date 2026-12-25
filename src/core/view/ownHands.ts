@@ -37,7 +37,9 @@ function reachOf(act: BreachAct, caps: readonly Keycap[], hold: number | null, s
   const { breach: b, level } = act
   const usable = usableOf(level, b)
   // What it has tried and found shut it does not go out to again.
-  const u = usable?.kind === 'locked' && !b.useHeld && b.hands?.tried?.includes(triedAs(usable.thing)) === true ? null : usable
+  // Nor to a wreck, by a hut or on the road: a jeep that goes has its bell and its lamps, and the hand is for that one (R369, R370; far-5, 149: "wasted"). E at a wreck is answered all the same.
+  const passed = usable?.kind === 'locked' && !b.useHeld && (usable.thing.what === 'car' || b.hands?.tried?.includes(triedAs(usable.thing)) === true)
+  const u = passed ? null : usable
   if (u !== null) {
     switch (u.kind) {
       case 'lever': {

@@ -435,7 +435,7 @@ export function drawnAlone(land: LandLevel, s: LandStand | LandRun): T.Mesh {
 }
 
 /** How far a stand's foot leans with its ground (rests.ts): a trunk lies as the bank lies, a pile a little; masonry and iron stand upright. */
-const LEANS: Partial<Readonly<Record<LandStand['kind'], number>>> = { log: 1, rock: 0.35, stack: 0.2, crates: 0.16, slab: 0.16, skip: 0.1 }
+const LEANS: Partial<Readonly<Record<LandStand['kind'], number>>> = { log: 1, rock: 0.35, stack: 0.2, crates: 0.16, slab: 0.16 }
 /** An area's sign on a lamp's post is drawn so much larger than it was made: at its own size it was lost at thirty paces. */
 const LAMP_SIGN = 1.5
 /** What people set down by the road stands as they set it. */
@@ -451,6 +451,7 @@ function stand(m: Cut, g: Ground, s: LandStand): void {
   if (s.kind === 'reeds') return reeds(m, g, s, r)
   const over = (x: number, z: number): number => surfaceAt(g, x, z), y = over(s.at.x, s.at.z), from = m.vertexCount
   upright(m, s, y, r)
+  if (s.end !== undefined) paintedEnd(m, s, y)
   // Then it goes over with the slope, and its foot's corners into the ground under each, so that no side of it hangs over a bank.
   const lie = lieOn(over, s.at, s.yaw, { half: { x: (s.half ?? 0) + s.radius * 0.8, z: s.radius * 0.8 }, leans: s.look === undefined ? (LEANS[s.kind] ?? 0) : LOOK_LEANS[s.look.piece], sinks: 0 })
   const [b, c, d] = [Math.tan(lie.tilt), Math.cos(s.yaw), Math.sin(s.yaw)], a = Math.tan(lie.roll) / Math.cos(lie.tilt)
@@ -463,6 +464,19 @@ function settle(m: Cut, from: number, over: (x: number, z: number) => number, ri
   let low = Infinity
   m.reshape((p) => { low = Math.min(low, p[1]); return p }, from)
   m.reshape(([x, y, z]) => { const on = y + rise(x, z); return [x, y > low + foot ? on : Math.min(on, over(x, z) - 0.06), z] }, from)
+}
+
+/** The end of what reaches into a walk, painted by turns as a drop's edge is, so that it is seen from some steps off whatever stands behind it. */
+function paintedEnd(m: Cut, s: LandStand, y: number): void {
+  // Against the end of what is drawn there: slabs are laid unevenly, a trunk is cut off at its half.
+  const half = s.half ?? 0, reach = s.kind === 'slab' ? (half + s.radius * 0.8) * 0.94 : s.kind === 'log' ? half + 0.03 : half + s.radius * 0.88
+  const [x, d, bands] = [s.end! * reach, s.radius * (s.kind === 'log' ? 0.8 : 0.9), 4], high = Math.min(1.15, s.top * 0.8)
+  m.at([s.at.x, y, s.at.z], s.yaw, () => {
+    for (let k = 0; k < bands; k++) {
+      m.surface = k % 2 === 0 ? tile.lip : tile.enamel
+      m.box(k % 2 === 0 ? INK.painted : INK.tarred, x, 0.32 + ((k + 0.5) * (high - 0.2)) / bands, 0, 0.16, (high - 0.2) / bands, 2 * d)
+    }
+  })
 }
 
 function upright(m: Cut, s: LandStand, y: number, r: () => number): void {
