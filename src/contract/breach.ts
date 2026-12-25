@@ -990,6 +990,8 @@ export type BreachEvent =
   | {
       readonly kind: 'guardSaves'
       readonly member: MemberId
+      /** R372: he took this bite for you, and the wound you had is still to be seen to. */
+      readonly hurtStill?: true
       /** 'opening': the raptor in the command center (R334), which is no actor of the night's. */
       readonly by: ActorId | 'headline' | 'opening'
       readonly at: Vec2

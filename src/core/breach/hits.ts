@@ -103,6 +103,7 @@ export function resolveHits(state: BreachState, level: BreachLevel, hits: Animal
   const save: BreachEvent = {
     kind: 'guardSaves',
     member,
+    ...(b.hands === undefined ? {} : { hurtStill: true as const }),
     by: landing.by,
     at: lay.at,
     from,

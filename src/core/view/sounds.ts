@@ -604,6 +604,7 @@ export function saveCues(e: GuardSaves, striker: Vec2, you?: { readonly at: Vec2
     ...(scene.kind === 'stun'
       ? [at('member.die', ground(e.at), shot + down - S.landsBefore), at('animal.fall', ground(lies), shot + down)]
       : [at('member.die', ground(e.at), shot + down), at('animal.die', ground(lies), shot + down)]),
-    at('player.mend.quiet', null, shot + down + S.wellAfter),
+    // R372: with hands of his own he is as hurt as he was, and nothing in his breath says otherwise.
+    ...(e.hurtStill === true ? [] : [at('player.mend.quiet', null, shot + down + S.wellAfter)]),
   ]
 }
