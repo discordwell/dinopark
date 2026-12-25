@@ -218,6 +218,11 @@ describe('the night animals', () => {
     frame(10.25, [dead, ...shot(13).map((e) => ({ ...e, key: e.key.replace('900', '990') }))], 'actor:6')
     const falling = place(actors, dead)
     expect(top(falling)).toBeGreaterThan(top(lying) + 0.2)
+    // It goes down from how it ran: it never stands up first (playtest far-5, 1873).
+    const ran = getAsset('animal.velociraptor', assetSpec('animal.velociraptor').size, 0, 'breach')
+    made.push(ran)
+    ran.setPose('run', 0.2)
+    expect(top(falling)).toBeLessThan(top(ran))
     frame(10.25 + HIT_READ.fallSeconds)
     const down = place(actors, dead)
     expect(top(down)).toBeCloseTo(top(lying), 5)

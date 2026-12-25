@@ -15,6 +15,7 @@ import { NIGHT_PRINT } from '../../core/data/look.ts'
 import { alongWay, bollardOn, goesUp, groundOf, intoTheCut, noise, openBrink, pavedAt, railsOf, sampleAt, sidesOf, surfaceAt, trestlesOf, upLampOf, type Ground } from '../../core/land/ground.ts'
 import { BALE, bedsOf, coursesOf, rockMake } from '../../core/land/bodies.ts'
 import { lieOn } from '../../core/land/rests.ts'
+import { ROAD_BODY, roadside } from '../../assets/looks/brochure/roadside/index.ts'
 import { chute, crates, feed, hedge, mark, rubble, slabs, slip } from './landPieces.ts'
 
 /** The side of one patch, metres: the view takes in or leaves out whole patches. */
@@ -97,7 +98,7 @@ const NEAR = { made: 62, gone: 130 } as const
 /** A tall mark is lost in the lit air by here (tile.wicket). */
 const MARK_SEEN = 57
 /** The far land: a square of it, metres; how far it lies under the ground it stands for, by which the near ground covers it; no piece where the land lies lower than this, for a ray that runs down meets the ground there without one (illumination.ts `air`). */
-const FAR_LAND = { every: 8, under: 0.3, from: 0.5 } as const
+const FAR_LAND = { every: 12, under: 0.3, from: 0.5 } as const
 /** The milliseconds of a frame given to cutting the next patch: at a run it is whole thirty metres before it can be seen. */
 const CUT_MS = 2
 
@@ -139,6 +140,7 @@ export function createLand(land: Ground['land'], wells: SceneryView['wells'] = [
   for (const s of land.stands) if (s.kind !== 'mark') put(s.at.x, s.at.z, (m) => stand(m, g, s))
   const far = farLand(g, press)
   if (far !== null) group.add(far)
+  for (const l of land.lamps) if (l.look !== undefined) put(l.at.x, l.at.z, (m) => m.at([l.at.x, surfaceAt(g, l.at.x, l.at.z), l.at.z], l.along ?? 0, () => roadside.draw(m, l.look!.of, 'lamp', Math.round(l.at.x * 7) % 997)))
   for (const s of land.stakes ?? []) put(s.at.x, s.at.z, (m) => stake(m, surfaceAt(g, s.at.x, s.at.z), s))
   for (const c of land.crossings) put((c.a.x + c.b.x) / 2, (c.a.z + c.b.z) / 2, (m) => (c.kind === 'deck' ? footbridge(m, g, c) : culvert(m, c)))
   for (const r of land.runs) put((r.a.x + r.b.x) / 2, (r.a.z + r.b.z) / 2, (m) => run(m, g, r))
@@ -431,7 +433,9 @@ export function drawnAlone(land: LandLevel, s: LandStand | LandRun): T.Mesh {
 }
 
 /** How far a stand's foot leans with its ground (rests.ts): a trunk lies as the bank lies, a pile a little; masonry and iron stand upright. */
-const LEANS: Partial<Readonly<Record<LandStand['kind'], number>>> = { log: 1, stack: 0.2, crates: 0.16, slab: 0.16, skip: 0.3 }
+const LEANS: Partial<Readonly<Record<LandStand['kind'], number>>> = { log: 1, rock: 0.35, stack: 0.2, crates: 0.16, slab: 0.16, skip: 0.3 }
+/** What people set down by the road stands as they set it. */
+const LOOK_LEANS = { long: 0.6, block: 0.22, round: 0.14, wild: 0, mark: 0, lamp: 0 } as const
 /** How far up from its lowest a stand's corners are its foot, which goes down to the ground under it: a boulder's lowest bed lies tilted. */
 const FOOT = { rock: 0.5, log: 0.34, other: 0.32 } as const
 
@@ -444,7 +448,7 @@ function stand(m: Cut, g: Ground, s: LandStand): void {
   const over = (x: number, z: number): number => surfaceAt(g, x, z), y = over(s.at.x, s.at.z), from = m.vertexCount
   upright(m, s, y, r)
   // Then it goes over with the slope, and its foot's corners into the ground under each, so that no side of it hangs over a bank.
-  const lie = lieOn(over, s.at, s.yaw, { half: { x: (s.half ?? 0) + s.radius * 0.8, z: s.radius * 0.8 }, leans: LEANS[s.kind] ?? 0, sinks: 0 })
+  const lie = lieOn(over, s.at, s.yaw, { half: { x: (s.half ?? 0) + s.radius * 0.8, z: s.radius * 0.8 }, leans: s.look === undefined ? (LEANS[s.kind] ?? 0) : LOOK_LEANS[s.look.piece], sinks: 0 })
   const [b, c, d] = [Math.tan(lie.tilt), Math.cos(s.yaw), Math.sin(s.yaw)], a = Math.tan(lie.roll) / Math.cos(lie.tilt)
   const rise = (x: number, z: number): number => { const [dx, dz] = [x - s.at.x, z - s.at.z]; return a * (dx * c - dz * d) + b * (dx * d + dz * c) }
   settle(m, from, over, rise, FOOT[s.kind === 'rock' || s.kind === 'log' ? s.kind : 'other'])
@@ -459,6 +463,12 @@ function settle(m: Cut, from: number, over: (x: number, z: number) => number, ri
 
 function upright(m: Cut, s: LandStand, y: number, r: () => number): void {
   const seed = Math.floor(r() * 997)
+  if (s.look !== undefined && s.look.piece !== 'lamp') {
+    // R370: whose land it is, as long, as deep and as high as what stood there.
+    const { of, piece } = s.look, body = ROAD_BODY[piece], tall = piece === 'mark'
+    const size: V = tall ? [1, 1, 1] : [((s.half ?? 0) + s.radius) / body.x, s.top / body.top, s.radius / body.z]
+    return m.at([s.at.x, y, s.at.z], s.yaw, () => roadside.draw(m, of, piece, seed), size)
+  }
   if (s.kind === 'crates') return m.at([s.at.x, y, s.at.z], s.yaw, () => crates(m, s.half ?? 0.5, s.radius, s.top, seed, coursesOf(s)))
   if (s.kind === 'slab') return m.at([s.at.x, y, s.at.z], s.yaw, () => slabs(m, s.half ?? 1, s.radius, s.top, seed))
   if (s.kind === 'mark') return m.at([s.at.x, y, s.at.z], s.yaw, () => mark(m, s.of!, seed))

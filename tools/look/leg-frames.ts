@@ -3,6 +3,7 @@
 //   --leg   legs begun: 0 the landing, 1 the road out of it, 2 the next area, and so on
 //   --eyes  `ARM/S[,SIDE][,TURN]` on a road, S metres along an arm, SIDE to the right of its middle, turned TURN degrees to the right of the way it goes;
 //           `x,z>x,z[,y]` from a place to a place y metres over its ground; `KIND:N[:FAR]` the Nth of the land's stands of a kind (land.stands), those on the steepest ground first, from 5 metres (FAR) down the slope;
+//           `look:AREA:PIECE:FAR` one of an area's own things by a road (R370); `stall:0` before the half door of the area's stall, `stall:1` inside it;
 //           `hut:N:FAR` a hut from FAR metres off along the road or the walk; `mark:N:FAR` a tall mark the same
 //   --states  only writes dist/look-states/NAME.json with him at the first eye, to be played from (tools/proof/hand.ts, ?state=look-states/NAME.json)
 import { mkdir, writeFile } from 'node:fs/promises'
@@ -53,6 +54,16 @@ function eyeOf(name: string): Eye {
   }
   const [kind, nth = '0', off] = name.split(':') as [string, string?, string?], n = Number(nth)
   if (kind === 'hut') return fromAfar(cellCentreWorld(level.stations[n % level.stations.length]!.cell, level.cellWorldMetres), Number(off ?? 40), 1.6)
+  if (kind === 'look') {
+    // `look:AREA:PIECE:FAR`: one of an area's own things by the road.
+    const [, of, piece, far = '12'] = name.split(':'), of1 = land.stands.filter((s) => s.look?.of === of && s.look?.piece === piece)
+    return fromAfar(of1[Math.floor(of1.length / 2)]!.at, Number(far), piece === 'mark' ? 4 : 0.8)
+  }
+  if (kind === 'stall') {
+    // Before its half door, and from the door over its floor.
+    const h = level.rooms!.flatMap((r) => r.hatches).find((q) => q.stall !== undefined)!, { at, inside, outside } = h.gate, k = n === 0 ? 2.2 : -0.6
+    return toward({ x: at.x + (outside.x - inside.x) * k, z: at.z + (outside.z - inside.z) * k }, h.bed!, n === 0 ? 1.6 : 0.6)
+  }
   if (kind === 'mark') return fromAfar(land.stands.filter((s) => s.kind === 'mark')[n]!.at, Number(off ?? 45), 4)
   const slope = (p: P): P => ({ x: surfaceAt(g, p.x - 1.2, p.z) - surfaceAt(g, p.x + 1.2, p.z), z: surfaceAt(g, p.x, p.z - 1.2) - surfaceAt(g, p.x, p.z + 1.2) })
   const steep = land.stands.filter((s) => s.kind === kind).map((s) => ({ s, down: slope(s.at) })).sort((a, b) => Math.hypot(b.down.x, b.down.z) - Math.hypot(a.down.x, a.down.z))
