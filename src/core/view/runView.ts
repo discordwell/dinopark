@@ -5,14 +5,15 @@
  */
 import type { SpeciesId } from '../../contract/park.ts'
 import { hasCome, statueOf } from '../frontback/pieces.ts'
-import { PLATE, PRETTY_SAYS, RESTING, STATUE_SAYS } from './gardenWords.ts'
+import { PIECE_NAME, PLATE, PRETTY_SAYS, RESTING, STATUE_SAYS } from './gardenWords.ts'
 import { cornerSays } from './cornerWords.ts'
 import { momentTold } from './momentWords.ts'
 import { onTheSpot } from '../frontback/moments.ts'
 import { cornersOf } from '../frontback/corners.ts'
 import { BRIDGE, FB_FENCE, FB_SPECIES, MOVE, NEAR_MISS, NOVELTY, ROUNDS, TOWER, type PartyId } from '../data/frontBack.ts'
 import { CELL_WORLD_METRES } from '../data/scale.ts'
-import { SCENERY_SELLS } from '../data/scenery.ts'
+import { FURNISHED_BY_HAND, SCENERY_SELLS } from '../data/scenery.ts'
+import { atItsRail, furnished } from '../frontback/furnish.ts'
 import { WALK } from '../data/corners.ts'
 import { LINE as GONDOLA } from '../data/gondola.ts'
 import { MOVE_CLOCK } from '../data/theMove.ts'
@@ -546,6 +547,8 @@ export interface AnimalView {
   readonly justSet?: { readonly turns: boolean; readonly turn: string; readonly back: string }
   /** What its electric fence brings back, taken down: on the island what it cost, in the zoo nothing but its cost a day. */
   readonly unfenceM?: number
+  /** R376: what is not yet at its rail of shade, post, rack and pool, set there at once, for one who has furnished two others by hand; and the guests a day that brings. */
+  readonly furnish: { readonly what: string; readonly priceM: number; readonly affordable: boolean; readonly guests: number } | null
 }
 
 interface Upgrade {
@@ -569,6 +572,24 @@ function towerOf(park: FbPark, pen: number, lit: boolean): Upgrade {
   return out
 }
 
+const railsOf = new WeakMap<FbPark, Map<number, Omit<NonNullable<AnimalView['furnish']>, 'affordable'> | null>>()
+/** `elsewhere`: the rails he has furnished in other areas of the island. */
+function railOffer(park: FbPark, pen: number, cashM: number, elsewhere: number): AnimalView['furnish'] {
+  let known = railsOf.get(park)
+  if (!known) railsOf.set(park, (known = new Map()))
+  const key = pen * (FURNISHED_BY_HAND + 1) + Math.min(elsewhere, FURNISHED_BY_HAND)
+  let out = known.get(key)
+  if (out === undefined) {
+    const all = furnished(park) + elsewhere >= FURNISHED_BY_HAND ? atItsRail(park, pen) : null, set = all && act({ ...park, cashM: 1e6 }, all)
+    out = all && set?.ok ? { what: listOf(FURNITURE_SAID.filter((k) => all.put.some((p) => p.kind === k)).map((k) => PIECE_NAME[k].toLowerCase())), priceM: set.priceM, guests: Math.round(drawsOf(set.park) - drawsOf(park)) } : null
+    known.set(key, out)
+  }
+  return out && { ...out, affordable: out.priceM <= cashM }
+}
+/** The order he sets them in, and says them. */
+const FURNITURE_SAID = ['shade', 'post', 'rack', 'pool'] as const
+const listOf = (all: readonly string[]): string => (all.length < 2 ? all.join('') : `${all.slice(0, -1).join(', ')} and ${all.at(-1)}`)
+
 /** The walk to a pen in the pen's own look: its price, or less than nothing for one that has it. */
 function walkOffer(park: FbPark, p: FbPen, cashM: number): AnimalView['walk'] {
   const { front } = penEnds(p)
@@ -577,8 +598,8 @@ function walkOffer(park: FbPark, p: FbPen, cashM: number): AnimalView['walk'] {
   return { priceM, affordable: priceM <= cashM }
 }
 
-/** `frame`: the screen's own reading of the park (its signs, mends and the advisor's need). */
-export function animalView(run: Run, pen: number, doing: { readonly what: Doing; readonly there: boolean } | null, frame: Pick<FbFrame, 'signs' | 'mends' | 'need'>): AnimalView | null {
+/** `frame`: the screen's own reading of the park (its signs, mends and the advisor's need); `elsewhere`: rails furnished on ground that is not this park. */
+export function animalView(run: Run, pen: number, doing: { readonly what: Doing; readonly there: boolean } | null, frame: Pick<FbFrame, 'signs' | 'mends' | 'need'>, elsewhere = 0): AnimalView | null {
   const p = penById(run.park, pen), says = penSays(run, pen)
   if (!p || !says) return null
   const cash = cashOf(run) + 1e-9
@@ -599,7 +620,7 @@ export function animalView(run: Run, pen: number, doing: { readonly what: Doing;
     fenced: p.fence === 'electric', ...(p.fence === 'electric' ? { unfenceM: 0 } : {}), stopped: run.holds?.filter((h) => h.pen === p.id).length ?? 0,
     // The money is the clock's, which has run on since the park was last built in.
     tower: tower.offer ? { ...tower, offer: { ...tower.offer, affordable: tower.offer.priceM <= cash } } : tower, towerBrings: brings, towerShares: shares, towerWanted: frame.need.kind === 'tower' && frame.need.pen === pen,
-    moveM: MOVE.priceM, sellM: FB_SPECIES[p.species].priceM * MOVE.sellShare,
+    moveM: MOVE.priceM, sellM: FB_SPECIES[p.species].priceM * MOVE.sellShare, furnish: railOffer(run.park, pen, cash, elsewhere),
   }
 }
 

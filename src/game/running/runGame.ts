@@ -46,6 +46,7 @@ import { cornersOf, wearsAt } from '../../core/frontback/corners.ts'
 import { cellCentre, wornBy } from '../builder/fbScene.ts'
 import { mountFbScreen, shutLine, type FbPhase } from '../builder/fbScreen.ts'
 import { landingOf } from '../../core/frontback/move.ts'
+import { atItsRail } from '../../core/frontback/furnish.ts'
 import { saidInOrder } from '../move/said.ts'
 import type { PaletteTab, Shelf } from '../builder/shelves.ts'
 import { MOVE_WORDS } from '../move/moveWords.ts'
@@ -498,6 +499,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     tower: (pen) => void doAct({ type: 'tower', id: pen }),
     fence: (pen) => void doAct({ type: 'fence', id: pen, fence: 'electric' }),
     unfence: (pen) => void doAct({ type: 'fence', id: pen, fence: 'wire' }),
+    furnish(pen) { const all = atItsRail(run.park, pen); if (all && doAct(all)) sound?.play('ui.place') },
     dress: (pen, look) => void doAct({ type: 'dress', id: pen, look }),
     dressing(id, left, right) {
       const pen = penById(run.park, id), wall = Math.min(innerWidth, ...hud.right.map((el) => el.getBoundingClientRect()).filter((b) => b.width > 0).map((b) => b.left)), shelf = overlay.querySelector('.fb-pal')?.getBoundingClientRect().right ?? 0
@@ -860,7 +862,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   /** For the test page's `&escape=held`: the first animal behind an electric fence tries it. */
   const wiredNow = (): Case | null => { const p = quiet < ASKED_GAP ? undefined : run.park.pens.find((x) => x.fence === 'electric'); return p ? { kind: 'hunter', pens: [p.id], rain: false, seed: 1 } : null }
   const escapes = (): void => {
-    if (run.escape || options.escape === 'none') return
+    // Nor in the middle of a test ride: it waits until that has come home (day-3: a breakout cut off the first ride of the coaster he had just built).
+    if (run.escape || options.escape === 'none' || rides.testing()) return
     const asked = options.escape === 'held' ? wiredNow() : options.escape ? askedFor(options.escape) : null, due = options.escape ? asked && { case: asked, held: options.escape === 'held' ? asked.pens[0]! : null } : dueEscape(run, quiet)
     if (!due) return
     if (due.held === null) return void take({ tick: run.tick, kind: 'out', case: due.case })

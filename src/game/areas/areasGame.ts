@@ -46,6 +46,7 @@ import { wishNow } from '../../core/areas/wishes.ts'
 import { commander } from '../../core/control/commanders.ts'
 import { playEscape } from '../../core/control/escape.ts'
 import { resultOf, type EscapeResult } from '../../core/control/result.ts'
+import { atItsRail } from '../../core/frontback/furnish.ts'
 import { isRide } from '../../core/frontback/rides.ts'
 import { H, N, TURNS, W, buildingsOf, cellOf, endsOf, isPath, penById, penEnds, sideOf, squareCells, xOf, yOf, type Had, type Turn } from '../../core/frontback/park.ts'
 import { isleDay, momentsOf } from '../../core/frontback/moments.ts'
@@ -489,6 +490,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (r.escape || r.cut) return
     if (ofDay(r.tick) === 0) start.onSoon?.(r, false)
     if (bigNow(r, quiet)) { enterNow({ tick: r.tick, kind: 'big' }); return }
+    // As in the zoo, a test ride comes home first.
+    if (lines.has(active) && lines.now().testing()) return
     const c = dueOut(r, quiet)
     if (!c) return
     if (c.held === null) return void enterNow({ tick: r.tick, kind: 'out', area: c.area, case: c.case })
@@ -905,6 +908,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     tower: (id) => { if (site$({ type: 'tower', id })) sound('build.tower') },
     fence: (id) => { if (site$({ type: 'fence', id, fence: 'electric' })) sound('ui.place') },
     unfence: (id) => { if (site$({ type: 'fence', id, fence: 'wire' })) sound('island.coin') },
+    furnish(id) { const all = atItsRail(areaOf(r.isle, active)!.site, id); if (all && site$(all)) sound('ui.place') },
     dress: (id, look) => { if (site$({ type: 'dress', id, look })) sound('ui.click') },
     dressing(id, left, right) {
       const pen = penById(areaOf(r.isle, active)!.site, id), shelf = ui.panels[0]?.getBoundingClientRect().right ?? 0
