@@ -24,6 +24,7 @@ import type { IslePlayer } from '../../src/core/areas/players.ts'
 import type { Isle } from '../../src/core/areas/state.ts'
 import { landingZoo } from '../../src/core/areas/zoo.ts'
 import { nightLost } from '../../src/core/breach/hits.ts'
+import { withOneNight } from '../../src/core/breach/oneNight.ts'
 import { clearBelow, crankAt, ladderAt, machineAt, tunnelLegs } from '../../src/core/breach/roomPlace.ts'
 import { shutOff, walksOf } from '../../src/core/breach/wayThrough.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
@@ -32,9 +33,10 @@ import { signedDistance } from '../../src/core/geom/shapes.ts'
 import { add, distance, forward, scale, type Vec2 } from '../../src/core/geom/vec2.ts'
 import { groundAt, inTheWay, isEdge, spotOf, worldOf } from '../../src/core/ground/world.ts'
 import { netOf, nodeNear } from '../../src/core/ground/ways.ts'
-import { goalsOf, startJourney } from '../../src/core/journey/areas.ts'
-import { cutJourney, layLeg, onToLeg } from '../../src/core/journey/legs.ts'
+import { goalsOf } from '../../src/core/journey/areas.ts'
+import { cutJourney, layingOf, onToLeg } from '../../src/core/journey/legs.ts'
 import { pointAlong } from '../../src/core/journey/roadLine.ts'
+import { atTheDoor } from '../../src/core/testing/cut.ts'
 import { getsAway, getsOff, goesOn, stoodAt, turnTo } from './getsOff.ts'
 import { seedsOf } from './one-night.ts'
 
@@ -181,8 +183,11 @@ const CHECKS: Readonly<Record<Check, (act: BreachAct) => Found[]>> = { reach, ga
 
 /** The legs of one night on the island, from each fork by the arm its number says. */
 function* legsOf(isle: Isle, seed: number): Generator<readonly [string, BreachAct]> {
-  if (cutJourney(isle) === null) return
-  let act = onToLeg(isle, layLeg(isle, startJourney(isle)), 0)
+  const cut = cutJourney(isle)
+  if (cut === null) return
+  // The landing as he has it once its first scene is over: where he begins again there is before the guard post.
+  const landed: BreachAct = { ...withOneNight(atTheDoor(cut.act), { built: cut.built, how: layingOf(isle, cut.act.journey!) }), journey: cut.act.journey! }
+  let act = onToLeg(isle, landed, 0)
   for (let n = 0; ; n++) {
     const { leg } = act.journey!
     yield [leg.kind === 'area' ? leg.area : `road from ${leg.road.from}`, act]
