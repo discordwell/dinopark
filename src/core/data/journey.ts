@@ -124,7 +124,7 @@ export const WORSE = {
   dead: [0, 3, 7, 12],
   apart: 22,
   /** The first keeper of them, and one in so many after him, has a dressing in his pack, the white cross on it (far-4, 4749 to 4774: "a first-aid case on her chest, and I am bleeding ... I felt mocked": none had). */
-  aidEvery: 4,
+  aidEvery: 12,
   /** The most pens that may stand open to anyone among a hall's, in place of one. */
   ways: [1, 2, 3, 4],
   /** What a pen that stands open costs in that choice for every so many metres it lies farther from the gate than the nearest pen. */

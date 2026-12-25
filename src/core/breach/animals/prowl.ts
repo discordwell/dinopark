@@ -163,6 +163,8 @@ export function thinkProwl(level: BreachLevel, input: AnimalTickInput, minds: re
   const called = new Map<PackId, 'goes' | 'looks'>()
   const loud = sounds.find((s) => s.kind === 'shot' || s.kind === 'horn')
   if (loud !== undefined) {
+    // R372: that bang tells those that know it where he is, from farther off, and two pairs come and lie about him in place of one that walks up to it.
+    const knows = input.learned !== undefined && loud.kind === 'shot', heard = knows ? Math.max(loud.metres, P.learns.shotMetres) : loud.metres
     // A pen's pair goes to what is in its pen, and lifts its head at the rest; asleep or eating it is woken by stepPens.
     for (const m of minds) {
       const round = roundOf(level, m.pack)!
@@ -171,9 +173,9 @@ export function thinkProwl(level: BreachLevel, input: AnimalTickInput, minds: re
     }
     const near = minds.filter((m) => m.knows !== 'coming' && m.knows !== 'searching' && m.knows !== 'shy' && roundOf(level, m.pack)!.pen === undefined)
       .map((m) => ({ m, d: Math.min(Infinity, ...(members.get(m.pack) ?? []).map((a) => distance(a.at, loud.at))) }))
-      .filter((x) => x.d <= loud.metres).sort((x, y) => x.d - y.d || x.m.pack - y.m.pack)
+      .filter((x) => x.d <= heard).sort((x, y) => x.d - y.d || x.m.pack - y.m.pack)
     if (near[0] !== undefined) called.set(near[0].m.pack, 'goes')
-    if (near[1] !== undefined && loud.kind === 'shot') called.set(near[1].m.pack, 'looks')
+    if (near[1] !== undefined && loud.kind === 'shot') called.set(near[1].m.pack, knows ? 'goes' : 'looks')
   }
   // The last end of the night he had: two that leave off in one tick differ as well.
   let last = lastEnd(minds)?.how
