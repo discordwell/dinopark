@@ -34,8 +34,10 @@ export const FELT = {
    */
   shown: {
     shut: 33, open: 54, begins: [38, 64], ahead: 26, over: [18, 26, 36], deeper: [0, 8, -8, 16], metres: [24, 66], nearest: 23, picture: 0.56, least: 4, every: 0.8, legs: 1.9, head: 4.6, shoulders: 3.2, sky: 2, enough: 7.5,
-    /** To be there before him it looks at one of these `places` a time, metres down the way he is on (within `onWay` of it; else straight before him, `straightOn` at most), and stands `waits` metres ahead of and beside it. Going there it `passes` no nearer to him, and may come `lateSeconds` after him. */
-    places: [30, 45, 60, 75, 90, 110], onWay: 14, straightOn: 30, waits: { ahead: [44, 36, 52], aside: [-20, 20, -30, 30, -12, 12], seconds: 20 }, passes: 30, lateSeconds: 5,
+    /** To be there before him it looks at these `places` in turn, metres down the way he is on (within `onWay` of it; else straight before him, `straightOn` at most), and stands `waits` metres ahead of and beside it. Going there it `passes` no nearer to him, may come `lateSeconds` after him, and `runs` so fast where he cannot hear it. */
+    places: [40, 80, 60, 100, 50, 120, 70, 140, 30], onWay: 14, straightOn: 30, waits: { ahead: [44, 36, 52], aside: [-20, 20, -30, 30, -12, 12], seconds: 50 }, passes: 32, lateSeconds: 4, runs: 8,
+    /** Till it is shown it keeps no farther off than this, and no nearer. */
+    about: { metres: 85, near: 45 },
     /**
      * On its line it goes straight, over what is no higher than `over`, through planting `planted` metres high, up and down a `bank` in one pace, as `wide` to each side and as `tall` as it is, looked at
      * `every` so many metres. Its feet are where the ground is on the whole under a body so `long` to either side, and go up and down at `climbs` metres a second; it `turns` so many degrees a second.

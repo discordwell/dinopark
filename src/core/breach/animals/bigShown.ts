@@ -147,21 +147,24 @@ export function heGoesTo(level: BreachLevel, b: Pick<BreachState, 'player' | 're
   return { at: best.way[k]!, yaw: yawOf(best.way[k]!, best.way[Math.min(best.way.length - 1, k + 3)]!) }
 }
 
-/**
- * Where it goes to be before him: one place on his way looked at each time (`turn`), and round it the places it can come to, in time and not by him, from which it can be shown. Null: none there.
- */
-export function placeAhead(level: BreachLevel, b: Pick<BreachState, 'player' | 'relaysOn'>, big: Vec2, turn: number): Vec2 | null {
-  const metres = S.places[turn % S.places.length]!, he = heGoesTo(level, b, metres), ahead = forward(he.yaw), aside = right(he.yaw)
-  let best: { readonly at: Vec2; readonly worth: number } | null = null
-  for (const f of S.waits.ahead) for (const r of S.waits.aside) {
-    const p = add(he.at, add(scale(ahead, f), scale(aside, r)))
-    if (distance(p, b.player.at) < S.begins[0]! || distance(big, p) / BIG_ONE_NIGHT.pace.waits > metres / PLAYER.walk + S.lateSeconds) continue
-    if (distance(b.player.at, nearestOnSegment(b.player.at, big, p)) < Math.min(S.passes, distance(big, b.player.at) - 1)) continue
-    const at = bigComesTo(level, p)
-    if (at === null) continue
-    const shown = shownFrom(level, he, at)
-    if (shown !== null && (best === null || shown.worth > best.worth)) best = { at: { x: at.x, z: at.z }, worth: shown.worth }
-    if (best !== null && best.worth >= S.enough) return best.at
-  }
-  return best?.at ?? null
+/** Places it could go to be shown from: round each of `places` on his way, each of the `waits` about it. One is looked at a tick. */
+const BESIDE = S.waits.ahead.flatMap((f) => S.waits.aside.map((r) => ({ f, r })))
+
+/** Where it goes to be before him: the place whose turn it is this tick, where it can come to it in time and not by him, and be shown from there. Null: not there. */
+export function placeAhead(level: BreachLevel, b: Pick<BreachState, 'player' | 'relaysOn' | 'tick'>, big: Vec2): Vec2 | null {
+  const turn = b.tick as number, metres = S.places[Math.floor(turn / BESIDE.length) % S.places.length]!, { f, r } = BESIDE[turn % BESIDE.length]!, you = b.player.at
+  const he = heGoesTo(level, b, metres), p = add(he.at, add(scale(forward(he.yaw), f), scale(right(he.yaw), r)))
+  if (distance(p, you) < S.begins[0]! || distance(big, p) > (metres / PLAYER.walk + S.lateSeconds) * bigHurries(big, you)) return null
+  if (distance(you, nearestOnSegment(you, big, p)) < Math.min(S.passes, distance(big, you) - 1)) return null
+  const at = bigComesTo(level, p)
+  return at === null || shownFrom(level, he, at) === null ? null : { x: at.x, z: at.z }
+}
+
+/** Its pace to a place before him: out of his hearing it runs. */
+export const bigHurries = (big: Vec2, you: Vec2): number => (distance(big, you) > BIG_ONE_NIGHT.stepsHeardMetres + 4 ? S.runs : BIG_ONE_NIGHT.pace.waits)
+
+/** Whether he still comes toward where it stands. */
+export function comesToIt(level: BreachLevel, b: Pick<BreachState, 'player' | 'relaysOn'>, big: Vec2): boolean {
+  const { at } = b.player, on = sub(heGoesTo(level, b, 24).at, at), it = sub(big, at)
+  return on.x * it.x + on.z * it.z > 0
 }
