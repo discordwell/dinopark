@@ -185,7 +185,7 @@ describe('the ending card (r94, r87)', () => {
   })
 
   // far-5, 2026-12-25: "Reyes, who spoke first, is not on it. I still wonder who he is." Out of sight he was the cut's; he answered the radio, and stood in the square.
-  it('names everybody who stands in the town as alive, whatever the cut made of him', () => {
+  test('names everybody who stands in the town as alive, whatever the cut made of him', () => {
     const card = { ...ending.card, out: 'town' as const, there: [memberId(1), memberId(2)], hits: [], fates: [
       { member: memberId(0), name: 'Okafor', fate: 'culled' as const, shown: true }, { member: memberId(1), name: 'Reyes', fate: 'culled' as const, shown: false },
       { member: memberId(2), name: 'Dana', fate: 'survived' as const }, { member: memberId(5), name: 'Lindqvist', fate: 'culled' as const, shown: false },
