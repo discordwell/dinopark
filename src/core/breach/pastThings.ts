@@ -1,7 +1,7 @@
 /**
  * What stops a walker of the one night in the dark, where nothing says why (far-4, 2026-12-24: "low things that hold me with loud bumps and are hidden by my own gun: a bin, a planter, a flower box,
  * the wreck's scrap"; "the gap between the hedge and the corner post looks open and is not, ten seconds"; the same between a straw bale and a barn's wall). A wall, a fence, a gate and a house hold
- * him as they always have. What merely stands about does not: what is no higher than his waist he gets over, slowly, once he has leaned on it for a moment; what is higher he is led round where its
+ * him as they always have. What merely stands about does not: what is no higher than his waist he gets up on, once he has leaned on it for a moment, and goes on over it; what is higher he is led round where its
  * end is near; and a gap by it that is wide enough to look open lets him through, sideways and slowly. Crouched behind something he stays behind it.
  * Only his own feet ask this; how the animals walk and what hides him is not touched by it.
  */
@@ -21,7 +21,10 @@ const IN_A_HOUSE = /^built:.+:(box|cart|table|tableOver|bench|rack|bin|cage|whee
 export const standsAbout = (c: Pick<Collider, 'id'>): boolean => /^(land:(?!chute|slip)|seen:|own:|body:|trunk:|hide:|prop\.|way:wreck|hatch:|torn:)/.test(c.id) && !/gate|fence|:over:/.test(c.id) || IN_A_HOUSE.test(c.id)
 
 /** How high what a collider was laid for truly is, world metres. */
-const topOf = (c: Collider): number => c.top ?? c.band?.to ?? Infinity
+export const topOf = (c: Collider): number => c.top ?? c.band?.to ?? Infinity
+
+/** Whether its top bears one whose feet are at `feet`: no more than a step over them, or under them. */
+export const bearsHim = (c: Collider, feet: number): boolean => standsAbout(c) && topOf(c) <= feet + HEIGHTS.step + 1e-6
 
 /**
  * Whether he gets over it from ground at `ground`: what is no higher than his waist over it; and what is itself no higher than a packing case, standing by him on a bank or on the level
@@ -37,10 +40,11 @@ export function getsOver(c: Collider, ground: number): boolean {
   return top - foot <= P.over && top <= ground + P.upTo && foot <= ground + HEIGHTS.clamber.metres
 }
 
-/** What he stands on at `p` of the low things about, or -Infinity. */
-export function lowTop(set: ColliderSet, p: Vec2, ground: number): number {
+/** The highest top that bears him at `p` with his feet at `feet`, or -Infinity: whatever any part of him is over, so that he comes down clear of it. */
+export function lowTop(set: ColliderSet, p: Vec2, feet: number): number {
   let top = -Infinity
-  for (const c of collidersIn(set, { min: { x: p.x - P.foot, z: p.z - P.foot }, max: { x: p.x + P.foot, z: p.z + P.foot } }, (q) => q.blocksMove && getsOver(q, ground))) if (signedDistance(c.shape, p).distance < P.foot) top = Math.max(top, topOf(c))
+  const r = PLAYER.radius
+  for (const c of collidersIn(set, { min: { x: p.x - r, z: p.z - r }, max: { x: p.x + r, z: p.z + r } }, (q) => q.blocksMove && bearsHim(q, feet))) if (topOf(c) > top && signedDistance(c.shape, p).distance < r - 1e-3) top = topOf(c)
   return top
 }
 

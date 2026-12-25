@@ -17,7 +17,7 @@ import { walkBelow, zoneBelow } from './roomPlace.ts'
 import { aloft } from './aloft.ts'
 import { collidersIn, type ColliderSet } from '../geom/colliders.ts'
 import { signedDistance, type Collider } from '../geom/shapes.ts'
-import { getsOver, lowTop, pastThings, squeezed } from './pastThings.ts'
+import { bearsHim, getsOver, lowTop, pastThings, squeezed, topOf } from './pastThings.ts'
 import { add, distance, dot, forward, length, lerp, right, scale, sub, type Vec2 } from '../geom/vec2.ts'
 import * as exact from '../geom/exactMath.ts'
 
@@ -129,7 +129,7 @@ const NONE: ReadonlySet<string> = new Set()
 function standsUp(level: BreachLevel, player: PlayerState): boolean {
   const w = worldOf(level), feet = feetOf(level, player), tall = HEIGHTS.you.stand
   if (fitsAt(w, player.at, feet, PLAYER.radius, tall)) return true
-  const ground = underFoot(w, player.at, feet), stops = stopsAt(w, player.at, feet, tall), rest: Blocks = (c) => stops(c) && !getsOver(c, ground)
+  const ground = underFoot(w, player.at, feet), stops = stopsAt(w, player.at, feet, tall), rest: Blocks = (c) => stops(c) && !getsOver(c, ground) && !bearsHim(c, feet)
   const clear = (r: number): boolean => collidersIn(w.set, { min: { x: player.at.x - r, z: player.at.z - r }, max: { x: player.at.x + r, z: player.at.z + r } }, rest).every((c) => signedDistance(c.shape, player.at).distance >= r - 1e-3)
   return roofAt(w.land, player.at, feet) >= feet + tall && (clear(PLAYER.radius) || (squeezed(w.set, player.at, rest) && clear(HEIGHTS.past.slim)))
 }
@@ -148,14 +148,18 @@ function walkAboveGround(level: BreachLevel, player: PlayerState, delta: Vec2, i
   const was = feetOf(level, player)
   const tall = input.crouch ? HEIGHTS.you.crouch : HEIGHTS.you.stand
   const stopped = stopsAt(world, from, was, tall), stops: Blocks = gone.size === 0 ? stopped : (c) => !gone.has(c.id) && stopped(c)
-  // What only stands about gives, is led round or squeezed past (pastThings.ts).
-  const ground = underFoot(world, from, was), low = (c: Collider): boolean => getsOver(c, ground), R = PLAYER.radius
-  const climbs = !input.crouch && ((player.stoppedMetres ?? 0) >= HEIGHTS.past.leans || collidersIn(world.set, { min: { x: from.x - R, z: from.z - R }, max: { x: from.x + R, z: from.z + R } }, (c) => low(c) && stops(c)).some((c) => signedDistance(c.shape, from).distance < R - 1e-3))
-  const meets: Blocks = climbs ? (c) => stops(c) && !low(c) : stops, gap = squeezed(world.set, from, meets)
-  const plain = gap ? moveCircle(world.set, from, scale(delta, HEIGHTS.past.pace), HEIGHTS.past.slim, meets).position : slideStep(world.set, from, climbs ? scale(delta, HEIGHTS.past.pace) : delta, meets)
-  // On what is low he leans first, and is not led round it.
+  // What only stands about gives, is led round or squeezed past (pastThings.ts). A top no more than a step over his feet is a floor to him.
+  const ground = underFoot(world, from, was), R = PLAYER.radius, meets: Blocks = (c) => stops(c) && !bearsHim(c, was)
   const asked = length(delta), ahead = asked > 0 ? add(from, scale(delta, 0.12 / asked)) : from
-  const leans = !input.crouch && !climbs && collidersIn(world.set, { min: { x: ahead.x - R, z: ahead.z - R }, max: { x: ahead.x + R, z: ahead.z + R } }, (c) => low(c) && stops(c)).some((c) => signedDistance(c.shape, ahead).distance < R)
+  // On what is low he leans first, and is not led round it; then he is up on it before he goes on. Until 2026-12-25 he went on at half his pace while his feet came up, and so through whatever it was.
+  const against = input.crouch || asked === 0 ? [] : collidersIn(world.set, { min: { x: ahead.x - R, z: ahead.z - R }, max: { x: ahead.x + R, z: ahead.z + R } }, meets).filter((c) => signedDistance(c.shape, ahead).distance < R)
+  const leans = against.length > 0 && against.every((c) => getsOver(c, ground))
+  if (leans && (player.stoppedMetres ?? 0) >= HEIGHTS.past.leans) {
+    const feet = Math.min(Math.max(...against.map(topOf)), was + HEIGHTS.clamber.speed * dt)
+    if (roofAt(world.land, from, was) >= feet + tall) return { at: from, underground: null, feet }
+  }
+  const gap = squeezed(world.set, from, meets)
+  const plain = gap ? moveCircle(world.set, from, scale(delta, HEIGHTS.past.pace), HEIGHTS.past.slim, meets).position : slideStep(world.set, from, delta, meets)
   const by = asked > 0 && !leans && dot(sub(plain, from), delta) / asked < asked * 0.3 ? pastThings(world.set, from, delta, meets, !input.crouch) : null
   const went = clampToBounds(level, by === null ? plain : add(from, by))
   const at = distance(went, from) < 1e-6 && asked > 0 ? (letOut(world, from, was, tall) ?? went) : went
@@ -172,9 +176,9 @@ function walkAboveGround(level: BreachLevel, player: PlayerState, delta: Vec2, i
       return { at: held, underground: null, feet: settled(world, held, was, dt), lip }
     }
   }
-  // On top of what he got over, as on ground of that height.
-  const top = climbs ? lowTop(world.set, at, ground) : -Infinity, under = settled(world, at, was, dt)
-  const feet = top > under ? (top > was + HEIGHTS.step ? Math.min(top, was + HEIGHTS.clamber.speed * dt) : top) : under
+  // On top of what he got over, as on ground of that height, until no part of him is over it.
+  const top = lowTop(world.set, at, was), under = underFoot(world, at, was)
+  const feet = top <= under ? settled(world, at, was, dt) : top < was - HEIGHTS.step ? Math.max(top, was - HEIGHTS.fall.speed * dt) : Math.min(top, was + 2 * HEIGHTS.clamber.speed * dt)
   const falling = feet > Math.max(top, underFoot(world, at, feet)) + HEIGHTS.step
   return { at, underground: null, feet, ...(falling ? { fell: (player.fell ?? 0) + was - feet } : {}) }
 }
@@ -413,6 +417,8 @@ export function stoppedShort(level: BreachLevel, before: PlayerState, after: Pla
   if (!above || asked <= 0 || went >= asked / 2) return { stoppedMetres: undefined, bump: null }
   const was = before.stoppedMetres ?? 0
   const now = was + asked
+  // Getting up on what he leaned on.
+  if (level.heights !== undefined && feetOf(level, after) > feetOf(level, before) + 0.01) return { stoppedMetres: now, bump: null }
   // On ground with heights the first knock is for one who is stopped, not for a tick's catch on the joint of two walls he slides along (2026-12-23: five knocks a
   // second down a culvert).
   const first = level.heights === undefined ? was === 0 : was < PLAYER.knockMetres && now >= PLAYER.knockMetres
