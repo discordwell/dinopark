@@ -43,7 +43,8 @@ function windowNow(b: BreachState, motor: Motor | undefined, events: GameEvent[]
   const goes = motor.dead === undefined && motor.held !== true, rolls = motor.pace > W.rolls, tick = b.tick as number, { sill: at, ...rest } = n
   if (at !== undefined) {
     const a = b.actors[at.actor]!, since = (tick - (at.since as number)) / TICK_HZ
-    if (!goes || a.mode === 'dead') return { state: set({ ...rest, sillAt: b.tick }), hits: [] }
+    // Over its last stretch they hang back: no thump of one that is not there (seen by hand).
+    if (!goes || a.mode === 'dead' || motor.left < JEEP.calls.last) return { state: set({ ...rest, sillAt: b.tick }), hits: [] }
     // His answer is the wheel, over far enough at any time since it barked.
     const lean = (n.lean ?? 0) * at.hand, turned = at.turned ?? (rolls && Math.abs(lean) >= W.leans && since > 0.15 ? (lean > 0 ? 'into' : 'away') : undefined)
     const first = n.sillAt === undefined, bites = motor.pace < W.fair || (first && (at.since as number) - (b.player.jeep!.since as number) < W.early * TICK_HZ)
@@ -62,7 +63,7 @@ function windowNow(b: BreachState, motor: Motor | undefined, events: GameEvent[]
     }
     return { state: done, hits: [{ by: a.id, at: a.at, cause: a.cause ?? { kind: 'headline' }, large: false }] }
   }
-  if (!goes || motor.left < W.least || (motor.fork !== undefined && motor.fork > 0 && motor.fork < W.chooses) || tick - ((n.sillAt as number | undefined) ?? (b.player.jeep!.since as number) + W.first * TICK_HZ) < W.again * TICK_HZ) return { state: b, hits: [] }
+  if (!goes || motor.left < JEEP.calls.last || (motor.fork !== undefined && motor.fork > 0 && motor.fork < W.chooses) || tick - ((n.sillAt as number | undefined) ?? (b.player.jeep!.since as number) + W.first * TICK_HZ) < W.again * TICK_HZ) return { state: b, hits: [] }
   // The nearest that runs level with him, on either hand.
   const packs = new Set((b.prowl ?? []).filter(byMotor).map((m) => m.pack)), { ahead } = motor
   const by = b.actors.filter((a) => a.mode !== 'dead' && a.pack !== null && packs.has(a.pack)).map((a) => { const d = sub(a.at, n.at); return { a, along: d.x * ahead.x + d.z * ahead.z, off: d.z * ahead.x - d.x * ahead.z } })
