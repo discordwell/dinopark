@@ -3,8 +3,7 @@
  * each is made. Each is a scripted player's park in the new rules (src/core/frontback) at the moment the
  * build cuts to the night, saved as data since 07's build order, step 9 (src/core/data/parks, written by
  * `node tools/reference-parks-save.ts`). The late park and the attention are laid on the saved park where it is used (the test page at
- * load, the tests and the tools). referenceParks.test.ts checks each saved park against the one the rounds
- * build today, field by field.
+ * load, the tests and the tools). They stay as they were saved, whatever the rules of the day become.
  */
 import { ATTENTION, ICE_AGE, LATE_PARK, REFERENCE_ATTENTION, type AttentionAct } from '../data/frontBack.ts'
 import { freeGrounds, groundSize, layGround } from '../frontback/grounds.ts'
