@@ -1,62 +1,63 @@
 import type { LandStand } from '../../contract/land.ts'
 import { arc, tile, type Cut, type V } from '../../assets/looks/brochure/ink.ts'
 
-const bark = ['#79563e', '#473424', '#936c49', '#594434', '#634934', '#382f27',
-  '#483727', '#65513c', '#443126', '#8c6645', '#503a2a', '#806344']
-const split = '#291e17', wood = '#e6bb7b'
+const bark = ['#8e7150', '#59412b', '#7f6240', '#60432e', '#422e21', '#382f27',
+  '#483727', '#65513c', '#55402d', '#856449', '#5c4027', '#926744']
+const split = '#221a12', wood = '#e6bb7b'
 
-// Open a long, pointed fissure in a strip of bark. The two sides of
-// the split stand at different heights and catch different light.
-function groove(m: Cut, colour: string, a: V, b: V, c: V, d: V, t: number) {
-  const lip = (u: number, lift: number): V => {
-    const p = (i: number) => (a[i]! * (1 - u) + d[i]! * u) * (1 - t) + (b[i]! * (1 - u) + c[i]! * u) * t
-    return [p(0), p(1) * lift, p(2) * lift]
+// Lift one lip of a long strip of bark, leaving a dark cleft along the grain.
+function groove(m: Cut, colour: string, a: V, b: V, c: V, d: V, t: number, width: number) {
+  const p = (i: 0 | 1 | 2) => (a[i] * (1 - width) + d[i] * width) * (1 - t) + (b[i] * (1 - width) + c[i] * width) * t
+  const lip: V = [p(0), p(1) * 1.05, p(2) * 1.05]
+  m.tri(split, a, b, lip)
+  m.tri(colour, b, c, lip)
+  m.tri(colour, c, d, lip)
+  m.tri(width > .2 ? '#b18d65' : colour, d, a, lip)
+}
+
+function fracture(m: Cut, end: V[], half: number, radius: number, painted: boolean) {
+  // Dark rind around a pale, recessed heart. A check runs nearly to
+  // the middle from one side. Leave the centre clear for the bands.
+  const face = half - (painted ? .027 : .18)
+  const heart: V = [face - .01, -.05, .03]
+  const grain = end.map(([, y, z], i): V => [face, y * (i % 3 ? .81 : .72), z * .79])
+  for (let i = 0; i < 12; i++) {
+    const j = (i + 1) % 12
+    m.surface = tile.leaflet
+    m.tri(wood, heart, grain[i]!, grain[j]!)
+    m.surface = tile.outcrop
+    m.quad(bark[i]!, end[i]!, end[j]!, grain[j]!, grain[i]!)
+    if (i === 1 || i === 3 || i === 8 || i === 11) {
+      const [z, y] = arc(i + (i % 3 ? .23 : .66), 12)
+      const size = radius + (i === 11 ? .1 : i === 3 ? .015 : .054)
+      const point: V = [half, y * size, z * size]
+      m.tri('#a48050', end[i]!, end[j]!, point)
+      m.tri(wood, grain[i]!, point, end[i]!)
+      m.tri('#bc8f5d', grain[i]!, end[j]!, point)
+    }
   }
-  const l = lip(t - .14, 1.055), r = lip(t + .13, .97)
-  m.tri(colour, a, b, l)
-  m.tri(colour, b, c, l)
-  m.tri(split, a, l, r)
-  m.tri(split, l, c, r)
-  m.tri('#a58159', a, r, d)
-  m.tri(colour, d, r, c)
+  m.tri(split, [face + .004, -.02, -.02], grain[10]!, [face + .004, radius * .44, -radius * .49])
 }
 
 function trunk(m: Cut, half: number, radius: number, painted: boolean, r: () => number) {
-  // Short buttress, two long lengths of grain, then the uneven break.
-  // Keep the break close to the backing of the painted bands when present.
-  const bend = .05 * r() - .025
-  const rings = [-half, -.78 * half, .09 * half, half].map((x, row) => {
-    const size = radius + [.065, .028, -.016, -.078][row]!
-    return Array.from({ length: 12 }, (_, i): V => {
-      const [z, y] = arc(i, 12)
-      const width = size + (r() - .5) * .026
-      const tear = row === 3 ? (painted ? .036 : .255) * (i % 2 ? .48 + .52 * r() : 0) : 0
-      return [x - tear, y * width, z * width + (row === 2 ? bend : 0)]
-    })
+  // Stagger the joints along the grain so no seam runs round the trunk.
+  const ring = (row: number, size: number) => Array.from({ length: 12 }, (_, i): V => {
+    const [z, y] = arc(i + (r() - .5) * .31, 12)
+    const width = size + (r() - .5) * .038
+    const x = row === 0 ? -half : row === 1 ? half * (r() - .5) * .65
+      : half - (painted ? .035 : .244) * (.28 + .72 * r())
+    return [x, y * width, z * width]
   })
-  const butt = rings[0]!, end = rings[3]!
+  const butt = ring(0, radius + .07), mid = ring(1, radius - .012), end = ring(2, radius - .078)
   for (let i = 0; i < 12; i++) {
     const j = (i + 1) % 12
-    for (let k = 0; k < 3; k++) {
-      const from = rings[k]!, to = rings[k + 1]!
-      const a = from[i]!, b = to[i]!, c = to[j]!, d = from[j]!
-      const colour = bark[i]!
-      if (k > 0 && (i === 0 || i === 2 || i === 9 || i === 11)) groove(m, colour, a, b, c, d, .31 + r() * .38)
-      else m.quad(colour, a, b, c, d)
+    for (const [a, b] of [[butt, mid], [mid, end]] as const) {
+      if (i < 4 || i >= 8) groove(m, bark[i]!, a[i]!, b[i]!, b[j]!, a[j]!, .17 + .66 * r(), .11 + .2 * r())
+      else m.quad(bark[i]!, a[i]!, b[i]!, b[j]!, a[j]!)
     }
     m.tri(i % 2 ? '#382d23' : '#55402c', [-half - .08, .03, -.05], butt[i]!, butt[j]!)
-    const heart: V = [half - (painted ? .025 : .18), -.06, .055]
-    m.tri(i === 1 || i === 8 ? split : i % 2 ? '#af7747' : wood, heart, end[i]!, end[j]!)
-    if (i % 3 === 0) {
-      // Shards of sapwood kicked out of the bark, still within the length.
-      const [z, y] = arc(i + .46, 12)
-      const point: V = [half, y * (radius + .08), z * (radius + .08)]
-      const foot: V = [half - .35, y * (radius - .024), z * (radius - .024)]
-      m.tri('#946b43', foot, end[i]!, point)
-      m.tri('#61452e', foot, point, end[j]!)
-      m.tri(wood, end[i]!, end[j]!, point)
-    }
   }
+  fracture(m, end, half, radius, painted)
 }
 
 type Joint = [V, V, V]
@@ -69,9 +70,9 @@ function joint([x, y, z]: V, w: number, sideways = false): Joint {
 }
 
 function limb(m: Cut, a: Joint, b: Joint) {
-  m.quad('#463324', a[0], a[1], b[1], b[0])
-  m.quad('#876745', a[1], a[2], b[2], b[1])
-  m.quad('#59422e', a[2], a[0], b[0], b[2])
+  m.quad('#725138', a[0], a[1], b[1], b[0])
+  m.quad('#ac8963', a[1], a[2], b[2], b[1])
+  m.quad('#503421', a[2], a[0], b[0], b[2])
 }
 
 function prong(m: Cut, a: Joint, tip: V) {
@@ -84,23 +85,24 @@ function roots(m: Cut, x: number, radius: number, r: () => number) {
   // A fan of buttresses torn up with the tree, clawing back in both
   // directions. The bases merge below the crown of the trunk.
   for (const side of [-1, 1]) {
-    const high = side === 1 ? .57 : .38
-    const heel = joint([x + .22, .44 * radius, side * .45 * radius], .215)
-    const knee = joint([x + .03 * side, radius + .18, side * (radius + .06)], .076)
+    const high = side === 1 ? .49 : .32
+    const heel = joint([x + .24, .39 * radius, side * .42 * radius], .24)
+    const knee = joint([x + .09 * side, radius, side * (radius + .1)], .079)
     limb(m, heel, knee)
-    prong(m, knee, [x - .29, radius + high + r() * .09, side * (radius + .26)])
-    prong(m, knee, [x + .24, radius + high - .09, side * (radius + .46)])
+    prong(m, knee, [x - .33, radius + high + r() * .13, side * (radius + .21)])
+    prong(m, knee, [x + .46, radius + high - .05, side * (radius + .45)])
     const spread = joint([x + .14, -.04, side * radius * .67], .22, true)
     const elbow = joint([x - .105, .12, side * (radius + .29)], .104, true)
     limb(m, spread, elbow)
-    prong(m, elbow, [x + .17, .31 + .17 * r(), side * (radius + .6)])
-    prong(m, elbow, [x - .32, -.13, side * (radius + .47)])
+    prong(m, elbow, [x + .14, radius - .04 + .21 * r(), side * (radius + .65)])
+    if (side === 1) prong(m, elbow, [x - .32, -.13, side * (radius + .47)])
   }
-  const base = joint([x + .17, radius * .66, 0], .21)
-  const crook = joint([x - .15, radius + .27, -.07], .079)
+  const base = joint([x + .04, radius, .04], .084)
+  const crook = joint([x - .21, radius + .39, -.11], .067)
+  limb(m, joint([x + .18, .49 * radius, 0], .21), base)
   limb(m, base, crook)
-  prong(m, crook, [x + .18, radius + .71 + .075 * r(), .15])
-  prong(m, crook, [x - .34, radius + .56, -.24])
+  prong(m, crook, [x + .23, radius + .71 + .075 * r(), .03])
+  prong(m, crook, [x - .34, radius + .62, -.33])
 }
 
 function branch(m: Cut, root: V, fork: V, end: V, kink: V, tip: V) {
@@ -120,11 +122,11 @@ export function log(m: Cut, s: LandStand, y: number, r: () => number): void {
     m.surface = tile.outcrop
     trunk(m, h, w, s.end !== undefined, r)
     roots(m, -h, w, r)
-    const x = -.34 * h + .17 * r(), z = .33 * h + .2 * r()
-    branch(m, [x, w * .69, .28 * w], [x + .14, w + .24, .21],
-      [x + .55, w + .54 + .13 * r(), .08], [x - .085, w + .48, .36], [x - .03, w + .68, .52])
-    branch(m, [z, w * .71, -.22 * w], [z - .12, w + .33, -.27],
-      [z + .06, w + .66 + .12 * r(), -.46], [z + .25, w + .43, -.22], [z + .48, w + .62, -.1])
+    const left = -.31 * h + .17 * r(), right = .23 * h + .2 * r()
+    branch(m, [left, w * .69, .28 * w], [left - .16, w + .2, .27],
+      [left - .6, w + .4 + .12 * r(), .51], [left - .11, w + .53, .38], [left + .13, w + .65, .61])
+    branch(m, [right, w * .71, -.22 * w], [right + .26, w + .31, -.23],
+      [right + .12, w + .66 + .12 * r(), -.43], [right + .6, w + .42, -.09], [right + .77, w + .68, .2])
     const spur = joint([.64 * h, w * .67, w + .19], .065, true)
     limb(m, joint([.55 * h, w * .32, w * .65], .105, true), spur)
     prong(m, spur, [.81 * h, w + .21, w + .43])

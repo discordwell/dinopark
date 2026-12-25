@@ -34,32 +34,36 @@ function leaves(m: Cut, x: number, z: number, height: number, turn: number) {
   for (let i = 0; i < 6; i++) {
     const [u, v] = arc(i + turn, 6)
     const p = (d: number, h: number, w = 0): V => [x + d * u + w * v, .52 + h, z + d * v - w * u]
-    const tall = i === 1 || i === 4, reach = tall ? .13 : .29 + .035 * (i % 3)
-    const h = height * (i === 1 ? 1 : i === 4 ? .81 : .44 + .12 * (i % 3))
-    const bend = p(reach * .38, h * (tall ? .64 : 1))
+    const tall = i === 1 || i === 4, reach = tall ? .19 : .29 + .035 * (i % 3)
+    const h = height * (i === 1 ? 1 : i === 4 ? .73 : .38 + .13 * (i % 3))
+    const arch = h * (tall ? .62 : 1)
+    const bend = p(reach * .38, arch)
     const tip = p(reach, tall ? h : h - (i % 2 ? .125 : .054), .04)
     for (const sign of [-1, 1]) {
-      const edge = p(reach * .48, bend[1] - .58, sign * (tall ? .048 : .071))
-      m.tri(sign < 0 ? '#245033' : '#49773b', base, bend, edge)
-      m.tri(sign < 0 ? '#50843a' : '#94b74c', bend, edge, tip)
+      const edge = p(reach * .48, arch - .06, sign * (tall ? .061 : .088))
+      m.surface = sign > 0 && i % 2 ? tile.leaflet : tile.outcrop
+      m.tri(sign < 0 ? '#245033' : '#548738', base, bend, edge)
+      m.tri(sign < 0 ? '#50843a' : '#a9c860', bend, edge, tip)
     }
   }
 }
 
 function bloom(m: Cut, colour: string, x: number, z: number, h: number, yaw: number, nod: number) {
   m.at([x, .52, z], yaw, () => {
-    m.surface = tile.outcrop
-    m.lathe('#94b553', [[0, .038, .038], [h - .085, .03, .03, .038, .045], [h, .023, .023, .03, .139]], 3, false)
     m.surface = tile.leaflet
+    m.lathe('#8ca444', [[0, .041, .041], [h - .085, .036, .036, .038, .045], [h, .027, .027, .03, .139]], 3, false)
     m.at([.03, h, .139], 0, () => {
       const p = (i: number, radius: number, lift: number): V => {
-        const [u, v] = arc(i, 6)
+        const [u, v] = arc(i, 5)
         return [u * radius, lift, v * radius]
       }
-      for (let i = 0; i < 6; i++) {
-        m.quad(colour, [0, 0, 0], p(i - .48, .089, .016), p(i, .135, .034), p(i + .48, .089, .016))
+      // The eye and the petals share an edge, so the colour shows on the back too.
+      for (let i = 0; i < 5; i++) {
+        const a = p(i - .5, .061, 0), b = p(i + .5, .061, 0), tip = p(i, .145, .032)
+        m.tri(colour === gold ? paper : gold, a, b, [0, .022, 0])
+        m.tri(colour, a, p(i - .39, .108, .018), tip)
+        m.quad(colour, a, tip, p(i + .39, .108, .018), b)
       }
-      m.disc(colour === gold ? paper : gold, 0, .019, 0, .054, .054, 6)
     }, 1, 0, nod)
   })
 }
@@ -74,11 +78,11 @@ function nightBed(m: Cut, worn: Dress | null) {
     [1.82, .25, .49, 3.3], [2.03, -.29, .58, 1.6],
   ] as const) leaves(m, x, z, height, turn)
   for (const [x, z, h, yaw, nod] of [
-    [-2.02, .3, .452, -.54, 1.22], [-1.87, -.34, .38, 2.2, 1.67], [-1.34, .24, .41, .82, .95],
-    [-.59, -.31, .46, -2.52, 1.36], [-.24, .11, .375, .17, 1.82],
-    [.82, -.22, .445, -1.78, 1.49], [1.82, .25, .46, .47, 1.08],
+    [-2.02, .3, .45, -.58, 1.22], [-1.87, -.34, .38, -1.98, 1.67], [-1.34, .24, .41, .47, .95],
+    [-.59, -.31, .45, -2.2, 1.36], [-.24, .11, .375, .34, 1.82],
+    [.82, -.22, .445, -.69, 1.49], [1.82, .25, .45, 1.09, 1.08],
   ] as const) {
-    const colour = Math.abs(x) < 1 ? worn?.flower ?? gold : worn?.cloth[0] ?? (z < 0 ? orange : red)
+    const colour = Math.abs(x) < 1 ? worn?.flower ?? gold : worn?.cloth[0] ?? (Math.abs(x) > 1.8 ? orange : red)
     bloom(m, colour, x, z, h, yaw, nod)
   }
   // Crushed stems, still attached at the crease.
