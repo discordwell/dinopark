@@ -25,7 +25,7 @@ export const HALL_SOUND = {
     hoist: { level: 0.8, everySeconds: 0.13, linkHz: 1650, rollHz: 82, roll: 0.55, squealsAt: [1.2, 4.1, 7.3], squealHz: [1250, 1490], squeal: 0.18, seconds: 9 },
     beam: { level: 1.3, squealHz: [980, 1320], squealSeconds: 0.5, squeal: 0.3, strikeAt: 0.55, buzzHz: 100, buzz: 0.4, seconds: 1.9 },
     smoke: { level: 0.95, creakHz: [150, 205], creakSeconds: 0.8, knockAt: 0.82, knockHz: 210, drawsAt: 0.9, lowHz: 230, low: 0.8, highHz: 900, high: 0.22, crackles: 26, seconds: 7.4 },
-    bell: { level: 0.75, at: [0, 0.34, 0.68, 1.02, 1.4], hz: [392, 784, 1067, 1568], parts: [0.5, 1, 0.55, 0.3], clapHz: 2600, rings: 3.6 },
+    bell: { level: 0.32, at: [0, 0.34, 0.68, 1.02, 1.4], hz: [392, 784, 1067, 1568], parts: [0.5, 1, 0.55, 0.3], clapHz: 2600, rings: 3.6 },
     torn: { level: 0.85, ticks: 16, hz: 2300, bodyHz: 620, seconds: 1.4, knockHz: 105 },
   },
   small: {
