@@ -367,7 +367,7 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
         case 'camera': { const q = picked === null ? undefined : s.reading.run.pieces[picked]; if (q) { set(c.id, { camera: (s.reading.run.points[q.a]!.s + s.reading.run.points[q.b]!.s) / 2 }); host.play('ui.click') } break }
         case 'draw': if (host.act({ type: 'coaster', do: 'draw', id: c.id })) host.play('ui.card'); break
         case 'back': if (host.act({ type: 'coaster', do: 'back' })) { if (!openOne()) card = null; test = null; picked = null } break
-        case 'sell': if (host.act({ type: 'sell', id: c.id })) { card = null; test = null; host.play('ui.cash') } break
+        case 'sell': if (host.act({ type: 'sell', id: c.id, back: true })) { card = null; test = null; host.play('ui.cash') } break
       }
     },
   })

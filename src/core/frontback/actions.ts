@@ -35,7 +35,8 @@ export type Action =
   | { readonly type: 'pen'; readonly species: SpeciesId; readonly corner: number; readonly turn: Turn; readonly fence: FenceKind; /** On the island: what it was born with (R290). */ readonly genes?: Genes }
   | { readonly type: 'building'; readonly kind: PlaceableBuilding; readonly corner: number; readonly turn: Turn }
   | { readonly type: 'move'; readonly id: number; readonly corner: number; readonly turn: Turn }
-  | { readonly type: 'sell'; readonly id: number }
+  /** `back`: by the player's own hand on its card, to be had back while the day lasts (sold.ts): not what an offer takes for more, nor what goes into a crate. */
+  | { readonly type: 'sell'; readonly id: number; readonly back?: true }
   | { readonly type: 'fence'; readonly id: number; readonly fence: FenceKind }
   | { readonly type: 'certify'; readonly id: number; readonly weapons: number }
   | { readonly type: 'rename'; readonly id: number; readonly name: string }
@@ -315,7 +316,7 @@ const ATTENDED: Partial<Readonly<Record<Action['type'], AttentionAct>>> = { rena
  * with an exhibit animal is counted in its attention (R150).
  */
 export function act(park: FbPark, action: Action): Outcome {
-  const done = rule(park, action), out = done.ok && action.type === 'sell' ? { ...done, park: withSold(park, done.park, action.id, -done.priceM) } : done
+  const done = rule(park, action), out = done.ok && action.type === 'sell' && action.back ? { ...done, park: withSold(park, done.park, action.id, -done.priceM) } : done
   if (out.ok && out.park.kind !== park.kind) {
     // Whatever was built: nobody's home goes from round a ride's glass, no train may strike it, and no cabin the glass.
     const struck = glassLeft(park, out.park) ?? (park.coasters?.length ? coastersClear(out.park) : null) ?? (out.park.lines?.length && tunnelsOf(out.park).length ? linesClear(out.park) : null)

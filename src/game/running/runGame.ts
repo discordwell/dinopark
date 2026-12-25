@@ -517,7 +517,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     move: (pen) => lifts(pen),
     sell(pen) {
       inspecting = null
-      doAct({ type: 'sell', id: pen })
+      doAct({ type: 'sell', id: pen, back: true })
     },
     mend: (pen) => void doAct({ type: 'mend', id: pen }),
     tower: (pen) => void doAct({ type: 'tower', id: pen }),

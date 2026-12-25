@@ -19,7 +19,7 @@ describe('a sale taken back', () => {
     const all = [...zoo.pens, ...zoo.lines!, ...zoo.coasters!]
     expect(all.length).toBeGreaterThan(8)
     for (const x of all) {
-      const gone = does(zoo, { type: 'sell', id: x.id })
+      const gone = does(zoo, { type: 'sell', id: x.id, back: true })
       expect(gone.cashM).toBeGreaterThan(zoo.cashM)
       const back = does(gone, { type: 'unsell' })
       expect(ground(back), x.name).toEqual(ground(zoo))
@@ -30,13 +30,16 @@ describe('a sale taken back', () => {
   })
   it('goes back over two sales, the last first, and over what was done in between', () => {
     const [a, b] = zoo.pens
-    const two = does(does(does(zoo, { type: 'sell', id: a!.id }), { type: 'rename', id: zoo.pens[2]!.id, name: 'Otter' }), { type: 'sell', id: b!.id })
+    const two = does(does(does(zoo, { type: 'sell', id: a!.id, back: true }), { type: 'rename', id: zoo.pens[2]!.id, name: 'Otter' }), { type: 'sell', id: b!.id, back: true })
     const back = does(does(two, { type: 'unsell' }), { type: 'unsell' })
     expect(back.pens.map((p) => p.id)).toEqual(zoo.pens.map((p) => p.id))
     expect(back.pens[2]!.name).toBe('Otter')
   })
+  it('is only what he sold himself: an animal an offer took for more, or one in a crate, does not come back for its price', () => {
+    expect(act(does(zoo, { type: 'sell', id: zoo.pens[0]!.id }), { type: 'unsell' }).ok).toBe(false)
+  })
   it('is of its own day, and gives way to what stands there since', () => {
-    const pen = zoo.pens[0]!, gone = does(zoo, { type: 'sell', id: pen.id })
+    const pen = zoo.pens[0]!, gone = does(zoo, { type: 'sell', id: pen.id, back: true })
     expect(act({ ...gone, day: gone.day + 1 }, { type: 'unsell' }).ok).toBe(false)
     expect(act({ ...gone, cashM: 0 }, { type: 'unsell' })).toMatchObject({ ok: false, refusal: { code: 'cash' } })
     const built = does(gone, { type: 'pen', species: pen.species, corner: pen.corner, turn: pen.turn, fence: 'wire' })
