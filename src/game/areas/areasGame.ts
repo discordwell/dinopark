@@ -63,7 +63,7 @@ import { builtEntities, penEntities, wornBy } from '../builder/fbScene.ts'
 import { LETTER_CSS } from '../builder/letterCss.ts'
 import { looseAt } from '../builder/loose.ts'
 import { wheelThrough } from '../builder/wheelThrough.ts'
-import { cratedBy, cutBy } from '../../core/view/cutSays.ts'
+import { cratedBy, cutBy, cutRows } from '../../core/view/cutSays.ts'
 import { CRATED } from '../../core/view/gardenWords.ts'
 import { esc, mountOverlay, money, moneyDelta } from '../builder/panels.ts'
 import type { Rect } from '../builder/boxPlace.ts'
@@ -1241,7 +1241,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       three = { root: deck.root, dispose: () => deck.dispose() }
       washes.push({ cells: fanOf({ corner, turn }).filter((c) => shade?.[c]), colour: '#ffd23f', opacity: 0.42, size: 1 })
     }
-    const lines: string[] = [], cuts = t.ok ? cutBy(area.site, after!.site, t.laid)?.text : undefined
+    const lines: string[] = [], cuts = t.ok ? cutRows(cutBy(area.site, after!.site, t.laid)) : []
     if (!t.ok) lines.push(`<span class="bad">${REFUSED(t.refusal, area, turnsItself)}</span>`, ...('pen' in p.part && turned ? [SAY.front(turn)] : []))
     else {
       const read = t.after.areas.find((q) => q.area.id === active)!
@@ -1308,7 +1308,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       }
     }
     if (t.ok) lines.splice('resort' in p.part ? 1 : lines.length, 0, ...spoils(t, ownId))
-    if (cuts) lines.push(`<span class="bad">${esc(cuts)}</span>`)
+    lines.push(...cuts.map((c) => `<span class="bad">${esc(c.text)}</span>`))
     // The day's bills come at their hour: said before the click that would leave too little for them.
     const bills = billsNext(r)
     if (t.ok && !short && t.priceM > 0 && bills && r.isle.cashM - t.priceM < bills.m) lines.splice(1, 0, `<span class="bad">${SAY.billsTake(bills.m, bills.hour)}</span>`)

@@ -14,7 +14,7 @@ import type { FenceKind } from '../data/frontBack.ts'
 import type { Copy, Genes, Trait } from '../data/genes.ts'
 import type { HunterKind, PreyKind } from '../data/island.ts'
 import type { Furnished } from '../frontback/packing.ts'
-import type { Attention, Cast, Drawing, FbPark, Had, PenLook, Turn } from '../frontback/park.ts'
+import type { Attention, Cast, Drawing, FbPark, FbPiece, Had, PenLook, Turn } from '../frontback/park.ts'
 import type { Hold, Offer, Talk } from '../running/state.ts'
 import type { EscapeResult } from '../control/result.ts'
 
@@ -223,6 +223,8 @@ export interface ZooLeft {
   readonly gondola?: LineCrate
   /** His coasters on paper (R325): those that stood in the zoo, and every drawing he has kept, to be set down in any area. */
   readonly drawings?: readonly Drawing[]
+  /** Statues of animals that are not with him any more, and other pieces with his words on them (packing.ts `kept`): in crates on the landing. */
+  readonly kept?: readonly FbPiece[]
 }
 
 export interface Isle {

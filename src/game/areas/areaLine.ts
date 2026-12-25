@@ -78,7 +78,7 @@ export function createAreaLines(overlay: HTMLElement, host: AreaLineHost): AreaL
         const id_ = 'id' in action && action.id !== null ? action.id : areaOf(host.isle(), id)!.site.nextId, g = rideGives(t, id, id_), row = (icon: HandRow['icon'], text: string, bad = false): HandRow => ({ icon, text, bad })
         const says = [...(g.shy ? [row(null, `${SAY.ride.shy[g.shy]}.`, true)] : []), ...(g.held ? [row(null, `${g.held === 'beds' ? SAY.noRooms : SAY.noSeats}.`, true)] : []), ...(g.roomsM >= 0.05 ? [row('view', `${SAY.ride.windows(g.rooms, g.roomsM)}.`)] : []), ...(g.far >= 1 ? [row(null, `${SAY.ride.far(g.far, areaSpec(id).name)}.`)] : [])]
         const site = areaOf(host.isle(), id)!.site
-        return { guests: g.guests, says, cuts: cutBy(site, areaOf(t.isle, id)!.site, t.laid)?.text ?? null, loses: t.after.areas.find((a) => a.area.id === id)!.site.pens.filter((p) => p.stars < (stars.get(p.pen.id) ?? 0)).map((p) => p.pen.name) }
+        return { guests: g.guests, says, cuts: cutBy(site, areaOf(t.isle, id)!.site, t.laid), loses: t.after.areas.find((a) => a.area.id === id)!.site.pens.filter((p) => p.stars < (stars.get(p.pen.id) ?? 0)).map((p) => p.pen.name) }
       },
       here(ride) {
         const r = rideById(areaOf(host.isle(), id)!.site, ride), h = r && rideStands(readIsle(host.isle()), id, ride, r.name)

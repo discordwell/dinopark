@@ -30,6 +30,7 @@ const CSS = `
 .run-hand[hidden]{display:none}
 .run-hand div{display:flex;align-items:center;gap:6px;white-space:nowrap}
 .run-hand div>span+svg,.run-hand div>span+span{margin-left:8px}
+.run-hand div.own{white-space:normal;max-width:min(400px,60vw)}
 .run-hand .left{opacity:.85;width:16px;height:16px}
 .run-hand .bad{color:#c0341f}
 .run-hand .asks{gap:7px;margin-top:5px}
@@ -219,7 +220,7 @@ export function createOverheads(overlay: HTMLElement, toScreen: (x: number, z: n
       const at = foot ?? side
       handEl.hidden = !lines?.length || !at
       if (!lines?.length || !at) return void (lay = null)
-      const two = twoRows(lines), html = two.rows.map((row, i) => `<div>${row.map((l) => `${l.icon === 'money' ? COIN : picture(l.icon)}<span class="${l.bad ? 'bad' : ''}">${esc(l.text)}</span>`).join('')}${i === 0 ? two.left.map((l) => (l.icon === 'money' ? '' : picture(l.icon)).replace('<svg', '<svg class="left"')).join('') : ''}</div>`).join('') +
+      const two = twoRows(lines), html = two.rows.map((row, i) => `<div${row[0]!.own ? ' class="own"' : ''}>${row.map((l) => `${l.icon === 'money' ? COIN : picture(l.icon)}<span class="${l.bad ? 'bad' : ''}">${esc(l.text)}</span>`).join('')}${i === 0 ? two.left.map((l) => (l.icon === 'money' ? '' : picture(l.icon)).replace('<svg', '<svg class="left"')).join('') : ''}</div>`).join('') +
         (asks.length ? `<div class="asks">${asks.map((a) => `<button data-action="${a.action}" class="${a.main ? 'main' : ''}">${esc(a.says)}</button>`).join('')}</div>` : '')
       if (html !== handHtml && !isPressed(handEl)) handEl.innerHTML = handHtml = html
       const w = wide(handEl), h = tall(handEl)

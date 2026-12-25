@@ -11,7 +11,7 @@ import { HUNTER, PREY, isHunterKind, type HunterKind, type PreyKind } from '../d
 import { act, type Action, type Laid, type Refusal } from '../frontback/actions.ts'
 import { lastSold } from '../frontback/sold.ts'
 import type { Furnished } from '../frontback/packing.ts'
-import { KIND, inParcel, isSolid, squareCells, type FbGround, type Turn } from '../frontback/park.ts'
+import { KIND, inParcel, isSolid, squareCells, type FbGround, type FbPiece, type Turn } from '../frontback/park.ts'
 import { cornerSpot, settled, spotAt, sxOf, syOf } from '../frontback/pieces.ts'
 import { layGates } from '../frontback/grounds.ts'
 import { coastersClear } from '../frontback/coasterAct.ts'
@@ -158,6 +158,9 @@ function furnished(area: Area, pen: number, own: readonly Furnished[]): Area {
 
 /** The landing: the island as the player finds it,
  the zoo's animals in crates by the plane. */
+/** The landing with what came in crates and is no animal's here. */
+const landingWith = (area: Area, kept: readonly FbPiece[]): Area =>
+  (kept.length ? { ...area, site: { ...area.site, crated: kept.map((p, i) => ({ ...p, id: i + 1 })), nextPiece: kept.length + 1 } } : area)
 export function landIsle(seed: number, zoo: ZooLeft): Isle {
   let bred = NO_BRED
   const crates = zoo.crates.map((c, i) => {
@@ -167,7 +170,7 @@ export function landIsle(seed: number, zoo: ZooLeft): Isle {
   })
   return {
     seed, day: 0, cashM: landedM(zoo.cashM, zoo.councilM), loanM: 0, guests: 0, planes: 0, town: false,
-    areas: [newArea(seed, 'landing', 0)],
+    areas: [landingWith(newArea(seed, 'landing', 0), zoo.kept ?? [])],
     crates, nextCrate: crates.length + 1, ...(zoo.given?.length ? { given: givenHere(zoo.given, crates) } : {}), ...(zoo.gondola ? { gondola: zoo.gondola } : {}), ...(zoo.drawings ? { drawings: zoo.drawings.map((d) => ({ ...d, zoo: true as const })) } : {}),
     letter: { open: 0, by: LETTERS[0]!.days, late: false, decided: [] },
     wishes: { landing: 0 }, asks: {}, nights: [], shut: [], talk: null, met: zoo.met ?? [], outs: 0, lastOut: null, lastOver: 0, big: null, bred,

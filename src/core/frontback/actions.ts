@@ -506,7 +506,8 @@ function rule(park: FbPark, action: Action): Outcome {
       for (const id of action.take) {
         const p = park.decor?.find((x) => x.id === id)
         if (!p) return refuse({ code: 'unknown', id })
-        if (action.crate && isKept(p)) { crated = [...crated, p]; continue }
+        // Nor is one that came over and is no animal's here sold: it waits to be stood somewhere else.
+        if (isKept(p) && (action.crate || (p.came && !pens.some((q) => q.id === p.of?.pen)))) { crated = [...crated, p]; continue }
         priceM -= worthM(park, p)
         if (p.came && p.of) pens = pens.map((q) => (q.id === p.of!.pen ? { ...q, casts: [...(q.casts ?? []), castOf(q, p)] } : q))
       }

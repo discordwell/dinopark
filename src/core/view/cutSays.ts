@@ -6,7 +6,7 @@ import { cellOfSpot, isKept, settled, spotsOf, statueOf } from '../frontback/pie
 import { CALLED, CRATED } from './gardenWords.ts'
 import { CUTS, YOUR_PLANTS, namesOf } from './runWords.ts'
 
-export interface Cut { readonly text: string; /** "your hedge and your flowers" */ readonly what: string; readonly cells: readonly number[] }
+export interface Cut { /** What is cut; '' where only a kept piece goes. */ readonly text: string; /** Of kept ones, that they go into crates; '' for none. */ readonly crated: string; /** "your hedge and your flowers" */ readonly what: string; readonly cells: readonly number[] }
 /** Null where nothing goes. `laid`: the ways the click lays, which are named where it is they that cut. */
 export function cutBy(was: FbPark, now: FbPark, laid: Pick<Laid, 'path' | 'lane'>): Cut | null {
   if (!was.decor?.length || was.decor === now.decor) return null
@@ -18,9 +18,11 @@ export function cutBy(was: FbPark, now: FbPark, laid: Pick<Laid, 'path' | 'lane'
   const many = new Map<SceneryKind, number>()
   for (const p of plants) many.set(p.kind, (many.get(p.kind) ?? 0) + 1)
   const kinds = [...many].sort((a, b) => b[1] - a[1]).map(([k]) => k)
-  const crated = kept.length ? CRATED.will(cratedNames(was, kept), kept.length) : ''
-  return { text: [...(crated ? [crated] : []), ...(plants.length ? [CUTS[by](kinds)] : [])].join(' '), what: [...(kept.length ? [cratedNames(was, kept)] : []), ...(plants.length ? [YOUR_PLANTS(kinds)] : [])].join(' and '), cells: cellsOf(gone) }
+  return { text: plants.length ? CUTS[by](kinds) : '', crated: kept.length ? CRATED.will(cratedNames(was, kept), kept.length) : '', what: [...(kept.length ? [cratedNames(was, kept)] : []), ...(plants.length ? [YOUR_PLANTS(kinds)] : [])].join(' and '), cells: cellsOf(gone) }
 }
+/** The same as the hand says it. */
+export const cutRows = (cut: Cut | null | undefined): { readonly icon: 'flower' | null; readonly text: string; readonly bad: true; readonly own?: true }[] =>
+  (cut ? [...(cut.crated ? [{ icon: null, text: cut.crated, bad: true as const, own: true as const }] : []), ...(cut.text ? [{ icon: 'flower' as const, text: cut.text, bad: true as const }] : [])] : [])
 /** The kept ones by name, each statue's animal as it is called now. */
 export const cratedNames = (park: FbPark, kept: readonly FbPiece[]): string => namesOf(kept.map((p) => { const of = statueOf(park, p); return CALLED(of ? { ...p, of } : p) }))
 /** What went into crates between two parks, by name and number; null where nothing did. */

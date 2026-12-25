@@ -3,7 +3,7 @@
  * the animals beside it will do and what that is worth, and the test ride's one sentence. The rules are frontback/coaster*.ts's;
  * the words are coasterWords.ts's; the screen is src/game/running/coasterHand.ts.
  */
-import { cutBy, cutUnder } from './cutSays.ts'
+import { cutBy, cutRows, cutUnder } from './cutSays.ts'
 import { COASTER } from '../data/coaster.ts'
 import { act, type Action, type Refusal } from '../frontback/actions.ts'
 import type { Answer } from '../frontback/answers.ts'
@@ -209,7 +209,7 @@ export function coasterDoes(park: FbPark, lay: Extract<Action, { type: 'coaster'
   const out = act({ ...park, cashM: 1e6 }, lay)
   if (!out.ok) return { guests: 0, loses: [], no: COASTER_REFUSED[out.refusal.code] ?? CANNOT_STAND }
   const was = new Map(reading(park).pens.map((r) => [r.pen.id, r.stars]))
-  return { guests: Math.round(drawsOf(out.park) - drawsOf(park)), loses: reading(out.park).pens.filter((r) => r.stars < (was.get(r.pen.id) ?? 0)).map((r) => r.pen.name), cuts: cutBy(park, out.park, out.laid)?.text ?? null }
+  return { guests: Math.round(drawsOf(out.park) - drawsOf(park)), loses: reading(out.park).pens.filter((r) => r.stars < (was.get(r.pen.id) ?? 0)).map((r) => r.pen.name), cuts: cutBy(park, out.park, out.laid) }
 }
 
 const kmh = (v: number): number => Math.round((v * 3.6) / 5) * 5
@@ -236,7 +236,6 @@ function glassOf(on: Stood, hold: CoasterHold, aim: CoasterAim, run: TrackRun): 
   const long = run.pieces.slice(a, b + 1).reduce((s, q) => s + q.long, 0), things = t.place.kind === 'pen' ? furnitureOf(on.park, t.place.id).filter((p) => { const m = middleOf(p); return inGlassWay(on.park, m.x, m.z, 3, [t]) }) : []
   return [row(null, TUNNEL_HAND.through(t.place.name ? capital(t.place.name) : '', t.long, glassM(long))), ...(t.place.kind === 'pen' && !t.place.lives ? [row(null, TUNNEL_HAND.empty)] : []), ...(things.length ? [row(null, TUNNEL_HAND.takes(things.map((p) => p.kind)), true)] : [])]
 }
-const cutRow = (cuts: string | null | undefined): HandRow[] => (cuts ? [{ icon: 'flower', text: cuts, bad: true }] : [])
 /** The lines under the hand: how high and how fast there, who will answer and what for, what it costs; or why it cannot be. */
 export function coasterSays(park: FbPark, hold: CoasterHold, aim: CoasterAim, on: Stood | null, now: CoasterReading | null, before: CoasterReading | null, does: LineDoes, cashM: number): HandRow[] {
   const through = aim.offers ? [row(null, TUNNEL_HAND.offer)] : []
@@ -259,7 +258,7 @@ export function coasterSays(park: FbPark, hold: CoasterHold, aim: CoasterAim, on
     }
     // In the zoo people walk there from the gate and home again.
     const from = st && !('code' in st) && st.park.buildings.some((b) => b.kind === 'visitorCenter') ? reachShare(stepsTo(st.park, gateOf(st.park))[aim.station!.door]!) : 1
-    return [row(null, COASTER_HAND.first), ...(from < 0.9 ? [row(null, LONG_WALK(1 - from), true)] : []), row('money', COASTER_HAND.soFar(COASTER.priceM.station + wayM)), ...(wayM >= 0.25 ? [row(null, LINE_HAND.path(wayM))] : []), ...cutRow(st && !('code' in st) ? cutUnder(park, st.park, [], { path: st.path, lane: [] })?.text : null)]
+    return [row(null, COASTER_HAND.first), ...(from < 0.9 ? [row(null, LONG_WALK(1 - from), true)] : []), row('money', COASTER_HAND.soFar(COASTER.priceM.station + wayM)), ...(wayM >= 0.25 ? [row(null, LINE_HAND.path(wayM))] : []), ...cutRows(st && !('code' in st) ? cutUnder(park, st.park, [], { path: st.path, lane: [] }) : null)]
   }
   const out: HandRow[] = [], run = now?.run, end = run?.points.at(aim.closes ? -5 : -1), n = hold.before.length
   if (!run || !end || !now) return out
@@ -293,7 +292,7 @@ export function coasterSays(park: FbPark, hold: CoasterHold, aim: CoasterAim, on
   if (aim.closes && !hold.of) out.push(...(does.says ?? []), row(null, LINE_HAND.runs(coasterUpkeepM(1))))
   out.push(...through)
   if (does.loses.length) out.push(row('eye', LINE_HAND.loses(namesOf(does.loses)), true))
-  out.push(...cutRow(aim.closes ? does.cuts : cutUnder(park, on.park, trackGround(on.park, run, on.id, hold.station).cells, { path: on.path, lane: [] })?.text))
+  out.push(...cutRows(aim.closes ? does.cuts : cutUnder(park, on.park, trackGround(on.park, run, on.id, hold.station).cells, { path: on.path, lane: [] })))
   return out
 }
 

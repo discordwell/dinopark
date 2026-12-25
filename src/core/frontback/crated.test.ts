@@ -28,7 +28,7 @@ describe('a statue something is built over', () => {
   it('is said by name before the click, goes into a crate as it is, and stands again for nothing', () => {
     const out = act(zoo, over)
     if (!out.ok) throw new Error(out.refusal.code)
-    expect(cutBy(zoo, out.park, out.laid)!.text).toContain(`The statue of ${pen!.name} (“${PLATE}”) goes into a crate`)
+    expect(cutBy(zoo, out.park, out.laid)!.crated).toContain(`The statue of ${pen!.name} (“${PLATE}”) goes into a crate`)
     expect(out.park.crated).toEqual([statue])
     expect(out.park.decor!.some((p) => p.id === statue.id)).toBe(false)
     expect(parkShape.read(JSON.parse(JSON.stringify(parkShape.write(out.park))), TODAY).crated).toEqual([statue])

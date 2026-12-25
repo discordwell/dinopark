@@ -28,6 +28,8 @@ export interface MoveStart {
   readonly council: string
   /** The card's click: it is off the page, and the island is the caller's to open. */
   readonly onIsland: () => void
+  /** He turns round, by the button or Escape: it is off the page, and the zoo goes on. Null where he may not any more. */
+  readonly onBack: (() => void) | null
 }
 
 const CSS = `
@@ -39,7 +41,10 @@ const CSS = `
 .mv .card .print svg{display:block;width:auto;max-width:100%;height:auto;max-height:calc(100cqh - 300px);margin:0 auto;border-radius:8px}
 .mv .card p{margin:0;font-size:16px}
 .mv .card p.things{font-size:14px;line-height:1.3;color:#45616a}
-.mv .card .go{align-self:flex-end;position:sticky;bottom:0;z-index:1}
+.mv .card .go{margin-left:auto}
+.mv .card .foot{align-self:stretch;display:flex;align-items:center;gap:10px;position:sticky;bottom:0;z-index:1}
+.mv button.back{background:none;border-color:transparent;box-shadow:none;font-weight:600;font-size:14px;color:#45616a;text-decoration:underline;padding:7px 4px}
+.mv button.back:hover{background:none;color:#123849}
 .mv .card .photo{align-self:center;padding:9px 9px 26px;background:#fffdf4;border-radius:3px;box-shadow:0 1px 0 #03263322,2px 5px 12px #03263355;transform:rotate(-1.6deg);animation:mv-photo .6s cubic-bezier(.2,1.1,.4,1) both}
 .mv .card .photo img{display:block;width:100%;max-width:min(400px,calc((100cqh - 400px)*1.6));aspect-ratio:1.6;object-fit:cover}
 /* It is seen from the first moment: it faded in, and the card stood with an empty space (day-1, 1367). */
@@ -63,7 +68,7 @@ const CSS = `
 const PHOTO_WAITS = 1500
 
 export function openMove(root: HTMLElement,
- { at, headless, photo, days, evenings, council, onIsland }: MoveStart): void {
+ { at, headless, photo, days, evenings, council, onIsland, onBack }: MoveStart): void {
   const moved = at.moved
   if (!moved) throw new Error('the last card is of a zoo that has moved')
   const style = document.createElement('style')
@@ -74,17 +79,18 @@ export function openMove(root: HTMLElement,
   if (photo) el.style.background = `url(${photo.seen}) center/cover no-repeat`
   const { councilM, startM } = landingOf(moved.cashM, moved.councilM)
   const row = (sum: string, is: string, of = ''): string => `<tr${of}><td>${esc(sum)}</td><td>${esc(is)}</td></tr>`
-  const packing = packingOf(at.park), things = T.endThings(packing.animals.filter((a) => a.look).length, packing.animals.reduce((n, a) => n + a.casts.length, 0), packing.gondola, packing.drawings, packing.shipped)
+  const packing = packingOf(at.park), things = T.endThings(packing.animals.filter((a) => a.look).length, packing.animals.reduce((n, a) => n + a.casts.length, 0) + packing.kept.filter((d) => d.kind === 'statue').length, packing.gondola, packing.drawings, packing.shipped)
+  const back = onBack ? `<button class="back" data-back="1">${esc(T.back)}</button>` : ''
   // What was said while everything lay in crates is read first (R329): his script, whole and in its order.
   const news = saidInOrder(moved.heard).map((s, i) => {
     const { text, print, head } = 'card' in s ? s.card : { ...s.chat, head: null }
-    return `<div class="card" role="dialog">${i === 0 ? `<p>${esc(T.waited(moved.waited))}</p>` : ''}${print && print !== 'confirmed' ? `<div class="print">${movePicture(print, moved.month)}</div>` : ''}<p>${head ? `<b>${esc(head)}</b> ` : ''}${esc(text)}</p><button class="go">${esc(T.goOn)}</button></div>`
+    return `<div class="card" role="dialog">${i === 0 ? `<p>${esc(T.waited(moved.waited))}</p>` : ''}${print && print !== 'confirmed' ? `<div class="print">${movePicture(print, moved.month)}</div>` : ''}<p>${head ? `<b>${esc(head)}</b> ` : ''}${esc(text)}</p><div class="foot">${back}<button class="go">${esc(T.goOn)}</button></div></div>`
   })
   const last = `<div class="card" role="dialog">${photo ? `<div class="photo"><img src="${photo.whole}" alt=""></div>` : `<div class="print">${movePicture('lease', moved.month)}</div>`}
     ${moved.forced ? `<p>${esc(T.endForced)}</p>` : ''}<p>${esc(T.endDays(days.open, days.guests, days.best))}</p>${evenings ? `<p>${esc(evenings)}</p>` : ''}<p>${esc(T.endGo(packing.animals.length + packing.ahead.length))}</p>
     <div class="who">${[...packing.animals, ...packing.ahead].map((a) => `<span${a.wood ? ` style="border-color:${CRATE_INKS[CRATE_WOODS[a.wood]!].board};background:${CRATE_INKS[CRATE_WOODS[a.wood]!].panel}"` : ''}>${glyph({ tool: 'pen', species: a.species }) ?? ''}${esc(a.name)}</span>`).join('')}</div>${things ? `<p class="things">${esc(things)}</p>` : ''}
     <table class="sum">${row(T.sum.carried(moved.cashM), T.sum.carriedIs)}${row(T.sum.landing(councilM), council)}${row(T.sum.left(startM), T.sum.leftIs, ' class="is"')}</table>
-    <button class="go">${esc(T.toIsland)}</button></div>`
+    <div class="foot">${back}<button class="go">${esc(T.toIsland)}</button></div></div>`
   root.append(el)
   const sound = createMoveSound(headless, at.park)
   const cards = [...news, last]
@@ -94,12 +100,16 @@ export function openMove(root: HTMLElement,
   if (first !== last) el.innerHTML = first
   else void drawn.then(() => { el.innerHTML = first })
   el.addEventListener('click', (e) => {
-    if (!(e.target instanceof Element && e.target.closest('button'))) return
+    const b = e.target instanceof Element ? e.target.closest('button') : null
+    if (!b) return
+    if (b.dataset.back) return turnsBack()
     const next = cards.shift()
     if (next !== undefined) { void drawn.then(() => { el.innerHTML = next }); return }
-    sound?.dispose()
-    el.remove()
-    style.remove()
+    off()
     onIsland()
   })
+  const off = (): void => { sound?.dispose(); el.remove(); style.remove(); window.removeEventListener('keydown', onKey) }
+  const turnsBack = (): void => { if (onBack) { off(); onBack() } }
+  const onKey = (e: KeyboardEvent): void => { if (e.code === 'Escape' && !e.repeat) turnsBack() }
+  window.addEventListener('keydown', onKey)
 }

@@ -15,7 +15,7 @@ import { attackOn, land, landsOn, nightAhead, projectOf } from '../frontback/ice
 import { morningAfter, type NightReport } from '../frontback/morning.ts'
 import { readCoasters } from '../frontback/coasterRead.ts'
 import { readLines } from '../frontback/line.ts'
-import { moveStart, stepMove, type MoveState } from '../frontback/move.ts'
+import { moveStart, stayed, stepMove, type MoveState } from '../frontback/move.ts'
 import type { FbPark, RoundRecord } from '../frontback/park.ts'
 import { STAR_ROUND, mendTurns } from '../frontback/rules.ts'
 import { DAY_TICKS, GATE_TO, OPEN_TICKS, daysAt, ofDay } from './clock.ts'
@@ -216,6 +216,15 @@ export function moveAway(run: Run): boolean {
   if (!out.ok) return false
   run.move = carried(run, out.state)
   run.stage = 'moved'
+  return true
+}
+
+/** He turned round on the farewell page: the zoo goes on where he had left it. */
+export function turnBack(run: Run): boolean {
+  const back = run.stage === 'moved' && run.move ? stayed(run.move) : null
+  if (!back) return false
+  run.move = { ...back, park: settled(run) }
+  run.stage = 'closing'
   return true
 }
 
