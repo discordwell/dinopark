@@ -12,7 +12,7 @@
 // - hatches: a wheel that does not turn or a lid he does not get down by; no way below from its ladder to the siren's wheel or to another ladder; up again, a place he does not get away from.
 // - again: where a lost night begins again (each leg's gate; the hall, by whichever door he came in, that door bolted and not): no step, no siren's wheel, no other ladder.
 // - jeeps: a place on the road where a jeep may stop for good, every so many metres, that he does not get away from as he gets down.
-// - covers: something that stands on a gate's middle, on a lid, before a keepers' gate or where he comes up.
+// - covers: something that stands on a gate's middle, on a lid, before a keepers' gate or where he comes up: a `note`, for where it holds him the others say so.
 import { spawn } from 'node:child_process'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import type { BreachState } from '../../src/contract/breach.ts'
@@ -40,7 +40,8 @@ import { atTheDoor } from '../../src/core/testing/cut.ts'
 import { getsAway, getsOff, goesOn, stoodAt, turnTo } from './getsOff.ts'
 import { seedsOf } from './one-night.ts'
 
-interface Found { readonly what: string; readonly at: Vec2; readonly why: string; readonly act?: BreachAct }
+/** `only`: it stands where it should not, and he gets by. */
+interface Found { readonly what: string; readonly at: Vec2; readonly why: string; readonly act?: BreachAct; readonly only?: true }
 type Check = 'reach' | 'gates' | 'keepers' | 'hatches' | 'again' | 'jeeps' | 'covers'
 
 /** Every so many metres of a road a jeep is stopped, metres; below ground he is asked for on a floor of squares so wide. */
@@ -78,6 +79,9 @@ function keepers(act: BreachAct): Found[] {
     for (const [name, from, to] of [['in', h.gate.outside, h.gate.inside], ['out', h.gate.inside, h.gate.outside]] as const) {
       const at = stoodAt(act, from, turnTo(from, 0, h.gate.at)), went = goesOn(at, 6 * TICK_HZ, (a, t) => (distance(a.breach.player.at, to) < 0.6 ? null : { use: t % 45 > 3 && t % 45 < 9 }))
       if (distance(went.act.breach.player.at, to) >= 0.6) return [{ what: `the keepers' gate of pen ${h.pen} does not take him ${name}`, at: h.gate.at, why: standing(act, h.gate.at, 0.6).join(', '), act: at }]
+      // And past it he is not in something's way.
+      const here = goesOn(went.act, TICK_HZ, () => ({})).act, goal = name === 'in' ? h.at : mean(act)
+      if (!getsAway(here, goal, Math.min(10, distance(to, goal) - 1.6))) return [{ what: `${name} by the keepers' gate of pen ${h.pen} he does not get away`, at: to, why: standing(act, to, 1).join(', '), act: here }]
     }
     return []
   })
@@ -170,7 +174,7 @@ function standing(act: BreachAct, p: Vec2, metres: number): string[] {
 /** What is a gate's, a hatch's or a pen's own. */
 const OWN_GATE = /^(way:gate|road:gate|seen:way:gate|seen:road:gate|signBoard:way|land:sign:road)/, OWN_LID = /^(hatch|zone|room|seen:room|seen:zone|seen:hatch|wicket|gate|fence|torn|pen|seen:pen|keeper)/
 function covers(act: BreachAct): Found[] {
-  const { level } = act, out: Found[] = [], told = (what: string, at: Vec2, by: string[]): void => { if (by.length > 0) out.push({ what, at, why: by.join(', '), act: stoodAt(act, add(at, { x: 0, z: 6 })) }) }
+  const { level } = act, out: Found[] = [], told = (what: string, at: Vec2, by: string[]): void => { if (by.length > 0) out.push({ what, at, why: by.join(', '), only: true, act: stoodAt(act, add(at, { x: 0, z: 6 })) }) }
   for (const e of level.road?.ends ?? [{ to: 'the road', ...level.way!.town.gate }]) for (const d of [-4, -2, 0, 2, 4]) { const p = add(e.at, scale(forward(e.yaw), d)); told(`in the way of the gate to ${e.to}, ${d} m before it`, p, standing(act, p, 0.9).filter((id) => !OWN_GATE.test(id))) }
   for (const h of (level.rooms ?? []).flatMap((r) => r.hatches)) {
     told(`on the lid of pen ${h.pen}`, h.at, standing(act, h.at, 0.5).filter((id) => !OWN_LID.test(id)))
@@ -210,9 +214,9 @@ if (process.argv.includes('--one')) {
   try {
     for (const [name, act] of legsOf(isle, Number(seed))) {
       const found = only.flatMap((c) => { try { return CHECKS[c](act) } catch (e) { return [{ what: `the ${c} check broke`, at: { x: 0, z: 0 }, why: String((e as Error).stack).slice(0, 300) } as Found] } })
-      console.log(`${found.length === 0 ? 'ok ' : 'BAD'} ${seed}:${days}:${player} ${name} ${((performance.now() - last) / 1000).toFixed(0)} s`)
+      console.log(`${found.every((f) => f.only) ? 'ok ' : 'BAD'} ${seed}:${days}:${player} ${name} ${((performance.now() - last) / 1000).toFixed(0)} s`)
       found.forEach((f, i) => {
-        console.log(`      ${f.what} at ${f.at.x.toFixed(1)},${f.at.z.toFixed(1)}: ${f.why.slice(0, 400)}`)
+        console.log(`      ${f.only ? 'note: ' : ''}${f.what} at ${f.at.x.toFixed(1)},${f.at.z.toFixed(1)}: ${f.why.slice(0, 400)}`)
         if (states !== '' && f.act !== undefined) { mkdirSync(states, { recursive: true }); writeFileSync(`${states}/${seed}-${name.replaceAll(' ', '-')}-${i}.json`, JSON.stringify(f.act)) }
       })
       last = performance.now()
