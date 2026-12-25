@@ -228,6 +228,8 @@ export interface JeepNight {
   readonly dark?: true
   /** R375: the roll of dressing that lay on the seat beside his is in his coat. */
   readonly took?: true
+  /** And the rounds that lay by it. */
+  readonly shells?: true
   /** Blows it has had from what came to it, and the tick of the last. */
   readonly struck: number
   readonly struckAt?: Tick

@@ -13,6 +13,7 @@ import type { MadeSound } from '../../contract/prowl.ts'
 import { JEEP as J, ROAD_LIES } from '../data/journey.ts'
 import { TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
 import { tickOf } from '../ids.ts'
+import { gunRounds } from '../breach/ownHands.ts'
 import { stride, wrapAngle } from '../breach/player.ts'
 import { topAt } from '../ground/world.ts'
 import { openNear } from '../ground/ways.ts'
@@ -109,6 +110,13 @@ function hornAt(met: NonNullable<JeepNight['met']>, now: Tick): NonNullable<Jeep
   return { ...met, horn: true, at: met.horn !== true && now - met.at > looked ? tickOf(now - looked) : met.at }
 }
 
+/** Whether rounds lie on the seat beside his: for whoever has all but none. */
+export function shellsOn(b: Pick<BreachState, 'hands' | 'mapNight' | 'rounds'>, n: JeepNight): boolean {
+  if (n.shells === true || b.hands === undefined) return false
+  const { revolver, rifle } = gunRounds(b)
+  return revolver + (rifle ?? 0) + b.hands.loose < J.shells.under
+}
+
 /** One tick of the road's jeeps and of him in one, before he moves. */
 export function stepJeeps(level: BreachLevel, given: BreachState, input: FirstPersonInput, use: JeepUse | null, events: GameEvent[]): BreachState {
   const { road } = level
@@ -150,7 +158,12 @@ export function stepJeeps(level: BreachLevel, given: BreachState, input: FirstPe
   }
   if (seconds(b, s.since as number) < J.inSeconds) return b
   // R375: a wound got at this wheel would be with him till he found a dressing, and no road had one: there is a roll on the seat, and his hand has it as he sits down.
-  if (n.took !== true && b.hands !== undefined && b.hands.roll !== true) {
+  if (shellsOn(b, n)) {
+    set(s.id, { ...n, shells: true })
+    events.push({ kind: 'roundsTaken', what: 'rounds', rounds: J.shells.rounds, at: onJeep(n, J.shells) })
+    return { ...b, hands: { ...b.hands!, loose: b.hands!.loose + J.shells.rounds, took: { tick: b.tick, what: 'rounds', rounds: J.shells.rounds } } }
+  }
+  if (n.took !== true && b.hands !== undefined && b.hands.roll !== true && (b.hands.took === undefined || seconds(b, b.hands.took.tick) > 1.1)) {
     const at = onJeep(n, J.roll)
     events.push({ kind: 'tried', what: 'aid', at: { x: at.x, y: topAt(level, at) + J.roll.high, z: at.z } })
     set(s.id, { ...n, took: true })

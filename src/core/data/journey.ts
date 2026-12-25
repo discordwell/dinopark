@@ -169,6 +169,8 @@ export const JEEP = {
   seat: { ahead: -0.2, right: -0.44, eye: 1.62, low: 1.08 },
   /** R375: on the seat beside it lies a roll of dressing, so far over the ground: his hand takes it as he sits down, if he has none. */
   roll: { ahead: -0.08, right: 0.42, high: 0.9 },
+  /** And beside that so many rounds, for whoever comes to it with fewer than `under`: who drives goes by the huts (far-6, 198: "not one round from minute five to minute twenty-eight"). */
+  shells: { under: 3, rounds: 2, ahead: 0.16, right: 0.3, high: 0.905 },
   door: { ahead: -0.25, right: -1.75 },
   /** How near its side he is to get in, and what lies on the ground for it to take that up; and how near his middle comes to it. */
   reach: 2.3,
@@ -205,7 +207,7 @@ export const JEEP = {
   /** Its lamps: how far they light the road and whoever stands in them, and how wide, radians; and the ground round it. */
   lamps: { metres: 24, half: 0.34, round: 3.4 },
   /** What it calls: from how far, starting and running; how many pairs go with it at once; what they keep to its side and behind; how fast they can go. */
-  calls: { starter: 45, metres: 100, pairs: 3, /** With those that have fallen back, no more than so many. */ most: 5, beside: 4.6, behind: 2.4, pace: 11,
+  calls: { starter: 45, metres: 100, pairs: 3, /** With those that have fallen back, no more than so many; and over its last stretch none joins once so many are with it. */ most: 5, end: 2, beside: 4.6, behind: 2.4, pace: 11,
     /** They run beside it for so long: then they have run themselves out, stop in the road behind it and are seen to (R375; until then all of them came on after it, to where he got down). Over its last metres they fall behind at `tired`, and come on. Beside a large one that stands before it they keep back so far. */
     seconds: 12, last: 115, tired: 5, back: 15, /** None joins from nearer than this to where it will stop, once it is near that. */ clear: 45, /** So long after it has stopped nothing goes by it any more. */ after: 75 },
   /**

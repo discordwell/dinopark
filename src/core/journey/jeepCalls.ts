@@ -90,7 +90,7 @@ export function followMotor(level: BreachLevel, tick: Tick, motor: Motor | undef
   const calm = (m: PairMind): boolean => (m.knows === 'unaware' || m.knows === 'curious' || m.knows === 'searching' || m.knows === 'givingUp') && free(m)
   // Those that have run themselves out are with it no more: others take it up from there (far-4, 1494 to 1541: "forty seconds in which nothing can happen").
   const fresh = (m: PairMind): boolean => byMotor(m) && ((tick as number) - (m.since as number)) / TICK_HZ <= J.seconds
-  while (next.filter(fresh).length < J.pairs && next.filter(byMotor).length < J.most) {
+  while (next.filter(fresh).length < J.pairs && next.filter(byMotor).length < (motor.left > J.last ? J.most : J.end)) {
     const by = next.map((m, k) => ({ m, k, d: near(pairs.get(m.pack), motor.at) })).filter((x) => calm(x.m) && x.d <= motor.metres && (motor.left > J.last || x.d > J.clear)).sort((x, y) => x.d - y.d || x.m.pack - y.m.pack)[0]
     if (by === undefined) break
     say(by.m, 'bark')
