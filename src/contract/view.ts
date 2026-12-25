@@ -819,7 +819,7 @@ export interface SceneryView {
   /** R341, on a road of the journey: the smoke over the areas it goes to, on their bearings, by how bad each is. */
   readonly smoke?: readonly { readonly at: Vec3; readonly strength: 1 | 2 | 3 }[]
   /** R340, on a road of the journey: the names standing over the gates it goes to, each at its gate's foot and turned as the gate; `fails`: a letter of it goes on and off. */
-  readonly gateNames?: readonly { readonly text: string; readonly at: Vec3; readonly facing: number; readonly fails: boolean }[]
+  readonly gateNames?: readonly { readonly text: string; readonly at: Vec3; readonly facing: number; readonly fails: boolean; /** R375: the number of a road's security hut, small and cold, on its roof. */ readonly hut?: true }[]
   /** R355, on the road to the town: what stands past its gate. */
   readonly town?: TownScene
   /** Where the pens' names hang in the keepers' rooms and tunnels (src/core/view/roomPieces.ts nameSpots); absent: a night without them. */
