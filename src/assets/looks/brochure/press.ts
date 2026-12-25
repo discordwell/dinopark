@@ -432,7 +432,7 @@ function printShop(night: boolean) {
           float gone=smoothstep(95.,210.,distanceToEye);
           if(kind==${tile.skyline} || abs(fract(ink.w)-.4)<.05) haze*=mix(.24*smoothstep(25.,40.,distanceToEye),1.,gone);
           else if(kind!=16) haze*=1.-dp.roofed;
-          if(abs(fract(ink.w)-${HOLDS})<.02) haze=mix(vec3(.082,.102,.108),haze,smoothstep(43.,56.,distanceToEye));
+          if(abs(fract(ink.w)-${HOLDS})<.02) haze=mix(vec3(.05,.063,.067),haze,smoothstep(43.,56.,distanceToEye));
           if(kind==${tile.skyline}) {
             // R279: a heart is known by its shape: what is left of a house in the fog is where the lit air stops.
             // It takes over from the house itself where that is all but black, and comes out of the black as the air comes between.
