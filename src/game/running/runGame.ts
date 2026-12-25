@@ -1040,7 +1040,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     // What is in hand has its own two lines beside it: he says nothing over them.
     const words = free && held && hover !== null && base.hand ? ''
       // In the closing year nobody asks for more guests: only what is wrong with a pen comes before the packing. Nor does he say beside the notice what stands on it.
-      : closingShown && run.stage === 'closing' && (need.kind === 'open' || reasonOf(need) !== null) ? (hud.slows() ? '' : closingSays(run)) : needSays()
+      : closingShown && run.stage === 'closing' && (need.kind === 'open' || reasonOf(need) !== null || spoken.quiet) ? (hud.slows() ? '' : closingSays(run)) : needSays()
     const leads = free && !held && !spoken.quiet && words === needSays() ? needAt(park, need) : null
     const frame: FbFrame = {
       ...base,
