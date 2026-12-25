@@ -59,12 +59,14 @@ function nests(mother: boolean): Plan {
         wz(31.4, 17.4, 30.6, 'stall', { to: 1.35, thick: 0.24, open: [{ at: 24, width: 1.8, from: 0, to: 1.35, fill: 'leaf' }] }), wz(31.4, Z0, 17.4, 'stall', { to: EAVES, thick: 0.24 }), wz(31.4, 30.6, Z1, 'stall', { to: EAVES, thick: 0.24, open: [pane(35, 3, 'mesh', 1.4, 2.6)] }), dress('number', 31.6, 21.4, PI / 2, 2.6),
         // The keepers' lanterns by the lobby's two doors, and on a post by the half door.
         dress('hatchSign', 32, Z1 + 0.15, 0, 1.6), dress('hatchSign', 35.8, Z0 - 0.15, PI, 1.6), dress('hatchSign', 31.75, 25.6, PI / 2, 0, 2),
+        // And on its walls without a door, which way that is (R374); and one by the lid itself, across her straw.
+        dress('hatchWay', X0 - 0.15, 33, -PI / 2, 1.8), dress('hatchWay', 64, Z1 + 0.15, 0, 1.9, 2), dress('hatchWay', 60, Z0 - 0.15, PI, 1.9), dress('hatchSign', 6.6, 11.4, 0.6, 0, 2),
         prop('nest', 14.4, 33.6, 2.2), hay(22, 9, 27, 11.6, 2), hay(26.8, 33, 30.4, 36, 1), box(5, 20, 6.4, 27, 1.2, 'trough'), hay(12.4, 14.6, 15.4, 16.8, 1), ...([[18, 19, 0.4], [22, 24, 1.4], [15, 24, 2.2], [24.6, 17, 3], [10, 28, 0.8], [9, 12, 2]] as const).map(([x, z, a]) => dress('strawHeap', x, z, a)),
       ] : []),
       // Round it: what was being carried in, and the beds along the guests' side.
       box(14, 1.6, 22, 4, 1.7, 'crates'), hay(50, 2, 55, 4.4, 2), box(92, 1.8, 98, 4, 1.3, 'crates'), hay(116, 2, 120, 4.4), ...bed(48, 43.4, 60, 46.6), ...bed(80, 43.4, 94, 46.6), ...bed(114, 43.4, 130, 46.6), prop('barrier', 30, 44.6, 0.2), prop('cart', 66, 44.4, 1), prop('bench', 97, 42.4), box(141.4, 30, 143.2, 36, 1.3, 'crates'),
     ],
-    lamps: [...(mother ? [signLight(32, Z1 + 0.7), signLight(35.8, Z0 - 0.7), signLight(32.4, 25.6)] : []), bulb(24, 24, F + 2.8), { ...bulb(47, 24, F + 2.8), beat: { every: 12, lit: 3, at: mother ? 0 : 5 } }, bulb(72, 24, F + 2.8, !mother), bulb(97, 24, F + 2.8, mother), { ...bulb(120, 24, F + 2.8), beat: { every: 15, lit: 9.4, at: 6 } }, redLamp(X1 - 0.3, 26.6, F + 2.6), tube(88, 36, F + 2.9, false)],
+    lamps: [...(mother ? [signLight(32, Z1 + 0.7), signLight(35.8, Z0 - 0.7), signLight(32.4, 25.6), signLight(X0 - 0.7, 33), signLight(64, Z1 + 0.7), signLight(60, Z0 - 0.7), signLight(7.3, 12.1)] : []), bulb(24, 24, F + 2.8), { ...bulb(47, 24, F + 2.8), beat: { every: 12, lit: 3, at: mother ? 0 : 5 } }, bulb(72, 24, F + 2.8, !mother), bulb(97, 24, F + 2.8, mother), { ...bulb(120, 24, F + 2.8), beat: { every: 15, lit: 9.4, at: 6 } }, redLamp(X1 - 0.3, 26.6, F + 2.6), tube(88, 36, F + 2.9, false)],
   }
 }
 

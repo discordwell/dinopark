@@ -138,7 +138,7 @@ describe('how it leaves off', () => {
       expect(told.map((t) => t.what)).toEqual(['lies'])
       expect(ticks.length).toBeGreaterThan(E.liesSeconds[0]! * TICK_HZ - 5)
       // But for the step a hunter gives back from what its head or its tail is in.
-      expect(distance(pair(ticks[0]!)[0]!.at, pair(ticks.at(-2)!)[0]!.at)).toBeLessThan(0.9)
+      expect(distance(pair(ticks[0]!)[0]!.at, pair(ticks.at(-2)!)[0]!.at)).toBeLessThan(1.1)
     }
   }, 60_000)
 

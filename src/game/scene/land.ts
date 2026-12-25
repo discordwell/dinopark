@@ -17,6 +17,7 @@ import { NIGHT_PRINT } from '../../core/data/look.ts'
 import { alongWay, bollardOn, goesUp, groundOf, intoTheCut, noise, openBrink, pavedAt, railsOf, sampleAt, sidesOf, surfaceAt, trestlesOf, upLampOf, type Ground } from '../../core/land/ground.ts'
 import { BALE, bedsOf, coursesOf, rockMake } from '../../core/land/bodies.ts'
 import { standLies } from '../../core/land/rests.ts'
+import { log } from './landLog.ts'
 import { ROAD_BODY, roadside } from '../../assets/looks/brochure/roadside/index.ts'
 import { chute, crates, feed, hedge, mark, rubble, slabs, slip } from './landPieces.ts'
 
@@ -656,26 +657,6 @@ function tank(m: Cut, s: LandStand, y: number): void {
     // Its pipe down to a tap. No ladder (2026-12-23): it was the one thing in a yard that looked like a way up, and nobody could climb it.
     m.box('#c9b98f', 0.3, s.top * 0.42, rad * 0.98, 0.09, s.top * 0.7, 0.09)
     m.box(INK.kerb, 0.3, 0.72, rad * 1.06, 0.2, 0.06, 0.14)
-  })
-}
-
-/** A trunk left lying, its bark split, a stub of a branch up. */
-function log(m: Cut, s: LandStand, y: number, r: () => number): void {
-  m.at([s.at.x, y + s.top - s.radius * 1.12, s.at.z], s.yaw, () => {
-    m.surface = tile.outcrop
-    const half = s.half!
-    const sides = 7
-    const at = (x: number, i: number, k: number): V => {
-      const a = (i / sides) * 2 * Math.PI
-      const w = s.radius * (1 + 0.14 * Math.sin(i * 2.7 + k)) * (1 - 0.1 * k)
-      return [x, Math.cos(a) * w * 1.1, Math.sin(a) * w]
-    }
-    const xs = [-half, -half * 0.3, half * 0.4, half]
-    for (let k = 0; k + 1 < xs.length; k++)
-      for (let i = 0; i < sides; i++) m.quad(['#6b5138', '#5c4630', '#7a5f42'][Math.floor(r() * 3)]!, at(xs[k]!, i, k), at(xs[k + 1]!, i, k + 1), at(xs[k + 1]!, i + 1, k + 1), at(xs[k]!, i + 1, k))
-    for (const [x, k] of [[-half, 0], [half, 3]] as const) for (let i = 1; i < sides - 1; i++) m.tri('#c9a574', at(x, 0, k), at(x, i, k), at(x, i + 1, k))
-    m.beam('#6b5138', [half * 0.2, s.radius * 0.6, 0], [half * 0.45, s.radius * 2.1, 0.25], 0.16)
-    m.surface = tile.enamel
   })
 }
 
