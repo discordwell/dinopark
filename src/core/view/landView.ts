@@ -206,7 +206,7 @@ function planting(land: LandLevel, g: Ground): EntityView[] {
   const over = (x: number, z: number): number => surfaceAt(g, x, z)
   return land.stands.flatMap((s) => {
     if (s.kind === 'tree') return [rested(over, entity(`land:${s.id}`, noise(s.at.x, s.at.z) > 0.45 ? 'plant.sea-almond' : 'plant.areca', v3(s.at.x, -0.1, s.at.z), { facing: s.yaw, scale: 0.85 + 0.3 * noise(s.at.z, s.at.x) }))]
-    if (s.kind === 'bed') return [rested(over, entity(`land:${s.id}`, 'prop.flowerbed', v3(s.at.x, -0.06, s.at.z), { facing: s.yaw }))]
+    if (s.kind === 'bed' && s.look === undefined) return [rested(over, entity(`land:${s.id}`, 'prop.flowerbed', v3(s.at.x, -0.06, s.at.z), { facing: s.yaw }))]
     return []
   })
 }

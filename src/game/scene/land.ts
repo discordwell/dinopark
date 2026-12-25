@@ -442,7 +442,7 @@ const FOOT = { rock: 0.5, log: 0.34, other: 0.32 } as const
 /** What stands on the ground, with the whole of its foot on it. */
 function stand(m: Cut, g: Ground, s: LandStand): void {
   const r = random(Math.round(s.at.x * 97 + s.at.z * 3571))
-  if (s.kind === 'tree' || s.kind === 'bed') return
+  if (s.kind === 'tree' || (s.kind === 'bed' && s.look === undefined)) return
   if (s.kind === 'thicket') return thicket(m, g, s, r)
   if (s.kind === 'reeds') return reeds(m, g, s, r)
   const over = (x: number, z: number): number => surfaceAt(g, x, z), y = over(s.at.x, s.at.z), from = m.vertexCount
@@ -465,8 +465,8 @@ function upright(m: Cut, s: LandStand, y: number, r: () => number): void {
   const seed = Math.floor(r() * 997)
   if (s.look !== undefined && s.look.piece !== 'lamp') {
     // R370: whose land it is, as long, as deep and as high as what stood there.
-    const { of, piece } = s.look, body = ROAD_BODY[piece], tall = piece === 'mark'
-    const size: V = tall ? [1, 1, 1] : [((s.half ?? 0) + s.radius) / body.x, s.top / body.top, s.radius / body.z]
+    const { of, piece } = s.look, body = ROAD_BODY[piece], tall = piece === 'mark', heaped = piece === 'block' && s.half === undefined
+    const size: V = tall ? [1, 1, 1] : heaped ? [0.72, s.top / body.top, 1.3] : [((s.half ?? 0) + s.radius) / body.x, s.top / body.top, s.radius / body.z]
     return m.at([s.at.x, y, s.at.z], s.yaw, () => roadside.draw(m, of, piece, seed), size)
   }
   if (s.kind === 'crates') return m.at([s.at.x, y, s.at.z], s.yaw, () => crates(m, s.half ?? 0.5, s.radius, s.top, seed, coursesOf(s)))

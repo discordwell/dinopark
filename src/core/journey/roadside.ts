@@ -28,7 +28,7 @@ export function landOfWhom(spec: RoadSpec, lies: Pick<Lies, 'lines'>, p: Vec2): 
 }
 
 /** Which of an area's things fits a stand's own body. */
-const FITS: Partial<Readonly<Record<LandStand['kind'], 'long' | 'block' | 'round'>>> = { log: 'long', seat: 'long', slab: 'block', crates: 'block', stack: 'block', rock: 'round' }
+const FITS: Partial<Readonly<Record<LandStand['kind'], 'long' | 'block' | 'round'>>> = { log: 'long', seat: 'long', slab: 'block', crates: 'block', stack: 'block', bed: 'block', rock: 'round' }
 
 export function roadside(spec: RoadSpec, lies: Lies, land: LandLevel, huts: readonly Vec2[]): LandLevel {
   const looks = new Map<string, RoadsideLook>()
@@ -42,7 +42,8 @@ export function roadside(spec: RoadSpec, lies: Lies, land: LandLevel, huts: read
       const order = (['long', 'block', 'round'] as const).map((_, i, all) => all[(i + n) % 3]!)
       let put = 0
       for (const piece of order) {
-        const q = near.find((c) => FITS[c.kind] === piece && !looks.has(c.id))
+        // Where nothing chest high stands, a second boulder's body is heaped as high.
+        const q = near.find((c) => FITS[c.kind] === piece && !looks.has(c.id)) ?? (piece === 'block' ? near.filter((c) => c.kind === 'rock' && !looks.has(c.id))[1] : undefined)
         if (q === undefined || put >= K.together) continue
         looks.set(q.id, { of, piece })
         put++
