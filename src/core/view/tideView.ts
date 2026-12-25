@@ -8,14 +8,15 @@ import { TICK_HZ } from '../data/scale.ts'
 import { TIDE } from '../data/tide.ts'
 import * as exact from '../geom/exactMath.ts'
 import { add, distance, scale, sub, type Vec2 } from '../geom/vec2.ts'
+import { footingOf, rings } from '../ground/ways.ts'
 import { feetOf, groundAt } from '../ground/world.ts'
 import { metresOf, offLine, pointAlong } from '../journey/roadLine.ts'
 import { rested } from '../land/rests.ts'
 import { createRng } from '../rng.ts'
 import { entity, v3 } from './parkPlan.ts'
 
-/** The park's own toy among what visitors leave (prop.left). */
-const PIP = 1
+/** The park's own toy among what visitors leave (prop.left), and a flock runner brought down (prop.spoor). */
+const PIP = 1, RUNNER = 0
 const PRINT = ['raptor', 'crested', 'heavy', 'king', 'many'] as const
 
 export function tideEntities(level: BreachLevel, b: BreachState): EntityView[] {
@@ -29,9 +30,16 @@ export function tideEntities(level: BreachLevel, b: BreachState): EntityView[] {
   if (!seen) return wire
   return [
     ...wire,
-    ...T.left.map((x) => rested(on, entity(`tide:${x.what}`, x.what === 'kill' ? 'prop.carcass' : 'prop.left', v3(x.at.x, 0, x.at.z), { facing: x.facing, ...(x.what === 'toy' ? { variant: PIP } : {}) }))),
-    ...T.prints.flatMap((f, i): EntityView[] => (distance(f.at, p) > TIDE.trails.seen ? [] : [onIt(rested(on, entity(`tide:print:${i}`, f.of === 'many' ? 'prop.trodden' : 'prop.print', v3(f.at.x, 0, f.at.z), { facing: f.facing, scale: TIDE.prints[f.of].size, variant: f.of === 'many' ? i % 4 : PRINT.indexOf(f.of) })), f.of === 'many' ? 0.012 : 0.022)])),
+    ...T.left.map((x) => rested(on, entity(`tide:${x.what}`, x.what === 'kill' ? 'prop.spoor' : 'prop.left', v3(x.at.x, 0, x.at.z), { facing: x.facing, variant: x.what === 'kill' ? RUNNER : PIP }))),
+    ...T.prints.flatMap((f, i): EntityView[] => (distance(f.at, p) > TIDE.trails.seen ? [] : [onIt(rested(on, entity(`tide:print:${i}`, f.of === 'many' ? 'prop.trodden' : 'prop.print', v3(f.at.x, 0, f.at.z), { facing: f.facing, scale: TIDE.prints[f.of].size, variant: f.of === 'many' ? i % 4 : PRINT.indexOf(f.of) })), (f.of === 'many' ? 0.012 : 0.022) + (hard(level, f) ? 0 : 0.05))])),
   ]
+}
+/** Whether a print lies on paving or the road: grass and earth are drawn a little over the ground one walks on, and would cover it. */
+const lies = new WeakMap<object, boolean>()
+function hard(level: BreachLevel, f: TideLevel['prints'][number]): boolean {
+  let on = lies.get(f)
+  if (on === undefined) lies.set(f, (on = rings(footingOf(level, f.at, groundAt(level, f.at)))))
+  return on
 }
 /** So much over the ground, that the ground does not come through it. */
 const onIt = (e: EntityView, by: number): EntityView => ({ ...e, at: { ...e.at, y: e.at.y + by } })
