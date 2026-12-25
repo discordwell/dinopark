@@ -184,7 +184,7 @@ function leavesFor(level: BreachLevel & { readonly way: WayLevel }): Vec2 {
 }
 
 /** What an errand keeps of the last. */
-const kept = (hunt: BigHunt): Pick<BigHunt, 'sensors' | 'crossed' | 'passes' | 'heard'> => ({ sensors: hunt.sensors, crossed: hunt.crossed, ...(hunt.passes === undefined ? {} : { passes: hunt.passes }), ...(hunt.heard === undefined ? {} : { heard: hunt.heard }) })
+const kept = (hunt: BigHunt): Pick<BigHunt, 'sensors' | 'crossed' | 'passes' | 'heard' | 'shows'> => ({ sensors: hunt.sensors, crossed: hunt.crossed, ...(hunt.shows === true ? { shows: true as const } : {}), ...(hunt.passes === undefined ? {} : { passes: hunt.passes }), ...(hunt.heard === undefined ? {} : { heard: hunt.heard }) })
 
 /** One tick of its errands, after the animals and the jobs have stepped. Any other night's state is as given. */
 export function stepBigOne(level: BreachLevel, given: BreachState, events: BreachEvent[]): BreachState {
@@ -265,7 +265,8 @@ function nextErrand(level: BreachLevel & { readonly way: WayLevel }, b: BreachSt
       if (tick % THINKS !== 0) return h
       // Not from beside you: well off first. Planned from 24 m, its way ran by the refuge you were in; it turned aside, planned
       // again, and paced before the door for 37 minutes (the skilled scripted player, sprawling seed 3).
-      const crossing = hunt.sensors >= N.crosses.fromSensor && hunt.crossed < hunt.sensors && distance(h.at, you) >= N.about.tooNear
+      // R371: or it is to be seen once in an area he came to by road.
+      const crossing = (hunt.shows === true || (hunt.sensors >= N.crosses.fromSensor && hunt.crossed < hunt.sensors)) && distance(h.at, you) >= N.about.tooNear
       if (crossing && (hunt.retry === undefined || tick >= hunt.retry)) {
         const over = crossingAhead(level, b, h)
         if (over !== null) return errand(h, b, 'waits', over.from, { ...kept(hunt), over: { at: over.at, to: over.to } })
@@ -292,7 +293,8 @@ function nextErrand(level: BreachLevel & { readonly way: WayLevel }, b: BreachSt
       if (!there) return h
       if (h.goal !== undefined && distance(h.at, h.goal) > ARRIVED) return again()
       if (gap <= N.crosses.atMetres && openBetween(level, you, over.at, 3)) {
-        return { ...errand(h, b, 'crosses', over.to, { ...kept(hunt), crossed: hunt.sensors, over }) }
+        const { shows: _s, ...goes } = kept(hunt)
+        return { ...errand(h, b, 'crosses', over.to, { ...goes, crossed: hunt.sensors, over }) }
       }
       const since = hunt.until === undefined ? null : (hunt.until as number)
       if (since === null) return { ...stands('waits', N.crosses.waitSeconds, yawTo(h.at, over.at)), hunt: { ...stands('waits', N.crosses.waitSeconds, 0).hunt!, over } }
@@ -545,7 +547,8 @@ function nextSensor(level: BreachLevel, b: BreachState): Vec2 | null {
  */
 function crossingAhead(level: BreachLevel & { readonly way: WayLevel }, b: BreachState, h: HeadlineState): { readonly at: Vec2; readonly from: Vec2; readonly to: Vec2 } | null {
   const you = b.player.at
-  const to = nextSensor(level, b)
+  // R371: his siren wound, he goes to the area's gate.
+  const to = nextSensor(level, b) ?? (level.onward === true ? level.way.town.at : null)
   if (to === null) return null
   const C = N.crosses
   const way = wayPoints(level, fieldTo(level, to, 1), you, C.ahead[1]! + 10)

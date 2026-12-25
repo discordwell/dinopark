@@ -4,6 +4,8 @@
  * `BreachLevel.land` both functions give back what they were given.
  */
 import { gutters } from '../breach/stirs.ts'
+import { lampGives } from '../breach/felt.ts'
+import { shakenTrees } from './feltView.ts'
 import { TOWN_WALL, wallFoot } from '../breach/townWall.ts'
 import type { BreachState } from '../../contract/breach.ts'
 import type { LandLevel, LandWay } from '../../contract/land.ts'
@@ -215,6 +217,14 @@ function planting(land: LandLevel, g: Ground): EntityView[] {
   })
 }
 
+const trees = new WeakMap<LandLevel, ReadonlyMap<string, EntityView>>()
+/** The trees of a land by the key each is drawn with. */
+function plantedOn(land: LandLevel): ReadonlyMap<string, EntityView> {
+  let all = trees.get(land)
+  if (all === undefined) trees.set(land, (all = new Map(planting(land, groundOf(land)).map((e) => [e.key, e]))))
+  return all
+}
+
 /** R370: in a stall whose own is out tonight, the floor it tore up as it went, and what is left of its tie by the half door. */
 function leftStalls(level: BreachLevel): EntityView[] {
   return (level.rooms ?? []).flatMap((r) => r.hatches).flatMap((h, i): EntityView[] => {
@@ -279,7 +289,7 @@ export function landFrame(level: BreachLevel, b: BreachState, flat: FirstPersonV
   })
   const lamps: LampView[] = [
     ...flat.lamps.filter((l) => !WALK_LAMPS.test(l.key)),
-    ...land.lamps.map((l, i): LampView => ({ key: `lamp:land:${i}`, at: v3(l.at.x, here(l.at) + assetSpec('prop.lamp').size[1], l.at.z), lightY: here(l.at) + LAND.lamp.head, colour: 0xffd7a0, on: l.on && !gutters(b, i), lead: i, ...tinted(l, worn, level.own) })),
+    ...land.lamps.map((l, i): LampView => ({ key: `lamp:land:${i}`, at: v3(l.at.x, here(l.at) + assetSpec('prop.lamp').size[1], l.at.z), lightY: here(l.at) + LAND.lamp.head, colour: 0xffd7a0, on: l.on && !gutters(b, i) && !lampGives(b, l.at), lead: i, ...tinted(l, worn, level.own) })),
     ...land.stands.flatMap((s): LampView[] => {
       const name = s.lamp === true ? lampedAs(s) : null
       if (name === null) return []
@@ -293,10 +303,10 @@ export function landFrame(level: BreachLevel, b: BreachState, flat: FirstPersonV
     }),
   ]
   // One the player set stands as he drew it (game/scene/ownGarden.ts); its light is a lamp's.
-  const posts = land.lamps.flatMap((l, i) => (l.own === undefined ? [set(level, entity(`lamp:land:${i}`, 'prop.lamp', v3(l.at.x, 0, l.at.z), { clip: l.on && !gutters(b, i) ? 'on' : 'dead', ...(worn(l.at)?.lamps ? { variant: WORN + worn(l.at)!.lamps } : {}), ...(l.look === undefined ? {} : { variant: WALK_LAMP.bare, facing: l.along ?? 0 }) }))] : []))
+  const posts = land.lamps.flatMap((l, i) => (l.own === undefined ? [set(level, entity(`lamp:land:${i}`, 'prop.lamp', v3(l.at.x, 0, l.at.z), { clip: l.on && !gutters(b, i) && !lampGives(b, l.at) ? 'on' : 'dead', ...(worn(l.at)?.lamps ? { variant: WORN + worn(l.at)!.lamps } : {}), ...(l.look === undefined ? {} : { variant: WALK_LAMP.bare, facing: l.along ?? 0 }) }))] : []))
   return {
     ...flat,
-    entities: [...entities, ...posts],
+    entities: [...entities, ...posts, ...shakenTrees(level, b, (id) => plantedOn(land).get(id))],
     lamps,
     ...(flat.mends === undefined ? {} : { mends: flat.mends.map((p) => up(p, here(p))) }),
   }

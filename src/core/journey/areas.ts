@@ -89,5 +89,5 @@ const WILD_LARGE = { shore: 'stegosaurus', meadow: 'triceratops', plain: 'tricer
 /** The road out of the area he is in, to every place he can still go. */
 export function roadFrom(isle: Pick<Isle, 'seed' | 'areas' | 'lost' | 'day'>, j: Journey): RoadSpec {
   const from = j.seen.at(-1)!
-  return { seed: isle.seed * 16 + j.seen.length, from, to: goalsOf(j), late: lateness(j), bad: goalsOf(j).map((g) => (g === 'town' ? 0 : gone(isle, g, j.seen.length))), hunters: huntersOnIsle(isle), ...(j.big !== undefined && allDone(j) ? { big: j.big } : {}), wild: WILD_LARGE[areaSpec(from).land], strays: straysOn(isle, j) }
+  return { seed: isle.seed * 16 + j.seen.length, from, to: goalsOf(j), late: lateness(j), bad: goalsOf(j).map((g) => (g === 'town' ? 0 : gone(isle, g, j.seen.length))), hunters: huntersOnIsle(isle), ...(j.big !== undefined && allDone(j) ? { big: j.big } : {}), ...(j.crossed === true ? { crossed: true as const } : {}), wild: WILD_LARGE[areaSpec(from).land], strays: straysOn(isle, j) }
 }

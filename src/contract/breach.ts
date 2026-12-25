@@ -4,6 +4,7 @@
  * Positions are world metres on the ground plane (Vec2: x east, z south).
  */
 import type { Vec3 } from './view.ts'
+import type { FeltWay } from '../core/data/felt.ts'
 import type { Hum } from '../core/breach/animals/follows.ts'
 import type { Rumble } from '../core/breach/animals/alongside.ts'
 import type { Aloft, CableEvent, CableNight, CoasterEvent, CoasterNight, GlassBlow, GlassEvent, GlassNight } from './ownPark.ts'
@@ -108,8 +109,12 @@ export interface PlayerState {
   readonly fell?: number
   /** The seconds you have pushed on at the lip of a drop that holds your foot (HEIGHTS.lip). Absent: at none. */
   readonly lip?: number
+  /** R371: where his foot last found the lip of a drop, while he is by it; `anew`: he has let go of the key since, and the next push is meant. */
+  readonly brink?: { readonly at: Vec2; readonly anew?: true }
   /** 2026-12-23: the tick you last came down off an edge a good way over the ground below, and how far: the eye goes down with it (LANDS). */
   readonly landed?: { readonly at: Tick; readonly metres: number }
+  /** R371: the tick a large animal that walked on last shouldered him aside (breach/shoulder.ts): he stumbles. */
+  readonly shoved?: { readonly at: Tick }
   /** R294 (src/contract/ownPark.ts): in a cabin of his gondola, on one of its towers, on a ladder or the cable. Absent: on what the ground's rules know. */
   readonly up?: Aloft
   /** R340 (src/contract/journey.ts): at the wheel of one of the road's jeeps. Absent: on his feet. */
@@ -367,6 +372,8 @@ export interface BigHunt {
   readonly rears?: Tick
   /** R335: after the last siren, the tick you came up from below. Absent: not yet. */
   readonly up?: Tick
+  /** R371: in an area he comes to by road it crosses his way once, to be seen (breach/felt.ts); gone once it sets out over it. */
+  readonly shows?: true
 }
 
 /**
@@ -716,6 +723,8 @@ export interface BreachState extends BreachSnapshot {
   readonly quiet?: { readonly since: Tick; readonly sent: number; readonly toward?: Vec2; /** R256: the place you have been about, and since when (PROWLERS.linger). */ readonly about?: { readonly at: Vec2; readonly since: Tick }; /** Where you were a few seconds ago, for which way you are walking (PROWLERS.visits). */ readonly walked?: { readonly at: Vec2; readonly since: Tick }; /** How many pairs in a row had no way to come. */ readonly missed?: number }
   /** 2026-12-23: what stirs in the night where nothing hunts near you, and its clock (src/core/breach/stirs.ts). Absent: any night but the one. */
   readonly stirs?: StirsState
+  /** R371: how and since when the largest hunter of an area has been felt (breach/felt.ts), and where it was. Absent: not yet, or it has none. */
+  readonly felt?: { readonly way: FeltWay; readonly since: Tick; readonly from: Vec2 }
   /** R231, R232: what each prowling pair knows of you, present exactly when `BreachLevel.prowl` is. */
   readonly prowl?: readonly PairMind[]
   /**
@@ -1051,6 +1060,10 @@ export type BreachEvent =
   /** You came down off an edge, `metres`, hurt by it or not: heard and felt. */
   /** A hunter takes an edge so high in one bound, up it or `down`: its claws leave the stone at `at`, and it lands. */
   | { readonly kind: 'bounds'; readonly actor: ActorId; readonly at: Vec2; readonly metres: number; readonly down: boolean }
+  /** R371: his foot has found the lip of a drop: he checks, and stones go down. */
+  | { readonly kind: 'brink'; readonly at: Vec2 }
+  /** R371: a large animal walked on into him and has shouldered him aside. */
+  | { readonly kind: 'shouldered'; readonly by: SpeciesId; readonly at: Vec2 }
   | { readonly kind: 'landed'; readonly at: Vec2; readonly metres: number; /** Into water. */ readonly wet?: true }
   | RoomsEvent
 

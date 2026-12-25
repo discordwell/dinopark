@@ -10,9 +10,11 @@ export const HEIGHTS = {
   /**
    * 2026-12-24 (new-2, 1325 to 1327: he heard the stones at a drop, let go, stepped back as he turned, and slid over it all the same: "I had heeded the warning"):
    * the lip of a drop of `from` metres or more holds a walker's foot. Backward and sideways nobody steps over it; ahead it lets go once he has pushed on for
-   * `seconds`. Who runs goes over. Undo: `seconds` 0.
+   * `seconds`. Undo: `seconds` 0.
+   * R371 (far-5, 2113 s: the key held along a black path, over the rim of a pit, "angry with myself, also with the dark"; it was 0.7 s, and none at a run): his foot finds the edge, he checks and
+   * stones go down, and one who only walked on has time to let go. Let go of and pushed `anew` there, he means it, and is over at once; at a run it is `run`.
    */
-  lip: { from: 1.3, seconds: 0.7 },
+  lip: { from: 1.3, seconds: 1.7, run: 0.55, anew: 0.12, /** So near the place where it was found he still knows of it. */ knows: 1.2 },
   /**
    * 2026-12-23: a cut's edge no higher than your waist is got up on, at this pace, and slower on the way: where a ditch or a ramp runs out its wall was half a metre of grass bank you looked
    * over and could not get up (two-4, 133 to 139 and 2831: "Grass banks that look walkable: some are, some are a wall. I never learned which"). Higher, one drops off it and does not climb it.
