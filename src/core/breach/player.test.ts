@@ -10,7 +10,7 @@ import { GROUND, PLAYER } from '../data/breach.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { cellCentreWorld, penId } from '../ids.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
-import { BODY } from '../data/animals.ts'
+import { BODY, SHOULDER, SHOULDER } from '../data/animals.ts'
 import { spawnActors } from './animals/spawn.ts'
 import { corridorBreachState, corridorLevel, corridorPoint } from '../../testing/levels.ts'
 import { cell } from '../../testing/parks.ts'
@@ -162,7 +162,11 @@ describe('you stop at an animal', () => {
     expect(Math.abs(on - long / 2 - PLAYER.radius)).toBeLessThan(0.3)
     expect(Math.abs(beside - across / 2 - PLAYER.radius)).toBeLessThan(0.3)
   })
-  it('a compy, a dead raptor and the gentle diplodocus do not', () => {
-    for (const a of [animal('compy', ahead10()), animal('velociraptor', ahead10(), 'dead'), animal('diplodocus', ahead10())]) expect(distance(run([a], 6), ahead10()), a.kind).toBeGreaterThan(3)
+  // far-5, 2716: one stood inside a large animal. The gentle one is over your head, and its legs are what you meet.
+  it('the gentle diplodocus at its legs', () => {
+    expect(distance(run([animal('diplodocus', ahead10())], 6), ahead10())).toBeCloseTo(SHOULDER.legs.wide + PLAYER.radius, 1)
+  })
+  it('a compy and a dead raptor do not', () => {
+    for (const a of [animal('compy', ahead10()), animal('velociraptor', ahead10(), 'dead')]) expect(distance(run([a], 6), ahead10()), a.kind).toBeGreaterThan(3)
   })
 })

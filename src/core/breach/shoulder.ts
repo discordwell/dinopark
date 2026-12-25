@@ -63,10 +63,11 @@ export function shouldered(level: BreachLevel, before: Pick<BreachState, 'actors
     const was = before.actors[i]?.at ?? a.at
     meet({ at: a.at, was, facing: a.facing, kind: a.kind as SpeciesId, feet: feetOf(level, a) }, () => { actors = actors.map((x, k) => (k === i ? { ...x, at: was, facing: before.actors[i]?.facing ?? x.facing, ...(before.actors[i]?.feet === undefined ? {} : { feet: before.actors[i]!.feet! }) } : x)) })
   })
-  // The opening's animal, where it is about at all.
-  if (headline.phase === 'striking' || headline.phase === 'called' || headline.hunt !== undefined) {
+  // The big one, where the night has a large one and it is about at all.
+  const { species } = level.bigOne ?? level.headline
+  if (trunkOf(species) !== null && (headline.phase === 'striking' || headline.phase === 'called' || headline.hunt !== undefined)) {
     const was = before.headline.at
-    meet({ at: headline.at, was, facing: headline.facing, kind: level.headline.species, feet: groundAt(level, headline.at) }, () => { headline = { ...headline, at: was, facing: before.headline.facing } })
+    meet({ at: headline.at, was, facing: headline.facing, kind: species, feet: headline.feet ?? groundAt(level, headline.at) }, () => { headline = { ...headline, at: was, facing: before.headline.facing } })
   }
   return { player, actors, headline }
 }

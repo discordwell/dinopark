@@ -42,7 +42,7 @@ describe('the door he came by, once its siren holds', () => {
       // It holds, and the others do not.
       for (const h of room.hatches) {
         const [mouth, on] = tunnelLegs(h)[0]!, into = scale(sub(on, mouth), 1 / distance(on, mouth))
-        let p = sub(mouth, into)
+        let p = sub(mouth, scale(into, 0.5))
         for (let k = 0; k < 60; k++) p = walkBelow(room, p, scale(into, 0.1), bolted)
         const through = (p.x - mouth.x) * into.x + (p.z - mouth.z) * into.z > 1
         expect(through, `the door of ${h.pen}`).toBe(h.pen !== bolted)
