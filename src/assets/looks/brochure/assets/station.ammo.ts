@@ -1,72 +1,137 @@
 import type { Press } from '../ink.ts'
 import type { Light } from '../press.ts'
-import { define, Cut, PI, cream, glass, gold, ink, paper, red, sea, tile, lettering, stripe, switchPose } from '../kit.ts'
+import { define, Cut, PI, ring, cream, glass, gold, ink, paper, red, sea, tile, lettering, stripe, switchPose } from '../kit.ts'
 
 // Look r27 step 4, gameplay round twenty's ask: an open rack shows the rounds it holds, `variant` of its fourteen,
 // filled from the bottom row's left, so a take on E is seen as the rack emptying. Variant 0 on an open rack (a view
 // from before the rules carried the count) draws it full. The night with hands of your own has a tray of its own (TRAY).
-/**
- * 2026-12-24 (playtest new-2, 145 to 197 and 857: E four times at a case that was empty, "because nothing showed me"): its lid was shut over shelves that only
- * its front showed, so from behind, beside or over it an empty one was a full one. From TRAY on it is a tray, open to the sky: the rounds stand in it over
- * its rim, brass, seen from every side and from the hut's door; TRAY itself is one he has emptied, its plate and fourteen bare sockets; ROBBED is one
- * that had none when he came, the plate wrenched up out of it.
- */
+// The open crate keeps its count independently of the carbine. ROBBED has its insert torn up.
 export const TRAY = 100
 export const ROBBED = 120
-/** Which socket fills first: from the middle out, so that three rounds stand together. Seven to a row, two rows. */
-const SOCKETS = [3, 10, 4, 9, 2, 11, 5, 8, 1, 12, 6, 7, 0, 13] as const
-const socketAt = (i: number): readonly [number, number] => [((i % 7) - 3) * 0.146, i < 7 ? 0.13 : -0.13]
+export const CARBINE = 140
 
-function tray(press: Press, rounds: number, robbed: boolean): Cut {
+const plate = '#97a49d', iron = '#243235', steel = '#819591', black = '#10191e'
+const brass = ['#ce8424', '#eaa131', '#ffe27b', '#cc8122', '#f2ac35', '#ffda63'] as const
+
+// A shoulder, a short straight neck, then the copper point. The heel and the primer
+// only show on the rounds that have rolled out of the clips. All take the hut's light.
+function cartridge(m: Cut, loose = false) {
+  m.lathe((i, j) => j === 1 ? '#ffcd53' : brass[i]!, [
+    [0, 0.037, 0.037], [0.169, 0.035, 0.035], [0.193, 0.022, 0.022], [0.222, 0.022, 0.022],
+  ], 6, false)
+  const neck = ring(6, (s, c) => [0.022 * s, 0.222, 0.022 * c])
+  for (let i = 0; i < 6; i++) {
+    m.tri(i % 3 === 2 ? '#b25c36' : '#77371f', neck[i]!, neck[(i + 1) % 6]!, [0, 0.306, 0])
+  }
+  if (loose) {
+    m.lathe((_, j) => j ? '#754121' : '#ffd96a', [[-0.018, 0.039, 0.039], [-0.006, 0.039, 0.039], [0, 0.036, 0.036]], 6, false)
+    m.disc('#db993d', 0, -0.018, 0, 0.039, 0.039, 6)
+    m.disc('#674024', 0, -0.02, 0, 0.015, 0.015, 6)
+  }
+}
+
+// The first two rounds are in the middle clip, the third lies across the front.
+// Leave daylight between the clips and a clear outline above the lip, even side-on.
+function load(m: Cut, rounds: number) {
+  for (const [x, z, first] of [[0, -0.048, 0], [-0.352, -0.132, 6], [0.352, -0.132, 10]] as const) {
+    const count = first ? rounds - first : rounds - Math.min(2, Math.max(0, rounds - 2))
+    if (count <= 0) continue
+    m.box(iron, x, 0.705, z, 0.338, 0.082, 0.123)
+    m.panel(steel, x, 0.731, z + 0.063, 0.338, 0.014)
+    for (const dx of [-0.041, 0.041, -0.123, 0.123].slice(0, count)) {
+      m.at([x + dx, 0.688, z], 0, () => cartridge(m), 1, -0.25, -0.37)
+    }
+  }
+  if (rounds >= 3) m.at([-0.41, 0.712, 0.21], 0.37, () => cartridge(m, true), 1, -PI / 2)
+  if (rounds >= 4) m.at([0.43, 0.712, 0.08], 0.49, () => cartridge(m, true), 1, PI / 2)
+}
+
+// Broadside, butt to the left. The magazine drops between the two raised ends of
+// the front rim. Tip the sights away from the walk so the side shows from above.
+function carbine(m: Cut) {
+  const wood = '#ba6432'
+  m.box(iron, -0.3, 0.734, 0.315, 0.073, 0.124, 0.123)
+  m.box(iron, 0.2, 0.76, 0.315, 0.059, 0.176, 0.123)
+  m.at([0, 0.896, 0.296], 0, () => {
+    m.surface = tile.leaflet
+    // Heel, comb and wrist of the wooden stock.
+    const stock = [[-0.494, -0.117, 0.032], [-0.304, -0.071, 0.026], [-0.245, -0.04, 0.003], [-0.176, -0.053, 0.036]] as const
+    for (let i = 1; i < stock.length; i++) {
+      const [a, l, t] = stock[i - 1]!, [b, u, v] = stock[i]!
+      for (const z of [-0.037, 0.037])
+        m.quad(wood, [a, l, z], [b, u, z], [b, v, z], [a, t, z])
+      m.quad('#ae5126', [a, l, -0.037], [b, u, -0.037], [b, u, 0.037], [a, l, 0.037])
+      m.quad('#e29755', [a, t, 0.037], [b, v, 0.037], [b, v, -0.037], [a, t, -0.037])
+    }
+    m.box(black, -0.494, -0.043, 0, 0.023, 0.155, 0.084)
+    m.beam(wood, [-0.159, -0.028, 0], [-0.198, -0.158, 0], 0.054, 0.058)
+    m.box(black, -0.038, 0, 0, 0.281, 0.107, 0.095)
+    m.box(iron, 0.164, -0.008, 0, 0.148, 0.082, 0.076)
+    m.box(steel, -0.022, 0.031, 0, 0.326, 0.022, 0.099)
+    m.box(black, -0.117, 0.069, 0, 0.046, 0.044, 0.045)
+    m.box(steel, -0.004, -0.131, 0, 0.094, 0.167, 0.068)
+    m.box(black, -0.004, -0.211, 0, 0.11, 0.023, 0.075)
+    for (const x of [-0.021, 0.012]) m.panel(iron, x, -0.134, 0.035, 0.012, 0.108)
+    m.panel(steel, -0.1, -0.093, 0, 0.116, 0.013)
+    m.panel(steel, -0.122, -0.069, 0, 0.012, 0.04)
+    // Blued barrel, foresight and the widened muzzle of fp.rifle.
+    m.box('#27343b', 0.356, 0.009, 0, 0.267, 0.042, 0.042)
+    m.box(black, 0.462, 0.009, 0, 0.079, 0.064, 0.064)
+    m.box(steel, 0.293, 0.051, 0, 0.023, 0.089, 0.029)
+    m.surface = tile.enamel
+  }, 1, 0, -0.31)
+}
+
+function tray(press: Press, rounds: number, robbed: boolean, rifle: boolean): Cut {
   const m = new Cut(press)
-  const [high, plate] = [0.72, 0.6]
-  m.box(ink, 0, 0.05, 0, 1.12, 0.1, 0.72)
+  m.shadowShape(c => c.box(ink, 0, 0.35, 0, 1.2, 0.7, 0.8))
+  m.box(iron, 0, 0.05, 0, 1.2, 0.1, 0.8)
   for (const s of [-1, 1]) {
-    m.box(sea, 0, high / 2 + 0.03, s * 0.37, 1.19, high - 0.06, 0.05)
-    m.box(glass, s * 0.572, high / 2 + 0.03, 0, 0.05, high - 0.06, 0.72)
-    m.box('#5d6c69', 0, high - 0.02, s * 0.37, 1.2, 0.04, 0.06)
-    m.box('#5d6c69', s * 0.572, high - 0.02, 0, 0.055, 0.04, 0.72)
     m.at([0, 0, 0], s > 0 ? 0 : PI, () => {
-      m.label(stripe, 0, 0.16, 0.397, 1.1, 0.06)
+      m.panel('#344e4c', 0, 0.38, 0.38, 1.16, 0.6)
+      for (const x of [-0.46, 0.46]) {
+        m.panel(black, x, 0.38, 0.384, 0.092, 0.6)
+        m.panel(steel, x, 0.574, 0.389, 0.104, 0.118)
+        m.panel(iron, x, 0.56, 0.392, 0.063, 0.035)
+      }
       m.surface = tile.leaflet
-      lettering(m, 'AMMO', 0, 0.44, 0.398, 0.72, 0.16)
+      lettering(m, 'AMMO', 0, 0.383, 0.389, 0.72, 0.16, '#cdd4c6')
       m.surface = tile.enamel
     })
   }
-  // Under the plate, where it is wrenched up: nothing.
-  m.at([0, 0.13, 0], 0, () => m.panel('#0b1215', 0, 0, 0, 1.1, 0.7), 1, 0, -PI / 2)
-  const bare = (): void => {
-    m.box('#97a49d', 0, 0, 0, 1.07, 0.025, 0.66)
-    SOCKETS.forEach((i) => { const [x, z] = socketAt(i); m.disc('#0b1215', x, 0.0145, z, 0.05, 0.05, 7) })
+  // Folded steel lip, low enough to see across the whole empty insert.
+  for (let i = 0; i < 4; i++) m.at([0, 0, 0], i * PI / 2, () => {
+    const w = i % 2 ? 0.4 : 0.6, d = 1 - w
+    if (i % 2) {
+      m.panel('#334644', 0, 0.38, 0.58, 0.76, 0.6)
+      m.panel(black, 0, 0.44, 0.584, 0.4, 0.12)
+      m.panel(steel, 0, 0.486, 0.587, 0.355, 0.032)
+    }
+    m.panel(iron, 0, 0.661, d, 2 * w, 0.078)
+    m.panel(black, 0, 0.66, d - 0.05, 2 * w - 0.1, 0.08)
+    m.quad('#73817c', [-w, 0.7, d], [w, 0.7, d], [w - 0.05, 0.7, d - 0.05], [0.05 - w, 0.7, d - 0.05])
+  })
+  const insert = () => {
+    m.box(plate, 0, -0.013, 0, 1.099, 0.026, 0.699)
+    for (const x of [-0.352, 0, 0.352]) {
+      const z = x ? -0.132 : -0.048
+      m.at([x, 0.002, z], 0, () => m.panel(black, 0, 0, 0, 0.338, 0.124), 1, 0, -PI / 2)
+    }
   }
   if (robbed) {
-    m.at([0.02, 0.72, -0.03], 0.1, bare, 1, 0.1, 0.62)
+    m.at([0, 0.755, 0], 0, insert, 1, 0.08, 0.56)
     return m
   }
-  m.at([0, plate, 0], 0, bare)
-  for (const i of SOCKETS.slice(0, rounds)) {
-    const [x, z] = socketAt(i)
-    m.box('#4c5752', x, plate + 0.09, z, 0.12, 0.17, 0.13)
-    m.surface = tile.lens
-    for (const [dx, dz] of [[-0.03, -0.03], [0.03, -0.03], [-0.03, 0.03], [0.03, 0.03]] as const) {
-      m.post(gold, x + dx, plate + 0.245, z + dz, 0.022, 0.15, 0.021, 5)
-      m.post(cream, x + dx, plate + 0.35, z + dz, 0.02, 0.07, 0.004, 5)
-    }
-    m.surface = tile.enamel
-  }
-  // Its lamp on a bent stalk over the plate, lit while there is anything under it.
-  m.beam(ink, [0.53, 0.7, -0.33], [0.53, 0.95, -0.33], 0.03)
-  m.beam(ink, [0.53, 0.95, -0.33], [0.36, 0.97, -0.14], 0.03)
-  m.box(ink, 0.36, 0.965, -0.14, 0.14, 0.05, 0.1)
-  m.surface = rounds > 0 ? tile.lit : tile.leaflet
-  m.at([0.36, 0.935, -0.14], 0, () => m.panel(rounds > 0 ? paper : '#20282a', 0, 0, 0, 0.11, 0.07), 1, 0, PI / 2)
-  m.surface = tile.enamel
+  m.at([0, 0.672, 0], 0, insert)
+  load(m, rounds)
+  if (rifle) carbine(m)
   return m
 }
 
 export default define('station.ammo', (press, variant) =>
   switchPose('open', 'closed', (closed) => {
-    if (!closed && variant >= TRAY) return tray(press, Math.min(14, variant - TRAY), variant >= ROBBED)
+    if (!closed && variant >= CARBINE) return tray(press, Math.min(14, variant - CARBINE), false, true)
+    if (!closed && variant >= TRAY) return tray(press, Math.min(14, variant - TRAY), variant >= ROBBED, false)
     const held = variant > 0 ? Math.min(14, variant) : 14
     const m = new Cut(press)
     m.box(ink, 0, 0.501, -0.111, 1.14, 0.94, 0.578)
@@ -114,7 +179,10 @@ export default define('station.ammo', (press, variant) =>
   }),
   (clip, _t, variant): Light[] => {
     if (clip === 'closed') return [[0.538, 0.768, 0.4, -0.05]]
-    if (variant >= TRAY) return variant > TRAY && variant < ROBBED ? [[0.3, 0.93, -0.1, 0.34]] : []
+    if (variant >= TRAY) {
+      const loaded = variant >= CARBINE ? variant > CARBINE : variant > TRAY && variant < ROBBED
+      return loaded ? [[-0.28, 1.07, 0.24, 0.53]] : []
+    }
     return [[0, 0.839, 0.379, 0.28], [0.538, 0.768, 0.4, 0.05]]
   },
 )

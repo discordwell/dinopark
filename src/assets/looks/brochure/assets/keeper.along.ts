@@ -1,6 +1,6 @@
 import { Cut, PI, define, instance, tile, type V } from '../kit.ts'
 import type { Light } from '../press.ts'
-import { K, SECTION, pipe, streak } from '../keeper.ts'
+import { K, SECTION, pipe, round, streak } from '../keeper.ts'
 
 // What stands along one keepers' way and no other (2026-12-23; the four fresh players of round fifteen: "the same bucket, puddle, wheel and poster
 // again and again"; src/core/view/roomPieces.ts alongOf lays them). Four metres of a tunnel's bay, local +X toward the pen, laid over keeper.tunnel's
@@ -32,6 +32,81 @@ function shelf(m: Cut, x: number, y: number, long: number, col: string = K.steel
   for (const s of [-1, 1]) m.beam(K.iron, [x + s * long * 0.4, y - 0.02, face + 0.3], [x + s * long * 0.4, y - 0.26, face + 0.02], 0.03)
 }
 
+// The blunt end is a little fuller. Six rings between two single points, so even the egg
+// lying right over on its side has a round outline at both ends.
+const shell = [[-0.145, 0.05], [-0.103, 0.089], [-0.045, 0.109], [0.02, 0.105], [0.082, 0.085], [0.134, 0.05]] as const
+const ivory = '#fff1cc', buff = '#d9bc87', fleck = '#845132'
+
+function egg(m: Cut, lean: number, seed: number, cracked: boolean) {
+  // Interpolate on the facet itself so the flecks and the broken edge follow the shell.
+  function point(i: number, j: number, u = 0, v = 0, lift = 0): V {
+    const [y, r] = shell[j]!, [top, next] = shell[j + 1] ?? shell[j]!
+    const radius = r + (next - r) * v + lift
+    const a = round(radius, i - 0.5, 8, y), b = round(radius, i + 0.5, 8, y)
+    return [a[0] + u * (b[0] - a[0]), y + v * (top - y), a[2] + u * (b[2] - a[2])]
+  }
+  const height = Math.hypot(0.15 * Math.cos(lean), 0.105 * Math.sin(lean))
+  m.at([0, 0.04 + height, 0], 0, () => {
+    for (let i = 0; i < 8; i++) {
+      m.tri(buff, [0, -0.16, 0], point(i + 1, 0), point(i, 0))
+      m.tri(ivory, point(i, 5), point(i + 1, 5), [0, 0.16, 0])
+      for (let j = 0; j < 5; j++) {
+        const col = (i * 7 + j * 3 + seed) % 11 < 3 ? buff : ivory
+        m.quad(col, point(i, j), point(i + 1, j), point(i + 1, j + 1), point(i, j + 1))
+      }
+    }
+    const spots = [[-1, 1], [0, 1], [1, 2], [-1, 3], [0, 4], [1, 4], [0, 2], [1, 0]] as const
+    for (const [k, [i, j]] of spots.entries()) {
+      if (cracked && i === 0 && j >= 2) continue
+      const u = 0.31 + ((k * 5 + seed) % 6) * 0.07, v = 0.32 + ((seed + 3 * k) % 5) * 0.09
+      const w = 0.15 + ((k + seed) % 3) * 0.07
+      const p = (x: number, y: number) => point(i, j, u + x * w, v + y * w, 0.002)
+      m.quad(fleck, p(-1, -0.4), p(0.5, -1), p(1, 0.6), p(-0.4, 1))
+      if (k % 3 === 0) m.tri(fleck, p(-1.2, 1.4), p(-0.5, 1.7), p(-1, 2.2))
+    }
+    if (cracked) {
+      const dark = '#201613'
+      const p = (u: number, v: number) => point(0, 3, u, v, 0.003)
+      m.quad(dark, p(0.08, 0.23), p(0.55, 0.04), p(0.96, 0.35), p(0.46, 0.77))
+      m.quad(dark, p(0.12, 0.37), p(0.83, 0.24), p(0.9, 0.86), p(0.26, 0.98))
+      m.tri(dark, p(0.18, 0.4), p(0, 0.92), p(0.58, 0.62))
+      const q = (u: number, v: number) => point(0, 2, u, v, 0.003)
+      m.quad(dark, p(0.4, 0.25), p(0.66, 0.19), q(0.26, 0.59), q(0.07, 0.61))
+      m.quad(dark, q(0.07, 0.61), q(0.26, 0.59), q(0.66, 0.31), q(0.53, 0.26))
+      m.tri(dark, q(0.66, 0.31), q(0.53, 0.26), q(0.14, 0))
+    }
+  }, 1, lean)
+}
+
+function nest(m: Cut, x: number, y: number, seed: number, lean?: number) {
+  m.at([x, y + 0.022, -1.268 + (seed % 3) * 0.012], 0, () => {
+    m.disc('#815325', 0, 0, 0, 0.21, 0.13, 8, 0.08)
+    // Broken straws cross one another around the hollow. One bed has been trodden flat.
+    m.at([0, 0, 0], 0, () => {
+      for (let i = 0; i < 14; i++) {
+        const rise = lean === undefined ? 0.016 : 0.067 + ((i * 3 + seed) % 5) * 0.009
+        m.at([0, 0, 0], (i + seed * 0.3) * PI / 7, () => {
+          m.tri(i % 3 ? straw : '#f1c460', [-0.115, 0, 0.13], [0.066, 0.01, 0.08], [i % 2 ? -0.12 : 0.13, rise, 0.155])
+        })
+      }
+    }, [1.16, 1, 0.76])
+    if (lean !== undefined) egg(m, lean, seed, seed === 1)
+    else m.disc('#533822', 0, 0.003, 0, 0.135, 0.081, 8, 0.12)
+  })
+}
+
+function halfShell(m: Cut, x: number, z: number, tip: number) {
+  m.at([x, 0.075, z], 0, () => {
+    for (let i = 0; i < 8; i++) {
+      const side = (k: number) => round(0.094, k, 8, 0.07)
+      const edge = (k: number) => round(0.108, k, 8, k % 2 ? 0.17 : 0.112)
+      m.tri(buff, [0, 0, 0], side(i + 1), side(i))
+      m.quad(i % 3 ? ivory : buff, side(i), side(i + 1), edge(i + 1), edge(i))
+    }
+    m.disc('#61432a', 0, 0.071, 0, 0.094, 0.094, 8)
+  }, 1, tip, 0.35)
+}
+
 const PIECES: readonly ((m: Cut) => void)[] = [
   // ---- gallimimus: seed, and eggs under a lamp
   (m) => {
@@ -52,18 +127,28 @@ const PIECES: readonly ((m: Cut) => void)[] = [
     })
   },
   (m) => {
-    for (const y of [0.72, 1.16]) {
-      shelf(m, 0, y, 2.6, '#7d6a48')
-      for (let i = 0; i < 6; i++) m.lathe((k, j) => (j === 1 ? '#efe6cc' : k % 2 ? '#e2d5b0' : '#d3c49a'), [[y + 0.05, 0.05, 0.05, -1.08 + i * 0.43, face + 0.18], [y + 0.13, 0.095, 0.095, -1.08 + i * 0.43, face + 0.18], [y + 0.26, 0.04, 0.04, -1.08 + i * 0.43, face + 0.18]], 7)
-      m.box(straw, 0, y + 0.05, face + 0.17, 2.5, 0.07, 0.28)
+    for (const y of [0.69, 1.17]) {
+      m.box('#674630', 0, y, -1.29, 1.6, 0.04, 0.36)
+      m.box('#965b32', 0, y + 0.036, -1.113, 1.62, 0.072, 0.022)
+      for (const x of [-0.8, 0.8]) {
+        m.quad(K.rust, [x, y, -1.46], [x, y, -1.12], [x, y + 0.073, -1.12], [x, y + 0.073, -1.46])
+        m.tri(K.iron, [x, y, -1.17], [x, y, face], [x, y - 0.23, face])
+      }
     }
-    // The hood of the lamp over them, and one that has been let fall.
-    m.box(K.iron, 0, 1.78, face + 0.2, 2.2, 0.06, 0.34)
-    m.surface = tile.interlock
-    m.box('#ff9a4a', 0, 1.735, face + 0.2, 1.9, 0.03, 0.16)
+    m.surface = tile.leaflet
+    nest(m, -0.52, 1.17, 0, 1.06)
+    nest(m, -0.025, 1.17, 1, -0.51)
+    nest(m, 0.5, 1.17, 2, -1.34)
+    nest(m, -0.49, 0.69, 3, -1.18)
+    nest(m, 0.02, 0.69, 4, 0.68)
+    nest(m, 0.51, 0.69, 5)
+    halfShell(m, 0.32, -0.68, 0.56)
+    halfShell(m, 0.72, -0.85, -0.84)
     m.surface = tile.enamel
-    m.disc('#d9c98f', 0.7, 0.075, -0.95, 0.2, 0.13, 8, 0.3)
-    for (const [x, z] of [[0.62, -0.9], [0.82, -1.02], [0.72, -1.08]] as const) m.box('#efe6cc', x, 0.1, z, 0.09, 0.04, 0.07)
+    m.box(K.iron, 0, 1.78, face + 0.2, 1.73, 0.06, 0.34)
+    m.surface = tile.interlock
+    m.box('#ff9a4a', 0, 1.735, face + 0.2, 1.54, 0.03, 0.16)
+    m.surface = tile.enamel
   },
   // ---- stegosaurus: fern by the bale, and a plate it shed
   (m) => {
@@ -428,7 +513,6 @@ export default define('keeper.along', (press, variant) => {
   return instance(m.finish(false))
 }, (_clip, _t, variant): Light[] => {
   switch (variant % 100) {
-    case 1: return [[0, 1.5, -1.0, 1, undefined, 'ember']]
     case ANIMALS + 1: return [[0.85, 1.4, -1.1, 1.5, undefined, 'ember']]
     case ANIMALS + 3: return [[0.5, 0.35, -0.9, 2.2]]
     default: return []
