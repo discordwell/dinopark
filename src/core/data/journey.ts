@@ -169,9 +169,16 @@ export const JEEP = {
   /** The wheel goes with his lean, so much of the whole way over a second, rolling and standing; standing, one who leans on it all the way over gets down. */
   wheel: { rolls: 4, stands: 0.85 },
   /** Its paces: driven, held to at the fork so that nobody has to be quick, and backwards; how it gathers and how it slows. */
-  pace: { drives: 9.2, hurries: 11.4, fork: 4, back: 2.2, gathers: 2.6, brakes: 5.4, coasts: 1.5 },
+  pace: { drives: 9.2, hurries: 11.4, fork: 4, back: 2.2, gathers: 2.6, brakes: 5.4, /** Foot off, it is standing within three seconds (far-5, 3626: it drove on by itself as he read the map, at 1.5). */ coasts: 3.1 },
   /** How far off the middle of the road it goes, and how quickly. */
-  aside: { most: 1.75, pace: 3.4, /** How far its nose goes round with the wheel, radians: at 0.09 "steering does almost nothing" (far-4). */ nose: 0.17, /** Its flank keeps so far from what stands there, up to so high; asked from so far behind it to so far ahead. */ clear: 0.18, tall: 1.6, behind: 3, ahead: 11 },
+  aside: { most: 1.75, pace: 3.9, /** How far its nose goes round with the wheel, radians, and how fast: at 0.09 "steering does almost nothing" (far-4), at 0.17 "whether A and D steer I still could not tell" (far-5, 156). */ nose: 0.27, comes: 4.4, /** Its flank keeps so far from what stands there, up to so high; asked from so far behind it to so far ahead. */ clear: 0.18, tall: 1.6, behind: 3, ahead: 11 },
+  /**
+   * R371 (far-5, 156): he has to feel that the wheel answers, from the first drive on. The night's first jeep draws to one side as it gathers, from `from` metres a second on and at `pace`, its wheel
+   * so far round with it (`lean`), its tyres in the verge at the end; and keeps drawing until he has held the wheel against it for `seconds`.
+   */
+  draws: { from: 2.5, pace: 0.8, lean: 0.3, seconds: 0.3 },
+  /** The wheel this far over at that pace, its tyres are heard to bite. */
+  bites: { lean: 0.6, pace: 3 },
   /** At a fork a lean of this much takes the arm on that hand; within so many metres before it, it goes no faster than `pace.fork`. */
   fork: { lean: 0.5, /** Where more than three arms part, the last on each hand by this much. */ far: 1.3, metres: 24, choose: 7 },
   /** Its lamps: how far they light the road and whoever stands in them, and how wide, radians; and the ground round it. */

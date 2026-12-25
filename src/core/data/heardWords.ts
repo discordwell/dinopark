@@ -259,6 +259,8 @@ export const HEARD_WORDS: Readonly<Record<string, string>> = {
   'jeep.idles': 'a motor running where it stands',
   'jeep.rolls': 'a motor going slowly',
   'jeep.drives': 'a motor going fast, and tyres on a wet road',
+  'jeep.bites': 'tyres biting into gravel as the wheel goes over',
+  'jeep.verge': 'stones and grass under one side of the jeep',
   'jeep.brakes': 'brakes',
   'jeep.stops': 'a motor dying, and steam',
   'jeep.cools': 'hot iron ticking as it cools',

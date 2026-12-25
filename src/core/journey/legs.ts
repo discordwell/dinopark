@@ -46,7 +46,7 @@ export function layingOf(isle: Pick<Isle, 'areas' | 'seed'>, j: Journey): Laying
 
 /** The journey with what the night knows of the opening's animal, which has the last road (R335), as soon as the leg it is on has one. */
 function remembering(act: BreachAct): Journey {
-  const { journey: j, level } = act as BreachAct & { readonly journey: Journey }
+  const { level } = act, was = act.journey!, j: Journey = was.crossed !== true && act.breach.jeeps?.some((n) => n.met?.actor != null) === true ? { ...was, crossed: true } : was
   if (j.big !== undefined || level.road !== undefined || level.bigOne === undefined) return j
   const { species, coat, genes } = level.animals.find((a) => a.pen === level.bigOne!.pen) ?? { ...level.bigOne, coat: undefined, genes: undefined }
   return { ...j, big: { species, ...(coat === undefined ? {} : { coat }), ...(genes === undefined ? {} : { genes }) } }

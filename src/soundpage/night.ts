@@ -244,6 +244,8 @@ const cueRows: readonly Row[] = [
   { id: 'jeep.idles', sound: 'jeep.idles', cue: ahead('jeep.idles', 1, 1), seconds: 3, tells: 'It runs, and stands', event: 'every 1.4 s while it stands running', reach: '100 m, to an animal', deserves: 5 },
   { id: 'jeep.rolls', sound: 'jeep.rolls', cue: ahead('jeep.rolls', 1, 1), seconds: 3, tells: 'It goes slowly', event: 'every 1.1 s', reach: '100 m, to an animal', deserves: 5 },
   { id: 'jeep.drives', sound: 'jeep.drives', cue: ahead('jeep.drives', 1, 1), seconds: 3, tells: 'It goes', event: 'every 0.9 s', reach: '100 m, to an animal', deserves: 5 },
+  { id: 'jeep.bites', sound: 'jeep.bites', cue: ahead('jeep.bites', 1, 2), seconds: 1, tells: 'It goes where I turn it', event: 'the wheel over at a pace', reach: 'under him, on that side', deserves: 3 },
+  { id: 'jeep.verge', sound: 'jeep.verge', cue: ahead('jeep.verge', 1, 2), seconds: 2, tells: 'It is off the road on this side', event: 'the first jeep drawing to the verge', reach: 'under him, on that side', deserves: 3 },
   { id: 'jeep.brakes', sound: 'jeep.brakes', cue: ahead('jeep.brakes', 1, 1), seconds: 3, tells: 'Something is in the way', event: 'jeep brakes', reach: 'you, in it', deserves: 4 },
   { id: 'jeep.stops', sound: 'jeep.stops', cue: ahead('jeep.stops', 1, 1), seconds: 3, tells: 'It goes no farther', event: 'jeep stops', reach: 'you, in it', deserves: 2 },
   { id: 'jeep.cools', sound: 'jeep.cools', cue: ahead('jeep.cools', 1, 2), seconds: 3, tells: 'It is dead, and hot', event: 'every 1.7 s for half a minute', reach: 'near it', deserves: 5 },

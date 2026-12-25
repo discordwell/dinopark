@@ -10,6 +10,9 @@
 const PERIOD = 120 / 104
 /** Seconds it takes to be gone once you are mended. */
 const MEND = 1
+/** So long it stands well into the picture, and so long it takes to draw back from there. */
+const STRONG = 9
+const DRAWS = 4
 
 export interface HurtVeins {
   readonly rgba: Uint8ClampedArray<ArrayBuffer>
@@ -100,8 +103,10 @@ export function createHurtVeins(width: number, height: number): HurtVeins {
       // Lub, and a smaller dub; stopped half full for whoever asks for less motion.
       const beat = reducedMotion ? 0.5 : Math.max(Math.exp(-phase * 5), 0.62 * Math.exp(-Math.max(0, phase - 0.28) * 6) * Number(phase > 0.28))
       const blow = Math.exp(-seconds * 2.2)
-      const reach = (0.74 + 0.2 * beat + 0.4 * blow) * going
-      const strength = (0.78 + 0.16 * beat + 0.1 * blow) * going
+      // R371 (far-5, 155: "dramatic for ten seconds, then in the way"): then it draws back to the very edge, and beats there until he is mended.
+      const back = smooth(STRONG, STRONG + DRAWS, seconds)
+      const reach = (0.74 + 0.2 * beat + 0.4 * blow) * going * (1 - 0.66 * back)
+      const strength = (0.78 + 0.16 * beat + 0.1 * blow) * going * (1 - 0.12 * back)
       const key = `${Math.round(reach * 40)}|${Math.round(strength * 40)}`
       if (key === drawn) return false
       drawn = key

@@ -179,7 +179,8 @@ export function stepJeeps(level: BreachLevel, given: BreachState, input: FirstPe
     if (turned < J.key.seconds) { set(s.id, { ...held, turned, over: true }); return b }
     say(s.id, 'catches')
     const o = nearestArm(road, n.at), { asks: _asks, coughed: _coughed, ...runs } = held
-    set(s.id, { ...runs, runs: true, turned, road: { arm: o.arm, along: o.along, off: o.off, pace: 0 } })
+    const draws = road.spec.late === 0 ? { draws: { hand: ((b.tick as number) & 1) === 0 ? 1 as const : -1 as const, against: 0 } } : {}
+    set(s.id, { ...runs, ...draws, runs: true, turned, road: { arm: o.arm, along: o.along, off: o.off, pace: 0 } })
     return b
   }
   if (pressed && still && n.turned >= J.key.seconds + J.key.settles) return leave()
@@ -223,7 +224,7 @@ export function signals(road: RoadLevel, n: JeepNight): -1 | 0 | 1 | null {
   return k === 0 ? -1 : k === hands.length - 1 ? 1 : 0
 }
 
-function drive(level: BreachLevel, road: RoadLevel, b: BreachState, id: number, input: FirstPersonInput, say: (id: number, what: JeepEvent['what']) => void, set: (id: number, to: JeepNight) => void, now: () => BreachState): BreachState {
+function drive(level: BreachLevel, road: RoadLevel, b: BreachState, id: number, input: FirstPersonInput, say: (id: number, what: JeepEvent['what'], at?: Vec2) => void, set: (id: number, to: JeepNight) => void, now: () => BreachState): BreachState {
   const P = J.pace, n = b.jeeps![id]!, was = n.road!
   let arm = was.arm
   const fork = road.fork === null ? Infinity : offLine(road.lines[0]!, road.fork).along
@@ -249,17 +250,23 @@ function drive(level: BreachLevel, road: RoadLevel, b: BreachState, id: number, 
   if (room < 0.06 && pace >= 0) { along = Math.min(along, stopsAt); pace = 0 }
   // Aside as he turns it, no farther than there is room; from farther off, where it stood by the road or where the room ends ahead, it comes back by itself.
   const [left, rightmost] = asideRoom(level, road, arm, along), rolls = Math.min(1, Math.abs(pace) / 3.5) * TICK_SECONDS, back = J.aside.pace * rolls
-  const off = was.off > rightmost ? Math.max(rightmost, was.off - back) : was.off < left ? Math.min(left, was.off + back) : Math.max(left, Math.min(rightmost, was.off + input.moveX * J.aside.pace * rolls))
+  // R371: the night's first draws to one side until he has the wheel.
+  const D = J.draws, against = n.draws === undefined ? 0 : n.draws.against + (input.moveX * n.draws.hand < 0 ? TICK_SECONDS : 0), draws = n.draws === undefined || against >= D.seconds ? undefined : { ...n.draws, against }
+  const drawn = draws !== undefined && pace > D.from && input.moveX === 0 ? draws.hand : 0, goes = input.moveX * J.aside.pace + drawn * D.pace
+  const off = was.off > rightmost ? Math.max(rightmost, was.off - back) : was.off < left ? Math.min(left, was.off + back) : Math.max(left, Math.min(rightmost, was.off + goes * rolls))
+  if (drawn !== 0 && (off >= rightmost || off <= left) && was.off > left && was.off < rightmost) say(id, 'verge', onJeep(n, { ahead: 1.2, right: 1.6 * drawn }))
   const q = pointAlong(line, along), at = add(q.at, scale(right(q.along), off))
   // Its nose goes round with the road, not at a step, and to the side it is turned to, as far as the wheel is over.
-  const lean = leant(n, input.moveX, J.wheel.rolls)
+  const lean = leant(n, input.moveX + drawn * D.lean, J.wheel.rolls)
+  if (Math.abs(lean) >= J.bites.lean && Math.abs(n.lean ?? 0) < J.bites.lean && pace > J.bites.pace) say(id, 'bites', onJeep(n, { ahead: 1.5, right: lean > 0 ? 1.6 : -1.6 }))
   const wantYaw = yawAlong(pointAlong(line, Math.min(metresOf(line), along + 3)).along) - lean * J.aside.nose * Math.min(1, Math.abs(pace) / 4)
-  const turn = wrapAngle(wantYaw - n.yaw) * Math.min(1, (Math.abs(pace) / 3.2) * TICK_SECONDS * 2.6)
+  const turn = wrapAngle(wantYaw - n.yaw) * Math.min(1, (Math.abs(pace) / 3.2) * TICK_SECONDS * J.aside.comes)
   const yaw = wrapAngle(n.yaw + turn)
-  let next: JeepNight = { ...n, turned: Math.min(J.key.seconds + J.key.settles, n.turned + TICK_SECONDS), at, yaw, lean, road: { arm, along, off, pace } }
+  const { draws: _d, ...kept } = n
+  let next: JeepNight = { ...kept, ...(draws === undefined ? {} : { draws }), turned: Math.min(J.key.seconds + J.key.settles, n.turned + TICK_SECONDS), at, yaw, lean, road: { arm, along, off, pace } }
 
   // ---- what stands across the road
-  if (met === undefined && was.along < across && across - along <= J.across.ahead) { next = { ...next, met: { at: b.tick, ...whoCrosses(b, q.at) } }; say(id, 'held') }
+  if (met === undefined && road.spec.crossed !== true && was.along < across && across - along <= J.across.ahead) { next = { ...next, met: { at: b.tick, ...whoCrosses(b, q.at) } }; say(id, 'held') }
   else if (met !== undefined && met.gone !== true && seconds(b, met.at as number) >= J.across.comes + J.across.looks + J.across.goes) next = { ...next, met: { ...met, gone: true } }
   // ---- the end of its road
   if (block.along - J.stop.short - along < 0.25 && pace < 0.3) { next = { ...next, dead: b.tick, runs: false, road: { ...next.road!, pace: 0 } }; set(id, next); say(id, 'stops') }
