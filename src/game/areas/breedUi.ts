@@ -6,14 +6,14 @@
 import { coatInk, type Coat } from '../../assets/looks/brochure/index.ts'
 import { animalHead } from '../../assets/looks/brochure/island/portraits.ts'
 import type { SpeciesId } from '../../contract/park.ts'
-import { COPIES, DRAWN, OWN_CROWN, TRAITS, along, chances, copiesOf, count, givesOf, lacks, ofItsKind, shown, withCopies, type Copy, type Genes, type Pair, type Trait } from '../../core/data/genes.ts'
+import { COPIES, DRAWN, OWN_CROWN, TRAITS, along, copiesOf, count, eggsMay, givesOf, lacks, ofItsKind, shown, withCopies, type Copy, type Genes, type Pair, type Trait } from '../../core/data/genes.ts'
 import { MARKET } from '../../core/data/areas.ts'
 import type { Owned } from '../../core/areas/bred.ts'
 import { towards, type Step } from '../../core/areas/goal.ts'
 import { eggPriceM, isHunter, type BroodReading } from '../../core/areas/hatchery.ts'
 import { orderPaysM } from '../../core/areas/orders.ts'
 import type { Breed, Clutch, Jar, Kin, Order, Want } from '../../core/areas/state.ts'
-import type { Asked } from '../../core/data/breeding.ts'
+import { BREED, type Asked } from '../../core/data/breeding.ts'
 import { animalName } from '../../core/view/fbWords.ts'
 import { esc, money } from '../builder/panels.ts'
 import { ANIMAL_PLURAL } from './areasWords.ts'
@@ -164,7 +164,7 @@ export function matchHtml(a: Owned, b: Owned, mates: readonly { readonly o: Owne
   return `<div class="hd"><h3>${esc(a.name)} and ${esc(b.name)}</h3><button class="x" data-b="shut" aria-label="Close">&#10005;</button></div>` +
     (mates.length > 1 ? `<div class="mates"><span class="dim" style="align-self:center;font-weight:600">In sight of ${esc(a.name)}:</span>${mates.map((m) => `<button data-b="mate" data-id="${m.o.at.kind === 'pen' ? m.o.at.pen : ''}" class="${m.o === b ? 'on' : ''}">${esc(m.o.name)}${m.now ? ' &#9829;' : ''} ${nearHtml(towards(want, m.o.species, m.o.genes))}</button>`).join('')}</div>` : '') +
     `<div class="two">${one(a)}${one(b)}</div>` +
-    `<table><tr><td class="dim" style="border:0">An egg</td><td class="dim" style="border:0">four chances, each as likely</td></tr>${rows.map((t) => `<tr><td>${TRAIT_NAME[t]}</td><td><div class="four">${chances(givesOf(a), givesOf(b), t).map((p) => `<span class="${wanted(t, p) ? 'w' : ''}">${esc(pairSays(a.species, t, p))}</span>`).join('')}</div>${paired && lab && !lab.nudge ? lab.may.filter((w) => w[0] === t).map((w) => `<button style="font-size:12px;padding:1px 7px;margin:4px 4px 0 0" data-b="nudge" data-t="${w[0]}" data-v="${w[1]}" ${lab.affordable ? '' : 'disabled'} title="The laboratory sees to it, once">${want?.species === a.species && copiesOf(want.genes, w[0]).includes(w[1]) ? '<b class="toward"><i class="f"></i></b> ' : ''}Every egg ${esc(nudgeSays(a, b, w))}, ${money(lab.priceM)}</button>`).join('') : ''}${lab?.nudge?.[0] === t ? `<div class="good" style="font-size:12px;margin-top:3px">${esc(SAY_LAB.nudge(nudgeSays(a, b, lab.nudge)))}</div>` : ''}</td></tr>`).join('') || '<tr><td></td><td class="dim">Two usual ones. Their eggs differ by luck alone.</td></tr>'}</table>` +
+    `<table><tr><td class="dim" style="border:0">An egg</td><td class="dim" style="border:0">its chances, each square as likely</td></tr>${rows.map((t) => `<tr><td>${TRAIT_NAME[t]}</td><td><div class="four">${eggsMay(givesOf(a), givesOf(b), t).map((p) => `<span class="${wanted(t, p) ? 'w' : ''}">${esc(pairSays(a.species, t, p))}</span>`).join('')}</div>${paired && lab && !lab.nudge ? lab.may.filter((w) => w[0] === t).map((w) => `<button style="font-size:12px;padding:1px 7px;margin:4px 4px 0 0" data-b="nudge" data-t="${w[0]}" data-v="${w[1]}" ${lab.affordable ? '' : 'disabled'} title="The laboratory sees to it, once">${want?.species === a.species && copiesOf(want.genes, w[0]).includes(w[1]) ? '<b class="toward"><i class="f"></i></b> ' : ''}Every egg ${esc(nudgeSays(a, b, w))}, ${money(lab.priceM)}</button>`).join('') : ''}${lab?.nudge?.[0] === t ? `<div class="good" style="font-size:12px;margin-top:3px">${esc(SAY_LAB.nudge(nudgeSays(a, b, lab.nudge)))}</div>` : ''}</td></tr>`).join('') || '<tr><td></td><td class="dim">Two usual ones. Their eggs differ by luck alone.</td></tr>'}</table>` +
     `<div class="go">${paired ? '<span class="good">These two are a pair.</span>' : `<button class="on" data-b="pairUp">Put them together</button><span class="dim">Each leaves the mate it has.</span>`}</div>`
 }
 
@@ -272,7 +272,7 @@ export function familyHtml(kin: readonly { readonly k: Kin; readonly row: number
   }
   const lines = kin.flatMap(({ k }) => (k.of ?? []).flatMap((w) => { const a = place.get(w), b = place.get(k.who)!; return a ? [`<path d="M${a.x + 44} ${a.y + 84}C${a.x + 44} ${a.y + 104} ${b.x + 44} ${b.y - 20} ${b.x + 44} ${b.y}" fill="none" stroke="#12384966" stroke-width="2.4"/>`] : [] }))
   const cards = kin.map(({ k, now }) => { const p = place.get(k.who)!, src = picture(k.species, k.genes, now?.coat ?? null); return `<button class="kin${now ? '' : ' gone'}" style="left:${p.x}px;top:${p.y}px" ${now ? `data-b="fly" data-at='${JSON.stringify(now.at)}'` : 'disabled'} title="${now ? '' : 'Gone to another park'}">${src ? img(src) : `<div class="ic">${animalHead(k.species)}</div>`}${esc(k.name)}</button>` })
-  return (kinds.length > 1 ? `<div class="kinds" style="display:flex;gap:4px;margin-bottom:9px">${kinds.map((s) => `<button data-b="familyOf" data-v="${s}" class="${s === kind ? 'on' : ''}" title="${esc(cap(animalName(s)))}">${animalHead(s)}</button>`).join('')}</div>` : '') + (ready ? `<div class="name3"><span style="flex:1">${esc(ready.says)}</span><input data-b="breedName" maxlength="8" value="${esc(naming)}" aria-label="The breed's name" spellcheck="false"><button class="on" data-b="nameBreed">Name them</button></div>` : '') +
+  return (kinds.length > 1 ? `<div class="kinds" style="display:flex;gap:4px;margin-bottom:9px">${kinds.map((s) => `<button data-b="familyOf" data-v="${s}" class="${s === kind ? 'on' : ''}" title="${esc(cap(animalName(s)))}">${animalHead(s)}</button>`).join('')}</div>` : '') + (ready ? `<div class="name3"><span style="flex:1">${esc(ready.says)}</span><input data-b="breedName" maxlength="${BREED.nameMax}" value="${esc(naming)}" aria-label="The breed's name" spellcheck="false"><button class="on" data-b="nameBreed">Name them</button></div>` : '') +
     (breeds.length ? `<div style="font-weight:700;margin-bottom:8px">${breeds.map((b) => `The ${esc(b.breed.name)} <span class="dim">${b.n} ${esc(b.n === 1 ? animalName(b.breed.species).toLowerCase() : ANIMAL_PLURAL[b.breed.species] ?? b.breed.species)}, ${esc(askedSays(b.breed.species, b.breed.shows))}</span>`).join('<br>')}</div>` : '') +
     `<div class="tree" style="width:${wide}px;height:${rows * H1}px"><svg class="lines" width="${wide}" height="${rows * H1}">${lines.join('')}</svg>${cards.join('')}</div>`
 }

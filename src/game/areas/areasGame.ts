@@ -24,7 +24,7 @@ import { bigNow } from '../../core/areas/bigOne.ts'
 import { dueOut, roadTo } from '../../core/areas/escapes.ts'
 import { fieldOf } from '../../core/areas/night.ts'
 import { bestWay, viewsLost, waysAt, type IsleWay } from '../../core/areas/facing.ts'
-import { emptyOf, emptyPens, fitsIn } from '../../core/areas/empty.ts'
+import { emptyOf, emptyPens, fenceM, fitsIn } from '../../core/areas/empty.ts'
 import { fedIn, type Found, type InHand, type Place } from '../../core/areas/places.ts'
 import { litGround, type Lit } from '../../core/frontback/facing.ts'
 import { cornerUnder, fitCells, fitCorners, partSide, type Part } from '../../core/areas/fits.ts'
@@ -183,7 +183,7 @@ const HAND_LINES = 7
 const few = (lines: readonly string[]): readonly string[] => {
   const out = [...lines]
   // First what is said in passing, then what is good; what is wrong stays.
-  for (const goes of [(l: string) => l.includes('class="dim"'), (l: string) => !/class="(n )?bad"/.test(l)]) for (let i = out.length - 1; i > 0 && out.length > HAND_LINES; i--) if (goes(out[i]!)) out.splice(i, 1)
+  for (const goes of [(l: string) => l.includes('class="dim"'), (l: string) => !/class="(n )?(bad|warn)"/.test(l)]) for (let i = out.length - 1; i > 0 && out.length > HAND_LINES; i--) if (goes(out[i]!)) out.splice(i, 1)
   return out.slice(0, HAND_LINES)
 }
 
@@ -646,6 +646,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
 
   const hold = (t: Tool | null): void => {
     const same = JSON.stringify(t) === JSON.stringify(tool)
+    // Opening the riders' tab has put the loop in his hand: a click on its tile is no wish to be rid of it (day-2, 2026-12-24). It says again how it is drawn; Escape lets go.
+    if (same && t?.kind === 'loop') { say(null, SAY.loop, 9); sound('ui.pick', 0.7); return }
     putDown()
     inspect = asked = null
     if (!same && t) {
@@ -722,6 +724,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         case 'nameYoung': doAct({ do: 'young', area, key: id, to: { name: d.v! } }); break
         case 'paintYoung': if (doAct({ do: 'young', area, key: id, to: { coat: repainted(areaOf(r.isle, area)?.brood?.young.find((y) => y.key === id)?.coat, d.v!) } })) sound('ui.click'); break
         case 'sellYoung': if (doAct({ do: 'young', area, key: id, to: 'sell' }, yardOf(areaOf(r.isle, area)))) { inspect = null; sound('island.coin') } break
+        case 'hatch': if (doAct({ do: 'hatch', area, clutch: id })) sound('ui.click'); break
         case 'sellSpare': {
           const go = readIsle(r.isle).areas.find((q) => q.area.id === area)!, spare = breed.use.spare(go), sum = go.brood!.young.reduce((n, y) => n + (spare.includes(y.young.key) ? y.sellsM : 0), 0)
           if (spare.filter((key) => doAct({ do: 'young', area, key, to: 'sell' })).length) { inspect = null; float(localOf(area, yardOf(areaOf(r.isle, area))), moneyDelta(sum), true); sound('island.coin') }
@@ -1020,7 +1023,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const area = areaOf(r.isle, active), p = tool && place && partOf(tool)
     const at = forTower && ringNow()
     if (area && at && at.on === 'tower') return { text: FOR_TOWER(at, area), button: null, good: true }
-    return tool && place && p && area ? ROOM_SAYS(callIt(tool), area, areaSpec(active).name, place, 'pen' in p.part ? partSide(p.part) : null) : null
+    return tool && place && p && area ? ROOM_SAYS(callIt(tool), area, areaSpec(active).name, place, 'pen' in p.part ? partSide(p.part) : null, 'pen' in p.part && (tool.kind !== 'pen' || r.isle.bred.want?.species === p.part.pen)) : null
   }
   /** One of ours in its crate, or one bought, straight into a pen that stands empty. */
   const intoEmpty = (t: Tool, pen: number): AreaAct | null =>
@@ -1045,7 +1048,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   const spoils = (t: Extract<Tried, { ok: true }>, own: number): string[] => {
     const out: string[] = [], ride = (read: typeof t.after) => read.areas.find((q) => q.area.id === active)!.ride
     const was = ride(t.before), now = ride(t.after)
-    if (was && now && now.crossings > was.crossings) out.push(`<span class="bad">${SAY.crosses(Math.round(Math.min(was.wanted, was.saddles) - Math.min(now.wanted, now.saddles)))}</span>`)
+    if (was && now && now.crossings > was.crossings) out.push(`<span class="warn">${SAY.crosses(Math.round(Math.min(was.wanted, was.saddles) - Math.min(now.wanted, now.saddles)))}</span>`)
     const seen = viewsLost(t, active, own)
     if (seen.length) out.push(`<span class="bad">${SAY.inView(seen)}</span>`)
     return out
@@ -1216,7 +1219,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         three = handPreview(placement, mpp)
         // In the hatchery what it is to the nests comes first.
         const shows = tool.kind === 'pen' && p.part.genes ? breed.shows(p.part.pen, p.part.genes) : ''
-        lines.push(money2(t), ...(shows ? [shows] : []), ...(read.brood ? penLines(readIsle(r.isle).areas.find((q) => q.area.id === active)!, read, fresh.pen.id).map(tipHtml) : []), ...worth(t).slice(0, read.brood ? 2 : 4))
+        const crated_ = tool.kind === 'crate' ? r.isle.crates.find((q) => q.key === (tool as { key: number }).key) : undefined
+        lines.push(money2(t), ...(crated_?.strong && !crated_.fence ? [`<span class="warn">${SAY.wireHere}</span>`] : []), ...(shows ? [shows] : []), ...(read.brood ? penLines(readIsle(r.isle).areas.find((q) => q.area.id === active)!, read, fresh.pen.id).map(tipHtml) : []), ...worth(t).slice(0, read.brood ? 2 : 4))
         // What it lacks, and the one thing that would give it: another way round where the player holds it to this one, else other ground.
         const other = turnsItself || fresh.lack === null ? null : bestWay(waysOf(TURNS), turn), reach = FB_SPECIES[fresh.pen.species].reach
         if (fresh.lack === 'bowl') lines.push(`<span class="bad">${fresh.keeperSteps >= 0 ? SAY.farKeepers(fresh.keeperSteps, reach) : SAY.noKeepers}</span>`, other?.fed ? SAY.turnFed : gold ? SAY.toGold : fits.lit.near.length ? SAY.toLight : place ? SAY.atLeft : '')
@@ -1311,7 +1315,11 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     sound(t.kind === 'resort' || t.kind === 'nursery' || t.kind === 'lookout' ? 'build.resort' : t.kind === 'mast' ? 'build.tower' : t.kind === 'building' ? (t.what === 'yard' ? 'build.yard' : 'build.station') : t.kind === 'crate' ? 'island.crate' : 'build.pen')
     putDown()
     if (crated?.at && crated.at !== active) { scene.send(crated.at, active, crated.name); say(crated.at, SAY_BROOD.road(crated.name, areaSpec(active).name.toLowerCase()), 5) }
-    if (opened_?.casts?.length) once('itsStatue', null, SAY.itsStatue(opened_.name), 9)
+    if (opened_?.strong && !opened_.fence && areaOf(r.isle, active)?.site.pens.at(-1)?.name === opened_.name) {
+      const pen = areaOf(r.isle, active)!.site.pens.at(-1)!, area = active, text = SAY.wantsFence(opened_.name, fenceM('electric'))
+      say(null, text, 11)
+      leads = { text, go: () => find(area, pen.id) }
+    } else if (opened_?.casts?.length) once('itsStatue', null, SAY.itsStatue(opened_.name), 9)
     else if (opened_?.look) once('itsPen', null, SAY.itsPen(opened_.name), 7)
     // While we unpack the next crate comes into the hand by itself; later nobody asked for it (breeds-2).
     if (t.kind === 'crate' && r.isle.crates.length && r.isle.day === 0) tool = { kind: 'crate', key: r.isle.crates[0]!.key }
@@ -1627,7 +1635,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const shownPen = !whole && !looking && !tool && !control && !breed.isOpen() && inspect?.kind === 'pen' ? penById(areaOf(isle, active)!.site, inspect.id) : undefined
     if (staying !== null && staying !== shownPen?.id) staying = null
     const corner = shownPen ? toPage((xOf(shownPen.corner) + sideOf(shownPen)) * M, yOf(shownPen.corner) * M) : null
-    const ring = ringNow(), animal = shownPen ? animalOf(r, active, shownPen.id, lived?.doing(shownPen.id) ?? null) : null, set = animal && justSet()
+    const ring = ringNow(), known = shownPen ? animalOf(r, active, shownPen.id, lived?.doing(shownPen.id) ?? null) : null, set = known && justSet()
+    const animal = known && scene.stageOf(active)?.rides(known.pen) ? { ...known, does: SAY.onLoop } : known
     const clicked = animal && set?.id === animal.pen ? { ...animal, justSet: { turns: set.turns, turn: SAY.justSet.turn, back: SAY.justSet.back(set.backM) } } : animal
     card.frame(clicked && ring?.on === 'tower' && ring.tower.pen === clicked.pen ? { ...clicked, towerWanted: true } : clicked, corner, staying !== null, hud.panels[0]!.getBoundingClientRect().bottom + 6, false, [...hud.right, ...ui.panels.slice(0, 3), ...breed.panels], shownPen ? { shows: breed.born(shownPen.species, shownPen.genes ?? {}), mates: breed.mates(active, shownPen.id), right: Math.min(innerWidth, ...hud.right.map((el) => el.getBoundingClientRect()).filter((b) => b.width > 0).map((b) => b.left)) } : undefined)
     // Its card opened, it is heard once in its own voice, unless it is asleep.

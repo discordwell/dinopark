@@ -2,6 +2,7 @@
 // 24 m. A piece stands at the middle of its footprint. The rules' own heights are src/core/data/gondola.ts's LINE; the
 // numbers here are the same ones, and the game's test holds them together.
 import type { AssetInstance } from '../../../../contract/assets.ts'
+import type { SpeciesId } from '../../../../contract/park.ts'
 import type { Cut, Press } from '../ink.ts'
 
 export const GONDOLA = {
@@ -27,7 +28,7 @@ export interface GondolaHand {
   /** A tower whose cable runs along Z over its arms at x -3.2 and +3.2, y 15 (low) or 27 (high); its foot within 7 by 7 m, a ladder up one side. */
   tower(m: Cut, high: boolean, ink: LineInks): void
   /** A cabin, its grip on the cable at y 0, its floor at y -4, the way it goes +Z: about 3.6 wide and 5 long. At most three meshes, 500 triangles. */
-  cabin(press: Press, look: CabinLook, ink: LineInks): AssetInstance
+  cabin(press: Press, look: CabinLook, ink: LineInks, /** Of a line on the posters: who is on its sides (themed.ts). */ crest?: SpeciesId): AssetInstance
   /** Where the `k`th of its people is, from the cable over it, and the way he looks (0 is +Z), in one that looks `facing` and is drawn `scale` times its size. */
   seat(look: CabinLook, k: number, facing: number, scale: number): { readonly x: number; readonly y: number; readonly z: number; readonly facing: number }
   /** The cable's ink and how thick it is drawn, close in. */

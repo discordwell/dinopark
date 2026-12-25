@@ -8,7 +8,7 @@ import type { SpeciesId } from '../../contract/park.ts'
 import { CLUTCH, HATCHERY } from '../data/areas.ts'
 import { FB_SPECIES } from '../data/frontBack.ts'
 import type { Asked } from '../data/breeding.ts'
-import { TRAITS, chances, childOf, copiesOf, givesOf, lacks, lacksOf, ofItsKind, shareMet, type Copy, type Genes, type Pair, type Trait } from '../data/genes.ts'
+import { TRAITS, chances, childOf, copiesOf, eggsMay, givesOf, lacks, lacksOf, ofItsKind, shareMet, type Copy, type Genes, type Pair, type Trait } from '../data/genes.ts'
 import { powDyadic } from '../geom/exactMath.ts'
 import { createRng } from '../rng.ts'
 import { forSale, ownedOf, type Owned } from './bred.ts'
@@ -111,6 +111,12 @@ function planned(isle: Isle, species: SpeciesId): Planned[] {
   const grown = (o: Owned): number => (o.at.kind !== 'young' || o.at.grown ? 0 : growDays - (isle.areas.flatMap((a) => a.brood?.young ?? []).find((y) => y.who === o.who)?.days ?? growDays))
   return [...ownedOf(isle, growDays).filter((o) => o.species === species).map((o): Planned => ({ ...o, gives: givesOf(o), wait: grown(o) })), ...lie]
 }
+/** An egg or a young one that comes nearer to it than anybody grown, by what it is called: the rest of the way goes through it, once it is grown. */
+export function hopeOf(isle: Isle, want: Want): string | null {
+  const own = planned(isle, want.species), lacks = (o: Planned): number => lacksOf(want.genes, o.gives)
+  const least = Math.min(Infinity, ...own.filter((o) => o.wait <= 0).map(lacks)), next = own.filter((o) => o.wait > 0).sort((a, b) => lacks(a) - lacks(b))[0]
+  return next && lacks(next) < least ? next.name : null
+}
 const steps = new WeakMap<readonly Owned[], Map<Want, Step>>()
 /** The next step toward what is wanted, from the animals he has. */
 export function nextStep(isle: Isle, want: Want): Step {
@@ -168,8 +174,8 @@ function worked(isle: Isle, { species, genes: whole }: Want, own: readonly Plann
 export function carried(want: Genes, a: Genes, b: Genes): readonly number[] {
   let all = [1]
   for (const t of named(want)) {
-    const only = { [t]: want[t] } as Genes, four = chances(a, b, t).map((pair) => carries(only, { [t]: pair } as Genes).has), next = Array.from({ length: all.length + 2 }, () => 0)
-    all.forEach((p, n) => { for (const k of four) next[n + k]! += p / 4 })
+    const only = { [t]: want[t] } as Genes, four = eggsMay(a, b, t).map((pair) => carries(only, { [t]: pair } as Genes).has), next = Array.from({ length: all.length + 2 }, () => 0)
+    all.forEach((p, n) => { for (const k of four) next[n + k]! += p / four.length })
     all = next
   }
   return all.slice(0, carries(want, {}).of + 1)
@@ -213,7 +219,7 @@ export function daysLeft(isle: Isle, want: Want): number | null {
     if (!of) worth.set(a, (of = new Map()))
     let w = of.get(b)
     // What neither of them carries their young can never have: such a pair is not put together while another would bring it.
-    if (w === undefined) of.set(b, (w = named(goal).reduce((n, t) => n * (copiesOf(goal, t).some((c) => c !== null && !copiesOf(a, t).includes(c) && !copiesOf(b, t).includes(c)) ? 0.1 : 1) * chances(a, b, t).reduce((m, pair) => m + 1 / powDyadic(3, lacks(copiesOf(goal, t), pair, t) + (copiesOf(goal, t).some((c) => c !== null && !pair.includes(c)) ? 1.5 : 0)), 0) / 4, 1)))
+    if (w === undefined) of.set(b, (w = named(goal).reduce((n, t) => n * (copiesOf(goal, t).some((c) => c !== null && !copiesOf(a, t).includes(c) && !copiesOf(b, t).includes(c)) ? 0.1 : 1) * ((may) => may.reduce((m, pair) => m + 1 / powDyadic(3, lacks(copiesOf(goal, t), pair, t) + (copiesOf(goal, t).some((c) => c !== null && !pair.includes(c)) ? 1.5 : 0)), 0) / may.length)(eggsMay(a, b, t)), 1)))
     return w
   }
   /** The share of a pair's eggs that are the one he wants. */

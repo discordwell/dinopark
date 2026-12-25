@@ -255,7 +255,8 @@ export function waysToAny(park: FbPark, h: Half, ends: ReadonlyMap<number, reado
 /** Ends found, and squares looked at, after which it is enough. */
 const ANY = { most: 60, steps: 1500 }
 /** *Bring it home*: the pieces that take it to the station, or to the rest of a standing one; the lowest that clears everything and can be built. */
-export function wayHome(park: FbPark, h: Half, cruises: readonly number[] = [2, 1, 3, 4, 5, 6, 8], most?: number): readonly TrackNode[] | null {
+/** `round`: where the plainest is too short a ride, one that goes further out is looked for. */
+export function wayHome(park: FbPark, h: Half, cruises: readonly number[] = [2, 1, 3, 4, 5, 6, 8], most?: number, round = true): readonly TrackNode[] | null {
   const end = goalOf(h)
   let short = false
   for (const cruise of cruises) {
@@ -264,7 +265,7 @@ export function wayHome(park: FbPark, h: Half, cruises: readonly number[] = [2, 
     if (builds(park, h, way)) return way
     short ||= (runFor({ station: h.station, track: wholeOf(h, way)! })?.long ?? 0) < COASTER.least
   }
-  return short ? further(park, h, most) : null
+  return short && round ? further(park, h, most ?? 2500) : null
 }
 /** The plainest way home makes too short a ride: out by a piece or two more, and home from there. */
 function further(park: FbPark, h: Half, most?: number, pieces = 2): readonly TrackNode[] | null {
@@ -303,14 +304,15 @@ export function comesHome(park: FbPark, station: CoasterStation): boolean {
  */
 export function homeward(park: FbPark, h: Half): { readonly before: readonly TrackNode[]; readonly after: readonly TrackNode[]; readonly lost: number } | null {
   if (wayHome(park, h)) return { before: h.before, after: h.after, lost: 0 }
-  const farMost = Math.max(0, h.after.length - 1), tried = (near: number, far: number, most: number): ReturnType<typeof homeward> => {
+  const farMost = Math.max(0, h.after.length - 1), tried = (near: number, far: number, most: number, round = false): ReturnType<typeof homeward> => {
     if (near > h.before.length || far > farMost) return null
     const less = { before: h.before.slice(0, h.before.length - near), after: h.after.slice(far) }
     // Never half a tunnel: one goes whole.
     if (sound(h.before, less.before.length).length !== less.before.length || soundAfter(h.after, far).length !== less.after.length) return null
-    return wayHome(park, { ...h, ...less }, [2, 5], most) ? { ...less, lost: near + far } : null
+    return wayHome(park, { ...h, ...less }, [2, 5], most, round) ? { ...less, lost: near + far } : null
   }
   for (let lost = 1; lost <= 3; lost++) for (let near = 0; near <= lost; near++) { const found = tried(near, lost - near, 1200); if (found) return found }
   for (let near = 0; near <= h.before.length; near++) { const found = tried(near, farMost, 3000); if (found) return found }
+  for (let near = 0; near <= Math.min(2, h.before.length); near++) { const found = tried(near, farMost, 1200, true); if (found) return found }
   return null
 }

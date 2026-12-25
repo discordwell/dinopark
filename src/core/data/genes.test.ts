@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { SpeciesId } from '../../contract/park.ts'
 import { createRng } from '../rng.ts'
 import { FB_SPECIES } from './frontBack.ts'
-import { TRAITS, bornCoat, bornWith, chances, childOf, coatCopies, copiesOf, genesOf, lacksOf, lookKey, lookOf, ofItsKind, shareMet, shown, statsOf, withCopies, type Genes } from './genes.ts'
+import { TRAITS, bornCoat, bornWith, chances, childOf, coatCopies, copiesOf, eggsMay, genesOf, lacksOf, lookKey, lookOf, ofItsKind, shareMet, shown, statsOf, withCopies, type Genes } from './genes.ts'
 
 const KINDS = Object.keys(FB_SPECIES) as SpeciesId[]
 const tail: Genes = { marking: ['stripes', null] }
@@ -24,6 +24,17 @@ describe('a pair of tail tips', () => {
     const a: Genes = { marking: ['stripes', null], size: ['big', null] }
     expect(shareMet({ marking: ['stripes', 'stripes'], size: ['big', 'big'] }, a, a)).toBe(1 / 16)
   })
+})
+
+/** day-2, 2026-12-25: the pair's sheet promised yellow young with red backs whichever parent he painted red, and one of the first three came red with a yellow back. */
+it('shows on a pair\u2019s sheet what the nest gives, a coat both ways round', () => {
+  const rng = createRng(4).fork('coats'), pairs: readonly (readonly [Genes, Genes])[] = [[{ coat: ['ochre', 'ochre'] }, { coat: ['rust', 'rust'] }], [{ coat: ['ochre', null] }, { coat: ['rust', 'rust'] }], [{ coat: ['ochre', null] }, {}]]
+  for (const [a, b] of pairs) {
+    const may = eggsMay(a, b, 'coat'), key = (p: unknown): string => JSON.stringify(p), n = new Map<string, number>()
+    for (let i = 0; i < 4000; i++) { const k = key(copiesOf(childOf(a, b, rng), 'coat')); n.set(k, (n.get(k) ?? 0) + 1) }
+    expect([...n.keys()].sort()).toEqual([...new Set(may.map(key))].sort())
+    for (const [k, times] of n) expect(times / 4000).toBeCloseTo(may.filter((p) => key(p) === k).length / may.length, 1)
+  }
 })
 
 describe('what a bought animal is born with', () => {

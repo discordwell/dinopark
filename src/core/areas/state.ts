@@ -62,6 +62,8 @@ export interface Clutch {
   readonly kept: readonly number[]
   /** The others are gone: what lies here hatches. */
   readonly settled: boolean
+  /** He let it have the place in the yard that is kept for the animal he wants (R363). */
+  readonly now?: true
   /** Days it has lain, and days until it hatches. */
   readonly days: number
   readonly needs: number
@@ -166,6 +168,8 @@ export interface Crate {
   readonly at?: HeartId
   /** The hatchery raised it. */
   readonly raised?: true
+  /** In the zoo an electric fence stood round it, and stayed there: it is said, and another offered, as it is set down (day-2, 2026-12-25: he thought it had come along). */
+  readonly strong?: true
   /** The fence that was paid for round its last pen: it comes along, and stands round the next. */
   readonly fence?: FenceKind
 }

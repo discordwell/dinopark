@@ -153,10 +153,12 @@ export function stepSays(s: Step, species: SpeciesId, lab: boolean, short = fals
   }
 }
 
-/** How long the whole of it will take as he is going (goal.ts daysLeft), and why it is longer than it was: who has gone since. */
-export const DAYS_LEFT = (days: number, was: { readonly days: number; readonly gone: string } | null): string => {
+/** Why the whole of it takes longer than it did: who has gone since; whom it has to wait for till it is grown; or that the last eggs were no nearer. */
+export type Longer = { readonly days: number } & ({ readonly gone: string } | { readonly waits: string } | { readonly eggs: true })
+/** How long the whole of it will take as he is going (goal.ts daysLeft), and why it is longer than it was (day-2, 2026-12-24: from 8 to 10 days after a better egg was kept, and nothing said why). */
+export const DAYS_LEFT = (days: number, was: Longer | null): string => {
   const n = days >= 60 ? 'two months or more' : days >= 28 ? 'a month or so' : `${days} days`
-  return `All of it: about ${n}, as we are going.${was ? ` It was ${was.days} with ${was.gone} here.` : ''}`
+  return `All of it: about ${n}, as we are going.${!was ? '' : 'gone' in was ? ` It was ${was.days} with ${was.gone} here.` : 'waits' in was ? ` It was ${was.days}, but ${was.waits} is nearer than anybody, and has to grow first.` : ` It was ${was.days}: the last eggs were no nearer.`}`
 }
 
 /** What a guest at the rail says of one of a breed. */
@@ -173,6 +175,8 @@ export const WAY_SAYS = {
 } as const
 
 export const SAY_BREED = {
+  /** The dealer, as he is paid to look for one: nothing had answered till the morning after (day-2, 2026-12-25). */
+  asked: (kind: string, is: string): string => `The dealer is looking for a ${kind} that is ${is}. He has one for us tomorrow: it will be for sale here, among the new animals.`,
   /** Two of a kind stand in sight of each other, and there is nowhere for an egg. */
   nursery: (a: string, b: string): string => `${a} and ${b} can see each other, and I think they like what they see. Build a nursery here and there will be eggs.`,
   /** The same two, and a hunter that looks at one of them (R310): what stops them, and the two ways out. */

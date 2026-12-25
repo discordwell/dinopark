@@ -6,13 +6,14 @@
 import { BufferAttribute, Group, type Mesh, type Object3D } from 'three'
 import { batchCopies, lookStock } from '../../assets/looks/brochure/index.ts'
 import { Cut, instance } from '../../assets/looks/brochure/ink.ts'
-import { GONDOLA, gondola, lineInk, span, wayPast, type HungAt, type LineInks } from '../../assets/looks/brochure/gondola/index.ts'
+import { GONDOLA, gondola, lineInk, span, themeBoard, wayPast, type HungAt, type LineInks } from '../../assets/looks/brochure/gondola/index.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
+import type { SpeciesId } from '../../contract/park.ts'
 import { LINE } from '../../core/data/gondola.ts'
 import { TUNNEL } from '../../core/data/tunnel.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
 import { cabinAt, roundFor, type CabinAt } from '../../core/frontback/cabins.ts'
-import { headM, postAt, sagOf as hangs } from '../../core/frontback/line.ts'
+import { headM, postAt, postersOf, sagOf as hangs } from '../../core/frontback/line.ts'
 import { blindsDown, inGlass, mouthsIn } from '../../core/frontback/tunnel.ts'
 import { layFrames, mouthWays, panesOf } from './tunnelScene.ts'
 import type { FbLine, FbPark, LinePost, Turn } from '../../core/frontback/park.ts'
@@ -142,6 +143,10 @@ export function createGondolaScene(): GondolaScene {
     m.at([h.x, 0, h.z], YAW[p.turn], () => gondola.station(m, ink))
     m.at([h.x, 0, h.z], last ? way + Math.PI : way, () => gondola.wheel(m, ink))
   }
+  /** Over each station of a line on the posters, towards who looks at the plan (R366). */
+  const hoard = (m: Cut, line: Shape, hung: readonly HungAt[], ink: LineInks, who: readonly SpeciesId[]): void => {
+    if (who.length) line.posts.forEach((p, i) => { if (p.what === 'station') m.at([hung[i]!.x, 0, hung[i]!.z], Math.PI / 4, () => themeBoard(m, who, ink)) })
+  }
   const cable = (m: Cut, line: Shape, hung: readonly HungAt[], ways: readonly number[], wide: number, inkOf: (from: number, to: number) => string = () => gondola.cable.ink): void => {
     const n = hung.length
     for (let i = 0; i < (line.ring && n > 2 ? n : n - 1); i++) {
@@ -157,13 +162,14 @@ export function createGondolaScene(): GondolaScene {
       model = m
       const { park } = m
       // What stands: one mesh a line, laid again when the line changes; its cable apart, for it thickens as the view widens.
-      const key = m.lines.map((l) => `${l.id}:${JSON.stringify(l.posts)}${l.ring}${Object.values(l.ink).join()}${l.glass ? blindsDown(park, l) : ''}`).join('|')
+      const posters = new Map(m.lines.map((l) => [l.id, postersOf(park, l)] as const))
+      const key = m.lines.map((l) => `${posters.get(l.id)!.join()}:${l.id}:${JSON.stringify(l.posts)}${l.ring}${Object.values(l.ink).join()}${l.glass ? blindsDown(park, l) : ''}`).join('|')
       if (key !== stoodKey) {
         stoodKey = key
         stood.forEach(drop)
         stood = m.lines.map((l) => {
           const hung = hungOf(park, l), ways = waysOf(hung, l.ring), ink = inksOf(l.ink), glass = l.glass ? mouthWays(park, l) : []
-          const asset = cut((c) => { l.posts.forEach((p, i) => post(c, p, hung[i]!, ways[i]!, ink, !l.ring && i === l.posts.length - 1)); layFrames(c, park, glass, framesOf(ink), blindsDown(park, l)) }), panes = panesOf(park, glass)
+          const asset = cut((c) => { l.posts.forEach((p, i) => post(c, p, hung[i]!, ways[i]!, ink, !l.ring && i === l.posts.length - 1)); hoard(c, l, hung, ink, posters.get(l.id)!); layFrames(c, park, glass, framesOf(ink), blindsDown(park, l)) }), panes = panesOf(park, glass)
           if (panes) asset.root.add(panes)
           return asset
         })
@@ -214,10 +220,10 @@ export function createGondolaScene(): GondolaScene {
       for (const [id, c] of chalk) if (!wanted.has(id)) { drop(c.asset); chalk.delete(id) }
 
       // The cabins, copies of one for each line.
-      const ck = m.lines.map((l) => `${l.id}:${l.cabin}:${l.cabins}:${Object.values(l.ink).join()}`).join('|')
+      const ck = m.lines.map((l) => `${posters.get(l.id)!.join()}:${l.id}:${l.cabin}:${l.cabins}:${Object.values(l.ink).join()}`).join('|')
       if (ck !== (cars?.key ?? '')) {
         if (cars) { cars.batch.root.removeFromParent(); cars.batch.dispose(); cars.copies.forEach((c) => c.dispose()) }
-        const copies = m.lines.flatMap((l) => Array.from({ length: l.cabins }, () => ({ key: `cabin:${l.cabin}:${Object.values(l.ink).join()}`, asset: gondola.cabin(stock, l.cabin, inksOf(l.ink)) })))
+        const copies = m.lines.flatMap((l) => Array.from({ length: l.cabins }, (_, i) => { const who = posters.get(l.id)!, crest = who.length ? who[i % who.length] : undefined; return { key: `cabin:${l.cabin}:${Object.values(l.ink).join()}:${crest ?? ''}`, asset: gondola.cabin(stock, l.cabin, inksOf(l.ink), crest) } }))
         cars = copies.length ? { key: ck, copies: copies.map((c) => c.asset), batch: batchCopies(copies) } : null
         if (cars) moving.add(cars.batch.root)
       }

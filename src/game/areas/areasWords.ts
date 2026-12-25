@@ -290,9 +290,10 @@ export const REFUSED = (r: AreaRefusal, area?: Area, anyWay = false): string => 
  * Under what is in hand, for as long as it is there (R330): the gold ground is its place, or the one click that would make
  * it one, and what that click is on its button. `it`: who or what is in hand; `area`: the ground looked over.
  */
-export const ROOM_SAYS = (it: string, area: Area, areaName: string, f: Found, needs: number | null): { readonly text: string; readonly button: string | null; readonly good: boolean } => {
+/** `mates`: he breeds its kind, or brought it here himself, and would know whether a second one has room beside it. */
+export const ROOM_SAYS = (it: string, area: Area, areaName: string, f: Found, needs: number | null, mates = false): { readonly text: string; readonly button: string | null; readonly good: boolean } => {
   const { best, makes } = f, unfed = best !== null && needs !== null && best.way.fed === 0
-  if (best && !unfed) return { text: `Gold is the best place here for ${it}, ${money(best.way.priceM)}.`, button: null, good: true }
+  if (best && !unfed) return { text: `Gold is the best place here for ${it}, ${money(best.way.priceM)}.${!mates ? '' : best.way.mate === 1 ? ' There is room in its sight for another of its kind.' : best.way.mate === 0 ? ' There is no room in its sight for a mate.' : ''}`, button: null, good: true }
   const lead = unfed ? `No keeper gets to any ground ${it} fits on here.` : `${capped(it)} fits nowhere here yet.`
   if (makes) {
     const what = makes.what === 'yard' ? 'A keepers’ yard' : makes.what === 'crate' ? null : THING(area, makes.id), m = money(makes.priceM)
@@ -418,6 +419,11 @@ export const SAY = {
   noSeats: 'No seats on the planes for them',
   /** In red before the click: a resort had been set with its back to everything for $22.4M (day-2, 2026-12-24). */
   get blindResort() { return `Looks out on nothing. ${KEY.turn} turns it` },
+  /** Of one whose electric fence stayed at the zoo (Crate.strong): in the hand, and as it is set down. */
+  wireHere: 'Its electric fence stayed at the zoo: plain wire here',
+  wantsFence: (name: string, m: number): string => `${name} had an electric fence at the zoo, and it stayed there. This is plain wire. Another is ${money(m)}, on its card.`,
+  /** On the card of one of his that is out on the riding loop, in place of what it does in its pen. */
+  onLoop: 'Out on the loop, with somebody on its back',
   /** Over what was just set down, while the clock stands (R359). */
   justSet: { turn: 'Turn it', back: (m: number): string => (Math.abs(m) >= 0.05 ? `Take it back, ${moneyDelta(m)}` : 'Take it back'), no: 'It can stand no other way here' },
   /** Beside a ride in hand: what it is to the place besides those who ride it (R358), and why hardly anybody would come for it there. */

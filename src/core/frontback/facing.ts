@@ -14,6 +14,8 @@ export interface Way {
   readonly fed: number
   /** On the island: pairs that lay more, or fewer, for it. */
   readonly nests?: number
+  /** On the island, where there are nests: 2, it has its mate; 1, there is room for one in its sight; 0, there is none (R364). */
+  readonly mate?: number
   /** Guests at its front see no lane, yard or station. */
   readonly clear: boolean
   /** What stands already and would lose its view or its riders by it. */
@@ -30,6 +32,7 @@ const ALIKE = { guests: 0.5, priceM: 0.05 } as const
 export function better(a: Way, b: Way): number {
   if (a.fed !== b.fed) return a.fed - b.fed
   if ((a.nests ?? 0) !== (b.nests ?? 0)) return (a.nests ?? 0) - (b.nests ?? 0)
+  if ((a.mate ?? 0) !== (b.mate ?? 0)) return (a.mate ?? 0) - (b.mate ?? 0)
   if (a.clear !== b.clear) return a.clear ? 1 : -1
   if (a.spoils !== b.spoils) return b.spoils - a.spoils
   if (Math.abs(a.guests - b.guests) > ALIKE.guests) return a.guests - b.guests

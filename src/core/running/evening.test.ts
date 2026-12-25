@@ -54,8 +54,10 @@ describe('a night by lamplight', () => {
       run.park = { ...run.park, cashM: run.park.cashM + 50 }
       if (on) enter(run, { tick: run.tick, kind: 'evening', pen: star.id, ride: null, ahead: 1 })
       until(run, run.park.day + 1)
-      while (ofDay(run.tick) < 20.4 * 70 - 7 * 70) tickRun(run)
-      return run.parties.filter((p) => p.pen === star.id && p.doing === 'look').length
+      // Over the last hour, not at one tick of it: which parties stand there then turns on the scripted zoo.
+      let stood = 0
+      while (ofDay(run.tick) < 20.6 * 70 - 7 * 70) { tickRun(run); if (ofDay(run.tick) >= 19.6 * 70 - 7 * 70) stood += run.parties.filter((p) => p.pen === star.id && p.doing === 'look').length }
+      return stood
     })
     expect(late[1]).toBeGreaterThan(late[0]!)
   }, 60_000)

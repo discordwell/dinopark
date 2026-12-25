@@ -160,6 +160,10 @@ the park. **What ran beside the train by day runs beside it by night**: he taugh
 round once, loud and lit, and every hunter that answered it goes along. He is somewhere else meanwhile. Built (R344 to R347):
 [`round-13/coaster-night.md`](round-13/coaster-night.md).
 
+**On the island** (R358, built 2026-12-24). It counts there for what the island counts: those who want to come, for whom its seats are never too few; the rooms that look out on it; a far place that is known for it, so that
+fewer turn back at the road. His own, brought over on paper or in pieces, draws a quarter more than one built there: they rode it at home, and say so. The hand says each of these before the click, and why where hardly
+anybody would come.
+
 **Through the pen** (R351, built 2026-12-24). A glass tunnel takes a coaster or a gondola through a pen, a pool or a herd's pasture, up to six squares, one to a home. What lives there comes to the glass,
 each kind in its own way, and one that has had enough of it turns its back until it has had peace. It is dear, it stirs them, and it is not the best answer for every ride. By night it
 stands there, the straight way through a pen that is otherwise a way round, and the glass holds for a time: [`round-15/tunnel.md`](round-15/tunnel.md).
@@ -202,6 +206,9 @@ with it. Under it each of the four pieces can be chosen by hand, and stays as ch
 the one it comes in. The walk is a pen's as far as five squares from its rail, where no other pen's rail is nearer (`src/core/frontback/corners.ts`); at a
 border the stones of both lie among each other, and two pens that look over one square have each its own side of it. The first one to come into a corner
 in new clothes says what he sees ("There are icicles on the roof!"). It goes along to the island with the pen's look.
+
+**A plate with his own words** (R362, built 2026-12-24). A bench, a statue, a fountain, an arch, a clipped hedge or a tree of his takes a line he writes himself, free. Whoever sits down there or stops to look reads
+it out; from near it is read on the ground. It is what there is to make in an afternoon in which nobody asks for anything and nothing can be paid for.
 
 **Lamps.** Guests stay later where the walk is lit.
 

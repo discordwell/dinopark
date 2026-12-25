@@ -52,9 +52,9 @@ for (const look of ['builder', 'breach'] as const)
             }
             const box = new Box3().setFromObject(asset.root, true)
             expect(box.min.y).toBeCloseTo(0)
-            expect(box.max.y).toBeLessThanOrEqual(spec.size[1] + 0.001)
-            expect(Math.max(-box.min.x, box.max.x)).toBeLessThanOrEqual(spec.size[0] / 2 + 0.001)
-            expect(Math.max(-box.min.z, box.max.z)).toBeLessThanOrEqual(spec.size[2] / 2 + 0.001)
+            expect(box.max.y).toBeLessThanOrEqual((spec.drawn ?? spec.size)[1] + 0.001)
+            expect(Math.max(-box.min.x, box.max.x)).toBeLessThanOrEqual((spec.drawn ?? spec.size)[0] / 2 + 0.001)
+            expect(Math.max(-box.min.z, box.max.z)).toBeLessThanOrEqual((spec.drawn ?? spec.size)[2] / 2 + 0.001)
           }
           asset.dispose()
         }
