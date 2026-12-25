@@ -49,6 +49,7 @@ for (let seed = Number(first); seed < Number(first) + Number(seeds); seed++) {
   const { entries } = playWay(seed, 'choices', { ...WAYS.wise!, closing: { lobby: false, offers: 'none', sale: 'none', goodbye: false, stays: 12, builds: false } }, (r) => {
     if (r.stage === 'rounds' && r.park.lines?.some((l) => l.open)) mark('line', r.tick)
     if (r.stage === 'rounds' && r.firstEscapeOn !== null && r.park.day + 1 === r.firstEscapeOn) mark('fence', r.tick)
+    if (r.stage === 'rounds' && r.met.length === 1 && !r.escape) mark('after', r.tick)
     if (r.stage === 'closing' && r.move) { mark('closing', r.tick); mark(`month ${r.move.month}`, r.tick); if (r.move.said.includes('lease')) mark('lease', r.tick) }
   })
   const at = (tick: number): Run => replay({ seed, endsAt: 3, entries: entries.filter((e: Entry) => e.tick < tick), tick } satisfies RunLog)
@@ -66,7 +67,10 @@ for (let seed = Number(first); seed < Number(first) + Number(seeds); seed++) {
     say({ what, seed, days, ...out, ...more })
   }
   const doing = (r: Run, action: Action): boolean => enter(r, { tick: r.tick, kind: 'act', action })
-  fork('fence', marks.get('fence'), 8, { wire: () => {}, warned: (r) => { const c = caseNow(r); return c ? doing(r, { type: 'fence', id: c.pens[0]!, fence: 'electric' }) : false }, all: (r) => { for (const p of r.park.pens) doing(r, { type: 'fence', id: p.id, fence: 'electric' }) }, moats: (r) => { for (const p of r.park.pens) doing(r, { type: 'fence', id: p.id, fence: 'moat' }) } })
+  const fences: Record<string, (r: Run) => boolean | void> = { wire: () => {}, warned: (r) => { const c = caseNow(r); return c ? doing(r, { type: 'fence', id: c.pens[0]!, fence: 'electric' }) : false }, all: (r) => { for (const p of r.park.pens) doing(r, { type: 'fence', id: p.id, fence: 'electric' }) }, moats: (r) => { for (const p of r.park.pens) doing(r, { type: 'fence', id: p.id, fence: 'moat' }) } }
+  fork('fence', marks.get('fence'), 8, fences)
+  // The first of all comes whatever the fences are: once it is over THREAT's next is the player's own to stop.
+  fork('fence, after the first', marks.get('after'), 8, fences)
   const line = marks.get('line')
   if (line !== undefined) {
     const l = at(line).park.lines!.find((x) => x.open)!, w = readLines(at(line).park).get(l.id)!.worthM
