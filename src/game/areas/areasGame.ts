@@ -1741,14 +1741,17 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     over_.say(said?.says ?? null)
     // The dial, pointed at: who goes next and what would hold it (R332).
     const dial = overlay.querySelector('.threat:hover')?.getBoundingClientRect()
+    const bar = overlay.querySelector('.strip [data-says]:hover') ?? overlay.querySelector('.strip[data-says]:hover')
     if (dial && threat) over_.tip(threat.says, dial.left, dial.top - 18)
+    // And the marks and bars of a ride's line.
+    else if (bar) { const b = bar.getBoundingClientRect(); over_.tip(bar.getAttribute('data-says'), b.left + b.width / 2, b.bottom - 14) }
     else over_.tip(answer ? null : pointedAt(), pointer?.x ?? 0, pointer?.y ?? 0)
     const where = new Map((folk?.at() ?? []).map((p) => [p.party.id, p]))
     const rope = r.escape || control ? null : roped?.hand() ?? null
     over_.hand(rope?.rows ?? null, rope?.foot ?? null, rope?.at ?? null, rope?.left, null, rope?.asks, rope?.works)
     if (roped) roped.card(control || r.escape ? null : ui.panels[1]!.getBoundingClientRect().bottom + 8)
     else if (lines.has(active)) lines.now().card(null)
-    over_.frame(whole ? 99 : seconds, (id) => where.get(id) ?? null, said?.at ?? null, (x, y) => [...hud.panels, ...ui.panels, ...breed.panels].some((el) => { const b = el.getBoundingClientRect(); return b.width > 0 && x > b.left - 14 && x < b.right + 14 && y > b.top - 10 && y < b.bottom + 10 }))
+    over_.frame(whole ? 99 : seconds, (id) => where.get(id) ?? null, said?.at ?? null, (x, y) => [...hud.panels, ...ui.panels, ...breed.panels].some((el) => { const b = el.getBoundingClientRect(); return b.width > 0 && x > b.left - 14 && x < b.right + 14 && y > b.top - 10 && y < b.bottom + 10 }), [], whole ? 99 : paused ? 0 : seconds)
     // A shower comes with an escape in the rain, and passes a while after.
     if (r.escape?.case.rain) dryAt = clock + SHOWER
     rain = Math.max(0, Math.min(1, rain + (clock < dryAt ? seconds / 0.8 : -seconds / 5)))

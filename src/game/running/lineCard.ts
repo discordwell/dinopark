@@ -8,7 +8,7 @@ import { cabinsFirst, type LineReading } from '../../core/frontback/line.ts'
 import { lineUpkeepM } from '../../core/frontback/rides.ts'
 import type { FbLine } from '../../core/frontback/park.ts'
 import type { Mark } from '../../core/frontback/rideSight.ts'
-import { CABIN_NAME, LINE_CARD, LINE_HAND } from '../../core/view/lineWords.ts'
+import { CABIN_NAME, LINE_CARD, LINE_HAND, MARK_SAYS } from '../../core/view/lineWords.ts'
 import type { GlassCard } from '../../core/view/tunnelView.ts'
 import { TUNNEL_CARD } from '../../core/view/tunnelWords.ts'
 import { esc, money } from '../builder/panels.ts'
@@ -61,8 +61,8 @@ const W = 278, MID = 27
 /** The ride as a line: dull grey, red where works show, a mark for each sight, the cabin on it while it goes. */
 function stripSvg(r: LineReading, says: readonly string[], riding: number | null): string {
   const x = (s: number): number => 8 + (s / Math.max(1e-6, r.long)) * (W - 16)
-  const seg = (a: number, b: number, ink: string): string => `<path d="M${x(a).toFixed(1)} ${MID}H${Math.max(x(b), x(a) + 5).toFixed(1)}" stroke="${ink}" stroke-width="6" stroke-linecap="round"/>`
-  const bands = r.marks.map((m) => (m.mark === 'dull' ? seg(m.from, m.to, '#a9b3b0') : m.mark === 'works' ? seg(Math.max(0, m.at - Math.max(0.4, (m.to - m.from) / 2)), Math.min(r.long, m.at + Math.max(0.4, (m.to - m.from) / 2)), '#ed4034') : '')).join('')
+  const seg = (a: number, b: number, ink: string, what = ''): string => `<path${what ? ` data-says="${esc(what)}"` : ''} d="M${x(a).toFixed(1)} ${MID}H${Math.max(x(b), x(a) + 5).toFixed(1)}" stroke="${ink}" stroke-width="6" stroke-linecap="round"/>`
+  const bands = r.marks.map((m, i) => (m.mark === 'dull' ? seg(m.from, m.to, '#a9b3b0', says[i]) : m.mark === 'works' ? seg(Math.max(0, m.at - Math.max(0.4, (m.to - m.from) / 2)), Math.min(r.long, m.at + Math.max(0.4, (m.to - m.from) / 2)), '#ed4034', says[i]) : '')).join('')
   // Marks that would lie over each other step up and down.
   let last = -99, row = 0
   const dots = r.marks.map((m: Mark, i) => {
@@ -71,10 +71,10 @@ function stripSvg(r: LineReading, says: readonly string[], riding: number | null
     row = at - last < 19 ? 1 - row : 0
     last = at
     const y = m.mark === 'works' ? MID + 13 : row ? 3 + 9 : MID - 1, s = m.mark === 'works' ? 0.44 : m.thing.pen === null ? 0.46 : 0.66, passed = riding === null || riding >= m.at
-    return `<g data-action="mark" data-i="${i}" transform="translate(${at.toFixed(1)} ${y}) scale(${s})" opacity="${passed ? 1 : 0.32}"><title>${esc(says[i] ?? '')}</title><g transform="translate(-15 -15)">${m.mark === 'works' ? CROSSED : EYE}</g></g>`
+    return `<g data-action="mark" data-i="${i}" data-says="${esc(says[i] ?? '')}" transform="translate(${at.toFixed(1)} ${y}) scale(${s})" opacity="${passed ? 1 : 0.32}"><g transform="translate(-15 -15)">${m.mark === 'works' ? CROSSED : EYE}</g></g>`
   }).join('')
   const car = riding === null ? '' : `<path d="M${x(riding).toFixed(1)} 3V${MID}" stroke="#123849" stroke-width="2"/><circle cx="${x(riding).toFixed(1)}" cy="${MID}" r="5" fill="#ffb928" stroke="#123849" stroke-width="2"/>`
-  return `<svg class="strip" viewBox="0 0 ${W} 46" role="img" aria-label="The ride">${seg(0, r.long, '#2f7f86')}${bands}<circle cx="8" cy="${MID}" r="4" fill="#fff5d5" stroke="#123849" stroke-width="2"/><circle cx="${W - 8}" cy="${MID}" r="4" fill="#fff5d5" stroke="#123849" stroke-width="2"/>${dots}${car}</svg>`
+  return `<svg class="strip" viewBox="0 0 ${W} 46" role="img" aria-label="The ride" data-says="${esc(MARK_SAYS.line)}">${seg(0, r.long, '#2f7f86')}${bands}<circle cx="8" cy="${MID}" r="4" fill="#fff5d5" stroke="#123849" stroke-width="2"/><circle cx="${W - 8}" cy="${MID}" r="4" fill="#fff5d5" stroke="#123849" stroke-width="2"/>${dots}${car}</svg>`
 }
 
 /** The ride so far and its three numbers, small: under the tiles while a line is drawn. */

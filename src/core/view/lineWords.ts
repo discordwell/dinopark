@@ -126,6 +126,9 @@ export const BROUGHT_TO: Readonly<Partial<Record<SceneryKind, (name: string) => 
 const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1)
 /** A mark of the strip, pointed at. */
 export const MARK_SAYS = {
+  /** The line itself, pointed at beside its marks and bars: of a gondola, and of a coaster. */
+  line: 'The ride from end to end. Grey: nothing new to see. Red: our works.',
+  track: 'The ride from end to end: how high it is, and by its colour how fast. Orange under it: an animal goes along.',
   sight: (name: string, worth: number): string => `${capital(name)}: +${worth.toFixed(1)}`,
   again: 'the second of a kind counts half',
   sold: 'another gondola shows it too, so it counts half',

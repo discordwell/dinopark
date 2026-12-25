@@ -105,6 +105,8 @@ const THOUGHTS = 7
 const THOUGHT_SECONDS = 2.2
 /** A bubble's box over its foot, in pixels (.run-thought). */
 const BUBBLE = { half: 16, height: 39 }
+/** Pixels beside it from which it is still pointed at: whoever thinks it walks on. */
+const NEAR = 7
 const FLOAT_SECONDS = 1.6
 /** A thought the same as one this near (metres) is not shown beside it: a full platform thinks one thing. */
 const ALIKE = 40
@@ -145,8 +147,8 @@ export interface Overheads {
   /** A rocket goes up from the ground and opens over it. */
   rocket(x: number, z: number, n: number): void
   say(line: { readonly icon: SaysIcon; readonly text: string } | null): void
-  /** `seconds` of the page; `at` where a party stands, `said` where the line stands (world metres), or null; `names`: the animals' boards on the page, which no thought lies over. */
-  frame(seconds: number, at: (id: number) => { x: number; z: number } | null, said: { x: number; z: number; y?: number } | null, covered: (x: number, y: number) => boolean, names?: readonly { readonly left: number; readonly top: number; readonly width: number; readonly height: number }[]): void
+  /** `seconds` of the page; `at` where a party stands, `said` where the line stands (world metres), or null; `names`: the animals' boards on the page, which no thought lies over; `life`: seconds the thoughts grow older, none while the clock stands. */
+  frame(seconds: number, at: (id: number) => { x: number; z: number } | null, said: { x: number; z: number; y?: number } | null, covered: (x: number, y: number) => boolean, names?: readonly { readonly left: number; readonly top: number; readonly width: number; readonly height: number }[], life?: number): void
   dispose(): void
 }
 
@@ -181,6 +183,8 @@ export function createOverheads(overlay: HTMLElement, toScreen: (x: number, z: n
 
   /** `at`: where it was last drawn, the foot of its bubble. */
   const thoughts: { el: HTMLElement; id: number; thought: Thought; x: number; z: number; left: number; at: { x: number; y: number } | null }[] = []
+  /** The one that was pointed at since the last frame. */
+  let read: (typeof thoughts)[number] | null = null
   const floats: { el: HTMLElement; x: number; z: number; left: number }[] = []
   const flashes: { el: HTMLElement; left: number }[] = []
   const till = new Map<string, { x: number; z: number; m: number; left: number }>()
@@ -258,7 +262,7 @@ export function createOverheads(overlay: HTMLElement, toScreen: (x: number, z: n
     },
     thoughtAt(x, y) {
       // The last drawn lies on top.
-      const t = thoughts.findLast(({ at }) => at !== null && Math.abs(at.x - x) <= BUBBLE.half && y >= at.y - BUBBLE.height && y <= at.y)
+      const t = (read = thoughts.findLast(({ at }) => at !== null && Math.abs(at.x - x) <= BUBBLE.half + NEAR && y >= at.y - BUBBLE.height - NEAR && y <= at.y + NEAR) ?? null)
       return t ? { thought: t.thought, x: t.x, z: t.z } : null
     },
     tip(text, x, y) {
@@ -315,10 +319,11 @@ export function createOverheads(overlay: HTMLElement, toScreen: (x: number, z: n
       saidEl.hidden = next === null
       saidEl.innerHTML = next ? `${picture(next.icon)}<span>${esc(next.text)}</span>` : ''
     },
-    frame(seconds, at, said, covered, names = []) {
+    frame(seconds, at, said, covered, names = [], life = seconds) {
       for (let i = thoughts.length - 1; i >= 0; i--) {
         const t = thoughts[i]!
-        t.left -= seconds
+        // One that is pointed at waits to be read (day-3: "no words when pointed at": it had gone).
+        if (t !== read) t.left -= life
         const now = at(t.id)
         if (now) { t.x = now.x; t.z = now.z }
         if (t.left <= 0) { t.el.remove(); thoughts.splice(i, 1); continue }
@@ -329,6 +334,7 @@ export function createOverheads(overlay: HTMLElement, toScreen: (x: number, z: n
         t.at = p && !covered(p.x, p.y - 20) ? p : null
         place(t.el, t.at, 0)
       }
+      read = null
       for (let i = flashes.length - 1; i >= 0; i--) if ((flashes[i]!.left -= seconds) <= 0) flashes.splice(i, 1)[0]!.el.remove()
       for (const [key, t] of till) {
         t.left -= seconds

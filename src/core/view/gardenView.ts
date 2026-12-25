@@ -10,7 +10,7 @@ import type { Action, Outcome } from '../frontback/actions.ts'
 import { reading } from '../frontback/hand.ts'
 import { CELL_WORLD_METRES as M } from '../data/scale.ts'
 import { isLane, penById, penEnds, xOf, yOf, type FbPark, type FbPiece } from '../frontback/park.ts'
-import { hasCome, laidOn, middleOf, penAround, statueOf } from '../frontback/pieces.ts'
+import { cellOfSpot, cornerSpot, hasCome, laidOn, middleOf, penAround, statueOf } from '../frontback/pieces.ts'
 import { act } from '../frontback/actions.ts'
 import { readingOf, ridesOf } from '../frontback/rides.ts'
 import type { RideReading } from '../frontback/rideSight.ts'
@@ -78,6 +78,29 @@ function stallTakesM(park: FbPark, after: FbPark, put: Decor['put']): number {
   const by = new Set(put.flatMap((p) => reaches(after, middleOf(p)))), { stall } = alongOf(park), home = seenCells(after)
   const buy = reading(after).pens.reduce((n, p) => { const way = cellsTo(home, penEnds(p.pen).front); return way.some((c) => by.has(c)) && !way.some((c) => stall[c]) ? n + p.guests : n }, 0)
   return buy * SCENERY_DOES.stallM
+}
+
+/** The most roofs that are counted out for him. */
+const ROOFS = 8
+/**
+ * Where a roof goes over works that riders look down on, and enough of them still show that it changes nothing yet: how many more it takes, laid on from
+ * this one, and whose riders they are (day-3: three minutes over the gold with "Over the gold it would hide the works", until he bought two in a row).
+ */
+function roofsMore(park: FbPark, after: FbPark, put: Decor['put']): { readonly n: number; readonly ride: string } | null {
+  const over = put.map((p) => cellOfSpot(p.spot)), far = (c: number): number => Math.min(...over.map((o) => hypot2(xOf(c) - xOf(o), yOf(c) - yOf(o))))
+  for (const l of ridesOf(park)) {
+    const was = l.open ? readingOf(park, l.id) : null, mark = was?.marks.find((m) => m.mark === 'works' && m.cells.some((c) => over.includes(c)))
+    if (!was || mark?.mark !== 'works') continue
+    let now: FbPark = { ...after, cashM: 1e6 }
+    const left = mark.cells.filter((c) => !over.includes(c)).sort((a, b) => far(a) - far(b) || a - b)
+    for (let n = 1; n <= Math.min(ROOFS, left.length); n++) {
+      const out = act(now, { type: 'decor', put: [{ ...put[0]!, spot: cornerSpot(left[n - 1]!) }], take: [] })
+      if (!out.ok) break
+      now = { ...out.park, cashM: 1e6 }
+      if (Math.round((readingOf(now, l.id)!.view - was.view) * 10) > 0) return { n, ride: l.name }
+    }
+  }
+  return null
 }
 
 /** The lines beside scenery in hand: `kind` is what is in hand, `out` what the click would do. */
@@ -164,7 +187,10 @@ export function plantSays(park: FbPark, kind: SceneryKind, action: Decor, out: O
   said.push(...fromTheRides(park, after))
   // Off the squares its riders see from above, a roof does nothing: said, and where it would.
   const below = kind === 'roof' && said.length === 1 ? (after.lines ?? []).find((l) => l.open && readingOf(after, l.id)?.marks.some((m) => m.mark === 'works')) : undefined
-  if (below) said.push(line('eye', GARDEN_SAYS.roofGold(below.name)))
+  if (below) {
+    const more = roofsMore(park, after, put)
+    said.push(more ? line('eye', GARDEN_SAYS.roofMore(more.n, more.ride)) : line('eye', GARDEN_SAYS.roofGold(below.name)))
+  }
   // Something or nothing (zoo-1, zoo-2: "+$0.0M a day" on rocks and trees).
   if (said.length === 1 && gain === 0 && put.length) said.push(line(null, GARDEN_SAYS.looks))
   return said

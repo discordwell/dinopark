@@ -48,6 +48,7 @@ export const GARDEN_SAYS = {
   notFromAbove: (ride: string, roof: boolean): string => `It hides nothing from ${ride}: they look straight down on it.${roof ? ' A roof over it would.' : ''}`,
   /** A roof in hand off the squares its riders look down on, which are gold. */
   roofGold: (ride: string): string => `Over the gold it would hide the works from ${ride}.`,
+  roofMore: (n: number, ride: string): string => `It hides a part of them. ${n === 1 ? 'One more' : `${n} more`} beside it on the gold, and ${ride} does not see these works.`,
   beds: (n: number): string => `${count(n, 'bed')} by this walk. ${SCENERY_DOES.gardenBeds} make a garden.`,
   garden: 'A garden: people sit down in it.',
   rests: (names: string): string => `A rest on the way to ${names}.`,

@@ -979,6 +979,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     if (pointer.on?.closest('.threat') && !threatens.isOpen()) { const t = threatView(run, quiet); return t && THREAT_POINTED(t.says) }
     const bill = pointer.on?.closest('.bill')
     if (bill) return bill.getAttribute('title')
+    const said = pointer.on?.closest('[data-says]')
+    if (said) return said.getAttribute('data-says')
     if (!pointer.plan || held || rides.holding() || !building()) return null
     const thought = over_.thoughtAt(pointer.x, pointer.y)
     if (thought) return thoughtSays(run, thought.thought, thought)
@@ -1167,7 +1169,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     over_.say(said?.says ?? null)
     over_.tip(answer ? null : pointedAt(), pointer.x, pointer.y)
     const where = new Map(people.at().map((p) => [p.party.id, p]))
-    over_.frame(seconds, (id) => where.get(id) ?? null, said?.at ?? null, (x, y) => hud.panels.some((el) => { const r = el.getBoundingClientRect(); return r.width > 0 && x > r.left - 14 && x < r.right + 14 && y > r.top - 10 && y < r.bottom + 10 }), screen.signs())
+    over_.frame(seconds, (id) => where.get(id) ?? null, said?.at ?? null, (x, y) => hud.panels.some((el) => { const r = el.getBoundingClientRect(); return r.width > 0 && x > r.left - 14 && x < r.right + 14 && y > r.top - 10 && y < r.bottom + 10 }), screen.signs(), paused ? 0 : seconds)
     // A shower comes with an escape in the rain, and passes a while after.
     if (run.escape?.case.rain) dryAt = clock + SHOWER_SECONDS
     rain = Math.max(0, Math.min(1, rain + (clock < dryAt ? seconds / 0.8 : -seconds / 5)))
