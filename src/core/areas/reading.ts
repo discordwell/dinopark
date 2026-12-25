@@ -20,7 +20,7 @@ import { readingOf, ridesOf } from '../frontback/rides.ts'
 import { N, buildingsOf, cellOf, cheb, isPath, penEnds, sideOf, squareCells, squareGap, xOf, yOf, type FbGround, type FbPen, type Turn } from '../frontback/park.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import type { Lack, ParkReading } from '../frontback/rules.ts'
-import { asFirst, coatShare, isHunter, readBrood, type BroodReading } from './hatchery.ts'
+import { asFirst, coatShare, isHunter, newLook, readBrood, type BroodReading } from './hatchery.ts'
 import { readSky, shadeOf, stairOf, type SkyReading } from './net.ts'
 import { atJeepGate, herdLook, holds, rangeLand, starvesIn, suggestedKeep, type RangeLand } from './range.ts'
 import { readRide, type RideReading } from './ride.ts'
@@ -89,8 +89,8 @@ export interface PenRow {
   readonly walk: number
   /** What each who gets there pays, $M. */
   readonly feeM: number
-  /** Its coat of two colours is worn by no other of its kind here, so it draws as the first does (hatchery.ts). */
-  readonly newCoat: boolean
+  /** Why one that is not the first of its kind here draws more than another like it would: as the first does for a breed's name, for a coat or a look no other of its kind here has (hatchery.ts); more than half where it is one of two that lay. */
+  readonly own: 'breed' | 'coat' | 'look' | 'pair' | null
   /** The breed it is one of, where it draws as the first does for that (BREED). */
   readonly breed: string | null
   /** Its figures against the usual one of its kind (R290). */
@@ -313,19 +313,23 @@ function readArea(area: Area, drawn: SpeciesId | null, breeds: readonly Breed[])
   const site = readSite(area.site)
   const loud = loudCells(area)
   const { steps, door } = setsOut(area)
+  const brood = readBrood(area, site, drawn), lay = new Set(brood?.pairs.filter((p) => p.lays).flatMap((p) => p.pens))
   const pens = site.pens.map((p): PenRow => {
     const { front } = penEnds(p.pen)
     const walk = front >= 0 && steps[front]! >= 0 ? reachShare(steps[front]!) : 0
     const hears = front >= 0 && loud.guns?.[front] ? 'guns' as const : front >= 0 && loud.strip?.[front] ? 'strip' as const : null
-    const breed = ofBreed.get(p.pen.id) ?? null, coat = breed === null ? coatShare(area, p.pen, p.nth) : asFirst(p.nth), dark = underNet(area, p.pen), stats = statsOf(p.pen.species, p.pen.genes, isHunter(p.pen.species))
+    const breed = ofBreed.get(p.pen.id) ?? null, dark = underNet(area, p.pen), stats = statsOf(p.pen.species, p.pen.genes, isHunter(p.pen.species))
+    // The second of a kind draws less, for people have seen one: but not where it is somebody for itself, and less so where the two are a pair.
+    const own = p.nth < 2 ? null : breed !== null ? 'breed' as const : coatShare(area, p.pen, p.nth) > 1 ? 'coat' as const : HATCHERY.newLook && newLook(area, p.pen) ? 'look' as const : lay.has(p.pen.id) ? 'pair' as const : null
+    const asOne = own === null ? 1 : asFirst(p.nth) * (own === 'pair' ? HATCHERY.couple : 1)
     // Over a moat nobody is near enough to see a stripe.
     const born = stats.guests - (p.pen.fence === 'moat' ? stats.marking : 0)
-    return { pen: p.pen.id, guests: (p.guests / PEN.per) * coat * born * (hears ? LOUD.penDraw : 1) * (dark ? NET.dark : 1) * wordShare(walk), loud: hears, dark, lack: p.lack, walk, feeM: PEN.feeM, newCoat: coat > 1 && breed === null, breed, stats }
+    return { pen: p.pen.id, guests: (p.guests / PEN.per) * asOne * born * (hears ? LOUD.penDraw : 1) * (dark ? NET.dark : 1) * wordShare(walk), loud: hears, dark, lack: p.lack, walk, feeM: PEN.feeM, own, breed, stats }
   })
   const over = ridesOver(area), resorts = area.resorts.map((x) => readResort(area, x, loud, over))
   const ranges = area.ranges.map((x) => readRange(area, x, steps))
   const ride = area.ride ? readRide(area, area.ride) : null
-  const sky = readSky(area), brood = readBrood(area, site, drawn)
+  const sky = readSky(area)
   const decks = sky ? decksOf(sky, steps) : []
   const rail = brood ? railOf(area, brood, steps) : []
   const lines = rides.filter((l) => l.open).map((l): LineRow => {

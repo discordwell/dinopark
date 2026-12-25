@@ -64,6 +64,8 @@ export const ANIMAL_NOTE = {
   zoo: 'Came with us from the zoo.',
   saddle: 'The grooms can saddle it.',
   coat: 'Nobody has seen a coat like it: it draws as a first.',
+  look: 'No other of its kind here looks like this: it draws as a first.',
+  pair: 'They come to see the two of them.',
   breed: (name: string): string => `They come to see a ${name}: it draws as a first.`,
   sees: (what: string): string => `A tower here would see ${what}.`,
   near: (names: readonly string[]): string => `From its platform you also see ${names.slice(0, 3).join(', ')}. With three kinds that go together, like three hunters, a button here raises a viewing tower: more guests for all three.`,

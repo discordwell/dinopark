@@ -165,7 +165,7 @@ export function animalOf(r: IsleRun, area: HeartId, pen: number, doing: { readon
     tower: v.tower.offer && !tower ? { sees: near.length ? ANIMAL_NOTE.near(near) : null, sharedWith: null, offer: null } : v.tower,
     towerBrings: tower?.guests ?? 0,
     notes: [
-      ...(own.zoo ? [{ good: null, text: ANIMAL_NOTE.zoo }] : []), ...(row?.newCoat ? [{ good: true, text: ANIMAL_NOTE.coat }] : []), ...(row?.breed && nthOf(read, pen) > 1 ? [{ good: true, text: ANIMAL_NOTE.breed(row.breed) }] : []), ...(read.brood ? parentSays(read, pen) : []),
+      ...(own.zoo ? [{ good: null, text: ANIMAL_NOTE.zoo }] : []), ...(row?.own && row.own !== 'breed' ? [{ good: true, text: ANIMAL_NOTE[row.own] }] : []), ...(row?.breed && nthOf(read, pen) > 1 ? [{ good: true, text: ANIMAL_NOTE.breed(row.breed) }] : []), ...(read.brood ? parentSays(read, pen) : []),
       ...(read.ride?.saddled.includes(pen) ? [{ good: true, text: ANIMAL_NOTE.saddle }] : []), ...(tower ? [{ good: null, text: ANIMAL_NOTE.sees(tower.says) }] : []),
     ],
     crateM: MOVE_IN.crateM, sellM: crateSellsM(own), ...(own.fence === 'wire' ? {} : { unfenceM: fenceM(own.fence) }),

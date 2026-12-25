@@ -233,13 +233,14 @@ describe('a coat of two', () => {
     const guests = (i: Isle, k: number): number => read(i).pens[k]!.guests
     const plain = born(paired(), [{}, {}])
     const paint = (i: Isle, k: number, coat: string): Isle => done(i, { do: 'site', area: 'hatchery', action: { type: 'paint', id: area(i).site.pens[k]!.id, coat } })
-    expect(guests(plain, 1)).toBeLessThan(guests(plain, 0) * 0.6)
+    // The two lay together, and are looked at together (R373).
+    expect(guests(plain, 1)).toBeLessThan(guests(plain, 0) * (HATCHERY.couple + 0.05))
     expect(guests(paint(plain, 1, 'rust'), 1)).toBe(guests(plain, 1))
     const mixed = paint(plain, 1, 'moss+rust')
-    expect(guests(mixed, 1)).toBeCloseTo(guests(plain, 1) * 2, 0)
+    expect(guests(mixed, 1)).toBeCloseTo(guests(plain, 1) / HATCHERY.couple, 0)
     // The same two colours on another are no news.
     const third = paint(pen(mixed, 'stegosaurus', 18, 13, 'south'), 2, 'moss+rust')
-    expect(read(third).pens[2]!.newCoat).toBe(false)
+    expect(read(third).pens[2]!.own).not.toBe('coat')
   })
 })
 

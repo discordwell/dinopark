@@ -1238,7 +1238,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         if (row.walk < 0.9) lines.push(`<span class="bad">${Math.round((1 - row.walk) * 100)}% would turn back: a long walk from their beds</span>`)
         if (row.dark) lines.push('<span class="good">Under the net: it cannot get out</span>', '<span class="bad">and guests see half of it</span>')
         if (row.loud) lines.push(`<span class="bad">${row.loud === 'strip' ? 'In earshot of the planes' : 'In earshot of the guns'}</span>`)
-        if (row.newCoat) lines.push('<span class="good">Nobody has seen a coat like it: it draws as a first</span>')
+        if (row.own === 'coat' || row.own === 'look') lines.push(`<span class="good">${row.own === 'coat' ? 'Nobody has seen a coat like it' : 'No other of its kind here looks like this'}: it draws as a first</span>`)
+        else if (row.own === 'pair') lines.push('<span class="good">One of a pair: they come to see the two of them</span>')
         else if (row.breed && fresh.nth > 1) lines.push(`<span class="good">A ${esc(row.breed)}: it draws as a first</span>`)
         else if (fresh.nth > 1) lines.push(`<span class="dim">The ${fresh.nth === 2 ? 'second' : 'third'} here draws less</span>`)
         const rated = readIsle(r.isle).areas.find((q) => q.area.id === active)!.rating
