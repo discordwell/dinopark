@@ -58,6 +58,9 @@ function isleOf(seed: number, days: number): Isle {
 const has = (b: BreachState): number => { const g = gunRounds(b); return g.revolver + (g.rifle ?? 0) + (b.hands?.loose ?? 0) }
 const free = (b: BreachState): boolean => b.opening === null && b.armed && b.player.inside === null && b.player.underground === null && b.player.up === undefined && b.leaving === undefined && b.rooms?.move === undefined && b.player.jeep === undefined
 
+/** On his feet below ground, at nothing. */
+const below = (b: BreachState): boolean => b.player.underground !== null && b.rooms?.move === undefined && b.rooms?.peek === undefined && b.leaving === undefined
+
 /** Whether a step on he would have to go down to fit, or stands under something now. */
 function ducks({ level, breach: b }: BreachAct, input: FirstPersonInput): boolean {
   const w = worldOf(level), yaw = b.player.yaw + input.yawDelta, feet = feetOf(level, b.player)
@@ -111,8 +114,8 @@ export function player(way: Way): (act: BreachAct, still?: number) => FirstPerso
     if (still < 40 * TICK_HZ) read = 0
     else if (still - read > 40 * TICK_HZ) { read = still; bot = afresh(FRESH_MIND) }
     // A minute on one spot in the open: a step back and to a side, another side each time, as one does before a log (a road, seed 19: its net had no way from beside one, and it pressed on at that for seven minutes).
-    if (still > 60 * TICK_HZ && tick > dodge.until + 18 * TICK_HZ && free(b)) dodge = { yaw: b.player.yaw + Math.PI + [0.6, -0.6, 1.3, -1.3][dodge.n % 4]!, until: tick + 1.6 * TICK_HZ, n: dodge.n + 1 }
-    if (tick < dodge.until && free(b)) return { ...IDLE_INPUT, moveZ: 1, yawDelta: Math.atan2(Math.sin(dodge.yaw - b.player.yaw), Math.cos(dodge.yaw - b.player.yaw)) }
+    if (still > 60 * TICK_HZ && tick > dodge.until + 18 * TICK_HZ && (free(b) || below(b))) dodge = { yaw: b.player.yaw + Math.PI + [0.6, -0.6, 1.3, -1.3][dodge.n % 4]!, until: tick + 1.6 * TICK_HZ, n: dodge.n + 1 }
+    if (tick < dodge.until && (free(b) || below(b))) return { ...IDLE_INPUT, moveZ: 1, yawDelta: Math.atan2(Math.sin(dodge.yaw - b.player.yaw), Math.cos(dodge.yaw - b.player.yaw)) }
     // Longer still, at one way in or before a house (the safari lodge, seed 9): he tries another.
     if (still > 160 * TICK_HZ && tick > other && b.rooms !== undefined && b.player.underground === null) {
       other = tick + 120 * TICK_HZ
