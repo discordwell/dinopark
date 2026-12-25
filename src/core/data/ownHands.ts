@@ -132,7 +132,7 @@ export const LOOSE = {
    * On a keepers' trolley or a table in an area's houses: so many of those there are have some, so many each (far-4, 92: in the barns he searched a trolley and shelves with one round left: "a pity, I
    * searched well").
    */
-  onTops: { places: 2, each: 2 },
+  onTops: { places: 2, each: 2, /** R372: and so many rolls of dressing. */ rolls: 1 },
   /** By the hand of a man who has died for you, as many as he had in it (far-3, 2026-12-24: "did not learn whether he carries rounds"). Undo: 0. */
   byTheFallen: 2,
   /** Metres off the thing they lie by. */
@@ -150,4 +150,11 @@ export const EARS_RING = { db: -13, holdSeconds: 0.5, backSeconds: 2.6 } as cons
  * down and the right hand winds it round the left forearm, `turns` times in `seconds`; at `tightAt` of that the end is pulled tight, and the blood goes from your eyes. It is
  * done once begun: you may walk, not run, and nothing else, so it wants a quiet place.
  */
-export const BINDING = { seconds: 3, turns: 4, from: 0.2, to: 0.78, tightAt: 0.84, /** One carried goes on so long after the bite, with nothing awake to him: far-3 came whole to a box and held on to it for ten seconds, and it told him nothing. */ quietSeconds: 3.5 } as const
+export const BINDING = { seconds: 3, turns: 4, from: 0.2, to: 0.78, tightAt: 0.84, /** With nothing after him that he could know of for so long, his hand goes to his arm. */ quietSeconds: 3.5,
+  /**
+   * R372, 2026-12-25 (far-5: "I never knew how my bandage worked. It winds itself, at some huts, at some gates, and once on an open path"): a wound lasts until he has seen to it. E held on his
+   * arm winds the dressing he carries, so long, the gun down and his eyes on it; let go of, it is undone. Without one the hand only presses on it, and no drop falls meanwhile.
+   */
+  own: { seconds: 6, /** His look comes down to it, radians and how quickly, and turns so much less. */ pitch: -0.5, comes: 0.07, turns: 0.3, /** On its feet and so near, one of them is heard. */ hearsMetres: 14 },
+  /** While he bleeds a drop lies at every so many metres of his way; so many metres of it are kept, and drawn so near. */
+  drops: { every: 2, points: 96, seenMetres: 26 } } as const

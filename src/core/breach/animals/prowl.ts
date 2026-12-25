@@ -416,6 +416,11 @@ function stepMind(level: BreachLevel, input: AnimalTickInput, m: PairMind, pair:
       if (heard !== null && mindsGun(m, heard.s.at, tick)) return goesShy(tick, at, spot(heard.s.at))
       if (best !== null && sure >= P.sure.curious) return wary && !beyond ? searching(tick, at, you, pair, events) : noticed(tick, at, you, pair, events, best.a, winded(now))
       if (heard !== null) return strong || (wary && !beyond) ? searching(tick, at, spot(heard.s.at), pair, events) : noticed(tick, at, spot(heard.s.at), pair, events)
+      // R372: a drop of his blood by its way: it draws that in, and has a nose for the rest.
+      if (m.knows === 'unaware' && !wary && best === null && !asleepIn && !asleep && ((tick as number) + (m.pack as number) * 7) % 15 === 0) {
+        const { smells, fresh } = P.ends.blood, drop = (input.trail ?? []).slice(-fresh).find((p) => p.blood === true && pair.some((a) => distance(a.at, p.at) <= smells))
+        if (drop !== undefined) return noticed(tick, at, spot(drop.at), pair, events, undefined, true)
+      }
       if (calling) return at
       if (m.knows === 'ending') return thinkEnds(level, at, endNow(m.ends!.lead)) ?? { ...calmed(m), knows: 'givingUp', since: tick, ...(m.gun === undefined ? {} : { gun: m.gun }) }
       if (at.up === true && liesAgain(round) && pair.every((a) => distance(a.at, homeSpot(level, round, a, tick)) <= 1.5)) {

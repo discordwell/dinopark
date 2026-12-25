@@ -10,6 +10,8 @@
 const PERIOD = 120 / 104
 /** Seconds it takes to be gone once you are mended. */
 const MEND = 1
+/** Between these seconds after the blow it draws back by so much of its reach and its strength. */
+const STAYS = { from: 5, to: 13, reach: 0.34, strength: 0.16 } as const
 
 export interface HurtVeins {
   readonly rgba: Uint8ClampedArray<ArrayBuffer>
@@ -100,8 +102,10 @@ export function createHurtVeins(width: number, height: number): HurtVeins {
       // Lub, and a smaller dub; stopped half full for whoever asks for less motion.
       const beat = reducedMotion ? 0.5 : Math.max(Math.exp(-phase * 5), 0.62 * Math.exp(-Math.max(0, phase - 0.28) * 6) * Number(phase > 0.28))
       const blow = Math.exp(-seconds * 2.2)
-      const reach = (0.74 + 0.2 * beat + 0.4 * blow) * going
-      const strength = (0.78 + 0.16 * beat + 0.1 * blow) * going
+      // R372: a wound lasts until he has seen to it, minutes of it ("the red veins stay for minutes and hide the edge of the picture", far-5): it draws back to the very edge, and stays.
+      const old = smooth(STAYS.from, STAYS.to, seconds)
+      const reach = (0.74 - STAYS.reach * old + (0.2 - 0.08 * old) * beat + 0.4 * blow) * going
+      const strength = (0.78 - STAYS.strength * old + 0.16 * beat + 0.1 * blow) * going
       const key = `${Math.round(reach * 40)}|${Math.round(strength * 40)}`
       if (key === drawn) return false
       drawn = key

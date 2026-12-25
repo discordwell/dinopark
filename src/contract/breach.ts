@@ -770,6 +770,8 @@ export interface PartyMember {
 export interface TrailPoint {
   readonly seq: number
   readonly at: Vec2
+  /** R372: a drop of his blood lies there. */
+  readonly blood?: true
 }
 
 /**

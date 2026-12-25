@@ -35,7 +35,7 @@ export const knowTheGun = (b: Pick<BreachState, 'armed' | 'hands'>): boolean => 
 export function learnedOf(level: BreachLevel, b: BreachState, lit: Learned['lit']): Learned | undefined {
   if (!knowTheGun(b)) return undefined
   const h = b.hands!
-  return { busy: h.open > 0.2 || h.binding !== undefined || h.swap !== undefined, lit, ways: () => comesBy(level, b) }
+  return { busy: h.open > 0.2 || h.binding !== undefined || h.arm !== undefined || h.swap !== undefined, lit, ways: () => comesBy(level, b) }
 }
 
 /** Where whoever goes through this ground comes by from here: along the road, or to the pens a hall is entered by, and once that is done to the gate. */

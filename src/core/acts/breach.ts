@@ -52,7 +52,7 @@ import { rackRifle } from '../breach/hands.ts'
 import { litAt } from '../breach/sight.ts'
 import { inLampLight, inTheLight } from '../breach/wayLamps.ts'
 import { comingUp, handsInput, pressedOpen, pulledBy, shotCells, sprungBack, stepOwnHands, takeLoose, tryLocked } from '../breach/ownHands.ts'
-import { bindsHisOwn, stepBinding, takeAid } from '../breach/aid.ts'
+import { knowsOfOne, stepArm, stepBinding, takeAid } from '../breach/aid.ts'
 import { takeFlares, throwFlare } from '../breach/flare.ts'
 import { offLook } from '../breach/usable.ts'
 import { postsOf } from '../breach/posts.ts'
@@ -241,7 +241,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   }
   b = { ...b, noises }
   // What a hunter's nose finds of your way (animals/ends.ts).
-  if (level.prowl !== undefined) b = { ...b, trail: trailOf(level, b.trail, player) }
+  if (level.prowl !== undefined) b = { ...b, trail: trailOf(level, b.trail, player, b.hurt !== undefined && b.hands?.arm === undefined && b.hands?.binding === undefined) }
   // home/rooms (R235): what the pens' animals hear of you, before they step.
   if (b.rooms !== undefined) b = stepPens(level, act.breach.player, b, events)
   // R326: and of the train of his coaster.
@@ -375,10 +375,10 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   // 05 rule 3, Addendum 15: hurt mends in a lit station, or after a stretch with nothing landing.
   const inside = b.player.inside
   // R333: in the one night by hand, from the box in the huts that have one (aid.ts), and not for standing on a hut's ground.
-  const mended = mend(b, inside !== null && inside !== level.strongpoint && level.stations.some((s) => s.cell === inside && s.aid === undefined) && !refugeDark(level, b.relaysOn, inside), mindedNow(b))
+  const mended = mend(b, inside !== null && inside !== level.strongpoint && level.stations.some((s) => s.cell === inside && s.aid === undefined) && !refugeDark(level, b.relaysOn, inside), b.hands === undefined ? mindedNow(b) : knowsOfOne(b))
   b = mended.state
   events.push(...mended.events)
-  b = stepBinding(bindsHisOwn(b, mindedNow(b)), events)
+  b = stepArm(stepBinding(b, events), input.use && usableOf(level, b)?.kind === 'arm', events)
 
   // ---- relays (r77, R19) and the strongpoint door (r75)
   const onBefore = b.relaysOn

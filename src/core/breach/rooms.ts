@@ -283,9 +283,8 @@ export function stepRooms(level: BreachLevel, before: Pick<BreachState, 'player'
       n = withZone(n, z, { enteredAt: tick })
       events.push({ kind: 'roomEntered' })
     }
-    // Safe there, and with hands of his own, he sees to it himself (aid.ts), and is seen to.
-    if (s.hands !== undefined) s = binds(s)
-    else {
+    // Safe there; with hands of his own he sees to his wound himself (R372, aid.ts), here as anywhere.
+    if (s.hands === undefined) {
       const mended = mend(s, true)
       s = mended.state
       events.push(...mended.events)

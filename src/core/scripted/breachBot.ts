@@ -661,6 +661,8 @@ function thinks(
   const ringed = b.phase === 'contain' ? null : b.mapNight !== undefined ? mapGoal(level, b, mind.way) : seen !== null ? screenGoal(seen.goal) : tourGoal(level, b, stranded)
   // home/rooms: in a zone its hands, its feet below and the pen it chose are roomsBot's; the walk there and what comes are its own.
   const zone = ringed?.why === 'relay' ? level.relays.find((r) => r.cell === ringed.cell)?.zone : undefined
+  // R372: hurt, with a dressing in the coat and nothing after it, it stands and winds that on.
+  if (!urgent && b.hurt !== undefined && b.hands?.roll === true && usableOf(level, b)?.kind === 'arm') return out({ ...IDLE_INPUT, use: true })
   const rooms: RoomsStep | null = b.rooms === undefined || b.phase !== 'crossing' ? null : roomsStep(level, b, mind.rooms, zone ?? null, mind.waysIn ?? 'any', urgent)
   if (rooms !== null) next = { ...next, rooms: rooms.mind }
   // lane/no-screen (R237): a lever is worked from before its box, not from any side of it (a night of rooms has none in the open).

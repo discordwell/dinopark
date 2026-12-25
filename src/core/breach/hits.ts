@@ -73,7 +73,7 @@ export function resolveHits(state: BreachState, level: BreachLevel, hits: Animal
     const hit: Hit = { ...(b.player.feet ? { feet: b.player.feet } : {}), tick: b.tick, cause: landing.cause, takenBy: 'player', died: true, by: landing.by }
     return { state: { ...b, hits: [...b.hits, hit] }, events: [{ kind: 'hit', hit, by: landing.by, at: landing.at, you: { at: b.player.at, yaw: b.player.yaw } }] }
   }
-  // Hurt, with a man: his scene, and you are well again.
+  // Hurt, with a man: his scene, and you are well again; with hands of your own you are as hurt as you were (R372).
   const large = landing.large
   const ground = groundOf(level, b)
   const from = sideOf(ground, large)
@@ -110,6 +110,8 @@ export function resolveHits(state: BreachState, level: BreachLevel, hits: Animal
   return {
     state: {
       ...well,
+      // R372: his man took this one for him; the wound he had is on his arm still, with nothing about it.
+      ...(b.hands === undefined ? {} : { hurt: { ...b.hurt, at: b.tick } }),
       actors,
       headline: landing.by === 'headline' ? stunnedHeadline(b.headline, b.tick, lies) : b.headline,
       hits: [...b.hits, hit],
@@ -154,11 +156,8 @@ export function mend(b: BreachState, inLitStation: boolean, minded = false): { r
   const quietFrom = hurt.mindedAt ?? hurt.at
   // Round twenty-four: no sooner than YOU_HURT.leastSeconds after the hurt, so the screen shows it.
   const why = b.tick - hurt.at < ticks(YOU_HURT.leastSeconds) ? null : inLitStation ? 'station' : b.tick - quietFrom >= ticks(YOU_HURT.mendQuietSeconds) ? 'quiet' : null
-  // With hands of his own he sees to it himself, as with a dressing (aid.ts stepBinding): the red went from the picture by itself, and "nobody said why" (far-4, 91, 115). Not with his hands full.
-  if (why === 'quiet' && b.hands !== undefined) {
-    const free = b.hands.binding === undefined && b.hands.pull === undefined && b.hands.open === 0 && b.holding === null && b.rooms?.move === undefined && b.rooms?.peek === undefined && b.player.jeep === undefined && b.player.up === undefined && !b.useHeld
-    return { state: { ...b, hurt, ...(free ? { hands: { ...b.hands, binding: 0 } } : {}) }, events: [] }
-  }
+  // R372: with hands of his own it lasts until he has seen to it (aid.ts): by itself it mended at some gates, at some huts, once on an open path, and he "never knew how my bandage worked" (far-5).
+  if (why === 'quiet' && b.hands !== undefined) return { state: { ...b, hurt }, events: [] }
   if (why === null) return { state: hurt === b.hurt ? b : { ...b, hurt }, events: [] }
   const { hurt: _mended, ...well } = b
   return { state: well, events: [{ kind: 'mended', why }] }

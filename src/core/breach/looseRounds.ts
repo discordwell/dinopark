@@ -85,7 +85,11 @@ export function layLooseRounds(level: BreachLevel): readonly LooseRounds[] {
     return side === undefined ? [] : [{ at: add(mid, scale(side, Math.max(0, (side.x === 0 ? max.z - min.z : max.x - min.x) / 2 - 0.22))), on: band.to }]
   })
   const rng = createRng(level.seed).fork('tops')
-  for (let n = 0; n < LOOSE.onTops.places && tops.length > 0; n++) { const [t] = tops.splice(rng.int(tops.length), 1); out.push({ id: out.length, at: t!.at, on: t!.on, facing: (out.length * 2.399) % (2 * Math.PI), what: 'rounds', rounds: LOOSE.onTops.each }) }
+  // And on one more a roll of dressing (R372).
+  for (let n = 0; n < LOOSE.onTops.places + LOOSE.onTops.rolls && tops.length > 0; n++) {
+    const [t] = tops.splice(rng.int(tops.length), 1), roll = n >= LOOSE.onTops.places
+    out.push({ id: out.length, at: t!.at, on: t!.on, facing: (out.length * 2.399) % (2 * Math.PI), what: roll ? 'roll' : 'rounds', rounds: roll ? 0 : LOOSE.onTops.each })
+  }
   return out
 }
 
@@ -93,7 +97,7 @@ export function layLooseRounds(level: BreachLevel): readonly LooseRounds[] {
  * How high they lie: on the ground, on the lowest floor of a house over it (a playtester of 2026-12-24 "found no loose rounds all night": a house's rounds lay under its
  * floor, by a metre and a half or by their own height), on the floor of a keepers' room.
  */
-export function liesAt(level: BreachLevel, { at, zone, on }: LooseRounds): number {
+export function liesAt(level: BreachLevel, { at, zone, on }: Pick<LooseRounds, 'at' | 'zone' | 'on'>): number {
   if (on !== undefined) return on
   if (zone !== undefined) return -ROOM.floorDepthMetres - depthUnder(level, level.rooms![zone]!)
   const ground = groundAt(level, at)

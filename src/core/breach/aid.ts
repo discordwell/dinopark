@@ -12,6 +12,7 @@ import { BINDING } from '../data/ownHands.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
 import { cellCentreWorld } from '../ids.ts'
+import { bigOneNear } from './animals/bigOneNight.ts'
 import { packOf } from './power.ts'
 import { usableOf } from './usable.ts'
 
@@ -45,20 +46,41 @@ export function takeAid(level: BreachLevel, b: BreachState, events: GameEvent[])
   return b.hurt !== undefined ? binds(out) : { ...out, hands: { ...hands, roll: true, took: { tick: b.tick, what: 'roll', rounds: 0 } } }
 }
 
-/** Hurt, and with hands of your own: you begin to wind a dressing round your arm, from a hut's box or, in a keepers' room, your own coat. One begun goes on. */
+/** Hurt, and with hands of your own: you begin to wind a dressing round your arm, out of a hut's box or a pack with the cross. One begun goes on. */
 export const binds = (b: BreachState): BreachState => (b.hurt === undefined || b.hands === undefined || b.hands.binding !== undefined ? b : { ...b, hands: { ...b.hands, binding: 0 } })
 
-/** The one in his coat goes on by his own hands, once he is hurt, on his feet and nothing has been awake to him for a little (`minded`: something is now). */
-export function bindsHisOwn(b: BreachState, minded: boolean): BreachState {
-  const { hurt, hands, player } = b
-  if (hands?.roll !== true || hurt === undefined || hands.binding !== undefined || minded || player.jeep !== undefined || player.up !== undefined || b.rooms?.move !== undefined || b.holding !== null) return b
-  if (b.tick - Math.max(hurt.at, hurt.mindedAt ?? 0) < BINDING.quietSeconds * TICK_HZ) return b
-  const { roll: _r, ...rest } = hands
-  return binds({ ...b, hands: rest })
+/** Whether he knows of something after him now: one that hunts him, one on its feet near enough to be heard, the big one come for him. */
+export function knowsOfOne(b: BreachState): boolean {
+  if (bigOneNear(b)) return true
+  const near = b.player.underground === null && b.player.inside === null
+  return b.actors.some((a) => {
+    if (a.mode === 'dead' || a.mode === 'stunned') return false
+    if (b.prowl?.find((m) => m.pack === a.pack)?.knows === 'coming') return distance(a.at, b.player.at) < 45
+    const does = a.prowl?.does
+    return near && a.pack !== null && (does === 'walks' || does === 'goes' || does === 'runs') && distance(a.at, b.player.at) <= BINDING.own.hearsMetres
+  })
+}
+
+const OWN = Math.round(BINDING.own.seconds * TICK_HZ)
+/** One tick of E held on his arm (`held`): the dressing he carries goes round it, and is undone if he lets go; without one he only presses on it. */
+export function stepArm(b: BreachState, held: boolean, events: GameEvent[]): BreachState {
+  const h = b.hands
+  if (h === undefined) return b
+  const { arm, ...hands } = h
+  if (!held || b.hurt === undefined) return arm === undefined ? b : { ...b, hands }
+  const now = (arm ?? 0) + 1
+  if (h.roll !== true) return { ...b, hands: { ...hands, arm: now } }
+  if (windsAt(OWN).includes(now)) events.push({ kind: 'binds', did: 'wind' })
+  if (now < Math.round(BINDING.tightAt * OWN)) return { ...b, hands: { ...hands, arm: now } }
+  events.push({ kind: 'binds', did: 'tight' }, { kind: 'mended', why: 'quiet' })
+  const { hurt: _hurt, ...well } = b, { roll: _roll, ...rest } = hands
+  // The end of it, as from a box: its last turns and the hand away.
+  return { ...well, hands: { ...rest, binding: Math.round(BINDING.tightAt * TICKS) + 1, bound: true } }
 }
 
 const TICKS = Math.round(BINDING.seconds * TICK_HZ)
-const windAt = Array.from({ length: BINDING.turns }, (_, i) => Math.round((BINDING.from + ((BINDING.to - BINDING.from) * i) / BINDING.turns) * TICKS))
+const windsAt = (ticks: number): readonly number[] => Array.from({ length: BINDING.turns }, (_, i) => Math.round((BINDING.from + ((BINDING.to - BINDING.from) * i) / BINDING.turns) * ticks))
+const windAt = windsAt(TICKS)
 const tightAt = Math.round(BINDING.tightAt * TICKS)
 
 /** One tick of a dressing going on: heard at each turn, and as its end is pulled tight you are mended. */

@@ -103,7 +103,7 @@ export function playNight(seed: number, days: number, way: Way, most: number, sa
   if (cut === null) return { way, seed, days, ended: 'no night' }
   let act: BreachAct = { ...withOneNight(atTheDoor(cut.act), { built: cut.built, how: layingOf(isle, cut.act.journey!) }), journey: cut.act.journey! }
   let plays = player(way), ticks = 0, stood = { at: act.breach.player.at, since: 0 }
-  const n = { fired: 0, hit: 0, found: 0, hurts: 0, saves: 0, again: 0, dry: 0, armed: 0, still: 0, low: 0, below: 0, jeep: 0, near: 0, chased: 0 }, down: Record<string, number> = {}, legs: Record<string, unknown>[] = []
+  const n = { fired: 0, hit: 0, found: 0, hurts: 0, saves: 0, again: 0, dry: 0, armed: 0, still: 0, low: 0, below: 0, jeep: 0, near: 0, chased: 0, bled: 0, dressed: 0, comes: 0, men: 0 }, down: Record<string, number> = {}, legs: Record<string, unknown>[] = []
   const lies = (a: BreachAct): number => looseNow(a.level, a.breach).reduce((m, r) => m + r.rounds, 0) + a.level.stations.reduce((m, x) => m + ((x as { rounds?: number }).rounds ?? 0), 0)
   let leg = { ticks: 0, hurts: 0, again: 0, fired: 0, found: 0, came: has(act.breach), lay: lies(act), again0: 0 }
   /** Where the feet stand a minute: what is round him there, and the state itself, for the page (`?state=look-states/ways-WAY-SEED-n.json`). */
@@ -119,6 +119,7 @@ export function playNight(seed: number, days: number, way: Way, most: number, sa
   const name = (a: BreachAct): string => { const l = a.journey!.leg; return l.kind === 'area' ? l.area : 'road' }
   const done = (): void => { legs.push({ leg: name(act), minutes: Math.round(leg.ticks / TICK_HZ / 6) / 10, hurts: leg.hurts, again: leg.again, fired: leg.fired, found: leg.found, came: leg.came, lay: leg.lay, left: has(act.breach) }) }
   const row = (ended: string | null) => ({ way, seed, days, ended, areas: cut.act.journey!.areas.length, minutes: Math.round(ticks / TICK_HZ / 6) / 10, ...n, down, downAll: Object.values(down).reduce((x, y) => x + y, 0), left: has(act.breach), legs })
+  n.men = act.breach.withYou.length
   for (; ticks < most * 60 * TICK_HZ; ticks++) {
     const before = has(act.breach), next = advanceBreach(act, plays(act, ticks - stood.since))
     if (!next.ok) throw new Error('the rules refused a step')
@@ -129,6 +130,8 @@ export function playNight(seed: number, days: number, way: Way, most: number, sa
       if (e.kind === 'actorDown' && e.by === 'you') { const k = act.breach.actors[e.actor!]?.kind ?? '?'; down[k] = (down[k] ?? 0) + 1 }
       if (e.kind === 'hurt') { n.hurts++; leg.hurts++; say(`${name(act)} ${Math.round(leg.ticks / TICK_HZ)} s hurt at ${where(act)}`) }
       if (e.kind === 'guardSaves') n.saves++
+      if (e.kind === 'mended') n.dressed++
+      if (e.kind === 'leap') n.comes++
       if (e.kind === 'reloaded') { n.again++; leg.again++; again = true; say(`${name(act)} ${Math.round(leg.ticks / TICK_HZ)} s begins again, was at ${where(act)}`) }
     }
     n.fired += shots; leg.fired += shots
@@ -136,6 +139,7 @@ export function playNight(seed: number, days: number, way: Way, most: number, sa
     act = next.state
     const b = act.breach, gained = has(b) - before + shots
     if (!again && gained > 0 && b.opening === null) { n.found += gained; leg.found += gained }
+    if (b.hurt !== undefined) n.bled++
     if (b.armed) { n.armed++; if (has(b) === 0) n.dry++ }
     if (b.player.underground !== null) n.below++
     else if (b.player.jeep !== undefined) n.jeep++
@@ -159,6 +163,6 @@ export function playNight(seed: number, days: number, way: Way, most: number, sa
 
 if (process.argv[1]?.endsWith('play/ways.ts')) {
   const [, , way = 'sneak', seed = '1', days = '16', minutes = '120'] = process.argv.filter((x) => !x.startsWith('--')), r = playNight(Number(seed), Number(days), way as Way, Number(minutes), process.argv.includes('--trace') ? (text) => console.error(text) : undefined, process.argv.find((x) => x.startsWith('--states='))?.slice(9)) as Record<string, unknown>
-  for (const k of ['dry', 'armed', 'below', 'jeep', 'near', 'chased']) if (typeof r[k] === 'number') r[k] = Math.round((r[k] as number) / TICK_HZ / 6) / 10
+  for (const k of ['bled', 'dry', 'armed', 'below', 'jeep', 'near', 'chased']) if (typeof r[k] === 'number') r[k] = Math.round((r[k] as number) / TICK_HZ / 6) / 10
   console.log(JSON.stringify(r))
 }

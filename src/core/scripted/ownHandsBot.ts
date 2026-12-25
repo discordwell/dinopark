@@ -14,7 +14,7 @@ import { distance, sub, type Vec2 } from '../geom/vec2.ts'
 import { moveCircle } from '../geom/move.ts'
 import { PLAYER } from '../data/breach.ts'
 import * as exact from '../geom/exactMath.ts'
-import { aidAt, aidPoint, rackAt, rackPoint } from '../breach/power.ts'
+import { aidAt, aidPoint, packHolds, rackAt, rackPoint } from '../breach/power.ts'
 import { rackRoom } from '../breach/hands.ts'
 import { LEVER_BAR } from '../breach/usable.ts'
 import { looseNow } from '../breach/looseRounds.ts'
@@ -56,11 +56,15 @@ export function errandOf(level: BreachLevel, b: BreachState, shunned: readonly s
   const you = b.player.at
   const set = levelColliders(level)
   const loose = looseNow(level, b)
-    .filter((r) => r.zone === undefined && !h.taken.includes(r.id) && !shunned.includes(`rounds:${r.id}`) && distance(r.at, you) <= HANDS_BOT.looseMetres && lineOfSight(set, you, r.at))
+    .filter((r) => r.zone === undefined && (r.what !== 'roll' || h.roll !== true) && !h.taken.includes(r.id) && !shunned.includes(`rounds:${r.id}`) && distance(r.at, you) <= HANDS_BOT.looseMetres && lineOfSight(set, you, r.at))
     .sort((x, y) => distance(x.at, you) - distance(y.at, you))[0]
   if (loose !== undefined) return { key: `rounds:${loose.id}`, stand: loose.at, at: loose.at }
   // R333: hurt, the box of a hut whose sign says it has one.
-  const box = b.hurt === undefined ? undefined : level.stations
+  // And whole, with none in the coat, to take along (R372).
+  const wants = b.hurt !== undefined || h.roll !== true
+  const pack = !wants ? undefined : (level.lie ?? []).map((d, lie) => ({ d, lie })).filter(({ d, lie }) => packHolds(level, b, lie) && !shunned.includes(`pack:${lie}`) && distance(d.at, you) <= HANDS_BOT.looseMetres && lineOfSight(set, you, d.at)).sort((x, y) => distance(x.d.at, you) - distance(y.d.at, you))[0]
+  if (pack !== undefined) return { key: `pack:${pack.lie}`, stand: pack.d.at, at: pack.d.at }
+  const box = !wants ? undefined : level.stations
     .filter((s) => s.aid === true && aidAt(level, b, s.cell) && !shunned.includes(`aid:${s.cell}`))
     .map((s) => ({ cell: s.cell, p: aidPoint(level, s.cell) }))
     .filter((s) => b.player.inside === s.cell || distance(s.p, you) <= HANDS_BOT.lockerMetres)

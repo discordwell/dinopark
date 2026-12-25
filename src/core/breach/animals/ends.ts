@@ -8,6 +8,7 @@ import type { Actor, BreachEvent, PlayerState, TrailPoint } from '../../../contr
 import type { Tick } from '../../../contract/ids.ts'
 import type { BreachLevel } from '../../../contract/level.ts'
 import type { Does, End, EndLeg, PairMind, Prowling } from '../../../contract/prowl.ts'
+import { BINDING } from '../../data/ownHands.ts'
 import { PROWLERS } from '../../data/prowl.ts'
 import { TICK_HZ } from '../../data/scale.ts'
 import * as exact from '../../geom/exactMath.ts'
@@ -34,22 +35,24 @@ export const lastEnd = (minds: readonly PairMind[]): PairMind['ended'] =>
 // ---------------------------------------------------------------- his way, as a nose has it
 
 /** His way as he walks on: a point a metre, gone where he goes through water, below, or off the ground. */
-export function trailOf(level: BreachLevel, trail: readonly TrailPoint[], you: PlayerState): readonly TrailPoint[] {
+/** `bleeds`: a drop of his lies at every other point (R372), and more of it is kept. */
+export function trailOf(level: BreachLevel, trail: readonly TrailPoint[], you: PlayerState, bleeds = false): readonly TrailPoint[] {
   const holds = you.underground === null && you.inside === null && you.up === undefined && you.jeep === undefined && footingOf(level, you.at, feetOf(level, you)) !== 'water'
   if (!holds) return trail.length === 0 ? trail : []
   const last = trail.at(-1)
   if (last !== undefined && distance(last.at, you.at) < 1) return trail
-  return [...trail, { seq: (last?.seq ?? 0) + 1, at: you.at }].slice(-E.trailPoints)
+  const seq = (last?.seq ?? 0) + 1
+  return [...trail, { seq, at: you.at, ...(bleeds && seq % BINDING.drops.every === 0 ? { blood: true as const } : {}) }].slice(-(bleeds || trail.some((p) => p.blood) ? BINDING.drops.points : E.trailPoints))
 }
 
 /** What of his way leads on from `from`, over ground that keeps it. */
 function scentFrom(level: BreachLevel, trail: readonly TrailPoint[], from: Spot): readonly Spot[] {
   const near = trail.reduce<{ k: number; d: number }>((best, p, k) => { const d = distance(p.at, from); return d <= best.d ? { k, d } : best }, { k: -1, d: 3.5 })
   if (near.k < 0) return []
-  const out: Spot[] = []
-  for (const p of trail.slice(near.k, near.k + E.trailMetres)) {
+  const out: Spot[] = [], bled = (k: number): boolean => trail.slice(Math.max(0, k - 2), k + 3).some((p) => p.blood === true)
+  for (const [i, p] of trail.slice(near.k, near.k + (bled(near.k) ? E.blood.metres : E.trailMetres)).entries()) {
     const at = { x: p.at.x, z: p.at.z, y: groundAt(level, p.at) }, ground = footingOf(level, p.at, at.y)
-    if (ground === 'paving' || ground === 'planks' || (out.length > 0 && distance(out.at(-1)!, at) > 3)) break
+    if (((ground === 'paving' || ground === 'planks') && !bled(near.k + i)) || (out.length > 0 && distance(out.at(-1)!, at) > 3)) break
     out.push(at)
   }
   return out
@@ -174,9 +177,10 @@ export function leavesOff(level: BreachLevel, m: PairMind, now: EndNow, last: En
   const from = m.sensed ?? spotOf(level, now.pair[0]!), rng = createRng(level.seed).fork(`ends:${m.pack}:${now.tick}`)
   let open = ENDS.filter((how) => how !== last)
   while (open.length > 0) {
-    const all = open.reduce((t, how) => t + E.weights[how], 0)
+    const bleeds = now.trail.some((p) => p.blood === true && distance(p.at, from) < 4), weight = (how: End): number => (how === 'trails' && bleeds ? E.blood.weight : E.weights[how])
+    const all = open.reduce((t, how) => t + weight(how), 0)
     let at = rng.next() * all
-    const how = open.find((x) => (at -= E.weights[x]) < 0) ?? open.at(-1)!
+    const how = open.find((x) => (at -= weight(x)) < 0) ?? open.at(-1)!
     if (how === 'gone') return null
     const order = begins(level, how, m, now, from)
     if (order !== null) return { how, mind: begun({ ...m, knows: 'ending', since: now.tick }, how, from, now.pair[0]!, 0, now.tick, order) }
