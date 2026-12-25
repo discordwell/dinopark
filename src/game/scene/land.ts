@@ -14,6 +14,7 @@ import { LAND } from '../../core/data/land.ts'
 import { NIGHT_PRINT } from '../../core/data/look.ts'
 import { alongWay, bollardOn, goesUp, groundOf, intoTheCut, noise, openBrink, pavedAt, railsOf, sampleAt, sidesOf, surfaceAt, trestlesOf, upLampOf, type Ground } from '../../core/land/ground.ts'
 import { BALE, bedsOf, coursesOf, rockMake } from '../../core/land/bodies.ts'
+import { lieOn } from '../../core/land/rests.ts'
 import { chute, crates, feed, hedge, mark, rubble, slabs, slip } from './landPieces.ts'
 
 /** The side of one patch, metres: the view takes in or leaves out whole patches. */
@@ -378,13 +379,34 @@ export function drawnAlone(land: LandLevel, s: LandStand | LandRun): T.Mesh {
   return m.finish(false)
 }
 
-/** What stands on the ground, at the height of the ground under it. */
+/** How far a stand's foot leans with its ground (rests.ts): a trunk lies as the bank lies, a pile a little; masonry and iron stand upright. */
+const LEANS: Partial<Readonly<Record<LandStand['kind'], number>>> = { log: 1, stack: 0.2, crates: 0.16, slab: 0.16, skip: 0.3 }
+/** How far up from its lowest a stand's corners are its foot, which goes down to the ground under it: a boulder's lowest bed lies tilted. */
+const FOOT = { rock: 0.5, log: 0.2, other: 0.32 } as const
+
+/** What stands on the ground, with the whole of its foot on it. */
 function stand(m: Cut, g: Ground, s: LandStand): void {
-  const y = surfaceAt(g, s.at.x, s.at.z)
   const r = random(Math.round(s.at.x * 97 + s.at.z * 3571))
   if (s.kind === 'tree' || s.kind === 'bed') return
   if (s.kind === 'thicket') return thicket(m, g, s, r)
   if (s.kind === 'reeds') return reeds(m, g, s, r)
+  const over = (x: number, z: number): number => surfaceAt(g, x, z), y = over(s.at.x, s.at.z), from = m.vertexCount
+  upright(m, s, y, r)
+  // Then it goes over with the slope, and its foot's corners into the ground under each, so that no side of it hangs over a bank.
+  const lie = lieOn(over, s.at, s.yaw, { half: { x: (s.half ?? 0) + s.radius * 0.8, z: s.radius * 0.8 }, leans: LEANS[s.kind] ?? 0, sinks: 0 })
+  const [b, c, d] = [Math.tan(lie.tilt), Math.cos(s.yaw), Math.sin(s.yaw)], a = Math.tan(lie.roll) / Math.cos(lie.tilt)
+  const rise = (x: number, z: number): number => { const [dx, dz] = [x - s.at.x, z - s.at.z]; return a * (dx * c - dz * d) + b * (dx * d + dz * c) }
+  settle(m, from, over, rise, FOOT[s.kind === 'rock' || s.kind === 'log' ? s.kind : 'other'])
+}
+
+/** Lifts every corner drawn since `from` by `rise`, and takes those of its foot down into the ground under them. */
+function settle(m: Cut, from: number, over: (x: number, z: number) => number, rise: (x: number, z: number) => number, foot: number): void {
+  let low = Infinity
+  m.reshape((p) => { low = Math.min(low, p[1]); return p }, from)
+  m.reshape(([x, y, z]) => { const on = y + rise(x, z); return [x, y > low + foot ? on : Math.min(on, over(x, z) - 0.06), z] }, from)
+}
+
+function upright(m: Cut, s: LandStand, y: number, r: () => number): void {
   const seed = Math.floor(r() * 997)
   if (s.kind === 'crates') return m.at([s.at.x, y, s.at.z], s.yaw, () => crates(m, s.half ?? 0.5, s.radius, s.top, seed, coursesOf(s)))
   if (s.kind === 'slab') return m.at([s.at.x, y, s.at.z], s.yaw, () => slabs(m, s.half ?? 1, s.radius, s.top, seed))
@@ -476,7 +498,9 @@ function run(m: Cut, g: Ground, w: LandRun): void {
     for (let i = 0; i < n; i++) {
       const [px, pz] = [w.a.x + (dx * (i + 0.5)) / n, w.a.z + (dz * (i + 0.5)) / n]
       const y = Math.min(surfaceAt(g, px, pz), surfaceAt(g, px - (dx / n) * 0.45, pz - (dz / n) * 0.45), surfaceAt(g, px + (dx / n) * 0.45, pz + (dz / n) * 0.45))
+      const from = m.vertexCount
       m.at([px, y - 0.05, pz], yaw, () => hedge(m, long / n + 0.12, w.half, w.top + 0.25, seed + i))
+      settle(m, from, (x, z) => surfaceAt(g, x, z), () => 0, 0.3)
     }
     return
   }

@@ -26,11 +26,14 @@ export const RESTS = {
 } as const
 
 /** What is no thing on the ground: the ground itself, what flies, what is held, and what lives (its feet are the rules'). */
-const NOT = /^(ground\.|fx\.|fp\.|held|marker\.|person\.|keeper\.|zone\.|opening\.|bunker\.|sky|built\.|smoke\.|building\.|coaster\.|line\.|gondola\.|prop\.(half-mast|wreath|balloons|keycap|spoor|trample))/
+const NOT = /^(ground\.|fx\.|fp\.|held|marker\.|person\.|keeper\.|zone\.|opening\.|bunker\.|sky|built\.|smoke\.|building\.|coaster\.|line\.|gondola\.|jeep\.wheel|prop\.(half-mast|wreath|balloons|keycap|spoor|trample))/
 /** Kept at a height of its own: on a floor, in a house, on his own ground. */
 const OWN = /^(zone\d|room:|built:|mover:|own:|stir:|held|own-hand|actor:|headline|opening|set:|loose:|checkpoint|way:)/
 
 export interface Rest { readonly what: string; readonly id: string; readonly x: number; readonly z: number; /** The most any side of its foot is over its ground. */ readonly gap: number; /** The share of its height that is under it. */ readonly under: number }
+
+/** What stands along the top of a wall, over the drop beside it: its own line is asked. */
+const ON_A_WALL = /^(fence\.|gate\.|land:chute)/
 
 interface Shape { readonly at: Float32Array }
 const LEAVES = new Set<number>([ink.sedge, ink.brush, ink.garden, ink.frontage, ink.apron, ink.skyline, ink.breath])
@@ -112,16 +115,21 @@ export function restsOf(act: BreachAct): readonly Rest[] {
     // Its corners about its own middle, at the height it stands.
     const own = cornersOf(drawnAlone(land, s)).at, y = surfaceAt(g, at.x, at.z)
     for (let i = 0; i < own.length; i += 3) { own[i]! -= at.x; own[i + 1]! -= y; own[i + 2]! -= at.z }
-    // Leaves, blades and hedges grow each from a foot of its own.
-    if (own.length > 0) add(restOf(`land:${s.kind}${'of' in s && s.of !== undefined ? `:${s.of}` : ''}`, s.id, own, none.makeTranslation(at.x, y, at.z), at, ground))
+    if ('a' in s && s.kind === 'chute') {
+      const yaw = Math.atan2(s.a.z - s.b.z, s.b.x - s.a.x), through = own.filter((_, i) => { const k = i - (i % 3); return Math.abs(own[k]! * Math.sin(yaw) + own[k + 2]! * Math.cos(yaw)) < 0.4 })
+      add(restOf('land:chute', s.id, through, none.makeTranslation(at.x, y, at.z), at, ground))
+    } else if (own.length > 0) add(restOf(`land:${s.kind}${'of' in s && s.of !== undefined ? `:${s.of}` : ''}`, s.id, own, none.makeTranslation(at.x, y, at.z), at, ground))
   }
   const seen = new Set<string>()
   const thing = (e: EntityView): void => {
     if (NOT.test(e.asset) || OWN.test(e.key) || seen.has(e.key) || assetSpec(e.asset).pivot === 'eye') return
     if (e.length !== null || (e.asset.startsWith('animal.') && !/dead|carcass|left|lies/.test(`${e.key} ${e.clip}`))) return
     seen.add(e.key)
+    const own = assetShape(e).at, line = ON_A_WALL.test(e.asset) ? own.filter((_, i) => Math.abs(own[i - (i % 3) + 2]!) < 0.4) : own
     const m = new T.Matrix4().makeRotationFromEuler(new T.Euler(-(e.tilt ?? 0), e.facing, e.roll ?? 0, 'YXZ')).scale(new T.Vector3(e.scale, e.scale, e.scale)).setPosition(e.at.x, e.at.y, e.at.z)
-    add(restOf(e.asset, e.key, assetShape(e).at, m, e.at, ground))
+    // Over what it stands clear of its ground by where that is level.
+    const flat = restOf(e.asset, e.key, line, new T.Matrix4().makeScale(e.scale, e.scale, e.scale), { x: 0, z: 0 }, () => 0), r = restOf(e.asset, e.key, line, m, e.at, ground)
+    if (r !== null) out.push({ ...r, gap: +(r.gap - Math.max(0, flat?.gap ?? 0)).toFixed(2) })
   }
   nightStills(breachScenery(level, act.park, act.risk)).forEach(thing)
   const { min, max } = level.geometry.bounds

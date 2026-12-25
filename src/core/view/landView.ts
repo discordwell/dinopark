@@ -18,6 +18,7 @@ import { cornerPlant } from './cornerView.ts'
 import type { Vec2 } from '../geom/vec2.ts'
 import * as exact from '../geom/exactMath.ts'
 import { alongWay, boxesOf, goesUp, groundOf, noise, offBox, pavedAt, sampleAt, sideOf, surfaceAt, surfaceKind, upLampOf, type Ground } from '../land/ground.ts'
+import { footOf, rested } from '../land/rests.ts'
 import { ownRoofs } from './ownView.ts'
 import { entity, v3 } from './parkPlan.ts'
 import { nameSpots } from './roomPieces.ts'
@@ -44,7 +45,7 @@ const AS_IT_WAS = /^(building:|bunker|opening|door:|set:)/
 export function landScenery(level: BreachLevel, flat: SceneryView): SceneryView {
   const { land } = level
   if (land === undefined) return flat
-  const g = groundOf(land)
+  const g = groundOf(land), over = (x: number, z: number): number => surfaceAt(g, x, z)
   const sunk = new Set(land.pits.flatMap((p) => (p.pen !== undefined && p.y < 0 ? [p.pen as number] : [])))
   const entities: EntityView[] = []
   for (const e of flat.entities) {
@@ -75,14 +76,14 @@ export function landScenery(level: BreachLevel, flat: SceneryView): SceneryView 
     const pack = eats === null ? undefined : level.packs.find((p) => (p.id as number) === Number(eats[1]))
     const at = pack?.at === undefined ? e.at : { ...e.at, x: pack.at.x + 1.6, z: pack.at.z }
     if (e.key.startsWith('pen:') && crowded(land, at)) continue
-    entities.push({ ...e, at: { ...at, y: at.y + surfaceAt(g, at.x, at.z) } })
+    entities.push(rested(over, { ...e, at }))
   }
   entities.push(...planting(land, g))
   const gone = new Set(land.gone ?? [])
   const signposts = level.road !== undefined ? roadSignposts(level.road, (p) => surfaceAt(g, p.x, p.z)) : level.paper === undefined ? undefined : signpostsOf(land, level.paper)
   const worn = wornOn(flat.corners)
   entities.push(...edgesOf(land, g, flat.corners, level.cellWorldMetres))
-  for (const t of land.things) if (signposts === undefined || t.asset !== 'prop.sign.pip') entities.push(entity(`land:thing:${t.id}`, t.asset, v3(t.at.x, surfaceAt(g, t.at.x, t.at.z), t.at.z), { facing: t.facing, ...(isWorn(t.asset) && worn(t.at)?.stands ? { variant: WORN + worn(t.at)!.stands } : {}), ...(t.asset === 'prop.jeep' ? { clip: 'wreck' as const } : {}) }))
+  for (const t of land.things) if (signposts === undefined || t.asset !== 'prop.sign.pip') entities.push(rested(over, entity(`land:thing:${t.id}`, t.asset, v3(t.at.x, 0, t.at.z), { facing: t.facing, ...(isWorn(t.asset) && worn(t.at)?.stands ? { variant: WORN + worn(t.at)!.stands } : {}), ...(t.asset === 'prop.jeep' ? { clip: 'wreck' as const } : {}) })))
   return {
     ...flat,
     entities: gone.size === 0 ? entities : entities.filter((e) => !gone.has(e.key)),
@@ -175,7 +176,7 @@ function fenced(land: LandLevel, g: Ground, pen: number, e: EntityView): EntityV
   const chute = land.runs.find((r) => r.kind === 'chute' && r.id === `chute:${pen}` && !land.crossings.some((c) => c.id === r.id))
   return (e.length === null ? [e] : parted(e, chute).flatMap(baysOf))
     .filter((b) => !open.includes(sideOf(pit, b.at)) && !fell.some((r) => Math.abs(r.head[0] - b.at.x) + Math.abs(r.head[1] - b.at.z) < r.half + 1.5))
-    .map((b) => ({ ...b, at: { ...b.at, y: fenceFoot(g, b.at, across(b)) } }))
+    .map((b) => (b.length === null && footOf(b.asset)?.moves !== undefined ? rested((x, z) => surfaceAt(g, x, z), b) : { ...b, at: { ...b.at, y: fenceFoot(g, b.at, across(b)) } }))
 }
 
 /** A cap along what stops the walk, cut where its ground steps. */
@@ -202,15 +203,30 @@ function capsOnLand(land: LandLevel, g: Ground, c: RailCap): RailCap[] {
 
 /** What is planted whole: the trees, each its own size, and the walk's raised beds (the ferns and reeds grow out of the land's own picture). */
 function planting(land: LandLevel, g: Ground): EntityView[] {
+  const over = (x: number, z: number): number => surfaceAt(g, x, z)
   return land.stands.flatMap((s) => {
-    if (s.kind === 'tree') return [entity(`land:${s.id}`, noise(s.at.x, s.at.z) > 0.45 ? 'plant.sea-almond' : 'plant.areca', v3(s.at.x, surfaceAt(g, s.at.x, s.at.z) - 0.1, s.at.z), { facing: s.yaw, scale: 0.85 + 0.3 * noise(s.at.z, s.at.x) })]
-    if (s.kind === 'bed') return [entity(`land:${s.id}`, 'prop.flowerbed', v3(s.at.x, surfaceAt(g, s.at.x, s.at.z) - 0.06, s.at.z), { facing: s.yaw })]
+    if (s.kind === 'tree') return [rested(over, entity(`land:${s.id}`, noise(s.at.x, s.at.z) > 0.45 ? 'plant.sea-almond' : 'plant.areca', v3(s.at.x, -0.1, s.at.z), { facing: s.yaw, scale: 0.85 + 0.3 * noise(s.at.z, s.at.x) }))]
+    if (s.kind === 'bed') return [rested(over, entity(`land:${s.id}`, 'prop.flowerbed', v3(s.at.x, -0.06, s.at.z), { facing: s.yaw }))]
     return []
   })
 }
 
 /** The height a thing of the frame at `p` stands at: the ground seen from above. */
 export const liftAt = (level: BreachLevel, p: { readonly x: number; readonly z: number }): number => (level.land === undefined ? 0 : surfaceAt(groundOf(level.land), p.x, p.z))
+
+/** What stands still in the frame, on its ground: worked out once for as long as it stands where it stood. */
+const stood = new WeakMap<BreachLevel, Map<string, { readonly from: Vec3; readonly facing: number; readonly on: Pick<EntityView, 'at' | 'tilt' | 'roll'> }>>()
+function set(level: BreachLevel, e: EntityView): EntityView {
+  if (footOf(e.asset) === undefined) return { ...e, at: up(e.at, liftAt(level, e.at)) }
+  let all = stood.get(level)
+  if (all === undefined) stood.set(level, (all = new Map()))
+  let was = all.get(e.key)
+  if (was === undefined || was.from.x !== e.at.x || was.from.y !== e.at.y || was.from.z !== e.at.z || was.facing !== e.facing) {
+    const { at, tilt, roll } = rested((x, z) => liftAt(level, { x, z }), e)
+    all.set(e.key, (was = { from: e.at, facing: e.facing, on: { at, ...(tilt === undefined ? {} : { tilt, roll }) } }))
+  }
+  return { ...e, ...was.on }
+}
 
 const up = (p: Vec3, by: number): Vec3 => (by === 0 ? p : { x: p.x, y: p.y + by, z: p.z })
 
@@ -243,7 +259,7 @@ export function landFrame(level: BreachLevel, b: BreachState, flat: FirstPersonV
     // The jobs' boxes the land took away stand nowhere.
     if (/^(relay|beacon):/.test(e.key) && level.relays[Number(e.key.split(':')[1])]?.lamps.length === 0) return []
     // R335: the big one goes over bridges.
-    return [{ ...e, at: up(e.at, e.key === 'headline' ? (b.headline.feet ?? here(e.at)) : here(e.at)) }]
+    return [e.key === 'headline' ? { ...e, at: up(e.at, b.headline.feet ?? here(e.at)) } : set(level, e)]
   })
   const lamps: LampView[] = [
     ...flat.lamps.filter((l) => !WALK_LAMPS.test(l.key)),
@@ -255,7 +271,7 @@ export function landFrame(level: BreachLevel, b: BreachState, flat: FirstPersonV
     }),
   ]
   // One the player set stands as he drew it (game/scene/ownGarden.ts); its light is a lamp's.
-  const posts = land.lamps.flatMap((l, i) => (l.own === undefined ? [entity(`lamp:land:${i}`, 'prop.lamp', v3(l.at.x, here(l.at), l.at.z), { clip: l.on && !gutters(b, i) ? 'on' : 'dead', ...(worn(l.at)?.lamps ? { variant: WORN + worn(l.at)!.lamps } : {}) })] : []))
+  const posts = land.lamps.flatMap((l, i) => (l.own === undefined ? [set(level, entity(`lamp:land:${i}`, 'prop.lamp', v3(l.at.x, 0, l.at.z), { clip: l.on && !gutters(b, i) ? 'on' : 'dead', ...(worn(l.at)?.lamps ? { variant: WORN + worn(l.at)!.lamps } : {}) }))] : []))
   return {
     ...flat,
     entities: [...entities, ...posts],
