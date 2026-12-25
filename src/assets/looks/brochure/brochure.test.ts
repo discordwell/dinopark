@@ -63,7 +63,7 @@ for (const look of ['builder', 'breach'] as const)
         const size = box.getSize(new Vector3())
         size
           .toArray()
-          .forEach((value, axis) => expect(value, def.name).toBeLessThanOrEqual(def.size[axis]! + 0.005))
+          .forEach((value, axis) => expect(value, def.name).toBeLessThanOrEqual((assetSpec(def.name).drawn ?? def.size)[axis]! + 0.005))
         expect(Math.abs(box.min.y), def.name).toBeLessThan(0.05)
         model.dispose()
       }
