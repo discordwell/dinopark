@@ -209,7 +209,7 @@ function gateAndHatch(level: BreachLevel, nav: NavGrid, door: number, sq: Bounds
     const b = shapeBounds(c.shape)
     return b.max.x > box.min.x && b.min.x < box.max.x && b.max.z > box.min.z && b.min.z < box.max.z
   })
-  // R371 (far-5, 162): the gate at Marrow stood under a viewing deck's landing and its stairs, "never found": on the journey it keeps from under them, for some metres more of tunnel.
+  // R371 (far-5, 162): he looked for the gate at Marrow under the landing and the stairs of a viewing deck beside it and never found it: on the journey it keeps well off one, for some metres more of tunnel.
   const decks = journey ? level.geometry.colliders.filter((c) => /^view:\d+:(leg|stairs):/.test(c.id)) : []
   const hidden = (p: Vec2): boolean => decks.some((c) => signedDistance(c.shape, p).distance < KEEPER_GATE.clearOfDeckMetres)
   const clearOf = (p: Vec2, metres: number): boolean => things.every((c) => signedDistance(c.shape, p).distance > metres)
