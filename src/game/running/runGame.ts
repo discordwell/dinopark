@@ -69,6 +69,7 @@ import { lastSold, soldName } from '../../core/frontback/sold.ts'
 import { EVENING_SEEN, eveningAhead, eveningNow, eveningShines } from '../../core/running/evening.ts'
 import { EVENING_SAYS, EVENING_WORDS, eveningPlanned, eveningView } from '../../core/view/eveningView.ts'
 import { createPackCard } from './packCard.ts'
+import { createCrewSays } from './crewSays.ts'
 import { createLeaveCard } from './leaveCard.ts'
 import { packingOf } from '../../core/frontback/packing.ts'
 import { photograph, pictureIn } from './picture.ts'
@@ -519,7 +520,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   /** What would hide the works is ringed while guests see them and he has laid no hedge yet, nor a wall. Trees say nothing: a row of blossom by the gate kept it from being named (played by hand, 2026-12-23). */
   const hedgeWanted = (park: FbPark): Screen | null => (park.decor?.some((p) => p.kind === 'hedge' || p.kind === 'wall') ? null : screenWanted(park)?.kind ?? null)
 
-  const aloud = createAloud((x, z) => screen.screenOf(x, z) !== null)
+  const aloud = createAloud((x, z) => screen.screenOf(x, z) !== null), crewSays = createCrewSays((x, z) => screen.screenOf(x, z) !== null, (x, z) => over_.flash(x, z))
   const people = createPeople((ride, car, k) => rides.seat(ride, car, k))
   const voice = createVoice(screen)
   const animals = createLife()
@@ -1218,7 +1219,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       over_.think({ id: p.party.id, thought: p.party.thought, x: p.x, z: p.z })
       if (p.party.thought === 'pretty' && p.party.id % 2 === 0) flashes.push({ x: p.x, z: p.z, in: 0.3 })
     }
-    const answer = saidNow(), said = answer ?? aloud(run.park, people.at(), life)
+    const answer = saidNow(), said = answer ?? crewSays(run, life) ?? aloud(run.park, people.at(), life)
     if (!answer) asked = null
     over_.say(said?.says ?? null)
     over_.tip(answer ? null : pointedAt(), pointer.x, pointer.y)

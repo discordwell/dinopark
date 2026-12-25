@@ -14,7 +14,7 @@ export const GUARDS = 'Guards'
 /** The owner's, 2026-12-17: "you can pick between stun gun vs lethals". The day's own two words for them. */
 export const ARMS_WORD = { stun: BUTTON.stun, lethal: BUTTON.lethal } as const
 /** What each does, with the pointer left on it: four players asked why the one that loses the animal costs more. */
-export const ARMS_DOES = { stun: 'Puts it to sleep, for keepers to lead home', lethal: 'Quicker and from further off. You pay for the animal' } as const
+export const ARMS_DOES = { stun: 'Puts it to sleep, for keepers to lead home. A small one takes one dart, a large one three or four', lethal: 'Quicker and from further off. You pay for the animal' } as const
 /** What each unit does, with the pointer left on it (co-new-2 never learned what the lab's truck does that the keepers do not). */
 export const CREW_DOES: Readonly<Record<UnitKind, string>> = {
   keepers: 'Two on a cart nobody hears. They lead home what is calm, and fetch what sleeps. They dart small ones only',
@@ -45,6 +45,12 @@ export const CREW_WAITS = {
   blocked: 'No clear shot',
   lost: 'Lost sight of it',
   runs: 'It runs from us',
+} as const
+/** Under the men whose darts are in it (day-3, D79: he did not know whether the first had worked). */
+export const CREW_HIT = {
+  soon: 'It is hit. A moment, and it sleeps',
+  slows: 'That is enough. A moment, and it calms down',
+  more: (n: number, of: number): string => `${n} of ${of} darts are in`,
 } as const
 /** Beside how many lie on the ground: nobody dies of a small escape (isle-4b read the number for an hour and did not know). */
 export const HURT_WORD = { guests: 'hurt', men: 'of ours hurt' } as const
