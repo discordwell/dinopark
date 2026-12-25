@@ -221,7 +221,7 @@ function upUsable(level: BreachLevel, b: UsableFrom): { readonly u: UpUsable; re
 
 /**
  * Whether his own hand goes to his wounded arm now (behind all else it could take, before what is shut): with nothing after him that he could know of for a little (`hurt.mindedAt`, which
- * `minds` keeps), on his feet and with no gun open. One that lies silent for him he knows nothing of (animals/learned.ts).
+ * hits.ts `mend` keeps), on his feet and with no gun open. One that lies silent for him he knows nothing of (animals/learned.ts).
  */
 export const armWants = (b: Pick<UsableFrom, 'tick' | 'hurt' | 'hands' | 'player' | 'rooms' | 'useHeld'>): boolean =>
   b.hurt !== undefined && b.hands !== undefined && b.hands.binding === undefined && b.hands.open === 0 && b.player.jeep === undefined && b.rooms?.move === undefined && b.rooms?.peek === undefined &&

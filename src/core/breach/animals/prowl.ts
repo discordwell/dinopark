@@ -391,8 +391,7 @@ function stepMind(level: BreachLevel, input: AnimalTickInput, m: PairMind, pair:
   const you = inside(level, pen, here)
   const sensed = best === null ? m : { ...m, sensed: you, hadYou: tick, ...(heading === undefined ? {} : { heading }) }
   const at = { ...sensed, sure }
-  // Knowing his gun, one that all but has him goes from his sight, unless it is on him already; and so where it hears him run.
-  // One who runs has no gun up, and they are after him.
+  // Knowing his gun, one that all but has him goes from his sight, unless it is on him already. One who runs has no gun up, and they are after him.
   if (learned !== undefined && !hidden && player.stance !== 'sprint' && m.knows !== 'guarding' && m.knows !== 'following') {
     if (best !== null && sure >= P.learns.sure && !(distance(best.a.at, player.at) <= P.learns.inMetres && walksStraight(netOf(level), HUNTER(best.a.kind), spotOf(level, best.a), here))) return liesForHim(tick, at, pair, you, player, stands)
   }
