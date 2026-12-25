@@ -110,7 +110,7 @@ function prong(m: Cut, a: Joint, tip: V) {
 }
 
 /** So far out from the trunk's own side a root or a branch may stand, metres: nearer than his middle comes. */
-const OUT = .19
+const OUT = .12
 
 function roots(m: Cut, x: number, radius: number, r: () => number) {
   // A fan of buttresses torn up with the tree, clawing back in both
@@ -122,13 +122,13 @@ function roots(m: Cut, x: number, radius: number, r: () => number) {
     const heel = joint([x + .24, .39 * radius, side * .42 * radius], .24)
     const knee = joint([x + .16 * side, radius, side * (radius + .1)], .082)
     limb(m, heel, knee)
-    prong(m, knee, [x - .2, radius + high + r() * .13, side * (radius + OUT)])
+    prong(m, knee, [x + .04, radius + high + r() * .13, side * (radius + OUT)])
     prong(m, knee, [x + .54, radius + high - .05, side * (radius + OUT)])
     const spread = joint([x + .14, -.04, side * radius * .67], .22, true)
     const elbow = joint([x - .105, .12, side * (radius + .12)], .104, true)
     limb(m, spread, elbow)
     prong(m, elbow, [x + .3, radius + .16 + .21 * r(), side * (radius + OUT)])
-    prong(m, elbow, [x - .2, side > 0 ? -.24 : -.16, side * (radius + OUT)])
+    prong(m, elbow, [x + .04, side > 0 ? -.24 : -.16, side * (radius + OUT)])
   }
   const base = joint([x + .04, radius, .04], .084)
   const crook = joint([x - .09, radius + .46, -.11], .077)
