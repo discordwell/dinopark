@@ -1,9 +1,12 @@
 import { Cut, PI, clamp, define, instance, tile, type V } from '../kit.ts'
+import type { Light } from '../press.ts'
 import { K, plateOf, streak } from '../keeper.ts'
 
 // The pressure door between a tunnel and the room, +Z to the room: a steel bulkhead with a round-cornered way through,
 // its coaming, the leaf behind it with its six dogs and a wheel, which goes up into the wall over the way (till 2026-12-23 it swung back along the tunnel, into you). Over it, on the
 // room's wall, the pen it leads to: the animal's plate, and room for the pen's name (nameSpots). `open` 0 shut, 1 up.
+// R371: he chooses one, so it says what he needs (roomPieces.ts roomDoors; the variant's last digit): the board's lamp burns while they are at home and is dark when they are
+// out (1, 3); the strip on the lintel is pale while the door opens, and red (2, 3) with two bolts shot across the leaf once the siren has taken its current.
 const WIDE = 1.16
 const HIGH = 2.36
 const CUT = 0.34
@@ -13,7 +16,7 @@ const way = (by: number, z: number): V[] => {
   return [[-w, 0, z], [-w, h - c, z], [-w + c, h, z], [w - c, h, z], [w, h - c, z], [w, 0, z]]
 }
 export default define('keeper.door', (press, variant) => {
-  const plate = Math.floor(variant / 10) % 10
+  const plate = Math.floor(variant / 10) % 10, out = variant % 2 === 1, bolted = variant % 10 >= 2
   const m = new Cut(press)
   const inner = way(0, -0.2)
   const outer: V[] = [[-1.62, 0, -0.2], [-1.62, 2.3, -0.2], [-1.0, 3.02, -0.2], [1.0, 3.02, -0.2], [1.62, 2.3, -0.2], [1.62, 0, -0.2]]
@@ -37,12 +40,21 @@ export default define('keeper.door', (press, variant) => {
   m.box(K.iron, 0, 2.98, 0.02, 3.24, 0.12, 0.1)
   for (const s of [-1, 1]) m.box(K.iron, s * 1.56, 1.5, -0.04, 0.12, 3, 0.2)
   // The pen's board, its own lamp over it.
-  m.box(K.soot, 0, 3.78, 0.06, 2.5, 1.16, 0.1)
-  m.box(K.green, 0, 3.78, 0.085, 2.4, 1.06, 0.07)
-  plateOf(m, plate, -0.74, 3.78, 0.14, 0.86)
-  m.box(K.iron, 0, 4.5, 0.2, 1.7, 0.09, 0.3)
-  m.surface = tile.interlock
-  m.box(K.amber, 0, 4.44, 0.24, 1.5, 0.04, 0.14)
+  m.box(K.soot, 0, 3.8, 0.06, 3.22, 1.16, 0.1)
+  m.box(K.green, 0, 3.8, 0.085, 3.12, 1.06, 0.07)
+  plateOf(m, plate, -1.08, 3.8, 0.14, 0.88)
+  m.box(K.iron, 0, 4.5, 0.2, 2.6, 0.09, 0.3)
+  if (!out) m.surface = tile.interlock
+  m.box(out ? K.soot : K.amber, 0, 4.43, 0.24, 2.4, 0.06, 0.16)
+  m.surface = tile.enamel
+  m.box(K.iron, 0, 2.77, 0.03, 1.72, 0.26, 0.12)
+  m.surface = bolted ? tile.stop : tile.interlock
+  m.box(bolted ? '#ff3a1e' : '#bff5d8', 0, 2.77, 0.075, 1.56, 0.13, 0.05)
+  m.surface = tile.armour
+  if (bolted) for (const y of [0.82, 1.68]) {
+    m.box(K.bright, 0, y, 0.07, 2.9, 0.15, 0.11)
+    for (const s of [-1, 1]) m.box(K.iron, s * 1.36, y, 0.06, 0.26, 0.34, 0.2)
+  }
   m.surface = tile.enamel
   streak(m, 1.2, 3.2, -0.014, 0.2, 0.9)
   const root = m.finish(false)
@@ -80,4 +92,4 @@ export default define('keeper.door', (press, variant) => {
   })
   a.setPose('open', 0)
   return a
-}, () => [[0, 4.2, 0.9, 3, undefined, 'sodium']])
+}, (_clip, _t, variant) => [...(variant % 2 === 1 ? [] : [[0, 4.2, 0.9, 3, undefined, 'sodium'] as Light]), ...(variant % 10 >= 2 ? [[0, 2.77, 0.5, -1.4] as Light] : [])])

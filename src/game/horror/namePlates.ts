@@ -64,6 +64,23 @@ function face(name: string, wide: number): HTMLCanvasElement {
   return canvas
 }
 
+/** The board over a hall's door (R371): the name as the map prints it, dark on cream enamel, and under it the kind; lit from its lamp or not. */
+function enamel({ name, kind }: NonNullable<NameSpot['door']>, wide: number): HTMLCanvasElement {
+  const canvas = document.createElement('canvas')
+  canvas.height = 128
+  canvas.width = Math.round(128 * wide)
+  const c = canvas.getContext('2d')!, [w, h] = [canvas.width, canvas.height]
+  c.fillStyle = '#ece0b8'
+  c.fillRect(0, 0, w, h)
+  c.fillStyle = '#1d2a2a'
+  c.textAlign = 'center'
+  c.textBaseline = 'middle'
+  const put = (text: string, size: number, y: number): void => { c.font = `900 ${size}px "Arial Black", "DejaVu Sans", Verdana, sans-serif`; c.fillText(text, w / 2, y, w - 14) }
+  if (kind === null) put(name, 78, h / 2 + 4)
+  else { put(name, 76, 45); put(kind, 38, 104) }
+  return canvas
+}
+
 export interface NamePlates {
   readonly object: T.Object3D
   dispose(): void
@@ -77,27 +94,29 @@ export function namePlates(still: readonly EntityView[], pens: ParkPaper['pens']
   const sheet = new T.PlaneGeometry(1, 1)
   made.push(sheet)
   const metal = new Map<string, T.ShaderMaterial>()
-  const brassOf = (name: string, wide: number): T.ShaderMaterial => {
-    const key = `${name} ${wide.toFixed(1)}`
+  const brassOf = (name: string, wide: number, door?: NameSpot['door']): T.ShaderMaterial => {
+    const key = `${name} ${wide.toFixed(1)}${door === undefined ? '' : ` ${door.kind} ${door.home}`}`
     const known = metal.get(key)
     if (known !== undefined) return known
-    const map = new T.CanvasTexture(face(name, wide))
+    const map = new T.CanvasTexture(door === undefined ? face(name, wide) : enamel(door, wide))
     map.colorSpace = T.NoColorSpace
     map.generateMipmaps = true
     map.minFilter = T.LinearMipmapLinearFilter
     const material = new T.ShaderMaterial({
-      uniforms: { ...shop.lightUniforms, face: { value: map } },
+      uniforms: { ...shop.lightUniforms, face: { value: map }, lit: { value: door === undefined ? 0 : door.home ? 1 : -1 } },
       vertexShader: `
         varying vec3 world, norm; varying vec2 at;
         void main() { vec4 w=modelMatrix*vec4(position,1.); world=w.xyz; norm=normalize(mat3(modelMatrix)*normal); at=uv; gl_Position=projectionMatrix*viewMatrix*w; }`,
       fragmentShader: `
         ${wetGLSL}
-        uniform sampler2D face; varying vec3 world, norm; varying vec2 at;
+        uniform sampler2D face; uniform float lit; varying vec3 world, norm; varying vec2 at;
         void main() {
           vec3 ray=world-cameraPosition; float r=length(ray); if(r>=dp.fog.far) discard;
           vec3 eye=ray/r, n=normalize(norm), c, glow, bounce; vec2 spot; float colour, light, torch;
           vec3 brass=texture2D(face,at,-.6).rgb;
           wetHide(brass,vec4(0.),.55,n,world,eye,r,.5,c,glow,spot,colour,light,bounce,torch);
+          // A door's board: under its own lamp, or with none, by the hall's.
+          if(lit!=0.) c=max(c,brass*(lit>0. ? .92 : .16)*dp.current);
           gl_FragColor=vec4(screen(overAir(c,glow,spot,eye,r,colour),.45),1.);
         }`,
     })
@@ -120,10 +139,10 @@ export function namePlates(still: readonly EntityView[], pens: ParkPaper['pens']
     }
     object.add(at)
   }
-  for (const { pen, at, facing, width, height } of below) {
-    const name = pens.find((p) => p.id === pen)?.name
-    if (name == null) continue
-    const plate = new T.Mesh(sheet, brassOf(name, width / height))
+  for (const { pen, at, facing, width, height, door } of below) {
+    const name = door?.name ?? pens.find((p) => p.id === pen)?.name
+    if (name == null || name === '') continue
+    const plate = new T.Mesh(sheet, brassOf(name, width / height, door))
     plate.position.set(at.x, at.y, at.z)
     plate.rotation.y = facing
     plate.scale.set(width, height, 1)

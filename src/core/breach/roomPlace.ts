@@ -163,8 +163,8 @@ function clearAtFoot(h: RoomHatch, p: Vec2): boolean | null {
   return side > F.rails + r || Math.abs(back + ROOM.rungsMetres) > F.thick + r
 }
 
-/** Whether a body of PLAYER.radius stands clear below ground at `p`: in the room, or in a tunnel from its mouth to its ladder. */
-export function clearBelow(room: RoomLevel, p: Vec2): boolean {
+/** Whether a body of PLAYER.radius stands clear below ground at `p`: in the room, or in a tunnel from its mouth to its ladder, and not in the doorway of the one that is `bolted`. */
+export function clearBelow(room: RoomLevel, p: Vec2, bolted?: PenId): boolean {
   const r = PLAYER.radius
   const box = { min: sub(room.room.at, room.room.half), max: add(room.room.at, room.room.half) }
   if (within(p, shrink(box, r))) return !within(p, grow(panelBox(room), r)) && !furnitureBoxes(room).some((f) => within(p, grow(f, r))) && !hallBoxes(room).some((f) => within(p, grow(f, r)))
@@ -176,7 +176,7 @@ export function clearBelow(room: RoomLevel, p: Vec2): boolean {
   return room.hatches.some((h) => {
     const { along, side } = byDoor(h, p)
     // Its bulkhead stands in from both walls, as it is drawn: by its middle one goes through.
-    if (along > -r && along < ROOM_ART.door.deep + r && side > ROOM_ART.door.half - r) return false
+    if (along > -r && along < ROOM_ART.door.deep + r && (side > ROOM_ART.door.half - r || h.pen === bolted)) return false
     // Nor through the ladder at its other end: one who walked on stood between its rungs and the wall, and E there found nothing (2026-12-23, by hand on exposed).
     const way = tunnelWay(h), past = sub(h.at, p)
     if (past.x * way.x + past.z * way.z > ROOM.rungsMetres - r && toSegment(p, h.at, ladderAt(h)) < ROOM.tunnelWidthMetres) return false
@@ -260,10 +260,10 @@ export function inTheRoom(room: RoomLevel, p: Vec2): boolean {
 }
 
 /** One step below ground: taken where it ends clear, else along x or z alone, else a little to either side of where you push, else not at all. */
-export function walkBelow(room: RoomLevel, from: Vec2, delta: Vec2): Vec2 {
-  if (length(delta) > 0 && clearBelow(room, add(from, delta))) return add(from, delta)
+export function walkBelow(room: RoomLevel, from: Vec2, delta: Vec2, bolted?: PenId): Vec2 {
+  if (length(delta) > 0 && clearBelow(room, add(from, delta), bolted)) return add(from, delta)
   for (const step of [toTheWay(room, from, delta), { x: delta.x, z: 0 }, { x: 0, z: delta.z }, aslant(delta, 1), aslant(delta, -1)]) {
-    if (step !== null && length(step) > 1e-9 && clearBelow(room, add(from, step))) return add(from, step)
+    if (step !== null && length(step) > 1e-9 && clearBelow(room, add(from, step), bolted)) return add(from, step)
   }
   return from
 }

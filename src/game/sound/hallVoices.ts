@@ -48,6 +48,23 @@ function step(s: Strike, at: number, hz: number, dust: number, level: number): v
   air(s, at, 0.3, 'lowpass', dust, 0.7, level * 0.6, 0.01, 0.26)
   tick(s, at + 0.12 + s.rng() * 0.1, 2600, 1.2, level * 0.05, 0.05)
 }
+/** A long call from a deep chest, as much of it as the ground lets through: up to its height, held, and falling away. */
+function called(s: Strike, { hz, rasp, seconds }: { readonly hz: readonly number[]; readonly rasp: number; readonly seconds: number }, lowpass: number, at: number): void {
+  const [low, high, falls] = hz as [number, number, number], t = s.t + at, e = envelope(s.ctx), out = filter(s.ctx, 'lowpass', lowpass, 0.7), rough = rasp > 0 ? tremolo({ ...s, t }, rasp, 0.6, seconds + 0.1) : null
+  swell(e.gain, t, 0.5, seconds * 0.22, seconds, seconds * 0.45)
+  if (rough === null) e.connect(out)
+  else e.connect(rough).connect(out)
+  out.connect(s.out)
+  for (const [i, type] of (['sawtooth', 'sawtooth', 'triangle'] as const).entries()) {
+    const o = osc(s, type, low, t, seconds + 0.05), k = i === 2 ? 0.5 : 1 + i * 0.012
+    o.frequency.setValueAtTime(low * k, t)
+    o.frequency.exponentialRampToValueAtTime(high * k, t + seconds * 0.3)
+    o.frequency.setValueAtTime(high * k, t + seconds * 0.5)
+    o.frequency.exponentialRampToValueAtTime(falls * k, t + seconds)
+    for (const f of V.answers.formants) o.connect(filter(s.ctx, 'bandpass', f, 1.6)).connect(e)
+    o.connect(gain(s.ctx, 0.5)).connect(e)
+  }
+}
 /** As it comes down through the ground. */
 const buried = (s: Strike, hz = 420): Strike => { const f = filter(s.ctx, 'lowpass', hz, 0.7); f.connect(s.out); return { ...s, out: f } }
 
@@ -124,6 +141,47 @@ export const HALL_VOICE: Readonly<Record<HallCue, (s: Strike) => void>> = {
     const v = V.work.torn, s = into(given, v.level)
     for (let i = 0; i < v.ticks; i++) { const at = v.seconds * (i / v.ticks) ** 1.6; tick(s, at, v.hz, 5, 0.6, 0.03); tick(s, at, v.bodyHz, 2, 0.4, 0.05) }
     ring(s, 0, 'sine', v.knockHz * 1.5, v.knockHz * 0.7, 1, 0.3)
+  },
+  // ---- R371: what a siren does by its place in the night
+  'hall.bolts': (given) => {
+    const v = V.work.bolts, s = into(given, v.level)
+    tick(s, 0, 2300, 4, 0.5, 0.03)
+    for (const at of v.at) {
+      air(s, at, 0.2, 'bandpass', v.slideHz, 2.5, 0.35, 0.05, 0.03)
+      ring(s, at + 0.19, 'sine', v.slamHz * 1.8, v.slamHz, 1, 0.5)
+      ring(s, at + 0.19, 'triangle', v.ringHz, v.ringHz * 0.96, v.ring * 0.5, 0.9)
+      tick(s, at + 0.19, 900, 1, 0.8, 0.06)
+    }
+  },
+  'hall.dims': (given) => {
+    const v = V.work.dims, s = into(given, v.level), [from, to] = v.hz as unknown as [number, number]
+    v.parts.forEach((part, i) => {
+      const k = i + 1, e = envelope(s.ctx), o = osc(s, i === 0 ? 'triangle' : 'sawtooth', from * k, s.t, v.seconds + 0.05)
+      swell(e.gain, s.t, part * 0.4, 0.15, v.seconds, v.seconds * 0.5)
+      o.frequency.exponentialRampToValueAtTime(to * k, s.t + v.seconds)
+      o.connect(filter(s.ctx, 'lowpass', 620, 0.8)).connect(e).connect(s.out)
+    })
+    for (let i = 0; i < v.ticks; i++) tick(s, v.seconds * ((i + 0.4 * s.rng()) / v.ticks), 3100, 6, 0.16, 0.02)
+  },
+  'hall.lit': (given) => {
+    const v = V.work.lit, s = into(given, v.level)
+    v.at.forEach((at, i) => {
+      ring(s, at, 'sine', v.clunkHz * 1.5, v.clunkHz * 0.6, 0.9, 0.16)
+      tick(s, at, 1700, 1.5, 0.7, 0.04)
+      note(s, at + 0.02, 'sawtooth', v.hz, v.hum * (0.4 + 0.2 * i), i === 2 ? 0.3 : 0.7, 0.03, 0.3)
+    })
+  },
+  'over.answer': (given) => {
+    const v = V.answers, voice = v.voices[((given.count ?? 1) - 1) % v.voices.length]!, s = into(given, v.level)
+    called(s, voice, v.lowpassHz, 0)
+  },
+  'over.roof': (given) => {
+    const v = V.answers.roof, s = into(given, v.level)
+    step(buried(s, 300), 0, v.stepHz, 260, 1)
+    called(s, v, v.lowpassHz, v.callAt)
+    // What hangs in the room shakes with it.
+    for (let at = v.callAt + 0.1; at < v.callAt + v.seconds * 0.8; at += 0.045 + 0.05 * s.rng()) tick(s, at, v.rattleHz * (0.8 + 0.4 * s.rng()), 7, 0.13, 0.03)
+    air(buried(s, 900), v.breathAt, 1.5, 'bandpass', v.breathHz, 1.1, v.breath, 0.7, 0.5)
   },
   // ---- the small ones
   'hall.tap': (given) => {

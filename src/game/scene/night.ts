@@ -57,6 +57,8 @@ export interface NightFrame {
   readonly inRoom?: boolean
   /** In a tunnel, its door shut: the ground of the room behind it (RoomView.behindDoor). Its red alarm lay in the tunnel's gutters like blood (playtest two-4, 1509). */
   readonly behindDoor?: Bounds
+  /** R371: what of their current the lamps down there have left (RoomView.current). */
+  readonly current?: number
   /** The eye is under a house's roof (FirstPersonView.roofed). */
   readonly roofed?: boolean
   /** Look round eighteen: the muzzle's flash this frame, 0 to 1 (brief.ts createMuzzleFlash, MUZZLE_FLASH). */
@@ -191,7 +193,7 @@ export function createNightLight(viewport: T.Vector2, scenery: readonly EntityVi
         node.material = Array.isArray(node.material) ? node.material.map((m) => patch(m, asset)) : patch(node.material, asset)
       })
     },
-    frame(lamps, brief, eye, time, moving = [], { interior = false, below = false, inRoom = false, behindDoor, roofed = false, flash = 0, feet, look, ground = () => 0 } = {}) {
+    frame(lamps, brief, eye, time, moving = [], { interior = false, below = false, inRoom = false, behindDoor, current = 1, roofed = false, flash = 0, feet, look, ground = () => 0 } = {}) {
       // Coming in from the rain the eye takes half a second to lose the light of the sky.
       const goes = roofed ? UNDER_ROOF.share : 0
       under = { at: time, share: under === null ? goes : under.share + (goes - under.share) * Math.min(1, Math.max(0, time - under.at) / UNDER_ROOF.seconds) }
@@ -212,9 +214,10 @@ export function createNightLight(viewport: T.Vector2, scenery: readonly EntityVi
       let down = 0
       lights.push(...(below ? near.filter((l) => !ofTunnel(l) || ++down <= TUNNEL_LAMPS) : near))
       lights.length = Math.min(lights.length, lampSlots)
+      if (current < 1) for (const [i, l] of lights.entries()) lights[i] = [l[0], l[1], l[2], l[3] * current, l[4], l[5], l[6]] as Light
       // Nearest the eye first, so the held pieces' few (HELD_LIGHT) are the nearest; the world sums them all in any order.
       lights.sort((a, b) => (a[0] - eye.x) ** 2 + (a[1] - eye.y) ** 2 + (a[2] - eye.z) ** 2 - ((b[0] - eye.x) ** 2 + (b[1] - eye.y) ** 2 + (b[2] - eye.z) ** 2))
-      const base = { ...P.lighting, ...(feet === undefined ? {} : landLight(feet)), ...(below ? underLight(flash) : openAir(interior ? 0 : flash)), interior, roofed: under.share }
+      const base = { ...P.lighting, ...(feet === undefined ? {} : landLight(feet)), ...(below ? underLight(flash, current) : openAir(interior ? 0 : flash)), interior, roofed: under.share, current }
       shop.setLights({ ...(look ? look.light(base, look.at) : base), lamps: look ? look.lamps(lights, look.at) : lights, time, viewport: [viewport.x, viewport.y] })
     },
     dispose() {
@@ -244,10 +247,10 @@ function openAir(k: number) {
   return { ambient: N.ambient, lambert: N.lambert, mist: { strength: N.mist.strength }, dyed: N.dyed, eye, fog: { ...fog, bank: N.fog.bank } }
 }
 /** The light under the ground (ROOM_ART.light): the lamps' own, no bank of fog and no mist, a weaker light at the eye. */
-function underLight(flash: number) {
+function underLight(flash: number, current: number) {
   const { eye, fog } = flashLight(flash)
-  const L = ROOM_ART.light
-  return { ambient: L.ambient, lambert: L.lambert, mist: { strength: 0 }, dyed: L.dyed, eye: { ...eye, power: Math.max(L.eye, eye.power - nightDefaults.eye.power + L.eye) }, fog: { ...fog, bank: L.bank } }
+  const L = ROOM_ART.light, left = L.dark + (1 - L.dark) * current
+  return { ambient: L.ambient * left, lambert: L.lambert * left, mist: { strength: 0 }, dyed: L.dyed, eye: { ...eye, power: Math.max(L.eye, eye.power - nightDefaults.eye.power + L.eye) * left }, fog: { ...fog, bank: L.bank } }
 }
 
 /** The banners' torches not in their dip this moment: each dips for a moment every few seconds, out of step with the next. */

@@ -19,6 +19,7 @@ import { doorRelaysOf } from '../breach/power.ts'
 import { snapshotOf } from '../acts/breach.ts'
 import { LEG_GATE } from '../data/journey.ts'
 import { MAP_LIE } from '../data/mapNight.ts'
+import { sirenOf } from '../data/sirens.ts'
 import { TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
 import { kindsTried } from '../breach/locked.ts'
 import { add, forward, scale } from '../geom/vec2.ts'
@@ -38,7 +39,10 @@ export function cutJourney(isle: Isle): { readonly act: BreachAct; readonly buil
 }
 
 /** How an area is laid on the journey, by how many he saw to before it. */
-export const layingOf = (isle: Pick<Isle, 'areas' | 'seed'>, j: Journey): Laying => ({ halls: 1, hall: j.seen.at(-1)!, finds: findsOf(isle, j), late: gone(isle, j.seen.at(-1)!, j.seen.length - 1), ...(j.seen.length === 1 ? { chair: true as const } : {}) })
+export function layingOf(isle: Pick<Isle, 'areas' | 'seed'>, j: Journey): Laying {
+  const nth = j.seen.length - 1, hall = j.seen.at(-1)!, siren = sirenOf(nth, j.areas.length)
+  return { halls: 1, hall, finds: findsOf(isle, j), late: gone(isle, hall, nth), ...(siren === undefined ? {} : { siren }), ...(nth === 0 ? { chair: true as const } : {}) }
+}
 
 /** The journey with what the night knows of the opening's animal, which has the last road (R335), as soon as the leg it is on has one. */
 function remembering(act: BreachAct): Journey {

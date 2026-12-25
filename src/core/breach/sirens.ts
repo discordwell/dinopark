@@ -1,0 +1,74 @@
+/** R371: what goes by a siren's place in his night (data/sirens.ts): the current the lamps have left, the door that goes up by itself, the quiet of the last and who keeps it. */
+import type { PenId } from '../../contract/ids.ts'
+import type { Actor, BreachState } from '../../contract/breach.ts'
+import type { BreachLevel } from '../../contract/level.ts'
+import type { ZoneNight, ZoneRoom } from '../../contract/room.ts'
+import { ALL_CLEAR } from '../data/room.ts'
+import { TICK_HZ } from '../data/scale.ts'
+import { SIREN } from '../data/sirens.ts'
+import { distance, type Spot, type Vec2 } from '../geom/vec2.ts'
+import { tickOf } from '../ids.ts'
+import { standGuard } from './animals/prowl.ts'
+import { keptPenOf } from './roomPlace.ts'
+import { waits } from './rooms.ts'
+
+type Night = Pick<BreachState, 'rooms' | 'tick'>
+/** How far the siren is wound, 0 to 1, and the seconds since its note held; null: it has not. */
+const wound = (n: ZoneNight): number => Math.min(1, n.lever / ALL_CLEAR.seconds)
+export const heldFor = (n: ZoneNight, tick: number): number | null => (n.thrownAt === undefined ? null : (tick - n.thrownAt) / TICK_HZ)
+
+/** What of their current the lamps of a hall and its tunnels have, 0 to 1. */
+export function currentIn(room: Pick<ZoneRoom, 'siren'>, n: ZoneNight, tick: number): number {
+  const held = heldFor(n, tick)
+  if (room.siren === 'dark') {
+    if (held !== null) return SIREN.dark.back.reduce((lit, [at, share]) => (held >= at ? share : lit), 0)
+    const [from, to] = SIREN.dark.sinks, t = Math.max(0, Math.min(1, (wound(n) - from) / (to - from)))
+    return 1 - t * t * (3 - 2 * t)
+  }
+  if (room.siren === 'answered' && held !== null) {
+    const F = SIREN.answered.flinch, t = held - SIREN.answered.last - F.from
+    return t < 0 || t > F.seconds ? 1 : F.to + (1 - F.to) * (t / F.seconds)
+  }
+  return 1
+}
+
+/** The pen whose door stands up by itself in the dark: the farthest from the siren that is not the one he came by. */
+export function swungIn(room: ZoneRoom, n: ZoneNight, tick: number, came: PenId | null): PenId | undefined {
+  const held = heldFor(n, tick), D = SIREN.dark.door
+  if (room.siren !== 'dark' || (held === null ? wound(n) < D.at : held > D.stays)) return undefined
+  return room.hatches.filter((h) => h.pen !== came && h.pen !== n.bolted).sort((a, b) => distance(b.mouth, room.lever.at) - distance(a.mouth, room.lever.at))[0]?.pen
+}
+
+/** Whether it is as still as the last siren leaves it, below ground and above. */
+export const nothingAtAll = (level: Pick<BreachLevel, 'rooms'>, b: Night): boolean => level.rooms?.some((r, z) => {
+  const held = r.siren === 'nobody' ? heldFor(b.rooms!.zones[z]!, b.tick) : null
+  return held !== null && held >= ALL_CLEAR.holdsSeconds && held < SIREN.nobody.seconds
+}) === true
+
+/** At the first sound of the last siren every pair that has not found him goes where it is farthest off, and what a pen keeps goes to the far end of it; there they stand and are silent. */
+export function nobodyComes(level: BreachLevel, given: BreachState, z: number): BreachState {
+  const room = level.rooms![z]!, until = tickOf(given.tick + Math.round((ALL_CLEAR.seconds + SIREN.nobody.seconds) * TICK_HZ)), looks = [room.mast.at, ...room.hatches.map((h) => h.at)]
+  const off = (p: Vec2): number => Math.min(...looks.map((q) => distance(p, q)))
+  const rings = (level.prowl?.rounds ?? []).flatMap((r) => (r.pen === undefined ? r.ring : []))
+  let { prowl } = given
+  const taken: Vec2[] = []
+  for (const m of given.prowl ?? []) {
+    if (m.knows === 'coming') continue
+    const round = level.prowl?.rounds.find((r) => r.pack === m.pack)
+    if (round === undefined) continue
+    // One of a pen stays in it, at the end of its round that is farthest from the hatch.
+    const own = round.pen === undefined ? [] : round.ring, hatch = round.pen === undefined ? 0 : round.pen.hatch
+    const from: readonly Spot[] = own.length > 0 ? own : round.pen !== undefined ? [round.home] : rings
+    const far = (p: Vec2): number => (round.pen === undefined ? Math.min(SIREN.nobody.awayMetres, off(p)) + Math.min(24, ...taken.map((t) => distance(t, p))) * 0.5 : distance(p, room.hatches[hatch]!.at))
+    const at = from.length === 0 ? round.home : from.reduce((a, p) => (far(p) > far(a) ? p : a))
+    taken.push(at)
+    prowl = standGuard(prowl!, m.pack, { zone: z, hatch, at: [at, { ...at, x: at.x + 1.6 }], until }, given.tick)
+  }
+  const actors = given.actors.map((a): Actor => {
+    if (a.pack !== null || a.mode === 'dead' || a.mode === 'stunned' || a.busy !== undefined) return a
+    const pen = keptPenOf(level, a), ring = pen?.at.keeps?.ring
+    if (pen === null || pen.zone !== z || ring === undefined || ring.length === 0) return a
+    return waits(a, { zone: z, hatch: pen.hatch, at: ring.reduce((p, q) => (distance(q, pen.at.at) > distance(p, pen.at.at) ? q : p)), until })
+  })
+  return { ...given, actors, ...(prowl === undefined ? {} : { prowl }) }
+}

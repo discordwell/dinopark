@@ -24,6 +24,10 @@ export const HALL_SOUND = {
     damper: { level: 0.72, groanHz: [62, 88], groanSeconds: 0.7, slamsAt: [0.62, 0.74, 0.83, 0.98], slamHz: 128, ringHz: 760, ring: 0.5 },
     hoist: { level: 0.8, everySeconds: 0.13, linkHz: 1650, rollHz: 82, roll: 0.55, squealsAt: [1.2, 4.1, 7.3], squealHz: [1250, 1490], squeal: 0.18, seconds: 9 },
     beam: { level: 1.3, squealHz: [980, 1320], squealSeconds: 0.5, squeal: 0.3, strikeAt: 0.55, buzzHz: 100, buzz: 0.4, seconds: 1.9 },
+    /** R371: two bolts going home in the door he came by, `after` the siren holds; the lamps' current going, and coming back a relay at a time (data/sirens.ts `back`). */
+    bolts: { level: 1.7, after: 3.2, at: [0.1, 0.62], slideHz: 1250, slamHz: 74, ringHz: 410, ring: 0.5 },
+    dims: { level: 0.8, hz: [100, 38], parts: [1, 0.55, 0.3], ticks: 7, seconds: 4.4 },
+    lit: { level: 0.95, at: [0, 0.55, 0.95, 1.3], hz: 100, hum: 0.32, clunkHz: 210, seconds: 2.4 },
     torn: { level: 0.85, ticks: 16, hz: 2300, bodyHz: 620, seconds: 1.4, knockHz: 105 },
   },
   small: {
@@ -39,6 +43,15 @@ export const HALL_SOUND = {
     looks: { level: 1.1, stepsAt: [0, 1.3, 2.4], hz: 47, breathAt: 3.2, breathHz: 520, breath: 0.6, seconds: 5.4 },
     pack: { level: 0.95, taps: 15, hz: 230, yipsAt: [0.5, 1.55], yipHz: [520, 830], yip: 0.35, seconds: 2.3 },
     wings: { level: 1, beatsAt: [0, 0.32, 0.6], hz: 170, landAt: 0.92, scrapeHz: 900, scrape: 0.35, seconds: 1.8 },
+  },
+  /**
+   * R371: the siren answered, by a voice for each of `voices` ([hertz as it begins, at its height, as it falls away], a rasp's hertz, seconds), as much of it as comes through the earth
+   * (`lowpassHz`); and `roof`, the last: a foot over him, the call, the breath after it.
+   */
+  answers: {
+    level: 3.4, lowpassHz: 900, formants: [430, 860],
+    voices: [{ hz: [96, 138, 70], rasp: 17, seconds: 2.5 }, { hz: [210, 262, 168], rasp: 0, seconds: 1.9 }, { hz: [320, 430, 190], rasp: 31, seconds: 1.1 }, { hz: [124, 171, 88], rasp: 23, seconds: 2.1 }],
+    roof: { level: 2.6, stepHz: 40, callAt: 0.7, hz: [62, 96, 44], rasp: 14, seconds: 2.7, lowpassHz: 1300, rattleHz: 1900, breathAt: 3.9, breathHz: 460, breath: 0.8 },
   },
   way: {
     paces: { level: 1.1, hz: 50, dustHz: 340, seconds: 0.5 },

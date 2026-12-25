@@ -23,9 +23,9 @@ import * as exact from '../geom/exactMath.ts'
 
 /**
  * One tick of movement with `moveCircle` against `levelColliders(level)`. Returns the new player and the cells walked. `led`: your hands are taking you through a gate or
- * up a ladder (rooms.ts), so that nothing over the place you are at that moment makes you duck. `gone`: what stood here and does not any more (tunnels.ts goneOf).
+ * up a ladder (rooms.ts), so that nothing over the place you are at that moment makes you duck. `gone`: what stood here and does not any more (tunnels.ts goneOf). `bolted`: whose door below does not open (roomDoors.ts).
  */
-export function movePlayer(level: BreachLevel, player: PlayerState, input: FirstPersonInput, dt: number, led = false, gone: ReadonlySet<string> = NONE): { readonly player: PlayerState; readonly walkedCells: number } {
+export function movePlayer(level: BreachLevel, player: PlayerState, input: FirstPersonInput, dt: number, led = false, gone: ReadonlySet<string> = NONE, bolted?: PenId): { readonly player: PlayerState; readonly walkedCells: number } {
   const over = level.heights !== undefined && player.underground === null
   // Under a low deck or in a culvert you stay down, whatever you ask for (src/core/ground).
   // (Between two things he is narrower, and no lower.)
@@ -40,7 +40,7 @@ export function movePlayer(level: BreachLevel, player: PlayerState, input: First
   const moved: { readonly at: Vec2; readonly underground: PenId | null; readonly feet?: number; readonly fell?: number; readonly lip?: number } = player.underground === null
     ? walkAboveGround(level, player, scale(dir, metres), input, dt, gone)
     : below !== undefined
-      ? { at: walkBelow(below, player.at, scale(dir, metres)), underground: player.underground }
+      ? { at: walkBelow(below, player.at, scale(dir, metres), bolted), underground: player.underground }
       : walkTunnel(level, player.underground, player.at, scale(dir, metres))
 
   const inside = moved.underground === null && !aloft(level, moved) ? insideOf(level, moved.at) : null

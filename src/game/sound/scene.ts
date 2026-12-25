@@ -160,6 +160,8 @@ export type SoundScene =
       readonly animals: readonly HeardAnimal[]
       /** The nearest living hunter, in metres (Infinity with none). */
       readonly hunterMetres: number
+      /** R371: after the last siren: nothing that lives is heard, and the wind is down (RoomView.still). */
+      readonly still?: true
       readonly visitorCenter: Vec2 | null
       /** The dead lamps' posts within `POSTS_METRES` of you, for the drowned speaker (hush.ts). */
       readonly posts?: readonly Vec2[]
@@ -353,6 +355,7 @@ function asPlaced(game: GameState, view: ScreenView | null): SoundScene {
     surface: under !== undefined ? (under.inRoom ? 'paving' : 'grille') : underfoot(level, b.player),
     animals,
     hunterMetres,
+    ...(view?.screen === 'firstPerson' && view.view.room?.still === true ? { still: true as const } : {}),
     visitorCenter: cellCentreWorld(game.park.visitorCenter, level.cellWorldMetres),
     ...postsNear(view, p),
     fallen,
@@ -361,7 +364,7 @@ function asPlaced(game: GameState, view: ScreenView | null): SoundScene {
     ...holdOf(game),
     jobs: b.relaysOn.filter(Boolean).length,
     // home/rooms: below, its hum, the feet overhead and what lies at a hatch (below.ts).
-    ...(under !== undefined ? { below: { inRoom: under.inRoom, ...(under.own === true ? { quiet: true as const } : {}), hatches: under.at ?? [] } } : {}),
+    ...(under !== undefined ? { below: { inRoom: under.inRoom, ...(under.own === true || under.still === true ? { quiet: true as const } : {}), ...(under.still === true ? { still: true as const } : {}), hatches: under.at ?? [] } } : {}),
     ...(b.hurt ? { hurt: (b.tick - b.hurt.at) / TICK_HZ } : {}),
     ...breathOfYou(level, b),
     // Sound thirteen (round nineteen's HELI_BOARD): and the seconds since you began to board it.

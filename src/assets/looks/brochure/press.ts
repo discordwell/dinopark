@@ -823,6 +823,8 @@ function printShop(night: boolean) {
             surface=mix(surface,vec3(1.,.73,.36)*(1.+2.1*fog),smoothstep(7.,18.,distanceToEye));
           if(kind==${tile.rackGlass}) surface=mix(base,vec3(1.,.79,.44)*1.25,smoothstep(18.,24.,distanceToEye));
           if(kind==${tile.socket}) surface=texture2D(sheet,printUV).rgb*(1.+.95*fog);
+          // R371: with the lamps' current gone from the keepers' rooms nothing down there shines of itself.
+          if(dp.current<1. && (kind==${tile.lens} || kind==${tile.interlock} || kind==${tile.counterSign} || kind==${tile.socket} || kind==${tile.rackGlass} || kind==5 || kind==7 || kind==9 || kind==12)) surface*=dp.current;
           float edge=vignette(spot);
           // Let silhouettes cut the bank until the very last metres.
           float veil=fog*smoothstep(dp.fog.near+(.53*(dp.fog.far-dp.fog.near)),dp.fog.far,distanceToEye);

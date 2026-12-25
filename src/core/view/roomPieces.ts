@@ -16,6 +16,7 @@ import { furnitureOf, rightOf, sidesOf } from '../breach/roomFurniture.ts'
 import { depthUnder, tunnelLegs } from '../breach/roomPlace.ts'
 import { ROOM } from '../data/room.ts'
 import { ROOM_ART } from '../data/roomArt.ts'
+import { SPECIES } from '../data/species.ts'
 import type { Vec2 } from '../geom/vec2.ts'
 import * as exact from '../geom/exactMath.ts'
 import { entity, v3 } from './parkPlan.ts'
@@ -109,18 +110,32 @@ export function roomLife(level: BreachLevel, room: RoomLevel, seconds: number, k
     const u = rightOf({ x: -f.front.x, z: -f.front.z })
     return room.hatches.map((h, i) => {
       const at = on(f.at, u, (i - (room.hatches.length - 1) / 2) * 0.64)
-      return entity(`${key}:tag:${i}`, ART.board, at3(at, FLOOR_Y + 2.16), { facing, variant: 1000 + tunnelVariant(0, plateOf(level, h), h.pen), clip: h.hold === 'out' ? 'on' : 'dead' })
+      return entity(`${key}:tag:${i}`, ART.board, at3(at, FLOOR_Y + 2.16), { facing, variant: 1000 + tunnelVariant(0, plateOf(level, h), h.pen), clip: atHome(h) ? 'dead' : 'on' })
     })
   })
 }
 
-/** The doors of a room, each as far up as `up` says (RoomsNight.doors). */
-export function roomDoors(level: BreachLevel, room: RoomLevel, up: readonly number[] | undefined, key = 'room'): EntityView[] {
+/** Whether what is kept at a hatch is there, as its keepers' board and its door's lamp have it. */
+const atHome = (h: RoomHatch): boolean => h.hold !== 'out'
+
+/** What the map prints where a hatch comes up: the pen's name and its kind, or the house it lies in (far-4, 95: "the barn has no name"). */
+export function doorWords(level: BreachLevel, h: RoomHatch): { readonly name: string; readonly kind: string | null } {
+  const house = level.paper?.buildings.find((x) => x.hatch !== undefined && x.heart !== undefined && Math.abs(x.hatch.x - h.at.x) + Math.abs(x.hatch.z - h.at.z) < 0.5)
+  const species = level.animals.find((a) => a.pen === h.pen)?.species, kind = species === undefined ? null : SPECIES[species].name
+  const name = house?.heart?.name ?? level.paper?.pens.find((p) => p.id === h.pen)?.name ?? null
+  return name === null ? { name: kind ?? '', kind: null } : { name, kind }
+}
+
+/** The doors of a room, each as far up as `up` says (RoomsNight.doors); the one that is `bolted` with its lamp red. */
+export function roomDoors(level: BreachLevel, room: RoomLevel, up: readonly number[] | undefined, key = 'room', bolted?: number): EntityView[] {
   return room.hatches.map((h, i) => {
     const { dir } = legsOf(h)[0]!
-    return entity(`${key}:door:${i}`, ART.door, at3(h.mouth, FLOOR_Y), { facing: facingAlong({ x: -dir.x, z: -dir.z }), variant: tunnelVariant(0, plateOf(level, h), h.pen), clip: 'open', clipTime: up?.[i] ?? 0 })
+    return entity(`${key}:door:${i}`, ART.door, at3(h.mouth, FLOOR_Y), { facing: facingAlong({ x: -dir.x, z: -dir.z }), variant: tunnelVariant(((atHome(h) ? 0 : 1) + (h.pen === bolted ? 2 : 0)) as 0 | 1 | 2 | 3, plateOf(level, h), h.pen), clip: 'open', clipTime: up?.[i] ?? 0 })
   })
 }
+
+/** Where the words lie on the board over a door (keeper.door), out from the middle of its sill, metres. */
+const DOOR_SIGN = { x: 0.5, y: 3.8, z: 0.14, wide: 2.1, high: 0.86 } as const
 
 /** Every such place of every room of the night, for the plates the pens' gates wear (src/game/horror/namePlates.ts): a pen has one name, above and below and on the map. */
 export function nameSpots(level: BreachLevel): NameSpot[] {
@@ -128,15 +143,15 @@ export function nameSpots(level: BreachLevel): NameSpot[] {
     const by = depthUnder(level, room)
     const spots: NameSpot[] = []
     /** On the piece at `o` turned by `facing`: `x` to its right, `y` over its foot, `z` out of its middle; `turn`: its own face turned about. */
-    const hang = (pen: number, o: Vec3, facing: number, x: number, y: number, z: number, width: number, height: number, turn = 0): void => {
+    const hang = (pen: number, o: Vec3, facing: number, x: number, y: number, z: number, width: number, height: number, turn = 0, door?: NameSpot['door']): void => {
       const f = facing + turn, [c, s] = [exact.cos(f), exact.sin(f)]
-      spots.push({ pen, at: v3(o.x + x * c + z * s, o.y + y - by, o.z - x * s + z * c), facing: f, width, height })
+      spots.push({ pen, at: v3(o.x + x * c + z * s, o.y + y - by, o.z - x * s + z * c), facing: f, width, height, ...(door === undefined ? {} : { door }) })
     }
     const pens = new Map(room.hatches.map((h) => [h.pen as number, h]))
     for (const e of [...roomPieces(level, room), ...roomDoors(level, room, undefined), ...roomLife(level, room, 0)]) {
       const pen = Math.floor((e.variant ?? 0) / 100) - (e.asset === ART.board ? 10 : 0)
       if (!pens.has(pen)) continue
-      if (e.asset === ART.door) hang(pen, e.at, e.facing, 0.46, 3.78, 0.13, 1.42, 0.42)
+      if (e.asset === ART.door) hang(pen, e.at, e.facing, DOOR_SIGN.x, DOOR_SIGN.y, DOOR_SIGN.z, DOOR_SIGN.wide, DOOR_SIGN.high, 0, { ...doorWords(level, pens.get(pen)!), home: atHome(pens.get(pen)!) })
       else if (e.asset === ART.shaft) { if ((e.variant ?? 0) % 10 === 1) hang(pen, e.at, e.facing, 0, 2.16, -ROOM_ART.foot.past + 0.06, 1.7, 0.5); else hang(pen, e.at, e.facing, 0.88, 1.78, -1.45, 0.92, 0.28) }
       else if (e.asset === ART.corner) hang(pen, e.at, e.facing, 0, 2.1, -1.44, 1.1, 0.27, -Math.PI / 2)
       else if (e.asset === ART.tunnel && (e.variant ?? 0) % 10 === 2) for (const [turn, x] of [[0, -0.2], [Math.PI, 0.2]] as const) hang(pen, e.at, e.facing, x, 1.66, -1.45, 1.5, 0.44, turn)

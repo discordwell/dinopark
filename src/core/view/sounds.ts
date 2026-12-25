@@ -4,6 +4,7 @@ import type { RoundEnds, RoundIn } from '../../contract/breach.ts'
 import { MAP_LIE } from '../data/mapNight.ts'
 import { TOWN_END } from '../data/townEnd.ts'
 import { ROUND_SOUND } from '../data/roundSound.ts'
+import { HALL_SOUND } from '../data/hallSound.ts'
 import { PROWL_VOICES } from '../data/prowl.ts'
 import type { GameEvent } from '../../contract/game.ts'
 import type { ShutKind } from '../../contract/ownHands.ts'
@@ -370,6 +371,11 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     case 'clearSiren':
     case 'clearFalls':
       return [{ ...cue('clear.siren', ground(hearing?.machine ?? event.at)), share: event.share }]
+    // R371: behind him, from the door he came by, a moment after the siren holds.
+    case 'lampsSink':
+      return [cue('hall.dims', ground(event.at))]
+    case 'doorBolts':
+      return [{ ...cue('hall.bolts', ground(event.at)), after: HALL_SOUND.work.bolts.after }]
     case 'allClear':
       return [cue('clear.steady', ground(hearing?.machine ?? event.at)), { ...cue('clear.bolt', ground(hearing?.machine ?? event.at)), count: event.done, after: ALL_CLEAR.answerSeconds }]
     // A sleeper shifts and sighs, the warning before it wakes; up, it calls once. One waiting at the hatch you lift is heard at it.

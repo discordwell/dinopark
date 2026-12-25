@@ -8,6 +8,7 @@
  */
 import type { Vec2 } from '../core/geom/vec2.ts'
 import type { HeartId } from '../core/data/areas.ts'
+import type { SirenPlace } from '../core/data/sirens.ts'
 import type { PackSpecies, ParkStray, SpeciesId } from './park.ts'
 import type { LandCharacter, LandWay } from './land.ts'
 import type { ActorId, Tick } from './ids.ts'
@@ -67,6 +68,8 @@ export interface Laying {
   readonly chair?: true
   /** R354: whose hall it is: the area's own (src/core/data/halls.ts). */
   readonly hall: HeartId
+  /** R371: what its siren does to him (src/core/data/sirens.ts). Absent: it is the night's first. */
+  readonly siren?: SirenPlace
   /** What is set where its ways are emptiest (src/core/journey/finds.ts). Absent: nothing. */
   readonly finds?: readonly FindKind[]
 }
