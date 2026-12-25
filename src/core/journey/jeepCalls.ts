@@ -41,7 +41,7 @@ export interface Motor {
 
 /** R375: whether one that ran with it `since` then has run itself out: no more of it than for so long, and over its last stretch two pairs come on all the same, to where he gets down. */
 export const isBlown = (motor: Motor, m: PairMind, tick: Tick): boolean =>
-  byMotor(m) && motor.dead === undefined && motor.held !== true && motor.pace > J.tired && ((tick as number) - (m.since as number)) / TICK_HZ > J.seconds && (motor.left >= J.last || (m.follows!.rank ?? 0) >= J.end)
+  byMotor(m) && motor.dead === undefined && motor.held !== true && motor.pace > J.tired && ((tick as number) - (m.since as number)) / TICK_HZ > J.seconds && (motor.left >= J.comeOn || (m.follows!.rank ?? 0) >= J.end)
 
 /** The line a pair goes by that goes by a motor, where a gondola's has its number. */
 export const MOTOR_LINE = -1
