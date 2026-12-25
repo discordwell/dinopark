@@ -1,5 +1,5 @@
 // The test park 'exposed' at the cut: parkAtTheCut(16, 'optimiser'), saved by `node tools/reference-parks-save.ts`
-// at fe852b140 (07's build order, step 9). Do not edit by hand: referenceParks.test.ts checks it against the park built today.
+// at fe852b140 (07's build order, step 9). Do not edit by hand. It stays as it is: tools/level-pins.test.ts and the tests of the night stand on it.
 import type { FbPark } from '../../frontback/park.ts'
 
 export const EXPOSED_AT_THE_CUT: FbPark = {

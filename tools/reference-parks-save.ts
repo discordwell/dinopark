@@ -31,7 +31,7 @@ for (const name of REFERENCE_PARK_NAMES) {
   const file = new URL(`../src/core/data/parks/${name}.ts`, import.meta.url)
   writeFileSync(file, [
     `// The test park '${name}' at the cut: parkAtTheCut(${seed}, '${player}'), saved by \`node tools/reference-parks-save.ts\``,
-    `// at ${at} (07's build order, step 9). Do not edit by hand: referenceParks.test.ts checks it against the park built today.`,
+    `// at ${at} (07's build order, step 9). Do not edit by hand. It stays as it is: tools/level-pins.test.ts and the tests of the night stand on it.`,
     "import type { FbPark } from '../../frontback/park.ts'",
     '',
     `export const ${name.toUpperCase()}_AT_THE_CUT: FbPark = ${built}`,
