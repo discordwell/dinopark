@@ -520,6 +520,7 @@ export default define('keeper.along', (press, variant) => {
   return instance(m.finish(false))
 }, (_clip, _t, variant): Light[] => {
   switch (variant % 100) {
+    case 1: return [[0, 1.5, -1.0, 1, undefined, 'ember']]
     case ANIMALS + 1: return [[0.85, 1.4, -1.1, 1.5, undefined, 'ember']]
     case ANIMALS + 3: return [[0.5, 0.35, -0.9, 2.2]]
     default: return []
