@@ -10,7 +10,7 @@ import { COMFORT } from '../../core/view/comfort.ts'
 import { isStopped } from '../front/stopped.ts'
 import { CONTROL_TICKS } from '../../core/data/control.ts'
 import { waitsFor, type Waits } from '../../core/control/crew.ts'
-import { CREW_CALLS, CREW_WAITS } from '../../core/view/controlWords.ts'
+import { CREW_CALLS, CREW_HIT, CREW_WAITS } from '../../core/view/controlWords.ts'
 import { giveOrder, resumeEscape, startEscape, stepEscape, type Fight } from '../../core/control/escape.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import { SITE_X, SITE_Y, type Spot } from '../../core/control/ground.ts'
@@ -384,7 +384,8 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
     const out = new Map<number, string>()
     if (beat !== 'fight' || big) return out
     for (const u of e.units) {
-      const why = waitsFor(e, u), was = idles.get(u.id)
+      const why = waitsFor(e, u), was = idles.get(u.id), hit = u.aim && 'beast' in u.aim ? e.beasts[u.aim.beast]! : null
+      if (!why && hit && hit.fate === null && hit.darts > 0 && hit.rounds === 0 && (hit.downAt > e.tick || hit.darts < hit.wild.darts)) out.set(u.id, hit.downAt < 0 ? CREW_HIT.more(hit.darts, hit.wild.darts) : hit.wild.large ? CREW_HIT.slows : CREW_HIT.soon)
       if (!why) { idles.delete(u.id); continue }
       if (was?.why !== why) idles.set(u.id, { why, since: clock })
       const since = was?.why === why ? was.since : clock
