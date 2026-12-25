@@ -1,16 +1,107 @@
-import { define, Cut, instance } from '../kit.ts'
+import { Cut, define, instance, tile, type V } from '../kit.ts'
+import { WIRE_AS_IT_COMES } from '../pen-look.ts'
 
-// R377: a bay of fence.wire that a great many went over: its posts snapped at the foot and laid out toward +Z, its rails sprung, its wires in the mud.
+const iron = '#17252a', rust = '#603c29', steel = '#96a6a1', scrape = '#d6d1b4'
+const { foot, post, cap, band, crest } = WIRE_AS_IT_COMES
+
+// One dark face and the narrow wet fold above it. Run the same section
+// round the bends so even the loose wire ends have a continuous outline.
+function strand(m: Cut, points: V[], width = .086, face = iron, edge = steel) {
+  const high = ([x, y, z]: V): V => [x, y + width * .75, z - width * .41]
+  const back = ([x, y, z]: V): V => [x, y + width * .91, z + width * .32]
+  for (let i = 1; i < points.length; i++) {
+    const a = points[i - 1]!, b = points[i]!
+    m.quad(face, a, b, high(b), high(a))
+    m.quad(edge, high(a), high(b), back(b), back(a))
+  }
+}
+
+// The square tube is buckled in plan as well as in elevation. Its front
+// is in shadow, with just the old painted crown left along the bend.
+function rail(m: Cut, points: V[]) {
+  const top = ([x, y, z]: V): V => [x, y + .164, z + .026]
+  const far = ([x, y, z]: V): V => [x, y + .183, z + .265]
+  for (let i = 1; i < points.length; i++) {
+    const a = points[i - 1]!, b = points[i]!
+    m.quad(iron, a, b, top(b), top(a))
+    m.quad(i === 3 ? steel : band, top(a), top(b), far(b), far(a))
+    m.quad(iron, far(a), far(b), b, a)
+    m.tri(i % 2 ? scrape : crest, top(a), top(b), [a[0], a[1] + .173, a[2] + .135])
+  }
+}
+
+// A split vane snagged by the quill, with two barbs torn out of line.
+function feather(m: Cut, base: V, s: number) {
+  m.at(base, 0, () => {
+    const a: V = [0, 0, 0], b: V = [s * .26, -.25, .18], c: V = [s * .47, -.58, .4]
+    const torn: V = [s * .06, -.39, .22], tip: V = [s * .37, -.24, .17]
+    m.tri('#975033', a, b, [s * .03, -.22, .11])
+    m.tri('#c7884b', b, c, torn)
+    m.tri('#633128', a, tip, b)
+    m.tri('#963a23', b, [s * .46, -.36, .24], c)
+    m.tri(scrape, a, [s * .19, -.254, .165], c)
+    m.tri(rust, torn, [s * .16, -.39, .227], [s * .14, -.54, .3])
+    m.tri('#be884c', a, [s * .11, .065, -.075], [-s * .1, .16, -.043])
+  })
+}
+
 export default define('fence.pressed', (press) => {
   const m = new Cut(press)
+  const left: V = [-2.94, .8, 2.55], right: V = [3.14, .42, 2.66]
   for (const s of [-1, 1]) {
-    m.box('#3f4a4c', s * 3.75, 0.2, 0, 0.44, 0.4, 0.3)
-    m.beam('#c9c3ae', [s * 3.75, 0.34, 0.1], [s * 3.3, 0.42, 2.7], 0.3)
+    const x = s * 3.75, end = s < 0 ? left : right
+    const knee: V = [x, s < 0 ? .55 : .73, .08]
+    m.box(foot, x, .235, 0, .48, .47, .34)
+    m.box(iron, x, knee[1] - .18, .04, .427, .44, .29)
+    m.beam(post, knee, end, .415, .29)
+    m.beam(cap, end, [end[0] - s * .09, end[1] + .01, end[2] + .268], .49, .328)
+    // Paint torn back from the two forks of the sheared socket.
+    for (const d of [-1, 1]) {
+      const a: V = [x + d * .194, knee[1] - .16, -.113]
+      const b: V = [x + d * .052, knee[1] + .064, -.113]
+      const c: V = [x + d * .163, knee[1] + (d === s ? .42 : .224), .095]
+      m.tri(steel, a, b, c)
+      m.tri(scrape, a, c, [x + d * .217, knee[1], .172])
+    }
+    // The standing bay still holds the ends of all three wires. The
+    // highest one has recoiled and hooked back up outside the crossing.
+    const side = (u: number, y: number, z: number): V => [s * u, y, z]
+    const hook = s < 0 ? .1 : 0
+    strand(m, [
+      side(3.99, 2.015, 0), side(3.63, 1.53, .1), side(3.24, .973, .474),
+      side(2.73, .51, 1.103), side(2.248, .432, 1.65), side(2.135, .68 + hook, 1.91),
+      side(2.33, .93 + hook, 1.81), side(2.592, .84, 1.682),
+    ], .106, iron, scrape)
+    strand(m, [
+      side(3.97, 1.273, .025), side(3.342, .716, .26), side(2.44, .285, .86),
+      side(1.77, .151, 1.412), side(1.22, .059, 1.544), side(.906, .171, 1.854),
+      side(1.11, .246, 2.01),
+    ])
+    // The light upright stays went down with the crown.
+    strand(m, [side(2.51, .175, .39), side(2.19, .172, 1.3), side(2.33, .414, 2.47)], .109, iron, post)
+    if (s < 0) feather(m, side(2.35, .995, 1.81), -1)
   }
-  for (const [y, z] of [[0.52, 2.75], [0.3, 2.1], [0.2, 1.4], [0.16, 0.7]] as const) {
-    m.beam('#d8d2bd', [-3.6, y, z], [-0.8, 0.1, z + 0.35], 0.07)
-    m.beam('#d8d2bd', [-0.8, 0.1, z + 0.35], [1.1, 0.08, z + 0.3], 0.07)
-    m.beam('#d8d2bd', [1.1, 0.08, z + 0.3], [3.55, y, z], 0.07)
+  strand(m, [
+    [-3.99, .53, .02], [-3.17, .158, .18], [-2.06, .048, .445], [-.61, .02, .714],
+    [.32, .031, .939], [1.86, .051, .5], [2.83, .173, .285], [3.99, .53, .027],
+  ])
+  // The lower crossbar is torn in two and dragged forward at the break.
+  strand(m, [[-3.2, .62, 1.92], [-2.19, .213, 2.267], [-1.44, .16, 2.716], [-.84, .064, 2.59], [.224, .086, 3.17]], .149, band, steel)
+  strand(m, [[3.28, .419, 2.05], [2.4, .24, 2.385], [1.18, .063, 2.35], [.63, .12, 2.696]], .149, band, steel)
+  m.tri(scrape, [.224, .086, 3.17], [.224, .209, 3.11], [.464, .123, 3.34])
+  m.tri(scrape, [.63, .12, 2.696], [.63, .23, 2.636], [.436, .254, 2.82])
+  rail(m, [
+    left, [-2.316, .463, 2.914], [-2.016, .129, 3.571], [-.69, .018, 3.856],
+    [.11, .084, 3.675], [.75, .133, 4.164], [1.91, .042, 3.409], [2.56, .355, 3.134], right,
+  ])
+  // Two of the round warning plates on the wire bay went down face up.
+  for (const x of [-2.31, 2.36]) {
+    m.at([x, .39, 2.392], 0, () => {
+      m.disc(cap, 0, 0, 0, .317, .317, 6)
+      m.tri(iron, [-.168, .009, .109], [.146, .009, .084], [.019, .009, -.177])
+    }, 1, x < 0 ? -.3 : .27, -.39)
   }
+  if (m.night) m.surface = tile.leaflet
+  feather(m, [2.32, .922, 1.81], 1)
   return instance(m.finish(false))
 })

@@ -1,37 +1,95 @@
-import { Cut, define, instance } from '../kit.ts'
+import { Cut, define, instance, tile, type V } from '../kit.ts'
 import { nightCoat } from '../living.ts'
-import { tile } from '../ink.ts'
 
-// R377: one print in wet ground, a metre from heel to the tip of the toes, its toes to +Z: pressed in dark, a lip of mud thrown up round it, and water standing in it that gives the night back.
-const pressed = '#0c0a0e', mud = '#6a5a4c', lip = '#a89277', water = '#9fb4c0'
+const deep = '#08070a', peat = '#171419', cut = '#423936'
+const loam = '#514338', ridge = '#93816a', pool = '#304349', sky = '#92abb5'
 
-/** Toes of a hunter: how wide, how long, how far out. */
-function toes(m: Cut, all: readonly (readonly [x: number, turn: number, long: number, wide: number])[], heel: number): void {
-  m.disc(mud, 0, 0, -0.24, heel * 1.25, heel * 1.35, 9)
-  m.disc(pressed, 0, 0.004, -0.24, heel, heel * 1.1, 9)
-  m.disc(water, 0.02, 0.008, -0.26, heel * 0.62, heel * 0.55, 7)
-  for (const [x, turn, long, wide] of all)
-    m.at([x, 0.002, -0.1], turn, () => {
-      m.disc(mud, 0, 0, long * 0.42, wide * 1.5, long * 0.56, 7)
-      m.disc(pressed, 0, 0.004, long * 0.42, wide, long * 0.5, 7)
-      m.tri(pressed, [-wide * 0.5, 0.004, long * 0.8], [0, 0.004, long * 1.18], [wide * 0.5, 0.004, long * 0.8])
-      m.tri(lip, [wide * 0.55, 0.006, long * 0.72], [wide * 0.95, 0.006, long * 0.6], [wide * 0.3, 0.006, long * 1.1])
-      m.disc(water, 0, 0.008, long * 0.34, wide * 0.5, long * 0.26, 6)
-    })
+type Point = [x: number, z: number]
+const ground = ([x, z]: Point, y = 0.004): V => [x, y, z]
+
+// A ridge has a steep, wet face and a long slope back into the ground.
+function lip(m: Cut, a: Point, crest: Point, b: Point, foot: Point) {
+  const high = ground(crest, 0.019)
+  m.tri(loam, ground(a), high, ground(foot, 0.001))
+  m.tri(cut, ground(foot, 0.001), high, ground(b))
+  m.tri(ridge, ground(a), ground(b), high)
+}
+
+function heel(m: Cut, width: number, front: number) {
+  const p = (u: number, z: number, y?: number) => ground([width * u, z], y)
+  const rows = [
+    [-0.5, -0.28, 0.09], [-0.44, -0.72, 0.64], [-0.33, -0.92, 0.94],
+    [-0.24, -1, 0.96], [front, -0.78, 0.68],
+  ] as const
+  for (let i = 1; i < rows.length; i++) {
+    const [z, l, r] = rows[i - 1]!, [end, left, right] = rows[i]!
+    m.quad(i === 1 ? peat : deep, p(l, z), p(left, end), p(right, end), p(r, z))
+  }
+  lip(m, [-width * .28, -.5], [-width * .95, -.471], [-width * .89, -.348], [-width * 1.24, -.453])
+  lip(m, [width * .26, -.485], [width * .76, -.47], [width * .66, -.432], [width * .98, -.492])
+  // The water is mostly black. Only the far bank breaks the reflection.
+  m.quad(pool, p(-.62, -.383, .007), p(-.44, -.298, .007), p(.58, -.314, .007), p(.23, -.371, .007))
+  m.tri(sky, p(-.52, -.342, .009), p(-.36, -.299, .009), p(.47, -.319, .009))
+  m.tri('#687d85', p(.14, -.363, .009), p(.38, -.351, .009), p(.27, -.376, .009))
+}
+
+// Draw across each digit, from the ball of the foot to the nail. Pinch
+// the knuckle in before the last pad. Keep the clefts open to the ground.
+function toe(m: Cut, root: Point, tip: Point, width: number, kind: number) {
+  const dx = tip[0] - root[0], dz = tip[1] - root[1]
+  const w = width / Math.hypot(dx, dz)
+  const at = (t: number, side: number): Point =>
+    [root[0] + t * dx + side * dz * w, root[1] + t * dz - side * dx * w]
+  const p = (t: number, side: number, y = .006) => ground(at(t, side), y)
+  const blunt = kind === 2, split = kind === 1
+  const rows = blunt
+    ? [[0, .8], [.47, 1], [.73, .94], [.84, .74]]
+    : [[0, .8], [.24, 1], [.43, .78], [.58, .96], [.71, .76], [.76, .48]]
+  for (let i = 1; i < rows.length; i++) {
+    const [a, l] = rows[i - 1]!, [b, r] = rows[i]!
+    m.quad(i === rows.length - 1 ? peat : deep, p(a, -l), p(b, -r), p(b, r), p(a, l))
+  }
+  if (blunt) {
+    m.quad(peat, p(.84, -.74), p(.94, -.68), p(.94, .66), p(.84, .74))
+    m.quad(deep, p(.94, -.68), p(.984, -.4), p(1, 0), p(.94, .66))
+    m.tri(cut, p(.91, -.62, .008), p(.94, .65, .008), p(.86, .54, .008))
+  } else {
+    // A separate puncture ahead of the slender print, a broad wedge
+    // driven straight into the end of the big animal's toe.
+    const start = split ? .815 : .739, span = kind === 3 ? .76 : .54
+    m.tri(deep, p(start, -span, .008), p(1, 0, .008), p(start, span, .008))
+    m.tri(ridge, p(start, span, .008), p(1, 0, .008), p(start + .026, span + .36, .014))
+  }
+  const side = dx > .1 ? -1 : 1
+  lip(m, at(.24, side), at(.4, 1.34 * side), at(.64, .9 * side), at(.31, 1.62 * side))
+  m.tri('#756555', p(.45, -.8, .007), p(.61, -.94, .007), p(.76, -1.08, .013))
 }
 
 export default define('prop.print', (press, variant) => {
-  const m = new Cut(press)
-  const kind = ((variant % 4) + 4) % 4
-  // Two toes, the third held up off the ground.
-  if (kind === 0) toes(m, [[-0.1, 0.16, 0.6, 0.11], [0.1, -0.2, 0.55, 0.1]], 0.15)
-  else if (kind === 1) toes(m, [[-0.14, 0.44, 0.52, 0.1], [0, 0, 0.66, 0.11], [0.14, -0.44, 0.5, 0.1]], 0.17)
-  else if (kind === 3) toes(m, [[-0.2, 0.52, 0.5, 0.14], [0, 0, 0.62, 0.16], [0.2, -0.52, 0.48, 0.14]], 0.24)
-  else {
-    m.disc(mud, 0, 0, 0, 0.5, 0.52, 11)
-    m.disc(pressed, 0, 0.004, 0, 0.41, 0.42, 11)
-    for (const x of [-0.24, 0, 0.24]) { m.disc(mud, x, 0.003, 0.4 - Math.abs(x) * 0.35, 0.14, 0.13, 7); m.disc(pressed, x, 0.006, 0.4 - Math.abs(x) * 0.35, 0.1, 0.09, 7) }
-    m.disc(water, 0.03, 0.009, -0.05, 0.27, 0.24, 9)
+  const m = new Cut(press), kind = ((variant % 4) + 4) % 4
+  const digit = (root: Point, tip: Point, width: number) => toe(m, root, tip, width, kind)
+  if (kind === 0) {
+    heel(m, .15, -.18)
+    digit([-.062, -.29], [-.138, .5], .092)
+    digit([.062, -.286], [.276, .404], .085)
+    // Only the base of the raised sickle claw has touched.
+    m.quad(deep, [-.255, .005, -.247], [-.299, .005, -.158], [-.229, .005, -.098], [-.171, .005, -.206])
+    lip(m, [-.255, -.247], [-.324, -.223], [-.297, -.158], [-.345, -.205])
+  } else if (kind === 1) {
+    heel(m, .17, -.155)
+    digit([-.095, -.236], [-.489, .246], .076)
+    digit([.005, -.23], [-.024, .5], .082)
+    digit([.089, -.246], [.478, .209], .071)
+  } else if (kind === 2) {
+    heel(m, .411, .087)
+    digit([-.217, -.129], [-.376, .347], .153)
+    digit([0, -.102], [.012, .5], .161)
+    digit([.209, -.14], [.365, .319], .148)
+  } else {
+    heel(m, .234, -.1)
+    digit([-.127, -.245], [-.496, .207], .115)
+    digit([.003, -.241], [.027, .5], .124)
+    digit([.135, -.216], [.496, .255], .107)
   }
   const still = m.finish(false)
   if (press.night) nightCoat(still, tile.spoor)
