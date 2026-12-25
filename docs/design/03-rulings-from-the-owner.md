@@ -742,7 +742,8 @@ he gets down. Both hands are on the wheel: a click is the horn, which hunters co
 jeep stands or creeps ("nothing tells which", far-6). He gets down when he asks for it, on the road, facing along it, and there the paper is sure which way he faces. Every arm of a road has a hut, each with a
 number of its own on its roof; on the first road every one has its dressing ("A station. Somewhere with a light on."), later every second one, and that road's smashed jeep and its dead keeper with the white
 cross stand before the fork. Undo: `JEEP.sill.fair` at 0 and `gallops` out of reach leave no harmless one; `JEEP.calls.seconds` out of reach; `n.took` set from the first. One arm in three goes free to the gate (`ROAD_JEEPS.through`). Of two that have seen his gun at work lately the
-second goes behind something or comes in as he fires, and does not stand facing him (`PROWLERS.learns.ducks`). Measured by `tools/play/ways.ts`.
+second goes behind something or comes in as he fires, and does not stand facing him (`PROWLERS.learns.ducks`). No large animal has its ground within 25 m of a hut's door on a road, and one in its stall strikes only whom it has
+truly shut in. Measured by `tools/play/ways.ts`, islands 1 to 24: the driver begins again in 2 nights of 24, who hides and walks in 2 (3 before).
 
 **R372. Who shoots is hunted, and a wound lasts until he has seen to it.** The coordinating session's (2026-12-25, `home/hunted`), reversible; the owner: "too goofy and not horror enough", "the enemies should be
 intelligent", "They'll retreat quickly"; a playtester: "The first twenty-six minutes, when I never fired: that was the most frightening part", then "more a hunter than a hunted man", 25 dead by 31 rounds; one who
