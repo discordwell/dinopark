@@ -1028,7 +1028,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   let layingFrom: number | null = null
   let owner: { moment: OwnerMoment; pens: number; day: number; from: number; shown: boolean; times: number; shownAt?: number; readFor: number } | null = null
   let speaking = false
-  /** Seconds his hands have been free and nobody has spoken: a long line begins where it is not cut off at once. */
+  /** Seconds his hands have been free: a long line begins where it is not cut off at once. */
   let idle = 0
   /** The park the last frame drew: the owner's moments are arrivals, read against it. */
   let ownerPark: FbPark | null = null
@@ -1124,7 +1124,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       // to a card, and is gone for good once it has been up as long as it takes to read.
       if (owner && owner.readFor >= OWNER_LINES[owner.moment].length / FB_VIEW.readCharsPerSecond) { ownerSaid.add(owner.moment); owner = null }
       const behindCard = m.inspecting !== null
-      idle = m.held === null && !behindCard && m.running.holding !== true && !advisor.reacting() ? idle + seconds : 0
+      idle = m.held === null && !behindCard && m.running.holding !== true ? idle + seconds : 0
       // The eye is named before the owner's raptor line (and a lack before his tower line) that comes with it (the words lane's item 3; stranger N met
       // the eye's rule only after lifting a pen, the raptor line having stood in its place); the raptor line follows a beat later.
       const introFirst = intro !== null && (owner?.moment === 'expect' || owner?.moment === 'tower') && clock - intro.from < FB_VIEW.introBeatSeconds
