@@ -173,6 +173,16 @@ off it was and which way it faced. No row says what a person would do.
 `--night=one` works on `night.ts`, `batch.ts` and `quiet.ts` too. To see such a night, `tools/look/night-places.ts --played
 sneak --every 20` photographs what the scripted player has before it every so many seconds.
 
+## Seven ways through the night across the island
+
+```sh
+ISLES=/tmp/isles node tools/play/ways.ts turns 3 16 120 --trace --states=dist/look-states
+```
+
+One night by one way of getting through it, `sneak`, `driver`, `clever`, `run`, `shoot`, `stand` or `turns` (hides till he has the carbine, then shoots whatever hunter he sees), as a line of JSON: minutes, bites, men
+lost, how often he began again, rounds found and fired, minutes hurt, and for the hunters how often a pair that knew his gun went about him, was on him from where it lay, or came as ever, and how each hunt ended. `--trace`
+says each bite and by whom. Where the feet stand for a minute it says what is round him, and `--states` keeps the state for the page (`?state=look-states/ways-WAY-SEED-n.json`). The islands are played once and kept in `ISLES`.
+
 ## The held map's circle and fan
 
 ```sh

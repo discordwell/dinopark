@@ -733,6 +733,15 @@ the button on its card, or the one beside the track's end, each with its price. 
 Land bought five days or fewer before the Ministry's news comes back as money (`LAND.backDays`), and he keeps the use of it. Undo: `landSays` empty;
 `LAND.backDays` below nought.
 
+**R372. Who shoots is hunted, and a wound lasts until he has seen to it.** The coordinating session's (2026-12-25, `home/hunted`), reversible; the owner: "too goofy and not horror enough", "the enemies should be
+intelligent", "They'll retreat quickly"; a playtester: "The first twenty-six minutes, when I never fired: that was the most frightening part", then "more a hunter than a hunted man", 25 dead by 31 rounds; one who
+knows every rule: "What takes the fear out is not the gun alone. It is that nothing he does badly lasts." Three or so of theirs shot within a few minutes, and the others know the gun: they go out of his sight, and one
+shows itself while the other comes from the side (raptors), or they lie silent where he has to pass (the crested ones), and are on him as he looks away, loads or runs. (Three in a whole night, as first ruled, had
+them know one who hid and shot nine an hour in his own defence; so each counts for half as much after every seven minutes.) A wound no longer mends by itself, at a gate or in a keepers' room: his left hand
+goes to his arm, and E held winds the dressing he carries. One of his men is near in each area and by the town, and nobody on the roads between; till then five lives went with him. Half as many rounds lie on
+the roads. The growl before a bite stays, its default two seconds out of his view cut to one for those that lay for him, and never where that bite would be his death. Undo: `PROWLERS.learns.after` out of reach;
+`mend` as at its R372; `manNear` giving `withYou[0]`; `ROAD_LIFE.hut.rounds`. Measured by `tools/play/ways.ts`.
+
 **R370. Everything rests on its ground, and what stands along a road tells whose land it is.** The coordinating session's (2026-12-25, `home/roadside`), reversible; a playtester in the night across the
 island: "logs and boulders float over the banks everywhere", "the same boulder, lamp and plank hut come again and again along the road", "in the open country every bank looks alike". A thing used to be set
 at the height of the ground under its middle, so on a bank half of it hung (over 24 islands 522 things an area and 69 a road; now 7 and 1.4: `tools/play/rests.ts`). Now it leans with the slope as far as its
