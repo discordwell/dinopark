@@ -32,7 +32,7 @@ export function stepFelt(level: BreachLevel, b: BreachState, journey: Journey | 
   if (felt !== undefined) {
     // It was to cross his way: it has; or it does as soon as he would see it whole from where he is; or after so long it only calls.
     if (felt.way !== 'crosses' || h.hunt?.shows !== true || h.phase !== 'called' || !quietly(b, true)) return b
-    const line = shownFrom(level, player, h.at)
+    const line = shownFrom(level, player, h.at, ((b.tick as number) / 6) % 2 === 0 ? 0 : 1)
     if (line !== null) return { ...b, headline: crossesOver(b, h, h.hunt, line) }
     if (secondsSince(b, felt.since) < FELT.crossSeconds) return b
     const { shows: _s, ...hunt } = h.hunt

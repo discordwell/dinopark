@@ -34,13 +34,14 @@ export const seenTo = (seconds: number, left: number): number => S.shut + (S.ope
 export interface Looks { readonly at: Vec2; readonly yaw: number }
 export interface Shown { readonly to: Vec2; readonly at: Vec2; readonly worth: number }
 
-/** The best line it can walk from `from` so that he, looking as he does, sees it whole; null: none good enough. */
-export function shownFrom(level: BreachLevel, he: Looks, from: Vec2): Shown | null {
+/** The best line it can walk from `from` so that he, looking as he does, sees it whole; null: none good enough. `half`: only every second of them, for one who asks again and again. */
+export function shownFrom(level: BreachLevel, he: Looks, from: Vec2, half?: 0 | 1): Shown | null {
   const ahead = forward(he.yaw), aside = right(he.yaw), d = sub(from, he.at)
   const f = d.x * ahead.x + d.z * ahead.z, r = d.x * aside.x + d.z * aside.z, gap = distance(from, he.at)
   if (gap < S.begins[0]! || gap > S.begins[1]! || f < S.ahead) return null
-  let best: Shown | null = null
+  let best: Shown | null = null, n = 0
   for (const over of S.over) for (const deeper of S.deeper) {
+    if (half !== undefined && n++ % 2 !== half) continue
     const side = r >= 0 ? -over : over, deep = f + deeper
     const to = add(he.at, add(scale(ahead, deep), scale(aside, side))), long = distance(from, to)
     if (long < S.metres[0]! || long > S.metres[1]! || !keepsOff(he, ahead, from, to, long)) continue
@@ -188,15 +189,16 @@ export function heGoesTo(level: BreachLevel, b: Pick<BreachState, 'player' | 're
   return { at: best.way[k]!, yaw: yawOf(best.way[k]!, best.way[Math.min(best.way.length - 1, k + 3)]!) }
 }
 
-/** Places it could go to be shown from: round each of `places` on his way, each of the `waits` about it. One is looked at a tick. */
+/** Places it could go to be shown from: round each of `places` on his way, each of the `waits` about it. */
 const BESIDE = S.waits.ahead.flatMap((f) => S.waits.aside.map((r) => ({ f, r })))
 
 /**
- * Where it stands before him, to be shown as he comes: the place whose turn it is this tick; null: not there. It is set down there, out of his sight and hearing where it is and where it comes to be:
+ * Where it stands before him, to be shown as he comes: the place whose turn it is (one every second tick); null: not there. It is set down there, out of his sight and hearing where it is and where it comes to be:
  * walking, it had two or three times his way round every bank and pen, came late, and followed at his back.
  */
 export function placeAhead(level: BreachLevel, b: Pick<BreachState, 'player' | 'relaysOn' | 'tick'>, big: Vec2): Vec2 | null {
-  const turn = b.tick as number, metres = S.places[Math.floor(turn / BESIDE.length) % S.places.length]!, { f, r } = BESIDE[turn % BESIDE.length]!, you = b.player.at
+  if ((b.tick as number) % 2 !== 0) return null
+  const turn = (b.tick as number) / 2, metres = S.places[Math.floor(turn / BESIDE.length) % S.places.length]!, { f, r } = BESIDE[turn % BESIDE.length]!, you = b.player.at
   if (distance(big, you) < S.unheard) return null
   const he = heGoesTo(level, b, metres), p = add(he.at, add(scale(forward(he.yaw), f), scale(right(he.yaw), r)))
   if (distance(p, you) < S.unheard) return null
