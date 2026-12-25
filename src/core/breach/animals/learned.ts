@@ -13,7 +13,7 @@ import { PROWLERS } from '../../data/prowl.ts'
 import { TICK_HZ } from '../../data/scale.ts'
 import * as exact from '../../geom/exactMath.ts'
 import { add, distance, scale, sub, type Bounds, type Spot, type Vec2 } from '../../geom/vec2.ts'
-import { clear, eyeOver } from '../../ground/sight.ts'
+import { clear, eyeOf, eyeOver, yourEye } from '../../ground/sight.ts'
 import { fitOf, openNear, PERSON, shutIn, wayBetween } from '../../ground/ways.ts'
 import { groundAt, spotOf } from '../../ground/world.ts'
 import { tickOf } from '../../ids.ts'
@@ -89,11 +89,13 @@ function lairsFor(level: BreachLevel, a: Actor, him: Spot, goes: number, ways: r
 /** Where the one that lets itself be seen looks round something: out of his sight, before him, near where it is. */
 function showsFrom(level: BreachLevel, a: Actor, him: Spot, faces: number, pen: Bounds | null): readonly Place[] {
   const hidden = outOfSight(level, a, sightFrom(level, him), pen), [least, most] = L.shows.metres, all: { at: Spot; score: number }[] = []
-  for (const metres of [0, 3, 6, 9, 13]) for (let k = 0; k < (metres === 0 ? 1 : 16); k++) {
-    const by = (k * Math.PI) / 8, at = hidden({ x: a.at.x - exact.sin(by) * metres, z: a.at.z - exact.cos(by) * metres })
-    if (at === null || distance(at, him) < least! || distance(at, him) > most!) continue
-    all.push({ at, score: -distance(a.at, at) - 6 * between(faces, yawOf(him, at)) })
+  const look = (from: Vec2, by: number, metres: number): void => {
+    const at = hidden({ x: from.x - exact.sin(by) * metres, z: from.z - exact.cos(by) * metres })
+    if (at !== null && distance(at, him) >= least! && distance(at, him) <= most!) all.push({ at, score: -distance(a.at, at) - 6 * between(faces, yawOf(him, at)) })
   }
+  for (const metres of [0, 3, 6, 9, 13]) for (let k = 0; k < (metres === 0 ? 1 : 16); k++) look(a.at, (k * Math.PI) / 8, metres)
+  // From farther off it comes to where he looks.
+  if (distance(a.at, him) > most!) for (const metres of [12, 16, 20]) for (const by of [0, 0.3, -0.3, 0.6, -0.6, 0.9, -0.9]) look(him, faces + by, metres)
   return all.sort((x, y) => y.score - x.score).slice(0, 3).map(({ at }) => ({ at, side: false }))
 }
 
@@ -116,8 +118,12 @@ export function thinkLearned(level: BreachLevel, m: PairMind, now: LearnedNow): 
   /** It is his back or his side, or he has his hands full, or runs. */
   const bare = (a: Actor): boolean => learned.busy || you.stance === 'sprint' || between(you.yaw, yawOf(you.at, a.at)) > L.backDegrees * DEGREES
   if (fresh) for (const a of flank) if (there(a) && (distance(a.at, you.at) <= L.springsMetres || (distance(a.at, you.at) <= L.opensMetres && bare(a)))) return { comes: a }
+  // The click of a gun taken open, cloth torn: that near it hears what his hands are at.
+  if (learned.busy && you.underground === null && you.inside === null) for (const a of flank) if (there(a) && distance(a.at, you.at) <= L.opensMetres) return { comes: a }
   const lair = g.posts.find((p) => p.actor !== g.shows)
-  if (had !== null && distance(had, g.at) > G.movedMetres && since(g.asked) >= ticks(G.againSeconds) && (lair === undefined || distance(had, lair.at) > L.lair.leftMetres || (g.plan === 'sides' && distance(had, g.at) > 2 * G.movedMetres)))
+  // He has come round to where he has it before him: it does not lie there to be shot at.
+  const bared = had !== null && m.sure >= 0.95 && flank.some((a) => there(a) && distance(a.at, you.at) > L.springsMetres && !bare(a) && clear(level, yourEye(level, you), eyeOf(level, a)))
+  if (had !== null && (bared || distance(had, g.at) > G.movedMetres) && since(g.asked) >= ticks(G.againSeconds) && (bared || lair === undefined || distance(had, lair.at) > L.lair.leftMetres || (g.plan === 'sides' && distance(had, g.at) > 2 * G.movedMetres)))
     return { ...m, sensed: had, gun: { at: had, asked: tick, posts: [], tries: 0, plan: g.shows !== undefined && now.stands ? 'sides' : 'waits', ...(g.shows === undefined ? {} : { shows: g.shows }) } }
   const but = (more: Partial<typeof g>): PairMind => ({ ...m, gun: { ...g, ...more } })
   // One thing is worked out in a tick: his sight, places for one of them, then a way to each.
