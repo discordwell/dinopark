@@ -56,7 +56,7 @@ for (const look of ['builder', 'breach'] as const) {
         calls++
       }
     })
-    expect(triangles).toBeLessThanOrEqual(480)
+    expect(triangles).toBeLessThanOrEqual(name === 'prop.flowerbed' && look === 'breach' ? 700 : 480)
     expect(calls).toBe(name === 'prop.flags' ? 2 : 1)
     expect(worldLights(item.root)).toEqual(name === 'prop.ices' && look === 'breach'
       ? [[.22, 2.5, 1.73, 3.6, undefined, 'sodium']] : [])
@@ -69,7 +69,8 @@ for (const look of ['builder', 'breach'] as const) {
     for (let t = 0; t < 2; t += .125) {
       item.setPose('flutter', t)
       const box = new Box3().setFromObject(item.root, true)
-      expect(box.min.y).toBeCloseTo(0)
+      // By night a planter's walls go on into the bank it stands level on (R374).
+      expect(box.min.y).toBeCloseTo(name === 'prop.flowerbed' && look === 'breach' ? -.6 : 0)
       expect(box.max.y).toBeLessThanOrEqual(size[1] + .001)
       expect(Math.max(-box.min.x, box.max.x)).toBeLessThanOrEqual(size[0] / 2 + .001)
       expect(Math.max(-box.min.z, box.max.z)).toBeLessThanOrEqual(size[2] / 2 + .001)

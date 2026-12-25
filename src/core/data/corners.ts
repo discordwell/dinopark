@@ -42,6 +42,8 @@ export const WEARS = 1 + 7 * 6 * 5 * 6 * 4 * 7
 
 /** A stand, a parasol, a flag or a lamp of the walk's own says what it wears over this, clear of the night's faces on their banners (WALK_LAMP). */
 export const WORN = 1000
+/** A kiosk that stands dark and shut by night says so over all that (core/breach/kiosks.ts). */
+export const SHUT_KIOSK = 100_000
 /** And over their own variants: a themed tower (looks/brochure/tower.ts), and a piece the player laid himself (looks/brochure/garden). */
 export const TOWER_WEARS = 24
 export const PIECE_WEARS = 1024

@@ -194,7 +194,7 @@ export function thinkShy(level: BreachLevel, m: PairMind, now: ShyNow): PairMind
   if (begun === 1) sightFrom(level, g.at)
   if (begun === 2) walkFrom(level, pair[0]!, midOf(level, g.at, pen))
   if (next !== undefined) {
-    if (begun < 3 || age < ticks(G.staresSeconds)) return m
+    if (begun < 3 || (g.quick !== true && age < ticks(G.staresSeconds))) return m
     const dead = deadAbout(actors, g.at), place = placesFor(level, next, g.at, dead, g.posts.filter((p) => pair.some((a) => a.id === p.actor)).map((p) => p.at), pen, pair.length < 2 || dead.length >= G.deadEnough)[g.tries]
     if (place === undefined) return 'givesUp'
     const found = quietWay(level, next, place.at, sightFrom(level, g.at), g.at, dead)
@@ -247,6 +247,16 @@ function edgeOf(level: BreachLevel, a: Actor, gun: Spot): Spot | null {
   return null
 }
 
+/** Off across his gun's sight and away from it, by the side of its own that is open. */
+function dash(level: BreachLevel, a: Actor, gun: Spot): readonly Spot[] {
+  const yaw = yawOf(gun, a.at), hand = (a.id as number) % 2 === 0 ? 1 : -1
+  for (const by of [1.1 * hand, -1.1 * hand, 0.5 * hand, -0.5 * hand, 0]) {
+    const p = off(a.at, yaw + by, 8), at = { ...p, y: groundAt(level, p) }
+    if (walksStraight(netOf(level), HUNTER(a.kind), spotOf(level, a), at)) return [at]
+  }
+  return []
+}
+
 /** How fast it goes now, for its steps as they are heard. */
 export const shyPace = (m: PairMind, a: Actor, tick: Tick): number => (m.gun?.both !== undefined && tick >= m.gun.both ? G.comesPace : a.prowl?.does === 'runs' ? G.dashPace : a.prowl?.stage === TO_EDGE ? G.peekPace : goesAt(m, a))
 /** Out of his sight: one that has to be there before him makes haste (R372), and is heard for it. */
@@ -262,6 +272,12 @@ export function shyOn(level: BreachLevel, a: Actor, mind: PairMind, tick: Tick, 
     const way = tick === starts || was?.way === undefined || was.way.length === 0 ? (wayBetween(level, HUNTER(a.kind), spotOf(level, a), g.at, 3000)?.at.slice(1) ?? []) : was.way
     const on = walk(a, way, G.comesPace)
     return on.way.length === 0 ? inMode(toward(on.a), doing('looks', { stage: GOES })) : inMode(on.a, doing('runs', { stage: GOES, way: on.way }))
+  }
+  // R375: one that had seen that gun before is off to its side, or the other, in the same moment, while the pair thinks where to.
+  if (post === undefined && g.quick === true) {
+    const way = was?.stage === GOES && was.does === 'runs' && was.way !== undefined ? was.way : dash(level, a, g.at)
+    const on = walk(a, way, G.dashPace)
+    if (way.length > 0) return inMode(on.a, doing('runs', { stage: GOES, way: on.way }))
   }
   // It has seen the other fall: a beat of staring.
   if (post === undefined) return inMode(toward(a), doing('looks', { stage: STOPS }))
@@ -293,7 +309,7 @@ export function shyOn(level: BreachLevel, a: Actor, mind: PairMind, tick: Tick, 
     default: {
       const here = spotOf(level, a), seen = inSight(level, a, g.at), fresh = now.spots === undefined || now.spots.length > 0
       // Gone out of his sight: it stops there, and looks back once.
-      if (!seen && edge !== undefined && (now.way?.length ?? 0) > 0 && distance(here, g.at) > G.peekMetres && (g.plan === undefined || g.shows === a.id)) return inMode(toward(a), { does: 'looks', since: tick, stage: STOPS, until: after(tick, G.stopsSeconds), ...kept })
+      if (!seen && g.quick !== true && edge !== undefined && (now.way?.length ?? 0) > 0 && distance(here, g.at) > G.peekMetres && (g.plan === undefined || g.shows === a.id)) return inMode(toward(a), { does: 'looks', since: tick, stage: STOPS, until: after(tick, G.stopsSeconds), ...kept })
       // Once it runs it runs on a little, and does not change its step at every post it passes behind.
       const runs = seen || (now.does === 'runs' && (tick as number) - (now.since as number) < ticks(0.7))
       const on = walk(a, now.way ?? [], runs ? G.dashPace : goesAt(mind, a))

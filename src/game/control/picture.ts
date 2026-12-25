@@ -428,8 +428,8 @@ export function createPicture(numbers: ReadonlyMap<number, string>, lens: () => 
         const p = onScreen(v, b.seen ? lerp(`b${b.id}`, b.at, k) : b.shown)
         const tall = (b.wild.large ? 40 : 26) * ui
         plate(c, b.name.toUpperCase(), { x: p.x, y: p.y - tall }, ui, b.fate === 'dead' ? LOOK.dim : loose(b) ? LOOK.out : LOOK.asleep, b.seen ? 1 : 0.7,
-          // What it takes to stop a large one, and how much of it is in already.
-          b.wild.large && b.fate === null && (b.darts > 0 || b.rounds > 0) ? { of: b.rounds > 0 ? b.wild.rounds : b.wild.darts, n: b.rounds > 0 ? b.rounds : b.darts, colour: b.rounds > 0 ? '#fff2c4' : LOOK.asleep } : null)
+          // What it takes to stop it, and how much of it is in already.
+          b.fate === null && (b.darts > 0 || b.rounds > 0) ? { of: b.rounds > 0 ? b.wild.rounds : b.wild.darts, n: b.rounds > 0 ? b.rounds : b.darts, colour: b.rounds > 0 ? '#fff2c4' : LOOK.asleep } : null)
       }
       if (shown) {
         const b = e.beasts[shown.beast]!

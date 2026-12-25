@@ -741,7 +741,9 @@ window, throws itself at the door and is left behind. What has run itself out st
 he gets down. Both hands are on the wheel: a click is the horn, which hunters come to and what stands across the road walks off from; the gun is seen to come up with the other button, and only while the
 jeep stands or creeps ("nothing tells which", far-6). He gets down when he asks for it, on the road, facing along it, and there the paper is sure which way he faces. Every arm of a road has a hut, each with a
 number of its own on its roof; on the first road every one has its dressing ("A station. Somewhere with a light on."), later every second one, and that road's smashed jeep and its dead keeper with the white
-cross stand before the fork. Undo: `JEEP.sill.fair` at 0 and `gallops` out of reach leave no harmless one; `JEEP.calls.seconds` out of reach; `n.took` set from the first. Measured by `tools/play/ways.ts`.
+cross stand before the fork. Undo: `JEEP.sill.fair` at 0 and `gallops` out of reach leave no harmless one; `JEEP.calls.seconds` out of reach; `n.took` set from the first. One arm in three goes free to the gate (`ROAD_JEEPS.through`). Of two that have seen his gun at work lately the
+second goes behind something or comes in as he fires, and does not stand facing him (`PROWLERS.learns.ducks`). No large animal has its ground within 25 m of a hut's door on a road, and one in its stall strikes only whom it has
+truly shut in. Measured by `tools/play/ways.ts`, islands 1 to 24: the driver begins again in 2 nights of 24, who hides and walks in 2 (3 before).
 
 **R372. Who shoots is hunted, and a wound lasts until he has seen to it.** The coordinating session's (2026-12-25, `home/hunted`), reversible; the owner: "too goofy and not horror enough", "the enemies should be
 intelligent", "They'll retreat quickly"; a playtester: "The first twenty-six minutes, when I never fired: that was the most frightening part", then "more a hunter than a hunted man", 25 dead by 31 rounds; one who
@@ -771,6 +773,11 @@ night has it do so (one area of up to three; in the others it is felt or heard):
 out of his sight and hearing, and sets out when he would see it from where he is and as he looks, standing or walking on: over a road, behind a hedge or a fence, on a bank, at a walk's end
 (`src/core/breach/animals/bigShown.ts`, `FELT.shown`). Over 24 islands, 27 such areas: within 200 seconds of his walk in 12 of them before and in 21 to 23 now, clearly in his picture for three seconds in 2 before and in 16 now.
 Undo: `FELT.shown.least` out of reach (it calls instead).
+And what a playtester who walked the whole of it had met and could not use (`far-6`): what stands about has a body for his feet that leans as it is drawn, so he is up on a boulder or a planter before he goes over it, and a yard's
+waist-high rail is climbed (`breach/pastThings.ts`, `land/rests.ts`); the tower by the stables' road has a stair one climbs, with two rounds and a view at its top (`land/stair.ts`); planters and fallen trees have a night drawing of
+their own (`prop.flowerbed.ts`, `scene/landLog.ts`); on the blind walls of the mother's nest house the keepers' lantern has an arrow to its door, and another stands by the lid itself. Of an area's kiosks a third are lit, each with a
+round, two, or a dressing on its counter out of the area's own number, and the others are shut and dark (`breach/kiosks.ts`). The first door is pulled to by his own arm where he holds no key; an empty pack is a canvas satchel, and
+only one with a dressing in it is red; a bar that never opens bears a cross. In the town the paper comes up, the way struck out behind him. Undo: `KIOSKS.share` 1 for every kiosk lit, `OPENING.ownArmSeconds` Infinity; the others each at its R374.
 
 **R373. What he builds is worth something, also to one who knows every rule.** The coordinating session's (2026-12-25, `home/worth`), reversible; for the owner's "the 'build' game needs to have a lot of depth to it" and
 what a player who knew the rules had measured (`docs/play/wise-1`): after the zoo's last ask waiting beat everything. The Ministry's letter opens itself after one day. The island council's money goes by the zoo's best day,

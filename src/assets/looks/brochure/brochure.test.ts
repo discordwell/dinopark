@@ -60,6 +60,9 @@ for (const look of ['builder', 'breach'] as const)
           0,
         )
         const box = new Box3().setFromObject(model.root, true)
+        // By night a planter's walls go on into the bank it stands level on (R374).
+        const sunk = look === 'breach' && def.name === 'prop.flowerbed' ? 0.6 : 0
+        box.min.y += sunk
         const size = box.getSize(new Vector3())
         size
           .toArray()

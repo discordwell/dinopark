@@ -348,7 +348,9 @@ function stepMind(level: BreachLevel, input: AnimalTickInput, m: PairMind, pair:
   // One falls to his gun, its own mate or one it hears fall as it comes, looks for him or is called: no more by that way.
   if (now.felled !== undefined && now.loud !== undefined && !asleepIn && (m.knows !== 'shy' || now.felled.pack === m.pack)) {
     const knows = now.felled.pack === m.pack || now.called === 'goes' || ((coming || m.knows === 'searching') && pair.some((a) => distance(a.at, now.loud!.at) <= now.loud!.metres))
-    if (knows && !(coming && !beyond && pressesOn(level, pair, here))) return goesShy(tick, m, spot(now.loud.at))
+    // R375 (ducks.ts): one that has seen that gun at work does not stand and stare: near enough, with open ground between, it is on him in the moment of the shot, one time in two; else it is off at once.
+    const D = P.learns.ducks, rushes = input.wary === true && coming && !beyond && ((tick as number) + (pair[0]!.id as number)) % 2 === 0 && distance(pair[0]!.at, player.at) <= D.rushMetres && walksStraight(netOf(level), HUNTER(pair[0]!.kind), spotOf(level, pair[0]!), here)
+    if (knows && !rushes && !(coming && !beyond && pressesOn(level, pair, here))) { const shy = goesShy(tick, m, spot(now.loud.at)); return input.wary === true ? { ...shy, gun: { ...shy.gun!, quick: true } } : shy }
   }
 
   if (coming) {

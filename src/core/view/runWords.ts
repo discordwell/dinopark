@@ -98,6 +98,12 @@ export const LEAVE = {
   stay: 'Not yet',
 } as const
 
+/** Those who have an animal's rail for a month (offers.ts), heard at it: the crew, and the band; the class, and the old couple. */
+export const AT_THE_RAIL: Readonly<Record<'film' | 'class', readonly (readonly ((name: string) => string)[])[]>> = {
+  film: [[(n) => `Quiet, please! ${n} is working.`, (n) => `That was lovely, ${n}. Once more, with teeth.`], [(n) => `Nobody move. ${n} is looking at the singer.`, () => 'One more for the cover!']],
+  class: [[(n) => `Miss! ${n} looked at my drawing!`, () => 'I need more green.'], [(n) => `Good morning, ${n}. It is only us.`, () => 'We came every day, you know.']],
+}
+
 /** What a guest thinks. */
 export const GUEST_SAYS = {
   came: (pen: string): string => `We came to see ${pen}.`,

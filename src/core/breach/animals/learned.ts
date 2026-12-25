@@ -41,6 +41,9 @@ export const taught = (h: HandsState, fell: number, tick: Tick): HandsState => (
 /** Whether so many of theirs lie by his gun that the rest know it. */
 export const knowTheGun = (b: Pick<BreachState, 'armed' | 'hands' | 'tick'>): boolean => b.armed && b.hands?.fell !== undefined && learntBy(b.hands, b.tick) >= L.after
 
+/** Whether something of theirs has fallen to it lately: fewer than have them know it, enough for the second of two not to stand before it (ducks.ts). */
+export const haveSeenIt = (b: Pick<BreachState, 'armed' | 'hands' | 'tick'>): boolean => b.armed && b.hands?.fell !== undefined && learntBy(b.hands, b.tick) >= L.ducks.after
+
 /** What they go by that know it; undefined: they do not. `lit`: whether a place stands in a lamp's light. */
 export function learnedOf(level: BreachLevel, b: BreachState, lit: Learned['lit']): Learned | undefined {
   if (!knowTheGun(b)) return undefined
