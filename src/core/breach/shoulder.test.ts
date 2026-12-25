@@ -19,6 +19,22 @@ function clearOf(a: Pick<Actor, 'at' | 'facing' | 'kind'>, p: Vec2): number {
   return distance(p, add(a.at, scale(f, on))) - wide
 }
 
+describe('a large animal before one who has nowhere to go', () => {
+  it('backs away from him once it goes, and does not stand there with him in the corner for the rest of the night', () => {
+    const corner = { x: 200, z: 200 }, wall = (id: string, a: Vec2, b: Vec2) => ({ id, shape: { kind: 'wall' as const, a, b, thickness: 0.2 }, blocksMove: true, blocksSight: true })
+    const { heights: _h, ...flat } = level, barn = { ...flat, geometry: { ...level.geometry, colliders: [wall('w', corner, { x: 200, z: 230 }), wall('n', corner, { x: 230, z: 200 })] } } as typeof level
+    const player = { ...breach.player, at: { x: 200.5, z: 200.5 }, feet: 0, underground: null, inside: null } as typeof breach.player, { half, wide } = trunkOf('stegosaurus')!, off = (half + wide + 0.35) / Math.SQRT2
+    let a = { id: 0, kind: 'stegosaurus', at: { x: 200.5 + off, z: 200.5 + off }, facing: Math.PI / 4, mode: 'home', timer: 0, rounds: 0, pack: null, pen: 1 as PenId, cause: { kind: 'scatter' } } as unknown as Actor
+    // Home lies past the barn's far end: it turns to go there, and he is in the way of its turning.
+    for (let t = 0; t < 6 / TICK_SECONDS; t++) {
+      const was = a, by = distance(a.at, player.at) > 9 ? 0 : 1.5 * TICK_SECONDS
+      a = { ...a, at: { x: a.at.x + by, z: a.at.z + by * 0.2 }, facing: -Math.PI / 2 - 0.2 }
+      a = shouldered(barn, { actors: [was], headline: breach.headline }, { player, actors: [a], headline: breach.headline }, t as Tick, []).actors[0]!
+    }
+    expect(distance(a.at, player.at)).toBeGreaterThan(8)
+  })
+})
+
 describe('a large animal that walks on', () => {
   it.each([['triceratops', 1.5], ['triceratops', 8], ['stegosaurus', 1.5], ['diplodocus', 2.5]] as const)('a %s at %s metres a second goes by him and never through him, standing, lying or walking at it', (kind, pace) => {
     const open = openNear(level, 'person', { ...level.way!.airfield.at, y: groundAt(level, level.way!.airfield.at) }, 30)!, spot = { x: open.x, z: open.z }

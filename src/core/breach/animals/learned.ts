@@ -145,13 +145,13 @@ export function thinkLearned(level: BreachLevel, m: PairMind, now: LearnedNow): 
     if (g.places === undefined) {
       const goes = m.heading === undefined || g.plan === 'sides' ? you.yaw : exact.atan2(-m.heading.x, -m.heading.z)
       const lairs = g.plan === 'waits' && next.id !== g.shows ? lairsFor(level, next, g.at, goes, learned.ways(), taken, learned.lit, pen) : []
-      return but({ tries: 0, places: next.id === g.shows ? showsFrom(level, next, g.at, you.yaw, pen) : [...lairs, ...placesFor(level, next, g.at, dead, taken, pen, flank.length < 2 && shows === undefined, you.yaw)] })
+      return but({ tries: 0, places: next.id === g.shows ? showsFrom(level, next, g.at, you.yaw, pen) : [...lairs, ...placesFor(level, next, g.at, dead, taken, pen, flank.length < 2 && shows === undefined, you.yaw, g.plan === 'sides')] })
     }
     const { places, ...rest } = g, place = places[g.tries], taking = (post: Omit<(typeof g.posts)[number], 'actor' | 'since'>): PairMind => ({ ...m, gun: { ...rest, tries: 0, posts: [...g.posts, { actor: next.id, since: tick, ...post }] } })
     // Nowhere to lie: the one that shows itself stays as it is; else it comes on as ever, from so near, or looks for him.
     if (place === undefined) return next.id === g.shows || g.posts.length > 0 ? taking({ at: spotOf(level, next), way: [] }) : distance(next.at, you.at) <= PROWLERS.eyes.standMetres && fresh ? { comes: next } : 'searches'
-    const found = quietWay(level, next, place.at, view, g.at, dead)
-    if (found === null || found.wrong || found.shown > G.shownMetres || found.way.metres > G.roundMetres || (place.within !== undefined && found.way.metres / L.lair.pace > place.within)) return but({ tries: g.tries + 1 })
+    const round = g.plan === 'sides' && next.id !== g.shows, found = quietWay(level, next, place.at, view, g.at, dead, round ? you.yaw : undefined)
+    if (found === null || found.wrong || found.shown > (round ? G.shownBesideMetres : G.shownMetres) || found.way.metres > G.roundMetres || (place.within !== undefined && found.way.metres / L.lair.pace > place.within)) return but({ tries: g.tries + 1 })
     return taking({ at: place.at, ...(place.side ? { side: true as const } : {}), way: found.way.at.slice(1) })
   }
   const first = flank[0]

@@ -26,7 +26,7 @@ import { createTown } from '../scene/town.ts'
 import { cornerGround } from '../scene/cornerGround.ts'
 import { groundOf, surfaceAt } from '../../core/land/ground.ts'
 import { createFenceWire, createRailCap, FENCE_WIRE_NAME, RAIL_CAP_NAME } from '../scene/railCap.ts'
-import { createFarPoints, heliPoints, lampPoints } from '../scene/points.ts'
+import { brassPoints, createFarPoints, heliPoints, lampPoints } from '../scene/points.ts'
 import { eyePairs, type Gaze } from '../../assets/looks/brochure/index.ts'
 import { createActors, fallen } from './actors.ts'
 import { nightStills } from './stills.ts'
@@ -511,7 +511,7 @@ export function* mounting(host: ScreenHost, scenery: SceneryView): Generator<und
         const pairs = buried ? [] : actors.pairs().filter(seen)
         const nothing = unmarked || buried
         marks?.set(nothing ? [] : [...stillMarks, ...movingMarks(entities).filter(tagged), ...lampMarks(view.lamps)], camera, time, nothing ? {} : { handLamps: handLamps(view.entities), reflectors, doorLamps: doorLamps(view.entities), lead: mapUp ? null : led, jobLights: noJobLights ? [] : (view.jobLights ?? []), mends: view.mends ?? [], animals: view.entities, ...(covered === undefined ? {} : { covered }) })
-        points?.set(buried ? [] : [...heliPoints(entities, camera.position), ...lampPoints(view.lamps)], time)
+        points?.set(buried ? [] : [...heliPoints(entities, camera.position), ...lampPoints(view.lamps), ...brassPoints(entities, camera.position, time)], time)
         eyes?.set(horror ? horror.gazes(pairs) : pairs)
       }
       if (view.refused) mapFace.ask(view.refused)
