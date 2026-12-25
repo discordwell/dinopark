@@ -298,7 +298,8 @@ function nextErrand(level: BreachLevel & { readonly way: WayLevel }, b: BreachSt
       if (last) return comesForYou(level, b, h, hunt)
       if (hunt.over === undefined) {
         // R371: before him, to be shown; or on its way to stand somewhere else.
-        if (hunt.until === undefined) return !there && !inItsWay(h, you, FELT.shown.turnsAside) ? h : hunt.shows !== true ? errand(h, b, 'about', h.at, kept(hunt)) : stands('waits', FELT.shown.waits.seconds, yawTo(h.at, you))
+        // Off from him, it goes on though he is near: it stood by him, thinking again and again (seed 23, he walked up to it as it went).
+        if (hunt.until === undefined) return !there && !inItsWay(h, you, Math.min(FELT.shown.turnsAside, distance(h.at, you) - 1)) ? h : hunt.shows !== true ? errand(h, b, 'about', h.at, kept(hunt)) : stands('waits', FELT.shown.waits.seconds, yawTo(h.at, you))
         // He has come upon it, or goes another way than it stands by.
         if (distance(h.at, you) < FELT.shown.passes || tick >= (hunt.until as number) || (tick % THINKS === 0 && !comesToIt(level, b, h.at))) return errand(h, b, 'about', h.at, kept(hunt))
         const aside = b.player.underground === null && distance(h.at, you) < FELT.shown.unheard ? stepsAside(level, b, h.at) : null
