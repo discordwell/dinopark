@@ -155,7 +155,7 @@ describe('its key and its wheel', () => {
 
 /** Sat at the wheel of a first road's jeep, with what he holds and has. */
 function atTheWheel(seed: number, has: Partial<BreachAct['breach']> = {}) {
-  let act = roadNight({ ...specOf(2), seed, late: 0 }, from)
+  let act = roadNight({ ...specOf(0), seed, late: 0 }, from)
   const n = act.breach.jeeps![0]!, events: GameEvent[] = []
   act = { ...act, breach: { ...act.breach, ...has, player: { ...act.breach.player, at: onJeep(n, JEEP.door), jeep: { id: 0, since: act.breach.tick, door: onJeep(n, JEEP.door) } } } }
   const step = (input: Partial<FirstPersonInput>, ticks = 1): void => {
@@ -190,7 +190,7 @@ describe('at its wheel (R375)', () => {
   })
   it('the horn moves what stands across the road', () => {
     const stood = (horn: boolean): number => {
-      const { step, now } = atTheWheel(5)
+      const { step, now } = atTheWheel(6)
       for (let i = 0; i < 90 * TICK_HZ && now().jeeps![0]!.met === undefined; i++) step({ moveZ: 1, moveX: now().jeeps![0]!.sill?.hand ?? 0 })
       expect(now().jeeps![0]!.met?.actor).not.toBeNull()
       step({ moveZ: 1 }, 3 * TICK_HZ)

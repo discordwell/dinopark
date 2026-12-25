@@ -87,7 +87,8 @@ export function followMotor(level: BreachLevel, tick: Tick, motor: Motor | undef
     const pace = Math.min(7.5, Math.max(0.6, motor.dead! >= JEEP.smash.soonest ? 7.5 : gap / left))
     return { ...m, follows: { ...m.follows!, at: spot(motor.at), side, pace, near: true } }
   })
-  if (motor === undefined || (motor.dead ?? 0) > 6 || motor.struck > 0) return next
+  // Where none came on with it to its end, one that was left behind comes up the road to it once it has its breath.
+  if (motor === undefined || (motor.dead ?? 0) > (next.some(byMotor) ? 6 : JEEP.smash.late) || motor.struck > 0) return next
   // Who hears it and is free comes too, the nearest first.
   const calm = (m: PairMind): boolean => (m.knows === 'unaware' || m.knows === 'curious' || m.knows === 'searching' || m.knows === 'givingUp') && free(m)
   // Those that have run themselves out are with it no more: others take it up from there (far-4, 1494 to 1541: "forty seconds in which nothing can happen").
