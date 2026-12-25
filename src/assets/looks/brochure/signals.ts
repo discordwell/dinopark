@@ -9,16 +9,19 @@ export const rhythms = {
   'by.landing': 'blink', 'by.stables': 'steady', 'by.safari': 'steady', 'by.aviary': 'sweep', 'by.hatchery': 'breath', 'by.high': 'steady', 'by.woods': 'steady', 'by.townroad': 'steady', 'by.garden': 'steady', 'by.works': 'steady', 'by.water': 'steady', 'by.heaps': 'steady',
 } as const
 export type Signal = keyof typeof rhythms
+/** How far off a lamp on a road's tall mark is seen, metres. */
+export const BY_REACH = 250
 type Strike = (right: number, up: number, width: number, height: number, value: number, red: boolean) => void
 
 /** Offsets from the projected lens, positive Y up. Range is on the ground.
  * Sample depth at the lens once for the whole mark. The searchlight in the
  * cloud is sky, so test its strokes individually against the foreground. */
 export function signalPrint(kind: Signal, metres: number, time: number, strike: Strike) {
-  const sky = kind === 'rescue'
-  if (!sky && metres > (kind === 'shelter' ? 18 : 120)) return
+  // R371: a road's own lamps are few and seen as far as a lit hut is, or half the open country had none to walk to.
+  const sky = kind === 'rescue', reach = kind.startsWith('by.') ? BY_REACH : kind === 'shelter' ? 18 : 120
+  if (!sky && metres > reach) return
   const smooth = (t: number) => t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t)
-  const value = sky ? 1 : smooth((metres - 11) / 11) * (1 - .36 * smooth((metres - 45) / 75))
+  const value = sky ? 1 : smooth((metres - 11) / 11) * (1 - .36 * smooth((metres - 45) / 75)) * (reach > 120 ? 1 - .3 * smooth((metres - 130) / 110) : 1)
   // A perspective curve through the three print sizes. At 40 m both
   // terms are 80 * 29. The near end is where the mesh takes over.
   const far = (120 - metres) * (40 - 11)

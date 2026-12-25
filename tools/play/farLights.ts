@@ -3,7 +3,7 @@
 //   node tools/play/farLights.ts [--islands=1-24] [--jobs=3] [--without]
 //
 // Over every road of each island, from places eight metres apart that a walk comes to and that are more than `OFF` metres off the road: whether one who stands there and looks round sees a light or a lit thing that is
-// true, with no ground between it and his eyes: a lamp that burns (to 120 m), a lit hut's front (to 255), the letters over a gate (to 110). Printed for each step of the night (how many areas he has seen to):
+// true, with no ground between it and his eyes: a lamp that burns (to 120 m), one on a tall mark (to 250), a lit hut's front (to 255), the letters over a gate (to 110). Printed for each step of the night (how many areas he has seen to):
 // - dark: the share of the open ground from which none is seen;
 // - to a light: seconds at a walk from there to the nearest place that sees one, the median, the ninety-fifth of a hundred, the longest;
 // - the longest straight walk with none in sight.
@@ -31,7 +31,7 @@ function lightsOf(act: BreachAct, without: boolean): Light[] {
   const { min, max } = ROAD_GROUND
   for (let x = min.x + 60; x < max.x; x += 120) for (let z = min.z + 60; z < max.z; z += 120) {
     const at = { x, z }, v = breachView({ ...act, breach: { ...act.breach, opening: null, player: { ...act.breach.player, at, feet: groundAt(level, at), inside: null, underground: null } } }, [])
-    for (const l of v.lamps) if (l.on && !had.has(l.key) && !(without && l.key.startsWith('lamp:mark:')) && !l.key.startsWith('lamp:jeep')) { had.add(l.key); out.push({ x: l.at.x, y: l.lightY ?? l.at.y, z: l.at.z, far: 120 }) }
+    for (const l of v.lamps) if (l.on && !had.has(l.key) && !(without && l.key.startsWith('lamp:mark:')) && !l.key.startsWith('lamp:jeep')) { had.add(l.key); out.push({ x: l.at.x, y: l.lightY ?? l.at.y, z: l.at.z, far: l.key.startsWith('lamp:mark:') ? 250 : 120 }) }
   }
   for (const s of level.stations) if (!s.dark) { const c = cellCentreWorld(s.cell, level.cellWorldMetres); out.push({ x: c.x, y: groundAt(level, c) + 2.6, z: c.z, far: 255 }) }
   for (const e of level.road!.ends) out.push({ x: e.at.x, y: groundAt(level, e.at) + TOWN_GATE.gap.half + 4, z: e.at.z, far: 110 })
