@@ -91,7 +91,9 @@ export const NETS = { zs: [-7.4, -3.4, 0.6], w: 6.4, d: 0.9, bars: { from: 2.4, 
 
 /** The trunk of the oldest tree, which goes down through the woodmen's room, and the benches of the room under the town road, a row to each side of the way through. */
 export const TRUNK = { x: 0, z: -1.6, half: 1.7 } as const
-export const BENCHES = { xs: [-2.3, 2.3], zs: [-8.2, -4.4, -0.6, 3.2], w: 0.9, d: 2.6 } as const
+export const BENCHES = { xs: [-2.3, 2.3], zs: [-7, -3.6, -0.2, 3.2], w: 0.9, d: 2.6 } as const
+/** The town road's counter, freestanding, and room behind it: a tunnel's door may be in that wall, and with 1.4 m between them it was hidden by the counter (walked on 2026-12-25). */
+export const COUNTER = { x: 0, z: -9.7, w: 3, d: 1.1 } as const
 
 /** What an area's hall is; undefined: the keepers' room as it is drawn. */
 export const hallOf = (area: HeartId | undefined): HallPlan | undefined => (area === undefined ? undefined : (HALLS as Partial<Record<HeartId, HallPlan>>)[area])
@@ -156,7 +158,7 @@ export const HALLS: Readonly<Record<HallId, HallPlan>> = {
   townroad: {
     half: { long: 13, wide: 7 },
     corner: 3,
-    solids: [...rows(BENCHES.xs, BENCHES.zs, BENCHES.w, BENCHES.d), { x: 0, z: -11, w: 3, d: 1.1 }],
+    solids: [...rows(BENCHES.xs, BENCHES.zs, BENCHES.w, BENCHES.d), COUNTER],
     pieces: [{ own: 0, wide: 3.4, deep: 0.6, by: 'far' }, { own: 1, wide: 2.4, deep: 0.6, by: 'lever' }, { own: 2, wide: 3, deep: 0.8, by: 'mouth' }, { own: 3, wide: 2.2, deep: 0.9, by: 'far' }],
     work: { what: 'bell', at: { x: -3.6, z: 12.2 }, turn: Math.PI, hand: { high: 1.45, out: 0.5 }, seconds: 0.8 },
     over: 'pack',
