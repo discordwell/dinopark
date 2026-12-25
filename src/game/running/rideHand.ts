@@ -104,6 +104,8 @@ export interface OneRideHand extends RideHand {
 export interface AllRides extends RideHand {
   /** The squares of whatever is drawn and not built yet (R360). */
   drawnOn(): ReadonlySet<number>
+  /** An empty one goes round on its test ride: nothing gets out until it has come home. */
+  tests(): boolean
   /** Every train that runs now, for the animals beside it. */
   trains(): readonly TrainNow[]
   /** Every home a ride goes through in glass, and what goes through it now (R351). */
@@ -170,6 +172,7 @@ export function createRideHand(host: RideHost): AllRides {
     card(top) { for (const h of both) h.card(top) },
     window: () => line.window() ?? coaster.window(),
     seat: (ride, car, k) => (rideById(host.park(), ride)?.kind === 'coaster' ? coaster : line).seat(ride, car, k),
+    tests: () => both.some((h) => h.tests()),
     trains: () => coaster.trains(),
     glass: () => [...line.glass(), ...coaster.glass()],
     snap: () => coaster.snap(),

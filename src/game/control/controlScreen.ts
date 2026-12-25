@@ -65,6 +65,8 @@ const QUICK = { after: 1.5, rate: 3 } as const
 const GRAB = 30
 /** And an animal, which does not stand still for the hand. */
 const GRAB_BEAST = 46
+/** Seconds from what a player sees to the click it brings. */
+const REACTS = 0.4
 /** No nearer than this, in pixels a metre at 720 high. */
 const NEAREST = 2.75
 
@@ -230,7 +232,8 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
   // ---- the hand: take a unit by its card or by itself on the map, let go where it is to go; or a click and a click.
   let held: number | null = null
   let chosen: number | null = null
-  let pressed: { readonly x: number; readonly y: number } | null = null
+  /** Where on the page the button went down, and where the pointer is on it now; `point`: that on this screen's own picture. */
+  let pressed: { readonly x: number; readonly y: number } | null = null, page = { x: 0, y: 0 }
   let point: { x: number; y: number } | null = null
   let overBar = false
   let over: number | null = null
@@ -245,12 +248,16 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
   }
   /** This screen has the glass, or is coming up in it: a click counts from here on, where it looks to be. */
   const inside = (): boolean => beat === 'fight' || (beat === 'there' && t >= BEATS.into[0])
-  /** A point of the page on this screen's own picture, which the chair's turn still has smaller. */
-  const onRoot = (ev: PointerEvent): { x: number; y: number } => {
-    if (beat !== 'there') return { x: ev.clientX, y: ev.clientY }
-    const at = root.getBoundingClientRect()
-    return at.width > 0 ? { x: ((ev.clientX - at.left) / at.width) * width, y: ((ev.clientY - at.top) / at.height) * height } : { x: ev.clientX, y: ev.clientY }
-  }
+  /** Where the glass has lain on the page as it came up, the last of them last; it is coming up, or has filled the window for less than a hand takes to answer. */
+  const lain: DOMRect[] = []
+  const rising = (): boolean => beat === 'there' || (beat === 'fight' && t < REACTS)
+  /**
+   * The points of this screen's own picture a point of the page may mean. The chair's turn still has it smaller, and larger at every frame: first as it
+   * lies now, then as it lay a moment ago, for whoever clicks aims at what he saw (day-3, 2026-12-25: his first two clicks were lost), then as it will lie.
+   */
+  const means = (ev: PointerEvent): readonly { x: number; y: number }[] =>
+    (!rising() ? [] : [root.getBoundingClientRect(), ...lain.toReversed()]).filter((b) => b.width > 0).map((b) => ({ x: ((ev.clientX - b.left) / b.width) * width, y: ((ev.clientY - b.top) / b.height) * height })).concat({ x: ev.clientX, y: ev.clientY })
+  const onRoot = (ev: PointerEvent): { x: number; y: number } => means(ev)[0]!
   const give = (order: Order): boolean => {
     if (!inside()) return false
     const ok = giveOrder(e, order)
@@ -271,9 +278,8 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
   const inBar = (target: EventTarget | null): boolean => target instanceof Element && target.closest('.ctl-bar') !== null
   /** Until when, on the clock, the crew says that one of them is to be clicked first. */
   let whom = -1
-  const cardAt = (p: { x: number; y: number }): HTMLElement | undefined => bar.cards.find((el) => { const b = el.getBoundingClientRect(); return p.x >= b.left && p.x <= b.right && p.y >= b.top && p.y <= b.bottom })
-  /** The card that will be there once the glass fills the window: whoever clicks as it comes up aims at where things are going. */
-  const cardComing = (p: { x: number; y: number }): HTMLElement | undefined => bar.cards.find((el) => {
+  /** The card at a point of this screen's own picture. */
+  const cardAt = (p: { x: number; y: number }): HTMLElement | undefined => bar.cards.find((el) => {
     let x = 0, y = 0
     for (let at: HTMLElement | null = el; at && at !== root; at = at.offsetParent as HTMLElement | null) { x += at.offsetLeft; y += at.offsetTop }
     return p.x >= x && p.x <= x + el.offsetWidth && p.y >= y && p.y <= y + el.offsetHeight
@@ -283,29 +289,31 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
     // While the chair turns there is nothing under the hand: heard, and no more.
     if (!inside()) { if (beat === 'there' || beat === 'back') sound.play('ui.refuse', 0.35); return }
     ev.preventDefault()
-    const p = onRoot(ev)
+    const may = means(ev), p = may.find((q) => cardAt(q) !== undefined || unitNear(q) !== null || beastNear(q) !== null) ?? may[0]!, here = { x: ev.clientX, y: ev.clientY }
     point = p
-    const card = beat === 'there' ? cardAt({ x: ev.clientX, y: ev.clientY }) ?? cardComing({ x: ev.clientX, y: ev.clientY }) ?? null : ev.target instanceof Element ? ev.target.closest<HTMLElement>('.ctl-card') : null
+    page = here
+    const card = rising() ? cardAt(p) : ev.target instanceof Element ? ev.target.closest<HTMLElement>('.ctl-card') : null
     if (card) {
       const id = Number(card.dataset.unit)
       if (!usable(id)) { sound.play('ui.refuse', 0.5); return }
       held = id
-      pressed = p
+      pressed = here
       if (chosen !== id) chosen = null
       sound.play('ui.pick', 0.6)
       return
     }
-    if (inBar(ev.target)) return
+    if (inBar(ev.target) && unitNear(p) === null && beastNear(p) === null) return
     if (ev.button === 2) { if (chosen !== null) { sendTo(chosen, p); chosen = null } return }
     if (chosen !== null && beastNear(p) === null && unitNear(p) !== null && unitNear(p) !== chosen) chosen = null
     if (chosen !== null) { sendTo(chosen, p); chosen = null; return }
     const unit = unitNear(p)
-    if (unit !== null) { held = unit; pressed = p; sound.play('ui.pick', 0.6) }
+    if (unit !== null) { held = unit; pressed = here; sound.play('ui.pick', 0.6) }
     else if (beastNear(p) !== null) { whom = clock + 3.5; sound.play('ui.refuse', 0.5) }
     else if (beat === 'there') sound.play('ui.refuse', 0.35)
   }
   const onMove = (ev: PointerEvent): void => {
     point = onRoot(ev)
+    page = { x: ev.clientX, y: ev.clientY }
     const at = document.elementFromPoint(ev.clientX, ev.clientY)
     overBar = inBar(at)
     const card = at?.closest<HTMLElement>('.ctl-card')
@@ -316,11 +324,11 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
     const id = held, from = pressed!
     held = null
     pressed = null
-    const p = onRoot(ev)
-    // Let go where it was taken: it is chosen, and the next click sends it.
-    if (Math.hypot(p.x - from.x, p.y - from.y) < 8 * u) { chosen = chosen === id ? null : id; return }
-    if (inBar(document.elementFromPoint(p.x, p.y))) return
-    sendTo(id, p)
+    // Let go where it was taken: it is chosen, and the next click sends it. Asked of the page: the glass that comes up slides away under a hand that stands still.
+    if (Math.hypot(ev.clientX - from.x, ev.clientY - from.y) < 8 * u) { chosen = chosen === id ? null : id; return }
+    if (inBar(document.elementFromPoint(ev.clientX, ev.clientY))) return
+    const may = means(ev)
+    sendTo(id, may.find((q) => beastNear(q) !== null) ?? may[0]!)
   }
   const onKey = (ev: KeyboardEvent): void => {
     if (beat !== 'fight' || ev.repeat || ev.metaKey || ev.ctrlKey) return
@@ -351,7 +359,7 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
 
   const hand = (): Hand => {
     const id = held ?? chosen
-    const moved = held === null || !pressed || !point || Math.hypot(point.x - pressed.x, point.y - pressed.y) >= 8 * u
+    const moved = held === null || !pressed || Math.hypot(page.x - pressed.x, page.y - pressed.y) >= 8 * u
     if (id === null || !point || overBar || !moved) return { unit: id, at: null, beast: null, dragging: held !== null, over, waits: waitsNow() }
     return { unit: id, at: onGround(lens, point), beast: beastNear(point), dragging: held !== null, over, waits: waitsNow() }
   }
@@ -452,6 +460,7 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
       figures.more(AHEAD.here)
       if (beat === 'there') {
         paint()
+        if (inside()) lain.push(root.getBoundingClientRect())
         if (t >= TURN_SECONDS) {
           holder.replaceChildren(root)
           turn?.dispose()
