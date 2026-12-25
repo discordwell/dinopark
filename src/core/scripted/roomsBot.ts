@@ -103,7 +103,7 @@ function exit(level: BreachLevel, b: BreachState, zone: number, mind: RoomsMind)
   const of = room.hatches.map((h, i) => {
     const waits = b.actors.some((a) => a.mode !== 'dead' && waitsAt(b, a, { zone, hatch: i }))
     const long = tunnelLegs(h).reduce((s, [p, q]) => s + distance(p, q), 0)
-    return { i, cost: long + (waits ? 400 : 0) + (h.hold === 'out' || h.hold === 'kept' ? 0 : 60) + (mind.shunned.some((s) => s.hatch === i && s.until > tick) ? 800 : 0) }
+    return { i, cost: long + (waits ? 400 : 0) + (h.hold === 'out' || h.hold === 'kept' ? 0 : 60) + (mind.shunned.some((s) => s.hatch === i && s.until > tick) ? 800 : 0) + (b.rooms!.zones[zone]!.bolted === h.pen ? 1e6 : 0) }
   })
   return of.reduce((a, c) => (c.cost < a.cost ? c : a)).i
 }

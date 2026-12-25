@@ -55,7 +55,7 @@ const blinks = (b: Pick<BreachState, 'tick'>, hand: -1 | 0 | 1 | null): -1 | 0 |
 const KEY_AT = { ahead: 0.42, right: -0.12, high: 1.1 } as const
 /** How far the wheel is turned, to the right: where he leans on it, and with the bend of the road just ahead. */
 function wheelTurn(level: BreachLevel, n: NonNullable<BreachState['jeeps']>[number]): number {
-  const leans = (n.lean ?? 0) * 0.9
+  const leans = (n.lean ?? 0) * 1.35
   if (n.road === undefined) return leans
   const line = level.road!.lines[n.road!.arm]!, on = pointAlong(line, n.road!.along + 6).along, now = pointAlong(line, n.road!.along).along
   const bend = exact.atan2(now.x * on.z - now.z * on.x, now.x * on.x + now.z * on.z)
@@ -143,7 +143,7 @@ export function jeepMoments(level: BreachLevel, b: BreachState, seconds: number)
 
 const HEARD: Readonly<Record<JeepEvent['what'], readonly [SoundCue['sound'], number] | null>> = {
   in: ['jeep.door', 1], out: ['jeep.door', 1], part: ['rack.take', 0.8], fits: ['jeep.fits', 1], turns: ['jeep.starter', 1], dead: ['jeep.dead', 0.8], coughs: ['jeep.coughs', 1], catches: ['jeep.catches', 1],
-  brakes: ['jeep.brakes', 1], held: null, stops: ['jeep.stops', 1], struck: ['jeep.struck', 1], dark: ['jeep.glass', 1],
+  brakes: ['jeep.brakes', 1], held: null, stops: ['jeep.stops', 1], struck: ['jeep.struck', 1], dark: ['jeep.glass', 1], bites: ['jeep.bites', 1], verge: ['jeep.verge', 1],
 }
 /** What one of its doings sounds like, from where it is. */
 export function jeepCues(e: JeepEvent): SoundCue[] {

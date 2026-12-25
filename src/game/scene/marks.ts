@@ -229,7 +229,7 @@ export function createMarks(print: NightPrint): Marks {
           const left = Math.floor(u * w + dx - (width - 1) / 2)
           const bottom = Math.floor(v * h + dy - (height - 1) / 2)
           drawn ||= inFrame(left, bottom, width, height)
-          const c = isRed ? red : typeof kind === 'object' && 'phase' in kind ? warm : kind === 'stairs' ? STAIRS_INK : kind === 'walk' ? warm : white
+          const c = isRed ? red : typeof kind === 'object' && 'phase' in kind ? warm : kind === 'stairs' ? STAIRS_INK : kind === 'walk' || (typeof kind === 'string' && kind.startsWith('by.')) ? warm : white
           rect(left, bottom, width, height, [value * c[0], value * c[1], value * c[2]], [u, v, -view.z - FAR_LIGHTS.pull, 0])
         }
         // R369 (far-5, 265 to 585: "a small white point hangs in the sky over the pen from everywhere: what is it?"): a street lamp past the fog had nothing under it.

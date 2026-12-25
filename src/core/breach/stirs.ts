@@ -20,6 +20,7 @@ import { createRng, type Rng } from '../rng.ts'
 import { goesToLook } from './animals/prowl.ts'
 import { bigOneNear } from './animals/bigOneNight.ts'
 import { huntsBySight } from './sight.ts'
+import { nothingAtAll } from './sirens.ts'
 
 interface Source { readonly id: string; readonly kind: StirKind; readonly at: Vec2; readonly by?: SpeciesId; readonly lamp?: number }
 
@@ -76,7 +77,7 @@ export function stepStirs(level: BreachLevel, b: BreachState, events: GameEvent[
   const over = on !== undefined && tick - (on.since as number) > (on.what === 'lamp' ? STIRS.lampSeconds : 12) * TICK_HZ
   const now: StirsState = over ? rest : was
   if (b.player.underground !== null || b.player.inside !== null) return { ...b, stirs: { ...now, since: b.tick, waits: Math.round(STIRS.firstSeconds * TICK_HZ) } }
-  if (somethingNear(b, events)) return { ...b, stirs: { ...now, since: b.tick, waits: Math.max(now.waits, Math.round(STIRS.gapSeconds[0] * TICK_HZ)) } }
+  if (somethingNear(b, events) || nothingAtAll(level, b)) return { ...b, stirs: { ...now, since: b.tick, waits: Math.max(now.waits, Math.round(STIRS.gapSeconds[0] * TICK_HZ)) } }
   if (tick - (now.since as number) < now.waits) return now === b.stirs ? b : { ...b, stirs: now }
 
   const dice = createRng(level.seed).fork(`stirs:${now.count}`)

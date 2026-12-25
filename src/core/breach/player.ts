@@ -4,7 +4,7 @@ import type { PenId, SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import { blockerKindOf, levelColliders } from '../../level/geometry.ts'
 import { GROUND, PLAYER } from '../data/breach.ts'
-import { BODY } from '../data/animals.ts'
+import { BODY, SHOULDER } from '../data/animals.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import { SPECIES } from '../data/species.ts'
 import { cellCentreWorld, cellOfWorld } from '../ids.ts'
@@ -23,9 +23,10 @@ import * as exact from '../geom/exactMath.ts'
 
 /**
  * One tick of movement with `moveCircle` against `levelColliders(level)`. Returns the new player and the cells walked. `led`: your hands are taking you through a gate or
- * up a ladder (rooms.ts), so that nothing over the place you are at that moment makes you duck. `gone`: what stood here and does not any more (tunnels.ts goneOf).
+ * up a ladder (rooms.ts), so that nothing over the place you are at that moment makes you duck. `gone`: what stood here and does not any more (tunnels.ts goneOf). `bolted`: whose door below does not open (roomDoors.ts). `flees`: something is after him, and an edge
+ * holds him no longer than it must (HEIGHTS.lip).
  */
-export function movePlayer(level: BreachLevel, player: PlayerState, input: FirstPersonInput, dt: number, led = false, gone: ReadonlySet<string> = NONE): { readonly player: PlayerState; readonly walkedCells: number } {
+export function movePlayer(level: BreachLevel, player: PlayerState, input: FirstPersonInput, dt: number, led = false, gone: ReadonlySet<string> = NONE, bolted?: PenId, flees = false): { readonly player: PlayerState; readonly walkedCells: number } {
   const over = level.heights !== undefined && player.underground === null
   // Under a low deck or in a culvert you stay down, whatever you ask for (src/core/ground).
   // (Between two things he is narrower, and no lower.)
@@ -38,14 +39,16 @@ export function movePlayer(level: BreachLevel, player: PlayerState, input: First
   // lane/room (src/contract/room.ts): under the room, below ground is the room and its tunnels; you leave it by a hatch (room.ts).
   const below = zoneBelow(level, player)
   const moved: { readonly at: Vec2; readonly underground: PenId | null; readonly feet?: number; readonly fell?: number; readonly lip?: number } = player.underground === null
-    ? walkAboveGround(level, player, scale(dir, metres), input, dt, gone)
+    ? walkAboveGround(level, player, scale(dir, metres), input, dt, gone, flees)
     : below !== undefined
-      ? { at: walkBelow(below, player.at, scale(dir, metres)), underground: player.underground }
+      ? { at: walkBelow(below, player.at, scale(dir, metres), bolted), underground: player.underground }
       : walkTunnel(level, player.underground, player.at, scale(dir, metres))
 
   const inside = moved.underground === null && !aloft(level, moved) ? insideOf(level, moved.at) : null
   const step = distance(player.at, moved.at)
-  const { winded: _was, feet: _feet, fell: _fell, lip: _lip, ...body } = player
+  const { winded: _was, feet: _feet, fell: _fell, lip: _lip, brink: _brink, ...body } = player
+  // R371: he knows of the edge while he is by it, and once he has let go of the key the next push is meant.
+  const known = moved.lip !== undefined && player.brink === undefined ? { at: player.at } : player.brink, brink = known === undefined || moved.fell !== undefined || distance(known.at, moved.at) > HEIGHTS.lip.knows ? undefined : (moved.lip ?? 0) > 0 ? known : { ...known, anew: true as const }
   const next: PlayerState = {
     ...body,
     ...(winded ? { winded } : {}),
@@ -60,6 +63,7 @@ export function movePlayer(level: BreachLevel, player: PlayerState, input: First
     ...(moved.feet === undefined ? {} : { feet: moved.feet }),
     ...(moved.fell === undefined ? {} : { fell: moved.fell }),
     ...(moved.lip === undefined ? {} : { lip: moved.lip }),
+    ...(brink === undefined ? {} : { brink }),
   }
   // r89: only walking above ground outside stations counts toward the headline's next strike.
   const counts = moved.underground === null && inside === null && player.underground === null
@@ -130,7 +134,7 @@ function standsUp(level: BreachLevel, player: PlayerState): boolean {
   return roofAt(w.land, player.at, feet) >= feet + tall && (clear(PLAYER.radius) || (squeezed(w.set, player.at, rest) && clear(HEIGHTS.past.slim)))
 }
 
-function walkAboveGround(level: BreachLevel, player: PlayerState, delta: Vec2, input: FirstPersonInput, dt: number, gone: ReadonlySet<string>): { at: Vec2; underground: PenId | null; feet?: number; fell?: number; lip?: number } {
+function walkAboveGround(level: BreachLevel, player: PlayerState, delta: Vec2, input: FirstPersonInput, dt: number, gone: ReadonlySet<string>, flees: boolean): { at: Vec2; underground: PenId | null; feet?: number; fell?: number; lip?: number } {
   const from = player.at
   // r73: holding use at an open tunnel's hatch or lab door takes you underground.
   if (input.use) {
@@ -158,9 +162,10 @@ function walkAboveGround(level: BreachLevel, player: PlayerState, delta: Vec2, i
   // Up nothing higher than your waist, where a cut's side has no wall of its own either (a stream's bank by a yard's corner).
   if (underFoot(world, at, was) > was + HEIGHTS.clamber.metres + 1e-6 && underFoot(world, from, was) <= was + HEIGHTS.step) return { at: from, underground: null, feet: settled(world, from, was, dt) }
   const drops = (p: Vec2): boolean => underFoot(world, p, was) < was - HEIGHTS.lip.from
-  if (player.fell === undefined && !(input.sprint && !input.crouch && player.sprintLeft > 0) && drops(at) && !drops(from)) {
+  if (player.fell === undefined && drops(at) && !drops(from)) {
     const lip = input.moveZ > 0 && Math.abs(input.moveX) <= input.moveZ ? (player.lip ?? 0) + dt : 0
-    if (lip < HEIGHTS.lip.seconds) {
+    const L = HEIGHTS.lip, runs = input.sprint && !input.crouch && player.sprintLeft > 0
+    if (lip < (player.brink?.anew === true ? L.anew : runs ? (flees && input.moveZ > 0 ? 0 : L.run) : flees ? L.flees : L.seconds)) {
       // Along it he goes on.
       const held = [{ x: delta.x, z: 0 }, { x: 0, z: delta.z }].map((d) => clampToBounds(level, slideStep(world.set, from, d, stopsAt(world, from, was, tall)))).filter((p) => !drops(p))
         .sort((p, q) => distance(q, from) - distance(p, from))[0] ?? from
@@ -357,6 +362,8 @@ export function wrapAngle(a: number): number {
  */
 export function bodyOf(kind: Actor['kind']): { readonly wide: number; readonly half: number } | null {
   if (kind === 'velociraptor' || kind === 'dilophosaurus') return { wide: BODY[kind], half: 0 }
+  // R371: a diplodocus is over his head, and its legs are what he meets.
+  if (kind === 'diplodocus') return SHOULDER.legs
   if (kind === 'compy' || SPECIES[kind].breach.role.kind !== 'large') return null
   const [across, , long] = assetSpec(kind === 'tyrannosaurus' ? 'animal.apex' : `animal.${kind}`).size
   const wide = across / 2 + BODY.largeOver

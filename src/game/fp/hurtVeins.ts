@@ -10,8 +10,11 @@
 const PERIOD = 120 / 104
 /** Seconds it takes to be gone once you are mended. */
 const MEND = 1
-/** Between these seconds after the blow it draws back by so much of its reach and its strength. */
-const STAYS = { from: 5, to: 13, reach: 0.42, strength: 0.14, /** Its haze only this far in then. */ edge: [0.06, 0.34] } as const
+/** So long it stands well into the picture, and so long it takes to draw back from there. */
+const STRONG = 9
+const DRAWS = 4
+/** Drawn back, its haze is only so far in from the edge, in shares of its depth (R372: a wound lasts till he has seen to it, for minutes). */
+const EDGE = [0.06, 0.34] as const
 
 export interface HurtVeins {
   readonly rgba: Uint8ClampedArray<ArrayBuffer>
@@ -105,15 +108,15 @@ export function createHurtVeins(width: number, height: number): HurtVeins {
       // Lub, and a smaller dub; stopped half full for whoever asks for less motion.
       const beat = reducedMotion ? 0.5 : Math.max(Math.exp(-phase * 5), 0.62 * Math.exp(-Math.max(0, phase - 0.28) * 6) * Number(phase > 0.28))
       const blow = Math.exp(-seconds * 2.2)
-      // R372: a wound lasts until he has seen to it, minutes of it ("the red veins stay for minutes and hide the edge of the picture", far-5): it draws back to the very edge, and stays.
-      const old = smooth(STAYS.from, STAYS.to, seconds)
-      const reach = (0.74 - STAYS.reach * old + (0.2 - 0.08 * old) * beat + 0.4 * blow) * going
-      const strength = (0.78 - STAYS.strength * old + 0.16 * beat + 0.1 * blow) * going
-      const key = `${Math.round(reach * 40)}|${Math.round(strength * 40)}|${Math.round(old * 30)}`
+      // R371 (far-5, 155: "dramatic for ten seconds, then in the way"): then it draws back to the very edge, and beats there until he is mended.
+      const back = smooth(STRONG, STRONG + DRAWS, seconds)
+      const reach = (0.74 + 0.2 * beat + 0.4 * blow) * going * (1 - 0.66 * back)
+      const strength = (0.78 + 0.16 * beat + 0.1 * blow) * going * (1 - 0.12 * back)
+      const key = `${Math.round(reach * 40)}|${Math.round(strength * 40)}|${Math.round(back * 30)}`
       if (key === drawn) return false
       drawn = key
       for (let i = 0; i < n; i++) {
-        const h = haze[i]! * strength * (1 - smooth(0.72, 1.12, deep[i]! / Math.max(reach, 1e-3))) * (1 - old * smooth(STAYS.edge[0]!, STAYS.edge[1]!, edge[i]!))
+        const h = haze[i]! * strength * (1 - smooth(0.72, 1.12, deep[i]! / Math.max(reach, 1e-3))) * (1 - back * smooth(EDGE[0], EDGE[1], edge[i]!))
         const v = vein[i]! * strength * (1 - smooth(0.7, 1.02, along[i]! / Math.max(reach, 1e-3)))
         const a = 1 - (1 - h) * (1 - 0.92 * v)
         const o = i * 4

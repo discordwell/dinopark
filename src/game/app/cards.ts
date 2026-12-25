@@ -1,7 +1,6 @@
 /** Unit `shell`. The cards: demo day, the IPO bell and the bridge card, the ending. Plain DOM panels. */
 import type { CardView } from '../../contract/view.ts'
-import { cards, street } from '../../assets/looks/brochure/ui/cards.ts'
-import { detail } from '../../assets/looks/brochure/ui/detail.ts'
+import { cards } from '../../assets/looks/brochure/ui/cards.ts'
 import { hasPicture, showLastPicture } from '../builder/snapshot.ts'
 import type { MountCard } from '../screens.ts'
 import { NIGHT_OVER } from '../../core/view/help.ts'
@@ -41,13 +40,6 @@ const CARD_CSS = `
 .card .print svg{display:block;width:100%;height:100%}
 .card .beside{display:flex;gap:18px;align-items:flex-start}
 .card .beside>.copy{flex:1;min-width:0}
-/* 2026-12-24 (new-1: "a little fast and a little bright" after the roaring): it is still night when it comes, and it comes slowly out of the dark; the bright morning is behind its button. */
-.card[data-card='ending']{--stock:#0a1318;--ink:#b9c4bd;--sea:#8fb0ac;border-color:#22323a;box-shadow:none;animation:night-card 2.6s ease 1.4s both}
-.card[data-card='ending'] .print{filter:brightness(.36) saturate(.5)}
-.card[data-card='ending'] .face{filter:brightness(.6) saturate(.6)}
-.card[data-card='ending'] ul.deaths li{color:#d3a698}
-.card[data-card='ending'] button.primary{background:#16262d;color:#cfd8cf;border-color:#33464e;box-shadow:none}
-@keyframes night-card{from{opacity:0}to{opacity:1}}
 @container page (max-width:620px){.card .beside{flex-direction:column}}
 .card[data-card] button.primary:focus-visible{outline:3px solid var(--gold)}
 `
@@ -57,9 +49,6 @@ const holdMouse = (canvas: HTMLCanvasElement): void => void Promise.resolve(canv
 
 /** The ending card's button when the night hands the park back (round fourteen): the morning after, in the same park. */
 export const TO_THE_MORNING = 'To the morning'
-/** The help line under an ending card whose button is the morning (help.ts's line names NIGHT_OVER). */
-export const READ_THEN_MORNING = `That was the night: read your fate, then press '${TO_THE_MORNING}'.`
-
 /**
  * A card with one button: continue on demo day and the IPO; at the ending, the morning after (`morning`,
  * when the night came from the player's park), or else play again. The ending takes no input.
@@ -78,7 +67,22 @@ export const mountCard = ((host, morning: (() => void) | null = null) => {
   host.overlay.append(style, panel)
   let shown = ''
 
-  const render = (view: CardView): void => {
+  let ended: (() => void) | null = null, away = false
+
+  /** A night's end has the whole window and no box (R370, nightEnd.ts), which is fetched only then; black until it is here. */
+  const renderEnd = (view: Extract<CardView, { readonly card: 'ending' }>): void => {
+    panel.remove()
+    backdrop.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;filter:brightness(0);background:#000;pointer-events:none'
+    const button = element('button', 'primary', morning ? TO_THE_MORNING : NIGHT_OVER)
+    button.onclick = morning ?? (() => location.reload())
+    void import('./nightEnd.ts').then(({ showNightEnd }) => {
+      if (away) return
+      ended?.()
+      ended = showNightEnd(host.overlay, view, button)
+    })
+  }
+
+  const render = (view: Exclude<CardView, { readonly card: 'ending' }>): void => {
     const button = element('button', 'primary')
     const parts: HTMLElement[] = [element('h1', '', view.title), list('lines', view.lines)]
     switch (view.card) {
@@ -103,36 +107,11 @@ export const mountCard = ((host, morning: (() => void) | null = null) => {
           host.act({ act: 'ipo', input: { kind: 'continue' } })
         }
         break
-      case 'ending':
-        panel.dataset.outcome = 'ending'
-        if (view.deaths.length) {
-          const dead = list('deaths', view.deaths)
-          // Edited by look, round twenty-three (2026-12-19, the brief's leftover: "the faces beside the named dead on
-          // the ending card"): each named man's face from the night's row before his line (CardView.faces).
-          dead.querySelectorAll('li').forEach((li, i) => {
-            const face = view.faces?.[i]
-            const picture = face == null ? undefined : detail[face]?.night
-            if (picture === undefined) return
-            const i_ = element('i', 'face')
-            i_.innerHTML = picture
-            i_.style.cssText = 'display:inline-block;width:2em;height:2em;vertical-align:middle;margin-right:.5em;border-radius:50%;overflow:hidden'
-            i_.querySelector('svg')?.setAttribute('style', 'display:block;width:100%;height:100%')
-            li.prepend(i_)
-          })
-          parts.push(element('h2', '', 'The dead'), dead)
-        }
-        if (view.living !== undefined) parts.push(element('p', 'living', view.living))
-        if (view.score !== null) parts.push(element('p', 'score', view.score))
-        button.textContent = morning ? TO_THE_MORNING : NIGHT_OVER
-        button.onclick = morning ?? (() => location.reload())
-        break
     }
     panel.dataset.card = view.card
-    // Behind the ending's card is the night it came out of.
-    if (view.card === 'ending') backdrop.style.cssText += ';filter:brightness(.07) saturate(.5);background:#010304'
     // Astra's print for the card (ui/cards.ts), beside the copy: how the round went, or how the night ended.
     const print = element('figure', 'print')
-    print.innerHTML = view.card === 'demoDay' ? cards.demoDay[view.passed ? 'passed' : 'failed'] : view.card === 'ipo' ? cards.ipo[view.outcome] : view.there !== undefined ? street(view.there) : cards.ending[view.out ?? view.ending]
+    print.innerHTML = view.card === 'demoDay' ? cards.demoDay[view.passed ? 'passed' : 'failed'] : cards.ipo[view.outcome]
     print.style.margin = '0'
     const copy = element('div', 'copy')
     copy.append(...parts, button)
@@ -147,9 +126,12 @@ export const mountCard = ((host, morning: (() => void) | null = null) => {
       const json = JSON.stringify(view)
       if (json === shown) return
       shown = json
-      render(view)
+      if (view.card === 'ending') renderEnd(view)
+      else render(view)
     },
     dispose: () => {
+      away = true
+      ended?.()
       panel.remove()
       style.remove()
       backdrop?.remove()

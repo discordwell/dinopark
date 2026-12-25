@@ -9,7 +9,7 @@ import { stoodStill } from './cableways.ts'
 import { stoodAgain } from './train.ts'
 import type { Actor, ActorAttention, BreachState, FirstPersonInput, PlayerState } from '../../contract/breach.ts'
 import type { GameEvent } from '../../contract/game.ts'
-import type { Tick } from '../../contract/ids.ts'
+import type { PenId, Tick } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { RoomMove, RoomsNight, ZoneHatch, ZoneNight, ZoneRoom } from '../../contract/room.ts'
 import { HUNTER_SIGHT } from '../data/animals.ts'
@@ -23,9 +23,11 @@ import { mend } from './hits.ts'
 import { wrapAngle } from './player.ts'
 import { startRoom } from './room.ts'
 import { doneIn, hallWorkOf } from './hallAt.ts'
+import { nobodyComes, swungIn } from './sirens.ts'
 import { HALL_WORK } from '../data/halls.ts'
-import { doorsMoved } from './roomDoors.ts'
-import { clearBelow, type HatchAt, hatchesOf, holderOf, inTheRoom, keptPenOf, tunnelWay, zoneBelow } from './roomPlace.ts'
+import { SIREN } from '../data/sirens.ts'
+import { boltsBehind, doorsMoved } from './roomDoors.ts'
+import { clearBelow, type HatchAt, hatchesOf, hatchOfPen, holderOf, inTheRoom, keptPenOf, tunnelWay, zoneBelow } from './roomPlace.ts'
 import { packsInEarshot, socketsDone, socketsOf } from './power.ts'
 import { triedAs } from './locked.ts'
 import { usableOf, type Usable, type UsableFrom } from './usable.ts'
@@ -45,6 +47,9 @@ const ticks = (seconds: number): number => Math.round(seconds * TICK_HZ)
 export function startRooms(rooms: readonly ZoneRoom[], tick: Tick): RoomsNight {
   return { zones: rooms.map((r): ZoneNight => ({ ...startRoom(r, tick), stirred: r.hatches.map(() => 0), risen: r.hatches.map((h) => (h.hold === 'held' ? tick : null)) })) }
 }
+
+/** The pen whose door is bolted in the hall he is under, if one is (roomDoors.ts boltsBehind). */
+export const boltedUnder = (level: BreachLevel, b: Pick<BreachState, 'player' | 'rooms'>): PenId | undefined => { const z = hatchOfPen(level, b.player.underground)?.zone; return z === undefined ? undefined : b.rooms?.zones[z]?.bolted }
 
 const withZone = (n: RoomsNight, z: number, to: Partial<ZoneNight>): RoomsNight => ({ ...n, zones: n.zones.map((x, i) => (i === z ? { ...x, ...to } : x)) })
 const at = <T>(list: readonly T[], i: number, to: T): readonly T[] => list.map((x, k) => (k === i ? to : x))
@@ -275,7 +280,7 @@ export function stepRooms(level: BreachLevel, before: Pick<BreachState, 'player'
 
   // ---- the room
   const room = zoneBelow(level, s.player)
-  n = room === undefined ? shutBehind(n) : { ...n, doors: doorsMoved(room, before.player.underground === null ? undefined : n.doors, s.player.at, TICK_SECONDS, events) }
+  n = room === undefined ? shutBehind(n) : { ...n, doors: doorsMoved(room, before.player.underground === null ? undefined : n.doors, s.player.at, TICK_SECONDS, events, boltedUnder(level, b), swungIn(room, n.zones[level.rooms.indexOf(room)]!, tick, s.player.underground, s.player.at)) }
   const isIn = room !== undefined && inTheRoom(room, s.player.at)
   if (isIn) {
     const z = level.rooms.indexOf(room)
@@ -400,8 +405,10 @@ export function windAllClear(level: BreachLevel, b: BreachState, use: boolean, e
   const here = works?.kind === 'crank' ? works.zone : null
   let s = b
   b.rooms.zones.forEach((zone, z) => {
-    if (zone.thrownAt !== undefined || (z !== here && zone.lever === 0)) return
     const room = level.rooms[z]!
+    // R371: the third siren's answers over, what lives there comes, as to any other.
+    if (room.siren === 'answered' && zone.thrownAt !== undefined && s.tick === zone.thrownAt + ticks(SIREN.answered.last)) s = { ...calledUp(level, s, z), horn: { at: room.mast.at, left: 1, next: tickOf(s.tick + 1), metres: ALL_CLEAR.earshotMetres } }
+    if (zone.thrownAt !== undefined || (z !== here && zone.lever === 0)) return
     const mast = room.mast.at
     if (z !== here) {
       const left = Math.max(0, zone.lever - TICK_SECONDS * ALL_CLEAR.fallsShare)
@@ -417,14 +424,18 @@ export function windAllClear(level: BreachLevel, b: BreachState, use: boolean, e
       return
     }
     const wound = upTo(ALL_CLEAR.seconds, zone.lever)
-    const share = wound / ALL_CLEAR.seconds
+    const share = wound / ALL_CLEAR.seconds, { siren } = room
     const loud = wound >= ALL_CLEAR.heardFromSeconds
     events.push(...(share < 1 ? [{ kind: 'leverHold' as const, share }] : []), { kind: 'clearSiren', zone: z, share, at: mast })
+    if (siren === 'dark' && share >= SIREN.dark.sinks[0] && zone.lever / ALL_CLEAR.seconds < SIREN.dark.sinks[0]) events.push({ kind: 'lampsSink', at: room.room.at })
     s = { ...s, rooms: withZone(s.rooms!, z, { lever: wound, ...(loud ? { soundedAt: s.tick } : {}) }) }
-    if (loud) s = calledUp(level, s, z)
+    // R371: by its place in his night. The last one nobody comes to; the one that is answered, not before its note stands.
+    const comes = siren !== 'nobody' && siren !== 'answered'
+    if (loud && comes) s = calledUp(level, s, z)
+    if (loud && siren === 'nobody' && zone.lever < ALL_CLEAR.heardFromSeconds) s = nobodyComes(level, s, z)
     // Every callSeconds of winding a call goes out over the ground.
     const call = Math.floor((wound - ALL_CLEAR.heardFromSeconds) / ALL_CLEAR.callSeconds)
-    if (loud && (zone.lever < ALL_CLEAR.heardFromSeconds || call > Math.floor((zone.lever - ALL_CLEAR.heardFromSeconds) / ALL_CLEAR.callSeconds))) {
+    if (loud && comes && (zone.lever < ALL_CLEAR.heardFromSeconds || call > Math.floor((zone.lever - ALL_CLEAR.heardFromSeconds) / ALL_CLEAR.callSeconds))) {
       s = { ...s, horn: { at: mast, left: 1, next: tickOf(s.tick + 1), metres: ALL_CLEAR.earshotMetres } }
     }
     if (share < 1) return
@@ -437,7 +448,9 @@ export function windAllClear(level: BreachLevel, b: BreachState, use: boolean, e
       { kind: 'allClear', zone: z, at: mast, gate: level.way?.town.gate.at ?? mast, done, needed },
       { kind: 'jobPulled', job: room.job, at: mast, packs, done, needed, zone: z },
     )
-    s = { ...s, relaysOn, rooms: withZone(s.rooms!, z, { thrownAt: s.tick }), pulls: [...(s.pulls ?? []), { job: room.job, packs }] }
+    const bolted = boltsBehind(level, room, s.player.underground!), hatch = room.hatches.findIndex((h) => h.pen === bolted)
+    if (bolted !== undefined) events.push({ kind: 'doorBolts', zone: z, hatch, at: room.hatches[hatch]!.mouth })
+    s = { ...s, relaysOn, rooms: withZone(s.rooms!, z, { thrownAt: s.tick, ...(bolted === undefined ? {} : { bolted }) }), pulls: [...(s.pulls ?? []), { job: room.job, packs }] }
   })
   return s
 }

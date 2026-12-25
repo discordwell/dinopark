@@ -22,7 +22,7 @@ export const ROOM_ART = {
    * The pressure door where a tunnel meets the room: its way through is `half` to each side of its middle, in a bulkhead `deep` metres into the tunnel. It goes up as you
    * come within `opens` metres of its sill, in `seconds`, by when one who runs is not there yet, and comes down once you are `shuts` off.
    */
-  door: { half: 1.16, deep: 0.42, opens: 3.4, shuts: 4.6, seconds: 0.5 },
+  door: { half: 1.16, deep: 0.42, opens: 3.4, shuts: 4.6, seconds: 0.5, /** R371: the door he came by is bolted behind him only where so many others are left to go out by. */ waysLeft: 2 },
   /** The all-clear stands this far out from its wall by its own origin (keeper.clear: its back at Z -0.70). */
   clearBack: 0.7,
   /**
@@ -38,7 +38,7 @@ export const ROOM_ART = {
   /** The lid's share open: a hand's width, how long it takes to come up to it, and when, E held on, it swings right up. */
   lid: { ajar: 0.03, seconds: 0.25, swingsAt: 0.4 },
   /** Lights under the ground: amber lamps in the dark, no fog bank, no mist, a weaker light at the eye. */
-  light: { ambient: 0.07, lambert: 0.03, eye: 0.34, bank: 0, dyed: 0.85 },
+  light: { ambient: 0.07, lambert: 0.03, eye: 0.34, bank: 0, dyed: 0.85, /** R371: what of these is left with every lamp out. */ dark: 0.2 },
 } as const
 
 /** The hatch's variant with its well open under it, in place of the picture of one that a hatch far off has (zone.hatch). */

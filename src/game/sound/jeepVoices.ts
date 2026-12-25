@@ -82,6 +82,19 @@ export const JEEP_VOICE: Readonly<Record<JeepCue, (s: Strike) => void>> = {
   'jeep.idles': (s) => motor(into(s, J.motor.idles.level), J.motor.idles, 0),
   'jeep.rolls': (s) => motor(into(s, J.motor.rolls.level), J.motor.rolls, 0.16),
   'jeep.drives': (s) => motor(into(s, J.motor.drives.level), J.motor.drives, 0.36),
+  'jeep.bites': (s) => {
+    const v = J.bites, i = into(s, v.level), e = envelope(s.ctx), f = filter(s.ctx, 'bandpass', v.hz[0]!, 0.9)
+    f.frequency.linearRampToValueAtTime(v.hz[1]!, s.t + v.seconds)
+    swell(e.gain, s.t, 1, 0.05, v.seconds, 0.3)
+    noise(s, s.t, v.seconds + 0.05).connect(f).connect(e).connect(i.out)
+    for (let k = 0; k < v.stones; k++) { const t = s.t + v.seconds * s.rng(), g = envelope(s.ctx); strike(g.gain, t, 0.35 * s.rng(), 0.003, 0.03); noise(s, t, 0.05).connect(filter(s.ctx, 'bandpass', v.stoneHz * (0.7 + 0.7 * s.rng()), 7)).connect(g).connect(i.out) }
+  },
+  'jeep.verge': (s) => {
+    const v = J.verge, i = into(s, v.level), e = envelope(s.ctx)
+    swell(e.gain, s.t, 0.9, 0.08, v.seconds, 0.4)
+    noise(s, s.t, v.seconds + 0.05).connect(filter(s.ctx, 'lowpass', v.hz * 2.4, 0.8)).connect(tremolo(s, 17, 0.7, v.seconds)).connect(e).connect(i.out)
+    for (let k = 0; k < v.thuds; k++) { const t = s.t + (v.seconds * (k + 0.5 * s.rng())) / v.thuds, g = envelope(s.ctx), o = osc(s, 'sine', v.thudHz, t, 0.2); strike(g.gain, t, 0.8, 0.005, 0.14); o.connect(g).connect(i.out) }
+  },
   'jeep.brakes': (s) => {
     const v = J.brakes, i = into(s, v.level), e = envelope(s.ctx), o = osc(s, 'sawtooth', v.hz[0], s.t, v.seconds)
     o.frequency.linearRampToValueAtTime(v.hz[1], s.t + v.seconds)
