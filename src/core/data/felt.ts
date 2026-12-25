@@ -20,7 +20,7 @@ export const FELT = {
   /** It is about so far from him, and nothing else is awake to him within `clearMetres`. */
   metres: [30, 190],
   clearMetres: 34,
-  treads: { at: [0, 2, 3.8, 5.4, 6.8, 11.2] as readonly number[], loud: [0.42, 0.55, 0.7, 0.86, 1, 0.6] as readonly number[], /** Heard as from so far off, the way it is. */ from: 15, dips: 0.055, dipSeconds: 0.34, lamps: { metres: 60, seconds: 0.16 } },
+  treads: { at: [0, 2, 3.8, 5.4, 6.8, 11.2] as readonly number[], loud: [0.42, 0.55, 0.7, 0.86, 1, 0.6] as readonly number[], /** Heard as from so far off, the way it is. */ from: 15, dips: 0.085, dipSeconds: 0.5, lamps: { metres: 60, seconds: 0.16 } },
   hush: { seconds: 11, breathAt: 5.6, breathFrom: 13, lies: 70, treadAt: 9.6 },
   /** So long after it was first looked for a place to cross his way, it calls instead. */
   crossSeconds: 260,
