@@ -153,11 +153,10 @@ function walkAboveGround(level: BreachLevel, player: PlayerState, delta: Vec2, i
   const asked = length(delta), ahead = asked > 0 ? add(from, scale(delta, 0.12 / asked)) : from
   // On what is low he leans first, and is not led round it; then he is up on it before he goes on. Until 2026-12-25 he went on at half his pace while his feet came up, and so through whatever it was.
   const against = input.crouch || asked === 0 ? [] : collidersIn(world.set, { min: { x: ahead.x - R, z: ahead.z - R }, max: { x: ahead.x + R, z: ahead.z + R } }, meets).filter((c) => signedDistance(c.shape, ahead).distance < R)
-  const leans = against.length > 0 && against.every((c) => getsOver(c, ground))
-  if (leans && (player.stoppedMetres ?? 0) >= HEIGHTS.past.leans) {
-    const feet = Math.min(Math.max(...against.map(topOf)), was + HEIGHTS.clamber.speed * dt)
-    if (roofAt(world.land, from, was) >= feet + tall) return { at: from, underground: null, feet }
-  }
+  // Only where there is room for him on it: with a bridge over it or a second thing behind he came up, met that, and sank, again and again.
+  const up = Math.max(...against.map(topOf)), upThere = stopsAt(world, from, up, tall)
+  const leans = against.length > 0 && against.every((c) => getsOver(c, ground)) && roofAt(world.land, from, was) >= up + tall && collidersIn(world.set, { min: { x: ahead.x - R, z: ahead.z - R }, max: { x: ahead.x + R, z: ahead.z + R } }, (c) => upThere(c) && !bearsHim(c, up) && !gone.has(c.id)).every((c) => signedDistance(c.shape, ahead).distance >= R - 0.02)
+  if (leans && (player.stoppedMetres ?? 0) >= HEIGHTS.past.leans) return { at: from, underground: null, feet: Math.min(up, was + HEIGHTS.clamber.speed * dt) }
   const gap = squeezed(world.set, from, meets)
   const plain = gap ? moveCircle(world.set, from, scale(delta, HEIGHTS.past.pace), HEIGHTS.past.slim, meets).position : slideStep(world.set, from, delta, meets)
   const by = asked > 0 && !leans && dot(sub(plain, from), delta) / asked < asked * 0.3 ? pastThings(world.set, from, delta, meets, !input.crouch) : null
