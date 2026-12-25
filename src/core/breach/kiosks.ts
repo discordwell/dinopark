@@ -44,9 +44,9 @@ export function withKiosks(level: BreachLevel, laid: readonly LooseRounds[], sta
   for (const t of chosen) {
     const i = goes.shift()
     if (i !== undefined) { out[i] = { ...out[i]!, ...at(t) }; continue }
-    const most = out.reduce((a, r) => (r.kiosk === undefined && r.rounds > a.rounds ? r : a), { id: -1, rounds: KIOSKS.leaves })
-    if (most.id < 0) break
-    const from = out.findIndex((r) => r.id === most.id), left = most.rounds - 1
+    const from = out.reduce((a, r, n) => (r.kiosk === undefined && r.rounds > (out[a]?.rounds ?? KIOSKS.leaves) ? n : a), -1)
+    if (from < 0) break
+    const left = out[from]!.rounds - 1
     out[from] = { ...out[from]!, rounds: left, what: left >= LOOSE.box ? 'box' : 'rounds' }
     out.push({ id: out.length, ...at(t), what: 'rounds', rounds: 1 })
   }
