@@ -119,6 +119,8 @@ export function playNight(seed: number, days: number, way: Way, most: number) {
     else if (b.player.jeep !== undefined) n.jeep++
     if (hunters(b).some((a) => distance(a.at, b.player.at) < 20)) n.near++
     if (b.prowl?.some((m) => (m as { does?: string }).does === 'hunts' || (m as { hunt?: unknown }).hunt !== undefined)) n.chased++
+    // Stuck: the scripted feet find no way on. What came before it counts, and the row says where.
+    if (leg.ticks > 25 * 60 * TICK_HZ) { done(); return { ...row('stuck'), stuckAt: [Math.round(b.player.at.x), Math.round(b.player.at.z)], below: b.player.underground !== null, rooms: JSON.stringify(b.rooms).slice(0, 600) } }
     if (!legOver(act)) continue
     done()
     act = nextLeg(isle, act)
