@@ -128,7 +128,7 @@ export function downGlass(m: Cut) {
   m.panel('#fff7c6', 0, 0, 0, 2.1, 2.1)
   shapeWell(m)
   for (const [r, y, col] of [[0.66, 0.05, '#b9ac74'], [0.6, 0.06, '#f3dc9c'], [0.47, 0.1, '#a89a62'], [0.42, 0.11, '#ffeeba'], [0.3, 0.15, '#8f8350'], [0.26, 0.155, '#fffbe2']] as const)
-    m.at([0, y, 0.004 + (0.7 - r) * 0.01], 0, () => m.disc(col, 0, 0, 0, r, r, 14), 1, 0, Math.PI / 2)
+    m.at([0, y, 0.004 + (0.7 - r) * 0.01], 0, () => m.disc(col, 0, 0, 0, r, r, 8), 1, 0, Math.PI / 2)
   // Its two rails draw together as they go down, the rungs closer and closer.
   const x = (y: number): number => 0.36 - 0.2 * ((y + 0.95) / 1.15)
   for (const s of [-1, 1]) for (let k = 0; k < 4; k++) {
