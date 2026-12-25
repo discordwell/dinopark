@@ -11,49 +11,55 @@ export const ROBBED = 120
 export const CARBINE = 140
 
 const plate = '#97a49d', iron = '#243235', steel = '#819591', black = '#10191e'
-const brass = ['#ce8424', '#eaa131', '#ffe27b', '#cc8122', '#f2ac35', '#ffda63'] as const
+const brass = ['#c87711', '#ed9f1c', '#ffd248', '#c47112', '#eda721', '#ffdb59'] as const
 
 // A shoulder, a short straight neck, then the copper point. The heel and the primer
 // only show on the rounds that have rolled out of the clips. All take the hut's light.
 function cartridge(m: Cut, loose = false) {
   m.lathe((i, j) => j === 1 ? '#ffcd53' : brass[i]!, [
-    [0, 0.037, 0.037], [0.169, 0.035, 0.035], [0.193, 0.022, 0.022], [0.222, 0.022, 0.022],
+    [0, 0.041, 0.041], [0.167, 0.04, 0.04], [0.19, 0.024, 0.024], [0.222, 0.024, 0.024],
   ], 6, false)
-  const neck = ring(6, (s, c) => [0.022 * s, 0.222, 0.022 * c])
+  const neck = ring(6, (s, c) => [0.024 * s, 0.222, 0.024 * c])
   for (let i = 0; i < 6; i++) {
-    m.tri(i % 3 === 2 ? '#b25c36' : '#77371f', neck[i]!, neck[(i + 1) % 6]!, [0, 0.306, 0])
+    m.tri(i % 3 === 2 ? '#a44927' : '#5c281a', neck[i]!, neck[(i + 1) % 6]!, [0, 0.312, 0])
   }
   if (loose) {
-    m.lathe((_, j) => j ? '#754121' : '#ffd96a', [[-0.018, 0.039, 0.039], [-0.006, 0.039, 0.039], [0, 0.036, 0.036]], 6, false)
-    m.disc('#db993d', 0, -0.018, 0, 0.039, 0.039, 6)
-    m.disc('#674024', 0, -0.02, 0, 0.015, 0.015, 6)
+    m.lathe((_, j) => j ? '#542718' : '#ffd96a', [[-0.026, 0.044, 0.044], [-0.011, 0.044, 0.044], [0, 0.041, 0.041]], 6, false)
+    m.disc('#db993d', 0, -0.026, 0, 0.044, 0.044, 6)
+    m.disc('#674024', 0, -0.028, 0, 0.015, 0.015, 6)
   }
 }
 
-// The first two rounds are in the middle clip, the third lies across the front.
-// Leave daylight between the clips and a clear outline above the lip, even side-on.
+// The order in which each place fills. The third and fifth have come loose.
+const clips = [
+  [0, -0.056, [4, 1, 2, 6]],
+  [-0.357, -0.144, [9, 7, 8, 10]],
+  [0.357, -0.144, [13, 11, 12, 14]],
+] as const
+
 function load(m: Cut, rounds: number) {
-  for (const [x, z, first] of [[0, -0.048, 0], [-0.352, -0.132, 6], [0.352, -0.132, 10]] as const) {
-    const count = first ? rounds - first : rounds - Math.min(2, Math.max(0, rounds - 2))
-    if (count <= 0) continue
-    m.box(iron, x, 0.705, z, 0.338, 0.082, 0.123)
-    m.panel(steel, x, 0.731, z + 0.063, 0.338, 0.014)
-    for (const dx of [-0.041, 0.041, -0.123, 0.123].slice(0, count)) {
-      m.at([x + dx, 0.688, z], 0, () => cartridge(m), 1, -0.25, -0.37)
+  // The last clip takes its dark packing with it, baring the steel underneath.
+  m.at([0, 0.694, 0], 0, () => m.panel('#151d1c', 0, 0, 0, 1.08, 0.68), 1, 0, -PI / 2)
+  for (const [x, z, slots] of clips) {
+    if (rounds < slots[1]) continue
+    m.box(iron, x, 0.722, z, 0.351, 0.062, 0.13)
+    m.panel(steel, x, 0.742, z + 0.066, 0.351, 0.014)
+    for (const [i, slot] of slots.entries()) {
+      if (rounds < slot) continue
+      m.at([x + (i - 1.5) * 0.088, 0.711, z], 0, () => cartridge(m), 1, -0.37, -0.38)
     }
   }
-  if (rounds >= 3) m.at([-0.41, 0.712, 0.21], 0.37, () => cartridge(m, true), 1, -PI / 2)
-  if (rounds >= 4) m.at([0.43, 0.712, 0.08], 0.49, () => cartridge(m, true), 1, PI / 2)
+  if (rounds >= 3) m.at([-0.46, 0.732, 0.18], 0.42, () => cartridge(m, true), 1, -PI / 2)
+  if (rounds >= 5) m.at([0.096, 0.732, 0.19], 0.64, () => cartridge(m, true), 1, -PI / 2)
 }
 
-// Broadside, butt to the left. The magazine drops between the two raised ends of
-// the front rim. Tip the sights away from the walk so the side shows from above.
+// Rest the comb on the raised rim, with the magazine just over the front.
+// Tip the sights away from the walk so the side shows from above.
 function carbine(m: Cut) {
   const wood = '#ba6432'
-  m.box(iron, -0.3, 0.734, 0.315, 0.073, 0.124, 0.123)
-  m.box(iron, 0.2, 0.76, 0.315, 0.059, 0.176, 0.123)
-  m.at([0, 0.896, 0.296], 0, () => {
-    m.surface = tile.leaflet
+  m.box(iron, -0.357, 0.748, 0.325, 0.102, 0.116, 0.116)
+  m.at([0, 0.899, 0.291], 0, () => {
+    m.surface = tile.enamelRed
     // Heel, comb and wrist of the wooden stock.
     const stock = [[-0.494, -0.117, 0.032], [-0.304, -0.071, 0.026], [-0.245, -0.04, 0.003], [-0.176, -0.053, 0.036]] as const
     for (let i = 1; i < stock.length; i++) {
@@ -63,11 +69,14 @@ function carbine(m: Cut) {
       m.quad('#ae5126', [a, l, -0.037], [b, u, -0.037], [b, u, 0.037], [a, l, 0.037])
       m.quad('#e29755', [a, t, 0.037], [b, v, 0.037], [b, v, -0.037], [a, t, -0.037])
     }
+    m.quad('#ed9641', [-0.488, -0.016, 0.038], [-0.317, 0.013, 0.038], [-0.305, 0.026, 0.038], [-0.488, 0.031, 0.038])
     m.box(black, -0.494, -0.043, 0, 0.023, 0.155, 0.084)
     m.beam(wood, [-0.159, -0.028, 0], [-0.198, -0.158, 0], 0.054, 0.058)
-    m.box(black, -0.038, 0, 0, 0.281, 0.107, 0.095)
-    m.box(iron, 0.164, -0.008, 0, 0.148, 0.082, 0.076)
+    m.box('#253337', -0.038, 0, 0, 0.281, 0.107, 0.095)
+    m.box('#3b4745', 0.164, -0.008, 0, 0.148, 0.082, 0.076)
     m.box(steel, -0.022, 0.031, 0, 0.326, 0.022, 0.099)
+    m.panel(black, -0.04, 0, 0.051, 0.108, 0.03)
+    for (let i = 0; i < 4; i++) m.panel(black, 0.116 + 0.029 * i, -0.008, 0.04, 0.013, 0.046)
     m.box(black, -0.117, 0.069, 0, 0.046, 0.044, 0.045)
     m.box(steel, -0.004, -0.131, 0, 0.094, 0.167, 0.068)
     m.box(black, -0.004, -0.211, 0, 0.11, 0.023, 0.075)
@@ -75,8 +84,10 @@ function carbine(m: Cut) {
     m.panel(steel, -0.1, -0.093, 0, 0.116, 0.013)
     m.panel(steel, -0.122, -0.069, 0, 0.012, 0.04)
     // Blued barrel, foresight and the widened muzzle of fp.rifle.
-    m.box('#27343b', 0.356, 0.009, 0, 0.267, 0.042, 0.042)
+    m.box('#39494d', 0.356, 0.009, 0, 0.267, 0.048, 0.045)
     m.box(black, 0.462, 0.009, 0, 0.079, 0.064, 0.064)
+    m.panel('#b8c4bc', 0.329, 0.023, 0.024, 0.191, 0.019)
+    m.panel(steel, 0.462, 0.026, 0.034, 0.079, 0.022)
     m.box(steel, 0.293, 0.051, 0, 0.023, 0.089, 0.029)
     m.surface = tile.enamel
   }, 1, 0, -0.31)
@@ -107,23 +118,21 @@ function tray(press: Press, rounds: number, robbed: boolean, rifle: boolean): Cu
       m.panel(black, 0, 0.44, 0.584, 0.4, 0.12)
       m.panel(steel, 0, 0.486, 0.587, 0.355, 0.032)
     }
-    m.panel(iron, 0, 0.661, d, 2 * w, 0.078)
-    m.panel(black, 0, 0.66, d - 0.05, 2 * w - 0.1, 0.08)
-    m.quad('#73817c', [-w, 0.7, d], [w, 0.7, d], [w - 0.05, 0.7, d - 0.05], [0.05 - w, 0.7, d - 0.05])
+    m.panel(iron, 0, 0.67, d, 2 * w, 0.1)
+    m.panel(black, 0, 0.67, d - 0.05, 2 * w - 0.1, 0.1)
+    m.quad('#404e4a', [-w, 0.72, d], [w, 0.72, d], [w - 0.05, 0.72, d - 0.05], [0.05 - w, 0.72, d - 0.05])
   })
   const insert = () => {
     m.box(plate, 0, -0.013, 0, 1.099, 0.026, 0.699)
-    for (const x of [-0.352, 0, 0.352]) {
-      const z = x ? -0.132 : -0.048
-      m.at([x, 0.002, z], 0, () => m.panel(black, 0, 0, 0, 0.338, 0.124), 1, 0, -PI / 2)
-    }
+    for (const [x, z] of clips)
+      m.at([x, 0.002, z], 0, () => m.panel(black, 0, 0, 0, 0.351, 0.13), 1, 0, -PI / 2)
   }
   if (robbed) {
-    m.at([0, 0.755, 0], 0, insert, 1, 0.08, 0.56)
+    m.at([0, 0.755, 0], 0, insert, 1, 0.06, 0.41)
     return m
   }
-  m.at([0, 0.672, 0], 0, insert)
-  load(m, rounds)
+  m.at([0, 0.69, 0], 0, insert)
+  if (rounds > 0) load(m, rounds)
   if (rifle) carbine(m)
   return m
 }
@@ -181,7 +190,7 @@ export default define('station.ammo', (press, variant) =>
     if (clip === 'closed') return [[0.538, 0.768, 0.4, -0.05]]
     if (variant >= TRAY) {
       const loaded = variant >= CARBINE ? variant > CARBINE : variant > TRAY && variant < ROBBED
-      return loaded ? [[-0.28, 1.07, 0.24, 0.53]] : []
+      return loaded ? [[0.14, 1.07, 0.58, 0.57]] : []
     }
     return [[0, 0.839, 0.379, 0.28], [0.538, 0.768, 0.4, 0.05]]
   },

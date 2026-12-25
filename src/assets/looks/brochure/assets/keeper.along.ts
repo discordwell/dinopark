@@ -35,7 +35,7 @@ function shelf(m: Cut, x: number, y: number, long: number, col: string = K.steel
 // The blunt end is a little fuller. Six rings between two single points, so even the egg
 // lying right over on its side has a round outline at both ends.
 const shell = [[-0.145, 0.05], [-0.103, 0.089], [-0.045, 0.109], [0.02, 0.105], [0.082, 0.085], [0.134, 0.05]] as const
-const ivory = '#fff1cc', buff = '#d9bc87', fleck = '#845132'
+const ivory = '#ffcd82', buff = '#d18b4a', fleck = '#794223'
 
 function egg(m: Cut, lean: number, seed: number, cracked: boolean) {
   // Interpolate on the facet itself so the flecks and the broken edge follow the shell.
@@ -51,7 +51,10 @@ function egg(m: Cut, lean: number, seed: number, cracked: boolean) {
       m.tri(buff, [0, -0.16, 0], point(i + 1, 0), point(i, 0))
       m.tri(ivory, point(i, 5), point(i + 1, 5), [0, 0.16, 0])
       for (let j = 0; j < 5; j++) {
-        const col = (i * 7 + j * 3 + seed) % 11 < 3 ? buff : ivory
+        // Paint the fall of the strip on the upward side, whichever way the egg lies.
+        const [x, y] = point(i, j, 0.5, 0.5)
+        const up = y * Math.cos(lean) + x * Math.sin(lean)
+        const col = up < -0.054 || (i * 7 + j * 3 + seed) % 11 < 2 ? buff : ivory
         m.quad(col, point(i, j), point(i + 1, j), point(i + 1, j + 1), point(i, j + 1))
       }
     }
@@ -84,9 +87,10 @@ function nest(m: Cut, x: number, y: number, seed: number, lean?: number) {
     // Broken straws cross one another around the hollow. One bed has been trodden flat.
     m.at([0, 0, 0], 0, () => {
       for (let i = 0; i < 14; i++) {
-        const rise = lean === undefined ? 0.016 : 0.067 + ((i * 3 + seed) % 5) * 0.009
+        const rise = lean === undefined ? 0.011 : 0.058 + ((i * 3 + seed) % 5) * 0.009
         m.at([0, 0, 0], (i + seed * 0.3) * PI / 7, () => {
-          m.tri(i % 3 ? straw : '#f1c460', [-0.115, 0, 0.13], [0.066, 0.01, 0.08], [i % 2 ? -0.12 : 0.13, rise, 0.155])
+          m.tri(i % 3 ? '#ca8128' : '#ffc84f', [-0.115, 0, 0.13], [0.066, 0.01, 0.08], [i % 2 ? -0.12 : 0.13, rise, 0.155])
+          if (i % 4 === 0) m.tri('#ffcf69', [-0.127, rise, 0.14], [-0.109, rise * 0.7, 0.15], [0.14, rise * 0.35, 0.14])
         })
       }
     }, [1.16, 1, 0.76])
@@ -99,7 +103,7 @@ function halfShell(m: Cut, x: number, z: number, tip: number) {
   m.at([x, 0.075, z], 0, () => {
     for (let i = 0; i < 8; i++) {
       const side = (k: number) => round(0.094, k, 8, 0.07)
-      const edge = (k: number) => round(0.108, k, 8, k % 2 ? 0.17 : 0.112)
+      const edge = (k: number) => round(0.108, k, 8, k % 2 ? 0.177 : 0.092)
       m.tri(buff, [0, 0, 0], side(i + 1), side(i))
       m.quad(i % 3 ? ivory : buff, side(i), side(i + 1), edge(i + 1), edge(i))
     }
@@ -127,23 +131,26 @@ const PIECES: readonly ((m: Cut) => void)[] = [
     })
   },
   (m) => {
+    m.surface = tile.enamelRed
     for (const y of [0.69, 1.17]) {
+      const top = y > 1 ? 1.75 : 1.15
+      m.wash('#402614', y > 1 ? '#da7931' : '#764320',
+        [-0.8, y, -1.397], [0.8, y, -1.397], [0.8, top, -1.397], [-0.8, top, -1.397])
       m.box('#674630', 0, y, -1.29, 1.6, 0.04, 0.36)
-      m.box('#965b32', 0, y + 0.036, -1.113, 1.62, 0.072, 0.022)
+      m.box('#87502a', 0, y + 0.03, -1.113, 1.62, 0.06, 0.022)
       for (const x of [-0.8, 0.8]) {
         m.quad(K.rust, [x, y, -1.46], [x, y, -1.12], [x, y + 0.073, -1.12], [x, y + 0.073, -1.46])
         m.tri(K.iron, [x, y, -1.17], [x, y, face], [x, y - 0.23, face])
       }
     }
-    m.surface = tile.leaflet
     nest(m, -0.52, 1.17, 0, 1.06)
     nest(m, -0.025, 1.17, 1, -0.51)
     nest(m, 0.5, 1.17, 2, -1.34)
     nest(m, -0.49, 0.69, 3, -1.18)
     nest(m, 0.02, 0.69, 4, 0.68)
     nest(m, 0.51, 0.69, 5)
-    halfShell(m, 0.32, -0.68, 0.56)
-    halfShell(m, 0.72, -0.85, -0.84)
+    halfShell(m, 0.31, -0.64, 0.36)
+    halfShell(m, 0.59, -0.82, -0.39)
     m.surface = tile.enamel
     m.box(K.iron, 0, 1.78, face + 0.2, 1.73, 0.06, 0.34)
     m.surface = tile.interlock
