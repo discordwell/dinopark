@@ -510,13 +510,14 @@ function unit(a: number, b: number, salt: number): number {
 /**
  * R174, R198: the circle and the fan as drawn, from the truth and where the bearings carry it: the circle's middle off the
  * true place by `off.share` of its radius toward `off.angle`, the fan's middle line off the true facing by `turn` of its
- * half angle. `centre` world metres; `yaw` the fan's middle line.
+ * half angle, or of BEARINGS.facingOffDegrees where that is less. `centre` world metres; `yaw` the fan's middle line.
  */
 export function drawnBearings(bearings: Bearings, at: Vec2, yaw: number): { readonly centre: Vec2; readonly radiusMetres: number; readonly yaw: number; readonly halfAngle: number } {
   const r = bearings.off.share * bearings.circleMetres
   const centre = { x: at.x + exact.cos(bearings.off.angle) * r, z: at.z + exact.sin(bearings.off.angle) * r }
   const halfAngle = (bearings.fanDegrees * Math.PI) / 180
-  return { centre, radiusMetres: bearings.circleMetres, yaw: wrapAngle(yaw + bearings.turn * halfAngle), halfAngle }
+  const off = bearings.turn * Math.min(halfAngle, (BEARINGS.facingOffDegrees * Math.PI) / 180)
+  return { centre, radiusMetres: bearings.circleMetres, yaw: wrapAngle(yaw + off), halfAngle }
 }
 
 // ---------------------------------------------------------------- the held map (08 section 2.2)

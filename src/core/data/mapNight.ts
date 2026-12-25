@@ -63,6 +63,8 @@ export const BEARINGS = {
    */
   truthLeast: 0.25,
   truthMost: 0.8,
+  /** 152 (playtest far-5: "off by about 60 degrees"): the fan's middle line lies off the true facing as if the fan were never wider than this, degrees to each side: rough at its loosest, and at most `truthMost` of it wrong. */
+  facingOffDegrees: 45,
   /**
    * The coordinating session's ruling E (2026-12-20, R198): raising the map never by itself moves the circle or the fan.
    * Where the truth lies inside them (its share of the radius and the bearing from the middle; its share of the fan's

@@ -199,6 +199,23 @@ export interface MapNight {
 // ---------------------------------------------------------------- the view (for look and actors)
 
 /**
+ * R354, 152: about where he is on a road, for the ring on the island's sheet: the gates its arms go between, their lines on the ground, where they part, the place he stands on, and
+ * the bearings' doubt about it: the ring's middle `share` of its reach off that place toward `angle` (as drawnBearings), `radius` metres of this ground; which way he faces, as the fan has it.
+ */
+export interface PenOnRoad {
+  readonly from: string
+  readonly to: readonly string[]
+  readonly lines: readonly (readonly Vec2[])[]
+  readonly fork: Vec2 | null
+  readonly at: Vec2
+  readonly radius: number
+  readonly share: number
+  readonly angle: number
+  readonly yaw: number
+  readonly halfAngle: number
+}
+
+/**
  * Under the map's night, what `MapView` carries differently (look). The rest of MapView is as today, but:
  * - `circle` is the bearings circle from the first frame the map is up (no wait, no close-in from R56's 120 m: R56's old
  *   circle becomes this one), in site cells, its centre off the truth;
@@ -235,7 +252,7 @@ export interface MapNightView {
    */
   readonly points: readonly { readonly kind: 'rack'; readonly x: number; readonly y: number; readonly emptied: boolean }[] | null
   /** R342, on the journey: the second sheet, the island, with what he has put on it: the halls that have sounded struck out, the place he is in, and the way he has come. `on`: it is the one that comes up, for he is on a road. */
-  readonly isle?: { readonly sheet: IslePaper; readonly done: readonly string[]; readonly came: readonly string[]; readonly on: boolean; /** R354, on a road: about where he is on it, as his pen has it in an area (`fan`, MapView.circle): between which gates (`to` an area or the town), what share of the way the ring's middle lies at, how far the ring reaches to each side of that, as a share of the way, and which way he faces off the way he goes, with the half of the doubt about that, radians. The longer he looks, the narrower. */ readonly pen?: { readonly from: string; readonly to: string; readonly share: number; readonly reach: number; readonly turn: number; readonly halfAngle: number } }
+  readonly isle?: { readonly sheet: IslePaper; readonly done: readonly string[]; readonly came: readonly string[]; readonly on: boolean; /** On a road: its arms on the ground, and where his pen has him. */ readonly pen?: PenOnRoad }
   /** 08 section 2.5: the lesson's line and the margin's two drawings show on this raise (R206: never "Press M to bring up the map."). */
   readonly lesson: boolean
   /**
