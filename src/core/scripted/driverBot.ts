@@ -96,7 +96,8 @@ export function nextDriverStep(act: BreachAct, skill: number, given: DriverMind,
   if (sits !== undefined) {
     if (sits.leaves !== undefined) return { input: IDLE_INPUT, mind }
     if (n.dead !== undefined) return { input: { ...IDLE_INPUT, use: tick % 2 === 0 }, mind }
-    if (!n.runs) return { input: { ...IDLE_INPUT, use: true }, mind }
+    // Hurt, he winds on what lay on the seat first; then lets go of the key that did it, and turns the jeep's.
+    if (!n.runs) return { input: { ...IDLE_INPUT, use: n.wound !== true || b.hurt !== undefined }, mind }
     const hands = armsByHand(road), k = hands.indexOf(armFor(road, n.at)), side = hands.length === 1 ? 0 : k === 0 ? -1.2 : k === hands.length - 1 ? 1.2 : 0
     const off = n.road?.off ?? 0
     // One has barked at his window: two times in three he has the wheel over in time, into it.

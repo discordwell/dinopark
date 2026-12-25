@@ -123,7 +123,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   // R294: his gondola first: what it carries him by is no step of his.
   b = stepCables(level, b, input, events)
   // R340: and a jeep on the road, with him in it.
-  if (b.jeeps !== undefined) b = stepJeeps(level, b, input, input.use ? ((u) => (u?.kind === 'jeep' ? u.use : null))(usableOf(level, b)) : null, events)
+  if (b.jeeps !== undefined) b = stepJeeps(level, b, input, input.use ? ((u) => (u?.kind === 'jeep' ? u.use : u?.kind === 'arm' ? 'arm' : null))(usableOf(level, b)) : null, events)
   const before = b.player
   const moved = jeepStep(level, b, input, TICK_SECONDS) ?? upStep(level, b, input, TICK_SECONDS) ?? throughTheGap(level, b, input) ?? movePlayer(level, before, input, TICK_SECONDS, b.rooms?.move !== undefined, goneOf(b.glass), boltedUnder(level, b), !nothingAfterHim(b))
   // Round eleven (BODY): you stop at a living animal's body.

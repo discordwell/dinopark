@@ -230,6 +230,8 @@ export interface JeepNight {
   readonly took?: true
   /** And the rounds that lay by it. */
   readonly shells?: true
+  /** E is down since he wound a dressing on at this wheel: it does not turn the key before he has let go of it. */
+  readonly wound?: true
   /** Blows it has had from what came to it, and the tick of the last. */
   readonly struck: number
   readonly struckAt?: Tick
