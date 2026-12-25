@@ -118,6 +118,8 @@ export interface HandsState {
   readonly open: number
   /** Seconds since it stood wholly open; below 0 while it is being shut. */
   readonly looked: number
+  /** Its key was let go of as it swung out: pressed and not held, it is looked into and loaded all the same (pressedOpen). Absent: held, or shut. */
+  readonly pressed?: true
   /** What the left hand does at the open cylinder and for how many seconds. Absent: nothing. */
   readonly loading?: { readonly of: 'cases' | 'round'; readonly seconds: number }
   /** The guns changing hands: ticks into it, and the gun coming up. Absent: not. */

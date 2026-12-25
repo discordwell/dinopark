@@ -50,7 +50,7 @@ import { atTheWindow } from '../journey/jeepWindow.ts'
 import { rackRifle } from '../breach/hands.ts'
 import { litAt } from '../breach/sight.ts'
 import { inLampLight, inTheLight } from '../breach/wayLamps.ts'
-import { comingUp, handsInput, pulledBy, shotCells, sprungBack, stepOwnHands, takeLoose, tryLocked } from '../breach/ownHands.ts'
+import { comingUp, handsInput, pressedOpen, pulledBy, shotCells, sprungBack, stepOwnHands, takeLoose, tryLocked } from '../breach/ownHands.ts'
 import { bindsHisOwn, stepBinding, takeAid } from '../breach/aid.ts'
 import { takeFlares, throwFlare } from '../breach/flare.ts'
 import { offLook } from '../breach/usable.ts'
@@ -107,6 +107,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   if (waking || b.boarding !== undefined) input = IDLE_INPUT
   // lane/way (08 section 2.2): under the map's night, with the map up you walk and cannot run.
   // lane/no-screen (R238): the gun or its cylinder asked for puts the paper down, and nobody runs with either.
+  b = pressedOpen(b, input)
   input = heldMapInput(b, handsInput(b, input))
   // A press at a hatch's wheel turns it as holding it does.
   ;[b, input] = turnsOn(b, input)

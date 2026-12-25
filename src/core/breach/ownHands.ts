@@ -126,8 +126,19 @@ export interface HandsTick {
   fire(player: PlayerState, sure: boolean): void
 }
 
+/**
+ * R366 (far-4, 107 and 184: two rounds taken off the ground, the key pressed to see, "nothing to put in", and never learned what they were): the cylinder's key
+ * pressed does what held it does. Let go of while it still swings out, the hands go on: a look, and whatever the coat has for it. Any of what stops a look stops it.
+ */
+export function pressedOpen(b: BreachState, given: FirstPersonInput): BreachState {
+  const h = b.hands
+  if (h === undefined || h.open === 0) return b
+  if (given.open === true) { if (h.pressed === undefined) return b; const { pressed: _p, ...held } = h; return { ...b, hands: held } }
+  return h.pressed === undefined && h.open < 1 && h.looked >= 0 ? { ...b, hands: { ...h, pressed: true } } : b
+}
+
 /** The tick's input as your hands allow it: no run with the gun at the eye or the cylinder open, and no paper up while either is asked for. */
-export function handsInput(b: Pick<BreachState, 'hands'>, given: FirstPersonInput): FirstPersonInput {
+export function handsInput(b: Pick<BreachState, 'hands' | 'mapNight'>, given: FirstPersonInput): FirstPersonInput {
   if (b.hands === undefined) return given
   // R333: both hands at a dressing. You may walk with it, and that is all.
   if (b.hands.binding !== undefined) {
@@ -137,7 +148,8 @@ export function handsInput(b: Pick<BreachState, 'hands'>, given: FirstPersonInpu
   // 2026-12-23 (playtest one-1 pressed the key for a third of a second: "the magazine shows for a blink"): a look begun is a look had.
   // The gun stays out until it has been looked into (LOOK_IN.lookSeconds), unless your hands or your legs are wanted for something else.
   const { open, looked } = b.hands
-  const glances = open > 0 && looked >= 0 && looked < LOOK_IN.lookSeconds && given.aim !== true && !given.fire && !given.sprint && !given.use && given.swap !== true && given.map !== true
+  const loads = b.hands.pressed === true && b.mapNight?.gun === 'pistol' && b.hands.loose > 0 && liveIn(b.hands.chambers) < b.hands.chambers.length
+  const glances = open > 0 && looked >= 0 && (looked < LOOK_IN.lookSeconds || loads) && given.aim !== true && !given.fire && !given.sprint && !given.use && given.swap !== true && given.map !== true
   const input: FirstPersonInput = glances ? { ...given, open: true } : given
   const wanted = input.aim === true || input.open === true
   // The gun or its cylinder asked for with the paper up: the paper goes down for it.
@@ -262,7 +274,7 @@ function stepOpen(was: HandsState, gun: Gun, wants: boolean, events: GameEvent[]
     const open = Math.max(0, h.open - TICK_SECONDS / LOOK_IN.shutSeconds)
     if (open === 0 && h.open > 0) events.push({ kind: 'hands', did: 'shut', gun })
     // A round still between the fingers goes back in the coat: it was never out of `loose`.
-    const { loading: _kept, ...rest } = h
+    const { loading: _kept, pressed: _done, ...rest } = h
     // Shut, the first live chamber is brought round to come up next.
     return { ...rest, open, looked: open === 0 ? 0 : -1, chambers: open === 0 && gun === 'pistol' ? liveFirst(rest.chambers) : rest.chambers }
   }
