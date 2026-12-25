@@ -114,7 +114,7 @@ export function playNight(seed: number, days: number, way: Way, most: number, sa
   let plays = player(way), ticks = 0, stood = { at: act.breach.player.at, since: 0 }
   const by: Record<string, number> = {}, whose = (e: { by?: unknown }): string => { const a = typeof e.by === 'number' ? act.breach.actors[e.by] : undefined, k = e.by === 'headline' ? 'the big one' : a === undefined ? String(e.by) : a.pack === null ? `large ${a.kind}` : a.kind; by[k] = (by[k] ?? 0) + 1; return k }
   const hunts = new Map<number, { readonly since: number; readonly sprung: boolean }>(), ended: Record<string, number> = {}
-  const n = { fired: 0, hit: 0, found: 0, hurts: 0, saves: 0, again: 0, dry: 0, armed: 0, still: 0, low: 0, below: 0, jeep: 0, near: 0, chased: 0, bled: 0, dressed: 0, comes: 0, men: 0, /** Pairs that went about him knowing his gun; of those, that were on him from where they lay; pairs that came as ever. */ plans: 0, sprung: 0, plain: 0, fell3: 0 }, down: Record<string, number> = {}, legs: Record<string, unknown>[] = []
+  const n = { fired: 0, hit: 0, found: 0, hurts: 0, saves: 0, again: 0, dry: 0, armed: 0, still: 0, low: 0, below: 0, jeep: 0, near: 0, chased: 0, bled: 0, dressed: 0, comes: 0, men: 0, /** Pairs that went about him knowing his gun; of those, that were on him from where they lay; pairs that came as ever. */ plans: 0, sprung: 0, plain: 0, fell3: 0, /** Ticks over 25 ms and over 60 ms, and the longest. */ slow: 0, stalls: 0, longest: 0 }, down: Record<string, number> = {}, legs: Record<string, unknown>[] = []
   const lies = (a: BreachAct): number => looseNow(a.level, a.breach).reduce((m, r) => m + r.rounds, 0) + a.level.stations.reduce((m, x) => m + ((x as { rounds?: number }).rounds ?? 0), 0)
   let leg = { ticks: 0, hurts: 0, again: 0, fired: 0, found: 0, came: has(act.breach), lay: lies(act), again0: 0 }
   /** Where the feet stand a minute: what is round him there, and the state itself, for the page (`?state=look-states/ways-WAY-SEED-n.json`). */
@@ -132,7 +132,10 @@ export function playNight(seed: number, days: number, way: Way, most: number, sa
   const row = (ended_: string | null) => ({ by, hunts: ended, way, seed, days, ended: ended_, areas: cut.act.journey!.areas.length, minutes: Math.round(ticks / TICK_HZ / 6) / 10, ...n, down, downAll: Object.values(down).reduce((x, y) => x + y, 0), left: has(act.breach), legs })
   n.men = act.breach.withYou.length
   for (; ticks < most * 60 * TICK_HZ; ticks++) {
-    const before = has(act.breach), next = advanceBreach(act, plays(act, ticks - stood.since))
+    const before = has(act.breach), input = plays(act, ticks - stood.since), t0 = performance.now(), next = advanceBreach(act, input), took = performance.now() - t0
+    if (took > 25) n.slow++
+    if (took > 60) n.stalls++
+    n.longest = Math.max(n.longest, Math.round(took))
     if (!next.ok) throw new Error('the rules refused a step')
     leg.ticks++
     let shots = 0, again = false
