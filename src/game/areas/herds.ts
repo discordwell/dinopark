@@ -55,11 +55,11 @@ const ON_THE_LOOP = 0.85
 /** Seconds a round of the loop takes at the most. */
 const LAP_SECONDS = 45
 /**
- * Rounds from one setting out to the next, for so many under saddle: one is out in every hour the yard is open, two of three or more, and the rest of the time each is in its
- * pen for those who come to see it there. (day-3, 2026-12-25, bought the stables "because people will RIDE dinosaurs" and saw nobody on the loop for three days: one went at a
- * time, a third as large as in its pen, and began behind the board that says how many ride.)
+ * Rounds from one setting out to the next, for so many under saddle: one is somewhere on the loop in every hour the yard is open, two of three, three of more, and the rest of
+ * the time each is in its pen for those who come to see it there. (day-3, 2026-12-25, bought the stables "because people will RIDE dinosaurs" and saw nobody on the loop for
+ * three days: one went at a time, a fifth as large as in its pen, and set out behind the board that says how many ride.)
  */
-export const roundsApart = (saddled: number): number => (saddled < 2 ? 1.1 : Math.max(1.5, saddled / 2))
+export const roundsApart = (saddled: number): number => (saddled < 2 ? 1 : Math.max(1.4, saddled / 3))
 /** One of his under a rider, in its own coat, marks and crown: the stables' saddle, and a guest on it. */
 function mounted({ species: s, genes, coat }: Pick<FbPen, 'species' | 'genes' | 'coat'>, outfit: number): AssetInstance {
   const a = animal(s, genes, coat ?? bornCoat(genes))

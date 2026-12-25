@@ -531,7 +531,7 @@ export interface AnimalView {
   readonly broken: boolean
   readonly mendsIn: number | null
   readonly mend: { readonly priceM: number; readonly affordable: boolean } | null
-  readonly fence: { readonly priceM: number; readonly affordable: boolean } | null
+  readonly fence: { readonly priceM: number; readonly affordable: boolean; /** On the island: what it does to how safe the place is, and to who comes (day-3, D93). */ readonly safety?: { readonly good: boolean; readonly text: string } | null } | null
   /** It has the electric fence already. */
   readonly fenced: boolean
   /** How many tries that has stopped. */

@@ -75,18 +75,25 @@ export const ANIMAL_NOTE = {
 } as const
 
 /** What would hold an animal that is about to try its fence. */
-export type Cure = 'feed' | 'fence' | 'station' | 'none'
+/** 'thrill': a strong fence would, and make the place so safe that fewer come: it is said, and nobody presses for it (day-3, D93: "the game itself had asked for the fences"). */
+export type Cure = 'feed' | 'fence' | 'thrill' | 'station' | 'none'
 const two = (names: readonly string[]): string => names.join(' and ')
+/** How safe an area is, how safe it would be, and how many fewer would come for it. */
+export interface SafetyIs { readonly now: number; readonly then: number; readonly fewer: number }
+/** Under what makes a place safer, before the click: guests like it from 3 to 7 (RATING.comfort). `more`: guests more, or fewer. */
+export const SAFER = (now: number, then: number, more: number): string => `Safety here from ${now} to ${then} of 10: ${more < 0 ? `guests like 3 to 7, and ${-more} fewer would come` : `${more} more would come`}`
 /** THREAT, pointed at and clicked (R332): who, where, and what to do about it. */
-export const THREAT_NEXT = (names: readonly string[], area: string, rest: boolean, cure: Cure, m: number, untried: boolean): string => {
+export const THREAT_NEXT = (names: readonly string[], area: string, rest: boolean, cure: Cure, m: number, untried: boolean, wired: readonly string[] = names, safe: SafetyIs | null = null): string => {
   const strong = untried ? 'The fence is electric, and the first try it stops.' : 'The fence is electric, and stops one try in two.'
   const many = names.length > 1, lead = rest ? `Nothing will try the fence for a while. ${two(names)} would be the first, at ${area.replace(/^The /, 'the ')}.` : `Next to try the fence: ${two(names)}, at ${area.replace(/^The /, 'the ')}.`
-  return `${lead} ${cure === 'feed' ? `${many ? 'They are' : 'It is'} hungry: a keepers’ yard nearer, or a pen nearer to one.` : cure === 'fence' ? `Plain wire is all that holds ${many ? 'them' : 'it'}, and it stops nothing. An electric fence stops the first try, and after that one in two: ${money(m)}, on ${many ? 'their cards' : 'its card'}.`
+  return `${lead} ${cure === 'feed' ? `${many ? 'They are' : 'It is'} hungry: a keepers’ yard nearer, or a pen nearer to one.` : cure === 'fence' ? `Plain wire is all that holds ${wired.length < names.length ? two(wired) : many ? 'them' : 'it'}, and it stops nothing. An electric fence stops the first try, and after that one in two: ${money(m)}, on ${wired.length > 1 ? 'their cards' : 'its card'}.`
+    : cure === 'thrill' ? `Plain wire is all that holds ${wired.length < names.length ? two(wired) : many ? 'them' : 'it'}. But ${area.replace(/^The /, 'the ')} is as safe as guests like it, ${safe?.now} of 10. With a strong fence it would be ${safe?.then}, too safe to be a thrill, and ${safe?.fewer} fewer would come.`
     : cure === 'station' ? `${strong} No station stands there: with one, men are on the spot if it gets out.` : `${strong} Our men are near.`}`
 }
 /** Whoever looks after it, aloud, once, as it begins. */
-export const THREAT_WARNS = (names: readonly string[], cure: Cure, fenceM: number): string => {
-  const many = names.length > 1, who = two(names)
+export const THREAT_WARNS = (all: readonly string[], cure: Exclude<Cure, 'thrill'>, fenceM: number, wired: readonly string[] = all): string => {
+  // Who has a strong fence already is not told off for its wire (day-3, D94).
+  const names = cure === 'fence' ? wired : all, many = names.length > 1, who = two(names)
   return cure === 'feed' ? `${who} ${many ? 'have' : 'has'} not been fed, and ${many ? 'they are' : 'it is'} leaning on the fence. No keeper gets there. Give ${many ? 'them' : 'it'} a yard nearer, or ${many ? 'they' : 'it'} will come and ask for one.`
     : cure === 'fence' ? `${who} ${many ? 'keep' : 'keeps'} trying the fence, and it is only wire. An electric one stops the first try, and every other one after that: ${money(fenceM)}, on ${many ? 'each card' : 'the card'}. Click THREAT and you are there.`
       : cure === 'station' ? `${who} ${many ? 'are' : 'is'} at the fence again, and it is electric already. I would want men near while that lasts: we have no guard station here.` : `${who} ${many ? 'are' : 'is'} at the fence again. It is electric, and our men know.`

@@ -56,5 +56,7 @@ export const CREW_HIT = {
 export const HURT_WORD = { guests: 'hurt', men: 'of ours hurt' } as const
 /** And what the alarm does and costs. */
 export const EVACUATE_DOES = `Everybody leaves by the gate. Each guest sent home costs $${Math.round(BILL.sentHome * 1000)}K`
+/** Once nothing is loose any more: he need not watch what sleeps carried home, and people walk to the gate (day-3, D96: "25 seconds of only looking at people walking"). */
+export const LEAVE_REST = { says: 'Leave the rest to them', does: 'Nothing is loose any more. The keepers bring home what sleeps, and it all ends as it would with you here' } as const
 /** The owner's, 2026-12-19, of the full one: "You can trigger a full evacuation alarm". */
 export const EVACUATE = 'Evacuate'

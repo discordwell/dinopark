@@ -104,7 +104,7 @@ import type { Shelf } from '../builder/shelves.ts'
 import type { Held } from './areaStage.ts'
 import { PLANE, createAreasScene, type IslandView } from './areasScene.ts'
 import { footOf, mountAreasUi, type Ask, type Inspect, type Tab, type Tool, type UiModel } from './areasUi.ts'
-import { ANIMAL_PLURAL, askerOf, FOR_TOWER, GUESTS_AT_ONCE, PAID_BY, REFUSED, ROOM_SAYS, SAY, SIGHT_NAME, ROOMS_EMPTY, STAMPED, THING, WINDOWS, WINDOW_WANTS, WISH_ASKED, wishMet } from './areasWords.ts'
+import { ANIMAL_PLURAL, askerOf, FOR_TOWER, GUESTS_AT_ONCE, PAID_BY, REFUSED, ROOM_SAYS, SAY, SIGHT_NAME, ROOMS_EMPTY, SAFER, STAMPED, THING, WINDOWS, WINDOW_WANTS, WISH_ASKED, wishMet } from './areasWords.ts'
 import { LOST_SAYS, lostNote, spotAt } from './lostUi.ts'
 import { createSeek } from './placeSeek.ts'
 import { huntersOf } from '../../core/areas/hatchery.ts'
@@ -1317,7 +1317,9 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         if (tool.kind === 'building' && tool.what === 'station') {
           const road = roadTo(r.isle, active)
           if (road > 0) lines.push(`<span class="good">${SAY.onTheSpot(road)}</span>`)
-          lines.push(`<span class="n">Safety here ${readIsle(r.isle).areas.find((q) => q.area.id === active)!.rating} to ${read.rating}, of 10</span>`)
+          const was = readIsle(r.isle).areas.find((q) => q.area.id === active)!
+          // What makes a place too safe to be a thrill says so before it is paid for (day-3, D93).
+          lines.push(`<span class="n${read.comfort < was.comfort ? ' bad' : read.comfort > was.comfort ? ' good' : ''}">${read.comfort === was.comfort ? `Safety here ${was.rating} to ${read.rating}, of 10` : SAFER(was.rating, read.rating, Math.round(t.wanted))}</span>`)
         }
       }
     }

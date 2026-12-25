@@ -266,6 +266,8 @@ const CSS = `
 `
 
 const ISLAND = `<svg viewBox="0 0 32 32"><path d="M2 20Q5 11 14 9T29 14Q32 21 22 25T4 25Z" fill="#a5de5d" stroke="#123849" stroke-width="2"/><path d="M9 17l5 3 6-4 5 2" fill="none" stroke="#fff5d5" stroke-width="2.4"/><circle cx="20" cy="13" r="2.6" fill="#ed4034"/></svg>`
+/** Half as wide as the chip under a thing just set down, with a little air. */
+const JUST_WIDE = 152
 const FENCE = `<svg viewBox="0 0 32 32"><path d="M3 11l13-7 13 7v11l-13 7-13-7z" fill="#a5de5d" stroke="#123849" stroke-width="2"/><path d="M3 15l13 7 13-7M3 20l13 7 13-7M16 20v9M9 17v8M23 17v8" fill="none" stroke="#fff5d5" stroke-width="2.2"/></svg>`
 const LOOP = `<svg viewBox="0 0 32 32"><path d="M9 27V14Q9 5 17 5t8 8-7 8q-4 0-4 6" fill="none" stroke="#123849" stroke-width="7" stroke-linecap="round"/><path d="M9 27V14Q9 5 17 5t8 8-7 8q-4 0-4 6" fill="none" stroke="#ffe2ad" stroke-width="4" stroke-linecap="round"/><circle cx="9" cy="27" r="3" fill="#ed4034"/><circle cx="14" cy="27" r="3" fill="#2ec4c7"/></svg>`
 const HERO: Readonly<Record<HeartId, string>> = { landing: buildIcon('resort'), stables: buildIcon('stable'), safari: buildIcon('track'), aviary: NET_ICON, hatchery: EGG, high: ISLAND, woods: ISLAND, townroad: ISLAND }
@@ -331,7 +333,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
   let tipSide = 0
   /** The pointer lies on this panel. */
   const over = (p: HTMLElement): boolean => p.matches(':hover')
-  /** A tile that spends much at one click asks first (R327, running/twice.ts). */
+  /** A tile that spends much at one click asks first (R327, running/twice.ts), and one that lets somebody in with no place to choose for it (`data-sure`: day-3, D97). */
   const twice = createTwice()
   let cashNow = 0
   const htmls = new Map<HTMLElement, string>()
@@ -347,7 +349,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     const t = e.target instanceof Element ? e.target.closest<HTMLElement>('[data-a]') ?? (e.target.closest('.tools') && e.isTrusted ? under(0, -4) ?? under(0, 4) ?? under(-4, 0) ?? under(4, 0) : null) : null
     if (!t || (t instanceof HTMLButtonElement && t.disabled)) return
     const d = t.dataset, a = d.a!
-    if (!twice.pressed(d.asks ?? `${a}:${d.v ?? d.id ?? ''}`, d.asks !== undefined && isMuch(Number(d.much), cashNow))) return
+    if (!twice.pressed(d.asks ?? `${a}:${d.v ?? d.id ?? ''}`, d.asks !== undefined && (d.sure !== undefined || isMuch(Number(d.much), cashNow)))) return
     if (a === 'tab') return on.tab(d.v as Tab)
     if (a === 'hold') return on.hold(JSON.parse(d.v!) as Tool)
     if (a === 'whole') return on.whole()
@@ -459,7 +461,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
   const netTools = (m: UiModel, a: AreaReading): string => {
     const sky = a.area.sky!, full = sky.flyers.length >= a.sky!.room, p = flyerPriceM(m.isle)
     return tile({ kind: 'mast' }, MAST_ICON, 'Mast', NET.mastM, m) + tile({ kind: 'lookout' }, LOOKOUT_ICON, 'Lookout', NET.lookoutM, m) +
-      `<button class="tile${rung(m, 'flyer')}${p > m.isle.cashM ? ' poor' : ''}" data-a="flyer" ${full || p > m.isle.cashM ? 'disabled' : ''}><div class="ic">${flyerHead()}</div><span>Pteranodon${full ? '<br><span class="bad">No room under the net</span>' : ''}</span><span class="pr n">$${p}M</span></button>` +
+      `<button class="tile${rung(m, 'flyer')}${p > m.isle.cashM ? ' poor' : ''}" data-a="flyer" data-asks="flyer" data-sure="1" ${full || p > m.isle.cashM ? 'disabled' : ''}><div class="ic">${flyerHead()}</div><span>${twice.asks('flyer') ? SAY.buyFor(p) : 'Pteranodon'}${full ? '<br><span class="bad">No room under the net</span>' : ''}</span><span class="pr n">$${p}M</span></button>` +
       netRows(a) + `<div class="crates">${sky.flyers.map((f) => `<button class="tile${m.inspect?.kind === 'flyer' && m.inspect.id === f.id ? ' on' : ''}" data-a="inspect" data-kind="flyer" data-id="${f.id}"><div class="ic">${flyerHead(f.coat)}</div><span>${esc(f.name)}</span></button>`).join('')}</div>`
   }
 
@@ -496,7 +498,8 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     hidden(say, m.line === null)
     if (!m.line) return
     // Beside an open animal's card, not over its lower buttons (isle-4b, steps 1048 and 1173).
-    const open = host.querySelector('.run-animal.docked:not([hidden])')?.getBoundingClientRect(), from = tools.hidden ? 8 : tools.getBoundingClientRect().right + 8, beside = open && open.width > 0 && open.left - from > 300 ? open : null
+    // Nor over those of anything else's that reaches so low (day-3, D95: a young one's "In Sorrel's place").
+    const own = card.getBoundingClientRect(), open = host.querySelector('.run-animal.docked:not([hidden])')?.getBoundingClientRect() ?? (own.width > 0 && own.bottom > innerHeight - 96 * words() ? own : undefined), from = tools.hidden ? 8 : tools.getBoundingClientRect().right + 8, beside = open && open.width > 0 && open.left - from > 300 ? open : null
     say.style.left = beside ? px((from + beside.left - 8) / 2) : ''
     say.style.maxWidth = beside ? px(beside.left - 8 - from) : ''
     set(say, `${m.line.who ? `<div class="badge">${HERO[m.line.who]}</div>` : `<div class="face">${faces.neutral}</div>`}<div class="t${m.line.text.length > 180 ? ' long' : ''}" data-a="say">${m.line.who ? `<b>${m.line.as ?? askerOf(m.line.who, m.line.by ?? null)}</b>` : ''}${esc(m.line.text)}${m.line.goes ? '<b class="goes">Show me &#9656;</b>' : ''}</div>`)
@@ -524,7 +527,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     cardAt = host.querySelector('.run-animal.docked:not([hidden])')?.getBoundingClientRect() ?? null
     seen = new Set()
     chips.classList.toggle('busy', m.tool !== null || m.busy)
-    if (m.justSet && !m.tool && !m.whole && !m.looking && !(m.inspect && m.inspect.kind !== 'loop' && m.inspect.kind !== 'heart' && m.inspect.id === m.justSet.id)) pin(`set:${m.justSet.id}`, 'chip just', justSetRow(m)!, m.toScreen(m.justSet.x, m.justSet.z, 0))
+    if (m.justSet && !m.tool && !m.whole && !m.looking && !(m.inspect && m.inspect.kind !== 'loop' && m.inspect.kind !== 'heart' && m.inspect.id === m.justSet.id)) pin(`set:${m.justSet.id}`, 'chip just', justSetRow(m)!, ((at) => ({ ...at, x: Math.min(at.x, (host.querySelector('.wantstrip:not([hidden])')?.getBoundingClientRect().left ?? innerWidth) - JUST_WIDE * words()) }))(m.toScreen(m.justSet.x, m.justSet.z, 0)))
     for (const s of m.signs) pin(`sign:${s.key}`, `chip here${s.gold ? ' gold' : ''}`, esc(s.text), m.toScreen(s.x, s.z, 2))
     if (m.whole) {
       // Those who got away, where somebody has seen them (R331).
