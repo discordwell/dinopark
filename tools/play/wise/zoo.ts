@@ -208,11 +208,12 @@ function leave(run: Run, c: Closing, mind: Mind, put: (e: Entry) => boolean): 'd
 export function playWay(seed: number, name: string, how: How, seen?: (run: Run) => void) {
   const run = startRun({ seed, endsAt: 3 }), S = RUN_CLOCK.ticksASecond, rng: Rng = createRng(seed).fork(`wise:${name}`)
   const mind: Mind = { laid: 0, coasters: 0, tried: new Set(), memo: newMemo() }, c: Closing = { ...LEAVES, ...how.closing }
-  const spent: Partial<Record<Kind, number>> = {}, n: Partial<Record<Kind, number>> = {}, escapes: EscapeResult[] = [], days: { cash: number; guests: number; pens: number; draws: number }[] = []
+  const spent: Partial<Record<Kind, number>> = {}, n: Partial<Record<Kind, number>> = {}, escapes: EscapeResult[] = [], days: { cash: number; guests: number; pens: number; draws: number }[] = [], entries: Entry[] = []
   let quiet = run.tick, due = 8 * S, lastAct = 0, idle = 0, longest = 0, looks = 0, open = 0, rich = 0, clicks = 0
   const news = { tick: -1, cash: 0, guests: 0, pens: 0 }
   const put = (e: Entry): boolean => {
     const before = cashOf(run), ok = enter(run, e)
+    if (ok) entries.push(e)
     if (ok && e.kind === 'act') { const k = kindOf(e.action); n[k] = (n[k] ?? 0) + 1; spent[k] = (spent[k] ?? 0) + before - cashOf(run); clicks++; lastAct = run.tick }
     return ok
   }
@@ -247,6 +248,7 @@ export function playWay(seed: number, name: string, how: How, seen?: (run: Run) 
   const cash = run.move?.moved?.cashM ?? cashOf(run), animals = [...run.park.pens.map((p) => p.species), ...(run.park.ahead ?? []).map((x) => x.species)], animalsM = animals.reduce((m, s) => m + FB_SPECIES[s].priceM, 0)
   return {
     run,
+    entries,
     row: {
       way: name, seed, met: run.park.record.map((r) => (r.met ? r.day : -r.day)), asks: ROUNDS.slice(0, 3).map((r) => r.guests), newsDay: Math.floor(news.tick / DAY_TICKS) + 1, newsCash: news.cash, newsGuests: news.guests, newsPens: news.pens,
       month: run.move?.month ?? 0, day: run.park.day + 1, minutes: run.tick / S / 60, cash, animals: animals.length, animalsM, worth: cash + animalsM, best: Math.max(0, ...run.past.map((d) => d.guests)),
