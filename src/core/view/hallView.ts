@@ -99,6 +99,9 @@ const HALL_HEARS: Readonly<Record<HallId, { readonly bed: SoundCue['sound']; rea
   high: { bed: 'hall.wind', every: HALL_SOUND.beds.wind.every },
   safari: { bed: 'hall.cold', every: HALL_SOUND.beds.cold.every, small: { sound: 'hall.hooks', every: 7.1 } },
   aviary: { bed: 'hall.sea', every: HALL_SOUND.beds.sea.every, small: { sound: 'hall.wing', every: 8.3 } },
+  // The tree moves in the storm and its pipe has the wind in it; something taps in the wood. Under the town road the lamps hum and the clock ticks; keys and hooks stir as something goes over.
+  woods: { bed: 'hall.wind', every: HALL_SOUND.beds.wind.every, small: { sound: 'hall.tap', every: 7.4 } },
+  townroad: { bed: 'hall.warm', every: HALL_SOUND.beds.warm.every, small: { sound: 'hall.hooks', every: 9.7 } },
 }
 /** So long after the siren holds they are still over him. */
 const OVER_STAYS = 30
