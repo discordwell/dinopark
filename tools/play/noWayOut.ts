@@ -5,6 +5,7 @@
 //
 // An island takes about a minute and a gigabyte; `--jobs` islands go side by side. In parts of ten minutes: --islands=1001-1030, 1031-1060 and so on. One line a leg, `ok` or `BAD` with what holds him,
 // where, and why; at the end how many. `--states`: each finding as a night one can open on the page (`?state=`). The legs are those of one night: from each fork he goes on by one arm or the other.
+// ISLES: a folder of islands ways.ts has kept, asked in place of today's (an island is another one as soon as its days go otherwise).
 //
 // - reach: a hatch, keepers' gate, hut, road's end or jeep that is not come to from where he enters; ground he gets on to and not off, by the net and by his own body.
 // - gates: an area's gate, a road's, the town's, open and all its jobs done, that his own body does not get through.
@@ -14,7 +15,8 @@
 // - jeeps: a place on the road where a jeep may stop for good, every so many metres, that he does not get away from as he gets down.
 // - covers: something that stands on a gate's middle, on a lid, before a keepers' gate or where he comes up: a `note`, for where it holds him the others say so.
 import { spawn } from 'node:child_process'
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { deserialize } from 'node:v8'
 import type { BreachState } from '../../src/contract/breach.ts'
 import type { BreachAct } from '../../src/contract/game.ts'
 import type { PenId } from '../../src/contract/ids.ts'
@@ -210,7 +212,7 @@ const only = arg('only', Object.keys(CHECKS).join(',')).split(',') as Check[], s
 
 if (process.argv.includes('--one')) {
   const [seed, days, player] = arg('what', '').split(':') as [string, string, IslePlayer]
-  const { isle } = playIsle(Number(seed), landingZoo(Number(seed)), player, Number(days), { desk: 'good' })
+  const kept = `${process.env.ISLES}/${seed}-${days}.v8`, isle = process.env.ISLES && existsSync(kept) ? deserialize(readFileSync(kept)) as Isle : playIsle(Number(seed), landingZoo(Number(seed)), player, Number(days), { desk: 'good' }).isle
   let last = performance.now()
   try {
     for (const [name, act] of legsOf(isle, Number(seed))) {
