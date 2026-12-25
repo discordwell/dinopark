@@ -26,12 +26,13 @@ import { nextClick, type Habits, type IslePlayer } from './islePlayer.ts'
 import { playWay, WAYS } from './zoo.ts'
 
 export interface IsleWay extends Habits { readonly player?: IslePlayer; readonly breeds?: Breeds; readonly desk?: CommanderName; readonly zoo?: string; /** $M more or fewer at the landing. */ readonly purse?: number }
-const WISE: IsleWay = { rides: 2, coasters: 1 }
+/** Every other way is the sensible player's but for one thing (his two rides and a coaster changed little: `wise`). */
+const WISE: IsleWay = {}
 export const ISLE_WAYS: Readonly<Record<string, IsleWay>> = {
   sensible: {},
   zookeeper: { player: 'zookeeper' },
   hasty: { player: 'hasty' },
-  wise: WISE,
+  wise: { rides: 2, coasters: 1 },
   ridesFirst: { rides: 5, coasters: 3, ridesFirst: true },
   bedsFirst: { ...WISE, beds: 'first' },
   noBeds: { ...WISE, beds: 'never' },

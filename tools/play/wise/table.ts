@@ -7,6 +7,6 @@ const get = (r: Record<string, unknown>, f: string): number => f.split('.').redu
 const f = (x: number): string => (Math.abs(x) >= 100 ? x.toFixed(0) : Math.abs(x) >= 10 ? x.toFixed(0) : x.toFixed(2).replace(/\.?0+$/, ''))
 console.log(['way', 'n', 'missed', ...by].join(' | '))
 for (const way of [...new Set(rows.map((r) => r.way))]) {
-  const of = rows.filter((r) => r.way === way), missed = of.reduce((n, r) => n + (r.met ?? []).filter((d: number) => d < 0).length, 0)
+  const of = rows.filter((r) => r.way === way), missed = of.reduce((n, r) => n + (Array.isArray(r.met) ? r.met : []).filter((d: number) => d < 0).length, 0)
   console.log([way, of.length, missed, ...by.map((b) => { const xs = of.map((r) => get(r, b)); return `${f(q(xs, 0.5))} (${f(q(xs, 0.1))}..${f(q(xs, 0.9))})` })].join(' | '))
 }
