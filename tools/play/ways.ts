@@ -2,7 +2,7 @@
  * The night across the island by seven ways of getting through it, on the same islands: what each costs, how many rounds each finds and needs, how often he
  * begins again (docs/play/wise-1's table; home/hunted, R372).
  *
- *   node tools/play/ways.ts <sneak|driver|clever|run|shoot|stand|turns> <seed> [days=16] [minutes=120] [--trace]
+ *   node tools/play/ways.ts <sneak|driver|clever|run|shoot|stand|turns> <seed> [days=16] [minutes=120] [--trace] [--states=DIR]
  *
  * sneak and driver are journey.ts's. run: upright, running whenever he can, shoots only what is on him. shoot: gunner.ts's, upright, shoots what he
  * sees with the rounds he has found. stand: stand.ts's, his back to a wall now and again, with the rounds he has found and no others. clever: sneaks
@@ -22,7 +22,9 @@ import { withOneNight } from '../../src/core/breach/oneNight.ts'
 import { looseNow } from '../../src/core/breach/looseRounds.ts'
 import { gunRounds } from '../../src/core/breach/ownHands.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
+import { collidersIn } from '../../src/core/geom/colliders.ts'
 import { distance } from '../../src/core/geom/vec2.ts'
+import { feetOf, worldOf } from '../../src/core/ground/world.ts'
 import { legOver } from '../../src/core/journey/clock.ts'
 import { cutJourney, layingOf, nextLeg } from '../../src/core/journey/legs.ts'
 import { FRESH_MIND, nextBreachStep, type BotMind } from '../../src/core/scripted/breachBot.ts'
@@ -93,7 +95,7 @@ function player(way: Way): (act: BreachAct, still?: number) => FirstPersonInput 
   }
 }
 
-export function playNight(seed: number, days: number, way: Way, most: number, say: (text: string) => void = () => {}) {
+export function playNight(seed: number, days: number, way: Way, most: number, say: (text: string) => void = () => {}, keep?: string) {
   const isle = isleOf(seed, days), cut = cutJourney(isle)
   if (cut === null) return { way, seed, days, ended: 'no night' }
   let act: BreachAct = { ...withOneNight(atTheDoor(cut.act), { built: cut.built, how: layingOf(isle, cut.act.journey!) }), journey: cut.act.journey! }
@@ -101,6 +103,15 @@ export function playNight(seed: number, days: number, way: Way, most: number, sa
   const n = { fired: 0, hit: 0, found: 0, hurts: 0, saves: 0, again: 0, dry: 0, armed: 0, still: 0, low: 0, below: 0, jeep: 0, near: 0, chased: 0 }, down: Record<string, number> = {}, legs: Record<string, unknown>[] = []
   const lies = (a: BreachAct): number => looseNow(a.level, a.breach).reduce((m, r) => m + r.rounds, 0) + a.level.stations.reduce((m, x) => m + ((x as { rounds?: number }).rounds ?? 0), 0)
   let leg = { ticks: 0, hurts: 0, again: 0, fired: 0, found: 0, came: has(act.breach), lay: lies(act), again0: 0 }
+  /** Where the feet stand a minute: what is round him there, and the state itself, for the page (`?state=look-states/ways-WAY-SEED-n.json`). */
+  let kept = 0
+  const stands = (a: BreachAct, name: string): void => {
+    const { at } = a.breach.player, feet = feetOf(a.level, a.breach.player), r = 1.6
+    const by = [...new Set(collidersIn(worldOf(a.level).set, { min: { x: at.x - r, z: at.z - r }, max: { x: at.x + r, z: at.z + r } }, (c) => c.blocksMove).map((c) => `${c.id}${c.band === undefined ? '' : ` ${c.band.from.toFixed(1)}..${c.band.to.toFixed(1)}`}`))]
+    say(`  stands ${name}-${kept} at ${at.x.toFixed(2)},${at.z.toFixed(2)} feet ${feet.toFixed(2)} among ${by.slice(0, 12).join(' | ')}`)
+    if (keep !== undefined) { mkdirSync(keep, { recursive: true }); writeFileSync(`${keep}/ways-${name}-${kept}.json`, JSON.stringify(a)) }
+    kept++
+  }
   const where = (a: BreachAct): string => `${Math.round(a.breach.player.at.x)},${Math.round(a.breach.player.at.z)}`
   const name = (a: BreachAct): string => { const l = a.journey!.leg; return l.kind === 'area' ? l.area : 'road' }
   const done = (): void => { legs.push({ leg: name(act), minutes: Math.round(leg.ticks / TICK_HZ / 6) / 10, hurts: leg.hurts, again: leg.again, fired: leg.fired, found: leg.found, came: leg.came, lay: leg.lay, left: has(act.breach) }) }
@@ -129,7 +140,8 @@ export function playNight(seed: number, days: number, way: Way, most: number, sa
     if (b.prowl?.some((m) => (m as { does?: string }).does === 'hunts' || (m as { hunt?: unknown }).hunt !== undefined)) n.chased++
     // Stuck: the scripted feet find no way on. What came before it counts, and the row says where.
     if (distance(b.player.at, stood.at) > 9) stood = { at: b.player.at, since: ticks }
-    if (ticks % (10 * TICK_HZ) === 0 && ticks - stood.since > 40 * TICK_HZ) say(`${name(act)} ${Math.round(leg.ticks / TICK_HZ)} s stands ${Math.round((ticks - stood.since) / TICK_HZ)} s at ${b.player.at.x.toFixed(1)},${b.player.at.z.toFixed(1)} yaw ${b.player.yaw.toFixed(2)} ${b.player.stance} stopped ${(b.player.stoppedMetres ?? 0).toFixed(1)} below ${b.player.underground !== null} inside ${b.player.inside !== null} near ${hunters(b).filter((a) => distance(a.at, b.player.at) < 30).map((a) => `${a.kind.slice(0, 4)} ${distance(a.at, b.player.at).toFixed(0)} ${a.mode}/${a.prowl?.does ?? ''}`).join('; ')}`)
+    if (ticks - stood.since === 60 * TICK_HZ) stands(act, `${way}-${seed}`)
+    if (ticks % (30 * TICK_HZ) === 0 && ticks - stood.since > 40 * TICK_HZ) say(`${name(act)} ${Math.round(leg.ticks / TICK_HZ)} s stands ${Math.round((ticks - stood.since) / TICK_HZ)} s at ${b.player.at.x.toFixed(1)},${b.player.at.z.toFixed(1)} yaw ${b.player.yaw.toFixed(2)} ${b.player.stance} stopped ${(b.player.stoppedMetres ?? 0).toFixed(1)} below ${b.player.underground !== null} inside ${b.player.inside !== null} near ${hunters(b).filter((a) => distance(a.at, b.player.at) < 30).map((a) => `${a.kind.slice(0, 4)} ${distance(a.at, b.player.at).toFixed(0)} ${a.mode}/${a.prowl?.does ?? ''}`).join('; ')}`)
     if (ticks - stood.since > 7 * 60 * TICK_HZ || leg.ticks > 30 * 60 * TICK_HZ) { done(); return { ...row('stuck'), stuckAt: [Math.round(b.player.at.x), Math.round(b.player.at.z)], below: b.player.underground !== null, rooms: JSON.stringify(b.rooms).slice(0, 600) } }
     if (!legOver(act)) continue
     done()
@@ -143,7 +155,7 @@ export function playNight(seed: number, days: number, way: Way, most: number, sa
 }
 
 if (process.argv[1]?.endsWith('play/ways.ts')) {
-  const [, , way = 'sneak', seed = '1', days = '16', minutes = '120'] = process.argv.filter((x) => !x.startsWith('--')), r = playNight(Number(seed), Number(days), way as Way, Number(minutes), process.argv.includes('--trace') ? (text) => console.error(text) : undefined) as Record<string, unknown>
+  const [, , way = 'sneak', seed = '1', days = '16', minutes = '120'] = process.argv.filter((x) => !x.startsWith('--')), r = playNight(Number(seed), Number(days), way as Way, Number(minutes), process.argv.includes('--trace') ? (text) => console.error(text) : undefined, process.argv.find((x) => x.startsWith('--states='))?.slice(9)) as Record<string, unknown>
   for (const k of ['dry', 'armed', 'below', 'jeep', 'near', 'chased']) if (typeof r[k] === 'number') r[k] = Math.round((r[k] as number) / TICK_HZ / 6) / 10
   console.log(JSON.stringify(r))
 }
