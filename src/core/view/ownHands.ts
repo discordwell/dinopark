@@ -18,6 +18,7 @@ import { STATION_ROOM } from '../data/look.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { aimOf, pulledBy } from '../breach/ownHands.ts'
 import { triedAs } from '../breach/locked.ts'
+import { WRECK } from '../journey/jeep.ts'
 import { usableOf, zoneOfPen } from '../breach/usable.ts'
 import { HATCH_PEEK } from '../data/room.ts'
 import { forward } from '../geom/vec2.ts'
@@ -37,7 +38,9 @@ function reachOf(act: BreachAct, caps: readonly Keycap[], hold: number | null, s
   const { breach: b, level } = act
   const usable = usableOf(level, b)
   // What it has tried and found shut it does not go out to again.
-  const u = usable?.kind === 'locked' && !b.useHeld && b.hands?.tried?.includes(triedAs(usable.thing)) === true ? null : usable
+  // Nor to a wreck, by a hut or on the road: a jeep that goes has its bell and its lamps, and the hand is for that one (R369; far-5, "wasted"). E at a wreck is answered all the same.
+  const wrecked = !b.useHeld && ((usable?.kind === 'locked' && usable.thing.what === 'car') || (usable?.kind === 'jeep' && usable.use.id === WRECK))
+  const u = wrecked ? null : usable?.kind === 'locked' && !b.useHeld && b.hands?.tried?.includes(triedAs(usable.thing)) === true ? null : usable
   if (u !== null) {
     switch (u.kind) {
       case 'lever': {

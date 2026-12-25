@@ -497,16 +497,33 @@ function gateToGate(sheet: IslePaper, from: string, to: string): readonly Point[
   return [out, ...alongRoads(sheet.roads, metres(out), metres(into)).map(at), into]
 }
 
+/** How far two ways out of one gate go together on the sheet. */
+function together(a: readonly Point[], b: readonly Point[]): number {
+  const beside = (p: Point): boolean => b.some((q, i) => { if (i === 0) return false; const o = b[i - 1]!, l2 = (q[0] - o[0]) ** 2 + (q[1] - o[1]) ** 2, t = l2 === 0 ? 0 : Math.max(0, Math.min(1, ((p[0] - o[0]) * (q[0] - o[0]) + (p[1] - o[1]) * (q[1] - o[1])) / l2)); return Math.hypot(p[0] - o[0] - (q[0] - o[0]) * t, p[1] - o[1] - (q[1] - o[1]) * t) < 0.6 })
+  let metres = 0
+  for (let i = 1; i < a.length; i++) {
+    const [p, q] = [a[i - 1]!, a[i]!], d = Math.hypot(q[0] - p[0], q[1] - p[1]), n = Math.max(1, Math.ceil(d))
+    for (let k = 1; k <= n; k++) { if (!beside([p[0] + ((q[0] - p[0]) * k) / n, p[1] + ((q[1] - p[1]) * k) / n])) return metres + (d * (k - 1)) / n }
+    metres += d
+  }
+  return metres
+}
+
 /** R354: about where he is on a road, in the pen's own hand (ink.ts drawGuess): so far along the way between its gates, its ring as wide as he is unsure, its fan the way he faces. Null in an area. */
 export function guessOnIsle({ sheet, pen }: NonNullable<MapNightView['isle']>): Guess | null {
   const way = pen === undefined ? [] : gateToGate(sheet, pen.from, pen.to), long = way.map((p, i) => (i === 0 ? 0 : Math.hypot(p[0] - way[i - 1]![0], p[1] - way[i - 1]![1]))), all = long.reduce((s, d) => s + d, 0)
   if (pen === undefined || all < 1) return null
-  let left = pen.share * all, i = 1
+  // R369 (far-5, 2839 to 2891: "it said I was at the side road when I was 150 m west of it"): the arms do not part so far along on the paper as they do there. As far as
+  // that he is so far along the one, and from there on along the other.
+  const fork = pen.parts === undefined ? 0 : Math.min(all, ...pen.parts.to.filter((to) => to !== pen.to).map((to) => together(way, gateToGate(sheet, pen.from, to)))), there = pen.parts?.at ?? 0
+  const apart = fork > 1 && fork < all - 1 && there > 0.01 && there < 0.99, past = !apart || pen.share >= there
+  const stretch = !apart ? all : past ? (all - fork) / (1 - there) : fork / there
+  let left = !apart ? pen.share * all : past ? fork + (pen.share - there) * stretch : pen.share * stretch, i = 1
   while (i < way.length - 1 && left > long[i]!) left -= long[i++]!
   const [a, b] = [way[i - 1]!, way[i]!], t = long[i]! < 1e-6 ? 0 : Math.min(1, left / long[i]!)
   // Over a stretch, for the way a road goes and not one printed kink of it.
   const [back, on] = [way[Math.max(0, i - 2)]!, way[Math.min(way.length - 1, i + 1)]!]
-  return { x: a[0] + (b[0] - a[0]) * t, y: a[1] + (b[1] - a[1]) * t, r: Math.max(PEN_LEAST, pen.reach * all * PEN_WIDE), facing: Math.atan2(on[1] - back[1], on[0] - back[0]) - pen.turn, half: pen.halfAngle }
+  return { x: a[0] + (b[0] - a[0]) * t, y: a[1] + (b[1] - a[1]) * t, r: Math.max(PEN_LEAST, pen.reach * stretch * PEN_WIDE), facing: Math.atan2(on[1] - back[1], on[0] - back[0]) - pen.turn, half: pen.halfAngle }
 }
 /** The ring is never drawn smaller than this, sheet units; and so many times as wide as his doubt, for a road here is a fifth of what it is there. */
 const PEN_LEAST = 9

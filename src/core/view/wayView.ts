@@ -83,7 +83,8 @@ function penOnRoad(level: BreachLevel, from: string, drawn: ReturnType<typeof dr
   // Of the arms the one he is nearest, by where the pen has him; before they part, the first.
   const off = road.lines.map((l) => offLine(l, drawn.centre)), arm = off.reduce((best, o, i) => (o.d < off[best]!.d - 0.5 ? i : best), 0), line = road.lines[arm]!
   const metres = Math.max(1, metresOf(line)), ahead = pointAlong(line, off[arm]!.along).along
-  return { pen: { from, to: road.spec.to[arm]!, share: Math.min(1, off[arm]!.along / metres), reach: drawn.radiusMetres / metres, turn: wrapAngle(drawn.yaw - yawAlong(ahead)), halfAngle: drawn.halfAngle } }
+  const parts = road.fork === null ? {} : { parts: { at: Math.min(1, offLine(line, road.fork).along / metres), to: road.spec.to } }
+  return { pen: { from, to: road.spec.to[arm]!, ...parts, share: Math.min(1, off[arm]!.along / metres), reach: drawn.radiusMetres / metres, turn: wrapAngle(drawn.yaw - yawAlong(ahead)), halfAngle: drawn.halfAngle } }
 }
 
 /** MapView.way: the fan from the circle's centre, the rings, the points of interest while shown, the lesson on this raise. */
