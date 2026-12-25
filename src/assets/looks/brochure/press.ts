@@ -14,9 +14,12 @@ import { poolShape, type Pool } from './lights.ts'
 import type { Signal } from './signals.ts'
 import { apron, fieldsGLSL, groundFields } from './fields.ts'
 import { paddock, plates, wear } from './plates.ts'
+import { MARKS } from './weathering.ts'
 
 /** A GLSL float. */
 const f = (n: number): string => n.toFixed(4)
+/** One of MARKS as the shader takes it. */
+const box = (m: { readonly box: readonly number[]; readonly bare: readonly number[] }): string => `vec4(${m.box.map(f).join(',')}),vec2(${m.bare.map(f).join(',')})`
 /** FAR_SHAPES.colour as a GLSL vec3. */
 const farColour = `vec3(${[16, 8, 0].map((k) => f(((far.colour >> k) & 255) / 255)).join(',')})`
 
@@ -264,6 +267,18 @@ function printShop(night: boolean) {
       ${faceGLSL}
       ${signFragment}
       uniform bool printInk;
+      // A plate's own marks lie in boxes of it (weathering.ts MARKS), each with a bare place of the same courses 'bare' texels off. A square of the ground or
+      // the wall has one of them, or as a rule none (R366; far-5, 483 and 490: "the claw marks on every second slab are one picture repeated: cheap").
+      vec3 markedOnce(sampler2D plate, vec2 uv, vec4 a, vec2 bareA, vec4 b, vec2 bareB, vec4 c, vec2 bareC, vec3 upTo) {
+        vec2 cell=floor(uv), q=fract(uv), px=vec2(q.x,1.-q.y)*128.;
+        float has=fract(sin(dot(cell,vec2(12.9898,78.233)))*43758.5453);
+        vec2 bare=vec2(0.);
+        if(all(greaterThanEqual(px,a.xy)) && all(lessThan(px,a.zw)) && has>=upTo.x) bare=bareA;
+        if(all(greaterThanEqual(px,b.xy)) && all(lessThan(px,b.zw)) && (has<upTo.x || has>=upTo.y)) bare=bareB;
+        if(all(greaterThanEqual(px,c.xy)) && all(lessThan(px,c.zw)) && (has<upTo.y || has>=upTo.z)) bare=bareC;
+        return texture2D(plate,uv+vec2(bare.x,-bare.y)/128.).rgb;
+      }
+      vec3 pavingAt(vec2 at) { return markedOnce(paving,at/6.,${box(MARKS.paving[0])},${box(MARKS.paving[1])},${box(MARKS.paving[2])},vec3(.13,.24,.34)); }
       // One leaf a square of 'p', pointed at both ends and turned as it likes: how far 'p' lies off its rib, or -1 beside it.
       float leafOver(vec2 p, float layer, out vec3 r) {
         vec2 cell=floor(p), q=fract(p)-.5;
@@ -380,7 +395,11 @@ function printShop(night: boolean) {
             base+=smoothstep(.05,.23,depth)*(.025*wave+.39*flash)*vec3(1.,.64,.51);
           #endif
         }
+        #ifdef NIGHT
+        if(kind==3) base=pavingAt(world.xz);
+        #else
         if(kind==3) base=texture2D(paving,world.xz/6.).rgb;
+        #endif
         if(cornerStone) base=ink.rgb*min(1.16,.24+1.02*dot(base,vec3(.299,.587,.114)));
         // An animal of its own (bodies/markings.ts): its markings, its red throat, its pale belly.
         int worn=int(wear.w+.5);
@@ -475,7 +494,7 @@ function printShop(night: boolean) {
               if(r>=1. || distanceToEye>80.) discard;
               float light=(1.-smoothstep(.25,1.,r))*(1.-smoothstep(42.,80.,distanceToEye))
                           *smoothstep(18.,34.,local.y);
-              vec3 pavingStone=texture2D(paving,world.xz/6.).rgb;
+              vec3 pavingStone=pavingAt(world.xz);
               vec3 ground=mix(pavingStone*.05,haze,fog*smoothstep(22.,34.,distanceToEye));
               outputInk(mix(ground,base*(.5+.46*pavingStone),light),1.,light);
               return;
@@ -517,7 +536,7 @@ function printShop(night: boolean) {
           }
           vec3 axis=abs(n);
           vec2 face=axis.y>.7?world.xz:vec2(axis.x>axis.z?world.z:world.x,-world.y);
-          float dirt=texture2D(patina,face/${print.wear.every}.).r;
+          float dirt=markedOnce(patina,face/${print.wear.every}.,${box(MARKS.enamel[0])},${box(MARKS.enamel[1])},vec4(0.),vec2(0.),vec3(.2,.38,.38)).r;
           // At touching distance even the middle of a flat panel can
           // cover the view. Pick out a smaller course of seams and rivets.
           if(!dp.interior && axis.y<.7 && distanceToEye<2.3 && kind!=15) {

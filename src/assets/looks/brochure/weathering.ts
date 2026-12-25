@@ -24,25 +24,35 @@ export function paving(c: Pen) {
     c.fillRect(x+1,y+13,29,1)
     c.fillRect(x+29,y+2,1,11)
   }
-  // A shoe came off the verge in the rain. Heel, split sole and a toe
-  // dragging a double line of mud back across the same yellow brick.
-  cut(c,'#47352966','M22 11l11 3 6 11 3 18 13 16 1 8-6-3-8-12-4 1-8-16-4-2-1-11-6-5Z')
-  cut(c,'#34231bba','M22 9l8 2 4 8-10 3-5-6ZM24 25l9-3 2 6-8 3ZM27 33l7-2 8 16 9 12-12-10Z')
-  cut(c,'#5e4737aa','M47 6l6 7-1 4 6 7-2 1-7-7ZM39 23l15 14-2 2 12 15-23-22Z')
   const crack = 'M0 93l9-6 5 1 8-9 6-1 4-8 12-5m-22 14 2 6-4 7M112 48l-9 12 1 9-7 6m6-15-7-2-8-11'
   score(c,'#715845',crack,1.6)
   cut(c,'#473e33','M82 16l14 1-4 7-3-4ZM96 81h7l-7 6ZM95 104v8h-9Z')
   // Water well outside the pen. Broken silver lip, green reflected paint.
   cut(c,'#33433dd9','M48 101l5-6 19 1 6-7 6 2 3 7 16 1 6 6-1 4-12 1-6 6-15 1-9-8-19-1-8-4Z')
   score(c,'#acb198','M43 104l12 1 6-3h12m4 7h14l6-3h9M68 98h8l6-4',1.4)
-  for (const x of [0,5,10]) {
-    c.save()
-    c.translate(x,x*.35)
-    cut(c,'#282725','M81 78l-1-9-14-35 12 22 6 13Z')
-    score(c,'#fceeb9','M84 67L72 46',1)
-    c.restore()
+  // Three rakes of a claw, none like another, each in its own box (MARKS): dug toward you, dragged across, and a foot that slipped.
+  const rake = (at: readonly (readonly [number, number])[], dark: string, light: string): void => {
+    for (const [x, y] of at) {
+      c.save()
+      c.translate(x, y)
+      cut(c, '#282725', dark)
+      score(c, '#fceeb9', light, 1)
+      c.restore()
+    }
   }
+  rake([[0,0],[5,1.75],[10,3.5]], 'M81 78l-1-9-14-35 12 22 6 13Z', 'M84 67L72 46')
+  rake([[0,0],[-3,7]], 'M60 9l-13 5-11 9 14-5 9-6Z', 'M57 14L44 21')
+  rake([[0,0],[6,-3],[11,1],[16,5]], 'M38 55l1-9 5-8-2 10Z', 'M41 50l3-8')
 }
+
+/**
+ * Where on the night's plates (texels, from the top) the marks lie that are seen to be marks, `box` x, y to x, y, and how far from each the same courses lie bare, `bare`:
+ * whole courses, so that a square without the mark is whole. The shader shows each in some squares and no two of them in one (press.ts markedOnce).
+ */
+export const MARKS = {
+  paving: [{ box: [64, 32, 98, 84], bare: [-64, -32] }, { box: [32, 2, 64, 32], bare: [-32, 0] }, { box: [34, 34, 64, 62], bare: [-32, 0] }],
+  enamel: [{ box: [31, 48, 60, 69], bare: [64, 0] }, { box: [86, 73, 119, 85], bare: [-64, 0] }],
+} as const satisfies Record<string, readonly { readonly box: readonly [number, number, number, number]; readonly bare: readonly [number, number] }[]>
 
 // Integer cuts in the original 128-unit plate. Scan at texel centres and
 // write bottom row first for DataTexture. The field survey owns alpha.
