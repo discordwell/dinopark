@@ -6,7 +6,7 @@
  */
 import type { Goal, RoadSpec } from '../../contract/journey.ts'
 import type { LandLevel, LandStand, RoadsideLook } from '../../contract/land.ts'
-import { ROAD_LIES } from '../data/journey.ts'
+import { ROAD_LAMPS, ROAD_LIES, type LampedMark } from '../data/journey.ts'
 import { add, distance, scale, type Vec2 } from '../geom/vec2.ts'
 import * as exact from '../geom/exactMath.ts'
 import { hash } from '../land/ground.ts'
@@ -25,6 +25,12 @@ export function landOfWhom(spec: RoadSpec, lies: Pick<Lies, 'lines'>, p: Vec2): 
   lies.lines.forEach((l, arm) => { const o = offLine(l, p); if (o.d < best.d - 0.01) best = { d: o.d, share: o.along / metresOf(l), arm } })
   const at = K.half + (hash(Math.round(p.x), Math.round(p.z)) - 0.5) * K.mixed
   return best.share < at ? areaOf(spec.from) : areaOf(spec.to[best.arm]!)
+}
+
+/** Which lamp a tall mark has (ROAD_LAMPS), if any. */
+export const lampedAs = (s: Pick<LandStand, 'kind' | 'look' | 'of'>): LampedMark | null => {
+  const name = s.kind !== 'mark' ? undefined : (s.look?.of ?? s.of)
+  return name !== undefined && name in ROAD_LAMPS ? (name as LampedMark) : null
 }
 
 /** Which of an area's things fits a stand's own body. */
@@ -58,6 +64,8 @@ export function roadside(spec: RoadSpec, lies: Lies, land: LandLevel, huts: read
     const near = [...marks].filter((s) => !looks.has(s.id)).sort((a, b) => distance(a.at, e.at) - distance(b.at, e.at) || (a.id < b.id ? -1 : 1))[0]
     if (near !== undefined && distance(near.at, e.at) < K.tallWithin) looks.set(near.id, { of: areaOf(e.to ?? spec.from), piece: 'mark' })
   })
+  // And on every tall thing that ever had a lamp it burns: the open country has something to walk to (R371).
+  const lit = new Set(marks.filter((s) => lampedAs({ ...s, ...(looks.has(s.id) ? { look: looks.get(s.id)! } : {}) }) !== null).map((s) => s.id))
   // And by each hut something of whoever kept it.
   const by = huts.flatMap((h, i): LandStand[] => {
     const line = [...lies.lines].sort((a, b) => offLine(a, h).d - offLine(b, h).d)[0]!, q = pointAlong(line, offLine(line, h).along)
@@ -66,7 +74,7 @@ export function roadside(spec: RoadSpec, lies: Lies, land: LandLevel, huts: read
   })
   return {
     ...land,
-    stands: [...land.stands.map((s) => { const look = looks.get(s.id); return look === undefined ? s : { ...s, look } }), ...by],
+    stands: [...land.stands.map((s) => { const look = looks.get(s.id); return look === undefined && !lit.has(s.id) ? s : { ...s, ...(look === undefined ? {} : { look }), ...(lit.has(s.id) ? { lamp: true as const } : {}) } }), ...by],
     lamps: land.lamps.map((l) => {
       const line = [...lies.lines].sort((a, b) => offLine(a, l.at).d - offLine(b, l.at).d)[0]!, { along } = pointAlong(line, offLine(line, l.at).along)
       return { ...l, look: { of: landOfWhom(spec, lies, l.at), piece: 'lamp' as const }, along: exact.atan2(along.x, along.z) }

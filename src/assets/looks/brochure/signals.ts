@@ -5,6 +5,8 @@ export const rhythms = {
   staffed: 'steady', shelter: 'steady', command: 'steady', visitor: 'steady', rescue: 'sweep',
   // 2026-12-23, the one night's small lamps: the one on a hatch's block, and the battery lamp by steps up out of a cut.
   hatch: 'steady', stairs: 'steady',
+  // R371: the lamps left burning on a road's tall marks (ROAD_LAMPS), each known from afar by its own shape and beat.
+  'by.landing': 'blink', 'by.stables': 'steady', 'by.safari': 'steady', 'by.aviary': 'sweep', 'by.hatchery': 'breath', 'by.high': 'steady', 'by.woods': 'steady', 'by.townroad': 'steady', 'by.garden': 'steady', 'by.works': 'steady', 'by.water': 'steady', 'by.heaps': 'steady',
 } as const
 export type Signal = keyof typeof rhythms
 type Strike = (right: number, up: number, width: number, height: number, value: number, red: boolean) => void
@@ -58,6 +60,19 @@ export function signalPrint(kind: Signal, metres: number, time: number, strike: 
       }
       break
     }
+    // A sock's lamp goes dim and bright; a stair has two; a hide's window is broad; a mast's lamp sways; a flue breathes; the weather's two stand level; bulbs hang in a bow; a hoarding is lit along its top.
+    case 'by.landing': bar(0, 0, n, n, false, time % 2.6 < 1.7 ? 1 : .3); break
+    case 'by.stables': bar(0, 0, n, n); bar(n + 2, -(2 * n + 1), n, n, false, .75); break
+    case 'by.safari': bar(0, 0, 2 * n + 2, n); break
+    case 'by.aviary': bar(Math.round(1.6 * Math.sin(time * 1.25)), 0, n, n); break
+    case 'by.hatchery': bar(0, 0, n + 1, n + 1, false, .6 + .28 * Math.sin(time * .9)); break
+    case 'by.high': for (const s of [-1, 1]) bar(s * (n + 1), 0, n, n, false, s < 0 ? 1 : .7); break
+    case 'by.woods': for (let i = -2; i <= 2; i++) bar(i * (n + 1), Math.abs(i) - 2, 1, 1, false, .9); break
+    case 'by.townroad': bar(0, 0, 4 * n + 3, 1, false, .85); bar(0, -n, 4 * n + 1, n, false, .4); break
+    case 'by.garden': for (const s of [-1, 0, 1]) bar(s * (n + 2), -Math.abs(s) * n, n, n, false, s === 0 ? 1 : .8); break
+    case 'by.works': bar(0, 0, n, n); bar(0, -(3 * n + 2), 1, 1, false, .8); break
+    case 'by.water': bar(0, 0, n, n, false, .8); break
+    case 'by.heaps': for (const s of [-1, 1]) bar(s * n, 0, n, n); break
     case 'staffed':
       // Leave the upper shelf of brass clear at 20 m. Allow one extra
       // pixel at handover so rounding the pair cannot bridge the mullion.

@@ -12,7 +12,9 @@ import type { EntityView, FirstPersonView, LampView, RailCap, SceneryView, Vec3 
 import { assetSpec } from '../../contract/asset-names.ts'
 import { LAND } from '../data/land.ts'
 import { WORN, isWorn, lampTint } from '../data/corners.ts'
+import { ROAD_LAMPS } from '../data/journey.ts'
 import { WALK_LAMP } from '../data/look.ts'
+import { lampedAs } from '../journey/roadside.ts'
 import { CELL_WORLD_METRES, SITE } from '../data/scale.ts'
 import { takesCorner } from '../data/scenery.ts'
 import { cornerPlant } from './cornerView.ts'
@@ -278,6 +280,12 @@ export function landFrame(level: BreachLevel, b: BreachState, flat: FirstPersonV
   const lamps: LampView[] = [
     ...flat.lamps.filter((l) => !WALK_LAMPS.test(l.key)),
     ...land.lamps.map((l, i): LampView => ({ key: `lamp:land:${i}`, at: v3(l.at.x, here(l.at) + assetSpec('prop.lamp').size[1], l.at.z), lightY: here(l.at) + LAND.lamp.head, colour: 0xffd7a0, on: l.on && !gutters(b, i), lead: i, ...tinted(l, worn, level.own) })),
+    ...land.stands.flatMap((s): LampView[] => {
+      const name = s.lamp === true ? lampedAs(s) : null
+      if (name === null) return []
+      const [x, y, z] = ROAD_LAMPS[name], [c, d] = [exact.cos(s.yaw), exact.sin(s.yaw)], at = v3(s.at.x + x * c + z * d, here(s.at) + y, s.at.z - x * d + z * c)
+      return [{ key: `lamp:mark:${s.id}`, at, lightY: at.y, colour: 0xffd7a0, on: true, light: { power: 4.5, pool: 'sodium', mark: `by.${name}` } }]
+    }),
     ...land.ways.filter(goesUp).map((w): LampView => {
       const { post, glass } = upLampOf(w)
       const y = here(post) + LAND.up.lamp.high
