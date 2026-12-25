@@ -163,23 +163,26 @@ function walkAboveGround(level: BreachLevel, player: PlayerState, delta: Vec2, i
   const by = asked > 0 && !leans && dot(sub(plain, from), delta) / asked < asked * 0.3 ? pastThings(world.set, from, delta, meets, !input.crouch) : null
   const went = clampToBounds(level, by === null ? plain : add(from, by))
   const at = distance(went, from) < 1e-6 && asked > 0 ? (letOut(world, from, was, tall) ?? went) : went
+  // On top of what he got over, as on ground of that height, until no part of him is over it.
+  const settles = (p: Vec2): number => {
+    const top = lowTop(world.set, p, was)
+    if (top <= underFoot(world, p, was)) return settled(world, p, was, dt)
+    return top < was - HEIGHTS.step ? Math.max(top, was - HEIGHTS.fall.speed * dt) : Math.min(top, was + 2 * HEIGHTS.clamber.speed * dt)
+  }
   // Up nothing higher than your waist, where a cut's side has no wall of its own either (a stream's bank by a yard's corner).
-  if (underFoot(world, at, was) > was + HEIGHTS.clamber.metres + 1e-6 && underFoot(world, from, was) <= was + HEIGHTS.step) return { at: from, underground: null, feet: settled(world, from, was, dt) }
-  const drops = (p: Vec2): boolean => underFoot(world, p, was) < was - HEIGHTS.lip.from
+  if (underFoot(world, at, was) > was + HEIGHTS.clamber.metres + 1e-6 && underFoot(world, from, was) <= was + HEIGHTS.step) return { at: from, underground: null, feet: settles(from) }
+  const drops = (p: Vec2): boolean => Math.max(underFoot(world, p, was), lowTop(world.set, p, was)) < was - HEIGHTS.lip.from
   if (player.fell === undefined && drops(at) && !drops(from)) {
     const lip = input.moveZ > 0 && Math.abs(input.moveX) <= input.moveZ ? (player.lip ?? 0) + dt : 0
     const L = HEIGHTS.lip, runs = input.sprint && !input.crouch && player.sprintLeft > 0
     if (lip < (player.brink?.anew === true ? L.anew : runs ? (flees && input.moveZ > 0 ? 0 : L.run) : flees ? L.flees : L.seconds)) {
       // Along it he goes on.
-      const held = [{ x: delta.x, z: 0 }, { x: 0, z: delta.z }].map((d) => clampToBounds(level, slideStep(world.set, from, d, stopsAt(world, from, was, tall)))).filter((p) => !drops(p))
+      const held = [{ x: delta.x, z: 0 }, { x: 0, z: delta.z }].map((d) => clampToBounds(level, slideStep(world.set, from, d, meets))).filter((p) => !drops(p))
         .sort((p, q) => distance(q, from) - distance(p, from))[0] ?? from
-      return { at: held, underground: null, feet: settled(world, held, was, dt), lip }
+      return { at: held, underground: null, feet: settles(held), lip }
     }
   }
-  // On top of what he got over, as on ground of that height, until no part of him is over it.
-  const top = lowTop(world.set, at, was), under = underFoot(world, at, was)
-  const feet = top <= under ? settled(world, at, was, dt) : top < was - HEIGHTS.step ? Math.max(top, was - HEIGHTS.fall.speed * dt) : Math.min(top, was + 2 * HEIGHTS.clamber.speed * dt)
-  const falling = feet > Math.max(top, underFoot(world, at, feet)) + HEIGHTS.step
+  const feet = settles(at), falling = feet > Math.max(lowTop(world.set, at, was), underFoot(world, at, feet)) + HEIGHTS.step
   return { at, underground: null, feet, ...(falling ? { fell: (player.fell ?? 0) + was - feet } : {}) }
 }
 
