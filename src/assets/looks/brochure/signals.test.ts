@@ -5,7 +5,9 @@ import { worldLights } from './lights.ts'
 import { rhythms, signalPrint, type Signal } from './signals.ts'
 
 // The two small lamps of the one night (2026-12-23) are a point as a walk's lamp is, told from it by their place and one by its colour.
-const signals = (Object.keys(rhythms) as Signal[]).filter((k) => k !== 'hatch' && k !== 'stairs')
+const signals = (Object.keys(rhythms) as Signal[]).filter((k) => k !== 'hatch' && k !== 'stairs' && !k.startsWith('by.'))
+// R370: the lamps left burning on a road's tall marks.
+const lamps = (Object.keys(rhythms) as Signal[]).filter((k) => k.startsWith('by.'))
 function print(kind: Signal, metres: number, time = 0) {
   const strokes: number[][] = []
   signalPrint(kind, metres, time, (x, y, width, height, value, red) => {
@@ -33,6 +35,12 @@ it('keeps the ten silhouettes distinct at both ranges and through the dim half o
   expect(east.slice(-2)).toEqual(west.slice(-2))
   expect(east.at(-3)![0]).toBeGreaterThan(0)
   expect(west.at(-3)![0]).toBeLessThan(0)
+})
+
+it('tells the lamps on a road\'s tall marks from each other across the open country, and shows them as far as a lit hut', () => {
+  // By its shape, how bright it stands or its beat over some seconds.
+  for (const d of [60, 140, 220]) expect(new Set(lamps.map((k) => JSON.stringify([0, 0.9, 1.9, 2.8, 4.1].map((t) => print(k, d, t))))).size).toBe(lamps.length)
+  for (const k of lamps) expect([print(k, 240).length > 0, print(k, 260).length]).toEqual([true, 0])
 })
 
 it('preserves the one bearing through yaw and seeks and never advertises local spill', () => {

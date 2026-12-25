@@ -23,9 +23,10 @@ import * as exact from '../geom/exactMath.ts'
 
 /**
  * One tick of movement with `moveCircle` against `levelColliders(level)`. Returns the new player and the cells walked. `led`: your hands are taking you through a gate or
- * up a ladder (rooms.ts), so that nothing over the place you are at that moment makes you duck. `gone`: what stood here and does not any more (tunnels.ts goneOf). `bolted`: whose door below does not open (roomDoors.ts).
+ * up a ladder (rooms.ts), so that nothing over the place you are at that moment makes you duck. `gone`: what stood here and does not any more (tunnels.ts goneOf). `bolted`: whose door below does not open (roomDoors.ts). `flees`: something is after him, and an edge
+ * holds him no longer than it must (HEIGHTS.lip).
  */
-export function movePlayer(level: BreachLevel, player: PlayerState, input: FirstPersonInput, dt: number, led = false, gone: ReadonlySet<string> = NONE, bolted?: PenId): { readonly player: PlayerState; readonly walkedCells: number } {
+export function movePlayer(level: BreachLevel, player: PlayerState, input: FirstPersonInput, dt: number, led = false, gone: ReadonlySet<string> = NONE, bolted?: PenId, flees = false): { readonly player: PlayerState; readonly walkedCells: number } {
   const over = level.heights !== undefined && player.underground === null
   // Under a low deck or in a culvert you stay down, whatever you ask for (src/core/ground).
   // (Between two things he is narrower, and no lower.)
@@ -38,7 +39,7 @@ export function movePlayer(level: BreachLevel, player: PlayerState, input: First
   // lane/room (src/contract/room.ts): under the room, below ground is the room and its tunnels; you leave it by a hatch (room.ts).
   const below = zoneBelow(level, player)
   const moved: { readonly at: Vec2; readonly underground: PenId | null; readonly feet?: number; readonly fell?: number; readonly lip?: number } = player.underground === null
-    ? walkAboveGround(level, player, scale(dir, metres), input, dt, gone)
+    ? walkAboveGround(level, player, scale(dir, metres), input, dt, gone, flees)
     : below !== undefined
       ? { at: walkBelow(below, player.at, scale(dir, metres), bolted), underground: player.underground }
       : walkTunnel(level, player.underground, player.at, scale(dir, metres))
@@ -133,7 +134,7 @@ function standsUp(level: BreachLevel, player: PlayerState): boolean {
   return roofAt(w.land, player.at, feet) >= feet + tall && (clear(PLAYER.radius) || (squeezed(w.set, player.at, rest) && clear(HEIGHTS.past.slim)))
 }
 
-function walkAboveGround(level: BreachLevel, player: PlayerState, delta: Vec2, input: FirstPersonInput, dt: number, gone: ReadonlySet<string>): { at: Vec2; underground: PenId | null; feet?: number; fell?: number; lip?: number } {
+function walkAboveGround(level: BreachLevel, player: PlayerState, delta: Vec2, input: FirstPersonInput, dt: number, gone: ReadonlySet<string>, flees: boolean): { at: Vec2; underground: PenId | null; feet?: number; fell?: number; lip?: number } {
   const from = player.at
   // r73: holding use at an open tunnel's hatch or lab door takes you underground.
   if (input.use) {
@@ -163,7 +164,8 @@ function walkAboveGround(level: BreachLevel, player: PlayerState, delta: Vec2, i
   const drops = (p: Vec2): boolean => underFoot(world, p, was) < was - HEIGHTS.lip.from
   if (player.fell === undefined && drops(at) && !drops(from)) {
     const lip = input.moveZ > 0 && Math.abs(input.moveX) <= input.moveZ ? (player.lip ?? 0) + dt : 0
-    if (lip < (player.brink?.anew === true ? HEIGHTS.lip.anew : input.sprint && !input.crouch && player.sprintLeft > 0 ? HEIGHTS.lip.run : HEIGHTS.lip.seconds)) {
+    const L = HEIGHTS.lip, runs = input.sprint && !input.crouch && player.sprintLeft > 0
+    if (lip < (player.brink?.anew === true ? L.anew : runs ? (flees && input.moveZ > 0 ? 0 : L.run) : flees ? L.flees : L.seconds)) {
       // Along it he goes on.
       const held = [{ x: delta.x, z: 0 }, { x: 0, z: delta.z }].map((d) => clampToBounds(level, slideStep(world.set, from, d, stopsAt(world, from, was, tall)))).filter((p) => !drops(p))
         .sort((p, q) => distance(q, from) - distance(p, from))[0] ?? from

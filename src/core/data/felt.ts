@@ -20,10 +20,12 @@ export const FELT = {
   /** It is about so far from him, and nothing else is awake to him within `clearMetres`. */
   metres: [30, 190],
   clearMetres: 34,
-  treads: { at: [0, 2, 3.8, 5.4, 6.8, 11.2] as readonly number[], loud: [0.42, 0.55, 0.7, 0.86, 1, 0.6] as readonly number[], /** Heard as from so far off, the way it is. */ from: 26, dips: 0.05, dipSeconds: 0.34, lamps: { metres: 60, seconds: 0.16 } },
+  treads: { at: [0, 2, 3.8, 5.4, 6.8, 11.2] as readonly number[], loud: [0.42, 0.55, 0.7, 0.86, 1, 0.6] as readonly number[], /** Heard as from so far off, the way it is. */ from: 15, dips: 0.085, dipSeconds: 0.5, lamps: { metres: 60, seconds: 0.16 } },
   hush: { seconds: 11, breathAt: 5.6, breathFrom: 13, lies: 70, treadAt: 9.6 },
   /** So long after it was first looked for a place to cross his way, it calls instead. */
   crossSeconds: 260,
+  /** While it crosses the rain thins and the air opens, `share` of what one sees from over the mist (NIGHT_PRINT.overMetres): it goes by at 34 to 42 m, and at 33 the air had taken it. In over `seconds`, and shut again over its last `metres`. */
+  opens: { share: 0.75, seconds: 2.5, metres: 12 },
   /** A tree this near its middle as it walks shakes, for him within `seen`. */
   trees: { metres: 5.5, seen: 80, roll: 0.075, hertz: 1.35 },
 } as const

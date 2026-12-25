@@ -3,6 +3,7 @@ import { PLAN_NAMES } from '../../../../core/data/houses/names.ts'
 import { PLANS } from '../../../../core/data/houses/plans.ts'
 import { Cut, define, instance } from '../kit.ts'
 import { block } from '../built/boxes.ts'
+import { inCells } from '../built/cells.ts'
 import { drawDress, fitting } from '../built/dress.ts'
 import { drawProp } from '../built/props.ts'
 import { gable, post, rail, slab, stair, wall } from '../built/walls.ts'
@@ -31,5 +32,5 @@ export default define('built.house', (press, variant) => {
   // Its own faces are told from the rest of the night's: the fog takes them to black (press.ts).
   const paint = mesh.geometry.getAttribute('paint')
   if (press.night) for (let i = 0; i < paint.count; i++) if (paint.getW(i) === 0) paint.setW(i, 0.4)
-  return instance(mesh)
+  return instance(press.night ? inCells(mesh, 16) : mesh)
 })

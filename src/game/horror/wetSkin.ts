@@ -55,7 +55,9 @@ void wetHide(vec3 base, vec4 paint, float film, vec3 n, vec3 world, vec3 eye, fl
   c+=wet*film*grain*grain;
 }
 vec3 overAir(vec3 c, vec3 glow, vec2 spot, vec3 eye, float r, float colour){
-  float f=smoothstep(13.,25.,r);
+  // 13 to 25 m in the night's common air (storm.ts). Where that is open one sees farther (FirstPersonView.over), and a body out there is a dark shape before the sky:
+  // held to 25 m it had the sky's own colour from there on, and a tyrannosaurus going by at 30 m was a pale place between black trees (R371, 158).
+  float f=smoothstep(dp.fog.near+5.,dp.fog.far-1.,r);
   vec3 air=horizon(eye,time)+dp.fog.colour;
   // Beyond the beam the water film loses its fine reflections first.
   c*=1.-.27*smoothstep(10.,19.,r)*(1.-colour);
