@@ -26,6 +26,19 @@ export const FELT = {
   crossSeconds: 260,
   /** While it crosses the rain thins and the air opens, `share` of what one sees from over the mist (NIGHT_PRINT.overMetres): it goes by at 34 to 42 m, and at 33 the air had taken it. In over `seconds`, and shut again over its last `metres`. */
   opens: { share: 0.75, seconds: 2.5, metres: 12 },
+  /**
+   * Where it can be shown (animals/bigShown.ts). A body is seen to `shut` metres, and with the air opened for it to `open`. It begins its walk `begins` metres from him, at least `ahead` of them the way he
+   * looks, and walks `metres` across to a place `over` metres to the other side of his way and so much `deeper` or less; it is never nearer than `nearest`, stand he or walk on. It is in his `picture` (radians
+   * to either side of its middle), from its `legs` to its `head` (metres over its feet), for `least` seconds or it does not go, looked at `every` so often; the sky behind all of it, at its `shoulders`, is
+   * worth `sky` seconds more; a line worth `enough` is taken at once.
+   */
+  shown: {
+    shut: 33, open: 54, begins: [38, 64], ahead: 26, over: [18, 26, 36], deeper: [0, 8, -8, 16], metres: [24, 66], nearest: 23, picture: 0.56, least: 4, every: 0.8, legs: 1.1, head: 4.6, shoulders: 3.2, sky: 2, enough: 7.5,
+    /** To be there before him it looks at one of these `places` a time, metres down the way he is on (within `onWay` of it; else straight before him, `straightOn` at most), and stands `waits` metres ahead of and beside it. Going there it `passes` no nearer to him, and may come `lateSeconds` after him. */
+    places: [30, 45, 60, 75, 90, 110], onWay: 14, straightOn: 30, waits: { ahead: [44, 36, 52], aside: [-20, 20, -30, 30, -12, 12], seconds: 20 }, passes: 30, lateSeconds: 5,
+    /** He has come to stand this near the line it walks: it goes another way; within `again` seconds of having begun, it is shown another time. */
+    turnsAside: 20, again: 5,
+  },
   /** A tree this near its middle as it walks shakes, for him within `seen`. */
   trees: { metres: 5.5, seen: 80, roll: 0.075, hertz: 1.35 },
 } as const

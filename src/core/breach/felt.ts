@@ -11,7 +11,8 @@ import { distance, scale, sub, add, type Vec2 } from '../geom/vec2.ts'
 import { feetOf } from '../ground/world.ts'
 import { tickOf } from '../ids.ts'
 import { createRng } from '../rng.ts'
-import { bigOneWalks, huntsTheNight } from './animals/bigOneNight.ts'
+import { bigOneWalks, crossesOver, huntsTheNight } from './animals/bigOneNight.ts'
+import { shownFrom } from './animals/bigShown.ts'
 import { standGuard } from './animals/prowl.ts'
 import { nothingAfterHim } from './mapNight.ts'
 
@@ -29,8 +30,11 @@ export function stepFelt(level: BreachLevel, b: BreachState, journey: Journey | 
   if (journey === undefined || level.byRoad !== true || level.bigOne?.species !== 'tyrannosaurus' || !huntsTheNight(level) || (b.tick as number) % 6 !== 0) return b
   const { headline: h, player, felt } = b
   if (felt !== undefined) {
-    // It was to cross his way: it has, or after so long it only calls.
-    if (felt.way !== 'crosses' || h.hunt?.shows !== true || secondsSince(b, felt.since) < FELT.crossSeconds || !quietly(b)) return b
+    // It was to cross his way: it has; or it does as soon as he would see it whole from where he is; or after so long it only calls.
+    if (felt.way !== 'crosses' || h.hunt?.shows !== true || h.phase !== 'called' || !quietly(b)) return b
+    const line = shownFrom(level, player, h.at)
+    if (line !== null) return { ...b, headline: crossesOver(b, h, h.hunt, line) }
+    if (secondsSince(b, felt.since) < FELT.crossSeconds) return b
     const { shows: _s, ...hunt } = h.hunt
     events.push({ kind: 'bigOneCalls', from: h.at })
     return { ...b, headline: { ...h, hunt }, felt: { way: 'calls', since: b.tick, from: h.at } }
