@@ -27,9 +27,9 @@ const PIECES: Partial<Record<PropName, { readonly what: ShutKind; readonly out: 
   jeep: { what: 'car', out: 0, high: 1.05, half: 0 },
   jeepUp: { what: 'car', out: 0, high: 1.05, half: 0 },
 }
-/** What stands about by its body's own box, by how its id begins. */
-const BODIES: readonly { readonly id: string; readonly what: ShutKind; readonly high: number }[] = [
-  { id: 'prop.jeep:', what: 'car', high: 1.05 }, { id: 'prop.crate:', what: 'crate', high: 0.9 }, { id: 'body:stall:', what: 'kiosk', high: 1.2 },
+/** What stands about by its body's own box, by its id. */
+const BODIES: readonly { readonly id: RegExp; readonly what: ShutKind; readonly high: number }[] = [
+  { id: /^prop\.jeep:/, what: 'car', high: 1.05 }, { id: /^prop\.crate:/, what: 'crate', high: 0.9 }, { id: /^(body:stall:|land:.*prop\.ices)/, what: 'kiosk', high: 1.2 },
 ]
 /** The two of the park's own buildings one walks up to: their doors are in the middle of their south fronts, and nobody opens. */
 const FRONTS = { ids: ['visitorCenter:', 'lab:'], half: 1.4, high: 1.1 } as const
@@ -53,7 +53,7 @@ export function shutThings(level: BreachLevel): readonly LockedThing[] {
       const long = distance(shape.a, shape.b), at = scale(add(shape.a, shape.b), 0.5)
       put({ id: c.id, what: 'gate', at, y: groundAt(level, at) + 1.4, along: scale(sub(shape.b, shape.a), 1 / long), half: Math.min(long / 2, 2.6) })
     }
-    const body = BODIES.find((b) => c.id.startsWith(b.id))
+    const body = BODIES.find((b) => b.id.test(c.id))
     if (body === undefined) continue
     const { min, max } = shapeBounds(shape), at = { x: (min.x + max.x) / 2, z: (min.z + max.z) / 2 }
     put({ id: c.id, what: body.what, at, y: groundAt(level, at) + body.high, box: { min, max } })
