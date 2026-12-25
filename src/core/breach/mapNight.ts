@@ -52,6 +52,29 @@ export const mapNightOn = (level: Pick<BreachLevel, 'way'>): level is BreachLeve
 const yawTo = (from: Vec2, to: Vec2): number => exact.atan2(-(to.x - from.x), -(to.z - from.z))
 
 /**
+ * R366 (far-5, 580 to 590: its blade through a pen's wire, and six loud seconds between the two): a wreck that would lie closer than MAP_LIE.wireMetres to a
+ * fence lies so far off it, and one goes by. One that cannot, between two fences, lies where it lay.
+ */
+function clearOfWire(level: BreachLevel, wreck: WayLevel['airfield']['wrecks'][number], i: number): WayLevel['airfield']['wrecks'][number] {
+  const wires = level.geometry.colliders.filter((c) => /^(fence|gate|groundFence):/.test(c.id))
+  const body = (WAY_BODIES.wrecks[i % 2] ?? []).flatMap((w) => [w.a, w.b])
+  let at = wreck.at
+  for (let k = 0; k < 8; k++) {
+    let least = MAP_LIE.wireMetres as number, by: Vec2 | null = null
+    for (const p of body) {
+      const q = onThing(at, wreck.yaw, p)
+      for (const c of wires) {
+        const { distance: off, normal } = signedDistance(c.shape, q)
+        if (off < least) [least, by] = [off, scale(normal, MAP_LIE.wireMetres - off)]
+      }
+    }
+    if (by === null) return at === wreck.at ? wreck : { ...wreck, at }
+    at = add(at, by)
+  }
+  return wreck
+}
+
+/**
  * The map's night's things, from the park at the cut: the checkpoint where the tunnel comes out, the pad with its wrecks,
  * the radio, the town with its locked gate, and the named things that settle the circle.
  */
@@ -68,7 +91,7 @@ export function wayLevelOf(act: Pick<BreachAct, 'park' | 'level'>): WayLevel {
   const along = yawTo(pad, foot)
   const step = cellCentreWorld(level.strongpointStep, m)
   const apron = add(step, scale(forward(yawTo(pad, step)), MAP_LIE.apronOutMetres))
-  const wrecks = MAP_LIE.wrecks.map((w) => ({ at: add(add(apron, scale(forward(along), w.z)), scale(right(along), -w.x)), yaw: along + w.yaw }))
+  const wrecks = MAP_LIE.wrecks.map((w) => ({ at: add(add(apron, scale(forward(along), w.z)), scale(right(along), -w.x)), yaw: along + w.yaw })).map((w, i) => clearOfWire(level, w, i))
   const radio = add(step, scale(forward(yawTo(step, pad)), -MAP_LIE.radioOutMetres))
   // The town: the guests' way in, outside the visitor center's door; its gate across the road, facing the park. R199 (F):
   // the gate has a body, so where you stand at it is out on the park's side of its leaves.
