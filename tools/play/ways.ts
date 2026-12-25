@@ -70,9 +70,12 @@ function player(way: Way): (act: BreachAct, still?: number) => FirstPersonInput 
     return walksOn(act) ?? { ...step.input, crouch: false, sprint: step.input.moveZ > 0 && (way === 'run' || step.input.sprint) }
   }
   /** Till when he goes on upright: the careful feet stood two minutes on one spot, as they do below where something waits over a hatch, and a person would try another way. */
-  let bold = -1
+  let bold = -1, read = 0
   return (act, still = 0) => {
     const b = act.breach, tick = b.tick as number
+    // Against a wall where he takes the way to be, upright, he looks at the paper afresh, as one does who sees the wall.
+    if (still < 40 * TICK_HZ) read = 0
+    else if (still - read > 40 * TICK_HZ) { read = still; bot = FRESH_MIND }
     if (still > 100 * TICK_HZ && tick > bold) { bold = tick + 45 * TICK_HZ; drive = FRESH_DRIVER; stand = null; over = tick }
     if (tick < bold) return aims(act, 8) ?? upright(act)
     if (way === 'sneak' || way === 'driver') return sneaks(act, way === 'driver')
