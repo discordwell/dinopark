@@ -67,10 +67,10 @@ export function shouldered(level: BreachLevel, before: Pick<BreachState, 'actors
     player = { ...body, ...(falls ? { fell: fell! } : {}), at, ...(body.feet === undefined || falls ? {} : { feet: level.heights === undefined ? body.feet : groundUnder(level, at, body.feet) }), ...(goes && !again ? { shoved: { at: tick } } : {}) }
   }
   // Beside him one that turns where it stands comes round as heavy as it is: at a stroke, as its look goes, its whole length went through him.
-  const heavy = SHOULDER.turns * TICK_SECONDS
   actors = actors.map((a, i): Actor => {
-    const had = before.actors[i]?.facing
-    if (had === undefined || a.mode === 'dead' || a.mode === 'charge' || a.mode === 'swing' || a.pack !== null || trunkOf(a.kind) === null || distance(a.at, player.at) > SHOULDER.near) return a
+    const had = before.actors[i]?.facing, charges = a.mode === 'charge', heavy = (charges ? SHOULDER.squares : SHOULDER.turns) * TICK_SECONDS
+    // Running it goes where it runs; before that it comes round to him, quicker than one that only looks.
+    if (had === undefined || a.mode === 'dead' || (charges && distance(a.at, before.actors[i]!.at) > 0.02) || a.mode === 'swing' || a.pack !== null || trunkOf(a.kind) === null || distance(a.at, player.at) > SHOULDER.near) return a
     const by = wrapAngle(a.facing - had)
     return Math.abs(by) <= heavy ? a : { ...a, facing: wrapAngle(had + heavy * Math.sign(by)) }
   })
