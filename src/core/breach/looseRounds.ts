@@ -70,7 +70,7 @@ export function layLooseRounds(level: BreachLevel): readonly LooseRounds[] {
     lay(LOOSE.atWreck, [3.4, 4.2, 5].filter((m) => m < d).map((m) => ({ at: add(wreck.at, scale(to, m / d)), from: radio })))
   }
   const gate = way.town
-  lay(LOOSE.atGate, [3, -3, 4.5, -4.5, 1.5, -1.5].map((s) => ({ at: add(gate.at, add(scale(right(gate.gate.yaw), s), scale(forward(gate.gate.yaw), 0.6))), from: add(gate.at, scale(forward(gate.gate.yaw), 1.2)) })))
+  lay(level.road === undefined ? LOOSE.atGate : LOOSE.atRoad, [3, -3, 4.5, -4.5, 1.5, -1.5].map((s) => ({ at: add(gate.at, add(scale(right(gate.gate.yaw), s), scale(forward(gate.gate.yaw), 0.6))), from: add(gate.at, scale(forward(gate.gate.yaw), 1.2)) })))
   // By whoever set a lamp down or lit a flare on his way (src/core/journey/finds.ts).
   for (const f of level.finds ?? []) if (FINDS.rounds[f.kind] > 0) lay(FINDS.rounds[f.kind], [0.8, -0.8, 1.2, -1.2].map((m) => ({ at: add(f.at, scale(right(f.facing), m)), from: add(f.at, scale(right(f.facing), m * 1.4)) })))
   // In the rooms of an area's heart, where its plan puts them (src/core/data/houses/hearts): a reason to go in.
