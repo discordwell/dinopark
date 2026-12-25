@@ -48,10 +48,14 @@ export function shouldered(level: BreachLevel, before: Pick<BreachState, 'actors
     if (first.deep <= SHOULDER.give) return
     // It came on, or turned: he is put aside as fast as it takes, no faster than one stumbles.
     const step = Math.min(first.deep, SHOULDER.pace * TICK_SECONDS), world = level.heights === undefined ? null : worldOf(level)
-    const tries = [first.out, scale(first.out, -1)].map((way) => moveCircle(world?.set ?? levelColliders(level), player.at, scale(way, step), PLAYER.radius, world === null ? (c) => c.blocksMove : stopsAt(world, player.at, feet, HEIGHTS.you.crouch)).position)
+    const goesTo = (way: Vec2, by: number): Vec2 => moveCircle(world?.set ?? levelColliders(level), player.at, scale(way, by), PLAYER.radius, world === null ? (c) => c.blocksMove : stopsAt(world, player.at, feet, HEIGHTS.you.crouch)).position
+    const tries = [first.out, scale(first.out, -1)].map((way) => goesTo(way, step))
     // Into no wall, and over no edge: to its other side then, or it stops.
     const over = (p: Vec2): boolean => world !== null && underFoot(world, p, feet) < feet - HEIGHTS.lip.from && underFoot(world, player.at, feet) >= feet - HEIGHTS.lip.from
-    const at = tries.find((p) => inIt(l, l.at, p).deep < first.deep - step * 0.2 && !over(p))
+    // Come down off a wall between it and that wall, he works his way along it to its nearer end, or the other.
+    const ahead = forward(l.facing), end = (player.at.x - l.at.x) * ahead.x + (player.at.z - l.at.z) * ahead.z >= 0 ? 1 : -1, slides = SHOULDER.slides * TICK_SECONDS
+    const at = tries.find((p) => inIt(l, l.at, p).deep < first.deep - step * 0.2 && !over(p)) ??
+      (first.deep <= SHOULDER.wedged ? undefined : [end, -end].map((s) => goesTo(scale(ahead, s), slides)).find((p) => distance(p, player.at) > slides * 0.5 && !over(p)))
     if (at === undefined) return stops()
     const again = player.shoved !== undefined && tick - player.shoved.at < SHOULDER.againSeconds * TICK_HZ
     // Off one that only stands there he slides, and is not thrown.

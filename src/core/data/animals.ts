@@ -98,7 +98,7 @@ export const BODY = {
  * most, before its face so much `aside` for each metre out of it; from `moves` metres a second on he stumbles and it is heard, no sooner again than `againSeconds`; his knees are up after `seconds`.
  * `legs`: a diplodocus is over his head, and its four legs are what he meets.
  */
-export const SHOULDER = { near: 14, give: 0.06, pace: 12, aside: 1.1, moves: 0.5, againSeconds: 1.6, seconds: 0.85, down: 0.26, pitch: 0.09, legs: { wide: 1.35, half: 2.7 } } as const
+export const SHOULDER = { near: 14, give: 0.06, pace: 12, aside: 1.1, moves: 0.5, againSeconds: 1.6, /** So deep and with no way aside, he works along it at so many metres a second. */ wedged: 0.25, slides: 3.6, seconds: 0.85, down: 0.26, pitch: 0.09, legs: { wide: 1.35, half: 2.7 } } as const
 
 /** How far a hunter is drawn ahead of its middle and behind it, standing: measured on its skin at night (tools/actors/drawnBody.ts). Its middle alone is what its steps are asked for. */
 export const LONG = {
