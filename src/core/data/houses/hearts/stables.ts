@@ -108,10 +108,12 @@ const barnB: Plan = {
     dress('beam', 14, 21, PI / 2, EAVES - 0.4), dress('beam', 36, 21, PI / 2, EAVES - 0.4), dress('beam', 57, 15, PI / 2, EAVES - 0.4), dress('strawHeap', 32, 30, 0.4), dress('strawHeap', 40, 12, 2), dress('smear', 42, 21.6, 0.2), dress('leaves', 36, 39),
     // The keepers' lanterns: this barn has their hatch in it and the other has none; and one by the half door it lies behind.
     dress('hatchSign', 31.4, Z0 - 0.12, PI, 1.6), dress('hatchSign', 39.4, Z1 + 0.12, 0, 1.6), dress('hatchSign', X1 + 0.12, 28.6, PI / 2, 1.6), dress('hatchSign', 44.76, 23.4, -PI / 2, 1.6),
+    // And one by the lid itself, twenty metres in from that door across a dark stall (R374; far-6, 2094 to 2123: 35 seconds of looking).
+    dress('hatchSign', 66.6, 8.8, -0.7, 0, 2),
     hay(24, 39, 29, 41.4, 2), hay(43, 38, 45.4, 42), prop('saddleBig', 60, 38, PI), hay(64, 40, 69, 42.4, 1), prop('bench', 12, 37, 0), prop('cart', 50, 41, 0.4), hay(56, 1.4, 62, 3.6, 2), hay(28, 2, 31, 4.6),
   ],
   // One bulb at the far end of the aisle, before the half door: from the first barn it is a long dark way with that at its end.
-  lamps: [signLight(31.4, Z0 - 0.7), signLight(39.4, Z1 + 0.7), signLight(X1 + 0.7, 28.6), signLight(44.3, 23.4), bulb(41.6, 21, 2.9), { ...bulb(36, 37.1, 3.4), beat: { every: 14, lit: 10.8, at: 3 } }, /* over the trestles; dead till 2026-12-24 (far-4, 93 and 114: "too dark to read") */ { ...tube(12, 13, 2.95), beat: { every: 10, lit: 6.6, at: 2 } }, bulb(15.6, 28, 2.6), redLamp(27.3, 23.8, 2.6)],
+  lamps: [signLight(31.4, Z0 - 0.7), signLight(39.4, Z1 + 0.7), signLight(X1 + 0.7, 28.6), signLight(44.3, 23.4), signLight(65.9, 9.4), bulb(41.6, 21, 2.9), { ...bulb(36, 37.1, 3.4), beat: { every: 14, lit: 10.8, at: 3 } }, /* over the trestles; dead till 2026-12-24 (far-4, 93 and 114: "too dark to read") */ { ...tube(12, 13, 2.95), beat: { every: 10, lit: 6.6, at: 2 } }, bulb(15.6, 28, 2.6), redLamp(27.3, 23.8, 2.6)],
 }
 
 /** The riding yard: a rail round sand, an arch at either end of its open side, the trough down its middle. */
