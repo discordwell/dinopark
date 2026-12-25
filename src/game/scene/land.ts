@@ -435,7 +435,7 @@ export function drawnAlone(land: LandLevel, s: LandStand | LandRun): T.Mesh {
 }
 
 /** How far a stand's foot leans with its ground (rests.ts): a trunk lies as the bank lies, a pile a little; masonry and iron stand upright. */
-const LEANS: Partial<Readonly<Record<LandStand['kind'], number>>> = { log: 1, rock: 0.35, stack: 0.2, crates: 0.16, slab: 0.16, skip: 0.3 }
+const LEANS: Partial<Readonly<Record<LandStand['kind'], number>>> = { log: 1, rock: 0.35, stack: 0.2, crates: 0.16, slab: 0.16, skip: 0.1 }
 /** An area's sign on a lamp's post is drawn so much larger than it was made: at its own size it was lost at thirty paces. */
 const LAMP_SIGN = 1.5
 /** What people set down by the road stands as they set it. */
