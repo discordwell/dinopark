@@ -117,6 +117,9 @@ export interface Box { readonly x0: number; readonly y0: number; readonly x1: nu
 const MIDDLE = { x: 0.32, y0: 0.33, y1: 0.62 } as const
 /** Pixels at the window's foot where the advisor speaks. */
 const ADVISOR = 84
+/** Pixels the hand's lines keep from every point he works at, and the ways round it they are tried, the first first. */
+const CLEAR = 13
+const ROUND = [[0, 1], [1, 0], [-1, 0], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]] as const
 /** Money at one place is gathered this long before it is shown as one sum. */
 const GATHER_SECONDS = 1.3
 
@@ -126,7 +129,8 @@ export interface Overheads {
   /** Money at a place (world metres), $M, in or out. */
   money(key: string, x: number, z: number, m: number): void
   /** The lines beside what is in hand, or null, in two rows at most: under the foot of its ground, or at its right corner (`left`: its left) where the advisor would lie over them; off the middle of the window, where he looks. Never over `clearOf`: the good spot they speak of. */
-  hand(lines: readonly HandLine[] | null, foot: { x: number; y: number } | null, side: { x: number; y: number } | null, left?: boolean, clearOf?: Box | null, asks?: readonly HandAsk[]): void
+  /** `works`: the points of the page he works at, squares or track: with any given the lines lie as near as they can where none of them is, and stay on that side for as long as it is free (R376). */
+  hand(lines: readonly HandLine[] | null, foot: { x: number; y: number } | null, side: { x: number; y: number } | null, left?: boolean, clearOf?: Box | null, asks?: readonly HandAsk[], works?: readonly { readonly x: number; readonly y: number }[]): void
   /** The thought drawn at a point of the page, or null. */
   thoughtAt(x: number, y: number): { readonly thought: Thought; readonly x: number; readonly z: number } | null
   /** What the thing pointed at means, beside the pointer; null: nothing is. */
@@ -170,6 +174,8 @@ export function createOverheads(overlay: HTMLElement, toScreen: (x: number, z: n
   tipEl.setAttribute('role', 'tooltip')
   overlay.append(tipEl)
   let handHtml = ''
+  /** Where the hand's lines lay beside its place while he works at squares or a track. */
+  let lay: { readonly x: number; readonly y: number } | null = null
   let line: { readonly icon: SaysIcon; readonly text: string } | null = null
 
   /** `at`: where it was last drawn, the foot of its bubble. */
@@ -204,10 +210,10 @@ export function createOverheads(overlay: HTMLElement, toScreen: (x: number, z: n
       if (t) t.m += m
       else till.set(side, { x, z, m, left: m < 0 ? 0 : GATHER_SECONDS })
     },
-    hand(lines, foot, side, left = false, clearOf = null, asks = []) {
+    hand(lines, foot, side, left = false, clearOf = null, asks = [], works = []) {
       const at = foot ?? side
       handEl.hidden = !lines?.length || !at
-      if (!lines?.length || !at) return
+      if (!lines?.length || !at) return void (lay = null)
       const two = twoRows(lines), html = two.rows.map((row, i) => `<div>${row.map((l) => `${l.icon === 'money' ? COIN : picture(l.icon)}<span class="${l.bad ? 'bad' : ''}">${esc(l.text)}</span>`).join('')}${i === 0 ? two.left.map((l) => (l.icon === 'money' ? '' : picture(l.icon)).replace('<svg', '<svg class="left"')).join('') : ''}</div>`).join('') +
         (asks.length ? `<div class="asks">${asks.map((a) => `<button data-action="${a.action}" class="${a.main ? 'main' : ''}">${esc(a.says)}</button>`).join('')}</div>` : '')
       if (html !== handHtml) handEl.innerHTML = handHtml = html
@@ -215,6 +221,24 @@ export function createOverheads(overlay: HTMLElement, toScreen: (x: number, z: n
       const under = foot && foot.y + 12 + h < innerHeight - (ADVISOR * words()) ? { x: foot.x - w / 2, y: foot.y + 12 } : null
       const panels = boxesOf(`${TOP}, ${RIGHT}, .fb-pal`)
       const over = (p: { x: number; y: number }, b: Box): boolean => p.x < b.x1 && p.x + w > b.x0 && p.y < b.y1 && p.y + h > b.y0
+      if (works.length) {
+        const on = (p: { x: number; y: number }): number => works.reduce((n, q) => n + (q.x > p.x - CLEAR && q.x < p.x + w + CLEAR && q.y > p.y - CLEAR && q.y < p.y + h + CLEAR ? 1 : 0), 0)
+        const room = (p: { x: number; y: number }): boolean => p.x > 8 && p.x + w < innerWidth - 8 && p.y > 8 && p.y + h < innerHeight - ADVISOR * words() && !panels.some((b) => over(p, b))
+        const was = lay && { x: at.x + lay.x, y: at.y + lay.y }
+        let to = was && room(was) && on(was) === 0 ? was : null, best: { x: number; y: number } | null = null, least = Infinity
+        for (let d = 14; !to && d < innerWidth / 2; d += 22) {
+          for (const [dx, dy] of ROUND) {
+            const p = { x: at.x + (dx > 0 ? d : dx < 0 ? -d - w : -w / 2), y: at.y + (dy > 0 ? d : dy < 0 ? -d - h : -h / 2) }, n = room(p) ? on(p) : Infinity
+            if (n === 0) { to = p; break }
+            if (n < least) { least = n; best = p }
+          }
+        }
+        to ??= best ?? { x: at.x + 14, y: at.y + 14 }
+        lay = { x: to.x - at.x, y: to.y - at.y }
+        handEl.style.transform = `translate(${px(to.x)}, ${px(to.y)})`
+        return
+      }
+      lay = null
       const fits = (p: { x: number; y: number }): boolean => p.x > 8 && p.x + w < innerWidth - 8 && p.y + h < innerHeight - (ADVISOR * words()) && (clearOf === null || !over(p, clearOf))
       const first = under ?? (side ? { x: left ? side.x - 14 - w : side.x + 14, y: side.y - h / 2 } : { x: at.x - w / 2, y: at.y })
       // Else beside the ground on its right or its left, else on the far side of the good spot.

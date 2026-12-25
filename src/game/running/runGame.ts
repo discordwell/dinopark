@@ -1116,8 +1116,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     const inHand = free && frame.hand ? frame.hand : null
     const cornerAt = (i: number, j: number): { x: number; y: number } | null => (inHand ? screen.screenOf((xOf(inHand.corner) + i * inHand.side) * M, (yOf(inHand.corner) + j * inHand.side) * M) : null)
     const foot = planting?.foot, line = free ? rides.hand() : null
-    if (planting) over_.hand(planting.lines, foot ? screen.screenOf(foot.x1, foot.z1) : null, foot ? screen.screenOf(foot.x1, foot.z0) : null)
-    else if (line) over_.hand(line.rows, line.foot ?? null, line.at, line.left, null, line.asks)
+    if (planting) over_.hand(planting.lines, foot ? screen.screenOf(foot.x1, foot.z1) : null, foot ? screen.screenOf(foot.x1, foot.z0) : null, false, null, [], planting.works.flatMap((p) => screen.screenOf(p.x, p.z) ?? []))
+    else if (line) over_.hand(line.rows, line.foot ?? null, line.at, line.left, null, line.asks, line.works)
     else {
       // The gold square stays in sight while its lines speak of it (the whole zoo by hand: they lay over it).
       const goldAt = inHand && gold?.fed && gold.corner !== inHand.corner ? [[0, 0], [1, 0], [0, 1], [1, 1]].map(([i, j]) => screen.screenOf((xOf(gold.corner) + i! * inHand.side) * M, (yOf(gold.corner) + j! * inHand.side) * M)) : []

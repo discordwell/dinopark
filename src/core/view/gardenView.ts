@@ -15,7 +15,7 @@ import { act } from '../frontback/actions.ts'
 import { readingOf, ridesOf } from '../frontback/rides.ts'
 import type { RideReading } from '../frontback/rideSight.ts'
 import { gardenBy } from '../running/stroll.ts'
-import { alongOf, cellsTo, hiddenBy, nearRail, railOf, reaches, seenFrom } from '../frontback/scenery.ts'
+import { alongOf, cellsTo, closeKinds, hiddenBy, nearRail, railOf, reaches, seenFrom } from '../frontback/scenery.ts'
 import { screenFor } from '../frontback/screen.ts'
 import { STAR_ROUND, seenCells } from '../frontback/rules.ts'
 import { drawsOf } from '../running/sights.ts'
@@ -151,7 +151,8 @@ export function plantSays(park: FbPark, kind: SceneryKind, action: Decor, out: O
   }
   if (SCENERY[kind].place === 'pen' && put[0]) {
     const pen = penAround(after, put[0].spot), does = COMES_TO[kind as keyof typeof COMES_TO]
-    if (pen && does) said.push(nearRail(pen, middleOf(put[0])) ? line('heart', GARDEN_SAYS.closeBy(pen.name, does)) : line(null, GARDEN_SAYS.farOff(pen.name, does)))
+    if (pen && does && closeKinds(park, pen).includes(kind)) said.push(line(null, GARDEN_SAYS.hasOne(pen.name)))
+    else if (pen && does) said.push(nearRail(pen, middleOf(put[0])) ? line('heart', GARDEN_SAYS.closeBy(pen.name, does)) : line(null, GARDEN_SAYS.farOff(pen.name, does)))
   }
   said.push(...fromTheRides(park, after))
   // Off the squares its riders see from above, a roof does nothing: said, and where it would.

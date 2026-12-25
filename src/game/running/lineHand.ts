@@ -493,6 +493,11 @@ export function createLineHand(host: OneRideHost): LineHand {
     close: putAway,
     hand() {
       const park = host.park()
+      // What the hand's lines keep off: the last posts, and the cable between them.
+      const cableAt = (posts: readonly LinePost[]): { x: number; y: number }[] => posts.slice(-3).flatMap((p, i, of) => {
+        const q = postAt(p), y = headM(park, p), next = of[i + 1], n = next && postAt(next), up = next ? headM(park, next) : 0
+        return [host.screenOf(q.x * M, q.y * M, 0), ...Array.from({ length: n ? 9 : 1 }, (_, k) => { const f = k / 8; return host.screenOf((q.x + (n ? (n.x - q.x) * f : 0)) * M, (q.y + (n ? (n.y - q.y) * f : 0)) * M, y + (up - y) * (n ? f : 0)) })].filter((at) => at !== null)
+      })
       // Beside the post, on the side its cable does not come from: the line already drawn is never written over.
       const spot = (post: LinePost, from: LinePost | undefined): { at: { x: number; y: number } | null; left: boolean } => {
         const q = postAt(post), r = post.what === 'station' ? 1 : 0.5, y = headM(park, post) / 2, f = from && postAt(from)
@@ -512,7 +517,7 @@ export function createLineHand(host: OneRideHost): LineHand {
       if (!draft.posts.length && !a.fault) rows.unshift({ icon: null, text: LINE_HAND.first, bad: false })
       // Under the glass, never over it.
       const low = post?.what === 'mouth' ? a.add.slice(-2).map((p) => { const q = postAt(p); return host.screenOf((q.x + 1) * M, (q.y + 1) * M, 0) }).filter((p) => p !== null).sort((p, q) => q.y - p.y)[0] : undefined
-      return { rows, ...(post ? spot(post, posts.at(ring ? -1 : -2)) : { at: { x: host.pointer().x + 14, y: host.pointer().y }, left: false }), ...(low ? { foot: { x: low.x, y: low.y + 18 } } : {}) }
+      return { rows, ...(post ? spot(post, posts.at(ring ? -1 : -2)) : { at: { x: host.pointer().x + 14, y: host.pointer().y }, left: false }), works: cableAt(posts), ...(low ? { foot: { x: low.x, y: low.y + 18 } } : {}) }
     },
     marks() {
       if (drag) return [...new Set(drag.settings.flatMap((x) => x.cells))].map((cell) => ({ cell, colour: '#fff8e0', opacity: 0.34 }))

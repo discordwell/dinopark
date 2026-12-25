@@ -19,7 +19,7 @@ export const INK_NAME = ['White', 'Gold', 'Red', 'Pink', 'Violet', 'Blue'] as co
 export const TAKE_UP = 'Take up'
 /** Over the tiles that stand inside a pen. */
 export const IN_A_PEN = 'In a pen'
-export const PIECE_BUTTON = { turn: 'Turn', move: 'Move', take: (m: string): string => `Take up +${m}` } as const
+export const PIECE_BUTTON = { turn: 'Turn', away: 'Put away', move: 'Move', take: (m: string): string => `Take up +${m}` } as const
 
 /** Under the tiles, while something is in hand. */
 export const DRAW_HINT = 'Drag to draw a row.'
@@ -59,6 +59,8 @@ export const GARDEN_SAYS = {
   lamps: (name: string, lit: number, wants: number): string => `The walk to ${name}: ${lit} of its squares lit, and ${wants} make it a lit walk. The dark ones are gold.`,
   litTwice: 'A lamp lights these squares already.',
   closeBy: (name: string, does: string): string => `${name} will ${does} here, right at the rail.`,
+  /** It stays in his hand: a second by the same rail brings nobody more. */
+  hasOne: (name: string): string => `${name} has one at the rail already.`,
   farOff: (name: string, does: string): string => `${name} will ${does} here, a long way from the rail.`,
   /** Beside a ride: that its riders see it, that they would with a few beds more, and that people walk about in it when they come off. */
   ridersSee: (ride: string): string => `The riders of ${ride} see it.`,
