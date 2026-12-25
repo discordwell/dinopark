@@ -45,7 +45,7 @@ const has = (b: BreachState): number => { const g = gunRounds(b); return g.revol
 const free = (b: BreachState): boolean => b.opening === null && b.armed && b.player.inside === null && b.player.underground === null && b.player.up === undefined && b.leaving === undefined && b.rooms?.move === undefined && b.player.jeep === undefined
 
 /** A player: the state in, his hands out. */
-function player(way: Way): (act: BreachAct) => FirstPersonInput {
+function player(way: Way): (act: BreachAct, still?: number) => FirstPersonInput {
   let drive: DriverMind = FRESH_DRIVER, bot: BotMind = FRESH_MIND, aim: { id: ActorId; since: number } | null = null
   let stand: { faces: number; since: number; hot: number } | null = null, over = -1e9
   const aims = (act: BreachAct, most: number): FirstPersonInput | null => {
@@ -65,8 +65,12 @@ function player(way: Way): (act: BreachAct) => FirstPersonInput {
     bot = step.mind
     return walksOn(act) ?? { ...step.input, crouch: false, sprint: step.input.moveZ > 0 && (way === 'run' || step.input.sprint) }
   }
-  return (act) => {
+  /** Till when he goes on upright: the careful feet stood two minutes on one spot, as they do below where something waits over a hatch, and a person would try another way. */
+  let bold = -1
+  return (act, still = 0) => {
     const b = act.breach, tick = b.tick as number
+    if (still > 100 * TICK_HZ && tick > bold) { bold = tick + 45 * TICK_HZ; drive = FRESH_DRIVER; stand = null; over = tick }
+    if (tick < bold) return aims(act, 8) ?? upright(act)
     if (way === 'sneak' || way === 'driver') return sneaks(act, way === 'driver')
     if (way === 'run') return aims(act, 6) ?? upright(act)
     if (way === 'shoot') return aims(act, STAND.litMetres) ?? (walksOn(act) === null ? loads(act) : null) ?? upright(act)
@@ -98,7 +102,7 @@ export function playNight(seed: number, days: number, way: Way, most: number) {
   const done = (): void => { legs.push({ leg: name(act), minutes: Math.round(leg.ticks / TICK_HZ / 6) / 10, hurts: leg.hurts, again: leg.again, fired: leg.fired, found: leg.found, came: leg.came, lay: leg.lay, left: has(act.breach) }) }
   const row = (ended: string | null) => ({ way, seed, days, ended, areas: cut.act.journey!.areas.length, minutes: Math.round(ticks / TICK_HZ / 6) / 10, ...n, down, downAll: Object.values(down).reduce((x, y) => x + y, 0), left: has(act.breach), legs })
   for (; ticks < most * 60 * TICK_HZ; ticks++) {
-    const before = has(act.breach), next = advanceBreach(act, plays(act))
+    const before = has(act.breach), next = advanceBreach(act, plays(act, ticks - stood.since))
     if (!next.ok) throw new Error('the rules refused a step')
     leg.ticks++
     let shots = 0, again = false
@@ -121,7 +125,7 @@ export function playNight(seed: number, days: number, way: Way, most: number) {
     if (b.prowl?.some((m) => (m as { does?: string }).does === 'hunts' || (m as { hunt?: unknown }).hunt !== undefined)) n.chased++
     // Stuck: the scripted feet find no way on. What came before it counts, and the row says where.
     if (distance(b.player.at, stood.at) > 9) stood = { at: b.player.at, since: ticks }
-    if (ticks - stood.since > 5 * 60 * TICK_HZ || leg.ticks > 30 * 60 * TICK_HZ) { done(); return { ...row('stuck'), stuckAt: [Math.round(b.player.at.x), Math.round(b.player.at.z)], below: b.player.underground !== null, rooms: JSON.stringify(b.rooms).slice(0, 600) } }
+    if (ticks - stood.since > 7 * 60 * TICK_HZ || leg.ticks > 30 * 60 * TICK_HZ) { done(); return { ...row('stuck'), stuckAt: [Math.round(b.player.at.x), Math.round(b.player.at.z)], below: b.player.underground !== null, rooms: JSON.stringify(b.rooms).slice(0, 600) } }
     if (!legOver(act)) continue
     done()
     act = nextLeg(isle, act)
