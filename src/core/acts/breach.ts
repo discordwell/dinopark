@@ -38,6 +38,7 @@ import { stepFirstTimes } from '../breach/firstTimes.ts'
 import { stepStirs } from '../breach/stirs.ts'
 import { stepFinds } from '../journey/finds.ts'
 import { roomsHold, roomsInput, stepRooms, stepsUp, turnsOn, windAllClear } from '../breach/rooms.ts'
+import { roundYoung } from '../breach/hallAt.ts'
 import { stepHallWork } from '../breach/hallWork.ts'
 import { stepTunnels } from '../breach/tunnelHappens.ts'
 import { stepPens } from '../breach/animals/holders.ts'
@@ -127,6 +128,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   const stopped = free ? byJeeps(b, stopAtBodies(level, before.at, moved.player.at, b.glass === undefined ? b.actors : thisSide(b.actors, b.glass), level.heights === undefined ? undefined : moved.player.feet)) : moved.player.at
   let player = stopped === moved.player.at ? moved.player : { ...moved.player, at: stopped, inside: aloft(level, { ...moved.player, at: stopped }) ? null : insideOf(level, stopped) }
   if (b.glass !== undefined) player = asideOfTrain(level, b, player)
+  if (b.rooms !== undefined && b.rooms.move === undefined) player = roundYoung(level, b, before.at, player)
   let walkedCells = moved.walkedCells
   const barred = !doorOpen(level, b.relaysOn)
   if (player.inside === level.strongpoint && before.inside !== level.strongpoint && barred) {

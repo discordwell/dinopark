@@ -17,7 +17,7 @@ import { gapTo, shapeBounds, signedDistance, type Collider, type Shape } from '.
 import { onTheTownsRoad } from '../breach/gateWay.ts'
 import { townGround } from '../breach/townWall.ts'
 import { standBodies, thingPieces } from './bodies.ts'
-import { add, distance, scale, type Vec2 } from '../geom/vec2.ts'
+import { add, distance, scale, sub, type Vec2 } from '../geom/vec2.ts'
 import { cellCentreWorld } from '../ids.ts'
 import type { SiteCell } from '../../contract/ids.ts'
 import { alongWay, groundOf, isThick, outOfBox, sampleAt, sideOf, surfaceAt } from './ground.ts'
@@ -67,6 +67,45 @@ function unbrokenOf(level: BreachLevel, park: ParkState): Unbroken {
   const of: Unbroken = { park, site, stays, solids, streams, ground }
   unbroken.set(level, of)
   return of
+}
+
+/**
+ * What stands on a walk leaves room to go by it (playtest far-5, 163, 165: "a slalom, six in a hundred metres, black against black", and he walked into two): what a zone puts across a walk to break
+ * the sight along it reached past its middle. On the night across the island it ends `LAND.passes` and a little short of the middle, its other end where it was, and the end toward him is painted.
+ */
+export function passable(land: LandLevel): LandLevel {
+  const walks = land.ways.filter((w) => w.kind === 'walk' || w.kind === 'drive'), clear = LAND.across.clear
+  return {
+    ...land, stands: land.stands.map((s): LandStand => {
+      if (isThick(s) || s.kind === 'mark' || s.kind === 'tree') return s
+      const half = s.half ?? 0, long = { x: cos(s.yaw), z: -sin(s.yaw) }
+      const w = walks.find((q) => s.id.startsWith(`${s.kind}:${q.id}:`))
+      if (w === undefined) return s
+      const ends = ([1, -1] as const).map((k) => ({ k, d: alongWay(w, s.at.x + long.x * half * k, s.at.z + long.z * half * k).d })), near = ends[0]!.d < ends[1]!.d ? ends[0]! : ends[1]!
+      // How far it reaches toward the middle, the nearest of it; a thing as long as it is wide gives way all round.
+      const over = clear - (near.d - s.radius)
+      if (over <= 0.05) return s
+      if (half === 0) { const r = Math.max(0.8, s.radius - over / 2), to = sub(s.at, onWay(w, s.at)), l = Math.max(0.01, distance(to, { x: 0, z: 0 })); return { ...s, radius: r, top: Math.min(s.top, r * 1.6), at: add(s.at, scale(to, over / 2 / l)) } }
+      const cut = Math.min(over, 2 * half - 0.6)
+      return { ...s, half: half - cut / 2, at: add(s.at, scale(long, (-near.k * cut) / 2)), end: near.k }
+    }),
+  }
+}
+/** The nearest place of a way's middle. */
+function onWay(w: LandWay, p: Vec2): Vec2 {
+  let best = { d: Infinity, at: p }
+  for (let i = 0; i + 1 < w.at.length; i++) {
+    const [ax, az] = w.at[i]!, [bx, bz] = w.at[i + 1]!, l = (bx - ax) * (bx - ax) + (bz - az) * (bz - az), t = l === 0 ? 0 : Math.max(0, Math.min(1, ((p.x - ax) * (bx - ax) + (p.z - az) * (bz - az)) / l)), at = { x: ax + (bx - ax) * t, z: az + (bz - az) * t }
+    if (distance(at, p) < best.d) best = { d: distance(at, p), at }
+  }
+  return best.at
+}
+
+/** No heap of earth lies where a footbridge goes over: under one he had to creep, and stuck (playtest far-5, 4342 to 4345). The night across the island alone; a park's own ground stays. */
+export const openUnder = (land: LandLevel): LandLevel => {
+  const decks = land.crossings.filter((c) => c.kind === 'deck')
+  const mounds = land.mounds.filter((m) => decks.every((c) => gapTo({ kind: 'wall', a: c.a, b: c.b, thickness: 2 * c.half }, m.at.x, m.at.z) > m.radius * 0.8))
+  return mounds.length === land.mounds.length ? land : { ...land, mounds }
 }
 
 /** The hedges that stand across a walk cut down to a standing man's chest (LAND.hedge.low); those along it as they are. */

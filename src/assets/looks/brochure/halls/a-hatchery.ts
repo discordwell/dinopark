@@ -56,9 +56,10 @@ function egg(m: Cut, x: number, z: number, lean: number, size: number) {
   m.at([x, .8, z], .35, () => {
     m.lathe((_, j) => ['#a1815c', '#e8c58f', cotton, '#fff5d5'][j]!,
       [[-.22, .11, .11], [-.1, .23, .23], [.09, .238, .238], [.28, .16, .16], [.35, .065, .065]], 9)
-    for (let i = 0; i < 6; i++) m.at([0, 0, 0], i * 1.95, () => {
-      const h = i % 3 * .05
-      m.tri('#97734a', [-.04, .12 + h, .228 - h * .41], [.04, .14 + h, .221 - h * .41], [0, .2 + h, .197 - h * .41])
+    // Freckles, as an egg has them: small, round, near its own colour, and never two level (as triangles they were a pumpkin's eyes: playtest far-5, 4171).
+    for (let i = 0; i < 7; i++) m.at([0, 0, 0], i * 2.4, () => {
+      const y = -.02 + (i * 5 % 7) * .043, r = y < .09 ? .239 : .239 - (y - .09) * .41, w = .011 + (i * 3 % 4) * .003
+      m.quad('#cfae7f', [-w, y - w, r], [w, y - w, r], [w, y + w, r - w * .5], [-w, y + w, r - w * .5])
     })
   }, size, lean)
 }
