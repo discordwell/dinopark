@@ -31,7 +31,7 @@ Send each op as `curl 'localhost:47811/?op=...'`.
 
 | Op | What it does |
 | --- | --- |
-| `click&x=640&y=400` | A click while the pointer is free (on the view, it starts the night). The button stays down as a person's does, for 4 ticks of the game; `rclick` and `dbl` the same. |
+| `click&x=640&y=400` | A click while the pointer is free (on the view, it starts the night). The button stays down as a person's does: 4 ticks pass; `rclick` and `dbl` the same. |
 | `step&ticks=15&k=w,Shift&dx=200&click=1` | Plays 15 ticks (or `ms=500`) holding keys `k`, turning by `dx` and `dy` of mouse travel (100 is about 14 degrees), firing with `click=1`; `wheel=2` is two notches away, `aim=1` the other button. Returns the screenshot, clock and what you heard. |
 | `shot`, `text`, `clock` | The picture, the words, the night's time. |
 | `key&k=Enter` | A key while the pointer is free. |
