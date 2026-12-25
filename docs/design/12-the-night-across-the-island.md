@@ -133,6 +133,8 @@ It is the game's own big night since 2026-12-24 (candidate 138): a stranger, far
   crested ones lie down where he has to pass, behind what he does not see round, out of the light, and are only a breath low down. They are on him as he comes by, looks away, has his gun open or his
   hands at a dressing; the growl is still there, and short. A shot brings two pairs to lie about him where it brought one that walked up to it. One left of a pair goes home by a way he does not see, and is
   back within a minute. One who runs has no gun up and is chased as ever. From the third area on their "huh" is cut short, and one bark in two is the only one.
+- **The second of two does not stand before his gun** (R375; `ducks.ts`; far-6, eight shots, eight dead: "it has become a drill: huh, turn, wait for the second to stop and face me"). Once something of theirs has fallen to it lately, the one that does
+  not come first is on its way while the first still barks: behind the nearest thing that hides it, and in from there a little later. As he fires it comes in, or is off to its side without a look.
 - **A wound lasts until he has seen to it** (R372; `src/core/breach/aid.ts`). The red draws back to the very edge and stays, he breathes, a drop lies at every other metre of his way, and what comes upon
   one follows it. With nothing after him that he can know of, his left hand goes to his right arm, behind everything else it could go to; E held there winds the dressing he carries, six seconds with the
   gun down and his eyes on his arm, and let go of it is undone. Without one the hand only presses, and no drop falls. A box with the cross dresses whoever comes to it hurt, as before. No gate, no quiet
@@ -160,6 +162,8 @@ It is the game's own big night since 2026-12-24 (candidate 138): a stranger, far
 - **On the seat beside his** lies a roll of dressing, and two rounds for whoever has fewer than three: his hand has them as he sits down. Hurt, his hand goes to his arm before the key is touched, and E winds it on there.
 - **Both his hands are on the wheel.** A click is the horn: hunters come to it, and what stands across the road does not stay to look. With the other button, while the jeep stands or creeps, the gun is seen to come up.
 - **He gets down when he asks for it**, by E or by a key of his feet pressed anew, on the side that is road, and faces along it. Wherever he stands on a road the paper's arrow is narrow. The one whose battery is flat clicks, and he sits in it till he gets down.
+- **One arm in three goes free to the gate** (R375, `ROAD_JEEPS.through`): nothing lies across it, and the jeep stops before the gate's own leaves; never on the road to the town. The first pair that runs with the jeep comes on before
+  its bonnet, into the lamps, before it falls back to the windows.
 - **A road's huts** (R375): one an arm, its number on its roof (1 to 12 in a night, no two the same). On the first road every one has its dressing, on later ones every second. The first road's smashed jeep and its dead keeper with the white cross stand before the fork.
 - **The road's edges** have a painted post on each hand every twelve metres that gives a light back. A footpath has none.
 - **A light on a kiosk** means that something small lies on its counter (R374, `breach/kiosks.ts`): a third of an area's, far from one another. The others are dark, their shutters down.
