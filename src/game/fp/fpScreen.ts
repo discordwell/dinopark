@@ -332,7 +332,7 @@ export function* mounting(host: ScreenHost, scenery: SceneryView): Generator<und
   if (printer) {
     camera.near = NIGHT_PRINT.near
     camera.far = NIGHT_PRINT.far
-    stage.setPrint({ ...printer, compile: (scene, camera) => Promise.all([printer.compile(scene, camera), stands]).then(() => undefined) })
+    stage.setPrint({ ...printer, compile: (scene, camera) => Promise.all([printer.compile?.(scene, camera), stands]).then(() => undefined) })
   }
 
   const brief = createBriefLights()
