@@ -1,5 +1,5 @@
 /** What a jeep on the road wants before it runs (R340), lying in the wet where somebody left it: its battery, or a wheel. By this lane's own hand. */
-import { type Cut, cream, gold, ink, paper, red, sea } from '../ink.ts'
+import { type Cut, cream, gold, ink, paper, red, sea, tile } from '../ink.ts'
 
 export function part(m: Cut, wheel: boolean): void {
   if (wheel) {
@@ -25,4 +25,15 @@ export function part(m: Cut, wheel: boolean): void {
     m.beam(ink, [0.12, 0.34, 0], [0.42, 0.03, 0.12], 0.03)
     m.beam(red, [-0.34, 0.03, 0.2], [-0.5, 0.02, 0.05], 0.03)
   })
+}
+
+/** An arrow of its dashboard, lit: `hand` -1 to the left of who sits in it, who looks along +Z. */
+export function arrow(m: Cut, hand: 1 | -1): void {
+  const was = m.surface
+  m.surface = tile.lit
+  m.at([0, 0, 0], Math.PI, () => {
+    m.tri(gold, [hand * 0.056, 0, 0], [0, hand * 0.04, 0], [0, hand * -0.04, 0])
+    m.panel(gold, hand * -0.024, 0, 0, 0.05, 0.034)
+  })
+  m.surface = was
 }

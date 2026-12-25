@@ -264,7 +264,7 @@ export const ASSETS = [
   // R340, R341: the night across the island (src/assets/looks/brochure/journey).
   { name: 'jeep.road', size: [2.4, 2.1, 4.5], pivot: 'base', clips: [], what: 'The jeep on a road at night that runs, by its variant: its door open or shut, seen from its seat, its lamps, what was done to it.' },
   { name: 'jeep.wheel', size: [0.44, 0.44, 0.08], pivot: 'base', clips: ['turn'], what: 'Its steering wheel, its hub at the pivot, turned by the clip: half a turn of the clock is straight ahead.' },
-  { name: 'jeep.part', size: [0.94, 0.36, 0.94], pivot: 'base', clips: [], what: 'What a jeep on the road wants, lying near by: variant 0 its battery, 1 a wheel.' },
+  { name: 'jeep.part', size: [0.94, 0.36, 0.94], pivot: 'base', clips: [], what: 'What a jeep on the road wants, lying near by: variant 0 its battery, 1 a wheel; 2 and 3 the lit arrow of its dashboard, to the left and to the right.' },
   { name: 'smoke.far', size: [60, 170, 8], pivot: 'base', clips: [], what: 'The smoke over an area of the island, seen from its road; variants 1 to 3 by how bad it is.' },
   { name: 'bridge.out', size: [6.4, 3.8, 17], pivot: 'base', clips: [], what: 'A timber road bridge over the river, its middle gone.' },
   { name: 'line.cabin', size: [2.5, 3.5, 3.3], pivot: 'base', clips: ['on', 'open', 'dead', 'hold'], what: 'A gondola cabin one stands in, in the player’s colours.' },
