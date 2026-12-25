@@ -92,8 +92,8 @@ export interface GardenHand {
   click(point: Point | null): boolean
   /** The press moved, or was let go. */
   drawn(point: Point | null, done: boolean): void
-  /** The last thing laid, taken back. */
-  undo(): void
+  /** The last thing laid, taken back; false when there is none. */
+  undo(): boolean
   /** Opens the card of a piece that stands. */
   open(id: number): void
   /** A bare plate stands out on this piece, to be clicked, until its card has been opened (R362); null: on none. */
@@ -539,9 +539,10 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
       if (done) { place(point); line = null }
     },
     undo() {
-      if (!last) return
+      if (!last) return false
       const { decor } = host.park(), ids = last.ids.filter((id) => decor?.some((p) => p.id === id))
       takeUp(ids)
+      return ids.length > 0
     },
     open(id) { held = moving = null; looked = id; if (id === invited) invited = null },
     invite(id) { invited = id },
