@@ -134,6 +134,8 @@ export type SoundName =
   | 'build.tower' | 'park.plot' | 'park.month'
   // Sound nine (gameplay's `backedOff`, asked 08:12Z): a large animal whose swing or stamp missed you lets you be: it settles.
   | 'animal.settle'
+  // R371: a large animal's flank, walked on into you.
+  | 'animal.shoulders'
   // Sound eleven (gameplay's `flinch`, stranger S: "The triceratops showed nothing when I shot it"): a round in a large
   // animal or the big one, which the rifle does not stop: the round landing and one cry of pain.
   | 'animal.flinch'

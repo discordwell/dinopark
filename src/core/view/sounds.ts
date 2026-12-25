@@ -455,6 +455,8 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     // R294: a fall that hurts: the ground, and your own breath; his gondola's doings.
     case 'bounds':
       return [cue('animal.bounds', ground(event.at), Math.min(1.5, 0.7 + 0.25 * event.metres))]
+    case 'shouldered':
+      return [cue('animal.shoulders', ground(event.at)), cue('animal.settle', ground(event.at), 0.7)]
     case 'landed':
       return [...(event.wet === true ? [cue('step.bump.water', null, Math.min(1.5, 0.9 + 0.3 * event.metres))] : []), ...(event.metres >= HEIGHTS.fall.loud ? [cue('step.land', null, Math.min(1.4, 0.6 + 0.2 * event.metres))] : [])]
     case 'fell':

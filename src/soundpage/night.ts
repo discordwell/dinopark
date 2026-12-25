@@ -208,6 +208,7 @@ const cueRows: readonly Row[] = [
   { id: 'hall.damper', sound: 'hall.damper', cue: ahead('hall.damper', 1, 1), seconds: 3, tells: 'That was the wind', event: 'the damper shut', reach: 'at his hand', deserves: 4 },
   { id: 'hall.hoist', sound: 'hall.hoist', cue: ahead('hall.hoist', 1, 1), seconds: 10, tells: 'All of it goes up', event: 'the hoist', reach: 'at his hand', deserves: 4 },
   { id: 'hall.beam', sound: 'hall.beam', cue: ahead('hall.beam', 1, 1), seconds: 3, tells: 'Now it is lit out there', event: 'the lamp turned', reach: 'at his hand', deserves: 3 },
+  { id: 'animal.shoulders', sound: 'animal.shoulders', cue: ahead('animal.shoulders', 1, 1), seconds: 2, tells: 'It did not even look', event: 'shouldered', reach: 'against him', deserves: 5 },
   { id: 'hall.bolts', sound: 'hall.bolts', cue: ahead('hall.bolts', 1, 9), seconds: 3, tells: 'Not that way again', event: 'the door he came by, as the siren holds', reach: 'the hall', deserves: 4 },
   { id: 'hall.dims', sound: 'hall.dims', cue: ahead('hall.dims', 1, 4), seconds: 5, tells: 'The siren is taking the light', event: 'the second siren, as he begins to wind', reach: 'the hall', deserves: 4 },
   { id: 'hall.lit', sound: 'hall.lit', cue: ahead('hall.lit', 1, 4), seconds: 3, tells: 'And gives it back', event: 'the second siren, once it holds', reach: 'the hall', deserves: 3 },

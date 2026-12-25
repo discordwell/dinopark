@@ -68,7 +68,7 @@ function called(s: Strike, { hz, rasp, seconds }: { readonly hz: readonly number
 /** As it comes down through the ground. */
 const buried = (s: Strike, hz = 420): Strike => { const f = filter(s.ctx, 'lowpass', hz, 0.7); f.connect(s.out); return { ...s, out: f } }
 
-export type HallCue = Extract<SoundName, `hall.${string}` | `over.${string}` | `way.${string}` | 'crank.torn'>
+export type HallCue = Extract<SoundName, `hall.${string}` | `over.${string}` | `way.${string}` | 'crank.torn' | 'animal.shoulders'>
 
 export const HALL_VOICE: Readonly<Record<HallCue, (s: Strike) => void>> = {
   // ---- what each hall sounds like by itself
@@ -141,6 +141,15 @@ export const HALL_VOICE: Readonly<Record<HallCue, (s: Strike) => void>> = {
     const v = V.work.torn, s = into(given, v.level)
     for (let i = 0; i < v.ticks; i++) { const at = v.seconds * (i / v.ticks) ** 1.6; tick(s, at, v.hz, 5, 0.6, 0.03); tick(s, at, v.bodyHz, 2, 0.4, 0.05) }
     ring(s, 0, 'sine', v.knockHz * 1.5, v.knockHz * 0.7, 1, 0.3)
+  },
+  // ---- R371: a large animal's flank, and what it leaves him of his breath
+  'animal.shoulders': (given) => {
+    const v = V.shoulders, s = into(given, v.level)
+    ring(s, 0, 'sine', v.hz * 1.7, v.hz, 1, 0.34)
+    air(s, 0, v.rubs, 'bandpass', v.hideHz, 0.8, 0.9, 0.05, v.rubs * 0.6)
+    tick(s, 0.02, 520, 0.9, 0.7, 0.09)
+    air(s, 0.09, 0.42, 'bandpass', v.breathHz, 1.4, v.breath, 0.03, 0.34)
+    air(s, 0.75, 0.5, 'bandpass', v.breathHz * 1.35, 1.4, v.breath * 0.55, 0.32, 0.12)
   },
   // ---- R371: what a siren does by its place in the night
   'hall.bolts': (given) => {

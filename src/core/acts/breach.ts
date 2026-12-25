@@ -29,6 +29,7 @@ import { cableHolds, fallen, hornHeard, humsOf, inCabinLight, stepCables, upStep
 import { asideOfTrain, drowned, inBrakeLight, rumblesOf } from '../breach/train.ts'
 import { trainWakes } from '../breach/animals/alongside.ts'
 import { goesToLook } from '../breach/animals/prowl.ts'
+import { shouldered } from '../breach/shoulder.ts'
 import { goneOf, stepGlass, thisSide } from '../breach/tunnels.ts'
 import { GLASS_NIGHT } from '../data/ownNight.ts'
 import { advanceOpening } from '../breach/opening.ts'
@@ -305,7 +306,10 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     ...(waking || b.boarding !== undefined ? { helpless: true } : {}),
     ...(b.rooms !== undefined && b.useHeld && (b.hurt === undefined || b.withYou.length > 0) && usableOf(level, b)?.kind === 'wheel' ? { busy: true as const } : {}),
   }, b.fight, preyOf(b))
-  const animals = { ...stepped, actors: standClear(level, b, player, stepped.actors) }
+  const cleared = { ...stepped, actors: standClear(level, b, player, stepped.actors) }
+  // R371: a large one that walks on shoulders him aside.
+  const put = shouldered(level, b, { player, actors: cleared.actors, headline: cleared.headline }, b.tick, events), animals = { ...cleared, actors: put.actors, headline: put.headline }
+  if (put.player !== player) b = { ...b, player: (player = put.player) }
   // For sound (asked by look): each loud act, and each actor whose attention turned this tick.
   for (const noise of b.noises) events.push({ kind: 'noise', noise })
   // R81: an animal near you that begins to warn knocks the map down (under the map's night, R183 (1): `knocksMap`).

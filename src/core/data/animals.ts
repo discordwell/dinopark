@@ -93,6 +93,13 @@ export const BODY = {
   largeOver: 0.1,
 } as const
 
+/**
+ * R371: a large animal that walks on into him (breach/shoulder.ts): asked of those within `near` metres; `give`: so much of him against its hide is nothing; he is put aside at `pace` metres a second at
+ * most, before its face so much `back` for each metre to the side; from `moves` metres a second on he stumbles and it is heard, no sooner again than `againSeconds`; his knees are up after `seconds`.
+ * `legs`: a diplodocus is over his head, and its four legs are what he meets.
+ */
+export const SHOULDER = { near: 14, give: 0.06, pace: 9, back: 0.35, moves: 0.5, againSeconds: 1.6, seconds: 0.85, down: 0.26, pitch: 0.09, legs: { wide: 1.35, half: 2.7 } } as const
+
 /** How far a hunter is drawn ahead of its middle and behind it, standing: measured on its skin at night (tools/actors/drawnBody.ts). Its middle alone is what its steps are asked for. */
 export const LONG = {
   velociraptor: { nose: 1.96, tail: 2.38 },

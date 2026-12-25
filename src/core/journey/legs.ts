@@ -128,7 +128,7 @@ export function stepInto(last: BreachAct, fresh: BreachAct): BreachAct {
   // On a road he comes out of its first gate; into an area, in at its own.
   const inAt = road === undefined ? { at: gate.at, yaw: gate.yaw } : road.ends[0]!
   const at = add(inAt.at, scale(forward(inAt.yaw), LEG_GATE.inMetres))
-  const { fireHeld: _h, stoppedMetres: _s, feet: _f, fell: _l, landed: _d, up: _u, stoop: _p, ...body } = was.player
+  const { fireHeld: _h, stoppedMetres: _s, feet: _f, fell: _l, landed: _d, shoved: _v, up: _u, stoop: _p, ...body } = was.player
   const player = { ...body, at, yaw: inAt.yaw, pitch: 0, stance: 'walk' as const, underground: null, inside: null, cooldown: 0 }
   const { armed, rounds, withYou, dead, reloads, grabSeen, longerWindow, lostNights, hurt, hurtTold, flares, hands, mapNight, rooms } = was
   const told = rooms?.first ?? last.journey!.told, met = rooms?.below === undefined ? last.journey!.below : { met: rooms.below.met, stood: rooms.below.stood }
