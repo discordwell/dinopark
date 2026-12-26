@@ -1,7 +1,8 @@
 /** day-4, 2026-12-26: "$80M and nothing here I want to buy with it any more: I wait for the island ... Boredom is starting" (R382). */
 import { beforeAll, describe, expect, it } from 'vitest'
 import { LAST_DAY, RUN_CLOSING } from '../data/running.ts'
-import { penEnds, xOf, yOf } from '../frontback/park.ts'
+import { KIND, penEnds, xOf, yOf, type FbPiece } from '../frontback/park.ts'
+import { spotAt } from '../frontback/pieces.ts'
 import { keepZoo, openZoo } from '../keep/zooKeep.ts'
 import { LAST_DAY_NO } from '../view/noWords.ts'
 import { lastDayLine, lastDayTold, lastDayView } from '../view/lastDayView.ts'
@@ -14,7 +15,8 @@ import { lastDayAhead, lastDayBackM, lastDayM, lastDayNow, lastDayRefused, type 
 import { playRunning } from './play.ts'
 import { enter, tickRun } from './step.ts'
 import { cashOf, type Run } from './state.ts'
-import { walkWay } from './walkWay.ts'
+import { CELL_WORLD_METRES } from '../data/scale.ts'
+import { hiddenAt, walkWay } from './walkWay.ts'
 
 let base: Run
 beforeAll(() => { base = playRunning(5, 'careful', { days: 12, leaves: { builds: true, lobby: false, takes: () => false, buys: false, goodbye: false, stays: 12 }, coasters: 'good' }).run }, 120_000)
@@ -158,9 +160,18 @@ describe('the way they go round', () => {
       expect(new Set(way.cells).size).toBe(way.cells.length)
       expect(way.cells.length).toBeLessThanOrEqual(24)
       expect(way.past.length).toBeGreaterThanOrEqual(2)
+      // Filmed 2026-12-26: a coaster's station stood before the best of it. Down the picture, toward whoever looks, is east and south.
+      expect(way.cells.filter((c) => hiddenAt(run.park, (xOf(c) + 0.5) * CELL_WORLD_METRES, (yOf(c) + 0.5) * CELL_WORLD_METRES) > 0.5).length).toBeLessThanOrEqual(2)
+      expect(way.cells.slice(1).filter((c, i) => c > way.cells[i]!).length).toBeGreaterThan(way.cells.length / 2)
       // Remembered while nothing changes.
       expect(walkWay({ ...run.park })).toBe(way)
       const fronts = new Set(run.park.pens.map((p) => penEnds(p).front))
+      // Past his statues and plates (day-5: "everything I ever made, in one walk"): never fewer of them than where it does not know of them.
+      const free = [...run.park.kind.keys()].filter((c) => run.park.kind[c] === KIND.free).filter((_, i) => i % 7 === 0), decor = free.map((c, i): FbPiece => ({ id: 900 + i, kind: 'statue', spot: spotAt(xOf(c) * 4 + 1, yOf(c) * 4 + 1), turn: 'south', look: 0, ink: 0, day: 0 }))
+      const passes = (cells: readonly number[]): number => free.filter((s) => cells.some((c) => Math.abs(xOf(c) - xOf(s)) <= 1 && Math.abs(yOf(c) - yOf(s)) <= 1)).length
+      const past = passes(walkWay({ ...run.park, decor })!.cells)
+      expect(past).toBeGreaterThan(0)
+      expect(past).toBeGreaterThanOrEqual(passes(way.cells) - 1)
       expect(way.cells.filter((c) => fronts.has(c)).length).toBe(new Set(way.past.map((id) => penEnds(run.park.pens.find((p) => p.id === id)!).front)).size)
     }
   }, 180_000)

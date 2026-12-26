@@ -3,7 +3,7 @@
  * and warm light stands on the ground round the lamps, the gate and every building while it is dark. One quad over the
  * whole frame and one batch of discs, both drawn last; by day neither is drawn. A shower greys it (the escape in the rain has its weather in the builder too). It is a town's evening and nothing more.
  */
-import { AdditiveBlending, CanvasTexture, CircleGeometry, Color, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MultiplyBlending, PlaneGeometry, ShaderMaterial, SRGBColorSpace, type Scene } from 'three'
+import { AddEquation, AdditiveBlending, CanvasTexture, CircleGeometry, Color, CustomBlending, DstColorFactor, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MultiplyBlending, OneFactor, PlaneGeometry, ShaderMaterial, SRGBColorSpace, type Scene } from 'three'
 
 import { lookStock } from '../../assets/looks/brochure/index.ts'
 
@@ -24,6 +24,11 @@ function washAt(hour: number, out: Color): Color {
   }
   return out.set(WASH[0]![1])
 }
+/** What the picture is multiplied by at an hour, each of its three colours as it is written to the screen. */
+export function washOf(hour: number): readonly [number, number, number] {
+  const c = washAt(hour, new Color()).convertLinearToSRGB()
+  return [c.r, c.g, c.b]
+}
 export function lampsAt(hour: number): number {
   for (let i = 1; i < LAMPS.length; i++) {
     const [a, la] = LAMPS[i - 1]!, [b, lb] = LAMPS[i]!
@@ -31,6 +36,13 @@ export function lampsAt(hour: number): number {
   }
   return 1
 }
+
+/**
+ * How something is lit in the evening's picture: what is there already is made brighter by the light's own colour, twice as bright at the most, and so
+ * keeps its colours. Light that is added instead turns an animal and the sand it stands on to one white (filmed 2026-12-26). For a material whose
+ * colour and map are the light.
+ */
+export const LIT_UP = { blending: CustomBlending, blendEquation: AddEquation, blendSrc: DstColorFactor, blendDst: OneFactor, premultipliedAlpha: true, transparent: true, depthWrite: false, toneMapped: false } as const
 
 export interface Light {
   readonly x: number
