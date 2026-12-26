@@ -484,7 +484,7 @@ function calledUp(level: Zoned, s: BreachState, z: number): BreachState {
 export function atTheRoomAgain(b: BreachState, level: BreachLevel): BreachState | null {
   const last = b.rooms?.last
   if (!roomsOn(level) || last === undefined || b.rooms === undefined) return null
-  const { containFrom: _from, containFailed: _failed, longerWindow: _longer, shotTrail: _trail, horn: _horn, hurt: _hurt, spell: _spell, tide: _tide, ...rest } = b
+  const { containFrom: _from, containFailed: _failed, longerWindow: _longer, shotTrail: _trail, horn: _horn, hurt: _hurt, spell: _spell, tide: _tide, racksSeen: _seen, ...rest } = b
   const was = last.snapshot
   const places = spawnActors(level)
   const actors = places.map((a): Actor => {

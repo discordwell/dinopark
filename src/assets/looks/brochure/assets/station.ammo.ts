@@ -131,6 +131,8 @@ function tray(press: Press, rounds: number, robbed: boolean, rifle: boolean): Cu
   }
   if (robbed) {
     m.at([0, 0.755, 0], 0, insert, 1, 0.06, 0.41)
+    // R377: what whoever was here left behind, on the bare bottom before the wrenched plate.
+    if (rounds > 0) { m.box('#151d1c', 0, 0.677, 0, 1.1, 0.026, 0.7); m.at([0, 0.69, 0.02], 0, () => load(m, rounds, false)) }
     return m
   }
   // The clips lie lower in their packing under the gun. Lifting the last clip
@@ -146,7 +148,7 @@ function tray(press: Press, rounds: number, robbed: boolean, rifle: boolean): Cu
 export default define('station.ammo', (press, variant) =>
   switchPose('open', 'closed', (closed) => {
     if (!closed && variant >= CARBINE) return tray(press, Math.min(14, variant - CARBINE), false, true)
-    if (!closed && variant >= TRAY) return tray(press, Math.min(14, variant - TRAY), variant >= ROBBED, false)
+    if (!closed && variant >= TRAY) return tray(press, Math.min(14, variant >= ROBBED ? variant - ROBBED : variant - TRAY), variant >= ROBBED, false)
     const held = variant > 0 ? Math.min(14, variant) : 14
     const m = new Cut(press)
     m.box(ink, 0, 0.501, -0.111, 1.14, 0.94, 0.578)
@@ -195,7 +197,7 @@ export default define('station.ammo', (press, variant) =>
   (clip, _t, variant): Light[] => {
     if (clip === 'closed') return [[0.538, 0.768, 0.4, -0.05]]
     if (variant >= TRAY) {
-      const loaded = variant >= CARBINE ? variant > CARBINE : variant > TRAY && variant < ROBBED
+      const loaded = variant >= CARBINE ? variant > CARBINE : variant > TRAY && variant !== ROBBED
       return loaded ? [[0.14, 1.07, 0.58, 0.57]] : []
     }
     return [[0, 0.839, 0.379, 0.28], [0.538, 0.768, 0.4, 0.05]]

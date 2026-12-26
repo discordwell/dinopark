@@ -627,6 +627,8 @@ export interface BreachState extends BreachSnapshot {
   readonly jeeps?: readonly JeepNight[]
   /** When he came to each of `BreachLevel.finds`, null: not yet. Absent: to none. */
   readonly finds?: readonly (Tick | null)[]
+  /** R377: the crates he has come up to, and which of them somebody had been at by then (breach/crates.ts). Absent: none. */
+  readonly racksSeen?: readonly { readonly station: SiteCell; readonly robbed?: true }[]
   /** R377: as he came to each of `BreachLevel.passing`; null: not yet. Absent: to none. */
   readonly passed?: readonly (Passed | null)[]
   readonly part?: JeepWant

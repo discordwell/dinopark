@@ -31,6 +31,7 @@ import { asideOfTrain, drowned, inBrakeLight, rumblesOf } from '../breach/train.
 import { trainWakes } from '../breach/animals/alongside.ts'
 import { goesToLook } from '../breach/animals/prowl.ts'
 import { shouldered } from '../breach/shoulder.ts'
+import { stepCrates } from '../breach/crates.ts'
 import { stepFelt } from '../breach/felt.ts'
 import { goneNow, outOf, stepTide } from '../breach/tide.ts'
 import { stepGlass, thisSide } from '../breach/tunnels.ts'
@@ -421,6 +422,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   b = stepStirs(level, b, events)
   b = stepFinds(level, b, events)
   b = stepPassing(level, b)
+  if (act.journey !== undefined) b = stepCrates(level, b)
   // ---- R219, R220: the big one's errands on the map's night (nothing on today's)
   // R377: after the last siren none of it is here any more.
   b = stepTide(level, b, events)
