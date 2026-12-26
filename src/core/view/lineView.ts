@@ -23,6 +23,9 @@ import { glassBy, inGlassWay, lineTunnels, mouthsIn, placeAt } from '../frontbac
 import { furnitureOf } from '../frontback/scenery.ts'
 import { cableBy } from '../frontback/overhead.ts'
 import { NO_PURSE, noSays } from './noWords.ts'
+import { NO_ROOM_FOR, roomLost } from './roomFor.ts'
+import { unlockedSpecies } from '../frontback/players.ts'
+import { animalName } from './fbWords.ts'
 import { GLASS_DOES, GLASS_NOT, GLASS_WILL, TUNNEL_HAND, TUNNEL_REFUSED, capital } from './tunnelWords.ts'
 import { TUNNEL } from '../data/tunnel.ts'
 
@@ -151,12 +154,17 @@ export function drawnPriceM(park: FbPark, posts: readonly LinePost[], ring: bool
 }
 
 /** What the line does to the park once it stands open: guests a day more, those it carries to a pen too far off among them; and the pens it costs a star, where a tower takes the hedge or the trees that hid the works. */
-export interface LineDoes { readonly guests: number; readonly loses: readonly string[]; /** What it takes up of his planting (cutSays.ts). */ readonly cuts?: Cut | null; /** The click would be refused, and why: said in the place of a number (day-2 read "+0 guests" there, 2026-12-24). */ readonly no?: string; /** What else it is to the place (areas/rideHere.ts), on the island. */ readonly says?: readonly HandRow[] }
+export interface LineDoes { readonly guests: number; readonly loses: readonly string[]; /** The animals in the shop it takes the last room of, in words (roomFor.ts), or absent. */ readonly takes?: string; /** What it takes up of his planting (cutSays.ts). */ readonly cuts?: Cut | null; /** The click would be refused, and why: said in the place of a number (day-2 read "+0 guests" there, 2026-12-24). */ readonly no?: string; /** What else it is to the place (areas/rideHere.ts), on the island. */ readonly says?: readonly HandRow[] }
 export function lineDoes(park: FbPark, posts: readonly LinePost[], ring: boolean, of?: FbLine): LineDoes {
   const lay = { type: 'line', do: 'lay', id: of?.id ?? null, posts, ring, set: { open: true } } as const, out = act({ ...park, cashM: 1e6 }, lay)
   if (!out.ok) return { guests: 0, loses: [], no: noSays(park, lay, out.refusal, NO_PURSE) }
   const was = new Map(reading(park).pens.map((r) => [r.pen.id, r.stars]))
-  return { guests: Math.round(drawsOf(out.park) - drawsOf(park)), loses: reading(out.park).pens.filter((r) => r.stars < (was.get(r.pen.id) ?? 0)).map((r) => r.pen.name), cuts: cutBy(park, out.park, out.laid) }
+  return { guests: Math.round(drawsOf(out.park) - drawsOf(park)), loses: reading(out.park).pens.filter((r) => r.stars < (was.get(r.pen.id) ?? 0)).map((r) => r.pen.name), cuts: cutBy(park, out.park, out.laid), ...takesRoom(park, out.park) }
+}
+/** Whose last room goes with it. */
+export function takesRoom(was: FbPark, now: FbPark): { readonly takes?: string } {
+  const lost = roomLost(was, now, unlockedSpecies(was))
+  return lost.length ? { takes: NO_ROOM_FOR.takes(lost.map((s) => animalName(s).toLowerCase())) } : {}
 }
 
 /** Guests a day an open line brings the park it stands in: what `lineDoes` had promised of it (played by hand: +79 before the click, and 41 on the card after). */
@@ -254,6 +262,7 @@ export function lineSays(park: FbPark, hold: Hold, aim: Aim, reading: LineReadin
   if (aim.closes && reading && !(hold.of && does.no)) out.push(row(null, hold.of ? LINE_HAND.builds : LINE_HAND.whole), row(null, `${LINE_CARD.thrill} ${reading.thrill.toFixed(1)}. ${crowdOf(reading.thrill)}`))
   if (aim.closes && reading && !hold.of) out.push(row(null, LINE_HAND.runs(lineUpkeepM(cabinsFirst(reading.long)))))
   if (aim.closes && !hold.of) out.push(...(does.says ?? []))
+  if (aim.closes && does.takes) out.push(row(null, does.takes, true))
   if (does.loses.length) out.push(row('eye', LINE_HAND.loses(namesOf(does.loses)), true))
   const cuts = aim.closes ? does.cuts : cutUnder(park, { ...park, lines: [...(park.lines ?? []), { id: -9, posts } as unknown as FbLine] }, posts.flatMap(postCells), { path: [], lane: [] })
   out.push(...cutRows(cuts))

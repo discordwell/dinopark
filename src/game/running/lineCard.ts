@@ -38,7 +38,7 @@ export interface LineCardView extends RideCardBase {
   /** Guests a day it brings as the park stands, those it carries to what was too far among them: the hand's own number, before it was built. Null: said of its own riders. */
   readonly gain: number | null
   /** A line only drawn: what it costs whole, whether the purse has it, and the guests a day the hand said it would bring, here as they are counted here. */
-  readonly build: { readonly priceM: number; readonly paid: boolean; readonly guests: number; /** What of his it would take the ground of (cutSays.ts). */ readonly cuts: Cut | null; readonly says: readonly string[]; /** Why it cannot be built where it is drawn. */ readonly stuck: string | null } | null
+  readonly build: { readonly priceM: number; readonly paid: boolean; readonly guests: number; /** What of his it would take the ground of (cutSays.ts). */ readonly cuts: Cut | null; /** Whose last room it takes. */ readonly takes: string | null; readonly says: readonly string[]; /** Why it cannot be built where it is drawn. */ readonly stuck: string | null } | null
   /** What a click can still take back whole, $M, or null. */
   readonly backM: number | null
   /** What it brings sold; null while taking it back brings all of it. */
@@ -93,7 +93,7 @@ export function write(v: LineCardView, sure: boolean): string {
   const onward = v.onward ? `<div class="do"><button data-action="onward">${esc(LINE_CARD.onward)}</button></div>` : ''
   const said = v.told ? `<p class="said">${esc(v.sentence)}</p><div class="dim">${esc(v.crowd)} ${line?.open ? `${v.gain === null ? '' : `${esc(LINE_CARD.would(v.gain))}. `}${esc(LINE_CARD.brings(v.here?.guests ?? Math.round(r.guests / v.per)))}.${v.here?.says ? ` ${esc(v.here.says)}` : ''}${v.rode ? ` ${esc(v.rode)}.` : ''}` : v.build && v.build.guests > 0 ? `${esc(LINE_CARD.would(v.build.guests))}.${v.build.says.map((s) => ` ${esc(s)}`).join('')}` : ''} ${line || v.build ? esc(LINE_HAND.runs(lineUpkeepM(line ? line.cabins : cabinsFirst(r.long)))) + '.' : ''}</div>` : ''
   const does = v.build
-    ? `${v.build.stuck ? `<p class="said">${esc(v.build.stuck)}</p>` : cutRows(v.build.cuts).map((c) => `<p class="said cuts">${esc(c.text)}</p>`).join('')}<div class="do"><button data-action="build" class="open" ${v.build.stuck ? cannot(v.build.stuck) : v.build.paid ? '' : unpaid(v.build.priceM)}>${esc('Build it')} ${money(v.build.priceM)}</button></div>`
+    ? `${v.build.stuck ? `<p class="said">${esc(v.build.stuck)}</p>` : `${v.build.takes ? `<p class="said cuts">${esc(v.build.takes)}</p>` : ''}${cutRows(v.build.cuts).map((c) => `<p class="said cuts">${esc(c.text)}</p>`).join('')}`}<div class="do"><button data-action="build" class="open" ${v.build.stuck ? cannot(v.build.stuck) : v.build.paid ? '' : unpaid(v.build.priceM)}>${esc('Build it')} ${money(v.build.priceM)}</button></div>`
     : riding ? '' : `<div class="do"><button data-action="ride">${esc(v.before ? LINE_CARD.again : LINE_CARD.ride)}</button>${line && !line.open ? `<button data-action="open" class="open">${esc(LINE_CARD.open)}</button>` : ''}</div>`
   const drag = v.told && v.hint && !tower && !onward ? `<div class="dim">${esc(LINE_CARD.drag)}${line && !line.ring ? ` ${esc(LINE_CARD.extend)}` : ''}</div>` : ''
   let settings = ''

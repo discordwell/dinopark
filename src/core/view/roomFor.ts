@@ -6,7 +6,7 @@ import type { SpeciesId } from '../../contract/park.ts'
 import { act, type Action, type PlaceableBuilding } from '../frontback/actions.ts'
 import { attentionOrder } from '../frontback/attention.ts'
 import { stationSpots } from '../frontback/lineAct.ts'
-import { N, TURNS, plotOnOffer, type FbPark, type FbPen } from '../frontback/park.ts'
+import { N, TURNS, plotOnOffer, sideOf, type FbPark, type FbPen } from '../frontback/park.ts'
 import { fitsAnywhere } from '../frontback/players.ts'
 import { fitCorners, type Held } from './fbView.ts'
 
@@ -18,32 +18,47 @@ export type NoRoom = { readonly how: 'land'; readonly priceM: number } | { reado
 const fits = (park: FbPark, w: Wants): boolean =>
   ('ride' in w ? stationSpots(park, -1, []).length > 0 : 'pen' in w ? fitsAnywhere(park, w.pen, false) : TURNS.some((turn) => { for (let corner = 0; corner < N; corner++) if (act(park, { type: 'building', kind: w.house, corner, turn }).ok) return true; return false }))
 
+const lostKept = new WeakMap<Uint8Array, WeakMap<Uint8Array, readonly SpeciesId[]>>()
+/** The animals he could buy that had ground before and have none after: a coaster had taken the last of it, and nobody had warned him (day-4, D121). Of a size once: they want the same ground. */
+export function roomLost(was: FbPark, now: FbPark, of: readonly SpeciesId[]): readonly SpeciesId[] {
+  let by = lostKept.get(was.kind)
+  if (!by) lostKept.set(was.kind, (by = new WeakMap()))
+  let out = by.get(now.kind)
+  if (!out) {
+    const gone = new Map<number, boolean>(), before = { ...was, cashM: 1e6 }, after = { ...now, cashM: 1e6 }
+    const lost = (s: SpeciesId): boolean => { const side = sideOf(s); let g = gone.get(side); if (g === undefined) gone.set(side, (g = !fitsAnywhere(after, s, false) && fitsAnywhere(before, s, false))); return g }
+    by.set(now.kind, (out = of.filter(lost)))
+  }
+  return out
+}
+
 /** Places tried for each pen that might go elsewhere: the first few of each way round. */
 const TRIES = 6
-/** The question in small steps, so that a screen can ask while it draws: null while there is room for it. */
-function* asked(park: FbPark, w: Wants): Generator<void, NoRoom | null> {
+const NONE: NoRoom = { how: null }
+/** The question in small steps, so that a screen can ask while it draws: null while there is room for it. Each step hands out what is known by then. */
+function* asked(park: FbPark, w: Wants): Generator<NoRoom, NoRoom | null> {
   const now: FbPark = { ...park, cashM: 1e6 }, plot = plotOnOffer(park)
   if (fits(now, w)) return null
-  yield
+  yield NONE
   const land = plot ? act(now, { type: 'land' }) : null
   if (land?.ok && fits(land.park, w)) return { how: 'land', priceM: plot!.priceM }
-  yield
+  yield NONE
   // The pen whose move leaves room, the one he has cared for least first; its new place is one the rules take, with its ways.
   const cared = attentionOrder(now).map((a) => a.pen)
   for (const pen of [...now.pens].sort((p, q) => cared.indexOf(q.id) - cared.indexOf(p.id))) {
     let best: { readonly pen: FbPen; readonly priceM: number } | null = null
     for (const turn of TURNS) {
       const held: Held = { kind: 'moving', id: pen.id }, at = fitCorners(now, held, turn), step = Math.max(1, Math.floor(at.length / TRIES))
-      yield
+      yield NONE
       for (let i = 0; i < at.length; i += step) {
         const go: Action = { type: 'move', id: pen.id, corner: at[i]!, turn }, out = act(now, go)
         if (out.ok && (!best || out.priceM < best.priceM - 0.05) && fits(out.park, w)) best = { pen, priceM: out.priceM }
-        yield
+        yield NONE
       }
     }
     if (best) return { how: 'move', pen: best.pen.id, name: best.pen.name, priceM: best.priceM }
   }
-  return { how: null }
+  return NONE
 }
 
 /** The whole answer at once, for tools and tests: up to a third of a second. */
@@ -61,7 +76,7 @@ export interface RoomWatch {
 /** Milliseconds of a frame the question may take. */
 const BUDGET = 3
 export function createRoomWatch(clock: () => number = () => performance.now()): RoomWatch {
-  const known = new Map<string, { of: string; kind: Uint8Array; steps: Generator<void, NoRoom | null> | null; is: NoRoom | null }>()
+  const known = new Map<string, { of: string; kind: Uint8Array; steps: Generator<NoRoom, NoRoom | null> | null; is: NoRoom | null }>()
   return {
     of(park, w) {
       const key = JSON.stringify(w), of = `${park.bought}:${park.round}`, was = known.get(key)
@@ -71,9 +86,12 @@ export function createRoomWatch(clock: () => number = () => performance.now()): 
     },
     step() {
       const until = clock() + BUDGET
-      for (const k of known.values()) while (k.steps) {
-        const s = k.steps.next()
-        if (s.done) { k.is = s.value; k.steps = null }
+      // One step each, turn about: that there is no room for it is the first step's answer.
+      for (let k = [...known].find(([, x]) => x.steps); k; k = [...known].find(([, x]) => x.steps)) {
+        const [key, asks] = k, s = asks.steps!.next()
+        if (s.done) { asks.is = s.value; asks.steps = null } else asks.is ??= s.value
+        known.delete(key)
+        known.set(key, asks)
         if (clock() >= until) return
       }
     },
@@ -82,6 +100,8 @@ export function createRoomWatch(clock: () => number = () => performance.now()): 
 
 const sum = (m: number): string => `$${m.toFixed(1)}M`
 export const NO_ROOM_FOR = {
+  /** Before a ride is built, that takes the last of it. */
+  takes: (names: readonly string[]): string => `It takes the last room for ${names.length > 1 ? `${names.slice(0, -1).map((n) => `a ${n}`).join(', ')} or a ${names.at(-1)!}` : `a ${names[0]!}`}.`,
   /** On its row, under its name. */
   row: (r: NoRoom): string => (r.how === 'land' ? `No room. Land: ${sum(r.priceM)}` : r.how === 'move' ? `No room. Move ${r.name}: ${sum(r.priceM)}` : 'No room on our land'),
   /** Pointed at, and with it in hand. */

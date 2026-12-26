@@ -19,7 +19,7 @@ import { postCells } from '../frontback/lineAct.ts'
 import type { Mark } from '../frontback/rideSight.ts'
 import { drawsOf, gateOf, reachShare, stepsTo } from '../running/sights.ts'
 import { COASTER_BLOCKED, COASTER_HAND, COASTER_PIECE, COASTER_REFUSED, COASTER_SAYS, COASTER_STUCK, DOES_SAY, THRILL_SAYS, WILL_NOT, WILL_SAY } from './coasterWords.ts'
-import { glassSays, markSays, sightName, thingAt, type HandRow, type LineDoes } from './lineView.ts'
+import { glassSays, markSays, sightName, takesRoom, thingAt, type HandRow, type LineDoes } from './lineView.ts'
 import { NO_PURSE, noSays } from './noWords.ts'
 import { coasterUpkeepM } from '../frontback/rides.ts'
 import { LINE_HAND, WORKS_CALLED } from './lineWords.ts'
@@ -219,7 +219,7 @@ export function coasterDoes(park: FbPark, lay: Extract<Action, { type: 'coaster'
   const out = act({ ...park, cashM: 1e6 }, lay)
   if (!out.ok) return { guests: 0, loses: [], no: noSays(park, lay, out.refusal, NO_PURSE) }
   const was = new Map(reading(park).pens.map((r) => [r.pen.id, r.stars]))
-  return { guests: Math.round(drawsOf(out.park) - drawsOf(park)), loses: reading(out.park).pens.filter((r) => r.stars < (was.get(r.pen.id) ?? 0)).map((r) => r.pen.name), cuts: cutBy(park, out.park, out.laid) }
+  return { guests: Math.round(drawsOf(out.park) - drawsOf(park)), loses: reading(out.park).pens.filter((r) => r.stars < (was.get(r.pen.id) ?? 0)).map((r) => r.pen.name), cuts: cutBy(park, out.park, out.laid), ...takesRoom(park, out.park) }
 }
 
 const kmh = (v: number): number => Math.round((v * 3.6) / 5) * 5
@@ -301,6 +301,7 @@ export function coasterSays(park: FbPark, hold: CoasterHold, aim: CoasterAim, on
   else out.push(row('money', COASTER_HAND.soFar(priceM)))
   if (aim.closes && !hold.of) out.push(...(does.says ?? []), row(null, LINE_HAND.runs(coasterUpkeepM(1))))
   out.push(...through)
+  if (aim.closes && does.takes) out.push(row(null, does.takes, true))
   if (does.loses.length) out.push(row('eye', LINE_HAND.loses(namesOf(does.loses)), true))
   out.push(...cutRows(aim.closes ? does.cuts : cutUnder(park, on.park, trackGround(on.park, run, on.id, hold.station).cells, { path: on.path, lane: [] })))
   return out
