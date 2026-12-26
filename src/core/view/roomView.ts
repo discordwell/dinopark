@@ -34,6 +34,7 @@ import { entity, v3 } from './parkPlan.ts'
 import { breathes } from './roomDress.ts'
 import { hallLife, hallMoments, windTurns } from './hallView.ts'
 import { lampOut, tunnelMoments, tunnelThings } from './belowView.ts'
+import { chestThings } from './chestView.ts'
 import { asksPush, rodeDark, rodeHeavy, trolleyMoments, trolleyThings } from './trolleyView.ts'
 import { inTunnel } from '../breach/tunnelHappens.ts'
 import { currentIn, heldFor, nothingAtAll } from '../breach/sirens.ts'
@@ -141,7 +142,7 @@ export function roomEntities(level: BreachLevel, b: BreachState, journey?: Pick<
       return [...darkened(b, room, inside, key), ...sunk(level, room, [
         ...room.hatches.map((h, i) => hatchOf(level, b, h, night, z, i, key, true)),
         ...roomDoors(level, room, b.rooms!.doors, key, (heldFor(night, b.tick) ?? 0) >= HALL_SOUND.work.bolts.after ? night.bolted : undefined), ...roomLife(level, room, b.tick / TICK_HZ, key),
-        ...hallLife(level, b, room, z, key, FLOOR_Y), ...tunnelThings(level, b, room, key, FLOOR_Y), ...trolleyThings(b, room, key), allClear(level, b, room, night, z, key, journey),
+        ...hallLife(level, b, room, z, key, FLOOR_Y), ...tunnelThings(level, b, room, key, FLOOR_Y), ...trolleyThings(b, room, key), ...chestThings(level, b, room, z, key, FLOOR_Y), allClear(level, b, room, night, z, key, journey),
       ])]
     }
     const near = (p: Vec2): boolean => distance(p, b.player.at) <= ROOM_LOOK.seenMetres
@@ -340,6 +341,7 @@ export function roomReachOf(level: BreachLevel, b: BreachState, u: RoomUsable): 
     return { grip: 'lever', at: v3(at.x, FLOOR_Y - depthUnder(level, level.rooms![u.zone]!) + at.y - HALL_PULL[work.what] * own, at.z), done: b.useHeld ? own : null, strain: b.useHeld && work.what !== 'lamp' ? 0.35 : 0 }
   }
   // R384: to the trolley's bar.
+  if (u.kind === 'chest') return { grip: 'lever', at: v3(u.at.x, FLOOR_Y - depthUnder(level, level.rooms![u.use.zone]!) + u.at.y, u.at.z), done: null, strain: 0 }
   if (u.kind === 'trolley') return { grip: 'lever', at: v3(u.at.x, FLOOR_Y - depthUnder(level, zoneBelow(level, b.player)!) + u.at.y, u.at.z), done: null, strain: 0 }
   const share = b.useHeld ? roomHoldShare(level, b) : null
   if (u.kind === 'wheel') {

@@ -28,7 +28,9 @@ import { shutThings } from './shutThings.ts'
 import { crankAt, gateAt, hatchAt, hatchOfPen, ladderAt, machineAt, type HatchAt } from './roomPlace.ts'
 import { aloft } from './aloft.ts'
 import { hallWorkAt } from './hallAt.ts'
-import { trolleyAt } from './trolley.ts'
+import { trolleyAt } from './rails.ts'
+import { CHEST } from '../data/keeperChest.ts'
+import { chestUses, type ChestUse } from './keeperChest.ts'
 import { jeepUses, jeepWaits, type JeepUse } from '../journey/jeep.ts'
 import * as exact from '../geom/exactMath.ts'
 import { aidAt, aidPoint, packHolds, rackAt, rackPoint, refugeDark } from './power.ts'
@@ -66,6 +68,8 @@ export type RoomUsable =
   | { readonly kind: 'wheel'; readonly x: HatchAt; readonly at: Vec3 }
   | { readonly kind: 'ladder'; readonly x: HatchAt; readonly at: Vec3 }
   | { readonly kind: 'crank'; readonly zone: number; readonly at: Vec3 }
+  /** A door or a drawer of a hall's cupboard that is shut and would open (keeperChest.ts). */
+  | { readonly kind: 'chest'; readonly use: ChestUse; readonly at: Vec3 }
   /** R384: a keepers' trolley's bar (trolley.ts), to take hold of or, on its board, to let go of. */
   | { readonly kind: 'trolley'; readonly pen: PenId; readonly at: Vec3 }
   /** R354: the thing of an area's own hall that is done by hand (hallAt.ts). */
@@ -272,6 +276,10 @@ export function usableOf(level: BreachLevel, b: UsableFrom): Usable | null {
     const bolted = zone === null ? undefined : boltedDoor(level, b, zone)
     if (bolted !== undefined) locked(bolted)
     for (const t of shutThings(level)) if (t.zone !== undefined && t.zone === zone) shut(t, 0)
+    if (zone !== null) for (const use of chestUses(level, b, zone)) {
+      const off = offLook(at, yaw, use.at)
+      if (gap(at, use.at) <= CHEST.reach && off <= radians(ARM.lookDegrees)) found.push({ u: { kind: 'chest', use, at: { x: use.at.x, y: use.high, z: use.at.z } }, off })
+    }
     for (const r of looseNow(level, b)) if (r.zone !== undefined && r.zone === zone && !b.hands.taken.includes(r.id) && !(r.what === 'roll' && b.hands.roll === true) && gap(at, r.at) <= ARM.metres.rounds && offLook(at, yaw, r.at) <= radians(ARM.lookDegrees)) found.push({ u: { kind: 'rounds', rounds: r, at: { x: r.at.x, y: liesAt(level, r) + 0.05, z: r.at.z } }, off: offLook(at, yaw, r.at) })
     return best()
   }

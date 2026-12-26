@@ -7,7 +7,7 @@ import type { BreachAct } from '../../contract/game.ts'
 import { TROLLEY as T } from '../data/trolley.ts'
 import { forward } from '../geom/vec2.ts'
 import { hatchOfPen } from '../breach/roomPlace.ts'
-import { railAt, railEnds, ridden, trolleyAt, trolleyOf } from '../breach/trolley.ts'
+import { railAt, railEnds, ridden, trolleyAt, trolleyOf } from '../breach/rails.ts'
 
 /** Not for less than this, metres; and he brakes so much sooner than he would have to. */
 const WORTH = 50, SPARE = 1.6

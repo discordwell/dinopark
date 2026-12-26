@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
 import { distance } from '../../src/core/geom/vec2.ts'
 import { zoneBelow } from '../../src/core/breach/roomPlace.ts'
-import { railed, trolleyOf } from '../../src/core/breach/trolley.ts'
+import { railed, trolleyOf } from '../../src/core/breach/rails.ts'
 import { inTunnel, tunnelMetres } from '../../src/core/breach/tunnelHappens.ts'
 import { playNight } from './ways.ts'
 

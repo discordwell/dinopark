@@ -26,6 +26,7 @@ import { doorOpen, holdSecondsOf, jobsLeft, wayOut, packsInEarshot, rackAt, rack
 import { insideOf, movePlayer, stopAtBodies, stoppedShort } from '../breach/player.ts'
 import { aloft } from '../breach/aloft.ts'
 import { usableOf } from '../breach/usable.ts'
+import { opensChest } from '../breach/keeperChest.ts'
 import { cableHolds, fallen, hornHeard, humsOf, inCabinLight, stepCables, upStep } from '../breach/ride.ts'
 import { asideOfTrain, drowned, inBrakeLight, rumblesOf } from '../breach/train.ts'
 import { trainWakes } from '../breach/animals/alongside.ts'
@@ -47,7 +48,8 @@ import { boltedUnder, roomsHold, roomsInput, stepRooms, stepsUp, turnsOn, windAl
 import { roundYoung } from '../breach/hallAt.ts'
 import { stepHallWork } from '../breach/hallWork.ts'
 import { roundCart, stepTunnels } from '../breach/tunnelHappens.ts'
-import { layTrolley, rideInput, roundTrolley, stepTrolleys, trolleyStep } from '../breach/trolley.ts'
+import { rideInput } from '../breach/rails.ts'
+import { layTrolley, roundTrolley, stepTrolleys, trolleyStep } from '../breach/trolley.ts'
 import { stepPens } from '../breach/animals/holders.ts'
 import { armUnderMap, drawOther, heldMapInput, knocksMap, mapNightOn, mapUpNow, nothingAfterHim, outAtTheGate, stepMapNight } from '../breach/mapNight.ts'
 import { passGate, stepLeave, throughTheGap, underGate } from '../breach/gateLeave.ts'
@@ -545,6 +547,8 @@ function answerUse(level: BreachLevel, b: BreachState, events: GameEvent[]): Bre
   if (took !== null) return took.hands!.took!.what === 'lamp' ? { ...took, useDone: true } : took
   const dressed = takeAid(level, b, events)
   if (dressed !== null) return dressed
+  const u = usableOf(level, b)
+  if (u?.kind === 'chest') return { ...opensChest(level, b, u.use, events), useDone: true }
   const tried = tryLocked(level, b, events)
   if (tried !== null) return tried
   if (relayInReach(level, b) !== null) return b

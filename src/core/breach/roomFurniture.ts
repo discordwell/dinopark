@@ -7,12 +7,13 @@
  */
 import type { RoomLevel } from '../../contract/room.ts'
 import { FURNITURE, type FurnitureKind, type StandsBy } from '../data/roomArt.ts'
+import { CHEST } from '../data/keeperChest.ts'
 import { ROOM } from '../data/room.ts'
 import { distance, forward, type Bounds, type Vec2 } from '../geom/vec2.ts'
 import { hallBoxes, panelBox, planOf, tunnelLegs } from './roomPlace.ts'
 
 export interface Furniture {
-  readonly kind: FurnitureKind | 'own'
+  readonly kind: FurnitureKind | 'own' | 'chest'
   /** R354, `own`: which of the hall's own pieces. */
   readonly own?: number
   /** The middle of its back, on the wall's line. */
@@ -84,8 +85,11 @@ function lay(room: RoomLevel): Furniture[] {
   const turn: Readonly<Partial<Record<FurnitureKind, StandsBy>>> = F.turns[Math.abs(Math.round(c.x / 12) + 2 * Math.round(c.z / 12)) % F.turns.length]!
   // R354: a hall of its own has the board of its pens, and then what is its own.
   const plan = planOf(room), stands = hallBoxes(room), own = plan?.pieces
-  const kinds: readonly (readonly [Furniture['kind'], Spec, number?])[] = own === undefined ? (Object.entries(F.kinds) as [FurnitureKind, Spec][]) : [['board', F.kinds.board], ...own.map((p) => ['own', { wide: p.wide, deep: p.deep, behind: 0, by: p.by }, p.own] as const)]
-  for (const [kind, spec, which] of kinds) {
+  type Laid = readonly [Furniture['kind'], Spec, number?]
+  const kinds: readonly Laid[] = own === undefined ? (Object.entries(F.kinds) as [FurnitureKind, Spec][]) : [['board', F.kinds.board], ...own.map((p) => ['own', { wide: p.wide, deep: p.deep, behind: 0, by: p.by }, p.own] as const)]
+  // On the island's night the keepers' cupboard after all of it, where there is room left, so that nothing stands elsewhere for it.
+  const chest: readonly Laid[] = room.hall === undefined || !CHEST.on ? [] : [['chest', { wide: CHEST.wide, deep: CHEST.deep, behind: 0, by: 'lever' }]]
+  for (const [kind, spec, which] of [...kinds, ...chest]) {
     let best: { piece: Furniture; cost: number } | null = null
     for (const s of sidesOf(room)) {
       // The wall a hall's siren stands against is the hall's own from corner to corner.
@@ -104,7 +108,7 @@ function lay(room: RoomLevel): Furniture[] {
         if (stands.some((o) => apart(o, box) < F.clear.stands)) continue
         if (out.some((f) => (f.wall === s.name && from < f.to + F.clear.between && to > f.from - F.clear.between) || (f.box !== null && spec.deep > 0 && apart(f.box, box) < F.clear.between))) continue
         if (behind !== null && legs.some(([a, b]) => apart(behind, boundsOf(a, b)) < F.clear.tunnel)) continue
-        const near = anchors[(kind === 'own' ? undefined : turn[kind]) ?? spec.by]()
+        const near = anchors[(kind === 'own' || kind === 'chest' ? undefined : turn[kind]) ?? spec.by]()
         const cost = near.length === 0 ? -distance(at, room.lever.at) : Math.min(...near.map((p) => distance(at, p)))
         if (best === null || cost < best.cost - 1e-9) best = { piece: { kind, at, front, box: spec.deep > 0 ? box : null, wall: s.name, from, to, ...(which === undefined ? {} : { own: which }) }, cost }
       }

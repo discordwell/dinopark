@@ -1,6 +1,7 @@
 import { Group } from 'three'
 import { Cut, define, instance, PI } from '../kit.ts'
 import type { Light } from '../press.ts'
+import { K } from '../keeper.ts'
 import { hand } from '../rails/index.ts'
 import { RAILS, TROLLEY_BODY as T } from '../rails/seam.ts'
 
@@ -10,7 +11,9 @@ export default define('keeper.handcar', (press, variant) => {
   const piece = (draw: (m: Cut) => void) => { const m = new Cut(press); draw(m); return m.finish(false) }
   const root = new Group(), bar = piece(hand.bar), axles = T.axles.map((x) => { const a = piece(hand.axle); a.position.set(x, RAILS.top + T.wheel, 0); return a })
   bar.position.set(T.hinge.x, T.hinge.y, 0)
-  root.add(piece(hand.body), bar, ...axles)
+  // Its guard irons, before the wheels at either end and just within the rails.
+  const irons = piece((m) => { for (const x of [-1, 1]) for (const z of [-1, 1]) m.box(K.iron, x * 0.68, 0.17, z * (RAILS.gauge / 2 - 0.05), 0.04, 0.26, 0.05) })
+  root.add(piece(hand.body), irons, bar, ...axles)
   if (variant !== 1) { const flame = piece(hand.flame); flame.position.set(T.lantern.x, T.lantern.y, T.lantern.z); root.add(flame) }
   return instance(root, { on: 1e9, hold: 1 }, (clip, t) => {
     // Over the deck from the one end to the other, slow to begin and with a knock at the end.

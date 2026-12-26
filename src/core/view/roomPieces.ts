@@ -46,6 +46,7 @@ export const ART = {
   lockers: 'keeper.lockers',
   stores: 'keeper.stores',
   trolley: 'keeper.trolley',
+  chest: 'keeper.chest',
 } as const satisfies Record<string, AssetName>
 
 /** The room's and the tunnels' floor, world y. */
@@ -96,7 +97,7 @@ export function roomPieces(level: BreachLevel, room: RoomLevel, key = 'room'): E
   out.push(...(hall === null ? walls(room, key, dress) : walls(room, key, hall, 'keeper.own.wall')))
   furnitureOf(room).forEach((f, i) => {
     if (f.kind === 'own') out.push(entity(`${key}:own:${i}`, 'keeper.own.piece', at3(f.at, FLOOR_Y), { facing: facingAlong(f.front), variant: 10 * hall! + f.own! }))
-    else if (f.kind !== 'bay') out.push(entity(`${key}:${f.kind}`, ART[f.kind], at3(f.at, FLOOR_Y), { facing: facingAlong(f.front), variant: f.kind === 'board' ? 0 : dress }))
+    else if (f.kind !== 'bay') out.push(entity(`${key}:${f.kind}`, ART[f.kind], at3(f.at, FLOOR_Y), { facing: facingAlong(f.front), variant: f.kind === 'board' || f.kind === 'chest' ? 0 : dress }))
   })
   room.hatches.forEach((h, i) => out.push(...tunnel(level, h, `${key}:tunnel:${i}`, i, room.hall !== undefined)))
   return out

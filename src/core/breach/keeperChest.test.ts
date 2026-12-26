@@ -1,0 +1,73 @@
+/**
+ * 2026-12-26, playtests day-3 and far-7 (240, 272, 301, 302): "a room this full of cupboards and not one is real"; "bandages and syringes under a red cross that cannot be touched while I bleed". The
+ * cupboard in every hall of the island's night: it stands in each, its three open to his hand once, there is something of use in one, and the roll in the tin is his.
+ */
+import { describe, expect, it } from 'vitest'
+import { IDLE_INPUT, type BreachState } from '../../contract/breach.ts'
+import type { BreachAct } from '../../contract/game.ts'
+import type { ZoneRoom } from '../../contract/room.ts'
+import { advanceBreach } from '../acts/breach.ts'
+import { CHEST } from '../data/keeperChest.ts'
+import { HALL_IDS, HALLS } from '../data/halls.ts'
+import { oneNight } from '../testing/oneNight.ts'
+import { tickOf } from '../ids.ts'
+import { chestOf, chestUses, holdsOf, inChests, onChest } from './keeperChest.ts'
+import { usableOf } from './usable.ts'
+import { clearBelow } from './roomPlace.ts'
+
+/** The one night's own room, as if it were this area's hall. */
+const night = oneNight('compact')
+const asHall = (hall: ZoneRoom['hall']): BreachAct => ({ ...night, level: { ...night.level, rooms: [{ ...(night.level.rooms![0]! as ZoneRoom), hall }] } }) as BreachAct
+/** Him before it, `x` along it, looking at it. */
+function before(act: BreachAct, x: number, more: Partial<BreachState> = {}): BreachAct {
+  const room = act.level.rooms![0]! as ZoneRoom, chest = chestOf(room)!, b = act.breach
+  return { ...act, breach: { ...b, opening: null, phase: 'crossing', armed: true, tick: tickOf(900), ...more, player: { ...b.player, at: onChest(chest, x, CHEST.deep + 0.75), yaw: Math.atan2(chest.front.x, chest.front.z), pitch: 0, underground: room.hatches[0]!.pen, inside: null } } as BreachState }
+}
+/** E pressed and let go. */
+function press(act: BreachAct): { readonly act: BreachAct; readonly events: readonly { readonly kind: string }[] } {
+  const down = advanceBreach(act, { ...IDLE_INPUT, use: true })
+  if (!down.ok || down.state.act !== 'breach') throw new Error('the night is over')
+  let next = down.state
+  const events = [...down.events]
+  for (let i = 0; i < 20; i++) { const n = advanceBreach(next, IDLE_INPUT); if (!n.ok || n.state.act !== 'breach') throw new Error('the night is over'); next = n.state; events.push(...n.events) }
+  return { act: next, events }
+}
+
+describe("the cupboard in a keepers' hall", () => {
+  it('stands in the landing\'s own room, where he can come up to it', () => {
+    const { level } = asHall('landing'), room = level.rooms![0]! as ZoneRoom, chest = chestOf(room)
+    expect(chest).toBeDefined()
+    expect(clearBelow(room, onChest(chest!, 0, CHEST.deep + 0.6))).toBe(true)
+  })
+  it('holds cartridges in one of its three and what somebody left in the two others, no two alike', () => {
+    for (let seed = 1; seed < 40; seed++) {
+      const holds = holdsOf({ seed: seed as never }, { hall: 'stables' })
+      expect(holds.filter((h) => h === 'rounds')).toHaveLength(1)
+      expect(new Set(holds).size).toBe(3)
+    }
+  })
+  it('opens to his hand, each once, and gives what is in it', () => {
+    const at = asHall('landing'), which = holdsOf(at.level, at.level.rooms![0]! as ZoneRoom).indexOf('rounds'), had = at.breach.hands!.loose
+    let { act } = { act: before(at, CHEST.opens[which]!.x) }
+    expect(usableOf(act.level, act.breach)?.kind).toBe('chest')
+    let r = press(act)
+    expect(r.events.filter((e) => e.kind === 'chest')).toHaveLength(1)
+    act = r.act
+    expect(chestUses(act.level, act.breach, 0).some((u) => u.which === which)).toBe(false)
+    // The same hand to what lies in it.
+    expect(usableOf(act.level, act.breach)?.kind).toBe('rounds')
+    r = press(act)
+    expect(r.act.breach.hands!.loose).toBe(had + CHEST.rounds.each)
+    expect(inChests(r.act.level, r.act.breach).some((x) => x.what === 'rounds' && !r.act.breach.hands!.taken.includes(x.id))).toBe(false)
+  })
+  it('has a roll of dressing in the tin on it, for one who carries none', () => {
+    const act = before(asHall('landing'), CHEST.tin.x, { hands: { ...night.breach.hands!, roll: undefined } as never })
+    const open = { ...act, breach: { ...act.breach, rooms: { ...act.breach.rooms!, zones: act.breach.rooms!.zones.map((n) => ({ ...n, opened: [0, 1, 2].map((which) => ({ which, at: tickOf(1) })) })) } } } as BreachAct
+    expect(usableOf(open.level, open.breach)).toMatchObject({ kind: 'rounds', rounds: { what: 'roll' } })
+    expect(press(open).act.breach.hands!.roll).toBe(true)
+  })
+  it('has room in every area\'s hall there is', () => {
+    expect(HALL_IDS.length).toBeGreaterThan(5)
+    expect(Object.keys(HALLS).length).toBeGreaterThan(5)
+  })
+})

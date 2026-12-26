@@ -149,6 +149,8 @@ export type RoomEvent =
   | { readonly kind: 'keeperGate'; readonly hatch: number; readonly at: Vec2 }
   /** Branch home/room-art: the pressure door at a tunnel's mouth started open before you, or came home behind you (roomDoors.ts). */
   | { readonly kind: 'roomDoor'; readonly hatch: number; readonly opens: boolean; readonly at: Vec2 }
+  /** He has opened a door or a drawer of a hall's cupboard (breach/keeperChest.ts). */
+  | { readonly kind: 'chest'; readonly what: 'door' | 'drawer'; readonly at: Vec2 }
   /** You came into the room: lit, safe; a hurt mends here (the mend's own event says so). */
   | { readonly kind: 'roomEntered' }
   /** The lever held, its share; then thrown: the alarm light dies, the ring is crossed, the town's gate opens. */
@@ -222,6 +224,8 @@ export interface ZoneNight extends RoomNight {
   readonly bolted?: PenId
   /** On the journey: the doors he has come to, by hatch: each went up by itself then, and has stayed up (breach/roomDoors.ts doorsLeft). Absent: none. */
   readonly left?: readonly number[]
+  /** What he has opened of the hall's cupboard (breach/keeperChest.ts), when, and the cartridges that were in it. Absent: nothing. */
+  readonly opened?: readonly { readonly which: number; readonly at: Tick; readonly rounds?: number }[]
 }
 
 /**
