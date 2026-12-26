@@ -78,6 +78,8 @@ export const areaSpec = (id: AreaId): AreaSpec => AREAS.find((a) => a.id === id)
 /** The town, past the park's gate: where its middle stands, metres, and the area the road to it leaves from. */
 /** "it costs more as the areas become more inhabited and becomes prohibitively expensive if you want to buy out the town's grid itself though there's a cheevo for that" (the owner). [07: $604M] */
 export const TOWN = { x: 2850, z: 880, from: 'hatchery' as AreaId, priceM: 604 } as const
+/** The letters its name may have, on the gate and on the map (R398). */
+export const TOWN_NAME = 12
 
 /**
  * A piece of a heart: a thing made by hand that stands in the area when it is bought, on whole cells of its site. It is

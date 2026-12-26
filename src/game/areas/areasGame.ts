@@ -119,11 +119,13 @@ import { PLANE, createAreasScene, type IslandView } from './areasScene.ts'
 import { PARTY_ENDS, PARTY_FROM, PARTY_GROUND, PARTY_HAND, PARTY_THANKS } from '../../core/view/partyWords.ts'
 import { atTheRail, heardThere, partyNames, partyNote, partyOffer, partyRow, stoneOffer, tailOf } from './partyView.ts'
 import { footOf, mountAreasUi, type Ask, type Inspect, type Tab, type Tool, type UiModel } from './areasUi.ts'
-import { ANIMAL_PLURAL, askerOf, FOR_TOWER, GUESTS_AT_ONCE, LETTER_FROM, PAID_BY, REFUSED, ROOM_SAYS, SAY, SIGHT_NAME, ROOMS_EMPTY, SAFER, STAMPED, THING, WINDOWS, WINDOW_WANTS, WISH_ASKED, wishMet } from './areasWords.ts'
+import { ANIMAL_PLURAL, askerOf, FOR_TOWER, GUESTS_AT_ONCE, LETTER_FROM, PAID_BY, REFUSED, ROOM_SAYS, SAY, SIGHT_NAME, ROOMS_EMPTY, SAFER, SAY_TOWN, STAMPED, THING, WINDOWS, WINDOW_WANTS, WISH_ASKED, wishMet } from './areasWords.ts'
 import { LOST_SAYS, lostNote, spotAt } from './lostUi.ts'
 import { createSeek } from './placeSeek.ts'
 import { isDone, type Sets } from '../../core/areas/setBy.ts'
 import { createLastSet } from './lastSet.ts'
+import { createTownCard } from './ourTown.ts'
+import { forTheSquare, townAfter, type TownIs } from '../../core/areas/ourTown.ts'
 import { createOwnCard, createOwnMoment, hisOwnIn, stillThere, type HisOwn } from './hisOwn.ts'
 import { huntersOf } from '../../core/areas/hatchery.ts'
 import { SAY_BROOD, others, pairSays, penLines, whoIs } from './broodWords.ts'
@@ -180,6 +182,8 @@ export interface AreasHooks {
 
 /** Half the view's height, metres, past which the whole island is in view and an area's tools are put away. */
 const WHOLE_FROM = 470
+/** How near he comes to the town he owns (R398), and what it is before he has done anything there. */
+const TOWN_VIEW = 150, AS_IT_WAS: TownIs = {}
 const NEAREST = 24
 /** One notch of the wheel, and the seconds a glide takes. */
 const ZOOM = 1.28
@@ -253,7 +257,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
 
   let active: HeartId = 'landing'
   /** An area for sale the view has gone down to: drawn whole and alive, as one of ours is. */
-  let looking: HeartId | null = null
+  let looking: HeartId | 'town' | null = null
+  const lookingAt = (): HeartId | null => (looking === 'town' ? null : looking)
   let tab: Tab = 'animals'
   let tool: Tool | null = null
   let turn: Turn = 'south'
@@ -751,6 +756,14 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     inspect = asked = null
     sound('ui.pick', 0.6)
   }
+  /** To the town he owns, from near, with its card. */
+  const toTown = (): void => {
+    putDown()
+    inspect = asked = staying = watch = null
+    looking = 'town'
+    glideTo({ x: TOWN.x + TOWN_VIEW * 0.16, z: TOWN.z + TOWN_VIEW * 0.16, half: TOWN_VIEW }, 1.4)
+    sound('ui.pick', 0.6)
+  }
   const setActive = (id: HeartId): void => {
     looking = null
     if (id === active) return
@@ -886,6 +899,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         case 'takeBack': setAgain('back', id); break
         case 'planes': if (doAct({ do: 'planes' })) sound('build.resort'); break
         case 'town': if (doAct({ do: 'town' })) { sound('verdict.last'); say(null, SAY.town, 9) } break
+        case 'ourTown': toTown(); break
         case 'lot': if (doAct({ do: 'lot', area, range: Number(d.range), kind: d.kind as PreyKind | HunterKind })) { sound('island.crate'); warnRange(Number(d.range)) } break
         case 'wish': showWhere(d.v as HeartId); break
         // Whom somebody has written about: the view goes there.
@@ -1124,6 +1138,17 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       if (at.kind === 'pen') find(at.area, at.pen)
       else if (at.kind === 'young') { setActive(at.area); glideTo({ ...localOf(at.area, yardOf(areaOf(r.isle, at.area))), half: FOUND * 1.9 }, 1.1); inspect = { kind: 'young', id: at.key } } else { tab = 'animals'; hold({ kind: 'crate', key: at.key }) }
     },
+  })
+  const townCard = createTownCard(overlay, {
+    act(a) {
+      const next = townAfter(r.isle, a)
+      if (!next || !doAct(a)) return
+      sound('name' in a ? 'ui.click' : 'ui.place')
+      if ('name' in a && next.name) say(null, SAY_TOWN.named(next.name), 5)
+      else if ('roofs' in a && next.roofs) once('townRoofs', null, SAY_TOWN.painted)
+      else if ('statue' in a && next.statue) say(null, SAY_TOWN.stands(next.statue.name), 5)
+    },
+    shut() { looking = null; glideTo(wholeIsle()); sound('ui.click', 0.6) },
   })
   const ownCard = createOwnCard(overlay, { go: ownGoes, later: () => { own.over(clock, false); sound('ui.click') } })
   const sold = createSoldCard(overlay, unsell)
@@ -1583,7 +1608,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (signed) { staying = watch = null; inspect = { kind: 'pen', id: signed.pen.id }; asked = null; look(signed.pen.id); if (lines.has(active)) lines.now().close(); sound('ui.card', 0.7); return }
     if (!tool && view.half <= WHOLE_FROM && !looking && lines.has(active) && lines.now().pick()) return
     if (!tool || view.half > WHOLE_FROM) {
-      if (view.half > WHOLE_FROM) { const g = pointer && scene.groundAt(pointer.x, pointer.y); const h = g && hoverArea(g); if (h) enter(h); return }
+      if (view.half > WHOLE_FROM) { const g = pointer && scene.groundAt(pointer.x, pointer.y); const h = g && hoverArea(g); if (h) enter(h); else if (g && r.isle.town && Math.abs(g.x - TOWN.x) < 165 && Math.abs(g.z - TOWN.z) < 110) toTown(); return }
       staying = null
       if (pointer && keepsake?.under(pointer.x, pointer.y)) { keepsake.open(); inspect = asked = null; sound('ui.card', 0.7); return }
       const flyer = flyerUnder(pointer)
@@ -1754,6 +1779,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (e.code === 'KeyR' && !(lines.has(active) && lines.now().turn())) garden.hand.holding() ? garden.hand.turn() : tool ? turnHand() : turnsNow() && setAgain('turn')
     if (e.code === 'KeyZ') undo()
     if (e.code === 'Escape' && keepsake?.close()) return
+    if (e.code === 'Escape' && looking === 'town') { looking = null; glideTo(wholeIsle()); return }
     if (e.code === 'Escape' && breed.isOpen()) { breed.open(null); return }
     // What is in the hand goes first, whatever is open: a click meant for the card had set an animal down in a corner, $6.3M (day-4, D136). A loop goes with all that was drawn of it.
     if (e.code === 'Escape' && tool) { if (tool.kind === 'loop') { line = []; clicksOf.length = 0 } putDown(); return }
@@ -1936,7 +1962,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     scene.look(view)
     updateHand()
     // Over an area for sale the hand is empty: what it holds is laid in the metres of one of ours.
-    if (view.half > WHOLE_FROM * 1.6 || (looking && areaOf(r.isle, looking))) looking = null
+    if (view.half > WHOLE_FROM * 1.6 || (lookingAt() && areaOf(r.isle, lookingAt()!))) looking = null
+    townCard.frame(looking === 'town' && r.isle.town && !r.escape && !control ? r.isle.townIs ?? AS_IT_WAS : null, () => forTheSquare(r.isle))
     const { isle } = r, now = looking ? NONE : hand ?? NONE, whole = view.half > WHOLE_FROM
     // What stands in the garden's hand, and the piece looked at: only down in an area of ours.
     if (whole || looking || r.escape || control) garden.hand.putDown()
@@ -1959,7 +1986,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     // Whoever has a rail for the day stands at it.
     const theirs = run && folk ? atTheRail(isle, active, run.park, clock, open) : []
     scene.frame({
-      seconds, life, areas: read.areas, forSale: forSale(), active: looking ?? active, full: isle.guests >= read.rooms - 1, skip: tool?.kind === 'move' && tool.from === active ? tool.id : -1, held: planting?.held ?? now.held, level: tool !== null, plane: flight(), tail: tailOf(isle), fell: isle.fell, open, crates: isle.crates,
+      seconds, life, areas: read.areas, forSale: forSale(), active: lookingAt() ?? active, full: isle.guests >= read.rooms - 1, skip: tool?.kind === 'move' && tool.from === active ? tool.id : -1, held: planting?.held ?? now.held, level: tool !== null, plane: flight(), tail: tailOf(isle), fell: isle.fell, town: isle.town ? isle.townIs ?? AS_IT_WAS : null, open, crates: isle.crates,
       also: going,
       about: run && !looking ? { ...seen, guests: theirs.length ? [...theirs, ...seen.guests] : seen.guests, poses, trains: lines.has(active) ? lines.now().trains() : [], out: r.escape?.area === active ? r.escape.case.pens : [] } : null,
     })
@@ -2039,7 +2066,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const g = pointer && scene.groundAt(pointer.x, pointer.y)
     const wishes: Ask[] = HEARTS.flatMap((h) => { const w = wishNow(isle, h), at = w && whereOf(isle, h, w.id); return w && at ? [{ ...w, at }] : [] })
     const model: UiModel = {
-      isle, reading: read, active, whole, looking: looking && areaOf(isle, looking) ? null : looking, tab, tool, garden: whole || looking || !areaOf(isle, active) ? null : tab === 'garden' ? gardenShelf() : tab === 'rides' ? ridesShelf() : null, wanted: whole || looking || !areaOf(isle, active) ? null : hedgeAsked() ? 'garden' : tab !== 'build' && breed.wants() ? 'build' : tab === 'build' && boxed ? 'animals' : null, inspect, wishes, ring, line: line$ && line$.text === leads?.text ? { ...line$, goes: true } : line$,
+      isle, reading: read, active, whole, looking: lookingAt() && areaOf(isle, lookingAt()!) ? null : looking, tab, tool, garden: whole || looking || !areaOf(isle, active) ? null : tab === 'garden' ? gardenShelf() : tab === 'rides' ? ridesShelf() : null, wanted: whole || looking || !areaOf(isle, active) ? null : hedgeAsked() ? 'garden' : tab !== 'build' && breed.wants() ? 'build' : tab === 'build' && boxed ? 'animals' : null, inspect, wishes, ring, line: line$ && line$.text === leads?.text ? { ...line$, goes: true } : line$,
 
  watching: watch, under: right,
       tip: planting ? (planting.lines.length && pointer ? { held: around(pointer), clear: panelsNow(), lines: planting.lines, bad: planting.bad } : null)
@@ -2092,10 +2119,10 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     // A shower comes with an escape in the rain, and passes a while after.
     if (r.escape?.case.rain) dryAt = clock + SHOWER
     rain = Math.max(0, Math.min(1, rain + (clock < dryAt ? seconds / 0.8 : -seconds / 5)))
-    dusk.frame(hourAt(r.tick + owed), lights(), rain, seconds, scene.stageOf(looking ?? active)?.shining())
+    dusk.frame(hourAt(r.tick + owed), lights(), rain, seconds, scene.stageOf(lookingAt() ?? active)?.shining())
     // The pteranodons are heard where they are, and only from near enough to see them do it.
-    const near = Math.max(0, 1 - view.half / SKY_SOUND.fromHalfM), here = areaSpec(looking ?? active)
-    for (const h of scene.stageOf(looking ?? active)?.heard() ?? []) if (near > 0) cues.push({ sound: h.sound, at: { x: here.x + h.x, y: 0, z: here.z + h.z }, volume: 0.35 + 0.65 * near })
+    const near = Math.max(0, 1 - view.half / SKY_SOUND.fromHalfM), here = areaSpec(lookingAt() ?? active)
+    for (const h of scene.stageOf(lookingAt() ?? active)?.heard() ?? []) if (near > 0) cues.push({ sound: h.sound, at: { x: here.x + h.x, y: 0, z: here.z + h.z }, volume: 0.35 + 0.65 * near })
     player?.play(cues, null, hears(read))
     cues = []
     // Last, when the panels and the signs over the ground are drawn too: the picture on the room's monitor is all of it (isle-1: the landing's sign over the hatchery).
@@ -2224,6 +2251,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       keepsake?.dispose()
       card.dispose()
       ownCard.dispose()
+      townCard.dispose()
       sold.dispose()
       breed.dispose()
       hud.dispose()

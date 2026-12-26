@@ -47,7 +47,7 @@ import { headsOf } from './isleView.ts'
 import { BROOD_CSS, EGG, lampChip, yardChip, youngCard, youngTab, type YoungUse } from './broodUi.ts'
 import { SAY_BROOD } from './broodWords.ts'
 import { LOST_CSS, emptyCard, lostRow, spotAt } from './lostUi.ts'
-import { ANIMAL_PLURAL, HEART_SAYS, HUNT_SAYS, NO_ROOM_HERE, SAY, SHELF_NAME, SIGHT_NAME, WHERE_SAYS, WINDOWS, WINDOW_WANTS, WILD_SAYS, WISH_SHORT_NOW, askerOf, showsSay } from './areasWords.ts'
+import { ANIMAL_PLURAL, HEART_SAYS, HUNT_SAYS, NO_ROOM_HERE, SAY, SAY_TOWN, SHELF_NAME, SIGHT_NAME, WHERE_SAYS, WINDOWS, WINDOW_WANTS, WILD_SAYS, WISH_SHORT_NOW, askerOf, showsSay } from './areasWords.ts'
 import { KEY } from '../../core/view/keyNames.ts'
 import { calledNow, inTheHall } from '../../core/areas/given.ts'
 import { hallSays } from '../../core/view/givenWords.ts'
@@ -88,7 +88,7 @@ export interface UiModel {
   /** The whole island is in view, not one area's ground. */
   readonly whole: boolean
   /** The area for sale the view is down in; null in one of ours. */
-  readonly looking: HeartId | null
+  readonly looking: HeartId | 'town' | null
   readonly tab: Tab
   readonly tool: Tool | null
   /** The garden's tiles, while its tab is open (areaGarden.ts). */
@@ -535,6 +535,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
   }
 
   const drawHome = (m: UiModel): void => {
+    if (m.looking === 'town') return set(home, `<button data-a="whole"><div class="ic">${ISLAND}</div>Island</button><b>${esc(m.isle.townIs?.name ?? SAY_TOWN.none)}</b>`)
     const priceM = m.looking && areaPriceM(m.isle, m.looking)
     if (m.looking && priceM !== null) return set(home, `<button data-a="whole"><div class="ic">${ISLAND}</div>Island</button><b>${esc(areaSpec(m.looking).name)}</b><button class="on" data-a="buy" data-v="${m.looking}" ${priceM > m.isle.cashM ? unpaid(priceM) : ''}>Buy it, $${priceM}M</button>${AREAS.some((o) => o.id !== m.looking && areaPriceM(m.isle, o.id) !== null) ? `<small class="dearer">${esc(SAY.dearer(DEARER.areaM))}</small>` : ''}`)
     set(home, m.whole ? `<div class="ic" style="padding-left:6px">${ISLAND}</div><b>The island</b>` : `<button data-a="whole"><div class="ic">${ISLAND}</div>Island</button><b>${esc(areaSpec(m.active).name)}</b>`)
@@ -604,7 +605,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
         pin(`area:${a.id}`, `area${sale ? ' sale' : ours ? '' : ' wild'}`, `<div class="nm" data-a="enter" data-v="${a.id}" title="${ours || sale ? '' : WILD_SAYS[a.id as keyof typeof WILD_SAYS] ?? ''}">${esc(a.name)}${text}</div>${sale ? `<button data-a="buy" data-v="${a.id}" ${priceM > m.isle.cashM ? unpaid(priceM) : ''}>Buy it, $${priceM}M</button>${a.id === 'hatchery' ? m.wishSign(false) : ''}${about}` : ''}${ours ? `<div class="ours">${headsOf(ours.area).map((h) => `<button ${h.pen === null ? `data-a="enter" data-v="${a.id}"` : `data-a="find" data-area="${a.id}" data-id="${h.pen}"`} title="${esc(h.name)}">${h.species === 'pteranodon' ? flyerHead(h.coat) : head(h.species, h.coat, h.genes)}${h.n > 1 ? `<b>${h.n}</b>` : ''}</button>`).join('')}</div>${a.id === 'hatchery' ? m.wishSign(true) : ''}` : ''}`, { x: at.x, y: at.y + (sale ? -32 : ours ? 30 : 13) })
       }
       const at = m.toScreen(TOWN.x, TOWN.z)
-      pin('town', `area${m.isle.town ? '' : ' wild'}`, `<div class="nm">${m.isle.town ? 'Our town' : 'The town'}</div>${m.isle.town ? '' : `<button data-a="town" ${TOWN.priceM > m.isle.cashM ? unpaid(TOWN.priceM) : ''}>Buy it, $${TOWN.priceM}M</button>`}`, { x: at.x, y: at.y + (m.isle.town ? 47 : 64) })
+      pin('town', `area${m.isle.town ? '' : ' wild'}`, `<div class="nm"${m.isle.town ? ' data-a="ourTown" style="cursor:pointer"' : ''}>${m.isle.town ? esc(m.isle.townIs?.name ?? SAY_TOWN.none) : 'The town'}</div>${m.isle.town ? '' : `<button data-a="town" ${TOWN.priceM > m.isle.cashM ? unpaid(TOWN.priceM) : ''}>Buy it, $${TOWN.priceM}M</button>`}`, { x: at.x, y: at.y + (m.isle.town ? 47 : 64) })
     } else if (!m.looking) {
       const a = m.reading.areas.find((x) => x.area.id === m.active), s = areaSpec(m.active)
       const on3 = (x: number, z: number, y = 0): { x: number; y: number } => m.toScreen(s.x + x, s.z + z, y)

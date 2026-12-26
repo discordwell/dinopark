@@ -33,6 +33,7 @@ import { isLoop, rideGates } from './ride.ts'
 import { LENT_M, dropGround, freeName, fromDraft, groundOf, layPath, lent, newArea, noneLaid, onSite, resortDoor, gateCells, siteDraft } from './site.ts'
 import { asksNow } from './ask.ts'
 import { answered } from './parties.ts'
+import { townAfter, type TownAct } from './ourTown.ts'
 import { STONE_BOX, stoneAnswered, stoneStands, withStone } from './stone.ts'
 import { NO_BROOD, areaOf, areaPriceM, mostEver, withArea, type Area, type Crate, type Flyer, type Isle, type Jar, type Nursery, type Order, type Range, type Resort, type Want, type ZooLeft } from './state.ts'
 
@@ -100,6 +101,7 @@ export type AreaAct =
   | { readonly do: 'planes' }
   /** The town bought out. */
   | { readonly do: 'town' }
+  | TownAct
   /** The cliffs' net (R275): a mast on a rock or off it, a pteranodon bought, sold, named or painted, a lookout set or moved. */
   | { readonly do: 'mast'; readonly area: HeartId; readonly cell: number; readonly down?: true }
   | { readonly do: 'flyer'; readonly area: HeartId }
@@ -271,6 +273,7 @@ export function areaAct(isle: Isle, a: AreaAct): AreaOutcome {
     return pay({ ...isle, bred: { ...isle.bred, ...(looks && a.want ? { looks: { ...looks, drawn: true } } : {}), want: a.want && { ...a.want, name: name! } } }, 0)
   }
   if (a.do === 'town') return isle.town ? no({ code: 'same' }) : pay({ ...isle, town: true }, TOWN.priceM)
+  if (a.do === 'ourTown') { const townIs = townAfter(isle, a); return townIs ? pay({ ...isle, townIs }, 0) : no({ code: 'same' }) }
   if (a.do === 'buy') {
     if (areaOf(isle, a.area)) return no({ code: 'same' })
     const priceM = areaPriceM(isle, a.area)

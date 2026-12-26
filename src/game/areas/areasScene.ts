@@ -19,6 +19,8 @@ import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
 import { H, W } from '../../core/frontback/park.ts'
 import type { AreaReading } from '../../core/areas/reading.ts'
 import type { Area, Crate, Isle } from '../../core/areas/state.ts'
+import type { TownIs } from '../../core/areas/ourTown.ts'
+import { createTown } from './ourTown.ts'
 import { createRoadside } from './roadside.ts'
 import { createIsoCamera, isoGroundAt, isoPictureCamera, isoScreenAt } from '../../gfx/rigs/iso.ts'
 import type { Stage } from '../../gfx/stage.ts'
@@ -66,6 +68,8 @@ export interface AreasScene {
     readonly tail?: readonly [string, string] | null
     /** Those who fell on a road, and where. */
     readonly fell?: Isle['fell']
+    /** What he has made of the town; null while it is not his. */
+    readonly town?: TownIs | null
     /** By day the jeeps drive and the riders ride. */
     readonly open: boolean
     /** Seconds of the island's life in this frame: nothing while it stands. */
@@ -150,6 +154,9 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
 
   // ---------------------------------------------------------------- the island, once for what is ours and for sale
   let made: { key: string; shade: ReturnType<typeof shadowPass>; dispose(): void } | null = null
+  // What stands by its roads, the bridges, and the wreaths of those who fell out there (R394); and the town (R398).
+  const roadside = createRoadside(), theTown = createTown(island)
+  island.add(roadside.root)
   const layIsland = (drawn: ReadonlySet<AreaId>): void => {
     const key = [...drawn].sort().join()
     if (made?.key === key) return
@@ -158,15 +165,11 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
     const ground = islandGround(plan), growth = islandGrowth(plan)
     island.add(ground.root, growth.root)
     // The look's shadow is laid in the world's metres, not its parent's: it is laid again when the island moves under the area in view.
-    const shade = shadowPass([growth.root])
+    const shade = shadowPass([growth.root, roadside.root])
     root.add(shade.mesh)
     const edges = AREAS.filter((a) => drawn.has(a.id)).map((a) => { const e = siteEdge(false); e.root.position.set(a.x, 0, a.z); island.add(e.root); return e })
     made = { key, shade, dispose() { for (const o of [ground, growth, ...edges]) { o.root.removeFromParent(); o.dispose() } shade.mesh.removeFromParent(); shade.dispose() } }
   }
-
-  // What stands by its roads, the bridges, the gate of the town, and the wreaths of those who fell out there (R394).
-  const roadside = createRoadside()
-  island.add(roadside.root)
 
   // ---------------------------------------------------------------- the areas: one whole, the rest their pictures
   const stages = new Map<HeartId, AreaStage>()
@@ -346,10 +349,11 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
       drawWindow(stage, lens, a, box)
       for (const o of hidden) o.visible = true
     },
-    frame({ seconds, areas, forSale, active, full, skip, held, plane: flight, tail, fell, open, life, crates, about, also, level }) {
+    frame({ seconds, areas, forSale, active, full, skip, held, plane: flight, tail, fell, town, open, life, crates, about, also, level }) {
       clock += seconds
       paintTail(tail ?? null)
       roadside.fell(fell)
+      theTown.set(town ?? null)
       lived += life
       shownNow = active
       const shown = [...areas, ...forSale]
@@ -444,6 +448,7 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
       made?.dispose()
       plane.dispose()
       roadside.dispose()
+      theTown.dispose()
       for (const j of jeeps) j.dispose()
       for (const v of vans) v.dispose()
       for (const l of lights) l.visible = true

@@ -1,6 +1,7 @@
 /** The shapes (shape.ts) of the island as it is kept, with everybody on it. How to change one: keep.ts. */
 import type { LooksFor } from '../areas/looksFor.ts'
 import type { IsleRun } from '../areas/run.ts'
+import type { TownIs } from '../areas/ourTown.ts'
 import type { StoneAsked } from '../areas/stone.ts'
 import {
   NO_BROOD, type Area, type Bred, type Breed, type Brood, type Clutch, type Courting, type Crate, type Egg, type FirstKey, type Flyer, type Friend, type Given, type Head, type Isle, type Jar, type Kin, type LetterOutcome, type Lookout, type Lost, type Night, type Nursery, type Order, type Party, type PartyOutcome, type Range,
@@ -69,7 +70,7 @@ const sets = thing<Sets>({ piece: oneOf<Sets['piece']>('ride', ...(Object.keys(S
 const friend = thing<Friend>({ kind: offerKind, nth: num })
 const party = thing<Party>({ friend: maybe(friend), kind: partyKind, nth: num, on: num, by: num, paysM: num, who: whole(num), how: maybe(oneOf('water', 'window', 'rail', 'loop')), sets: maybe(sets), said: maybe(said), ride: maybe(str), way: maybe(oneOf('animal', 'resort', 'built', 'set')), costM: num, fewer: maybe(num), most: maybe(num), yes: flag })
 export const isleShape: Shape<Isle> = thing<Isle>({
-  seed: num, day: num, cashM: num, loanM: num, guests: num, planes: num, most: maybe(num), town: bool, areas: list(area), crates: list(priced(crate, (c) => FB_SPECIES[c.species].priceM), 'animal'), nextCrate: num, gondola: maybe(thing<LineCrate>(lineCrate)), drawings: maybe(list(drawing)),
+  seed: num, day: num, cashM: num, loanM: num, guests: num, planes: num, most: maybe(num), town: bool, townIs: maybe(thing<TownIs>({ name: maybe(str), roofs: maybe(str), statue: maybe(thing<NonNullable<TownIs['statue']>>({ species, name: str, coat: maybe(str), genes: maybe(genes) })) })), areas: list(area), crates: list(priced(crate, (c) => FB_SPECIES[c.species].priceM), 'animal'), nextCrate: num, gondola: maybe(thing<LineCrate>(lineCrate)), drawings: maybe(list(drawing)),
   letter: thing<Isle['letter']>({ open: num, by: num, late: bool, waits: flag, decided: list(thing<LetterOutcome>({ id: letter, day: num, how: oneOf('met', 'late', 'missed') })), from: maybe(num), ask: maybe(num), paysM: maybe(num) }),
   stone: maybe(thing<StoneAsked>({ names: list(str), on: num, yes: flag })), fell: maybe(list(thing<NonNullable<Isle['fell']>[number]>({ name: str, x: num, z: num }))), party: maybe(party), parties: maybe(list(thing<PartyOutcome>({ kind: partyKind, day: num, how: oneOf('met', 'missed', 'no'), who: whole(num), friend: maybe(friend), said: maybe(wrote) }))),
   wishes: recordOf(namesOf<HeartId>(WISHES), num), order: maybe(recordOf(heart, list(wish))), asks: recordOf(heart, num), nights: list(thing<Night>({ day: num, beds: num, inM: num, outM: num })), shut: list(thing<Isle['shut'][number]>({ area: heart, pen: num, until: num })),

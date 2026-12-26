@@ -1,15 +1,14 @@
 /**
  * What stands by the roads between the areas by day (R394; core/data/landmarks.ts): the night's own tall things, cut as the night cuts them and printed in the day's inks, the bridges,
- * the gate before the town, and a wreath where one of the men fell on a road. One mesh for the first three, drawn once; small beside an area's houses, and nothing on them to click.
+ * and a wreath where one of the men fell on a road (the town's gate stands with the town, ourTown.ts). One mesh for the first two, drawn once; small beside an area's houses, and nothing on them to click.
  */
 import { Group, type Object3D } from 'three'
 import { Cut, instance, type V } from '../../assets/looks/brochure/ink.ts'
-import { lettering, lookStock, wreathName } from '../../assets/looks/brochure/index.ts'
+import { lookStock, wreathName } from '../../assets/looks/brochure/index.ts'
 import { getAsset } from '../../assets/registry.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
-import { LANDMARKS, type Landmark } from '../../core/data/landmarks.ts'
-import { GATE_NAMES } from '../../core/data/journey.ts'
+import { LANDMARKS } from '../../core/data/landmarks.ts'
 import type { Isle } from '../../core/areas/state.ts'
 import { DAY_INKS, mark } from '../scene/landPieces.ts'
 
@@ -33,20 +32,14 @@ function bridge(m: Cut): void {
     m.box(PLANK[1], s * 10.2, 2.6, 0, 0.6, 0.6, 26)
   }
 }
-/** The gate where the road ends and the town begins, its leaves folded back: its name over it, to be read from the island's side. */
-function gate(m: Cut): void {
-  for (const s of [-1, 1]) { m.box('#8fa3a8', s * 13, 7, 0, 3, 14, 3); m.box('#6d8288', s * 13, 14.4, 0, 3.8, 1, 3.8); for (let i = 0; i < 4; i++) m.box('#a9babd', s * (15.6 + 0.1 * i), 5.4, -2.4 - i * 2.1, 0.5, 9, 1.7) }
-  m.box('#6d8288', 0, 15.2, 0, 29, 1.4, 2)
-  m.box('#123849', 0, 18.4, 0, 27, 5, 0.9)
-  m.at([0, 0, 0], Math.PI, () => lettering(m, GATE_NAMES.town.toUpperCase(), 0, 18.4, 0.55, 24, 3.4))
-  lettering(m, GATE_NAMES.town.toUpperCase(), 0, 18.4, 0.55, 24, 3.4)
-}
-const draw = (m: Cut, l: Landmark, i: number): void => { if (l.what === 'bridge') bridge(m); else if (l.what === 'gate') gate(m); else mark(m, l.what, i, DAY_INKS) }
 
 export interface Roadside { readonly root: Group; /** Those who fell on a road, where they fell: laid again when it changes. */ fell(all: Isle['fell']): void; dispose(): void }
 export function createRoadside(): Roadside {
   const m = new Cut(lookStock('builder')), root = new Group()
-  LANDMARKS.forEach((l, i) => m.at([l.x, 0, l.z], l.turn, () => draw(m, l, i), l.what === 'bridge' || l.what === 'gate' ? 1 : l.what === 'garden' ? TIMES.garden : TIMES.mark))
+  LANDMARKS.forEach(({ what, x, z, turn }, i) => {
+    if (what === 'bridge') m.at([x, 0, z], turn, () => bridge(m))
+    else if (what !== 'gate') m.at([x, 0, z], turn, () => mark(m, what, i, DAY_INKS), what === 'garden' ? TIMES.garden : TIMES.mark)
+  })
   m.shadowShape((p) => { for (const l of LANDMARKS) if (l.what !== 'bridge') p.disc('#123849', l.x, 9, l.z, l.what === 'garden' ? 9 : 5, 8, 6) })
   const stands = instance(m.finish())
   root.add(stands.root)

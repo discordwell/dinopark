@@ -19,6 +19,7 @@ import type { Attention, Cast, Drawing, FbPark, FbPiece, Had, PenLook, Turn } fr
 import type { Hold, Offer, Talk } from '../running/state.ts'
 import type { EscapeResult } from '../control/result.ts'
 import type { LooksFor } from './looksFor.ts'
+import type { TownIs } from './ourTown.ts'
 import type { StoneAsked } from './stone.ts'
 
 /** A resort the player built, or the hotel that came with the landing. Its ground is in the site (`site.grounds`, same id). */
@@ -286,6 +287,8 @@ export interface Isle {
   readonly most?: number
   /** The town is ours, and with it the council: nobody takes a lease any more. */
   readonly town: boolean
+  /** What he has made of it (R398). */
+  readonly townIs?: TownIs
   readonly areas: readonly Area[]
   readonly crates: readonly Crate[]
   readonly nextCrate: number

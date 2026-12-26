@@ -508,10 +508,20 @@ export const SAY = {
   noWay: 'No way round. Right-click takes a stretch back',
   range: 'Drag over the ground to fence it in. Drag again beside it for more.',
   give: 'Drag over what the range should give back.',
-  town: 'We own the town. There is nobody left to pay a lease to.',
+  town: 'We own the town. There is nobody left to pay a lease to. Do have a look at it: they would like it to have a name.',
   debtFull: 'We owe money, and the bank has lent all it will. Nothing can be built until the guests pay it back, or something is sold.',
   debt: 'We owe money. Nothing can be built until the guests pay it back, or the bank lends: the plus under the clock.',
   bank: 'We have not the money for a resort. The bank has: the plus under the clock.',
+} as const
+
+/** The town he owns (R398): its card, and what is said once of each thing he does there. */
+export const SAY_TOWN = {
+  none: 'Our town',
+  says: 'The council has gone fishing. What the town is called, what its roofs look like and who stands on the square is for you to say.',
+  roofs: 'Roofs', asWas: 'As they were', square: 'On the square', nobody: 'Nobody',
+  named: (name: string): string => `${name}. The man who paints the signs is up his ladder already.`,
+  painted: 'They are up on the roofs with their brushes, all of them. Nobody has cooked dinner.',
+  stands: (name: string): string => `${name} is on the square. The pigeons have been told.`,
 } as const
 
 export const ANIMAL_PLURAL: Readonly<Record<string, string>> = { velociraptor: 'raptors', dilophosaurus: 'dilophosaurs', tyrannosaurus: 'tyrannosaurs', gallimimus: 'gallimimus', triceratops: 'triceratops', stegosaurus: 'stegosaurs', diplodocus: 'diplodocus' }

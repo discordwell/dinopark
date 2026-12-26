@@ -214,8 +214,10 @@ export function crate(m: Cut, name?: string, { board, panel }: CrateInk = CRATE_
 
 // One unpickable group of roofs. A public square, morning market, belfry
 // and palm avenue open on the T of the wharf on the eastern shore.
-export function town(m: Cut, far: boolean) {
-  const colors = ['#f47644', '#559fbb', '#efb047', '#2a9c87', '#e36359', '#808bd4']
+const dimmed = (hex: string, k: number): string => `#${[1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('')}`
+// `tin`: every roof of the houses in it, some a little darker (R398).
+export function town(m: Cut, far: boolean, tin?: string) {
+  const colors = tin ? [1, 0.86, 0.94, 0.8, 0.97, 0.88].map((k) => dimmed(tin, k)) : ['#f47644', '#559fbb', '#efb047', '#2a9c87', '#e36359', '#808bd4']
   flat(m, '#f5d89d', 14, 0.01, 0, 306, 204)
   for (const z of [-54, 0, 54]) flat(m, paper, 13, 0.02, z, 305, 10)
   for (const x of [-49, 42, 129]) flat(m, paper, x, 0.027, 0, 10, 204)
