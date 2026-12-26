@@ -46,16 +46,21 @@ export function trailOf(level: BreachLevel, trail: readonly TrailPoint[], you: P
 }
 
 /** What of his way leads on from `from`, over ground that keeps it. */
-function scentFrom(level: BreachLevel, trail: readonly TrailPoint[], from: Spot): readonly Spot[] {
+function scentFrom(level: BreachLevel, trail: readonly TrailPoint[], from: Spot, metres?: number): readonly Spot[] {
   const near = trail.reduce<{ k: number; d: number }>((best, p, k) => { const d = distance(p.at, from); return d <= best.d ? { k, d } : best }, { k: -1, d: 3.5 })
   if (near.k < 0) return []
   const out: Spot[] = [], bled = (k: number): boolean => trail.slice(Math.max(0, k - 2), k + 3).some((p) => p.blood === true)
-  for (const [i, p] of trail.slice(near.k, near.k + (bled(near.k) ? E.blood.metres : E.trailMetres)).entries()) {
+  for (const [i, p] of trail.slice(near.k, near.k + (metres ?? (bled(near.k) ? E.blood.metres : E.trailMetres))).entries()) {
     const at = { x: p.at.x, z: p.at.z, y: groundAt(level, p.at) }, ground = footingOf(level, p.at, at.y)
     if (((ground === 'paving' || ground === 'planks') && !bled(near.k + i)) || (out.length > 0 && distance(out.at(-1)!, at) > 3)) break
     out.push(at)
   }
   return out
+}
+/** Up his way from where it stands to so near his last steps; null where that is broken. */
+function upHisWay(level: BreachLevel, trail: readonly TrailPoint[], from: Spot): Spot | null {
+  const all = scentFrom(level, trail, from, trail.length), last = all.at(-1), his = trail.at(-1)
+  return last === undefined || his === undefined || distance(last, his.at) > 1.5 ? null : (all.findLast((p) => distance(p, his.at) >= E.comesMetres) ?? null)
 }
 
 // ---------------------------------------------------------------- which
@@ -193,11 +198,21 @@ function goesOn(level: BreachLevel, m: PairMind, now: EndNow): Order | null {
     case 'lies':
       return null
     case 'trails': {
-      const left = e.along!, on = Math.round(E.noseMetres)
-      if (e.leg % 2 === 0) { now.say(lead, 'sniff'); return { ...stand(['sniffs', 'looks'], tick, E.noseSeconds), along: left } }
+      const left = e.along!, on = Math.round(E.noseMetres), his = now.trail.at(-1)?.at, gap = his === undefined ? 0 : distance(his, lead.at)
+      const runs = (): Order | null => { const to = upHisWay(level, now.trail, spotOf(level, lead)); return to === null ? null : { to: [to, mate === undefined ? null : beside(level, mate, to, e.from)], does: ['sniffs', 'looks'], quick: true, along: [to] } }
+      // Come to where he was as it set out, he is on by what he crept in that time: after him again, and its nose down when it is by him.
+      const on_ = e.until === undefined && e.quick === true && gap > E.comesMetres + E.gainsMetres && e.leg < E.runs ? runs() : null
+      if (on_ !== null) return on_
+      if (e.until === undefined) { now.say(lead, 'sniff'); return { ...stand(['sniffs', 'looks'], tick, E.noseSeconds), along: left, ...(e.gap === undefined ? {} : { gap: e.gap }) } }
+      // No nearer to him than at its last stop: it runs up to him, or it has lost him.
+      if (left.length > 1 && e.gap !== undefined && gap > E.comesMetres + E.gainsMetres && gap > e.gap - E.gainsMetres) {
+        const order = runs()
+        now.say(lead, order === null ? 'letsGo' : 'casts')
+        return order
+      }
       if (left.length <= 1) { now.say(lead, 'letsGo'); return null }
       const rest = left.slice(Math.min(on, left.length - 1))
-      return { to: [rest[0]!, mate === undefined ? null : left[0]!], does: ['sniffs', 'looks'], along: rest }
+      return { to: [rest[0]!, mate === undefined ? null : left[0]!], does: ['sniffs', 'looks'], along: rest, gap }
     }
   }
 }
@@ -227,10 +242,16 @@ export function leavesOff(level: BreachLevel, m: PairMind, now: EndNow, last: En
 /** Whether one has come to where this leg sends it, or as near as it gets. */
 const there = (e: EndLeg, a: Actor, i: number): boolean => (e.to[i] ?? null) === null || (a.prowl?.stage === e.leg && a.prowl.way === undefined)
 
+/** The one that leads is there, and has given the other its time: that one stood caught between two things, and at each stop of a trail the first waited out the leg's 24 seconds for it, one sniff to each (2026-12-26). */
+const waited = (e: EndLeg, pair: readonly Actor[], tick: Tick): boolean => {
+  const lead = pair[0]!
+  return lead.id === e.lead && (e.to[0] ?? null) !== null && there(e, lead, 0) && (tick as number) - (lead.prowl!.since as number) >= (e.how === 'trails' ? 1 : ticks(E.otherSeconds))
+}
+
 /** One tick of a pair that leaves off; null: it is done, and goes home. */
 export function thinkEnds(level: BreachLevel, m: PairMind, now: EndNow): PairMind | null {
   const e = m.ends!, spent = (now.tick as number) - (e.since as number)
-  const done = e.until === undefined ? spent > 0 && now.pair.every((a, i) => there(e, a, i)) : now.tick >= e.until
+  const done = e.until === undefined ? spent > 0 && (now.pair.every((a, i) => there(e, a, i)) || waited(e, now.pair, now.tick)) : now.tick >= e.until
   if (!done && spent < ticks(e.until === undefined ? E.legSeconds : 60)) return m
   const order = goesOn(level, m, now)
   return order === null ? null : begun(m, e.how, e.from, now.pair[0]!, e.leg + 1, now.tick, order)

@@ -223,6 +223,13 @@ export const PROWLERS = {
     liesSeconds: [20, 30], breathSeconds: 5.5, breathMetres: 11,
     /** 'trails': along so much of his way, its nose down for so long every so many metres; his way is kept so many points of a metre long, and is lost in water, below and off the ground. */
     trailMetres: 16, /** R372: where he bleeds they have more of it, over any ground, and choose that so much sooner; and one that comes so near a drop of the last so many metres of his way finds it. */ blood: { metres: 34, weight: 9, smells: 7, fresh: 60 }, noseMetres: 4.5, noseSeconds: 1.3, trailPoints: 48,
+    /**
+     * 2026-12-26 (playtest far-7: "the same sniff behind me at the same faintness, for minutes. Dread at first, then habit"): with its stops it goes as fast as one who creeps. So where it has not come nearer by
+     * `gainsMetres` from one stop to the next, it runs up his way to `comesMetres` from him, and is heard to; where his way is broken (paving, water, a drop) it gives him up there.
+     */
+    gainsMetres: 3, comesMetres: 9, /** It runs after him no more often than that in one following. */ runs: 9,
+    /** Come to where a leg sends it, the one that leads waits no longer for the other; with its nose on his way, not at all. */
+    otherSeconds: 2.5,
     /** Whatever holds it on its way, a leg is over after so long. */
     legSeconds: 24,
   },

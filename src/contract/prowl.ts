@@ -106,6 +106,8 @@ export interface EndLeg {
   /** 'trails': what is left of the way you went. 'returns': the way it went off by, as a yaw from `from`. 'mourns': where the one lies that fell. */
   readonly along?: readonly Spot[]
   readonly off?: number
+  /** 'trails': how far off his last steps were when it had its nose down the time before. */
+  readonly gap?: number
 }
 
 /** Where one of a 'shy' pair lies out of the gun's sight, and the way there from where it stood at `since`. `side`: on another side of him than any fell on, and than its mate's. */
