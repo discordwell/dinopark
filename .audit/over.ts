@@ -64,7 +64,7 @@ await driveBuild(2400, async (page, url) => {
   await page.waitForFunction(() => (window as W).__areas !== undefined, undefined, { timeout: 900_000 })
   await page.waitForTimeout(12_000)
   // In to the hotel, and its photograph clicked.
-  console.log('view', await page.evaluate(() => { const a = (window as unknown as { __areas: { view(): { x: number; z: number; half: number }; look(v: unknown): void } }).__areas, v = a.view(); a.look({ ...v, x: v.x - 175, z: v.z - 60, half: 62 }); return JSON.stringify([v, a.view()]) }))
+  console.log('view', await page.evaluate(() => { const a = (window as unknown as { __areas: { view(): { x: number; z: number; half: number }; look(v: unknown): void } }).__areas, v = a.view(); a.look({ ...v, x: 150, z: 745, half: 48 }); return JSON.stringify([v, a.view()]) }))
   await page.waitForTimeout(6000)
   await shoot('island')
   await page.evaluate(() => document.querySelectorAll<HTMLElement>('.run-post button').forEach((b) => b.click()))
