@@ -157,6 +157,12 @@ export const KIOSKS = { share: 1 / 3, on: { x: 0.45, y: 1.2, z: 1.4 }, before: 2
 export const EARS_RING = { db: -13, holdSeconds: 0.5, backSeconds: 2.6 } as const
 
 /**
+ * What his hand has just taken up is looked at in it, and a roll of bandage nearly twice as long as rounds are: from the seat of a jeep he had one with nothing but the clap of
+ * its box, and drove on bleeding with it in his coat (playtest day-3, 2026-12-26).
+ */
+export const tookFor = (what: string): number => (what === 'roll' ? 1.8 : 1)
+
+/**
  * R333 (2026-12-23; two of the four fresh players never knew that a hut had mended them, and one looked for a box in four): a dressing is seen and felt going on. The gun is let
  * down and the right hand winds it round the left forearm, `turns` times in `seconds`; at `tightAt` of that the end is pulled tight, and the blood goes from your eyes. It is
  * done once begun: you may walk, not run, and nothing else, so it wants a quiet place.

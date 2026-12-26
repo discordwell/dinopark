@@ -30,7 +30,8 @@ export function movePlayer(level: BreachLevel, player: PlayerState, input: First
   const over = level.heights !== undefined && player.underground === null
   // Under a low deck or in a culvert you stay down, whatever you ask for (src/core/ground).
   // (Between two things he is narrower, and no lower.)
-  if (over && !led && !input.crouch && !standsUp(level, player)) input = { ...input, crouch: true, sprint: false }
+  // Nor does he duck for what a crouch goes through no better: a wall he stands against.
+  if (over && !led && !input.crouch && !fitsSo(level, player, HEIGHTS.you.stand) && fitsSo(level, player, HEIGHTS.you.crouch)) input = { ...input, crouch: true, sprint: false }
   // r74, R21: at night the ground under you sets your pace; a keeper tunnel's floor is firm.
   const ground = player.underground !== null ? GROUND.firm : over ? paceAt(level, player, input) : groundSpeedAt(level, player.at)
   const { yaw, pitch, dir, stance, sprintLeft, winded, metres: flat } = stride(player, input, dt)
@@ -125,9 +126,9 @@ const blocksMove: Blocks = (c) => c.blocksMove
 
 const NONE: ReadonlySet<string> = new Set()
 
-/** Whether he can stand up where he is: under nothing low, though he is between two things or on top of one. */
-function standsUp(level: BreachLevel, player: PlayerState): boolean {
-  const w = worldOf(level), feet = feetOf(level, player), tall = HEIGHTS.you.stand
+/** Whether there is room for him so `tall` where he is: under nothing low, though he is between two things or on top of one. */
+function fitsSo(level: BreachLevel, player: PlayerState, tall: number): boolean {
+  const w = worldOf(level), feet = feetOf(level, player)
   if (fitsAt(w, player.at, feet, PLAYER.radius, tall)) return true
   const ground = underFoot(w, player.at, feet), stops = stopsAt(w, player.at, feet, tall), rest: Blocks = (c) => stops(c) && !getsOver(c, ground) && !bearsHim(c, feet)
   const clear = (r: number): boolean => collidersIn(w.set, { min: { x: player.at.x - r, z: player.at.z - r }, max: { x: player.at.x + r, z: player.at.z + r } }, rest).every((c) => signedDistance(c.shape, player.at).distance >= r - 1e-3)

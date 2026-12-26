@@ -64,6 +64,21 @@ describe('feet', () => {
     expect(up.feet!).toBeGreaterThan(-0.3)
     expect(up.at.z).toBeGreaterThan(92)
   })
+  // Playtest day-3, 2026-12-26 (1494 to 1501 s): against the wall of a sunk lane whose floor falls toward it he ducked and stood up at every tick, fifteen times a second.
+  it('stands still and upright against a wall whose foot lies lower than he does', () => {
+    let ducks = 0, tries = 0
+    for (let x = 48; x <= 56; x += 0.25) for (let z = 76; z <= 93; z += 0.25) for (let d = 0; d < 8; d++) {
+      let p: PlayerState = { ...you(at(x, z)), yaw: (d * Math.PI) / 4 }
+      tries++
+      for (let t = 0; t < 1; t += TICK_SECONDS) {
+        const was = p.stance
+        p = movePlayer(L, p, { ...IDLE_INPUT, moveZ: 1 }, TICK_SECONDS).player
+        if (p.stance === 'crouch' && was !== 'crouch') ducks++
+      }
+    }
+    expect(tries).toBeGreaterThan(10_000)
+    expect(ducks).toBe(0)
+  })
   // new-2, 1325 to 1327: he let go at the stones and stepped back as he turned, and slid over the edge all the same.
   // far-5, 2113 s: the key held down along a black path took him over the rim of a pit.
   it('is held at the lip of a drop: backward and sideways for good, ahead until he has pushed on, at a run for a moment, and not at all once he has let go and pushes again', () => {
