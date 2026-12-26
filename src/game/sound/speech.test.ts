@@ -19,16 +19,20 @@ const night = (animals: HeardAnimal[], below = false): SoundScene => ({ kind: 'n
 const say = (line: string, at: SoundCue['at'] = null): SoundCue => ({ sound: 'voice.say', at, volume: 1, line })
 
 /** What is said and broken off over `seconds` of a night whose animals `there` gives, `cues` started at their times. */
-async function heard(seconds: number, there: (t: number) => HeardAnimal[], cues: readonly (readonly [number, SoundCue])[], below = false): Promise<{ key: string; at: number }[]> {
+async function heard(seconds: number, there: (t: number) => HeardAnimal[], cues: readonly (readonly [number, SoundCue])[], below = false, here = 0): Promise<{ key: string; at: number }[]> {
   const ctx = new NullContext()
+  let arrive = (): void => {}
+  if (here > 0) { const way = new Promise<void>((done) => { arrive = done }); vi.stubGlobal('fetch', async (url: string) => { await way; return { ok: true, arrayBuffer: async () => url } }) }
   Object.assign(ctx, { decodeAudioData: async (data: unknown) => ({ duration: secondsOf(/voice\/(.+)\.mp3/.exec(String(data))![1]!) }) })
   const engine = createEngine(ctx as unknown as BaseAudioContext, ctx.destination as unknown as AudioNode, 5)
-  await engine.voices()
+  const all = engine.voices()
+  if (here === 0) await all
   const out: { key: string; at: number }[] = []
   let next = 0
   for (let i = 0; i <= seconds * 30; i++) {
     const t = i / 30
     ctx.currentTime = t
+    if (here > 0 && t >= here) { arrive(); await all }
     const scene = night(there(t), below)
     for (const h of engine.update(scene, ear, t)) if (h.key.startsWith('voice.say')) out.push({ key: h.key, at: h.at ?? t })
     while (next < cues.length && cues[next]![0] <= t) engine.cue(cues[next++]![1], scene, ear, t)
@@ -55,6 +59,14 @@ describe('the voices of the night, and the animals (R265)', () => {
     expect(await when(pair(-12, 'about'))).toBeGreaterThan(5)
     expect(await when(pair(-6, 'round'))).toBeGreaterThan(5)
     expect(await when(pair(-12, 'round'))).toBeLessThan(1.1)
+  })
+
+  // Playtest day-3, 2026-12-26: a kept night opened at the shut gate, and the line he says there came before its recording.
+  it('waits for a recording that is still on its way, and says it as it comes', async () => {
+    const said = await heard(8, () => [], [[0.5, say('you.shut')]], false, 3)
+    expect(said.map((s) => s.key)).toEqual(['voice.say:you.shut'])
+    expect(said[0]!.at).toBeGreaterThanOrEqual(2.9)
+    expect(said[0]!.at).toBeLessThan(3.2)
   })
 
   // Found playing it (2026-12-22): "That's one." never came: the pen's own pair stood over the room.
