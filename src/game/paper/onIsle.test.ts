@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest'
 import { firstBearings } from '../../core/breach/mapNight.ts'
 import { BEARINGS } from '../../core/data/mapNight.ts'
 import { distance, type Vec2 } from '../../core/geom/vec2.ts'
-import { roadLies } from '../../core/journey/roadLies.ts'
-import { metresOf, pointAlong } from '../../core/journey/roadLine.ts'
+import { ROAD_GROUND, roadLies } from '../../core/journey/roadLies.ts'
+import { metresOf, offLine, pointAlong } from '../../core/journey/roadLine.ts'
 import { isleSheetOf } from '../../core/paper/isle.ts'
 import type { Journey, RoadSpec } from '../../contract/journey.ts'
 import { guessOnIsle } from './island.ts'
@@ -31,5 +31,43 @@ describe('the pencilled ring on the island’s sheet', () => {
         expect(distance(metres(g), place(at))).toBeLessThanOrEqual(g.r * 4)
       }
     }
+  })
+})
+
+/** R386 (playtest far-7, 2414 to 2504): "the ring sits still at the hatchery gate while I walk 100 m and more, and its arrow points another way each time ... So the paper LIES when I am lost, and I had trusted it". */
+describe('the ring on the island’s sheet, off the road', () => {
+  const roads = [1, 2, 3, 4, 5, 6].flatMap((seed) => [{ seed, from: 'stables', to: ['high', 'hatchery'] }, { seed, from: 'landing', to: ['hatchery', 'stables', 'high'] }, { seed, from: 'high', to: ['stables'] }]).map((spec) => ({ ...spec, lies: roadLies({ ...spec, seed: spec.seed * 16 + 2 } as unknown as RoadSpec) }))
+  const show = ({ from, to, lies }: (typeof roads)[number], at: Vec2, yaw = 0) => guessOnIsle({ sheet, done: [], came: [from], on: true, pen: { from, to, lines: lies.lines, fork: lies.fork, at, radius: 0, share: 0, angle: 0, yaw, halfAngle: 0.3 } })!
+  /** Walks of forty metres that set out from every road straight off it, to either hand, as far as the ground goes, and not over to an arm the print runs together with it, where the land is shut (landEnds.ts). */
+  const walks = roads.flatMap((road) => road.lies.lines.flatMap((line, arm) => Array.from({ length: 12 }, (_, i) => pointAlong(line, 30 + ((metresOf(line) - 60) * i) / 11)).flatMap(({ at, along }) => [1, -1].map((hand) => {
+    const u = { x: -along.z * hand, z: along.x * hand }, step = (m: number): Vec2 => ({ x: at.x + u.x * m, z: at.z + u.z * m })
+    return { road, line, arm, u, step }
+  })))).filter(({ step }) => [10, 50].every((m) => step(m).x > ROAD_GROUND.min.x && step(m).x < ROAD_GROUND.max.x && step(m).z > ROAD_GROUND.min.z && step(m).z < ROAD_GROUND.max.z))
+    .filter(({ road, arm, step }) => {
+      const off = road.lies.lines.map((l) => offLine(l, step(50)).d), near = off.indexOf(Math.min(...off))
+      return near === arm || !(road.from === 'landing' && road.to[near] !== 'stables' && road.to[arm] !== 'stables')
+    })
+
+  it('goes off it about as fast as it does along it, and never jumps', () => {
+    const fast = walks.map(({ road, step }) => {
+      const went = (a: Vec2, b: Vec2): number => distance(metres(show(road, a)), metres(show(road, b)))
+      for (let m = 10; m < 50; m += 2) expect(went(step(m), step(m + 2))).toBeLessThan(40)
+      return went(step(10), step(50)) / 40
+    }).sort((a, b) => a - b)
+    // A road of the night is a third to a half of the printed one. Until 2026-12-26 half of these walks went little faster on the paper than on the ground.
+    expect(fast[Math.floor(fast.length / 2)]).toBeGreaterThan(1.6)
+    expect(fast[Math.floor(fast.length * 0.1)]).toBeGreaterThan(0.8)
+  })
+
+  it('points the way he goes, and says when the print has no word for where he is', () => {
+    const wrong = walks.map(({ road, u, step }) => {
+      const yaw = Math.atan2(-u.x, -u.z), a = metres(show(road, step(14))), b = metres(show(road, step(46))), g = show(road, step(30), yaw)
+      const off = Math.atan2(b.z - a.z, b.x - a.x) - g.facing
+      return Math.abs(Math.atan2(Math.sin(off), Math.cos(off)))
+    }).sort((a, b) => a - b)
+    expect(wrong[Math.floor(wrong.length * 0.9)]).toBeLessThan(Math.PI / 5)
+    for (const { road, line } of walks) expect(show(road, pointAlong(line, 60).at).says).toBeUndefined()
+    const said = walks.filter(({ road, step }) => show(road, step(50)).says !== undefined).length
+    expect(said / walks.length).toBeGreaterThan(0.6)
   })
 })
