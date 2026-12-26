@@ -62,6 +62,9 @@ export const FINDS = {
   heard: { radio: 62, flare: 34 },
 } as const
 
+/** R377: a dead path lamp no farther than `near` from a kiosk that stands dark burns, `most` an area, where it ends at least `least` metres of his ways from which no light is seen (looked at `every` so many, a lamp seen to `seen`). */
+export const PATH_LAMPS = { near: 30, most: 3, least: 16, every: 4, seen: 90, hutFront: 4 } as const
+
 /** A road between two areas: how it lies. */
 export const ROAD_LIES = {
   /** The ground it is laid on, in site cells: across and down, inside the site's 30 by 20. */
