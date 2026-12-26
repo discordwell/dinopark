@@ -24,7 +24,8 @@ table of the ten seeds as they are now. Section 4's is of this lane alone.
 | Two of a kind stand in sight of each other and there is $8M | A nursery: "there will be eggs" | the head nurse |
 | Half a day after it stands | Three eggs that differ in size alone. A sign over the house: "3 eggs: choose one" | the nurse, once |
 | The next clutch | A marking at the tail, and the rule in one sentence: two like it, and one egg in four is marked all over | the nurse, once |
-| The first out of its shell | The page of the animal he wants, and its strip at the window's edge | "What would you make next, if you could choose?" |
+| The island's map, from the first day (R383) | On the hatchery's sign "What animal would you want?": the page of the animal he wants; pinned, it stands on the sign, "Kevzilla begins here", and its strip at the window's edge | nobody |
+| The first out of its shell | The same page, for whoever has drawn nothing yet | "What would you make next, if you could choose?" |
 | The morning after the second clutch | The first order, for something somebody here shows already | the assistant |
 | Each clutch after | One trait nobody has named: crest, colour, temper, voice, throat, build | the nurse, as it shows in that shell |
 | Somebody raised here grows up and shows a thing all over | The first jar, and where the laboratory is | the nurse |

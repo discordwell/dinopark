@@ -41,7 +41,7 @@ Built (R296 to R298): [`round-13/gondola.md`](round-13/gondola.md); over the isl
 **Laying it.** Tab *Rides*, *Gondola*. Click by a path to stand a station (2 by 2, its door on the path, or on one that lays
 itself); then towers, each on one free square (trees go, a ridge or water is allowed; never a pen, a path or a lane); then
 another station, or the first again to close a ring. The cable crosses anything but a tall house from low. A span reaches at
-most eight squares, enough to clear the largest pen. The hand shows the hanging cable, what this span sees, what it spoils and
+most eight squares, enough to clear the largest pen; over a herd's range on the island twelve, from one high tower to another, hanging low in the middle (R383). The hand shows the hanging cable, what this span sees, what it spoils and
 the price before the click; squares in reach are lit; right click takes the last tower back. Pointed further than a cable
 reaches, the hand sets the towers between itself, and the player drags them. **It is chalk until it is built**: a line half
 drawn is kept and costs nothing, and one that has arrived stays drawn until "Build it" on its card, with its price, is pressed; nothing else pays for
@@ -53,7 +53,7 @@ house. *High* crosses anything, sees five squares to each side, and sees every y
 
 **Three numbers and no more:**
 
-- **View**, 0 to 10. Each different animal, herd, water, wood, rock, statue and garden counts once; a second of a kind counts
+- **View**, 0 to 10. Each different animal, herd (on the island its pack and the chase between them besides, R383), water, wood, rock, statue and garden counts once; a second of a kind counts
   half; keeper works below take some away; more than five squares with nothing new is dull and takes some away; ending on the
   best sight adds a little.
 - **Thrill**, 0 to 10. Low over a hunter, a long high span, an open chair. It is a taste, not a score: families stop at about
