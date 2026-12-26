@@ -18,6 +18,7 @@ import { add, forward, right, scale, sub, type Vec2 } from '../geom/vec2.ts'
 import { cellOfWorld } from '../ids.ts'
 import { floorAt, groundAt, worldOf } from '../ground/world.ts'
 import { builtColliders, inArea } from '../../level/built.ts'
+import { furnitureOf } from './roomFurniture.ts'
 import { clearBelow, depthUnder } from './roomPlace.ts'
 import { doorRelaysOf } from './power.ts'
 import { isStair, onStair } from '../land/stair.ts'
@@ -95,7 +96,18 @@ export function layLooseRounds(level: BreachLevel): readonly LooseRounds[] {
   }
   // And under the lamp at the top of the tower by the stables' road, for whoever climbs up into its light (R374).
   for (const s of level.land?.stands.filter(isStair) ?? []) { const { at, high } = onStair(s); out.push({ id: out.length, at, on: groundAt(level, s.at) + high, facing: (out.length * 2.399) % (2 * Math.PI), what: 'rounds', rounds: LOOSE.onStair }) }
-  return withKiosks(level, out, (p) => lies(level, p, p))
+  return withRollBelow(level, withKiosks(level, out, (p) => lies(level, p, p)))
+}
+
+/** Where an area has no roll of dressing by its own chance, one lies in its keepers' room, before the shelf of them where that has one, else at the foot of its board (a player: "what are the medicine shelves for if nothing in them can be taken while I bleed?"). */
+function withRollBelow(level: BreachLevel, out: readonly LooseRounds[]): readonly LooseRounds[] {
+  const z = level.rooms?.findIndex((r) => r.hall !== undefined) ?? -1
+  if (z < 0 || out.some((r) => r.what === 'roll')) return out
+  const room = level.rooms![z]!, by = furnitureOf(room), piece = by.find((f) => f.kind === 'stores') ?? by.find((f) => f.kind === 'board')
+  if (piece === undefined) return out
+  const deep = piece.box === null ? 0 : Math.abs((piece.box.max.x - piece.box.min.x) * piece.front.x + (piece.box.max.z - piece.box.min.z) * piece.front.z), side = { x: -piece.front.z, z: piece.front.x }
+  const at = [0.45, 0.7, 1].flatMap((m) => [0, 0.5, -0.5, 1, -1].map((s) => add(piece.at, add(scale(piece.front, deep + m), scale(side, s))))).find((p) => clearBelow(room, p) && out.every((r) => r.zone !== z || (r.at.x - p.x) * (r.at.x - p.x) + (r.at.z - p.z) * (r.at.z - p.z) > 0.5))
+  return at === undefined ? out : [...out, { id: out.length, at, zone: z, facing: 0.7, what: 'roll', rounds: 0 }]
 }
 
 /**

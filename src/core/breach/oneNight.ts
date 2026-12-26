@@ -45,6 +45,7 @@ import { cableTops, withCableways } from './cableways.ts'
 import { clearWalks, railTops, withCoasters } from './coasters.ts'
 import { ownAbout, ownLamps, ownOpened, ownStands, topsOf, withOwnPieces } from './ownScenery.ts'
 import { withFinds } from '../journey/finds.ts'
+import { withPassing } from '../journey/passing.ts'
 import { withPathLamps } from '../journey/pathLamps.ts'
 import { withTide } from '../journey/tide.ts'
 
@@ -130,6 +131,6 @@ export function withOneNight(act: BreachAct, { built, heart = heartOf(act.level,
   const breach: BreachState = { ...b, ...fresh, prowl: startMinds(level, b.tick)!, save: { ...b.save, snapshot: { ...b.save.snapshot, ...fresh } } }
   const cables = startCables(level, b.tick), coasters = startCoasters(level, b.tick), glass = startGlass(level)
   const night = withFace({ ...roomed, level, breach: { ...breach, ...(cables === undefined ? {} : { cables }), ...(coasters === undefined ? {} : { coasters }), ...(glass === undefined ? {} : { glass }) } }, built)
-  const seen = how === undefined ? night : { ...night, level: withPathLamps(night.level) }
+  const seen = how === undefined ? night : { ...night, level: withPassing(withPathLamps(night.level), how.passing ?? []) }
   return { ...seen, ground: printOf(seen.level) }
 }

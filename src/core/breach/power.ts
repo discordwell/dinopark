@@ -5,6 +5,8 @@
  * red lamp for each pack in earshot; its horn calls them, one at a time. Every station is lit (the power
  * chain and dark stations are gone); only a command center you did not sit in (R39) is a dark refuge.
  */
+import { CRATES } from '../data/ownHands.ts'
+import { robbedAt } from './crates.ts'
 import type { BreachState } from '../../contract/breach.ts'
 import type { PackId, RelayId, SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel, LevelRelay } from '../../contract/level.ts'
@@ -144,9 +146,10 @@ export function rackInReach(level: BreachLevel, b: Pick<BreachState, 'player' | 
 }
 
 /** R121: the rounds still in a station's rack. */
-export function rackAt(level: BreachLevel, b: Pick<BreachState, 'racksTaken' | 'racksLeft'>, station: SiteCell): number {
+export function rackAt(level: BreachLevel, b: Pick<BreachState, 'racksTaken' | 'racksLeft' | 'racksSeen'>, station: SiteCell): number {
   if (b.racksTaken.includes(station)) return 0
-  return b.racksLeft.find((r) => r.station === station)?.rounds ?? level.stations.find((s) => s.cell === station)?.rounds ?? 0
+  const laid = level.stations.find((s) => s.cell === station)?.rounds ?? 0
+  return b.racksLeft.find((r) => r.station === station)?.rounds ?? (robbedAt(b, station) ? Math.min(CRATES.leaves, laid) : laid)
 }
 
 /** R333: whether a station can mend you: its dressing is there; on a night whose stations say nothing of one, always. */
@@ -166,5 +169,5 @@ export const packOf = (lie: number): string => `lie:${lie}`
 /** Whether the pack of the one who lies there has its dressing in it still: then the cross is on it. */
 export const packHolds = (level: Pick<BreachLevel, 'lie'>, b: Pick<BreachState, 'hands'>, lie: number): boolean => level.lie?.[lie]?.aid === true && b.hands?.tried?.includes(packOf(lie)) !== true
 
-export const stationHolds = (level: BreachLevel, b: Pick<BreachState, 'racksTaken' | 'racksLeft' | 'aidUsed'>, station: SiteCell): boolean =>
+export const stationHolds = (level: BreachLevel, b: Pick<BreachState, 'racksTaken' | 'racksLeft' | 'racksSeen' | 'aidUsed'>, station: SiteCell): boolean =>
   rackAt(level, b, station) > 0 || aidAt(level, b, station)

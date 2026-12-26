@@ -30,6 +30,7 @@ import { shutOff } from '../breach/wayThrough.ts'
 import { ROAD_GROUND } from './roadLies.ts'
 import { goalsOf, startJourney } from './areas.ts'
 import { legOver, veilOf } from './clock.ts'
+import { layLooseRounds } from '../breach/looseRounds.ts'
 import { cutJourney, headedFor, layingOf, layLeg, legAfter, nextLeg } from './legs.ts'
 import { morningsOf } from './morning.ts'
 import { findsOf, metFor } from './finds.ts'
@@ -201,6 +202,13 @@ describe('the night across the island', () => {
       expect(burns(act), 'and it is over').toBe(f.kind === 'balloon')
     })
   }, 120_000)
+
+  // Day-3: "what are the medicine shelves for if nothing in them can be taken while I bleed?" Half the areas had no roll at all.
+  it('has a roll of dressing in every area: where none lies above by its own chance, one in its keepers\' room', () => {
+    const where = Array.from({ length: 12 }, (_, seed) => layLooseRounds({ ...landing.level, seed }).filter((r) => r.what === 'roll').map((r) => (r.zone === undefined ? 'above' : 'below')))
+    expect(where.every((w) => w.length > 0)).toBe(true)
+    expect(new Set(where.flat())).toEqual(new Set(['above', 'below']))
+  })
 
   it('begins a road lost on it again at its gate, with what he had there', () => {
     let act = road

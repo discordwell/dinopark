@@ -112,6 +112,9 @@ export const LEVER_FIGHTS = {
   backPerSecond: 2.4,
 } as const
 
+/** R377: from so many rounds on that he carries, a hut's crate he comes to, seen from `near` metres off, has been robbed, and so many are left in it (breach/crates.ts). */
+export const CRATES = { plenty: 7, near: 18, leaves: 1 } as const
+
 /**
  * R238: rounds for the revolver, found in the world and taken by hand (src/core/breach/looseRounds.ts): loose, 1 to 3 where somebody dropped
  * them, or a small carton of `box`. `perJob` and the rest are how many a night holds, set by the balance (docs/design/round-12/no-screen.md).

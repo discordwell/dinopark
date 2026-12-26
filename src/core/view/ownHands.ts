@@ -6,6 +6,7 @@
  * map's prompt, the first-aid mark over a station, a tracer. Its marks are gone; the facts stay in the frame's HUD for the tools
  * that play the night without looking at it (tools/play), which no screen draws.
  */
+import { robbedAt } from '../breach/crates.ts'
 import type { BreachAct, GameEvent } from '../../contract/game.ts'
 import type { BreachState } from '../../contract/breach.ts'
 import type { BreachLevel } from '../../contract/level.ts'
@@ -171,10 +172,12 @@ const CASE = { tray: 100, robbed: 120, /** R371 (far-5, 128: "like candles, a tr
  * 24; to a fresh player of 2026-12-23 they were brass "as big as my arm" on the counter, and she pressed E at them three times.
  */
 const STATION_HOLDS = 17
-const shownAsItIs = (level: BreachLevel, { mapNight }: Pick<BreachState, 'mapNight'>) => (e: EntityView): EntityView => {
+const shownAsItIs = (level: BreachLevel, { mapNight, racksSeen }: Pick<BreachState, 'mapNight' | 'racksSeen'>) => (e: EntityView): EntityView => {
   if (e.asset === 'station.ammo') {
     const rounds = e.clip === 'closed' ? 0 : (e.variant ?? 0)
     const had = level.stations.some((s) => s.rounds > 0 && e.key === `station:${s.cell}:ammo`)
+    // Somebody was at it: the plate is up, and what is left lies in it; and so it stays once he has that.
+    if (level.stations.some((s) => e.key === `station:${s.cell}:ammo` && robbedAt({ ...(racksSeen === undefined ? {} : { racksSeen }) }, s.cell))) return { ...e, clip: 'open', variant: CASE.robbed + rounds }
     return { ...e, clip: 'open', variant: rounds === 0 && !had ? CASE.robbed : (rounds > 0 && PISTOL.rackGivesRifle && mapNight?.gun === 'pistol' && mapNight.holstered?.gun !== 'rifle' ? CASE.carbine : CASE.tray) + rounds }
   }
   const shown = e.variant ?? 0

@@ -76,7 +76,8 @@ export function silences(seed: number, days: number, minutes: number, way: 'snea
       if (open.has(key)) open.set(key, open.get(key)! + 1)
       if (gain < HEARING.leastGain) return
       count(key)
-      if (key.startsWith('animal.') || key.startsWith('pack.')) { animal = true; if (gain >= PLAIN) plain = true }
+      // An animal by whatever name its sound has: the far calls after the last siren, what goes over a tunnel, the feet that keep his pace in one.
+      if (/^(animal|pack|big|over|far|felt)\.|^way\.(paces|scurry)/.test(key)) { animal = true; if (gain >= PLAIN) plain = true }
       else if (!OWN.test(key)) other = true
     }
     for (const h of engine.update(scene, listener, t)) hear(h.key, h.gain)

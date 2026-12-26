@@ -21,7 +21,7 @@ import type { LandLevel } from './land.ts'
 import type { HousesLevel } from './houses.ts'
 import type { OwnLevel } from './ownPark.ts'
 import type { LooseRounds } from './ownHands.ts'
-import type { Find, TideLevel, RoadLevel } from './journey.ts'
+import type { Find, PassingLevel, TideLevel, RoadLevel } from './journey.ts'
 
 /**
  * The builder choice that put a threat where it is (r87, R14). Every lethal hit carries one.
@@ -347,6 +347,8 @@ export interface BreachLevel {
   readonly lie?: readonly LyingDead[]
   /** R343 (src/core/journey/finds.ts): what is set where its ways are emptiest. Absent: nothing. */
   readonly finds?: readonly Find[]
+  /** R377 (src/core/journey/passing.ts): the small things of its emptiest places. Absent: none. */
+  readonly passing?: PassingLevel
   /** R377 (src/core/journey/tide.ts): what those that went to the town after the last siren leave behind. Absent: neither the night's last area nor the road to the town. */
   readonly tide?: TideLevel
 }
