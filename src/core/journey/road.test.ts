@@ -16,6 +16,7 @@ import { cellCentreWorld, tickOf } from '../ids.ts'
 import { onwardTo } from '../ground/ways.ts'
 import { oneNight } from '../testing/oneNight.ts'
 import { breachScenery, breachView } from '../view/firstPersonView.ts'
+import { placeSign } from '../view/placeName.ts'
 import { fromGateFrame } from '../breach/gateLeave.ts'
 import { gateFrame } from '../breach/gateWay.ts'
 import { onJeep } from './jeep.ts'
@@ -27,6 +28,17 @@ const specOf = (seed: number): RoadSpec => ({ seed, from: seed % 2 === 0 ? 'land
 const from = oneNight('compact')
 
 describe('a road of the night', () => {
+  // far-7, 2026-12-26 (1784 to 1789): "letters doubled, orange over white: one sign over another", over the gate of an area as he came to it by the road.
+  it.each([1, 2, 3, 4, 5, 6])('%i: a gate says its name once, in the letters over it or on its lintel', (seed) => {
+    const act = roadNight(specOf(seed), from), scene = breachScenery(act.level, act.park)
+    const lintels = scene.entities.filter((e) => e.key.startsWith('road:gate:')).map((e) => ({ at: e.at, sign: placeSign(e.variant ?? 0)! }))
+    expect(lintels.length).toBeGreaterThan(0)
+    for (const { at, sign } of lintels) {
+      const over = (scene.gateNames ?? []).some((n) => distance(n.at, at) < 6)
+      expect(sign.beside, `${sign.name}: its lintel bare where letters stand over it`).toBe(over)
+    }
+  })
+
   it.each([1, 2, 3, 4, 5, 6])('%i: is walked from its gate to every end, and has something to hide by all along', (seed) => {
     const act = roadNight(specOf(seed), from), { level } = act, road = level.road!
     const spot = (p: { x: number; z: number }) => ({ ...p, y: groundAt(level, p) })
