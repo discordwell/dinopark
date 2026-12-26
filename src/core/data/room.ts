@@ -236,6 +236,11 @@ export const ALL_CLEAR = {
   hatchSeconds: [26, 62],
   /** 2026-12-23: soon enough that you still stand before the machine whose little gate drops the bolt (it was 3, and from the town). */
   answerSeconds: 1.5,
+  /** Playtest day-3, 2026-12-26: he wound six of the ten seconds, saw the bolt drawn apart, and walked three quarters of the landing to a gate that stayed shut and said nothing. The bolt strains
+   * by `strains` of its way while he winds and springs apart in `springs` seconds as it holds; who lets go tells himself what it wants, not oftener than `bidEvery` seconds. */
+  strains: 0.08,
+  springs: 0.3,
+  bidEvery: 20,
 } as const
 
 /** R235, 09 rule 7: an animal awake to you, or searching within `searchMetres`, as you go down waits at that hatch, `offMetres` from it, this long. [09] about 3 minutes. */
