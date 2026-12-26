@@ -24,8 +24,8 @@ export default define('prop.rounds', (press, variant) => {
   m.surface = tile.leaflet
   const dice = random(41 + variant * 17)
   if (variant === 9) {
-    // R381: a keepers' hand lamp standing on the floor, out.
-    cutLamp(m, false)
+    // R381: a keepers' hand lamp standing on the floor, out; as much larger than it is as the rounds are, so that it can be told from where one stands over it.
+    m.at([0, 0, 0], 0, () => cutLamp(m, false), 1.6)
   } else if (variant === 8) {
     // R372: a roll of dressing standing on its end by its torn paper, as a first-aid box has them.
     m.at([-0.03, 0.001, 0.02], 0.4, () => m.panel('#b9b29a', 0, 0, 0, 0.17, 0.12), 1, -PI / 2)

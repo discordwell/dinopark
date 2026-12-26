@@ -74,8 +74,8 @@ const DOWN = held(v(-0.24, -0.42, -0.2), v(0.25, 0.55, -0.8), v(0.8, 0.1, 0.3), 
 const JACKET = { cloth: '#17242b', fold: '#0d161b', cuff: '#24363e', edge: '#3b4f57' } as const
 
 /** R381: the hand lamp by its strap in his left hand, its glass ahead; and held up as he has just found it. */
-const LAMP_OUT = held(v(-0.175, -0.125, -0.33), v(0.3, 0.02, -0.95), v(0.2, -0.97, -0.05), HAND.fist)
-const LAMP_FOUND = held(v(-0.075, -0.045, -0.36), v(0.34, 0.04, -0.94), v(0.2, -0.97, -0.05), HAND.fist)
+const LAMP_OUT = held(v(-0.215, -0.082, -0.41), v(0.3, 0.02, -0.95), v(0.2, -0.97, -0.05), HAND.fist)
+const LAMP_FOUND = held(v(-0.075, 0, -0.38), v(0.34, 0.04, -0.94), v(0.2, -0.97, -0.05), HAND.fist)
 
 /** How long a sleeve is cut, metres. */
 const SLEEVE = 0.62
@@ -508,7 +508,9 @@ export function createHands(press: Press): OwnHandsRig {
         mesh.visible = seen && (lamped || (h.lamp !== undefined && lampWas && now.at.distanceTo(DOWN.at) > 0.08 && want === null)) && (h.lamp?.on === true) === (i === 1)
         if (!mesh.visible) return
         mesh.position.set(...LAMP_HELD.strap).applyQuaternion(now.turn).add(now.at)
-        mesh.quaternion.copy(turnOf(-0.05 + lag.y * 2, 0.06, -lag.x * 3))
+        // Just found, its glass is toward him, and he turns it from him.
+        const faces = h.took?.what === 'lamp' ? 2.5 * (1 - between(h.took.seconds / tookFor('lamp'), 0.22, 0.52)) : 0
+        mesh.quaternion.copy(turnOf(-0.05 + lag.y * 2, 0.06 + faces, -lag.x * 3))
         mesh.position.add(v(0, -LAMP_HELD.under, 0).applyQuaternion(mesh.quaternion))
       })
       lampWas = lamped || (lampWas && want === null && seen)

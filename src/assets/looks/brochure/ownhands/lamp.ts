@@ -1,6 +1,6 @@
 import { Cut, tau, tile, type V } from '../ink.ts'
 
-const TIN = { body: '#a8792c', edge: '#6d4c1d', dark: '#23292a', steel: '#7f8a88', worn: '#c9a157', glass: '#c9d2c4', bulb: '#fff3cf' } as const
+const TIN = { body: '#a8792c', edge: '#6d4c1d', dark: '#23292a', steel: '#7f8a88', worn: '#c9a157', glass: '#5d6a66', bulb: '#fff3cf' } as const
 
 /**
  * R381: a keepers' hand lamp, the size it is: a square tin with a battery in it, a round glass at the top of its face (toward -Z), a strap over it to carry it by. Its foot at y 0, 0.19 m to the top of
@@ -22,7 +22,7 @@ export function cutLamp(m: Cut, burns: boolean): void {
     m.quad(TIN.dark, ring(0.04, -0.029, i), ring(0.04, -0.029, i + 1), ring(0.043, -0.052, i + 1), ring(0.043, -0.052, i))
     m.quad(TIN.steel, ring(0.043, -0.052, i), ring(0.043, -0.052, i + 1), ring(0.035, -0.052, i + 1), ring(0.035, -0.052, i))
   }
-  m.surface = burns ? tile.socket : tile.lens
+  m.surface = burns ? tile.socket : tile.enamel
   for (let i = 0; i < 10; i++) m.tri(burns ? TIN.bulb : TIN.glass, [0, 0.086, -0.047], ring(0.035, -0.05, i), ring(0.035, -0.05, i + 1))
   m.surface = was
 }

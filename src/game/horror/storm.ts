@@ -194,7 +194,10 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
         vec3 sodium = vec3(1.39,1.,.62);
         // R381: in the beam of a hand lamp things have the colour they have by day.
         float aim = lantern*exp(-dot(spot,spot)*${LAMP.beam.spread.toFixed(1)}), beam = aim*(1.-smoothstep(${LAMP.beam.from.toFixed(1)},${LAMP.beam.by.toFixed(1)},r));
-        vec3 c = mix(y*mix(cold,sodium,amber),lit*mix(vec3(1.),vec3(1.06,1.,.86),beam),mix(.36,.94,beam));
+        // It is a warm light, less of it at his feet than an eye's own would have there, and more farther off.
+        lit *= mix(vec3(1.),vec3(1.13,1.,.76)*clamp(.36+.082*r,.4,1.3),beam);
+        y = dot(lit, vec3(.28,.60,.12));
+        vec3 c = mix(y*mix(cold,sodium,max(amber,beam)),lit,mix(.36,.9,beam));
         if (buried) {
           c = mix(c,lit,.5)*(1.-.4*edge);
         } else if (indoors) {
@@ -218,7 +221,7 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
           if(abs(pos.y-here.r)<.16+.012*r && down>.03 && open+here.b>.5 && length(pos.xz-well.xy)>=well.z){
             // What a lamp lights is the lamp's colour, be it grass or trodden earth; what none lights is the sky's.
             // R350: and where a corner of his lies, or under a lamp of his with a colour of its own, the ground keeps its colour: he knows whose corner he is in.
-            float warm = 0., his = keeps(pos.xz);
+            float warm = .5*beam, his = keeps(pos.xz);
             for(int i=0;i<min(6,lampCount);i++){
               vec3 d=lamps[i].xyz-pos;
               his+=1.6*dyed[i]*max(0.,1.-dot(d,d)*falloff[i].x);
