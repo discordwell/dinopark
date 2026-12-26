@@ -26,6 +26,7 @@ import { FB_VIEW } from '../../core/data/fbLook.ts'
 import { HERD_NAME } from '../../core/view/fbWords.ts'
 import { forestTrees } from '../../core/view/parkPlan.ts'
 import { reading } from '../../core/frontback/hand.ts'
+import { emptyPens, withEmpty } from '../../core/frontback/left.ts'
 import { H, W, KIND, TURNS, cellOf, plotOnOffer, occupiedRoom, doorOf, endsOf, isLane, isPath, maxXOf, penEnds, sideOf, squareCells, xOf, yOf, type FbBuilding, type FbGround, type FbPark, type FbPen, type FbPiece, type FbPlot, type Turn } from '../../core/frontback/park.ts'
 import { createRng } from '../../core/rng.ts'
 import { mendTurns, type Lack } from '../../core/frontback/rules.ts'
@@ -470,6 +471,12 @@ function lanePorts(park: FbPark): ReturnType<typeof fbPenEnds>['back'][] {
  * sign its stars (the core's reading); `skip` leaves one pen or building out (the one lifted in the hand).
  */
 export function fbEntities(park: FbPark, skip = -1, laneShown: (cell: number) => boolean = () => true): EntityView[] {
+  const left = emptyPens(park)
+  if (left.length) {
+    // A pen nobody lives in stands as it stood, its board without a star and its floor bare (R331, R391).
+    const bare = new Map<string, EntityView | null>(left.flatMap((g) => [[`pen:${g.id}:animal`, null], [`pen:${g.id}:sign`, gateSignEntity(g.empty.pen, 0, null)]] as const))
+    return fbEntities(withEmpty(park), skip, laneShown).flatMap((e) => { const as = bare.get(e.key); return as === undefined ? [e] : as ? [as] : [] })
+  }
   const out: EntityView[] = []
   const width = W * M, height = H * M
   out.push(entity('ground', 'ground.park', v3(width / 2, 0, height / 2), { length: width, scale: height / assetSpec('ground.park').size[2] }))
