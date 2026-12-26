@@ -79,6 +79,9 @@ const PRINT = { from: 2.8, to: 10.4, gone: 11.3 } as const
 export const goesWith = (on: 'line' | number | null, walkers: readonly Pick<WalkerAt, 'pen' | 'is'>[], begins: Part | null): 'line' | number | null =>
   typeof on === 'number' && ((begins !== null && begins !== 'stands') || walkers.find((w) => w.pen === on)?.is === 'in') ? 'line' : on
 
+/** The one the view goes along with, once it is out of the tent; until then there is nothing of it to see, and the view is the evening's (seen 2026-12-26: whoever clicked the last one's name at the start looked at empty grass for half a minute). */
+export const seenNow = <W extends Pick<WalkerAt, 'pen' | 'is'>>(on: 'line' | number | null, walkers: readonly W[]): W | undefined => walkers.find((w) => w.pen === on && w.is !== 'waits')
+
 export function createWalkPage(overlay: HTMLElement, host: WalkPageHost): WalkPage {
   const style = document.createElement('style')
   style.textContent = CSS
@@ -142,7 +145,7 @@ export function createWalkPage(overlay: HTMLElement, host: WalkPageHost): WalkPa
       if (!walkers.length) return
       // His own hand on the view: it stays with him.
       if (set && on !== null && !host.goesAlong()) on = null
-      const one = typeof on === 'number' ? walkers.find((w) => w.pen === on) : undefined, at = one ?? (on === 'line' ? focus : null)
+      const one = seenNow(on, walkers), at = one ?? (on === null ? null : focus)
       if (at) { host.along(at, stepFor(one ? ONE : focus!.half)); set = true }
       panel.set(`<b>${esc(T.walks)}</b><button data-action="line" class="${on === 'line' || rides ? 'on' : ''}">${esc(rides ? T.goes(after!.ride!) : T.along)}</button>`
         + walkers.map((w, i) => `<button data-action="one" data-id="${w.pen}" class="name ${w.pen === on ? 'on' : ''} ${w.is === 'in' ? 'in' : ''} ${w.last && i > 1 ? 'last' : ''}">${esc(w.name)}</button>`).join('')

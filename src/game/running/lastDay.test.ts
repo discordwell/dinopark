@@ -15,7 +15,7 @@ import { lastDayHtml } from './lastDayCard.ts'
 import { HALF } from './walkLine.ts'
 import { coatInk } from '../../assets/looks/brochure/coats.ts'
 import { asItIs } from './eveningCard.ts'
-import { goesWith } from './walkPage.ts'
+import { goesWith, seenNow } from './walkPage.ts'
 import { washOf } from './dusk.ts'
 import { beatsOf, countOf, phraseOf, LAST_CHORD, PHRASES, type Phrase } from '../../core/data/eveningTune.ts'
 import { musicOf } from './eveningMusic.ts'
@@ -95,6 +95,13 @@ describe('whoever goes along with one of them', () => {
     expect([goesWith(2, walkers, null), goesWith(3, walkers, null), goesWith(3, walkers, 'stands')]).toEqual([2, 3, 3])
     expect(goesWith(1, walkers, null)).toBe('line')
     for (const begins of ['sky', 'ride', 'all'] as const) expect(goesWith(3, walkers, begins)).toBe('line')
+  })
+  it('looks at the evening until the one he has chosen is out of the tent', () => {
+    const all = [...walkers, { pen: 4, is: 'waits' }] as const
+    expect(seenNow(4, all)).toBeUndefined()
+    expect(seenNow(2, all)?.pen).toBe(2)
+    expect(goesWith(4, all, null)).toBe(4)
+    expect(seenNow('line', all)).toBeUndefined()
   })
   it('is left where he has put the view himself', () => { expect(goesWith(null, walkers, 'ride')).toBeNull() })
 })
