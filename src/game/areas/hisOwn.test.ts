@@ -90,7 +90,12 @@ describe('its moment', () => {
     expect(own.hushes(500)).toBe(true)
     own.over(500)
     expect(own.up()).toBeNull()
-    expect([own.hushes(503), own.hushes(510)]).toEqual([true, false])
+    expect([own.hushes(503), own.hushes(508)]).toEqual([true, false])
+    // As long as he goes along with it they stay so, but not for ever.
+    for (let t = 505; t < 530; t++) own.with(t)
+    expect([own.hushes(529.5), own.hushes(531)]).toEqual([true, false])
+    own.with(545)
+    expect(own.hushes(545.5)).toBe(false)
     // Put aside, everybody goes on at once.
     own.comes(m, 600)
     own.over(601, false)

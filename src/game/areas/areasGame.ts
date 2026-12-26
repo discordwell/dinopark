@@ -460,8 +460,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     tab = 'young'
     inspect = { kind: 'young', id: m.key }
     beside = m.key
-    const at = scene.stageOf(m.area)?.youngAt(m.key), s = areaSpec(m.area)
-    glideTo({ ...(at ? { x: s.x + at.x, z: s.z + at.z } : localOf(m.area, yardOf(areaOf(r.isle, m.area)))), half: HIS_OWN }, 1.6)
+    const at = scene.stageOf(m.area)?.youngAt(m.key), s = areaSpec(m.area), aside = HIS_OWN * aspect() * 0.24 * Math.SQRT1_2
+    glideTo({ ...(at ? { x: s.x + at.x + aside, z: s.z + at.z - aside } : localOf(m.area, yardOf(areaOf(r.isle, m.area)))), half: HIS_OWN }, 1.6)
     sound('ui.card', 0.7)
   }
 
@@ -1883,9 +1883,10 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       if (!a) staying = null
       else { const to = Math.max(26, (a.long + a.tall) * 1.15); view = { x: view.x + (o.x + a.x - a.tall * 0.28 - view.x) * k, z: view.z + (o.z + a.z - a.tall * 0.28 - view.z) * k, half: view.half * (to / view.half) ** k } }
     } else if (beside !== null && !press && !keys.size && inspect?.kind === 'young' && inspect.id === beside) {
-      // Along with the one he drew, as it goes round after its keeper: a little to the right of it, for its card lies there.
-      const at = scene.stageOf(active)?.youngAt(beside), o = areaSpec(active), k = 1 - Math.exp(-2.4 * seconds)
-      if (at) view = { ...view, x: view.x + (o.x + at.x - view.x) * k, z: view.z + (o.z + at.z - view.z) * k }
+      // Along with the one he drew, as it goes round after its keeper: it is seen left of the middle, for its card lies at the right. No letter falls over the two meanwhile.
+      const at = scene.stageOf(active)?.youngAt(beside), o = areaSpec(active), k = 1 - Math.exp(-4 * seconds), aside = view.half * aspect() * 0.24 * Math.SQRT1_2
+      if (at) view = { ...view, x: view.x + (o.x + at.x + aside - view.x) * k, z: view.z + (o.z + at.z - aside - view.z) * k }
+      own.with(clock)
     } else if (watch !== null && !press) {
       // The view goes with it, a little behind, as a person's eye would.
       const s = areaSpec(active), f = scene.stageOf(active)?.flyers().find((q) => q.id === watch)

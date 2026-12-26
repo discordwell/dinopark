@@ -35,6 +35,8 @@ export function stillThere(m: HisOwn, isle: Isle): boolean {
 
 /** Seconds nothing goes for a fence while he has not answered; and those after he has gone there in which nobody speaks. */
 const HOLDS = 45, CALM = 7
+/** Seconds at the most, after he has answered, that everybody stays quiet for as long as he is with it. */
+const WITH = 40
 
 export interface OwnMoment {
   /** It has come: true when there is something new to be shown. */
@@ -42,6 +44,8 @@ export interface OwnMoment {
   /** He has seen it without being taken there, or has put it aside. */
   over(now: number, calm?: boolean): void
   up(): HisOwn | null
+  /** The view goes along with it now: nobody speaks yet, for a good while. */
+  with(now: number): void
   /** Nobody speaks till then. */
   quiet(to: number): void
   /** Nobody speaks, and no letter is laid down. */
@@ -50,10 +54,11 @@ export interface OwnMoment {
   keepsPeace(now: number): boolean
 }
 export function createOwnMoment(): OwnMoment {
-  let m: HisOwn | null = null, since = 0, calmTo = 0
+  let m: HisOwn | null = null, since = 0, calmTo = 0, saw = -Infinity
   return {
     comes(next, now) { m = next; since = now },
-    over(now, calm = true) { if (m) calmTo = now + (calm ? CALM : 0); m = null },
+    over(now, calm = true) { if (m) { calmTo = now + (calm ? CALM : 0); saw = now } m = null },
+    with(now) { if (now < saw + WITH) calmTo = Math.max(calmTo, now + 1) },
     quiet(to) { calmTo = to },
     up: () => m,
     hushes: (now) => m !== null || now < calmTo,
