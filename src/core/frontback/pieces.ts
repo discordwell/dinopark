@@ -271,10 +271,13 @@ export interface Trimmed { readonly of: readonly FbPiece[]; readonly gone: Reado
 const trims = new WeakMap<readonly FbPiece[], Trimmed>()
 const NONE_GONE: ReadonlySet<FbPiece> = new Set()
 export const trimmedFrom = (decor: readonly FbPiece[]): Trimmed => trims.get(decor) ?? { of: decor, gone: NONE_GONE }
+/** Whether no two of a garden lie on one spot, as no act lays them: what is under the one that goes would not be known here. */
+const laidApart = new WeakMap<readonly FbPiece[], boolean>()
 function trim(stay: readonly FbPiece[], decor: readonly FbPiece[], gone: readonly FbPiece[]): void {
   const was = trimmedFrom(decor)
-  // Two on one spot, as no act lays them: what is under the one that goes is not known here.
-  if (laidOn(was.of).size + laidOn(was.of, true).size === was.of.reduce((n, p) => n + (spotsOf(p)?.length ?? 0), 0)) trims.set(stay, { of: was.of, gone: new Set([...was.gone, ...gone]) })
+  let apart = laidApart.get(was.of)
+  if (apart === undefined) laidApart.set(was.of, (apart = laidOn(was.of).size + laidOn(was.of, true).size === was.of.reduce((n, p) => n + (spotsOf(p)?.length ?? 0), 0)))
+  if (apart) trims.set(stay, { of: was.of, gone: new Set([...was.gone, ...gone]) })
 }
 /** The piece on a spot, or none; the roofs over the works apart. */
 export function pieceAt(decor: readonly FbPiece[] | undefined, over = false): (spot: number) => FbPiece | undefined {
@@ -286,10 +289,12 @@ const furnishings = new WeakMap<readonly FbPiece[], readonly FbPiece[]>()
 /** What of the scenery stands in pens, in the order it was laid. */
 export function furnitureIn(decor: readonly FbPiece[] | undefined): readonly FbPiece[] {
   if (!decor?.length) return []
-  const { of, gone } = trimmedFrom(decor)
-  let out = furnishings.get(of)
-  if (!out) furnishings.set(of, (out = of.filter((p) => SCENERY[p.kind].place === 'pen')))
-  return gone.size ? out.filter((p) => !gone.has(p)) : out
+  let out = furnishings.get(decor)
+  if (!out) {
+    const { of, gone } = trimmedFrom(decor)
+    furnishings.set(decor, (out = gone.size ? furnitureIn(of).filter((p) => !gone.has(p)) : decor.filter((p) => SCENERY[p.kind].place === 'pen')))
+  }
+  return out
 }
 
 const under = new WeakMap<FbPiece, readonly number[]>()
@@ -302,9 +307,10 @@ function cellsUnder(p: FbPiece): readonly number[] {
 function settledBy(park: Settling, stands: (p: FbPiece) => boolean): Settled {
   const { crated } = park
   if (!park.decor?.length) return { decor: park.decor, crated, backM: 0 }
-  const stay = park.decor.filter(stands)
-  if (stay.length === park.decor.length) return { decor: park.decor, crated, backM: 0 }
-  const staying = new Set(stay), gone = park.decor.filter((p) => !staying.has(p)), kept = gone.filter(isKept)
+  const stay: FbPiece[] = [], gone: FbPiece[] = []
+  for (const p of park.decor) (stands(p) ? stay : gone).push(p)
+  if (!gone.length) return { decor: park.decor, crated, backM: 0 }
+  const kept = gone.filter(isKept)
   trim(stay, park.decor, gone)
   return { decor: stay, crated: kept.length ? [...(crated ?? []), ...kept] : crated, backM: gone.reduce((m, p) => m + (isKept(p) ? 0 : worthM(park, p)), 0) }
 }
