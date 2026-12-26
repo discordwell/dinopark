@@ -24,8 +24,9 @@ export interface See {
 
 await driveBuild(1500, async (page, url) => {
   await page.setViewportSize({ width: width!, height: height! })
-  await page.goto(url(`index.html?day=run&${query}&headless=1`))
-  await page.waitForFunction(() => (window as any).__run !== undefined, undefined, { timeout: 600_000 })
+  const isle = query.startsWith('areas=1')
+  await page.goto(url(`index.html?${isle ? '' : 'day=run&'}${query}&headless=1`))
+  await page.waitForFunction(() => { const w = window as any; if (w.__areas && !w.__run) w.__run = w.__areas; return w.__run !== undefined }, undefined, { timeout: 600_000 })
   let n = 0
   const h: See = {
     page,

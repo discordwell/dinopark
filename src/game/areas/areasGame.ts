@@ -1930,7 +1930,10 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     }
     for (const [id, w] of r.walks) heard.set(id, w.run.told)
     const there = run && !whole && !looking ? heardThere(isle, active, run.park, clock) : null
-    const answer = saidNow(), said = answer ?? (there && toPage(there.x, there.z) ? { says: { icon: 'view' as const, text: there.text }, at: { x: there.x, z: there.z, y: 6 } } : null) ?? (run && folk && !whole ? of(alouds, active, () => createAloud((x, z) => toPage(x, z) !== null, () => givenAt(active)))(run.park, folk.at(), life) : null)
+    // With something in hand nobody speaks over the ground he builds on, and what he had asked is over, as in the zoo (day-5, D178).
+    const builds = tool !== null || garden.hand.holding() !== null || roped?.holding() === true
+    if (builds) asked = null
+    const answer = saidNow(), said = builds ? null : answer ?? (there && toPage(there.x, there.z) ? { says: { icon: 'view' as const, text: there.text }, at: { x: there.x, z: there.z, y: 6 } } : null) ?? (run && folk && !whole ? of(alouds, active, () => createAloud((x, z) => toPage(x, z) !== null, () => givenAt(active)))(run.park, folk.at(), life) : null)
     if (!answer) asked = null
     over_.say(said?.says ?? null)
     // The dial, pointed at: who goes next and what would hold it (R332).
