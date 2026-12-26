@@ -13,7 +13,7 @@ export async function plan(h: See): Promise<void> {
   await h.step(2)
   h.log('card', await h.says('.town-card'))
   await h.shot('town-as-it-was')
-  await h.page.fill('.town-card input', 'Port Tansy')
+  await h.page.fill('.town-card input', 'Port Tansy', { timeout: 20_000 })
   await h.page.keyboard.press('Enter')
   await h.click('.town-card [data-t="roofs"][data-v="slate"]')
   await h.click('.town-card [data-t="who"][data-v="0"]')

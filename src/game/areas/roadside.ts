@@ -8,7 +8,10 @@ import { lookStock, wreathName } from '../../assets/looks/brochure/index.ts'
 import { getAsset } from '../../assets/registry.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
+import { ISLE_ROADS } from '../../core/data/isleRoads.ts'
 import { LANDMARKS } from '../../core/data/landmarks.ts'
+import type { Vec2 } from '../../core/geom/vec2.ts'
+import { offLine, pointAlong } from '../../core/journey/roadLine.ts'
 import type { Isle } from '../../core/areas/state.ts'
 import { DAY_INKS, mark } from '../scene/landPieces.ts'
 
@@ -33,6 +36,14 @@ function bridge(m: Cut): void {
   }
 }
 
+/** At the road's edge, on the side he fell: among the trees that begin a little further off a wreath lay half under a crown. */
+const EDGE = 13
+function atTheEdge(p: Vec2): Vec2 {
+  const near = ISLE_ROADS.map((l) => l.map(([x, z]) => ({ x, z }))).map((line) => ({ line, o: offLine(line, p) })).sort((a, b) => a.o.d - b.o.d)[0]!, q = pointAlong(near.line, near.o.along)
+  const side = Math.sign((p.x - q.at.x) * q.along.z - (p.z - q.at.z) * q.along.x) || 1
+  return { x: q.at.x + q.along.z * side * EDGE, z: q.at.z - q.along.x * side * EDGE }
+}
+
 export interface Roadside { readonly root: Group; /** Those who fell on a road, where they fell: laid again when it changes. */ fell(all: Isle['fell']): void; dispose(): void }
 export function createRoadside(): Roadside {
   const m = new Cut(lookStock('builder')), root = new Group()
@@ -53,7 +64,8 @@ export function createRoadside(): Roadside {
       clear()
       wreaths = (all ?? []).map(({ name, x, z }) => {
         const w = getAsset('prop.wreath', assetSpec('prop.wreath').size, wreathName(name), 'builder'), at: Object3D = w.root
-        at.position.set(x, 0.1, z)
+        const p = atTheEdge({ x, z })
+        at.position.set(p.x, 0.1, p.z)
         at.rotation.y = Math.PI / 4
         at.scale.setScalar(5)
         root.add(at)

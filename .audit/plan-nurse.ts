@@ -7,7 +7,8 @@ export async function plan(h: See): Promise<void> {
   const LIES = 'run.isle().areas.some((a) => a.brood && a.brood.clutches.some((c) => !c.settled))'
   h.log('eggs after', await till(LIES), JSON.stringify(await h.js((run) => ({ day: run.isle().day, clutches: run.isle().bred.clutches, looks: run.isle().bred.looks }))))
   const area = await h.js((run) => run.isle().areas.find((a: any) => a.brood?.clutches.some((c: any) => !c.settled)).id)
-  await h.js((run, id: any) => { run.enter(id); run.step(0.1) }, area)
+  // She offers it after ten clutches: as many as an island of two weeks has had.
+  await h.js((run, id: any) => { run.run().isle = { ...run.run().isle, bred: { ...run.run().isle.bred, clutches: 14 } }; run.enter(id); run.step(0.1) }, area)
   await h.step(1.6)
   await h.js(() => { document.querySelector<HTMLElement>('.ar .tabs [data-v="young"]')?.click() })
   await h.step(0.4)

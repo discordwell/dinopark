@@ -1812,6 +1812,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const h = hoverArea({ x: view.x, z: view.z })
     if (h && (h !== active || looking) && areaOf(r.isle, h)) setActive(h as HeartId)
     else if (h && !areaOf(r.isle, h) && OURS.includes(h as HeartId)) looking = h as HeartId
+    else if (looking === 'town' && Math.hypot(view.x - TOWN.x, view.z - TOWN.z) > 420) looking = null
   }
 
   // ---------------------------------------------------------------- what is clicked says something
@@ -1962,7 +1963,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     scene.look(view)
     updateHand()
     // Over an area for sale the hand is empty: what it holds is laid in the metres of one of ours.
-    if (view.half > WHOLE_FROM * 1.6 || (lookingAt() && areaOf(r.isle, lookingAt()!))) looking = null
+    // On the way down to the town from the whole island he looks at it already: no ground of an area tells so on arrival.
+    if ((view.half > WHOLE_FROM * 1.6 && !(looking === 'town' && glide && glide.to.half < WHOLE_FROM)) || (lookingAt() && areaOf(r.isle, lookingAt()!))) looking = null
     townCard.frame(looking === 'town' && r.isle.town && !r.escape && !control ? r.isle.townIs ?? AS_IT_WAS : null, () => forTheSquare(r.isle))
     const { isle } = r, now = looking ? NONE : hand ?? NONE, whole = view.half > WHOLE_FROM
     // What stands in the garden's hand, and the piece looked at: only down in an area of ours.
