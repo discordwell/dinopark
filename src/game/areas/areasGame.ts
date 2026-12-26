@@ -55,7 +55,7 @@ import { H, N, TURNS, W, buildingsOf, cellOf, endsOf, isPath, penById, penEnds, 
 import { isleDay, momentsOf } from '../../core/frontback/moments.ts'
 import { DAY_TICKS, GATE_FROM, OPEN_TICKS, dayNamed, hourAt, ofDay, tickAt } from '../../core/running/clock.ts'
 import { byNow, gateSays, guestSays, pathSays, thoughtSays, wellOf, type Says } from '../../core/view/runView.ts'
-import { BACK_HOME, FENCE_HELD, IS_OUT, POINTED, SOLD } from '../../core/view/runWords.ts'
+import { BACK_HOME, FENCE_HELD, IS_OUT, POINTED, RUN_FIRST, SOLD } from '../../core/view/runWords.ts'
 import { HEDGE_FIRST } from '../../core/view/gardenWords.ts'
 import { middleOf as middleOfPiece, type StatueOf } from '../../core/frontback/pieces.ts'
 import { HAMMER_SAYS, LACK_FIRST, animalName } from '../../core/view/fbWords.ts'
@@ -66,6 +66,8 @@ import { builtEntities, penEntities, wornBy } from '../builder/fbScene.ts'
 import { LETTER_CSS } from '../builder/letterCss.ts'
 import { looseAt } from '../builder/loose.ts'
 import { PLAN_LOOK } from '../../core/data/planLook.ts'
+import { pointsOff } from '../builder/edgeMark.ts'
+import { createSlides } from '../builder/slides.ts'
 import { wheelThrough } from '../builder/wheelThrough.ts'
 import { cratedBy, cutBy, cutRows } from '../../core/view/cutSays.ts'
 import { CRATED } from '../../core/view/gardenWords.ts'
@@ -94,7 +96,7 @@ import { createVoice } from '../running/voice.ts'
 import { words } from '../front/words.ts'
 import { mountCorner } from '../sound/corner.ts'
 import { isStopped } from '../front/stopped.ts'
-import { hasNowBeen } from '../front/settings.ts'
+import { hasNowBeen, knowsToSlide, nowKnowsToSlide } from '../front/settings.ts'
 import type { SoundScene } from '../sound/scene.ts'
 import { createSoundPlayer } from '../sound/sound.ts'
 import { repainted } from '../../core/data/coatMix.ts'
@@ -922,7 +924,9 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   const covers = (x: number, y: number): boolean =>
  panelsNow().some((b) => b.right > b.left && x > b.left - 6 && x < b.right + 6 && y > b.top - 6 && y < b.bottom + 6)
   /** The zoo's own garden over this area (areaGarden.ts): what it holds stands apart from `tool`. */
-  const garden: AreaGarden = createAreaGarden(overlay, { isle: () => r.isle, active: () => active, run: () => walkOf(r, active), act: plants, play: (s, v) => sound(s, v), screenOf: (x, z, y) => toPage(x, z, y), others: elsewhere, moments: lived, pageOf: (x, z) => scene.toScreen(areaSpec(active).x + x, areaSpec(active).z + z), look: (x, z) => glideTo({ x: areaSpec(active).x + x, z: areaSpec(active).z + z, half: view.half }, 0.7), covered: covers })
+  const garden: AreaGarden = createAreaGarden(overlay, { isle: () => r.isle, active: () => active, run: () => walkOf(r, active), act: plants, play: (s, v) => sound(s, v), screenOf: (x, z, y) => toPage(x, z, y), others: elsewhere, moments: lived, pageOf: (x, z) => scene.toScreen(areaSpec(active).x + x, areaSpec(active).z + z), look: (x, z) => glideTo({ x: areaSpec(active).x + x, z: areaSpec(active).z + z, half: view.half }, 0.7), aside(cells) { const list = ui.panels[1]?.getBoundingClientRect(); if (list && list.width > 0) aside(cells, list) }, covered: covers })
+  const slides = createSlides({ known: knowsToSlide, learnt: nowKnowsToSlide })
+  let slid = 0
   /** The zoo's own gondola over the areas (areaLine.ts): it too holds what it holds apart from `tool`. */
   const lines: AreaLines = createAreaLines(overlay, {
     isle: () => r.isle, active: () => active, run: (id) => walkOf(r, id), act: (area, action) => asked_(() => doAct({ do: 'site', area, action })), no: (why) => no.say(why),
@@ -1576,7 +1580,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (plants && press.moved) garden.hand.drawn(pointOf(pointer), false)
     if (press.moved && press.grab && !draws) {
       const g = scene.groundAt(e.clientX, e.clientY)
-      if (g) { glide = null; staying = null; view = clampView({ ...view, x: view.x + press.grab.x - g.x, z: view.z + press.grab.z - g.z }); scene.look(view) }
+      if (g) { slid++; glide = null; staying = null; view = clampView({ ...view, x: view.x + press.grab.x - g.x, z: view.z + press.grab.z - g.z }); scene.look(view) }
     }
   }
   const onUp = (e: PointerEvent): void => {
@@ -1791,6 +1795,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       const down = (code: string): boolean => keys.has(code) || tapped.has(code), pan = view.half * 1.5 * ([...tapped].some((c) => !keys.has(c)) ? PLAN_LOOK.panStepSeconds : Math.min(seconds, 0.1))
       const across = (down('KeyD') || down('ArrowRight') ? 1 : 0) - (down('KeyA') || down('ArrowLeft') ? 1 : 0)
       const up = (down('KeyW') || down('ArrowUp') ? 1 : 0) - (down('KeyS') || down('ArrowDown') ? 1 : 0)
+      if (across || up) slid++
       if (across || up) view = clampView({ ...view, x: view.x + (across - 2 * up) * pan * Math.SQRT1_2, z: view.z + (-across - 2 * up) * pan * Math.SQRT1_2 })
     }
     tapped.clear()
@@ -1876,6 +1881,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     while (waiting.length && waiting[0]!.wish !== undefined && waiting[0]!.wish !== wishNow(isle, waiting[0]!.who!)?.id) waiting.shift()
     if (line$) lastSaid = clock
     if (!line$ && !hud.slows() && waiting.length) speak(waiting.shift()!)
+    if (!whole && slides.frame({ seconds, half: view.half, at: { x: view.x, z: view.z }, slid, star: pointsOff(overlay) })) say(null, RUN_FIRST.slide, 9)
     if (!line$ && !r.escape && !hud.slows() && !control) { lostLetters(); warnNow() }
     if (!line$ && !r.escape && !hud.slows() && clock > lastSaid + BREATH) hint(read)
     floats = floats.map((f) => ({ ...f, age: f.age + seconds })).filter((f) => f.age < 2.6)

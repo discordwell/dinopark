@@ -42,6 +42,7 @@ import { besideHand, type Rect } from '../builder/boxPlace.ts'
 import { SURE, createTwice, isMuch, steady } from '../running/twice.ts'
 import type { PartyRow } from './partyView.ts'
 import { shelfTiles, type Shelf } from '../builder/shelves.ts'
+import { createSpeaker } from '../builder/speaksBeside.ts'
 import { headsOf } from './isleView.ts'
 import { BROOD_CSS, EGG, lampChip, yardChip, youngCard, youngTab, type YoungUse } from './broodUi.ts'
 import { SAY_BROOD } from './broodWords.ts'
@@ -558,13 +559,11 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
   const drawSay = (m: UiModel): void => {
     hidden(say, m.line === null)
     if (!m.line) return
-    // Beside an open animal's card, not over its lower buttons (isle-4b, steps 1048 and 1173).
-    // Nor over those of anything else's that reaches so low (day-3, D95: a young one's "In Sorrel's place").
-    const own = card.getBoundingClientRect(), open = host.querySelector('.run-animal.docked:not([hidden])')?.getBoundingClientRect() ?? (own.width > 0 && own.bottom > innerHeight - 96 * words() ? own : undefined), from = tools.hidden ? 8 : tools.getBoundingClientRect().right + 8, beside = open && open.width > 0 && open.left - from > 300 ? open : null
-    say.style.left = beside ? px((from + beside.left - 8) / 2) : ''
-    say.style.maxWidth = beside ? px(beside.left - 8 - from) : ''
     set(say, `${m.line.who ? `<div class="badge">${HERO[m.line.who]}</div>` : `<div class="face">${faces.neutral}</div>`}<div class="t${m.line.text.length > 180 ? ' long' : ''}" data-a="say">${m.line.as || m.line.who ? `<b>${m.line.as ?? askerOf(m.line.who!, m.line.by ?? null)}</b>` : ''}${esc(m.line.text)}${m.line.goes ? '<b class="goes">Show me &#9656;</b>' : ''}</div>`)
+    // Beside an open card, not over its lower buttons (isle-4b; day-3, D95, D163).
+    speaker(m.line.text)
   }
+  const speaker = createSpeaker(say, host)
 
   // ---------------------------------------------------------------- what stands over the ground
 

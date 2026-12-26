@@ -596,6 +596,8 @@ export const RUN_FIRST = {
   heart: 'A heart over a guest: they liked what they saw.',
   night: 'Closing time. The gate opens again at dawn.',
   click: 'Click a guest, a pen or a path to hear what they think.',
+  /** R387: once, where he first needs it (src/game/builder/slides.ts). */
+  slide: 'The arrow keys slide the map. So does pulling the ground with the mouse, with nothing in hand.',
 } as const
 
 /** The first screen's Continue card for a run saved on this clock. */

@@ -61,6 +61,9 @@ import type { ControlView } from '../control/controlScreen.ts'
 import { createDusk, type Light } from './dusk.ts'
 import { createAnimalCard } from './animalCard.ts'
 import { asideFrom, type Rect } from '../builder/boxPlace.ts'
+import { pointsOff } from '../builder/edgeMark.ts'
+import { createSlides } from '../builder/slides.ts'
+import { knowsToSlide, nowKnowsToSlide } from '../front/settings.ts'
 import { createAloud } from './aloud.ts'
 import { createFirstThoughts } from './firstThoughts.ts'
 import { hadBefore, momentsOf } from '../../core/frontback/moments.ts'
@@ -542,7 +545,9 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     ground: () => 'zoo',
     moments(id) { const pen = penById(run.park, id); return pen ? [...hadBefore(run, pen), ...momentsOf(run.park, pen, 'zoo', (day) => calledDay(run, day))] : [] },
     park: () => parkNow(), run: () => run, act: doAct, play: (s, v) => sound?.play(s, v), screenOf: (x, z, y) => screen.screenOf(x, z, y), pageOf: (x, z) => screen.pageOf(x, z), far: () => screen.half() > GARDEN_FAR, look: (x, z) => screen.look(x, z), covered: (x, y) => screen.covered(x, y),
+    aside(cells) { const list = overlay.querySelector('.fb-pal')?.getBoundingClientRect(); if (list) aside(cells, list) },
   })
+  const slides = createSlides({ known: knowsToSlide, learnt: nowKnowsToSlide })
 
   /** What would hide the works is ringed while guests see them and he has laid no hedge yet, nor a wall. Trees say nothing: a row of blossom by the gate kept it from being named (played by hand, 2026-12-23). */
   const hedgeWanted = (park: FbPark): Screen | null => (park.decor?.some((p) => p.kind === 'hedge' || p.kind === 'wall') ? null : screenWanted(park)?.kind ?? null)
@@ -1320,7 +1325,10 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       firsts.had(p.party.id, p.party.thought)
       if (p.party.thought === 'pretty' && p.party.id % 2 === 0) flashes.push({ x: p.x, z: p.z, in: 0.3 })
     }
-    const answer = saidNow(), other = answer ?? crewSays(run, life) ?? aloud(run.park, people.at(), life), first = firsts.says(run, people.at(), life, other === null && free && !held && !rides.holding() && garden.holding() === null), said = other ?? first
+    // With something in hand nobody speaks over the ground he builds on, and what he had asked is over (day-5, D178: a guest's answer lay on it through a whole pen and its pause).
+    const builds = held !== null || rides.holding() || garden.holding() !== null
+    if (builds) asked = null
+    const answer = saidNow(), other = answer ?? (builds ? null : crewSays(run, life) ?? aloud(run.park, people.at(), life)), first = firsts.says(run, people.at(), life, other === null && free && !held && !rides.holding() && garden.holding() === null), said = other ?? first
     if (!answer) asked = null
     over_.say(said?.says ?? null)
     no.frame(seconds)
@@ -1437,6 +1445,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       const next = (saying = chat.shift()!)
       voice.say(() => (next.holds?.() === false ? null : next.text), CHAT_SECONDS)
     }
+    if (slides.frame({ seconds, half: screen.half(), at: screen.middle(), slid: screen.slid(), star: pointsOff(overlay) })) voice.say(RUN_FIRST.slide, FB_VIEW.reactSeconds * 2)
     if (cashOf(run) < 0) once('debt', RUN_FIRST.debt, FB_VIEW.reactSeconds * 2, () => cashOf(run) < 0)
     if (run.tick % DAY_TICKS > GATE_FROM && run.park.pens.length === 1 && run.parties.length > 0) once('gate', RUN_FIRST.gate, FB_VIEW.reactSeconds)
     /** Nobody is speaking or waits to: what has no hurry comes then. In the frame a gondola opened the word on its roof was taken over by the one on its chairs, and never said (seen on the page, 2026-12-24). */
