@@ -138,8 +138,11 @@ export function stepInto(last: BreachAct, fresh: BreachAct): BreachAct {
   const told = rooms?.first ?? last.journey!.told, met = rooms?.below === undefined ? last.journey!.below : { met: rooms.below.met, stood: rooms.below.stood }
   // What his hand last took is in the coat by now: with the old clock's time on it the hand would hold it up till the end of the night.
   const { took: _k, ...rest } = hands ?? ({} as Partial<HandsState>), held = { ...rest, ...(rest.fills === undefined ? {} : { fills: { ...rest.fills, from: 0 } }), ...(rest.lamp === undefined ? {} : { lamp: moved(rest.lamp, ['at'], by) }) }
+  // Who is with him is with him, and nobody waits anywhere further on. (Till 2026-12-26 all five waited at the first hut of the next area, the dead too: day-4,
+  // 7885, "'MARSH. Still here.' MARSH? I saw him die at the landing ... If it forgot, it spoils the best sad thing it had".)
+  const waiting = fresh.breach.waiting.map((w) => ({ ...w, members: [] }))
   const him = {
-    player, armed, rounds, withYou, dead, hits: was.hits.map((h) => leftBehind(h, by)), reloads,
+    player, armed, rounds, withYou, waiting, dead, hits: was.hits.map((h) => leftBehind(h, by)), reloads,
     ...(grabSeen === undefined ? {} : { grabSeen }), ...(longerWindow === undefined ? {} : { longerWindow }), ...(lostNights === undefined ? {} : { lostNights: lostNights.map((t) => tickOf(t - by)) }),
     ...(hurt === undefined ? {} : { hurt: moved(hurt, ['at', 'mindedAt'], by) }), ...(hurtTold === undefined ? {} : { hurtTold: tickOf(hurtTold - by) }), ...(flares === undefined ? {} : { flares }),
     ...(hands === undefined ? {} : { hands: { ...moved(held as HandsState, ['shotAt', 'fellAt'], by), taken: [], tried: kindsTried(hands), raised: 0, steady: 0, hammer: 0, open: 0, looked: 0 } }),
