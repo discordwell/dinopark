@@ -4,6 +4,7 @@
  * what is after him runs to them. He stands there as long as he likes; as he goes on along the road it grows dark, and the next leg begins once
  * it is laid (legs.ts).
  */
+import { trailOn } from '../breach/shotTrail.ts'
 import type { BreachState, FirstPersonInput } from '../../contract/breach.ts'
 import type { BreachAct, GameEvent } from '../../contract/game.ts'
 import type { SiteCell } from '../../contract/ids.ts'
@@ -88,6 +89,7 @@ export function stepThrough(act: BreachAct, input: FirstPersonInput, events: Gam
   const goes = gone.goes === undefined && b.tick - gone.at >= (gone.after === undefined ? LEG_GATE.shutSeconds : LEG_GATE.hitSeconds + 0.5) * TICK_HZ && goesAway(way, before, player, input, GATE_LEAVE.free.away)
   return {
     ...act, ...(goes ? { journey: { ...journey, through: { ...gone, goes: b.tick } } } : {}),
-    breach: { ...b, player, map, noises: [], actors, attention: animals.attention, headline },
+    // The pairs stand where they were as he went through: the trail goes on, so that none is heard treading there (by hand, 2026-12-26: two steps a second from one spot for as long as he stood outside).
+    breach: { ...b, player, map, noises: [], actors, attention: animals.attention, headline, shotTrail: trailOn(b) },
   }
 }
