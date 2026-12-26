@@ -134,7 +134,9 @@ It is the game's own big night since 2026-12-24 (candidate 138): a stranger, far
   hands at a dressing; the growl is still there, and short. A shot brings two pairs to lie about him where it brought one that walked up to it. One left of a pair goes home by a way he does not see, and is
   back within a minute. One who runs has no gun up and is chased as ever. From the third area on their "huh" is cut short, and one bark in two is the only one.
 - **Every pair has a way of its own** (R386; `src/core/breach/animals/temper.ts`, `TEMPERS` in `src/core/data/prowl.ts`): once it has bitten and run off it goes home, or is back from another side, or stands where he comes out, or goes round and round
-  him, calling; with one of the two fallen the other goes about him out of sight, or comes back to the dead one and stays by it, or is gone. `tools/play/fights.ts` tells how the fights of a night end, by what is seen of them.
+  him, calling; with one of the two fallen the other goes about him out of sight, or comes back to the dead one and stays by it, or is gone. Whatever it did, it runs off in the
+  end, calls once from there, and is well away before it may bite again (left a dozen metres from him, it was: nights begun again by one who hides went from 1 in 23 to 8 in 24, and are 5 in 24 since). One that follows
+  him by the nose runs up to him or gives him up; one in its pen noses at him through the wall for eleven seconds and lets him go. `tools/play/fights.ts` tells how the fights of a night end, by what is seen of them.
 - **The second of two does not stand before his gun** (R375; `ducks.ts`; far-6, eight shots, eight dead: "it has become a drill: huh, turn, wait for the second to stop and face me"). Once something of theirs has fallen to it lately, the one that does
   not come first is on its way while the first still barks: behind the nearest thing that hides it, and in from there a little later. As he fires it comes in, or is off to its side without a look.
 - **A wound lasts until he has seen to it** (R372; `src/core/breach/aid.ts`). The red draws back to the very edge and stays, he breathes, a drop lies at every other metre of his way, and what comes upon
@@ -203,6 +205,11 @@ It is the game's own big night since 2026-12-24 (candidate 138): a stranger, far
   land, `src/core/breach/townRoad.ts` says what comes when, `src/core/view/townView.ts` and `src/game/scene/town.ts` show it. It waits for him: the first window is lit when the dark is over and he looks that way. `tools/look/town-frames.ts` photographs any
   moment of it, with all of his men, one dead or none, and writes states to be played from.
 - **His ring on the island's sheet** (R386; `src/core/paper/onIsle.ts`): the whole of a road's ground is laid on the sheet by one map that takes every arm to its printed way, so the ring goes off a road as fast as along it.
+- **By the pen of an animal he is fond of** (R389; `src/core/journey/loved.ts` says which, `src/core/breach/atHome.ts` what it does, `src/core/data/atHome.ts` has every number; `tools/play/homes.ts` stands him by each): he stands there quietly for
+  some five seconds and hears it, two more and it comes. `whereIs` is the one place that says where an animal of his is tonight: at home, brought in to a stall, out at the head of a pack, out as the area's large one, out by itself, away since the day, or dead.
+- **The feeding deck by every pen** (R389; `src/core/breach/decks.ts`) is climbed, by him and by what hunts him. Every deck has its planks and its stair as floors (`BreachLevel.decks`). `tools/play/dead.ts` asks every drawn thing with a handle, a lid or a stair
+  whether it answers.
+- **His men are heard of** (R389; `src/core/breach/menHeard.ts`, `MEN_HEARD`) before the first of them has come for him.
 - **The paper's back** is the island. On a road it is what comes up; in an area, one turn of the wheel towards him at arm's length turns it over.
 
 Not built: the mount; a halt in place of the visitor centre by a later area's gate; a bridge that is out as what stops a jeep (it is drawn); the coaster's train off its brake.

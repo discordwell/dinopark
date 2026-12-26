@@ -32,7 +32,7 @@ import { liesAt, looseNow } from '../breach/looseRounds.ts'
 
 /** How the hand takes what is shut. */
 const GRIPS = {
-  door: 'wheel', bar: 'lever', bay: 'take', radio: 'press', aid: 'take', gate: 'lever', back: 'press', front: 'lever', roomDoor: 'take', cupboard: 'take', gunRack: 'take', car: 'take', crate: 'take', kiosk: 'lever', cage: 'take', machine: 'press',
+  door: 'wheel', bar: 'lever', bay: 'take', radio: 'press', aid: 'take', gate: 'lever', back: 'press', front: 'lever', roomDoor: 'take', cupboard: 'take', bin: 'take', gunRack: 'take', car: 'take', crate: 'take', kiosk: 'lever', cage: 'take', machine: 'press',
 } as const satisfies Record<LockedThing['what'], string>
 
 /** What the free hand goes to: the one thing use works (usable.ts), the lid you look out from under, the tunnel door's wheel in the opening. */

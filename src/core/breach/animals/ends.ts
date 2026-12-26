@@ -18,6 +18,7 @@ import { feetOf, groundAt, spotOf } from '../../ground/world.ts'
 import { tickOf } from '../../ids.ts'
 import { createRng } from '../../rng.ts'
 import { within } from '../roomPlace.ts'
+import type { AfterBite } from './temper.ts'
 import { yawOf } from './prowlRounds.ts'
 
 const E = PROWLERS.ends
@@ -146,8 +147,10 @@ function circled(level: BreachLevel, now: EndNow, from: Spot): Order | null {
 }
 
 /** R386: its own way once it has had its blood and run off (temper.ts). Null: from here it goes home. */
-export function ownWay(level: BreachLevel, m: PairMind, now: EndNow, how: 'returns' | 'waits' | 'circles'): PairMind | null {
-  const from = nosed(level, m, now), order = how === 'circles' ? circled(level, now, from) : begins(level, how === 'waits' ? 'rounds' : 'returns', { ...m, sensed: from }, now, from)
+export function ownWay(level: BreachLevel, m: PairMind, now: EndNow, how: AfterBite): PairMind | null {
+  const from = nosed(level, m, now)
+  if (how === 'leaves') return fleesFrom(level, m, now, from)
+  const order = how === 'circles' ? circled(level, now, from) : begins(level, how === 'waits' ? 'rounds' : 'returns', { ...m, sensed: from }, now, from)
   return order === null ? null : begun({ ...m, knows: 'ending', since: now.tick }, how, from, now.pair[0]!, 0, now.tick, order)
 }
 
@@ -156,6 +159,16 @@ export function goesBackTo(level: BreachLevel, m: PairMind, now: EndNow, dead: V
   const lead = now.pair[0]!, S = TEMPERS.stays, away = yawOf(gun, lead.at), off_ = placeOff(level, lead, spotOf(level, lead), S.offMetres, [away, away + 0.7, away - 0.7])
   const p = off(dead, yawOf(gun, dead), S.besideMetres), by = openNear(level, fitOf(lead.kind), { ...p, y: groundAt(level, p) }, 2)
   return off_ === null || by === null ? null : begun({ ...m, knows: 'ending', since: now.tick }, 'mourns', gun, lead, 0, now.tick, { to: [off_, null], does: ['listens', 'listens'], quick: true, along: [by] })
+}
+
+/** R386: it has had enough, of blood or of that gun: off as far as there is a way. It walked home at its ease, eight metres from him for twenty seconds (2026-12-26). Null: there is no way off. */
+export function fleesFrom(level: BreachLevel, m: PairMind, now: EndNow, gun: Spot): PairMind | null {
+  const lead = now.pair[0]!, away = yawOf(gun, lead.at)
+  for (const metres of TEMPERS.runs.metres) {
+    const to = placeOff(level, lead, spotOf(level, lead), metres, [0, 0.6, -0.6, 1.2, -1.2].map((a) => away + a)), mate = now.pair[1]
+    if (to !== null) return begun({ ...m, knows: 'ending', since: now.tick }, 'flees', gun, lead, 0, now.tick, { to: [to, mate === undefined ? null : beside(level, mate, to, gun)], does: ['listens', 'listens'], quick: true })
+  }
+  return null
 }
 
 /** The next leg of an end; null: it is done, and they go home. */
@@ -186,6 +199,10 @@ function goesOn(level: BreachLevel, m: PairMind, now: EndNow): Order | null {
       if (next === 3) { now.say(lead, 'givesUp'); return { ...stand(['calls', 'looks'], tick, PROWLERS.givesUp.callSeconds), along: by } }
       return next === 4 ? { ...stand(['sniffs', 'looks'], tick, S.bySeconds), along: by } : null
     }
+    case 'flees':
+      if (next > 1) return null
+      now.say(lead, 'givesUp')
+      return stand(['calls', 'listens'], tick, PROWLERS.givesUp.callSeconds)
     case 'calls': {
       if (mate === undefined || next > 3) return null
       if (next === 1) { now.say(mate, 'contact'); return { to: [null, beside(level, mate, spotOf(level, lead), e.from)], does: ['listens', 'looks'], quick: true } }
