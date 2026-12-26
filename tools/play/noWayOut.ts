@@ -14,7 +14,8 @@
 // - hatches: a wheel that does not turn or a lid he does not get down by; no way below from its ladder to the siren's wheel or to another ladder; up again, a place he does not get away from.
 // - again: where a lost night begins again (each leg's gate; the hall, by whichever door he came in, that door bolted and not): no step, no siren's wheel, no other ladder.
 // - jeeps: a place on the road where a jeep may stop for good, every so many metres, that he does not get away from as he gets down.
-// - covers: something that stands on a gate's middle, on a lid, before a keepers' gate or where he comes up: a `note`, for where it holds him the others say so.
+// - covers: something that stands on a gate's middle, on a lid, before a keepers' gate or where he comes up: a `note`, to be read and looked at. A body set
+//   down in a block gets out of it by the rules, so the others say nothing of one that lies right on a lid.
 import { spawn } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { deserialize } from 'node:v8'
