@@ -18,9 +18,10 @@ export function asksNow(isle: Isle): Isle {
   const l = LETTERS[isle.letter.open]
   if (!l) return isle
   const day = isle.day + 1, here = comesTo(isle), { beginner, landing } = ASK
-  const first = isle.day === 0, ahead = !first && here > (beginner.from + beginner.aDay * day) * beginner.ahead
+  const first = isle.day === 0, ahead = !first && here > beginner.from + beginner.aDay * day
   const asks = first ? Math.min(landing.most, l.ask + Math.max(0, isle.cashM - landing.overM) * landing.aM) : here * (ahead ? ASK.more + ASK.new * between(day, ASK.newDays) : ASK.least)
   const ask = Math.max(l.ask, five(asks))
+  const times = ask / l.ask, more = ask > l.ask && (ahead || first)
   // LETTERS' days count the one it is opened on.
-  return { ...isle, letter: { ...isle.letter, by: day + (ahead && ask > l.ask ? ASK.days : l.days - 1), ask, paysM: Math.round(l.paysM * Math.min(ASK.pays, ask / l.ask)) } }
+  return { ...isle, letter: { ...isle.letter, by: day + (more && !first ? ASK.days : l.days - 1), ask, paysM: Math.round(l.paysM * Math.min(ASK.pays.most, more ? times * ASK.pays.over : times)) } }
 }

@@ -31,6 +31,8 @@ import { lostHour } from './lost.ts'
 import { ordersCome } from './orders.ts'
 import { readIsle, type AreaReading, type IsleReading } from './reading.ts'
 import { parted } from './names.ts'
+import { comeOn, partyDawn, partyDusk, partySees } from './parties.ts'
+import { partyComes } from './partyAsks.ts'
 import { areaOf, mostEver, withArea, type Area, type Happened, type Isle } from './state.ts'
 import { areaRun, offersOf, setOut } from './walks.ts'
 import type { HeartId } from '../data/areas.ts'
@@ -100,7 +102,7 @@ export const walkOf = (r: IsleRun, area: HeartId): Run | undefined => r.walks.ge
 /** Guests on the island now who are there for this area. */
 export const hereFor = (isle: Isle, read: IsleReading, a: AreaReading): number => (read.guests > 0 ? (isle.guests * a.guests) / read.guests : 0)
 /** Those who would come, less or more by what people say. */
-export const comingTo = (r: Pick<IsleRun, 'isle' | 'tick'>): number => Math.round(readIsle(r.isle).guests * talkOf(r.isle, r.tick))
+export const comingTo = (r: Pick<IsleRun, 'isle' | 'tick'>): number => Math.round(comeOn(r.isle, readIsle(r.isle)) * talkOf(r.isle, r.tick))
 
 /** Whether the clock moves: not while an animal is out, but for the moment people run from it, nor once the big one has come, which begins the same way. */
 export const isleRuns = (r: IsleRun): boolean => (r.escape === null ? !r.cut : r.tick < r.escape.tick + RUN_ESCAPE.beforeTicks)
@@ -166,12 +168,14 @@ function plane(r: IsleRun): void {
   take(r, lettersMet(r.isle))
   // What the night's herds did, or stood already when it was asked for this morning.
   take(r, wishesMet(r.isle))
+  take(r, partySees(r.isle))
 }
 
 /** Nightfall: the letter's date is judged, the night's beds go on the calendar. */
 function dusk(r: IsleRun): void {
   tell(r, { kind: 'dusk', day: r.isle.day + 1 })
   take(r, letterDue(r.isle))
+  take(r, partyDusk(r.isle))
   r.isle = { ...r.isle, nights: [...r.isle.nights, { day: r.isle.day + 1, beds: r.isle.guests, inM: r.inM, outM: r.outM }].slice(-12) }
 }
 
@@ -206,6 +210,10 @@ function dawn(r: IsleRun): void {
   // A wish that is met as it opens is thanked for and never asked: the groom asked for water by a loop that had it (day-2, 2026-12-25).
   take(r, wishesMet(r.isle))
   take(r, givenComes(r.isle))
+  const morn = partyDawn(r.isle)
+  r.isle = morn.isle
+  if (morn.shut) walkOf(r, morn.shut.area)?.shut.set(morn.shut.pen, morn.shut.until)
+  take(r, partyComes(r.isle))
   r.began = r.isle
 }
 
@@ -232,6 +240,7 @@ export function actOn(r: IsleRun, act: AreaAct): AreaOutcome {
   if (r.escape) { const { area, case: c } = r.escape, there = areaOf(out.isle, area)!.site; if (c.pens.some((id) => !penById(there, id))) return { ok: false, refusal: { code: 'out' } } }
   r.isle = parted(r.isle, out.isle)
   take(r, wishesMet(r.isle))
+  take(r, partySees(r.isle))
   walked(r)
   return out
 }

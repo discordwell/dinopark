@@ -8,7 +8,7 @@
 import type { LineCrate } from '../frontback/lineAct.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import type { CaseKind } from '../control/state.ts'
-import { AREAS, DEARER, HEARTS, LETTERS, WILDS, areaSpec, type AreaId, type HeartId, type LetterId, type SpotId, type WishId } from '../data/areas.ts'
+import { AREAS, DEARER, HEARTS, LETTERS, WILDS, areaSpec, type AreaId, type HeartId, type LetterId, type PartyKind, type SpotId, type WishId } from '../data/areas.ts'
 import type { Asked, Whom } from '../data/breeding.ts'
 import type { FenceKind } from '../data/frontBack.ts'
 import type { Copy, Genes, Trait } from '../data/genes.ts'
@@ -207,6 +207,28 @@ export interface Given {
 
 export interface LetterOutcome { readonly id: LetterId; readonly day: number; readonly how: 'met' | 'late' | 'missed' }
 
+/**
+ * Somebody who writes and wants something else than more guests (parties.ts): `nth` of those who ask that way before him, which says who it is. `who`: whom it is about, by
+ * their numbers among the island's kin. `by`: the day by whose night it has to stand, the day of the rail, or the first of the quiet ones.
+ */
+export interface Party {
+  readonly kind: PartyKind
+  readonly nth: number
+  readonly on: number
+  readonly by: number
+  readonly paysM: number
+  readonly who: readonly number[]
+  /** 'sees': one window that looks out on it and on water, or on the two of them; or both from one rail. */
+  readonly how?: 'water' | 'window' | 'rail'
+  /** What the cheapest way to do it cost as it was asked, or what stays away for it, $M; and guests fewer. */
+  readonly costM: number
+  readonly fewer?: number
+  /** 'quiet': the most guests there may be. */
+  readonly most?: number
+  /** He has said yes, and the day is still to come or is on. */
+  readonly yes?: true
+}
+export interface PartyOutcome { readonly kind: PartyKind; readonly day: number; readonly how: 'met' | 'missed' | 'no'; readonly who: readonly number[] }
 /** A day gone by: who slept here that night, and the day's money. */
 export interface Night { readonly day: number; readonly beds: number; readonly inM: number; readonly outM: number }
 
@@ -250,6 +272,9 @@ export interface Isle {
   readonly drawings?: readonly Drawing[]
   /** The letter open: its place in LETTERS, the day by whose night it is due, and what became of those before it. */
   readonly letter: { readonly open: number; readonly by: number; readonly late: boolean; readonly decided: readonly LetterOutcome[]; /** The day it is opened on: the morning after the last was decided (letterNow). */ readonly from?: number; /** What this one asks and pays, set as it was opened (ask.ts); absent: LETTERS' own. */ readonly ask?: number; readonly paysM?: number }
+  /** Who else has written, until it is over; and those before him, the last of them last. */
+  readonly party?: Party
+  readonly parties?: readonly PartyOutcome[]
   /** How many of each heart's wishes are done, in order (WISHES). */
   readonly wishes: Readonly<Partial<Record<HeartId, number>>>
   /** The order a heart asks in where it is another than WISHES': what could not be had when its turn came waits (day.ts askable). */
@@ -308,6 +333,8 @@ export type Happened =
   | { readonly kind: 'seen'; readonly key: number; readonly name: string; readonly at: SpotId }
   | { readonly kind: 'fetched'; readonly key: number; readonly name: string; readonly home: boolean; readonly area: HeartId; /** Its own pen stood empty, and it is in it. */ readonly pen: number | null }
   | { readonly kind: 'letter';readonly id: LetterId; readonly how: LetterOutcome['how'] | 'more'; readonly paidM: number; /** What it had asked. */ readonly ask: number }
+  /** Somebody has written who wants something else than guests; and how it ended: `not`: whoever it was about is not where it could be. */
+  | { readonly kind: 'party'; readonly party: Party; readonly how: 'comes' | PartyOutcome['how'] | 'not' }
   /** A clutch lies on the lamp; `met`: a trait nobody had named till now shows in one of its shells. */
   | { readonly kind: 'laid'; readonly area: HeartId; readonly key: number; readonly species: SpeciesId; readonly parents: readonly [string, string]; readonly met?: Trait }
   /** Nobody chose, and the nurse did: so many went to other parks. */

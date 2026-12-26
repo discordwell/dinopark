@@ -20,21 +20,26 @@ import { WAYS, playWay } from './zoo.ts'
 /** One ask: what was here and what would be by itself as it was opened; `day` 0: never met. */
 interface Asked { readonly id: string; readonly ask: number; readonly paysM: number; readonly opened: number; readonly due: number; readonly had: number; readonly comes: number; day: number; how: string }
 
-function isleAsks(seed: number, way: string, days: number): { readonly rows: readonly Asked[]; readonly big: number; readonly taken: number; readonly guests: readonly number[] } {
-  const rows: Asked[] = []
-  let open = -1, decided = 0
+/** One who wants something else than guests: what it pays, what it costs, and how it ended. */
+interface PartyRow { readonly kind: string; readonly way?: string; readonly on: number; readonly by: number; readonly paysM: number; readonly costM: number; readonly fewer: number; how: string }
+
+function isleAsks(seed: number, way: string, days: number): { readonly rows: readonly Asked[]; readonly big: number; readonly taken: number; readonly guests: readonly number[]; readonly parties: readonly PartyRow[] } {
+  const rows: Asked[] = [], parties: PartyRow[] = []
+  let open = -1, decided = 0, over = 0
   const g = playWise(seed, way, ISLE_WAYS[way]!, days, (r) => {
     const { isle } = r, l = letterNow(isle)
     if (l && isle.letter.open !== open) {
       open = isle.letter.open
       rows.push({ id: l.id, ask: l.ask, paysM: l.paysM, opened: isle.day + 1, due: isle.letter.by, had: Math.round(isle.guests), comes: Math.round(Math.min(comingTo(r), readIsle(isle).guests)), day: 0, how: 'open' })
     }
+    if (isle.party && isle.party.on !== parties.at(-1)?.on) { const p = isle.party; parties.push({ kind: p.kind, ...(p.how ? { way: p.how } : {}), on: p.on, by: p.by, paysM: p.paysM, costM: p.costM, fewer: p.fewer ?? 0, how: 'open' }) }
+    if ((isle.parties?.length ?? 0) > over) { const row = parties[over++]; if (row) row.how = isle.parties!.at(-1)!.how }
     for (; decided < isle.letter.decided.length; decided++) {
       const d = isle.letter.decided[decided]!, row = rows.find((x) => x.id === d.id)
       if (row) { row.how = d.how; row.day = d.how === 'missed' ? 0 : isle.day + 1 }
     }
   })
-  return { rows, big: g.ripe, taken: g.taken, guests: g.rows.map((x) => x.guests) }
+  return { rows, big: g.ripe, taken: g.taken, guests: g.rows.map((x) => x.guests), parties }
 }
 
 function zooAsks(seed: number, way: string): readonly Asked[] {
@@ -53,7 +58,7 @@ function zooAsks(seed: number, way: string): readonly Asked[] {
 const mid = (xs: readonly number[]): number => { const s = [...xs].sort((a, b) => a - b); return s.length ? s[s.length >> 1]! : NaN }
 const of = (xs: readonly number[]): string => { const s = [...xs].sort((a, b) => a - b); return s.length ? `${mid(s)} (${s[Math.floor(s.length * 0.1)]}..${s[Math.min(s.length - 1, Math.floor(s.length * 0.9))]})` : '-' }
 function table(files: readonly string[]): void {
-  const games = files.flatMap((f) => readFileSync(f, 'utf8').split('\n').filter((l) => l.startsWith('{')).map((l) => JSON.parse(l) as { where: string; way: string; seed: number; rows: Asked[]; big?: number; taken?: number; guests?: number[] }))
+  const games = files.flatMap((f) => readFileSync(f, 'utf8').split('\n').filter((l) => l.startsWith('{')).map((l) => JSON.parse(l) as { where: string; way: string; seed: number; rows: Asked[]; big?: number; taken?: number; guests?: number[]; parties?: PartyRow[] }))
   for (const key of [...new Set(games.map((g) => `${g.where} ${g.way}`))]) {
     const own = games.filter((g) => `${g.where} ${g.way}` === key), all = own.flatMap((g) => g.rows), over = all.filter((r) => r.how !== 'open')
     const share = (n: number, m: number): string => `${n} of ${m}${m ? ` (${Math.round((100 * n) / m)}%)` : ''}`
@@ -63,6 +68,8 @@ function table(files: readonly string[]): void {
       const r = all.filter((x) => x.id === id), met = r.filter((x) => x.day > 0)
       if (r.length) console.log([id, r.length, of(r.map((x) => x.ask)), of(r.map((x) => x.had)), of(r.map((x) => x.comes)), of(r.map((x) => x.opened)), of(met.map((x) => x.day)), of(r.map((x) => x.due - x.opened)), of(met.map((x) => x.due - x.day)), met.filter((x) => x.day === x.opened).length, r.filter((x) => x.how === 'late' || x.how === 'bridged').length, r.filter((x) => x.how === 'missed').length, of(r.map((x) => x.paysM))].join(' | '))
     }
+    const wrote = own.flatMap((g) => g.parties ?? [])
+    for (const kind of [...new Set(wrote.map((p) => p.kind))]) { const p = wrote.filter((x) => x.kind === kind), n = (how: string): number => p.filter((x) => x.how === how).length; console.log(`  wants ${kind}: ${(p.length / own.length).toFixed(1)} a game, first on day ${of(p.map((x) => x.on))}; pays ${of(p.map((x) => x.paysM))}, costs ${of(p.map((x) => x.costM))}, guests fewer ${of(p.map((x) => x.fewer))}; met ${n('met')}, missed ${n('missed')}, no ${n('no')}`) }
   }
 }
 

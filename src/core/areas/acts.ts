@@ -31,6 +31,7 @@ import { readIsle, type IsleReading } from './reading.ts'
 import { isLoop, rideGates } from './ride.ts'
 import { LENT_M, dropGround, freeName, fromDraft, groundOf, layPath, lent, newArea, noneLaid, onSite, resortDoor, gateCells, siteDraft } from './site.ts'
 import { asksNow } from './ask.ts'
+import { answered } from './parties.ts'
 import { NO_BROOD, areaOf, areaPriceM, mostEver, withArea, type Area, type Crate, type Flyer, type Isle, type Jar, type Nursery, type Order, type Range, type Resort, type Want, type ZooLeft } from './state.ts'
 
 export type AreaAct =
@@ -99,6 +100,8 @@ export type AreaAct =
   | { readonly do: 'lookout'; readonly area: HeartId; readonly corner: number; readonly turn: Turn; readonly moving?: number }
   /** A step of LOAN taken from the bank, or paid back. */
   | { readonly do: 'loan'; readonly take: boolean }
+  /** Yes or no to one who asks for a day (parties.ts). */
+  | { readonly do: 'party'; readonly yes: boolean }
 
 export type AreaRefusal =
   | Refusal
@@ -212,6 +215,7 @@ export function areaAct(isle: Isle, a: AreaAct): AreaOutcome {
     if (a.take ? isle.loanM + LOAN.stepM > loanMostM(isle) : isle.loanM < LOAN.stepM) return no({ code: 'bank' })
     return pay({ ...isle, loanM: isle.loanM + (a.take ? LOAN.stepM : -LOAN.stepM) }, a.take ? -LOAN.stepM : LOAN.stepM)
   }
+  if (a.do === 'party') { const next = answered(isle, a.yes); return next ? pay(next, 0) : no({ code: 'same' }) }
   if (a.do === 'planes') {
     const next = PLANES.bigger[isle.planes]
     return next ? pay({ ...isle, planes: isle.planes + 1 }, next.priceM) : no({ code: 'most' })
