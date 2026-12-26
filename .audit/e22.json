@@ -1,0 +1,5 @@
+[
+{"f":"src/core/view/runView.ts","a":"import { STAR_ROUND } from '../frontback/rules.ts'\n","b":"import { kinOf } from '../frontback/looksOver.ts'\nimport { STAR_ROUND } from '../frontback/rules.ts'\n"},
+{"f":"src/game/running/runGame.ts","a":"    // Who is about to try its fence is said aloud,","b":"    // Two of a kind in sight of each other, as they first do it where he sees them.\n    const pair = saidOnce.has('kin') ? undefined : called.find((c) => c.to !== undefined && screen.screenOf(c.x, c.z)), [caller, heard] = [pair?.pen, pair?.to].map((id) => penById(run.park, id ?? -1))\n    if (caller && heard && silent()) once('kin', KIN.first(caller.name, heard.name), FB_VIEW.reactSeconds * 1.6)\n    // Who is about to try its fence is said aloud,"},
+{"f":"src/game/running/runGame.ts","a":"IS_OUT, LAB_CLICKED,","b":"IS_OUT, KIN, LAB_CLICKED,"}
+]
