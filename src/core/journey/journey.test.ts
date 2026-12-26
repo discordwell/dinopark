@@ -32,7 +32,7 @@ import { shutOff } from '../breach/wayThrough.ts'
 import { ROAD_GROUND } from './roadLies.ts'
 import { goalsOf, startJourney } from './areas.ts'
 import { legOver, veilOf } from './clock.ts'
-import { layLooseRounds } from '../breach/looseRounds.ts'
+import { layLooseRounds, looseNow } from '../breach/looseRounds.ts'
 import { cutJourney, headedFor, layingOf, layLeg, legAfter, nextLeg, onToLeg } from './legs.ts'
 import { morningsOf } from './morning.ts'
 import { findsOf, metFor } from './finds.ts'
@@ -253,10 +253,10 @@ describe('the night across the island', () => {
   }, 120_000)
 
   // Day-3: "what are the medicine shelves for if nothing in them can be taken while I bleed?" Half the areas had no roll at all.
-  it('has a roll of dressing in every area: where none lies above by its own chance, one in its keepers\' room', () => {
-    const where = Array.from({ length: 12 }, (_, seed) => layLooseRounds({ ...landing.level, seed }).filter((r) => r.what === 'roll').map((r) => (r.zone === undefined ? 'above' : 'below')))
-    expect(where.every((w) => w.length > 0)).toBe(true)
-    expect(new Set(where.flat())).toEqual(new Set(['above', 'below']))
+  it('has a roll of dressing in the keepers\' hall of every area, and in some of them one above as well, by that area\'s own chance', () => {
+    const where = Array.from({ length: 12 }, (_, seed) => { const level = { ...landing.level, seed }; return looseNow({ ...level, loose: layLooseRounds(level) }, landing.breach).filter((r) => r.what === 'roll').map((r) => (r.zone === undefined ? 'above' : 'below')) })
+    expect(where.every((w) => w.includes('below'))).toBe(true)
+    expect(where.some((w) => w.includes('above'))).toBe(true)
   })
 
   // By hand, 2026-12-26: outside the gate of the last area, the one that had looked for him inside trod on one spot, two steps a second, for as long as he stood there.

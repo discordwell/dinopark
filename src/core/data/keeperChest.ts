@@ -8,6 +8,8 @@ export const CHEST = {
   on: true as boolean,
   /** Along its wall and into the room, metres; it is laid after everything else that stands in a hall, near its siren's lever. */
   wide: 1.7, deep: 0.55,
+  /** How close it may stand to another piece and to a corner, and by how much it may come into the ground kept free at a mouth (FURNITURE.clear): the small hall under the high land has no other gap. */
+  clear: { between: 0.06, corner: 0.1, mouth: 0.45 },
   /** What opens, in its own frame (+X along the wall, +Z into the room): the middle of each across, how high his hand goes, and where what is in it lies once it is open. */
   opens: [
     { what: 'door', x: -0.57, high: 1.12, lies: { y: 1.21, z: 0.3 } },
@@ -18,6 +20,8 @@ export const CHEST = {
   seconds: { door: 0.7, drawer: 0.4 },
   /** The tin on its top. */
   tin: { x: 0.3, y: 0.93, z: 0.26 },
+  /** And where the landing's hall has its medicine rack, one lies on the bench of that (keeper.rack). */
+  rack: { x: 0.71, y: 0.97, z: 0.44 },
   /** Two cartridges; one for whoever has `plenty` already as he opens it. */
   rounds: { each: 2, plenty: 7, then: 1 },
   /** How many things there are that somebody left (keeper.chest from 10 on), no two alike in a night's hall. */

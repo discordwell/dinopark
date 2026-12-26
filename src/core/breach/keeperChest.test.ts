@@ -8,16 +8,17 @@ import type { BreachAct } from '../../contract/game.ts'
 import type { ZoneRoom } from '../../contract/room.ts'
 import { advanceBreach } from '../acts/breach.ts'
 import { CHEST } from '../data/keeperChest.ts'
-import { HALL_IDS, HALLS } from '../data/halls.ts'
+import { HALL_IDS } from '../data/halls.ts'
 import { oneNight } from '../testing/oneNight.ts'
 import { tickOf } from '../ids.ts'
 import { chestOf, chestUses, holdsOf, inChests, onChest } from './keeperChest.ts'
+import { furnitureOf } from './roomFurniture.ts'
 import { usableOf } from './usable.ts'
 import { clearBelow } from './roomPlace.ts'
 
 /** The one night's own room, as if it were this area's hall. */
 const night = oneNight('compact')
-const asHall = (hall: ZoneRoom['hall']): BreachAct => ({ ...night, level: { ...night.level, rooms: [{ ...(night.level.rooms![0]! as ZoneRoom), hall }] } }) as BreachAct
+const asHall = (hall: ZoneRoom['hall']): BreachAct => ({ ...night, level: { ...night.level, rooms: night.level.rooms!.map((r, z) => (z === 0 ? { ...r, hall } : r)) } }) as BreachAct
 /** Him before it, `x` along it, looking at it. */
 function before(act: BreachAct, x: number, more: Partial<BreachState> = {}): BreachAct {
   const room = act.level.rooms![0]! as ZoneRoom, chest = chestOf(room)!, b = act.breach
@@ -66,8 +67,18 @@ describe("the cupboard in a keepers' hall", () => {
     expect(usableOf(open.level, open.breach)).toMatchObject({ kind: 'rounds', rounds: { what: 'roll' } })
     expect(press(open).act.breach.hands!.roll).toBe(true)
   })
-  it('has room in every area\'s hall there is', () => {
-    expect(HALL_IDS.length).toBeGreaterThan(5)
-    expect(Object.keys(HALLS).length).toBeGreaterThan(5)
+  it('finds its place in every kind of hall there is, among what is that hall\'s own', () => {
+    for (const hall of HALL_IDS) {
+      const room = asHall(hall).level.rooms![0]! as ZoneRoom, chest = chestOf(room)
+      expect(chest, hall).toBeDefined()
+      expect(clearBelow(room, onChest(chest!, 0, CHEST.deep + 0.6)), hall).toBe(true)
+    }
+  })
+  it('gives the roll on the medicine rack\'s bench to one who bleeds: there it lay for the eye alone', () => {
+    const from = asHall('landing'), rack = furnitureOf(from.level.rooms![0]!).find((f) => f.kind === 'rack')!, b = from.breach
+    const act = { ...from, breach: { ...b, opening: null, phase: 'crossing', armed: true, tick: tickOf(900), hurt: { at: tickOf(890), by: 'fall' }, hands: { ...b.hands!, roll: undefined } as never,
+      player: { ...b.player, at: onChest(rack, CHEST.rack.x, 1.5), yaw: Math.atan2(rack.front.x, rack.front.z), pitch: 0, underground: from.level.rooms![0]!.hatches[0]!.pen, inside: null } } as BreachState } as BreachAct
+    expect(usableOf(act.level, act.breach)).toMatchObject({ kind: 'rounds', rounds: { what: 'roll' } })
+    expect(press(act).act.breach.hands!.roll).toBe(true)
   })
 })

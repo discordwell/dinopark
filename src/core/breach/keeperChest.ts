@@ -19,6 +19,8 @@ import { depthUnder } from './roomPlace.ts'
 /** The ids of what lies in one among what lies loose: over the hand lamps', four to a hall, and under what the fallen leave. */
 const IDS = 820
 const TIN = 3
+/** And of the roll on a medicine rack's bench, one to a hall. */
+const RACKS = 880
 
 /** The one of a hall. */
 export const chestOf = (room: ZoneRoom): Furniture | undefined => (CHEST.on && room.hall !== undefined ? furnitureOf(room).find((f) => f.kind === 'chest') : undefined)
@@ -39,8 +41,9 @@ export function inChests(level: BreachLevel, b: Partial<Pick<BreachState, 'rooms
     const chest = chestOf(room)
     if (chest === undefined) return []
     const floor = floorOf(level, room), facing = exact.atan2(chest.front.x, chest.front.z), { tin } = CHEST
-    const roll: LooseRounds = { id: IDS + zone * 4 + TIN, at: onChest(chest, tin.x, tin.z), zone, on: floor + tin.y, facing: facing + 0.5, what: 'roll', rounds: 0 }
-    return [roll, ...(b.rooms?.zones[zone]?.opened ?? []).flatMap(({ which, rounds }): LooseRounds[] => {
+    const roll = (id: number, by: Furniture, p: { readonly x: number; readonly y: number; readonly z: number }): LooseRounds => ({ id, at: onChest(by, p.x, p.z), zone, on: floor + p.y, facing: facing + 0.5, what: 'roll', rounds: 0 })
+    const rack = furnitureOf(room).find((f) => f.kind === 'rack')
+    return [roll(IDS + zone * 4 + TIN, chest, tin), ...(rack === undefined ? [] : [roll(RACKS + zone, rack, CHEST.rack)]), ...(b.rooms?.zones[zone]?.opened ?? []).flatMap(({ which, rounds }): LooseRounds[] => {
       const { x, lies } = CHEST.opens[which]!
       return rounds === undefined ? [] : [{ id: IDS + zone * 4 + which, at: onChest(chest, x, lies.z), zone, on: floor + lies.y, facing: facing + 0.8, what: 'rounds', rounds }]
     })]

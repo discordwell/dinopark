@@ -91,22 +91,25 @@ function lay(room: RoomLevel): Furniture[] {
   const chest: readonly Laid[] = room.hall === undefined || !CHEST.on ? [] : [['chest', { wide: CHEST.wide, deep: CHEST.deep, behind: 0, by: 'lever' }]]
   for (const [kind, spec, which] of [...kinds, ...chest]) {
     let best: { piece: Furniture; cost: number } | null = null
+    // The cupboard, the last to be laid, finds its gap to a hand's breadth, close by what stands there and by a mouth's own frame.
+    const last = kind === 'chest', between = last ? CHEST.clear.between : F.clear.between, corner = last ? CHEST.clear.corner : F.clear.corner, by = last ? CHEST.clear.mouth : 0
+    const free = open.map((o, i) => (i === 0 ? o : { min: { x: o.min.x + by, z: o.min.z + by }, max: { x: o.max.x - by, z: o.max.z - by } }))
     for (const s of sidesOf(room)) {
       // The wall a hall's siren stands against is the hall's own from corner to corner.
       if (own !== undefined && s.o.x * toSiren.x + s.o.z * toSiren.z > 0.5) continue
       const middle = on(c, s.o, s.reach)
       const u = rightOf(s.o)
       const front = { x: -s.o.x, z: -s.o.z }
-      const reach = s.long - F.clear.corner - spec.wide / 2
-      for (let t = -reach; t <= reach + 1e-9; t += 0.5) {
+      const reach = s.long - corner - spec.wide / 2
+      for (let t = -reach; t <= reach + 1e-9; t += last ? 0.1 : 0.5) {
         const at = on(middle, u, t)
         const [from, to] = [t - spec.wide / 2, t + spec.wide / 2]
         // Its floor, in the room or behind the wall (the bay).
         const box = boundsOf(on(at, u, -spec.wide / 2), on(on(at, u, spec.wide / 2), front, spec.deep > 0 ? spec.deep : 0.1))
         const behind = spec.behind > 0 ? boundsOf(on(at, u, -spec.wide / 2), on(on(at, u, spec.wide / 2), front, -spec.behind)) : null
-        if (open.some((o) => apart(o, box) <= 0) || apart(machine, box) < F.clear.machine) continue
+        if (free.some((o) => apart(o, box) <= 0) || apart(machine, box) < F.clear.machine) continue
         if (stands.some((o) => apart(o, box) < F.clear.stands)) continue
-        if (out.some((f) => (f.wall === s.name && from < f.to + F.clear.between && to > f.from - F.clear.between) || (f.box !== null && spec.deep > 0 && apart(f.box, box) < F.clear.between))) continue
+        if (out.some((f) => (f.wall === s.name && from < f.to + between && to > f.from - between) || (f.box !== null && spec.deep > 0 && apart(f.box, box) < between))) continue
         if (behind !== null && legs.some(([a, b]) => apart(behind, boundsOf(a, b)) < F.clear.tunnel)) continue
         const near = anchors[(kind === 'own' || kind === 'chest' ? undefined : turn[kind]) ?? spec.by]()
         const cost = near.length === 0 ? -distance(at, room.lever.at) : Math.min(...near.map((p) => distance(at, p)))

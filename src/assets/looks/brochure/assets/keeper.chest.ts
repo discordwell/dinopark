@@ -135,7 +135,7 @@ const LEFT: readonly ((m: Cut) => void)[] = [
 export default define('keeper.chest', (press, variant) => {
   const piece = (draw: (m: Cut) => void) => { const m = new Cut(press); draw(m); return m.finish(false) }
   if (variant >= 10) return instance(piece(LEFT[(variant - 10) % LEFT.length]!))
-  if (variant <= 0) return instance(piece(body))
+  if (variant <= 0) return instance(piece(body), { open: 1 }, () => {})
   const root = new Group(), part = piece(variant === 1 ? leaf : drawer), x = variant === 1 ? G.left + 0.005 : CHEST.opens[variant === 2 ? 1 : 2].x
   part.position.set(x, 0, G.deep)
   root.add(part)
