@@ -56,6 +56,27 @@ export function dueOut(r: IsleRun, quiet: number): { readonly area: HeartId; rea
   return { ...next, held: isle.outs === 0 ? untried(site, next.case.pens, held) : heldBy(site, next.case.pens, held, throwsOf(isle.seed, r.tick)) }
 }
 
+export interface Goes { readonly area: HeartId; readonly pen: number }
+const follows = new WeakMap<Isle, readonly Goes[]>()
+/** Who goes the same day after the one that nextOut names, in their order (running/escapes.ts thenNow): before the first is out on the island a new electric fence holds for certain. */
+export function thenOut(isle: Isle, tick: number): readonly Goes[] {
+  if (isle.outs > 0) return []
+  let all = follows.get(isle)
+  if (all) return all
+  const named = nextOut(isle, tick), out: Goes[] = []
+  let at = isle, next = named
+  for (let i = 0; next && i <= RUN_ESCAPE.heldBefore; i++) {
+    const { area, case: c } = next, held = untried(areaOf(isle, area)!.site, c.pens, hasHeldIn(at, area))
+    if (held === null) break
+    at = { ...at, holds: [...(at.holds ?? []), { area, pen: held, tick, kind: c.kind, met: isle.met.length }], lastOut: { area, pen: held } }
+    next = drawn(at, tick)
+    const already = (pen: number, on: HeartId): boolean => [...(named?.case.pens.map((p) => ({ area: named.area, pen: p })) ?? []), ...out].some((x) => x.area === on && x.pen === pen)
+    for (const pen of next?.case.pens ?? []) if (!already(pen, next!.area)) out.push({ area: next!.area, pen })
+  }
+  follows.set(isle, (all = out))
+  return all
+}
+
 const comes = new WeakMap<Isle, { readonly shut: number; readonly out: { readonly area: HeartId; readonly case: Case } | null }>()
 /**
  * The escape the island would have now, by its pens, its fences and its hunger: an area by its pens' chances and a throw

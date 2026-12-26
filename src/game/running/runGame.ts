@@ -26,7 +26,7 @@ import { cashOf, type Run, type RunEvent, type Timed } from '../../core/running/
 import { rodeIn } from '../../core/running/ride.ts'
 import { stationBy } from '../../core/frontback/lineAct.ts'
 import { drawsOf, gateOf, walkTo, wayTo } from '../../core/running/sights.ts'
-import { animalView, askView, betweenAsks, billRows, byNow, calendarOf, closingView, crossedOut, gateSays, guestSays, handSays, offerView, pathSays, shortOf, thoughtSays, threatView, threatensView, whyToday, type Says } from '../../core/view/runView.ts'
+import { animalView, askView, betweenAsks, billRows, byNow, calendarOf, closingView, crossedOut, gateSays, guestSays, handSays, keeperIn, offerView, pathSays, shortOf, thoughtSays, threatView, threatensView, wellOf, whyToday, type Says } from '../../core/view/runView.ts'
 import { NO_ROOM, BACK_HOME, CLOSING_LINE, FENCE_HELD, FIRST_STAR_IS, IS_OUT, LAB_CLICKED, LAND_BACK, LANES_COME, LANES_PAID, NOBODY_ASKS, LOBBY_SAYS, PASS, POINTED, RUN_FIRST, RUN_NEED, SALE_FIRST, SEALED, SALE_SAYS, SOLD, STAMP_UNDER, THREAT_IS, THREAT_POINTED, WITH_THE_POST, asName, namesOf } from '../../core/view/runWords.ts'
 import { bestTurn, litFor } from '../../core/view/bestTurn.ts'
 import { COUNCIL_SAYS, LETTER_WAITS, closingSays, type Told } from '../../core/view/councilView.ts'
@@ -1217,7 +1217,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     }
     const ghost = free && held && frame.hand && hover !== null ? { hand: handKey(held, turn), corner: frame.hand.corner, cell: hover } : null
     const t = ofDay(run.tick)
-    const poses = animals.frame(run, life, rides.trains(), seconds, rides.glass())
+    const dial = threatView(run, quiet), poses = animals.frame(run, life, rides.trains(), seconds, rides.glass(), dial?.soon ? dial.pens : [])
     // On the town's last day some of them are not in their pens.
     const frac = paused ? 0 : Math.min(1, owed), slow = eveningPace(run) !== null, goes = walk.frame(run, frac, life, screen.half(), poses, lastTrain)
     walkers = goes?.walkers ?? []
@@ -1257,7 +1257,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       over_.spark(s.x, s.z)
       sound?.play('relay.breaker', 0.8, { at: s })
       sound?.play('park.gasp', 0.35)
-      if (p) { sound?.cry(p.species, 'roar', s.x, s.z); voice.say(FENCE_HELD(p.name), FB_VIEW.reactSeconds * 1.6) }
+      if (p) { sound?.cry(p.species, 'roar', s.x, s.z); voice.say([FENCE_HELD(p.name), wellOf(park, [p.id], 'wanted') ?? ''].join(' ').trim(), FB_VIEW.reactSeconds * 1.8) }
     }
     // Crossed out on the ground while his line speaks of it, or its pen is clicked, and not under some other line (day-2: "never understood the red X by the lab").
     const speaksOfIt = !spoken.quiet && words === needSays() && need.kind === 'eye' && !screen.speaks() && screen.reacting() === null
@@ -1275,7 +1275,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     const shownPen = free && !held && inspecting !== null ? penById(park, inspecting) : undefined
     const corner = shownPen ? screen.screenOf((xOf(shownPen.corner) + sideOf(shownPen)) * M, yOf(shownPen.corner) * M) : null
     if (screen.staysWith() !== null && screen.staysWith() !== shownPen?.id) screen.stayWith(null, held !== null || garden.holding() !== null || rides.holding())
-    card.frame(shownPen ? animalView(run, shownPen.id, animals.doing(shownPen.id), frame) : null, corner, screen.staysWith() !== null, hud.panels[0]!.getBoundingClientRect().bottom + 6, naming !== null, [...hud.right, ...overlay.querySelectorAll<HTMLElement>('.fb-pal')])
+    card.frame(shownPen ? animalView(run, shownPen.id, animals.doing(shownPen.id), frame, 0, keeperIn(run, quiet, shownPen.id)) : null, corner, screen.staysWith() !== null, hud.panels[0]!.getBoundingClientRect().bottom + 6, naming !== null, [...hud.right, ...overlay.querySelectorAll<HTMLElement>('.fb-pal')])
     // What the click would do, under the ground it would do it to.
     const inHand = free && frame.hand ? frame.hand : null
     const cornerAt = (i: number, j: number): { x: number; y: number } | null => (inHand ? screen.screenOf((xOf(inHand.corner) + i * inHand.side) * M, (yOf(inHand.corner) + j * inHand.side) * M) : null)
@@ -1296,8 +1296,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     const gone = free ? lastSold(run.park) : null, list = overlay.querySelector('.fb-pal')?.getBoundingClientRect()
     if (free) sold.frame(gone, () => gone?.priceM ?? 0, (list?.right ?? 0) + 8, hud.panels[0]!.getBoundingClientRect().bottom + 6)
     if (inspecting !== null || rides.showing() || evening.isOpen()) threatens.close()
-    const threat = free ? threatView(run, quiet) : null
-    threatens.frame(threat && { says: threat.says, next: threat.pens.map(String), of: (key) => { const v = threatensView(run, Number(key)); return v && { key, ...v } } }, innerWidth - hud.right[0]!.getBoundingClientRect().left + 8, hud.panels[0]!.getBoundingClientRect().bottom + 6)
+    const threat = free ? dial : null
+    threatens.frame(threat && { says: threat.says, well: threat.well, next: [...threat.pens, ...threat.then].map(String), of: (key) => { const v = threatensView(run, Number(key)); return v && { key, ...v } } }, innerWidth - hud.right[0]!.getBoundingClientRect().left + 8, hud.panels[0]!.getBoundingClientRect().bottom + 6)
     if (stamped && clock > stamped.until) stamped = null
     const closing = closingShown ? closingView(run) : null
     const shut = shutOf(park)

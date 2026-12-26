@@ -1,8 +1,8 @@
 /**
  * How the zoo's animals live in their pens while it runs (R270), drawn only: no rule reads it. Each has its own day: it
  * grazes or prowls, drinks at its pool, rests by its trees, comes over when a crowd stands at its platform and calls to
- * them, trots to its rack when the keepers bring the feed, walks up and down its back fence when nobody does, and sleeps
- * through the night. What it is about is said on its card, so what a player reads is what he sees it do.
+ * them, trots to its rack when the keepers bring the feed, walks up and down its back fence when nobody does, looks out over
+ * its fence while it is the next to go for it (R387), and sleeps through the night. What it is about is said on its card, so what a player reads is what he sees it do.
  */
 import { habitatPlaces } from '../../assets/looks/brochure/assets/ground.exhibit.ts'
 import type { ClipName } from '../../contract/asset-names.ts'
@@ -25,8 +25,8 @@ import { cellCentre } from '../builder/fbScene.ts'
 import type { AnimalPose } from '../builder/roam.ts'
 
 export interface Life {
-  /** Everyone `seconds` of the zoo's life on. `trains`: those that run now, the empty one by the page's own time (`page`). */
-  frame(run: Run, seconds: number, trains?: readonly TrainNow[], page?: number, glass?: readonly GlassNow[]): Map<string, AnimalPose>
+  /** Everyone `seconds` of the zoo's life on. `trains`: those that run now, the empty one by the page's own time (`page`). `over`: whom THREAT names, while they can go for their fence at any hour. */
+  frame(run: Run, seconds: number, trains?: readonly TrainNow[], page?: number, glass?: readonly GlassNow[], over?: readonly number[]): Map<string, AnimalPose>
   /** What it is about, and whether it is still on its way to it. */
   doing(pen: number): { readonly what: Doing; readonly there: boolean } | null
   /** Animals that called to their platform in this frame. */
@@ -54,6 +54,8 @@ const CHARGES = 17
 const TURNS_BY = 2.6
 /** People at a platform that are a crowd to it. */
 const CROWD = 8
+/** How often one that THREAT names turns from anything else to its fence. */
+const GAZES = 0.65
 /** A keeper's round is a fresh meal for this long, in seconds. */
 const MEAL = 14
 /** The hours it is up. */
@@ -77,6 +79,8 @@ interface Animal {
   last: Doing | null
   /** Where it goes for its fence. */
   tryAt?: Place
+  /** It is one of those that THREAT names. */
+  over?: boolean
 }
 
 const M = CELL_WORLD_METRES
@@ -146,6 +150,13 @@ export function createLife(): Life {
         a.left = 0.35
         break
       }
+      // Where it will go for it, and looking the same way.
+      case 'gazes': {
+        const g = a.tryAt ?? seenSide(p)
+        a.goal = place(p, g.x, g.z, { x: g.x + (g.x - 0.5) * 2, z: g.z + (g.z - 0.5) * 2 })
+        a.left = 6 + r.next() * 5
+        break
+      }
       case 'stung': {
         const g = a.tryAt ?? seenSide(p)
         a.goal = place(p, 1 - g.x, 1 - g.z, g)
@@ -186,6 +197,7 @@ export function createLife(): Life {
     if (theirs && run.tick < theirs.from && run.shut.has(p.id)) { if (a.doing !== 'shows' || a.rng.next() < 0.5) return 'shows' }
     else if (run.shut.has(p.id) || run.park.broken.includes(p.id)) return 'hides'
     if (hungry && (a.last !== 'paces' || a.rng.next() < 0.7)) return 'paces'
+    if (a.over && !hungry && a.doing !== 'gazes' && a.rng.next() < GAZES) return 'gazes'
     if (looking >= CROWD && a.doing !== 'shows' && a.rng.next() < 0.75) return 'shows'
     // As it was born: a fierce one is up and about, along its fence and back; a gentle one goes to whoever is there.
     const temper = along(p.genes, 'temper')
@@ -205,6 +217,7 @@ export function createLife(): Life {
       case 'drinks':
       case 'eats':
       case 'grazes': return 'eat'
+      case 'gazes': return small ? 'listen' : 'idle'
       case 'shows': return a.calls > 0 ? 'warn' : small ? 'listen' : 'idle'
       case 'prowls': return small ? 'sniff' : 'idle'
       case 'sleeps': return small ? 'sleep' : p.species === 'gallimimus' ? 'stunned' : 'stunHold'
@@ -214,7 +227,7 @@ export function createLife(): Life {
   const tried = new Map<number, Place | undefined>()
 
   return {
-    frame(run, seconds, trains = [], page = seconds, glass = []) {
+    frame(run, seconds, trains = [], page = seconds, glass = [], over = []) {
       beside.begin()
       atGlass.begin()
       const through = new Map(glass.map((g) => [g.tunnel.place.id, g] as const))
@@ -244,7 +257,8 @@ export function createLife(): Life {
           tried.delete(p.id)
           begin(a, park, p, 'tries')
         }
-        const crowd = looking.get(p.id) ?? 0, hungry = sights.get(p.id)?.lack === 'bowl'
+        const crowd = looking.get(p.id) ?? 0, hungry = sights.get(p.id)?.lack === 'bowl', begins = over.includes(p.id) && !a.over
+        a.over = over.includes(p.id)
         const hour = hourAt(run.tick), night = hour < UP || hour > DOWN
         const fenced = a.doing === 'tries' || a.doing === 'stung', window = through.get(p.id)
         // A ride through its very home calls it to the glass (R351); between two of them it lives on its own side of that.
@@ -272,11 +286,11 @@ export function createLife(): Life {
           continue
         }
         // Its feed, the night and the morning call it away from anything.
-        const want: Doing | null = fenced ? null : night ? 'sleeps' : a.doing === 'sleeps' ? next(run, a, p, crowd, hungry) : time < a.fedTo && a.doing !== 'eats' ? 'eats' : null
+        const want: Doing | null = fenced ? null : night ? 'sleeps' : a.doing === 'sleeps' ? next(run, a, p, crowd, hungry) : time < a.fedTo && a.doing !== 'eats' ? 'eats' : begins && !hungry && a.doing !== 'hides' ? 'gazes' : null
         if (want && want !== a.doing) begin(a, park, p, want)
         const { goal } = a
         const dx = goal ? goal.x - a.x : 0, dz = goal ? goal.z - a.z : 0, d = Math.hypot(dx, dz)
-        const step = (a.doing === 'tries' ? CHARGES : a.doing === 'stung' ? CHARGES * 0.7 : a.doing === 'eats' || a.doing === 'paces' || a.doing === 'tramps' ? TROTS : WALKS) * (1 + 0.14 * along(p.genes, 'temper')) * seconds
+        const step = (a.doing === 'tries' ? CHARGES : a.doing === 'stung' ? CHARGES * 0.7 : a.doing === 'eats' || a.doing === 'paces' || a.doing === 'tramps' || a.doing === 'gazes' ? TROTS : WALKS) * (1 + 0.14 * along(p.genes, 'temper')) * seconds
         const turnTo = (to: number): void => {
           const by = Math.atan2(Math.sin(to - a!.facing), Math.cos(to - a!.facing)), most = TURNS_BY * seconds
           a!.facing += Math.max(-most, Math.min(most, by))

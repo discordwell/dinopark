@@ -169,6 +169,7 @@ export const DOING_SAYS: Readonly<Record<Doing, string>> = {
   shows: 'Looking at the people',
   paces: 'Pacing the back fence, hungry',
   tramps: 'Up and down its fence, head low',
+  gazes: 'Looking out over its fence',
   sleeps: 'Asleep',
   hides: 'Keeping away from everybody',
   beside: 'Off after the train!',
@@ -183,6 +184,7 @@ export const GOING_SAYS: Readonly<Partial<Record<Doing, string>>> = {
   rests: 'Off to the shade',
   scratches: 'Off for a scratch',
   shows: 'Coming over to look',
+  gazes: 'Off to its fence',
   sleeps: 'Off to bed',
 }
 
@@ -197,6 +199,7 @@ export const RAIL_SAYS: Readonly<Record<Doing, readonly ((pen: string) => string
   shows: [() => 'It looked right at me!', (p) => `Hello, ${p}!`, () => 'It waved! With its tail.'],
   paces: [() => 'Up and down, up and down.', (p) => `Poor ${p}. When did it eat?`],
   tramps: [() => 'I would not go in there.', (p) => `${p} doesn’t like us.`],
+  gazes: [() => 'What is it looking at?', (p) => `${p}! We are over here!`, () => 'There is nothing over there.'],
   sleeps: [() => 'Shh.', () => 'It snores!'],
   hides: [(p) => `Where is ${p}?`, () => 'It doesn’t want to come out.'],
   tries: [() => 'Is it meant to do that?', (p) => `${p}, no!`],
@@ -409,6 +412,14 @@ export const THREAT_SAYS: Readonly<Record<Restless | 'none' | 'rest' | 'both' | 
   /** Two that go for two reasons. */
   both: (p) => `Next to try the fence: ${both(p)}.`,
   none: () => 'Nothing to get out yet.',
+}
+/** Who goes after the one THREAT names, on a day on which its new fence holds it (R387). */
+export const THREAT_THEN = (pens: readonly string[]): string => ` After that it would be ${pens.length > 1 ? `${pens.slice(0, -1).join(', then ')} and then ${pens.at(-1)}` : pens[0]}.`
+/** 2026-12-26, R387: "She is well. She wants to see the other side." What a keeper says of one that goes for its fence where nothing is wrong with it, and no more than that. */
+export const WELL = {
+  wants: (p: readonly string[]): string => `A keeper: “${both(p)} ${p.length > 1 ? 'are well. They want' : 'is well. It wants'} to see the other side.”`,
+  /** Once it has tried. */
+  wanted: (p: readonly string[]): string => `A keeper: “${both(p)} ${p.length > 1 ? 'are well. They' : 'is well. It'} only wanted to see the other side.”`,
 }
 /** The needle in its own few words: pointed at, and the advisor's once, on the first day it stands there. */
 export const THREAT_IS = 'THREAT is how near the next animal is to getting out. Click it.'
