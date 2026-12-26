@@ -71,14 +71,17 @@ export function stepTunnels(level: BreachLevel, b: BreachState, areas: number, e
   if (hatch === null) return { ...b, rooms: { ...rooms, below: { met: below.met, stood: below.stood, things: below.things } } }
   if (was.at !== hatch) {
     const h = room.hatches[hatch]!, long = tunnelMetres(h), out = here === null || here.metres < long / 2, things = [...below.things], cards = decks(level, room, below, things)
+    // R377: with the last siren wound it is quiet down there, but for one thing.
+    const last = room.siren === 'nobody' && rooms.zones[z!]!.thrownAt !== undefined
+    if (last && out && !below.met.includes('goes') && long >= HAPPENS.goes.least && !things.some((t) => t.what === 'goes')) things.push({ hatch, what: 'goes', metres: Math.max(HAPPENS.goes.from, long * HAPPENS.goes.share), out })
     const laidHere = things.filter((t) => t.what !== 'stands' && t.what !== cards.own && t.what !== 'over').length
-    let may = Math.ceil((cards.happens.length + laidHere) / Math.max(1, areas)) - laidHere, last: 'happens' | 'stands' = 'stands', { own } = cards
+    let may = Math.ceil((cards.happens.length + laidHere) / Math.max(1, areas)) - laidHere, lately: 'happens' | 'stands' = 'stands', own = last ? null : cards.own
     for (let m = HAPPENS.first as number; m <= long - HAPPENS.end; m += HAPPENS.every) {
       const metres = out ? m : long - m
       if (things.some((t) => t.hatch === hatch && Math.abs(t.metres - metres) < 14)) continue
-      const happens: Happens | undefined = own ?? (cards.happens.length > 0 && (cards.stands.length === 0 || (may > 0 && last === 'stands')) ? cards.happens.shift() : undefined)
-      if (happens !== undefined) { if (own === null) may--; own = null; last = 'happens'; things.push({ hatch, what: happens, metres, out }) }
-      else if (cards.stands.length > 0) { last = 'stands'; things.push({ hatch, what: 'stands', piece: cards.stands.shift()!, metres, out }) }
+      const happens: Happens | undefined = own ?? (!last && cards.happens.length > 0 && (cards.stands.length === 0 || (may > 0 && lately === 'stands')) ? cards.happens.shift() : undefined)
+      if (happens !== undefined) { if (own === null) may--; own = null; lately = 'happens'; things.push({ hatch, what: happens, metres, out }) }
+      else if (cards.stands.length > 0) { lately = 'stands'; things.push({ hatch, what: 'stands', piece: cards.stands.shift()!, metres, out }) }
       else break
     }
     below = { met: below.met, stood: below.stood, things, at: hatch, ...(here === null ? { looks: true as const } : {}) }
@@ -104,6 +107,12 @@ export function stepTunnels(level: BreachLevel, b: BreachState, areas: number, e
 /** What is going on in the tunnel he is in, or stands in it: with the seconds since he came to it, null while he has not. */
 export const thingsIn = (b: Pick<BreachState, 'rooms' | 'tick'>, hatch: number): readonly (TunnelThing & { readonly for: number | null })[] =>
   (b.rooms?.below?.things ?? []).filter((t) => t.hatch === hatch).map((t) => ({ ...t, for: t.since === undefined ? null : (b.tick - t.since) / TICK_HZ }))
+
+/** R377: seconds since they began to go over the tunnel he is in, or null. */
+export function goesOver(b: Pick<BreachState, 'rooms' | 'tick'>): number | null {
+  const at = b.rooms?.below?.at, t = at === undefined ? undefined : thingsIn(b, at).find((x) => x.what === 'goes')
+  return t === undefined || t.for === null || t.for > HAPPENS.over.goes ? null : t.for
+}
 
 /** Where the barrow stands `t.for` seconds after it began to roll out of the dark, close by one wall, and the way its handle and its lantern look, toward him. It comes slower as it comes. */
 export function cartAt(h: ZoneHatch, t: TunnelThing & { readonly for: number | null }): { readonly at: Vec2; readonly way: Vec2 } {

@@ -21,6 +21,8 @@ export type Happens =
   | 'cart'
   /** A telephone on the wall rings till he stands before it. */
   | 'phone'
+  /** R377: after the night's last siren, and then alone: all of them go over him, from one side to the other, the way to the gate; and it is quiet again. */
+  | 'goes'
 
 /** The area's own, which its first long tunnel has. */
 export const AREAS_OWN: Readonly<Partial<Record<HeartId, Happens>>> = { landing: 'paces', hatchery: 'scurry' }
@@ -33,8 +35,18 @@ export const HAPPENS = {
   every: 58,
   end: 12,
   /** How near he has to come for it, along the tunnel, and how long it goes on. */
-  near: { stands: 5, over: 6, paces: 3, scurry: 3, dark: 4, knock: 6, steam: 7, speaker: 9, cart: 19, phone: 22 },
-  over: { over: 7, paces: 14, scurry: 9, dark: 7.4, knock: 9, steam: 9, speaker: 6.5, cart: 3.6, phone: 60 },
+  near: { stands: 5, over: 6, paces: 3, scurry: 3, dark: 4, knock: 6, steam: 7, speaker: 9, cart: 19, phone: 22, goes: 4 },
+  over: { over: 7, paces: 14, scurry: 9, dark: 7.4, knock: 9, steam: 9, speaker: 6.5, cart: 3.6, phone: 60, goes: 17.5 },
+  /**
+   * All of them over him: seconds after it began, how far short of him or past him on their way (metres), and who: the many on light feet, the heavy ones, and the one time something larger. The lamps by him give at `lamps`, and the
+   * ground at `shakes` [seconds, how hard]. It is so far down the tunnel he goes out by, as a share of it, and no nearer the door than `from`.
+   */
+  goes: {
+    share: 0.3, from: 9, least: 20,
+    over: [[0, -40, 'pack', 0.8], [1.5, -31, 'herd', 0.8], [2.7, -24, 'pack', 1], [3.7, -17, 'herd', 1], [4.9, -10, 'pack', 1], [5.8, -4, 'herd', 1.15], [7, 1, 'looks', 1.1], [7.6, 5, 'pack', 1], [8.8, 9, 'herd', 1.15], [10.1, 17, 'pack', 1], [11.3, 25, 'herd', 1], [13, 34, 'pack', 0.9], [14.6, 44, 'herd', 0.8]] as readonly (readonly [at: number, ahead: number, who: 'pack' | 'herd' | 'looks', loud: number])[],
+    lamps: [[5.9, 6.05], [7.02, 7.3], [8.3, 8.42], [9.7, 9.86]] as readonly (readonly [number, number])[], lampMetres: 22,
+    shakes: [[5.8, 0.4], [7, 0.85], [8.3, 0.7], [9.4, 0.55], [10.6, 0.35]] as readonly (readonly [number, number])[],
+  },
   /** The dark: how far ahead the first lamp goes, seconds from one to the next, how long until the first comes back. */
   dark: { ahead: 30, each: 0.36, back: 5.4 },
   /** How far the barrow rolls; how near the telephone lets him come. */
