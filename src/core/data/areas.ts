@@ -406,7 +406,7 @@ export const HOLD = {
  * place builds it now and pays for the hurry, in place of watching the money come in. Bills never take the cash more than
  * `owedMostM` under nothing: what is over that nobody is paid, so a poor day is never the end (the bank, or an animal sold, brings it back).
  */
-export const LOAN = { stepM: 10, owedMostM: 10, mostM: [40, 50, 60, 80, 100] as const, dayShare: 0.035 } as const
+export const LOAN = { stepM: 10, owedMostM: 10, mostM: [40, 50, 60, 80, 100] as const, /** Or once so many guests have been here on one day: it was the letters' own numbers (R378). */ guests: [40, 100, 140, 165] as const, dayShare: 0.035 } as const
 
 /**
  * What he gave in the zoo's last year turns up (given.ts): the first on this many days after the landing, then one every so many. The film's star is
@@ -441,7 +441,10 @@ export const ISLE_DAY = {
   atRail: 10,
 } as const
 
-/** The letters: guests in beds, within `days` of the day it is opened. [07 rule 9, dates from the last letter] */
+/**
+ * The letters: guests in beds, within `days` of the day it is opened. [07 rule 9, dates from the last letter] Since R378 these are the least a letter asks: what it does ask
+ * is set as it is opened (ASK, core/areas/ask.ts).
+ */
 export type LetterId = 'council' | 'tourism' | 'paper' | 'investors' | 'airline' | 'television' | 'cruise' | 'record'
 export const LETTERS: readonly { readonly id: LetterId; readonly ask: number; readonly days: number; readonly paysM: number }[] = [
   { id: 'council', ask: 40, days: 4, paysM: 14 },
@@ -455,10 +458,26 @@ export const LETTERS: readonly { readonly id: LetterId; readonly ask: number; re
   { id: 'cruise', ask: 400, days: 14, paysM: 38 },
   { id: 'record', ask: 500, days: 16, paysM: 50 },
 ]
+/**
+ * What a letter asks of one who is ahead (R378). day-3, 2026-12-25: 40, 100, 140 and 165 were each met on the day they came, "they do not move me at all"; of 389 letters of
+ * three scripted players none was missed (tools/play/wise/asks.ts). So it goes by what is here as it is opened, and its date is on the strip of days. [measured by the same tool]
+ */
+export const ASK = {
+  /** A beginner's guests by the day he is on; up to `ahead` times as many the letter is LETTERS' own, with its days. */
+  beginner: { from: 50, aDay: 7, ahead: 1.2 },
+  /** But never fewer than so many times those who are here: a letter is not met by itself on its first morning. */
+  least: 1.1,
+  /** Of one who is ahead: so many times those who are here, more while the island is new, by the night of the day so many on. */
+  more: 1.18, new: 0.3, newDays: [4, 7], days: 3,
+  /** The landing's own goes by the purse he lands with: over `overM` so many guests for each $M, up to `most`. */
+  landing: { overM: 60, aM: 1.1, most: 110 },
+  /** It pays as many times its own as it asks times its own, up to this. */
+  pays: 2,
+} as const
 /** How soon the island brings the next new thing by itself (core/areas/pace.ts), in hours of its clock: once the last has been looked at, or where it was not. And from how much money each is spoken of. [guess, from two players' days] */
 export const PACE = { lookedHours: 5, stoodHours: 12, drawingFromM: 16, gondolaFromM: 14, areaOverM: 4 } as const
-/** A letter's date missed: more days once, and less money when it is met. [zoo] */
-export const LATE = { days: 2, share: 0.6 } as const
+/** A letter's date missed by no more than `near` of its number: more days once, and less money when it is met. [zoo] */
+export const LATE = { days: 2, share: 0.6, near: 0.1 } as const
 
 /** What the people who run each heart ask for, one thing at a time, each a thing to place (wishes.ts). $M when it is done. */
 export type WishId =
@@ -553,7 +572,8 @@ export const BIG_ONE = {
   areas: 4,
   /** Things of the player's own (pens, resorts, ranges, a loop) that make an area built. */
   built: 4,
-  letters: 4,
+  /** Or, since a letter asks what it does of whoever is ahead (R378), so many guests on one day, from so many days on: what the fourth letter had come to. */
+  letters: 4, guests: 165, from: 4,
   hunters: 2,
   /** From this day on it is enough that the landing is built and something hunts: whoever keeps a small island has his night too. */
   late: 28,

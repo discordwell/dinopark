@@ -56,8 +56,8 @@ const heldThere = thing<NonNullable<Isle['holds']>[number]>({ area: heart, pen: 
 const wish: Shape<WishId> = oneOf<WishId>(...Object.values(WISHES).flatMap((all) => all.map((w) => w.id)))
 const letter = namesOf<LetterId>({ council: 1, tourism: 1, paper: 1, investors: 1, airline: 1, television: 1, cruise: 1, record: 1 })
 export const isleShape: Shape<Isle> = thing<Isle>({
-  seed: num, day: num, cashM: num, loanM: num, guests: num, planes: num, town: bool, areas: list(area), crates: list(priced(crate, (c) => FB_SPECIES[c.species].priceM), 'animal'), nextCrate: num, gondola: maybe(thing<LineCrate>(lineCrate)), drawings: maybe(list(drawing)),
-  letter: thing<Isle['letter']>({ open: num, by: num, late: bool, decided: list(thing<LetterOutcome>({ id: letter, day: num, how: oneOf('met', 'late', 'missed') })), from: maybe(num) }),
+  seed: num, day: num, cashM: num, loanM: num, guests: num, planes: num, most: maybe(num), town: bool, areas: list(area), crates: list(priced(crate, (c) => FB_SPECIES[c.species].priceM), 'animal'), nextCrate: num, gondola: maybe(thing<LineCrate>(lineCrate)), drawings: maybe(list(drawing)),
+  letter: thing<Isle['letter']>({ open: num, by: num, late: bool, decided: list(thing<LetterOutcome>({ id: letter, day: num, how: oneOf('met', 'late', 'missed') })), from: maybe(num), ask: maybe(num), paysM: maybe(num) }),
   wishes: recordOf(namesOf<HeartId>(WISHES), num), order: maybe(recordOf(heart, list(wish))), asks: recordOf(heart, num), nights: list(thing<Night>({ day: num, beds: num, inM: num, outM: num })), shut: list(thing<Isle['shut'][number]>({ area: heart, pen: num, until: num })),
   talk: later(orNull(talk), null), met: list(caseKind), outs: num, holds: maybe(list(heldThere)), lastOut: later(orNull(thing<NonNullable<Isle['lastOut']>>({ area: heart, pen: num })), null), lastOver: num, big: orNull(thing<NonNullable<Isle['big']>>({ on: num, came: orNull(num) })), bred, gone: maybe(list(str)), lost: maybe(list(lost)), lostKeys: maybe(num),
   given: maybe(list(thing<Given>({ kind: offerKind, nth: num, species, name: str, who: maybe(num), on: num, came: flag }))),

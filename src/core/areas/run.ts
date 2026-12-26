@@ -21,6 +21,7 @@ import { keepersTick } from '../running/keepers.ts'
 import { doorOf, penById } from '../frontback/park.ts'
 import { emptyDay, spend, type Run } from '../running/state.ts'
 import { areaAct, type AreaAct, type AreaOutcome } from './acts.ts'
+import { asksNow } from './ask.ts'
 import { bigComes, bigSettled, morningAfterBig } from './bigOne.ts'
 import { broods } from './broods.ts'
 import { askable, guns, heldFor, leaseTakes, letterDue, lettersMet, night, wishesMet, type Passed } from './day.ts'
@@ -30,7 +31,7 @@ import { lostHour } from './lost.ts'
 import { ordersCome } from './orders.ts'
 import { readIsle, type AreaReading, type IsleReading } from './reading.ts'
 import { parted } from './names.ts'
-import { areaOf, withArea, type Area, type Happened, type Isle } from './state.ts'
+import { areaOf, mostEver, withArea, type Area, type Happened, type Isle } from './state.ts'
 import { areaRun, offersOf, setOut } from './walks.ts'
 import type { HeartId } from '../data/areas.ts'
 
@@ -159,7 +160,8 @@ export function billsNext(r: IsleRun): { readonly hour: number; readonly m: numb
 function plane(r: IsleRun): void {
   const gap = comingTo(r) - r.isle.guests
   const n = Math.abs(gap) <= 2 ? gap : Math.round(gap * ISLE_DAY.lands)
-  r.isle = { ...r.isle, guests: r.isle.guests + n }
+  const guests = r.isle.guests + n
+  r.isle = { ...r.isle, guests, most: Math.max(guests, mostEver(r.isle)) }
   tell(r, { kind: 'plane', n })
   take(r, lettersMet(r.isle))
   // What the night's herds did, or stood already when it was asked for this morning.
@@ -199,6 +201,7 @@ function dawn(r: IsleRun): void {
     run.keepers = []
     run.nextParty = r.isle.day * 1000
   }
+  if (r.isle.letter.from === r.isle.day) r.isle = asksNow(r.isle)
   r.isle = askable(r.isle)
   // A wish that is met as it opens is thanked for and never asked: the groom asked for water by a loop that had it (day-2, 2026-12-25).
   take(r, wishesMet(r.isle))

@@ -30,7 +30,8 @@ import { RANGE_FENCE, atJeepGate, fenceSides, rectCells, reshaped, touching } fr
 import { readIsle, type IsleReading } from './reading.ts'
 import { isLoop, rideGates } from './ride.ts'
 import { LENT_M, dropGround, freeName, fromDraft, groundOf, layPath, lent, newArea, noneLaid, onSite, resortDoor, gateCells, siteDraft } from './site.ts'
-import { NO_BROOD, areaOf, areaPriceM, withArea, type Area, type Crate, type Flyer, type Isle, type Jar, type Nursery, type Order, type Range, type Resort, type Want, type ZooLeft } from './state.ts'
+import { asksNow } from './ask.ts'
+import { NO_BROOD, areaOf, areaPriceM, mostEver, withArea, type Area, type Crate, type Flyer, type Isle, type Jar, type Nursery, type Order, type Range, type Resort, type Want, type ZooLeft } from './state.ts'
 
 export type AreaAct =
   | { readonly do: 'buy'; readonly area: AreaId }
@@ -168,17 +169,20 @@ export function landIsle(seed: number, zoo: ZooLeft): Isle {
     bred = k.bred
     return { key: i + 1, species: c.species, name: c.name, zoo: true as const, ...(c.coat ? { coat: c.coat } : {}), genes, who: k.who, ...(c.care ? { care: c.care } : {}), ...theirs(c), ...(c.own ? { own: c.own } : {}), ...(c.strong ? { strong: true as const } : {}) }
   })
-  return {
+  return asksNow({
     seed, day: 0, cashM: landedM(zoo.cashM, zoo.councilM), loanM: 0, guests: 0, planes: 0, town: false,
     areas: [landingWith(newArea(seed, 'landing', 0), zoo.kept ?? [])],
     crates, nextCrate: crates.length + 1, ...(zoo.given?.length ? { given: givenHere(zoo.given, crates) } : {}), ...(zoo.gondola ? { gondola: zoo.gondola } : {}), ...(zoo.drawings ? { drawings: zoo.drawings.map((d) => ({ ...d, zoo: true as const })) } : {}),
     letter: { open: 0, by: LETTERS[0]!.days, late: false, decided: [] },
     wishes: { landing: 0 }, asks: {}, nights: [], shut: [], talk: null, met: zoo.met ?? [], outs: 0, lastOut: null, lastOver: 0, big: null, bred,
-  }
+  })
 }
 
-/** The most the bank lends now: more for each letter met. */
-export const loanMostM = (isle: Isle): number => LOAN.mostM[Math.min(LOAN.mostM.length - 1, isle.letter.decided.filter((d) => d.how !== 'missed').length)]!
+/** The most the bank lends now: more for each letter met, and for each number of guests there have been that the first four letters used to ask. */
+export function loanMostM(isle: Isle): number {
+  const most = mostEver(isle)
+  return LOAN.mostM[Math.min(LOAN.mostM.length - 1, Math.max(isle.letter.decided.filter((d) => d.how !== 'missed').length, LOAN.guests.filter((n) => most >= n).length))]!
+}
 
 /** What a lot costs: the egg's price a head. */
 export const lotPriceM = (kind: PreyKind | HunterKind): number => LOTS.find((l) => l.kind === kind)!.heads * (isHunterKind(kind) ? HUNTER[kind].eggM : PREY[kind].eggM)
