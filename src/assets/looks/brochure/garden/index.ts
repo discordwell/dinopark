@@ -124,7 +124,7 @@ export function gardenAssets(animals: ReadonlyMap<string, LitDef>): readonly Lit
       })
       return instance(both(press, m, new Mesh(geometry, press.stock)))
     }),
-    define('garden.stone', (press, variant) => { const m = new Cut(press); stone(m, named[variant] ?? []); return instance(m.finish()) }),
+    define('garden.stone', (press, variant) => { const m = new Cut(press); stone(m, (named[variant] ?? []).map(cut)); return instance(m.finish()) }),
     define('garden.statue', (press, variant) => {
       const m = new Cut(press), s = readStatue(variant)
       garden.plinth(m, s.look)

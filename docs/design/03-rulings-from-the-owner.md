@@ -801,6 +801,12 @@ the island and had nothing left there to want. He names it, says for whom it is 
 counts as undone. The way goes past his own statues and the words on their plates before anything else (the best moment of a player's last day in the zoo), and on foot is as good as on a float. On paper, with three sketches:
 [`round-15/his-day.md`](round-15/his-day.md); built once the zoo's last evening is whole, whose crowd, way and slow clock it takes.
 
+**R390. A stone for the men.** The coordinating session's (2026-12-26, `home/kind`), reversible; a playtester who came out of the night of the island by the town's gate wanted, unasked, to put up something for
+those it had cost him, found animals only, and wrote four names on the plate of a dinosaur's statue. On the morning after a night that cost somebody the mason offers a stone with their names, for nothing, for that one day.
+It stands wherever he puts it, in any area, with room for a line of his own; it draws nobody, no letter counts it, it cannot be bought or sold, and it is never lost. Is it not wanted, nobody speaks of it again. Of an animal of
+his that stood before him in that night for a second or more, and lived as he left the area, the mason can cut that night as he cuts the day it got out. Nothing by day speaks of either before there has been such a night. Undo:
+`stoneFor` in `core/areas/bigOne.ts`.
+
 **R381. They are his own animals, in the dark too.** The coordinating session's (2026-12-26, `home/his-own`), reversible; a playtester who walked the night of the island he had built over twelve days. Over each door below,
 on its tunnel's signs and on the hall's board hangs that pen's own animal, in its coat and with its marks, as the printed map draws it, and not one picture for a kind ("Rook is purple on the map, green on his door"; twice he
 was wrong about who was out). Who it was that he has shot nobody tells him: not the board, not a voice. Beside it, with a light on it, he sees. For that there is a hand lamp (he had turned the great lamp in the cliffs' hall and
