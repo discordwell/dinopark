@@ -28,7 +28,7 @@ const walkLook = thing<WalkLook>({ day: num, roof: maybe(num), paving: maybe(num
 export const penLook: Shape<PenLook> = thing<PenLook>({ fence: num, ground: num, plants: num, sign: num, walk: maybe(walkLook) })
 export const attention: Shape<Attention> = thing<Attention>({ named: num, painted: num, moved: num, looked: num, tower: num } satisfies Record<keyof typeof ATTENTION, Shape<number>>)
 
-const momentIn = { what: oneOf('out', 'beside', 'hatched', 'posters'), when: str, at: maybe(num), ride: maybe(str), does: maybe(oneOf(...ANSWERS)) }
+const momentIn = { what: oneOf('out', 'beside', 'hatched', 'posters', 'night'), when: str, at: maybe(num), ride: maybe(str), does: maybe(oneOf(...ANSWERS)) }
 export const had: Shape<Had> = thing<Had>({ ...momentIn, on: str })
 const plated = thing<Exclude<Cast, number>>({ cast: num, plate: str })
 /** A statue on its way: a number, or with its plate. */
@@ -40,7 +40,7 @@ const pen = thing<FbPen>({
 const building = thing<FbBuilding>({ id: num, kind: namesOf(FB_BUILDING), corner: num, turn, armoury: bool, weapons: num })
 const piece = thing<FbPiece>({
   id: num, kind: namesOf(SCENERY), spot: num, turn, look: num, ink: num, day: num,
-  of: maybe(thing<NonNullable<FbPiece['of']>>({ pen: num, species, name: str, coat: maybe(str), genes: maybe(genes), moment: maybe(thing<Moment>(momentIn)) })), plate: maybe(str), came: flag,
+  names: maybe(list(str)), of: maybe(thing<NonNullable<FbPiece['of']>>({ pen: num, species, name: str, coat: maybe(str), genes: maybe(genes), moment: maybe(thing<Moment>(momentIn)) })), plate: maybe(str), came: flag,
 })
 
 /** What a piece is given back for when it cannot stay: all of its price. */
