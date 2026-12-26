@@ -22,7 +22,7 @@ export function hedge(m: Cut, long: number, half: number, tall: number, seed: nu
   const r = random(613 + seed * 53)
   const cols = max(4, round(long / 0.62))
   const rows = 3
-  const bump = [0, 1].map(() => Array.from({ length: rows + 1 }, () => Array.from({ length: cols + 1 }, () => (r() - 0.5) * 0.2)))
+  const bump = [0, 1].map(() => Array.from({ length: rows + 1 }, () => Array.from({ length: cols + 1 }, () => (r() - 0.5) * 0.1)))
   const top = Array.from({ length: cols + 1 }, () => tall + (r() - 0.5) * 0.18)
   const thick = (i: number): number => half * (i === 0 || i === cols ? 0.62 : 1)
   const p = (side: number, j: number, i: number): V => [-long / 2 + (long * i) / cols, 0.12 + ((top[i]! - 0.12) * j) / rows, (side ? 1 : -1) * (thick(i) * (j === 0 ? 0.84 : j === rows ? 0.88 : 1) + bump[side]![j]![i]!)]
@@ -45,19 +45,15 @@ export function hedge(m: Cut, long: number, half: number, tall: number, seed: nu
     const [x0, x1] = [-long / 2 + (long * i) / cols, -long / 2 + (long * (i + 1)) / cols]
     m.quad(pick(SKY.leaf, i + seed), [x0, top[i]! - 0.12, s * thick(i) * 0.95], [x1, top[i + 1]! - 0.12, s * thick(i + 1) * 0.95], [x1, top[i + 1]! + 0.03, s * thick(i + 1) * 0.84], [x0, top[i]! + 0.03, s * thick(i) * 0.84])
   }
-  // Leaves laid on its faces, and sprigs the shears missed.
+  // Leaves laid close on its faces. They stood a hand's breadth before it, with sprigs on its top: "loose green triangles" (playtests far-7, 1363 to 1367, and day-4: "leaves in my face"), and a crouching man had his eyes among them.
   m.surface = tile.enamel
   for (let k = 0; k < cols * 3; k++) {
     const side = k % 2 ? 1 : -1
     const [x, y, s] = [(r() - 0.5) * (long - 0.4), 0.3 + r() * (tall - 0.5), 0.06 + r() * 0.08]
-    const z = side * (half + 0.1)
+    const z = side * (half + 0.045)
     const a = r() * 6
     const q = (t: number, w: number): V => [x + cos(a + t) * s * w, y + sin(a + t) * s * w, z + side * 0.02 * w]
     m.tri(pick(LEAF, 1 + (k % 3)), q(0, 1.7), q(2.2, 1), q(4, 1))
-  }
-  for (let k = 0; k < cols; k += 2) {
-    const [x, z, s] = [-long / 2 + ((k + 0.5) * long) / cols, (r() - 0.5) * half, 0.06 + r() * 0.05]
-    m.tri(LEAF[2], [x - s, tall - 0.06, z], [x + s, tall - 0.06, z], [x + (r() - 0.5) * 0.2, tall + 0.1 + r() * 0.24, z])
   }
 }
 
