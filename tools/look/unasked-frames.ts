@@ -1,5 +1,5 @@
 // Usage: node tools/look/unasked-frames.ts OUT --at="SEED/AREA/WHEN/FAR[/SIDE[/UP]];..." [--size=800x500] [--states]
-// R389: the one thing of an area he can do for an animal, unasked (src/core/breach/unasked.ts), on the built page. AREA `road`: the road out of the night's first area; `bag`: the treats on the stables' counter;
+// R389: the one thing of an area he can do for an animal, unasked (src/core/breach/unasked.ts), on the built page. AREA `road`: the road out of the night's second area; `bag`: the treats on the stables' counter;
 // `palm`: a treat held out to one at its fence in the night's first area. WHEN: `h0.5` held so far; or seconds since it was done, played through natively. He stands FAR metres before it, SIDE to his right, looking at
 // its hand's place, UP over it. Every hunter is dead. ISLES: the folder ways.ts keeps islands in (SEED-16.v8).
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
@@ -8,7 +8,9 @@ import { deserialize } from 'node:v8'
 import { IDLE_INPUT, type BreachState, type FirstPersonInput } from '../../src/contract/breach.ts'
 import type { BreachAct } from '../../src/contract/game.ts'
 import { advanceBreach } from '../../src/core/acts/breach.ts'
-import type { Isle } from '../../src/core/areas/state.ts'
+import { newArea } from '../../src/core/areas/site.ts'
+import { areaOf, type Isle } from '../../src/core/areas/state.ts'
+import type { HeartId } from '../../src/core/data/areas.ts'
 import { mouthBy } from '../../src/core/breach/treats.ts'
 import { whereIs } from '../../src/core/breach/atHome.ts'
 import { ahead } from '../../src/core/breach/unaskedAt.ts'
@@ -28,9 +30,11 @@ const goes = (act: BreachAct, seconds: number, input: Partial<FirstPersonInput> 
 
 async function stood(spec: string): Promise<BreachAct> {
   const [seed, area, when, far = '1', side = '0', up = '0'] = spec.split('/') as [string, string, string, string?, string?, string?]
-  const isle = deserialize(await readFile(`${process.env.ISLES ?? '.audit/isles'}/${seed}-16.v8`)) as Isle, j = startJourney(isle), name = area === 'bag' ? 'stables' : area === 'palm' ? j.areas[0]! : area, k = name === 'road' ? 0 : j.areas.indexOf(name as never)
-  if (k < 0) throw new Error(`${spec}: the night has no ${name}`)
-  const at = { ...j, seen: j.areas.slice(0, k + 1), done: j.areas.slice(0, name === 'road' ? 1 : k), leg: { kind: 'area', area: j.areas[k]! } } as typeof j, act = layLeg(isle, name === 'road' ? legAfter(isle, at, 'road') : at), { level, breach: b } = act
+  const owned = deserialize(await readFile(`${process.env.ISLES ?? '.audit/isles'}/${seed}-16.v8`)) as Isle, own = startJourney(owned), name = area === 'bag' ? 'stables' : area === 'palm' ? own.areas[0]! : area
+  // An area that is not in this night is the one after its first; one he does not own, as it stands when it opens.
+  const there = name === 'road' || own.areas.includes(name as never), isle = there || areaOf(owned, name as HeartId) !== undefined ? owned : { ...owned, areas: [...owned.areas, newArea(Number(seed), name as HeartId, 0)] }
+  const j = there ? own : { ...own, areas: [own.areas[0]!, name as HeartId] }, k = name === 'road' ? 0 : j.areas.indexOf(name as never)
+  const at = { ...j, seen: j.areas.slice(0, k + 1), done: j.areas.slice(0, name === 'road' ? 1 : k), leg: { kind: 'area', area: j.areas[k]! } } as typeof j, second = { ...j, seen: j.areas.slice(0, 2), done: j.areas.slice(0, 2), leg: { kind: 'area', area: j.areas[1]! } } as typeof j, act = layLeg(isle, name === 'road' ? legAfter(isle, second, 'road') : at), { level, breach: b } = act
   const him = (p: { x: number; z: number }, to: { x: number; z: number }, high: number, below?: BreachState['player']['underground']): BreachAct => {
     const eye = (below == null ? groundAt(level, p) : 0) + 1.62
     return { ...act, breach: { ...b, actors: b.actors.map((a) => (a.pack === null ? a : { ...a, mode: 'dead' as const, at: { x: -400, z: -400 } })), opening: null, phase: 'crossing', armed: true, tick: tickOf(TICK_HZ * 20), player: { ...b.player, at: p, ...(below == null ? { feet: groundAt(level, p) } : {}), yaw: Math.atan2(-(to.x - p.x), -(to.z - p.z)), pitch: Math.atan2(high - eye, Math.hypot(to.x - p.x, to.z - p.z)), underground: below ?? null, inside: null, stance: 'walk' } } as BreachState }
