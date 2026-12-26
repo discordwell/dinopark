@@ -56,6 +56,12 @@ export function spoken(act: BreachAct, events: readonly GameEvent[], cues: reado
       case 'lockdown':
         out.push(say(act.journey === undefined ? (e.at === 'town' ? 'you.locked' : 'you.lockdown') : e.at === 'town' ? 'you.shut' : 'you.roads', 0.4))
         break
+      case 'clearLetGo':
+        out.push(say('you.room', SPEECH.letGoAfter))
+        break
+      case 'gateStill':
+        out.push(say(act.journey === undefined ? 'you.locked' : 'you.shut', 0.4))
+        break
       case 'hurt':
         if (e.first === true) out.push(say('you.hurt', SPEECH.hurtAfter))
         break

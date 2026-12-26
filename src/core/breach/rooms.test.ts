@@ -316,6 +316,17 @@ describe('the all-clear (R236)', () => {
     for (const [k, x] of room.hatches.entries()) if (x.keeps !== undefined) expect(keepers(p, x).filter((a) => a.mode !== 'dead').every((a) => waitsAt(p.act.breach, a, { zone: z, hatch: k }))).toBe(true)
     expect(eventsOf(p, 'gateOpens')).toEqual([])
   })
+  // Playtest day-3, 2026-12-26: he let go after six of the ten seconds, with the bolt drawn apart before him, took it for done, and stood at the shut gate a quarter of an hour later. Nothing had said a word.
+  it('let go of before it holds, he tells himself that it has to; and at a gate that is still shut, what holds it', () => {
+    let p = hold(placed(night(compact), room.lever.at, h), 6, { use: true })
+    expect(eventsOf(p, 'clearLetGo')).toHaveLength(0)
+    p = hold(p, 4)
+    expect(eventsOf(p, 'clearLetGo')).toHaveLength(1)
+    expect(eventsOf(p, 'allClear')).toEqual([])
+    const b = p.act.breach, told: Played = { ...p, act: { ...p.act, breach: { ...b, mapNight: { ...b.mapNight!, lockdown: { tick: b.tick, at: 'airfield' } } } } }
+    p = hold(placed(told, fromGateFrame(p.act.level.way!, 0, 1.5)), 30)
+    expect(eventsOf(p, 'gateStill')).toHaveLength(1)
+  })
   // far-3, 453 to 514 s: he sat under a lid for a minute and gave it up. Its pair lived in a stall, where the round is a strip of ten metres beside the hatch, and once woken walked it for good.
   it('what it drew to a lid goes again, no two hatches of a room at once; a pair in a stall lies down', () => {
     const base = nightWith('asleep'), { z, i, h } = find(base, 'asleep')

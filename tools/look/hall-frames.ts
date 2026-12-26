@@ -3,7 +3,7 @@
 // triangles. The area is laid as he comes to it second (src/core/journey/legs.ts); one he does not own, as it stands when it opens.
 //   eyes: `door` a step in from the nearest tunnel's door, looking to the siren; `ahead` from the far end to it; `back` from the siren to the far end; `across` from one side; `thing` what is
 //   done by hand, from two steps; `over` straight up from the middle; `foot` a ladder from its tunnel; `foot-by` from beside it; `pieceN` the Nth thing along its walls; `x,z,y>x,z,y` any place
-//   --at  held 0.6 of the way; so many seconds after it was done; after the siren has held
+//   --at  held 0.6 of the way; so many seconds after it was done; after the siren has held; `wound:S` the siren wound for S seconds and not held yet; eye `siren`: he stands at its wheel
 //   --at=tunnel:WHAT:SECONDS  he is in the longest tunnel, and that has been happening there for so long (core/data/tunnelHappens.ts); eyes: `along`, `along-near`
 //   --at=foot  he is at the foot of a ladder some twenty seconds off, and everything is alive: to be played from there
 //   --states only writes dist/look-states/hall-AREA-AT.json, for tools/proof/hand.ts: ?state=look-states/hall-AREA-rest.json
@@ -60,7 +60,7 @@ function stood(act: BreachAct, at: string): BreachAct {
     return { ...act, breach: { ...b, player: { ...b.player, at: here.at, underground: h.pen, inside: null, pitch: 0, yaw: Math.atan2(-here.dir.x, -here.dir.z) }, rooms: { ...b.rooms!, below: { met: [thing as Happens], stood: [], at: hatch, things: [{ hatch, what: thing as Happens, metres: TUNNEL_AT, out: true, since: ago(Number(seconds)) }] } } } }
   }
   const own = what === 'held' ? { own: { share: 0.6 } } : what === 'done' || what === 'sounded' ? { own: { share: 1, done: ago(what === 'done' ? Number(n) : 60) } } : {}
-  const zone = { ...b.rooms!.zones[0]!, ...own, ...(what === 'sounded' ? { thrownAt: ago(Number(n)), lever: 10 } : {}) }
+  const zone = { ...b.rooms!.zones[0]!, ...own, ...(what === 'sounded' ? { thrownAt: ago(Number(n)), lever: 10 } : what === 'wound' ? { lever: Number(n) } : {}) }
   return { ...act, breach: { ...b, actors: b.actors.map((a) => ({ ...a, mode: 'dead' as const })), player: { ...b.player, at: hallPoint(room, { x: 1.8, z: 6 }), underground: room.hatches[0]!.pen, inside: null, pitch: 0, yaw: room.lever.facing }, rooms: { ...b.rooms!, zones: [zone] } } }
 }
 function eyeOf(act: BreachAct, name: string): Eye | null {
@@ -74,6 +74,7 @@ function eyeOf(act: BreachAct, name: string): Eye | null {
   if (name === 'ahead') return look(h(half.wide * 0.42, -half.long + 1.2), h(0, half.long), 1.68, 1.9)
   if (name === 'back') return look(h(-half.wide * 0.42, half.long - 3.2), h(half.wide * 0.2, -half.long), 1.68, 1.5)
   if (name === 'across') return look(h(half.wide - 1, 1), h(-half.wide, -1), 1.68, 1.5)
+  if (name === 'siren') { const { at, facing } = room.lever, x = -Math.sin(facing), z = -Math.cos(facing); return look({ x: at.x - x * 0.5, z: at.z - z * 0.5 }, { x: at.x + x, z: at.z + z }, 1.68, 1.6) }
   if (name === 'over') return look(h(0, half.long * 0.3), h(0, -half.long * 0.2), 1.68, 6)
   if (name === 'thing') { const w = hallWorkOf(act.level, 0); if (w === undefined) return null; const { at, facing } = workPlace(room, w); return look({ x: at.x + Math.sin(facing) * 2.3 + Math.cos(facing) * 0.7, z: at.z + Math.cos(facing) * 2.3 - Math.sin(facing) * 0.7 }, at, 1.68, 1.5) }
   if (name.startsWith('foot')) { const w = tunnelWay(near), back = name === 'foot' ? 6 : 0.4, side = name === 'foot' ? 0.3 : 1.4; return look({ x: near.at.x + w.x * back + w.z * side, z: near.at.z + w.z * back - w.x * side }, { x: near.at.x - w.x * 0.8, z: near.at.z - w.z * 0.8 }, 1.68, 1.9) }

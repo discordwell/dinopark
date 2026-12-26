@@ -5,8 +5,8 @@ import { ALL_CLEAR } from '../../../../core/data/room.ts'
 
 // The all-clear. A hand-cranked siren in a cast cabinet: the crank turns a flywheel, the flywheel a rotor, and the note
 // goes up the duct to the mast. Over it, behind glass, a model of the town's gate stands barred by a red bolt: what this
-// room holds shut. At rest its words stand dark on a red strip. As the crank turns, the bolt draws apart, and letter by
-// letter the red goes and the words light. Signalled, there is no red: ALL CLEAR stands lit whole and the little gate has
+// room holds shut. At rest its words stand dark on a red strip. As the crank turns, the bolt strains, and letter by
+// letter the red goes and the words light. As it holds, the bolt springs apart and drops, and there is no red: ALL CLEAR stands lit whole and the little gate has
 // swung open on the road and the town's lit windows. Let go, all of it runs back.
 //
 // The gate has a bolt for each keeper room of the park, so the machine in any of them says how many still hold it: variant
@@ -184,9 +184,10 @@ export default define('keeper.clear', (press, shown) => {
     alarm.scale.x = Math.max(0.001, 1 - f)
     // Drawn, its halves hang a moment by the leaves' edges and drop, with the clunk you hear (ALL_CLEAR.answerSeconds).
     const fall = clip === 'dead' ? clamp((t - ALL_CLEAR.answerSeconds) / 0.22) : 0
+    const parted = clip === 'dead' ? ALL_CLEAR.strains + (1 - ALL_CLEAR.strains) * ease(clamp(t / ALL_CLEAR.springs)) : ALL_CLEAR.strains * f
     for (const [i, b] of bolts.entries()) {
       b.visible = fall < 1
-      b.position.x = (i === 0 ? -1 : 1) * 0.6 * f
+      b.position.x = (i === 0 ? -1 : 1) * 0.6 * parted
       b.position.y = -0.5 * fall * fall
     }
     // Signalled, and the last to: the little gate, let go, swings in, away from you.

@@ -330,7 +330,11 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
       return [cue('wreck.creak', ground(event.at))]
     // The town's gate found locked down: its chain against a hand, the locked door's own rattle, from the gate.
     case 'gateShut':
+    case 'gateStill':
       return [cue('door.barred', ground(event.at))]
+    // His own words are all of it (view/speech.ts).
+    case 'clearLetGo':
+      return []
     // R178 (1): his line from the radio where it stands (its words are the screen's).
     case 'radio':
       return [cue('radio.chatter', ground(event.at))]

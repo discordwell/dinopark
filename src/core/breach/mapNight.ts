@@ -551,9 +551,9 @@ function standsLost(b: BreachState, night: MapNight): boolean {
   return since(night.armedAt) >= LESSON.againAfterSeconds && since(about.since) >= LESSON.lostSeconds && nothingAfterHim(b)
 }
 
-/** Whether no pair is on to him, and nothing has just had hold of him. */
+/** Whether no pair is on to him, and nothing has just had hold of him. A pair of which none is left is on to nobody: shot as it came, its mind stands at that for the rest of the leg (2026-12-26). */
 export const nothingAfterHim = (b: BreachState): boolean =>
-  (b.prowl ?? []).every((m) => m.knows === 'unaware' || m.knows === 'guarding' || m.knows === 'givingUp') && (b.hurt === undefined || b.hurt === null || ((b.tick as number) - (b.hurt.at as number)) * TICK_SECONDS > 6)
+  (b.prowl ?? []).every((m) => m.knows === 'unaware' || m.knows === 'guarding' || m.knows === 'givingUp' || b.actors.every((a) => a.pack !== m.pack || a.mode === 'dead')) && (b.hurt === undefined || b.hurt === null || ((b.tick as number) - (b.hurt.at as number)) * TICK_SECONDS > 6)
 
 /**
  * One tick of the map's night after the rest of the tick: the bearings, the map up and down, the click that shows the
@@ -708,6 +708,12 @@ function stepLie(level: BreachLevel, way: WayLevel, b: BreachState, night: MapNi
     events.push({ kind: 'lockdown', at }, { kind: 'rings', why: 'lockdown' })
     n = { ...n, lockdown: { tick, at }, rings: [...n.rings, ...jobs] }
     changed()
+  }
+  // Told at the airfield what holds the gates, he had nothing said to him at the gate itself, and stood a hundred seconds at it (playtest day-3, 2026-12-26).
+  if (n.lockdown !== undefined && n.lockdown.tick !== tick && n.gateOpens === undefined && n.gateUnlocked === undefined && b.rooms !== undefined && atTheGate(way, b.player.at)
+    && tick - Math.max(n.gateToldAt ?? -Infinity, n.lockdown.at === 'town' ? n.lockdown.tick : -Infinity) >= ticksOf(MAP_LIE.gateStillSeconds)) {
+    events.push({ kind: 'gateStill', at: way.town.gate.at })
+    n = { ...n, gateToldAt: tick }
   }
   // Each job pulled crosses its ring.
   const pulled = n.rings.some((r) => r.kind === 'job' && !r.crossed && b.relaysOn[r.job!] === true)

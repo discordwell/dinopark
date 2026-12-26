@@ -213,6 +213,8 @@ export interface ZoneNight extends RoomNight {
   readonly risen: readonly (Tick | null)[]
   /** The tick the siren over the room was last heard (it was being wound). */
   readonly soundedAt?: Tick
+  /** The tick he last told himself that it has to hold (`clearLetGo`). */
+  readonly bidAt?: Tick
   /** R371: the pen whose door the siren took its current from as it held, the one he had come by: its bolt is home for the night (breach/roomDoors.ts). Absent: every door opens. */
   readonly bolted?: PenId
 }
@@ -292,6 +294,8 @@ export type RoomsEvent =
   | { readonly kind: 'tunnel'; readonly what: Happens; readonly at: Vec2 }
   /** With the wind in it the siren's crank is torn out of his hand. */
   | { readonly kind: 'crankTorn'; readonly at: Vec2 }
+  /** The siren was heard and he has let go of it before it held: it sinks, and nothing is done. */
+  | { readonly kind: 'clearLetGo'; readonly zone: number }
   /** Signalled: the steady note holds by itself, `done` of `needed`; the town's gate answers from `gate`. */
   /** R371: the second siren begins to take the lamps' current. */
   | { readonly kind: 'lampsSink'; readonly at: Vec2 }
