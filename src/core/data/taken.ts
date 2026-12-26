@@ -63,17 +63,17 @@ export const OVER_HIM = {
 export const FOOT_ON_HIM = {
   kinds: {
     tyrannosaurus: { far: 3.3, near: 1.7, lift: 2.1, rears: 0, looks: 2.9 },
-    triceratops: { far: 2.75, near: 1.45, lift: 1.35, rears: 0.5, looks: 1.9 },
-    stegosaurus: { far: 2.75, near: 1.6, lift: 1.15, rears: 0.5, looks: 1.7 },
-    diplodocus: { far: 4.1, near: 2.3, lift: 1.9, rears: 0.34, looks: 2.6 },
+    triceratops: { far: 4.9, near: 1.45, lift: 1.35, rears: 0.55, looks: 1.5 },
+    stegosaurus: { far: 5, near: 1.6, lift: 1.15, rears: 0.55, looks: 1.4 },
+    diplodocus: { far: 5.4, near: 2.3, lift: 1.9, rears: 0.36, looks: 2.6 },
   },
   /** Of him that the foot comes down on: from his eye toward his feet. */
   onto: 0.05,
   path: [
     { t: 0.3, up: 0, out: 0, near: 0, rears: 0 },
-    { t: 0.6, up: 0.12, out: 0.05, near: 0, rears: 0.25 },
-    { t: 1.15, up: 1, out: 0.9, near: 0.12, rears: 1 },
-    { t: 1.5, up: 1, out: 1, near: 0.16, rears: 0.95 },
+    { t: 0.8, up: 0.02, out: 0, near: 0.08, rears: 0.06 },
+    { t: 1.35, up: 1, out: 0.9, near: 0.62, rears: 1 },
+    { t: 1.62, up: 1, out: 1, near: 0.7, rears: 0.92 },
     { t: 2, up: 0, out: 1, near: 1, rears: 0 },
   ],
 } as const

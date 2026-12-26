@@ -100,6 +100,15 @@ export function cutBeast(of: Beast, own?: Own): Body<Beast> {
       })
       const rows = [ring(1.12 * sole, 0.54 * w, 0.6 * w, 0, dark), ring(0.3 * sole, 0.68 * w, 0.8 * w, 0.08 * w, dark), ring(0, 0.74 * w, 0.9 * w, 0.12 * w, mud)]
       c.tube(3, 8, (i, j) => rows[i]![j]!)
+      if (!back) {
+        // R385: what is under a forefoot, for him it comes down on: worn pads, pale at the heel and the toes, dark in the creases between.
+        const pad = (x: number, z: number, rx: number, rz: number, tone: Tone): void => {
+          const on: (readonly [number, number])[] = [[bone + 2, 1]], middle = c.vertex([x, -0.035, z], on, tone), rim = Array.from({ length: 6 }, (_, i) => { const t = (i / 6) * Math.PI * 2; return c.vertex([x + rx * Math.sin(t), -0.004, z + rz * Math.cos(t)], on, [tone[0] * 0.45, tone[1] * 0.45, tone[2] * 0.45]) })
+          for (let i = 0; i < 6; i++) c.sheet(middle, rim[i]!, rim[(i + 1) % 6]!)
+        }
+        pad(0, -0.2 * w, 0.52 * w, 0.44 * w, [0.36, 0.32, 0.26])
+        for (const n of [-1, 0, 1]) pad(n * 0.42 * w, (0.66 - 0.14 * n * n) * w, 0.2 * w, 0.25 * w, [0.44, 0.39, 0.31])
+      }
       for (const n of [-1, 0, 1]) c.blade([[bone + 2, 1]], [n * 0.36 * w, 0.2 * sole, (0.86 - 0.1 * n * n) * w], [n * 0.42 * w, 0.01, (1.16 - 0.16 * n * n) * w], [0.13 * w, 0, 0], [0.26, 0.24, 0.19])
       c.part = PART.limb
     }
