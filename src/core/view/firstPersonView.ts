@@ -961,7 +961,7 @@ function prowlHeard(level: BreachLevel, b: BreachState, seconds: number): Openin
     }
     if (mind.knows === 'coming') {
       // At the wire with no way to him it walks from place to place, and stands: its breath is heard there, and no feet.
-      if (a.wire !== undefined && a.mode === 'stalk') atItsPlace(a, a.wire) ? beat(PROWLERS.hunt.wire.breathSeconds + (a.id % 5) * 0.31, 'breath', 'animal.breath', V.breath) : beat(PROWL_LOOK.stepMetres.walks / PROWLERS.hunt.wire.pace, 'step', 'animal.step', V.step.goes)
+      if (a.wire !== undefined && a.mode === 'stalk') atItsPlace(a, a.wire) || !getsOn(b, a) ? beat(PROWLERS.hunt.wire.breathSeconds + (a.id % 5) * 0.31, 'breath', 'animal.breath', V.breath) : beat(PROWL_LOOK.stepMetres.walks / PROWLERS.hunt.wire.pace, 'step', 'animal.step', V.step.goes)
       else if (a.mode === 'stalk' && metres <= S.goes + 8 && getsOn(b, a)) beat(PROWL_LOOK.stepMetres.runs / speedOf(a.kind), 'step', 'animal.step', V.step.runs)
     } else if (TREADS.has(a.prowl?.does ?? '') && !getsOn(b, a)) {
       if (metres <= PROWLERS.ends.breathMetres) beat(PROWLERS.hunt.wire.breathSeconds + (a.id % 5) * 0.31, 'breath', 'animal.breath', V.breath)
