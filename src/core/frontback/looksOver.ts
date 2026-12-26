@@ -3,7 +3,6 @@
  * does what the player laid to hide his works (R310). Sight goes both ways: a square seen from another sees it. The hatchery asks it on the island
  * (areas/sight.ts); and two of a kind, wherever they stand (R387), who have a pen each and call to one another over the rail.
  */
-import { HATCHERY } from '../data/hatchery.ts'
 import { LOOKS } from '../data/scenery.ts'
 import { CELL_WORLD_METRES } from '../data/scale.ts'
 import { pieceHides, type Point3 } from './hides.ts'
@@ -51,7 +50,7 @@ export function clearLine(by: Screens, a: number, b: number): boolean {
 }
 
 /** Whether something on one set of squares sees something on another, within sight. */
-export function sees(by: Screens, from: readonly number[], to: readonly number[], far: number = HATCHERY.sight): boolean {
+export function sees(by: Screens, from: readonly number[], to: readonly number[], far: number = LOOKS.animals): boolean {
   return from.some((a) => to.some((b) => cheb(a, b) <= far && clearLine(by, a, b)))
 }
 
