@@ -125,8 +125,17 @@ export function aimCoaster(park: FbPark, hold: CoasterHold, at: { readonly x: nu
     const add = glassTo(on.park, halfOf(hold, on), at)
     return 'code' in add ? { station: null, add: [], closes: false, fault: add } : { station: null, add, closes: false, fault: null }
   }
+  // What lies of it already may not be able to stay: a cable was hung over its glass since, or it was drawn before anybody asked (day-4, D120). Every way on from there led nowhere, and nothing had said why.
+  const lies = hold.station && hold.before.length ? groundOf(park, hold) : null, wrong = lies && glassFault(lies.park, hold.station!, hold.before, lies.id)
+  if (wrong) return { station: null, add: [], closes: false, fault: wrong }
   const aim = aimOver(park, hold, at), place = aim && hold.station ? placeAt(park, cellOf(Math.floor(at.x), Math.floor(at.y))) : undefined
   return aim && place?.lives && !aim.closes && !placeFault(park, place, 0, hold.of?.id ?? -1) && !hold.before.some((n) => n.glass && place.cells.has(n.cell)) ? { ...aim, offers: true } : aim
+}
+/** What is wrong with the glass of what is laid so far, or null. */
+function glassFault(park: FbPark, station: CoasterStation, before: readonly TrackNode[], own: number): Refusal | null {
+  if (!before.some((n) => n.glass)) return null
+  const run = runFor({ station, track: before }), all = run && trackTunnels(park, before, run.points, own)
+  return all && 'code' in all && all.code === 'glass' && all.why === 'cable' ? all : null
 }
 function aimOver(park: FbPark, hold: CoasterHold, at: { readonly x: number; readonly y: number }): CoasterAim | null {
   const under = cellOf(Math.floor(at.x), Math.floor(at.y))
