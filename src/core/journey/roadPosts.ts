@@ -14,7 +14,7 @@ const P = ROAD_LIES.posts
 const right = (d: Vec2): Vec2 => ({ x: -d.z, z: d.x })
 
 /** The place beside a line `s` metres along it, on the hand asked for or the other, that lies clear of every arm and off the river; the clearest of them where none is clear enough. */
-function beside(lies: Pick<Lies, 'lines' | 'river'>, line: readonly Vec2[], along: readonly number[], hands: readonly (1 | -1)[]): Vec2 {
+export function beside(lies: Pick<Lies, 'lines' | 'river'>, line: readonly Vec2[], along: readonly number[], hands: readonly (1 | -1)[]): Vec2 {
   let best = { at: line[0]!, clear: -Infinity }
   for (const s of along) for (const hand of hands) {
     const q = pointAlong(line, s), at = add(q.at, scale(right(q.along), hand * P.off))

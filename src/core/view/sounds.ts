@@ -23,6 +23,10 @@ import { jeepCues } from './jeepView.ts'
 import { paneCues } from './glassNightView.ts'
 import { coasterCues } from './trainView.ts'
 import { cue } from './daySounds.ts'
+import { wayOf } from '../breach/taken.ts'
+import { WAKE } from '../data/breach.ts'
+import { PACKS, SPECIES } from '../data/species.ts'
+import { TAKEN, TAKEN_HEARD } from '../data/taken.ts'
 import type { Spot, Vec2 } from '../geom/vec2.ts'
 import { cellCentreWorld } from '../ids.ts'
 
@@ -157,6 +161,8 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
       return [{ ...cue(HANDS_CUE[event.did][event.gun === 'rifle' ? 1 : 0]), ...(event.count === undefined ? {} : { count: event.count }) }]
     case 'binds':
       return [cue(event.did === 'wind' ? 'aid.wind' : 'aid.tight')]
+    case 'lamp':
+      return [cue(event.on ? 'lamp.on' : 'lamp.out')]
     case 'roundsTaken':
       return [{ ...cue(event.what === 'box' ? 'rounds.box' : 'rounds.take'), count: event.rounds }]
     // An animal down, heard where it fell, so it dies in its own voice (sound lane). Sound seven: one a man took down
@@ -188,7 +194,7 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     // blow for you (R108, R116) is theirs: their body hit, their cry cut short, their radio dead, so you hear someone paid.
     // Sound seven (05 rule 3): a man taking the hit is his scene's, heard on its clock (`guardSaves`).
     case 'hit':
-      return event.hit.takenBy === 'player' ? [cue('player.die')] : []
+      return event.hit.takenBy === 'player' ? dying(hearing?.assetOf?.(event.by)) : []
     case 'memberJoined':
       return [cue('radio.chatter', atCell(event.station), 0.6)]
     case 'memberWaits':
@@ -560,6 +566,14 @@ export function soundsFor(events: readonly GameEvent[], hearing: BreachHearing |
     if (e.kind === 'attention' && e.state === 'warning' && e.by === 'sight' && answer !== null) return cuesOf(e, hearing).map((c) => ({ ...c, after: answer }))
     return cuesOf(e, hearing)
   })
+}
+
+/** R385: his own death: the blow and his fall, who stands over him, and the bite it goes black on (TAKEN_HEARD); with nobody to show, the bite at once, as it was. */
+function dying(asset: string | undefined): SoundCue[] {
+  if (!TAKEN.on || asset === undefined) return [cue('player.die')]
+  const by = Object.values(SPECIES).find((s) => s.asset === asset)?.id ?? Object.entries(PACKS).find(([, p]) => p.asset === asset)?.[0]
+  const over = TAKEN_HEARD.over[wayOf(asset)].map((o): SoundCue => ({ ...cue(o.sound, null, o.volume), after: o.at, upon: true, ...(by === undefined ? {} : { by: by as NonNullable<SoundCue['by']> }) }))
+  return [cue('player.thrown'), ...over, { ...cue('player.die'), after: WAKE.holdSeconds - TAKEN_HEARD.biteAfter }]
 }
 
 type GuardSaves = Extract<GameEvent, { kind: 'guardSaves' }>

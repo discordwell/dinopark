@@ -104,7 +104,7 @@ import { attentionOrder } from '../../core/frontback/attention.ts'
 import { HEDGE_NEED, PLATE, SHED_SAYS } from '../../core/view/gardenWords.ts'
 import { bareOfPlate } from '../../core/frontback/scenery.ts'
 import { createGardenHand } from './gardenHand.ts'
-import { createOverheads } from './overheads.ts'
+import { besidePanel, createOverheads } from './overheads.ts'
 import { createPeople } from './people.ts'
 import { createRunSound } from './runSound.ts'
 import { createVoice } from './voice.ts'
@@ -1341,7 +1341,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     if (!answer) asked = null
     over_.say(said?.says ?? null)
     no.frame(seconds)
-    over_.tip(no.pointed() ?? (answer ? null : pointedAt()), pointer.x, pointer.y)
+    const strip = pointer.on?.closest('.strip'), tipAt = strip && !no.pointed() ? besidePanel(strip) : pointer
+    over_.tip(no.pointed() ?? (answer ? null : pointedAt()), tipAt.x, tipAt.y)
     const where = new Map(people.at().map((p) => [p.party.id, p]))
     over_.frame(seconds, (id) => where.get(id) ?? null, said?.at ?? null, (x, y) => hud.panels.some((el) => { const r = el.getBoundingClientRect(); return r.width > 0 && x > r.left - 14 && x < r.right + 14 && y > r.top - 10 && y < r.bottom + 10 }), screen.signs(), paused ? 0 : seconds)
     // A shower comes with an escape in the rain, and passes a while after.

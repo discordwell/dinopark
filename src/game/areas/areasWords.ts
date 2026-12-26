@@ -5,7 +5,8 @@ import type { AreaRefusal } from '../../core/areas/acts.ts'
 import { emptyOf } from '../../core/areas/empty.ts'
 import type { Found } from '../../core/areas/places.ts'
 import type { NoRoomHere } from '../../core/areas/roomHere.ts'
-import type { IsleReading, ResortReading } from '../../core/areas/reading.ts'
+import { windowSees, type IsleReading, type ResortReading } from '../../core/areas/reading.ts'
+import { BROUGHT_TO } from '../../core/view/lineWords.ts'
 import type { Sight } from '../../core/areas/ride.ts'
 import type { Shy } from '../../core/areas/rideHere.ts'
 import type { IsleRun } from '../../core/areas/run.ts'
@@ -256,6 +257,7 @@ export function THING(area: Area, id: number): string {
   return piece ? PIECE[piece.what] : 'a house'
 }
 const capped = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1)
+const low = (t: string): string => t.charAt(0).toLowerCase() + t.slice(1)
 /** What stands on a square of an area, as a sentence. */
 const STANDS_IN_WAY = (area: Area, cell: number): string => { const k = area.site.kind[cell]!; return isPath(k) ? "On the guests' path" : k === KIND.lane ? "On the keepers' lane" : `${capped(THING(area, area.site.owner[cell]!))} is in the way` }
 
@@ -302,7 +304,7 @@ export const REFUSED = (r: AreaRefusal, area?: Area, anyWay = false): string => 
     case 'not-for-sale': return 'Not for sale yet'
     case 'no-view': return r.want === 3 ? 'It would see no three that go together' : 'It would see no five that go together'
     case 'fixed': return 'It came with the land'
-    default: return 'Not here'
+    default: return NOT_HERE_YET
   }
 }
 
@@ -313,10 +315,17 @@ export const REFUSED = (r: AreaRefusal, area?: Area, anyWay = false): string => 
 /** On the row of what fits nowhere in the area in view: where it would. */
 export const NO_ROOM_HERE = (no: NoRoomHere): string => ('nextM' in no ? `No room here. More land: ${money(no.nextM)}` : no.in ? `No room here, but in ${areaSpec(no.in).name.replace(/^The /, 'the ')}` : 'No room here')
 /** `mates`: he breeds its kind, or brought it here himself, and would know whether a second one has room beside it. */
-export const ROOM_SAYS = (it: string, area: Area, areaName: string, f: Found, needs: number | null, mates = false): { readonly text: string; readonly button: string | null; readonly good: boolean } => {
+/** A refusal these words do not know: isleNo.ts handNo has a sentence for each, and says that. */
+export const NOT_HERE_YET = 'Not here'
+export const ROOM_SAYS = (it: string, area: Area, areaName: string, f: Found, needs: number | null, mates = false, asked: { readonly from: string; /** Neither here nor by one click: what is said of the rest of the ground stands after it. */ readonly none: boolean; readonly other: string } | null = null): { readonly text: string; readonly button: string | null; readonly good: boolean } => {
+  if (asked?.none) {
+    const rest = ROOM_SAYS(it, area, areaName, f, needs, mates), no = `No ground here is as ${low(asked.from)} wants it, and no one click makes some.`
+    return f.both ? { text: `${no} ${capped(areaSpec(f.both).name.replace(/^The /, 'the '))} has room for the two of them: first ${it} there, then ${asked.other} on the violet.`, button: null, good: false } : { ...rest, text: `${no} ${rest.text}` }
+  }
   const { best, makes } = f, unfed = best !== null && needs !== null && best.way.fed === 0
+  if (best && !unfed && asked) return { text: `On the gold ${low(asked.from)} would have it: ${money(best.way.priceM)}.`, button: null, good: true }
   if (best && !unfed) return { text: `Gold is the best place here for ${it}, ${money(best.way.priceM)}.${!mates ? '' : best.way.mate === 1 ? ' There is room in its sight for another of its kind.' : best.way.mate === 0 ? ' There is no room in its sight for a mate.' : ''}`, button: null, good: true }
-  const lead = unfed ? `No keeper gets to any ground ${it} fits on here.` : `${capped(it)} fits nowhere here yet.`
+  const lead = asked ? `${unfed ? `No keeper gets to any ground here where ${low(asked.from)} would have it.` : `No ground here is as ${low(asked.from)} wants it yet.`}` : unfed ? `No keeper gets to any ground ${it} fits on here.` : `${capped(it)} fits nowhere here yet.`
   if (makes) {
     const what = makes.what === 'yard' ? 'A keepers’ yard' : makes.what === 'crate' ? null : THING(area, makes.id), m = money(makes.priceM)
     return makes.what === 'crate' ? { text: `${lead} With ${area.site.pens.find((p) => p.id === makes.id)?.name ?? 'somebody'} in a crate there would be room: the gold.`, button: `Crate up ${area.site.pens.find((p) => p.id === makes.id)?.name ?? ''} ${m}`, good: false }
@@ -336,14 +345,16 @@ export const SHOW_SAYS: Readonly<Record<Show, string>> = { circle: 'circle', han
 /** `Rook`, `Rook and Moss`, `Rook, Moss and Fig`; nothing for none. */
 const inARow = (names: readonly string[]): string => (names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0] ?? '')
 export const showsSay = (shows: readonly Show[]): string => inARow(shows.map((s) => SHOW_SAYS[s]))
-export const VIEW_NAME = (v: string): string => (v.startsWith('ride:') ? esc(v.slice(5)) : v === 'herd' ? 'a herd' : v === 'flyers' ? 'the pteranodons' : v === 'water' ? 'water' : v === 'voice' ? 'an animal with a high voice' : `a ${v}`)
+export const VIEW_NAME = (v: string): string => (v.startsWith('ride:') ? esc(v.slice(5)) : v === 'herd' ? 'a herd' : v === 'pack' ? 'the pack among it' : v === 'flyers' ? 'the pteranodons' : v === 'water' ? 'water' : v === 'voice' ? 'an animal with a high voice' : `a ${v}`)
 /** What a resort has before its windows, each by the name it goes by here: an animal's own, two of a kind together, for a window counts a kind once (day-3, D88: "what counts as a thing to look at?"). */
 export const WINDOWS = (area: Area, r: Pick<ResortReading, 'views' | 'sees' | 'sings'>): string[] => r.views.map((v) => {
+  const at = windowSees(v)
+  if (at) return esc(BROUGHT_TO[at.kind]?.(area.site.pens.find((p) => p.id === at.pen)?.name ?? '') ?? '')
   const who = r.sees.flatMap((id) => area.site.pens.find((p) => p.id === id && p.species === v)?.name ?? [])
   return v === 'voice' ? `${esc(area.site.pens.find((p) => p.id === r.sings)?.name ?? '')}’s high voice` : who.length ? esc(two(who)) : VIEW_NAME(v)
 })
 /** Under a resort in the hand and on its card, while there is room for one more: what a window counts and what it does not. */
-export const WINDOW_WANTS = (has: number, m: number): string => `${has === 0 ? 'One thing' : has === 1 ? 'A second thing' : 'A third thing'} before its door is ${money(m)} a night more: water, an animal, a herd or a ride. Nothing from the Garden counts.`
+export const WINDOW_WANTS = (has: number, m: number): string => `${has === 0 ? 'One thing' : has === 1 ? 'A second thing' : 'A third thing'} before its door is ${money(m)} a night more: water, an animal, a herd, a ride, or an animal at its own pool, rack, tree or post.`
 /** Why the rooms in the hand would bring nobody: as many as want to come have a bed, or the planes are full (day-3, D92: "-0.5M a day"). */
 export const ROOMS_EMPTY = (held: IsleReading['heldBy'], wanted: number, rooms: number, seats: number): string => (held === 'seats' ? `They would stand empty: the planes seat ${seats}, and are full` : `They would stand empty: ${wanted} want to come, for ${rooms} rooms we have`)
 
@@ -446,6 +457,8 @@ export const SAY = {
   farGrooms: (steps: number, reach: number): string => `No saddle: ${steps} squares from the grooms, and they walk ${reach}`,
   missesGate: 'The jeeps cannot get in: take in their gate',
   onlyJeeps: 'Only where the jeeps go',
+  /** In the hand while a second range is fenced, before it is paid for (day-4, D156: $5.4M for a tyrannosaurus, and then "Only where the jeeps go"). */
+  offJeeps: 'For herds and raptors: a tyrannosaurus and hunting only where the jeeps go',
   eatsLarge: 'It eats triceratops',
   founds: (name: string, second: boolean): string => (second ? `Let ${name} loose here: the herd takes after both` : `Let ${name} loose here: the whole herd takes after it`),
   /** Said while the range is empty: what comes first keeps it. */

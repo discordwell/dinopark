@@ -18,6 +18,12 @@ export function forSale(isle: Pick<Isle, 'seed' | 'day' | 'bred'>, species: Spec
   return withCopies(g, asked.what[0], asked.what[0] === 'coat' ? [copiesOf(g, 'coat')[0], asked.what[1]] : [asked.what[1], null])
 }
 
+/** Nights more that the one of a kind stands there after this one: 0 where another has its place in the morning; null for one the dealer was asked for, who waits. */
+export function staysFor(isle: Pick<Isle, 'day' | 'bred'>, species: SpeciesId): number | null {
+  const { asked } = isle.bred, his = asked?.species === species ? asked.on - isle.day : null
+  return his !== null && his <= 0 ? null : his === 1 ? 0 : MARKET.days - 1 - (isle.day % MARKET.days)
+}
+
 /** One more among the kin, and its number: from 1. */
 export function enrolled(bred: Bred, k: Omit<Kin, 'who'>): { readonly bred: Bred; readonly who: number } {
   const who = (bred.kin.at(-1)?.who ?? 0) + 1

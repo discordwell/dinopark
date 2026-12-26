@@ -12,7 +12,7 @@ interface KeySpec {
   readonly codes: readonly [string, ...string[]]
   readonly half: Half
   /** Not on the page before he has met it. */
-  readonly from?: 'island'
+  readonly from?: 'island' | 'lamp'
 }
 
 const KEYS = {
@@ -45,6 +45,7 @@ const KEYS = {
   'night.aim': { half: 'night', codes: ['Mouse2'] },
   'night.open': { half: 'night', codes: ['KeyR'] },
   'night.other': { half: 'night', codes: ['KeyQ', 'Wheel'] },
+  'night.lamp': { half: 'night', codes: ['KeyL'], from: 'lamp' },
 } as const satisfies Readonly<Record<string, KeySpec>>
 export type KeyId = keyof typeof KEYS
 export const KEY_IDS = Object.keys(KEYS) as KeyId[]
@@ -95,7 +96,7 @@ export function mindKeys(): void {
   for (const type of ['keydown', 'keyup'] as const) window.addEventListener(type, put, { capture: true })
   // What stands on the caps of this keyboard, where the browser can say.
   const board = (navigator as { keyboard?: { getLayoutMap?: () => Promise<ReadonlyMap<string, string>> } }).keyboard
-  const named = (): void => void Object.assign(KEY, { turn: keyFor('day.turn'), away: keyFor('day.putDown'), undo: keyFor('day.undo'), trackUp: keyFor('day.trackUp'), trackDown: keyFor('day.trackDown'), glass: keyFor('day.glass'), map: keyFor('night.map') })
+  const named = (): void => void Object.assign(KEY, { turn: keyFor('day.turn'), away: keyFor('day.putDown'), undo: keyFor('day.undo'), trackUp: keyFor('day.trackUp'), trackDown: keyFor('day.trackDown'), glass: keyFor('day.glass'), map: keyFor('night.map'), lamp: keyFor('night.lamp') })
   onSettings(named)
   board?.getLayoutMap?.().then((map) => { caps = map; named() }, () => {})
 }

@@ -26,6 +26,7 @@ import type { DayReport } from './operations.ts'
 import type { IslePaper, ParkPaper } from './paper.ts'
 import type { Gun, MapNightView, WayView } from './way.ts'
 import type { LampedMark } from '../core/data/journey.ts'
+import type { Skyline } from './journey.ts'
 
 export interface Vec3 {
   readonly x: number
@@ -61,6 +62,36 @@ export interface EntityView {
   readonly variant?: number
   /** What an animal's genes show of it (genes.ts `lookOf`): how its body is cut. Absent: its kind's own. */
   readonly traits?: Traits
+  /** R385: over him who lies there: where it holds its head, or puts its foot. Absent: as its clip has it. */
+  readonly over?: OverView
+}
+
+/** R385: how the one that took him bends over him (src/core/view/takenView.ts). World metres; `nose` and `crown` the way its nose and the top of its head point, a unit long. */
+export interface OverView {
+  /** Where the eye it looks with is: its left (1) or its right (-1), or the middle between both (0). */
+  readonly eye: Vec3
+  readonly side: -1 | 0 | 1
+  readonly nose: Vec3
+  readonly crown: Vec3
+  readonly gape: number
+  /** 0 standing upright to 1 bent down on him. */
+  readonly bend: number
+  /** A great one's: the foot that comes down: where, how high over that it is, metres, and how far out it has come from where it stood, 0 to 1; how steep its back goes up before, radians. */
+  readonly foot?: { readonly at: Vec3; readonly up: number; readonly out: number; readonly rears: number }
+}
+
+/** R385: he is taken: by whom, and where the blow throws him (src/core/breach/taken.ts). World metres. */
+export interface TakenView {
+  /** Its entity's key in the frames before. */
+  readonly by: string
+  readonly way: 'pack' | 'frill' | 'great'
+  /** Where his head comes to lie, on the ground there; the way from it to his feet, over which it stands, as a facing (EntityView.facing). */
+  readonly head: Vec3
+  readonly toFeet: number
+  /** How high the ground is where it stands over him. */
+  readonly stands: number
+  /** In the seat of a jeep: he goes no farther down than on to it. */
+  readonly seat?: true
 }
 
 export type LightingPreset = 'builderDay' | 'consoleDusk' | 'breachNight'
@@ -118,7 +149,7 @@ export type SoundName =
   | 'night.siren' | 'big.call'
   | 'step.walk' | 'step.sprint' | 'step.crouch' | 'step.down' | 'step.up' | 'step.land' | 'animal.bounds'
   | 'animal.roar' | 'animal.call' | 'animal.hurt' | 'animal.die' | 'animal.charge' | 'animal.near' | 'animal.hiss' | 'animal.step' | 'animal.feed' | 'pack.chitter'
-  | 'member.shout' | 'member.step' | 'member.die' | 'member.hit' | 'player.die' | 'player.wake' | 'contain.failed' | 'sting.strike' | 'sting.ending'
+  | 'member.shout' | 'member.step' | 'member.die' | 'member.hit' | 'player.die' | 'player.thrown' | 'player.wake' | 'contain.failed' | 'sting.strike' | 'sting.ending'
   // Sound seven (05 rule 3, the owner's of 2026-12-19): the hit of your own and its mending; a man's scene (his rifle, his
   // boots, the animal turning on him); a large animal stunned (its fall and its rise; its breathing is the scene's).
   | 'player.hurt' | 'player.mend.station' | 'player.mend.quiet' | 'member.rifle' | 'member.boot' | 'animal.turn' | 'animal.fall' | 'animal.rise'
@@ -217,7 +248,7 @@ export type SoundName =
   | 'animal.contact' | 'animal.huh' | 'animal.sniff' | 'animal.snort' | 'animal.seek' | 'animal.bark' | 'animal.longCall' | 'animal.asleep' | 'animal.summons' | 'animal.lies' | 'animal.breath'
   // lane/no-screen, 2026-12-22 (R238): the revolver, your hands on it, the rounds you pick up, and a lever's bar that fights back.
   | 'revolver.shot' | 'revolver.click' | 'revolver.cock' | 'revolver.open' | 'revolver.shut' | 'revolver.cases' | 'revolver.round'
-  | 'magazine.out' | 'magazine.in' | 'rounds.take' | 'rounds.box' | 'lever.stick' | 'lever.give' | 'aid.lid' | 'aid.wind' | 'aid.tight'
+  | 'magazine.out' | 'magazine.in' | 'rounds.take' | 'rounds.box' | 'lever.stick' | 'lever.give' | 'aid.lid' | 'aid.wind' | 'aid.tight' | 'lamp.on' | 'lamp.out'
   // lane/no-screen (R239): a line spoken aloud (`SoundCue.line`): the player's, a guard's, the radio's.
   | 'voice.say'
 
@@ -251,6 +282,8 @@ export interface SoundCue {
   readonly cents?: number
   /** Sound sixteen: how far a thing is along, 0 to 1, where its sound follows it (the hatch wheel's turn: its ratchet tightens). */
   readonly share?: number
+  /** R385: it stands over him who lies there: at his ear, over all that his death has dulled. `by` whose it is. */
+  readonly upon?: true
   /** lane/no-screen (R239): on `voice.say`, the line spoken (src/core/data/speech.ts, by its id). */
   readonly line?: string
 }
@@ -266,6 +299,8 @@ export interface CameraView {
   readonly walked: number
   /** Seconds since a hit to shake for, or null. */
   readonly hitSecondsAgo: number | null
+  /** R385: how far his head is laid over to its left, radians: only as he falls. Absent: upright. */
+  readonly roll?: number
 }
 
 /** R97: the strongpoint choice's card, in $M of the founder's share: two sums and one risk. */
@@ -578,6 +613,8 @@ export interface FirstPersonView {
   readonly foldedMap?: true
   /** R129 (2): in the frame of the reload, the night was lost and begins again at the door, whole. Absent otherwise. */
   readonly again?: true
+  /** R385: in the frame of his death, who took him and where he lies: the screen shows it before the night begins again (src/game/fp/death.ts). Absent otherwise. */
+  readonly taken?: TakenView
   /**
    * art/night-life: while a member who took a lethal hit for you falls (r84, R77), their entity's key and,
    * where it can be told, the key of the animal whose blow it was, so the renderer stages the two
@@ -746,6 +783,8 @@ export interface NameSpot {
   readonly height: number
   /** R371, over a hall's door: the words the map prints there (a pen's name and its kind; the house its hatch comes up in, and the kind that is in it), and whether its lamp burns: they are at home. */
   readonly door?: { readonly name: string; readonly kind: string | null; readonly home: boolean }
+  /** R381: here hangs no name but the animal itself, that one and no other, as the printed map draws it: in its coat, with its marks. `lit`: from behind, or by what lamps there are. */
+  readonly animal?: { readonly lit: boolean }
 }
 
 /** A signpost: its foot, the way its plinth faces, and its boards from the top down, each with the words on it and the way it points (as an entity's facing: 0 is +Z). */
@@ -828,7 +867,9 @@ export interface SceneryView {
   /** R341, on a road of the journey: the smoke over the areas it goes to, on their bearings, by how bad each is. */
   readonly smoke?: readonly { readonly at: Vec3; readonly strength: 1 | 2 | 3 }[]
   /** R340, on a road of the journey: the names standing over the gates it goes to, each at its gate's foot and turned as the gate; `fails`: a letter of it goes on and off. */
-  readonly gateNames?: readonly { readonly text: string; readonly at: Vec3; readonly facing: number; readonly fails: boolean; /** R375: the number of a road's security hut, small and cold, on its roof. */ readonly hut?: true }[]
+/** R381: his own skyline, on a road (game/horror/skyline.ts). Absent: anywhere else. */
+  readonly skyline?: Skyline
+  readonly gateNames?: readonly { readonly text: string; readonly at: Vec3; readonly facing: number; readonly fails: boolean; /** R375: the number of a road's security hut, small and cold, on its roof. */ readonly hut?: true; /** R381: over an entrance that is shut tonight: its tubes are dead, black on the sky for whoever is near. */ readonly dark?: true }[]
   /** R355, on the road to the town: what stands past its gate. */
   readonly town?: TownScene
   /** Where the pens' names hang in the keepers' rooms and tunnels (src/core/view/roomPieces.ts nameSpots); absent: a night without them. */

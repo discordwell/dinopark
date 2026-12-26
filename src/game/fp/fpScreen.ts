@@ -98,7 +98,7 @@ export function* mounting(host: ScreenHost, scenery: SceneryView): Generator<und
   const stillViews = inArt(breach ? nightStills(scenery) : scenery.entities)
   // R242: the night's look over everything drawn (src/game/horror).
   const horrorSize = new T.Vector2(1, 1)
-  const horror = breach && scenery.horror ? makeHorror({ camera, root, viewport: horrorSize, still: stillViews, scenery, ...(scenery.paper ? { pens: scenery.paper.pens } : {}) }) : null
+  const horror = breach && scenery.horror ? makeHorror({ camera, root, viewport: horrorSize, still: stillViews, scenery, ...(scenery.paper ? { pens: scenery.paper.pens, renderer } : {}) }) : null
   yield
   const printer = breach ? createNightPrint(renderer, horror?.grade) : null
   const night = printer ? createNightLight(printer.viewport, stillViews) : null

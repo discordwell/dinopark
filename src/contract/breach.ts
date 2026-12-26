@@ -9,7 +9,7 @@ import type { Hum } from '../core/breach/animals/follows.ts'
 import type { Rumble } from '../core/breach/animals/alongside.ts'
 import type { Aloft, CableEvent, CableNight, CoasterEvent, CoasterNight, GlassBlow, GlassEvent, GlassNight } from './ownPark.ts'
 import type { Motor } from '../core/journey/jeepCalls.ts'
-import type { FindEvent, InJeep, JeepEvent, JeepNight, JeepWant, PassingNight, TideNight } from './journey.ts'
+import type { FindEvent, InJeep, JeepEvent, JeepNight, JeepWant, PassingNight, DearNight, TideNight } from './journey.ts'
 import type { Spot, Vec2 } from '../core/geom/vec2.ts'
 import type { ActorId, MemberId, PackId, PenId, RelayId, SiteCell, Tick } from './ids.ts'
 import type { Cause } from './level.ts'
@@ -51,6 +51,8 @@ export interface FirstPersonInput {
   readonly open?: boolean
   /** lane/no-screen (R238): pressed since the previous tick, the other gun. Absent: not pressed. */
   readonly swap?: boolean
+  /** R381: pressed since the previous tick, the hand lamp he has found, on or out. Absent: not pressed. */
+  readonly lamp?: boolean
 }
 
 /** Round twenty-four (Addendum 25, flares come back, red): a thrown flare burning where it lies until `until`. */
@@ -736,6 +738,8 @@ export interface BreachState extends BreachSnapshot {
   readonly stirs?: StirsState
   /** R377: after the night's last siren, who has gone to the town, and the one that looks after them (breach/tide.ts). Absent: before it, and wherever it is not the last. */
   readonly tide?: TideNight
+  /** R381: on a road that goes by an area of his that is shut tonight, the animal behind each such gate (breach/dear.ts). Absent: none has minded him yet. */
+  readonly dears?: readonly DearNight[]
   /** R371: how and since when the largest hunter of an area has been felt (breach/felt.ts), and where it was. Absent: not yet, or it has none. */
   readonly felt?: { readonly way: FeltWay; readonly since: Tick; readonly from: Vec2 }
   /** R231, R232: what each prowling pair knows of you, present exactly when `BreachLevel.prowl` is. */
@@ -856,6 +860,8 @@ export type BreachEvent =
   /** lane/no-screen (R238): loose rounds or a carton taken by hand. */
   /** R333: a turn of a dressing round your arm, and its end pulled tight, which mends you. */
   | { readonly kind: 'binds'; readonly did: 'wind' | 'tight' }
+  /** R381: his hand lamp switched on or out by its key. */
+  | { readonly kind: 'lamp'; readonly on: boolean }
   | { readonly kind: 'roundsTaken'; readonly what: LooseRounds['what']; readonly rounds: number; readonly at: Vec2 }
   /** `by` (asked by sound, 2026-12-18 20:31Z): your shot, or a member who stepped in (R123's scene ending). Absent: yours. */
   | { readonly kind: 'actorDown'; readonly actor: ActorId; readonly by?: 'you' | 'member' }
@@ -882,7 +888,7 @@ export type BreachEvent =
   | { readonly kind: 'flinch'; readonly actor: ActorId; readonly at: Vec2; readonly from: Vec2 }
   /** R80: `at` is where the animal stood as it landed, so the view can turn you to it. */
   /** `mapUp` (lane/way, R182 (6)): under the map's night, set when the map was up as it landed. */
-  | { readonly kind: 'hit'; readonly hit: Hit; readonly by: ActorId | 'headline'; readonly at: Vec2; readonly you: { readonly at: Vec2; readonly yaw: number }; readonly mapUp?: true }
+  | { readonly kind: 'hit'; readonly hit: Hit; readonly by: ActorId | 'headline'; readonly at: Vec2; readonly you: { readonly at: Vec2; readonly yaw: number; /** The jeep he sat in. */ readonly jeep?: number }; readonly mapUp?: true }
   | { readonly kind: 'memberJoined'; readonly member: MemberId; readonly station: SiteCell }
   /** R51, R64: the opening's moments, for sound: the claw through the dome, the member taken, the raptor in, the door shut on it, the bite outside. */
   | { readonly kind: 'clawTear'; readonly at: Vec2 }
@@ -1152,6 +1158,8 @@ export interface AnimalTickInput {
   readonly trains?: readonly Rumble[]
   /** R220: the same as the picture shows it, in the light of a lamp that burns, asked by the map's night's big one alone. Absent: `lit`. */
   readonly inLight?: () => boolean
+  /** R381: his hand lamp burns, and this is the way he points it (as PlayerState.yaw): to whom it shines on he stands in light. Absent: none burns. */
+  readonly beam?: number
   /**
    * 05 rule 3: a man's scene is playing (SAVE.sceneSeconds from his hit): nothing lands on you (a leap is spent
    * beside you, the headline does not strike). Absent: false.

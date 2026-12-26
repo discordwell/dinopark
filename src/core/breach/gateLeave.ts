@@ -157,7 +157,7 @@ function quietBehind(b: BreachState): BreachState {
 /** Whether something stands at `p` out there: the visitor centre, a rock; not the gate he has come out by, nor the edge of the site. */
 const stands = (level: BreachLevel, p: Vec2): boolean => {
   const y = groundAt(level, p), r = PLAYER.radius
-  return collidersIn(worldOf(level).set, { min: { x: p.x - r, z: p.z - r }, max: { x: p.x + r, z: p.z + r } }, (c) => c.blocksMove && c.lets !== 'person' && !isEdge(c) && !/^(way:gate|seen:way:gate|site):/.test(c.id) && inTheWay(c, y, HEIGHTS.you.stand)).some((c) => signedDistance(c.shape, p).distance < r)
+  return collidersIn(worldOf(level).set, { min: { x: p.x - r, z: p.z - r }, max: { x: p.x + r, z: p.z + r } }, (c) => c.blocksMove && c.lets !== 'person' && !isEdge(c) && !/^(way:gate|seen:way:gate|site)[:#]/.test(c.id) && inTheWay(c, y, HEIGHTS.you.stand)).some((c) => signedDistance(c.shape, p).distance < r)
 }
 
 /**

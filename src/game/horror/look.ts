@@ -6,7 +6,7 @@
  * poses them as it does without the switch (src/game/fp/actors.ts), and the look takes each animal last, once it is
  * whole, to draw it its own way. The rules, the sounds' timing and the player's hands are not its own.
  */
-import type { Camera, Object3D, Vector2 } from 'three'
+import type { Camera, Object3D, Vector2, WebGLRenderer } from 'three'
 import type { Gaze, Light, LightControls } from '../../assets/looks/brochure/index.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import type { ParkPaper } from '../../contract/paper.ts'
@@ -21,9 +21,11 @@ export interface HorrorStage {
   /** The scenery as the night draws it (exhibits, wrecks, walk life). */
   readonly still: readonly EntityView[]
   /** The ground's height and the roofs over it (earth.ts), and the signposts on it. */
-  readonly scenery: Pick<SceneryView, 'land' | 'roofs' | 'signposts' | 'penSigns' | 'namesBelow' | 'smoke' | 'gateNames'>
+  readonly scenery: Pick<SceneryView, 'land' | 'roofs' | 'signposts' | 'penSigns' | 'namesBelow' | 'smoke' | 'gateNames' | 'skyline'>
   /** The park's pens as the printed map has them, with the names the player gave (R257). */
   readonly pens?: ParkPaper['pens']
+  /** What the map's pictures of them are drawn with (R381); absent: the kinds' own plates hang below. */
+  readonly renderer?: WebGLRenderer
 }
 
 export interface HorrorFrame {

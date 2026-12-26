@@ -38,14 +38,16 @@ void wetHide(vec3 base, vec4 paint, float film, vec3 n, vec3 world, vec3 eye, fl
   float near=1.-smoothstep(3.5,9.,r);
   float known=paint.a*max(smoothstep(.09,.5,light+length(bounce)),.9*near);
   float value=luma(base);
-  vec3 his=mix(vec3(luma(paint.rgb)),paint.rgb,.78)*(.03+1.4*value)*(1.-.3*smoothstep(.35,1.1,light+luma(bounce)));
+  // R381: a lamp held on it (dp.eye turned up, storm.ts) finds the coat itself under the wet.
+  float held=torch*smoothstep(.8,1.8,dp.eye.power);
+  vec3 his=mix(vec3(luma(paint.rgb)),paint.rgb,.78+.22*held)*(.03+1.4*value)*(1.-.3*smoothstep(.35,1.1,light+luma(bounce)));
   base=mix(mix(vec3(value),base,.19+.81*colour),his,known);
   c=base*(light+bounce+(.165+.27*sky)*skylight)*grain;
   // A few steps off, the eyes have got used to the dark.
   c+=his*known*near*(.1+.1*facing)*grain;
   vec3 wet=wetSheen(world,n,eye,torch,scale);
   // Water on a painted coat is seen through to the coat, and keeps its own colour: tinted, it would be metal.
-  wet*=1.-.5*known;
+  wet*=1.-(.5+.38*held)*known;
   if(dp.interior){
     vec3 cameraN=mat3(viewMatrix)*n;
     float red=max(0.,dot(cameraN,vec3(-.93,.32,-.13)));

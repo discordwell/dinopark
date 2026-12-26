@@ -13,7 +13,7 @@ import type { MadeSound } from '../../contract/prowl.ts'
 import { JEEP as J, ROAD_LIES } from '../data/journey.ts'
 import { TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
 import { tickOf } from '../ids.ts'
-import { gunRounds } from '../breach/ownHands.ts'
+import { fillsWith, gunRounds } from '../breach/ownHands.ts'
 import { stride, wrapAngle } from '../breach/player.ts'
 import { topAt } from '../ground/world.ts'
 import { openNear } from '../ground/ways.ts'
@@ -170,7 +170,7 @@ export function stepJeeps(level: BreachLevel, given: BreachState, asked: FirstPe
   if (shellsOn(b, n)) {
     set(s.id, { ...n, shells: true })
     events.push({ kind: 'roundsTaken', what: 'rounds', rounds: J.shells.rounds, at: onJeep(n, J.shells) })
-    return { ...b, hands: { ...b.hands!, loose: b.hands!.loose + J.shells.rounds, took: { tick: b.tick, what: 'rounds', rounds: J.shells.rounds } } }
+    return fillsWith({ ...b, hands: { ...b.hands!, loose: b.hands!.loose + J.shells.rounds, took: { tick: b.tick, what: 'rounds', rounds: J.shells.rounds } } }, 'rounds')
   }
   if (n.took !== true && b.hands !== undefined && b.hands.roll !== true && (b.hands.took === undefined || seconds(b, b.hands.took.tick) > 1.1)) {
     const at = onJeep(n, J.roll)

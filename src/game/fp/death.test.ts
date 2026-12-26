@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest'
 import type { EntityView, FirstPersonView, HudView } from '../../contract/view.ts'
 import { WAKE } from '../../core/data/breach.ts'
 import { NIGHT_PRINT, WAKE_LINES, WAKE_READ } from '../../core/data/look.ts'
-import { createDeathBeat, wakeLine } from './death.ts'
+import { createDeathBeat, createLastHearing, wakeLine, type Hearing } from './death.ts'
 
 const entity = (key: string, asset: EntityView['asset'], x: number, z: number, clip: EntityView['clip']): EntityView =>
   ({ key, asset, at: { x, y: 0, z }, facing: 0, clip, clipTime: 0.2, scale: 1, length: null, tint: 'none' })
@@ -56,7 +56,9 @@ describe('R80: you see what kills you', () => {
     while (timed.frame(restart, 1 / 30).beat) frames++
     expect(frames / 30).toBeCloseTo(WAKE.holdSeconds, 1)
     expect(frame.red).toBeGreaterThan(0.9)
-    for (let t = 0; t < WAKE.redSeconds; t += 1 / 30) frame = beat.frame(restart, 1 / 30)
+    // R385: wholly dark for a while first, so that nothing of what he wakes to is seen under his death.
+    for (let t = 0; t < WAKE.darkSeconds - 2 / 30; t += 1 / 30) expect((frame = beat.frame(restart, 1 / 30)).red).toBe(1)
+    for (let t = 0; t < WAKE.redSeconds + 3 / 30; t += 1 / 30) frame = beat.frame(restart, 1 / 30)
     expect(frame).toMatchObject({ view: restart, red: 0, beat: false })
   })
 
@@ -143,5 +145,30 @@ describe('R80: you see what kills you', () => {
       expect(back.beat).toBe(false)
       expect(back.view).toBe(woke)
     }
+  })
+})
+
+// Regression (2026-12-26, playtest far-7's first death: "the picture of my last second stays frozen 1.5 s with the hall's sounds under it").
+describe('R385: he hears where he died until it is dark, and then where he wakes', () => {
+  type Scene = { readonly where: string; readonly animals: readonly string[] }
+  const cue = (sound: 'player.thrown' | 'player.die' | 'player.wake' | 'animal.sniff' | 'hall.warm' | 'step.walk', upon?: true) => ({ sound, at: null, volume: 1, ...(upon ? { upon } : {}) }) as const
+  const path: Hearing<Scene, string> = { cues: [cue('step.walk')], listener: 'path', scene: { where: 'path', animals: ['raptor'] } }
+  const hall: Hearing<Scene, string> = { cues: [cue('hall.warm')], listener: 'hall', scene: { where: 'hall', animals: [] } }
+  const taken = { by: 'actor:3', way: 'pack', head: { x: 0, y: 0, z: 1 }, toFeet: 0, stands: 0 } as const
+
+  it('nothing of the place he wakes in is heard before the dark is over', () => {
+    const hears = createLastHearing<Scene, string>((s) => ({ ...s, animals: [] }))
+    expect(hears(before, path, 0.02)).toBe(path)
+    const dies = hears({ ...restart, taken }, { ...hall, cues: [cue('player.thrown'), cue('animal.sniff', true), cue('player.die'), cue('player.wake'), cue('hall.warm')] }, 0.02)
+    expect(dies.scene).toEqual({ where: 'path', animals: [] })
+    expect(dies.listener).toBe('path')
+    expect(dies.cues.map((c) => c.sound)).toEqual(['player.thrown', 'animal.sniff', 'player.die', 'player.wake'])
+    let t = 0
+    for (; t < WAKE.holdSeconds + WAKE.darkSeconds - 0.03; t += 0.02) {
+      const now = hears(restart, hall, 0.02)
+      expect([now.scene.where, now.cues.length]).toEqual(['path', 0])
+    }
+    hears(restart, hall, 0.02)
+    expect(hears(restart, hall, 0.02)).toBe(hall)
   })
 })

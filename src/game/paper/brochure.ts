@@ -4,7 +4,7 @@
  * park maps do. Three sizes of thing for three distances: the animals, their names and the great places read at arm's
  * length; what each building is, the gates and the kinds of animal read at the face.
  */
-import { drawnScale, lookOf } from '../../core/data/genes.ts'
+import { drawnScale } from '../../core/data/genes.ts'
 import type { AssetName } from '../../contract/asset-names.ts'
 import type { PaperBuildingKind, PaperPen, PaperPlace } from '../../contract/paper.ts'
 import type { SpeciesId } from '../../contract/park.ts'
@@ -13,6 +13,7 @@ import { SPECIES } from '../../core/data/species.ts'
 import { FONT } from './fonts/faces.ts'
 import { around, between, boxesOf, grown, overlap, placeWords, plainly, roomsIn, type Ground, type Wish } from './labels.ts'
 import type { Box, SheetDrawing, PrintedThing, PrintedWord, SheetContext } from './sheet.ts'
+import { animalOf } from './brochure/animal.ts'
 import { INK, LEAST_TYPE, TYPE, linesOf, say, sizeOf, type Set as Setting } from './brochure/ink.ts'
 import { drawGround, WAY } from './brochure/ground.ts'
 import { cross, deck, fence, gate, hatch, markOn, MOAT, outline, shapeOf, stairs, stand } from './brochure/marks.ts'
@@ -25,16 +26,6 @@ export const SHEET_SHAPE = { width: 1060, height: 620, map: { x: 26, y: 30, w: 8
 /** Folded four across and two down, as it came off the wall (held.ts bends it there). */
 export const FOLDS = { across: [265, 530, 795], down: [310] } as const
 
-/** Each animal as it stands in its pen on the sheet: from its side, its head to the right. */
-export const ANIMAL: Readonly<Record<SpeciesId, AssetName>> = {
-  gallimimus: 'animal.gallimimus',
-  stegosaurus: 'animal.stegosaurus',
-  triceratops: 'animal.triceratops',
-  diplodocus: 'animal.diplodocus',
-  dilophosaurus: 'animal.dilophosaurus',
-  velociraptor: 'animal.velociraptor',
-  tyrannosaurus: 'animal.apex',
-}
 export const hunts = (s: SpeciesId): boolean => FB_SPECIES[s].tags.includes('hunter')
 
 /** What each building is called, and how wide its picture is printed. */
@@ -318,7 +309,7 @@ function drawTrees(c: SheetContext): void {
  */
 function fillPen(c: SheetContext, p: PaperPen, near: readonly Box[]): { readonly animal: Box | null; readonly words: readonly PrintedWord[] } {
   const { ctx } = c
-  const of = { asset: ANIMAL[p.species], turn: 90, pitch: 0, clip: 'idle' as const, ...(p.coat === undefined ? {} : { coat: p.coat }), ...(p.genes === undefined ? {} : { traits: lookOf(p.species, p.genes) }) }
+  const of = animalOf(p)
   const tall = shapeOf(c, of)
   const kinds = p.kind === 'ground' ? [`${p.head} ${SPECIES[p.species].name.toLowerCase()}s`] : [p.breed === undefined ? SPECIES[p.species].name : `${p.breed} ${SPECIES[p.species].name.toLowerCase()}`]
   const cells = p.cells.map((q) => cellBox(c, q))

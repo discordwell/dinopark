@@ -8,6 +8,7 @@ import type { Isle } from '../areas/state.ts'
 import { startIsle } from '../areas/run.ts'
 import { landingZoo } from '../areas/zoo.ts'
 import { advanceBreach } from '../acts/breach.ts'
+import { fromGateFrame } from '../breach/gateLeave.ts'
 import { gateFrame } from '../breach/gateWay.ts'
 import { inTheRoom, tunnelLegs } from '../breach/roomPlace.ts'
 import { endingCard } from '../breach/ending.ts'
@@ -31,7 +32,7 @@ import { ROAD_GROUND } from './roadLies.ts'
 import { goalsOf, startJourney } from './areas.ts'
 import { legOver, veilOf } from './clock.ts'
 import { layLooseRounds } from '../breach/looseRounds.ts'
-import { cutJourney, headedFor, layingOf, layLeg, legAfter, nextLeg } from './legs.ts'
+import { cutJourney, headedFor, layingOf, layLeg, legAfter, nextLeg, onToLeg } from './legs.ts'
 import { morningsOf } from './morning.ts'
 import { findsOf, metFor } from './finds.ts'
 import { FINDS } from '../data/journey.ts'
@@ -91,6 +92,24 @@ describe('the night across the island', () => {
     // What an area earned is not what he cared for.
     expect(startJourney({ ...isle, areas: isle.areas.map((a) => ({ ...a, guests: 0 })) as unknown as Isle['areas'] }).areas).toEqual(j.areas)
   })
+
+  // far-7, 2026-12-26 (2147 to 2169): he came to the gate from its outer side, was taken for out four metres before it, and it shut in his face: "No idea what
+  // happened. 12 s lost." On one area in eight the way from below comes to that side.
+  it('an area\'s gate leads to the road from whichever side he goes under it, wherever between its piers', () => {
+    const area = onToLeg(isle, landing, 2), { yaw } = area.level.way!.town.gate
+    expect(area.level.road, 'an area').toBeUndefined()
+    for (const inward of [true, false]) for (const across of [-3.5, 0, 3.5]) {
+      const from = fromGateFrame(area.level.way!, across, inward ? -9 : 9), why = `${inward ? 'from outside' : 'from inside'}, ${across} m from its middle`
+      let act: BreachAct = { ...area, breach: { ...area.breach, trail: [], relaysOn: area.breach.relaysOn.map(() => true), actors: area.breach.actors.map((a) => ({ ...a, mode: 'dead' as const })), player: { ...area.breach.player, at: from, yaw: yaw + (inward ? 0 : Math.PI), pitch: 0, underground: null, inside: null } } }
+      const out = (): number => gateFrame(area.level.way!, act.breach.player.at).out
+      // It opens as he stands there; then he walks, and is through only once it is behind him.
+      for (let i = 0; i < 20 * TICK_HZ && act.journey!.through === undefined; i++) act = step(act, { ...IDLE_INPUT, moveZ: i > 7 * TICK_HZ ? 1 : 0 })
+      expect(act.journey!.through?.to, why).toBe('road')
+      expect(inward ? out() : -out(), `${why}: metres past it`).toBeGreaterThan(1.4)
+      for (let i = 0; i < 8 * TICK_HZ && !legOver(act); i++) act = step(act, { ...IDLE_INPUT, moveZ: 1 })
+      expect(legOver(act), `${why}: and he only has to walk on`).toBe(true)
+    }
+  }, 120_000)
 
   it('has whoever fell in one area on the card at the end of the whole night', () => {
     // The road's own clock stands at nothing yet, long before the tick he went down at on the landing's.

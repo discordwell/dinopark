@@ -180,6 +180,10 @@ export function carried(want: Genes, a: Genes, b: Genes): readonly number[] {
   }
   return all.slice(0, carries(want, {}).of + 1)
 }
+/** Of a pair whose eggs are seldom what is wanted, each thing by itself: how many eggs one is that has it. Those that every egg has are left out. */
+export function apartIn(goal: Genes, a: Genes, b: Genes): readonly { readonly trait: Trait; readonly oneIn: number }[] {
+  return named(goal).flatMap((trait) => { const share = shareMet({ [trait]: goal[trait] } as Genes, a, b); return share > 0 && share < 0.999 ? [{ trait, oneIn: Math.round(1 / share) }] : [] })
+}
 /** One egg in more than this is a long wait. */
 const LONG = 12
 /** Where all of it at once is a long wait: how many eggs of the pair one is that has more of it than anybody here, and how much that is. */

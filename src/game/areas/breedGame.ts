@@ -5,12 +5,12 @@
  */
 import { words } from '../front/words.ts'
 import type { SpeciesId } from '../../contract/park.ts'
-import { HATCHERY, LAB, NURSERY, type HeartId } from '../../core/data/areas.ts'
+import { HATCHERY, LAB, MARKET, NURSERY, type HeartId } from '../../core/data/areas.ts'
 import { FB_SPECIES } from '../../core/data/frontBack.ts'
-import { COPIES, DRAWN, TRAITS, givesOf, lacksOf, ofItsKind, shown, withCopies, type Copy, type Genes, type Pair, type Trait } from '../../core/data/genes.ts'
+import { COPIES, DRAWN, TRAITS, copiesOf, givesOf, lacksOf, ofItsKind, shown, withCopies, type Copy, type Genes, type Pair, type Trait } from '../../core/data/genes.ts'
 import type { Asked } from '../../core/data/breeding.ts'
 import { sentM, type AreaAct } from '../../core/areas/acts.ts'
-import { breedOf, breedToName, generationOf, kinOf, ownedOf, type Owned } from '../../core/areas/bred.ts'
+import { breedOf, breedToName, forSale, generationOf, kinOf, ownedOf, staysFor, type Owned } from '../../core/areas/bred.ts'
 import { daysLeft, hopeOf, nextStep, towards, type Step } from '../../core/areas/goal.ts'
 import { mayPair, watcherOf } from '../../core/areas/hatchery.ts'
 import { hasLab, isBorrowed, mayNudge, twinM, writeM, written } from '../../core/areas/laboratory.ts'
@@ -23,11 +23,11 @@ import { SURE, createTwice, isMuch } from '../running/twice.ts'
 import { unpaid } from '../builder/no.ts'
 import { esc, money } from '../builder/panels.ts'
 import { isPressed } from '../builder/press.ts'
-import { SAY_BROOD, eggsWhen, pairSays } from './broodWords.ts'
+import { SAY_BROOD, cap, eggsWhen, pairSays } from './broodWords.ts'
 import { animalName } from '../../core/view/fbWords.ts'
-import { COPY_NAME, DAYS_LEFT, type Longer, ORDER_FROM, SAY_BREED, SAY_BREEDS, SAY_LAB, SAY_ORDER, WAY_SAYS, calledBy, copySays, lookSays, rowsOf } from './breedWords.ts'
+import { COPY_NAME, DAYS_LEFT, type Longer, ORDER_FROM, SAY_BREED, SAY_BREEDS, SAY_LAB, SAY_ORDER, SALE_SAYS, WAY_SAYS, WISH_SAYS, calledBy, copySays, lookSays, rowsOf } from './breedWords.ts'
 import type { YoungUse } from './broodUi.ts'
-import { BREED_CSS, bookHtml, bornHtml, clicked, familyHtml, labHtml, lampHtml, matchHtml, nearHtml, ordersHtml, pairsNow, stripHtml, tinned, wantHtml, type Tab } from './breedUi.ts'
+import { BREED_CSS, bookHtml, bornHtml, clicked, familyHtml, labHtml, lampHtml, matchHtml, nearHtml, ordersHtml, pairsNow, stripHtml, tinned, wantHtml, wishSignHtml, type Tab } from './breedUi.ts'
 import type { Portraits } from './portrait.ts'
 
 /** The nurse speaks for every nursery, wherever it stands. */
@@ -81,6 +81,11 @@ export interface BreedGame {
   readonly use: YoungUse
   /** What one for sale or in its crate shows, in a line with the breed it is one of and how near it comes; nothing for one like any other. */
   shows(species: SpeciesId, genes: Genes): string
+  /** On the hatchery's sign on the island's map: the animal he would want, asked for or drawn (R383). */
+  sign(ours: boolean): string
+  /** Until when the animals for sale are those; and under one of them in hand, how long it is there, whether the like of it comes again and who would find one. */
+  saleTill(): string
+  saleFoot(species: SpeciesId): string
   /** With nothing else said: whose looks keep two of a kind from laying. True when it was said. */
   hint(): boolean
   /** Something new of breeding, when it is its turn (core/areas/pace.ts): true when it was said. */
@@ -326,8 +331,10 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
   }
   /** The whole of what is pinned as it was last reckoned, and who of its kind was here: when it takes longer, whoever has gone since is why. */
   let reckoned: { readonly want: Want; readonly days: number; readonly names: readonly string[]; readonly was: Longer | null } | null = null
+  /** While there is no nest anywhere, that it wants one first. */
+  const nestSaid = (step: Step | null): string => (step && step.kind !== 'here' && !isle().areas.some((a) => a.brood) ? WISH_SAYS.nest(money(NURSERY.priceM)) : '')
   const daysSaid = (w: Want, step: Step): string => {
-    const days = step.kind === 'here' ? null : daysLeft(isle(), w)
+    const days = step.kind === 'here' || nestSaid(step) ? null : daysLeft(isle(), w)
     if (days === null) return ''
     if (w !== bred().want) return DAYS_LEFT(days, null)
     const names = ownedOf(isle(), HATCHERY.growDays).filter((o) => o.species === w.species).map((o) => o.name)
@@ -354,9 +361,9 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
     if (page.kind === 'book' && page.tab !== 'want') return ['breed book', bookHtml(page.tab, tabs(), page.tab === 'orders' ? ordersPage() : page.tab === 'lab' ? labPage(names) : familyPage())]
     if (page.kind === 'book') {
       if (!draft) return null
-      const kinds = kindsHere(), pinned = !!want && JSON.stringify(want) === JSON.stringify(draft)
+      const kinds = Object.keys(FB_SPECIES) as SpeciesId[], pinned = !!want && JSON.stringify(want) === JSON.stringify(draft)
       const step = Object.keys(draft.genes).length ? nextStep(isle(), pinned ? want! : draft) : null
-      return ['breed book', bookHtml('want', tabs(), wantHtml(draft, names, picture, pinned, step, kinds.includes(draft.species) ? kinds : [...kinds, draft.species], why, bred().jars.length > 0 || hasLab(isle()), hasLab(isle()), isle().cashM, step ? daysSaid(pinned ? want! : draft, step) : ''))]
+      return ['breed book', bookHtml('want', tabs(), wantHtml(draft, names, picture, pinned, step, kinds, why, bred().jars.length > 0 || hasLab(isle()), hasLab(isle()), isle().cashM, step ? daysSaid(pinned ? want! : draft, step) : '', nestSaid(step)))]
     }
     const a = penOwned(page.area, page.a), b = penOwned(page.area, page.b), now = readingOf(page.area)?.brood
     if (!a || !b || !now) return null
@@ -440,7 +447,7 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
       strip.hidden = !shows
       if (!shows) return
       const step = want && nextStep(isle(), want)
-      set(strip, `breed wantstrip${stripFor.small ? ' small' : ''}`, stripHtml(want, step, picture, tabs().filter((t) => t.tab !== 'want'), hasLab(isle()), isle().cashM, step ? wayHtml(step) : '', nearest(), want && step ? daysSaid(want, step) : ''))
+      set(strip, `breed wantstrip${stripFor.small ? ' small' : ''}`, stripHtml(want, step, picture, tabs().filter((t) => t.tab !== 'want'), hasLab(isle()), isle().cashM, step && !nestSaid(step) ? wayHtml(step) : '', nearest(), want && step ? daysSaid(want, step) : '', nestSaid(step)))
       // Over the whole island the asks fill the right side, and the areas' names the rest: it stands on the sea at the lower left.
       strip.style.left = whole ? '8px' : ''
       strip.style.right = whole ? '' : '8px'
@@ -479,8 +486,21 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
     },
     shows(species, genes) {
       const rows = rowsOf(species, genes, met()), family = breedOf(bred(), species, genes)?.name, n = nearHtml(towards(bred().want, species, genes))
-      return rows.length ? `<small class="dim" style="display:block;line-height:1.2">${family ? `<b>The ${esc(family)}.</b> ` : ''}${esc(lookSays(species, genes, met()))} ${n}</small>` : ''
+      return rows.length ? `<small class="dim" style="display:block;line-height:1.2">${family ? `<b>The ${esc(family)}.</b> ` : ''}${esc(lookSays(species, genes, met()))} ${n}</small>${n ? `<small class="step">${esc(SALE_SAYS.step(bred().want!.name, towards(bred().want, species, genes)?.it))}</small>` : ''}` : ''
     },
+    saleTill: () => SALE_SAYS.till(staysFor({ day: isle().day, bred: { ...bred(), asked: null } }, 'triceratops')),
+    saleFoot(species) {
+      const genes = forSale(isle(), species), { want, asked } = bred(), here = met()
+      // The one thing of it he would miss most: what he drew before anything, a crown before a stripe.
+      const all = here.flatMap((t) => (t === 'coat' || t === 'size' ? [] : shown(genes, t).filter((s) => ofItsKind(species, t).includes(s.copy)).map((s) => ({ t, copy: s.copy }))))
+      const rank = (x: { readonly t: Trait; readonly copy: Copy }): number => (want?.species === species && copiesOf(want.genes, x.t).includes(x.copy) ? 0 : x.t === 'crown' ? 1 : x.t === 'marking' ? 2 : 3), top = all.sort((p, q) => rank(p) - rank(q))[0]
+      if (!top) return ''
+      const nights = staysFor(isle(), species), till = cap(SALE_SAYS.till(nights))
+      if (nights === null) return `<div class="room good">${esc(till)}.</div>`
+      if (asked?.species === species && asked.what[1] === top.copy) return `<div class="room good">${esc(till)}. ${esc(SALE_SAYS.finds)}</div>`
+      return `<div class="room good">${esc(till)}. ${esc(SALE_SAYS.again)}<button data-b="ask" data-s="${species}" data-t="${top.t}" data-v="${top.copy}" ${isle().cashM >= MARKET.askM ? '' : unpaid(MARKET.askM)}>${esc(SALE_SAYS.find(species, top.copy, money(MARKET.askM)))}</button></div>`
+    },
+    sign: (ours) => wishSignHtml(bred().want, ours, picture),
     hint() {
       const i = isle(), a = areaOf(i, on.active())
       if (!a) return false

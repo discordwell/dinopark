@@ -26,7 +26,7 @@ interface Arm { readonly steps: readonly Step[]; readonly scale: number }
 const LOOKS = 14
 
 /** How far the ways run together from their first point, metres. */
-function together(ways: readonly (readonly Vec2[])[]): number {
+export function together(ways: readonly (readonly Vec2[])[]): number {
   const first = ways[0]!
   let i = 1
   while (ways.every((w) => i < w.length && i < first.length && distance(w[i]!, first[i]!) < 0.5)) i++

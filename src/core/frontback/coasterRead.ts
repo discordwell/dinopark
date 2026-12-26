@@ -7,7 +7,7 @@ import { COASTER_DRAW, COASTER_RUN, COASTER_SEES, COASTER_TASTE, COASTER_THRILL 
 import { LINE, LINE_DRAW } from '../data/gondola.ts'
 import { RUN_CLOCK } from '../data/running.ts'
 import { GLASS_ANSWERS } from '../data/tunnel.ts'
-import { answerOf, answersTo, type Answer, type Quiet } from './answers.ts'
+import { answerOf, answersTo, herdKey, type Answer, type Quiet } from './answers.ts'
 import { roundOf, roundsADay, runFor, trainsMost, type TrackPoint, type TrackRun } from './coaster.ts'
 import { fareShare, readLines } from './line.ts'
 import type { FbCoaster, FbPark } from './park.ts'
@@ -146,8 +146,9 @@ export function stirredBy(park: FbPark, pen: number): number {
 }
 /** Whether a coaster's trains are among what stirs it. */
 export const trainStirs = (park: FbPark, pen: number): boolean => (park.coasters ?? []).some((c) => c.open !== undefined && readCoasters(park).get(c.id)!.answers.some((a) => a.pen === pen))
-/** The same of one answer: a long race stirs more than a short one. */
-export function stirs(a: Pick<Answer, 'species' | 'from' | 'to' | 'glass'>): number {
+/** The same of one answer: a long race stirs more than a short one. Whoever is on a range tries no fence by day, and nothing says it does ("The herd will try the fence sooner for it", day-4, 2026-12-26: it never could). */
+export function stirs(a: Pick<Answer, 'pen' | 'species' | 'from' | 'to' | 'glass'>): number {
+  if (a.pen <= herdKey(0, 'herd')) return 0
   if (a.glass !== undefined) return GLASS_ANSWERS[a.species].stirs
   const spec = answerOf(a.species)
   return spec.stirs * (spec.aSquare ? 0.5 + 0.5 * Math.min(1, (a.to - a.from) / spec.squares) : 1)

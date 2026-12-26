@@ -3,9 +3,10 @@
  * under its bridge, footpaths off into the wood and back, and all along it something to be behind. Made of what the areas' own land is made of
  * (LAND_CHARACTERS), so the same feet, eyes and pictures know it. From the road's spec alone: the same road every time it is laid. Pure.
  */
-import type { RoadSpec, TownEnd } from '../../contract/journey.ts'
+import type { RoadSpec, ShutGate, TownEnd } from '../../contract/journey.ts'
 import type { LandCharacter, LandCrossing, LandLamp, LandLevel, LandPoint, LandStand, LandStop, LandWay } from '../../contract/land.ts'
 import { ROAD_LIES } from '../data/journey.ts'
+import { SHUT_GATE } from '../data/dear.ts'
 import { LAND, LAND_CHARACTERS } from '../data/land.ts'
 import { areaSpec, type HeartId } from '../data/areas.ts'
 import { add, distance, forward, scale, type Vec2 } from '../geom/vec2.ts'
@@ -46,7 +47,7 @@ function surfaces(lies: Lies): { readonly id: string; readonly at: readonly Vec2
 }
 
 /** `town`: what lies past the town's gate, on the road that goes to it (R355). */
-export function roadLand(spec: RoadSpec, lies: Lies, kept: readonly Kept[], town?: TownEnd): LandLevel {
+export function roadLand(spec: RoadSpec, lies: Lies, kept: readonly Kept[], town?: TownEnd, shut: readonly ShutGate[] = []): LandLevel {
   const rng = createRng(spec.seed).fork('country')
   const country = countryOf(spec)
   const mid = { x: (ROAD_GROUND.min.x + ROAD_GROUND.max.x) / 2, z: (ROAD_GROUND.min.z + ROAD_GROUND.max.z) / 2 }
@@ -66,6 +67,8 @@ export function roadLand(spec: RoadSpec, lies: Lies, kept: readonly Kept[], town
     // On past its gates; the town's own goes down into it.
     ...lies.ends.flatMap((e, i) => e.to === 'town' && town !== undefined ? [] : [({ id: `road:past:${i}`, at: [0, 1, 2, 3, 4, 5, 6, 7, 8].map((k) => add(e.at, scale(forward(e.yaw), 1 - ((L.gateIn + L.beyond.metres + 1) * k) / 8))) })]),
   ].map((s): LandWay => ({ id: s.id, kind: 'drive', half: L.half, at: s.at.map((p) => point(p)) }))
+  // R381: the way in to an entrance that is shut tonight, and on behind its leaves.
+  shut.forEach((g, i) => { const out = forward(g.yaw), long = g.off - 1 + 8, n = Math.ceil(long / 4); roads.push({ id: `road:shut:${i}`, kind: 'drive', half: SHUT_GATE.drive, at: Array.from({ length: n + 1 }, (_, k) => point(add(g.at, scale(out, g.off - 1 - (long * k) / n)))) }) })
   const river: LandWay = { id: 'stream:0', kind: 'stream', half: L.river.half, at: lies.river.map((p) => point(p, LAND.streamBed)) }
   const bank = L.river.half - LAND.streamBed / LAND.streamSlope
   const crossings: LandCrossing[] = lies.bridges.map((b, i) => ({ id: `road:bridge:${i}`, kind: 'deck', a: add(b.at, scale(b.along, -bank - 0.8)), b: add(b.at, scale(b.along, bank + 0.8)), half: 2.4, upper: 0, lower: LAND.streamBed }))

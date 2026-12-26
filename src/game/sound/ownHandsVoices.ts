@@ -72,7 +72,7 @@ function cases(s: Strike): void {
   }
 }
 
-export type HandsCue = Extract<SoundName, `revolver.${string}` | 'magazine.out' | 'magazine.in' | 'rounds.take' | 'rounds.box' | 'lever.stick' | 'lever.give' | 'aid.lid' | 'aid.wind' | 'aid.tight'>
+export type HandsCue = Extract<SoundName, `revolver.${string}` | 'magazine.out' | 'magazine.in' | 'rounds.take' | 'rounds.box' | 'lever.stick' | 'lever.give' | 'aid.lid' | 'aid.wind' | 'aid.tight' | 'lamp.on' | 'lamp.out'>
 
 /** Cloth drawn over cloth: air through a band that rises, its threads in it. */
 function drawnCloth(s: Strike, [low, high]: readonly [number, number], q: number, seconds: number, much: number, threadHz: number, thread: number): void {
@@ -138,6 +138,8 @@ export const HANDS_VOICE: Readonly<Record<HandsCue, (s: Strike) => void>> = {
     knock(later(s, 0.03), v.tin.hz, v.tin.seconds, v.tin.gain, v.tin.q)
     knock(later(s, v.back.at), v.back.hz, v.back.seconds, v.back.gain, v.back.q)
   },
+  'lamp.on': (given) => H.lamp.on.forEach(([hz, seconds, much, q], i) => knock(later(into(given, H.lamp.level), i * H.lamp.apart), hz!, seconds!, much!, q!)),
+  'lamp.out': (given) => H.lamp.out.forEach(([hz, seconds, much, q], i) => knock(later(into(given, H.lamp.level), i * H.lamp.apart), hz!, seconds!, much!, q!)),
   'aid.wind': (given) => {
     const [s, v] = [into(given, H.wind.level), H.wind]
     drawnCloth(s, v.hz, v.q, v.seconds, v.gain, v.threadHz, v.thread)
