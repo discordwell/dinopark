@@ -39,6 +39,8 @@ export const CREW_CALLS = {
   /** The animal clicked with nobody chosen. */
   whom: 'Click one of us first.',
 } as const
+/** Under each of the two on the bar: what it means to choose it; and where nobody is left who could fire (day-4, D149: "LETHAL grey and no word why"). */
+export const ARMS_SMALL = { stun: 'it sleeps', lethal: 'you pay for it', nobody: 'nobody left to fire' } as const
 /** Under men who were sent at an animal and do nothing to it: what they wait for (day-2, 2026-12-24: guards stood beside a runner for twenty seconds, and nothing said why). */
 export const CREW_WAITS = {
   far: { stun: 'Too far for a dart', lethal: 'Too far' },

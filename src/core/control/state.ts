@@ -222,6 +222,8 @@ export const weather = (e: Escape): number => (e.case.rain ? SENSES.rain : 1)
 /** Out and about: not asleep, not on its way home behind the keepers, not over. */
 export const loose = (b: Beast): boolean => b.fate === null && b.mood !== 'asleep' && b.mood !== 'follow'
 export const armed = (u: Unit): boolean => u.men > u.down
+/** Nobody of ours can be sent any more, nor is anybody on the way. */
+export const nobodyLeft = (e: Pick<Escape, 'units'>): boolean => e.units.every((u) => !armed(u) || (u.grounded && u.comesAt <= 0))
 export const onFoot = (u: Unit): boolean => u.kind !== 'helicopter' && (u.mode === 'stand' || u.mode === 'walk' || u.mode === 'down' || u.mode === 'load' || (u.mode === 'lead' && u.beast >= 0))
 export const inAir = (u: Unit): boolean => u.mode === 'fly' || u.mode === 'back'
 /** The share of a look within which he is seen: less for one who hides or does not move. */

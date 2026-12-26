@@ -15,7 +15,7 @@ import { giveOrder, resumeEscape, startEscape, stepEscape, type Fight } from '..
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import { SITE_X, SITE_Y, type Spot } from '../../core/control/ground.ts'
 import { resultOf, type EscapeResult } from '../../core/control/result.ts'
-import { armed, loose, type Case, type Escape, type Order } from '../../core/control/state.ts'
+import { about, armed, loose, nobodyLeft, type Case, type Escape, type Order } from '../../core/control/state.ts'
 import { sideOf, xOf, yOf, type FbPark } from '../../core/frontback/park.ts'
 import type { Stage } from '../../gfx/stage.ts'
 import { drawnWhole } from '../tech/drawnWhole.ts'
@@ -495,7 +495,8 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
         }
       } else if (beat === 'fight') {
         // Nothing loose any more and no hand on anything: what is left (the fetching, the walk home) runs by quickly.
-        calm = e.beasts.some(loose) || held !== null || chosen !== null ? 0 : calm + seconds
+        // Nor with nobody left to send and nobody to get out (day-4, D149: "a minute and a half with nothing left to do").
+        calm = nobodyLeft(e) && (e.evacuated || !e.guests.some(about)) ? calm + seconds : e.beasts.some(loose) || held !== null || chosen !== null ? 0 : calm + seconds
         acc += seconds * (calm > QUICK.after ? QUICK.rate : 1)
         while (acc >= 1 / CONTROL_TICKS && !e.over) {
           picture.before(e)
