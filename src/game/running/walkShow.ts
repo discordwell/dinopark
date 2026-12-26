@@ -140,7 +140,7 @@ export function createWalkShow(scene: Scene): WalkShow {
     ]
     for (const a of assets) still.add(a.root)
     // One pool for two lamps that stand across from each other, on the sand between them.
-    const lights = [...lamps.filter((l) => l.side > 0).map((l): Light => { const p = line.at(l.s); return { x: p.x, z: p.z, r: 11, ink: GLOW } }), ...[first, last].map((p): Light => ({ x: p.x, z: p.z, r: 20 }))]
+    const lights = [...lamps.filter((l) => l.side > 0).map((l): Light => { const p = line.at(l.s); return { x: p.x, z: p.z, r: 11, ink: GLOW } }), ...[first, last].map((p): Light => ({ x: p.x, z: p.z, r: 13, ink: GLOW }))]
     stood = { of, assets, lights, n: ++nth }
   }
   const build = (park: FbPark, of: readonly InLine[]): void => {
@@ -250,9 +250,10 @@ export function createWalkShow(scene: Scene): WalkShow {
           asset.root.scale.setScalar(size)
         }
         // Its board goes before it: on the float's front rail, or carried.
-        const board = w.deck ? ahead(w.deck.long / 2 - 0.4) : ahead(w.long / 2 + 6)
+        // As the last of them turns to the town they step back with it, that nothing stands before its head.
+        const back = stands ? eased(turns) : 0, front = w.long / 2 + 6, board = w.deck ? ahead(w.deck.long / 2 - 0.4) : ahead(front - back * (w.long + 12))
         moved.set(sign, { at: { x: board.x, y: w.deck ? FLOAT.deckM * size + 1.2 : FB_VIEW.signLift * 0.62, z: board.z } })
-        if (!w.deck) for (const side of [-1, 1]) more.push(person(`walk:${pen.id}:board${side}`, ahead(w.long / 2 + 6, side * 1.9), p.facing, trots, half, i + side), person(`walk:${pen.id}:by${side}`, ahead(w.long * 0.12, side * (w.wide / 2 + 2.2)), p.facing, trots, half, i + side + 1))
+        if (!w.deck) for (const side of [-1, 1]) more.push(person(`walk:${pen.id}:board${side}`, ahead(front - back * (w.long + 12), side * 1.9), p.facing, stands && turns < 1 ? time * 0.8 : trots, half, i + side), person(`walk:${pen.id}:by${side}`, ahead(w.long * 0.12, side * (w.wide / 2 + 2.2)), p.facing, trots, half, i + side + 1))
         else more.push(person(`walk:${pen.id}:after`, ahead(-w.deck.long / 2 - 4), p.facing, trots, half, i))
         passing.push({ x: p.x, z: p.z, near: stands ? 60 : 20 + w.long * 0.6 })
         // Drawn over the plan as a round place of it: up the picture by half the animal's height, that its back and head are in it.
@@ -273,10 +274,10 @@ export function createWalkShow(scene: Scene): WalkShow {
         const { part, of: { all } } = finale, since = finale.at - (part === 'sky' ? finale.of.sky![0] : part === 'ride' ? finale.of.ride![0] : all[0]), full = pictureAt(day)
         // Each part's first ones wait until the view is there.
         if (part === 'sky' && since > 1.6 && finale.at < finale.of.sky![1] - 1.5) {
-          const p = places[rockets % places.length]!
-          sky.launch(p.x, p.z)
-          sent = 1
-          nextRocket = 0.5
+          // Two at a time where there are two places.
+          sent = Math.min(2, places.length)
+          for (let k = 0; k < sent; k++) { const p = places[(rockets + k) % places.length]!; sky.launch(p.x, p.z) }
+          nextRocket = sent > 1 ? 0.8 : 0.5
         } else if (part === 'ride' && since > 3 && train) {
           // Up the picture from the train, that it goes before them.
           sky.launch(train.x - 34 + (rockets % 3) * 12, train.z - 34 - (rockets % 3) * 12, 20)

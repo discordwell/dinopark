@@ -1228,7 +1228,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     const frac = paused ? 0 : Math.min(1, owed), slow = eveningPace(run) !== null, goes = walk.frame(run, frac, life, screen.half(), poses, lastTrain)
     walkers = goes?.walkers ?? []
     // The last ride of all: the view goes with it.
-    const by = goes?.part === 'ride' && lastTrain ? { x: lastTrain.x - lastTrain.y * Math.sqrt(1.5), z: lastTrain.z - lastTrain.y * Math.sqrt(1.5), half: 33 } : goes?.focus ?? null
+    const by = goes?.part === 'ride' && lastTrain ? { x: lastTrain.x - lastTrain.y * Math.sqrt(1.5), z: lastTrain.z - lastTrain.y * Math.sqrt(1.5), half: 28 } : goes?.focus ?? null
     walkPage.frame(slow && !run.escape ? walkers : [], by, paused, !held && garden.holding() === null && !rides.holding(), goes !== null && t >= EVENING.over, seconds)
     ridesAt = !slow ? 1 : goes?.part === 'ride' ? 0.9 : FAR_OFF
     const called = [...animals.called().filter((c) => !goes?.moved.has(`pen:${c.pen}:animal`)), ...walk.called()]

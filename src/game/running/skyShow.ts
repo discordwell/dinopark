@@ -85,8 +85,10 @@ export function createSkyShow(scene: Scene): SkyShow {
       sent = going
       going = { n: 0, x: 0, z: 0 }
       opened = { n: 0, x: 0, z: 0 }
-      const at = place.array as Float32Array, tint = colour.array as Float32Array, wide = Math.min(2.6, Math.max(1, half / 42)), calm = COMFORT.flash < 1
+      const at = place.array as Float32Array, tint = colour.array as Float32Array, wide = Math.min(2.8, Math.max(1, half / 38)), calm = COMFORT.flash < 1
       let n = 0, pools = 0, shine = 0
+      // Of more than two open at once each lights the ground the less: ten of them turned the sand and who stood on it white.
+      const share = 0.8 / Math.max(1, up.filter((r) => r.t > RISES && r.t < RISES + OPEN * 0.5).length / 2)
       for (let k = up.length - 1; k >= 0; k--) {
         const r = up[k]!, was = r.t
         r.t += seconds * (calm ? 0.6 : 1)
@@ -115,7 +117,7 @@ export function createSkyShow(scene: Scene): SkyShow {
           }
         })
         if (!calm && u < 0.4) { const b = (1 - u / 0.4) ** 2; glareAt.setXYZ(shine, r.x, high, r.z); c.copy(r.ink).lerp(white, 0.4); glareInk.setXYZ(shine++, c.r * b * 0.6, c.g * b * 0.6, c.b * b * 0.6) }
-        if (!calm && u < 0.75) { const b = full * 2.3 + 10; ground.setMatrixAt(pools, matrix.makeScale(b, 1, b).setPosition(r.x, 0.8, r.z)); ground.setColorAt(pools++, c.copy(r.ink).multiplyScalar((1 - u / 0.75) ** 1.3)) }
+        if (!calm && u < 0.75) { const b = full * 2.3 + 10; ground.setMatrixAt(pools, matrix.makeScale(b, 1, b).setPosition(r.x, 0.8, r.z)); ground.setColorAt(pools++, c.copy(r.ink).multiplyScalar(share * (1 - u / 0.75) ** 1.3)) }
       }
       hearts.visible = shine > 0
       if (shine) { glares.setDrawRange(0, shine); glareAt.needsUpdate = glareInk.needsUpdate = true; glare.size = Math.max(70, Math.min(210, 6600 / half)) }

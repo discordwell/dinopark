@@ -114,14 +114,14 @@ function standOf(park: FbPark, line: WalkLine): number {
 }
 /**
  * The view waits for them where the way is seen for a good piece before and after, runs straight and toward whoever looks, and has people on both
- * sides; rather early than late, for the first of them goes there alone.
+ * sides; and neither so late that the first of them goes there alone for long, nor so early that the last goes on alone from there.
  */
 function stageOf(park: FbPark, line: WalkLine, stand: number, town: readonly Stood[]): number {
   const latest = stand - 60
   let best = Math.max(MOUTH + 12, Math.min(stand * 0.4, latest)), most = -Infinity
   for (let s = MOUTH + 48; s <= latest; s += 6) {
     const a = line.at(s - 40), b = line.at(s + 40), n = town.reduce((k, p) => k + (Math.abs(p.s - s) < 30 ? 1 : 0), 0)
-    let good = 1.5 * (a.ux * b.ux + a.uz * b.uz) + Math.min(1.5, n / 80) - Math.abs(s - 110) / 70
+    let good = 1.5 * (a.ux * b.ux + a.uz * b.uz) + Math.min(1.5, n / 80) - Math.abs(s - 170) / 70
     for (let d = -48; d <= 48; d += 12) { const p = line.at(s + d); good += (1 - Math.abs(d) / 64) * ((isSeen(park, line, p) ? 1 : -2) + 0.5 * (p.ux + p.uz)) }
     if (good > most) { most = good; best = s }
   }
@@ -149,7 +149,7 @@ export const closeOn = (w: Pick<InLine, 'long'>): number => 20 + w.long * 0.2
  * out of the tent, waits at the stage while they go by, drawing on a little, and goes with the last of them to where it stops, nearer and nearer.
  */
 export function lineFocus(lay: Pick<Laid, 'stage' | 'stand'>, of: readonly InLine[], t: number): { readonly s: number; readonly half: number } {
-  const { nose, u } = noseAt(lay, of, t), { stage, stand } = lay, a = of[0]!, z = of.at(-1)!, lead = 5 * part((1 - u) * 8), first = nose - a.behind + lead, last = nose - z.behind + lead
+  const { nose, u } = noseAt(lay, of, t), { stage, stand } = lay, a = of[0]!, z = of.at(-1)!, lead = part((1 - u) * 5), first = nose - a.behind + 5 * lead, last = nose - z.behind + 13 * lead
   const by = z.behind > a.behind ? part((first - stage) / (z.behind - a.behind)) : 0, waits = stage + 24 * (by - 0.5)
   const s = -less(-less(first, waits, 30), -last, 30), near = closeOn(z)
   return { s: Math.min(stand, Math.max(MOUTH + 8, s)), half: 38 - 5 * eased((s - MOUTH) / (stage - MOUTH)) - (33 - near) * eased((last - stage + 30) / Math.max(30, stand - stage)) }

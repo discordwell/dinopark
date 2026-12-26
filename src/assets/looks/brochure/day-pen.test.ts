@@ -1,14 +1,39 @@
-import { Box3, Mesh } from 'three'
+import { Box3, InstancedMesh, Matrix4, Mesh, Vector3 } from 'three'
 import { it, expect } from 'vitest'
 import { assetSpec } from '../../../contract/asset-names.ts'
 import { SPECIES, SPECIES_IDS } from '../../../core/data/species.ts'
 import { FODDER } from '../../../core/data/animals.ts'
 import { getAsset } from '../../registry.ts'
-import { penDisplay, deckPlace } from './day-pen.ts'
+import { WALKS_AT, penDisplay, deckPlace } from './day-pen.ts'
 import { type Resident, penPlaque, plaqueResident } from './exhibits.ts'
 import { penNumber, tile } from './kit.ts'
 
 const species: Resident[] = [...SPECIES_IDS, 'compy']
+
+// Filmed 2026-12-26: on the town's last evening all of them were moved as if one step fitted every kind, and a raptor's feet slid a quarter of the way.
+it.each(Object.keys(WALKS_AT) as (keyof typeof WALKS_AT)[])('knows how fast a %s walks: its foot stands still on the ground while it bears it', (kind) => {
+  const { asset } = SPECIES[kind], a = getAsset(asset, assetSpec(asset).size, 0, 'builder'), n = 48, period = a.clipLength('walk'), v = new Vector3(), m = new Matrix4(), tracks: { y: number[]; z: number[] }[] = []
+  for (let k = 0; k < n; k++) {
+    a.setPose('walk', (k * period) / n)
+    a.root.updateMatrixWorld(true)
+    let i = 0
+    a.root.traverse((o) => {
+      if (!(o instanceof Mesh)) return
+      const p = o.geometry.attributes.position!
+      for (let c = 0; c < (o instanceof InstancedMesh ? o.count : 1); c++) {
+        m.copy(o.matrixWorld)
+        if (o instanceof InstancedMesh) { const own = new Matrix4(); o.getMatrixAt(c, own); m.multiply(own) }
+        for (let q = 0; q < p.count; q += 3) { v.fromBufferAttribute(p, q).applyMatrix4(m); const t = (tracks[i++] ??= { y: [], z: [] }); t.y.push(v.y); t.z.push(v.z) }
+      }
+    })
+  }
+  const back: number[] = []
+  for (const { y, z } of tracks) { const low = Math.min(...y); if (y.length === n && low < 0.08) y.forEach((h, k) => { const j = (k + 1) % n; if (h < low + 0.004 && y[j]! < low + 0.004) back.push(((z[k]! - z[j]!) * n) / period) }) }
+  back.sort((p, q) => p - q)
+  expect(back.length).toBeGreaterThan(500)
+  expect(back[back.length >> 1]!).toBeCloseTo(WALKS_AT[kind], 1)
+  a.dispose()
+})
 it.each(species)('keeps %s inside its smallest enclosure through both bends and rests', (s) => {
   const side = s === 'compy' ? 3 : SPECIES[s].builder.side
   const name = s === 'compy' ? 'animal.compy' : SPECIES[s].asset
