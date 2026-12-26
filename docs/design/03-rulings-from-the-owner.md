@@ -768,6 +768,16 @@ and warm, each with a shape of its own from afar, seen as far as a lit hut (`ROA
 light, now one in fifty (`tools/play/farLights.ts`). The night's end has no box: the square under its lamp goes on, he with his back to us, painted over the whole window and coming slowly out of the dark, the words small
 in it one after another, and some seconds later the one button, which nothing explains (`src/game/app/nightEnd.ts`). Undo: each by itself.
 
+**R384. The long tunnels have a trolley in them.** The coordinating session's (2026-12-26, `home/trolley`), reversible; five times a player had called them the longest dull stretch of the night ("TOO LONG ... 93 s of straight
+walking, of which 10 s the hunt overhead was good and the rest thin"). In every tunnel of 130 m and more a keepers' trolley, No. 17, stands on its rails by the end he comes in at, its lantern burning low, and is seen from there.
+E at its bar puts his two hands on it, the gun away: he leans, it gathers, three times his walk; it cannot be stopped at once, shrieks when it is braked and in a corner, and run against its stop it throws him on the bar. All of that
+is heard over him: what is up there comes to where it will be and goes along, and he hears its feet (`goesAlong` and `bringsNear` in `src/core/breach/animals/prowl.ts`); at the ladder's end it may be there before him, and is heard to
+be. He may step off, or jump; on foot he goes by it, and walking is the quiet way still. Where he leaves it, it stands when he comes again, and from its other end he swings the bar over. On each ride another thing happens and none
+twice in a night: a lamp out far ahead and somebody's feet with it, the lamps going out toward him one by one and his own lantern last, three sacks of feed on the rails, small ones running before his light, a pipe that bursts across
+his way, treads coming over him from the front, a telephone nearer and nearer that is lifted as he goes by. Nothing but the sacks can hurt his ride, and they are seen by his lantern in time to brake. `src/core/data/trolley.ts` has
+every number, `src/core/breach/trolley.ts` its rules, `src/core/view/trolleyView.ts` what is seen and heard of it, `src/assets/looks/brochure/rails/` its look (the design model's); `tools/look/trolley-frames.ts` photographs a ride,
+`tools/play/trolleys.ts` measures nights on foot and riding. Undo: `TROLLEY.least` Infinity.
+
 **R385. He sees what takes him.** The coordinating session's (2026-12-26, `home/trolley`), reversible; it amends R143 for his death alone and brings R80's "you see what kills you" back; a playtester at his first death
 (`far-7`): "the picture of my last second stays frozen 1.5 s with the hall's sounds under it, then black ... A plain dying: no picture of the animal, no last words. Weak." When it takes him the blow throws him on his back,
 away from it, as far as there is room and not under leaves; he sees the sky, and then the very animal that did it, in its own coat, over him. One of a pack comes low and near, looks him over with one yellow eye, and then with
@@ -775,7 +785,7 @@ its mouth; the frilled one from high up and from the side, its collar against th
 against it. Two seconds (`WAKE.holdSeconds`), no blood, the red of his wound gone from the edges; black on the sound of the bite, and black it stays for `WAKE.darkSeconds` with nothing in it. Till then he hears the place where
 he died, gone dull, and the breath of the one over him; of what he wakes to nothing is seen or heard before. While he lives nothing but his own hand moves his eye. With it, for one who plays by ear ("bitten with no snap in the
 second before", twice in one night): the breath, the clicks and the snap of one that crouches last as long as its crouch, so that the snap is the spring; each of a pair has its own; and the ringing his own shot leaves in
-his ears does not take it from him (`src/game/sound/tells.ts`, `tools/play/warned.ts`: of 39 bites 4 had no snap and 14 had it over a second early, now none). `src/core/data/taken.ts` has every number,
+his ears does not take it from him (`src/game/sound/tells.ts`, `tools/play/warned.ts`: of 55 bites in six scripted nights 3 had no snap and 18 had it over a second early; now none, and 2 by a quarter of a second). `src/core/data/taken.ts` has every number,
 `src/core/breach/taken.ts` where he is thrown, `src/core/view/takenView.ts` what he sees; `tools/look/taken-frames.ts` photographs any death. Undo: `TAKEN.on` false (R143's still picture).
 
 **R381. They are his own animals, in the dark too.** The coordinating session's (2026-12-26, `home/his-own`), reversible; a playtester who walked the night of the island he had built over twelve days. Over each door below,

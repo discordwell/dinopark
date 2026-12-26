@@ -22,6 +22,7 @@ import * as exact from '../geom/exactMath.ts'
 import { entity, v3 } from './parkPlan.ts'
 import { DRESSES, dressesOf, type Dress } from './roomDress.ts'
 import { hallIndex } from './hallView.ts'
+import { railPieces } from './trolleyView.ts'
 
 /** Which art stands for each piece. */
 export const ART = {
@@ -314,6 +315,9 @@ function tunnel(level: BreachLevel, h: RoomHatch, key: string, i: number, free: 
     }
   })
   out.push(shaftOf(level, h, key, 0, free))
+  // R384: and the rails, where it is long enough for a trolley.
+  const room = level.rooms?.find((r) => (r.hatches as readonly RoomHatch[]).includes(h))
+  if (free && room !== undefined) out.push(...railPieces(room, h as ZoneHatch, key))
   return out
 }
 
