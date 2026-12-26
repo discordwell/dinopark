@@ -220,6 +220,8 @@ export interface ZoneNight extends RoomNight {
   readonly bidAt?: Tick
   /** R371: the pen whose door the siren took its current from as it held, the one he had come by: its bolt is home for the night (breach/roomDoors.ts). Absent: every door opens. */
   readonly bolted?: PenId
+  /** On the journey: the doors he has come to, by hatch: each went up by itself then, and has stayed up (breach/roomDoors.ts doorsLeft). Absent: none. */
+  readonly left?: readonly number[]
 }
 
 /**

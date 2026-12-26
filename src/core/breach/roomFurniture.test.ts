@@ -6,7 +6,7 @@ import { ROOM } from '../data/room.ts'
 import { TICK_SECONDS } from '../data/scale.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
 import { oneNight } from '../testing/oneNight.ts'
-import { doorsMoved } from './roomDoors.ts'
+import { doorsLeft, doorsMoved } from './roomDoors.ts'
 import { furnitureOf } from './roomFurniture.ts'
 import { clearBelow, tunnelLegs, walkBelow } from './roomPlace.ts'
 
@@ -68,6 +68,24 @@ describe('a keeper room\'s furniture', () => {
 })
 
 describe('the pressure doors', () => {
+  // far-7, 2026-12-26: "startled me each time, then became noise; it robbed the place of some fear".
+  it('of a hall on the island go up by themselves once in a night, and stay as he left them', () => {
+    const room = { ...rooms[0]![1], hall: 'stables' as const }, [mouth, out] = tunnelLegs(room.hatches[0]!)[0]!, d = distance(mouth, out)
+    const off = (m: number): { x: number; z: number } => ({ x: mouth.x + ((mouth.x - out.x) / d) * m, z: mouth.z + ((mouth.z - out.z) / d) * m })
+    const events: GameEvent[] = []
+    let doors: readonly number[] | undefined, left: readonly number[] | undefined
+    const walk = (metres: readonly number[]): void => { for (const m of metres) for (let t = 0; t < 1; t += TICK_SECONDS) { left = doorsLeft(room, left, off(m), undefined); doors = doorsMoved(room, doors, off(m), TICK_SECONDS, events, undefined, undefined, left) } }
+    walk([8, 3, 8, 3, -4, 3, 8])
+    expect(doors![0]).toBe(1)
+    // Up the ladder and down again: it stands open, and nobody hears it.
+    doors = undefined
+    walk([-9])
+    expect(doors![0]).toBe(1)
+    expect(events.filter((e) => e.kind === 'roomDoor' && e.hatch === 0)).toHaveLength(1)
+    // The one whose bolt went home behind him is down.
+    for (let t = 0; t < 1; t += TICK_SECONDS) doors = doorsMoved(room, doors, off(8), TICK_SECONDS, events, room.hatches[0]!.pen, undefined, left)
+    expect(doors![0]).toBe(0)
+  })
   // two-1, 1586: one stood before a door that had groaned and looked shut "for four seconds, until I stood on its sill".
   it('are up before you reach them at a run, go all the way up while you stand there, and come down behind you, heard once each', () => {
     const [, room] = rooms[0]!
