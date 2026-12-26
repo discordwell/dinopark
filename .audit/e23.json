@@ -1,4 +1,0 @@
-[
-{"f":"src/game/running/life.ts","a":"    a.doing = doing\n    a.calls = 0\n","b":"    a.doing = doing\n    a.there = false\n    a.calls = 0\n"},
-{"f":"src/game/running/runGame.ts","a":"    const pair = saidOnce.has('kin') ? undefined : called.find((c) => c.to !== undefined && screen.screenOf(c.x, c.z)), [caller, heard] = [pair?.pen, pair?.to].map((id) => penById(run.park, id ?? -1))\n","b":"    const pair = saidOnce.has('kin') ? undefined : animals.called().find((c) => c.to !== undefined && screen.screenOf(c.x, c.z)), [caller, heard] = [pair?.pen, pair?.to].map((id) => penById(run.park, id ?? -1))\n"}
-]
