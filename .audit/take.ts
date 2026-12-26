@@ -43,8 +43,8 @@ await post({ do: 'js', js: `() => {
   const seen = () => {
     const last = window.__tape.at(-1), run = window.__run
     if (last && run && !last.see) {
-      const a = run.screenAt(0), b = run.screenAt(1), t = run.run().tick
-      last.see = { tick: t % 1080, a: a && [a.x, a.y], b: b && [b.x, b.y], walkers: run.walkers().map((w) => [w.pen, w.is, +w.x.toFixed(2), +w.z.toFixed(2)]), aside: !!document.querySelector('.overlay.walks'), kept: run.keepsake() !== null }
+      let c = 0; while (c < 600 && (c % 30 === 29 || !run.screenAt(c) || !run.screenAt(c + 1))) c++; const a = run.screenAt(c), b = run.screenAt(c + 1), t = run.run().tick
+      last.see = { tick: t % 1080, c, a: a && [a.x, a.y], b: b && [b.x, b.y], walkers: run.walkers().map((w) => [w.pen, w.is, +w.x.toFixed(2), +w.z.toFixed(2)]), aside: !!document.querySelector('.overlay.walks'), kept: run.keepsake() !== null }
     }
     requestAnimationFrame(seen)
   }

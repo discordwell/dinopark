@@ -2,15 +2,15 @@
 import { readFileSync } from 'node:fs'
 
 const [, , file = '', range = '0-99999', W = '1280', H = '720'] = process.argv
-interface See { tick: number; a: [number, number] | null; b: [number, number] | null; walkers: [number, string, number, number][]; aside: boolean; kept: boolean }
+interface See { tick: number; c?: number; a: [number, number] | null; b: [number, number] | null; walkers: [number, string, number, number][]; aside: boolean; kept: boolean }
 const tape = JSON.parse(readFileSync(file, 'utf8')) as { t: number; see?: See; cues: { sound: string; volume: number; at: unknown; count?: number; by?: string }[] }[]
 const [from, to] = range.split('-').map(Number) as [number, number]
 const rows = tape.filter((x) => x.see?.a && x.see.b && x.t * 30 >= from && x.t * 30 <= to).map((x) => {
-  const { a, b, walkers, tick, aside } = x.see!, ppm = (b![0] - a![0]) / (24 * Math.SQRT1_2), half = Number(H) / 2 / ppm
+  const { a, b, c = 0, walkers, tick, aside } = x.see!, cx = (c % 30) * 24 + 12, cz = Math.floor(c / 30) * 24 + 12, ppm = (b![0] - a![0]) / (24 * Math.SQRT1_2), half = Number(H) / 2 / ppm
   // Where a place of the ground is on the page: cell 0's middle is at 12, 12; right is +x -z, down is +x +z at half its depth.
-  const at = (px: number, pz: number): [number, number] => [a![0] + (px - pz) * Math.SQRT1_2 * ppm, a![1] + (px + pz - 24) * Math.SQRT1_2 * 0.5 * ppm]
+  const at = (px: number, pz: number): [number, number] => [a![0] + (px - cx - pz + cz) * Math.SQRT1_2 * ppm, a![1] + (px + pz - cx - cz) * Math.SQRT1_2 * 0.5 * ppm]
   // The middle of the page in metres across and down the picture.
-  return { f: Math.round(x.t * 30), tick, half, mx: (Number(W) / 2 - a![0]) / ppm, my: (Number(H) / 2 - a![1]) / ppm, ppm, aside, walkers: walkers.map(([pen, is, px, pz]) => { const [sx, sy] = at(px, pz); return { pen, is, px, pz, sx, sy, on: sx > 40 && sx < Number(W) - 40 && sy > 30 && sy < Number(H) - 30 } }) }
+  return { f: Math.round(x.t * 30), tick, half, mx: (Number(W) / 2 - a![0]) / ppm + (cx - cz) * Math.SQRT1_2, my: (Number(H) / 2 - a![1]) / ppm + (cx + cz) * Math.SQRT1_2 * 0.5, ppm, aside, walkers: walkers.map(([pen, is, px, pz]) => { const [sx, sy] = at(px, pz); return { pen, is, px, pz, sx, sy, on: sx > 40 && sx < Number(W) - 40 && sy > 30 && sy < Number(H) - 30 } }) }
 })
 console.log(`${rows.length} frames`)
 // The view: how fast it goes in heights of the picture a second, each second, and its sharpest changes.

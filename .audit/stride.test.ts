@@ -5,12 +5,12 @@ import { getAsset } from '../src/assets/registry.ts'
 import { assetSpec } from '../src/contract/asset-names.ts'
 import { SPECIES } from '../src/core/data/species.ts'
 
-for (const [kind, { asset }] of Object.entries(SPECIES)) {
+for (const [kind, asset, clip] of [...Object.entries(SPECIES).map(([k, s]) => [k, s.asset, 'walk'] as const), ['keeper', 'person.keeper', 'walk'], ['keeper runs', 'person.keeper', 'run']] as const) {
   let one
   try { one = getAsset(asset, assetSpec(asset).size, 0, 'builder') } catch (e) { console.log(kind, (e as Error).message); continue }
-  const period = one.clipLength('walk'), n = 48, v = new Vector3(), m = new Matrix4(), tracks: { y: number[]; z: number[] }[] = []
+  const period = one.clipLength(clip), n = 48, v = new Vector3(), m = new Matrix4(), tracks: { y: number[]; z: number[] }[] = []
   for (let k = 0; k < n; k++) {
-    one.setPose('walk', (k * period) / n)
+    one.setPose(clip, (k * period) / n)
     one.root.updateMatrixWorld(true)
     let at = 0
     one.root.traverse((o) => {

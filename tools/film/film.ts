@@ -139,7 +139,7 @@ if (mode === 'shoot') {
   const want = rest[1] === '-' ? rest[0]!.split(',').map((r) => r.split('-').map(Number) as [number, number]) : [[Number(rest[0]), Number(rest[1])] as [number, number]]
   const to = want.at(-1)![1]
   const wanted = (a: number, b: number): boolean => want.some(([f, t]) => a < t && b > f)
-  unseenOf = (n) => { let k = 0; while (k < n && !wanted(tick + k, tick + k + 13)) k++; return k }
+  unseenOf = (n) => { let k = 0; while (k < n && (!wanted(tick + k, tick + k + 13) || (tick + k + 1) % every)) k++; return k }
   await load()
   const cdp = await page.context().newCDPSession(page)
   const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(30 / Number(process.env.FILM_EVERY ?? 1)), '-c:v', 'mjpeg', '-i', '-', ...(process.env.FILM_CODEC ? ['-c:v', process.env.FILM_CODEC, '-preset', 'veryfast', '-crf', '14'] : ['-c:v', 'h264_videotoolbox', '-b:v', '24M']), '-pix_fmt', 'yuv420p', out], { stdio: ['pipe', 'inherit', 'inherit'] })
