@@ -126,7 +126,7 @@ export interface About {
   /** Cells no cable passes over: under the cliffs' net, the airstrip, and houses taller than a tower. */
   readonly tall: ReadonlySet<number>
   /** What lives on the ranges, to be seen from a cabin. */
-  readonly herds: readonly { readonly id: number; readonly species: string; readonly cells: readonly number[] }[]
+  readonly herds: readonly { readonly id: number; readonly species: SpeciesId; readonly cells: readonly number[] }[]
   /** The cliffs' net: the squares under it, and who flies in it, by name. */
   readonly net?: { readonly cells: readonly number[]; readonly flyers: readonly string[] }
   /** How many of the zoo's guests one here stands for: a ride's seats take so many times as many of them (R358). */

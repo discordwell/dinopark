@@ -32,8 +32,8 @@ function stations(park: FbPark, rng: Rng, n: number): LinePost[] {
   return out
 }
 
-/** The line a player who tries things ends with: as many guests a dollar as he can find, for no more than `mostM`. */
-export function goodLine(park: FbPark, rng: Rng, mostM: number): Action | null {
+/** The line a player who tries things ends with: as many guests a dollar as he can find, for no more than `mostM`; null where it brings less than `least` guests a day for each $M. */
+export function goodLine(park: FbPark, rng: Rng, mostM: number, least = WORTH): Action | null {
   const at = stations(park, rng, 14)
   let best: { posts: readonly LinePost[]; worth: number } | null = null
   const worthOf = (posts: readonly LinePost[]): number => {
@@ -68,7 +68,7 @@ export function goodLine(park: FbPark, rng: Rng, mostM: number): Action | null {
   }
   // One worth having: a third line over what two show already is money for nothing.
   const action = lay(best.posts), gain = gainOf(park, action)
-  return gain && gain.guests >= WORTH * gain.priceM ? action : null
+  return gain && gain.guests >= least * gain.priceM ? action : null
 }
 
 /** Two stations somewhere and the first towers that will do. */
