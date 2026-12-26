@@ -6,7 +6,7 @@ import { KEY } from './keyNames.ts'
 import { COASTER, COASTER_CROWDS, type AnswerKind } from '../data/coaster.ts'
 import type { Refusal } from '../frontback/actions.ts'
 import type { Silent } from '../frontback/answers.ts'
-import { of } from './lineWords.ts'
+import { guestsADay, of } from './lineWords.ts'
 import { GLASS_DOES, GLASS_NOT, GLASS_RODE, GLASS_WILL } from './tunnelWords.ts'
 
 const sum = (m: number): string => `$${m.toFixed(1)}M`
@@ -45,7 +45,7 @@ export const COASTER_HAND = {
   chain: (m: number): string => `A chain pulls it up: ${sum(m)}`,
   lifted: (over: string): string => `As low as it goes over ${over}`,
   soFar: (m: number): string => `${sum(m)} so far`,
-  inAll: (m: number, guests: number): string => `${sum(m)} in all, +${guests} guests a day`,
+  inAll: (m: number, guests: number): string => `${sum(m)} in all, ${guestsADay(guests)}`,
   short: (m: number, have: number): string => `${sum(m)} in all. We have ${sum(have)}: it stays drawn till then.`,
   far: (n: number): string => `${n} pieces to there`,
   home: 'Home again.',
