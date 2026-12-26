@@ -92,11 +92,11 @@ export const PACK_WORDS = {
 /** Asked once before he goes (day-3, D80): what stays behind, and that nothing is done by the first of two clicks. */
 export const LEAVE = {
   stays: 'This would stay behind',
-  nothing: 'What you made comes with you',
+  nothing: 'The animals come with you, and how their pens look',
   comes: 'All of it comes, and stands again for nothing.',
   hangs: (gondola: string): string => `It stays where it hangs. The cabins of ${gondola} come.`,
-  /** `early`: what stays of the ground is said with the gate's own words. */
-  rest: (statues: boolean, early: boolean): string => [...(early ? [] : ['The houses, the walks and the garden stay too.']), ...(statues ? ['Your statues come along.'] : [])].join(' '),
+  /** `early`: what stays of the ground is said with the gate's own words; `also`: something else that stays stands over it. (day-5, D211: "What you made comes with you" and right under it "the garden stays too".) */
+  rest: (statues: boolean, early: boolean, also: boolean): string => [...(statues ? ['Your statues come along.'] : []), ...(early ? [] : [`The houses, the walks and the garden stay here${also ? ' too' : ''}.`])].join(' '),
   notYet: 'Nothing has happened yet. Click once more, and it is done.',
   stay: 'Not yet',
 } as const

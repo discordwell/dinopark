@@ -15,6 +15,10 @@ import type { SoundCue } from '../../contract/view.ts'
 import { HEART, HEARTS, HOLD, ISLE_DAY, LETTERS, OURS, RANGE, RESORT, RIDE, TOWN, areaSpec, type AreaId, type HeartId, type WishId } from '../../core/data/areas.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
 import { FB_VIEW } from '../../core/data/fbLook.ts'
+import { goneBefore } from '../../core/areas/given.ts'
+import { FETCHED } from '../../core/view/runWords.ts'
+import { fetchAt, fetchOf, type Fetch } from '../builder/fetched.ts'
+import type { AnimalPose } from '../builder/roam.ts'
 import { FB_SPECIES } from '../../core/data/frontBack.ts'
 import { SKY_SOUND } from '../../core/data/skySound.ts'
 import { isHunterKind, type HunterKind, type PreyKind } from '../../core/data/island.ts'
@@ -608,6 +612,9 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const boxed = stood && 'area' in a && !(a.do === 'site' && a.action.type === 'decor' && a.action.crate !== 'dear') ? cratedBy(stood, areaOf(r.isle, a.area as HeartId)!.site) : null
     if (boxed) say(null, CRATED.did(boxed.names, boxed.n), 7)
     // As in the zoo: what was sold can be had back while the day lasts (D68).
+    // One he made something of is fetched (R391): sold off its card, or sent to whoever wrote for one.
+    const went = a.do === 'site' && a.action.type === 'sell' ? { area: a.area, pen: a.action.id } : a.do === 'send' && a.from.kind === 'pen' ? { area: a.from.area, pen: a.from.pen } : null
+    if (went) isFetched(went.area as HeartId, went.pen)
     if (a.do === 'site' && a.action.type === 'sell') { saleLast = true; soldIn = a.area; const s = soldNow(); if (s) sold.show(s) }
     else if (a.do === 'site' && a.action.type === 'decor' && a.action.put.length) saleLast = false
     if (out.priceM !== 0 && at !== undefined && 'area' in a) float(localOf(a.area as HeartId, at), moneyDelta(-out.priceM), out.priceM < 0)
@@ -615,6 +622,14 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     // Who has left the yard already is not to be found a place in a line that waited its turn.
     for (const name of had.filter((n) => !yard().includes(n))) hush(SAY_BROOD.grown(name))
     return true
+  }
+  /** Those on their way out, each so many seconds in; and where each animal of the area in view stood last. */
+  let fetches: { readonly area: HeartId; readonly of: Fetch; t: number }[] = [], stoodAt: ReadonlyMap<string, AnimalPose> = new Map()
+  function isFetched(area: HeartId, pen: number): void {
+    const site = areaOf(r.isle, area)?.site, left = site && emptyOf(site, pen)
+    if (!site || !left?.empty.to) return
+    const p = left.empty.pen, was = area === active ? stoodAt.get(`pen:${pen}:animal`) : undefined, half = (sideOf(p) * M) / 2, f = fetchOf(site, p, was ? { x: was.x, z: was.z, facing: was.facing } : { x: xOf(p.corner) * M + half, z: yOf(p.corner) * M + half, facing: 0 })
+    if (f) { fetches.push({ area, of: f, t: 0 }); say(null, FETCHED(p.name, left.empty.to), 9) }
   }
   /** Where the last sale was, and that it was later than the last thing laid. */
   let saleLast = false, soldIn: HeartId | null = null
@@ -1022,7 +1037,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     move: lift,
     turnSet: (id) => void setAgain('turn', id),
     takeBack: (id) => void setAgain('back', id),
-    sell(id) { if (asked_(() => site$({ type: 'sell', id, back: true }))) { inspect = null; staying = null; sound('island.coin') } },
+    sell(id) { if (asked_(() => site$({ type: 'sell', id, back: true, to: { kind: 'park', nth: goneBefore(r.isle, 'park') } }))) { inspect = null; staying = null; sound('island.coin') } },
     mend: (id) => { if (site$({ type: 'mend', id })) sound('ui.place') },
     tower: (id) => { if (site$({ type: 'tower', id })) sound('build.tower') },
     fence: (id) => { if (site$({ type: 'fence', id, fence: 'electric' })) sound('ui.place') },
@@ -1510,8 +1525,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (crated?.at && crated.at !== active) { scene.send(crated.at, active, crated.name); say(crated.at, SAY_BROOD.road(crated.name, areaSpec(active).name.toLowerCase()), 5) }
     if (opened_?.strong && !opened_.fence && areaOf(r.isle, active)?.site.pens.at(-1)?.name === opened_.name) {
       const pen = areaOf(r.isle, active)!.site.pens.at(-1)!, area = active, text = SAY.wantsFence(opened_.name, fenceM('electric'))
-      say(null, text, 11)
-      leads = { text, go: () => find(area, pen.id) }
+      // For as long as it is so, and once for each: it was said three times of one whose fence had been bought meanwhile (day-5, D214).
+      if (once(`fence:${opened_.name}`, null, () => (areaOf(r.isle, area)?.site.pens.find((p) => p.id === pen.id)?.fence === 'wire' ? text : null), 11)) leads = { text, go: () => find(area, pen.id) }
     } else if (opened_?.casts?.length) once('itsStatue', null, SAY.itsStatue(opened_.name), 9)
     else if (opened_?.look) once('itsPen', null, SAY.itsPen(opened_.name), 7)
     // While we unpack the next crate comes into the hand by itself; later nobody asked for it (breeds-2).
@@ -1835,13 +1850,16 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const lived = run && !looking ? of(lives, active, createLife) : null, folk = run && !looking ? of(people, active, (id) => createPeople((l, cabin, k) => lines.seat(id, l, cabin, k))) : null
     const poses = run && lived ? lived.frame(run, life, lines.has(active) ? lines.now().trains() : [], seconds, lines.has(active) ? lines.now().glass() : [], threatOf(r, quiet)?.soon.flatMap((g) => (g.area === active ? [g.pen] : []))) : new Map()
     const called = lived?.called() ?? []
-    const seen = run && folk ? folk.frame(run, paused ? 0 : Math.min(1, owed), life, new Set(called.map((c) => c.pen))) : { guests: [], keepers: [] }
+    stoodAt = poses
+    fetches = fetches.filter((f) => f.t < f.of.times.gone && areaOf(isle, f.area) && emptyOf(areaOf(isle, f.area)!.site, f.of.pen.id))
+    const leaving = fetches.flatMap((f) => { f.t += life; return f.area === active ? [{ pen: f.of.pen.id, ...fetchAt(f.of, f.t) }] : [] })
+    const seen = run && folk ? folk.frame(run, paused ? 0 : Math.min(1, owed), life, new Set([...called.map((c) => c.pen), ...leaving.filter((f) => f.leaves).map((f) => f.pen)])) : { guests: [], keepers: [] }
     // Whoever has a rail for the day stands at it.
     const theirs = run && folk ? atTheRail(isle, active, run.park, clock, open) : []
     scene.frame({
       seconds, life, areas: read.areas, forSale: forSale(), active: looking ?? active, full: isle.guests >= read.rooms - 1, skip: tool?.kind === 'move' && tool.from === active ? tool.id : -1, held: planting?.held ?? now.held, level: tool !== null, plane: flight(), open, crates: isle.crates,
       also: going,
-      about: run && !looking ? { ...seen, guests: theirs.length ? [...theirs, ...seen.guests] : seen.guests, poses, trains: lines.has(active) ? lines.now().trains() : [], out: r.escape?.area === active ? r.escape.case.pens : [] } : null,
+      about: run && !looking ? { ...seen, guests: theirs.length ? [...theirs, ...seen.guests] : seen.guests, poses, trains: lines.has(active) ? lines.now().trains() : [], out: r.escape?.area === active ? r.escape.case.pens : [], more: leaving.flatMap((f) => f.views) } : null,
     })
     // The clicked pen's animal: its card, and the window in it, drawn after the frame.
     // One page at a time: under the breeding pages it is put away (breeds-3).

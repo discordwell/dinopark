@@ -548,7 +548,8 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     const s = m.justSet, own = m.inspect && m.inspect.kind !== 'loop' && m.inspect.kind !== 'heart' && m.inspect.id === s?.id
     setNow = s?.key ?? null
     hidden(just, !s || s.key === leftAlone || m.tool !== null || m.whole || m.looking !== null || own === true)
-    if (just.hidden || !s) { if (tools.style.maxHeight) tools.style.maxHeight = ''; return }
+    // The list takes its room back once the hand has left it: its names stood two lines higher under a click that was on its way (day-5, D212).
+    if (just.hidden || !s) { if (tools.style.maxHeight && !tools.matches(':hover')) tools.style.maxHeight = ''; return }
     set(just, `<small>${esc(s.name)}</small>${justSetRow(m)!}`)
     // A long list gives it the room: it scrolls.
     const from = tools.getBoundingClientRect().top, most = px(innerHeight - 38 - just.offsetHeight * words() - from)

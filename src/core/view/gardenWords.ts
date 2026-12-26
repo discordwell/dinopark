@@ -44,7 +44,8 @@ export const GARDEN_SAYS = {
   tooLow: (wall: boolean): string => `Too low for this. ${wall ? 'A painted wall or trees' : 'Trees'} would do.`,
   nothingWould: (name: string): string => `Nothing will hide the works from ${name}’s rail. Its pen has to move.`,
   seen: (names: string): string => `People see it on the way to ${names}.`,
-  seenAlready: (what: string): string => `This walk has ${what} already.`,
+  /** `of`: whose statue it is that stands there (day-5, D213: "though that statue is another animal's"). */
+  seenAlready: (what: string, of?: string): string => (of ? `This walk has ${what} already, of ${of}. One more is for looks.` : `This walk has ${what} already.`),
   unseen: 'No walk goes by here.',
   /** Why nobody sees a thing worth seeing: too far from any walk, on one that leads to no animal, or behind something (zoo-1: "No walk goes by here", one step from the path, with a wood between). */
   tooFar: 'Too far from the walk: people see it from two squares.',

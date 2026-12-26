@@ -163,7 +163,9 @@ export function plantSays(park: FbPark, kind: SceneryKind, action: Decor, out: O
     else {
       const from = put.flatMap((p) => seenFrom(after, p)), home = seenCells(after), by = hiddenBy(after, put[0]!)
       const leads = now.some((p) => p.seen && cellsTo(home, penEnds(p.pen).front).some((c) => from.includes(c)))
-      said.push(line('walk', leads ? GARDEN_SAYS.seenAlready(kind === 'arch' ? 'an arch' : `a ${PIECE_NAME[kind].toLowerCase()}`) : from.length ? GARDEN_SAYS.leadsNowhere : by ? GARDEN_SAYS.behind[by] : GARDEN_SAYS.tooFar, !leads))
+      // Of a statue whose it is, as the one in hand may be of another.
+      const stands = kind === 'statue' ? (park.decor ?? []).find((p) => p.kind === 'statue' && !action.take.includes(p.id) && seenFrom(after, p).some((c) => from.includes(c))) : undefined
+      said.push(line('walk', leads ? GARDEN_SAYS.seenAlready(kind === 'arch' ? 'an arch' : `a ${PIECE_NAME[kind].toLowerCase()}`, stands?.of && (statueOf(park, stands)?.name ?? stands.of.name)) : from.length ? GARDEN_SAYS.leadsNowhere : by ? GARDEN_SAYS.behind[by] : GARDEN_SAYS.tooFar, !leads))
     }
   }
   if (kind === 'flowers' && put.length) {

@@ -47,7 +47,7 @@ export function leaveHtml({ ships, hang, packing, early, day }: Going, sums: str
     `<button data-action="ship" data-id="${c.id}" class="${asks(`ship:${c.id}`) ? 'sure' : ''}" ${c.affordable ? '' : unpaid(c.priceM)}>${turns(asks(`ship:${c.id}`), SURE(money(c.priceM)), PACK_WORDS.ship(money(c.priceM)))}</button>`)))
   const lines = [...(day ? [row(LAST_DAY_WORDS.leaves, esc(day))] : []), ...hang.map((name) => row(name, esc(LEAVE.hangs(packing.gondola ?? ''))))]
   const left = ships.some((c) => !c.paid) || hang.length > 0
-  return `<b>${esc(left ? LEAVE.stays : LEAVE.nothing)}</b>${rides.length + lines.length ? `<div class="rows">${rides.join('')}${lines.join('')}</div>` : ''}<p>${esc(LEAVE.rest(packing.animals.some((a) => a.casts.length > 0) || packing.kept.length > 0, early))}</p><p>${esc(sums)}</p>` +
+  return `<b>${esc(left ? LEAVE.stays : LEAVE.nothing)}</b>${rides.length + lines.length ? `<div class="rows">${rides.join('')}${lines.join('')}</div>` : ''}<p>${esc(LEAVE.rest(packing.animals.some((a) => a.casts.length > 0) || packing.kept.length > 0, early, left))}</p><p>${esc(sums)}</p>` +
     `<div class="two"><button data-action="x">${esc(LEAVE.stay)}</button><button data-action="go" class="go">${esc(early ? MOVE_WORDS.leave : MOVE_WORDS.move)}</button></div>`
 }
 

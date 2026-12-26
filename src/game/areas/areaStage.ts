@@ -61,6 +61,8 @@ export interface About {
   readonly poses: ReadonlyMap<string, AnimalPose>
   readonly trains?: readonly TrainNow[]
   readonly out: readonly number[]
+  /** What goes about besides: one that is being fetched, and its van (builder/fetched.ts). */
+  readonly more?: readonly EntityView[]
 }
 
 /** What another hand has laid over the area: things that stand, things that move, and what each changes with. */
@@ -198,13 +200,13 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
       const fences = site.grounds
       if (!entityFor || entityFor.site !== site || entityFor.ride !== ride || entityFor.ranges !== fences || entityFor.skip !== skip) {
         entityFor = { site, ride, ranges: fences, skip, entities: areaEntities(a.area, skip), plans: fbPenPlans(stands) }
-        coats = new Map(site.pens.flatMap((p) => (p.coat ? [[`pen:${p.id}:animal`, p.coat] as const] : [])))
+        coats = new Map(stands.pens.flatMap((p) => (p.coat ? [[`pen:${p.id}:animal`, p.coat] as const] : [])))
       }
       const { plans } = entityFor
       const far = half >= PLAN_LOOK.farPlan.fromHalfHeight
       const callers = new Set(a.brood?.young.flatMap((y) => (y.calls === null ? [] : [y.calls]))), to = a.brood ? yardMid(a) : null
       const byKey = new Map(plans.map((p) => [p.animal, p]))
-      const standing_ = (about?.out ?? []).reduce((all, pen) => withLoose(all, site, pen), entityFor.entities)
+      const inside = (about?.out ?? []).reduce((all, pen) => withLoose(all, site, pen), entityFor.entities), standing_ = about?.more?.length ? [...inside, ...about.more] : inside
       bodies = new Map()
       lights = []
       const close = watched
