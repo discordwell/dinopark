@@ -5,6 +5,7 @@
  * src/core/view/runView.ts reads and decides nothing.
  */
 import { councilSeal, cruiseSeal, dater, envelope, guestsMark, paperSeal, recordSeal, seal, stationery, televisionSeal, type Party as Seal } from '../../assets/looks/brochure/ui/letters.ts'
+import { GARDEN_ICON } from './gardenIcons.ts'
 import { lobbyIcon, movePicture, type MovePrint } from '../../assets/looks/brochure/ui/move.ts'
 import { threatMeter } from '../../assets/looks/brochure/ui/zoo.ts'
 import { SECTIONS, type SectionId } from '../../core/data/frontBack.ts'
@@ -414,7 +415,7 @@ export function createHud(overlay: HTMLElement, on: HudHandlers): Hud {
       const o = up || queue.length ? null : v.offer
       offer.hidden = o === null
       if (o) {
-        const html = `${o.species ? glyph({ tool: 'pen', species: o.species }) ?? '' : guestsMark}<p>${o.from ? `<b>${esc(o.from)}</b>` : ''}${esc(o.says)}${o.costs ? `<small>${esc(o.costs)}</small>` : ''}</p><div class="two">${o.sure ? `<span class="again"${twice.asks('yes') ? '' : ' style="visibility:hidden"'}>${esc(CLOCK_WORDS.again)}</span>` : ''}<button data-do="no">${esc(o.no)}</button>${o.yes === null ? '' : `<button class="${o.sure ? (twice.asks('yes') ? 'yes asks' : '') : 'yes'}" data-do="yes" ${o.sure ? 'data-asks' : ''}>${o.sure ? (twice.asks('yes') ? steady(esc(o.sure), esc(o.yes)) : steady(esc(o.yes), esc(o.sure))) : esc(o.yes)}</button>`}</div><div class="left"><i></i></div>`
+        const html = `${o.species ? glyph({ tool: 'pen', species: o.species }) ?? '' : o.kind === 'stone' ? GARDEN_ICON.stone : guestsMark}<p>${o.from ? `<b>${esc(o.from)}</b>` : ''}${esc(o.says)}${o.costs ? `<small>${esc(o.costs)}</small>` : ''}</p><div class="two">${o.sure ? `<span class="again"${twice.asks('yes') ? '' : ' style="visibility:hidden"'}>${esc(CLOCK_WORDS.again)}</span>` : ''}<button data-do="no">${esc(o.no)}</button>${o.yes === null ? '' : `<button class="${o.sure ? (twice.asks('yes') ? 'yes asks' : '') : 'yes'}" data-do="yes" ${o.sure ? 'data-asks' : ''}>${o.sure ? (twice.asks('yes') ? steady(esc(o.sure), esc(o.yes)) : steady(esc(o.yes), esc(o.sure))) : esc(o.yes)}</button>`}</div><div class="left"><i></i></div>`
         if (offer.dataset.says !== o.says) { offer.dataset.says = o.says; offered = 0; hurried = false; if (twice.asks('yes')) twice.letGo() }
         set(offer, html)
         offered += seconds

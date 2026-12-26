@@ -53,6 +53,7 @@ import { stepPens } from '../breach/animals/holders.ts'
 import { armUnderMap, drawOther, heldMapInput, knocksMap, mapNightOn, mapUpNow, nothingAfterHim, outAtTheGate, stepMapNight } from '../breach/mapNight.ts'
 import { passGate, stepLeave, throughTheGap, underGate } from '../breach/gateLeave.ts'
 import { stepThrough, through, wentThrough } from '../journey/gates.ts'
+import { stoodBefore } from '../journey/stood.ts'
 import { trailOn } from '../breach/shotTrail.ts'
 import { byJeeps, crossing, inJeepLight, jeepHolds, jeepStep, motorOf, jeepHeard, stepJeeps, struckBy } from '../journey/jeep.ts'
 import { atTheJeep } from '../journey/jeepCalls.ts'
@@ -507,7 +508,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   const lead = level.way === undefined ? leadOf(level, b) : null
   if (lead !== null) b = { ...b, leadHeld: { place: leadPlaceOf(lead), via: lead.toward } }
 
-  return { ok: true, state: { ...act, breach: b }, events }
+  return { ok: true, state: { ...act, breach: b, ...(act.journey === undefined ? {} : { journey: stoodBefore(act.journey, b) }) }, events }
 }
 
 /** What a save stores: the breach less its save, hit log, reloads, phase, hold and ending. */

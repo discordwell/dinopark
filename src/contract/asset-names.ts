@@ -255,6 +255,7 @@ export const ASSETS = [
   { name: 'garden.fountain', size: [12, 7, 12], pivot: 'base', clips: [], what: 'A fountain in a round basin.' },
   { name: 'garden.arch', size: [13, 10, 3], pivot: 'base', clips: [], what: 'An arch over a walk.' },
   { name: 'garden.topiary', size: [6, 7, 9], pivot: 'base', clips: [], what: 'A beast cut from a hedge, in a tub.' },
+  { name: 'garden.stone', size: [6, 3.2, 6], pivot: 'base', clips: [], what: 'A stone with the names of the men a night cost (R390).' },
   { name: 'garden.statue', size: [8, 12, 13], pivot: 'base', clips: [], what: "One of the player's own animals on a plinth with its name." },
   { name: 'garden.rack', size: [6, 4, 3], pivot: 'base', clips: [], what: "A feeding rack in an animal's pen." },
   { name: 'garden.pool', size: [12, 2.4, 12], pivot: 'base', clips: [], what: 'A pool in a pen.' },

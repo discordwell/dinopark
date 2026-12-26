@@ -37,7 +37,7 @@ export function morningsOf(isle: Pick<Isle, 'areas'>, journey: Journey, card: En
     .map((f) => ({ name: f.name, building: -1, ...(f.fate === 'culled' && f.shown === false ? { cut: true as const } : {}) }))
   return journey.past.map((p, i): AreaMorning => ({
     area: p.area,
-    report: { ending: card.ending, broken: p.broken, dead: p.dead, fallen: [...(i === 0 ? first : []), ...p.fallen.map((f) => ({ name: f.name, building: nearest(isle, p.area, f.at) }))] },
+    report: { ending: card.ending, broken: p.broken, dead: p.dead, ...(p.seen ? { seen: p.seen } : {}), fallen: [...(i === 0 ? first : []), ...p.fallen.map((f) => ({ name: f.name, building: nearest(isle, p.area, f.at) }))] },
   }))
 }
 

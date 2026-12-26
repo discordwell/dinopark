@@ -250,7 +250,7 @@ export function pieceUnder(park: FbPark, x: number, z: number): FbPiece | null {
 }
 /** How high each is drawn, for a click on it. */
 const TALL: Readonly<Record<SceneryKind, number>> = {
-  flowers: 1, hedge: 2.8, trees: 8, bench: 1.6, lamp: 6, wall: 4.6, stall: 5, fountain: 3.5, arch: 7, topiary: 5.5, statue: 10, roof: 6.5, rack: 3, pool: 0.5, shade: 8, post: 4,
+  flowers: 1, hedge: 2.8, trees: 8, bench: 1.6, lamp: 6, wall: 4.6, stall: 5, fountain: 3.5, arch: 7, topiary: 5.5, statue: 10, roof: 6.5, rack: 3, pool: 0.5, shade: 8, post: 4, stone: 2.4,
 }
 
 export interface PieceView {
@@ -275,5 +275,6 @@ export function pieceSays(run: Run, park: FbPark, p: FbPiece, backM: number): Pi
     if (shown.length) says = PIECE_SAYS.hides(namesOf(shown))
   }
   if (of?.moment) says = `${momentSays(of.moment, of.name)}, ${of.moment.when.toLowerCase()}. ${says ?? ''}`
+  if (p.names) says = `${namesOf(p.names)}.`
   return { id: p.id, name: of ? of.name : PIECE_NAME[p.kind], says, backM: small(backM) }
 }

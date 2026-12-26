@@ -116,7 +116,7 @@ import type { Shelf } from '../builder/shelves.ts'
 import type { Held } from './areaStage.ts'
 import { PLANE, createAreasScene, type IslandView } from './areasScene.ts'
 import { PARTY_ENDS, PARTY_FROM, PARTY_GROUND, PARTY_HAND, PARTY_THANKS } from '../../core/view/partyWords.ts'
-import { atTheRail, heardThere, partyNames, partyNote, partyOffer, partyRow } from './partyView.ts'
+import { atTheRail, heardThere, partyNames, partyNote, partyOffer, partyRow, stoneOffer } from './partyView.ts'
 import { footOf, mountAreasUi, type Ask, type Inspect, type Tab, type Tool, type UiModel } from './areasUi.ts'
 import { ANIMAL_PLURAL, askerOf, FOR_TOWER, GUESTS_AT_ONCE, LETTER_FROM, PAID_BY, REFUSED, ROOM_SAYS, SAY, SIGHT_NAME, ROOMS_EMPTY, SAFER, STAMPED, THING, WINDOWS, WINDOW_WANTS, WISH_ASKED, wishMet } from './areasWords.ts'
 import { LOST_SAYS, lostNote, spotAt } from './lostUi.ts'
@@ -999,7 +999,15 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     letter() { if (hud.empty()) letterUp() },
     lobby() {},
     move() {},
-    offer(take) { if (doAct({ do: 'party', yes: take })) sound(take ? 'verdict.met' : 'ui.click', take ? 0.6 : 1) },
+    offer(take) {
+      if (stoneOffer(r.isle)) {
+        if (!doAct({ do: 'stone', yes: take })) return
+        sound('ui.click')
+        if (take) { putDown(); tab = 'garden'; garden.hand.hold('stone') }
+        return
+      }
+      if (doAct({ do: 'party', yes: take })) sound(take ? 'verdict.met' : 'ui.click', take ? 0.6 : 1)
+    },
     other(what) {
       if (what === 'acct') ui.account()
       else if (doAct({ do: 'loan', take: what === 'borrow' })) sound('island.coin')
@@ -1904,7 +1912,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const { strip, ask } = askOf(isle), was = isle.nights.at(-1), threat = threatOf(r, quiet)
     hud.frame({
       strip, ask, shut: null, calendar: calendarOf(r), today: Math.min(1, t / DAY_TICKS), hour: hourAt(r.tick), byNow: was ? was.beds : null, why: whyOf(r, tooSafe), counted: isle.guests,
-      cashM: isle.cashM, inM: r.inM, outM: r.outM, threat: threat?.needle ?? null, threatIs: threat?.says ?? null, day: dayNamed(r.tick), month: null, speed: paused ? -1 : speed, closing: null, offer: control || r.escape || r.cut ? null : partyOffer(isle), landing: null, came: paid[0] ?? null,
+      cashM: isle.cashM, inM: r.inM, outM: r.outM, threat: threat?.needle ?? null, threatIs: threat?.says ?? null, day: dayNamed(r.tick), month: null, speed: paused ? -1 : speed, closing: null, offer: control || r.escape || r.cut ? null : stoneOffer(isle) ?? partyOffer(isle), landing: null, came: paid[0] ?? null,
       stampedNow: null, foot: footOf(isle, read, billsNext(r), r.inM),
     }, seconds)
     // Under the letter's button, while one is up.

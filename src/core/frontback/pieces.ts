@@ -7,7 +7,7 @@
  */
 import type { SpeciesId } from '../../contract/park.ts'
 import type { Genes } from '../data/genes.ts'
-import { SCENERY, SCENERY_SELLS, SPOT, forLooks, type SceneryKind } from '../data/scenery.ts'
+import { GIVEN, SCENERY, SCENERY_SELLS, SPOT, forLooks, type SceneryKind } from '../data/scenery.ts'
 import { inGlassWay } from './tunnel.ts'
 import {
   H, KIND, TURNS, W, cellOf, doorOf, inParcel, isLane, isPath, penEnds, sideOf, xOf, yOf, type Cast, type Draft, type FbPark, type FbPen, type FbPiece, type Moment, type Turn,
@@ -32,7 +32,7 @@ export type Placed = Pick<FbPiece, 'kind' | 'spot' | 'turn'>
 const lengthwise = (turn: Turn): boolean => turn === 'east' || turn === 'west'
 /** Spots a piece covers from west to east and from north to south, as it is turned. */
 /** Whether a kind is there to be laid (R309): in the zoo they come one a morning; everywhere else all of them are. */
-export const hasCome = (park: Pick<FbPark, 'shed'>, kind: SceneryKind): boolean => !park.shed || park.shed.includes(kind)
+export const hasCome = (park: Pick<FbPark, 'shed'>, kind: SceneryKind): boolean => !GIVEN.has(kind) && (!park.shed || park.shed.includes(kind))
 
 export const spanOf = (kind: SceneryKind, turn: Turn): readonly [number, number] => {
   const [w, d] = SCENERY[kind].spots
@@ -230,10 +230,10 @@ const NOBODY: ReadonlySet<number> = new Set()
 /** What taking a piece up brings back, $M. */
 export const worthM = (park: Pick<FbPark, 'day' | 'about'>, p: FbPiece): number => (p.came || forLooks(park, p.kind) ? 0 : SCENERY[p.kind].priceM * (p.day === park.day ? 1 : SCENERY_SELLS))
 
-/** What is never lost: a statue, and whatever has his own words on it. */
-export const isKept = (p: Pick<FbPiece, 'kind' | 'plate'>): boolean => p.kind === 'statue' || p.plate !== undefined
-/** What there is only one of: his own words are on it, or a moment is cut in it. Taken up, it waits in a crate, where any other is sold (day-3, D75: "He only wanted a ride"). */
-export const isDear = (p: Pick<FbPiece, 'plate' | 'of'>): boolean => p.plate !== undefined || p.of?.moment !== undefined
+/** What is never lost: a statue, whatever has his own words on it, and what was given to him. */
+export const isKept = (p: Pick<FbPiece, 'kind' | 'plate'>): boolean => p.kind === 'statue' || GIVEN.has(p.kind) || p.plate !== undefined
+/** What there is only one of: his own words are on it, a moment is cut in it, or it was given to him. Taken up, it waits in a crate, where any other is sold (day-3, D75: "He only wanted a ride"). */
+export const isDear = (p: Pick<FbPiece, 'kind' | 'plate' | 'of'>): boolean => GIVEN.has(p.kind) || p.plate !== undefined || p.of?.moment !== undefined
 
 /** The scenery that still has its ground, and what the pieces something was built over bring back; a kept one goes into a crate and brings back nothing. */
 export function settled(park: Ground & Pick<FbPark, 'decor' | 'crated' | 'day'>): { readonly decor: readonly FbPiece[] | undefined; readonly crated: readonly FbPiece[] | undefined; readonly backM: number } {

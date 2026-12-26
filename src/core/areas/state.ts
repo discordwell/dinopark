@@ -17,6 +17,7 @@ import type { Furnished } from '../frontback/packing.ts'
 import type { Attention, Cast, Drawing, FbPark, FbPiece, Had, PenLook, Turn } from '../frontback/park.ts'
 import type { Hold, Offer, Talk } from '../running/state.ts'
 import type { EscapeResult } from '../control/result.ts'
+import type { StoneAsked } from './stone.ts'
 
 /** A resort the player built, or the hotel that came with the landing. Its ground is in the site (`site.grounds`, same id). */
 export interface Resort {
@@ -281,6 +282,8 @@ export interface Isle {
   /** Who else has written, until it is over; and those before him, the last of them last. */
   readonly party?: Party
   readonly parties?: readonly PartyOutcome[]
+  /** The stone for the men the last night cost, while it is offered or waits to be stood somewhere (R390, stone.ts). */
+  readonly stone?: StoneAsked
   /** How many of each heart's wishes are done, in order (WISHES). */
   readonly wishes: Readonly<Partial<Record<HeartId, number>>>
   /** The order a heart asks in where it is another than WISHES': what could not be had when its turn came waits (day.ts askable). */

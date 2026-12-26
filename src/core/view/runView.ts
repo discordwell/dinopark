@@ -417,7 +417,7 @@ export function gateSays(run: Run): Says {
 // ---------------------------------------------------------------- the closing year
 
 export interface OfferView {
-  readonly kind: Offer['kind'] | PartyKind
+  readonly kind: Offer['kind'] | PartyKind | 'stone'
   /** The animal its picture is of, or none. */
   readonly species: SpeciesId | null
   /** On the island: who asks, over what is said, and what it costs him, under it. */

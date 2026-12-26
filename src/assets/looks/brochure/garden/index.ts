@@ -24,6 +24,7 @@ import { PIECE_WEARS } from '../../../../core/data/corners.ts'
 import { corner, dressAt, type Dress } from '../corner/index.ts'
 import { garden } from './hand.ts'
 import { GARDEN_INKS, lampLight, type Joins } from './seam.ts'
+import { stone } from './stone.ts'
 import { heap, hedgeTorn, wallTorn } from './torn.ts'
 
 export { GARDEN_INKS } from './seam.ts'
@@ -123,6 +124,7 @@ export function gardenAssets(animals: ReadonlyMap<string, LitDef>): readonly Lit
       })
       return instance(both(press, m, new Mesh(geometry, press.stock)))
     }),
+    define('garden.stone', (press, variant) => { const m = new Cut(press); stone(m, named[variant] ?? []); return instance(m.finish()) }),
     define('garden.statue', (press, variant) => {
       const m = new Cut(press), s = readStatue(variant)
       garden.plinth(m, s.look)
@@ -141,18 +143,25 @@ export function gardenAssets(animals: ReadonlyMap<string, LitDef>): readonly Lit
   ]
 }
 
+/** The stones for the men (R390), each by its place here: their names are more than a variant can say. */
+const named: (readonly string[])[] = []
+export function stoneVariant(names: readonly string[]): number {
+  const at = named.findIndex((n) => n.join() === names.join())
+  return at < 0 ? named.push(names) - 1 : at
+}
+
 export const gardenAsset = (kind: SceneryKind): AssetName => `garden.${kind}`
-/** The kinds drawn many at a time: every piece but the statues, each of which is somebody. */
-export const GARDEN_INSTANCED: readonly AssetName[] = SCENERY_KINDS.filter((k) => k !== 'statue').map(gardenAsset)
+/** The kinds drawn many at a time: every piece but the statues and the stones, each of which is somebody. */
+export const GARDEN_INSTANCED: readonly AssetName[] = SCENERY_KINDS.filter((k) => k !== 'statue' && k !== 'stone').map(gardenAsset)
 
 export const FACING: Readonly<Record<Turn, number>> = { south: 0, east: Math.PI / 2, north: Math.PI, west: -Math.PI / 2 }
 /** Metres up a roof over a building stands more than one over a lane: a yard is drawn as large as its ground. */
 const OVER_A_YARD = 9
 
 /** A piece where it stands, laid or in hand. `at` gives the kinds beside it, for its joins; `yard`: it roofs a building. */
-export function gardenPiece(key: string, p: Pick<FbPiece, 'kind' | 'spot' | 'turn' | 'look' | 'ink'>, at: (spot: number) => SceneryKind | undefined, of: StatueOf | null, yard = false, tint: EntityView['tint'] = 'none', wears = 0): EntityView {
+export function gardenPiece(key: string, p: Pick<FbPiece, 'kind' | 'spot' | 'turn' | 'look' | 'ink' | 'names'>, at: (spot: number) => SceneryKind | undefined, of: StatueOf | null, yard = false, tint: EntityView['tint'] = 'none', wears = 0): EntityView {
   const { x, z } = middleOf(p), spec = SCENERY[p.kind], joins = spec.run ? joinsOf(p, at) : 0
-  const variant = p.kind === 'statue' && of ? statueVariant(p.look, of) : pieceVariant(p.look, p.ink, joins) + PIECE_WEARS * wears
+  const variant = p.names ? stoneVariant(p.names) : p.kind === 'statue' && of ? statueVariant(p.look, of) : pieceVariant(p.look, p.ink, joins) + PIECE_WEARS * wears
   return {
     key: `${key}:${p.kind}:${p.spot}:${p.turn}:${variant}:${yard ? 'y' : ''}`, asset: gardenAsset(p.kind), at: { x, y: yard ? OVER_A_YARD : 0, z }, facing: spec.run ? 0 : FACING[p.turn], variant,
     clip: null, clipTime: 0, scale: 1, length: null, tint, ...(p.kind === 'statue' && of?.genes ? { traits: lookOf(of.species, of.genes) } : {}),

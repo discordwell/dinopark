@@ -11,6 +11,7 @@ import { areaSpec, type HeartId } from '../../core/data/areas.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
 import { W, penEnds, sideOf, xOf, yOf, type FbPark } from '../../core/frontback/park.ts'
 import { PARTY_COSTS, PARTY_FROM, PARTY_MISSING, PARTY_NO, PARTY_SAYS, PARTY_SHORT, PARTY_STANDS, PARTY_THERE, PARTY_YES, FRIENDS_STAND, type Counts, type Heads } from '../../core/view/partyWords.ts'
+import { MASON } from '../../core/view/momentWords.ts'
 import type { CalendarDay, OfferView } from '../../core/view/runView.ts'
 import { esc, moneyDelta } from '../builder/panels.ts'
 import type { Walker } from '../builder/crowd.ts'
@@ -22,6 +23,10 @@ export const partyNames = (isle: Isle, p: Pick<Party, 'who'>): string[] => p.who
 /** The letter that counts guests, as the words of a party speak of it. */
 const counts = (isle: Isle): Counts | null => { const l = letterNow(isle); return l && { from: LETTER_FROM[l.id], ask: l.ask, by: isle.letter.by } }
 const kindOf = (isle: Isle, p: Party): SpeciesId | null => (p.who.length ? standing(isle, p.who[0]!)?.pen.species ?? null : null)
+
+/** The mason, on the day after a night that cost somebody (R390). */
+export const stoneOffer = ({ stone }: Pick<Isle, 'stone'>): OfferView | null =>
+  (stone && !stone.yes ? { kind: 'stone', species: null, from: MASON.from, says: MASON.stone(stone.names), yes: MASON.yes, no: MASON.no } : null)
 
 /** One who asks for a day, till he is told yes or no. */
 export function partyOffer(isle: Isle): OfferView | null {

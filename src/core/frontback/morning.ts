@@ -24,6 +24,8 @@ export interface NightReport {
   readonly broken: readonly number[]
   /** The animals killed in the night, by the pen or ground they lived in; absent: none counted (a night, or a save, from before core round nine). */
   readonly dead?: readonly { readonly home: number; readonly count: number }[]
+  /** The pens whose animal stood before him in the night, and lives (R390). */
+  readonly seen?: readonly number[]
   /**
    * The detail lost in the night, each with the building nearest where they fell, or -1 for the room the player sat in.
    * `cut` (gameplay round nineteen, R160): one the cut took before the night's first frame, the day's price, on no card

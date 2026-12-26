@@ -23,6 +23,7 @@ export const GARDEN_ICON: Readonly<Record<SceneryKind | 'take', string>> = {
   rack: icon(cut(gold, 'M5 11H27L23 24H9Z'), line(wood, 2.6, 'M5 9V29M27 9V29M10 10 12 24M16 10V24M22 10 20 24'), line(navy, 1.4, 'M4 9H28')),
   pool: icon(cut('#ffe2a0', 'M1 20Q5 10 18 11 31 12 31 20 29 29 15 28 2 27 1 20Z'), path(teal, 'M5 20Q8 14 18 14.500 27 15 27 20 25 25 15 25 6 24 5 20Z'), line(mint, 1.8, 'M10 19H16M17 22H23')),
   shade: icon(cut(wood, 'M14 18H18V30H14Z'), cut(leaf, 'M2 15Q1 5 12 4 24 0 29 9 32 18 22 19 11 22 2 15Z'), path(light, 'M5 11Q10 5 19 5 25 7 25 11 15 9 5 11Z')),
+  stone: icon(cut(stone, 'M5 27 8 9Q16 4 24 9L27 27Z'), line(navy, 1.7, 'M11 13H21M10.500 17H21.500M10 21H22'), cut(leaf, 'M2 27Q9 23 16 27 23 23 30 27L27 31H5Z'), bloom(8, 28, gold), bloom(24, 28, red)),
   post: icon(cut(wood, 'M11 5 20 4 22 28H9Z'), line(cream, 1.8, 'M13 11 18 14M13 16 18 19M13 21 18 24'), cut('#d9b06a', 'M4 28Q16 23 28 28 16 33 4 28Z')),
   take: icon(cut(brick, 'M19 3 24 1 29 10 24 12Z'), line(navy, 3.4, 'M22 10 15 18'), cut(cream, 'M16 15 20 20Q15 30 5 29 5 19 16 15Z')),
 }

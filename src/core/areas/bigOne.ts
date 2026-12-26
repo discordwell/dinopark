@@ -14,6 +14,8 @@ import { scatter } from '../running/guests.ts'
 import { createRng } from '../rng.ts'
 import { DAY_TICKS, ofDay, tickAt } from '../running/clock.ts'
 import { roadTo } from './escapes.ts'
+import { happenedTo, isleDay } from '../frontback/moments.ts'
+import { stoneFor } from './stone.ts'
 import { givenMasts } from './net.ts'
 import { fieldOf } from './night.ts'
 import { ratingOf } from './reading.ts'
@@ -96,13 +98,15 @@ export function morningAfterBig(r: IsleRun, report: NightReport, others: readonl
   const chair = chairIn(r.isle), out = (r.escape?.case ?? bigCase(r.isle))?.pens[0], leader = ((site) => [out, report.broken[0]].map((id) => site.pens.find((p) => p.id === id)).find((p) => p) ?? site.pens[0])(areaOf(r.isle, chair)!.site)
   let isle = r.isle
   // R339: every area the night went through has a morning of its own.
-  for (const m of [{ area: chair, report }, ...others]) isle = withArea(isle, wokenTo(areaOf(isle, m.area)!, m.report))
+  for (const m of [{ area: chair, report }, ...others]) isle = withArea(isle, wokenTo(areaOf(isle, m.area)!, m.report, isleDay(r.isle.day + 1)))
   r.isle = {
     ...isle,
     guests: Math.round(r.isle.guests * MORNING.guests), letter: { ...r.isle.letter, by: r.isle.letter.by + MORNING.days },
     talk: { share: MORNING.talk, from: (r.isle.day + 1) * DAY_TICKS, ticks: MORNING.talkDays * DAY_TICKS, pen: leader?.id ?? -1, name: leader?.name ?? '' },
     lastOver: (r.isle.day + 1) * DAY_TICKS,
   }
+  // R390: the next dawn is day + 1's, and that whole day the mason waits for an answer.
+  r.isle = stoneFor(r.isle, [report, ...others.map((o) => o.report)].flatMap((m) => m.fallen.map((f) => f.name)), r.isle.day + 1)
   r.cut = false
   r.escape = null
   // The night the player had was this day's.
@@ -111,7 +115,7 @@ export function morningAfterBig(r: IsleRun, report: NightReport, others: readonl
 }
 
 /** An area the morning after: its broken pens open, its dead named where they fell, its ranges with those the night left them. */
-function wokenTo(area: Area, report: NightReport): Area {
+function wokenTo(area: Area, report: NightReport, day: string): Area {
   const { site } = area
   const homes = new Set(site.pens.map((p) => p.id))
   const broken = [...new Set([...site.broken, ...report.broken.filter((id) => homes.has(id))])].sort((a, b) => a - b)
@@ -124,5 +128,7 @@ function wokenTo(area: Area, report: NightReport): Area {
     if (!gone) return g
     return g.pack ? { ...g, pack: gone < g.pack.n ? { ...g.pack, n: g.pack.n - gone } : null } : { ...g, prey: g.prey && gone < g.prey.n ? { ...g.prey, n: g.prey.n - gone } : null }
   })
-  return { ...area, ranges, site: { ...site, broken, fallen } }
+  // R390: of one that stood before him and lives the mason can cut that night.
+  const pens = (report.seen ?? []).reduce((all, id) => happenedTo(all, id, { what: 'night', when: day, on: area.id }), site.pens)
+  return { ...area, ranges, site: { ...site, broken, fallen, pens } }
 }

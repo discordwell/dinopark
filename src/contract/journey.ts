@@ -43,6 +43,8 @@ export interface Journey {
   readonly past: readonly LeftArea[]
   /** R371: something large has stood across the road in his lamps tonight: it is met once (playtest far-5: "the same scene again"). */
   readonly crossed?: true
+  /** R390: the pens whose animal has stood before him in the area he is in (core/journey/stood.ts). */
+  readonly stood?: readonly number[]
   /** R381: the areas whose animal has come to their fence to him tonight: each once. */
   readonly met?: readonly HeartId[]
   /** What he has been told the first time (RoomsNight.first): it is not said again in the next area. */
@@ -62,6 +64,8 @@ export interface LeftArea {
   readonly broken: readonly number[]
   readonly dead: readonly { readonly home: number; readonly count: number }[]
   readonly fallen: readonly { readonly name: string; readonly at: Vec2 | null }[]
+  /** R390: the pens whose animal stood before him, and lived as he left. Absent: none, or a night from before 2026-12-26. */
+  readonly seen?: readonly number[]
 }
 
 /** How an area of the journey is laid, where that is not as the night of one level is (src/core/breach/oneNight.ts). */
