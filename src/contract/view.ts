@@ -741,6 +741,8 @@ export interface NameSpot {
   readonly height: number
   /** R371, over a hall's door: the words the map prints there (a pen's name and its kind; the house its hatch comes up in, and the kind that is in it), and whether its lamp burns: they are at home. */
   readonly door?: { readonly name: string; readonly kind: string | null; readonly home: boolean }
+  /** R381: here hangs no name but the animal itself, that one and no other, as the printed map draws it: in its coat, with its marks. `lit`: from behind, or by what lamps there are. */
+  readonly animal?: { readonly lit: boolean }
 }
 
 /** A signpost: its foot, the way its plinth faces, and its boards from the top down, each with the words on it and the way it points (as an entity's facing: 0 is +Z). */

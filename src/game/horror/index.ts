@@ -93,7 +93,7 @@ export const makeHorror: MakeHorror = (stage) => {
   const stainHide = hide(0x000000)
   const blood = createBlood(stainHide.material)
   const strikes = createStrikes(stainHide.material)
-  const plates = stage.pens ? namePlates(still, stage.pens, stage.scenery.namesBelow) : null
+  const plates = stage.pens ? namePlates(still, stage.pens, stage.scenery.namesBelow, stage.renderer) : null
   const signs = stage.scenery.signposts ? signposts(stage.scenery.signposts, stage.scenery.penSigns) : null
   const smoke = stage.scenery.smoke?.length ? smokes(stage.scenery.smoke) : null
   const names = stage.scenery.gateNames?.length ? skyNames(stage.scenery.gateNames) : null
