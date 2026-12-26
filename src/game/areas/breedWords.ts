@@ -161,6 +161,22 @@ export const DAYS_LEFT = (days: number, was: Longer | null): string => {
   return `All of it: about ${n}, as we are going.${!was ? '' : 'gone' in was ? ` It was ${was.days} with ${was.gone} here.` : 'waits' in was ? ` It was ${was.days}, but ${was.waits} is nearer than anybody, and has to grow first.` : ` It was ${was.days}: the last eggs were no nearer.`}`
 }
 
+/** On the hatchery's sign on the island's map, before it is his (day-4, D148: "Why did it take until day 10 of the island to show me this?!"); and what the first step is while there is no nest anywhere. */
+export const WISH_SAYS = {
+  asks: 'What animal would you want?',
+  begins: (name: string): string => `${name} begins here`,
+  nest: (m: string): string => `It begins at the hatchery, or in a nursery of our own for ${m}.`,
+} as const
+
+/** Of the animals for sale (day-4, D146: taller horns were there on the one day he was too poor for them, and nothing had said that it was one day). */
+export const SALE_SAYS = {
+  till: (nights: number | null): string => (nights === null ? 'here till we buy it' : nights === 0 ? 'here till tonight' : nights === 1 ? 'here till tomorrow night' : `here for ${nights + 1} nights`),
+  again: 'The like of it comes now and then, by chance.',
+  find: (species: SpeciesId, copy: Copy, m: string): string => `Have the dealer find another that ${does(species, copy, 1)}, ${m}`,
+  finds: 'The dealer brings another tomorrow, and that one waits for us.',
+  step: (name: string): string => `A step to ${name}`,
+} as const
+
 /** What a guest at the rail says of one of a breed. */
 export const BREED_QUOTE: readonly ((breed: string) => string)[] = [(b) => `So that is a ${b}.`, (b) => `Nobody else has a ${b}. I asked.`, (b) => `My cousin said the ${b} first, and lunch after.`]
 

@@ -256,6 +256,7 @@ export function THING(area: Area, id: number): string {
   return piece ? PIECE[piece.what] : 'a house'
 }
 const capped = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1)
+const low = (t: string): string => t.charAt(0).toLowerCase() + t.slice(1)
 /** What stands on a square of an area, as a sentence. */
 const STANDS_IN_WAY = (area: Area, cell: number): string => { const k = area.site.kind[cell]!; return isPath(k) ? "On the guests' path" : k === KIND.lane ? "On the keepers' lane" : `${capped(THING(area, area.site.owner[cell]!))} is in the way` }
 
@@ -313,10 +314,15 @@ export const REFUSED = (r: AreaRefusal, area?: Area, anyWay = false): string => 
 /** On the row of what fits nowhere in the area in view: where it would. */
 export const NO_ROOM_HERE = (no: NoRoomHere): string => ('nextM' in no ? `No room here. More land: ${money(no.nextM)}` : no.in ? `No room here, but in ${areaSpec(no.in).name.replace(/^The /, 'the ')}` : 'No room here')
 /** `mates`: he breeds its kind, or brought it here himself, and would know whether a second one has room beside it. */
-export const ROOM_SAYS = (it: string, area: Area, areaName: string, f: Found, needs: number | null, mates = false): { readonly text: string; readonly button: string | null; readonly good: boolean } => {
+export const ROOM_SAYS = (it: string, area: Area, areaName: string, f: Found, needs: number | null, mates = false, asked: { readonly from: string; /** Neither here nor by one click: what is said of the rest of the ground stands after it. */ readonly none: boolean; readonly other: string } | null = null): { readonly text: string; readonly button: string | null; readonly good: boolean } => {
+  if (asked?.none) {
+    const rest = ROOM_SAYS(it, area, areaName, f, needs, mates), no = `No ground here is as ${low(asked.from)} wants it, and no one click makes some.`
+    return f.both ? { text: `${no} ${capped(areaSpec(f.both).name.replace(/^The /, 'the '))} has room for the two of them: first ${it} there, then ${asked.other} on the violet.`, button: null, good: false } : { ...rest, text: `${no} ${rest.text}` }
+  }
   const { best, makes } = f, unfed = best !== null && needs !== null && best.way.fed === 0
+  if (best && !unfed && asked) return { text: `On the gold ${low(asked.from)} would have it: ${money(best.way.priceM)}.`, button: null, good: true }
   if (best && !unfed) return { text: `Gold is the best place here for ${it}, ${money(best.way.priceM)}.${!mates ? '' : best.way.mate === 1 ? ' There is room in its sight for another of its kind.' : best.way.mate === 0 ? ' There is no room in its sight for a mate.' : ''}`, button: null, good: true }
-  const lead = unfed ? `No keeper gets to any ground ${it} fits on here.` : `${capped(it)} fits nowhere here yet.`
+  const lead = asked ? `${unfed ? `No keeper gets to any ground here where ${low(asked.from)} would have it.` : `No ground here is as ${low(asked.from)} wants it yet.`}` : unfed ? `No keeper gets to any ground ${it} fits on here.` : `${capped(it)} fits nowhere here yet.`
   if (makes) {
     const what = makes.what === 'yard' ? 'A keepers’ yard' : makes.what === 'crate' ? null : THING(area, makes.id), m = money(makes.priceM)
     return makes.what === 'crate' ? { text: `${lead} With ${area.site.pens.find((p) => p.id === makes.id)?.name ?? 'somebody'} in a crate there would be room: the gold.`, button: `Crate up ${area.site.pens.find((p) => p.id === makes.id)?.name ?? ''} ${m}`, good: false }

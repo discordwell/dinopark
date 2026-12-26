@@ -19,13 +19,14 @@ import { cannot, unpaid } from '../builder/no.ts'
 import { esc, money } from '../builder/panels.ts'
 import { ANIMAL_PLURAL } from './areasWords.ts'
 import { cap } from './broodWords.ts'
-import { COPY_NAME, ORDER_FROM, SAY_BREED, SAY_LAB, SAY_ORDER, TRAIT_FOR, TRAIT_NAME, WHOM_SAYS, askedSays, copySays, figuresOf, jarSays, lookSays, rowsOf, stepSays, type Figure } from './breedWords.ts'
+import { COPY_NAME, ORDER_FROM, SAY_BREED, SAY_LAB, SAY_ORDER, TRAIT_FOR, TRAIT_NAME, WHOM_SAYS, WISH_SAYS, askedSays, copySays, figuresOf, jarSays, lookSays, rowsOf, stepSays, type Figure } from './breedWords.ts'
 
 export type Picture = (species: SpeciesId, genes: Genes, coat?: string | null) => string | null
 
 export const BREED_CSS = `
 .breed{position:absolute;pointer-events:auto;background:#fff5d5;border:2px solid #123849;border-radius:12px;box-shadow:3px 5px 0 #0326334d;color:#123849;font:14px/1.35 system-ui,sans-serif;z-index:6;user-select:none;-webkit-user-select:none}
 .breed[hidden]{display:none}
+.ar .area .wish{background:#fff5d5;color:#123849;font:700 13px/1.2 system-ui,sans-serif;padding:3px 10px;display:flex;align-items:center;gap:7px}.ar .area .wish:hover{background:#ffe7a8}.ar .area .wish.has{padding:2px 10px 2px 3px}.ar .area .wish img{width:46px;height:38px;object-fit:contain;background:#dff0e4;border-radius:5px}
 .breed button{font:inherit;color:#123849;background:#fffaea;border:1.5px solid #12384933;border-radius:8px;cursor:pointer;padding:3px 9px;font-weight:700}
 .breed button:hover:not(:disabled){border-color:#ffb928;background:#fff}.breed button:disabled{opacity:.42;cursor:default}
 .breed button.on{background:#ffb928;border-color:#123849}
@@ -179,7 +180,7 @@ const askButton = (species: SpeciesId, s: Step | null, cashM: number): string =>
   return m && whose ? `<button data-b="ask" data-s="${whose}" data-t="${m.trait}" data-v="${m.copy}" ${cashM >= MARKET.askM ? '' : unpaid(MARKET.askM)} title="It is for sale tomorrow">Ask the dealer${whose === species ? '' : ` for a ${esc(animalName(whose).toLowerCase())}`}, ${money(MARKET.askM)}</button>` : ''
 }
 /** The page of the animal he wants: click its traits and it is drawn as it would be. `lab`: it may have what only the laboratory gives; `hall`: that is ours. */
-export function wantHtml(d: Want, met: readonly Trait[], picture: Picture, pinned: boolean, step: Step | null, kinds: readonly SpeciesId[], open: string | null, lab: boolean, hall: boolean, hand: number, days = ''): string {
+export function wantHtml(d: Want, met: readonly Trait[], picture: Picture, pinned: boolean, step: Step | null, kinds: readonly SpeciesId[], open: string | null, lab: boolean, hall: boolean, hand: number, days = '', nest = ''): string {
   const { species, genes } = d
   const button = (t: Trait, copy: Copy, n: 0 | 1 | 2): string => {
     const own = ofItsKind(species, t).includes(copy) || t === 'coat'
@@ -200,16 +201,20 @@ export function wantHtml(d: Want, met: readonly Trait[], picture: Picture, pinne
   return `<div class="in"><div><div class="pic">${img(picture(species, genes))}<button class="idea" data-b="idea" title="Something nobody thought of">Another idea</button></div>` +
     `<div style="display:flex;gap:8px;align-items:center;margin:8px 0 6px"><input data-b="wantName" maxlength="8" value="${esc(d.name)}" aria-label="Its name" spellcheck="false"><span class="dim" style="font-weight:600;flex:1">${esc(cap(animalName(species)))}</span></div>` +
     `<div class="kinds">${kinds.map((s) => `<button data-b="kind" data-v="${s}" class="${s === species ? 'on' : ''}" title="${esc(cap(animalName(s)))}">${animalHead(s)}</button>`).join('')}</div><div style="margin-top:8px">${figuresHtml(figuresOf(species, genes, isHunter(species)), open)}</div></div>` +
-    `<div>${rows}</div><div class="next"><span>${said ? `<div class="dim" style="font-size:13px">${esc(said)}.</div>` : ''}${step ? `${esc(stepSays(step, species, hall))}${days ? ` <span class="dim">${esc(days)}</span>` : ''}` : said ? '' : 'Click what it should be. A second click: only a little of it.'}</span>${askButton(species, step, hand)}${said ? `<button class="on" data-b="pin">${pinned ? 'Pinned' : 'Pin it'}</button>` : ''}${pinned ? '<button data-b="unpin">Let it go</button>' : ''}</div></div>`
+    `<div>${rows}</div><div class="next"><span>${said ? `<div class="dim" style="font-size:13px">${esc(said)}.</div>` : ''}${step ? `${nest ? `<b>${esc(nest)}</b> ` : ''}${esc(stepSays(step, species, hall))}${days ? ` <span class="dim">${esc(days)}</span>` : ''}` : said ? '' : 'Click what it should be. A second click: only a little of it.'}</span>${askButton(species, step, hand)}${said ? `<button class="on" data-b="pin">${pinned ? 'Pinned' : 'Pin it'}</button>` : ''}${pinned ? '<button data-b="unpin">Let it go</button>' : ''}</div></div>`
 }
 
+/** On the hatchery's sign: the question, or the animal he drew and that it begins there; with the hatchery his, the animal alone. */
+export const wishSignHtml = (w: Want | null, ours: boolean, picture: Picture): string =>
+  !w ? (ours ? '' : `<button class="wish" data-b="want">${WISH_SAYS.asks}</button>`) : `<button class="wish has" data-b="want" title="${esc(w.name)}">${img(picture(w.species, w.genes))}<span>${esc(ours ? w.name : WISH_SAYS.begins(w.name))}</span></button>`
+
 /** The strip at the window's edge: the animal he wants and the next step to it, and under it the book's other pages. */
-export const stripHtml = (w: Want | null, step: Step | null, picture: Picture, tabs: readonly { readonly tab: Tab; readonly n: number }[], hall: boolean, hand: number, way = '', near: { readonly name: string; readonly t: NonNullable<ReturnType<typeof towards>> } | null = null, days = ''): string => {
+export const stripHtml = (w: Want | null, step: Step | null, picture: Picture, tabs: readonly { readonly tab: Tab; readonly n: number }[], hall: boolean, hand: number, way = '', near: { readonly name: string; readonly t: NonNullable<ReturnType<typeof towards>> } | null = null, days = '', nest = ''): string => {
   const ask = w ? askButton(w.species, step, hand) : ''
   const more = tabs.length ? `<div class="more">${tabs.map((t) => `<button data-b="page" data-v="${t.tab}">${TAB[t.tab]}${t.n ? ` <em>${t.n}</em>` : ''}</button>`).join('')}</div>` : ''
   // The doors stand still over the sentence, which is long one day and short the next.
   return `<div data-b="want" style="cursor:pointer">${w && step ? `<div class="pic">${img(picture(w.species, w.genes))}</div>` : ''}<div class="tx"><b>${w && step ? esc(w.name) : TAB.want}</b>${near ? `<span class="nigh">${esc(near.name)} ${nearHtml(near.t)}</span>` : ''}</div></div>${more}` +
-    `<div data-b="want" class="tx say">${w && step ? `${esc(stepSays(step, w.species, hall, true))}${days ? `<div class="dim" style="margin-top:4px">${esc(days)}</div>` : ''}${way}${ask ? `<div style="margin-top:5px">${ask}</div>` : ''}` : 'Draw it, and the nurse says who to put with whom.'}</div>`
+    `<div data-b="want" class="tx say">${w && step ? `${nest ? `<b>${esc(nest)}</b> ` : ''}${esc(stepSays(step, w.species, hall, true))}${days ? `<div class="dim" style="margin-top:4px">${esc(days)}</div>` : ''}${way}${ask ? `<div style="margin-top:5px">${ask}</div>` : ''}` : 'Draw it, and the nurse says who to put with whom.'}</div>`
 }
 
 /** One click on a copy: all of it, then a little, then none. */

@@ -4,11 +4,14 @@
  */
 import { FRIEND_SEES, PARTY, RESORT, RIDE, type PartyKind, type SeenHow } from '../data/areas.ts'
 import { attentionOf } from '../frontback/attention.ts'
-import { TURNS, cheb, penEnds, sideOf, squareCells, type Turn } from '../frontback/park.ts'
+import { FB_SPECIES } from '../data/frontBack.ts'
+import { stepsWithFood } from '../frontback/facing.ts'
+import { TURNS, cheb, endsOf, penEnds, sideOf, squareCells, type Turn } from '../frontback/park.ts'
 import { createRng } from '../rng.ts'
 import { tryAct, type AreaAct } from './acts.ts'
 import type { Passed } from './day.ts'
 import { fitCorners } from './fits.ts'
+import { lent } from './site.ts'
 import { oneRail, seenSo, standing, without, type Standing } from './parties.ts'
 import { lookedAt, readIsle, viewCells, type IsleReading } from './reading.ts'
 import { letterNow, type Area, type Crate, type Friend, type Isle, type Party } from './state.ts'
@@ -69,6 +72,13 @@ export function spotsFor(isle: Isle, p: Pick<Party, 'who' | 'how'>, hand: { read
     for (const c of viewCells({ corner, side: RESORT.side, turn })) for (const v of looks(c)) { if (v.pen === a.pen.id) sees = true; if (p.how === 'water' ? v.view === 'water' : v.pen === b!.pen.id) besides = true }
     return sees && besides
   }).map((corner) => ({ corner, turn })))
+}
+
+/** Whether, with one of the two they name standing in an area, there is ground there for the other as they want it that keepers reach. */
+export function besideIt(isle: Isle, p: Pick<Party, 'who' | 'how'>, first: number, into: Area): boolean {
+  const other = p.who.find((w) => w !== first), crate = other === undefined ? undefined : isle.crates.find((c) => c.who === other), pen = other === undefined ? undefined : standing(isle, other)?.pen
+  const species = crate?.species ?? pen?.species, walk = species && stepsWithFood(lent(into))
+  return !!walk && spotsFor(isle, p, { who: other!, ...(crate ? { crate } : {}) }, into).some(({ corner, turn }) => { const n = walk[endsOf(corner, sideOf(crate ? { species: crate.species, ...(crate.genes ? { genes: crate.genes } : {}) } : pen!), turn).back] ?? -1; return n >= 0 && n <= FB_SPECIES[species].reach })
 }
 
 /** His animals that have a name to be asked for by, those he has done most with first and the zoo's before others; the last few asked for are left alone. */
