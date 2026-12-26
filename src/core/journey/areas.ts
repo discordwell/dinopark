@@ -30,7 +30,7 @@ export function caredFor(isle: Pick<Isle, 'bred'>, a: Area): number {
 
 /** R381: whom of an area's animals he has done most for: named, painted, bred, brought from the zoo, given a tower, his attention, or its head on the front of a train; of two as dear the one he had first. */
 export function dearestIn(isle: Pick<Isle, 'bred'>, a: Area): Dear | undefined {
-  const C = JOURNEY.cares, heads = new Set((a.site.coasters ?? []).flatMap((c) => c.head ?? []))
+  const C = JOURNEY.cares, heads = new Set((a.site.coasters ?? []).flatMap((c) => (c.head === undefined ? [] : [c.head.pen])))
   const much = (p: Area['site']['pens'][number]): number => (p.named ? C.named : 0) + (p.coat || p.look ? C.painted : 0) + (kinOf(isle.bred, p.who)?.of ? C.bred : 0) + (p.zoo ? C.zoo : 0) + (p.tower ? C.tower : 0) + (heads.has(p.id) ? C.painted : 0) + C.attention * attentionOf(a.site.attention[p.id])
   const best = a.site.pens.reduce<{ readonly p: Area['site']['pens'][number]; readonly much: number } | null>((m, p) => (m === null || much(p) > m.much + 1e-9 ? { p, much: much(p) } : m), null)
   return best === null ? undefined : { species: best.p.species, name: best.p.name, ...(best.p.coat ? { coat: best.p.coat } : {}), ...(best.p.genes ? { genes: best.p.genes } : {}) }

@@ -193,7 +193,7 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
         vec3 cold = vec3(.61,.92,1.09);
         vec3 sodium = vec3(1.39,1.,.62);
         // R381: in the beam of a hand lamp things have the colour they have by day.
-        // As wide as the light falls (illumination.ts `torch`, and its low edge on the ground).
+        // As wide as the light falls (illumination.ts, and its low edge on the ground).
         vec2 low = spot+vec2(.035,.195);
         float aim = lantern*max(exp(-dot(spot,spot)*${LAMP.beam.spread.toFixed(1)}),smoothstep(0.,.5,1.-dot(low,low)*${(LAMP.beam.spread * 0.45).toFixed(2)})), beam = aim*(1.-smoothstep(${LAMP.beam.from.toFixed(1)},${LAMP.beam.by.toFixed(1)},r));
         // It is a warm light, less of it at his feet than an eye's own would have there, and more farther off.

@@ -175,7 +175,7 @@ export function headedFor(act: BreachAct): Goal | 'road' | null {
 }
 
 /** The journey as the leg toward `to` will have it, before he is through: what `layLeg` needs of it. */
-export function journeyToward(isle: Pick<Isle, 'seed' | 'areas' | 'lost' | 'day'>, act: BreachAct, to: Goal | 'road'): Journey {
+export function journeyToward(isle: Pick<Isle, 'seed' | 'areas' | 'lost' | 'day' | 'bred'>, act: BreachAct, to: Goal | 'road'): Journey {
   const j = remembering(act), { leg } = j
   return legAfter(isle, leg.kind === 'area' && !j.done.includes(leg.area) ? { ...j, done: [...j.done, leg.area] } : j, to)
 }
