@@ -113,8 +113,9 @@ function asksFor(isle: Isle, kind: PartyKind): Party | null {
     return null
   }
   if (kind === 'rail') {
-    // On the letter's own last day where that is near, else the day after tomorrow.
+    // On the letter's own last day: while one lies open they write only as that is near, so that a yes is a day taken from it (D107: "an easy yes"). With none, the day after tomorrow.
     const last = letter !== null && isle.letter.by > day && isle.letter.by <= day + ASK_AHEAD, by = last ? isle.letter.by : day + 2
+    if (letter && !last) return null
     const fewer = ({ area, pen }: Standing): number => { const a = read.areas.find((x) => x.area.id === area.id)!; return Math.round(read.guests - without(read, { area: a, guests: a.pens.find((x) => x.pen === pen.id)!.guests })) }
     // Somebody he has met, about the one he knows; else, of those he has done most with, the one that most would stay away for.
     const met = back.map((f) => ({ ...f, fewer: fewer(f.at) })).find((f) => f.fewer > 0)

@@ -17,6 +17,7 @@ import { TURNS, cellOf, penById, sideOf, xOf, yOf, type FbCoaster, type FbPark, 
 import { lineClock } from '../../core/running/clock.ts'
 import { NO_COASTER, aimCoaster, cameraAt, coasterDoes, coasterSays, coasterSentence, groundOf, halfOf, laidPriceM, lifted, liftedTo, litForCoaster, readLaid, rideNotes, trackStuck, type CoasterAim, type CoasterHold, type RideNote } from '../../core/view/coasterView.ts'
 import { MOST, noSays } from '../../core/view/noWords.ts'
+import { glassSays } from '../../core/view/lineView.ts'
 import { NO_ROOM_FOR, createRoomWatch } from '../../core/view/roomFor.ts'
 import { COASTER_CARD, COASTER_HAND, COASTER_TILES } from '../../core/view/coasterWords.ts'
 import { LINE_TILES } from '../../core/view/lineWords.ts'
@@ -333,7 +334,7 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
       return p ? [{ key: `${n.kind}:${n.answer?.pen ?? (n.mark?.mark === 'sight' ? n.mark.thing.key : n.mark?.mark === 'works' ? n.mark.cell : n.piece)}`, at: p, picture: n.kind === 'answer' ? 'paw' : n.kind === 'sight' ? 'eye' : n.kind === 'works' ? 'crossed' : null, worth: n.worth, says: n.says, ...(n.kind === 'rough' ? { text: 'Too fast' } : {}) }] : []
     })
     // The piece a whole drawing cannot be built for.
-    const wrong = card === 'drawn' && whole ? stuck(whole) : null
+    const hung = inHand && aim?.fault?.code === 'glass' && aim.fault.why === 'cable' ? aim.fault : null, wrong = card === 'drawn' && whole ? stuck(whole) : hung ? { says: glassSays(s.on.park, hung), cell: hung.cell } : null
     if (wrong?.cell != null) { const p = s.reading.run.points.find((x) => cellOf(Math.floor(x.x), Math.floor(x.y)) === wrong.cell); out.push({ key: 'stuck', at: { x: (xOf(wrong.cell) + 0.5) * M, z: (yOf(wrong.cell) + 0.5) * M, y: (p?.h ?? 0) + 4 }, picture: 'crossed', worth: -1, text: '', says: wrong.says }) }
     const q = picked === null ? undefined : s.reading.run.pieces[picked]
     if (q) { const p = s.reading.run.points[q.b]!; out.push({ key: 'picked', at: { x: p.x * M, z: p.y * M, y: p.h + 4 }, picture: null, worth: 1, text: `${Math.round(p.h)} m` }) }
