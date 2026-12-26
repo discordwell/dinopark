@@ -30,7 +30,7 @@ const centre = (c: number) => ({ x: (xOf(c) + 0.5) * M, z: (yOf(c) + 0.5) * M })
 
 // Seen on the page, 2026-12-26: the fence stood, and its floor, its trees and its pond were gone in one frame, which is what day-5 had wept over (R391).
 it('draws the place one he made something of has left as it was, all but the animal', () => {
-  const park = parkAtRound(2, 'follower', 0), pen = { ...park.pens[0]!, named: true as const }, had = { ...park, pens: park.pens.map((p) => (p.id === pen.id ? pen : p)) }
+  const park = parkAtRound(9, 'follower', STAR_ROUND.scenes + 1), pen = { ...park.pens[0]!, named: true as const }, had = { ...park, pens: park.pens.map((p) => (p.id === pen.id ? pen : p)) }
   const out = act(had, { type: 'sell', id: pen.id, to: { kind: 'park', nth: 0 } })
   if (!out.ok) throw new Error(out.refusal.code)
   const keys = (p: typeof park): string[] => fbEntities(p).map((e) => e.key).filter((k) => k !== `pen:${pen.id}:animal`).sort()
