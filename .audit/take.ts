@@ -65,6 +65,8 @@ const coaster = await ask<string>(`String(window.__run.run().park.coasters.find(
 await post(click(`.run-last button[data-action=ride][data-id="${coaster}"]`, 18), wait(20), click('.run-last button[data-action=month][data-id="0"]', 22), wait(24), shot('card-full'))
 await post(click('.run-last .go', 22), wait(75))
 mark('card-ends')
+// SMALL=1: another day than the card's: three on foot, no rocket, and a gondola goes last; SPEED: which speed it is looked at.
+if (process.env.SMALL) await post({ do: 'js', js: `() => { const run = window.__run, p = run.run().park; return run.enter({ kind: 'lastDay', walk: p.pens.slice(0, 3).map((x) => ({ pen: x.id, float: false })), sky: [], ride: p.lines[0].id, face: p.pens[0].id, ahead: 0 }) }` })
 console.log(await ask(`window.__run.run().lastDay`))
 
 // The afternoon goes by; from twenty to five on every frame is the page's own.
@@ -74,6 +76,7 @@ await post(shot('town-waits'))
 mark('town-waits')
 await until(`${TICK} >= 791`, 3, 600)
 mark('sets-out')
+if (process.env.SPEED) await post({ do: 'js', js: `() => { window.__run.speed(${process.env.SPEED}) }` })
 // SHOTS=1: pictures along the way, for a sheet; a film needs none.
 const looks = async (from: number, seconds: readonly number[], name: string): Promise<void> => { if (process.env.SHOTS) for (const s of seconds) { const n = from + s * 30 - tick; if (n > 0) await post(wait(n), shot(`${name}${String(s).padStart(3, '0')}`)) } }
 await looks(tick, [2, 5, 10, 18, 26, 36, 46, 56, 66, 76, 86, 96], 'walk')
