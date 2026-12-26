@@ -46,6 +46,7 @@ import { createSpeaker } from '../builder/speaksBeside.ts'
 import { headsOf } from './isleView.ts'
 import { BROOD_CSS, EGG, lampChip, yardChip, youngCard, youngTab, type YoungUse } from './broodUi.ts'
 import { SAY_BROOD } from './broodWords.ts'
+import { PLACE } from '../../core/view/runWords.ts'
 import { LOST_CSS, emptyCard, lostRow, spotAt } from './lostUi.ts'
 import { ANIMAL_PLURAL, HEART_SAYS, HUNT_SAYS, NO_ROOM_HERE, SAY, SHELF_NAME, SIGHT_NAME, WHERE_SAYS, WINDOWS, WINDOW_WANTS, WILD_SAYS, WISH_SHORT_NOW, askerOf, showsSay } from './areasWords.ts'
 import { KEY } from '../../core/view/keyNames.ts'
@@ -611,8 +612,9 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
       const on3 = (x: number, z: number, y = 0): { x: number; y: number } => m.toScreen(s.x + x, s.z + z, y)
       if (a) {
         for (const g of emptyPens(a.area.site)) {
-          const { pen } = g.empty, k = sideOf(pen) / 2
-          pin(`empty:${g.id}`, 'chip empty', `<span>Nobody lives here</span>`, on3(((pen.corner % 30) + k) * 24, (Math.floor(pen.corner / 30) + k) * 24, 4), { a: 'inspect', kind: 'empty', id: String(g.id) })
+          // One who went to live elsewhere has its place yet (R391); and may be on its way out of it.
+          const { pen, to } = g.empty, k = sideOf(pen) / 2
+          pin(`empty:${g.id}`, 'chip empty', `<span>${esc(to ? PLACE.of(pen.name) : 'Nobody lives here')}</span>`, on3(((pen.corner % 30) + k) * 24, (Math.floor(pen.corner / 30) + k) * 24, 4), { a: 'inspect', kind: 'empty', id: String(g.id) })
         }
         for (const r of a.resorts) {
           const c = r.resort.corner, k = r.resort.side / 2

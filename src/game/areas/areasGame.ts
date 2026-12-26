@@ -1852,7 +1852,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const called = lived?.called() ?? []
     stoodAt = poses
     fetches = fetches.filter((f) => f.t < f.of.times.gone && areaOf(isle, f.area) && emptyOf(areaOf(isle, f.area)!.site, f.of.pen.id))
-    const leaving = fetches.flatMap((f) => { f.t += life; return f.area === active ? [{ pen: f.of.pen.id, ...fetchAt(f.of, f.t) }] : [] })
+    const leaving = fetches.flatMap((f) => { f.t += life; return f.area === active ? [{ pen: f.of.pen.id, ...fetchAt(f.of, f.t, view.half) }] : [] })
     const seen = run && folk ? folk.frame(run, paused ? 0 : Math.min(1, owed), life, new Set([...called.map((c) => c.pen), ...leaving.filter((f) => f.leaves).map((f) => f.pen)])) : { guests: [], keepers: [] }
     // Whoever has a rail for the day stands at it.
     const theirs = run && folk ? atTheRail(isle, active, run.park, clock, open) : []

@@ -764,7 +764,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     fetches = fetches.filter((f) => f.t < f.of.times.gone && emptyOf(run.park, f.of.pen.id))
     return fetches.flatMap((f) => {
       f.t += life
-      const now = fetchAt(f.of, f.t)
+      const now = fetchAt(f.of, f.t, screen.half())
       if (now.leaves) waved.add(f.of.pen.id)
       if (!f.said && f.t > f.of.times.led) { f.said = true; if (screen.screenOf(now.at.x, now.at.z)) { sound?.call(f.of.pen.species, now.at.x, now.at.z); sound?.play('park.crowd', 0.35) } }
       return now.views

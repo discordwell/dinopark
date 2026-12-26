@@ -67,8 +67,8 @@ export interface FetchNow {
   readonly at: At
   readonly done: boolean
 }
-/** All there is to see of it, `t` seconds in. */
-export function fetchAt(f: Fetch, t: number): FetchNow {
+/** All there is to see of it, `t` seconds in; `half`: half the view's height in metres, by which the plan draws an animal larger from afar, and so all that is with it. */
+export function fetchAt(f: Fetch, t: number, half: number): FetchNow {
   const { pen, times, gate, out, from, walk } = f, views: EntityView[] = [], born = pen.genes ? drawnScale(pen.genes) : 1
   const view = (key: string, asset: EntityView['asset'], at: At, facing: number, more: Partial<EntityView>): void => void views.push({ key: `fetch:${pen.id}:${key}`, asset, at: { x: at.x, y: 0.12, z: at.z }, facing, clip: 'idle', clipTime: t, scale: 1, length: null, tint: 'none', variant: 0, ...more })
   // The van: it comes nose first, turns its back to the gate, and leaves nose first again.
@@ -76,12 +76,12 @@ export function fetchAt(f: Fetch, t: number): FetchNow {
   const on = comes ? along(f, f.long * (1 - (1 - t / times.there) ** 1.4)) : leaves ? along(f, f.long * (1 - Math.min(1, (t - times.shut) / (times.gone - times.shut)) ** 1.4)) : end
   const draws = eased(comes ? (t / times.there - 0.7) / 0.3 : leaves ? 1 - (t - times.shut) / 1.6 : 1), turned = eased((t - times.there) / TURNS), way = leaves ? on.facing + Math.PI : on.facing
   view('van', 'vehicle.box', { x: on.x + (stood.x - gate.x) * draws, z: on.z + (stood.z - gate.z) * draws }, comes ? on.facing : leaves ? between(way, back, draws) : between(end.facing, back, turned),
-    { scale: VAN, clip: t < times.turned - 0.5 || t > times.in ? 'closed' : 'open', clipTime: t > times.in ? t - times.in : t < times.turned - 0.5 ? 9 : t - times.turned + 0.5 })
+    { scale: VAN * (planScale(pen.species, half) / planScale(pen.species, 0)) ** 0.6, clip: t < times.turned - 0.5 || t > times.in ? 'closed' : 'open', clipTime: t > times.in ? t - times.in : t < times.turned - 0.5 ? 9 : t - times.turned + 0.5 })
   // The animal: it stands till the ramp is down, is led to it, and goes up.
   const foot = { x: gate.x + out.x * (STANDS - RAMP + 3), z: gate.z + out.z * (STANDS - RAMP + 3) }, u = eased((t - times.turned) / (times.led - times.turned)), up = eased((t - times.led) / UP)
   const at = { x: from.x + (foot.x - from.x) * u + (stood.x - foot.x) * up, z: from.z + (foot.z - from.z) * u + (stood.z - foot.z) * up }
   if (up < 1) {
-    const near = planScale(pen.species, 0) * born, size = near * (1 - 0.62 * up), led = u > 0 && up < 1, goes = Math.atan2(foot.x - from.x, foot.z - from.z)
+    const near = planScale(pen.species, 0) * born, size = planScale(pen.species, half) * born * (1 - 0.62 * up), led = u > 0 && up < 1, goes = Math.atan2(foot.x - from.x, foot.z - from.z)
     view('animal', SPECIES[pen.species].asset, at, between(from.facing, up > 0 ? between(goes, back, Math.min(1, up * 3)) : goes, eased((t - times.turned) / 1.2)), {
       key: `pen:${pen.id}:walk`, at: { ...at, y: 0.12 + 2 * up }, scale: size, clip: led ? 'walk' : 'idle', clipTime: led ? (walk * u + RAMP * up) / (near * WALKS_AT[pen.species as keyof typeof WALKS_AT]) : t,
       ...(pen.genes ? { traits: lookOf(pen.species, pen.genes) } : {}),
@@ -89,7 +89,7 @@ export function fetchAt(f: Fetch, t: number): FetchNow {
     // Before its head goes the keeper; and beside the ramp he waits.
     const ahead = (animalRoom(pen.species)[0] * born) * 0.6 + 4, by = up > 0 ? 1 : u, k = { x: at.x + (foot.x - from.x) / (walk || 1) * ahead * (1 - up), z: at.z + (foot.z - from.z) / (walk || 1) * ahead * (1 - up) }
     const side = { x: gate.x + out.z * 7, z: gate.z - out.x * 7 }, hold = eased((by * walk - (walk - ahead - 6)) / 8)
-    if (t > times.there) view('keeper', 'person.keeper', { x: k.x + (side.x - k.x) * hold, z: k.z + (side.z - k.z) * hold }, goes, { scale: KEEPER.size, clip: led && hold < 1 ? 'walk' : 'idle', clipTime: led ? (walk * u) / (KEEPER.size * KEEPER.walks) : t })
+    if (t > times.there) view('keeper', 'person.keeper', { x: k.x + (side.x - k.x) * hold, z: k.z + (side.z - k.z) * hold }, goes, { scale: Math.max(KEEPER.size, Math.min(3.2, half / 30)), clip: led && hold < 1 ? 'walk' : 'idle', clipTime: led ? (walk * u) / (KEEPER.size * KEEPER.walks) : t })
   }
   return { views, leaves: t < times.in + 4, at, done: t >= times.gone }
 }
