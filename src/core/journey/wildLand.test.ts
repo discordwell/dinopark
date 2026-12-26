@@ -47,6 +47,16 @@ describe.each(ROADS.map((s) => [`${s.seed}: ${s.from} to ${s.to.join(', ')}`, s]
     }
   })
 
+  it('closes in on the road nowhere but at its gates and between two arms: beside the trunk it is as wide as anywhere', () => {
+    const s = road.fork === null ? 0 : offLine(road.lines[0]!, road.fork).along
+    for (const r of land.runs) {
+      const mid = { x: (r.a.x + r.b.x) / 2, z: (r.a.z + r.b.z) / 2 }, near = road.lines.map((l) => offLine(l, mid)).sort((a, b) => a.d - b.d)
+      // Between two arms the wall stands as near as they lie to one another.
+      if (road.ends.some((e) => distance(e.at, mid) < 75) || (near.length > 1 && near[0]!.along > s && near.filter((o) => o.d < 60).length > 1)) continue
+      expect(near[0]!.d, `${r.kind} ${r.id} at ${mid.x.toFixed(0)}, ${mid.z.toFixed(0)}: metres off the road`).toBeGreaterThan(27)
+    }
+  })
+
   it('is shut between two arms that the printed map runs together as one road, and open between two that it does not', () => {
     const ways = of.to.map((to) => wayBetween(of.from, to))
     of.to.forEach((_, i) => of.to.forEach((__, k) => {

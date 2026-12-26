@@ -85,6 +85,11 @@ export const ROAD_LIES = {
   marks: { every: 95, from: 78, beforeEnd: 46, off: 8.4, radius: 3.6, makes: ['garden', 'wood', 'quarry', 'works', 'water', 'heaps'] },
   /** Its signposts: how far off its middle, how clear of every arm, how far before the fork; on an arm so far past the fork and before the hut it belongs to, which lies no farther from the road than that. */
   posts: { off: 5.3, clear: 4.9, beforeFork: 7, pastFork: 26, beforeHut: 34, hutWithin: 26, /** And one so far past what stops a jeep. */ pastBlock: 4 },
+  /**
+   * R386: the arms' names in lit letters where they part (roadTurns.ts): one of the dots a letter is made of, metres; how high their foot stands; so far past the fork, the nearest that fits; read from so far before
+   * it. The night's picture is 180 rows high, so a dot of .17 is a row of it at 31 m; no smaller to the eye than from there, up to so many times (skyNames.ts).
+   */
+  turns: { dot: 0.17, foot: 2.5, past: [8, 40], read: 30, /** From so far before the fork nothing stands between him and them. */ clears: [30, 22, 14], seen: 95, as: 31, most: 1.7 },
   /** Its ditches: how far out from its edge their middle lies, half their width, how deep, how long a stretch and the gaps between, metres. */
   ditch: { out: 2.7, half: 0.85, deep: 1.15, long: [34, 62], gap: [10, 26] },
   /** The river it crosses: half its bed. */

@@ -831,7 +831,7 @@ export interface SceneryView {
   /** R340, on a road of the journey: the names standing over the gates it goes to, each at its gate's foot and turned as the gate; `fails`: a letter of it goes on and off. */
 /** R381: his own skyline, on a road (game/horror/skyline.ts). Absent: anywhere else. */
   readonly skyline?: Skyline
-  readonly gateNames?: readonly { readonly text: string; readonly at: Vec3; readonly facing: number; readonly fails: boolean; /** R375: the number of a road's security hut, small and cold, on its roof. */ readonly hut?: true; /** R381: over an entrance that is shut tonight: its tubes are dead, black on the sky for whoever is near. */ readonly dark?: true }[]
+  readonly gateNames?: readonly { readonly text: string; readonly at: Vec3; readonly facing: number; readonly fails: boolean; /** R375: the number of a road's security hut, small and cold, on its roof. */ readonly hut?: true; /** R381: over an entrance that is shut tonight: its tubes are dead, black on the sky for whoever is near. */ readonly dark?: true; /** R386: an arm's name where a road parts, smaller, on two legs. */ readonly turn?: true }[]
   /** R355, on the road to the town: what stands past its gate. */
   readonly town?: TownScene
   /** Where the pens' names hang in the keepers' rooms and tunnels (src/core/view/roomPieces.ts nameSpots); absent: a night without them. */

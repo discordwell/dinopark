@@ -8,6 +8,7 @@ import * as T from 'three'
 import type { SceneryView } from '../../contract/view.ts'
 import { lookStock } from '../../assets/looks/brochure/press.ts'
 import { NIGHT_PRINT } from '../../core/data/look.ts'
+import { ROAD_LIES } from '../../core/data/journey.ts'
 import { wetGLSL } from './wetSkin.ts'
 
 /** Drawn no farther from the eye than this, inside the clip planes, scaled to match. */
@@ -25,6 +26,9 @@ const DEAD = { from: 58 } as const
 /** A hut's number (R375): so much smaller, its foot over the hut's own signs. */
 const HUT = { size: 0.55, foot: 5.3, from: 230, haze: 0.82 } as const
 
+/** The arms' names where a road parts (R386; ROAD_LIES.turns): on two legs of their own, read from the jeep's seat before he has to choose. */
+const TURN = { ...ROAD_LIES.turns, haze: 0.5 } as const
+
 /** Five dots by seven a letter, a row a number, its highest bit the left dot: letters that stand apart on a picture 180 rows high. */
 const DOTS: Readonly<Record<string, readonly number[]>> = {
   A: [14, 17, 17, 31, 17, 17, 17], B: [30, 17, 17, 30, 17, 17, 30], C: [14, 17, 16, 16, 16, 17, 14], D: [30, 17, 17, 17, 17, 17, 30], E: [31, 16, 16, 30, 16, 16, 31],
@@ -37,9 +41,9 @@ const DOTS: Readonly<Record<string, readonly number[]>> = {
 }
 
 /** The lit strips of a name and the rail and posts it stands on, in metres round the middle of its foot. */
-export function lettered(text: string): { readonly position: Float32Array; readonly lit: Float32Array; readonly width: number } {
+export function lettered(text: string, own?: { readonly dot: number; readonly legs: number }): { readonly position: Float32Array; readonly lit: Float32Array; readonly width: number } {
   const name = text.toUpperCase().replace(/[^A-Z0-9 ]/g, ''), across = name.length * (N.cols + N.gap) - N.gap
-  const dot = Math.min(N.high / N.rows, N.wide / across), width = across * dot, high = N.rows * dot
+  const dot = own?.dot ?? Math.min(N.high / N.rows, N.wide / across), width = across * dot, high = N.rows * dot
   const position: number[] = [], lit: number[] = []
   // `lit`: the letter's number from 1, and 0 for the iron.
   const quad = (x0: number, y0: number, x1: number, y1: number, z: number, of: number): void => { position.push(x0, y0, z, x1, y0, z, x1, y1, z, x0, y0, z, x1, y1, z, x0, y1, z); for (let i = 0; i < 6; i++) lit.push(of) }
@@ -54,21 +58,22 @@ export function lettered(text: string): { readonly position: Float32Array; reado
     }
   }))
   for (const y of [-0.24, high * 0.52]) quad(-width / 2 - 0.3, y, width / 2 + 0.3, y + 0.11, -0.1, 0)
-  for (let x = -width / 2; x <= width / 2 + 0.01; x += width / 4) quad(x - 0.06, -0.95, x + 0.06, high, -0.12, 0)
+  if (own === undefined) for (let x = -width / 2; x <= width / 2 + 0.01; x += width / 4) quad(x - 0.06, -0.95, x + 0.06, high, -0.12, 0)
+  else for (const s of [-0.8, 0.8]) quad((s * width) / 2 - 0.08, -own.legs - 0.4, (s * width) / 2 + 0.08, high + 0.1, -0.12, 0)
   return { position: new Float32Array(position), lit: new Float32Array(lit), width }
 }
 
 export function skyNames(all: NonNullable<SceneryView['gateNames']>): { readonly object: T.Object3D; frame(eye: T.Vector3, seconds: number, under: boolean): void; dispose(): void } {
   const object = new T.Group(), clock = { value: 0 }
-  const each = all.map(({ text, at, facing, fails, hut, dark }) => {
-    const { position, lit } = lettered(text), geometry = new T.BufferGeometry()
+  const each = all.map(({ text, at, facing, fails, hut, dark, turn }) => {
+    const { position, lit } = lettered(text, turn ? { dot: TURN.dot, legs: TURN.foot } : undefined), geometry = new T.BufferGeometry()
     geometry.setAttribute('position', new T.BufferAttribute(position, 3))
     geometry.setAttribute('lit', new T.BufferAttribute(lit, 1))
     const far = { value: 0 }
     const material = new T.ShaderMaterial({
       side: T.DoubleSide,
       // The letter whose tubes are going, where the area has fared badly.
-      uniforms: { ...lookStock('breach').lightUniforms, clock, far, dims: { value: hut ? HUT.haze : 0.26 }, reach: { value: hut ? HUT.from : N.from }, tube: { value: dark ? new T.Vector3(0.03, 0.036, 0.042) : hut ? new T.Vector3(0.62, 0.86, 0.94) : new T.Vector3(1, 0.63, 0.27) }, fails: { value: fails ? 1 + (text.length * 7) % text.length + Math.floor(text.length / 3) : -1 } },
+      uniforms: { ...lookStock('breach').lightUniforms, clock, far, dims: { value: hut ? HUT.haze : turn ? TURN.haze : 0.26 }, reach: { value: hut ? HUT.from : turn ? TURN.seen : N.from }, tube: { value: dark ? new T.Vector3(0.03, 0.036, 0.042) : hut ? new T.Vector3(0.62, 0.86, 0.94) : new T.Vector3(1, 0.63, 0.27) }, fails: { value: fails ? 1 + (text.length * 7) % text.length + Math.floor(text.length / 3) : -1 } },
       vertexShader: 'attribute float lit; varying vec3 world; varying float of; void main(){ vec4 w=modelMatrix*vec4(position,1.); world=w.xyz; of=lit; gl_Position=projectionMatrix*viewMatrix*w; }',
       fragmentShader: `
         ${wetGLSL}
@@ -88,19 +93,19 @@ export function skyNames(all: NonNullable<SceneryView['gateNames']>): { readonly
     mesh.rotation.y = facing
     mesh.name = 'gate name'
     object.add(mesh)
-    return { mesh, at, far, material, foot: hut ? HUT.foot : N.foot, size: hut ? HUT.size : 1, from: dark ? DEAD.from : hut ? HUT.from : N.from }
+    return { mesh, at, far, material, foot: hut ? HUT.foot : turn ? TURN.foot : N.foot, size: hut ? HUT.size : 1, from: dark ? DEAD.from : hut ? HUT.from : turn ? TURN.seen : N.from, turn: turn === true }
   })
   return {
     object,
     frame(eye, seconds, under) {
       object.visible = !under
       clock.value = seconds
-      for (const { mesh, at, far, foot, size, from } of each) {
-        const [dx, dz] = [at.x - eye.x, at.z - eye.z], away = Math.hypot(dx, dz) || 1, dy = Math.max(at.y + foot - eye.y, size === 1 ? Math.min(away, N.from) * UP : 0), k = Math.min(1, DRAWN / away)
+      for (const { mesh, at, far, foot, size, from, turn } of each) {
+        const [dx, dz] = [at.x - eye.x, at.z - eye.z], away = Math.hypot(dx, dz) || 1, dy = Math.max(at.y + foot - eye.y, size === 1 && !turn ? Math.min(away, N.from) * UP : 0), k = Math.min(1, DRAWN / away)
         far.value = away
         mesh.visible = away < from
         mesh.position.set(eye.x + dx * k, eye.y + dy * k, eye.z + dz * k)
-        mesh.scale.setScalar(k * size * (size === 1 && from === N.from ? Math.max(1, Math.min(FAR.most, away / FAR.as)) : 1))
+        mesh.scale.setScalar(k * size * (turn ? Math.max(1, Math.min(TURN.most, away / TURN.as)) : size === 1 && from === N.from ? Math.max(1, Math.min(FAR.most, away / FAR.as)) : 1))
       }
     },
     dispose() {

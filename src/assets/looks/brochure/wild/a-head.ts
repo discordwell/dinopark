@@ -52,8 +52,11 @@ function eye(m: Cut, open: boolean) {
     }
     join(m, black, pupil(1.19), pupil(1.683), true)
   } else {
-    oval(m, black, cx + .145, cy - .018, 1.692, .236, .33)
-    oval(m, white, cx + .216, cy + .117, 1.703, .085, .09, 5)
+    // Its tube still burns behind the glass, round the painted pupil.
+    m.surface = tile.interlock
+    oval(m, '#ffd890', cx + .1, cy - .01, 1.688, .4, .42)
+    m.surface = tile.enamel
+    oval(m, black, cx + .145, cy - .018, 1.7, .2, .29)
   }
   // The moulded arch over the eye continues above the flatter crown.
   const ridge: V[] = [[-1.87, 2.57, 1.45], [-1.47, 3, 1.52], [-.93, 3.12, 1.51], [-.42, 2.98, 1.48], [.03, 2.46, 1.4]]
@@ -77,7 +80,8 @@ function tooth(m: Cut, x: number, y: number, z: number, w: number, h: number, de
 
 export function head(m: Cut, r: Rand) {
   for (const side of sides) m.at([0, 0, 0], 0, () => {
-    const open = side === 1
+    // The one that burns looks to the road, on +Z (data/wild.ts); the sky comes in at the other.
+    const open = side === -1
     m.surface = held
     for (let i = 1; i < profile.length; i++) {
       const a = profile[i - 1]!, b = profile[i]!

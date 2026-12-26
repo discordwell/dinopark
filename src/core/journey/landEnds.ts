@@ -47,9 +47,14 @@ function offArms(lines: readonly (readonly Vec2[])[]): readonly Float64Array[] {
   })
 }
 
+/** An arm from where the road parts on. */
+const pastFork = (line: readonly Vec2[], fork: Vec2): readonly Vec2[] => { const s = offLine(line, fork).along; let m = 0, i = 0; while (i + 1 < line.length && m + distance(line[i]!, line[i + 1]!) <= s) { m += distance(line[i]!, line[i + 1]!); i++ } return line.slice(i) }
+
 /** How far inside the land's end each corner of the grid is. */
 function field(spec: RoadSpec, lies: Lies, keeps: readonly Kept[]): Float64Array {
   const off = offArms(lies.lines), ways = spec.to.map((to) => wayBetween(spec.from, to)), out = new Float64Array(COLS * ROWS), arms = lies.lines.length
+  // Past the fork each arm by itself, and the trunk: before the fork the arms are one line, as far from any place as each other, and the wall between them stood along both sides of it (2026-12-26).
+  const parts = lies.fork === null ? [] : offArms(lies.lines.map((l) => pastFork(l, lies.fork!))), trunk = lies.fork === null ? null : offArms([lies.lines[0]!.slice(0, lies.lines[0]!.length - pastFork(lies.lines[0]!, lies.fork).length + 1)])[0]!
   const shut = lies.lines.flatMap((_, i) => lies.lines.flatMap((_, k) => (k > i && !crosses(ways, i, k) ? [[i, k] as const] : [])))
   for (let j = 0; j < ROWS; j++) for (let i = 0; i < COLS; i++) {
     const k = j * COLS + i, p = { x: min.x + i * G, z: min.z + j * G }
@@ -58,7 +63,10 @@ function field(spec: RoadSpec, lies: Lies, keeps: readonly Kept[]): Float64Array
     const reach = E.off + E.more * (2 * noise(p.x / E.every, p.z / E.every) - 1)
     for (let a = 0; a < arms; a++) d = Math.max(d, reach - off[a]![k]!)
     for (const q of keeps) d = Math.max(d, q.radius + E.round - distance(q.at, p))
-    for (const [a, b] of shut) { const near = Math.min(off[a]![k]!, off[b]![k]!); if (near > E.wall.from && off.every((o, c) => c === a || c === b || o[k]! > near)) d = Math.min(d, Math.max(Math.abs(off[a]![k]! - off[b]![k]!) / 2 - E.wall.half, E.wall.from - near)) }
+    for (const [a, b] of shut) {
+      const [u, v] = [parts[a]![k]!, parts[b]![k]!], near = Math.min(u, v)
+      if (near > E.wall.from && near < trunk![k]! * 0.8 && parts.every((o, c) => c === a || c === b || o[k]! > near)) d = Math.min(d, Math.max(Math.abs(u - v) / 2 - E.wall.half, E.wall.from - near))
+    }
     // Within its ground; and at a gate no farther than the gate, but for the way through it and round its wings.
     d = Math.min(d, p.x - min.x - E.edge, max.x - E.edge - p.x, p.z - min.z - E.edge, max.z - E.edge - p.z)
     for (const e of lies.ends) {
@@ -107,18 +115,23 @@ function eased(line: readonly Vec2[], every: number): Vec2[] {
 }
 
 export function landEnds(spec: RoadSpec, lies: Lies, keeps: readonly Kept[], characterAt: (p: Vec2) => LandCharacter): LandEnds {
-  const f = field(spec, lies, keeps)
-  const inside = (p: Vec2): number => {
+  const f = field(spec, lies, keeps), stands = new Float64Array(COLS * ROWS).fill(FAR)
+  const over = (f: Float64Array, p: Vec2): number => {
     const u = Math.max(0, Math.min(COLS - 1.001, (p.x - min.x) / G)), v = Math.max(0, Math.min(ROWS - 1.001, (p.z - min.z) / G)), i = Math.floor(u), j = Math.floor(v), [s, t] = [u - i, v - j], k = j * COLS + i
     return (f[k]! * (1 - s) + f[k + 1]! * s) * (1 - t) + (f[k + COLS]! * (1 - s) + f[k + COLS + 1]! * s) * t
   }
+  // As the grid reckons it, and no farther than what stands there truly is: round the tip of a wall the grid is out by ten metres.
+  const inside = (p: Vec2): number => { const d = over(f, p); return d <= 0 ? d : Math.min(d, over(stands, p)) }
   const runs: LandRun[] = [], lakes: LandWay[] = []
   outlines(f).forEach((raw, loop) => {
     // A hole in it a few steps wide is no end of it.
     if (metresOf(raw) < E.hole) return
     const line = eased(raw, E.every_), n = line.length - 1, closed = distance(line[0]!, line[n]!) < 1e-6
+    // Water wants room: in the wall between two arms the line where it is deep would lie on the far side of it, on dry land, and hold him there by nothing he could see.
+    const roomy = (p: Vec2, i: number): boolean => { const [a, b] = [line[Math.max(0, i - 1)]!, line[Math.min(n, i + 1)]!], l = Math.max(1e-6, distance(a, b)); return [0.5, 1].every((k) => inside(add(p, scale({ x: (b.z - a.z) / l, z: -(b.x - a.x) / l }, E.lake.out * k))) < -E.wall.half - 1) }
     const kindAt = (p: Vec2, i: number): EndKind => {
       if (lies.ends.some((e) => distance(e.at, p) < E.byGate)) return 'wire'
+      if (!roomy(p, i)) return 'crag'
       if (offLine(lies.river, p).d < E.byRiver) return 'deep'
       const deck = E.of[characterAt(p)], pick = noise(i / 9 + loop * 17.3, spec.seed % 97) * 0.999
       let left = pick
@@ -145,5 +158,12 @@ export function landEnds(spec: RoadSpec, lies: Lies, keeps: readonly Kept[], cha
       i = j
     }
   })
+  for (const { kind, a, b } of runs) if (kind !== 'deep') {
+    const ab = sub(b, a), l2 = Math.max(1e-9, ab.x * ab.x + ab.z * ab.z), by = E.true_
+    for (let j = Math.max(0, Math.floor((Math.min(a.z, b.z) - by - min.z) / G)); j <= Math.min(ROWS - 1, Math.ceil((Math.max(a.z, b.z) + by - min.z) / G)); j++) for (let i = Math.max(0, Math.floor((Math.min(a.x, b.x) - by - min.x) / G)); i <= Math.min(COLS - 1, Math.ceil((Math.max(a.x, b.x) + by - min.x) / G)); i++) {
+      const px = min.x + i * G - a.x, pz = min.z + j * G - a.z, t = Math.max(0, Math.min(1, (px * ab.x + pz * ab.z) / l2)), k = j * COLS + i
+      stands[k] = Math.min(stands[k]!, exact.hypot2(px - ab.x * t, pz - ab.z * t))
+    }
+  }
   return { inside, runs, lakes }
 }

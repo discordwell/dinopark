@@ -2,7 +2,8 @@ import { random, tile, type V } from '../ink.ts'
 import { black, edge, held, iron, join, sky, stone, tar } from './a-common.ts'
 import type { WildHand } from './seam.ts'
 
-const shale = ['#484947', '#2f3739', '#3c4042', '#323a3d', '#464749']
+/** Below, as far up as his own light goes, pale enough for it to find the beds; over that it is the outline against the sky (looked at on the page from a step off: it was one flat dark thing). */
+const shale = ['#8d8d83', '#6c7573', '#7f847f', '#747d7b', '#969083'], lips = '#c2bda9'
 
 export const crag: WildHand['crag'] = (m, long, half, tall, seed) => {
   const r = random(7917 + seed * 341)
@@ -14,14 +15,14 @@ export const crag: WildHand['crag'] = (m, long, half, tall, seed) => {
     const x = (long + .947) * (t - .5), z = half * (.611 + r() * .436)
     const h = tall * (.853 + tilt * (t - .5) + .184 * r() + Math.max(0, 1 - Math.abs(peak - i) * fall) * .28)
     const line = bed + (t - .5) * slope + .259 * r()
-    const shift = (r() - .5) * .292
+    const shift = (r() - .5) * .292, low = .26 + .2 * r() + (t - .5) * slope * .3, mid = .5 * (low + line - .273) + .14 * (r() - .5)
     const cut = .193 + r() * .49
     // Keep the roof of the shadowed seam below the next ledge, even
     // where the low end of one run meets the high end of the next.
     const ledge = Math.max(line + .251, 2.317 + .563 * r())
     const crown = Math.max(ledge + .237, h - .275 - r() * .781)
     row.push([
-      [x, -.914, z + .335], [x, line - .273, z], [x, line - .126, z - cut],
+      [x, -.914, z + .62], [x, low, z + .47], [x, low + .07, z + .25], [x, mid, z + .19], [x, mid + .06, z + .02], [x, line - .273, z], [x, line - .126, z - cut],
       [x, line, z + .035], [x + shift, ledge, z - .168],
       [x + shift, crown, z - .07 + r() * .426], [x + shift, h, z - .331 - r() * .626],
       [x, h - .317, -half], [x, -.814, -half],
@@ -31,12 +32,12 @@ export const crag: WildHand['crag'] = (m, long, half, tall, seed) => {
     const a = row[i - 1]!, b = row[i]!
     m.surface = stone
     const colour = () => shale[Math.floor(r() * shale.length)]!
-    join(m, (j) => j === 1 ? '#636561' : j === 2 ? '#191f22' : colour(), a.slice(0, 5), b.slice(0, 5))
+    join(m, (j) => j === 1 || j === 3 ? lips : j === 5 ? '#b0ad9e' : j === 6 ? '#191f22' : colour(), a.slice(0, 9), b.slice(0, 9))
     m.surface = tile.wicket
-    join(m, (j) => j === 1 ? edge : j === 0 && r() > .63 ? black : sky, a.slice(4), b.slice(4))
+    join(m, (j) => j === 1 ? edge : j === 0 && r() > .63 ? black : sky, a.slice(8), b.slice(8))
     if (i === 1 || i === n) {
       const rim = i === 1 ? a : b
-      for (let k = 1; k < rim.length - 1; k++) m.tri(sky, rim[8]!, rim[k - 1]!, rim[k]!)
+      for (let k = 1; k < rim.length - 1; k++) m.tri(sky, rim[12]!, rim[k - 1]!, rim[k]!)
     }
   }
 }

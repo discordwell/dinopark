@@ -165,7 +165,7 @@ export function roadLand(spec: RoadSpec, lies: Lies, kept: readonly Kept[], ends
       const lean = (r.next() - 0.5) * 0.7
       const by = (h: 1 | -1): Vec2 => { const p0 = add(q.at, scale(side(q.along), out * h)); return offDitch(p0) < reach + 0.3 ? add(q.at, scale(side(q.along), (L.half + L.ditch.out + L.ditch.half + 0.7 + reach) * h)) : p0 }
       // R386: where the land ends, or a place of it lies, close by the road on that hand, it stands on the other: the road itself is never without something to hide by.
-      const taken = (p: Vec2): boolean => ends.inside(p) < reach + 1.2 || offWild(p) < reach || offSunk(p) < reach
+      const taken = (p: Vec2): boolean => ends.inside(p) < reach + 1.2 || offWild(p) < reach + WILD.round || offSunk(p) < reach
       const p = taken(by(hand)) ? by(hand === 1 ? -1 : 1) : by(hand)
       if (!inGround(p) || taken(p) || offRoad(p) < reach * 0.8 + 0.4 || offDitch(p) < reach || offRiver(p) < 5 || offTrack(p) < reach + 0.3 || !clear(p, reach) || !roomFor(p, reach, 0.9)) continue
       put({ id: `beside:${arm}:${k}`, kind: make.kind, at: p, radius: make.radius, ...(make.half === undefined ? {} : { half: make.half }), top: make.top, yaw: exact.atan2(-q.along.z, q.along.x) + lean })
@@ -186,7 +186,7 @@ export function roadLand(spec: RoadSpec, lies: Lies, kept: readonly Kept[], ends
       const reach = reachOf(s)
       // By the river its own reeds, and no tree in the road's way.
       const wet = offRiver(p)
-      if (Math.abs(within) < reach + 1.6 || (within > 0 && offWild(p) < reach + 0.6) || offSunk(p) < reach + 0.3 || off < reach + (make.kind === 'tree' ? 3.4 : 1.6) || wet < 3.6 || offDitch(p) < reach + 0.2 || offTrack(p) < reach + 0.4 || !clear(p, reach) || !roomFor(p, reach, make.kind === 'tree' ? 1.4 : 0.8)) continue
+      if (Math.abs(within) < reach + 1.6 || (within > 0 && offWild(p) < reach + WILD.round) || offSunk(p) < reach + 0.3 || off < reach + (make.kind === 'tree' ? 3.4 : 1.6) || wet < 3.6 || offDitch(p) < reach + 0.2 || offTrack(p) < reach + 0.4 || !clear(p, reach) || !roomFor(p, reach, make.kind === 'tree' ? 1.4 : 0.8)) continue
       const reeds = wet < 11 && s.kind !== 'tree' && s.kind !== 'rock' ? standOf('reeds', e, s.yaw) : s
       put({ id: `over:${i}:${j}`, at: p, ...reeds })
     }

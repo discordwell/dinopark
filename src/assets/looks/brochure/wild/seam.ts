@@ -7,7 +7,7 @@ import type { WildPlace } from '../../../../contract/land.ts'
 import type { Cut } from '../ink.ts'
 
 /** The most triangles of each. */
-export const WILD_COST: Readonly<Record<WildPlace | 'crag' | 'wire', number>> = { head: 900, crate: 620, truck: 900, bones: 900, camp: 620, rings: 620, mast: 760, hollow: 760, house: 760, boat: 760, crag: 130, wire: 140 }
+export const WILD_COST: Readonly<Record<WildPlace | 'crag' | 'wire', number>> = { head: 900, crate: 620, truck: 900, bones: 900, camp: 620, rings: 620, mast: 760, hollow: 760, house: 760, boat: 760, crag: 210, wire: 140 }
 
 export interface WildHand {
   /** One place, whole. `seed` (0 to 996): small differences between two of a kind. */

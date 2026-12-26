@@ -42,6 +42,10 @@ export function shutLeaves(road: RoadLevel, way: Pick<WayView, 'shutting'>): Ent
 export const namesOver = (road: RoadLevel, heightAt: (p: Vec2) => number): NonNullable<SceneryView['gateNames']> => road.ends.slice(1).map((e, i) => (
   { text: GATE_NAMES[e.to!], at: v3(e.at.x, heightAt(e.at), e.at.z), facing: facingOf(e.yaw), fails: (road.spec.bad[i] ?? 0) >= 2 }))
 
+/** R386: the names of its arms where they part, at each arm's own mouth. */
+export const namesAtTurns = (road: RoadLevel, heightAt: (p: Vec2) => number): NonNullable<SceneryView['gateNames']> => (road.turns ?? []).map((t) => (
+  { text: GATE_NAMES[road.spec.to[t.arm]!], at: v3(t.at.x, heightAt(t.at), t.at.z), facing: t.yaw, fails: (road.spec.bad[t.arm] ?? 0) >= 3, turn: true }))
+
 /**
  * R375 (far-6, 213: two security huts seventy metres apart, alike to a hair: "I thought I had walked in a circle"): each hut on the night's roads has a number of its own on its roof, no two the same in
  * a night, turned to the side the road goes by on.

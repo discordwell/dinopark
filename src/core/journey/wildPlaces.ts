@@ -14,7 +14,7 @@ import { createRng, type Rng } from '../rng.ts'
 import type { LandEnds } from './landEnds.ts'
 import type { Kept } from './roadLand.ts'
 import { ROAD_GROUND, type Lies } from './roadLies.ts'
-import { evenly, offLine } from './roadLine.ts'
+import { evenly, offLine, pointAlong } from './roadLine.ts'
 
 export type NaturalPlace = 'teeth' | 'windfall' | 'mere' | 'thorn' | 'knoll' | 'left'
 export interface WildSite { readonly what: WildPlace | NaturalPlace; readonly at: Vec2; readonly radius: number }
@@ -40,6 +40,8 @@ export function wildPlaces(spec: RoadSpec, lies: Lies, ends: LandEnds, kept: rea
   const rng = createRng(spec.seed).fork('wild'), { min, max } = ROAD_GROUND
   const offRoad = (p: Vec2): number => Math.min(...lies.lines.map((l) => offLine(l, p).d)), offRiver = (p: Vec2): number => offLine(lies.river, p).d
   const lines = ways.filter((w) => w.kind === 'track').map((w) => w.at.map(([x, z]) => ({ x, z })))
+  /** The turn at which a place's front looks to the road nearest it, from where he comes upon it. */
+  const toRoad = (p: Vec2): number => { const q = lies.lines.map((l) => ({ l, o: offLine(l, p) })).sort((a, b) => a.o.d - b.o.d)[0]!, by = pointAlong(q.l, q.o.along).at; return exact.atan2(by.x - p.x, by.z - p.z) }
   const free = (p: Vec2, r: number): boolean => ends.inside(p) > r + WILD.clear.end && offRoad(p) > r + WILD.clear.road && offRiver(p) > r + WILD.clear.river && kept.every((k) => distance(k.at, p) > k.radius + r) && lines.every((l) => offLine(l, p).d > r + 1.6)
 
   // ---- where: tried all over the ground in an order of the road's own, each as far from the others as its turn asks
@@ -112,7 +114,7 @@ export function wildPlaces(spec: RoadSpec, lies: Lies, ends: LandEnds, kept: rea
         put({ kind: 'rock', radius: 1.15, top: 1.75, yaw: 0 }, from(5, 2.9))
         return
       }
-      default: put({ kind: 'place', place: site.what, radius: site.radius, top: WILD_PLACES[site.what].top, yaw: turn, ...(WILD_PLACES[site.what].lamp === undefined ? {} : { lamp: true as const }) }, at)
+      default: put({ kind: 'place', place: site.what, radius: site.radius, top: WILD_PLACES[site.what].top, yaw: toRoad(at) + (r.next() - 0.5) * 0.7, ...(WILD_PLACES[site.what].lamp === undefined ? {} : { lamp: true as const }) }, at)
     }
   })
 

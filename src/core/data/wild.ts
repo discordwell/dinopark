@@ -12,7 +12,7 @@ type End = 'crag' | 'wire' | 'deep'
 /** Where the land beside a road ends (src/core/journey/landEnds.ts). */
 export const LAND_ENDS = {
   /** Its grid; the land goes `off` from a road, `more` or less by so much, changing over some `every` metres; round what stands off the road (a hut, a shut gate's ground) by `round`. */
-  grid: 4, off: 54, more: 15, every: 46, round: 9,
+  grid: 4, /** So near what stands there its distance is taken as it is. */ true_: 24, off: 54, more: 15, every: 46, round: 9,
   /** So far inside the edge of the ground; and past a road's gate only within so far of its middle to either side (ROAD_LIES.beyond.noFence). */
   edge: 7, gate: 16,
   /** The rock between two arms that the paper runs together: so thick to each side, from where both are so far off. */
@@ -37,6 +37,8 @@ export const WILD = {
   natural: { teeth: 5, windfall: 5.4, mere: 9, thorn: 5.6, knoll: 7, left: 4.4 },
   /** They keep so far off the land's end, the road's middle and the river's. */
   clear: { end: 3.5, road: 9, river: 5 },
+  /** So much is kept free round each, that one can go all the way about it with something on the other side. */
+  round: 1.9,
   /** A ditch from one to the next: no longer and no shorter. */
   ditch: { most: 66, least: 14 },
   /** Over the open ground stands so great a share of what stands along the road's own verge (ROAD_LIES.over.share), from so far off the road on; and past the land's end, to be seen through its wire, so far. */
@@ -58,15 +60,15 @@ export interface WildBody {
   readonly lamp?: { readonly at: readonly [x: number, y: number, z: number]; readonly colour: number; readonly power: number; /** Its shape and beat from afar (signals.ts `by.`). */ readonly known: WildLamp }
 }
 /** The places on which one burns. */
-export type WildLamp = 'truck' | 'camp' | 'mast' | 'boat'
+export type WildLamp = 'head' | 'truck' | 'camp' | 'mast' | 'boat'
 
 const wall = (ax: number, az: number, bx: number, bz: number, thick: number, more: { from?: number; to?: number; through?: true } = {}): WildSolid => ({ a: [ax, az], b: [bx, bz], thick, ...more })
 /** The ring of a hollow trunk, open to its front. */
 const RING = Array.from({ length: 9 }, (_, i) => ((i + 1) * 2 * Math.PI) / 10)
 
 export const WILD_PLACES: Readonly<Record<WildPlace, WildBody>> = {
-  // A park's advertisement: the head of a laughing tyrannosaurus in fibreglass, blown off a roof. One goes in at its neck and looks out between its teeth.
-  head: { radius: 3.7, top: 3.2, solids: [wall(-2.9, -1.35, 1.9, -1.35, 0.4), wall(-2.9, 1.35, 1.9, 1.35, 0.4), wall(1.9, -1.35, 3.1, -0.6, 0.4), wall(1.9, 1.35, 3.1, 0.6, 0.4), wall(3.1, -0.5, 3.1, 0.5, 0.4, { to: 0.62 }), wall(3.1, -0.5, 3.1, 0.5, 0.4, { from: 1.3 }), wall(3.1, -0.5, 3.1, 0.5, 0.3, { through: true })] },
+  // A park's advertisement: the head of a laughing tyrannosaurus in fibreglass, blown off a roof, the tube behind one of its eyes still alight. One goes in at its neck and looks out between its teeth.
+  head: { radius: 3.7, top: 3.2, solids: [wall(-2.9, -1.35, 1.9, -1.35, 0.4), wall(-2.9, 1.35, 1.9, 1.35, 0.4), wall(1.9, -1.35, 3.1, -0.6, 0.4), wall(1.9, 1.35, 3.1, 0.6, 0.4), wall(3.1, -0.5, 3.1, 0.5, 0.4, { to: 0.62 }), wall(3.1, -0.5, 3.1, 0.5, 0.4, { from: 1.3 }), wall(3.1, -0.5, 3.1, 0.5, 0.3, { through: true })], lamp: { at: [-0.78, 2.1, 1.75], colour: 0xffc27a, power: 2.4, known: 'head' } },
   // What one of them came to the island in: its end is torn out, from within.
   crate: { radius: 3.1, top: 3, solids: [wall(-2.45, -1.3, 2.5, -1.3, 0.3), wall(-2.45, 1.3, 2.2, 1.3, 0.3), wall(-2.45, -1.3, -2.45, 1.3, 0.3)] },
   // A lorry on its side, one of its lamps still burning into the mud.
