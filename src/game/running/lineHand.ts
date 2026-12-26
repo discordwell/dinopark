@@ -597,7 +597,7 @@ export function createLineHand(host: OneRideHost): LineHand {
       }
       const shown = lines().filter((l) => l.id !== dragged && l.id !== draft.of?.id)
       if (half < HEARD_WITHIN) for (const l of shown) if (l.open) hearDives(park, l, half)
-      const keys = scene.frame({ park, lines: shown, drawn, clock: lineClock(tick), test: test ? { line: test.line, s: Math.min(test.s, 1e6), way: 1 } : null, resting: new Set(lines().filter((l) => !l.open).map((l) => l.id)), half, mpp }, seconds)
+      const keys = scene.frame({ park, face: host.face?.() ?? null, lines: shown, drawn, clock: lineClock(tick), test: test ? { line: test.line, s: Math.min(test.s, 1e6), way: 1 } : null, resting: new Set(lines().filter((l) => !l.open).map((l) => l.id)), half, mpp }, seconds)
       return { still: scene.still, moving: scene.moving, keys }
     },
     card(topRoom) {

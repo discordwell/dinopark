@@ -10,6 +10,7 @@ import { runFor, trainsMost } from '../frontback/coaster.ts'
 import { cabinsMost, lineById, ropeOf } from '../frontback/line.ts'
 import { isLane, type FbPark } from '../frontback/park.ts'
 import type { EveningRefused } from '../running/evening.ts'
+import type { LastDayRefused } from '../running/lastDay.ts'
 import { cashOf, type Run } from '../running/state.ts'
 import { COASTER_REFUSED } from './coasterWords.ts'
 import { NOT_HERE } from './gardenWords.ts'
@@ -49,7 +50,14 @@ export const MOST = {
 
 /** Why the posters for a night by lamplight are not hung so; for want of money the button itself says it. */
 export const EVENING_NO: Readonly<Record<Exclude<EveningRefused, 'cash'>, string>> = {
-  closed: 'It is for the zoo’s last year.', planned: 'One is planned already.', late: 'It is too late for tonight. Next month would do.', months: 'The zoo is closed by then.', pen: 'It is not here any more.', ride: 'That ride is not open.',
+  closed: 'It is for the zoo’s last year.', planned: 'One is planned already.', late: 'It is too late for tonight. Next month would do.', months: 'The zoo is closed by then.', lastDay: 'That month has the town’s last day, and its evening is taken. Another month would do.', pen: 'It is not here any more.', ride: 'That ride is not open.',
+}
+
+/** Why the town's last day is not to be so; for want of money the button itself says it. */
+export const LAST_DAY_NO: Readonly<Record<Exclude<LastDayRefused, 'cash'>, string>> = {
+  closed: 'It is for the zoo’s last year.', early: 'The town asks for it from the fourth month on.', held: 'The town has said goodbye already.', late: 'It is too late for today. Next month would do.', months: 'The zoo is closed by then.',
+  evening: 'That month has a night by lamplight. Another month would do.', nobody: 'Somebody has to go round first. The rest goes with that.', way: 'No path here is long enough to go round on.', who: 'One of them is not here any more.', ride: 'That ride is not open.',
+  many: 'There is no room for more on one evening. Take another off first.',
 }
 
 type Lay = Extract<Action, { readonly type: 'line'; readonly do: 'lay' }>

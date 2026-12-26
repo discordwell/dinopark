@@ -28,6 +28,7 @@ export const HEARD_WORDS: Readonly<Record<string, string>> = {
   'line.spoil': 'a dull knock, twice',
   'line.open': 'a run of bells and a motor starting',
   'line.tune': 'a music box',
+  'sky.rocket': 'a rocket opening, and its sparks crackling',
   // The coaster (R324).
   'coaster.piece': 'boards dropped and a rail struck',
   'coaster.chain': 'a chain clacking',

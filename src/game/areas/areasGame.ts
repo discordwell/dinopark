@@ -106,7 +106,8 @@ import { mid, nurseryPiece, rangeFence, resortPiece } from './areaEntities.ts'
 import { createAreaGarden, type AreaGarden } from './areaGarden.ts'
 import { photograph, pictureIn } from '../running/picture.ts'
 import { drawnWhole } from '../tech/drawnWhole.ts'
-import type { Photo } from '../app/gameSave.ts'
+import type { Keepsake, Photo } from '../app/gameSave.ts'
+import { createKeepsake } from './keepsake.ts'
 import { createAreaLines, type AreaLines } from './areaLine.ts'
 import type { Shelf } from '../builder/shelves.ts'
 import type { Held } from './areaStage.ts'
@@ -140,6 +141,8 @@ export interface AreasStart {
   readonly onKeep?: (isle: IsleAsLeft) => void
   /** Hears what it looks like each morning, and as he comes to it. */
   readonly onPicture?: ((photo: Photo) => void) | undefined
+  /** The photograph of the town's last day (keepsake.ts). */
+  readonly keepsake?: Keepsake | null
   /** The big one has come: the night is ahead on this island. */
   readonly onCut?: (r: IsleRun) => void
   /** At each dawn and as the page opens, at a pause and its end (`still`), and as it begins: for whoever works something out ahead. */
@@ -232,6 +235,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   overlay.append(Object.assign(document.createElement('style'), { textContent: LETTER_CSS }))
   const scene = createAreasScene(stage, r.isle.seed)
   const marks = createGroundMarks(scene.over3d)
+  const keepsake = start.keepsake ? createKeepsake(scene.over3d, overlay, start.keepsake, (x, z, y) => scene.toScreen(x + scene.origin().x, z + scene.origin().z, y)) : null
   const player = start.headless ? null : createSoundPlayer()
   const corner = player ? mountCorner(player) : null
   let cues: SoundCue[] = []
@@ -987,7 +991,6 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     lobby() {},
     move() {},
     offer(take) { if (doAct({ do: 'party', yes: take })) sound(take ? 'verdict.met' : 'ui.click', take ? 0.6 : 1) },
-    goodbye() {},
     other(what) {
       if (what === 'acct') ui.account()
       else if (doAct({ do: 'loan', take: what === 'borrow' })) sound('island.coin')
@@ -1439,6 +1442,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (!tool || view.half > WHOLE_FROM) {
       if (view.half > WHOLE_FROM) { const g = pointer && scene.groundAt(pointer.x, pointer.y); const h = g && hoverArea(g); if (h) enter(h); return }
       staying = null
+      if (pointer && keepsake?.under(pointer.x, pointer.y)) { keepsake.open(); inspect = asked = null; sound('ui.card', 0.7); return }
       const flyer = flyerUnder(pointer)
       if (flyer) { inspect = flyer; asked = null; sound('ui.card', 0.7); return }
       watch = null
@@ -1605,6 +1609,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     tapped.add(e.code)
     if (e.code === 'KeyR' && !(lines.has(active) && lines.now().turn())) garden.hand.holding() ? garden.hand.turn() : tool ? turnHand() : setAgain('turn')
     if (e.code === 'KeyZ') { if (saleLast && soldNow()) unsell(); else if (!garden.hand.undo()) unsell() }
+    if (e.code === 'Escape' && keepsake?.close()) return
     if (e.code === 'Escape' && breed.isOpen()) { breed.open(null); return }
     // What is in the hand goes first, whatever is open: a click meant for the card had set an animal down in a corner, $6.3M (day-4, D136). A loop goes with all that was drawn of it.
     if (e.code === 'Escape' && tool) { if (tool.kind === 'loop') { line = []; clicksOf.length = 0 } putDown(); return }
@@ -1787,6 +1792,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if ((whole || looking || r.escape || control) && lines.has(active)) lines.now().putDown()
     const going = lines.frame(seconds, view.half, (2 * view.half) / Math.max(1, innerHeight), !paused && isleRuns(r), r.tick + (paused ? 0 : Math.min(1, owed)))
     const roped = going && !whole && !looking ? lines.now() : null
+    keepsake?.frame(active === 'landing' && !whole && !looking)
     marks.show(whole ? [] : roped?.holding() || drags ? washesOf(roped?.marks() ?? []) : planting?.washes ?? now.washes)
     const read = readIsle(asTried(isle)), run = walkOf(r, active), t = ofDay(r.tick), open = t > GATE_FROM && t < OPEN_TICKS
     // Everyone in the area in view, as the zoo's own screens have them.
@@ -2043,6 +2049,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       lines.dispose()
       crossed.made?.dispose()
       marks.dispose()
+      keepsake?.dispose()
       card.dispose()
       sold.dispose()
       breed.dispose()

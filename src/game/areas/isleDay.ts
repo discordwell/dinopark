@@ -16,7 +16,7 @@ import { heartAssets } from '../../assets/looks/brochure/areas/nightHeart.ts'
 import { registerAssets } from '../../assets/registry.ts'
 import type { Stage } from '../../gfx/stage.ts'
 import { dropUnready, journeyOn, keptBy, layIsleAhead, layIsleLeft, layOnIsle, legsOf, morningsOf, nightReportOf, playNight, startJourney, whileItIsLaid } from '../app/nightPage.ts'
-import type { Photo, Says } from '../app/gameSave.ts'
+import type { Keepsake, Photo, Says } from '../app/gameSave.ts'
 import { hasNowBeen } from '../front/settings.ts'
 import { SAYS_ISLE, SAYS_NIGHT } from './areasWords.ts'
 import { openAreas, type AreasHooks } from './areasGame.ts'
@@ -44,6 +44,8 @@ export interface IsleDayStart {
   /** `encodeNight`'s text of the night it was left in the middle of; `left` is then the island at its cut. */
   readonly night?: string | undefined
   readonly keep?: IsleKeeper | undefined
+  /** The photograph of the town's last day: it hangs where he comes in (R382). */
+  readonly keepsake?: Keepsake | null
   /** The tower was spoken of in the zoo. */
   readonly towerTold?: boolean
 }
@@ -74,7 +76,7 @@ export function playIsleDay(stage: Stage, start: IsleDayStart): void {
   const textOf = (isle: IsleAsLeft): string => encodeIsle(isle, Date.now())
   let game: AreasHooks | null = null
   const play = (from: Pick<IsleDayStart, 'zoo' | 'isle' | 'left'>): void => {
-    game = openAreas(stage, { seed: start.seed, headless: start.headless, ...from, ...(keep ? { onKeep: (isle) => keep.island(textOf(isle), SAYS_ISLE(isle.run)), onPicture: keep.picture } : {}), towerTold: start.towerTold, onCut: toNight, ...(start.headless ? {} : { onSoon: workAhead }) })
+    game = openAreas(stage, { seed: start.seed, headless: start.headless, ...from, keepsake: start.keepsake ?? null, ...(keep ? { onKeep: (isle) => keep.island(textOf(isle), SAYS_ISLE(isle.run)), onPicture: keep.picture } : {}), towerTold: start.towerTold, onCut: toNight, ...(start.headless ? {} : { onSoon: workAhead }) })
     window.__areas = game
   }
   const toNight = (r: IsleRun): void => {

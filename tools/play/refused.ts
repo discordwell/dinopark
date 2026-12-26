@@ -25,12 +25,14 @@ import { lookOfPen } from '../../src/core/frontback/corners.ts'
 import type { FbPark } from '../../src/core/frontback/park.ts'
 import { DAY_TICKS, OPEN_TICKS, ofDay } from '../../src/core/running/clock.ts'
 import { eveningRefused } from '../../src/core/running/evening.ts'
+import { lastDayRefused, type LastDayAsked } from '../../src/core/running/lastDay.ts'
+import { lastDayPicks, lastDayView } from '../../src/core/view/lastDayView.ts'
 import { MOVE_CLOCK } from '../../src/core/data/theMove.ts'
 import { cashOf, type Run } from '../../src/core/running/state.ts'
 import { saleSign, towerCard } from '../../src/core/view/fbView.ts'
 import { towerTurned, withoutPost } from '../../src/core/view/lineView.ts'
 import { liftedTo } from '../../src/core/view/coasterView.ts'
-import { noSays, purseOf } from '../../src/core/view/noWords.ts'
+import { LAST_DAY_NO, noSays, purseOf } from '../../src/core/view/noWords.ts'
 import { isleNo, islePurse } from '../../src/game/areas/isleNo.ts'
 import { givesAway, isMuchGiven } from '../../src/game/areas/gives.ts'
 import { ISLE_WAYS, playWise } from './wise/isle.ts'
@@ -103,6 +105,15 @@ function zooHour(run: Run): void {
   for (const c of park.coasters ?? []) one({ on: 'packing list', label: 'It goes along', act: { type: 'coaster', do: 'ship', id: c.id } })
   if (run.move && run.move.paid === null) tried('letter', 'Pay the lobbyists', cashOf(run) < MOVE_CLOCK.lobbyM ? { code: 'cash', says: noSays(park, null, { code: 'cash', priceM: MOVE_CLOCK.lobbyM, cashM: cashOf(run) }, purse) } : null)
   for (const p of park.pens) { const no = eveningRefused(run, { pen: p.id, ride: null, ahead: 1 }); tried('posters', 'Hang them', no && { code: no, says: '(on the button itself)' }) }
+  // The town's last day: each click of its card, as it would be asked for then.
+  const v = lastDayView(run, {})
+  if (!v) return
+  const day = (label: string, a: LastDayAsked): void => { const no = lastDayRefused(run, a); tried('last day', label, no && { code: no, says: no === 'cash' ? '(on the button itself)' : LAST_DAY_NO[no] }) }
+  for (const w of v.who) for (const act of ['who', ...(w.at ? ['how'] : []), ...(w.at && w.at > 1 ? ['up'] : [])]) day(act, lastDayPicks(v, act, String(w.pen)))
+  for (const s of v.sky) day('sky', lastDayPicks(v, 'sky', String(s.id)))
+  for (const r of v.rides) day('ride', lastDayPicks(v, 'ride', String(r.id)))
+  for (const m of v.months) day('month', lastDayPicks(v, 'month', String(m.ahead)))
+  day('nothing on it', lastDayPicks(v, 'none', ''))
 }
 
 function isleHour(r: IsleRun): void {

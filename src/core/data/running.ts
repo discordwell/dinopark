@@ -159,6 +159,30 @@ export const RUN_CLOSING = { fadesAMonth: 0.15, least: 0.25, goodbye: 0.6, after
 /** A night by lamplight in the closing year (evening.ts): what posters, lamps and a band cost; the share of its draw the zoo has more that day by the months the posters hung; how many times more come for the animal on them and for the ride; what a second night of either is worth of the first; the hour it can still be called for the same day, and the hour the lamps are lit. [guess] */
 export const RUN_EVENING = { priceM: 6, posters: [0.08, 0.2, 0.32], star: 0.6, ride: 0.3, again: { pen: 0.5, ride: 0.8 }, till: 12, from: 18.5 } as const
 
+/**
+ * The town's last day (lastDay.ts, R382): the goodbye above, with on it what the player pays for. $M for an animal that goes round on foot or on a
+ * float, a large one more; for rockets over a pen or a ride; for the ride that goes last. What is on it brings more people (`perM` of the draw for
+ * each $M), and so does telling the town early (`told`, by the months ahead). [measured: tools/play/goodbyes.ts]
+ */
+export const LAST_DAY = {
+  /** From this month of the closing year on the town asks for it: the fourth. */
+  from: 3,
+  walkM: { foot: { usual: 2, large: 4 }, float: { usual: 4, large: 7 } },
+  /** So many go round at the most, and rockets go up over so many places. */
+  walkers: 8,
+  skyM: 1.5,
+  skies: 6,
+  rideM: 4,
+  perM: 0.006,
+  told: [0, 0.05, 0.1, 0.1],
+  /** The hour until which it can still be named, or changed, for the same day. */
+  till: 12,
+  /** The gate shuts, and those who go round are fetched from their pens between two hours; they set out; and the last of them stands before the tent. */
+  fetched: [17.1, 18],
+  setsOut: 18.3,
+  stands: 21,
+} as const
+
 /** What each month of the closing year offers (offers.ts, R269, R329). [guess] */
 export const RUN_OFFERS = {
   /** DinoTopia's animals, as a share of their price. */

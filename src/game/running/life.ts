@@ -26,7 +26,7 @@ import type { AnimalPose } from '../builder/roam.ts'
 
 export interface Life {
   /** Everyone `seconds` of the zoo's life on. `trains`: those that run now, the empty one by the page's own time (`page`). */
-  frame(run: Run, seconds: number, trains?: readonly TrainNow[], page?: number, glass?: readonly GlassNow[]): ReadonlyMap<string, AnimalPose>
+  frame(run: Run, seconds: number, trains?: readonly TrainNow[], page?: number, glass?: readonly GlassNow[]): Map<string, AnimalPose>
   /** What it is about, and whether it is still on its way to it. */
   doing(pen: number): { readonly what: Doing; readonly there: boolean } | null
   /** Animals that called to their platform in this frame. */

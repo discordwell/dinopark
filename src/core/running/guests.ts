@@ -19,6 +19,7 @@ import { gateOf, reachShare, restLegs, sightsIn, sightsOf, stepsTo, wordShare, t
 import { readingOf, rideById } from '../frontback/rides.ts'
 import { boardsIn, joinHop, joinTour, putOff } from './ride.ts'
 import { eveningFame, eveningLit, eveningPull } from './evening.ts'
+import { lastDayPull } from './lastDay.ts'
 import { strollFor, type Stroll } from './stroll.ts'
 import { pay, penDay, tell, type GaveUp, type Party, type Run, type Thought } from './state.ts'
 
@@ -26,11 +27,14 @@ const roll = (run: Run, label: string): number => createRng(run.seed).fork(label
 
 /** The share of its draw the zoo keeps while it stays on after the island is named (RUN_CLOSING); all of it before. */
 export function staysOn(run: Run): number {
-  if (!run.move || !run.move.said.includes('lease')) return 1
-  const lease = leaseMonth(run.move), { month } = run.move, told = run.goodbye
+  if (!run.move) return 1
+  const { month } = run.move, told = run.goodbye, once = told === month ? RUN_CLOSING.goodbye : 0
+  // Before the island is named nobody stays away, not after a goodbye either (R382: it can be said from month 4 on).
+  if (!run.move.said.includes('lease')) return 1 + once
+  const lease = leaseMonth(run.move), said = told !== null && told <= month ? told : null
   const fades = (from: number, to: number, a: number): number => a * Math.max(0, to - from)
-  const left = 1 - fades(lease, told ?? month, RUN_CLOSING.fadesAMonth) - (told === null ? 0 : fades(told, month, RUN_CLOSING.afterGoodbye))
-  return Math.max(RUN_CLOSING.least, left) + (told === month ? RUN_CLOSING.goodbye : 0)
+  const left = 1 - fades(lease, said ?? month, RUN_CLOSING.fadesAMonth) - (said === null ? 0 : fades(Math.max(said, lease), month, RUN_CLOSING.afterGoodbye))
+  return Math.max(RUN_CLOSING.least, left) + once
 }
 
 /** What people say of the last escape: 1 when nobody speaks of it, less while they tell of the hurt, more after one well handled (RUN_TALK). */
@@ -39,7 +43,7 @@ export function talkNow(run: Run): number {
   return talk ? 1 + talk.share * Math.max(0, 1 - (run.tick - talk.from) / talk.ticks) : 1
 }
 /** The share of what its pens promise that the zoo draws now. */
-export const pull = (run: Run): number => staysOn(run) * talkNow(run) + eveningPull(run)
+export const pull = (run: Run): number => staysOn(run) * talkNow(run) + eveningPull(run) + lastDayPull(run)
 /** The share a pen draws of what its stars promise: more once it has been in the films, and on the day it is on the posters. */
 export const fameOf = (run: Run, pen: number): number => { const f = run.fame.get(pen); return (f && run.tick >= f.from ? 1 + f.share : 1) * eveningFame(run, pen) }
 

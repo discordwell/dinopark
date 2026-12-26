@@ -809,6 +809,14 @@ their own (`prop.flowerbed.ts`, `scene/landLog.ts`); on the blind walls of the m
 round, two, or a dressing on its counter out of the area's own number, and the others are shut and dark (`breach/kiosks.ts`). The first door is pulled to by his own arm where he holds no key; an empty pack is a canvas satchel, and
 only one with a dressing in it is red; a bar that never opens bears a cross. In the town the paper comes up, the way struck out behind him. Undo: `KIOSKS.share` 1 for every kiosk lit, `OPENING.ownArmSeconds` Infinity; the others each at its R374.
 
+**R382. The goodbye is what the money goes into.** The coordinating session's (2026-12-26, `home/goodbye`), reversible; for "I would like them to really want to continue" and for day-4, who had
+$80M to $120M in months 4 to 6 "and nothing here I want to buy with it any more". From the fourth month on the town asks for one last day; he names the month, and all that is on it is his own: who goes
+round his paths, in what order, on foot or on a float of its own pen; rockets over the pens and rides he points at; the ride that goes last, with one of his on its front. $2M to $7M an animal, $1.5M a place in
+the sky, $4M the ride; with nothing on it, it is the goodbye that costs nothing, as before. Until noon of the day it can be changed or called off and the money is his again. No animal tries its fence on that
+day. The evening goes slower than the clock (one minute to two and a half at the first speed), the panels step aside, and its photograph is the one he leaves with and hangs on the hotel's wall on the island. Of 24 zoos
+that wait with $119M (63 to 166), half of it costs $22M and all of it $54M (43 to 60); a seventh comes back in guests and by the council; they land with $237M and $209M in place of $256M (`tools/play/goodbyes.ts`).
+Undo: `LAST_DAY.from` 99 (then `sayGoodbye` wants its button again).
+
 **R373. What he builds is worth something, also to one who knows every rule.** The coordinating session's (2026-12-25, `home/worth`), reversible; for the owner's "the 'build' game needs to have a lot of depth to it" and
 what a player who knew the rules had measured (`docs/play/wise-1`): after the zoo's last ask waiting beat everything. The Ministry's letter opens itself after one day. The island council's money goes by the zoo's best day,
 the goodbye and how it looked, $17M to $45M in place of $24M for everybody, and the assistant says each forenoon what is missing. Whoever he sold, lent or gave to in that year turns up on the island, for no pay but a film's

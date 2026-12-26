@@ -10,7 +10,8 @@ import { threatMeter } from '../../assets/looks/brochure/ui/zoo.ts'
 import { SECTIONS, type SectionId } from '../../core/data/frontBack.ts'
 import { SURE, createTwice, steady } from './twice.ts'
 import { EVENING_WORDS } from '../../core/view/eveningView.ts'
-import { BILL_NEXT, CLOCK_WORDS, GOODBYE, NEWS, NO_LETTER, PAYS, PACK_WORDS, PASS, RUN_STRIP, clockText, SEALED, THREAT_IS, TODAY_MONEY } from '../../core/view/runWords.ts'
+import { LAST_DAY_WORDS } from '../../core/view/lastDayView.ts'
+import { BILL_NEXT, CLOCK_WORDS, NEWS, NO_LETTER, PAYS, PACK_WORDS, PASS, RUN_STRIP, clockText, SEALED, THREAT_IS, TODAY_MONEY } from '../../core/view/runWords.ts'
 import { LETTER, PER_DAY, STAMP, THREAT_NAME } from '../../core/view/fbWords.ts'
 import type { AskView, Between, BillRow, CalendarDay, ClosingView, OfferView, Why } from '../../core/view/runView.ts'
 import { MOVE_WORDS } from '../move/moveWords.ts'
@@ -178,6 +179,8 @@ export interface HudView {
   readonly closing: ClosingView | null
   /** The night by lamplight: whether one can be put on, and what is said of the one that is planned; null where there is nothing to say of it. */
   readonly evening?: { readonly can: boolean; readonly says: string | null } | null
+  /** The same for the town's last day. */
+  readonly lastDay?: { readonly can: boolean; readonly says: string | null } | null
   /** The closing year's month: what it offers. */
   readonly offer: OfferView | null
   /** What the landing leaves of the cash, said under the move's button. */
@@ -201,7 +204,7 @@ export interface HudHandlers {
   move(): void
   /** The month's offer taken, or let go; the town told goodbye. Letting an animal go takes a second press. */
   offer(take: boolean): void
-  goodbye(): void
+  lastDay?(): void
   /** A night by lamplight: its card, opened or put away. */
   evening?(): void
   /** The rest of a month of the closing year passed at once. */
@@ -323,7 +326,7 @@ export function createHud(overlay: HTMLElement, on: HudHandlers): Hud {
     else if (b.dataset.do === 'threat') on.threat()
     else if (b.dataset.do === 'lobby') { if (twice.pressed('lobby', true)) on.lobby() }
     else if (b.dataset.do === 'move') on.move()
-    else if (b.dataset.do === 'goodbye') on.goodbye()
+    else if (b.dataset.do === 'lastDay') on.lastDay?.()
     else if (b.dataset.do === 'pass') on.pass?.()
     else if (b.dataset.do === 'evening') on.evening?.()
     else on.other?.(b.dataset.do ?? '')
@@ -400,7 +403,7 @@ export function createHud(overlay: HTMLElement, on: HudHandlers): Hud {
       // The buttons for time stand first and what comes and goes under them: a new row on the bill had pushed them down under his click (day-3, 2026-12-25).
       const pass = c && v.month !== null ? `<div class="act"><button data-do="pass" class="pass">${esc(PASS.button)} &#9656;&#9656;</button></div>` : ''
       const lamps = v.evening && (v.evening.can || v.evening.says) ? `<div class="act">${v.evening.can ? `<button data-do="evening">${esc(EVENING_WORDS.button)}</button>` : ''}${v.evening.says ? `<small>${esc(v.evening.says)}</small>` : ''}</div>` : ''
-      const bye = c?.canSayGoodbye ? `<div class="act"><button data-do="goodbye">${esc(GOODBYE.button)}</button><small>${esc(GOODBYE.does)}</small></div>` : ''
+      const bye = v.lastDay && (v.lastDay.can || v.lastDay.says) ? `<div class="act">${v.lastDay.can ? `<button data-do="lastDay">${esc(LAST_DAY_WORDS.title)}</button>` : ''}${v.lastDay.says ? `<small>${esc(v.lastDay.says)}</small>` : ''}</div>` : ''
       set(cash, `<div class="m${v.cashM < 0 ? ' low' : ''}">${v.cashM < 0 ? '-' : ''}$${Math.abs(v.cashM).toFixed(2)}M</div><div class="t">${esc(TODAY_MONEY(v.inM, v.outM))}</div><div class="now"><b>${esc(v.month === null ? CLOCK_WORDS.day(v.day) : CLOCK_WORDS.monthOf(v.month))}</b><span>${v.speed < 0 ? CLOCK_WORDS.paused : clockText(v.hour)}</span></div>${keys}${pass}${threat}${lamps}${lobby}${bye}${move}${(v.bills ?? []).map((b) => `<div class="bill${b.m > v.cashM ? ' bad' : ''}"${b.why ? ` title="${esc(b.why)}"` : ''}><span>${esc(b.what)}</span><b>${esc(BILL_NEXT.m(b.m))}</b></div>`).join('')}${v.foot ?? ''}`)
       came.hidden = v.came === null
       if (v.came) set(came, `<b>${esc(v.came.m)}</b>${esc(v.came.for)}`)
