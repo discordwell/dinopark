@@ -813,6 +813,18 @@ the name on the drawing. As it hatches and again as it is grown the clock goes b
 goes along with it. The same once for an egg that has all of it: laid so, the nurse only bids him come to the lamp, for what is in the shell he finds himself; written so in the laboratory, she says it there. No other hatching has any of
 this, a second like it among them. Under a small one stands no price; the one he drew is never sold at one press. Undo: `hisOwnIn` in `src/game/areas/hisOwn.ts` never anything; `drawn` false in `broodStep`.
 
+**R393. The eggs are not a duty.** The coordinating session's (2026-12-26, `home/late`), reversible; three players of three had come to dread the lamps by the island's third week ("I click without looking, which I had sworn I would
+not. A bit ashamed"; "the young ones have become stock"). The head nurse can be told once what he looks for, on a card of her own and in words he would use: what he drew and any step to it, a colour, small or big, what somebody has written
+for, all the eggs of a pair, or none for now. Then she calls him only for a clutch with something of it in a shell, and says what ("Fern and Basil have laid, and there is violet in one of those shells"), or for one nobody has ever seen
+the like of. The others lie on their lamps for whoever wants to look, and go to other parks when they are due; what has anything of the animal he drew, or was written in the laboratory, she raises all the same. Until he tells her something
+every clutch is his to choose from, as it was; she offers it once, after ten clutches. Undo: `Bred.looks` never set. `src/core/areas/looksFor.ts`, `src/game/areas/nurseUi.ts`; `tools/areas/eggs.ts` counts the calls.
+
+**R394. What stands by the roads at night stands there by day.** The coordinating session's (2026-12-26, `home/late`), reversible; for a playtester who bought the town road because of its night: "Nothing of that night to be seen, no
+bridge, no letters, no place where ABARA lay ... I had half expected one stone I knew." From the first morning on there stands by the road of each area one tall thing of its own (a wind pump, a dead tree, a long rock, a digger, a
+hopper, over the way into the town the ribs of something large), a bridge where a road crosses water, and the town's gate with its name. They are small beside an area's houses, nothing on them can be clicked and nobody speaks of them. At
+night the last tall thing before an area's gate, and the first as he comes out of one, is that same thing. Where one of the men fell on a road a wreath lies there by day, with his name. Undo: `LANDMARKS` empty; `at_` in `roadMarks.ts`
+giving null. `src/core/data/landmarks.ts`, `src/game/areas/roadside.ts`.
+
 **R395. No letter asks for what the last one asked.** The coordinating session's (2026-12-26, `home/late`), reversible; it amends R281 and R378. A playtester put the game away for good on the island's day 32 over "the cruise line ... wants 485
 guests for $55M. The television people had wanted 485 the week before, the airline 440, the investors 345"; what all three of the third week had laughed at and done at once was the forty with their tents, who came a third time to sing to the
 same animal, riding by. So from the second week on one letter more counts guests and no other, the Book of Records', and that only once three hundred are here. In the place of the rest come, with the noon plane, those whose wish he has met
