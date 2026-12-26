@@ -56,14 +56,19 @@ describe('three games in one browser', () => {
     const kept = { url: jpeg, says: 'Our last day with the town, month 6.' }, games = openGames(() => {}), save = games.play(1)
     save.put(zoo(5))
     expect(save.keepsake).toBeNull()
+    // The one of a day of his own on the island (R388) lies beside it.
+    const own = { url: jpeg, says: 'TIGER’S DAY, day 16.' }
+    expect(save.ownDay).toBeNull()
     save.keeps(kept)
-    expect(openGames(() => {}).play(1).keepsake).toEqual(kept)
+    save.keepsOwnDay(own)
+    expect(openGames(() => {}).play(1)).toMatchObject({ keepsake: kept, ownDay: own })
     expect(games.putIn(3, games.file(1)!)).toBe(true)
-    expect(games.play(3).keepsake).toEqual(kept)
+    expect(games.play(3)).toMatchObject({ keepsake: kept, ownDay: own })
     save.keeps(null)
     expect(games.play(1).keepsake).toBeNull()
     games.clear(3)
     expect(shelf.getItem('dinopark.keepsake.3')).toBeNull()
+    expect(shelf.getItem('dinopark.ownday.3')).toBeNull()
     // One that finds no room is no reason to say that nothing is saved.
     shelf.room = 40
     save.keeps(kept)
