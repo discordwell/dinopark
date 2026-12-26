@@ -16,7 +16,7 @@ import { distance, type Vec2 } from '../../core/geom/vec2.ts'
 import { OPENING, OPENING_PLAN } from '../../core/data/opening.ts'
 import { openingPoint } from '../../core/breach/opening.ts'
 import { townBreath } from '../../core/breach/townRoad.ts'
-import { knowsOfOne } from '../../core/breach/aid.ts'
+import { heartUp } from '../../core/breach/aid.ts'
 import { nobodyHeard } from '../../core/breach/sirens.ts'
 import { SIREN } from '../../core/data/sirens.ts'
 import { faced } from '../../core/breach/nightFace.ts'
@@ -372,7 +372,7 @@ function asPlaced(game: GameState, view: ScreenView | null): SoundScene {
     jobs: b.relaysOn.filter(Boolean).length,
     // home/rooms: below, its hum, the feet overhead and what lies at a hatch (below.ts).
     ...(under !== undefined ? { below: { inRoom: under.inRoom, ...(under.own === true || under.still === true ? { quiet: true as const } : {}), ...(under.still === true ? { still: true as const } : {}), hatches: under.at ?? [] } } : {}),
-    ...(b.hurt ? { hurt: (b.tick - b.hurt.at) / TICK_HZ, ...(b.hands !== undefined && knowsOfOne(b) ? { hurtNear: true as const } : {}) } : {}),
+    ...(b.hurt ? { hurt: (b.tick - b.hurt.at) / TICK_HZ, ...(b.hands !== undefined && heartUp(b) ? { hurtNear: true as const } : {}) } : {}),
     ...breathOfYou(level, b),
     // Sound thirteen (round nineteen's HELI_BOARD): and the seconds since you began to board it.
     ...(level.relays.length > 0 && doorOpen(level, b.relaysOn) ? { wayOut: { ...wayOutOf(cellCentreWorld(level.strongpoint, level.cellWorldMetres), view), ...(b.boarding !== undefined ? { boarding: (b.tick - b.boarding) / TICK_HZ } : {}) } } : {}),
