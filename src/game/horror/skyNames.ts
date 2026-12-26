@@ -8,7 +8,7 @@ import * as T from 'three'
 import type { SceneryView } from '../../contract/view.ts'
 import { lookStock } from '../../assets/looks/brochure/press.ts'
 import { NIGHT_PRINT } from '../../core/data/look.ts'
-import { ROAD_LIES } from '../../core/data/journey.ts'
+import { MARK_BOARD, ROAD_LIES } from '../../core/data/journey.ts'
 import { wetGLSL } from './wetSkin.ts'
 
 /** Drawn no farther from the eye than this, inside the clip planes, scaled to match. */
@@ -65,7 +65,7 @@ export function lettered(text: string, own?: { readonly dot: number; readonly le
 
 export function skyNames(all: NonNullable<SceneryView['gateNames']>): { readonly object: T.Object3D; frame(eye: T.Vector3, seconds: number, under: boolean): void; dispose(): void } {
   const object = new T.Group(), clock = { value: 0 }
-  const each = all.map(({ text, at, facing, fails, hut, dark, turn }) => {
+  const each = all.map(({ text, at, facing, fails, hut, dark, turn, ribs }) => {
     const { position, lit } = lettered(text, turn ? { dot: TURN.dot, legs: TURN.foot } : undefined), geometry = new T.BufferGeometry()
     geometry.setAttribute('position', new T.BufferAttribute(position, 3))
     geometry.setAttribute('lit', new T.BufferAttribute(lit, 1))
@@ -93,7 +93,7 @@ export function skyNames(all: NonNullable<SceneryView['gateNames']>): { readonly
     mesh.rotation.y = facing
     mesh.name = 'gate name'
     object.add(mesh)
-    return { mesh, at, far, material, foot: hut ? HUT.foot : turn ? TURN.foot : N.foot, size: hut ? HUT.size : 1, from: dark ? DEAD.from : hut ? HUT.from : turn ? TURN.seen : N.from, turn: turn === true }
+    return { mesh, at, far, material, foot: hut ? HUT.foot : turn ? TURN.foot : ribs ? MARK_BOARD.ribsFoot : N.foot, size: hut ? HUT.size : ribs ? 0.42 : 1, from: dark ? DEAD.from : hut ? HUT.from : turn ? TURN.seen : N.from, turn: turn === true }
   })
   return {
     object,

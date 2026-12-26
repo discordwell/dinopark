@@ -4,10 +4,10 @@
  * each that burns, on the side he comes from: what somebody left a minute ago, still going, which stops as he comes up to it (`StillKind`: five a road, none again on the next); a round; or small ones
  * asleep in its warmth. Where nothing lies the lamp is dead. None of it is explained. From the road's spec and its ground alone. Pure.
  */
-import type { Find, FindKind, RoadSpec, StillKind } from '../../contract/journey.ts'
+import type { Find, FindKind, RoadLabel, RoadSpec, StillKind } from '../../contract/journey.ts'
 import { STILL_KINDS } from '../../contract/journey.ts'
 import type { LandLevel, LandStand } from '../../contract/land.ts'
-import { AT_LIGHTS as L, ROAD_LIES } from '../data/journey.ts'
+import { AT_LIGHTS as L, MARK_BOARD, MARK_NAMES, ROAD_LIES, type LampedMark } from '../data/journey.ts'
 import { add, distance, scale, sub, type Vec2 } from '../geom/vec2.ts'
 import * as exact from '../geom/exactMath.ts'
 import { gapTo } from '../geom/shapes.ts'
@@ -60,4 +60,19 @@ export function atLights(spec: RoadSpec, lies: Lies, ends: LandEnds, land: LandL
   kept.sort((a, b) => a.along - b.along || a.arm - b.arm).forEach(({ at, facing }, i) => { const what = order[i]!; if (what === 'rounds') rounds.push(at); else finds.push({ kind: what, at, facing }) })
   const burns = new Set([...kept.map((k) => k.s.id), ...lit.filter(isStair).map((s) => s.id)])
   return { finds, rounds, land: { ...land, stands: land.stands.map((s) => { if (s.lamp !== true || burns.has(s.id)) return s; const { lamp: _l, ...dead } = s; return dead }) } }
+}
+
+/** The keepers' boards at the feet of its tall things (MARK_NAMES), on the side of the road and clear of what lies at their lights. */
+export function labelsOf(lies: Lies, land: LandLevel, taken: readonly Vec2[]): readonly RoadLabel[] {
+  return land.stands.flatMap((s): RoadLabel[] => {
+    const text = s.kind === 'mark' ? MARK_NAMES[(s.look?.of ?? s.of) as LampedMark] : undefined
+    if (text === undefined) return []
+    const o = lies.lines.map((l) => ({ l, o: offLine(l, s.at) })).sort((a, b) => a.o.d - b.o.d)[0]!, road = pointAlong(o.l, o.o.along), to = unit(sub(road.at, s.at)), base = exact.atan2(to.x, to.z)
+    for (const turn of [0.8, -0.8, 1.2, -1.2, 0.3, -0.3, 1.7, -1.7]) {
+      const at = add(s.at, scale({ x: exact.sin(base + turn), z: exact.cos(base + turn) }, s.radius + MARK_BOARD.off))
+      if (lies.lines.some((l) => offLine(l, at).d < ROAD_LIES.half + MARK_BOARD.room) || taken.some((p) => distance(p, at) < 2.6) || land.stands.some((q) => q !== s && distance(q.at, at) < q.radius + (q.half ?? 0) + MARK_BOARD.room) || land.lamps.some((l) => distance(l.at, at) < 1.5)) continue
+      return [{ at, text, to: exact.atan2(road.along.x, road.along.z) }]
+    }
+    return []
+  })
 }

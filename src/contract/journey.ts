@@ -224,6 +224,8 @@ export interface RoadLevel {
   /** What stops a jeep on each arm, by the arm's place in `lines`: it does not go the whole road (R340). */
   readonly blocks: readonly RoadBlock[]
   readonly posts: readonly RoadPost[]
+  /** R386: what its tall things are. Absent: a road from before. */
+  readonly labels?: readonly RoadLabel[]
   /** R386: the arms' names where they part. Absent: it does not part. */
   readonly turns?: readonly RoadTurn[]
   /** R381: the entrances of his areas that the night does not go through. */
@@ -254,6 +256,9 @@ export interface TownEnd {
   /** Where each of his men stands by the lamp, by roster place. */
   readonly stand: readonly Vec2[]
 }
+
+/** R386: a keepers' board at the foot of a tall thing by the road, that says what it is: along the road one way (`to`, as an entity's facing), read from it. */
+export interface RoadLabel { readonly at: Vec2; readonly to: number; readonly text: string }
 
 /** R386: the name of an arm's end in lit letters at the arm's mouth, turned (`yaw`, as an entity's) to whoever comes to the fork: half as wide as it stands, and how far to the right of him it reaches. */
 export interface RoadTurn {

@@ -45,7 +45,7 @@ import { countryOf, endsOf, roadLand, type Kept } from './roadLand.ts'
 import { layJeeps } from './roadJeeps.ts'
 import { roadside } from './roadside.ts'
 import { layMarks } from './roadMarks.ts'
-import { atLights } from './atLights.ts'
+import { atLights, labelsOf } from './atLights.ts'
 import { setDown } from './finds.ts'
 import { tideOnRoad } from './tide.ts'
 import { layPosts } from './roadPosts.ts'
@@ -180,7 +180,7 @@ export function roadNight(spec: RoadSpec, from: Pick<BreachAct, 'version' | 'see
   const bareLand = roadLand(spec, lies, [...kept, ...jeeps.kept, ...marks.map((k) => ({ at: k.at, radius: k.radius + 1.5 }))], ends, past, shut)
   const sided = roadside(spec, lies, { ...bareLand, stands: [...bareLand.stands, ...jeeps.stands, ...marks], things: [...bareLand.things, ...jeeps.things, ...posts.map((p, i) => ({ id: `sign:road:${i}`, asset: 'prop.sign.pip' as const, at: p.at, facing: 0 }))] }, middles)
   // R386: a light one walks to has something at it, or it is dead.
-  const lights = atLights(spec, lies, ends, sided, [...kept, ...jeeps.kept]), land = lights.land
+  const lights = atLights(spec, lies, ends, sided, [...kept, ...jeeps.kept]), land = lights.land, labels = labelsOf(lies, land, [...lights.finds.map((f) => f.at), ...lights.rounds])
   const inside = (c: SiteCell): boolean => cellX(c) >= ROAD_LIES.cells.from && cellX(c) < ROAD_LIES.cells.to && cellY(c) >= ROAD_LIES.cells.top && cellY(c) < ROAD_LIES.cells.bottom
   const grid = park.terrain.map((_, i): CellKind => {
     const c = i as SiteCell
@@ -203,7 +203,7 @@ export function roadNight(spec: RoadSpec, from: Pick<BreachAct, 'version' | 'see
   const large = wildOne(spec, lies, (c) => inside(c) && ends.inside(cellCentreWorld(c, M)) > 8 && shut.every((g) => !behindGate(g, cellCentreWorld(c, M), M * 0.8)), huts)
   const lead: SpeciesId = 'velociraptor'
   const big = town === undefined || spec.big === undefined ? null : bigOn(spec.big, lies)
-  const road: RoadLevel = { spec, ends: lies.ends, fork: lies.fork, lines: lies.lines, country: countryOf(spec), jeeps: jeeps.jeeps, blocks: jeeps.blocks, posts, ...(turns.length === 0 ? {} : { turns }), ...(shut.length === 0 ? {} : { shut }), ...(past === undefined ? {} : { town: past }) }
+  const road: RoadLevel = { spec, ends: lies.ends, fork: lies.fork, lines: lies.lines, country: countryOf(spec), jeeps: jeeps.jeeps, blocks: jeeps.blocks, posts, ...(turns.length === 0 ? {} : { turns }), labels, ...(shut.length === 0 ? {} : { shut }), ...(past === undefined ? {} : { town: past }) }
   const rounds = ROAD_LIFE.hut.rounds[Math.min(3, spec.late)]!
   const bare: BreachLevel = {
     version: 1, rulesVersion: RULES_VERSION, seed: spec.seed, cellWorldMetres: M,
@@ -215,7 +215,7 @@ export function roadNight(spec: RoadSpec, from: Pick<BreachAct, 'version' | 'see
     detail: { ...from.level.detail, scattered: [] }, rollCall: [], start: { rounds: 6 },
     estimate: { minutes: 3, tourCells: 0, packs: packs.length, relays: 0 }, coverage: { publicCells: 0, touredPublicCells: 0, share: 1 },
     ending: { containOffered: false, headlineGate: door },
-    geometry: { ...flat, bounds: ROAD_GROUND, colliders: [...edges(), ...flat.colliders.filter((c) => /^(stationBody|signBoard:station)/.test(c.id)), ...lies.ends.filter((e) => e.to !== 'town').flatMap(gateColliders), ...gateBodies(shut), ...turns.flatMap((t, i) => feetOf(t).map((center, k): Collider => ({ id: `road:turn:${i}:${k}`, shape: { kind: 'circle', center, radius: 0.14 }, blocksMove: true, blocksSight: false }))), ...(town === undefined ? [] : wayColliders({ checkpoint: { desk: NOWHERE, facing: 0, back: null }, airfield: { cell: park.strongpoint, at: NOWHERE, wrecks: [], radio: NOWHERE }, town: way.town, signs: [] }).filter((c) => c.id.startsWith('way:gate')))], safeZones: flat.safeZones.filter((z) => z.kind === 'station') },
+    geometry: { ...flat, bounds: ROAD_GROUND, colliders: [...edges(), ...flat.colliders.filter((c) => /^(stationBody|signBoard:station)/.test(c.id)), ...lies.ends.filter((e) => e.to !== 'town').flatMap(gateColliders), ...gateBodies(shut), ...labels.map((l, i): Collider => ({ id: `road:label:${i}`, shape: { kind: 'circle', center: l.at, radius: 0.12 }, blocksMove: true, blocksSight: false })), ...turns.flatMap((t, i) => feetOf(t).map((center, k): Collider => ({ id: `road:turn:${i}:${k}`, shape: { kind: 'circle', center, radius: 0.14 }, blocksMove: true, blocksSight: false }))), ...(town === undefined ? [] : wayColliders({ checkpoint: { desk: NOWHERE, facing: 0, back: null }, airfield: { cell: park.strongpoint, at: NOWHERE, wrecks: [], radio: NOWHERE }, town: way.town, signs: [] }).filter((c) => c.id.startsWith('way:gate')))], safeZones: flat.safeZones.filter((z) => z.kind === 'station') },
     spawn: { at: start.at, yaw: start.yaw },
     opening: { door: NOWHERE, outward: 0, pairCell: door, pair: { large: big?.species ?? 'tyrannosaurus', small: 'gallimimus' } },
     way, heights: true, land, road, lie: jeeps.lie,

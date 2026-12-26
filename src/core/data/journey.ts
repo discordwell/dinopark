@@ -166,6 +166,12 @@ export const ROAD_LAMPS = {
   wood: [0.85, 4.35, -0.25], quarry: [0.5, 7.2, 0.3],
 } as const satisfies Readonly<Record<string, readonly [number, number, number]>>
 export type LampedMark = keyof typeof ROAD_LAMPS
+/**
+ * R386 (playtest day-4: "what the three-ribbed gate, the grandstand and the chimney on the road are for: never understood"): the keepers' own board at the foot of a tall thing that does not say by itself what
+ * it is, so far off its foot. The ribs over the road have the park's own name on them, its tubes dead.
+ */
+export const MARK_NAMES: Partial<Readonly<Record<LampedMark, string>>> = { stables: 'Mounting steps', hatchery: 'Hatchery flue', high: 'Weather mast', safari: 'Animal blind', aviary: 'Net mast', woods: 'Rope walk', works: 'Feed hopper' }
+export const MARK_BOARD = { off: 1.1, room: 0.8, ribs: 'Caldera', ribsFoot: 5.1 } as const
 
 /** Who is out on it (R343). */
 export const ROAD_LIFE = {
