@@ -23,7 +23,7 @@ await driveBuild(1500, async (page, url) => {
     run.enter({ kind: 'lastDay', walk: r.park.pens.slice(0, 3).map((p) => ({ pen: p.id, float: false })), sky: [], ride: null, face: null, ahead: 1 } as never)
     run.skip(1080 - (run.run().tick % 1080))
     said.push('--- its day')
-    on(200)
+    on(560)
     run.skip(1078 - (run.run().tick % 1080))
     said.push('--- the morning after')
     on(120)
