@@ -172,6 +172,7 @@ It is the game's own big night since 2026-12-24 (candidate 138): a stranger, far
   him, whole against the sky (R374; `animals/bigShown.ts`). He is not hunted by it.
 - **After the last siren** (R377; `src/core/journey/tide.ts` lays it, `src/core/breach/tide.ts` steps it, `src/core/data/tide.ts` has every number) those that hunted him have gone to the town. The level of the night's last area
   and that of the road to the town each have what is left of them (`BreachLevel.tide`): prints, a run of wire by the gate, the place where one still stands, what they dropped, and the way they went, along which their far calls come.
+  In a tunnel of sixty metres and more they go over him before he is at the lid, and he hears them come, and go.
   Those that are gone (`BreachState.tide.out`) are on no ground of his and nothing steps them; what the pens keep stands at the far end of them.
 - **The road to the town** has the opening's animal on it (R335), which waits half way and, not having found him, again before the gate, unless it has bitten him.
 - **Past the town's gate** the ground goes on for 130 m, down into a hollow, and the town is there (R355): `src/core/data/townEnd.ts` has every place and every second of it, `src/core/journey/townEnd.ts` lays it on the road's own
