@@ -101,7 +101,11 @@ export function ownDayPicks(v: Pick<OwnDayView, 'asked' | 'who' | 'walk' | 'rest
   switch (action) {
     // A name he has written stays; the one it came with goes with whom it is for, and so does where it is held, if one can go round there.
     case 'whom': { const whom = at(id), named = [...v.walk, ...v.rest].find((b) => same(b, whom)); return { ...(v.areas.some((x) => x.id === whom.area && x.way) ? moved(a, whom.area) : a), who: whom, ...(named && a.name === dayOf(v.who.name) ? { name: dayOf(named.name) } : {}), walk: [...a.walk.filter((w) => !same(w, whom)), a.walk.find((w) => same(w, whom)) ?? { ...whom, float: false }].slice(-OWN_DAY.walkers) } }
-    case 'who': { const w = at(id); return { ...a, walk: a.walk.some((x) => same(x, w)) ? a.walk.filter((x) => !same(x, w)) : [...a.walk, { ...w, float: false }] } }
+    // Whoever joins goes before the one it is for, as long as that one goes last.
+    case 'who': {
+      const w = at(id), last = a.walk.at(-1), one = { ...w, float: false }
+      return { ...a, walk: a.walk.some((x) => same(x, w)) ? a.walk.filter((x) => !same(x, w)) : last && same(last, a.who) ? [...a.walk.slice(0, -1), one, last] : [...a.walk, one] }
+    }
     case 'how': { const w = at(id); return { ...a, walk: a.walk.map((x) => (same(x, w) ? { ...x, float: !x.float } : x)) } }
     case 'up': { const w = at(id), i = a.walk.findIndex((x) => same(x, w)), next = [...a.walk]; if (i > 0) next.splice(i - 1, 0, ...next.splice(i, 1)); return { ...a, walk: next } }
     case 'past': return { ...a, past: toggled(a.past, n) }

@@ -184,7 +184,7 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
   let watched: string | null = null
   let lights: { x: number; z: number; r: number }[] = []
   let ownLines: GondolaScene | null = null, laid: Also | null = null
-  let walked: Walking | null = null, walks: Object3D | null = null
+  let walked: Walking | null = null
 
   /** The banks, standing while nothing is in the hand. */
   let banks: DayGround | null = null
@@ -278,7 +278,10 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
       if (laid && laid.still !== rides?.still) { laid.still.removeFromParent(); laid.moving.removeFromParent() }
       if (rides && rides.still.parent !== stillRoot) { stillRoot.add(rides.still); movingRoot.add(rides.moving) }
       laid = rides
-      if (walks !== (walking?.still ?? null)) { walked?.still.removeFromParent(); walked?.moving.removeFromParent(); walked = walking; walks = walking?.still ?? null; if (walking) { stillRoot.add(walking.still); movingRoot.add(walking.moving) } }
+      // What goes round hangs in the area it is held in: another one, drawn for its picture, puts away only what hangs in itself (it had taken lamps and floats out of the evening).
+      if (walked && walked !== walking && (!walking || walked.still !== walking.still)) for (const g of [walked.still, walked.moving]) if (g.parent === stillRoot || g.parent === movingRoot) g.removeFromParent()
+      walked = walking
+      if (walking && walking.still.parent !== stillRoot) { stillRoot.add(walking.still); movingRoot.add(walking.moving) }
       // From high up they are too small to see, and the crowd is not posed.
       const near = half <= 330
       const crowdChanged = guests.draw(near ? about?.guests ?? [] : [], time, guestScale(half))

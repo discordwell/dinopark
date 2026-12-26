@@ -16,10 +16,10 @@ describe('the evening of his day', () => {
   it('has whoever lives elsewhere in the line beside those of the area, and leaves the area\'s way as it is', () => {
     const far = view.rest.find((b) => b.area !== view.asked.area)!, asked = ownDayPicks(view, 'who', `${far.area}:${far.pen}`)
     const held = heldAs(ISLE, { ...asked, on: ISLE.day, hung: ISLE.day, rideName: null, paidM: 0 })!
-    expect(lineUp(held.park, held.lastDay).map((w) => w.name)).toEqual([...view.walk.map((w) => w.name), far.name])
+    expect(lineUp(held.park, held.lastDay).map((w) => w.name)).toEqual([...view.walk.slice(0, -1).map((w) => w.name), far.name, view.who.name])
     expect(somebodyGoes(held.park, held.lastDay)).toBe(true)
     // It is drawn as it is in its own pen, by a number no pen here has.
-    const id = held.lastDay.walk.at(-1)!.pen
+    const id = held.lastDay.walk.at(-2)!.pen
     expect(held.guests.map((e) => e.key).sort()).toEqual([`pen:${id}:animal`, `pen:${id}:sign`])
     const { site } = ISLE.areas.find((a) => a.id === view.asked.area)!
     expect(site.pens.some((p) => p.id === id)).toBe(false)

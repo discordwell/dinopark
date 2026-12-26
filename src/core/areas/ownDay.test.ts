@@ -42,7 +42,8 @@ describe('a day of his own', () => {
   it('has animals of every area in one line, and goes past what he points at', () => {
     const r = rich(), v = view(r), far = v.rest.find((b) => b.area !== v.asked.area)!
     const more = ownDayPicks(v, 'who', `${far.area}:${far.pen}`)
-    expect(view(r, more).walk.at(-1)).toMatchObject({ name: far.name })
+    // Before the one it is for, which goes last.
+    expect(view(r, more).walk.slice(-2).map((w) => w.name)).toEqual([far.name, v.who.name])
     expect(view(r, more).refused).toBeNull()
     const { site } = areaOf(r.isle, v.asked.area)!, plain = walkWay(site)!, off = site.pens.find((p) => !plain.past.includes(p.id) && walkWay(site, [p.id])?.past.includes(p.id))
     if (off) expect(view(r, ownDayPicks(v, 'past', String(off.id))).way).not.toEqual(plain.cells)

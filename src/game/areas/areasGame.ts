@@ -548,7 +548,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   }
   /** Ticks a second now: the speed, slowed while a letter is read, none while paused. */
   const rate = (): number => {
-    if (paused || control || isStopped()) return 0
+    // While he lays out a day of his own the clock waits for him: an animal had got out over it (seen 2026-12-26).
+    if (paused || control || isStopped() || own.isOpen()) return 0
     // People are seen to run, whatever the speed, before the chair turns.
     if (r.escape) return RUN_CLOCK.ticksASecond
     const chosen = RUN_CLOCK.speeds[speed]!, slow = own.pace()
@@ -572,7 +573,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   const runClock = (seconds: number): number => {
     const ticks = rate()
     if (!isleRuns(r)) { owed = 0; return 0 }
-    if (!paused && !isStopped()) quiet += seconds
+    if (!paused && !isStopped() && !own.isOpen()) quiet += seconds
     owed += seconds * ticks
     while (owed >= 1 && isleRuns(r)) { tickIsle(r); owed--; comes() }
     if (!isleRuns(r)) owed = 0
