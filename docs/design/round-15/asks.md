@@ -20,7 +20,7 @@ night, a rancher who wanted an animal he had painted, and the wishes of the isla
 ## How the number is found
 
 `src/core/areas/ask.ts`, its numbers in `ASK` (`src/core/data/areas.ts`). A good beginner has 80 guests and 6.5 more for each day. Whoever has no more than that is asked for the letter's
-old number, or a tenth more than are here, in the letter's old time. With 30% more than that he is ahead in full: 18% more than are here, up to 40% in the first days. The first letter goes by the
+old number, or a tenth more than are here, in the letter's old time. With 20% more than that he is ahead in full: 18% more than are here, up to 40% in the first days, in five days. Between the two the number, the date and the pay go evenly from one to the other. The first letter goes by the
 purse he lands with: 40 guests under $75M, 110 from $125M on.
 
 The bank lent more with each letter met, and the great evening waited for the fourth. Both now go by the most guests there have been (40, 100, 140, 165), which is what those letters came to.
@@ -32,15 +32,22 @@ The same 24 islands, by `node tools/play/wise/asks.ts isle sensible,rich,firstTi
 | | Good builder | Rich | First-timer |
 |---|---|---|---|
 | Not met by the first date, before | 0 of 131 | 0 of 160 | 1 of 98 |
-| after | 37 of 127 (29%) | 43 of 132 (33%) | 12 of 101 (12%) |
-| of these never met | 28 (22%) | 28 (21%) | 8 (8%) |
+| after | 36 of 127 (28%) | 42 of 124 (34%) | 15 of 100 (15%) |
+| of these never met | 25 (20%) | 25 (20%) | 10 (10%) |
 | Met on the morning it was opened, before | 39 (30%) | 81 (51%) | 14 (14%) |
-| after | 6 (5%) | 0 | 1 (1%) |
+| after | 2 (2%) | 0 | 1 (1%) |
 | Guests on days 7, 11 and 16, before | 148, 184, 237 | 194, 240, 334 | 101, 128, 163 |
-| after | 143, 188, 229 | 185, 232, 290 | 95, 130, 175 |
-| The great evening is settled for day (middle) | 13, was 13 | 11, was 11 | the same within half a day, island by island |
+| after | 143, 186, 236 | 182, 220, 286 | 95, 124, 172 |
+| The great evening is settled for day (middle) | 14, was 13 | 11, was 11 | a day and a half later on the ten islands that had it both times |
 
-In 24 days some four or five want to see something, two want a rail and one in two islands a quiet one. A scripted player does two thirds of the first, and says yes to half of the rest.
+In 24 days some four or five want to see something, two want a rail and one in two islands a quiet one. A scripted player does a little over half of the first, and says yes to half of the rest.
+
+## Played by hand
+
+Days 1 to 6 of an island landed on with $123M and ten animals, the clock stopped to build. The first letter (110 guests by day 5) was met on day 3, and on the way beds, animals and the planes' seats wanted the same
+money. A photographer who wanted two animals from one rail was the best of it: one of them had only to be turned round in its own pen, and until the ground lit for it that was a guess. So **where
+the thing in hand would do for whoever has written the ground is violet**, the thing turns that way by itself, and the hand says what it pays. The second letter pulled at nothing: 150 guests in eight days, with 117 there and
+$67M; since then the date comes nearer the further ahead he is, with no step in it (the table is measured with that). The film crew's day was no question either: $6M against $1.5M, with no letter due.
 
 The zoo's asks were measured and left as they are: the good builder meets them two or three days early, but each has to be built for (the third asks twice what stands there as it is opened), and what each
 letter brings depends on the one before.
