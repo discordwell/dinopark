@@ -135,7 +135,11 @@ export function createLineHand(host: OneRideHost): LineHand {
     if (!draft.closed) return
     const { posts, closed, of } = draft
     const id = of?.id ?? host.park().nextId
-    if (!host.act({ type: 'line', do: 'lay', id: of?.id ?? null, posts, ring: closed === 'ring' })) { if (!of) card = 'drawn'; return }
+    if (!host.act({ type: 'line', do: 'lay', id: of?.id ?? null, posts, ring: closed === 'ring' })) {
+      // What was added to a standing line stays in the hand, all of it but the post that ended it: it had been left lying as "Your drawing" and was wiped by the click to see it (day-4, 2026-12-26).
+      if (of) { draft = { ...draft, closed: null, posts: closed === 'ring' ? posts : posts.slice(0, -1) }; inHand = true; aimKey = '' } else card = 'drawn'
+      return
+    }
     host.play('ui.cash')
     if (!of) draft = { ...NOTHING_HELD, closed: null }
     leave()
@@ -224,7 +228,7 @@ export function createLineHand(host: OneRideHost): LineHand {
     if (!a || a.fault) return host.play('ui.refuse')
     const posts = [...draft.posts, ...a.add], priceM = drawnPriceM(host.park(), posts, a.closes === 'ring', draft.of), paid = priceM <= host.cashM() + 1e-9
     // What is added to a standing line waits in the hand for the money, not on the ground.
-    if (a.closes && draft.of && !paid) return host.play('ui.refuse')
+    if (a.closes && draft.of && (!paid || does(host.park(), posts, a.closes === 'ring').no)) return host.play('ui.refuse')
     draft = { ...draft, posts, closed: a.closes, next: a.closes || draft.next === 'station' || draft.next === 'glass' ? 'low' : draft.next }
     aimKey = ''
     if (a.closes || a.station) host.play('build.station')

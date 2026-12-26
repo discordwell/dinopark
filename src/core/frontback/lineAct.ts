@@ -100,15 +100,18 @@ export function cableFault(park: FbPark, a: LinePost, b: LinePost): Refusal | nu
   return null
 }
 
-/** The first thing wrong with a whole line, or null. */
+/** The first thing wrong with a whole line, or null. What stands of it already and stays as it is was asked about when it was laid, and is not asked about again: a lane laid under it since is not the line's fault. */
 export function lineFault(park: FbPark, posts: readonly LinePost[], ring: boolean, own = -1): Refusal | null {
   if (posts[0]?.what !== 'station' || (!ring && posts.at(-1)?.what !== 'station') || posts.length < (ring ? 3 : 2)) return { code: 'half-line' }
+  const was = own < 0 ? null : lineById(park, own) ?? null, next = (of: readonly LinePost[], i: number, round: boolean): LinePost | undefined => of[i + 1] ?? (round ? of[0] : undefined)
+  const stands = (a: LinePost, b: LinePost): boolean => was !== null && was.posts.some((p, i) => { const q = next(was.posts, i, was.ring); return q !== undefined && ((same(p, a) && same(q, b)) || (same(p, b) && same(q, a))) })
   for (let i = 0; i < posts.length; i++) {
     const fault = postFault(park, posts[i]!, own, posts.slice(0, i))
     if (fault) return fault
   }
   for (let i = 0; i < (ring ? posts.length : posts.length - 1); i++) {
     const a = posts[i]!, b = posts[(i + 1) % posts.length]!
+    if (stands(a, b)) continue
     if (!reaches(a, b)) return { code: 'span', cell: postCells(b)[0]! }
     const fault = cableFault(park, a, b)
     if (fault) return fault
