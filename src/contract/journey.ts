@@ -83,7 +83,13 @@ export interface Laying {
 }
 
 /** A battery lamp left burning by a pushchair on its side; a set somebody left playing; a flare that has just been lit; a balloon under the one lamp that stands alone. */
-export type FindKind = 'lamp' | 'radio' | 'flare' | 'balloon'
+export type FindKind = 'lamp' | 'radio' | 'flare' | 'balloon' | StillKind | 'brood'
+/**
+ * R386: what lies at a light out by a road of the night (src/core/journey/atLights.ts): something somebody left a minute ago, still going, that stops as he comes to it; and `brood`: small ones asleep in the
+ * warmth under it, who run.
+ */
+export const STILL_KINDS = ['bicycle', 'kettle', 'swing', 'telephone', 'raincoat', 'telescope', 'easel', 'gramophone', 'tap', 'kite'] as const
+export type StillKind = (typeof STILL_KINDS)[number]
 export interface Find {
   readonly kind: FindKind
   readonly at: Vec2
@@ -218,6 +224,10 @@ export interface RoadLevel {
   /** What stops a jeep on each arm, by the arm's place in `lines`: it does not go the whole road (R340). */
   readonly blocks: readonly RoadBlock[]
   readonly posts: readonly RoadPost[]
+  /** R386: what its tall things are. Absent: a road from before. */
+  readonly labels?: readonly RoadLabel[]
+  /** R386: the arms' names where they part. Absent: it does not part. */
+  readonly turns?: readonly RoadTurn[]
   /** R381: the entrances of his areas that the night does not go through. */
   readonly shut?: readonly ShutGate[]
   /** What lies past the town's gate, on the road that goes to it (R355). */
@@ -245,6 +255,18 @@ export interface TownEnd {
   readonly lamp: Vec2
   /** Where each of his men stands by the lamp, by roster place. */
   readonly stand: readonly Vec2[]
+}
+
+/** R386: a keepers' board at the foot of a tall thing by the road, that says what it is: along the road one way (`to`, as an entity's facing), read from it. */
+export interface RoadLabel { readonly at: Vec2; readonly to: number; readonly text: string }
+
+/** R386: the name of an arm's end in lit letters at the arm's mouth, turned (`yaw`, as an entity's) to whoever comes to the fork: half as wide as it stands, and how far to the right of him it reaches. */
+export interface RoadTurn {
+  readonly arm: number
+  readonly at: Vec2
+  readonly yaw: number
+  readonly half: number
+  readonly to: number
 }
 
 /** A signpost by the road: a board for each of `arms` (their places in `lines`) and one back the way he came. */

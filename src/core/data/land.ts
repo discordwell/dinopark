@@ -15,6 +15,8 @@ export const LAND = {
   swell: { rise: 1.9, every: 12, level: 4 },
   /** A keepers' road: half its width, and the longest it is dug (metres of price); where none that wide fits, a passage half as wide and not so long; then a court of the gate's own with steps. */
   lane: { half: 2.5, most: 260, narrow: { half: 1.2, most: 60 } },
+  /** R386, on the night across the island: what stands in it stands along its wall, so far off that, and all of it is boxes so deep to each side of their middle (bales are too deep for a lane); none so near a mouth that opens in it; and one post at its walls' foot every so many metres, by turns, so far in from the wall. */
+  laneSide: { gap: 0.1, deep: 0.58, mouth: 2.9, posts: 5, post: 0.14 },
   /** The ways up out of a yard: half their width and how long, the first that fits. `along` a keepers' road longer than `from`: steps from `first` metres of its gate, then each `every`, none within `yard` metres of the yard and its own; looked for every `step`. */
   flight: { ramp: { half: 2.6, metres: [12, 9.5, 7.5] }, steps: { half: 1.15, /** A court's own, where no others go. */ narrow: 0.6, metres: [5.4, 4.4, 3.6] }, along: { from: 30, first: 9, every: 28, yard: 15, step: 2 } },
   /**

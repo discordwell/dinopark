@@ -12,7 +12,7 @@ import { gateParted } from '../breach/gateWay.ts'
 import { lampsOut, leavesGive, leavesOpen, leavingFade, leavingFor } from '../breach/gateLeave.ts'
 import { townBlack } from '../breach/townRoad.ts'
 import { rackAt } from '../breach/power.ts'
-import { LESSON, LOCKDOWN, lockdownLine, MAP_LIE, PLACE_SIGNS, RADIO } from '../data/mapNight.ts'
+import { BEARINGS, LESSON, LOCKDOWN, lockdownLine, MAP_LIE, PLACE_SIGNS, RADIO } from '../data/mapNight.ts'
 import { ZONE_NAME } from '../data/room.ts'
 import { isleSheetOf } from '../paper/isle.ts'
 import { LEG_GATE } from '../data/journey.ts'
@@ -74,9 +74,12 @@ const signName = (s: Pick<WaySign, 'place' | 'name'>): string | null => s.name ?
 /** R203 (J): how far every ring reaches on the ground to each side of its middle, site cells (PLACE_SIGNS.ringMetres). */
 const radiusOf = (level: BreachLevel): { readonly radius?: number } => (PLACE_SIGNS.ringMetres === null ? {} : { radius: PLACE_SIGNS.ringMetres / level.cellWorldMetres })
 
-/** R354 (two playtesters: "I do not know which way along the road I walk"): what the pen's ring on the island's sheet is drawn from. */
-const penOnRoad = ({ road }: BreachLevel, from: string, at: Vec2, { off }: MapNight['bearings'], drawn: ReturnType<typeof drawnBearings>): Pick<NonNullable<MapNightView['isle']>, 'pen'> =>
-  road === undefined ? {} : { pen: { from, to: road.spec.to, lines: road.lines, fork: road.fork, at, radius: drawn.radiusMetres, share: off.share, angle: off.angle, yaw: drawn.yaw, halfAngle: drawn.halfAngle } }
+/**
+ * R354 (two playtesters: "I do not know which way along the road I walk"): what the pen's ring on the island's sheet is drawn from. R386 (far-7: "its arrow points another way each time ... 60 to
+ * 100 degrees wrong"): between two areas its arrow is the way he looks, as true as he can draw it; how wide it is says how sure he is.
+ */
+const penOnRoad = ({ road }: BreachLevel, from: string, { at, yaw }: BreachState['player'], { off }: MapNight['bearings'], drawn: ReturnType<typeof drawnBearings>): Pick<NonNullable<MapNightView['isle']>, 'pen'> =>
+  road === undefined ? {} : { pen: { from, to: road.spec.to, lines: road.lines, fork: road.fork, at, radius: drawn.radiusMetres, share: off.share, angle: off.angle, yaw, halfAngle: Math.min(drawn.halfAngle, (BEARINGS.offRoadDegrees * Math.PI) / 180) } }
 
 /** MapView.way: the fan from the circle's centre, the rings, the points of interest while shown, the lesson on this raise. */
 export function mapNightViewOf(act: BreachAct): MapNightView | undefined {
@@ -117,7 +120,7 @@ export function mapNightViewOf(act: BreachAct): MapNightView | undefined {
     pointsAsked: night.pointsAsked === true,
     ways: (level.way.opened ?? []).map((o) => ({ x: o.at.x / m, y: o.at.z / m })),
     blocks: paperBlocks(level, act.park),
-    ...(act.journey === undefined ? {} : { isle: { sheet: isleSheetOf(act.journey), done: act.journey.done, came: b.leaving !== undefined && level.road?.town !== undefined ? [...act.journey.seen, 'town'] : act.journey.seen, on: level.road !== undefined, ...penOnRoad(level, act.journey.seen.at(-1)!, b.player.at, night.bearings, drawn) } }),
+    ...(act.journey === undefined ? {} : { isle: { sheet: isleSheetOf(act.journey), done: act.journey.done, came: b.leaving !== undefined && level.road?.town !== undefined ? [...act.journey.seen, 'town'] : act.journey.seen, on: level.road !== undefined, ...penOnRoad(level, act.journey.seen.at(-1)!, b.player, night.bearings, drawn) } }),
   }
 }
 

@@ -153,4 +153,31 @@ describe('how it leaves off', () => {
       on.forEach((k, i) => { if (i > 0) expect(k).toBeGreaterThanOrEqual(on[i - 1]! - 1) })
     }
   }, 60_000)
+
+  it('comes nearer to one who creeps on, or gives him up: never the same sniff behind him at the same faintness (far-7)', () => {
+    only('trails')
+    const soft = (q: Spot): boolean => shutIn(level, q) === 0 && !['paving', 'planks', 'water', 'gravel'].includes(footingOf(level, q, q.y)) && fitsAt(worldOf(level), q, q.y, 0.5, HEIGHTS.you.stand)
+    let seen = 0, came = 0
+    for (const r of level.prowl!.rounds) for (const from of [r.home, ...r.places.map((x) => x.at)]) for (let k = 0; k < 16 && seen < 6; k++) {
+      const way = Array.from({ length: 46 }, (_, m) => spot({ x: from.x + Math.sin((k * Math.PI) / 8) * m, z: from.z + Math.cos((k * Math.PI) / 8) * m }))
+      if (!way.every(soft) || way.some((q, m) => m > 0 && Math.abs(q.y - way[m - 1]!.y) > 0.5)) continue
+      // It lost him where he set out; he is fourteen metres on, and creeps on as fast as it comes with its stops.
+      let a = lost({ at: way[0]!, way }), told = 0
+      const walked = (t: number): number => Math.min(45, 14 + (t * 1.3) / TICK_HZ), gaps: number[] = []
+      for (let t = 0; t < 60 * TICK_HZ; t++) {
+        const at = way[Math.floor(walked(t))]!
+        const act = stepNight({ ...a, breach: { ...a.breach, player: { ...a.breach.player, at: { x: at.x, z: at.z }, feet: at.y, yaw: yawOf(way[0]!, way.at(-1)!) }, trail: way.slice(0, Math.floor(walked(t)) + 1).map((q, seq) => ({ seq, at: { x: q.x, z: q.z } })) } }, { ...IDLE, crouch: true })
+        a = act.act
+        for (const e of act.events) if (e.kind === 'prowl' && e.pack === pack && e.what === 'sniff') { gaps.push(distance(e.at, at)); told++ }
+        if (mind(a).knows !== 'ending') break
+      }
+      if (told === 0) continue
+      seen++
+      // Of any three sniffs running, one is nearer than the first by more than a pace or two.
+      gaps.forEach((d, n) => { if (n >= 2) expect(Math.min(d, gaps[n - 1]!), gaps.map((g) => g.toFixed(0)).join(' ')).toBeLessThan(gaps[n - 2]! - 2) })
+      if (gaps.at(-1)! <= E.comesMetres + 4) came++
+    }
+    expect(seen).toBeGreaterThan(1)
+    expect(came).toBeGreaterThan(0)
+  }, 60_000)
 })

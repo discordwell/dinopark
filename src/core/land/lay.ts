@@ -7,6 +7,7 @@
  */
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { PenId } from '../../contract/ids.ts'
+import * as exact from '../geom/exactMath.ts'
 import type { LandCharacter, LandLevel, LandRun, LandWay, LandZone, LandStand } from '../../contract/land.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { ParkState } from '../../contract/park.ts'
@@ -92,6 +93,40 @@ export function passable(land: LandLevel): LandLevel {
     }),
   }
 }
+/**
+ * R386 (playtest far-7, 2067 to 2108: "so dark that I walked my face into crates and walls again and again ... Felt clumsy, not frightening. Worst stretch"): what stands in a keepers' lane stood across it, from its
+ * wall to a hand's breadth short of its middle, by turns from either side. On the night across the island it stands along the wall, so that whoever keeps to the middle meets nothing; none stands
+ * where a way up, a drain or a gate opens; and along the foot of its walls stand the road's own painted posts, which give back the little light he has and show which way it runs.
+ */
+export function clearLanes(land: LandLevel): LandLevel {
+  const lanes = land.ways.filter((w) => w.kind === 'road' && w.id.startsWith('road:') && w.half >= LAND.lane.half), K = LAND.laneSide
+  if (lanes.length === 0) return land
+  const mouths = [...land.ways.filter((w) => w.kind === 'steps' || w.id.startsWith('ramp:') || w.id.startsWith('ditch:')).flatMap((w) => [w.at[0]!, w.at.at(-1)!]).map(([x, z]) => ({ x, z })), ...land.crossings.filter((c) => c.kind === 'pipe').flatMap((c) => [c.a, c.b]), ...land.level]
+  const stands = land.stands.flatMap((s): LandStand[] => {
+    const w = lanes.find((q) => s.id.startsWith(`${s.kind}:${q.id}:`))
+    if (w === undefined || (s.kind !== 'crates' && s.kind !== 'stack')) return [s]
+    const on = onWay(w, s.at), off = distance(on, s.at), out = off < 1e-6 ? { x: 1, z: 0 } : scale(sub(s.at, on), 1 / off), deep = K.deep
+    const at = add(on, scale(out, w.half - deep - K.gap))
+    return mouths.some((p) => distance(p, at) < K.mouth) ? [] : [{ ...s, kind: 'crates', radius: K.deep, half: s.kind === 'stack' ? 0.8 : 0.5, at, yaw: exact.atan2(-out.x, -out.z) }]
+  })
+  const stakes = lanes.flatMap((w) => {
+    const out: { at: Vec2; yaw: number }[] = []
+    let left: number = K.posts / 2, hand = 1
+    for (let i = 0; i + 1 < w.at.length; i++) {
+      const [ax, az] = w.at[i]!, [bx, bz] = w.at[i + 1]!, l = distance({ x: ax, z: az }, { x: bx, z: bz })
+      if (l < 0.01) continue
+      const u = { x: (bx - ax) / l, z: (bz - az) / l }
+      for (; left < l; left += K.posts, hand = -hand) {
+        const at = { x: ax + u.x * left - u.z * hand * (w.half - K.post), z: az + u.z * left + u.x * hand * (w.half - K.post) }
+        if (mouths.every((p) => distance(p, at) > K.mouth) && stands.every((s) => distance(s.at, at) > s.radius + (s.half ?? 0) + 0.3) && lanes.every((o) => o === w || alongWay(o, at.x, at.z).d > o.half)) out.push({ at, yaw: exact.atan2(u.x, u.z) })
+      }
+      left -= l
+    }
+    return out
+  })
+  return { ...land, stands, stakes: [...(land.stakes ?? []), ...stakes] }
+}
+
 /** The nearest place of a way's middle. */
 function onWay(w: LandWay, p: Vec2): Vec2 {
   let best = { d: Infinity, at: p }
@@ -291,7 +326,7 @@ export function landColliders(level: BreachLevel, land: LandLevel): Collider[] {
       const y = foot(s.at), rise = standLies((x, z) => foot({ x, z }), s)
       standBodies(s).flatMap((p) => lengthsOf(p.shape, rise).map((shape) => ({ ...p, shape }))).forEach((p, i) => {
         const mid = middleOf(p.shape), by = y + rise(mid.x, mid.z), top = p.to ?? s.top
-        out.push(body(i === 0 ? s.id : `${s.id}#${p.name ?? ''}${i}`, p.shape, s.at, top, top > 0 ? { band: { from: by + (p.from ?? -0.5), to: by + top }, ...(s.kind === 'bed' && s.look === undefined ? { top: by + BED_RIM } : {}) } : {}))
+        out.push(body(i === 0 ? s.id : `${s.id}#${p.name ?? ''}${i}`, p.shape, s.at, top, top > 0 ? { band: { from: by + (p.from ?? -0.5), to: by + top }, ...(p.through === true ? { blocksSight: false } : {}), ...(s.kind === 'bed' && s.look === undefined ? { top: by + BED_RIM } : {}) } : {}))
       })
     }
   }
@@ -303,6 +338,9 @@ export function landColliders(level: BreachLevel, land: LandLevel): Collider[] {
       const inward = scale({ x: r.b.x - r.a.x, z: r.b.z - r.a.z }, Math.min(0.49, (r.half - 0.1) / distance(r.a, r.b)))
       out.push(body(r.id, { kind: 'wall', a: add(r.a, inward), b: add(r.b, scale(inward, -1)), thickness: r.half * 2 }, mid, r.top))
     }
+    // R386: where a road's land ends.
+    if (r.kind === 'crag') out.push(body(r.id, { kind: 'wall', a: r.a, b: r.b, thickness: r.half * 2 }, mid, r.top, { band: { from: -9, to: foot(mid) + r.top } }))
+    if (r.kind === 'wire' || r.kind === 'deep') out.push(body(r.id, { kind: 'wall', a: r.a, b: r.b, thickness: r.half * 2 }, mid, 0, { blocksSight: false }))
     if (r.kind === 'rail') out.push(post(`${r.id}:a`, r.a, 0.18), post(`${r.id}:b`, r.b, 0.18))
     if (r.kind === 'slip') out.push(body(r.id, { kind: 'wall', a: r.a, b: r.b, thickness: 0.2 }, mid, r.top, { blocksSight: false, lets: 'person' }))
   }
