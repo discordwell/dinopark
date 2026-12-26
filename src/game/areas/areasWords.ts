@@ -412,7 +412,7 @@ export const SAY = {
   guards: 'Guards, fences',
   guardsGo: 'Send them home',
   billsTake: (m: number, hour: number): string => `The bills at ${hour}:00 take ${money(m)}, more than this leaves`,
-  leaseIs: (m: number, share: number, over: number): string => `$${m}M, and ${Math.round(share * 100)}% of what comes in over $${over}M: it moves with every guest`,
+  leaseIs: (m: number, share: number, over: number, rich: number, more: number): string => `$${m}M, ${Math.round(share * 100)}% of what comes in over $${over}M, and ${Math.round(more * 100)}% over $${rich}M`,
   /** Under the bills, once a day has brought so much that the lease has its share (day-4, D145, D150: $17M gone on an afternoon, "do not know where"); and by the assistant, the first time. */
   leaseNow: 'The lease’s share',
   leaseFirst: (over: number, share: number): string => `More than $${over}M has come in today. Of the rest ${Math.round(share * 100)}% goes to the lease, until we own the town.`,
