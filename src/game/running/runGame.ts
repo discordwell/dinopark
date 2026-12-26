@@ -28,7 +28,7 @@ import { rodeIn } from '../../core/running/ride.ts'
 import { stationBy } from '../../core/frontback/lineAct.ts'
 import { drawsOf, gateOf, walkTo, wayTo } from '../../core/running/sights.ts'
 import { animalView, askView, betweenAsks, billRows, byNow, calendarOf, closingView, crossedOut, gateSays, guestSays, handSays, keeperIn, offerView, pathSays, shortOf, thoughtSays, threatView, threatensView, wellOf, whyToday, type Says } from '../../core/view/runView.ts'
-import { NO_ROOM, BACK_HOME, CLOSING_LINE, FENCE_HELD, FIRST_STAR_IS, IS_OUT, LAB_CLICKED, LAND_BACK, LANES_COME, LANES_PAID, NOBODY_ASKS, LOBBY_SAYS, PASS, POINTED, RUN_FIRST, RUN_NEED, SALE_FIRST, SEALED, SALE_SAYS, SOLD, STAMP_UNDER, THREAT_IS, THREAT_POINTED, WITH_THE_POST, asName, namesOf } from '../../core/view/runWords.ts'
+import { NO_ROOM, BACK_HOME, CLOSING_LINE, FENCE_HELD, FIRST_STAR_IS, IS_OUT, KIN, LAB_CLICKED, LAND_BACK, LANES_COME, LANES_PAID, NOBODY_ASKS, LOBBY_SAYS, PASS, POINTED, RUN_FIRST, RUN_NEED, SALE_FIRST, SEALED, SALE_SAYS, SOLD, STAMP_UNDER, THREAT_IS, THREAT_POINTED, WITH_THE_POST, asName, namesOf } from '../../core/view/runWords.ts'
 import { bestTurn, litFor } from '../../core/view/bestTurn.ts'
 import { COUNCIL_SAYS, LETTER_WAITS, closingSays, type Told } from '../../core/view/councilView.ts'
 import { councilOf } from '../../core/running/council.ts'
@@ -1492,6 +1492,9 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     }
     // What the pictures over their heads are, once, as the first of them has liked what it saw (day-3: "the hearts above guests", never clear by day 5).
     if (!saidOnce.has('heart') && run.parties.some((p) => p.thought === 'lovely') && silent()) once('heart', RUN_FIRST.heart, FB_VIEW.reactSeconds)
+    // Two of a kind in sight of each other, as they first do it where he sees them.
+    const pair = saidOnce.has('kin') ? undefined : animals.called().find((c) => c.to !== undefined && screen.screenOf(c.x, c.z)), [caller, heard] = [pair?.pen, pair?.to].map((id) => penById(run.park, id ?? -1))
+    if (caller && heard && silent()) once('kin', KIN.first(caller.name, heard.name), FB_VIEW.reactSeconds * 1.6)
     // Who is about to try its fence is said aloud, once for each, with what would hold it, when nothing else is being said (R332).
     if (ofDay(run.tick) > GATE_FROM && ofDay(run.tick) < GATE_TO && !run.escape && silent()) {
       const t = threatView(run, quiet)

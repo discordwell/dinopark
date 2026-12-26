@@ -2,7 +2,7 @@
  * How the zoo's animals live in their pens while it runs (R270), drawn only: no rule reads it. Each has its own day: it
  * grazes or prowls, drinks at its pool, rests by its trees, comes over when a crowd stands at its platform and calls to
  * them, trots to its rack when the keepers bring the feed, walks up and down its back fence when nobody does, looks out over
- * its fence while it is the next to go for it (R387), and sleeps through the night. What it is about is said on its card, so what a player reads is what he sees it do.
+ * its fence while it is the next to go for it, calls over the rail to another of its kind that it can see and is answered (R387), and sleeps through the night. What it is about is said on its card, so what a player reads is what he sees it do.
  */
 import { habitatPlaces } from '../../assets/looks/brochure/assets/ground.exhibit.ts'
 import type { ClipName } from '../../contract/asset-names.ts'
@@ -10,7 +10,8 @@ import { along } from '../../core/data/genes.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import { WILD } from '../../core/data/control.ts'
 import type { SceneryKind } from '../../core/data/scenery.ts'
-import { penEnds, sideOf, xOf, yOf, type FbPark, type FbPen } from '../../core/frontback/park.ts'
+import { kinOf } from '../../core/frontback/looksOver.ts'
+import { penById, penEnds, sideOf, xOf, yOf, type FbPark, type FbPen } from '../../core/frontback/park.ts'
 import { middleOf } from '../../core/frontback/pieces.ts'
 import { furnitureOf, railOf } from '../../core/frontback/scenery.ts'
 import { hourAt } from '../../core/running/clock.ts'
@@ -28,9 +29,9 @@ export interface Life {
   /** Everyone `seconds` of the zoo's life on. `trains`: those that run now, the empty one by the page's own time (`page`). `over`: whom THREAT names, while they can go for their fence at any hour. */
   frame(run: Run, seconds: number, trains?: readonly TrainNow[], page?: number, glass?: readonly GlassNow[], over?: readonly number[]): Map<string, AnimalPose>
   /** What it is about, and whether it is still on its way to it. */
-  doing(pen: number): { readonly what: Doing; readonly there: boolean } | null
-  /** Animals that called to their platform in this frame. */
-  called(): readonly { readonly pen: number; readonly x: number; readonly z: number }[]
+  doing(pen: number): { readonly what: Doing; readonly there: boolean; readonly to?: number } | null
+  /** Animals that called to their platform in this frame, or to the one of their kind in the pen `to`. */
+  called(): readonly Called[]
   /** One goes for its electric fence, which holds (core/running/escapes.ts): there, in shares of its pen's side, where the page can say which of `sidesSeen` is clear of the names. */
   tries(pen: number, there?: Place): void
   /** Where a fence threw one back in this frame. */
@@ -41,6 +42,7 @@ export interface Life {
   knocks(): readonly Knock[]
 }
 
+interface Called { readonly pen: number; readonly x: number; readonly z: number; readonly to?: number }
 /** A place in a pen, in shares of its side. */
 export interface Place { readonly x: number; readonly z: number }
 /** Places along the two fences the plan is seen from, the south and the east: behind the others one sees a spark and nobody. */
@@ -56,6 +58,8 @@ const TURNS_BY = 2.6
 const CROWD = 8
 /** How often one that THREAT names turns from anything else to its fence. */
 const GAZES = 0.65
+/** How often one that sees another of its kind turns to it; what can be left for an answer; and the seconds either stands there, who calls first the longer. */
+const HAILS = 0.16, LEAVES: readonly Doing[] = ['grazes', 'prowls', 'drinks', 'rests', 'scratches', 'shows', 'gazes', 'tramps'], CALLS = { first: 11, answer: 6 }
 /** A keeper's round is a fresh meal for this long, in seconds. */
 const MEAL = 14
 /** The hours it is up. */
@@ -81,6 +85,9 @@ interface Animal {
   tryAt?: Place
   /** It is one of those that THREAT names. */
   over?: boolean
+  /** The pen of the one it calls to, and whether that one called first. */
+  to?: number
+  answers?: boolean
 }
 
 const M = CELL_WORLD_METRES
@@ -97,7 +104,7 @@ const hunts = (p: FbPen): boolean => WILD[p.species].nature === 'hunter' || WILD
 export function createLife(): Life {
   const all = new Map<number, Animal>(), beside = createBeside(), atGlass = createAtGlass()
   let time = 0
-  let called: { pen: number; x: number; z: number }[] = [], sparks: { pen: number; x: number; z: number }[] = []
+  let called: Called[] = [], sparks: { pen: number; x: number; z: number }[] = []
   const inside = (v: number): number => Math.min(1 - EDGE, Math.max(EDGE, v))
 
   /** A place in the pen, as shares of its side, turned to what it is about. */
@@ -134,6 +141,7 @@ export function createLife(): Life {
     const r = a.rng, places = habitatPlaces(p.species, p.id)
     a.last = a.doing
     a.doing = doing
+    a.there = false
     a.calls = 0
     const ends = penEnds(p)
     const own = OWN[doing], thing = own ? set(park, p, own.kind) : null
@@ -156,6 +164,15 @@ export function createLife(): Life {
         const span = sideOf(p) * M, by = (v: number): number => Math.min(1 - BY_THE_FENCE, Math.max(BY_THE_FENCE, v))
         a.goal = { x: (xOf(p.corner) * M) + by(g.x) * span, z: (yOf(p.corner) * M) + by(g.z) * span, facing: Math.atan2(g.x - by(g.x), g.z - by(g.z)) }
         a.left = 6 + r.next() * 5
+        break
+      }
+      // By its fence where the line to the other's pen leaves its own.
+      case 'hails': {
+        const q = penById(park, a.to ?? -1), span = sideOf(p) * M, x0 = xOf(p.corner) * M, z0 = yOf(p.corner) * M
+        if (!q) { a.goal = null; a.left = 1; break }
+        const dx = (xOf(q.corner) + sideOf(q) / 2) * M - x0 - span / 2, dz = (yOf(q.corner) + sideOf(q) / 2) * M - z0 - span / 2, k = (0.5 - BY_THE_FENCE) / Math.max(Math.abs(dx), Math.abs(dz), 1)
+        a.goal = { x: x0 + (0.5 + dx * k) * span, z: z0 + (0.5 + dz * k) * span, facing: Math.atan2(dx, dz) }
+        a.left = a.answers ? CALLS.answer : CALLS.first
         break
       }
       case 'stung': {
@@ -200,6 +217,8 @@ export function createLife(): Life {
     if (hungry && (a.last !== 'paces' || a.rng.next() < 0.7)) return 'paces'
     if (a.over && !hungry && a.doing !== 'gazes' && a.rng.next() < GAZES) return 'gazes'
     if (looking >= CROWD && a.doing !== 'shows' && a.rng.next() < 0.75) return 'shows'
+    const kin = a.doing === 'hails' ? undefined : kinOf(run.park).get(p.id)
+    if (kin && a.rng.next() < HAILS) { a.to = kin[Math.floor(a.rng.next() * Math.min(2, kin.length))]!; a.answers = false; return 'hails' }
     // As it was born: a fierce one is up and about, along its fence and back; a gentle one goes to whoever is there.
     const temper = along(p.genes, 'temper')
     if (temper > 0 && a.rng.next() < 0.28 * temper) return 'tramps'
@@ -219,6 +238,7 @@ export function createLife(): Life {
       case 'eats':
       case 'grazes': return 'eat'
       case 'gazes': return small ? 'listen' : 'idle'
+      case 'hails':
       case 'shows': return a.calls > 0 ? 'warn' : small ? 'listen' : 'idle'
       case 'prowls': return small ? 'sniff' : 'idle'
       case 'sleeps': return small ? 'sleep' : p.species === 'gallimimus' ? 'stunned' : 'stunHold'
@@ -291,7 +311,7 @@ export function createLife(): Life {
         if (want && want !== a.doing) begin(a, park, p, want)
         const { goal } = a
         const dx = goal ? goal.x - a.x : 0, dz = goal ? goal.z - a.z : 0, d = Math.hypot(dx, dz)
-        const step = (a.doing === 'tries' ? CHARGES : a.doing === 'stung' ? CHARGES * 0.7 : a.doing === 'eats' || a.doing === 'paces' || a.doing === 'tramps' || a.doing === 'gazes' ? TROTS : WALKS) * (1 + 0.14 * along(p.genes, 'temper')) * seconds
+        const step = (a.doing === 'tries' ? CHARGES : a.doing === 'stung' ? CHARGES * 0.7 : a.doing === 'eats' || a.doing === 'paces' || a.doing === 'tramps' || a.doing === 'gazes' || a.doing === 'hails' ? TROTS : WALKS) * (1 + 0.14 * along(p.genes, 'temper')) * seconds
         const turnTo = (to: number): void => {
           const by = Math.atan2(Math.sin(to - a!.facing), Math.cos(to - a!.facing)), most = TURNS_BY * seconds
           a!.facing += Math.max(-most, Math.min(most, by))
@@ -310,7 +330,13 @@ export function createLife(): Life {
           if (a.doing === 'shows' && a.calls === 0 && a.left < 4.5) {
             a.calls = 1
             called.push({ pen: p.id, x: a.x, z: a.z })
-          } else if (a.calls > 0 && a.left < 2.2) a.calls = -1
+          } else if (a.doing === 'hails' && a.calls === 0 && a.left < (a.answers ? CALLS.answer : CALLS.first) - 1) {
+            a.calls = 1
+            called.push({ pen: p.id, x: a.x, z: a.z, ...(a.to === undefined ? {} : { to: a.to }) })
+            // And the other comes to its own fence and calls back.
+            const q = a.answers ? undefined : penById(park, a.to ?? -1), b = q && all.get(q.id)
+            if (q && b && LEAVES.includes(b.doing) && !run.shut.has(q.id)) { b.to = p.id; b.answers = true; begin(b, park, q, 'hails') }
+          } else if (a.calls > 0 && a.left < (a.doing === 'hails' ? (a.answers ? CALLS.answer : CALLS.first) - 3.3 : 2.2)) a.calls = -1
           clip = clipOf(a, p)
           // It rubs itself, to and fro.
           if (a.doing === 'scratches') { a.x += Math.sin(time * 5) * 0.9 * seconds; a.facing += Math.cos(time * 5) * 0.25 * seconds }
@@ -324,7 +350,7 @@ export function createLife(): Life {
       for (const id of all.keys()) if (!park.pens.some((p) => p.id === id)) all.delete(id)
       return poses
     },
-    doing: (pen) => { const a = all.get(pen); return a ? { what: a.doing, there: a.there } : null },
+    doing: (pen) => { const a = all.get(pen); return a ? { what: a.doing, there: a.there, ...(a.doing === 'hails' && a.to !== undefined ? { to: a.to } : {}) } : null },
     called: () => called,
     tries: (pen, there) => void tried.set(pen, there),
     sparks: () => sparks,

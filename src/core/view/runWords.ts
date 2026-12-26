@@ -171,6 +171,7 @@ export const DOING_SAYS: Readonly<Record<Doing, string>> = {
   paces: 'Pacing the back fence, hungry',
   tramps: 'Up and down its fence, head low',
   gazes: 'Looking out over its fence',
+  hails: 'Calling to another of its kind',
   sleeps: 'Asleep',
   hides: 'Keeping away from everybody',
   beside: 'Off after the train!',
@@ -200,6 +201,7 @@ export const RAIL_SAYS: Readonly<Record<Doing, readonly ((pen: string) => string
   shows: [() => 'It looked right at me!', (p) => `Hello, ${p}!`, () => 'It waved! With its tail.'],
   paces: [() => 'Up and down, up and down.', (p) => `Poor ${p}. When did it eat?`],
   tramps: [() => 'I would not go in there.', (p) => `${p} doesn’t like us.`],
+  hails: [() => 'Listen! There is an answer.', (p) => `Who is ${p} talking to?`, () => 'They know each other.'],
   gazes: [() => 'What is it looking at?', (p) => `${p}! We are over here!`, () => 'There is nothing over there.'],
   sleeps: [() => 'Shh.', () => 'It snores!'],
   hides: [(p) => `Where is ${p}?`, () => 'It doesn’t want to come out.'],
@@ -207,6 +209,19 @@ export const RAIL_SAYS: Readonly<Record<Doing, readonly ((pen: string) => string
   stung: [(p) => `Did you hear ${p}?`, () => 'So that is what the sign is for.'],
   beside: [(p) => `Go on, ${p}! Get them!`, () => 'It wants to win.', () => 'Did you see that?'],
 }
+
+/** Two of a kind, a pen each, in sight of one another (R387; day-5 had bought a second for company: "small disappointment: they live alone, each of them"). */
+export const KIN = {
+  /** In the hand, where one that stands would see it, and where none would. */
+  near: (names: string): string => `${names} would see it from here, and they would call to each other.`,
+  far: (name: string): string => `${name} would not see it from here.`,
+  /** On its card: what it is about, and that they do. */
+  calls: (name: string): string => `Calling to ${name}`,
+  goes: (name: string): string => `Off to its fence, for ${name}`,
+  sees: (names: string): string => `It sees ${names} from here, and they call to each other.`,
+  /** Aloud, once, as the first two do it where he can see them. */
+  first: (a: string, b: string): string => `${a} has seen ${b}. Now they call to each other over the rail.`,
+} as const
 
 /** The first star of the first animal, once: what it is for, and that there are two more (three players did not know what a letter was). */
 export const FIRST_STAR_IS = (pen: string): string => `Guests can see ${pen}: ★. Fed, and with a clear view, it will have three.`
