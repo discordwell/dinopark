@@ -39,8 +39,9 @@ describe.each([spec(1, 'landing', ['hatchery', 'stables', 'high']), spec(3, 'hat
     expect(new Set(stills).size).toBe(stills.length)
   })
 
-  it('it goes on till he comes, stops when he is there, and stays so', () => {
-    const f = finds.find((x) => x.kind !== 'brood')!, i = finds.indexOf(f), at = (d: number): Vec2 => ({ x: f.at.x + d * Math.sin(f.facing), z: f.at.z + d * Math.cos(f.facing) })
+  // 388: three that stopped one after another were foreseen; what the wind or the water moves goes on beside him.
+  it.each([['telephone', true], ['tap', false], ['kite', false]] as const)('%s goes on till he comes; it stops when he is there, and stays so: %s', (kind, stops) => {
+    const i = finds.findIndex((x) => x.kind !== 'brood'), f = { ...finds[i]!, kind }, level = { ...act.level, finds: finds.map((x, k) => (k === i ? f : x)) }, at = (d: number): Vec2 => ({ x: f.at.x + d * Math.sin(f.facing), z: f.at.z + d * Math.cos(f.facing) })
     const put = (a: BreachAct, p: Vec2): BreachAct => ({ ...a, breach: { ...a.breach, actors: a.breach.actors.map((x) => ({ ...x, mode: 'dead' as const })), player: { ...a.breach.player, at: p, feet: groundAt(level, p), underground: null, inside: null } } })
     const run = (a: BreachAct, seconds: number): { readonly act: BreachAct; readonly heard: ReadonlySet<string> } => {
       const heard = new Set<string>()
@@ -52,11 +53,11 @@ describe.each([spec(1, 'landing', ['hatchery', 'stables', 'high']), spec(3, 'hat
     expect([...far.heard]).toEqual([`still.${f.kind}`])
     expect(shown(far.act).clip).toBe('on')
     const near = run(put(far.act, at(2.2)), 4)
-    expect(near.heard.has('still.stops')).toBe(true)
-    expect(shown(near.act).clip).toBe('dead')
+    expect(near.heard.has('still.stops')).toBe(stops)
+    expect(shown(near.act).clip).toBe(stops ? 'dead' : 'on')
     const after = run(near.act, 8)
-    expect([...after.heard]).toEqual([])
-    expect(shown(after.act).clip).toBe('dead')
+    expect([...after.heard]).toEqual(stops ? [] : [`still.${kind}`])
+    expect(shown(after.act).clip).toBe(stops ? 'dead' : 'on')
   }, 60_000)
 })
 

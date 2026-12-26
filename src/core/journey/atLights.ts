@@ -1,7 +1,7 @@
 /**
  * R386 (playtest day-4, on foot along the north road, its nearest to stopping in the whole night: "a long dark walk where nothing happens and no light I walk to has anything in it (a grandstand, a digger, a
  * chimney) ... My road is full of things that look like something"): a light one walks to out there has something at it. Of 237 that burned on 24 roads 18 had, till 2026-12-26. Now something lies at
- * each that burns, on the side he comes from: what somebody left a minute ago, still going, which stops as he comes up to it (`StillKind`: five a road, none again on the next); a round; or small ones
+ * each that burns, on the side he comes from: what somebody left a minute ago, still going, and some of it stops as he comes up to it (`StillKind`: five a road, none again on the next); a round; or small ones
  * asleep in its warmth. Where nothing lies the lamp is dead. None of it is explained. From the road's spec and its ground alone. Pure.
  */
 import type { Find, FindKind, RoadLabel, RoadSpec, StillKind } from '../../contract/journey.ts'

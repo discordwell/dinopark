@@ -37,6 +37,8 @@ function burns(kind: FindKind, met: number | null, tick: number): number {
 const LEFT_LAMP = { at: [1.15, 0.75], turn: -2.4, over: [0.35, 0.5], high: 1.7, power: 2 } as const
 const leftLamp = (i: number, level: BreachLevel, f: { readonly at: Vec2; readonly facing: number }): EntityView => { const p = from(f.at, f.facing, LEFT_LAMP.at); return entity(`find:${i}:left`, 'prop.handlamp', v3(p.x, groundAt(level, p), p.z), { facing: f.facing + LEFT_LAMP.turn }) }
 const isStill = (k: FindKind): k is StillKind => (STILL_KINDS as readonly FindKind[]).includes(k)
+/** Whether it has stopped, he having come to it `met` seconds ago. */
+const stopped = (k: StillKind, met: number | null): met is number => met !== null && met >= FINDS.over[k] && AT_LIGHTS.stops.includes(k)
 
 /** R386: small ones asleep in the warmth under a lamp: how many, where each lies, and how it goes as he comes: two one way, two the other, each a breath after the last. */
 const BROOD = { lie: [[-0.55, 0.1], [0.05, -0.35], [0.5, 0.25], [-0.1, 0.55]], starts: 0.09, pace: 6.4, gone: 3.2 } as const
@@ -47,7 +49,7 @@ export function findEntities(level: BreachLevel, b: BreachState): EntityView[] {
     const put = (what: string, asset: EntityView['asset'], place: readonly [number, number], turn = 0, more: Parameters<typeof entity>[3] = {}, high = 0): EntityView => { const p = from(f.at, f.facing, place), e = entity(`find:${i}:${what}`, asset, v3(p.x, 0, p.z), { facing: f.facing + turn, ...more }), on = (x: number, z: number): number => groundAt(level, { x, z }); return STANDS.has(what) ? rested(on, e) : { ...e, at: { ...e.at, y: on(p.x, p.z) + high } } }
     const P = FIND_PLACES
     if (isStill(f.kind)) {
-      const over = met !== null && met >= FINDS.over[f.kind]
+      const over = stopped(f.kind, met)
       return [leftLamp(i, level, f), entity(`find:${i}:still`, 'prop.still', v3(f.at.x, groundAt(level, f.at), f.at.z), { facing: f.facing, variant: 2 * STILL_KINDS.indexOf(f.kind) + (over ? 1 : 0), clip: over ? 'dead' : 'on', clipTime: over ? met - FINDS.over[f.kind] : seconds })]
     }
     if (f.kind === 'brood') return [leftLamp(i, level, f), ...BROOD.lie.flatMap(([x, z], k): EntityView[] => {
@@ -91,9 +93,9 @@ export function findMoments(level: BreachLevel, b: BreachState, seconds: number)
     const beat = (every: number, sound: SoundCue['sound'], volume: number): OpeningMoment[] => { const k = Math.floor(seconds / every); return seconds - k * every < Math.min(WARNING.momentWindow, every) ? [{ key: `find:${i}:${k}`, cue: { sound, at, volume } }] : [] }
     const once = (when: number, sound: SoundCue['sound'], volume: number): OpeningMoment[] => (met !== null && met >= when && met < when + WARNING.momentWindow ? [{ key: `find:${i}:end`, cue: { sound, at, volume } }] : [])
     if (isStill(f.kind)) {
-      // It goes on till he is there; then it stops, and nothing else is heard.
+      // It goes on till he is there; then some of them stop, and nothing else is heard.
       const { every, metres } = AT_LIGHTS.heard[f.kind], over = FINDS.over[f.kind]
-      return met !== null && met >= over ? once(over, 'still.stops', 0.8) : d < metres ? beat(every, `still.${f.kind}`, 0.9) : []
+      return stopped(f.kind, met) ? once(over, 'still.stops', 0.8) : d < metres ? beat(every, `still.${f.kind}`, 0.9) : []
     }
     switch (f.kind) {
       case 'brood': return once(0, 'stir.small', 0.9)
