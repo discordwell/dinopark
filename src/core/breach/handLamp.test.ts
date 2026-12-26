@@ -97,8 +97,11 @@ describe('the hand lamp', () => {
       return most
     }
     const all = b.prowl!.flatMap((m) => [0, 1, 2, 3].map((k) => [false, true].map((away) => [false, true].map((on) => sure(m.pack, on, (k * Math.PI) / 2, away)))))
-    expect(all.filter(([[dark, lit]]) => lit! > dark! + 0.05).length).toBeGreaterThan(0)
-    for (const [[dark, lit], [darkAway, litAway]] of all as unknown as readonly (readonly [readonly [number, number], readonly [number, number]])[]) { expect(lit).toBeGreaterThanOrEqual(dark - 1e-9); expect(litAway).toBeCloseTo(darkAway, 6) }
+    // Each: looking at it, the lamp out and burning; looking away from it, out and burning.
+    const [at, off] = [all.map((x) => x[0]!), all.map((x) => x[1]!)]
+    expect(at.filter((x) => x[1]! > x[0]! + 0.05).length).toBeGreaterThan(0)
+    for (const x of at) expect(x[1]!).toBeGreaterThanOrEqual(x[0]! - 1e-9)
+    for (const x of off) expect(x[1]!).toBeCloseTo(x[0]!, 6)
   })
 })
 
