@@ -824,7 +824,7 @@ function standsWarned(level: BreachLevel, a: Actor, attention: ActorAttention, p
   return a.mode === 'stalk' && distance(a.at, shadowSpot(level, a, attention, player)) <= WARY.stoppedMetres
 }
 
-function actorEntity(level: BreachLevel, a: Actor, seconds: number, attention: ActorAttention | undefined, player: BreachState['player'], armed: boolean, companion: number, on: boolean, mind?: PairMind): EntityView {
+function actorEntity(level: BreachLevel, a: Actor, seconds: number, attention: ActorAttention | undefined, player: BreachState['player'], armed: boolean, companion: number, treads: boolean, mind?: PairMind): EntityView {
   const asset = actorAsset(a)
   let clip = (homeward(level, a) ? clipOf(asset, 'walk') : null) ?? clipOf(asset, ...MODE_CLIPS[a.mode]) ?? clipOf(asset, 'idle')
   // Looping clips run on the breach clock, offset per actor so a pack does not move in step.
@@ -874,7 +874,7 @@ function actorEntity(level: BreachLevel, a: Actor, seconds: number, attention: A
   const side = ((a.id % 2 === 0 ? 1 : -1) * WARY.sideDegrees * Math.PI) / 180
   const facing = wary ? toYou + side : warning || looking || call ? toYou : facingOfYaw(a.facing)
   // R231, R232: one of a prowling pair is drawn doing what it does, facing where the rules have it face, whether or not that is you.
-  const prowling = mind === undefined ? null : prowlPose(asset, a, mind, seconds, on)
+  const prowling = mind === undefined ? null : prowlPose(asset, a, mind, seconds, treads)
   // R351: at the glass of his tunnel, or in at a gap of it.
   const pane = panePose(level, asset, a, seconds, clipOf)
   const drawn = pane !== null ? { facing: facingOfYaw(a.facing), ...pane } : prowling ?? { facing, clip, clipTime }
@@ -906,7 +906,7 @@ function getsOn(b: Pick<BreachState, 'shotTrail'>, a: Actor): boolean {
 const TREADS: ReadonlySet<string> = new Set(['walks', 'goes', 'runs'])
 
 /** R232 (PROWL_LOOK): the pose of one of a prowling pair: what it does, or, sure of you, barking and running at you until it is near; null for its strike, drawn as any hunter's. */
-function prowlPose(asset: AssetName, a: Actor, mind: PairMind, seconds: number, on: boolean): { readonly facing: number; readonly clip: ClipName | null; readonly clipTime: number } | null {
+function prowlPose(asset: AssetName, a: Actor, mind: PairMind, seconds: number, treads: boolean): { readonly facing: number; readonly clip: ClipName | null; readonly clipTime: number } | null {
   const facing = facingOfYaw(a.facing)
   const since = (t: number): number => Math.max(0, seconds - t / TICK_HZ)
   if (mind.knows === 'coming') {
@@ -918,7 +918,7 @@ function prowlPose(asset: AssetName, a: Actor, mind: PairMind, seconds: number, 
   if (a.mode === 'dead') return null
   const p = a.prowl
   if (p === undefined) return { facing, clip: clipOf(asset, a.mode === 'feeding' ? 'eat' : 'walk'), clipTime: seconds + a.id * 0.37 }
-  if (!on && TREADS.has(p.does)) return { facing, clip: clipOf(asset, PROWL_LOOK.clips.listens) ?? clipOf(asset, 'idle'), clipTime: PROWL_LOOK.listensToSeconds }
+  if (!treads && TREADS.has(p.does)) return { facing, clip: clipOf(asset, PROWL_LOOK.clips.listens) ?? clipOf(asset, 'idle'), clipTime: PROWL_LOOK.listensToSeconds }
   const clip = clipOf(asset, PROWL_LOOK.clips[p.does]) ?? clipOf(asset, 'idle')
   const own = p.does === 'calls' ? PROWL_LOOK.callFromSeconds + since(p.since as number) : p.does === 'listens' ? Math.min(PROWL_LOOK.listensToSeconds, since(p.since as number)) : p.does === 'looks' || p.does === 'sniffs' ? since(p.since as number) : seconds + a.id * 0.37
   return { facing, clip, clipTime: own }
