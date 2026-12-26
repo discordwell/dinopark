@@ -1892,6 +1892,14 @@ function landing(b: BreachState): number {
   return deep * (t < LANDS.down ? t / LANDS.down : 1 - back * back * (3 - 2 * back))
 }
 
+/** The visitor center's round hall and its return arch keep the rain off (a player, 7097 to 7108: "it rains inside under the roof"): `building.visitor-center`'s own measures, metres from its middle. */
+const CENTER_ROOF = { hall: { z: -0.3, radius: 5.5 }, arch: { z: -11.7, deep: 1.2, wide: 9.9 } } as const
+function underTheCenter(level: BreachLevel, park: BreachAct['park'], p: Vec2): boolean {
+  if (level.road !== undefined || park.visitorCenter === null) return false
+  const c = cellsCentre(buildingCells('visitorCenter', park.visitorCenter), level.cellWorldMetres), x = p.x - c.x, z = p.z - c.z, { hall, arch } = CENTER_ROOF
+  return exact.hypot2(x, z - hall.z) <= hall.radius || (Math.abs(z - arch.z) <= arch.deep && Math.abs(x) <= arch.wide)
+}
+
 /** One of the night's animals as the frame has it, before the land and its birth are asked. */
 const entityOf = (level: BreachLevel, b: BreachState, a: Actor, seconds: number): EntityView => {
   const e = actorEntity(level, a, seconds, b.attention[a.id], b.player, b.armed, b.companion.seconds, getsOn(b, a), a.pack === null || a.busy !== undefined ? undefined : b.prowl?.find((x) => x.pack === a.pack))
@@ -2326,6 +2334,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   // Round sixteen (R132 (2), actors' 20:53Z: "the only shake a player ever feels is a member's: it says 'I was hit'"): the
   // camera shakes for a hit you take, never for one a man takes for you.
   const hurt = hurtOf(b)
+  const roofed = underRoof(level, b) || underTheCenter(level, act.park, b.player.at)
   const breathing = townBreath(level, b), rides = ridesIn(b)
   return {
     ...(rides === undefined ? {} : { rides }),
@@ -2336,8 +2345,8 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     entities: hurt.hurt ? entities.map((e) => (e.key === 'held:hands' || e.key === 'held:rifle' ? { ...e, variant: (e.variant === PISTOL_HELD.hands ? PISTOL_HELD.hands : 0) + HURT_HELD.variant } : e)) : entities,
     lamps: b.coasters === undefined ? lamps : lampsFromHigh(level, b, lamps),
     lighting: 'breachNight',
-    rain: !belowRoom(level, b) && !underRoof(level, b) && underGate(level, b) === null,
-    ...(!belowRoom(level, b) && (underRoof(level, b) || underGate(level, b) !== null) ? { roofed: true as const } : {}),
+    rain: !belowRoom(level, b) && !roofed && underGate(level, b) === null,
+    ...(!belowRoom(level, b) && (roofed || underGate(level, b) !== null) ? { roofed: true as const } : {}),
     hud,
     sounds: stillness(level, b, b.coasters === undefined ? sounds(events, b, level) : heardFromHigh(level, b, sounds(events, b, level))),
     moments: [...truceMoments(b), ...footfalls(b, entities, b.player.at, seconds), ...prowlHeard(level, b, seconds), ...roomMoments(level, b, seconds), ...jeepMoments(level, b, seconds), ...findMoments(level, b, seconds), ...(level.houses === undefined || belowRoom(level, b) ? [] : houseMoments(level, b)), ...ownMoments(level, b, seconds), ...coasterMoments(level, b, seconds), ...townMoments(level, b), ...feltMoments(level, b), ...tideMoments(level, b), ...passingMoments(level, b)],
