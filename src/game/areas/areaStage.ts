@@ -37,6 +37,7 @@ import { chasedBy, createCliffs } from './cliffs.ts'
 import { areaDay } from './dayOf.ts'
 import { callPose, createYard, yardMid } from './brood.ts'
 import { createHerds } from './herds.ts'
+import type { Walking } from './ownDayShow.ts'
 
 /** What the lines that stand change with, before they are laid for this frame. */
 const linesKey = (also: Also | null, site: Pick<FbPark, 'lines'>): string => also?.keys.still ?? (site.lines ?? []).map((l) => `${l.id}${JSON.stringify(l.posts)}${Object.values(l.ink).join()}`).join('|')
@@ -61,8 +62,11 @@ export interface About {
   readonly poses: ReadonlyMap<string, AnimalPose>
   readonly trains?: readonly TrainNow[]
   readonly out: readonly number[]
+  /** An evening of his own, or its rehearsal (ownDayShow.ts). */
+  readonly walking?: Walking | null
 }
 
+const NO_COATS: ReadonlyMap<string, string> = new Map()
 /** What another hand has laid over the area: things that stand, things that move, and what each changes with. */
 export interface Also { readonly still: Object3D; readonly moving: Object3D; readonly keys: { readonly still: string; readonly moving: string } }
 
@@ -106,7 +110,9 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
   const layer = createEntityLayer(stillRoot, { shareStill: true, instanced: PLAN_INSTANCED, patchMetres: PLAN_LOOK.patchMetres })
   const flowers = createEntityLayer(flowerRoot, { shareStill: true, instanced: new Set(['plant.meadow']), patchMetres: PLAN_LOOK.meadowPatchMetres })
   let coats: ReadonlyMap<string, string> = new Map()
-  const movers = createEntityLayer(movingRoot, { placed: (e, instance) => setCoat(instance, coats.get(animalKey(e.key)) ?? null) })
+  /** The coats of those who have come over for an evening. */
+  let visitors: ReadonlyMap<string, string> = new Map()
+  const movers = createEntityLayer(movingRoot, { placed: (e, instance) => setCoat(instance, coats.get(animalKey(e.key)) ?? visitors.get(animalKey(e.key)) ?? null) })
   let heldCoat: string | null = null
   const heldLayer = createEntityLayer(heldRoot, { shareStill: true, instanced: new Set(), placed: (e, instance) => { if (e.tint === 'none') setCoat(instance, heldCoat) } })
   const stock = lookStock('builder')
@@ -178,6 +184,7 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
   let watched: string | null = null
   let lights: { x: number; z: number; r: number }[] = []
   let ownLines: GondolaScene | null = null, laid: Also | null = null
+  let walked: Walking | null = null, walks: Object3D | null = null
 
   /** The banks, standing while nothing is in the hand. */
   let banks: DayGround | null = null
@@ -200,11 +207,13 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
         entityFor = { site, ride, ranges: fences, skip, entities: areaEntities(a.area, skip), plans: fbPenPlans(stands) }
         coats = new Map(site.pens.flatMap((p) => (p.coat ? [[`pen:${p.id}:animal`, p.coat] as const] : [])))
       }
+      visitors = about?.walking?.coats ?? NO_COATS
       const { plans } = entityFor
       const far = half >= PLAN_LOOK.farPlan.fromHalfHeight
       const callers = new Set(a.brood?.young.flatMap((y) => (y.calls === null ? [] : [y.calls]))), to = a.brood ? yardMid(a) : null
       const byKey = new Map(plans.map((p) => [p.animal, p]))
-      const standing_ = (about?.out ?? []).reduce((all, pen) => withLoose(all, site, pen), entityFor.entities)
+      const walking = about?.walking ?? null, as = walking && [...entityFor.entities, ...walking.guests]
+      const standing_ = as ? as.filter((e) => walking!.moved.get(e.key) !== null) : (about?.out ?? []).reduce((all, pen) => withLoose(all, site, pen), entityFor.entities)
       bodies = new Map()
       lights = []
       const close = watched
@@ -233,7 +242,7 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
         const d = penDisplay(pen.species, pen, pose, half, false, e.scale)
         return { ...e, scale: e.scale * d.scale, variant: d.variant, at: { x: pose.x, y: e.at.y, z: pose.z }, facing: d.facing, clip: pose.clip, clipTime: pose.clip === 'walk' ? time * d.walkRate : time }
       })
-      const { still: all, moving } = splitStill(posed)
+      const { still: all, moving } = splitStill(walking ? [...posed.map((e) => { const other = walking.moved.get(e.key); return other ? { ...e, ...other } : e }), ...walking.more] : posed)
       const still = all.filter((e) => !isGarden(e))
       const day = dayOf(still, fbExhibits(stands), fbMeadow(stands), posed)
       field = day.field
@@ -241,12 +250,13 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
       const pieceSet = areaPieces(a.area, full, crates)
       const waysKey = far ? day.key : ''
       const cliffKey = cliffs?.still(a.area, stillRoot) ?? ''
-      const standing = `${cliffKey}${day.key}#${linesKey(also, site)}#${pieceSet.map((p) => `${p.key}${p.x},${p.z},${p.turn}${p.variant.full}`).join()}`
+      const standing = `${cliffKey}${day.key}#${walking?.keys.still ?? ''}#${linesKey(also, site)}#${pieceSet.map((p) => `${p.key}${p.x},${p.z},${p.turn}${p.variant.full}`).join()}`
       if (ways && (ways.key !== waysKey || standing !== pass.stillKey)) { ways.batch.dispose(); ways = null }
       const banked = groundOf(a)
       stand(level ? null : banked)
       const on = (views: readonly EntityView[]): readonly EntityView[] => (banks ? banks.on(views) : views)
-      layer.sync(on(ground(day.park)))
+      const plain = ground(day.park)
+      layer.sync(on(walking ? plain.filter((e) => !walking.aside(e)) : plain))
       flowers.sync(on(day.flowers))
       pieces(pieceSet)
       garden.draw(all.filter(isGarden), wall, half)
@@ -268,6 +278,7 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
       if (laid && laid.still !== rides?.still) { laid.still.removeFromParent(); laid.moving.removeFromParent() }
       if (rides && rides.still.parent !== stillRoot) { stillRoot.add(rides.still); movingRoot.add(rides.moving) }
       laid = rides
+      if (walks !== (walking?.still ?? null)) { walked?.still.removeFromParent(); walked?.moving.removeFromParent(); walked = walking; walks = walking?.still ?? null; if (walking) { stillRoot.add(walking.still); movingRoot.add(walking.moving) } }
       // From high up they are too small to see, and the crowd is not posed.
       const near = half <= 330
       const crowdChanged = guests.draw(near ? about?.guests ?? [] : [], time, guestScale(half))
@@ -277,7 +288,7 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
         pass.still = swap(pass.still, stillRoot)
       }
       if (far && !ways) ways = { key: waysKey, batch: batchWays(stillRoot) }
-      const movingKey = moving.map((e) => `${e.key}@${e.variant ?? 0}${cutKey(e.traits)}`).join('|') + (also?.keys.moving ?? '')
+      const movingKey = moving.map((e) => `${e.key}@${e.variant ?? 0}${cutKey(e.traits)}`).join('|') + (also?.keys.moving ?? '') + (walking?.keys.moving ?? '')
       if (movingKey !== pass.movingKey || crowdChanged || keepersChanged || flagsChanged || herdsChanged || yardChanged || flockChanged) {
         pass.movingKey = movingKey
         pass.moving = swap(pass.moving, movingRoot)

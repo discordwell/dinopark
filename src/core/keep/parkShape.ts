@@ -28,7 +28,7 @@ const walkLook = thing<WalkLook>({ day: num, roof: maybe(num), paving: maybe(num
 export const penLook: Shape<PenLook> = thing<PenLook>({ fence: num, ground: num, plants: num, sign: num, walk: maybe(walkLook) })
 export const attention: Shape<Attention> = thing<Attention>({ named: num, painted: num, moved: num, looked: num, tower: num } satisfies Record<keyof typeof ATTENTION, Shape<number>>)
 
-const momentIn = { what: oneOf('out', 'beside', 'hatched', 'posters', 'night'), when: str, at: maybe(num), ride: maybe(str), does: maybe(oneOf(...ANSWERS)) }
+const momentIn = { what: oneOf('out', 'beside', 'hatched', 'posters', 'night', 'day'), when: str, at: maybe(num), ride: maybe(str), does: maybe(oneOf(...ANSWERS)) }
 export const had: Shape<Had> = thing<Had>({ ...momentIn, on: str })
 const plated = thing<Exclude<Cast, number>>({ cast: num, plate: str })
 /** A statue on its way: a number, or with its plate. */

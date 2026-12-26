@@ -69,6 +69,7 @@ export function lineUp(park: FbPark, day: Pick<LastDay, 'walk'>): readonly InLin
 export interface Laid {
   readonly park: FbPark
   readonly on: number
+  readonly wish: string
   readonly line: WalkLine
   /** Metres along it where the last of them stops. */
   readonly stand: number
@@ -87,12 +88,12 @@ export function byItsHead(line: WalkLine, stand: number, p: { readonly x: number
   return Math.hypot(p.x - c.x - ux * on, p.z - c.z - uz * on) < free
 }
 let laid: Laid | null = null
-export function layOf(park: FbPark, day: Pick<LastDay, 'on'>): Laid | null {
-  if (laid && laid.on === day.on && laid.park.kind === park.kind && laid.park.pens === park.pens && laid.park.decor === park.decor) return laid
-  const way = walkWay(park)
+export function layOf(park: FbPark, day: Pick<LastDay, 'on' | 'past'>): Laid | null {
+  if (laid && laid.on === day.on && laid.park.kind === park.kind && laid.park.pens === park.pens && laid.park.decor === park.decor && laid.wish === (day.past ?? []).join()) return laid
+  const way = walkWay(park, day.past)
   if (!way) return null
   const line = walkLine(park, way), stand = standOf(park, line), town = townAlong(park, line, stand, TOWN).filter((p) => !byItsHead(line, stand, p, 3.4))
-  return (laid = { park, on: day.on, line, stand, stage: stageOf(park, line, stand, town), past: way.past, town, lamps: lampsAlong(park, line, LAMPS).filter((l) => !byItsHead(line, stand, l, 5)) })
+  return (laid = { park, on: day.on, wish: (day.past ?? []).join(), line, stand, stage: stageOf(park, line, stand, town), past: way.past, town, lamps: lampsAlong(park, line, LAMPS).filter((l) => !byItsHead(line, stand, l, 5)) })
 }
 /**
  * Whether a place of the ground is seen from where the plan is looked at (from the south-east, thirty degrees down): no house and no ride's station
@@ -169,11 +170,12 @@ const LAP = [12, 22] as const, ALONE = 10
 /** Seconds after all of it began at which the photograph is taken: the view has come back to the last of them and drawn off a little, and the sky is full. */
 export const pictureAt = (day: Pick<LastDay, 'sky'>): number => (day.sky.length ? 9 : 5)
 const lapOf = (run: TrackRun | null): number => (run ? Math.min(LAP[1], Math.max(LAP[0], run.ticks / RUN_CLOCK.ticksASecond)) : 15)
-export function finaleOf(park: FbPark, day: Pick<LastDay, 'sky' | 'ride'>): Finale {
+export function finaleOf(park: FbPark, day: Pick<LastDay, 'sky' | 'ride' | 'water'>): Finale {
   let at = ALONE
   const takes = (seconds: number): readonly [number, number] => { const from = at; at += seconds; return [from, at] }
   const coaster = day.ride === null ? undefined : coasterById(park, day.ride)
-  const sky = day.sky.length ? takes(7.5 + day.sky.length * 1.4) : null, ride = day.ride === null ? null : takes(lapOf(coaster ? runFor(coaster) : null) + 2), all = takes(pictureAt(day) + 3.5)
+  const places = day.sky.length + (day.water?.length ?? 0)
+  const sky = places ? takes(7.5 + places * 1.4) : null, ride = day.ride === null ? null : takes(lapOf(coaster ? runFor(coaster) : null) + 2), all = takes(pictureAt(day) + 3.5)
   return { sky, ride, all, seconds: at + 1.5 }
 }
 export type Part = 'stands' | 'sky' | 'ride' | 'all'

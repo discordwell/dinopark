@@ -12,7 +12,7 @@ import { createPanel, esc } from '../builder/panels.ts'
 import type { WalkerAt } from './walkShow.ts'
 import type { Part } from './walkTime.ts'
 
-const ASIDE = ['.fb-pal', '.run-money', '.run-ask', '.run-post', '.run-offer', '.run-came', '.dp-advisor', '.run-float', '.run-thought', '.fb-card', '.fb-sale', '.fb-marks'] as const
+const ASIDE = ['.fb-pal', '.run-money', '.run-ask', '.run-post', '.run-offer', '.run-came', '.dp-advisor', '.run-float', '.run-thought', '.fb-card', '.fb-sale', '.fb-marks', '.ar .p', '.ar .chips', '.ar .say', '.ar .tip'] as const
 const CSS = `
 ${ASIDE.map((s) => `.overlay ${s}`).join(',')}{transition:opacity .7s}
 ${ASIDE.map((s) => `.overlay.walks ${s}`).join(',')}{opacity:0!important;pointer-events:none!important}
@@ -47,6 +47,8 @@ export interface WalkPageHost {
   along(at: { readonly x: number; readonly z: number } | null, step: number): void
   /** It still does: he has not moved the view himself. */
   goesAlong(): boolean
+  /** What the evening is called on its bar; the town's last day where nothing is said. */
+  title?(): string
   pause(): void
   click(): void
 }
@@ -147,7 +149,7 @@ export function createWalkPage(overlay: HTMLElement, host: WalkPageHost): WalkPa
       if (set && on !== null && !host.goesAlong()) on = null
       const one = seenNow(on, walkers), at = one ?? (on === null ? null : focus)
       if (at) { host.along(at, stepFor(one ? ONE : focus!.half)); set = true }
-      panel.set(`<b>${esc(T.walks)}</b><button data-action="line" class="${on === 'line' || rides ? 'on' : ''}">${esc(rides ? T.goes(after!.ride!) : T.along)}</button>`
+      panel.set(`<b>${esc(host.title?.() ?? T.walks)}</b><button data-action="line" class="${on === 'line' || rides ? 'on' : ''}">${esc(rides ? T.goes(after!.ride!) : T.along)}</button>`
         + walkers.map((w, i) => `<button data-action="one" data-id="${w.pen}" class="name ${w.pen === on ? 'on' : ''} ${w.is === 'in' ? 'in' : ''} ${w.last && i > 1 ? 'last' : ''}">${esc(w.name)}</button>`).join('')
         + `<button data-action="pause" class="ghost" aria-label="${esc(paused ? T.goOn : T.pause)}">${paused ? '&#9654;' : '&#10073;&#10073;'}</button><button data-action="back" class="ghost">${esc(T.panels)}</button>`)
     },

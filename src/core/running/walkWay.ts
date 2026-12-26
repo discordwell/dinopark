@@ -7,6 +7,7 @@
 import { CELL_WORLD_METRES as M } from '../data/scale.ts'
 import { KIND, N, cellOf, isPath, penEnds, xOf, yOf, inParcel, type FbPark } from '../frontback/park.ts'
 import { middleOf } from '../frontback/pieces.ts'
+import { rideById } from '../frontback/rides.ts'
 import { gateOf, stepsTo } from './sights.ts'
 
 export interface WalkWay {
@@ -25,6 +26,8 @@ const MOST = 21, LEAST = 7
 const RAIL = 12, HIDDEN = 5, TOWARD = 1.2
 /** What it is worth to go by a statue of his or by anything with his own words on it (day-5, 2026-12-26: "past their own statues and plates ... everything I ever made, in one walk"). */
 const OWN = 3
+/** And by what he has pointed at himself: more than any two rails. */
+const WISHED = 30
 
 /** How much of what goes by at a place of the ground stands behind a house or a ride's station, 0 to 1: such a one hides the ground for some forty metres behind it. */
 export function hiddenAt(park: Pick<FbPark, 'kind'>, x: number, z: number): number {
@@ -36,17 +39,17 @@ export function hiddenAt(park: Pick<FbPark, 'kind'>, x: number, z: number): numb
 
 const beside = (c: number): number[] => [cellOf(xOf(c), yOf(c) - 1), cellOf(xOf(c) + 1, yOf(c)), cellOf(xOf(c), yOf(c) + 1), cellOf(xOf(c) - 1, yOf(c))].filter((n) => n >= 0)
 
-const kept = new WeakMap<FbPark['kind'], { readonly pens: FbPark['pens']; readonly decor: FbPark['decor']; readonly way: WalkWay | null }>()
-/** The way there is now; null where his paths are too short for one. Remembered while the ground, the pens and what he planted stay as they are. */
-export function walkWay(park: FbPark): WalkWay | null {
-  const had = kept.get(park.kind)
-  if (had?.pens === park.pens && had.decor === park.decor) return had.way
-  const way = findWay(park)
-  kept.set(park.kind, { pens: park.pens, decor: park.decor, way })
+const kept = new WeakMap<FbPark['kind'], { readonly pens: FbPark['pens']; readonly decor: FbPark['decor']; readonly wish: string; readonly way: WalkWay | null }>()
+/** The way there is now; null where his paths are too short for one. `past`: pens, rides and pieces he wants it to go by (on a day of his own, areas/ownDay.ts). Remembered while the ground, the pens and what he planted stay as they are. */
+export function walkWay(park: FbPark, past: readonly number[] = []): WalkWay | null {
+  const had = kept.get(park.kind), wish = past.join()
+  if (had?.pens === park.pens && had.decor === park.decor && had.wish === wish) return had.way
+  const way = findWay(park, new Set(past))
+  kept.set(park.kind, { pens: park.pens, decor: park.decor, wish, way })
   return way
 }
 
-function findWay(park: FbPark): WalkWay | null {
+function findWay(park: FbPark, wish: ReadonlySet<number>): WalkWay | null {
   const on = (c: number): boolean => isPath(park.kind[c]!), gate = gateOf(park), home = stepsTo(park, gate, true)
   const fronts = new Map<number, number[]>()
   for (const p of park.pens) { const { front } = penEnds(p); if (front >= 0 && on(front) && home[front]! >= 0) fronts.set(front, [...(fronts.get(front) ?? []), p.id]) }
@@ -68,6 +71,14 @@ function findWay(park: FbPark): WalkWay | null {
     const { x, z } = middleOf(p), i = Math.floor(x / M), j = Math.floor(z / M)
     for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { const c = cellOf(i + di, j + dj); if (c >= 0) own.set(c, [...(own.get(c) ?? []), p.id]) }
   }
+  // What he has asked for by name: each once, wherever the way comes to it first.
+  const wished = new Map<number, number[]>()
+  const wants = (c: number, id: number): void => { if (c >= 0) wished.set(c, [...(wished.get(c) ?? []), id]) }
+  if (wish.size) {
+    for (const [c, ids] of fronts) for (const id of ids) if (wish.has(id)) wants(c, id)
+    for (const [c, ids] of own) for (const id of ids) if (wish.has(-id)) wants(c, -id)
+    for (const id of wish) for (const s of rideById(park, id)?.stops ?? []) { wants(s.door, id); for (const c of beside(s.door)) wants(c, id) }
+  }
   const hidden = new Map<number, number>()
   const hides = (c: number): number => { let h = hidden.get(c); if (h === undefined) hidden.set(c, (h = hiddenAt(park, (xOf(c) + 0.5) * M, (yOf(c) + 0.5) * M))); return h }
   let best: { readonly cells: readonly number[]; readonly worth: number } | null = null
@@ -77,7 +88,7 @@ function findWay(park: FbPark): WalkWay | null {
       const part = cells.slice(i, i + MOST)
       let rails = 0, bends = 0, behind = 0, toward = 0
       part.forEach((c, k) => { if (fronts.has(c)) rails++; if (k > 1 && part[k - 2]! - part[k - 1]! !== part[k - 1]! - c) bends++; behind += hides(c); if (k) toward += c > part[k - 1]! ? 1 : -1 })
-      const either = rails * RAIL + part.length - bends * 0.7 - behind * HIDDEN + (own.size ? new Set(part.flatMap((c) => own.get(c) ?? [])).size * OWN : 0)
+      const either = rails * RAIL + part.length - bends * 0.7 - behind * HIDDEN + (own.size ? new Set(part.flatMap((c) => own.get(c) ?? [])).size * OWN : 0) + (wished.size ? new Set(part.flatMap((c) => wished.get(c) ?? [])).size * WISHED : 0)
       // Rather to end where they came in, or nearer to it.
       const ends = (from: number, to: number): number => (to === gate ? 4 : home[to]! < home[from]! ? 1.5 : 0), there = either + toward * TOWARD + ends(part[0]!, part.at(-1)!), back_ = either - toward * TOWARD + ends(part.at(-1)!, part[0]!)
       if (!best || Math.max(there, back_) > best.worth + 1e-9) best = { cells: there >= back_ ? part : [...part].reverse(), worth: Math.max(there, back_) }

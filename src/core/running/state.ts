@@ -246,6 +246,10 @@ export interface LastDay {
   readonly walk: readonly Walks[]
   /** The pens and rides with rockets over them. */
   readonly sky: readonly number[]
+  /** On the island: what he wants the way to go past (areas/ownDay.ts). */
+  readonly past?: readonly number[]
+  /** And the squares of water with lanterns on them. */
+  readonly water?: readonly number[]
   /** The ride that goes last, and the pen whose picture is on its front. */
   readonly ride: number | null
   readonly rideName: string | null

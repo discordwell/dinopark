@@ -182,7 +182,7 @@ export interface HudView {
   /** The night by lamplight: whether one can be put on, and what is said of the one that is planned; null where there is nothing to say of it. */
   readonly evening?: { readonly can: boolean; readonly says: string | null } | null
   /** The same for the town's last day. */
-  readonly lastDay?: { readonly can: boolean; readonly says: string | null } | null
+  readonly lastDay?: { readonly can: boolean; readonly says: string | null; /** On the island: what the button is called there. */ readonly title?: string } | null
   /** The closing year's month: what it offers. */
   readonly offer: OfferView | null
   /** What the landing leaves of the cash, said under the move's button. */
@@ -407,7 +407,7 @@ export function createHud(overlay: HTMLElement, on: HudHandlers): Hud {
       // The buttons for time stand first and what comes and goes under them: a new row on the bill had pushed them down under his click (day-3, 2026-12-25).
       const pass = c && v.month !== null ? `<div class="act"><button data-do="pass" class="pass">${esc(PASS.button)} &#9656;&#9656;</button></div>` : ''
       const lamps = v.evening && (v.evening.can || v.evening.says) ? `<div class="act">${v.evening.can ? `<button data-do="evening">${esc(EVENING_WORDS.button)}</button>` : ''}${v.evening.says ? `<small>${esc(v.evening.says)}</small>` : ''}</div>` : ''
-      const bye = v.lastDay && (v.lastDay.can || v.lastDay.says) ? `<div class="act">${v.lastDay.can ? `<button data-do="lastDay">${esc(LAST_DAY_WORDS.title)}</button>` : ''}${v.lastDay.says ? `<small>${esc(v.lastDay.says)}</small>` : ''}</div>` : ''
+      const bye = v.lastDay && (v.lastDay.can || v.lastDay.says) ? `<div class="act">${v.lastDay.can ? `<button data-do="lastDay"${v.lastDay.title ? ' class="ghost"' : ''}>${esc(v.lastDay.title ?? LAST_DAY_WORDS.title)}</button>` : ''}${v.lastDay.says ? `<small>${esc(v.lastDay.says)}</small>` : ''}</div>` : ''
       set(cash, `<div class="m${v.cashM < 0 ? ' low' : ''}">${v.cashM < 0 ? '-' : ''}$${Math.abs(v.cashM).toFixed(2)}M</div><div class="t">${esc(TODAY_MONEY(v.inM, v.outM))}</div><div class="now"><b>${esc(v.month === null ? CLOCK_WORDS.day(v.day) : CLOCK_WORDS.monthOf(v.month))}</b><span>${v.speed < 0 ? CLOCK_WORDS.paused : clockText(v.hour)}</span></div>${keys}${pass}${threat}${lamps}${lobby}${bye}${move}${(v.bills ?? []).map((b) => `<div class="bill${b.m > v.cashM ? ' bad' : ''}"${b.why ? ` title="${esc(b.why)}"` : ''}><span>${esc(b.what)}</span><b>${esc(BILL_NEXT.m(b.m))}</b></div>`).join('')}${v.foot ?? ''}`)
       came.hidden = v.came === null
       if (v.came) set(came, `<b>${esc(v.came.m)}</b>${esc(v.came.for)}`)

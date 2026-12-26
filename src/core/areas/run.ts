@@ -33,6 +33,7 @@ import { readIsle, type AreaReading, type IsleReading } from './reading.ts'
 import { parted } from './names.ts'
 import { comeOn, partyDawn, partyDusk, partySees } from './parties.ts'
 import { partyComes } from './partyAsks.ts'
+import { ownDayDawn, ownDayNow } from './ownDay.ts'
 import { stoneDawn } from './stone.ts'
 import { areaOf, mostEver, withArea, type Area, type Happened, type Isle } from './state.ts'
 import { areaRun, offersOf, setOut } from './walks.ts'
@@ -212,6 +213,12 @@ function dawn(r: IsleRun): void {
   take(r, wishesMet(r.isle))
   take(r, givenComes(r.isle))
   r.isle = stoneDawn(r.isle)
+  const own = ownDayDawn(r.isle)
+  r.isle = own.isle
+  if (own.backM) moves(r, own.backM)
+  if (own.over) tell(r, { kind: 'ownDay', day: own.over })
+  const today = ownDayNow(r.isle)
+  if (today) tell(r, { kind: 'ownDay', day: today })
   const morn = partyDawn(r.isle)
   r.isle = morn.isle
   if (morn.shut) {
@@ -241,7 +248,7 @@ export type IsleEntry = { readonly tick: number } & (
 
 /** One click, with what follows from it at once: a wish it fulfils, a letter it meets. */
 export function actOn(r: IsleRun, act: AreaAct): AreaOutcome {
-  const out = areaAct(r.isle, act)
+  const out = areaAct(r.isle, act, r.tick)
   if (!out.ok) return out
   // As in the zoo (running/rounds.ts): what is out is nobody's to sell or crate until it is home.
   if (r.escape) { const { area, case: c } = r.escape, there = areaOf(out.isle, area)!.site; if (c.pens.some((id) => !penById(there, id))) return { ok: false, refusal: { code: 'out' } } }

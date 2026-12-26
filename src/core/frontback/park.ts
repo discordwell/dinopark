@@ -68,8 +68,8 @@ export interface FbPen {
 export type Cast = number | { readonly cast: number; readonly plate: string }
 /** R349: one thing that happened to an animal, as a mason can cut it. */
 export interface Moment {
-  /** It got out; it runs beside a ride's train, or does what its kind does there; it hatched; it was on the posters; it stood before him in the night, and lives (R390). */
-  readonly what: 'out' | 'beside' | 'hatched' | 'posters' | 'night'
+  /** It got out; it runs beside a ride's train, or does what its kind does there; it hatched; it was on the posters; it stood before him in the night, and lives (R390); it went round on a day of his own (R388), whose name is in `ride`. */
+  readonly what: 'out' | 'beside' | 'hatched' | 'posters' | 'night' | 'day'
   /** The day, as the calendar there had it. */
   readonly when: string
   /** The square it happened on, of the ground whoever reads this stands on; absent where that is another ground, or nobody knows. */

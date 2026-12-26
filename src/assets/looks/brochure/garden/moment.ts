@@ -80,6 +80,7 @@ export function standOf(m: Moment, species: SpeciesId): Stand {
     case 'hatched': return { hold: ['idle', 0.3], long: 5, tall: 3.4, up: TOP + 0.55, beside: shell }
     // It only stands there and looks at whoever comes by.
     case 'night': return { hold: ['idle', 0.9] }
+    case 'day': return { hold: ['walk', 0.3] }
     case 'posters': return { hold: ['roar', 0.9], long: 9.6, tall: 6.2, beside: poster }
   }
 }

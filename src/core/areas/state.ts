@@ -17,6 +17,7 @@ import type { Furnished } from '../frontback/packing.ts'
 import type { Attention, Cast, Drawing, FbPark, FbPiece, Had, PenLook, Turn } from '../frontback/park.ts'
 import type { Hold, Offer, Talk } from '../running/state.ts'
 import type { EscapeResult } from '../control/result.ts'
+import type { OwnDay } from './ownDay.ts'
 import type { StoneAsked } from './stone.ts'
 
 /** A resort the player built, or the hotel that came with the landing. Its ground is in the site (`site.grounds`, same id). */
@@ -284,6 +285,8 @@ export interface Isle {
   readonly parties?: readonly PartyOutcome[]
   /** The stone for the men the last night cost, while it is offered or waits to be stood somewhere (R390, stone.ts). */
   readonly stone?: StoneAsked
+  /** The days of his own he has held (R388, ownDay.ts), the oldest first, and the one that is named, last. */
+  readonly ownDays?: readonly OwnDay[]
   /** How many of each heart's wishes are done, in order (WISHES). */
   readonly wishes: Readonly<Partial<Record<HeartId, number>>>
   /** The order a heart asks in where it is another than WISHES': what could not be had when its turn came waits (day.ts askable). */
@@ -343,6 +346,8 @@ export type Happened =
   | { readonly kind: 'fetched'; readonly key: number; readonly name: string; readonly home: boolean; readonly area: HeartId; /** Its own pen stood empty, and it is in it. */ readonly pen: number | null }
   | { readonly kind: 'letter';readonly id: LetterId; readonly how: LetterOutcome['how'] | 'more'; readonly paidM: number; /** What it had asked. */ readonly ask: number }
   /** Somebody has written who wants something else than guests; and how it ended: `not`: whoever it was about is not where it could be. */
+  /** A day of his own: its morning has come, or it is over (R388). */
+  | { readonly kind: 'ownDay'; readonly day: OwnDay }
   | { readonly kind: 'party'; readonly party: Party; readonly how: 'comes' | PartyOutcome['how'] | 'not' }
   /** A clutch lies on the lamp; `met`: a trait nobody had named till now shows in one of its shells. */
   | { readonly kind: 'laid'; readonly area: HeartId; readonly key: number; readonly species: SpeciesId; readonly parents: readonly [string, string]; readonly met?: Trait }

@@ -479,6 +479,20 @@ export const ASK = {
  * cannot always both be met. day-3 of the wishes: "puzzles, not chores: I like these much better than the guest numbers"; of a class that wanted a rail on the day of his
  * night: "a true dilemma". [the session's; tools/play/wise/asks.ts]
  */
+export const OWN_DAY = {
+  /** Areas he owns before there may be one. */
+  areas: 3,
+  /** $M the first time: an animal to go round, a place in the sky, a water with lanterns, the ride that goes last, the posters. The next costs so many times as much. */
+  walkM: { foot: { usual: 4, large: 8 }, float: { usual: 8, large: 14 } }, skyM: 5, waterM: 3, rideM: 10, postersM: 10, dearer: 1.5,
+  walkers: 8, places: 6,
+  /** Days from the one it is named on; and the hour until which it can still be changed. */
+  ahead: [2, 6], till: 12,
+  /** The share more who want to come: once the posters hang, on the day itself for each $M of the first time's prices beside that, and at the most. [tools/play/ownDays.ts] */
+  told: 0.04, perM: 0.006, most: 0.6,
+  /** Letters. */
+  nameMax: 24, wordsMax: 44,
+} as const
+/** Those who write and want something else than guests. */
 export const PARTY = {
   /** The first comes on the morning after so many days, with so many animals standing; the next so many mornings after the last was over; none on a morning that brings a letter. */
   first: 1, animals: 4, every: 2,
