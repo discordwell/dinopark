@@ -5,6 +5,7 @@ import type { BreachAct, GameEvent } from '../../contract/game.ts'
 import type { ActorId } from '../../contract/ids.ts'
 import type { Goal, JeepNight, RoadSpec } from '../../contract/journey.ts'
 import { advanceBreach } from '../acts/breach.ts'
+import { eyesOn } from '../breach/animals/prowl.ts'
 import { wrapAngle } from '../breach/player.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { JEEP, ROAD_LIES } from '../data/journey.ts'
@@ -165,6 +166,37 @@ describe('its key and its wheel', () => {
   })
 })
 
+// far-7, 2026-12-26, 1747: "hide IN the jeep, ducked under the wheel as before ... a dead jeep will not let me in though its door stands wide open. Bitter: the one clever idea I had, refused".
+describe('a jeep that has stopped for good', () => {
+  const beside = (keys: Partial<FirstPersonInput> = {}): { act: BreachAct; press: () => void; step: (input: Partial<FirstPersonInput>, ticks: number) => void; now: () => BreachAct } => {
+    let act = roadNight({ ...specOf(0), seed: 3, late: 0 }, from)
+    const n = act.breach.jeeps![0]!, door = onJeep(n, JEEP.door)
+    act = { ...act, breach: { ...act.breach, jeeps: act.breach.jeeps!.map((j, i) => (i === 0 ? { ...j, dead: act.breach.tick } : j)), actors: act.breach.actors.map((a) => ({ ...a, mode: 'dead' as const })), player: { ...act.breach.player, at: door, feet: topAt(act.level, door), yaw: n.yaw - Math.PI / 2, underground: null, inside: null } } }
+    const step = (input: Partial<FirstPersonInput>, ticks: number): void => { for (let i = 0; i < ticks; i++) { const r = advanceBreach(act, { ...IDLE_INPUT, ...keys, ...input }); if (!r.ok || r.state.act !== 'breach') throw new Error('the night is over'); act = r.state } }
+    return { act, step, press: () => { step({ use: true }, 1); step({}, 2 * TICK_HZ) }, now: () => act }
+  }
+  it('lets him in to hide, also with a key of his feet still down, and out again as he asks', () => {
+    for (const keys of [{}, { moveZ: 1 }]) {
+      const j = beside(keys)
+      j.press()
+      expect(j.now().breach.player.jeep?.id, JSON.stringify(keys)).toBe(0)
+      j.step({ use: true, moveZ: 0 }, 1)
+      j.step({ moveZ: 0 }, 2 * TICK_HZ)
+      expect(j.now().breach.player.jeep).toBeUndefined()
+    }
+  })
+  it('has its steel between him and their eyes when he ducks, but for one pair in two, one of which puts its head in', () => {
+    const j = beside()
+    j.press()
+    j.step({ crouch: true }, TICK_HZ)
+    const { level, breach: b } = j.now(), you = { ...b.player, stance: 'crouch' as const }, up = { ...you, stance: 'walk' as const }, hunter = b.actors.find((a) => a.pack !== null)!
+    const at = (metres: number, pack: number) => { const p = { x: you.at.x + metres, z: you.at.z }; return { ...hunter, pack: pack as typeof hunter.pack, at: p, feet: topAt(level, p), facing: Math.PI / 2, mode: 'feeding' as const } }
+    expect(eyesOn(level, at(8, 0), up, 60), 'upright in it he is seen').not.toBeNull()
+    for (const metres of [3.5, 8, 20]) for (const id of [0, 1]) expect(eyesOn(level, at(metres, id), you, 60), `${metres} m`).toBeNull()
+    expect([0, 1].map((id) => eyesOn(level, at(2.4, id), you, 60) !== null).sort()).toEqual([false, true])
+  })
+})
+
 /** Sat at the wheel of a first road's jeep, with what he holds and has. */
 function atTheWheel(seed: number, has: Partial<BreachAct['breach']> = {}) {
   let act = roadNight({ ...specOf(0), seed, late: 0 }, from)
@@ -201,10 +233,15 @@ describe('at its wheel (R375)', () => {
     expect([heard('horn'), heard('shot')]).toEqual([2, 1])
   })
   it('the horn moves what stands across the road', () => {
-    const stood = (horn: boolean): number => {
-      const { step, now } = atTheWheel(6)
+    const comes = (seed: number) => {
+      const wheel = atTheWheel(seed), { step, now } = wheel
       for (let i = 0; i < 90 * TICK_HZ && now().jeeps![0]!.met === undefined; i++) step({ moveZ: 1, moveX: now().jeeps![0]!.sill?.hand ?? 0 })
-      expect(now().jeeps![0]!.met?.actor).not.toBeNull()
+      return wheel
+    }
+    // The first road on which its large one is out of his sight as he comes, and so can step out of the dark.
+    const seed = Array.from({ length: 12 }, (_, i) => i + 1).find((s) => comes(s).now().jeeps![0]!.met?.actor != null)!
+    const stood = (horn: boolean): number => {
+      const { step, now } = comes(seed)
       step({ moveZ: 1 }, 3 * TICK_HZ)
       if (horn) step({ moveZ: 1, fire: true })
       let t = 0
@@ -253,7 +290,8 @@ describe('the jeep that runs', () => {
     // One key held, and nothing else: nobody has to be quick, and it never leaves its road.
     for (; seconds < 120 && act.breach.jeeps![0]!.dead === undefined; seconds += 1 / TICK_HZ) {
       // One that barks at his window is thrown off by the wheel turned into it (jeepWindow.ts).
-      step({ moveZ: 1, moveX: act.breach.jeeps![0]!.sill?.hand ?? hand })
+      // Held over for longer it would come round (R396): he keeps it to its side as one does, by a push and a push.
+      step({ moveZ: 1, moveX: act.breach.jeeps![0]!.sill?.hand ?? (Math.round(seconds * TICK_HZ) % 14 < 11 ? hand : 0) })
       const { at, feet } = act.breach.player
       under = Math.max(under, topAt(act.level, at) - feet!)
       over = Math.max(over, feet! - groundAt(act.level, at))
@@ -303,29 +341,31 @@ describe('the jeep that runs', () => {
     expect(Math.max(...struck)).toBeGreaterThan(5)
   }, 60_000)
   // far-4, 88: "raptors run beside both windows for ten seconds and do nothing: danger never real; steering does almost nothing".
-  it('one that runs beside has its teeth in one who only drives on, once it has barked, and never his life; the wheel throws it off', () => {
+  it('the first at his window shuts its jaws on the frame; it has its teeth in one who goes slowly on, once it has barked again, and never his life; speed leaves it behind, and the wheel throws it off', () => {
     const spec = (a: BreachAct) => a.level.road!.jeeps[0]!
-    const rides = (seed: number, steers: boolean) => {
-      let act = roadNight({ ...specOf(2), seed, late: 0 }, from), barked: number | null = null, hurts = 0, dark = 0, died = false
+    const rides = (seed: number, steers: boolean, slowly = false) => {
+      let act = roadNight({ ...specOf(2), seed, late: 0 }, from), barked: number | null = null, hurts = 0, dark = 0, died = false, snaps = 0
       const n = act.breach.jeeps![0]!
       act = { ...act, breach: { ...act.breach, player: { ...act.breach.player, at: spec(act).at, jeep: { id: 0, since: act.breach.tick, door: n.at } } } }
       const waits: number[] = [], sides: number[] = []
-      for (let t = 0; t < 100 * TICK_HZ && act.breach.jeeps![0]!.dead === undefined; t++) {
-        const w = act.breach.jeeps![0]!.sill, r = advanceBreach(act, { ...IDLE_INPUT, moveZ: 1, moveX: steers && w !== undefined ? w.hand : 0 })
+      for (let t = 0; t < (slowly ? 40 : 100) * TICK_HZ && act.breach.jeeps![0]!.dead === undefined; t++) {
+        const w = act.breach.jeeps![0]!.sill, r = advanceBreach(act, { ...IDLE_INPUT, moveZ: slowly && (act.breach.jeeps![0]!.road?.pace ?? 0) > 4 ? 0 : 1, moveX: steers && w !== undefined ? w.hand : 0 })
         if (!r.ok || r.state.act !== 'breach') throw new Error('the night is over')
         if (w === undefined && r.state.breach.jeeps![0]!.sill !== undefined) { barked = t; sides.push(r.state.breach.jeeps![0]!.sill!.hand); expect(r.events.some((e) => e.kind === 'prowl' && e.what === 'bark')).toBe(true) }
+        if (w !== undefined && w.snapped !== true && r.state.breach.jeeps![0]!.sill?.snapped === true) { snaps++; barked = t; expect(r.events.some((e) => e.kind === 'jeep' && e.what === 'struck')).toBe(true) }
         const hurt = r.events.some((e) => e.kind === 'hurt')
         if (hurt) { hurts++; waits.push((t - barked!) / TICK_HZ) }
         dark += r.events.filter((e) => e.kind === 'jeep' && e.what === 'dark').length
         died ||= r.state.breach.reloads > act.breach.reloads || r.state.breach.dead.length > act.breach.dead.length
         act = r.state
       }
-      return { hurts, dark, died, waits, windows: sides.length }
+      return { hurts, dark, died, waits, snaps, windows: sides.length }
     }
-    const idle = [17, 5, 9].map((s) => rides(s, false)), steers = [17, 5, 9].map((s) => rides(s, true))
+    const idle = [17, 5, 9].map((s) => rides(s, false)), steers = [17, 5, 9].map((s) => rides(s, true)), slow = [17, 5, 9].map((s) => rides(s, false, true))
     expect(idle.reduce((n, r) => n + r.windows, 0)).toBeGreaterThan(2)
-    expect(idle.reduce((n, r) => n + r.hurts, 0)).toBeGreaterThan(0)
-    for (const r of idle) { expect(r.died).toBe(false); for (const s of r.waits) expect(s, 'seconds from its bark to its bite').toBeGreaterThan(1.4) }
+    expect(idle.reduce((n, r) => n + r.snaps, 0), 'he is shown that it can').toBeGreaterThan(0)
+    expect(slow.reduce((n, r) => n + r.hurts, 0)).toBeGreaterThan(0)
+    for (const r of [...idle, ...slow]) { expect(r.died).toBe(false); for (const s of r.waits) expect(s, 'seconds from its bark to its bite').toBeGreaterThan(1.4) }
     expect(steers.map((r) => r.hurts)).toEqual([0, 0, 0])
   }, 120_000)
   it('is no place to stay: who stands by it is found', () => {

@@ -5,7 +5,9 @@
 import { KEY } from './keyNames.ts'
 import { BRIDGE, FB_FENCE, NEAR_MISS, SCENE_BONUS, type Tag } from '../data/frontBack.ts'
 import { RUN_KEEPERS } from '../data/running.ts'
+import type { GoneTo } from '../frontback/left.ts'
 import type { Need } from '../frontback/players.ts'
+import { livesNow } from './givenWords.ts'
 import type { Evacuated } from '../control/evacuated.ts'
 import type { EscapeResult } from '../control/result.ts'
 import type { Fate } from '../control/state.ts'
@@ -90,11 +92,11 @@ export const PACK_WORDS = {
 /** Asked once before he goes (day-3, D80): what stays behind, and that nothing is done by the first of two clicks. */
 export const LEAVE = {
   stays: 'This would stay behind',
-  nothing: 'What you made comes with you',
+  nothing: 'The animals come with you, and how their pens look',
   comes: 'All of it comes, and stands again for nothing.',
   hangs: (gondola: string): string => `It stays where it hangs. The cabins of ${gondola} come.`,
-  /** `early`: what stays of the ground is said with the gate's own words. */
-  rest: (statues: boolean, early: boolean): string => [...(early ? [] : ['The houses, the walks and the garden stay too.']), ...(statues ? ['Your statues come along.'] : [])].join(' '),
+  /** `early`: what stays of the ground is said with the gate's own words; `also`: something else that stays stands over it. (day-5, D211: "What you made comes with you" and right under it "the garden stays too".) */
+  rest: (statues: boolean, early: boolean, also: boolean): string => [...(statues ? ['Your statues come along.'] : []), ...(early ? [] : [`The houses, the walks and the garden stay here${also ? ' too' : ''}.`])].join(' '),
   notYet: 'Nothing has happened yet. Click once more, and it is done.',
   stay: 'Not yet',
 } as const
@@ -571,6 +573,14 @@ export const WITH_THE_POST = {
 } as const
 
 /** What was just sold, and taken back (D68). */
+/** One he made something of goes (R391): said as its van comes; and the card of the place it leaves. */
+export const FETCHED = (name: string, to: GoneTo): string => `${name} goes to live ${livesNow(to)}. The van is on its way to the back of the pen. Whoever wants to wave can.`
+export const PLACE = {
+  of: (name: string): string => `${name}’s place`,
+  says: (name: string, to: GoneTo | null): string => `${name} lives ${to ? livesNow(to) : 'somewhere else'} now. Nothing here changes until you take it up.`,
+  up: 'Take the place up',
+  sure: 'Sure? Then it is grass',
+} as const
 export const SOLD = {
   says: (name: string, m: string): string => `${name} is sold, for ${m}.`,
   house: 'The house',

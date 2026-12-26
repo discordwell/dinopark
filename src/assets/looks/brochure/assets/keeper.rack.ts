@@ -98,7 +98,9 @@ export default define('keeper.rack', (press, variant) => {
     m.box(K.bone, 0.13, 0, 0, 0.012, 0.05, 0.05)
     m.beam(K.bright, [-0.24, 0, 0], [-0.16, 0, 0], 0.008)
   })
-  for (const [x, z] of [[0.62, 0.36], [0.8, 0.36], [0.71, 0.52]] as const) if (kit !== 3) m.at([x, top + 0.09, z], 0, () => m.post('#f3f1e4', 0, 0, 0, 0.08, 0.17, 0.08, 9), 1, 0, Math.PI / 2)
+  // 2026-12-26: three rolls of bandage lay here for the eye alone, and two players who bled stood before them ("Sour: the one thing I wanted, laid out in lamplight, and only scenery"). The one that lies
+  // here now is the night's own and is taken (src/core/breach/keeperChest.ts); a square of cloth is under it.
+  m.box('#dfe6dc', 0.71, top + 0.004, 0.44, 0.34, 0.008, 0.3)
   if (kit === 1) {
     // Somebody was in a hurry: bottles down, one broken.
     for (const [x, z, t] of [[0.95, 0.5, 0.4], [1.3, 0.34, 2.1]] as const) m.at([x, top + 0.06, z], t, () => m.beam('#3f8fb0', [-0.12, 0, 0], [0.12, 0, 0], 0.11))

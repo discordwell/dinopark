@@ -208,7 +208,8 @@ describe('the ways in (R235)', () => {
     let q = start
     for (let t = 0; t < 90 * TICK_HZ; t++) {
       q = tick(q, IDLE_INPUT)
-      expect(['unaware', 'curious', 'searching', 'givingUp']).toContain(mindOf(q, h).knows)
+      // 'ending': it has nosed at him long enough and lets him go (300).
+      expect(['unaware', 'curious', 'searching', 'givingUp', 'ending']).toContain(mindOf(q, h).knows)
     }
     expect(eventsOf(q, 'hurt')).toEqual([])
     const p = waitUntil(start, (s) => [0, 3, 6, 9].every((sec) => {

@@ -39,6 +39,11 @@ export const LEG_GATE = {
   /** Between them it goes dark before his eyes from and to these seconds after he goes on, and clears from and to these of the next leg. */
   darkens: [0, 1.2],
   clears: [0.5, 2.2],
+  /**
+   * In that dark his steps go on, whatever he holds, one every so many seconds by how he goes, and for `into` seconds of the next leg (far-7, 2026-12-26, 1549: "one black picture ... for a
+   * moment I did not know if I had been moved").
+   */
+  steps: { walk: 0.55, sprint: 0.55, crouch: 0.8, into: 1.7 },
   /** Past a road's fork by this much, the area at the end of that arm is laid. */
   armMetres: 26,
 } as const
@@ -104,7 +109,7 @@ export const ROAD_LIES = {
    * R386: the arms' names in lit letters where they part (roadTurns.ts): one of the dots a letter is made of, metres; how high their foot stands; so far past the fork, the nearest that fits; read from so far before
    * it. The night's picture is 180 rows high, so a dot of .17 is a row of it at 31 m; no smaller to the eye than from there, up to so many times (skyNames.ts).
    */
-  turns: { dot: 0.17, foot: 2.5, past: [8, 40], read: 30, /** From so far before the fork nothing stands between him and them. */ clears: [30, 22, 14], seen: 95, as: 31, most: 1.7 },
+  turns: { dot: 0.17, foot: 2.5, past: [12, 40], read: 30, /** From so far before the fork nothing stands between him and them. */ clears: [30, 22, 14], seen: 95, as: 31, most: 1.7 },
   /** Its ditches: how far out from its edge their middle lies, half their width, how deep, how long a stretch and the gaps between, metres. */
   ditch: { out: 2.7, half: 0.85, deep: 1.15, long: [34, 62], gap: [10, 26] },
   /** The river it crosses: half its bed. */
@@ -201,6 +206,11 @@ export const JEEP = {
   /** And beside that so many rounds, for whoever comes to it with fewer than `under`: who drives goes by the huts (far-6, 198: "not one round from minute five to minute twenty-eight"). */
   shells: { under: 3, rounds: 2, ahead: 0.16, right: 0.3, high: 0.905 },
   door: { ahead: -0.25, right: -1.75 },
+  /**
+   * Ducked in one he is behind its steel (290), whatever he can hear of what goes by it: no eye finds him but of one that stands within so many metres of him, beside the jeep, with its head in at the window; and of what comes
+   * up to it by his scent only every second one puts its head in. Undo: Infinity (seen in it as if there were no jeep).
+   */
+  ducked: { window: 3.1 },
   /** How near its side he is to get in, and what lies on the ground for it to take that up; and how near his middle comes to it. */
   reach: 2.3,
   body: 0.36,
@@ -215,7 +225,7 @@ export const JEEP = {
   /** The wheel goes with his lean, so much of the whole way over a second, rolling and standing; standing, one who leans on it all the way over gets down. */
   wheel: { rolls: 4, stands: 0.85 },
   /** Its paces: driven, held to at the fork so that nobody has to be quick, and backwards; how it gathers and how it slows. */
-  pace: { drives: 9.2, hurries: 11.4, fork: 4, back: 2.2, gathers: 2.6, brakes: 5.4, /** Foot off, it is standing within three seconds (far-5, 3626: it drove on by itself as he read the map, at 1.5). */ coasts: 3.1 },
+  pace: { drives: 9.2, hurries: 11.4, fork: 4, back: 3.2, gathers: 3, /** R396: with Shift, from standing up to so fast: quicker away than what runs at the door (far-8, 1649: "the jeep crawled off, a blow, my back on the ground"). */ leaps: 6.2, leapsTo: 7.5, brakes: 5.4, /** Foot off, it is standing within three seconds (far-5, 3626: it drove on by itself as he read the map, at 1.5). */ coasts: 3.1 },
   /** How far off the middle of the road it goes, and how quickly. */
   aside: { most: 1.75, pace: 3.9, /** How far its nose goes round with the wheel, radians, and how fast: at 0.09 "steering does almost nothing" (far-4), at 0.17 "whether A and D steer I still could not tell" (far-5, 156). */ nose: 0.27, comes: 4.4, /** Its flank keeps so far from what stands there, up to so high, with its nose turned that way (0.18 until R375: the nose went through a mark's foot); asked from so far behind it to so far ahead. */ clear: 0.32, tall: 1.6, behind: 3, ahead: 11 },
   /**
@@ -223,6 +233,14 @@ export const JEEP = {
    * so far round with it (`lean`), its tyres in the verge at the end; and keeps drawing until he has held the wheel against it for `seconds`.
    */
   draws: { from: 2.5, pace: 0.8, lean: 0.3, seconds: 0.3 },
+  /**
+   * R396 (journey/jeepDrive.ts): it comes round within `radius` at a walk, and at speed no quicker than its tyres hold on a wet road (metres a second, squared). Held over for `slows` on the open road it goes
+   * no faster than `pace`, and from `free` down it comes round; pressed as it all but stands (`standing`), after `holds`. Its middle keeps so far from the ditch (`edge`) with its nose across the road, and
+   * is brought back to the road at `slides`. Less than `room` between a bridge's rails: not there. It aims so far on, and has come round (`lands`, `settles`) or has farther to come (`next`), radians; with no more than `most` left it goes on round though he lets go.
+   * Past a fork: over to an arm up to `late` metres from it, after `lateSeconds`, over a bank no higher than `bank`; back up an arm it leaves it so near the fork (`cuts`). A key held that long before a fork
+   * means the last arm on that hand. The arrow blinks so many seconds before the fork.
+   */
+  turns: { radius: 3.2, grip: 6.5, pace: 3.6, free: 4.6, standing: 1.4, slows: 0.5, holds: 0.3, edge: 4.9, slides: 4, room: 1.4, aims: 7, lands: 1.9, settles: 0.35, next: 0.5, most: 1.3, late: 12, lateSeconds: 0.12, bank: 0.8, cuts: 10, lastSeconds: 0.7, arrowSeconds: 5.5, caught: 0.8, /** With one at his window the wheel is his answer to that first, and turns the jeep round only where it goes slowly or is held over so long. */ busy: 1 },
   /** The wheel this far over at that pace, its tyres are heard to bite. */
   bites: { lean: 0.6, pace: 3 },
   /**
@@ -245,7 +263,7 @@ export const JEEP = {
    */
   /** R375: the first of a drive, that ran at him as the motor caught, has its teeth in him at any pace; a later one only where he goes slower than `fair`. At more it gallops at the window for `gallops`, throws
    *  itself at the door and is left behind. None barks there from `chooses` metres before a fork to the fork itself: the wheel is wanted for the way. */
-  sill: { fair: 6.5, gallops: 4, chooses: 62, /** So long after he sat down in it one still counts as having run at him where it stood. */ early: 16, first: 2, again: 5, warns: 2, /** The first of a drive barks so long: nobody knows yet what the wheel does. */ warnsFirst: 2.3, leans: 0.55, near: 2.05, /** Its head so far ahead of the jeep's middle, as it runs there; and as fast as this if it has to. */ head: 0.55, most: 14, beside: 7, ahead: 5, behind: 3.5, /** The wheel throws one off only while it rolls, and whoever is hurt loses no more than a lamp only while it does. */ rolls: 1.5 },
+  sill: { fair: 6.5, gallops: 4, /** Its jaws shut on the frame once, it falls behind a fair pace after so long. */ falls: 1.1, chooses: 62, /** So long after he sat down in it one still counts as having run at him where it stood. */ early: 16, first: 2, again: 5, warns: 2, /** The first of a drive barks so long: nobody knows yet what the wheel does. */ warnsFirst: 2.3, leans: 0.55, near: 2.05, /** Its head so far ahead of the jeep's middle, as it runs there; and as fast as this if it has to. */ head: 0.55, most: 14, beside: 7, ahead: 5, behind: 3.5, /** The wheel throws one off only while it rolls, and whoever is hurt loses no more than a lamp only while it does. */ rolls: 1.5 },
   /** It stands at what stops it this far short; its motor dies so long after. */
   stop: { short: 6.3, dies: 0.9 },
   /** What comes to it once it stands: none of them is there sooner than this after it stopped, so that whoever gets down and goes has time. They strike it every so often, so many times, its lamps out at these blows, and then look about. */

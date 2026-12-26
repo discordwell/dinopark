@@ -162,12 +162,14 @@ It is the game's own big night since 2026-12-24 (candidate 138): a stranger, far
 - **A jeep that runs** stands within 60 m of the gate he comes out of, a lamp on and its door's bell going, and it is the only one that has either: a wreck is dark
   and shut. On the first road it wants nothing;
   on the second its battery is all but flat: the lamp low, the bell slow, and both die as he turns the key; another battery lies on along the road. That is once in a night, and every other
-  whose lamp burns goes (2026-12-24, after a stranger had met two that looked alive and were dead). A wreck stands on three wheels with its bonnet up and its roof in. One key drives it. A turn of the key is one cough and the next turn catches, use and ahead alike;
-  the wheel under his hands goes where he leans. A fork is taken by the side he keeps to. Turned
-  aside it goes no farther than there is room. Once on every drive something large stands in its lamps, never at a bridge. It stops at a tree or a wreck four
+  whose lamp burns goes (2026-12-24, after a stranger had met two that looked alive and were dead). A wreck stands on three wheels with its bonnet up and its roof in, its two lamps smashed, one of them hanging, and its grille stove in. One key drives it. A turn of the key is one cough and the next turn catches, use and ahead alike;
+  the wheel under his hands goes where he leans, and the jeep goes where he steers it (R396, `jeepDrive.ts`; `tools/play/turnings.ts` measures every turning with the hands of three playtesters). Let go, it keeps to the
+  road the way its nose points. The arrow blinks five seconds before a fork, whatever its pace, and the key he presses there says which arm. Past the fork the same key still takes it over the open ground to that arm; held over
+  on the open road it slows and comes round within the road and its banks in one go. Backing, the wheel does what a car's does. With Shift it is off from standing before one at the door has barked and bitten. Turned
+  aside at speed it goes no farther than there is room. Once on every drive something large stands in its lamps, never at a bridge. It stops at a tree or a wreck four
   fifths of the way. None of them is at it for fourteen seconds, and then they look for him back along the way it came.
-- **What runs beside the jeep** is a danger (R375, `jeepWindow.ts`; `tools/play/rides.ts` measures the drives). One at a time draws in to a window and barks. The first of a drive, which ran at him as the motor caught, has its teeth in
-  him some two seconds later at any pace, unless the wheel is over: into it, and it is thrown off. Later ones bite only where he creeps or stands, with the motor running too; at a fair pace one gallops there for four seconds, throws
+- **What runs beside the jeep** is a danger (R375, `jeepWindow.ts`; `tools/play/rides.ts` measures the drives). One at a time draws in to a window and barks. The first of a drive, which ran at him as the motor caught, shuts
+  its jaws on the frame of the window beside his face some two seconds later at any pace, and barks again: so he knows that it can (R396; far-8 did not). Then it has him if he goes slowly on; speed leaves it behind, and the wheel turned into it throws it off. Later ones bite only where he creeps or stands, with the motor running too; at a fair pace one gallops there for four seconds, throws
   itself at the door and is left behind. Past a fork the jeep gathers at once, and none barks in the sixty metres before one, where the wheel is wanted for the way. While the jeep rolls, whoever is hurt loses a lamp by it and not his life.
   Those thrown off or run out stay behind for a quarter of a minute; no more than two pairs come on to the jeep's end, and one that is ahead of it there stands and looks into its lamps, clear of where he gets down.
 - **On the seat beside his** lies a roll of dressing, and two rounds for whoever has fewer than three: his hand has them as he sits down. Hurt, his hand goes to his arm before the key is touched, and E winds it on there.
@@ -197,6 +199,17 @@ It is the game's own big night since 2026-12-24 (candidate 138): a stranger, far
   as high as an area's night has them; from more than 230 m off no lower to the eye than from there, up to 2.2 times.
 - **The keepers' trolley** (R384; `src/core/breach/trolley.ts`, `src/core/data/trolley.ts`, `src/core/view/trolleyView.ts`): on rails in every tunnel of 130 m and more. Its place is metres along the tunnel, as everything below is; the rails go
   round a corner in a curve and end short of one that is within 8 m of the door or the ladder. What happens on a ride is laid with it as he comes in (`happens`), and what a night has had is in `rooms.below.rode`, carried from area to area.
+- **The first passage's door** (`OPENING_HUNT.door`; `src/core/breach/openingHunter.ts`): the raptor is in the doorway no sooner than 2.7 s after he is, growls first, and then a leaf not yet over half shut is flung back.
+- **A hall's doors** (`src/core/breach/roomDoors.ts` `doorsLeft`): each goes up by itself the first time he comes to it and stays up for the night, but for the one whose bolt goes home behind him (R371).
+- **The keepers' cupboard** (`src/core/breach/keeperChest.ts`, `src/core/data/keeperChest.ts`): one in every hall, laid after all else that stands there. A tall door and two drawers open to his hand: two cartridges in one (one for whoever has
+  seven), what somebody left in the others; in the lit tin on it a roll of dressing. Nothing in a hall shows a bandage that cannot be taken. The board of a hall's pens says IN and OUT.
+- **A pair that knows him** (`src/core/breach/animals/knowsHim.ts`, `KNOWS_HIM`): what one who fires at nothing has of it. A pair that has gone by him twice with nothing of him on its mind, or been after him and given him up, and has never heard his
+  gun, comes up to him when it finds him, looks at him, and lets him be from then on; not where he runs from it. While he carries a gun he has not fired all night, the island knows him as it would know the gun
+  (`needs`): twice by it in the first area, once in the second, and from the third on every second pair needs nothing more. `tools/play/hidden.ts` measures what such a night gives: over 24 nights 6.0 bites became
+  4.0, as many as one has who shoots.
+- **His own great grazers** (`LETS_BE`; `src/core/breach/animals/step.ts`): in its pen one puts him aside twice, then stands off from his way to the gate and looks at him, until he is out.
+- **A dead jeep** lets him in, and ducked in any jeep its steel is between him and all eyes but of what has its head in at the window (`JEEP.ducked`).
+- **The dark between two legs** has his own steps in it, whatever he holds (`LEG_GATE.steps`).
 - **His death** (R385; `src/core/breach/taken.ts`, `src/core/view/takenView.ts`): thrown on his back, he sees who took him over him for two seconds, each kind in its own way; then black, on the sound of it, and only then where he wakes.
 - **What crouches is heard to its spring** (R385; `src/game/sound/tells.ts`): the snap is the leap, whoever of a pair it is and whatever he fired a moment ago.
 - **What a crate still holds** (`src/core/breach/crates.ts`) is settled as he first comes near it, by what he carries, and stays so for that night.

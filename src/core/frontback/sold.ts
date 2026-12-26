@@ -55,7 +55,11 @@ export function unsell(park: FbPark, finish: (draft: Draft, priceM: number) => O
     if (draft.laneParent[q.cell] === -2) draft.laneParent[q.cell] = q.lane
   }
   const into = <T>(all: readonly T[], x: T): T[] => [...all.slice(0, s.at), x, ...all.slice(s.at)]
-  if (s.pen) draft.pens = into(draft.pens, s.pen)
+  if (s.pen) {
+    // Its place may stand as it was, with nobody in it (left.ts).
+    draft.grounds = draft.grounds.filter((g) => g.id !== s.pen!.id)
+    draft.pens = into(draft.pens, s.pen)
+  }
   if (s.building) draft.buildings = into(draft.buildings, s.building)
   if (s.line) draft.lines = into(draft.lines ?? [], s.line)
   if (s.coaster) draft.coasters = into(draft.coasters ?? [], s.coaster)

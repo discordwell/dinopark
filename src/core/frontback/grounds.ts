@@ -11,6 +11,7 @@ import { FENCES } from '../data/parts.ts'
 import { SPECIES } from '../data/species.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import type { PenOut } from './cut.ts'
+import { emptyPens } from './left.ts'
 import { KIND, N, W, cheb, doorOf, draftOf, inParcel, isLane, isPath, isSolid, xOf, type Draft, type FbGround, type FbPark } from './park.ts'
 import { fieldOf, layRoute, routeTo, stepsFrom } from './ways.ts'
 
@@ -157,7 +158,9 @@ export interface CutGround {
 export function groundsAtCut(park: FbPark): CutGround[] {
   const yards = park.buildings.filter((b) => b.kind === 'lab' || b.kind === 'yard').map(doorOf)
   const steps = stepsFrom(park, yards, isLane)
-  return groundsOf(park).map((g): CutGround => {
+  // A place nobody lives in any more (left.ts) is no animal's ground at night, as on the island (areas/night.ts).
+  const left = new Set(emptyPens(park).map((g) => g.id))
+  return groundsOf(park).filter((g) => !left.has(g.id)).map((g): CutGround => {
     const broken = park.broken.includes(g.id)
     if (g.species === 'mammoth') return { ...g, hunter: false, out: 'held', hungry: false, broken }
     const ks = g.back >= 0 ? steps[g.back]! : -1

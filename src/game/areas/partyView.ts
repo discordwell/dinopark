@@ -11,6 +11,7 @@ import { coatParts } from '../../core/data/coatMix.ts'
 import { bornCoat } from '../../core/data/genes.ts'
 import { lastDayOf, missingOf, partyOn, standing } from '../../core/areas/parties.ts'
 import { isDone } from '../../core/areas/setBy.ts'
+import { isFriend } from '../../core/areas/given.ts'
 import { letterNow, type Isle, type Party, type PartyOutcome } from '../../core/areas/state.ts'
 import { areaSpec, type HeartId } from '../../core/data/areas.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
@@ -82,7 +83,7 @@ const cameToSee = (isle: Isle): { readonly who: number; readonly nth: number; re
   (isle.parties ?? []).slice(-3).flatMap((p: PartyOutcome, i) => { const came = p.how === 'met' && isle.day + 1 - p.day <= 1 && p.who.length ? CAME_TO_SEE(p.said) : null; return came ? [{ who: p.who[0]!, nth: i, came }] : [] })
 export function atTheRail(isle: Isle, area: HeartId, site: FbPark, time: number, open: boolean): Walker[] {
   const p = partyOn(isle), all: Walker[] = p?.kind === 'rail' ? along(isle, area, site, p.who[0]!, PARTY_STANDS(p), p.nth, time) : []
-  for (const g of isle.given ?? []) {
+  for (const g of (isle.given ?? []).filter(isFriend)) {
     // The class goes home in the evening; whoever has a rail for the day is there till it is over.
     const heads = open && g.came && g.on === isle.day && g.who !== undefined && !(p?.kind === 'rail' && p.who[0] === g.who) ? FRIENDS_STAND(g) : null
     if (heads) all.push(...along(isle, area, site, g.who!, heads, g.nth + 1, time))

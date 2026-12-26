@@ -208,6 +208,8 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
       return []
     case 'domeBlow':
       return [cue('player.hurt'), cue('step.bump.wall')]
+    case 'doorBites':
+      return [cue('player.hurt'), cue('animal.call', ground(event.at), HURT.callVolume)]
     // R334: in the voices the night's hunters have, a room's width off.
     case 'domeHunter':
       return [cue(prowlSound(event), ground(event.at), PROWL_VOICES.volume[event.what])]
@@ -362,6 +364,9 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     case 'roomEntered':
       return []
     // Branch home/room-art: the pressure door, before you and behind you.
+    // A hall's cupboard: the locker's thin steel door, and a drawer on its runners.
+    case 'chest':
+      return event.what === 'door' ? [cue('aid.lid', ground(event.at)), cue('step.bump.metal', ground(event.at), 0.35)] : [cue('trolley.takes', ground(event.at), 0.8)]
     case 'roomDoor':
       return [cue(event.opens ? 'bulkhead.open' : 'bulkhead.shut', ground(event.at))]
     // The all-clear (R236): the crank under your hands, and the siren over the room it winds, from the mast. Signalled, the

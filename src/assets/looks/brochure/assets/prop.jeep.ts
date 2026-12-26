@@ -177,7 +177,11 @@ export default define('prop.jeep', (press) =>
       stranded ? -0.62 : wreck ? 0.105 : 0,
     )
     m.box(ink, 0, 0.907, 2.062, 1.894, 0.48, 0.103)
-    for (let j = -3; j <= 3; j++) m.panel(paper, 0.114 * j, 0.904, 2.122, 0.043, 0.287)
+    if (stranded) {
+      // Its grille is stove in: what bars are left stand crooked before the dark.
+      m.panel(rubber, 0.02, 0.9, 2.119, 0.86, 0.33)
+      for (const [x, lean] of [[-0.36, 0.02], [-0.25, 0.16], [0.13, -0.21], [0.35, -0.05]] as const) m.beam(sea, [x, 0.76, 2.125], [x + lean, 1.05, 2.09], 0.04, 0.02)
+    } else for (let j = -3; j <= 3; j++) m.panel(paper, 0.114 * j, 0.904, 2.122, 0.043, 0.287)
     for (const s of [-1, 1]) {
       m.at(
         [s * 0.674, 0.948, 2.11],
@@ -187,9 +191,11 @@ export default define('prop.jeep', (press) =>
           // By day one reflector still returns light. By night a wreck is dark, and its door shut: a lamp that burns and an open door
           // mean the one jeep that runs (R340; playtest far-2, 449 to 495, who had learned that and tried this one four times).
           if (wreck && !m.night && s < 0) m.surface = tile.lit
-          const dent = stranded && s > 0
-          m.post(dent ? cream : wreck && s > 0 ? rubber : paper, 0, .045, dent ? .043 : 0,
-            stranded ? .19 : .153, .042, stranded ? .177 : .133, 10)
+          if (stranded) {
+            // Two black holes with splinters in them: from in front, where no torn door is seen, it looked like the one that goes (playtest far-8, 1453 to 1456).
+            m.post(rubber, 0, 0.037, 0, 0.176, 0.01, 0.176, 10)
+            for (const a of [0.4, 2.1, 3.5, 5.2]) m.tri(glass, [0.17 * Math.cos(a), 0.05, 0.17 * Math.sin(a)], [0.17 * Math.cos(a + 0.5), 0.05, 0.17 * Math.sin(a + 0.5)], [0.09 * Math.cos(a + 0.3), 0.05, 0.09 * Math.sin(a + 0.3)])
+          } else m.post(wreck && s > 0 ? rubber : paper, 0, .045, 0, .153, .042, .133, 10)
           m.surface = tile.enamel
         },
         1,
@@ -197,6 +203,11 @@ export default define('prop.jeep', (press) =>
         PI / 2,
       )
       m.box(gold, s * 0.713, 0.698, 2.118, 0.279, 0.076, 0.053)
+      // One of them hangs down over the bumper by its wire, its face to the ground.
+      if (stranded && s < 0) {
+        m.beam(ink, [-0.67, 0.9, 2.12], [-0.6, 0.6, 2.24], 0.022)
+        m.at([-0.59, 0.5, 2.26], 0.4, () => { m.post(sea, 0, 0, 0, 0.16, 0.14, 0.1, 10); m.post(rubber, 0, -0.074, 0, 0.15, 0.012, 0.15, 10) }, 1, 0.35, 0.5)
+      }
     }
     m.at(
       [0, 0.504, 2.086],

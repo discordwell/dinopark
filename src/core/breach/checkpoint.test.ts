@@ -121,7 +121,21 @@ describe('08 section 2.5: the lesson', () => {
     expect(LESSON.key).toBe('Press M to bring up the map.')
   })
 
-  it('shows on the first raise after the checkpoint, and never again', () => {
+  // 286, 304, 318, 328 (day-4, far-7): what the ring is they learnt after two, five and ten minutes, and one of them learnt it wrong.
+  it('has his pen\'s words by the ring once more on a later raise, and then no more', () => {
+    let act = outOfTheTunnel(true).act
+    const up = { ...IDLE_INPUT, map: true }, shows = (): boolean | undefined => breachView(act, []).hud.map?.way?.lesson
+    const wait = (): void => { for (let i = 0; i <= LESSON.secondAfter * TICK_HZ; i++) act = step(act, IDLE_INPUT).act }
+    act = step(act, up).act
+    wait()
+    act = step(act, up).act
+    expect(shows()).toBe(true)
+    wait()
+    act = step(act, up).act
+    expect(shows()).toBe(false)
+  })
+
+  it('shows on the first raise after the checkpoint, and not on one straight after it', () => {
     let act = outOfTheTunnel(true).act
     const up = { ...IDLE_INPUT, map: true }
     act = step(act, up).act
