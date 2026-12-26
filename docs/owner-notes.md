@@ -450,3 +450,7 @@ From 2026-12-17:
 
 - Host the game at dinopark.discordwell.com.
 - Astra is `gpt-6.3-astra` at xhigh effort.
+
+From 2026-12-26, asked whether "unfortuantely", "dinosuars" and "diplodicus" may be corrected where a player reads them:
+
+> yes you can correct all mistyping

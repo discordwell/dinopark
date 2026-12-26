@@ -46,10 +46,10 @@ export const MOVE_LINES: Readonly<Record<MoveLineId, MoveLine>> = {
   nothingGreat: { text: "I'm looking into other options but nothing great.", voice: 'assistant', show: 'chat' },
   // (the owner, 2026-12-19) "and then six months later is like "Great news! ...""
   lease: { text: "Great news! I've convinced Tuvalu to grant us a 99-year lease to one of their outlying islands!", voice: 'assistant', show: 'chat' },
-  // (the owner, 2026-12-19) "and then he introduces the main mechanic." His spelling "unfortuantely" is kept.
+  // (the owner, 2026-12-19) "and then he introduces the main mechanic." One slip of the keys corrected (2026-12-26, the owner: "yes you can correct all mistyping").
   // R168 (2026-12-19): the line begins as he began it, with the assistant's own "See...".
   resorts: {
-    text: "See... now that you have a remote space, you can expand to the dinosaur megazoo of your dreams--unfortuantely, it simply isn't going to draw in the same crowd. So you're going to need to go upscale. And that means... resorts.",
+    text: "See... now that you have a remote space, you can expand to the dinosaur megazoo of your dreams--unfortunately, it simply isn't going to draw in the same crowd. So you're going to need to go upscale. And that means... resorts.",
     voice: 'assistant',
     show: 'card',
   },
