@@ -54,6 +54,8 @@ export function spoken(act: BreachAct, events: readonly GameEvent[], cues: reado
         out.push(say('you.wreck', SPEECH.wreckAfter))
         break
       case 'lockdown':
+        // 371 (playtest far-8: "'I have to go in through a pen' for the second time: 3 of 10, the same again"): what holds the gates he says once in a night. If he stands long at a later one he says it again (`gateStill`).
+        if ((act.journey?.done.length ?? 0) > 0) break
         out.push(say(act.journey === undefined ? (e.at === 'town' ? 'you.locked' : 'you.lockdown') : e.at === 'town' ? 'you.shut' : 'you.roads', 0.4))
         break
       case 'clearLetGo':
