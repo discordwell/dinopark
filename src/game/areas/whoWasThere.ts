@@ -22,8 +22,10 @@ export interface Now {
   readonly seen: SeenWhy | null
   readonly site: FbPark | null
   readonly half: number
-  /** Nobody else speaks, nothing is in his hand, and it is no time for it. */
+  /** The player looks about: nothing is in his hand, no card is up, and the clock runs. */
   readonly free: boolean
+  /** Nobody else speaks just now. */
+  readonly quiet: boolean
   /** Whether a place of the area is on the page. */
   on(x: number, z: number): boolean
   readonly time: number
@@ -31,6 +33,8 @@ export interface Now {
 export interface WhoWasThere {
   /** What he says now, and where he stands. */
   frame(now: Now, seconds: number): { readonly text: string; readonly at: { readonly x: number; readonly z: number } } | null
+  /** He is about to speak, or speaks: whoever has a line waits with it. On an island where something is said all day he had never come to a word (looked at, 2026-12-26). */
+  floor(): boolean
   views(half: number, time: number): readonly EntityView[]
 }
 
@@ -39,7 +43,8 @@ export function createWhoWasThere(said: (what: DeedKind) => void): WhoWasThere {
   let here: { readonly seen: SeenWhy; readonly key: string; readonly x: number; readonly z: number; readonly facing: number } | null = null, stood = 0, spoke = 0, over = false
   const keyOf = (s: SeenWhy): string => `${s.deed.what}:${s.area}:${s.at.x}:${s.at.z}`
   return {
-    frame({ seen, site, half, free, on }, seconds) {
+    floor: () => here !== null && !over && stood >= FIRST,
+    frame({ seen, site, half, free, quiet, on }, seconds) {
       if (here) {
         const there = seen !== null && keyOf(seen) === here.key, sees = site !== null && half <= FAR && on(here.x, here.z)
         // He goes while nobody looks, and at once where the thing itself has gone or another area is in view.
@@ -59,7 +64,7 @@ export function createWhoWasThere(said: (what: DeedKind) => void): WhoWasThere {
       // Broken off he begins again another time.
       if (!free || half > NEAR || !on(here.x, here.z)) { stood = spoke = 0; return null }
       stood += seconds
-      if (stood < FIRST) return null
+      if (stood < FIRST || (spoke === 0 && !quiet)) return null
       spoke += seconds
       if (spoke >= STAYS) { over = true; said(here.seen.deed.what); return null }
       return { text: `${whoRemembers(here.seen).name}: “${remembers(here.seen)}”`, at: { x: here.x, z: here.z } }

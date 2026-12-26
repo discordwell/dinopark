@@ -2070,10 +2070,11 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const hushed = own.hushes(clock)
     hud.waits(hushed)
     if (!hushed && heldPost.length) { for (const n of heldPost) hud.post(n); heldPost = [] }
-    if (!line$ && !hud.slows() && !hushed && waiting.length) speak(waiting.shift()!)
+    const floor = wasThere.floor()
+    if (!line$ && !hud.slows() && !hushed && !floor && waiting.length) speak(waiting.shift()!)
     if (!whole && slides.frame({ seconds, half: view.half, at: { x: view.x, z: view.z }, slid, star: pointsOff(overlay) })) say(null, RUN_FIRST.slide, 9)
-    if (!line$ && !r.escape && !hud.slows() && !hushed && !control) { lostLetters(); warnNow() }
-    if (!line$ && !r.escape && !hud.slows() && !hushed && clock > lastSaid + BREATH) hint(read)
+    if (!line$ && !r.escape && !hud.slows() && !hushed && !floor && !control) { lostLetters(); warnNow() }
+    if (!line$ && !r.escape && !hud.slows() && !hushed && !floor && clock > lastSaid + BREATH) hint(read)
     { const m = r.escape || control ? null : own.up(); ownCard.frame(m, m && m.kind !== 'egg' ? (m.kind === 'grown' ? breed.grown : breed.young)(m.species, m.genes, m.coat) : null, EGG) }
     floats = floats.map((f) => ({ ...f, age: f.age + seconds })).filter((f) => f.age < 2.6)
 
@@ -2123,8 +2124,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (!answer) asked = null
     // One who was there, at something he has made of it (R399): after everybody else, and for nobody but who comes near.
     const near_ = run && !whole && !looking && !r.escape && !control ? areaOf(isle, active)! : null
-    const why = wasThere.frame({ seen: near_ && open ? whoWasThere(isle, near_) : null, site: near_?.site ?? null, half: view.half, free: !said && !builds && !line$ && !hushed && !hud.slows() && !paused && !breed.isOpen(), on: (x, z) => toPage(x, z) !== null, time: clock }, seconds)
-    const saidHere = said ?? (why ? { says: { icon: null, text: why.text }, at: { ...why.at, y: 6 } } : null)
+    const why = wasThere.frame({ seen: near_ && open ? whoWasThere(isle, near_) : null, site: near_?.site ?? null, half: view.half, free: !answer && !builds && !hushed && !hud.slows() && !paused && !breed.isOpen(), quiet: !line$, on: (x, z) => toPage(x, z) !== null, time: clock }, seconds)
+    const saidHere = why ? { says: { icon: null, text: why.text }, at: { ...why.at, y: 6 } } : said
     over_.say(saidHere?.says ?? null)
     // The dial, pointed at: who goes next and what would hold it (R332).
     const dial = overlay.querySelector('.threat:hover')?.getBoundingClientRect()

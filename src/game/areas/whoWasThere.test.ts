@@ -10,7 +10,7 @@ const seen: SeenWhy = { deed: { what: 'fell', area: 'stables', day: 3, name: 'Ab
 it('stands there when the view comes, says it once nobody else speaks, and is gone when it has been elsewhere', () => {
   const heard: string[] = [], who = createWhoWasThere((what) => heard.push(what))
   let page = false
-  const step = (more: Partial<Now>, seconds = 0.5, times = 1): ReturnType<typeof who.frame> => { let out: ReturnType<typeof who.frame> = null; for (let i = 0; i < times; i++) out = who.frame({ seen, site, half: 120, free: true, on: () => page, time: 0, ...more }, seconds); return out }
+  const step = (more: Partial<Now>, seconds = 0.5, times = 1): ReturnType<typeof who.frame> => { let out: ReturnType<typeof who.frame> = null; for (let i = 0; i < times; i++) out = who.frame({ seen, site, half: 120, free: true, quiet: true, on: () => page, time: 0, ...more }, seconds); return out }
   // With the place on the page already nobody steps out of the air.
   page = true
   step({})
@@ -22,7 +22,12 @@ it('stands there when the view comes, says it once nobody else speaks, and is go
   expect(step({ free: false }, 0.5, 20)).toBeNull()
   expect(step({ half: 230 }, 0.5, 20)).toBeNull()
   expect(step({}, 0.5, 8)!.text).toBe('Dana: “This is where Abara fell. None of us was as quick.”')
-  // Somebody else speaks into it: he begins again.
+  // He lets a line that is being said end, and asks for the floor meanwhile.
+  step({ free: false })
+  expect(step({ quiet: false }, 0.5, 20)).toBeNull()
+  expect(who.floor()).toBe(true)
+  expect(step({})!.text).toContain('Abara')
+  // The player takes something in his hand: he begins again.
   step({ free: false })
   expect(step({}, 0.5, 2)).toBeNull()
   expect(heard).toEqual([])
