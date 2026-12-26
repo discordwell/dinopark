@@ -1,6 +1,7 @@
 // Usage: node tools/look/unasked-frames.ts OUT --at="SEED/AREA/WHEN/FAR[/SIDE[/UP[/ASIDE]]];..." [--size=800x500] [--states]
 // R389: the one thing of an area he can do for an animal, unasked (src/core/breach/unasked.ts), on the built page. AREA `road`: the road out of the night's second area; `bag`: the treats on the stables' counter;
 // `palm`: a treat held out to one at its fence in the night's first area. WHEN: `h0.5` held so far; or seconds since it was done, played through natively. He stands FAR metres before it, SIDE to its left hand, looking at
+// (WHEN `stile` or `over`: before the area's first stile, 354, or on its board.)
 // its hand's place, UP over it and ASIDE as SIDE is. Every hunter is dead. ISLES: the folder ways.ts keeps islands in (SEED-16.v8).
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -16,7 +17,6 @@ import { whereIs } from '../../src/core/breach/atHome.ts'
 import { ahead } from '../../src/core/breach/unaskedAt.ts'
 import { UNASKED } from '../../src/core/data/unasked.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
-import { SPECIES } from '../../src/core/data/species.ts'
 import { groundAt } from '../../src/core/ground/world.ts'
 import { tickOf } from '../../src/core/ids.ts'
 import { startJourney } from '../../src/core/journey/areas.ts'
@@ -40,8 +40,13 @@ async function stood(spec: string): Promise<BreachAct> {
     return { ...act, breach: { ...b, actors: b.actors.map((a) => (a.pack === null ? a : { ...a, mode: 'dead' as const, at: { x: -400, z: -400 } })), opening: null, phase: 'crossing', armed: true, tick: tickOf(TICK_HZ * 20), player: { ...b.player, at: p, ...(below == null ? { feet: groundAt(level, p) } : {}), yaw: Math.atan2(-(to.x - p.x), -(to.z - p.z)), pitch: Math.atan2(high - eye, Math.hypot(to.x - p.x, to.z - p.z)), underground: below ?? null, inside: null, stance: 'walk' } } as BreachState }
   }
   if (area === 'bag') { const r = level.loose!.find((x) => x.what === 'treats')!; return goes(him({ x: r.at.x + Number(side), z: r.at.z + Number(far) }, r.at, r.on! + 0.05), 0.5) }
+  if (when === 'stile' || when === 'over') {
+    const s = level.stiles![0]!, f = ahead(s.facing), r = { x: f.z, z: -f.x }, m = when === 'over' ? 0 : -(s.within * 0.3 + Number(far))
+    const p = { x: s.at.x + f.x * m + r.x * Number(side), z: s.at.z + f.z * m + r.z * Number(side) }, on = him(p, { x: s.at.x + f.x * (when === 'over' ? 20 : 0), z: s.at.z + f.z * (when === 'over' ? 20 : 0) }, s.y - (when === 'over' ? 0 : 1.6))
+    return when === 'over' ? { ...on, breach: { ...on.breach, player: { ...on.breach.player, feet: s.y, pitch: -0.12 } } } : on
+  }
   if (area === 'palm') {
-    const l = level.loved!.find((x) => { const w = whereIs(level, b, x); return w.is === 'kept' && w.pack === null && SPECIES[x.species].breach.role.kind !== 'flock' })!, p = besideThePen(act, l)!
+    const l = level.loved!.find((x) => { const w = whereIs(level, b, x); return w.is === 'kept' && w.pack === null && x.species !== 'gallimimus' && x.species !== 'diplodocus' })!, p = besideThePen(act, l)!
     const came = goes(him(p, p, 1.6), 45), fed = { ...came, breach: { ...came.breach, hands: { ...came.breach.hands!, treats: 3 } } }, m = mouthBy(level, fed.breach)
     if (m === null) throw new Error(`${spec}: ${l.name} is out of his reach`)
     const turned = { ...fed, breach: { ...fed.breach, player: { ...fed.breach.player, yaw: Math.atan2(-(m.at.x - p.x), -(m.at.z - p.z)), pitch: -0.12 } } }
