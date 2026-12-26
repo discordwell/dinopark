@@ -20,6 +20,7 @@ ${ASIDE.map((s) => `.overlay.walks ${s} *`).join(',')}{pointer-events:none!impor
 .run-walk{transition:opacity .9s}
 .run-walk.still:not(:focus-within){opacity:0}
 .run-walk[hidden]{display:none!important}
+html.run-still *{cursor:none!important}
 @media (max-width:1500px){.run-walk{max-width:calc(100% - 250px);gap:3px;padding:6px 7px}.run-walk b{display:none}.run-walk button{padding:3px 6px;font-size:12px}.run-walk button.last{margin-left:6px}.run-walk .ghost{margin-left:2px}}
 .run-taken{position:absolute;inset:0;background:#fffdf2;pointer-events:none;z-index:7;animation:run-taken .7s ease-out both}
 @keyframes run-taken{from{opacity:.92}20%{opacity:.75}to{opacity:0}}
@@ -49,7 +50,8 @@ export interface WalkPageHost {
 export interface WalkPage {
   /** `walkers`: who goes round now, or none; `focus`: the place of the line the view goes along with by itself; `free`: he has nothing in his hand; `night`: it is the night after they went round. */
   frame(walkers: readonly WalkerAt[], focus: { readonly x: number; readonly z: number; readonly half: number } | null, paused: boolean, free: boolean, night: boolean, seconds: number): void
-  /** The photograph is taken: a flash, and then it is held up. */
+  /** The camera's flash; and, taken in the frame after it, the photograph, which is held up in a while. (To take it holds the page up a fifth of a second: under the flash nobody sees that.) */
+  flashes(): void
   takes(kept: Keepsake): void
   /** It has the page: nothing else is asked or said meanwhile. */
   shows(): boolean
@@ -81,35 +83,37 @@ export function createWalkPage(overlay: HTMLElement, host: WalkPageHost): WalkPa
   })
   panel.el.hidden = true
   /** The photograph as it is taken and held up, the seconds since, and what shows it. */
-  let print: { readonly kept: Keepsake; t: number; el: HTMLElement | null; readonly flash: HTMLElement | null } | null = null
+  let print: { readonly kept: Keepsake; t: number; el: HTMLElement | null } | null = null, flash: HTMLElement | null = null
   let still = 0
-  const onMove = (): void => { still = 0 }
+  /** Nobody moves the mouse: the bar is out of the picture, and so is the mouse. */
+  const calm = (is: boolean): void => { panel.el.classList.toggle('still', is); document.documentElement.classList.toggle('run-still', is) }
+  const onMove = (): void => { if (still > STILL) calm(false); still = 0 }
   window.addEventListener('pointermove', onMove, { passive: true })
-  const put = (): void => { print?.el?.remove(); print?.flash?.remove(); print = null }
+  const put = (): void => { print?.el?.remove(); flash?.remove(); print = flash = null }
   const holds = (seconds: number): boolean => {
     if (!print) return false
     print.t += seconds
     if (print.t > PRINT.gone) { put(); return false }
     if (print.t > PRINT.from && !print.el) {
-      print.flash?.remove()
+      flash?.remove()
       print.el = Object.assign(document.createElement('div'), { className: 'run-print', innerHTML: `<img src="${esc(print.kept.url)}" alt=""><p>${esc(print.kept.says)}</p>` })
       overlay.append(print.el)
     }
     print.el?.classList.toggle('goes', print.t > PRINT.to)
     return true
   }
-  const leave = (): void => { put(); if (shown) { shown = false; host.along(null, 0); overlay.classList.remove('walks') } panel.el.hidden = true }
+  const leave = (): void => { put(); calm(false); if (shown) { shown = false; host.along(null, 0); overlay.classList.remove('walks') } panel.el.hidden = true }
   return {
     el: panel.el,
     shows: () => shown,
     puts() { if (!shown) return false; away = true; return true },
-    takes(kept) {
-      if (!shown) return
+    flashes() {
       put()
-      const flash = COMFORT.flash < 1 ? null : Object.assign(document.createElement('div'), { className: 'run-taken' })
-      if (flash) overlay.append(flash)
-      print = { kept, t: 0, el: null, flash }
+      if (!shown || COMFORT.flash < 1) return
+      flash = Object.assign(document.createElement('div'), { className: 'run-taken' })
+      overlay.append(flash)
     },
+    takes(kept) { if (shown) print = { kept, t: 0, el: null } },
     frame(walkers, focus, paused, free, night, seconds) {
       const held = holds(seconds)
       if (!walkers.length && !held && !night) { on = 'line'; set = away = false; return leave() }
@@ -118,7 +122,7 @@ export function createWalkPage(overlay: HTMLElement, host: WalkPageHost): WalkPa
       overlay.classList.add('walks')
       panel.el.hidden = !walkers.length || held
       still += seconds
-      panel.el.classList.toggle('still', still > STILL && !paused)
+      calm(still > STILL && !paused)
       if (!walkers.length) return
       // His own hand on the view: it stays with him.
       if (set && on !== null && !host.goesAlong()) on = null

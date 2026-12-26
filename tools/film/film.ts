@@ -59,7 +59,8 @@ await page.addInitScript(() => {
     // The first `unseen` of them are not drawn.
     async run(looks: [number, number][], unseen = 0) {
       for (const [i, [dx, dy]] of looks.entries()) { this.look(dx, dy); await w.__handClock.run(1, i < unseen ? 1 : 0) }
-      if (document.pointerLockElement) { const el = document.getElementById('__cursor'); if (el) el.style.display = 'none' }
+      const el = document.getElementById('__cursor')
+      if (el && (document.pointerLockElement || getComputedStyle(document.body).cursor === 'none')) el.style.display = 'none'
     },
     player() { const g = w.__dino?.state().game; return g?.act === 'breach' ? { x: g.breach.player.at.x, z: g.breach.player.at.z, yaw: g.breach.player.yaw, pitch: g.breach.player.pitch } : null },
   }

@@ -260,12 +260,15 @@ export function createWalkShow(scene: Scene): WalkShow {
         const wide = (w.deck ? w.deck.long * 0.62 : w.long * 0.62) + 4 + (stands ? 6 * eased(turns) : 0), up = (w.deck ? FLOAT.deckM : 0) * size + w.long * 0.12
         pools.setMatrixAt(lit++, matrix.makeScale(wide, 1, wide).setPosition(p.x - up * 0.6, 0.7, p.z - up * 0.6))
       })
+      /** How far the view has drawn off, 0 to 1. */
+      const drawn = finale?.part === 'all' && day.sky.length ? eased((finale.at - finale.of.all[0] - OFF_TO.from) / OFF_TO.takes) : 0
       const hour = lightHour(run, frac), dark = Math.min(1, lampsAt(hour) * 1.15), wash = washOf(hour)
       pools.count = lit; pools.visible = lit > 0 && dark > 0; pools.instanceMatrix.needsUpdate = true
       // What the evening takes from their colours the lamp gives back, a little warmer.
       const back = (w: number, warm: number): number => Math.min(1, Math.max(0, warm / w - 1))
       lamp.color.setRGB(back(wash[0], 1.04), back(wash[1], 0.97), back(wash[2], 0.84), SRGBColorSpace)
-      lamp.opacity = Math.min(1, dark * 1.6)
+      // Under many rockets it is light enough.
+      lamp.opacity = Math.min(1, dark * 1.6) * (1 - 0.3 * drawn)
 
       // The rockets: over each place in turn; by the train as it goes its last round; and over the last of them all at once.
       const places = day.sky.flatMap((id) => middle(run.park, id) ?? []), end = line.at(stand)
@@ -287,7 +290,7 @@ export function createWalkShow(scene: Scene): WalkShow {
           // Over the last of them, across the whole of the picture and in the upper half of it; and all at once for the photograph.
           const last = since > full - 1.6, n = last ? 7 : 1
           for (let k = 0; k < n; k++) {
-            const m = rockets + k, across = last ? (k - 3) * 17 : ((m * 37) % 100) - 50, high = last ? 34 + ((k * 5) % 3) * 9 : 27 + ((m * 7) % 5) * 5.5
+            const m = rockets + k, across = last ? (k - 3) * 17 : ((m * 37) % 100) - 50, high = last ? 24 + ((k * 5) % 3) * 7 : 27 + ((m * 7) % 5) * 5.5
             sky.launch(end.x - 22 + across * Math.SQRT1_2, end.z - 22 - across * Math.SQRT1_2, high)
           }
           sent = n
@@ -300,7 +303,7 @@ export function createWalkShow(scene: Scene): WalkShow {
       const first = line.at(MOUTH), there = run.escape ? 0 : Math.max(0, Math.min(1, (t - EVENING.comes[0]) / (EVENING.comes[1] - EVENING.comes[0]), (EVENING.goes[1] - t) / (EVENING.goes[1] - EVENING.goes[0])))
       town.frame(there > 0 ? { people: lay.town, there, passing: passing.length ? passing : [{ x: first.x, z: first.z, near: 0 }], size: Math.max(PEOPLE, guestScale(half)), lit: dark, all: finale !== null || [...calls.values()].some((c) => time - c < 2) } : null, seconds)
 
-      const near = closeOn(of.at(-1)!), drawn = finale?.part === 'all' && places.length ? eased((finale.at - finale.of.all[0] - OFF_TO.from) / OFF_TO.takes) : 0, walks = finale ? null : lineFocus(lay, of, t)
+      const near = closeOn(of.at(-1)!), walks = finale ? null : lineFocus(lay, of, t)
       const focus = finale?.part === 'sky' && places.length ? wideOn(places) : walks ? { ...line.at(walks.s), half: walks.half }
         : { x: end.x - OFF_TO.up * drawn, z: end.z - OFF_TO.up * drawn, half: near * (1 - 0.1 * eased((finale!.at - 1) / 7)) * (1 - drawn) + OFF_TO.half * drawn }
       return { moved, more, aside: (e) => ABOUT.has(e.asset) && line.off(e.at.x, e.at.z) < HALF + 1, lit: litWith, walkers, focus, part: finale?.part ?? null, since: finale ? finale.at - finale.of.all[0] : -Infinity, off: t >= EVENING.comes[0] ? line.off : () => Infinity }

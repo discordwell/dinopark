@@ -1362,13 +1362,18 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     if (snap) rides.took(snap.id, photograph(stage, (box) => screen.closeUp(snap.at, box)))
     drawn = true
     // The best minute of the town's last day: the last of them in the light, everybody round it, and all the rockets.
-    if (goes && goes.since > pictureAt(lastDayNow(run)!) && !saidOnce.has('keepsake')) {
+    if (goes && goes.since > pictureAt(lastDayNow(run)!) && !saidOnce.has('flash')) {
+      saidOnce.add('flash')
+      walkPage.flashes()
+      sound?.play('evening.camera')
+    } else if (goes && saidOnce.has('flash') && !saidOnce.has('keepsake')) {
       saidOnce.add('keepsake')
-      keepsake = { url: photograph(stage, (box) => screen.closeUp({ x: goes.focus.x, y: 0, z: goes.focus.z, half: goes.focus.half * 0.97 }, box, true), KEEPSAKE), says: lastDayPrint(lastDayNow(run)!, run.today.guests) }
+      // Nearer to the last of them than the view is now, the rockets still over it.
+      const sky_ = lastDayNow(run)!.sky.length > 0
+      keepsake = { url: photograph(stage, (box) => screen.closeUp({ x: goes.focus.x + (sky_ ? 6 : 0), y: 0, z: goes.focus.z + (sky_ ? 6 : 0), half: goes.focus.half * (sky_ ? 0.8 : 1) }, box, true), KEEPSAKE), says: lastDayPrint(lastDayNow(run)!, run.today.guests) }
       options.onKeepsake?.(keepsake)
       walkPage.takes(keepsake)
-      sound?.play('evening.camera')
-      sound?.play('park.crowd', 1)
+      sound?.play('park.crowd', 1.4)
     }
     const window_ = control ? null : card.window()
     if (window_ && inspecting !== null) screen.closeUp(inspecting, window_)

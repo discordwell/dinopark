@@ -88,7 +88,7 @@ export function createSkyShow(scene: Scene): SkyShow {
       const at = place.array as Float32Array, tint = colour.array as Float32Array, wide = Math.min(2.8, Math.max(1, half / 38)), calm = COMFORT.flash < 1
       let n = 0, pools = 0, shine = 0
       // Of more than two open at once each lights the ground the less: ten of them turned the sand and who stood on it white, on the photograph too.
-      const share = 0.8 / Math.max(1, up.filter((r) => r.t > RISES && r.t < RISES + OPEN * 0.6).length / 1.6)
+      const share = 0.7 / Math.max(1, up.filter((r) => r.t > RISES && r.t < RISES + OPEN * 0.6).length / 1.3)
       for (let k = up.length - 1; k >= 0; k--) {
         const r = up[k]!, was = r.t
         r.t += seconds * (calm ? 0.6 : 1)
