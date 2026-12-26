@@ -42,7 +42,7 @@ const OWN: { readonly [C in Own]: By<C> } = {
   rock: () => 'A mast stands on rock.',
   rope: (r) => (r.squares > NET.reach ? `The rope reaches ${NET.reach} squares, and this is ${r.squares}. A mast between would do.` : 'Another mast hangs from it. That one first.'),
   covers: (r) => `It would come down over the ${r.what === 'resort' ? 'resort' : 'range'}.`,
-  room: (r) => `The net has room for ${r.room}. One more mast makes it larger.`,
+  room: (r, { a }) => (a.do === 'mast' ? `The net would have room for ${r.room} then, and ${r.have} fly under it.` : `The net has room for ${r.room}. One more mast makes it larger.`),
 }
 
 /** What is said of a refusal at the thing pressed: a whole sentence or two, for every one there is. */
