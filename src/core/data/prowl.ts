@@ -89,6 +89,8 @@ export const PROWLERS = {
     looksSeconds: 1.8, comesMetres: 8, holdsMetres: { open: 2, houses: 5 }, pace: 1.6, looksAgainSeconds: 2.6, warySeconds: 25,
     /** Not sure yet of what it sees, it looks this long, comes this much nearer, noses and looks again (2026-12-23: it stood fourteen seconds before one crouched six metres off, still as a post). */
     harderSeconds: 1.4, nearerMetres: 2.2,
+    /** One in its pen, he outside: it cannot come nearer, and noses at him so long; then it lets him go, and does not mind him for `warySeconds`. It sniffed every four seconds for as long as he was in its sight (far-7: "the same sniff at the same faintness, for minutes"). */
+    beyondSeconds: 11,
     /** The other of the two looks to one side and the other meanwhile, this long each. */
     asideSeconds: 1.9,
   },
@@ -307,6 +309,9 @@ export const TEMPERS = {
   bite: { leaves: 0.3, returns: 0.2, waits: 0.2, circles: 0.3 },
   fall: { shy: 0.5, stays: 0.3, runs: 0.2 },
   circle: { metres: 14, step: 1.15, legs: 5, knowsMetres: 34 },
-  waits: { seconds: 27 },
+  /** Done with it before the seconds are over in which it lets him be (YOU_HURT.packLetsBeSeconds). */
+  waits: { seconds: 18 },
   stays: { offMetres: 16, listensSeconds: 4, bySeconds: 16, besideMetres: 1.5 },
+  /** What runs for good runs so far, and calls once from there. */
+  runs: { metres: [46, 34, 24] },
 } as const
