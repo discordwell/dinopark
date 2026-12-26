@@ -82,6 +82,7 @@ wrote, several photographs. In the rules a day is one entry of the island's log 
 ## To be measured before it is priced
 
 1. What day-3's, day-4's and day-5's islands have and earn: a day should cost the first about two of its days, the second most of what lies about, the third what a hotel costs.
+   *8 scripted islands at day 16 have $46M a day left over in the middle, with six areas and 248 guests: five on foot and the posters, about $35M by the prices above, are three quarters of such a day, and everything at once two or three.*
 2. Guests and money it brings back, on 24 scripted islands, against the same island without it.
 3. How many of ten areas have a way past four things or more, and over a bridge. *Measured on 8 scripted islands at day 16: every area but one of 7 high grounds and one of 3 woods has a way, 20 to 24 squares long, past one to four rails in the middle; over water it goes
    nowhere in the middle but in the stables, once. The landing, the stables and the hatchery have 8 to 10 things by their walks, the aviary 4, the safari, the high ground and the woods 1 or 2. So the way may not ask for a number of things, and a small area's day is
