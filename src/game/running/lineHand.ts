@@ -12,11 +12,11 @@ import type { Mark } from '../../core/frontback/rideSight.ts'
 import { lineCells, linePrice, postCells, soldM, stationNearest, type LineSet } from '../../core/frontback/lineAct.ts'
 import { xOf, yOf, type FbLine, type FbPark, type LinePost } from '../../core/frontback/park.ts'
 import { lineClock } from '../../core/running/clock.ts'
-import { NOTHING_HELD, aimAt, bringTo, crowdOf, drawnPriceM, lineDoes, lineGain, lineSays, litFor, litForGlass, markSays, readDrawn, rideSentence, settingsFor, sightName, stuckAt, thrillMade, towerTurned, withoutPost, type Aim, type HandRow, type Hold, type LineDoes, type Setting } from '../../core/view/lineView.ts'
+import { NOTHING_HELD, aimAt, bringTo, crowdOf, drawnPriceM, lineDoes, lineGain, lineSays, litFor, litForGlass, markSays, readDrawn, rideSentence, settingsFor, sightName, stuckAt, swapDoes, thrillMade, towerTurned, withoutPost, type Aim, type HandRow, type Hold, type LineDoes, type Setting } from '../../core/view/lineView.ts'
 import { act, type Action } from '../../core/frontback/actions.ts'
 import { noSays } from '../../core/view/noWords.ts'
 import { NO_ROOM_FOR, createRoomWatch } from '../../core/view/roomFor.ts'
-import { LINE_CARD, LINE_HAND, LINE_TILES, POST_SAYS, THEME_LINE, WORKS_CALLED } from '../../core/view/lineWords.ts'
+import { LINE_CARD, LINE_HAND, LINE_TILES, SWAP, POST_SAYS, THEME_LINE, WORKS_CALLED } from '../../core/view/lineWords.ts'
 import { SCENE_NAME } from '../../core/view/fbWords.ts'
 import { createGondolaScene, type DrawnLine } from '../builder/gondolaScene.ts'
 import { esc, money } from '../builder/panels.ts'
@@ -84,6 +84,12 @@ export function createLineHand(host: OneRideHost): LineHand {
   let inHand = false
   /** He asked whether the glass holds. */
   let asked = false
+  /** Other cabins, chosen in the list of the open card. */
+  let swap: CabinKind | null = null, swapKept: { readonly park: FbPark; readonly line: FbLine; readonly kind: CabinKind; readonly says: string } | null = null
+  const swapSays = (park: FbPark, line: FbLine, kind: CabinKind): string => {
+    if (swapKept?.park !== park || swapKept.line !== line || swapKept.kind !== kind) swapKept = { park, line, kind, says: SWAP.says(swapDoes(park, line, kind, host.per ?? 1, ...(host.does ? [null] as const : []))) }
+    return swapKept.says
+  }
   let card: number | 'drawn' | null = null
   /** A line's card has just come up: the line is brought out from under it. */
   let bring = false
@@ -252,6 +258,7 @@ export function createLineHand(host: OneRideHost): LineHand {
     card = null
     test = null
     picked = null
+    swap = null
     if (line && !line.open && host.act({ type: 'line', do: 'set', id: line.id, set: { open: true } })) host.play('line.open')
   }
   const takeUp = (): void => {
@@ -317,7 +324,11 @@ export function createLineHand(host: OneRideHost): LineHand {
         case 'fare': if (r) setLine({ fareM: Math.max(0, r.fareM + Number(data.by) * LINE_DRAW.fareStepM) }); break
         case 'cabins': if (line) setLine({ cabins: line.cabins + Number(data.by) }); break
         case 'ink': setLine({ ink: { [data.part!]: data.ink } }); break
+        case 'swap': if (swap && setLine({ cabin: swap })) host.play('line.open'); swap = null; break
+        case 'keep': swap = null; host.play('ui.click', 0.6); break
         case 'set':
+          // Chosen, they are told before they are paid for (D115).
+          if (data.set === 'cabin') { swap = line && data.value !== line.cabin ? data.value as CabinKind : null; host.play('ui.click', 0.6); break }
           if (setLine({ [data.set!]: data.value }) && data.set === 'tune' && line) { const p = postAt(line.posts[0]!); host.playTune(data.value as FbLine['tune'], { x: p.x * M, z: p.y * M }, 1) }
           break
         case 'theme': if (line && r?.themes[0]) setLine(line.theme ? { theme: null } : { theme: r.themes[0], ...(line.named ? {} : { name: THEME_LINE[r.themes[0]] }) }); break
@@ -375,7 +386,7 @@ export function createLineHand(host: OneRideHost): LineHand {
       gain: line?.open && !host.does ? lineGain(park, line) : null,
       build: line || !draft.closed ? null : { priceM: drawnPriceM(park, s.posts, s.ring), paid: drawnPriceM(park, s.posts, s.ring) <= host.cashM() + 1e-9, guests: does(park, s.posts, s.ring).guests, cuts: does(park, s.posts, s.ring).cuts ?? null, takes: does(park, s.posts, s.ring).takes ?? null, says: (does(park, s.posts, s.ring).says ?? []).map((q) => q.text), stuck: stuck()?.says ?? does(park, s.posts, s.ring).no ?? null },
       backM: park.lineBack && line && park.lineBack.id === line.id && (!line.open || backUntil > clock) ? park.lineBack.priceM : null,
-      sellM: !line || (!line.open && park.lineBack?.id === line.id && park.lineBack.was === null) ? null : soldM(line), cabinsMost: line ? cabinsMost(line, r.long) : 0, cabinM: line && line.cabins >= cabinsFirst(r.long) ? LINE_CABINS.priceM : 0, kinds: kinds(), kindM: (k) => (line?.cabins ?? 0) * LINE_CABINS.kindM[k],
+      sellM: !line || (!line.open && park.lineBack?.id === line.id && park.lineBack.was === null) ? null : soldM(line), cabinsMost: line ? cabinsMost(line, r.long) : 0, cabinM: line && line.cabins >= cabinsFirst(r.long) ? LINE_CABINS.priceM : 0, kinds: kinds(), kindM: (k) => (line?.cabins ?? 0) * LINE_CABINS.kindM[k], swap: line && swap && swap !== line.cabin ? { kind: swap, says: swapSays(park, line, swap) } : null,
       theme: line?.open && theme ? { tag: theme, label: line.theme ? LINE_CARD.themed(SCENE_NAME[line.theme], themeBrings(park, line, line.theme)) : LINE_CARD.theme(line.named ? null : THEME_LINE[theme], SCENE_NAME[theme], themeBrings(park, line, theme)), on: line.theme !== undefined } : null,
       cashM: host.cashM(), hint: !knows, onward: line !== null && !line.ring && riding === null && picked !== null && (picked === 0 || picked === line.posts.length - 1), tower: tower ? { n: picked!, high: tower.what === 'mouth' ? null : tower.high, raiseM: LINE.priceM.high - LINE.priceM.low, no: towerNo(park, line!, picked!) } : null, glass: line ? glassCard(park, line, r, false, asked) : null,
       carries: ((c) => c && LINE_CARD.carries(c.guests, c.pen))(line && host.carried(line.id)),

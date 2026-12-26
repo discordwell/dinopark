@@ -45,6 +45,7 @@ const CSS = `
 .run-ride .nums i{font:700 11.5px system-ui,sans-serif;margin-left:3px}
 .run-ride .nums i.up{color:#0b6b3a}.run-ride .nums i.down{color:#c0341f}
 .run-ride .said{font:italic 600 14px/1.3 Georgia,serif;margin:0}
+.run-ride .set .swap{grid-column:1/-1;border:1.5px solid var(--rule);border-radius:8px;padding:6px 8px}.run-ride .swap .said{margin:0 0 6px}
 .run-ride .said.cuts{font:700 13px/1.3 system-ui,sans-serif;color:#c0341f}
 .run-ride .dim{font-size:12px;line-height:1.3;color:#45616a}
 .run-ride .do{display:flex;gap:6px}

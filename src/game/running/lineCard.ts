@@ -9,7 +9,7 @@ import { lineUpkeepM } from '../../core/frontback/rides.ts'
 import type { FbLine } from '../../core/frontback/park.ts'
 import type { Mark } from '../../core/frontback/rideSight.ts'
 import { cutRows, type Cut } from '../../core/view/cutSays.ts'
-import { CABIN_NAME, LINE_CARD, LINE_HAND, MARK_SAYS } from '../../core/view/lineWords.ts'
+import { CABIN_NAME, LINE_CARD, LINE_HAND, MARK_SAYS, SWAP } from '../../core/view/lineWords.ts'
 import type { GlassCard } from '../../core/view/tunnelView.ts'
 import { TUNNEL_CARD } from '../../core/view/tunnelWords.ts'
 import { cannot, unpaid } from '../builder/no.ts'
@@ -47,6 +47,8 @@ export interface LineCardView extends RideCardBase {
   readonly cabinM: number
   readonly kinds: readonly CabinKind[]
   readonly kindM: (kind: CabinKind) => number
+  /** Other cabins chosen and not paid for yet: what they would do, in words. */
+  readonly swap: { readonly kind: CabinKind; readonly says: string } | null
   readonly theme: { readonly tag: string; readonly label: string; readonly on: boolean } | null
   readonly cashM: number
   /** The post last picked: its number among the towers and its height. */
@@ -98,7 +100,7 @@ export function write(v: LineCardView, sure: boolean): string {
   const drag = v.told && v.hint && !tower && !onward ? `<div class="dim">${esc(LINE_CARD.drag)}${line && !line.ring ? ` ${esc(LINE_CARD.extend)}` : ''}</div>` : ''
   let settings = ''
   if (line && v.told) {
-    const kinds = v.kinds.length > 1 ? setRow('', `<select data-set="cabin">${v.kinds.map((k) => `<option value="${k}" ${k === line.cabin ? 'selected' : ''} ${v.kindM(k) > v.cashM ? 'disabled' : ''}>${esc(CABIN_NAME[k])}${k === line.cabin ? '' : ` ${money(v.kindM(k))}${v.kindM(k) > v.cashM ? `, ${SHORT(v.kindM(k), v.cashM)}` : ''}`}</option>`).join('')}</select>`) : ''
+    const kinds = v.kinds.length > 1 ? setRow('', `<select data-set="cabin">${v.kinds.map((k) => `<option value="${k}" ${k === (v.swap?.kind ?? line.cabin) ? 'selected' : ''} ${v.kindM(k) > v.cashM ? 'disabled' : ''}>${esc(CABIN_NAME[k])}${k === line.cabin ? '' : ` ${money(v.kindM(k))}${v.kindM(k) > v.cashM ? `, ${SHORT(v.kindM(k), v.cashM)}` : ''}`}</option>`).join('')}</select>`) + (v.swap ? `<div class="swap"><p class="said">${esc(v.swap.says)}</p><div class="do"><button data-action="swap" class="open" ${v.kindM(v.swap.kind) > v.cashM ? unpaid(v.kindM(v.swap.kind)) : ''}>${esc(SWAP.yes(money(v.kindM(v.swap.kind))))}</button><button data-action="keep">${esc(SWAP.no)}</button></div></div>` : '') : ''
     settings = `<div class="set">${fareRow(r, v.per)}` +
       setRow(LINE_CARD.cabins, `<button data-action="cabins" data-by="-1" ${line.cabins <= 1 ? cannot(MOST.oneCabin) : ''}>&minus;</button><b>${line.cabins}</b><button data-action="cabins" data-by="1" ${line.cabins >= v.cabinsMost ? cannot(MOST.cabins(v.cabinsMost)) : v.cabinM > v.cashM ? unpaid(v.cabinM) : ''}>+</button><em>${line.cabins < v.cabinsMost && v.cabinM > 0 ? money(v.cabinM) + ' more' : ''}</em>`) + kinds +
       inkRow(LINE_CARD.partCabins, 'cabins', line.ink.cabins) + inkRow(LINE_CARD.partTowers, 'towers', line.ink.towers) + inkRow(LINE_CARD.partLamps, 'lamps', line.ink.lamps) + tuneRow(line.tune) + '</div>' +

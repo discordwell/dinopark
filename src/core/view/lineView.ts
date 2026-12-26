@@ -7,7 +7,7 @@ import { cutBy, cutRows, cutUnder, type Cut } from './cutSays.ts'
 import { LINE, RIDE_CROWDS, type CabinKind } from '../data/gondola.ts'
 import { act, type Refusal } from '../frontback/actions.ts'
 import { drawsOf } from '../running/sights.ts'
-import { asDrawn, cabinsFirst, lineById, postAt, readLine, ropeAt, ropeOf, type LineReading, type ThrillMark } from '../frontback/line.ts'
+import { asDrawn, cabinsFirst, lineById, postAt, readLine, ropeAt, ropeOf, tastesOf, type LineReading, type ThrillMark } from '../frontback/line.ts'
 import { thingsOf, type Mark, type SightMark, type WorksMark } from '../frontback/rideSight.ts'
 import { cableFault, cableSquares, doorPathM, lineFault, linePrice, postCells, postFault, reaches, squaresInReach, stationNear, stationSpots, type LineAction } from '../frontback/lineAct.ts'
 import { reading } from '../frontback/hand.ts'
@@ -220,6 +220,13 @@ export function stuckAt(park: FbPark, { posts, ring }: Pick<FbLine, 'posts' | 'r
   return fault && at(posts.length - 1, fault)
 }
 
+/** What other cabins do to who comes: guests a day fewer of the families and more of the bold, or the other way about, all of them together, and how many it carries an hour. */
+export interface Swap { readonly families: number; readonly bold: number; readonly all: number; readonly riders: readonly [number, number] }
+export function swapDoes(park: FbPark, line: FbLine, cabin: CabinKind, per: number, guests: ((l: FbLine) => number) | null = (l) => lineGain({ ...park, lines: park.lines!.map((x) => (x.id === l.id ? l : x)) }, l)): Swap {
+  const then: FbLine = { ...line, cabin }, was = readLine(park, line), now = readLine(park, then), a = guests ? guests(line) : was.guests / per, b = guests ? guests(then) : now.guests / per, p = tastesOf(was.thrill), q = tastesOf(now.thrill)
+  const of = (k: 'families' | 'bold'): number => Math.round((b * q[k]) / (q.families + q.bold + q.any) - (a * p[k]) / (p.families + p.bold + p.any))
+  return { families: of('families'), bold: of('bold'), all: Math.round(b - a), riders: [Math.round(was.riders / per), Math.round(now.riders / per)] }
+}
 /** Whom a ride of this Thrill is for (tasteOf): said while it is drawn, not after it is paid (zoo-3 raised every tower and had fewer guests for it). */
 export const crowdOf = (thrill: number): string => (thrill <= RIDE_CROWDS.families ? LINE_CARD.families : thrill >= RIDE_CROWDS.bold ? LINE_CARD.bold : LINE_CARD.between)
 /** What one thing adds to a line's Thrill, as it is said beside the hand. */

@@ -92,9 +92,13 @@ const round2 = (n: number): number => Math.round(n * 100) / 100
 const ramp = (x: number, from: number, to: number): number => Math.min(1, Math.max(0, (x - from) / (to - from)))
 /** The share of parties that would ride at a Thrill: families to about 4, the bold from about 5, some whatever it is. */
 export function tasteOf(thrill: number): number {
-  const { families, bold, soft, share } = RIDE_TASTE
-  const all = share.families * (1 - ramp(thrill, families - soft, families + soft)) + share.bold * ramp(thrill, bold - soft, bold + soft) + share.any
-  return all / (share.families + share.any)
+  const { families, bold, any } = tastesOf(thrill)
+  return families + bold + any
+}
+/** The same, by who they are. */
+export function tastesOf(thrill: number): { readonly families: number; readonly bold: number; readonly any: number } {
+  const { families, bold, soft, share } = RIDE_TASTE, whole = share.families + share.any
+  return { families: (share.families * (1 - ramp(thrill, families - soft, families + soft))) / whole, bold: (share.bold * ramp(thrill, bold - soft, bold + soft)) / whole, any: share.any / whole }
 }
 
 /** What fewer or more ride at a fare, against what the ride is worth to them. [11: good value at half its worth, refused above twice, free always taken] */
