@@ -70,6 +70,7 @@ import { cratedBy, cutBy, cutRows } from '../../core/view/cutSays.ts'
 import { CRATED } from '../../core/view/gardenWords.ts'
 import { createNo, unpaid } from '../builder/no.ts'
 import { MOST, NOTHING_BACK } from '../../core/view/noWords.ts'
+import { GIVES_YOUNG, givesAsks, givesAway, isMuchGiven } from './gives.ts'
 import { isleNo, islePurse } from './isleNo.ts'
 import { esc, mountOverlay, money, moneyDelta } from '../builder/panels.ts'
 import type { Rect } from '../builder/boxPlace.ts'
@@ -570,11 +571,19 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   }
 
   // ---------------------------------------------------------------- acts
+  /** The button that is being answered has asked by itself. */
+  let asksItself = false
+  const asked_ = (act: () => boolean): boolean => { asksItself = true; try { return act() } finally { asksItself = false } }
+  /** The last herd sold off a range, while the day lasts. */
+  let herdSold: UiModel['herdSold'] = null, herdDay = -1
   /** `why`: what is said of a refusal, where the page knows more of it than the rules. */
   const doAct = (a: AreaAct, at?: number, why: (r: AreaRefusal) => string = (q) => isleNo(r.isle, a, q)): boolean => {
     const yard = (): string[] => r.isle.areas.flatMap((x) => (x.brood?.young ?? []).map((y) => y.name)), had = yard()
     const out = tryAct(r.isle, a)
     if (!out.ok) { no.say(why(out.refusal)); return false }
+    // Nothing much is given away at one press: what has not asked by its own button is asked about beside it (gives.ts).
+    const gives = asksItself ? null : givesAway(r.isle, a)
+    if (isMuchGiven(gives, r.isle.cashM) && !no.ask(JSON.stringify(a), givesAsks(r.isle, a, gives))) { sound('ui.click', 0.6); return false }
     const stood = 'area' in a ? areaOf(r.isle, a.area as HeartId)?.site : undefined
     if (!enterNow({ tick: r.tick, kind: 'act', act: a })) return false
     const boxed = stood && 'area' in a && !(a.do === 'site' && a.action.type === 'decor' && a.action.crate !== 'dear') ? cratedBy(stood, areaOf(r.isle, a.area as HeartId)!.site) : null
@@ -809,7 +818,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         case 'hatch': if (doAct({ do: 'hatch', area, clutch: id })) sound('ui.click'); break
         case 'sellSpare': {
           const go = readIsle(r.isle).areas.find((q) => q.area.id === area)!, spare = breed.use.spare(go), sum = go.brood!.young.reduce((n, y) => n + (spare.includes(y.young.key) ? y.sellsM : 0), 0)
-          if (spare.filter((key) => doAct({ do: 'young', area, key, to: 'sell' })).length) { inspect = null; float(localOf(area, yardOf(areaOf(r.isle, area))), moneyDelta(sum), true); sound('island.coin') }
+          if (spare.length > 1 && !no.ask(`spare:${area}:${spare.join()}`, GIVES_YOUNG(spare.length, sum))) { sound('ui.click', 0.6); break }
+          if (asked_(() => spare.filter((key) => doAct({ do: 'young', area, key, to: 'sell' })).length > 0)) { inspect = null; float(localOf(area, yardOf(areaOf(r.isle, area))), moneyDelta(sum), true); sound('island.coin') }
           break
         }
         case 'crateYoung': {
@@ -839,7 +849,15 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
           break
         }
         case 'keep': doAct({ do: 'keep', area, range: id, n: Number(d.v) }); sound('ui.click', 0.5); break
-        case 'clear': if (doAct({ do: 'clear', area, range: id, what: d.v as 'prey' | 'pack' })) sound('island.coin'); break
+        case 'clear': {
+          const what = d.v as 'prey' | 'pack', was = areaOf(r.isle, area)!.ranges.find((q) => q.id === id)?.[what], n = Math.min(was?.n ?? 0, Number(d.n)), had = r.isle.cashM
+          if (!was || !asked_(() => doAct({ do: 'clear', area, range: id, what, n }))) break
+          herdSold = { area, range: id, kind: was.kind, n, m: r.isle.cashM - had }
+          herdDay = r.isle.day
+          sound('island.coin')
+          break
+        }
+        case 'herdBack': if (herdSold && doAct({ do: 'herdBack', area: herdSold.area, range: herdSold.range, kind: herdSold.kind, n: herdSold.n })) { herdSold = null; sound('ui.place') } break
         case 'hunt': if (doAct({ do: 'hunt', area, range: id, on: d.v === '1' })) sound('ui.click'); break
         case 'give': tool = { kind: 'range', id, give: true }; inspect = null; once('give', null, SAY.give, 7); break
         case 'openUp': if (doAct({ do: 'openUp', area, range: id })) { inspect = null; sound('ui.place') } break
@@ -890,7 +908,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   const garden: AreaGarden = createAreaGarden(overlay, { isle: () => r.isle, active: () => active, run: () => walkOf(r, active), act: plants, play: (s, v) => sound(s, v), screenOf: (x, z, y) => toPage(x, z, y), others: elsewhere, moments: lived, pageOf: (x, z) => scene.toScreen(areaSpec(active).x + x, areaSpec(active).z + z), look: (x, z) => glideTo({ x: areaSpec(active).x + x, z: areaSpec(active).z + z, half: view.half }, 0.7), covered: covers })
   /** The zoo's own gondola over the areas (areaLine.ts): it too holds what it holds apart from `tool`. */
   const lines: AreaLines = createAreaLines(overlay, {
-    isle: () => r.isle, active: () => active, run: (id) => walkOf(r, id), act: (area, action) => doAct({ do: 'site', area, action }), no: (why) => no.say(why),
+    isle: () => r.isle, active: () => active, run: (id) => walkOf(r, id), act: (area, action) => asked_(() => doAct({ do: 'site', area, action })), no: (why) => no.say(why),
     play(id, name, volume = 1, more) { const s = areaSpec(id); cues.push({ sound: name, at: more?.at ? { x: s.x + more.at.x, y: 4, z: s.z + more.at.z } : null, volume, ...(more?.count === undefined ? {} : { count: more.count }) }) },
     screenOf: (x, z, y) => toPage(x, z, y), point: () => pointOf(pointer), pointer: () => ({ x: pointer?.x ?? 0, y: pointer?.y ?? 0, plan: pointer !== null && !looking && view.half <= WHOLE_FROM }),
     look(x, z) { const s = areaSpec(active); glideTo({ x: s.x + x, z: s.z + z, half: view.half }, 0.7) },
@@ -978,7 +996,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     move: lift,
     turnSet: (id) => void setAgain('turn', id),
     takeBack: (id) => void setAgain('back', id),
-    sell(id) { if (site$({ type: 'sell', id, back: true })) { inspect = null; staying = null; sound('island.coin') } },
+    sell(id) { if (asked_(() => site$({ type: 'sell', id, back: true }))) { inspect = null; staying = null; sound('island.coin') } },
     mend: (id) => { if (site$({ type: 'mend', id })) sound('ui.place') },
     tower: (id) => { if (site$({ type: 'tower', id })) sound('build.tower') },
     fence: (id) => { if (site$({ type: 'fence', id, fence: 'electric' })) sound('ui.place') },
@@ -1832,7 +1850,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         : now.lines.length && pointer && (!press?.moved || tool?.kind === 'range') ? { held: now.ground ? onPage(...now.ground) : around(pointer), clear: panelsNow(), lines: few(now.lines), bad: now.bad } : null,
       hoverArea: g && whole ? hoverArea(g) : null,
       floats: floats.map((f) => { const p = scene.toScreen(f.x, f.z, 12); return { ...p, text: f.text, good: f.good, age: f.age } }),
-      busy: planting !== null || roped?.holding() === true, road: roadTo(isle, active), room: roomNow(), justSet: whole || looking ? null : justSet(), signs: whole || looking ? [] : signsNow(),
+      busy: planting !== null || roped?.holding() === true, road: roadTo(isle, active), room: roomNow(), herdSold: herdDay === r.isle.day ? herdSold : null, justSet: whole || looking ? null : justSet(), signs: whole || looking ? [] : signsNow(),
       toScreen: scene.toScreen, shows: breed.shows, born: breed.born, picture: breed.young, places: breed.places, young: breed.use, party: partyRow(isle), riding: whole || looking ? NOBODY_RIDES : scene.stageOf(active)?.riding() ?? NOBODY_RIDES,
     }
     ui.draw(model)
@@ -1970,7 +1988,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     isle: () => r.isle,
     run: () => r,
     view: () => view,
-    act: (a) => doAct(a),
+    act: (a) => asked_(() => doAct(a)),
     enterLog: (e) => enterNow({ ...e, tick: r.tick }),
     skip(ticks) { for (let i = 0; i < ticks && isleRuns(r); i++) tickIsle(r) },
     answer() { if (r.escape && !control) finish(resultOf(playEscape(fieldOf(areaOf(r.isle, r.escape.area)!), r.escape.case, commander('good')))) },

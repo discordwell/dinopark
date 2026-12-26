@@ -210,6 +210,21 @@ describe('the night across the island', () => {
     expect(new Set(where.flat())).toEqual(new Set(['above', 'below']))
   })
 
+  // By hand, 2026-12-26: outside the gate of the last area, the one that had looked for him inside trod on one spot, two steps a second, for as long as he stood there.
+  it('hears nobody tread on the spot behind a gate he has gone out by', () => {
+    const { level, breach: b } = landing, gate = level.way!.town.gate, out = forward(gate.yaw), mind = b.prowl!.find((m) => b.actors.some((a) => a.pack === m.pack && a.mode !== 'dead'))!, it = b.actors.find((a) => a.pack === mind.pack && a.mode !== 'dead')!
+    const at = { x: gate.at.x - out.x * 9, z: gate.at.z - out.z * 9 }, walks = (x: number) => b.actors.map((a) => (a.id !== it.id ? a : { ...a, mode: 'prowl' as const, at: { x: at.x + x, z: at.z }, prowl: { does: 'goes' as const, since: b.tick } }))
+    const { feet: _f, ...you } = b.player
+    let act: BreachAct = { ...landing, journey: { ...landing.journey!, through: { to: 'road', at: b.tick } }, breach: { ...b, prowl: b.prowl!.map((m) => (m === mind ? { ...m, knows: 'searching' as const } : m)), actors: walks(0), shotTrail: Array.from({ length: 8 }, (_, i) => walks(-0.1 * (i + 1))), player: { ...you, at: { x: gate.at.x + out.x * 2, z: gate.at.z + out.z * 2 }, underground: null, inside: null } } }
+    const steps = (seconds: number): number => {
+      const heard = new Set<string>()
+      for (let k = 0; k < seconds * TICK_HZ; k++) { act = step(act); for (const m of breachView(act, []).moments) if (m.key.startsWith(`step:actor:${it.id}:`)) heard.add(m.key) }
+      return heard.size
+    }
+    steps(1)
+    expect(steps(5)).toBe(0)
+  })
+
   it('begins a road lost on it again at its gate, with what he had there', () => {
     let act = road
     for (let i = 0; i < 90; i++) act = step(act, { ...IDLE_INPUT, moveZ: 1 })
