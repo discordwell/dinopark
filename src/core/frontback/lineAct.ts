@@ -405,8 +405,8 @@ export function stationSpots(park: FbPark, own = -1, already: readonly LinePost[
 const NEAR = 4.2
 /** What $1M of path to its stairs weighs against a square nearer the pointer: it stands by a path there is, if one is near. */
 const WAY = 7
-/** And ground without anything he planted, against a square nearer: his trees are left standing where it fits three squares beside them (day-5, 2026-12-26, nine hovers for a free one). */
-const PLANTED = 10
+/** And ground with something he planted on it, against a square nearer: as far as a station goes from the pointer at all, so that his trees stand in its way as a pen does (day-5, 2026-12-26, nine hovers for a free one). */
+const PLANTED = NEAR * NEAR
 /**
  * The station the hand holds with the pointer at `at`, facing `turn` where the player has said so: on a path, beside it with its door there if it can; on open ground,
  * about the pointer, its path laid as far as it needs. The nearest that fits; none within a few squares is said as such.
