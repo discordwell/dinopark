@@ -11,8 +11,9 @@ const feet = (from: number, n: number, every: number, a: readonly [number, numbe
 
 export const PASSING = {
   /** An area has so many, a road so many. The places for them lie `every` so far along his ways, none nearer to what is something already than `off`. He has come to one within `near`; it gives its thing if nothing living has been
-   *  heard or by him for `quiet` seconds, and no hunter is within `clear`. */
-  area: 2, road: 1, near: 6, clear: 30, every: 24, off: 9, quiet: 30,
+   *  heard or by him for `quiet` seconds, and no hunter is within `clear`. One that stands and makes no sound does not count as heard (it
+   *  stood 10 to 26 m off in most of the silent minutes of eight nights); one on its feet does within `heard`. */
+  area: 2, road: 1, near: 8, clear: 13, heard: 34, every: 24, off: 9, quiet: 26,
   /** `paces`: for so long one step for each of his, so far to the side and behind; it stands when he stands. `lamp`: the burning lamp so far ahead is out for so long. */
   paces: { seconds: 15, aside: 9, behind: 5 },
   lamp: { from: 14, to: 60, within: 0.9, seconds: 24, stutters: [[0.4, 0.6], [0.9, 1.2]] as readonly (readonly [number, number])[] },

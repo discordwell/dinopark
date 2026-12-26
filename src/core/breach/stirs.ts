@@ -61,7 +61,7 @@ function acrossYou(level: BreachLevel, b: BreachState, dice: Rng): readonly Vec2
 }
 
 /** Whether something that is not you is heard or about this tick. */
-export function somethingNear(b: BreachState, events: readonly GameEvent[]): boolean {
+function somethingNear(b: BreachState, events: readonly GameEvent[]): boolean {
   if (bigOneNear(b)) return true
   if (events.some((e) => e.kind === 'prowl' || e.kind === 'shot' || e.kind === 'jobPulled' || e.kind === 'firstTime' || e.kind === 'bigOneCalls' || e.kind === 'tell')) return true
   // On its feet, or at its food: one that stands and listens is not heard.

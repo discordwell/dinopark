@@ -6,7 +6,7 @@ import type { BreachLevel } from '../../contract/level.ts'
 import type { Isle } from '../areas/state.ts'
 import { nothingAfterHim } from '../breach/mapNight.ts'
 import { nothingAtAll } from '../breach/sirens.ts'
-import { somethingNear } from '../breach/stirs.ts'
+import { bigOneNear } from '../breach/animals/bigOneNight.ts'
 import { PASSING, PASSING_KINDS, type PassingKind } from '../data/passing.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { PLAYER } from '../data/breach.ts'
@@ -41,12 +41,16 @@ export function withPassing(level: BreachLevel, kinds: readonly PassingKind[]): 
   return places.length === 0 ? level : { ...level, passing: { places, kinds } }
 }
 
+/** Whether something living is heard by him this tick: a voice, a call, a thing that stirs, or feet. */
+const livingHeard = (b: BreachState, events: readonly GameEvent[]): boolean =>
+  bigOneNear(b) || events.some((e) => (e.kind === 'prowl' && distance(e.at, b.player.at) <= PASSING.heard * 1.4) || (e.kind === 'nightStirs' && (e.what === 'call' || e.what === 'small')) || e.kind === 'shot' || e.kind === 'bigOneCalls' || e.kind === 'tell') || b.actors.some((a) => a.pack !== null && a.mode !== 'dead' && ['walks', 'goes', 'runs'].includes(a.prowl?.does ?? '') && distance(a.at, b.player.at) <= PASSING.heard * 0.65)
+
 /** As he comes to a place, having heard and met nothing living for a while: the next of the leg's things that can be there. From then on it does it (view/passingView.ts). */
 export function stepPassing(level: BreachLevel, b: BreachState, events: readonly GameEvent[]): BreachState {
   const { passing } = level, { player } = b, P = PASSING
   if (passing === undefined || b.opening !== null) return b
   const was = b.passed ?? { quiet: b.tick, met: [] }
-  if (player.underground !== null || player.inside !== null || player.jeep !== undefined || player.up !== undefined || b.tide !== undefined || !nothingAfterHim(b) || somethingNear(b, events)) return { ...b, passed: { ...was, quiet: b.tick } }
+  if (player.underground !== null || player.inside !== null || player.jeep !== undefined || player.up !== undefined || b.tide !== undefined || !nothingAfterHim(b) || livingHeard(b, events)) return { ...b, passed: { ...was, quiet: b.tick } }
   if (was.met.length >= passing.kinds.length || (b.tick as number) % 5 !== 0 || b.tick - was.quiet < P.quiet * TICK_HZ || nothingAtAll(level, b)) return b.passed === undefined ? { ...b, passed: was } : b
   const place = passing.places.findIndex((x) => distance(x.at, player.at) <= P.near)
   if (place < 0 || b.actors.some((a) => a.pack !== null && a.mode !== 'dead' && distance(a.at, player.at) < P.clear)) return b
