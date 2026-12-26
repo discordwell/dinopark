@@ -253,7 +253,8 @@ function spread(seen: Omit<SightMark, 'nth' | 'sold'>[]): void {
   const PLACE: Partial<Record<SightKind, number>> = { pack: 0.2, herd: 0.5, hunt: 0.8 }
   seen.forEach((m, i) => {
     const on = seen.filter((o) => o.thing.boxes === m.thing.boxes), part = PLACE[m.thing.kind]
-    if (on.length > 1 && m.along && part !== undefined) seen[i] = { ...m, at: m.along[0] + (m.along[1] - m.along[0]) * part }
+    // In the glass between them they are where the glass is, the pack a moment before the herd.
+    if (m.within) { if (on.length > 1 && m.thing.kind === 'pack') seen[i] = { ...m, at: Math.max(0, m.at - 1) } } else if (on.length > 1 && m.along && part !== undefined) seen[i] = { ...m, at: m.along[0] + (m.along[1] - m.along[0]) * part }
   })
 }
 

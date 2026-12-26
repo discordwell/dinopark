@@ -52,8 +52,8 @@ await driveBuild(3000, async (page, url) => {
     await look('safari', 13, 9.5, 190)
     await step(1)
     await press('.ar .tools [data-a="tab"][data-v="rides"]')
-    console.log('tiles', await words('.ar .tools .tile'))
-    await press('.ar .tools .tile', 'Gondola')
+    console.log('tiles', await words('.ar .tools button'))
+    await press('.ar .tools button', 'Gondola')
     const go = async (x: number, y: number): Promise<void> => { const p = await at('safari', x, y); await click(p.x, p.y) }
     await go(17, 4)
     console.log('station', await words('.run-hand'))
