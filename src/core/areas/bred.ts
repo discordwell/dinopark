@@ -5,9 +5,8 @@
 import type { SpeciesId } from '../../contract/park.ts'
 import { BREED, MARKET, type HeartId } from '../data/areas.ts'
 import type { Asked } from '../data/breeding.ts'
-import { MEETS } from '../data/breeding.ts'
-import { bornWith, copiesOf, shown, withCopies, type Copy, type Genes, type Trait } from '../data/genes.ts'
-import type { Bred, Breed, Clutch, Isle, Kin } from './state.ts'
+import { bornWith, copiesOf, shown, withCopies, type Genes } from '../data/genes.ts'
+import type { Bred, Breed, Isle, Kin } from './state.ts'
 
 export const NO_BRED: Bred = { met: [], clutches: 0, want: null, got: [], kin: [], orders: [], filled: 0, lastOrder: 0, jars: [], breeds: [], asked: null, bought: {} }
 
@@ -23,16 +22,6 @@ export function forSale(isle: Pick<Isle, 'seed' | 'day' | 'bred'>, species: Spec
 export function staysFor(isle: Pick<Isle, 'day' | 'bred'>, species: SpeciesId): number | null {
   const { asked } = isle.bred, his = asked?.species === species ? asked.on - isle.day : null
   return his !== null && his <= 0 ? null : his === 1 ? 0 : MARKET.days - 1 - (isle.day % MARKET.days)
-}
-
-/** What an animal shows all over, but for its colours: what people remember one of its kind by. */
-export const showsWhole = (g: Genes): readonly { readonly trait: Trait; readonly copy: Copy }[] => MEETS.filter((t) => t !== 'coat').flatMap((trait) => shown(g, trait).flatMap((s) => (s.n === 2 ? [{ trait, copy: s.copy }] : [])))
-/** The eggs of a new clutch that show something all over which no other of the kind here ever did, nor any egg before; and all that has been seen, with them (R393). */
-export function newsOf(bred: Pick<Bred, 'kin' | 'seen'>, species: SpeciesId, eggs: readonly { readonly genes: Genes }[]): { readonly news: NonNullable<Clutch['news']>; readonly seen: readonly string[] } {
-  const key = (s: ReturnType<typeof showsWhole>[number]): string => `${species}:${s.trait}:${s.copy}`, was = bred.seen ?? []
-  const seen = new Set([...was, ...bred.kin.filter((k) => k.species === species).flatMap((k) => showsWhole(k.genes).map(key))])
-  const news = eggs.flatMap((e, egg) => { const s = showsWhole(e.genes).find((x) => !seen.has(key(x))); return s ? [{ egg, copy: s.copy }] : [] })
-  return { news, seen: news.length ? [...new Set([...was, ...news.flatMap((n) => showsWhole(eggs[n.egg]!.genes).map(key))])] : was }
 }
 
 /** One more among the kin, and its number: from 1. */
