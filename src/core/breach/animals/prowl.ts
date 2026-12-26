@@ -641,6 +641,14 @@ export function goesToLook(level: BreachLevel, b: BreachState, at: Spot, metres:
   return null
 }
 
+/** R389: a pair that is out goes home to look: by its own way to near a place, as fast as it can while he cannot hear it. Null: it has other business, or no way there. */
+export function comesHome(level: BreachLevel, b: BreachState, pack: PackId, at: Vec2, seconds: number): readonly PairMind[] | null {
+  const m = b.prowl?.find((x) => x.pack === pack), first = b.actors.find((a) => a.pack === pack && a.mode !== 'dead')
+  if (m === undefined || first === undefined || m.knows !== 'unaware' || m.visits !== undefined) return null
+  const spot = openNear(level, fitOf(first.kind), { ...at, y: groundAt(level, at) }, 6), sent = spot === null ? null : sentBy(level, b, m, first, spot)
+  return sent === null ? null : b.prowl!.map((x) => (x.pack === pack ? { ...sent, visits: { ...sent.visits!, hurries: after(b.tick, seconds) } } : x))
+}
+
 /** R384: a trolley under the ground is heard over it, `metres` off: the nearest calm pair, or the one that goes along with it already, makes for over where it will be, as fast as it can. Null: nobody does. */
 export function goesAlong(level: BreachLevel, b: BreachState, at: Vec2, metres: number): readonly PairMind[] | null {
   const had = b.prowl?.find((m) => m.visits?.under === true && m.knows === 'unaware'), of = had ?? calmPairs(level, b, b.player.at, metres)[0]?.m

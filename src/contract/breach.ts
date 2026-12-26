@@ -7,9 +7,10 @@ import type { Vec3 } from './view.ts'
 import type { FeltWay } from '../core/data/felt.ts'
 import type { Hum } from '../core/breach/animals/follows.ts'
 import type { Rumble } from '../core/breach/animals/alongside.ts'
+import type { HomePlace } from '../core/breach/atHome.ts'
 import type { Aloft, CableEvent, CableNight, CoasterEvent, CoasterNight, GlassBlow, GlassEvent, GlassNight } from './ownPark.ts'
 import type { Motor } from '../core/journey/jeepCalls.ts'
-import type { FindEvent, InJeep, JeepEvent, JeepNight, JeepWant, PassingNight, DearNight, TideNight } from './journey.ts'
+import type { FindEvent, HomeNight, InJeep, JeepEvent, JeepNight, JeepWant, PassingNight, DearNight, TideNight } from './journey.ts'
 import type { Spot, Vec2 } from '../core/geom/vec2.ts'
 import type { ActorId, MemberId, PackId, PenId, RelayId, SiteCell, Tick } from './ids.ts'
 import type { Cause } from './level.ts'
@@ -350,9 +351,10 @@ export interface HeadlineState {
  * - 'cuts': after the last sensor, going to a place on your way to the gate; 'stands': there, looking down your way;
  *   'comes': down your way to near where you were; 'looks': round the place, or round where a charge lost you.
  * - 'train': going to, or standing at, the fence where it came to the train of his coaster by day (R326), while that is out.
+ * - 'home': he waits at its own pen (R389): going to stand across its ground from him, or standing there and looking at him.
  * - 'gone': turned by three hits, fed or stunned, or it gave you up: at rest or going home until a sensor calls it again.
  */
-export type HuntLeg = 'leaves' | 'about' | 'waits' | 'crosses' | 'train' | 'cuts' | 'stands' | 'comes' | 'looks' | 'gone'
+export type HuntLeg = 'leaves' | 'about' | 'waits' | 'crosses' | 'train' | 'home' | 'cuts' | 'stands' | 'comes' | 'looks' | 'gone'
 
 export interface BigHunt {
   readonly leg: HuntLeg
@@ -740,6 +742,8 @@ export interface BreachState extends BreachSnapshot {
   readonly tide?: TideNight
   /** R381: on a road that goes by an area of his that is shut tonight, the animal behind each such gate (breach/dear.ts). Absent: none has minded him yet. */
   readonly dears?: readonly DearNight[]
+  /** R389: the animals he is fond of by whose pens he has stood tonight, and what came of it (breach/atHome.ts). Absent: by none. */
+  readonly homes?: readonly HomeNight[]
   /** R371: how and since when the largest hunter of an area has been felt (breach/felt.ts), and where it was. Absent: not yet, or it has none. */
   readonly felt?: { readonly way: FeltWay; readonly since: Tick; readonly from: Vec2 }
   /** R231, R232: what each prowling pair knows of you, present exactly when `BreachLevel.prowl` is. */
@@ -1156,6 +1160,8 @@ export interface AnimalTickInput {
   readonly motor?: Motor
   /** R326: his coasters' trains, out or home (animals/alongside.ts). Absent: he built none. */
   readonly trains?: readonly Rumble[]
+  /** R389: those at home that go to their fence for him, who stands there quietly (breach/atHome.ts). Absent: none does. */
+  readonly homes?: readonly HomePlace[]
   /** R220: the same as the picture shows it, in the light of a lamp that burns, asked by the map's night's big one alone. Absent: `lit`. */
   readonly inLight?: () => boolean
   /** R381: his hand lamp burns, and this is the way he points it (as PlayerState.yaw): to whom it shines on he stands in light. Absent: none burns. */

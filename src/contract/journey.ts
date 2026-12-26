@@ -13,7 +13,7 @@ import type { SirenPlace } from '../core/data/sirens.ts'
 import type { PassingKind } from '../core/data/passing.ts'
 import type { PackSpecies, ParkStray, SpeciesId } from './park.ts'
 import type { LandCharacter, LandWay } from './land.ts'
-import type { ActorId, Tick } from './ids.ts'
+import type { ActorId, PenId, Tick } from './ids.ts'
 import type { FirstTime, MetBelow } from './room.ts'
 import type { LevelAnimal } from './level.ts'
 
@@ -197,6 +197,26 @@ export interface DearNight {
   readonly facing: number
   readonly called?: Tick
   readonly came?: Tick
+}
+
+/** R389: an animal he has done something for by day, by its pen on this ground (core/journey/loved.ts). */
+export interface LovedPen extends Dear { readonly pen: PenId }
+/**
+ * R389: one of them by whose pen he has stood tonight (core/breach/atHome.ts): for how many seconds he has stood there quietly by now; what it does, since when; when it was first heard, and had come; when it went
+ * again. `at`: where one that is at home goes to at its fence; of one that comes in from outside where it is, the way its body looks, where it goes to and whence it came.
+ */
+export interface HomeNight {
+  readonly pen: PenId
+  readonly still: number
+  readonly does: 'quiet' | 'comes' | 'stands' | 'goes' | 'runs' | 'gone'
+  readonly since: Tick
+  readonly called?: Tick
+  readonly came?: Tick
+  readonly left?: Tick
+  readonly at?: Vec2
+  readonly facing?: number
+  readonly to?: Vec2
+  readonly home?: Vec2
 }
 
 /** One end of a road: the gate he comes out of, or the one he goes in at. */

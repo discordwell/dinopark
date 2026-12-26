@@ -1144,6 +1144,9 @@ function stepFlock(t: Tick, a: Actor): Actor {
   // The coordinator's ruling of 2026-12-17 13:15Z: warned by the companion, it shadows you before it runs.
   if (attentionOf(t, a).state === 'warning' && !t.safe) return { ...shadow(t, a, speedOf(a.kind)), mode: 'wander' }
   const gap = distance(a.at, t.player.at)
+  // R389: he stands at its fence, and has for a while.
+  const his = t.input.homes?.find((h) => h.pen === a.pen)
+  if (his !== undefined) return { ...(distance(a.at, his.at) <= ARRIVED ? { ...a, facing: yawTo(a.at, his.toward) } : walkTo(t, a, his.at, his.pace)), mode: 'wander' }
   if (t.safe || gap / t.level.cellWorldMetres > FLOCK.fleeCells || gap <= EPSILON) {
     // R326: along its fence with the train of his coaster, as by day.
     const beside = trainPlace(t.level, t.input.trains, a)
@@ -1185,6 +1188,8 @@ function stepHeld(t: Tick, a: Actor, home: Vec2): Actor {
     return left <= EPSILON ? { ...moved, mode: 'home', timer: 0 } : { ...moved, timer: left }
   }
   const inPen = !t.safe && t.playerCell !== null && a.pen !== null && penCells(t.level, a.pen).includes(t.playerCell) && !aloft(t.level, t.player)
+  const his = inPen ? undefined : t.input.homes?.find((h) => h.pen === a.pen)
+  if (his !== undefined) return { ...(distance(a.at, his.at) <= ARRIVED ? { ...a, facing: yawTo(a.at, his.toward) } : walkTo(t, a, his.at, his.pace)), mode: 'home' }
   if (!inPen) return { ...walkTo(t, a, home, LARGE.wanderSpeed), mode: 'home' }
   // R81: in its pen, it warns first, facing you, and charges once hostile.
   if (attentionOf(t, a).state !== 'hostile') return { ...a, mode: 'home', facing: yawTo(a.at, t.player.at) }
@@ -1206,7 +1211,7 @@ function keptStep(t: Tick, a: Actor): Actor | null {
   if ((a.standoff ?? 0) < 0 || t.scatter.has(a.id) || t.search.has(a.id)) return null
   const att = attentionOf(t, a)
   if (att.state !== 'ignoring' || att.noticed > EPSILON) return null
-  const place = keptPlace(t.level, t.input.rooms, a, t.input.tick as number, t.input.trains)
+  const place = keptPlace(t.level, t.input.rooms, a, t.input.tick as number, t.input.trains, t.input.homes)
   if (place === null) return null
   const { watches, ...rest } = a
   const kept: Actor = watches !== undefined && t.input.tick < watches.until ? a : rest

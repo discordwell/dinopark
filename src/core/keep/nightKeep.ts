@@ -144,7 +144,7 @@ function onOtherGround(was: BreachState, act: BreachAct): BreachState {
   })
   const lives = { actors, attention: fresh.attention, headline: { ...fresh.headline, ...(was.headline.damaged ? { damaged: true as const } : {}) } }
   const jobs = { relaysOn: byPlace(was.relaysOn, fresh.relaysOn), relayProgress: byPlace(was.relayProgress, fresh.relayProgress) }
-  const { horn: _horn, spell: _spell, leadHeld: _lead, shotTrail: _trail, doorSince: _door, boarding: _board, flare: _flare, longerWindow: _longer, coasters: _trains, glass: _glass, dears: _dears, tide, ...rest } = was
+  const { horn: _horn, spell: _spell, leadHeld: _lead, shotTrail: _trail, doorSince: _door, boarding: _board, flare: _flare, longerWindow: _longer, coasters: _trains, glass: _glass, dears: _dears, homes: _homes, tide, ...rest } = was
   const { rooms, mapNight } = was, zones = fresh.rooms?.zones.map((f, i): ZoneNight => {
     const z = rooms?.zones[i]
     // A pen's animals that had got up are back in it, and up; the ground they walk is today's. No door is bolted: it may be the last way out there is on it.
