@@ -522,7 +522,7 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
   const HEARD: Readonly<Partial<Record<RideNote['kind'], string>>> = { answer: PAW, sight: EYE, works: CROSSED }
 
   /** As the gondola's (D112): no station of it finds room. */
-  const rooms = createRoomWatch(), noStation = (park: FbPark): string | null => { const no = rooms.of(park, { ride: true }); rooms.step(); return no && NO_ROOM_FOR.row(no) }
+  const rooms = createRoomWatch(() => performance.now()), noStation = (park: FbPark): string | null => { const no = rooms.of(park, { ride: true }); rooms.step(); return no && NO_ROOM_FOR.row(no) }
   const tool: CoasterHand = {
     els: [cardEl.el],
     has: (id) => coasterById(host.park(), id) !== undefined,

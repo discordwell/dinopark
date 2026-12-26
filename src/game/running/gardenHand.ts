@@ -57,6 +57,8 @@ export interface GardenHost {
   /** The view goes there; and whether a panel lies over a point of the page: for the mark that points to gold off the window. */
   look(x: number, z: number): void
   covered(x: number, y: number): boolean
+  /** The view is so far off that a piece is a few pixels. */
+  far?(): boolean
 }
 
 /** One frame of what is in hand. */
@@ -478,7 +480,7 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
         // What a thing in a pen is for, with it in hand (day-1 learned what a post is after days).
         if (held in COMES_TO) under += `<div class="gd-hint">${esc(PEN_HINT(COMES_TO[held as keyof typeof COMES_TO]))}</div>`
         const every = out ? undefined : EVERY[held]
-        under += `<div class="gd-hint">${every ? `<span>${esc(held === 'flowers' ? FIELD_HINT : DRAW_HINT)}</span>` : ''}${SCENERY[held].run || held === 'flowers' ? '' : `<span><kbd>${esc(KEY.turn)}</kbd> ${esc(PIECE_BUTTON.turn)}</span>`}<span><kbd>${esc(KEY.away)}</kbd> ${esc(PIECE_BUTTON.away)}</span></div>`
+        under += `<div class="gd-hint">${every ? `<span>${esc(held === 'flowers' ? FIELD_HINT : DRAW_HINT)}</span>` : ''}${SCENERY[held].run || held === 'flowers' ? '' : `<span><kbd>${esc(KEY.turn)}</kbd> ${esc(PIECE_BUTTON.turn)}</span>`}<span><kbd>${esc(KEY.away)}</kbd> ${esc(PIECE_BUTTON.away)}</span>${host.far?.() ? `<span><kbd>${esc(PIECE_BUTTON.wheel)}</kbd> ${esc(PIECE_BUTTON.nearer)}</span>` : ''}</div>`
       }
       return { tab: 'garden', small: true, tiles, ...(under ? { under } : {}) }
     },

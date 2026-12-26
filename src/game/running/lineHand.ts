@@ -409,7 +409,7 @@ export function createLineHand(host: OneRideHost): LineHand {
   let ridden = 0, diveAt = -9
   const cabinWas = new Map<string, { readonly s: number; readonly way: 1 | -1 }>()
   /** Its row says so where no station of it finds room, before he saves for it (D112). */
-  const rooms = createRoomWatch(), noStation = (park: FbPark): string | null => { const no = rooms.of(park, { ride: true }); rooms.step(); return no && NO_ROOM_FOR.row(no) }
+  const rooms = createRoomWatch(() => performance.now()), noStation = (park: FbPark): string | null => { const no = rooms.of(park, { ride: true }); rooms.step(); return no && NO_ROOM_FOR.row(no) }
   const edge = createGoldEdge(host)
   const tool: LineHand = {
     glass() {

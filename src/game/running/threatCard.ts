@@ -20,9 +20,11 @@ const CSS = `
 .run-threatens .head span{flex:1}
 .run-threatens .head button{padding:0 8px;height:26px}
 .run-threatens p{margin:0;font:600 14px/1.3 system-ui,sans-serif;min-height:55px}
-.run-threatens .who{display:grid;grid-template-columns:34px 1fr auto;gap:8px;align-items:center;border-top:1.5px solid var(--rule);padding-top:7px}
+.run-threatens .who{display:grid;grid-template-columns:34px auto minmax(0,1fr);gap:8px;align-items:center;border-top:1.5px solid var(--rule);padding-top:7px}
 .run-threatens .who svg{width:34px;height:28px}
-.run-threatens .who b{font-size:14px;overflow-wrap:anywhere}
+/* A name is never broken: the button beside it takes two lines (day-4, D131: "St ab by"). */
+.run-threatens .who b{font-size:14px;white-space:nowrap}
+.run-threatens .who button{justify-self:end}
 .run-threatens .who button{min-height:32px;padding:4px 9px;font-size:13px}
 .run-threatens .who button.buy{background:var(--gold);border-color:var(--ink)}
 .run-threatens .who button.buy:disabled{background:none}

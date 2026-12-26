@@ -164,7 +164,8 @@ export interface FbScreen {
   /** A place on the page lies under one of the panels. */
   covered(x: number, y: number): boolean
   /** The view goes in to a pen's animal and stays with it; null: back to where it was. */
-  stayWith(pen: number | null): void
+  /** `atOnce`: back out with the press itself: something has been taken in hand, and the ground is not to slide under it. */
+  stayWith(pen: number | null, atOnce?: boolean): void
   staysWith(): number | null
   /** Glides the view to a point of the ground, zoomed in to `step` or nearer. */
   look(x: number, z: number, step?: number): void
@@ -685,7 +686,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   // ---------------------------------------------------------------- drawing
 
   /** What has no ground on our land, said on its row (D112). A row grows by a line for it, so while the pointer is on the list it stays as it was (R380). */
-  const rooms = createRoomWatch(), noRoom = new Map<string, NoRoom | null>()
+  const rooms = createRoomWatch(() => performance.now()), noRoom = new Map<string, NoRoom | null>()
   const roomOf = (park: FbPark, part: Part): NoRoom | null => rooms.of(park, part.type === 'pen' ? { pen: part.species } : { house: part.kind })
   const drawPalette = (m: FbModel) => {
     const f = m.frame
@@ -1204,16 +1205,14 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       onLand.classList.toggle('platforms', speaksOf() === 'tower')
       advisor.frame(seconds)
 
-      // A part taken in hand that fits nowhere in view: the view glides to the advisor's good spot, so a
-      // first-timer is never left holding a pen over the trees round the gate (round twelve's frames). Only
-      // then: stranger I lost his place each time a card was picked (029, 055, 092, 128, 179, 211), the view
-      // leaving ground where the part fitted for the advisor's one spot.
+      // A part taken in hand that fits nowhere in view: a star at the window's edge points to the good spot (drawEdge), and the
+      // map stays where he has it. It had gone there by itself, under the hand (R380).
       // R142 (1): the Ice Age's part has no advisor's spot; the view goes to the place nearest the middle of the
       // window where it may be staked, when none is in view clear of the panels (round sixteen: the only one
       // at the opening view lay under the palette).
       const heldNow = m.phase.kind === 'build' ? heldId(m.held) : null
       const stakeAt = m.held?.kind === 'stake' ? iceAge(m.park).corners : []
-      if (heldNow !== null && heldNow !== lastHeld && (f.suggested.length > 0 || stakeAt.length > 0)) {
+      if (heldNow !== null && heldNow !== lastHeld && stakeAt.length > 0) {
         const margin = FB_VIEW.spotMarginPixels
         const inView = (c: number): boolean => {
           const w = cellCentre(c)
@@ -1227,7 +1226,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
             const at = scene.toScreen(w.x, w.z)
             return at ? Math.hypot(at.x - innerWidth / 2, at.y - innerHeight / 2) : Infinity
           }
-          const spot = f.suggested.length > 0 ? f.suggested : squareCells(stakeAt.reduce((a, c) => (fromMiddle(c) < fromMiddle(a) ? c : a)), side) ?? []
+          const spot = squareCells(stakeAt.reduce((a, c) => (fromMiddle(c) < fromMiddle(a) ? c : a)), side) ?? []
           if (spot.length > 0) glideClear(spot)
         }
       }
@@ -1380,7 +1379,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     half: () => scene.half(),
     metresPerPixel: () => scene.metresPerPixel(),
     covered: (x, y) => covered(x, y, 4),
-    stayWith: (pen) => scene.stayWith(pen === null ? null : `pen:${pen}:animal`),
+    stayWith: (pen, atOnce) => scene.stayWith(pen === null ? null : `pen:${pen}:animal`, atOnce),
     staysWith: () => { const k = scene.staysWith(); return k === null ? null : Number(k.split(':')[1]) },
     look: (x, z, step = Infinity) => scene.glide(x, z, step, FB_VIEW.glideSeconds),
     shift(dx, dy) {

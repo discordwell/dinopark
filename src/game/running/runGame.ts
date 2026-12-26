@@ -29,7 +29,7 @@ import { drawsOf, gateOf, walkTo, wayTo } from '../../core/running/sights.ts'
 import { animalView, askView, betweenAsks, billRows, byNow, calendarOf, closingView, crossedOut, gateSays, guestSays, handSays, offerView, pathSays, shortOf, thoughtSays, threatView, threatensView, whyToday, type Says } from '../../core/view/runView.ts'
 import { NO_ROOM, BACK_HOME, CLOSING_LINE, FENCE_HELD, FIRST_STAR_IS, IS_OUT, LAB_CLICKED, LAND_BACK, LANES_COME, LANES_PAID, NOBODY_ASKS, LOBBY_SAYS, PASS, POINTED, RUN_FIRST, RUN_NEED, SALE_FIRST, SEALED, SALE_SAYS, SOLD, STAMP_UNDER, THREAT_IS, THREAT_POINTED, WITH_THE_POST, asName, namesOf } from '../../core/view/runWords.ts'
 import { bestTurn, litFor } from '../../core/view/bestTurn.ts'
-import { COUNCIL_SAYS, LETTER_WAITS, closingSays } from '../../core/view/councilView.ts'
+import { COUNCIL_SAYS, LETTER_WAITS, closingSays, type Told } from '../../core/view/councilView.ts'
 import { councilOf } from '../../core/running/council.ts'
 import { goodSpot } from '../../core/view/goodSpot.ts'
 import { needAt } from '../../core/view/needAt.ts'
@@ -157,8 +157,8 @@ const AT_HAND = 150
 /** CSS pixels round a guest's feet inside which a click is on them. */
 const GUEST_PICK = 13
 const M = CELL_WORLD_METRES
-/** The zoom step the view goes in to, or nearer, as something for the garden is first taken in hand (PLAN_LOOK.zoomSteps). */
-const GARDEN_STEP = 4
+/** Metres of half the window's height over which a piece of the garden is a few pixels. */
+const GARDEN_FAR = 60
 /** Seconds between two escapes the test page asks for. */
 const ASKED_GAP = 6
 /** Seconds of rain after an escape in it is over. */
@@ -224,6 +224,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   /** How many of the clock's events this page has shown. */
   let heardTo = run.told
   const saidOnce = new Set<string>()
+  /** What the assistant has told of the council's people, by what is missing (councilView.ts). */
+  const told: Told = new Map()
   /** The closing year shows on the strip once its notice has been read out, not before the good news (four fresh players saw the joke spoiled). */
   let closingShown = run.stage !== 'rounds'
   let stamped: { stamp: 'met' | 'late' | 'bridge' | 'missed'; party: PartyId; until: number } | null = null
@@ -499,14 +501,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       inspecting = null
       asked = null
       garden.pressed(action, data)
-      // The first time he takes something of it in hand, in to where a hedge is seen for one: the zoo opens so wide that a spot is a few pixels. Not as the
-      // tab is opened: one who had only looked in stood right before Bramble while he chose his next animal (day-3, 2026-12-25).
-      if (garden.holding() === null || saidOnce.has('garden')) return
-      saidOnce.add('garden')
-      // The platform nearest the middle of the window.
-      const off = (p: { x: number; z: number }): number => { const s = screen.screenOf(p.x, p.z); return s ? Math.hypot(s.x - innerWidth / 2, s.y - innerHeight / 2) : Infinity }
-      const at = run.park.pens.map((p) => cellCentre(penEnds(p).front)).sort((a, b) => off(a) - off(b))[0]
-      if (at) screen.look(at.x, at.z, GARDEN_STEP)
+      // The view stays where he has it: it had gone in to a rail as the first piece was taken in hand, and the first click missed (day-4, D128). The shelf says how to come nearer.
     },
     draws: () => building() && (garden.holding() !== null ? garden.draws() : !held && rides.draws()),
     drawn(done) {
@@ -523,7 +518,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   const garden = createGardenHand(overlay, {
     ground: () => 'zoo',
     moments(id) { const pen = penById(run.park, id); return pen ? [...hadBefore(run, pen), ...momentsOf(run.park, pen, 'zoo', (day) => calledDay(run, day))] : [] },
-    park: () => parkNow(), run: () => run, act: doAct, play: (s, v) => sound?.play(s, v), screenOf: (x, z, y) => screen.screenOf(x, z, y), pageOf: (x, z) => screen.pageOf(x, z), look: (x, z) => screen.look(x, z), covered: (x, y) => screen.covered(x, y),
+    park: () => parkNow(), run: () => run, act: doAct, play: (s, v) => sound?.play(s, v), screenOf: (x, z, y) => screen.screenOf(x, z, y), pageOf: (x, z) => screen.pageOf(x, z), far: () => screen.half() > GARDEN_FAR, look: (x, z) => screen.look(x, z), covered: (x, y) => screen.covered(x, y),
   })
 
   /** What would hide the works is ringed while guests see them and he has laid no hedge yet, nor a wall. Trees say nothing: a row of blossom by the gate kept it from being named (played by hand, 2026-12-23). */
@@ -1134,7 +1129,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     // What is in hand has its own two lines beside it: he says nothing over them.
     const words = free && held && hover !== null && base.hand ? ''
       // In the closing year nobody asks for more guests: only what is wrong with a pen comes before the packing. Nor does he say beside the notice what stands on it.
-      : closingShown && run.stage === 'closing' && (need.kind === 'open' || reasonOf(need) !== null || spoken.quiet) ? (hud.slows() ? '' : closingSays(run)) : needSays()
+      : closingShown && run.stage === 'closing' && (need.kind === 'open' || reasonOf(need) !== null || spoken.quiet) ? (hud.slows() ? '' : closingSays(run, told)) : needSays()
     const leads = free && !held && !spoken.quiet && words === needSays() ? needAt(park, need) : null
     const frame: FbFrame = {
       ...base,
@@ -1189,7 +1184,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     // The clicked pen's animal: its card, and the window in it (drawn after the frame).
     const shownPen = free && !held && inspecting !== null ? penById(park, inspecting) : undefined
     const corner = shownPen ? screen.screenOf((xOf(shownPen.corner) + sideOf(shownPen)) * M, yOf(shownPen.corner) * M) : null
-    if (screen.staysWith() !== null && screen.staysWith() !== shownPen?.id) screen.stayWith(null)
+    if (screen.staysWith() !== null && screen.staysWith() !== shownPen?.id) screen.stayWith(null, held !== null || garden.holding() !== null || rides.holding())
     card.frame(shownPen ? animalView(run, shownPen.id, animals.doing(shownPen.id), frame) : null, corner, screen.staysWith() !== null, hud.panels[0]!.getBoundingClientRect().bottom + 6, naming !== null, [...hud.right, ...overlay.querySelectorAll<HTMLElement>('.fb-pal')])
     // What the click would do, under the ground it would do it to.
     const inHand = free && frame.hand ? frame.hand : null

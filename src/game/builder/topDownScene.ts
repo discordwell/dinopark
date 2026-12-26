@@ -146,7 +146,7 @@ export interface TopDownScene {
   /** Draws the animal of a pen once more, close, in a box of the page (CSS pixels): after the frame, on the same canvas. */
   closeUp(pen: string | InAir, box: { readonly left: number; readonly top: number; readonly width: number; readonly height: number }): void
   /** The view goes in to a pen's animal and stays with it, until the player moves the view or this is given null. */
-  stayWith(pen: string | null): void
+  stayWith(pen: string | null, atOnce?: boolean): void
   /** The pen whose animal the view stays with. */
   staysWith(): string | null
   /** Metres of ground one CSS pixel spans at the view's zoom (art/signs' handPreview scale). */
@@ -608,9 +608,9 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
       drawWindow(stage, lens, a, box)
       for (const o of hidden) o.visible = true
     },
-    stayWith(pen) {
+    stayWith(pen, atOnce = false) {
       if (pen === null) {
-        if (staying) { staying = null; if (before) { glideTo(before, 0.7); before = null } }
+        if (staying) { staying = null; if (before) { glideTo(before, atOnce ? 0.001 : 0.7); before = null } }
         return
       }
       const a = animals.get(pen)

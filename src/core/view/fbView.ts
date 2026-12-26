@@ -683,6 +683,8 @@ export function towerWay(park: FbPark): TowerWay | null {
 
 /** A tower could be had only by moving one he has made his own. */
 export const towerAsksOwn = (park: FbPark): boolean => park.round >= TOWER.round && towerWay(park) === null && findTowerWay(park, false) !== null
+/** On the island somebody asks for one by name, and every pen goes with all he made of it: any that would do, one he has made his own last. */
+export const towerWayAny = (park: FbPark): TowerWay | null => towerWay(park) ?? (park.round < TOWER.round ? null : findTowerWay(park, false))
 function findTowerWay(park: FbPark, spares = true): TowerWay | null {
   const up = park.pens.find((p) => !p.tower && act(park, { type: 'tower', id: p.id }).ok)
   if (up) return { kind: 'upgrade', pen: up.id }

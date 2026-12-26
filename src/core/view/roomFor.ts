@@ -75,7 +75,7 @@ export interface RoomWatch {
 }
 /** Milliseconds of a frame the question may take. */
 const BUDGET = 3
-export function createRoomWatch(clock: () => number = () => performance.now()): RoomWatch {
+export function createRoomWatch(clock: () => number): RoomWatch {
   const known = new Map<string, { of: string; kind: Uint8Array; steps: Generator<NoRoom, NoRoom | null> | null; is: NoRoom | null }>()
   return {
     of(park, w) {
