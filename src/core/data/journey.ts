@@ -39,6 +39,11 @@ export const LEG_GATE = {
   /** Between them it goes dark before his eyes from and to these seconds after he goes on, and clears from and to these of the next leg. */
   darkens: [0, 1.2],
   clears: [0.5, 2.2],
+  /**
+   * In that dark his steps go on, whatever he holds, one every so many seconds by how he goes, and for `into` seconds of the next leg (far-7, 2026-12-26, 1549: "one black picture ... for a
+   * moment I did not know if I had been moved").
+   */
+  steps: { walk: 0.55, sprint: 0.55, crouch: 0.8, into: 1.7 },
   /** Past a road's fork by this much, the area at the end of that arm is laid. */
   armMetres: 26,
 } as const
@@ -201,6 +206,11 @@ export const JEEP = {
   /** And beside that so many rounds, for whoever comes to it with fewer than `under`: who drives goes by the huts (far-6, 198: "not one round from minute five to minute twenty-eight"). */
   shells: { under: 3, rounds: 2, ahead: 0.16, right: 0.3, high: 0.905 },
   door: { ahead: -0.25, right: -1.75 },
+  /**
+   * Ducked in one he is behind its steel (290), whatever he can hear of what goes by it: no eye finds him but of one that stands within so many metres of him, beside the jeep, with its head in at the window; and of what comes
+   * up to it by his scent only every second one puts its head in. Undo: Infinity (seen in it as if there were no jeep).
+   */
+  ducked: { window: 3.1 },
   /** How near its side he is to get in, and what lies on the ground for it to take that up; and how near his middle comes to it. */
   reach: 2.3,
   body: 0.36,

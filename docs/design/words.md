@@ -152,7 +152,7 @@ A cold player's three nights (stranger A, `docs/play/nights-a` on lane/proofpa, 
 
 Look round thirty-two (rulings R194 to R197). The words check now plays the map's night (`&way=map`) on each test park to its ending with the scripted first-timer (`watchNight(..., 'map')` in `tools/nightEye.ts`) and judges every word it shows against `WORDS_JUDGED` and `MAP_NIGHT_WORDS_JUDGED` (`src/core/data/words.ts`). Its pictures and rows are not in the check yet.
 
-- **His lesson line** and its key line, "Press M to bring up the map.", word for word (`LESSON`); the margin's "about here" and "facing about so".
+- **His lesson line** and its key line, "Press M to bring up the map.", word for word (`LESSON`); the margin's "I'm somewhere in here" ("about here" until 2026-12-26) and "facing about so".
 - **His two radio lines**, word for word (`RADIO`), each after **Radio:**, so a player who never touched the radio knows who spoke (R196).
 - **The character's lockdown line** after **You:** (R197). Its words are the coordinating session's DRAFT, not the owner's (`LOCKDOWN.draftLine`): "The road to town. Locked down: the town insisted on it. The sensors hold it shut, one in each zone. I can reach those." *road*, *locked*, *insisted*, *sensors* and *zone* are judged plain.
 - **The two places' names**, **Airfield** and **Town gate** (R194, `PLACE_SIGNS.names`): printed by the two first rings on the paper, on the airfield's lit board and on the town's gate (in capitals there).

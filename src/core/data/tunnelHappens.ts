@@ -54,4 +54,6 @@ export const HAPPENS = {
   /** The barrow: so far off the tunnel's middle, half as long and half as wide as it is. */
   barrow: { off: 1.08, long: 0.7, wide: 0.36 },
   answers: 2.6,
+  /** Its lamp burns on so many seconds after it is silent: it went out as he came to it, and whoever turned to answer found a bare wall (day-3, 246). */
+  glows: 25,
 } as const

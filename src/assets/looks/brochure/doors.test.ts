@@ -103,7 +103,8 @@ it('slides the spare dome doors without opening the roof or raising a command si
   for (const clip of ['closed', 'breached', 'open', 'closed']) {
     const parts = dome.visible(clip)
     expect(parts).toHaveLength(1)
-    expect(parts[0]!.geometry.getAttribute('position').count / 3).toBeLessThanOrEqual(2090)
+    // The wrecked one has 444 more since 2026-12-26: the steel that bars its doorway (275). The spare one, which he walks into, has none of it.
+    expect(parts[0]!.geometry.getAttribute('position').count / 3).toBeLessThanOrEqual(clip === 'breached' ? 2534 : 2090)
     expect(worldLights(dome.root).filter(p => p[4]).map(p => p[4])).toEqual([clip === 'breached' ? 'command' : 'shelter'])
     if (clip === 'breached') continue
     for (const x of [-1, 1]) expect(blocked(parts, x, 1.65, -10, 5)).toBe(clip === 'closed')

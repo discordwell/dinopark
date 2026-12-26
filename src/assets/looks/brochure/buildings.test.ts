@@ -42,7 +42,8 @@ for (const look of ['builder', 'breach'] as const)
             triangles += geometry.getAttribute('position').count / 3
           }
           expect(triangles).toBeGreaterThan(0)
-          expect(triangles).toBeLessThanOrEqual(look === 'builder' ? day : night)
+          // By night the wrecked control room's doorway is barred with 444 more (275; doors.test.ts).
+          expect(triangles).toBeLessThanOrEqual(look === 'builder' ? day : night + (clip === 'breached' && name === 'building.bunker' ? 444 : 0))
           if (look === 'builder') {
             const pass = shadowPass([asset.root])
             expect(pass.mesh.geometry.getAttribute('position').count / 3).toBeLessThanOrEqual(stencil)

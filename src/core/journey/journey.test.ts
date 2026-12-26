@@ -32,7 +32,7 @@ import { shutOff } from '../breach/wayThrough.ts'
 import { ROAD_GROUND } from './roadLies.ts'
 import { goalsOf, startJourney } from './areas.ts'
 import { legOver, veilOf } from './clock.ts'
-import { layLooseRounds } from '../breach/looseRounds.ts'
+import { layLooseRounds, looseNow } from '../breach/looseRounds.ts'
 import { cutJourney, headedFor, layingOf, layLeg, legAfter, nextLeg, onToLeg } from './legs.ts'
 import { morningsOf } from './morning.ts'
 import { findsOf, metFor } from './finds.ts'
@@ -171,6 +171,19 @@ describe('the night across the island', () => {
     expect(road.journey!.past.map((p) => p.area)).toEqual(['landing'])
   })
 
+  // far-7, 2026-12-26, 1549: "one black picture ... A cut without a word: for a moment I did not know if I had been moved".
+  it('has his steps go on through the dark between two legs, whatever he holds, and no farther', () => {
+    let act = goneOut(landing)
+    const goes = act.journey!.through!.goes!, heard = (n: ReturnType<typeof advanceBreach>): number => (n.ok ? n.events.filter((e) => e.kind === 'footstep').length : 0)
+    act = { ...act, breach: { ...act.breach, tick: goes } }
+    let before = 0, after = 0, late = 0
+    for (let i = 0; i < Math.round(1.2 * TICK_HZ); i++) { const n = advanceBreach(act, IDLE_INPUT); before += heard(n); act = n.state as BreachAct }
+    expect(before).toBeGreaterThanOrEqual(2)
+    act = nextLeg(isle, act)
+    for (let i = 0; i < 6 * TICK_HZ; i++) { const n = advanceBreach(act, IDLE_INPUT); if (i <= 1.8 * TICK_HZ) after += heard(n); else late += heard(n); act = n.state as BreachAct }
+    expect([after >= 2, late]).toEqual([true, 0])
+  })
+
   // The clock begins anew on every leg, and a moment that kept the old one's time lay in the future: his hand stood in the picture with two rounds in it from the first gate to
   // the end of the night, over his sights and the jeep's wheel (playtest far-4, 2026-12-24).
   it('remembers nothing on the next leg as if it were still to come', () => {
@@ -240,10 +253,10 @@ describe('the night across the island', () => {
   }, 120_000)
 
   // Day-3: "what are the medicine shelves for if nothing in them can be taken while I bleed?" Half the areas had no roll at all.
-  it('has a roll of dressing in every area: where none lies above by its own chance, one in its keepers\' room', () => {
-    const where = Array.from({ length: 12 }, (_, seed) => layLooseRounds({ ...landing.level, seed }).filter((r) => r.what === 'roll').map((r) => (r.zone === undefined ? 'above' : 'below')))
-    expect(where.every((w) => w.length > 0)).toBe(true)
-    expect(new Set(where.flat())).toEqual(new Set(['above', 'below']))
+  it('has a roll of dressing in the keepers\' hall of every area, and in some of them one above as well, by that area\'s own chance', () => {
+    const where = Array.from({ length: 12 }, (_, seed) => { const level = { ...landing.level, seed }; return looseNow({ ...level, loose: layLooseRounds(level) }, landing.breach).filter((r) => r.what === 'roll').map((r) => (r.zone === undefined ? 'above' : 'below')) })
+    expect(where.every((w) => w.includes('below'))).toBe(true)
+    expect(where.some((w) => w.includes('above'))).toBe(true)
   })
 
   // By hand, 2026-12-26: outside the gate of the last area, the one that had looked for him inside trod on one spot, two steps a second, for as long as he stood there.
