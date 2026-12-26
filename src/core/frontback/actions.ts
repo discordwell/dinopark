@@ -194,13 +194,13 @@ interface Worked {
   fits?: boolean
   /** What is seen of it from its platforms. */
   views?: Omit<Before, 'laid'>
-  /** Pens tried on it, by their side, their reach, their corner and their turn. */
-  readonly pens: Map<number, PenStood | Refusal>
+  /** Pens tried on it, by their side, their corner and their turn. */
+  readonly pens: Map<number, (PenStood | Refused)[]>
 }
 const worked = new WeakMap<Uint8Array, Worked>()
 function workedOf(park: FbPark): Worked {
   let out = worked.get(park.kind)
-  if (!out || GROUND.some((k) => out!.of[k] !== park[k])) worked.set(park.kind, (out = { of: park, pens: new Map() }))
+  if (!out || out.of !== park && GROUND.some((k) => out!.of[k] !== park[k])) worked.set(park.kind, (out = { of: park, pens: new Map() }))
   return out
 }
 export const cachedField = (park: FbPark, mode: Mode): Field => (workedOf(park)[mode] ??= fieldOf(park, mode))
@@ -339,7 +339,8 @@ function houseCells(base: FbPark, b: Pick<FbBuilding, 'corner' | 'turn'>): numbe
 }
 
 /** Puts a pen down with its ends laid (04 3.2): the path to its front, the lane to its back once lanes exist. */
-function standPen(draft: Draft, base: FbPark | null, pen: FbPen, cells: readonly number[]): { priceM: number; laid: Laid } | Refusal {
+/** `steps`: how many steps from food its lane was asked about would have it, for whoever tries another kind there (Tried). */
+function standPen(draft: Draft, base: FbPark | null, pen: FbPen, cells: readonly number[], steps: number[] = []): { priceM: number; laid: Laid } | Refusal {
   const { front, back } = penEnds(pen)
   const lanes = draft.round >= STAR_ROUND.kept
   occupy(draft, cells, KIND.pen, pen.id)
@@ -347,32 +348,37 @@ function standPen(draft: Draft, base: FbPark | null, pen: FbPen, cells: readonly
   if (!path) return { code: 'no-path', cell: front }
   let lane: { cells: number[]; priceM: number } | null = { cells: [], priceM: 0 }
   if (lanes) {
-    lane = lay(draft, base, 'lane', back, cells, { pens: [...draft.pens, pen], buildings: draft.buildings, ...(base ? { was: { ...viewsOf(base), laid: [...cells, ...path.cells] } } : {}) })
+    lane = lay(draft, base, 'lane', back, cells, { pens: [...draft.pens, pen], buildings: draft.buildings, inHand: { pen, steps }, ...(base ? { was: { ...viewsOf(base), laid: [...cells, ...path.cells] } } : {}) })
     if (!lane) return { code: 'no-lane', cell: back }
   }
   return { priceM: path.priceM + lane.priceM, laid: { path: path.cells, lane: lane.cells, pathM: path.priceM, laneM: lane.priceM } }
 }
 
 /** A pen as it stood when it was tried: the ground with it, what was laid, and what scenery that left. */
-interface PenStood extends Ground { readonly priceM: number; readonly laid: Laid; readonly left: Settled }
-/** The ground with a pen of its size put down there. It is the same for every kind that is as large and is fed as far off, and the assistant, the gold square and the hand each try many kinds in one place. */
+interface PenStood extends Ground, Tried { readonly priceM: number; readonly laid: Laid; readonly left: Settled }
+interface Refused extends Tried { readonly refusal: Refusal }
+/** How far off the kind that was tried is fed, and how many steps from food it was asked about: another that is fed at as many of these lies there just so. */
+interface Tried { readonly reach: number; readonly steps: readonly number[] }
+/** The ground with a pen of its size put down there. It is the same for most kinds that are as large, and the assistant, the gold square and the hand each try many in one place. */
 function penStood(park: FbPark, pen: FbPen): PenStood | Refusal {
   const cells = penCells(park, pen)
   if (!Array.isArray(cells)) return cells
-  const tried = workedOf(park).pens, key = ((pen.corner * 4 + TURNS.indexOf(pen.turn)) * 8 + sideOf(pen)) * 64 + FB_SPECIES[pen.species].reach
-  let out = tried.get(key)
+  const { pens } = workedOf(park), key = (pen.corner * 4 + TURNS.indexOf(pen.turn)) * 8 + sideOf(pen), { reach } = FB_SPECIES[pen.species]
+  let tried = pens.get(key)
+  if (!tried) pens.set(key, (tried = []))
+  let out = tried.find((t) => t.steps.every((n) => (n <= t.reach) === (n <= reach)))
   if (!out) {
-    const draft = draftOf(park), stood = standPen(draft, park, pen, cells)
+    const draft = draftOf(park), steps: number[] = [], stood = standPen(draft, park, pen, cells, steps)
     draft.pens.push(pen)
-    if ('code' in stood) out = stood
+    if ('code' in stood) out = { reach, steps, refusal: stood }
     else {
       const left = leftOf(draft, park)
-      out = { ...stood, kind: draft.kind, owner: draft.owner, pathParent: draft.pathParent, laneParent: draft.laneParent, left }
+      out = { reach, steps, ...stood, kind: draft.kind, owner: draft.owner, pathParent: draft.pathParent, laneParent: draft.laneParent, left }
       if (park.sightlines) keepLookout({ ...draft, decor: left.decor }, viewsOf(park).from, [...cells, ...stood.laid.path, ...stood.laid.lane])
     }
-    tried.set(key, out)
+    tried.push(out)
   }
-  return out
+  return 'refusal' in out ? out.refusal : out
 }
 /** What scenery is left once something stands on a park: only what is near to it is looked at again, where all of it had its ground before. */
 const leftOf = (draft: Draft, was: FbPark): Settled => (draft.decor?.length && allFits(was) ? settledSince(draft, was) : settled(draft))

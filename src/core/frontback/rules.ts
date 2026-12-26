@@ -69,7 +69,7 @@ export interface ParkReading {
 }
 
 /** Lane steps from every yard's door (the lab is the first yard) along the lane. */
-export function keeperSteps(park: FbPark): Int16Array {
+export function keeperSteps(park: Pick<FbPark, 'buildings' | 'kind'>): Int16Array {
   const doors = park.buildings.filter((b) => b.kind === 'lab' || b.kind === 'yard').map(doorOf)
   return stepsFrom(park, doors, isLane)
 }

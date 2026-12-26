@@ -22,7 +22,7 @@ const HIS = { shyM: 4, dearerM: 4 } as const
 
 
 /** What stands once the click is done: what is in hand among it. `was`: the ground before it as it was looked over, and the squares on which something was laid since. */
-export interface Standing { readonly pens: readonly FbPen[]; readonly buildings: readonly FbBuilding[]; readonly was?: Before }
+export interface Standing { readonly pens: readonly FbPen[]; readonly buildings: readonly FbBuilding[]; readonly was?: Before; /** The pen in hand, and where to put down how many steps from food each lane would have it: its kind matters to the lane only by these. */ readonly inHand?: { readonly pen: FbPen; readonly steps: number[] } }
 /** `sees`: whether works are seen from a front on that ground, by the front and the way it faces, as far as anybody has asked. */
 export interface Before { readonly from: Lookout; readonly sees: Map<number, boolean>; readonly laid: readonly number[]; /** The least a lane to each square cost there. */ readonly leastM: Float64Array }
 
@@ -121,10 +121,12 @@ export function laneOff(draft: Draft, standing: Standing, target: number, straig
   const by = (cells: readonly number[], far: number): boolean => fronts.some((f) => isBy(f, cells, far))
   // Most lanes take up nothing of his and come by nobody's front.
   if (!cuts(straight.cells) && !by(straight.cells, STARS.unspoiltCells)) return straight
-  const park: FbPark = { ...draft, pens: [...standing.pens], buildings: [...standing.buildings] }, costs = enterCosts(draft, 'lane')
+  const costs = enterCosts(draft, 'lane'), { kind } = draft
+  /** The ground as it is looked over with such a lane on it. */
+  const over = (as: Uint8Array): Lookout['park'] => ({ mapSeed: draft.mapSeed, terrain: draft.terrain, kind: as, owner: draft.owner, buildings: standing.buildings, decor: draft.decor, lines: draft.lines, coasters: draft.coasters, sightlines: true })
   const fed = (cells: readonly number[]): number => {
-    const steps = keeperSteps({ ...park, kind: withLane(park.kind, cells) })
-    return park.pens.filter((p) => { const { back } = penEnds(p), n = back >= 0 ? steps[back]! : -1; return n >= 0 && n <= FB_SPECIES[p.species].reach }).length
+    const steps = keeperSteps({ buildings: standing.buildings, kind: withLane(kind, cells) })
+    return standing.pens.filter((p) => { const { back } = penEnds(p), n = back >= 0 ? steps[back]! : -1; if (n >= 0 && standing.inHand?.pen === p) standing.inHand.steps.push(n); return n >= 0 && n <= FB_SPECIES[p.species].reach }).length
   }
   const round = (): Way => {
     if (!cuts(straight.cells)) return straight
@@ -133,7 +135,7 @@ export function laneOff(draft: Draft, standing: Standing, target: number, straig
   }
   const plain = round()
   if (!by(plain.cells, STARS.unspoiltCells)) return plain
-  const { was } = standing, from = was ? lookoutWith(was.from, park, was.laid) : lookoutOf(park), sees = new Map<number, boolean>()
+  const { was } = standing, from = was ? lookoutWith(was.from, over(kind), was.laid) : lookoutOf(over(kind)), sees = new Map<number, boolean>()
   /** Whether no works are seen from a front as it is: what it was before, where nothing was laid near it since. */
   const clear = (f: Front): boolean => {
     const { front, turn } = f, key = front * TURNS.length + TURNS.indexOf(turn), before = was && !isBy(f, was.laid, STARS.unspoiltCells + 1) ? was : null, known = before ? before.sees : sees
@@ -145,7 +147,7 @@ export function laneOff(draft: Draft, standing: Standing, target: number, straig
   const lost = (cells: readonly number[]): number => {
     const near = fronts.filter((f) => isBy(f, cells, STARS.unspoiltCells + 1) && clear(f))
     if (!near.length) return 0
-    const then = lookoutWith(from, { ...park, kind: withLane(park.kind, cells) }, cells)
+    const then = lookoutWith(from, over(withLane(kind, cells)), cells)
     return near.filter((f) => worksInView(then, f.front, f.turn).length).length
   }
   const plainLost = lost(plain.cells), most = Math.max(plain.priceM * DEARER.share, plain.priceM + DEARER.m)
@@ -153,13 +155,13 @@ export function laneOff(draft: Draft, standing: Standing, target: number, straig
   const open = fronts.filter(clear)
   if (!betterWay(from, open, draft, target, { mostM: most, cuts: cuts(plain.cells), lost: plainLost }, his, was?.leastM ?? FREE, costs)) return plain
   // Whoever sees the lane where it ends sees it whichever way it comes: a square more of it hides nothing. Only under a walk it is seen by where it goes on.
-  const must = park.kind[target] === KIND.free ? lost([target]) : 0
+  const must = kind[target] === KIND.free ? lost([target]) : 0
   if (must >= plainLost) return plain
   // Every square round them where a lane may come, as if one lay on all of them at once: what is seen of it is what the lane is shy of.
   const lanes: number[] = [], shy = new Uint8Array(N)
   mask.fill(0)
-  for (const f of open) for (const c of cellsRound(f.front)) if (!mask[c] && (park.kind[c] === KIND.free || park.kind[c] === KIND.path)) { mask[c] = 1; lanes.push(c) }
-  const all = lookoutWith(from, { ...park, kind: withLane(park.kind, lanes) }, lanes)
+  for (const f of open) for (const c of cellsRound(f.front)) if (!mask[c] && (kind[c] === KIND.free || kind[c] === KIND.path)) { mask[c] = 1; lanes.push(c) }
+  const all = lookoutWith(from, over(withLane(kind, lanes)), lanes)
   for (const f of open) for (const c of worksInView(all, f.front, f.turn, mask)) shy[c] = 1
   const plainFed = fed(plain.cells)
   let best = plain, least = plainLost, last = plain
