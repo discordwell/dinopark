@@ -52,7 +52,6 @@ function turning(act0: BreachAct, seed: number, nth: number, from: 'road' | 'arm
     if (begun === null && (from === 'arm' || r.along >= fork - 30)) begun = t
     if (there && distance(n.at, road.fork!) > 9) return row(t)
     if (n.dead !== undefined || act.breach.player.jeep === undefined) return row(null)
-    if (process.env.EACH !== undefined && process.env.TRACE === `${from}:${arm}:${late}` && t >= Number(process.env.EACH) * TICK_HZ && t < (Number(process.env.EACH) + 1) * TICK_HZ) console.log('EACH', JSON.stringify(r), JSON.stringify(keys))
     if (t % STEP === 0) {
       if (process.env.TRACE === `${from}:${arm}:${late}`) console.log(`${(t / TICK_HZ).toFixed(1)}s at ${n.at.x.toFixed(1)},${n.at.z.toFixed(1)} nose ${((n.yaw * 180) / Math.PI).toFixed(0)} ${JSON.stringify({ ...r, along: Math.round(r.along - fork), off: Math.round(r.off * 10) / 10, pace: Math.round(r.pace * 10) / 10 })} keys ${JSON.stringify(keys)}`)
       // Far down another arm he looks to the road that brings him back to the fork; by the fork to the arm he wants, ten metres on.

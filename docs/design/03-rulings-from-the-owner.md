@@ -841,6 +841,12 @@ from the jeep before he has to choose. A light has something at it, or it is dar
 stands at the wall. And every pair that hunts has a way of its own, after its bite and after one of the two has fallen, and keeps it for as long as it lives; none of it shortens the time in which no bite lands, and all of it is heard:
 that stillness works, and that he can hear why, no change may touch. Undo: `LAND_ENDS`, `WILD`, `AT_LIGHTS`, `TEMPERS` each by itself (src/core/data/wild.ts, journey.ts, prowl.ts).
 
+**R396. The jeep goes where he steers.** The coordinating session's (2026-12-26, `home/wild`), reversible; three of three playtesters who drove went by a turning they saw and could not get back to it: "back and forth
+twice like a driving test", then fifty seconds of it with a raptor at the door and the first death of that night, "fair as a death, not fair as a driving test" (far-8); "20 s of reversing like my dad on holiday" (day-4). It
+had been a rail with a wheel on it. So: from standing or at a walk it comes round within the road and its banks in one go; a turning taken a little late is still taken; the arrow blinks early enough for the pace he goes at;
+backing, the wheel to the right brings its nose to the left, as in the car all three thought they sat in; and with Shift it is off from standing before what runs at the door has bitten. It stays a heavy car on a wet road,
+heard from far, and can be lost. The first that comes to his window bites the frame of it and not him, so that he knows. Undo: `JEEP.turns`, `JEEP.pace` (src/core/data/journey.ts).
+
 **R377. After the last siren they are all going, one way.** The coordinating session's (2026-12-26, `home/tide`), reversible; a playtester who walked the whole night: "more than three minutes, tunnel and park, with no
 animal at all, when it should have been the height of the night". Nobody comes to the wheel, as R371 has it. As the note stands, he below, all that hunts in that area and is not kept in a pen is gone from it, its
 tyrannosaurus too. From the lid to the area's gate and on the road to the town he hears them far off, one calling and another answering, each time farther on the way they went, a heavy one among them now and then, and walks in
