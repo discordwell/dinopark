@@ -178,7 +178,7 @@ const follows = new WeakMap<FbPark, { readonly of: string; readonly pens: readon
 /**
  * Who goes the same day after the one that caseNow names, in their order: before the first of all is out a new electric fence holds for certain, and
  * twenty seconds of play later somebody else is out. day-5 (2026-12-26) had been told of Juniper, bought her fence and saw it hold, and two hours later
- * it was Bramble: "I had NO warning" (R387). In 24 zoos played by one who heeds THREAT every morning, all but a few of those that got out were nobody it had named that day
+ * it was Bramble: "I had NO warning" (R387). Of 98 that got out of 48 zoos whose owner heeds THREAT every morning 78 had not been named that day
  * (tools/play/named.ts). Empty where the next to go may well be out: after that there is a rest.
  */
 export function thenNow(run: Run): readonly number[] {

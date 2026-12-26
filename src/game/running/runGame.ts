@@ -1132,7 +1132,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     const thought = over_.thoughtAt(pointer.x, pointer.y)
     if (thought) return thoughtSays(run, thought.thought, thought)
 
-    const badge = signUnder('platform.tower'), tower = badge === null ? undefined : reading(run.park).towers.find((t) => t.pen === badge)
+    const { towers } = reading(run.park), badge = towers.length ? signUnder('platform.tower') : null, tower = badge === null ? undefined : towers.find((t) => t.pen === badge)
     if (tower) return tower.shared || tower.tag === null ? POINTED.tower(towerCard(run.park, tower.pen).sees ?? '') : TOWER_WORDS.sign(penById(run.park, tower.pen)?.name ?? '', tower.tag)
     const cell = screen.hover(), lab = occupiedRoom(run.park)
     const sees = cell === null ? undefined : reading(run.park).pens.find((p) => crossing.includes(p.pen.id) && p.spoiledBy.includes(cell))
