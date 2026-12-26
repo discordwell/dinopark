@@ -55,10 +55,20 @@ No animal goes for its fence on that day, and what ends the island's days does n
 
 ## How it is laid out
 
-Not a form. Three sketches by the design model are in `docs/art/his-day/` (its brief in the lane's folder `kind-ask`). *What was chosen, and why, is written here when they are in.*
+Not a form. Three sketches by the design model (gpt-6.3-astra) are in `docs/art/his-day/`: **a** the card is the poster, and each part of the poster is what is clicked to change it; **b** the evening as a strip from five to midnight, in
+which the figures are pushed about; **c** the island itself rehearses the evening while he lays it out.
 
-What the hand does has one rule: he points at the island, and what he points at is in the day. While the card is open every thing by a walk that could be in it has a thin gold ring; pointed at it says in one line what it would be ("Past the hotel by the river. 380 look on
-from its windows."), and a click puts it in or takes it out. The way is seen at once with small figures of those who go round on it, in their coats, walking. So he sees the evening while he lays it out, by day, small.
+**Chosen: c, with a's poster as what hangs.** As the card opens the light over that area goes to dusk, the lamps along the way come on, and those who go round walk on it, small, again and again. The card is a small one in the corner with what he
+can take out of it into his hand: a float, rockets, lanterns, each priced. What the hand does has one rule: he points at the island, and what he points at is in the day.
+
+- A **thing by a walk** has a thin gold ring; pointed at it says in one line what it would be ("Past the hotel by the river"), a click puts it in or takes it out, and the way lays itself anew.
+- An **animal** is clicked where it lives, in any area, and joins the end of the line; on the way itself one is pulled forward or back past another; a float in the hand goes under whoever is clicked with it. The last one has "Last of all" over it.
+- **Rockets** in the hand go up where he clicks, at once, once, in the colours of the one the day is for; over water they are seen twice. **Lanterns** go out on any water.
+- A **ride** clicked runs last, with its train lit.
+- **Its name** is a line on the card he clicks and writes over; the poster beside it is drawn anew with it, and that very poster is what hangs on the hotels.
+
+Why c: the first sketch is beautiful and is looked at once; the second shows the order well and hides the island behind a list of it. In the third the player who planted fields sees her lanterns on her brook, the joker has his rockets go off at every click, and the planner
+sees his six animals cross his own bridge. It is also the one in which nobody can be told that something is missing: whatever is there is walking about.
 
 ## What is there already
 

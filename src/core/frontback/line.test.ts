@@ -103,6 +103,17 @@ describe('what riders see', () => {
     expect(r.view).toBeGreaterThan(2)
   })
 
+  // day-5, 2026-12-26 (D186): her fields lay right under a stretch, and the card still said "Worst: nothing new after the first tower".
+  it('is not dull over beds he has laid out under it, for as long as they last', () => {
+    const far = drawn([station(3, 13), mast(10, 14), mast(17, 14), station(23, 13)]), bare = flat(), field = (from: number, to: number): FbPark => done(bare, { type: 'decor', put: Array.from({ length: (to - from) * 4 }, (_, i) => ({ kind: 'flowers' as const, spot: (14 * 4 + 1 + (i % 2) * 2) * SW + from * 4 + i - (i % 2), turn: 'south' as const, look: 0, ink: 0 })), take: [] })
+    const dull = (park: FbPark): number => readLine(park, far).marks.reduce((n, m) => (m.mark === 'dull' ? n + m.worth : n), 0)
+    expect(dull(bare)).toBeLessThan(-0.5)
+    expect(dull(field(6, 22))).toBe(0)
+    expect(dull(field(6, 9))).toBeLessThan(-0.3)
+    // The garden is one thing to see all the same.
+    expect(readLine(field(6, 22), far).marks.filter((m) => m.mark === 'sight' && m.thing.kind === 'garden')).toHaveLength(1)
+  })
+
   it('counts each kind once and the second of a kind half', () => {
     const galli = r.marks.filter((m) => m.mark === 'sight' && m.thing.species === 'gallimimus')
     expect(galli.map((m) => m.worth)).toEqual([RIDE_SEES.worth.animal.close, RIDE_SEES.worth.animal.close / 2])
