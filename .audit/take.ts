@@ -104,10 +104,12 @@ await post({ do: 'js', js: `async () => { await new Promise((r) => { const f = (
 mark('island')
 await post(wait(230), shot('island'))
 // In to the hotel, and its photograph held up. Where it is on the page is found by asking with events of our own, which are not in the take.
-const HOTEL = (process.env.HOTEL ?? '529,205').split(',').map(Number) as [number, number]
-await post({ do: 'move', x: HOTEL[0], y: HOTEL[1], ticks: 24 })
-for (let i = 0; i < 5; i++) await post({ do: 'wheel', dy: -120, ticks: 1 }, wait(9))
-await post(wait(40), shot('island-near'))
+// The view is brought there a little each tick and not by the wheel, which counts otherwise on another machine and at another scale.
+await post({ do: 'js', js: `() => { document.querySelectorAll('.run-post button').forEach((b) => b.click()) }` }, { do: 'move', x: 760, y: 560, ticks: 20 })
+mark('hotel')
+const v0 = await ask<{ x: number; z: number; half: number }>(`(() => { const v = window.__areas.view(); return { x: v.x, z: v.z, half: v.half } })()`), v1 = { x: 156, z: 752, half: 40 }, STEPS = 75
+for (let i = 1; i <= STEPS; i++) { const u = i / STEPS, e = u * u * (3 - 2 * u), at = (a: number, b: number): number => a + (b - a) * e; await post({ do: 'js', js: `() => { const a = window.__areas; a.look({ ...a.view(), x: ${at(v0.x, v1.x).toFixed(2)}, z: ${at(v0.z, v1.z).toFixed(2)}, half: ${(v0.half * (v1.half / v0.half) ** e).toFixed(2)} }) }` }, wait(1)) }
+await post(wait(20), shot('island-near'))
 const found = await ask<[number, number] | null>(`(() => {
   const c = document.querySelector('canvas'), up = () => document.querySelector('.isle-keepsake')?.hidden === false, fire = (t, x, y) => c.dispatchEvent(new PointerEvent(t, { clientX: x, clientY: y, bubbles: true, button: 0, buttons: t === 'pointerdown' ? 1 : 0, pointerId: 1, isPrimary: true }))
   const hits = []
