@@ -196,9 +196,11 @@ const CSS = `
 .fb-pal .under{position:sticky;bottom:-8px;margin:0 -8px -8px;padding:4px 8px 8px;display:flex;flex-direction:column;gap:4px;background:var(--stock,#fff5d5);z-index:1}
 .fb-pal .dp-tile{min-height:44px}
 /* A name is never cut: a long one takes a second line. */
-.fb-pal .dp-tile .nm>b{white-space:normal;overflow-wrap:anywhere;line-height:1.15}
+.fb-pal .dp-tile .nm>b{white-space:normal;overflow-wrap:normal;line-height:1.15}
 .fb-pal .dp-tile .ic{width:36px;height:36px}
 .fb-pal .dp-tile .no-room{font:600 12px/1.15 system-ui,sans-serif;color:#b3261e}.fb-pal .dp-tile .no-room.none{color:#45616a}
+.fb-pal .none-fits{font:600 12.5px/1.25 system-ui,sans-serif;color:#b3261e;padding:1px 3px 3px}
+.fb-pal .dp-tile.roomless{background:#efe8d3;color:#5b7078}.fb-pal .dp-tile.roomless svg{filter:grayscale(.75);opacity:.7}
 .fb-pal.many .dp-tile .nm{flex-wrap:wrap}.fb-pal.many .dp-tile .no-room{flex-basis:100%}
 .fb-pal .dp-tile .pr{font-variant-numeric:tabular-nums;color:var(--dim);font-weight:600}
 .fb-pal .dp-tile.saving{background:linear-gradient(90deg,#ffd98a var(--has),#fffaea var(--has))}
@@ -707,10 +709,12 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     // (39 s at the fastest speed with every button grey, play-run-2). It is taken in hand all the same: what it would bring is seen before it is paid for (day-3).
     if (!pal.el.matches(':hover')) for (const t of f.palette) noRoom.set(t.id, roomOf(m.park, t.part))
     rooms.step()
+    // Where none of the animals fits it is said once, over them, and their rows are only grey.
+    const animals = f.palette.filter((t) => t.part.type === 'pen'), without = animals.flatMap((t) => { const no = noRoom.get(t.id); return no ? [{ what: t.name.toLowerCase(), no }] : [] }), none = animals.length > 1 && without.length === animals.length
     const filled = (t: PaletteTile): string => (t.affordable ? '' : ` style="--has:${Math.floor((Math.max(0, m.running.cashM) / t.priceM) * 50) * 2}%"`)
     const tiles = f.palette.map((t) =>
-      `<button class="dp-tile${t.id === held ? ' on' : ''}${t.hinted && t.id !== held ? ' wanted' : ''}${filled(t) ? ' saving' : ''}"${filled(t)} data-action="hold" data-id="${t.id}" title="${esc(((no) => (no ? NO_ROOM_FOR.says(t.name.toLowerCase(), no) : t.part.type === 'pen' ? tileTitle(t.part.species) : t.name))(noRoom.get(t.id)))}">` +
-      `${tileIcon(t)}<span class="nm"><b>${esc(t.name)}</b><span class="sub"><span class="pr">${t.fullM === null ? '' : `<s>${money(t.fullM)}</s> `}${money(t.priceM)}</span></span>${((no) => (no ? `<i class="no-room${no.how ? '' : ' none'}">${esc(NO_ROOM_FOR.row(no))}</i>` : ''))(noRoom.get(t.id))}</span></button>`).join('')
+      `<button class="dp-tile${t.id === held ? ' on' : ''}${t.hinted && t.id !== held ? ' wanted' : ''}${filled(t) ? ' saving' : ''}${none && t.part.type === 'pen' ? ' roomless' : ''}"${filled(t)} data-action="hold" data-id="${t.id}" title="${esc(((no) => (no ? NO_ROOM_FOR.says(t.name.toLowerCase(), no) : t.part.type === 'pen' ? tileTitle(t.part.species) : t.name))(noRoom.get(t.id)))}">` +
+      `${tileIcon(t)}<span class="nm"><b>${esc(t.name)}</b><span class="sub"><span class="pr">${t.fullM === null ? '' : `<s>${money(t.fullM)}</s> `}${money(t.priceM)}</span></span>${((no) => (no && !(none && t.part.type === 'pen') ? `<i class="no-room${no.how ? '' : ' none'}">${esc(NO_ROOM_FOR.row(no))}</i>` : ''))(noRoom.get(t.id))}</span></button>`).join('')
     // The hand's turn, as a picture: the pen from above, its pale front where the deck and the gate sign go.
     const turn = m.held ? `<button class="turn" data-action="turn" title="${esc(`${BUTTON.turn} (${KEY.turn})`)}"><span class="pic" style="transform:scale(1,.58) rotate(${TURN_DEG[m.turn] + 45}deg)">${TURN_SVG}</span><b>${esc(BUTTON.turn)}</b><kbd>${esc(KEY.turn)}</kbd></button>` : ''
     // From the licence the palette holds more than a column of full tiles: each goes to one line, so the
@@ -720,7 +724,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     const st = f.stake && (!f.stake.first || iceAgeSaid) ? f.stake : null
     pal.el.classList.toggle('many', f.palette.length + (st ? 1 : 0) > FB_VIEW.paletteFullTiles)
     const stake = st ? `<button class="dp-tile${m.held?.kind === 'stake' ? ' on' : st.first ? ' wanted' : ''}" data-action="stake" ${st.affordable ? '' : st.noRoom ? cannot(STAKE_NO_ROOM) : unpaid(st.priceM)} title="${esc(ICE_AGE_PART)}">${PLOT_SVG}<span class="nm"><b>${esc(ICE_AGE_PART)}</b><span class="sub"><span class="pr">${money(st.priceM)}</span></span></span></button>` : ''
-    pal.set(`${row}<div class="dp-tiles">${tiles}${stake}</div>${turn}`)
+    pal.set(`${row}${none ? `<div class="none-fits">${esc(NO_ROOM_FOR.none(without))}</div>` : ''}<div class="dp-tiles">${tiles}${stake}</div>${turn}`)
   }
 
   /** The card's move: once pressed it turns gold and says Move; the second press lifts (moveSure). */

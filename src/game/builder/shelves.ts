@@ -62,10 +62,14 @@ export const tabRow = (shelves: readonly Shelf[], open: PaletteTab, animalsWante
   return `<div class="fb-tabs" role="tablist">${tabs.map((t) => `<button role="tab" aria-selected="${t === open}" data-action="tab" data-tab="${t}" class="${t === open ? 'on' : wanted(t) ? 'wanted' : ''}">${esc(TAB_NAME[t])}${fresh(t) ? '<s></s>' : ''}</button>`).join('')}</div>`
 }
 
+/** Letters of one word that stand on a tile at full size. */
+const NAME_FITS = 9
+/** A name is broken between its words only: one long word is set smaller, and past that it ends in dots ("KEVMAGEDDO N", 09:05Z). */
+const nameOn = (name: string): string => { const long = Math.max(...name.split(' ').map((w) => w.length)); return `<b${long > NAME_FITS ? ` style="font-size:${Math.max(9.5, (13 * NAME_FITS) / long).toFixed(1)}px"` : ''}>${esc(name)}</b>` }
 export const shelfTiles = (shelf: Shelf): string =>
   shelf.tiles.map((t) => {
     const fills = t.shut !== undefined && t.has !== undefined ? ` style="--has:${Math.floor(Math.max(0, Math.min(1, t.has)) * 50) * 2}%"` : ''
-    return `${t.under ? `<i>${esc(t.under)}</i>` : ''}<button class="dp-tile${t.on ? ' on' : t.wanted ? ' wanted' : ''}${fills ? ' saving' : ''}"${fills} data-action="shelf" data-id="${esc(t.id)}" ${t.shut === undefined ? '' : unpaid(t.shut)} title="${esc(t.title ?? t.name)}">${t.fresh ? `<em>${esc(t.fresh)}</em>` : ''}${t.icon}<span class="nm"><b>${esc(t.name)}</b><span class="sub"><span class="pr">${esc(t.price)}</span></span></span></button>`
+    return `${t.under ? `<i>${esc(t.under)}</i>` : ''}<button class="dp-tile${t.on ? ' on' : t.wanted ? ' wanted' : ''}${fills ? ' saving' : ''}"${fills} data-action="shelf" data-id="${esc(t.id)}" ${t.shut === undefined ? '' : unpaid(t.shut)} title="${esc(t.title ?? t.name)}">${t.fresh ? `<em>${esc(t.fresh)}</em>` : ''}${t.icon}<span class="nm">${shelf.small ? `<b>${esc(t.name)}</b>` : nameOn(t.name)}<span class="sub"><span class="pr">${esc(t.price)}</span></span></span></button>`
   }).join('')
 
 export const SHELF_CSS = `

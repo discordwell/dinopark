@@ -30,7 +30,7 @@ export const MORE_NAMES: readonly string[] = [
 ]
 
 /** The edition of the rules in src/core/areas: one more whenever a rule's code changes what a save plays. */
-export const AREAS_EDITION = 10
+export const AREAS_EDITION = 11
 
 /** The hearts that are built; the other areas are on paper (areas.md) and wild on the island. */
 /** Areas sold bare, once every heart is the player's (R282): ground, a halt on the road and a keepers' yard, and nothing else. */
