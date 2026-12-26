@@ -298,6 +298,7 @@ export const ASSETS = [
   { name: 'prop.welcome', size: [5, 4, 2], pivot: 'base', clips: [], what: 'Two-sided welcome board and shuttle stop flag at the kerb.' },
   { name: 'vehicle.shuttle', size: [3, 3.6, 11], pivot: 'base', clips: [], what: 'Park shuttle with an open step on local +X at the forecourt.' },
   { name: 'vehicle.car', size: [2.2, 1.7, 4.6], pivot: 'base', clips: [], what: 'Parked two-tone saloon at the visitor drop-off, in three liveries.' },
+  { name: 'vehicle.box', size: [2.8, 3.6, 7.3], pivot: 'base', clips: ['closed', 'open'], what: 'The van an animal is fetched in when it is given or sold away (R391): a cab, a high box, and a ramp behind that comes down.' },
   { name: 'prop.sign.regulation', size: [2, 2.4, 0.42], pivot: 'base', clips: [], what: 'The regulation sign at each station quoting the 500 m rule.' },
   { name: 'prop.sign.exhibit', size: [2.4, 2.0, 0.8], pivot: 'base', clips: [], what: 'Habitat field plate at a viewing point overlooking the animals.' },
   // Look round thirty-two (R194): the variant is the name (placeVariant); one that names nothing draws nothing.
