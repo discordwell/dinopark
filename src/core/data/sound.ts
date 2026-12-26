@@ -1114,7 +1114,8 @@ export const PACK_VOICE = {
    * hiss's `volume`, once the blast that called it has stopped (VOICES.jobHorn.answerSeconds): one answer a blast.
    */
   answer: { volume: 2 },
-  tell: { seed: 7, seconds: 0.8, intakeSeconds: 0.16, intakeHz: [900, 2600], fromHz: 7, toHz: 34, clickHz: 1500, clickQ: 5, click: [0.3, 0.7], snapHz: 3200, snap: 0.6, level: 1 },
+  // As long as its crouch, within these (tells.ts); `seconds` for one played by itself.
+  tell: { seed: 7, seconds: 0.8, leastSeconds: 0.35, mostSeconds: 3, intakeSeconds: 0.16, intakeHz: [900, 2600], fromHz: 7, toHz: 34, clickHz: 1500, clickQ: 5, click: [0.3, 0.7], snapHz: 3200, snap: 0.6, level: 1 },
 } as const
 
 /**

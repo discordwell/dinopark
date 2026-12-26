@@ -86,6 +86,7 @@ import { bankRails, gatePosts, railCaps } from './railCaps.ts'
 import { inTheGatesWay } from '../breach/gateWay.ts'
 import { clearLine, fieldTo, navCellCentre, nextPoint, wayCells } from '../breach/way.ts'
 import { soundsFor } from './sounds.ts'
+import { takenOf } from '../breach/taken.ts'
 import { actorAsset, headlineAsset, GUARD_SCENE_LONGEST, guardMeets, guardSceneOf, guardSceneSeconds, stunPose } from '../guardScene.ts'
 import { cutYet, cutsOf } from './cuts.ts'
 import { cutOff, nightFacts } from '../breach/ending.ts'
@@ -1270,6 +1271,12 @@ export function promptOf(act: BreachAct): Prompt | null {
  * R129 (2): the reload of a night lost (nobody left: it begins again at the door, whole), the rules' `nightLost`.
  */
 const nightLost = (e: BreachEvent): boolean => e.kind === 'reloaded' && e.nightLost === true
+/** R385: in the frame of his death, who took him and where he lies (breach/taken.ts). */
+function takenBy(level: BreachLevel, b: BreachState, happened: readonly BreachEvent[]): Pick<FirstPersonView, 'taken'> {
+  const e = happened.find((h): h is Extract<BreachEvent, { kind: 'hit' }> => h.kind === 'hit' && h.hit.takenBy === 'player')
+  const taken = e === undefined ? null : takenOf(level, b, e)
+  return taken === null ? {} : { taken }
+}
 
 /** How far the hold under way has gone, 0 to 1: a relay's progress over its hold (R115), or the gate's. */
 function holdShare(level: BreachLevel, b: BreachState): number | null {
@@ -2377,6 +2384,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     glints,
     opening: null,
     ...(happened.some(nightLost) ? { again: true as const } : {}),
+    ...takenBy(level, b, happened),
     holds: level.relays.flatMap((r, i) => {
       const share = Math.min(1, (b.relayProgress[i] ?? 0) / holdSecondsOf(r))
       return b.relaysOn[i] || share <= 0 ? [] : [{ key: `relay:${r.id}`, at: on(r.box, assetSpec('relay.box').size[1] + RELAY_LOOK.pipsAbove), share }]

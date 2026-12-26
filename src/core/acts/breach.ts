@@ -112,7 +112,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   if (act.journey?.through !== undefined) return { ok: true, state: stepThrough({ ...act, breach: b }, input, events), events }
 
   // ---- R80: the waking after a death: your input is ignored while the screen shows the death and its red beat
-  const waking = b.wokeAt !== undefined && b.tick - b.wokeAt <= Math.round((WAKE.holdSeconds + WAKE.redSeconds) * TICK_HZ)
+  const waking = b.wokeAt !== undefined && b.tick - b.wokeAt <= Math.round((WAKE.holdSeconds + WAKE.darkSeconds + WAKE.redSeconds) * TICK_HZ)
   // Round nineteen, step 5 (HELI_BOARD): boarding the helicopter, likewise.
   if (waking || b.boarding !== undefined) input = IDLE_INPUT
   // What E was held for is done, and it is down yet: nothing else begins by it (far-7, 2026-12-26: his arm bound, "the hand went over to the SIREN by itself

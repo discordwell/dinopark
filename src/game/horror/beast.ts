@@ -100,6 +100,17 @@ export function cutBeast(of: Beast, own?: Own): Body<Beast> {
       })
       const rows = [ring(1.12 * sole, 0.54 * w, 0.6 * w, 0, dark), ring(0.3 * sole, 0.68 * w, 0.8 * w, 0.08 * w, dark), ring(0, 0.74 * w, 0.9 * w, 0.12 * w, mud)]
       c.tube(3, 8, (i, j) => rows[i]![j]!)
+      if (!back) {
+        // R385: what is under a forefoot, for him it comes down on: a worn round sole, paler than its rim, and the nails round its front.
+        const on: (readonly [number, number])[] = [[bone + 2, 1]], N = 9, worn: Tone = [0.25, 0.225, 0.185]
+        const middle = c.vertex([0, -0.035, 0.06 * w], on, [0.19, 0.17, 0.14])
+        const edge = Array.from({ length: N }, (_, i) => { const t = (i / N) * Math.PI * 2 + 0.2, r = 0.8 + 0.06 * ((i * 5) % 3); return c.vertex([r * 0.7 * w * Math.sin(t), -0.012, 0.12 * w + r * 0.86 * w * Math.cos(t)], on, worn) })
+        for (let i = 0; i < N; i++) c.sheet(middle, edge[i]!, edge[(i + 1) % N]!)
+        for (const n of [-1, 0, 1]) {
+          const nail: Tone = [0.5, 0.46, 0.36], x = n * 0.44 * w, z = (0.94 - 0.2 * n * n) * w
+          c.sheet(c.vertex([x - 0.17 * w, -0.014, z - 0.02 * w], on, nail), c.vertex([x + 0.17 * w, -0.014, z - 0.02 * w], on, nail), c.vertex([x + n * 0.05 * w, -0.02, z + 0.24 * w], on, nail))
+        }
+      }
       for (const n of [-1, 0, 1]) c.blade([[bone + 2, 1]], [n * 0.36 * w, 0.2 * sole, (0.86 - 0.1 * n * n) * w], [n * 0.42 * w, 0.01, (1.16 - 0.16 * n * n) * w], [0.13 * w, 0, 0], [0.26, 0.24, 0.19])
       c.part = PART.limb
     }
@@ -290,6 +301,11 @@ export function poseBeast(body: Body<Beast>, bones: readonly T.Bone[], held: Car
     hip.lerp(puppet.hip, f)
     trunk.slerp(puppet.trunk, f)
   }
+  if (e.over?.foot !== undefined && e.over.foot.rears > 0) {
+    // R385: up on its hind legs over him.
+    trunk.premultiply(q[9]!.setFromEuler(euler.set(-e.over.foot.rears, 0, 0)))
+    hip.y += 0.1 * h * Math.sin(e.over.foot.rears)
+  }
 
   // ---- the head
   const dx = you.x - root.position.x
@@ -404,6 +420,16 @@ export function poseBeast(body: Body<Beast>, bones: readonly T.Bone[], held: Car
 
   // ---- the legs, from the hip to where each foot is
   held.hooves.forEach((ft, i) => {
+    // R385: this one comes down on him.
+    const stamps = e.over?.foot
+    if (i > 1 && stamps !== undefined) {
+      // From where it stands under a body that rears: the one goes out over him, the other hangs.
+      const from = v[21]!.set((i % 2 ? 1 : -1) * build.front.x, 0, build.front.z).applyMatrix4(root.matrixWorld)
+      if (i === 3) ft.at.set(from.x + (stamps.at.x - from.x) * stamps.out, stamps.at.y + stamps.up, from.z + (stamps.at.z - from.z) * stamps.out)
+      else ft.at.set(from.x, root.position.y + 2.2 * h * scale * Math.sin(stamps.rears) * 0.4, from.z)
+      Object.assign(ft, { yaw, swinging: false, t: 1, lift: i === 3 ? Math.min(1, stamps.up) * 0.6 : 0.4 * Math.min(1, 2 * stamps.rears) })
+      ft.at.y -= 0.13 * h * scale * ft.lift
+    }
     const leg = i < 2 ? build.rear : build.front
     const { a, b, sole } = lengths(leg)
     const bone = B.legs + 3 * i

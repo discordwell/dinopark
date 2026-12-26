@@ -282,9 +282,12 @@ export const COMPANION = {
  * rules ignore move, look and use, and no pack or large animal comes for you, as in the door's grace.
  * Round ten, asked by look (R126 (f), "your own death is seen as a member's is"): the hold lasts as
  * long as a member's scene (COMPANION.sceneSeconds), 2 s.
+ * R385 (2026-12-26): in those seconds what took him is seen over him (TAKEN); then it is black for `darkSeconds`, with nothing in it but
+ * the sound it went black on, and what he wakes to is seen and heard only after that.
  */
 export const WAKE = {
   holdSeconds: 2,
+  darkSeconds: 0.7,
   redSeconds: 0.6,
 } as const
 
