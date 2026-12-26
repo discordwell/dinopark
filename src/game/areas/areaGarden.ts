@@ -7,18 +7,20 @@ import { Group, type Object3D } from 'three'
 import type { SoundName } from '../../contract/view.ts'
 import { mayPair, screened } from '../../core/areas/hatchery.ts'
 import { openLooks, rowLaid, rowsAgainst, watchedNow, type Watched } from '../../core/areas/hideFrom.ts'
-import { readIsle } from '../../core/areas/reading.ts'
+import { readIsle, viewCells, windowSees } from '../../core/areas/reading.ts'
 import { lent } from '../../core/areas/site.ts'
-import { areaOf, type Area, type Isle } from '../../core/areas/state.ts'
-import { SCENERY, SPOT, type SceneryKind } from '../../core/data/scenery.ts'
-import type { HeartId } from '../../core/data/areas.ts'
+import { areaOf, withArea, type Area, type Isle } from '../../core/areas/state.ts'
+import { SCENERY, SPOT, forLooks, type SceneryKind } from '../../core/data/scenery.ts'
+import { RESORT, type HeartId } from '../../core/data/areas.ts'
+import { FOR_LOOKS } from '../../core/view/gardenWords.ts'
+import { BROUGHT_TO } from '../../core/view/lineWords.ts'
 import type { Action } from '../../core/frontback/actions.ts'
 import { reading } from '../../core/frontback/hand.ts'
-import { penEnds, type FbPark, type Had } from '../../core/frontback/park.ts'
+import { penById, penEnds, type FbPark, type Had } from '../../core/frontback/park.ts'
 import { hidesWanted } from '../../core/areas/pace.ts'
 import type { Run } from '../../core/running/state.ts'
 import { viewCrosses } from '../../assets/looks/brochure/index.ts'
-import { esc } from '../builder/panels.ts'
+import { esc, money } from '../builder/panels.ts'
 import type { Shelf } from '../builder/shelves.ts'
 import type { CellMark } from '../builder/topDownScene.ts'
 import type { StatueOf } from '../../core/frontback/pieces.ts'
@@ -119,6 +121,20 @@ export function createAreaGarden(overlay: HTMLElement, host: AreaGardenHost): Ar
     return (nests = { area, decor: after.decor, lines: screenedSays(area, screened(area, next)).map(tipHtml), washes: nestWashes(readIsle(isle).areas.find((a) => a.area.id === area.id)!, next, null) })
   }
   /**
+   * What a thing for a pen is to the rooms (R383): where one before a window would be a second thing to look at, in gold, and what that is worth a night.
+   */
+  let rooms: { readonly area: Area; readonly decor: FbPark['decor']; readonly lines: readonly string[]; readonly washes: readonly Wash[] } | null = null
+  const roomsBy = (after: FbPark): NonNullable<typeof rooms> => {
+    const isle = host.isle(), area = areaOf(isle, host.active())!, kind = hand.holding()
+    if (rooms?.area === area && rooms.decor === after.decor) return rooms
+    if (!kind || kind === 'take' || !forLooks(after, kind) || !area.resorts.length) return (rooms = { area, decor: after.decor, lines: [], washes: [] })
+    const next: Area = { ...area, site: { ...area.site, ...(after.decor ? { decor: after.decor } : {}) } }, was = readIsle(isle).areas.find((a) => a.area.id === area.id)!, is = readIsle(withArea(isle, next)).areas.find((a) => a.area.id === area.id)!
+    const more = is.resorts.map((r) => { const old = was.resorts.find((q) => q.resort.id === r.resort.id)!; return { m: r.rooms * (r.roomM - old.roomM), view: r.views.map(windowSees).find((v) => v && !old.views.some((o) => windowSees(o)?.pen === v.pen)) } }).filter((x) => x.view && x.m > 0.005)
+    const gold = was.resorts.filter((r) => r.joined && r.views.length < RESORT.viewsMost).flatMap((r) => viewCells(r.resort).filter((c) => { const pen = penById(area.site, area.site.owner[c]!); return pen && !r.views.some((v) => windowSees(v)?.pen === pen.id) }))
+    const name = more[0] && penById(area.site, more[0].view!.pen)?.name
+    return (rooms = { area, decor: after.decor, washes: gold.length ? [{ cells: [...new Set(gold)], colour: '#ffb928', opacity: 0.85 }] : [], lines: name ? [`<span class="good">${esc(FOR_LOOKS.window(BROUGHT_TO[more[0]!.view!.kind]?.(name) ?? name, money(more.reduce((n, x) => n + x.m, 0))))}</span>`] : gold.length ? [FOR_LOOKS.gold] : [] })
+  }
+  /**
    * With something in hand that hides: who still sees whom through what is laid, a red line for each, and in violet the spots
    * that would shut the last of them (gold are those that hide the works from guests, gardenHand.ts). Both are of the ground
    * as it stands under what is in hand.
@@ -154,13 +170,13 @@ export function createAreaGarden(overlay: HTMLElement, host: AreaGardenHost): Ar
     frame(point, mpp) {
       const now = hand.frame(point)
       if (!now) { crosses(park(), [], mpp); return null }
-      const kin = nestsBy(now.after), kind = hand.holding(), area = areaOf(host.isle(), host.active())!
+      const kin = nestsBy(now.after), windows = roomsBy(now.after), kind = hand.holding(), area = areaOf(host.isle(), host.active())!
       const shut = kind && kind !== 'take' && isHides(kind) ? rowNow(area, kind) : null, open = shut?.who.length ? gapsBy(area, shut.who, now.after, mpp) : null
       const works = crosses(now.after, now.crossed, mpp)
       return {
         held: { entities: now.ghost, pieces: [] }, bad: now.lines.some((l) => l.bad),
-        washes: [...kin.washes, ...(shut?.rows.some((r) => r.length) ? [{ cells: [...new Set(shut.rows.flat())], colour: '#8f63d9', opacity: 0.95, metres: SPOT.metres }] : []), ...washesOf(now.marks)],
-        lines: [...now.lines.map((l) => (l.bad ? `<span class="bad">${esc(l.text)}</span>` : esc(l.text))), ...kin.lines, ...(open?.lines ?? [])], three: open?.root ?? works,
+        washes: [...windows.washes, ...kin.washes, ...(shut?.rows.some((r) => r.length) ? [{ cells: [...new Set(shut.rows.flat())], colour: '#8f63d9', opacity: 0.95, metres: SPOT.metres }] : []), ...washesOf(now.marks)],
+        lines: [...now.lines.map((l) => (l.bad ? `<span class="bad">${esc(l.text)}</span>` : esc(l.text))), ...windows.lines, ...kin.lines, ...(open?.lines ?? [])], three: open?.root ?? works,
       }
     },
     hide() {

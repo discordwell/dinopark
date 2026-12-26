@@ -127,6 +127,13 @@ const ROUND = [[0, 1], [1, 0], [-1, 0], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, 
 /** Money at one place is gathered this long before it is shown as one sum. */
 const GATHER_SECONDS = 1.3
 
+/** Where a tip goes for a thing on a panel, so that it lies beside the panel and not over what stands under the thing (day-4, D144: over the ride's Thrill and View while he drew it). */
+export function besidePanel(on: Element): { readonly x: number; readonly y: number } {
+  let panel: Element = on
+  while (panel.parentElement && !['absolute', 'fixed'].includes(getComputedStyle(panel).position)) panel = panel.parentElement
+  return { x: panel.getBoundingClientRect().right - 8, y: on.getBoundingClientRect().top - 18 }
+}
+
 export interface Overheads {
   /** A party thought something just now. */
   think(t: ThoughtAt): void

@@ -7,7 +7,9 @@
 import {
   AREAS, BREED, HATCHERY, HEART, HOLD, LOAN, LOUD, NET, NURSERY, PEN, PLANES, RANGE, RATING, RESORT, RIDE, RIDES_GIVE, ROAD, type AreaId, type HeartId,
 } from '../data/areas.ts'
-import { SCENERY } from '../data/scenery.ts'
+import { FURNITURE, SCENERY } from '../data/scenery.ts'
+import { CELL_WORLD_METRES } from '../data/scale.ts'
+import { middleOf } from '../frontback/pieces.ts'
 import { FB_FENCE, FB_SPECIES } from '../data/frontBack.ts'
 import { isMixed } from '../data/coatMix.ts'
 import { along, bornCoat, statsOf, type Stats } from '../data/genes.ts'
@@ -212,15 +214,27 @@ function ridesOver(area: Area): ReadonlyMap<number, ReadonlySet<string>> {
   return out
 }
 
-/** What a window counts, square by square of the area: water, a herd, an animal by its kind and its pen, those that fly, a ride by its name. What stands in a garden is not among them. */
+/** What a pen's animal is at, where something of its own stands before a window: `at:`, its pen, and what it is. */
+export const windowSees = (view: string): { readonly pen: number; readonly kind: (typeof FURNITURE)[number] } | null => { const [at, pen, kind] = view.split(':'); return at === 'at' ? { pen: Number(pen), kind: kind as (typeof FURNITURE)[number] } : null }
+/**
+ * What a window counts, square by square of the area: water, a herd, an animal by its kind and its pen, those that fly, a ride by its name. Of what he lays in the Garden what
+ * stands in a pen counts, and only that: the animal at its pool is a second thing to look at besides the animal, once a pen (D101, D88: a fountain does not).
+ */
 export function lookedAt(area: Area, rides: ReturnType<typeof ridesOver> = ridesOver(area)): (cell: number) => readonly { readonly view: string; readonly pen: number | null }[] {
   const animals = new Map<number, { view: string; pen: number | null }>()
   for (const p of area.site.pens) animals.set(p.id, { view: p.species, pen: p.id })
   for (const g of area.ranges) if (g.prey || g.pack) animals.set(g.id, { view: 'herd', pen: null })
+  // A pack among a herd is a second thing out of a window, as it is from a cabin (R383).
+  const packs = new Set(area.ranges.flatMap((g) => (g.prey && g.pack ? [g.id] : [])))
+  const own = new Map<number, string>()
+  for (const kind of FURNITURE) for (const p of area.site.decor ?? []) if (p.kind === kind) {
+    const m = middleOf(p), cell = cellOf(Math.floor(m.x / CELL_WORLD_METRES), Math.floor(m.z / CELL_WORLD_METRES)), pen = animals.get(area.site.owner[cell]!)?.pen ?? null
+    if (pen !== null && !own.has(cell)) own.set(cell, `at:${pen}:${kind}`)
+  }
   const shade = area.sky?.flyers.length ? shadeOf(area) : null
   return (n) => {
     const a = animals.get(area.site.owner[n]!)
-    return [...(shade?.[n] ? [{ view: 'flyers', pen: null }] : []), ...(area.site.terrain[n] === 'water' ? [{ view: 'water', pen: null }] : []), ...(a ? [a] : []), ...[...(rides.get(n) ?? [])].map((name) => ({ view: `ride:${name}`, pen: null }))]
+    return [...(shade?.[n] ? [{ view: 'flyers', pen: null }] : []), ...(area.site.terrain[n] === 'water' ? [{ view: 'water', pen: null }] : []), ...(a ? [a] : []), ...(packs.has(area.site.owner[n]!) ? [{ view: 'pack', pen: null }] : []), ...(own.has(n) ? [{ view: own.get(n)!, pen: null }] : []), ...[...(rides.get(n) ?? [])].map((name) => ({ view: `ride:${name}`, pen: null }))]
   }
 }
 
@@ -229,7 +243,7 @@ function readResort(area: Area, r: Resort, loud: ReturnType<typeof loudCells>, l
   const hears = loud.guns && cells.some((c) => loud.guns![c]) ? 'guns' as const : loud.strip && cells.some((c) => loud.strip![c]) ? 'strip' as const : null
   const door = resortDoor(r)
   const views = new Set<string>(), sees = new Set<number>()
-  for (const n of viewCells(r)) for (const { view, pen } of looks(n)) { views.add(view); if (pen !== null) sees.add(pen) }
+  for (const n of viewCells(r)) for (const { view, pen } of looks(n)) { const at = windowSees(view); if (!at || ![...views].some((v) => windowSees(v)?.pen === at.pen)) views.add(view); if (pen !== null) sees.add(pen) }
   const joined = door >= 0 && isPath(area.site.kind[door]!)
   // A voice carries: a deep one empties rooms near it, a high one is a thing to wake up to (R290).
   const near = area.site.pens.map((p) => ({ p, v: along(p.genes, 'voice'), far: squareGap(p.corner, sideOf(p), r.corner, r.side) })).filter((x) => x.v !== 0 && x.far <= VOICE.cells)

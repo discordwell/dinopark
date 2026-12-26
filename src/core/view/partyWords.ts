@@ -14,7 +14,10 @@ interface Voice {
   readonly thanks: (x: About) => string
   /** At the rail, on a day that is his. */
   readonly there?: readonly ((a: string) => string)[]
+  /** How many of them stand there: as many as his letter says (day-4, D143: "all twenty-six of them", and three or four people at the rail). `small`: of those, the children. */
+  readonly stand?: Heads
 }
+export interface Heads { readonly all: number; readonly small?: number }
 
 const SEES: Readonly<Record<SeenHow, readonly Voice[]>> = {
   water: [
@@ -39,10 +42,10 @@ const SEES: Readonly<Record<SeenHow, readonly Voice[]>> = {
   ],
 }
 const RAIL: readonly Voice[] = [
-  { from: 'A sculptor', says: ({ a, day }) => `${a} will not hold still with people about. I need the rail to myself, all of day ${day}.`, thanks: ({ a }) => `${a} stood for six hours. I shall need more clay.`, there: [(a) => `Chin up, ${a}. No, your other left.`, () => 'Nobody breathe.'] },
-  { from: 'A string quartet', says: ({ a, day }) => `We have written something for ${a}, and ${a} should hear it before anybody else does. Day ${day}, and nobody besides us at the rail.`, thanks: ({ a }) => `${a} stayed to the end. That is more than most do.`, there: [(a) => `Softer. ${a} is listening.`, () => 'From the top, please.'] },
-  { from: 'A father', says: ({ a, day }) => `My son has asked for one thing three birthdays running: ${a}, and nobody in front of him. He is ten on day ${day}.`, thanks: () => 'He did not say a word all day. Thank you.', there: [(a) => `${a} looked at me!`, () => 'Can we stay till it is dark?'] },
-  { from: 'A house that makes coats', says: ({ a, day }) => `Twelve coats, one afternoon, and ${a} behind them. We need the whole rail on day ${day}.`, thanks: ({ a }) => `${a} has eaten one of the coats. We are naming the others after you.`, there: [(a) => `Stand nearer to ${a}. Nearer. It is only a coat.`, () => 'Lovely. Next coat!'] },
+  { from: 'A sculptor', says: ({ a, day }) => `${a} will not hold still with people about. I need the rail to myself, all of day ${day}.`, thanks: ({ a }) => `${a} stood for six hours. I shall need more clay.`, there: [(a) => `Chin up, ${a}. No, your other left.`, () => 'Nobody breathe.'], stand: { all: 1 } },
+  { from: 'A string quartet', says: ({ a, day }) => `We have written something for ${a}, and ${a} should hear it before anybody else does. Day ${day}, and nobody besides us at the rail.`, thanks: ({ a }) => `${a} stayed to the end. That is more than most do.`, stand: { all: 4 }, there: [(a) => `Softer. ${a} is listening.`, () => 'From the top, please.'] },
+  { from: 'A father', says: ({ a, day }) => `My son has asked for one thing three birthdays running: ${a}, and nobody in front of him. He is ten on day ${day}.`, thanks: () => 'He did not say a word all day. Thank you.', stand: { all: 2, small: 1 }, there: [(a) => `${a} looked at me!`, () => 'Can we stay till it is dark?'] },
+  { from: 'A house that makes coats', says: ({ a, day }) => `Twelve coats, one afternoon, and ${a} behind them. We need the whole rail on day ${day}.`, thanks: ({ a }) => `${a} has eaten one of the coats. We are naming the others after you.`, stand: { all: 13 }, there: [(a) => `Stand nearer to ${a}. Nearer. It is only a coat.`, () => 'Lovely. Next coat!'] },
 ]
 const QUIET: readonly Voice[] = [
   { from: 'The bird counters', says: ({ most, day, to }) => `There is a bird here that nobody has heard for thirty years. We need quiet to hear it: no more than ${most} guests on the island on days ${day} and ${to}.`, thanks: () => 'We heard it. Twice. One of us wept.' },
@@ -57,33 +60,33 @@ interface Friends { readonly from: string; readonly rail: Omit<Voice, 'from'>; r
 const FRIENDS: Partial<Readonly<Record<Friend['kind'], readonly Friends[]>>> = {
   sign: [{
     from: 'The two from the engagement',
-    rail: { says: ({ a, day }) => `We said yes at ${a}’s rail, and on day ${day} it is a year. We would like to stand there again, and nobody looking on but ${a}.`, thanks: ({ a }) => `We said it all over again. ${a} was sick on the flowers. It was perfect.`, there: [(a) => `Do you still, with ${a} looking?`, () => 'I do. Still.'] },
+    rail: { says: ({ a, day }) => `We said yes at ${a}’s rail, and on day ${day} it is a year. We would like to stand there again, and nobody looking on but ${a}.`, thanks: ({ a }) => `We said it all over again. ${a} was sick on the flowers. It was perfect.`, stand: { all: 2 }, there: [(a) => `Do you still, with ${a} looking?`, () => 'I do. Still.'] },
     sees: {
       water: { says: ({ a }) => `Our room looks out on a wall. One with ${a} in its window, and water, and we stay a second week.`, thanks: ({ a }) => `We have not been to breakfast yet. ${a} has.` },
       window: { says: ({ a, b }) => `I would like to wake up to ${a}. He would like to wake up to ${b}. We are newly married, and ask for one window.`, thanks: () => 'We take turns with the side of the bed.' },
     },
   }],
   film: [
-    { from: 'The film crew', rail: { says: ({ a, day }) => `The second part is written, and ${a} has the lead again. We need the rail to ourselves, all of day ${day}.`, thanks: ({ a }) => `${a} did it in one take. The actors needed nine.`, there: [(a) => `Quiet, please! ${a} is working.`, () => 'And again, with teeth.'] }, sees: { rail: { says: ({ a, b }) => `There is a love scene: ${a} and ${b}. We have to have both from one rail.`, thanks: ({ a }) => `${a} walked off halfway. We kept it. It is truer.` } } },
-    { from: 'The band with the record', rail: { says: ({ a, day }) => `We want ${a} on the next cover too. The whole rail, all of day ${day}.`, thanks: ({ a }) => `${a} is in front this time. We stand behind.`, there: [(a) => `Nobody move. ${a} is looking at the singer.`, () => 'One more for the cover!'] }, sees: { loop: { says: ({ a }) => `For the film of the song we ride past ${a}, all four of us, playing. Does the loop go by there?`, thanks: () => 'The drummer fell off twice. It is in the film.' } } },
+    { from: 'The film crew', rail: { says: ({ a, day }) => `The second part is written, and ${a} has the lead again. We need the rail to ourselves, all of day ${day}.`, thanks: ({ a }) => `${a} did it in one take. The actors needed nine.`, stand: { all: 9 }, there: [(a) => `Quiet, please! ${a} is working.`, () => 'And again, with teeth.'] }, sees: { rail: { says: ({ a, b }) => `There is a love scene: ${a} and ${b}. We have to have both from one rail.`, thanks: ({ a }) => `${a} walked off halfway. We kept it. It is truer.` } } },
+    { from: 'The band with the record', rail: { says: ({ a, day }) => `We want ${a} on the next cover too. The whole rail, all of day ${day}.`, thanks: ({ a }) => `${a} is in front this time. We stand behind.`, stand: { all: 4 }, there: [(a) => `Nobody move. ${a} is looking at the singer.`, () => 'One more for the cover!'] }, sees: { loop: { says: ({ a }) => `For the film of the song we ride past ${a}, all four of us, playing. Does the loop go by there?`, thanks: () => 'The drummer fell off twice. It is in the film.' } } },
   ],
-  museum: [{ from: 'The town museum', rail: { says: ({ a, day }) => `Our sculptor cast ${a} in gold and has never seen it move. May he have the rail to himself, all of day ${day}?`, thanks: ({ a }) => `He says that he got the tail of ${a} wrong, and he is very happy.`, there: [(a) => `The tail, ${a}. Would you lift the tail?`, () => 'So that is how it goes.'] }, sees: {} }],
+  museum: [{ from: 'The town museum', rail: { says: ({ a, day }) => `Our sculptor cast ${a} in gold and has never seen it move. May he have the rail to himself, all of day ${day}?`, thanks: ({ a }) => `He says that he got the tail of ${a} wrong, and he is very happy.`, stand: { all: 1 }, there: [(a) => `The tail, ${a}. Would you lift the tail?`, () => 'So that is how it goes.'] }, sees: {} }],
   class: [
-    { from: 'Class 3b', rail: { says: ({ a, day }) => `We have told everybody at home about ${a}, and our parents have collected. All twenty-six of us at the rail on day ${day}, and nobody tall in front.`, thanks: ({ a }) => `Twenty-six new drawings of ${a}. One of them is for you.`, there: [(a) => `Miss! ${a} knows me!`, () => 'I need more green.'] }, sees: {
+    { from: 'Class 3b', rail: { says: ({ a, day }) => `We have told everybody at home about ${a}, and our parents have collected. All twenty-six of us at the rail on day ${day}, and nobody tall in front.`, thanks: ({ a }) => `Twenty-six new drawings of ${a}. One of them is for you.`, stand: { all: 27, small: 26 }, there: [(a) => `Miss! ${a} knows me!`, () => 'I need more green.'] }, sees: {
       rail: { says: ({ a, b }) => `Half of us draw ${a} and half of us draw ${b} now, and Miss cannot be in two places. Both from one rail, please.`, thanks: ({ a, b }) => `Now we have all drawn both. ${b} is harder than ${a}.` },
       loop: { says: ({ a }) => `We have drawn ${a} from the front every Friday for a year. Miss says that we may do it from a saddle. Does the loop go past?`, thanks: ({ a }) => `${a} looks quite different from up there. The drawings are a bit shaky.` },
     } },
-    { from: 'The old couple with their chairs', rail: { says: ({ a, day }) => `We are sixty years married on day ${day}. We would like to spend it with ${a}, the two of us, and nobody else at the rail.`, thanks: ({ a }) => `We said nothing all day, and neither did ${a}. That is how one gets to sixty.`, there: [(a) => `Good morning, ${a}. It is only us.`, () => 'Have you got the sandwiches?'] }, sees: {
+    { from: 'The old couple with their chairs', rail: { says: ({ a, day }) => `We are sixty years married on day ${day}. We would like to spend it with ${a}, the two of us, and nobody else at the rail.`, thanks: ({ a }) => `We said nothing all day, and neither did ${a}. That is how one gets to sixty.`, stand: { all: 2 }, there: [(a) => `Good morning, ${a}. It is only us.`, () => 'Have you got the sandwiches?'] }, sees: {
       water: { says: ({ a }) => `The walk to ${a} is longer than it was. If we had ${a} in the window, and a bit of water, we would not have to go out at all.`, thanks: ({ a }) => `We put our chairs by the window. ${a} came over to look.` },
       window: { says: ({ a, b }) => `She wants to sit with ${a} and I have grown fond of ${b}. After sixty years we would rather not sit in two places.`, thanks: () => 'One window, two chairs. You are very kind.' },
     } },
   ],
   camp: [
-    { from: 'The forty with their tents', rail: { says: ({ a, day }) => `We have a new song for ${a}. It wants forty voices, and nobody talking. The rail, all of day ${day}?`, thanks: ({ a }) => `${a} came in on the last verse. Nobody had taught it that.`, there: [(a) => `It knows our song! ${a} knows it!`, () => 'All together now.'] }, sees: {
+    { from: 'The forty with their tents', rail: { says: ({ a, day }) => `We have a new song for ${a}. It wants forty voices, and nobody talking. The rail, all of day ${day}?`, thanks: ({ a }) => `${a} came in on the last verse. Nobody had taught it that.`, stand: { all: 40 }, there: [(a) => `It knows our song! ${a} knows it!`, () => 'All together now.'] }, sees: {
       loop: { says: ({ a }) => `We have sung to ${a} standing, and sitting. We should like to do it riding by. Would your loop pass there?`, thanks: () => 'Forty riders, one song, and nobody in time. We loved it.' },
       rail: { says: ({ a, b }) => `${a} likes to be sung to. We think that ${b} would as well. Could one rail do for both of them?`, thanks: ({ b }) => `${b} prefers the slow ones.` },
     } },
-    { from: 'The choir', rail: { says: ({ a, day }) => `Nobody listens as ${a} does. We make our record on day ${day}, at that rail, and nobody may cough.`, thanks: ({ a }) => `You can hear ${a} breathe between the verses. We left it in.`, there: [(a) => `Shall we, for ${a}?`, () => 'Sopranos, not so near the fence.'] }, sees: { water: { says: ({ a }) => `We practise in bed. A window with ${a} in it, and water, does more for the voice than honey.`, thanks: ({ a }) => `${a} came to the window at every high note.` } } },
+    { from: 'The choir', rail: { says: ({ a, day }) => `Nobody listens as ${a} does. We make our record on day ${day}, at that rail, and nobody may cough.`, thanks: ({ a }) => `You can hear ${a} breathe between the verses. We left it in.`, stand: { all: 16 }, there: [(a) => `Shall we, for ${a}?`, () => 'Sopranos, not so near the fence.'] }, sees: { water: { says: ({ a }) => `We practise in bed. A window with ${a} in it, and water, does more for the voice than honey.`, thanks: ({ a }) => `${a} came to the window at every high note.` } } },
   ],
 }
 function voiceOf(p: Pick<Party, 'kind' | 'nth' | 'how' | 'friend'>): Voice {
@@ -96,6 +99,10 @@ const about = (p: Party, names: readonly string[]): About => ({ a: names[0] ?? '
 export const PARTY_FROM = (p: Pick<Party, 'kind' | 'nth' | 'how' | 'friend'>): string => voiceOf(p).from
 export const PARTY_SAYS = (p: Party, names: readonly string[]): string => voiceOf(p).says(about(p, names))
 export const PARTY_THANKS = (p: Party, names: readonly string[]): string => voiceOf(p).thanks(about(p, names))
+/** Of those who have a rail for a day, how many stand at it. */
+export const PARTY_STANDS = (p: Party): Heads => voiceOf(p).stand ?? { all: 6 }
+/** And of those who have turned up for an animal he gave them once, on the day their letter says that they are here. */
+export const FRIENDS_STAND = (g: Friend): Heads | null => { const met = FRIENDS[g.kind], one = met?.[Math.min(g.nth, met.length - 1)]; return g.kind === 'sign' || g.kind === 'class' || g.kind === 'camp' ? one?.rail.stand ?? null : null }
 export const PARTY_THERE = (p: Party): readonly ((a: string) => string)[] => voiceOf(p).there ?? []
 
 const sum = (m: number): string => `$${m < 10 ? m.toFixed(1) : Math.round(m)}M`

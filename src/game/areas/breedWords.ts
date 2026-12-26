@@ -6,7 +6,7 @@
 import type { SpeciesId } from '../../contract/park.ts'
 import { OWN_CROWN, atShoulders, SCALES, TRAITS, shown, statsOf, type Copy, type Crown, type Genes, type Scale, type Trait } from '../../core/data/genes.ts'
 import type { Asked, Whom } from '../../core/data/breeding.ts'
-import type { Missing, Step } from '../../core/areas/goal.ts'
+import { apartIn, type Missing, type Step } from '../../core/areas/goal.ts'
 import { animalName } from '../../core/view/fbWords.ts'
 import { cap, coatSays } from './broodWords.ts'
 
@@ -153,6 +153,15 @@ export function stepSays(s: Step, species: SpeciesId, lab: boolean, short = fals
   }
 }
 
+/** Why it is one egg in so many (day-4, D155: "one egg in four, then one in sixteen", and he never learned why): it takes several things in one egg. '' where one thing alone is all of it. */
+export function chanceSays(s: Step, species: SpeciesId, want: Genes): string {
+  if (s.kind !== 'pair') return ''
+  const parts = apartIn(s.first ?? want, s.a.gives, s.b.gives), all = parts.reduce((n, p) => n * p.oneIn, 1)
+  if (parts.length < 2 || all < 6) return ''
+  const name = (t: Trait): string => (t === 'crown' ? COPY_NAME[OWN_CROWN[species]] : TRAIT_NAME[t].toLowerCase())
+  return `${cap(list(parts.map((p) => `${name(p.trait)} ${oneIn(p.oneIn)}`)))}: ${parts.length === 2 ? 'both' : 'all'} in the same egg, ${oneIn(all)}.`
+}
+
 /** Why the whole of it takes longer than it did: who has gone since; whom it has to wait for till it is grown; or that the last eggs were no nearer. */
 export type Longer = { readonly days: number } & ({ readonly gone: string } | { readonly waits: string } | { readonly eggs: true })
 /** How long the whole of it will take as he is going (goal.ts daysLeft), and why it is longer than it was (day-2, 2026-12-24: from 8 to 10 days after a better egg was kept, and nothing said why). */
@@ -160,6 +169,22 @@ export const DAYS_LEFT = (days: number, was: Longer | null): string => {
   const n = days >= 60 ? 'two months or more' : days >= 28 ? 'a month or so' : `${days} days`
   return `All of it: about ${n}, as we are going.${!was ? '' : 'gone' in was ? ` It was ${was.days} with ${was.gone} here.` : 'waits' in was ? ` It was ${was.days}, but ${was.waits} is nearer than anybody, and has to grow first.` : ` It was ${was.days}: the last eggs were no nearer.`}`
 }
+
+/** On the hatchery's sign on the island's map, before it is his (day-4, D148: "Why did it take until day 10 of the island to show me this?!"); and what the first step is while there is no nest anywhere. */
+export const WISH_SAYS = {
+  asks: 'What animal would you want?',
+  begins: (name: string): string => `${name} begins here`,
+  nest: (m: string): string => `It begins at the hatchery, or in a nursery of our own for ${m}.`,
+} as const
+
+/** Of the animals for sale (day-4, D146: taller horns were there on the one day he was too poor for them, and nothing had said that it was one day). */
+export const SALE_SAYS = {
+  till: (nights: number | null): string => (nights === null ? 'here till we buy it' : nights === 0 ? 'here till tonight' : nights === 1 ? 'here till tomorrow night' : `here for ${nights + 1} nights`),
+  again: 'The like of it comes now and then, by chance.',
+  find: (species: SpeciesId, copy: Copy, m: string): string => `Have the dealer find another that ${does(species, copy, 1)}, ${m}`,
+  finds: 'The dealer brings another tomorrow, and that one waits for us.',
+  step: (name: string, it = false): string => (it ? `This is ${name}` : `A step to ${name}`),
+} as const
 
 /** What a guest at the rail says of one of a breed. */
 export const BREED_QUOTE: readonly ((breed: string) => string)[] = [(b) => `So that is a ${b}.`, (b) => `Nobody else has a ${b}. I asked.`, (b) => `My cousin said the ${b} first, and lunch after.`]
@@ -292,6 +317,8 @@ export const SAY_LAB = {
   open: 'That long table in my hall is the laboratory. Six colours in jars, and more as ours show them. Take a jar and an egg, and it is written in before it hatches.',
   /** Before it is paid for (breeds-2: "$10M for a shining belly: did it work?"). */
   oneGlow: 'By itself that is only pale. Of two that have it, one egg in four shines at dusk.',
+  /** Over the eggs on the lamps, and under one that has had its jar (day-4, D167: it went grey, and nothing said why). */
+  one: 'One jar to an egg.', had: 'It has had its jar',
   noEggs: 'No egg is on a lamp. The next clutch can be written in.',
   write: (days: number): string => `It lies a day longer: ${days} in all.`,
   done: (days: number): string => `That is written in. ${days === 1 ? 'Tomorrow' : `In ${days} days`} we shall see it.`,
