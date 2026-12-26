@@ -94,7 +94,7 @@ describe('the garden', () => {
     expect(shedBrings({ ...before, round: 1 })).toBe('rack')
     // Everywhere but in the running zoo all of them are there.
     const island = { ...park, shed: undefined } as unknown as FbPark
-    expect(SCENERY_KINDS.every((k) => hasCome(island, k))).toBe(true)
+    expect(SCENERY_KINDS.filter((k) => !hasCome(island, k))).toEqual([...GIVEN])
     expect(shedBrings(island)).toBeNull()
   })
 })
