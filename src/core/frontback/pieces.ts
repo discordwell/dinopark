@@ -299,7 +299,7 @@ export function furnitureIn(decor: readonly FbPiece[] | undefined): readonly FbP
 
 const under = new WeakMap<FbPiece, readonly number[]>()
 /** The squares a piece stands on. */
-export function cellsUnder(p: FbPiece): readonly number[] {
+function cellsUnder(p: FbPiece): readonly number[] {
   let out = under.get(p)
   if (!out) under.set(p, (out = [...new Set((spotsOf(p) ?? []).map(cellOfSpot))]))
   return out

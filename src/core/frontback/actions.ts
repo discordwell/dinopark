@@ -9,7 +9,7 @@ import {
 } from '../data/frontBack.ts'
 import type { Genes } from '../data/genes.ts'
 import {
-  KIND, N, TURNS, animalPriceM, cheb, doorOf, draftOf, endsOf, groundTakes, inParcel, isLane, isPath, isSolid, landNamed, maxXOf, penEnds, ringOf, sideOf, squareCells, xOf,
+  KIND, TURNS, animalPriceM, cheb, doorOf, draftOf, endsOf, groundTakes, inParcel, isLane, isSolid, landNamed, maxXOf, penEnds, ringOf, sideOf, squareCells, xOf,
   type Draft, type FbBuilding, type Ground, type FbPark, type FbPen, type FbPiece, type FbPlot, type Had, type PenLook, type Turn,
 } from './park.ts'
 import { lineById } from './line.ts'
@@ -28,7 +28,7 @@ import { lookOfPen } from './corners.ts'
 import { cutOn, happenedTo } from './moments.ts'
 import { unsell, withSold } from './sold.ts'
 import { CRATE_WOODS } from '../data/theMove.ts'
-import { carried, castIs, castOf, hasCome, isDear, isKept, refusedAt, cellsUnder, remembered, settled, settledSince, worthM, type Settled, type Unfit } from './pieces.ts'
+import { carried, castIs, castOf, hasCome, isDear, isKept, refusedAt, remembered, settled, settledSince, worthM, type Settled, type Unfit } from './pieces.ts'
 
 export type PlaceableBuilding = Exclude<BuildingKind, 'visitorCenter' | 'lab'>
 
@@ -189,8 +189,8 @@ interface Worked {
   /** For `leastField`. */
   leastPath?: Field
   leastLane?: Field
-  /** What his scenery would bring back, $M, and whether every piece of it has its ground. */
-  back?: Back
+  /** What all his scenery would bring back, $M, and whether every piece of it has its ground. */
+  backM?: number
   fits?: boolean
   /** What is seen of it from its platforms. */
   views?: Omit<Before, 'laid'>
@@ -211,35 +211,9 @@ const leastField = (park: FbPark, mode: Mode): Field =>
 /** Whether every piece of his scenery has its ground, as it has in a park that an act has left. */
 const allFits = (park: FbPark): boolean => (workedOf(park).fits ??= settled(park).decor === park.decor)
 
-/** What his scenery would bring back were it built over: all of it; what touches each square; and what a way may take that is laid beside the ways there are, or under them. */
-interface Back { readonly all: number; readonly on: Float64Array; readonly ways: number }
-function backOf(park: FbPark): Back {
-  const of = workedOf(park)
-  if (of.back) return of.back
-  const on = new Float64Array(N), { kind } = park, rides = !!park.lines?.length || !!park.coasters?.length
-  let all = 0, ways = 0
-  for (const p of park.decor ?? []) {
-    const m = isKept(p) ? 0 : worthM(park, p), cells = cellsUnder(p)
-    all += m
-    for (const c of cells) on[c]! += m
-    if (cells.some((c) => isPath(kind[c]!) || isLane(kind[c]!)) || (rides && SCENERY[p.kind].place === 'pen')) ways += m
-  }
-  return (of.back = { all, on, ways })
-}
-/** The least a pen's or a house's ways would cost, less the most that would bring back, where the ways it would be laid first go through nothing of his; -Infinity where that is not known. */
-function leastWaysM(park: FbPark, cells: readonly number[], front: number, back: number): number {
-  const { on, ways } = backOf(park), path = back < 0 ? null : routeTo(park, 'path', cachedField(park, 'path'), front), end = back < 0 ? front : back
-  const lanes = back < 0 || park.round >= STAR_ROUND.kept, lane = lanes ? routeTo(park, 'lane', cachedField(park, 'lane'), end) : null
-  if ((back >= 0 && !path) || (lanes && !lane) || !allFits(park)) return -Infinity
-  // Whatever a lane goes round for, it takes no more of his than the straight one (laneOff.ts); a way that the pen itself lies on is looked for anew.
-  if (path?.cells.some((c) => cells.includes(c)) || lane?.cells.some((c) => cells.includes(c) || path?.cells.includes(c) || (park.kind[c] === KIND.free && on[c]! > 0))) return -Infinity
-  const backM = ways + [...cells, ...(path?.cells ?? [])].reduce((m, c) => m + on[c]!, 0)
-  return (path?.priceM ?? 0) + (lanes ? leastField(park, 'lane').dist[end]! : 0) - backM
-}
-
 /**
  * Whether the purse is short of a click wherever its ways would go: its own price, with the least a way to there costs on open ground, comes to more than there is
- * and all that his scenery would bring. `act` refuses each of these too, but only once all of it is laid, and in a crowded zoo with an empty purse the assistant asked
+ * and all his scenery would bring. `act` refuses each of these too, but only once all of it is laid, and in a crowded zoo with an empty purse the assistant asked
  * for hundreds, most of a second for one word (D217): who only asks whether a click can be had asks this first. False says nothing.
  */
 export function beyondPurse(park: FbPark, action: Action): boolean {
@@ -247,18 +221,13 @@ export function beyondPurse(park: FbPark, action: Action): boolean {
   const pen = action.type === 'move' ? park.pens.find((p) => p.id === action.id) : action.type === 'pen' ? action : undefined
   if (action.type === 'move' && !pen && !park.buildings.some((b) => b.id === action.id)) return false
   // The ways' prices are summed square by square, in another order than here.
-  const backM = backOf(park).all, hasM = park.cashM + backM + 1e-5
+  const hasM = park.cashM + (workedOf(park).backM ??= (park.decor ?? []).reduce((m, p) => m + (isKept(p) ? 0 : worthM(park, p)), 0)) + 1e-5
   const ownM = action.type === 'pen' ? animalPriceM(park, action.species) + FB_FENCE[action.fence].priceM : action.type === 'building' ? FB_BUILDING[action.kind].priceM : MOVE.priceM
   if (ownM > hasM) return true
   // With what is moved taken up.
   const from = action.type === 'move' ? lifted(park, action.id) : park, leastM = (mode: Mode, cell: number): number => (cell < 0 ? 0 : leastField(from, mode).dist[cell]!)
-  const side = pen ? sideOf(pen) : BUILDING_SIDE, { front, back } = endsOf(action.corner, side, action.turn)
-  const waysM = pen ? leastM('path', front) + (park.round >= STAR_ROUND.kept ? leastM('lane', back) : 0) : leastM('lane', front)
-  if (ownM + waysM > hasM) return true
-  // With a garden worth more than the pen, what of it would go is looked at.
-  if (backM === 0 || action.type === 'move' || front < 0 || (pen && back < 0)) return false
-  const cells = squareCells(action.corner, side)
-  return cells !== null && ownM + leastWaysM(park, cells, front, pen ? back : -1) > park.cashM + 1e-5
+  const { front, back } = endsOf(action.corner, pen ? sideOf(pen) : BUILDING_SIDE, action.turn)
+  return ownM + (pen ? leastM('path', front) + (park.round >= STAR_ROUND.kept ? leastM('lane', back) : 0) : leastM('lane', front)) > hasM
 }
 
 /** The cells a footprint covers, or the first reason it cannot stand there. */
