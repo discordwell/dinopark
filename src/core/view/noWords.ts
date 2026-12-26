@@ -49,7 +49,7 @@ export const MOST = {
 
 /** Why the posters for a night by lamplight are not hung so; for want of money the button itself says it. */
 export const EVENING_NO: Readonly<Record<Exclude<EveningRefused, 'cash'>, string>> = {
-  closed: 'It is for the zoo’s last year.', planned: 'One is planned already.', late: 'It is too late for tonight. Next month would do.', months: 'The zoo is closed by then.', pen: 'It is not here any more.', ride: 'That ride is not open.',
+  closed: 'It is for the zoo’s last year.', planned: 'One is planned already.', late: 'It is too late for tonight. Next month would do.', months: 'The zoo is closed by then.', lastDay: 'That month has the town’s last day, and its evening is taken. Another month would do.', pen: 'It is not here any more.', ride: 'That ride is not open.',
 }
 
 type Lay = Extract<Action, { readonly type: 'line'; readonly do: 'lay' }>

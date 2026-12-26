@@ -229,6 +229,32 @@ export interface Evening {
   readonly guests: number | null
 }
 
+/** One of his that goes round on the town's last day: on a float, or on its own feet. */
+export interface Walks {
+  readonly pen: number
+  readonly name: string
+  readonly species: SpeciesId
+  readonly float: boolean
+}
+/** The town's last day as he has named it (lastDay.ts), with what is on it; nothing on it is the goodbye that costs nothing. */
+export interface LastDay {
+  /** The day it is on and the day it was named, as the park counts them, and its month of the closing year. */
+  readonly on: number
+  readonly hung: number
+  readonly month: number
+  /** Who goes round, the first first. */
+  readonly walk: readonly Walks[]
+  /** The pens and rides with rockets over them. */
+  readonly sky: readonly number[]
+  /** The ride that goes last, and the pen whose picture is on its front. */
+  readonly ride: number | null
+  readonly rideName: string | null
+  readonly face: number | null
+  readonly paidM: number
+  /** Who came that day; null until it is over. */
+  readonly guests: number | null
+}
+
 /** A letter not opened yet: the round it opens (the one past the zoo's last is the closure's), and the day it opens itself. */
 export interface Sealed {
   readonly round: number
@@ -265,6 +291,8 @@ export type RunEvent =
   | { readonly kind: 'offer'; readonly offer: Offer }
   /** A night by lamplight is over, and so many came. */
   | { readonly kind: 'evening'; readonly evening: Evening }
+  /** The town's last day is over. */
+  | { readonly kind: 'lastDay'; readonly day: LastDay }
   /** DinoTopia's next animal, after the first; null: they have more, and we have no room. */
   | { readonly kind: 'sale'; readonly species: SpeciesId | null; /** The very first, a month's turn, or room where there was none. */ readonly why: 'first' | 'month' | 'room' }
   | { readonly kind: 'cut' }
@@ -326,6 +354,8 @@ export interface Run {
   goodbye: number | null
   /** The nights by lamplight he has put on, the oldest first; absent until there is one. */
   evenings?: readonly Evening[] | undefined
+  /** The town's last day, once he has named it: planned, today's, or over. `goodbye` is its month. */
+  lastDay?: LastDay | undefined
   /** The tick the next post comes, while a stamp waits for it; null otherwise. */
   letterAt: number | null
   /** A letter that has come and is not opened yet (R308): it asks for nothing till the player opens it, or till the morning of `opensOn`, when it opens itself. */
