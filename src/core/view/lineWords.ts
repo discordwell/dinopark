@@ -70,6 +70,8 @@ export const LINE_HAND = {
   dull: 'Nothing new for a while',
 } as const
 
+/** Why one cable cannot go so far; `herd`: there is one here, over which it goes further. */
+export const TOO_FAR = (herd: boolean): string => `Too far: a cable reaches ${LINE.reach} squares${herd ? `, and ${LINE.overHerd} over a herd, from one high tower to another` : ''}.`
 /** Why a post cannot stand there, and what would do. */
 export const LINE_REFUSED: Readonly<Partial<Record<Refusal['code'], string>>> = {
   'off-site': 'Off our land.',
@@ -78,7 +80,7 @@ export const LINE_REFUSED: Readonly<Partial<Record<Refusal['code'], string>>> = 
   occupied: 'Something stands here.',
   'door-blocked': 'No room before its stairs.',
   'no-path': 'No way for a path to its stairs.',
-  span: `Too far: a cable reaches ${LINE.reach} squares.`,
+  span: TOO_FAR(false),
   house: 'Too low to pass over that roof. A high tower would clear it.',
   tall: 'No cable goes over that. Go round it.',
   'half-line': `A ride goes from one station to another, ${LINE.least} squares off at the least.`,
@@ -95,8 +97,9 @@ export const LINE_STUCK = {
   says: (who: string, what: string | null, why: string): string => (what ? `${who} is in the way of ${what} now. Drag it aside.` : `${who}: ${why.charAt(0).toLowerCase()}${why.slice(1)}`),
 } as const
 
-export const SIGHT_CALLED: Readonly<Record<Exclude<SightKind, 'animal' | 'statue'>, string>> = { herd: 'the mammoths', water: 'water', woods: 'treetops', rocks: 'rocks', fountain: 'the fountain', arch: 'the arch', topiary: 'the topiary', garden: 'the garden' }
-export const HERD_CALLED = 'the herd'
+export const SIGHT_CALLED: Readonly<Record<Exclude<SightKind, 'animal' | 'statue'>, string>> = { herd: 'the mammoths', pack: 'the pack', hunt: 'the chase', flock: 'the pteranodons', young: 'the young ones', riders: 'the riders', water: 'water', woods: 'treetops', rocks: 'rocks', fountain: 'the fountain', arch: 'the arch', topiary: 'the topiary', garden: 'the garden' }
+/** What the mark says of the hunt between a range's pack and its herd: nobody is caught by day. */
+export const HUNT_SAYS = 'The pack after the herd'
 export const STATUE_CALLED = (name: string): string => `the statue of ${name}`
 export const WORKS_CALLED: Readonly<Record<BuildingKind | 'lane', string>> = {
   lane: 'the keepers’ lane', yard: 'the keeper yard', lab: 'the back of the lab', station: 'the guard station', control: 'the control room', shelter: 'the shelter', visitorCenter: 'the gate',
@@ -132,6 +135,8 @@ export const MARK_SAYS = {
   line: 'The ride from end to end. Grey: nothing new to see. Red: our works.',
   track: 'The ride from end to end: how high it is, and by its colour how fast. Orange under it: an animal goes along.',
   sight: (name: string, worth: number): string => `${capital(name)}: +${worth.toFixed(1)}`,
+  /** Of a herd whose ground the ride only goes past, or cuts the corner of. */
+  past: 'right over their ground you would see more of them', glimpse: 'longer over their ground you would see more of them',
   again: 'the second of a kind counts half',
   sold: 'another gondola shows it too, so it counts half',
   works: (name: string, worth: number): string => `${capital(name)}: −${Math.abs(worth).toFixed(1)}`,

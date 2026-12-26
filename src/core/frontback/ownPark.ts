@@ -7,6 +7,7 @@ import { CELL_WORLD_METRES as M } from '../data/scale.ts'
 import { LINE } from '../data/gondola.ts'
 import * as exact from '../geom/exactMath.ts'
 import { penId } from '../ids.ts'
+import { herdKey } from './answers.ts'
 import { postAt } from './line.ts'
 import { WAY, endsOfStation, trainAt } from './coaster.ts'
 import { postsOf, stationCells } from './coasterAct.ts'
@@ -101,7 +102,8 @@ export function ownCoastersOf(park: FbPark): readonly OwnCoaster[] | undefined {
       posts: postsOf(park, c).map((q) => ({ x: (xOf(q) + 0.5) * M, z: (yOf(q) + 0.5) * M })),
       trains: Array.from({ length: c.trains }, (_, k) => trainAt(run, c.trains, k, 0).s * M), cars: COASTER_RUN.cars,
       ...(head ? { head: { species: head.species, name: head.name, ...(head.coat ? { coat: head.coat } : {}), ...(head.genes ? { genes: head.genes } : {}) } } : {}),
-      answers: r.answers.flatMap((a) => (a.species === 'herd' ? [] : [{ ...a, species: a.species }])).map((a) => ({ pen: penId(a.pen), species: a.species, does: a.does, from: a.from * M, to: a.to * M })),
+      // Whoever is loose on a range has no pen by night to answer from.
+      answers: r.answers.flatMap((a) => (a.species === 'herd' || a.pen <= herdKey(0, 'herd') ? [] : [{ ...a, species: a.species }])).map((a) => ({ pen: penId(a.pen), species: a.species, does: a.does, from: a.from * M, to: a.to * M })),
     }
   })
 }

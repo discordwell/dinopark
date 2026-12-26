@@ -19,6 +19,7 @@ import { breakOut, endEscape, fenceHeld } from './escapes.ts'
 import { answerOffer, sayGoodbye } from './offers.ts'
 import { actNow, checkMet, datesTick, moveAway, morningNow, openLetter, payLobby, turnBack } from './rounds.ts'
 import { putOn, type EveningAsked } from './evening.ts'
+import { callOffLastDay, nameLastDay, type LastDayAsked } from './lastDay.ts'
 import { emptyDay, type Run } from './state.ts'
 
 export interface RunStart {
@@ -77,6 +78,9 @@ export type Entry = { readonly tick: number } & (
   | { readonly kind: 'goodbye' }
   /** A night by lamplight put on (evening.ts). */
   | ({ readonly kind: 'evening' } & EveningAsked)
+  /** The town's last day named, or named anew; and called off (lastDay.ts). */
+  | ({ readonly kind: 'lastDay' } & LastDayAsked)
+  | { readonly kind: 'noLastDay' }
   | { readonly kind: 'move' }
   /** Turned round on the farewell page (D80). */
   | { readonly kind: 'stay' }
@@ -105,6 +109,8 @@ export function enter(run: Run, e: Entry): boolean {
     case 'offer': return answerOffer(run, e.take)
     case 'goodbye': return sayGoodbye(run)
     case 'evening': return putOn(run, { pen: e.pen, ride: e.ride, ahead: e.ahead })
+    case 'lastDay': return nameLastDay(run, e)
+    case 'noLastDay': return callOffLastDay(run)
     case 'move': return moveAway(run)
     case 'stay': return turnBack(run)
     case 'night': return morningNow(run, e.report)

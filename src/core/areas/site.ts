@@ -9,10 +9,12 @@
  * and a path crosses only at a bridge's price.
  */
 import type { Terrain } from '../../contract/park.ts'
-import { HEART, MORE_NAMES, NURSERY, PEN, RESORT, type HeartId } from '../data/areas.ts'
+import type { SpeciesId } from '../../contract/park.ts'
+import { HEART, MORE_NAMES, NURSERY, PEN, RESORT, RIDE, type HeartId } from '../data/areas.ts'
+import { HUNTER, PREY } from '../data/island.ts'
 import { ANIMAL_NAMES, BUILDING_SIDE, NAME_MAX, ROUNDS } from '../data/frontBack.ts'
 import { act, type Action, type Laid, type Refusal } from '../frontback/actions.ts'
-import { KIND, N, cellOf, doorOf, draftOf, endsOf, squareCells, xOf, yOf, type About, type Draft, type FbBuilding, type FbGround, type FbPark, type Turn } from '../frontback/park.ts'
+import { KIND, N, cellOf, doorOf, draftOf, endsOf, squareCells, xOf, yOf, type About, type Draft, type FbBuilding, type FbGround, type FbPark, type Heads, type RangeLife, type Turn } from '../frontback/park.ts'
 import { fieldOf, layRoute, prune, routeTo } from '../frontback/ways.ts'
 import { areaLand } from './land.ts'
 import { coveredBy } from './net.ts'
@@ -91,14 +93,20 @@ function aboutOf(area: Pick<Area, 'id' | 'ride' | 'site'> & Partial<Area>): Abou
   let out = abouts.get(area)
   if (out) return out
   const { nursery, resorts = [], ranges = [], sky } = area
-  const yard = nursery && nurseryCells(nursery)
+  const yard = nursery && nurseryCells(nursery), pieces = HEART[area.id].pieces
+  const young = area.brood?.young.length ?? 0, yardCells = yard ? yard.yard : pieces.filter((p) => p.what === 'nursery').flatMap(pieceCells), saddled = area.site.pens.filter((p) => RIDE.saddles[p.species]).length
   out = {
     kept: new Set([...(area.ride ?? []), ...gateCells(area)]),
     tall: new Set([
-      ...HEART[area.id].pieces.filter((p) => p.highM >= TALL || p.what === 'strip').flatMap(pieceCells), ...resorts.flatMap((r) => squareCells(r.corner, r.side) ?? []),
+      ...pieces.filter((p) => p.highM >= TALL || p.what === 'strip').flatMap(pieceCells), ...resorts.flatMap((r) => squareCells(r.corner, r.side) ?? []),
       ...(yard ? yard.room : []), ...(sky ? coveredBy(sky.masts) : []),
     ]),
-    herds: ranges.flatMap((r) => { const lives = r.prey ?? r.pack, ground = area.site.grounds.find((g) => g.id === r.id); return lives && ground ? [{ id: r.id, species: lives.kind, cells: ground.cells }] : [] }),
+    herds: ranges.flatMap((r): RangeLife[] => {
+      const ground = area.site.grounds.find((g) => g.id === r.id), heads = (h: { readonly kind: SpeciesId; readonly n: number } | null): Heads | null => (h && h.n > 0 ? { species: h.kind, n: h.n } : null), herd = heads(r.prey), pack = heads(r.pack)
+      return ground && (herd || pack) ? [{ id: r.id, cells: ground.cells, herd, pack, hunts: !!r.prey && !!r.pack && (HUNTER[r.pack.kind].eats === 'large') === PREY[r.prey.kind].large }] : []
+    }),
+    ...(young ? { young: { cells: yardCells, n: young } } : {}),
+    ...(area.ride && saddled ? { loop: { cells: area.ride, n: saddled } } : {}),
     per: PEN.per,
     ...(sky?.flyers.length ? { net: { cells: [...coveredBy(sky.masts)], flyers: sky.flyers.map((f) => f.name) } } : {}),
   }

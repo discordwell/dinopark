@@ -4,6 +4,7 @@
  * as long as the ride is better for it; and a careless one, who lays a few pieces anywhere and presses *Bring it home*. Both
  * use the hand's own functions, so neither lays what a person pointing at squares could not.
  */
+import type { SpeciesId } from '../../contract/park.ts'
 import { COASTER } from '../data/coaster.ts'
 import type { Action } from '../frontback/actions.ts'
 import { answerOf } from '../frontback/answers.ts'
@@ -46,10 +47,32 @@ function alongside(p: FbPen, side: number): readonly [number, number] {
   return side === 0 ? [cellOf(x, y - 1), cellOf(x + n - 1, y - 1)] : side === 1 ? [cellOf(x + n, y), cellOf(x + n, y + n - 1)] : side === 2 ? [cellOf(x + n - 1, y + n), cellOf(x, y + n)] : [cellOf(x - 1, y + n - 1), cellOf(x - 1, y)]
 }
 
+/** Where a track could run beside somebody's fence, and how low he wants it: a pen, or a herd's range on the island. */
+interface Fence { readonly x: number; readonly y: number; readonly up: number; ends(rng: Rng): readonly [number, number] | null }
+const upFor = (species: SpeciesId): number => Math.max(COASTER.up.least, Math.ceil((answerOf(species).from + 2) / COASTER.stepM))
+function fencesOf(park: FbPark): Fence[] {
+  return [
+    ...park.pens.map((p): Fence => ({ x: xOf(p.corner), y: yOf(p.corner), up: upFor(p.species), ends: (rng) => alongside(p, rng.int(4)) })),
+    ...(park.about?.herds ?? []).map((h): Fence => {
+      const own = new Set(h.cells), edge = h.cells.flatMap((c) => [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => cellOf(xOf(c) + dx!, yOf(c) + dy!)).filter((n) => n >= 0 && !own.has(n))), on = new Set(edge), at = h.cells[h.cells.length >> 1]!
+      return {
+        x: xOf(at), y: yOf(at), up: upFor((h.herd ?? h.pack)!.species),
+        ends(rng) {
+          if (!edge.length) return null
+          // As far along its fence as it runs straight, to at most eight squares.
+          const from = edge[rng.int(edge.length)]!, ways = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => { let to = from; for (let n = 1; n < 8; n++) { const next = cellOf(xOf(from) + dx! * n, yOf(from) + dy! * n); if (!on.has(next)) break; to = next } return to })
+          const long = (c: number): number => Math.abs(xOf(c) - xOf(from)) + Math.abs(yOf(c) - yOf(from))
+          return [from, ways.reduce((a, b) => (long(b) > long(a) ? b : a))]
+        },
+      }
+    }),
+  ]
+}
+
 /** The coaster of somebody who tries things: as many guests for the money as he can find, for no more than `mostM`. */
 export function goodCoaster(park: FbPark, rng: Rng, mostM: number, tries = 90): Action | null {
-  const at = spots(park)
-  if (!at.length || !park.pens.length) return null
+  const at = spots(park), fences = fencesOf(park)
+  if (!at.length || !fences.length) return null
   const found: LaidCoaster[] = []
   for (let k = 0; k < tries; k++) {
     const station = { ...at[rng.int(at.length)]!, flip: rng.next() < 0.5 }, on = stood(park, station)
@@ -62,9 +85,11 @@ export function goodCoaster(park: FbPark, rng: Rng, mostM: number, tries = 90): 
       const next = nextPieces(on.park, h, top).filter((n) => !n.closes && n.to.up > (h.before.at(-1)?.up ?? COASTER.up.station))
       if (!next.length || !go([next[rng.int(next.length)]!.to])) break
     }
-    const near = [...park.pens].map((p) => ({ p, d: Math.abs(xOf(p.corner) - xOf(station.corner)) + Math.abs(yOf(p.corner) - yOf(station.corner)) + rng.next() * 9 })).sort((a, b) => a.d - b.d).slice(0, 1 + rng.int(3))
+    const near = fences.map((p) => ({ p, d: Math.abs(p.x - xOf(station.corner)) + Math.abs(p.y - yOf(station.corner)) + rng.next() * 9 })).sort((a, b) => a.d - b.d).slice(0, 1 + rng.int(3))
     for (const { p } of near) {
-      const spec = answerOf(p.species), up = Math.max(COASTER.up.least, Math.ceil((spec.from + 2) / COASTER.stepM)), [a, b] = alongside(p, rng.int(4)), [from, to] = rng.next() < 0.5 ? [a, b] : [b, a]
+      const { up } = p, ends = p.ends(rng)
+      if (!ends) continue
+      const [a, b] = ends, [from, to] = rng.next() < 0.5 ? [a, b] : [b, a]
       if (from < 0 || to < 0) continue
       if (go(wayTo(on.park, h, from, up))) go(wayTo(on.park, h, to, up))
       if (rng.next() < 0.4) { const hill = nextPieces(on.park, h, up + 3).filter((n) => !n.closes); if (hill.length) go([hill[rng.int(hill.length)]!.to]) }

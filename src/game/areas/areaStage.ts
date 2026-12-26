@@ -80,6 +80,8 @@ export interface AreaStage {
   rides(pen: number): boolean
   /** All who are, by their pens, and where each is, in the site's metres. */
   riding(): ReadonlyMap<number, Body>
+  /** A pack is after its herd on one of its ranges now. */
+  chasing(): boolean
   /** Its card's window looks at this pen's animal this frame: in the next it is drawn in full, however far off the view is. */
   watch(pen: number): void
   /** The animals that shine of themselves at dusk, where they stand, and how far their light falls. */
@@ -256,7 +258,7 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
       laidTrail(held?.trail ? null : a.area.ride, true)
       heldTrail(held?.trail?.line ?? null, held?.trail?.home ?? false)
       const grow = Math.min(PLAN_LOOK.guestScale, Math.max(1, half / PLAN_LOOK.guestLifeSizeBelow))
-      const herdsChanged = herds.draw(a, seconds, grow, half, open, about?.out), yardChanged = yard.draw(a, seconds, grow, open)
+      const herdsChanged = herds.draw(a, seconds, grow, half, open, about?.out, about?.trains), yardChanged = yard.draw(a, seconds, grow, open)
       const flockChanged = cliffs?.move(a, seconds, 1 + (grow - 1) * 1.45, guestScale(half), chasedBy(about?.trains ?? [])) ?? false
       const flagsChanged = flutter.draw(day.flags, time)
       // In a picture of the area its gondolas stand still.
@@ -288,6 +290,7 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
     },
     rides: (pen) => herds.riding().has(pen),
     riding: () => herds.riding(),
+    chasing: () => herds.chasing(),
     animalAt: (pen) => bodies.get(`pen:${pen}:animal`) ?? null,
     watch(pen) { watched = `pen:${pen}:animal` },
     shining: () => lights,

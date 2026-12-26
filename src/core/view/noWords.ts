@@ -10,10 +10,11 @@ import { runFor, trainsMost } from '../frontback/coaster.ts'
 import { cabinsMost, lineById, ropeOf } from '../frontback/line.ts'
 import { isLane, type FbPark } from '../frontback/park.ts'
 import type { EveningRefused } from '../running/evening.ts'
+import type { LastDayRefused } from '../running/lastDay.ts'
 import { cashOf, type Run } from '../running/state.ts'
 import { COASTER_REFUSED } from './coasterWords.ts'
 import { NOT_HERE } from './gardenWords.ts'
-import { LINE_REFUSED } from './lineWords.ts'
+import { LINE_REFUSED, TOO_FAR } from './lineWords.ts'
 import { glassSays, thingAt } from './lineView.ts'
 import { IN_THE_WAY, REFUSED_WHY } from './runWords.ts'
 import { capital } from './tunnelWords.ts'
@@ -49,7 +50,14 @@ export const MOST = {
 
 /** Why the posters for a night by lamplight are not hung so; for want of money the button itself says it. */
 export const EVENING_NO: Readonly<Record<Exclude<EveningRefused, 'cash'>, string>> = {
-  closed: 'It is for the zoo’s last year.', planned: 'One is planned already.', late: 'It is too late for tonight. Next month would do.', months: 'The zoo is closed by then.', pen: 'It is not here any more.', ride: 'That ride is not open.',
+  closed: 'It is for the zoo’s last year.', planned: 'One is planned already.', late: 'It is too late for tonight. Next month would do.', months: 'The zoo is closed by then.', lastDay: 'That month has the town’s last day, and its evening is taken. Another month would do.', pen: 'It is not here any more.', ride: 'That ride is not open.',
+}
+
+/** Why the town's last day is not to be so; for want of money the button itself says it. */
+export const LAST_DAY_NO: Readonly<Record<Exclude<LastDayRefused, 'cash'>, string>> = {
+  closed: 'It is for the zoo’s last year.', early: 'The town asks for it from the fourth month on.', held: 'The town has said goodbye already.', late: 'It is too late for today. Next month would do.', months: 'The zoo is closed by then.',
+  evening: 'That month has a night by lamplight. Another month would do.', nobody: 'Somebody has to go round first. The rest goes with that.', way: 'No path here is long enough to go round on.', who: 'One of them is not here any more.', ride: 'That ride is not open.',
+  many: 'There is no room for more on one evening. Take another off first.',
 }
 
 type Lay = Extract<Action, { readonly type: 'line'; readonly do: 'lay' }>
@@ -100,7 +108,7 @@ const NO: { readonly [C in Refusal['code']]: By<C> } = {
   lacks: (r) => (r.lack === 'path' ? 'Guests cannot get to it yet. First it wants a way to its front.' : 'It is hungry. First it wants a keeper yard near by.'),
   'walls-in': () => 'It would leave no room for the next one.',
   'no-view': (r) => (r.want === 3 ? 'It would see no three that go together.' : 'It would see no five that go together.'),
-  span: (_, { park, action }) => (changes(park, action) === 'out' ? `Without it the cable is too long: one reaches ${LINE.reach} squares.` : `${LINE_REFUSED.span} A tower between would do.`),
+  span: (_, { park, action }) => (changes(park, action) === 'out' ? `Without it the cable is too long: one reaches ${LINE.reach} squares.` : `${TOO_FAR((park.about?.herds.length ?? 0) > 0)} A tower between would do.`),
   house: (r, { park, action }) => { const how = changes(park, action), it = thingAt(park, r.cell) ?? 'that roof'; return how === 'low' ? `The cabins would hit ${it}. It has to stay high.` : how === 'out' ? `Without it the cabins would hit ${it}.` : `The cabins would hit ${it}. A high tower would clear it.` },
   tall: () => LINE_REFUSED.tall!,
   'half-line': () => LINE_REFUSED['half-line']!,
