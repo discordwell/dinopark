@@ -5,6 +5,7 @@
  */
 import type { LandCharacter, LandRun, WildPlace } from '../../contract/land.ts'
 import type { Vec2 } from '../geom/vec2.ts'
+import * as exact from '../geom/exactMath.ts'
 
 type End = 'crag' | 'wire' | 'deep'
 
@@ -17,7 +18,7 @@ export const LAND_ENDS = {
   /** The rock between two arms that the paper runs together: so thick to each side, from where both are so far off. */
   wall: { half: 5, from: 13 },
   /** One length of it; no kind for less than so many metres together; wire by a gate, water where the river goes through. */
-  every_: 4.2, least: 30, byGate: 46, byRiver: 20,
+  every_: 4.2, least: 30, /** A closed line of it shorter than this is none. */ hole: 44, byGate: 46, byRiver: 20,
   /** The water: from the land's end to where it is over his head, to the middle of its bed, and half its bed. */
   lake: { deep: 6.4, out: 13.5, half: 8.5 },
   /** What it ends at, by the country. */
@@ -79,7 +80,7 @@ export const WILD_PLACES: Readonly<Record<WildPlace, WildBody>> = {
   // The mast that carried the island's telephone, down across the land; the lamp at its head goes on winking.
   mast: { radius: 6, top: 2.6, solids: [wall(-5.3, -1.1, -5.3, 1.1, 0.5), wall(-4.9, 0, 3.4, 0, 1.1, { to: 1.25 }), { at: [3.7, 0], radius: 1, to: 1.9 }], lamp: { at: [5.7, 3.5, 0], colour: 0xff4a30, power: 2.6, known: 'mast' } },
   // The stump of a tree older than anything here, hollow, with room for one.
-  hollow: { radius: 2.4, top: 6.8, solids: RING.slice(0, -1).map((a, i) => wall(1.5 * Math.sin(a), 1.5 * Math.cos(a), 1.5 * Math.sin(RING[i + 1]!), 1.5 * Math.cos(RING[i + 1]!), 0.6)) },
+  hollow: { radius: 2.4, top: 6.8, solids: RING.slice(0, -1).map((a, i) => wall(1.5 * exact.sin(a), 1.5 * exact.cos(a), 1.5 * exact.sin(RING[i + 1]!), 1.5 * exact.cos(RING[i + 1]!), 0.6)) },
   // What is left of a house that stood here before the park did.
   house: { radius: 4.2, top: 5.6, solids: [wall(-2.9, -1.9, 3, -1.9, 0.5, { to: 2.3 }), wall(-2.9, -1.9, -2.9, 1.5, 0.5, { to: 1.6 }), wall(-2.75, -1.6, -2.35, -1.6, 1.3)] },
   // A launch that the last storm set down far from any water.

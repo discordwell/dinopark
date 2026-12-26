@@ -161,12 +161,13 @@ export function roadLand(spec: RoadSpec, lies: Lies, kept: readonly Kept[], ends
       const make = drawn(LAND_CHARACTERS[characterAt(q.at)].walk.filter((b) => b.top > 1), r.next())
       const reach = make.radius + (make.half ?? 0) * 0.35
       // On the road's own verge, or past the ditch where one runs there.
-      let o = L.half + L.beside.out[0] + (L.beside.out[1] - L.beside.out[0]) * r.next() + reach
+      const out = L.half + L.beside.out[0] + (L.beside.out[1] - L.beside.out[0]) * r.next() + reach
       const lean = (r.next() - 0.5) * 0.7
-      const p0 = add(q.at, scale(side(q.along), o * hand))
-      if (offDitch(p0) < reach + 0.3) o = L.half + L.ditch.out + L.ditch.half + 0.7 + reach
-      const p = add(q.at, scale(side(q.along), o * hand))
-      if (!inGround(p) || ends.inside(p) < reach + 1.2 || offWild(p) < reach || offSunk(p) < reach || offRoad(p) < reach * 0.8 + 0.4 || offDitch(p) < reach || offRiver(p) < 5 || offTrack(p) < reach + 0.3 || !clear(p, reach) || !roomFor(p, reach, 0.9)) continue
+      const by = (h: 1 | -1): Vec2 => { const p0 = add(q.at, scale(side(q.along), out * h)); return offDitch(p0) < reach + 0.3 ? add(q.at, scale(side(q.along), (L.half + L.ditch.out + L.ditch.half + 0.7 + reach) * h)) : p0 }
+      // R386: where the land ends, or a place of it lies, close by the road on that hand, it stands on the other: the road itself is never without something to hide by.
+      const taken = (p: Vec2): boolean => ends.inside(p) < reach + 1.2 || offWild(p) < reach || offSunk(p) < reach
+      const p = taken(by(hand)) ? by(hand === 1 ? -1 : 1) : by(hand)
+      if (!inGround(p) || taken(p) || offRoad(p) < reach * 0.8 + 0.4 || offDitch(p) < reach || offRiver(p) < 5 || offTrack(p) < reach + 0.3 || !clear(p, reach) || !roomFor(p, reach, 0.9)) continue
       put({ id: `beside:${arm}:${k}`, kind: make.kind, at: p, radius: make.radius, ...(make.half === undefined ? {} : { half: make.half }), top: make.top, yaw: exact.atan2(-q.along.z, q.along.x) + lean })
     }
   })

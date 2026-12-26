@@ -1,0 +1,69 @@
+/**
+ * R386 (playtest far-7, 2447 to 2492: "90 s of black empty mud without one thing on it, no rock, no tree, no road ... Not dread: boredom"; "no cover on the plain, so hiding, the best of this game, is taken
+ * away"). Till 2026-12-26 the land went on for up to 355 m off every road and nothing stood on it past 88: the longest walk with nothing to hide by was 123 m on the middle one of 72 roads.
+ */
+import { describe, expect, it } from 'vitest'
+import type { Goal, RoadSpec } from '../../contract/journey.ts'
+import { WILD_PLACES } from '../data/wild.ts'
+import { distance, type Vec2 } from '../geom/vec2.ts'
+import { PERSON, isReached, reached, wayBetween as wayOn } from '../ground/ways.ts'
+import { groundAt } from '../ground/world.ts'
+import { crosses } from '../paper/onIsle.ts'
+import { offLine, pointAlong } from './roadLine.ts'
+import { roadNight } from './road.ts'
+import { wayBetween } from './shutGates.ts'
+import { madeFor } from './wildPlaces.ts'
+import { oneNight } from '../testing/oneNight.ts'
+
+const from = oneNight('compact')
+const spec = (seed: number, from: RoadSpec['from'], to: readonly Goal[], late = 0): RoadSpec => ({ seed: seed * 16 + 1 + late, from, to, late, bad: to.map(() => 1), hunters: ['velociraptor'], wild: 'triceratops', strays: [] })
+const ROADS = [spec(1, 'landing', ['hatchery', 'stables', 'high']), spec(2, 'landing', ['stables', 'hatchery', 'aviary']), spec(3, 'hatchery', ['stables', 'high'], 1), spec(4, 'stables', ['safari'], 2), spec(5, 'aviary', ['town'], 3)] as const
+
+describe.each(ROADS.map((s) => [`${s.seed}: ${s.from} to ${s.to.join(', ')}`, s] as const))('the land beside the road %s', (_, of) => {
+  const { level } = roadNight(of, from), road = level.road!, land = level.land!
+  const spot = (p: Vec2) => ({ x: p.x, z: p.z, y: groundAt(level, p) }), start = spot(pointAlong(road.lines[0]!, 14).at), seen = reached(level, PERSON, start)
+  const off = (p: Vec2): number => Math.min(...road.lines.map((l) => offLine(l, p).d))
+  const { min, max } = level.geometry.bounds, places: Vec2[] = []
+  for (let x = min.x + 4; x < max.x; x += 8) for (let z = min.z + 4; z < max.z; z += 8) if (isReached(level, seen, spot({ x, z }), 0.6)) places.push({ x, z })
+
+  it('ends: nobody gets eighty metres off it', () => {
+    expect(Math.max(...places.map(off))).toBeLessThan(80)
+  }, 60_000)
+
+  it('has something to hide by within a run of wherever he stands', () => {
+    const hides = level.geometry.colliders.flatMap((c) => (!(c.blocksSight || c.soft !== undefined) || !c.id.startsWith('land:') ? [] : [c.shape.kind === 'circle' ? c.shape.center : c.shape.kind === 'wall' ? { x: (c.shape.a.x + c.shape.b.x) / 2, z: (c.shape.a.z + c.shape.b.z) / 2 } : { x: (c.shape.min.x + c.shape.max.x) / 2, z: (c.shape.min.z + c.shape.max.z) / 2 }]))
+    const bare = places.filter((p) => !hides.some((h) => distance(h, p) < 24))
+    expect(bare.length / places.length).toBeLessThan(0.01)
+  }, 60_000)
+
+  it('has its made places where he can come up to them, and into those that stand open', () => {
+    const made = land.stands.filter((s) => s.kind === 'place')
+    expect(made.length).toBeGreaterThanOrEqual(3)
+    expect(new Set(made.map((s) => s.place)).size).toBe(made.length)
+    for (const s of made) {
+      const r = WILD_PLACES[s.place!].radius + 1.6, round = Array.from({ length: 12 }, (_, k) => ({ x: s.at.x + r * Math.cos((k * Math.PI) / 6), z: s.at.z + r * Math.sin((k * Math.PI) / 6) }))
+      expect(round.filter((p) => isReached(level, seen, spot(p), 0.6)).length, `${s.place}: come up to`).toBeGreaterThanOrEqual(8)
+      if (['head', 'crate', 'rings', 'hollow'].includes(s.place!)) expect(isReached(level, seen, spot(s.at), 0.6), `${s.place}: gone into`).toBe(true)
+    }
+  })
+
+  it('is shut between two arms that the printed map runs together as one road, and open between two that it does not', () => {
+    const ways = of.to.map((to) => wayBetween(of.from, to))
+    of.to.forEach((_, i) => of.to.forEach((__, k) => {
+      if (k <= i) return
+      // From where the two lie well apart, and some way on: over the wall it would be the straight line, a few steps about.
+      const both = [i, k].map((n) => { const l = road.lines[n]!, from = offLine(l, road.fork!).along; return (m: number): Vec2 => pointAlong(l, from + m).at }), parted = Array.from({ length: 60 }, (_, n) => 4 * n).find((m) => distance(both[0]!(m), both[1]!(m)) >= 60)!
+      const [a, b] = both.map((at) => at(parted + 50)) as [Vec2, Vec2], way = wayOn(level, PERSON, spot(a), spot(b))
+      expect(way, 'a way by the fork at the least').not.toBeNull()
+      if (!crosses(ways, i, k)) expect(way!.metres, `${of.to[i]} to ${of.to[k]}: round by the fork`).toBeGreaterThan(distance(a, b) + 40)
+    }))
+  }, 60_000)
+})
+
+it('no road has a made place that the road before it had', () => {
+  for (const night of [1, 2, 3, 4, 5, 6, 7, 8]) for (const nth of [1, 2, 3]) {
+    const [a, b] = [nth, nth + 1].map((n) => madeFor({ seed: night * 16 + n }))
+    expect(a!.filter((w) => b!.includes(w))).toEqual([])
+    expect(new Set(a).size).toBe(a!.length)
+  }
+})

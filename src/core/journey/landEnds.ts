@@ -68,6 +68,12 @@ function field(spec: RoadSpec, lies: Lies, keeps: readonly Kept[]): Float64Array
     }
     out[k] = d
   }
+  // Land that hangs together with no road is none of it: a pocket between three arms had a place in it that nobody could come to.
+  const joined = new Uint8Array(COLS * ROWS), next: number[] = []
+  const join = (k: number): void => { if (out[k]! > 0 && joined[k] === 0) { joined[k] = 1; next.push(k) } }
+  for (let k = 0; k < out.length; k++) if (off.some((o) => o[k]! < G)) join(k)
+  for (let at = 0; at < next.length; at++) { const k = next[at]!, i = k % COLS; if (i > 0) join(k - 1); if (i + 1 < COLS) join(k + 1); if (k >= COLS) join(k - COLS); if (k + COLS < out.length) join(k + COLS) }
+  for (let k = 0; k < out.length; k++) if (out[k]! > 0 && joined[k] === 0) out[k] = -1
   return out
 }
 
@@ -102,14 +108,14 @@ function eased(line: readonly Vec2[], every: number): Vec2[] {
 
 export function landEnds(spec: RoadSpec, lies: Lies, keeps: readonly Kept[], characterAt: (p: Vec2) => LandCharacter): LandEnds {
   const f = field(spec, lies, keeps)
-  // A hole in it too small to be a place of its own is none.
   const inside = (p: Vec2): number => {
     const u = Math.max(0, Math.min(COLS - 1.001, (p.x - min.x) / G)), v = Math.max(0, Math.min(ROWS - 1.001, (p.z - min.z) / G)), i = Math.floor(u), j = Math.floor(v), [s, t] = [u - i, v - j], k = j * COLS + i
     return (f[k]! * (1 - s) + f[k + 1]! * s) * (1 - t) + (f[k + COLS]! * (1 - s) + f[k + COLS + 1]! * s) * t
   }
   const runs: LandRun[] = [], lakes: LandWay[] = []
   outlines(f).forEach((raw, loop) => {
-    if (raw.length < 4) return
+    // A hole in it a few steps wide is no end of it.
+    if (metresOf(raw) < E.hole) return
     const line = eased(raw, E.every_), n = line.length - 1, closed = distance(line[0]!, line[n]!) < 1e-6
     const kindAt = (p: Vec2, i: number): EndKind => {
       if (lies.ends.some((e) => distance(e.at, p) < E.byGate)) return 'wire'
