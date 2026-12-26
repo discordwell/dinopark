@@ -15,6 +15,7 @@ import { COMFORT } from '../core/view/comfort.ts'
 import { createStage, type Stage } from '../gfx/stage.ts'
 import { mindKeys } from './front/keys.ts'
 import { onSettings, readSettings } from './front/settings.ts'
+import { isTheGames } from './app/pageError.ts'
 
 const params = new URLSearchParams(location.search)
 const headless = params.get('headless') === '1'
@@ -53,6 +54,7 @@ try {
 // After the WebGL check, so its sentence stays. A frame that throws stops the frame loop; without
 // this the player would look at a frozen picture.
 window.addEventListener('error', (e) => {
+  if (!isTheGames(e)) return
   const what = e.error instanceof Error ? e.error.message : e.message
   say(`Dinopark hit an error (${what}). If the game has stopped, reload the page.`)
 })
