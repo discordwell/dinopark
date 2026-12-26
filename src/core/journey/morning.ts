@@ -26,13 +26,20 @@ function nearest(isle: Pick<Isle, 'areas'>, area: HeartId, at: Vec2 | null): num
   return best.id
 }
 
-/** One report an area, the landing's first: the men the cut took, and who fell on a road, are told of there. */
+/**
+ * One report an area, the landing's first: the men the cut took, and who fell on a road, are told of there. Whoever stood in the town and said his name is alive in the
+ * morning as he is on the card (cardView.ts), whatever the cut's books make of him: day-4, 2026-12-26, "Reyes and Lindqvist stood before me under the lamp a minute ago,
+ * ALIVE ... After that roll call this is the one sentence that must not be wrong."
+ */
 export function morningsOf(isle: Pick<Isle, 'areas'>, journey: Journey, card: EndingCard): readonly AreaMorning[] {
   const named = new Set(journey.past.flatMap((p) => p.fallen.map((f) => f.name)))
-  const first = card.fates.filter((f) => f.fate === 'culled' || (f.fate === 'died' && !named.has(f.name)))
+  const first = card.fates.filter((f) => card.there?.includes(f.member) !== true && (f.fate === 'culled' || (f.fate === 'died' && !named.has(f.name))))
     .map((f) => ({ name: f.name, building: -1, ...(f.fate === 'culled' && f.shown === false ? { cut: true as const } : {}) }))
   return journey.past.map((p, i): AreaMorning => ({
     area: p.area,
     report: { ending: card.ending, broken: p.broken, dead: p.dead, fallen: [...(i === 0 ? first : []), ...p.fallen.map((f) => ({ name: f.name, building: nearest(isle, p.area, f.at) }))] },
   }))
 }
+
+/** The dead of the whole night, for the first words of the morning, wherever they fell: "DANA is not named at all" (day-4), who had fallen in the second area. */
+export const allTheFallen = (mornings: readonly AreaMorning[]): NightReport['fallen'] => mornings.flatMap((m) => m.report.fallen)
