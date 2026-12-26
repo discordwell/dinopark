@@ -2045,6 +2045,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (his && (his.kind === 'egg' ? breed.isOpen(his.clutch) : inspect?.kind === 'young' && inspect.id === his.key)) own.over(clock)
     else if (his && !stillThere(his, isle)) own.over(clock, false)
     const hushed = own.hushes(clock)
+    hud.waits(hushed)
     if (!hushed && heldPost.length) { for (const n of heldPost) hud.post(n); heldPost = [] }
     if (!line$ && !hud.slows() && !hushed && waiting.length) speak(waiting.shift()!)
     if (!whole && slides.frame({ seconds, half: view.half, at: { x: view.x, z: view.z }, slid, star: pointsOff(overlay) })) say(null, RUN_FIRST.slide, 9)
