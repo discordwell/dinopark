@@ -391,7 +391,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   // R340: no blow lands on one who is driven; and what came to the jeep where it stands strikes that.
   b = crossing(level, b)
   const his = b.player.jeep === undefined ? undefined : b.jeeps![b.player.jeep.id]!
-  const driven = his !== undefined && ((his.road?.pace ?? 0) > 1.5 || (his.met !== undefined && his.met.gone !== true))
+  const driven = his !== undefined && (Math.abs(his.road?.pace ?? 0) > 1.5 || (his.met !== undefined && his.met.gone !== true))
   b = struckBy(b, atTheJeep(motorOf(level, b), b.prowl, b.actors), events)
 
   // ---- 05 rule 3: the detail as lives; with nobody with you the hit lands on you, and the night begins

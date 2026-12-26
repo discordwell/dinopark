@@ -33,10 +33,11 @@ function roomAt(level: BreachLevel, road: RoadLevel, arm: number, metre: number)
   return room
 }
 
-/** From where it is to as far ahead as it needs to be back in the middle. */
-export function asideRoom(level: BreachLevel, road: RoadLevel, arm: number, along: number): Room {
+/** From where it is to as far ahead as it needs to be back in the middle; `back`: its nose points back along the road. */
+export function asideRoom(level: BreachLevel, road: RoadLevel, arm: number, along: number, back?: true): Room {
   let [left, right] = [-J.aside.most, J.aside.most] as [number, number]
-  for (let m = Math.max(0, Math.floor(along) - J.aside.behind); m <= along + J.aside.ahead; m++) {
+  const [behind, before] = back === true ? [J.aside.ahead, J.aside.behind] : [J.aside.behind, J.aside.ahead]
+  for (let m = Math.max(0, Math.floor(along) - behind); m <= along + before; m++) {
     const [l, r] = roomAt(level, road, arm, m)
     left = Math.max(left, l)
     right = Math.min(right, r)

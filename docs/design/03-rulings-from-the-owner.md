@@ -858,6 +858,12 @@ from the jeep before he has to choose. A light has something at it, or it is dar
 stands at the wall. And every pair that hunts has a way of its own, after its bite and after one of the two has fallen, and keeps it for as long as it lives; none of it shortens the time in which no bite lands, and all of it is heard:
 that stillness works, and that he can hear why, no change may touch. Undo: `LAND_ENDS`, `WILD`, `AT_LIGHTS`, `TEMPERS` each by itself (src/core/data/wild.ts, journey.ts, prowl.ts).
 
+**R396. The jeep goes where he steers.** The coordinating session's (2026-12-26, `home/wild`), reversible; three of three playtesters who drove went by a turning they saw and could not get back to it: "back and forth
+twice like a driving test", then fifty seconds of it with a raptor at the door and the first death of that night, "fair as a death, not fair as a driving test" (far-8); "20 s of reversing like my dad on holiday" (day-4). It
+had been a rail with a wheel on it. So: from standing or at a walk it comes round within the road and its banks in one go; a turning taken a little late is still taken; the arrow blinks early enough for the pace he goes at;
+backing, the wheel to the right brings its nose to the left, as in the car all three thought they sat in; and with Shift it is off from standing before what runs at the door has bitten. It stays a heavy car on a wet road,
+heard from far, and can be lost. The first that comes to his window bites the frame of it and not him, so that he knows. Undo: `JEEP.turns`, `JEEP.pace` (src/core/data/journey.ts).
+
 **R389. What nobody asks of him is answered.** The coordinating session's (2026-12-26, `home/unasked`), reversible. A playtester (day-4) lit the lamp over a crying young one: "Now I know I can be kind in here as well, and the game does
 not tell me so, it lets me find it." The same player stood with his hand on the gate of his own tyrannosaur, fired a round to call it, and "Did not see him. PAID AND REGRETTED, a little." So: in every area of the night there is one
 thing he can do for an animal that nobody asks of him, points to, counts or pays; the animal answers it, and nothing else does. And whoever stands quietly for some seconds by the pen of an animal he has named, painted, bred, brought

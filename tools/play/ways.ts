@@ -49,7 +49,7 @@ const CAREFUL: DriverMind = { ...FRESH_DRIVER, sneak: { ...FRESH_DRIVER.sneak, b
 
 type Way = 'sneak' | 'driver' | 'run' | 'shoot' | 'stand' | 'clever' | 'turns'
 
-function isleOf(seed: number, days: number): Isle {
+export function isleOf(seed: number, days: number): Isle {
   const dir = process.env.ISLES, file = `${dir}/${seed}-${days}.v8`
   if (dir && existsSync(file)) return deserialize(readFileSync(file)) as Isle
   const { isle } = playIsle(seed, landingZoo(seed), 'sensible', days, { desk: 'good' })
