@@ -12,7 +12,7 @@ import { cornersOf, wearsAt } from '../../core/frontback/corners.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import type { EntityView } from '../../contract/view.ts'
 import type { SoundCue } from '../../contract/view.ts'
-import { HEART, HEARTS, ISLE_DAY, LETTERS, OURS, RANGE, RESORT, RIDE, TOWN, areaSpec, type AreaId, type HeartId, type WishId } from '../../core/data/areas.ts'
+import { HEART, HEARTS, HOLD, ISLE_DAY, LETTERS, OURS, RANGE, RESORT, RIDE, TOWN, areaSpec, type AreaId, type HeartId, type WishId } from '../../core/data/areas.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
 import { FB_VIEW } from '../../core/data/fbLook.ts'
 import { FB_SPECIES } from '../../core/data/frontBack.ts'
@@ -39,6 +39,7 @@ import { readRide, rideAim, rideGates, rideOn } from '../../core/areas/ride.ts'
 import { clickOf, goneOn, setBy, takenBack, turnedRound, type Stood } from '../../core/areas/undo.ts'
 import { billsNext, enterIsle, isleRuns, restood, startIsle, tickIsle, walkOf, type IsleEntry, type IsleRun } from '../../core/areas/run.ts'
 import type { IsleAsLeft } from '../../core/keep/isleKeep.ts'
+import { leaseShareOf } from '../../core/areas/day.ts'
 import { seenSo } from '../../core/areas/parties.ts'
 import { spotsFor, type Spot } from '../../core/areas/partyAsks.ts'
 import { mayBring, thingsReady, type Brought, type Thing } from '../../core/areas/pace.ts'
@@ -553,6 +554,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     owed += seconds * ticks
     while (owed >= 1 && isleRuns(r)) { tickIsle(r); owed--; comes() }
     if (!isleRuns(r)) owed = 0
+    if (leaseShareOf(r.isle, r.inM) >= 0.5) once('lease', null, SAY.leaseFirst(HOLD.clearM, HOLD.leaseShare))
     if (r.isle.cashM < 0) once('debt', null, () => (r.isle.cashM >= 0 ? null : r.isle.loanM < loanMostM(r.isle) ? SAY.debt : SAY.debtFull))
     return paused ? 0 : (seconds * ticks) / RUN_CLOCK.ticksASecond
   }
@@ -1857,7 +1859,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     hud.frame({
       strip, ask, shut: null, calendar: calendarOf(r), today: Math.min(1, t / DAY_TICKS), hour: hourAt(r.tick), byNow: was ? was.beds : null, why: whyOf(r, tooSafe), counted: isle.guests,
       cashM: isle.cashM, inM: r.inM, outM: r.outM, threat: threat?.needle ?? null, threatIs: threat?.says ?? null, day: dayNamed(r.tick), month: null, speed: paused ? -1 : speed, closing: null, offer: control || r.escape || r.cut ? null : partyOffer(isle), landing: null, came: paid[0] ?? null,
-      stampedNow: null, foot: footOf(isle, read, billsNext(r)),
+      stampedNow: null, foot: footOf(isle, read, billsNext(r), r.inM),
     }, seconds)
     // Under the letter's button, while one is up.
     const right = Math.max(...hud.right.map((el) => (el.hidden || !el.childElementCount ? 0 : el.getBoundingClientRect().bottom))) + (hud.empty() ? 0 : 16)

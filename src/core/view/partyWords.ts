@@ -2,9 +2,9 @@
  * What those say who write and want something else than more guests (core/areas/parties.ts, R378). Each is somebody with a voice of his own; what it would cost is said after
  * it, in plain figures, by nobody in particular. `a` and `b` are his own animals by name.
  */
-import { lastDayOf } from '../areas/parties.ts'
+import { lastDayOf, type Missing } from '../areas/parties.ts'
 import type { Friend, Party } from '../areas/state.ts'
-import type { SeenHow } from '../data/areas.ts'
+import type { HeartId, SeenHow } from '../data/areas.ts'
 
 interface About { readonly a: string; readonly b: string; readonly day: number; readonly to: number; readonly most: number }
 interface Voice {
@@ -140,6 +140,16 @@ export const PARTY_HAND = {
   not: (from: string): string => `Not as ${low(from)} wants it: on the violet it is`,
   none: (from: string): string => `No ground here is as ${low(from)} wants it`,
 } as const
+/** In its row: what is still missing (day-4, D151: "the two stand side by side and nothing happens, do not know what is missing"). `name`: by its number among the kin; `area`: the heart's name. */
+export function PARTY_MISSING(m: Missing, name: (who: number) => string, area: (id: HeartId) => string): string {
+  switch (m.what) {
+    case 'crate': return `${name(m.who)} is in no pen yet`
+    case 'apart': return `${name(m.who)} is in ${area(m.area)}`
+    case 'far': return `Their rails are ${m.squares} squares apart: ${m.most} at most`
+    case 'window': return m.wants === 'water' ? `A window has ${name(m.has!)} in it, and no water` : m.has === null ? `No window has ${name(m.wants)} in it` : `A window has ${name(m.has)} in it, not ${name(m.wants)}`
+    case 'loop': return `The loop does not go by ${name(m.who)}`
+  }
+}
 /** On its card while its rail is somebody's. */
 export const PARTY_HAS = (from: string): string => `${from} has the rail today, and nobody else.`
 /** On the strip while the island is quiet. */
