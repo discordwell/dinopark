@@ -50,7 +50,7 @@ export interface Journey {
    * He is through the gate at the leg's end, on the way to `to`, since `at`: its leaves shut behind him. He may stand there and look about as long as he likes; once
    * they are shut and he goes on along the road, `goes`, it grows dark, and the next leg begins as soon as it is laid (src/core/journey/legs.ts `nextLeg`). Absent: he is on the leg.
    */
-  readonly through?: { readonly to: Goal | 'road'; readonly at: Tick; readonly goes?: Tick; /** What was close behind him, which runs into the shut leaves. */ readonly after?: 'headline' | ActorId }
+  readonly through?: { readonly to: Goal | 'road'; readonly at: Tick; readonly goes?: Tick; /** What was close behind him, which runs into the shut leaves. */ readonly after?: 'headline' | ActorId; /** He came under it from its outer side: it is dark at once, for beyond it lies the ground he knows. */ readonly inward?: true }
 }
 
 /** An area as he left it: whose pens stood open, who died there of its own, and which of the men fell and where. */
