@@ -248,7 +248,9 @@ export interface CoasterPrice { readonly priceM: number; /** What went into it a
 export function coasterPrice(park: FbPark, station: CoasterStation, track: readonly TrackNode[], run: TrackRun, was: FbCoaster | null, paper?: Drawing, trains = was?.trains ?? 1): CoasterPrice {
   const P = COASTER.priceM, pieces = piecesOf(station, track), half = paper ? new Set(piecesOf(station, placed(paper, station)).map((p) => p.key)) : null, share = paper?.shipped ? 0 : COASTER.drawingShare
   const of = (p: { key: string; m: number }): number => (half?.has(p.key) ? p.m * share : p.m)
-  const whole = cents((half ? P.station * share : P.station) + (trains - 1) * P.train + pieces.reduce((n, p) => n + of(p), 0) + chainM(run))
+  // Its chain is of the drawing as well. One sent along whole had paid for all its chain again, under "stands again for nothing" (day-4, D139).
+  const own = paper ? chainM(runFor({ station, track: placed(paper, station) }) ?? run) : 0, all = chainM(run), chain_ = Math.min(all, own) * share + Math.max(0, all - own)
+  const whole = cents((half ? P.station * share : P.station) + (trains - 1) * P.train + pieces.reduce((n, p) => n + of(p), 0) + chain_)
   if (!was) return { priceM: whole, costM: whole }
   const old = piecesOf(was.station, was.track), had = new Set(old.map((p) => p.key)), has = new Set(pieces.map((p) => p.key))
   const come = pieces.filter((p) => !had.has(p.key)), gone = old.filter((p) => !has.has(p.key)), chain = chainM(run) - chainM(runFor(was)!)
@@ -256,6 +258,13 @@ export function coasterPrice(park: FbPark, station: CoasterStation, track: reado
   const costM = cents(was.costM + new_ - out + chain)
   if (was.open === undefined) return { priceM: cents(costM - was.costM), costM }
   return { priceM: cents(new_ + come.length * COASTER.changeM - out * COASTER.sellShare + (chain > 0 ? chain : chain * COASTER.sellShare)), costM: Math.max(0, costM) }
+}
+
+/** Of a coaster that was sent along: the pieces that were not in it, how many of them have glass, and what they cost. Null for any other, and where there are none. */
+export function newIn(station: CoasterStation, track: readonly TrackNode[], paper: Drawing | undefined): { readonly n: number; readonly glass: number; readonly m: number } | null {
+  if (!paper?.shipped) return null
+  const had = new Set(piecesOf(station, placed(paper, station)).map((p) => p.key)), fresh = piecesOf(station, track).filter((p) => !had.has(p.key))
+  return fresh.length ? { n: fresh.length, glass: fresh.filter((p) => p.key.endsWith('g')).length, m: cents(fresh.reduce((n, p) => n + p.m, 0)) } : null
 }
 
 // ------------------------------------------------------------------ on paper

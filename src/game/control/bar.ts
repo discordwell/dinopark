@@ -3,10 +3,10 @@
  * button that sends the guests out; at the top what is out, and what it has cost so far. All of it answers on the press.
  */
 import { COMFORT } from '../../core/view/comfort.ts'
-import { ARMS_DOES, ARMS_WORD, CREW_CALLS, CREW_DOES, CREW_WORD, EVACUATE, EVACUATE_DOES, EVACUATE_SMALL, GUARDS, HURT_WORD, LAB_CREW, LEAVE_REST } from '../../core/view/controlWords.ts'
+import { ARMS_DOES, ARMS_SMALL, ARMS_WORD, CREW_CALLS, CREW_DOES, CREW_WORD, EVACUATE, EVACUATE_DOES, EVACUATE_SMALL, GUARDS, HURT_WORD, LAB_CREW, LEAVE_REST } from '../../core/view/controlWords.ts'
 import { CONTROL_TICKS, HELI, ticks } from '../../core/data/control.ts'
 import { billNow, type EscapeResult } from '../../core/control/result.ts'
-import { about, armed, loose, type Beast, type Escape, type Fate, type Unit } from '../../core/control/state.ts'
+import { about, armed, loose, nobodyLeft, type Beast, type Escape, type Fate, type Unit } from '../../core/control/state.ts'
 import { clipSeconds, framesOf, type FigureName, type Figures } from './figures.ts'
 import { LOOK, type Tint } from './look.ts'
 
@@ -47,7 +47,9 @@ export const CSS = `
 .ctl-arms svg{width:calc(56px*var(--u));height:calc(20px*var(--u))}
 .ctl-arms span.on.stun{background:#15323b;color:#a9e2f2;box-shadow:inset 0 calc(-4px*var(--u)) #8fc7d8}
 .ctl-arms span.on.lethal{background:#3b120e;color:#ffb1a8;box-shadow:inset 0 calc(-4px*var(--u)) ${LOOK.out}}
-.ctl-arms:hover span:not(.on){color:${LOOK.line}}
+.ctl-arms span:not(.on){color:#b9c6c9}.ctl-arms:hover span:not(.on){color:#fff}
+.ctl-arms b{font:600 calc(11.5px*var(--u))/1 ${LOOK.font};letter-spacing:0;text-transform:none;white-space:nowrap;margin-top:calc(-4px*var(--u))}
+.ctl-arms.off{cursor:default}.ctl-arms.off span{background:none!important;box-shadow:none!important;color:${LOOK.dim}!important}
 .ctl-evac{display:flex;align-items:center;gap:calc(12px*var(--u));padding:0 calc(18px*var(--u));border:1px solid ${LOOK.line};background:#0f1618;color:${LOOK.line};font:700 calc(15px*var(--u))/1 ${LOOK.font};letter-spacing:.06em;text-transform:uppercase;cursor:pointer;flex:0 0 auto}
 .ctl-evac svg{width:calc(30px*var(--u));height:calc(34px*var(--u))}
 .ctl-evac:hover{background:#1c2629}
@@ -169,7 +171,7 @@ export function createBar(e: Escape, figures: Figures, numbers: ReadonlyMap<numb
     bar.append(card)
     cards[u.id] = card
   }
-  const arms = make('ctl-arms', `<span class="stun" data-tip="${ARMS_DOES.stun}">${ICON.dart}${ARMS_WORD.stun}</span><span class="lethal" data-tip="${ARMS_DOES.lethal}">${ICON.round}${ARMS_WORD.lethal}</span>`, 'button')
+  const arms = make('ctl-arms', `<span class="stun" data-tip="${ARMS_DOES.stun}">${ICON.dart}${ARMS_WORD.stun}<b></b></span><span class="lethal" data-tip="${ARMS_DOES.lethal}">${ICON.round}${ARMS_WORD.lethal}<b></b></span>`, 'button')
   arms.setAttribute('role', 'switch')
   const evacuate = make('ctl-evac', `${ICON.door}<span>${EVACUATE}<b></b></span>`, 'button'), left = evacuate.querySelector('b')!
   evacuate.dataset.tip = EVACUATE_DOES
@@ -224,6 +226,9 @@ export function createBar(e: Escape, figures: Figures, numbers: ReadonlyMap<numb
       arms.children[0]!.classList.toggle('on', s.arms === 'stun')
       arms.children[1]!.classList.toggle('on', s.arms === 'lethal')
       arms.setAttribute('aria-checked', String(s.arms === 'lethal'))
+      const none = nobodyLeft(s)
+      arms.classList.toggle('off', none)
+      ;(['stun', 'lethal'] as const).forEach((k, i) => { const small = arms.children[i]!.querySelector('b')!, says = none ? (i ? ARMS_SMALL.nobody : '') : ARMS_SMALL[k]; if (small.textContent !== says) small.textContent = says })
       evacuate.classList.toggle('on', s.evacuated)
       // How many are still to get out, down to none: pressed, it seemed to do nothing for a while (breeds-3).
       const here = s.guests.filter(about).length, still = (s.evacuated ? EVACUATE_SMALL.left : EVACUATE_SMALL.asks)(here)

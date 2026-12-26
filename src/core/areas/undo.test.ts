@@ -7,7 +7,7 @@ import { areaAct, type AreaAct } from './acts.ts'
 import { wishesMet } from './day.ts'
 import { playIsle } from './play.ts'
 import { areaOf, type Isle } from './state.ts'
-import { clickOf, setBy, takenBack, turnedRound, type Done } from './undo.ts'
+import { clickOf, goneOn, setBy, takenBack, turnedRound, type Done } from './undo.ts'
 import { landingZoo } from './zoo.ts'
 
 const start: Isle = { ...playIsle(3, landingZoo(3), 'sensible', 0.5).isle, cashM: 200 }
@@ -49,4 +49,20 @@ it('turned where it stands it costs what it would have cost so from the first', 
   // With what the hotel's manager pays for quiet beds, whichever way they look.
   expect(again.ok && out.isle.cashM).toBeCloseTo(again.ok ? wishesMet(again.isle).isle.cashM : 0, 6)
   expect(areaOf(isle, 'landing')!.resorts.at(-1)!.corner).toBe(areaOf(out.isle, 'landing')!.resorts.at(-1)!.corner)
+})
+
+/** day-4, 2026-12-26 (D137): "clicked before I read", $9.7M; a ride just built could be taken back for some seconds with the clock on, and nothing else could. */
+it('is still taken back whole after the clock has gone on a little, with the money of those moments kept; and not once more has happened', () => {
+  const done: Done[] = [], after = put(done, start, (corner, turn) => ({ do: 'resort', area: 'landing', corner, turn })), stood = { tick: 100, clicks: done, isle: after }
+  const later: Isle = { ...after, cashM: after.cashM + 1.5, guests: after.guests + 2 }, on = goneOn(stood, later, 160)!
+  expect(on).toMatchObject({ tick: 160, isle: later })
+  const back = takenBack(on.clicks, 0)!.isle
+  expect(back.cashM).toBeCloseTo(start.cashM + 1.5, 6)
+  expect(back.guests).toBe(later.guests)
+  expect(areaOf(back, 'landing')!.resorts).toHaveLength(areaOf(start, 'landing')!.resorts.length)
+  expect(goneOn(stood, { ...later, day: later.day + 1 }, 160)).toBeNull()
+  // The young that grow meanwhile go on growing; anything else in an area ends it.
+  const other = later.areas.find((a) => a.brood) ?? null
+  if (other) expect(goneOn(stood, { ...later, areas: later.areas.map((a) => (a === other ? { ...a, brood: { ...a.brood! } } : a)) }, 160)).not.toBeNull()
+  expect(goneOn(stood, { ...later, areas: later.areas.map((a) => ({ ...a, resorts: [...a.resorts] })) }, 160)).toBeNull()
 })

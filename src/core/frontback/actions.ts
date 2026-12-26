@@ -21,7 +21,7 @@ import { attackOn, nextPart, nightAhead, pickUpCuts, projectOf, stakeFault, wait
 import { laneOff, type Standing } from './laneOff.ts'
 import { STAR_ROUND, brokenThing, mendPriceM, mendTurns, readPark } from './rules.ts'
 import { fieldOf, layRoute, prune, routeTo, type Field, type Mode } from './ways.ts'
-import { PLATES, PLATE_MAX, SCENERY, SCENERY_SELLS, type SceneryKind } from '../data/scenery.ts'
+import { PLATES, PLATE_MAX, SCENERY, SCENERY_SELLS, forLooks, type SceneryKind } from '../data/scenery.ts'
 import { WALK, WALK_PIECES } from '../data/corners.ts'
 import { lookOfPen } from './corners.ts'
 import { cutOn, happenedTo } from './moments.ts'
@@ -538,7 +538,7 @@ function rule(park: FbPark, action: Action): Outcome {
           ...(pen ? { of: { pen: pen.id, species: pen.species, name: pen.name, ...(pen.coat ? { coat: pen.coat } : {}), ...(pen.genes ? { genes: pen.genes } : {}), ...shows } } : put.kind === 'statue' ? { of: { pen: -1, ...put.model!, ...shows } } : {}),
         }]
         draft.nextPiece = (draft.nextPiece ?? 1) + 1
-        if (cast === undefined) priceM += spec.priceM
+        if (cast === undefined && !forLooks(park, put.kind)) priceM += spec.priceM
       }
       draft.decor = decor
       if (crated.length || park.crated) draft.crated = crated.length ? crated : undefined

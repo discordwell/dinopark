@@ -7,7 +7,7 @@
 import { ARMS, BILL, CONTROL_TICKS, DRUG, GRAZER, HELI, KEEPERS, NOISE, RUNNER, TEAM, ticks } from '../data/control.ts'
 import { FINE, GROUND, SITE_X, SITE_Y, along, clear, far, footing, goes, lengthOf, paceOn, squareAt, toward, underTrees, wayTo, type Spot } from './ground.ts'
 import { beside, hear, struck } from './minds.ts'
-import { LOOKS_OUT, armed, loose, makeNoise, onFoot, sees, turnTo, type Aim, type Arms, type Beast, type Escape, type Unit } from './state.ts'
+import { LOOKS_OUT, armed, loose, makeNoise, onFoot, sees, turnTo, type Aim, type Arms, type Beast, type Escape, type Gait, type Unit } from './state.ts'
 
 /** Where an aim is now, as the screen has it: an animal out of sight is where it was last seen. */
 export const aimAt = (e: Escape, aim: Aim): Spot => ('spot' in aim ? aim.spot : e.beasts[aim.beast]!.shown)
@@ -354,13 +354,16 @@ export function waitsFor(e: Escape, u: Unit): Waits | null {
 
 // ---------------------------------------------------------------- shooting
 
+/** What a unit's people have before them, whether or not they are ready to fire again: which animal, how it goes, whether it knows of them, and the chance that they hit it. */
+export interface Before { readonly beast: Beast; readonly arms: Arms; readonly gait: Gait; readonly unseen: boolean; readonly chance: number }
+
 /** What a unit's people shoot at now: what they were sent at when it is in reach, else the nearest animal that is. */
-export function shoot(e: Escape, u: Unit): void {
+export function aimsAt(e: Escape, u: Unit): Before | null {
   const air = u.kind === 'helicopter'
   // On their feet, or from the bed of the truck as it comes up to what they were sent at: darts only.
   const aboard = u.kind === 'team' && (u.mode === 'ride' || u.mode === 'down')
-  if (air ? u.mode !== 'fly' : u.mode !== 'stand' && u.mode !== 'walk' && !(aboard && e.arms === 'stun')) return
-  if (!armed(u) || e.tick < u.readyAt) return
+  if (air ? u.mode !== 'fly' : u.mode !== 'stand' && u.mode !== 'walk' && !(aboard && e.arms === 'stun')) return null
+  if (!armed(u)) return null
   const arms: Arms = u.kind === 'keepers' ? 'stun' : e.arms
   const a = air ? ARMS.door[arms] : ARMS[arms]
   const inReach = (b: Beast): boolean => loose(b) && b.mood !== 'slowed' && b.mood !== 'in' && b.downAt < 0 && far(b.at, u.at) <= a.metres && (air ? !underTrees(e.ground, b.at) : sees(e, u.at, b.at, a.metres / (e.case.rain ? 0.6 : 1), LOOKS_OUT))
@@ -368,14 +371,23 @@ export function shoot(e: Escape, u: Unit): void {
     && !(u.kind === 'keepers' && (b.wild.nature === 'grazer' || b.wild.nature === 'tyrant'))
   const aimed = u.aim && 'beast' in u.aim ? e.beasts[u.aim.beast]! : null
   const b = aimed && inReach(aimed) ? aimed : aboard ? null : e.beasts.filter(inReach).sort((p, q) => far(p.at, u.at) - far(q.at, u.at))[0]
-  if (!b) return
-  const slow = u.kind === 'keepers' ? 1.7 : 1 + 0.25 * u.down
-  u.readyAt = e.tick + ticks(a.every * slow)
+  if (!b) return null
   const unseen = !air && u.kind === 'team' && u.covered && (b.knows.get(u.id)?.tick ?? -1e9) < e.tick - ticks(3)
-  const chance = (unseen ? ARMS.hidden : a.hit)[b.pace < 0.5 ? 0 : b.pace < b.wild.run * 0.65 ? 1 : 2]! * (e.case.rain ? ARMS.rain : 1) * (u.kind === 'keepers' ? KEEPERS.volley / 0.7 : 1) * (aboard ? TEAM.aboardHits : 1)
+  const gait: Gait = b.pace < 0.5 ? 0 : b.pace < b.wild.run * 0.65 ? 1 : 2
+  const chance = (unseen ? ARMS.hidden : a.hit)[gait]! * (e.case.rain ? ARMS.rain : 1) * (u.kind === 'keepers' ? KEEPERS.volley / 0.7 : 1) * (aboard ? TEAM.aboardHits : 1)
+  return { beast: b, arms, gait, unseen, chance }
+}
+
+export function shoot(e: Escape, u: Unit): void {
+  if (e.tick < u.readyAt) return
+  const at = aimsAt(e, u)
+  if (!at) return
+  const { beast: b, arms, gait, chance } = at, air = u.kind === 'helicopter'
+  const slow = u.kind === 'keepers' ? 1.7 : 1 + 0.25 * u.down
+  u.readyAt = e.tick + ticks((air ? ARMS.door[arms] : ARMS[arms]).every * slow)
   const hit = e.rng.next() < chance
   if (!air) turnTo(u, b.at)
-  e.events.push({ kind: 'shot', unit: u.id, from: u.at, to: b.at, arms, hit, beast: b.id })
+  e.events.push({ kind: 'shot', unit: u.id, from: u.at, to: b.at, arms, hit, beast: b.id, gait })
   // They have shown themselves.
   b.knows.set(u.id, { at: u.at, tick: e.tick })
   makeNoise(e, arms === 'lethal' ? 'shot' : 'dart', u.at, u.id, (o, h, d) => { if (o !== b) hear(e, o, h, d) })

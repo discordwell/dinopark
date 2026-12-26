@@ -2,7 +2,7 @@
 import { expect, it } from 'vitest'
 import { COASTER } from '../data/coaster.ts'
 import { act, type Action } from '../frontback/actions.ts'
-import { isShipped, shipM } from '../frontback/coasterAct.ts'
+import { newIn, stood, isShipped, shipM } from '../frontback/coasterAct.ts'
 import { packingOf } from '../frontback/packing.ts'
 import type { FbPark } from '../frontback/park.ts'
 import { cornerSpot, spotAt, sxOf, syOf } from '../frontback/pieces.ts'
@@ -46,7 +46,12 @@ it('sends a coaster along for a quarter of it, once, and it is then built for it
   const lay = (park: FbPark) => act({ ...park, cashM: 500 }, { type: 'coaster', do: 'lay', id: null, station: c.station, track: c.track, paper: paper.id })
   const half = lay({ ...bare, drawings: [{ ...paper, shipped: undefined } as unknown as typeof paper] }), whole = lay(bare)
   if (!half.ok || !whole.ok) throw new Error('not laid')
-  expect(whole.priceM).toBeLessThan(half.priceM * 0.35)
+  // day-4, 2026-12-26 (D139): "stands again for nothing", and it had paid for all of its chain once more.
+  const door = stood(bare, c.station)
+  if ('code' in door) throw new Error('no door')
+  expect(whole.priceM).toBeCloseTo(door.pathM, 6)
+  expect(newIn(c.station, c.track, paper)).toBeNull()
+  expect(half.priceM).toBeLessThan(c.costM)
   expect(whole.park.drawings!.some((d) => d.shipped)).toBe(false)
 }, 120_000)
 

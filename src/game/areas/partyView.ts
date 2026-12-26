@@ -5,12 +5,12 @@
  */
 import type { SpeciesId } from '../../contract/park.ts'
 import { glyph } from '../../assets/looks/brochure/ui/icons.ts'
-import { lastDayOf, partyOn, standing } from '../../core/areas/parties.ts'
+import { lastDayOf, missingOf, partyOn, standing } from '../../core/areas/parties.ts'
 import { letterNow, type Isle, type Party } from '../../core/areas/state.ts'
-import type { HeartId } from '../../core/data/areas.ts'
+import { areaSpec, type HeartId } from '../../core/data/areas.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
 import { W, penEnds, xOf, yOf, type FbPark } from '../../core/frontback/park.ts'
-import { PARTY_COSTS, PARTY_FROM, PARTY_NO, PARTY_SAYS, PARTY_SHORT, PARTY_THERE, PARTY_YES, type Counts } from '../../core/view/partyWords.ts'
+import { PARTY_COSTS, PARTY_FROM, PARTY_MISSING, PARTY_NO, PARTY_SAYS, PARTY_SHORT, PARTY_THERE, PARTY_YES, type Counts } from '../../core/view/partyWords.ts'
 import type { CalendarDay, OfferView } from '../../core/view/runView.ts'
 import { esc, moneyDelta } from '../builder/panels.ts'
 import type { Walker } from '../builder/crowd.ts'
@@ -38,12 +38,13 @@ export function partyNote(isle: Isle, p: Party): string {
 }
 
 /** Its row under the purse: while it is to be done, or is promised, or is on. `at`: what a click on it leads to, the first of those it is about. */
-export interface PartyRow { readonly from: string; readonly text: string; readonly paysM: number; readonly species: SpeciesId | null; readonly at: { readonly area: HeartId; readonly pen: number } | null }
+export interface PartyRow { readonly from: string; readonly text: string; readonly paysM: number; readonly species: SpeciesId | null; readonly at: { readonly area: HeartId; readonly pen: number } | null; /** What of it is not so yet. */ readonly missing?: string }
 export function partyRow(isle: Isle): PartyRow | null {
   const p = isle.party
   if (!p || (p.kind !== 'sees' && !p.yes)) return null
-  const at = p.who.length ? standing(isle, p.who[0]!) : null
-  return { from: PARTY_FROM(p), text: PARTY_SHORT(p, partyNames(isle, p), isle.day + 1), paysM: p.paysM, species: kindOf(isle, p), at: at && { area: at.area.id, pen: at.pen.id } }
+  const at = p.who.length ? standing(isle, p.who[0]!) : null, m = p.kind === 'sees' ? missingOf(isle, p) : null
+  const name = (who: number): string => standing(isle, who)?.pen.name ?? isle.bred.kin.find((k) => k.who === who)?.name ?? ''
+  return { from: PARTY_FROM(p), text: PARTY_SHORT(p, partyNames(isle, p), isle.day + 1), paysM: p.paysM, species: kindOf(isle, p), at: at && { area: at.area.id, pen: at.pen.id }, ...(m ? { missing: PARTY_MISSING(m, name, (id) => areaSpec(id).name.replace(/^The /, 'the ')) } : {}) }
 }
 
 /** What a day of the strip has of it: the days asked for, or the last one to do it by. */

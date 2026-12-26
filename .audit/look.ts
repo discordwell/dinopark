@@ -33,7 +33,7 @@ await driveBuild(1500, async (page, url) => {
     }, { tick: Number(tick), who: who!, step: Number(step ?? 3) })
     console.log(shot, said)
     const own = await page.evaluate(() => (window as { __run?: RunHooks }).__run!.keepsake())
-    if (own && !kept) { kept = true; writeFileSync(join(out, '99-keepsake.jpg'), Buffer.from(own.split(',')[1]!, 'base64')); console.log('keepsake', own.length) }
+    if (own && !kept) { kept = true; writeFileSync(join(out, '99-keepsake.jpg'), Buffer.from(own.url.split(',')[1]!, 'base64')); console.log('keepsake', own.says) }
     await page.screenshot({ path: join(out, `${String(++k).padStart(2, '0')}-${shot.replace(/:/g, '_')}.jpg`), type: 'jpeg', quality: 80 })
   }
 })

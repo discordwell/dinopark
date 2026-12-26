@@ -9,13 +9,13 @@ import { words } from '../front/words.ts'
 import { COMFORT } from '../../core/view/comfort.ts'
 import { isStopped } from '../front/stopped.ts'
 import { CONTROL_TICKS } from '../../core/data/control.ts'
-import { waitsFor, type Waits } from '../../core/control/crew.ts'
-import { CREW_CALLS, CREW_HIT, CREW_WAITS } from '../../core/view/controlWords.ts'
+import { aimsAt, waitsFor, type Waits } from '../../core/control/crew.ts'
+import { CREW_AIMS, CREW_CALLS, CREW_HIT, CREW_WAITS } from '../../core/view/controlWords.ts'
 import { giveOrder, resumeEscape, startEscape, stepEscape, type Fight } from '../../core/control/escape.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import { SITE_X, SITE_Y, type Spot } from '../../core/control/ground.ts'
 import { resultOf, type EscapeResult } from '../../core/control/result.ts'
-import { armed, loose, type Case, type Escape, type Order } from '../../core/control/state.ts'
+import { about, armed, loose, nobodyLeft, type Case, type Escape, type Order } from '../../core/control/state.ts'
 import { sideOf, xOf, yOf, type FbPark } from '../../core/frontback/park.ts'
 import type { Stage } from '../../gfx/stage.ts'
 import { drawnWhole } from '../tech/drawnWhole.ts'
@@ -71,7 +71,9 @@ const REACTS = 0.4
 const NEAREST = 2.75
 
 /** Seconds men wait before it says for what, seconds a runner keeps out of their reach before they say so, and how long that stands. */
-const WAITS = { shown: 1.2, outrun: 5, says: 9 } as const
+const WAITS = { shown: 1.2, outrun: 5, says: 9, shot: 2.6 } as const
+/** A shot of which it may be said that it is sure: in the rain none is. */
+const SURE_SHOT = 0.88
 /** When it is no small escape (R274): seconds into it that the first of ours is gone, the next ones after, when the picture goes, and when there is none. */
 const GOES = { first: 3, every: 0.45, breaks: 4.9, black: 6.3 } as const
 
@@ -385,6 +387,9 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
   }
   /** Since when each of them waits, on the screen's clock, and for what: said once it has lasted a moment, for they are often in reach again at the next step. */
   const idles = new Map<number, { readonly why: Waits; readonly since: number }>()
+  /** What was last said of a unit's shot, till when; and whether a sure one has been told of. */
+  const shots = new Map<number, { readonly text: string; readonly until: number }>()
+  let sureTold = false
   let outrun: { readonly unit: number; readonly until: number } | null = null, outran = false
   const waitsNow = (): ReadonlyMap<number, string> => {
     const out = new Map<number, string>()
@@ -398,6 +403,14 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
       out.set(u.id, why === 'far' ? CREW_WAITS.far[e.arms] : CREW_WAITS[why])
       const b = u.aim && 'beast' in u.aim ? e.beasts[u.aim.beast]! : null
       if (!outran && u.kind === 'team' && why === 'far' && b?.wild.nature === 'runner' && clock - since > WAITS.outrun) { outran = true; outrun = { unit: u.id, until: clock + WAITS.says } }
+    }
+    for (const u of e.units) {
+      if (!sureTold && u.kind === 'team') {
+        const at = aimsAt(e, u)
+        if (at?.unseen && at.chance >= SURE_SHOT && at.gait < 2) { sureTold = true; shots.set(u.id, { text: CREW_AIMS.sure, until: clock + WAITS.shot }) }
+      }
+      const said = shots.get(u.id)
+      if (said && clock < said.until && !out.has(u.id)) out.set(u.id, said.text)
     }
     // Men have no more to do with one whose dart is in: whoever of them stands nearest says what comes of it.
     for (const b of e.beasts) {
@@ -482,13 +495,15 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
         }
       } else if (beat === 'fight') {
         // Nothing loose any more and no hand on anything: what is left (the fetching, the walk home) runs by quickly.
-        calm = e.beasts.some(loose) || held !== null || chosen !== null ? 0 : calm + seconds
+        // Nor with nobody left to send and nobody to get out (day-4, D149: "a minute and a half with nothing left to do").
+        calm = nobodyLeft(e) && (e.evacuated || !e.guests.some(about)) ? calm + seconds : e.beasts.some(loose) || held !== null || chosen !== null ? 0 : calm + seconds
         acc += seconds * (calm > QUICK.after ? QUICK.rate : 1)
         while (acc >= 1 / CONTROL_TICKS && !e.over) {
           picture.before(e)
           stepEscape(e)
           picture.take(e.events, clock)
           sound.happenings(e, e.events)
+          for (const h of e.events) if (h.kind === 'shot') { if (h.hit) shots.delete(h.unit); else shots.set(h.unit, { text: CREW_AIMS.missed[h.gait], until: clock + WAITS.shot }) }
           acc -= 1 / CONTROL_TICKS
         }
         // Never under a hand that is holding something: the ground would slide away from where it points.

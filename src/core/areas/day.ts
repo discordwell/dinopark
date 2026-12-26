@@ -81,6 +81,8 @@ export const guns = (isle: Isle): Passed & { readonly paidM: number } => overRan
 
 /** What the island is held for, a day, besides the lease's share of what comes in: the lease, and the bank's of what is owed. */
 export const heldFor = (isle: Isle): number => (isle.town ? 0 : HOLD.leaseM) + isle.loanM * LOAN.dayShare
+/** What the lease's share of `inM` of one day comes to, besides what it takes at any rate, $M. */
+export const leaseShareOf = (isle: Isle, inM: number): number => (isle.town ? 0 : HOLD.leaseShare * Math.max(0, Math.min(inM, HOLD.richM) - HOLD.clearM) + HOLD.richShare * Math.max(0, inM - HOLD.richM))
 /** The lease's share of the next money in, `inM` having come in today. */
 export const leaseTakes = (isle: Isle, inM: number): number => (isle.town || inM < HOLD.clearM ? 0 : inM < HOLD.richM ? HOLD.leaseShare : HOLD.richShare)
 

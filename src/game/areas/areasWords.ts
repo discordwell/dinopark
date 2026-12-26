@@ -412,7 +412,10 @@ export const SAY = {
   guards: 'Guards, fences',
   guardsGo: 'Send them home',
   billsTake: (m: number, hour: number): string => `The bills at ${hour}:00 take ${money(m)}, more than this leaves`,
-  leaseIs: (m: number, share: number, over: number): string => `$${m}M, and ${Math.round(share * 100)}% of what comes in over $${over}M: it moves with every guest`,
+  leaseIs: (m: number, share: number, over: number, rich: number, more: number): string => `$${m}M, ${Math.round(share * 100)}% of what comes in over $${over}M, and ${Math.round(more * 100)}% over $${rich}M`,
+  /** Under the bills, once a day has brought so much that the lease has its share (day-4, D145, D150: $17M gone on an afternoon, "do not know where"); and by the assistant, the first time. */
+  leaseNow: 'The lease’s share',
+  leaseFirst: (over: number, share: number): string => `More than $${over}M has come in today. Of the rest ${Math.round(share * 100)}% goes to the lease, until we own the town.`,
   givenStands: 'It came with the island, and stays where it is.',
   crosses: (riders: number): string => (riders > 0 ? `It would cross the loop: ${riders} fewer ${riders === 1 ? 'rider' : 'riders'}` : 'It would cross the riding loop'),
   inView: (names: readonly string[]): string => `Those who come to see ${names.length > 2 ? `${names.slice(0, 2).join(', ')} and ${names.length - 2} more` : names.join(' and ')} would look at it`,
@@ -478,7 +481,9 @@ export const SAY = {
     known: (n: number, area: string): string => `${n} come the long way to ${area.replace(/^The /, 'the ')} for it.`,
   },
   feeds: (names: readonly string[]): string => (names.length ? `Feeds ${names.join(', ')}` : 'Feeds no one yet'),
-  loop: 'Click the way it goes, and end at the blue arch. Right-click takes a stretch back.',
+  loop: 'Out by the red arch and home by the blue. Click the way it goes. Right-click takes the last click back, Escape all of it.',
+  /** In the hand before the first click: he had laid it from the wrong side (day-4, D134). */
+  loopFrom: 'Out by the red arch, home by the blue',
   noWay: 'No way round. Right-click takes a stretch back',
   range: 'Drag over the ground to fence it in. Drag again beside it for more.',
   give: 'Drag over what the range should give back.',

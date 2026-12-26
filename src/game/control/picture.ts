@@ -4,7 +4,7 @@
  * the park cannot see is a ring about where it was last seen or heard, opening as time passes.
  */
 import { ARMS, CONTROL_TICKS, DRUG, HELI, KEEPERS, NOISE, TEAM, ticks } from '../../core/data/control.ts'
-import { coverFor, stopFor } from '../../core/control/crew.ts'
+import { aimsAt, coverFor, stopFor } from '../../core/control/crew.ts'
 import { far, footing, squareAt, underTrees, wayTo, type Spot } from '../../core/control/ground.ts'
 import { armed, inAir, loose, onFoot, weather, type Aim, type Beast, type Escape, type Happening, type Unit } from '../../core/control/state.ts'
 import type { Figure, FigureName, Figures } from './figures.ts'
@@ -12,6 +12,7 @@ import { clipSeconds, framesOf } from './figures.ts'
 import { LOOK, type Tint } from './look.ts'
 import { onScreen, type Lens } from '../../core/view/controlFrame.ts'
 import type { Standing } from './map.ts'
+import { GOES_HOME } from '../../core/view/controlWords.ts'
 import { GONE_PATH } from './bar.ts'
 
 type Ctx = CanvasRenderingContext2D
@@ -211,6 +212,23 @@ export function createPicture(numbers: ReadonlyMap<number, string>, lens: () => 
         ring(c, v, to, 5)
         c.lineWidth = 1.6 * ui
         c.stroke()
+      }
+
+      // ---- what they have before them: the line to it is whole while it stands, in strokes while it walks, in dots while it runs, as the chance goes (D129).
+      for (const u of e.units) {
+        const at = aimsAt(e, u)
+        if (!at || !at.beast.seen) continue
+        const p = onScreen(v, unitSpot(e, u, k), u.kind === 'helicopter' ? HIGH : 3), q = onScreen(v, lerp(`b${at.beast.id}`, at.beast.at, k), 3)
+        c.beginPath()
+        c.moveTo(p.x, p.y)
+        c.lineTo(q.x, q.y)
+        c.strokeStyle = rgba(at.arms === 'lethal' ? '#fff2c4' : LOOK.asleep, at.gait === 2 ? 0.6 : 0.85)
+        c.lineWidth = 2.2 * ui
+        c.lineCap = at.gait === 2 ? 'round' : 'butt'
+        c.setLineDash([[], [9 * ui, 6 * ui], [0.1, 7 * ui]][at.gait]!)
+        c.stroke()
+        c.setLineDash([])
+        c.lineCap = 'butt'
       }
 
       // ---- the hand: where a unit would go, and what it could reach from there.
@@ -430,6 +448,12 @@ export function createPicture(numbers: ReadonlyMap<number, string>, lens: () => 
         plate(c, b.name.toUpperCase(), { x: p.x, y: p.y - tall }, ui, b.fate === 'dead' ? LOOK.dim : loose(b) ? LOOK.out : LOOK.asleep, b.seen ? 1 : 0.7,
           // What it takes to stop it, and how much of it is in already.
           b.fate === null && (b.darts > 0 || b.rounds > 0) ? { of: b.rounds > 0 ? b.wild.rounds : b.wild.darts, n: b.rounds > 0 ? b.rounds : b.darts, colour: b.rounds > 0 ? '#fff2c4' : LOOK.asleep } : null)
+      }
+      // Beside one that goes home by itself: why.
+      for (const b of e.beasts) {
+        if (b.fate !== null || b.mood !== 'in' || !b.homeFor || !b.seen) continue
+        const p = onScreen(v, lerp(`b${b.id}`, b.at, k))
+        plate(c, GOES_HOME[b.homeFor].toUpperCase(), { x: p.x, y: p.y + 24 * ui }, ui, LOOK.asleep, 0.95)
       }
       if (shown) {
         const b = e.beasts[shown.beast]!
