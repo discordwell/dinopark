@@ -127,8 +127,8 @@ function skyShare(level: BreachLevel, player: PlayerState, over: number): number
 /** R232, R233: how much of you one animal's eyes have now: the share of you in view, and how near for its reach (0 at the edge, 1 at its nose); null when none. */
 export function eyesOn(level: BreachLevel, a: Actor, player: PlayerState, inReach: number): { readonly share: number; readonly near: number } | null {
   const d = distance(a.at, player.at)
-  // Ducked in a jeep: its steel is between them, but for whichever puts its head in.
-  if (player.jeep !== undefined && player.stance === 'crouch' && (d > JEEP.ducked.window || ((a.id as number) + (player.jeep.since as number)) % 2 === 1)) return null
+  // Ducked in a jeep: its steel is between them, but for a pair one of which puts its head in, and that is every second one.
+  if (player.jeep !== undefined && player.stance === 'crouch' && (d > JEEP.ducked.window || (((a.pack ?? a.id) as number) + (player.jeep.since as number)) % 2 === 1)) return null
   const over = feetOf(level, player) - feetOf(level, a)
   const reach = inReach * skyShare(level, player, over)
   const touching = d <= P.eyes.touchMetres && Math.abs(over) <= HEIGHTS.bite

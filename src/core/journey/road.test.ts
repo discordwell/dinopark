@@ -185,12 +185,12 @@ describe('a jeep that has stopped for good', () => {
       expect(j.now().breach.player.jeep).toBeUndefined()
     }
   })
-  it('has its steel between him and their eyes when he ducks, but for one in two of those that put their head in', () => {
+  it('has its steel between him and their eyes when he ducks, but for one pair in two, one of which puts its head in', () => {
     const j = beside()
     j.press()
     j.step({ crouch: true }, TICK_HZ)
     const { level, breach: b } = j.now(), you = { ...b.player, stance: 'crouch' as const }, up = { ...you, stance: 'walk' as const }, hunter = b.actors.find((a) => a.pack !== null)!
-    const at = (metres: number, id: number) => { const p = { x: you.at.x + metres, z: you.at.z }; return { ...hunter, id: id as ActorId, at: p, feet: topAt(level, p), facing: Math.PI / 2, mode: 'feeding' as const } }
+    const at = (metres: number, pack: number) => { const p = { x: you.at.x + metres, z: you.at.z }; return { ...hunter, pack: pack as typeof hunter.pack, at: p, feet: topAt(level, p), facing: Math.PI / 2, mode: 'feeding' as const } }
     expect(eyesOn(level, at(8, 0), up, 60), 'upright in it he is seen').not.toBeNull()
     for (const metres of [3.5, 8, 20]) for (const id of [0, 1]) expect(eyesOn(level, at(metres, id), you, 60), `${metres} m`).toBeNull()
     expect([0, 1].map((id) => eyesOn(level, at(2.4, id), you, 60) !== null).sort()).toEqual([false, true])
