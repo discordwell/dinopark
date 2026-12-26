@@ -107,7 +107,8 @@ export function strip(m: Cut, large: boolean) {
   for (let i = large ? -7 : -5; i <= (large ? 7 : 5); i++) flat(m, paper, i * 19, 0.19, 0, 10, 2)
 }
 
-export function plane(m: Cut, large: boolean) {
+/** `tail`: painted like an animal of his, the fin as its body and the band as its back (R395); else as it came. */
+export function plane(m: Cut, large: boolean, tail: readonly [string, string] = [red, gold]) {
   m.at(
     [0, 0, 0],
     0,
@@ -157,8 +158,8 @@ export function plane(m: Cut, large: boolean) {
         m.box(ink, s * 4, 1.7, -2, 2, 3.4, 3.5)
       }
       m.box(ink, 0, 2, 20, 1.6, 4, 3)
-      m.quad(red, [0, 10, -31], [0, 21, -32], [0, 21, -27], [0, 10, -15])
-      m.quad(gold, [0, 15, -31.6], [0, 17, -31.7], [0, 17, -22.7], [0, 15, -20.55])
+      m.quad(tail[0], [0, 10, -31], [0, 21, -32], [0, 21, -27], [0, 10, -15])
+      m.quad(tail[1], [0, 15, -31.6], [0, 17, -31.7], [0, 17, -22.7], [0, 15, -20.55])
     },
     large ? 1.32 : 1,
   )

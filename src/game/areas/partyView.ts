@@ -4,13 +4,18 @@
  * a day that is theirs. What they say is partyWords.ts's.
  */
 import type { SpeciesId } from '../../contract/park.ts'
+import { coatInk, type Coat } from '../../assets/looks/brochure/index.ts'
+import { natural } from '../../assets/looks/brochure/island/portraits.ts'
 import { glyph } from '../../assets/looks/brochure/ui/icons.ts'
+import { coatParts } from '../../core/data/coatMix.ts'
+import { bornCoat } from '../../core/data/genes.ts'
 import { lastDayOf, missingOf, partyOn, standing } from '../../core/areas/parties.ts'
-import { letterNow, type Isle, type Party } from '../../core/areas/state.ts'
+import { isDone } from '../../core/areas/setBy.ts'
+import { letterNow, type Isle, type Party, type PartyOutcome } from '../../core/areas/state.ts'
 import { areaSpec, type HeartId } from '../../core/data/areas.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
 import { W, penEnds, sideOf, xOf, yOf, type FbPark } from '../../core/frontback/park.ts'
-import { PARTY_COSTS, PARTY_FROM, PARTY_MISSING, PARTY_NO, PARTY_SAYS, PARTY_SHORT, PARTY_STANDS, PARTY_THERE, PARTY_YES, FRIENDS_STAND, type Counts, type Heads } from '../../core/view/partyWords.ts'
+import { PARTY_COSTS, PARTY_FROM, PARTY_MISSING, PARTY_NO, PARTY_SAYS, PARTY_SHORT, PARTY_STANDS, PARTY_THERE, PARTY_YES, CAME_TO_SEE, FRIENDS_STAND, type Counts, type Heads } from '../../core/view/partyWords.ts'
 import { MASON } from '../../core/view/momentWords.ts'
 import type { CalendarDay, OfferView } from '../../core/view/runView.ts'
 import { esc, moneyDelta } from '../builder/panels.ts'
@@ -31,7 +36,7 @@ export const stoneOffer = ({ stone }: Pick<Isle, 'stone'>): OfferView | null =>
 /** One who asks for a day, till he is told yes or no. */
 export function partyOffer(isle: Isle): OfferView | null {
   const p = isle.party
-  if (!p || p.kind === 'sees' || p.yes || p.by <= isle.day + 1) return null
+  if (!p || isDone(p) || p.yes || p.by <= isle.day + 1) return null
   const names = partyNames(isle, p)
   return { kind: p.kind, species: kindOf(isle, p), from: PARTY_FROM(p), says: PARTY_SAYS(p, names), costs: PARTY_COSTS(p, counts(isle)), yes: PARTY_YES(p), no: PARTY_NO(p) }
 }
@@ -46,10 +51,18 @@ export function partyNote(isle: Isle, p: Party): string {
 export interface PartyRow { readonly from: string; readonly text: string; readonly paysM: number; readonly species: SpeciesId | null; readonly at: { readonly area: HeartId; readonly pen: number } | null; /** What of it is not so yet. */ readonly missing?: string }
 export function partyRow(isle: Isle): PartyRow | null {
   const p = isle.party
-  if (!p || (p.kind !== 'sees' && !p.yes)) return null
-  const at = p.who.length ? standing(isle, p.who[0]!) : null, m = p.kind === 'sees' ? missingOf(isle, p) : null
+  if (!p || (!isDone(p) && !p.yes)) return null
+  const at = p.who.length ? standing(isle, p.who[0]!) : null, m = isDone(p) ? missingOf(isle, p) : null
   const name = (who: number): string => standing(isle, who)?.pen.name ?? isle.bred.kin.find((k) => k.who === who)?.name ?? ''
   return { from: PARTY_FROM(p), text: PARTY_SHORT(p, partyNames(isle, p), isle.day + 1), paysM: p.paysM, species: kindOf(isle, p), at: at && { area: at.area.id, pen: at.pen.id }, ...(m ? { missing: PARTY_MISSING(m, name, (id) => areaSpec(id).name.replace(/^The /, 'the ')) } : {}) }
+}
+
+/** The colours of the plane's tail, once the airline has the statue it asked for: that animal's body and its back, wherever it lives now; null: as it came. */
+export function tailOf(isle: Isle): readonly [string, string] | null {
+  const who = isle.parties?.findLast((p) => p.said === 'great:airline' && p.how === 'met')?.who[0], kin = who === undefined ? undefined : isle.bred.kin.find((k) => k.who === who)
+  if (who === undefined || !kin) return null
+  const pen = standing(isle, who)?.pen, { body, back } = coatParts(pen ? pen.coat : bornCoat(kin.genes)), ink = (c: string | null): string => (c && c in coatInk ? coatInk[c as Coat] : natural[kin.species])
+  return [ink(body), body === back ? '#fff5d5' : ink(back)]
 }
 
 /** What a day of the strip has of it: the days asked for, or the last one to do it by. */
@@ -64,6 +77,9 @@ export function partyMark(isle: Isle, day: number): CalendarDay['asked'] {
  * letter says, to either side of the platform, whose roof would hide them, along the whole fence: `from` metres from its middle, so far apart, in rows so deep.
  */
 const STAND = { from: 12, apart: 3.1, off: 2.3, row: 3, rows: 4, child: 0.76 } as const
+/** Whoever wrote for something he has set for them comes to look at it, that day and the next (R395). */
+const cameToSee = (isle: Isle): { readonly who: number; readonly nth: number; readonly came: NonNullable<ReturnType<typeof CAME_TO_SEE>> }[] =>
+  (isle.parties ?? []).slice(-3).flatMap((p: PartyOutcome, i) => { const came = p.how === 'met' && isle.day + 1 - p.day <= 1 && p.who.length ? CAME_TO_SEE(p.said) : null; return came ? [{ who: p.who[0]!, nth: i, came }] : [] })
 export function atTheRail(isle: Isle, area: HeartId, site: FbPark, time: number, open: boolean): Walker[] {
   const p = partyOn(isle), all: Walker[] = p?.kind === 'rail' ? along(isle, area, site, p.who[0]!, PARTY_STANDS(p), p.nth, time) : []
   for (const g of isle.given ?? []) {
@@ -71,6 +87,7 @@ export function atTheRail(isle: Isle, area: HeartId, site: FbPark, time: number,
     const heads = open && g.came && g.on === isle.day && g.who !== undefined && !(p?.kind === 'rail' && p.who[0] === g.who) ? FRIENDS_STAND(g) : null
     if (heads) all.push(...along(isle, area, site, g.who!, heads, g.nth + 1, time))
   }
+  if (open) for (const c of cameToSee(isle)) if (!(p?.kind === 'rail' && p.who[0] === c.who)) all.push(...along(isle, area, site, c.who, c.came.heads, c.nth + 3, time))
   return all
 }
 function along(isle: Isle, area: HeartId, site: FbPark, who: number, heads: Heads, nth: number, time: number): Walker[] {
@@ -88,7 +105,8 @@ function along(isle: Isle, area: HeartId, site: FbPark, who: number, heads: Head
 /** What is heard there, one thing after another, and where. */
 const SPEAKS = 4.2, RESTS = 9
 export function heardThere(isle: Isle, area: HeartId, site: FbPark, time: number): { readonly text: string; readonly x: number; readonly z: number } | null {
-  const p = partyOn(isle), at = p?.kind === 'rail' ? standing(isle, p.who[0]!) : null, lines = p ? PARTY_THERE(p) : [], t = time % (SPEAKS + RESTS)
+  const p = partyOn(isle), rail = p?.kind === 'rail' ? { who: p.who[0]!, lines: PARTY_THERE(p) } : null, came = rail ? null : cameToSee(isle).find((c) => standing(isle, c.who)?.area.id === area)
+  const at = rail || came ? standing(isle, (rail ?? came!).who) : null, lines = rail?.lines ?? came?.came.there ?? [], t = time % (SPEAKS + RESTS)
   const front = at && at.area.id === area ? penEnds(site.pens.find((q) => q.id === at.pen.id) ?? at.pen).front : -1
   if (!at || front < 0 || t > SPEAKS || !lines.length) return null
   return { text: lines[Math.floor(time / (SPEAKS + RESTS)) % lines.length]!(at.pen.name), x: ((front % W) + 0.5) * M, z: (yOf(front) + 0.5) * M }

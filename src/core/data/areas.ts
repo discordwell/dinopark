@@ -13,6 +13,7 @@
 import type { SpeciesId } from '../../contract/park.ts'
 import type { Turn } from '../frontback/park.ts'
 import type { HunterKind, PreyKind } from './island.ts'
+import type { SceneryKind } from './scenery.ts'
 // The hatchery's own numbers are the island's rules too: a save carries their stamp with the rest (save.ts).
 export { HATCHERY } from './hatchery.ts'
 export { BOARD, BREED, EGGS, LAB, MARKET, MEETS, NURSERY, ORDERS_MORE, ORDERS_ONE } from './breeding.ts'
@@ -484,6 +485,13 @@ export const PARTY = {
   first: 1, animals: 4, every: 2,
   /** What they want in turn: something of his to be seen as it is not seen now, a rail for a day, a quiet island. */
   turns: ['sees', 'rail', 'sees', 'quiet'],
+  /**
+   * From the second week on (R395) whoever writes for something set by his hand comes with the plane of this number, at noon, on any day after the last was over: the afternoons had nothing (D227). And a day given up
+   * where no letter counts pays so much over what it costs.
+   */
+  late: { plane: 1, quietM: 8 },
+  /** For a statue of the one beside the other, where both were to be seen together and he moves neither (D216): this share of what it pays. */
+  statue: 0.5,
   /** Seen: days to do it in, and what it pays over what the cheapest way to do it costs, $M; more for each guest there is. */
   sees: { days: 3, overM: 7, guestM: 0.035 },
   /** A rail for a day: what it pays, times what stays away with those who come for it, and a share of what the letter pays whose last day it is, or so much; and the fewest guests it may cost, or nobody asks. */
@@ -491,7 +499,44 @@ export const PARTY = {
   /** A quiet island: the share of those who are here that may be, for so many days; it pays what stays away, and this share of what the open letter pays. */
   quiet: { share: 0.75, days: 2, letter: 0.5 },
 } as const
-export type PartyKind = 'sees' | 'rail' | 'quiet'
+export type PartyKind = 'sees' | 'rail' | 'quiet' | 'sets'
+/**
+ * Letters that remember him (R395). "The same letter with a bigger number, the fourth of its kind. Looked at it, felt nothing" (day-4, who put the game away for good at the seventh);
+ * what all three players laughed at and did at once was the forty who came a third time to sing to the same animal. So from the second week on one letter more counts guests and no
+ * other does: the Book of Records', and that only once its number could be had. In the place of the rest come those he has done something for, about the same animal, and the three
+ * great houses that used to count, about his animals and his rides: each asks for something set by his own hand, and nothing of his has to be moved for it.
+ */
+export const LETTER_ONCE = {
+  /** The first day of the second week; and the share of its number that is here before the Book of Records writes. */
+  from: 8, share: 0.6,
+} as const
+export const SETS = {
+  /** How near a thing stands to a pen's fence to be by it, metres; and to the arrivals hall, where people come off the plane. */
+  byPenM: 36, byHallM: 130,
+  /** How far apart they are set where nobody has an eye for it: the scripted player, and the price. */
+  apartM: 18,
+  /** Days to do it in; what a letter of somebody he has met pays over its price, $M, and for each guest there is; the days after one was served that he writes again. */
+  days: 4, overM: 5, guestM: 0.02, after: 3,
+} as const
+/** What each asks for who writes a second time, by what he was the first (view/partyWords.ts has the letters): so many of a thing by the pen of the animal it was about. */
+export const AGAIN = {
+  'water:0': { piece: 'flowers', n: 8 }, 'water:1': { piece: 'statue', n: 1 }, 'water:2': { piece: 'bench', n: 2 },
+  'window:0': { piece: 'post', n: 1 }, 'window:1': { piece: 'topiary', n: 3 }, 'window:2': { piece: 'statue', n: 1 },
+  'rail:0': { piece: 'trees', n: 6 }, 'rail:1': { piece: 'flowers', n: 6 }, 'rail:2': { piece: 'fountain', n: 1 },
+  'loop:0': { piece: 'arch', n: 1 }, 'loop:1': { piece: 'bench', n: 2 }, 'loop:2': { piece: 'stall', n: 1 },
+  'day:0': { piece: 'statue', n: 1 }, 'day:1': { piece: 'lamp', n: 4 }, 'day:2': { piece: 'shade', n: 1 }, 'day:3': { piece: 'wall', n: 4 },
+  'quiet:0': { piece: 'trees', n: 6 },
+} as const satisfies Readonly<Record<string, { readonly piece: SceneryKind; readonly n: number }>>
+export type AgainKey = keyof typeof AGAIN
+/** The three great houses, in the order they write, and what each pays, $M, for as many guests as `at`: more for more, up to `most` times. */
+export const GREAT = {
+  television: { piece: 'lamp', n: 5, at: 'pen', paysM: 32 },
+  airline: { piece: 'statue', n: 1, at: 'landing', paysM: 30 },
+  cruise: { piece: 'ride', n: 1, at: 'pen', paysM: 38 },
+} as const satisfies Readonly<Record<string, { readonly piece: SceneryKind | 'ride'; readonly n: number; readonly at: 'pen' | 'landing'; readonly paysM: number }>>
+export type GreatKey = keyof typeof GREAT
+export const GREAT_PAYS = { at: 270, most: 1.8 } as const
+
 /** How somebody wants to see what is his: it and water out of one window, two out of one, two from one rail, or it from the saddle. */
 export type SeenHow = 'water' | 'window' | 'rail' | 'loop'
 /**

@@ -117,11 +117,12 @@ import type { Shelf } from '../builder/shelves.ts'
 import type { Held } from './areaStage.ts'
 import { PLANE, createAreasScene, type IslandView } from './areasScene.ts'
 import { PARTY_ENDS, PARTY_FROM, PARTY_GROUND, PARTY_HAND, PARTY_THANKS } from '../../core/view/partyWords.ts'
-import { atTheRail, heardThere, partyNames, partyNote, partyOffer, partyRow, stoneOffer } from './partyView.ts'
+import { atTheRail, heardThere, partyNames, partyNote, partyOffer, partyRow, stoneOffer, tailOf } from './partyView.ts'
 import { footOf, mountAreasUi, type Ask, type Inspect, type Tab, type Tool, type UiModel } from './areasUi.ts'
 import { ANIMAL_PLURAL, askerOf, FOR_TOWER, GUESTS_AT_ONCE, LETTER_FROM, PAID_BY, REFUSED, ROOM_SAYS, SAY, SIGHT_NAME, ROOMS_EMPTY, SAFER, STAMPED, THING, WINDOWS, WINDOW_WANTS, WISH_ASKED, wishMet } from './areasWords.ts'
 import { LOST_SAYS, lostNote, spotAt } from './lostUi.ts'
 import { createSeek } from './placeSeek.ts'
+import { isDone } from '../../core/areas/setBy.ts'
 import { createLastSet } from './lastSet.ts'
 import { createOwnCard, createOwnMoment, hisOwnIn, stillThere, type HisOwn } from './hisOwn.ts'
 import { huntersOf } from '../../core/areas/hatchery.ts'
@@ -526,7 +527,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         if (h.how === 'comes') {
           brought = { thing: 'letter', at: r.tick, looked: true }
           // One who asks for a day has a card of his own with two buttons, up till he is answered (partyView.ts partyOffer).
-          if (p.kind === 'sees') post({ html: partyNote(r.isle, p), seconds: 22, slows: true })
+          if (isDone(p)) post({ html: partyNote(r.isle, p), seconds: 22, slows: true })
           sound('ui.letter')
           break
         }
@@ -891,8 +892,10 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         case 'party': {
           const p = r.isle.party, at = partyRow(r.isle)?.at
           if (at) find(at.area, at.pen)
+          // What he is to set there is on the garden's shelf, and by the arrivals hall where people come off the plane.
+          if (p?.sets && p.sets.piece !== 'ride') { if (p.sets.at === 'landing') enter('landing'); inspect = null; tab = 'garden' }
           // And what he wrote is read again.
-          if (p?.kind === 'sees' && hud.empty()) hud.post({ html: partyNote(r.isle, p), seconds: 22, slows: true })
+          if (p && isDone(p) && hud.empty()) hud.post({ html: partyNote(r.isle, p), seconds: 22, slows: true })
           break
         }
         case 'flyer': if (doAct({ do: 'flyer', area })) { sound('island.crate'); const f = areaOf(r.isle, area)!.sky!.flyers.at(-1)!; inspect = { kind: 'flyer', id: f.id }; putDown() } break
@@ -1933,7 +1936,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     // Whoever has a rail for the day stands at it.
     const theirs = run && folk ? atTheRail(isle, active, run.park, clock, open) : []
     scene.frame({
-      seconds, life, areas: read.areas, forSale: forSale(), active: looking ?? active, full: isle.guests >= read.rooms - 1, skip: tool?.kind === 'move' && tool.from === active ? tool.id : -1, held: planting?.held ?? now.held, level: tool !== null, plane: flight(), open, crates: isle.crates,
+      seconds, life, areas: read.areas, forSale: forSale(), active: looking ?? active, full: isle.guests >= read.rooms - 1, skip: tool?.kind === 'move' && tool.from === active ? tool.id : -1, held: planting?.held ?? now.held, level: tool !== null, plane: flight(), tail: tailOf(isle), open, crates: isle.crates,
       also: going,
       about: run && !looking ? { ...seen, guests: theirs.length ? [...theirs, ...seen.guests] : seen.guests, poses, trains: lines.has(active) ? lines.now().trains() : [], out: r.escape?.area === active ? r.escape.case.pens : [] } : null,
     })

@@ -62,6 +62,8 @@ export interface AreasScene {
     readonly level: boolean
     /** Seconds of the first speed since the nearest landing, or before it (below nothing); null: no plane about. */
     readonly plane: number | null
+    /** The colours its tail wears, for an animal of his; absent: as it came. */
+    readonly tail?: readonly [string, string] | null
     /** By day the jeeps drive and the riders ride. */
     readonly open: boolean
     /** Seconds of the island's life in this frame: nothing while it stands. */
@@ -223,8 +225,18 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
   }
 
   // ---------------------------------------------------------------- what moves over the island: the plane, the jeeps
-  const plane = areaPiece('plane')
+  let plane = areaPiece('plane'), tailed = ''
   island.add(plane.root)
+  /** Its tail painted like the animal the airline wrote about (R395). */
+  const paintTail = (tail: readonly [string, string] | null): void => {
+    const is = tail?.join() ?? ''
+    if (is === tailed) return
+    plane.root.removeFromParent()
+    plane.dispose()
+    plane = areaPiece('plane', tail ? { tail } : {})
+    island.add(plane.root)
+    tailed = is
+  }
   const jeeps = Array.from({ length: 7 }, () => { const j = areaPiece('jeep'); island.add(j.root); return j })
   let clock = 0, lived = 0
   const lens = createIsoCamera()
@@ -328,8 +340,9 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
       drawWindow(stage, lens, a, box)
       for (const o of hidden) o.visible = true
     },
-    frame({ seconds, areas, forSale, active, full, skip, held, plane: flight, open, life, crates, about, also, level }) {
+    frame({ seconds, areas, forSale, active, full, skip, held, plane: flight, tail, open, life, crates, about, also, level }) {
       clock += seconds
+      paintTail(tail ?? null)
       lived += life
       shownNow = active
       const shown = [...areas, ...forSale]

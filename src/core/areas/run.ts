@@ -24,7 +24,7 @@ import { areaAct, type AreaAct, type AreaOutcome } from './acts.ts'
 import { asksNow } from './ask.ts'
 import { bigComes, bigSettled, morningAfterBig } from './bigOne.ts'
 import { broods } from './broods.ts'
-import { askable, guns, heldFor, leaseTakes, letterDue, lettersMet, night, wishesMet, type Passed } from './day.ts'
+import { askable, guns, heldFor, leaseTakes, letterDawn, letterDue, lettersMet, night, wishesMet, type Passed } from './day.ts'
 import { escapeOver, heldOn, isOut, talkOf } from './escapes.ts'
 import { givenComes } from './given.ts'
 import { lostHour } from './lost.ts'
@@ -32,7 +32,7 @@ import { ordersCome } from './orders.ts'
 import { readIsle, type AreaReading, type IsleReading } from './reading.ts'
 import { parted } from './names.ts'
 import { comeOn, partyDawn, partyDusk, partySees } from './parties.ts'
-import { partyComes } from './partyAsks.ts'
+import { partyComes, partyNoon } from './partyAsks.ts'
 import { stoneDawn } from './stone.ts'
 import { areaOf, mostEver, withArea, type Area, type Happened, type Isle } from './state.ts'
 import { areaRun, offersOf, setOut } from './walks.ts'
@@ -170,7 +170,9 @@ function plane(r: IsleRun): void {
   // What the night's herds did, or stood already when it was asked for this morning.
   take(r, wishesMet(r.isle))
   take(r, partySees(r.isle))
+  if (ofDay(r.tick) === NOON) take(r, partyNoon(r.isle))
 }
+const NOON = tickAt(ISLE_DAY.planes[PARTY.late.plane])
 
 /** Nightfall: the letter's date is judged, the night's beds go on the calendar. */
 function dusk(r: IsleRun): void {
@@ -206,7 +208,8 @@ function dawn(r: IsleRun): void {
     run.keepers = []
     run.nextParty = r.isle.day * 1000
   }
-  if (r.isle.letter.from === r.isle.day) r.isle = asksNow(r.isle)
+  r.isle = letterDawn(r.isle)
+  if (!r.isle.letter.waits && r.isle.letter.from === r.isle.day) r.isle = asksNow(r.isle)
   r.isle = askable(r.isle)
   // A wish that is met as it opens is thanked for and never asked: the groom asked for water by a loop that had it (day-2, 2026-12-25).
   take(r, wishesMet(r.isle))

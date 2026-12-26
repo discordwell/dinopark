@@ -3,13 +3,16 @@
  * quiet for two. Each is a thing of his given up for money, or a thing of his to be moved, and is said with what it costs him. Who writes and when is partyAsks.ts's; here is
  * what comes of it. All functions of the island alone.
  */
-import { PARTY, RIDE, type HeartId } from '../data/areas.ts'
+import { PARTY, RIDE, type HeartId, type SeenHow } from '../data/areas.ts'
 import { TOWER } from '../data/frontBack.ts'
-import { cheb, penEnds, sideOf, squareCells, xOf, yOf, type FbPen } from '../frontback/park.ts'
+import { CELL_WORLD_METRES as M } from '../data/scale.ts'
+import { middleOf } from '../frontback/pieces.ts'
+import { cellOf, cheb, penEnds, sideOf, squareCells, xOf, yOf, type FbPen } from '../frontback/park.ts'
 import { DAY_TICKS } from '../running/clock.ts'
 import type { Passed } from './day.ts'
-import { readIsle, type AreaReading, type IsleReading } from './reading.ts'
-import type { Area, Happened, Isle, Party } from './state.ts'
+import { readIsle, viewCells, type AreaReading, type IsleReading } from './reading.ts'
+import { isDone, isStatueOf, setBy } from './setBy.ts'
+import type { Area, Happened, Isle, Party, PartyOutcome } from './state.ts'
 
 /** One of his in its pen, and the area it stands in. */
 export interface Standing { readonly area: Area; readonly pen: FbPen }
@@ -25,10 +28,13 @@ export type Missing =
   | { readonly what: 'far'; readonly squares: number; readonly most: number }
   | { readonly what: 'window'; readonly has: number | null; readonly wants: number | 'water' }
   | { readonly what: 'loop'; readonly who: number }
-export function missingOf(isle: Isle, p: Pick<Party, 'who' | 'how'>): Missing | null {
+  /** So many of what he is to set there stand already. */
+  | { readonly what: 'sets'; readonly has: number; readonly n: number; readonly who: number }
+export function missingOf(isle: Isle, p: Pick<Party, 'who' | 'how' | 'sets'>): Missing | null {
   if (seenSo(isle, p)) return null
   const at = p.who.map((w) => standing(isle, w)), gone = at.indexOf(null)
   if (gone >= 0) return { what: 'crate', who: p.who[gone]! }
+  if (p.sets) return { what: 'sets', has: setNow(isle, p)!, n: p.sets.n, who: p.who[0]! }
   const [a, b] = at as Standing[]
   if (b && b.area !== a!.area) return { what: 'apart', who: p.who[1]!, area: b.area.id }
   if (p.how === 'loop') return { what: 'loop', who: p.who[0]! }
@@ -42,8 +48,26 @@ export function missingOf(isle: Isle, p: Pick<Party, 'who' | 'how'>): Missing | 
   return sees(a!.pen.id) ? { what: 'window', has: p.who[0]!, wants: p.who[1]! } : { what: 'window', has: sees(b!.pen.id) ? p.who[1]! : null, wants: p.who[0]! }
 }
 
+/** How many of what he is to set by it stand there; null where it is in no pen. */
+export const setNow = (isle: Isle, p: Pick<Party, 'who' | 'sets'>): number | null => { const at = standing(isle, p.who[0]!); return at && p.sets ? setBy(isle, at, p.sets) : null }
+/** How far a statue may stand from the rail or before the window it is to be seen from, for the other of the two: squares. */
+const STANDS_IN = 2
+/** A statue of the one stands where the other is seen, and he need move neither (D216: "I uproot nobody for a calendar"). */
+export function statueFor(isle: Isle, p: Pick<Party, 'who' | 'how'>): boolean {
+  if (p.who.length < 2 || (p.how !== 'rail' && p.how !== 'window')) return false
+  const [a, b] = p.who.map((w) => standing(isle, w))
+  if (!a || !b) return false
+  return ([[a, b], [b, a]] as const).some(([here, other]) => {
+    const cells = (here.area.site.decor ?? []).filter((d) => d.kind === 'statue' && isStatueOf(d, here.area, other)).map((d) => { const m = middleOf(d); return cellOf(Math.floor(m.x / M), Math.floor(m.z / M)) })
+    if (!cells.length) return false
+    if (p.how === 'rail') { const { front } = penEnds(here.pen); return front >= 0 && cells.some((c) => cheb(c, front) <= STANDS_IN) }
+    return readIsle(isle).areas.find((x) => x.area.id === here.area.id)!.resorts.some((r) => { if (!r.joined || !r.sees.includes(here.pen.id)) return false; const before = new Set(viewCells(r.resort)); return cells.some((c) => before.has(c)) })
+  })
+}
+
 /** Whether what they want to see stands so. */
-export function seenSo(isle: Isle, p: Pick<Party, 'who' | 'how'>): boolean {
+export function seenSo(isle: Isle, p: Pick<Party, 'who' | 'how' | 'sets'>): boolean {
+  if (p.sets) return (setNow(isle, p) ?? 0) >= p.sets.n
   const [a, b] = p.who.map((w) => standing(isle, w))
   if (!a || (p.who.length > 1 && (!b || b.area !== a.area))) return false
   if (p.how === 'rail') return oneRail(a.pen, b!.pen)
@@ -57,26 +81,45 @@ export const without = (read: IsleReading, row: { readonly area: AreaReading; re
 
 /** Its last day: of a quiet time the second of the two. */
 export const lastDayOf = (p: Pick<Party, 'kind' | 'by'>): number => p.by + (p.kind === 'quiet' ? PARTY.quiet.days - 1 : 0)
+/** What a letter was, to be remembered by: the great house or the one who wrote again; of a stranger's first, the way he asked and which of those he was. One he had met in the zoo is known by that. */
+export function wroteAs(p: Pick<Party, 'kind' | 'nth' | 'how' | 'friend' | 'said'>): PartyOutcome['said'] {
+  if (p.said || p.friend) return p.said
+  return p.kind === 'sees' ? `${p.how!}:${p.nth % VOICES.sees}` : p.kind === 'rail' ? `day:${p.nth % VOICES.rail}` : `quiet:${p.nth % VOICES.quiet}`
+}
+/** Which of those who ask this way writes next: nobody who has written, or null where all of them have. */
+export function nextWho(isle: Pick<Isle, 'parties'>, how: SeenHow | 'day' | 'quiet'): number | null {
+  const wrote = new Set((isle.parties ?? []).map((p) => p.said)), n = how === 'day' ? VOICES.rail : how === 'quiet' ? VOICES.quiet : VOICES.sees
+  for (let i = 0; i < n; i++) if (!wrote.has(`${how}:${i}`)) return i
+  return null
+}
+/** How many there are who ask each way (view/partyWords.ts). */
+export const VOICES = { sees: 3, rail: 4, quiet: 3 } as const
+
 function over(isle: Isle, p: Party, how: 'met' | 'missed' | 'no', said: 'met' | 'missed' | 'no' | 'not' = how): Passed {
   const { party: _, ...rest } = isle, happened: Happened[] = [{ kind: 'party', party: p, how: said }]
-  return { isle: { ...rest, cashM: isle.cashM + (how === 'met' ? p.paysM : 0), parties: [...(isle.parties ?? []), { kind: p.kind, day: isle.day + 1, how, who: p.who, ...(p.friend ? { friend: p.friend } : {}) }] }, happened }
+  return { isle: { ...rest, cashM: isle.cashM + (how === 'met' ? p.paysM : 0), parties: [...(isle.parties ?? []), { kind: p.kind, day: isle.day + 1, how, who: p.who, ...(p.friend ? { friend: p.friend } : {}), ...(wroteAs(p) ? { said: wroteAs(p)! } : {}) }] }, happened }
 }
 
 /** He says yes or no to one who asks for a day; null where nobody does, or he has said so. */
 export function answered(isle: Isle, yes: boolean): Isle | null {
   const p = isle.party
-  if (!p || p.kind === 'sees' || p.yes || p.by <= isle.day + 1) return null
+  if (!p || isDone(p) || p.yes || p.by <= isle.day + 1) return null
   return yes ? { ...isle, party: { ...p, yes: true } } : over(isle, p, 'no').isle
 }
 
 /** After every click, and as planes land: what they want to see stands so. */
-export const partySees = (isle: Isle): Passed => (isle.party?.kind === 'sees' && seenSo(isle, isle.party) ? over(isle, isle.party, 'met') : { isle, happened: [] })
+export function partySees(isle: Isle): Passed {
+  const p = isle.party
+  if (!p || !isDone(p)) return { isle, happened: [] }
+  if (seenSo(isle, p)) return over(isle, p, 'met')
+  return statueFor(isle, p) ? over(isle, { ...p, paysM: Math.round(p.paysM * PARTY.statue * 2) / 2, way: 'set' }, 'met') : { isle, happened: [] }
+}
 
 /** Nightfall: a day he gave is over and paid for, one nobody was told yes for is let go, and one that was to be seen by now is not. */
 export function partyDusk(isle: Isle): Passed {
   const p = isle.party, day = isle.day + 1
   if (!p) return { isle, happened: [] }
-  if (p.kind === 'sees') return day < p.by ? { isle, happened: [] } : over(isle, p, 'missed')
+  if (isDone(p)) return day < p.by ? { isle, happened: [] } : over(isle, p, 'missed')
   if (!p.yes) return day < p.by - 1 ? { isle, happened: [] } : over(isle, p, 'no')
   if (p.kind === 'rail' && !standing(isle, p.who[0]!)) return over(isle, p, 'missed', 'not')
   return day < lastDayOf(p) ? { isle, happened: [] } : over(isle, p, 'met')

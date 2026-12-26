@@ -3,7 +3,7 @@
  * one line under it, the THREAT needle over every area, and an animal's card. The words are areasWords.ts's.
  */
 import type { HeartId } from '../../core/data/areas.ts'
-import { ISLE_ESCAPE, LETTERS, MOVE_IN, areaSpec } from '../../core/data/areas.ts'
+import { ISLE_ESCAPE, LETTERS, MOVE_IN, areaSpec, type GreatKey } from '../../core/data/areas.ts'
 import { TOWER } from '../../core/data/frontBack.ts'
 import type { Genes } from '../../core/data/genes.ts'
 import { RUN_ESCAPE } from '../../core/data/running.ts'
@@ -14,7 +14,7 @@ import { hasHeldIn, nextOut, restOn, roadTo, talkOf, thenOut, threatOn, type Goe
 import { partyOn } from '../../core/areas/parties.ts'
 import { readIsle, type AreaReading, type IsleReading } from '../../core/areas/reading.ts'
 import { PARTY_FROM, PARTY_HAS, PARTY_QUIET } from '../../core/view/partyWords.ts'
-import { partyMark } from './partyView.ts'
+import { partyMark, partyRow } from './partyView.ts'
 import { comingTo, walkOf, type IsleRun } from '../../core/areas/run.ts'
 import { DAY_TICKS, hourAt } from '../../core/running/clock.ts'
 import { areaOf, letterNow, type Area, type Isle } from '../../core/areas/state.ts'
@@ -38,7 +38,10 @@ export const senderOf = (id: (typeof LETTERS)[number]['id']): Sender => ({ paper
 export interface IsleAsk { readonly party: 'founders'; readonly ask: number; readonly byDay: number }
 export function askOf(isle: Isle): { readonly strip: Strip; readonly ask: IsleAsk | null } {
   const l = letterNow(isle)
-  if (!l) return { strip: { paper: 'founders', mark: sealOf('council'), from: STRIP.done, says: LETTERS[isle.letter.open] ? STRIP.waitsSays : STRIP.doneSays, counts: STRIP.counts, byDay: null }, ask: null }
+  // With no letter that counts guests it is whoever else has written; and with nobody, that the day is his.
+  const p = l ? undefined : isle.party, row = p && partyRow(isle), house = p?.said?.startsWith('great:') ? (p.said.slice(6) as GreatKey) : null
+  if (row) return { strip: { paper: house ? PAPER[house] : 'tourism', mark: sealOf(house ?? 'council'), from: row.from, says: row.text.replace(/, by day \d+$/, ''), counts: STRIP.counts, byDay: p.by }, ask: null }
+  if (!l) return { strip: { paper: 'founders', mark: sealOf('council'), from: STRIP.done, says: LETTERS[isle.letter.open] && !isle.letter.waits ? STRIP.waitsSays : STRIP.doneSays, counts: STRIP.counts, byDay: null }, ask: null }
   return { strip: { ...senderOf(l.id), counts: STRIP.counts, byDay: isle.letter.by }, ask: { party: 'founders', ask: l.ask, byDay: isle.letter.by } }
 }
 

@@ -3,7 +3,7 @@
  * has answered letters or had guests enough and keeps animals that hunt (BIG_ONE), its day is settled, and it is the later the safer the island is (07 rule 17's form). It comes at
  * dusk, over the area where the command center stands. Nothing on the island's screens reads this but the clock.
  */
-import { BIG_ONE, HEARTS, LETTERS, MORNING, type HeartId } from '../data/areas.ts'
+import { BIG_ONE, HEARTS, MORNING, type HeartId } from '../data/areas.ts'
 import { WILD } from '../data/control.ts'
 import { leadsOut } from '../control/cases.ts'
 import type { Case } from '../control/state.ts'
@@ -34,8 +34,8 @@ export const hunters = (isle: Isle): number => isle.areas.reduce((n, a) =>
 export function ripe(isle: Isle): boolean {
   const built = isle.areas.filter((a) => builtIn(a) >= BIG_ONE.built)
   if (isle.day + 1 >= BIG_ONE.late && hunters(isle) >= BIG_ONE.hunters && built.some((a) => a.id === chairIn(isle))) return true
-  const grown = isle.letter.open >= BIG_ONE.letters || (isle.day >= BIG_ONE.from && mostEver(isle) >= BIG_ONE.guests)
-  return built.length >= BIG_ONE.areas && grown && (hunters(isle) >= BIG_ONE.hunters || isle.letter.open >= LETTERS.length)
+  const grown = isle.letter.decided.length >= BIG_ONE.letters || (isle.day >= BIG_ONE.from && mostEver(isle) >= BIG_ONE.guests)
+  return built.length >= BIG_ONE.areas && grown && (hunters(isle) >= BIG_ONE.hunters || isle.day + 1 >= BIG_ONE.late)
 }
 
 /** Days from the dawn it is ripe, more for the island's middling safety. */

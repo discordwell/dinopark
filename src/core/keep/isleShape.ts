@@ -2,13 +2,14 @@
 import type { IsleRun } from '../areas/run.ts'
 import type { StoneAsked } from '../areas/stone.ts'
 import {
-  NO_BROOD, type Area, type Bred, type Breed, type Brood, type Clutch, type Courting, type Crate, type Egg, type Flyer, type Friend, type Given, type Head, type Isle, type Jar, type Kin, type LetterOutcome, type Lookout, type Lost, type Night, type Nursery, type Order, type Party, type PartyOutcome, type Range,
-  type Resort, type Sky, type Want, type Young,
+  NO_BROOD, type Area, type Bred, type Breed, type Brood, type Clutch, type Courting, type Crate, type Egg, type FirstKey, type Flyer, type Friend, type Given, type Head, type Isle, type Jar, type Kin, type LetterOutcome, type Lookout, type Lost, type Night, type Nursery, type Order, type Party, type PartyOutcome, type Range,
+  type Resort, type Said, type Sky, type Want, type Young,
 } from '../areas/state.ts'
-import { HEART, WISHES, type HeartId, type LetterId, type PartyKind, type SpotId, type WishId } from '../data/areas.ts'
+import type { Sets } from '../areas/setBy.ts'
+import { AGAIN, GREAT, HEART, WISHES, type AgainKey, type GreatKey, type HeartId, type LetterId, type PartyKind, type SpotId, type WishId } from '../data/areas.ts'
 import type { Asked, Whom } from '../data/breeding.ts'
 import { FB_SPECIES } from '../data/frontBack.ts'
-import { SCENERY } from '../data/scenery.ts'
+import { SCENERY, type SceneryKind } from '../data/scenery.ts'
 import type { Furnished } from '../frontback/packing.ts'
 import type { HunterKind, PreyKind } from '../data/island.ts'
 import type { LineCrate } from '../frontback/lineAct.ts'
@@ -56,13 +57,17 @@ const bred = thing<Bred>({
 const heldThere = thing<NonNullable<Isle['holds']>[number]>({ area: heart, pen: num, tick: num, kind: caseKind, met: num })
 const wish: Shape<WishId> = oneOf<WishId>(...Object.values(WISHES).flatMap((all) => all.map((w) => w.id)))
 const letter = namesOf<LetterId>({ council: 1, tourism: 1, paper: 1, investors: 1, airline: 1, television: 1, cruise: 1, record: 1 })
-const partyKind = oneOf<PartyKind>('sees', 'rail', 'quiet')
+const partyKind = oneOf<PartyKind>('sees', 'rail', 'quiet', 'sets')
+const againKeys = Object.keys(AGAIN) as AgainKey[], said: Shape<Said> = oneOf<Said>(...againKeys.map((k): Said => `again:${k}`), ...(Object.keys(GREAT) as GreatKey[]).map((k): Said => `great:${k}`))
+/** Who wrote is only remembered: one nobody knows any more is nobody's to answer. */
+const wrote = str as Shape<Said | FirstKey>
+const sets = thing<Sets>({ piece: oneOf<Sets['piece']>('ride', ...(Object.keys(SCENERY) as SceneryKind[])), n: num, at: oneOf('pen', 'landing') })
 const friend = thing<Friend>({ kind: offerKind, nth: num })
-const party = thing<Party>({ friend: maybe(friend), kind: partyKind, nth: num, on: num, by: num, paysM: num, who: whole(num), how: maybe(oneOf('water', 'window', 'rail', 'loop')), way: maybe(oneOf('animal', 'resort', 'built')), costM: num, fewer: maybe(num), most: maybe(num), yes: flag })
+const party = thing<Party>({ friend: maybe(friend), kind: partyKind, nth: num, on: num, by: num, paysM: num, who: whole(num), how: maybe(oneOf('water', 'window', 'rail', 'loop')), sets: maybe(sets), said: maybe(said), ride: maybe(str), way: maybe(oneOf('animal', 'resort', 'built', 'set')), costM: num, fewer: maybe(num), most: maybe(num), yes: flag })
 export const isleShape: Shape<Isle> = thing<Isle>({
   seed: num, day: num, cashM: num, loanM: num, guests: num, planes: num, most: maybe(num), town: bool, areas: list(area), crates: list(priced(crate, (c) => FB_SPECIES[c.species].priceM), 'animal'), nextCrate: num, gondola: maybe(thing<LineCrate>(lineCrate)), drawings: maybe(list(drawing)),
-  letter: thing<Isle['letter']>({ open: num, by: num, late: bool, decided: list(thing<LetterOutcome>({ id: letter, day: num, how: oneOf('met', 'late', 'missed') })), from: maybe(num), ask: maybe(num), paysM: maybe(num) }),
-  stone: maybe(thing<StoneAsked>({ names: list(str), on: num, yes: flag })), party: maybe(party), parties: maybe(list(thing<PartyOutcome>({ kind: partyKind, day: num, how: oneOf('met', 'missed', 'no'), who: whole(num), friend: maybe(friend) }))),
+  letter: thing<Isle['letter']>({ open: num, by: num, late: bool, waits: flag, decided: list(thing<LetterOutcome>({ id: letter, day: num, how: oneOf('met', 'late', 'missed') })), from: maybe(num), ask: maybe(num), paysM: maybe(num) }),
+  stone: maybe(thing<StoneAsked>({ names: list(str), on: num, yes: flag })), party: maybe(party), parties: maybe(list(thing<PartyOutcome>({ kind: partyKind, day: num, how: oneOf('met', 'missed', 'no'), who: whole(num), friend: maybe(friend), said: maybe(wrote) }))),
   wishes: recordOf(namesOf<HeartId>(WISHES), num), order: maybe(recordOf(heart, list(wish))), asks: recordOf(heart, num), nights: list(thing<Night>({ day: num, beds: num, inM: num, outM: num })), shut: list(thing<Isle['shut'][number]>({ area: heart, pen: num, until: num })),
   talk: later(orNull(talk), null), met: list(caseKind), outs: num, holds: maybe(list(heldThere)), lastOut: later(orNull(thing<NonNullable<Isle['lastOut']>>({ area: heart, pen: num })), null), lastOver: num, big: orNull(thing<NonNullable<Isle['big']>>({ on: num, came: orNull(num) })), bred, gone: maybe(list(str)), lost: maybe(list(lost)), lostKeys: maybe(num),
   given: maybe(list(thing<Given>({ kind: offerKind, nth: num, species, name: str, who: maybe(num), on: num, came: flag }))),

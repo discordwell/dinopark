@@ -9,10 +9,13 @@ import { mayPair, screened } from '../../core/areas/hatchery.ts'
 import { openLooks, rowLaid, rowsAgainst, watchedNow, type Watched } from '../../core/areas/hideFrom.ts'
 import { readIsle, viewCells, windowSees } from '../../core/areas/reading.ts'
 import { lent } from '../../core/areas/site.ts'
+import { setNow, standing, statueFor } from '../../core/areas/parties.ts'
+import { countsOn, isDone } from '../../core/areas/setBy.ts'
 import { withStone } from '../../core/areas/stone.ts'
-import { areaOf, withArea, type Area, type Isle } from '../../core/areas/state.ts'
+import { areaOf, withArea, type Area, type Isle, type Party } from '../../core/areas/state.ts'
+import { PARTY_COUNTS, PARTY_FROM, PARTY_HAND, PARTY_VIOLET } from '../../core/view/partyWords.ts'
 import { SCENERY, SPOT, forLooks, type SceneryKind } from '../../core/data/scenery.ts'
-import { RESORT, type HeartId } from '../../core/data/areas.ts'
+import { PARTY, RESORT, type HeartId } from '../../core/data/areas.ts'
 import { FOR_LOOKS } from '../../core/view/gardenWords.ts'
 import { BROUGHT_TO } from '../../core/view/lineWords.ts'
 import type { Action } from '../../core/frontback/actions.ts'
@@ -136,6 +139,20 @@ export function createAreaGarden(overlay: HTMLElement, host: AreaGardenHost): Ar
     const name = more[0] && penById(area.site, more[0].view!.pen)?.name
     return (rooms = { area, decor: after.decor, washes: gold.length ? [{ cells: [...new Set(gold)], colour: '#ffb928', opacity: 0.85 }] : [], lines: name ? [`<span class="good">${esc(FOR_LOOKS.window(BROUGHT_TO[more[0]!.view!.kind]?.(name) ?? name, money(more.reduce((n, x) => n + x.m, 0))))}</span>`] : gold.length ? [FOR_LOOKS.gold] : [] })
   }
+  /** What the piece in hand is to whoever has written (R395): how many of those he asks for would stand there with it, and the ground on which it counts, in violet; or a statue that stands in for one of two. */
+  let letter: { readonly area: Area; readonly decor: FbPark['decor']; readonly party: Party; readonly lines: readonly string[]; readonly washes: readonly Wash[] } | null = null
+  const letterBy = (after: FbPark): NonNullable<typeof letter> | null => {
+    const isle = host.isle(), area = areaOf(isle, host.active())!, kind = hand.holding(), p = isle.party
+    if (!p || !kind || kind === 'take' || !isDone(p)) return null
+    if (letter?.area === area && letter.decor === after.decor && letter.party === p) return letter
+    const next = withArea(isle, { ...area, site: { ...area.site, ...(after.decor ? { decor: after.decor } : {}) } }), at = standing(isle, p.who[0]!), good = (t: string): string => `<span class="good">${esc(t)}</span>`
+    const out = (lines: readonly string[], cells: readonly number[] = []): NonNullable<typeof letter> => (letter = { area, decor: after.decor, party: p, lines, washes: cells.length ? [{ cells, colour: '#8f63d9', opacity: 0.3 }] : [] })
+    if (p.sets?.piece === kind && at) {
+      const ground = countsOn(isle, at, p.sets, area), has = setNow(next, p) ?? 0
+      return out(!ground.length ? [] : has > (setNow(isle, p) ?? 0) ? [good(PARTY_COUNTS(p, has))] : [esc(PARTY_VIOLET(p))], ground)
+    }
+    return out(kind === 'statue' && statueFor(next, p) && !statueFor(isle, p) ? [good(`${PARTY_HAND.does(PARTY_FROM(p))}: +${money(p.paysM * PARTY.statue)}`)] : [])
+  }
   /**
    * With something in hand that hides: who still sees whom through what is laid, a red line for each, and in violet the spots
    * that would shut the last of them (gold are those that hide the works from guests, gardenHand.ts). Both are of the ground
@@ -172,13 +189,13 @@ export function createAreaGarden(overlay: HTMLElement, host: AreaGardenHost): Ar
     frame(point, mpp) {
       const now = hand.frame(point)
       if (!now) { crosses(park(), [], mpp); return null }
-      const kin = nestsBy(now.after), windows = roomsBy(now.after), kind = hand.holding(), area = areaOf(host.isle(), host.active())!
+      const kin = nestsBy(now.after), windows = roomsBy(now.after), post = letterBy(now.after), kind = hand.holding(), area = areaOf(host.isle(), host.active())!
       const shut = kind && kind !== 'take' && isHides(kind) ? rowNow(area, kind) : null, open = shut?.who.length ? gapsBy(area, shut.who, now.after, mpp) : null
       const works = crosses(now.after, now.crossed, mpp)
       return {
         held: { entities: now.ghost, pieces: [] }, bad: now.lines.some((l) => l.bad),
-        washes: [...windows.washes, ...kin.washes, ...(shut?.rows.some((r) => r.length) ? [{ cells: [...new Set(shut.rows.flat())], colour: '#8f63d9', opacity: 0.95, metres: SPOT.metres }] : []), ...washesOf(now.marks)],
-        lines: [...now.lines.map((l) => (l.bad ? `<span class="bad">${esc(l.text)}</span>` : esc(l.text))), ...windows.lines, ...kin.lines, ...(open?.lines ?? [])], three: open?.root ?? works,
+        washes: [...(post?.washes ?? []), ...windows.washes, ...kin.washes, ...(shut?.rows.some((r) => r.length) ? [{ cells: [...new Set(shut.rows.flat())], colour: '#8f63d9', opacity: 0.95, metres: SPOT.metres }] : []), ...washesOf(now.marks)],
+        lines: [...(post?.lines ?? []), ...now.lines.map((l) => (l.bad ? `<span class="bad">${esc(l.text)}</span>` : esc(l.text))), ...windows.lines, ...kin.lines, ...(open?.lines ?? [])], three: open?.root ?? works,
       }
     },
     hide() {
