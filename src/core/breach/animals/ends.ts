@@ -9,7 +9,7 @@ import type { Tick } from '../../../contract/ids.ts'
 import type { BreachLevel } from '../../../contract/level.ts'
 import type { Does, End, EndLeg, PairMind, Prowling } from '../../../contract/prowl.ts'
 import { BINDING } from '../../data/ownHands.ts'
-import { PROWLERS, TEMPERS } from '../../data/prowl.ts'
+import { KNOWS_HIM as K, PROWLERS, TEMPERS } from '../../data/prowl.ts'
 import { TICK_HZ } from '../../data/scale.ts'
 import * as exact from '../../geom/exactMath.ts'
 import { distance, type Bounds, type Spot, type Vec2 } from '../../geom/vec2.ts'
@@ -158,6 +158,21 @@ export function goesBackTo(level: BreachLevel, m: PairMind, now: EndNow, dead: V
   return off_ === null || by === null ? null : begun({ ...m, knows: 'ending', since: now.tick }, 'mourns', gun, lead, 0, now.tick, { to: [off_, null], does: ['listens', 'listens'], quick: true, along: [by] })
 }
 
+/** Where he stands now, for one that goes up to him: his last steps; else where it found him. */
+const hisPlace = (level: BreachLevel, m: PairMind, now: EndNow): Spot => { const p = now.trail.at(-1)?.at, was = m.ends?.from; return p !== undefined && (was === undefined || distance(p, was) < 12) ? { x: p.x, z: p.z, y: groundAt(level, p) } : (was ?? spotOf(level, now.pair[0]!)) }
+/** Up to him, the other a little off. Null: it does not come to him from where it stands. */
+function upToHim(level: BreachLevel, lead: Actor, mate: Actor | undefined, him: Spot): Order | null {
+  const by = (a: Actor, metres: number, turn: number): Spot | null => { const p = off(him, yawOf(him, a.at) + turn, metres); return openNear(level, fitOf(a.kind), { ...p, y: groundAt(level, p) }, 1.8) }
+  // Not onto him, and not where something stands between them; straight up to him, or a little round.
+  const at = [0, 0.5, -0.5, 1, -1].map((turn) => by(lead, K.comesMetres, turn)).find((p): p is Spot => p !== null && distance(p, him) > 1.7 && distance(p, him) < K.comesMetres + 1.2 && wayBetween(level, hunter(lead), spotOf(level, lead), p, 6000)?.there === true)
+  return at === undefined ? null : { to: [at, mate === undefined ? null : by(mate, K.besideMetres, 0.5)], does: ['looks', 'looks'] }
+}
+/** 266 (knowsHim.ts): it knows him, and comes to look at him. */
+export function greets(level: BreachLevel, m: PairMind, now: EndNow, him: Spot): PairMind | null {
+  const order = upToHim(level, now.pair[0]!, now.pair[1], him)
+  return order === null ? null : begun({ ...m, knows: 'ending', since: now.tick }, 'greets', him, now.pair[0]!, 0, now.tick, order)
+}
+
 /** The next leg of an end; null: it is done, and they go home. */
 function goesOn(level: BreachLevel, m: PairMind, now: EndNow): Order | null {
   const e = m.ends!, { tick, pair } = now, lead = pair[0]!, mate = pair[1], next = e.leg + 1
@@ -173,6 +188,15 @@ function goesOn(level: BreachLevel, m: PairMind, now: EndNow): Order | null {
         return at === null ? null : { to: [at, mate === undefined ? null : beside(level, mate, at, e.from)], does: ['sniffs', 'looks'], quick: true, wide: true }
       }
       if (next === 4) { now.say(lead, 'sniff'); return stand(['sniffs', 'looks'], tick, PROWLERS.search.sniffSeconds) }
+      return null
+    }
+    case 'greets': {
+      const him = hisPlace(level, m, now)
+      // He has gone on meanwhile: after him, at a walk.
+      if (e.until === undefined && distance(him, lead.at) > K.comesMetres + 1.6) return next < K.tries ? upToHim(level, lead, mate, him) : null
+      if (e.until === undefined) { now.say(lead, 'contact'); return stand(['looks', 'looks'], tick, K.looksSeconds) }
+      if (e.does[0] === 'looks') { now.say(lead, 'sniff'); return stand(['sniffs', 'looks'], tick, K.sniffsSeconds) }
+      now.say(lead, 'contact')
       return null
     }
     case 'waits':
@@ -254,7 +278,7 @@ export function thinkEnds(level: BreachLevel, m: PairMind, now: EndNow): PairMin
   const done = e.until === undefined ? spent > 0 && (now.pair.every((a, i) => there(e, a, i)) || waited(e, now.pair, now.tick)) : now.tick >= e.until
   if (!done && spent < ticks(e.until === undefined ? E.legSeconds : 60)) return m
   const order = goesOn(level, m, now)
-  return order === null ? null : begun(m, e.how, e.from, now.pair[0]!, e.leg + 1, now.tick, order)
+  return order === null ? null : begun(m, e.how, e.how === 'greets' ? hisPlace(level, m, now) : e.from, now.pair[0]!, e.leg + 1, now.tick, order)
 }
 
 /** One tick of one of it; `walk` takes it a step down a way (prowl.ts `down`), `turn` turns it at its ease. */

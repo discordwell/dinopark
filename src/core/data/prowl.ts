@@ -299,6 +299,13 @@ export const PROWL_VOICES = {
 } as const
 
 /**
+ * 266 (animals/knowsHim.ts): what a pair does that finds him, has had him by it `times` before (within `byMetres` with nothing of him on its mind, and off again past `offMetres`; or after him and given him
+ * up), and has never heard his gun: it walks up to `comesMetres` from him, again where he has gone on, `tries` times at the most, its other `besideMetres` off; looks at him, has its nose at him; and goes.
+ * On its round after that it goes by him where he is in its way, `asideMetres` off, put aside no quicker than `backsMetres` a tick. Undo: `on` false.
+ */
+export const KNOWS_HIM = { on: true as boolean, asideMetres: 1.6, backsMetres: 0.09, byMetres: 14, offMetres: 24, times: 2, comesMetres: 2.7, besideMetres: 5, tries: 3, looksSeconds: 3.2, sniffsSeconds: 2.2 } as const
+
+/**
  * R386 (animals/temper.ts): what a pair does once it has had its blood, and what is left of one once one of it has fallen, by shares; each pair has one way and keeps it. `circle`: so far round where he is, by
  * his blood or where it last had him, so far on at each leg, so many legs; `waits`: it stands so long where he comes out, past the seconds in which it lets him be; `stays`: it runs so far first,
  * listens so long, stands so near the one that fell, and stays by it so long.

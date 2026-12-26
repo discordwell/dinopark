@@ -88,6 +88,8 @@ export type End = 'rounds' | 'returns' | 'calls' | 'lies' | 'trails' | 'gone'
 
 /** R386 (animals/temper.ts), a pair's own way after its bite, or after one of it has fallen: it stands where he has to come out; it goes round and round him; it comes back to the one that fell and stays by it. */
 export type OwnEnd = 'waits' | 'circles' | 'mourns'
+  /** 266 (animals/knowsHim.ts): it has gone by him before and nobody shot: it walks up to him, looks at him, has its nose at him, and goes. */
+  | 'greets'
 
 /** What a pair that leaves off does now: a leg of its end. `to`: where each goes (null: it stays); there it `does` that. Without `until` the leg is done once they are there. */
 export interface EndLeg {
@@ -165,6 +167,11 @@ export interface PairMind {
   readonly leads?: ActorId
   /** R372: it fled from his gun, and from this tick on it is back. */
   readonly back?: Tick
+  /**
+   * 266 (animals/knowsHim.ts): what it has had of him with no gun in it: how often it was by him, or after him, and is gone again (`times`); whether it is by him now (`by`); a shot of his it has heard, and
+   * then it is none of these any more (`shot`); and since when it has stood before him and knows him (`met`). Absent: nothing yet.
+   */
+  readonly his?: { readonly times: number; readonly by?: true; readonly shot?: true; readonly met?: Tick }
   /** 'ending': what it does now. */
   readonly ends?: EndLeg
   /** The last end of its own you could hear or see, and when: the newest of all the pairs' is not taken again next. */

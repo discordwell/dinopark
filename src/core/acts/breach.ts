@@ -13,6 +13,7 @@ import { doorstepOf, levelColliders } from '../../level/geometry.ts'
 import { bigOneHears, jobWakes, sirenWakes } from '../breach/animals/step.ts'
 import { packEventsOf, preyOf, stepPackAnimals } from '../breach/animals/pack.ts'
 import { standClear } from '../breach/animals/standClear.ts'
+import { goesAbout } from '../breach/animals/knowsHim.ts'
 import { stepQuiet } from '../breach/animals/quiet.ts'
 import { bigOneBody } from '../breach/animals/spawn.ts'
 import { droppedMetres, prowls, soundsOf } from '../breach/animals/prowl.ts'
@@ -346,7 +347,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     ...(waking || b.boarding !== undefined ? { helpless: true } : {}),
     ...(b.rooms !== undefined && b.useHeld && landingNow(level, b) !== 'kills' && usableOf(level, b)?.kind === 'wheel' ? { busy: true as const } : {}),
   }, b.fight, preyOf(b))
-  const cleared = { ...stepped, actors: standClear(level, b, player, stepped.actors) }
+  const cleared = { ...stepped, actors: standClear(level, b, player, goesAbout(b.prowl, player, b.actors, stepped.actors, b.tick)) }
   // R371: a large one that walks on shoulders him aside.
   const put = shouldered(level, b, { player, actors: cleared.actors, headline: cleared.headline }, b.tick, events), animals = { ...cleared, actors: put.actors, headline: put.headline }
   if (put.player !== player) b = { ...b, player: (player = put.player) }

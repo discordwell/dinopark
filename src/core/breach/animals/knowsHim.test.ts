@@ -1,0 +1,93 @@
+/** 266, 2026-12-26: what one who fires at nothing has of it: a pair that has been by him before comes up to him, looks at him, and goes; and what ends that. */
+import { describe, expect, it } from 'vitest'
+import { IDLE_INPUT, type Actor, type BreachState, type FirstPersonInput } from '../../../contract/breach.ts'
+import type { BreachAct } from '../../../contract/game.ts'
+import type { PairMind } from '../../../contract/prowl.ts'
+import { KNOWS_HIM } from '../../data/prowl.ts'
+import { TICK_HZ } from '../../data/scale.ts'
+import { add, distance, type Spot, type Vec2 } from '../../geom/vec2.ts'
+import { openNear } from '../../ground/ways.ts'
+import { groundAt } from '../../ground/world.ts'
+import { tickOf } from '../../ids.ts'
+import { oneNight, stepNight } from '../../testing/oneNight.ts'
+import { kept, knowsHim } from './knowsHim.ts'
+import { yawOf } from './prowlRounds.ts'
+
+const begun = ((): BreachAct => {
+  let act = oneNight('compact')
+  while (act.breach.opening !== null) act = stepNight(act).act
+  return { ...act, breach: { ...act.breach, doorSince: null } }
+})()
+const { level } = begun
+const spot = (p: Vec2): Spot => ({ x: p.x, z: p.z, y: groundAt(level, p) })
+const pack = level.prowl!.rounds.find((r) => r.pen === undefined && r.habit === 'rounds' && begun.breach.actors.filter((a) => a.pack === r.pack).length === 2)!.pack
+const mind = (a: BreachAct): PairMind => a.breach.prowl!.find((m) => m.pack === pack)!
+const nearest = (a: BreachAct): number => Math.min(...a.breach.actors.filter((x) => x.pack === pack && x.mode !== 'dead').map((x) => distance(x.at, a.breach.player.at)))
+
+/** He stands in the open, the pair ten metres before him and looking at him, all else gone; `his`: what it has had of him. */
+function before(his?: PairMind['his']): BreachAct {
+  const b = begun.breach, at = openNear(level, 'person', spot(add(level.prowl!.rounds.find((r) => r.pack === pack)!.home, { x: 0, z: 16 })), 12)!
+  let i = 0
+  const actors = b.actors.map((a): Actor => {
+    if (a.pack !== pack) return { ...a, at: { x: 5, z: 5 }, mode: 'dead' }
+    const p = openNear(level, 'small', spot({ x: at.x + 9 + i, z: at.z + 2 * i++ }), 3) ?? at, { prowl: _p, standoff: _s, ...rest } = a
+    return { ...rest, at: { x: p.x, z: p.z }, feet: p.y, facing: yawOf(p, at), mode: 'prowl', prowl: { does: 'listens', since: tickOf((b.tick as number) - 5) } }
+  })
+  const prowl = b.prowl!.map((m): PairMind => (m.pack !== pack ? m : { pack: m.pack, along: m.along, sure: 0, knows: 'unaware', since: b.tick, ...(his === undefined ? {} : { his }) }))
+  return { ...begun, breach: { ...b, actors, prowl, trail: [{ seq: 0, at: { x: at.x, z: at.z } }], player: { ...b.player, at: { x: at.x, z: at.z }, feet: at.y, stance: 'walk', yaw: yawOf(at, { x: at.x + 9, z: at.z }), underground: null, inside: null } } as BreachState }
+}
+interface Played { readonly act: BreachAct; readonly near: number; readonly came: boolean; readonly bitten: boolean; readonly said: readonly string[]; readonly stood: number }
+function play(from: BreachAct, seconds: number, how: (i: number, a: BreachAct) => Partial<FirstPersonInput> = () => ({})): Played {
+  let act = from, near = Infinity, came = false, bitten = false, stood = 0
+  const said: string[] = []
+  for (let i = 0; i < seconds * TICK_HZ && !bitten; i++) {
+    const s = stepNight(act, { ...IDLE_INPUT, ...how(i, act) })
+    act = s.act
+    near = Math.min(near, nearest(act))
+    came ||= mind(act).knows === 'coming'
+    bitten ||= s.events.some((e) => e.kind === 'hurt' || e.kind === 'guardSaves')
+    if (nearest(act) < KNOWS_HIM.comesMetres + 1.7) stood++
+    for (const e of s.events) if (e.kind === 'prowl' && e.pack === pack) said.push(e.what)
+  }
+  return { act, near, came, bitten, said, stood: stood / TICK_HZ }
+}
+const OFTEN = { times: KNOWS_HIM.times }
+/** Some steps to and fro, so that he is seen; then he stands. */
+const STEPS = (i: number): Partial<FirstPersonInput> => (i < 3 * TICK_HZ ? { moveX: i % 30 < 15 ? 1 : -1 } : {})
+
+describe('a pair that finds one who has never fired', () => {
+  it('hunts him the first time, as ever', () => {
+    const p = play(before(), 25, STEPS)
+    expect(p.came).toBe(true)
+  })
+  it('having been by him before comes up to him, stands before him, clicks, has its nose at him, and goes', () => {
+    const p = play(before(OFTEN), 45, STEPS)
+    expect([p.came, p.bitten]).toEqual([false, false])
+    expect(p.near).toBeLessThan(KNOWS_HIM.comesMetres + 1)
+    expect(p.stood).toBeGreaterThan(KNOWS_HIM.looksSeconds + KNOWS_HIM.sniffsSeconds - 1)
+    expect(p.said.join(' ')).toMatch(/contact.*sniff.*contact/)
+    expect(p.said).not.toContain('bark')
+    expect(nearest(p.act)).toBeGreaterThan(p.near + 3)
+  })
+  it('and lets him be from then on, also with him walking about before it', () => {
+    const p = play(play(before(OFTEN), 45, STEPS).act, 60, (i) => ({ moveZ: i % 120 < 60 ? 1 : -1 }))
+    expect([p.came, p.bitten]).toEqual([false, false])
+  })
+  it('is after him where he runs from it', () => {
+    const p = play(before(OFTEN), 25, (_i, a) => (mind(a).ends?.how === 'greets' && nearest(a) < 6 ? { moveZ: 1, sprint: true, yawDelta: _i % 30 === 0 ? Math.PI / 2 : 0 } : STEPS(_i)))
+    expect(p.came).toBe(true)
+  })
+  it('knows no one whose gun it has heard', () => {
+    expect(knowsHim({ his: { times: 9, shot: true } })).toBe(false)
+    const { breach: b } = before(OFTEN), m = b.prowl!.find((x) => x.pack === pack)!, two = b.actors.filter((a) => a.pack === pack), shot = (metres: number) => kept(m, m, two, b.player, { kind: 'shot', at: b.player.at, metres }, b.tick).his
+    expect(shot(60)).toEqual({ times: 0, shot: true })
+    expect(shot(4)?.shot, 'out of its hearing').toBeUndefined()
+  })
+  it('counts it when it goes by him and away again with nothing of him on its mind', () => {
+    const from = before(), b = from.breach, away = (m: number): BreachAct => ({ ...from, breach: { ...b, player: { ...b.player, stance: 'crouch', at: { x: b.player.at.x - m, z: b.player.at.z }, feet: groundAt(level, { x: b.player.at.x - m, z: b.player.at.z }) }, actors: b.actors.map((a) => (a.pack === pack ? { ...a, facing: a.facing + Math.PI } : a)) } })
+    const near = play(away(3), 0.2, () => ({ crouch: true })).act
+    expect(mind(near).his?.by).toBe(true)
+    const gone = play({ ...near, breach: { ...near.breach, player: away(30).breach.player } }, 0.2, () => ({ crouch: true })).act
+    expect(mind(gone).his).toEqual({ times: 1 })
+  })
+})

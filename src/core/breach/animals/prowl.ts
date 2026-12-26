@@ -15,7 +15,7 @@ import { PLAYER } from '../../data/breach.ts'
 import { PASSES } from '../../data/stirs.ts'
 import { ALONGSIDE, ON_HIGH } from '../../data/ownNight.ts'
 import { FODDER } from '../../data/animals.ts'
-import { PROWLERS } from '../../data/prowl.ts'
+import { KNOWS_HIM, PROWLERS } from '../../data/prowl.ts'
 import { HATCH_WATCH, KEEPER_EARS, PEN_WAYS } from '../../data/room.ts'
 import { HEIGHTS } from '../../data/ground.ts'
 import { TICK_HZ, TICK_SECONDS } from '../../data/scale.ts'
@@ -34,7 +34,8 @@ import { aloft } from '../aloft.ts'
 import { overTheSide } from '../cabin.ts'
 import { hearsFar, onHigh } from '../train.ts'
 import { followTrains, runOn } from './alongside.ts'
-import { endOn, goesBackTo, lastEnd, leavesOff, ownWay, thinkEnds, type EndNow } from './ends.ts'
+import { kept, knowsHim, takesHim } from './knowsHim.ts'
+import { endOn, goesBackTo, greets, lastEnd, leavesOff, ownWay, thinkEnds, type EndNow } from './ends.ts'
 import { temperOf } from './temper.ts'
 import { followCables, followOn } from './follows.ts'
 import { goesShy, hisBack, homeRound, mindsGun, pressesOn, seesDead, shyOn, thinkShy } from './gunshy.ts'
@@ -198,7 +199,7 @@ export function thinkProwl(level: BreachLevel, input: AnimalTickInput, minds: re
     const lit = inLight || (!hidden && pair.some((a) => shoneOn(input.beam, player.at, a.at)))
     const now = stepMind(level, input, m, pair, { player, speed, hidden, inLight: lit, eyes, events, sounds, loud, called: called.get(m.pack), felled, last, other })
     if (now.ended?.at === input.tick) last = now.ended.how
-    return now
+    return kept(m, now, pair, player, loud, input.tick)
   })
   // One alone has called: the nearest calm pair answers, and comes over to it.
   for (const m of next) {
@@ -315,7 +316,9 @@ function stepMind(level: BreachLevel, input: AnimalTickInput, m: PairMind, pair:
   const coming = m.knows === 'coming'
   const reach = reachOf(player, now.inLight, now.speed < 0.4, coming)
   let best: { readonly a: Actor; readonly rate: number } | null = null
-  if (!hidden) {
+  // 266: it has stood before him and knows him: it goes about its night with him in it, but where he runs.
+  const known = m.his?.met !== undefined && knowsHim(m) && player.stance !== 'sprint' && !coming
+  if (!hidden && !known) {
     for (const a of pair) {
       const seen = eyesOn(level, a, player, reach)
       if (seen === null) continue
@@ -333,7 +336,7 @@ function stepMind(level: BreachLevel, input: AnimalTickInput, m: PairMind, pair:
   const ear = asleep ? P.ears.sleeps : eating ? P.ears.eats : 1
   let heard: { readonly s: MadeSound; readonly share: number } | null = null
   // A pen's sleeper, or one at its kill, stirs before it wakes: what it hears is stepPens' (holders.ts).
-  if (!asleepIn) for (const s of now.sounds) {
+  if (!asleepIn && !known) for (const s of now.sounds) {
     if (s.kind === 'shot' || s.kind === 'horn') continue
     const share = Math.min(...pair.map((a) => distance(a.at, s.at))) / (s.metres * ear)
     if (share <= 1 && (heard === null || share < heard.share)) heard = { s, share }
@@ -417,8 +420,18 @@ function stepMind(level: BreachLevel, input: AnimalTickInput, m: PairMind, pair:
   if (learned !== undefined && !hidden && player.stance !== 'sprint' && m.knows !== 'guarding' && m.knows !== 'following') {
     if (best !== null && sure >= P.learns.sure && !(distance(best.a.at, player.at) <= P.learns.inMetres && walksStraight(netOf(level), HUNTER(best.a.kind), spotOf(level, best.a), here))) return liesForHim(tick, at, pair, you, player, stands)
   }
+  // 266: on its way up to him, or before him: what he does with his feet it lets be, unless he runs.
+  if (m.knows === 'ending' && m.ends!.how === 'greets') {
+    const lead = pair.find((a) => a.id === m.ends!.lead) ?? pair[0]!
+    if (player.stance === 'sprint' && !hidden && distance(lead.at, player.at) < P.hunt.runHeardMetres) return onHim(calmed(m), lead, lead, lead.id)
+    return thinkEnds(level, m, endNow(m.ends!.lead)) ?? { ...calmed(m), knows: 'givingUp', since: tick }
+  }
   const settled = m.knows === 'searching' || (m.knows === 'curious' && (tick as number) - (m.since as number) >= ticks(P.sure.leastSeconds))
   if (best !== null && sure >= 1 - EPSILON && settled) {
+    const takes = pen !== null ? null : takesHim(m, player), up = takes === 'greets' ? greets(level, at, endNow(best.a.id), you) : null
+    if (up !== null) return up
+    // Where it does not come up to him from here it has had its look at him from where it stands.
+    if (takes !== null) return { ...goes(at, best.a, 'letsGo'), his: { ...m.his!, met: m.his!.met ?? tick } }
     say(events, m, best.a, 'bark')
     const { until: _u, stands: _s, visits: _v, guards: _g, ends: _e, leads: _l, ...rest } = at
     return { ...rest, knows: 'coming', since: tick, senser: best.a.id, sure: 1 }
@@ -450,8 +463,8 @@ function stepMind(level: BreachLevel, input: AnimalTickInput, m: PairMind, pair:
         const { up: _up, ...lies } = at
         return { ...lies, knows: 'unaware', since: tick, lay: tick }
       }
-      if (m.knows === 'givingUp') return resting(level, round, at, pair, tick)
-      return learned !== undefined && at.back !== undefined && tick >= at.back && !hidden ? comesBack(level, at, pair[0]!, here, tick) : onRound(level, round, at, pair, tick, events)
+      if (m.knows === 'givingUp') return resting(level, round, at, pair, tick, known ? player.at : undefined)
+      return learned !== undefined && at.back !== undefined && tick >= at.back && !hidden ? comesBack(level, at, pair[0]!, here, tick) : onRound(level, round, at, pair, tick, events, known ? player.at : undefined)
     }
     case 'curious': {
       if (heard !== null && (strong || (tick as number) - (m.since as number) > ticks(1)) && !beyond) return searching(tick, at, spot(heard.s.at), pair, events)
@@ -529,13 +542,15 @@ function awayFrom(level: BreachLevel, a: Actor, you: Vec2, pen: Bounds | null): 
 }
 
 /** Walking back: once the first of the pair is on its round, or home, it is on its round again. */
-function resting(level: BreachLevel, round: ProwlRound, m: PairMind, pair: readonly Actor[], tick: Tick): PairMind {
+function resting(level: BreachLevel, round: ProwlRound, m: PairMind, pair: readonly Actor[], tick: Tick, about?: Vec2): PairMind {
   const first = pair[0]!
   if (pair.some((a) => offNow(a, m, tick))) return m
   const along = walksRound(round, m) ? nearestAlong(round.ring, spotOf(level, first)) : 0
   const to = walksRound(round, m) ? slotOf(round, along, 0) : homeSpot(level, round, first, tick)
-  return distance(first.at, to) <= 1.5 ? { ...m, knows: 'unaware', since: tick, along } : m
+  return distance(first.at, to) <= 1.5 + byHim(to, about) ? { ...m, knows: 'unaware', since: tick, along } : m
 }
+/** 266: by how much farther off a place on its way counts as reached where he stands on it, `about` whom one goes that knows him (knowsHim.ts goesAbout). */
+const byHim = (place: Vec2, about: Vec2 | undefined): number => (about !== undefined && distance(place, about) < KNOWS_HIM.asideMetres + 1.2 ? 2 * KNOWS_HIM.asideMetres : 0)
 
 /** Where one of a pair that eats or sleeps has its place. */
 function homeSpot(level: BreachLevel, round: ProwlRound, a: Actor, tick: Tick): Spot {
@@ -549,7 +564,7 @@ function homeSpot(level: BreachLevel, round: ProwlRound, a: Actor, tick: Tick): 
 }
 
 /** On its round: the first one's place on it moves on while it keeps up with it, and stops at each place. */
-function onRound(level: BreachLevel, round: ProwlRound, m: PairMind, pair: readonly Actor[], tick: Tick, events: BreachEvent[]): PairMind {
+function onRound(level: BreachLevel, round: ProwlRound, m: PairMind, pair: readonly Actor[], tick: Tick, events: BreachEvent[], about?: Vec2): PairMind {
   if (m.visits !== undefined) return visiting(m, m.visits, pair, tick, events)
   if (!walksRound(round, m)) return m
   if (m.stands !== undefined) {
@@ -558,7 +573,8 @@ function onRound(level: BreachLevel, round: ProwlRound, m: PairMind, pair: reado
     return rest
   }
   const first = pair[0]!
-  if (distance(first.at, slotOf(round, m.along, 0)) > 1) return m
+  const slot = slotOf(round, m.along, 0)
+  if (distance(first.at, slot) > 1 + byHim(slot, about)) return m
   const step = paceOf(round) * TICK_SECONDS
   const on = m.along + step
   const place = round.places.findIndex((p) => (p.along > m.along + EPSILON && p.along <= on + EPSILON) || (p.along + round.metres > m.along + EPSILON && p.along + round.metres <= on + EPSILON))
