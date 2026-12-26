@@ -1,0 +1,86 @@
+/**
+ * How the fights of a night end, as one who is in them would tell it (R386; playtest far-7: "The fights that all go the same way. One falls, the others run. They bite once and walk off ... it leaned toward the
+ * shooting gallery I leave games for"). Told by what the animals are seen to do in the half minute after, never by what the rules call it.
+ *
+ *   node tools/play/fights.ts <sneak|shoot|run|clever> <seed> [minutes=120]          one night, a row of JSON
+ *   node tools/play/fights.ts --table FILE ...                                       those rows as a table
+ *
+ * After a bite, the pair that bit; after one has fallen to his gun, whoever of its pair is left:
+ *   on him     bites him, or springs at him, again within twelve seconds
+ *   comes back goes off, twelve metres and more, and is within nine of him again
+ *   goes round is seen from another side: goes half way round him and more, no farther off than twenty-four
+ *   waits      stands or lies within twenty-four metres of him, eight seconds and more
+ *   by the dead stands within four metres of the one that fell, five seconds and more
+ *   goes       goes off and is not near him again
+ * `same`: how often one ending is the same as the one before it that night. ISLES: the folder the islands are kept in.
+ */
+import { readFileSync } from 'node:fs'
+import type { BreachAct, GameEvent } from '../../src/contract/game.ts'
+import { TICK_HZ } from '../../src/core/data/scale.ts'
+import { distance, type Vec2 } from '../../src/core/geom/vec2.ts'
+import { playNight } from './ways.ts'
+
+const ENDINGS = ['on him', 'comes back', 'goes round', 'waits', 'by the dead', 'goes'] as const
+type Ending = (typeof ENDINGS)[number]
+interface Watch { readonly after: 'bite' | 'fall'; readonly pack: number; readonly from: number; readonly fell?: Vec2; readonly leg: string; far: number; turned: number; bearing: number | null; still: number; at: Vec2 | null; byDead: number; back: boolean; again: boolean; sure: boolean }
+const LONG = 30 * TICK_HZ
+
+function told(w: Watch): Ending {
+  if (w.again) return 'on him'
+  if (w.byDead >= 5 * TICK_HZ) return 'by the dead'
+  if (w.back) return 'comes back'
+  if (Math.abs(w.turned) >= Math.PI) return 'goes round'
+  if (w.still >= 8 * TICK_HZ) return 'waits'
+  return 'goes'
+}
+
+function night(way: string, seed: number, minutes: number): object {
+  const open: Watch[] = [], ends: { readonly after: 'bite' | 'fall'; readonly how: Ending; readonly pack: string }[] = []
+  const close = (w: Watch): void => { ends.push({ after: w.after, how: told(w), pack: `${w.leg}:${w.pack}` }) }
+  let was: BreachAct | null = null
+  const watch = (act: BreachAct, events: readonly GameEvent[], tick: number): void => {
+    const b = act.breach, leg = act.journey!.leg.kind === 'area' ? act.journey!.leg.area : `road${act.journey!.seen.length}`, you = b.player.at
+    if (was !== null && was.level !== act.level) for (const w of open.splice(0)) close(w)
+    for (const e of events as readonly { readonly kind: string; readonly by?: unknown; readonly actor?: number }[]) {
+      const by = e.kind === 'hurt' || e.kind === 'guardSaves' ? e.by : e.kind === 'actorDown' && e.by === 'you' ? e.actor : undefined, a = typeof by === 'number' ? b.actors[by] : undefined
+      if (a === undefined || a.pack === null) { if (e.kind === 'reloaded') open.length = 0; continue }
+      const pack = a.pack as number, had = open.findIndex((w) => w.pack === pack)
+      if (e.kind === 'actorDown' && !b.actors.some((x) => x.pack === a.pack && x.mode !== 'dead')) { if (had >= 0) open.splice(had, 1); continue }
+      // Bitten again while it is watched: that is how the last one ended.
+      if (had >= 0) { const w = open[had]!; if (e.kind !== 'actorDown' && tick - w.from < 12 * TICK_HZ) w.again = true; if (tick - w.from > TICK_HZ) { close(w); open.splice(had, 1) } else continue }
+      open.push({ after: e.kind === 'actorDown' ? 'fall' : 'bite', pack, from: tick, ...(e.kind === 'actorDown' ? { fell: a.at } : {}), leg, far: 0, turned: 0, bearing: null, still: 0, at: null, byDead: 0, back: false, again: false, sure: false })
+    }
+    for (let i = open.length - 1; i >= 0; i--) {
+      const w = open[i]!, near = b.actors.filter((x) => (x.pack as number | null) === w.pack && x.mode !== 'dead').map((x) => ({ x, d: distance(x.at, you) })).sort((p, q) => p.d - q.d)[0]
+      if (near === undefined || b.player.underground !== null || b.player.inside !== null) { if (tick - w.from > 6 * TICK_HZ) close(w); open.splice(i, 1); continue }
+      if (near.x.mode === 'leap' && tick - w.from > 2 * TICK_HZ && tick - w.from < 12 * TICK_HZ) w.again = true
+      w.far = Math.max(w.far, near.d)
+      if (w.far >= 12 && near.d <= 9) w.back = true
+      if (near.d <= 24) {
+        const now = Math.atan2(near.x.at.z - you.z, near.x.at.x - you.x)
+        if (w.bearing !== null) w.turned += Math.atan2(Math.sin(now - w.bearing), Math.cos(now - w.bearing))
+        w.bearing = now
+        w.still = w.at !== null && distance(w.at, near.x.at) < 0.02 ? w.still + 1 : w.still
+      } else w.bearing = null
+      w.at = near.x.at
+      if (w.fell !== undefined && b.actors.some((x) => (x.pack as number | null) === w.pack && x.mode !== 'dead' && distance(x.at, w.fell!) < 4)) w.byDead++
+      if (tick - w.from >= LONG) { close(w); open.splice(i, 1) }
+    }
+    was = act
+  }
+  const r = playNight(seed, 16, way as Parameters<typeof playNight>[2], minutes, () => {}, undefined, undefined, undefined, watch) as { ended: string | null; hurts: number; again: number; minutes: number; fired: number; hit: number; downAll: number }
+  return { way, seed, ended: r.ended, minutes: r.minutes, bites: r.hurts, again: r.again, fired: r.fired, down: r.downAll, ends }
+}
+
+const args = process.argv.slice(2)
+if (args[0] === '--table') {
+  const rows = args.slice(1).flatMap((f) => readFileSync(f, 'utf8').split('\n').filter((l) => l.startsWith('{')).map((l) => JSON.parse(l) as { way: string; seed: number; bites: number; again: number; fired: number; ended: string | null; ends: { after: string; how: Ending }[] }))
+  for (const way of [...new Set(rows.map((r) => r.way))]) {
+    const of = rows.filter((r) => r.way === way), n = of.length, sum = (f: (r: (typeof of)[number]) => number): number => of.reduce((s, r) => s + f(r), 0)
+    console.log(`${way}, ${n} nights: bites ${(sum((r) => r.bites) / n).toFixed(2)} a night, begins again ${sum((r) => r.again)} times in ${of.filter((r) => r.again > 0).length} nights, shots ${(sum((r) => r.fired) / n).toFixed(1)}, ended other than by the town ${of.filter((r) => r.ended !== 'town' && r.ended !== 'evacuated' && r.ended !== 'escaped').length}`)
+    for (const after of ['bite', 'fall']) {
+      const all = of.flatMap((r) => r.ends.filter((e) => e.after === after)), pairs = of.flatMap((r) => { const l = r.ends.filter((e) => e.after === after); return l.slice(1).map((e, i) => e.how === l[i]!.how) })
+      console.log(`  after a ${after} (${all.length}): ${ENDINGS.map((h) => `${h} ${((100 * all.filter((e) => e.how === h).length) / Math.max(1, all.length)).toFixed(0)} %`).join(', ')}; the same as the last one ${((100 * pairs.filter(Boolean).length) / Math.max(1, pairs.length)).toFixed(0)} % of ${pairs.length}`)
+    }
+  }
+} else console.log(JSON.stringify(night(args[0] ?? 'sneak', Number(args[1] ?? 1), Number(args[2] ?? 120))))

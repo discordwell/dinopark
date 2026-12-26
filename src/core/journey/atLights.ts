@@ -11,6 +11,7 @@ import { AT_LIGHTS as L, MARK_BOARD, MARK_NAMES, ROAD_LIES, type LampedMark } fr
 import { add, distance, scale, sub, type Vec2 } from '../geom/vec2.ts'
 import * as exact from '../geom/exactMath.ts'
 import { gapTo } from '../geom/shapes.ts'
+import { groundOf, surfaceAt } from '../land/ground.ts'
 import { isStair } from '../land/stair.ts'
 import { createRng, type Rng } from '../rng.ts'
 import type { LandEnds } from './landEnds.ts'
@@ -38,12 +39,15 @@ export function atLights(spec: RoadSpec, lies: Lies, ends: LandEnds, land: LandL
   }
   const open = (p: Vec2, by: LandStand): boolean => ends.inside(p) > L.room && offRoad(p) > ROAD_LIES.half + L.room && land.stands.every((s) => s === by || distance(s.at, p) > reach(s) + L.room) && taken.every((k) => distance(k.at, p) > k.radius + 0.4)
     && sunk.every((w) => offLine(w.line, p).d > w.half + 0.5) && land.lamps.every((l) => distance(l.at, p) > L.room) && land.runs.every((r) => gapTo({ kind: 'wall', a: r.a, b: r.b, thickness: 2 * r.half }, p.x, p.z) > L.room)
+  const ground = groundOf(land), high = (p: Vec2): number => surfaceAt(ground, p.x, p.z)
+  /** Whether one on the road sees over the ground to what lies at a place, from where he comes by it or a few steps before or after (looked at on the page: a telephone lay behind a hump of earth). */
+  const shows = (p: Vec2): boolean => { const n = nearest(p), line = lies.lines[n.arm]!; return [0, -7, 7].some((m) => { const from = pointAlong(line, n.along + m).at, d = distance(from, p), eye = high(from) + 1.6, foot = high(p) + 0.35; for (let k = 1; k * 0.7 < d; k++) { const t = (k * 0.7) / d; if (high({ x: from.x + (p.x - from.x) * t, z: from.z + (p.z - from.z) * t }) > eye + (foot - eye) * t) return false } return true }) }
   /** Beside it, on the side of the road, in its light; beside the road where it stands over that. */
   const spotBy = (s: LandStand): { readonly at: Vec2; readonly facing: number } | null => {
     const road = nearest(s.at), over = distance(road.at, s.at) < 1, to = over ? { x: -road.way.z, z: road.way.x } : unit(sub(road.at, s.at)), base = exact.atan2(to.x, to.z)
-    for (const out of L.off) for (const turn of over ? [0, Math.PI, 0.5, -0.5, Math.PI + 0.5, Math.PI - 0.5] : [0, 0.5, -0.5, 1, -1, 1.5, -1.5]) {
+    for (const sees of [true, false]) for (const out of L.off) for (const turn of over ? [0, Math.PI, 0.5, -0.5, Math.PI + 0.5, Math.PI - 0.5] : [0, 0.5, -0.5, 1, -1, 1.5, -1.5]) {
       const a = base + turn, at = add(s.at, scale({ x: exact.sin(a), z: exact.cos(a) }, (over ? ROAD_LIES.half + 0.4 : s.radius) + out))
-      if (open(at, s)) { const from = nearest(at).at; return { at, facing: exact.atan2(from.x - at.x, from.z - at.z) } }
+      if (open(at, s) && (!sees || shows(at))) { const from = nearest(at).at; return { at, facing: exact.atan2(from.x - at.x, from.z - at.z) } }
     }
     return null
   }

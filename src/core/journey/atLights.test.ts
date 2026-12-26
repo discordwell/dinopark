@@ -47,7 +47,7 @@ describe.each([spec(1, 'landing', ['hatchery', 'stables', 'high']), spec(3, 'hat
       for (let k = 0; k < seconds * TICK_HZ; k++) { const n = advanceBreach(a, IDLE_INPUT); if (!n.ok || n.state.act !== 'breach') throw new Error('the night is over'); a = n.state; for (const m of findMoments(level, a.breach, a.breach.tick / TICK_HZ)) if (m.key.startsWith(`find:${i}:`)) heard.add(m.cue.sound) }
       return { act: a, heard }
     }
-    const shown = (a: BreachAct) => findEntities(level, a.breach).find((e) => e.key.startsWith(`find:${i}:`))!
+    const shown = (a: BreachAct) => findEntities(level, a.breach).find((e) => e.key === `find:${i}:still`)!
     const far = run(put(act, at(11)), 8)
     expect([...far.heard]).toEqual([`still.${f.kind}`])
     expect(shown(far.act).clip).toBe('on')
