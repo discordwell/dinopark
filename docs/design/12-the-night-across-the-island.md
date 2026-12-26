@@ -197,6 +197,13 @@ It is the game's own big night since 2026-12-24 (candidate 138): a stranger, far
   round a corner in a curve and end short of one that is within 8 m of the door or the ladder. What happens on a ride is laid with it as he comes in (`happens`), and what a night has had is in `rooms.below.rode`, carried from area to area.
 - **The first passage's door** (`OPENING_HUNT.door`; `src/core/breach/openingHunter.ts`): the raptor is in the doorway no sooner than 2.7 s after he is, growls first, and then a leaf not yet over half shut is flung back.
 - **A hall's doors** (`src/core/breach/roomDoors.ts` `doorsLeft`): each goes up by itself the first time he comes to it and stays up for the night, but for the one whose bolt goes home behind him (R371).
+- **The keepers' cupboard** (`src/core/breach/keeperChest.ts`, `src/core/data/keeperChest.ts`): one in every hall, laid after all else that stands there. A tall door and two drawers open to his hand: two cartridges in one (one for whoever has
+  seven), what somebody left in the others; in the lit tin on it a roll of dressing. Nothing in a hall shows a bandage that cannot be taken. The board of a hall's pens says IN and OUT.
+- **A pair that knows him** (`src/core/breach/animals/knowsHim.ts`, `KNOWS_HIM`): what one who fires at nothing has of it. A pair that has gone by him twice with nothing of him on its mind, or been after him and given him up, and has never heard his
+  gun, comes up to him when it finds him, looks at him, and lets him be from then on; not where he runs from it. `tools/play/hidden.ts` measures what such a night gives.
+- **His own great grazers** (`LETS_BE`; `src/core/breach/animals/step.ts`): in its pen one puts him aside twice, then stands off from his way to the gate and looks at him, until he is out.
+- **A dead jeep** lets him in, and ducked in any jeep its steel is between him and all eyes but of what has its head in at the window (`JEEP.ducked`).
+- **The dark between two legs** has his own steps in it, whatever he holds (`LEG_GATE.steps`).
 - **His death** (R385; `src/core/breach/taken.ts`, `src/core/view/takenView.ts`): thrown on his back, he sees who took him over him for two seconds, each kind in its own way; then black, on the sound of it, and only then where he wakes.
 - **What crouches is heard to its spring** (R385; `src/game/sound/tells.ts`): the snap is the leap, whoever of a pair it is and whatever he fired a moment ago.
 - **What a crate still holds** (`src/core/breach/crates.ts`) is settled as he first comes near it, by what he carries, and stays so for that night.

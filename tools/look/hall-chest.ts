@@ -41,6 +41,8 @@ await driveBuild(3600, async (page, url) => {
   }
   const now = () => page.evaluate((zone) => { const g = window.__dino!.state().game as never as { breach: { hands: { roll?: true; loose: number; binding?: number }; hurt?: object; rooms: { zones: { opened?: unknown[] }[] } } }; return { opened: g.breach.rooms.zones[zone]!.opened?.length ?? 0, loose: g.breach.hands.loose, roll: g.breach.hands.roll === true } }, act.level.rooms!.length - 1)
   await open(stands(chest, 0.4, 5.5, -0.08)); await shot('across')
+  const board = furnitureOf(room).find((f) => f.kind === 'board')
+  if (board !== undefined) { await open(stands(board, 0, 3.4, 0.12)); await shot('board') }
   await open(stands(chest, CHEST.opens[0].x, 1.35, -0.2)); await shot('before')
   for (const [i, part] of CHEST.opens.entries()) {
     await open(stands(chest, part.x, 1.35, i === 0 ? -0.25 : -0.55)); await shot(`${part.what}-${i}-hand`)

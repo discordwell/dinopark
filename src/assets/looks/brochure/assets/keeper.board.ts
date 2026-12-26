@@ -1,9 +1,9 @@
 import { Cut, define, instance, tile } from '../kit.ts'
-import { K, plateOf } from '../keeper.ts'
+import { K, plateOf, stencil } from '../keeper.ts'
 
 // The board of the zone's pens beside the all-clear. Variant 0 the board itself: an iron frame, a painted ring main and the
 // drops its tags hang on. Variant 1000 + a tunnel bay's variant is one pen's tag: its animal, room for its name and its fence's
-// picture: a gate shut, pale (`dead`), or its leaves apart and a foot's print between them, red (`on`), while its animals are out. It was a lamp, red or white,
+// word: IN, pale (`dead`), or OUT, red (`on`), while its animals are out. It was a lamp, red or white,
 // and never understood (playtest far-4: "lamps on the animal board: never clear").
 export default define('keeper.board', (press, variant) => {
   const m = new Cut(press)
@@ -29,24 +29,17 @@ export default define('keeper.board', (press, variant) => {
   plateOf(m, plate, 0, 0.24, 0.2, 0.46)
   m.box(K.soot, 0, -0.41, 0.21, 0.52, 0.3, 0.05)
   const root = m.finish(false)
-  const picture = (surface: number, col: string, out: boolean) => {
+  // 2026-12-26 (playtest day-4, 303, of these tags beside the siren: "six small portraits, one red and five white: never understood"): under each animal the word its keepers would have there, IN, pale, or OUT,
+  // red. It was a lamp first, and then the picture of a gate shut or with its leaves apart.
+  const word = (surface: number, col: string, text: string) => {
     const l = new Cut(press)
     l.surface = surface
-    for (const s of [-1, 1]) {
-      // The post, and the leaf: across to the middle, or swung toward you and seen short.
-      l.box(col, s * 0.215, -0.41, 0.24, 0.03, 0.24, 0.02)
-      const long = out ? 0.075 : 0.175, down = out ? 0.05 : 0
-      const at = (x: number, y: number): [number, number, number] => [s * (0.2 - long * x), -0.41 + y - down * x, 0.246]
-      const bar = (x0: number, y0: number, x1: number, y1: number, w: number): void => l.beam(col, at(x0, y0), at(x1, y1), w)
-      for (const y of [0.09, -0.09]) bar(0, y, 1, y, 0.02)
-      for (const x of out ? [1] : [0.32, 0.66, 0.97]) bar(x, 0.09, x, -0.09, 0.016)
-    }
-    if (out) for (const [x, y] of [[-0.05, 0.065], [0, 0.09], [0.05, 0.065]] as const) l.beam(col, [0, -0.45, 0.246], [x, -0.41 + y, 0.246], 0.026)
+    stencil(l, text, 0, -0.41, 0.24, text.length * 0.135, 0.17, 0.036, col)
     const mesh = l.finish(false)
     root.add(mesh)
     return mesh
   }
-  const [red, pale] = [picture(tile.stop, '#ff3a1e', true), picture(tile.interlock, '#d6ffe6', false)]
+  const [red, pale] = [word(tile.stop, '#ff3a1e', 'OUT'), word(tile.interlock, '#d6ffe6', 'IN')]
   const a = instance(root, { on: 1, dead: 1 }, (clip) => {
     red.visible = clip === 'on'
     pale.visible = clip !== 'on'
