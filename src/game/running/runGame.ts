@@ -75,6 +75,8 @@ import { EVENING_SEEN, eveningAhead, eveningNow, eveningShines } from '../../cor
 import { EVENING_SAYS, EVENING_WORDS, eveningPlanned, eveningView } from '../../core/view/eveningView.ts'
 import { WALK_TICKS, createWalkShow, walkPace, type WalkerAt } from './walkShow.ts'
 import { HALF } from './walkLine.ts'
+import { createWalkPage } from './walkPage.ts'
+import { LAST_DAY_SAYS } from '../../core/view/lastDayView.ts'
 import { lastDayNow } from '../../core/running/lastDay.ts'
 import { createPackCard } from './packCard.ts'
 import { createCrewSays } from './crewSays.ts'
@@ -374,7 +376,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     return best
   }
 
-  const building = (): boolean => !run.escape && !run.cut && !control
+  const building = (): boolean => !run.escape && !run.cut && !control && !walkPage.shows()
   const screen = mountFbScreen({ stage, overlay }, {
     pick(cell) {
       if (!building()) return
@@ -587,6 +589,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   /** The rides and the walk, laid as one. */
   const laid = { still: new Group(), moving: new Group() }
   let walkers: readonly WalkerAt[] = []
+  const walkPage = createWalkPage(overlay, { along: (at, step) => screen.goAlong(at, step), goesAlong: () => screen.goesAlong(), pause: () => pause(), click: () => sound?.play('ui.click', 0.6) })
   const over_ = createOverheads(overlay, screen.screenOf, (action) => rides.shelfDid(action, {}))
   const rides = createRideHand({
     overlay, park: () => parkNow(), cashM: () => cashOf(run), act: (action) => doAct(action), play: (s, v, more) => sound?.play(s, v, more),
@@ -773,6 +776,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   const onKey = (e: KeyboardEvent): void => {
     // On the control screen the numbers are its cards' (controlScreen.ts).
     if (e.target instanceof HTMLInputElement || e.repeat || control || run.escape) return
+    if (e.code === 'Escape' && walkPage.puts()) return
     if (e.code === 'Escape') { pack.close(); evening.close() }
     if (e.code === 'Space') { e.preventDefault(); pause() }
     const i = ['Digit1', 'Digit2', 'Digit3'].indexOf(e.code)
@@ -885,6 +889,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
         pictured = true
         if (e.day === 2) once('click', RUN_FIRST.click, FB_VIEW.reactSeconds * 2)
         { const tonight = eveningNow(run); if (tonight) chat.push({ text: EVENING_SAYS.today(tonight), holds: () => eveningAhead(run)?.on === run.park.day }) }
+        { const today = lastDayNow(run); if (today) chat.push({ text: LAST_DAY_SAYS.today(today), holds: () => lastDayNow(run) !== null }) }
         break
       case 'pay':
       case 'spend': {
@@ -928,6 +933,9 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
         chat.unshift({ text: EVENING_SAYS.over(g, (run.park.best?.guests ?? 0) <= (g.guests ?? 0)) })
         break
       }
+      case 'lastDay':
+        chat.unshift({ text: LAST_DAY_SAYS.over(e.day, (run.park.best?.guests ?? 0) <= (e.day.guests ?? 0)) })
+        break
       case 'cut':
       case 'gaveUp':
         break
@@ -1158,13 +1166,14 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     // On the town's last day some of them are not in their pens.
     const goes = walk.frame(run, paused ? 0 : Math.min(1, owed), life, screen.half(), poses)
     walkers = goes?.walkers ?? []
+    walkPage.frame(walkPace(run) === null || run.escape ? [] : walkers, goes?.focus ?? null, paused, !held && garden.holding() === null && !rides.holding())
     const called = [...animals.called().filter((c) => !goes?.moved.has(`pen:${c.pen}:animal`)), ...walk.called()]
     // Before the people: whoever rides sits where his cabin is now.
     if (!free) rides.putDown()
     const also = rides.frame(run.tick + (runs(run) && !paused ? Math.min(1, owed) : 0), seconds, screen.half(), screen.metresPerPixel(), !paused && lineClock(run.tick) > lineClock(run.tick - 1))
     if (also.still.parent !== laid.still) { laid.still.add(also.still, walk.still); laid.moving.add(also.moving, walk.moving) }
     const both_ = walk.keys(), all = { ...laid, keys: { still: `${also.keys.still}&${both_.still}`, moving: `${also.keys.moving}&${both_.moving}` } }
-    const seen = people.frame(run, paused ? 0 : Math.min(1, owed), life, new Set(called.map((c) => c.pen)), goes ? (x, z) => goes.off(x, z) < HALF + 1.5 : undefined)
+    const seen = people.frame(run, paused ? 0 : Math.min(1, owed), life, new Set(called.map((c) => c.pen)), goes ? (x, z, y) => y < 4 && goes.off(x, z) < (y > 1 ? HALF + 8 : HALF + 1.5) : undefined)
     pictures(life, called.map((c) => c.pen))
     celebrate(life)
     // It calls to the people at its rail, heard while it is on the screen.
@@ -1254,8 +1263,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     // A shower comes with an escape in the rain, and passes a while after.
     if (run.escape?.case.rain) dryAt = clock + SHOWER_SECONDS
     rain = Math.max(0, Math.min(1, rain + (clock < dryAt ? seconds / 0.8 : -seconds / 5)))
-    const lamps = goes?.lights.length ? goes.lights : lampsNow()
-    dusk.frame(hourAt(run.tick + owed), lamps.length ? litWith(lamps) : lightsOf(run.park), rain, seconds)
+    const lamps = lampsNow()
+    dusk.frame(hourAt(run.tick + owed), goes ? goes.lit(lightsOf(run.park)) : lamps.length ? litWith(lamps) : lightsOf(run.park), rain, seconds)
     sound?.frame({
       park, acted, events: news, inside: run.parties.reduce((n, p) => n + p.size, 0), open: t > GATE_FROM && t < OPEN_TICKS, paused: paused || run.escape !== null, screenAt: screen.screenAt,
       hand: { held: held ? handKey(held, 'north') : null, turn, hover: held ? hover : null, ok: held && frame.hand ? frame.hand.preview.ok : null, inspecting, line: frame.line, lost: screen.lostOpen() },
@@ -1290,12 +1299,13 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     passing = null
   }
 
-  /** They set out: the page puts itself at the first speed, once, and looks where they come from, unless he has something in his hand. */
+  /** They set out: the page puts itself at the first speed, once, and shuts what lies open over it. */
   const setsOut = (): void => {
     speed = 0
-    hud.hurry()
-    const first = walk.first()
-    if (first && !held && garden.holding() === null && !rides.holding()) screen.look(first.x, first.z, 3.2)
+    inspecting = null
+    rides.close()
+    evening.close()
+    pack.close()
   }
   /** Ticks a second now: the speed, slowed while a letter is read, none while paused. */
   const rate = (): number => {
@@ -1347,7 +1357,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     voice.frame(seconds)
     if (saying?.holds?.() === false && clock < chatTo) chatTo = clock
     if (clock >= chatTo) saying = null
-    if (chat.length && hud.empty() && clock >= chatTo && !screen.speaks()) {
+    if (chat.length && hud.empty() && clock >= chatTo && !screen.speaks() && !walkPage.shows()) {
       chatTo = clock + CHAT_SECONDS
       const next = (saying = chat.shift()!)
       voice.say(() => (next.holds?.() === false ? null : next.text), CHAT_SECONDS)
@@ -1355,7 +1365,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     if (cashOf(run) < 0) once('debt', RUN_FIRST.debt, FB_VIEW.reactSeconds * 2, () => cashOf(run) < 0)
     if (run.tick % DAY_TICKS > GATE_FROM && run.park.pens.length === 1 && run.parties.length > 0) once('gate', RUN_FIRST.gate, FB_VIEW.reactSeconds)
     /** Nobody is speaking or waits to: what has no hurry comes then. In the frame a gondola opened the word on its roof was taken over by the one on its chairs, and never said (seen on the page, 2026-12-24). */
-    const silent = (): boolean => chat.length === 0 && clock >= chatTo && screen.reacting() === null && !screen.speaks() && !hud.slows()
+    const silent = (): boolean => chat.length === 0 && clock >= chatTo && screen.reacting() === null && !screen.speaks() && !hud.slows() && !walkPage.shows()
     const chairless = (): boolean => run.park.lines?.some((l) => l.open && l.cabin === 'closed') === true
     // In an afternoon in which nobody asks for anything: something of his own to make, for nothing (R362).
     const bare = betweenAsks(run)?.kind === 'none' && ofDay(run.tick) > OPEN_TICKS / 3 && !saidOnce.has('plate') && silent() ? bareOfPlate(run.park) : null
@@ -1475,6 +1485,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       sound?.dispose()
       dusk.dispose()
       walk.dispose()
+      walkPage.dispose()
       over_.dispose()
       card.dispose()
       rides.dispose()

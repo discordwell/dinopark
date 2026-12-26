@@ -18,12 +18,13 @@ import { drawnScale } from '../../core/data/genes.ts'
 import { PLAN_LOOK } from '../../core/data/planLook.ts'
 import { LAST_DAY, RUN_CLOCK } from '../../core/data/running.ts'
 import { SPECIES } from '../../core/data/species.ts'
-import { penById, penEnds, type FbPark, type FbPen } from '../../core/frontback/park.ts'
+import { TURNS, penById, penEnds, type FbPark, type FbPen } from '../../core/frontback/park.ts'
 import { DAY_TICKS, hourAt, ofDay, OPEN_TICKS, tickAt } from '../../core/running/clock.ts'
 import { lastDayNow } from '../../core/running/lastDay.ts'
 import type { LastDay, Run, Walks } from '../../core/running/state.ts'
 import { walkWay } from '../../core/running/walkWay.ts'
 import { cellCentre } from '../builder/fbScene.ts'
+import { standsOpen } from './eveningCrowd.ts'
 import type { AnimalPose } from '../builder/roam.ts'
 import { lampsAt, type Light } from './dusk.ts'
 import { createTownCrowd, type Passing } from './townCrowd.ts'
@@ -75,9 +76,9 @@ export function lineUp(park: FbPark, day: Pick<LastDay, 'walk'>): readonly InLin
   })
 }
 /** Metres the whole of it goes from the first nose out of the tent to the last one's stand. */
-const goesM = (line: Pick<WalkLine, 'long'>, of: readonly InLine[]): number => line.long - MOUTH - STOPS + (of.at(-1)?.behind ?? 0)
+const goesM = ({ stand }: Pick<Laid, 'stand'>, of: readonly InLine[]): number => stand + (of.at(-1)?.behind ?? 0)
 /** Seconds of the page the walk takes at the first speed. */
-const secondsOf = (line: Pick<WalkLine, 'long'>, of: readonly InLine[]): number => Math.min(SECONDS[1], Math.max(SECONDS[0], goesM(line, of) / GOES_BY))
+const secondsOf = (lay: Pick<Laid, 'stand'>, of: readonly InLine[]): number => Math.min(SECONDS[1], Math.max(SECONDS[0], goesM(lay, of) / GOES_BY))
 /** The share of the way done at a share of the time: slow as they set out and as the last comes to its stand. */
 function gone(t: number): number {
   const a = 0.05, b = 0.1, v = 1 / (1 - a / 2 - b / 2), u = Math.min(1, Math.max(0, t))
@@ -85,14 +86,25 @@ function gone(t: number): number {
 }
 
 /** Its way, its people and its lamps, once a park and a day. */
-interface Laid { readonly park: FbPark; readonly on: number; readonly line: WalkLine; readonly past: readonly number[]; readonly town: readonly Stood[]; readonly lamps: ReturnType<typeof lampsAlong> }
+interface Laid { readonly park: FbPark; readonly on: number; readonly line: WalkLine; /** Metres along it where the last of them stops. */ readonly stand: number; readonly past: readonly number[]; readonly town: readonly Stood[]; readonly lamps: ReturnType<typeof lampsAlong> }
 let laid: Laid | null = null
 function layOf(run: Pick<Run, 'park'>, day: LastDay): Laid | null {
   if (laid && laid.on === day.on && laid.park.kind === run.park.kind && laid.park.pens === run.park.pens && laid.park.decor === run.park.decor) return laid
   const way = walkWay(run.park)
   if (!way) return null
-  const line = walkLine(run.park, way)
-  return (laid = { park: run.park, on: day.on, line, past: way.past, town: townAlong(run.park, line, line.long - MOUTH - STOPS + 6, TOWN), lamps: lampsAlong(run.park, line, 16) })
+  const line = walkLine(run.park, way), stand = standOf(run.park, line)
+  return (laid = { park: run.park, on: day.on, line, stand, past: way.past, town: townAlong(run.park, line, stand, TOWN), lamps: lampsAlong(run.park, line, 16) })
+}
+/** The last of them stops where most people have room about it, on the side the plan is seen from above all, in the last part of the way. */
+function standOf(park: FbPark, line: WalkLine): number {
+  let best = line.long - MOUTH - STOPS, most = -Infinity
+  for (let s = line.long - MOUTH - STOPS, back = 0; s > line.long * 0.45; s -= 4, back++) {
+    const p = line.at(s)
+    let room = -back * 1.2
+    for (let r = 15; r <= 39; r += 6) for (let a = 0; a < 16; a++) { const x = Math.cos((a * Math.PI) / 8), z = Math.sin((a * Math.PI) / 8); if (standsOpen(park, p.x + x * r, p.z + z * r)) room += x + z > 0.2 ? 2 : 1 }
+    if (room > most) { most = room; best = s }
+  }
+  return best
 }
 
 /** Ticks a second the clock goes at the first speed while they walk and while the last of them stands; null at any other time. */
@@ -101,7 +113,7 @@ export function walkPace(run: Run): number | null {
   if (!day?.walk.length || t < WALK_TICKS.sets || t >= SKY_TILL) return null
   const lay = layOf(run, day)
   if (!lay) return null
-  return t < WALK_TICKS.stands ? (WALK_TICKS.stands - WALK_TICKS.sets) / secondsOf(lay.line, lineUp(run.park, day)) : (SKY_TILL - WALK_TICKS.stands) / SKY_SECONDS
+  return t < WALK_TICKS.stands ? (WALK_TICKS.stands - WALK_TICKS.sets) / secondsOf(lay, lineUp(run.park, day)) : (SKY_TILL - WALK_TICKS.stands) / SKY_SECONDS
 }
 
 /** Where one of them is now, for the page: the name it is told by, and whether it is out of the tent, on its way or stands. */
@@ -110,7 +122,10 @@ export interface WalkNow {
   /** The plan's own things that are elsewhere now, by their key: what is other about them, or null for one that is not to be seen. */
   readonly moved: ReadonlyMap<string, Partial<EntityView> | null>
   readonly more: readonly EntityView[]
-  readonly lights: readonly Light[]
+  /** What gives light on the ground this evening, the zoo's own among it but for those on the way. */
+  readonly lit: (own: readonly Light[]) => readonly Light[]
+  /** The place of the line to look at: the first of them as they set out, then farther and farther back, and the last as it stands. */
+  readonly focus: { readonly x: number; readonly z: number }
   readonly walkers: readonly WalkerAt[]
   /** Metres from the middle of the way; while the town stands there nobody else walks on it. */
   readonly off: (x: number, z: number) => number
@@ -122,14 +137,11 @@ export interface WalkShow {
   readonly keys: () => { readonly still: string; readonly moving: string }
   /** `poses`: where each animal's own day has it (life.ts): those on their way out of their pens are walked in it. `called`: pens whose animal has just called. */
   frame(run: Run, frac: number, seconds: number, half: number, poses: Map<string, AnimalPose>): WalkNow | null
-  /** Where the first of them comes out; null while there is no such day. */
-  first(): { readonly x: number; readonly z: number } | null
   /** Those that call to the town in this frame. */
   called(): readonly { readonly pen: number; readonly x: number; readonly z: number }[]
   dispose(): void
 }
 
-const NONE: readonly Light[] = []
 
 export function createWalkShow(scene: Scene): WalkShow {
   const still = new Group(), moving = new Group(), stock = lookStock('builder'), town = createTownCrowd(scene)
@@ -154,7 +166,7 @@ export function createWalkShow(scene: Scene): WalkShow {
   }
   const map = new CanvasTexture(glow)
   map.colorSpace = SRGBColorSpace
-  const warm = new MeshBasicMaterial({ map, blending: AdditiveBlending, transparent: true, depthTest: false, depthWrite: false, toneMapped: false, opacity: 0 }), disc = new CircleGeometry(1, 20).rotateX(-Math.PI / 2)
+  const warm = new MeshBasicMaterial({ map, blending: AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false, opacity: 0 }), disc = new CircleGeometry(1, 20).rotateX(-Math.PI / 2)
   const pools = new InstancedMesh(disc, warm, LAST_DAY.walkers), matrix = new Matrix4()
   pools.frustumCulled = false
   pools.renderOrder = 9001
@@ -181,7 +193,8 @@ export function createWalkShow(scene: Scene): WalkShow {
       cut((m) => { m.at([first.x, 0, first.z], Math.atan2(first.ux, first.uz), () => tent(m)); m.at([last.x, 0, last.z], Math.atan2(-last.ux, -last.uz), () => tent(m)) }),
     ]
     for (const a of assets) still.add(a.root)
-    const lights = [...lamps.map((l): Light => ({ x: l.x, z: l.z, r: 15 })), ...[first, last].map((p): Light => ({ x: p.x, z: p.z, r: 26 }))]
+    // One pool for two lamps that stand across from each other, on the sand between them.
+    const lights = [...lamps.filter((l) => l.side > 0).map((l): Light => { const p = line.at(l.s); return { x: p.x, z: p.z, r: 12 } }), ...[first, last].map((p): Light => ({ x: p.x, z: p.z, r: 20 }))]
     stood = { of, assets, lights, n: ++nth }
   }
   const build = (park: FbPark, of: readonly InLine[]): void => {
@@ -202,6 +215,12 @@ export function createWalkShow(scene: Scene): WalkShow {
     }
   }
 
+  let both: { readonly own: readonly Light[]; readonly n: number; readonly all: readonly Light[] } | null = null
+  const litWith = (own: readonly Light[]): readonly Light[] => {
+    if (!stood) return own
+    if (both?.own !== own || both.n !== stood.n) { const { of, lights, n } = stood; both = { own, n, all: [...own.filter((l) => of.line.off(l.x, l.z) > HALF + 9), ...lights] } }
+    return both.all
+  }
   /** Its middle and the way it looks, `s` metres along: by where its head and its tail are. */
   const lies = (line: WalkLine, s: number, long: number): { x: number; z: number; facing: number } => {
     const a = line.at(s + long * 0.3), b = line.at(s - long * 0.3)
@@ -214,7 +233,6 @@ export function createWalkShow(scene: Scene): WalkShow {
     still, moving,
     keys: () => ({ still: `walk${stood?.n ?? 0}`, moving: `walk${floats.size ? nth : 0}` }),
     called: () => calling,
-    first: () => (stood ? stood.of.line.at(MOUTH + 10) : null),
     frame(run, frac, seconds, half, poses) {
       calling = []
       const day = run.stage === 'closing' ? lastDayNow(run) : null, lay = day?.walk.length ? layOf(run, day) : null
@@ -224,7 +242,11 @@ export function createWalkShow(scene: Scene): WalkShow {
       const t = ofDay(run.tick) + frac, { line } = lay, of = lineUp(run.park, day), moved = new Map<string, Partial<EntityView> | null>(), more: EntityView[] = [], walkers: WalkerAt[] = [], passing: Passing[] = []
       build(run.park, of)
       const k = Math.min(1.22, Math.max(1, half / 46)), out = t >= WALK_TICKS.away && t < DAY_TICKS
-      const stop = line.long - MOUTH - STOPS, nose = gone((t - WALK_TICKS.sets) / (WALK_TICKS.stands - WALK_TICKS.sets)) * goesM(line, of), goesIn = Math.max(0, (t - GOES[0]) / (GOES[1] - GOES[0])) * (STOPS + 40)
+      const u = (t - WALK_TICKS.sets) / (WALK_TICKS.stands - WALK_TICKS.sets), nose = gone(u) * goesM(lay, of), goesIn = Math.max(0, (t - GOES[0]) / (GOES[1] - GOES[0])) * (line.long - lay.stand + 40)
+      // Those before the last go on into the tent while it stands.
+      const on = Math.max(0, (t - WALK_TICKS.stands) / (SKY_TILL - WALK_TICKS.stands)) * 130
+      // The platforms by the way are down for the evening: what goes by goes where they stand.
+      if (t >= WALK_TICKS.fetched) for (const id of lay.past) { const p = penById(run.park, id)!; moved.set(`pen:${id}:view:${TURNS.indexOf(p.turn)}`, null) }
       let lit = 0
       of.forEach((w, i) => {
         const pen = penById(run.park, w.pen)!, animal = `pen:${pen.id}:animal`, sign = `pen:${pen.id}:sign`, last = i === of.length - 1, asset = floats.get(w.pen)
@@ -232,7 +254,7 @@ export function createWalkShow(scene: Scene): WalkShow {
         if (t < WALK_TICKS.fetched) return
         if (!out) return fetched(pen, animal, (t - WALK_TICKS.fetched) / (WALK_TICKS.away - WALK_TICKS.fetched), poses, moved)
         moved.set(animal, null)
-        const s = nose - w.behind + (last ? goesIn : 0), waits = s + w.fore < MOUTH - 1, isIn = s - w.aft * 0.4 > line.long - MOUTH + 4
+        const s = nose - w.behind + (last ? goesIn : on), waits = s + w.fore < MOUTH - 1, isIn = s - w.aft * 0.4 > line.long - MOUTH + 4
         const stands = last && t >= WALK_TICKS.stands && goesIn === 0
         const p = lies(line, s, w.deck ? w.deck.long * 0.8 : w.long)
         walkers.push({ pen: pen.id, name: pen.name, last, is: waits ? 'waits' : isIn ? 'in' : stands ? 'stands' : 'goes', x: p.x, z: p.z })
@@ -273,12 +295,13 @@ export function createWalkShow(scene: Scene): WalkShow {
       pools.count = lit
       pools.visible = lit > 0 && dark > 0
       pools.instanceMatrix.needsUpdate = true
-      warm.opacity = dark * 0.8
+      warm.opacity = dark * 0.55
       // Before anybody has come out they look to where they will.
       const first = line.at(MOUTH)
       const there = run.escape ? 0 : Math.max(0, Math.min(1, (t - COMES[0]) / (COMES[1] - COMES[0]), (GOES[1] - t) / (GOES[1] - GOES[0])))
       town.frame(there > 0 ? { people: lay.town, there, passing: passing.length ? passing : [{ x: first.x, z: first.z, near: 0 }], size: guestScale(half), lit: dark, all: t >= WALK_TICKS.stands && t < SKY_TILL || calls.size > 0 && [...calls.values()].some((c) => time - c < 2) } : null, seconds)
-      return { moved, more, lights: stood?.lights ?? NONE, walkers, off: t >= COMES[0] ? line.off : () => Infinity, stands: t >= WALK_TICKS.stands && t < GOES[0] }
+      const v = Math.min(1, Math.max(0, (u - 0.18) / 0.62)), near = of[0]!.behind + ((of.at(-1)!.behind) - of[0]!.behind) * v * v * (3 - 2 * v)
+      return { moved, more, lit: litWith, focus: line.at(Math.min(lay.stand, Math.max(MOUTH + 9, nose - near))), walkers, off: t >= COMES[0] ? line.off : () => Infinity, stands: t >= WALK_TICKS.stands && t < GOES[0] }
     },
     dispose() {
       strike()

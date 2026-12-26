@@ -28,7 +28,7 @@ await driveBuild(1500, async (page, url) => {
       run.step(0.05)
       if (who !== '-') run.watchWalker(Number(who), step)
       const from = run.run().tick % 1080
-      for (let i = 0; i < 24; i++) run.step(0.05)
+      for (let i = 0; i < 60; i++) run.step(0.05)
       return JSON.stringify({ from, to: run.run().tick % 1080, walkers: run.walkers().map((w) => `${w.name} ${w.is} ${w.x.toFixed(0)},${w.z.toFixed(0)}`) })
     }, { tick: Number(tick), who: who!, step: Number(step ?? 3) })
     console.log(shot, said)

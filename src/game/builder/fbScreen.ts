@@ -169,6 +169,9 @@ export interface FbScreen {
   /** `atOnce`: back out with the press itself: something has been taken in hand, and the ground is not to slide under it. */
   stayWith(pen: number | null, atOnce?: boolean): void
   staysWith(): number | null
+  /** The view goes along with a place that moves, until he moves it himself (topDownScene.ts). */
+  goAlong(at: { readonly x: number; readonly z: number } | null, step: number): void
+  goesAlong(): boolean
   /** Glides the view to a point of the ground, zoomed in to `step` or nearer. */
   look(x: number, z: number, step?: number): void
   /** Glides it, at its zoom, so that the ground goes so many pixels right and down. */
@@ -1384,6 +1387,8 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     covered: (x, y) => covered(x, y, 4),
     stayWith: (pen, atOnce) => scene.stayWith(pen === null ? null : `pen:${pen}:animal`, atOnce),
     staysWith: () => { const k = scene.staysWith(); return k === null ? null : Number(k.split(':')[1]) },
+    goAlong: (at, step) => scene.goAlong(at, step),
+    goesAlong: () => scene.goesAlong(),
     look: (x, z, step = Infinity) => scene.glide(x, z, step, FB_VIEW.glideSeconds),
     shift(dx, dy) {
       if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return

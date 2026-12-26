@@ -72,7 +72,7 @@ export interface People {
   /** Everyone `frac` of a tick past the run's own, `seconds` of the zoo's life after the last frame. */
   /** `called`: pens whose animal has just called to its platform: the people there wave back. */
   /** `clear`: metres round the middle of the way of the town's last day on which nobody of them is drawn while the town stands by it (walkShow.ts). */
-  frame(run: Run, frac: number, seconds: number, called?: ReadonlySet<number>, clear?: (x: number, z: number) => boolean): { readonly guests: readonly Walker[]; readonly keepers: readonly GuestView[] }
+  frame(run: Run, frac: number, seconds: number, called?: ReadonlySet<number>, clear?: (x: number, z: number, y: number) => boolean): { readonly guests: readonly Walker[]; readonly keepers: readonly GuestView[] }
   /** Where each party stands as last drawn, its first figure. */
   at(): readonly PartyAt[]
 }
@@ -243,7 +243,7 @@ export function createPeople(seat: (line: number, cabin: number, k: number) => {
         const first = d.figures[0]
         if (first) places.push({ party: p, x: first.x, y: first.y, z: first.z })
       }
-      if (clear) for (let i = 0; i < people.length; i++) { const p = people[i]!; if (p !== HIDDEN && !p.y && clear(p.x, p.z)) people[i] = HIDDEN }
+      if (clear) for (let i = 0; i < people.length; i++) { const p = people[i]!; if (p !== HIDDEN && clear(p.x, p.z, p.y ?? 0)) people[i] = HIDDEN }
       for (let i = 0; i < people.length; i++) if (people[i] === HIDDEN) people[i] = { ...HIDDEN, variant: i }
       people.push(...evening.frame(run, seconds, people.length, cheer.has(eveningNow(run)?.pen ?? -1)))
       const keepers = run.keepers.map((k): GuestView => {

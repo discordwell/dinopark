@@ -149,6 +149,9 @@ export interface TopDownScene {
   stayWith(pen: string | null, atOnce?: boolean): void
   /** The pen whose animal the view stays with. */
   staysWith(): string | null
+  /** The view goes along with a place of the ground that moves, `step` near as it sets out, until the player moves it himself or this is given null; whether it still does. */
+  goAlong(at: { readonly x: number; readonly z: number } | null, step: number): void
+  goesAlong(): boolean
   /** Metres of ground one CSS pixel spans at the view's zoom (art/signs' handPreview scale). */
   metresPerPixel(): number
   /**
@@ -468,6 +471,7 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
   // The window onto one animal: the same scene through a lens of its own.
   const lens = createIsoCamera()
   let staying: { pen: string; since: number } | null = null
+  let along: { readonly x: number; readonly z: number } | null = null
 
   let gliding: Glide | null = null
   /** Where the view was before the last glide, to go back to. */
@@ -537,6 +541,11 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
           const to = viewOfBody(it, 1).target, k = 1 - Math.exp(-3 * seconds)
           place({ target: { x: now.target.x + (to.x - now.target.x) * k, z: now.target.z + (to.z - now.target.z) * k }, step: now.step })
         }
+      }
+      if (along && !gliding) {
+        const now = pointer.view(), k = 1 - Math.exp(-2.2 * seconds)
+        if (placed && (now.target.x !== placed.target.x || now.target.z !== placed.target.z) && now.step === placed.step) along = null
+        else place({ target: { x: now.target.x + (along.x - now.target.x) * k, z: now.target.z + (along.z - now.target.z) * k }, step: now.step })
       }
       pointer.frame(seconds)
       {
@@ -625,6 +634,11 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
       glideTo(viewOfBody(a, 2.6), 0.9)
     },
     staysWith: () => staying?.pen ?? null,
+    goAlong(at, step) {
+      if (at && !along) glideTo({ target: at, step }, 1.3)
+      along = at
+    },
+    goesAlong: () => along !== null,
     metresPerPixel() {
       return (2 * halfHeight(pointer.view().step)) / Math.max(1, stage.renderer.domElement.clientHeight)
     },
