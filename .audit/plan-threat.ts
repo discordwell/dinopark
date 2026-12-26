@@ -3,7 +3,7 @@ import type { See } from './see.ts'
 
 export async function plan(h: See): Promise<void> {
   h.log(await h.js((run) => JSON.stringify({ day: run.run().park.day, tick: run.run().tick % 1080, pens: run.run().park.pens.map((p: any) => `${p.id} ${p.name} ${p.species} ${p.fence}`), met: run.run().met, sealed: run.run().sealed })))
-  await h.js((run) => { if (run.run().sealed) run.enter({ kind: 'open' }); run.act({ type: 'none' }) })
+  await h.js((run) => { if (run.run().sealed) run.enter({ kind: 'open' }); })
   await h.skipTo(8.6)
   await h.step(6)
   await h.click('.threat')
