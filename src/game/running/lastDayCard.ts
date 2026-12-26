@@ -6,7 +6,7 @@ import { px, words } from '../front/words.ts'
 import { glyph } from '../../assets/looks/brochure/ui/icons.ts'
 import { LAST_DAY } from '../../core/data/running.ts'
 import type { LastDayAsked } from '../../core/running/lastDay.ts'
-import { LAST_DAY_WORDS as T, type LastDayView } from '../../core/view/lastDayView.ts'
+import { LAST_DAY_WORDS as T, lastDayPicks, type LastDayView } from '../../core/view/lastDayView.ts'
 import { LAST_DAY_NO } from '../../core/view/noWords.ts'
 import { cannot, unpaid } from '../builder/no.ts'
 import { createPanel, esc, money } from '../builder/panels.ts'
@@ -64,21 +64,6 @@ export function lastDayHtml(v: LastDayView): string {
   const go = `<button class="go" data-action="go" ${why}>${esc(v.named ? T.change(v.moreM) : v.costM > 0 ? T.give(money(v.costM)) : T.free)}</button>`
   const off = v.named ? `<button class="ghost off" data-action="off">${esc(T.off(v.named.paidM > 0 ? money(v.named.paidM) : ''))}</button>` : v.asked.walk.length ? `<button class="ghost off" data-action="none">${esc(T.free)}</button>` : ''
   return `<div class="head"><span>${esc(T.title)}</span><button class="ghost" data-action="x" aria-label="Close">&#10005;</button></div><div class="two"><div>${poster}${when}</div><div>${picks}${go}${off}</div></div>`
-}
-
-/** What a click makes of what is picked. */
-export function lastDayPicks({ asked }: LastDayView, action: string, id: string): LastDayAsked {
-  const n = Number(id), { walk, sky } = asked, i = walk.findIndex((w) => w.pen === n)
-  switch (action) {
-    case 'who': return { ...asked, walk: i < 0 ? [...walk, { pen: n, float: false }] : walk.filter((w) => w.pen !== n), ...(i >= 0 && walk.length === 1 ? { sky: [], ride: null, face: null } : {}) }
-    case 'how': return { ...asked, walk: walk.map((w) => (w.pen === n ? { ...w, float: !w.float } : w)) }
-    case 'up': { const next = [...walk]; next.splice(i - 1, 0, ...next.splice(i, 1)); return { ...asked, walk: next } }
-    case 'sky': return { ...asked, sky: sky.includes(n) ? sky.filter((s) => s !== n) : [...sky, n] }
-    case 'ride': return { ...asked, ride: id === '' ? null : n }
-    case 'face': return { ...asked, face: n }
-    case 'month': return { ...asked, ahead: n }
-    default: return { ...asked, walk: [], sky: [], ride: null, face: null }
-  }
 }
 
 export interface LastDayCard {

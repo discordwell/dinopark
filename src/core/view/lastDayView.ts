@@ -8,7 +8,7 @@ import { attentionOrder } from '../frontback/attention.ts'
 import { penById } from '../frontback/park.ts'
 import { rideById } from '../frontback/rides.ts'
 import { ridesOpen } from '../running/evening.ts'
-import { drawsMore, lastDayAhead, lastDayM, lastDayNow, lastDayOpen, lastDayRefused, walkM, type LastDayAsked, type LastDayRefused } from '../running/lastDay.ts'
+import { NOTHING_ON_IT, drawsMore, lastDayAhead, lastDayM, lastDayNow, lastDayOpen, lastDayRefused, walkM, type LastDayAsked, type LastDayRefused } from '../running/lastDay.ts'
 import { sightsOf } from '../running/sights.ts'
 import { cashOf, type LastDay, type Run } from '../running/state.ts'
 import { walkWay } from '../running/walkWay.ts'
@@ -63,6 +63,20 @@ export function lastDayView(run: Run, picked: Partial<LastDayAsked>): LastDayVie
     sky: [...pens.map((p) => ({ id: p.id, name: p.name })), ...rides].map((x) => ({ ...x, on: asked.sky.includes(x.id) })),
     rides, asked, costM, moreM, haveM: cashOf(run), refused: lastDayRefused(run, asked), named, same: named !== null && alike(asked, named, park.day), way: way?.cells ?? [], past: way?.past.length ?? 0,
     months: can.map((n) => ({ ahead: n, month: run.move!.month + n + 1, more: Math.round(draws * (RUN_CLOSING.goodbye + drawsMore(costM, named && n + park.day > named.hung ? n + park.day - named.hung : n))) })),
+  }
+}
+/** What a click on the card makes of what is picked: an animal put in the line or taken out of it (`who`), on foot or on a float (`how`), one place sooner (`up`), a place in the sky, the ride, whose picture is on its front, the month; anything else, nothing on it. */
+export function lastDayPicks({ asked }: LastDayView, action: string, id: string): LastDayAsked {
+  const n = Number(id), { walk, sky } = asked, i = walk.findIndex((w) => w.pen === n)
+  switch (action) {
+    case 'who': return { ...asked, walk: i < 0 ? [...walk, { pen: n, float: false }] : walk.filter((w) => w.pen !== n), ...(i >= 0 && walk.length === 1 ? { sky: [], ride: null, face: null } : {}) }
+    case 'how': return { ...asked, walk: walk.map((w) => (w.pen === n ? { ...w, float: !w.float } : w)) }
+    case 'up': { const next = [...walk]; next.splice(i - 1, 0, ...next.splice(i, 1)); return { ...asked, walk: next } }
+    case 'sky': return { ...asked, sky: sky.includes(n) ? sky.filter((s) => s !== n) : [...sky, n] }
+    case 'ride': return { ...asked, ride: id === '' ? null : n }
+    case 'face': return { ...asked, face: n }
+    case 'month': return { ...asked, ahead: n }
+    default: return { ...asked, ...NOTHING_ON_IT }
   }
 }
 /** What stands for it under the clock: whether it can be named or changed now, and the day that is named. */

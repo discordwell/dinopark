@@ -29,7 +29,7 @@ long nothing is worth doing. `node tools/play/escapes.ts` plays them at a person
 escapes come before the move, how far apart, and whether THREAT had named the animal that got out.
 `node tools/play/fences.ts` prints how often each animal gets out behind wire and behind an electric fence, and on which day the first
 is out; `node tools/play/firstOut.ts` who is out first for one who buys no fence, one, one at every warning or one for every pen; `node
-tools/play/lanes.ts` how many views the lanes that lay themselves spoil, and what they cut of the garden; `node tools/play/evenings.ts` what a night by lamplight brings; `node tools/areas/offers.ts` what the island brings a player on
+tools/play/lanes.ts` how many views the lanes that lay themselves spoil, and what they cut of the garden; `node tools/play/evenings.ts` what a night by lamplight brings; `node tools/play/goodbyes.ts` what the town's last day costs and brings, and what is left for the island; `node tools/areas/offers.ts` what the island brings a player on
 each of its first days, and `node tools/areas/firstDays.ts` its first ten days of money.
 `node tools/play/scenery.ts` plays each zoo with no scenery, with hedges and a garden where they do something, and with the
 same things strewn about, and prints what that brings in guests and money.
