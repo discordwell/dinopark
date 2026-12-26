@@ -254,6 +254,12 @@ export const JEEP = {
   across: { ahead: 36, short: 8.5, comes: 1.9, looks: 3.4, goes: 3, off: 8 },
 } as const
 
+/**
+ * R386 (playtest far-7: "The second jeep has exactly the same gift as the first: a habit now"): what lies on the seat of the one that runs. On the first road both; of those on the later ones, dealt out over the
+ * night, one has the dressing, one the rounds, and one nothing.
+ */
+export const JEEP_GIFTS = { first: { roll: true, shells: true }, later: [{ roll: true, shells: false }, { roll: false, shells: true }, { roll: false, shells: false }] } as const
+
 /** Which jeeps a road has, by how late it is (R341): how many lie smashed, whether one runs, and what it wants. */
 export const ROAD_JEEPS = {
   smashed: [1, 2, 3, 4],
