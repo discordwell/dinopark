@@ -486,7 +486,7 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
     },
     shows(species, genes) {
       const rows = rowsOf(species, genes, met()), family = breedOf(bred(), species, genes)?.name, n = nearHtml(towards(bred().want, species, genes))
-      return rows.length ? `<small class="dim" style="display:block;line-height:1.2">${family ? `<b>The ${esc(family)}.</b> ` : ''}${esc(lookSays(species, genes, met()))} ${n}</small>${n ? `<small class="step">${esc(SALE_SAYS.step(bred().want!.name))}</small>` : ''}` : ''
+      return rows.length ? `<small class="dim" style="display:block;line-height:1.2">${family ? `<b>The ${esc(family)}.</b> ` : ''}${esc(lookSays(species, genes, met()))} ${n}</small>${n ? `<small class="step">${esc(SALE_SAYS.step(bred().want!.name, towards(bred().want, species, genes)?.it))}</small>` : ''}` : ''
     },
     saleTill: () => SALE_SAYS.till(staysFor({ day: isle().day, bred: { ...bred(), asked: null } }, 'triceratops')),
     saleFoot(species) {

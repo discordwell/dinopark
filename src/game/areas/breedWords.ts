@@ -183,7 +183,7 @@ export const SALE_SAYS = {
   again: 'The like of it comes now and then, by chance.',
   find: (species: SpeciesId, copy: Copy, m: string): string => `Have the dealer find another that ${does(species, copy, 1)}, ${m}`,
   finds: 'The dealer brings another tomorrow, and that one waits for us.',
-  step: (name: string): string => `A step to ${name}`,
+  step: (name: string, it = false): string => (it ? `This is ${name}` : `A step to ${name}`),
 } as const
 
 /** What a guest at the rail says of one of a breed. */
