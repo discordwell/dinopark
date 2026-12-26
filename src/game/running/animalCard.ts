@@ -53,8 +53,8 @@ export const CARD_CSS = `
 .run-animal .stars{font-size:19px;letter-spacing:2px;color:#507883;line-height:1}
 .run-animal .stars b{color:#ffca28;-webkit-text-stroke:1px #123849}
 .run-animal .row .run-count{display:flex;align-items:center}
-/* The buttons under it stand still while its lines change, and where they stood on the last animal's card: room for three lines of guests, and three of what holds it back. */
-.run-animal .row .run-count{height:48px;overflow:hidden}.run-animal .run-held{height:50px;overflow:hidden}
+/* The buttons under it stand still while its lines change, and where they stood on the last animal's card: room for three lines of guests, and four of what holds it back (three cut the first sentence of a new zoo at top and bottom: day-5, 2026-12-26; PEN_SAYS keeps to four). */
+.run-animal .row .run-count{height:48px;overflow:hidden}.run-animal .run-held{height:66px;overflow:hidden}
 .run-animal .quote{min-height:34px;font:italic 600 13px/1.3 Georgia,serif;color:#45616a}
 .run-animal .coats{gap:5px}
 .run-animal button.coat{width:24px;height:24px;min-width:0;padding:0;border-radius:50%;border:2px solid var(--ink);box-shadow:none}
