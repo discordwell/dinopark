@@ -1,7 +1,7 @@
 /**
  * Regression (2026-12-26, playtest far-7, who plays by ear, bitten twice in one night "with no snap in the second before"): the warning of a crouch
- * lasted eight tenths of a second from its beginning, however long the crouch, and one animal's silenced the next of its pack. Of 39 bites in six
- * scripted nights 4 had no snap and 14 had it more than a second early (tools/play/warned.ts).
+ * lasted eight tenths of a second from its beginning, however long the crouch, and one animal's silenced the next of its pack. Of 55 bites in six
+ * scripted nights 3 had no snap and 18 had it more than a second early (tools/play/warned.ts).
  */
 import { describe, expect, it } from 'vitest'
 import { createTells } from './tells.ts'

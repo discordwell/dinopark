@@ -1,4 +1,5 @@
-// Usage: node tools/look/trolley-frames.ts <out dir> <island seed> [--days 16] [--leg 1] [--happens ahead|dark|sacks|small|steam|heavy|phone] [--from door|ladder] [--size 480x270] [--list]
+// Usage: node tools/look/trolley-frames.ts <out dir> <island seed> [--days 16] [--leg 1] [--happens ahead|dark|sacks|small|steam|heavy|phone] [--from door|ladder] [--tunnel N] [--walk] [--size 480x270] [--list]
+// --tunnel: that one of the hall's instead of the longest. --walk: he goes by it on foot, looking back at it, and no farther.
 // R384: a keepers' trolley ridden on the page. Takes the longest tunnel with rails of the hall of the island's area number --leg (0 the landing), stands him at one end of it, takes the bar, pushes, brakes
 // before the end, and photographs what he sees on the way as <out>/<seed>-<happens>-<NN>-<what>.jpg. --list only says how long the tunnels of all its halls are, and which have rails. ISLES: the folder the islands
 // are kept in (tools/play/ways.ts). DRIVE_NO_BUILD=1 serves the dist/ already built.
@@ -25,7 +26,7 @@ if (args.includes('--list')) {
   journey.areas.forEach((area, k) => { const { level } = laid(k); for (const r of level.rooms) console.log(`${seed} ${area}: ${r.hatches.map((h: never) => `${Math.round(tunnelMetres(h))}${cornerOf(h) === null ? '' : 'c'}${railed(r, h) ? '*' : ''}`).join(' ')}`) })
   process.exit(0)
 }
-const act = laid(leg), room = act.level.rooms.at(-1)!, h = ([...room.hatches] as ZoneHatch[]).filter((x) => railed(room, x)).sort((x, y) => tunnelMetres(y) - tunnelMetres(x))[0]
+const act = laid(leg), room = act.level.rooms.at(-1)!, h = args.includes('--tunnel') ? (room.hatches as ZoneHatch[])[Number(flag('--tunnel', '0'))] : ([...room.hatches] as ZoneHatch[]).filter((x) => railed(room, x)).sort((x, y) => tunnelMetres(y) - tunnelMetres(x))[0]
 if (h === undefined) throw new Error('no tunnel of this hall has rails')
 const long = tunnelMetres(h), [first, last] = railEnds(h), metres = from === 'door' ? first - 2.6 : last + 2.6, at = alongTunnel(h, metres).at, to = alongTunnel(h, from === 'door' ? metres + 3 : metres - 3).at, b = act.breach
 const way = from === 'door' ? 1 : -1, place = from === 'door' ? first + 0.5 : last - 0.5, left = way > 0 ? last - place : place - first
@@ -44,6 +45,11 @@ await driveBuild(3600, async (page, url) => {
   const step = (keys: object, seconds: number): Promise<void> => page.evaluate(([k, s]) => { window.__dino!.act({ hold: { moveZ: 0, use: false, ...(k as object) } } as never); for (let t = 0; t < (s as number) - 1e-6; t += 1 / 30) window.__dino!.step(1 / 30) }, [keys, seconds] as const)
   const now = () => page.evaluate(() => { const g = window.__dino!.state().game as never as { breach: { rooms: { ride?: object; trolleys: { metres: number; pace: number; happens?: { since?: number; over?: number } }[] } } }; return { ...g.breach.rooms.trolleys[0]!, rides: g.breach.rooms.ride !== undefined } })
   await step({}, 0.3); await shot('stands')
+  if (args.includes('--walk')) {
+    for (const k of [1, 2, 3]) { await step({ moveZ: 1 }, 0.6); await shot(`by-${k}`) }
+    await page.evaluate(() => window.__dino!.act({ hold: { yawDelta: 2.6 } } as never)); await step({}, 0.2); await shot('back')
+    return
+  }
   await step({ moveZ: 1 }, 0.45); await step({}, 0.5); await shot('bar')
   await step({ use: true }, 0.1); await step({}, 0.7); await shot('board')
   if (!(await now()).rides) { console.log('he is not on it'); return }

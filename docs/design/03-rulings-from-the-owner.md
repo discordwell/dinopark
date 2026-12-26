@@ -775,7 +775,7 @@ its mouth; the frilled one from high up and from the side, its collar against th
 against it. Two seconds (`WAKE.holdSeconds`), no blood, the red of his wound gone from the edges; black on the sound of the bite, and black it stays for `WAKE.darkSeconds` with nothing in it. Till then he hears the place where
 he died, gone dull, and the breath of the one over him; of what he wakes to nothing is seen or heard before. While he lives nothing but his own hand moves his eye. With it, for one who plays by ear ("bitten with no snap in the
 second before", twice in one night): the breath, the clicks and the snap of one that crouches last as long as its crouch, so that the snap is the spring; each of a pair has its own; and the ringing his own shot leaves in
-his ears does not take it from him (`src/game/sound/tells.ts`, `tools/play/warned.ts`: of 39 bites 4 had no snap and 14 had it over a second early, now none). `src/core/data/taken.ts` has every number,
+his ears does not take it from him (`src/game/sound/tells.ts`, `tools/play/warned.ts`: of 55 bites in six scripted nights 3 had no snap and 18 had it over a second early; now none, and 2 by a quarter of a second). `src/core/data/taken.ts` has every number,
 `src/core/breach/taken.ts` where he is thrown, `src/core/view/takenView.ts` what he sees; `tools/look/taken-frames.ts` photographs any death. Undo: `TAKEN.on` false (R143's still picture).
 
 **R381. They are his own animals, in the dark too.** The coordinating session's (2026-12-26, `home/his-own`), reversible; a playtester who walked the night of the island he had built over twelve days. Over each door below,
