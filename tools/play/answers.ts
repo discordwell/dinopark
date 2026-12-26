@@ -1,14 +1,15 @@
 /**
  * How long the picture stands still for the assistant's answer and for the hand's (D217), and whether both say what an older checkout says.
  *
- *   node tools/play/answers.ts [seeds=1-4,7] [--who=follower,full] [--isle=33] [--saves=FILE,FILE] [--old=CHECKOUT] [--hands=200] [--procs=4]
+ *   node tools/play/answers.ts [seeds=1-4,7] [--who=follower,full] [--isle=33] [--saves=FILE,FILE] [--old=CHECKOUT] [--hands=200] [--every=5] [--procs=4]
  *
  * Every park of a scripted zoo that the page would ask about (each change, each price the purse passes) is asked for its answer, afresh. The hand is
  * asked, with money for anything, for every kind of thing on every square and every way round, where most stands: in the zoo, and with --isle in every area of
  * the island after so many days. --saves: kept games (what `localStorage` held, or the save alone). `full`: he who builds most, with gondolas and coasters.
  *
- * --old asks the same of another checkout's rules, answer by answer, and --hands so many of the hand's a park along the way besides; what differs is printed.
- * Milliseconds are the middle of five askings; `first` is the longest as it came, with what the machine was busy with.
+ * --old asks the same of another checkout's rules, answer by answer, plays its games beside these, and --hands so many of the hand's a park along the way besides; what differs
+ * is printed. --every: only each so many-th of what the hand is asked everywhere.
+ * Milliseconds are the middle of five askings on a ground nobody has been asked about; `first` is the longest as it came, with what the machine was busy with.
  */
 import { spawn } from 'node:child_process'
 import { readFileSync } from 'node:fs'
@@ -22,17 +23,18 @@ type Rules = Awaited<ReturnType<typeof rulesOf>>
 /** The rules of a checkout, each with its own memory of the parks it was asked about. */
 async function rulesOf(root: string) {
   const from = <T>(p: string): Promise<T> => import(pathToFileURL(resolve(root, 'src/core', p)).href) as Promise<T>
-  const [view, hand, more, gold] = await Promise.all([
+  const [view, hand, more, gold, play] = await Promise.all([
     from<typeof import('../../src/core/view/fbView.ts')>('view/fbView.ts'), from<typeof import('../../src/core/frontback/hand.ts')>('frontback/hand.ts'),
     from<typeof import('../../src/core/running/advice.ts')>('running/advice.ts'), from<typeof import('../../src/core/view/goodSpot.ts')>('view/goodSpot.ts'),
+    from<typeof import('../../src/core/running/play.ts')>('running/play.ts'),
   ])
-  return { answer: view.screenAdvice, preview: hand.preview, more: more.moreDraw, gold: gold.goodSpot }
+  return { answer: view.screenAdvice, preview: hand.preview, more: more.moreDraw, gold: gold.goodSpot, play: play.playRunning }
 }
 
 const flag = (name: string): string | undefined => process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3)
 const seeds = (process.argv[2]?.startsWith('--') ? '1-4' : process.argv[2] ?? '1-4').split(',').flatMap((s) => { const [from, to] = s.split('-').map(Number); return Array.from({ length: (to ?? from)! - from! + 1 }, (_, i) => from! + i) })
 const who = (flag('who') ?? 'follower').split(',').filter((w) => w)
-const isleDays = Number(flag('isle') ?? 0), saves = flag('saves')?.split(',') ?? [], oldRoot = flag('old'), hands = Number(flag('hands') ?? 0)
+const isleDays = Number(flag('isle') ?? 0), saves = flag('saves')?.split(',') ?? [], oldRoot = flag('old'), hands = Number(flag('hands') ?? 0), every = Number(flag('every') ?? 1)
 
 /** A park nobody has been asked about yet. */
 const fresh = (park: FbPark): FbPark => ({ ...park, kind: park.kind.slice() })
@@ -55,7 +57,7 @@ function counted(long: Long, first: number, what: string, again: () => number): 
 }
 
 async function main(): Promise<Row[]> {
-  const { playRunning } = await import('../../src/core/running/play.ts'), { settled } = await import('../../src/core/running/rounds.ts'), { palette } = await import('../../src/core/frontback/view.ts')
+  const { settled } = await import('../../src/core/running/rounds.ts'), { palette } = await import('../../src/core/frontback/view.ts')
   const { LAND, TOWER, ICE_AGE, FB_SPECIES } = await import('../../src/core/data/frontBack.ts'), { TURNS, N, sideOf } = await import('../../src/core/frontback/park.ts')
   const { landingZoo } = await import('../../src/core/areas/zoo.ts'), { playIsle } = await import('../../src/core/areas/play.ts'), { lent } = await import('../../src/core/areas/site.ts'), { openIsle } = await import('../../src/core/keep/isleKeep.ts')
   const { openZoo } = await import('../../src/core/keep/zooKeep.ts'), { createRng } = await import('../../src/core/rng.ts')
@@ -76,7 +78,7 @@ async function main(): Promise<Row[]> {
     if (row.differ.length < 5 && told(a) !== told(b)) row.differ.push(`${what}\n  now ${told(a).slice(0, 400)}\n  old ${told(b).slice(0, 400)}`)
   }
   const askHand = (row: Row, park: FbPark, a: Action, against: FbPark | null): void => {
-    const first = timed(() => now.preview(park, a)), ms = counted(row.preview, first, `${JSON.stringify(a)}, ${park.pens.length} pens, ${park.decor?.length ?? 0} pieces`, () => timed(() => now.preview(park, a)))
+    const first = timed(() => now.preview(park, a)), ms = counted(row.preview, first, `${JSON.stringify(a)}, ${park.pens.length} pens, ${park.decor?.length ?? 0} pieces`, () => { const p = fresh(park); now.preview(p, { type: 'land' }); return timed(() => now.preview(p, a)) })
     row.previews++
     if (ms > 16) row.over16++
     if (old && against) same(row, `day ${park.day} ${JSON.stringify(a)}`, now.preview(park, a), old.preview(against, a))
@@ -85,7 +87,8 @@ async function main(): Promise<Row[]> {
   const askEverywhere = (row: Row, poor: FbPark): void => {
     const park = fresh({ ...poor, cashM: 1e6 }), against = old && fresh(park)
     now.preview(park, { type: 'land' })
-    for (const thing of thingsOf(park)) for (let corner = 0; corner < N; corner++) for (const turn of TURNS) askHand(row, park, thing(corner, turn), against)
+    let n = 0
+    for (const thing of thingsOf(park)) for (let corner = 0; corner < N; corner++) for (const turn of TURNS) if (n++ % every === 0) askHand(row, park, thing(corner, turn), against)
   }
   const askPark = (row: Row, park: FbPark, name: string): void => {
     row.answers++
@@ -102,8 +105,9 @@ async function main(): Promise<Row[]> {
   for (const seed of seeds) for (const player of who) {
     const row = newRow(`zoo ${seed} ${player}`), dice = createRng(seed).fork('answers')
     let last = '', at: FbPark | null = null, fullest: FbPark | null = null
-    playRunning(seed, player === 'full' ? 'optimiser' : (player as 'follower'), {
-      leaves: true, ...(player === 'full' ? { lines: 'good' as const, coasters: 'good' as const } : {}),
+    const builder = player === 'full' ? 'optimiser' : (player as 'follower'), options = { leaves: true, ...(player === 'full' ? { lines: 'good' as const, coasters: 'good' as const } : {}) }
+    const game = now.play(seed, builder, {
+      ...options,
       onTick(run) {
         if (run.tick % 15 && run.park === at) return
         const park = settled(run), key = `${[...palette(park).filter((p) => p.ready).map((p) => p.priceM), ...TOWER.priceM, ...LAND.plots.map((p) => p.priceM), ICE_AGE.stakeM].filter((m) => m <= park.cashM).length}`
@@ -117,6 +121,7 @@ async function main(): Promise<Row[]> {
         for (let i = 0; i < hands; i++) askHand(row, i % 4 ? rich : poor, things[dice.int(things.length)]!(dice.int(N), TURNS[dice.int(4)]!), against && against[i % 4 ? 1 : 0])
       },
     })
+    if (old) { const other = old.play(seed, builder, options); same(row, 'the game', [game.entries, game.run.park], [other.entries, other.run.park]) }
     if (fullest) {
       const park: FbPark = fullest
       askEverywhere(row, park)
