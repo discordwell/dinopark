@@ -45,16 +45,7 @@ export function hedge(m: Cut, long: number, half: number, tall: number, seed: nu
     const [x0, x1] = [-long / 2 + (long * i) / cols, -long / 2 + (long * (i + 1)) / cols]
     m.quad(pick(SKY.leaf, i + seed), [x0, top[i]! - 0.12, s * thick(i) * 0.95], [x1, top[i + 1]! - 0.12, s * thick(i + 1) * 0.95], [x1, top[i + 1]! + 0.03, s * thick(i + 1) * 0.84], [x0, top[i]! + 0.03, s * thick(i) * 0.84])
   }
-  // Leaves laid close on its faces. They stood a hand's breadth before it, with sprigs on its top: "loose green triangles" (playtests far-7, 1363 to 1367, and day-4: "leaves in my face"), and a crouching man had his eyes among them.
-  m.surface = tile.enamel
-  for (let k = 0; k < cols * 3; k++) {
-    const side = k % 2 ? 1 : -1
-    const [x, y, s] = [(r() - 0.5) * (long - 0.4), 0.3 + r() * (tall - 0.5), 0.06 + r() * 0.08]
-    const z = side * (half + 0.045)
-    const a = r() * 6
-    const q = (t: number, w: number): V => [x + cos(a + t) * s * w, y + sin(a + t) * s * w, z + side * 0.02 * w]
-    m.tri(pick(LEAF, 1 + (k % 3)), q(0, 1.7), q(2.2, 1), q(4, 1))
-  }
+  // Its leaves are the printed ones. Loose triangles of enamel stood before them and on its top: "loose green triangles", "looks unfinished" (playtests far-7, 1363 to 1367; day-4: "leaves in my face").
 }
 
 /** The keepers' slip along X: steel posts a person goes between, a rail over them, a worn sill. */
