@@ -60,6 +60,7 @@ import { createDusk, type Light } from './dusk.ts'
 import { createAnimalCard } from './animalCard.ts'
 import { asideFrom, type Rect } from '../builder/boxPlace.ts'
 import { createAloud } from './aloud.ts'
+import { createFirstThoughts } from './firstThoughts.ts'
 import { hadBefore, momentsOf } from '../../core/frontback/moments.ts'
 import { calledDay } from '../../core/running/clock.ts'
 import { SIDES_SEEN, createLife, type Place } from './life.ts'
@@ -529,6 +530,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   const hedgeWanted = (park: FbPark): Screen | null => (park.decor?.some((p) => p.kind === 'hedge' || p.kind === 'wall') ? null : screenWanted(park)?.kind ?? null)
 
   const aloud = createAloud((x, z) => screen.screenOf(x, z) !== null), crewSays = createCrewSays((x, z) => screen.screenOf(x, z) !== null, (x, z) => over_.flash(x, z))
+  const firsts = createFirstThoughts((x, z) => screen.screenOf(x, z) !== null)
   const people = createPeople((ride, car, k) => rides.seat(ride, car, k))
   const voice = createVoice(screen)
   const animals = createLife()
@@ -1229,9 +1231,10 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     for (const p of people.at()) if (p.party.thought && p.party.thought !== 'home' && run.tick - p.party.thoughtAt < 3 && !thought.has(p.party.id * 100 + p.party.seen.length)) {
       thought.add(p.party.id * 100 + p.party.seen.length)
       over_.think({ id: p.party.id, thought: p.party.thought, x: p.x, z: p.z })
+      firsts.had(p.party.id, p.party.thought)
       if (p.party.thought === 'pretty' && p.party.id % 2 === 0) flashes.push({ x: p.x, z: p.z, in: 0.3 })
     }
-    const answer = saidNow(), said = answer ?? crewSays(run, life) ?? aloud(run.park, people.at(), life)
+    const answer = saidNow(), other = answer ?? crewSays(run, life) ?? aloud(run.park, people.at(), life), first = firsts.says(run, people.at(), life, other === null && free && !held && !rides.holding() && garden.holding() === null), said = other ?? first
     if (!answer) asked = null
     over_.say(said?.says ?? null)
     no.frame(seconds)
