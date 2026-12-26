@@ -19,6 +19,7 @@ import { encodeNight, journeyIn, openNight } from '../keep/nightKeep.ts'
 import { nightLost } from '../breach/hits.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { distance, forward } from '../geom/vec2.ts'
+import { cellCentreWorld } from '../ids.ts'
 import { breachView } from '../view/firstPersonView.ts'
 import { HALL_IDS } from '../data/halls.ts'
 import { ISLE_ROADS } from '../data/isleRoads.ts'
@@ -116,6 +117,22 @@ describe('the night across the island', () => {
     expect(endingCard(road).fates.find((f) => f.member === (2 as never))).toMatchObject({ fate: 'died', shown: true })
     expect(breachView(road, []).entities.map((e) => e.key), 'and he lies where he fell, not at the same place on the road').not.toContain('member:2')
   })
+
+  // day-4, 2026-12-26 (7885): the guard who had died for him on the landing answered on the radio in the stables, "Marsh. Still here."
+  it('nobody who died for him comes back in a later area, nor in a night kept there before that was mended', () => {
+    const area = onToLeg(isle, landing, 2), { breach: b, level } = area, dead = 2 as never, others = b.withYou
+    expect(b.dead).toEqual([dead])
+    expect(b.waiting.flatMap((w) => w.members), 'nobody waits at a hut further on').toEqual([])
+    for (const { cell } of level.stations) {
+      const at = cellCentreWorld(cell, level.cellWorldMetres), inside = step({ ...area, breach: { ...b, player: { ...b.player, at, inside: null, underground: null } } })
+      expect(inside.breach.withYou, 'and nobody joins him there').toEqual(others)
+    }
+    const waiting = [{ station: level.stations[0]!.cell, members: [1, 2, 3] as never[] }], back = <T extends object>(s: T): T => ({ ...s, withYou: [...others, dead, others[0]!], waiting })
+    const kept = encodeNight({ ...area, breach: back({ ...b, save: { ...b.save, snapshot: back(b.save.snapshot) }, arrived: { ...b.arrived!, snapshot: back(b.arrived!.snapshot) } }) }, 0)
+    const again = openNight(kept, area)!.breach
+    for (const s of [again, again.save.snapshot, again.arrived!.snapshot]) expect([...s.withYou, ...s.waiting.flatMap((w) => w.members)]).not.toContain(dead)
+    expect(again.withYou, 'and each of them once').toEqual(others)
+  }, 60_000)
 
   it('has a bolt on the town gate for every area, on the machine of each hall, and those he has seen to are drawn', () => {
     const areas = ['landing', 'stables', 'hatchery'] as const, name = (a: (typeof areas)[number]): number => BOLT_AREAS.indexOf(a) + 1
