@@ -44,7 +44,7 @@ export interface AreaGardenHost {
   moments(id: number): readonly Had[]
   pageOf(x: number, z: number): { x: number; y: number }
   look(x: number, z: number): void
-  aside(cells: readonly number[]): void
+  aside(places: readonly { readonly x: number; readonly z: number }[]): void
   covered(x: number, y: number): boolean
 }
 

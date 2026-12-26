@@ -56,8 +56,8 @@ export interface GardenHost {
   pageOf(x: number, z: number): { x: number; y: number }
   /** The view goes there; and whether a panel lies over a point of the page: for the mark that points to gold off the window. */
   look(x: number, z: number): void
-  /** The map goes from under the list, where any of these squares lies under it, by no more than it must. */
-  aside(cells: readonly number[]): void
+  /** The map goes from under the list, where any of these places of the ground lies under it, by no more than it must. */
+  aside(places: readonly Point[]): void
   covered(x: number, y: number): boolean
   /** The view is so far off that a piece is a few pixels. */
   far?(): boolean
@@ -298,7 +298,7 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
   const pointToGold = (): void => {
     const row = held === 'hedge' || held === 'wall' || held === 'trees' ? goldRow(host.park(), pointed) : null, spot = happened(host.park()), mid = spot !== null ? [middleOfCell(spot)] : row?.put.map((s) => middleOfSpot(s.spot)) ?? []
     const covered = (p: { readonly x: number; readonly y: number }): boolean => host.covered(p.x, p.y), at = mid.map((m) => host.pageOf(m.x, m.z)), under = at.find((p) => p.x > 0 && p.y > 0 && p.x < innerWidth && p.y < innerHeight && covered(p))
-    if (gives && under) host.aside(spot !== null ? [spot] : [...new Set(row?.put.map((s) => cellOfSpot(s.spot)))])
+    if (gives && under) host.aside(mid.flatMap((m) => [-1, 1].flatMap((x) => [-1, 1].map((z) => ({ x: m.x + x * SPOT.metres * 0.6, z: m.z + z * SPOT.metres * 0.6 })))))
     gives = false
     const off = offWindow({ width: innerWidth, height: innerHeight }, at, EDGE, covered) ?? under ?? null
     const to = off ?? (spot === null ? null : over(host.pageOf(mid[0]!.x, mid[0]!.z)))

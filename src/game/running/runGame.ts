@@ -546,7 +546,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     ground: () => 'zoo',
     moments(id) { const pen = penById(run.park, id); return pen ? [...hadBefore(run, pen), ...momentsOf(run.park, pen, 'zoo', (day) => calledDay(run, day))] : [] },
     park: () => parkNow(), run: () => run, act: doAct, play: (s, v) => sound?.play(s, v), screenOf: (x, z, y) => screen.screenOf(x, z, y), pageOf: (x, z) => screen.pageOf(x, z), far: () => screen.half() > GARDEN_FAR, look: (x, z) => screen.look(x, z), covered: (x, y) => screen.covered(x, y),
-    aside(cells) { const list = overlay.querySelector('.fb-pal')?.getBoundingClientRect(); if (list) aside(cells, list) },
+    aside(places) { const list = overlay.querySelector('.fb-pal')?.getBoundingClientRect(); if (list) asideAt(places, list) },
   })
   const slides = createSlides({ known: knowsToSlide, learnt: nowKnowsToSlide })
 
@@ -600,9 +600,10 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   }
   const flashes: { x: number; z: number; in: number }[] = []
   /** The map goes from under a card that opens, where what it is about lies there (D114). */
-  function aside(cells: readonly number[], card: Rect): void {
+  function aside(cells: readonly number[], card: Rect): void { asideAt(cells.map(cellCentre), card) }
+  function asideAt(places: readonly { readonly x: number; readonly z: number }[], card: Rect): void {
     const wall = Math.min(innerWidth, ...hud.right.map((el) => el.getBoundingClientRect()).filter((b) => b.width > 0).map((b) => b.left)), shelf = overlay.querySelector('.fb-pal')?.getBoundingClientRect().right ?? 0
-    const { dx, dy } = asideFrom(cells.map((c) => { const p = cellCentre(c); return screen.pageOf(p.x, p.z) }), card, { left: shelf + 8, top: 118, right: wall - 8, bottom: innerHeight - 90 }, { w: innerWidth, h: innerHeight })
+    const { dx, dy } = asideFrom(places.map((p) => screen.pageOf(p.x, p.z)), card, { left: shelf + 8, top: 118, right: wall - 8, bottom: innerHeight - 90 }, { w: innerWidth, h: innerHeight })
     screen.shift(dx, dy)
   }
   /** On the town's last day the ride that goes last has one of his on its front all day. */
