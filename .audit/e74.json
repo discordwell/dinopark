@@ -1,0 +1,5 @@
+[
+{"f":"src/game/areas/ownDayShow.ts","a":"lit: (own) => [...now.lit(own), ...water.lit()], still:","b":"lit: (own) => both(now.lit(own), water.lit()), still:"},
+{"f":"src/game/areas/ownDayShow.ts","a":"  const asRun = (r: IsleRun,","b":"  /** One list while neither changes: the ground's light is laid anew for another one. */\n  let all: { readonly a: readonly Light[]; readonly b: readonly Light[]; readonly of: readonly Light[] } | null = null\n  const both = (a: readonly Light[], b: readonly Light[]): readonly Light[] => (!b.length ? a : all?.a === a && all.b === b ? all.of : (all = { a, b, of: [...a, ...b] }).of)\n  const asRun = (r: IsleRun,"},
+{"f":"src/game/areas/ownDayShow.ts","a":"import { createWalkShow,","b":"import type { Light } from '../running/dusk.ts'\nimport { createWalkShow,"}
+]
