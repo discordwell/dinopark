@@ -54,7 +54,7 @@ export function keptPlace(level: BreachLevel, rooms: RoomsNight | undefined, a: 
   if (beside !== null) return beside
   // R389: he whose animal it is stands at its fence.
   const his = homes?.find((h) => h.pen === a.pen)
-  if (his !== undefined) return { at: his.at, pace: Math.min(pace, his.pace), does: 'listens', toward: his.toward }
+  if (his !== undefined) return { at: his.at, pace: Math.min(Math.max(pace, 3.8), his.pace), does: 'listens', toward: his.toward }
   if (a.watches !== undefined && tick < a.watches.until) return { at: a.watches.at, pace: Math.min(pace, 5), ...(a.watches.eats === true ? { does: 'eats' as const } : { does: 'guards' as const, toward: level.rooms[a.watches.zone]!.hatches[a.watches.hatch]!.at }) }
   const pen = keptPenOf(level, a)
   if (pen === null) return null

@@ -115,7 +115,8 @@ export function homePlaces(level: BreachLevel, b: Pick<BreachState, 'homes' | 'p
   const out = (b.homes ?? []).flatMap((n): HomePlace[] => {
     if ((n.does !== 'comes' && n.does !== 'stands') || n.at === undefined) return []
     const l = level.loved!.find((x) => x.pen === n.pen)!
-    return whereIs(level, b, l).is !== 'kept' ? [] : [{ pen: n.pen, at: n.at, toward: b.player.at, pace: SPECIES[l.species].breach.role.kind === 'flock' ? H.pace.quick : H.pace.heavy }]
+    const w = whereIs(level, b, l), pace = SPECIES[l.species].breach.role.kind === 'flock' ? H.pace.quick : H.pace.heavy
+    return w.is !== 'kept' ? [] : [{ pen: n.pen, at: n.at, toward: b.player.at, pace: distance(w.at, n.at) > H.pace.near ? pace.far : pace.near }]
   })
   return out.length === 0 ? undefined : out
 }
@@ -187,9 +188,14 @@ function goesOn(level: BreachLevel, b: BreachState, n: HomeNight, shot: boolean)
   const leaves = away > H.leaves || shot || !nothingAfterHim(b) || b.player.underground !== null
   if (where.is === 'kept') {
     if (leaves) return { pen: n.pen, does: 'quiet', still: 0, since: b.tick, left: b.tick, ...(n.called === undefined ? {} : { called: n.called }), ...(n.came === undefined ? {} : { came: n.came }) }
-    const at = besideHim(l, where.ground, you), moved = distance(at, n.at!) > H.along ? at : n.at!, there = distance(where.at, moved) <= 1.2
+    const at = besideHim(l, where.ground, you), along = distance(at, n.at!) > H.along, moved = along ? at : n.at!, left = distance(where.at, moved)
+    // How far it had to go a little while ago: it has come no nearer.
+    const asks = (b.tick - n.since) % ticks(H.heldUp) === 0, there = left <= 1.2 || (!along && asks && n.toGo !== undefined && left > n.toGo - 0.4)
+    if (n.does === 'comes' && !there && asks && !along) return { ...n, toGo: left }
     if (there && n.does === 'comes') return { ...n, at: moved, does: 'stands', since: b.tick, came: n.came ?? b.tick }
-    return moved === n.at ? n : { ...n, at: moved, does: 'comes', since: b.tick }
+    if (!along) return n
+    const { toGo: _l, ...rest } = n
+    return { ...rest, at: moved, does: 'comes', since: b.tick }
   }
   if (where.is !== 'out' || n.at === undefined || n.to === undefined || n.home === undefined) return { ...n, does: 'gone', since: b.tick }
   const near = distance(n.at, you) < H.out.to * 0.55

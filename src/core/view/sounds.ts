@@ -338,7 +338,8 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     case 'gateShut':
     case 'gateStill':
       return [cue('door.barred', ground(event.at))]
-    // His own words are all of it (view/speech.ts).
+    // His own words, or his man's, are all of it (view/speech.ts).
+    case 'manHeard':
     case 'clearLetGo':
       return []
     // R178 (1): his line from the radio where it stands (its words are the screen's).

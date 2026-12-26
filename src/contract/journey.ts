@@ -217,6 +217,8 @@ export interface HomeNight {
   readonly facing?: number
   readonly to?: Vec2
   readonly home?: Vec2
+  /** How far it was from there a little while ago, metres (AT_HOME.heldUp). */
+  readonly toGo?: number
 }
 
 /** One end of a road: the gate he comes out of, or the one he goes in at. */

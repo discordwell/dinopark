@@ -271,5 +271,8 @@ export const HATCH_PEEK = { eyeMetres: 0.5, pitchMost: 0.1 } as const
  */
 export const FIRST_TIMES = { degrees: 30, low: { metres: [16, 30] as readonly [number, number], over: 1 }, hatch: { metres: 15, over: 1, degrees: 16 }, eye: { misses: 2, metres: 30, degrees: 20, over: 0.6, withinSeconds: 45 } } as const
 
+/** 342, 361: how one of his men is heard of before any has come for him (breach/menHeard.ts): so many seconds of his night after the roll call, or after the one before; with nothing after him for `calm` seconds, no hunter nearer than `clear` metres, and not so soon after he has woken. [guess] all. */
+export const MEN_HEARD = { after: [150, 210, 270], calm: 15, clear: 30, woke: 25 } as const
+
 /** R234, R266: what is written by a zone's loop on the paper: the thing itself, as you say it at the lockdown. [mine] */
 export const ZONE_NAME = "Keepers' room"

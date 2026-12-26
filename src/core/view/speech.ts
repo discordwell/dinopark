@@ -76,7 +76,11 @@ export function spoken(act: BreachAct, events: readonly GameEvent[], cues: reado
       }
       case 'firstTime':
         if (e.what === 'eye') { out.push(say(e.by === undefined ? 'you.eye' : `eye.${e.by}`, SPEECH.eyeAfter)); break }
+        if (e.what === 'men') break
         out.push(say(({ low: 'you.low', hatch: 'you.hatch', room: 'you.room' } as const)[e.what], e.what === 'room' ? SPEECH.roomAfter : SPEECH.seenAfter))
+        break
+      case 'manHeard':
+        out.push(say(`still.${e.by}`, 0))
         break
       case 'townName':
         // R355: nobody says why there is a silence. He says the name into the end of it.

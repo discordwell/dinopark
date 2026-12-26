@@ -10,8 +10,11 @@ export const AT_HOME = {
   still: { pace: 0.7, hears: 4.5, comes: 6.5 },
   /** He is gone from it, so far from its fence: what came goes. So long after that it may come again, one that is at home. */
   leaves: 14, again: 75,
-  /** One at home comes to the fence at a walk; it stands so far inside it from the middle of its body, and goes along with him once he is so far along. */
-  pace: { heavy: 3.1, quick: 1.7 }, inside: 0.8, along: 3.5,
+  /**
+   * One at home hurries to him over its ground and walks the last `near` metres of it; it stands so far inside the fence from the middle of its body, and goes along with him once he is so far along. Where something
+   * of its pen's own holds it up, it stands there, once it has come no nearer for so long.
+   */
+  pace: { heavy: { far: 4.8, near: 2 }, quick: { far: 5.5, near: 1.6 }, near: 11 }, inside: 0.8, along: 3.5, heldUp: 2,
   /** One that is out, and hunts nobody: it comes out of the dark on the far side of its own ground, from so far off him, to so far from him, stands so long, and goes again. */
   out: { from: 44, to: 15, stands: 22, walks: 2.2, runs: 5.5, turns: 1.7, clear: 1.6 },
   /** Its voice is heard from no farther off than this, whatever way off it is. */
