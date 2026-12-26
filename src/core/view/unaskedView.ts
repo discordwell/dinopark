@@ -10,7 +10,8 @@ import { ahead } from '../breach/unaskedAt.ts'
 import { depthUnder, zoneBelow } from '../breach/roomPlace.ts'
 import { KNOCKER as K, UNASKED as U } from '../data/unasked.ts'
 import { TICK_HZ } from '../data/scale.ts'
-import { add, distance, scale } from '../geom/vec2.ts'
+import { alongTunnel } from '../breach/tunnelHappens.ts'
+import { add, distance, scale, type Vec2 } from '../geom/vec2.ts'
 import { groundAt } from '../ground/world.ts'
 import { entity, v3 } from './parkPlan.ts'
 import { FLOOR_Y } from './roomPieces.ts'
@@ -70,6 +71,21 @@ function flight(u: Unasked, t: number | null): { readonly at: { readonly x: numb
   return { at: add(p, scale(front, away * 11)), up: N.climbs * s, facing: u.facing + round }
 }
 
+/** The one out of the sack: down on the floor, its look at him, off to the mouth of the tunnel that is farthest from him as it goes, there a look back, and away down it; null: not out yet, or gone. */
+function sackRuns(level: BreachLevel, u: Unasked, b: BreachState, t: number | null): { readonly at: Vec2; readonly up: number; readonly facing: number; readonly runs: boolean } | null {
+  const S = U.sack
+  if (t === null || t < S.drops) return null
+  const from = add(u.at, scale(ahead(u.facing), 0.25)), to = (p: Vec2, q: Vec2): number => Math.atan2(q.x - p.x, q.z - p.z), room = level.rooms![u.zone!]!
+  if (t < S.runs) return { at: from, up: 0.9 * (1 - smooth((t - S.drops) / 0.4)), facing: t < S.looks ? u.facing : to(from, b.player.at), runs: false }
+  const mouths = room.hatches.map((h) => ({ h, at: alongTunnel(h, 0).at })), way = mouths.reduce((x, y) => (distance(y.at, from) > distance(x.at, from) ? y : x)), long = distance(from, way.at), there = long / S.pace, s = t - S.runs
+  if (s < there) return { at: add(from, scale({ x: way.at.x - from.x, z: way.at.z - from.z }, s / there)), up: 0, facing: to(from, way.at), runs: true }
+  if (s < there + S.back) return { at: way.at, up: 0, facing: to(way.at, b.player.at), runs: false }
+  const in_ = (s - there - S.back) * S.pace
+  if (in_ > S.in) return null
+  const on = alongTunnel(way.h, in_)
+  return { at: on.at, up: 0, facing: Math.atan2(on.dir.x, on.dir.z), runs: true }
+}
+
 /** What of it stands by itself: the hollow with its board, and who comes out of it. */
 export function unaskedEntities(level: BreachLevel, b: BreachState): EntityView[] {
   const u = level.unasked
@@ -88,7 +104,22 @@ export function unaskedEntities(level: BreachLevel, b: BreachState): EntityView[
     const leaps = smooth((t - H.down) / 0.45), up = Math.sin(Math.PI * Math.min(1, Math.max(0, (t - H.down) / 0.45))) * 0.22, from = -0.22 + 0.2 * smooth((t - H.looks) / 0.5), at = add(back, scale(out, from + (H.hand.out + H.foot - from) * leaps))
     return [...all, entity('unasked:chick', 'animal.gallimimus', v3(at.x, foot + (H.hand.high - 0.33) * (1 - leaps) + up, at.z), { facing: u.facing + (leaps > 0 ? 0 : 0.7 * Math.sin((t - H.looks) * 3.1)), scale: U.chick.scale, clip: 'idle', clipTime: seconds })]
   }
-  const front = ahead(u.facing)
+  const front = ahead(u.facing), done = t === null ? { clip: 'hold' as const, clipTime: n.share } : { clip: 'on' as const, clipTime: t }
+  if (u.what === 'coat') {
+    const C = U.coat, at = add(u.at, scale(front, -C.hand.out)), side = { x: front.z, z: -front.x }, cold = t === null ? 1 : 1 - smooth(t / C.still)
+    // It shivers in fits; warm, it lifts its head and looks, and puts it down.
+    const fit = 0.35 + 0.65 * Math.max(0, Math.sin(seconds * 1.1)), off = C.shivers * cold * fit * Math.sin(seconds * C.hz * 2 * Math.PI), p = add(at, scale(side, off)), looks = t !== null && t > C.looks && t < C.down
+    return [
+      entity('unasked:coat', 'prop.unasked', v3(at.x, foot, at.z), { facing: u.facing, variant: 6, ...done }),
+      entity('unasked:cold', 'animal.stegosaurus', v3(p.x, foot, p.z), { facing: u.facing + Math.PI / 2, scale: C.scale, clip: looks ? 'idle' : 'stunned', clipTime: looks ? t : 60 }),
+    ]
+  }
+  if (u.what === 'grate') { const at = add(u.at, scale(front, -U.grate.hand.out)); return [entity('unasked:grate', 'prop.unasked', v3(at.x, foot, at.z), { facing: u.facing, variant: 7, ...done })] }
+  if (u.what === 'sack') {
+    const S = U.sack, at = add(u.at, scale(front, -S.hand.out)), k = seconds % S.stirs, stirs = t === null ? 0.5 * Math.max(0, 1 - k) * Math.sin(k * 31) : 0
+    const it = sackRuns(level, u, b, t)
+    return [entity('unasked:sack', 'prop.unasked', v3(at.x, foot, at.z), { facing: u.facing + stirs, variant: 8, ...done }), ...(it === null ? [] : [entity('unasked:thief', 'animal.compy', v3(it.at.x, foot + it.up, it.at.z), { facing: it.facing, scale: S.scale, clip: it.runs ? 'run' : 'idle', clipTime: seconds })])]
+  }
   if (u.what === 'net') {
     const at = add(u.at, scale(front, -U.net.hand.out))
     const net = entity('unasked:net', 'prop.unasked', v3(at.x, foot, at.z), { facing: u.facing, variant: 1, ...(t === null ? { clip: 'hold' as const, clipTime: n.share } : { clip: 'on' as const, clipTime: t }) })
@@ -145,6 +176,31 @@ export function unaskedMoments(level: BreachLevel, b: BreachState): OpeningMomen
     else every('talks', U.hollow.goes + 2, 9, 'hall.peep', it, 0.35)
   }
   const seconds = b.tick / TICK_HZ, now = (name: string, period: number, sound: SoundCue['sound'], volume: number, more: Partial<SoundCue> = {}): void => { const k = Math.floor(seconds / period); if (seconds - k * period < 0.4) say(`${name}:${k}`, sound, hand, volume, more) }
+  if (u.what === 'coat') {
+    const C = U.coat, low = v3(hand.x, foot + 0.3, hand.z), young = { by: 'stegosaurus', cents: 800 } as const
+    if (t === null) { if (n.share === 0) now('shivers', 3.7, 'animal.breath', 0.5, young); else say(`cloth:${Math.floor(n.share * 3)}`, 'hall.give', hand, 0.35); return out }
+    once('sighs', C.still, 'animal.breath', low, 0.8, young)
+    once('looks', C.looks + 0.6, 'animal.snort', low, 0.45, young)
+    every('sleeps', C.down + 2, 5.5, 'animal.sleep', low, 0.45)
+  }
+  if (u.what === 'grate') {
+    const G = U.grate, front = ahead(u.facing), mid = add(u.at, scale(front, -G.hand.out)), head = v3(mid.x, foot + 1.3, mid.z), over = v3(mid.x, foot + 7.4, mid.z), big = { by: 'diplodocus' } as const
+    if (t === null) { if (n.share > 0) say(`chain:${Math.floor(n.share * 14)}`, 'hatch.ratchet', over, 0.7); return out }
+    once('falls', 0.1, 'gate.falls', over, 0.6)
+    once('over', G.over, 'animal.step', over, 1, big)
+    once('leans', G.over + 1.3, 'animal.step', over, 1, big)
+    once('smells', G.there - 0.6, 'animal.sniff', head, 0.9, big)
+    if (t < G.goes && !(t > G.looks && t < G.drinks)) every('drinks', G.there + 0.6, 2.3, 'still.tap', head, 0.9)
+    once('sees', G.looks + 1, 'animal.breath', head, 1, big)
+    once('goes', G.goes + 0.6, 'animal.breath', over, 0.8, big)
+    once('away', G.gone, 'animal.step', over, 1, big)
+  }
+  if (u.what === 'sack') {
+    const S = U.sack, its = sackRuns(level, u, b, t), it = its === null ? hand : v3(its.at.x, foot + 0.3, its.at.z), thief = { by: 'compy' } as const
+    if (t === null) { if (n.share === 0) now('stirs', S.stirs, 'hall.hooks', 0.6); else say(`knot:${Math.floor(n.share * 4)}`, 'hall.give', hand, 0.5); return out }
+    once('drops', S.drops + 0.35, 'animal.step', it, 0.4, thief)
+    if (its !== null) { once('scolds', S.looks + 0.5, 'animal.call', it, 0.8, thief); once('scolds2', S.looks + 1.4, 'animal.call', it, 0.8, thief); if (its.runs) every('feet', S.runs, 1.1, 'way.scurry', it, 0.7) }
+  }
   if (u.what === 'net') {
     const its = flight(u, t), it = its === null ? null : v3(its.at.x, foot + its.up + 1, its.at.z)
     // A wing that cannot open beats on the stones, heard over the floor of the gorge before it is seen.

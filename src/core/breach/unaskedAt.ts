@@ -5,6 +5,7 @@ import type { BreachState } from '../../contract/breach.ts'
 import type { Unasked } from '../../contract/journey.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { Vec3 } from '../../contract/view.ts'
+import { BASIN } from '../data/halls.ts'
 import { UNASKED as U } from '../data/unasked.ts'
 import * as exact from '../geom/exactMath.ts'
 import { add, distance, scale, type Vec2 } from '../geom/vec2.ts'
@@ -66,6 +67,12 @@ export function unaskedIn(level: BreachLevel): Unasked | undefined {
       // The bay's own +X as its front looks into the room.
       const { x, out, high } = U.sling.hand, facing = exact.atan2(bay.front.x, bay.front.z), aside = { x: exact.cos(facing), z: -exact.sin(facing) }
       return { what: 'sling', zone, at: add(bay.at, add(scale(aside, x), scale(bay.front, out))), high, facing }
+    }
+    if (room.hall === 'townroad' || room.hall === 'safari' || room.hall === 'high') {
+      const what = room.hall === 'townroad' ? 'coat' : room.hall === 'safari' ? 'sack' : 'grate', T = U[what], at = what === 'grate' ? BASIN : U[what].at
+      // The bench's front looks across the way through; the bundle's to the rail; the chain comes down on the side away from the siren.
+      const facing = hallFacing(room) + (what === 'coat' ? Math.PI / 2 : what === 'sack' ? -Math.PI / 2 : Math.PI)
+      return { what, zone, at: add(hallPoint(room, at), scale(ahead(facing), T.hand.out)), high: T.hand.high, facing }
     }
     if (room.hall === 'woods') {
       const { at, hand } = U.hollow, facing = hallFacing(room) + Math.PI

@@ -131,7 +131,8 @@ export const HALLS: Readonly<Record<HallId, HallPlan>> = {
   safari: {
     half: { long: 13, wide: 7.5 },
     corner: 3,
-    solids: [...rows(LARDER.xs, LARDER.zs, LARDER.w, LARDER.d), { x: 0, z: -11.2, w: 2.2, d: 1.2 }],
+    // The last is the bundle that hangs by itself (data/unasked.ts `sack`).
+    solids: [...rows(LARDER.xs, LARDER.zs, LARDER.w, LARDER.d), { x: 0, z: -11.2, w: 2.2, d: 1.2 }, { x: 4.9, z: 5.2, w: 0.5, d: 0.5 }],
     pieces: [{ own: 0, wide: 3, deep: 1, by: 'lever' }, { own: 1, wide: 3, deep: 1.1, by: 'far' }, { own: 2, wide: 2.6, deep: 0.8, by: 'mouth' }, { own: 3, wide: 3.4, deep: 0.5, by: 'far' }],
     work: { what: 'hoist', at: { x: -3.6, z: 12.3 }, turn: Math.PI, hand: { high: 1.35, out: 0.5 }, seconds: 1.8 },
     over: 'pack',

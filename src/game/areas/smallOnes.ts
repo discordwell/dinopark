@@ -1,6 +1,6 @@
 /**
  * R389, 332: the small ones of the night he did something for (areas/state.ts `Area.small`), who have stayed about the door of the area's oldest house since: the calf from the sling, the chick from the great tree, the
- * one from under the net, the runner from the crate. They potter about there by day and lie there by night. No card, no word: he knows who they are.
+ * one from under the net, the runner from the crate, the plated one from under the coat. They potter about there by day and lie there by night. No card, no word: he knows who they are.
  */
 import type { Object3D } from 'three'
 import type { AssetInstance } from '../../contract/assets.ts'
@@ -17,6 +17,7 @@ const WHO: Readonly<Record<SmallOne, { readonly asset: AssetName; readonly varia
   sling: { asset: 'animal.triceratops', variant: 0, scale: 0.95, strays: 5, lies: 'stunned' },
   hollow: { asset: 'animal.gallimimus', variant: 0, scale: 0.75, strays: 7, lies: 'stunned' },
   crate: { asset: 'animal.gallimimus', variant: 0, scale: 1.25, strays: 9, lies: 'stunned' },
+  coat: { asset: 'animal.stegosaurus', variant: 0, scale: 0.95, strays: 5, lies: 'stunned' },
   net: { asset: 'prop.unasked', variant: 2, scale: 2.6, strays: 0, lies: 'hold' },
 }
 

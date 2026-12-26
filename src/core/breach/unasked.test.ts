@@ -43,7 +43,7 @@ const goes = (act: BreachAct, seconds: number, input: Partial<FirstPersonInput>)
   return { act: a, events }
 }
 
-describe.each(['landing', 'woods'] as const)('%s', (hall) => {
+describe.each(['landing', 'woods', 'high', 'safari', 'townroad'] as const)('%s', (hall) => {
   it('is within his reach from where one stands before it, takes its time, and falls back if he lets go', () => {
     const from = at(hall), what = from.level.unasked!.what
     expect(unaskedAt(from.level, from.breach)).not.toBeNull()
@@ -85,6 +85,18 @@ it.each([['one of his men is near', true], ['nobody of his is left', false]] as 
   expect(said).toEqual(lives ? [3] : [])
   expect(heard.has('unasked:pipe:sniffs')).toBe(!lives)
   expect(usableOf(level, a.breach)?.kind).not.toBe('pipe')
+})
+
+it.each([['high', 'diplodocus', 'unasked:grate'], ['safari', 'compy', 'unasked:thief'], ['townroad', 'stegosaurus', 'unasked:cold']] as const)('%s: who it was done for answers', (hall, by, key) => {
+  const from = at(hall), { level } = from, heard = new Set<string>(), seen = new Set<string>()
+  let a = goes(from, UNASKED.seconds[level.unasked!.what] + 0.2, { use: true }).act
+  for (let t = 0; t < 12 * TICK_HZ; t++) {
+    a = stepNight(a, IDLE_INPUT).act
+    for (const m of unaskedMoments(level, a.breach)) if (m.cue.by !== undefined) heard.add(m.cue.by)
+    for (const e of unaskedEntities(level, a.breach)) seen.add(e.key)
+  }
+  expect([...heard]).toContain(by)
+  expect([...seen]).toContain(key)
 })
 
 it('the landing: the calf wakes, comes to the glass, and is heard at it', () => {

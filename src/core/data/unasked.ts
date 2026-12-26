@@ -28,7 +28,7 @@ export const UNASKED = {
   /** Farther than this from the hand's place on it he does not reach it; let go short of its end it falls back so much faster than it was done. */
   reach: 1.75, falls: 1.4,
   /** Held so long it is done. */
-  seconds: { sling: 7, hollow: 4.5, net: 8, crate: 4 },
+  seconds: { sling: 7, hollow: 4.5, net: 8, crate: 4, coat: 2.6, grate: 6, sack: 4 },
   /**
    * `sling`, the landing: a young horned one hangs asleep in a canvas sling behind the glass of the keepers' room, its feet just off the tiles, put there before anything went wrong upstairs. The winch of its hoist is on
    * this side of the glass. Let down, it wakes, gets its feet under it, comes to the glass where he is and stands there with its brow against it; after a while it lies down by the glass and sleeps.
@@ -51,6 +51,21 @@ export const UNASKED = {
    * How far off the road's middle the crate stands, tried in this order; how much ground it wants free.
    */
   crate: { from: 38, share: 0.5, every: 3, off: [5.6, -5.6, 6.6, -6.6, 7.8, -7.8, 9.2, -9.2, 11, -11], room: 1.75, level: 0.55, clear: 7, half: { x: 0.95, z: 1.25 }, high: 1.9, hand: { high: 1.15, out: 1.4 }, steps: 1.1, goes: 4.6, pace: 5.4, ahead: 13, waits: 7, times: 6, aside: 26, scale: 0.52 },
+  /**
+   * `coat`, the town road: a young plated one lies against a bench of the room under it and shivers. A coat somebody left lies on the seat. Laid over it, it is still after a while, looks at him, puts its head down and
+   * sleeps. In the hall's own frame (data/halls.ts `BENCHES`), seconds after.
+   */
+  coat: { at: { x: -1.5, z: -3.6 }, hand: { high: 0.55, out: 0.32 }, scale: 0.15, shivers: 0.011, hz: 11, still: 3.4, looks: 4.2, down: 9.5 },
+  /**
+   * `grate`, the high ground: a chain from the grate over the shaft is made fast at the basin. Let out, the grate's leaves go down, and after a while a neck comes down out of the night, all of it, and drinks where he
+   * stands; it lifts its head and looks at him, drinks again, and goes up as it came. Hand on the chain, out from the basin's middle, and seconds after.
+   */
+  grate: { hand: { high: 1.16, out: 1.62 }, over: 1.4, comes: 3.4, there: 8.6, looks: 17, drinks: 23, goes: 41, gone: 47 },
+  /**
+   * `sack`, the plains: one bundle of muslin hangs by itself in the larder, and moves. Undone, what was after the meat and got shut in with it drops out: it looks at him, scolds, and is off down a tunnel; at its mouth it
+   * looks back. It is what it was. In the hall's own frame; its run at this pace, so far into the tunnel.
+   */
+  sack: { at: { x: 4.9, z: 5.2 }, hand: { high: 1.12, out: 0.34 }, box: 0.5, drops: 0.5, looks: 1.2, runs: 3.6, pace: 5.2, back: 1.5, in: 9, scale: 1.25, stirs: 3.9 },
   /** It keeps so far behind him, at this pace at most, by the way he went, a place every so often; and farther from him than this it stands and calls for him, once every so often. */
   chick: { behind: 1.5, pace: 3.6, every: 0.6, most: 48, lost: 12, calls: 3.1, scale: 0.17 },
 } as const

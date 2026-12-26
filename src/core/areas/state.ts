@@ -149,7 +149,7 @@ export interface Area {
   readonly small?: readonly SmallOne[]
 }
 /** R389: whom the morning has: the calf from the sling, the chick from the great tree, the one from under the net, the runner from the crate. */
-export type SmallOne = UnaskedWhat
+export type SmallOne = Exclude<UnaskedWhat, 'grate' | 'sack'>
 
 /** An animal of the zoo's in its crate by the plane, or one crated up on the island to be moved. */
 export interface Crate {

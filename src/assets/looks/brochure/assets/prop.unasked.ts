@@ -1,5 +1,5 @@
 import { Group } from 'three'
-import { Cut, PI, define, instance, tile } from '../kit.ts'
+import { Cut, PI, define, instance, loft, tile } from '../kit.ts'
 import { flyer } from '../areas/cliffs/flyer.ts'
 import { CRATE_INKS } from '../crate-look.ts'
 import { KNOCKER, UNASKED } from '../../../../core/data/unasked.ts'
@@ -207,5 +207,94 @@ function pipe(press: ConstructorParameters<typeof Cut>[0], lamp = false) {
 }
 const knocked = (press: ConstructorParameters<typeof Cut>[0]) => pipe(press, true)
 
-const KINDS = [tree, net, wings, crate, pipe, knocked] as const
+/** A keeper's coat: folded on the seat behind the one it is for, and laid over it, its collar at the neck and a sleeve hanging. */
+function coat(press: ConstructorParameters<typeof Cut>[0]) {
+  const folded = new Cut(press), over = new Cut(press), root = new Group(), [cloth, fold, lining] = ['#4a6076', '#3a4c5e', '#b98b37'], C = UNASKED.coat
+  folded.surface = over.surface = tile.leaflet
+  for (const [i, w] of [0.62, 0.6, 0.56].entries()) folded.box(i % 2 ? fold : cloth, 0, 0.035 + i * 0.055, 0, w, 0.055, 0.3)
+  folded.box(lining, 0.12, 0.17, 0.02, 0.2, 0.012, 0.2)
+  // Over its back from ground to ground, in seven strips along it, each a fold higher or lower than the last.
+  const arch = (x: number, k: number): [number, number, number] => { const a = PI * (0.06 + (0.88 * k) / 7), drop = 1 - 0.35 * Math.abs(x) - 0.03 * (Math.round(x * 10) % 2); return [x, 0.05 + 0.43 * drop * Math.sin(a), -0.27 * Math.cos(a)] }
+  for (let i = 0; i < 8; i++) for (let k = 0; k < 7; k++) { const [x0, x1] = [-0.44 + i * 0.11, -0.33 + i * 0.11]; over.quad((i + k) % 3 ? cloth : fold, arch(x0, k), arch(x0, k + 1), arch(x1, k + 1), arch(x1, k)); over.quad(lining, arch(x1, k), arch(x1, k + 1), arch(x0, k + 1), arch(x0, k)) }
+  over.beam(cloth, [0.3, 0.3, 0.22], [0.42, 0.05, 0.3], 0.1, 0.07)
+  over.beam(lining, [0.44, 0.42, -0.12], [0.44, 0.42, 0.14], 0.07, 0.04)
+  const lies = folded.finish(), laid = over.finish(false)
+  root.add(lies, laid)
+  return instance(root, { hold: 1, on: 60 }, (clip, t) => {
+    const at = clip === 'hold' ? smooth(t) : 1, breath = clip === 'on' ? 0.018 * Math.sin((t * 2 * PI) / (t > C.down ? 5.5 : 2.4)) : 0
+    lies.visible = at < 0.3
+    laid.visible = at >= 0.3
+    lies.position.set(0, 0.565 + 0.2 * at, -0.62 + at)
+    // Shaken out over it, and it comes down.
+    laid.position.set(0, 0.5 * (1 - at), -0.45 * (1 - at))
+    laid.scale.set(1, 0.55 + 0.45 * at + breath, 1)
+  })
+}
+
+/** The grate over the shaft of the high ground's hall (halls/a-high.ts `shaft`), in two leaves; the chain that holds them, down to a cleat on the basin; and the neck that comes. Its foot is the basin's middle. */
+function grate(press: ConstructorParameters<typeof Cut>[0]) {
+  const G = UNASKED.grate, still = new Cut(press), chain = new Cut(press), root = new Group(), wide = 1.755
+  const leaves = [-1, 1].map((s) => {
+    const m = new Cut(press)
+    m.surface = tile.enamel
+    for (let i = 0; i < 5; i++) m.box(iron, -s * (0.05 + i * 0.4), 0, 0, 0.05, 0.065, 3.5)
+    for (const z of [-1.27, -0.47, 0.47, 1.27]) m.box(iron, -s * wide / 2, 0, z, wide, 0.075, 0.056)
+    const leaf = m.finish()
+    leaf.position.set(s * wide, 7.46, 0)
+    root.add(leaf)
+    return { leaf, s }
+  })
+  still.surface = chain.surface = tile.leaflet
+  still.box('#8d763f', 0, 1.06, G.hand.out - 0.05, 0.16, 0.24, 0.1)
+  still.box('#d9b768', 0, 1.13, G.hand.out + 0.03, 0.3, 0.05, 0.05)
+  for (let i = 0; i < 13; i++) chain.box(i % 2 ? '#8b9296' : '#5e666b', 0, 1.25 + i * 0.3, G.hand.out, i % 2 ? 0.035 : 0.06, 0.24, i % 2 ? 0.06 : 0.035)
+  root.add(still.finish(), chain.finish())
+  // The neck, nine metres of it, laid along Z and stood up; its head by itself, on the end of it.
+  const neck = new Cut(press), skull = new Cut(press), blue = press.night ? '#2f7fae' : '#258cf6', dim = '#29428a', pale = '#b9c6b4'
+  neck.surface = skull.surface = tile.hide
+  loft(neck, Array.from({ length: 19 }, (_, i) => [i * 0.5, -0.5 * Math.sin((i / 18) * PI * 1.25), 0.17 + i * 0.017, 0.19 + i * 0.019] as [number, number, number, number]), (j, i) => (i === 3 || i === 4 ? pale : j % 3 === 0 ? dim : blue), 8)
+  loft(skull, [[-0.12, 0, 0.16, 0.17], [0.12, 0.05, 0.2, 0.2], [0.36, 0.02, 0.17, 0.15], [0.62, -0.03, 0.17, 0.1], [0.72, -0.04, 0.13, 0.07]], (j, i) => (i === 3 || i === 4 ? pale : j === 0 ? dim : blue), 8)
+  for (const s of [-1, 1]) { skull.box('#e8dfb8', s * 0.18, 0.12, 0.2, 0.05, 0.07, 0.08); skull.box(deep, s * 0.206, 0.12, 0.21, 0.012, 0.05, 0.035); skull.box(deep, s * 0.05, 0.075, 0.6, 0.03, 0.02, 0.05) }
+  const its = new Group(), column = neck.finish(), head = skull.finish()
+  column.rotation.x = -PI / 2
+  its.add(column, head)
+  root.add(its)
+  return instance(root, { hold: 1, on: 60 }, (clip, t) => {
+    const at = clip === 'hold' ? clamp(t) : 1, falls = clip === 'hold' ? 0.42 * at * at : 0.42 + 0.58 * smooth(t / 0.7)
+    for (const { leaf, s } of leaves) leaf.rotation.z = s * (PI / 2 - 0.08) * falls
+    root.children[3]!.position.y = clip === 'hold' ? (at * 7) % 0.6 : 0.3
+    its.visible = clip === 'on' && t > G.comes && t < G.gone
+    if (!its.visible) return
+    const down = smooth((t - G.comes) / (G.there - G.comes)) * (1 - smooth((t - G.goes) / (G.gone - G.goes))), up = smooth((t - G.looks) / 1.4) * (1 - smooth((t - G.drinks + 1.6) / 1.4)), sips = 0.035 * Math.sin((t * 2 * PI) / 2.3)
+    // Its muzzle in the water; or a man's height over it, and level, toward him.
+    its.position.set(0.12 * Math.sin(t * 0.7) * (1 - down * 0.7), 1.62 + 7.6 * (1 - down) + 0.5 * up + sips * (1 - up), -0.12 + 0.1 * Math.sin(t * 0.5))
+    its.rotation.z = 0.02 * Math.sin(t * 0.9)
+    head.rotation.x = 1.25 - 1.0 * up
+    head.rotation.y = 0.12 * Math.sin(t * 0.8) * up
+  })
+}
+
+/** A bundle of muslin on a rope by itself, tied at the foot: something in it. Undone, the cloth hangs open. */
+function sack(press: ConstructorParameters<typeof Cut>[0]) {
+  const still = new Cut(press), full = new Cut(press), slack = new Cut(press), root = new Group(), [cloth, fold] = ['#cfc8ae', '#a59d82']
+  still.surface = full.surface = slack.surface = tile.leaflet
+  still.beam('#b7a67a', [0, 1.72, 0], [0, 5, 0], 0.035)
+  still.box(iron, 0, 1.74, 0, 0.1, 0.12, 0.1)
+  full.lathe((i, j) => ((i + j) % 3 ? cloth : fold), [[0.66, 0.05, 0.05], [0.72, 0.13, 0.12], [0.9, 0.25, 0.23], [1.12, 0.27, 0.25], [1.36, 0.19, 0.18], [1.58, 0.09, 0.09], [1.72, 0.05, 0.05]], 9)
+  // Where it has pushed at the cloth; and the cord it is tied with.
+  full.at([0.17, 1.02, 0.16], 0.8, () => full.box(cloth, 0, 0, 0, 0.12, 0.09, 0.14))
+  full.lathe(() => '#7d3b2c', [[0.72, 0.135, 0.125], [0.76, 0.165, 0.15]], 9)
+  for (let i = 0; i < 6; i++) { const a = (i * PI) / 3, x = 0.13 * Math.cos(a), z = 0.13 * Math.sin(a), b = a + PI / 3, x1 = 0.13 * Math.cos(b), z1 = 0.13 * Math.sin(b), low = 0.52 + 0.13 * (i % 2); slack.quad(i % 2 ? cloth : fold, [x, low, z], [x1, low + 0.06, z1], [x1 * 0.4, 1.72, z1 * 0.4], [x * 0.4, 1.72, z * 0.4]); slack.quad(fold, [x1, low + 0.06, z1], [x, low, z], [x * 0.4, 1.72, z * 0.4], [x1 * 0.4, 1.72, z1 * 0.4]) }
+  const holds = full.finish(), open = slack.finish(false)
+  root.add(still.finish(), holds, open)
+  return instance(root, { hold: 1, on: 60 }, (clip, t) => {
+    const gone = clip === 'on' && t > UNASKED.sack.drops
+    holds.visible = !gone
+    open.visible = gone
+    holds.rotation.z = clip === 'hold' ? 0.05 * clamp(t) * Math.sin(t * 60) : 0
+    open.rotation.x = gone ? 0.25 * Math.exp(-(t - UNASKED.sack.drops) * 0.8) * Math.sin((t - UNASKED.sack.drops) * 5) : 0
+  })
+}
+
+const KINDS = [tree, net, wings, crate, pipe, knocked, coat, grate, sack] as const
 export default define('prop.unasked', (press, variant) => (KINDS[variant] ?? tree)(press), (_clip, _t, variant) => (variant === 5 ? [[0.46, 0.42, 0.3, 3.2, undefined, 'sodium']] : []))

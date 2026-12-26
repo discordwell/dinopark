@@ -129,7 +129,7 @@ function wokenTo(area: Area, report: NightReport, day: string): Area {
     return g.pack ? { ...g, pack: gone < g.pack.n ? { ...g.pack, n: g.pack.n - gone } : null } : { ...g, prey: g.prey && gone < g.prey.n ? { ...g.prey, n: g.prey.n - gone } : null }
   })
   // R389, 332: seen by day, and never said: whoever knows him since the night stands and looks at him; whoever he did something for is there yet.
-  const knows = new Set(report.knows ?? []), did = report.did ?? [], small = did.filter((d): d is SmallOne => d !== 'lamp')
+  const knows = new Set(report.knows ?? []), did = report.did ?? [], small = did.filter((d): d is SmallOne => d !== 'lamp' && d !== 'grate' && d !== 'sack')
   // R390: and of one that stood before him and lives the mason can cut that night.
   const met = (report.seen ?? []).reduce((all, id) => happenedTo(all, id, { what: 'night', when: day, on: area.id }), site.pens)
   const pens = knows.size === 0 ? met : met.map((p) => (knows.has(p.id) ? { ...p, knows: true as const } : p))
