@@ -384,8 +384,7 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
     const out = new Map<number, string>()
     if (beat !== 'fight' || big) return out
     for (const u of e.units) {
-      const why = waitsFor(e, u), was = idles.get(u.id), hit = u.aim && 'beast' in u.aim ? e.beasts[u.aim.beast]! : null
-      if (!why && hit && hit.fate === null && hit.darts > 0 && hit.rounds === 0 && (hit.downAt > e.tick || hit.darts < hit.wild.darts)) out.set(u.id, hit.downAt < 0 ? CREW_HIT.more(hit.darts, hit.wild.darts) : hit.wild.large ? CREW_HIT.slows : CREW_HIT.soon)
+      const why = waitsFor(e, u), was = idles.get(u.id)
       if (!why) { idles.delete(u.id); continue }
       if (was?.why !== why) idles.set(u.id, { why, since: clock })
       const since = was?.why === why ? was.since : clock
@@ -393,6 +392,12 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
       out.set(u.id, why === 'far' ? CREW_WAITS.far[e.arms] : CREW_WAITS[why])
       const b = u.aim && 'beast' in u.aim ? e.beasts[u.aim.beast]! : null
       if (!outran && u.kind === 'team' && why === 'far' && b?.wild.nature === 'runner' && clock - since > WAITS.outrun) { outran = true; outrun = { unit: u.id, until: clock + WAITS.says } }
+    }
+    // Men have no more to do with one whose dart is in: whoever of them stands nearest says what comes of it.
+    for (const b of e.beasts) {
+      if (b.fate !== null || b.darts === 0 || b.rounds > 0 || !(b.downAt > e.tick || (b.downAt < 0 && b.darts < b.wild.darts))) continue
+      const near = e.units.filter((u) => u.kind !== 'keepers' || !b.wild.large).map((u) => ({ u, d: Math.hypot(u.at.x - b.at.x, u.at.y - b.at.y) })).sort((p, q) => p.d - q.d)[0]
+      if (near && !out.has(near.u.id)) out.set(near.u.id, b.downAt < 0 ? CREW_HIT.more(b.darts, b.wild.darts) : b.wild.large ? CREW_HIT.slows : CREW_HIT.soon)
     }
     return out
   }
