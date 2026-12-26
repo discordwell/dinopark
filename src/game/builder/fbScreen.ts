@@ -22,6 +22,7 @@ import { LETTER_CSS } from './letterCss.ts'
 import { FB_VIEW, TOWER_MARK_COLOUR } from '../../core/data/fbLook.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import { OWNER_LINES } from '../../core/data/advisor.ts'
+import { withEmpty } from '../../core/frontback/left.ts'
 import { H, KIND, TURNS, W, buildingById, buildingsOf, cellOf, isPath, penById, penEnds, sideOf, squareCells, xOf, yOf, type FbPark, type Turn } from '../../core/frontback/park.ts'
 import { litFor } from '../../core/view/bestTurn.ts'
 import type { Lit } from '../../core/frontback/facing.ts'
@@ -883,7 +884,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       el.hidden = covered(top.x, top.y - tall(el) / 2, wide(el) / 2)
     })
     // Core round nine's open grounds (the test parks'): one board at each gate, its name and head, the hammer while broken.
-    const grounds = shown ? m.park.grounds : []
+    const grounds = shown ? m.park.grounds.filter((g) => !g.empty) : []
     while (groundSigns.length < grounds.length) groundSigns.push(onLand.appendChild(Object.assign(document.createElement('div'), { className: 'fb-lost herd' })))
     groundSigns.forEach((el, i) => {
       const g = grounds[i]
@@ -1365,7 +1366,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       drawBrushes(drawn)
       scene.frame(seconds, {
         entities: drawn,
-        coats: coatsShown(m.park),
+        coats: coatsShown(withEmpty(m.park)),
         ghost: m.running.garden ? m.running.garden.ghost : ghost,
         pens: fbPenPlans(m.park),
         marks: m.running.garden ? [...marks, ...m.running.garden.marks] : marks,

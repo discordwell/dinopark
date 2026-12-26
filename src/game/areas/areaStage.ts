@@ -24,7 +24,7 @@ import { createFlutter } from '../builder/flutter.ts'
 import { createGondolaScene, type GondolaScene } from '../builder/gondolaScene.ts'
 import { createGardenLayer, fromAfar, isGarden } from '../builder/gardenLayer.ts'
 import { livedAt, type Body } from '../builder/lived.ts'
-import { animalKey, withLoose } from '../builder/loose.ts'
+import { animalKey, inWalk, withLoose } from '../builder/loose.ts'
 import { roam, type AnimalPose } from '../builder/roam.ts'
 import { splitStill } from '../builder/still.ts'
 import { WALK_LIFE_INSTANCED } from '../builder/walkLife.ts'
@@ -61,6 +61,8 @@ export interface About {
   readonly poses: ReadonlyMap<string, AnimalPose>
   readonly trains?: readonly TrainNow[]
   readonly out: readonly number[]
+  /** What goes about besides: one that is being fetched, and its van (builder/fetched.ts). */
+  readonly more?: readonly EntityView[]
 }
 
 /** What another hand has laid over the area: things that stand, things that move, and what each changes with. */
@@ -200,13 +202,13 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
       const fences = site.grounds
       if (!entityFor || entityFor.site !== site || entityFor.ride !== ride || entityFor.ranges !== fences || entityFor.skip !== skip) {
         entityFor = { site, ride, ranges: fences, skip, entities: areaEntities(a.area, skip), plans: fbPenPlans(stands) }
-        coats = new Map(site.pens.flatMap((p) => (p.coat ? [[`pen:${p.id}:animal`, p.coat] as const] : [])))
+        coats = new Map(stands.pens.flatMap((p) => (p.coat ? [[`pen:${p.id}:animal`, p.coat] as const] : [])))
       }
       const { plans } = entityFor
       const far = half >= PLAN_LOOK.farPlan.fromHalfHeight
       const callers = new Set(a.brood?.young.flatMap((y) => (y.calls === null ? [] : [y.calls]))), to = a.brood ? yardMid(a) : null
       const byKey = new Map(plans.map((p) => [p.animal, p]))
-      const standing_ = (about?.out ?? []).reduce((all, pen) => withLoose(all, site, pen), entityFor.entities)
+      const inside = (about?.out ?? []).reduce((all, pen) => withLoose(all, site, pen), entityFor.entities), standing_ = about?.more?.length ? [...inside, ...about.more] : inside
       bodies = new Map()
       lights = []
       const close = watched
@@ -217,6 +219,8 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
         const pen = byKey.get(e.key), ridden = pen && riding.get(pen.pen as number)
         if (ridden) { bodies.set(e.key, ridden); return [] }
         if (!pen) {
+          // One that is being fetched has its size and its steps already (builder/fetched.ts).
+          if (inWalk(e.key)) return e
           const home = byKey.get(animalKey(e.key))
           // Out of its pen it is as large as the plan draws it in it (builder/loose.ts).
           if (home) { const d = penDisplay(home.species, home, { x: home.x + home.span / 2, z: home.z + home.span / 2, facing: e.facing }, half, true, e.scale); return { ...e, scale: e.scale * d.scale, variant: d.variant, clipTime: time } }
