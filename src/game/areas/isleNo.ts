@@ -1,6 +1,5 @@
 /** Why a press on the island did nothing, and what would do instead (R380): the zoo's own words (core/view/noWords.ts) where the refusal is the zoo's, and the island's for its own. */
 import type { AreaAct, AreaRefusal } from '../../core/areas/acts.ts'
-import { isGrown } from '../../core/areas/hatchery.ts'
 import { lent } from '../../core/areas/site.ts'
 import { areaOf, type Area, type Isle } from '../../core/areas/state.ts'
 import { HATCHERY, NET, RANGE, type HeartId } from '../../core/data/areas.ts'
@@ -14,6 +13,7 @@ export const islePurse = (isle: Isle): Purse => { const n = isle.nights.at(-1); 
 type Own = Exclude<AreaRefusal['code'], Refusal['code']>
 type By<C extends Own> = (r: Extract<AreaRefusal, { readonly code: C }>, at: { readonly isle: Isle; readonly a: AreaAct; readonly area: Area | undefined }) => string
 const days = (n: number): string => (n === 1 ? 'One day' : `${n} days`)
+export const TOO_SMALL = (lived: number): string => `It is still too small. ${days(Math.max(1, HATCHERY.growDays - lived))} more.`
 
 const OWN: { readonly [C in Own]: By<C> } = {
   ride: () => 'The riding loop goes through here.',
@@ -28,7 +28,7 @@ const OWN: { readonly [C in Own]: By<C> } = {
   'no-jeeps': () => 'The jeeps do not come here. A range at the jeep yard’s gate would do.',
   young: (_, { isle, a, area }) => {
     const y = a.do === 'young' ? area?.brood?.young.find((q) => q.key === a.key) : a.do === 'swap' && a.from.kind === 'young' ? areaOf(isle, a.from.area)?.brood?.young.find((q) => q.key === (a.from as { readonly key: number }).key) : undefined
-    return y && !isGrown(y) ? `It is still too small. ${days(Math.max(1, HATCHERY.growDays - y.days))} more.` : 'It is still too small.'
+    return y ? TOO_SMALL(y.days) : 'It is still too small.'
   },
   'lived-in': () => 'Eggs or young ones are in it. It can go when the last of them has left.',
   'has-nursery': () => 'There is a nursery here already. It can be moved.',
