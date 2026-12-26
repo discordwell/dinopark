@@ -42,7 +42,7 @@ const CSS = `
 .mv .card p{margin:0;font-size:16px}
 .mv .card p.things{font-size:14px;line-height:1.3;color:#45616a}
 .mv .card .go{margin-left:auto}
-.mv .card .foot{align-self:stretch;display:flex;align-items:center;gap:10px;position:sticky;bottom:0;z-index:1}
+.mv .card .foot{align-self:stretch;display:flex;align-items:center;gap:10px;position:sticky;bottom:-14px;z-index:1;margin:0 -16px -14px;padding:6px 16px 14px;background:#fff8e0}
 .mv button.back{background:none;border-color:transparent;box-shadow:none;font-weight:600;font-size:14px;color:#45616a;text-decoration:underline;padding:7px 4px}
 .mv button.back:hover{background:none;color:#123849}
 .mv .card .photo{align-self:center;padding:9px 9px 26px;background:#fffdf4;border-radius:3px;box-shadow:0 1px 0 #03263322,2px 5px 12px #03263355;transform:rotate(-1.6deg);animation:mv-photo .6s cubic-bezier(.2,1.1,.4,1) both}
@@ -66,6 +66,8 @@ const CSS = `
 
 /** Milliseconds the last card waits for its photograph at the most. */
 const PHOTO_WAITS = 1500
+/** Pixels high it is at the least; then the card scrolls, and its foot stands on ground of its own. */
+const PHOTO_LEAST = 96
 
 export function openMove(root: HTMLElement,
  { at, headless, photo, days, evenings, council, onIsland, onBack }: MoveStart): void {
@@ -97,14 +99,22 @@ export function openMove(root: HTMLElement,
   // Its photograph is decoded before the card is there. Nobody waits long for one that does not come.
   const drawn = Promise.race([photo ? Promise.all([photo.whole, photo.seen].map((url) => { const img = new Image(); img.src = url; return img.decode().catch(() => undefined) })) : Promise.resolve(), new Promise((r) => setTimeout(r, PHOTO_WAITS))])
   const first = cards.shift()!
-  if (first !== last) el.innerHTML = first
-  else void drawn.then(() => { el.innerHTML = first })
+  // The photograph gives way where all that is said does not fit: the buttons lay over the last two lines (day-4, D135).
+  const shows = (html: string): void => {
+    el.innerHTML = html
+    const card = el.querySelector<HTMLElement>('.card'), img = card?.querySelector<HTMLElement>('.photo img')
+    if (!card || !img) return
+    const over = card.scrollHeight - card.clientHeight, tall = img.offsetHeight
+    if (over > 0) img.style.maxWidth = `${Math.round(Math.max(PHOTO_LEAST, tall - over - 2) * 1.6)}px`
+  }
+  if (first !== last) shows(first)
+  else void drawn.then(() => shows(first))
   el.addEventListener('click', (e) => {
     const b = e.target instanceof Element ? e.target.closest('button') : null
     if (!b) return
     if (b.dataset.back) return turnsBack()
     const next = cards.shift()
-    if (next !== undefined) { void drawn.then(() => { el.innerHTML = next }); return }
+    if (next !== undefined) { void drawn.then(() => shows(next)); return }
     off()
     onIsland()
   })

@@ -11,7 +11,7 @@ import type { Passed } from './day.ts'
 import { fitCorners } from './fits.ts'
 import { oneRail, seenSo, standing, without, type Standing } from './parties.ts'
 import { lookedAt, readIsle, viewCells, type IsleReading } from './reading.ts'
-import { letterNow, type Area, type Friend, type Isle, type Party } from './state.ts'
+import { letterNow, type Area, type Crate, type Friend, type Isle, type Party } from './state.ts'
 
 export interface WayTo { readonly act: AreaAct; readonly priceM: number; readonly by: NonNullable<Party['way']> }
 /** Places tried whole for one way, after the ground alone has said that they may do. */
@@ -42,8 +42,10 @@ export interface Spot { readonly corner: number; readonly turn: Turn }
  * Every place of an area where what is in the hand would let them see what they want, by the ground alone: one of the animals they name, by its number among the kin, or a
  * resort (one that stands, by its id, or a new one). What the hand lights, and what the letter's price is found from.
  */
-export function spotsFor(isle: Isle, p: Pick<Party, 'who' | 'how'>, hand: { readonly who: number } | { readonly resort: number | undefined }, into: Area): readonly Spot[] {
-  const [a, b] = p.who.map((w) => standing(isle, w))
+export function spotsFor(isle: Isle, p: Pick<Party, 'who' | 'how'>, hand: { readonly who: number; readonly crate?: Crate } | { readonly resort: number | undefined }, into: Area): readonly Spot[] {
+  // One in its crate has no pen yet: it is asked as if it had one on the way here (day-4, D138: he crated Stabby for the photographer, and no ground was lit).
+  const box = 'who' in hand ? hand.crate : undefined, boxed: Standing | null = box ? { area: into, pen: { id: -1, species: box.species, corner: 0, turn: 'south', fence: 'wire', name: box.name, ...(box.genes ? { genes: box.genes } : {}), ...(box.who === undefined ? {} : { who: box.who }) } } : null
+  const [a, b] = p.who.map((w) => (boxed && boxed.pen.who === w ? boxed : standing(isle, w)))
   if (!a || (p.who.length > 1 && !b)) return []
   if ('who' in hand) {
     const goes = a.pen.who === hand.who ? a : b?.pen.who === hand.who ? b : null, other = goes === a ? b ?? null : a

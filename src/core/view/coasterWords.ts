@@ -165,6 +165,8 @@ export const THRILL_SAYS = {
 } as const
 
 export const COASTER_CARD = {
+  /** One sent along from the zoo, before it is paid for: which part of it costs (day-4, D139: "stands again for nothing", and then $17.9M). */
+  came: (n: number, glass: number, m: number): string => `What came along costs nothing. New: ${n === 1 ? 'one piece' : `${n} pieces`}${glass === 0 ? '' : glass === n ? ' with glass' : `, ${glass} with glass`}, ${sum(m)}.`,
   trains: 'Trains',
   look: 'Built of',
   timber: 'Timber',

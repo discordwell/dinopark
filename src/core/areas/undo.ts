@@ -17,6 +17,21 @@ export interface Set { readonly area: HeartId; readonly id: number; readonly tur
 /** The island as it would be, and the clicks that make it so. */
 export interface Undone { readonly isle: Isle; readonly done: readonly Done[] }
 
+/** What was done while the clock stood: at which tick, the clicks, and the island after the last. */
+export interface Stood { readonly tick: number; readonly clicks: readonly Done[]; readonly isle: Isle }
+/** What a moment of the clock may do to the island with a click of a moment ago still to be taken back: money, and who is here. */
+const GOES_ON: readonly (keyof Isle)[] = ['cashM', 'guests', 'most']
+/**
+ * The same clicks after the clock has gone on a little, for as long as a ride just built can be taken back (day-4, D137): what the time brought and took lies under each of them
+ * as well. Null where more has happened than that: a dawn, a letter, an animal out.
+ */
+export function goneOn(s: Stood, isle: Isle, tick: number): Stood | null {
+  if (isle === s.isle) return tick === s.tick ? s : { ...s, tick }
+  if ((Object.keys({ ...s.isle, ...isle }) as (keyof Isle)[]).some((k) => isle[k] !== s.isle[k] && !GOES_ON.includes(k))) return null
+  const m = isle.cashM - s.isle.cashM, under = (x: Isle): Isle => ({ ...x, cashM: x.cashM + m, guests: isle.guests, ...(isle.most === undefined ? {} : { most: isle.most }) })
+  return { tick, isle, clicks: s.clicks.map((d) => ({ act: d.act, before: under(d.before) })) }
+}
+
 /** The thing a click sets down, or moves; null for one that sets nothing with a front. */
 export function setBy({ act, before }: Done): Set | null {
   const next = (area: HeartId): number => areaOf(before, area)!.site.nextId

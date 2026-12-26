@@ -476,7 +476,9 @@ export const SAY = {
     known: (n: number, area: string): string => `${n} come the long way to ${area.replace(/^The /, 'the ')} for it.`,
   },
   feeds: (names: readonly string[]): string => (names.length ? `Feeds ${names.join(', ')}` : 'Feeds no one yet'),
-  loop: 'Click the way it goes, and end at the blue arch. Right-click takes a stretch back.',
+  loop: 'Out by the red arch and home by the blue. Click the way it goes. Right-click takes the last click back, Escape all of it.',
+  /** In the hand before the first click: he had laid it from the wrong side (day-4, D134). */
+  loopFrom: 'Out by the red arch, home by the blue',
   noWay: 'No way round. Right-click takes a stretch back',
   range: 'Drag over the ground to fence it in. Drag again beside it for more.',
   give: 'Drag over what the range should give back.',

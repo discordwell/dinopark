@@ -134,6 +134,12 @@ export const PARTY_ENDS = {
 } as const
 /** The assistant, once for each who writes, as one of the things it is about comes to hand where it would do. */
 export const PARTY_GROUND = (from: string): string => `On the violet ground ${low(from)} would have it. What else it does there the hand says, as always.`
+/** In the hand, of the one they have written about, by the place it is held over; and where no ground here would do (day-4, D138: "the hover never said if it would do"). */
+export const PARTY_HAND = {
+  does: (from: string): string => `${from} would have it so`,
+  not: (from: string): string => `Not as ${low(from)} wants it: on the violet it is`,
+  none: (from: string): string => `No ground here is as ${low(from)} wants it`,
+} as const
 /** On its card while its rail is somebody's. */
 export const PARTY_HAS = (from: string): string => `${from} has the rail today, and nobody else.`
 /** On the strip while the island is quiet. */
