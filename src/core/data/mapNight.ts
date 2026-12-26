@@ -43,6 +43,8 @@ export const BEARINGS = {
   fanGrowsDegrees: 10,
   /** On a road between two areas the fan opens no wider than this: the road says which way he faces (R375). */
   onRoadDegrees: 16,
+  /** R386: and off that road, on the island's sheet, no wider than this. */
+  offRoadDegrees: 34,
   /** A run, a hit or a grab loosens both at this many times the rate. */
   shakenRate: 4,
   /**

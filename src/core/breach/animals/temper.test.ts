@@ -1,0 +1,82 @@
+/**
+ * R386 (playtest far-7, 276 and its README: "The fights that all go the same way. One falls, the others run. They bite once and walk off ... By the third time I could see that rule, and it made the bites smaller").
+ * Told by what a pair is seen to do on a road of the night once it has bitten him, he lying still where it left him.
+ */
+import { describe, expect, it } from 'vitest'
+import { IDLE_INPUT } from '../../../contract/breach.ts'
+import type { BreachAct } from '../../../contract/game.ts'
+import type { PackId } from '../../../contract/ids.ts'
+import type { RoadSpec } from '../../../contract/journey.ts'
+import { FODDER } from '../../data/animals.ts'
+import { TEMPERS } from '../../data/prowl.ts'
+import { TICK_HZ } from '../../data/scale.ts'
+import { distance, type Vec2 } from '../../geom/vec2.ts'
+import { groundAt } from '../../ground/world.ts'
+import { openNear } from '../../ground/ways.ts'
+import { advanceBreach } from '../../acts/breach.ts'
+import { roadNight } from '../../journey/road.ts'
+import { pointAlong } from '../../journey/roadLine.ts'
+import { oneNight } from '../../testing/oneNight.ts'
+import { temperOf, type AfterBite } from './temper.ts'
+
+const from = oneNight('compact')
+const roads = [1, 2, 3, 4, 5, 6].map((n) => roadNight({ seed: n * 16 + 2, from: 'stables', to: ['high', 'hatchery'], late: 1, bad: [1, 1], hunters: ['velociraptor'], wild: 'triceratops', strays: [] } satisfies RoadSpec, from))
+
+/** One pair three metres from him on open ground by the road, in the moment after its bite; nobody else about. */
+function bitten(act: BreachAct, pack: PackId): BreachAct {
+  const { level, breach: b } = act, on = pointAlong(level.road!.lines[0]!, 150), you: Vec2 = { x: on.at.x - on.along.z * 5, z: on.at.z + on.along.x * 5 }
+  let k = 0
+  const actors = b.actors.map((a) => { if (a.pack !== pack) return { ...a, mode: 'dead' as const, at: { x: -400, z: -400 } }; const p = openNear(level, 'small', { x: you.x + 3, z: you.z + 1.6 * k++, y: groundAt(level, you) }, 5)!; return { ...a, at: { x: p.x, z: p.z }, feet: p.y, standoff: -FODDER.standoffCooldownSeconds } })
+  return { ...act, breach: { ...b, tick: 4000 as typeof b.tick, actors, opening: null, armed: true, hurt: { at: 3999, by: 0 } as NonNullable<typeof b.hurt>, trail: [], prowl: b.prowl!.map((m) => (m.pack === pack ? { ...m, knows: 'coming' as const, since: 3900 as typeof m.since, sure: 1, sensed: { ...you, y: groundAt(level, you) }, hadYou: 3999 as typeof m.since } : m)), player: { ...b.player, at: you, feet: groundAt(level, you), stance: 'crouch', stoop: 1, underground: null, inside: null } } }
+}
+
+/** What is seen of it in so many seconds: how far round him it went, how far off, how near it was again after that, and what it said. */
+function seen(act: BreachAct, pack: PackId, seconds: number) {
+  const { level } = act
+  let round = 0, far = 0, back = Infinity, was: number | null = null, bites = 0, called = 0, first: number | null = null
+  for (let t = 0; t < seconds * TICK_HZ; t++) {
+    const n = advanceBreach(act, { ...IDLE_INPUT, crouch: true })
+    if (!n.ok || n.state.act !== 'breach') break
+    act = n.state
+    const you = act.breach.player.at, near = act.breach.actors.filter((a) => a.pack === pack && a.mode !== 'dead').map((a) => ({ a, d: distance(a.at, you) })).sort((x, y) => x.d - y.d)[0]!
+    far = Math.max(far, near.d); if (far > 14) back = Math.min(back, near.d)
+    if (near.d < 26) { const now = Math.atan2(near.a.at.z - you.z, near.a.at.x - you.x); if (was !== null) round += Math.atan2(Math.sin(now - was), Math.cos(now - was)); was = now }
+    for (const e of n.events) { if (e.kind === 'hurt' || (e.kind === 'hit' && e.hit.takenBy === 'player')) { bites++; first ??= t / TICK_HZ } if (e.kind === 'prowl' && e.what === 'contact') called++ }
+  }
+  void level
+  return { round: Math.abs(round), far, back, bites, called, first }
+}
+
+describe('what a pair does once it has bitten', () => {
+  const of = (way: AfterBite) => roads.flatMap((act) => [...new Set(act.breach.actors.flatMap((a) => (a.pack === null ? [] : [a.pack])))].filter((p) => temperOf(act.level, p).bite === way).map((pack) => ({ act, pack }))).slice(0, 3)
+
+  it('one kind goes round and round him in the dark, calling, and bites nobody meanwhile', () => {
+    const all = of('circles').map(({ act, pack }) => seen(bitten(act, pack), pack, FODDER.standoffCooldownSeconds - 1))
+    expect(all.length).toBeGreaterThan(0)
+    for (const s of all) expect(s.bites).toBe(0)
+    expect(Math.max(...all.map((s) => s.round))).toBeGreaterThan(Math.PI)
+    expect(Math.max(...all.map((s) => s.called))).toBeGreaterThanOrEqual(3)
+  }, 120_000)
+
+  it('one kind is back, from farther off than it went from him at first', () => {
+    const all = of('returns').map(({ act, pack }) => seen(bitten(act, pack), pack, 55))
+    expect(all.length).toBeGreaterThan(0)
+    expect(Math.min(...all.map((s) => s.back))).toBeLessThan(10)
+    for (const s of all) expect(s.first ?? Infinity).toBeGreaterThan(FODDER.standoffCooldownSeconds - 1)
+  }, 120_000)
+
+  it('one kind goes home, as all of them did', () => {
+    const all = of('leaves').map(({ act, pack }) => seen(bitten(act, pack), pack, FODDER.standoffCooldownSeconds - 1))
+    expect(all.length).toBeGreaterThan(0)
+    for (const s of all) { expect(s.bites).toBe(0); expect(s.called).toBeLessThan(3) }
+  }, 120_000)
+})
+
+it('a pair keeps its way for as long as it lives, they are not all of one, and in a zoo’s own night all are as they ever were', () => {
+  const ways = roads.flatMap(({ level, breach }) => breach.actors.flatMap((a) => (a.pack === null ? [] : [temperOf(level, a.pack)])))
+  expect(new Set(ways.map((w) => w.bite)).size).toBe(Object.keys(TEMPERS.bite).length)
+  expect(new Set(ways.map((w) => w.fall)).size).toBe(Object.keys(TEMPERS.fall).length)
+  const { level } = roads[0]!, pack = roads[0]!.breach.actors.find((a) => a.pack !== null)!.pack!
+  expect(temperOf(level, pack)).toEqual(temperOf({ ...level }, pack))
+  expect(temperOf(from.level, pack)).toEqual({ bite: 'leaves', fall: 'shy' })
+})

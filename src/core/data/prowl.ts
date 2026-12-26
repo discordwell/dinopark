@@ -223,6 +223,13 @@ export const PROWLERS = {
     liesSeconds: [20, 30], breathSeconds: 5.5, breathMetres: 11,
     /** 'trails': along so much of his way, its nose down for so long every so many metres; his way is kept so many points of a metre long, and is lost in water, below and off the ground. */
     trailMetres: 16, /** R372: where he bleeds they have more of it, over any ground, and choose that so much sooner; and one that comes so near a drop of the last so many metres of his way finds it. */ blood: { metres: 34, weight: 9, smells: 7, fresh: 60 }, noseMetres: 4.5, noseSeconds: 1.3, trailPoints: 48,
+    /**
+     * 2026-12-26 (playtest far-7: "the same sniff behind me at the same faintness, for minutes. Dread at first, then habit"): with its stops it goes as fast as one who creeps. So where it has not come nearer by
+     * `gainsMetres` from one stop to the next, it runs up his way to `comesMetres` from him, and is heard to; where his way is broken (paving, water, a drop) it gives him up there.
+     */
+    gainsMetres: 3, comesMetres: 9, /** It runs after him no more often than that in one following. */ runs: 9,
+    /** Come to where a leg sends it, the one that leads waits no longer for the other; with its nose on his way, not at all. */
+    otherSeconds: 2.5,
     /** Whatever holds it on its way, a leg is over after so long. */
     legSeconds: 24,
   },
@@ -289,4 +296,17 @@ export const PROWL_VOICES = {
   /** From a keepers' room, a voice up in the pens is this share as loud, before what the earth takes of it (WALLED: 9 dB and all that is bright). */
   throughEarth: 0.85,
   volume: { contact: 0.55, huh: 1, sniff: 0.9, letsGo: 0.8, searches: 1, casts: 0.75, lost: 1, bark: 1, givesUp: 1, calls: 1, lies: 0.8, breath: 0.45, asleep: 0.8, step: { walks: 0.8, goes: 1, runs: 1 } },
+} as const
+
+/**
+ * R386 (animals/temper.ts): what a pair does once it has had its blood, and what is left of one once one of it has fallen, by shares; each pair has one way and keeps it. `circle`: so far round where he is, by
+ * his blood or where it last had him, so far on at each leg, so many legs; `waits`: it stands so long where he comes out, past the seconds in which it lets him be; `stays`: it runs so far first,
+ * listens so long, stands so near the one that fell, and stays by it so long.
+ */
+export const TEMPERS = {
+  bite: { leaves: 0.3, returns: 0.2, waits: 0.2, circles: 0.3 },
+  fall: { shy: 0.5, stays: 0.3, runs: 0.2 },
+  circle: { metres: 14, step: 1.15, legs: 5, knowsMetres: 34 },
+  waits: { seconds: 27 },
+  stays: { offMetres: 16, listensSeconds: 4, bySeconds: 16, besideMetres: 1.5 },
 } as const

@@ -2,9 +2,9 @@
  * engraver cuts the corners off the walls to fit the land, leaving the halts fixed. */
 import type { IslePaper } from '../../contract/paper.ts'
 import type { MapNightView, PenOnRoad } from '../../contract/way.ts'
-import type { Vec2 } from '../../core/geom/vec2.ts'
+import { forward, type Vec2 } from '../../core/geom/vec2.ts'
 import { alongRoads } from '../../core/paper/isle.ts'
-import { armsOnIsle, placeOnIsle } from '../../core/paper/onIsle.ts'
+import { armsOnIsle, looksOnIsle, placeOnIsle } from '../../core/paper/onIsle.ts'
 import { HEART_PIECES } from '../../core/view/firstPersonView.ts'
 import { emblem } from '../../assets/looks/brochure/ui/emblem.ts'
 import { brochure, FOLDS, SHEET_SHAPE } from './brochure.ts'
@@ -504,14 +504,18 @@ export function guessOnIsle({ sheet, pen }: NonNullable<MapNightView['isle']>): 
   if (pen === undefined) return null
   let arms = armsOf.get(pen.lines)
   if (arms === undefined) armsOf.set(pen.lines, (arms = armsOnIsle(pen.lines, pen.fork, pen.to.map((to) => gateToGate(sheet, pen.from, to).map(([x, y]) => ({ x: (x - 68) / K, z: (y - 110) / K }))))))
-  const { at: p, turn, scale, between } = placeOnIsle(arms, pen.at), [x, y] = at(p)
-  // Between two arms he may be on either: it reaches to both.
-  const r = Math.max(PEN_LEAST, pen.radius * scale * K, between * K * PEN_BETWEEN), off = pen.share * r
-  return { x: x + Math.cos(pen.angle) * off, y: y + Math.sin(pen.angle) * off, r, facing: turn - Math.PI / 2 - pen.yaw, half: pen.halfAngle }
+  const { at: p, scale, off: aside } = placeOnIsle(arms, pen.at), [x, y] = at(p), away = aside * scale * K
+  const r = Math.max(PEN.least, pen.radius * scale * K, away * PEN.away), off = pen.share * r
+  return {
+    x: x + Math.cos(pen.angle) * off, y: y + Math.sin(pen.angle) * off, r, facing: looksOnIsle(arms, pen.at, forward(pen.yaw)), half: pen.halfAngle,
+    ...(away > PEN.verge ? { says: PEN.says } : {}),
+  }
 }
-/** The ring is never drawn smaller than this, sheet units; and so many times as wide as the arms he stands between are apart. */
-const PEN_LEAST = 9
-const PEN_BETWEEN = 0.8
+/**
+ * The ring is never drawn smaller than `least`, sheet units; off the road it is at least so great a share as wide as it lies off it. R386: farther off it than the `verge` the print has beside its
+ * roads, where it has no word for the land he is on, his pen says so.
+ */
+const PEN = { least: 9, away: 0.4, verge: 18, says: 'somewhere here' } as const
 
 /** Places along a way, one every so many of the sheet's units, clear of its ends. */
 function strokesOn(way: readonly Point[]): Point[] {
