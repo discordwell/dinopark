@@ -11,7 +11,10 @@ import { crateSellsM, tryAct } from '../../core/areas/acts.ts'
 import { breedOf } from '../../core/areas/bred.ts'
 import { fenceM } from '../../core/areas/empty.ts'
 import { hasHeldIn, nextOut, restOn, roadTo, talkOf, threatOn } from '../../core/areas/escapes.ts'
+import { partyOn } from '../../core/areas/parties.ts'
 import { readIsle, type AreaReading, type IsleReading } from '../../core/areas/reading.ts'
+import { PARTY_FROM, PARTY_HAS, PARTY_QUIET } from '../../core/view/partyWords.ts'
+import { partyMark } from './partyView.ts'
 import { comingTo, walkOf, type IsleRun } from '../../core/areas/run.ts'
 import { DAY_TICKS, hourAt } from '../../core/running/clock.ts'
 import { areaOf, letterNow, type Area, type Isle } from '../../core/areas/state.ts'
@@ -46,7 +49,7 @@ export function calendarOf(r: IsleRun, behind = 3, ahead = 3): CalendarDay[] {
     const day = from + i, met = isle.letter.decided.find((d) => d.day === day)
     return {
       day, guests: day === today ? isle.guests : isle.nights.find((n) => n.day === day)?.beds ?? null, expected: day === today ? comingTo(r) : null,
-      stamp: met ? { party: met.id, met: met.how !== 'missed' } : null, opens: null, due: day === due ? LETTERS[isle.letter.open]!.id : null,
+      stamp: met ? { party: met.id, met: met.how !== 'missed' } : null, opens: null, due: day === due ? LETTERS[isle.letter.open]!.id : null, asked: partyMark(isle, day),
     }
   })
 }
@@ -81,7 +84,7 @@ export function fewerOf(was: IsleReading, now: IsleReading): string | null {
  */
 export function whyOf(r: IsleRun, safe: Map<HeartId, number> = new Map()): Why {
   const { isle } = r, was = isle.nights.at(-1), more = was ? isle.guests - was.beds : 0
-  const talk = talkOf(isle, r.tick) - 1, read = readIsle(isle)
+  const talk = talkOf(isle, r.tick) - 1, read = readIsle(isle), quiet = partyOn(isle)
   // The area whose safety keeps the most guests away, where it keeps away enough to say so.
   const hurt = talk < 0
   // Past the middle of the scale it is safety that keeps them away, before it the want of it (KEPT_AWAY).
@@ -95,7 +98,7 @@ export function whyOf(r: IsleRun, safe: Map<HeartId, number> = new Map()): Why {
   }).sort((p, q) => q.lost - p.lost)[0]
   return {
     ahead: Math.abs(more) >= 2 ? more : null, pen: null, kind: null,
-    text: (talk < -0.01 || talk > 0.04) && isle.talk?.name ? WHY_LINE[talk < 0 ? 'hurt' : 'calm'](isle.talk.name)
+    text: quiet?.kind === 'quiet' ? PARTY_QUIET(PARTY_FROM(quiet), quiet.most!, Math.round(read.guests)) : (talk < -0.01 || talk > 0.04) && isle.talk?.name ? WHY_LINE[talk < 0 ? 'hurt' : 'calm'](isle.talk.name)
       // While rooms or seats hold them back that comes first, unless a good part of them have gone.
       : (read.heldBy === 'wanted' || readIsle(r.began).wanted - read.wanted > read.wanted * MANY_FEWER ? fewerOf(readIsle(r.began), read) : null)
         ?? (read.heldBy === 'wanted' && kept ? KEPT_AWAY(areaSpec(kept.a.area.id).name, Math.round(kept.lost), kept.a.rating) : HELD_BY(read)),
@@ -169,13 +172,13 @@ export function animalOf(r: IsleRun, area: HeartId, pen: number, doing: { readon
   const read = readIsle(r.isle).areas.find((a) => a.area.id === area)!, row = read.pens.find((p) => p.pen === pen)
   const own = site.pens.find((p) => p.id === pen)!
   const tower = v.tower.offer ? towerAt(r.isle, area, pen) : null
-  const safety = v.fence && fencedAll(r.isle, area, [pen])
+  const theirs = partyOn(r.isle), safety = v.fence && fencedAll(r.isle, area, [pen])
   const near = site.pens.filter((p) => { const f = penEnds(p).front, mine = penEnds(own).front; return p.id !== pen && f >= 0 && mine >= 0 && Math.max(Math.abs(xOf(f) - xOf(mine)), Math.abs(yOf(f) - yOf(mine))) <= TOWER.view[0] }).map((p) => p.name)
   // Who stands at the rail of a breed he named calls it by its name.
   const breed = breedOf(r.isle.bred, own.species, own.genes ?? {})
   return {
     ...v, fence: v.fence && { ...v.fence, safety: safety && safety.more !== 0 ? { good: safety.more > 0, text: SAFER(safety.now, safety.then, safety.more) } : null }, quote: v.quote && breed ? BREED_QUOTE[(pen + Math.floor(r.isle.day)) % BREED_QUOTE.length]!(breed.name) : v.quote,
-    held: row?.loud && v.held.icon === 'heart' ? { icon: 'far', text: ANIMAL_NOTE.loud(row.loud) } : row && row.walk < 0.9 && v.held.icon === 'heart' ? { icon: 'far', text: ANIMAL_NOTE.walk(1 - row.walk) } : v.held,
+    held: theirs?.kind === 'rail' && theirs.who[0] === own.who ? { icon: 'shut', text: PARTY_HAS(PARTY_FROM(theirs)) } : row?.loud && v.held.icon === 'heart' ? { icon: 'far', text: ANIMAL_NOTE.loud(row.loud) } : row && row.walk < 0.9 && v.held.icon === 'heart' ? { icon: 'far', text: ANIMAL_NOTE.walk(1 - row.walk) } : v.held,
     tower: v.tower.offer && !tower ? { sees: near.length ? ANIMAL_NOTE.near(near) : null, sharedWith: null, offer: null } : v.tower,
     towerBrings: tower?.guests ?? 0, furnish: v.furnish && { ...v.furnish, guests: 0 },
     notes: [

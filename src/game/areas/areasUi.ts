@@ -35,6 +35,7 @@ import { esc, money, moneyDelta } from '../builder/panels.ts'
 import { isPressed } from '../builder/press.ts'
 import { besideHand, type Rect } from '../builder/boxPlace.ts'
 import { createTwice, isMuch } from '../running/twice.ts'
+import type { PartyRow } from './partyView.ts'
 import { shelfTiles, type Shelf } from '../builder/shelves.ts'
 import { headsOf } from './isleView.ts'
 import { BROOD_CSS, EGG, lampChip, yardChip, youngCard, youngTab, type YoungUse } from './broodUi.ts'
@@ -116,6 +117,8 @@ export interface UiModel {
   readonly shows: (species: SpeciesId, genes: Genes) => string
   readonly born: (species: SpeciesId, genes: Genes) => string
   readonly young: YoungUse
+  /** Who else has written, while it is to be done, is promised or is on (partyView.ts). */
+  readonly party: PartyRow | null
   /** Those out on the riding loop of the area in view, by their pens, and where each is on it, metres. */
   readonly riding: ReadonlyMap<number, { readonly x: number; readonly z: number; readonly tall: number }>
   /** A young one's picture, or null until it is drawn. */
@@ -200,6 +203,7 @@ const CSS = `
 .ar .wish{right:8px;width:206px;box-sizing:border-box;padding:7px 9px;display:flex;flex-direction:column;gap:7px;overflow-y:auto;scrollbar-width:thin}
 .ar .wish>*{flex-shrink:0}
 .ar .wish .w{display:flex;gap:7px;align-items:center;font-size:13px;line-height:1.25}
+.ar .wish .w.wrote{background:#fffdf2;border:1.5px solid #12384955;border-radius:7px;padding:5px 6px;margin:-1px -4px 2px}
 .ar .wish .w .ic{width:28px;height:28px;flex:none}
 .ar .wish .w>span{flex:1}
 .ar .wish .w small{display:block;font:700 12px Georgia,serif;color:#136372}
@@ -266,6 +270,8 @@ const CSS = `
 `
 
 const ISLAND = `<svg viewBox="0 0 32 32"><path d="M2 20Q5 11 14 9T29 14Q32 21 22 25T4 25Z" fill="#a5de5d" stroke="#123849" stroke-width="2"/><path d="M9 17l5 3 6-4 5 2" fill="none" stroke="#fff5d5" stroke-width="2.4"/><circle cx="20" cy="13" r="2.6" fill="#ed4034"/></svg>`
+/** A quiet island: the moon. */
+const QUIET = `<svg viewBox="0 0 32 32"><path d="M20 5a11 11 0 1 0 7 17A12 12 0 0 1 20 5Z" fill="#ffe08a" stroke="#123849" stroke-width="2"/></svg>`
 /** Half as wide as the chip under a thing just set down, with a little air. */
 const JUST_WIDE = 152
 const FENCE = `<svg viewBox="0 0 32 32"><path d="M3 11l13-7 13 7v11l-13 7-13-7z" fill="#a5de5d" stroke="#123849" stroke-width="2"/><path d="M3 15l13 7 13-7M3 20l13 7 13-7M16 20v9M9 17v8M23 17v8" fill="none" stroke="#fff5d5" stroke-width="2.2"/></svg>`
@@ -480,12 +486,15 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
 
   const drawWishes = (m: UiModel): void => {
     const shown = m.whole ? m.wishes : m.wishes.filter((w) => w.heart === m.active && !m.looking), lost = (m.isle.lost ?? []).filter((l) => m.whole || l.seen)
-    hidden(wish, shown.length + lost.length === 0)
+    const { party } = m
+    hidden(wish, shown.length + lost.length === 0 && !party)
     wish.classList.toggle('aside', m.tool !== null && !m.whole)
     wish.style.top = px(m.under + 10)
     // Down to the corner's buttons, and what is more scrolls.
     wish.style.maxHeight = px(Math.max(90 * words(), innerHeight - m.under - 10 - 50 * words()))
-    set(wish, lost.map(lostRow).join('') + shown.map((w) => `<div class="w" data-a="wish" data-v="${w.heart}" style="cursor:pointer"><div class="ic">${HERO[w.heart]}</div><span><small>${askerOf(w.heart, w.id)}</small>${esc(WISH_SHORT_NOW(w.id, w.at))}${w.need === null ? '' : `: <b class="n">${Math.floor(w.have ?? 0)} of ${w.need}</b>`}<u>${esc(WHERE_SAYS(w.at, m.reading.areas.find((x) => x.area.id === w.heart)!.area))}</u></span><em class="n">+$${w.paysM}M</em></div>`).join(''))
+    // Whoever has written stands over what the hearts' own people ask, in every area as over the whole island.
+    const wrote = party ? `<div class="w wrote" data-a="party" style="cursor:pointer"><div class="ic">${party.species ? head(party.species) : QUIET}</div><span><small>${esc(party.from)}</small>${esc(party.text)}</span><em class="n">+$${Number(party.paysM.toFixed(1))}M</em></div>` : ''
+    set(wish, wrote + lost.map(lostRow).join('') + shown.map((w) => `<div class="w" data-a="wish" data-v="${w.heart}" style="cursor:pointer"><div class="ic">${HERO[w.heart]}</div><span><small>${askerOf(w.heart, w.id)}</small>${esc(WISH_SHORT_NOW(w.id, w.at))}${w.need === null ? '' : `: <b class="n">${Math.floor(w.have ?? 0)} of ${w.need}</b>`}<u>${esc(WHERE_SAYS(w.at, m.reading.areas.find((x) => x.area.id === w.heart)!.area))}</u></span><em class="n">+$${w.paysM}M</em></div>`).join(''))
   }
 
   const drawHome = (m: UiModel): void => {
@@ -502,7 +511,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     const own = card.getBoundingClientRect(), open = host.querySelector('.run-animal.docked:not([hidden])')?.getBoundingClientRect() ?? (own.width > 0 && own.bottom > innerHeight - 96 * words() ? own : undefined), from = tools.hidden ? 8 : tools.getBoundingClientRect().right + 8, beside = open && open.width > 0 && open.left - from > 300 ? open : null
     say.style.left = beside ? px((from + beside.left - 8) / 2) : ''
     say.style.maxWidth = beside ? px(beside.left - 8 - from) : ''
-    set(say, `${m.line.who ? `<div class="badge">${HERO[m.line.who]}</div>` : `<div class="face">${faces.neutral}</div>`}<div class="t${m.line.text.length > 180 ? ' long' : ''}" data-a="say">${m.line.who ? `<b>${m.line.as ?? askerOf(m.line.who, m.line.by ?? null)}</b>` : ''}${esc(m.line.text)}${m.line.goes ? '<b class="goes">Show me &#9656;</b>' : ''}</div>`)
+    set(say, `${m.line.who ? `<div class="badge">${HERO[m.line.who]}</div>` : `<div class="face">${faces.neutral}</div>`}<div class="t${m.line.text.length > 180 ? ' long' : ''}" data-a="say">${m.line.as || m.line.who ? `<b>${m.line.as ?? askerOf(m.line.who!, m.line.by ?? null)}</b>` : ''}${esc(m.line.text)}${m.line.goes ? '<b class="goes">Show me &#9656;</b>' : ''}</div>`)
   }
 
   // ---------------------------------------------------------------- what stands over the ground

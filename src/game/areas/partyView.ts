@@ -1,0 +1,72 @@
+/**
+ * Those who write and want something else than more guests (core/areas/parties.ts, R378), as the island's screen shows them: the card of one who asks for a day, with its two
+ * buttons; the note of one who wants to see two of his as they are not seen now; the row it keeps among what is asked for; the days on the strip; and who stands at a rail on
+ * a day that is theirs. What they say is partyWords.ts's.
+ */
+import type { SpeciesId } from '../../contract/park.ts'
+import { glyph } from '../../assets/looks/brochure/ui/icons.ts'
+import { lastDayOf, partyOn, standing } from '../../core/areas/parties.ts'
+import { letterNow, type Isle, type Party } from '../../core/areas/state.ts'
+import type { HeartId } from '../../core/data/areas.ts'
+import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
+import { W, penEnds, xOf, yOf, type FbPark } from '../../core/frontback/park.ts'
+import { PARTY_COSTS, PARTY_FROM, PARTY_NO, PARTY_SAYS, PARTY_SHORT, PARTY_THERE, PARTY_YES, type Counts } from '../../core/view/partyWords.ts'
+import type { CalendarDay, OfferView } from '../../core/view/runView.ts'
+import { esc, moneyDelta } from '../builder/panels.ts'
+import type { Walker } from '../builder/crowd.ts'
+import { LETTER_FROM } from './areasWords.ts'
+
+/** Whom it is about, by the names they go by now. */
+export const partyNames = (isle: Isle, p: Pick<Party, 'who'>): string[] => p.who.map((w) => standing(isle, w)?.pen.name ?? isle.bred.kin.find((k) => k.who === w)?.name ?? '')
+/** The letter that counts guests, as the words of a party speak of it. */
+const counts = (isle: Isle): Counts | null => { const l = letterNow(isle); return l && { from: LETTER_FROM[l.id], ask: l.ask, by: isle.letter.by } }
+const kindOf = (isle: Isle, p: Party): SpeciesId | null => (p.who.length ? standing(isle, p.who[0]!)?.pen.species ?? null : null)
+
+/** One who asks for a day, till he is told yes or no. */
+export function partyOffer(isle: Isle): OfferView | null {
+  const p = isle.party
+  if (!p || p.kind === 'sees' || p.yes || p.by <= isle.day + 1) return null
+  const names = partyNames(isle, p)
+  return { kind: p.kind, species: kindOf(isle, p), from: PARTY_FROM(p), says: PARTY_SAYS(p, names), costs: PARTY_COSTS(p, counts(isle)), yes: PARTY_YES(p), no: PARTY_NO(p), affordable: true }
+}
+
+/** One who wants to see something: what he says, what it costs, what it pays and by when, once, as it comes; its row stays. */
+export function partyNote(isle: Isle, p: Party): string {
+  const s = kindOf(isle, p), names = partyNames(isle, p)
+  return `<div class="run-card party"><div class="who">${s ? glyph({ tool: 'pen', species: s }) ?? '' : ''}<b>${esc(PARTY_FROM(p))}</b></div><p>${esc(PARTY_SAYS(p, names))}</p><p class="costs">${esc(PARTY_COSTS(p, null))}</p><p class="pays">${moneyDelta(p.paysM)}, by the night of day ${p.by}</p><div class="left"><i></i></div><button>OK</button></div>`
+}
+
+/** Its row under the purse: while it is to be done, or is promised, or is on. `at`: what a click on it leads to, the first of those it is about. */
+export interface PartyRow { readonly from: string; readonly text: string; readonly paysM: number; readonly species: SpeciesId | null; readonly at: { readonly area: HeartId; readonly pen: number } | null }
+export function partyRow(isle: Isle): PartyRow | null {
+  const p = isle.party
+  if (!p || (p.kind !== 'sees' && !p.yes)) return null
+  const at = p.who.length ? standing(isle, p.who[0]!) : null
+  return { from: PARTY_FROM(p), text: PARTY_SHORT(p, partyNames(isle, p), isle.day + 1), paysM: p.paysM, species: kindOf(isle, p), at: at && { area: at.area.id, pen: at.pen.id } }
+}
+
+/** What a day of the strip has of it: the days asked for, or the last one to do it by. */
+export function partyMark(isle: Isle, day: number): CalendarDay['asked'] {
+  const p = isle.party
+  if (!p || day < p.by || day > lastDayOf(p)) return undefined
+  return { says: `${PARTY_FROM(p)}: ${PARTY_SHORT(p, partyNames(isle, p), isle.day + 1)}`, given: p.yes === true }
+}
+
+/** People who stand at a rail that is theirs today, by the pen it is of; none where there is no such day. */
+const STAND: readonly (readonly [along: number, back: number])[] = [[-7, 0], [-2.6, 1.4], [1.8, 0], [6.4, 1.2]]
+export function atTheRail(isle: Isle, area: HeartId, site: FbPark, time: number): Walker[] {
+  const p = partyOn(isle), at = p?.kind === 'rail' ? standing(isle, p.who[0]!) : null
+  if (!at || at.area.id !== area) return []
+  const pen = site.pens.find((q) => q.id === at.pen.id), front = pen ? penEnds(pen).front : -1
+  if (!pen || front < 0) return []
+  const x = (xOf(front) + 0.5) * M, z = (yOf(front) + 0.5) * M, [fx, fz] = ({ north: [0, 1], south: [0, -1], west: [1, 0], east: [-1, 0] } as const)[pen.turn]
+  return STAND.map(([along, back], i) => ({ x: x + fz * along - fx * back, z: z + fx * along - fz * back, facing: Math.atan2(fx, fz), variant: (p!.nth * 5 + i) % 12, clip: Math.floor(time / 2 + i * 1.7) % 4 === 0 ? 'wave' as const : 'idle' as const }))
+}
+/** What is heard there, one thing after another, and where. */
+const SPEAKS = 4.2, RESTS = 9
+export function heardThere(isle: Isle, area: HeartId, site: FbPark, time: number): { readonly text: string; readonly x: number; readonly z: number } | null {
+  const p = partyOn(isle), at = p?.kind === 'rail' ? standing(isle, p.who[0]!) : null, lines = p ? PARTY_THERE(p) : [], t = time % (SPEAKS + RESTS)
+  const front = at && at.area.id === area ? penEnds(site.pens.find((q) => q.id === at.pen.id) ?? at.pen).front : -1
+  if (!at || front < 0 || t > SPEAKS || !lines.length) return null
+  return { text: lines[Math.floor(time / (SPEAKS + RESTS)) % lines.length]!(at.pen.name), x: ((front % W) + 0.5) * M, z: (yOf(front) + 0.5) * M }
+}

@@ -7,7 +7,7 @@
  * An IsleRun is changed in place, tick by tick, by this file, escapes.ts and bigOne.ts alone. What of it a save keeps is
  * core/keep/isleKeep.ts's.
  */
-import { HATCHERY, ISLE_DAY, LOAN, LOST } from '../data/areas.ts'
+import { HATCHERY, ISLE_DAY, LOAN, LOST, PARTY } from '../data/areas.ts'
 import { RUN_ESCAPE } from '../data/running.ts'
 import type { Case, CaseKind } from '../control/state.ts'
 import type { EscapeResult } from '../control/result.ts'
@@ -212,7 +212,12 @@ function dawn(r: IsleRun): void {
   take(r, givenComes(r.isle))
   const morn = partyDawn(r.isle)
   r.isle = morn.isle
-  if (morn.shut) walkOf(r, morn.shut.area)?.shut.set(morn.shut.pen, morn.shut.until)
+  if (morn.shut) {
+    const walk = walkOf(r, morn.shut.area)
+    walk?.shut.set(morn.shut.pen, morn.shut.until)
+    // Afterwards a few more walk by, to see whom it was all about.
+    walk?.fame.set(morn.shut.pen, { share: PARTY.rail.fame, from: morn.shut.until })
+  }
   take(r, partyComes(r.isle))
   r.began = r.isle
 }
