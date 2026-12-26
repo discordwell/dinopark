@@ -2,6 +2,7 @@
 import type { BreachState } from '../../contract/breach.ts'
 import type { Unasked, UnaskedNight } from '../../contract/journey.ts'
 import type { BreachLevel } from '../../contract/level.ts'
+import type { ZoneRoom } from '../../contract/room.ts'
 import type { EntityView, OpeningMoment, SoundCue, Vec3 } from '../../contract/view.ts'
 import type { WorldReach } from '../../contract/ownHands.ts'
 import { manNear } from '../breach/hits.ts'
@@ -17,13 +18,15 @@ import { groundAt } from '../ground/world.ts'
 import { entity, v3 } from './parkPlan.ts'
 import { FLOOR_Y } from './roomPieces.ts'
 
-/** World y of the floor it stands on, as the frame's things below ground are given: a zone that lies deeper is put down there with all that is in it. */
-const floorOf = (level: BreachLevel, u: Unasked): number => (u.zone === undefined ? groundAt(level, u.at) : FLOOR_Y)
+/** World y of the floor of a zone's rooms: one that lies deeper than the rest is drawn there, and what stands in it gives that height itself (landView.ts OWN_HEIGHT). */
+const floorUnder = (level: BreachLevel, room: ZoneRoom): number => FLOOR_Y - depthUnder(level, room)
+/** World y of what it stands on. */
+const floorOf = (level: BreachLevel, u: Unasked): number => (u.zone === undefined ? groundAt(level, u.at) : floorUnder(level, level.rooms![u.zone]!))
 const since = (b: Pick<BreachState, 'tick'>, n: UnaskedNight): number | null => (n.done === undefined ? null : (b.tick - n.done) / TICK_HZ)
 
 /** Where his hand has it, and how far it is. */
 export function unaskedReach(level: BreachLevel, b: BreachState): WorldReach {
-  const u = level.unasked!, share = b.unasked?.share ?? 0, y = floorOf(level, u) - (u.zone === undefined ? 0 : depthUnder(level, level.rooms![u.zone]!)) + u.high, done = b.useHeld ? share : null
+  const u = level.unasked!, share = b.unasked?.share ?? 0, y = floorOf(level, u) + u.high, done = b.useHeld ? share : null
   if (u.what === 'sling') {
     // Round with the winch's handle, a turn for each tenth of it.
     const a = -2 * Math.PI * 9 * share, right = { x: ahead(u.facing).z, z: -ahead(u.facing).x }
@@ -41,16 +44,16 @@ export function slingNow(level: Pick<BreachLevel, 'unasked'>, b: Pick<BreachStat
 }
 
 /** Where his hand goes on the pipe, in the world. */
-export const pipeHand = (level: BreachLevel, b: BreachState, at: Vec3): Vec3 => v3(at.x, FLOOR_Y - depthUnder(level, zoneBelow(level, b.player)!) + at.y, at.z)
+export const pipeHand = (level: BreachLevel, b: BreachState, at: Vec3): Vec3 => v3(at.x, floorUnder(level, zoneBelow(level, b.player)!) + at.y, at.z)
 /** R389, 357: the pipe in the tunnel he is in, from the first; and what comes out of it once he has knocked. */
 export function pipeEntities(level: BreachLevel, b: BreachState): EntityView[] {
   const p = pipeIn(level, b)
-  return p === null ? [] : [entity('unasked:pipe', 'prop.unasked', v3(p.at.x, FLOOR_Y, p.at.z), { facing: exact.atan2(p.front.x, p.front.z), variant: p.since !== null && p.since >= K.lamp && (b.rooms?.knocked?.by ?? manNear(level, b)) !== undefined && b.rooms?.knocked?.by !== null ? 5 : 4, clip: 'hold', clipTime: 0 })]
+  return p === null ? [] : [entity('unasked:pipe', 'prop.unasked', v3(p.at.x, floorUnder(level, zoneBelow(level, b.player)!), p.at.z), { facing: exact.atan2(p.front.x, p.front.z), variant: p.since !== null && p.since >= K.lamp && (b.rooms?.knocked?.by ?? manNear(level, b)) !== undefined && b.rooms?.knocked?.by !== null ? 5 : 4, clip: 'hold', clipTime: 0 })]
 }
 export function pipeMoments(level: BreachLevel, b: BreachState): OpeningMoment[] {
   const k = b.rooms?.knocked, p = k === undefined ? null : pipeIn(level, b)
   if (k === undefined || p === null || b.rooms!.below!.at !== k.where) return []
-  const t = (b.tick - k.at) / TICK_HZ, at = v3(p.at.x, FLOOR_Y + K.high, p.at.z), out: OpeningMoment[] = []
+  const t = (b.tick - k.at) / TICK_HZ, at = v3(p.at.x, floorUnder(level, zoneBelow(level, b.player)!) + K.high, p.at.z), out: OpeningMoment[] = []
   const once = (name: string, when: number, sound: SoundCue['sound'], volume: number, more: Partial<SoundCue> = {}): void => { if (t >= when && t < when + 0.4) out.push({ key: `unasked:pipe:${name}`, cue: { sound, at, volume, ...more } }) }
   once('he', 0.05, 'way.knock', 0.8)
   once('answers', K.answers, 'way.knock', 0.9)

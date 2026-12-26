@@ -50,6 +50,11 @@ async function stood(spec: string): Promise<BreachAct> {
     const p = { x: c.a.x + u.x * m, z: c.a.z + u.z * m }, on = him(p, { x: p.x + u.x, z: p.z + u.z }, 1.6), low = c.lower
     return { ...on, breach: { ...on.breach, player: { ...on.breach.player, ...(when === 'bore' ? { feet: low, crouched: true, eye: 1 } : {}), pitch: 0, yaw: on.breach.player.yaw + (Number(side) * Math.PI) / 180 } } } as BreachAct
   }
+  // `gate`: FAR metres before the area's gate house, SIDE along it, his eye on the wall ASIDE along it.
+  if (when === 'gate') {
+    const g = level.way!.town.gate, out = { x: -Math.sin(g.yaw), z: -Math.cos(g.yaw) }, by = { x: out.z, z: -out.x }, on = (o: number, s: number) => ({ x: g.at.x + out.x * o + by.x * s, z: g.at.z + out.z * o + by.z * s })
+    return him(on(-Number(far), Number(side)), on(0, Number(aside)), 2.2)
+  }
   // `hut`: FAR metres before the open side of the hut that stands nearest to where he sets out.
   if (when === 'hut') {
     const o = [...level.stations].map((s) => ({ s, c: cellCentreWorld(s.cell, level.cellWorldMetres) })).sort((x, y) => Math.hypot(x.c.x - b.player.at.x, x.c.z - b.player.at.z) - Math.hypot(y.c.x - b.player.at.x, y.c.z - b.player.at.z))[0]!
