@@ -1,6 +1,7 @@
 /** The evening of the town's last day as the page has it (R382): its way, its people, its hours, and its card. */
 import { beforeAll, describe, expect, it } from 'vitest'
 import { LAST_DAY } from '../../core/data/running.ts'
+import { lastOut, lastTrain, runFor, trainAt } from '../../core/frontback/coaster.ts'
 import { penById, penEnds, type FbPark } from '../../core/frontback/park.ts'
 import { DAY_TICKS, ofDay, tickAt } from '../../core/running/clock.ts'
 import { ridesOpen } from '../../core/running/evening.ts'
@@ -121,6 +122,14 @@ describe('its hours', () => {
     expect(ridesTick(at(tickAt(12)), 0.25)).toBe(at(tickAt(12)).tick + 0.25)
   })
   // Filmed 2026-12-26: they walked in the light of noon for forty seconds, and the rockets opened over ground as bright as they were.
+  // Filmed 2026-12-26: the view went with the first train that ran, which was home half way round, and then with another somewhere else.
+  it('follows the train that goes last, which is on its way for the whole of the last ride', () => {
+    for (const c of run.park.coasters!) {
+      const track = runFor(c)!, k = lastTrain(track, c.trains), out = lastOut(track, c.trains)
+      for (let i = 1; i < 10; i++) expect(trainAt(track, c.trains, k, out + (i * track.ticks) / 10).stands).toBe(false)
+      expect(trainAt(track, c.trains, k, out + track.ticks + 1).stands).toBe(true)
+    }
+  })
   it('is gold as they set out, without a jump, and dark enough for rockets as they go up; night only when it is over', () => {
     let was = lightHour(at(EVENING.fetched - 1), 0)
     for (let t: number = EVENING.fetched; t < EVENING.over; t++) { const now = lightHour(at(t), 0); expect(now).toBeGreaterThanOrEqual(was); expect(now - was).toBeLessThan(0.3); was = now }
