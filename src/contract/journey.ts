@@ -7,6 +7,7 @@
  * out on it) and what stands on it. Absent `BreachAct.journey`, every night is as it was.
  */
 import type { Vec2 } from '../core/geom/vec2.ts'
+import type { Genes } from '../core/data/genes.ts'
 import type { HeartId } from '../core/data/areas.ts'
 import type { SirenPlace } from '../core/data/sirens.ts'
 import type { PassingKind } from '../core/data/passing.ts'
@@ -42,6 +43,8 @@ export interface Journey {
   readonly past: readonly LeftArea[]
   /** R371: something large has stood across the road in his lamps tonight: it is met once (playtest far-5: "the same scene again"). */
   readonly crossed?: true
+  /** R381: the areas whose animal has come to their fence to him tonight: each once. */
+  readonly met?: readonly HeartId[]
   /** What he has been told the first time (RoomsNight.first): it is not said again in the next area. */
   readonly told?: readonly FirstTime[]
   /** R354: what has happened to him in the tunnels (RoomsNight.below): none of it a second time tonight. */
@@ -150,6 +153,31 @@ export interface RoadSpec {
   readonly crossed?: true
   /** Those that got away by day and are met on this road (R331, R343), by name and in their colours. */
   readonly strays: readonly ParkStray[]
+  /** R381: his areas that are not the night's: where the road goes by one its entrance stands shut (shutGates.ts). Absent: he has none, or a night from before. */
+  readonly shut?: readonly ShutArea[]
+}
+
+/** An area of his that the night does not go through, and whoever of its animals he has done most for; `dear` absent: it has come to him tonight already, or the area has none. */
+export interface ShutArea { readonly area: HeartId; readonly dear?: Dear }
+export interface Dear { readonly species: SpeciesId; readonly name: string; readonly coat?: string; readonly genes?: Genes }
+
+/** The entrance of one, as it stands by a road: the gate's middle, the way its face looks (to the road), on which arm and how far along it, how far off its middle. */
+export interface ShutGate extends ShutArea {
+  readonly at: Vec2
+  readonly yaw: number
+  readonly arm: number
+  readonly along: number
+  readonly off: number
+}
+/** R381: the animal behind such a gate, as it comes to him: `gate` its place in RoadLevel.shut; what it does, since when; where it stands and which way its body looks (an entity's facing); once it has called to him; `came`: when it first set out to him. */
+export interface DearNight {
+  readonly gate: number
+  readonly does: 'waits' | 'comes' | 'stands' | 'goes' | 'runs' | 'gone'
+  readonly since: Tick
+  readonly at: Vec2
+  readonly facing: number
+  readonly called?: Tick
+  readonly came?: Tick
 }
 
 /** One end of a road: the gate he comes out of, or the one he goes in at. */
@@ -177,6 +205,8 @@ export interface RoadLevel {
   /** What stops a jeep on each arm, by the arm's place in `lines`: it does not go the whole road (R340). */
   readonly blocks: readonly RoadBlock[]
   readonly posts: readonly RoadPost[]
+  /** R381: the entrances of his areas that the night does not go through. */
+  readonly shut?: readonly ShutGate[]
   /** What lies past the town's gate, on the road that goes to it (R355). */
   readonly town?: TownEnd
 }
@@ -209,6 +239,8 @@ export interface RoadPost {
   readonly at: Vec2
   readonly fork: boolean
   readonly arms: readonly number[]
+  /** R381: it stands at the turning to a shut entrance, by its place in RoadLevel.shut, and names that alone. */
+  readonly shut?: number
 }
 
 /** What a jeep wants before it runs, one thing at the most. */

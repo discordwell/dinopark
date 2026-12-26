@@ -62,6 +62,7 @@ import { comingUp, fillsOn, handsInput, pressedOpen, pulledBy, shotCells, sprung
 import { knowsOfOne, stepArm, stepBinding, takeAid } from '../breach/aid.ts'
 import { takeFlares, throwFlare } from '../breach/flare.ts'
 import { lampBurns, stepLamp } from '../breach/handLamp.ts'
+import { inItsPeace, stepDears } from '../breach/dear.ts'
 import { offLook } from '../breach/usable.ts'
 import { postsOf } from '../breach/posts.ts'
 import { BODY_REACH, middleOf, roundMeets, type Seen } from '../breach/nightBody.ts'
@@ -303,7 +304,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     walkedCells,
     ...(shotBigOne ? { shotBigOne: true as const } : {}),
     unarmed: !b.armed,
-    doorGrace: doorGrace || waking,
+    doorGrace: doorGrace || waking || inItsPeace(level, b),
     lit,
     // R232: a prowling pair hears what you did this tick.
     ...(b.prowl !== undefined && haveSeenIt(b) ? { wary: true as const } : {}),
@@ -330,6 +331,8 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   // R371: a large one that walks on shoulders him aside.
   const put = shouldered(level, b, { player, actors: cleared.actors, headline: cleared.headline }, b.tick, events), animals = { ...cleared, actors: put.actors, headline: put.headline }
   if (put.player !== player) b = { ...b, player: (player = put.player) }
+  // R381: whoever of his is at its fence by the road.
+  b = stepDears(level, b, shotFrom !== null)
   // For sound (asked by look): each loud act, and each actor whose attention turned this tick.
   for (const noise of b.noises) events.push({ kind: 'noise', noise })
   // R81: an animal near you that begins to warn knocks the map down (under the map's night, R183 (1): `knocksMap`).

@@ -13,7 +13,10 @@ import { wetGLSL } from './wetSkin.ts'
 /** Drawn no farther from the eye than this, inside the clip planes, scaled to match. */
 const DRAWN = NIGHT_PRINT.far * 0.9
 /** The letters' foot over the ground, how high they are, the most a name is wide, metres; seen from so far, and whole from so near. */
-const N = { foot: 8.5, high: 2.3, wide: 17, from: 230, whole: 60, rows: 7, cols: 5, gap: 1.7 } as const
+// R381 (playtest day-3, 252: a minute on a bald hill by the turning, the map's arrow on the cliffs' entrance, and its letters dim and far off at last): from 330 m, where they were seen from 230.
+const N = { foot: 8.5, high: 2.3, wide: 17, from: 330, whole: 60, rows: 7, cols: 5, gap: 1.7 } as const
+/** The letters over an entrance that is shut tonight are no light: seen from so near, black on the sky. */
+const DEAD = { from: 58 } as const
 /** A hut's number (R375): so much smaller, its foot over the hut's own signs. */
 const HUT = { size: 0.55, foot: 5.3 } as const
 
@@ -52,7 +55,7 @@ export function lettered(text: string): { readonly position: Float32Array; reado
 
 export function skyNames(all: NonNullable<SceneryView['gateNames']>): { readonly object: T.Object3D; frame(eye: T.Vector3, seconds: number, under: boolean): void; dispose(): void } {
   const object = new T.Group(), clock = { value: 0 }
-  const each = all.map(({ text, at, facing, fails, hut }) => {
+  const each = all.map(({ text, at, facing, fails, hut, dark }) => {
     const { position, lit } = lettered(text), geometry = new T.BufferGeometry()
     geometry.setAttribute('position', new T.BufferAttribute(position, 3))
     geometry.setAttribute('lit', new T.BufferAttribute(lit, 1))
@@ -60,7 +63,7 @@ export function skyNames(all: NonNullable<SceneryView['gateNames']>): { readonly
     const material = new T.ShaderMaterial({
       side: T.DoubleSide,
       // The letter whose tubes are going, where the area has fared badly.
-      uniforms: { ...lookStock('breach').lightUniforms, clock, far, tube: { value: hut ? new T.Vector3(0.62, 0.86, 0.94) : new T.Vector3(1, 0.63, 0.27) }, fails: { value: fails ? 1 + (text.length * 7) % text.length + Math.floor(text.length / 3) : -1 } },
+      uniforms: { ...lookStock('breach').lightUniforms, clock, far, tube: { value: dark ? new T.Vector3(0.03, 0.036, 0.042) : hut ? new T.Vector3(0.62, 0.86, 0.94) : new T.Vector3(1, 0.63, 0.27) }, fails: { value: fails ? 1 + (text.length * 7) % text.length + Math.floor(text.length / 3) : -1 } },
       vertexShader: 'attribute float lit; varying vec3 world; varying float of; void main(){ vec4 w=modelMatrix*vec4(position,1.); world=w.xyz; of=lit; gl_Position=projectionMatrix*viewMatrix*w; }',
       fragmentShader: `
         ${wetGLSL}
@@ -70,7 +73,7 @@ export function skyNames(all: NonNullable<SceneryView['gateNames']>): { readonly
           float beat=floor(clock*11.), on=abs(of-fails)<.5 ? step(.62,fract(sin(beat*12.9898)*43758.5453))*.8+.12 : 1.;
           vec3 c=of<.5 ? vec3(.02,.026,.03) : tube*(.12+.88*on);
           // The farther, the more of the night's air is before it; the iron is gone first.
-          float haze=smoothstep(${N.whole.toFixed(1)}*.4,${N.from.toFixed(1)},far)*(of<.5 ? 1. : .82);
+          float haze=smoothstep(${N.whole.toFixed(1)}*.4,${N.from.toFixed(1)},far)*(of<.5 ? 1. : .74);
           if (of<.5 && far>${N.whole.toFixed(1)}) discard;
           gl_FragColor=vec4(screen(mix(c,air,haze),.5),1.);
         }`,
@@ -80,17 +83,17 @@ export function skyNames(all: NonNullable<SceneryView['gateNames']>): { readonly
     mesh.rotation.y = facing
     mesh.name = 'gate name'
     object.add(mesh)
-    return { mesh, at, far, material, foot: hut ? HUT.foot : N.foot, size: hut ? HUT.size : 1 }
+    return { mesh, at, far, material, foot: hut ? HUT.foot : N.foot, size: hut ? HUT.size : 1, from: dark ? DEAD.from : N.from }
   })
   return {
     object,
     frame(eye, seconds, under) {
       object.visible = !under
       clock.value = seconds
-      for (const { mesh, at, far, foot, size } of each) {
+      for (const { mesh, at, far, foot, size, from } of each) {
         const [dx, dy, dz] = [at.x - eye.x, at.y + foot - eye.y, at.z - eye.z], away = Math.hypot(dx, dz) || 1, k = Math.min(1, DRAWN / away)
         far.value = away
-        mesh.visible = away < N.from
+        mesh.visible = away < from
         mesh.position.set(eye.x + dx * k, eye.y + dy * k, eye.z + dz * k)
         mesh.scale.setScalar(k * size)
       }

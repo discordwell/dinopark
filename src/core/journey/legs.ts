@@ -21,6 +21,7 @@ import { LEG_GATE } from '../data/journey.ts'
 import { MAP_LIE } from '../data/mapNight.ts'
 import { sirenOf } from '../data/sirens.ts'
 import { TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
+import { metOnRoad } from '../breach/dear.ts'
 import { kindsTried } from '../breach/locked.ts'
 import { add, forward, scale } from '../geom/vec2.ts'
 import { tickOf } from '../ids.ts'
@@ -47,14 +48,15 @@ export function layingOf(isle: Pick<Isle, 'areas' | 'seed'>, j: Journey): Laying
 
 /** The journey with what the night knows of the opening's animal, which has the last road (R335), as soon as the leg it is on has one. */
 function remembering(act: BreachAct): Journey {
-  const { level } = act, was = act.journey!, j: Journey = was.crossed !== true && act.breach.jeeps?.some((n) => n.met?.actor != null) === true ? { ...was, crossed: true } : was
+  const { level } = act, met = metOnRoad(level, act.breach), before = act.journey!, was: Journey = met.length === 0 ? before : { ...before, met: [...new Set([...(before.met ?? []), ...met])] }
+  const j: Journey = was.crossed !== true && act.breach.jeeps?.some((n) => n.met?.actor != null) === true ? { ...was, crossed: true } : was
   if (j.big !== undefined || level.road !== undefined || level.bigOne === undefined) return j
   const { species, coat, genes } = level.animals.find((a) => a.pen === level.bigOne!.pen) ?? { ...level.bigOne, coat: undefined, genes: undefined }
   return { ...j, big: { species, ...(coat === undefined ? {} : { coat }), ...(genes === undefined ? {} : { genes }) } }
 }
 
 /** The journey as the leg after this one begins: `to` the goal of the road's end he went in at, or the road out of the area he left. */
-export function legAfter(isle: Pick<Isle, 'seed' | 'areas' | 'lost' | 'day'>, j: Journey, to: Goal | 'road'): Journey {
+export function legAfter(isle: Pick<Isle, 'seed' | 'areas' | 'lost' | 'day' | 'bred'>, j: Journey, to: Goal | 'road'): Journey {
   const { through: _t, ...rest } = j
   if (to === 'road') return { ...rest, leg: { kind: 'road', road: roadFrom(isle, j) } }
   const area = to as HeartId

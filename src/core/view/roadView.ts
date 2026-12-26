@@ -64,8 +64,9 @@ export const smokeOver = (road: RoadLevel): NonNullable<SceneryView['smoke']> =>
 })
 
 /** Its signposts: a board for each arm a post speaks of, turned the way that arm goes on from there, and one back the way he came. */
-export const roadSignposts = (road: RoadLevel, heightAt: (p: Vec2) => number): SignpostView[] => road.posts.map(({ at, arms }) => {
-  const toward = (p: Vec2): number => exact.atan2(p.x - at.x, p.z - at.z)
+export const roadSignposts = (road: RoadLevel, heightAt: (p: Vec2) => number): SignpostView[] => road.posts.map(({ at, arms, shut }) => {
+  const toward = (p: Vec2): number => exact.atan2(p.x - at.x, p.z - at.z), by = shut === undefined ? undefined : road.shut?.[shut]
+  if (by !== undefined) { const q = pointAlong(road.lines[by.arm]!, offLine(road.lines[by.arm]!, at).along).along; return { at: v3(at.x, heightAt(at), at.z), facing: exact.atan2(-q.x, -q.z), boards: [{ text: GATE_NAMES[by.area], to: toward(by.at) }] } }
   const on = (arm: number, metres: number): Vec2 => { const l = road.lines[arm]!; return pointAlong(l, Math.max(0, offLine(l, at).along + metres)).at }
   const back = toward(on(arms[0]!, -24))
   return { at: v3(at.x, heightAt(at), at.z), facing: back, boards: [...arms.map((i) => ({ text: GATE_NAMES[road.spec.to[i]!], to: toward(on(i, 34)) })), { text: GATE_NAMES[road.spec.from], to: back }] }

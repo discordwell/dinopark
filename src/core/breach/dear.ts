@@ -1,0 +1,86 @@
+/**
+ * R381: the animal he has done most for in an area of his that the night does not go through, behind the area's shut gate by the road (journey/shutGates.ts; data/dear.ts). As he comes near, with nothing
+ * after him, it calls to him once out of the dark; it comes to the inner side of the fence nearest to him and stands there, goes along with him if he goes along it, and breathes at him. It wants nothing and
+ * does nothing. It goes as he goes, and at once from a shot or when something hunts him. Once a night for each such area. While it stands there and he by the fence, no hunter sees him.
+ */
+import type { BreachState } from '../../contract/breach.ts'
+import type { DearNight, ShutGate } from '../../contract/journey.ts'
+import type { BreachLevel } from '../../contract/level.ts'
+import { assetSpec } from '../../contract/asset-names.ts'
+import { DEAR, SHUT_GATE } from '../data/dear.ts'
+import { TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
+import { SPECIES } from '../data/species.ts'
+import * as exact from '../geom/exactMath.ts'
+import { distance, type Vec2 } from '../geom/vec2.ts'
+import { byGate, inGateFrame } from '../journey/shutGates.ts'
+import { heartUp, knowsOfOne } from './aid.ts'
+import { nothingAfterHim } from './mapNight.ts'
+
+const S = SHUT_GATE
+/** Where it stands in the dark till he comes: at the back of its ground, not behind the gate's leaves. */
+const waitsAt = (g: ShutGate): { readonly at: Vec2; readonly facing: number } => {
+  const side = Math.round(g.along) % 2 === 0 ? 1 : -1, at = byGate(g, side * (S.wing + 3), -S.deep + 4)
+  return { at, facing: toward(at, byGate(g, -side * S.half, -S.deep + 8)) }
+}
+/** An entity's facing that looks from one place to another. */
+const toward = (from: Vec2, to: Vec2): number => exact.atan2(to.x - from.x, to.z - from.z)
+
+/** How each stands: as the state has it, or as it stood before he had come by. */
+export const dearsOf = (level: Pick<BreachLevel, 'road'>, b: Pick<BreachState, 'dears'>): readonly DearNight[] =>
+  b.dears ?? (level.road?.shut ?? []).flatMap((g, gate): DearNight[] => (g.dear === undefined ? [] : [{ gate, does: 'waits', since: 0 as DearNight['since'], ...waitsAt(g) }]))
+
+/** The place of the fence, inside it, that is nearest to him: where its head is over it; never behind the leaves of the gate, which hide it. */
+export function placeBy(g: ShutGate, you: Vec2): Vec2 {
+  const half = Math.min(S.deep / 2 - 1, assetSpec(SPECIES[g.dear!.species].asset).size[2] / 2 + DEAR.inside), p = inGateFrame(g, you), wide = S.half - half, [front, back] = [S.front - half, -S.deep + half]
+  const clamp = (v: number, a: number, b: number): number => Math.max(Math.min(a, b), Math.min(Math.max(a, b), v))
+  const x = clamp(p.x, -wide, wide), z = clamp(p.z, back, front)
+  if (p.z <= S.front || Math.abs(x) >= S.wing + 1.5) return byGate(g, x, z)
+  return byGate(g, (p.x < 0 ? -1 : 1) * clamp(S.wing + 2, 0, S.half - 1), z)
+}
+/** How far he is from its fence, outside it. */
+export const offFence = (g: ShutGate, you: Vec2): number => { const p = inGateFrame(g, you); return exact.hypot2(Math.max(0, Math.abs(p.x) - S.half), Math.max(0, p.z - S.front, -S.deep - p.z)) }
+
+/** Whether it stands at its fence and he by it: no hunter sees him then. */
+export const inItsPeace = (level: BreachLevel, b: BreachState): boolean => b.dears?.some((d) => { const g = level.road?.shut?.[d.gate]; return g !== undefined && (d.does === 'stands' || (d.does === 'comes' && d.came !== undefined)) && offFence(g, b.player.at) <= DEAR.peace }) === true
+
+/** Turned a little toward `to`, no faster than a body turns. */
+function turnedTo(from: number, to: number): number {
+  const off = exact.atan2(exact.sin(to - from), exact.cos(to - from)), most = 1.7 * TICK_SECONDS
+  return from + Math.max(-most, Math.min(most, off))
+}
+
+export function stepDears(level: BreachLevel, b: BreachState, shot: boolean): BreachState {
+  const gates = level.road?.shut
+  if (gates === undefined || !gates.some((g) => g.dear !== undefined)) return b
+  const was = dearsOf(level, b), now = was.map((d) => (gates[d.gate]?.dear === undefined || d.does === 'gone' ? d : stepped(gates[d.gate]!, d, b, shot)))
+  return b.dears !== undefined && now.every((d, i) => d === was[i]) ? b : { ...b, dears: now }
+}
+
+function stepped(g: ShutGate, d: DearNight, b: BreachState, shot: boolean): DearNight {
+  const you = b.player.at, away = offFence(g, you), onFoot = b.player.jeep === undefined && b.leaving === undefined
+  if (d.does === 'waits') {
+    if (away > DEAR.calls || !onFoot || shot || !nothingAfterHim(b) || heartUp(b)) return d
+    if (d.called === undefined) return { ...d, called: b.tick }
+    return away <= DEAR.comes && b.tick - d.called > 1.5 * TICK_HZ ? { ...d, does: 'comes', since: b.tick } : d
+  }
+  const home = waitsAt(g), to = d.does === 'goes' || d.does === 'runs' ? home.at : placeBy(g, you), left = distance(d.at, to)
+  if (d.does === 'goes' || d.does === 'runs') {
+    if (left < 0.6) return { ...d, does: 'gone', since: b.tick }
+    return walked(d, to, shot ? 'runs' : d.does, b)
+  }
+  if (shot || knowsOfOne(b)) return { ...d, does: 'runs', since: b.tick, came: d.came ?? b.tick }
+  if (away > DEAR.leaves || !onFoot || (d.came !== undefined && b.tick - d.came > DEAR.stays * TICK_HZ)) return { ...d, does: 'goes', since: b.tick, came: d.came ?? b.tick }
+  if (d.does === 'stands') return left > DEAR.along ? { ...d, does: 'comes', since: b.tick } : { ...d, facing: turnedTo(d.facing, toward(d.at, you)) }
+  return left < 0.35 ? { ...d, does: 'stands', since: b.tick, came: d.came ?? b.tick } : walked(d, to, 'comes', b)
+}
+
+/** A step of its way: it turns to it first, and goes once it looks that way. */
+function walked(d: DearNight, to: Vec2, does: DearNight['does'], b: BreachState): DearNight {
+  const way = toward(d.at, to), facing = turnedTo(d.facing, way), off = Math.abs(exact.atan2(exact.sin(way - facing), exact.cos(way - facing)))
+  const left = distance(d.at, to), go = off > 0.9 ? 0 : Math.min(left, (does === 'runs' ? DEAR.pace.runs : DEAR.pace.walks) * TICK_SECONDS)
+  const at = left < 1e-6 ? to : { x: d.at.x + ((to.x - d.at.x) * go) / left, z: d.at.z + ((to.z - d.at.z) * go) / left }
+  return { ...d, at, facing, ...(does === d.does ? {} : { does, since: b.tick }) }
+}
+
+/** The areas whose animal has come to him on this road. */
+export const metOnRoad = (level: Pick<BreachLevel, 'road'>, b: Pick<BreachState, 'dears'>): readonly ShutGate['area'][] => (b.dears ?? []).flatMap((d) => (d.came === undefined ? [] : level.road?.shut?.[d.gate]?.area ?? []))
