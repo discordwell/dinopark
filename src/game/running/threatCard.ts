@@ -9,6 +9,7 @@ import { glyph } from '../../assets/looks/brochure/ui/icons.ts'
 import { CARD_WORDS } from '../../core/view/runWords.ts'
 import { THREAT_NAME } from '../../core/view/fbWords.ts'
 import { px } from '../front/words.ts'
+import { unpaid } from '../builder/no.ts'
 import { createPanel, esc, money } from '../builder/panels.ts'
 import { isArmed } from './animalCard.ts'
 
@@ -19,9 +20,11 @@ const CSS = `
 .run-threatens .head span{flex:1}
 .run-threatens .head button{padding:0 8px;height:26px}
 .run-threatens p{margin:0;font:600 14px/1.3 system-ui,sans-serif;min-height:55px}
-.run-threatens .who{display:grid;grid-template-columns:34px 1fr auto;gap:8px;align-items:center;border-top:1.5px solid var(--rule);padding-top:7px}
+.run-threatens .who{display:grid;grid-template-columns:34px auto minmax(0,1fr);gap:8px;align-items:center;border-top:1.5px solid var(--rule);padding-top:7px}
 .run-threatens .who svg{width:34px;height:28px}
-.run-threatens .who b{font-size:14px;overflow-wrap:anywhere}
+/* A name is never broken: the button beside it takes two lines (day-4, D131: "St ab by"). */
+.run-threatens .who b{font-size:14px;white-space:nowrap}
+.run-threatens .who button{justify-self:end}
 .run-threatens .who button{min-height:32px;padding:4px 9px;font-size:13px}
 .run-threatens .who button.buy{background:var(--gold);border-color:var(--ink)}
 .run-threatens .who button.buy:disabled{background:none}
@@ -86,7 +89,7 @@ export function createThreatCard(overlay: HTMLElement, on: { fence(key: string):
       for (const key of v.next) if (!named.includes(key)) { named.push(key); from = { ...pointer } }
       const rows = named.flatMap((key) => v.of(key) ?? [])
       panel.set(`<div class="head"><span>${esc(THREAT_NAME)}</span><button class="ghost" data-action="x" aria-label="Close">&#10005;</button></div><p>${esc(v.says)}</p>` +
-        rows.map((r) => `<div class="who">${glyph({ tool: 'pen', species: r.species }) ?? ''}<b>${esc(r.name)}</b>${r.fence ? `<button class="buy" data-action="fence" data-key="${esc(r.key)}" ${r.fence.affordable ? '' : 'disabled'}>${esc(CARD_WORDS.fence)} ${money(r.fence.priceM)}</button>` : r.fenced ? `<button disabled>${esc(CARD_WORDS.fence)} &#10003;</button>` : `<button data-action="open" data-key="${esc(r.key)}">${esc(CARD_WORDS.itself)}</button>`}</div>`).join('') +
+        rows.map((r) => `<div class="who">${glyph({ tool: 'pen', species: r.species }) ?? ''}<b>${esc(r.name)}</b>${r.fence ? `<button class="buy" data-action="fence" data-key="${esc(r.key)}" ${r.fence.affordable ? '' : unpaid(r.fence.priceM)}>${esc(CARD_WORDS.fence)} ${money(r.fence.priceM)}</button>` : r.fenced ? `<button disabled>${esc(CARD_WORDS.fence)} &#10003;</button>` : `<button data-action="open" data-key="${esc(r.key)}">${esc(CARD_WORDS.itself)}</button>`}</div>`).join('') +
         (rows.some((r) => r.fence || r.fenced) ? `<small>${esc(CARD_WORDS.fenceKeeps)}</small>` : ''))
       panel.el.style.right = px(right)
       panel.el.style.left = 'auto'

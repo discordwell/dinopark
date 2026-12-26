@@ -6,6 +6,8 @@ import { px, words } from '../front/words.ts'
 import { glyph } from '../../assets/looks/brochure/ui/icons.ts'
 import { EVENING_WORDS as T, type EveningView } from '../../core/view/eveningView.ts'
 import type { EveningAsked } from '../../core/running/evening.ts'
+import { cannot, unpaid } from '../builder/no.ts'
+import { EVENING_NO } from '../../core/view/noWords.ts'
 import { createPanel, esc, money } from '../builder/panels.ts'
 
 const CSS = `
@@ -46,7 +48,7 @@ export function eveningHtml(v: EveningView, notHung = false): string {
   const picks = `<h4>${esc(T.who)}</h4><div class="pick">${v.who.map((w) => chip('who', String(w.pen), w.pen === v.asked.pen, w.name)).join('')}</div>`
     + (v.rides.length ? `<h4>${esc(T.ride)}</h4><div class="pick">${v.rides.map((r) => chip('ride', String(r.id), r.id === v.asked.ride, r.name)).join('')}${chip('ride', '', v.asked.ride === null, T.noRide)}</div>` : '')
     + `<h4>${esc(T.when)}</h4><div class="pick">${v.nights.map((n) => chip('night', String(n.ahead), n.ahead === v.asked.ahead, T.month(n.ahead, n.month), T.more(n.more))).join('')}</div><div class="say">${esc(T.longer)}</div>`
-  return `<div class="head"><span>${esc(T.title)}</span><button class="ghost" data-action="x" aria-label="Close">&#10005;</button></div><div class="two"><div>${poster}${notHung ? `<div class="unhung">${esc(T.notHung)}</div>` : ''}</div><div>${picks}<button class="go${notHung ? ' calls' : ''}" data-action="go" ${v.refused ? 'disabled' : ''}>${esc(v.refused === 'cash' ? T.short(money(v.priceM), money(v.haveM)) : T.hang(money(v.priceM)))}</button></div></div>`
+  return `<div class="head"><span>${esc(T.title)}</span><button class="ghost" data-action="x" aria-label="Close">&#10005;</button></div><div class="two"><div>${poster}${notHung ? `<div class="unhung">${esc(T.notHung)}</div>` : ''}</div><div>${picks}<button class="go${notHung ? ' calls' : ''}" data-action="go" ${v.refused === 'cash' ? unpaid(v.priceM) : v.refused ? cannot(EVENING_NO[v.refused]) : ''}>${esc(v.refused === 'cash' ? T.short(money(v.priceM), money(v.haveM)) : T.hang(money(v.priceM)))}</button></div></div>`
 }
 
 export interface EveningCard {

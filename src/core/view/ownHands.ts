@@ -13,7 +13,7 @@ import type { BreachLevel } from '../../contract/level.ts'
 import type { LockedThing, OwnHands, OwnHandsView, WorldReach } from '../../contract/ownHands.ts'
 import type { EntityView, FirstPersonView, Keycap } from '../../contract/view.ts'
 import { JEEP } from '../data/journey.ts'
-import { AIM, BINDING, LOOK_IN, REVOLVER, SWAP } from '../data/ownHands.ts'
+import { AIM, BINDING, LOOK_IN, REVOLVER, SWAP, tookFor } from '../data/ownHands.ts'
 import { PISTOL } from '../data/mapNight.ts'
 import { AMMO, JOB } from '../data/breach.ts'
 import { STATION_ROOM } from '../data/look.ts'
@@ -139,7 +139,7 @@ export function ownHandsOf(act: BreachAct, view: FirstPersonView): OwnHandsView 
     magazine: gun === 'rifle' && h.open > 0 ? { out: h.open, rounds: b.rounds, holds: AMMO.doorRifle.holds } : null,
     ...(wheel === null || paper ? {} : { wheel }),
     reach: paper || binding !== null || h.open > 0 || h.raised > 0.5 || (sits && !wound && b.jeeps![b.player.jeep!.id]!.dead === undefined && b.jeeps![b.player.jeep!.id]!.flat === undefined) ? null : reachOf(act, caps, view.hud.hold, view.opening?.doorShut ?? null),
-    took: took === null || took > 1.2 || h.took === undefined ? null : { seconds: took, what: h.took.what, rounds: h.took.rounds },
+    took: took === null || h.took === undefined || took > 1.2 * tookFor(h.took.what) ? null : { seconds: took, what: h.took.what, rounds: h.took.rounds },
     binding,
     bound: h.bound === true,
     walk: { metres: b.player.walkedMetres, pace: h.stir < 0.15 ? 'still' : b.player.stance === 'sprint' ? 'run' : b.player.stance === 'crouch' ? 'crouch' : 'walk' },

@@ -4,6 +4,7 @@ import { KEY } from '../../core/view/keyNames.ts'
 import type { AreaRefusal } from '../../core/areas/acts.ts'
 import { emptyOf } from '../../core/areas/empty.ts'
 import type { Found } from '../../core/areas/places.ts'
+import type { NoRoomHere } from '../../core/areas/roomHere.ts'
 import type { IsleReading, ResortReading } from '../../core/areas/reading.ts'
 import type { Sight } from '../../core/areas/ride.ts'
 import type { Shy } from '../../core/areas/rideHere.ts'
@@ -309,6 +310,8 @@ export const REFUSED = (r: AreaRefusal, area?: Area, anyWay = false): string => 
  * Under what is in hand, for as long as it is there (R330): the gold ground is its place, or the one click that would make
  * it one, and what that click is on its button. `it`: who or what is in hand; `area`: the ground looked over.
  */
+/** On the row of what fits nowhere in the area in view: where it would. */
+export const NO_ROOM_HERE = (no: NoRoomHere): string => ('nextM' in no ? `No room here. More land: ${money(no.nextM)}` : no.in ? `No room here, but in ${areaSpec(no.in).name.replace(/^The /, 'the ')}` : 'No room here')
 /** `mates`: he breeds its kind, or brought it here himself, and would know whether a second one has room beside it. */
 export const ROOM_SAYS = (it: string, area: Area, areaName: string, f: Found, needs: number | null, mates = false): { readonly text: string; readonly button: string | null; readonly good: boolean } => {
   const { best, makes } = f, unfed = best !== null && needs !== null && best.way.fed === 0

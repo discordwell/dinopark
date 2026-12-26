@@ -57,6 +57,8 @@ export interface GardenHost {
   /** The view goes there; and whether a panel lies over a point of the page: for the mark that points to gold off the window. */
   look(x: number, z: number): void
   covered(x: number, y: number): boolean
+  /** The view is so far off that a piece is a few pixels. */
+  far?(): boolean
 }
 
 /** One frame of what is in hand. */
@@ -463,8 +465,8 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
     shelf(wanted) {
       const park = host.park(), kinds = ready(park)
       const seen = (known ??= new Set(park.shed ?? SCENERY_KINDS))
-      const tile = (id: Held, name: string, price: string, shut = false): Shelf['tiles'][number] => ({ id, name, icon: GARDEN_ICON[id], price, on: held === id, ...(wanted === id && held !== id ? { wanted: true } : {}), ...(id !== 'take' && !seen.has(id) ? { fresh: NEW } : {}), ...(shut ? { shut: true } : {}) })
-      const all = kinds.map((k) => (boxes(park, k).length ? { ...tile(k, PIECE_NAME[k], CRATED.tile), wanted: held !== k } : k === 'statue' && came(park) !== undefined ? { ...tile(k, PIECE_NAME[k], CAME_ALONG), wanted: held !== k } : tile(k, PIECE_NAME[k], small(SCENERY[k].priceM), SCENERY[k].priceM > park.cashM + 1e-9)))
+      const tile = (id: Held, name: string, price: string, shut?: number): Shelf['tiles'][number] => ({ id, name, icon: GARDEN_ICON[id], price, on: held === id, ...(wanted === id && held !== id ? { wanted: true } : {}), ...(id !== 'take' && !seen.has(id) ? { fresh: NEW } : {}), ...(shut === undefined ? {} : { shut }) })
+      const all = kinds.map((k) => (boxes(park, k).length ? { ...tile(k, PIECE_NAME[k], CRATED.tile), wanted: held !== k } : k === 'statue' && came(park) !== undefined ? { ...tile(k, PIECE_NAME[k], CAME_ALONG), wanted: held !== k } : tile(k, PIECE_NAME[k], small(SCENERY[k].priceM), SCENERY[k].priceM > park.cashM + 1e-9 ? SCENERY[k].priceM : undefined)))
       const first = kinds.findIndex((k) => SCENERY[k].place === 'pen')
       const tiles = [...all.slice(0, first), ...(park.decor?.length ? [tile('take', TAKE_UP, '')] : []), ...all.slice(first).map((t, i) => (i ? t : { ...t, under: IN_A_PEN }))]
       let under = ''
@@ -478,7 +480,7 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
         // What a thing in a pen is for, with it in hand (day-1 learned what a post is after days).
         if (held in COMES_TO) under += `<div class="gd-hint">${esc(PEN_HINT(COMES_TO[held as keyof typeof COMES_TO]))}</div>`
         const every = out ? undefined : EVERY[held]
-        under += `<div class="gd-hint">${every ? `<span>${esc(held === 'flowers' ? FIELD_HINT : DRAW_HINT)}</span>` : ''}${SCENERY[held].run || held === 'flowers' ? '' : `<span><kbd>${esc(KEY.turn)}</kbd> ${esc(PIECE_BUTTON.turn)}</span>`}<span><kbd>${esc(KEY.away)}</kbd> ${esc(PIECE_BUTTON.away)}</span></div>`
+        under += `<div class="gd-hint">${every ? `<span>${esc(held === 'flowers' ? FIELD_HINT : DRAW_HINT)}</span>` : ''}${SCENERY[held].run || held === 'flowers' ? '' : `<span><kbd>${esc(KEY.turn)}</kbd> ${esc(PIECE_BUTTON.turn)}</span>`}<span><kbd>${esc(KEY.away)}</kbd> ${esc(PIECE_BUTTON.away)}</span>${host.far?.() ? `<span><kbd>${esc(PIECE_BUTTON.wheel)}</kbd> ${esc(PIECE_BUTTON.nearer)}</span>` : ''}</div>`
       }
       return { tab: 'garden', small: true, tiles, ...(under ? { under } : {}) }
     },

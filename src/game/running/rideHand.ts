@@ -25,6 +25,8 @@ export interface RideHost {
   park(): FbPark
   cashM(): number
   act(action: Action): boolean
+  /** Says why nothing came of what was pressed, beside it, with the sound of a no (builder/no.ts). */
+  no(why: string): void
   play(sound: SoundName, volume?: number, more?: { readonly count?: number; readonly at?: { x: number; z: number } }): void
   screenOf(x: number, z: number, y?: number): { x: number; y: number } | null
   /** The ground under the pointer, metres; null off the site. */
@@ -32,11 +34,13 @@ export interface RideHost {
   /** The pointer on the page. */
   pointer(): { readonly x: number; readonly y: number; readonly plan: boolean }
   look(x: number, z: number): void
-  /** The view brought, at its zoom, to where these cells are clear of what covers the window up to `edge` pixels from its left. */
-  clear(cells: readonly number[], edge: number): void
+  /** The map goes aside, at its zoom, where any of these squares lies under a card that opens: by no more than it must (builder/boxPlace.ts asideFrom). */
+  aside(cells: readonly number[], card: DOMRect): void
   /** The other cards give way. */
   opened(): void
   covered(x: number, y: number): boolean
+  /** Where ground lies on the page, off the window too. */
+  pageOf(x: number, z: number): { x: number; y: number }
   /** The most a line carried to one place yesterday: guests, and the pen's name (none: home); null when it carried nobody. */
   carried(line: number): { readonly guests: number; readonly pen: string } | null
   /** How many have ridden it today, and yesterday; null where nobody could have. */

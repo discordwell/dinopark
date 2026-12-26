@@ -113,14 +113,19 @@ export const inTheWay = (c: Collider, feet: number, tall: number): boolean =>
 export function stopsAt(w: World, p: Vec2, feet: number, tall: number, bounds = false, animal = bounds): Blocks {
   const on = w.land === null ? null : crossingAt(w.land, p, feet)
   const own = on === null ? null : `${on.crossing.kind}:${on.crossing.id}:`
+  /** On the ground under him, and not on his way down from an edge he has just gone over. */
+  let stands: boolean | undefined
   return (c) => {
     if (isBore(c)) return own !== null && c.id.startsWith(own)
     if (on !== null && !on.over) return false
     if (isEdge(c) && (bounds || own !== null)) return false
     if (goesPast(c, animal)) return false
-    if (!inTheWay(c, feet, tall)) return false
-    // Up a slope the foot in front stands higher than you do: a lip is stepped onto from there.
-    return !isEdge(c) || inTheWay(c, floorAt(w, before(c.shape, p), feet), tall)
+    const meets = inTheWay(c, feet, tall)
+    if (!isEdge(c)) return meets
+    // Up a slope the foot in front stands higher than you do: a lip is stepped onto from there. Down one it stands lower, and what looked like a step from where you are is a wall
+    // (playtest day-3, 2026-12-26: he went six centimetres into it, was put back, and ducked and stood up at every tick of it).
+    const front = floorAt(w, before(c.shape, p), feet)
+    return inTheWay(c, front, tall) && (meets || (front < feet && (stands ??= floorAt(w, p, feet) >= feet - HEIGHTS.step)))
   }
 }
 

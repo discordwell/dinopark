@@ -285,7 +285,7 @@ export const WORDS_JUDGED: readonly string[] = `
   velociraptor velociraptors view wait want was way we we're weapons welfare what whom will with within work would
   yard yards yet you you're your yours zero
 
-  big calm moved needle push threat become kind adding angle better bunch butt characteristic climb diplodicus dinosuars exactly get going hey if it'll nobody overcrowded preem same sense shared sights slightly so stairs those well sale buy new sees tyrannosaur headlines
+  big calm moved needle push threat become kind adding angle better bunch butt characteristic climb exactly get going hey if it'll nobody overcrowded preem same sense shared sights slightly so stairs those well sale buy new sees tyrannosaur headlines
   shut unguarded
   another sharing sight placed third own spot be
   lost as began

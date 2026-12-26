@@ -8,13 +8,14 @@ import { councilSeal, cruiseSeal, dater, envelope, guestsMark, paperSeal, record
 import { lobbyIcon, movePicture, type MovePrint } from '../../assets/looks/brochure/ui/move.ts'
 import { threatMeter } from '../../assets/looks/brochure/ui/zoo.ts'
 import { SECTIONS, type SectionId } from '../../core/data/frontBack.ts'
-import { SURE, createTwice } from './twice.ts'
+import { SURE, createTwice, steady } from './twice.ts'
 import { EVENING_WORDS } from '../../core/view/eveningView.ts'
 import { BILL_NEXT, CLOCK_WORDS, GOODBYE, NEWS, NO_LETTER, PAYS, PACK_WORDS, PASS, RUN_STRIP, clockText, SEALED, THREAT_IS, TODAY_MONEY } from '../../core/view/runWords.ts'
 import { LETTER, PER_DAY, STAMP, THREAT_NAME } from '../../core/view/fbWords.ts'
 import type { AskView, Between, BillRow, CalendarDay, ClosingView, OfferView, Why } from '../../core/view/runView.ts'
 import { MOVE_WORDS } from '../move/moveWords.ts'
 import { glyph } from '../../assets/looks/brochure/ui/icons.ts'
+import { unpaid } from '../builder/no.ts'
 import { esc, money } from '../builder/panels.ts'
 import { isPressed } from '../builder/press.ts'
 
@@ -250,6 +251,8 @@ function calendarSvg(v: HudView): string {
       const y = base - h(v.byNow)
       parts.push(`<path d="M${(mid - bw / 2 - 5).toFixed(1)} ${y.toFixed(1)}H${(mid + bw / 2 + 5).toFixed(1)}" stroke="#123849" stroke-width="2"/><path d="M${(mid - bw / 2 - 11).toFixed(1)} ${(y - 4).toFixed(1)}l6 4l-6 4z" fill="#123849"/>`)
     }
+    // A string of lamps over the month of a night by lamplight, under its number.
+    if (d.lamps) parts.push(`<g><title>${esc(d.lamps)}</title><path d="M${(x + 6).toFixed(1)} 8Q${mid.toFixed(1)} 19 ${(x + w - 6).toFixed(1)} 8" fill="none" stroke="#123849" stroke-width="1.4"/>${[0.2, 0.4, 0.6, 0.8].map((k) => `<circle cx="${(x + 6 + k * (w - 12)).toFixed(1)}" cy="${(8 + 22 * k * (1 - k) + 3).toFixed(1)}" r="3.1" fill="#ffb928" stroke="#123849" stroke-width="1.2"/>`).join('')}</g>`)
     if (d.guests !== null) parts.push(`<text x="${mid.toFixed(1)}" y="${Math.max(13, base - h(Math.max(d.guests, d.expected ?? 0)) - 4).toFixed(1)}" text-anchor="middle" font-size="12" font-weight="800" stroke="${today ? '#ffe2ad' : '#fff5d5'}" stroke-width="3.5" paint-order="stroke">${d.guests}</text>`)
     parts.push(`<text x="${mid.toFixed(1)}" y="${CAL_H - 6}" text-anchor="middle" font-size="11" font-weight="${today ? 800 : 600}" fill-opacity="${today ? 1 : 0.65}">${today && v.month === null ? 'Today' : v.month !== null && v.month + d.day - v.day >= 1 ? CLOCK_WORDS.monthOf(v.month + d.day - v.day) : `Day ${d.day}`}</text>`)
     const mark = d.stamp?.party ?? d.due
@@ -258,8 +261,6 @@ function calendarSvg(v: HudView): string {
     if (d.opens) parts.push(envelope(d.opens).replace('<svg', `<svg x="${(x + 5).toFixed(1)}" y="6" width="29" height="21"`))
     // A day somebody has asked for: a pennant, empty till he has said yes.
     if (d.asked) parts.push(`<g><title>${esc(d.asked.says)}</title><path d="M${(x + 9).toFixed(1)} 6V27" stroke="#123849" stroke-width="2.4" stroke-linecap="round"/><path d="M${(x + 10).toFixed(1)} 7l17 5.5l-17 5.5z" fill="${d.asked.given ? '#ffb928' : '#fff5d5'}" stroke="#123849" stroke-width="1.8" stroke-linejoin="round"/></g>`)
-    // A string of lamps over the month of a night by lamplight.
-    if (d.lamps) parts.push(`<g><title>${esc(d.lamps)}</title><path d="M${(x + 6).toFixed(1)} 8Q${mid.toFixed(1)} 19 ${(x + w - 6).toFixed(1)} 8" fill="none" stroke="#123849" stroke-width="1.4"/>${[0.2, 0.4, 0.6, 0.8].map((k) => `<circle cx="${(x + 6 + k * (w - 12)).toFixed(1)}" cy="${(8 + 22 * k * (1 - k) + 3).toFixed(1)}" r="3.1" fill="#ffb928" stroke="#123849" stroke-width="1.2"/>`).join('')}</g>`)
     if (d.stamp) parts.push(d.stamp.met ? `<path d="M${(x + w - 20).toFixed(1)} 17l5 5l9 -11" fill="none" stroke="#fff5d5" stroke-width="6"/><path d="M${(x + w - 20).toFixed(1)} 17l5 5l9 -11" fill="none" stroke="#148363" stroke-width="3.4"/>` : `<path d="M${(x + w - 21).toFixed(1)} 10l13 13M${(x + w - 8).toFixed(1)} 10l-13 13" stroke="#ed4034" stroke-width="3.4"/>`)
   })
   // The ask, a line from now to the day it falls due.
@@ -394,7 +395,7 @@ export function createHud(overlay: HTMLElement, on: HudHandlers): Hud {
       const threat = v.threat === null ? '' : `<button class="threat" data-do="threat" aria-label="${esc(THREAT_NAME)}"${v.threatIs ? '' : ` title="${esc(THREAT_IS)}"`}>${threatMeter(Math.round(v.threat * 50) / 50)}</button>`
       const keys = `<div class="keys"><button data-do="pause" class="${v.speed < 0 ? 'on' : ''}" title="${esc(CLOCK_WORDS.pause)}" aria-label="${esc(CLOCK_WORDS.pause)}">${PAUSE}</button>${[0, 1, 2].map((i) => `<button data-do="speed" data-i="${i}" class="${v.speed === i ? 'on' : ''}" title="${esc(CLOCK_WORDS.speeds[i]!)}" aria-label="${esc(CLOCK_WORDS.speeds[i]!)}">${PLAY(i + 1)}</button>`).join('')}</div>`
       const c = v.closing
-      const lobby = c?.lobby ? `<div class="act"><button data-do="lobby" ${c.lobby.affordable ? '' : 'disabled'}>${lobbyIcon}<span>${twice.asks('lobby') ? SURE(money(c.lobby.priceM)) : `${esc(MOVE_WORDS.lobby)} ${money(c.lobby.priceM)}`}</span></button><small>${esc(MOVE_WORDS.lobbyDoes)}</small></div>` : ''
+      const lobby = c?.lobby ? `<div class="act"><button data-do="lobby" ${c.lobby.affordable ? '' : unpaid(c.lobby.priceM)}>${lobbyIcon}${((sure, plain) => (twice.asks('lobby') ? steady(sure, plain) : steady(plain, sure)))(SURE(money(c.lobby.priceM)), `${esc(MOVE_WORDS.lobby)} ${money(c.lobby.priceM)}`)}</button><small>${esc(MOVE_WORDS.lobbyDoes)}</small></div>` : ''
       const move = c?.canMove ? `<div class="act"><button data-do="move">${esc(c.early ? MOVE_WORDS.leave : MOVE_WORDS.move)}</button>${v.landing ? `<small>${esc(v.landing)}</small>` : ''}</div>` : ''
       // The buttons for time stand first and what comes and goes under them: a new row on the bill had pushed them down under his click (day-3, 2026-12-25).
       const pass = c && v.month !== null ? `<div class="act"><button data-do="pass" class="pass">${esc(PASS.button)} &#9656;&#9656;</button></div>` : ''
@@ -407,7 +408,7 @@ export function createHud(overlay: HTMLElement, on: HudHandlers): Hud {
       const o = up || queue.length ? null : v.offer
       offer.hidden = o === null
       if (o) {
-        const html = `${o.species ? glyph({ tool: 'pen', species: o.species }) ?? '' : guestsMark}<p>${o.from ? `<b>${esc(o.from)}</b>` : ''}${esc(o.says)}${o.costs ? `<small>${esc(o.costs)}</small>` : ''}</p><div class="two">${twice.asks('yes') && o.sure ? `<span class="again">${esc(CLOCK_WORDS.again)}</span>` : ''}<button data-do="no">${esc(o.no)}</button><button class="yes${twice.asks('yes') && o.sure ? ' asks' : ''}" data-do="yes" ${o.sure ? 'data-asks' : ''} ${o.affordable ? '' : 'disabled'}>${esc((twice.asks('yes') && o.sure) || o.yes)}</button></div><div class="left"><i></i></div>`
+        const html = `${o.species ? glyph({ tool: 'pen', species: o.species }) ?? '' : guestsMark}<p>${o.from ? `<b>${esc(o.from)}</b>` : ''}${esc(o.says)}${o.costs ? `<small>${esc(o.costs)}</small>` : ''}</p><div class="two">${o.sure ? `<span class="again"${twice.asks('yes') ? '' : ' style="visibility:hidden"'}>${esc(CLOCK_WORDS.again)}</span>` : ''}<button data-do="no">${esc(o.no)}</button><button class="yes${twice.asks('yes') && o.sure ? ' asks' : ''}" data-do="yes" ${o.sure ? 'data-asks' : ''}>${o.sure ? (twice.asks('yes') ? steady(esc(o.sure), esc(o.yes)) : steady(esc(o.yes), esc(o.sure))) : esc(o.yes)}</button></div><div class="left"><i></i></div>`
         if (offer.dataset.says !== o.says) { offer.dataset.says = o.says; offered = 0; hurried = false; if (twice.asks('yes')) twice.letGo() }
         set(offer, html)
         offered += seconds

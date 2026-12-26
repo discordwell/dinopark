@@ -9,7 +9,7 @@ import { BOWL_MOVE, BUTTON, LETTER, MEND_PATH, SHUT_LINE, TOWER_MOVE, TOWER_TURN
 import { advice } from '../frontback/players.ts'
 import { gateSigns, iceAge, placing } from '../frontback/view.ts'
 import { parkAtRound, playGame } from '../frontback/play.ts'
-import { FB_IDLE, armouryOutOfReachM, lostLines, cornerAt, fenceShown, sectionsOpening, fbFrame, fitCorners, fitsKept, fitsOf, fitsTurned, handFrame, heldCorner, ownerMoment, saleSign, shownGain, shownPalette, shutOf, stationSpots, towerCard, towersOpened, towerSpots, towerTurn, towerWay, towerGain, gateRound, screenAdvice, viewsSpoiled, heldPaid, heldPriceM, repeatKind, penClickedThrough, shortOfCash } from './fbView.ts'
+import { FB_IDLE, armouryOutOfReachM, lostLines, cornerAt, fenceShown, sectionsOpening, fbFrame, fitCorners, fitsKept, fitsOf, fitsTurned, handFrame, heldCorner, ownerMoment, saleSign, shownGain, shownPalette, shutOf, stationSpots, towerCard, towersOpened, towerSpots, towerTurn, towerWay, towerGain, gateRound, screenAdvice, viewsSpoiled, heldPaid, heldPriceM, repeatKind, penClickedThrough, shortOfCash, isHisOwn } from './fbView.ts'
 import { threatOf } from '../frontback/threat.ts'
 import { parkAtTheCut } from '../testing/referenceParks.ts'
 import { nextPart } from '../frontback/iceAge.ts'
@@ -268,7 +268,9 @@ describe('the letter that opens the towers', () => {
       const park = parkAtRound(seed, 'follower', TOWER.round)
       const f = fbFrame(park, FB_IDLE)
       expect(towerNote(park)).toMatch(/viewing towers/)
-      if (f.towerMove === null) continue
+      // Where only one he has made his own could be moved for it, nobody is named (day-4, D118: "is he told to undo it?").
+      if (f.towerMove === null) { expect(towerNote(park)).not.toMatch(/ground/); continue }
+      expect(isHisOwn(park, penById(park, f.needPen!)!)).toBe(false)
       moves++
       const name = gateSigns(park).find((x) => x.pen === f.needPen)!.name
       expect(f.line).toBe((f.towerMove.turnOnly ? TOWER_TURN : TOWER_MOVE)(name, f.towerMove.tag))
@@ -288,7 +290,7 @@ describe('the letter that opens the towers', () => {
       const pr = preview(park, click!)
       expect(pr.ok && towersOpened(park, pr).length).toBeGreaterThan(0)
     }
-    expect(moves).toBe(3)
+    expect(moves).toBe(2)
     for (const seed of [1, 3]) {
       const park = parkAtRound(seed, 'follower', TOWER.round)
       expect(towerWay(park)).toBeNull()

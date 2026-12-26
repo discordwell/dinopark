@@ -3,7 +3,7 @@
  * button that sends the guests out; at the top what is out, and what it has cost so far. All of it answers on the press.
  */
 import { COMFORT } from '../../core/view/comfort.ts'
-import { ARMS_DOES, ARMS_WORD, CREW_CALLS, CREW_DOES, CREW_WORD, EVACUATE, EVACUATE_DOES, GUARDS, HURT_WORD, LAB_CREW, LEAVE_REST } from '../../core/view/controlWords.ts'
+import { ARMS_DOES, ARMS_WORD, CREW_CALLS, CREW_DOES, CREW_WORD, EVACUATE, EVACUATE_DOES, EVACUATE_SMALL, GUARDS, HURT_WORD, LAB_CREW, LEAVE_REST } from '../../core/view/controlWords.ts'
 import { CONTROL_TICKS, HELI, ticks } from '../../core/data/control.ts'
 import { billNow, type EscapeResult } from '../../core/control/result.ts'
 import { about, armed, loose, type Beast, type Escape, type Fate, type Unit } from '../../core/control/state.ts'
@@ -51,6 +51,7 @@ export const CSS = `
 .ctl-evac{display:flex;align-items:center;gap:calc(12px*var(--u));padding:0 calc(18px*var(--u));border:1px solid ${LOOK.line};background:#0f1618;color:${LOOK.line};font:700 calc(15px*var(--u))/1 ${LOOK.font};letter-spacing:.06em;text-transform:uppercase;cursor:pointer;flex:0 0 auto}
 .ctl-evac svg{width:calc(30px*var(--u));height:calc(34px*var(--u))}
 .ctl-evac:hover{background:#1c2629}
+.ctl-evac b{display:block;margin-top:calc(5px*var(--u));font:600 calc(12px*var(--u))/1 ${LOOK.font};letter-spacing:0;text-transform:none;white-space:nowrap}
 .ctl-bar [data-tip]{position:relative}
 .ctl-bar [data-tip]:hover::after{content:attr(data-tip) '.';position:absolute;left:0;bottom:calc(100% + 10px);width:230px;box-sizing:border-box;padding:7px 10px;background:#0f1618;border:1px solid ${LOOK.line};color:${LOOK.line};font:600 13px/1.35 system-ui,sans-serif;letter-spacing:0;text-transform:none;text-align:left;pointer-events:none;z-index:4}
 /* The crew on the radio, over its own card; what the card says pointed at takes its place. */
@@ -170,7 +171,7 @@ export function createBar(e: Escape, figures: Figures, numbers: ReadonlyMap<numb
   }
   const arms = make('ctl-arms', `<span class="stun" data-tip="${ARMS_DOES.stun}">${ICON.dart}${ARMS_WORD.stun}</span><span class="lethal" data-tip="${ARMS_DOES.lethal}">${ICON.round}${ARMS_WORD.lethal}</span>`, 'button')
   arms.setAttribute('role', 'switch')
-  const evacuate = make('ctl-evac', `${ICON.door}${EVACUATE}<b></b>`, 'button'), left = evacuate.querySelector('b')!
+  const evacuate = make('ctl-evac', `${ICON.door}<span>${EVACUATE}<b></b></span>`, 'button'), left = evacuate.querySelector('b')!
   evacuate.dataset.tip = EVACUATE_DOES
   const out = make('ctl-out')
   const leave = make('ctl-leave', LEAVE_REST.says, 'button')
@@ -225,7 +226,7 @@ export function createBar(e: Escape, figures: Figures, numbers: ReadonlyMap<numb
       arms.setAttribute('aria-checked', String(s.arms === 'lethal'))
       evacuate.classList.toggle('on', s.evacuated)
       // How many are still to get out, down to none: pressed, it seemed to do nothing for a while (breeds-3).
-      const still = s.evacuated ? String(s.guests.filter(about).length) : ''
+      const here = s.guests.filter(about).length, still = (s.evacuated ? EVACUATE_SMALL.left : EVACUATE_SMALL.asks)(here)
       if (left.textContent !== still) left.textContent = still
       s.beasts.forEach((b, i) => {
         const now = stateOf(b)

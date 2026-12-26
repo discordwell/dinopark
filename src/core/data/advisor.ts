@@ -6,7 +6,7 @@
  */
 import type { SpeciesId } from '../../contract/park.ts'
 
-/** The owner's own lines, word for word, typographic quotes and all. */
+/** The owner's own lines, word for word, typographic quotes and all; only slips of the keys are corrected. */
 export const OWNER_LINES = {
   // Owner's wording, 2026-12-17 (the owner's design document, R36): said when the first large predator arrives, after a beat.
   underwhelmed: '“Underwhelmed? That’s apex predators for you.”',
@@ -15,8 +15,8 @@ export const OWNER_LINES = {
   // Owner's wording, 2026-12-17 (the owner's design document, R36, R50): said the first time the walk passes more than one pen, once a species with id `diplodocus` exists.
   expect: 'Personally I recommend giving people what they expect! Velociraptors to scare the kids, then a diplodocus that’ll eat from their hands. But you’re the boss!',
   // The owner's wording, 2026-12-19 ("How the game teaches", R144): said by the advisor in the chat the first
-  // time the player places another pen nearby. As written, typos kept ("diplodicus", "dinosuars") until he says otherwise.
-  tower: 'Hey, so adding a bunch of viewing platforms with the same sights is... well, we\'re not exactly overcrowded here, and nobody\'s going to climb all those stairs for a slightly better angle of diplodicus butt. But if we could get one with a preem view like, say, three or more dinosuars with a shared characteristic, it\'ll make sense to upgrade it to a themed dinosaur viewing tower.',
+  // time the player places another pen nearby. As written, but for two slips of the keys (2026-12-26, the owner: "yes you can correct all mistyping").
+  tower: 'Hey, so adding a bunch of viewing platforms with the same sights is... well, we\'re not exactly overcrowded here, and nobody\'s going to climb all those stairs for a slightly better angle of diplodocus butt. But if we could get one with a preem view like, say, three or more dinosaurs with a shared characteristic, it\'ll make sense to upgrade it to a themed dinosaur viewing tower.',
 } as const
 
 /** The species the `expect` line names: the line stays switched off until the park has it (R50). */

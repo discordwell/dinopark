@@ -26,10 +26,10 @@ export const COUNCIL_SAYS = {
   /** The assistant, the first time anybody speaks of the money: after his "I'm looking into other options", months ahead of the move. */
   first: 'Whoever takes us in will come and see this place first. What they pay goes by our best day, by who comes to say goodbye, and by how it all looks.',
   /** Every forenoon after that, while there is no island. */
-  today: (c: Council): string => `If they came to see us today, they would pay ${sum(c)}. ${missedIs(c)}`,
+  today: (c: Council, bare = false): string => `If they came to see us today, they would pay ${sum(c)}.${bare ? '' : ` ${missedIs(c)}`}`,
   /** The council's people have been, the morning the island is named; and every forenoon after it. */
   been: (c: Council): string => `The council’s people came to see us.${c.liked ? ` They liked ${likedIs(c.liked)} best.` : ''} ${missedIs(c)}`,
-  still: (c: Council): string => `The council pays ${sum(c)} as we stand, and looks once more the day we go. ${missedIs(c)}`,
+  still: (c: Council, bare = false): string => `The council pays ${sum(c)} as we stand, and looks once more the day we go.${bare ? '' : ` ${missedIs(c)}`}`,
   /** On the last card, beside the sum: whose it is and what for. */
   paidFor: (c: Council): string => {
     // Most often the fullest day is the one on which the town came to say goodbye.
@@ -44,8 +44,19 @@ export const LETTER_WAITS = (best: number): string => `The letter can wait a day
 /** The hour from which the assistant's own line of the closing year is the packing's again. */
 const PACKS_FROM = tickAt(13)
 /** What the assistant says in the closing year while nothing presses: in the forenoon what the zoo would bring and what is missing, then what can still be made for the crossing. */
-export function closingSays(run: Run): string {
+/** What has been said to be missing, and in which month first: once, and again only where something has changed (day-4, D130: four times of Rook's pen, "a nag"). */
+export type Told = Map<string, number>
+/** Whether what is missing was said in another month already. */
+function said({ missed }: Pick<Council, 'missed'>, day: number, told: Told): boolean {
+  if (!missed) return false
+  const key = JSON.stringify(missed), first = told.get(key)
+  if (first === undefined) told.set(key, day)
+  return first !== undefined && first !== day
+}
+export function closingSays(run: Run, told: Told = new Map()): string {
   if ((run.move?.month ?? 0) === 0) return packSays(run)
   const packs = ofDay(run.tick) >= PACKS_FROM ? packSays(run) : ''
-  return packs || COUNCIL_SAYS[run.move!.said.includes('lease') ? 'still' : 'today'](councilOf(run))
+  if (packs) return packs
+  const c = councilOf(run)
+  return COUNCIL_SAYS[run.move!.said.includes('lease') ? 'still' : 'today'](c, said(c, run.park.day, told))
 }

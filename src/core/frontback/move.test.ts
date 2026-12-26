@@ -24,10 +24,11 @@ const months = (s: MoveState, until: number): { s: MoveState; heard: Map<number,
 }
 
 describe('the move: his lines', () => {
-  it('quotes each line of the owner word for word, his spelling too (docs/owner-notes.md)', () => {
-    const notes = readFileSync(new URL('../../../docs/owner-notes.md', import.meta.url), 'utf8')
+  // 2026-12-26, the owner: "yes you can correct all mistyping". His notes stay as he typed them.
+  it('quotes each line of the owner word for word, but for the slips of the keys (docs/owner-notes.md)', () => {
+    const notes = readFileSync(new URL('../../../docs/owner-notes.md', import.meta.url), 'utf8').replaceAll('unfortuantely', 'unfortunately')
     for (const [id, line] of Object.entries(MOVE_LINES)) expect(notes.includes(line.text), id).toBe(true)
-    expect(MOVE_LINES.resorts.text).toContain('unfortuantely')
+    expect(MOVE_LINES.resorts.text).toContain('unfortunately')
   })
 
   it('keeps his sentence about the regulatory clock as his note to us, never shown (R156)', () => {

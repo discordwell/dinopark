@@ -20,7 +20,9 @@ import type { AnimalView } from '../../core/view/runView.ts'
 import type { PenLook, WalkLook } from '../../core/frontback/park.ts'
 import { PEN_WORDS } from '../../core/view/gardenWords.ts'
 import { CARD_WORDS } from '../../core/view/runWords.ts'
-import { clearOf } from '../builder/boxPlace.ts'
+import { clearOf, type Rect } from '../builder/boxPlace.ts'
+import { cannot, unpaid } from '../builder/no.ts'
+import { MOST } from '../../core/view/noWords.ts'
 import { createPanel, esc, marksWhole, money } from '../builder/panels.ts'
 import { createTwice } from './twice.ts'
 import { isPressed } from '../builder/press.ts'
@@ -93,8 +95,8 @@ export interface AnimalCardHandlers {
   crate?(pen: number): void
   /** R301: the pen's own look: one of its four choices changed. */
   dress(pen: number, look: PenLook): void
-  /** Its pen's look was laid open, the card lying from `left` to `right` on the page: the pen is brought to where the card is not. */
-  dressing(pen: number, left: number, right: number): void
+  /** Its pen's look was laid open, the card lying there on the page: the pen is brought out from under it. */
+  dressing(pen: number, card: Rect): void
   /** The window clicked: the view goes in to the animal and stays with it, or back out. */
   closer(): void
   close(): void
@@ -149,8 +151,6 @@ const ARMED = 5
 export const isArmed = (action: string, opened: { readonly x: number; readonly y: number } | null, now: { readonly x: number; readonly y: number }): boolean =>
   !COSTS.has(action) || opened === null || Math.hypot(now.x - opened.x, now.y - opened.y) > ARMED
 
-/** The wider room beside a card that lies from `left` to `right`, between what stands at the page's sides. */
-export const roomBeside = (left: number, right: number, from: number, to: number): readonly [number, number] => (left - from >= to - right ? [from, left] : [right, to])
 
 export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): AnimalCard {
   const style = document.createElement('style')
@@ -238,7 +238,7 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
     walks = v.walk?.affordable === true
     if (!v.walk) return ''
     const has = look.walk, price = v.walk.priceM
-    const button = `<button class="wide walk${has ? ' on' : ''}" data-action="walk" ${v.walk.affordable ? '' : 'disabled'}>${esc(PEN_WORDS.walk)} ${has ? '&#10003;' : money(price)}<small>${has ? `${esc(PEN_WORDS.walkBack)} +${money(-price)}` : esc(PEN_WORDS.walkDoes)}</small></button>`
+    const button = `<button class="wide walk${has ? ' on' : ''}" data-action="walk" ${v.walk.affordable ? '' : unpaid(price)}>${esc(PEN_WORDS.walk)} ${has ? '&#10003;' : money(price)}<small>${has ? `${esc(PEN_WORDS.walkBack)} +${money(-price)}` : esc(PEN_WORDS.walkDoes)}</small></button>`
     if (!has) return button
     const tiles = WALK_PIECES.map((p) => { const all = walkSwatches(p, v.species, look), now = all.find((s) => s.n === (has[p] ?? null)) ?? all[0]!; return `<button class="piece${piece === p ? ' on' : ''}" data-action="piece" data-of="${p}"><i style="background:${now.ink}"></i>${esc(PEN_WORDS[p])}</button>` }).join('')
     const open = piece, row = `<div class="row wide look by">${walkSwatches(open, v.species, look).map((s, i) => { const on_ = s.n === (has[open] ?? null); return `<button class="ink${on_ ? ' on' : ''}${i === 0 ? ' pens' : ''}" data-action="byHand" data-n="${s.n ?? ''}" style="background:${s.ink}" title="${esc(i === 0 ? PEN_WORDS.asPen : i === 1 ? PEN_WORDS.asCome : '')}" aria-label="${esc(PEN_WORDS[open])} ${esc(i === 0 ? PEN_WORDS.asPen : i === 1 ? PEN_WORDS.asCome : String(i - 1))}" ${on_ ? 'disabled' : ''}></button>` }).join('')}</div>`
@@ -249,7 +249,7 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
     el,
     dressing() { dresses = true },
     isDressing: () => pen !== null && opened && !el.hidden,
-    tries: () => (pen === null || el.hidden ? null : opened && walks && !look.walk && paper.querySelector('[data-action="walk"]:hover') ? { pen, look: { ...look, walk: { day: 0 } } } : paper.querySelector('[data-action="furnish"]:enabled:hover') ? { pen } : null),
+    tries: () => (pen === null || el.hidden ? null : opened && walks && !look.walk && paper.querySelector('[data-action="walk"]:hover') ? { pen, look: { ...look, walk: { day: 0 } } } : paper.querySelector('[data-action="furnish"]:not([data-needs]):hover') ? { pen } : null),
     window: () => (el.hidden || el.classList.contains('near') ? null : live.getBoundingClientRect()),
     frame(v, at, near, topRoom, naming, clear, born) {
       el.hidden = v === null
@@ -300,16 +300,16 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
       const spent = (what: 'mend' | 'tower' | 'furnish'): string => (offered.has(what) ? `<button class="wide" disabled>${esc(offered.get(what)!)}${pressed.has(what) ? ' &#10003;' : ''}${what === 'furnish' ? small(CARD_WORDS.furnished) : ''}</button>` : '')
       // What comes and goes stands last: guests speak and stop speaking, and the buttons must not move for it.
       const does = [
-        v.mend ? `<button class="wide wanted" data-action="mend" ${v.mend.affordable ? '' : 'disabled'}>${esc(MEND_NOW)} ${money(v.mend.priceM)}</button>` : spent('mend'),
-        v.fence ? `<button class="${wide}" data-action="fence" title="${esc(CARD_WORDS.fenceDoes)}" ${v.fence.affordable ? '' : 'disabled'}>${esc(CARD_WORDS.fence)} ${money(v.fence.priceM)}${small(CARD_WORDS.fenceDoes)}${v.fence.safety ? `<small class="${v.fence.safety.good ? 'good' : 'warn'}">${esc(v.fence.safety.text)}</small>` : ''}</button>`
+        v.mend ? `<button class="wide wanted" data-action="mend" ${v.mend.affordable ? '' : unpaid(v.mend.priceM)}>${esc(MEND_NOW)} ${money(v.mend.priceM)}</button>` : spent('mend'),
+        v.fence ? `<button class="${wide}" data-action="fence" title="${esc(CARD_WORDS.fenceDoes)}" ${v.fence.affordable ? '' : unpaid(v.fence.priceM)}>${esc(CARD_WORDS.fence)} ${money(v.fence.priceM)}${small(CARD_WORDS.fenceDoes)}${v.fence.safety ? `<small class="${v.fence.safety.good ? 'good' : 'warn'}">${esc(v.fence.safety.text)}</small>` : ''}</button>`
           // Bought, it keeps its place: the row went, the card jumped, and the next click fell through to the ground (play-run-2).
           : v.fenced && v.unfenceM !== undefined ? `<button class="${wide}${twice.asks('unfence') ? ' sure' : ''}" data-action="unfence" title="${esc(CARD_WORDS.fenceDoes)}">${twice.asks('unfence') ? `${esc(CARD_WORDS.unfence)}${v.unfenceM > 0 ? ` +${money(v.unfenceM)}` : ''}` :`${esc(CARD_WORDS.fence)} &#10003;`}${small(fenceSays)}</button>`
             : v.fenced ? `<button class="${wide}" disabled>${esc(CARD_WORDS.fence)} &#10003;${small(fenceSays)}</button>` : '',
-        v.furnish ? `<button class="${wide}" data-action="furnish" ${v.furnish.affordable ? '' : 'disabled'}>${esc(CARD_WORDS.furnish)} ${money(v.furnish.priceM)}${small(CARD_WORDS.furnishDoes(v.furnish.what, v.furnish.guests))}</button>` : spent('furnish'),
+        v.furnish ? `<button class="${wide}" data-action="furnish" ${v.furnish.affordable ? '' : unpaid(v.furnish.priceM)}>${esc(CARD_WORDS.furnish)} ${money(v.furnish.priceM)}${small(CARD_WORDS.furnishDoes(v.furnish.what, v.furnish.guests))}</button>` : spent('furnish'),
         v.crateM === undefined ? '' : `<button class="${wide}" data-action="crate" title="${esc(CARD_WORDS.crateDoes)}">${esc(CARD_WORDS.crate)} ${money(v.crateM)}${small(v.unfenceM ? CARD_WORDS.crateFenced : CARD_WORDS.crateDoes)}</button>`,
-        ...(v.justSet ? [`<button data-action="turnSet" ${v.justSet.turns ? '' : 'disabled'}>${esc(v.justSet.turn)}</button>`, `<button data-action="takeBack">${esc(v.justSet.back)}</button>`] : [...(hadSet ? ['<span class="gone"></span>', '<span class="gone"></span>'] : []), `<button data-action="move">${esc(BUTTON.moveSure)} ${money(v.moveM)}</button>`]),
+        ...(v.justSet ? [`<button data-action="turnSet" ${v.justSet.turns ? '' : cannot(MOST.turn)}>${esc(v.justSet.turn)}</button>`, `<button data-action="takeBack">${esc(v.justSet.back)}</button>`] : [...(hadSet ? ['<span class="gone"></span>', '<span class="gone"></span>'] : []), `<button data-action="move">${esc(BUTTON.moveSure)} ${money(v.moveM)}</button>`]),
         v.justSet ? '' : `<button data-action="sell" class="${twice.asks('sell') ? 'sure' : ''}">${esc(twice.asks('sell') ? BUTTON.sellSure : BUTTON.sell)} +${money(v.sellM)}${v.unfenceM ? `<small>${esc(CARD_WORDS.withFence)}</small>` : ''}</button>`,
-        v.tower.offer ? `<button class="wide${v.towerWanted ? ' wanted' : ''}" data-action="tower" ${v.tower.offer.affordable ? '' : 'disabled'}>${esc(v.tower.offer.label)} ${money(v.tower.offer.priceM)}<small>${esc(CARD_WORDS.towerDoes(v.towerBrings))}</small>${v.towerShares ? `<small>${esc(CARD_WORDS.towerShares(v.towerShares))}</small>` : ''}</button>` : spent('tower'),
+        v.tower.offer ? `<button class="wide${v.towerWanted ? ' wanted' : ''}" data-action="tower" ${v.tower.offer.affordable ? '' : unpaid(v.tower.offer.priceM)}>${esc(v.tower.offer.label)} ${money(v.tower.offer.priceM)}<small>${esc(CARD_WORDS.towerDoes(v.towerBrings))}</small>${v.towerShares ? `<small>${esc(CARD_WORDS.towerShares(v.towerShares))}</small>` : ''}</button>` : spent('tower'),
       ].join('')
       // While its pen is being dressed the card is about nothing else.
       if (opened) set(paper, `<div class="do">${pens}</div>`)
@@ -338,7 +338,7 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
       if (!opened || near) pinned = null
       else {
         // Room is kept under it for what the walk adds, so that nothing slides from under the hand when it does.
-        if (!pinned) { pinned = { x, y: docked ? y : Math.min(y, foot - (look.walk ? 0 : WALK_ROWS * words())) }; on.dressing(v.pen, x, x + w) }
+        if (!pinned) { pinned = { x, y: docked ? y : Math.min(y, foot - (look.walk ? 0 : WALK_ROWS * words())) }; on.dressing(v.pen, { left: x, top: pinned.y, right: x + w, bottom: pinned.y + h }) }
         x = pinned.x
         y = docked ? pinned.y : Math.min(foot, pinned.y)
       }

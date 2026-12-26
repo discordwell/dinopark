@@ -142,8 +142,8 @@ export type Refusal =
   | { readonly code: 'steep'; readonly cell: number }
   | { readonly code: 'half-track' }
   | { readonly code: 'under-track'; readonly cell: number }
-  /** R351, a glass tunnel: nobody lives where it would go through; two do; too long inside; another is there already; its mouth or its way out has no free ground, or the ride cannot come down to it from where it is; it strikes what is no home; one mouth without the other; and a pen that is to go while a ride goes through it. */
-  | { readonly code: 'glass'; readonly cell: number; readonly why: 'none' | 'two' | 'long' | 'taken' | 'mouth' | 'reach' | 'strikes' | 'half' | 'home' }
+  /** R351, a glass tunnel: nobody lives where it would go through; two do; too long inside; another is there already; its mouth or its way out has no free ground, or the ride cannot come down to it from where it is; it strikes what is no home; one mouth without the other; a pen that is to go while a ride goes through it; and a gondola's cable that hangs too low over it. */
+  | { readonly code: 'glass'; readonly cell: number; readonly why: 'none' | 'two' | 'long' | 'taken' | 'mouth' | 'reach' | 'strikes' | 'half' | 'home' | 'cable' }
   /** R299: a piece of scenery where people or keepers walk or look over; one that stands only over a walk, over the works or in a pen. */
   | Extract<Unfit, { readonly code: 'way' | 'wants' }>
 
@@ -321,7 +321,7 @@ export function act(park: FbPark, action: Action): Outcome {
   const done = rule(park, action), out = done.ok && action.type === 'sell' && action.back ? { ...done, park: withSold(park, done.park, action.id, -done.priceM) } : done
   if (out.ok && out.park.kind !== park.kind) {
     // Whatever was built: nobody's home goes from round a ride's glass, no train may strike it, and no cabin the glass.
-    const struck = glassLeft(park, out.park) ?? (park.coasters?.length ? coastersClear(out.park) : null) ?? (out.park.lines?.length && tunnelsOf(out.park).length ? linesClear(out.park) : null)
+    const struck = glassLeft(park, out.park) ?? (park.coasters?.length ? coastersClear(out.park, park) : null) ?? (out.park.lines?.length && tunnelsOf(out.park).length ? linesClear(out.park, park) : null)
     if (struck) return refuse(struck)
   }
   const did = ATTENDED[action.type]
