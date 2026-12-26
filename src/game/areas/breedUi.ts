@@ -32,7 +32,7 @@ export const BREED_CSS = `
 .lampcard .step{display:inline-block;font:700 12px/1.3 system-ui,sans-serif;color:#7a4a00;background:#ffe7a8;border-radius:5px;padding:0 6px;margin:3px 0}
 .breed button{font:inherit;color:#123849;background:#fffaea;border:1.5px solid #12384933;border-radius:8px;cursor:pointer;padding:3px 9px;font-weight:700}
 .breed button:hover:not(:disabled){border-color:#ffb928;background:#fff}.breed button:disabled{opacity:.42;cursor:default}
-.breed button.on{background:#ffb928;border-color:#123849}
+.breed button.on{background:#ffb928;border-color:#123849}.breed button.on:hover:not(:disabled){background:#ffcb5c;border-color:#123849}
 .breed .x{border:0;background:none;font-size:16px;padding:0 5px;margin-left:auto}
 .breed .good{color:#007b4f}.breed .bad{color:#b3261e}.breed .dim{color:#123849a6}
 .breed h3{margin:0;font:700 19px Georgia,serif}

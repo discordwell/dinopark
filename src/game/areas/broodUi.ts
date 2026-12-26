@@ -72,7 +72,7 @@ export function youngTab(a: AreaReading, use: YoungUse, places: readonly (number
 export function youngCard(a: AreaReading, key: number, close: string, picture: string | null, born: string, places: string, his = false): string {
   const y = a.brood!.young.find((q) => q.young.key === key)
   if (!y) return ''
-  const v = y.young, s = youngSays(a, y)
+  const v = y.young, s = youngSays(a, y, his || v.named === true)
   return `<div class="h"><div class="ic">${animalHead(v.species, v.coat, v.genes)}</div><input data-young="${key}" maxlength="8" value="${esc(v.name)}" aria-label="Name" spellcheck="false">${close}</div><div class="small">${picture ? `<img src="${picture}" alt="">` : ''}</div>` +
     `<div>${animalName(v.species).replace(/^./, (c) => c.toUpperCase())}, of ${esc(v.parents[0])} and ${esc(v.parents[1])}.</div>${born}` +
     `<div class="r"><span class="${tone(s)}">${esc(s.text)}</span></div><div class="n">${Math.round(y.guests) === 1 ? 'One guest a day comes' : `${Math.round(y.guests)} guests a day come`} for it</div>` +

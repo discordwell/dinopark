@@ -761,7 +761,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     putDown()
     inspect = asked = staying = watch = null
     looking = 'town'
-    glideTo({ x: TOWN.x + TOWN_VIEW * 0.16, z: TOWN.z + TOWN_VIEW * 0.16, half: TOWN_VIEW }, 1.4)
+    glideTo({ x: TOWN.x, z: TOWN.z, half: TOWN_VIEW }, 1.4)
     sound('ui.pick', 0.6)
   }
   const setActive = (id: HeartId): void => {

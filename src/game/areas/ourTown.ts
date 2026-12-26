@@ -64,14 +64,15 @@ export function createTown(parent: Group): TownScene {
 }
 
 const CSS = `
-.town-card{position:absolute;left:50%;bottom:26px;translate:-50% 0;z-index:7;pointer-events:auto;width:600px;box-sizing:border-box;padding:12px 16px 14px;background:#fff5d5;border:2px solid #123849;border-radius:12px;box-shadow:3px 5px 0 #0326334d;color:#123849;font:14px/1.35 system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+.town-card{position:absolute;left:8px;top:62px;z-index:7;pointer-events:auto;width:258px;max-height:calc(100% - 150px);overflow:hidden auto;scrollbar-width:thin;box-sizing:border-box;padding:10px 12px 12px;background:#fff5d5;border:2px solid #123849;border-radius:12px;box-shadow:3px 5px 0 #0326334d;color:#123849;font:14px/1.35 system-ui,sans-serif;user-select:none;-webkit-user-select:none}
 .town-card[hidden]{display:none}
-.town-card .top{display:flex;align-items:center;gap:10px}.town-card .top input{flex:1;min-width:0;font:700 24px Georgia,serif;color:#123849;background:#fffaea;border:1.5px solid #12384955;border-radius:8px;padding:4px 10px}.town-card .top .x{flex:none;font-size:16px}
+.town-card .top{display:flex;align-items:center;gap:8px}.town-card .top input{flex:1;min-width:0;font:700 20px Georgia,serif;color:#123849;background:#fffaea;border:1.5px solid #12384955;border-radius:8px;padding:4px 8px}.town-card .top .x{flex:none;font-size:16px;padding:5px 9px}
 .town-card .says{margin:8px 2px 4px;font:italic 600 14.5px/1.4 Georgia,serif;color:#45616a}
-.town-card .ln{display:grid;grid-template-columns:104px 1fr;gap:10px;align-items:center;padding:8px 0 0}.town-card .ln>b{font:700 15px Georgia,serif}.town-card .opts{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.town-card .ln{padding:9px 0 0}.town-card .ln>b{display:block;font:700 15px Georgia,serif;margin-bottom:5px}.town-card .opts{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
 .town-card button{font:700 14px system-ui;color:#123849;background:#fffaea;border:1.5px solid #12384955;border-radius:8px;padding:5px 11px;cursor:pointer}.town-card button:hover{border-color:#ffb928;background:#fff}.town-card button.on{background:#ffe7a8;border-color:#123849}
 .town-card .tin{width:32px;height:32px;padding:0;border:2px solid #123849;border-radius:50%}.town-card .tin.on{outline:3px solid #ffb928;outline-offset:1px}
-.town-card .who{display:flex;flex-direction:column;align-items:center;padding:2px 6px 3px;font-size:12px}.town-card .who svg{width:38px;height:38px}
+.town-card .who{display:flex;flex-direction:column;align-items:center;box-sizing:border-box;width:73px;padding:2px 2px 3px;font-size:12px}.town-card .who svg{width:36px;height:36px}
+@container page (max-width:1100px){.town-card{top:120px;max-height:calc(100% - 212px)}}
 `
 export interface TownCard { /** Null: it is shut. `who`: those that could stand on the square. */ frame(is: TownIs | null, who: () => readonly Owned[]): void; dispose(): void }
 /** Its card. What is clicked comes back as an act; a name with Enter, or as he leaves the box. */
