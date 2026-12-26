@@ -11,7 +11,7 @@ import type { Refusal } from './actions.ts'
 import { SHAPES, endOf, longOf, metresOf, runFor } from './coaster.ts'
 import { needsAt, stationCells } from './coasterAct.ts'
 import { footOf, goesOn, headOf, stands, waysToAny, type Half } from './coasterWay.ts'
-import { cableFault, postFault, reaches } from './lineAct.ts'
+import { cableFault, postCells, postFault, reaches } from './lineAct.ts'
 import { postAt } from './line.ts'
 import { towersToward } from './lineWay.ts'
 import { H, KIND, W, cellOf, xOf, yOf, type FbPark, type LinePost, type TrackNode, type Way8 } from './park.ts'
@@ -94,7 +94,7 @@ function serversOf(park: FbPark, mouth: number, own: number): readonly LinePost[
 export function mouthsTo(park: FbPark, last: LinePost, at: At, high: boolean, own: number, already: readonly LinePost[]): { readonly add: readonly LinePost[] } | Refusal {
   const cell = cellOf(Math.floor(at.x), Math.floor(at.y)), place = placeBy(park, at), no = placeFault(park, place, cell, own)
   if (no || !place) return no!
-  const mouths = mouthsAt(park, place, at, own, already), from = postAt(last), found: { a: number; b: number; rank: number }[] = [], taken = new Set(already.map((p) => (p.what === 'station' ? -1 : p.cell)))
+  const mouths = mouthsAt(park, place, at, own, already), from = postAt(last), found: { a: number; b: number; rank: number }[] = [], taken = new Set(already.flatMap(postCells))
   let long = false, hung: Refusal | null = null
   for (const a of mouths) for (const b of mouths) {
     if (a === b) continue

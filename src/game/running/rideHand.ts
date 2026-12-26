@@ -39,6 +39,8 @@ export interface RideHost {
   /** The other cards give way. */
   opened(): void
   covered(x: number, y: number): boolean
+  /** Where ground lies on the page, off the window too. */
+  pageOf(x: number, z: number): { x: number; y: number }
   /** The most a line carried to one place yesterday: guests, and the pen's name (none: home); null when it carried nobody. */
   carried(line: number): { readonly guests: number; readonly pen: string } | null
   /** How many have ridden it today, and yesterday; null where nobody could have. */

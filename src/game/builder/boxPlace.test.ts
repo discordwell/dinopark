@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { besideHand, clearOf, type Rect } from './boxPlace.ts'
+import { asideFrom, besideHand, clearOf, type Rect } from './boxPlace.ts'
 
 const page = { w: 1280, h: 800 }
 /** The island's panels at 1280 by 800: the tools, the calendar, the money, what a heart asks for. */
@@ -30,4 +30,22 @@ it('a card keeps off the lists at the left as it keeps off the money at the righ
   expect(clearOf(8, 300, 272, 420, PANELS, page.w)).toBe(250)
   expect(clearOf(1000, 100, 272, 420, PANELS, page.w)).toBe(1066 - 272 - 10)
   expect(clearOf(500, 300, 272, 420, PANELS, page.w)).toBe(500)
+})
+
+describe('the map, for a card that opens (day-4, D114: "the map slides each time, so what I want is behind the clock")', () => {
+  const card: Rect = { left: 212, top: 118, right: 512, bottom: 640 }, room: Rect = { left: 212, top: 118, right: 1056, bottom: 710 }
+  const under = (of: readonly { x: number; y: number }[], by: { dx: number; dy: number }): boolean => of.some((p) => p.x + by.dx > card.left && p.x + by.dx < card.right && p.y + by.dy > card.top && p.y + by.dy < card.bottom)
+  it('stays where it is while nothing of what the card is about lies under it, behind the clock or not', () => {
+    expect(asideFrom([{ x: 700, y: 300 }, { x: 1200, y: 60 }], card, room, page)).toEqual({ dx: 0, dy: 0 })
+  })
+  it('goes no further than it must', () => {
+    const line = [{ x: 480, y: 300 }, { x: 640, y: 360 }, { x: 800, y: 420 }], by = asideFrom(line, card, room, page)
+    expect(under(line, by)).toBe(false)
+    expect(Math.hypot(by.dx, by.dy)).toBeLessThan(50)
+  })
+  it('brings what is nowhere on the page into the room beside the card', () => {
+    const far = [{ x: -900, y: 300 }, { x: -760, y: 340 }], by = asideFrom(far, card, room, page)
+    expect(under(far, by)).toBe(false)
+    for (const p of far) { expect(p.x + by.dx).toBeGreaterThan(0); expect(p.x + by.dx).toBeLessThan(1056) }
+  })
 })

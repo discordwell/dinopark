@@ -8,7 +8,7 @@ import { createRng } from '../rng.ts'
 import { act, type Action } from './actions.ts'
 import { stood, trackFault } from './coasterAct.ts'
 import { nextPieces, wayHome, type Half } from './coasterWay.ts'
-import { cableFault, lineFault, linesClear, stationSpots } from './lineAct.ts'
+import { cableFault, lineFault, linesClear, postCells, stationSpots } from './lineAct.ts'
 import { towersToward } from './lineWay.ts'
 import { cableBy, cableOver } from './overhead.ts'
 import { cellOf, newFbPark, sideOf, xOf, yOf, type FbPark, type LinePost, type TrackNode } from './park.ts'
@@ -57,6 +57,20 @@ describe('a ride drawn under what passes there already', () => {
     const { taken, refused } = refusedAllTheSame(hung(), 26, 3)
     expect(taken).toBeGreaterThan(20)
     expect(refused).toEqual([])
+  }, 60_000)
+
+  it('never sets a tower for its glass on its own station (day-4, D123: "something stands here" at eight places, and it was the first tower all along)', () => {
+    const park = pens()
+    let set = 0
+    for (const { post } of stationSpots(park)) for (const p of park.pens) {
+      const through = mouthsTo(park, post, middle(p), false, -1, [post])
+      if ('code' in through) continue
+      set++
+      const own = new Set(postCells(post))
+      expect(through.add.flatMap(postCells).filter((c) => own.has(c))).toEqual([])
+      if (set > 150) return
+    }
+    expect(set).toBeGreaterThan(20)
   }, 60_000)
 
   it('names the cable that hangs too low over the glass', () => {

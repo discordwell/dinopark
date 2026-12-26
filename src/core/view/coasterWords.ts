@@ -56,7 +56,8 @@ export const COASTER_HAND = {
   build: (m: number): string => `Build it, ${sum(m)}`,
   mend: (m: number): string => (m > 0.005 ? `Do it, ${sum(m)}` : 'Do it'),
   leave: 'Leave it drawn',
-  goes: (n: number): string => (n === 1 ? 'One piece has to go for it.' : `${n} pieces have to go for it.`),
+  /** `glass`: a tunnel of his goes with them (day-4, D124: "I thought it was thrown away"). */
+  goes: (n: number, glass: boolean): string => (glass ? `${n} pieces have to go for it, the glass with them. “${COASTER_TILES.go}” has them back.` : n === 1 ? 'One piece has to go for it.' : `${n} pieces have to go for it.`),
   rough: (worth: number): string => `Too fast for so tight a curve: Thrill ${more(worth)}. Take it wider, or higher up.`,
   stirs: (name: string): string => `${name} will try the fence sooner for it`,
   tooDear: (m: number, have: number): string => `${sum(m)} for this change. We have ${sum(have)}.`,

@@ -23,6 +23,7 @@ import { esc, money } from '../builder/panels.ts'
 import type { ShelfTile } from '../builder/shelves.ts'
 import type { OneRideHand, OneRideHost } from './rideHand.ts'
 import { createRideMarks, type RideBoard, type RideMark } from './rideMarks.ts'
+import { createGoldEdge } from './goldEdge.ts'
 import { TUNNEL } from '../../core/data/tunnel.ts'
 import { inGlass } from '../../core/frontback/tunnel.ts'
 import { glassCard } from '../../core/view/tunnelView.ts'
@@ -398,6 +399,7 @@ export function createLineHand(host: OneRideHost): LineHand {
   const cabinWas = new Map<string, { readonly s: number; readonly way: 1 | -1 }>()
   /** Its row says so where no station of it finds room, before he saves for it (D112). */
   const rooms = createRoomWatch(), noStation = (park: FbPark): string | null => { const no = rooms.of(park, { ride: true }); rooms.step(); return no && NO_ROOM_FOR.row(no) }
+  const edge = createGoldEdge(host)
   const tool: LineHand = {
     glass() {
       const park = host.park()
@@ -552,6 +554,8 @@ export function createLineHand(host: OneRideHost): LineHand {
       tickWas = tick
       if (typeof card === 'number' && !openLine()) { card = null; test = null; picked = null }
       const a = drag ? null : aimNow()
+      const gold = a?.fault && a.station && !a.onPath && aimedAt ? stationNearest(host.park(), aimedAt, draft.of?.id ?? -1, draft.posts) : null, to = gold && postAt(gold.post)
+      edge.at(to && { x: to.x * M, z: to.y * M })
       const dragged = drag?.line ?? null, line = dragged === null ? null : lineById(park, dragged) ?? null
       let drawn: DrawnLine | null = null
       if (drag) drawn = { posts: drag.posts, ring: line ? line.ring : draft.closed === 'ring', ink: line?.ink ?? { cabins: 'red', towers: 'cream', lamps: 'gold' }, cabin: line?.cabin ?? 'closed', inHand: new Set([drag.at]), bad: false, chalk: !line }
@@ -602,6 +606,7 @@ export function createLineHand(host: OneRideHost): LineHand {
     },
     dispose() {
       window.removeEventListener('keydown', onKey)
+      edge.dispose()
       lineCard.dispose()
       scene.dispose()
       over.dispose()

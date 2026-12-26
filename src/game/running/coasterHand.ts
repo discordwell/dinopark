@@ -175,6 +175,7 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
     const { chalk } = host.park(), next = hold.station && !hold.of && hold.before.length ? { station: hold.station, before: hold.before, after: hold.after, ...(hold.paper ? { paper: hold.paper.id } : {}) } : null
     if (JSON.stringify(chalk ?? null) !== JSON.stringify(next)) host.act({ type: 'coaster', do: 'chalk', chalk: next })
   }
+  const glassy = (h: CoasterHold): number => [...h.before, ...h.after].filter((n) => n.glass).length
   /** *Bring it home* pressed, or put off. */
   const goHome = (on: boolean): void => {
     homing = on
@@ -659,7 +660,7 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
       const held = laidOn(a), on = groundOf(park, hold), all = on && hold.station ? wholeOf(halfOf(held, on), a.add) : null, track = on && hold.station && a.add.length ? all ?? withAdd(held.before, a.add) : null
       const now = on && track ? read(on, track) : null, was = on && held.before.length ? read(on, held.before) : null
       const rows: HandRow[] = coasterSays(park, held, a, on, now, was, does(park, a, all), host.cashM())
-      if (homing && asLaid && !a.fault) rows.splice(1, 0, { icon: null, text: COASTER_HAND.goes(asLaid.before.length + asLaid.after.length - hold.before.length - hold.after.length), bad: false })
+      if (homing && asLaid && !a.fault) rows.splice(1, 0, { icon: null, text: COASTER_HAND.goes(asLaid.before.length + asLaid.after.length - hold.before.length - hold.after.length, glassy(asLaid) > glassy(hold)), bad: glassy(asLaid) > glassy(hold) })
       // Out of the way he is going: under the ring where the track runs across the window, beside it where it runs up or down.
       const run = now?.run, i = run ? run.pieces[held.before.length + a.add.length - 1]?.b : undefined, end = run && i !== undefined ? run.points[i]! : null
       if (end) {
