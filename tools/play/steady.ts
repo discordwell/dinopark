@@ -58,16 +58,18 @@ async function run(page: Page, step: (s: number) => Promise<void>, at: (selector
       return { on: b ? b.getBoundingClientRect().top : null, all: Object.fromEntries([...document.querySelectorAll<HTMLElement>(`${c} button, ${c} select`)].filter((x) => x.getBoundingClientRect().width > 0).map((x) => [key(x), Math.round(x.getBoundingClientRect().top)])) }
     }, [card, on])
     const from = await places()
-    let far = 0, other = 0
+    let far = 0, other = 0, went = ''
     for (let k = 0; k < 14; k++) {
       if (k < clicks) await page.mouse.click(p.x, p.y)
       await step(1)
       const now = await places()
       if (from.on !== null && now.on !== null) far = Math.max(far, Math.abs(now.on - from.on))
-      other = Math.max(other, Object.entries(now.all).filter(([key, y]) => from.all[key] !== undefined && Math.abs(from.all[key]! - y) > 1).length)
+      const off = Object.entries(now.all).flatMap(([key, y]) => (from.all[key] !== undefined && Math.abs(from.all[key]! - y) > 1 ? [{ key, by: y - from.all[key]! }] : []))
+      if (off.length > other) { other = off.length; went = `${off[0]!.by} px: ${off.slice(0, 3).map((o) => o.key).join(' ')}` }
     }
     moved(name, far)
     others(name, other)
+    if (went) console.log(`${name}: ${went}`)
   }
   await page.evaluate(() => window.__run!.speed(2))
   const pens = await page.evaluate(() => [...document.querySelectorAll('.fb-name')].filter((b) => b.getBoundingClientRect().width > 4).length)
