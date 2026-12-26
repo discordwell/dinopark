@@ -208,8 +208,6 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
       return []
     case 'domeBlow':
       return [cue('player.hurt'), cue('step.bump.wall')]
-    case 'doorBites':
-      return [cue('player.hurt'), cue('animal.call', ground(event.at), HURT.callVolume)]
     // R334: in the voices the night's hunters have, a room's width off.
     case 'domeHunter':
       return [cue(prowlSound(event), ground(event.at), PROWL_VOICES.volume[event.what])]

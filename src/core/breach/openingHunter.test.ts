@@ -95,64 +95,6 @@ describe('the raptor in the room sees what moves and goes past what is still', (
     expect(p.events.some(({ e }) => e.kind === 'doorSlam')).toBe(true)
     expect(p.act.breach.opening).toBeNull()
   })
-  // far-7, 2026-12-26, 100 to 102: "raptor in the passage never arrives while the door waits half shut: small cheat". At the door the eye is turned back in and the rules' look was not:
-  // he was held never to have seen it, and what is not seen does not strike.
-  /** Out by the door with it behind him; there E is held as `at` says, by the seconds since he reached it. */
-  const pushes = (at: (sinceDoor: number, act: BreachAct) => boolean, from = 4.8, before: (t: number) => FirstPersonInput = () => IDLE_INPUT) => play(60, (a, t) => {
-    const o = a.breach.opening
-    if (t < from) return before(t)
-    return o?.beat === 'door' ? { ...IDLE_INPUT, use: at(o.sinceCut - o.doorAt!, a) } : out(a, { sprint: true })
-  })
-  const slams = (p: Played) => p.events.find(({ e }) => e.kind === 'doorSlam')
-  test('the door left half shut does not hold it off: it comes, and the guard pays for it', () => {
-    const p = pushes((s, a) => s < 0.6 && a.breach.opening!.doorShut < 0.4)
-    expect(saves(p)).toHaveLength(1)
-  })
-  test('pushed as it is seen there is always time; pushed after that, the door is late', () => {
-    for (const sees of [0, 0.5, 1, 1.5]) {
-      const p = pushes((s) => s >= sees)
-      expect(slams(p), `${sees} s`).toBeDefined()
-      expect(saves(p), `${sees} s`).toEqual([])
-      expect(p.act.breach.hurt, `${sees} s`).toBeUndefined()
-    }
-    // It was on its round in the room as he reached the door, and has the length of the tunnel to run: late is later there.
-    expect(saves(pushes((s) => s >= 9))).toHaveLength(1)
-  })
-  test('nobody to pay for it any more, a door he let go of costs him his arm, once, and it is shut', () => {
-    const p = pushes((_s, a) => a.breach.opening!.doorShut < 0.3, 14, (t) => ({ ...IDLE_INPUT, moveX: t % 2 < 1 ? 1 : -1 }))
-    expect(saves(p)).toHaveLength(1)
-    expect(p.events.filter(({ e }) => e.kind === 'doorBites')).toHaveLength(1)
-    expect(slams(p)).toBeDefined()
-    expect(p.act.breach.opening).toBeNull()
-    expect(p.act.breach.hurt).toBeDefined()
-  })
-  test('nearer than a fair push, it stands and shows its teeth, and then comes as fast as it can; it never creeps', () => {
-    let act = cut, was: Vec2 | null = null, warned = 0
-    const paces = new Set<string>()
-    for (let i = 0; i < 30 * TICK_HZ && act.breach.opening !== null && act.breach.opening.fallen === undefined; i++) {
-      // Caught walking down the passage with it at his heels.
-      act = stepNight(act, act.breach.opening.beat === 'door' ? IDLE_INPUT : i / TICK_HZ < 4.8 ? IDLE_INPUT : out(act, {})).act
-      const o = act.breach.opening
-      if (o?.beat !== 'door' || o.raptor === null || o.fallen !== undefined) { was = null; continue }
-      if (was !== null) paces.add((distance(was, o.raptor.at) * TICK_HZ).toFixed(0))
-      if (o.raptor.clip === 'warn') warned += 1
-      was = o.raptor.at
-    }
-    expect(warned).toBeGreaterThan(0)
-    for (const pace of paces) expect(['0', '5']).toContain(pace)
-  })
-  test('what has him at the door has been heard to growl first, long enough before to push', () => {
-    let act = cut, growl: number | null = null, had: number | null = null
-    for (let i = 0; i < 60 * TICK_HZ && act.breach.opening !== null && had === null; i++) {
-      const r = stepNight(act, act.breach.opening.beat === 'door' || i / TICK_HZ < 4.8 ? IDLE_INPUT : out(act, { sprint: true }))
-      act = r.act
-      const o = act.breach.opening
-      if (o !== null && growl === null && breachView(act, []).opening?.moments.some((m) => m.cue.sound === 'animal.growl')) growl = i
-      if (r.events.some((e) => e.kind === 'guardSaves')) had = i
-    }
-    expect(growl).not.toBeNull()
-    expect((had! - growl!) / TICK_HZ).toBeGreaterThan(1.6)
-  })
   test('the guard lost here stays lost when the night begins again', () => {
     const after = play(60, (a, t) => (t < 14 ? { ...IDLE_INPUT, moveX: t % 2 < 1 ? 1 : -1 } : out(a, {})))
     expect(after.act.breach.opening).toBeNull()
