@@ -221,6 +221,12 @@ export function createActors(pens: SceneryView['animals'] = [], horror: HorrorLo
         playSave(marked, sceneSeconds(marked), eye)
       }
       if (marked && e.key.endsWith(':rifle')) instance.root.visible = false
+      // R385: the one that took him is placed and turned by what it does over him, and by nothing else.
+      if (e.over !== undefined && isAnimal(e.asset)) {
+        wears(e.key, instance)
+        horror?.animal(e, instance)
+        return
+      }
       if (e.key.startsWith('opening:') && isAnimal(e.asset)) {
         // R334: the raptor a guard's shot takes off you is his scene's, as any that strikes in the night.
         const on = [...saves.values()].findLast((x) => x.by === e.key)

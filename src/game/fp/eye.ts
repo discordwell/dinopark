@@ -18,5 +18,12 @@ export interface ProbeEye { readonly x: number; readonly z: number; readonly y: 
 /** The night's eye: puts `camera` on the view's eye (or a tool's probe), and nothing else moves it. */
 export function createNightEye(camera: PerspectiveCamera): (eye: CameraView, probe?: ProbeEye) => void {
   const rig = createFirstPersonRig(camera, EYE_RIG)
-  return (eye, probe) => rig.frame(probe ? { ...probe, eyeHeight: probe.y } : { x: eye.at.x, z: eye.at.z, yaw: eye.yaw, pitch: eye.pitch, eyeHeight: eye.at.y }, eye.walked, 0)
+  return (eye, probe) => {
+    rig.frame(probe ? { ...probe, eyeHeight: probe.y } : { x: eye.at.x, z: eye.at.z, yaw: eye.yaw, pitch: eye.pitch, eyeHeight: eye.at.y }, eye.walked, 0)
+    // R385: only a head that has been knocked off its feet lies over to a side.
+    if (probe === undefined && eye.roll !== undefined) {
+      camera.rotation.z = eye.roll
+      camera.updateMatrixWorld()
+    }
+  }
 }

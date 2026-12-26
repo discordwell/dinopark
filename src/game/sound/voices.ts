@@ -3,6 +3,7 @@
  * src/core/data/sound.ts. Each voice builds its nodes into `s.out` from `s.t` on and stops them
  * itself; the cue's volume and its place are already in `s.out` (src/game/sound/engine.ts).
  */
+import { thrown } from './takenVoices.ts'
 import type { SoundName } from '../../contract/view.ts'
 import { DAY_VOICE } from './dayVoices.ts'
 import { PROTO_VOICE } from './protoVoices.ts'
@@ -327,7 +328,7 @@ export function alarmOf(s: Strike, kind: AnimalKind | null): void {
  * Round three: the tell, the last moment before a leap (PACK_VOICE.tell): a sharp intake, then a
  * throat click quickening, cut by a snap as it leaves the ground. Its own dice, so it never varies.
  */
-export function tellOf(s: Strike, kind: AnimalKind | null): void {
+export function tellOf(s: Strike, kind: AnimalKind | null, seconds: number = PACK_VOICE.tell.seconds): void {
   const v = PACK_VOICE.tell
   const t0 = s.t
   const own: Strike = { ...into(s, v.level), rng: seeded(v.seed) }
@@ -341,9 +342,9 @@ export function tellOf(s: Strike, kind: AnimalKind | null): void {
   intake.connect(band).connect(ie).connect(own.out)
   // The clicks quicken: at `fromHz` as the intake ends, `toHz` at the snap.
   let t = t0 + v.intakeSeconds
-  const end = t0 + v.seconds
+  const end = t0 + seconds
   while (t < end - 0.02) {
-    const share = (t - t0 - v.intakeSeconds) / (v.seconds - v.intakeSeconds)
+    const share = (t - t0 - v.intakeSeconds) / (seconds - v.intakeSeconds)
     tick({ ...own, t }, v.clickHz * low * (1 + share * 0.4), 0.012, v.click[0] + share * (v.click[1] - v.click[0]), v.clickQ)
     t += 1 / (v.fromHz + (v.toHz - v.fromHz) * share)
   }
@@ -2094,6 +2095,7 @@ export const VOICE: Readonly<Record<SoundName, Voice>> = {
   'member.shout': (s) => shout(into(s, VOICES.shout.level), null),
   'member.step': (s) => memberStep(into(s, VOICES.memberStep.level), null),
   'member.die': (s) => memberDie(into(s, VOICES.memberDie.level), null),
+  'player.thrown': (s) => thrown(s),
   'player.die': (s) => playerDie(into(s, VOICES.playerDie.level), null),
   'player.wake': (s) => wake(into(s, VOICES.wake.level), null),
   'member.hit': (s) => memberHit(into(s, VOICES.memberHit.level), null),

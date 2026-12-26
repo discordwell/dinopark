@@ -12,6 +12,9 @@ import { ease } from '../../assets/looks/brochure/motion.ts'
 import { hide } from './wetSkin.ts'
 import { jaws } from './skull.ts'
 
+/** Its head over one who lies at its feet: how far it is turned down, radians, and let down, metres. */
+const LOOKS_DOWN = { turn: 0.6, low: 0.5 } as const
+
 // Keep the skull socket used by stageBite. The massive neck runs forward
 // into a shelf of bone at the back of the head, with slack skin under it.
 export function bull(root: T.Object3D, stock: Press, look?: Traits) {
@@ -142,6 +145,12 @@ export function bull(root: T.Object3D, stock: Press, look?: Traits) {
       head.rotation.y *= 1 - 0.46 * settle
     }
     let gape = look && !saving ? 0.025 : Math.max(0.02, chin.rotation.x - 0.16)
+    if (e.over !== undefined) {
+      // R385: it looks down past its own chest at him who lies there.
+      head.rotation.x += LOOKS_DOWN.turn
+      head.position.y -= LOOKS_DOWN.low
+      gape = e.over.gape
+    }
     if (bite !== undefined) {
       const open = ease((bite + 0.29) / 0.255)
       const biteDown = ease((bite - 0.385) / 0.218)

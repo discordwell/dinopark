@@ -10,7 +10,7 @@
  * carbine, and from there on shoots whatever hunter he sees, going on as he did. A row of JSON a night. ISLES: a folder the islands are kept in.
  * --roads keeps the night as it stands at the end of each area (WAY-SEED-LEG.v8); --from plays the one road that comes after such a night, and ends with it, or with his death on it.
  * --lamp=on gives him the hand lamp from the first and has it burn all night, --lamp=found from the siren of his second area on, where he might have found one (R381); without it he has none, for no scripted player looks behind a machine.
- * With --states the last half minute before each death is kept too, a state every two seconds (ways-WAY-SEED-diesK-SECONDS.json).
+ * With --states the last half minute before each death is kept too, a state every two seconds (ways-WAY-SEED-diesK-SECONDS.json), and the tick before it (-00).
  */
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { deserialize, serialize } from 'node:v8'
@@ -192,7 +192,7 @@ export function playNight(seed: number, days: number, way: Way, most: number, sa
       if (e.kind === 'guardSaves') { n.saves++; say(`${name(act)} ${Math.round(leg.ticks / TICK_HZ)} s a man for ${whose(e)}: ${how(e)}`) }
       if (e.kind === 'hit' && (e as { hit: { takenBy?: string } }).hit.takenBy === 'player') {
         say(`${name(act)} ${Math.round(leg.ticks / TICK_HZ)} s killed by ${whose(e)}: ${how(e)}`)
-        if (keep !== undefined) { mkdirSync(keep, { recursive: true }); past.forEach((a, k) => writeFileSync(`${keep}/ways-${way}-${seed}-dies${n.again}-${String((past.length - k) * 2).padStart(2, '0')}.json`, JSON.stringify(a))) }
+        if (keep !== undefined) { mkdirSync(keep, { recursive: true }); [...past, act].forEach((a, k) => writeFileSync(`${keep}/ways-${way}-${seed}-dies${n.again}-${String((past.length - k) * 2).padStart(2, '0')}.json`, JSON.stringify(a))) }
       }
       if (e.kind === 'mended') n.dressed++
       if (e.kind === 'leap') n.comes++

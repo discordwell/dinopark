@@ -202,7 +202,7 @@ describe('the detail as lives (r84 to r87, R12)', () => {
     // Asked by look (R80's death beat): while the screen shows the death and its red beat, W does nothing.
     const held = { ...IDLE_INPUT, moveZ: 1, yawDelta: 0.3 }
     let waking = hit.state
-    for (let i = 0; i < Math.round((WAKE.holdSeconds + WAKE.redSeconds) * TICK_HZ); i++) waking = step(breachOf(waking), held).state
+    for (let i = 0; i < Math.round((WAKE.holdSeconds + WAKE.darkSeconds + WAKE.redSeconds) * TICK_HZ); i++) waking = step(breachOf(waking), held).state
     expect(breachOf(waking).breach.player.at).toEqual(b.player.at)
     expect(breachOf(waking).breach.player.yaw).toBe(b.player.yaw)
     const awake = step(breachOf(step(breachOf(waking), held).state), held)

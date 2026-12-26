@@ -1,4 +1,5 @@
 /** What the running zoo says of itself (R259, R268 to R270). */
+import { PEN_SAYS } from './runWords.ts'
 import { describe, expect, it } from 'vitest'
 import { MOVE } from '../data/frontBack.ts'
 import { CELL_WORLD_METRES } from '../data/scale.ts'
@@ -138,3 +139,10 @@ it('says with a thought of no room what would hold more, where that can be had',
   const says = thoughtSays(run, 'full', at(penEnds(pen).front)), can = act({ ...run.park, cashM: 1e6 }, { type: 'tower', id: pen.id }).ok
   expect(says).toBe(`${POINTED.thoughts.full} ${can ? ROOM_HELPS.tower : ROOM_HELPS.towerLater}`)
 }, 60_000)
+
+// day-5, 2026-12-26 (039, 098, 243): the first sentence under a new animal's name was cut at top and bottom on its card. Its row holds four lines of some thirty letters (.run-held, animalCard.ts).
+it('what a card says of a pen fits the row it stands in', () => {
+  const said = Object.entries(PEN_SAYS).filter(([key]) => key !== 'looked').map(([key, say]) => [key, typeof say === 'string' ? say : key === 'same' ? (say as typeof PEN_SAYS.same)('dilophosaurus', 0.5) : (say as typeof PEN_SAYS.rising)(1280, 2960)] as const)
+  expect(said.length).toBeGreaterThan(10)
+  expect(said.filter(([, text]) => text.length > 118).map(([key, text]) => `${key}: ${text.length}`)).toEqual([])
+})

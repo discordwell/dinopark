@@ -11,7 +11,7 @@
  * Everything is a function of what it is given and the frame's clock.
  */
 import * as T from 'three'
-import type { EntityView, FirstPersonView } from '../../contract/view.ts'
+import type { EntityView, FirstPersonView, OverView } from '../../contract/view.ts'
 import { HOLDS } from '../../core/data/nightBodies.ts'
 import { castsAbout, eyesYouFrom, headStirs, holdOf, looksRound, seedOf, type NightDoes } from '../../core/breach/nightBody.ts'
 import { BONE, BONES, type Body, type Hold, type HoldName } from './body.ts'
@@ -137,8 +137,9 @@ export function pose(body: Body, bones: readonly T.Bone[], held: Held, e: Entity
   // What nobody frightens feeds as it stands about, a while at a time.
   if (build.gentle && !looks && name === 'ease' && speed < 0.4 && (now * 0.09 + held.seed * 3) % 1 < 0.6) name = 'feed'
   const of = (n: HoldName): Hold => build.holds?.[n] ?? HOLDS[n]
-  const want = of(name === 'ease' && speed > 0.5 ? 'walk' : name)
-  const rate = name === 'spring' ? 26 : name === 'coil' ? 9 : name === 'warn' ? 2.6 : name === 'run' ? 8 : 3.2
+  const { over } = e
+  const want = over === undefined ? of(name === 'ease' && speed > 0.5 ? 'walk' : name) : between(of('look'), of('feed'), over.bend)
+  const rate = over !== undefined ? 14 : name === 'spring' ? 26 : name === 'coil' ? 9 : name === 'warn' ? 2.6 : name === 'run' ? 8 : 3.2
   const s = go(rate, dt)
   for (const key of Object.keys(held.hold) as (keyof Held['hold'])[]) held.hold[key] = fresh ? want[key] : held.hold[key] + (want[key] - held.hold[key]) * s
   const H = held.hold
@@ -331,10 +332,15 @@ export function pose(body: Body, bones: readonly T.Bone[], held: Held, e: Entity
     }
     if (off > 0.6 * k * scale) held.head.copy(place)
   }
+  if (over !== undefined) {
+    // R385: over him who lies there its eye is where that says, and its head turned so.
+    headOver(over, build.eye, root.scale, held)
+    gape = over.gape
+  }
   const head = v[9]!.copy(held.head).applyMatrix4(inverse)
   const skull = q[3]!.setFromEuler(euler.set(0, -yaw, 0)).multiply(held.aim)
   // Opened to bite, the upper jaw lifts as far as the lower one drops: it is the inside of its mouth that comes at you.
-  if (name === 'spring' && f < 1) skull.multiply(q[2]!.setFromAxisAngle(X, -0.5 * gape * (1 - f)))
+  if ((name === 'spring' || over !== undefined) && f < 1) skull.multiply(q[2]!.setFromAxisAngle(X, -0.5 * gape * (1 - f)))
   if (shove > 0) {
     // The head goes to where it was met.
     head.x += 0.16 * k * shove * hitSide
@@ -497,6 +503,18 @@ export function pose(body: Body, bones: readonly T.Bone[], held: Held, e: Entity
       limb(bones[bone + 1]!, elbow, wrist, v[17]!.set(0, 1, 0).applyQuaternion(chestTurn))
     }
   }
+}
+
+const between = (a: Hold, b: Hold, k: number): Hold => Object.fromEntries((Object.keys(a) as (keyof Hold)[]).map((key) => [key, a[key] + (b[key] - a[key]) * k])) as unknown as Hold
+
+/** The skull's hinge and its turn in the world for an eye that is where `over` has it. */
+function headOver(over: OverView, eye: readonly [number, number, number, number], scale: T.Vector3, held: Held): void {
+  const z = v[20]!.set(over.nose.x, over.nose.y, over.nose.z).normalize(), y = v[21]!.set(over.crown.x, over.crown.y, over.crown.z)
+  const x = v[22]!.crossVectors(y, z).normalize()
+  held.aim.setFromRotationMatrix(m.makeBasis(x, y.crossVectors(z, x), z))
+  held.aimT = held.headT = 1
+  const off = v[23]!.set(over.side * eye[0], eye[1], eye[2]).multiply(scale).applyQuaternion(held.aim)
+  held.head.set(over.eye.x, over.eye.y, over.eye.z).sub(off)
 }
 
 const memo = new WeakMap<Body, T.Matrix4[]>()
