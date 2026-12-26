@@ -23,18 +23,15 @@ const LOOK_AT = Array.from({ length: SIDE * SIDE }, (_, at) => ROUND.findIndex((
 
 /** What stood between a platform and a square, and whether that was seen past it. */
 interface Kept { readonly seed: number; readonly stood: Float64Array; readonly seen: boolean }
-/** All that stood round a platform, in the order of ROUND, and what was seen of it: 1, or 2 where it is not, as far as anybody has asked. */
-interface Whole { readonly seed: number; readonly stood: Float64Array; readonly seen: Uint8Array }
-/** By the platform and the way it faces; and by the square as well. One for each garden the player laid out. */
-interface Memory { readonly round: Map<number, Whole[]>; readonly squares: Map<number, Kept[]> }
-const newMemory = (): Memory => ({ round: new Map(), squares: new Map() })
-const byGarden = new WeakMap<readonly FbPiece[], Memory>(), bare = newMemory()
-/** Ways that the ground is remembered, and squares whose ground is, before it is all forgotten. */
-const WAYS = { round: 24, square: 32 } as const, MOST = 20_000
+/** By the platform, the way it faces and the square. One for each garden the player laid out. */
+type Memory = Map<number, Kept[]>
+const byGarden = new WeakMap<readonly FbPiece[], Memory>(), bare: Memory = new Map()
+/** Ways that the ground between two squares is remembered, and how many such grounds, before all of them are forgotten. */
+const WAYS = 32, MOST = 20_000
 function memoryOf({ whole }: Garden): Memory {
   let of = whole ? byGarden.get(whole) : bare
-  if (!of) byGarden.set(whole!, (of = newMemory()))
-  if (of.squares.size > MOST) { of.squares.clear(); of.round.clear() }
+  if (!of) byGarden.set(whole!, (of = new Map()))
+  if (of.size > MOST) of.clear()
   return of
 }
 
@@ -108,45 +105,27 @@ export function standsSame(from: Lookout, cells: ArrayLike<number>, stood: Float
 }
 const standing = (from: Lookout, cell: number): number => { const { stood } = from, had = stood[cell]!; return had === -1 ? (stood[cell] = standsOn(from, cell)) : had }
 
-const now = new Float64Array(ROUND.length)
-/** What is known of the ground round a platform as it stands. */
-function wholeAt(from: Lookout, memory: Memory, spot: number, facing: number): Whole {
-  const { mapSeed } = from.park, x0 = xOf(spot), y0 = yOf(spot), key = spot * (TURNS.length + 1) + facing
-  let ways = memory.round.get(key)
-  if (!ways) memory.round.set(key, (ways = []))
-  for (let i = 0; i < ROUND.length; i++) now[i] = cellOf(x0 + ROUND[i]!.x, y0 + ROUND[i]!.y) < 0 ? -2 : standing(from, spot + ROUND[i]!.on)
-  for (const as of ways) {
-    let i = as.seed === mapSeed ? 0 : -1
-    while (i >= 0 && i < ROUND.length && as.stood[i] === now[i]) i++
-    if (i === ROUND.length) return as
-  }
-  if (ways.length >= WAYS.round) ways.shift()
-  const whole: Whole = { seed: mapSeed, stood: now.slice(), seen: new Uint8Array(ROUND.length) }
-  ways.push(whole)
-  return whole
-}
-/** Whether a square is seen from a platform whose ground was read: traced where nobody has yet with the same between them. `as`: the park as it is looked at, where that is not the one that was read. */
-function isSeen({ park, stood }: Lookout, memory: Memory, spot: number, facing: number, look: number, as?: () => Seen): boolean {
-  const { between, on } = ROUND[look]!, key = (spot * ROUND.length + look) * (TURNS.length + 1) + facing
-  let ways = memory.squares.get(key)
-  if (!ways) memory.squares.set(key, (ways = []))
+/** Whether a square is seen from a platform: traced where nobody has yet with the same between them. `as`: the park as it is looked at, where that is not the one that stands there. */
+function isSeen(from: Lookout, memory: Memory, spot: number, facing: number, look: number, as?: () => Seen): boolean {
+  const { park, stood } = from, { mapSeed } = park, { between, on } = ROUND[look]!, key = (spot * ROUND.length + look) * (TURNS.length + 1) + facing
+  for (let i = 0; i < between.length; i++) standing(from, spot + between[i]!)
+  let ways = memory.get(key)
+  if (!ways) memory.set(key, (ways = []))
   for (const was of ways) {
-    let i = was.seed === park.mapSeed ? 0 : -1
+    let i = was.seed === mapSeed ? 0 : -1
     while (i >= 0 && i < between.length && was.stood[i] === stood[spot + between[i]!]) i++
     if (i === between.length) return was.seen
   }
-  if (ways.length >= WAYS.square) ways.shift()
+  if (ways.length >= WAYS) ways.shift()
   const seen = worksSeen(as?.() ?? park, eyesAt(spot, facing ? TURNS[facing - 1] : undefined), spot + on) > LOOKS.glimpse
-  ways.push({ seed: park.mapSeed, stood: Float64Array.from(between, (b) => stood[spot + b]!), seen })
+  ways.push({ seed: mapSeed, stood: Float64Array.from(between, (b) => stood[spot + b]!), seen })
   return seen
 }
 /** Whether a platform would see a lane that lay on this one free square within the unspoilt distance of it, and on no other that is free now. */
 export function wouldSee(from: Lookout, spot: number, turn: Turn, cell: number): boolean {
   const x = xOf(cell) - xOf(spot), y = yOf(cell) - yOf(spot), { park, stood, garden } = from
   if (Math.abs(x) > R || Math.abs(y) > R) return false
-  const look = LOOK_AT[(y + R) * SIDE + x + R]!
-  for (const b of ROUND[look]!.between) standing(from, spot + b)
-  const was = stood[cell]!
+  const look = LOOK_AT[(y + R) * SIDE + x + R]!, was = stood[cell]!
   stood[cell] = KIND.lane + (garden.trimmed.size ? 2 ** 20 * (garden.trimmed.get(cell)?.mark ?? 0) : 0)
   const seen = isSeen(from, memoryOf(garden), spot, TURNS.indexOf(turn) + 1, look, () => { const kind = park.kind.slice(); kind[cell] = KIND.lane; return { ...park, kind } })
   stood[cell] = was
@@ -154,8 +133,18 @@ export function wouldSee(from: Lookout, spot: number, turn: Turn, cell: number):
 }
 
 /** The cells within the unspoilt distance of `spot`, nearest first. */
-export const cellsRound = (spot: number): readonly number[] => (cellsOf[spot] ??= ROUND.map(({ x, y }) => cellOf(xOf(spot) + x, yOf(spot) + y)).filter((c) => c >= 0))
-const cellsOf: (readonly number[])[] = []
+export const cellsRound = (spot: number): readonly number[] => looksFrom(spot).cells
+/** Those on the site, and which look each is. */
+interface Looks { readonly cells: readonly number[]; readonly looks: readonly number[] }
+const looksAt: Looks[] = []
+function looksFrom(spot: number): Looks {
+  let out = looksAt[spot]
+  if (!out) {
+    const looks = ROUND.flatMap(({ x, y }, i) => (cellOf(xOf(spot) + x, yOf(spot) + y) < 0 ? [] : [i]))
+    looksAt[spot] = out = { looks, cells: looks.map((i) => spot + ROUND[i]!.on) }
+  }
+  return out
+}
 
 /**
  * R289: of the works within the unspoilt distance of a platform, those its guests see, nearest first: a hedge, a wall, a
@@ -163,18 +152,13 @@ const cellsOf: (readonly number[])[] = []
  * `among`: only of the squares marked there.
  */
 export function worksInView(from: Lookout, spot: number, turn?: Turn, among?: Uint8Array): number[] {
-  const out: number[] = [], facing = turn ? TURNS.indexOf(turn) + 1 : 0
+  const out: number[] = []
   if (spot < 0) return out
-  const x0 = xOf(spot), y0 = yOf(spot)
-  let whole: Whole | null = null, memory: Memory | null = null
-  for (let i = 0; i < ROUND.length; i++) {
-    const { x, y, on } = ROUND[i]!
-    if (cellOf(x0 + x, y0 + y) < 0 || (among && !among[spot + on]) || !isWorks(from, spot + on)) continue
-    if (from.park.sightlines) {
-      if (!whole || !memory) whole = wholeAt(from, (memory = memoryOf(from.garden)), spot, facing)
-      if ((whole.seen[i] ||= isSeen(from, memory, spot, facing, i) ? 1 : 2) !== 1) continue
-    }
-    out.push(spot + on)
+  const { cells, looks } = looksFrom(spot), facing = turn ? TURNS.indexOf(turn) + 1 : 0, open = !from.park.sightlines
+  let memory: Memory | null = null
+  for (let i = 0; i < cells.length; i++) {
+    const c = cells[i]!
+    if ((!among || among[c]) && isWorks(from, c) && (open || isSeen(from, (memory ??= memoryOf(from.garden)), spot, facing, looks[i]!))) out.push(c)
   }
   return out
 }
