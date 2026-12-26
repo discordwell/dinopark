@@ -291,7 +291,7 @@ export function landColliders(level: BreachLevel, land: LandLevel): Collider[] {
       const y = foot(s.at), rise = standLies((x, z) => foot({ x, z }), s)
       standBodies(s).flatMap((p) => lengthsOf(p.shape, rise).map((shape) => ({ ...p, shape }))).forEach((p, i) => {
         const mid = middleOf(p.shape), by = y + rise(mid.x, mid.z), top = p.to ?? s.top
-        out.push(body(i === 0 ? s.id : `${s.id}#${p.name ?? ''}${i}`, p.shape, s.at, top, top > 0 ? { band: { from: by + (p.from ?? -0.5), to: by + top }, ...(s.kind === 'bed' && s.look === undefined ? { top: by + BED_RIM } : {}) } : {}))
+        out.push(body(i === 0 ? s.id : `${s.id}#${p.name ?? ''}${i}`, p.shape, s.at, top, top > 0 ? { band: { from: by + (p.from ?? -0.5), to: by + top }, ...(p.through === true ? { blocksSight: false } : {}), ...(s.kind === 'bed' && s.look === undefined ? { top: by + BED_RIM } : {}) } : {}))
       })
     }
   }
@@ -303,6 +303,9 @@ export function landColliders(level: BreachLevel, land: LandLevel): Collider[] {
       const inward = scale({ x: r.b.x - r.a.x, z: r.b.z - r.a.z }, Math.min(0.49, (r.half - 0.1) / distance(r.a, r.b)))
       out.push(body(r.id, { kind: 'wall', a: add(r.a, inward), b: add(r.b, scale(inward, -1)), thickness: r.half * 2 }, mid, r.top))
     }
+    // R386: where a road's land ends.
+    if (r.kind === 'crag') out.push(body(r.id, { kind: 'wall', a: r.a, b: r.b, thickness: r.half * 2 }, mid, r.top))
+    if (r.kind === 'wire' || r.kind === 'deep') out.push(body(r.id, { kind: 'wall', a: r.a, b: r.b, thickness: r.half * 2 }, mid, r.top, { blocksSight: false }))
     if (r.kind === 'rail') out.push(post(`${r.id}:a`, r.a, 0.18), post(`${r.id}:b`, r.b, 0.18))
     if (r.kind === 'slip') out.push(body(r.id, { kind: 'wall', a: r.a, b: r.b, thickness: 0.2 }, mid, r.top, { blocksSight: false, lets: 'person' }))
   }
