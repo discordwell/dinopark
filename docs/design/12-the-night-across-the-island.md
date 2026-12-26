@@ -203,6 +203,11 @@ It is the game's own big night since 2026-12-24 (candidate 138): a stranger, far
   land, `src/core/breach/townRoad.ts` says what comes when, `src/core/view/townView.ts` and `src/game/scene/town.ts` show it. It waits for him: the first window is lit when the dark is over and he looks that way. `tools/look/town-frames.ts` photographs any
   moment of it, with all of his men, one dead or none, and writes states to be played from.
 - **His ring on the island's sheet** (R386; `src/core/paper/onIsle.ts`): the whole of a road's ground is laid on the sheet by one map that takes every arm to its printed way, so the ring goes off a road as fast as along it.
+- **By the pen of an animal he is fond of** (R389; `src/core/journey/loved.ts` says which, `src/core/breach/atHome.ts` what it does, `src/core/data/atHome.ts` has every number; `tools/play/homes.ts` stands him by each): he stands there quietly for
+  some five seconds and hears it, two more and it comes. `whereIs` is the one place that says where an animal of his is tonight: at home, brought in to a stall, out at the head of a pack, out as the area's large one, out by itself, away since the day, or dead.
+- **The feeding deck by every pen** (R389; `src/core/breach/decks.ts`) is climbed, by him and by what hunts him. Every deck has its planks and its stair as floors (`BreachLevel.decks`). `tools/play/dead.ts` asks every drawn thing with a handle, a lid or a stair
+  whether it answers.
+- **His men are heard of** (R389; `src/core/breach/menHeard.ts`, `MEN_HEARD`) before the first of them has come for him.
 - **The paper's back** is the island. On a road it is what comes up; in an area, one turn of the wheel towards him at arm's length turns it over.
 
 Not built: the mount; a halt in place of the visitor centre by a later area's gate; a bridge that is out as what stops a jeep (it is drawn); the coaster's train off its brake.

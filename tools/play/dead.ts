@@ -28,7 +28,7 @@ import { breachScenery } from '../../src/core/view/firstPersonView.ts'
 /** What each shows: a stair from `foot`, up along `up`, in the thing's own frame; or something for a hand. */
 const SHOWS: Readonly<Record<string, 'hand' | { readonly foot: readonly [number, number]; readonly up: readonly [number, number]; readonly high: number }>> = {
   'platform.deck': { foot: [6.6, -1.56], up: [-1, 0], high: 2.5 },
-  'prop.crate': 'hand', 'prop.ices': 'hand', 'prop.jeep': 'hand', 'gate.pen': 'hand', 'garden.stall': 'hand', 'building.yard': 'hand', 'building.lab': 'hand', 'building.visitor-center': 'hand',
+  'prop.bin': 'hand', 'prop.crate': 'hand', 'prop.ices': 'hand', 'prop.jeep': 'hand', 'gate.pen': 'hand', 'garden.stall': 'hand', 'building.yard': 'hand',
 }
 const args = process.argv.slice(2), all = args.includes('--all'), seeds = args.filter((a) => !a.startsWith('--'))
 const SKIP = /^(plant|fence|ground|animal|fx|person|platform\.viewing)\b|^prop\.(flags|flowerbed|print|spoor|carcass)/

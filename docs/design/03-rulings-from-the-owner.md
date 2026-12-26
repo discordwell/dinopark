@@ -841,6 +841,15 @@ from the jeep before he has to choose. A light has something at it, or it is dar
 stands at the wall. And every pair that hunts has a way of its own, after its bite and after one of the two has fallen, and keeps it for as long as it lives; none of it shortens the time in which no bite lands, and all of it is heard:
 that stillness works, and that he can hear why, no change may touch. Undo: `LAND_ENDS`, `WILD`, `AT_LIGHTS`, `TEMPERS` each by itself (src/core/data/wild.ts, journey.ts, prowl.ts).
 
+**R389. What nobody asks of him is answered.** The coordinating session's (2026-12-26, `home/unasked`), reversible. A playtester (day-4) lit the lamp over a crying young one: "Now I know I can be kind in here as well, and the game does
+not tell me so, it lets me find it." The same player stood with his hand on the gate of his own tyrannosaur, fired a round to call it, and "Did not see him. PAID AND REGRETTED, a little." So: in every area of the night there is one
+thing he can do for an animal that nobody asks of him, points to, counts or pays; the animal answers it, and nothing else does. And whoever stands quietly for some seconds by the pen of an animal he has named, painted, bred, brought
+over, built a tower or a deck for or cut in stone, finds it, or what is true of it tonight: one at home gets up and comes to the fence to him; one that is out answers from where it is and comes to look, and one that hunts comes as a
+hunter does; one that got away by day, or is dead, answers nothing. Where it is not at home its round lies trodden inside the fence. It need not be safe, and nothing in the night becomes easier by any of it but what would in truth.
+What is drawn does something, or is not drawn so: the stair of the feeding deck by every pen is climbed, and from up there one sees over the fence; an empty first-aid box shows the room no cross. And between the roll call and the first of
+his men who comes, one of them is heard of now and then where it is quiet (far-8, four sittings running: "still silent since 1:14. I miss them"): "Reyes. Still here.", the recorded line, three at the most, each another man, none of them
+dead. Undo: `AT_HOME.still.hears` and `comes` Infinity; `withDecks` as given; `MEN_HEARD.after` empty.
+
 **R377. After the last siren they are all going, one way.** The coordinating session's (2026-12-26, `home/tide`), reversible; a playtester who walked the whole night: "more than three minutes, tunnel and park, with no
 animal at all, when it should have been the height of the night". Nobody comes to the wheel, as R371 has it. As the note stands, he below, all that hunts in that area and is not kept in a pen is gone from it, its
 tyrannosaurus too. From the lid to the area's gate and on the road to the town he hears them far off, one calling and another answering, each time farther on the way they went, a heavy one among them now and then, and walks in
