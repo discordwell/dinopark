@@ -248,7 +248,8 @@ function grate(press: ConstructorParameters<typeof Cut>[0]) {
   still.box('#8d763f', 0, 1.06, G.hand.out - 0.05, 0.16, 0.24, 0.1)
   still.box('#d9b768', 0, 1.13, G.hand.out + 0.03, 0.3, 0.05, 0.05)
   for (let i = 0; i < 13; i++) chain.box(i % 2 ? '#8b9296' : '#5e666b', 0, 1.25 + i * 0.3, G.hand.out, i % 2 ? 0.035 : 0.06, 0.24, i % 2 ? 0.06 : 0.035)
-  root.add(still.finish(), chain.finish())
+  const links = chain.finish()
+  root.add(still.finish(), links)
   // The neck, nine metres of it, laid along Z and stood up; its head by itself, on the end of it.
   const neck = new Cut(press), skull = new Cut(press), blue = press.night ? '#2f7fae' : '#258cf6', dim = '#29428a', pale = '#b9c6b4'
   neck.surface = skull.surface = tile.hide
@@ -262,7 +263,7 @@ function grate(press: ConstructorParameters<typeof Cut>[0]) {
   return instance(root, { hold: 1, on: 60 }, (clip, t) => {
     const at = clip === 'hold' ? clamp(t) : 1, falls = clip === 'hold' ? 0.42 * at * at : 0.42 + 0.58 * smooth(t / 0.7)
     for (const { leaf, s } of leaves) leaf.rotation.z = s * (PI / 2 - 0.08) * falls
-    root.children[3]!.position.y = clip === 'hold' ? (at * 7) % 0.6 : 0.3
+    links.position.y = clip === 'hold' ? (at * 7) % 0.6 : 0.3
     its.visible = clip === 'on' && t > G.comes && t < G.gone
     if (!its.visible) return
     const down = smooth((t - G.comes) / (G.there - G.comes)) * (1 - smooth((t - G.goes) / (G.gone - G.goes))), up = smooth((t - G.looks) / 1.4) * (1 - smooth((t - G.drinks + 1.6) / 1.4)), sips = 0.035 * Math.sin((t * 2 * PI) / 2.3)

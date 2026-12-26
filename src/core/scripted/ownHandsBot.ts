@@ -9,8 +9,9 @@ import type { BreachLevel, LevelRelay } from '../../contract/level.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import { AIM, REVOLVER } from '../data/ownHands.ts'
 import { doorstepOf, levelColliders } from '../../level/geometry.ts'
+import { hutStep, turnOfHut } from '../../level/hutTurn.ts'
 import { lineOfSight } from '../geom/ray.ts'
-import { distance, sub, type Vec2 } from '../geom/vec2.ts'
+import { add, distance, scale, sub, type Vec2 } from '../geom/vec2.ts'
 import { moveCircle } from '../geom/move.ts'
 import { PLAYER } from '../data/breach.ts'
 import * as exact from '../geom/exactMath.ts'
@@ -71,9 +72,10 @@ export function errandOf(level: BreachLevel, b: BreachState, shunned: readonly s
     .sort((x, y) => distance(x.p, you) - distance(y.p, you))[0]
   if (box !== undefined) {
     // It hangs straight in from the door; the grid knows a hut as solid (geometry.ts outOfHut), so he goes to the doorstep and then in.
-    const before = { x: box.p.x, z: box.p.z + 1 }
+    const out = outOf(level, box.cell), before = add(box.p, out)
     const step = doorstepOf(level, before) ?? before
-    const inLine = Math.abs(you.x - step.x) < 0.45 && you.z <= step.z + 0.6 && you.z > box.p.z
+    const off = sub(you, step), deep = off.x * out.x + off.z * out.z
+    const inLine = Math.abs(off.x * out.z - off.z * out.x) < 0.45 && deep <= 0.6 && (you.x - box.p.x) * out.x + (you.z - box.p.z) * out.z > 0
     return { key: `aid:${box.cell}`, stand: inLine ? before : step, at: box.p }
   }
   const room = rackRoom(b)
@@ -84,8 +86,12 @@ export function errandOf(level: BreachLevel, b: BreachState, shunned: readonly s
     // Standing on a station's ground it has come for them, however wide the ground is.
     .filter((s) => b.player.inside === s.cell || distance(s.p, you) <= HANDS_BOT.lockerMetres)
     .sort((x, y) => distance(x.p, you) - distance(y.p, you))[0]
-  return locker === undefined ? null : { key: `rack:${locker.cell}`, stand: { x: locker.p.x, z: locker.p.z + deep / 2 + 0.8 }, at: { x: locker.p.x, z: locker.p.z + deep / 2 } }
+  if (locker === undefined) return null
+  const out = outOf(level, locker.cell)
+  return { key: `rack:${locker.cell}`, stand: add(locker.p, scale(out, deep / 2 + 0.8)), at: add(locker.p, scale(out, deep / 2)) }
 }
+/** A step the way a hut's open side looks (level/hutTurn.ts). */
+const outOf = (level: BreachLevel, cell: SiteCell): Vec2 => hutStep(turnOfHut(level, cell), 0, 1)
 
 /** Whether `to` is a few steps off with nothing in the way: then one walks straight to it. */
 export function straightTo(level: BreachLevel, b: BreachState, to: Vec2): boolean {
