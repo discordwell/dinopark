@@ -301,6 +301,8 @@ function trainDays(run: TrackRun, trains: number): readonly TrainDay[] {
 }
 /** The tick of the rides' day at which the last of them sets out: nobody gets on after it. */
 export const lastOut = (run: TrackRun, trains: number): number => Math.max(...trainDays(run, trains).map((d) => d.from + (d.rounds - 1) * roundOf(run) + COASTER_RUN.standTicks))
+/** Which of them that is. */
+export const lastTrain = (run: TrackRun, trains: number): number => { const out = trainDays(run, trains).map((d) => d.from + (d.rounds - 1) * roundOf(run)); return out.indexOf(Math.max(...out)) }
 /** Rounds all of them go in a day. */
 export const roundsADay = (run: TrackRun, trains: number): number => trainDays(run, trains).reduce((n, d) => n + d.rounds, 0)
 

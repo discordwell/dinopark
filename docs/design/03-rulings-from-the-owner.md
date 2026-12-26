@@ -883,6 +883,10 @@ the sky, $4M the ride; with nothing on it, it is the goodbye that costs nothing,
 day. The evening goes slower than the clock (one minute to two and a half at the first speed), the panels step aside, and its photograph is the one he leaves with and hangs on the hotel's wall on the island. Of 24 zoos
 that wait with $119M (63 to 166), half of it costs $22M and all of it $54M (43 to 60); a seventh comes back in guests and by the council; they land with $237M and $209M in place of $256M (`tools/play/goodbyes.ts`).
 Undo: `LAST_DAY.from` 99 (then `sayGoodbye` wants its button again).
+Watched and heard on 2026-12-26 (`home/evening`), when it had been seen on stills alone: the way goes where nothing stands before it and toward whoever looks (`walkWay.ts`, `hiddenAt`), the view waits for them
+where they are seen best, comes with the last of them to its stand and travels without a jolt (`lineFocus`, `gfx/rigs/follow.ts`); it is evening from the first step on, and light makes what it falls on brighter
+in its own colours in place of white (`LIT_UP`); the rockets of the end open in the picture; it has a waltz of its own that ends as the photograph is taken (`core/data/eveningTune.ts`), and the zoo's tune, the
+stations' and the till are silent for it; the photograph is held up through the night, and the panels and the next letter come with the morning.
 
 **R373. What he builds is worth something, also to one who knows every rule.** The coordinating session's (2026-12-25, `home/worth`), reversible; for the owner's "the 'build' game needs to have a lot of depth to it" and
 what a player who knew the rules had measured (`docs/play/wise-1`): after the zoo's last ask waiting beat everything. The Ministry's letter opens itself after one day. The island council's money goes by the zoo's best day,
