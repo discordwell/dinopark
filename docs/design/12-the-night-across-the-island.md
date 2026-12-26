@@ -186,6 +186,8 @@ It is the game's own big night since 2026-12-24 (candidate 138): a stranger, far
   as high as an area's night has them; from more than 230 m off no lower to the eye than from there, up to 2.2 times.
 - **The keepers' trolley** (R384; `src/core/breach/trolley.ts`, `src/core/data/trolley.ts`, `src/core/view/trolleyView.ts`): on rails in every tunnel of 130 m and more. Its place is metres along the tunnel, as everything below is; the rails go
   round a corner in a curve and end short of one that is within 8 m of the door or the ladder. What happens on a ride is laid with it as he comes in (`happens`), and what a night has had is in `rooms.below.rode`, carried from area to area.
+- **The first passage's door** (`OPENING_HUNT.door`; `src/core/breach/openingHunter.ts`): the raptor is in the doorway no sooner than 2.7 s after he is, growls first, and then a leaf not yet over half shut is flung back.
+- **A hall's doors** (`src/core/breach/roomDoors.ts` `doorsLeft`): each goes up by itself the first time he comes to it and stays up for the night, but for the one whose bolt goes home behind him (R371).
 - **His death** (R385; `src/core/breach/taken.ts`, `src/core/view/takenView.ts`): thrown on his back, he sees who took him over him for two seconds, each kind in its own way; then black, on the sound of it, and only then where he wakes.
 - **What crouches is heard to its spring** (R385; `src/game/sound/tells.ts`): the snap is the leap, whoever of a pair it is and whatever he fired a moment ago.
 - **What a crate still holds** (`src/core/breach/crates.ts`) is settled as he first comes near it, by what he carries, and stays so for that night.
