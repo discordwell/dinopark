@@ -83,7 +83,13 @@ export interface Laying {
 }
 
 /** A battery lamp left burning by a pushchair on its side; a set somebody left playing; a flare that has just been lit; a balloon under the one lamp that stands alone. */
-export type FindKind = 'lamp' | 'radio' | 'flare' | 'balloon'
+export type FindKind = 'lamp' | 'radio' | 'flare' | 'balloon' | StillKind | 'brood'
+/**
+ * R386: what lies at a light out by a road of the night (src/core/journey/atLights.ts): something somebody left a minute ago, still going, that stops as he comes to it; and `brood`: small ones asleep in the
+ * warmth under it, who run.
+ */
+export const STILL_KINDS = ['bicycle', 'kettle', 'swing', 'telephone', 'raincoat', 'telescope', 'easel', 'gramophone', 'tap', 'kite'] as const
+export type StillKind = (typeof STILL_KINDS)[number]
 export interface Find {
   readonly kind: FindKind
   readonly at: Vec2

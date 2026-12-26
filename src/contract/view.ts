@@ -27,6 +27,7 @@ import type { IslePaper, ParkPaper } from './paper.ts'
 import type { Gun, MapNightView, WayView } from './way.ts'
 import type { LampedMark } from '../core/data/journey.ts'
 import type { WildLamp } from '../core/data/wild.ts'
+import type { StillKind } from './journey.ts'
 import type { Skyline } from './journey.ts'
 
 export interface Vec3 {
@@ -178,6 +179,8 @@ export type SoundName =
   | 'jeep.bell' | 'jeep.door' | 'jeep.fits' | 'jeep.dead' | 'jeep.ticks' | 'jeep.starter' | 'jeep.coughs' | 'jeep.catches' | 'jeep.idles' | 'jeep.rolls' | 'jeep.drives' | 'jeep.brakes' | 'jeep.stops' | 'jeep.cools' | 'jeep.struck' | 'jeep.glass' | 'jeep.bites' | 'jeep.verge' | 'jeep.horn'
   // R343: what is set where an area's ways are emptiest.
   | 'find.tune' | 'find.dies' | 'find.flare' | 'find.lets'
+  // R386: what somebody left a minute ago under a lamp by the road, going on; and the moment it stops.
+  | `still.${StillKind}` | 'still.stops'
   // R355: past the town's gate, the houses' shutters and a door; and behind it what he left there.
   | 'town.shutter' | 'town.door' | 'gate.scrapes' | 'gate.leans'
   // R354: an area's own keepers' hall: what it sounds like by itself, the thing done by hand in it, what is small in it, what gathers over it; and what happens once in a tunnel.

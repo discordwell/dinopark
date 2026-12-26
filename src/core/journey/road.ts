@@ -45,6 +45,8 @@ import { countryOf, endsOf, roadLand, type Kept } from './roadLand.ts'
 import { layJeeps } from './roadJeeps.ts'
 import { roadside } from './roadside.ts'
 import { layMarks } from './roadMarks.ts'
+import { atLights } from './atLights.ts'
+import { setDown } from './finds.ts'
 import { tideOnRoad } from './tide.ts'
 import { layPosts } from './roadPosts.ts'
 import { feetOf, keptByTurns, layTurns } from './roadTurns.ts'
@@ -176,7 +178,9 @@ export function roadNight(spec: RoadSpec, from: Pick<BreachAct, 'version' | 'see
   const ends = endsOf(spec, lies, [...kept, ...jeeps.kept])
   const toTown = lies.ends.find((e) => e.to === 'town'), past = toTown === undefined || !TOWN_END.on ? undefined : townEnd(toTown)
   const bareLand = roadLand(spec, lies, [...kept, ...jeeps.kept, ...marks.map((k) => ({ at: k.at, radius: k.radius + 1.5 }))], ends, past, shut)
-  const land = roadside(spec, lies, { ...bareLand, stands: [...bareLand.stands, ...jeeps.stands, ...marks], things: [...bareLand.things, ...jeeps.things, ...posts.map((p, i) => ({ id: `sign:road:${i}`, asset: 'prop.sign.pip' as const, at: p.at, facing: 0 }))] }, middles)
+  const sided = roadside(spec, lies, { ...bareLand, stands: [...bareLand.stands, ...jeeps.stands, ...marks], things: [...bareLand.things, ...jeeps.things, ...posts.map((p, i) => ({ id: `sign:road:${i}`, asset: 'prop.sign.pip' as const, at: p.at, facing: 0 }))] }, middles)
+  // R386: a light one walks to has something at it, or it is dead.
+  const lights = atLights(spec, lies, ends, sided, [...kept, ...jeeps.kept]), land = lights.land
   const inside = (c: SiteCell): boolean => cellX(c) >= ROAD_LIES.cells.from && cellX(c) < ROAD_LIES.cells.to && cellY(c) >= ROAD_LIES.cells.top && cellY(c) < ROAD_LIES.cells.bottom
   const grid = park.terrain.map((_, i): CellKind => {
     const c = i as SiteCell
@@ -223,7 +227,7 @@ export function roadNight(spec: RoadSpec, from: Pick<BreachAct, 'version' | 'see
   // before the boxes, two with them).
   const doors = huts.map((c) => { const at = cellCentreWorld(c, M); return { x: at.x + STATION_DOOR.x, z: at.z + STATION_DOOR.z } })
   const clear = (c: SiteCell): boolean => { const at = cellCentreWorld(c, M); return doors.every((d) => { const [dx, dz] = [Math.max(0, Math.abs(d.x - at.x) - M / 2), Math.max(0, Math.abs(d.z - at.z) - M / 2)]; return dx * dx + dz * dz >= ROAD_LIFE.wild.offDoors * ROAD_LIFE.wild.offDoors }) }
-  const level: BreachLevel = tideOnRoad(withAid({ ...strayed, territories: strayed.territories.map((t) => ({ ...t, cells: t.cells.filter(clear) })) }))
+  const level: BreachLevel = setDown(tideOnRoad(withAid({ ...strayed, territories: strayed.territories.map((t) => ({ ...t, cells: t.cells.filter(clear) })) })), lights.finds)
   const actors = spawnActors(level)
   const tick = tickOf(0)
   const base = startBreach(park, from.risk, level)
@@ -234,7 +238,7 @@ export function roadNight(spec: RoadSpec, from: Pick<BreachAct, 'version' | 'see
   // Its hands and its look, and no printed map of its own: on a road the island's sheet is the one that comes up (R342).
   const act = withNoScreen({ version: from.version, act: 'breach', seed: from.seed, park, risk: from.risk, level, breach })
   const found = act.level.loose ?? []
-  const whole = { ...act.level, loose: [...found, ...jeeps.rounds.map((r, i) => ({ id: found.length + i, at: r.at, facing: i * 2.1, what: 'rounds' as const, rounds: r.n }))] }
+  const whole = { ...act.level, loose: [...found, ...[...jeeps.rounds, ...lights.rounds.map((at) => ({ at, n: 1 }))].map((r, i) => ({ id: found.length + i, at: r.at, facing: i * 2.1, what: 'rounds' as const, rounds: r.n }))] }
   return { ...act, level: whole, ground: printOf(whole) }
 }
 

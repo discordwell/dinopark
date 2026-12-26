@@ -3,7 +3,7 @@
  * under `BreachAct.journey`. Every number a [guess] until a tool or a player has tried it. Metres and seconds.
  */
 
-import type { Goal } from '../../contract/journey.ts'
+import type { FindKind, Goal, StillKind } from '../../contract/journey.ts'
 
 export const JOURNEY = {
   /** How many areas the night goes through at most, the landing among them ("up to four areas"). */
@@ -43,6 +43,21 @@ export const LEG_GATE = {
   armMetres: 26,
 } as const
 
+/** One number for each of the things that are still going (R386). */
+function still(n: number): Readonly<Record<StillKind, number>> { return { bicycle: n, kettle: n, swing: n, telephone: n, raincoat: n, telescope: n, easel: n, gramophone: n, tap: n, kite: n } }
+
+/**
+ * R386: what lies at the lights out by a road (src/core/journey/atLights.ts): so many of the things somebody left a minute ago; then broods of small ones, and one light with one round (R372 halved what lies on the roads); so far off
+ * what bears the lamp, tried in this order, with so much room about it. And how often each is heard, and from how far off (view/findsView.ts): the first of them is what leads him there.
+ */
+export const AT_LIGHTS = {
+  stills: 5, others: ['brood', 'rounds', 'brood'] as readonly (FindKind | 'rounds')[], off: [1.7, 2.3, 3, 3.8, 1.2], room: 1.4,
+  heard: {
+    bicycle: { every: 1.5, metres: 26 }, kettle: { every: 2.2, metres: 38 }, swing: { every: 2.7, metres: 40 }, telephone: { every: 2, metres: 30 }, raincoat: { every: 1.9, metres: 16 }, telescope: { every: 7.5, metres: 24 },
+    easel: { every: 0.9, metres: 18 }, gramophone: { every: 1.35, metres: 34 }, tap: { every: 1.1, metres: 28 }, kite: { every: 2.6, metres: 44 },
+  } as Readonly<Record<StillKind, { readonly every: number; readonly metres: number }>>,
+} as const
+
 /**
  * What is set where the ways of an area are emptiest (src/core/journey/finds.ts), after a playtester's four walks of over a minute with nothing in them. Each kind once a night.
  * `clear`: no nearer to anything that is something already, metres; `aside`: so far beside his way; `room`: with so much open ground round it, or where there is none so wide so much, looked for at so many places; `near`: he has come to it; `over`: how many seconds after that it is done.
@@ -54,10 +69,10 @@ export const FINDS = {
   aside: [5, 7, 9, 4, 11],
   room: [3.2, 1.9, 1.1],
   tries: 60,
-  near: { lamp: 4.5, radio: 4, flare: 6, balloon: 6 },
-  over: { lamp: 16, radio: 11, flare: 13, balloon: 0.7 },
+  near: { lamp: 4.5, radio: 4, flare: 6, balloon: 6, ...still(5), brood: 7.5 } as Readonly<Record<FindKind, number>>,
+  over: { lamp: 16, radio: 11, flare: 13, balloon: 0.7, ...still(1.6), brood: 4 } as Readonly<Record<FindKind, number>>,
   /** Rounds by the lamp's owner and by whoever lit the flare. */
-  rounds: { lamp: 3, radio: 0, flare: 2, balloon: 0 },
+  rounds: { lamp: 3, radio: 0, flare: 2, balloon: 0, ...still(0), brood: 0 } as Readonly<Record<FindKind, number>>,
   /** How far off each is heard. */
   heard: { radio: 62, flare: 34 },
 } as const
