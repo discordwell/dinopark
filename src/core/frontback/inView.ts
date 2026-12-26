@@ -18,6 +18,8 @@ const ROUND: readonly Look[] = Array.from({ length: SIDE * SIDE }, (_, at): Look
   for (let j = Math.min(0, y); j <= Math.max(0, y); j++) for (let i = Math.min(0, x); i <= Math.max(0, x); i++) between.push(j * W + i)
   return { x, y, on: y * W + x, between }
 }).sort((a, b) => far(a) - far(b) || a.on - b.on)
+/** Which of them a square is, by its row and its column among them. */
+const LOOK_AT = Array.from({ length: SIDE * SIDE }, (_, at) => ROUND.findIndex(({ x, y }) => x === (at % SIDE) - R && y === Math.floor(at / SIDE) - R))
 
 /** What stood between a platform and a square, and whether that was seen past it. */
 interface Kept { readonly seed: number; readonly stood: Float64Array; readonly seen: boolean }
@@ -58,10 +60,12 @@ function houseOn(park: Seen, id: number): number {
   const b = park.buildings.find((x) => x.id === id)
   return b ? HOUSES.length * (1 + b.corner) + HOUSES.indexOf(b.kind) : 2
 }
-/** Whether what stands there is works, as rules.ts worksMask has it. */
-function isWorks(stands: number): boolean {
-  const k = stands % 8, house = Math.floor(stands / 8) % 2 ** 17
-  return k === KIND.lane || k === KIND.under || (k === KIND.building && house >= HOUSES.length && FB_BUILDING[HOUSES[house % HOUSES.length]!].works)
+/** Whether what stands on a square is works, as rules.ts worksMask has it. */
+function isWorks(from: Lookout, cell: number): boolean {
+  const k = from.kind[cell]!
+  if (k !== KIND.building) return k === KIND.lane || k === KIND.under
+  const house = Math.floor(standing(from, cell) / 8) % 2 ** 17
+  return house >= HOUSES.length && FB_BUILDING[HOUSES[house % HOUSES.length]!].works
 }
 
 /** A ground as it is looked over: what stands on each square, as somebody asks; -1 where nobody has. One for all the platforms of it. */
@@ -138,8 +142,9 @@ function isSeen({ park, stood }: Lookout, memory: Memory, spot: number, facing: 
 }
 /** Whether a platform would see a lane that lay on this one free square within the unspoilt distance of it, and on no other that is free now. */
 export function wouldSee(from: Lookout, spot: number, turn: Turn, cell: number): boolean {
-  const look = ROUND.findIndex(({ on, x }) => spot + on === cell && xOf(spot) + x === xOf(cell)), { park, stood, garden } = from
-  if (look < 0) return false
+  const x = xOf(cell) - xOf(spot), y = yOf(cell) - yOf(spot), { park, stood, garden } = from
+  if (Math.abs(x) > R || Math.abs(y) > R) return false
+  const look = LOOK_AT[(y + R) * SIDE + x + R]!
   for (const b of ROUND[look]!.between) standing(from, spot + b)
   const was = stood[cell]!
   stood[cell] = KIND.lane + (garden.trimmed.size ? 2 ** 20 * (garden.trimmed.get(cell)?.mark ?? 0) : 0)
@@ -164,7 +169,7 @@ export function worksInView(from: Lookout, spot: number, turn?: Turn, among?: Ui
   let whole: Whole | null = null, memory: Memory | null = null
   for (let i = 0; i < ROUND.length; i++) {
     const { x, y, on } = ROUND[i]!
-    if (cellOf(x0 + x, y0 + y) < 0 || (among && !among[spot + on]) || !isWorks(standing(from, spot + on))) continue
+    if (cellOf(x0 + x, y0 + y) < 0 || (among && !among[spot + on]) || !isWorks(from, spot + on)) continue
     if (from.park.sightlines) {
       if (!whole || !memory) whole = wholeAt(from, (memory = memoryOf(from.garden)), spot, facing)
       if ((whole.seen[i] ||= isSeen(from, memory, spot, facing, i) ? 1 : 2) !== 1) continue
