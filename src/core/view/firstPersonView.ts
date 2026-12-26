@@ -898,7 +898,7 @@ export function noseClear(level: BreachLevel, a: Pick<Actor, 'at' | 'feet' | 'fa
 
 /** R377 (a player behind whose wall one went along, 7032 to 7038: "then it sounds like a machine stuck"): whether it gets on, by where it stood a quarter of a second ago. One that means to walk and is held by something treads no
  *  ground: it stands, and breathes. */
-const GETS_ON = 0.07
+const GETS_ON = 0.15
 function getsOn(b: Pick<BreachState, 'shotTrail'>, a: Actor): boolean {
   const was = b.shotTrail?.at(-1)?.[a.id]
   return was === undefined || b.shotTrail!.length < 4 || distance(was.at, a.at) > GETS_ON
