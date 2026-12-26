@@ -73,20 +73,22 @@ export function lookoutWith(was: Lookout, park: Lookout['park'], laid: readonly 
   for (const c of laid) { stood[c] = -1; for (const [i, j] of ARMS) { const n = cellOf(xOf(c) + i, yOf(c) + j); if (n >= 0) stood[n] = -1 } }
   return { park, kind: park.kind, terrain: was.terrain, stood, garden: was.garden }
 }
-const lookouts = new WeakMap<Uint8Array, Lookout>()
+interface LookoutKept { readonly park: Lookout['park']; readonly was: Lookout; readonly laid: readonly number[]; /** Worked out when somebody looks. */ out: Lookout | null }
+const lookouts = new WeakMap<Uint8Array, LookoutKept>()
 /** The lookout of a park that is done, kept with its ground; `laid`: worked out from that of the park it was before, where only these squares are laid anew and some of his garden may have gone. */
-export function keepLookout(park: Lookout['park'], was: Lookout, laid: readonly number[]): void {
+export function keepLookout(park: Lookout['park'], was: Lookout, laid: readonly number[]): void { lookouts.set(park.kind, { park, was, laid, out: null }) }
+function lookoutSince({ park, was, laid }: Pick<LookoutKept, 'park' | 'was' | 'laid'>): Lookout {
   const garden = gardenOf(park)
-  if (garden.whole !== was.garden.whole) return
+  if (garden.whole !== was.garden.whole) return lookoutOf(park)
   const { stood } = lookoutWith(was, park, laid)
   for (const c of garden.trimmed.keys()) stood[c] = -1
   for (const c of was.garden.trimmed.keys()) stood[c] = -1
-  lookouts.set(park.kind, { park, kind: park.kind, terrain: park.terrain, stood, garden })
+  return { park, kind: park.kind, terrain: park.terrain, stood, garden }
 }
 /** That one, or one nobody has looked from yet. */
 export function lookoutFor(park: Lookout['park']): Lookout {
   const had = lookouts.get(park.kind), as = had?.park
-  return had && as && as.owner === park.owner && as.terrain === park.terrain && as.decor === park.decor && as.lines === park.lines && as.coasters === park.coasters && as.mapSeed === park.mapSeed && as.sightlines === park.sightlines ? had : lookoutOf(park)
+  return had && as && as.owner === park.owner && as.terrain === park.terrain && as.decor === park.decor && as.lines === park.lines && as.coasters === park.coasters && as.mapSeed === park.mapSeed && as.sightlines === park.sightlines ? (had.out ??= lookoutSince(had)) : lookoutOf(park)
 }
 /** What stands on some squares, as numbers that differ where it does. */
 export function standsOver(from: Lookout, cells: ArrayLike<number>): Float64Array {

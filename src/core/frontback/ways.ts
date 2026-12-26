@@ -18,11 +18,10 @@ export interface Field {
 
 const heapD = new Float64Array(N * 4)
 const heapI = new Int32Array(N * 4)
-const enterM = new Float64Array(N)
 
-/** What entering each cell costs a route of `mode`, Infinity where it cannot go. One array for whoever asks last. */
+/** What entering each cell costs a route of `mode`, Infinity where it cannot go. */
 export function enterCosts(park: Pick<FbPark, 'kind' | 'terrain'> & ParcelOf, mode: Mode): Float64Array {
-  const { kind, terrain } = park, maxX = maxXOf(park), prices = LAY[mode], own = mode === 'path' ? KIND.path : KIND.lane
+  const enterM = new Float64Array(N), { kind, terrain } = park, maxX = maxXOf(park), prices = LAY[mode], own = mode === 'path' ? KIND.path : KIND.lane
   for (let c = 0, x = 0; c < N; c++, x = x === W - 1 ? 0 : x + 1) {
     const k = kind[c]!, t = terrain[c]
     enterM[c] = x > maxX || t === 'ridge' || isSolid(k) ? Infinity
@@ -61,19 +60,19 @@ export function fieldOf(park: Laying, mode: Mode): Field {
   return field
 }
 const scratch = { dist: new Float64Array(N), prev: new Int32Array(N) }, scratchRank = new Float64Array(N)
-/** The cheapest route to one cell: the one `fieldOf` has there, looked for no further than that. */
-export function wayTo(park: Laying, mode: Mode, target: number, shy: Shy | null = null): Way | null {
+/** The cheapest route to one cell: the one `fieldOf` has there, looked for no further than that. `costs`: `enterCosts` of the same ground, for who asks more than once. */
+export function wayTo(park: Laying, mode: Mode, target: number, shy: Shy | null = null, costs?: Float64Array): Way | null {
   if (target < 0) return null
-  search(park, mode, shy, target, scratch, scratchRank)
+  search(park, mode, shy, target, scratch, scratchRank, costs)
   return routeTo(park, mode, scratch, target)
 }
 /** Fills a field; with `only`, as far as that one cell. */
-function search(park: Laying, mode: Mode, shy: Shy | null, only: number, { dist, prev }: Field, ranks: Float64Array): void {
+function search(park: Laying, mode: Mode, shy: Shy | null, only: number, { dist, prev }: Field, ranks: Float64Array, costs = enterCosts(park, mode)): void {
   dist.fill(Infinity)
   prev.fill(-1)
   // What a route is chosen by: its price, and what it would tear up. The same as `dist` where nothing is laid.
   const garden = gardened(park.decor), rank = garden || shy ? ranks.fill(Infinity) : dist
-  const costs = enterCosts(park, mode), roundM = GOES_ROUND_M[mode], shyCells = shy?.cells, shyM = shy?.m ?? 0
+  const roundM = GOES_ROUND_M[mode], shyCells = shy?.cells, shyM = shy?.m ?? 0
   // The nearest first, in a heap. Of two as near the heap says which comes first, and so by which of two ways as cheap a route goes: it is written out here, for the
   // assistant looks for hundreds of ways for one word (D217), and is not to be put in another order.
   let n = 0

@@ -166,17 +166,30 @@ export function cellsTo(home: Int16Array, front: number): number[] {
   return way.reverse()
 }
 /** The walk from the gate to a platform. `home`: path steps from the gate to every cell. */
-export function walkOf(park: FbPark, home: Int16Array, front: number): Walk {
-  if (!park.decor?.length || front < 0 || home[front]! < 0) return BARE_WALK
-  const along = alongOf(park), way = cellsTo(home, front)
-  let mask = 0, rests = 0, since = 0, lamps = 0
-  for (const c of way) {
-    mask |= along.worth[c]!
-    lamps += along.lamp[c]!
-    if (along.rest[c] && since >= SCENERY_DOES.restEvery) { rests++; since = 0 }
-    since++
+export const walkOf = (park: FbPark, home: Int16Array, front: number): Walk => walksOver(park, home)(front)
+/** The same for all the platforms of a park: they share most of their way, and each stretch is walked once (D217). */
+export function walksOver(park: FbPark, home: Int16Array): (front: number) => Walk {
+  if (!park.decor?.length) return () => BARE_WALK
+  const { worth, rest, lamp } = alongOf(park), known = new Uint8Array(N)
+  // As one stands on each stretch, come from the gate: what was worth seeing, how often one sat down, how long since then, the lamps, and the stretches so far.
+  const mask = new Uint8Array(N), rests = new Uint8Array(N), since = new Uint16Array(N), lamps = new Uint16Array(N), long = new Uint16Array(N), way: number[] = []
+  return (front) => {
+    if (front < 0 || home[front]! < 0) return BARE_WALK
+    let c = front
+    way.length = 0
+    while (c >= 0 && !known[c]) { way.push(c); c = nextCell(home, c, 0) }
+    for (let i = way.length - 1; i >= 0; i--) {
+      const at = way[i]!, had = c >= 0, sat = rest[at] === 1 && (had ? since[c]! : 0) >= SCENERY_DOES.restEvery
+      mask[at] = (had ? mask[c]! : 0) | worth[at]!
+      lamps[at] = (had ? lamps[c]! : 0) + lamp[at]!
+      rests[at] = (had ? rests[c]! : 0) + (sat ? 1 : 0)
+      since[at] = (sat || !had ? 0 : since[c]!) + 1
+      long[at] = (had ? long[c]! : 0) + 1
+      known[at] = 1
+      c = at
+    }
+    return { worth: SCENERY_DOES.worth.filter((w) => mask[front]! & bitOf(w)), rests: rests[front]!, lit: lamps[front]! >= long[front]! * SCENERY_DOES.litShare }
   }
-  return { worth: SCENERY_DOES.worth.filter((w) => mask & bitOf(w)), rests, lit: lamps >= way.length * SCENERY_DOES.litShare }
 }
 
 /** The middle of a pen's rail, in metres. */

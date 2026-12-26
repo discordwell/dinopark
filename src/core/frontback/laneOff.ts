@@ -68,9 +68,9 @@ const lastAt = new Int16Array(N), seers = new Int32Array(N), open = new Int16Arr
  * lane that lies there alone, for more of it hides none. For three places in four there is none, and to look for the one that would be best took most of the time (D217).
  * True where it is not known.
  */
-function betterWay(from: Lookout, fronts: readonly Front[], draft: Draft, target: number, than: { readonly mostM: number; readonly cuts: number; readonly lost: number }, his: Uint8Array, leastM: Float64Array): boolean {
+function betterWay(from: Lookout, fronts: readonly Front[], draft: Draft, target: number, than: { readonly mostM: number; readonly cuts: number; readonly lost: number }, his: Uint8Array, leastM: Float64Array, costs: Float64Array): boolean {
   if (fronts.length > 30) return true
-  const costs = enterCosts(draft, 'lane'), { kind } = draft
+  const { kind } = draft
   lastAt.fill(-1)
   seers.fill(-1)
   const seenBy = (c: number): number => {
@@ -121,14 +121,14 @@ export function laneOff(draft: Draft, standing: Standing, target: number, straig
   const by = (cells: readonly number[], far: number): boolean => fronts.some((f) => isBy(f, cells, far))
   // Most lanes take up nothing of his and come by nobody's front.
   if (!cuts(straight.cells) && !by(straight.cells, STARS.unspoiltCells)) return straight
-  const park: FbPark = { ...draft, pens: [...standing.pens], buildings: [...standing.buildings] }
+  const park: FbPark = { ...draft, pens: [...standing.pens], buildings: [...standing.buildings] }, costs = enterCosts(draft, 'lane')
   const fed = (cells: readonly number[]): number => {
     const steps = keeperSteps({ ...park, kind: withLane(park.kind, cells) })
     return park.pens.filter((p) => { const { back } = penEnds(p), n = back >= 0 ? steps[back]! : -1; return n >= 0 && n <= FB_SPECIES[p.species].reach }).length
   }
   const round = (): Way => {
     if (!cuts(straight.cells)) return straight
-    const route = wayTo(draft, 'lane', target, { cells: his, m: HIS.shyM })
+    const route = wayTo(draft, 'lane', target, { cells: his, m: HIS.shyM }, costs)
     return route && cuts(route.cells) < cuts(straight.cells) && route.priceM <= straight.priceM + HIS.dearerM && fed(route.cells) >= fed(straight.cells) ? route : straight
   }
   const plain = round()
@@ -151,7 +151,7 @@ export function laneOff(draft: Draft, standing: Standing, target: number, straig
   const plainLost = lost(plain.cells), most = Math.max(plain.priceM * DEARER.share, plain.priceM + DEARER.m)
   if (!plainLost) return plain
   const open = fronts.filter(clear)
-  if (!betterWay(from, open, draft, target, { mostM: most, cuts: cuts(plain.cells), lost: plainLost }, his, was?.leastM ?? FREE)) return plain
+  if (!betterWay(from, open, draft, target, { mostM: most, cuts: cuts(plain.cells), lost: plainLost }, his, was?.leastM ?? FREE, costs)) return plain
   // Whoever sees the lane where it ends sees it whichever way it comes: a square more of it hides nothing. Only under a walk it is seen by where it goes on.
   const must = park.kind[target] === KIND.free ? lost([target]) : 0
   if (must >= plainLost) return plain
@@ -165,7 +165,7 @@ export function laneOff(draft: Draft, standing: Standing, target: number, straig
   let best = plain, least = plainLost, last = plain
   for (const m of SHY_M) {
     if (least <= must) break
-    const route = wayTo(draft, 'lane', target, { cells: shy, m })
+    const route = wayTo(draft, 'lane', target, { cells: shy, m }, costs)
     // The same way again is no better.
     if (!route || route.priceM > most + 1e-9 || isSame(route.cells, plain.cells) || isSame(route.cells, last.cells)) continue
     last = route

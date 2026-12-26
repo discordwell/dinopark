@@ -4,7 +4,7 @@ import { reading } from '../frontback/hand.ts'
 import { stepsFrom } from '../frontback/ways.ts'
 import { cellsTo } from '../frontback/scenery.ts'
 import { SCENERY_DOES } from '../data/scenery.ts'
-import type { Lack } from '../frontback/rules.ts'
+import { stepsSeen, type Lack } from '../frontback/rules.ts'
 import type { Run } from './state.ts'
 import { RUN_DRAW, RUN_GUESTS } from '../data/running.ts'
 import { LINE_CARRIES } from '../data/gondola.ts'
@@ -80,7 +80,7 @@ export function stepsTo(park: FbPark, cell: number, onFoot = false): Int16Array 
   let of = fields.get(park.kind)
   if (!of) fields.set(park.kind, (of = new Map()))
   let f = of.get(cell)
-  if (!f) of.set(cell, (f = stepsFrom(park, [cell], isPath)))
+  if (!f) of.set(cell, (f = (cell === gateOf(park) ? stepsSeen(park) : undefined) ?? stepsFrom(park, [cell], isPath)))
   return f
 }
 
@@ -144,9 +144,9 @@ export const wordShare = (word: number): number => RUN_DRAW.least + (1 - RUN_DRA
 
 /** Guests a day the park draws once word has got round: what the stars promise, less what a long walk costs each pen. */
 export function drawsOf(park: FbPark): number {
-  const home = stepsTo(park, gateOf(park))
+  const sights = sightsOf(park), home = stepsTo(park, gateOf(park))
   let n = 0
-  for (const s of sightsOf(park)) n += s.guests * wordShare(reachShare(home[s.front]!, s))
+  for (const s of sights) n += s.guests * wordShare(reachShare(home[s.front]!, s))
   return n
 }
 /** The walk from the gate to a pen's platform, square by square and on foot all the way, gondola or none; none where no path leads there. */

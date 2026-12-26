@@ -14,7 +14,7 @@ import { readLines } from './line.ts'
 import * as exact from '../geom/exactMath.ts'
 import type { SceneryKind } from '../data/scenery.ts'
 import { lookoutFor, lookoutOf, worksInView } from './inView.ts'
-import { closeKinds, drawShare, walkOf, type Walk } from './scenery.ts'
+import { closeKinds, drawShare, walksOver, type Walk } from './scenery.ts'
 
 /** The round each star and the towers (R148; `scenes` in the code) come into force (04 5). */
 export const STAR_ROUND = { kept: 1, unspoilt: 2, scenes: TOWER.round } as const
@@ -259,11 +259,13 @@ function walkedOver({ kind, round, buildings }: FbPark): Pick<PensRead, 'steps' 
   const had = walked.get(kind)
   return had && had.round === round && had.buildings.length === buildings.length && had.buildings.every((b, i) => b === buildings[i]) ? had : undefined
 }
+/** Path steps from the visitor center's door, likewise. */
+export const stepsSeen = (park: FbPark): Int16Array | undefined => walkedOver(park)?.seenSet
 /** Lane steps from the yards once lanes exist, or null: as the pens were read by, where they were. */
 export const stepsFed = (park: FbPark): Int16Array | null => (park.round < STAR_ROUND.kept ? null : walkedOver(park)?.steps ?? keeperSteps(park))
 function readPens(park: FbPark, kept = false): PensRead {
   const { steps, seenSet } = waysOver(park, kept), minds = park.round >= STAR_ROUND.unspoilt
-  const from = kept ? lookoutFor(park) : lookoutOf(park), base = park.pens.map((pen) => {
+  const from = kept ? lookoutFor(park) : lookoutOf(park), walkTo = walksOver(park, seenSet), base = park.pens.map((pen) => {
     const { front, back } = penEnds(pen)
     const seen = front >= 0 && seenSet[front]! >= 0
     const ks = steps && back >= 0 ? steps[back]! : -1
@@ -272,7 +274,7 @@ function readPens(park: FbPark, kept = false): PensRead {
     const unspoilt = kept && minds && spoiledBy.length === 0
     const broken = park.broken.includes(pen.id)
     const stars = (broken || !seen ? 0 : !kept ? 1 : !unspoilt ? 2 : 3) as 0 | 1 | 2 | 3
-    return { pen, seen, kept, keeperSteps: ks, spoiledBy, unspoilt, stars, broken, walk: walkOf(park, seenSet, front), close: closeKinds(park, pen) }
+    return { pen, seen, kept, keeperSteps: ks, spoiledBy, unspoilt, stars, broken, walk: walkTo(front), close: closeKinds(park, pen) }
   })
   const count = new Map<SpeciesId, number>()
   const plain = base.map((b) => {
