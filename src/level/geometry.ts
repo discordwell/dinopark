@@ -22,7 +22,7 @@ import { createColliderSet, type ColliderSet } from '../core/geom/colliders.ts'
 import { buildNavGrid, type NavGrid } from '../core/geom/nav.ts'
 import type { Collider } from '../core/geom/shapes.ts'
 import type { Bounds, Vec2 } from '../core/geom/vec2.ts'
-import { hutBox, onHut } from './hutTurn.ts'
+import { hutBox, hutStep, onHut } from './hutTurn.ts'
 import { cellAt, cellCentreWorld, cellX, cellY } from '../core/ids.ts'
 import { gapBetween, networkCells, occupancy, penFacts } from '../core/park/facts.ts'
 import { buildingCells, neighbours, penCells } from '../core/park/footprint.ts'
@@ -483,7 +483,9 @@ export function buildGeometry(park: PublicPark, grid: readonly CellKind[], cellW
       }
       const w = assetSpec('station.security').size[0] as number
       const r = NIGHT_BODIES.regulation
-      wall(`signBoard:station:${s}`, onHut(c, turn, w - r.half + r.depth / 2, w / 2), onHut(c, turn, w + r.half - r.depth / 2, w / 2), r.depth, false)
+      // Summed in the order it always was, so that a night whose huts look south is the same to the bit (tools/level-pins.test.ts).
+      const at = onHut(c, turn, w, w / 2), by = hutStep(turn, 1, 0)
+      wall(`signBoard:station:${s}`, { x: at.x - r.half * by.x + (r.depth / 2) * by.x, z: at.z - r.half * by.z + (r.depth / 2) * by.z }, { x: at.x + r.half * by.x - (r.depth / 2) * by.x, z: at.z + r.half * by.z - (r.depth / 2) * by.z }, r.depth, false)
     }
   }
 

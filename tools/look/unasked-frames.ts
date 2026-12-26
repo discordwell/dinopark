@@ -64,7 +64,7 @@ async function stood(spec: string): Promise<BreachAct> {
   if (when === 'pipe') {
     const z = level.rooms!.findIndex((r) => r.hatches.some((h) => tunnelMetres(h) > 45)), hatch = level.rooms![z]!.hatches.findIndex((h) => tunnelMetres(h) > 45), h = level.rooms![z]!.hatches[hatch]!
     const below = { met: ['knock' as const], stood: [], at: hatch, things: [{ hatch, what: 'knock' as const, metres: 32, out: true, since: tickOf((b.tick as number) - 9 * TICK_HZ) }] }
-    const on = him(alongTunnel(h, 32).at, alongTunnel(h, 20).at, 1.3, h.pen), at = { ...on, breach: { ...on.breach, withYou: Number(side) === 1 ? [] : b.withYou, rooms: { ...on.breach.rooms!, below } } }, p = pipeIn(level, at.breach)!
+    const on = him(alongTunnel(h, 32).at, alongTunnel(h, 20).at, 1.3, h.pen), at = { ...on, breach: { ...on.breach, withYou: Number(side) === 1 ? [] : ([1, 3] as unknown as BreachState['withYou']), rooms: { ...on.breach.rooms!, below } } }, p = pipeIn(level, at.breach)!
     const q = { x: p.at.x + p.front.x * 1.3, z: p.at.z + p.front.z * 1.3 }, k = Number(far) - 1.3, way = alongTunnel(h, 32).dir, from = { x: q.x + way.x * k, z: q.z + way.z * k }
     const there = him(from, p.at, 1.2, h.pen)
     return { ...there, breach: { ...there.breach, withYou: at.breach.withYou, rooms: { ...there.breach.rooms!, below } } }

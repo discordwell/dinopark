@@ -214,10 +214,12 @@ function coat(press: ConstructorParameters<typeof Cut>[0]) {
   for (const [i, w] of [0.62, 0.6, 0.56].entries()) folded.box(i % 2 ? fold : cloth, 0, 0.035 + i * 0.055, 0, w, 0.055, 0.3)
   folded.box(lining, 0.12, 0.17, 0.02, 0.2, 0.012, 0.2)
   // Over its back from ground to ground, in seven strips along it, each a fold higher or lower than the last.
-  const arch = (x: number, k: number): [number, number, number] => { const a = PI * (0.06 + (0.88 * k) / 7), drop = 1 - 0.35 * Math.abs(x) - 0.03 * (Math.round(x * 10) % 2); return [x, 0.05 + 0.43 * drop * Math.sin(a), -0.27 * Math.cos(a)] }
-  for (let i = 0; i < 8; i++) for (let k = 0; k < 7; k++) { const [x0, x1] = [-0.44 + i * 0.11, -0.33 + i * 0.11]; over.quad((i + k) % 3 ? cloth : fold, arch(x0, k), arch(x0, k + 1), arch(x1, k + 1), arch(x1, k)); over.quad(lining, arch(x1, k), arch(x1, k + 1), arch(x0, k + 1), arch(x0, k)) }
+  const arch = (x: number, k: number): [number, number, number] => { const a = PI * (0.05 + (0.9 * k) / 7), drop = 1 - 0.3 * Math.abs(x) - 0.05 * (Math.round(x * 9) % 2 === 0 ? 0 : 1); return [x, 0.04 + 0.6 * drop * Math.sin(a), -0.3 * Math.cos(a)] }
+  // One way round it is cloth, with a fold down it here and there; the other way round nobody sees it.
+  for (let i = 0; i < 8; i++) for (let k = 0; k < 7; k++) { const [x0, x1] = [-0.44 + i * 0.11, -0.33 + i * 0.11]; over.quad(i % 3 === 1 ? fold : cloth, arch(x1, k), arch(x1, k + 1), arch(x0, k + 1), arch(x0, k)); over.quad(i % 3 === 1 ? fold : cloth, arch(x0, k), arch(x0, k + 1), arch(x1, k + 1), arch(x1, k)) }
+  // Its hem is turned at the neck, and shows what it is lined with.
+  for (let k = 0; k < 7; k++) { const [a, b] = [arch(0.44, k), arch(0.44, k + 1)]; over.beam(lining, a, b, 0.045, 0.03) }
   over.beam(cloth, [0.3, 0.3, 0.22], [0.42, 0.05, 0.3], 0.1, 0.07)
-  over.beam(lining, [0.44, 0.42, -0.12], [0.44, 0.42, 0.14], 0.07, 0.04)
   const lies = folded.finish(), laid = over.finish(false)
   root.add(lies, laid)
   return instance(root, { hold: 1, on: 60 }, (clip, t) => {
