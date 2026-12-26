@@ -7,6 +7,7 @@
 import {
   AREAS, BREED, HATCHERY, HEART, HOLD, LOAN, LOUD, NET, NURSERY, PEN, PLANES, RANGE, RATING, RESORT, RIDE, RIDES_GIVE, ROAD, type AreaId, type HeartId,
 } from '../data/areas.ts'
+import { SCENERY } from '../data/scenery.ts'
 import { FB_FENCE, FB_SPECIES } from '../data/frontBack.ts'
 import { isMixed } from '../data/coatMix.ts'
 import { along, bornCoat, statsOf, type Stats } from '../data/genes.ts'
@@ -17,7 +18,7 @@ import { coasterById, readCoastersAs } from '../frontback/coasterRead.ts'
 import { runFor } from '../frontback/coaster.ts'
 import { lineById, readLinesAs, ropeOf, samplesOf } from '../frontback/line.ts'
 import { readingOf, ridesOf } from '../frontback/rides.ts'
-import { N, buildingsOf, cellOf, cheb, isPath, penEnds, sideOf, squareCells, squareGap, xOf, yOf, type FbGround, type FbPen, type Turn } from '../frontback/park.ts'
+import { N, buildingsOf, cellOf, cheb, isPath, penEnds, sideOf, squareCells, squareGap, xOf, yOf, type FbGround, type FbPen, type Turn, type FbPark } from '../frontback/park.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import type { Lack, ParkReading } from '../frontback/rules.ts'
 import { asFirst, coatShare, isHunter, newLook, readBrood, type BroodReading } from './hatchery.ts'
@@ -301,6 +302,15 @@ function railOf(area: Area, brood: BroodReading, steps: Int16Array): RailRow[] {
   })
 }
 
+const plain = new WeakMap<FbPark, FbPark>()
+/** An area's site as its guests are counted: the pens' own things are for looks here (data/scenery.ts forLooks). */
+function withoutLooks(site: FbPark): FbPark {
+  if (!site.decor?.some((d) => SCENERY[d.kind].place === 'pen')) return site
+  let out = plain.get(site)
+  if (!out) plain.set(site, (out = { ...site, decor: site.decor.filter((d) => SCENERY[d.kind].place !== 'pen') }))
+  return out
+}
+
 /** `drawn`: the kind of the animal he wants, whose eggs the nurse keeps a place for; `breeds`: those he named; `got`: the animals he had drawn and has. */
 function readArea(area: Area, drawn: SpeciesId | null, breeds: readonly Breed[], got: Bred['got']) {
   const known = kept.get(area)
@@ -314,7 +324,7 @@ function readArea(area: Area, drawn: SpeciesId | null, breeds: readonly Breed[],
   const rides = ridesOf(area.site)
   // What a ride shows here, and who answers it, turns on what the site alone does not know: read first, so that everybody after has it.
   if (rides.length) { const about = lent(area); readLinesAs(area.site, about); readCoastersAs(area.site, about) }
-  const site = readSite(area.site)
+  const site = readSite(withoutLooks(area.site))
   const loud = loudCells(area)
   const { steps, door } = setsOut(area)
   const brood = readBrood(area, site, drawn), lay = new Set(brood?.pairs.filter((p) => p.lays).flatMap((p) => p.pens))

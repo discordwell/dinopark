@@ -16,7 +16,7 @@ import { REGULATION } from './regulation.ts'
  * click or a day does with these numbers unchanged. It and every table below make the rules' stamp
  * (stamp.ts) that a save carries.
  */
-export const FB_RULES_EDITION = 3
+export const FB_RULES_EDITION = 4
 
 /** The site is the present 30 by 20 grid (04 3.1). One cell on paper is 50 m, so 500 m is 10 cells. */
 export const FB_SITE = { width: 30, height: 20, cellPaperMetres: 50 } as const

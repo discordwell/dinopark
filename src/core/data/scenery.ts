@@ -74,6 +74,11 @@ export const PLATES: ReadonlySet<SceneryKind> = new Set<SceneryKind>(['bench', '
 export const PLATE_MAX = 44
 export const FURNITURE = ['rack', 'pool', 'shade', 'post'] as const satisfies readonly SceneryKind[]
 /**
+ * On the island a pen's own things cost nothing and are there for looks (D101). There all four of them, $0.9M, brought 0.7 of a guest and $53K a day, one part in two
+ * thousand of what the island takes (144 pens measured, 2026-12-26): "the small things of the zoo have become too small", and he left the new pens bare.
+ */
+export const forLooks = (park: { readonly about?: unknown }, kind: SceneryKind): boolean => park.about !== undefined && (FURNITURE as readonly SceneryKind[]).includes(kind)
+/**
  * Where each is set by the button that sets all four at a rail (frontback/furnish.ts), in this order: metres along the rail from its middle, and in from
  * it. What drinks looks over the pool at the people; the tree, the tallest, stands at the side. [guess] And after how many rails furnished by hand there is such a button.
  */

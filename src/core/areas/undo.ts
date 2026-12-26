@@ -8,7 +8,7 @@ import { TURNS, type Turn } from '../frontback/park.ts'
 import { areaAct, type AreaAct } from './acts.ts'
 import { wishesMet } from './day.ts'
 import { parted } from './names.ts'
-import { areaOf, withArea, type Isle } from './state.ts'
+import { areaOf, withArea, type Area, type Isle } from './state.ts'
 
 /** A click made while the clock stood, and the island before it. */
 export interface Done { readonly act: AreaAct; readonly before: Isle }
@@ -16,6 +16,32 @@ export interface Done { readonly act: AreaAct; readonly before: Isle }
 export interface Set { readonly area: HeartId; readonly id: number; readonly turn: Turn }
 /** The island as it would be, and the clicks that make it so. */
 export interface Undone { readonly isle: Isle; readonly done: readonly Done[] }
+
+/** What was done while the clock stood: at which tick, the clicks, and the island after the last. */
+export interface Stood { readonly tick: number; readonly clicks: readonly Done[]; readonly isle: Isle }
+/** What a moment of the clock may do to the island with a click of a moment ago still to be taken back: money, and who is here. */
+const GOES_ON: readonly (keyof Isle)[] = ['cashM', 'guests', 'most']
+/**
+ * The same clicks after the clock has gone on a little, for as long as a ride just built can be taken back (day-4, D137): what the time brought and took lies under each of them
+ * as well. Null where more has happened than that: a dawn, a letter, an animal out.
+ */
+export function goneOn(s: Stood, isle: Isle, tick: number): Stood | null {
+  if (isle === s.isle) return tick === s.tick ? s : { ...s, tick }
+  if ((Object.keys({ ...s.isle, ...isle }) as (keyof Isle)[]).some((k) => isle[k] !== s.isle[k] && !GOES_ON.includes(k) && k !== 'areas')) return null
+  // In an area only what lies on the lamps and grows in the yard goes on by the hour.
+  const grown = new Map<HeartId, Area['brood']>()
+  if (isle.areas !== s.isle.areas) for (const [i, a] of isle.areas.entries()) {
+    const was = s.isle.areas[i]
+    if (a === was) continue
+    if (was?.id !== a.id || !a.brood || !was.brood || (Object.keys({ ...was, ...a }) as (keyof Area)[]).some((k) => a[k] !== was[k] && k !== 'brood')) return null
+    grown.set(a.id, a.brood)
+  }
+  const m = isle.cashM - s.isle.cashM, under = (x: Isle): Isle => ({
+    ...x, cashM: x.cashM + m, guests: isle.guests, ...(isle.most === undefined ? {} : { most: isle.most }),
+    ...(grown.size ? { areas: x.areas.map((a) => (a.brood && grown.has(a.id) ? { ...a, brood: grown.get(a.id)! } : a)) } : {}),
+  })
+  return { tick, isle, clicks: s.clicks.map((d) => ({ act: d.act, before: under(d.before) })) }
+}
 
 /** The thing a click sets down, or moves; null for one that sets nothing with a front. */
 export function setBy({ act, before }: Done): Set | null {

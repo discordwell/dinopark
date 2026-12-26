@@ -227,6 +227,7 @@ const DIRECTIONS: readonly Spot[] = Array.from({ length: 24 }, (_, i) => {
 function goesHome(e: Escape, b: Beast): boolean {
   if (e.tick < ticks(18) || far(b.at, b.out) > HOME.metres) return false
   if (b.heard && e.tick - b.heard.tick < ticks(HOME.quiet) && far(b.heard.at, b.out) > HOME.metres) return false
+  b.homeFor = 'gate'
   setMood(e, b, 'in')
   return true
 }
@@ -309,7 +310,7 @@ function hunter(e: Escape, b: Beast): void {
       if (near.length && !(b.mood === 'show' && near[0]!.d > 34 && near[0]!.kind === 'men')) return hide(e, b, near)
     }
     // Fed, or tired of it, or with nobody left to hear, it walks home.
-    if (b.mood !== 'chase' && (e.tick > ticks(HUNTER.tires) || b.had >= HUNTER.sated || (e.tick > ticks(HUNTER.bores) && !b.heard && hum(e, b) === null))) { setMood(e, b, 'in'); return }
+    if (b.mood !== 'chase' && (e.tick > ticks(HUNTER.tires) || b.had >= HUNTER.sated || (e.tick > ticks(HUNTER.bores) && !b.heard && hum(e, b) === null))) { b.homeFor = e.tick > ticks(HUNTER.tires) || b.had >= HUNTER.sated ? 'enough' : 'nobody'; setMood(e, b, 'in'); return }
   }
   switch (b.mood) {
     case 'listen':
@@ -487,7 +488,7 @@ function tyrant(e: Escape, b: Beast): void {
   const think = e.tick >= b.thinkAt
   if (think) {
     b.thinkAt = e.tick + ticks(SENSES.thinks)
-    if (e.tick > ticks(TYRANT.tires) || b.had >= TYRANT.sated) { setMood(e, b, 'in'); return }
+    if (e.tick > ticks(TYRANT.tires) || b.had >= TYRANT.sated) { b.homeFor = 'enough'; setMood(e, b, 'in'); return }
     const t = threatsTo(e, b).filter((x) => (x.kind === 'men' && x.d < TYRANT.menM) || (x.kind === 'truck' && x.d < TYRANT.truckM))[0]
     if (t && (b.knows.get(-1 - t.unit.id)?.tick ?? -1e9) < e.tick - ticks(5)) {
       if (t.kind === 'men' || t.d < 26) {
@@ -547,7 +548,7 @@ function grazer(e: Escape, b: Beast): void {
       const round = e.guests.filter((g) => about(g) && far(g.at, b.at) < GRAZER.pressM)
       if (round.length >= GRAZER.pressed && e.rng.next() < GRAZER.pressChance * SENSES.thinks) return startle(e, b, round[Math.floor(e.rng.next() * round.length)]!.at)
     }
-    if (e.tick > ticks(GRAZER.tires)) { setMood(e, b, 'in'); return }
+    if (e.tick > ticks(GRAZER.tires)) { b.homeFor = 'enough'; setMood(e, b, 'in'); return }
   }
   switch (b.mood) {
     case 'startle':

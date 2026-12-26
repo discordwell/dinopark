@@ -778,6 +778,11 @@ the fence, and stands. It wants nothing; while he is by it no hunter sees him; i
 him go into an empty revolver by his own hands. And from a road he sees what he built, black on the sky or burning, each where it stands behind its area's gate; nothing is added and nothing hunts there. Undo, each by itself:
 `NameSpot.animal` left out in `nameSpots`; `lampIn` giving null; `RoadSpec.shut` left out in `roadFrom`; `N.from` 230 and `UP` 0 (`skyNames.ts`); `FILLS.on` false; `BreachLevel.skyline` left out in `legs.ts`.
 
+**R380. It says so, and in time.** The coordinating session's (2026-12-26, `home/plain`), reversible; for the owner's "I would like them to really want to continue". A player with a short temper was near closing the
+zoo twice, for orders refused with a noise and no word. Every press by day that is refused says why beside what was pressed and what would do instead; a button that can do nothing now says so before; what has no ground says so on its row
+with what would make some; a ride's own check asks all that the rules ask; nothing on a card moves under the pointer, and the map only from under a card, never with something in the hand; what other cabins do to who comes is said before
+they are paid for; and no letter asks him to undo what he has made his own: [`round-15/plain.md`](round-15/plain.md). Undo: there.
+
 **R378. An ask he can miss, and asks that want something else than guests.** The coordinating session's (2026-12-26, `home/asks`), reversible; for the owner's "I would like them to really want to continue". Of 389 letters
 on the island none was ever missed, and a fresh player had met each on the day it came ("they do not move me at all"). A letter that counts guests now asks, as it is opened, for more than are here, never less than it did (`ASK`,
 `src/core/areas/ask.ts`), in five days, and pays as much more; one missed by more than a tenth costs its money and a sentence. The good builder and the rich one miss about one in four, a first-timer one in ten. Beside it, one at a

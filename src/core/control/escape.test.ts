@@ -12,7 +12,7 @@ import { KEEPERS, LASTS, WILD } from '../data/control.ts'
 import { ORDER, caseOf, nextCase } from './cases.ts'
 import { commander, type Bent, type CommanderName } from './commanders.ts'
 import { giveOrder, playEscape, startEscape, stepEscape, takes } from './escape.ts'
-import { stopFor } from './crew.ts'
+import { aimsAt, stopFor } from './crew.ts'
 import { GROUND, clear, far, footing, lengthOf, middleOf, squareAt, wayTo } from './ground.ts'
 import { resultOf, type EscapeResult } from './result.ts'
 import { about, type CaseKind } from './state.ts'
@@ -185,6 +185,27 @@ describe('a small escape', () => {
     }
     expect(tried).toBeGreaterThan(3)
     expect(fired).toBe(tried)
+  })
+
+  // day-4, 2026-12-26 (D129): he never learned what makes a dart hit, nor why one grew calm and went home. The screen draws the one and says the other from these.
+  it('tells before a shot what it will be fired at and how that goes, and gives its reason to each that walks home by itself', () => {
+    let shots = 0, homes = 0
+    const hits = [0, 0, 0], of = [0, 0, 0]
+    for (const { park, c } of each(['hunter', 'runner', 'large'], LATE.slice(0, 4), [1, 2])) {
+      const e = startEscape(park, c), play = commander('good')
+      const was = new Map(e.beasts.map((b) => [b.id, b.mood]))
+      while (!e.over) {
+        for (const o of play(e)) giveOrder(e, o)
+        stepEscape(e)
+        for (const h of e.events) if (h.kind === 'shot') { shots++; of[h.gait]! += 1; if (h.hit) hits[h.gait]! += 1 }
+        for (const b of e.beasts) { if (b.mood === 'in' && was.get(b.id) !== 'in') { homes++; expect(b.homeFor, b.name).not.toBeNull() } was.set(b.id, b.mood) }
+        for (const u of e.units) { const at = aimsAt(e, u); if (at) { expect(at.chance).toBeGreaterThan(0); expect(at.chance).toBeLessThanOrEqual(1) } }
+      }
+    }
+    expect(shots).toBeGreaterThan(20)
+    expect(homes).toBeGreaterThan(0)
+    // One that stands is hit more often than one that runs.
+    expect(hits[0]! / Math.max(1, of[0]!)).toBeGreaterThan(hits[2]! / Math.max(1, of[2]!))
   })
 
   it('never kills a large animal', () => {

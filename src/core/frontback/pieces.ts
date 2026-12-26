@@ -7,7 +7,7 @@
  */
 import type { SpeciesId } from '../../contract/park.ts'
 import type { Genes } from '../data/genes.ts'
-import { SCENERY, SCENERY_SELLS, SPOT, type SceneryKind } from '../data/scenery.ts'
+import { SCENERY, SCENERY_SELLS, SPOT, forLooks, type SceneryKind } from '../data/scenery.ts'
 import { inGlassWay } from './tunnel.ts'
 import {
   H, KIND, TURNS, W, cellOf, doorOf, inParcel, isLane, isPath, penEnds, sideOf, xOf, yOf, type Cast, type Draft, type FbPark, type FbPen, type FbPiece, type Moment, type Turn,
@@ -219,7 +219,7 @@ export function refusedAt(park: Ground & Pick<FbPark, 'decor'>, p: Placed, but: 
 const NOBODY: ReadonlySet<number> = new Set()
 
 /** What taking a piece up brings back, $M. */
-export const worthM = (park: Pick<FbPark, 'day'>, p: FbPiece): number => (p.came ? 0 : SCENERY[p.kind].priceM * (p.day === park.day ? 1 : SCENERY_SELLS))
+export const worthM = (park: Pick<FbPark, 'day' | 'about'>, p: FbPiece): number => (p.came || forLooks(park, p.kind) ? 0 : SCENERY[p.kind].priceM * (p.day === park.day ? 1 : SCENERY_SELLS))
 
 /** What is never lost: a statue, and whatever has his own words on it. */
 export const isKept = (p: Pick<FbPiece, 'kind' | 'plate'>): boolean => p.kind === 'statue' || p.plate !== undefined

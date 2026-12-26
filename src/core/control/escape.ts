@@ -35,7 +35,7 @@ export function startEscape(park: FbPark, c: Case): Escape {
       id, pen: penId, name: pen.name, species: pen.species, wild, out: g.out, gate: g.gate, home: g.middle,
       at: g.out, face: { x: (g.out.x - g.middle.x) / d, y: (g.out.y - g.middle.y) / d }, pace: 0,
       mood: 'wake', until: ticks(wild.nature === 'runner' ? SENSES.bolts : SENSES.wakes) + id * 12, goal: null, way: [], wayFor: null, wayAt: 0,
-      heard: null, fright: null, nervousTo: 0, prey: -1, preyUnit: -1, preyAt: 0, knows: new Map(), bored: new Map(), nerve: 1, had: 0, put: 0, putAt: -1e9,
+      heard: null, fright: null, nervousTo: 0, prey: -1, preyUnit: -1, preyAt: 0, knows: new Map(), bored: new Map(), nerve: 1, had: 0, put: 0, putAt: -1e9, homeFor: null,
       darts: 0, rounds: 0, downAt: -1, wakesAt: 0, thinkAt: id * 2, seen: true, shown: g.out, shownAt: 0, callAt: ticks(6), fate: null, decoy: c.kind === 'pair' && id === 0, mark: g.out, marked: false,
     }
   })

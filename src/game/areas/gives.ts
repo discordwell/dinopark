@@ -1,0 +1,57 @@
+/**
+ * What a press gives away for good, and whether it is asked about first (day-4, D147: one click on "Sell" sold all 28 raptors of the open range; 62 guests a day
+ * became 6). More than one animal, or a thing worth more than a tenth of the purse, is asked about: by its own button where that has words for it, else in the box
+ * beside what was pressed (areasGame.ts doAct, builder/no.ts ask). So no press can give much away and ask nothing, those still to be made among them.
+ */
+import { NET, NURSERY, RESORT } from '../../core/data/areas.ts'
+import { HUNTER, PREY, isHunterKind, type HunterKind, type PreyKind } from '../../core/data/island.ts'
+import { FB_BUILDING, FB_SPECIES } from '../../core/data/frontBack.ts'
+import { animalPriceM, tryAct, type AreaAct } from '../../core/areas/acts.ts'
+import { areaOf, type Isle } from '../../core/areas/state.ts'
+import { LENT_M } from '../../core/areas/site.ts'
+import { ANIMAL_PLURAL } from './areasWords.ts'
+import { isMuch } from '../running/twice.ts'
+import { money } from '../builder/panels.ts'
+
+/** `animals` that go for good, what all of it is worth as it is bought, $M, and what is said of it. */
+export interface Gives { readonly animals: number; readonly worthM: number; readonly what: string }
+const eggM = (kind: PreyKind | HunterKind): number => (isHunterKind(kind) ? HUNTER[kind] : PREY[kind]).eggM
+const plural = (kind: string): string => ANIMAL_PLURAL[kind] ?? kind
+const herds = (all: readonly ({ readonly kind: PreyKind | HunterKind; readonly n: number } | null | undefined)[]): Gives | null => {
+  const some = all.filter((h) => h != null).filter((h) => h.n > 0)
+  return some.length ? { animals: some.reduce((n, h) => n + h.n, 0), worthM: some.reduce((m, h) => m + h.n * eggM(h.kind), 0), what: some.map((h) => `${h.n} ${plural(h.kind)}`).join(' and ') } : null
+}
+
+/** What an act gives away for good; null for one that gives nothing. */
+export function givesAway(isle: Isle, a: AreaAct): Gives | null {
+  const area = 'area' in a ? areaOf(isle, a.area as never) : undefined
+  switch (a.do) {
+    case 'site': {
+      if (a.action.type !== 'sell' || !area) return null
+      const { id } = a.action, { site } = area, p = site.pens.find((x) => x.id === id), b = site.buildings.find((x) => x.id === id), ride = [...(site.lines ?? []), ...(site.coasters ?? [])].find((x) => x.id === id)
+      return p ? { animals: 1, worthM: FB_SPECIES[p.species].priceM, what: p.name } : b ? { animals: 0, worthM: FB_BUILDING[b.kind].priceM, what: b.kind === 'station' ? 'the guard station' : 'it' } : ride ? { animals: 0, worthM: ride.costM, what: ride.name } : null
+    }
+    case 'clear': { const g = area?.ranges.find((x) => x.id === a.range)?.[a.what]; return herds([g && { kind: g.kind, n: Math.min(g.n, a.n ?? g.n) }]) }
+    case 'openUp': { const g = area?.ranges.find((x) => x.id === a.range); return herds([g?.prey, g?.pack]) }
+    case 'sellCrate': { const c = isle.crates.find((x) => x.key === a.crate); return c ? { animals: 1, worthM: animalPriceM(isle, c.species), what: c.name } : null }
+    case 'young': { const y = a.to === 'sell' ? area?.brood?.young.find((x) => x.key === a.key) : undefined; return y ? { animals: 1, worthM: animalPriceM(isle, y.species), what: y.name } : null }
+    case 'sellFlyer': { const f = area?.sky?.flyers.find((x) => x.id === a.flyer); return f ? { animals: 1, worthM: NET.flyerM, what: f.name } : null }
+    case 'send': { const f = a.from, name = 'area' in f ? areaOf(isle, f.area)?.site.pens.find((p) => 'pen' in f && p.id === f.pen) : undefined; return name ? { animals: 1, worthM: animalPriceM(isle, name.species), what: name.name } : null }
+    case 'pullDown': {
+      if (!area) return null
+      if (area.resorts.some((x) => x.id === a.resort)) return { animals: 0, worthM: RESORT.priceM, what: 'the resort' }
+      if (area.nursery?.id === a.resort) return { animals: 0, worthM: NURSERY.priceM, what: 'the nursery' }
+      return area.sky?.lookouts.some((x) => x.id === a.resort) ? { animals: 0, worthM: NET.lookoutM, what: 'the lookout' } : null
+    }
+    default: return null
+  }
+}
+/** Whether that is much: it is asked about before it goes. */
+export const isMuchGiven = (g: Gives | null, cashM: number): g is Gives => g !== null && (g.animals > 1 || isMuch(g.worthM, cashM))
+/** What the box beside the button asks. */
+export function givesAsks(isle: Isle, a: AreaAct, g: Gives): string {
+  const out = tryAct({ ...isle, cashM: LENT_M }, a), back = out.ok ? -out.priceM : 0
+  return `${a.do === 'pullDown' ? 'Pull down' : a.do === 'send' ? 'Send' : 'Sell'} ${g.what}${back > 0.05 ? ` for ${money(back)}` : ''}? Click once more.`
+}
+/** Several at one press: the young nobody has a use for. */
+export const GIVES_YOUNG = (n: number, m: number): string => `Sell ${n} young ones for ${money(m)}? Click once more.`

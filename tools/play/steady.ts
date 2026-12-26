@@ -1,6 +1,7 @@
 /**
  * Does anything move under the hand? (day-4, D113 and D114.) On the page, with a real pointer that rests on a button while the clock runs at its fastest and the button
- * is clicked again and again: how far that button goes from under it, and how many others on the same card change their place. And how far the map slides as each card opens.
+ * is clicked again and again: how far that button goes from under it, and how many others on the same card change their place. How far the map slides as each card opens, and
+ * as something is taken in hand; and how far a button that asks "sure?" goes from under the click that answers.
  *
  *   node tools/play/steady.ts OUT 'QUERY' ['QUERY' ...]      zoos: 'day=run&played=optimiser&days=6&lines=good&coasters=good'
  */
@@ -21,7 +22,7 @@ await driveBuild(3000, async (page, url) => {
   for (const query of queries) {
     await page.goto(url(`index.html?${query}&headless=1&escape=none`))
     await page.waitForFunction(() => window.__run !== undefined, undefined, { timeout: 180_000 })
-    const step = (s: number): Promise<void> => page.evaluate((n) => { for (let i = 0; i < Math.round(n * 30); i++) window.__run!.step(1 / 30) }, s)
+    const step = (s: number): Promise<void> => page.evaluate((n) => { for (let left = n; left > 0.001;) { const d = Math.min(left, 0.2); window.__run!.step(d); left -= d } }, s)
     const middle = (): Promise<{ x: number; y: number }> => page.evaluate(() => { const p = window.__run!.run().park.pens.map((q) => window.__run!.screenAt(q.corner)).find((q) => q !== null); return p ?? { x: 0, y: 0 } })
     const at = (selector: string, i = 0): Promise<{ x: number; y: number } | null> => page.evaluate(([s, k]) => { const e = [...document.querySelectorAll<HTMLElement>(s as string)].filter((b) => b.getBoundingClientRect().width > 4)[k as number]; if (!e) return null; const b = e.getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 } }, [selector, i])
     const click = async (selector: string, i = 0): Promise<boolean> => { const p = await at(selector, i); if (!p) return false; await page.mouse.move(p.x, p.y); await step(0.1); await page.mouse.click(p.x, p.y); await step(0.1); return true }
@@ -57,16 +58,18 @@ async function run(page: Page, step: (s: number) => Promise<void>, at: (selector
       return { on: b ? b.getBoundingClientRect().top : null, all: Object.fromEntries([...document.querySelectorAll<HTMLElement>(`${c} button, ${c} select`)].filter((x) => x.getBoundingClientRect().width > 0).map((x) => [key(x), Math.round(x.getBoundingClientRect().top)])) }
     }, [card, on])
     const from = await places()
-    let far = 0, other = 0
+    let far = 0, other = 0, went = ''
     for (let k = 0; k < 14; k++) {
       if (k < clicks) await page.mouse.click(p.x, p.y)
       await step(1)
       const now = await places()
       if (from.on !== null && now.on !== null) far = Math.max(far, Math.abs(now.on - from.on))
-      other = Math.max(other, Object.entries(now.all).filter(([key, y]) => from.all[key] !== undefined && Math.abs(from.all[key]! - y) > 1).length)
+      const off = Object.entries(now.all).flatMap(([key, y]) => (from.all[key] !== undefined && Math.abs(from.all[key]! - y) > 1 ? [{ key, by: y - from.all[key]! }] : []))
+      if (off.length > other) { other = off.length; went = `${off[0]!.by} px: ${off.slice(0, 3).map((o) => o.key).join(' ')}` }
     }
     moved(name, far)
     others(name, other)
+    if (went) console.log(`${name}: ${went}`)
   }
   await page.evaluate(() => window.__run!.speed(2))
   const pens = await page.evaluate(() => [...document.querySelectorAll('.fb-name')].filter((b) => b.getBoundingClientRect().width > 4).length)
@@ -78,6 +81,26 @@ async function run(page: Page, step: (s: number) => Promise<void>, at: (selector
     await page.keyboard.press('Escape')
     await step(0.3)
   }
+  for (const [what, tab, tile] of [['a first piece for the garden in hand', 'garden', '[data-id="hedge"]'], ['a pen in hand', 'animals', '[data-id^="pen."]']] as const) {
+    if (!(await click(`.fb-pal [data-tab="${tab}"]`))) continue
+    await opens(what, `.fb-pal ${tile}`)
+    await page.keyboard.press('Escape')
+    await step(0.2)
+  }
+  // Whatever asks twice: its button before the first click and after it, and the list of what goes along open for its own.
+  await click('.run-ask .strip')
+  for (const on of ['.run-pack [data-action="ship"]', '.run-pack [data-action="ahead"]', '.run-money [data-do="lobby"]', '.run-offer [data-do="yes"]']) {
+    const box = (): Promise<number[] | null> => page.evaluate((s) => { const b = document.querySelector<HTMLElement>(s); if (!b || b.getBoundingClientRect().width < 4 || b.matches(':disabled,[data-needs]')) return null; const r = b.getBoundingClientRect(); return [r.left, r.top, r.width, r.height] }, on), from = await box()
+    if (!from) continue
+    await page.mouse.click(from[0]! + from[2]! / 2, from[1]! + from[3]! / 2)
+    await step(0.8)
+    const to = await box()
+    if (to) moved(`asks "sure?": ${on}`, Math.max(...from.map((x, i) => Math.abs(x - to[i]!))))
+    await page.mouse.move(640, 760)
+    await step(0.2)
+  }
+  await page.keyboard.press('Escape')
+  await step(0.3)
   if (!(await click('.fb-pal [data-tab="rides"]'))) return
   for (let i = 0; i < 3; i++) {
     const kind = await page.evaluate((k) => ([...document.querySelectorAll<HTMLElement>('.fb-pal [data-id^="line:"], .fb-pal [data-id^="coaster:"]')].filter((b) => /:\d+$/.test(b.dataset.id ?? ''))[k]?.dataset.id ?? null), i)

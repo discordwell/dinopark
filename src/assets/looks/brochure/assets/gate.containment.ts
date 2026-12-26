@@ -161,11 +161,11 @@ export default define('gate.containment', (press, variant) =>
     if (m.night && !dark) m.surface = tile.interlock
     m.panel(dark ? DEAD.signal : open ? '#56fbd3' : '#ffb229', 0, 6.9, 1.456, open ? 1.07 : 2.93, open ? 0.94 : 0.64)
     m.surface = tile.enamel
-    const name = sign?.name ?? null
-    if (name !== null) nameBoards(m, name, dark)
+    const name = sign?.name ?? null, under = placeSign(variant)?.beside === true
+    if (name !== null && !under) nameBoards(m, name, dark)
     // Map night round three (the coordinating session's ruling J, R203: PLACE_SIGNS.gateNameBack): the name on the lintel's
     // back too, so it reads from the visitor center's side (night-step-33 circled the gate from behind for four minutes).
-    if (name !== null && PLACE_SIGNS.gateNameBack) m.at([0, 0, 0], PI, () => nameBoards(m, name, dark))
+    if (name !== null && !under && PLACE_SIGNS.gateNameBack) m.at([0, 0, 0], PI, () => nameBoards(m, name, dark))
     // Map night round four (R208): and on each end wall's outer face, facing out along the gate.
     if (name !== null && PLACE_SIGNS.gateNameEnds) for (const s of [-1, 1]) m.at([0, 0, 0], (s * PI) / 2, () => endPlate(m, name, dark))
     // R214 (TOWN_GATE.open): the same signal glass on each end wall's outer face, under its name (the map's night's gate alone), so the gate reads locked
