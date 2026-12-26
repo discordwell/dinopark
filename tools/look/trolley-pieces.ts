@@ -24,7 +24,9 @@ const bay = cut(hand.rails, 'rails, a bay', 60), track = new Group()
 for (let x = -8; x < 60; x += 4) { const b = new Mesh((bay as Mesh).geometry, (bay as Mesh).material); b.position.set(x + 2, 0, OFF); track.add(b) }
 const trolley = (x: number): Object3D => {
   const g = new Group(), axle = cut(hand.axle, 'an axle', 160), flame = cut(hand.flame, 'its flame', 60)
-  g.add(cut(hand.body, 'the trolley', 700))
+  const bar = cut(hand.bar, 'its bar', 160)
+  bar.position.set(T.hinge.x, T.hinge.y, 0)
+  g.add(cut(hand.body, 'the trolley', 620), bar)
   for (const a of T.axles) { const w = axle.clone(); w.position.set(a, RAILS.top + T.wheel, 0); g.add(w) }
   flame.position.set(T.lantern.x, T.lantern.y, T.lantern.z); g.add(flame)
   g.position.set(x, 0, OFF)

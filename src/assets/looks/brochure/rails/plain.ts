@@ -24,13 +24,19 @@ export const plain: RailsHand = {
   body(m) {
     m.box(K.iron, 0, T.deck - 0.09, 0, T.long, 0.1, T.wide - 0.1)
     for (let i = 0; i < 5; i++) m.box(i % 2 ? '#8a6a3c' : '#7a5c34', 0, T.deck - 0.02, -0.36 + i * 0.18, T.long, 0.04, 0.165)
-    for (const s of [-1, 1]) m.beam(K.green, [T.bar.x + 0.1, T.deck, s * T.bar.half], [T.bar.x, T.bar.y, s * T.bar.half], 0.05)
-    m.beam(K.bright, [T.bar.x, T.bar.y, -T.bar.half - 0.06], [T.bar.x, T.bar.y, T.bar.half + 0.06], 0.045)
-    m.box(K.iron, T.board.x, T.board.y, 0, 0.34, 0.04, 0.6)
-    for (const s of [-1, 1]) m.beam(K.iron, [T.board.x + 0.1, T.board.y, s * 0.26], [-T.long / 2 + 0.05, T.deck - 0.08, s * 0.26], 0.04)
-    m.beam(K.iron, [T.lantern.x - 0.06, T.deck, T.lantern.z], [T.lantern.x, T.lantern.y - 0.12, T.lantern.z], 0.035)
-    m.box(K.iron, T.lantern.x, T.lantern.y - 0.12, T.lantern.z, 0.15, 0.03, 0.15)
-    m.box(K.iron, T.lantern.x, T.lantern.y + 0.12, T.lantern.z, 0.15, 0.04, 0.15)
+    for (const e of [-1, 1]) {
+      m.box(K.iron, e * T.board.x, T.board.y, 0, 0.34, 0.04, 0.6)
+      for (const s of [-1, 1]) m.beam(K.iron, [e * (T.board.x + 0.1), T.board.y, s * 0.26], [e * (-T.long / 2 + 0.05), T.deck - 0.08, s * 0.26], 0.04)
+      const [x, z] = [e * T.lantern.x, e * T.lantern.z]
+      m.beam(K.iron, [x - e * 0.06, T.deck, z], [x, T.lantern.y - 0.12, z], 0.035)
+      m.box(K.iron, x, T.lantern.y - 0.12, z, 0.15, 0.03, 0.15)
+      m.box(K.iron, x, T.lantern.y + 0.12, z, 0.15, 0.04, 0.15)
+    }
+  },
+  bar(m) {
+    const x = T.bar.x - T.hinge.x, y = T.bar.y - T.hinge.y
+    for (const s of [-1, 1]) m.beam(K.green, [0, 0, s * (T.bar.half + 0.04)], [x, y, s * T.bar.half], 0.05)
+    m.beam(K.bright, [x, y, -T.bar.half - 0.06], [x, y, T.bar.half + 0.06], 0.045)
   },
   axle(m) {
     for (const s of [-1, 1]) m.at([0, 0, s * half], 0, () => m.lathe((i) => (i % 3 ? K.iron : K.steel), [[-0.03, T.wheel, T.wheel], [0.03, T.wheel, T.wheel]], 10), 1, 0, PI / 2)
