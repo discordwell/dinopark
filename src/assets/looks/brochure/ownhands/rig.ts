@@ -127,7 +127,9 @@ function dressing(press: Press): { strip: Mesh; roll: Mesh } {
   strip.frustumCulled = false
   const c = new Cut(press)
   c.surface = tile.enamel
-  c.lathe((i, j) => (j === 1 ? (i % 2 ? '#d6d0bb' : '#c8c1a9') : '#b3ac95'), [[-0.0171, 0.001, 0.001], [-0.017, 0.022, 0.022], [0.017, 0.022, 0.022], [0.0171, 0.001, 0.001]], 9, false)
+  // White and with its red cross on it, on whichever side he holds it: by the night's light it had been a grey stone in his hand (2026-12-26).
+  c.lathe((i, j) => (j === 1 ? (i % 2 ? '#fffdf2' : '#ece6d2') : '#d8d1ba'), [[-0.0171, 0.001, 0.001], [-0.017, 0.022, 0.022], [0.017, 0.022, 0.022], [0.0171, 0.001, 0.001]], 9, false)
+  for (let k = 0; k < 4; k++) c.at([0, 0, 0], (k * PI) / 2, () => { c.box('#d5301f', 0, 0, 0.0212, 0.019, 0.0062, 0.003); c.box('#d5301f', 0, 0, 0.0212, 0.0062, 0.019, 0.003) })
   const roll = c.finish(false)
   roll.frustumCulled = false
   return { strip, roll }
