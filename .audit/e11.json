@@ -1,9 +1,0 @@
-[
-{"f":"src/game/running/gardenHand.ts","a":"host.aside([...new Set(mid.map((m) => cellOf(Math.floor(m.x / M), Math.floor(m.z / M))))])","b":"host.aside(spot !== null ? [spot] : [...new Set(row?.put.map((s) => cellOfSpot(s.spot)))])"},
-{"f":"src/game/areas/areaGarden.ts","a":"  look(x: number, z: number): void\n  covered(x: number, y: number): boolean\n","b":"  look(x: number, z: number): void\n  aside(cells: readonly number[]): void\n  covered(x: number, y: number): boolean\n"},
-{"f":"src/game/areas/areasGame.ts","a":"    if (!headless && !whole && slides","b":"    if (!whole && slides"},
-{"f":"src/game/running/runGame.ts","a":"    if (!options.headless && slides.frame","b":"    if (slides.frame"},
-{"f":"src/game/areas/areasGame.ts","a":"import { hasNowBeen } from '../front/settings.ts'","b":"import { hasNowBeen, knowsToSlide, nowKnowsToSlide } from '../front/settings.ts'"},
-{"f":"src/game/areas/areasGame.ts","a":"import { wheelThrough } from '../builder/wheelThrough.ts'","b":"import { pointsOff } from '../builder/edgeMark.ts'\nimport { createSlides } from '../builder/slides.ts'\nimport { wheelThrough } from '../builder/wheelThrough.ts'"},
-{"f":"src/game/running/runGame.ts","a":"import { asideFrom, type Rect } from '../builder/boxPlace.ts'","b":"import { asideFrom, type Rect } from '../builder/boxPlace.ts'\nimport { pointsOff } from '../builder/edgeMark.ts'\nimport { createSlides } from '../builder/slides.ts'\nimport { knowsToSlide, nowKnowsToSlide } from '../front/settings.ts'"}
-]
