@@ -44,9 +44,7 @@ export function stepHallWork(level: BreachLevel, b: BreachState, use: boolean, e
     const work = hallWorkOf(level, z), was = b.rooms!.zones[z]!.own
     if (work === undefined || was?.done !== undefined) return
     const share = was?.share ?? 0
-    // The press that has just taken something up beside it does not work it as well (R381: the lamp behind the cold tub, and its cord by the same E).
-    const taking = share === 0 && b.hands?.took !== undefined && b.tick - b.hands.took.tick < 0.7 * TICK_HZ
-    if (works?.kind !== 'own' || works.zone !== z || taking) {
+    if (works?.kind !== 'own' || works.zone !== z) {
       if (share > 0) s = withOwn(s, z, { share: Math.max(0, share - (TICK_SECONDS / work.seconds) * FALLS) })
       return
     }
