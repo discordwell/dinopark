@@ -44,6 +44,7 @@ import { darkened, deadOf, thrownDown, stocked } from '../journey/worse.ts'
 import { cableTops, withCableways } from './cableways.ts'
 import { clearWalks, railTops, withCoasters } from './coasters.ts'
 import { ownAbout, ownLamps, ownOpened, ownStands, topsOf, withOwnPieces } from './ownScenery.ts'
+import { withDecks } from './decks.ts'
 import { withFinds } from '../journey/finds.ts'
 import { withPassing } from '../journey/passing.ts'
 import { withPathLamps } from '../journey/pathLamps.ts'
@@ -90,7 +91,7 @@ function laidOut(act: BreachAct, heart: ReturnType<typeof heartOf>, how?: Laying
     const grounded: BreachLevel = { ...housed, ...(land === null ? {} : { land }), geometry: { ...housed.geometry, colliders: land === null ? kept : [...kept.filter((c) => flatKept(housed, land, c)), ...landColliders(housed, land)] } }
     // What the player built for pleasure (R287): at the heights it stands at, and torn open where it stood across the only way.
     const his = ownStands(grounded, act.park, open.own)
-    const { level: tall, traps } = ownOpened(clearWalks(withHeights(withTunnels(withCoasters(withCableways(his, act.park, [...topsOf(his), ...tunnelTops(his, act.park), ...railTops(his, act.park), ...cableTops(act.park, his.cellWorldMetres)]), act.park), act.park), act.park, act.risk, frame)))
+    const { level: tall, traps } = ownOpened(clearWalks(withDecks(withHeights(withTunnels(withCoasters(withCableways(his, act.park, [...topsOf(his), ...tunnelTops(his, act.park), ...railTops(his, act.park), ...cableTops(act.park, his.cellWorldMetres)]), act.park), act.park), act.park, act.risk, frame), act.park)))
     return { tall, traps }
   }
   let ground = dug(built())
