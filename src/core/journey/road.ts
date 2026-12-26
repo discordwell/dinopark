@@ -27,7 +27,7 @@ import { RULES_VERSION } from '../data/rules.ts'
 import { CELL_WORLD_METRES as M, SITE } from '../data/scale.ts'
 import { PACKS } from '../data/species.ts'
 import type { Collider } from '../geom/shapes.ts'
-import { add, distance, forward, scale, type Vec2 } from '../geom/vec2.ts'
+import { add, distance, forward, scale, sub, type Vec2 } from '../geom/vec2.ts'
 import { cellAt, cellCentreWorld, cellOfWorld, cellX, cellY, tickOf } from '../ids.ts'
 import { landColliders } from '../land/lay.ts'
 import { groundOf, surfaceAt } from '../land/ground.ts'
@@ -52,6 +52,7 @@ import { layPosts } from './roadPosts.ts'
 import { feetOf, keptByTurns, layTurns } from './roadTurns.ts'
 import { startJeeps } from './jeep.ts'
 import { behindGate, gateBodies, gatePosts, keptByGates, shutGates } from './shutGates.ts'
+import { hutTurnTo, onHut } from '../../level/hutTurn.ts'
 import { townColliders, townEnd } from './townEnd.ts'
 
 const cell = (x: number, y: number): SiteCell => cellAt(x, y)!
@@ -157,7 +158,9 @@ function edges(): Collider[] {
 export function roadNight(spec: RoadSpec, from: Pick<BreachAct, 'version' | 'seed' | 'park' | 'risk' | 'level'>): BreachAct {
   const lies = roadLies(spec)
   const huts = hutsOf(spec, lies)
-  const park = wild(from.park, huts, spec)
+  // 316: each looks to the road by it.
+  const hutTurns = Object.fromEntries(huts.map((c) => { const at = cellCentreWorld(c, M), near = lies.lines.map((l) => ({ l, o: offLine(l, at) })).sort((a, b) => a.o.d - b.o.d)[0]!; return [c as number, hutTurnTo(sub(pointAlong(near.l, near.o.along).at, at))] }))
+  const park: PublicPark = { ...wild(from.park, huts, spec), hutTurns }
   const start = lies.ends[0]!
   const kept: Kept[] = [
     ...lies.ends.flatMap((e) => [{ at: e.at, radius: 9 }, { at: add(e.at, scale(forward(e.yaw), 11)), radius: 5 }]),
@@ -210,7 +213,7 @@ export function roadNight(spec: RoadSpec, from: Pick<BreachAct, 'version' | 'see
     grid, door, bunker: park.bunker, strongpoint: park.strongpoint, strongpointStep: park.strongpoint, doorRelays: [], lab: park.lab,
     headline: { pen: -1 as PenId, species: lead, alpha: false, strength: 3 },
     animals: [large.animal, ...(big === null ? [] : [big])], ...(big === null ? {} : { bigOne: { pen: big.pen, species: big.species } }), territories: [large.territory], tunnels: [], relays: [], tour: { waypoints: [], cells: [] }, packs, memberRolls: [0.5],
-    stations: huts.map((c) => ({ cell: c, waiting: [], dark: false, rounds })),
+    stations: huts.map((c) => ({ cell: c, waiting: [], dark: false, rounds, turn: hutTurns[c as number]! })),
     // Whom the cut took or left at home, as on the first leg: the card at the end tells the truth of them (far-4: "The card says Okafor is alive. I had seen him gone in the first seconds").
     detail: { ...from.level.detail, scattered: [] }, rollCall: [], start: { rounds: 6 },
     estimate: { minutes: 3, tourCells: 0, packs: packs.length, relays: 0 }, coverage: { publicCells: 0, touredPublicCells: 0, share: 1 },
@@ -225,7 +228,7 @@ export function roadNight(spec: RoadSpec, from: Pick<BreachAct, 'version' | 'see
   const strayed = withStrays({ ...tall, ...prowlLevelOf(tall, park) }, park)
   // R375: no large one, its own or one that got away, has its ground nearer than that to a hut's door: he goes to the huts since each has something for him (walked over the same 92 roads: no bite of theirs
   // before the boxes, two with them).
-  const doors = huts.map((c) => { const at = cellCentreWorld(c, M); return { x: at.x + STATION_DOOR.x, z: at.z + STATION_DOOR.z } })
+  const doors = huts.map((c) => onHut(cellCentreWorld(c, M), park.hutTurns?.[c], STATION_DOOR.x, STATION_DOOR.z))
   const clear = (c: SiteCell): boolean => { const at = cellCentreWorld(c, M); return doors.every((d) => { const [dx, dz] = [Math.max(0, Math.abs(d.x - at.x) - M / 2), Math.max(0, Math.abs(d.z - at.z) - M / 2)]; return dx * dx + dz * dz >= ROAD_LIFE.wild.offDoors * ROAD_LIFE.wild.offDoors }) }
   const level: BreachLevel = setDown(tideOnRoad(withAid({ ...strayed, territories: strayed.territories.map((t) => ({ ...t, cells: t.cells.filter(clear) })) })), lights.finds)
   const actors = spawnActors(level)

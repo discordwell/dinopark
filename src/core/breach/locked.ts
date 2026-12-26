@@ -23,6 +23,7 @@ import { cellCentreWorld } from '../ids.ts'
 import { openingPoint } from './opening.ts'
 import { aidPoint } from './power.ts'
 import { furnitureOf } from './roomFurniture.ts'
+import { inHut } from '../../level/hutTurn.ts'
 import { tunnelLegs } from './roomPlace.ts'
 
 /** Where on each the hand goes, in its asset's own frame (src/assets/looks/brochure/assets: building.strongpoint, keeper.bay, station.security). */
@@ -53,7 +54,7 @@ export function lockedOf(level: BreachLevel): readonly LockedThing[] {
   for (const s of level.stations) {
     if (s.cell === level.strongpoint) continue
     const c = centre(s.cell)
-    const p = { x: c.x + PLACES.radio.x, z: c.z + PLACES.radio.z }
+    const p = inHut(level, s.cell, PLACES.radio.x, PLACES.radio.z)
     out.push({ id: `radio:${s.cell}`, what: 'radio', at: { x: p.x, y: groundAt(level, c) + PLACES.radio.y, z: p.z }, station: s.cell })
     const box = aidPoint(level, s.cell)
     if (s.aid === true) out.push({ id: `aid:${s.cell}`, what: 'aid', at: { x: box.x, y: groundAt(level, c) + box.y, z: box.z }, station: s.cell })

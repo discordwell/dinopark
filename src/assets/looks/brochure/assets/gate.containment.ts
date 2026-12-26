@@ -144,6 +144,9 @@ export default define('gate.containment', (press, variant) =>
       m.box(wall, 11.61 * s, 3.2, 0, 0.78, 6.4, 3.02)
       m.box(steel, s * 9.18, 3.05, -1.18, 4.93, 6.1, 0.55)
       m.box(ink, s * 9.18, 6.37, -0.21, 4.91, 0.54, 2.4)
+      // 331 (day-4, 6010 to 6060: "Circled the GATE HOUSE once in the dark, sure it was the hut"): its bare walls say what they are, on every side one comes to them from.
+      for (const f of [-1, 1]) m.at([s * 9.18, 0, -1.18 + f * 0.29], f > 0 ? 0 : PI, () => { lettering(m, 'GATE', 0, 1.95, 0.012, 3.3, 0.96, '#b89a4e'); m.box('#b89a4e', 0, 1.2, 0.004, 4.6, 0.1, 0.012) })
+      m.at([s * 12.012, 0, 0], (s * PI) / 2, () => { lettering(m, 'GATE', 0, 1.95, 0.012, 2.3, 0.8, '#b89a4e'); m.box('#b89a4e', 0, 1.2, 0.004, 2.8, 0.1, 0.012) })
       flat(m, black, 0, 0.036, s * 0.72, 22, 0.24)
       flat(m, zinc, 0, 0.043, s * 0.72, 22, 0.106)
       // R214 (TOWN_GATE.open): open, the leaves are gone from sight, so nothing that looked locked is left.

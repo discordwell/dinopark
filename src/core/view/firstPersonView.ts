@@ -103,6 +103,7 @@ import { hearsFar } from '../breach/train.ts'
 import { pensOfPacks } from '../breach/animals/alongside.ts'
 import { jeepEntities, jeepEye, jeepLamps, jeepMoments, ridesIn } from './jeepView.ts'
 import { stationLampAt } from '../breach/wayLamps.ts'
+import { hutFacing, onHut } from '../../level/hutTurn.ts'
 import { houseLamps, houseMoments, houseMovers, houseOutlines, houses, roofsOf, staysByHouses, underRoof } from './builtView.ts'
 import { inArea } from '../../level/built.ts'
 import { shyPace } from '../breach/animals/gunshy.ts'
@@ -358,7 +359,7 @@ function walkLamps(level: BreachLevel, park: ParkState): readonly WalkLamp[] {
   // R60, R79: a dark station is a refuge with no light of its own; a lit one's post stands while it is staffed (stationStaffed).
   for (const s of level.stations) {
     if (s.dark) continue
-    const c = centreOf(s.cell, m), aside = level.road === undefined ? { x: c.x - LOOK.lampOffset * m, z: c.z + LOOK.lampOffset * m } : stationLampAt(level, s.cell)
+    const c = centreOf(s.cell, m), aside = level.road === undefined ? onHut(c, s.turn, -LOOK.lampOffset * m, LOOK.lampOffset * m) : stationLampAt(level, s.cell)
     // R74: a station waiting for a relay's power lights with that relay (gameplay lane); R79: only while staffed.
     const at = v3(aside.x, lampTop, aside.z)
     lamps.push({ key: `lamp:station:${s.cell}`, at, relay: s.poweredBy ?? null, colour: LOOK.stationLampColour, station: s.cell, lead: 0, ...(hidesANameHere(level, at) ? { bare: true } : {}) })
@@ -644,7 +645,8 @@ export function breachScenery(level: BreachLevel, park: ParkState, risk?: RiskRe
   for (const s of level.stations) {
     const at = centreOf(s.cell, m)
     const sign = assetSpec('station.security').size[0]
-    out.push(entity(`station:${s.cell}:sign`, 'prop.sign.regulation', v3(at.x + sign, 0, at.z + sign / 2)))
+    const by = onHut(at, s.turn, sign, sign / 2)
+    out.push(entity(`station:${s.cell}:sign`, 'prop.sign.regulation', v3(by.x, 0, by.z), { facing: hutFacing(s.turn) }))
   }
 
   for (const t of level.tunnels) {
@@ -2264,17 +2266,17 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     const lit = stationLit(level, b, st.cell)
     const [w, tall, l] = assetSpec('station.security').size
     // The doorway: the front's left bay (station.security faces +z; its door hangs at x -2.64 to -1.16).
-    const door = { x: c.x - w / 4, z: c.z + l / 2 }
+    const door = onHut(c, st.turn, -w / 4, l / 2)
     // Look round twenty-four (MEND_SIGN): hurt, a lit station's first-aid sign over its doorway.
     if (st.cell === nearestLit) mends.push(v3(door.x, tall + MEND_SIGN.above, door.z))
     const atDoor = b.player.inside === st.cell || exact.hypot2(door.x - b.player.at.x, door.z - b.player.at.z) <= STATION_ROOM.openMetres
-    entities.push(entity(`station:${st.cell}`, 'station.security', on(c), stationLook(lit, rackAt(level, b, st.cell), aidAt(level, b, st.cell), atDoor, logAt(act, st.cell))))
+    entities.push(entity(`station:${st.cell}`, 'station.security', on(c), { facing: hutFacing(st.turn), ...stationLook(lit, rackAt(level, b, st.cell), aidAt(level, b, st.cell), atDoor, logAt(act, st.cell)) }))
     if (!lit) continue
     // Edited by gameplay, round nineteen (RACK): the locker where the rules have it, where use takes its rounds.
     const locker = rackPoint(level, st.cell)
     // Round twenty: `variant`, the rounds it holds, for the locker to show that many (asks/look.md).
     const holds = rackAt(level, b, st.cell)
-    entities.push(entity(`station:${st.cell}:ammo`, 'station.ammo', v3(locker.x, 0, locker.z), { clip: holds > 0 ? 'open' : 'closed', variant: holds }))
+    entities.push(entity(`station:${st.cell}:ammo`, 'station.ammo', v3(locker.x, 0, locker.z), { facing: hutFacing(st.turn), clip: holds > 0 ? 'open' : 'closed', variant: holds }))
   }
 
   // lane/way (R182 (5)): under the map's night the walk lamps the cut leaves burning all night (WayLevel.lamps) burn from the start.

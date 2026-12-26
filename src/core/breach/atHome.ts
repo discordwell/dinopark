@@ -259,14 +259,14 @@ function across(level: BreachLevel, l: LovedPen, you: Vec2): Vec2 | null {
 export interface Track { readonly at: Vec2; readonly facing: number; readonly of: Exclude<PrintOf, 'many'> }
 const printOf = (s: LovedPen['species']): Track['of'] => (s === 'velociraptor' || s === 'gallimimus' ? 'raptor' : s === 'dilophosaurus' ? 'crested' : s === 'tyrannosaurus' ? 'king' : 'heavy')
 const tracks = new WeakMap<BreachLevel, Map<number, readonly Track[]>>()
-/** Of one that is not in its pen: its round inside the fence, as it walked it all the time it lived there, and out by the gap. Every foot on open ground. */
+/** Of one that is not in its pen: its round inside the fence, as it walked it all the time it lived there, and out by the gap; and round the fence from without, for it has been back. Every foot on open ground. */
 export function tracksOf(level: BreachLevel, l: LovedPen): readonly Track[] {
   let known = tracks.get(level)
   if (known === undefined) tracks.set(level, (known = new Map()))
   let all = known.get(l.pen)
   if (all === undefined) {
     const sq = squareOf(level, l.pen)!, i = H.round.inside, of = printOf(l.species), P = TIDE.prints[of], w = worldOf(level)
-    const ring: Vec2[] = [{ x: sq.min.x + i, z: sq.min.z + i }, { x: sq.max.x - i, z: sq.min.z + i }, { x: sq.max.x - i, z: sq.max.z - i }, { x: sq.min.x + i, z: sq.max.z - i }]
+    const ringAt = (by: number): Vec2[] => [{ x: sq.min.x + by, z: sq.min.z + by }, { x: sq.max.x - by, z: sq.min.z + by }, { x: sq.max.x - by, z: sq.max.z - by }, { x: sq.min.x + by, z: sq.max.z - by }], ring = ringAt(i), without = ringAt(-H.round.outside)
     const free = (p: Vec2): boolean => !collidersIn(w.set, { min: { x: p.x - 0.5, z: p.z - 0.5 }, max: { x: p.x + 0.5, z: p.z + 0.5 } }, (c) => c.blocksMove && !isEdge(c)).some((c) => signedDistance(c.shape, p).distance < 0.4)
     const along = (at: (s: number) => Vec2, long: number, wobble: boolean): Track[] => Array.from({ length: Math.floor(long / P.stride) }, (_, k): Track => {
       const s = k * P.stride, p = at(s), on = sub(at(s + 0.5), p), n = Math.max(1e-6, exact.hypot2(on.x, on.z)), side = { x: -on.z / n, z: on.x / n }, off = (k % 2 === 0 ? 1 : -1) * P.apart + (wobble ? 0.5 * exact.sin(s / 7.3) : 0)
@@ -277,7 +277,9 @@ export function tracksOf(level: BreachLevel, l: LovedPen): readonly Track[] {
       const out = sub(gate.outside, gate.inside), n = Math.max(1e-6, exact.hypot2(out.x, out.z)), from = add(gate.inside, scale(out, -i / n))
       return along((s) => add(from, scale(out, s / n)), i + n + H.round.goesOut, false)
     })()
-    known.set(l.pen, (all = [...round, ...goes]))
+    // Not one that got away days ago.
+    const back = level.animals.find((a) => a.pen === l.pen)?.away === true ? [] : along((s) => alongRing(without, s), ringLength(without), true)
+    known.set(l.pen, (all = [...round, ...goes, ...back]))
   }
   return all
 }

@@ -13,7 +13,7 @@ import type { Collider } from '../core/geom/shapes.ts'
 import type { Genes } from '../core/data/genes.ts'
 import type { Bounds, Vec2 } from '../core/geom/vec2.ts'
 import type { MemberId, PackId, PenId, RelayId, RiskActIndex, SiteCell, ViewId } from './ids.ts'
-import type { PackSpecies, SpeciesId } from './park.ts'
+import type { HutTurn, PackSpecies, SpeciesId } from './park.ts'
 import type { WayLevel } from './way.ts'
 import type { ZoneRoom } from './room.ts'
 import type { ProwlLevel } from './prowl.ts'
@@ -259,6 +259,8 @@ export interface BreachLevel {
     readonly woundRounds?: number
     /** R333: whether a dressing hangs in its box, for one mending (src/core/breach/aid.ts). Absent (a night before the one night): it mends whoever comes in, as often as he comes. */
     readonly aid?: boolean
+    /** Which way its open side looks (src/level/hutTurn.ts). Absent: south. */
+    readonly turn?: HutTurn
   }[]
   /**
    * Round nine (04 section 7): what the night supplied that the player did not build, for the map's blue
