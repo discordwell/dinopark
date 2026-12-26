@@ -263,6 +263,26 @@ describe('the hand never lies: it goes to what use does, and use does nothing el
   })
 })
 
+// day-4, 2026-12-26 (2927 to 2930): E went down a step before the rifle was in reach, "holding E down did nothing, letting go and pressing again did":
+// four seconds, with raptors coming.
+it('E held as he comes to a thing takes it when it comes to hand, once; a press that has taken something takes nothing more', () => {
+  const lying = out.level.loose![0]!, side = ([[3, 0], [-3, 0], [0, 3], [0, -3]] as const).find(([x, z]) => {
+    const act = stood(out, { x: lying.at.x + x, z: lying.at.z + z }, lying.at)
+    return usableOf(act.level, act.breach) === null && run(act, { moveZ: 1 }, ticks(4), (a) => usableOf(a.level, a.breach)?.kind === 'rounds').ticks < ticks(4)
+  })!
+  const far = stood(out, { x: lying.at.x + side[0], z: lying.at.z + side[1] }, lying.at)
+  expect(kinds(step(far, { use: true }).events, 'roundsTaken')).toEqual([])
+  const came = run(far, { use: true, moveZ: 1 }, ticks(4))
+  expect(kinds(came.events, 'roundsTaken')).toHaveLength(1)
+  expect(came.act.breach.useEarly).toBeUndefined()
+  // Still held, and stood at another: that wants a press of its own.
+  const next = came.act.level.loose!.find((r) => !came.act.breach.hands!.taken.includes(r.id))!
+  const at = stood(came.act, { x: next.at.x + 0.8, z: next.at.z }, next.at)
+  expect(usableOf(at.level, at.breach)?.kind).toBe('rounds')
+  expect(kinds(run(at, { use: true }, 10).events, 'roundsTaken')).toEqual([])
+  expect(kinds(run(step(at, {}).act, { use: true }, 1).events, 'roundsTaken')).toHaveLength(1)
+})
+
 // far-3, 2026-12-24 (1180 to 1187): he crawled over the man who had died for him and did not learn whether he carries rounds.
 it('a man who has died for him leaves the rounds he had in his hand beside him, once he is down', () => {
   const lying = out.level.loose![0]!, tick = out.breach.tick
