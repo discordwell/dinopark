@@ -37,6 +37,7 @@ import { layBy } from './lies.ts'
 import { heldFor, pose, seedOf, type Held, type Puppet } from './pose.ts'
 import { jaws } from './skull.ts'
 import { skyNames } from './skyNames.ts'
+import { skyline } from './skyline.ts'
 import { smokes } from './smoke.ts'
 import { createStrikes } from './strikes.ts'
 import { signposts } from './signposts.ts'
@@ -93,11 +94,12 @@ export const makeHorror: MakeHorror = (stage) => {
   const stainHide = hide(0x000000)
   const blood = createBlood(stainHide.material)
   const strikes = createStrikes(stainHide.material)
-  const plates = stage.pens ? namePlates(still, stage.pens, stage.scenery.namesBelow) : null
+  const plates = stage.pens ? namePlates(still, stage.pens, stage.scenery.namesBelow, stage.renderer) : null
   const signs = stage.scenery.signposts ? signposts(stage.scenery.signposts, stage.scenery.penSigns) : null
   const smoke = stage.scenery.smoke?.length ? smokes(stage.scenery.smoke) : null
+  const built = stage.scenery.skyline ? skyline(stage.scenery.skyline, viewport) : null
   const names = stage.scenery.gateNames?.length ? skyNames(stage.scenery.gateNames) : null
-  world.add(eyes.object, blood.object, strikes.object, ...(smoke ? [smoke.object] : []), ...(names ? [names.object] : []), ...(plates ? [plates.object] : []), ...(signs ? [signs.object] : []))
+  world.add(eyes.object, blood.object, strikes.object, ...(smoke ? [smoke.object] : []), ...(names ? [names.object] : []), ...(built ? [built.object] : []), ...(plates ? [plates.object] : []), ...(signs ? [signs.object] : []))
 
   const cut = new Map<string, Body>()
   const cutBeasts = new Map<string, Body<Beast>>()
@@ -308,6 +310,7 @@ export const makeHorror: MakeHorror = (stage) => {
     frame(at) {
       weather.frame(at)
       smoke?.frame(camera.position, now, view?.room?.below === true)
+      built?.frame(now, view?.room?.below === true || (view?.town !== undefined && view.way?.leaving !== undefined))
       // R355: nor once he is out by the town's gate, where they are for whoever is within.
       names?.frame(camera.position, now, view?.room?.below === true || view?.town !== undefined && view.way?.leaving !== undefined)
       eyes.set(pairs)
@@ -321,6 +324,7 @@ export const makeHorror: MakeHorror = (stage) => {
       plates?.dispose()
       signs?.dispose()
       smoke?.dispose()
+      built?.dispose()
       names?.dispose()
       eyes.dispose()
       blood.dispose()

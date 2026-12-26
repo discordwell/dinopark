@@ -219,7 +219,7 @@ const FINE = 4
  * One of the kit's models printed `width` units wide with its foot at `foot` (or its middle at it, `middle`), a navy line
  * round its whole shape as the brochure draws everything. Returns the box it covers.
  */
-export function stand(c: SheetContext, of: Omit<PictureOf, 'scale'>, foot: Point, width: number, { middle = false, line = 1.1, flip = false }: { readonly middle?: boolean; readonly line?: number; readonly flip?: boolean } = {}): Box {
+export function stand(c: Pick<SheetContext, 'ctx' | 'pictures'>, of: Omit<PictureOf, 'scale'>, foot: Point, width: number, { middle = false, line = 1.1, flip = false }: { readonly middle?: boolean; readonly line?: number; readonly flip?: boolean } = {}): Box {
   // The scale at which the picture is `width` units wide, rounded so that parks share what is drawn once.
   const scale = Math.round(((width * FINE) / c.pictures.measure(of).wide) * 50) / 50
   const picture = c.pictures.take({ ...of, scale })
@@ -242,7 +242,7 @@ export function stand(c: SheetContext, of: Omit<PictureOf, 'scale'>, foot: Point
 }
 
 /** How tall a model prints for each unit of its width. */
-export function shapeOf(c: SheetContext, of: Omit<PictureOf, 'scale'>): number {
+export function shapeOf(c: Pick<SheetContext, 'pictures'>, of: Omit<PictureOf, 'scale'>): number {
   const { wide, tall } = c.pictures.measure(of)
   return tall / wide
 }

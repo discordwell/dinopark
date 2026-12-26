@@ -4,6 +4,7 @@
  * has for it (R338).
  */
 import { keyFor, type KeyId } from '../front/keys.ts'
+import { hasLamp } from '../front/settings.ts'
 
 const KEYS: readonly (readonly [readonly [KeyId, ...KeyId[]], string])[] = [
   [['night.forward', 'night.left', 'night.back', 'night.right'], 'walk'],
@@ -15,12 +16,15 @@ const KEYS: readonly (readonly [readonly [KeyId, ...KeyId[]], string])[] = [
   [['night.aim'], 'raise the gun'],
   [['night.open'], 'open the gun, and load it'],
   [['night.other'], 'the other gun'],
+  [['night.lamp'], 'the hand lamp'],
 ]
 
 export function pauseKeys(): HTMLElement {
   const list = document.createElement('dl')
   list.className = 'keys'
   for (const [ids, does] of KEYS) {
+    // R381: whoever has found none does not learn here that there is one.
+    if (ids[0] === 'night.lamp' && !hasLamp()) continue
     const [dt, dd] = [document.createElement('dt'), document.createElement('dd')]
     dt.textContent = ids.map(keyFor).join(' ')
     dd.textContent = does

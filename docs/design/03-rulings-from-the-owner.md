@@ -768,6 +768,16 @@ and warm, each with a shape of its own from afar, seen as far as a lit hut (`ROA
 light, now one in fifty (`tools/play/farLights.ts`). The night's end has no box: the square under its lamp goes on, he with his back to us, painted over the whole window and coming slowly out of the dark, the words small
 in it one after another, and some seconds later the one button, which nothing explains (`src/game/app/nightEnd.ts`). Undo: each by itself.
 
+**R381. They are his own animals, in the dark too.** The coordinating session's (2026-12-26, `home/his-own`), reversible; a playtester who walked the night of the island he had built over twelve days. Over each door below,
+on its tunnel's signs and on the hall's board hangs that pen's own animal, in its coat and with its marks, as the printed map draws it, and not one picture for a kind ("Rook is purple on the map, green on his door"; twice he
+was wrong about who was out). Who it was that he has shot nobody tells him: not the board, not a voice. Beside it, with a light on it, he sees. For that there is a hand lamp (he had turned the great lamp in the cliffs' hall and
+believed that he carried one; there was none): one stands unlit on the floor of each area's own hall past the landing, behind what is done there by hand, until he has one; nothing points to it. It burns as he takes it up, its key
+is told once, and in its beam things have the colours they have by day, to some fifteen metres. To whom he points it he stands in light, and is seen from 1.7 times as far. An area of his that is not one of the night's has its
+entrance by whichever road goes by it on his map: a post with its name, the gate shut, its letters dead; and the animal of his there that he has done most for (`dearestIn`) calls once out of the dark, comes to the inner side of
+the fence, and stands. It wants nothing; while he is by it no hunter sees him; it goes when he goes, once a night for each area. The letters of the night's own areas are seen from the fork on. Rounds he takes up with nothing near
+him go into an empty revolver by his own hands. And from a road he sees what he built, black on the sky or burning, each where it stands behind its area's gate; nothing is added and nothing hunts there. Undo, each by itself:
+`NameSpot.animal` left out in `nameSpots`; `lampIn` giving null; `RoadSpec.shut` left out in `roadFrom`; `N.from` 230 and `UP` 0 (`skyNames.ts`); `FILLS.on` false; `BreachLevel.skyline` left out in `legs.ts`.
+
 **R380. It says so, and in time.** The coordinating session's (2026-12-26, `home/plain`), reversible; for the owner's "I would like them to really want to continue". A player with a short temper was near closing the
 zoo twice, for orders refused with a noise and no word. Every press by day that is refused says why beside what was pressed and what would do instead; a button that can do nothing now says so before; what has no ground says so on its row
 with what would make some; a ride's own check asks all that the rules ask; nothing on a card moves under the pointer, and the map only from under a card, never with something in the hand; what other cabins do to who comes is said before

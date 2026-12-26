@@ -68,7 +68,9 @@ export interface OwnHands {
   /** R340: in a jeep, where his two hands hold its wheel (eye space), `share` 0 on their way to 1 on it; `key`: the right one is at the key and turns it. Absent: he drives nothing. */
   readonly wheel?: { readonly left: Vec3; readonly right: Vec3; readonly share: number; readonly key: boolean }
   /** Seconds since the free hand closed on something it took, and what: it comes back toward the coat with it. Null: nothing taken lately. */
-  readonly took: { readonly seconds: number; readonly what: 'rounds' | 'box' | 'roll'; readonly rounds: number } | null
+  readonly took: { readonly seconds: number; readonly what: LooseRounds['what']; readonly rounds: number } | null
+  /** R381: the hand lamp at the strap of his coat: whether it burns, and seconds since its key was pressed (his left hand is at it for a moment); `asks`: its key is still to be told. Absent: he has none. */
+  readonly lamp?: { readonly on: boolean; readonly seconds: number; readonly asks: boolean }
   /** A dressing wound round the right forearm by the left hand, 0 to 1 (the gun is away meanwhile); null: none being wound. */
   readonly binding: number | null
   /** It is on: the right sleeve wears it. */
@@ -123,6 +125,10 @@ export interface HandsState {
   readonly pressed?: true
   /** What the left hand does at the open cylinder and for how many seconds. Absent: nothing. */
   readonly loading?: { readonly of: 'cases' | 'round'; readonly seconds: number }
+  /** R381: what he took up goes into his empty revolver by itself: at it from tick `from` on, and the gun he had in hand before (`back`) comes up again after it (breach/ownHands.ts fillsOn). Absent: nothing to do. */
+  readonly fills?: { readonly from: number; readonly back: Gun }
+  /** R381: the hand lamp he has found (breach/handLamp.ts): whether it burns, since when, and whether he has ever worked its key. Absent: he has none. */
+  readonly lamp?: { readonly on: boolean; readonly at: Tick; readonly told?: true }
   /** The guns changing hands: ticks into it, and the gun coming up. Absent: not. */
   readonly swap?: { readonly ticks: number; readonly to: Gun }
   /** The loose rounds of the world already taken, by id (`BreachLevel.loose`). */
@@ -178,7 +184,7 @@ export interface LooseRounds {
   readonly before?: Vec2
   /** Which way they lie, radians about up. */
   readonly facing: number
-  /** 'roll' (R372): no rounds, a dressing, to be wound on by hand (aid.ts); one is all he carries. */
-  readonly what: 'rounds' | 'box' | 'roll'
+  /** 'roll' (R372): no rounds, a dressing, to be wound on by hand (aid.ts); one is all he carries. 'lamp' (R381): a hand lamp (handLamp.ts). */
+  readonly what: 'rounds' | 'box' | 'roll' | 'lamp'
   readonly rounds: number
 }

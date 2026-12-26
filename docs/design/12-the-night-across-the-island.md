@@ -176,6 +176,14 @@ It is the game's own big night since 2026-12-24 (candidate 138): a stranger, far
   Those that are gone (`BreachState.tide.out`) are on no ground of his and nothing steps them; what the pens keep stands at the far end of them.
 - **The empty parts of his ways** (R377; `src/core/data/passing.ts` has every number, `src/core/journey/passing.ts` lays and steps them): a leg has its own two or three of nine kinds and places for them all along his ways. The next of
   them that can be there comes as he reaches a place, having heard nothing living for `quiet` seconds and with nobody after him; a sound only where what makes it would be out of his sight. The road to the town has none.
+- **Whose door it is** (R381; `nameSpots` in `src/core/view/roomPieces.ts`, `src/game/horror/namePlates.ts`): wherever a pen's name hangs below, its own animal hangs beside it, from the printed map's pictures; the kit's plate of the
+  kind is under it till they are drawn. A stall has its own animal's, a hatch in no pen of his the map's hatch.
+- **The hand lamp** (R381; `src/core/breach/handLamp.ts`, `LAMP` in `src/core/data/ownHands.ts`): one in each area's own hall past the landing until he has one. Its beam is the light every eye carries, turned up (`storm.ts` `carried`): it costs
+  no light more. With the revolver it is in his left hand, with the long gun at his coat. `tools/play/ways.ts --lamp=on|found` plays nights with it burning.
+- **An area of his that the night does not go through** (R381; `src/core/journey/shutGates.ts` finds the place the way his pen on the map is found, `src/core/data/dear.ts` has every number, `src/core/breach/dear.ts` steps the animal behind
+  the fence, `src/core/view/dearView.ts` shows it) has its shut entrance by each road that goes by it on the map. The woods and the open range lie at the end of roads of their own, and no road of the night goes by them.
+- **His skyline** (R381; `src/core/journey/skyline.ts`, `src/game/horror/skyline.ts`, `src/core/view/skylineView.ts`): on a road, what he built in the areas it comes from, goes to and goes by, off each area's cut, for the eye alone. Its houses are
+  as high as an area's night has them; from more than 230 m off no lower to the eye than from there, up to 2.2 times.
 - **What a crate still holds** (`src/core/breach/crates.ts`) is settled as he first comes near it, by what he carries, and stays so for that night.
 - **The road to the town** has the opening's animal on it (R335), which waits half way and, not having found him, again before the gate, unless it has bitten him.
 - **Past the town's gate** the ground goes on for 130 m, down into a hollow, and the town is there (R355): `src/core/data/townEnd.ts` has every place and every second of it, `src/core/journey/townEnd.ts` lays it on the road's own

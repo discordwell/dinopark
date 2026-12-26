@@ -58,9 +58,11 @@ import { atTheWindow } from '../journey/jeepWindow.ts'
 import { rackRifle } from '../breach/hands.ts'
 import { litAt } from '../breach/sight.ts'
 import { inLampLight, inTheLight } from '../breach/wayLamps.ts'
-import { comingUp, handsInput, pressedOpen, pulledBy, shotCells, sprungBack, stepOwnHands, takeLoose, tryLocked } from '../breach/ownHands.ts'
+import { comingUp, fillsOn, handsInput, pressedOpen, pulledBy, shotCells, sprungBack, stepOwnHands, takeLoose, tryLocked } from '../breach/ownHands.ts'
 import { knowsOfOne, stepArm, stepBinding, takeAid } from '../breach/aid.ts'
 import { takeFlares, throwFlare } from '../breach/flare.ts'
+import { lampBurns, stepLamp } from '../breach/handLamp.ts'
+import { inItsPeace, stepDears } from '../breach/dear.ts'
 import { offLook } from '../breach/usable.ts'
 import { postsOf } from '../breach/posts.ts'
 import { BODY_REACH, middleOf, roundMeets, type Seen } from '../breach/nightBody.ts'
@@ -121,6 +123,8 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   }
   // lane/way (08 section 2.2): under the map's night, with the map up you walk and cannot run.
   // lane/no-screen (R238): the gun or its cylinder asked for puts the paper down, and nobody runs with either.
+  b = stepLamp(b, input, events)
+  ;[b, input] = fillsOn(b, input)
   b = pressedOpen(b, input)
   input = heldMapInput(b, handsInput(b, input))
   // A press at a hatch's wheel turns it as holding it does.
@@ -312,7 +316,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     walkedCells,
     ...(shotBigOne ? { shotBigOne: true as const } : {}),
     unarmed: !b.armed,
-    doorGrace: doorGrace || waking,
+    doorGrace: doorGrace || waking || inItsPeace(level, b),
     lit,
     // R232: a prowling pair hears what you did this tick.
     ...(b.prowl !== undefined && haveSeenIt(b) ? { wary: true as const } : {}),
@@ -323,6 +327,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     ...(trains === undefined ? {} : { trains }),
     ...((motor) => (motor === undefined ? {} : { motor }))(motorOf(level, b)),
     ...(huntsTheNight(level) || b.prowl !== undefined ? { inLight: () => (level.heights === undefined ? inLampLight(level, act.park, b.relaysOn, player.at, BIG_ONE_NIGHT.lampMetres) : inCabinLight(b) || inBrakeLight(level, b.player) || inJeepLight(b) || inTheLight(level, act.park, b, topOfYou(level, player), b.tick)) } : {}),
+    ...(lampBurns(b) && b.player.underground === null ? { beam: b.player.yaw } : {}),
     ...(b.longerWindow === true ? { longerWindow: true } : {}),
     ...(shield ? { shielded: true } : {}),
     landing: landingNow(level, b),
@@ -339,6 +344,8 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   // R371: a large one that walks on shoulders him aside.
   const put = shouldered(level, b, { player, actors: cleared.actors, headline: cleared.headline }, b.tick, events), animals = { ...cleared, actors: put.actors, headline: put.headline }
   if (put.player !== player) b = { ...b, player: (player = put.player) }
+  // R381: whoever of his is at its fence by the road.
+  b = stepDears(level, b, shotFrom !== null)
   // For sound (asked by look): each loud act, and each actor whose attention turned this tick.
   for (const noise of b.noises) events.push({ kind: 'noise', noise })
   // R81: an animal near you that begins to warn knocks the map down (under the map's night, R183 (1): `knocksMap`).
@@ -530,7 +537,8 @@ function answerUse(level: BreachLevel, b: BreachState, events: GameEvent[]): Bre
   const { player } = b
   // lane/no-screen (R238): the revolver's rounds lying within reach of the hand.
   const took = takeLoose(level, b, events)
-  if (took !== null) return took
+  // R381: the press that takes the hand lamp works nothing beside it (taken from behind the cold tub, it pulled the tub's cord as well).
+  if (took !== null) return took.hands!.took!.what === 'lamp' ? { ...took, useDone: true } : took
   const dressed = takeAid(level, b, events)
   if (dressed !== null) return dressed
   const tried = tryLocked(level, b, events)

@@ -11,14 +11,15 @@
 import type { BreachState, FirstPersonInput, PlayerState } from '../../contract/breach.ts'
 import type { BreachAct, GameEvent } from '../../contract/game.ts'
 import type { BreachLevel } from '../../contract/level.ts'
-import type { Chamber, HandsState } from '../../contract/ownHands.ts'
+import type { Chamber, HandsState, LooseRounds } from '../../contract/ownHands.ts'
 import type { Gun } from '../../contract/way.ts'
 import { AMMO, JOB } from '../data/breach.ts'
 import { TRUCE } from '../data/animals.ts'
 import { CHECKPOINT } from '../data/mapNight.ts'
-import { AIM, BINDING, LEVER_FIGHTS, LOOK_IN, LOOSE, REVOLVER, SWAP, TAKING_UP, takingUpSeconds } from '../data/ownHands.ts'
+import { AIM, BINDING, FILLS, LEVER_FIGHTS, LOOK_IN, LOOSE, REVOLVER, SWAP, TAKING_UP, takingUpSeconds, tookFor } from '../data/ownHands.ts'
 import { TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
 import * as exact from '../geom/exactMath.ts'
+import { heartUp } from './aid.ts'
 import { heavinessOf } from './breath.ts'
 import { layLooseRounds } from './looseRounds.ts'
 import { triedAs } from './locked.ts'
@@ -311,6 +312,33 @@ function liveFirst(chambers: readonly Chamber[]): readonly Chamber[] {
   return i <= 0 ? chambers : [...chambers.slice(i), ...chambers.slice(0, i)]
 }
 
+// ---------------------------------------------------------------- what he took up goes in by itself (R381)
+
+/** Rounds he has just taken up, with his revolver empty and nothing near him that he could know of: his hands put them in as soon as they are done looking at them (`what`: tookFor). */
+export function fillsWith(b: BreachState, what: LooseRounds['what']): BreachState {
+  if (!FILLS.on || b.hands === undefined || b.mapNight === undefined || b.hands.loose === 0 || heartUp(b)) return b
+  const { revolver, rifle } = gunRounds(b)
+  return revolver > 0 ? b : { ...b, hands: { ...b.hands, fills: { from: b.tick + ticks(tookFor(what)), back: b.mapNight.gun === 'rifle' && (rifle ?? 0) > 0 ? 'rifle' : 'pistol' } } }
+}
+
+/**
+ * One tick of that: the revolver comes to hand, is opened, filled and shut, and the gun he had before comes back. Either gun asked for by its key, it is his own business again; anything else he
+ * wants, or something near, and the cylinder shuts on what is in it, and while that is nothing his hands go back to it a little later (FILLS.againSeconds).
+ */
+export function fillsOn(b: BreachState, given: FirstPersonInput): readonly [BreachState, FirstPersonInput] {
+  const h = b.hands, gun = b.mapNight?.gun
+  if (h?.fills === undefined || h.swap !== undefined) return [b, given]
+  const { fills, ...without } = h, live = gunRounds(b).revolver, room = h.loose > 0 && live < h.chambers.length
+  if (given.swap === true || given.open === true) return [{ ...b, hands: without }, given]
+  const shoots = given.aim === true || given.fire, sits = b.player.jeep === undefined ? undefined : b.jeeps?.[b.player.jeep.id]
+  const elsewhere = shoots || given.sprint || given.use || given.map === true || h.binding !== undefined || h.arm !== undefined || sits?.runs === true || heartUp(b)
+  if (!elsewhere && room && b.tick >= fills.from) return [b, gun === 'pistol' ? { ...given, open: true } : { ...given, swap: true }]
+  if (!elsewhere && room && live === 0 && h.open === 0) return [b, given]
+  if (h.open > 0) return [h.looked < 0 ? b : { ...b, hands: { ...h, looked: -1 } }, given]
+  if (gun !== fills.back) return shoots && live > 0 ? [{ ...b, hands: without }, given] : [b, { ...given, swap: true }]
+  return live > 0 || !room ? [{ ...b, hands: without }, given] : [{ ...b, hands: { ...h, fills: { ...fills, from: b.tick + ticks(FILLS.againSeconds) } } }, given]
+}
+
 // ---------------------------------------------------------------- the free hand
 
 /** Use pressed at rounds lying in the night: they go in the coat. Null: none there. */
@@ -322,8 +350,13 @@ export function takeLoose(level: BreachLevel, b: BreachState, events: GameEvent[
     events.push({ kind: 'tried', what: 'aid', at: u.at })
     return { ...b, hands: { ...b.hands, roll: true, taken: [...b.hands.taken, id], took: { tick: b.tick, what, rounds: 0 } } }
   }
+  // R381: it burns as he takes it up, so that he sees what he has.
+  if (what === 'lamp') {
+    events.push({ kind: 'lamp', on: true })
+    return { ...b, hands: { ...b.hands, lamp: { on: true, at: b.tick }, taken: [...b.hands.taken, id], took: { tick: b.tick, what, rounds: 0 } } }
+  }
   events.push({ kind: 'roundsTaken', what, rounds, at })
-  return { ...b, hands: { ...b.hands, loose: Math.min(LOOSE.coat, b.hands.loose + rounds), taken: [...b.hands.taken, id], took: { tick: b.tick, what, rounds } } }
+  return fillsWith({ ...b, hands: { ...b.hands, loose: Math.min(LOOSE.coat, b.hands.loose + rounds), taken: [...b.hands.taken, id], took: { tick: b.tick, what, rounds } } }, what)
 }
 
 /** Use pressed at what cannot be used: it answers, and the hand knows it from then on. Null: none there. */

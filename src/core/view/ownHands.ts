@@ -13,7 +13,7 @@ import type { BreachLevel } from '../../contract/level.ts'
 import type { LockedThing, OwnHands, OwnHandsView, WorldReach } from '../../contract/ownHands.ts'
 import type { EntityView, FirstPersonView, Keycap } from '../../contract/view.ts'
 import { JEEP } from '../data/journey.ts'
-import { AIM, BINDING, LOOK_IN, REVOLVER, SWAP, tookFor } from '../data/ownHands.ts'
+import { AIM, BINDING, LAMP, LOOK_IN, REVOLVER, SWAP, tookFor } from '../data/ownHands.ts'
 import { PISTOL } from '../data/mapNight.ts'
 import { AMMO, JOB } from '../data/breach.ts'
 import { STATION_ROOM } from '../data/look.ts'
@@ -146,6 +146,7 @@ export function ownHandsOf(act: BreachAct, view: FirstPersonView): OwnHandsView 
     low: b.player.stoop ?? 0,
     seconds: b.tick / TICK_HZ,
     hurt: b.hurt !== undefined,
+    ...(h.lamp === undefined ? {} : { lamp: { on: h.lamp.on, seconds: secondsSince(b, h.lamp.at)!, asks: h.lamp.told !== true && ((s) => s >= LAMP.asks.after && s < LAMP.asks.after + LAMP.asks.seconds)(secondsSince(b, h.lamp.at)!) } }),
     ...thrownAside(b),
   }
 }
@@ -193,7 +194,7 @@ export function withoutScreen(act: BreachAct, view: FirstPersonView, events: rea
   const taken = act.breach.hands!.taken
   const { level, breach } = act, room = belowRoom(level, breach) ? zoneOfPen(level, breach.player.underground) : undefined
   const loose = looseNow(level, breach).filter((r) => !taken.includes(r.id) && r.zone === room).map((r): EntityView => ({
-    key: `loose:${r.id}`, asset: 'prop.rounds', at: { x: r.at.x, y: liesAt(level, r), z: r.at.z }, facing: r.facing, clip: null, clipTime: 0, scale: 1, length: null, tint: 'none', variant: r.what === 'roll' ? REVOLVER.chambers + 2 : r.what === 'box' ? REVOLVER.chambers + 1 : r.rounds,
+    key: `loose:${r.id}`, asset: 'prop.rounds', at: { x: r.at.x, y: liesAt(level, r), z: r.at.z }, facing: r.facing, clip: null, clipTime: 0, scale: 1, length: null, tint: 'none', variant: r.what === 'lamp' ? REVOLVER.chambers + 3 : r.what === 'roll' ? REVOLVER.chambers + 2 : r.what === 'box' ? REVOLVER.chambers + 1 : r.rounds,
   }))
   // R372: where he bled as he went.
   const you = breach.player.at, bled = room !== undefined || breach.player.underground !== null ? [] : breach.trail.filter((p) => p.blood === true && distance(p.at, you) <= BINDING.drops.seenMetres).map((p): EntityView => ({

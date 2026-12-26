@@ -2,13 +2,16 @@
  * The name the player gave an animal, on the plate of its pen (R257): a brass plate over the board at its viewing deck, read from a few
  * steps off, and a larger one hung under the lintel of its gate, read from the walk. The board itself says the kind, as by day. The
  * names are the printed map's (`ParkPaper`), so what the paper calls a pen is what stands on it. Nothing lights them: they are read
- * by your own light, a lamp's, or not. In the keepers' rooms and tunnels the same plate hangs over its door, on its signs and at its ladder (NameSpot).
+ * by your own light, a lamp's, or not. In the keepers' rooms and tunnels the same plate hangs over its door, on its signs and at its ladder (NameSpot), and beside it the animal
+ * itself, as the printed map draws it (R381; playtest day-3, 239: "Rook is purple on the map, green on his door", and 254: he took a kind's picture for another's twice).
  */
 import * as T from 'three'
 import { lookStock } from '../../assets/looks/brochure/index.ts'
 import type { ParkPaper } from '../../contract/paper.ts'
 import type { EntityView, NameSpot } from '../../contract/view.ts'
 import { SPECIES_IDS } from '../../core/data/species.ts'
+import { drawPlate } from '../paper/brochure/animal.ts'
+import { drawAhead, type Pictures } from '../paper/pictures.ts'
 import { wetGLSL } from './wetSkin.ts'
 
 /** Metres: how a plate stands on each kind of thing, from its foot, turned with it; `lean`, as the board leans. */
@@ -86,7 +89,7 @@ export interface NamePlates {
   dispose(): void
 }
 
-export function namePlates(still: readonly EntityView[], pens: ParkPaper['pens'], below: readonly NameSpot[] = []): NamePlates {
+export function namePlates(still: readonly EntityView[], pens: ParkPaper['pens'], below: readonly NameSpot[] = [], renderer?: T.WebGLRenderer): NamePlates {
   const object = new T.Group()
   object.name = 'name plates'
   const shop = lookStock('breach')
@@ -94,16 +97,18 @@ export function namePlates(still: readonly EntityView[], pens: ParkPaper['pens']
   const sheet = new T.PlaneGeometry(1, 1)
   made.push(sheet)
   const metal = new Map<string, T.ShaderMaterial>()
-  const brassOf = (name: string, wide: number, door?: NameSpot['door']): T.ShaderMaterial => {
-    const key = `${name} ${wide.toFixed(1)}${door === undefined ? '' : ` ${door.kind} ${door.home}`}`
+  const brassOf = (name: string, wide: number, door?: NameSpot['door']): T.ShaderMaterial =>
+    plateOf(`${name} ${wide.toFixed(1)}${door === undefined ? '' : ` ${door.kind} ${door.home}`}`, door === undefined ? 0 : door.home ? 1 : -1, () => (door === undefined ? face(name, wide) : enamel(door, wide)))
+  /** A sheet of metal with `drawn` on it: under the night's lamps (0), under one of its own (1), or by the hall's (-1; a picture's colours are seen there all the same, -2). Made once for each `key`. */
+  const plateOf = (key: string, lit: number, drawn: () => HTMLCanvasElement): T.ShaderMaterial => {
     const known = metal.get(key)
     if (known !== undefined) return known
-    const map = new T.CanvasTexture(door === undefined ? face(name, wide) : enamel(door, wide))
+    const map = new T.CanvasTexture(drawn())
     map.colorSpace = T.NoColorSpace
     map.generateMipmaps = true
     map.minFilter = T.LinearMipmapLinearFilter
     const material = new T.ShaderMaterial({
-      uniforms: { ...shop.lightUniforms, face: { value: map }, lit: { value: door === undefined ? 0 : door.home ? 1 : -1 } },
+      uniforms: { ...shop.lightUniforms, face: { value: map }, lit: { value: lit } },
       vertexShader: `
         varying vec3 world, norm; varying vec2 at;
         void main() { vec4 w=modelMatrix*vec4(position,1.); world=w.xyz; norm=normalize(mat3(modelMatrix)*normal); at=uv; gl_Position=projectionMatrix*viewMatrix*w; }`,
@@ -117,7 +122,9 @@ export function namePlates(still: readonly EntityView[], pens: ParkPaper['pens']
           wetHide(brass,vec4(0.),.55,n,world,eye,r,.5,c,glow,spot,colour,light,bounce,torch);
           // A door's board: under its own lamp, or with none, by the hall's.
           if(lit>0.) c=max(c,brass*.92*dp.current);
-          if(lit<0.) c*=.34;
+          // R381: an animal's own picture over a dark door is still told by its colours.
+          if(lit<-1.5) c=max(c*.55,brass*.2*dp.current);
+          else if(lit<0.) c*=.34;
           gl_FragColor=vec4(screen(overAir(c,glow,spot,eye,r,colour),.45),1.);
         }`,
     })
@@ -140,18 +147,36 @@ export function namePlates(still: readonly EntityView[], pens: ParkPaper['pens']
     }
     object.add(at)
   }
-  for (const { pen, at, facing, width, height, door } of below) {
-    const name = door?.name ?? pens.find((p) => p.id === pen)?.name
-    if (name == null || name === '') continue
-    const plate = new T.Mesh(sheet, brassOf(name, width / height, door))
+  const hang = ({ at, facing, width, height }: NameSpot, material: T.ShaderMaterial): void => {
+    const plate = new T.Mesh(sheet, material)
     plate.position.set(at.x, at.y, at.z)
     plate.rotation.y = facing
     plate.scale.set(width, height, 1)
     object.add(plate)
   }
+  for (const spot of below) {
+    const name = spot.animal !== undefined ? '' : spot.door?.name ?? pens.find((p) => p.id === spot.pen)?.name
+    if (name != null && name !== '') hang(spot, brassOf(name, spot.width / spot.height, spot.door))
+  }
+  // R381: the animals themselves, over the kinds' plates, once their pictures are drawn, one between two frames.
+  let gone = false
+  const beasts = below.filter((s) => s.animal !== undefined), whose = pens.filter((p) => beasts.some((s) => s.pen === p.id))
+  if (renderer !== undefined && beasts.length > 0) {
+    const faceOf = (pen: ParkPaper['pens'][number] | null, pictures: Pictures): HTMLCanvasElement => {
+      const canvas = document.createElement('canvas')
+      canvas.width = canvas.height = 192
+      drawPlate(canvas.getContext('2d')!, pictures, pen)
+      return canvas
+    }
+    void drawAhead(renderer, (blank) => whose.forEach((p) => void faceOf(p, blank)), () => new Promise((done) => setTimeout(done, 30))).then((pictures) => {
+      if (gone) return
+      for (const spot of beasts) hang(spot, plateOf(`beast ${spot.pen} ${spot.animal!.lit}`, spot.animal!.lit ? 1 : -2, () => faceOf(whose.find((p) => p.id === spot.pen) ?? null, pictures)))
+    })
+  }
   return {
     object,
     dispose() {
+      gone = true
       object.removeFromParent()
       for (const m of made) m.dispose()
     },
