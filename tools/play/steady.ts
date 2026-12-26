@@ -86,7 +86,7 @@ async function run(page: Page, step: (s: number) => Promise<void>, at: (selector
     await step(0.2)
   }
   // Whatever asks twice: its button before the first click and after it, and the list of what goes along open for its own.
-  await click('.run-strip')
+  await click('.run-ask .strip')
   for (const on of ['.run-pack [data-action="ship"]', '.run-pack [data-action="ahead"]', '.run-money [data-do="lobby"]', '.run-offer [data-do="yes"]']) {
     const box = (): Promise<number[] | null> => page.evaluate((s) => { const b = document.querySelector<HTMLElement>(s); if (!b || b.getBoundingClientRect().width < 4 || b.matches(':disabled,[data-needs]')) return null; const r = b.getBoundingClientRect(); return [r.left, r.top, r.width, r.height] }, on), from = await box()
     if (!from) continue
