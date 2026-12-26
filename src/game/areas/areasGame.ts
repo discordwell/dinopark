@@ -75,7 +75,8 @@ import { esc, mountOverlay, money, moneyDelta } from '../builder/panels.ts'
 import type { Rect } from '../builder/boxPlace.ts'
 import { dullClicks } from '../running/dullClicks.ts'
 import { openControl, readyControl, type ControlView } from '../control/controlScreen.ts'
-import { createAnimalCard, roomBeside } from '../running/animalCard.ts'
+import { createAnimalCard } from '../running/animalCard.ts'
+import { asideFrom } from '../builder/boxPlace.ts'
 import { createSoldCard } from '../running/soldCard.ts'
 import { lastSold, soldName } from '../../core/frontback/sold.ts'
 import { createAloud, type AtRail } from '../running/aloud.ts'
@@ -889,15 +890,17 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     play(id, name, volume = 1, more) { const s = areaSpec(id); cues.push({ sound: name, at: more?.at ? { x: s.x + more.at.x, y: 4, z: s.z + more.at.z } : null, volume, ...(more?.count === undefined ? {} : { count: more.count }) }) },
     screenOf: (x, z, y) => toPage(x, z, y), point: () => pointOf(pointer), pointer: () => ({ x: pointer?.x ?? 0, y: pointer?.y ?? 0, plan: pointer !== null && !looking && view.half <= WHOLE_FROM }),
     look(x, z) { const s = areaSpec(active); glideTo({ x: s.x + x, z: s.z + z, half: view.half }, 0.7) },
-    clear(cells, edge) {
-      // The middle of these cells brought to the middle of what the panels leave of the window.
-      const s = areaSpec(active), at = cells.map(mid), x = s.x + at.reduce((n, p) => n + p.x, 0) / at.length, z = s.z + at.reduce((n, p) => n + p.z, 0) / at.length
-      const to = scene.groundAt((edge + innerWidth * (1 - ASKS_SHARE * words())) / 2, innerHeight * 0.54)
-      if (to) glideTo({ x: view.x + x - to.x, z: view.z + z - to.z, half: view.half }, 0.7)
-    },
+    aside: (cells, card) => aside(cells, card),
     opened() { tool = null; inspect = asked = null; garden.hand.putDown(); tab = 'rides' },
     covered: covers,
   })
+  /** The map goes from under a card that opens, where what it is about lies there (D114). */
+  function aside(cells: readonly number[], card: Rect): void {
+    const s = areaSpec(active), shelf = ui.panels[0]?.getBoundingClientRect().right ?? 0
+    const { dx, dy } = asideFrom(cells.map((c) => { const p = mid(c); return scene.toScreen(s.x + p.x, s.z + p.z) }), card, { left: shelf + 8, top: 118, right: innerWidth * (1 - ASKS_SHARE * words()), bottom: innerHeight - 90 }, { w: innerWidth, h: innerHeight })
+    const from = scene.groundAt(innerWidth / 2, innerHeight / 2), to = scene.groundAt(innerWidth / 2 - dx, innerHeight / 2 - dy)
+    if (from && to && (Math.abs(dx) >= 1 || Math.abs(dy) >= 1)) glideTo(clampView({ x: view.x + to.x - from.x, z: view.z + to.z - from.z, half: view.half }), 0.7)
+  }
   /** The garden's tab; with a hedge in hand that would shut a hunter out, the whole row of it for one click. */
   const gardenShelf = (): Shelf => {
     const s = garden.shelf(), row = garden.row()
@@ -978,13 +981,9 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     unfence: (id) => { if (site$({ type: 'fence', id, fence: 'wire' })) sound('island.coin') },
     furnish(id) { const all = atItsRail(areaOf(r.isle, active)!.site, id); if (all && site$(all)) sound('ui.place') },
     dress: (id, look) => { if (site$({ type: 'dress', id, look })) sound('ui.click') },
-    dressing(id, left, right) {
-      const pen = penById(areaOf(r.isle, active)!.site, id), shelf = ui.panels[0]?.getBoundingClientRect().right ?? 0
-      if (!pen || view.half > WHOLE_FROM) return
-      // The pen and its front in the middle of the room beside the card: that many pixels off the page's middle, along the page.
-      const p = localOf(active, cellOf(xOf(pen.corner) + (sideOf(pen) >> 1), yOf(pen.corner) + (sideOf(pen) >> 1))), f = localOf(active, Math.max(0, penEnds(pen).front)), [from, to] = roomBeside(left, right, shelf, innerWidth)
-      const off = (((from + to - innerWidth) / 2) * 2 * view.half * Math.SQRT1_2) / Math.max(1, innerHeight)
-      glideTo(clampView({ ...view, x: (p.x + f.x) / 2 - off, z: (p.z + f.z) / 2 + off }), 0.7)
+    dressing(id, card) {
+      const pen = penById(areaOf(r.isle, active)!.site, id)
+      if (pen && view.half <= WHOLE_FROM) aside([...squareCells(pen.corner, sideOf(pen)) ?? [], penEnds(pen).front].filter((c) => c >= 0), card)
     },
     crate(id) { if (doAct({ do: 'crate', area: active, pen: id })) { inspect = null; staying = null; tab = 'animals'; sound('island.crate') } },
     closer() {

@@ -33,6 +33,37 @@ export function besideHand(w: number, h: number, held: Rect, panels: readonly Re
   return best
 }
 
+type At = { readonly x: number; readonly y: number }
+const inside = (p: At, r: Rect, by = 0): boolean => p.x > r.left - by && p.x < r.right + by && p.y > r.top - by && p.y < r.bottom + by
+/**
+ * How many pixels the map goes for a card that opens, right and down: none where nothing of what the card is about (`of`, points of the page) lies under
+ * it; else the shortest way that brings all of it out, rather not off the window or under the panels round `room`. What is nowhere on the page is brought
+ * into the room first. (day-4, D114: the map slid to its middle each time a ride's card opened, "so what I want is behind the clock".)
+ */
+export function asideFrom(of: readonly At[], card: Rect, room: Rect, page: { readonly w: number; readonly h: number }): { readonly dx: number; readonly dy: number } {
+  if (!of.length) return { dx: 0, dy: 0 }
+  const into = (from: number, to: number, least: number, most: number): number => (to - from > most - least ? (least + most - from - to) / 2 : from < least ? least - from : to > most ? most - to : 0)
+  const xs = of.map((p) => p.x), ys = of.map((p) => p.y), seen = of.some((p) => inside(p, { left: 0, top: 0, right: page.w, bottom: page.h }))
+  const first = seen ? { dx: 0, dy: 0 } : { dx: into(Math.min(...xs), Math.max(...xs), room.left, room.right), dy: into(Math.min(...ys), Math.max(...ys), room.top, room.bottom) }
+  const at = of.map((p) => ({ x: p.x + first.dx, y: p.y + first.dy }))
+  if (!at.some((p) => inside(p, card, GAP))) return first
+  /** As far as it takes in one direction until none of it is under the card: what comes under it on the way goes on too. */
+  const out = (x: number, y: number, left: (p: At) => number): number => {
+    let d = 0
+    for (let n = 0; n < 12; n++) {
+      const under = at.map((p) => ({ x: p.x + x * d, y: p.y + y * d })).filter((p) => inside(p, card, GAP))
+      if (!under.length) return d
+      d += Math.max(...under.map(left)) + 0.5
+    }
+    return Infinity
+  }
+  const ways = [[1, 0, out(1, 0, (p) => card.right + GAP - p.x)], [-1, 0, out(-1, 0, (p) => p.x - card.left + GAP)], [0, 1, out(0, 1, (p) => card.bottom + GAP - p.y)], [0, -1, out(0, -1, (p) => p.y - card.top + GAP)]] as const
+  const off = (p: At): number => Math.max(room.left - p.x, p.x - room.right, room.top - p.y, p.y - room.bottom, 0), lost = (x: number, y: number): number => at.reduce((n, p) => Math.max(n, off({ x: p.x + x, y: p.y + y }) - off(p)), 0)
+  let best = first, least = Infinity
+  for (const [x, y, d] of ways) { const cost = d + 3 * lost(x * d, y * d); if (cost < least) { least = cost; best = { dx: first.dx + x * d, dy: first.dy + y * d } } }
+  return best
+}
+
 /** A card's left edge moved off the panels it would lie on: off one at the window's right to its left, off one at the left to its right. */
 export function clearOf(x: number, y: number, w: number, h: number, panels: readonly Rect[], pageW: number): number {
   let to = x

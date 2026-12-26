@@ -36,7 +36,7 @@ export interface AreaLineHost {
   point(): { x: number; z: number } | null
   pointer(): { readonly x: number; readonly y: number; readonly plan: boolean }
   look(x: number, z: number): void
-  clear(cells: readonly number[], edge: number): void
+  aside(cells: readonly number[], card: DOMRect): void
   opened(): void
   covered(x: number, y: number): boolean
 }
@@ -69,7 +69,7 @@ export function createAreaLines(overlay: HTMLElement, host: AreaLineHost): AreaL
       screenOf: (x, z, y) => (here() ? host.screenOf(x, z, y) : null), point: () => (here() ? host.point() : null), pointer: () => (here() ? host.pointer() : { x: 0, y: 0, plan: false }),
       rode: (ride) => { const run = host.run(id); return run ? rodeIn(run, ride) : null },
       coasters: () => true, look: host.look,
-      riders: (ride, car) => (host.run(id)?.parties ?? []).reduce((n, p) => n + (p.doing === 'ride' && p.ride?.line === ride && p.ride.cabin === car ? p.size : 0), 0), clear: host.clear, opened: host.opened, covered: host.covered,
+      riders: (ride, car) => (host.run(id)?.parties ?? []).reduce((n, p) => n + (p.doing === 'ride' && p.ride?.line === ride && p.ride.cabin === car ? p.size : 0), 0), aside: host.aside, opened: host.opened, covered: host.covered,
       // The island's own account of the click: its beds, its roads and what people say count here.
       does(action) {
         const t = tryAct({ ...host.isle(), cashM: 1e6 }, { do: 'site', area: id, action })

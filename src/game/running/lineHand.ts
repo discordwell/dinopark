@@ -593,9 +593,7 @@ export function createLineHand(host: OneRideHost): LineHand {
       lineCard.frame(cardView(), topRoom, card !== null && test !== null)
       const line = bring ? openLine() ?? (card === 'drawn' && draft.closed ? draft : null) : null
       bring = false
-      if (line && line.posts.some((p) => { const q = postAt(p), on = host.screenOf(q.x * M, q.y * M); return !on || on.x < 0 || on.y < 0 || on.x > innerWidth || on.y > innerHeight || host.covered(on.x, on.y) })) {
-        host.clear(line.posts.flatMap(postCells), lineCard.el.getBoundingClientRect().right)
-      }
+      if (line) host.aside(line.posts.flatMap(postCells), lineCard.el.getBoundingClientRect())
       over.frame(marksNow(), boardsNow(halfNow))
     },
     window() {

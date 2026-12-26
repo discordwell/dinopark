@@ -57,7 +57,8 @@ import { MOVE_WORDS } from '../move/moveWords.ts'
 import { dullClicks } from './dullClicks.ts'
 import type { ControlView } from '../control/controlScreen.ts'
 import { createDusk, type Light } from './dusk.ts'
-import { createAnimalCard, roomBeside } from './animalCard.ts'
+import { createAnimalCard } from './animalCard.ts'
+import { asideFrom, type Rect } from '../builder/boxPlace.ts'
 import { createAloud } from './aloud.ts'
 import { hadBefore, momentsOf } from '../../core/frontback/moments.ts'
 import { calledDay } from '../../core/running/clock.ts'
@@ -545,10 +546,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     unfence: (pen) => void doAct({ type: 'fence', id: pen, fence: 'wire' }),
     furnish(pen) { const all = atItsRail(run.park, pen); if (all && doAct(all)) sound?.play('ui.place') },
     dress: (pen, look) => void doAct({ type: 'dress', id: pen, look }),
-    dressing(id, left, right) {
-      const pen = penById(run.park, id), wall = Math.min(innerWidth, ...hud.right.map((el) => el.getBoundingClientRect()).filter((b) => b.width > 0).map((b) => b.left)), shelf = overlay.querySelector('.fb-pal')?.getBoundingClientRect().right ?? 0
-      if (pen) screen.lookClear([cellOf(xOf(pen.corner) + (sideOf(pen) >> 1), yOf(pen.corner) + (sideOf(pen) >> 1)), penEnds(pen).front].filter((c) => c >= 0), ...roomBeside(left, right, shelf, wall))
-    },
+    dressing(id, card) { const pen = penById(run.park, id); if (pen) aside([...squareCells(pen.corner, sideOf(pen)) ?? [], penEnds(pen).front].filter((c) => c >= 0), card) },
     closer: () => screen.stayWith(inspecting),
     close() {
       inspecting = null
@@ -575,11 +573,17 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     for (let i = flashes.length - 1; i >= 0; i--) if ((flashes[i]!.in -= life) <= 0) { const f = flashes.splice(i, 1)[0]!; over_.flash(f.x, f.z) }
   }
   const flashes: { x: number; z: number; in: number }[] = []
+  /** The map goes from under a card that opens, where what it is about lies there (D114). */
+  function aside(cells: readonly number[], card: Rect): void {
+    const wall = Math.min(innerWidth, ...hud.right.map((el) => el.getBoundingClientRect()).filter((b) => b.width > 0).map((b) => b.left)), shelf = overlay.querySelector('.fb-pal')?.getBoundingClientRect().right ?? 0
+    const { dx, dy } = asideFrom(cells.map((c) => { const p = cellCentre(c); return screen.pageOf(p.x, p.z) }), card, { left: shelf + 8, top: 118, right: wall - 8, bottom: innerHeight - 90 }, { w: innerWidth, h: innerHeight })
+    screen.shift(dx, dy)
+  }
   const dusk = createDusk(stage.scene)
   const over_ = createOverheads(overlay, screen.screenOf, (action) => rides.shelfDid(action, {}))
   const rides = createRideHand({
     overlay, park: () => parkNow(), cashM: () => cashOf(run), act: (action) => doAct(action), play: (s, v, more) => sound?.play(s, v, more),
-    screenOf: screen.screenOf, point: screen.pointer, pointer: () => pointer, look: (x, z) => screen.look(x, z), clear: screen.lookClear,
+    screenOf: screen.screenOf, point: screen.pointer, pointer: () => pointer, look: (x, z) => screen.look(x, z), aside,
     opened() {
       held = null
       inspecting = null

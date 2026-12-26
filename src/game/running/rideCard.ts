@@ -160,7 +160,24 @@ export function createRideCard<V extends RideCardBase>(overlay: HTMLElement, on:
   let lifted = 0
   /** It stands beside the list, settled as it opens; and how high, which goes no lower again while the room it has is the same. */
   let beside: boolean | null = null, high = { room: '', y: Infinity }
-  const keyOf = (b: HTMLElement): string => JSON.stringify(b.dataset)
+  /** A button by what it does: why it cannot, or what it lacks, comes and goes. */
+  const keyOf = (b: HTMLElement): string => { const { no: _no, needs: _needs, ...does } = b.dataset; return JSON.stringify(does) }
+  /**
+   * The button under the pointer, or with the pointer beside them all the first of the rows that are clicked again and again, and where on the page it stood as the
+   * pointer came to rest: there it stays until the pointer goes on. "Cabins +3" had become a pot of paint (day-4, D113): a card written anew has no button that the
+   * browser knows the pointer to be on until the pointer moves, and what was asked was the browser's `:hover`.
+   */
+  let anchor: { readonly key: string; readonly y: number } | null = null, rested = false
+  const pointer = { x: -1, y: -1 }
+  const onPointer = (e: PointerEvent): void => { if (e.type === 'pointermove' && e.clientX === pointer.x && e.clientY === pointer.y) return; pointer.x = e.clientX; pointer.y = e.clientY; rested = false }
+  for (const kind of ['pointermove', 'pointerdown'] as const) window.addEventListener(kind, onPointer, { capture: true })
+  const buttons = (): HTMLElement[] => [...paper.querySelectorAll<HTMLElement>('button,select')]
+  const holds = (b: DOMRect): boolean => pointer.x >= b.left && pointer.x <= b.right && pointer.y >= b.top && pointer.y <= b.bottom
+  const anchored = (): typeof anchor => {
+    if (el.hidden || !holds(el.getBoundingClientRect())) return null
+    const all = buttons(), on = all.find((b) => holds(b.getBoundingClientRect())) ?? paper.querySelector<HTMLElement>('.set button,.set select')
+    return on && { key: keyOf(on), y: on.getBoundingClientRect().top }
+  }
   const panel = createPanel(overlay, 'run-ride', (action, data) => {
     if (twice.pressed(action, action === 'sell')) on.act(action, data)
   })
@@ -195,9 +212,10 @@ export function createRideCard<V extends RideCardBase>(overlay: HTMLElement, on:
     frame(v, topRoom, window_) {
       el.hidden = v === null
       if (!v) { shown = null; twice.letGo(); return }
-      if (v.id !== shown) { shown = v.id; twice.letGo(); beside = null; top.dataset.html = '' }
+      if (v.id !== shown) { shown = v.id; twice.letGo(); beside = null; top.dataset.html = ''; anchor = null; rested = false }
       // What the pointer is on stays under it: the words over the buttons grow and shrink with the day, and the next click fell on another (isle-4b, step 1921).
-      const under_ = el.matches(':hover') ? el.querySelector<HTMLElement>('.paper button:hover,.paper select:hover') : null, was = under_ && { key: keyOf(under_), y: under_.getBoundingClientRect().top }
+      if (!rested) { anchor = anchored(); rested = true }
+      const was = anchor
       const typing = document.activeElement === top.querySelector('input')
       if (!typing) set(top, `${v.name !== null ? `<input maxlength="${LINE_NAME_MAX}" value="${esc(v.name)}" aria-label="Name" spellcheck="false">` : `<b>${esc(LINE_CARD.drawn)}</b>`}<button class="ghost" data-action="x" aria-label="Close">&#10005;</button>`)
       el.classList.toggle('flat', !window_)
@@ -212,8 +230,8 @@ export function createRideCard<V extends RideCardBase>(overlay: HTMLElement, on:
       high = { room, y: Math.min(fits(whole), high.room === room ? high.y : fits(whole + PIECE_ROWS * words())) }
       const { y } = high
       el.style.top = px(y)
-      const now = was && [...paper.querySelectorAll<HTMLElement>('button,select')].find((b) => keyOf(b) === was.key)
-      lifted = liftedBy(lifted, el.matches(':hover'), was && now ? was.y - now.getBoundingClientRect().top : null)
+      const now = was && buttons().find((b) => keyOf(b) === was.key)
+      lifted = liftedBy(lifted, was !== null, was && now ? was.y - now.getBoundingClientRect().top : null)
       if (lifted) el.style.top = px(y + lifted)
       glass.style.top = `${live.offsetTop + 2}px`
     },
@@ -229,6 +247,7 @@ export function createRideCard<V extends RideCardBase>(overlay: HTMLElement, on:
       setTimeout(() => p.remove(), 4000)
     },
     dispose() {
+      for (const kind of ['pointermove', 'pointerdown'] as const) window.removeEventListener(kind, onPointer, { capture: true })
       panel.dispose()
       style.remove()
     },

@@ -20,7 +20,7 @@ import type { AnimalView } from '../../core/view/runView.ts'
 import type { PenLook, WalkLook } from '../../core/frontback/park.ts'
 import { PEN_WORDS } from '../../core/view/gardenWords.ts'
 import { CARD_WORDS } from '../../core/view/runWords.ts'
-import { clearOf } from '../builder/boxPlace.ts'
+import { clearOf, type Rect } from '../builder/boxPlace.ts'
 import { cannot, unpaid } from '../builder/no.ts'
 import { MOST } from '../../core/view/noWords.ts'
 import { createPanel, esc, marksWhole, money } from '../builder/panels.ts'
@@ -95,8 +95,8 @@ export interface AnimalCardHandlers {
   crate?(pen: number): void
   /** R301: the pen's own look: one of its four choices changed. */
   dress(pen: number, look: PenLook): void
-  /** Its pen's look was laid open, the card lying from `left` to `right` on the page: the pen is brought to where the card is not. */
-  dressing(pen: number, left: number, right: number): void
+  /** Its pen's look was laid open, the card lying there on the page: the pen is brought out from under it. */
+  dressing(pen: number, card: Rect): void
   /** The window clicked: the view goes in to the animal and stays with it, or back out. */
   closer(): void
   close(): void
@@ -151,8 +151,6 @@ const ARMED = 5
 export const isArmed = (action: string, opened: { readonly x: number; readonly y: number } | null, now: { readonly x: number; readonly y: number }): boolean =>
   !COSTS.has(action) || opened === null || Math.hypot(now.x - opened.x, now.y - opened.y) > ARMED
 
-/** The wider room beside a card that lies from `left` to `right`, between what stands at the page's sides. */
-export const roomBeside = (left: number, right: number, from: number, to: number): readonly [number, number] => (left - from >= to - right ? [from, left] : [right, to])
 
 export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): AnimalCard {
   const style = document.createElement('style')
@@ -340,7 +338,7 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
       if (!opened || near) pinned = null
       else {
         // Room is kept under it for what the walk adds, so that nothing slides from under the hand when it does.
-        if (!pinned) { pinned = { x, y: docked ? y : Math.min(y, foot - (look.walk ? 0 : WALK_ROWS * words())) }; on.dressing(v.pen, x, x + w) }
+        if (!pinned) { pinned = { x, y: docked ? y : Math.min(y, foot - (look.walk ? 0 : WALK_ROWS * words())) }; on.dressing(v.pen, { left: x, top: pinned.y, right: x + w, bottom: pinned.y + h }) }
         x = pinned.x
         y = docked ? pinned.y : Math.min(foot, pinned.y)
       }

@@ -34,8 +34,8 @@ export interface RideHost {
   /** The pointer on the page. */
   pointer(): { readonly x: number; readonly y: number; readonly plan: boolean }
   look(x: number, z: number): void
-  /** The view brought, at its zoom, to where these cells are clear of what covers the window up to `edge` pixels from its left. */
-  clear(cells: readonly number[], edge: number): void
+  /** The map goes aside, at its zoom, where any of these squares lies under a card that opens: by no more than it must (builder/boxPlace.ts asideFrom). */
+  aside(cells: readonly number[], card: DOMRect): void
   /** The other cards give way. */
   opened(): void
   covered(x: number, y: number): boolean

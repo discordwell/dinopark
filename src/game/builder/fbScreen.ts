@@ -168,8 +168,8 @@ export interface FbScreen {
   staysWith(): number | null
   /** Glides the view to a point of the ground, zoomed in to `step` or nearer. */
   look(x: number, z: number, step?: number): void
-  /** Glides it, at its zoom, so that the middle of these cells comes to the middle of the room right of `edge` pixels and left of `to`. */
-  lookClear(cells: readonly number[], edge?: number, to?: number): void
+  /** Glides it, at its zoom, so that the ground goes so many pixels right and down. */
+  shift(dx: number, dy: number): void
   /** Round twenty-four: each pen's gate board as the last frame drew it, in CSS pixels (the move's answers stand by them); or each tower's roof badge. */
   signs(of?: 'prop.sign.gate' | 'platform.tower'): readonly PenSign[]
   /** R137: whether one of the lost's cards is open (its sign clicked), for the sound. */
@@ -1383,7 +1383,14 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     stayWith: (pen) => scene.stayWith(pen === null ? null : `pen:${pen}:animal`),
     staysWith: () => { const k = scene.staysWith(); return k === null ? null : Number(k.split(':')[1]) },
     look: (x, z, step = Infinity) => scene.glide(x, z, step, FB_VIEW.glideSeconds),
-    lookClear: glideClear,
+    shift(dx, dy) {
+      if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return
+      // The page's pixels a metre east and a metre south, and with them the ground that is to come to the window's middle.
+      const o = scene.pageAt(0, 0), e = scene.pageAt(1, 0), s = scene.pageAt(0, 1), a = e.x - o.x, b = s.x - o.x, c = e.y - o.y, d = s.y - o.y, det = a * d - b * c
+      if (Math.abs(det) < 1e-9) return
+      const px = innerWidth / 2 - dx - o.x, py = innerHeight / 2 - dy - o.y
+      scene.glide((d * px - b * py) / det, (a * py - c * px) / det, Infinity, FB_VIEW.glideSeconds)
+    },
     screenAt(cell) {
       const c = cellCentre(cell)
       return scene.toScreen(c.x, c.z) ?? null
