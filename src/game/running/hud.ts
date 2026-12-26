@@ -84,6 +84,7 @@ const CSS = `
 .run-offer p small{display:block;font:500 13px/1.3 system-ui,sans-serif;color:#7a4a21;margin-top:5px}
 .run-offer .two{grid-column:1/3;display:flex;gap:8px;justify-content:flex-end}
 .run-offer .two button{font-size:14px;padding:5px 13px}
+/* What gives one of his away for good is never the gold one (day-5, 2026-12-26: "the yellow button is the selling one"). */
 .run-offer .two .yes{background:var(--gold);border-color:var(--ink)}
 /* What cannot be undone was pressed once: it says so beside the button, which had only changed its word (day-1 thought it done). */
 .run-offer .again{margin-right:auto;font:700 13px/1.25 system-ui,sans-serif;color:#b3261e;align-self:center}
@@ -411,7 +412,7 @@ export function createHud(overlay: HTMLElement, on: HudHandlers): Hud {
       const o = up || queue.length ? null : v.offer
       offer.hidden = o === null
       if (o) {
-        const html = `${o.species ? glyph({ tool: 'pen', species: o.species }) ?? '' : guestsMark}<p>${o.from ? `<b>${esc(o.from)}</b>` : ''}${esc(o.says)}${o.costs ? `<small>${esc(o.costs)}</small>` : ''}</p><div class="two">${o.sure ? `<span class="again"${twice.asks('yes') ? '' : ' style="visibility:hidden"'}>${esc(CLOCK_WORDS.again)}</span>` : ''}<button data-do="no">${esc(o.no)}</button><button class="yes${twice.asks('yes') && o.sure ? ' asks' : ''}" data-do="yes" ${o.sure ? 'data-asks' : ''}>${o.sure ? (twice.asks('yes') ? steady(esc(o.sure), esc(o.yes)) : steady(esc(o.yes), esc(o.sure))) : esc(o.yes)}</button></div><div class="left"><i></i></div>`
+        const html = `${o.species ? glyph({ tool: 'pen', species: o.species }) ?? '' : guestsMark}<p>${o.from ? `<b>${esc(o.from)}</b>` : ''}${esc(o.says)}${o.costs ? `<small>${esc(o.costs)}</small>` : ''}</p><div class="two">${o.sure ? `<span class="again"${twice.asks('yes') ? '' : ' style="visibility:hidden"'}>${esc(CLOCK_WORDS.again)}</span>` : ''}<button data-do="no">${esc(o.no)}</button><button class="${o.sure ? (twice.asks('yes') ? 'yes asks' : '') : 'yes'}" data-do="yes" ${o.sure ? 'data-asks' : ''}>${o.sure ? (twice.asks('yes') ? steady(esc(o.sure), esc(o.yes)) : steady(esc(o.yes), esc(o.sure))) : esc(o.yes)}</button></div><div class="left"><i></i></div>`
         if (offer.dataset.says !== o.says) { offer.dataset.says = o.says; offered = 0; hurried = false; if (twice.asks('yes')) twice.letGo() }
         set(offer, html)
         offered += seconds

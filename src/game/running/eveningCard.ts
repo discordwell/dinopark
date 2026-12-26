@@ -3,7 +3,7 @@
  * late and which night, each a click that changes the poster at once. It draws core's view and decides nothing.
  */
 import { px, words } from '../front/words.ts'
-import { glyph } from '../../assets/looks/brochure/ui/icons.ts'
+import { animalHead } from '../../assets/looks/brochure/island/portraits.ts'
 import { EVENING_WORDS as T, type EveningView } from '../../core/view/eveningView.ts'
 import type { EveningAsked } from '../../core/running/evening.ts'
 import { cannot, unpaid } from '../builder/no.ts'
@@ -45,7 +45,7 @@ export const LAMPS = `<svg class="lamps" viewBox="0 0 184 30" preserveAspectRati
 export function eveningHtml(v: EveningView, notHung = false): string {
   const star = v.who.find((w) => w.pen === v.asked.pen)!, ride = v.rides.find((r) => r.id === v.asked.ride), night = v.nights.find((n) => n.ahead === v.asked.ahead)
   const chip = (act: string, id: string, on: boolean, text: string, small = ''): string => `<button data-action="${act}" data-id="${id}" class="${on ? 'on' : ''}">${esc(text)}${small ? `<small>${esc(small)}</small>` : ''}</button>`
-  const poster = `<div class="poster">${LAMPS}<small>${esc(T.one)}</small><span class="beast">${glyph({ tool: 'pen', species: star.species }) ?? ''}</span><b>${esc(star.name)}</b>${ride ? `<i>${esc(T.and(ride.name))}</i>` : ''}<em>${esc(T.by(night?.month ?? 0))}</em></div>`
+  const poster = `<div class="poster">${LAMPS}<small>${esc(T.one)}</small><span class="beast">${animalHead(star.species, star.coat)}</span><b>${esc(star.name)}</b>${ride ? `<i>${esc(T.and(ride.name))}</i>` : ''}<em>${esc(T.by(night?.month ?? 0))}</em></div>`
   const picks = `<h4>${esc(T.who)}</h4><div class="pick">${v.who.map((w) => chip('who', String(w.pen), w.pen === v.asked.pen, w.name)).join('')}</div>`
     + (v.rides.length ? `<h4>${esc(T.ride)}</h4><div class="pick">${v.rides.map((r) => chip('ride', String(r.id), r.id === v.asked.ride, r.name)).join('')}${chip('ride', '', v.asked.ride === null, T.noRide)}</div>` : '')
     + `<h4>${esc(T.when)}</h4><div class="pick">${v.nights.map((n) => chip('night', String(n.ahead), n.ahead === v.asked.ahead, T.month(n.ahead, n.month), T.more(n.more))).join('')}</div><div class="say">${esc(T.longer)}</div>`
