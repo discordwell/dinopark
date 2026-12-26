@@ -159,7 +159,7 @@ export interface FbScreen {
   /** The same, off the window too. */
   pageOf(x: number, z: number): { x: number; y: number }
   /** A pen's animal drawn close in a box of the page, after the frame (the running zoo's card); or whatever is at a place in the air. */
-  closeUp(pen: number | { readonly x: number; readonly y: number; readonly z: number; readonly half: number }, box: DOMRect): void
+  closeUp(pen: number | { readonly x: number; readonly y: number; readonly z: number; readonly half: number }, box: DOMRect, signs?: boolean): void
   /** Half the view's height in metres, and the metres a CSS pixel spans. */
   half(): number
   metresPerPixel(): number
@@ -1381,7 +1381,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     pointer: () => scene.pointer(),
     screenOf: (x, z, y) => scene.toScreen(x, z, y),
     pageOf: (x, z) => scene.pageAt(x, z),
-    closeUp: (pen, box) => scene.closeUp(typeof pen === 'number' ? `pen:${pen}:animal` : pen, box),
+    closeUp: (pen, box, signs) => scene.closeUp(typeof pen === 'number' ? `pen:${pen}:animal` : pen, box, signs),
     half: () => scene.half(),
     metresPerPixel: () => scene.metresPerPixel(),
     covered: (x, y) => covered(x, y, 4),

@@ -52,7 +52,8 @@ function findWay(park: FbPark): WalkWay | null {
       const part = cells.slice(i, i + MOST)
       let rails = 0, bends = 0
       part.forEach((c, k) => { if (fronts.has(c)) rails++; if (k > 1 && part[k - 2]! - part[k - 1]! !== part[k - 1]! - c) bends++ })
-      const worth = rails * RAIL + part.length - bends * 0.7
+      // Best of all to end where they came in.
+      const worth = rails * RAIL + part.length - bends * 0.7 + (part[0] === gate || part.at(-1) === gate ? 4 : 0)
       if (!best || worth > best.worth + 1e-9) best = { cells: part, worth }
     }
   }

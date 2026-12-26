@@ -4,6 +4,7 @@
  * along with that one. Escape, or its last button, brings the panels back.
  */
 import { LAST_DAY_WORDS as T } from '../../core/view/lastDayView.ts'
+import { stepFor } from '../../gfx/rigs/iso.ts'
 import { createPanel, esc } from '../builder/panels.ts'
 import type { WalkerAt } from './walkShow.ts'
 
@@ -12,7 +13,7 @@ const CSS = `
 ${ASIDE.map((s) => `.overlay ${s}`).join(',')}{transition:opacity .7s}
 ${ASIDE.map((s) => `.overlay.walks ${s}`).join(',')}{opacity:0!important;pointer-events:none!important}
 ${ASIDE.map((s) => `.overlay.walks ${s} *`).join(',')}{pointer-events:none!important}
-.run-walk{left:50%;bottom:14px;transform:translateX(-50%);max-width:calc(100% - 210px);box-sizing:border-box;padding:7px 10px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center;z-index:4;animation:run-walk .8s ease-out both}
+.run-walk{left:50%;bottom:14px;transform:translateX(-50%);max-width:calc(100% - 40px);width:max-content;box-sizing:border-box;padding:7px 10px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center;z-index:4;animation:run-walk .8s ease-out both}
 .run-walk[hidden]{display:none!important}
 .run-walk b{font:700 15px Georgia,serif;margin-right:6px}
 .run-walk button{padding:3px 10px;min-height:29px;font-size:13.5px}
@@ -34,7 +35,7 @@ export interface WalkPageHost {
 }
 export interface WalkPage {
   /** `walkers`: who goes round now, or none; `focus`: the place of the line the view goes along with by itself; `free`: he has nothing in his hand. */
-  frame(walkers: readonly WalkerAt[], focus: { readonly x: number; readonly z: number } | null, paused: boolean, free: boolean): void
+  frame(walkers: readonly WalkerAt[], focus: { readonly x: number; readonly z: number; readonly half: number } | null, paused: boolean, free: boolean): void
   /** It has the page: nothing else is asked or said meanwhile. */
   shows(): boolean
   /** Escape: true when it was for this. */
@@ -43,8 +44,8 @@ export interface WalkPage {
   dispose(): void
 }
 
-/** How near the view goes: a line of three of them across the window, and one of them. */
-const LINE_STEP = 3.45, ONE_STEP = 2.9
+/** Half the height in metres of the view that goes along with one of them. */
+const ONE = 36
 
 export function createWalkPage(overlay: HTMLElement, host: WalkPageHost): WalkPage {
   const style = document.createElement('style')
@@ -60,7 +61,7 @@ export function createWalkPage(overlay: HTMLElement, host: WalkPageHost): WalkPa
     set = false
   })
   panel.el.hidden = true
-  const leave = (): void => { if (shown) { shown = false; host.along(null, LINE_STEP); overlay.classList.remove('walks') } panel.el.hidden = true }
+  const leave = (): void => { if (shown) { shown = false; host.along(null, 0); overlay.classList.remove('walks') } panel.el.hidden = true }
   return {
     el: panel.el,
     shows: () => shown,
@@ -74,7 +75,7 @@ export function createWalkPage(overlay: HTMLElement, host: WalkPageHost): WalkPa
       // His own hand on the view: it stays with him.
       if (set && on !== null && !host.goesAlong()) on = null
       const one = typeof on === 'number' ? walkers.find((w) => w.pen === on) : undefined, at = one ?? (on === 'line' ? focus : null)
-      if (at) { host.along(at, one ? ONE_STEP : LINE_STEP); set = true }
+      if (at) { host.along(at, stepFor(one ? ONE : focus!.half)); set = true }
       panel.set(`<b>${esc(T.title)}</b><button data-action="line" class="${on === 'line' ? 'on' : ''}">${esc(T.along)}</button>`
         + walkers.map((w, i) => `<button data-action="one" data-id="${w.pen}" class="name ${w.pen === on ? 'on' : ''} ${w.is === 'in' ? 'in' : ''} ${w.last && i > 1 ? 'last' : ''}">${esc(w.name)}</button>`).join('')
         + `<button data-action="pause" class="ghost" aria-label="${esc(paused ? T.goOn : T.pause)}">${paused ? '&#9654;' : '&#10073;&#10073;'}</button><button data-action="back" class="ghost">${esc(T.panels)}</button>`)
