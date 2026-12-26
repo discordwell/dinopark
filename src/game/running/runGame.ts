@@ -1538,8 +1538,10 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     enter: (e) => take({ ...e, tick: run.tick }),
     skip(ticks) { for (let i = 0; i < ticks && runs(run); i++) tickRun(run) },
     async answer() {
-      const [{ commander }, { playEscape }, { resultOf }] = await Promise.all([import('../../core/control/commanders.ts'), import('../../core/control/escape.ts'), import('../../core/control/result.ts')])
-      if (run.escape && !control) finish(resultOf(playEscape(run.park, run.escape.case, commander('good'))))
+      const [{ commander }, { playEscape }, { resultOf }, { evacuationOf }] = await Promise.all([import('../../core/control/commanders.ts'), import('../../core/control/escape.ts'), import('../../core/control/result.ts'), import('../../core/control/evacuated.ts')])
+      if (!run.escape || control) return
+      const e = playEscape(run.park, run.escape.case, commander('good'))
+      finish(resultOf(e), evacuationOf(e))
     },
     control: () => control,
     speed: setSpeed,

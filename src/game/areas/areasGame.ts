@@ -48,7 +48,7 @@ import { towerNext, whereOf, type Where } from '../../core/areas/where.ts'
 import { wishNow } from '../../core/areas/wishes.ts'
 import { commander } from '../../core/control/commanders.ts'
 import { playEscape } from '../../core/control/escape.ts'
-import type { Evacuated } from '../../core/control/evacuated.ts'
+import { evacuationOf, type Evacuated } from '../../core/control/evacuated.ts'
 import { resultOf, type EscapeResult } from '../../core/control/result.ts'
 import { atItsRail } from '../../core/frontback/furnish.ts'
 import { isRide } from '../../core/frontback/rides.ts'
@@ -2052,7 +2052,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     act: (a) => asked_(() => doAct(a)),
     enterLog: (e) => enterNow({ ...e, tick: r.tick }),
     skip(ticks) { for (let i = 0; i < ticks && isleRuns(r); i++) tickIsle(r) },
-    answer() { if (r.escape && !control) finish(resultOf(playEscape(fieldOf(areaOf(r.isle, r.escape.area)!), r.escape.case, commander('good')))) },
+    answer() { if (!r.escape || control) return; const e = playEscape(fieldOf(areaOf(r.isle, r.escape.area)!), r.escape.case, commander('good')); finish(resultOf(e), evacuationOf(e)) },
     control: () => control,
     speed: setSpeed,
     step,

@@ -153,7 +153,8 @@ export function createLife(): Life {
       // Where it will go for it, and looking the same way.
       case 'gazes': {
         const g = a.tryAt ?? seenSide(p)
-        a.goal = place(p, g.x, g.z, { x: g.x + (g.x - 0.5) * 2, z: g.z + (g.z - 0.5) * 2 })
+        const span = sideOf(p) * M, by = (v: number): number => Math.min(1 - BY_THE_FENCE, Math.max(BY_THE_FENCE, v))
+        a.goal = { x: (xOf(p.corner) * M) + by(g.x) * span, z: (yOf(p.corner) * M) + by(g.z) * span, facing: Math.atan2(g.x - by(g.x), g.z - by(g.z)) }
         a.left = 6 + r.next() * 5
         break
       }
