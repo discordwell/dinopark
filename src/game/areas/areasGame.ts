@@ -39,6 +39,7 @@ import { readRide, rideAim, rideGates, rideOn } from '../../core/areas/ride.ts'
 import { clickOf, setBy, takenBack, turnedRound, type Done } from '../../core/areas/undo.ts'
 import { billsNext, enterIsle, isleRuns, restood, startIsle, tickIsle, walkOf, type IsleEntry, type IsleRun } from '../../core/areas/run.ts'
 import type { IsleAsLeft } from '../../core/keep/isleKeep.ts'
+import { seenSo } from '../../core/areas/parties.ts'
 import { mayBring, thingsReady, type Brought, type Thing } from '../../core/areas/pace.ts'
 import { areaOf, areaPriceM, letterNow, nextArea, type Area, type Given, type Happened, type Isle, type Lost, type ZooLeft } from '../../core/areas/state.ts'
 import { towerNext, whereOf, type Where } from '../../core/areas/where.ts'
@@ -1164,7 +1165,11 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const washes: Wash[] = []
     const loud = loudCells(area)
     const loudWash = (m: Uint8Array | null): void => { if (m) washes.push({ cells: Array.from({ length: N }, (_, c) => c).filter((c) => m[c]), colour: '#ed4034', opacity: 0.16, size: 1 }) }
-    const done = (h: Partial<HandNow>): void => { hand = { ...NONE, washes, ground: hover === null ? null : [hover, 1], ...h, key } }
+    const done = (h: Partial<HandNow>): void => {
+      // Where the click would let somebody see what he has written for, the hand says so: played by hand, it was a guess (R378).
+      const p = r.isle.party, does = p?.kind === 'sees' && h.tried?.ok && !seenSo(r.isle, p) && seenSo(h.tried.isle, p)
+      hand = { ...NONE, washes, ground: hover === null ? null : [hover, 1], ...h, ...(does ? { lines: [...(h.lines ?? []).slice(0, 1), `<span class="good">${esc(PARTY_FROM(p))} would have it: ${moneyDelta(p.paysM)}</span>`, ...(h.lines ?? []).slice(1)] } : {}), key }
+    }
 
     if (tool.kind === 'range') {
       const toolId = tool.id
