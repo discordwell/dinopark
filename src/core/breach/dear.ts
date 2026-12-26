@@ -13,7 +13,7 @@ import { SPECIES } from '../data/species.ts'
 import * as exact from '../geom/exactMath.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
 import { byGate, inGateFrame } from '../journey/shutGates.ts'
-import { heartUp, knowsOfOne } from './aid.ts'
+import { heartUp } from './aid.ts'
 import { nothingAfterHim } from './mapNight.ts'
 
 const S = SHUT_GATE
@@ -68,7 +68,7 @@ function stepped(g: ShutGate, d: DearNight, b: BreachState, shot: boolean): Dear
     if (left < 0.6) return { ...d, does: 'gone', since: b.tick }
     return walked(d, to, shot ? 'runs' : d.does, b)
   }
-  if (shot || knowsOfOne(b)) return { ...d, does: 'runs', since: b.tick, came: d.came ?? b.tick }
+  if (shot || !nothingAfterHim(b)) return { ...d, does: 'runs', since: b.tick, came: d.came ?? b.tick }
   if (away > DEAR.leaves || !onFoot || (d.came !== undefined && b.tick - d.came > DEAR.stays * TICK_HZ)) return { ...d, does: 'goes', since: b.tick, came: d.came ?? b.tick }
   if (d.does === 'stands') return left > DEAR.along ? { ...d, does: 'comes', since: b.tick } : { ...d, facing: turnedTo(d.facing, toward(d.at, you)) }
   return left < 0.35 ? { ...d, does: 'stands', since: b.tick, came: d.came ?? b.tick } : walked(d, to, 'comes', b)
