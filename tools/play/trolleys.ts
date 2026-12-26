@@ -40,7 +40,8 @@ const row = playNight(Number(seed), Number(days), way as Parameters<typeof playN
     const h = room.hatches[here.hatch]!, long = tunnelMetres(h), t = trolleyOf(b, h.pen)
     if (on === null || on.hatch !== here.hatch) on = { hatch: here.hatch, long, from: here.metres, since: clock, rode: 0, bangs: 0, pen: h.pen, rails: railed(room, h) }
     if (b.rooms?.ride !== undefined) on.rode += 1 / TICK_HZ
-    on.bangs += events.filter((e) => e.kind === 'trolley' && e.what === 'bangs').length
+    // Hard enough to be heard in all the tunnel; stepped off a little before it, it only touches.
+    on.bangs += events.filter((e) => e.kind === 'trolley' && e.what === 'bangs' && e.hard > 0.3).length
     const gone = (metres: number): boolean => Math.abs(metres - on!.from) > long * 0.75
     if (events.some((e) => e.kind === 'hatchAjar') && gone(here.metres)) {
       const near = b.actors.filter((a) => a.mode !== 'dead' && a.pack !== null && distance(a.at, h.at) < 16), waits = b.prowl?.some((m) => m.guards !== undefined && room.hatches[m.guards.hatch] === h && m.guards.eats !== true) === true

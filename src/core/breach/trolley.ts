@@ -205,7 +205,7 @@ function rolls(level: BreachLevel, given: BreachState, t: TrolleyNight, input: F
   if (ride !== undefined && b.rooms!.below?.pushes !== true && (next.pace > 4 || ago(b, ride.since) > 14)) b = { ...b, rooms: { ...b.rooms!, below: { ...(b.rooms!.below ?? { met: [], stood: [], things: [] }), pushes: true } } }
   // Over the ground it is heard; what stands by the hatch hears it run against the stop there as it hears a gate.
   if (hard > T.hits.bump && !sacked && next.way > 0) b = { ...b, rooms: { ...b.rooms!, acts: [...(b.rooms!.acts ?? []), { what: 'gate', at: h.at }] } }
-  const H = T.heard, beat = Math.round(H.everySeconds * TICK_HZ), loud = hard > T.hits.bump ? H.bang : shrieks && t.shrieks !== true ? H.shrieks : next.pace > 1 && b.tick % beat === 0 ? H.slow + (H.loud - H.slow) * (next.pace / P.top) : 0
+  const H = T.heard, beat = Math.round(H.everySeconds * TICK_HZ), loud = hard > T.hits.bump ? H.slow + (H.bang - H.slow) * Math.min(1, hard / T.hits.throws) : shrieks && t.shrieks !== true ? H.shrieks : next.pace > 1 && b.tick % beat === 0 ? H.slow + (H.loud - H.slow) * (next.pace / P.top) : 0
   if (loud === 0 || b.prowl === undefined) return b
   const to = railAt(h, Math.min(last, Math.max(first, next.metres + next.way * next.pace * H.aheadSeconds))).at
   const prowl = goesAlong(level, b, to, loud)
