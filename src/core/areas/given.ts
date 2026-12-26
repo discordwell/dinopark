@@ -28,9 +28,8 @@ export const isFriend = (g: Given): g is Given & Friend => !WENT.includes(g.kind
 /** The same as the island keeps it: each with its morning, and who it is among the island's kin. One of ours that did not come along has nobody come for it. */
 export const givenHere = (given: ZooLeft['given'], crates: Isle['crates']): readonly Given[] => {
   const all = (given ?? []).flatMap((g) => { const who = WENT.includes(g.kind) ? undefined : crates.find((c) => c.name === g.name && c.species === g.species)?.who; return who === undefined ? (WENT.includes(g.kind) ? [g] : []) : [{ ...g, who }] })
-  // Whoever has been heard of in the zoo takes no morning here.
-  let i = 0
-  return all.map((g) => ({ ...g, on: g.came ? 0 : GIVEN.first + GIVEN.every * i++ }))
+  // Whoever has been heard of in the zoo leaves its morning quiet: the others come when they would have.
+  return all.map((g, i) => ({ ...g, on: g.came ? 0 : GIVEN.first + GIVEN.every * i }))
 }
 /** One he made something of has gone from the island (R391): word of it comes some mornings later, one a morning. */
 export function goneFrom(isle: Isle, pen: Pick<FbPen, 'species' | 'name'>, to: GoneTo): Isle {

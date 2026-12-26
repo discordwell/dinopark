@@ -10,6 +10,7 @@ import type { Isle } from '../areas/state.ts'
 import { GONE } from '../data/running.ts'
 import { FB_SPECIES } from '../data/frontBack.ts'
 import { act } from '../frontback/actions.ts'
+import { groundsAtCut } from '../frontback/grounds.ts'
 import { emptyOf, isDearToHim } from '../frontback/left.ts'
 import { KIND, penById, penEnds, type FbPen } from '../frontback/park.ts'
 import { keepZoo, openZoo } from '../keep/zooKeep.ts'
@@ -47,6 +48,13 @@ describe('one he made something of, given or sold away', () => {
     till(run, 1)
     expect(openZoo(keepZoo({ run, fight: undefined, entries: null }))!.run.park.grounds).toEqual(run.park.grounds)
   }, 60_000)
+  // Found by the suite, 2026-12-26: the zoo's night had counted it as a ground of her kind, out and hungry, with nobody on it.
+  it('is no animal\'s ground at night', () => {
+    const { run, dear } = zoo(), had = groundsAtCut(run.park)
+    sells(run, dear)
+    expect(emptyOf(run.park, dear.id)).toBeDefined()
+    expect(groundsAtCut(run.park)).toEqual(had)
+  })
   it('is taken up when he says so, and is grass again', () => {
     const { run, dear } = zoo()
     sells(run, dear)
