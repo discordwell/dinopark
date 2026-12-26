@@ -875,8 +875,10 @@ dead. Undo: `AT_HOME.still.hears` and `comes` Infinity; `withDecks` as given; `M
 What is done for one is in the morning after, seen and never said: who knows him stands by its fence when he comes, the young one keeps its lamp, the small ones stay about the oldest house of the area. A hut's open side is to the way that
 leads by it, a gate house says GATE on its walls, and a pen whose lit gate name draws him has a stile over its fence there. Whoever knocks in the tunnels (far-8: "The flare again: somebody is ahead of me, I want to believe it") can be
 found: it is the one of his men who is near in that area, the same who comes when he is taken by the arm, who has gone before him all night and left the flares, the rounds and the lanterns. Whoever goes back to the pipe the last knocks came
-from finds his lamp by it, knocks, and is answered by his one recorded line; where that man has fallen or none is left there is no lamp, and it is an animal that listens at the other end. It is told nowhere else.
-Undo: `unaskedIn` gives undefined; `hutTurns` left out; `withStiles` as given; `pipeIn` null.
+from finds his lamp by it, knocks, and is answered by his one recorded line; where that man has fallen or none is left there is no lamp, and it is an animal that listens at the other end. It is told nowhere else. Where he has not gone back to it, the knocks come again in the hall of each later area, a little after
+he has come in, until he has. What goes on by itself where somebody has just been (a tap, a kite, a tune) stops as he comes once in a night, the first he comes to, and no other does (far-8: "the fifth of the kind"). A telephone that rings
+rings till he answers it, and somebody is there: one of his men he has not heard of yet, by the recorded line; or else the sound of the next place he comes to, and steps that go away from it; or, where none of them lives, breath.
+Undo: `unaskedIn` gives undefined; `hutTurns` left out; `withStiles` as given; `pipeIn` null; `withHallPipe` as given; `phoneAt` null; `canStop` false.
 
 **R377. After the last siren they are all going, one way.** The coordinating session's (2026-12-26, `home/tide`), reversible; a playtester who walked the whole night: "more than three minutes, tunnel and park, with no
 animal at all, when it should have been the height of the night". Nobody comes to the wheel, as R371 has it. As the note stands, he below, all that hunts in that area and is not kept in a pen is gone from it, its

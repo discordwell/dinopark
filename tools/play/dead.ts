@@ -3,7 +3,7 @@
  * own (SHOWS), asked by the rules' own reach: he stands beside it on every side he can stand on, looks at it, and either something is in his hand's reach there (usable.ts: it opens, or rattles, or knocks), or, for a
  * stair, his feet go up it.
  *
- *   node tools/play/dead.ts <seed>... [--all]
+ *   node tools/play/dead.ts <seed>... [--all] [--which]     --which: each that is dead, and where
  *
  * --all: every drawn thing one can stand beside, and not those of SHOWS alone. ISLES: a folder with islands ways.ts has kept (SEED-16.v8).
  */
@@ -69,6 +69,7 @@ for (const seed of seeds) {
         if (seen.has(e.key) || (all ? SKIP.test(e.asset) : SHOWS[e.asset] === undefined)) continue
         seen.add(e.key)
         const name = `${act.level.road === undefined ? 'area' : 'road'} ${e.asset}${all && (e.variant ?? 0) !== 0 ? `#${e.variant}` : ''}`, row = table.get(name) ?? { n: 0, answers: 0, reached: 0 }, a = asked(act, e)
+        if (a === false && args.includes('--which')) console.log(`dead: island ${seed}, ${act.level.road === undefined ? area : `the road out of ${area}`}, ${e.asset} ${e.key} at ${e.at.x.toFixed(1)}, ${e.at.z.toFixed(1)}`)
         table.set(name, { n: row.n + 1, answers: row.answers + (a === true ? 1 : 0), reached: row.reached + (a === null ? 0 : 1) })
       }
     }
