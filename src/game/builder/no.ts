@@ -8,6 +8,7 @@
 import { px, tall, wide } from '../front/words.ts'
 import { shortOf, type Purse } from '../../core/view/noWords.ts'
 import { FB_VIEW } from '../../core/data/fbLook.ts'
+import { SURE_MS } from '../running/twice.ts'
 import { esc } from './panels.ts'
 
 /** On a button that can do nothing now: why. */
@@ -29,6 +30,8 @@ const CSS = `
 export interface No {
   /** Said beside what was pressed last, with the sound of a no. */
   say(why: string): void
+  /** Asks beside what was pressed, once: true at the second press of the same thing, with nothing else pressed between. */
+  ask(key: string, text: string): boolean
   /** The reason of the grey button that is pointed at, or null. */
   pointed(): string | null
   /** The pointer on the page. */
@@ -52,6 +55,8 @@ export function createNo(host: { readonly overlay: HTMLElement; readonly purse: 
   const pointer = { x: innerWidth / 2, y: innerHeight / 2 }
   /** What was pressed last: the button's place, and that of the card or the list it is on, or a point of the ground. Kept as they were: a card may be written anew by the press. */
   let at: { readonly on: Box; readonly panel: Box } | null = null
+  let asked: { readonly key: string; readonly since: number; readonly on: Box } | null = null
+  const within = (b: Box, x: number, y: number): boolean => x >= b.left - 2 && x <= b.right + 2 && y >= b.top - 2 && y <= b.bottom + 2
   const boxOf = (e: Element): Box => { const { left, top, right, bottom } = e.getBoundingClientRect(); return { left, top, right, bottom } }
   const pressed = (on: Element | null, x: number, y: number): void => {
     const button = on?.closest('button,select,input,[data-action]') ?? null
@@ -65,7 +70,7 @@ export function createNo(host: { readonly overlay: HTMLElement; readonly purse: 
     if (!grey) return null
     return grey.dataset.needs === undefined ? grey.dataset.no! : shortOf(Number(grey.dataset.needs), host.purse())
   }
-  const onDown = (e: PointerEvent): void => { el.hidden = true; pressed(e.target instanceof Element ? e.target : null, e.clientX, e.clientY) }
+  const onDown = (e: PointerEvent): void => { el.hidden = true; if (asked && !within(asked.on, e.clientX, e.clientY)) asked = null; pressed(e.target instanceof Element ? e.target : null, e.clientX, e.clientY) }
   const onMove = (e: PointerEvent): void => { pointer.x = e.clientX; pointer.y = e.clientY }
   /** A key is pressed at the box it is typed in, or where the pointer is. */
   const onKey = (): void => { const on = document.activeElement; pressed(on instanceof HTMLInputElement ? on : null, pointer.x, pointer.y) }
@@ -80,18 +85,28 @@ export function createNo(host: { readonly overlay: HTMLElement; readonly purse: 
   window.addEventListener('pointermove', onMove, { capture: true })
   window.addEventListener('keydown', onKey, { capture: true })
   window.addEventListener('click', onClick, { capture: true })
+  const show = (why: string): void => {
+    if (el.textContent !== why) el.textContent = why
+    el.hidden = false
+    left = Math.max(FB_VIEW.reactSeconds, why.length / FB_VIEW.readCharsPerSecond)
+    const { on, panel } = at ?? { on: { left: innerWidth / 2, top: innerHeight / 2, right: innerWidth / 2, bottom: innerHeight / 2 }, panel: { left: innerWidth / 2, top: 0, right: innerWidth / 2, bottom: 0 } }
+    const w = wide(el), h = tall(el), side = panel.right + GAP + w <= innerWidth - EDGE ? 'right' : 'left', middle = (on.top + on.bottom) / 2
+    const x = side === 'right' ? panel.right + GAP : Math.max(EDGE, panel.left - GAP - w), y = Math.min(innerHeight - EDGE - h, Math.max(EDGE, middle - h / 2))
+    el.className = `dp-no ${side}`
+    el.style.setProperty('--tail', px(Math.min(h - 20, Math.max(4, middle - y - 9))))
+    el.style.transform = `translate(${px(x)}, ${px(y)})`
+  }
   const no: No = {
+    ask(key, text) {
+      const now = performance.now(), { on } = at ?? { on: { left: 0, top: 0, right: innerWidth, bottom: innerHeight } }
+      if (asked?.key === key && now - asked.since >= SURE_MS) { asked = null; el.hidden = true; return true }
+      asked = { key, since: now, on }
+      show(text)
+      return false
+    },
     say(why) {
       host.sound()
-      if (el.textContent !== why) el.textContent = why
-      el.hidden = false
-      left = Math.max(FB_VIEW.reactSeconds, why.length / FB_VIEW.readCharsPerSecond)
-      const { on, panel } = at ?? { on: { left: innerWidth / 2, top: innerHeight / 2, right: innerWidth / 2, bottom: innerHeight / 2 }, panel: { left: innerWidth / 2, top: 0, right: innerWidth / 2, bottom: 0 } }
-      const w = wide(el), h = tall(el), side = panel.right + GAP + w <= innerWidth - EDGE ? 'right' : 'left', middle = (on.top + on.bottom) / 2
-      const x = side === 'right' ? panel.right + GAP : Math.max(EDGE, panel.left - GAP - w), y = Math.min(innerHeight - EDGE - h, Math.max(EDGE, middle - h / 2))
-      el.className = `dp-no ${side}`
-      el.style.setProperty('--tail', px(Math.min(h - 20, Math.max(4, middle - y - 9))))
-      el.style.transform = `translate(${px(x)}, ${px(y)})`
+      show(why)
     },
     pointed: () => (el.hidden ? whyOf(host.overlay.querySelector(GREY.split(',').map((g) => `${g}:hover`).join())) : null),
     at: () => pointer,
