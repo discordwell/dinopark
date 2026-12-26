@@ -20,9 +20,9 @@ import { GATE_LEAF, placeVariant } from './placeName.ts'
 /** An entity's facing (three.js's turn of its +Z) for a yaw as the rules have it (0 looks north). */
 const facingOf = (yaw: number): number => exact.atan2(-exact.sin(yaw), -exact.cos(yaw))
 
-/** Its gates: the one he came out of shut behind him, those ahead standing open. The town's is the night's own (firstPersonView.ts). */
+/** Its gates: the one he came out of shut behind him, those ahead standing open; a name stands once, in the tall letters over a gate ahead (`namesOver`) or on the lintel (far-7, 1784: "one sign over another"). The town's is the night's own (firstPersonView.ts). */
 export const roadGates = (road: RoadLevel): EntityView[] => road.ends.flatMap((e, i) => (e.to === 'town' ? [] : [
-  entity(`road:gate:${i}`, 'gate.containment', v3(e.at.x, 0, e.at.z), { facing: facingOf(e.yaw), clip: e.to === null ? 'closed' : 'open', variant: placeVariant(GATE_NAMES[e.to ?? road.spec.from]) }),
+  entity(`road:gate:${i}`, 'gate.containment', v3(e.at.x, 0, e.at.z), { facing: facingOf(e.yaw), clip: e.to === null ? 'closed' : 'open', variant: placeVariant(GATE_NAMES[e.to ?? road.spec.from], { beside: e.to !== null }) }),
 ]))
 
 /** The two leaves of a gate on their way together, `open` 1 in the piers to 0. */
