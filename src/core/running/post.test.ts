@@ -1,7 +1,7 @@
 /** The post that waits (R308) and the garden that fills a morning at a time (R309). */
 import { describe, expect, it } from 'vitest'
 import { RUN_LETTERS, RUN_ROUNDS } from '../data/running.ts'
-import { SCENERY_KINDS, SHED } from '../data/scenery.ts'
+import { GIVEN, SCENERY_KINDS, SHED } from '../data/scenery.ts'
 import { act, type Action } from '../frontback/actions.ts'
 import { readLines } from '../frontback/line.ts'
 import type { FbPark } from '../frontback/park.ts'
