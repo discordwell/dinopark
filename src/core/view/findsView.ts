@@ -34,7 +34,7 @@ function burns(kind: FindKind, met: number | null, tick: number): number {
 }
 
 /** R386: the battery lamp of whoever left it, still lit, beside each: under the lamps of the tall things, seven metres up, what stood at their feet was black on black (looked at on the page). */
-const LEFT_LAMP = { at: [1.15, 0.75], turn: -2.4, over: [0.35, 0.5], high: 1.7, power: 5 } as const
+const LEFT_LAMP = { at: [1.15, 0.75], turn: -2.4, over: [0.35, 0.5], high: 1.7, power: 2 } as const
 const leftLamp = (i: number, level: BreachLevel, f: { readonly at: Vec2; readonly facing: number }): EntityView => { const p = from(f.at, f.facing, LEFT_LAMP.at); return entity(`find:${i}:left`, 'prop.handlamp', v3(p.x, groundAt(level, p), p.z), { facing: f.facing + LEFT_LAMP.turn }) }
 const isStill = (k: FindKind): k is StillKind => (STILL_KINDS as readonly FindKind[]).includes(k)
 
@@ -76,7 +76,7 @@ export function findLamps(level: BreachLevel, b: BreachState): LampView[] {
     if (f.kind === 'lamp') return [lamp('glass', FIND_PLACES.lamp.lamp, 0.35, 2.6 * k), lamp('near', [0, 2.6], 1.5, 6.5 * k, 'hall'), lamp('far', [0, 6.4], 2.2, 6 * k, 'hall')]
     if (f.kind === 'radio') return [lamp('dial', [0, 0.35], 0.95, 2 * k)]
     if (f.kind === 'flare') return [lamp('fire', [0, 0], 1.7, -7 * k, 'flare'), lamp('over', [0, 0], 3.6, -7 * k)]
-    if (isStill(f.kind) || f.kind === 'brood') return [lamp('glass', LEFT_LAMP.at, 0.35, 2.4), lamp('over', LEFT_LAMP.over, LEFT_LAMP.high, LEFT_LAMP.power, 'hall')]
+    if (isStill(f.kind) || f.kind === 'brood') return [lamp('glass', LEFT_LAMP.at, 0.35, 1.3), lamp('over', LEFT_LAMP.over, LEFT_LAMP.high, LEFT_LAMP.power, 'hall')]
     if (f.kind !== 'balloon') return []
     const post = from(f.at, f.facing, FIND_PLACES.balloon.post), y = groundAt(level, post)
     return [{ key: `lamp:find:${i}:post`, at: v3(post.x, y + assetSpec('prop.lamp').size[1], post.z), lightY: y + LAND.lamp.head, colour: 0xffd7a0, on: true }]

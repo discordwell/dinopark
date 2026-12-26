@@ -290,3 +290,16 @@ export const PROWL_VOICES = {
   throughEarth: 0.85,
   volume: { contact: 0.55, huh: 1, sniff: 0.9, letsGo: 0.8, searches: 1, casts: 0.75, lost: 1, bark: 1, givesUp: 1, calls: 1, lies: 0.8, breath: 0.45, asleep: 0.8, step: { walks: 0.8, goes: 1, runs: 1 } },
 } as const
+
+/**
+ * R386 (animals/temper.ts): what a pair does once it has had its blood, and what is left of one once one of it has fallen, by shares; each pair has one way and keeps it. `circle`: so far round where he is, by
+ * his blood or where it last had him, so far on at each leg, so many legs; `waits`: it stands so long where he comes out, past the seconds in which it lets him be; `stays`: it runs so far first,
+ * listens so long, stands so near the one that fell, and stays by it so long.
+ */
+export const TEMPERS = {
+  bite: { leaves: 0.3, returns: 0.2, waits: 0.2, circles: 0.3 },
+  fall: { shy: 0.5, stays: 0.3, runs: 0.2 },
+  circle: { metres: 14, step: 1.15, legs: 5, knowsMetres: 34 },
+  waits: { seconds: 27 },
+  stays: { offMetres: 16, listensSeconds: 4, bySeconds: 16, besideMetres: 1.5 },
+} as const

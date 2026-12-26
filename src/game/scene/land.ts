@@ -599,11 +599,12 @@ function run(m: Cut, g: Ground, w: LandRun): void {
     }
     return
   }
-  // R386: where a road's land ends. Rock and wire stand with their faces to the land, which lies on the right of the line they run along; the water is drawn as water.
+  // R386: where a road's land ends. Rock and wire stand with their faces to the land, which lies on the right of the line they run along (their +Z, as they are turned; half a turn more, and one stood before the rock's
+  // blank back, 2026-12-26); the water is drawn as water.
   if (w.kind === 'deep') return
   if (w.kind === 'crag' || w.kind === 'wire') {
     const from = m.vertexCount, n = Math.abs(seed * 7 + Math.round(z * 3)) % 997
-    m.at([x, surfaceAt(g, x, z), z], yaw + Math.PI, () => (w.kind === 'crag' ? wild.crag(m, long, w.half, w.top, n) : wild.wire(m, long, w.top, n, n % 6 === 0)))
+    m.at([x, surfaceAt(g, x, z), z], yaw, () => (w.kind === 'crag' ? wild.crag(m, long, w.half, w.top, n) : wild.wire(m, long, w.top, n, n % 6 === 0)))
     return settle(m, from, (px, pz) => surfaceAt(g, px, pz), w.kind === 'crag' ? () => 0 : (px, pz) => surfaceAt(g, px, pz) - surfaceAt(g, x, z), 0.42)
   }
   m.at([x, surfaceAt(g, x, z), z], yaw, () => {

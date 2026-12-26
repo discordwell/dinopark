@@ -86,9 +86,12 @@ export type Knows = 'unaware' | 'curious' | 'searching' | 'coming' | 'givingUp' 
  */
 export type End = 'rounds' | 'returns' | 'calls' | 'lies' | 'trails' | 'gone'
 
+/** R386 (animals/temper.ts), a pair's own way after its bite, or after one of it has fallen: it stands where he has to come out; it goes round and round him; it comes back to the one that fell and stays by it. */
+export type OwnEnd = 'waits' | 'circles' | 'mourns'
+
 /** What a pair that leaves off does now: a leg of its end. `to`: where each goes (null: it stays); there it `does` that. Without `until` the leg is done once they are there. */
 export interface EndLeg {
-  readonly how: Exclude<End, 'gone'>
+  readonly how: Exclude<End, 'gone'> | OwnEnd
   /** Where it last had you; and which of the two leads (`to` and `does` have it first). */
   readonly from: Spot
   readonly lead: ActorId
@@ -100,7 +103,7 @@ export interface EndLeg {
   /** It hurries, or it walks; and it keeps wide of `from`. */
   readonly quick?: true
   readonly wide?: true
-  /** 'trails': what is left of the way you went. 'returns': the way it went off by, as a yaw from `from`. */
+  /** 'trails': what is left of the way you went. 'returns': the way it went off by, as a yaw from `from`. 'mourns': where the one lies that fell. */
   readonly along?: readonly Spot[]
   readonly off?: number
 }

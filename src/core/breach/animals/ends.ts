@@ -9,7 +9,7 @@ import type { Tick } from '../../../contract/ids.ts'
 import type { BreachLevel } from '../../../contract/level.ts'
 import type { Does, End, EndLeg, PairMind, Prowling } from '../../../contract/prowl.ts'
 import { BINDING } from '../../data/ownHands.ts'
-import { PROWLERS } from '../../data/prowl.ts'
+import { PROWLERS, TEMPERS } from '../../data/prowl.ts'
 import { TICK_HZ } from '../../data/scale.ts'
 import * as exact from '../../geom/exactMath.ts'
 import { distance, type Bounds, type Spot, type Vec2 } from '../../geom/vec2.ts'
@@ -129,6 +129,30 @@ function begins(level: BreachLevel, how: Exclude<End, 'gone'>, m: PairMind, now:
   }
 }
 
+/** Where he is by what a nose has of him: his own last steps, no farther off than it can have them; else where it last had him. */
+const nosed = (level: BreachLevel, m: PairMind, now: EndNow): Spot => { const p = now.trail.at(-1)?.at, lead = now.pair[0]!; return p !== undefined && distance(p, lead.at) < TEMPERS.circle.knowsMetres ? { x: p.x, z: p.z, y: groundAt(level, p) } : (m.sensed ?? spotOf(level, lead)) }
+/** A step on round him, always the same way about, its call before it. */
+function circled(level: BreachLevel, now: EndNow, from: Spot): Order | null {
+  const lead = now.pair[0]!, mate = now.pair[1], C = TEMPERS.circle, side = (lead.id as number) % 2 === 0 ? 1 : -1, own = yawOf(from, lead.at)
+  const at = placeOff(level, lead, from, C.metres, [C.step, C.step + 0.45, C.step - 0.45].map((a) => own + side * a))
+  if (at === null) return null
+  now.say(lead, 'contact')
+  return { to: [at, mate === undefined ? null : beside(level, mate, at, from)], does: ['looks', 'looks'], quick: true, wide: true }
+}
+
+/** R386: its own way once it has had its blood and run off (temper.ts). Null: from here it goes home. */
+export function ownWay(level: BreachLevel, m: PairMind, now: EndNow, how: 'returns' | 'waits' | 'circles'): PairMind | null {
+  const from = nosed(level, m, now), order = how === 'circles' ? circled(level, now, from) : begins(level, how === 'waits' ? 'rounds' : 'returns', { ...m, sensed: from }, now, from)
+  return order === null ? null : begun({ ...m, knows: 'ending', since: now.tick }, how, from, now.pair[0]!, 0, now.tick, order)
+}
+
+/** R386: one alone, whose other has fallen at `dead`: off out of that gun's way, then back to the one that lies there. `gun`: where it fired. Null: there is no way off. */
+export function goesBackTo(level: BreachLevel, m: PairMind, now: EndNow, dead: Vec2, gun: Spot): PairMind | null {
+  const lead = now.pair[0]!, S = TEMPERS.stays, away = yawOf(gun, lead.at), off_ = placeOff(level, lead, spotOf(level, lead), S.offMetres, [away, away + 0.7, away - 0.7])
+  const p = off(dead, yawOf(gun, dead), S.besideMetres), by = openNear(level, fitOf(lead.kind), { ...p, y: groundAt(level, p) }, 2)
+  return off_ === null || by === null ? null : begun({ ...m, knows: 'ending', since: now.tick }, 'mourns', gun, lead, 0, now.tick, { to: [off_, null], does: ['listens', 'listens'], quick: true, along: [by] })
+}
+
 /** The next leg of an end; null: it is done, and they go home. */
 function goesOn(level: BreachLevel, m: PairMind, now: EndNow): Order | null {
   const e = m.ends!, { tick, pair } = now, lead = pair[0]!, mate = pair[1], next = e.leg + 1
@@ -145,6 +169,17 @@ function goesOn(level: BreachLevel, m: PairMind, now: EndNow): Order | null {
       }
       if (next === 4) { now.say(lead, 'sniff'); return stand(['sniffs', 'looks'], tick, PROWLERS.search.sniffSeconds) }
       return null
+    }
+    case 'waits':
+      return next === 1 ? stand(['listens', 'listens'], tick, TEMPERS.waits.seconds) : null
+    case 'circles':
+      return next < TEMPERS.circle.legs ? circled(level, now, nosed(level, m, now)) : null
+    case 'mourns': {
+      const by = e.along!, S = TEMPERS.stays
+      if (next === 1) return { ...stand(['listens', 'listens'], tick, S.listensSeconds), along: by }
+      if (next === 2) return { to: [by[0]!, null], does: ['sniffs', 'looks'], along: by }
+      if (next === 3) { now.say(lead, 'givesUp'); return { ...stand(['calls', 'looks'], tick, PROWLERS.givesUp.callSeconds), along: by } }
+      return next === 4 ? { ...stand(['sniffs', 'looks'], tick, S.bySeconds), along: by } : null
     }
     case 'calls': {
       if (mate === undefined || next > 3) return null
@@ -167,7 +202,7 @@ function goesOn(level: BreachLevel, m: PairMind, now: EndNow): Order | null {
   }
 }
 
-const begun = (m: PairMind, how: Exclude<End, 'gone'>, from: Spot, lead: Actor, leg: number, tick: Tick, order: Order): PairMind => ({ ...m, ends: { how, from, lead: lead.id, leg, since: tick, ...order } })
+const begun = (m: PairMind, how: EndLeg['how'], from: Spot, lead: Actor, leg: number, tick: Tick, order: Order): PairMind => ({ ...m, ends: { how, from, lead: lead.id, leg, since: tick, ...order } })
 
 /**
  * It has nothing of him any more: how it leaves off, never as `last` was. Null: it goes, as ever. The night's seed, the pair and the tick draw it, so a night played again, or

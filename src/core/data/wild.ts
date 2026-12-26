@@ -68,7 +68,7 @@ const RING = Array.from({ length: 9 }, (_, i) => ((i + 1) * 2 * Math.PI) / 10)
 
 export const WILD_PLACES: Readonly<Record<WildPlace, WildBody>> = {
   // A park's advertisement: the head of a laughing tyrannosaurus in fibreglass, blown off a roof, the tube behind one of its eyes still alight. One goes in at its neck and looks out between its teeth.
-  head: { radius: 3.7, top: 3.2, solids: [wall(-2.9, -1.35, 1.9, -1.35, 0.4), wall(-2.9, 1.35, 1.9, 1.35, 0.4), wall(1.9, -1.35, 3.1, -0.6, 0.4), wall(1.9, 1.35, 3.1, 0.6, 0.4), wall(3.1, -0.5, 3.1, 0.5, 0.4, { to: 0.62 }), wall(3.1, -0.5, 3.1, 0.5, 0.4, { from: 1.3 }), wall(3.1, -0.5, 3.1, 0.5, 0.3, { through: true })], lamp: { at: [-0.78, 2.1, 1.75], colour: 0xffc27a, power: 2.4, known: 'head' } },
+  head: { radius: 3.7, top: 3.2, solids: [wall(-2.9, -1.35, 1.9, -1.35, 0.4), wall(-2.9, 1.35, 1.9, 1.35, 0.4), wall(1.9, -1.35, 3.1, -0.6, 0.4), wall(1.9, 1.35, 3.1, 0.6, 0.4), wall(3.1, -0.5, 3.1, 0.5, 0.4, { to: 0.62 }), wall(3.1, -0.5, 3.1, 0.5, 0.4, { from: 1.3 }), wall(3.1, -0.5, 3.1, 0.5, 0.3, { through: true })], lamp: { at: [-0.78, 2.1, 1.75], colour: 0xffc27a, power: 1.5, known: 'head' } },
   // What one of them came to the island in: its end is torn out, from within.
   crate: { radius: 3.1, top: 3, solids: [wall(-2.45, -1.3, 2.5, -1.3, 0.3), wall(-2.45, 1.3, 2.2, 1.3, 0.3), wall(-2.45, -1.3, -2.45, 1.3, 0.3)] },
   // A lorry on its side, one of its lamps still burning into the mud.
