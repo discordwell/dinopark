@@ -4,7 +4,7 @@
  * every line is what the net gives (room, a new thing to watch) or what it takes (an animal gone dark, a view lost).
  */
 import type { Object3D } from 'three'
-import { tryAct, type AreaAct, type Tried } from '../../core/areas/acts.ts'
+import { areaAct, tryAct, type AreaAct, type Tried } from '../../core/areas/acts.ts'
 import { coveredBy, fanOf, ropeTo, shadeOf, takesMast } from '../../core/areas/net.ts'
 import type { AreaReading } from '../../core/areas/reading.ts'
 import { LENT_M } from '../../core/areas/site.ts'
@@ -12,7 +12,8 @@ import type { Area, Isle } from '../../core/areas/state.ts'
 import { NET } from '../../core/data/areas.ts'
 import { N, TURNS, xOf, yOf, type Turn } from '../../core/frontback/park.ts'
 import { money } from '../builder/panels.ts'
-import { REFUSED, SHOW_SAYS } from './areasWords.ts'
+import { SHOW_SAYS } from './areasWords.ts'
+import { handNo } from './isleNo.ts'
 import { netInHand } from './cliffs.ts'
 import type { Wash } from './groundMarks.ts'
 
@@ -35,19 +36,27 @@ function rockUnder(area: Area, hover: number, rocks: readonly number[]): number 
   return best ?? (area.site.terrain[hover] === 'ridge' ? hover : null)
 }
 
+/** Of the rocks in reach those that take a mast now, money aside: what goes round the net keeps it from coming down over that (D157). */
+const takes = new WeakMap<Area, ReadonlySet<number>>()
+function takesNow(isle: Isle, area: Area, near: readonly number[]): ReadonlySet<number> {
+  let out = takes.get(area)
+  if (!out) takes.set(area, (out = new Set(near.filter((cell) => areaAct({ ...isle, cashM: LENT_M }, { do: 'mast', area: area.id, cell }).ok))))
+  return out
+}
+
 export function mastInHand(isle: Isle, area: Area, hover: number | null, washes: readonly Wash[]): MastHand {
   const sky = area.sky!, now = coveredBy(sky.masts)
-  const all = Array.from({ length: N }, (_, c) => c).filter((c) => takesMast(area, c)), near = all.filter((c) => ropeTo(sky.masts, c) <= NET.reach)
-  const marks: Wash[] = [...washes, { cells: now, colour: '#1fb6e0', opacity: 0.2, size: 1 }, { cells: near, colour: '#ffd23f', opacity: 0.85 }, { cells: all.filter((c) => !near.includes(c)), colour: '#fff7c9', opacity: 0.35 }]
+  const all = Array.from({ length: N }, (_, c) => c).filter((c) => takesMast(area, c)), near = all.filter((c) => ropeTo(sky.masts, c) <= NET.reach), can = takesNow(isle, area, near)
+  const marks: Wash[] = [...washes, { cells: now, colour: '#1fb6e0', opacity: 0.2, size: 1 }, { cells: near.filter((c) => can.has(c)), colour: '#ffd23f', opacity: 0.85 }, { cells: near.filter((c) => !can.has(c)), colour: '#ed4034', opacity: 0.4 }, { cells: all.filter((c) => !near.includes(c)), colour: '#fff7c9', opacity: 0.35 }]
   const at = hover === null ? null : rockUnder(area, hover, all)
-  if (at === null) return { washes: marks, lines: hover === null ? [] : [near.length ? 'Masts stand on rock' : bad('No rock left in reach')] }
+  if (at === null) return { washes: marks, lines: hover === null ? [] : [can.size ? 'Masts stand on rock' : bad(near.length ? 'No rock in reach takes one as things stand. Point at one and it says why.' : 'No rock left in reach')] }
   const act: AreaAct = { do: 'mast', area: area.id, cell: at }
   const asked = tryAct(isle, act), short = !asked.ok && asked.refusal.code === 'cash', t = short ? tryAct({ ...isle, cashM: LENT_M }, act) : asked
-  if (!t.ok) return { act, tried: t, washes: [...marks, { cells: [at], colour: '#ed4034', opacity: 0.7, size: 1 }], lines: [bad(REFUSED(t.refusal, area))], bad: true }
+  if (!t.ok) return { act, tried: t, washes: [...marks, { cells: [at], colour: '#ed4034', opacity: 0.7, size: 1 }], lines: [bad(handNo(isle, act, t.refusal))], bad: true }
   const was = t.before.areas.find((a) => a.area.id === area.id)!, is = t.after.areas.find((a) => a.area.id === area.id)!
   const had = new Set(now), more = is.sky!.cells.filter((c) => !had.has(c))
   marks.push({ cells: more, colour: '#1fb6e0', opacity: 0.5, size: 1 })
-  const lines = [short ? bad(REFUSED((asked as Extract<Tried, { ok: false }>).refusal)) : `<span class="n">${money(t.priceM)}</span>`]
+  const lines = [short ? bad(handNo(isle, act, (asked as Extract<Tried, { ok: false }>).refusal)) : `<span class="n">${money(t.priceM)}</span>`]
   const room = is.sky!.room - was.sky!.room
   lines.push(`<span class="n">${more.length} more squares under the net${room > 0 ? `, ${good(`room for ${room} more to fly`)}` : ''}</span>`)
   // What it gives them to do that they could not do before, whether or not a lookout sees it yet.

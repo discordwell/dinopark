@@ -72,7 +72,7 @@ import { CRATED } from '../../core/view/gardenWords.ts'
 import { createNo, unpaid } from '../builder/no.ts'
 import { MOST, NOTHING_BACK } from '../../core/view/noWords.ts'
 import { GIVES_YOUNG, givesAsks, givesAway, isMuchGiven } from './gives.ts'
-import { isleNo, islePurse } from './isleNo.ts'
+import { handNo, isleNo, islePurse } from './isleNo.ts'
 import { esc, mountOverlay, money, moneyDelta } from '../builder/panels.ts'
 import type { Rect } from '../builder/boxPlace.ts'
 import { dullClicks } from '../running/dullClicks.ts'
@@ -1266,7 +1266,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       if (gate.length && !driven && !cells.some((c) => gate.includes(c))) washes.push({ cells: gate, colour: '#1fb6e0', opacity: 0.8, size: 1 })
       if (from === null && !tool.give) return done({ lines: ['Drag to fence', `<span class="dim">${SAY.rangeCosts(RANGE.fenceM)}</span>`], act: null })
       const misses = gate.length > 0 && !driven && !cells.some((c) => gate.includes(c))
-      const lines = [`<span class="n">${land.cells} squares, feeds ${land.feeds}${land.water ? ', water' : ''}</span>`, ...(from === null ? [`<span class="dim">${SAY.rangeCosts(RANGE.fenceM)}</span>`] : []), ...(misses ? [`<span class="bad">${SAY.missesGate}</span>`] : []), ...(t.ok ? [money2(t)] : [`<span class="bad">${REFUSED(t.refusal)}</span>`])]
+      const lines = [`<span class="n">${land.cells} squares, feeds ${land.feeds}${land.water ? ', water' : ''}</span>`, ...(from === null ? [`<span class="dim">${SAY.rangeCosts(RANGE.fenceM)}</span>`] : []), ...(misses ? [`<span class="bad">${SAY.missesGate}</span>`] : []), ...(gate.length > 0 && driven && toolId === null && !cells.some((c) => gate.includes(c)) ? [`<span class="dim">${SAY.offJeeps}</span>`] : []), ...(t.ok ? [money2(t)] : [`<span class="bad">${handNo(r.isle, act, t.refusal)}</span>`])]
       return done({ act, tried: t, lines, bad: !t.ok, held: { entities: ghost(rangeFence({ id: 999, cells, front: -1 }, active), t.ok), pieces: [] } })
     }
     if (tool.kind === 'loop') {
@@ -1371,7 +1371,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       washes.push({ cells: fanOf({ corner, turn }).filter((c) => shade?.[c]), colour: '#ffd23f', opacity: 0.42, size: 1 })
     }
     const lines: string[] = [], cuts = t.ok ? cutRows(cutBy(area.site, after!.site, t.laid)) : []
-    if (!t.ok) lines.push(`<span class="bad">${REFUSED(t.refusal, area, turnsItself)}</span>`, ...('pen' in p.part && turned ? [SAY.front(turn)] : []))
+    if (!t.ok) lines.push(`<span class="bad">${handNo(r.isle, act, t.refusal, turnsItself)}</span>`, ...('pen' in p.part && turned ? [SAY.front(turn)] : []))
     else {
       const read = t.after.areas.find((q) => q.area.id === active)!
       const fresh = 'pen' in p.part ? read.site.pens.find((q) => q.pen.id === (p.ignore >= 0 ? p.ignore : area.site.nextId)) : null
@@ -1813,11 +1813,11 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const called = lived?.called() ?? []
     const seen = run && folk ? folk.frame(run, paused ? 0 : Math.min(1, owed), life, new Set(called.map((c) => c.pen))) : { guests: [], keepers: [] }
     // Whoever has a rail for the day stands at it.
-    const theirs = run && folk ? atTheRail(isle, active, run.park, clock) : []
+    const theirs = run && folk ? atTheRail(isle, active, run.park, clock, open) : []
     scene.frame({
       seconds, life, areas: read.areas, forSale: forSale(), active: looking ?? active, full: isle.guests >= read.rooms - 1, skip: tool?.kind === 'move' && tool.from === active ? tool.id : -1, held: planting?.held ?? now.held, level: tool !== null, plane: flight(), open, crates: isle.crates,
       also: going,
-      about: run && !looking ? { ...seen, guests: theirs.length ? [...seen.guests, ...theirs] : seen.guests, poses, trains: lines.has(active) ? lines.now().trains() : [], out: r.escape?.area === active ? r.escape.case.pens : [] } : null,
+      about: run && !looking ? { ...seen, guests: theirs.length ? [...theirs, ...seen.guests] : seen.guests, poses, trains: lines.has(active) ? lines.now().trains() : [], out: r.escape?.area === active ? r.escape.case.pens : [] } : null,
     })
     // The clicked pen's animal: its card, and the window in it, drawn after the frame.
     // One page at a time: under the breeding pages it is put away (breeds-3).

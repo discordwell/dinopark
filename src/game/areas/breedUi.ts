@@ -19,7 +19,7 @@ import { cannot, unpaid } from '../builder/no.ts'
 import { esc, money } from '../builder/panels.ts'
 import { ANIMAL_PLURAL } from './areasWords.ts'
 import { cap } from './broodWords.ts'
-import { COPY_NAME, ORDER_FROM, SAY_BREED, SAY_LAB, SAY_ORDER, TRAIT_FOR, TRAIT_NAME, WHOM_SAYS, WISH_SAYS, askedSays, copySays, figuresOf, jarSays, lookSays, rowsOf, stepSays, type Figure } from './breedWords.ts'
+import { COPY_NAME, ORDER_FROM, SAY_BREED, SAY_LAB, SAY_ORDER, TRAIT_FOR, TRAIT_NAME, WHOM_SAYS, WISH_SAYS, askedSays, chanceSays, copySays, figuresOf, jarSays, lookSays, rowsOf, stepSays, type Figure } from './breedWords.ts'
 
 export type Picture = (species: SpeciesId, genes: Genes, coat?: string | null) => string | null
 
@@ -201,8 +201,10 @@ export function wantHtml(d: Want, met: readonly Trait[], picture: Picture, pinne
   return `<div class="in"><div><div class="pic">${img(picture(species, genes))}<button class="idea" data-b="idea" title="Something nobody thought of">Another idea</button></div>` +
     `<div style="display:flex;gap:8px;align-items:center;margin:8px 0 6px"><input data-b="wantName" maxlength="8" value="${esc(d.name)}" aria-label="Its name" spellcheck="false"><span class="dim" style="font-weight:600;flex:1">${esc(cap(animalName(species)))}</span></div>` +
     `<div class="kinds">${kinds.map((s) => `<button data-b="kind" data-v="${s}" class="${s === species ? 'on' : ''}" title="${esc(cap(animalName(s)))}">${animalHead(s)}</button>`).join('')}</div><div style="margin-top:8px">${figuresHtml(figuresOf(species, genes, isHunter(species)), open)}</div></div>` +
-    `<div>${rows}</div><div class="next"><span>${said ? `<div class="dim" style="font-size:13px">${esc(said)}.</div>` : ''}${step ? `${nest ? `<b>${esc(nest)}</b> ` : ''}${esc(stepSays(step, species, hall))}${days ? ` <span class="dim">${esc(days)}</span>` : ''}` : said ? '' : 'Click what it should be. A second click: only a little of it.'}</span>${askButton(species, step, hand)}${said ? `<button class="on" data-b="pin">${pinned ? 'Pinned' : 'Pin it'}</button>` : ''}${pinned ? '<button data-b="unpin">Let it go</button>' : ''}</div></div>`
+    `<div>${rows}</div><div class="next"><span>${said ? `<div class="dim" style="font-size:13px">${esc(said)}.</div>` : ''}${step ? `${nest ? `<b>${esc(nest)}</b> ` : ''}${esc(stepSays(step, species, hall))}${chanceHtml(step, species, genes)}${days ? ` <span class="dim">${esc(days)}</span>` : ''}` : said ? '' : 'Click what it should be. A second click: only a little of it.'}</span>${askButton(species, step, hand)}${said ? `<button class="on" data-b="pin">${pinned ? 'Pinned' : 'Pin it'}</button>` : ''}${pinned ? '<button data-b="unpin">Let it go</button>' : ''}</div></div>`
 }
+
+const chanceHtml = (s: Step, species: SpeciesId, want: Genes): string => { const says = chanceSays(s, species, want); return says ? ` <span class="dim">${esc(says)}</span>` : '' }
 
 /** On the hatchery's sign: the question, or the animal he drew and that it begins there; with the hatchery his, the animal alone. */
 export const wishSignHtml = (w: Want | null, ours: boolean, picture: Picture): string =>
@@ -214,7 +216,7 @@ export const stripHtml = (w: Want | null, step: Step | null, picture: Picture, t
   const more = tabs.length ? `<div class="more">${tabs.map((t) => `<button data-b="page" data-v="${t.tab}">${TAB[t.tab]}${t.n ? ` <em>${t.n}</em>` : ''}</button>`).join('')}</div>` : ''
   // The doors stand still over the sentence, which is long one day and short the next.
   return `<div data-b="want" style="cursor:pointer">${w && step ? `<div class="pic">${img(picture(w.species, w.genes))}</div>` : ''}<div class="tx"><b>${w && step ? esc(w.name) : TAB.want}</b>${near ? `<span class="nigh">${esc(near.name)} ${nearHtml(near.t)}</span>` : ''}</div></div>${more}` +
-    `<div data-b="want" class="tx say">${w && step ? `${nest ? `<b>${esc(nest)}</b> ` : ''}${esc(stepSays(step, w.species, hall, true))}${days ? `<div class="dim" style="margin-top:4px">${esc(days)}</div>` : ''}${way}${ask ? `<div style="margin-top:5px">${ask}</div>` : ''}` : 'Draw it, and the nurse says who to put with whom.'}</div>`
+    `<div data-b="want" class="tx say">${w && step ? `${nest ? `<b>${esc(nest)}</b> ` : ''}${esc(stepSays(step, w.species, hall, true))}${chanceHtml(step, w.species, w.genes)}${days ? `<div class="dim" style="margin-top:4px">${esc(days)}</div>` : ''}${way}${ask ? `<div style="margin-top:5px">${ask}</div>` : ''}` : 'Draw it, and the nurse says who to put with whom.'}</div>`
 }
 
 /** One click on a copy: all of it, then a little, then none. */
@@ -257,13 +259,13 @@ export function labHtml(l: LabNow, met: readonly Trait[], picture: Picture, curl
   // What the animal he wants is still without is marked on its jar.
   const asks = (j: Jar): boolean => !!want && copiesOf(want.genes, j.trait).includes(j.copy)
   const shelf = l.jars.map((j) => `<button class="jar${l.jar?.[1] === j.copy ? ' on' : ''}" data-b="jar" data-t="${j.trait}" data-v="${j.copy}" title="${j.of ? `Of ${esc(j.of)}` : 'Sent to us'}"><i style="--c:${JAR_INK[j.copy] ?? '#fff'}"></i><span>${esc(jarSays(j.trait, j.copy))}</span>${asks(j) ? '<b class="toward" title="The one you drew has it"><i class="f"></i></b>' : ''}</button>`).join('')
-  const eggs = l.eggs.map((e) => { const g = e.clutch.eggs[e.egg]!, on = l.on?.clutch === e.clutch && l.on.egg === e.egg; return `<div class="e${on ? ' on' : ''}${g.wrote ? ' no' : ''}" data-hear="${e.area}:${e.clutch.key}:${e.egg}" ${g.wrote ? 'title="Written in already"' : `data-b="labEgg" data-area="${e.area}" data-clutch="${e.clutch.key}" data-egg="${e.egg}"`}>${shellHtml(e.clutch.species, g.genes, curled)}${esc(rowsOf(e.clutch.species, g.genes, met).slice(0, 2).map((r, i) => (i ? r.text.charAt(0).toLowerCase() + r.text.slice(1) : r.text)).join(', ') || 'Like any other')}${nearHtml(towards(want, e.clutch.species, g.genes))}</div>` }).join('')
+  const eggs = l.eggs.map((e) => { const g = e.clutch.eggs[e.egg]!, on = l.on?.clutch === e.clutch && l.on.egg === e.egg; return `<div class="e${on ? ' on' : ''}${g.wrote ? ' no' : ''}" data-hear="${e.area}:${e.clutch.key}:${e.egg}" ${g.wrote ? `title="${SAY_LAB.one}"` : `data-b="labEgg" data-area="${e.area}" data-clutch="${e.clutch.key}" data-egg="${e.egg}"`}>${shellHtml(e.clutch.species, g.genes, curled)}${esc(rowsOf(e.clutch.species, g.genes, met).slice(0, 2).map((r, i) => (i ? r.text.charAt(0).toLowerCase() + r.text.slice(1) : r.text)).join(', ') || 'Like any other')}${g.wrote ? `<span class="dim" style="display:block">${SAY_LAB.had}</span>` : ''}${nearHtml(towards(want, e.clutch.species, g.genes))}</div>` }).join('')
   const a = l.after, before = l.on ? l.on.clutch.eggs[l.on.egg]!.genes : null
   const w = l.wrote, now = w?.clutch.eggs[w.egg]!.genes
   const turn = w && now ? `<div class="done" data-hear="${w.area}:${w.clutch.key}:${w.egg}">${shellHtml(w.clutch.species, now, curled)}</div><div>${esc(lookSays(w.clutch.species, now, met))}. ${SAY_LAB.done(Math.max(1, Math.ceil(w.clutch.needs - w.clutch.days)))}</div>`
     : !l.jar ? '<div class="dim">Take a jar from the drawer.</div>' : !l.on || !before ? `<div class="dim">${l.eggs.length ? 'Now an egg to write it in.' : SAY_LAB.noEggs}</div>`
     : a ? `<div class="two">${img(picture(l.on.clutch.species, before))}<span>&#9654;</span>${img(picture(l.on.clutch.species, a.genes))}</div><div>${esc(lookSays(l.on.clutch.species, { [l.jar[0]]: copiesOf(a.genes, l.jar[0]) } as Genes, [l.jar[0]]))}. ${l.jar[1] === 'pale' && count(a.genes, 'glow', 'pale') < 2 ? `${SAY_LAB.oneGlow} ` : ''}${a.borrowed ? `${SAY_LAB.borrowed(l.on.clutch.species)} ` : ''}${SAY_LAB.write(a.days)}</div><button class="on" data-b="write" ${!l.has ? cannot(SAY_LAB.far) : a.affordable ? '' : unpaid(a.priceM)}>${l.has ? `Write it in, ${money(a.priceM)}` : 'Not without the hatchery'}</button>` : '<div class="dim">It has two of that already.</div>'
-  return `<div style="font:italic 600 13.5px/1.4 Georgia,serif;color:#45616a;margin-bottom:8px">&ldquo;${SAY_LAB.dart}&rdquo;</div>${l.has ? '' : `<div class="bad" style="font-weight:600;margin-bottom:6px">${SAY_LAB.far}</div>`}<div class="jars">${shelf}</div><div class="lab2"><div><div class="dim" style="font-weight:700;margin-bottom:5px">On the lamps</div><div class="eggs">${eggs || `<div class="dim">${SAY_LAB.noEggs}</div>`}</div></div><div class="turn">${turn}</div></div>`
+  return `<div style="font:italic 600 13.5px/1.4 Georgia,serif;color:#45616a;margin-bottom:8px">&ldquo;${SAY_LAB.dart}&rdquo;</div>${l.has ? '' : `<div class="bad" style="font-weight:600;margin-bottom:6px">${SAY_LAB.far}</div>`}<div class="jars">${shelf}</div><div class="lab2"><div><div class="dim" style="font-weight:700;margin-bottom:5px">On the lamps${eggs ? `. <span style="font-weight:600">${SAY_LAB.one}</span>` : ''}</div><div class="eggs">${eggs || `<div class="dim">${SAY_LAB.noEggs}</div>`}</div></div><div class="turn">${turn}</div></div>`
 }
 
 /** The wall of portraits: a row for each generation, a line from each to its parents. */

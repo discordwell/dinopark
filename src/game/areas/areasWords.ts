@@ -5,7 +5,8 @@ import type { AreaRefusal } from '../../core/areas/acts.ts'
 import { emptyOf } from '../../core/areas/empty.ts'
 import type { Found } from '../../core/areas/places.ts'
 import type { NoRoomHere } from '../../core/areas/roomHere.ts'
-import type { IsleReading, ResortReading } from '../../core/areas/reading.ts'
+import { windowSees, type IsleReading, type ResortReading } from '../../core/areas/reading.ts'
+import { BROUGHT_TO } from '../../core/view/lineWords.ts'
 import type { Sight } from '../../core/areas/ride.ts'
 import type { Shy } from '../../core/areas/rideHere.ts'
 import type { IsleRun } from '../../core/areas/run.ts'
@@ -303,7 +304,7 @@ export const REFUSED = (r: AreaRefusal, area?: Area, anyWay = false): string => 
     case 'not-for-sale': return 'Not for sale yet'
     case 'no-view': return r.want === 3 ? 'It would see no three that go together' : 'It would see no five that go together'
     case 'fixed': return 'It came with the land'
-    default: return 'Not here'
+    default: return NOT_HERE_YET
   }
 }
 
@@ -314,6 +315,8 @@ export const REFUSED = (r: AreaRefusal, area?: Area, anyWay = false): string => 
 /** On the row of what fits nowhere in the area in view: where it would. */
 export const NO_ROOM_HERE = (no: NoRoomHere): string => ('nextM' in no ? `No room here. More land: ${money(no.nextM)}` : no.in ? `No room here, but in ${areaSpec(no.in).name.replace(/^The /, 'the ')}` : 'No room here')
 /** `mates`: he breeds its kind, or brought it here himself, and would know whether a second one has room beside it. */
+/** A refusal these words do not know: isleNo.ts handNo has a sentence for each, and says that. */
+export const NOT_HERE_YET = 'Not here'
 export const ROOM_SAYS = (it: string, area: Area, areaName: string, f: Found, needs: number | null, mates = false, asked: { readonly from: string; /** Neither here nor by one click: what is said of the rest of the ground stands after it. */ readonly none: boolean; readonly other: string } | null = null): { readonly text: string; readonly button: string | null; readonly good: boolean } => {
   if (asked?.none) {
     const rest = ROOM_SAYS(it, area, areaName, f, needs, mates), no = `No ground here is as ${low(asked.from)} wants it, and no one click makes some.`
@@ -345,11 +348,13 @@ export const showsSay = (shows: readonly Show[]): string => inARow(shows.map((s)
 export const VIEW_NAME = (v: string): string => (v.startsWith('ride:') ? esc(v.slice(5)) : v === 'herd' ? 'a herd' : v === 'flyers' ? 'the pteranodons' : v === 'water' ? 'water' : v === 'voice' ? 'an animal with a high voice' : `a ${v}`)
 /** What a resort has before its windows, each by the name it goes by here: an animal's own, two of a kind together, for a window counts a kind once (day-3, D88: "what counts as a thing to look at?"). */
 export const WINDOWS = (area: Area, r: Pick<ResortReading, 'views' | 'sees' | 'sings'>): string[] => r.views.map((v) => {
+  const at = windowSees(v)
+  if (at) return esc(BROUGHT_TO[at.kind]?.(area.site.pens.find((p) => p.id === at.pen)?.name ?? '') ?? '')
   const who = r.sees.flatMap((id) => area.site.pens.find((p) => p.id === id && p.species === v)?.name ?? [])
   return v === 'voice' ? `${esc(area.site.pens.find((p) => p.id === r.sings)?.name ?? '')}’s high voice` : who.length ? esc(two(who)) : VIEW_NAME(v)
 })
 /** Under a resort in the hand and on its card, while there is room for one more: what a window counts and what it does not. */
-export const WINDOW_WANTS = (has: number, m: number): string => `${has === 0 ? 'One thing' : has === 1 ? 'A second thing' : 'A third thing'} before its door is ${money(m)} a night more: water, an animal, a herd or a ride. Nothing from the Garden counts.`
+export const WINDOW_WANTS = (has: number, m: number): string => `${has === 0 ? 'One thing' : has === 1 ? 'A second thing' : 'A third thing'} before its door is ${money(m)} a night more: water, an animal, a herd, a ride, or an animal at its own pool, rack, tree or post.`
 /** Why the rooms in the hand would bring nobody: as many as want to come have a bed, or the planes are full (day-3, D92: "-0.5M a day"). */
 export const ROOMS_EMPTY = (held: IsleReading['heldBy'], wanted: number, rooms: number, seats: number): string => (held === 'seats' ? `They would stand empty: the planes seat ${seats}, and are full` : `They would stand empty: ${wanted} want to come, for ${rooms} rooms we have`)
 
@@ -452,6 +457,8 @@ export const SAY = {
   farGrooms: (steps: number, reach: number): string => `No saddle: ${steps} squares from the grooms, and they walk ${reach}`,
   missesGate: 'The jeeps cannot get in: take in their gate',
   onlyJeeps: 'Only where the jeeps go',
+  /** In the hand while a second range is fenced, before it is paid for (day-4, D156: $5.4M for a tyrannosaurus, and then "Only where the jeeps go"). */
+  offJeeps: 'For herds and raptors: a tyrannosaurus and hunting only where the jeeps go',
   eatsLarge: 'It eats triceratops',
   founds: (name: string, second: boolean): string => (second ? `Let ${name} loose here: the herd takes after both` : `Let ${name} loose here: the whole herd takes after it`),
   /** Said while the range is empty: what comes first keeps it. */

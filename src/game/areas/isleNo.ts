@@ -6,7 +6,7 @@ import { HATCHERY, NET, RANGE, type HeartId } from '../../core/data/areas.ts'
 import type { Refusal } from '../../core/frontback/actions.ts'
 import { animalName } from '../../core/view/fbWords.ts'
 import { noSays, type Purse } from '../../core/view/noWords.ts'
-import { REFUSED } from './areasWords.ts'
+import { NOT_HERE_YET, REFUSED } from './areasWords.ts'
 
 export const islePurse = (isle: Isle): Purse => { const n = isle.nights.at(-1); return { cashM: isle.cashM, dayM: n ? n.inM - n.outM : null, per: 'day' } }
 
@@ -43,6 +43,12 @@ const OWN: { readonly [C in Own]: By<C> } = {
   rope: (r) => (r.squares > NET.reach ? `The rope reaches ${NET.reach} squares, and this is ${r.squares}. A mast between would do.` : 'Another mast hangs from it. That one first.'),
   covers: (r) => `It would come down over the ${r.what === 'resort' ? 'resort' : 'range'}.`,
   room: (r, { a }) => (a.do === 'mast' ? `The net would have room for ${r.room} then, and ${r.have} fly under it.` : `The net has room for ${r.room}. One more mast makes it larger.`),
+}
+
+/** In the hand, in a few words; and where those few would say nothing, the whole sentence (day-4, D157: "Not here" on five rocks for the net, whose own coaster went round it). */
+export function handNo(isle: Isle, a: AreaAct, r: AreaRefusal, turnsItself = false): string {
+  const short = REFUSED(r, 'area' in a ? areaOf(isle, a.area as HeartId) : undefined, turnsItself)
+  return short === NOT_HERE_YET ? isleNo(isle, a, r) : short
 }
 
 /** What is said of a refusal at the thing pressed: a whole sentence or two, for every one there is. */

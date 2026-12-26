@@ -1,6 +1,7 @@
 /**
  * Looks at one thing of the island on its page, played with the mouse as somebody plays it, and says what stood there:
  *   OUT=shots node tools/areas/look.ts [thing ...]        range  the range with its herd and pack: a gondola drawn over them, its card, the chase, a train
+ *   wish  the hatchery's sign, the animal drawn and pinned; shop  what is for sale, till when; class  who stands at a rail; room  one beside another; window  a pool before a resort
  * `DRIVE_NO_BUILD=1` where dist/ is built. On a machine with a build (dinopark's worker), never beside another one.
  */
 import { mkdirSync } from 'node:fs'
@@ -41,6 +42,72 @@ await driveBuild(3000, async (page, url) => {
   const look = async (id: HeartId, x: number, y: number, half: number): Promise<void> => { await page.evaluate(([i, v]) => { window.__areas!.enter(i as never); window.__areas!.look(v as never) }, [id, { x: areaSpec(id).x + x * 24, z: areaSpec(id).z + y * 24, half }] as const); await step(0.2) }
   /** The area as it stands on the page. */
   const areaNow = async (id: HeartId): Promise<Area> => JSON.parse(await page.evaluate((i) => JSON.stringify(window.__areas!.isle().areas.find((a) => a.id === i), (_, v) => (ArrayBuffer.isView(v) ? { cells: [...(v as Uint8Array)] } : v)), id), (k, v) => (v?.cells && ['kind', 'owner', 'pathParent', 'laneParent'].includes(k) ? (k === 'kind' ? Uint8Array.from(v.cells) : Int16Array.from(v.cells)) : v)) as Area
+
+  /** The island on the page with something of it as a check wants it. */
+  const with_ = (f: string, arg: unknown = null): Promise<void> => page.evaluate(([body, a]) => { const run = window.__areas!.run() as unknown as { isle: unknown }; run.isle = (new Function('isle', 'arg', body as string) as (i: unknown, a: unknown) => unknown)(run.isle, a) }, [f, arg] as const)
+  const isleNow = (): Promise<{ readonly day: number; readonly crates: readonly { readonly key: number; readonly name: string; readonly who?: number }[]; readonly areas: readonly { readonly id: HeartId; readonly site: { readonly pens: readonly { readonly id: number; readonly name: string; readonly species: string; readonly who?: number; readonly corner: number }[] }; readonly resorts: readonly { readonly id: number; readonly corner: number }[] }[] }> => page.evaluate(() => JSON.parse(JSON.stringify(window.__areas!.isle())) as never)
+
+  if (things.includes('wish')) {
+    await open('areas=1&days=1&seed=4&cash=70')
+    await page.keyboard.press('Space')
+    await page.evaluate(() => window.__areas!.look({ x: 1400, z: 860, half: 1000 })); await step(1)
+    console.log('signs', await words('.ar .area'))
+    await shot('wish-sign')
+    await press('.ar .area .wish'); await step(0.5)
+    await press('.breed.book [data-b="kind"][data-v="tyrannosaurus"]')
+    await press('.breed.book [data-b="copy"][data-t="crown"]')
+    await press('.breed.book [data-b="tin"][data-side="0"][data-v="violet"]'); await press('.breed.book [data-b="tin"][data-side="1"][data-v="rust"]')
+    await step(0.6); console.log('page', await words('.breed.book')); await shot('wish-page')
+    await press('.breed.book [data-b="pin"]'); await step(1)
+    console.log('pinned', await words('.ar .area .wish'), '|', await words('.breed.wantstrip')); await shot('wish-pinned')
+  }
+  if (things.includes('shop')) {
+    await open('areas=1&days=3&seed=2&cash=9')
+    await page.keyboard.press('Space')
+    await act({ do: 'want', want: { species: 'triceratops', name: 'Kevzilla', genes: { crown: ['horns', 'horns'], marking: ['stripes', 'stripes'] } } } as never)
+    await look('landing', 15, 10, 200)
+    await press('.ar .tools [data-a="tab"][data-v="animals"]')
+    console.log('shop', await words('.ar .tools'))
+    await press('.ar .tools .tile', 'Triceratops'); await step(0.4)
+    console.log('in hand', await words('.ar .tools .foot')); await shot('shop')
+  }
+  if (things.includes('class')) {
+    await open('areas=1&days=4&seed=3&cash=60')
+    const at4 = await isleNow(), pen = at4.areas[0]!.site.pens.find((p) => p.who !== undefined)!
+    await with_('return { ...isle, given: [{ kind: "class", nth: 0, species: arg.species, name: arg.name, who: arg.who, on: isle.day, came: true }] }', pen)
+    await page.evaluate(() => { window.__areas!.skip(500); window.__areas!.answer() })
+    await with_('return { ...isle, given: isle.given.map((g) => ({ ...g, on: isle.day })) }')
+    await look('landing', (pen.corner % 30) + 2, Math.floor(pen.corner / 30) + 2, 70); await step(1)
+    await shot('class')
+  }
+  if (things.includes('room')) {
+    await open('areas=1&days=5&seed=3&cash=90')
+    await page.keyboard.press('Space')
+    const on = await isleNow(), pens = on.areas[0]!.site.pens.filter((p) => p.who !== undefined)
+    await with_('return { ...isle, party: { kind: "sees", nth: 0, how: "rail", on: isle.day + 1, by: isle.day + 5, paysM: 25, costM: 3, who: arg, friend: { kind: "film", nth: 0 } } }', [pens[0]!.who, pens.at(-1)!.who])
+    await act({ do: 'crate', area: 'landing', pen: pens[0]!.id })
+    await look('landing', 15, 10, 230)
+    await press('.ar .tools [data-a="tab"][data-v="animals"]')
+    await press('.ar .tools .crates .tile', pens[0]!.name)
+    for (let i = 0; i < 25; i++) await step(0.1)
+    console.log('room', await words('.ar .tools .foot'), '| signs', await words('.ar .chip.here')); await shot('room')
+  }
+  if (things.includes('window')) {
+    await open('areas=1&days=6&seed=3&cash=60')
+    await page.keyboard.press('Space')
+    await look('landing', 15, 10, 150)
+    await press('.ar .tools [data-a="tab"][data-v="garden"]')
+    console.log('garden', await words('.ar .tools'))
+    await press('.ar .tools button', 'Pool'); await step(0.5); await shot('window-hand')
+    const a = await areaNow('landing')
+    // Over the squares of the pens, till one of them says what a window has of it.
+    outer: for (const p of a.site.pens) for (let y = 0.3; y < 5; y += 0.6) for (let x = 0.3; x < 5; x += 0.6) {
+      const g = await at('landing', (p.corner % 30) + x, Math.floor(p.corner / 30) + y)
+      await page.mouse.move(g.x, g.y); await step(0.06)
+      const says = await words('.ar .tip, .run-hand')
+      if (says.includes('window here')) { console.log('window', says); await shot('window'); break outer }
+    }
+  }
 
   if (things.includes('range')) {
     await open('areas=1&days=1&seed=1&cash=600')
