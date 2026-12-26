@@ -14,8 +14,8 @@ export const PASSING = {
    *  heard or by him for `quiet` seconds, and no hunter is within `clear`. One that stands and makes no sound does not count as heard (it
    *  stood 10 to 26 m off in most of the silent minutes of eight nights); one on its feet does within `heard`. */
   area: 2, landing: 3, road: 1, near: 8, clear: 13, heard: 34, every: 24, off: 9, quiet: 26,
-  /** `paces`: for so long one step for each of his, so far to the side and behind; it stands when he stands. `lamp`: the burning lamp so far ahead, no further aside than `within` (a cosine), is out for so long. */
-  paces: { seconds: 15, aside: 9, behind: 5 },
+  /** `paces`: for so long one step for each of his, so far to the side and behind; it stands when he stands, and stays behind for good once he is `leaves` off that way. `lamp`: the burning lamp so far ahead, no further aside than `within` (a cosine), is out for so long. */
+  paces: { seconds: 15, aside: 9, behind: 5, leaves: 4 },
   lamp: { from: 14, to: 60, within: 0.9, seconds: 24, stutters: [[0.4, 0.6], [0.9, 1.2]] as readonly (readonly [number, number])[] },
   beats: {
     paces: [], lamp: [[0.3, 'stir.lamp', 0, 0, 0]],
