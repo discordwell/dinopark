@@ -11,7 +11,7 @@ import { viewCells } from '../../src/core/areas/reading.ts'
 import { lent } from '../../src/core/areas/site.ts'
 import { nextOut } from '../../src/core/areas/escapes.ts'
 import type { Area, Isle } from '../../src/core/areas/state.ts'
-import { areaSpec, type HeartId } from '../../src/core/data/areas.ts'
+import { HATCHERY, areaSpec, type HeartId } from '../../src/core/data/areas.ts'
 import { pointAt, trainAt } from '../../src/core/frontback/coaster.ts'
 import { readCoasters } from '../../src/core/frontback/coasterRead.ts'
 import { cellOf, penEnds } from '../../src/core/frontback/park.ts'
@@ -133,15 +133,22 @@ await driveBuild(3000, async (page, url) => {
   if (things.includes('young')) {
     await open('areas=1&days=13&seed=3&breeds=goal')
     await page.keyboard.press('Space')
-    const { areas } = await wholeNow(), home = areas.find((a) => a.brood?.young.length)
-    if (!home) return void console.log('no young ones')
-    await look(home.id, 14, 10, 190)
-    await press('.ar .tools [data-a="tab"][data-v="young"]')
-    console.log('young', await words('.ar .tools'))
-    if (await press('.ar .tools button', 'Sell')) { console.log('asked', await words('.dp-no, .ar .tools')); await shot('young') }
-    // The lamp, with an animal drawn that one of the eggs is a step to.
-    const c = home.brood!.clutches.find((x) => !x.settled)
-    if (c) {
+    // Day after day, till some are grown that may be sold together, and till three eggs lie on the lamp.
+    let sold = false, lit = false
+    for (let half = 0; half < 24 && !(sold && lit); half++) {
+      await page.evaluate((n) => { window.__areas!.skip(n); window.__areas!.answer() }, half ? 540 : 1)
+      const { areas } = await wholeNow(), grown = areas.find((a) => (a.brood?.young.filter((y) => y.days >= HATCHERY.growDays).length ?? 0) > 1), eggs = areas.find((a) => a.brood?.clutches.some((x) => !x.settled))
+      if (grown && !sold) {
+        sold = true
+        await look(grown.id, 14, 10, 190); await press('.ar .tools [data-a="tab"][data-v="young"]')
+        console.log('young', await words('.ar .tools'))
+        if (await press('.ar .tools button', 'Sell')) { console.log('asked', await words('.dp-no, .ar .tools')); await shot('young') }
+      }
+      if (!eggs || lit) continue
+      lit = true
+      await look(eggs.id, 14, 10, 190); await press('.ar .tools [data-a="tab"][data-v="young"]')
+      // An animal drawn that one of the eggs is a step to.
+      const c = eggs.brood!.clutches.find((x) => !x.settled)!
       const g = c.eggs.map((e) => e.genes).sort((x, y) => Object.keys(y).length - Object.keys(x).length)[0]!
       await act({ do: 'want', want: { species: c.species, name: 'Kevzilla', genes: g } } as never)
       await press('.ar .tools [data-b="lamp"]'); await step(0.6)
