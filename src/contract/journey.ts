@@ -88,6 +88,38 @@ export interface Find {
 /** The opening's animal as it goes from its own area to the last road: its kind and what he gave it. */
 export type BigOut = Pick<LevelAnimal, 'species' | 'coat' | 'genes'>
 
+/** Whose print it is: a raptor's, one of the crested ones', a plant-eater's, a tyrannosaur's; `many`: a piece of ground that a great many of them went over. */
+export type PrintOf = 'raptor' | 'crested' | 'heavy' | 'king' | 'many'
+
+/**
+ * R377: once the night's last siren stands, all that hunts goes one way, to the town, and leaves this on the ways of the last area (where nothing of it is seen before that) and on the road to
+ * the town (`BreachLevel.tide`; laid by src/core/journey/tide.ts, stepped by src/core/breach/tide.ts).
+ */
+export interface TideLevel {
+  /** A print where a foot stood, all of them pointing one way (`facing` as an entity's). */
+  readonly prints: readonly { readonly at: Vec2; readonly facing: number; readonly of: PrintOf }[]
+  /** What was left lying on that way: what one of them was eating; a visitor's thing one of them had carried so far. */
+  readonly left: readonly { readonly what: 'kill' | 'toy'; readonly at: Vec2; readonly facing: number }[]
+  /** The way they went, from the middle of this ground on and out of it: the far calls come from along it. */
+  readonly way: readonly Vec2[]
+  /** Who calls out there: the kinds of this ground, those that hunt first. */
+  readonly kinds: readonly (SpeciesId | PackSpecies)[]
+  /** A run of wire beside the last area's gate, bay by bay; they went over the bay `over`. */
+  readonly wire?: { readonly bays: readonly { readonly at: Vec2; readonly facing: number }[]; readonly over: number }
+  /** Where one of them stands and looks after the others, and by what way it goes at last. */
+  readonly stands?: { readonly at: Vec2; readonly goes: readonly Vec2[] }
+}
+
+/** R377: the same as it goes (`BreachState.tide`): there from the last siren's note on. */
+export interface TideNight {
+  /** Those that have gone: on no ground of his any more. */
+  readonly out: readonly ActorId[]
+  /** Since he first had a lid up after it. */
+  readonly up?: Tick
+  /** The one that stands by the gate; since when he has had it before him; since when it goes after the others. */
+  readonly one?: { readonly id: ActorId; readonly seen?: Tick; readonly goes?: Tick }
+}
+
 /** What a road is laid from: the same spec gives the same road. */
 export interface RoadSpec {
   readonly seed: number

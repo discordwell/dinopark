@@ -45,6 +45,7 @@ import { countryOf, roadLand, type Kept } from './roadLand.ts'
 import { layJeeps } from './roadJeeps.ts'
 import { roadside } from './roadside.ts'
 import { layMarks } from './roadMarks.ts'
+import { tideOnRoad } from './tide.ts'
 import { layPosts } from './roadPosts.ts'
 import { startJeeps } from './jeep.ts'
 import { townColliders, townEnd } from './townEnd.ts'
@@ -211,7 +212,7 @@ export function roadNight(spec: RoadSpec, from: Pick<BreachAct, 'version' | 'see
   // before the boxes, two with them).
   const doors = huts.map((c) => { const at = cellCentreWorld(c, M); return { x: at.x + STATION_DOOR.x, z: at.z + STATION_DOOR.z } })
   const clear = (c: SiteCell): boolean => { const at = cellCentreWorld(c, M); return doors.every((d) => { const [dx, dz] = [Math.max(0, Math.abs(d.x - at.x) - M / 2), Math.max(0, Math.abs(d.z - at.z) - M / 2)]; return dx * dx + dz * dz >= ROAD_LIFE.wild.offDoors * ROAD_LIFE.wild.offDoors }) }
-  const level: BreachLevel = withAid({ ...strayed, territories: strayed.territories.map((t) => ({ ...t, cells: t.cells.filter(clear) })) })
+  const level: BreachLevel = tideOnRoad(withAid({ ...strayed, territories: strayed.territories.map((t) => ({ ...t, cells: t.cells.filter(clear) })) }))
   const actors = spawnActors(level)
   const tick = tickOf(0)
   const base = startBreach(park, from.risk, level)

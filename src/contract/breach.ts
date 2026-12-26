@@ -9,7 +9,7 @@ import type { Hum } from '../core/breach/animals/follows.ts'
 import type { Rumble } from '../core/breach/animals/alongside.ts'
 import type { Aloft, CableEvent, CableNight, CoasterEvent, CoasterNight, GlassBlow, GlassEvent, GlassNight } from './ownPark.ts'
 import type { Motor } from '../core/journey/jeepCalls.ts'
-import type { FindEvent, InJeep, JeepEvent, JeepNight, JeepWant } from './journey.ts'
+import type { FindEvent, InJeep, JeepEvent, JeepNight, JeepWant, TideNight } from './journey.ts'
 import type { Spot, Vec2 } from '../core/geom/vec2.ts'
 import type { ActorId, MemberId, PackId, PenId, RelayId, SiteCell, Tick } from './ids.ts'
 import type { Cause } from './level.ts'
@@ -726,6 +726,8 @@ export interface BreachState extends BreachSnapshot {
   readonly quiet?: { readonly since: Tick; readonly sent: number; readonly toward?: Vec2; /** R256: the place you have been about, and since when (PROWLERS.linger). */ readonly about?: { readonly at: Vec2; readonly since: Tick }; /** Where you were a few seconds ago, for which way you are walking (PROWLERS.visits). */ readonly walked?: { readonly at: Vec2; readonly since: Tick }; /** How many pairs in a row had no way to come. */ readonly missed?: number }
   /** 2026-12-23: what stirs in the night where nothing hunts near you, and its clock (src/core/breach/stirs.ts). Absent: any night but the one. */
   readonly stirs?: StirsState
+  /** R377: after the night's last siren, who has gone to the town, and the one that looks after them (breach/tide.ts). Absent: before it, and wherever it is not the last. */
+  readonly tide?: TideNight
   /** R371: how and since when the largest hunter of an area has been felt (breach/felt.ts), and where it was. Absent: not yet, or it has none. */
   readonly felt?: { readonly way: FeltWay; readonly since: Tick; readonly from: Vec2 }
   /** R231, R232: what each prowling pair knows of you, present exactly when `BreachLevel.prowl` is. */
@@ -1100,6 +1102,8 @@ export interface AnimalTickInput {
   /** R54: the loud acts this tick (a shot, a sprint's footfalls, a relay's hold starting, a station door). */
   readonly noises: readonly Noise[]
   readonly actors: readonly Actor[]
+  /** R377: those that are gone from this ground: nothing steps them (breach/tide.ts). Absent: none. */
+  readonly out?: ReadonlySet<number>
   readonly attention: readonly ActorAttention[]
   readonly headline: HeadlineState
   /** 05 rule 8: the round fired this tick hit the big one. Absent: it did not. */

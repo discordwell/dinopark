@@ -104,14 +104,12 @@ describe.each(REFERENCE_PARK_NAMES)('R199 (F) on %s: the night\'s own things sto
 })
 
 describe('a body never walls in what you must reach', () => {
-  // Built park careful 46: a station stands in the town gate's own cell (the gate is drawn across it); its rack is reached
-  // where the gate's leaves would stand, so the leaves are left out there and the rest of the gate stands.
-  it('careful 46: the station in the gate\'s cell keeps its rack in reach', () => {
+  // Built park careful 46: a station stands beside the visitor center, and till R374 the town's gate was drawn across it.
+  it('careful 46: the town\'s gate stands off the station beside it, and the station keeps its rack in reach', () => {
     const p = builtWayPark(46)!
     const act = p.act
-    const station = act.level.stations.find((s) => s.cell === act.level.way!.town.cell)
-    expect(station).toBeDefined()
-    expect(clearOf(act, rackPoint(act.level, station!.cell))).toBeGreaterThan(PLAYER.radius)
+    expect(act.level.stations.some((s) => s.cell === act.level.way!.town.cell)).toBe(false)
+    for (const s of act.level.stations) expect(clearOf(act, rackPoint(act.level, s.cell)), `station ${s.cell}`).toBeGreaterThan(PLAYER.radius)
     expect(act.level.geometry.colliders.filter((c) => c.id.startsWith('way:gate:')).length).toBeGreaterThan(0)
   }, 120_000)
 })

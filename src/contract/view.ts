@@ -179,6 +179,8 @@ export type SoundName =
   // R354: an area's own keepers' hall: what it sounds like by itself, the thing done by hand in it, what is small in it, what gathers over it; and what happens once in a tunnel.
   | 'hall.warm' | 'hall.grain' | 'hall.wind' | 'hall.cold' | 'hall.sea' | 'hall.give' | 'hall.cord' | 'hall.feed' | 'hall.damper' | 'hall.hoist' | 'hall.beam' | 'hall.smoke' | 'hall.bell' | 'crank.torn' | 'hall.bolts' | 'hall.dims' | 'hall.lit'
   | 'hall.tap' | 'hall.peep' | 'hall.turns' | 'hall.hooks' | 'hall.wing' | 'over.herd' | 'over.mother' | 'over.looks' | 'over.pack' | 'over.wings' | 'over.answer' | 'over.roof'
+  // R377: after the last siren, on open ground: one of them calling, far off (count: 1 a raptor, 2 a dilophosaurus, 3 one of the heavy ones, 4 the tyrannosaurus).
+  | 'far.call'
   | 'way.paces' | 'way.scurry' | 'way.knock' | 'way.steam' | 'way.speaker' | 'way.cart' | 'way.phone'
   | 'cable.horn' | 'cable.starts' | 'cable.stops' | 'cable.dies' | 'cable.hum' | 'cable.idles' | 'cable.motor' | 'cable.clunk' | 'cable.mast' | 'cable.creak' | 'cable.rung' | 'cable.rain' | 'fountain.falls'
   // R326, his coaster at night: its brake let off, its bell; the chain, the wheels, the rush of it, over a crest, braked home; the compressor, its valve; timber that gives, and the wind at the head of the climb.

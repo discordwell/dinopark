@@ -237,6 +237,7 @@ export const HEARD_WORDS: Readonly<Record<string, string>> = {
   'hall.dims': 'lamps humming lower and lower',
   'hall.lit': 'lamps coming back one after another',
   'over.answer': 'something calling, a long way through the ground',
+  'far.call': 'something calling, a long way off',
   'over.roof': 'a great foot right overhead, and a call that shakes the room',
   'hall.tap': 'a small tapping, from inside something',
   'hall.peep': 'something very young, crying',

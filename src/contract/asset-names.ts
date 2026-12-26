@@ -124,6 +124,7 @@ export const ASSETS = [
   // Breach 100 + pen number carries the fallen plate. Unnumbered 0 and 1 stay available.
   { name: 'fence.broken', size: [8, 4.72, 3.0], pivot: 'span', clips: [], what: 'A displaced fence bay where an animal got out, in the breach and on the console.' },
   // Night rail variants 0 whole, 1 scarf, 2 torn through (keep the centre clear of collision).
+  { name: 'fence.pressed', size: [8, 2.2, 5], pivot: 'span', clips: [], what: 'A bay of the wire fence pressed down by those that went over it, toward +Z.' },
   { name: 'fence.light', size: [8, 1.55, 0.4], pivot: 'span', clips: [], what: 'Guest barrier rail along the walk and viewing points.' },
   { name: 'prop.rail.bank', size: [2, 1.47, .32], pivot: 'span', clips: [], what: 'River bank timber rail. Repeat bay 0, finish a crossing with post 1 or a right angle with post 2.' },
   // Zoo survey. fieldVariant(width, depth) tiles the whole rectangle in one mesh.
@@ -308,6 +309,8 @@ export const ASSETS = [
   { name: 'prop.flare', size: [0.4, 0.42, 0.52], pivot: 'base', clips: ['burn'], what: 'A thrown flare burning on the ground; draws the headline.' },
   // lane/no-screen, 2026-12-22 (R238): variant 1 to 6, so many loose .44 rounds; 7, a small carton on its side.
   { name: 'prop.rounds', size: [0.36, 0.09, 0.3], pivot: 'base', clips: [], what: 'Revolver rounds dropped on the ground beside a belt pouch, or a small carton of them, taken by hand in the breach; 8, a roll of dressing.' },
+  { name: 'prop.print', size: [1, 0.02, 1], pivot: 'base', clips: [], what: 'One print of a foot in wet ground, its toes to +Z, a metre long to be scaled to whose it is: 0 a raptor, 1 a dilophosaurus, 2 a heavy plant-eater, 3 the tyrannosaurus.' },
+  { name: 'prop.trodden', size: [2, 0.04, 2.4], pivot: 'base', clips: [], what: 'A piece of wet ground a great many of them went over, all of them to +Z; four ways (variant 0 to 3), laid one behind another.' },
   { name: 'prop.drops', size: [0.5, 0.02, 0.5], pivot: 'base', clips: [], what: 'Where the player bled as he went: a drop or three on the ground, four ways (variant 0 to 3).' },
   { name: 'prop.radio', size: [0.3, 0.4, 0.2], pivot: 'base', clips: [], what: 'The radio by the bunker door that gives the roll call.' },
   { name: 'prop.jeep', size: [2.70, 2.10, 4.5], drawn: [2.80, 2.46, 4.9], pivot: 'base', clips: ['idle', 'wreck'], what: 'Park jeep: response team vehicle on the console, a wreck in the breach.' },

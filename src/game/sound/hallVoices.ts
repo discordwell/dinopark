@@ -68,7 +68,7 @@ function called(s: Strike, { hz, rasp, seconds }: { readonly hz: readonly number
 /** As it comes down through the ground. */
 const buried = (s: Strike, hz = 420): Strike => { const f = filter(s.ctx, 'lowpass', hz, 0.7); f.connect(s.out); return { ...s, out: f } }
 
-export type HallCue = Extract<SoundName, `hall.${string}` | `over.${string}` | `way.${string}` | 'crank.torn' | `felt.${string}` | 'animal.shoulders'>
+export type HallCue = Extract<SoundName, `hall.${string}` | `over.${string}` | `way.${string}` | 'crank.torn' | `felt.${string}` | 'animal.shoulders' | 'far.call'>
 
 export const HALL_VOICE: Readonly<Record<HallCue, (s: Strike) => void>> = {
   // ---- what each hall sounds like by itself
@@ -214,6 +214,11 @@ export const HALL_VOICE: Readonly<Record<HallCue, (s: Strike) => void>> = {
   'over.answer': (given) => {
     const v = V.answers, voice = v.voices[((given.count ?? 1) - 1) % v.voices.length]!, s = into(given, v.level)
     called(s, voice, v.lowpassHz, 0)
+  },
+  // R377: on open ground, each a little higher or lower than the last.
+  'far.call': (given) => {
+    const v = V.far, { hz, rasp, seconds } = v.voices[((given.count ?? 1) - 1) % v.voices.length]!, s = into(given, v.level), k = 0.93 + 0.14 * s.rng()
+    called(s, { hz: hz.map((x) => x * k), rasp, seconds: seconds * (0.9 + 0.25 * s.rng()) }, v.lowpassHz, 0)
   },
   'over.roof': (given) => {
     const v = V.answers.roof, s = into(given, v.level)

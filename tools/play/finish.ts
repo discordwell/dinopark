@@ -11,13 +11,7 @@
 import { spawn } from 'node:child_process'
 import type { BreachAct } from '../../src/contract/game.ts'
 import type { Seed } from '../../src/contract/ids.ts'
-import { IDLE_INPUT } from '../../src/contract/breach.ts'
-import { advanceBreach } from '../../src/core/acts/breach.ts'
-import { shutOff, walksOf, type ShutOff } from '../../src/core/breach/wayThrough.ts'
-import { TICK_HZ } from '../../src/core/data/scale.ts'
-import { distance } from '../../src/core/geom/vec2.ts'
-import { netOf, nodeNear } from '../../src/core/ground/ways.ts'
-import { spotOf } from '../../src/core/ground/world.ts'
+import { shutOff, type ShutOff } from '../../src/core/breach/wayThrough.ts'
 import { withOneNight } from '../../src/core/breach/oneNight.ts'
 import { cutArea } from '../../src/core/areas/night.ts'
 import { playIsle } from '../../src/core/areas/play.ts'
@@ -34,6 +28,7 @@ import { withoutRides } from '../../src/core/frontback/rides.ts'
 import { playRunning } from '../../src/core/running/play.ts'
 import { atTheDoor } from '../../src/core/testing/cut.ts'
 import { furnished } from '../../src/core/testing/ownZoo.ts'
+import { getsOff } from './getsOff.ts'
 import { seedsOf, startOf } from './one-night.ts'
 
 const DAYS = { follower: 16, careful: 11, optimiser: 14 } as const
@@ -77,24 +72,6 @@ function* nightsOf(what: string, as: readonly string[]): Generator<readonly [str
     const given = how === 'bare' ? withoutRides({ ...park, decor: [] }) : how === 'full' ? furnished(park) : park
     yield [`${who} ${seed} ${how}`, () => withOneNight(atTheDoor(nightOf(given, n).act))]
   }
-}
-
-/**
- * Whether his own body gets off ground the net says holds him: put on it, he pushes each way for eight seconds, down and upright, and stands in the end where a way leads home, on his feet or by a
- * keepers' gate. The net knows half metres and the bodies' rules know all of it.
- */
-function getsOff(begun: BreachAct, held: ShutOff['held'][number]): boolean {
-  const { level, breach: b } = begun, net = netOf(level), w = walksOf(level)
-  return [true, false].some((crouch) => Array.from({ length: 16 }, (_, k) => k).some((k) => {
-    let act: BreachAct = { ...begun, breach: { ...b, opening: null, armed: true, doorSince: null, actors: b.actors.map((a) => ({ ...a, mode: 'dead' as const })), player: { ...b.player, at: { x: held.at.x, z: held.at.z }, feet: held.at.y, yaw: (k * Math.PI) / 8, inside: null, underground: null, stance: crouch ? 'crouch' : 'walk' } } }
-    for (let t = 0; t < 8 * TICK_HZ; t++) {
-      const next = advanceBreach(act, { ...IDLE_INPUT, moveZ: 1, crouch })
-      if (!next.ok || next.state.act !== 'breach') return false
-      act = next.state
-    }
-    const n = nodeNear(net, 'person', spotOf(level, act.breach.player), 1)
-    return n !== -1 && w.home[n] === 1 && distance(act.breach.player.at, held.at) > 3
-  }))
 }
 
 const square = (s: ShutOff): string => `lost ${s.lost.length}${s.lost.length === 0 ? '' : ` (${s.lost.map((g) => `${g.name} ${g.at.x.toFixed(1)},${g.at.z.toFixed(1)}`).join('; ')})`} rides ${s.rides.length}${s.rides.length === 0 ? '' : ` (${s.rides.map((g) => `${g.name} ${g.at.x.toFixed(1)},${g.at.z.toFixed(1)}`).join('; ')})`} held ${s.held.map((h) => `${h.square.toFixed(1)} m2 at ${h.at.x.toFixed(1)},${h.at.z.toFixed(1)},${h.at.y.toFixed(1)}${h.pen === undefined ? '' : ` pen ${h.pen}`}`).join('; ') || '0'}`
