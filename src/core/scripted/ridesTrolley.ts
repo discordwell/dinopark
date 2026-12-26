@@ -5,7 +5,9 @@
 import { IDLE_INPUT, type FirstPersonInput } from '../../contract/breach.ts'
 import type { BreachAct } from '../../contract/game.ts'
 import { TROLLEY as T } from '../data/trolley.ts'
+import * as exact from '../geom/exactMath.ts'
 import { forward } from '../geom/vec2.ts'
+import { wrapAngle } from '../breach/player.ts'
 import { hatchOfPen } from '../breach/roomPlace.ts'
 import { railAt, railEnds, ridden, trolleyAt, trolleyOf } from '../breach/rails.ts'
 
@@ -29,6 +31,6 @@ export function ridesTrolley({ level, breach: b }: BreachAct): FirstPersonInput 
   // Only one that stands before him on his way, with way enough beyond it.
   const to = { x: u.at.x - b.player.at.x, z: u.at.z - b.player.at.z }
   if ((way > 0 ? last - x.metres : x.metres - first) < WORTH || (to.x * dir.x + to.z * dir.z) * way < -0.3) return null
-  const yaw = Math.atan2(-to.x, -to.z), off = Math.atan2(Math.sin(yaw - b.player.yaw), Math.cos(yaw - b.player.yaw))
+  const off = wrapAngle(exact.atan2(-to.x, -to.z) - b.player.yaw)
   return { ...IDLE_INPUT, yawDelta: Math.max(-0.2, Math.min(0.2, off)), use: press && Math.abs(off) < 0.3 }
 }
