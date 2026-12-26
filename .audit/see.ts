@@ -22,7 +22,7 @@ export interface See {
   log(...x: unknown[]): void
 }
 
-await driveBuild(1500, async (page, url) => {
+await driveBuild(3400, async (page, url) => {
   await page.setViewportSize({ width: width!, height: height! })
   const isle = query.startsWith('areas=1')
   await page.goto(url(`index.html?${isle ? '' : 'day=run&'}${query}&headless=1`))
