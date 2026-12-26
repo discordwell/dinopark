@@ -15,6 +15,12 @@ export type RideHappens =
   | 'ahead'
   /** Three small ones run before his lantern, down the middle of the rails, as long as they can. */
   | 'small'
+  /** A pipe bursts across the rails before him, and he goes through the white of it. */
+  | 'steam'
+  /** Something heavy comes the other way over him: tread after tread through the stone, the lamps jumping at each. */
+  | 'heavy'
+  /** A telephone rings on the wall far down the tunnel, nearer and nearer, and as he goes by it somebody lifts it. */
+  | 'phone'
 
 export const TROLLEY = {
   least: 130,
@@ -35,6 +41,8 @@ export const TROLLEY = {
   },
   /** He gets hold of the bar from so far off its end; and how long he takes to be on the board, and to swing the bar over when it stands at the other end. */
   reach: 1.35, onSeconds: 0.45, swingSeconds: 0.9,
+  /** He leans on the bar with his arms out, his weight behind it: so far lower and farther back his eye is than over his boots; and so his hands are before him, at the foot of what he sees. */
+  lean: { down: 0.27, back: 0.36 },
   /** Faster than this he cannot step off, he jumps: he goes down on a knee, and it rolls on without him. */
   jumps: 1.6,
   /** Run against the stop or the sacks: harder than `bump` it is heard far off, harder than `throws` it throws him against the bar and takes his breath. */
@@ -42,11 +50,17 @@ export const TROLLEY = {
   /** How far off it is heard over the ground: standing still not at all, at full speed `loud`; braked hard and run against the stop. Twice a second is often enough to hear it. */
   heard: { slow: 16, loud: 52, shrieks: 60, bang: 80, everySeconds: 1.5, /** Those over it make for where it will be. */ aheadSeconds: 2.6 },
   /** What happens on a ride, each kind once in a night: at what share of the way (from, to), where there is room for it. */
+  /** What lasts for some seconds begins where he has so far before him without a corner, if anywhere: at its own share of the way, or at one of these. */
+  runs: { metres: 58, shares: [0.64, 0.52, 0.06] },
   happens: {
     dark: { from: 0.2, ahead: 34, each: 0.17, black: 2.6, seconds: 5.6 },
     sacks: { at: [0.5, 0.66], /** Pushed slower than this they go aside; and how much of its pace that costs. */ aside: 2.2, keeps: 0.35, half: 0.55 },
     ahead: { from: 0.12, /** The pair is not farther than this from the hatch he goes to; brought so near where none is. */ within: 90, brought: 45, /** How long it waits there. */ waits: 26 },
-    small: { from: 0.3, lead: 6.5, seconds: 6.5, apart: 1.1 },
+    small: { from: 0.3, lead: 2.9, seconds: 6.5, apart: 0.8, /** To the side of the lantern, off the middle of the rails; and somewhat larger than the crowd of them is by day: these have fed down here. */ aside: 0.24, scale: 1.5 },
+    /** `before`: it begins with him so far from it. */
+    steam: { at: [0.42, 0.56], before: 24, seconds: 9 },
+    phone: { at: [0.46, 0.6], before: 58, every: 2.7 },
+    heavy: { from: 0.24, treads: [0, 0.8, 1.6, 2.4, 3.2], /** How far before him the first falls, and how much nearer each next one. */ ahead: 26, nears: 11, jumps: 0.34, reach: 17 },
   },
   /** A ride is a ride from so many metres on: for what is told of it, and for the kind that goes with it. */
   ride: 30,

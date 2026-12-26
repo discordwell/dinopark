@@ -34,7 +34,7 @@ import { entity, v3 } from './parkPlan.ts'
 import { breathes } from './roomDress.ts'
 import { hallLife, hallMoments, windTurns } from './hallView.ts'
 import { lampOut, tunnelMoments, tunnelThings } from './belowView.ts'
-import { asksPush, rodeDark, trolleyMoments, trolleyThings } from './trolleyView.ts'
+import { asksPush, rodeDark, rodeHeavy, trolleyMoments, trolleyThings } from './trolleyView.ts'
 import { inTunnel } from '../breach/tunnelHappens.ts'
 import { currentIn, heldFor, nothingAtAll } from '../breach/sirens.ts'
 import { sirenMoments } from './sirenView.ts'
@@ -113,10 +113,10 @@ const insideMemo = new WeakMap<ZoneRoom, EntityView[]>()
 /** R354: a tunnel's lamps with those out that the dark coming down it has reached. */
 function darkened(b: BreachState, room: ZoneRoom, inside: readonly EntityView[], key: string): readonly EntityView[] {
   const below = b.rooms?.below, t = below?.at === undefined ? undefined : below.things.find((x) => x.hatch === below.at && x.what === 'dark' && x.since !== undefined)
-  const rides = b.rooms?.trolleys?.some((x) => x.happens?.what === 'dark' && x.happens.since !== undefined) === true
+  const rides = b.rooms?.trolleys?.some((x) => (x.happens?.what === 'dark' || x.happens?.what === 'heavy') && x.happens.since !== undefined) === true
   if (below?.at === undefined || ((t === undefined || (b.tick - t.since!) / TICK_HZ > HAPPENS.over.dark) && !rides)) return inside
   const lamp = `${key}:tunnel:${below.at}:lamp:`, metres = (e: EntityView): number => inTunnel(room, { x: e.at.x, z: e.at.z })?.metres ?? 0
-  return inside.map((e) => (e.key.startsWith(lamp) && e.variant !== 2 && (lampOut(b, below.at!, metres(e), ROOM_ART.tunnel.lampEvery, inTunnel(room, b.player.at)?.metres) || (rides && rodeDark(b, metres(e)))) ? { ...e, variant: LAMP_OUT } : e))
+  return inside.map((e) => (e.key.startsWith(lamp) && e.variant !== 2 && (lampOut(b, below.at!, metres(e), ROOM_ART.tunnel.lampEvery, inTunnel(room, b.player.at)?.metres) || (rides && (rodeDark(b, metres(e)) || rodeHeavy(b, metres(e))))) ? { ...e, variant: LAMP_OUT } : e))
 }
 /** The keepers' lamp with nothing burning in it (keeper.lamp), hanging as it did. */
 const LAMP_OUT = 3

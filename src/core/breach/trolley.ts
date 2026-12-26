@@ -83,10 +83,11 @@ function deck(level: BreachLevel, b: BreachState, room: ZoneRoom): RideHappens[]
   const z = level.rooms!.indexOf(room)
   // R377: with the last siren wound it is quiet above, and all of them go over him once.
   if (room.siren === 'nobody' && b.rooms!.zones[z]?.thrownAt !== undefined) return []
-  const rng = createRng(level.seed).fork('ride'), rest: RideHappens[] = ['ahead', 'dark', 'sacks', 'small'], out: RideHappens[] = []
+  const rng = createRng(level.seed).fork('ride'), rest: RideHappens[] = ['ahead', 'dark', 'sacks', 'small', 'steam', 'heavy', 'phone'], out: RideHappens[] = []
   while (rest.length > 0) out.push(rest.splice(rng.int(rest.length), 1)[0]!)
-  const rode = b.rooms!.below?.rode ?? []
-  return out.filter((w) => !rode.includes(w))
+  const rode = b.rooms!.below?.rode ?? [], met = b.rooms!.below?.met ?? []
+  // A burst pipe or a ringing telephone he has met on foot is no news.
+  return out.filter((w) => !rode.includes(w) && !((w === 'steam' || w === 'phone') && met.includes(w)))
 }
 
 /** What will happen on the ride that begins at `t`, and where along the tunnel. */
@@ -95,9 +96,11 @@ function dealt(level: BreachLevel, b: BreachState, room: ZoneRoom, h: ZoneHatch,
   if (left < T.ride * 2.5) return undefined
   for (const what of deck(level, b, room)) {
     if (what === 'ahead' && b.prowl === undefined) continue
-    const shares = what === 'sacks' ? T.happens.sacks.at : [T.happens[what].from]
-    // Not in the corner, where he goes slowly anyhow.
-    const metres = shares.map((s) => t.metres + t.way * left * s).find((m) => corner === null || Math.abs(m - corner.metres) > (what === 'sacks' ? 16 : 6))
+    const of = T.happens[what], stands = 'at' in of, shares = stands ? of.at : [of.from, ...T.runs.shares]
+    // Not in the corner, where he goes slowly anyhow; and what stands somewhere, where he sees it from far enough.
+    const at = (s: number): number => t.metres + t.way * left * s, off = (m: number): number => (corner === null ? Infinity : (corner.metres - m) * t.way)
+    const clear = (m: number): boolean => (stands ? Math.abs(off(m)) > 18 : off(m) < -6 || off(m) > T.runs.metres)
+    const metres = shares.filter((s) => stands || (1 - s) * left > T.runs.metres * 0.8).map(at).find(clear) ?? (stands ? undefined : at(shares[0]!))
     if (metres !== undefined) return { what, metres }
   }
   return undefined
@@ -198,9 +201,12 @@ function rolls(level: BreachLevel, given: BreachState, t: TrolleyNight, input: F
 /** The one thing of this ride: it begins as he comes to its place at a pace that makes something of it. */
 function happensOn(level: BreachLevel, b: BreachState, h: ZoneHatch, t: TrolleyNight, events: GameEvent[]): BreachState {
   const w = t.happens
-  if (w === undefined || w.since !== undefined || (t.metres - w.metres) * t.way < (w.what === 'sacks' ? -26 : 0) || t.pace < 2.5) return b
+  const before = w === undefined ? 0 : w.what === 'sacks' ? 26 : w.what === 'steam' || w.what === 'phone' ? T.happens[w.what].before : 0
+  // The telephone stops as he goes by it, or as he comes to stand before it.
+  if (w?.what === 'phone' && w.since !== undefined && w.over === undefined && (w.metres - t.metres) * t.way < 1.5) return put(b, { ...t, happens: { ...w, over: b.tick } })
+  if (w === undefined || w.since !== undefined || (t.metres - w.metres) * t.way < -before || t.pace < 2.5) return b
   const below = b.rooms!.below ?? { met: [], stood: [], things: [] }
-  const begun = put({ ...b, rooms: { ...b.rooms!, below: { ...below, rode: [...(below.rode ?? []), w.what] } } }, { ...t, happens: { ...w, since: b.tick } })
+  const begun = put({ ...b, rooms: { ...b.rooms!, below: { ...below, rode: [...(below.rode ?? []), w.what], ...(w.what === 'steam' || w.what === 'phone' ? { met: [...below.met, w.what] } : {}) } } }, { ...t, happens: { ...w, since: b.tick } })
   events.push({ kind: 'trolley', what: 'happens', of: w.what, at: railAt(h, t.metres).at, hard: 0 })
   return w.what === 'ahead' ? sentAhead(level, begun, h, t) : begun
 }

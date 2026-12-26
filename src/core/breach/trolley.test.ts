@@ -166,7 +166,7 @@ describe('R384: never the same twice in a night', () => {
   it('each ride has another thing happen on it, till there is none left', () => {
     const had: string[] = []
     let rode: readonly string[] = []
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < 9; i++) {
       let n = night(LONG, 1.9, 1, false)
       n = go({ b: { ...n.b, rooms: { ...n.b.rooms!, below: { ...n.b.rooms!.below!, rode: rode as never } } }, events: [] }, {}, secs(T.onSeconds) + 2, true)
       n = go(n, { moveZ: 1 }, secs(26))
@@ -177,7 +177,7 @@ describe('R384: never the same twice in a night', () => {
     }
     expect(new Set(had).size).toBe(had.length)
     // With no hunter in this night nothing runs ahead of him.
-    expect([...had].sort()).toEqual(['dark', 'sacks', 'small'])
+    expect([...had].sort()).toEqual(['dark', 'heavy', 'phone', 'sacks', 'small', 'steam'])
   })
 })
 

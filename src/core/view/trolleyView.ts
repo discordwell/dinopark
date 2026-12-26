@@ -5,7 +5,7 @@ import type { TrolleyNight, ZoneHatch, ZoneRoom } from '../../contract/room.ts'
 import type { EntityView, FirstPersonView, OpeningMoment, SoundCue, Vec3 } from '../../contract/view.ts'
 import { cornerOf, railAt, railed, ridden, trolleyOf } from '../breach/trolley.ts'
 import { depthUnder, hatchOfPen, zoneBelow } from '../breach/roomPlace.ts'
-import { tunnelMetres } from '../breach/tunnelHappens.ts'
+import { alongTunnel, tunnelMetres } from '../breach/tunnelHappens.ts'
 import { ROOM } from '../data/room.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { TROLLEY as T, TROLLEY_BODY as BODY } from '../data/trolley.ts'
@@ -51,6 +51,17 @@ export function rodeDark(b: Pick<BreachState, 'rooms' | 'tick'>, metres: number)
   const ahead = (metres - t.happens!.metres) * t.way, far = 2 * D.ahead
   return ahead > far ? false : since > Math.max(0, (far - Math.max(-D.ahead, ahead)) / 8) * D.each
 }
+/** Whether a lamp jumps out at one of the treads that come over him. */
+export function rodeHeavy(b: Pick<BreachState, 'rooms' | 'tick'>, metres: number): boolean {
+  const H = T.happens.heavy
+  return b.rooms?.trolleys?.some((t) => {
+    if (t.happens?.what !== 'heavy' || t.happens.since === undefined) return false
+    const since = ago(b, t.happens.since)
+    return H.treads.some((at, k) => since >= at && since < at + H.jumps * (0.6 + 0.4 * exact.sin(metres)) && Math.abs(metres - treadAt(t, at, k)) < H.reach)
+  }) === true
+}
+/** Where the k-th of them falls, metres along the tunnel: it comes toward him, over him and on. */
+const treadAt = (t: TrolleyNight, at: number, k: number): number => t.happens!.metres + t.way * (T.pace.top * 0.9 * at + T.happens.heavy.ahead - T.happens.heavy.nears * k)
 /** His own lantern goes with the last of them, and is back a moment before they are. */
 const lantern = (b: BreachState, t: TrolleyNight): number => {
   const dark = darkFor(b, t), D = T.happens.dark
@@ -70,8 +81,8 @@ function smallOnes(b: BreachState, h: ZoneHatch, t: TrolleyNight, key: string): 
     if (since < from || since > gone + 0.5) return []
     const comes = Math.min(1, (since - from) / 0.5), goes = Math.max(0, (since - gone) / 0.5), wall = 1.15 * Math.max(1 - comes, goes)
     const m = t.metres + t.way * (S.lead * (0.55 + 0.45 * comes) + i * S.apart + 0.35 * exact.sin(since * 3 + i * 2)), { at, dir } = railAt(h, m)
-    const side = (i % 2 === 0 ? 1 : -1) * (0.12 + wall), f = { x: dir.x * t.way, z: dir.z * t.way }
-    return [entity(`${key}:small:${i}`, 'animal.compy', v3(at.x + dir.z * side, FLOOR_Y, at.z - dir.x * side), { facing: exact.atan2(f.x, f.z), clip: 'run', clipTime: since + i * 0.13 })]
+    const side = -S.aside - wall + 0.16 * i, f = { x: dir.x * t.way, z: dir.z * t.way }
+    return [entity(`${key}:small:${i}`, 'animal.compy', v3(at.x - f.z * side, FLOOR_Y, at.z + f.x * side), { facing: exact.atan2(f.x, f.z), scale: S.scale, clip: 'run', clipTime: since + i * 0.13 })]
   })
 }
 
@@ -86,6 +97,11 @@ export function trolleyThings(b: BreachState, room: ZoneRoom, key: string): Enti
     // Run down or pushed they lie by the open side, off the rails.
     const lies = railAt(h, w.metres), aside = w.over === undefined ? 0 : 0.86 * Math.min(1, ago(b, w.over) / 0.35)
     out.push(entity(`${key}:sacks`, 'keeper.rails', v3(lies.at.x - lies.dir.z * aside, FLOOR_Y, lies.at.z + lies.dir.x * aside), { facing: spanAlong(lies.dir) + 0.9 * aside, variant: PIECE.sacks }))
+  }
+  // On the wall as on foot (belowView.ts): the pipe that bursts, and the telephone, by the side the rails leave open.
+  if (w?.what === 'steam' || w?.what === 'phone') {
+    const { at: p, dir: d } = alongTunnel(h, w.metres), since = w.since === undefined ? null : ago(b, w.since), on = since !== null && (w.what === 'steam' || w.over === undefined)
+    out.push(entity(`${key}:rides:${w.what}`, 'keeper.happens', v3(p.x, FLOOR_Y, p.z), { facing: spanAlong(d), variant: w.what === 'steam' ? 0 : 2, ...(on ? { clip: 'on' as const, clipTime: since } : { clip: 'idle' as const, clipTime: 0 }) }))
   }
   return [...out, ...smallOnes(b, h, t, key)]
 }
@@ -107,11 +123,12 @@ export function barHands(level: BreachLevel, b: BreachState): { readonly left: V
 }
 
 /** His eye on the board: as much higher as the board is, and what the joints of the rails give it. */
-export function rideEye(b: BreachState, eye: Vec3): Vec3 {
+export function rideEye(level: BreachLevel, b: BreachState, eye: Vec3): Vec3 {
   const t = ridden(b)
   if (t === undefined) return eye
+  const { dir } = railAt(hatchOfPen(level, t.pen)!.at, t.metres + t.way * BODY.board.x), L = T.lean
   const on = Math.max(0, Math.min(1, ago(b, b.rooms!.ride!.since) / T.onSeconds)), joint = exact.sin(Math.PI * 2 * (t.rolled / 6)), hard = t.pace / T.pace.top
-  return { ...eye, y: eye.y + BODY.board.y * on + 0.012 * hard * Math.max(0, joint) + (t.shrieks === true ? 0.006 * exact.sin((b.tick as number) * 2.3) : 0) }
+  return { x: eye.x - dir.x * t.way * L.back * on, z: eye.z - dir.z * t.way * L.back * on, y: eye.y + (BODY.board.y - L.down) * on + 0.012 * hard * Math.max(0, joint) + (t.shrieks === true ? 0.006 * exact.sin((b.tick as number) * 2.3) : 0) }
 }
 
 /** Whether its keys are still to be told him: once in a night, from his standing on the board on. */
@@ -142,6 +159,12 @@ export function trolleyMoments(level: BreachLevel, b: BreachState, room: ZoneRoo
     } else if (w.what === 'ahead') {
       // Behind him, over him, before him: faster than he is.
       for (let k = 0; k < 9; k++) once(k * 0.42, `ahead:${k}`, 'over.pack', t.metres + t.way * (-15 + k * 5.2), 0.75 + 0.35 * (1 - Math.abs(k - 3) / 6), 0, over)
+    } else if (w.what === 'steam') once(0, 'steam', 'way.steam', w.metres, 1, FLOOR_Y + 2)
+    else if (w.what === 'heavy') T.happens.heavy.treads.forEach((when, k) => once(when, `heavy:${k}`, 'felt.tread', treadAt(t, when, k), 1.15, 0, over))
+    else if (w.what === 'phone') {
+      if (w.over === undefined) { const k = Math.floor(since / T.happens.phone.every); if (since - k * T.happens.phone.every < 0.5) say(`phone:${k}`, 'way.phone', v(alongTunnel(h, w.metres).at, FLOOR_Y + 1.5), 1) }
+      // Lifted, and nothing is said.
+      else if (ago(b, w.over) < 0.5) say('phone:lifted', 'trolley.takes', v(alongTunnel(h, w.metres).at, FLOOR_Y + 1.5), 0.5)
     } else if (w.what === 'small') { for (let k = 0; k < 6; k++) once(k * 1, `small:${k}`, 'way.scurry', t.metres + t.way * T.happens.small.lead, 0.9, FLOOR_Y + 0.1) }
   }
   return out
