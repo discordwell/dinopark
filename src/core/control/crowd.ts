@@ -88,7 +88,12 @@ export function guest(e: Escape, g: Guest): void {
   if (d > 1e-6) g.face = { x: (g.at.x - from.x) / d, y: (g.at.y - from.y) / d }
   if (g.door >= 0 && far(g.at, e.doors[g.door]!) < 9 && (g.mood === 'leave' || g.mood === 'run')) {
     g.mood = 'safe'
-    if (!g.sentHome) { g.sentHome = true; e.sentHome++; e.billM += BILL.sentHome }
+    if (!g.sentHome) {
+      g.sentHome = true
+      e.sentHome++
+      // Not once it sleeps or is led home (day-5, D180: "guests went on being charged after he was asleep").
+      if (e.beasts.some(loose)) { e.paidOut++; e.billM += BILL.sentHome }
+    }
     e.events.push({ kind: 'safe', at: g.at })
   }
   if (g.mood === 'leave' && !g.way.length && g.door >= 0) leaveBy(e, g, false)

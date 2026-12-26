@@ -6,6 +6,7 @@ import { KEY } from './keyNames.ts'
 import { BRIDGE, FB_FENCE, NEAR_MISS, SCENE_BONUS, type Tag } from '../data/frontBack.ts'
 import { RUN_KEEPERS } from '../data/running.ts'
 import type { Need } from '../frontback/players.ts'
+import type { Evacuated } from '../control/evacuated.ts'
 import type { EscapeResult } from '../control/result.ts'
 import type { Fate } from '../control/state.ts'
 import type { Restless } from '../running/escapes.ts'
@@ -245,10 +246,10 @@ export const CARD_WORDS = {
  */
 export const HAND_SAYS = {
   costs: (m: number): string => `$${m.toFixed(1)}M in all`,
-  // Under a million in thousands: "+$0.0M a day" on a rock or a fountain read as nothing (zoo-1, zoo-2).
-  brings: (m: number): string => `${m < 0 ? '−' : '+'}${sum(Math.abs(m))} a day`,
+  // Under a million in thousands: "+$0.0M a day" on a rock or a fountain read as nothing (zoo-1, zoo-2). In words: of "$200K, +$90K a day" nobody could say whether it cost or brought (day-5, D179).
+  brings: (m: number): string => (m < 0 ? `and we take ${sum(-m)} a day less` : `and it brings ${sum(m)} a day`),
   /** The same while the purse is short of it. */
-  would: (m: number): string => `It would bring ${m < 0 ? '−' : '+'}${sum(Math.abs(m))} a day here.`,
+  would: (m: number): string => (m < 0 ? `We would take ${sum(-m)} a day less with it here.` : `It would bring ${sum(m)} a day here.`),
   fed: 'Keepers can feed it here.',
   /** What is wrong and what mends it: the light ground is what the keepers reach. */
   hungry: 'Hungry here: no keeper gets to it. The light ground they reach.',
@@ -375,7 +376,7 @@ export const IS_OUT = (names: readonly string[]): string => `${both(names)} ${na
  * The advisor as the chair turns back: what became of each animal, who was hurt and what it cost (three strangers looked
  * for a stun's price in the day's sum). `newcomer`: the name of the animal that has a lost one's pen now; null on the island, where it stands empty (R331).
  */
-export const BACK_HOME = (r: EscapeResult, newcomer: (pen: number) => string | null): string => {
+export const BACK_HOME = (r: EscapeResult, newcomer: (pen: number) => string | null, out: Evacuated | null = null): string => {
   const of = (fates: readonly Fate[]): string[] => r.animals.filter((a) => fates.includes(a.fate)).map((a) => a.name)
   const are = (names: readonly string[]): string => (names.length > 1 ? 'are' : 'is')
   const home = of(['home', 'carried']), shot = of(['shot'])
@@ -387,8 +388,13 @@ export const BACK_HOME = (r: EscapeResult, newcomer: (pen: number) => string | n
     ...(r.hurt ? [`${count(r.hurt, 'guest was', 'guests were')} hurt.`] : []),
     ...(r.menHurt ? [`${count(r.menHurt, 'of ours was', 'of ours were')} hurt.`] : []),
     `That cost ${sum(r.billM)}.`,
+    ...(out ? [SENT_OUT(out, r.hurt)] : []),
   ].join(' ')
 }
+/** After an escape in which he sent everybody out: what that was for, and whether it was needed (R387; day-5: "nobody told me whether it was needed"). */
+const SENT_OUT = ({ billM, spared }: Evacuated, hurt: number): string =>
+  (spared > 0 ? `Sending everybody out was right: it kept ${count(spared, 'guest')} from being hurt.`
+    : `Everybody was sent out${billM >= 0.05 ? ` for ${sum(billM)} of it` : ''}, to be out of its way. This time ${hurt ? 'it changed nothing' : 'nobody needed it'}.`)
 
 /**
  * The THREAT needle, said when it is clicked: which animal gets out next as the zoo stands, and what would change that. The

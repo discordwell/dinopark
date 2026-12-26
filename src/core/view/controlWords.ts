@@ -61,7 +61,7 @@ export const GOES_HOME = { nobody: 'Nobody near: it goes home', enough: 'It has 
 /** Beside how many lie on the ground: nobody dies of a small escape (isle-4b read the number for an hour and did not know). */
 export const HURT_WORD = { guests: 'hurt', men: 'of ours hurt' } as const
 /** And what the alarm does and costs. */
-export const EVACUATE_DOES = `Everybody leaves by the gate. Each guest sent home costs $${Math.round(BILL.sentHome * 1000)}K`
+export const EVACUATE_DOES = `Everybody leaves by the gate, to be out of its way. Each guest sent home costs $${Math.round(BILL.sentHome * 1000)}K while it is loose`
 /** On its button: before it is pressed who would go and what each costs; then how many are still here (day-4, D125: "Do not know whether it did anything"). */
 export const EVACUATE_SMALL = { asks: (n: number): string => `${n} ${n === 1 ? 'guest' : 'guests'}, $${Math.round(BILL.sentHome * 1000)}K each`, left: (n: number): string => (n ? `${n} still here` : 'All out') } as const
 /** Once nothing is loose any more: he need not watch what sleeps carried home, and people walk to the gate (day-3, D96: "25 seconds of only looking at people walking"). */

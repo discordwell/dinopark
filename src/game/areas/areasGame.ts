@@ -48,6 +48,7 @@ import { towerNext, whereOf, type Where } from '../../core/areas/where.ts'
 import { wishNow } from '../../core/areas/wishes.ts'
 import { commander } from '../../core/control/commanders.ts'
 import { playEscape } from '../../core/control/escape.ts'
+import type { Evacuated } from '../../core/control/evacuated.ts'
 import { resultOf, type EscapeResult } from '../../core/control/result.ts'
 import { atItsRail } from '../../core/frontback/furnish.ts'
 import { isRide } from '../../core/frontback/rides.ts'
@@ -456,7 +457,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       case 'back': {
         const { result, area } = h
         // Whoever got away leaves its pen empty (R331): nobody new has it.
-        line$ = { who: null, text: BACK_HOME(result, () => null), since: clock, until: clock + FB_VIEW.reactSeconds * 1.6 }
+        line$ = { who: null, text: BACK_HOME(result, () => null, sentOut), since: clock, until: clock + FB_VIEW.reactSeconds * (sentOut ? 2.4 : 1.6) }
         const at = middleOf(area, result.pen) ?? emptyMid(area, result.pen)
         if (at) float(at, moneyDelta(-result.billM), false)
         break
@@ -567,8 +568,11 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (r.isle.cashM < 0) once('debt', null, () => (r.isle.cashM >= 0 ? null : r.isle.loanM < loanMostM(r.isle) ? SAY.debt : SAY.debtFull))
     return paused ? 0 : (seconds * ticks) / RUN_CLOCK.ticksASecond
   }
-  const finish = (result: EscapeResult): void => {
+  /** Whether sending everybody out was needed, of the escape that has just ended. */
+  let sentOut: Evacuated | null = null
+  const finish = (result: EscapeResult, out: Evacuated | null = null): void => {
     quiet = 0
+    sentOut = out
     enterNow({ tick: r.tick, kind: 'result', result })
     // The builder as it was left.
     if (before) { view = before; before = null; glide = null }
@@ -1200,7 +1204,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (w !== 0) out.push(`<span class="n ${w > 0 ? 'good' : 'bad'}">${w > 0 ? '+' : ''}${w} ${Math.abs(w) === 1 ? 'guest wants' : 'guests want'} to come</span>`)
     if (w > 1 && t.guests < w * 0.4 && t.after.heldBy !== 'wanted') out.push(`<span class="bad">${t.after.heldBy === 'beds' ? SAY.noRooms : SAY.noSeats}</span>`)
     if (Math.abs(t.rooms) >= 1) out.push(`<span class="n ${t.rooms > 0 ? 'good' : 'bad'}">${t.rooms > 0 ? '+' : ''}${t.rooms} rooms</span>`)
-    if (Math.abs(t.netM) >= 0.05) out.push(`<span class="n ${t.netM > 0 ? 'good' : 'bad'}">${moneyDelta(t.netM)} a day</span>`)
+    if (Math.abs(t.netM) >= 0.05) out.push(`<span class="n ${t.netM > 0 ? 'good' : 'bad'}">${t.netM > 0 ? 'brings' : 'costs'} ${money(Math.abs(t.netM))} a day</span>`)
     return out
   }
   /** What the click would cost what stands already: riders, where a path or a lane would cross the loop, and those whose guests would see it. */
