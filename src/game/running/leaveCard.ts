@@ -4,10 +4,11 @@
  */
 import { LEAVE, PACK_WORDS } from '../../core/view/runWords.ts'
 import type { ClosingView } from '../../core/view/runView.ts'
+import { unpaid } from '../builder/no.ts'
 import { createPanel, esc, money } from '../builder/panels.ts'
 import { px } from '../front/words.ts'
 import { MOVE_WORDS } from '../move/moveWords.ts'
-import { SURE, createTwice } from './twice.ts'
+import { SURE, createTwice, steady } from './twice.ts'
 
 const CSS = `
 .run-leave{z-index:4;width:min(430px,calc(100vw - 32px));box-sizing:border-box;padding:12px 14px 14px;display:flex;flex-direction:column;gap:10px;max-height:calc(100vh - 40px)}
@@ -37,11 +38,12 @@ export interface LeaveCard {
   dispose(): void
 }
 
+const turns = (asks: boolean, sure: string, plain: string): string => (asks ? steady(esc(sure), esc(plain)) : steady(esc(plain), esc(sure)))
 export function leaveHtml({ ships, hang, packing, early }: Going, sums: string, asks: (key: string) => boolean): string {
-  const row = (name: string, says: string, button = ''): string => `<div class="row"><b>${esc(name)}</b><small>${esc(says)}</small>${button}</div>`
-  const rides = ships.map((c) => (c.paid ? row(c.name, LEAVE.comes) : row(c.name, asks(`ship:${c.id}`) ? LEAVE.notYet : PACK_WORDS.shipDoes,
-    `<button data-action="ship" data-id="${c.id}" class="${asks(`ship:${c.id}`) ? 'sure' : ''}" ${c.affordable ? '' : 'disabled'}>${esc((asks(`ship:${c.id}`) ? SURE : PACK_WORDS.ship)(money(c.priceM)))}</button>`)))
-  const lines = hang.map((name) => row(name, LEAVE.hangs(packing.gondola ?? '')))
+  const row = (name: string, says: string, button = ''): string => `<div class="row"><b>${esc(name)}</b><small>${says}</small>${button}</div>`
+  const rides = ships.map((c) => (c.paid ? row(c.name, esc(LEAVE.comes)) : row(c.name, turns(asks(`ship:${c.id}`), LEAVE.notYet, PACK_WORDS.shipDoes),
+    `<button data-action="ship" data-id="${c.id}" class="${asks(`ship:${c.id}`) ? 'sure' : ''}" ${c.affordable ? '' : unpaid(c.priceM)}>${turns(asks(`ship:${c.id}`), SURE(money(c.priceM)), PACK_WORDS.ship(money(c.priceM)))}</button>`)))
+  const lines = hang.map((name) => row(name, esc(LEAVE.hangs(packing.gondola ?? ''))))
   const left = ships.some((c) => !c.paid) || hang.length > 0
   return `<b>${esc(left ? LEAVE.stays : LEAVE.nothing)}</b>${rides.length + lines.length ? `<div class="rows">${rides.join('')}${lines.join('')}</div>` : ''}<p>${esc(LEAVE.rest(packing.animals.some((a) => a.casts.length > 0) || packing.kept.length > 0, early))}</p><p>${esc(sums)}</p>` +
     `<div class="two"><button data-action="x">${esc(LEAVE.stay)}</button><button data-action="go" class="go">${esc(early ? MOVE_WORDS.leave : MOVE_WORDS.move)}</button></div>`

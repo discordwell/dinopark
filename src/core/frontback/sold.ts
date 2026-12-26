@@ -80,6 +80,6 @@ export function unsell(park: FbPark, finish: (draft: Draft, priceM: number) => O
   const back = s.pen ? penEnds(s.pen).back : s.building ? doorOf(s.building) : -1
   if (lanes && back >= 0 && !leads(draft.laneParent, back)) return no({ code: 'no-lane', cell: back })
   draft.sold = park.sold!.slice(0, -1)
-  const struck = linesClear(draft) ?? coastersClear(draft)
+  const struck = linesClear(draft, park) ?? coastersClear(draft, park)
   return struck ? no(struck) : finish(draft, s.priceM)
 }

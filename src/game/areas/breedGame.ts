@@ -20,6 +20,7 @@ import { firstHatched, freePair, type Brought, type Thing } from '../../core/are
 import { areaOf, type Happened, type Isle, type Jar, type Order, type Want } from '../../core/areas/state.ts'
 import { penById, sideOf } from '../../core/frontback/park.ts'
 import { SURE, createTwice, isMuch } from '../running/twice.ts'
+import { unpaid } from '../builder/no.ts'
 import { esc, money } from '../builder/panels.ts'
 import { isPressed } from '../builder/press.ts'
 import { SAY_BROOD, eggsWhen, pairSays } from './broodWords.ts'
@@ -366,7 +367,7 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
   const twinButton = (area: HeartId, pen: number): string => {
     const p = penById(areaOf(isle(), area)!.site, pen)!, m = twinM(p.species)
     const sure = twice.asks(`twin:${pen}`)
-    return `<button class="wide${sure ? ' sure' : ''}" data-b="twin" data-id="${pen}" ${isle().cashM >= m ? '' : 'disabled'} title="${esc(SAY_LAB.twin(p.name, LAB.twinDays))}">${sure ? SURE(money(m)) : `A twin of it ${money(m)}`}</button>`
+    return `<button class="wide${sure ? ' sure' : ''}" data-b="twin" data-id="${pen}" ${isle().cashM >= m ? '' : unpaid(m)} title="${esc(SAY_LAB.twin(p.name, LAB.twinDays))}">${sure ? SURE(money(m)) : `A twin of it ${money(m)}`}</button>`
   }
   /** The first jar opens the laboratory's door, and she says where that is; the rest are quietly put with it. */
   const tellJar = (j: Jar): void => {

@@ -11,7 +11,7 @@ import type { HunterKind, PreyKind } from '../data/island.ts'
 import { act } from '../frontback/actions.ts'
 import { TURNS, penById, type Turn } from '../frontback/park.ts'
 import { readPark } from '../frontback/rules.ts'
-import { towerSpots, towerWay } from '../view/fbView.ts'
+import { towerSpots, towerWayAny } from '../view/fbView.ts'
 import { areaAct, type AreaAct } from './acts.ts'
 import { isHunter } from './hatchery.ts'
 import { readIsle, type AreaReading } from './reading.ts'
@@ -60,7 +60,7 @@ function findTower(isle: Isle, area: Area): TowerNext | null {
     const found = spot && stands({ do: 'uncrate', area: area.id, crate: c.key, corner: spot.corner, turn }, c.species, spot.corner, turn, c.name, spot.pen, spot.tag)
     if (found) return found
   }
-  const way = towerWay(site)
+  const way = towerWayAny(site)
   if (way?.kind === 'pen') {
     const { species } = way.part, spot = towerSpots(site, { kind: 'part', part: way.part }, way.turn).find((s) => s.corner === way.corner)
     return stands({ do: 'site', area: area.id, action: { type: 'pen', species, corner: way.corner, turn: way.turn, fence: 'wire' } }, species, way.corner, way.turn, null, spot?.pen ?? null, way.tag)

@@ -1,0 +1,96 @@
+/**
+ * day-4, 2026-12-26 (D120): "Build it $46.2M", bright, with $47.8M in hand, was refused twice with a noise and no word. His coaster's glass ran too near under his
+ * own gondola's cable: the rules asked that of the whole park after the order, and neither the hand that laid the track nor its card did. What a ride's own check
+ * takes the rules take, whatever stands there already.
+ */
+import { describe, expect, it } from 'vitest'
+import { createRng } from '../rng.ts'
+import { act, type Action } from './actions.ts'
+import { stood, trackFault } from './coasterAct.ts'
+import { nextPieces, wayHome, type Half } from './coasterWay.ts'
+import { cableFault, lineFault, linesClear, postCells, stationSpots } from './lineAct.ts'
+import { towersToward } from './lineWay.ts'
+import { cableBy, cableOver } from './overhead.ts'
+import { cellOf, newFbPark, sideOf, xOf, yOf, type FbPark, type LinePost, type TrackNode } from './park.ts'
+import { glassTo, mouthsTo } from './tunnelWay.ts'
+
+const flat = (): FbPark => ({ ...newFbPark(1, Array.from({ length: 600 }, () => 'open' as const)), round: 5, cashM: 1e6 })
+const done = (p: FbPark, a: Action): FbPark => { const out = act(p, a); if (!out.ok) throw new Error(JSON.stringify(out.refusal)); return { ...out.park, cashM: 1e6 } }
+const station = (x: number, y: number): LinePost => ({ what: 'station', corner: cellOf(x, y), turn: 'south', door: cellOf(x + 1, y + 2) })
+const mast = (x: number, y: number, high = false): LinePost => ({ what: 'mast', cell: cellOf(x, y), high })
+const pens = (): FbPark => {
+  let p = flat()
+  for (const [species, x, y] of [['triceratops', 6, 5], ['gallimimus', 12, 5], ['triceratops', 17, 5]] as const) p = done(p, { type: 'pen', species, corner: cellOf(x, y), turn: 'south', fence: 'wire' })
+  return p
+}
+/** The three pens under a low cable of his own. */
+const hung = (): FbPark => done(pens(), { type: 'line', do: 'lay', id: null, ring: false, posts: [station(3, 6), mast(11, 6), mast(16, 6), station(22, 6)] })
+const middle = (p: FbPark['pens'][number]): { readonly x: number; readonly y: number } => ({ x: xOf(p.corner) + sideOf(p) / 2, y: yOf(p.corner) + sideOf(p) / 2 })
+
+/** Rides drawn as the hand draws them; those their own check takes and the rules do not, by the code. */
+function refusedAllTheSame(park: FbPark, rides: number, seed: number): { readonly taken: number; readonly refused: readonly string[] } {
+  const rng = createRng(seed), spots = stationSpots(park), any = <T>(of: readonly T[]): T => of[rng.int(of.length)]!, refused: string[] = []
+  let taken = 0
+  const ask = (a: Action): void => { taken++; const out = act(park, a); if (!out.ok) refused.push(JSON.stringify(out.refusal)) }
+  for (let k = 0; k < rides * 3; k++) {
+    const a = any(spots).post, b = any(spots).post, through = mouthsTo(park, a, middle(any(park.pens)), false, -1, [a])
+    if ('code' in through) continue
+    const on = towersToward(park, through.add.at(-1)!, b, false, -1, [a, ...through.add]), posts = on && [a, ...through.add, ...on, b]
+    if (posts && !lineFault(park, posts, false)) ask({ type: 'line', do: 'lay', id: null, posts, ring: false })
+  }
+  for (let k = 0; k < rides; k++) {
+    const { corner, turn, door } = any(spots).post, st = { corner, turn, door, flip: k % 2 === 0 }, on = stood(park, st)
+    if ('code' in on) continue
+    let h: Half = { station: st, before: [], after: [], of: on.id }
+    const go = (add: readonly TrackNode[] | null): void => { if (add?.length) h = { ...h, before: [...h.before, ...add] } }
+    for (let i = 0; i < 3; i++) { const next = nextPieces(on.park, h, 4).filter((n) => !n.closes); if (next.length) go([any(next).to]) }
+    const through = glassTo(on.park, h, middle(any(park.pens)))
+    if (!('code' in through)) go(through)
+    const home = h.before.length ? wayHome(on.park, h) : null, track = home && [...h.before, ...home]
+    if (track && !trackFault(on.park, st, track, on.id).fault) ask({ type: 'coaster', do: 'lay', id: null, station: st, track })
+  }
+  return { taken, refused }
+}
+
+describe('a ride drawn under what passes there already', () => {
+  it('is refused by its own check, and never by the rules alone', () => {
+    const { taken, refused } = refusedAllTheSame(hung(), 26, 3)
+    expect(taken).toBeGreaterThan(20)
+    expect(refused).toEqual([])
+  }, 60_000)
+
+  it('never sets a tower for its glass on its own station (day-4, D123: "something stands here" at eight places, and it was the first tower all along)', () => {
+    const park = pens()
+    let set = 0
+    for (const { post } of stationSpots(park)) for (const p of park.pens) {
+      const through = mouthsTo(park, post, middle(p), false, -1, [post])
+      if ('code' in through) continue
+      set++
+      const own = new Set(postCells(post))
+      expect(through.add.flatMap(postCells).filter((c) => own.has(c))).toEqual([])
+      if (set > 150) return
+    }
+    expect(set).toBeGreaterThan(20)
+  }, 60_000)
+
+  it('names the cable that hangs too low over the glass', () => {
+    const park = hung(), under = cellOf(9, 6), no = cableOver(park, [under])
+    expect(no).toEqual({ code: 'glass', why: 'cable', cell: under })
+    expect(cableBy(park, under)).toBe(park.lines![0]!.name)
+    // High towers leave room for it.
+    const between = cellOf(13, 6), high = done(pens(), { type: 'line', do: 'lay', id: null, ring: false, posts: [station(3, 6), mast(11, 6, true), mast(16, 6, true), station(22, 6)] })
+    expect(cableOver(park, [between])?.code).toBe('glass')
+    expect(cableOver(high, [between])).toBeNull()
+  })
+
+  it('does not refuse what is built now for a cable that was wrong before it', () => {
+    // A lane has come under it since, as a letter lays them all at once.
+    const park = hung(), l = park.lines![0]!, a = l.posts[0]!, b = l.posts[1]!, cell = cellOf(9, 6), house = { ...park, kind: park.kind.slice(), owner: park.owner.slice(), buildings: [...park.buildings, { id: 77, kind: 'yard' as const, corner: cell, turn: 'south' as const, armoury: false, weapons: 0 }] }
+    house.kind[cell] = 5
+    house.owner[cell] = 77
+    if (!cableFault(house, a, b)) throw new Error('the cable is not wrong here')
+    expect(linesClear(house)?.code).toBe('under-line')
+    expect(linesClear(house, house)).toBeNull()
+    expect(linesClear(house, park)?.code).toBe('under-line')
+  })
+})

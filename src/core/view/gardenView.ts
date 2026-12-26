@@ -21,6 +21,7 @@ import { STAR_ROUND, seenCells } from '../frontback/rules.ts'
 import { drawsOf } from '../running/sights.ts'
 import type { Run } from '../running/state.ts'
 import { COMES_TO, GARDEN_SAYS, NOT_HERE, NO_CASH, PIECE_NAME, PIECE_SAYS } from './gardenWords.ts'
+import { noSays } from './noWords.ts'
 import type { HandLine } from './runView.ts'
 import { HAND_SAYS, namesOf } from './runWords.ts'
 
@@ -109,7 +110,7 @@ export function plantSays(park: FbPark, kind: SceneryKind, action: Decor, out: O
     const r = out.refusal
     if (r.code === 'cash') return [line('money', NO_CASH(small(r.priceM), small(r.cashM)), true)]
     const why = r.code === 'wants' ? NOT_HERE[r.what] : r.code === 'way' && isLane(park.kind[r.cell]!) ? NOT_HERE.lane : (NOT_HERE as Partial<Record<string, string>>)[r.code]
-    return why ? [line(null, why, true)] : []
+    return [line(null, why ?? noSays(park, action, r, { cashM: park.cashM, dayM: null, per: 'day' }), true)]
   }
   const { park: after } = out
   const gain = Math.round(drawsOf(after) - drawsOf(park))

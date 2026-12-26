@@ -48,6 +48,7 @@ import type { FbLine } from '../frontback/park.ts'
 import { lineClock } from '../running/clock.ts'
 import { sightName } from './lineView.ts'
 import { RIDER_SAYS } from './lineWords.ts'
+import { noSays, purseOf } from './noWords.ts'
 import { cashOf, type DayTally, type GaveUp, type Offer, type Party, type Run, type Thought } from '../running/state.ts'
 import type { Need } from '../frontback/players.ts'
 import { STAR_ROUND } from '../frontback/rules.ts'
@@ -425,8 +426,6 @@ export interface OfferView {
   /** Asked before `yes` is done, where it cannot be undone. */
   readonly sure?: string
   readonly no: string
-  /** The cash is there for it. */
-  readonly affordable: boolean
 }
 /** This month's offer as its card says it. */
 export function offerView(run: Run): OfferView | null {
@@ -434,7 +433,7 @@ export function offerView(run: Run): OfferView | null {
   if (!o) return null
   const pen = penById(run.park, o.pen)
   if (!pen) return null
-  return { kind: o.kind, species: pen.species, ...OFFER_SAYS[o.kind]({ who: pen.name, animal: animalName(pen.species).toLowerCase(), m: o.m, nth: o.nth }), affordable: true }
+  return { kind: o.kind, species: pen.species, ...OFFER_SAYS[o.kind]({ who: pen.name, animal: animalName(pen.species).toLowerCase(), m: o.m, nth: o.nth }) }
 }
 
 export interface ClosingView {
@@ -686,7 +685,7 @@ export function handSays(run: Run, park: FbPark, hand: HandFrame, anyWay = false
       return [dear, ...(m ? [line(null, HAND_SAYS.would(m), m < 0)] : []), ...handSays(run, rich, { ...hand, preview: could }, anyWay).slice(1)]
     }
     const why = ((anyWay ? REFUSED_ALL : {}) as Partial<Record<string, string>>)[r.code] ?? (REFUSED_WHY as Partial<Record<string, string>>)[r.code]
-    if (!why) return []
+    if (!why) return [line(null, noSays(park, heldAction(held, hand.corner, hand.turn), r, purseOf(run)), true)]
     // Where the ground is what refuses it, what is in the way and the nearest ground that would not.
     const off = r.code === 'off-site' || r.code === 'parcel-closed', near = off || held.kind === 'stake' ? null : nearFit(park, held, middleCell(hand), anyWay ? TURNS : [hand.turn])
     const kin = held.kind === 'part' && held.part.type === 'pen' ? penById(park, park.owner[middleCell(hand)] ?? -1) : undefined, own = kin && held.kind === 'part' && held.part.type === 'pen' && kin.species === held.part.species ? ONE_A_PEN(kin.name) : null

@@ -11,7 +11,7 @@ import { TURNS, cheb, penById, penEnds, sideOf, squareCells, type FbPark, type T
 import type { Need } from '../frontback/players.ts'
 import { palette } from '../frontback/view.ts'
 import { sceneCount } from '../frontback/rules.ts'
-import { fenceShown, towerGain, towerSpots, towerWay, towersOpened, type HandFrame, type Held } from './fbView.ts'
+import { fenceShown, towerAsksOwn, towerGain, towerSpots, towerWay, towersOpened, type HandFrame, type Held } from './fbView.ts'
 import { animalName } from './fbWords.ts'
 import { TOWER_WORDS } from './runWords.ts'
 
@@ -65,7 +65,7 @@ export function towerNext(park: FbPark, pen: number): string | null {
 /** The small line under the investors' letter: how this park makes a tower now; null where it cannot. */
 export function towerNote(park: FbPark): string | null {
   const way = towerWay(park)
-  if (!way) return null
+  if (!way) return towerAsksOwn(park) ? TOWER_WORDS.noteBare : null
   return way.kind === 'upgrade' ? TOWER_WORDS.noteUp(penById(park, way.pen)!.name) : TOWER_WORDS.note(way.kind === 'pen' ? `a ${animalName(way.part.species).toLowerCase()}` : penById(park, way.id)!.name, way.tag)
 }
 

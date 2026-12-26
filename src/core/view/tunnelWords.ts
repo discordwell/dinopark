@@ -57,6 +57,8 @@ export const TUNNEL_REFUSED: Readonly<Record<Why, (ride: string, what?: string |
   strikes: (_, what) => `${capital(what || 'something')} is in its way.`,
   half: () => 'A tunnel wants a way in and a way out.',
   home: (ride) => `${ride || 'A ride'} goes through here in glass. Take the glass out of the ride first.`,
+  /** `ride`: whose cable. */
+  cable: (ride) => `${whose(ride || 'A gondola')} cable hangs too low over the glass there. Go through farther from it, or set its towers there high.`,
 }
 
 export const TUNNEL_CARD = {

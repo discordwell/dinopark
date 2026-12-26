@@ -47,6 +47,7 @@ export const PANEL_CSS = `
 .dp-panel button{padding:4px 8px;font-weight:700}
 .dp-panel button:hover:not(:disabled){border-color:var(--gold)}
 .dp-panel button:disabled{opacity:.45;cursor:default}
+.as-is{display:inline-grid;align-items:center}.as-is>span{grid-area:1/1}.as-is>span+span{visibility:hidden}
 .dp-panel button.on{background:var(--gold);color:var(--ink);border-color:var(--ink)}
 .dp-panel button.go{background:var(--gold);color:var(--ink);border-color:var(--ink);font-size:16px;box-shadow:0 0 0 0 rgba(255,185,40,.7);animation:dp-next 1.8s ease-in-out infinite}
 @keyframes dp-next{50%{box-shadow:0 0 0 6px rgba(255,185,40,0)}}

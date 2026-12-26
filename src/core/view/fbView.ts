@@ -8,6 +8,7 @@ import { act, type Action } from '../frontback/actions.ts'
 import { preview as previewOf, reading, spotOf, type Preview } from '../frontback/hand.ts'
 import { nextPart } from '../frontback/iceAge.ts'
 import { threatOf } from '../frontback/threat.ts'
+import { isDressed } from '../frontback/packing.ts'
 import { H, TURNS, W, buildingById, buildingsOf, cellOf, cheb, endsOf, maxXOf, plotOnOffer, penById, penEnds, sideOf, squareCells, xOf, yOf, type FbPark, type FbPen, type Turn } from '../frontback/park.ts'
 import { advice, type Advice, type Need } from '../frontback/players.ts'
 import { drawsOf } from '../running/sights.ts'
@@ -667,6 +668,10 @@ export type TowerWay =
   | { readonly kind: 'pen'; readonly part: Extract<Part, { type: 'pen' }>; readonly corner: number; readonly turn: Turn; readonly tag: Tag; readonly paid: boolean }
   | { readonly kind: 'move'; readonly id: number; readonly corner: number; readonly turn: Turn; readonly tag: Tag; readonly paid: boolean }
 
+/** He has named it, painted it, or dressed its pen, or cut it in stone. */
+export const isHisOwn = (park: Pick<FbPark, 'attention' | 'decor'>, p: FbPen): boolean =>
+  p.named === true || p.coat !== undefined || isDressed(p) || (park.attention[p.id]?.painted ?? 0) > 0 || (park.decor?.some((d) => d.of?.pen === p.id) ?? false)
+
 const towerWays = new WeakMap<FbPark, TowerWay | null>()
 export function towerWay(park: FbPark): TowerWay | null {
   if (park.round < TOWER.round) return null
@@ -676,7 +681,11 @@ export function towerWay(park: FbPark): TowerWay | null {
   return way
 }
 
-function findTowerWay(park: FbPark): TowerWay | null {
+/** A tower could be had only by moving one he has made his own. */
+export const towerAsksOwn = (park: FbPark): boolean => park.round >= TOWER.round && towerWay(park) === null && findTowerWay(park, false) !== null
+/** On the island somebody asks for one by name, and every pen goes with all he made of it: any that would do, one he has made his own last. */
+export const towerWayAny = (park: FbPark): TowerWay | null => towerWay(park) ?? (park.round < TOWER.round ? null : findTowerWay(park, false))
+function findTowerWay(park: FbPark, spares = true): TowerWay | null {
   const up = park.pens.find((p) => !p.tower && act(park, { type: 'tower', id: p.id }).ok)
   if (up) return { kind: 'upgrade', pen: up.id }
   let pen: Extract<TowerWay, { kind: 'pen' }> | null = null
@@ -696,6 +705,8 @@ function findTowerWay(park: FbPark): TowerWay | null {
   }
   if (pen?.paid) return pen
   for (const p of park.pens) {
+    // One he has made his own stays where he has it: nobody asks him to undo that for a tower (day-4, D118).
+    if (spares && isHisOwn(park, p)) continue
     for (const turn of TURNS) {
       const spot = towerSpots(park, { kind: 'moving', id: p.id }, turn)[0]
       if (spot) return { kind: 'move', id: p.id, corner: spot.corner, turn, tag: spot.tag, paid: handMoving(park, p.id, spot.corner, turn).ok }

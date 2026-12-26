@@ -7,6 +7,8 @@ import type { AreaReading } from '../../core/areas/reading.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import type { Genes } from '../../core/data/genes.ts'
 import { animalName } from '../../core/view/fbWords.ts'
+import { cannot } from '../builder/no.ts'
+import { TOO_SMALL } from './isleNo.ts'
 import { esc, money } from '../builder/panels.ts'
 import { YARD_SAYS, cap, pairSays, when, whoIs, youngSays, type Line } from './broodWords.ts'
 
@@ -73,7 +75,7 @@ export function youngCard(a: AreaReading, key: number, close: string, picture: s
     (y.calls === null ? '' : `<div class="good">${esc(whoIs(a, y.calls))} calls to it from the fence.</div>`) +
     `<div class="r">${FB_PLAYERS.coats.filter((c): c is Coat => c in coatInk).map((c) => `<button class="coat${v.coat?.split('+')[0] === c ? ' on' : ''}" data-a="paintYoung" data-id="${key}" data-v="${c}" style="background:${coatInk[c]}" aria-label="${c}"></button>`).join('')}</div>` +
     (y.grown && places ? `<div class="r">${places}</div>` : '') +
-    `<div class="r"><button data-a="crateYoung" data-id="${key}" ${y.grown ? '' : 'disabled'} title="To stand here, or in another area by road">In a new pen</button><button data-a="sellYoung" data-id="${key}" ${y.grown ? '' : 'disabled'}>Sell +${money(y.sellsM)}</button></div>`
+    `<div class="r"><button data-a="crateYoung" data-id="${key}" ${y.grown ? '' : cannot(TOO_SMALL(v.days))} title="To stand here, or in another area by road">In a new pen</button><button data-a="sellYoung" data-id="${key}" ${y.grown ? '' : cannot(TOO_SMALL(v.days))}>Sell +${money(y.sellsM)}</button></div>`
 }
 
 /** Over the yard: who is in it and how many come; in red while they hide. With nobody in it and nothing on the lamp, when the eggs come, or what keeps them. */

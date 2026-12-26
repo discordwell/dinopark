@@ -177,6 +177,16 @@ export const TUNE_NAME: Readonly<Record<LineTune, string>> = { none: 'No tune', 
 export const CABIN_NAME: Readonly<Record<CabinKind, string>> = { closed: 'Closed cabins', chair: 'Open chairs', glass: 'Glass floors' }
 export const THEME_LINE: Readonly<Record<Tag, string>> = { hunter: 'The Hunters’ Line', grazer: 'The Grazers’ Line', large: 'The Giants’ Line', colossal: 'The Colossal Line', jurassic: 'The Jurassic Line', cretaceous: 'The Cretaceous Line' }
 
+/** Other cabins chosen in the list, before they are paid for: who stays away for them and who comes (day-4, D115: "it really draws fewer guests than before"). */
+export const SWAP = {
+  says: (s: { readonly families: number; readonly bold: number; readonly all: number; readonly riders: readonly [number, number] }): string => {
+    const part = (n: number, who: string): string[] => (Math.abs(n) < 1 ? [] : [`${Math.abs(n)} ${n < 0 ? 'fewer' : 'more'} ${who}`]), who = [...part(s.families, 'from families'), ...part(s.bold, 'of the bold')]
+    return `${who.length ? `${who.join(', ')}: ` : ''}${s.all === 0 ? 'as many guests as now' : `${Math.abs(s.all)} ${s.all < 0 ? 'fewer' : 'more'} guests a day in all`}.${s.riders[0] === s.riders[1] ? '' : ` It carries ${s.riders[1]} an hour, now ${s.riders[0]}.`}`.replace(/^./, (c) => c.toUpperCase())
+  },
+  yes: (m: string): string => `Hang them, ${m}`,
+  no: 'Leave it as it is',
+} as const
+
 /** What guests say of it: waiting, up there, and once they are down. */
 export const RIDER_SAYS = {
   waits: (line: string): string => `Next one is ours! ${line}.`,

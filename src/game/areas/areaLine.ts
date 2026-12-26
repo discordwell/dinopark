@@ -10,24 +10,24 @@ import { rideGives, rideStands } from '../../core/areas/rideHere.ts'
 import { lent } from '../../core/areas/site.ts'
 import { areaOf, type Area, type Isle } from '../../core/areas/state.ts'
 import { PEN, areaSpec, type HeartId } from '../../core/data/areas.ts'
-import type { Action, Refusal } from '../../core/frontback/actions.ts'
+import type { Action } from '../../core/frontback/actions.ts'
 import { rideById, ridesOf } from '../../core/frontback/rides.ts'
 import { penById, type FbPark } from '../../core/frontback/park.ts'
 import { cutBy } from '../../core/view/cutSays.ts'
 import { lineClock } from '../../core/running/clock.ts'
 import { rodeIn } from '../../core/running/ride.ts'
 import type { Run } from '../../core/running/state.ts'
-import { COASTER_REFUSED } from '../../core/view/coasterWords.ts'
 import type { HandRow } from '../../core/view/lineView.ts'
-import { LINE_REFUSED } from '../../core/view/lineWords.ts'
 import { createRideHand, type AllRides } from '../running/rideHand.ts'
-import { REFUSED, SAY } from './areasWords.ts'
+import { SAY } from './areasWords.ts'
+import { isleNo } from './isleNo.ts'
 
 export interface AreaLineHost {
   isle(): Isle
   active(): HeartId
   /** An act on this area's site. */
   act(area: HeartId, action: Action): boolean
+  no(why: string): void
   run(area: HeartId): Run | undefined
   /** `at`: in the area's own metres. */
   play(area: HeartId, sound: SoundName, volume?: number, more?: { readonly count?: number; readonly at?: { x: number; z: number } }): void
@@ -36,7 +36,8 @@ export interface AreaLineHost {
   point(): { x: number; z: number } | null
   pointer(): { readonly x: number; readonly y: number; readonly plan: boolean }
   look(x: number, z: number): void
-  clear(cells: readonly number[], edge: number): void
+  aside(cells: readonly number[], card: DOMRect): void
+  pageOf(x: number, z: number): { x: number; y: number }
   opened(): void
   covered(x: number, y: number): boolean
 }
@@ -65,15 +66,15 @@ export function createAreaLines(overlay: HTMLElement, host: AreaLineHost): AreaL
     }
     const here = (): boolean => host.active() === id
     return createRideHand({
-      overlay, park, cashM: () => host.isle().cashM, act: (a) => host.act(id, a), play: (s, v, more) => host.play(id, s, v, more), per: PEN.per,
-      screenOf: (x, z, y) => (here() ? host.screenOf(x, z, y) : null), point: () => (here() ? host.point() : null), pointer: () => (here() ? host.pointer() : { x: 0, y: 0, plan: false }),
+      overlay, park, cashM: () => host.isle().cashM, act: (a) => host.act(id, a), no: (why) => host.no(why), play: (s, v, more) => host.play(id, s, v, more), per: PEN.per,
+      screenOf: (x, z, y) => (here() ? host.screenOf(x, z, y) : null), pageOf: host.pageOf, point: () => (here() ? host.point() : null), pointer: () => (here() ? host.pointer() : { x: 0, y: 0, plan: false }),
       rode: (ride) => { const run = host.run(id); return run ? rodeIn(run, ride) : null },
       coasters: () => true, look: host.look,
-      riders: (ride, car) => (host.run(id)?.parties ?? []).reduce((n, p) => n + (p.doing === 'ride' && p.ride?.line === ride && p.ride.cabin === car ? p.size : 0), 0), clear: host.clear, opened: host.opened, covered: host.covered,
+      riders: (ride, car) => (host.run(id)?.parties ?? []).reduce((n, p) => n + (p.doing === 'ride' && p.ride?.line === ride && p.ride.cabin === car ? p.size : 0), 0), aside: host.aside, opened: host.opened, covered: host.covered,
       // The island's own account of the click: its beds, its roads and what people say count here.
       does(action) {
         const t = tryAct({ ...host.isle(), cashM: 1e6 }, { do: 'site', area: id, action })
-        if (!t.ok) return { guests: 0, loses: [], no: (action.type === 'coaster' ? COASTER_REFUSED : LINE_REFUSED)[t.refusal.code as Refusal['code']] ?? `${REFUSED(t.refusal, areaOf(host.isle(), id))}.` }
+        if (!t.ok) return { guests: 0, loses: [], no: isleNo(host.isle(), { do: 'site', area: id, action }, t.refusal) }
         const stars = new Map(t.before.areas.find((a) => a.area.id === id)!.site.pens.map((p) => [p.pen.id, p.stars]))
         const id_ = 'id' in action && action.id !== null ? action.id : areaOf(host.isle(), id)!.site.nextId, g = rideGives(t, id, id_), row = (icon: HandRow['icon'], text: string, bad = false): HandRow => ({ icon, text, bad })
         const says = [...(g.shy ? [row(null, `${SAY.ride.shy[g.shy]}.`, true)] : []), ...(g.held ? [row(null, `${g.held === 'beds' ? SAY.noRooms : SAY.noSeats}.`, true)] : []), ...(g.roomsM >= 0.05 ? [row('view', `${SAY.ride.windows(g.rooms, g.roomsM)}.`)] : []), ...(g.far >= 1 ? [row(null, `${SAY.ride.far(g.far, areaSpec(id).name)}.`)] : [])]

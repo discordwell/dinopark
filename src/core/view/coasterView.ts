@@ -8,7 +8,7 @@ import { COASTER } from '../data/coaster.ts'
 import { act, type Action, type Refusal } from '../frontback/actions.ts'
 import type { Answer } from '../frontback/answers.ts'
 import { endsOfStation, longOf, pointAt, runFor, sameEnd, type TrackRun } from '../frontback/coaster.ts'
-import { coasterPrice, fromZoo, groundOf as trackGround, needsAt, overOf, setDown, stationCells, stood, stepsOf, trackFault, type SetDown, type Stood } from '../frontback/coasterAct.ts'
+import { coasterPrice, fromZoo, groundOf as trackGround, needsAt, overOf, setDown, stationCells, stood, stepsOf, trackFault, type CoasterAction, type SetDown, type Stood } from '../frontback/coasterAct.ts'
 import { readCoaster, stirs, type CoasterReading, type ThrillAt } from '../frontback/coasterRead.ts'
 import { blockedBy, builds, comesHome, fitted, goalOf, goesOn, headOf, nextPieces, wayHome, wayTo, wholeOf, type Half, type Next } from '../frontback/coasterWay.ts'
 import { reading } from '../frontback/hand.ts'
@@ -18,15 +18,16 @@ import { KIND, buildingById, cellOf, isPath, penById, xOf, yOf, type CoasterStat
 import { postCells } from '../frontback/lineAct.ts'
 import type { Mark } from '../frontback/rideSight.ts'
 import { drawsOf, gateOf, reachShare, stepsTo } from '../running/sights.ts'
-import { COASTER_BLOCKED, COASTER_HAND, COASTER_REFUSED, COASTER_SAYS, COASTER_STUCK, DOES_SAY, THRILL_SAYS, WILL_NOT, WILL_SAY } from './coasterWords.ts'
-import { markSays, sightName, thingAt, type HandRow, type LineDoes } from './lineView.ts'
+import { COASTER_BLOCKED, COASTER_HAND, COASTER_PIECE, COASTER_REFUSED, COASTER_SAYS, COASTER_STUCK, DOES_SAY, THRILL_SAYS, WILL_NOT, WILL_SAY } from './coasterWords.ts'
+import { glassSays, markSays, sightName, takesRoom, thingAt, type HandRow, type LineDoes } from './lineView.ts'
+import { NO_PURSE, noSays } from './noWords.ts'
 import { coasterUpkeepM } from '../frontback/rides.ts'
-import { CANNOT_STAND, LINE_HAND, WORKS_CALLED } from './lineWords.ts'
+import { LINE_HAND, WORKS_CALLED } from './lineWords.ts'
 import { LONG_WALK, namesOf } from './runWords.ts'
 import { glassTo, placeBy, placeFault, waysOut } from '../frontback/tunnelWay.ts'
-import { glassBy, glassIn, glassM, inGlassWay, placeAt, sound, trackTunnels } from '../frontback/tunnel.ts'
+import { glassIn, glassM, inGlassWay, placeAt, sound, trackTunnels } from '../frontback/tunnel.ts'
 import { furnitureOf } from '../frontback/scenery.ts'
-import { TUNNEL_HAND, TUNNEL_REFUSED, capital } from './tunnelWords.ts'
+import { TUNNEL_HAND, capital } from './tunnelWords.ts'
 
 /** What the player holds of a coaster he is laying. */
 export interface CoasterHold {
@@ -124,8 +125,17 @@ export function aimCoaster(park: FbPark, hold: CoasterHold, at: { readonly x: nu
     const add = glassTo(on.park, halfOf(hold, on), at)
     return 'code' in add ? { station: null, add: [], closes: false, fault: add } : { station: null, add, closes: false, fault: null }
   }
+  // What lies of it already may not be able to stay: a cable was hung over its glass since, or it was drawn before anybody asked (day-4, D120). Every way on from there led nowhere, and nothing had said why.
+  const lies = hold.station && hold.before.length ? groundOf(park, hold) : null, wrong = lies && glassFault(lies.park, hold.station!, hold.before, lies.id)
+  if (wrong) return { station: null, add: [], closes: false, fault: wrong }
   const aim = aimOver(park, hold, at), place = aim && hold.station ? placeAt(park, cellOf(Math.floor(at.x), Math.floor(at.y))) : undefined
   return aim && place?.lives && !aim.closes && !placeFault(park, place, 0, hold.of?.id ?? -1) && !hold.before.some((n) => n.glass && place.cells.has(n.cell)) ? { ...aim, offers: true } : aim
+}
+/** What is wrong with the glass of what is laid so far, or null. */
+function glassFault(park: FbPark, station: CoasterStation, before: readonly TrackNode[], own: number): Refusal | null {
+  if (!before.some((n) => n.glass)) return null
+  const run = runFor({ station, track: before }), all = run && trackTunnels(park, before, run.points, own)
+  return all && 'code' in all && all.code === 'glass' && all.why === 'cable' ? all : null
 }
 function aimOver(park: FbPark, hold: CoasterHold, at: { readonly x: number; readonly y: number }): CoasterAim | null {
   const under = cellOf(Math.floor(at.x), Math.floor(at.y))
@@ -207,9 +217,9 @@ export function laidPriceM(park: FbPark, hold: CoasterHold, on: Stood, track: re
 /** What the whole of it does to the park once it is open. */
 export function coasterDoes(park: FbPark, lay: Extract<Action, { type: 'coaster'; do: 'lay' }>): LineDoes {
   const out = act({ ...park, cashM: 1e6 }, lay)
-  if (!out.ok) return { guests: 0, loses: [], no: COASTER_REFUSED[out.refusal.code] ?? CANNOT_STAND }
+  if (!out.ok) return { guests: 0, loses: [], no: noSays(park, lay, out.refusal, NO_PURSE) }
   const was = new Map(reading(park).pens.map((r) => [r.pen.id, r.stars]))
-  return { guests: Math.round(drawsOf(out.park) - drawsOf(park)), loses: reading(out.park).pens.filter((r) => r.stars < (was.get(r.pen.id) ?? 0)).map((r) => r.pen.name), cuts: cutBy(park, out.park, out.laid) }
+  return { guests: Math.round(drawsOf(out.park) - drawsOf(park)), loses: reading(out.park).pens.filter((r) => r.stars < (was.get(r.pen.id) ?? 0)).map((r) => r.pen.name), cuts: cutBy(park, out.park, out.laid), ...takesRoom(park, out.park) }
 }
 
 const kmh = (v: number): number => Math.round((v * 3.6) / 5) * 5
@@ -241,12 +251,12 @@ export function coasterSays(park: FbPark, hold: CoasterHold, aim: CoasterAim, on
   const through = aim.offers ? [row(null, TUNNEL_HAND.offer)] : []
   if (aim.fault) {
     const { code } = aim.fault
-    if (aim.fault.code === 'glass') return [row(null, TUNNEL_REFUSED[aim.fault.why](on ? glassBy(on.park, aim.fault.cell) : '', on && thingAt(on.park, aim.fault.cell)), true)]
+    if (aim.fault.code === 'glass') return [row(null, glassSays(on?.park ?? park, aim.fault), true)]
     const why = on && (aim.dead || aim.stuck !== undefined) ? inTheWay(on.park, hold, aim.fault, on.id) : ''
     if (aim.dead) return [row(null, COASTER_HAND.dead(why), true), row(null, COASTER_HAND.deadBut[aim.dead]), ...through]
     if (aim.stuck !== undefined) return [row(null, COASTER_HAND.stuck(why), true), row(null, COASTER_HAND.wayBack(aim.stuck)), ...through]
     if (!hold.station && code === 'half-track') return [row(null, COASTER_HAND.shutIn, true)]
-    return [row(null, !hold.station && code === 'occupied' ? 'No room for a station here.' : COASTER_REFUSED[code] ?? '', true)]
+    return [row(null, !hold.station && code === 'occupied' ? 'No room for a station here.' : COASTER_REFUSED[code] ?? noSays(on?.park ?? park, null, aim.fault, NO_PURSE), true)]
   }
   if (!hold.station || !on) {
     const st = aim.station && stood(park, aim.station), wayM = st && !('code' in st) ? st.pathM : 0
@@ -291,6 +301,7 @@ export function coasterSays(park: FbPark, hold: CoasterHold, aim: CoasterAim, on
   else out.push(row('money', COASTER_HAND.soFar(priceM)))
   if (aim.closes && !hold.of) out.push(...(does.says ?? []), row(null, LINE_HAND.runs(coasterUpkeepM(1))))
   out.push(...through)
+  if (aim.closes && does.takes) out.push(row(null, does.takes, true))
   if (does.loses.length) out.push(row('eye', LINE_HAND.loses(namesOf(does.loses)), true))
   out.push(...cutRows(aim.closes ? does.cuts : cutUnder(park, on.park, trackGround(on.park, run, on.id, hold.station).cells, { path: on.path, lane: [] })))
   return out
@@ -382,18 +393,24 @@ export function cameraAt(r: CoasterReading, set?: number): number {
   return a ? (a.from + a.to) / 2 : r.top?.at ?? 0
 }
 
-/** Whether a node of a standing track can stand `by` steps higher, and what that costs; null where it cannot. */
-export function lifted(park: FbPark, c: FbCoaster, i: number, by: number): { readonly track: readonly TrackNode[]; readonly priceM: number } | null {
-  const was = c.track[i]
-  if (!was || i === c.track.length - 1) return null
-  const track = c.track.map((n, k) => (k === i ? { ...n, up: n.up + by } : n)), { fault, run } = trackFault(park, c.station, track, c.id)
-  return fault || !run ? null : { track, priceM: coasterPrice(park, c.station, track, run, c).priceM }
+/** What the buttons for a piece of a standing track send: its node `by` steps higher; null for the last, which is the station's own. */
+export const liftedTo = (c: FbCoaster, i: number, by: number): Extract<CoasterAction, { do: 'lay' }> | null =>
+  (c.track[i] && i < c.track.length - 1 ? { type: 'coaster', do: 'lay', id: c.id, station: c.station, track: c.track.map((n, k) => (k === i ? { ...n, up: n.up + by } : n)) } : null)
+/** Whether it can stand there, and what that costs; or why not (null: it is the last). */
+export function lifted(park: FbPark, c: FbCoaster, i: number, by: number): { readonly track: readonly TrackNode[]; readonly priceM: number } | { readonly track: null; readonly fault: Refusal | null } {
+  const lay = liftedTo(c, i, by)
+  if (!lay) return { track: null, fault: null }
+  const { track } = lay, { fault, run } = trackFault(park, c.station, track, c.id)
+  return fault || !run ? { track: null, fault: fault ?? { code: 'half-track' } } : { track, priceM: coasterPrice(park, c.station, track, run, c).priceM }
 }
 export { endsOfStation }
 
-/** Why a whole track that is only drawn cannot be built where it lies, or null: something may have been laid there since (as `stuckAt` for a cable). */
-export function trackStuck(park: FbPark, station: CoasterStation, track: readonly TrackNode[]): string | null {
+/** Why a whole track that is only drawn cannot be built where it lies, which of its pieces it is and on what square, or null: something may have been laid there since (as `stuckAt` for a cable). */
+export function trackStuck(park: FbPark, station: CoasterStation, track: readonly TrackNode[]): { readonly says: string; readonly cell: number | null } | null {
   const on = stood(park, station), fault = 'code' in on ? on : trackFault(on.park, station, track, on.id).fault
   if (!fault) return null
-  return COASTER_STUCK('cell' in fault && typeof fault.cell === 'number' && fault.cell >= 0 && fault.code !== 'no-path' ? thingAt(park, fault.cell) : null, COASTER_REFUSED[fault.code] ?? '')
+  const cell = 'cell' in fault && typeof fault.cell === 'number' && fault.cell >= 0 ? fault.cell : null, run = runFor({ station, track })
+  const piece = cell === null ? undefined : run?.pieces.findIndex((q) => run.points.slice(q.a, q.b + 1).some((p) => cellOf(Math.floor(p.x), Math.floor(p.y)) === cell))
+  const what = cell !== null && fault.code !== 'no-path' && fault.code !== 'glass' ? thingAt(park, cell) : null
+  return { says: `${piece === undefined || piece < 0 ? '' : COASTER_PIECE(piece + 1)}${COASTER_STUCK(what, noSays(park, null, fault, NO_PURSE))}`, cell }
 }

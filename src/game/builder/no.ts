@@ -1,0 +1,109 @@
+/**
+ * The one way the game says no by day (R380): whatever was pressed and did nothing, why, and what would do instead, beside the thing that
+ * was pressed. "A refusing noise both times and no word why" had a player near to closing the game (day-4, 2026-12-26).
+ *
+ * A button that can do nothing now is grey and is no longer `disabled`, which the browser keeps to itself: it carries its reason (`cannot`,
+ * `unpaid`), is said while it is pointed at, and answers a press with it.
+ */
+import { px, tall, wide } from '../front/words.ts'
+import { shortOf, type Purse } from '../../core/view/noWords.ts'
+import { FB_VIEW } from '../../core/data/fbLook.ts'
+import { esc } from './panels.ts'
+
+/** On a button that can do nothing now: why. */
+export const cannot = (why: string): string => `aria-disabled="true" data-no="${esc(why)}"`
+/** On one there is no money for yet: how much is missing is worked out as it is read. */
+export const unpaid = (priceM: number): string => `aria-disabled="true" data-needs="${priceM}"`
+const GREY = '[data-no],[data-needs]'
+
+const CSS = `
+.overlay [data-no],.overlay [data-needs]{opacity:.45;cursor:default}
+.overlay button[data-no],.overlay button[data-needs]{background:none}
+.dp-no{position:absolute;left:0;top:0;z-index:60;max-width:250px;box-sizing:border-box;background:#fff5d5;color:#123849;border:2px solid #c0341f;border-radius:10px;padding:7px 11px;font:700 14px/1.3 system-ui,sans-serif;box-shadow:2px 3px 0 #03263355;pointer-events:none}
+.dp-no[hidden]{display:none}
+.dp-no::after{content:'';position:absolute;border:7px solid transparent}
+.dp-no.right::after{left:-14px;top:var(--tail);border-right-color:#c0341f}
+.dp-no.left::after{right:-14px;top:var(--tail);border-left-color:#c0341f}
+`
+
+export interface No {
+  /** Said beside what was pressed last, with the sound of a no. */
+  say(why: string): void
+  /** The reason of the grey button that is pointed at, or null. */
+  pointed(): string | null
+  /** The pointer on the page. */
+  at(): { readonly x: number; readonly y: number }
+  /** `seconds` of the page: it stands long enough to be read, or until the next press. */
+  frame(seconds: number): void
+  dispose(): void
+}
+
+interface Box { readonly left: number; readonly top: number; readonly right: number; readonly bottom: number }
+/** Pixels between it and what it is about, and the least it stands off the window's edge. */
+const GAP = 12, EDGE = 8
+
+export function createNo(host: { readonly overlay: HTMLElement; readonly purse: () => Purse; readonly sound: () => void }): No {
+  const style = document.createElement('style')
+  style.textContent = CSS
+  const el = Object.assign(document.createElement('div'), { className: 'dp-no', hidden: true })
+  el.setAttribute('role', 'alert')
+  host.overlay.append(style, el)
+  let left = 0
+  const pointer = { x: innerWidth / 2, y: innerHeight / 2 }
+  /** What was pressed last: the button's place, and that of the card or the list it is on, or a point of the ground. Kept as they were: a card may be written anew by the press. */
+  let at: { readonly on: Box; readonly panel: Box } | null = null
+  const boxOf = (e: Element): Box => { const { left, top, right, bottom } = e.getBoundingClientRect(); return { left, top, right, bottom } }
+  const pressed = (on: Element | null, x: number, y: number): void => {
+    const button = on?.closest('button,select,input,[data-action]') ?? null
+    if (!button || !host.overlay.contains(button)) { at = { on: { left: x, top: y, right: x, bottom: y }, panel: { left: x, top: y, right: x, bottom: y } }; return }
+    let panel: Element = button
+    for (let p = button.parentElement; p && p !== host.overlay; p = p.parentElement) { const b = p.getBoundingClientRect(); if (b.width > 0 && b.width < innerWidth / 2) panel = p }
+    at = { on: boxOf(button), panel: boxOf(panel) }
+  }
+  const whyOf = (e: Element | null): string | null => {
+    const grey = e?.closest<HTMLElement>(GREY)
+    if (!grey) return null
+    return grey.dataset.needs === undefined ? grey.dataset.no! : shortOf(Number(grey.dataset.needs), host.purse())
+  }
+  const onDown = (e: PointerEvent): void => { el.hidden = true; pressed(e.target instanceof Element ? e.target : null, e.clientX, e.clientY) }
+  const onMove = (e: PointerEvent): void => { pointer.x = e.clientX; pointer.y = e.clientY }
+  /** A key is pressed at the box it is typed in, or where the pointer is. */
+  const onKey = (): void => { const on = document.activeElement; pressed(on instanceof HTMLInputElement ? on : null, pointer.x, pointer.y) }
+  const onClick = (e: MouseEvent): void => {
+    const why = e.target instanceof Element && host.overlay.contains(e.target) ? whyOf(e.target) : null
+    if (why === null) return
+    e.stopImmediatePropagation()
+    e.preventDefault()
+    no.say(why)
+  }
+  window.addEventListener('pointerdown', onDown, { capture: true })
+  window.addEventListener('pointermove', onMove, { capture: true })
+  window.addEventListener('keydown', onKey, { capture: true })
+  window.addEventListener('click', onClick, { capture: true })
+  const no: No = {
+    say(why) {
+      host.sound()
+      if (el.textContent !== why) el.textContent = why
+      el.hidden = false
+      left = Math.max(FB_VIEW.reactSeconds, why.length / FB_VIEW.readCharsPerSecond)
+      const { on, panel } = at ?? { on: { left: innerWidth / 2, top: innerHeight / 2, right: innerWidth / 2, bottom: innerHeight / 2 }, panel: { left: innerWidth / 2, top: 0, right: innerWidth / 2, bottom: 0 } }
+      const w = wide(el), h = tall(el), side = panel.right + GAP + w <= innerWidth - EDGE ? 'right' : 'left', middle = (on.top + on.bottom) / 2
+      const x = side === 'right' ? panel.right + GAP : Math.max(EDGE, panel.left - GAP - w), y = Math.min(innerHeight - EDGE - h, Math.max(EDGE, middle - h / 2))
+      el.className = `dp-no ${side}`
+      el.style.setProperty('--tail', px(Math.min(h - 20, Math.max(4, middle - y - 9))))
+      el.style.transform = `translate(${px(x)}, ${px(y)})`
+    },
+    pointed: () => (el.hidden ? whyOf(host.overlay.querySelector(GREY.split(',').map((g) => `${g}:hover`).join())) : null),
+    at: () => pointer,
+    frame(seconds) { if (!el.hidden && (left -= seconds) <= 0) el.hidden = true },
+    dispose() {
+      window.removeEventListener('pointerdown', onDown, { capture: true })
+      window.removeEventListener('pointermove', onMove, { capture: true })
+      window.removeEventListener('keydown', onKey, { capture: true })
+      window.removeEventListener('click', onClick, { capture: true })
+      style.remove()
+      el.remove()
+    },
+  }
+  return no
+}

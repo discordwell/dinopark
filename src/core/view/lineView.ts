@@ -7,20 +7,25 @@ import { cutBy, cutRows, cutUnder, type Cut } from './cutSays.ts'
 import { LINE, RIDE_CROWDS, type CabinKind } from '../data/gondola.ts'
 import { act, type Refusal } from '../frontback/actions.ts'
 import { drawsOf } from '../running/sights.ts'
-import { asDrawn, cabinsFirst, lineById, postAt, readLine, ropeAt, ropeOf, type LineReading, type ThrillMark } from '../frontback/line.ts'
+import { asDrawn, cabinsFirst, lineById, postAt, readLine, ropeAt, ropeOf, tastesOf, type LineReading, type ThrillMark } from '../frontback/line.ts'
 import { thingsOf, type Mark, type SightMark, type WorksMark } from '../frontback/rideSight.ts'
-import { cableFault, cableSquares, doorPathM, lineFault, linePrice, postCells, postFault, reaches, squaresInReach, stationNear, stationSpots } from '../frontback/lineAct.ts'
+import { cableFault, cableSquares, doorPathM, lineFault, linePrice, postCells, postFault, reaches, squaresInReach, stationNear, stationSpots, type LineAction } from '../frontback/lineAct.ts'
 import { reading } from '../frontback/hand.ts'
 import { lineUpkeepM, ridesOf } from '../frontback/rides.ts'
 import { towersToward } from '../frontback/lineWay.ts'
 import { H, W, buildingById, cellOf, isLane, isPath, penById, xOf, yOf, type FbLine, type FbPark, type LinePost } from '../frontback/park.ts'
 import { middleOf, statueOf } from '../frontback/pieces.ts'
 import { COASTER_HAND, WILL_NOT } from './coasterWords.ts'
-import { BROUGHT_TO, CANNOT_STAND, LINE_CARD, LINE_HAND, LINE_REFUSED, LINE_STUCK, LINE_THRILL, MARK_SAYS, RIDE_SAYS, HERD_CALLED, SIGHT_CALLED, STATUE_CALLED, WORKS_CALLED } from './lineWords.ts'
+import { BROUGHT_TO, LINE_CARD, LINE_HAND, LINE_REFUSED, LINE_STUCK, LINE_THRILL, MARK_SAYS, RIDE_SAYS, HERD_CALLED, SIGHT_CALLED, STATUE_CALLED, WORKS_CALLED } from './lineWords.ts'
 import { namesOf } from './runWords.ts'
 import { mouthsTo, placeBy, placeFault, waysAcross } from '../frontback/tunnelWay.ts'
 import { glassBy, inGlassWay, lineTunnels, mouthsIn, placeAt } from '../frontback/tunnel.ts'
 import { furnitureOf } from '../frontback/scenery.ts'
+import { cableBy } from '../frontback/overhead.ts'
+import { NO_PURSE, noSays } from './noWords.ts'
+import { NO_ROOM_FOR, roomLost } from './roomFor.ts'
+import { unlockedSpecies } from '../frontback/players.ts'
+import { animalName } from './fbWords.ts'
 import { GLASS_DOES, GLASS_NOT, GLASS_WILL, TUNNEL_HAND, TUNNEL_REFUSED, capital } from './tunnelWords.ts'
 import { TUNNEL } from '../data/tunnel.ts'
 
@@ -149,12 +154,17 @@ export function drawnPriceM(park: FbPark, posts: readonly LinePost[], ring: bool
 }
 
 /** What the line does to the park once it stands open: guests a day more, those it carries to a pen too far off among them; and the pens it costs a star, where a tower takes the hedge or the trees that hid the works. */
-export interface LineDoes { readonly guests: number; readonly loses: readonly string[]; /** What it takes up of his planting (cutSays.ts). */ readonly cuts?: Cut | null; /** The click would be refused, and why: said in the place of a number (day-2 read "+0 guests" there, 2026-12-24). */ readonly no?: string; /** What else it is to the place (areas/rideHere.ts), on the island. */ readonly says?: readonly HandRow[] }
+export interface LineDoes { readonly guests: number; readonly loses: readonly string[]; /** The animals in the shop it takes the last room of, in words (roomFor.ts), or absent. */ readonly takes?: string; /** What it takes up of his planting (cutSays.ts). */ readonly cuts?: Cut | null; /** The click would be refused, and why: said in the place of a number (day-2 read "+0 guests" there, 2026-12-24). */ readonly no?: string; /** What else it is to the place (areas/rideHere.ts), on the island. */ readonly says?: readonly HandRow[] }
 export function lineDoes(park: FbPark, posts: readonly LinePost[], ring: boolean, of?: FbLine): LineDoes {
-  const out = act({ ...park, cashM: 1e6 }, { type: 'line', do: 'lay', id: of?.id ?? null, posts, ring, set: { open: true } })
-  if (!out.ok) return { guests: 0, loses: [], no: LINE_REFUSED[out.refusal.code] ?? CANNOT_STAND }
+  const lay = { type: 'line', do: 'lay', id: of?.id ?? null, posts, ring, set: { open: true } } as const, out = act({ ...park, cashM: 1e6 }, lay)
+  if (!out.ok) return { guests: 0, loses: [], no: noSays(park, lay, out.refusal, NO_PURSE) }
   const was = new Map(reading(park).pens.map((r) => [r.pen.id, r.stars]))
-  return { guests: Math.round(drawsOf(out.park) - drawsOf(park)), loses: reading(out.park).pens.filter((r) => r.stars < (was.get(r.pen.id) ?? 0)).map((r) => r.pen.name), cuts: cutBy(park, out.park, out.laid) }
+  return { guests: Math.round(drawsOf(out.park) - drawsOf(park)), loses: reading(out.park).pens.filter((r) => r.stars < (was.get(r.pen.id) ?? 0)).map((r) => r.pen.name), cuts: cutBy(park, out.park, out.laid), ...takesRoom(park, out.park) }
+}
+/** Whose last room goes with it. */
+export function takesRoom(was: FbPark, now: FbPark): { readonly takes?: string } {
+  const lost = roomLost(was, now, unlockedSpecies(was))
+  return lost.length ? { takes: NO_ROOM_FOR.takes(lost.map((s) => animalName(s).toLowerCase())) } : {}
 }
 
 /** Guests a day an open line brings the park it stands in: what `lineDoes` had promised of it (played by hand: +79 before the click, and 41 on the card after). */
@@ -171,6 +181,8 @@ export function sightName(park: FbPark, { thing }: Pick<SightMark, 'thing'>): st
   return STATUE_CALLED((piece && statueOf(park, piece)?.name) ?? '')
 }
 
+/** Why glass will not go there, with whose ride is in the way, or what else. */
+export const glassSays = (park: FbPark, r: Extract<Refusal, { readonly code: 'glass' }>): string => TUNNEL_REFUSED[r.why](r.why === 'cable' ? cableBy(park, r.cell) : glassBy(park, r.cell), thingAt(park, r.cell))
 /** What stands on a square, as people call it; null where nothing does. */
 const standsAt = (park: FbPark, cell: number, posts: readonly LinePost[]): string | null => (posts.some((p) => postCells(p).includes(cell)) ? LINE_HAND.itself : thingAt(park, cell))
 export function thingAt(park: FbPark, cell: number): string | null {
@@ -208,6 +220,13 @@ export function stuckAt(park: FbPark, { posts, ring }: Pick<FbLine, 'posts' | 'r
   return fault && at(posts.length - 1, fault)
 }
 
+/** What other cabins do to who comes: guests a day fewer of the families and more of the bold, or the other way about, all of them together, and how many it carries an hour. */
+export interface Swap { readonly families: number; readonly bold: number; readonly all: number; readonly riders: readonly [number, number] }
+export function swapDoes(park: FbPark, line: FbLine, cabin: CabinKind, per: number, guests: ((l: FbLine) => number) | null = (l) => lineGain({ ...park, lines: park.lines!.map((x) => (x.id === l.id ? l : x)) }, l)): Swap {
+  const then: FbLine = { ...line, cabin }, was = readLine(park, line), now = readLine(park, then), a = guests ? guests(line) : was.guests / per, b = guests ? guests(then) : now.guests / per, p = tastesOf(was.thrill), q = tastesOf(now.thrill)
+  const of = (k: 'families' | 'bold'): number => Math.round((b * q[k]) / (q.families + q.bold + q.any) - (a * p[k]) / (p.families + p.bold + p.any))
+  return { families: of('families'), bold: of('bold'), all: Math.round(b - a), riders: [Math.round(was.riders / per), Math.round(now.riders / per)] }
+}
 /** Whom a ride of this Thrill is for (tasteOf): said while it is drawn, not after it is paid (zoo-3 raised every tower and had fewer guests for it). */
 export const crowdOf = (thrill: number): string => (thrill <= RIDE_CROWDS.families ? LINE_CARD.families : thrill >= RIDE_CROWDS.bold ? LINE_CARD.bold : LINE_CARD.between)
 /** What one thing adds to a line's Thrill, as it is said beside the hand. */
@@ -236,10 +255,10 @@ export function lineSays(park: FbPark, hold: Hold, aim: Aim, reading: LineReadin
   const through = aim.offers ? [row(null, TUNNEL_HAND.offer)] : []
   if (aim.fault) {
     const { code } = aim.fault
-    if (aim.fault.code === 'glass') return [row(null, TUNNEL_REFUSED[aim.fault.why](glassBy(park, aim.fault.cell), thingAt(park, aim.fault.cell)), true)]
-    if (aim.onPath || !aim.station || code === 'span') return [row(null, aim.onPath ? LINE_HAND.onPath : LINE_REFUSED[code] ?? '', true), ...through]
+    if (aim.fault.code === 'glass') return [row(null, glassSays(park, aim.fault), true)]
+    if (aim.onPath || !aim.station || code === 'span') return [row(null, aim.onPath ? LINE_HAND.onPath : LINE_REFUSED[code] ?? noSays(park, null, aim.fault, NO_PURSE), true), ...through]
     const cell = 'cell' in aim.fault ? aim.fault.cell : -1, what = (code === 'occupied' || code === 'ground') && cell >= 0 ? standsAt(park, cell, hold.posts) : null
-    return [row(null, LINE_HAND.noStation(what ? LINE_HAND.inTheWay(what) : LINE_REFUSED[code] ?? '', stationSpots(park, ownOf(hold), hold.posts).length > 0), true)]
+    return [row(null, LINE_HAND.noStation(what ? LINE_HAND.inTheWay(what) : LINE_REFUSED[code] ?? noSays(park, null, aim.fault, NO_PURSE), stationSpots(park, ownOf(hold), hold.posts).length > 0), true)]
   }
   const posts = [...hold.posts, ...aim.add], priceM = drawnPriceM(park, posts, aim.closes === 'ring', hold.of)
   const out: HandRow[] = [...glassRows(park, hold, aim)]
@@ -250,6 +269,7 @@ export function lineSays(park: FbPark, hold: Hold, aim: Aim, reading: LineReadin
   if (aim.closes && reading && !(hold.of && does.no)) out.push(row(null, hold.of ? LINE_HAND.builds : LINE_HAND.whole), row(null, `${LINE_CARD.thrill} ${reading.thrill.toFixed(1)}. ${crowdOf(reading.thrill)}`))
   if (aim.closes && reading && !hold.of) out.push(row(null, LINE_HAND.runs(lineUpkeepM(cabinsFirst(reading.long)))))
   if (aim.closes && !hold.of) out.push(...(does.says ?? []))
+  if (aim.closes && does.takes) out.push(row(null, does.takes, true))
   if (does.loses.length) out.push(row('eye', LINE_HAND.loses(namesOf(does.loses)), true))
   const cuts = aim.closes ? does.cuts : cutUnder(park, { ...park, lines: [...(park.lines ?? []), { id: -9, posts } as unknown as FbLine] }, posts.flatMap(postCells), { path: [], lane: [] })
   out.push(...cutRows(cuts))
@@ -404,3 +424,13 @@ export const lineRead = (park: FbPark, id: number): { readonly line: FbLine; rea
 }
 export { cableSquares, postAt }
 export const REACH = LINE.reach
+
+/** What the buttons for a tower of a standing line send: it set low or high; and the posts without it, or without both mouths of its glass: towers come where the cable would else be too long. */
+export const towerTurned = (line: FbLine, i: number, high: boolean): Extract<LineAction, { do: 'lay' }> =>
+  ({ type: 'line', do: 'lay', id: line.id, ring: line.ring, posts: line.posts.map((p, k) => (k === i && p.what === 'mast' ? { ...p, high } : p)) })
+export function withoutPost(park: FbPark, line: FbLine, i: number): readonly LinePost[] {
+  const a = mouthsIn(line.posts).find((k) => i === k || i === k + 1)
+  if (a === undefined) return line.posts.filter((_, k) => k !== i)
+  const before = line.posts.slice(0, a), after = line.posts.slice(a + 2), from = before.at(-1), to = after[0] ?? (line.ring ? line.posts[0] : undefined)
+  return [...before, ...((from && to && towersToward(park, from, to, false, line.id, [...before, ...after])) || []), ...after]
+}

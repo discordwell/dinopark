@@ -56,6 +56,8 @@ export const CREW_HIT = {
 export const HURT_WORD = { guests: 'hurt', men: 'of ours hurt' } as const
 /** And what the alarm does and costs. */
 export const EVACUATE_DOES = `Everybody leaves by the gate. Each guest sent home costs $${Math.round(BILL.sentHome * 1000)}K`
+/** On its button: before it is pressed who would go and what each costs; then how many are still here (day-4, D125: "Do not know whether it did anything"). */
+export const EVACUATE_SMALL = { asks: (n: number): string => `${n} ${n === 1 ? 'guest' : 'guests'}, $${Math.round(BILL.sentHome * 1000)}K each`, left: (n: number): string => (n ? `${n} still here` : 'All out') } as const
 /** Once nothing is loose any more: he need not watch what sleeps carried home, and people walk to the gate (day-3, D96: "25 seconds of only looking at people walking"). */
 export const LEAVE_REST = { says: 'Leave the rest to them', does: 'Nothing is loose any more. The keepers bring home what sleeps, and it all ends as it would with you here' } as const
 /** The owner's, 2026-12-19, of the full one: "You can trigger a full evacuation alarm". */

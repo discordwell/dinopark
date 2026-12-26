@@ -35,5 +35,10 @@ export function createTwice(clock: () => number = () => performance.now()): Twic
     letGo() { waits = null },
   }
 }
+/**
+ * Words that change between a press that asks and the one that answers, laid out with the others unseen under them, so that nothing about them moves
+ * (day-4, D132: the button for a whole coaster had gone from under the second click). Both are HTML already.
+ */
+export const steady = (now: string, other: string): string => `<span class="as-is"><span>${now}</span><span aria-hidden="true">${other}</span></span>`
 /** What stands on it while it waits. */
 export const SURE = (m: string): string => `Sure? ${m}`
