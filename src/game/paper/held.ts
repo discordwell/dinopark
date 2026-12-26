@@ -462,7 +462,7 @@ export function createHeldPaper(night: HTMLCanvasElement, stand: PaperStand, she
   /** The pen's guess where it stands now, drawn again when its shape has changed; none. */
   const penned = (g: Guess | null): void => {
     if (g === null) { u.uGuessAt!.value = [0, 0, 1, 0]; return }
-    const now = `${g.r.toFixed(1)},${g.facing.toFixed(2)},${g.half.toFixed(2)}`
+    const now = `${g.r.toFixed(1)},${g.facing.toFixed(2)},${g.half.toFixed(2)},${g.says ?? ""}`
     if (now !== guessed) {
       guessed = now
       drawGuess(guess, guess.canvas.width, g)

@@ -323,7 +323,7 @@ export function fillsWith(b: BreachState, what: LooseRounds['what']): BreachStat
 
 /**
  * One tick of that: the revolver comes to hand, is opened, filled and shut, and the gun he had before comes back. Either gun asked for by its key, it is his own business again; anything else he
- * wants, or something near, and the cylinder shuts on what is in it, and while that is nothing his hands go back to it a little later (FILLS.againSeconds).
+ * wants, or something near, and the cylinder shuts on what is in it, and his hands go back to the rest a little later, once it is quiet (FILLS.againSeconds).
  */
 export function fillsOn(b: BreachState, given: FirstPersonInput): readonly [BreachState, FirstPersonInput] {
   const h = b.hands, gun = b.mapNight?.gun
@@ -333,10 +333,11 @@ export function fillsOn(b: BreachState, given: FirstPersonInput): readonly [Brea
   const shoots = given.aim === true || given.fire, sits = b.player.jeep === undefined ? undefined : b.jeeps?.[b.player.jeep.id]
   const elsewhere = shoots || given.sprint || given.use || given.map === true || h.binding !== undefined || h.arm !== undefined || sits?.runs === true || heartUp(b)
   if (!elsewhere && room && b.tick >= fills.from) return [b, gun === 'pistol' ? { ...given, open: true } : { ...given, swap: true }]
-  if (!elsewhere && room && live === 0 && h.open === 0) return [b, given]
+  if (!elsewhere && room && h.open === 0) return [b, given]
   if (h.open > 0) return [h.looked < 0 ? b : { ...b, hands: { ...h, looked: -1 } }, given]
   if (gun !== fills.back) return shoots && live > 0 ? [{ ...b, hands: without }, given] : [b, { ...given, swap: true }]
-  return live > 0 || !room ? [{ ...b, hands: without }, given] : [{ ...b, hands: { ...h, fills: { ...fills, from: b.tick + ticks(FILLS.againSeconds) } } }, given]
+  // 2026-12-26 (playtest far-7, 44:12: "DEAD CLICK twice though by my count one round was left"; a cartridge had stayed in his coat when he turned the key as he loaded, for with one round in it was forgotten): it is done when nothing is left to put in.
+  return !room ? [{ ...b, hands: without }, given] : [{ ...b, hands: { ...h, fills: { ...fills, from: b.tick + ticks(FILLS.againSeconds) } } }, given]
 }
 
 // ---------------------------------------------------------------- the free hand
