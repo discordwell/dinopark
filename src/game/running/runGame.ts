@@ -75,7 +75,10 @@ import { lastSold, soldName } from '../../core/frontback/sold.ts'
 import { EVENING_SEEN, eveningAhead, eveningNow, eveningShines } from '../../core/running/evening.ts'
 import { EVENING_SAYS, EVENING_WORDS, eveningPlanned, eveningView } from '../../core/view/eveningView.ts'
 import { createWalkShow, type WalkerAt } from './walkShow.ts'
-import { EVENING, eveningPace, lightHour, ridesTick } from './walkTime.ts'
+import { EVENING, eveningPace, lightHour, pictureAt, ridesTick, whereNow } from './walkTime.ts'
+import { musicOf } from './eveningMusic.ts'
+import { beatsOf, phraseOf } from '../../core/data/eveningTune.ts'
+import { lastTrain as lastOfTrains, runFor } from '../../core/frontback/coaster.ts'
 import { HALF } from './walkLine.ts'
 import { createWalkPage } from './walkPage.ts'
 import type { Keepsake } from '../app/gameSave.ts'
@@ -88,8 +91,7 @@ import { createLeaveCard } from './leaveCard.ts'
 import { packingOf } from '../../core/frontback/packing.ts'
 import { photograph, pictureIn } from './picture.ts'
 import { createRideHand } from './rideHand.ts'
-import { CABIN_ROUND, LINE, LINE_TUNES } from '../../core/data/gondola.ts'
-import { tuneSeconds } from '../sound/lineVoices.ts'
+import { CABIN_ROUND, LINE } from '../../core/data/gondola.ts'
 import { isRide, rideById } from '../../core/frontback/rides.ts'
 import { lineClock } from '../../core/running/clock.ts'
 import { COASTER } from '../../core/data/coaster.ts'
@@ -191,8 +193,10 @@ const FAR_PEOPLE = 8
 /** Seconds a line of the assistant's chat stands before the next. */
 const CHAT_SECONDS = 7
 
-/** Seconds after all the rockets went up at once at which the photograph is taken, and its size in pixels of the page. */
-const PICTURE_AT = 3.4, KEEPSAKE = { width: 720, height: 450 }
+/** The size in pixels of the page of the last day's photograph. */
+const KEEPSAKE = { width: 720, height: 450 }
+/** How loud the rides are while his animals go round: far off, but for the last of them, which goes for the town. */
+const FAR_OFF = 0.12
 
 /** What goes along when the zoo is left, as it stands: read from the packing list, as the crates are (R329). */
 const closingLine = (park: FbPark): string => { const { gondola, drawings, shipped } = packingOf(park); return CLOSING_LINE(gondola, drawings, shipped) }
@@ -613,8 +617,10 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   const laid = { still: new Group(), moving: new Group() }
   let walkers: readonly WalkerAt[] = []
   let keepsake: Keepsake | null = options.keepsake ?? null
-  /** When the walk's music box plays again, by the page's clock. */
-  let tuneAt = 0
+  /** The phrase of the evening's waltz that plays, and when it is over, by the page's clock. */
+  let phrase = '', phraseTo = 0
+  /** What the rides are heard at: all of it, or by the evening. */
+  let ridesAt = 1
   /** The town on the last train of all, waving. */
   const lastRiders = (ride: number, train: number | null): Walker[] => (train === null ? [] : Array.from({ length: 14 }, (_, k) => rides.seat(ride, train, k)).flatMap((p, k) => (p ? [{ x: p.x, y: p.y, z: p.z, facing: p.facing, variant: k * 5, clip: k % 4 ? ('wave' as const) : ('idle' as const) }] : [])))
   /** Where the last ride is, as last drawn, while it goes. */
@@ -622,7 +628,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   const walkPage = createWalkPage(overlay, { along: (at, step) => screen.goAlong(at, step), goesAlong: () => screen.goesAlong(), pause: () => pause(), click: () => sound?.play('ui.click', 0.6) })
   const over_ = createOverheads(overlay, screen.screenOf, (action) => rides.shelfDid(action, {}))
   const rides = createRideHand({
-    overlay, park: () => faced(parkNow()), face: faceNow, cashM: () => cashOf(run), act: (action) => doAct(action), play: (s, v, more) => sound?.play(s, v, more),
+    overlay, park: () => faced(parkNow()), face: faceNow, cashM: () => cashOf(run), act: (action) => doAct(action), play: (s, v = 1, more) => { if (ridesAt === 1 || (s !== 'line.tune' && (ridesAt > FAR_OFF || s !== 'coaster.chain'))) sound?.play(s, v * ridesAt, more) },
     screenOf: screen.screenOf, pageOf: (x, z) => screen.pageOf(x, z), point: screen.pointer, pointer: () => pointer, look: (x, z) => screen.look(x, z), aside,
     opened() {
       held = null
@@ -1222,29 +1228,35 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     const frac = paused ? 0 : Math.min(1, owed), slow = eveningPace(run) !== null, goes = walk.frame(run, frac, life, screen.half(), poses, lastTrain)
     walkers = goes?.walkers ?? []
     // The last ride of all: the view goes with it.
-    const by = goes?.part === 'ride' && lastTrain ? { x: lastTrain.x - lastTrain.y * Math.sqrt(1.5), z: lastTrain.z - lastTrain.y * Math.sqrt(1.5), half: 40 } : goes?.focus ?? null
-    walkPage.frame(slow && !run.escape ? walkers : [], by, paused, !held && garden.holding() === null && !rides.holding())
+    const by = goes?.part === 'ride' && lastTrain ? { x: lastTrain.x - lastTrain.y * Math.sqrt(1.5), z: lastTrain.z - lastTrain.y * Math.sqrt(1.5), half: 33 } : goes?.focus ?? null
+    walkPage.frame(slow && !run.escape ? walkers : [], by, paused, !held && garden.holding() === null && !rides.holding(), goes !== null && t >= EVENING.over, seconds)
+    ridesAt = !slow ? 1 : goes?.part === 'ride' ? 0.9 : FAR_OFF
     const called = [...animals.called().filter((c) => !goes?.moved.has(`pen:${c.pen}:animal`)), ...walk.called()]
     // Before the people: whoever rides sits where his cabin is now.
     if (!free) rides.putDown()
     const also = rides.frame(slow ? ridesTick(run, frac) : run.tick + (runs(run) && !paused ? Math.min(1, owed) : 0), seconds, screen.half(), screen.metresPerPixel(), !paused && lineClock(run.tick) > lineClock(run.tick - 1))
-    const last = goes?.part === 'ride' ? lastDayNow(run)?.ride ?? null : null, set = last === null ? undefined : rides.trains().find((t) => t.of === last)
-    lastTrain = last === null ? null : rides.seat(last, set ? Number(set.key.split(':')[1]) : 0, 2) ?? lastTrain
+    // Of more trains than one the last to go, from its stand to its stand: the first that ran was gone with half way round, and then another somewhere else (filmed 2026-12-26).
+    const last = goes?.part === 'ride' ? lastDayNow(run)?.ride ?? null : null, track = last === null ? undefined : run.park.coasters?.find((c) => c.id === last), laid_ = track && runFor(track), car = track && laid_ ? lastOfTrains(laid_, track.trains) : 0
+    lastTrain = last === null ? null : rides.seat(last, car, 2) ?? lastTrain
     if (also.still.parent !== laid.still) { laid.still.add(also.still, walk.still); laid.moving.add(also.moving, walk.moving) }
     const both_ = walk.keys(), all = { ...laid, keys: { still: `${also.keys.still}&${both_.still}`, moving: `${also.keys.moving}&${both_.moving}` } }
     const seen = people.frame(run, paused ? 0 : Math.min(1, owed), life, new Set(called.map((c) => c.pen)), goes ? (x, z, y) => y < 4 && goes.off(x, z) < (y > 1 ? HALF + 8 : HALF + 1.5) : undefined)
     pictures(life, called.map((c) => c.pen))
     celebrate(life)
-    // The rockets where they open, and a music box: the waltz while they go round, and what one sings to children as the last of them stands.
-    if (walk.opened().n) { const at = walk.opened(); if (screen.screenOf(at.x, at.z)) sound?.play('sky.rocket', 0.8, { at }) }
-    if (slow && !paused && goes && clock > tuneAt) {
-      const tune = LINE_TUNES.indexOf(goes.part === null ? 'waltz' : 'lullaby')
-      if (goes.part !== 'ride' && goes.part !== 'sky') sound?.play('line.tune', 1, { count: tune })
-      tuneAt = clock + tuneSeconds(tune) + (goes.part === null ? 2.5 : 6)
+    // The rockets as they go up and as they open, near or far; the town; and the evening's waltz, each phrase where its part of the evening is.
+    const goingUp = walk.sent(), opens = walk.opened()
+    if (goingUp.n) sound?.play('sky.rises', 0.8, { at: goingUp })
+    if (opens.n) sound?.play('sky.rocket', Math.min(1.3, 0.7 + opens.n * 0.15), { at: opens })
+    if (walk.cheers() > 0) sound?.play('park.crowd', walk.cheers())
+    const part = slow && !paused && goes ? whereNow(run, frac) : null, plays = part && musicOf(part, RUN_CLOCK.speeds[speed]!, pictureAt(lastDayNow(run)!))
+    if (plays && plays.key !== phrase) {
+      // One that is under way when the game is opened again, or goes on after a pause, waits for the next.
+      if (plays.into < 0.4 && clock > phraseTo - 0.2) { sound?.play('evening.phrase', 1, plays); phraseTo = clock + beatsOf(phraseOf(plays.count).phrase) * plays.beat }
+      phrase = plays.key
     }
     // It calls to the people at its rail, heard while it is on the screen.
     for (const c of called) if (screen.screenOf(c.x, c.z)) sound?.call(penById(park, c.pen)!.species, c.x, c.z)
-    for (const c of animals.cries()) if (screen.screenOf(c.x, c.z)) sound?.cry(penById(park, c.pen)!.species, c.how, c.x, c.z)
+    for (const c of animals.cries()) if (!goes?.moved.has(`pen:${c.pen}:animal`) && screen.screenOf(c.x, c.z)) sound?.cry(penById(park, c.pen)!.species, c.how, c.x, c.z)
     // At a ride's glass (R351): each blow heard where it lands, while that is on the screen.
     for (const k of animals.knocks()) {
       if (!screen.screenOf(k.x, k.z)) continue
@@ -1268,7 +1280,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     garden.card()
     const phase: FbPhase = run.escape ? { kind: 'out', pens: run.escape.case.pens } : run.cut ? { kind: 'end' } : park.over ? { kind: 'build', open: true } : { kind: 'build' }
     screen.draw({
-      park: asTried(park), frame, phase, inspecting, guests: last === null ? seen.guests : [...seen.guests, ...lastRiders(last, set ? Number(set.key.split(':')[1]) : null)], held: free ? held : null, turn, naming: inspecting === null ? null : naming,
+      park: asTried(park), frame, phase, inspecting, guests: last === null ? seen.guests : [...seen.guests, ...lastRiders(last, track ? car : null)], held: free ? held : null, turn, naming: inspecting === null ? null : naming,
       running: { panels: [...hud.panels, ...rides.els, threatens.el, sold.el, leaving.el], dressing: card.isDressing(), holding: rides.holding() || garden.holding() !== null, keepers: seen.keepers, life, arriving: t > GATE_FROM - 40 && t < GATE_TO, poses, cashM: cashOf(run), crossed, shelves: shelvesNow(park), tab, garden: planting, also: all, walking: goes, marks: free ? [...rides.marks(), ...lastDay.way().map((cell) => ({ cell, colour: '#ffb928', opacity: 0.55 })), ...farWay(park).map((cell) => ({ cell, colour: '#ffb928', opacity: 0.75 })), ...(ahead?.cells ?? []).map((cell) => ({ cell, colour: '#8a4b2f', opacity: 0.7 })), ...cuts.map((cell) => ({ cell, colour: '#ed4034', opacity: 0.6 })), ...(tower?.cells ?? []).map((cell) => ({ cell, colour: TOWER_MARK_COLOUR[tower!.tag], opacity: FB_VIEW.towerSpotOpacity })), ...(meant?.marks ?? []), ...farStation().map((cell) => ({ cell, colour: '#ffb928', opacity: 0.85, through: true as const }))] : [], gain, anyWay: turnsItself(), asked: leads && { cells: leads.cells, there() { if (leads.tab) tab = leads.tab; if (leads.pen !== null) { inspecting = leads.pen; rides.close(); garden.putDown() } sound?.play('ui.pick', 0.6) } } },
     }, seconds)
     // The clicked pen's animal: its card, and the window in it (drawn after the frame).
@@ -1333,7 +1345,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     const lamps = lampsNow()
     dusk.frame(goes ? lightHour(run, frac) : hourAt(run.tick + owed), goes ? goes.lit(lightsOf(run.park)) : lamps.length ? litWith(lamps) : lightsOf(run.park), rain, seconds)
     sound?.frame({
-      park, acted, events: news, inside: Math.max(run.parties.reduce((n, p) => n + p.size, 0), slow ? run.today.guests : 0), open: slow || t > GATE_FROM && t < OPEN_TICKS, paused: paused || run.escape !== null, screenAt: screen.screenAt,
+      park, acted, events: news, inside: Math.max(run.parties.reduce((n, p) => n + p.size, 0), slow ? run.today.guests : 0), open: slow || t > GATE_FROM && t < OPEN_TICKS, paused: paused || run.escape !== null, evening: goes !== null && t >= EVENING.away, screenAt: screen.screenAt,
       hand: { held: held ? handKey(held, 'north') : null, turn, hover: held ? hover : null, ok: held && frame.hand ? frame.hand.preview.ok : null, inspecting, line: frame.line, lost: screen.lostOpen() },
     })
     acted = false
@@ -1345,10 +1357,13 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     if (snap) rides.took(snap.id, photograph(stage, (box) => screen.closeUp(snap.at, box)))
     drawn = true
     // The best minute of the town's last day: the last of them in the light, everybody round it, and all the rockets.
-    if (goes && goes.since > PICTURE_AT && !saidOnce.has('keepsake')) {
+    if (goes && goes.since > pictureAt(lastDayNow(run)!) && !saidOnce.has('keepsake')) {
       saidOnce.add('keepsake')
-      keepsake = { url: photograph(stage, (box) => screen.closeUp({ x: goes.focus.x, y: 15, z: goes.focus.z, half: goes.focus.half + 5 }, box, true), KEEPSAKE), says: lastDayPrint(lastDayNow(run)!, run.today.guests) }
+      keepsake = { url: photograph(stage, (box) => screen.closeUp({ x: goes.focus.x, y: 0, z: goes.focus.z, half: goes.focus.half * 0.97 }, box, true), KEEPSAKE), says: lastDayPrint(lastDayNow(run)!, run.today.guests) }
       options.onKeepsake?.(keepsake)
+      walkPage.takes(keepsake)
+      sound?.play('evening.camera')
+      sound?.play('park.crowd', 1)
     }
     const window_ = control ? null : card.window()
     if (window_ && inspecting !== null) screen.closeUp(inspecting, window_)
@@ -1439,7 +1454,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     if (cashOf(run) < 0) once('debt', RUN_FIRST.debt, FB_VIEW.reactSeconds * 2, () => cashOf(run) < 0)
     if (run.tick % DAY_TICKS > GATE_FROM && run.park.pens.length === 1 && run.parties.length > 0) once('gate', RUN_FIRST.gate, FB_VIEW.reactSeconds)
     /** Nobody is speaking or waits to: what has no hurry comes then. In the frame a gondola opened the word on its roof was taken over by the one on its chairs, and never said (seen on the page, 2026-12-24). */
-    const silent = (): boolean => chat.length === 0 && clock >= chatTo && screen.reacting() === null && !screen.speaks() && !hud.slows() && !walkPage.shows()
+    const silent = (): boolean => chat.length === 0 && clock >= chatTo && screen.reacting() === null && !screen.speaks() && !hud.slows() && !walkPage.shows() && !(lastDayNow(run)?.walk.length && ofDay(run.tick) >= EVENING.fetched)
     const chairless = (): boolean => run.park.lines?.some((l) => l.open && l.cabin === 'closed') === true
     // In an afternoon in which nobody asks for anything: something of his own to make, for nothing (R362).
     const bare = betweenAsks(run)?.kind === 'none' && ofDay(run.tick) > OPEN_TICKS / 3 && !saidOnce.has('plate') && silent() ? bareOfPlate(run.park) : null

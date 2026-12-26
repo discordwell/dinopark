@@ -23,7 +23,7 @@ const post = async (...list: Cmd[]): Promise<string> => {
 const ask = async <T,>(js: string): Promise<T> => JSON.parse(/^state: (.*)$/m.exec(await post({ do: 'state', js }))?.[1] ?? 'null') as T
 const marks: Record<string, number> = {}
 const mark = (name: string): void => { marks[name] = tick; console.log(`MARK ${name} ${tick}`); writeFileSync(join(dir, 'marks.json'), JSON.stringify(marks)) }
-const wait = (ticks: number): Cmd => ({ do: 'wait', ticks })
+const wait = (ticks: number): Cmd => ({ do: 'wait', ticks: Math.round(ticks) })
 const click = (on: string, ticks = 16): Cmd => ({ do: 'click', on, ticks })
 const shot = (name: string): Cmd => ({ do: 'shot', name })
 const until = async (js: string, step: number, most: number): Promise<boolean> => { for (let k = 0; k < most; k += step) { if (await ask<boolean>(js)) return true; await post(wait(step)) } console.log(`never: ${js}`); return false }
@@ -74,13 +74,18 @@ await post(shot('town-waits'))
 mark('town-waits')
 await until(`${TICK} >= 791`, 3, 600)
 mark('sets-out')
+// SHOTS=1: pictures along the way, for a sheet; a film needs none.
+const looks = async (from: number, seconds: readonly number[], name: string): Promise<void> => { if (process.env.SHOTS) for (const s of seconds) { const n = from + s * 30 - tick; if (n > 0) await post(wait(n), shot(`${name}${String(s).padStart(3, '0')}`)) } }
+await looks(tick, [2, 5, 10, 18, 26, 36, 46, 56, 66, 76, 86, 96], 'walk')
 await until(`window.__run.walkers().some((w) => w.last && w.is === 'stands')`, 10, 4200)
 mark('stands')
+await looks(tick, [1, 4, 7, 9, 13, 16, 19, 25, 30, 35, 40, 45, 48, 50, 52, 54, 56, 58, 60, 62, 64, 66, 68], 'stands')
 await until(`window.__run.keepsake() !== null`, 5, 3000)
 mark('photograph')
 await until(`!document.querySelector('.overlay.walks')`, 5, 900)
 mark('panels')
-await post(shot('panels'), wait(240))
+await post(shot('panels'), wait(process.env.SHOTS ? 10 : 240))
+if (process.env.SHOTS === 'evening') { await post({ do: 'close' }).catch(() => {}); process.exit(0) }
 mark('night')
 
 // The next morning he leaves, by the button.

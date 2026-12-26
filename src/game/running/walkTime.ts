@@ -9,16 +9,16 @@ import { FLOAT, TENT } from '../../assets/looks/brochure/lastday/index.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import { drawnScale } from '../../core/data/genes.ts'
 import { LAST_DAY, RUN_CLOCK } from '../../core/data/running.ts'
-import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import { SPECIES } from '../../core/data/species.ts'
 import { lastOut, runFor, type TrackRun } from '../../core/frontback/coaster.ts'
 import { coasterById } from '../../core/frontback/coasterRead.ts'
-import { KIND, cellOf, penById, type FbPark } from '../../core/frontback/park.ts'
+import { penById, type FbPark } from '../../core/frontback/park.ts'
 import { DAY_TICKS, OPEN_TICKS, RIDES_TILL, daysAt, hourAt, ofDay, rideTickOf, tickAt } from '../../core/running/clock.ts'
 import { lastDayNow } from '../../core/running/lastDay.ts'
 import type { LastDay, Run, Walks } from '../../core/running/state.ts'
-import { walkWay } from '../../core/running/walkWay.ts'
+import { hiddenAt, walkWay } from '../../core/running/walkWay.ts'
 import { standsOpen } from './eveningCrowd.ts'
+import type { Where } from './eveningMusic.ts'
 import { lampsAlong, townAlong, walkLine, type Stood, type WalkLine } from './walkLine.ts'
 
 const nightTick = (hour: number): number => OPEN_TICKS + ((hour - RUN_CLOCK.night) / (24 - RUN_CLOCK.night + RUN_CLOCK.dawn)) * RUN_CLOCK.nightTicks
@@ -29,7 +29,7 @@ export const EVENING = {
 } as const
 
 /** Metres a second they go at the first speed; and the walk is no shorter or longer than so many seconds, whatever the way. */
-const GOES_BY = 10.5, SECONDS = [45, 95] as const
+const GOES_BY = 8, SECONDS = [45, 105] as const
 /** Metres between two of them, and more before the last. */
 const GAP = 13, LAST_GAP = 26
 /** The tents' mouths, metres from the ends of the way; and how far before the second the last of them stops at the latest. */
@@ -72,6 +72,8 @@ export interface Laid {
   readonly line: WalkLine
   /** Metres along it where the last of them stops. */
   readonly stand: number
+  /** Metres along it where the view waits for them as they go by. */
+  readonly stage: number
   /** The pens it goes past. */
   readonly past: readonly number[]
   readonly town: readonly Stood[]
@@ -82,20 +84,20 @@ export function layOf(park: FbPark, day: Pick<LastDay, 'on'>): Laid | null {
   if (laid && laid.on === day.on && laid.park.kind === park.kind && laid.park.pens === park.pens && laid.park.decor === park.decor) return laid
   const way = walkWay(park)
   if (!way) return null
-  const line = walkLine(park, way), stand = standOf(park, line)
-  return (laid = { park, on: day.on, line, stand, past: way.past, town: townAlong(park, line, stand, TOWN), lamps: lampsAlong(park, line, LAMPS) })
+  const line = walkLine(park, way), stand = standOf(park, line), town = townAlong(park, line, stand, TOWN)
+  return (laid = { park, on: day.on, line, stand, stage: stageOf(park, line, stand, town), past: way.past, town, lamps: lampsAlong(park, line, LAMPS) })
 }
 /**
- * Whether a place of the ground is seen from where the plan is looked at (from the south-east, thirty degrees down): what is so high hides the ground
- * for near twice its height behind it, a house or a ride's station some forty metres, and the tent at the way's end no less.
+ * Whether a place of the ground is seen from where the plan is looked at (from the south-east, thirty degrees down): no house and no ride's station
+ * hides it, nor the tent at the way's end.
  */
 export function isSeen(park: FbPark, line: WalkLine, p: { readonly x: number; readonly z: number }): boolean {
+  if (hiddenAt(park, p.x, p.z) > 0) return false
   const end = line.at(line.long - MOUTH)
-  for (const across of [-9, 0, 9]) for (let d = 9; d <= 42; d += 6) {
-    const x = p.x + (d + across) * Math.SQRT1_2, z = p.z + (d - across) * Math.SQRT1_2, c = cellOf(Math.floor(x / CELL_WORLD_METRES), Math.floor(z / CELL_WORLD_METRES))
-    if (c >= 0 && park.kind[c] === KIND.building) return false
+  for (const across of [-9, 0, 9]) for (let d = 9; d < 30; d += 6) {
+    const x = p.x + (d + across) * Math.SQRT1_2, z = p.z + (d - across) * Math.SQRT1_2
     const on = (x - end.x) * end.ux + (z - end.z) * end.uz, off = Math.abs(-(x - end.x) * end.uz + (z - end.z) * end.ux)
-    if (d < 30 && on > -2 && on < TENT.long + 2 && off < TENT.half + 2) return false
+    if (on > -2 && on < TENT.long + 2 && off < TENT.half + 2) return false
   }
   return true
 }
@@ -110,6 +112,21 @@ function standOf(park: FbPark, line: WalkLine): number {
   }
   return best
 }
+/**
+ * The view waits for them where the way is seen for a good piece before and after, runs straight and toward whoever looks, and has people on both
+ * sides; rather early than late, for the first of them goes there alone.
+ */
+function stageOf(park: FbPark, line: WalkLine, stand: number, town: readonly Stood[]): number {
+  const latest = stand - 60
+  let best = Math.max(MOUTH + 12, Math.min(stand * 0.4, latest)), most = -Infinity
+  for (let s = MOUTH + 48; s <= latest; s += 6) {
+    const a = line.at(s - 40), b = line.at(s + 40), n = town.reduce((k, p) => k + (Math.abs(p.s - s) < 30 ? 1 : 0), 0)
+    let good = 1.5 * (a.ux * b.ux + a.uz * b.uz) + Math.min(1.5, n / 80) - Math.abs(s - 110) / 70
+    for (let d = -48; d <= 48; d += 12) { const p = line.at(s + d); good += (1 - Math.abs(d) / 64) * ((isSeen(park, line, p) ? 1 : -2) + 0.5 * (p.ux + p.uz)) }
+    if (good > most) { most = good; best = s }
+  }
+  return best
+}
 
 /** Metres the whole of it goes from the first nose out of the tent to the last one's stand. */
 const goesM = ({ stand }: Pick<Laid, 'stand'>, of: readonly InLine[]): number => stand + (of.at(-1)?.behind ?? 0)
@@ -120,17 +137,35 @@ export function gone(t: number): number {
   return u < a ? (v * u * u) / (2 * a) : u < 1 - b ? v * (u - a / 2) : 1 - (v * (1 - u) * (1 - u)) / (2 * b)
 }
 /** Metres along the way where the first nose of the line is, and how far through the walk they are, 0 to 1 and on. */
-export const noseAt = (lay: Laid, of: readonly InLine[], t: number): { readonly nose: number; readonly u: number } => { const u = (t - EVENING.sets) / (EVENING.stands - EVENING.sets); return { nose: gone(u) * goesM(lay, of), u } }
+export const noseAt = (lay: Pick<Laid, 'stand'>, of: readonly InLine[], t: number): { readonly nose: number; readonly u: number } => { const u = (t - EVENING.sets) / (EVENING.stands - EVENING.sets); return { nose: gone(u) * goesM(lay, of), u } }
+
+const part = (x: number): number => Math.min(1, Math.max(0, x)), eased = (x: number): number => { const u = part(x); return u * u * (3 - 2 * u) }
+/** The less of two, and `k` metres about where they are alike a bow from the one to the other. */
+const less = (a: number, b: number, k: number): number => { const h = part(0.5 + (b - a) / (2 * k)); return b + (a - b) * h - k * h * (1 - h) }
+/** Half the view's height in metres from which one of them is seen as large as it is, its length a third of the picture. */
+export const closeOn = (w: Pick<InLine, 'long'>): number => 20 + w.long * 0.2
+/**
+ * What the view goes along with while they walk: a place so many metres along the way, and half its height in metres. It comes with the first of them
+ * out of the tent, waits at the stage while they go by, drawing on a little, and goes with the last of them to where it stops, nearer and nearer.
+ */
+export function lineFocus(lay: Pick<Laid, 'stage' | 'stand'>, of: readonly InLine[], t: number): { readonly s: number; readonly half: number } {
+  const { nose, u } = noseAt(lay, of, t), { stage, stand } = lay, a = of[0]!, z = of.at(-1)!, lead = 5 * part((1 - u) * 8), first = nose - a.behind + lead, last = nose - z.behind + lead
+  const by = z.behind > a.behind ? part((first - stage) / (z.behind - a.behind)) : 0, waits = stage + 24 * (by - 0.5)
+  const s = -less(-less(first, waits, 30), -last, 30), near = closeOn(z)
+  return { s: Math.min(stand, Math.max(MOUTH + 8, s)), half: 38 - 5 * eased((s - MOUTH) / (stage - MOUTH)) - (33 - near) * eased((last - stage + 30) / Math.max(30, stand - stage)) }
+}
 
 /** What comes after the walk, in seconds from the last one's stand: it stands alone; the sky; the last ride; and all of it at once. */
 export interface Finale { readonly sky: readonly [number, number] | null; readonly ride: readonly [number, number] | null; readonly all: readonly [number, number]; readonly seconds: number }
-const LAP = [12, 22] as const, ALONE = 6.5
+const LAP = [12, 22] as const, ALONE = 10
+/** Seconds after all of it began at which the photograph is taken: the view has come back to the last of them and drawn off a little, and the sky is full. */
+export const pictureAt = (day: Pick<LastDay, 'sky'>): number => (day.sky.length ? 9 : 5)
 const lapOf = (run: TrackRun | null): number => (run ? Math.min(LAP[1], Math.max(LAP[0], run.ticks / RUN_CLOCK.ticksASecond)) : 15)
 export function finaleOf(park: FbPark, day: Pick<LastDay, 'sky' | 'ride'>): Finale {
   let at = ALONE
   const takes = (seconds: number): readonly [number, number] => { const from = at; at += seconds; return [from, at] }
   const coaster = day.ride === null ? undefined : coasterById(park, day.ride)
-  const sky = day.sky.length ? takes(6 + day.sky.length * 1.4) : null, ride = day.ride === null ? null : takes(lapOf(coaster ? runFor(coaster) : null) + 2), all = takes(day.sky.length ? 9 : 5)
+  const sky = day.sky.length ? takes(7.5 + day.sky.length * 1.4) : null, ride = day.ride === null ? null : takes(lapOf(coaster ? runFor(coaster) : null) + 2), all = takes(pictureAt(day) + 3.5)
   return { sky, ride, all, seconds: at + 1.5 }
 }
 export type Part = 'stands' | 'sky' | 'ride' | 'all'
@@ -149,6 +184,15 @@ export function eveningOf(run: Pick<Run, 'lastDay' | 'park' | 'tick' | 'stage'>)
   const lay = day && t >= EVENING.sets && t < EVENING.over && somebodyGoes(run.park, day) ? layOf(run.park, day) : null
   return day && lay ? { day, lay } : null
 }
+/** Where the evening is in seconds, for its music (eveningMusic.ts); null at any other time. */
+export function whereNow(run: Run, frac: number): Where | null {
+  const now = eveningOf(run)
+  if (!now) return null
+  const t = ofDay(run.tick) + frac, f = finaleAt(run.park, now.day, t)
+  if (!f) { const to = walkSeconds(now.lay, lineUp(run.park, now.day)); return { part: 'walk', at: ((t - EVENING.sets) / (EVENING.stands - EVENING.sets)) * to, from: 0, to } }
+  const { of: { sky, ride, all }, at, part } = f, [from, to] = (part === 'sky' ? sky : part === 'ride' ? ride : part === 'all' ? all : null) ?? [0, (sky ?? ride ?? all)[0]]
+  return { part, at, from, to }
+}
 /** Ticks a second the clock goes at the first speed while they walk and until it is over; null at any other time. */
 export function eveningPace(run: Run): number | null {
   const now = eveningOf(run)
@@ -157,16 +201,18 @@ export function eveningPace(run: Run): number | null {
 }
 
 /**
- * The hour by whose light the evening is drawn: the walk goes from gold to rose, and what comes after stays in the last violet of it, for his
- * animals have colours of their own and by night there are none. Then the night comes down in a moment.
+ * The hour by whose light the evening is drawn: it is gold already as the first of them comes out, rose as the last of them stops, and what comes
+ * after is dark enough for rockets and lamps, but not night. Then the night comes down in a moment. (Filmed 2026-12-26: by the clock's own light
+ * the first half of the walk was as bright as noon, and the rockets opened over ground nearly as bright as they were.)
  */
 export function lightHour(run: Run, frac: number): number {
   const t = ofDay(run.tick) + frac, hour = hourAt(run.tick + frac), day = run.stage === 'closing' ? lastDayNow(run) : null
-  if (!day || t < EVENING.sets || !somebodyGoes(run.park, day)) return hour
-  const { setsOut } = LAST_DAY, late = 20.35, last = 20.75
-  if (t < EVENING.stands) return setsOut + ((t - EVENING.sets) / (EVENING.stands - EVENING.sets)) * (late - setsOut)
-  if (t < EVENING.over) return late + ((t - EVENING.stands) / (EVENING.over - EVENING.stands)) * (last - late)
-  const down = (t - EVENING.over) / 16, now = hour < 12 ? hour + 24 : hour
+  if (!day || t < EVENING.fetched || !somebodyGoes(run.park, day)) return hour
+  const [from] = LAST_DAY.fetched, gold = 19.1, late = 20.3, last = 21.15
+  if (t < EVENING.sets) return from + ((t - EVENING.fetched) / (EVENING.sets - EVENING.fetched)) * (gold - from)
+  if (t < EVENING.stands) return gold + ((t - EVENING.sets) / (EVENING.stands - EVENING.sets)) * (late - gold)
+  if (t < EVENING.over) { const f = finaleAt(run.park, day, t)!; return late + eased((f.at - 1) / (ALONE + 2)) * (last - late) }
+  const down = (t - EVENING.over) / 30, now = hour < 12 ? hour + 24 : hour
   return (last + (now - last) * Math.min(1, down)) % 24
 }
 

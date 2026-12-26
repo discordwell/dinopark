@@ -201,7 +201,7 @@ export const partOf = (sound: string): Part =>
 export type Loud = 'voices' | 'animals' | 'music' | 'rest'
 export const LOUDS: readonly Loud[] = ['voices', 'animals', 'music', 'rest']
 export const loudOf = (sound: string): Loud =>
-  /^(voice|advisor|radio)\.|^(member\.(shout|die)|park\.(gasp|crowd|ambience)|coaster\.scream)$/.test(sound) ? 'voices' : /^(animal|pack|big|sky)\./.test(sound) ? 'animals' : /^(verdict|move|sting)\.|^(line\.(tune|open)|park\.(chime|star|plot))$/.test(sound) ? 'music' : 'rest'
+  /^(voice|advisor|radio)\.|^(member\.(shout|die)|park\.(gasp|crowd|ambience)|coaster\.scream)$/.test(sound) ? 'voices' : /^(animal|pack|big)\.|^sky\.(?!r)/.test(sound) ? 'animals' : /^(verdict|move|sting)\.|^evening\.phrase$|^(line\.(tune|open)|park\.(chime|star|plot))$/.test(sound) ? 'music' : 'rest'
 
 /** `only`: everything goes as it does and one part of it is let through, for a measure; play never asks. */
 export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed: number, only?: Part): Engine {
@@ -863,7 +863,7 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
         aside.connect(node)
         stepsAside[group] = [...stepsAside[group].slice(-3), aside]
       }
-      const s: Strike = { ...animalStrike({ ctx, out: aside ?? node, t: at, rng }, who, cue.cents ?? who?.cents), ...(count !== undefined ? { count } : {}), ...(cue.sound === 'big.call' ? { near: cue.at ? nearOf(heard.metres) : 1 } : {}), ...(cue.sound === 'pack.chitter' ? { near: closenessOf(heard.metres) } : {}), ...(cue.sound === 'hatch.ratchet' || cue.sound === 'clear.siren' ? { near: cue.share ?? 0 } : {}) }
+      const s: Strike = { ...animalStrike({ ctx, out: aside ?? node, t: at, rng }, who, cue.cents ?? who?.cents), ...(count !== undefined ? { count } : {}), ...(cue.beat !== undefined ? { beat: cue.beat } : {}), ...(cue.sound === 'big.call' ? { near: cue.at ? nearOf(heard.metres) : 1 } : {}), ...(cue.sound === 'pack.chitter' ? { near: closenessOf(heard.metres) } : {}), ...(cue.sound === 'hatch.ratchet' || cue.sound === 'clear.siren' ? { near: cue.share ?? 0 } : {}) }
       const own = cue.at === null && (cue.sound === 'step.walk' || cue.sound === 'step.sprint' || cue.sound === 'step.crouch')
       // Sound thirteen: the night's order (NIGHT_ORDER), one meaning at a time.
       if (scene.kind === 'night') holdFor(cue.sound, at, heard.metres, now)

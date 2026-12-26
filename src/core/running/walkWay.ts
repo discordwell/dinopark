@@ -1,8 +1,10 @@
 /**
  * The way his animals go round on the town's last day (lastDay.ts, R382): over his own paths, past as many of his rails as one walk can take in
- * without going over a square twice, and no longer than can be watched. It ends nearer the gate than it began, where the town stands. A pen's
- * platform is across the middle of the square before it, so a square with one is passed on its far side (game/running/walkLine.ts).
+ * without going over a square twice, and no longer than can be watched. The plan is looked at from the south-east (down the picture is east and
+ * south), so it goes where no house and no station stands before it, and rather toward whoever looks than away. A pen's platform is across the
+ * middle of the square before it, so a square with one is passed on its far side (game/running/walkLine.ts).
  */
+import { CELL_WORLD_METRES as M } from '../data/scale.ts'
 import { KIND, N, cellOf, isPath, penEnds, xOf, yOf, inParcel, type FbPark } from '../frontback/park.ts'
 import { gateOf, stepsTo } from './sights.ts'
 
@@ -13,9 +15,21 @@ export interface WalkWay {
   readonly past: readonly number[]
 }
 /** Squares it is long at the most, and at the least: a tent stands at each end, and they have to be seen between the two. */
-const MOST = 22, LEAST = 7
-/** What a rail is worth against a square more of walking. */
-const RAIL = 12
+const MOST = 21, LEAST = 7
+/**
+ * What a rail is worth against a square more of walking; what is lost with a square that is hidden behind a house; and what each square is worth
+ * on which they come toward us, or lost where they go away. (Filmed 2026-12-26: a coaster's station stood before the best part of the way, and
+ * each of them was gone behind its roof for ten seconds.)
+ */
+const RAIL = 12, HIDDEN = 5, TOWARD = 1.2
+
+/** How much of what goes by at a place of the ground stands behind a house or a ride's station, 0 to 1: such a one hides the ground for some forty metres behind it. */
+export function hiddenAt(park: Pick<FbPark, 'kind'>, x: number, z: number): number {
+  const across = [-7, 0, 7]
+  let n = 0
+  for (const a of across) for (let d = 9; d <= 39; d += 6) { const c = cellOf(Math.floor((x + (d + a) * Math.SQRT1_2) / M), Math.floor((z + (d - a) * Math.SQRT1_2) / M)); if (c >= 0 && park.kind[c] === KIND.building) { n++; break } }
+  return n / across.length
+}
 
 const beside = (c: number): number[] => [cellOf(xOf(c), yOf(c) - 1), cellOf(xOf(c) + 1, yOf(c)), cellOf(xOf(c), yOf(c) + 1), cellOf(xOf(c) - 1, yOf(c))].filter((n) => n >= 0)
 
@@ -45,16 +59,19 @@ function findWay(park: FbPark): WalkWay | null {
   }
   const back = (to: number): number[] => { const out: number[] = []; for (let c = to; c >= 0; c = from[c]!) out.push(c); return out.reverse() }
 
+  const hidden = new Map<number, number>()
+  const hides = (c: number): number => { let h = hidden.get(c); if (h === undefined) hidden.set(c, (h = hiddenAt(park, (xOf(c) + 0.5) * M, (yOf(c) + 0.5) * M))); return h }
   let best: { readonly cells: readonly number[]; readonly worth: number } | null = null
-  /** The best stretch of a walk that is no longer than it may be: the most rails, then the longest, then the one that turns least. */
+  /** The best stretch of a walk that is no longer than it may be, gone over the one way or the other: the most rails, seen best, then the longest, then the one that turns least. */
   const weigh = (cells: readonly number[]): void => {
     for (let i = 0, last = Math.max(0, cells.length - MOST); i <= last; i++) {
       const part = cells.slice(i, i + MOST)
-      let rails = 0, bends = 0
-      part.forEach((c, k) => { if (fronts.has(c)) rails++; if (k > 1 && part[k - 2]! - part[k - 1]! !== part[k - 1]! - c) bends++ })
-      // Best of all to end where they came in.
-      const worth = rails * RAIL + part.length - bends * 0.7 + (part[0] === gate || part.at(-1) === gate ? 4 : 0)
-      if (!best || worth > best.worth + 1e-9) best = { cells: part, worth }
+      let rails = 0, bends = 0, behind = 0, toward = 0
+      part.forEach((c, k) => { if (fronts.has(c)) rails++; if (k > 1 && part[k - 2]! - part[k - 1]! !== part[k - 1]! - c) bends++; behind += hides(c); if (k) toward += c > part[k - 1]! ? 1 : -1 })
+      const either = rails * RAIL + part.length - bends * 0.7 - behind * HIDDEN
+      // Rather to end where they came in, or nearer to it.
+      const ends = (from: number, to: number): number => (to === gate ? 4 : home[to]! < home[from]! ? 1.5 : 0), there = either + toward * TOWARD + ends(part[0]!, part.at(-1)!), back_ = either - toward * TOWARD + ends(part.at(-1)!, part[0]!)
+      if (!best || Math.max(there, back_) > best.worth + 1e-9) best = { cells: there >= back_ ? part : [...part].reverse(), worth: Math.max(there, back_) }
     }
   }
   const none: ReadonlySet<number> = new Set()
@@ -71,8 +88,6 @@ function findWay(park: FbPark): WalkWay | null {
   }
   if (!best) return null
   let cells = [...(best as { readonly cells: readonly number[] }).cells]
-  // It ends where the town is.
-  if (home[cells[0]!]! < home[cells.at(-1)!]!) cells.reverse()
   // The tents at its ends stand on no square with a platform: a step more over the path or the grass, or where there is no room the rail is where it begins.
   const grass = (c: number): boolean => c >= 0 && inParcel(park, c) && (on(c) || (park.kind[c] === KIND.free && park.terrain[c] === 'open')) && !cells.includes(c) && !fronts.has(c)
   for (const end of [0, 1] as const) {
