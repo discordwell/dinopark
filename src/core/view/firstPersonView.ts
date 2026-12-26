@@ -2109,8 +2109,9 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     const town = named('town')
     // R355: he is out, and behind him nothing burns: the names over it are the park's.
     const outOfIt = level.road?.town !== undefined && b.leaving !== undefined
+    // Over an area's own gate stand its tall letters (roadView.ts nameOverGate): the lintel under them does not say it again (`beside`; playtest far-7, 2026-12-26: "looks doubled").
     // R222: at a large one's blow the lamps under its lintel go out for an instant with its closed pose.
-    entities.push(entity('way:gate', 'gate.containment', on(way.gate.at), { facing: facingOfYaw(way.gate.facing), clip: (way.gate.open >= 1 || (TOWN_GATE.comes.on && b.hands !== undefined && way.gate.open > 0)) && way.leaving?.dark !== true && way.shutting?.open !== 0 ? 'open' : 'closed', ...(town && !outOfIt ? { variant: placeVariant(town.name) } : {}) }))
+    entities.push(entity('way:gate', 'gate.containment', on(way.gate.at), { facing: facingOfYaw(way.gate.facing), clip: (way.gate.open >= 1 || (TOWN_GATE.comes.on && b.hands !== undefined && way.gate.open > 0)) && way.leaving?.dark !== true && way.shutting?.open !== 0 ? 'open' : 'closed', ...(town && !outOfIt ? { variant: placeVariant(town.name, { beside: level.onward === true }) } : {}) }))
     // R222 (GATE_LEAVE): out through it, its two leaves slide shut behind you and give at the blow: each its own entity, for the art's
     // two poses stand still. The gate keeps its open pose, whose lamps under the lintel light them.
     // R335: and as they part before you.
