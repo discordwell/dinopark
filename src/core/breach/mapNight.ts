@@ -551,9 +551,9 @@ function standsLost(b: BreachState, night: MapNight): boolean {
   return since(night.armedAt) >= LESSON.againAfterSeconds && since(about.since) >= LESSON.lostSeconds && nothingAfterHim(b)
 }
 
-/** Whether no pair is on to him, and nothing has just had hold of him. */
+/** Whether no pair is on to him, and nothing has just had hold of him. A pair of which none is left is on to nobody: shot as it came, its mind stands at that for the rest of the leg (2026-12-26). */
 export const nothingAfterHim = (b: BreachState): boolean =>
-  (b.prowl ?? []).every((m) => m.knows === 'unaware' || m.knows === 'guarding' || m.knows === 'givingUp') && (b.hurt === undefined || b.hurt === null || ((b.tick as number) - (b.hurt.at as number)) * TICK_SECONDS > 6)
+  (b.prowl ?? []).every((m) => m.knows === 'unaware' || m.knows === 'guarding' || m.knows === 'givingUp' || b.actors.every((a) => a.pack !== m.pack || a.mode === 'dead')) && (b.hurt === undefined || b.hurt === null || ((b.tick as number) - (b.hurt.at as number)) * TICK_SECONDS > 6)
 
 /**
  * One tick of the map's night after the rest of the tick: the bearings, the map up and down, the click that shows the

@@ -11,6 +11,7 @@ import { advanceBreach } from '../acts/breach.ts'
 import { gateFrame } from '../breach/gateWay.ts'
 import { inTheRoom, tunnelLegs } from '../breach/roomPlace.ts'
 import { endingCard } from '../breach/ending.ts'
+import { nothingAfterHim } from '../breach/mapNight.ts'
 import { withOneNight } from '../breach/oneNight.ts'
 import { encodeIsle, openIsle } from '../keep/isleKeep.ts'
 import { encodeNight, journeyIn, openNight } from '../keep/nightKeep.ts'
@@ -29,7 +30,7 @@ import { shutOff } from '../breach/wayThrough.ts'
 import { ROAD_GROUND } from './roadLies.ts'
 import { goalsOf, startJourney } from './areas.ts'
 import { legOver, veilOf } from './clock.ts'
-import { cutJourney, headedFor, layingOf, layLeg, nextLeg } from './legs.ts'
+import { cutJourney, headedFor, layingOf, layLeg, legAfter, nextLeg } from './legs.ts'
 import { morningsOf } from './morning.ts'
 import { findsOf, metFor } from './finds.ts'
 import { FINDS } from '../data/journey.ts'
@@ -246,6 +247,15 @@ describe('the night across the island', () => {
     expect([about(at) > 0, about(act)], 'as its note stands').toEqual([true, 0])
     expect(about(step({ ...act, breach: nightLost(act.breach, act.level) })), 'begun again').toBe(0)
     expect(about(openNight(encodeNight(act, 0), { ...at, ground: 'another' })!), 'opened on other ground').toBe(0)
+  }, 60_000)
+
+  // A scripted night of the one who hides, seed 2: the pair he had shot as it came was "coming" for the rest of the leg, and all that waits for quiet waited for ever.
+  it('has nobody after him once the pair that came is shot: he hears those that went to the town again', () => {
+    const { areas } = landing.journey!, at = layLeg(isle, legAfter(isle, { ...landing.journey!, seen: areas, done: areas, leg: { kind: 'area', area: areas.at(-1)! } }, 'road'))
+    const pair = at.breach.prowl![0]!.pack, shot = (dead: boolean): BreachAct => ({ ...at, breach: { ...at.breach, prowl: at.breach.prowl!.map((m) => (m.pack === pair ? { ...m, knows: 'coming' as const } : m)), actors: at.breach.actors.map((a) => (a.pack === pair && dead ? { ...a, mode: 'dead' as const } : a)) } })
+    const heard = (act: BreachAct): boolean => { for (let i = 0; i < 30 * TICK_HZ; i++) { act = step(act); if (breachView(act, []).moments!.some((m) => m.key.startsWith('tide:call'))) return true } return false }
+    expect(nothingAfterHim(shot(false).breach), 'while it lives and comes').toBe(false)
+    expect(heard(shot(true))).toBe(true)
   }, 60_000)
 
   it('leads into the area he chose, later and worse, and from the last of them to the town with the opening\'s animal', () => {
