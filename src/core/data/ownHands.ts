@@ -73,6 +73,13 @@ export const LOOK_IN = {
 } as const
 
 /**
+ * R381 (playtest day-3, 2026-12-26: two cartridges lay half a night in his coat and the revolver clicked six times in two fights, "no word ever told me"): rounds taken up
+ * with nothing near him go straight into a revolver that is empty, by his own hands. Whatever he wants his hands or his legs for comes first, and so does what comes near; they
+ * go back to it after so many seconds of neither, as long as it is empty. Undo: `againSeconds` Infinity and `on` false.
+ */
+export const FILLS = { on: true as boolean, againSeconds: 1.5 } as const
+
+/**
  * R271: at the guard post the gun lies on the counter with its cylinder out and its six rounds beside it, and taking it up is seen once, in
  * your own hands: brought up open, a round into each chamber, shut, the sights to the eye and down again. So a player has seen that it opens,
  * that it holds six and that it can be raised, and nothing is written. Quicker than you load it afterwards (LOOK_IN.roundSeconds): there

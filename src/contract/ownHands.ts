@@ -123,6 +123,8 @@ export interface HandsState {
   readonly pressed?: true
   /** What the left hand does at the open cylinder and for how many seconds. Absent: nothing. */
   readonly loading?: { readonly of: 'cases' | 'round'; readonly seconds: number }
+  /** R381: what he took up goes into his empty revolver by itself: at it from tick `from` on, and the gun he had in hand before (`back`) comes up again after it (breach/ownHands.ts fillsOn). Absent: nothing to do. */
+  readonly fills?: { readonly from: number; readonly back: Gun }
   /** The guns changing hands: ticks into it, and the gun coming up. Absent: not. */
   readonly swap?: { readonly ticks: number; readonly to: Gun }
   /** The loose rounds of the world already taken, by id (`BreachLevel.loose`). */
