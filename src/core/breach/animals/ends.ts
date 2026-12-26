@@ -194,8 +194,9 @@ function goesOn(level: BreachLevel, m: PairMind, now: EndNow): Order | null {
       const him = hisPlace(level, m, now)
       // He has gone on meanwhile: after him, at a walk.
       if (e.until === undefined && distance(him, lead.at) > K.comesMetres + 1.6) return next < K.tries ? upToHim(level, lead, mate, him) : null
-      if (e.until === undefined) { now.say(lead, 'contact'); return stand(['looks', 'looks'], tick, K.looksSeconds) }
-      if (e.does[0] === 'looks') { now.say(lead, 'sniff'); return stand(['sniffs', 'looks'], tick, K.sniffsSeconds) }
+      // Its head up and still: 'looks' is drawn as one that looks down at a hatch.
+      if (e.until === undefined) { now.say(lead, 'contact'); return stand(['listens', 'listens'], tick, K.looksSeconds) }
+      if (e.does[0] === 'listens') { now.say(lead, 'sniff'); return stand(['sniffs', 'looks'], tick, K.sniffsSeconds) }
       now.say(lead, 'contact')
       return null
     }
@@ -293,6 +294,6 @@ export function endOn(level: BreachLevel, a: Actor, mind: PairMind, tick: Tick, 
   }
   const into = ((tick as number) - (e.since as number)) / TICK_HZ, look = yawOf(a.at, e.from)
   // Standing it looks out and to either side, as on its round; let down it lies as it was.
-  const face = does === 'lies' || does === 'calls' ? a.facing : does === 'listens' ? look + [0, 0.8, 0, -0.8][Math.floor(into / 2.4 + i) % 4]! : does === 'sniffs' ? look + (into % 1.6 < 0.8 ? 0.4 : -0.4) : look
+  const face = does === 'lies' || does === 'calls' ? a.facing : does === 'listens' && e.how === 'greets' ? look : does === 'listens' ? look + [0, 0.8, 0, -0.8][Math.floor(into / 2.4 + i) % 4]! : does === 'sniffs' ? look + (into % 1.6 < 0.8 ? 0.4 : -0.4) : look
   return inMode({ ...a, facing: turn(a.facing, face) }, { does, since: was?.does === does ? was.since : tick, stage: e.leg })
 }
