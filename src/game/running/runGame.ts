@@ -1553,7 +1553,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   let raf = 0
   let last = performance.now()
   const loop = (now: number): void => {
-    const dt = Math.min(0.1, (now - last) / 1000)
+    // Never back: the first frame bears the time from before the game was opened, and after a long opening the clock stood for as long as that had taken (2026-12-26).
+    const dt = Math.max(0, Math.min(0.1, (now - last) / 1000))
     last = now
     if (!over) advance(dt)
     if (!over) raf = requestAnimationFrame(loop)
