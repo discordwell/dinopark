@@ -31,6 +31,7 @@ import { animalAt, onScreen } from './heard.ts'
 import type { HeardAnimal, SoundScene } from './scene.ts'
 import { bentBy, filter, gain, noise, seeded, struckNow, type Strike } from './synth.ts'
 import { createTune, type Tune } from './tune.ts'
+import { createTells } from './tells.ts'
 import { createSpeech } from './speech.ts'
 import { SPEECH_SOUND } from '../../core/data/speech.ts'
 import { EARS_RING } from '../../core/data/ownHands.ts'
@@ -399,12 +400,10 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
   const roused = new Map<number, number>()
   /** Sound fifteen: a pack mate's answer, scheduled by a cue, reported with the next update's starts (op=heard lists every animal sound). */
   const answered: HeldStart[] = []
-  /** Round three: the animals crouched to leap last frame, so each crouch tells once. */
-  let crouched = new Set<string>()
+  /** Round three: each crouch to a leap tells, as long as it lasts (tells.ts). */
+  const tells = createTells<string>()
   /** Round six: the packs (by voice) a job's horn had called last frame, so each answers its blast once. */
   let called = new Set<number>()
-  /** Round three: until when each pack (by its voice) is telling: a pack crouching together tells once. */
-  const telling = new Map<number, number>()
   /** A strike for an animal's sound: in its own voice and its pack's (a bend on every oscillator) and what stirred it. */
   const animalStrike = (s: Strike, who: HeardAnimal | null, cents = who?.cents ?? 0): Strike => {
     const own = cents ? { ...s, cents, bend: bentBy(ctx, s.t, cents) } : s
@@ -603,21 +602,16 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
           night?.update(scene, now, until)
           // Round three: a raptor crouched to leap tells, once, where it crouches.
           {
-            const now2 = new Set<string>()
-            for (const a of scene.animals) {
-              if (!a.crouching || !a.key) continue
-              now2.add(a.key)
-              if (crouched.has(a.key)) continue
-              const pack = a.voice ?? -1
-              if (now < (telling.get(pack) ?? -Infinity)) continue
-              telling.set(pack, now + PACK_VOICE.tell.seconds)
+            const coiled = scene.animals.flatMap((a) => (a.crouching && a.key ? [{ key: a.key, left: a.coiled ?? PACK_VOICE.tell.seconds, a }] : []))
+            for (const { key, seconds } of tells.heard(coiled, now)) {
+              const { a } = coiled.find((c) => c.key === key)!
               const cue: SoundCue = { sound: 'animal.hiss', at: { x: a.at.x, y: 0, z: a.at.z }, volume: 2 }
-              const { node, heard } = place(cue)
-              tellOf(animalStrike({ ctx, out: node, t: now, rng }, a), a.kind)
-              holdFor('animal.tell', now, heard.metres, now)
-              started.push({ ...heldAt('animal.tell', heard), ...(a.key ? { who: a.key } : {}) })
+              // Over the ringing his own shot leaves in his ears (EARS_RING), and his breath gives way to it to its end.
+              const { node, heard } = place(cue, top)
+              tellOf(animalStrike({ ctx, out: node, t: now, rng }, a), a.kind, seconds)
+              for (let at = 0; at < seconds; at += 1) holdFor('animal.tell', now + at, heard.metres, now)
+              started.push({ ...heldAt('animal.tell', heard), who: key })
             }
-            crouched = now2
           }
           // Round six (05 rule 6): a pack a job's horn has just called answers the blast from its animal nearest you,
           // once the blast has stopped, so the answers count the packs coming and say where each is.

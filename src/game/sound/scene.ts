@@ -57,6 +57,8 @@ export interface HeardAnimal {
   readonly prowls?: 'about' | 'round'
   /** Round three: crouched to leap (FODDER.crouchSeconds), the last moment before it strikes. */
   readonly crouching?: boolean
+  /** The seconds it still will (Actor.timer): its warning lasts as long, and its snap is the spring (tells.ts). */
+  readonly coiled?: number
   /** Round six (05 rule 6): its pack called by a job's horn (attention by 'relay'), awake or not before it. */
   readonly called?: boolean
   /** Sound seven (05 rule 3, Addendum 15): a large animal a man's shot stunned, the seconds until it is on its feet (the rules' clock). */
@@ -466,7 +468,7 @@ function actorHeard(a: Actor, attention: ActorAttention | undefined, tick: numbe
     key: `actor:${a.id}`,
     voice: voiceOf(a.pack === null ? 1000 + a.id : a.pack),
     ...(stirred ? { stirred } : {}),
-    ...(a.mode === 'crouch' ? { crouching: true } : {}),
+    ...(a.mode === 'crouch' ? { crouching: true, coiled: a.timer } : {}),
     ...(attention?.by === 'relay' && attention.state !== 'ignoring' ? { called: true } : {}),
     ...(a.mode === 'stunned' ? { stunned: a.timer } : {}),
     ...(a.pack === null ? { alone: true as const } : {}),

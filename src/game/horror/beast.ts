@@ -182,9 +182,6 @@ const ITS_OWN = /^(idle|walk|eat|run)$/
 /** It has seen you standing this near, metres, and keeps an eye on you. */
 const EYES_YOU = 13
 
-/** R385: how high a forefoot goes up over him, metres. */
-const STAMP = 1.35
-
 const v = Array.from({ length: 24 }, () => new T.Vector3())
 const q = Array.from({ length: 10 }, () => new T.Quaternion())
 const m = new T.Matrix4()
@@ -292,6 +289,11 @@ export function poseBeast(body: Body<Beast>, bones: readonly T.Bone[], held: Car
   if (f > 0) {
     hip.lerp(puppet.hip, f)
     trunk.slerp(puppet.trunk, f)
+  }
+  if (e.over?.foot !== undefined && e.over.foot.rears > 0) {
+    // R385: up on its hind legs over him.
+    trunk.premultiply(q[9]!.setFromEuler(euler.set(-e.over.foot.rears, 0, 0)))
+    hip.y += 0.1 * h * Math.sin(e.over.foot.rears)
   }
 
   // ---- the head
@@ -408,10 +410,14 @@ export function poseBeast(body: Body<Beast>, bones: readonly T.Bone[], held: Car
   // ---- the legs, from the hip to where each foot is
   held.hooves.forEach((ft, i) => {
     // R385: this one comes down on him.
-    if (i === 3 && e.over?.foot !== undefined) {
-      const { at: on, up: high } = e.over.foot
-      ft.at.set(on.x, on.y + STAMP * high, on.z)
-      Object.assign(ft, { yaw, swinging: false, t: 1, lift: 0 })
+    const stamps = e.over?.foot
+    if (i > 1 && stamps !== undefined) {
+      // From where it stands under a body that rears: the one goes out over him, the other hangs.
+      const from = v[21]!.set((i % 2 ? 1 : -1) * build.front.x, 0, build.front.z).applyMatrix4(root.matrixWorld)
+      if (i === 3) ft.at.set(from.x + (stamps.at.x - from.x) * stamps.out, stamps.at.y + stamps.up, from.z + (stamps.at.z - from.z) * stamps.out)
+      else ft.at.set(from.x, root.position.y + 2.2 * h * scale * Math.sin(stamps.rears) * 0.4, from.z)
+      Object.assign(ft, { yaw, swinging: false, t: 1, lift: i === 3 ? Math.min(1, stamps.up) * 0.6 : 0.4 * Math.min(1, 2 * stamps.rears) })
+      ft.at.y -= 0.13 * h * scale * ft.lift
     }
     const leg = i < 2 ? build.rear : build.front
     const { a, b, sole } = lengths(leg)

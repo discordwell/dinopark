@@ -62,12 +62,13 @@ function overHim(e: EntityView, taken: TakenView, you: Vec3, t: number): { reado
   const own = { ...e, facing, clip: 'idle' as const, clipTime: e.clipTime + t }
   delete (own as { lies?: number }).lies
   if (taken.way === 'great') {
-    const kind = e.asset === 'animal.apex' ? 'tyrannosaurus' : (e.asset.slice('animal.'.length) as Exclude<keyof typeof FOOT_ON_HIM.stands, 'tyrannosaurus'>)
-    const i = Math.max(1, FOOT_ON_HIM.lift.findIndex((p) => p.t >= t)), [a, b] = [FOOT_ON_HIM.lift[i - 1]!, FOOT_ON_HIM.lift[i]!], k = clamp((t - a.t) / (b.t - a.t))
-    const up = mix(a.up, b.up, b.up === 0 ? k * k : smooth(k)), on = { ...plus(taken.head, u, FOOT_ON_HIM.onto), y: taken.head.y }
-    const over = { ...headAt(plus(plus(lies, u, 1.6), high, 2.6), lies, v3(-u.x, 0, -u.z), 1, 0.8, 0, 0, 0.6), foot: { at: on, up } }
-    // What he looks at is the foot, and the great body over it.
-    return { e: { ...own, at: stand(FOOT_ON_HIM.stands[kind] ?? 2), over }, at: plus(plus(lies, u, 0.55), high, 1.5) }
+    const kind = e.asset === 'animal.apex' ? 'tyrannosaurus' : (e.asset.slice('animal.'.length) as Exclude<keyof typeof FOOT_ON_HIM.kinds, 'tyrannosaurus'>)
+    const of = FOOT_ON_HIM.kinds[kind] ?? FOOT_ON_HIM.kinds.triceratops, path = FOOT_ON_HIM.path, i = Math.max(1, path.findIndex((p) => p.t >= t)), last = t >= path.at(-1)!.t
+    const [a, b] = last ? [path.at(-1)!, path.at(-1)!] : [path[i - 1]!, path[i]!], share = last ? 1 : clamp((t - a.t) / (b.t - a.t)), k = b === path.at(-1) ? share * share : smooth(share)
+    const foot = { at: { ...plus(taken.head, u, FOOT_ON_HIM.onto), y: taken.head.y }, up: of.lift * mix(a.up, b.up, k), out: mix(a.out, b.out, k), rears: of.rears * mix(a.rears, b.rears, k) }
+    // It looks down at him over it.
+    const over = { ...headAt(plus(plus(lies, u, 0.4), high, of.looks + 1), lies, v3(-u.x, 0, -u.z), 1, 1, 0, 0.12, 0), foot }
+    return { e: { ...own, at: stand(mix(of.far, of.near, mix(a.near, b.near, k))), over }, at: plus(plus(lies, u, 0.5), high, of.looks) }
   }
   const of = OVER_HIM[taken.way], small = e.asset === 'animal.compy', size = small ? 0.34 : 1, p = along(of.path, t)
   const place = plus(plus(plus(lies, u, p.out * size), high, p.up * size), aside, p.side * size)
@@ -89,13 +90,13 @@ export function takenView(from: FirstPersonView, taken: TakenView, t: number): F
   const lies = v3(taken.head.x, taken.seat ? from.camera.at.y - SEAT.down : taken.head.y + L.eye, taken.head.z)
   const over = overHim(had, taken, lies, Math.max(t, start))
   const camera = eyeAt(from.camera, taken, t, over.at)
+  // No blood: the red at the edges of a wound goes with the blow, and leaves the picture to what stands over him.
   const { hurt: _hurt, struck: _struck, flights: _flights, breathing: _breathing, ...rest } = from
   const others = (e: EntityView): EntityView => (e.asset.startsWith('animal.') && e.clip !== null && GOING.test(e.clip) ? { ...e, clip: 'idle' } : e.clip === null ? e : { ...e, clipTime: e.clipTime + t })
   const prowls = from.prowls === undefined ? undefined : Object.fromEntries(Object.entries(from.prowls).filter(([key]) => key !== taken.by))
   return {
     ...rest,
     ...(prowls === undefined ? {} : { prowls }),
-    ...(from.hurt === undefined ? {} : { hurt: { seconds: from.hurt.seconds + t, near: true as const } }),
     camera,
     entities: from.entities.map((e) => (e.key !== taken.by ? others(e) : t < start ? { ...e, clipTime: e.clipTime + t } : over.e)),
     ...(from.hands === undefined ? {} : { hands: handsAt(from.hands, taken, over.e, t) }),

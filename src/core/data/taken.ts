@@ -15,7 +15,7 @@ export const TAKEN = {
   /** In the seat of a jeep he is thrown across it, no farther than there is room. */
   seat: { down: 0.34, aside: 0.32 },
   /** The gun is out of his hand by now; his empty one comes up against it from here, and is no use. */
-  hand: { drops: 0.12, up: 0.95, gone: 1.72 },
+  hand: { drops: 0.12, up: 0.9, gone: 1.45 },
 } as const
 
 /**
@@ -40,34 +40,41 @@ export const OVER_HIM = {
       { t: 2, out: 0.14, up: 0.2, side: 0, bend: 1, face: 1, gape: 1.05, cock: 0 },
     ],
   },
-  /** The frilled one: from high up, both eyes on him, its blades against the sky; it comes down slowly, stops, and is on him. */
+  /** The frilled one: from high up and from the side, its two blades and its collar against the sky; it takes its time, turns both eyes on him, draws back with its mouth open, and is on him. */
   frill: {
-    stands: 1.95,
+    stands: 1.9,
     from: 0.3,
     path: [
-      { t: 0.3, out: 1.2, up: 2.1, side: 0.2, bend: 0, face: 1, gape: 0, cock: 0 },
-      { t: 0.95, out: 0.62, up: 1.42, side: 0.05, bend: 0.45, face: 1, gape: 0.04, cock: 0 },
-      { t: 1.3, out: 0.5, up: 1.12, side: 0, bend: 0.65, face: 1, gape: 0.12, cock: 0.26 },
-      { t: 1.6, out: 0.48, up: 1.04, side: 0, bend: 0.7, face: 1, gape: 0.3, cock: 0.3 },
-      { t: 2, out: 0.16, up: 0.24, side: 0, bend: 1, face: 1, gape: 1.1, cock: 0 },
+      { t: 0.3, out: 1, up: 1.75, side: 0.5, bend: 0, face: 0.5, gape: 0, cock: 0 },
+      { t: 0.86, out: 0.62, up: 1.08, side: 0.2, bend: 0.5, face: 0.28, gape: 0.03, cock: 0 },
+      { t: 1.2, out: 0.5, up: 0.86, side: 0.14, bend: 0.65, face: 0.24, gape: 0.05, cock: 0.22 },
+      { t: 1.46, out: 0.52, up: 0.86, side: 0.04, bend: 0.7, face: 1, gape: 0.16, cock: 0.12 },
+      { t: 1.7, out: 0.66, up: 1.02, side: 0, bend: 0.65, face: 1, gape: 0.75, cock: 0 },
+      { t: 2, out: 0.16, up: 0.22, side: 0, bend: 1, face: 1, gape: 1.1, cock: 0 },
     ],
   },
 } as const satisfies Readonly<Record<string, OverHim>>
 
 /**
- * A great one shoves him over and a foot comes down. `stands` as above, by its kind, to its hips; `foot`: which of its feet (as its rig counts
- * them); its lift, 0 on him to 1 as high as it takes it, over time.
+ * A great one shoves him over and a foot comes down. Over time: how high the foot is (0 on him to 1 as high as it goes), how far out over him it has
+ * come from where it stood, how far the forequarters are up, and how far its hips are from his eye, toward his feet, as shares between the kind's
+ * `far` and `near`: it comes down with all of it. `lift`: as high as the foot goes; `rears`: how steep four legs' back goes; both by the kind.
  */
 export const FOOT_ON_HIM = {
-  stands: { tyrannosaurus: 0.9, triceratops: 2.1, stegosaurus: 2.1, diplodocus: 3 },
+  kinds: {
+    tyrannosaurus: { far: 3.3, near: 1.7, lift: 2.1, rears: 0, looks: 2.9 },
+    triceratops: { far: 2.75, near: 1.45, lift: 1.35, rears: 0.5, looks: 1.9 },
+    stegosaurus: { far: 2.75, near: 1.6, lift: 1.15, rears: 0.5, looks: 1.7 },
+    diplodocus: { far: 4.1, near: 2.3, lift: 1.9, rears: 0.34, looks: 2.6 },
+  },
   /** Of him that the foot comes down on: from his eye toward his feet. */
   onto: 0.05,
-  lift: [
-    { t: 0.35, up: 0 },
-    { t: 0.55, up: 0.1 },
-    { t: 1.15, up: 1 },
-    { t: 1.5, up: 0.96 },
-    { t: 2, up: 0 },
+  path: [
+    { t: 0.3, up: 0, out: 0, near: 0, rears: 0 },
+    { t: 0.6, up: 0.12, out: 0.05, near: 0, rears: 0.25 },
+    { t: 1.15, up: 1, out: 0.9, near: 0.12, rears: 1 },
+    { t: 1.5, up: 1, out: 1, near: 0.16, rears: 0.95 },
+    { t: 2, up: 0, out: 1, near: 1, rears: 0 },
   ],
 } as const
 

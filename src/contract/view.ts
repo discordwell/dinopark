@@ -76,8 +76,8 @@ export interface OverView {
   readonly gape: number
   /** 0 standing upright to 1 bent down on him. */
   readonly bend: number
-  /** A great one's: the foot that comes down, where, and how far it is still up, 0 to 1. */
-  readonly foot?: { readonly at: Vec3; readonly up: number }
+  /** A great one's: the foot that comes down: where, how high over that it is, metres, and how far out it has come from where it stood, 0 to 1; how steep its back goes up before, radians. */
+  readonly foot?: { readonly at: Vec3; readonly up: number; readonly out: number; readonly rears: number }
 }
 
 /** R385: he is taken: by whom, and where the blow throws him (src/core/breach/taken.ts). World metres. */
