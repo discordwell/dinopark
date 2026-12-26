@@ -33,6 +33,7 @@ import { nobodyHeard } from '../breach/sirens.ts'
 import { opensFor, trembles } from '../breach/felt.ts'
 import { isStair, STAIR_HIGH } from '../land/stair.ts'
 import { FELT } from '../data/felt.ts'
+import { knowsOfOne } from '../breach/aid.ts'
 import { feltMoments } from './feltView.ts'
 import { tideEntities, tideMoments } from './tideView.ts'
 import { SIREN } from '../data/sirens.ts'
@@ -2369,7 +2370,8 @@ function hurtOf(b: BreachState): Pick<FirstPersonView, 'hurt'> {
   const told = (b as BreachState & { readonly hurtTold?: number }).hurtTold
   if (hurt === undefined) return {}
   const seconds = Math.max(0, (b.tick - hurt.at) / TICK_HZ)
-  return { hurt: told === hurt.at ? { seconds, toldSeconds: seconds } : { seconds } }
+  const near = b.hands !== undefined && knowsOfOne(b) ? { near: true as const } : {}
+  return { hurt: told === hurt.at ? { seconds, toldSeconds: seconds, ...near } : { seconds, ...near } }
 }
 
 /**

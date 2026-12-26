@@ -91,7 +91,7 @@ export function createBareHud(overlay: HTMLElement): Hud {
       show(el.hurt, rim !== null)
       if (rim) {
         const b = bloodOf(Math.max(1, Math.round((NIGHT_PRINT.rows * root.clientWidth) / Math.max(1, root.clientHeight))))
-        if (b.drawing.step({ seconds: rim.seconds, reducedMotion: still(), ...(rim.mend === undefined ? {} : { mend: rim.mend }) })) b.ctx.putImageData(b.pixels, 0, 0)
+        if (b.drawing.step({ seconds: rim.seconds, near: view.hurt?.near === true, passed: frameSeconds, reducedMotion: still(), ...(rim.mend === undefined ? {} : { mend: rim.mend }) })) b.ctx.putImageData(b.pixels, 0, 0)
         const opacity = rim.opacity.toFixed(2)
         if (el.hurt.style.opacity !== opacity) el.hurt.style.opacity = opacity
       }

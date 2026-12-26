@@ -15,11 +15,17 @@ const STRONG = 9
 const DRAWS = 4
 /** Drawn back, its haze is only so far in from the edge, in shares of its depth (R372: a wound lasts till he has seen to it, for minutes). */
 const EDGE = [0.06, 0.34] as const
+/** R377 (far-6, 227: "fear for five minutes and a nuisance after that"): after so long, over so long, only a thin edge of it is left; it comes back as it was, with his heart, while he knows of something near him. */
+const THINS = [120, 128] as const
+const THIN = { edge: [0, 0.16], reach: 0.42, strength: 0.4 } as const
+/** How quickly it is back, and how slowly it goes again, seconds. */
+const COMES = 0.9
+const GOES = 5
 
 export interface HurtVeins {
   readonly rgba: Uint8ClampedArray<ArrayBuffer>
-  /** Draws the frame: `seconds` since the blow, `mend` seconds into its going. True when it is another picture than the last. */
-  step(frame: { readonly seconds: number; readonly mend?: number; readonly reducedMotion: boolean }): boolean
+  /** Draws the frame, `passed` seconds after the last: `seconds` since the blow, `near`: he knows of something by him, `mend` seconds into its going. True when it is another picture than the last. */
+  step(frame: { readonly seconds: number; readonly near?: boolean; readonly passed?: number; readonly mend?: number; readonly reducedMotion: boolean }): boolean
 }
 
 const smooth = (a: number, b: number, x: number): number => {
@@ -100,9 +106,13 @@ export function createHurtVeins(width: number, height: number): HurtVeins {
 
   const rgba = new Uint8ClampedArray(new ArrayBuffer(n * 4))
   let drawn = ''
+  /** How far it has come back for what is near him, 0 to 1. */
+  let roused = 0
   return {
     rgba,
-    step({ seconds, mend, reducedMotion }) {
+    step({ seconds, near, passed = 0, mend, reducedMotion }) {
+      roused = near === true ? Math.min(1, roused + passed / COMES) : Math.max(0, roused - passed / GOES)
+      const thin = smooth(THINS[0], THINS[1], seconds) * (1 - smooth(0, 1, roused))
       const going = mend === undefined ? 1 : 1 - smooth(0, MEND, mend)
       const phase = (seconds / PERIOD) % 1
       // Lub, and a smaller dub; stopped half full for whoever asks for less motion.
@@ -110,13 +120,14 @@ export function createHurtVeins(width: number, height: number): HurtVeins {
       const blow = Math.exp(-seconds * 2.2)
       // R371 (far-5, 155: "dramatic for ten seconds, then in the way"): then it draws back to the very edge, and beats there until he is mended.
       const back = smooth(STRONG, STRONG + DRAWS, seconds)
-      const reach = (0.74 + 0.2 * beat + 0.4 * blow) * going * (1 - 0.66 * back)
-      const strength = (0.78 + 0.16 * beat + 0.1 * blow) * going * (1 - 0.12 * back)
-      const key = `${Math.round(reach * 40)}|${Math.round(strength * 40)}|${Math.round(back * 30)}`
+      const reach = (0.74 + 0.2 * beat + 0.4 * blow) * going * (1 - 0.66 * back) * (1 - THIN.reach * thin)
+      const strength = (0.78 + 0.16 * beat + 0.1 * blow) * going * (1 - 0.12 * back) * (1 - THIN.strength * thin)
+      const [from, to] = [EDGE[0] + (THIN.edge[0] - EDGE[0]) * thin, EDGE[1] + (THIN.edge[1] - EDGE[1]) * thin]
+      const key = `${Math.round(reach * 40)}|${Math.round(strength * 40)}|${Math.round(back * 30)}|${Math.round(thin * 30)}`
       if (key === drawn) return false
       drawn = key
       for (let i = 0; i < n; i++) {
-        const h = haze[i]! * strength * (1 - smooth(0.72, 1.12, deep[i]! / Math.max(reach, 1e-3))) * (1 - back * smooth(EDGE[0], EDGE[1], edge[i]!))
+        const h = haze[i]! * strength * (1 - smooth(0.72, 1.12, deep[i]! / Math.max(reach, 1e-3))) * (1 - back * smooth(from, to, edge[i]!))
         const v = vein[i]! * strength * (1 - smooth(0.7, 1.02, along[i]! / Math.max(reach, 1e-3)))
         const a = 1 - (1 - h) * (1 - 0.92 * v)
         const o = i * 4

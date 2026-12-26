@@ -14,7 +14,8 @@ import { breathe, heartbeat } from './voices.ts'
 export interface Hurting {
   /** `seconds` you have been hurt, or undefined when you are well. */
   /** R224: `breathless`, the breath of a run is heard (winded.ts): one mouth, so this breath waits; the heart goes on. */
-  update(seconds: number | undefined, now: number, until: number, breathless?: boolean): HeldStart[]
+  /** R377: long hurt, both go down to `HURT.long.softer`, and are back while something is `near` him. */
+  update(seconds: number | undefined, now: number, until: number, breathless?: boolean, near?: boolean): HeldStart[]
   /** The gain the breath and the heart step aside through (sound thirteen: as NIGHT_ORDER says), or null when not hurt. */
   aside(): AudioParam | null
   /** Stopped at once (the night left). */
@@ -25,7 +26,7 @@ export interface Hurting {
 export const easeOf = (seconds: number): number => Math.max(0, Math.min(1, (seconds - (YOU_HURT.mendQuietSeconds - HURT.ease.seconds)) / HURT.ease.seconds))
 
 export function createHurt(ctx: BaseAudioContext, into: AudioNode, rng: () => number): Hurting {
-  let on: { fade: GainNode; aside: GainNode; next: number; inward: boolean; beat: number; heart: GainNode } | null = null
+  let on: { fade: GainNode; aside: GainNode; next: number; inward: boolean; beat: number; heart: GainNode; loud: number } | null = null
   const B = HURT.breath
   const H = HURT.heart
   const end = (now: number): void => {
@@ -39,7 +40,7 @@ export function createHurt(ctx: BaseAudioContext, into: AudioNode, rng: () => nu
     on = null
   }
   return {
-    update(seconds, now, until, breathless = false) {
+    update(seconds, now, until, breathless = false, near = true) {
       if (seconds === undefined) {
         const was = on !== null
         end(now)
@@ -61,20 +62,21 @@ export function createHurt(ctx: BaseAudioContext, into: AudioNode, rng: () => nu
         heart.gain.setValueAtTime(0, now)
         heart.gain.setValueAtTime(H.level, now + Math.max(0, H.startSeconds - seconds))
         heart.connect(aside)
-        on = { fade, aside, next: start, inward: true, beat: now + Math.max(0, H.startSeconds - seconds), heart }
+        on = { fade, aside, next: start, inward: true, beat: now + Math.max(0, H.startSeconds - seconds), heart, loud: 1 }
         started.push(heldAtYou('player.hurt:breath', B.level))
       }
       const ease = easeOf(seconds)
       on.beat = Math.max(on.beat, now)
       while (on.beat < until) {
-        heartbeat({ ctx, out: on.heart, t: on.beat, rng }, H.beat * (1 - (1 - HURT.ease.softer) * easeOf(seconds + (on.beat - now))))
+        on.loud += ((near || seconds < HURT.long.after ? 1 : HURT.long.softer) - on.loud) * (near ? 0.5 : 0.12)
+        heartbeat({ ctx, out: on.heart, t: on.beat, rng }, on.loud * H.beat * (1 - (1 - HURT.ease.softer) * easeOf(seconds + (on.beat - now))))
         on.beat += 60 / H.bpm
       }
       on.next = Math.max(on.next, breathless ? until : now)
       while (on.next < until) {
         const cycle = between(rng, B.cycle) * (1 + (HURT.ease.slower - 1) * ease)
         const length = cycle * (on.inward ? B.inShare : 1 - B.inShare)
-        const peak = (0.8 + rng() * 0.4) * (1 - (1 - HURT.ease.softer) * ease)
+        const peak = on.loud * (0.8 + rng() * 0.4) * (1 - (1 - HURT.ease.softer) * ease)
         const s: Strike = { ctx, out: on.fade, t: on.next, rng }
         breathe(s, on.inward, length, peak, B.formants, B.formantQ, B.inLift)
         // Now and then the breath out catches on a voiced hitch in the throat.
