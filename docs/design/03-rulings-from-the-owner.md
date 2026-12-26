@@ -838,6 +838,10 @@ father's place, and an order's "Basil, just what they want, +$11.6M". For one th
 into a crate comes last, and never a parent of it, nor one with a name, a coat or a stone he gave it, nor one he drew (`src/core/areas/dear.ts`). "In X's place" stays the button it is, under "In a new pen". No order names one of those,
 the yard's "Sell" for those nobody has a use for leaves them out, and every order can be told "No, thank you". Undo: `isHis` and `keepsPlace` false.
 
+**R398. The town he owns opens.** `home/late`'s (2026-12-26), not the owner's word, reversible; two playtesters of two who bought the town for 604M found that it "cannot be entered", and after it "money was a score". A click on it brings
+him there, with a card: what it is called (on the map, and on the gate where the island's road ends), the colour of its roofs, and which of his animals stands on its square, cast as it is that day. It costs nothing, pays nothing, and nobody
+asks for it. The gate of the night keeps its letters. Undo: no `ourTown` in `areasGame.ts`; the town is drawn as it was. `src/core/areas/ourTown.ts`, `src/game/areas/ourTown.ts`.
+
 **R381. They are his own animals, in the dark too.** The coordinating session's (2026-12-26, `home/his-own`), reversible; a playtester who walked the night of the island he had built over twelve days. Over each door below,
 on its tunnel's signs and on the hall's board hangs that pen's own animal, in its coat and with its marks, as the printed map draws it, and not one picture for a kind ("Rook is purple on the map, green on his door"; twice he
 was wrong about who was out). Who it was that he has shot nobody tells him: not the board, not a voice. Beside it, with a light on it, he sees. For that there is a hand lamp (he had turned the great lamp in the cliffs' hall and
