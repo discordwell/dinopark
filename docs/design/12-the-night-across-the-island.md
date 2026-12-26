@@ -184,6 +184,8 @@ It is the game's own big night since 2026-12-24 (candidate 138): a stranger, far
   the fence, `src/core/view/dearView.ts` shows it) has its shut entrance by each road that goes by it on the map. The woods and the open range lie at the end of roads of their own, and no road of the night goes by them.
 - **His skyline** (R381; `src/core/journey/skyline.ts`, `src/game/horror/skyline.ts`, `src/core/view/skylineView.ts`): on a road, what he built in the areas it comes from, goes to and goes by, off each area's cut, for the eye alone. Its houses are
   as high as an area's night has them; from more than 230 m off no lower to the eye than from there, up to 2.2 times.
+- **His death** (R385; `src/core/breach/taken.ts`, `src/core/view/takenView.ts`): thrown on his back, he sees who took him over him for two seconds, each kind in its own way; then black, on the sound of it, and only then where he wakes.
+- **What crouches is heard to its spring** (R385; `src/game/sound/tells.ts`): the snap is the leap, whoever of a pair it is and whatever he fired a moment ago.
 - **What a crate still holds** (`src/core/breach/crates.ts`) is settled as he first comes near it, by what he carries, and stays so for that night.
 - **The road to the town** has the opening's animal on it (R335), which waits half way and, not having found him, again before the gate, unless it has bitten him.
 - **Past the town's gate** the ground goes on for 130 m, down into a hollow, and the town is there (R355): `src/core/data/townEnd.ts` has every place and every second of it, `src/core/journey/townEnd.ts` lays it on the road's own
