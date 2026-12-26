@@ -36,6 +36,8 @@ export const FIELD_HINT = 'Drag to fill a field.'
 export const GARDEN_SAYS = {
   /** What came along from the zoo, or is only moved. */
   free: 'No charge',
+  /** What the walk had of its own where this is laid; taken up again, it stands there as before. */
+  makesWay: (things: string, many: boolean): string => `The ${things} there ${many ? 'make' : 'makes'} way for it.`,
   hides: (names: string): string => `Hides the works from the guests at ${names}.`,
   hidesSome: (names: string): string => `The guests at ${names} see less of the works. Go on.`,
   /** The gold spots, seen from the piece in hand: what they take, and for whom. */

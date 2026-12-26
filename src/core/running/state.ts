@@ -289,6 +289,8 @@ export type RunEvent =
   | { readonly kind: 'back'; readonly result: EscapeResult }
   | { readonly kind: 'news'; readonly news: 'closure' | 'noDice' | 'nothingGreat' | 'lease' | 'resorts' }
   | { readonly kind: 'offer'; readonly offer: Offer }
+  /** What was promised of one of his has been fetched, and paid for (offers.ts giftGoes). */
+  | { readonly kind: 'fetched'; readonly offer: Offer }
   /** A night by lamplight is over, and so many came. */
   | { readonly kind: 'evening'; readonly evening: Evening }
   /** The town's last day is over. */

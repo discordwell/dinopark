@@ -62,7 +62,7 @@ import { blockedBy, nearFit, nearSays } from './nearFit.ts'
 import { towerHere, towerNext, towerThere } from './towerSays.ts'
 import { heldAction, towerCard, viewsSpoiled, type FbFrame, type HandFrame, type Held, type TowerCard } from './fbView.ts'
 import { animalName } from './fbWords.ts'
-import { BILL_NEXT, CARD_WORDS, CLOSING_LINE, DOING_SAYS, GOING_SAYS, GUEST_SAYS, HAND_SAYS, HELD_BY, LEAVING, LONG_WALK, ONE_A_PEN, YARD_FIRST, OFFER_SAYS, PACK_SAYS, PATH_SAYS, PEN_SAYS, POINTED, RAIL_SAYS, ROOM_HELPS, REFUSED_ALL, REFUSED_WHY, SHORT_DRAW, SHORT_TODAY, HELD_AT, HELD_TODAY, KIN, THREAT_SAYS, THREAT_THEN, WELL, clockText, TOO_DEAR, WHY_LINE, WOULD_BRING, namesOf } from './runWords.ts'
+import { BILL_NEXT, CARD_WORDS, CLOSING_LINE, DOING_SAYS, GIFT_BACK, GIFT_SAYS, GOING_SAYS, GUEST_SAYS, HAND_SAYS, HELD_BY, LEAVING, LONG_WALK, ONE_A_PEN, YARD_FIRST, OFFER_SAYS, PACK_SAYS, PATH_SAYS, PEN_SAYS, POINTED, RAIL_SAYS, ROOM_HELPS, REFUSED_ALL, REFUSED_WHY, SHORT_DRAW, SHORT_TODAY, HELD_AT, HELD_TODAY, KIN, THREAT_SAYS, THREAT_THEN, WELL, clockText, TOO_DEAR, WHY_LINE, WOULD_BRING, namesOf } from './runWords.ts'
 
 /** What an animal is called on its sign; the herd by its kind. */
 export const nameOf = (park: FbPark, pen: number): string => penById(park, pen)?.name ?? rideById(park, pen)?.name ?? (park.herd?.id === pen ? 'The mammoths' : '')
@@ -424,7 +424,8 @@ export interface OfferView {
   readonly from?: string
   readonly costs?: string
   readonly says: string
-  readonly yes: string
+  /** Null once he has said it, where it can still be taken back. */
+  readonly yes: string | null
   /** Asked before `yes` is done, where it cannot be undone. */
   readonly sure?: string
   readonly no: string
@@ -435,6 +436,7 @@ export function offerView(run: Run): OfferView | null {
   if (!o) return null
   const pen = penById(run.park, o.pen)
   if (!pen) return null
+  if (o.taken !== undefined && (o.kind === 'sign' || o.kind === 'museum')) return { kind: o.kind, species: pen.species, says: GIFT_SAYS[o.kind].promised(pen.name), yes: null, no: GIFT_BACK }
   return { kind: o.kind, species: pen.species, ...OFFER_SAYS[o.kind]({ who: pen.name, animal: animalName(pen.species).toLowerCase(), m: o.m, nth: o.nth }) }
 }
 

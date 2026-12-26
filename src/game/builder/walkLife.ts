@@ -25,6 +25,11 @@ export function besideLife(scatter: readonly EntityView[], life: readonly Entity
 export function clearOf(pieces: readonly EntityView[], over: readonly Disc[]): EntityView[] {
   return pieces.filter((s) => !over.some((d) => Math.hypot(s.at.x - d.x, s.at.z - d.z) < d.r + (s.asset === 'plant.meadow' ? MEADOW_REACH : walkRadius(s.asset))))
 }
+/** What stood by the walk already and goes as he lays something of his over it, each once: it is told before the click (a bed and a lamp had swallowed a sunshade and a banner without a word; day-5, 2026-12-26, D194). */
+export function makesWay(life: readonly EntityView[], before: readonly Disc[], after: readonly Disc[]): EntityView['asset'][] {
+  const stood = clearOf(life, before), stands = new Set(clearOf(stood, after))
+  return [...new Set(stood.filter((e) => !stands.has(e)).map((e) => e.asset))]
+}
 /** Metres a drift of meadow flowers reaches from its middle, for that. */
 const MEADOW_REACH = 3
 

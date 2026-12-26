@@ -20,6 +20,7 @@ import { palette } from '../../core/frontback/view.ts'
 import { DAY_TICKS, GATE_FROM, GATE_TO, OPEN_TICKS, hourAt, ofDay } from '../../core/running/clock.ts'
 import { moreDraw, roomLeft, type More } from '../../core/running/advice.ts'
 import { dueEscape, threatNow } from '../../core/running/escapes.ts'
+import { isGift } from '../../core/running/offers.ts'
 import { askOf } from '../../core/running/rounds.ts'
 import { enter, runs, startRun, tickRun, type Entry, type RunLog, type RunStart } from '../../core/running/step.ts'
 import type { ZooAsLeft } from '../../core/keep/zooKeep.ts'
@@ -28,7 +29,7 @@ import { rodeIn } from '../../core/running/ride.ts'
 import { stationBy } from '../../core/frontback/lineAct.ts'
 import { drawsOf, gateOf, walkTo, wayTo } from '../../core/running/sights.ts'
 import { animalView, askView, betweenAsks, billRows, byNow, calendarOf, closingView, crossedOut, gateSays, guestSays, handSays, keeperIn, offerView, pathSays, shortOf, thoughtSays, threatView, threatensView, wellOf, whyToday, type Says } from '../../core/view/runView.ts'
-import { NO_ROOM, BACK_HOME, CLOSING_LINE, FENCE_HELD, FIRST_STAR_IS, IS_OUT, KIN, LAB_CLICKED, LAND_BACK, LANES_COME, LANES_PAID, NOBODY_ASKS, LOBBY_SAYS, PASS, POINTED, RUN_FIRST, RUN_NEED, SALE_FIRST, SEALED, SALE_SAYS, TOWER_WORDS, SOLD, STAMP_UNDER, THREAT_IS, THREAT_POINTED, WITH_THE_POST, asName, namesOf } from '../../core/view/runWords.ts'
+import { NO_ROOM, BACK_HOME, CLOSING_LINE, FENCE_HELD, FIRST_STAR_IS, GIFT_SAYS, IS_OUT, KIN, LAB_CLICKED, LAND_BACK, LANES_COME, LANES_PAID, NOBODY_ASKS, LOBBY_SAYS, PASS, POINTED, RUN_FIRST, RUN_NEED, SALE_FIRST, SEALED, SALE_SAYS, TOWER_WORDS, SOLD, STAMP_UNDER, STILL_ASKS, THREAT_IS, THREAT_POINTED, WITH_THE_POST, asName, namesOf } from '../../core/view/runWords.ts'
 import { bestTurn, litFor } from '../../core/view/bestTurn.ts'
 import { COUNCIL_SAYS, LETTER_WAITS, closingSays, type Told } from '../../core/view/councilView.ts'
 import { councilOf } from '../../core/running/council.ts'
@@ -792,6 +793,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     },
     pass() {
       if (!mayRun()) return
+      // A yes pressed once is not left behind with the month (day-5, D199).
+      if (hud.asking()) return no.say(STILL_ASKS)
       paused = false
       hud.hurry()
       passing = { day: run.park.day, guests: () => run.past.at(-1)?.guests ?? 0, had: cashOf(run) }
@@ -816,8 +819,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     offer(yes) {
       const o = run.offer
       if (!o) return
-
-      if (take({ tick: run.tick, kind: 'offer', take: yes })) sound?.play(yes ? 'ui.cash' : 'ui.click')
+      if (take({ tick: run.tick, kind: 'offer', take: yes })) sound?.play(yes && !isGift(o.kind) ? 'ui.cash' : 'ui.click')
       else no.say(NO_NOW)
     },
     lastDay() {
@@ -983,13 +985,20 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
           hud.post({ html: newsNote('lease', run.move?.month ?? 0, null, MOVE_LINES.lease.text), seconds: 12, slows: true, shown: () => sound?.play('move.lease') })
           chat.push({ text: COUNCIL_SAYS.been(councilOf(run)) })
         } else {
-          chat.push({ text: e.news === 'noDice' ? LOBBY_SAYS.answer(MOVE_LINES.noDice.text) : MOVE_LINES[e.news].text })
+          // It is a letter, and is read when he has time for it: as a word in passing it had come to nobody in six months (day-5, D202).
+          if (e.news === 'noDice') hud.post({ html: newsNote('lobby', run.move?.month ?? 0, LOBBY_SAYS.from, LOBBY_SAYS.answer(MOVE_LINES.noDice.text)), seconds: 14, slows: true, shown: () => sound?.play('ui.letter') })
+          else chat.push({ text: MOVE_LINES[e.news].text })
           if (e.news === 'nothingGreat') chat.push({ text: COUNCIL_SAYS.first })
         }
         break
       case 'offer':
         sound?.play('ui.letter')
         break
+      case 'fetched': {
+        const { kind, taken = '', m } = e.offer
+        if (kind === 'sign' || kind === 'museum') chat.push({ text: GIFT_SAYS[kind].fetched(taken, m) })
+        break
+      }
       case 'evening': {
         const g = e.evening
         chat.unshift({ text: EVENING_SAYS.over(g, (run.park.best?.guests ?? 0) <= (g.guests ?? 0)) })

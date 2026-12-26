@@ -22,7 +22,7 @@ import { DAY_TICKS, GATE_TO, OPEN_TICKS, daysAt, ofDay } from './clock.ts'
 import { councilOf } from './council.ts'
 import { eveningDawn } from './evening.ts'
 import { isBig, lastDayDawn, lastDayUnheld } from './lastDay.ts'
-import { offerComes, saleComes } from './offers.ts'
+import { giftGoes, offerComes, saleComes } from './offers.ts'
 import { ridesChanged } from './ride.ts'
 import { shedBrings, shedNow } from './shed.ts'
 import { cashOf, emptyDay, tell, type Run } from './state.ts'
@@ -193,6 +193,7 @@ function dawn(run: Run): void {
 
 /** The year the zoo has to close turns a month each dawn (move.ts): its lines are said on the clock, its money is the zoo's own. */
 function month(run: Run): void {
+  giftGoes(run)
   const out = stepMove({ ...run.move!, park: settled(run) }, { type: 'month' })
   if (!out.ok) return
   run.move = carried(run, out.state)
@@ -214,6 +215,7 @@ export function payLobby(run: Run): boolean {
 
 export function moveAway(run: Run): boolean {
   if (run.stage !== 'closing' || !run.move) return false
+  giftGoes(run)
   const out = stepMove({ ...run.move, park: settled(run) }, { type: 'move' })
   if (!out.ok) return false
   lastDayUnheld(run)

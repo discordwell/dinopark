@@ -16,7 +16,7 @@ import { cellAt, seedOf } from '../../core/ids.ts'
 import type { Persona } from '../../core/scripted/personas.ts'
 import { scriptedInput } from '../../core/scripted/run.ts'
 import { meadowOf } from '../../core/view/parkPlan.ts'
-import { walkLife } from './walkLife.ts'
+import { makesWay, walkLife } from './walkLife.ts'
 
 function seriesAEnd(persona: Persona) {
   let state: GameState = newGame(seedOf(1))
@@ -62,6 +62,15 @@ describe('the life beside the walk', () => {
       expect(night.filter((e) => e.asset === 'prop.left').length).toBe(day.filter((e) => e.asset === 'prop.left').length)
     })
   }
+
+  // day-5, 2026-12-26 (D194): a bed and a lamp swallowed a sunshade and a banner that stood there, without a word.
+  it('says what of its own makes way for what is laid over it, once each and only as it goes', () => {
+    const { day } = walkLife(site, meadowOf(seriesAEnd('careful')))
+    const its = day.find((e) => e.asset !== 'prop.left' && e.asset !== 'prop.bench')!, over = [{ ...its.at, r: 3 }]
+    expect(makesWay(day, [], over)).toContain(its.asset)
+    expect(makesWay(day, over, over)).toEqual([])
+    expect(makesWay(day, over, [])).toEqual([])
+  })
 
   it('dresses the walk\'s guests in every outfit the kit has', () => {
     expect(PLAN_LOOK.guestOutfits).toBe(guestOutfits)

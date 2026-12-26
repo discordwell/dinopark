@@ -4,7 +4,9 @@
  * does. What is in hand stays there until Escape or another choice, whatever it is.
  */
 import { cornersOf } from '../../core/frontback/corners.ts'
-import { wornBy } from '../builder/fbScene.ts'
+import { fbMeadow, wornBy } from '../builder/fbScene.ts'
+import { dayGround } from '../builder/island.ts'
+import { makesWay } from '../builder/walkLife.ts'
 import { px, tall, wide, words } from '../front/words.ts'
 import { KEY } from '../../core/view/keyNames.ts'
 import { GARDEN_INKS, gardenPiece } from '../../assets/looks/brochure/garden/index.ts'
@@ -15,7 +17,7 @@ import { act, type Action, type Outcome, type Put } from '../../core/frontback/a
 import { attentionOrder } from '../../core/frontback/attention.ts'
 import { reading } from '../../core/frontback/hand.ts'
 import { readLines } from '../../core/frontback/line.ts'
-import { KIND, TURNS, cellOf, isPath, xOf, yOf, type FbPark, type FbPiece, type Had, type Turn } from '../../core/frontback/park.ts'
+import { H, KIND, TURNS, W, cellOf, isPath, xOf, yOf, type FbPark, type FbPiece, type Had, type Turn } from '../../core/frontback/park.ts'
 import { cutOn } from '../../core/frontback/moments.ts'
 import { MASON, momentSays } from '../../core/view/momentWords.ts'
 import { SH, SW, castIs, cellOfSpot, cornerSpot, hasCome, isDear, kindOn, laidOn, middleOf, penAround, refusedAt, spanOf, spotAt, spotUnder, spotsOf, statueOf, sxOf, syOf, unfit, walkRuns, worthM, type StatueOf } from '../../core/frontback/pieces.ts'
@@ -25,8 +27,10 @@ import type { Run } from '../../core/running/state.ts'
 import { besideTheWay, middleOfSpot, towardWalk } from '../../core/view/gardenRow.ts'
 import { darkWalk, goldRow, pieceSays, pieceUnder, plantSays, small } from '../../core/view/gardenView.ts'
 import { cratedNames } from '../../core/view/cutSays.ts'
-import { CAME_ALONG, COMES_TO, CRATED, DRAW_HINT, PEN_HINT, FIELD_HINT, FOR_LOOKS, INK_NAME, IN_A_PEN, LOOK_NAME, NEW, NOT_HERE, PIECE_BUTTON, PLATE, PIECE_NAME, TAKE_UP } from '../../core/view/gardenWords.ts'
+import { CAME_ALONG, COMES_TO, CRATED, DRAW_HINT, PEN_HINT, FIELD_HINT, FOR_LOOKS, GARDEN_SAYS, INK_NAME, IN_A_PEN, LOOK_NAME, NEW, NOT_HERE, PIECE_BUTTON, PLATE, PIECE_NAME, TAKE_UP } from '../../core/view/gardenWords.ts'
 import type { HandLine } from '../../core/view/runView.ts'
+import { namesOf } from '../../core/view/runWords.ts'
+import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import { GOLD_EDGE, createEdgeButton, offWindow } from '../builder/edgeMark.ts'
 import { drawTo } from '../builder/isoPointer.ts'
 import { createPanel, esc } from '../builder/panels.ts'
@@ -35,6 +39,15 @@ import type { CellMark } from '../builder/topDownScene.ts'
 import { GARDEN_ICON } from './gardenIcons.ts'
 
 type Held = SceneryKind | 'take'
+/** What the walks have of their own, as it is told that it makes way. */
+const ITS_OWN: Readonly<Partial<Record<EntityView['asset'], string>>> = { 'prop.ices': 'ice cream stand', 'prop.parasol': 'sunshade', 'prop.flags': 'banner', 'prop.flowerbed': 'flower bed', 'prop.bin': 'bin', 'prop.sign.pip': 'sign', 'prop.bench': 'bench' }
+const walksOwn = dayGround({ width: W, height: H, cellWorldMetres: CELL_WORLD_METRES })
+function wayMade(park: FbPark, after: FbPark): HandLine[] {
+  if (after === park) return []
+  const was = fbMeadow(park)
+  const names = makesWay(walksOwn(was).life, was.over ?? [], fbMeadow(after).over ?? []).flatMap((a) => ITS_OWN[a] ?? [])
+  return names.length ? [{ icon: null, text: GARDEN_SAYS.makesWay(namesOf(names), names.length > 1), bad: false }] : []
+}
 type Decor = Extract<Action, { readonly type: 'decor' }>
 interface Point { readonly x: number; readonly z: number }
 /** A piece of a row, and which way the row runs at it. */
@@ -373,7 +386,7 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
     const spots = [...at.keys(), ...left.map((s) => s.spot).filter((s) => farFrom(point, s) < GOLD_CLEAR)]
     const foot = spots.length ? { x0: Math.min(...spots.map(sxOf)) * 6, x1: (Math.max(...spots.map(sxOf)) + 1) * 6, z0: Math.min(...spots.map(syOf)) * 6, z1: (Math.max(...spots.map(syOf)) + 1) * 6 } : null
     const works = [...marks.map((m) => (m.spot === undefined ? middleOfCell(m.cell as number) : middleOfSpot(m.spot))), ...walkBy(park, point)]
-    plan = { key, of: park, kind, action, out, now: { ghost, marks, after, crossed: minds, lines: put.length ? plantSays(park, kind, action, out) : [], foot, works } }
+    plan = { key, of: park, kind, action, out, now: { ghost, marks, after, crossed: minds, lines: put.length ? [...plantSays(park, kind, action, out), ...wayMade(park, after)] : [], foot, works } }
     return plan
   }
 
