@@ -13,8 +13,7 @@ import type { BreachState, OpeningState, SceneAnimal } from '../../contract/brea
 import type { BreachAct } from '../../contract/game.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { CameraView, EntityView, FirstPersonView, HudView, Keycap, LampView, OpeningMoment, OpeningView, SoundCue, SoundName, Vec3 } from '../../contract/view.ts'
-import { GRAB_AT, mapReadyAt, openingPoint, raptorAt, pairAt, planPoint, type PlanPoint } from '../breach/opening.ts'
-import { runsFor } from '../breach/openingHunter.ts'
+import { GRAB_AT, mapReadyAt, openingPoint, raptorAt, pairAt, planPoint, runsFor, type PlanPoint } from '../breach/opening.ts'
 import { SET } from './openingSet.ts'
 import { LONG } from '../data/animals.ts'
 import { CHOMP, OPENING, OPENING_HUNT, OPENING_PLAN } from '../data/opening.ts'
@@ -225,8 +224,10 @@ function bitePost(bite: NonNullable<OpeningView['bite']>): EntityView {
 /** The eye at the door: stepping out through the doorway and turning to face back in, by `doorTurnSeconds`. */
 function doorEye(level: BreachLevel, o: OpeningState, camera: CameraView): Pick<CameraView, 'at' | 'yaw'> {
   const t = smooth01(o.beatSeconds / SET.doorTurnSeconds)
-  const out = at(level, { u: 0, v: -SET.doorEyeMetres })
-  return { at: { x: lerp(camera.at.x, out.x, t), y: camera.at.y, z: lerp(camera.at.z, out.z, t) }, yaw: camera.yaw + Math.PI * t }
+  // As the leaf swings to he leans to the side it leaves, and looks past it down the tunnel: from the middle, half shut it hid all that came at him (DOOR_WHEEL: a leaf of 2.4 m on a hinge at his right).
+  const L = SET.doorLean, lean = smooth01((o.doorShut - L.from) / (L.most - L.from)) * (1 - smooth01((o.doorShut - L.till) / (1 - L.till)))
+  const out = at(level, { u: -L.metres * lean, v: -SET.doorEyeMetres })
+  return { at: { x: lerp(camera.at.x, out.x, t), y: camera.at.y, z: lerp(camera.at.z, out.z, t) }, yaw: camera.yaw + Math.PI * t - L.turn * lean }
 }
 
 /**
@@ -290,7 +291,9 @@ function sceneEntities(level: BreachLevel, o: OpeningState | null, held: boolean
     const key = raptorKey(o)
     // R334: its head comes up once as it listens, and stays (PROWL_LOOK).
     const held = r.clip === 'listen' ? { ...r, clipSeconds: Math.min(PROWL_LOOK.listensToSeconds, r.clipSeconds) } : r
-    out.push(dropping ? sceneAnimal(key, r, y, 'leap') : r.clip === 'idle' ? { ...waiting(r), key } : sceneAnimal(key, held, y, held.clip))
+    // Its jaws at him in the gap: the snap of a feint, again and again, and not the leap's own low beginning.
+    if (o.bitten !== undefined) out.push({ ...sceneAnimal(key, r, y, 'feint'), clipTime: r.clipSeconds % CLAW_WAIT.feintSeconds })
+    else out.push(dropping ? sceneAnimal(key, r, y, 'leap') : r.clip === 'idle' ? { ...waiting(r), key } : sceneAnimal(key, held, y, held.clip))
   }
   // R334: the one a guard's shot brought down with him, his scene's until both lie.
   if (o.fallen !== undefined) out.push({ ...sceneAnimal('opening:raptor', o.fallen.raptor), ...(o.sinceCut < o.fallen.at ? {} : { clip: 'death' as const, clipTime: 2 + o.sinceCut - o.fallen.at }) })

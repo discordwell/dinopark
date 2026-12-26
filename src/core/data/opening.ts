@@ -188,10 +188,11 @@ export const OPENING_HUNT = {
   /**
    * At the door it comes in its own time, and a door pushed late is late (far-7, 2026-12-26: it "never arrives while the door waits half shut"; R64's and R374's grace held it off for as
    * long as he liked). `leastSeconds`: it is in the doorway no sooner after he is; nearer than that, it stands and shows its teeth, and then comes as fast as it can. So whoever pushes as
-   * he sees it always makes it (doorShutSeconds). A leaf shut less than `holdsShare` as it comes does not hold it: a guard pays, or, nobody left to, its jaws have his arm for
-   * `biteSeconds`, `through` the gap by so many metres of its nose, and he slams it in `slamSeconds`, hurt. One who has never touched the door has his own arm (R374).
+   * he sees it always makes it (doorShutSeconds). A leaf shut less than `holdsShare` as it comes does not hold it: it flings it
+   * back in `flungSeconds` (half shut, the leaf hid all of what came: he sees what has him, R385). Then a guard pays; or, nobody left to, it is at him through the gap (`ajar`, and at the side the leaf leaves, `gap`), by so
+   * many metres of its nose (`through`), for `biteSeconds`, and he slams it in `slamSeconds`, hurt. One who has never touched the door has his own arm (R374).
    */
-  door: { leastSeconds: 2.7, holdsShare: 0.5, biteSeconds: 0.45, through: 0.9, slamSeconds: 0.5 },
+  door: { leastSeconds: 2.7, holdsShare: 0.6, flungSeconds: 0.18, ajar: 0.3, gap: -0.5, biteSeconds: 0.7, through: 2.35, slamSeconds: 0.45 },
 } as const
 
 /**

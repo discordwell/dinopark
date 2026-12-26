@@ -22,6 +22,7 @@ import { atTheDoorway, doorway, huntsTheDome, runsAtYou, runsFor, stepDome, thro
 import { stooped } from './stoop.ts'
 export { openingPoint, type PlanPoint } from '../geom/planPoint.ts'
 export { planPoint } from './openingPlan.ts'
+export { runsFor } from './openingHunter.ts'
 
 /** Seconds since the cut at which the claw has the member, and at which the raptor drops in on the first try. */
 export const GRAB_AT = OPENING.clawSeconds + OPENING.clawSweepSeconds * OPENING.grabShare
@@ -205,9 +206,11 @@ export function advanceOpening(level: BreachLevel, b: BreachState, input: FirstP
   const bitten = o.bitten !== undefined
   const pulls = beat === 'door' && !input.use && !bitten && o.raptor !== null &&
     (hunts ? o.fallen !== undefined && !pushed && (o.doorShut > 0 || runsFor(level, o.raptor) <= OPENING.ownArmSeconds) : o.deaths >= OPENING.catchesMost && (o.doorShut > 0 || atTheDoorway(level, o.raptor)))
-  const shuts = beat === 'door' && !bitten && (input.use || pulls)
   const slams = bitten && sinceCut >= o.bitten! + OPENING_HUNT.door.biteSeconds
-  const doorShut = shuts || slams ? Math.min(1, o.doorShut + dt / (slams ? OPENING_HUNT.door.slamSeconds : pulls ? OPENING.ownArmSeconds : OPENING.doorShutSeconds)) : o.doorShut
+  // What came late has flung the leaf back out of his hand.
+  const flung = (bitten && !slams) || (o.fallen?.door === true && sinceCut < o.fallen.at)
+  const shuts = beat === 'door' && !bitten && !flung && (input.use || pulls)
+  const doorShut = flung ? Math.max(Math.min(o.doorShut, bitten ? OPENING_HUNT.door.ajar : 0), o.doorShut - dt / OPENING_HUNT.door.flungSeconds) : shuts || slams ? Math.min(1, o.doorShut + dt / (slams ? OPENING_HUNT.door.slamSeconds : pulls ? OPENING.ownArmSeconds : OPENING.doorShutSeconds)) : o.doorShut
 
   // ---- the raptor (beat 3)
   const dome = hunts ? stepDome(level, b, o, { was: b.player, now: player, shutting: shuts, doorAt, doorShut, sinceCut, dropAt: RAPTOR_AT }, events) : null

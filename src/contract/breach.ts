@@ -564,7 +564,7 @@ export interface OpeningState {
   /** R334, the one night: what the raptor in the dome knows of you (src/core/breach/openingHunter.ts). Absent: not in yet, dead, or another night's. */
   readonly hunter?: OpeningHunter
   /** R334: the raptor a guard's shot killed as it had you, where it lies; and when (`sinceCut`). From then on `raptor` is its mate, once that has come in. */
-  readonly fallen?: { readonly raptor: SceneAnimal; readonly at: number; readonly member: MemberId }
+  readonly fallen?: { readonly raptor: SceneAnimal; readonly at: number; readonly member: MemberId; /** In the doorway, the leaf flung back. */ readonly door?: true }
   /** R334: its blow has you on your back, thrown from one place to another, since `at` (`sinceCut`); the shot comes as you land. */
   readonly thrown?: { readonly from: Vec2; readonly to: Vec2; readonly at: number }
   /** He has pushed the door himself (OPENING_HUNT.door): his own arm does it for him no more. */

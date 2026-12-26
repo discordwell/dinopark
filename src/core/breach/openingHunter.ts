@@ -120,8 +120,9 @@ export function stepDome(level: BreachLevel, b: BreachState, o: OpeningState, t:
   // Whether what is in the doorway now has him: the leaf not far enough shut to hold it, or not pushed.
   const late = (a: SceneAnimal): boolean => atTheDoorway(level, a) && !(t.shutting && t.doorShut >= H.door.holdsShare) && inFrame >= STRIKE_WARNING.framedSeconds - EPSILON
   if (o.bitten !== undefined && o.raptor !== null) {
-    const { raptor, fallen, bitten, hunter } = o, v =Math.max(0.1, noseOf('velociraptor') - H.door.through)
-    return { o: { raptor: { ...raptor, at: lerp(raptor.at, openingPoint(level, { u: 0, v }), 0.3), clipSeconds: raptor.clipSeconds + TICK_SECONDS }, ...(fallen === undefined ? {} : { fallen }), ...(hunter === undefined ? {} : { hunter }), bitten, ...framed }, lost: null }
+    // By the side of the gap the leaf leaves, at him; and back out of it as he slams the leaf on it.
+    const { raptor, fallen, bitten, hunter } = o, nose = noseOf('velociraptor'), v = t.sinceCut < bitten + H.door.biteSeconds ? nose - H.door.through : nose + 0.3
+    return { o: { raptor: { ...raptor, at: lerp(raptor.at, openingPoint(level, { u: H.door.gap, v }), 0.3), facing: yawTo(raptor.at, eyeOf(level, t.now).at), clipSeconds: raptor.clipSeconds + TICK_SECONDS }, ...(fallen === undefined ? {} : { fallen }), ...(hunter === undefined ? {} : { hunter }), bitten, ...framed }, lost: null }
   }
   // His killer's mate: in once you are at the door, down the tunnel behind you, and shut out by it.
   if (o.fallen !== undefined) {
@@ -145,7 +146,9 @@ export function stepDome(level: BreachLevel, b: BreachState, o: OpeningState, t:
   if (!barks && planPoint(level, t.now.at).v < 0) {
     const a = toTheDoor(level, o.raptor, t)
     if (!late(a)) return { o: { raptor: a, hunter, ...framed }, lost: null }
-    return member === undefined ? bites(b, a, t, { raptor: a, hunter, ...framed }, events) : guardRunsIn(level, b, a, t, member, events)
+    if (member === undefined) return bites(b, a, t, { raptor: a, hunter, ...framed }, events)
+    const shot = guardRunsIn(level, b, a, t, member, events)
+    return { ...shot, o: { ...shot.o, fallen: { ...shot.o.fallen!, door: true } } }
   }
   const inRoom = planPoint(level, t.now.at).v > MOUTH_V
   const raptor = barks ? turned(o.raptor, yawTo(o.raptor.at, t.now.at), H.turn.quick, 'warn') : inRoom ? comesBefore(level, o.raptor, t.now) : runsAtYou(level, o.raptor, t.now.at, t.now.yaw, seen, 0, heels || member === undefined)
