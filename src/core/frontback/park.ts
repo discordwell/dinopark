@@ -62,6 +62,8 @@ export interface FbPen {
   readonly had?: readonly Had[]
   /** The day of the park on which it came to stand where it stands; absent in saves from before it (2026-12-25). */
   readonly stands?: number
+  /** R389: on the island, it knows him since the night: it comes to its fence and looks at him, longer than the others do. */
+  readonly knows?: true
 }
 
 /** A statue on its way in its animal's crate: its look and its moment as one number (pieces.ts `castOf`), and the plate that is on it. */

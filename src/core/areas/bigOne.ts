@@ -18,7 +18,7 @@ import { givenMasts } from './net.ts'
 import { fieldOf } from './night.ts'
 import { ratingOf } from './reading.ts'
 import { tell, walkOf, type IsleRun } from './run.ts'
-import { areaOf, mostEver, withArea, type Area, type Isle, type Range } from './state.ts'
+import { areaOf, mostEver, withArea, type Area, type Isle, type Range, type SmallOne } from './state.ts'
 
 /** Things of the player's own in an area. */
 export const builtIn = (a: Area): number =>
@@ -124,5 +124,10 @@ function wokenTo(area: Area, report: NightReport): Area {
     if (!gone) return g
     return g.pack ? { ...g, pack: gone < g.pack.n ? { ...g.pack, n: g.pack.n - gone } : null } : { ...g, prey: g.prey && gone < g.prey.n ? { ...g.prey, n: g.prey.n - gone } : null }
   })
-  return { ...area, ranges, site: { ...site, broken, fallen } }
+  // R389, 332: seen by day, and never said: whoever knows him since the night stands and looks at him; whoever he did something for is there yet.
+  const knows = new Set(report.knows ?? []), did = report.did ?? [], small = did.filter((d): d is SmallOne => d !== 'lamp')
+  const pens = knows.size === 0 ? site.pens : site.pens.map((p) => (knows.has(p.id) ? { ...p, knows: true as const } : p))
+  // The one under the lamp is the youngest there is, or the next that hatches.
+  const { brood } = area, lamp = did.includes('lamp') && brood !== undefined ? { ...brood, lamp: brood.young.reduce<number>((k, y) => Math.max(k, y.key), -1) >= 0 ? Math.max(...brood.young.map((y) => y.key)) : brood.next } : brood
+  return { ...area, ranges, ...(lamp === undefined ? {} : { brood: lamp }), ...(small.length === 0 && area.small === undefined ? {} : { small: [...new Set([...(area.small ?? []), ...small])] }), site: { ...site, pens, broken, fallen } }
 }

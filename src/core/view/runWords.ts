@@ -171,6 +171,8 @@ export const DOING_SAYS: Readonly<Record<Doing, string>> = {
   paces: 'Pacing the back fence, hungry',
   tramps: 'Up and down its fence, head low',
   gazes: 'Looking out over its fence',
+  // R389, 332: at him, since the night. It is not said.
+  knows: 'Standing by its fence',
   hails: 'Calling to another of its kind',
   sleeps: 'Asleep',
   hides: 'Keeping away from everybody',
@@ -187,6 +189,7 @@ export const GOING_SAYS: Readonly<Partial<Record<Doing, string>>> = {
   scratches: 'Off for a scratch',
   shows: 'Coming over to look',
   gazes: 'Off to its fence',
+  knows: 'Off to its fence',
   sleeps: 'Off to bed',
 }
 
@@ -203,6 +206,7 @@ export const RAIL_SAYS: Readonly<Record<Doing, readonly ((pen: string) => string
   tramps: [() => 'I would not go in there.', (p) => `${p} doesn’t like us.`],
   hails: [() => 'Listen! There is an answer.', (p) => `Who is ${p} talking to?`, () => 'They know each other.'],
   gazes: [() => 'What is it looking at?', (p) => `${p}! We are over here!`, () => 'There is nothing over there.'],
+  knows: [(p) => `Look at ${p}!`, (p) => `${p}, over here!`],
   sleeps: [() => 'Shh.', () => 'It snores!'],
   hides: [(p) => `Where is ${p}?`, () => 'It doesn’t want to come out.'],
   tries: [() => 'Is it meant to do that?', (p) => `${p}, no!`],

@@ -58,8 +58,10 @@ const TURNS_BY = 2.6
 const CROWD = 8
 /** How often one that THREAT names turns from anything else to its fence. */
 const GAZES = 0.65
+/** R389, 332: how often one that knows him since the night comes to the side of its fence he sees it from, and the seconds it stands there and looks at him: longer than any stands for anybody. */
+const KNOWS = 0.45, STAYS = 24
 /** How often one that sees another of its kind turns to it; what can be left for an answer; and the seconds either stands there, who calls first the longer. */
-const HAILS = 0.16, LEAVES: readonly Doing[] = ['grazes', 'prowls', 'drinks', 'rests', 'scratches', 'shows', 'gazes', 'tramps'], CALLS = { first: 11, answer: 6 }
+const HAILS = 0.16, LEAVES: readonly Doing[] = ['grazes', 'prowls', 'drinks', 'rests', 'scratches', 'shows', 'gazes', 'knows', 'tramps'], CALLS = { first: 11, answer: 6 }
 /** A keeper's round is a fresh meal for this long, in seconds. */
 const MEAL = 14
 /** The hours it is up. */
@@ -166,6 +168,13 @@ export function createLife(): Life {
         a.left = 6 + r.next() * 5
         break
       }
+      // R389: at the corner nearest to him, who looks from the south-east, its face to him.
+      case 'knows': {
+        const span = sideOf(p) * M, by = 1 - BY_THE_FENCE
+        a.goal = { x: xOf(p.corner) * M + by * span, z: yOf(p.corner) * M + by * span, facing: Math.PI / 4 }
+        a.left = STAYS + r.next() * 8
+        break
+      }
       // By its fence where the line to the other's pen leaves its own.
       case 'hails': {
         const q = penById(park, a.to ?? -1), span = sideOf(p) * M, x0 = xOf(p.corner) * M, z0 = yOf(p.corner) * M
@@ -216,6 +225,7 @@ export function createLife(): Life {
     else if (run.shut.has(p.id) || run.park.broken.includes(p.id)) return 'hides'
     if (hungry && (a.last !== 'paces' || a.rng.next() < 0.7)) return 'paces'
     if (a.over && !hungry && a.doing !== 'gazes' && a.rng.next() < GAZES) return 'gazes'
+    if (p.knows && !a.over && !hungry && a.doing !== 'knows' && a.rng.next() < KNOWS) return 'knows'
     if (looking >= CROWD && a.doing !== 'shows' && a.rng.next() < 0.75) return 'shows'
     const kin = a.doing === 'hails' ? undefined : kinOf(run.park).get(p.id)
     if (kin && a.rng.next() < HAILS) { a.to = kin[Math.floor(a.rng.next() * Math.min(2, kin.length))]!; a.answers = false; return 'hails' }
@@ -237,7 +247,8 @@ export function createLife(): Life {
       case 'drinks':
       case 'eats':
       case 'grazes': return 'eat'
-      case 'gazes': return small ? 'listen' : 'idle'
+      case 'gazes':
+      case 'knows': return small ? 'listen' : 'idle'
       case 'hails':
       case 'shows': return a.calls > 0 ? 'warn' : small ? 'listen' : 'idle'
       case 'prowls': return small ? 'sniff' : 'idle'

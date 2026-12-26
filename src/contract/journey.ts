@@ -39,6 +39,8 @@ export interface Journey {
   readonly leg: Leg
   /** The night's clock as this leg began, ticks: the leg's own tick goes on from it. */
   readonly before: Tick
+  /** R389: what he did tonight for an animal, unasked, and the area where the morning has it (of a road's, the area it led to). Absent: nothing. */
+  readonly did?: readonly { readonly area: HeartId; readonly what: Deed }[]
   /** What each area he has left was like as he left it, for the morning after. */
   readonly past: readonly LeftArea[]
   /** R371: something large has stood across the road in his lamps tonight: it is met once (playtest far-5: "the same scene again"). */
@@ -56,8 +58,13 @@ export interface Journey {
   readonly through?: { readonly to: Goal | 'road'; readonly at: Tick; readonly goes?: Tick; /** What was close behind him, which runs into the shut leaves. */ readonly after?: 'headline' | ActorId; /** He came under it from its outer side: it is dark at once, for beyond it lies the ground he knows. */ readonly inward?: true }
 }
 
+/** R389: what he can have done for an animal that nobody asked of him: the lamp of the hatchery (core/data/halls.ts), and an area's own (`UnaskedWhat`). */
+export type Deed = 'lamp' | UnaskedWhat
+
 /** An area as he left it: whose pens stood open, who died there of its own, and which of the men fell and where. */
 export interface LeftArea {
+  /** R389: the pens whose animals know him since: he has stood by them at their fence, or one bit him and he let it live. Absent: none. */
+  readonly knows?: readonly number[]
   readonly area: HeartId
   readonly broken: readonly number[]
   readonly dead: readonly { readonly home: number; readonly count: number }[]
