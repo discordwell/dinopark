@@ -240,6 +240,13 @@ function first(on: (cell: number) => readonly Body[], from: Point3, to: Point3):
   return best
 }
 
+/** The cells a look crosses, on which `first` asks what stands. */
+export function crossed(from: Point3, to: Point3): number[] {
+  const out: number[] = []
+  first((cell) => { out.push(cell); return NONE }, from, to)
+  return out
+}
+
 /** The eyes at a pen's platform: its middle, and either end of its rail (`turn` the side the pen's front faces). */
 export function eyesAt(spot: number, turn?: Turn): readonly Point3[] {
   const x = (xOf(spot) + 0.5) * M, z = (yOf(spot) + 0.5) * M, y = LOOKS.eyeM

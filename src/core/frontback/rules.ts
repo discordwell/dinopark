@@ -13,7 +13,7 @@ import { readCoasters } from './coasterRead.ts'
 import { readLines } from './line.ts'
 import * as exact from '../geom/exactMath.ts'
 import type { SceneryKind } from '../data/scenery.ts'
-import { lookoutOf, worksInView } from './inView.ts'
+import { lookoutFor, lookoutOf, worksInView } from './inView.ts'
 import { closeKinds, drawShare, walkOf, type Walk } from './scenery.ts'
 
 /** The round each star and the towers (R148; `scenes` in the code) come into force (04 5). */
@@ -263,7 +263,7 @@ function walkedOver({ kind, round, buildings }: FbPark): Pick<PensRead, 'steps' 
 export const stepsFed = (park: FbPark): Int16Array | null => (park.round < STAR_ROUND.kept ? null : walkedOver(park)?.steps ?? keeperSteps(park))
 function readPens(park: FbPark, kept = false): PensRead {
   const { steps, seenSet } = waysOver(park, kept), minds = park.round >= STAR_ROUND.unspoilt
-  const from = lookoutOf(park), base = park.pens.map((pen) => {
+  const from = kept ? lookoutFor(park) : lookoutOf(park), base = park.pens.map((pen) => {
     const { front, back } = penEnds(pen)
     const seen = front >= 0 && seenSet[front]! >= 0
     const ks = steps && back >= 0 ? steps[back]! : -1

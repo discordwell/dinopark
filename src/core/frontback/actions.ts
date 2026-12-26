@@ -18,7 +18,7 @@ import { coasterById } from './coasterRead.ts'
 import { coasterAct, coastersClear, sellCoaster, type CoasterAction } from './coasterAct.ts'
 import { glassLeft, tunnelsOf } from './tunnel.ts'
 import { attackOn, nextPart, nightAhead, pickUpCuts, projectOf, stakeFault, waitOf } from './iceAge.ts'
-import { lookoutOf } from './inView.ts'
+import { keepLookout, lookoutOf } from './inView.ts'
 import { laneOff, type Before, type Standing } from './laneOff.ts'
 import { STAR_ROUND, brokenThing, mendPriceM, mendTurns, readPark, towersWith } from './rules.ts'
 import { fieldOf, layRoute, prune, routeTo, wayTo, type Field, type Mode } from './ways.ts'
@@ -335,7 +335,13 @@ function penStood(park: FbPark, pen: FbPen): PenStood | Refusal {
   if (!out) {
     const draft = draftOf(park), stood = standPen(draft, park, pen, cells)
     draft.pens.push(pen)
-    tried.set(key, (out = 'code' in stood ? stood : { ...stood, kind: draft.kind, owner: draft.owner, pathParent: draft.pathParent, laneParent: draft.laneParent, left: leftOf(draft, park) }))
+    if ('code' in stood) out = stood
+    else {
+      const left = leftOf(draft, park)
+      out = { ...stood, kind: draft.kind, owner: draft.owner, pathParent: draft.pathParent, laneParent: draft.laneParent, left }
+      if (park.sightlines) keepLookout({ ...draft, decor: left.decor }, viewsOf(park).from, [...cells, ...stood.laid.path, ...stood.laid.lane])
+    }
+    tried.set(key, out)
   }
   return out
 }

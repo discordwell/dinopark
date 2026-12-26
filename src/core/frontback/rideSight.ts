@@ -12,9 +12,10 @@ import { FB_BUILDING, FB_SPECIES, type BuildingKind } from '../data/frontBack.ts
 import type { SpeciesId } from '../../contract/park.ts'
 import { CELL_WORLD_METRES } from '../data/scale.ts'
 import { LOOKS, SCENERY, SCENERY_DOES, SPOT, type SceneryKind, type Worth } from '../data/scenery.ts'
-import { hides, worksSeen, type Point3 } from './hides.ts'
+import { crossed, hides, worksSeen, type Point3 } from './hides.ts'
+import { lookoutFor, standsOver, standsSame, type Lookout } from './inView.ts'
 import { H, KIND, W, buildingById, cellOf, isLane, sideOf, xOf, yOf, type FbPark, type FbPiece, type RangeLife } from './park.ts'
-import { cornerSpot, middleOf, pieceAt, spanOf as groundOf, sxOf, syOf, trimmedFrom } from './pieces.ts'
+import { cornerSpot, furnitureIn, middleOf, penAround, pieceAt, spanOf as groundOf, sxOf, syOf, trimmedFrom } from './pieces.ts'
 import { furnitureOf } from './scenery.ts'
 import { glassShare, placeAt, type Bearing } from './tunnel.ts'
 
@@ -138,7 +139,7 @@ function gardenIn(decor: readonly FbPiece[]): Thing | undefined {
 }
 /** Whether something stands between a rider and a thing on its own ground; what is part of the thing, or stands in the pen with it, does not count. */
 function hidden(park: FbPark, eye: Point3, thing: Thing, box: Box): boolean {
-  const by = hides(park, eye, { x: ((box[0] + box[2]) / 2) * CELL_WORLD_METRES, y: thing.topM, z: ((box[1] + box[3]) / 2) * CELL_WORLD_METRES })
+  const by = hides(park, eye, inTheMiddle(thing, box))
   if (!by || by.what === 'building') return by !== null
   if (by.what === 'piece') {
     const p = park.decor!.find((q) => q.id === by.id)!, at = middleOf(p)
@@ -274,36 +275,65 @@ const LIVE = ['animal', 'herd', 'pack', 'hunt', 'flock', 'young', 'riders'] as c
 export const still = (k: SightKind): k is Exclude<SightKind, 'animal' | Roaming> => !(LIVE as readonly SightKind[]).includes(k)
 const round2 = (n: number): number => Math.round(n * 100) / 100
 
+/** Where a ride shows a thing best, what of its pen brought it there, and where it would have, were it not hidden; of whoever goes about, from where to where it is in sight, and how far right under the ride. */
+interface Looked { readonly top: { readonly sample: Sample; readonly gap: number; readonly close: boolean; readonly rank: number; readonly within?: number } | null; readonly brought: { readonly kind: SceneryKind; readonly d: number } | null; readonly first: Sample | null; readonly from: number; readonly to: number; readonly right: number }
+/** The same with what stood on the squares that were looked over, for as long as the ride passes the thing so. */
+interface Kept<T> { readonly garden: readonly FbPiece[] | null; readonly seed: number; readonly glass: boolean; readonly stood: Float64Array; readonly found: T }
+interface Memory<T> { readonly over: Int16Array; readonly ways: Kept<T>[] }
+/** What was found the last times the same stood on those squares, or what is found now (D217). */
+function recalled<T>(from: Lookout, { over, ways }: Memory<T>, glass: boolean, find: () => T): T {
+  const { garden: { whole }, park: { mapSeed } } = from
+  for (const w of ways) if (w.garden === whole && w.seed === mapSeed && w.glass === glass && standsSame(from, over, w.stood)) return w.found
+  if (ways.length >= 12) ways.shift()
+  const found = find()
+  ways.push({ garden: whole, seed: mapSeed, glass, stood: standsOver(from, over), found })
+  return found
+}
+const lookedOver = new WeakMap<readonly Pass[], Memory<Looked>>(), spoiledOver = new WeakMap<readonly Sample[], Memory<readonly WorksMark[]>>()
+const onceEach = (cells: readonly number[]): Int16Array => Int16Array.from(new Set(cells))
+const inTheMiddle = (thing: Thing, box: Box): Point3 => ({ x: ((box[0] + box[2]) / 2) * CELL_WORLD_METRES, y: thing.topM, z: ((box[1] + box[3]) / 2) * CELL_WORLD_METRES })
+
+/** Where a ride that passes a thing shows it best. */
+function lookedAt(park: FbPark, samples: readonly Sample[], thing: Thing, passes: readonly Pass[], glass: boolean, share?: RideLook['share'], bearing?: Bearing): Looked {
+  let top: Looked['top'] = null
+  // What the player set in its pen that a low cabin passes: the animal is looked at there. Its mark stays where the ride shows it best, so that a rack never costs a line by moving it.
+  let brought: Looked['brought'] = null
+  const own = thing.kind === 'animal' ? furnitureOf(park, thing.pen!).map((q) => ({ kind: q.kind, x: middleOf(q).x / CELL_WORLD_METRES, y: middleOf(q).z / CELL_WORLD_METRES })) : []
+  let first: Sample | null = null
+  // Whoever goes about is in sight as long as the ride is near its ground, and is looked for a few times on the way.
+  let from = Infinity, to = -Infinity, right = 0
+  for (const { i, gap, box } of passes) {
+    const sample = samples[i]!
+    // Nobody looks out through blinds.
+    if (sample.glass && bearing?.blinds) continue
+    // Through a glass floor what lies straight below is close, however high.
+    const close = isClose(sample.h) || (glass && gap === 0)
+    const middle = { x: (box[0] + box[2]) / 2, y: (box[1] + box[3]) / 2 }
+    if (thing.heads !== undefined && (i % 4 === 0 || i === samples.length - 1) && !hidden(park, eyeAt(sample), thing, box)) { from = Math.min(from, sample.s); to = Math.max(to, sample.s); if (gap === 0) right += 4 * STEP }
+    if (close) for (const p of own) { const d = apart(sample, p); if (d <= RIDE_SEES.brought.squares && (!brought || d < brought.d) && !hidden(park, eyeAt(sample), thing, box)) brought = { kind: p.kind, d } }
+    // Close before far, slowly before fast, over it before beside it, and over its middle before its edge.
+    // Seen from between them, in the glass that goes through where it lives.
+    const within = sample.glass && gap === 0 && thing.kind in GLASS_VIEW ? placeAt(park, cellOf(Math.floor(sample.x), Math.floor(sample.y))) : undefined
+    const rank = (within ? -50 : 0) + (close ? 0 : 100) + (share && share(sample) < 1 ? 30 : 0) + gap * 4 + 0.1 * apart(sample, middle)
+    if (top && rank >= top.rank) continue
+    if (hidden(park, eyeAt(sample), thing, box)) { first ??= sample; continue }
+    top = { sample, gap, close, rank, ...(within ? { within: glassShare(bearing?.worn(within) ?? 0) } : {}) }
+  }
+  return { top, brought, first, from, to, right }
+}
 /** The sights of a ride, each once where it is seen best, in the order the line comes to them, before they are weighed against each other. */
 function looks(park: FbPark, samples: readonly Sample[], glass: boolean, share?: RideLook['share'], bearing?: Bearing): { seen: Omit<SightMark, 'nth' | 'sold'>[]; behind: { pen: number; at: number }[] } {
   const seen: Omit<SightMark, 'nth' | 'sold'>[] = [], behind: { pen: number; at: number }[] = []
+  // Whoever goes about, and what is seen from inside a tunnel or in a furnished pen, is looked for anew each time.
+  const lookout = lookoutFor(park), open = !samples.some((p) => p.glass), furnished = new Set(furnitureIn(park.decor).map((p) => penAround(park, p.spot)?.id))
   for (const thing of thingsOf(park)) {
-    let top: { sample: Sample; gap: number; close: boolean; rank: number; within?: number } | null = null
-    // What the player set in its pen that a low cabin passes: the animal is looked at there. Its mark stays where the ride shows it best, so that a rack never costs a line by moving it.
-    let brought: { kind: SceneryKind; d: number } | null = null
-    let own: { readonly kind: SceneryKind; readonly x: number; readonly y: number }[] | null = thing.kind === 'animal' && park.decor?.length ? null : []
-    let first: Sample | null = null
-    // Whoever goes about is in sight as long as the ride is near its ground, and is looked for a few times on the way.
-    let from = Infinity, to = -Infinity, right = 0
-    for (const { i, gap, box } of passesBy(samples, thing)) {
-      const sample = samples[i]!
-      // Nobody looks out through blinds.
-      if (sample.glass && bearing?.blinds) continue
-      // Through a glass floor what lies straight below is close, however high.
-      const close = isClose(sample.h) || (glass && gap === 0)
-      const middle = { x: (box[0] + box[2]) / 2, y: (box[1] + box[3]) / 2 }
-      if (thing.heads !== undefined && (i % 4 === 0 || i === samples.length - 1) && !hidden(park, eyeAt(sample), thing, box)) { from = Math.min(from, sample.s); to = Math.max(to, sample.s); if (gap === 0) right += 4 * STEP }
-      if (close) for (const p of (own ??= furnitureOf(park, thing.pen!).map((q) => ({ kind: q.kind, x: middleOf(q).x / CELL_WORLD_METRES, y: middleOf(q).z / CELL_WORLD_METRES })))) { const d = apart(sample, p); if (d <= RIDE_SEES.brought.squares && (!brought || d < brought.d) && !hidden(park, eyeAt(sample), thing, box)) brought = { kind: p.kind, d } }
-      // Close before far, slowly before fast, over it before beside it, and over its middle before its edge.
-      // Seen from between them, in the glass that goes through where it lives.
-      const within = sample.glass && gap === 0 && thing.kind in GLASS_VIEW ? placeAt(park, cellOf(Math.floor(sample.x), Math.floor(sample.y))) : undefined
-      const rank = (within ? -50 : 0) + (close ? 0 : 100) + (share && share(sample) < 1 ? 30 : 0) + gap * 4 + 0.1 * apart(sample, middle)
-      if (top && rank >= top.rank) continue
-      if (hidden(park, eyeAt(sample), thing, box)) { first ??= sample; continue }
-      top = { sample, gap, close, rank, ...(within ? { within: glassShare(bearing?.worn(within) ?? 0) } : {}) }
-    }
+    const passes = passesBy(samples, thing)
+    if (!passes.length) continue
+    let memory = open && thing.heads === undefined && !furnished.has(thing.pen ?? NaN) ? lookedOver.get(passes) ?? null : undefined
+    if (memory === null) lookedOver.set(passes, (memory = { over: onceEach(passes.flatMap(({ i, box }) => crossed(eyeAt(samples[i]!), inTheMiddle(thing, box)))), ways: [] }))
+    const look = (): Looked => lookedAt(park, samples, thing, passes, glass, share, bearing), { top, brought, first, from, to, right } = memory ? recalled(lookout, memory, glass, look) : look()
     if (!top) { if (first && thing.pen !== null) behind.push({ pen: thing.pen, at: first.s }); continue }
-    const each = thing.heads === undefined ? RIDE_SEES.worth[thing.kind as Exclude<SightKind, Exclude<Roaming, 'herd'>>] : roamWorth(thing.kind as Roaming, thing.heads, to - from, right), by = (brought as { kind: SceneryKind } | null)?.kind ?? null
+    const each = thing.heads === undefined ? RIDE_SEES.worth[thing.kind as Exclude<SightKind, Exclude<Roaming, 'herd'>>] : roamWorth(thing.kind as Roaming, thing.heads, to - from, right), by = brought?.kind ?? null
     seen.push({ mark: 'sight', thing, at: top.sample.s, worth: ((top.within === undefined ? (top.close ? each.close : each.far) : each.close + (GLASS_VIEW[thing.kind as keyof typeof GLASS_VIEW] - each.close) * top.within) + (by ? RIDE_SEES.brought.worth : 0)) * (share ? share(top.sample) : 1), close: top.close, over: top.gap === 0, brought: by, ...(top.within === undefined ? {} : { within: true }), ...(from <= to ? { along: [from, to] as const, right } : {}) })
   }
   spread(seen)
@@ -336,8 +366,19 @@ function worksOn(park: FbPark, c: number): { readonly cell: number; readonly wha
   return b && FB_BUILDING[b.kind].works ? { cell: c, what: b.kind, id: b.id } : null
 }
 
-/** The keepers' works a ride shows: each house once, where it is nearest; each stretch of lane by its length. */
-function spoils(park: FbPark, samples: readonly Sample[], glass: boolean): WorksMark[] {
+/** The keepers' works a ride shows, kept with what stands on all the squares it has within reach. */
+function spoils(park: FbPark, samples: readonly Sample[], glass: boolean): readonly WorksMark[] {
+  let memory = spoiledOver.get(samples)
+  if (!memory) {
+    const over: number[] = []
+    for (const p of samples) { const reach = worksReach(p); for (let y = lowest(p.y, reach); y <= highest(p.y, reach, H); y++) for (let x = lowest(p.x, reach); x <= highest(p.x, reach, W); x++) over.push(y * W + x) }
+    spoiledOver.set(samples, (memory = { over: onceEach(over), ways: [] }))
+  }
+  return recalled(lookoutFor(park), memory, glass, () => spoiled(park, samples, glass))
+}
+const worksReach = (p: Sample): number => RIDE_SEES.works.near + (RIDE_SEES.works.far - RIDE_SEES.works.near) * upOf(p.h)
+/** Each house once, where it is nearest; each stretch of lane by its length. */
+function spoiled(park: FbPark, samples: readonly Sample[], glass: boolean): WorksMark[] {
   const houses = new Map<number, { at: number; gap: number; cell: number; cells: Set<number>; what: BuildingKind; from: number; to: number }>()
   const lanes: { from: number; to: number; cell: number; cells: Set<number> }[] = []
   let open: (typeof lanes)[number] | null = null
@@ -345,7 +386,7 @@ function spoils(park: FbPark, samples: readonly Sample[], glass: boolean): Works
   // edge, or from inside it, and a roof over the very squares that were seen gave nothing (played by hand, 2026-12-23).
   const roofOver = pieceAt(park.decor, true)
   for (const p of samples) {
-    const reach = RIDE_SEES.works.near + (RIDE_SEES.works.far - RIDE_SEES.works.near) * upOf(p.h)
+    const reach = worksReach(p)
     const lane: number[] = []
     for (let y = lowest(p.y, reach), y1 = highest(p.y, reach, H), x0 = lowest(p.x, reach), x1 = highest(p.x, reach, W); y <= y1; y++) for (let x = x0; x <= x1; x++) {
       const w = worksOn(park, y * W + x)

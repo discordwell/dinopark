@@ -73,6 +73,33 @@ export function lookoutWith(was: Lookout, park: Lookout['park'], laid: readonly 
   for (const c of laid) { stood[c] = -1; for (const [i, j] of ARMS) { const n = cellOf(xOf(c) + i, yOf(c) + j); if (n >= 0) stood[n] = -1 } }
   return { park, kind: park.kind, terrain: was.terrain, stood, garden: was.garden }
 }
+const lookouts = new WeakMap<Uint8Array, Lookout>()
+/** The lookout of a park that is done, kept with its ground; `laid`: worked out from that of the park it was before, where only these squares are laid anew and some of his garden may have gone. */
+export function keepLookout(park: Lookout['park'], was: Lookout, laid: readonly number[]): void {
+  const garden = gardenOf(park)
+  if (garden.whole !== was.garden.whole) return
+  const { stood } = lookoutWith(was, park, laid)
+  for (const c of garden.trimmed.keys()) stood[c] = -1
+  for (const c of was.garden.trimmed.keys()) stood[c] = -1
+  lookouts.set(park.kind, { park, kind: park.kind, terrain: park.terrain, stood, garden })
+}
+/** That one, or one nobody has looked from yet. */
+export function lookoutFor(park: Lookout['park']): Lookout {
+  const had = lookouts.get(park.kind), as = had?.park
+  return had && as && as.owner === park.owner && as.terrain === park.terrain && as.decor === park.decor && as.lines === park.lines && as.coasters === park.coasters && as.mapSeed === park.mapSeed && as.sightlines === park.sightlines ? had : lookoutOf(park)
+}
+/** What stands on some squares, as numbers that differ where it does. */
+export function standsOver(from: Lookout, cells: ArrayLike<number>): Float64Array {
+  const out = new Float64Array(cells.length)
+  for (let i = 0; i < out.length; i++) out[i] = standing(from, cells[i]!)
+  return out
+}
+/** Whether the same stands on them there. */
+export function standsSame(from: Lookout, cells: ArrayLike<number>, stood: Float64Array): boolean {
+  let i = 0
+  while (i < stood.length && standing(from, cells[i]!) === stood[i]) i++
+  return i === stood.length
+}
 const standing = (from: Lookout, cell: number): number => { const { stood } = from, had = stood[cell]!; return had === -1 ? (stood[cell] = standsOn(from, cell)) : had }
 
 const now = new Float64Array(ROUND.length)
